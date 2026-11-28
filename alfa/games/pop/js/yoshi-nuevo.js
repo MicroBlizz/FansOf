@@ -1,7 +1,7 @@
 // Fans of Pop · lo nuevo de Yoshi tras el flag 'pop-recursos-yoshi' (Pepins, 28-11-2026): caminos y plataformas de 7 mundos (tarea 324),
-// la Pesadilla del Jardín pintada (425), bichos sin cara (426), un sonido de combo por dibujo del letrero (428) y la música del mapa (429).
+// la Pesadilla del Jardín pintada (425), bichos sin cara (426) y un sonido de combo por dibujo del letrero (428).
 // Con el flag cerrado no se baja nada y todo se ve y suena como antes. Con él abierto, sus dibujos y sonidos se piden la primera vez
-// (sin esperar en la splash) y cada pieza usa lo suyo en cuanto llega. Quien lo usa: js/mapa.js, js/pintar.js y js/sonidos.js.
+// (sin esperar en la splash) y cada pieza usa lo suyo en cuanto llega. Quien lo usa: js/mapa.js, js/pintar.js y js/sonidos.js (el combo).
 'use strict';
 const PP_YOSHI = (() => {
   const caminos = ['heladeria', 'feria', 'nubes', 'bosque', 'mar', 'sakura', 'espacio'];
@@ -26,7 +26,7 @@ const PP_YOSHI = (() => {
   };
   // se pregunta en cada uso (nunca en una constante): abrirlo o cerrarlo en /gestion llega sin recargar
   const activo = () => {
-    const si = NUCLEO.flag('pop-recursos-yoshi', 'Pop: caminos, Pesadilla, bichos, combo y música nuevos de Yoshi (tareas 324, 425, 426, 428, 429)', false);
+    const si = NUCLEO.flag('pop-recursos-yoshi', 'Pop: caminos, Pesadilla, bichos y combo nuevos de Yoshi (tareas 324, 425, 426, 428)', false);
     if (si && !pedido) pide();
     return si;
   };

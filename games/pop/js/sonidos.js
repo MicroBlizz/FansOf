@@ -80,7 +80,8 @@ Object.assign(SFX, {
   // premio gordo: tres campanitas brillantes
   ppPremio: () => ppArpegio(8, 3, 0.06, 0.1, 2),
   // combo: un arpegio que empieza más agudo cuanto más largo es el combo
-  ppCombo: (n = 2) => ppArpegio(Math.min(6, n - 1), 3, 0.045, 0.08),
+  // con el flag de Yoshi (js/yoshi-nuevo.js), el combo suena con el archivo de su dibujo del letrero, más agudo cuanto más largo
+  ppCombo: (n = 2) => { if (!PP_YOSHI.activo() || !SONIDO_ARCHIVO.toca('combo-' + PP_COMBO_LETRERO.estilo(n), { vol: 0.8, vel: Math.pow(2, (Math.min(7, n) - 2) / 6) })) ppArpegio(Math.min(6, n - 1), 3, 0.045, 0.08); },
   ppPista: () => { ppCampana(1568, 0, 0.07, 0.25); ppCampana(2093, 0.08, 0.07, 0.3); },
   ppCura: () => ppArpegio(3, 3, 0.06, 0.08),
   ppNodo: () => ppSilbato(784, 1318, 0.08, 0, 0.1),
@@ -120,7 +121,8 @@ Object.keys(PP_SON_ATAQUE).forEach(id => { THROTTLE[id] = 60; });
 // la música que debe sonar: el bucle la pone en cuanto el audio arranca (el navegador espera al primer toque) y no corta las sintonías
 const PP_MUS = { quiere: 'menu' };
 function ppMusica(nombre) { PP_MUS.quiere = nombre && TRACKS[nombre] ? nombre : 'menu'; }
-function ppMusicaRuta() { ppMusica(PP_P && PP_P.tipo === 'jefe' && PP_PANT.actual === 'sala' ? 'boss' : 'menu'); }
+// la de los jefes en un nivel de jefe y en la raid entre todos (el salón del CEO, tarea 448); la del menú en lo demás
+function ppMusicaRuta() { ppMusica((PP_P && PP_P.tipo === 'jefe' && PP_PANT.actual === 'sala') || PP_PANT.actual === 'raid' ? 'boss' : 'menu'); }
 function ppSintonia(nombre) { if (AC && M.bus && TRACKS[nombre]) musicSet(nombre); }
 // corta una sintonía si sigue sonando (la de la cortinilla, al pulsar su botón o al salir del nivel)
 function ppSintoniaCorta(nombre) { if (AC && M.bus && M.name === nombre) musicSet(null); }

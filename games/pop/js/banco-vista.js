@@ -15,7 +15,8 @@ const PP_BANCO_VISTA = (() => {
   const ESCENARIOS = () => ({ lado4: tr('Nivel de 4'), lado5: tr('Nivel de 5'), lado6: tr('Nivel de 6'), equipo: tr('Equipo explosivo'), victoria: tr('Victoria'), derrota: tr('Derrota'), duelo: tr('Duelo'), memoria: tr('Memoria') });
   const VARIANTES = () => ({
     ahorro: tr('Ahorro de batería'), 'sin-fondo': tr('Sin fondo'), 'sin-bandeja': tr('Sin bandeja'), 'sin-burbujas': tr('Sin burbujas'),
-    'sin-marcador': tr('Sin marcador'), 'sin-efectos': tr('Sin efectos'), 'sin-desenfoque': tr('Sin desenfoque'),
+    'sin-marcador': tr('Sin marcador'), 'sin-efectos': tr('Sin efectos'),
+    'sin-desenfoque': tr('Sin desenfoque'),   // solo sale en tandas de antes de la tarea 450, cuando el panel de victoria llevaba desenfoque
   });
   const nombre = (tabla, id) => tabla[id] || id;
   const celda = (tag, texto, estilo = '') => { const c = document.createElement(tag); c.textContent = texto; c.style.cssText = 'padding:3px 6px;text-align:left;' + estilo; return c; };
@@ -84,7 +85,7 @@ const PP_BANCO_VISTA = (() => {
     if (!f) return;
     quitar(K.fallo);
     const motivo = String(f.motivo || '?');
-    if (typeof ERRORES !== 'undefined') ERRORES.registrar('banco', 'prueba', motivo);
+    if (typeof ERRORES !== 'undefined') ERRORES.registrar('js', 'banco/prueba', motivo);
     muestraFallo(motivo);
   }
   // al llegar a la dirección normal: si hay tanda guardada, se enseña y se avisa a quien la envía
@@ -94,7 +95,7 @@ const PP_BANCO_VISTA = (() => {
     if (!valida(tanda)) { if (tanda) quitar(K.resultado); return; }
     const anterior = leer(K.anterior);
     // si la ventana falla (p. ej. una «anterior» de otra versión), se apunta y la tanda se envía igual
-    try { muestra(tanda, anterior); } catch (e) { console.error('banco: no se pudo enseñar la tanda', e); if (typeof ERRORES !== 'undefined') ERRORES.registrar('banco', 'muestra', e && e.message); }
+    try { muestra(tanda, anterior); } catch (e) { console.error('banco: no se pudo enseñar la tanda', e); if (typeof ERRORES !== 'undefined') ERRORES.registrar('js', 'banco/muestra', e && e.message); }
     alVolver(tanda);
   }
   // la portada tarda en salir (splash de core): se espera a verla

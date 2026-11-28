@@ -1,0 +1,96 @@
+/* Fans of Pop · RAID ENTRE TODOS (tarea 448, nodo n4): los rótulos de la pantalla de la raid (js/raid/adaptadores/hud.js). Van dentro de #pp-ui
+   (540 de ancho de diseño), encima del lienzo: cabecera arriba, pie abajo y, en medio, el tablero se toca a través (pointer-events: none).
+   Con el estilo de las ventanas de Pop (crema, borde rosa, filo blanco, sombra rosa) y sus dibujitos; nada de lila, de gris ni de fondos oscuros. */
+#pp-raid[hidden], #pp-raid [hidden] { display: none; }
+#pp-raid { position: absolute; inset: 0; z-index: 29; pointer-events: none; color: var(--pp-cafe); }   /* por debajo de las ventanas (#pp-modal, 30: Opciones dentro de la raid) y de Lola (40) */
+#pp-raid button { pointer-events: auto; cursor: pointer; font-family: inherit; font-weight: 700; }
+#pp-raid .pp-ico { flex: none; filter: drop-shadow(0 2px 0 rgba(196, 58, 132, 0.3)); }
+.pp-raid-ico { display: inline-flex; }
+.pp-raid-junto { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+/* la cabecera y el pie: dos tarjetas de Pop pegadas arriba y abajo */
+.pp-raid-cab, .pp-raid-pie { position: absolute; left: 0; right: 0; box-sizing: border-box; pointer-events: auto; background: var(--pp-crema); }
+.pp-raid-cab { top: 0; height: 132px; padding: 8px 170px 0 22px; border-radius: 0 0 30px 30px;
+  box-shadow: inset 0 -6px 0 #ff9ccf, inset 0 -10px 0 #fff, inset 0 -13px 0 #ffd1ec, 0 8px 0 rgba(196, 58, 132, 0.3); }
+.pp-raid-titulo { display: block; font-size: 29px; line-height: 32px; letter-spacing: 0.5px; color: #fff; -webkit-text-stroke: 6px #ff4f9a; paint-order: stroke; white-space: nowrap; }
+.pp-raid-queda { display: block; font-size: 20px; line-height: 22px; color: #c43a84; }
+.pp-raid-x { position: absolute; right: 16px; top: 8px; width: 66px; height: 66px; border: 0; border-radius: 50%; background: linear-gradient(180deg, #a6d0ff, #3f8ff0);
+  box-shadow: inset 0 0 0 4px #1d5fb0, 0 5px 0 #1d5fb0; }
+.pp-raid-x::before, .pp-raid-x::after { content: ''; position: absolute; left: 18px; right: 18px; top: 29px; height: 8px; border-radius: 4px; background: #fff; transform: rotate(45deg); }
+.pp-raid-x::after { transform: rotate(-45deg); }
+.pp-raid-op { position: absolute; right: 92px; top: 8px; width: 66px; height: 66px; padding: 0; border: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, #ffe98a, #ffc02e); box-shadow: inset 0 0 0 4px #d98a00, 0 5px 0 #d98a00; cursor: pointer; }
+.pp-raid-op:active { transform: translateY(4px); box-shadow: inset 0 0 0 4px #d98a00, 0 1px 0 #d98a00; }
+.pp-raid-x:active { transform: translateY(4px); box-shadow: inset 0 0 0 4px #1d5fb0, 0 1px 0 #1d5fb0; }
+/* las barras: gorditas, con su filo blanco y un brillo por arriba */
+.pp-raid-barra { position: relative; height: 22px; border-radius: 999px; background: #ffe3f1; box-shadow: 0 0 0 3px #fff, 0 0 0 6px #ffb3d9; overflow: hidden; }
+.pp-raid-barra i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; transition: width 0.25s; }
+.pp-raid-barra i::after { content: ''; position: absolute; left: 10px; right: 10px; top: 4px; height: 30%; border-radius: 999px; background: rgba(255, 255, 255, 0.55); }
+.pp-raid-vida { position: absolute; left: 34px; right: 26px; bottom: 30px; height: 30px; overflow: visible; }
+.pp-raid-vida i { background: linear-gradient(180deg, #ffd08a, #ff9a4a); }
+.pp-raid-vida.pp-raid-jefe i { background: linear-gradient(180deg, #ffa8b8, #ff5a7a); }
+.pp-raid-vida .pp-raid-ico { position: absolute; left: -14px; top: -2px; z-index: 1; }
+.pp-raid-vida b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; color: #fff; -webkit-text-stroke: 5px #c4602a; paint-order: stroke; }
+.pp-raid-vida.pp-raid-jefe b { -webkit-text-stroke-color: #c43a5a; }
+/* el bocadillo del CEO y el chat falso */
+.pp-raid-bocadillo { position: absolute; left: 132px; right: 150px; top: 150px; margin: 0; padding: 10px 16px; border-radius: 22px 22px 6px 22px; background: #fff; font-size: 21px; line-height: 25px;
+  box-shadow: 0 0 0 4px #ff9ccf, 0 7px 0 rgba(196, 58, 132, 0.3); }
+.pp-raid-entra { animation: pp-raid-entra 0.25s; }
+@keyframes pp-raid-entra { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.pp-raid-chat { position: absolute; left: 14px; bottom: 276px; width: 390px; display: flex; flex-direction: column; gap: 7px; align-items: flex-start; }
+.pp-raid-chat div { max-width: 100%; padding: 5px 14px 6px; border-radius: 18px 18px 18px 6px; background: var(--pp-crema); font-size: 20px; line-height: 25px;
+  box-shadow: 0 0 0 3px #ffb3d9, 0 5px 0 rgba(196, 58, 132, 0.25); animation: pp-raid-entra 0.2s; transition: opacity 0.6s; }
+.pp-raid-chat .pp-raid-fuera { opacity: 0; }
+.pp-raid-adornos { white-space: nowrap; }
+.pp-raid-adornos .pp-ico { margin: -4px 1px 0; }
+.pp-raid-zoom { position: absolute; right: 14px; bottom: 280px; display: flex; flex-direction: column; gap: 12px; }
+.pp-raid-zoom button { width: 70px; height: 70px; border: 0; border-radius: 50%; font-size: 44px; line-height: 1; color: #fff; background: linear-gradient(180deg, #8eeee4, #22b8b0);
+  box-shadow: inset 0 0 0 4px #11807a, 0 5px 0 #11807a; }
+.pp-raid-zoom button:active { transform: translateY(4px); box-shadow: inset 0 0 0 4px #11807a, 0 1px 0 #11807a; }
+.pp-raid-zoom button:disabled { opacity: 0.5; }
+.pp-raid-aviso { position: absolute; left: 40px; right: 40px; top: 38%; margin: 0; padding: 26px 22px; border-radius: 28px; text-align: center; font-size: 28px; line-height: 34px; background: var(--pp-crema);
+  box-shadow: inset 0 0 0 6px #ff9ccf, inset 0 0 0 10px #fff, inset 0 0 0 13px #ffd1ec, 0 10px 0 rgba(196, 58, 132, 0.3); }
+.pp-raid-pie { bottom: 0; height: 262px; padding: 20px 24px 0; border-radius: 30px 30px 0 0;
+  box-shadow: inset 0 6px 0 #ff9ccf, inset 0 10px 0 #fff, inset 0 13px 0 #ffd1ec, 0 -8px 0 rgba(196, 58, 132, 0.3); }
+/* la barra de objetos (nodo n8; js/raid/adaptadores/usa-objetos.js): tres botones grandes para el pulgar, con el dibujo del juego y cuántos quedan.
+   Amarillos como un premio; el elegido, en verde y dando botes; sin ninguno, apagado (más claro, nunca gris). */
+.pp-raid-objetos { display: flex; gap: 14px; margin: 0 0 12px; }
+.pp-raid-obj { flex: 1; height: 82px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 24px; color: #fff;
+  background: linear-gradient(180deg, #ffe98a, #ffb52a); box-shadow: inset 0 0 0 4px #c9780f, inset 0 10px 0 rgba(255, 255, 255, 0.35), 0 6px 0 #c9780f; }
+.pp-raid-obj b { font-size: 30px; line-height: 1; -webkit-text-stroke: 6px #b0600a; paint-order: stroke; }
+.pp-raid-obj:active { transform: translateY(4px); box-shadow: inset 0 0 0 4px #c9780f, 0 2px 0 #c9780f; }
+.pp-raid-obj.pp-raid-elegido { background: linear-gradient(180deg, #b8f7a0, #46c95a); box-shadow: inset 0 0 0 4px #1d8a3a, 0 0 0 4px #fff, 0 6px 0 4px #1d8a3a; animation: pp-raid-bota 0.7s ease-in-out infinite; }
+.pp-raid-obj.pp-raid-elegido b { -webkit-text-stroke-color: #1d8a3a; }
+.pp-raid-obj.pp-raid-sin { opacity: 0.55; }
+@media (prefers-reduced-motion: reduce) { .pp-raid-obj.pp-raid-elegido { animation: none; } }
+.pp-raid-fila { display: flex; justify-content: space-between; align-items: center; font-size: 21px; line-height: 30px; white-space: nowrap; }
+.pp-raid-toques { font-size: 27px; color: #1d8a3a; }
+.pp-raid-recarga { color: #c43a84; }
+.pp-raid-deposito { height: 24px; margin: 6px 3px 12px; }
+.pp-raid-deposito i { background: linear-gradient(180deg, #a8f0a0, #5fd06a); }
+.pp-raid-vacio .pp-raid-toques { color: #ff4a6a; }
+.pp-raid-llevas { font-size: 19px; overflow: hidden; text-overflow: ellipsis; }
+.pp-raid-premio { height: 14px; margin: 6px 3px 0; }
+.pp-raid-premio i { background: linear-gradient(180deg, #ffe98a, #ffc21a); }
+.pp-raid-sacude { animation: pp-raid-sacude 0.35s; }
+@keyframes pp-raid-sacude { 20% { transform: translateX(-10px); } 40% { transform: translateX(10px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) { .pp-raid-entra, .pp-raid-sacude, .pp-raid-chat div { animation: none; } }
+/* sin toques: PEDIR AYUDA, encima del pie (js/raid/adaptadores/camino.js) */
+.pp-raid-pedir { position: absolute; left: 0; right: 0; bottom: 280px; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.pp-raid-pedir[hidden] { display: none; }
+.pp-raid-pedir > * { pointer-events: auto; }
+.pp-raid-pedir button { animation: pp-late 1.2s ease-in-out infinite; }
+/* el botón de la raid en el lateral del camino: el CEO slime sobre un sol que gira, para que se vea el primero */
+.pp-lado.pp-lado-raid .pp-ico { position: relative; width: 70px; height: 70px; margin: -6px 0; animation: pp-raid-bota 1.8s ease-in-out infinite; animation-delay: var(--fase, 0s); }
+.pp-lado.pp-lado-raid.pp-aviso::after { animation-delay: var(--fase, 0s); }   /* el punto rojo late 1,2 s: también encaja en 18 s */
+/* el lateral se repinta cada segundo (js/ofertas.js): --fase (js/raid/adaptadores/camino.js) es lo que ya llevaban, en negativo, así siguen sin
+   corte; 18 s es múltiplo de las dos duraciones (9 s del sol y 1,8 s del bote), para que las dos encajen */
+.pp-lado.pp-lado-raid b { position: relative; font-size: 18px; -webkit-text-stroke-color: #d9480f; }
+.pp-lado-raid-luz { position: absolute; left: 50%; top: 28px; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%;
+  background: repeating-conic-gradient(#ffd64a 0 20deg, #ff8a2a 20deg 40deg); box-shadow: 0 0 0 3px #fff, 0 4px 0 3px rgba(196, 58, 132, 0.35); animation: pp-raid-gira 9s linear infinite; animation-delay: var(--fase, 0s); }
+@keyframes pp-raid-gira { to { transform: rotate(360deg); } }
+@keyframes pp-raid-bota { 50% { transform: translateY(-5px) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .pp-lado-raid-luz, .pp-lado.pp-lado-raid .pp-ico, .pp-raid-pedir button { animation: none; } }
+.pp-raid-pedir:not([hidden]) + .pp-raid-chat { bottom: 364px; }   /* el chat sube para dejarle sitio */
+/* la ventana del premio final (js/raid/adaptadores/premio.js): el marco ganado, con su muestra al lado del texto */
+.pp-raid-cobro-marco { display: flex; align-items: center; justify-content: center; gap: 14px; text-align: left; }
+.pp-raid-cobro-marco canvas { flex: none; }

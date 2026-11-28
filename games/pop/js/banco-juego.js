@@ -1,6 +1,6 @@
 // Fans of Pop · PRUEBA DE RENDIMIENTO, el juego solo (tarea 404; aplicación y adaptador): con ?banco=1&nube=0 Pop recorre el plan de
 // js/banco-reglas.js: para cada paso entra en su escenario (un nivel de cada lado, la victoria, la derrota, el duelo o la memoria), aplica
-// la variante (quita partes del dibujo, el desenfoque de la victoria o enciende el ahorro), espera a que se asiente y mide los ms de cada
+// la variante (quita partes del dibujo o enciende el ahorro), espera a que se asiente y mide los ms de cada
 // fotograma. Un bot va tocando mientras se mide (js/banco-bot.js). Al acabar guarda la tanda con los datos del aparato y vuelve a la
 // dirección normal de Pop, donde js/banco-vista.js la enseña. La partida es de usar y tirar (js/banco-url.js): la real no se toca.
 // Lo único de fuera que se cambia es «Ahorro de batería» (AHORRO, de core): se devuelve a como estaba al acabar o al cerrar la página.
@@ -11,7 +11,6 @@ const PP_BANCO = (() => {
   const NIVEL_DE_LADO = Object.freeze({ 4: 5, 5: 10, 6: 30 });   // el nivel global que se juega para cada lado de tablero (ninguno es de duelo: el nivel 5 es el primero de 4 por 4 normal)
   const ESPERA_MAX = 20000;   // lo más que se espera a que salga el panel de victoria o la ventana de derrota
   const espera = ms => new Promise(r => setTimeout(r, ms));
-  const SIN_PARTE = 'pp-sin-desenfoque';
   let bot = null, ahorroInicial = false, rotulo = null, coleAntes = null;
 
   // el rótulo pequeño de arriba: no tapa el juego y no recibe toques
@@ -23,17 +22,16 @@ const PP_BANCO = (() => {
     }
     rotulo.textContent = tr('Prueba de rendimiento · paso {n} de {N}', { n, N: total });
   }
-  // todo como si nada: partes pintadas, desenfoque puesto, sin ventanas, sin ahorro y sin bot
+  // todo como si nada: partes pintadas, sin ventanas, sin ahorro y sin bot
   function limpia() {
     paraBot();
     quitaEquipo();
     PP_MEDIDOR.PARTES.forEach(p => PP_MEDIDOR.quita(p, false));
-    document.body.classList.remove(SIN_PARTE);
     AHORRO.poner(false);
     ppCierra();
   }
   function aplica(paso) {
-    for (const parte of paso.quita) { if (parte === 'desenfoque') document.body.classList.add(SIN_PARTE); else PP_MEDIDOR.quita(parte, true); }
+    for (const parte of paso.quita) PP_MEDIDOR.quita(parte, true);
     AHORRO.poner(paso.ahorro);
   }
   const paraBot = () => { if (bot) { clearInterval(bot); bot = null; } };
@@ -84,7 +82,7 @@ const PP_BANCO = (() => {
     if (!D || D.fin) { PP_P = null; ppNuevoDuelo(); return; }
     tocaPorTurnos(D, { n: D.T.n, mask: D.T.mask, up: D.T.up, sol: [], turnos: true, fila: D.fila, pierde: false }, ppDueloToque, ppDueloListo);
   }
-  // la victoria: el bot juega el nivel entero (a ritmo rápido) hasta que sale el panel con el desenfoque
+  // la victoria: el bot juega el nivel entero (a ritmo rápido) hasta que sale el panel de victoria
   async function entraVictoria(lado) {
     const g = entraNivel(lado);
     arrancaBot(() => {
@@ -115,16 +113,34 @@ const PP_BANCO = (() => {
   }
 
   // --- medir ---
-  // los ms de cada fotograma durante `ms`
-  function mideFotogramas(ms) {
+  // los ms de cada fotograma mientras sigue(ms desde el principio) diga que sí
+  function mideFotogramas(sigue) {
     return new Promise(listo => {
-      const medidas = []; let antes = null; const fin = performance.now() + ms;
+      const medidas = []; let antes = null; const inicio = performance.now();
       const paso = ahora => {
         if (antes !== null) medidas.push(ahora - antes);
         antes = ahora;
-        if (ahora < fin) requestAnimationFrame(paso); else listo(medidas);
+        if (sigue(ahora - inicio)) requestAnimationFrame(paso); else listo(medidas);
       };
       requestAnimationFrame(paso);
+    });
+  }
+  // ¿queda algo moviéndose? vuelos y ataques de los compañeros, chispas, ondas y letreros de combo
+  function escenaQuieta() {
+    const a = PP_ATAQUE_FX.estado;
+    return !PP_FX.vuelos.length && !PP_FX.parts.length && !PP_FX.ondas.length && !PP_FX.combo && !PP_FX.comboCola.length
+      && !a.parts.length && !a.golpes.length && !a.brillos.length;
+  }
+  const QUIETA_MS = 600;   // tan quieta durante este rato: los compañeros que actúan con retraso aún llegan
+  // un paso sin tope mide `mide` ms; con tope, al llegar a `mide` el bot para y se sigue hasta que la escena lleva QUIETA_MS quieta (o hasta el tope)
+  function mideDe(paso) {
+    if (!paso.tope) return mideFotogramas(t => t < paso.mide);
+    let quietaDesde = null;
+    return mideFotogramas(t => {
+      if (t < paso.mide) return true;
+      paraBot();
+      if (!escenaQuieta()) quietaDesde = null; else if (quietaDesde === null) quietaDesde = t;
+      return t < paso.tope && (quietaDesde === null || t - quietaDesde < QUIETA_MS);
     });
   }
   // un paso entero: entra, aplica la variante, espera y mide; si algo falla, lo apunta con su motivo y sigue
@@ -134,7 +150,7 @@ const PP_BANCO = (() => {
       await entra(paso);
       aplica(paso);
       await espera(paso.calienta);
-      const r = PP_BANCO_REGLAS.resumen(await mideFotogramas(paso.mide));
+      const r = PP_BANCO_REGLAS.resumen(await mideDe(paso));
       return r || { fallo: 'sin-fotogramas' };
     } catch (e) {
       return { fallo: String((e && e.message) || e) };
@@ -146,8 +162,20 @@ const PP_BANCO = (() => {
     ancho: innerWidth, alto: innerHeight, dpr: window.devicePixelRatio || 1, nucleos: navigator.hardwareConcurrency || 0,
     memoria: navigator.deviceMemory || 0, version: typeof VERSION !== 'undefined' ? String(VERSION) : '0', corta: !!corta, origen: P.origen, cpu: P.cpu,
   });
+  // guarda la tanda; devuelve null si cabe o, si no, el motivo
   function guarda(tanda) {
-    try { localStorage.setItem(K.resultado, JSON.stringify(tanda)); return true; } catch (e) { console.error('banco: no se pudo guardar el resultado', e); return false; }
+    const texto = JSON.stringify(tanda);
+    try { localStorage.setItem(K.resultado, texto); return null; } catch (e) { console.error('banco: no se pudo guardar el resultado', e); }
+    // sin sitio: la partida de usar y tirar ya no hace falta, se quita y se prueba otra vez
+    try { localStorage.removeItem(K.partida); localStorage.setItem(K.resultado, texto); return null; } catch (e) { return `${(e && e.name) || 'Error'}: ${(e && e.message) || e} · ${ocupado()}`; }
+  }
+  // cuánto ocupa el almacenamiento de la web (lo comparten todos los juegos) y sus 3 claves más grandes, para saber quién lo llena
+  function ocupado() {
+    try {
+      const claves = Object.keys(localStorage).map(k => [k, (localStorage.getItem(k) || '').length]).sort((a, b) => b[1] - a[1]);
+      const kb = n => Math.round(n / 1024) + ' KB';
+      return kb(claves.reduce((s, c) => s + c[1], 0)) + ' (' + claves.slice(0, 3).map(c => c[0] + ' ' + kb(c[1])).join(', ') + ')';
+    } catch (e) { return 'sin leer el almacén'; }
   }
   const restauraAhorro = () => { try { AHORRO.poner(ahorroInicial); } catch (e) { console.error('banco: no se pudo devolver el ahorro', e); } };
 
@@ -159,7 +187,8 @@ const PP_BANCO = (() => {
     for (let i = 0; i < pasos.length; i++) { pintaRotulo(i + 1, pasos.length); medidas.push(await medida(pasos[i])); }
     limpia(); restauraAhorro();
     const tanda = Object.assign(PP_BANCO_REGLAS.tanda(pasos, medidas), { aparato: aparato(P.corta), fecha: Date.now() });
-    if (!guarda(tanda)) apuntaFallo('no se pudo guardar el resultado');
+    const noGuarda = guarda(tanda);
+    if (noGuarda) apuntaFallo('no se pudo guardar el resultado: ' + noGuarda);
     location.replace(PP_BANCO_URL.urlNormal(location.href));
   }
   // si la prueba se rompe entera: se apunta y se vuelve a la dirección normal (la partida real sigue intacta)

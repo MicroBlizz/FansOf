@@ -11,6 +11,8 @@
 // (la burbuja que marcan, el contador de la cabecera o el tablero: js/ataques-destino.js) y vuelven, con un golpe suave de su
 // estilo al llegar; el contador brilla un instante y la burbuja de la pista queda marcada con su aro de luz, su lupa (su primera
 // cosita) y destellos que giran mientras siga la pista. Solo se ve: lo llaman junto a ppFxHabilidad sin tocar lo que hace la habilidad.
+// Con muchos ataques a la vez manda el presupuesto de efectos (tarea 454 del tablero, js/ataques-presupuesto.js): pasado su tope,
+// cada estela, ráfaga y golpe nuevo sale con menos piezas (con el ahorro de batería, el tope es la mitad).
 'use strict';
 const PP_ATAQUE_FX = (() => {
   const estado = { parts: [], puntos: [], golpes: [], brillos: [], marca: null };
@@ -34,9 +36,16 @@ const PP_ATAQUE_FX = (() => {
   function estela(v, dt) {
     const p = punto(v), e = PP_ATAQUE.emite(v.acc, dt, (v.luce ? PP_ATAQUE.INTENSIDAD.normal : PP_ATAQUE.FIESTA).porSegundo), a = v.ataque;   // los que lucen, más suave
     v.acc = e.acc;
-    estado.puntos.push({ x: p.x, y: p.y, v: 1, rot: Math.random() * Math.PI * 2, col: PP_ATAQUE_ESTILO.pastel(a.color), estilo: a.estilo });
-    for (let k = 0; k < e.n; k++) estado.parts.push(PP_ATAQUE.cosita(p.x, p.y, a, Math.random), PP_ATAQUE.polvo(p.x, p.y, a, Math.random));
+    if (PRES.cuantas(1, estado.puntos.length, PRES.TOPE.puntos, cabe())) estado.puntos.push({ x: p.x, y: p.y, v: 1, rot: Math.random() * Math.PI * 2, col: PP_ATAQUE_ESTILO.pastel(a.color), estilo: a.estilo });
+    const cositas = [], polvo = [];   // por separado: si el presupuesto recorta, quedan de las dos
+    for (let k = 0; k < e.n; k++) { cositas.push(PP_ATAQUE.cosita(p.x, p.y, a, Math.random)); polvo.push(PP_ATAQUE.polvo(p.x, p.y, a, Math.random)); }
+    sueltaCositas(cositas.concat(polvo));
   }
+  /* ---------- el presupuesto de efectos (js/ataques-presupuesto.js): con muchos ataques a la vez, cada uno nuevo pinta menos ---------- */
+  const PRES = PP_ATAQUE_PRESUPUESTO;
+  const cabe = () => 1 / PP_AHORRO.pasoParticulas();   // con el ahorro de batería, la mitad
+  function sueltaCositas(lista) { estado.parts.push(...PRES.recorta(lista, estado.parts.length, PRES.TOPE.cositas, cabe())); }
+  function sueltaGolpes(lista) { estado.golpes.push(...PRES.golpes(lista, estado.golpes.length, PRES.TOPE.golpes, cabe())); }
   function avanza(dt, vuelos) {
     for (const v of vuelos) if (dejaEstela(v)) estela(v, dt);
     for (const v of vuelos) if (v.luce && !v.luce.llego && v.t >= v.dur * PP_ATAQUE_DESTINO.IDA) llega(v);
@@ -53,8 +62,8 @@ const PP_ATAQUE_FX = (() => {
   function golpe(T, i, id) {
     if (!activo()) return ppFxImpacto(T, i, id === 'ceo');
     const a = ataqueDe(id), g = PP_ATAQUE.golpe(a.golpe, id === 'ceo'), [x, y] = ppCentro(ppGeom(T.n), i);
-    estado.golpes.push(...PP_ATAQUE_GOLPES.golpes(x, y, g, a, Math.random));
-    estado.parts.push(...PP_ATAQUE.rafaga(x, y, g, a, Math.random));
+    sueltaGolpes(PP_ATAQUE_GOLPES.golpes(x, y, g, a, Math.random));
+    sueltaCositas(PP_ATAQUE.rafaga(x, y, g, a, Math.random));
     PP_FX.temblor = Math.max(PP_FX.temblor, g.temblor);
     ppVibra(id === 'ceo' ? [40, 30, 60] : 30);
   }
@@ -103,8 +112,8 @@ const PP_ATAQUE_FX = (() => {
   function llega(v) {
     const a = v.ataque, g = PP_ATAQUE.golpe(a.golpe, false, PP_ATAQUE.INTENSIDAD.normal), L = v.luce;
     L.llego = true;
-    estado.golpes.push(...PP_ATAQUE_GOLPES.golpes(v.x1, v.y1, g, a, Math.random));
-    estado.parts.push(...PP_ATAQUE.rafaga(v.x1, v.y1, g, a, Math.random, PP_ATAQUE.INTENSIDAD.normal.tam));
+    sueltaGolpes(PP_ATAQUE_GOLPES.golpes(v.x1, v.y1, g, a, Math.random));
+    sueltaCositas(PP_ATAQUE.rafaga(v.x1, v.y1, g, a, Math.random, PP_ATAQUE.INTENSIDAD.normal.tam));
     if (L.brillo) estado.brillos.push({ x: v.x1, y: v.y1, t: 0, dur: 0.9, col: PP_ATAQUE_ESTILO.pastel(a.color), estilo: a.estilo });
     if (L.marca) estado.marca = { celdas: L.marca, T: L.T, ataque: a, t: 0 };
   }
@@ -127,13 +136,12 @@ const PP_ATAQUE_FX = (() => {
     for (const b of estado.brillos) pintaBrillo(c, b);
     if (estado.marca && sigueMarca(estado.marca)) pintaMarca(c, estado.marca);
   }
-  const escala = c => { const m = c.getTransform(); return Math.hypot(m.a, m.b) || 1; };
   // el contador que recibe el ataque brilla un instante: un punto de luz (o de aguada) y un aro que se abre
   function pintaBrillo(c, b) {
     const E = PP_ATAQUE_ESTILO, u = b.t / b.dur, e = 1 - Math.pow(1 - u, 3), al = Math.pow(1 - u, 1.5);
     E.pon(c, E.mancha(b.estilo, b.col), b.x, b.y, 30 * (0.7 + 0.3 * e), 0, al * 0.6);
     c.save(); c.translate(b.x, b.y); c.globalAlpha = al;
-    E.aroDeLuz(c, b.estilo, 22 + 30 * e, b.col, 6 * (1 - e) + 2, escala(c));
+    PP_ATAQUE_LUCES.aro(c, b.estilo, 22 + 30 * e, b.col, 6 * (1 - e) + 2);
     c.restore();
   }
   // la burbuja marcada (como en el boceto cozy de Lola): un resplandor, su aro de luz que late, destellos que giran y la lupa
@@ -146,8 +154,8 @@ const PP_ATAQUE_FX = (() => {
       const p = deCelda(m.T, i);
       E.pon(c, E.mancha(a.estilo, '#ffe08a'), p.x, p.y, r * 0.75 * ent, 0, hada ? 0.55 : 0.45);
       c.save(); c.translate(p.x, p.y);
-      E.aroDeLuz(c, a.estilo, (r + 8) * pulso * ent, E.pastel(a.color), 10, escala(c));   // su aro de luz, de su color
-      E.aroDeLuz(c, a.estilo, (r + 8) * pulso * ent, '#ffd45c', 4, escala(c));
+      PP_ATAQUE_LUCES.aro(c, a.estilo, (r + 8) * pulso * ent, E.pastel(a.color), 10);   // su aro de luz, de su color
+      PP_ATAQUE_LUCES.aro(c, a.estilo, (r + 8) * pulso * ent, '#ffd45c', 4);
       c.restore();
       for (let k = 0; k < n; k++) {
         const ang = m.t * 1.2 + k * Math.PI * 2 / n, rr = (r + 18) * ent, tw = 0.75 + 0.25 * Math.sin(m.t * 5 + k * 1.7);

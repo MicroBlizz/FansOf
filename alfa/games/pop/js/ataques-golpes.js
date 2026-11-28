@@ -2,12 +2,14 @@
 // golpea a su manera y SIEMPRE con sus cositas). Al llegar a la burbuja: el fondo del estilo (resplandor en hada, manchón de
 // aguada en acuarela), un aro de luz por onda y el dibujo propio de su golpe (PP_ATAQUE.EXTRA): flor de burbujitas, escarcha,
 // brillo, ola con perlita, fuegos artificiales pastel, pompas de jabón, tinta pastel en remolino, chaparrón o corro de cositas.
-// Todo cozy y sin contorno, en los dos estilos (los sprites y manchas de js/ataques-estilos.js). Se dibujan en las unidades del
+// Todo cozy y sin contorno, en los dos estilos (los sprites y manchas de js/ataques-estilos.js; los aros, chispas, pétalos y
+// pompas, ya pintados y sin sombra en vivo, de js/ataques-luces.js). Se dibujan en las unidades del
 // boceto (320 de ancho) escaladas por E. Lo usa js/ataques-fx.js; solo con el flag 'ataques-companeros' abierto.
 'use strict';
 const PP_ATAQUE_GOLPES = (() => {
   const TAU = Math.PI * 2, E = 1.7;
-  const ES = PP_ATAQUE_ESTILO, { sprite, mancha, pon, aroDeLuz, mezcla } = ES;
+  const ES = PP_ATAQUE_ESTILO, { sprite, mancha, pon, mezcla } = ES, LUZ = PP_ATAQUE_LUCES;
+  const aroDeLuz = (c, estilo, r, color, grosor) => LUZ.aro(c, estilo, r, color, grosor);
   const lerp = (a, b, k) => a + (b - a) * k;
   const sube = k => 1 - Math.pow(1 - k, 3);
   const apaga = (u, desde) => (u < desde ? 1 : 1 - (u - desde) / (1 - desde));   // entero hasta `desde` y luego se apaga
@@ -15,25 +17,9 @@ const PP_ATAQUE_GOLPES = (() => {
   // la cosita i-ésima del compañero, en su estilo
   const cosa = (g, i) => sprite(g.estilo, g.piezas[i % g.piezas.length], g.col);
 
-  // una pompa de jabón irisada (en acuarela, más translúcida y con el borde corrido)
-  function pompa(c, g, x, y, r, a) {
-    const gr = c.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
-    const acu = g.estilo === 'acuarela', k = acu ? 0.75 : 1;
-    gr.addColorStop(0, 'rgba(255,255,255,' + 0.08 * k + ')'); gr.addColorStop(0.72, 'rgba(200,232,255,' + 0.2 * k + ')');
-    gr.addColorStop(0.86, 'rgba(255,180,228,' + 0.6 * k + ')'); gr.addColorStop(1, 'rgba(170,240,255,' + 0.85 * k + ')');
-    c.save(); c.globalAlpha = a; c.fillStyle = gr;
-    if (acu) { c.shadowColor = 'rgba(200,180,255,.8)'; c.shadowBlur = 6; }
-    c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
-    c.shadowBlur = 0; c.fillStyle = 'rgba(255,255,255,.85)';
-    c.beginPath(); c.ellipse(x - r * 0.38, y - r * 0.4, r * 0.22, r * 0.12, -0.7, 0, TAU); c.fill();
-    c.restore();
-  }
-  // una chispa de los fuegos: un trazo pastel de luz que se adelgaza (sin contorno: el trazo es la luz)
-  function rayita(c, g, x0, y0, x1, y1, ancho, col) {
-    c.save(); c.lineCap = 'round'; c.lineWidth = ancho;
-    if (g.estilo === 'acuarela') { c.shadowColor = col; c.shadowBlur = 6; c.strokeStyle = col; c.globalAlpha *= 0.7; } else { c.shadowColor = '#ffffff'; c.shadowBlur = 8; c.strokeStyle = mezcla(col, '#ffffff', 0.2); }
-    c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.restore();
-  }
+  // una pompa de jabón irisada y una chispa de los fuegos (ya pintadas: js/ataques-luces.js)
+  const pompa = (c, g, x, y, r, a) => LUZ.pompa(c, g.estilo, x, y, r, a);
+  const rayita = (c, g, x0, y0, x1, y1, ancho, col) => LUZ.rayita(c, g.estilo, x0, y0, x1, y1, ancho, col);
   function palmera(c, g, u, cx, cy) {
     if (u <= 0) return;
     const e = sube(Math.min(1, u * 1.6)), a = apaga(u, 0.45), n = 10;
@@ -55,10 +41,10 @@ const PP_ATAQUE_GOLPES = (() => {
       const u = g.t / g.dur, e = sube(Math.min(1, u * 2.5)), a = (u < 0.4 ? 1 : 1 - (u - 0.4) / 0.6) * 0.6;
       for (const m of g.manchas) pon(c, mancha('acuarela', m.col), m.dx * e * g.k, m.dy * e * g.k, m.r * g.k * (0.5 + 0.5 * e), m.rot, a);
     },
-    aro(c, g, esc) {
+    aro(c, g) {
       const u = g.t / g.dur, e = sube(Math.min(1, u * 1.3));
       c.globalAlpha = Math.pow(1 - u, 2) * (g.estilo === 'acuarela' ? 0.8 : 0.9);
-      aroDeLuz(c, g.estilo, (22 + 34 * e) * g.k, g.col, (6 * (1 - e) + 2) * g.k * 0.8, esc);
+      aroDeLuz(c, g.estilo, (22 + 34 * e) * g.k, g.col, (6 * (1 - e) + 2) * g.k * 0.8);
     },
     // el estallido: una flor de burbujitas pastel con sus cositas dentro y un destello en medio
     flor(c, g) {
@@ -71,11 +57,11 @@ const PP_ATAQUE_GOLPES = (() => {
       pon(c, sprite(g.estilo, 'destello', g.col), 0, 0, 9 * g.k * Math.sin(Math.min(1, u * 2) * Math.PI), g.giro, a);
     },
     // el zarpazo: un destello de escarcha que se abre como una flor, con sus cositas en las puntas y la primera en medio
-    escarcha(c, g, esc) {
+    escarcha(c, g) {
       const u = g.t / g.dur, e = sube(Math.min(1, u * 2.2)), a = apaga(u, 0.5), L = (8 + 24 * e) * g.k;
       c.rotate(g.giro * 0.2 + u * 0.5); c.globalAlpha = a;
       for (let i = 0; i < 6; i++) {
-        c.save(); c.rotate(i * TAU / 6); petaloEscarcha(c, g, L, esc); c.restore();
+        c.save(); c.rotate(i * TAU / 6); LUZ.petalo(c, g.estilo, L); c.restore();
         const ang = -Math.PI / 2 + i * TAU / 6;
         pon(c, cosa(g, i), Math.cos(ang) * (L + 6), Math.sin(ang) * (L + 6), 4.5 * g.k * e, ang, a);
       }
@@ -92,11 +78,11 @@ const PP_ATAQUE_GOLPES = (() => {
       }
     },
     // la ola: dos aros de agua que se abren, burbujitas que suben, sus cositas montadas en la ola y una perlita que brilla
-    ola(c, g, esc) {
+    ola(c, g) {
       const u = g.t / g.dur, a = apaga(u, 0.45);
       for (const [r, ret] of [[1, 0], [0.7, 0.18]]) {
         const v = Math.max(0, u - ret), e = sube(Math.min(1, v * 1.5));
-        if (v > 0) { c.save(); c.globalAlpha = a * (1 - e * 0.5); aroDeLuz(c, g.estilo, (14 + 50 * e) * r * g.k, '#a8e0ff', 4 * g.k * (1 - e * 0.6), esc); c.restore(); }
+        if (v > 0) { c.save(); c.globalAlpha = a * (1 - e * 0.5); aroDeLuz(c, g.estilo, (14 + 50 * e) * r * g.k, '#a8e0ff', 4 * g.k * (1 - e * 0.6)); c.restore(); }
       }
       const e = sube(Math.min(1, u * 1.5)), R = (14 + 50 * e) * g.k;
       for (let i = 0; i < 5; i++) {
@@ -142,7 +128,7 @@ const PP_ATAQUE_GOLPES = (() => {
       }
     },
     // el chaparrón: sus cositas caen desde arriba sobre la burbuja y salpican un aro pequeño al llegar
-    chaparron(c, g, esc) {
+    chaparron(c, g) {
       const u = g.t / g.dur;
       for (let i = 0; i < 9; i++) {
         const ini = i * 0.05, v = (u - ini) / 0.45, x = Math.sin(g.giro + i * 2.1) * 30 * g.k, y1 = Math.cos(i * 1.7) * 10 * g.k;
@@ -150,7 +136,7 @@ const PP_ATAQUE_GOLPES = (() => {
         if (v < 1) { pon(c, cosa(g, i), x, lerp(-90 * g.k, y1, v * v), 6 * g.k, Math.sin(i + u * 6) * 0.4, Math.min(1, v * 3)); continue; }
         const w = Math.min(1, (v - 1) * 0.9);
         pon(c, cosa(g, i), x, y1 + w * 6 * g.k, 6 * g.k * (1 - w * 0.5), 0, 1 - w);
-        c.save(); c.translate(x, y1); c.globalAlpha = (1 - w) * 0.8; aroDeLuz(c, g.estilo, (3 + 10 * w) * g.k, g.col, 2 * g.k, esc); c.restore();
+        c.save(); c.translate(x, y1); c.globalAlpha = (1 - w) * 0.8; aroDeLuz(c, g.estilo, (3 + 10 * w) * g.k, g.col, 2 * g.k); c.restore();
       }
     },
     // el corro: sus cositas dan vueltas alrededor de la burbuja, se abren y se apagan, con destellitos entre ellas
@@ -163,13 +149,6 @@ const PP_ATAQUE_GOLPES = (() => {
       }
     },
   };
-  function petaloEscarcha(c, g, L, esc) {
-    c.beginPath(); c.moveTo(0, -3 * g.k); c.lineTo(L * 0.2, -L * 0.55); c.lineTo(0, -L); c.lineTo(-L * 0.2, -L * 0.55); c.closePath();
-    if (g.estilo === 'acuarela') { c.shadowColor = 'rgba(143,208,255,.9)'; c.shadowBlur = 8 * esc; c.fillStyle = 'rgba(159,214,255,.45)'; c.fill(); c.fill(); return; }
-    const lg = c.createLinearGradient(0, 0, 0, -L);
-    lg.addColorStop(0, '#bfe6ff'); lg.addColorStop(1, '#ffffff');
-    c.shadowColor = '#ffffff'; c.shadowBlur = 10 * esc; c.fillStyle = lg; c.fill();
-  }
   // los extras de PP_ATAQUE.EXTRA con dibujo propio ('anillo' es solo otra onda)
   const DIBUJO_EXTRA = Object.freeze(['flor', 'escarcha', 'chispa', 'ola', 'fuegos', 'pompas', 'tinta', 'chaparron', 'carrusel']);
   // lo que dura cada dibujo propio (los que llevan más cositas, algo más)
@@ -177,8 +156,7 @@ const PP_ATAQUE_GOLPES = (() => {
   function pinta(c, g) {
     if (g.t < 0) return;
     c.save(); c.translate(g.x, g.y); c.scale(E, E);
-    const m = c.getTransform();
-    GOLPES[g.tipo](c, g, Math.hypot(m.a, m.b));
+    GOLPES[g.tipo](c, g);
     c.restore();
   }
   // los golpes de un ataque al llegar a (x, y): el fondo del estilo (resplandor o manchón de aguada), un aro de luz por onda y

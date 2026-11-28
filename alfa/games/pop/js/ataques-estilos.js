@@ -5,7 +5,7 @@
 // Las piezas son sprites cacheados por estilo|pieza|color: el dibujo de Yoshi (img-liso/fx-<pieza>.png) con el halo del estilo
 // si ya llegó; si no, su dibujo por código (js/ataques-piezas.js, las 44) y, si la pieza no tiene dibujo, una burbujita del color
 // de la estela. Copia el boceto aprobado (boceto https://claude.ai/artifact/3VYoR6TzMupFhxK5yHwvnn). Los golpes están en
-// js/ataques-golpes.js. Lo usa js/ataques-fx.js; solo se llama con el flag 'ataques-companeros' abierto.
+// js/ataques-golpes.js y los aros de luz, sin sombra en vivo, en js/ataques-luces.js. Lo usa js/ataques-fx.js; solo se llama con el flag 'ataques-companeros' abierto.
 'use strict';
 const PP_ATAQUE_ESTILO = (() => {
   const E = 1.7;                                  // E: píxeles del juego por píxel del boceto
@@ -116,21 +116,6 @@ const PP_ATAQUE_ESTILO = (() => {
     c.drawImage(spr, -lado / 2, -lado / 2, lado, lado);
     c.restore();
   }
-  // un aro de luz: en hada doble (color y blanco con resplandor); en acuarela ancho y difuminado
-  function aroDeLuz(c, estilo, r, color, grosor, esc) {
-    circulo(c, 0, 0, r); c.save();
-    if (estilo === 'acuarela') {
-      c.shadowColor = rgba(color, 0.9); c.shadowBlur = 9 * esc;
-      c.lineWidth = grosor * 1.6; c.strokeStyle = rgba(color, 0.42); c.stroke();
-      c.lineWidth = grosor * 0.7; c.strokeStyle = rgba(color, 0.35); c.stroke();
-    } else {
-      c.shadowColor = '#ffffff'; c.shadowBlur = 12 * esc;
-      c.lineWidth = grosor; c.strokeStyle = mezcla(color, '#ffffff', 0.35); c.stroke();
-      c.shadowBlur = 0; c.lineWidth = grosor * 0.4; c.strokeStyle = 'rgba(255,255,255,.95)'; c.stroke();
-    }
-    c.restore();
-  }
-
   /* ---------- la estela y las cositas ---------- */
   function pintaPunto(c, q) {
     const spr = mancha(q.estilo, q.col), N = PP_ATAQUE.FIESTA;
@@ -153,5 +138,5 @@ const PP_ATAQUE_ESTILO = (() => {
     return pon(c, sprite(p.estilo, p.pieza, col), p.x, p.y, p.s * (0.5 + 0.5 * ent), p.rot, fuera, sx);
   }
 
-  return Object.freeze({ DESVANECE, pastel, mezcla, sprite, mancha, pon, aroDeLuz, pintaPunto, pintaCosita });
+  return Object.freeze({ DESVANECE, pastel, mezcla, sprite, mancha, pon, pintaPunto, pintaCosita });
 })();

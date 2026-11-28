@@ -1,8 +1,8 @@
 {
- "build": 1572,
- "hash": "46a8650",
- "fecha": "2026-11-28T21:54:17Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-3ohdy5",
+ "build": 1573,
+ "hash": "448e003",
+ "fecha": "2026-11-28T22:48:56Z",
+ "mensaje": "Release 28-11: Pop 0.6.7 con su nota",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.2",
@@ -24,7 +24,7 @@
   "paperwork": "0.11.8",
   "pets": "0.2.21",
   "pinball": "0.2.11",
-  "pop": "0.6.6",
+  "pop": "0.6.7",
   "rally": "0.1.6",
   "ratkov": "0.2.51",
   "rouflage": "0.2.87",

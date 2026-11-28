@@ -1,6 +1,9 @@
 // Fans Of · Inglés de la ficha de Fans of Pop en la biblioteca de la página de la raíz y de sus notas de versión.
 'use strict';
 IDIOMA.add({
+  // 0.6.7
+  "<b>MEJORAS POR DENTRO</b>: Pop va más fluido en el móvil: la victoria sin desenfoque y menos efectos a la vez en los duelos.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: Pop runs smoother on phones: the victory screen without blur and fewer effects at once in duels.",
+  "Microblizz ha puesto a dieta a las chispas y Phony ha pedido ración doble.": "Microblizz put the sparks on a diet and Phony asked for a double portion.",
   // 0.6.6
   "<b>MEJORAS POR DENTRO</b>: el botón atrás del móvil ahora lo escucha el núcleo de Fans Of, y cada juego decide qué hacer.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: the phone's back button is now heard by the Fans Of core, and each game decides what to do.",
   "Microblizz ha enseñado al botón atrás a no salir corriendo y Phony se ha quedado dentro del armario.": "Microblizz taught the back button not to run away and Phony got stuck inside the wardrobe.",

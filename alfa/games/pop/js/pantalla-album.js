@@ -82,7 +82,7 @@ function ppAlbPagina(e, p) {
 // el globo de Lola al rescatar al Becario (tarea 354); se cierra con su X y no vuelve (SAVE.tuto.album)
 function ppAlbAvisoVias() {
   if (SAVE.tuto.album) return null;
-  const a = ppPfEl('div', 'pp-cm-aviso', `<span class="pp-cm-arcoiris"></span><span>${ppEsc(tr('Las burbujas arcoíris esconden compañeros: tócalas las primeras.'))} ${ppEsc(tr('Toca una silueta para ver cómo se consigue.'))}</span>`);
+  const a = ppPfEl('div', 'pp-cm-aviso', `<span class="pp-cm-arcoiris"></span><span>${ppEsc(tr('Las burbujas arcoíris esconden compañeros. ¡Tócalas antes que las demás!'))} ${ppEsc(tr('Toca una silueta para ver cómo se consigue.'))}</span>`);
   const x = ppPfEl('button', 'pp-cm-aviso-x', '×'); x.type = 'button'; x.setAttribute('aria-label', tr('Cerrar'));
   x.onclick = () => { play('select'); SAVE.tuto.album = true; ppGuarda(); a.remove(); };
   a.appendChild(x);
@@ -136,7 +136,7 @@ function ppAlbFichaFalta(t, id, c) {
   t.append(c.escondido ? ppCompSombra(id, 130) : ppCompMini(id, 130, true), ppPfEl('h2', '', tr('¿Quién será?')));
   if (!c.escondido) return;
   t.appendChild(ppPfEl('p', 'pp-cm-pista-f', `${ppCompMomento(c.momento, 30)}<span>${ppEsc(ppAlbVia(id))}</span>`));
-  t.appendChild(ppPfEl('p', 'pp-cm-via', `${ppEsc(tr(PP_ALB_MOMENTO[c.momento]))} ${ppEsc(tr('Sale a veces en una burbuja arcoíris: ¡tócala la primera y gánale un duelo!'))}`));
+  t.appendChild(ppPfEl('p', 'pp-cm-via', `${ppEsc(tr(PP_ALB_MOMENTO[c.momento]))} ${ppEsc(tr('A veces sale en una burbuja arcoíris. ¡Tócala antes que las demás y gánale un duelo!'))}`));
 }
 function ppAlbHabilidad(id) {
   const h = PP_COMP.HAB[PP_COMP.INFO[id].hab];

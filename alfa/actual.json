@@ -1,8 +1,8 @@
 {
- "build": 1568,
- "hash": "a594acd",
- "fecha": "2026-11-28T15:56:31Z",
- "mensaje": "Pop: fuera la música del mapa de Yoshi; vuelve la de siempre con el flag abierto (Pepins, tarea 429)",
+ "build": 1569,
+ "hash": "d190002",
+ "fecha": "2026-11-28T16:15:23Z",
+ "mensaje": "Pop: el aviso de la burbuja arcoíris se entiende («Tócala antes que las demás» en vez de «la primera»), en Lola y en el álbum, con su inglés (Pepins, tarea 420)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.2",

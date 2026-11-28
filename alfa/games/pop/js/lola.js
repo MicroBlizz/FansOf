@@ -36,7 +36,7 @@ const PP_TUTO = {
   w10n1: [{ t: '¡El Espacio! Al final te espera el CEO espacial.' }],
   ayudas: [{ t: 'Abajo tienes ayudas. ¡No gastan toques!' }],
   ayudasDuelo: [{ t: 'Deshacer vuelve atrás. La lupa te da la jugada buena.' }],
-  arcoiris: [{ t: '¡Burbuja arcoíris con compañero! Tócala la primera o se escapa.' }],   // tarea #354: dice que lleva un compañero dentro
+  arcoiris: [{ t: '¡Hay un amigo en la burbuja arcoíris! Tócala antes que las demás.' }],   // tarea #354: dice que lleva un compañero dentro; tarea 420: «antes que las demás»
   escondidos: [{ t: 'Hay más compañeros escondidos en burbujas arcoíris.', encima: true }],   // el primer rescate (Jardín 3), tarea #354
   trucoNim: [{ t: 'Truco: deja al rival filas iguales, por parejas.' }],
   despedidos: [{ t: 'En pesadilla tus amigos no ayudan. ¡Solo tú!' }],

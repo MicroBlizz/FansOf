@@ -42,7 +42,7 @@ IDIOMA.add({
   "De serie": "Starter",
   // la etiqueta corta bajo una silueta y el aviso de arriba del álbum (tarea 319)
   "Finde": "Weekend", "Cofre": "Chest", "Premio": "Reward", "Jefe": "Boss", "Rescate": "Rescue", "Pase": "Pass", "Cerrar": "Close",
-  "Las burbujas arcoíris esconden compañeros: tócalas las primeras.": "Rainbow bubbles hide buddies: tap them first.",
+  "Las burbujas arcoíris esconden compañeros. ¡Tócalas antes que las demás!": "Rainbow bubbles hide buddies. Tap them before the others!",
   "Toca una silueta para ver cómo se consigue.": "Tap a silhouette to see how to get it.",
   "Rescate en un nivel (solo la primera vez)": "Rescued in a level (first time only)",
   "Cofre de estrellas": "Star chest",
@@ -165,10 +165,10 @@ IDIOMA.add({
   "¡Dorado!": "Golden!",
   "De día: en los niveles normales de ese mundo.": "By day: in that world's normal levels.",
   "De noche: en los niveles difíciles de ese mundo.": "By night: in that world's hard levels.",
-  "Sale a veces en una burbuja arcoíris: ¡tócala la primera y gánale un duelo!": "Sometimes it shows up in a rainbow bubble: tap it first and beat it in a duel!",
+  "A veces sale en una burbuja arcoíris. ¡Tócala antes que las demás y gánale un duelo!": "Sometimes it shows up in a rainbow bubble. Tap it before the others and beat it in a duel!",
   // el duelo por un compañero escondido (tarea #329, js/escondidos-juego.js y js/escondidos-duelo.js)
   "¡La burbuja arcoíris se ha escapado!": "The rainbow bubble got away!",
-  "¡Burbuja arcoíris con compañero! Tócala la primera o se escapa.": "A rainbow bubble with a buddy! Tap it first or it gets away.",
+  "¡Hay un amigo en la burbuja arcoíris! Tócala antes que las demás.": "There's a buddy in the rainbow bubble! Tap it before the others.",
   "Hay más compañeros escondidos en burbujas arcoíris.": "More buddies are hiding in rainbow bubbles.",
   "¡Un compañero escondido!": "A hidden buddy!",
   "¡Un compañero repetido!": "A buddy you already have!",

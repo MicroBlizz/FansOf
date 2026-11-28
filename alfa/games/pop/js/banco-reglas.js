@@ -5,10 +5,11 @@
 // lo mueve js/banco-juego.js y lo usa también el guion de Chrome (herramientas/pruebas/pop/banco.mjs).
 'use strict';
 const PP_BANCO_REGLAS = (() => {
-  // las partes del medidor (js/medidor-partes.js) que tiene sentido quitar en cada tipo de escenario; 'desenfoque' es el del panel de victoria
+  // las partes del medidor (js/medidor-partes.js) que tiene sentido quitar en cada tipo de escenario. La victoria ya no mide «sin desenfoque»:
+  // su panel no lleva backdrop-filter desde la tarea 450 (css/victoria.css)
   const PARTES = Object.freeze({
     nivel: Object.freeze(['fondo', 'bandeja', 'burbujas', 'marcador', 'efectos']),
-    victoria: Object.freeze(['desenfoque', 'fondo', 'efectos']),
+    victoria: Object.freeze(['fondo', 'efectos']),
     derrota: Object.freeze(['fondo']),
     duelo: Object.freeze(['fondo', 'marcador', 'efectos']),
     memoria: Object.freeze(['fondo', 'marcador', 'efectos']),

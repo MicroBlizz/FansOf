@@ -1,6 +1,6 @@
 // Fans of Pop · PRUEBA DE RENDIMIENTO, el juego solo (tarea 404; aplicación y adaptador): con ?banco=1&nube=0 Pop recorre el plan de
 // js/banco-reglas.js: para cada paso entra en su escenario (un nivel de cada lado, la victoria, la derrota, el duelo o la memoria), aplica
-// la variante (quita partes del dibujo, el desenfoque de la victoria o enciende el ahorro), espera a que se asiente y mide los ms de cada
+// la variante (quita partes del dibujo o enciende el ahorro), espera a que se asiente y mide los ms de cada
 // fotograma. Un bot va tocando mientras se mide (js/banco-bot.js). Al acabar guarda la tanda con los datos del aparato y vuelve a la
 // dirección normal de Pop, donde js/banco-vista.js la enseña. La partida es de usar y tirar (js/banco-url.js): la real no se toca.
 // Lo único de fuera que se cambia es «Ahorro de batería» (AHORRO, de core): se devuelve a como estaba al acabar o al cerrar la página.
@@ -11,7 +11,6 @@ const PP_BANCO = (() => {
   const NIVEL_DE_LADO = Object.freeze({ 4: 5, 5: 10, 6: 30 });   // el nivel global que se juega para cada lado de tablero (ninguno es de duelo: el nivel 5 es el primero de 4 por 4 normal)
   const ESPERA_MAX = 20000;   // lo más que se espera a que salga el panel de victoria o la ventana de derrota
   const espera = ms => new Promise(r => setTimeout(r, ms));
-  const SIN_PARTE = 'pp-sin-desenfoque';
   let bot = null, ahorroInicial = false, rotulo = null, coleAntes = null;
 
   // el rótulo pequeño de arriba: no tapa el juego y no recibe toques
@@ -23,17 +22,16 @@ const PP_BANCO = (() => {
     }
     rotulo.textContent = tr('Prueba de rendimiento · paso {n} de {N}', { n, N: total });
   }
-  // todo como si nada: partes pintadas, desenfoque puesto, sin ventanas, sin ahorro y sin bot
+  // todo como si nada: partes pintadas, sin ventanas, sin ahorro y sin bot
   function limpia() {
     paraBot();
     quitaEquipo();
     PP_MEDIDOR.PARTES.forEach(p => PP_MEDIDOR.quita(p, false));
-    document.body.classList.remove(SIN_PARTE);
     AHORRO.poner(false);
     ppCierra();
   }
   function aplica(paso) {
-    for (const parte of paso.quita) { if (parte === 'desenfoque') document.body.classList.add(SIN_PARTE); else PP_MEDIDOR.quita(parte, true); }
+    for (const parte of paso.quita) PP_MEDIDOR.quita(parte, true);
     AHORRO.poner(paso.ahorro);
   }
   const paraBot = () => { if (bot) { clearInterval(bot); bot = null; } };
@@ -84,7 +82,7 @@ const PP_BANCO = (() => {
     if (!D || D.fin) { PP_P = null; ppNuevoDuelo(); return; }
     tocaPorTurnos(D, { n: D.T.n, mask: D.T.mask, up: D.T.up, sol: [], turnos: true, fila: D.fila, pierde: false }, ppDueloToque, ppDueloListo);
   }
-  // la victoria: el bot juega el nivel entero (a ritmo rápido) hasta que sale el panel con el desenfoque
+  // la victoria: el bot juega el nivel entero (a ritmo rápido) hasta que sale el panel de victoria
   async function entraVictoria(lado) {
     const g = entraNivel(lado);
     arrancaBot(() => {

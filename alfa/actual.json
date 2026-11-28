@@ -1,8 +1,8 @@
 {
- "build": 1570,
- "hash": "e9742c7",
- "fecha": "2026-11-28T21:38:15Z",
- "mensaje": "Pop: la prueba de rendimiento del duelo mide 8 s en 3 vueltas con la mediana, y los fotogramas de más de 1 s cuentan como pausas, fuera de la media (tarea 453)",
+ "build": 1571,
+ "hash": "efc4ac9",
+ "fecha": "2026-11-28T21:44:00Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-nvy0jj",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.2",

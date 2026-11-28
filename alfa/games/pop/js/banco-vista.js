@@ -15,7 +15,8 @@ const PP_BANCO_VISTA = (() => {
   const ESCENARIOS = () => ({ lado4: tr('Nivel de 4'), lado5: tr('Nivel de 5'), lado6: tr('Nivel de 6'), equipo: tr('Equipo explosivo'), victoria: tr('Victoria'), derrota: tr('Derrota'), duelo: tr('Duelo'), memoria: tr('Memoria') });
   const VARIANTES = () => ({
     ahorro: tr('Ahorro de batería'), 'sin-fondo': tr('Sin fondo'), 'sin-bandeja': tr('Sin bandeja'), 'sin-burbujas': tr('Sin burbujas'),
-    'sin-marcador': tr('Sin marcador'), 'sin-efectos': tr('Sin efectos'), 'sin-desenfoque': tr('Sin desenfoque'),
+    'sin-marcador': tr('Sin marcador'), 'sin-efectos': tr('Sin efectos'),
+    'sin-desenfoque': tr('Sin desenfoque'),   // solo sale en tandas de antes de la tarea 450, cuando el panel de victoria llevaba desenfoque
   });
   const nombre = (tabla, id) => tabla[id] || id;
   const celda = (tag, texto, estilo = '') => { const c = document.createElement(tag); c.textContent = texto; c.style.cssText = 'padding:3px 6px;text-align:left;' + estilo; return c; };

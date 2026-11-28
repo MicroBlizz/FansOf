@@ -26,10 +26,11 @@
 .pp-gana > .pp-vic-pie { order: 7; }
 @keyframes pp-vic-late { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
 
-/* el panel: crema translúcido con borde blanco */
+/* el panel: crema translúcido con borde blanco. SIN backdrop-filter (tarea 450): el móvil volvía a desenfocar en cada fotograma los
+   rayos y el confeti de detrás y la victoria caía a 11 fps; a cambio, el color del panel (PP_VIC_FONDOS, js/victoria.js) es algo más opaco */
 .pp-vic-panel { position: relative; z-index: 1; align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 12px;
-  border-radius: 26px; background: rgba(255, 255, 255, 0.22); box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.85), 0 8px 0 rgba(0, 0, 0, 0.1);
-  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); animation: pp-salta 0.45s 1.3s ease-out both; }
+  border-radius: 26px; background: rgba(255, 255, 255, 0.3); box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.85), 0 8px 0 rgba(0, 0, 0, 0.1);
+  animation: pp-salta 0.45s 1.3s ease-out both; }
 .pp-gana .pp-vic-panel { background: var(--vic-panel, rgba(196, 40, 120, 0.3)); }
 .pp-vic-panel .pp-vic-frase, .pp-vic-panel .pp-sub { color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25); font-weight: 700; }
 .pp-vic-panel .pp-vic-premio { color: #fff; -webkit-text-stroke: 2px #c27a00; paint-order: stroke fill; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.2); }
@@ -148,5 +149,3 @@
   .pp-gana, .pp-gana *, .pp-vic-fiesta { animation: none !important; }
   .pp-vic-fiesta, .pp-vic-brillos { display: none; }
 }
-/* el medidor por partes del panel DEV (js/medidor-dev.js) puede quitar el desenfoque para ver cuánto cuesta en la gráfica */
-body.pp-sin-desenfoque .pp-vic-panel { -webkit-backdrop-filter: none; backdrop-filter: none; }

@@ -1,6 +1,9 @@
 // Fans Of · Inglés de la ficha de Fans of Pop en la biblioteca de la página de la raíz y de sus notas de versión.
 'use strict';
 IDIOMA.add({
+  // 0.6.8
+  "<b>MEJORAS POR DENTRO</b>: la pantalla de carga se cubre de niebla nevada en invierno.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: the loading screen gets a snowy fog in winter.",
+  "Microblizz ha sacudido la niebla y Phony se ha hecho un muñeco de nieve sin pedir permiso.": "Microblizz shook out the fog and Phony built himself a snowman without asking.",
   // 0.6.7
   "<b>MEJORAS POR DENTRO</b>: Pop va más fluido en el móvil: la victoria sin desenfoque y menos efectos a la vez en los duelos.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: Pop runs smoother on phones: the victory screen without blur and fewer effects at once in duels.",
   "Microblizz ha puesto a dieta a las chispas y Phony ha pedido ración doble.": "Microblizz put the sparks on a diet and Phony asked for a double portion.",

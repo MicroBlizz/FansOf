@@ -104,6 +104,7 @@ const PP_CFG = {
     toques3:  { perlas: 6, nombre: '+3 toques', texto: 'Tres toques más en este nivel.' },
     deshacer: { perlas: 5, nombre: 'Deshacer', texto: 'En un duelo, deshace tu última jugada.', nim: true },
     pista:    { perlas: 4, nombre: 'Pista de Lola', texto: 'En un duelo, Lola te marca la jugada ganadora.', nim: true },
+    superbomba: { perlas: 39, nombre: 'Superbomba', texto: 'Solo en la raid: hace pop en un círculo enorme, unas 300 burbujas. No gasta toque.', raid: true, icono: 'i-bomba' },   // tarea 460: solo vale en la raid (tope 3 por raid, PP_CFG.raid.objetos); `icono`: el dibujo que usa hasta que Yoshi haga el suyo (ppIconoAyuda, js/ofertas.js)
     red:      { perlas: 9, nombre: 'Red', texto: 'Captura al momento un compañero repetido de la burbuja arcoíris, sin duelo.', esc: true },   // tarea #329: solo en la ventana del repetido
   },
   ayudasTres: 0.8,           // el lote de 3 de la misma ayuda, al 80 %
@@ -185,8 +186,12 @@ const PP_CFG = {
     // OBJETOS Y DIFICULTAD (nodo n8, Pepins 28-11-2026; js/raid/dominio/objetos.js y dobles.js; las mismas cifras en servidor/208-pop-raid-objetos.sql).
     // Los objetos salen del inventario del móvil (SAVE.ayudas) y el servidor solo pone un tope por jugador y raid, de cada tipo.
     //   toques3: toques que mete en el depósito (aunque esté lleno) · bomba: lado del cuadrado · martillo: ancho de la fila · martilloJefe: vida que quita al CEO
-    objetos: { tope: 40, toques3: 3, bomba: 5, martillo: 9, martilloJefe: 5 },
-    dobles: { cada: 3 },                          // BURBUJAS DOBLES (2 pops): uno de cada 3 trozos de 32x32, según la semilla de la raid
+    //   superbomba (solo raid, tarea 460): radio del círculo (317 casillas) · superbombaJefe: vida que quita al CEO · topes: el tope propio de un tipo
+    objetos: { tope: 40, topes: { superbomba: 3 }, toques3: 3, bomba: 5, martillo: 9, martilloJefe: 5, superbomba: 10, superbombaJefe: 300 },
+    // la SUPERBOMBA como premio (tarea 460, Pepins 29-11-2026; js/raid/dominio/premios.js y adaptadores/sucesos.js): 1 de cada `cadaCofres` cofres
+    // (por su índice en la semilla) da una; otra al llegar a cada cifra de `escalones` (burbujas + golpes) y otra en cada racha de `rachas`; una vez por raid
+    superbomba: { cadaCofres: 8, escalones: [1000, 5000], rachas: [50, 100] },
+    dobles: { cada: 3 },                         // BURBUJAS DOBLES (2 pops): uno de cada 3 trozos de 32x32, según la semilla de la raid
     jefe: { vida: 6000, vidaPrueba: 200 },        // la vida del jefe CEO (el doble que al principio) en la raid de la semana y en la de prueba
   },
 };

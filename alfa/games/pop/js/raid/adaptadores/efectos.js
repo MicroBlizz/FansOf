@@ -12,9 +12,15 @@ const PP_RAID_FX = (() => {
   const POP_DUR = 0.34, TOPE_POPS = 140, TOPE_PARTS = 420;
   const MIA = Object.freeze({ aro: '#ffffff', relleno: 'rgba(255, 110, 199, 0.55)' });
   const AJENA = Object.freeze({ aro: '#6fb8ff', relleno: 'rgba(143, 212, 255, 0.6)' });
+  // el estallido de la superbomba: los dibujitos que suelta (img-liso/; si uno no ha llegado, un círculo de su color) y lo que dura el destello
+  const ESTALLIDO = Object.freeze({
+    cuantas: 40, onda: 0.6,
+    dibujos: Object.freeze(['fx-estrella', 'fx-flor', 'i-vida', 'fx-polvo-hada', 'fx-burbuja-rosa', 'fx-estrellita', 'i-petalo', 'fx-perla', 'i-cereza']),
+    colores: Object.freeze(['#ffe36e', '#ffb3d9', '#ff7ab8', '#e4f8b0', '#ffc6e6', '#fff0a0', '#ffd0e0', '#fff6fb', '#ff8a9a']),
+  });
 
   function crea({ azar, chispas, imagen = () => null, combo = null, comboChico = null, colorDe = () => '#ff9ccf' }) {
-    const e = { pops: [], parts: [], textos: [], cofres: [], temblor: 0, racha: { n: 0, t: 9 }, hito: null };
+    const e = { pops: [], parts: [], textos: [], cofres: [], ondas: [], dibujitos: [], temblor: 0, racha: { n: 0, t: 9 }, hito: null };
     const entre = (a, b) => a + azar() * (b - a);
 
     // una burbuja reventada en la casilla (x, y); `ajena` = la reventó otro jugador
@@ -43,6 +49,16 @@ const PP_RAID_FX = (() => {
     // deja solo los cofres que cumplen sigue(x, y)
     function cofresSolo(sigue) { e.cofres = e.cofres.filter(k => sigue(k.x, k.y)); }
     function confeti(lista) { e.parts.push(...lista); }
+    // el ESTALLIDO kawaii de la superbomba (tarea 460; Pepins: «una explosión de cosas bonitas») en (px, py), píxeles de diseño: un destello
+    // pastel que crece y un anillo de dibujitos del juego (estrellas, flores, corazones, polvo de hada, burbujas rosas…) que salen girando
+    function estallido(px, py) {
+      e.ondas.push({ x: px, y: py, t: 0 });
+      for (let k = 0; k < ESTALLIDO.cuantas; k++) {
+        const a = (k / ESTALLIDO.cuantas) * Math.PI * 2 + entre(-0.15, 0.15), v = entre(170, 420);
+        e.dibujitos.push({ x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, g: 260, r: entre(18, 30), t: 0, vida: entre(1.1, 1.7),
+                       img: ESTALLIDO.dibujos[k % ESTALLIDO.dibujos.length], giro: entre(0, 6), vgiro: entre(-5, 5), col: ESTALLIDO.colores[k % ESTALLIDO.colores.length] });
+      }
+    }
     function tiembla(fuerza) { e.temblor = Math.max(e.temblor, fuerza); }
     // la racha sube a n; `hito` = merece fiesta (PP_RAID_ZUMO.esHito): solo entonces sale el letrero grande junto al dedo (x, y), en píxeles de
     // diseño (Pepins, 29-11-2026: tapaba las burbujas al salir en cada toque); los demás, chico en la esquina
@@ -55,6 +71,10 @@ const PP_RAID_FX = (() => {
       for (const p of e.pops) p.t += dt;
       e.pops = e.pops.filter(p => p.t < POP_DUR);
       for (const p of e.parts) { p.t += dt; p.vy += (p.g === undefined ? 0 : p.g) * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+      for (const p of e.dibujitos) { p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.giro += p.vgiro * dt; }
+      e.dibujitos = e.dibujitos.filter(p => p.t < p.vida);
+      for (const o of e.ondas) o.t += dt;
+      e.ondas = e.ondas.filter(o => o.t < ESTALLIDO.onda);
       e.parts = e.parts.filter(p => p.t < p.vida).slice(-TOPE_PARTS);
       for (const x of e.textos) { x.t += dt; x.y -= 70 * dt; }
       e.textos = e.textos.filter(x => x.t < 1);
@@ -108,8 +128,31 @@ const PP_RAID_FX = (() => {
         cofre(c, px, py - Math.abs(Math.sin(k.t * 9)) * cam.z * 0.25, Math.max(16, cam.z * 0.95), k.t);
       }
     }
-    // `paso`: se pinta una de cada `paso` (el «Ahorro de batería» del juego da 2: PP_AHORRO.pasoParticulas)
+    // el destello del estallido: un círculo rosa crema que crece y se apaga, con un aro blanco
+    function pintaOndas(c) {
+      for (const o of e.ondas) {
+        const k = o.t / ESTALLIDO.onda, r = 30 + k * 210;
+        c.globalAlpha = (1 - k) * 0.55; c.fillStyle = '#fff0f8'; c.beginPath(); c.arc(o.x, o.y, r, 0, Math.PI * 2); c.fill();
+        c.globalAlpha = 1 - k; c.lineWidth = 10 * (1 - k) + 2; c.strokeStyle = '#ffb3d9'; c.beginPath(); c.arc(o.x, o.y, r, 0, Math.PI * 2); c.stroke();
+      }
+      c.globalAlpha = 1;
+    }
+    // un dibujito del estallido, girando y creciendo al salir; si su dibujo no ha llegado, un círculo de su color
+    function dibujito(c, p, k) {
+      const im = imagen(p.img), tam = p.r * Math.min(1, p.t * 6) * (0.6 + 0.4 * k) * 2;
+      c.globalAlpha = Math.min(1, k * 2.5);
+      if (!im) { c.fillStyle = p.col; c.beginPath(); c.arc(p.x, p.y, tam / 2, 0, Math.PI * 2); c.fill(); return; }
+      c.save(); c.translate(p.x, p.y); c.rotate(p.giro); c.drawImage(im, -tam / 2, -tam / 2, tam, tam); c.restore();
+    }
+    // `paso`: se pinta una de cada `paso` (el «Ahorro de batería» del juego da 2: PP_AHORRO.pasoParticulas). El estallido de la superbomba va
+    // aparte y encima: con cientos de pops a la vez, las chispas llenan su tope y no deben echarlo ni taparlo
     function pintaParts(c, paso = 1) {
+      monedasYChispas(c, paso);
+      pintaOndas(c);
+      for (const p of e.dibujitos) dibujito(c, p, 1 - p.t / p.vida);
+      c.globalAlpha = 1;
+    }
+    function monedasYChispas(c, paso) {
       for (let i = 0; i < e.parts.length; i += paso) {
         const p = e.parts[i];
         const k = 1 - p.t / p.vida;
@@ -144,8 +187,9 @@ const PP_RAID_FX = (() => {
     const hayCofre = (x, y) => e.cofres.some(k => k.x === x && k.y === y);
 
     return Object.freeze({
-      pop, flota, cofreEspera, cofreQuita, cofresSolo, hayCofre, lluvia, confeti, tiembla, racha, avanza, sacudida,
-      pintaPops, pintaCofres, pintaParts, pintaTextos, pintaRacha, cuenta: () => ({ pops: e.pops.length, parts: e.parts.length, cofres: e.cofres.length }),
+      pop, flota, cofreEspera, cofreQuita, cofresSolo, hayCofre, lluvia, confeti, estallido, tiembla, racha, avanza, sacudida,
+      pintaPops, pintaCofres, pintaParts, pintaTextos, pintaRacha,
+      cuenta: () => ({ pops: e.pops.length, parts: e.parts.length, cofres: e.cofres.length, ondas: e.ondas.length, dibujitos: e.dibujitos.length }),
     });
   }
   return Object.freeze({ crea });

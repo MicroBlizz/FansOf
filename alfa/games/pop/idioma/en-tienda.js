@@ -19,4 +19,7 @@ IDIOMA.add({
   "Aurora": "Aurora",
   "a {n} pts": "in {n} pts",
   "Premio final": "Final prize",
+  "Superbomba": "Super bomb",
+  "Solo en la raid: hace pop en un círculo enorme, unas 300 burbujas. No gasta toque.": "Raid only: pops a huge circle, about 300 bubbles. Uses no tap.",
+  "Solo raid": "Raid only",
 });

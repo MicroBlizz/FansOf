@@ -18,7 +18,20 @@ const PP_RAID_PANTALLA = (() => {
   const creaLienzo = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
   // la ventana del tablero: entre la cabecera y el pie, con un margen para el marco de la bandeja (512 de ancho: de lejos, un píxel por burbuja)
   const vista = () => ({ x: 14, y: PP_RAID_HUD.ALTO.cabecera + 18, w: 512, h: PP_V.H - PP_RAID_HUD.ALTO.cabecera - PP_RAID_HUD.ALTO.pie - 36 });
-  const imagen = k => PP_IMG[k] || null;   // un dibujo de Pop ya cargado
+  // los dibujitos de efectos (img-liso/fx-*) que usa la raid no están en PP_LISTA_IMG: se piden al abrirla la primera vez (cargaFx)
+  const FX = Object.freeze(['fx-estrella', 'fx-estrellita', 'fx-flor', 'fx-polvo-hada', 'fx-burbuja-rosa', 'fx-perla']);
+  const fx = {};
+  function cargaFx() {
+    const v = typeof VERSION !== 'undefined' ? VERSION : '0';
+    for (const k of FX) {
+      if (k in fx) continue;
+      fx[k] = null;
+      const im = new Image();
+      im.onload = () => { fx[k] = im; };
+      im.src = 'img-liso/' + k + '.png?v=' + v;
+    }
+  }
+  const imagen = k => PP_IMG[k] || fx[k] || null;   // un dibujo de Pop ya cargado
   const rgb = ([r, g, b]) => `rgb(${r}, ${g}, ${b})`;
   const activa = () => !!R && PP_PANT.actual === 'raid';
   // un texto que flota: partido en líneas como los del juego (ppPartirLineas) y sin salirse por los lados (el inglés suele ser más largo)
@@ -144,6 +157,7 @@ const PP_RAID_PANTALLA = (() => {
     const zona = id === 'prueba' ? { ...PP_CFG.raid.prueba.cofres.zona } : { x: 0, y: 0, lado: CAM.LADO };
     const colores = PP_FILAS.map(([h, s, l]) => PP_RAID_LEJOS.hslARgb([h, s, Math.min(80, l + 6)]));   // un punto más pastel que la burbuja: de lejos se ve su brillo, no su borde
     const dibujo = PP_RAID_DIBUJO.crea(zona, creaLienzo, imagen);
+    cargaFx();   // los dibujitos del estallido de la superbomba y las estrellitas del CEO
     const programa = (fn, ms) => { const h = setTimeout(fn, ms); return () => clearTimeout(h); };
     const r = {
       id, zona, hud, dibujo, trozosZona: CAM.trozosDeZona(zona), antes: PP_PANT.actual,

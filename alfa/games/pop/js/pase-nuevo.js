@@ -32,7 +32,7 @@ function ppPaseSuma(n) {
 // el premio de un escalón con el tema del mes; el compañero (la Suricata y la Luciérnaga en el 15, el del mes en el 60) solo con el
 // flag `companeros` abierto (js/coleccion-juego.js)
 function ppPremioPaseNuevo(k, premium) {
-  const base = premium ? PP_PASE_R.dorado(k, ppPaseTema()) : PP_PASE_R.gratis(k);
+  const base = premium ? PP_PASE_R.dorado(k, ppPaseTema(), PP_RAID_CAMINO.disponible()) : PP_PASE_R.gratis(k);
   const comp = base.companero || (k === 15 ? PP_COLE.delPase(k, premium) : null);
   const { companero, ...resto } = base;
   return comp && ppCompanerosActivo() ? { ...resto, companero: comp } : resto;

@@ -27,6 +27,16 @@ const PP_RAID_PREMIOS = (() => {
   }
   // ¿tiene esta raid un premio que cobrar? `s` = su estado: acabada (se venció al jefe o pasó la semana) y con algo en la cuenta del jugador
   const porCobrar = s => !!s && !!(s.acabada || s.vaciada) && !!s.yo && s.yo.burbujas + s.yo.golpes > 0;
-  return Object.freeze({ escalon, premioFinal, siguiente, porCobrar });
+  // LA SUPERBOMBA como premio (tarea 460, Pepins 29-11-2026; todo en el móvil, el servidor no interviene): 1 de cada `cadaCofres` cofres de la
+  // raid (por su índice en la semilla), una al llegar a cada cifra de `escalones` y otra en cada racha de `rachas`. cfg = PP_CFG.raid.superbomba
+  // índice de cada cofre en su semilla: Map de clave (y * lado + x) a su número (0, 1, 2...). `lista` es la de PP_RAID_COFRES.generar
+  const indicesCofres = (lista, lado) => new Map(lista.map((c, i) => [c.y * lado + c.x, i]));
+  // ¿este cofre (su índice en la semilla) da además una superbomba? Uno de cada `cadaCofres`: el primero, el noveno...
+  const cofreDaSuperbomba = (indice, cfg) => Number.isInteger(indice) && indice >= 0 && indice % cfg.cadaCofres === 0;
+  // los hitos de `lista` alcanzados con `valor` que aún no se han dado (`dados`: los ya dados en esta raid), de menor a mayor
+  const hitosNuevos = (valor, dados, lista) => lista.filter(h => valor >= h && !dados.includes(h));
+  const escalonesSuperbomba = (cuenta, dados, cfg) => hitosNuevos(cuenta, dados, cfg.escalones);   // cuenta = burbujas + golpes
+  const rachasSuperbomba = (racha, dados, cfg) => hitosNuevos(racha, dados, cfg.rachas);
+  return Object.freeze({ escalon, premioFinal, siguiente, porCobrar, indicesCofres, cofreDaSuperbomba, escalonesSuperbomba, rachasSuperbomba });
 })();
 if (typeof module !== 'undefined') module.exports = PP_RAID_PREMIOS;

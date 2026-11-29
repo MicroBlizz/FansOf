@@ -19,7 +19,7 @@
 //    depósito, y lo local se corrige con lo que diga el servidor.
 //  · AVISOS: escucha(fn) con fn(nombre, datos): 'estado' (resumen: vivas, jefe, depósito, acabada, 'ahora' = la hora del servidor...), 'ajenas' (lista [[x, y], ...] de burbujas que
 //    llegan reventadas en un trozo del servidor y que aquí seguían vivas: la pantalla las hace explotar), 'propias' (lista de las que el servidor
-//    confirmó de esta tanda), 'objetos' ({ toques3, bomba, martillo } que el servidor cuenta en total en esta raid), 'yo' ({ burbujas, golpes }
+//    confirmó de esta tanda), 'objetos' ({ toques3, bomba, martillo, superbomba } que el servidor cuenta en total en esta raid), 'yo' ({ burbujas, golpes }
 //    tuyos que el servidor ya ha contado) y 'error' (el motivo).
 // Puertos (nada de Date.now ni setTimeout aquí): red (PP_RAID_RED), reloj() en ms, programa(fn, ms) → una función que lo cancela (o un objeto con
 // cancel()), visible(). `raid` null = la de esta semana (se fija en la primera respuesta). `cfg` = PP_CFG.raid (red, deposito, faseFinal, objetos, dobles).
@@ -47,7 +47,7 @@ const PP_RAID_SINCRONIA = (() => {
   function aRed(t) {
     return {
       toques: t.acciones.filter(q => q.k === 'toque').map(q => [q.x, q.y]),
-      objetos: [...t.acciones.filter(q => q.k !== 'toque').map(q => [q.k, q.x, q.y]), ...repite(['toques3'], t.sueltos.toques3), ...repite(['martillo'], t.sueltos.martillo)],
+      objetos: [...t.acciones.filter(q => q.k !== 'toque').map(q => [q.k, q.x, q.y]), ...repite(['toques3'], t.sueltos.toques3), ...repite(['martillo'], t.sueltos.martillo), ...repite(['superbomba'], t.sueltos.superbomba)],
     };
   }
   // cuántos objetos de cada tipo lleva una tanda
@@ -70,7 +70,7 @@ const PP_RAID_SINCRONIA = (() => {
     const forma = q => O.celdas(q, cfg.objetos);
     const pendB = () => e.lote.reduce((a, t) => a + t.celdas.length, 0);
     const pendToques = () => e.lote.filter(q => q.k === 'toque').length;
-    const pendMazazos = () => e.sueltos.martillo * cfg.objetos.martilloJefe;
+    const pendMazazos = () => e.sueltos.martillo * cfg.objetos.martilloJefe + e.sueltos.superbomba * cfg.objetos.superbombaJefe;
     const hayPendiente = () => e.lote.length > 0 || e.pendG > 0 || O.hay(e.sueltos);
     const sinEnviar = () => objetosDe({ acciones: e.lote, sueltos: e.sueltos });
     const maxTanda = () => Math.min(cfg.red.tandaMax, e.cfgDep.capacidad);
@@ -208,8 +208,9 @@ const PP_RAID_SINCRONIA = (() => {
     // los objetos sueltos que caben en esta tanda (el servidor no admite más objetos que la capacidad); el resto espera a la siguiente
     function tomaSueltos(cupo) {
       const toques3 = Math.min(e.sueltos.toques3, cupo), martillo = Math.min(e.sueltos.martillo, cupo - toques3);
-      e.sueltos = { ...e.sueltos, toques3: e.sueltos.toques3 - toques3, martillo: e.sueltos.martillo - martillo };
-      return { ...O.cero(), toques3, martillo };
+      const superbomba = Math.min(e.sueltos.superbomba, cupo - toques3 - martillo);
+      e.sueltos = { ...e.sueltos, toques3: e.sueltos.toques3 - toques3, martillo: e.sueltos.martillo - martillo, superbomba: e.sueltos.superbomba - superbomba };
+      return { ...O.cero(), toques3, martillo, superbomba };
     }
     // lo del tablero (toques y objetos) y los golpes JUNTOS, como mucho maxTanda(); y los objetos sueltos que quepan
     function tomaTanda() {
@@ -312,19 +313,19 @@ const PP_RAID_SINCRONIA = (() => {
       e.dep = D.meter(e.dep, cfg.objetos.toques3, ahoraSrv(), e.cfgDep).estado;
       return { ok: true, toques: cfg.objetos.toques3 };
     }
-    // el martillo contra el jefe: le quita su vida (sin pasar de la que le queda)
-    function mazazo() {
+    // el martillo o la superbomba contra el jefe: le quitan su vida (sin pasar de la que le queda)
+    function mazazo(k) {
       if (!jefeActivo()) return { ok: false, motivo: 'sin_jefe' };
-      const golpes = Math.min(cfg.objetos.martilloJefe, e.s.jefe.vida - e.s.jefe.golpes);
-      e.sueltos.martillo++;
+      const golpes = Math.min(O.danoJefe([k], cfg.objetos), e.s.jefe.vida - e.s.jefe.golpes);
+      e.sueltos[k]++;
       e.s.jefe.golpes += golpes;
       e.s.yo.golpes += golpes;
       return { ok: true, golpes };
     }
-    // el objeto k donde toca: los toques3 no llevan casilla; la bomba, siempre; el martillo sin casilla va contra el jefe
+    // el objeto k donde toca: los toques3 no llevan casilla; la bomba, siempre; el martillo y la superbomba sin casilla van contra el jefe
     function usaDonde(k, x, y) {
       if (k === 'toques3') return usaToques3();
-      if (k === 'martillo' && x === undefined) return mazazo();
+      if (O.alJefe([k]) && x === undefined) return mazazo(k);
       return T.dentro(x, y) ? hace(k, x, y) : { ok: false, motivo: 'fuera' };
     }
     // usa un objeto (no mira el inventario: eso es del móvil); { ok: true, ... } o { ok: false, motivo } ('tope_objetos', 'sin_jefe', 'fuera'...)
@@ -332,7 +333,7 @@ const PP_RAID_SINCRONIA = (() => {
       const mal = noPuede();
       if (mal) return { ok: false, motivo: mal };
       if (!O.TIPOS.includes(k)) return { ok: false, motivo: 'objeto_desconocido' };
-      const cabe = O.cabe(e.s.yo.objetos, O.cuenta([k]), cfg.objetos.tope);
+      const cabe = O.cabe(e.s.yo.objetos, O.cuenta([k]), O.topes(cfg.objetos));
       if (!cabe.ok) return cabe;
       const res = usaDonde(k, x, y);
       if (!res.ok) return res;

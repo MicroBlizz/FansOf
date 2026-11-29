@@ -14,3 +14,7 @@
 .pp-plegado { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; padding: 4px 0 6px; border-radius: 22px; background: rgba(34, 184, 176, 0.1); }
 .pp-plegado[hidden] { display: none; }
 .pp-btn2.pp-mas.pp-abierto { transform: translateY(3px); }
+/* la etiqueta «Solo raid» de la superbomba (tarea 460): cálida y pulsante, para que llame la atención y se vea que no es de los niveles */
+.pp-pack i.pp-solo-raid { top: -12px; right: 2px; padding: 3px 11px; font-size: 17px; background: linear-gradient(180deg, #ffc23a, #ff6a1a); box-shadow: inset 0 -3px 0 #d44a0c, 0 0 0 3px #fff; text-transform: uppercase; animation: pp-solo-raid 1.6s ease-in-out infinite; }
+@keyframes pp-solo-raid { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .pp-pack i.pp-solo-raid { animation: none; } }

@@ -21,6 +21,7 @@ const PP_CFG = {
   cofreVidasDia: 3,          // corazones al día que puede dar el Cofre del tesoro con un toque de 5 (tarea #236, Pepins 20-11-2026); después da +1 toque
   cofrePops: { toque: 4, vida: 5 },   // el Premio doble del Cofre: un toque de 4 pops da +1 toque; uno de 5, +1 corazón (js/habilidades.js, premio)
   precioVidas: 150,          // monedas por llenar los corazones de golpe
+  pocosToques: 3,            // con estos toques o menos el contador late, y al llegar a ellos sale «¡Quedan 3 toques!» con un aviso (Pepins, tarea 443)
   equipo: 3,                 // huecos del equipo de serie (Daniel, 02-11-2026: con 4 era muy fácil; antes 4)
   huecosMax: 6,              // con los comprados (Daniel, 30-10-2026: comprar huecos con monedas, hasta 6, cada uno más caro)
   precioHueco: [200, 400, 800],   // el 4.º, el 5.º y el 6.º hueco

@@ -7,7 +7,7 @@ svg.pp-barra-ico .pp-cor { fill: #ff6eb5; }
   display: flex; align-items: center; justify-content: center; background: #ff4f9a; color: #fff; font-style: normal; font-weight: 700; font-size: 22px; box-shadow: 0 0 0 4px #fff; }
 /* con seis botones a la vista (AMIGOS, COMPAÑEROS y PERFIL abiertos) los nombres y los dibujos encogen un poco para caber */
 .pp-barra:has(> :not([hidden]) ~ :not([hidden]) ~ :not([hidden]) ~ :not([hidden]) ~ :not([hidden]) ~ :not([hidden])) { gap: 4px; padding: 6px 4px; }
-.pp-barra:has(> :not([hidden]) ~ :not([hidden]) ~ :not([hidden]) ~ :not([hidden]) ~ :not([hidden]) ~ :not([hidden])) .pp-barra-b b { font-size: 11.5px; letter-spacing: -0.4px; }
+.pp-barra:has(> :not([hidden]) ~ :not([hidden]) ~ :not([hidden]) ~ :not([hidden]) ~ :not([hidden]) ~ :not([hidden])) .pp-barra-b b { font-size: 16px; letter-spacing: -0.4px; }
 .pp-barra:has(> :not([hidden]) ~ :not([hidden]) ~ :not([hidden]) ~ :not([hidden]) ~ :not([hidden]) ~ :not([hidden])) .pp-barra-ico { width: 46px; height: 46px; }
 /* ---------- las ventanas de Amigos ---------- */
 .pp-am { gap: 10px; }

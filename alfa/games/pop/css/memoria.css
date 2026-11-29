@@ -24,7 +24,7 @@
 #pp-ui .pp-mem-ins { font-weight: 700; font-size: 15px; color: #2a62b8; text-shadow: 0 1px 0 #fff; }
 .pp-mem-difs { width: 100%; flex-wrap: nowrap; gap: 8px; }
 #pp-ui .pp-btn2.pp-mem-dif { flex: 1 1 0; min-width: 0; flex-direction: column; font-size: 24px; padding: 12px 4px 12px; line-height: 1.1; }
-.pp-mem-dif small { font-size: 14px; font-weight: 500; }
+.pp-mem-dif small { font-size: 16px; font-weight: 500; }
 /* la dificultad elegida: rosa, el color principal (el dorado es solo para lo de pago), con un aro amarillo */
 .pp-btn2.pp-mem-dif.pp-mem-sel { --c1: var(--pp-prin1); --c2: var(--pp-prin2); --borde: var(--pp-prin-b); outline: 4px solid #ffd64a; outline-offset: 2px; }
 /* «Repetir melodía» (fase 2, js/memoria-ayudas.js): bajo los puntitos de la melodía, al alcance del pulgar; dorado porque cuesta perlas.

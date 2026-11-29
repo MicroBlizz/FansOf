@@ -73,6 +73,7 @@ IDIOMA.add({
  "+1 toque: {quien}": "+1 tap: {quien}",
  "Quedan": "Left",
  "Quedan {n}": "{n} left",
+ "¡Quedan {n} toques!": "Only {n} taps left!",
  "¡Saliste a medias!": "You left halfway!",
  "Saliste a mitad de nivel: pierdes un corazón.": "You left mid-level: you lose a heart.",
  "Estrellas: {n}": "Stars: {n}",

@@ -1,8 +1,8 @@
 {
- "build": 1582,
- "hash": "bbbe9cc",
- "fecha": "2026-11-29T12:53:45Z",
- "mensaje": "Pop: Mi equipo enseña bajo las casillas «Lo que hace tu equipo», con la habilidad de cada compañero puesto, con su test e inglés (Pepins, tarea 413)",
+ "build": 1583,
+ "hash": "ec930da",
+ "fecha": "2026-11-29T13:22:19Z",
+ "mensaje": "Pop: aviso de pocos toques (con 3 el contador late y sale «¡Quedan 3 toques!» con sonido) y letra mínima de 16 en los textos de leer, con sus tests e inglés (Pepins, tarea 443)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.2",

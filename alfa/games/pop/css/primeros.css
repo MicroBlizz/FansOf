@@ -7,7 +7,7 @@
 .pp-lado.pp-cerrado > :not(.pp-candado) { filter: contrast(0.55) brightness(1.4); }
 .pp-lado.pp-cerrado > .pp-ico { filter: contrast(0.55) brightness(1.4) drop-shadow(0 3px 0 rgba(196, 58, 132, 0.2)); }
 .pp-candado { position: absolute; top: -12px; right: -8px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 6px; border-radius: 99px;
-  background: #fff; border: 2px solid #c43a84; color: #c43a84; font-size: 13px; line-height: 1.1; white-space: nowrap; text-shadow: none; -webkit-text-stroke: 0; pointer-events: none; z-index: 3; }
+  background: #fff; border: 2px solid #c43a84; color: #c43a84; font-size: 16px; line-height: 1.1; white-space: nowrap; text-shadow: none; -webkit-text-stroke: 0; pointer-events: none; z-index: 3; }
 .pp-candado i { position: relative; width: 10px; height: 8px; margin-top: 4px; border-radius: 2px; background: currentColor; }
 .pp-candado i::before { content: ''; position: absolute; left: 1px; top: -6px; width: 4px; height: 5px; border: 2px solid currentColor; border-bottom: 0; border-radius: 4px 4px 0 0; }
 .pp-lado .pp-candado { top: auto; bottom: -4px; right: 50%; transform: translateX(50%); font-size: 11px; }

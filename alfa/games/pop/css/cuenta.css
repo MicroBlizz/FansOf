@@ -6,7 +6,7 @@
   box-shadow: inset 0 0 0 4px #ff9ccf, inset 0 0 0 8px #fff, inset 0 0 0 11px #ffd1ec, 0 12px 30px rgba(160, 60, 120, 0.3); }
 #scr-confirm .modal-card h3 { font-family: 'Fredoka', 'Arial Rounded MT Bold', sans-serif; font-weight: 700; font-size: 26px; color: #ff6eb5; text-shadow: 0 2px 0 #fff; letter-spacing: 0.5px; }
 #scr-confirm .cf-body { font-size: 17px; line-height: 1.35; text-shadow: none; }
-#scr-confirm .cf-body small { display: block; margin-top: 8px; font-size: 13px; color: #7a5a86; }
+#scr-confirm .cf-body small { display: block; margin-top: 8px; font-size: 16px; color: #7a5a86; }
 #scr-confirm input { box-sizing: border-box; border: 3px solid #ffb3da; border-color: #ffb3da !important; background: #fff; color: var(--pp-cafe); font-family: inherit; }   /* !important: core pone el borde oscuro en línea (email, pregunta para adultos) */
 #scr-confirm input:focus { outline: 3px solid #ff6eb5; outline-offset: 1px; }
 #scr-confirm .row { flex-direction: column; align-items: stretch; gap: 12px; width: 100%; }

@@ -5,12 +5,12 @@
 .pp-packs-perlas .pp-pack.pp-medio { grid-column: span 3; }
 .pp-packs-perlas .pp-pack.pp-ancho { grid-column: 1 / -1; padding-top: 18px; }
 .pp-packs-perlas .pp-pack b { font-size: 20px; color: #6a3500; background: linear-gradient(180deg, var(--pp-pago1), var(--pp-pago2)); border: 2px solid var(--pp-pago-b); padding: 3px 12px; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.12); white-space: nowrap; }
-.pp-packs-perlas .pp-pack small { font-size: 13px; }
+.pp-packs-perlas .pp-pack small { font-size: 16px; }
 .pp-packs-perlas .pp-pack .pp-precio { font-size: 26px; }
-.pp-packs-perlas .pp-cinta { font-size: 11px; padding: 1px 7px; }
+.pp-packs-perlas .pp-cinta { font-size: 16px; padding: 1px 7px; }
 .pp-tienda-sec { grid-column: 1 / -1; margin: 6px 2px -4px; font-weight: 700; font-size: 21px; color: #c43a84; text-align: left; }
 .pp-tienda-sec:first-child { margin-top: 0; }
-.pp-tienda-sec small { font-weight: 400; font-size: 14px; color: #a05a9a; }
+.pp-tienda-sec small { font-weight: 400; font-size: 16px; color: #a05a9a; }
 /* lo que trae un lote o el pack de arriba: iconos pequeños que se reparten en varias líneas si no caben */
 .pp-packs-perlas .pp-premios { gap: 2px 8px; font-size: 16px; }
 .pp-packs-perlas .pp-lote .pp-premios .pp-precio { font-size: 15px; gap: 1px; }

@@ -113,14 +113,16 @@ const PP_BANCO = (() => {
   }
 
   // --- medir ---
-  // los ms de cada fotograma mientras sigue(ms desde el principio) diga que sí
+  // los ms de cada fotograma mientras sigue(ms desde el principio) diga que sí, y lo que pasaba en los tirones (js/banco-traza.js):
+  // { medidas, tirones, lentos }
   function mideFotogramas(sigue) {
     return new Promise(listo => {
       const medidas = []; let antes = null; const inicio = performance.now();
+      PP_BANCO_TRAZA.empieza();
       const paso = ahora => {
-        if (antes !== null) medidas.push(ahora - antes);
+        if (antes !== null) { medidas.push(ahora - antes); PP_BANCO_TRAZA.fotograma(antes, ahora); }
         antes = ahora;
-        if (sigue(ahora - inicio)) requestAnimationFrame(paso); else listo(medidas);
+        if (sigue(ahora - inicio)) requestAnimationFrame(paso); else listo(Object.assign({ medidas }, PP_BANCO_TRAZA.termina()));
       };
       requestAnimationFrame(paso);
     });
@@ -143,19 +145,22 @@ const PP_BANCO = (() => {
       return t < paso.tope && (quietaDesde === null || t - quietaDesde < QUIETA_MS);
     });
   }
-  // un paso entero: entra, aplica la variante, espera y mide; si algo falla, lo apunta con su motivo y sigue
+  // un paso entero: entra, aplica la variante, espera y mide; si algo falla, lo apunta con su motivo y sigue. Con tirones, el resumen lleva
+  // cuántos hubo y los más largos con lo que pasaba (`tirones` y `lentos`, js/banco-lentos.js)
   async function medida(paso) {
     try {
       limpia();
       await entra(paso);
       aplica(paso);
       await espera(paso.calienta);
-      const r = PP_BANCO_REGLAS.resumen(await mideDe(paso));
-      return r || { fallo: 'sin-fotogramas' };
+      const { medidas, tirones, lentos } = await mideDe(paso);
+      const r = PP_BANCO_REGLAS.resumen(medidas);
+      return !r ? { fallo: 'sin-fotogramas' } : tirones ? Object.assign(r, { tirones, lentos }) : r;
     } catch (e) {
       return { fallo: String((e && e.message) || e) };
     } finally {
       paraBot();
+      PP_BANCO_TRAZA.para();
     }
   }
   const aparato = corta => ({

@@ -1,14 +1,19 @@
 // Fans of Pop · PRUEBA DE RENDIMIENTO, lo que se manda al servidor (tarea 404; dominio puro): de una tanda guardada por js/banco-juego.js monta
-// el p_datos de enviar_rendimiento_tanda (servidor/203-rendimiento-tandas.sql): recorta los pasos a lo que cabe, deja en null lo que se sale de rango
+// el p_datos de enviar_rendimiento_tanda (servidor/203-rendimiento-tandas.sql): recorta los pasos a lo que cabe (primero lo apuntado de los tirones), deja en null lo que se sale de rango
 // (el servidor rechaza la tanda entera por un solo dato fuera de rango) y elige origen. Sin DOM, reloj ni red: la plataforma y alfa se las da js/banco-envio.js.
 'use strict';
 const PP_BANCO_ENVIO_DATOS = (() => {
   const MAX_PASOS = 30000;   // caracteres de los pasos como texto (lo que admite el servidor)
   const enRango = (v, min, max) => (typeof v === 'number' && isFinite(v) && v >= min && v <= max ? v : null);
-  // los pasos que caben: se quitan los últimos hasta que el texto entra
+  const cabe = lista => JSON.stringify(lista).length <= MAX_PASOS;
+  // los pasos que caben: primero se quita lo apuntado de los tirones (`lentos`, js/banco-lentos.js) empezando por los últimos pasos (se queda
+  // cuántos hubo), y si aún no entra, se quitan los últimos pasos
   function recorta(pasos) {
     const lista = Array.isArray(pasos) ? pasos.slice() : [];
-    while (lista.length && JSON.stringify(lista).length > MAX_PASOS) lista.pop();
+    for (let i = lista.length - 1; i >= 0 && !cabe(lista); i--) {
+      if (lista[i] && lista[i].lentos) { const { lentos, ...resto } = lista[i]; lista[i] = resto; }
+    }
+    while (lista.length && !cabe(lista)) lista.pop();
     return lista;
   }
   const entero = (v, min, max) => { const n = enRango(v, min, max); return n === null ? null : Math.round(n); };

@@ -1,8 +1,8 @@
 {
- "build": 1574,
- "hash": "7a0ec29",
- "fecha": "2026-11-29T00:46:00Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/pop-sin-combo-yoshi",
+ "build": 1575,
+ "hash": "f737d43",
+ "fecha": "2026-11-29T03:41:31Z",
+ "mensaje": "Pop: el ADR de los tirones pasa a ser el 246 (el 245 lo tomó el equipo de subagentes)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.2",

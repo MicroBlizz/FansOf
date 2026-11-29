@@ -161,7 +161,7 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
       const usa = O.cuenta(tab.si.map(o => o[0])), extra = usa.toques3 * cfg.objetos.toques3;
       cabenToques(j, r, extra, a.p_toques.length + golpes);
       const acciones = [...a.p_toques.map(([x, y]) => ({ k: 'toque', x, y })), ...tab.si.filter(o => o.length === 3).map(([k, x, y]) => ({ k, x, y }))];
-      const rotas = revienta(r, acciones.flatMap(q => O.celdas(q, cfg.objetos)));
+      const rotas = revienta(r, acciones.flatMap(q => O.golpes(q, cfg.objetos)));   // la superbomba da dos pops en cada casilla
       const jefe = alJefe(r, O.suma(j.objetos, usa), objetos.filter(O.alJefe), golpes);
       const danno = jefe.ng + jefe.mazazos;
       const dep = depositoTras(j, r, extra, a.p_toques.length + jefe.ng);

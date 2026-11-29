@@ -6,7 +6,7 @@
 // Los pops y los cofres van en casillas del tablero (siguen a la cámara); lo demás, en píxeles de diseño. Sin reloj: avanza(dt) lo mueve.
 // · crea({ azar, chispas, imagen, combo, comboChico, colorDe }) → objeto; `chispas(x, y)` da las partículas de un pop (PP_CHISPAS.chispas con su azar);
 //   `combo` pinta el letrero de combos junto al toque (ppComboJunto) y `comboChico` en un sitio fijo y a escala (ppComboEn); `colorDe(x, y)` = el color de la burbuja de esa casilla (gotitas y aplastado).
-//   Depende de PP_RAID_CAMARA.
+//   Depende de PP_RAID_CAMARA y PP_RAID_SUPERFX.
 'use strict';
 const PP_RAID_FX = (() => {
   const POP_DUR = 0.34, TOPE_POPS = 140, TOPE_PARTS = 420;
@@ -20,7 +20,7 @@ const PP_RAID_FX = (() => {
   });
 
   function crea({ azar, chispas, imagen = () => null, combo = null, comboChico = null, colorDe = () => '#ff9ccf' }) {
-    const e = { pops: [], parts: [], textos: [], cofres: [], ondas: [], dibujitos: [], temblor: 0, racha: { n: 0, t: 9 }, hito: null };
+    const e = { pops: [], parts: [], textos: [], cofres: [], ondas: [], dibujitos: [], fiestas: [], temblor: 0, racha: { n: 0, t: 9 }, hito: null };
     const entre = (a, b) => a + azar() * (b - a);
 
     // una burbuja reventada en la casilla (x, y); `ajena` = la reventó otro jugador
@@ -59,6 +59,12 @@ const PP_RAID_FX = (() => {
                        img: ESTALLIDO.dibujos[k % ESTALLIDO.dibujos.length], giro: entre(0, 6), vgiro: entre(-5, 5), col: ESTALLIDO.colores[k % ESTALLIDO.colores.length] });
       }
     }
+    // la FIESTA de la superbomba en la casilla (bx, by) del tablero (sigue a la cámara mientras se aleja): una de las de
+    // js/raid/adaptadores/superbomba-fx.js al azar (burbuja gigante, arcoíris o flor)
+    function fiesta(bx, by) {
+      const tipos = PP_RAID_SUPERFX.FIESTA.tipos;
+      e.fiestas.push({ x: bx + 0.5, y: by + 0.5, t: 0, tipo: tipos[Math.min(tipos.length - 1, Math.floor(azar() * tipos.length))] });
+    }
     function tiembla(fuerza) { e.temblor = Math.max(e.temblor, fuerza); }
     // la racha sube a n; `hito` = merece fiesta (PP_RAID_ZUMO.esHito): solo entonces sale el letrero grande junto al dedo (x, y), en píxeles de
     // diseño (Pepins, 29-11-2026: tapaba las burbujas al salir en cada toque); los demás, chico en la esquina
@@ -73,6 +79,8 @@ const PP_RAID_FX = (() => {
       for (const p of e.parts) { p.t += dt; p.vy += (p.g === undefined ? 0 : p.g) * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
       for (const p of e.dibujitos) { p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.giro += p.vgiro * dt; }
       e.dibujitos = e.dibujitos.filter(p => p.t < p.vida);
+      for (const h of e.fiestas) h.t += dt;
+      e.fiestas = e.fiestas.filter(h => h.t < PP_RAID_SUPERFX.FIESTA.dura);
       for (const o of e.ondas) o.t += dt;
       e.ondas = e.ondas.filter(o => o.t < ESTALLIDO.onda);
       e.parts = e.parts.filter(p => p.t < p.vida).slice(-TOPE_PARTS);
@@ -126,6 +134,13 @@ const PP_RAID_FX = (() => {
       for (const k of e.cofres) {
         const [px, py] = PP_RAID_CAMARA.aPantalla(cam, vista, k.x + 0.5, k.y + 0.5);
         cofre(c, px, py - Math.abs(Math.sin(k.t * 9)) * cam.z * 0.25, Math.max(16, cam.z * 0.95), k.t);
+      }
+    }
+    // las fiestas de la superbomba, en su casilla y con el radio de su alcance (`radio` casillas) a la escala de la cámara
+    function pintaFiestas(c, cam, vista, radio) {
+      for (const h of e.fiestas) {
+        const [px, py] = PP_RAID_CAMARA.aPantalla(cam, vista, h.x, h.y);
+        PP_RAID_SUPERFX.pinta(c, h, px, py, (radio + 0.5) * cam.z, imagen);
       }
     }
     // el destello del estallido: un círculo rosa crema que crece y se apaga, con un aro blanco
@@ -187,9 +202,9 @@ const PP_RAID_FX = (() => {
     const hayCofre = (x, y) => e.cofres.some(k => k.x === x && k.y === y);
 
     return Object.freeze({
-      pop, flota, cofreEspera, cofreQuita, cofresSolo, hayCofre, lluvia, confeti, estallido, tiembla, racha, avanza, sacudida,
-      pintaPops, pintaCofres, pintaParts, pintaTextos, pintaRacha,
-      cuenta: () => ({ pops: e.pops.length, parts: e.parts.length, cofres: e.cofres.length, ondas: e.ondas.length, dibujitos: e.dibujitos.length }),
+      pop, flota, cofreEspera, cofreQuita, cofresSolo, hayCofre, lluvia, confeti, estallido, fiesta, tiembla, racha, avanza, sacudida,
+      pintaPops, pintaCofres, pintaFiestas, pintaParts, pintaTextos, pintaRacha,
+      cuenta: () => ({ pops: e.pops.length, parts: e.parts.length, cofres: e.cofres.length, ondas: e.ondas.length, dibujitos: e.dibujitos.length, fiestas: e.fiestas.length }),
     });
   }
   return Object.freeze({ crea });

@@ -10,6 +10,7 @@
 'use strict';
 const PP_RAID_PANTALLA = (() => {
   const Z_MAX = 60, Z_TOQUE = 50, ANIM_S = 0.35, HUD_CADA = 0.25;
+  const VISTAZO_S = 3;   // la superbomba: lo que se queda la cámara alejada (lo que dura su fiesta) para ver su alcance antes de volver sola (Pepins, 29-11-2026)
   const CAM = PP_RAID_CAMARA;
   let R = null;          // la raid abierta: su estado de pantalla
   let piezas = null;     // lo que se monta una sola vez: la red, los rótulos y los gestos
@@ -64,13 +65,13 @@ const PP_RAID_PANTALLA = (() => {
 
   /* ---------- la cámara ---------- */
   const pon = cam => { R.cam = CAM.limita(cam, vista(), R.zona, Z_MAX); };
-  function arrastra(dx, dy) { if (activa()) { R.anim = null; pon(CAM.mueve(R.cam, dx, dy)); } }
+  function arrastra(dx, dy) { if (activa()) { R.anim = null; R.vistazo = null; pon(CAM.mueve(R.cam, dx, dy)); } }
   // la cámara con el zoom `z` (ya dentro de sus topes: si no, el tablero se correría sin cambiar de tamaño) y el punto (px, py) quieto
   function conZoom(px, py, z) {
     const v = vista(), zBien = Math.min(Z_MAX, Math.max(CAM.zMin(v, R.zona), z));
     return CAM.limita(CAM.zoomEn(R.cam, v, px, py, zBien), v, R.zona, Z_MAX);
   }
-  function pellizca(px, py, factor) { if (activa()) { R.anim = null; R.cam = conZoom(px, py, R.cam.z * factor); } }
+  function pellizca(px, py, factor) { if (activa()) { R.anim = null; R.vistazo = null; R.cam = conZoom(px, py, R.cam.z * factor); } }
   // va hasta el zoom `z` con el punto (px, py) quieto, en un momento
   function animaA(px, py, z) { R.anim = { de: R.cam, a: conZoom(px, py, z), t: 0 }; }
   // el mapa pequeño (solo de cerca): dónde está en la ventana
@@ -80,6 +81,7 @@ const PP_RAID_PANTALLA = (() => {
   // un toque en el mapa pequeño lleva la cámara a ese sitio del tablero
   function saltaA(px, py) {
     const v = vista(), m = cajaMini(v), k = R.zona.lado / m.w;
+    R.vistazo = null;
     play('select');
     R.anim = { de: R.cam, a: CAM.limita({ x: R.zona.x + (px - m.x) * k, y: R.zona.y + (py - m.y) * k, z: R.cam.z }, v, R.zona, Z_MAX), t: 0 };
   }
@@ -87,10 +89,24 @@ const PP_RAID_PANTALLA = (() => {
   function botonZoom(dir) {
     if (!activa()) return;
     const v = vista(), lejos = R.cam.z < PP_RAID_CERCA.Z_BURBUJAS;
+    R.vistazo = null;
     play('select');
     animaA(v.x + v.w / 2, v.y + v.h / 2, dir > 0 ? (lejos ? Z_TOQUE : Z_MAX) : (R.cam.z > Z_TOQUE * 0.6 ? PP_RAID_CERCA.Z_BURBUJAS * 1.3 : 0));
   }
+  // la SUPERBOMBA en la casilla (bx, by): la cámara se aleja lo justo para ver todo su círculo (sin pasar del zoom en el que aún se ven las
+  // burbujas), se queda VISTAZO_S y vuelve sola a donde estabas. Si mueves la cámara mientras, se queda donde la dejes
+  // Devuelve dónde quedará la casilla en pantalla cuando la cámara llegue (para que el «+N» salga junto a la fiesta)
+  function vistazo(bx, by) {
+    const v = vista(), z = Math.max(CAM.zMin(v, R.zona), Math.min(R.cam.z, PP_RAID_CERCA.Z_BURBUJAS));
+    const a = CAM.limita({ x: bx + 0.5, y: by + 0.5, z }, v, R.zona, Z_MAX);
+    R.vistazo = { vuelve: CAM.vuelveA(R.cam, R.anim, R.vistazo), queda: VISTAZO_S };
+    R.anim = { de: R.cam, a, t: 0 };
+    return CAM.aPantalla(a, v, bx + 0.5, by + 0.5);
+  }
   function avanzaCamara(dt) {
+    const paso = CAM.cuentaVistazo(R.vistazo, !R.anim, dt);
+    R.vistazo = paso.vistazo;
+    if (paso.vuelta) R.anim = { de: R.cam, a: paso.vuelta, t: 0 };
     if (!R.anim) return;
     R.anim.t = Math.min(1, R.anim.t + dt / ANIM_S);
     const k = 1 - Math.pow(1 - R.anim.t, 3);
@@ -172,7 +188,7 @@ const PP_RAID_PANTALLA = (() => {
       }),
       fx: PP_RAID_FX.crea({ azar: Math.random, chispas: (x, y) => PP_CHISPAS.chispas(x, y, Math.random), imagen, combo: ppComboJunto, comboChico: ppComboEn, colorDe: (x, y) => rgb(colores[PP_RAID_LEJOS.indiceColor(x, y, colores.length)]) }),
       voces: PP_RAID_VOCES.crea({ azar: Math.random, tr, di: f => hud.di(f), escribe: m => hud.chat(m) }),
-      cam: CAM.entera(vista(), zona), anim: null, mirando: null, pintadas: new Array(256).fill(-1),
+      cam: CAM.entera(vista(), zona), anim: null, vistazo: null, verAlcance: vistazo, mirando: null, pintadas: new Array(256).fill(-1),
       racha: PP_RAID_ZUMO.nueva(), elegido: null, cofres: null, firma: null, nivel: null, humor: null, golpe: 0, resumen: null, avisoRed: false, hudT: 0,
       vista, abierta: () => R === r,
     };
@@ -272,6 +288,7 @@ const PP_RAID_PANTALLA = (() => {
     R.cerca.pinta(c, { cam: R.cam, vista: v, zona: R.zona, tablero: R.sinc.tablero(), lejos: R.lejos.lienzo, dibujo: R.dibujo, escala: PP_V.sc * PP_V.dpr, entera: (x, y) => R.sinc.aguante(x, y) === 2 });
     R.fx.pintaPops(c, R.cam, v);
     R.fx.pintaCofres(c, R.cam, v);
+    R.fx.pintaFiestas(c, R.cam, v, PP_CFG.raid.objetos.superbomba);   // la fiesta de la superbomba, del tamaño de su alcance, dentro del marco
     c.restore();
     if (cerca) minimapa(c, v);
     PP_RAID_CEO_PINTA.pinta(c, { ...sitioCeo(), humor: R.humor || 'chulo', t: performance.now() / 1000, golpe: R.golpe, imagen });

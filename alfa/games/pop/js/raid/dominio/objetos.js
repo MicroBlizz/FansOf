@@ -6,7 +6,8 @@
 // · 'martillo': un pop en cada burbuja de una fila de cfg.martillo de ancho centrada en la casilla; no gasta toque. Contra el jefe CEO (sin
 //   casilla) le quita cfg.martilloJefe de vida.
 // · 'superbomba' (solo raid): un pop en cada burbuja de un CÍRCULO de radio cfg.superbomba alrededor de la casilla (dx² + dy² <= radio²; con
-//   radio 10 son 317 casillas); no gasta toque. Contra el jefe CEO le quita cfg.superbombaJefe de vida.
+//   radio 10 son 317 casillas); no gasta toque, y da cfg.superbombaPops pops en cada una: las burbujas dobles hacen pop del todo, sin dejar la
+//   crema (Pepins, 29-11-2026). Contra el jefe CEO le quita cfg.superbombaJefe de vida.
 // · El TOPE: el servidor no sabe cuántos objetos tiene el jugador (el inventario vive en el móvil), así que cada jugador puede usar como mucho
 //   un tope de cada tipo por raid: cfg.tope para todos, salvo los que tengan el suyo en cfg.topes (la superbomba, 3). topes(cfg) da la tabla.
 //   Pasarse es un resultado con nombre ('tope_objetos'), no un error, y solo se salta ese objeto (admite).
@@ -41,6 +42,14 @@ const PP_RAID_OBJETOS = (() => {
     if (a.k === 'martillo') return fila(a.x, a.y, cfg.martillo);
     if (a.k === 'superbomba') return circulo(a.x, a.y, cfg.superbomba);
     return cruz(a.x, a.y);
+  }
+
+  // los pops que da una acción: una lista de casillas en la que cada casilla sale tantas veces como pops recibe (PP_RAID_DOBLES.aplica los
+  // cuenta). Todo da uno, salvo la superbomba, que da cfg.superbombaPops
+  function golpes(a, cfg) {
+    const c = celdas(a, cfg), n = a.k === 'superbomba' ? cfg.superbombaPops : 1;
+    if (!Number.isInteger(n) || n < 1) throw new Error('superbombaPops tiene que ser un entero de 1 o más');   // fallo de programación (cfg mal hecha)
+    return n === 1 ? c : c.flatMap(p => Array(n).fill(p));
   }
 
   const cero = () => Object.fromEntries(TIPOS.map(k => [k, 0]));
@@ -82,6 +91,6 @@ const PP_RAID_OBJETOS = (() => {
   // la vida que quita al jefe un objeto lanzado contra él (0 si no es de los que valen contra el jefe)
   const danoJefe = (o, cfg) => (alJefe(o) ? cfg[AL_JEFE[o[0]]] : 0);
 
-  return Object.freeze({ TIPOS, celdas, cero, cuenta, suma, hay, topes, cabe, admite, valido, alJefe, danoJefe });
+  return Object.freeze({ TIPOS, celdas, golpes, cero, cuenta, suma, hay, topes, cabe, admite, valido, alJefe, danoJefe });
 })();
 if (typeof module !== 'undefined') module.exports = PP_RAID_OBJETOS;

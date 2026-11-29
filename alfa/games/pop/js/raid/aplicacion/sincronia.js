@@ -67,7 +67,7 @@ const PP_RAID_SINCRONIA = (() => {
       timerTanda: null, timerSondeo: null, corre: false, gen: 0, acabada: false,
     };
     const ahoraSrv = () => reloj() + e.desfase;
-    const forma = q => O.celdas(q, cfg.objetos);
+    const forma = q => O.golpes(q, cfg.objetos);   // los pops de cada acción (la superbomba, dos en cada casilla)
     const pendB = () => e.lote.reduce((a, t) => a + t.celdas.length, 0);
     const pendToques = () => e.lote.filter(q => q.k === 'toque').length;
     const pendMazazos = () => e.sueltos.martillo * cfg.objetos.martilloJefe + e.sueltos.superbomba * cfg.objetos.superbombaJefe;

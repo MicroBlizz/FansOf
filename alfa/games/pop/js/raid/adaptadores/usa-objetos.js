@@ -54,6 +54,14 @@ const PP_RAID_USA = (() => {
     play('select');
     letrero(r, tr(ELIGE[k]));
   }
+  // la superbomba en (x, y): la cámara se aleja para ver su alcance y vuelve sola, y salen su fiesta kawaii en la casilla y su explosión de
+  // cosas bonitas donde quedará la casilla en pantalla; devuelve ese sitio, para que el «+N» salga ahí y no donde estaba el dedo
+  function superbomba(r, x, y) {
+    const sitio = r.verAlcance(x, y);
+    r.fx.fiesta(x, y);
+    r.fx.estallido(sitio[0], sitio[1]);
+    return sitio;
+  }
   // un toque en la burbuja (x, y) con un objeto elegido; true si se lo ha quedado el objeto (ya no es un toque normal)
   function enTablero(r, x, y, px, py) {
     const k = r.elegido;
@@ -64,10 +72,10 @@ const PP_RAID_USA = (() => {
     const res = r.sinc.usar(k, x, y);
     suelta(r);
     if (!res.ok) { rechazo(r, res.motivo); return true; }
-    PP_RAID_SUCESOS.revienta(r, res.reventadas, px, py, res.tocadas);
+    const [qx, qy] = k === 'superbomba' ? superbomba(r, x, y) : [px, py];
+    PP_RAID_SUCESOS.revienta(r, res.reventadas, qx, qy, res.tocadas);
     const fuerte = k !== 'martillo';   // la bomba y la superbomba sacuden más que el martillo
     r.fx.tiembla(k === 'superbomba' ? 1 : fuerte ? 0.7 : 0.45);
-    if (k === 'superbomba') r.fx.estallido(px, py);   // su explosión de cosas bonitas (js/raid/adaptadores/efectos.js)
     ppArpegio(fuerte ? 0 : 3, 4, 0.05, 0.14); ppVibra(k === 'superbomba' ? 70 : fuerte ? 40 : 25);
     return true;
   }

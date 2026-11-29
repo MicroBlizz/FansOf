@@ -54,8 +54,19 @@ function ppEquipoLlena(t) {
   huecos.style.gridTemplateColumns = `repeat(${lista.length}, 1fr)`;
   for (const c of lista) huecos.appendChild(ppEqCasilla(e, m, c));
   t.appendChild(huecos);
+  ppEqHabilidades(t, e, m);
   ppEqCompra(t, m, lista.find(c => c.tipo === 'siguiente'));
   t.appendChild(ppEqLista(e, m));
+}
+// bajo las casillas, qué hace cada compañero puesto: su nombre, su habilidad y su texto (Pepins, tarea 413: no se veía sin ir al álbum)
+function ppEqHabilidades(t, e, m) {
+  if (!e.eq[m].length) return;
+  const caja = ppPfEl('div', 'pp-cm-hab pp-cm-eq-hab', `<b>${ppEsc(tr('Lo que hace tu equipo'))}</b>`);
+  for (const id of e.eq[m]) {
+    const h = PP_COMP.HAB[PP_COMP.INFO[id].hab];
+    caja.appendChild(ppPfEl('p', 'pp-cm-eq-hab-l', `<b>${ppEsc(tr(ppSlimeDe(id).nombre))}</b> · ${ppEsc(tr(h.nombre))}: ${ppEsc(tr(h.texto))}`));
+  }
+  t.appendChild(caja);
 }
 // poner o quitar uno del equipo de un modo
 function ppEqToca(m, id) {

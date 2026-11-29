@@ -45,6 +45,8 @@
 .pp-cm-rar.pp-cm-l { background: #ff4f8b; color: #fff; }
 .pp-cm-estrellas-f { display: inline-flex; gap: 1px; }
 .pp-cm-hab { width: 100%; box-sizing: border-box; background: #eafbf2; border-radius: 14px; padding: 10px; font-size: 18px; line-height: 1.3; text-align: left; }
+/* Mi equipo: lo que hace cada compañero puesto, bajo las casillas (tarea 413) */
+.pp-cm-eq-hab-l { margin: 6px 0 0; }
 .pp-cm-modo-t { color: #fff; border-radius: 999px; padding: 0 8px; font-size: 15px; font-weight: 700; }
 .pp-btn.pp-cm-comprar { --c1: var(--pp-pago1); --c2: var(--pp-pago2); --borde: var(--pp-pago-b); }
 /* Mi equipo */

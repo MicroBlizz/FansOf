@@ -36,6 +36,7 @@ IDIOMA.add({
   "Abre otra casilla, para siempre.": "Unlock another slot, forever.",
   "¡Casilla abierta!": "Slot unlocked!",
   "Tus compañeros de {m}": "Your {m} buddies",
+  "Lo que hace tu equipo": "What your team does",
   "Toca uno para ponerlo o quitarlo.": "Tap one to add it or take it out.",
   "Aún no tienes compañeros de este modo: búscalos en el álbum.": "You don't have buddies for this mode yet: find them in the album.",
   // cómo se consigue

@@ -1,8 +1,8 @@
 {
- "build": 1580,
- "hash": "07d37a7",
- "fecha": "2026-11-29T12:22:06Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/pop-raid-combo-esquina",
+ "build": 1581,
+ "hash": "b44abcb",
+ "fecha": "2026-11-29T12:33:17Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/pop-423-memoria-dificil",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.2",

@@ -25,6 +25,7 @@ const PP_TUTO = {
   modoDificil: [{ t: 'Modo difícil: menos toques y el doble de monedas.' }],
   duelo: [{ t: 'Por turnos, pop en una fila. ¡Pierde quien haga la última!' }],
   memoria: [{ t: 'Mira en qué orden se hunden y repítelo.' }],
+  memoriaDificil: [{ t: 'En difícil no se hunden. ¡Escucha la melodía y repítela!' }],   // tarea 423: solo se oye, a propósito
   w2n1: [{ t: 'Las de nata necesitan dos golpes.' }],
   w3n1: [{ t: 'Las heladas solo hacen pop si las tocas a ellas.' }],
   w4n1: [{ t: 'Si tocas una concha, solo hace pop ella.' }],

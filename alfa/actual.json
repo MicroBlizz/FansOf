@@ -1,8 +1,8 @@
 {
- "build": 1575,
- "hash": "f737d43",
- "fecha": "2026-11-29T03:41:31Z",
- "mensaje": "Pop: el ADR de los tirones pasa a ser el 246 (el 245 lo tomó el equipo de subagentes)",
+ "build": 1576,
+ "hash": "78eb9c9",
+ "fecha": "2026-11-29T04:48:23Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-5l3bs4",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.2",

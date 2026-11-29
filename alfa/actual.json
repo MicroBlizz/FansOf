@@ -1,8 +1,8 @@
 {
- "build": 1585,
- "hash": "9dcf46c",
- "fecha": "2026-11-29T13:44:55Z",
- "mensaje": "Pop: cada ayuda se vende también en lote de 10 con -35 % (martillo x10 = 39 perlas, bomba x10 = 59), en la tienda y en la ventanita de la partida, junto a 1 y x3; la superbomba sin x10 por su tope de raid. ADR 250, con su test (Pepins, tarea 461)",
+ "build": 1586,
+ "hash": "77d06f5",
+ "fecha": "2026-11-29T14:12:16Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-i8ju6h",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.2",

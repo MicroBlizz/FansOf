@@ -62,6 +62,8 @@ const PP_RAID_PANTALLA = (() => {
   function animaA(px, py, z) { R.anim = { de: R.cam, a: conZoom(px, py, z), t: 0 }; }
   // el mapa pequeño (solo de cerca): dónde está en la ventana
   const cajaMini = v => ({ x: v.x + 12, y: v.y + 12, w: 104, h: 104 });
+  // dónde va el letrero chico de la racha: bajo el mapa pequeño, en la columna de la izquierda, para no tapar las burbujas que se tocan
+  const esquinaRacha = v => { const m = cajaMini(v); return { x: m.x + m.w / 2, y: m.y + m.h + 78, s: 0.42 }; };
   // un toque en el mapa pequeño lleva la cámara a ese sitio del tablero
   function saltaA(px, py) {
     const v = vista(), m = cajaMini(v), k = R.zona.lado / m.w;
@@ -154,7 +156,7 @@ const PP_RAID_PANTALLA = (() => {
         doble: k => imagen('b-' + PP_COLORES[k] + '-doble'),   // la burbuja doble de Pop (la de la nata): necesita dos pops
         cara: (c, cx, cy, r, v) => ppPintaCaraVariada(c, cx, cy, r, PP_CARAS.despierta[v], 1, 0, v),
       }),
-      fx: PP_RAID_FX.crea({ azar: Math.random, chispas: (x, y) => PP_CHISPAS.chispas(x, y, Math.random), imagen, combo: ppComboJunto, colorDe: (x, y) => rgb(colores[PP_RAID_LEJOS.indiceColor(x, y, colores.length)]) }),
+      fx: PP_RAID_FX.crea({ azar: Math.random, chispas: (x, y) => PP_CHISPAS.chispas(x, y, Math.random), imagen, combo: ppComboJunto, comboChico: ppComboEn, colorDe: (x, y) => rgb(colores[PP_RAID_LEJOS.indiceColor(x, y, colores.length)]) }),
       voces: PP_RAID_VOCES.crea({ azar: Math.random, tr, di: f => hud.di(f), escribe: m => hud.chat(m) }),
       cam: CAM.entera(vista(), zona), anim: null, mirando: null, pintadas: new Array(256).fill(-1),
       racha: PP_RAID_ZUMO.nueva(), elegido: null, cofres: null, firma: null, nivel: null, humor: null, golpe: 0, resumen: null, avisoRed: false, hudT: 0,
@@ -276,7 +278,7 @@ const PP_RAID_PANTALLA = (() => {
     tablero(c, v);
     R.fx.pintaParts(c, PP_AHORRO.pasoParticulas());   // con «Ahorro de batería», la mitad (js/ahorro-juego.js)
     R.fx.pintaTextos(c, texto);
-    R.fx.pintaRacha(c, { arriba: v.y + 10, abajo: v.y + v.h - 90 });   // el letrero de combos de los niveles, junto al último toque
+    R.fx.pintaRacha(c, { arriba: v.y + 10, abajo: v.y + v.h - 90 }, esquinaRacha(v));   // el letrero de combos de los niveles: chico en la esquina; en los hitos, grande junto al toque
     c.restore();
     rotulos(dt);
   }

@@ -60,11 +60,12 @@ const PP_RAID_SUCESOS = (() => {
     r.voces.ceo('sinToques', false, 0.7); r.voces.chat('sinToques', 0.6);
     PP_RAID_CAMINO.consejo('raidSinToques');   // la primera vez, Lola dice que vuelven solos y que se puede pedir ayuda (js/lola.js)
   }
-  // la racha sube un toque: su nota, su letrero (el kawaii de los combos, junto al dedo en (px, py)) con el sonido del combo y, en los hitos, fiesta
+  // la racha sube un toque: su nota, su letrero (el kawaii de los combos, chico en la esquina; en los hitos, grande junto al dedo en (px, py))
+  // con el sonido del combo y, en los hitos, fiesta
   function subeRacha(r, px, py) {
     r.racha = PP_RAID_ZUMO.toque(r.racha, Date.now());
     const n = r.racha.n;
-    r.fx.racha(n, px, py);
+    r.fx.racha(n, px, py, PP_RAID_ZUMO.esHito(n));   // el letrero grande, solo en los hitos (efectos.js)
     if (n >= 2) play('ppCombo', n);
     if (PP_RAID_ZUMO.esHito(n)) { r.fx.tiembla(0.55); r.voces.chat('racha'); r.voces.ceo('racha', true); }
     return n;

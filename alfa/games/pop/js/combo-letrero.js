@@ -83,10 +83,15 @@ const PP_COMBO_DIBUJOS = Object.freeze({ gomita: ppComboGomita, nube: ppComboNub
 // el letrero del paso n (lleva t s puesto) junto al punto (cx, cy) de la pantalla, dentro de `caja` = { arriba, abajo } (PP_COMBO_LETRERO.sitio).
 // Lo usan los niveles (ppComboKawaii) y la racha de la raid entre todos (js/raid/adaptadores/efectos.js, tarea 448)
 function ppComboJunto(c, n, t, cx, cy, caja) {
-  const L = PP_COMBO_LETRERO, col = L.color(n), e = L.escala(n, t);
+  const [x, y] = PP_COMBO_LETRERO.sitio(cx, cy, n, caja);
+  ppComboEn(c, n, t, x, y);
+}
+// el letrero del paso n con su centro justo en (x, y), a escala `s` (1 = el de los niveles; la racha de la raid lo pone chico en una esquina)
+function ppComboEn(c, n, t, x, y, s = 1) {
+  const L = PP_COMBO_LETRERO;
   if (L.alfa(t) <= 0) return;
-  const [x, y] = L.sitio(cx, cy, n, caja);
-  c.save(); c.globalAlpha = L.alfa(t); c.translate(x, y);
+  const col = L.color(n), e = L.escala(n, t);
+  c.save(); c.globalAlpha = L.alfa(t); c.translate(x, y); c.scale(s, s);
   PP_COMBO_DIBUJOS[L.estilo(n)](c, n, t, col, e);
   c.globalAlpha = L.alfa(t); const p = Math.min(1.25, e + 0.1);
   c.translate(0, -Math.min(105 * e, 110)); c.scale(p, p); ppComboNum(c, tr('COMBO'), 0, 0, 40, col);

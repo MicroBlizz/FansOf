@@ -4,8 +4,8 @@
 // · los COFRES que esperan la confirmación del servidor (bailan en su casilla hasta que llega, tarde lo que tarde) y la LLUVIA DE MONEDAS;
 // · los TEXTOS que flotan (+5, +45 monedas), el letrero de la RACHA (el kawaii de los combos) y el TEMBLOR de la pantalla.
 // Los pops y los cofres van en casillas del tablero (siguen a la cámara); lo demás, en píxeles de diseño. Sin reloj: avanza(dt) lo mueve.
-// · crea({ azar, chispas, imagen, combo, colorDe }) → objeto; `chispas(x, y)` da las partículas de un pop (PP_CHISPAS.chispas con su azar);
-//   `combo` pinta el letrero de combos (ppComboJunto); `colorDe(x, y)` = el color de la burbuja de esa casilla (gotitas y aplastado).
+// · crea({ azar, chispas, imagen, combo, comboChico, colorDe }) → objeto; `chispas(x, y)` da las partículas de un pop (PP_CHISPAS.chispas con su azar);
+//   `combo` pinta el letrero de combos junto al toque (ppComboJunto) y `comboChico` en un sitio fijo y a escala (ppComboEn); `colorDe(x, y)` = el color de la burbuja de esa casilla (gotitas y aplastado).
 //   Depende de PP_RAID_CAMARA.
 'use strict';
 const PP_RAID_FX = (() => {
@@ -13,8 +13,8 @@ const PP_RAID_FX = (() => {
   const MIA = Object.freeze({ aro: '#ffffff', relleno: 'rgba(255, 110, 199, 0.55)' });
   const AJENA = Object.freeze({ aro: '#6fb8ff', relleno: 'rgba(143, 212, 255, 0.6)' });
 
-  function crea({ azar, chispas, imagen = () => null, combo = null, colorDe = () => '#ff9ccf' }) {
-    const e = { pops: [], parts: [], textos: [], cofres: [], temblor: 0, racha: { n: 0, t: 9 } };
+  function crea({ azar, chispas, imagen = () => null, combo = null, comboChico = null, colorDe = () => '#ff9ccf' }) {
+    const e = { pops: [], parts: [], textos: [], cofres: [], temblor: 0, racha: { n: 0, t: 9 }, hito: null };
     const entre = (a, b) => a + azar() * (b - a);
 
     // una burbuja reventada en la casilla (x, y); `ajena` = la reventó otro jugador
@@ -44,7 +44,12 @@ const PP_RAID_FX = (() => {
     function cofresSolo(sigue) { e.cofres = e.cofres.filter(k => sigue(k.x, k.y)); }
     function confeti(lista) { e.parts.push(...lista); }
     function tiembla(fuerza) { e.temblor = Math.max(e.temblor, fuerza); }
-    function racha(n, x, y) { e.racha = { n, t: 0, x, y }; }   // (x, y): el dedo, en píxeles de diseño: el letrero sale junto a él
+    // la racha sube a n; `hito` = merece fiesta (PP_RAID_ZUMO.esHito): solo entonces sale el letrero grande junto al dedo (x, y), en píxeles de
+    // diseño (Pepins, 29-11-2026: tapaba las burbujas al salir en cada toque); los demás, chico en la esquina
+    function racha(n, x, y, hito = false) {
+      e.racha = { n, t: 0 };
+      if (hito) e.hito = { n, t: 0, x, y }; else if (n < 2) e.hito = null;   // la racha se rompió: fuera también el grande
+    }
 
     function avanza(dt) {
       for (const p of e.pops) p.t += dt;
@@ -56,6 +61,7 @@ const PP_RAID_FX = (() => {
       for (const k of e.cofres) k.t += dt;
       e.temblor = Math.max(0, e.temblor - dt * 3);
       e.racha.t += dt;
+      if (e.hito && (e.hito.t += dt) > 2) e.hito = null;   // el grande ya se apagó (dura 1,1 s)
     }
 
     // las gotitas del color de la burbuja que saltan y caen, como al hacer pop en un nivel (ppFxToque, js/efectos.js)
@@ -126,11 +132,12 @@ const PP_RAID_FX = (() => {
       }
       c.globalAlpha = 1;
     }
-    // el letrero de la RACHA: el mismo letrero kawaii de los combos de los niveles (`combo` = ppComboJunto, js/combo-letrero.js), junto al
-    // último toque y dentro de `caja` = { arriba, abajo }; salta al subir y se apaga solo si no sigues
-    function pintaRacha(c, caja) {
-      if (!combo || e.racha.n < 2) return;
-      combo(c, e.racha.n, e.racha.t, e.racha.x, e.racha.y, caja);
+    // el letrero de la RACHA: el mismo letrero kawaii de los combos de los niveles (js/combo-letrero.js). Chico y fijo en `esquina` = { x, y, s }
+    // (`comboChico` = ppComboEn) en cada toque; en los hitos, además, el grande junto al toque y dentro de `caja` = { arriba, abajo } (`combo` =
+    // ppComboJunto). Saltan al subir y se apagan solos si no sigues
+    function pintaRacha(c, caja, esquina) {
+      if (comboChico && esquina && e.racha.n >= 2) comboChico(c, e.racha.n, e.racha.t, esquina.x, esquina.y, esquina.s);
+      if (combo && e.hito) combo(c, e.hito.n, e.hito.t, e.hito.x, e.hito.y, caja);
     }
     // el desplazamiento del temblor en este fotograma
     const sacudida = () => (e.temblor > 0 ? [entre(-1, 1) * e.temblor * 9, entre(-1, 1) * e.temblor * 9] : [0, 0]);

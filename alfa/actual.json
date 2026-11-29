@@ -1,8 +1,8 @@
 {
- "build": 1579,
- "hash": "a04a16d",
- "fecha": "2026-11-29T12:11:35Z",
- "mensaje": "Pop: en Memoria, SEGUIR cuesta 30 monedas y «Repetir melodía» 10, nunca perlas (el anuncio se queda; sin monedas, SEGUIR sale apagado y repetir dice cuántas faltan), con sus tests, ficha y ADR 248 (Pepins, tarea 419)",
+ "build": 1580,
+ "hash": "07d37a7",
+ "fecha": "2026-11-29T12:22:06Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/pop-raid-combo-esquina",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.2",

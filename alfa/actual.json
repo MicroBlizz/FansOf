@@ -1,8 +1,8 @@
 {
- "build": 1589,
- "hash": "c63fe85",
- "fecha": "2026-11-29T16:01:34Z",
- "mensaje": "Tarea 460: progreso (tarea 460)",
+ "build": 1590,
+ "hash": "d144a38",
+ "fecha": "2026-11-29T16:17:47Z",
+ "mensaje": "Pop: la ventana del ranking tiene siempre el mismo alto en todas las pestañas; con pocos jugadores, «¡Aún cabe gente!» en el hueco (Pepins, tarea 462)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.2",

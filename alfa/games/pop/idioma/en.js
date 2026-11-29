@@ -289,6 +289,7 @@ IDIOMA.add({
   "TENGO UN CÓDIGO": "I HAVE A CODE",
   "Tengo un código": "I have a code",
   "Todavía no hay nadie: ¡abre tú el ranking!": "Nobody here yet: be the first!",
+  "¡Aún cabe gente!": "There's room for more!",
   "Tu rival": "Your rival",
   "Tu rival se ha ido": "Your rival left",
   "VIBRACIÓN: NO": "VIBRATION: OFF",

@@ -30,6 +30,8 @@ IDIOMA.add({
   "Cuéntanos lo que quieras": "Tell us whatever you like",
   "Tu comentario": "Your comment",
   "Podéis escribirme por email para preguntarme por este comentario, hablar del juego o pedirme opinión.": "You may email me to ask about this comment, talk about the game or ask for my opinion.",
+  "Como alfa o beta tester, aceptas que te escribamos por email sobre tus comentarios.": "As an alpha or beta tester, you agree that we may email you about your comments.",
+  "Al serlo, aceptas que te escribamos por email sobre tus comentarios.": "By becoming one, you agree that we may email you about your comments.",
   "Usaremos {e}.": "We'll use {e}.",
   "Para eso necesitamos tu email: entra con tu cuenta.": "For that we need your email: log in with your account.",
   "ENTRAR CON MI CUENTA": "LOG IN",

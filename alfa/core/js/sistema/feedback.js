@@ -1,7 +1,7 @@
 // Fans Of · FEEDBACK en cualquier juego: una pestaña pequeña en el borde izquierdo (solo fuera de partida) que abre una ventana para mandarnos
 // una idea, un fallo o una opinión. Va con la versión del juego y, si el jugador marca la casilla, con permiso para escribirle por email.
 // Servidor: enviar_feedback (servidor/32-feedback.sql); se lee en /gestion. Sin la cuenta de core (CUENTA.activa) no sale: no hay a dónde mandarlo.
-// El permiso de contacto solo vale con una cuenta con email: un invitado no tiene correo, así que ahí la casilla pide entrar primero (window.pedirCuenta).
+// El permiso de contacto solo vale con una cuenta con email: un invitado no tiene correo, así que ahí la casilla pide entrar primero (window.pedirCuenta). Alfa y beta lo llevan ya con el rol (ADR 251): la casilla sale marcada y quieta.
 // Preguntas concretas (solo con «OPINIÓN»): las de core (lo que más te gusta, lo que te molesta), la del cambio reciente (sale sola de NEWS[0] de js/novedades.js,
 // con un botón para leer qué cambió) y las que añada el juego en AJUSTES.feedbackPreguntas = [{ id: 'mapa', texto: '¿Qué te parece el mapa?', opciones: ['Me gusta', 'Me da igual', 'No me gusta'] }]
 // (id estable en minúsculas; sin «opciones» es una respuesta corta escrita). Se guardan como jsonb {id: respuesta} (servidor/39-feedback-preguntas.sql).
@@ -114,6 +114,12 @@
       return `<div class="fb-p"><label>${esc(titulo(q))}</label>${campo}</div>`;
     }).join('') + '</div>';
   }
+  // alfa y beta aceptaron que les escribamos al asumir el rol (ADR 251): la casilla sale marcada y quieta, y lo dice
+  const porRol = () => R.contactoPorRol(conEmail(), ['alfa', 'beta'].filter(r => CUENTA.roles && CUENTA.roles.tiene(r)), persona.beta);
+  const contactoHtml = () => `<input type="checkbox" id="fb-check"${porRol() ? ' checked disabled' : conEmail() ? '' : ' disabled'}><div><label for="fb-check">`
+    + esc(porRol() ? tr('Como alfa o beta tester, aceptas que te escribamos por email sobre tus comentarios.') : tr('Podéis escribirme por email para preguntarme por este comentario, hablar del juego o pedirme opinión.')) + '</label>'
+    + (conEmail() ? `<small style="margin-top:2px">${esc(tr('Usaremos {e}.', { e: CUENTA.email }))}</small>`
+      : `<small style="margin-top:2px">${esc(tr('Para eso necesitamos tu email: entra con tu cuenta.'))}</small>${typeof pedirCuenta === 'function' ? `<button type="button" id="fb-entrar">${esc(tr('ENTRAR CON MI CUENTA'))}</button>` : ''}`) + '</div>';
   function pintar(aviso) {
     leerEscritas();
     const c = document.getElementById('fb-cuerpo'), texto = (document.getElementById('fb-texto') || {}).value || '', marcado = !!(document.getElementById('fb-check') || {}).checked;
@@ -122,12 +128,10 @@
       + `<div id="fb-tipos">${TIPOS.map(([k, n]) => `<button type="button" data-t="${k}" aria-pressed="${k === tipo}">${esc(tr(n))}</button>`).join('')}</div>`
       + preguntasHtml()
       + `<div class="fb-p"><label for="fb-texto">${esc(tr('Cuéntanos lo que quieras'))}</label><textarea id="fb-texto" maxlength="${R.topes(esBeta()).texto}" placeholder="${esc(tr('Escribe aquí'))}"></textarea><small id="fb-cuenta"></small></div>`
-      + `<div id="fb-contacto"><input type="checkbox" id="fb-check"${conEmail() ? '' : ' disabled'}><div><label for="fb-check">${esc(tr('Podéis escribirme por email para preguntarme por este comentario, hablar del juego o pedirme opinión.'))}</label>`
-      + (conEmail() ? `<small style="margin-top:2px">${esc(tr('Usaremos {e}.', { e: CUENTA.email }))}</small>`
-        : `<small style="margin-top:2px">${esc(tr('Para eso necesitamos tu email: entra con tu cuenta.'))}</small>${typeof pedirCuenta === 'function' ? `<button type="button" id="fb-entrar">${esc(tr('ENTRAR CON MI CUENTA'))}</button>` : ''}`)
-      + `</div></div><div id="fb-beta">${betaHtml()}</div><button type="button" id="fb-enviar">${esc(tr('ENVIAR'))}</button><div id="fb-aviso" role="status">${esc(aviso || '')}</div>`
+      + `<div id="fb-contacto">${contactoHtml()}</div>`
+      + `<div id="fb-beta">${betaHtml()}</div><button type="button" id="fb-enviar">${esc(tr('ENVIAR'))}</button><div id="fb-aviso" role="status">${esc(aviso || '')}</div>`
       + `<small style="opacity:.7">${esc(verLarga())}</small>`
-      + `<small>${esc(tr('Tu email solo lo usamos si marcas la casilla.'))} <a href="${base}privacidad/?idioma=${typeof IDIOMA !== 'undefined' ? IDIOMA.actual : 'es'}" target="_blank" rel="noopener">${esc(tr('Privacidad'))}</a></small>`;
+      + `<small>${porRol() ? '' : esc(tr('Tu email solo lo usamos si marcas la casilla.'))} <a href="${base}privacidad/?idioma=${typeof IDIOMA !== 'undefined' ? IDIOMA.actual : 'es'}" target="_blank" rel="noopener">${esc(tr('Privacidad'))}</a></small>`;
     for (const q of preguntas()) { const i = document.getElementById('fb-q-' + q.id); if (i && resp[q.id]) i.value = resp[q.id]; }
     document.getElementById('fb-texto').value = texto.slice(0, R.topes(esBeta()).texto); if (marcado && conEmail()) document.getElementById('fb-check').checked = true;
     cuenta();
@@ -139,7 +143,7 @@
     c.textContent = R.avisoLargo(beta, largo) ? tr('Cuanto más corto, antes lo leemos.') : !beta && R.quedan(beta, largo) <= 100 ? tr('Quedan {n} caracteres.', { n: R.quedan(beta, largo) }) : '';
   }
   // el recuadro de beta tester: quien lo es, lo sabe; quien lo ha pedido, que está pendiente; y el resto puede pedirlo
-  const botonBeta = () => `<button type="button" id="fb-pedir-beta">${esc(tr('QUIERO SER BETA TESTER'))}</button>`;
+  const botonBeta = () => `<button type="button" id="fb-pedir-beta">${esc(tr('QUIERO SER BETA TESTER'))}</button><small>${esc(tr('Al serlo, aceptas que te escribamos por email sobre tus comentarios.'))}</small>`;
   function betaHtml() {
     if (esBeta()) return esc(tr('Eres beta tester: mandas comentarios sin tope. ¡Gracias!'));
     if (persona.solicitud === 'pendiente') return esc(tr('Tu solicitud de beta tester está pendiente: te avisaremos.'));
@@ -150,6 +154,7 @@
   const pintaBeta = () => {
     const b = document.getElementById('fb-beta'), t = document.getElementById('fb-texto'); if (!b || pidiendo) return;
     b.innerHTML = betaHtml(); if (t) { t.maxLength = R.topes(esBeta()).texto; cuenta(); }
+    const k = document.getElementById('fb-contacto'); if (k && porRol()) k.innerHTML = contactoHtml();
   };
   // cómo va su solicitud (para no ofrecerla dos veces). Un invitado no tiene; un servidor anterior al SQL 127 no contesta y se queda como «sin pedir»
   async function miraSolicitud() {
@@ -181,7 +186,7 @@
     const hay = Object.keys(respuestas).length;
     if (texto.length < 3 && !hay) { aviso.textContent = tr('Escribe algo primero.'); return; }
     enviando = true; document.getElementById('fb-enviar').disabled = true; aviso.textContent = '';
-    const datos = { p_juego: AJUSTES.id, p_version: String(NUCLEO.version || ''), p_tipo: tipo, p_texto: texto.length < 3 ? '' : texto, p_contacto: !!document.getElementById('fb-check').checked && conEmail() };
+    const datos = { p_juego: AJUSTES.id, p_version: String(NUCLEO.version || ''), p_tipo: tipo, p_texto: texto.length < 3 ? '' : texto, p_contacto: !porRol() && !!document.getElementById('fb-check').checked && conEmail() };   // con el rol, el permiso lo pone el servidor (ADR 251)
     try {
       let r;
       try { r = await CUENTA.rpc('enviar_feedback_v2', Object.assign({ p_respuestas: hay ? respuestas : null }, datos)); }

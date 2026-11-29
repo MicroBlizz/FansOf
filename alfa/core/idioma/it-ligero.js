@@ -151,6 +151,8 @@ IDIOMA.add({
   "Escribe aquí": "Scrivi qui",
   "Cuéntanos lo que quieras": "Raccontaci quello che vuoi",
   "Podéis escribirme por email para preguntarme por este comentario, hablar del juego o pedirme opinión.": "Potete scrivermi per email per chiedermi di questo commento, parlare del gioco o chiedermi un parere.",
+  "Como alfa o beta tester, aceptas que te escribamos por email sobre tus comentarios.": "Come tester alfa o beta, accetti che ti scriviamo per email sui tuoi commenti.",
+  "Al serlo, aceptas que te escribamos por email sobre tus comentarios.": "Diventandolo, accetti che ti scriviamo per email sui tuoi commenti.",
   "Usaremos {e}.": "Useremo {e}.",
   "Para eso necesitamos tu email: entra con tu cuenta.": "Per questo ci serve la tua email: accedi con il tuo account.",
   "ENTRAR CON MI CUENTA": "ACCEDI",

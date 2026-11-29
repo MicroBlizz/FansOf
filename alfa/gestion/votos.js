@@ -26,12 +26,12 @@
     const pista = v.estado === 'pendiente' && nueva ? `<div class="meta">Ya hay una versión posterior desplegada (${esc(act)}): puede que ya esté resuelto.</div>` : '';
     const hecho = v.gestionado ? `<div class="meta">${esc(v.gestionado_por || '')} · ${fecha(v.gestionado)}${v.gestion_nota ? ' · ' + esc(v.gestion_nota) : ''}</div>` : '';
     return `<article class="cuenta${v.estado === 'pendiente' ? '' : ' marcada'}" data-id="${v.id}" data-o="${v.origen}"><div class="cab"><span class="codigo">${esc(v.juego)}</span>${estado}`
-      + `<span class="meta">${v.origen === 'juego' ? 'desde el juego · ' + esc(v.tipo) + (v.beta ? ' · <b>beta</b>' : '') : v.voto > 0 ? 'biblioteca · SÍ lo recomienda' : 'biblioteca · NO lo recomienda'} · escrito en la versión <b>${esc(v.version || '?')}</b> · ${fecha(v.creado)}${act ? ' · ahora ' + esc(act) : ''}</span></div>`
+      + `<span class="meta">${v.origen === 'juego' ? 'desde el juego · ' + esc(v.tipo) + (v.beta ? ' · <b>beta</b>' : '') + (v.buena_idea ? ' · <b>★ buena idea</b>' : '') : v.voto > 0 ? 'biblioteca · SÍ lo recomienda' : 'biblioteca · NO lo recomienda'} · escrito en la versión <b>${esc(v.version || '?')}</b> · ${fecha(v.creado)}${act ? ' · ahora ' + esc(act) : ''}</span></div>`
       + respuestas(v)
       + `<p style="margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere">${esc(v.nota)}</p><div class="meta">${v.origen === 'juego' ? (v.contacto ? 'Acepta que le escribamos: ' + esc(v.email || '(sin email)') : 'Sin permiso para contactar · cuenta ' + esc(v.corto)) : esc(v.email || 'cuenta ' + v.corto)}</div>${pista}${hecho}`
       + `<div class="accion"><input type="text" class="g-ver" placeholder="Versión que lo resuelve" maxlength="24" value="${esc(v.resuelto_version || act)}" aria-label="Versión que lo resuelve">`
       + `<input type="text" class="g-nota" placeholder="Nota del equipo (opcional)" maxlength="300" value="${esc(v.gestion_nota || '')}" aria-label="Nota del equipo"></div>`
-      + `<div class="accion">${v.estado !== 'resuelto' ? '<button data-e="resuelto">Resuelto</button>' : ''}${v.estado !== 'descartado' ? '<button data-e="descartado">Descartar</button>' : ''}${v.estado !== 'pendiente' ? '<button data-e="pendiente">Reabrir</button>' : ''}</div></article>`;
+      + `<div class="accion">${v.origen === 'juego' ? `<button data-buena="${v.buena_idea ? 0 : 1}">${v.buena_idea ? 'Quitar buena idea' : '★ Buena idea'}</button>` : ''}${v.estado !== 'resuelto' ? '<button data-e="resuelto">Resuelto</button>' : ''}${v.estado !== 'descartado' ? '<button data-e="descartado">Descartar</button>' : ''}${v.estado !== 'pendiente' ? '<button data-e="pendiente">Reabrir</button>' : ''}</div></article>`;
   }
   // las respuestas a las preguntas del feedback ({id_de_pregunta: respuesta}); el texto libre sale debajo, como siempre
   const respuestas = v => (v.respuestas && Object.keys(v.respuestas).length
@@ -48,6 +48,8 @@
     const fb = (F && F.feedback) || [];
     $('v-resumen').innerHTML = `<div><b>Desde los juegos</b><span>${fmt(fb.length)} comentarios · ${fmt(fb.filter(f => f.estado === 'pendiente').length)} pendientes · ${fmt(fb.filter(f => f.beta).length)} de beta · ${fmt(fb.filter(f => f.contacto).length)} aceptan contacto</span></div>` + (V.juegos.length ? V.juegos.map(j => `<div><b>${esc(j.juego)}</b><span>SÍ ${fmt(j.arriba)} · NO ${fmt(j.abajo)} · ${fmt(j.pendientes)} comentarios pendientes de ${fmt(j.notas)}</span></div>`).join('') : '<div><b>Sin votos todavía</b></div>');
     const L = todos().filter(v => (!juego || v.juego === juego) && (ver === 'todos' || ver === v.estado) && deQuien(v, quien));
+    const porPersona = $('v-vista').value === 'personas';   // la vista «por persona» la pinta feedback-personas.js
+    $('v-lista').hidden = porPersona; $('v-personas').hidden = !porPersona;
     $('v-lista').innerHTML = L.length ? L.map(tarjeta).join('') : '<div class="vacio"><b>Nada con ese filtro</b></div>';
     for (const j of new Set(L.map(v => v.juego))) if (!(j in actuales)) versionDe(j).then(() => pinta());
   }
@@ -60,14 +62,15 @@
     catch (e) { $('v-aviso').textContent = /Could not find the function|PGRST202/.test(String(e.message)) ? 'La función del servidor aún no está aplicada.' : textoError(e); }
   }
   $('v-lista').onclick = async ev => {
-    const b = ev.target.closest('button[data-e]'); if (!b) return;
+    const b = ev.target.closest('button[data-e], button[data-buena]'); if (!b) return;
     const a = b.closest('article'); b.disabled = true; $('v-aviso').textContent = '';
     try {
-      await rpc(a.dataset.o === 'juego' ? 'gestion_feedback_marcar' : 'gestion_voto_marcar', { p_token: leerToken(), p_id: Number(a.dataset.id), p_estado: b.dataset.e, p_version: a.querySelector('.g-ver').value, p_nota: a.querySelector('.g-nota').value });
+      if (b.dataset.buena !== undefined) await rpc('gestion_feedback_buena_idea', { p_token: leerToken(), p_id: Number(a.dataset.id), p_buena: b.dataset.buena === '1' });
+      else await rpc(a.dataset.o === 'juego' ? 'gestion_feedback_marcar' : 'gestion_voto_marcar', { p_token: leerToken(), p_id: Number(a.dataset.id), p_estado: b.dataset.e, p_version: a.querySelector('.g-ver').value, p_nota: a.querySelector('.g-nota').value });
       await cargar();
     } catch (e) { $('v-aviso').textContent = textoError(e); b.disabled = false; }
   };
   GESTION_NAV.seccion({ id: 'votos', pan: 'pan-votos', etiqueta: 'Comentarios', orden: 2, cargar });
-  $('v-juego').onchange = $('v-estado').onchange = $('v-quien').onchange = pinta; $('v-recargar').onclick = cargar;
+  $('v-juego').onchange = $('v-estado').onchange = $('v-quien').onchange = $('v-vista').onchange = pinta; $('v-recargar').onclick = cargar;
   $('salir').addEventListener('click', () => { V = F = null; });
 })();

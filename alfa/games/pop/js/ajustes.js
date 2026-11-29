@@ -104,7 +104,7 @@ const PP_CFG = {
     toques3:  { perlas: 6, nombre: '+3 toques', texto: 'Tres toques más en este nivel.' },
     deshacer: { perlas: 5, nombre: 'Deshacer', texto: 'En un duelo, deshace tu última jugada.', nim: true },
     pista:    { perlas: 4, nombre: 'Pista de Lola', texto: 'En un duelo, Lola te marca la jugada ganadora.', nim: true },
-    superbomba: { perlas: 39, nombre: 'Superbomba', texto: 'Solo en la raid: hace pop en un círculo enorme, unas 300 burbujas. No gasta toque.', raid: true },   // tarea 460: solo vale en la raid (tope 3 por raid, PP_CFG.raid.objetos); se vende también en x3 y x10, para guardar para otras raids (Pepins, 29-11-2026)
+    superbomba: { perlas: 39, nombre: 'Superbomba', texto: 'Solo en la raid: hace pop en un círculo enorme, unas 300 burbujas. No gasta toque.', raid: true },   // tarea 460: solo vale en la raid (tope 5 por raid, PP_CFG.raid.objetos; 3 hasta la tarea 470); se vende también en x3 y x10, para guardar para otras raids (Pepins, 29-11-2026)
     red:      { perlas: 9, nombre: 'Red', texto: 'Captura al momento un compañero repetido de la burbuja arcoíris, sin duelo.', esc: true },   // tarea #329: solo en la ventana del repetido
   },
   // lotes de la misma ayuda (`n` juntas) al `factor` del precio: el de 3 al 80 % y el de 10 al 65 % (tarea 461, ADR 250)
@@ -188,7 +188,7 @@ const PP_CFG = {
     // Los objetos salen del inventario del móvil (SAVE.ayudas) y el servidor solo pone un tope por jugador y raid, de cada tipo.
     //   toques3: toques que mete en el depósito (aunque esté lleno) · bomba: lado del cuadrado · martillo: ancho de la fila · martilloJefe: vida que quita al CEO
     //   superbomba (solo raid, tarea 460): radio del círculo (317 casillas) · superbombaPops: pops en cada una (2: las dobles hacen pop del todo) · superbombaJefe: vida que quita al CEO · topes: el tope propio de un tipo
-    objetos: { tope: 40, topes: { superbomba: 3 }, toques3: 3, bomba: 5, martillo: 9, martilloJefe: 5, superbomba: 10, superbombaPops: 2, superbombaJefe: 300 },
+    objetos: { tope: 40, topes: { superbomba: 5 }, toques3: 3, bomba: 5, martillo: 9, martilloJefe: 5, superbomba: 10, superbombaPops: 2, superbombaJefe: 300 },
     // la SUPERBOMBA como premio (tarea 460, Pepins 29-11-2026; js/raid/dominio/premios.js y adaptadores/sucesos.js): 1 de cada `cadaCofres` cofres
     // (por su índice en la semilla) da una; otra al llegar a cada cifra de `escalones` (burbujas + golpes) y otra en cada racha de `rachas`; una vez por raid
     superbomba: { cadaCofres: 8, escalones: [1000, 5000], rachas: [50, 100] },

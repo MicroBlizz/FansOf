@@ -1,8 +1,8 @@
 {
- "build": 1593,
- "hash": "3850715",
- "fecha": "2026-11-29T19:31:04Z",
- "mensaje": "Pop raid: los cuatro objetos caben enteros en el móvil y la frase del premio va en dos líneas si no cabe, sin cortarse (Pepins, tarea 472)",
+ "build": 1594,
+ "hash": "29b9539",
+ "fecha": "2026-11-29T19:56:25Z",
+ "mensaje": "Tarea 460: progreso del hilo de relevo (tareas 462, 470 y 472)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.3",

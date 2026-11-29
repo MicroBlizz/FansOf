@@ -22,4 +22,5 @@ IDIOMA.add({
   "Superbomba": "Super bomb",
   "Solo en la raid: hace pop en un círculo enorme, unas 300 burbujas. No gasta toque.": "Raid only: pops a huge circle, about 300 bubbles. Uses no tap.",
   "Solo raid": "Raid only",
+  "Máximo {n} por semana en la raid.": "Up to {n} per week in the raid.",
 });

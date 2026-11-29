@@ -59,12 +59,21 @@ const PP_RAID_HUD = (() => {
       b.onclick = () => alObjeto(o.k);
       return b;
     }
-    // lista = [{ k, n, elegido }]: cuántos quedan de cada objeto y cuál está elegido para el siguiente toque
+    // el contador de la semana de un objeto con tope propio (la superbomba, tarea 470): «4/5», pegado abajo del botón
+    function semana(b, o) {
+      let s = b.querySelector('small');
+      if (!o.tope) { if (s) s.remove(); return; }
+      if (!s) { s = document.createElement('small'); s.className = 'pp-raid-semana'; b.appendChild(s); }
+      s.textContent = o.queda + '/' + o.tope;
+    }
+    // lista = [{ k, n, elegido, tope?, queda? }]: cuántos quedan de cada objeto, cuál está elegido para el siguiente toque y, con tope propio,
+    // cuántos quedan de él esta semana
     function objetos(lista) {
       for (const o of lista) {
         const b = $('.pp-raid-obj[data-k="' + o.k + '"]');
         if (!b) continue;
         b.querySelector('b').textContent = 'x' + o.n;
+        semana(b, o);
         b.classList.toggle('pp-raid-elegido', !!o.elegido);
         b.classList.toggle('pp-raid-sin', o.n < 1);
         b.setAttribute('aria-pressed', o.elegido ? 'true' : 'false');

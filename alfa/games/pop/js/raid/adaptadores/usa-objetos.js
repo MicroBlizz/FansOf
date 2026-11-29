@@ -23,23 +23,41 @@ const PP_RAID_USA = (() => {
     const s = r.sinc.estado();
     return s ? Math.min(mios(r, k), Math.max(0, PP_RAID_OBJETOS.topes(cifras())[k] - s.yo.objetos[k])) : 0;
   }
-  // lo que enseña la barra: cuántos quedan de cada uno y cuál está elegido
-  const lista = r => BOTONES.map(b => ({ k: b.k, n: quedan(r, b.k), elegido: r.elegido === b.k }));
+  // el tope propio de k (solo la superbomba: 5 por raid, tarea 470) o undefined si va con el general
+  const propio = k => (cifras().topes || {})[k];
+  // de su tope propio, cuántos le quedan esta semana (lo que enseña el botón: «4/5»)
+  function quedaSemana(r, k) {
+    const s = r.sinc.estado();
+    return Math.max(0, propio(k) - ((s && s.yo.objetos[k]) || 0));
+  }
+  // lo que enseña la barra: cuántos quedan de cada uno, cuál está elegido y, con tope propio, lo que queda de él esta semana
+  const lista = r => BOTONES.map(b => ({ k: b.k, n: quedan(r, b.k), elegido: r.elegido === b.k,
+    ...(propio(b.k) ? { tope: propio(b.k), queda: quedaSemana(r, b.k) } : {}) }));
+  // texto: una línea o una lista de líneas (una debajo de otra, más pequeñas para que quepan)
   function letrero(r, texto, color = '#fff') {
-    const v = r.vista();
-    r.fx.flota(texto, 270, v.y + v.h - 150, color, 30);
+    const v = r.vista(), lineas = [].concat(texto), tam = lineas.length > 1 ? 26 : 30;
+    lineas.forEach((s, i) => r.fx.flota(s, 270, v.y + v.h - 150 + (i - lineas.length + 1) * tam * 1.2, color, tam));
   }
   function suelta(r) { r.elegido = null; r.hudT = 0; }   // hudT a cero: la barra se repinta en el siguiente fotograma
-  function rechazo(r, motivo) {
+  // lo que se dice al rechazar k: con tope propio y llegado a él, en la raid de la semana, cuántos son y cuándo vuelven, en dos líneas (tarea 470);
+  // la raid de prueba de la alfa no va por semanas: ahí, el aviso de siempre
+  const textoRechazo = (r, motivo, k) => (motivo === 'tope_objetos' && propio(k) && r.id !== 'prueba'
+    ? [tr('Ya has usado las {n} de esta semana.', { n: propio(k) }), tr('La raid nueva empieza el lunes.')]
+    : MOTIVOS[motivo] && tr(MOTIVOS[motivo]));
+  function rechazo(r, motivo, k) {
     ppBoing(0.7);
-    if (MOTIVOS[motivo]) letrero(r, tr(MOTIVOS[motivo]));
+    const texto = textoRechazo(r, motivo, k);
+    if (texto) letrero(r, texto);
   }
-  // sin ninguno que usar: o no tiene, o ya llegó al tope de esta raid
-  const sinNinguno = (r, k) => rechazo(r, mios(r, k) > 0 ? 'tope_objetos' : 'sin_objeto');
+  // sin ninguno que usar: o no tiene, o ya llegó al tope de esta raid; sin estado de la raid aún no se sabe: solo el «boing»
+  function sinNinguno(r, k) {
+    if (!r.sinc.estado()) { ppBoing(0.7); return; }
+    rechazo(r, mios(r, k) > 0 ? 'tope_objetos' : 'sin_objeto', k);
+  }
 
   function masToques(r) {
     const res = r.sinc.usar('toques3');
-    if (!res.ok) { rechazo(r, res.motivo); return; }
+    if (!res.ok) { rechazo(r, res.motivo, 'toques3'); return; }
     letrero(r, tr('+{n} toques', { n: res.toques }), '#b8ffb0');
     ppArpegio(1, 4, 0.07, 0.12); ppVibra(20);
   }
@@ -71,7 +89,7 @@ const PP_RAID_USA = (() => {
     if (!alcanza.some(([a, b]) => r.sinc.viva(a, b))) { ppBoing(0.75); return true; }   // ahí no queda nada: no se gasta y sigue elegido
     const res = r.sinc.usar(k, x, y);
     suelta(r);
-    if (!res.ok) { rechazo(r, res.motivo); return true; }
+    if (!res.ok) { rechazo(r, res.motivo, k); return true; }
     const [qx, qy] = k === 'superbomba' ? superbomba(r, x, y) : [px, py];
     PP_RAID_SUCESOS.revienta(r, res.reventadas, qx, qy, res.tocadas);
     const fuerte = k !== 'martillo';   // la bomba y la superbomba sacuden más que el martillo
@@ -85,7 +103,7 @@ const PP_RAID_USA = (() => {
     if (!PP_RAID_OBJETOS.alJefe([k]) || !r.resumen || !r.resumen.jefe.activo || quedan(r, k) < 1) return false;
     const res = r.sinc.usar(k);
     suelta(r);
-    if (!res.ok) { rechazo(r, res.motivo); return true; }
+    if (!res.ok) { rechazo(r, res.motivo, k); return true; }
     r.golpe = 1;
     r.fx.tiembla(k === 'superbomba' ? 1 : 0.75);
     if (k === 'superbomba') r.fx.estallido(px, py);

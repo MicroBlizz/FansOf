@@ -1,8 +1,8 @@
 {
- "build": 1573,
- "hash": "448e003",
- "fecha": "2026-11-28T22:48:56Z",
- "mensaje": "Release 28-11: Pop 0.6.7 con su nota",
+ "build": 1574,
+ "hash": "7a0ec29",
+ "fecha": "2026-11-29T00:46:00Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/pop-sin-combo-yoshi",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.2",

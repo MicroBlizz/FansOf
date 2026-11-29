@@ -51,6 +51,8 @@ const PP_PRECIOS = (() => {
     const total = Math.round(precio * n * factor);
     return { precio: total, ahorro: precio * n - total };
   }
+  // los lotes de una cosa de `precio` (cada uno { n, factor }): cuántas, lo que cuesta, lo que ahorras y el «-N %» de su etiqueta (tarea 461)
+  const lotes = (precio, ls) => (ls || []).map(L => Object.assign({ n: L.n, descuento: Math.round((1 - L.factor) * 100) }, lote(precio, L.n, L.factor)));
   // «comprar solo lo que falta»: el pack más pequeño que cubre las perlas que faltan (null si ninguno llega)
   function packQueLlega(faltan, packs) {
     const l = (packs || []).filter(p => p.perlas >= faltan).sort((a, b) => a.perlas - b.perlas);
@@ -68,5 +70,5 @@ const PP_PRECIOS = (() => {
     if (cara === null || precio === null) return 0;
     return Math.max(0, Math.floor((p.perlas * cara / precio - 1) * 100 + 1e-9));
   }
-  return Object.freeze({ extra, valorPerlas, euros, perlaCara, perlaBarata, enEuros, ofertaEnPerlas, valorOferta, formato, mejorValor, lote, packQueLlega });
+  return Object.freeze({ extra, valorPerlas, euros, perlaCara, perlaBarata, enEuros, ofertaEnPerlas, valorOferta, formato, mejorValor, lote, lotes, packQueLlega });
 })();

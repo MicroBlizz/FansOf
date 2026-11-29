@@ -26,6 +26,6 @@
 .pp-ayuda b.pp-ayuda-mas { font-size: 26px; line-height: 1; padding: 0 10px 3px; }
 /* la ventanita de comprar una ayuda en la partida (js/ayuda-compra.js): 1 y x3 lado a lado; bajan de línea antes que salirse */
 .pp-compra-ayuda-op { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; justify-content: center; }
-#pp-ui .pp-compra-ayuda-op > button { flex: 1 1 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+#pp-ui .pp-compra-ayuda-op > button { flex: 1 1 90px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 #pp-ui .pp-compra-ayuda-op > button > span:first-child { font-size: 28px; }
 #pp-ui .pp-compra-ayuda-op small:not(.pp-euros) { font-size: 16px; opacity: 0.9; }

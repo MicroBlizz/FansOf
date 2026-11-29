@@ -26,19 +26,19 @@ function ppTiendaInfinitas(tarjeta) {
     tarjeta(`${ppIcono('i-infinito', 50, '#ff4a6a')}<span>${o.min >= 60 ? tr('{n} h', { n: o.min / 60 }) : tr('{n} min', { n: o.min })}</span>${ppPerlasPrecioHtml(o.perlas, 26)}`, compra);
   }
 }
-// la etiqueta de la esquina de una tarjeta de ayuda: «Solo raid» en las de la raid (tarea 460, cálida para que llame la atención) o, si no, `otra` (el «-20 %»)
+// la etiqueta de la esquina de una tarjeta de ayuda: «Solo raid» en las de la raid (tarea 460, cálida para que llame la atención) o, si no, `otra` (el «-20 %» del x3 o el «-35 %» del x10)
 const ppEtiquetaAyuda = (A, otra = '') => (A.raid ? `<i class="pp-solo-raid">${tr('Solo raid')}</i>` : otra ? `<i>${otra}</i>` : '');
 function ppTiendaAyudas(tarjeta) {
   for (const k in PP_CFG.ayudas) {
     if (PP_CFG.ayudas[k].esc && !ppCompanerosActivo()) continue;   // la red es de los compañeros escondidos (flag `companeros`)
     if (!PP_AYUDAS_VENTA.seVende(PP_CFG.ayudas[k], PP_RAID_CAMINO.disponible())) continue;   // la superbomba, solo con la raid abierta (tarea 460)
-    const A = PP_CFG.ayudas[k], tres = PP_PRECIOS.lote(A.perlas, 3, PP_CFG.ayudasTres);
+    const A = PP_CFG.ayudas[k], lotes = PP_PRECIOS.lotes(A.perlas, PP_AYUDAS_VENTA.lotesDe(A, PP_CFG.ayudasLotes));   // x3 y x10 (tarea 461)
     const compra = (n, precio) => {
       if (!ppPerlas(-precio, 'ayuda')) { ppFaltanPerlas(precio, () => compra(n, precio), () => ppTienda()); return; }
       ppDaAyuda(k, n); play('ppPremio'); ppTienda(); ppBarraAyudas();
     };
     tarjeta(`${ppEtiquetaAyuda(A)}${ppIconoAyuda(k, 50)}<span>${tr(A.nombre)} · ${tr('tienes {n}', { n: ppTengo(k) })}</span><small>${tr(A.texto)}</small>${ppPerlasPrecioHtml(A.perlas, 24)}`, () => compra(1, A.perlas));
-    tarjeta(`${ppEtiquetaAyuda(A, '-20 %')}${ppIconoAyuda(k, 50)}<span>${tr(A.nombre)} x3</span><small>${tr('Ahorras {n} perlas', { n: tres.ahorro })}</small>${ppPerlasPrecioHtml(tres.precio, 24)}`, () => compra(3, tres.precio));
+    for (const L of lotes) tarjeta(`${ppEtiquetaAyuda(A, `-${L.descuento} %`)}${ppIconoAyuda(k, 50)}<span>${tr(A.nombre)} x${L.n}</span><small>${tr('Ahorras {n} perlas', { n: L.ahorro })}</small>${ppPerlasPrecioHtml(L.precio, 24)}`, () => compra(L.n, L.precio));
   }
 }
 function ppTarjetaBandeja(tarjeta, B) {

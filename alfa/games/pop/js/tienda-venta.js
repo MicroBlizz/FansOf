@@ -28,7 +28,9 @@ function ppTiendaInfinitas(tarjeta) {
 }
 // la etiqueta de la esquina de una tarjeta de ayuda: «Solo raid» en las de la raid (tarea 460, cálida para que llame la atención) o, si no, `otra` (el «-20 %» del x3 o el «-35 %» del x10)
 const ppEtiquetaAyuda = (A, otra = '') => (A.raid ? `<i class="pp-solo-raid">${tr('Solo raid')}</i>` : otra ? `<i>${otra}</i>` : '');
-function ppTiendaAyudas(tarjeta) {
+// en filas de 3, cada ayuda en la suya: suelta, x3 y x10 (Pepins, 29-11-2026, tarea 461); la primera de cada ayuda empieza fila (css/tienda-venta.css)
+function ppTiendaAyudas(tarjeta, caja) {
+  if (caja) caja.classList.add('pp-packs-ayudas');
   for (const k in PP_CFG.ayudas) {
     if (PP_CFG.ayudas[k].esc && !ppCompanerosActivo()) continue;   // la red es de los compañeros escondidos (flag `companeros`)
     if (!PP_AYUDAS_VENTA.seVende(PP_CFG.ayudas[k], PP_RAID_CAMINO.disponible())) continue;   // la superbomba, solo con la raid abierta (tarea 460)
@@ -37,7 +39,7 @@ function ppTiendaAyudas(tarjeta) {
       if (!ppPerlas(-precio, 'ayuda')) { ppFaltanPerlas(precio, () => compra(n, precio), () => ppTienda()); return; }
       ppDaAyuda(k, n); play('ppPremio'); ppTienda(); ppBarraAyudas();
     };
-    tarjeta(`${ppEtiquetaAyuda(A)}${ppIconoAyuda(k, 50)}<span>${tr(A.nombre)} · ${tr('tienes {n}', { n: ppTengo(k) })}</span><small>${tr(A.texto)}</small>${ppPerlasPrecioHtml(A.perlas, 24)}`, () => compra(1, A.perlas));
+    tarjeta(`${ppEtiquetaAyuda(A)}${ppIconoAyuda(k, 50)}<span>${tr(A.nombre)} · ${tr('tienes {n}', { n: ppTengo(k) })}</span><small>${tr(A.texto)}</small>${ppPerlasPrecioHtml(A.perlas, 24)}`, () => compra(1, A.perlas), 'pp-ayuda-fila');
     for (const L of lotes) tarjeta(`${ppEtiquetaAyuda(A, `-${L.descuento} %`)}${ppIconoAyuda(k, 50)}<span>${tr(A.nombre)} x${L.n}</span><small>${tr('Ahorras {n} perlas', { n: L.ahorro })}</small>${ppPerlasPrecioHtml(L.precio, 24)}`, () => compra(L.n, L.precio));
   }
 }

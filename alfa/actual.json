@@ -1,8 +1,8 @@
 {
- "build": 1588,
- "hash": "5d195d3",
- "fecha": "2026-11-29T14:52:09Z",
- "mensaje": "Pop: el brillo de las estrellas de la victoria va en la imagen que late, no en su caja, para no recalcularlo en cada fotograma (tarea 458)",
+ "build": 1589,
+ "hash": "c63fe85",
+ "fecha": "2026-11-29T16:01:34Z",
+ "mensaje": "Tarea 460: progreso (tarea 460)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.2",

@@ -191,7 +191,15 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
       estado.raids.prueba = creaPrueba();
       return estadoRpc(u, { p_raid: 'prueba' });
     }
-    const FUNCIONES = { pop_raid_estado: estadoRpc, pop_raid_tocar: tocarRpc, pop_raid_jugar: jugarRpc, pop_raid_cobrar: cobrarRpc, pop_raid_prueba: pruebaRpc };
+    // como pop_raid_reinicia_objetos (servidor/212): mis objetos usados en esa raid, a cero (solo rol alfa)
+    function reiniciaRpc(u, a) {
+      if (!u) falla('sin_sesion');
+      if (!alfa(u)) falla('sin_rol_alfa');
+      const r = de(u, a.p_raid);
+      jugador(r, u).objetos = O.cero();
+      return estadoRpc(u, { p_raid: a.p_raid });
+    }
+    const FUNCIONES = { pop_raid_estado: estadoRpc, pop_raid_tocar: tocarRpc, pop_raid_jugar: jugarRpc, pop_raid_cobrar: cobrarRpc, pop_raid_prueba: pruebaRpc, pop_raid_reinicia_objetos: reiniciaRpc };
 
     function llama(nombre, args, usuario) {
       const f = FUNCIONES[nombre] || falla('rpc_desconocida');

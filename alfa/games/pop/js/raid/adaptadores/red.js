@@ -7,6 +7,7 @@
 // · jugar(raid, toques, golpes, objetos, trozos, versiones): lo mismo con OBJETOS (['bomba', x, y], ['martillo', x, y], ['martillo'] al jefe,
 //   ['toques3']). Si el servidor no los admite (tope_objetos, sin_jefe) NO es un error de red: llega en datos.motivo y no ha cambiado nada.
 // · cobrar(raid): el premio de una raid acabada (una sola vez). · prueba(): rehace la raid 'prueba' (solo cuentas con rol alfa).
+// · reinicia(raid): pone a cero mis objetos usados en esa raid, para seguir probando (solo rol alfa; servidor/212, tarea 460).
 // `raid` null = la de esta semana. Puertos: rpc(nombre, args) (como CUENTA.rpc) y hay() (¿hay cuenta?).
 'use strict';
 const PP_RAID_RED = (() => {
@@ -36,7 +37,8 @@ const PP_RAID_RED = (() => {
       llama('pop_raid_jugar', { p_raid: raid ?? null, p_toques: toques || [], p_golpes: golpes || 0, p_objetos: objetos || [], p_trozos: trozos || [], p_versiones: versionesDe(versiones) });
     const cobrar = raid => llama('pop_raid_cobrar', { p_raid: raid ?? null });
     const prueba = () => llama('pop_raid_prueba', {});
-    return Object.freeze({ estado, tocar, jugar, cobrar, prueba });
+    const reinicia = raid => llama('pop_raid_reinicia_objetos', { p_raid: raid ?? null });
+    return Object.freeze({ estado, tocar, jugar, cobrar, prueba, reinicia });
   }
   return Object.freeze({ crea, motivoDe });
 })();

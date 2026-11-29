@@ -242,6 +242,19 @@ const PP_RAID_PANTALLA = (() => {
     if (!res.ok) return 'No se pudo: ' + res.error;
     return abre('prueba');
   }
+  // solo para probar (panel DEV, rol alfa; tarea 460): pone a cero mis objetos usados en la raid de la semana (servidor/212) y la abre. Lo
+  // descontado del inventario en esa raid (la libreta de PP_RAID_SUCESOS) vuelve también a cero: si no, el siguiente estado descontaría mal
+  async function reinicia() {
+    if (R) await cierra();   // primero se cierra la que esté abierta (si no, pega() diría «La raid ya está abierta»)
+    const pero = pega();
+    if (pero) return pero;
+    const res = await monta().red.reinicia(null);
+    if (!res.ok) return 'No se pudo: ' + res.error;
+    const cuenta = PP_RAID_SUCESOS.cuentaDe(res.datos.id + ':' + res.datos.inicio);
+    cuenta.gastados = PP_RAID_OBJETOS.cero();
+    ppGuarda();
+    return abre(null);
+  }
 
   /* ---------- cada fotograma ---------- */
   // el mapa pequeño de cuando se está cerca: la zona entera y un marco blanco con lo que se ve
@@ -314,5 +327,5 @@ const PP_RAID_PANTALLA = (() => {
     rotulos(dt);
   }
 
-  return Object.freeze({ abre, cierra, fuera, prueba, pinta, red, local: modoLocal, abierta: () => !!R, estado: () => (R ? { cam: R.cam, resumen: R.sinc.estado(), fx: R.fx.cuenta(), humor: R.humor } : null) });
+  return Object.freeze({ abre, cierra, fuera, prueba, reinicia, pinta, red, local: modoLocal, abierta: () => !!R, estado: () => (R ? { cam: R.cam, resumen: R.sinc.estado(), fx: R.fx.cuenta(), humor: R.humor } : null) });
 })();

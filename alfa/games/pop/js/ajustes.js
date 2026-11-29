@@ -104,7 +104,7 @@ const PP_CFG = {
     toques3:  { perlas: 6, nombre: '+3 toques', texto: 'Tres toques más en este nivel.' },
     deshacer: { perlas: 5, nombre: 'Deshacer', texto: 'En un duelo, deshace tu última jugada.', nim: true },
     pista:    { perlas: 4, nombre: 'Pista de Lola', texto: 'En un duelo, Lola te marca la jugada ganadora.', nim: true },
-    superbomba: { perlas: 39, nombre: 'Superbomba', texto: 'Solo en la raid: hace pop en un círculo enorme, unas 300 burbujas. No gasta toque.', raid: true, icono: 'i-bomba', loteMax: 3 },   // tarea 460: solo vale en la raid (tope 3 por raid, PP_CFG.raid.objetos; por eso `loteMax`: sin lote de 10, tarea 461); `icono`: el dibujo que usa hasta que Yoshi haga el suyo (ppIconoAyuda, js/ofertas.js)
+    superbomba: { perlas: 39, nombre: 'Superbomba', texto: 'Solo en la raid: hace pop en un círculo enorme, unas 300 burbujas. No gasta toque.', raid: true },   // tarea 460: solo vale en la raid (tope 3 por raid, PP_CFG.raid.objetos); se vende también en x3 y x10, para guardar para otras raids (Pepins, 29-11-2026)
     red:      { perlas: 9, nombre: 'Red', texto: 'Captura al momento un compañero repetido de la burbuja arcoíris, sin duelo.', esc: true },   // tarea #329: solo en la ventana del repetido
   },
   // lotes de la misma ayuda (`n` juntas) al `factor` del precio: el de 3 al 80 % y el de 10 al 65 % (tarea 461, ADR 250)

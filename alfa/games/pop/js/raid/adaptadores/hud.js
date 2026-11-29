@@ -26,7 +26,7 @@ const PP_RAID_HUD = (() => {
       <div class="pp-raid-objetos"></div>
       <div class="pp-raid-fila"><span class="pp-raid-junto"><span class="pp-raid-ico" data-k="i-mano" data-px="40"></span><b class="pp-raid-toques"></b></span><span class="pp-raid-recarga"></span></div>
       <div class="pp-raid-barra pp-raid-deposito"><i></i></div>
-      <div class="pp-raid-fila"><span class="pp-raid-junto"><span class="pp-raid-ico" data-k="i-moneda" data-px="28"></span><span class="pp-raid-llevas"></span></span></div>
+      <div class="pp-raid-fila pp-raid-fila-llevas"><span class="pp-raid-junto"><span class="pp-raid-ico" data-k="i-moneda" data-px="28"></span><span class="pp-raid-llevas"></span></span></div>
       <div class="pp-raid-barra pp-raid-premio"><i></i></div>
     </div>`;
 
@@ -55,7 +55,7 @@ const PP_RAID_HUD = (() => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'pp-raid-obj'; b.dataset.k = o.k;
       b.setAttribute('aria-label', tr(o.nombre));
-      b.innerHTML = icono(o.icono, 58) + '<b></b>';
+      b.innerHTML = icono(o.icono, 52) + '<b></b>';   // 52: los cuatro caben en el móvil (tarea 472)
       b.onclick = () => alObjeto(o.k);
       return b;
     }

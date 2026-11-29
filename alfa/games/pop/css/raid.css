@@ -51,12 +51,12 @@
   box-shadow: inset 0 0 0 6px #ff9ccf, inset 0 0 0 10px #fff, inset 0 0 0 13px #ffd1ec, 0 10px 0 rgba(196, 58, 132, 0.3); }
 .pp-raid-pie { bottom: 0; height: 262px; padding: 20px 24px 0; border-radius: 30px 30px 0 0;
   box-shadow: inset 0 6px 0 #ff9ccf, inset 0 10px 0 #fff, inset 0 13px 0 #ffd1ec, 0 -8px 0 rgba(196, 58, 132, 0.3); }
-/* la barra de objetos (nodo n8; js/raid/adaptadores/usa-objetos.js): tres botones grandes para el pulgar, con el dibujo del juego y cuántos quedan.
+/* la barra de objetos (nodo n8; js/raid/adaptadores/usa-objetos.js): cuatro botones grandes para el pulgar, con el dibujo del juego y cuántos quedan.
    Amarillos como un premio; el elegido, en verde y dando botes; sin ninguno, apagado (más claro, nunca gris). */
-.pp-raid-objetos { display: flex; gap: 14px; margin: 0 0 12px; }
-.pp-raid-obj { flex: 1; height: 82px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 24px; color: #fff;
+.pp-raid-objetos { display: flex; gap: 10px; margin: 0 0 8px; }   /* cuatro botones (con la superbomba, tarea 460) caben enteros (tarea 472) */
+.pp-raid-obj { flex: 1; min-width: 0; height: 82px; padding: 0; display: flex; align-items: center; justify-content: center; gap: 4px; border: 0; border-radius: 24px; color: #fff;
   background: linear-gradient(180deg, #ffe98a, #ffb52a); box-shadow: inset 0 0 0 4px #c9780f, inset 0 10px 0 rgba(255, 255, 255, 0.35), 0 6px 0 #c9780f; }
-.pp-raid-obj b { font-size: 30px; line-height: 1; -webkit-text-stroke: 6px #b0600a; paint-order: stroke; }
+.pp-raid-obj b { font-size: 28px; line-height: 1; -webkit-text-stroke: 6px #b0600a; paint-order: stroke; }
 .pp-raid-obj:active { transform: translateY(4px); box-shadow: inset 0 0 0 4px #c9780f, 0 2px 0 #c9780f; }
 .pp-raid-obj.pp-raid-elegido { background: linear-gradient(180deg, #b8f7a0, #46c95a); box-shadow: inset 0 0 0 4px #1d8a3a, 0 0 0 4px #fff, 0 6px 0 4px #1d8a3a; animation: pp-raid-bota 0.7s ease-in-out infinite; }
 .pp-raid-obj.pp-raid-elegido b { -webkit-text-stroke-color: #1d8a3a; }
@@ -68,10 +68,11 @@
 .pp-raid-fila { display: flex; justify-content: space-between; align-items: center; font-size: 21px; line-height: 30px; white-space: nowrap; }
 .pp-raid-toques { font-size: 27px; color: #1d8a3a; }
 .pp-raid-recarga { color: #c43a84; }
-.pp-raid-deposito { height: 24px; margin: 6px 3px 12px; }
+.pp-raid-deposito { height: 24px; margin: 6px 3px 8px; }   /* 8: hueco para la frase del premio en dos líneas (tarea 472) */
 .pp-raid-deposito i { background: linear-gradient(180deg, #a8f0a0, #5fd06a); }
 .pp-raid-vacio .pp-raid-toques { color: #ff4a6a; }
-.pp-raid-llevas { font-size: 19px; overflow: hidden; text-overflow: ellipsis; }
+.pp-raid-fila.pp-raid-fila-llevas { white-space: normal; line-height: 20px; }   /* la frase del premio, en dos líneas si no cabe: nunca cortada (tarea 472) */
+.pp-raid-llevas { font-size: 18px; }
 .pp-raid-premio { height: 14px; margin: 6px 3px 0; }
 .pp-raid-premio i { background: linear-gradient(180deg, #ffe98a, #ffc21a); }
 .pp-raid-sacude { animation: pp-raid-sacude 0.35s; }

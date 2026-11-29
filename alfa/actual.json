@@ -1,8 +1,8 @@
 {
- "build": 1592,
- "hash": "04d5113",
- "fecha": "2026-11-29T18:50:40Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-a95d38",
+ "build": 1593,
+ "hash": "3850715",
+ "fecha": "2026-11-29T19:31:04Z",
+ "mensaje": "Pop raid: los cuatro objetos caben enteros en el móvil y la frase del premio va en dos líneas si no cabe, sin cortarse (Pepins, tarea 472)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.3",

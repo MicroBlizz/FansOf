@@ -1,7 +1,7 @@
 // Fans of Pop · MEMORIA, LAS REGLAS (dominio, tarea #141 fase 1): qué tablero toca en cada ronda (crece de 3x3 a 4x4 y luego a la
 // forma del mundo), la nota de cada burbuja (de grave a aguda por orden), la velocidad y las ayudas de cada dificultad, el instrumento
 // de cada mundo, qué mundos se pueden elegir, el récord de cada dificultad y las dos ayudas de la fase 2 (ADR 216): seguir tras fallar
-// (una vez por partida) y repetir la melodía (con perlas, contadas). Todo son funciones puras sobre los datos que se les pasan
+// (una vez por partida) y repetir la melodía (con monedas, contadas; tarea 419). Todo son funciones puras sobre los datos que se les pasan
 // (PP_CFG.memoria, PP_FORMAS, PP_FORMAS_MUNDO): sin reloj, azar, SAVE ni dibujo. Lo usan js/memoria.js y js/memoria-elige.js.
 'use strict';
 const PP_MEM_R = (() => {
@@ -104,13 +104,13 @@ const PP_MEM_R = (() => {
   const pistasQuedan = (e, cfg) => (e.limpio ? 0 : Math.max(0, cfg.pista.porPartida - (e.pistas || 0)));
   // ¿se ve el botón? En tu turno, si quedan y no la has usado ya en esta ronda
   const hayPista = (e, cfg) => e.fase === 'toca' && pistasQuedan(e, cfg) > 0 && e.pistaRonda !== e.sec.length;
-  // ¿se puede usar ahora con esas perlas? Los fallos, con nombre: limpio, fase, agotada, ronda, perlas
-  function puedePista(e, perlas, cfg) {
+  // ¿se puede usar ahora con esas monedas? Los fallos, con nombre: limpio, fase, agotada, ronda, monedas
+  function puedePista(e, monedas, cfg) {
     if (e.limpio) return error('limpio');
     if (e.fase !== 'toca') return error('fase');
     if (pistasQuedan(e, cfg) <= 0) return error('agotada');
     if (e.pistaRonda === e.sec.length) return error('ronda');
-    if (!(perlas >= cfg.pista.perlas)) return error('perlas');
+    if (!(monedas >= cfg.pista.monedas)) return error('monedas');
     return ok();
   }
   // lo que cambia al usarla: una menos, gastada en esta ronda, y la melodía se enseña otra vez (tu turno empieza de cero)

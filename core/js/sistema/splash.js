@@ -35,7 +35,8 @@ const SPLASH = (() => {
     estilo = document.createElement('style'); estilo.textContent = CSS;
     caja = document.createElement('div'); caja.id = 'fog-splash'; caja.setAttribute('role', 'progressbar'); caja.setAttribute('aria-label', 'Fans Of Games');
     caja.setAttribute('aria-valuemin', '0'); caja.setAttribute('aria-valuemax', '100');
-    caja.innerHTML = SPLASH_LOGO() + '<div class="fog-barra"><div class="fog-relleno"></div></div><p class="fog-aviso" aria-live="polite"></p><p class="fog-archivo"></p>';
+    const hoy = new Date();   // el logo de temporada (el FOG nevado en invierno)
+    caja.innerHTML = SPLASH_LOGO(R.temporada(hoy.getMonth(), hoy.getDate())) + '<div class="fog-barra"><div class="fog-relleno"></div></div><p class="fog-aviso" aria-live="polite"></p><p class="fog-archivo"></p>';
     document.documentElement.append(estilo, caja);
     relleno = caja.querySelector('.fog-relleno'); avisoEl = caja.querySelector('.fog-aviso');
   }

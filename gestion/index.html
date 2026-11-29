@@ -52,10 +52,12 @@
         <select id="v-juego" aria-label="Juego"></select>
         <select id="v-quien" aria-label="Quién lo manda"><option value="">de cualquiera</option><option value="beta">solo de beta</option><option value="resto">sin los de beta</option></select>
         <select id="v-estado" aria-label="Estado"><option value="pendiente">pendientes</option><option value="resuelto">resueltos</option><option value="descartado">descartados</option><option value="todos">todos</option></select>
+        <select id="v-vista" aria-label="Vista" autocomplete="off"><option value="lista">lista</option><option value="personas">por persona</option></select>
         <button id="v-recargar" type="button">Actualizar</button>
       </div>
       <div class="aviso" id="v-aviso" role="alert"></div>
       <div class="lista" id="v-lista"></div>
+      <div class="lista" id="v-personas" hidden></div>
     </div>
     <div id="pan-metricas" hidden></div>
     <div id="pan-metricas-juego" hidden></div>
@@ -265,6 +267,7 @@ volverDeGoogle().then(hecho => { if (!hecho) entrarSola(); });
 </script>
 <script>GESTION_NAV.seccion({ id: 'cuentas', pan: 'pan-cuentas', etiqueta: 'Cuentas', orden: 1 });</script>
 <script src="votos.js"></script>
+<script src="feedback-personas.js"></script>
 <script src="solicitudes-beta.js"></script>
 <script src="roles.js"></script>
 <script src="flags.js"></script>
@@ -306,6 +309,7 @@ volverDeGoogle().then(hecho => { if (!hecho) entrarSola(); });
 <script src="metricas.js"></script>
 <script src="metricas-rouflage.js"></script>
 <script src="rendimiento-datos.js"></script>
+<script src="../games/pop/js/escenarios-reglas.js"></script>
 <script src="../games/pop/js/banco-reglas.js"></script>
 <script src="tandas-datos.js"></script>
 <script src="rendimiento-tandas.js"></script>

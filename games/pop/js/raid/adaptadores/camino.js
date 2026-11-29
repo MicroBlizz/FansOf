@@ -1,7 +1,7 @@
 // Fans of Pop · RAID, la entrada desde el camino (adaptador de pantalla, tarea 448, nodo n5, ADR 243): el botón del lateral del camino, el
 // enlace `?raid=1` que abre la raid al llegar y el botón de compartir de cuando te quedas sin toques. Todo tras el flag 'raid' (abierto primero
 // en la alfa, servidor/207); con el flag cerrado no sale nada y el enlace se ignora.
-// · activa(): ¿está abierta la raid para este jugador? · boton(L): pinta el botón en el lateral (lo llama ppPintaLateral, js/ofertas.js); lleva
+// · activa(): ¿está abierta la raid para este jugador? · disponible(): activa y con su nivel ganado (también para vender la superbomba en la tienda). · boton(L): pinta el botón en el lateral (lo llama ppPintaLateral, js/ofertas.js); lleva
 //   punto rojo mientras no hayas abierto la raid de esta semana o quede un premio de raid por cobrar; en una partida nueva se abre al ganar el nivel 13 y Lola la estrena con una bomba. · entra(): abre la raid de la semana y apunta la visita (antes, el premio sin cobrar de la raid pasada). · lunes(atras): el id de la raid de esta semana o de `atras` semanas antes.
 // · enlaceArranca(): lo llama el arranque (js/principal.js). · comparte(boton): el toque de PEDIR AYUDA (comparte, copia o enseña el enlace).
 // · ayuda(): el párrafo de la raid para «Cómo se juega» ('' si aún no la tienes). · consejo(k): un globo de Lola de la raid, si está libre.
@@ -10,6 +10,8 @@
 const PP_RAID_CAMINO = (() => {
   const ESPERA_MS = 500, INTENTOS = 120, FLAGS_MS = 2600;   // los flags se leen al arrancar: el enlace espera como los botones de la portada (js/principal.js)
   const activa = () => NUCLEO.flag('raid', 'Pop: raid entre todos, con su botón en el camino y el enlace ?raid (tarea 448, ADR 243)', false);
+  // ¿tiene este jugador la raid a mano? El flag abierto y, en una partida nueva, ya ganado su nivel (lo mismo que decide si sale el botón del camino)
+  const disponible = () => activa() && ppPrimerosVe('raid');
   const hoy = () => new Date(typeof HORA !== 'undefined' ? HORA.ahora() : Date.now()).toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
   const lunes = (atras = 0) => PP_RAID_SEMANA.lunes(hoy(), atras);
   const texto = () => tr('¡Me he quedado sin toques en la raid de Fans of Pop! Ven a hacer pop conmigo.');
@@ -52,6 +54,6 @@ const PP_RAID_CAMINO = (() => {
   // un consejo de Lola de la raid (js/lola.js), solo si Lola está libre: si no, se deja para otra vez (sin apuntarlo como visto) en vez de
   // ponerlo en su cola, que solo se vacía al empezar un nivel y lo soltaría allí, fuera de sitio
   const consejo = k => { if (!PP_LOLA.actual && !PP_LOLA.cola.length) ppTutorial(k); };
-  return Object.freeze({ activa, lunes, boton, entra, enlaceArranca, comparte, ayuda, consejo });
+  return Object.freeze({ activa, disponible, lunes, boton, entra, enlaceArranca, comparte, ayuda, consejo });
 })();
 if (typeof module !== 'undefined') module.exports = PP_RAID_CAMINO;

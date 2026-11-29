@@ -7,8 +7,8 @@
 // Se juega gratis (no gasta corazones) y guarda el récord de cada dificultad (Normal en SAVE.memoria.record, el de la clasificación;
 // Fácil y Difícil en SAVE.memoria.records). Premio diario en monedas según la ronda a la que llegues (PP_CFG.memoria): cada día se
 // cobra solo lo que mejora tu mejor ronda de HOY, así repetir no da monedas sin fin.
-// Fase 2 (ADR 216, js/memoria-ayudas.js): tras fallar se puede SEGUIR una vez (perlas o anuncio) y en tu turno hay «Repetir melodía»
-// (perlas, contadas); una partida `limpio` no tiene ninguna de las dos.
+// Fase 2 (ADR 216, js/memoria-ayudas.js): tras fallar se puede SEGUIR una vez (monedas o anuncio; tarea 419) y en tu turno hay «Repetir melodía»
+// (monedas, contadas); una partida `limpio` no tiene ninguna de las dos.
 // El reloj de la melodía avanza con el bucle (ppMemAvanza), no con setTimeout: así la pausa la congela de verdad.
 'use strict';
 let PP_MEM = null;   // { T, mundo, aj (ajustes de la dificultad), limpio, reto (el reto del día: { dia, azar, mejor, monedas, nuevo } o null), azar, seguido, pistas, pistaRonda, cobro, sec: [], paso, fase: 'mira' | 'toca' | 'bien' | 'fin', reloj, sigue, espera, luces: {i: segundos}, brillos: {i: 0..1} }
@@ -25,7 +25,7 @@ function ppNuevaMemoria(mundo = SAVE.memoria.mundo || 0, dif = SAVE.memoria.dif,
   const T = ppMemTablero(mundo, 1);
   PP_MEM = { T, mundo, aj: PP_MEM_R.ajustesDe(PP_CFG.memoria, dif), limpio: limpio || !!reto, reto, azar: reto ? reto.azar : Math.random, seguido: false, pistas: 0, pistaRonda: 0, cobro: null, sec: [], paso: 0, fase: 'bien', reloj: 0.9, sigue: 0, espera: 0, luces: {}, brillos: {} };
   ppIrA('memoria'); ppFxEntraSala(T);
-  ppTutorial('memoria');
+  ppTutorial(PP_MEM.aj.luces ? 'memoria' : 'memoriaDificil');   // sin luces (Difícil) no se ve hundirse: Lola lo explica (tarea 423)
   ppMemRonda();
 }
 // una ronda nueva: si toca, el tablero crece (la melodía pasa a las burbujas del mismo sitio); luego una burbuja más (nunca la

@@ -13,6 +13,7 @@ IDIOMA.add({
   "¡Pesadilla! Tocar hunde, pero también levanta.": "Nightmare! A tap pops, but it also un-pops.",
   "Modo difícil: menos toques y el doble de monedas.": "Hard mode: fewer taps and double coins.",
   "Mira en qué orden se hunden y repítelo.": "Watch the order they sink in and repeat it.",
+  "En difícil no se hunden. ¡Escucha la melodía y repítela!": "On Hard they don't sink. Listen to the tune and repeat it!",
   "Las de nata necesitan dos golpes.": "Cream ones need two hits.",
   "Las heladas solo hacen pop si las tocas a ellas.": "Frozen ones only pop if you tap them.",
   "Si tocas una concha, solo hace pop ella.": "If you tap a shell, only that one pops.",

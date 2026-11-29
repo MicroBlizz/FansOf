@@ -21,6 +21,7 @@ const PP_CFG = {
   cofreVidasDia: 3,          // corazones al día que puede dar el Cofre del tesoro con un toque de 5 (tarea #236, Pepins 20-11-2026); después da +1 toque
   cofrePops: { toque: 4, vida: 5 },   // el Premio doble del Cofre: un toque de 4 pops da +1 toque; uno de 5, +1 corazón (js/habilidades.js, premio)
   precioVidas: 150,          // monedas por llenar los corazones de golpe
+  pocosToques: 3,            // con estos toques o menos el contador late, y al llegar a ellos sale «¡Quedan 3 toques!» con un aviso (Pepins, tarea 443)
   equipo: 3,                 // huecos del equipo de serie (Daniel, 02-11-2026: con 4 era muy fácil; antes 4)
   huecosMax: 6,              // con los comprados (Daniel, 30-10-2026: comprar huecos con monedas, hasta 6, cada uno más caro)
   precioHueco: [200, 400, 800],   // el 4.º, el 5.º y el 6.º hueco
@@ -103,9 +104,11 @@ const PP_CFG = {
     toques3:  { perlas: 6, nombre: '+3 toques', texto: 'Tres toques más en este nivel.' },
     deshacer: { perlas: 5, nombre: 'Deshacer', texto: 'En un duelo, deshace tu última jugada.', nim: true },
     pista:    { perlas: 4, nombre: 'Pista de Lola', texto: 'En un duelo, Lola te marca la jugada ganadora.', nim: true },
+    superbomba: { perlas: 39, nombre: 'Superbomba', texto: 'Solo en la raid: hace pop en un círculo enorme, unas 300 burbujas. No gasta toque.', raid: true },   // tarea 460: solo vale en la raid (tope 3 por raid, PP_CFG.raid.objetos); se vende también en x3 y x10, para guardar para otras raids (Pepins, 29-11-2026)
     red:      { perlas: 9, nombre: 'Red', texto: 'Captura al momento un compañero repetido de la burbuja arcoíris, sin duelo.', esc: true },   // tarea #329: solo en la ventana del repetido
   },
-  ayudasTres: 0.8,           // el lote de 3 de la misma ayuda, al 80 %
+  // lotes de la misma ayuda (`n` juntas) al `factor` del precio: el de 3 al 80 % y el de 10 al 65 % (tarea 461, ADR 250)
+  ayudasLotes: [{ n: 3, factor: 0.8 }, { n: 10, factor: 0.65 }],
   // CORAZONES INFINITOS por tiempo (con perlas; también vienen en las ofertas y el pase)
   infinitas: [{ min: 30, perlas: 10 }, { min: 60, perlas: 18 }, { min: 120, perlas: 30 }],
   // OFERTAS con euros (precios finales como los packs, ADR 213; los productos aún no existen en Play ni en el servidor). Sin precio «antes»
@@ -135,10 +138,11 @@ const PP_CFG = {
   // DIFICULTADES: `paso` y `pasoMin` multiplican los de arriba, `pista` = segundos de duda tras los que brilla la buena (0 = nunca) y
   // `luces` = si la melodía se ve al sonar (en Difícil solo se oye). Normal es la de siempre y su récord, el de la clasificación.
   // Fase 2 (ADR 216; js/memoria-ayudas.js): `seguir` = tras fallar, una vez por partida, se sigue en la misma ronda por `perlas` o viendo
-  // un anuncio (se ofrece desde la ronda `desdeRonda`); `pista` = «Repetir melodía» en tu turno, por `perlas`, una vez por ronda y
+  // un anuncio (se ofrece desde la ronda `desdeRonda`); `pista` = «Repetir melodía» en tu turno, por `monedas`, una vez por ronda y
   // `porPartida` veces como mucho. Ninguna de las dos vale en una partida `limpio` (duelos contra gente, cuando los haya).
+  // Tarea 419 (Pepins, 29-11-2026): las dos se pagan con monedas, nunca con perlas (antes 9 y 4 perlas)
   memoria: { lado: 3, paso: 0.62, acelera: 0.025, pasoMin: 0.34, porRonda: 3, tope: 60,
-    seguir: { perlas: 9, desdeRonda: 2 }, pista: { perlas: 4, porPartida: 2 },
+    seguir: { monedas: 30, desdeRonda: 2 }, pista: { monedas: 10, porPartida: 2 },
     crece: { lado4: 6, forma: 11, ladoForma: 5 },
     dificultades: {
       facil: { paso: 1.4, pasoMin: 1.4, pista: 3, luces: true },
@@ -183,8 +187,12 @@ const PP_CFG = {
     // OBJETOS Y DIFICULTAD (nodo n8, Pepins 28-11-2026; js/raid/dominio/objetos.js y dobles.js; las mismas cifras en servidor/208-pop-raid-objetos.sql).
     // Los objetos salen del inventario del móvil (SAVE.ayudas) y el servidor solo pone un tope por jugador y raid, de cada tipo.
     //   toques3: toques que mete en el depósito (aunque esté lleno) · bomba: lado del cuadrado · martillo: ancho de la fila · martilloJefe: vida que quita al CEO
-    objetos: { tope: 40, toques3: 3, bomba: 5, martillo: 9, martilloJefe: 5 },
-    dobles: { cada: 3 },                          // BURBUJAS DOBLES (2 pops): uno de cada 3 trozos de 32x32, según la semilla de la raid
+    //   superbomba (solo raid, tarea 460): radio del círculo (317 casillas) · superbombaPops: pops en cada una (2: las dobles hacen pop del todo) · superbombaJefe: vida que quita al CEO · topes: el tope propio de un tipo
+    objetos: { tope: 40, topes: { superbomba: 3 }, toques3: 3, bomba: 5, martillo: 9, martilloJefe: 5, superbomba: 10, superbombaPops: 2, superbombaJefe: 300 },
+    // la SUPERBOMBA como premio (tarea 460, Pepins 29-11-2026; js/raid/dominio/premios.js y adaptadores/sucesos.js): 1 de cada `cadaCofres` cofres
+    // (por su índice en la semilla) da una; otra al llegar a cada cifra de `escalones` (burbujas + golpes) y otra en cada racha de `rachas`; una vez por raid
+    superbomba: { cadaCofres: 8, escalones: [1000, 5000], rachas: [50, 100] },
+    dobles: { cada: 3 },                         // BURBUJAS DOBLES (2 pops): uno de cada 3 trozos de 32x32, según la semilla de la raid
     jefe: { vida: 6000, vidaPrueba: 200 },        // la vida del jefe CEO (el doble que al principio) en la raid de la semana y en la de prueba
   },
 };

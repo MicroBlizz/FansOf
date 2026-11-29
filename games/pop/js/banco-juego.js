@@ -1,17 +1,16 @@
 // Fans of Pop · PRUEBA DE RENDIMIENTO, el juego solo (tarea 404; aplicación y adaptador): con ?banco=1&nube=0 Pop recorre el plan de
-// js/banco-reglas.js: para cada paso entra en su escenario (un nivel de cada lado, la victoria, la derrota, el duelo o la memoria), aplica
+// js/banco-reglas.js: para cada paso entra en su escenario (js/escenarios-reglas.js) (un nivel de cada lado, la victoria, la derrota, el duelo o la memoria), aplica
 // la variante (quita partes del dibujo o enciende el ahorro), espera a que se asiente y mide los ms de cada
-// fotograma. Un bot va tocando mientras se mide (js/banco-bot.js). Al acabar guarda la tanda con los datos del aparato y vuelve a la
+// fotograma. Un bot va tocando mientras se mide: entrar y tocar lo hace PP_ESCENARIOS (js/escenarios-juego.js, ADR 247). Al acabar guarda la tanda con los datos del aparato y vuelve a la
 // dirección normal de Pop, donde js/banco-vista.js la enseña. La partida es de usar y tirar (js/banco-url.js): la real no se toca.
 // Lo único de fuera que se cambia es «Ahorro de batería» (AHORRO, de core): se devuelve a como estaba al acabar o al cerrar la página.
 // El envío al servidor lo hace js/banco-envio.js con hook('pop-banco') (lo dispara PP_BANCO_VISTA.alVolver, js/banco-vista.js).
 'use strict';
 const PP_BANCO = (() => {
   const P = PP_BANCO_URL.parametros(location.search), K = PP_BANCO_URL.CLAVES;
-  const NIVEL_DE_LADO = Object.freeze({ 4: 5, 5: 10, 6: 30 });   // el nivel global que se juega para cada lado de tablero (ninguno es de duelo: el nivel 5 es el primero de 4 por 4 normal)
   const ESPERA_MAX = 20000;   // lo más que se espera a que salga el panel de victoria o la ventana de derrota
   const espera = ms => new Promise(r => setTimeout(r, ms));
-  let bot = null, ahorroInicial = false, rotulo = null, coleAntes = null;
+  let bot = null, ahorroInicial = false, rotulo = null;
 
   // el rótulo pequeño de arriba: no tapa el juego y no recibe toques
   function pintaRotulo(n, total) {
@@ -25,102 +24,37 @@ const PP_BANCO = (() => {
   // todo como si nada: partes pintadas, sin ventanas, sin ahorro y sin bot
   function limpia() {
     paraBot();
-    quitaEquipo();
+    PP_ESCENARIOS.sal();
     PP_MEDIDOR.PARTES.forEach(p => PP_MEDIDOR.quita(p, false));
+    PP_BANCO_ADORNOS.limpia();
     AHORRO.poner(false);
-    ppCierra();
   }
   function aplica(paso) {
-    for (const parte of paso.quita) PP_MEDIDOR.quita(parte, true);
+    for (const parte of paso.quita) if (!PP_BANCO_ADORNOS.quita(parte, true)) PP_MEDIDOR.quita(parte, true);   // un adorno de la victoria o una parte del lienzo
     AHORRO.poner(paso.ahorro);
   }
   const paraBot = () => { if (bot) { clearInterval(bot); bot = null; } };
   const arrancaBot = (f, ms) => { paraBot(); bot = setInterval(() => { try { f(); } catch (e) { paraBot(); console.error('banco: el bot ha fallado', e); } }, ms); };
-  async function hasta(cond, motivo) {
-    const fin = performance.now() + ESPERA_MAX;
-    while (!cond()) { if (performance.now() > fin) throw new Error(motivo); await espera(100); }
-  }
-
-  // el equipo de un escenario (PP_BANCO_REGLAS.EQUIPOS): todos al máximo y ese equipo en Niveles; al acabar el paso, la colección de antes
-  function ponEquipo(nombre) {
-    if (!nombre) return;
-    coleAntes = ppCole();
-    const e = PP_COLE.todosAlMaximo(coleAntes);
-    e.eq.N = [...PP_BANCO_REGLAS.EQUIPOS[nombre]];
-    ppColeGuarda(e);
-  }
-  function quitaEquipo() { if (coleAntes) { ppColeGuarda(coleAntes); coleAntes = null; } }
-
-  // --- entrar en cada escenario y tocar ---
-  const tablero = () => PP_P && PP_P.T;
-  function entraNivel(lado) {
-    const g = NIVEL_DE_LADO[lado];
-    if (!PP_P) ppNuevaRuta();
-    PP_P.nivel = g; ppEntra(g);
-    if (PP_PANT.actual !== 'sala' || !tablero()) throw new Error('sin-nivel');
-    return g;
-  }
-  const estado = (T, extra) => Object.assign({ n: T.n, mask: T.mask, up: T.up, sol: [...T.sol], turnos: false, fila: null, pierde: false }, extra);
-  // un toque del bot en un nivel; con el último toque a mano, vuelve a entrar para no ganarlo (así sigue habiendo tablero que pintar)
-  function tocaNivel(g) {
-    if (ppCortActiva()) { ppCortPulsa(); return; }
-    const T = tablero();
-    if (!T || T.hecho || PP_PANT.actual !== 'sala' || !PP_BANCO_BOT.sinUltimo([...T.sol])) { ppCierra(); ppEntra(g); return; }
-    const i = PP_BANCO_BOT.eligeToque(estado(T));
-    if (i >= 0) ppToque(i);
-  }
-  // en el duelo (por turnos): un toque en su fila y, al siguiente latido, ¡LISTO!
-  function tocaPorTurnos(D, e, toque, listo) {
-    if (D.turno !== 'yo') return;
-    if (D.esta.length) { listo(); return; }
-    const i = PP_BANCO_BOT.eligeToque(e);
-    if (i >= 0) toque(i);
-  }
-  function tocaDuelo() {
-    if (ppCortActiva()) { ppCortPulsa(); return; }
-    const D = PP_DUELO;
-    if (!D || D.fin) { PP_P = null; ppNuevoDuelo(); return; }
-    tocaPorTurnos(D, { n: D.T.n, mask: D.T.mask, up: D.T.up, sol: [], turnos: true, fila: D.fila, pierde: false }, ppDueloToque, ppDueloListo);
-  }
-  // la victoria: el bot juega el nivel entero (a ritmo rápido) hasta que sale el panel de victoria
-  async function entraVictoria(lado) {
-    const g = entraNivel(lado);
-    arrancaBot(() => {
-      if (ppCortActiva()) { ppCortPulsa(); return; }
-      const T = tablero(); if (!T || T.hecho) return;
-      const i = PP_BANCO_BOT.eligeToque(estado(T)); if (i >= 0) ppToque(i);
-    }, 120);
-    await hasta(() => !!document.querySelector('.pp-vic-panel'), 'sin-victoria-g' + g);
-    paraBot();
-  }
-  // la derrota: el bot gasta los toques fuera de la solución hasta que sale la ventana de «sin toques»
-  async function entraDerrota(lado) {
-    entraNivel(lado);
-    arrancaBot(() => {
-      if (ppCortActiva()) { ppCortPulsa(); return; }
-      const T = tablero(); if (!T || T.hecho || T.parado) return;
-      const i = PP_BANCO_BOT.eligeToque(estado(T, { pierde: true })); if (i >= 0) ppToque(i);
-    }, 100);
-    await hasta(() => !$pp('#pp-modal').hidden, 'sin-derrota');
-    paraBot();
-  }
+  // entra en el escenario del paso; si lleva bot (`toca`) lo arranca, y victoria y derrota se juegan hasta su pantalla de fin
   async function entra(paso) {
-    if (paso.tipo === 'nivel') { ponEquipo(paso.equipo); const g = entraNivel(paso.lado); arrancaBot(() => tocaNivel(g), 400); }
-    else if (paso.tipo === 'victoria') await entraVictoria(paso.lado);
-    else if (paso.tipo === 'derrota') await entraDerrota(paso.lado);
-    else if (paso.tipo === 'duelo') { PP_P = null; ppNuevoDuelo(); arrancaBot(tocaDuelo, 400); }
-    else { PP_P = null; ppNuevaMemoria(0, 'facil'); }
+    PP_ESCENARIOS.entra(paso.escenario);
+    if (paso.tipo === 'victoria' || paso.tipo === 'entrada' || paso.tipo === 'derrota') {
+      const r = await PP_ESCENARIOS.juega(paso.escenario, PP_ESCENARIOS_R.MODOS.final, { espera, tope: ESPERA_MAX });
+      if (!r.acabado) throw new Error('sin-' + paso.tipo);
+    } else if (paso.toca) arrancaBot(() => PP_ESCENARIOS.toca(paso.escenario, PP_ESCENARIOS_R.MODOS.sigue), PP_ESCENARIOS.ritmo(paso.escenario));
   }
 
   // --- medir ---
-  // los ms de cada fotograma mientras sigue(ms desde el principio) diga que sí
+  // los ms de cada fotograma mientras sigue(ms desde el principio) diga que sí, y lo que pasaba en los tirones (js/banco-traza.js):
+  // { medidas, tirones, lentos }
   function mideFotogramas(sigue) {
     return new Promise(listo => {
       const medidas = []; let antes = null; const inicio = performance.now();
+      PP_BANCO_TRAZA.empieza();
       const paso = ahora => {
-        if (antes !== null) medidas.push(ahora - antes);
+        if (antes !== null) { medidas.push(ahora - antes); PP_BANCO_TRAZA.fotograma(antes, ahora); }
         antes = ahora;
-        if (sigue(ahora - inicio)) requestAnimationFrame(paso); else listo(medidas);
+        if (sigue(ahora - inicio)) requestAnimationFrame(paso); else listo(Object.assign({ medidas }, PP_BANCO_TRAZA.termina()));
       };
       requestAnimationFrame(paso);
     });
@@ -143,19 +77,22 @@ const PP_BANCO = (() => {
       return t < paso.tope && (quietaDesde === null || t - quietaDesde < QUIETA_MS);
     });
   }
-  // un paso entero: entra, aplica la variante, espera y mide; si algo falla, lo apunta con su motivo y sigue
+  // un paso entero: entra, aplica la variante, espera y mide; si algo falla, lo apunta con su motivo y sigue. Con tirones, el resumen lleva
+  // cuántos hubo y los más largos con lo que pasaba (`tirones` y `lentos`, js/banco-lentos.js)
   async function medida(paso) {
     try {
       limpia();
+      aplica(paso);   // antes de entrar: en la entrada de la victoria, el adorno ya está quitado cuando se abre la ventana
       await entra(paso);
-      aplica(paso);
       await espera(paso.calienta);
-      const r = PP_BANCO_REGLAS.resumen(await mideDe(paso));
-      return r || { fallo: 'sin-fotogramas' };
+      const { medidas, tirones, lentos } = await mideDe(paso);
+      const r = PP_BANCO_REGLAS.resumen(medidas);
+      return !r ? { fallo: 'sin-fotogramas' } : tirones ? Object.assign(r, { tirones, lentos }) : r;
     } catch (e) {
       return { fallo: String((e && e.message) || e) };
     } finally {
       paraBot();
+      PP_BANCO_TRAZA.para();
     }
   }
   const aparato = corta => ({

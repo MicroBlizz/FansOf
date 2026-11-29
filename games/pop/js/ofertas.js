@@ -20,12 +20,14 @@ function ppDaPremio(p, origen = null) {
   if (p.companero) ppViaGana(p.companero);   // solo llega con el flag `companeros` (pase y Feria: js/companeros-vias.js)
   ppGuarda();
 }
+// el icono de una ayuda: el suyo (i-<ayuda>) o, si aún no lo tiene, el que diga PP_CFG.ayudas[k].icono (la superbomba usa el de la bomba)
+const ppIconoAyuda = (k, px, col = '#ffd1ec') => ppIcono((PP_CFG.ayudas[k] && PP_CFG.ayudas[k].icono) || 'i-' + k, px, col);
 // el premio en HTML (iconos de Yoshi y cantidades)
 function ppPremioCandyHtml(p, px = 30) {
   const h = [];
   if (p.perlas) h.push(ppPerlasHtml(p.perlas, px));
   if (p.monedas) h.push(ppMonedasHtml(p.monedas, px));
-  for (const k in p.ayudas || {}) h.push(`<span class="pp-precio">${ppIcono('i-' + k, px, '#ffd1ec')}x${p.ayudas[k]}</span>`);
+  for (const k in p.ayudas || {}) h.push(`<span class="pp-precio">${ppIconoAyuda(k, px)}x${p.ayudas[k]}</span>`);
   if (p.infinitas) h.push(`<span class="pp-precio">${ppIcono('i-infinito', px, '#ff4a6a')}${p.infinitas >= 60 ? tr('{n} h', { n: p.infinitas / 60 }) : tr('{n} min', { n: p.infinitas })}</span>`);
   if (p.bandeja) h.push(`<span class="pp-precio">${ppBandejaMuestra(p.bandeja, px)}${tr(ppBandejaDe(p.bandeja).nombre)}</span>`);
   if (p.companero) h.push(ppViaPremioHtml(p.companero, px));

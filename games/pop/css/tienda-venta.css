@@ -3,7 +3,7 @@
 #pp-ui .pp-tab.pp-tab-perlas { display: inline-flex; align-items: center; justify-content: center; gap: 3px; background: linear-gradient(180deg, #fff3a8, #ffd64a); border-color: #e0a000; color: #8a4a00; box-shadow: 0 0 0 2px #fff6c8, 0 3px 8px rgba(255, 176, 0, 0.55); }
 #pp-ui .pp-tab.pp-tab-perlas.pp-on { background: linear-gradient(180deg, #ffb057, #ff7a1a); border-color: #c2510a; color: #fff; }
 .pp-pack.pp-pack-destaca { border-color: #ffb000; background: linear-gradient(180deg, #fffbe0, #ffe9f5); box-shadow: 0 5px 0 #c27a00, 0 0 14px rgba(255, 196, 0, 0.6); }
-.pp-cinta { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); font-style: normal; font-weight: 700; font-size: 13px; letter-spacing: 0.5px; white-space: nowrap; color: #fff; background: #ff6eb5; border: 2px solid #fff; border-radius: 999px; padding: 2px 10px; box-shadow: 0 2px 0 #c43a84; }
+.pp-cinta { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); font-style: normal; font-weight: 700; font-size: 16px; letter-spacing: 0.5px; white-space: nowrap; color: #fff; background: #ff6eb5; border: 2px solid #fff; border-radius: 999px; padding: 2px 10px; box-shadow: 0 2px 0 #c43a84; }
 .pp-cinta.pp-cinta-oro { background: linear-gradient(180deg, #ffd64a, #ff9a1a); color: #6a3500; box-shadow: 0 2px 0 #c27a00; }
 .pp-pack.pp-pack-destaca i { top: 18px; }
 .pp-btn2.pp-pack-sin { display: flex; flex-direction: column; align-items: center; gap: 2px; animation: pp-late 1.6s ease-in-out infinite; }
@@ -14,3 +14,15 @@
 .pp-plegado { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; padding: 4px 0 6px; border-radius: 22px; background: rgba(34, 184, 176, 0.1); }
 .pp-plegado[hidden] { display: none; }
 .pp-btn2.pp-mas.pp-abierto { transform: translateY(3px); }
+/* la etiqueta «Solo raid» de la superbomba (tarea 460): cálida y pulsante, para que llame la atención y se vea que no es de los niveles */
+.pp-pack i.pp-solo-raid { top: -12px; right: 2px; padding: 3px 11px; font-size: 17px; background: linear-gradient(180deg, #ffc23a, #ff6a1a); box-shadow: inset 0 -3px 0 #d44a0c, 0 0 0 3px #fff; text-transform: uppercase; animation: pp-solo-raid 1.6s ease-in-out infinite; }
+@keyframes pp-solo-raid { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .pp-pack i.pp-solo-raid { animation: none; } }
+/* AYUDAS en filas de 3, cada ayuda en la suya: suelta, x3 y x10 (Pepins, 29-11-2026, tarea 461). Tarjetas más estrechas: letra y huecos menores */
+.pp-packs.pp-packs-ayudas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 6px; }
+.pp-packs-ayudas .pp-pack { padding: 12px 4px 10px; gap: 4px; min-width: 0; }
+.pp-packs-ayudas .pp-pack.pp-ayuda-fila { grid-column-start: 1; }
+.pp-packs-ayudas .pp-pack span { font-size: 16px; line-height: 1.15; }
+.pp-packs-ayudas .pp-pack small { font-size: 13px; line-height: 1.2; }
+.pp-packs-ayudas .pp-pack i { font-size: 14px; padding: 1px 7px; }
+.pp-packs-ayudas .pp-pack i.pp-solo-raid { font-size: 13px; padding: 2px 7px; right: -2px; }

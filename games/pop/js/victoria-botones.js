@@ -78,7 +78,7 @@ function ppVictoriaBrillos(t, n) {
     caja.appendChild(s);
   }
 }
-// confeti que cae por toda la pantalla, o burbujitas que suben (0 o 1 estrella); se quita solo
+// burbujitas que suben (0 o 1 estrella); se quitan solas. El confeti va en un lienzo: js/confeti-lienzo.js
 function ppVictoriaLluvia(n, clase, colores, retraso = 0) {
   if (!n) return;
   const capa = document.createElement('div'); capa.className = 'pp-vic-fiesta';
@@ -92,10 +92,11 @@ function ppVictoriaLluvia(n, clase, colores, retraso = 0) {
   setTimeout(() => capa.remove(), 6500 + retraso * 1000);
 }
 function ppVictoriaFiesta(t, estrellas) {
+  PP_CONFETI_LIENZO.para();
   $pp('#pp-modal').querySelectorAll('.pp-vic-fiesta').forEach(c => c.remove());
   if (estrellas >= 3) setTimeout(() => ppVibra([20, 40, 20, 40, 60]), 950);   // el móvil vibra al caer la tercera (y la ventana tiembla, CSS)
   const f = PP_VICTORIA.fiesta(estrellas);
   ppVictoriaBrillos(t, f.brillos);
-  for (let k = 0; k < (f.oleadas || 0); k++) ppVictoriaLluvia(f.confeti, 'pp-vic-confeti', PP_VIC_CONFETI, k * 1.3);   // una tanda tras otra
+  for (let k = 0; k < (f.oleadas || 0); k++) PP_CONFETI_LIENZO.lanza(f.confeti, PP_VIC_CONFETI, k * 1.3);   // una tanda tras otra
   ppVictoriaLluvia(f.burbujas, 'pp-vic-burbuja', ['rgba(255,255,255,0.55)']);
 }

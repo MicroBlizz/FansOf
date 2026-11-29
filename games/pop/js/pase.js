@@ -25,7 +25,11 @@ function ppPaseAlDia() {
 const ppEscalon = () => (ppPaseNuevo() ? PP_PASE_R.escalon(ppPasePuntos()) : Math.min(PP_CFG.pase.escalones, Math.floor(ppPaseAlDia().puntos / PP_CFG.pase.puntos)));
 // los premios de cada escalón (k desde 1). El gratis: monedas y alguna ayuda; el premium: perlas, ayudas, corazones infinitos y,
 // al final, una bandeja que solo da el pase
-function ppPremioPase(k, premium) {
+// la superbomba del dorado (tarea 460): en el pase de siempre, que llega al 30, en el 20 y en el último, junto a la bandeja (Pepins, 29-11-2026);
+// solo si el jugador ya tiene la raid (PP_RAID_CAMINO.disponible), como en la tienda
+const PP_PASE_SUPERBOMBA = Object.freeze([20, PP_CFG.pase.escalones]);
+const ppPremioPase = (k, premium) => (premium ? PP_PASE_R.conSuperbomba(k, ppPremioPaseBase(k, true), PP_RAID_CAMINO.disponible() ? PP_PASE_SUPERBOMBA : []) : ppPremioPaseBase(k, false));
+function ppPremioPaseBase(k, premium) {
   if (!premium) return k % 5 === 0 ? { ayudas: { [['martillo', 'bomba', 'toques3', 'pista', 'deshacer', 'martillo'][(k / 5) - 1]]: 1 } } : { monedas: 20 + 5 * Math.floor(k / 3) };
   if (k === PP_CFG.pase.escalones) return { bandeja: 'dorada', perlas: 20 };
   if (k % 10 === 0) return { infinitas: 60 };

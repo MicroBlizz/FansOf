@@ -38,15 +38,17 @@ const PP_RAID_DOBLES = (() => {
     if (a === 1) { T.reventar(tab, x, y); return 'reventada'; }
     return 'nada';
   }
-  // un pop por cada casilla de la lista [[x, y], ...] (si una sale dos veces, recibe dos): { reventadas, tocadas }
+  // un pop por cada casilla de la lista [[x, y], ...] (si una sale dos veces, recibe dos): { reventadas, tocadas }. `tocadas` = las que se
+  // quedan tocadas al final (una doble con dos pops en la misma lista ha hecho pop: va solo en `reventadas`, no en las dos)
   function aplica(tab, toc, z, celdas) {
-    const res = { reventadas: [], tocadas: [] };
+    const reventadas = [], tocadas = [];
     for (const [x, y] of celdas) {
       const q = pop(tab, toc, z, x, y);
-      if (q === 'reventada') res.reventadas.push([x, y]);
-      else if (q === 'tocada') res.tocadas.push([x, y]);
+      if (q === 'reventada') reventadas.push([x, y]);
+      else if (q === 'tocada') tocadas.push([x, y]);
     }
-    return res;
+    const hecho = new Set(reventadas.map(p => p.join()));
+    return { reventadas, tocadas: tocadas.filter(p => !hecho.has(p.join())) };
   }
   return Object.freeze({ zonas, sinZonas, esZona, crear, tocada, marcar, aguante, pop, aplica });
 })();

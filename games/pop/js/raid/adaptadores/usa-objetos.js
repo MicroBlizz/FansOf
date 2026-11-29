@@ -5,14 +5,15 @@
 // · Se DESCUENTAN del inventario solo cuando el servidor los cuenta (aviso 'objetos' de la sincronía con el total de la raid, guardado en
 //   SAVE.raidCuentas por firma, PP_RAID_SUCESOS.cuenta): una respuesta perdida no regala ninguno y, sin red o con un
 //   fallo, no se pierde ninguno. Mientras van de camino no se pueden volver a usar (cuenta lo pendiente).
-// · Hay un tope por raid de cada tipo (PP_CFG.raid.objetos.tope, el mismo del servidor).
+// · Hay un tope por raid de cada tipo (PP_RAID_OBJETOS.topes(PP_CFG.raid.objetos), los mismos del servidor).
 // Lee de Pop: SAVE, ppTengo, ppGuarda, ppBoing, ppPlop, ppArpegio, ppVibra, play, tr. Depende de PP_RAID_OBJETOS y PP_RAID_SUCESOS.
 'use strict';
 const PP_RAID_USA = (() => {
   // los botones de la barra, con el dibujo y el nombre que ya tienen en el juego (PP_CFG.ayudas)
-  const BOTONES = Object.freeze(['toques3', 'bomba', 'martillo'].map(k => Object.freeze({ k, icono: 'i-' + k, nombre: PP_CFG.ayudas[k].nombre })));
+  // el icono, el de PP_CFG.ayudas[k].icono si lo trae (la superbomba, de momento el de la bomba: tarea 460) o 'i-' + k
+  const BOTONES = Object.freeze(['toques3', 'bomba', 'martillo', 'superbomba'].map(k => Object.freeze({ k, icono: PP_CFG.ayudas[k].icono || 'i-' + k, nombre: PP_CFG.ayudas[k].nombre })));
   const MOTIVOS = Object.freeze({ tope_objetos: 'Ya has usado todos los de esta raid.', sin_objeto: 'No te quedan. Consigue más en la tienda.', sin_jefe: 'El jefe CEO aún no ha bajado.' });
-  const ELIGE = Object.freeze({ bomba: 'Toca dónde va la bomba', martillo: 'Toca dónde va el martillo' });
+  const ELIGE = Object.freeze({ bomba: 'Toca dónde va la bomba', martillo: 'Toca dónde va el martillo', superbomba: 'Toca dónde va la superbomba' });
   const cifras = () => PP_CFG.raid.objetos;
 
   // los de k que tiene en el inventario y no van ya de camino al servidor
@@ -20,7 +21,7 @@ const PP_RAID_USA = (() => {
   // cuántos puede usar aún: los suyos, sin pasar del tope de la raid
   function quedan(r, k) {
     const s = r.sinc.estado();
-    return s ? Math.min(mios(r, k), Math.max(0, cifras().tope - s.yo.objetos[k])) : 0;
+    return s ? Math.min(mios(r, k), Math.max(0, PP_RAID_OBJETOS.topes(cifras())[k] - s.yo.objetos[k])) : 0;
   }
   // lo que enseña la barra: cuántos quedan de cada uno y cuál está elegido
   const lista = r => BOTONES.map(b => ({ k: b.k, n: quedan(r, b.k), elegido: r.elegido === b.k }));
@@ -53,6 +54,14 @@ const PP_RAID_USA = (() => {
     play('select');
     letrero(r, tr(ELIGE[k]));
   }
+  // la superbomba en (x, y): la cámara se aleja para ver su alcance y vuelve sola, y salen su fiesta kawaii en la casilla y su explosión de
+  // cosas bonitas donde quedará la casilla en pantalla; devuelve ese sitio, para que el «+N» salga ahí y no donde estaba el dedo
+  function superbomba(r, x, y) {
+    const sitio = r.verAlcance(x, y);
+    r.fx.fiesta(x, y);
+    r.fx.estallido(sitio[0], sitio[1]);
+    return sitio;
+  }
   // un toque en la burbuja (x, y) con un objeto elegido; true si se lo ha quedado el objeto (ya no es un toque normal)
   function enTablero(r, x, y, px, py) {
     const k = r.elegido;
@@ -63,19 +72,23 @@ const PP_RAID_USA = (() => {
     const res = r.sinc.usar(k, x, y);
     suelta(r);
     if (!res.ok) { rechazo(r, res.motivo); return true; }
-    PP_RAID_SUCESOS.revienta(r, res.reventadas, px, py, res.tocadas);
-    r.fx.tiembla(k === 'bomba' ? 0.7 : 0.45);
-    ppArpegio(k === 'bomba' ? 0 : 3, 4, 0.05, 0.14); ppVibra(k === 'bomba' ? 40 : 25);
+    const [qx, qy] = k === 'superbomba' ? superbomba(r, x, y) : [px, py];
+    PP_RAID_SUCESOS.revienta(r, res.reventadas, qx, qy, res.tocadas);
+    const fuerte = k !== 'martillo';   // la bomba y la superbomba sacuden más que el martillo
+    r.fx.tiembla(k === 'superbomba' ? 1 : fuerte ? 0.7 : 0.45);
+    ppArpegio(fuerte ? 0 : 3, 4, 0.05, 0.14); ppVibra(k === 'superbomba' ? 70 : fuerte ? 40 : 25);
     return true;
   }
-  // un toque al CEO con el martillo elegido y el jefe peleando: un martillazo; true si lo ha sido
+  // un toque al CEO con el martillo o la superbomba elegidos y el jefe peleando: un martillazo; true si lo ha sido
   function enCeo(r, px, py) {
-    if (r.elegido !== 'martillo' || !r.resumen || !r.resumen.jefe.activo || quedan(r, 'martillo') < 1) return false;
-    const res = r.sinc.usar('martillo');
+    const k = r.elegido;
+    if (!PP_RAID_OBJETOS.alJefe([k]) || !r.resumen || !r.resumen.jefe.activo || quedan(r, k) < 1) return false;
+    const res = r.sinc.usar(k);
     suelta(r);
     if (!res.ok) { rechazo(r, res.motivo); return true; }
     r.golpe = 1;
-    r.fx.tiembla(0.75);
+    r.fx.tiembla(k === 'superbomba' ? 1 : 0.75);
+    if (k === 'superbomba') r.fx.estallido(px, py);
     r.fx.flota('-' + res.golpes, px, py - 40, '#ff8f8a', 56);
     ppPlop(0.45); ppVibra(40);
     r.voces.ceo('golpe', true);
@@ -84,7 +97,7 @@ const PP_RAID_USA = (() => {
 
   // lo ya descontado del inventario en ESTA raid (por su firma: PP_RAID_SUCESOS.cuenta)
   const descontados = r => PP_RAID_SUCESOS.cuenta(r).gastados;
-  // el servidor cuenta `total` = { toques3, bomba, martillo } usados en esta raid: sale del inventario lo que aún no se había descontado.
+  // el servidor cuenta `total` = { toques3, bomba, martillo, superbomba } usados en esta raid: sale del inventario lo que aún no se había descontado.
   // Así una respuesta que se pierde no regala objetos (el siguiente estado los cuenta) y nada se descuenta dos veces
   function confirmados(r, total) {
     if (!r.firma) return;

@@ -66,7 +66,7 @@ const PP_PASE_R = (() => {
     if (k % 5 === 0) return f({ ayudas: f({ [AYUDAS_G[(k / 5 - 1) % AYUDAS_G.length]]: 1 }) });
     return f({ monedas: 20 + 5 * Math.floor(k / 6) });
   }
-  function dorado(k, tema) {
+  function doradoBase(k, tema) {
     if (k === CFG.escalones) return f({ perlas: 5, companero: tema.companero });
     if (k === BANDEJA) return f({ bandeja: tema.bandeja });
     if (k === MITAD) return f({ perlas: 10 });
@@ -75,9 +75,15 @@ const PP_PASE_R = (() => {
     if (k % 4 === 0) return f({ infinitas: 30 });
     return f({ perlas: 3 });
   }
+  // la SUPERBOMBA del Pase dorado (tarea 460, Pepins 29-11-2026): una en los escalones 20 y 40, sumada a lo que ya traiga ese escalón. Solo vale en la raid.
+  // El Pase de siempre (30 escalones) pasa los suyos en `en`: el 20 y el último (Pepins, 29-11-2026)
+  const SUPERBOMBA_EN = f([20, 40]);
+  const conSuperbomba = (k, premio, en = SUPERBOMBA_EN) => (en.includes(k) ? f({ ...premio, ayudas: f({ ...premio.ayudas, superbomba: 1 }) }) : premio);
+  // `conRaid`: el jugador ya tiene la raid (PP_RAID_CAMINO.disponible); si no, el escalón trae lo de siempre, como la tienda, que no se la vende
+  const dorado = (k, tema, conRaid = false) => conSuperbomba(k, doradoBase(k, tema), conRaid ? SUPERBOMBA_EN : []);
   // cuánto falta (ms) para que cambien las misiones del día: la medianoche del móvil, como RETOSL (tarea 375)
   const hastaMisiones = ahora => new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + 1) - ahora;
   // los dorados que solo salen ese mes (la etiqueta SOLO ESTE MES)
   const exclusivo = (k, premium) => premium && (k === BANDEJA || k === CFG.escalones);
-  return f({ CFG, listos, clave, claveExtra, escalon, extras, falta, faltaPremio, deNivel, suma, conTope, deCompra, extrasListos, premioExtra, desdeViejos, gratis, dorado, exclusivo, hastaMisiones });
+  return f({ CFG, listos, clave, claveExtra, escalon, extras, falta, faltaPremio, deNivel, suma, conTope, deCompra, extrasListos, premioExtra, desdeViejos, gratis, dorado, conSuperbomba, SUPERBOMBA_EN, exclusivo, hastaMisiones });
 })();

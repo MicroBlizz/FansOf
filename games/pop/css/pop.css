@@ -96,7 +96,7 @@ body { background: #ffd1ec; display: flex; align-items: center; justify-content:
 .pp-slime.pp-nuevo { background: #fff; box-shadow: inset 0 0 0 3px #ff9ccf, 0 0 0 4px #ffd23a; }
 .pp-slime b { font-size: 20px; line-height: 1.05; }
 .pp-slime i { font-style: normal; font-weight: 600; font-size: 16px; color: #ff6eb5; }
-.pp-slime span { font-size: 14px; line-height: 1.2; font-weight: 500; }
+.pp-slime span { font-size: 16px; line-height: 1.2; font-weight: 500; }
 .pp-mini .pp-slime { width: 100px; padding: 6px 4px 8px; }
 .pp-mini .pp-slime span { display: none; }
 .pp-mini .pp-slime b { font-size: 16px; }
@@ -154,7 +154,7 @@ img.pp-ico { border-radius: 0; }
 #pp-ui .pp-tab { flex: 1; font: inherit; font-size: 19px; font-weight: 700; padding: 8px 4px; border-radius: 14px 14px 6px 6px; border: 3px solid #ff9ccf; background: #fff; color: #c43a84; cursor: pointer; }
 #pp-ui .pp-tab.pp-on { background: linear-gradient(180deg, #ffb057, #ff7a1a); border-color: #c2510a; color: #fff; }
 .pp-pack span { font-size: 19px; font-weight: 700; color: #7a3a7a; }
-.pp-pack small { font-size: 14px; color: #a05a9a; line-height: 1.2; }
+.pp-pack small { font-size: 16px; color: #a05a9a; line-height: 1.2; }
 .pp-pack.pp-ancho { grid-column: 1 / -1; background: linear-gradient(180deg, #fff6c8, #ffd6ec); border-color: #ff8a2a; box-shadow: 0 5px 0 #c2510a; }
 .pp-pack.pp-puesta { border-color: #4fc964; box-shadow: 0 5px 0 #26924a; }
 .pp-muestra { display: inline-block; border-radius: 12px; border: 3px solid #7a4a8a; vertical-align: middle; }
@@ -175,7 +175,11 @@ img.pp-ico { border-radius: 0; }
 #pp-ui .pp-entrada { width: 220px; font: 700 44px 'Fredoka', sans-serif; text-align: center; letter-spacing: 8px; text-transform: uppercase; color: #c43a84; border: 4px solid #ff9ccf; border-radius: 18px; padding: 6px; background: #fff; pointer-events: auto; }
 .pp-gira { animation: pp-gira 1.6s linear infinite; }
 @keyframes pp-gira { to { transform: rotate(360deg); } }
-.pp-ranking { width: 100%; max-height: 50vh; overflow: auto; display: flex; flex-direction: column; gap: 4px; }
+.pp-ranking { width: 100%; height: 50vh; overflow: auto; display: flex; flex-direction: column; gap: 4px; }   /* alto fijo: no cambia con la pestaña (tarea 462) */
+.pp-ranking > .pp-sub:last-child { margin-top: auto; }   /* participantes, abajo del todo */
+.pp-ranking > .pp-sub:only-child, .pp-ranking > .pp-hueco { margin: auto 0; }   /* Cargando, sin conexión y «¡Aún cabe gente!», en el centro del hueco */
+.pp-ranking > .pp-hueco + .pp-sub { margin-top: 0; }
+.pp-hueco { opacity: 0.6; }
 .pp-rfila { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 14px; background: #fff; color: #7a3a7a; font-size: 19px; }
 .pp-rfila:nth-child(even) { background: #fff3fa; }
 .pp-rfila.pp-yo { background: #ffe36e; box-shadow: 0 0 0 3px #ff8a2a; }

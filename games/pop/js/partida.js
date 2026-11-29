@@ -193,6 +193,7 @@ function ppTrasToque(T, i, r) {
   }
   if (r.hecho && PP_COMBO_GUIA.resuelto(T)) return;   // la práctica de combos no se gana: pasa al nivel
   if (r.hecho) { PP_P.salas++; ppMarcaDentro(false); ppFxConfeti(T); setTimeout(() => { if (PP_P && PP_P.T === T) ppFiestaToques(T, ppSalaHecha); }, 520); return; }   // la fiesta de toques sobrantes, antes de la victoria (js/victoria-fiesta.js)
+  ppAvisoPocosToques(T, r);   // «¡Quedan 3 toques!» al llegar a pocos (js/marcador.js, tarea 443)
   // los que saltan se cargan con cada burbuja reventada (también las que revientan otros amigos: hay reacciones en cadena)
   if (T.lo) return;   // en pesadilla los amigos no saltan
   ppEquipoNivel(T.d).forEach((id, k) => {

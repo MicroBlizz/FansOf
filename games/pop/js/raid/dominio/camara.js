@@ -69,7 +69,17 @@ const PP_RAID_CAMARA = (() => {
   const trozosDeZona = zona => trozos({ x0: zona.x, y0: zona.y, x1: zona.x + zona.lado, y1: zona.y + zona.lado });
   // un paso de una cámara a otra (k de 0 a 1), para los acercamientos animados
   const mezcla = (a, b, k) => Object.freeze({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z * Math.pow(b.z / a.z, k) });
+  // el VISTAZO de la superbomba (tarea 460): adónde vuelve la cámara cuando acabe. Si ya había uno, al mismo sitio que ese (una segunda
+  // superbomba no cambia la vuelta); si la cámara iba camino de algún sitio (`anim`), a ese destino, no a un fotograma a medias
+  const vuelveA = (cam, anim, previo) => (previo ? previo.vuelve : anim ? anim.a : cam);
+  // pasa `dt` segundos del vistazo `v` = { vuelve, queda } (la cuenta solo corre con la cámara quieta, `quieta`): { vistazo, vuelta } con
+  // `vuelta` = la cámara a la que volver ya (o null) y `vistazo` = lo que queda (null si se acabó)
+  function cuentaVistazo(v, quieta, dt) {
+    if (!v || !quieta) return { vistazo: v, vuelta: null };
+    const queda = v.queda - dt;
+    return queda > 0 ? { vistazo: { vuelve: v.vuelve, queda }, vuelta: null } : { vistazo: null, vuelta: v.vuelve };
+  }
 
-  return Object.freeze({ TROZO, LADO, zMin, limita, entera, mueve, aTablero, aPantalla, celdaEn, zoomEn, visibles, trozos, trozosDeZona, mezcla });
+  return Object.freeze({ TROZO, LADO, zMin, limita, entera, mueve, aTablero, aPantalla, celdaEn, zoomEn, visibles, trozos, trozosDeZona, mezcla, vuelveA, cuentaVistazo });
 })();
 if (typeof module !== 'undefined') module.exports = PP_RAID_CAMARA;

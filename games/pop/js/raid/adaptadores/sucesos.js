@@ -16,12 +16,30 @@ const PP_RAID_SUCESOS = (() => {
   function cuentaDe(firma) {
     const C = SAVE.raidCuentas || (SAVE.raidCuentas = {});
     if (!C[firma]) {
-      C[firma] = { gastados: { toques3: 0, bomba: 0, martillo: 0 }, pase: 0, cobrado: false };
+      C[firma] = { gastados: PP_RAID_OBJETOS.cero(), pase: 0, cobrado: false };
       for (let v = Object.keys(C); v.length > 4; v = Object.keys(C)) delete C[v.find(f => f !== firma && f.startsWith('prueba:')) || v[0]];
     }
+    // un tipo que la cuenta no trae (una guardada antes de la superbomba) cuenta 0: sin esto, lo descontado sale NaN y vacía el inventario
+    const g = C[firma].gastados;
+    for (const k of PP_RAID_OBJETOS.TIPOS) g[k] = g[k] || 0;
     return C[firma];
   }
   const cuenta = r => cuentaDe(r.firma);
+  /* ---------- la superbomba como premio (tarea 460; reglas en js/raid/dominio/premios.js) ---------- */
+  // lo ya dado de esta raid (`c` = su cuenta): los escalones y rachas de PP_CFG.raid.superbomba, para no darlos dos veces; las cuentas guardadas antes no lo traen
+  const dadas = c => c.superbomba || (c.superbomba = { escalones: [], rachas: [] });
+  // 1 superbomba al inventario con su aviso en la raid; `texto` dice por qué (con su {n} si lleva; se pasa por tr() aquí)
+  function daSuperbomba(r, texto, datos) {
+    ppDaPremio({ ayudas: { superbomba: 1 } });
+    if (!r.abierta()) return;
+    r.fx.flota(tr(texto, datos), 270, r.vista().y + 200, '#ffb12a', 40);
+    play('ppPremio');
+  }
+  // una superbomba por cada hito nuevo de `lista` (los escalones de burbujas o las rachas), apuntándolos en `dadasLista`
+  function daPorHitos(r, lista, dadasLista, texto) {
+    for (const h of lista) { dadasLista.push(h); daSuperbomba(r, texto, { n: h }); }
+  }
+  const rachaSuperbomba = (r, n) => { const d = dadas(cuenta(r)).rachas; daPorHitos(r, PP_RAID_PREMIOS.rachasSuperbomba(n, d, PP_CFG.raid.superbomba), d, '¡Racha {n}: una superbomba!'); };
   // ¿está ya cobrado en este móvil el premio de esa raid? (sin apuntar nada)
   const cobrada = firma => !!(SAVE.raidCuentas && SAVE.raidCuentas[firma] && SAVE.raidCuentas[firma].cobrado);
   /* ---------- los cofres ---------- */
@@ -38,6 +56,7 @@ const PP_RAID_SUCESOS = (() => {
     const monedas = PP_RAID_COFRES.monedasEn(r.cofres, x, y, 512);
     libreta(r).push(claveCofre(x, y));
     SAVE.monedas += monedas;
+    if (PP_RAID_PREMIOS.cofreDaSuperbomba(r.cofreIdx.get(claveCofre(x, y)), PP_CFG.raid.superbomba)) daSuperbomba(r, '¡El cofre trae una superbomba!');   // 1 de cada 8 cofres
     const tk = ppFeriaSuma(PP_CFG.raid.juego.ticketsCofre);   // y tickets de la Feria del finde, si está abierta (js/feria-pantalla.js)
     ppGuarda();
     if (!r.abierta()) return;
@@ -60,11 +79,13 @@ const PP_RAID_SUCESOS = (() => {
     r.voces.ceo('sinToques', false, 0.7); r.voces.chat('sinToques', 0.6);
     PP_RAID_CAMINO.consejo('raidSinToques');   // la primera vez, Lola dice que vuelven solos y que se puede pedir ayuda (js/lola.js)
   }
-  // la racha sube un toque: su nota, su letrero (el kawaii de los combos, junto al dedo en (px, py)) con el sonido del combo y, en los hitos, fiesta
+  // la racha sube un toque: su nota, su letrero (el kawaii de los combos, chico en la esquina; en los hitos, grande junto al dedo en (px, py))
+  // con el sonido del combo y, en los hitos, fiesta
   function subeRacha(r, px, py) {
     r.racha = PP_RAID_ZUMO.toque(r.racha, Date.now());
     const n = r.racha.n;
-    r.fx.racha(n, px, py);
+    if (PP_RAID_ZUMO.esHito(n) && r.firma) rachaSuperbomba(r, n);   // las rachas 50 y 100 dan una superbomba, una vez por raid
+    r.fx.racha(n, px, py, PP_RAID_ZUMO.esHito(n));   // el letrero grande, solo en los hitos (efectos.js)
     if (n >= 2) play('ppCombo', n);
     if (PP_RAID_ZUMO.esHito(n)) { r.fx.tiembla(0.55); r.voces.chat('racha'); r.voces.ceo('racha', true); }
     return n;
@@ -120,7 +141,9 @@ const PP_RAID_SUCESOS = (() => {
   // al llegar el primer estado: los cofres de la semilla y la firma de esta raid
   function prepara(r, s) {
     const cfg = r.id === 'prueba' ? PP_CFG.raid.prueba.cofres : PP_CFG.raid.cofres;
-    r.cofres = PP_RAID_COFRES.indexar(PP_RAID_COFRES.generar(s.semilla, cfg), 512);
+    const lista = PP_RAID_COFRES.generar(s.semilla, cfg);
+    r.cofres = PP_RAID_COFRES.indexar(lista, 512);
+    r.cofreIdx = PP_RAID_PREMIOS.indicesCofres(lista, 512);   // el número de cada cofre en la semilla: uno de cada 8 trae una superbomba
     r.firma = s.id + ':' + s.inicio;
     r.voces.chat('hola');
   }
@@ -129,7 +152,8 @@ const PP_RAID_SUCESOS = (() => {
   function yo(r, d) {
     if (!r.firma || !d) return;
     const e = PP_RAID_PREMIOS.escalon(d.burbujas + d.golpes, PP_CFG.raid);
-    const nivel = e ? e.nivel : 0, c = cuenta(r);
+    const nivel = e ? e.nivel : 0, c = cuenta(r), sb = dadas(c).escalones;
+    daPorHitos(r, PP_RAID_PREMIOS.escalonesSuperbomba(d.burbujas + d.golpes, sb, PP_CFG.raid.superbomba), sb, '¡{n} burbujas: una superbomba!');   // los escalones 1.000 y 5.000, una vez por raid
     if (nivel <= c.pase) return;
     const antes = c.pase;
     c.pase = nivel;

@@ -33,7 +33,7 @@
 .pp-cm-mN { background: #3fc28f; }
 .pp-cm-mP { background: #e8524a; }
 .pp-cm-mD { background: #4aa8f0; }
-.pp-cm-nom { font-size: 14px; font-weight: 700; line-height: 1.05; min-height: 2.1em; display: flex; align-items: center; text-align: center; overflow-wrap: anywhere; }
+.pp-cm-nom { font-size: 16px; font-weight: 700; line-height: 1.05; min-height: 2.1em; display: flex; align-items: center; text-align: center; overflow-wrap: anywhere; }
 .pp-cm-dibujo { display: inline-flex; align-items: center; justify-content: center; }
 .pp-cm-dibujo svg { width: 100%; height: 100%; }
 .pp-cm-proximo { width: 100%; box-sizing: border-box; border: 3px dashed #ff9ccf; border-radius: 18px; padding: 12px; font-size: 19px; font-weight: 700; color: #c43a84; }
@@ -45,6 +45,8 @@
 .pp-cm-rar.pp-cm-l { background: #ff4f8b; color: #fff; }
 .pp-cm-estrellas-f { display: inline-flex; gap: 1px; }
 .pp-cm-hab { width: 100%; box-sizing: border-box; background: #eafbf2; border-radius: 14px; padding: 10px; font-size: 18px; line-height: 1.3; text-align: left; }
+/* Mi equipo: lo que hace cada compañero puesto, bajo las casillas (tarea 413) */
+.pp-cm-eq-hab-l { margin: 6px 0 0; }
 .pp-cm-modo-t { color: #fff; border-radius: 999px; padding: 0 8px; font-size: 15px; font-weight: 700; }
 .pp-btn.pp-cm-comprar { --c1: var(--pp-pago1); --c2: var(--pp-pago2); --borde: var(--pp-pago-b); }
 /* Mi equipo */
@@ -70,7 +72,7 @@
 #pp-explica h3 { margin: 0 0 4px; font-size: 24px; color: #c43a84; display: flex; align-items: center; gap: 8px; }
 #pp-explica p { margin: 2px 0; }
 #pp-explica small { display: block; margin-top: 4px; font-size: 15px; color: #a07a6a; }
-.pp-explica-modo { font-size: 14px; padding: 2px 10px; border-radius: 999px; background: #e6f8ee; color: #1f8a5c; }
+.pp-explica-modo { font-size: 16px; padding: 2px 10px; border-radius: 999px; background: #e6f8ee; color: #1f8a5c; }
 .pp-explica-est { color: #e0a800; letter-spacing: -1px; }
 .pp-explica-est i { font-style: normal; color: #e9cfc0; }
 .pp-explica-cuando { margin-top: 6px !important; padding: 6px 10px; border-radius: 12px; background: #fff3c9; display: flex; align-items: center; gap: 8px; }
@@ -98,7 +100,7 @@
 #pp-ui .pp-cm-carta.pp-cm-dorado { padding-top: 30px; }
 #pp-ui .pp-cm-carta.pp-cm-dorado .pp-cm-estrellas { top: 15px; }
 #pp-ui .pp-cm-carta.pp-cm-dorado .pp-cm-modo { top: 15px; }
-.pp-cm-cinta { position: absolute; top: 0; left: 0; right: 0; z-index: 1; padding: 1px 0 2px; font-size: 11px; font-weight: 700; line-height: 1.1; text-align: center;
+.pp-cm-cinta { position: absolute; top: 0; left: 0; right: 0; z-index: 1; padding: 1px 0 2px; font-size: 16px; font-weight: 700; line-height: 1.1; text-align: center;
   text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; color: var(--pp-cafe); background: #7fcf8a; }
 .pp-cm-cinta.pp-cm-r { background: #5fbff0; }
 .pp-cm-cinta.pp-cm-e { background: #ff8a3d; }

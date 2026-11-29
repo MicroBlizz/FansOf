@@ -1,4 +1,5 @@
 // Fans Of · FEEDBACK · las REGLAS de los topes y de la oferta de beta tester (ADR 106), sin pantalla, red ni reloj: las usa feedback.js y se prueban solas.
+// También si el permiso de contacto va con el rol: alfa y beta lo aceptan al asumirlo (ADR 251).
 // Cualquiera manda feedback, con tope (500 caracteres y 3 envíos al día); quien tiene el rol beta es de confianza y no tiene topes, solo un aviso suave
 // cuando el texto se alarga. El servidor (servidor/127) es quien manda de verdad: cuenta los envíos y dice si hay solicitud; aquí solo se decide qué enseñar.
 'use strict';
@@ -26,6 +27,9 @@ const FEEDBACK_REGLAS = (() => {
     if (Number.isFinite(r.enviados_hoy)) e.enviadosHoy = r.enviados_hoy;
     return e;
   };
-  return { topes, avisoLargo, quedan, puedePedir, ofreceBeta, trasRespuesta };
+  // ¿el permiso de contacto va ya con el rol? Alfa y beta lo aceptaron al asumirlo (ADR 251); hace falta una cuenta con email para usarlo.
+  // `roles` es la lista de roles que se saben de la cuenta y `beta`, lo que dijo el servidor en el último envío
+  const contactoPorRol = (conEmail, roles, beta) => !!conEmail && (!!beta || (Array.isArray(roles) && (roles.includes('alfa') || roles.includes('beta'))));
+  return { topes, avisoLargo, quedan, puedePedir, ofreceBeta, trasRespuesta, contactoPorRol };
 })();
 if (typeof module !== 'undefined') module.exports = FEEDBACK_REGLAS;

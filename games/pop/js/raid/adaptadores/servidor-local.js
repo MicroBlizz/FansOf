@@ -140,14 +140,15 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
       for (const n of new Set([...res.reventadas, ...res.tocadas].map(([x, y]) => T.trozoDe(x, y)))) { r.versiones[n] = v; r.vivas[n] = T.contarTrozo(r.tablero, n); }
       return res.reventadas;
     }
-    // el jefe, YA con los pops de la tanda hechos (un toque que lo hace bajar y un martillazo en la misma tanda valen): los martillazos que entren
-    // en el tope (5 de vida cada uno) y luego los golpes, sin pasar de la vida que le queda. Sin jefe, los martillazos se saltan con 'sin_jefe'.
-    function alJefe(r, usados, martillos, golpes) {
-      if (!jefeActivo(r, suma(r.vivas))) return { ng: 0, mazazos: 0, n: 0, no: martillos.map(o => [o, 'sin_jefe']) };
-      const ad = O.admite(usados, martillos, cfg.objetos.tope);
+    // el jefe, YA con los pops de la tanda hechos (un toque que lo hace bajar y un martillazo en la misma tanda valen): los objetos contra él que
+    // entren en el tope (cada uno quita su vida, O.danoJefe) y luego los golpes, sin pasar de la vida que le queda. `usa` cuenta los que entraron
+    // por tipo. Sin jefe, esos objetos se saltan con 'sin_jefe'.
+    function alJefe(r, usados, contraJefe, golpes) {
+      if (!jefeActivo(r, suma(r.vivas))) return { ng: 0, mazazos: 0, usa: O.cero(), no: contraJefe.map(o => [o, 'sin_jefe']) };
+      const ad = O.admite(usados, contraJefe, O.topes(cfg.objetos));
       const queda = r.jefeVida - r.jefeGolpes;
-      const mazazos = Math.min(queda, ad.si.length * cfg.objetos.martilloJefe);
-      return { ng: Math.min(golpes, queda - mazazos), mazazos, n: ad.si.length, no: ad.no };
+      const mazazos = Math.min(queda, ad.si.reduce((a, o) => a + O.danoJefe(o, cfg.objetos), 0));
+      return { ng: Math.min(golpes, queda - mazazos), mazazos, usa: O.cuenta(ad.si.map(o => o[0])), no: ad.no };
     }
     // un objeto que no entra (tope, o martillazo sin jefe) se salta solo y va en `rechazados`; el resto de la tanda vale igual
     function jugarRpc(u, a) {
@@ -156,17 +157,17 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
       if (acabada(r)) falla('raid_acabada');
       validaTanda(r, a.p_toques, golpes, objetos);
       const j = jugador(r, u);
-      const tab = O.admite(j.objetos, objetos.filter(o => !O.alJefe(o)), cfg.objetos.tope);
+      const tab = O.admite(j.objetos, objetos.filter(o => !O.alJefe(o)), O.topes(cfg.objetos));
       const usa = O.cuenta(tab.si.map(o => o[0])), extra = usa.toques3 * cfg.objetos.toques3;
       cabenToques(j, r, extra, a.p_toques.length + golpes);
       const acciones = [...a.p_toques.map(([x, y]) => ({ k: 'toque', x, y })), ...tab.si.filter(o => o.length === 3).map(([k, x, y]) => ({ k, x, y }))];
-      const rotas = revienta(r, acciones.flatMap(q => O.celdas(q, cfg.objetos)));
+      const rotas = revienta(r, acciones.flatMap(q => O.golpes(q, cfg.objetos)));   // la superbomba da dos pops en cada casilla
       const jefe = alJefe(r, O.suma(j.objetos, usa), objetos.filter(O.alJefe), golpes);
       const danno = jefe.ng + jefe.mazazos;
       const dep = depositoTras(j, r, extra, a.p_toques.length + jefe.ng);
       r.jefeGolpes += danno;
       if (danno > 0 && r.jefeGolpes >= r.jefeVida) r.vaciada = reloj();
-      Object.assign(j, dep, { burbujas: j.burbujas + rotas.length, golpes: j.golpes + danno, objetos: O.suma(j.objetos, { ...usa, martillo: usa.martillo + jefe.n }) });
+      Object.assign(j, dep, { burbujas: j.burbujas + rotas.length, golpes: j.golpes + danno, objetos: O.suma(O.suma(j.objetos, usa), jefe.usa) });
       const no = [...tab.no, ...jefe.no].map(([objeto, motivo]) => ({ objeto, motivo }));
       return { ...foto(r, j, lista(a.p_trozos), lista(a.p_versiones)), reventadas: rotas, golpes: danno, ...(no.length ? { rechazados: no } : {}) };
     }
@@ -190,7 +191,15 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
       estado.raids.prueba = creaPrueba();
       return estadoRpc(u, { p_raid: 'prueba' });
     }
-    const FUNCIONES = { pop_raid_estado: estadoRpc, pop_raid_tocar: tocarRpc, pop_raid_jugar: jugarRpc, pop_raid_cobrar: cobrarRpc, pop_raid_prueba: pruebaRpc };
+    // como pop_raid_reinicia_objetos (servidor/212): mis objetos usados en esa raid, a cero (solo rol alfa)
+    function reiniciaRpc(u, a) {
+      if (!u) falla('sin_sesion');
+      if (!alfa(u)) falla('sin_rol_alfa');
+      const r = de(u, a.p_raid);
+      jugador(r, u).objetos = O.cero();
+      return estadoRpc(u, { p_raid: a.p_raid });
+    }
+    const FUNCIONES = { pop_raid_estado: estadoRpc, pop_raid_tocar: tocarRpc, pop_raid_jugar: jugarRpc, pop_raid_cobrar: cobrarRpc, pop_raid_prueba: pruebaRpc, pop_raid_reinicia_objetos: reiniciaRpc };
 
     function llama(nombre, args, usuario) {
       const f = FUNCIONES[nombre] || falla('rpc_desconocida');
@@ -207,7 +216,7 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
     // una raid guardada, de vuelta a la memoria (lo guardado antes de las dobles y los objetos no los trae: nacen vacíos)
     function raidDe(r) {
       const jugadores = {};
-      for (const [u, j] of Object.entries(r.jugadores)) jugadores[u] = { ...j, objetos: j.objetos || O.cero() };
+      for (const [u, j] of Object.entries(r.jugadores)) jugadores[u] = { ...j, objetos: O.suma(O.cero(), j.objetos || {}) };
       return { ...r, tablero: T.deBase64(r.tablero), tocadas: r.tocadas ? T.deBase64(r.tocadas) : DOB.crear(), jugadores };
     }
     function importa(obj) {

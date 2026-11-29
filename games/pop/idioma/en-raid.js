@@ -136,6 +136,7 @@ IDIOMA.add({
   "No te quedan. Consigue más en la tienda.": "You're out. Get more in the shop.",
   "El jefe CEO aún no ha bajado.": "The CEO boss hasn't come down yet.",
   "Toca dónde va la bomba": "Tap where the bomb goes",
+  "Toca dónde va la superbomba": "Tap where the super bomb goes",
   "Toca dónde va el martillo": "Tap where the hammer goes",
   "+{n} toques": "+{n} taps",
   "¡Premio de la raid!": "Raid prize!",
@@ -150,4 +151,7 @@ IDIOMA.add({
   "En la raid": "In the raid",
   "Es el premio de la raid: haz {n} pops en una semana y es tuyo.": "It's the raid prize: make {n} pops in a week and it's yours.",
   "El premio de la raid pasada no se ha podido cobrar ahora. Te espera.": "Last raid's prize couldn't be collected right now. It's waiting for you.",
+  "¡El cofre trae una superbomba!": "The chest has a super bomb!",
+  "¡Racha {n}: una superbomba!": "Streak of {n}: a super bomb!",
+  "¡{n} burbujas: una superbomba!": "{n} bubbles: a super bomb!",
 });

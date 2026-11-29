@@ -80,8 +80,7 @@ Object.assign(SFX, {
   // premio gordo: tres campanitas brillantes
   ppPremio: () => ppArpegio(8, 3, 0.06, 0.1, 2),
   // combo: un arpegio que empieza más agudo cuanto más largo es el combo
-  // con el flag de Yoshi (js/yoshi-nuevo.js), el combo suena con el archivo de su dibujo del letrero, más agudo cuanto más largo
-  ppCombo: (n = 2) => { if (!PP_YOSHI.activo() || !SONIDO_ARCHIVO.toca('combo-' + PP_COMBO_LETRERO.estilo(n), { vol: 0.8, vel: Math.pow(2, (Math.min(7, n) - 2) / 6) })) ppArpegio(Math.min(6, n - 1), 3, 0.045, 0.08); },
+  ppCombo: (n = 2) => ppArpegio(Math.min(6, n - 1), 3, 0.045, 0.08),
   ppPista: () => { ppCampana(1568, 0, 0.07, 0.25); ppCampana(2093, 0.08, 0.07, 0.3); },
   ppCura: () => ppArpegio(3, 3, 0.06, 0.08),
   ppNodo: () => ppSilbato(784, 1318, 0.08, 0, 0.1),

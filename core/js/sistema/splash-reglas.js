@@ -1,5 +1,5 @@
 // Fans Of · SPLASH · las reglas de la pantalla de carga, como funciones puras (sin DOM, sin reloj): cuándo sale, cuándo se va, adónde va
-// la barra y qué aviso enseña. splash.js las usa para pintar; tests/core/splash.test.mjs las prueba. Guía: docs/guia/core/splash.md. ADR 091.
+// la barra, qué aviso enseña y qué logo de temporada lleva. splash.js las usa para pintar; tests/core/splash.test.mjs las prueba. Guía: docs/guia/core/splash.md. ADR 091.
 'use strict';
 const SPLASH_REGLAS = (() => {
   const TRAMO_ARCHIVOS = 0.7, TRAMO_LOAD = 0.9;   // los archivos que pide nucleo.js llenan hasta el 70 %; el load lleva al 90 %; listo() al 100 %
@@ -47,6 +47,14 @@ const SPLASH_REGLAS = (() => {
     return ms >= TARDA_MS ? 'tarda' : null;
   }
 
-  return Object.freeze({ enJuego, sale, seVa, real, tope, avanza, aviso, TRAMO_ARCHIVOS, TRAMO_LOAD, TARDA_MS });
+  // el logo de temporada según la fecha (mes 0 = enero … 11 = diciembre; dia del mes): durante el invierno oficial del hemisferio norte,
+  // del 21 de diciembre al 20 de marzo (los solsticios y equinoccios caen en esos días o uno antes o después), el FOG nevado;
+  // el resto del año, el de siempre (null)
+  function temporada(mes, dia) {
+    const invierno = (mes === 11 && dia >= 21) || mes === 0 || mes === 1 || (mes === 2 && dia <= 20);
+    return invierno ? 'invierno' : null;
+  }
+
+  return Object.freeze({ enJuego, sale, seVa, real, tope, avanza, aviso, temporada, TRAMO_ARCHIVOS, TRAMO_LOAD, TARDA_MS });
 })();
 if (typeof module !== 'undefined') module.exports = SPLASH_REGLAS;

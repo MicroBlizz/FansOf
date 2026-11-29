@@ -26,10 +26,11 @@ const PP_BANCO = (() => {
     paraBot();
     PP_ESCENARIOS.sal();
     PP_MEDIDOR.PARTES.forEach(p => PP_MEDIDOR.quita(p, false));
+    PP_BANCO_ADORNOS.limpia();
     AHORRO.poner(false);
   }
   function aplica(paso) {
-    for (const parte of paso.quita) PP_MEDIDOR.quita(parte, true);
+    for (const parte of paso.quita) if (!PP_BANCO_ADORNOS.quita(parte, true)) PP_MEDIDOR.quita(parte, true);   // un adorno de la victoria o una parte del lienzo
     AHORRO.poner(paso.ahorro);
   }
   const paraBot = () => { if (bot) { clearInterval(bot); bot = null; } };
@@ -37,7 +38,7 @@ const PP_BANCO = (() => {
   // entra en el escenario del paso; si lleva bot (`toca`) lo arranca, y victoria y derrota se juegan hasta su pantalla de fin
   async function entra(paso) {
     PP_ESCENARIOS.entra(paso.escenario);
-    if (paso.tipo === 'victoria' || paso.tipo === 'derrota') {
+    if (paso.tipo === 'victoria' || paso.tipo === 'entrada' || paso.tipo === 'derrota') {
       const r = await PP_ESCENARIOS.juega(paso.escenario, PP_ESCENARIOS_R.MODOS.final, { espera, tope: ESPERA_MAX });
       if (!r.acabado) throw new Error('sin-' + paso.tipo);
     } else if (paso.toca) arrancaBot(() => PP_ESCENARIOS.toca(paso.escenario, PP_ESCENARIOS_R.MODOS.sigue), PP_ESCENARIOS.ritmo(paso.escenario));
@@ -81,8 +82,8 @@ const PP_BANCO = (() => {
   async function medida(paso) {
     try {
       limpia();
+      aplica(paso);   // antes de entrar: en la entrada de la victoria, el adorno ya está quitado cuando se abre la ventana
       await entra(paso);
-      aplica(paso);
       await espera(paso.calienta);
       const { medidas, tirones, lentos } = await mideDe(paso);
       const r = PP_BANCO_REGLAS.resumen(medidas);

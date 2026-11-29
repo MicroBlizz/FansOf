@@ -11,17 +11,19 @@ const PP_BANCO_REGLAS = (() => {
   const PARTES = Object.freeze({
     nivel: Object.freeze(['fondo', 'bandeja', 'burbujas', 'marcador', 'efectos']),
     victoria: Object.freeze(['fondo', 'efectos']),
+    entrada: Object.freeze(['rayos', 'sombras', 'texto', 'confeti', 'marco', 'animaciones']),   // adornos del HTML de la victoria, no del lienzo (js/banco-adornos.js)
     derrota: Object.freeze(['fondo']),
     duelo: Object.freeze(['fondo', 'marcador', 'efectos']),
     memoria: Object.freeze(['fondo', 'marcador', 'efectos']),
   });
-  // qué se mide de cada escenario de PP_ESCENARIOS_R (js/escenarios-reglas.js): `toca`: el bot va tocando mientras se mide; `mide`: ms de medida si no son los de TIEMPOS; `tope`: tras `mide`, el bot para y se sigue midiendo hasta que la escena se queda quieta, como mucho hasta `tope` ms; `repite`: cuántas vueltas se mide cada variante (por defecto 1), alternando variantes en cada vuelta
+  // qué se mide de cada escenario de PP_ESCENARIOS_R (js/escenarios-reglas.js): `toca`: el bot va tocando mientras se mide; `mide`: ms de medida si no son los de TIEMPOS; `tope`: tras `mide`, el bot para y se sigue midiendo hasta que la escena se queda quieta, como mucho hasta `tope` ms; `calienta`: ms de asentar si no son los de TIEMPOS; `repite`: cuántas vueltas se mide cada variante (por defecto 1), alternando variantes en cada vuelta
   const MEDIDA = Object.freeze({
     lado4: Object.freeze({ toca: true }),
     lado5: Object.freeze({ toca: true }),
     lado6: Object.freeze({ toca: true }),
     equipo: Object.freeze({ toca: true, mide: 8000, tope: 20000 }),   // los ataques de los compañeros llegan tarde y duran: se sigue midiendo hasta que acaban
     victoria: Object.freeze({ toca: false }),
+    entrada: Object.freeze({ toca: false, calienta: 0 }),   // sin asentar: lo que se busca es el parón al abrirse la ventana (tarea 458)
     derrota: Object.freeze({ toca: false }),
     duelo: Object.freeze({ toca: true, mide: 8000, repite: 3 }),   // por turnos: en 3 s unas variantes caían en el turno del rival y otras no (tarea 453)
     memoria: Object.freeze({ toca: true, mide: 8000 }),   // se mide jugando (ADR 247): en 3 s no pasaba de la 2.ª ronda; en 8 s llega a la 3.ª
@@ -37,7 +39,7 @@ const PP_BANCO_REGLAS = (() => {
     const base = [{ id: 'todo', quita: [], ahorro: false }, { id: 'ahorro', quita: [], ahorro: true }];
     return corta ? base : base.concat(PARTES[esc.tipo].map(p => ({ id: 'sin-' + p, quita: [p], ahorro: false })));
   }
-  const paso = (esc, v, vuelta) => ({ escenario: esc.id, tipo: esc.tipo, lado: esc.lado, toca: esc.toca, equipo: esc.equipo || null, variante: v.id, quita: v.quita, ahorro: v.ahorro, calienta: TIEMPOS.calienta, mide: esc.mide || TIEMPOS.mide, tope: esc.tope || null, vuelta });
+  const paso = (esc, v, vuelta) => ({ escenario: esc.id, tipo: esc.tipo, lado: esc.lado, toca: esc.toca, equipo: esc.equipo || null, variante: v.id, quita: v.quita, ahorro: v.ahorro, calienta: esc.calienta == null ? TIEMPOS.calienta : esc.calienta, mide: esc.mide || TIEMPOS.mide, tope: esc.tope || null, vuelta });
   // el plan: un paso por escenario, vuelta y variante, en orden; las vueltas alternan las variantes (todo, ahorro…, todo, ahorro…) para que
   // lo que cambie con el rato (el móvil que se calienta) les toque a todas por igual
   function plan({ corta = false, solo = null } = {}) {

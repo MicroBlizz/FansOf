@@ -80,7 +80,7 @@ const PP_ESCENARIOS = (() => {
     if (!e) throw new Error('sin-escenario-' + id);
     if (ppCortActiva()) { ppCortPulsa(); return false; }
     if (e.tipo === 'nivel') return tocaNivel(e, modo === R.MODOS.final);
-    if (e.tipo === 'victoria') return tocaNivel(e, true);
+    if (e.tipo === 'victoria' || e.tipo === 'entrada') return tocaNivel(e, true);
     if (e.tipo === 'derrota') return tocaNivel(e, true, { pierde: true });
     if (e.tipo === 'duelo') return tocaDuelo(modo);
     return tocaMemoria(modo);

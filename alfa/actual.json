@@ -1,8 +1,8 @@
 {
- "build": 1577,
- "hash": "d869190",
- "fecha": "2026-11-29T05:11:42Z",
- "mensaje": "/gestion carga las reglas de los escenarios antes que las del banco de Pop (tarea 400)",
+ "build": 1578,
+ "hash": "37773cb",
+ "fecha": "2026-11-29T06:10:09Z",
+ "mensaje": "Pop: la entrada de la victoria va la última en los escenarios, para no cambiar lo que juegan los demás en el comparador (tarea 458)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.2",

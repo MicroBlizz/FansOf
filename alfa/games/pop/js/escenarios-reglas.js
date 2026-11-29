@@ -6,7 +6,8 @@ const PP_ESCENARIOS_R = (() => {
   // los equipos que se ponen en un escenario (modo Niveles, todos a 5 estrellas): el «explosivo» junta a los que más pops hacen solos
   // (Lluvia: astro, ceo y algodón; Saltito: bunny; Buen comienzo: ardilla), para medir el nivel con muchas explosiones y combos
   const EQUIPOS = Object.freeze({ explosivo: Object.freeze(['astro', 'ceo', 'algodon', 'bunny', 'ardilla']) });
-  // qué se juega: tres tableros de nivel (por lado), el de lado 5 con el equipo explosivo, las dos pantallas del final, el duelo y la memoria
+  // qué se juega: tres tableros de nivel (por lado), el de lado 5 con el equipo explosivo, las dos pantallas del final (la victoria dos veces:
+  // ya abierta y al abrirse), el duelo y la memoria
   const ESCENARIOS = Object.freeze([
     Object.freeze({ id: 'lado4', tipo: 'nivel', lado: 4 }),
     Object.freeze({ id: 'lado5', tipo: 'nivel', lado: 5 }),
@@ -16,6 +17,7 @@ const PP_ESCENARIOS_R = (() => {
     Object.freeze({ id: 'derrota', tipo: 'derrota', lado: 5 }),
     Object.freeze({ id: 'duelo', tipo: 'duelo', lado: 0 }),
     Object.freeze({ id: 'memoria', tipo: 'memoria', lado: 0 }),
+    Object.freeze({ id: 'entrada', tipo: 'entrada', lado: 5 }),   // como la victoria, pero se mide justo cuando se abre su ventana (tarea 458); la última, para no cambiar lo que juegan las demás en el comparador
   ]);
   // 'sigue': nunca acaba (la prueba de rendimiento mide sin parar); 'final': se juega hasta la pantalla de fin (smoke y comparador)
   const MODOS = Object.freeze({ sigue: 'sigue', final: 'final' });
@@ -31,6 +33,7 @@ const PP_ESCENARIOS_R = (() => {
   const FINES = Object.freeze({
     nivel: v => v.panelVictoria,
     victoria: v => v.panelVictoria,
+    entrada: v => v.panelVictoria,
     derrota: v => v.modalAbierto,
     duelo: v => v.dueloFin != null && v.modalAbierto,
     memoria: v => v.memoriaFase === 'fin' && v.modalAbierto,
@@ -38,7 +41,8 @@ const PP_ESCENARIOS_R = (() => {
   const acabado = (tipo, modo, vista) => modo === MODOS.final && !!FINES[tipo] && !!FINES[tipo](vista);
   // ms entre toques del bot en cada tipo: el nivel y el duelo, tranquilos; victoria y derrota, deprisa para llegar al final; la memoria
   // toca algo más rápido que lo que dura una luz (0,34 a 0,62 s, PP_CFG.memoria) para que el reloj de la melodía no se pare esperando
-  const RITMO = Object.freeze({ nivel: 400, victoria: 120, derrota: 100, duelo: 400, memoria: 300 });
+  // la entrada toca cada 40 ms para ver la ventana de victoria casi en cuanto sale (su parón está en los primeros fotogramas)
+  const RITMO = Object.freeze({ nivel: 400, victoria: 120, entrada: 40, derrota: 100, duelo: 400, memoria: 300 });
   const ritmo = tipo => RITMO[tipo] || RITMO.nivel;
   const de = id => ESCENARIOS.find(e => e.id === id) || null;
   return Object.freeze({ ESCENARIOS, EQUIPOS, MODOS, MEMORIA, fallaEn, RITMO, ritmo, acabado, de });

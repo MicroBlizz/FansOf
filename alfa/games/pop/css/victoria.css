@@ -76,6 +76,10 @@
 .pp-vic .pp-est:nth-child(2).pp-on { animation-delay: 0.63s !important; }
 .pp-vic .pp-est:nth-child(3).pp-on { animation-name: pp-vic-est-der; animation-delay: 0.91s !important; }
 .pp-gana-3 .pp-vic .pp-est.pp-on img { animation: pp-vic-late 1.2s 1.6s ease-in-out infinite; }
+/* el brillo, en la imagen y no en la caja (tarea 458): la imagen late sin parar y, con la sombra en la caja, el móvil la recalculaba
+   en cada fotograma; en la propia imagen se calcula una vez y el latido solo la escala. Sin imagen, se queda en la caja */
+.pp-vic .pp-est.pp-on:has(img) { filter: none; }
+.pp-vic .pp-est.pp-on img { filter: drop-shadow(0 5px 0 rgba(194, 122, 0, 0.45)) drop-shadow(0 0 16px rgba(255, 230, 120, 0.95)); }
 @keyframes pp-vic-est { 0% { transform: scale(0) rotate(-60deg); opacity: 0; } 60% { transform: scale(1.3); opacity: 1; } 100% { transform: scale(1); } }
 @keyframes pp-vic-est-izq { 0% { transform: scale(0) rotate(-80deg); opacity: 0; } 60% { transform: scale(1.3) rotate(-14deg); opacity: 1; } 100% { transform: scale(1) rotate(-14deg); } }
 @keyframes pp-vic-est-der { 0% { transform: scale(0) rotate(-40deg); opacity: 0; } 60% { transform: scale(1.3) rotate(14deg); opacity: 1; } 100% { transform: scale(1) rotate(14deg); } }

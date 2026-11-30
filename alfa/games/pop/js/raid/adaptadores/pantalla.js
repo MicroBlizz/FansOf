@@ -2,6 +2,7 @@
 // pinta cada fotograma. Junta las piezas: la sincronía con el servidor (PP_RAID_SINCRONIA sobre PP_RAID_RED), la imagen de puntos de LEJOS y
 // las burbujas de CERCA, los efectos, el CEO, los rótulos (PP_RAID_HUD), lo que pasa con cada suceso (PP_RAID_SUCESOS) y los objetos (PP_RAID_USA).
 // · abre(id): `null` = la raid de la semana; 'prueba' = la raid de prueba de la alfa. Solo desde la portada o el camino.
+// · jefe(): solo con ?raid=local, la raid de prueba de este navegador casi vacía y con el jefe fuera (botón DEV).
 // · prueba(): rehace la raid de prueba en el servidor (rol alfa) y la abre. · cierra(): manda lo pendiente y vuelve a donde estaba.
 // · pinta(c, t, dt): la llama el bucle de js/principal.js cuando la pantalla es 'raid'. · red(): la red de la raid (también sin abrirla) y local(): ¿es el servidor de mentira?
 // Con `?raid=local` en la dirección no hay servidor: uno de mentira en este navegador, compartido entre pestañas (servidor-local-pestanas.js).
@@ -54,11 +55,12 @@ const PP_RAID_PANTALLA = (() => {
     if (!u) { u = 'local-' + Math.random().toString(36).slice(2, 8); sessionStorage.setItem('pp_raid_yo', u); }
     return u;
   }
+  let srvLocal = null;   // el servidor de mentira, solo con ?raid=local (lo usa jefe(), el botón DEV)
   let laRed = null;   // la red se crea una vez: la usa la pantalla y, antes de abrirla, el cobro del premio (js/raid/adaptadores/premio.js)
   const red = () => laRed || (laRed = creaRed());
   function creaRed() {
     if (!modoLocal()) return PP_RAID_RED.crea({ rpc: (n, a) => CUENTA.rpc(n, a), hay: () => typeof CUENTA !== 'undefined' && !!CUENTA.usuario });
-    const srv = PP_RAID_SERVIDOR_LOCAL_PESTANAS.crea({ reloj: Date.now, cfg: PP_CFG.raid, semilla: 448, almacen: localStorage });
+    const srv = srvLocal = PP_RAID_SERVIDOR_LOCAL_PESTANAS.crea({ reloj: Date.now, cfg: PP_CFG.raid, semilla: 448, almacen: localStorage });
     const yo = usuarioLocal();
     return PP_RAID_RED.crea({ rpc: (n, a) => srv.rpc(n, a, yo), hay: () => true });
   }
@@ -256,6 +258,20 @@ const PP_RAID_PANTALLA = (() => {
     return abre(null);
   }
 
+  // solo para probar (panel DEV, tarea 487) y solo con ?raid=local: la raid de prueba DE ESTE NAVEGADOR casi vacía y con el jefe CEO ya fuera
+  // (pop_raid_dev_jefe, que solo tiene el servidor de mentira). La raid de verdad y la de prueba del servidor no se tocan
+  async function jefe() {
+    if (!modoLocal()) return 'Solo con ?raid=local en la dirección';
+    if (R) await cierra();
+    const pero = pega();
+    if (pero) return pero;
+    red();
+    try {
+      srvLocal.llama('pop_raid_dev_jefe', {}, usuarioLocal());
+    } catch (e) { return 'No se pudo: ' + e.message; }
+    return abre('prueba');
+  }
+
   /* ---------- cada fotograma ---------- */
   // el mapa pequeño de cuando se está cerca: la zona entera y un marco blanco con lo que se ve
   function minimapa(c, v) {
@@ -327,5 +343,5 @@ const PP_RAID_PANTALLA = (() => {
     rotulos(dt);
   }
 
-  return Object.freeze({ abre, cierra, fuera, prueba, reinicia, pinta, red, local: modoLocal, abierta: () => !!R, estado: () => (R ? { cam: R.cam, resumen: R.sinc.estado(), fx: R.fx.cuenta(), humor: R.humor } : null) });
+  return Object.freeze({ abre, cierra, fuera, prueba, reinicia, jefe, pinta, red, local: modoLocal, abierta: () => !!R, estado: () => (R ? { cam: R.cam, resumen: R.sinc.estado(), fx: R.fx.cuenta(), humor: R.humor } : null) });
 })();

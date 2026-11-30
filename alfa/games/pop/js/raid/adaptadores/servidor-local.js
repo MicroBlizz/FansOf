@@ -10,6 +10,7 @@
 // · rpc(nombre, args, usuario): async, igual que CUENTA.rpc pero diciendo quién llama (sin usuario: sin_sesion). Los fallos LANZAN Error(motivo),
 //   como el servidor; un objeto que pasa del tope, o un martillazo a un jefe que no está, NO lanza: se salta solo ese objeto, va en `rechazados`
 //   ({ objeto, motivo }) y el resto de la tanda vale.
+//   Además, solo aquí, pop_raid_dev_jefe (rol alfa): la raid de prueba con casi todo reventado y el jefe ya fuera (botón DEV «Ver el jefe final», tarea 487).
 //   `llama` es lo mismo pero síncrono (lo usa servidor-local-pestanas.js). exporta()/importa(obj): el estado como JSON.
 // Depende de PP_RAID_TABLERO, PP_RAID_DEPOSITO, PP_RAID_PREMIOS, PP_RAID_SEMANA, PP_RAID_COFRES, PP_RAID_DOBLES y PP_RAID_OBJETOS.
 'use strict';
@@ -191,6 +192,18 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
       estado.raids.prueba = creaPrueba();
       return estadoRpc(u, { p_raid: 'prueba' });
     }
+    // SOLO de este servidor de mentira (no existe en el SQL): el botón DEV «Ver el jefe final» rehace la raid de prueba y le deja vivo solo un
+    // cuadrado de 8x8 en el centro de su zona (por debajo del 5 % de cfg.faseFinal), así el jefe CEO ya está fuera para pelear
+    function jefeRpc(u) {
+      pruebaRpc(u);
+      const r = estado.raids.prueba, z = cfg.prueba?.cofres?.zona || { x: 232, y: 232, lado: 48 }, c = z.lado / 2 - 4;
+      const queda = (x, y) => x >= z.x + c && x < z.x + c + 8 && y >= z.y + c && y < z.y + c + 8;
+      for (let y = z.y; y < z.y + z.lado; y++) for (let x = z.x; x < z.x + z.lado; x++) if (!queda(x, y)) T.reventar(r.tablero, x, y);
+      const v = sigVersion();
+      r.versiones.fill(v);
+      r.vivas = T.vivasPorTrozo(r.tablero);
+      return estadoRpc(u, { p_raid: 'prueba' });
+    }
     // como pop_raid_reinicia_objetos (servidor/212): mis objetos usados en esa raid, a cero (solo rol alfa)
     function reiniciaRpc(u, a) {
       if (!u) falla('sin_sesion');
@@ -199,7 +212,8 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
       jugador(r, u).objetos = O.cero();
       return estadoRpc(u, { p_raid: a.p_raid });
     }
-    const FUNCIONES = { pop_raid_estado: estadoRpc, pop_raid_tocar: tocarRpc, pop_raid_jugar: jugarRpc, pop_raid_cobrar: cobrarRpc, pop_raid_prueba: pruebaRpc, pop_raid_reinicia_objetos: reiniciaRpc };
+    const FUNCIONES = { pop_raid_estado: estadoRpc, pop_raid_tocar: tocarRpc, pop_raid_jugar: jugarRpc, pop_raid_cobrar: cobrarRpc, pop_raid_prueba: pruebaRpc, pop_raid_reinicia_objetos: reiniciaRpc,
+      pop_raid_dev_jefe: jefeRpc };
 
     function llama(nombre, args, usuario) {
       const f = FUNCIONES[nombre] || falla('rpc_desconocida');

@@ -1,8 +1,8 @@
 {
- "build": 1599,
- "hash": "605d730",
- "fecha": "2026-11-30T11:23:47Z",
- "mensaje": "Pop: las huellas del test de pedidos con la carpa de la Feria (tarea 463)",
+ "build": 1600,
+ "hash": "2674ca8",
+ "fecha": "2026-11-30T11:34:07Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-5n3jf7",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.3",

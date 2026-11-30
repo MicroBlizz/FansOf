@@ -11,7 +11,7 @@ const ppVueloFoto = () => PP_VUELO_R.foto(SAVE, Date.now(), Object.keys(PP_CFG.a
 const ppVueloQuieto = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ppVueloIco = g => (g.tipo === 'perlas' ? 'i-perla' : g.tipo === 'monedas' ? 'i-moneda' : g.tipo === 'infinitas' ? 'i-infinito' : (PP_CFG.ayudas[g.k] && PP_CFG.ayudas[g.k].icono) || 'i-' + g.k);
 const ppVueloColor = g => (g.tipo === 'infinitas' ? '#ff4a6a' : g.tipo === 'monedas' ? '#ffd64a' : '#ffd1ec');
-const ppVueloTexto = (g, n) => (g.tipo === 'infinitas' ? ppReloj(Math.max(0, SAVE.infinitas - Date.now())) : String(n));
+const ppVueloTexto = (g, n) => (g.tipo === 'infinitas' ? ppReloj(ppInfinitasQueda()) : String(n));
 // el centro y el lado de un elemento en pantalla
 function ppVueloPunto(el) { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, lado: Math.max(24, Math.min(r.width, r.height)) }; }
 /* ---------- la tienda ---------- */

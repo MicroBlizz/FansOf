@@ -161,6 +161,7 @@ function ppPintaMapa(c, t) {
   if (ppPrimerosVe('amigos')) ppPintaAvisoBuzon(c, S.corazones[0].x, yb - 6);   // regalos esperando en el buzón de corazones (js/pantalla-buzon.js)
   if (ppPrimerosVe('amigos')) ppBotonesPedirMapa(vidas, S.corazones[0].x, S.corazones[1].x - S.corazones[0].x, S.corazones[0].y);   // pedir a amigos tocando un corazón (js/pantalla-corazones.js)
   PP_BOTONES_MAPA.push({ x: S.mas.x, y: S.mas.y, r: S.mas.r, f: () => ppTienda(null, 'perlas') });
+  PP_BOTONES_MAPA.push(...PP_INFINITAS.botones(S));   // con infinitos, los corazones y su etiqueta explican qué son (js/infinitas.js, tarea 410)
   const nh = conEquipo ? ppHuecos() : 0;
   for (let k = 0; k < nh; k++) {
     const x = 270 + (k - (nh - 1) / 2) * 62, y = yb + 110, id = P.equipo[k];

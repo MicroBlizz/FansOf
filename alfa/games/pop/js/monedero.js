@@ -4,10 +4,12 @@
 // Todo vive en SAVE (no en el camino): empezar de nuevo no devuelve corazones ni quita lo comprado.
 'use strict';
 // --- corazones ---
-// pone al día los corazones según el tiempo que ha pasado (también con el juego cerrado) y dice cuántos hay
-function ppVidas() {
+// pone al día los corazones según el tiempo que ha pasado (también con el juego cerrado) y dice cuántos hay; con corazones
+// infinitos (js/ofertas.js), siempre llenos mientras duran
+function ppVidas() { return ppInfinitas() ? PP_CFG.vida : ppVidasPropias(); }
+// los corazones de siempre, sin contar los infinitos (el regalo de Lola los mira con infinitos, tarea 410)
+function ppVidasPropias() {
   const ahora = Date.now(), max = PP_CFG.vida, cada = PP_CFG.recarga;
-  if (ppInfinitas()) return max;   // corazones infinitos (js/ofertas.js): siempre llenos mientras duran
   if (SAVE.vidas >= max) { SAVE.vidaT = ahora; return SAVE.vidas; }
   if (!SAVE.vidaT || SAVE.vidaT > ahora) SAVE.vidaT = ahora;   // reloj cambiado hacia atrás: se cuenta desde ahora
   const n = Math.floor((ahora - SAVE.vidaT) / cada);
@@ -19,6 +21,8 @@ function ppFaltaVida() { return ppVidas() >= PP_CFG.vida ? 0 : Math.max(0, SAVE.
 const ppReloj = ms => { const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 // corazones infinitos: hasta cuándo (SAVE.infinitas, ms); se compran con perlas o vienen en ofertas y en el pase
 const ppInfinitas = () => (SAVE.infinitas || 0) > Date.now();
+// los ms que les quedan (0 si no hay)
+const ppInfinitasQueda = () => Math.max(0, (SAVE.infinitas || 0) - Date.now());
 function ppDaInfinitas(min) { SAVE.infinitas = Math.max(Date.now(), SAVE.infinitas || 0) + min * 60000; ppGuarda(); }
 // `guardaRacha`: la racha sigue (Racha a salvo de los compañeros, js/habilidades-niveles.js)
 function ppPierdeVida(guardaRacha = false) {
@@ -29,7 +33,7 @@ function ppPierdeVida(guardaRacha = false) {
   if (lleno) SAVE.vidaT = Date.now();   // el reloj de la recarga empieza al perder el primero
   ppGuarda();
 }
-function ppSumaVida(n) { ppVidas(); SAVE.vidas = Math.min(PP_CFG.vida, SAVE.vidas + n); ppGuarda(); }
+function ppSumaVida(n) { ppVidasPropias(); SAVE.vidas = Math.min(PP_CFG.vida, SAVE.vidas + n); ppGuarda(); }
 // los corazones que ya ha dado hoy la Caja de botín (tarea #236): solo da PP_CFG.cofreVidasDia al día; el contador se pone a cero cada día
 function ppCofreVidasHoy() { if (SAVE.cofreDia !== ppHoy()) { SAVE.cofreDia = ppHoy(); SAVE.cofreHoy = 0; } return SAVE.cofreHoy; }
 // `extra`: corazones de más al día (el Premio doble a 5 estrellas da uno más, tarea #294)

@@ -103,12 +103,15 @@ const PP_AMIGOS_REGLAS = Object.freeze((() => {
     if (!diaValido(dia)) return error('dia');
     return ok({ disponible: dia !== abiertoDia, corazones: 1, ayuda: AYUDAS_LOLA[hash(dia) % AYUDAS_LOLA.length] });
   }
-  // abrir el regalo de Lola: solo si no se abrió hoy y cabe el corazón; si no, el regalo espera entero
+  // abrir el regalo de Lola: solo si no se abrió hoy y cabe el corazón; si no, el regalo espera entero.
+  // Con corazones infinitos se abre siempre (tarea 410, reporte 86): la ayuda llega ya y el corazón se suma a los propios
+  // (`vidas`: los de siempre, sin contar los infinitos) si caben; si no, `corazones` es 0
   function lolaAbrir(dia, abiertoDia, vidas, max, infinitas) {
     const l = lola(dia, abiertoDia);
     if (!l.ok) return l;
     if (!l.disponible) return error('ya_abierto');
-    const cabe = infinitas !== true && typeof vidas === 'number' && Number.isFinite(vidas) && vidas < entero(max);
+    const cabe = typeof vidas === 'number' && Number.isFinite(vidas) && vidas < entero(max);
+    if (infinitas === true) return ok({ corazones: cabe ? 1 : 0, ayuda: l.ayuda, dia });
     return cabe ? ok({ corazones: 1, ayuda: l.ayuda, dia }) : error('lleno');
   }
   // las caras de los amigos de un mundo agrupadas por nivel (como mucho porNivel por nivel), de menor a mayor nivel

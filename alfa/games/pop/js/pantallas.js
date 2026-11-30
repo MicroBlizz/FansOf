@@ -143,7 +143,7 @@ function ppVentanaSalaHecha() {
 }
 // sin toques: se ha perdido un corazón (partida.js) y se repite el nivel o se vuelve al camino
 function ppVentanaSinToques() {
-  const t = ppAbreDerrota(tr('Pierdes un corazón; te quedan {n}.', { n: SAVE.vidas }));   // ¡Casi! y cuánto faltaba (js/pantalla-victoria.js)
+  const t = ppAbreDerrota(PP_INFINITAS.frase());   // ¡Casi! y cuánto faltaba (js/pantalla-victoria.js); con infinitos, «no pierdes ninguno» (js/infinitas.js, tarea 410)
   t.appendChild(ppBoton(tr('¡OTRA VEZ!'), 'pp-btn', ppOtraVez));
   t.appendChild(ppBoton(tr('Al camino'), 'pp-btn2 pp-volver', ppAlCamino));
 }

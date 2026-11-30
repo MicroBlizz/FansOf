@@ -98,7 +98,7 @@ function ppEscVentanaGanado(id, repetido) {
 // perdido: el compañero espera mientras sigas aquí. Reintentar cuesta lo mismo (1 corazón si pierdes); irse al camino es adiós
 function ppEscVentanaPerdido(id, base, repetido, dato) {
   const n = tr(ppSlimeDe(id).nombre), quedan = ppVidas();
-  const t = ppAbre(`<h2>${tr('¡{n} te ha ganado!', { n })}</h2><p class="pp-sub">${tr('Pierdes un corazón; te quedan {n}.', { n: quedan })}</p>`
+  const t = ppAbre(`<h2>${tr('¡{n} te ha ganado!', { n })}</h2><p class="pp-sub">${PP_INFINITAS.frase()}</p>`
     + `<p class="pp-sub">${tr('{n} sigue aquí. Si te vas al camino, se va.', { n })}</p>`);
   const b = ppBoton(quedan > 0 ? tr('REINTENTAR') : tr('CONSEGUIR CORAZONES'), 'pp-btn', () => { ppCierra(); ppEscDueloEntra(id, base, repetido, dato); });
   t.appendChild(b);

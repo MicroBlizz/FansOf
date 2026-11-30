@@ -38,17 +38,23 @@ function ppBarraPieza(c, p, mid, txt, opc) {
   else if (p.tipo === 'sep') ppBarraSeparador(c, p, mid);
   else if (p.tipo === 'mas') ppBarraMas(c, p, mid);
 }
-// la etiqueta rosa del reloj, colgando bajo los corazones (x: su borde izquierdo; y: su centro)
-function ppBarraReloj(c, x, y, esc) {
-  const txt = tr('+1 en {t}', { t: ppReloj(ppFaltaVida()) }), tam = Math.round(17 * esc);
+// la etiqueta rosa que cuelga bajo los corazones (x: su borde izquierdo; y: su centro): el reloj del siguiente corazón o, con
+// corazones infinitos, su dibujo y el tiempo que les queda, latiendo un poco (tarea 410). Devuelve su ancho y su alto
+function ppBarraReloj(c, x, y, esc, tipo) {
+  const inf = tipo === 'infinitas', txt = inf ? ppReloj(ppInfinitasQueda()) : tr('+1 en {t}', { t: ppReloj(ppFaltaVida()) });
+  const tam = Math.round(17 * esc), ico = inf ? 24 * esc : 0;
   c.font = `700 ${tam}px ${PP_FUENTE}`;
-  const w = c.measureText(txt).width + 18 * esc, h = 26 * esc;
+  const w = c.measureText(txt).width + 18 * esc + ico, h = 26 * esc, late = inf && !REDUCED ? 1 + Math.sin(Date.now() / 250) * 0.04 : 1;
+  c.save(); c.translate(x + w / 2, y); c.scale(late, late); c.translate(-x - w / 2, -y);
   c.beginPath(); c.roundRect(x, y - h / 2 + 3 * esc, w, h, h / 2); c.fillStyle = PP_BARRA_TINTA.relojBorde; c.fill();
   c.beginPath(); c.roundRect(x, y - h / 2, w, h, h / 2); c.fillStyle = PP_BARRA_TINTA.reloj; c.fill(); c.lineWidth = 3 * esc; c.strokeStyle = '#fff'; c.stroke();
-  c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, x + w / 2, y + 1);
+  if (inf) ppDibujaEn(c, 'i-infinito', x + 5 * esc + ico / 2, y, ico + 4 * esc, true);
+  c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, x + (w + ico) / 2, y + 1);
+  c.restore();
+  return { w, h };
 }
 // La barra de `pantalla` ('camino', 'nivel', 'memoria') centrada en (cx, cy). opc: { dano, maximo }.
-// Devuelve dónde quedó cada cosa, en coordenadas del lienzo: { corazones: [{x, y, r}], monedas: {x, y}, perlas: {x, y}, mas: {x, y, r}, reloj: {x, y}, abajo }
+// Devuelve dónde quedó cada cosa, en coordenadas del lienzo: { corazones: [{x, y, r}], monedas: {x, y}, perlas: {x, y}, mas: {x, y, r}, reloj: {x, y, w, h, tipo}, abajo }
 function ppBarraRecursos(c, pantalla, cx, cy, opc = {}) {
   const R = PP_BARRA_REGLAS, txt = { monedas: R.cifra(SAVE.monedas), perlas: R.cifra(SAVE.perlas || 0) };
   c.font = ppBarraFuente();
@@ -61,7 +67,7 @@ function ppBarraRecursos(c, pantalla, cx, cy, opc = {}) {
   for (const p of L.piezas) ppBarraPieza(c, p, mid, txt, opc);
   c.restore();
   const S = ppBarraSitios(L, x0, y0);
-  if (S.reloj) ppBarraReloj(c, S.reloj.x, S.reloj.y, L.esc);
+  if (S.reloj) Object.assign(S.reloj, ppBarraReloj(c, S.reloj.x, S.reloj.y, L.esc, S.reloj.tipo));
   return S;
 }
 // dónde quedó cada pieza (para los toques y para lo que vuela hasta la barra) y, si falta algún corazón, dónde cuelga el reloj
@@ -73,7 +79,8 @@ function ppBarraSitios(L, x0, y0) {
     else if (p.tipo !== 'sep') S[p.tipo] = { x: en(p.x + PP_BARRA_REGLAS.MEDIDAS.icono / 2), y: cy };
   }
   const cor = L.piezas.find(p => p.tipo === 'corazones');
-  if (cor && PP_BARRA_REGLAS.conReloj(ppVidas(), PP_CFG.vida, ppInfinitas())) { S.reloj = { x: en(cor.x - 4), y: y0 + (L.alto + 4) * e }; S.abajo += 18 * e; }
+  const tipo = cor ? PP_BARRA_REGLAS.etiqueta(ppVidas(), PP_CFG.vida, ppInfinitas()) : null;
+  if (tipo) { S.reloj = { x: en(cor.x - 4), y: y0 + (L.alto + 4) * e, tipo }; S.abajo += 18 * e; }
   return S;
 }
 

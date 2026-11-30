@@ -18,11 +18,13 @@ function ppPaseEscaparate(P, tema) {
   const d = document.createElement('div'); d.className = 'pp-pase-hero';
   const vitrina = k => {
     const p = ppPremioPaseCon(k, true);   // sin el flag companeros, el del 60 son solo perlas: no es de este mes y no se luce
-    return p.bandeja || p.companero ? `<div class="pp-pase-vitrina">${ppPremioCandyHtml(p, 58)}${ppPaseSoloHtml()}</div>` : '';
+    return p.bandeja || p.companero ? `<div class="pp-pase-vitrina">${ppPremioCandyHtml(p, 58)}</div>` : '';
   };
+  // un solo «SOLO ESTE MES» bajo las dos cajas, que van a la misma altura y no caben dos letreros (tarea 484)
+  const vitrinas = ppPaseExclusivos().map(vitrina).join('');
   d.innerHTML = `<div class="pp-pase-hero-txt"><p class="pp-pase-tema">${tr('Pase de Pop')}</p><h2>${tr(tema.nombre)}</h2>
     <span class="pp-pase-dias">${tr('quedan {d} días', { d: ppPaseDias() })}</span></div>
-    <div class="pp-pase-vitrinas">${ppPaseExclusivos().map(vitrina).join('')}</div>`;
+    <div class="pp-pase-vitrinas">${vitrinas}${vitrinas ? ppPaseSoloHtml() : ''}</div>`;
   d.appendChild(ppPaseCompraZona(P));
   return d;
 }

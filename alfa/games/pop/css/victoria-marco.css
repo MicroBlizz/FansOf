@@ -35,8 +35,11 @@
    esquinas (164 px de la imagen de 512, con sus muñequitos) sin deformar y los bordes estirados; el centro no se pinta. Sale un poco por fuera
    del panel, por debajo de lo que hay dentro (z-index -1 en el panel, que hace capa), y el panel deja sitio para la banda y los
    muñequitos de las esquinas. Con él, fuera el marco de código (borde, remate y adornos) */
-.pp-vic-marco-img { position: absolute; inset: -14px; z-index: -1; pointer-events: none; border: 84px solid transparent;
-  border-image-slice: 164; border-image-width: 84px; border-image-repeat: stretch; }
-.pp-vic-panel.pp-vic-pintado { padding: 46px 30px 42px; box-shadow: none; }
-.pp-vic-justa .pp-vic-panel.pp-vic-pintado { padding: 42px 28px 38px; }
+/* los lados se REPITEN (round), no se estiran (tarea 475, Pepins 30-11-2026: «se ven feos y estirados»): estirados, las hojas o la nata
+   de la banda salían deformadas en un panel mucho más alto que el dibujo. Y las esquinas van a 112 px (antes 84), para que se vean
+   los muñequitos */
+.pp-vic-marco-img { position: absolute; inset: -20px; z-index: -1; pointer-events: none; border: 112px solid transparent;
+  border-image-slice: 164; border-image-width: 112px; border-image-repeat: round; }
+.pp-vic-panel.pp-vic-pintado { padding: 58px 40px 54px; box-shadow: none; }
+.pp-vic-justa .pp-vic-panel.pp-vic-pintado { padding: 52px 36px 48px; }
 .pp-vic-pintado::after, .pp-vic-pintado .pp-vic-adorno { display: none; }

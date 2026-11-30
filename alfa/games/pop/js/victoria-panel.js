@@ -7,12 +7,13 @@ const PP_VIC_VUELO = Object.freeze({ monedas: 8, dura: 650, cada: 70, espera: 15
 /* ---------- el fondo ---------- */
 // el velo toma los colores de un fondo de la nota, al azar (PP_VICTORIA.fondo); sin toques, tonos fríos
 // `mundo`: el fondo del mundo del nivel (PP_MUNDOS[m].fondo), para el que tiene uno propio (el Espacio, tarea 467)
-function ppVicFondo(estrellas, mundo) { return ppVicFondoPon(PP_VICTORIA.fondo(estrellas, Math.random(), mundo)); }
+function ppVicFondo(estrellas, mundo) { return ppVicFondoPon(PP_VICTORIA.fondo(estrellas, Math.random(), mundo, ppVicMarcosPintados())); }   // los fondos claros de mundo, solo con los marcos pintados (js/victoria-marco.js)
 function ppVicFondoPon(f) {
   const m = $pp('#pp-modal');
   if (!f) return f;
   const forma = f.lineal ? 'linear-gradient(180deg' : 'radial-gradient(circle at 50% 28%';
   m.style.setProperty('--vic-fondo', `${forma}, ${f.c1}, ${f.c2} 85%)`); m.style.setProperty('--vic-panel', f.panel);
+  if (f.tinta) m.style.setProperty('--vic-tinta', f.tinta); else m.style.removeProperty('--vic-tinta');   // sobre un panel claro, el texto en el color oscuro del mundo (css/victoria.css, tarea 475)
   return f;
 }
 /* ---------- la barra de arriba ---------- */

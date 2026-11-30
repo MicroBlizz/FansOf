@@ -33,6 +33,12 @@
   animation: pp-salta 0.45s 1.3s ease-out both; }
 .pp-gana .pp-vic-panel { background: var(--vic-panel, rgba(196, 40, 120, 0.3)); }
 .pp-vic-panel .pp-vic-frase, .pp-vic-panel .pp-sub { color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25); font-weight: 700; }
+/* sobre el panel claro de un mundo (--vic-tinta, que pone ppVicFondoPon; tarea 475) el blanco no se lee: la frase, en el color oscuro del
+   mundo y sin sombra, y las monedas en ese color con el canto blanco */
+#pp-modal[style*="--vic-tinta"] .pp-vic-panel .pp-vic-frase, #pp-modal[style*="--vic-tinta"] .pp-vic-panel .pp-sub,
+#pp-modal[style*="--vic-tinta"] .pp-vic-nivel, #pp-modal[style*="--vic-tinta"] .pp-gana .pp-sub,
+#pp-modal[style*="--vic-tinta"] .pp-vic-panel .pp-feria, #pp-modal[style*="--vic-tinta"] .pp-vic-panel .pp-premios { color: var(--vic-tinta); text-shadow: none; }
+#pp-modal[style*="--vic-tinta"] .pp-vic-panel .pp-vic-premio { color: var(--vic-tinta); -webkit-text-stroke: 2px #fff; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.12); }
 .pp-vic-panel .pp-vic-premio { color: #fff; -webkit-text-stroke: 2px #c27a00; paint-order: stroke fill; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.2); }
 .pp-vic-panel .pp-feria, .pp-vic-panel .pp-premios { color: #fff; }
 /* «A por 3 estrellas», pequeño dentro del panel */

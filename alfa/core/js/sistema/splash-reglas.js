@@ -1,5 +1,5 @@
 // Fans Of · SPLASH · las reglas de la pantalla de carga, como funciones puras (sin DOM, sin reloj): cuándo sale, cuándo se va, adónde va
-// la barra, qué aviso enseña y qué logo de temporada lleva. splash.js las usa para pintar; tests/core/splash.test.mjs las prueba. Guía: docs/guia/core/splash.md. ADR 091.
+// la barra, qué aviso enseña y qué logo de temporada lleva (estación y hemisferio). splash.js las usa para pintar; tests/core/splash.test.mjs las prueba. Guía: docs/guia/core/splash.md. ADR 091.
 'use strict';
 const SPLASH_REGLAS = (() => {
   const TRAMO_ARCHIVOS = 0.7, TRAMO_LOAD = 0.9;   // los archivos que pide nucleo.js llenan hasta el 70 %; el load lleva al 90 %; listo() al 100 %
@@ -47,14 +47,36 @@ const SPLASH_REGLAS = (() => {
     return ms >= TARDA_MS ? 'tarda' : null;
   }
 
-  // el logo de temporada según la fecha (mes 0 = enero … 11 = diciembre; dia del mes): durante el invierno oficial del hemisferio norte,
-  // del 21 de diciembre al 20 de marzo (los solsticios y equinoccios caen en esos días o uno antes o después), el FOG nevado;
-  // el resto del año, el de siempre (null)
-  function temporada(mes, dia) {
-    const invierno = (mes === 11 && dia >= 21) || mes === 0 || mes === 1 || (mes === 2 && dia <= 20);
-    return invierno ? 'invierno' : null;
+  // EL LOGO DE TEMPORADA (ADR 252): la estación del año según la fecha y el hemisferio, que se adivina por la zona horaria del dispositivo.
+  // Las estaciones van del día 21 de marzo, junio, septiembre y diciembre al 20 del tercer mes (equinoccios y solsticios aproximados).
+  const ESTACIONES = ['invierno', 'primavera', 'verano', 'otono'];   // en el norte: la 0 empieza el 21-12, la 1 el 21-03, la 2 el 21-06 y la 3 el 21-09
+  // zonas horarias del hemisferio sur: las que empiezan por uno de estos prefijos o están en la lista. Las del ecuador (Quito, Bogotá,
+  // Nairobi, Singapur…) se quedan con el norte. Una zona desconocida o vacía, también.
+  const SUR_PREFIJOS = ['Australia/', 'Antarctica/', 'America/Argentina/'];
+  const SUR = new Set(['America/Santiago', 'America/Punta_Arenas', 'America/Montevideo', 'America/Asuncion', 'America/Buenos_Aires',
+    'America/Cordoba', 'America/Mendoza', 'America/Catamarca', 'America/Jujuy', 'America/Rosario', 'America/La_Paz', 'America/Lima',
+    'America/Sao_Paulo', 'America/Rio_Branco', 'America/Porto_Velho', 'America/Cuiaba', 'America/Campo_Grande', 'America/Bahia',
+    'America/Recife', 'America/Maceio', 'America/Fortaleza', 'America/Araguaina', 'America/Noronha', 'America/Manaus', 'America/Eirunepe',
+    'America/Santarem', 'Pacific/Auckland', 'Pacific/Chatham', 'Pacific/Fiji', 'Pacific/Tongatapu', 'Pacific/Apia', 'Pacific/Noumea',
+    'Pacific/Efate', 'Pacific/Port_Moresby', 'Pacific/Guadalcanal', 'Pacific/Tahiti', 'Pacific/Pago_Pago', 'Pacific/Rarotonga',
+    'Pacific/Easter', 'Pacific/Norfolk', 'Pacific/Niue', 'Pacific/Wallis', 'Pacific/Funafuti', 'Pacific/Marquesas', 'Pacific/Gambier',
+    'Africa/Johannesburg', 'Africa/Maputo', 'Africa/Harare', 'Africa/Lusaka', 'Africa/Windhoek', 'Africa/Gaborone', 'Africa/Maseru',
+    'Africa/Mbabane', 'Africa/Blantyre', 'Africa/Lubumbashi', 'Africa/Luanda', 'Africa/Kinshasa', 'Africa/Dar_es_Salaam', 'Africa/Kigali',
+    'Africa/Bujumbura', 'Indian/Antananarivo', 'Indian/Mauritius', 'Indian/Reunion', 'Indian/Mayotte', 'Indian/Comoro', 'Indian/Mahe',
+    'Indian/Cocos', 'Indian/Christmas', 'Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura', 'Asia/Dili', 'Atlantic/St_Helena',
+    'Atlantic/Stanley', 'Atlantic/South_Georgia']);
+
+  // ¿hemisferio sur? por el nombre de la zona horaria (Intl), sin permisos, red ni nada guardado
+  function alSur(zona) { const z = String(zona || ''); return SUR.has(z) || SUR_PREFIJOS.some((p) => z.startsWith(p)); }
+
+  // la estación (mes 0 = enero … 11 = diciembre; dia del mes; zona horaria): 'invierno', 'primavera', 'verano' u 'otono'. En el sur, la opuesta.
+  function temporada(mes, dia, zona) {
+    const trimestre = Math.floor(((mes + 1) % 12) / 3);   // dic-feb 0, mar-may 1, jun-ago 2, sep-nov 3
+    const empezada = mes % 3 !== 2 || dia >= 21;          // el tercer mes (mar, jun, sep, dic) cambia el 21
+    const norte = (empezada ? trimestre : trimestre + 3) % 4;
+    return ESTACIONES[(alSur(zona) ? norte + 2 : norte) % 4];
   }
 
-  return Object.freeze({ enJuego, sale, seVa, real, tope, avanza, aviso, temporada, TRAMO_ARCHIVOS, TRAMO_LOAD, TARDA_MS });
+  return Object.freeze({ enJuego, sale, seVa, real, tope, avanza, aviso, temporada, alSur, TRAMO_ARCHIVOS, TRAMO_LOAD, TARDA_MS });
 })();
 if (typeof module !== 'undefined') module.exports = SPLASH_REGLAS;

@@ -6,7 +6,8 @@
 const PP_VIC_VUELO = Object.freeze({ monedas: 8, dura: 650, cada: 70, espera: 1500 });   // cuántas monedas vuelan y cuándo (ms)
 /* ---------- el fondo ---------- */
 // el velo toma los colores de un fondo de la nota, al azar (PP_VICTORIA.fondo); sin toques, tonos fríos
-function ppVicFondo(estrellas) { return ppVicFondoPon(PP_VICTORIA.fondo(estrellas, Math.random())); }
+// `mundo`: el fondo del mundo del nivel (PP_MUNDOS[m].fondo), para el que tiene uno propio (el Espacio, tarea 467)
+function ppVicFondo(estrellas, mundo) { return ppVicFondoPon(PP_VICTORIA.fondo(estrellas, Math.random(), mundo)); }
 function ppVicFondoPon(f) {
   const m = $pp('#pp-modal');
   if (!f) return f;

@@ -12,6 +12,7 @@ IDIOMA.add({
   "Tienes {n} {tk}. Faltan {f} para el siguiente premio.": "You have {n} {tk}. {f} more for the next prize.",
   "¡Feria completa!": "Fair complete!",
   "Toca las paradas verdes para recoger.": "Tap the green stops to collect.",
+  "¡Recoge!": "Collect!",
   "¡Cofre gordo!": "Big chest!",
   "Ha salido:": "You got:",
   "La feria vuelve el viernes": "The fair is back on Friday",

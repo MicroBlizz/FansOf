@@ -89,7 +89,7 @@ function ppVictoriaAnima(t, T) {
 function ppAbreVictoria(extra = '', ancha = false, titulo, opc = {}) {
   const T = PP_P.T, t = ppAbre(ppVictoriaHtml(T, titulo) + extra, ancha);
   const ganado = T.premio ? (T.premio.monedas || 0) * (T.doblado ? 2 : 1) : 0;
-  if (!T.vicVista) T.vicFondo = ppVicFondo(T.estrellas);   // el mismo fondo al volver de la tienda
+  if (!T.vicVista) T.vicFondo = ppVicFondo(T.estrellas, ppVicMundoFondo(T));   // el mismo fondo al volver de la tienda
   else ppVicFondoPon(T.vicFondo);
   ppVicBarra(T.vicVista ? SAVE.monedas : SAVE.monedas - ganado);   // la barra de arriba, nítida (js/victoria-panel.js)
   ppVicMarcoPon(t.querySelector('.pp-vic-panel'), T);   // el marco del mundo (js/victoria-marco.js)

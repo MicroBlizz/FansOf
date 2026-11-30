@@ -19,6 +19,11 @@ const PP_VIC_MARCOS = Object.freeze({
   'fondo-sakura': pvMarco('#ffb0cf', '#e06a9a', 'petalos', ['f-farolillo', 'f-sakura', 'f-dango']),
   'fondo-espacio': pvMarco('#6f7cf0', '#3a44b8', 'estrellas', ['f-planeta', 'f-cohetito', 'f-luna']),
 });
+// el fondo del mundo del nivel `T` (PP_MUNDOS[m].fondo; null si no es un nivel de un mundo): con él se elige el fondo de la victoria
+function ppVicMundoFondo(T) {
+  const M = T && T.d && PP_MUNDOS[T.d.mundo];
+  return M ? M.fondo : null;
+}
 // el marco del nivel `T` (null si no es un nivel de un mundo: entonces el panel lleva el borde blanco de siempre)
 function ppVicMarcoDe(T) {
   const M = T && T.d && PP_MUNDOS[T.d.mundo];

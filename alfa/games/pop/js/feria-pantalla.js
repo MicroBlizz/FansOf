@@ -64,12 +64,15 @@ function ppFeriaRelojCorto(ms) {
   if (d) return tr('{d}d {h}h', { d, h });
   return h ? tr('{h}h {m}m', { h, m }) : tr('{m}m', { m });
 }
+// el icono del botón: la carpa de feria (tarea 463, Pepins 30-11-2026; antes un ticket que, cerrada, salía gris). Con el dibujo
+// de Yoshi cargado (i-feria), ese; si no, la carpa de código (css/feria.css)
+const ppFeriaCarpaHtml = () => (PP_IMG['i-feria'] ? ppIcono('i-feria', 58) : '<span class="pp-feria-carpa"></span>');
 function ppFeriaBotonLateral(L) {
   const v = ppFeriaAlDia(), E = SAVE.feria.estado;
   const aviso = v.abierta && PP_FERIA.pendientes(E).length > 0;
   const b = document.createElement('button'); b.type = 'button';
   b.className = 'pp-lado pp-lado-feria' + (v.abierta ? '' : ' pp-apagado') + (aviso ? ' pp-aviso' : '');
-  b.innerHTML = `${ppTicketHtml(true)}<b>${v.abierta ? ppFeriaRelojCorto(v.cierraEn) : tr('Vie')}</b>`;
+  b.innerHTML = `${ppFeriaCarpaHtml()}<b>${v.abierta ? ppFeriaRelojCorto(v.cierraEn) : tr('Vie')}</b>`;
   b.onclick = () => { play('select'); if (v.abierta) ppVentanaFeria(); else ppVentanaFeriaCerrada(); };
   L.appendChild(b);
 }
@@ -104,8 +107,8 @@ function ppFeriaIcono(p, px) {
 function ppFeriaCamino(E) {
   const caja = document.createElement('div'); caja.className = 'pp-feria';
   const d = PP_FERIA_PUNTOS.map(([x, y], k) => `${k ? 'L' : 'M'}${x} ${y}`).join(' ');
-  caja.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${d}" class="pp-feria-via"/><path d="${d}" class="pp-feria-raya"/></svg>`;
   const alcanzados = PP_FERIA.tramo(E.tickets);
+  caja.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${d}" class="pp-feria-via"/><path d="${d}" class="pp-feria-raya"/>${ppFeriaHecho(E, alcanzados)}</svg>`;
   PP_FERIA.TRAMOS.forEach((T, k) => caja.appendChild(ppFeriaParada(E, T, k, alcanzados)));
   caja.appendChild(ppFeriaLola(E, alcanzados));
   return caja;
@@ -115,17 +118,28 @@ function ppFeriaParada(E, T, k, alcanzados) {
   const p = document.createElement('div');
   p.className = 'pp-parada' + (T.premio.cofre ? ' pp-parada-cofre' : '') + (k < alcanzados ? ' pp-alcanzado' : '') + (listo ? ' pp-listo' : '') + (cogido ? ' pp-cogido' : '');
   p.style.left = PP_FERIA_PUNTOS[k][0] + '%'; p.style.top = `calc(${PP_FERIA_PUNTOS[k][1]}% - 22px)`;
-  p.innerHTML = `<div class="pp-bola">${ppFeriaIcono(T.premio, 30)}</div><small>${T.tk}</small>`;
+  p.innerHTML = `${listo ? `<b class="pp-parada-recoge">${tr('¡Recoge!')}</b>` : ''}<div class="pp-bola">${ppFeriaIcono(T.premio, 30)}</div><small>${T.tk}</small>`;
   if (listo) p.onclick = () => ppFeriaRecoge(k);
   return p;
 }
-// Lola, entre la última parada alcanzada y la siguiente, según los tickets
-function ppFeriaLola(E, n) {
+// dónde va Lola (en % de la caja): entre la última parada alcanzada (`n` alcanzadas) y la siguiente, según los tickets
+function ppFeriaPuntoLola(E, n) {
   const P = PP_FERIA_PUNTOS, T = PP_FERIA.TRAMOS, a = n ? P[n - 1] : [8, 100], b = P[Math.min(n, P.length - 1)];
   const de = n ? T[n - 1].tk : 0, hasta = n < T.length ? T[n].tk : de, r = hasta > de ? (E.tickets - de) / (hasta - de) : 0;
+  return [a[0] + (b[0] - a[0]) * r, a[1] + (b[1] - a[1]) * r];
+}
+// el camino ya andado, pintado de rosa fuerte desde la primera parada hasta Lola (tarea 463); sin paradas alcanzadas, nada
+function ppFeriaHecho(E, n) {
+  if (!n) return '';
+  const puntos = [...PP_FERIA_PUNTOS.slice(0, n), ppFeriaPuntoLola(E, n)];
+  return `<path d="${puntos.map(([x, y], k) => `${k ? 'L' : 'M'}${x} ${y}`).join(' ')}" class="pp-feria-hecho"/>`;
+}
+// Lola, marcando por dónde vas
+function ppFeriaLola(E, n) {
+  const [x, y] = ppFeriaPuntoLola(E, n);
   const yo = document.createElement('div'); yo.className = 'pp-feria-yo';
   yo.appendChild(ppMiniatura('sl-lola', 46));
-  yo.style.left = (a[0] + (b[0] - a[0]) * r) + '%'; yo.style.top = (a[1] + (b[1] - a[1]) * r) + '%';
+  yo.style.left = x + '%'; yo.style.top = y + '%';
   return yo;
 }
 function ppFeriaRecoge(k) {

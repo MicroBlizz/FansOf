@@ -6,8 +6,11 @@
 // la hora del móvil; en la alfa o en localhost, el panel DEV la puede mover (SAVE.devFeria, en ms) sin tocar el dominio
 const ppFeriaAhora = () => new Date(Date.now() + (ppEsPruebas() ? SAVE.devFeria || 0 : 0));
 // las paradas del camino de feria (en % de la caja), de abajo arriba
+const PP_FERIA_SUBE_MS = 1100;   // lo que tarda el globo recogido en irse al cielo (css/feria.css, pp-sube)
 const PP_FERIA_PUNTOS = [[20, 92], [50, 88], [80, 80], [70, 64], [40, 58], [18, 46], [42, 34], [74, 28], [58, 13], [26, 6]];
-const ppTicketHtml = (grande = false) => `<span class="pp-tk${grande ? ' pp-tk-grande' : ''}"></span>`;
+// el ticket: el de Yoshi (fe-ticket, tarea 485) o, sin él, el vale dorado de código (css/feria.css)
+const ppTicketHtml = (grande = false) => (ppTieneImg('fe-ticket') ? `<img class="pp-tk pp-tk-arte${grande ? ' pp-tk-grande' : ''}" src="img-liso/fe-ticket.png" alt="">`
+  : `<span class="pp-tk${grande ? ' pp-tk-grande' : ''}"></span>`);
 
 /* ---------- el estado al día ---------- */
 // pone SAVE.feria al día con la hora de ahora y entrega solo lo que quedara sin recoger de un finde que ya acabó. Primero el estado
@@ -85,7 +88,10 @@ function ppVentanaFeria() {
   const t = ppAbre(`<h2>${tr('Feria del finde')}</h2>
     <span class="pp-feria-reloj">${ultima ? tr('¡Última hora! Acaba en {t}', { t: ppFeriaRelojCorto(v.cierraEn) }) : tr('Acaba en {t}', { t: ppFeriaRelojCorto(v.cierraEn) })}</span>
     <p class="pp-sub">${tr('Tickets {tk}: 1 por nivel, 2 con 3 estrellas, 3 por jefe.', { tk: ppTicketHtml() })}</p>`, true);
-  t.appendChild(ppFeriaCamino(E));
+  t.classList.add('pp-ventana-feria');   // la ventana entera con cielo de feria (tarea 485, css/feria.css)
+  const camino = ppFeriaCamino(E);
+  t.appendChild(camino);
+  PP_FERIA_LIENZO.pon(camino);   // confeti al tocar (js/feria-fiesta-lienzo.js)
   t.insertAdjacentHTML('beforeend', `<p class="pp-sub">${ppFeriaFaltan(E)}</p>`);
   ppBotonVolver(t, () => { ppCierra(); ppPintaLateral(); }, { tema: 'feria' });
 }
@@ -93,7 +99,7 @@ function ppVentanaFeria() {
 function ppFeriaFaltan(E) {
   const sig = PP_FERIA.siguiente(E.tickets);
   const txt = sig ? tr('Tienes {n} {tk}. Faltan {f} para el siguiente premio.', { n: E.tickets, tk: ppTicketHtml(), f: sig.faltan }) : tr('¡Feria completa!');
-  return txt + (PP_FERIA.pendientes(E).length ? ` <b>${tr('Toca las paradas verdes para recoger.')}</b>` : '');
+  return txt + (PP_FERIA.pendientes(E).length ? ` <b>${tr('Toca los globos que brillan para recoger.')}</b>` : '');
 }
 // el icono de una parada: el cofre, la moneda, el infinito o la primera ayuda
 function ppFeriaIcono(p, px) {
@@ -104,11 +110,17 @@ function ppFeriaIcono(p, px) {
   if (p.infinitas) return ppIcono('i-infinito', px, '#ff4a6a');
   return ppIcono('i-' + Object.keys(p.ayudas)[0], px, '#ffd1ec');
 }
+// un globo de color (fe-globo-<color>, de Yoshi) o, sin el dibujo, el de código (css/feria.css)
+const ppFeriaGloboHtml = color => (ppTieneImg('fe-globo-' + color) ? `<img class="pp-globo" src="img-liso/fe-globo-${color}.png" alt="">`
+  : `<i class="pp-globo pp-globo-${color}"></i>`);
+// los globitos de adorno que suben al cielo por detrás del camino (tarea 485); el azar es solo adorno
+const ppFeriaGlobitosHtml = () => `<div class="pp-feria-cielo" aria-hidden="true">${PP_FERIA_FIESTA.globitos(5, Math.random).map(g => `<span class="pp-feria-globito" `
+  + `style="left:${g.izq}%;width:${g.tam}px;animation-duration:${g.sube}s;animation-delay:${g.retraso}s">${ppFeriaGloboHtml(g.color)}</span>`).join('')}</div>`;
 function ppFeriaCamino(E) {
   const caja = document.createElement('div'); caja.className = 'pp-feria';
   const d = PP_FERIA_PUNTOS.map(([x, y], k) => `${k ? 'L' : 'M'}${x} ${y}`).join(' ');
   const alcanzados = PP_FERIA.tramo(E.tickets);
-  caja.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${d}" class="pp-feria-via"/><path d="${d}" class="pp-feria-raya"/>${ppFeriaHecho(E, alcanzados)}</svg>`;
+  caja.innerHTML = `${ppFeriaGlobitosHtml()}<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${d}" class="pp-feria-via"/><path d="${d}" class="pp-feria-raya"/>${ppFeriaHecho(E, alcanzados)}</svg>`;
   PP_FERIA.TRAMOS.forEach((T, k) => caja.appendChild(ppFeriaParada(E, T, k, alcanzados)));
   caja.appendChild(ppFeriaLola(E, alcanzados));
   return caja;
@@ -118,8 +130,10 @@ function ppFeriaParada(E, T, k, alcanzados) {
   const p = document.createElement('div');
   p.className = 'pp-parada' + (T.premio.cofre ? ' pp-parada-cofre' : '') + (k < alcanzados ? ' pp-alcanzado' : '') + (listo ? ' pp-listo' : '') + (cogido ? ' pp-cogido' : '');
   p.style.left = PP_FERIA_PUNTOS[k][0] + '%'; p.style.top = `calc(${PP_FERIA_PUNTOS[k][1]}% - 22px)`;
-  p.innerHTML = `${listo ? `<b class="pp-parada-recoge">${tr('¡Recoge!')}</b>` : ''}<div class="pp-bola">${ppFeriaIcono(T.premio, 30)}</div><small>${T.tk}</small>`;
-  if (listo) p.onclick = () => ppFeriaRecoge(k);
+  // cada parada cuelga de un globo de color (tarea 485); el de la recogida ya subió al cielo y deja su ficha dorada
+  const globo = cogido ? '' : ppFeriaGloboHtml(PP_FERIA_FIESTA.globo(k));
+  p.innerHTML = `${listo ? `<b class="pp-parada-recoge">${tr('¡Recoge!')}</b>` : ''}<div class="pp-bola">${globo}<span class="pp-premio-ico">${ppFeriaIcono(T.premio, 30)}</span></div><small>${T.tk}</small>`;
+  if (listo) p.onclick = () => ppFeriaRecoge(k, p);
   return p;
 }
 // dónde va Lola (en % de la caja): entre la última parada alcanzada (`n` alcanzadas) y la siguiente, según los tickets
@@ -142,13 +156,20 @@ function ppFeriaLola(E, n) {
   yo.style.left = x + '%'; yo.style.top = y + '%';
   return yo;
 }
-function ppFeriaRecoge(k) {
+// recoger la parada k: el premio va a la cuenta al momento; si se tocó en la ventana (`el`), su globo sube al cielo con un
+// estallido de confeti y, al rato, se sigue (el cofre, o el camino de nuevo), salvo que ya se haya cerrado la ventana
+function ppFeriaRecoge(k, el) {
   const r = PP_FERIA.coge(SAVE.feria.estado, k);
   if (!r.ok) return;
   SAVE.feria.estado = r.estado;
   const dado = ppFeriaDa(r.premio);
   play('ppPremio'); ppPintaLateral(); ppBarraAyudas();
-  if (r.premio.cofre) ppVentanaFeriaCofre(r.premio.cofre, dado); else ppVentanaFeria();
+  const sigue = () => (r.premio.cofre ? ppVentanaFeriaCofre(r.premio.cofre, dado) : ppVentanaFeria());
+  if (!el) { sigue(); return; }
+  el.classList.add('pp-suelta');
+  el.parentNode.querySelectorAll('.pp-listo').forEach(x => { x.onclick = null; });   // mientras sube, nada más se recoge (si no, se perdía un cofre)
+  PP_FERIA_LIENZO.estallaEn(el, 40);
+  setTimeout(() => { if (el.isConnected) sigue(); }, PP_FERIA_SUBE_MS);
 }
 function ppVentanaFeriaCofre(cual, dado) {
   const gordo = cual === 'gordo';

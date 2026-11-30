@@ -11,7 +11,7 @@ IDIOMA.add({
   "Tickets {tk}: 1 por nivel, 2 con 3 estrellas, 3 por jefe.": "Tickets {tk}: 1 per level, 2 with 3 stars, 3 per boss.",
   "Tienes {n} {tk}. Faltan {f} para el siguiente premio.": "You have {n} {tk}. {f} more for the next prize.",
   "¡Feria completa!": "Fair complete!",
-  "Toca las paradas verdes para recoger.": "Tap the green stops to collect.",
+  "Toca los globos que brillan para recoger.": "Tap the shining balloons to collect.",
   "¡Recoge!": "Collect!",
   "¡Cofre gordo!": "Big chest!",
   "Ha salido:": "You got:",

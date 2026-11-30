@@ -88,7 +88,14 @@
 .pp-tarjeta .pp-vic h2 { position: relative; margin: 0; font-size: 64px; color: #ffb21e; -webkit-text-stroke: 3px #fff; paint-order: stroke fill;
   text-shadow: 0 5px 0 #c27a00, 0 10px 0 rgba(194, 122, 0, 0.25); animation: pp-salta 0.5s 1.15s ease-out both; }
 .pp-gana-3 .pp-vic h2 { animation: pp-salta 0.5s 1.15s ease-out both, pp-vic-dora 1.6s 1.7s ease-in-out infinite; }
-@keyframes pp-vic-dora { 0%, 100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(255, 240, 150, 0)); } 50% { transform: scale(1.06); filter: drop-shadow(0 0 14px rgba(255, 240, 150, 1)); } }
+@keyframes pp-vic-dora { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+/* el resplandor dorado de la palabra con 3 estrellas (tarea 473): antes era un filter: drop-shadow animado en el propio título y el
+   móvil lo volvía a difuminar en cada fotograma. Ahora es una copia de la palabra (data-brillo, js/pantalla-victoria.js) que solo es
+   sombra, pintada una vez detrás del texto, y lo que late es su transparencia */
+.pp-gana-3 .pp-vic h2[data-brillo]::after { content: attr(data-brillo); position: absolute; inset: 0; z-index: -1; pointer-events: none; color: transparent;
+  -webkit-text-stroke: 3px transparent; text-shadow: 0 0 28px rgba(255, 240, 150, 1), 0 0 14px rgba(255, 240, 150, 0.9); opacity: 0;
+  animation: pp-vic-resplandor 1.6s 1.7s ease-in-out infinite; }
+@keyframes pp-vic-resplandor { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 .pp-tarjeta .pp-vic-genial h2 { color: #ff6eb5; text-shadow: 0 5px 0 #c43a84, 0 10px 0 rgba(196, 58, 132, 0.25); }
 .pp-tarjeta .pp-vic-superado h2 { color: #4aa8f0; text-shadow: 0 5px 0 #1f6fb8, 0 10px 0 rgba(47, 111, 192, 0.25); }
 .pp-tarjeta .pp-vic-casi h2 { font-size: 56px; color: #5ab4e8; text-shadow: 0 5px 0 #2c6aa8, 0 10px 0 rgba(44, 106, 168, 0.2); animation-delay: 0.3s; }   /* tonos fríos (tarea #157) */
@@ -110,21 +117,26 @@
 .pp-vic-premio-fila { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
 .pp-vic-premio { position: relative; font-size: 42px; animation: none; }
 .pp-vic-cuenta { display: inline-block; min-width: 2ch; text-align: left; }
-.pp-tarjeta .pp-vic-doble { width: min(100%, 330px); min-width: 0; gap: 8px; font-size: 26px; padding: 12px 18px 13px; overflow: hidden;
-  animation: pp-vic-late 1.4s 2.2s ease-in-out infinite, pp-vic-halo 1.4s 2.2s ease-in-out infinite; }
+.pp-tarjeta .pp-vic-doble { width: min(100%, 330px); min-width: 0; gap: 8px; font-size: 26px; padding: 12px 18px 13px;
+  animation: pp-vic-late 1.4s 2.2s ease-in-out infinite; }
 .pp-vic-x2 { position: relative; z-index: 1; margin-right: 8px; padding: 1px 8px; border-radius: 10px; background: #fff; color: #b8236a; -webkit-text-stroke: 0; text-shadow: none; font-size: 21px; line-height: 1.1; box-shadow: 0 2px 0 #c27a00; }
 .pp-vic-doblado { font-weight: 700; font-size: 22px; color: var(--pp-pago-b); animation: pp-salta 0.4s ease-out both; }
 /* «Doblar» grande y a lo ancho, en su propia línea bajo el +n (tarea #187): x2, Doblar y lo que ganas de más, con un halo dorado que
    late y una luz que lo cruza; sin tocar ¡SIGUIENTE!, que sigue fuera del panel */
 .pp-vic-doble-hueco:not(:empty) { flex-basis: 100%; display: flex; justify-content: center; padding: 8px 0 14px; }   /* aire para que el latido (escala 1,08) y el halo no pisen lo de abajo (tarea #261) */
-.pp-tarjeta .pp-vic-doble:disabled { animation: none; }
+.pp-tarjeta .pp-vic-doble:disabled, .pp-vic-doble:disabled .pp-vic-doble-halo { animation: none; }
 .pp-vic-doble-mas { position: relative; z-index: 1; display: inline-flex; color: #fff; }
 .pp-vic-doble-txt { position: relative; z-index: 1; }
-.pp-vic-doble-luz { position: absolute; top: -20%; bottom: -20%; left: -40%; width: 28%; background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0));
-  transform: skewX(-20deg); pointer-events: none; animation: pp-vic-cruza 2.8s 2.6s ease-in-out infinite both; }
+/* la luz va dentro de su propia caja, que es la que la recorta al botón: así el botón no recorta el halo (tarea 473) */
+.pp-vic-doble-luz { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.pp-vic-doble-luz::before { content: ''; position: absolute; top: -20%; bottom: -20%; left: -40%; width: 28%; background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0));
+  transform: skewX(-20deg); animation: pp-vic-cruza 2.8s 2.6s ease-in-out infinite both; }
+/* el halo dorado (tarea 473): antes, un filter: drop-shadow animado en el botón, que el móvil volvía a difuminar en cada fotograma.
+   Ahora es una sombra pintada una vez alrededor del botón (con su canto de abajo) y lo que late es su transparencia */
+.pp-vic-doble-halo { position: absolute; inset: 0 0 -7px; border-radius: inherit; pointer-events: none; box-shadow: 0 0 24px rgba(255, 227, 110, 0.95); opacity: 0;
+  animation: pp-vic-resplandor 1.4s 2.2s ease-in-out infinite; }
 /* la luz se desliza con transform, sin mover `left`: así no rehace la maquetación en cada fotograma (tarea 458). 571,43 % de su ancho
    (28 % del botón) son los 160 % del botón que iba de -40 % a 120 % */
-@keyframes pp-vic-halo { 0%, 100% { filter: drop-shadow(0 0 0 rgba(255, 227, 110, 0)); } 50% { filter: drop-shadow(0 0 12px rgba(255, 227, 110, 0.95)); } }
 @keyframes pp-vic-cruza { 0% { transform: translateX(0) skewX(-20deg); } 45%, 100% { transform: translateX(571.43%) skewX(-20deg); } }
 
 /* el botón principal, de lado a lado: ¡SIGUIENTE! (o ¡OTRA VEZ!), en el rosa de los principales (pop.css, tarea #143) */

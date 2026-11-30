@@ -14,6 +14,11 @@ function ppVictoriaReloj(T, dt) {
   if (T.hecho || T.parado || ppCortActiva() || PP_LOLA.actual || !$pp('#pp-modal').hidden) return;
   T.seg = (T.seg || 0) + dt;
 }
+// ¿tapa el tablero la ventana de victoria o de «sin toques»? Su velo es opaco y lo cubre todo (css/victoria.css), así que el bucle
+// (ppFotograma, js/principal.js) no pinta el tablero mientras tanto (tarea 473). Con otra ventana encima (la Tienda), se vuelve a ver
+function ppVictoriaTapa() {
+  return !$pp('#pp-modal').hidden && $pp('#pp-tarjeta').classList.contains('pp-gana');
+}
 // lo que la pantalla necesita saber del nivel recién ganado
 function ppVictoriaResumen(T) {
   return { duelo: !!T.nim, toques: T.toques, minimo: T.minimo, errores: T.nim ? T.nim.errores : 0, seg: T.seg || 0, intento: T.intento || 1 };
@@ -74,6 +79,8 @@ function ppVictoriaQuieta(t) {
 // Al volver de la tienda (`T.vicVista`) ya no se repite: se ve todo como quedó.
 function ppVictoriaAnima(t, T) {
   t.classList.add('pp-gana', 'pp-gana-' + Math.max(0, Math.min(3, T.estrellas || 0)));
+  const palabra = t.querySelector('.pp-vic h2');
+  if (palabra) palabra.dataset.brillo = palabra.textContent;   // la copia que hace de resplandor con 3 estrellas (css/victoria.css, tarea 473)
   const cuenta = t.querySelector('.pp-vic-cuenta');
   const ganado = T.premio ? (T.premio.monedas || 0) * (T.doblado ? 2 : 1) : 0;
   if (T.vicVista) { ppVictoriaQuieta(t); if (cuenta) cuenta.textContent = ganado; return; }

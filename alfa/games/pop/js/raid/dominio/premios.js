@@ -25,6 +25,16 @@ const PP_RAID_PREMIOS = (() => {
     const e = cfg.escalones[i], antes = i ? cfg.escalones[i - 1].desde : 0;
     return { ...e, faltan: e.desde - cuenta, parte: Math.max(0, Math.min(1, (cuenta - antes) / (e.desde - antes))) };
   }
+  // LA BARRA DE PARADAS y la tabla de premios (tarea 489, Pepins 30-11-2026): cada escalón con su estado ('ok' si ya lo tienes, 'siguiente' el
+  // que toca, con faltan y parte, y 'falta' los demás) y `relleno` (de 0 a 1): lo pintado de una barra con las paradas a la misma distancia (la
+  // primera al principio y la última al final), no a escala, para que 1 y 5.000 quepan juntos. Sin el primero, 0; con todos, 1.
+  function paradas(cuenta, cfg) {
+    const n = cfg.escalones.length, sig = siguiente(cuenta, cfg), nivel = sig ? cfg.escalones.findIndex(e => cuenta < e.desde) : n;
+    const lista = cfg.escalones.map((e, i) => i < nivel ? { nivel: i + 1, ...e, estado: 'ok' }
+      : i === nivel ? { nivel: i + 1, ...e, estado: 'siguiente', faltan: sig.faltan, parte: sig.parte } : { nivel: i + 1, ...e, estado: 'falta' });
+    const relleno = !nivel ? 0 : n < 2 || !sig ? 1 : (nivel - 1 + sig.parte) / (n - 1);
+    return { lista, relleno };
+  }
   // ¿tiene esta raid un premio que cobrar? `s` = su estado: acabada (se venció al jefe o pasó la semana) y con algo en la cuenta del jugador
   const porCobrar = s => !!s && !!(s.acabada || s.vaciada) && !!s.yo && s.yo.burbujas + s.yo.golpes > 0;
   // LA SUPERBOMBA como premio (tarea 460, Pepins 29-11-2026; todo en el móvil, el servidor no interviene): 1 de cada `cadaCofres` cofres de la
@@ -37,6 +47,6 @@ const PP_RAID_PREMIOS = (() => {
   const hitosNuevos = (valor, dados, lista) => lista.filter(h => valor >= h && !dados.includes(h));
   const escalonesSuperbomba = (cuenta, dados, cfg) => hitosNuevos(cuenta, dados, cfg.escalones);   // cuenta = burbujas + golpes
   const rachasSuperbomba = (racha, dados, cfg) => hitosNuevos(racha, dados, cfg.rachas);
-  return Object.freeze({ escalon, premioFinal, siguiente, porCobrar, indicesCofres, cofreDaSuperbomba, escalonesSuperbomba, rachasSuperbomba });
+  return Object.freeze({ escalon, premioFinal, siguiente, paradas, porCobrar, indicesCofres, cofreDaSuperbomba, escalonesSuperbomba, rachasSuperbomba });
 })();
 if (typeof module !== 'undefined') module.exports = PP_RAID_PREMIOS;

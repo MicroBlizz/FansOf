@@ -1,5 +1,5 @@
 // Fans of Pop · RAID, el servidor de mentira (adaptador, tarea 448, ADR 243): cumple el MISMO contrato que servidor/205-pop-raid.sql y
-// servidor/208-pop-raid-objetos.sql (las cinco funciones, los mismos motivos de error y la misma forma de respuesta: versión por trozo, depósito,
+// servidor/208-pop-raid-objetos.sql (sus funciones, el ranking del 216 incluido, los mismos motivos de error y la misma forma de respuesta: versión por trozo, depósito,
 // jefe con barra de vida al 5 %, cobro una sola vez, BURBUJAS DOBLES y OBJETOS con su tope), pero EN MEMORIA y hecho con el dominio (tablero,
 // dobles, objetos, depósito, premios). Sirve para el modo `?raid=local` y para los tests. Cambios a propósito respecto al SQL real: no hay
 // monedero (el cobro devuelve las perlas del escalón sin moverlas), la semana se cuenta con el lunes de Madrid pero su inicio se toma en UTC, las
@@ -12,7 +12,7 @@
 //   ({ objeto, motivo }) y el resto de la tanda vale.
 //   Además, solo aquí, pop_raid_dev_jefe (rol alfa): la raid de prueba con casi todo reventado y el jefe ya fuera (botón DEV «Ver el jefe final», tarea 487).
 //   `llama` es lo mismo pero síncrono (lo usa servidor-local-pestanas.js). exporta()/importa(obj): el estado como JSON.
-// Depende de PP_RAID_TABLERO, PP_RAID_DEPOSITO, PP_RAID_PREMIOS, PP_RAID_SEMANA, PP_RAID_COFRES, PP_RAID_DOBLES y PP_RAID_OBJETOS.
+// Depende de PP_RAID_TABLERO, PP_RAID_DEPOSITO, PP_RAID_PREMIOS, PP_RAID_SEMANA, PP_RAID_COFRES, PP_RAID_DOBLES, PP_RAID_OBJETOS y PP_RAID_RANKING.
 'use strict';
 const PP_RAID_SERVIDOR_LOCAL = (() => {
   const T = PP_RAID_TABLERO;
@@ -212,8 +212,14 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
       jugador(r, u).objetos = O.cero();
       return estadoRpc(u, { p_raid: a.p_raid });
     }
+    // como pop_raid_ranking (servidor/216, tarea 489): los dos rankings de la raid; aquí el nombre es el id del jugador (no hay perfiles)
+    function rankingRpc(u, a) {
+      const r = de(u, a.p_raid), js = Object.entries(r.jugadores);
+      const de1 = k => PP_RAID_RANKING.ordena(js.map(([id, j]) => ({ usuario: id, nombre: id, puntos: j[k] })), u);
+      return { raid: r.id, pops: de1('burbujas'), dano: de1('golpes') };
+    }
     const FUNCIONES = { pop_raid_estado: estadoRpc, pop_raid_tocar: tocarRpc, pop_raid_jugar: jugarRpc, pop_raid_cobrar: cobrarRpc, pop_raid_prueba: pruebaRpc, pop_raid_reinicia_objetos: reiniciaRpc,
-      pop_raid_dev_jefe: jefeRpc };
+      pop_raid_dev_jefe: jefeRpc, pop_raid_ranking: rankingRpc };
 
     function llama(nombre, args, usuario) {
       const f = FUNCIONES[nombre] || falla('rpc_desconocida');

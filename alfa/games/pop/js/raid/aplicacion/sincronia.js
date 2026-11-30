@@ -17,19 +17,23 @@
 //  · SI UNA TANDA FALLA (sin_toques, sin_red, toques_no_valen, raid_acabada...) NO se reenvía a ciegas: el servidor pudo
 //    haberla aplicado y se cobraría dos veces. En su lugar se pide de nuevo el estado de los trozos que tocaba (forzado, con versión 0) y del
 //    depósito, y lo local se corrige con lo que diga el servidor.
+//  · PELEA (tarea 488): golpeDebil() es un golpe al punto débil del jefe CEO. Se apunta aparte (viaja como `debiles`) y en local quita 5 de vida si
+//    PP_RAID_PELEA.valeDebil a la hora del servidor estimada, si no 1. Solo con el flag (`pelea()`, por parámetro) va por pop_raid_pelear; sin él es un
+//    golpe() más y todo sigue por las funciones de antes. El estado del jefe lleva `equipo` (la barra del golpe de equipo) si el servidor la manda.
 //  · AVISOS: escucha(fn) con fn(nombre, datos): 'estado' (resumen: vivas, jefe, depósito, acabada, 'ahora' = la hora del servidor...), 'ajenas' (lista [[x, y], ...] de burbujas que
 //    llegan reventadas en un trozo del servidor y que aquí seguían vivas: la pantalla las hace explotar), 'propias' (lista de las que el servidor
 //    confirmó de esta tanda), 'objetos' ({ toques3, bomba, martillo, superbomba } que el servidor cuenta en total en esta raid), 'yo' ({ burbujas, golpes }
 //    tuyos que el servidor ya ha contado) y 'error' (el motivo).
 // Puertos (nada de Date.now ni setTimeout aquí): red (PP_RAID_RED), reloj() en ms, programa(fn, ms) → una función que lo cancela (o un objeto con
-// cancel()), visible(). `raid` null = la de esta semana (se fija en la primera respuesta). `cfg` = PP_CFG.raid (red, deposito, faseFinal, objetos, dobles).
-// Depende de PP_RAID_TABLERO, PP_RAID_DEPOSITO, PP_RAID_DOBLES y PP_RAID_OBJETOS (se cargan antes).
+// cancel()), visible(). `raid` null = la de esta semana (se fija en la primera respuesta). `cfg` = PP_CFG.raid (red, deposito, faseFinal, objetos, dobles, pelea). `pelea()` dice si el flag 'raid-jefe' está abierto (se pregunta en el momento; por defecto cerrado).
+// Depende de PP_RAID_TABLERO, PP_RAID_DEPOSITO, PP_RAID_DOBLES, PP_RAID_OBJETOS y PP_RAID_PELEA (se cargan antes).
 'use strict';
 const PP_RAID_SINCRONIA = (() => {
   const T = PP_RAID_TABLERO;
   const D = PP_RAID_DEPOSITO;
   const DOB = PP_RAID_DOBLES;
   const O = PP_RAID_OBJETOS;
+  const P = PP_RAID_PELEA;
   const cancela = h => { if (typeof h === 'function') h(); else if (h && h.cancel) h.cancel(); };
   const repite = (o, n) => Array.from({ length: n }, () => o);
 
@@ -53,7 +57,7 @@ const PP_RAID_SINCRONIA = (() => {
   // cuántos objetos de cada tipo lleva una tanda
   const objetosDe = t => O.suma(O.cuenta(t.acciones.map(q => q.k)), t.sueltos);
 
-  function crea({ red, raid = null, cfg, reloj, programa, visible }) {
+  function crea({ red, raid = null, cfg, reloj, programa, visible, pelea = () => false }) {
     const tablero = T.crear();
     const tocadas = DOB.crear();
     const versiones = new Array(T.TROZOS).fill(0);
@@ -63,7 +67,7 @@ const PP_RAID_SINCRONIA = (() => {
     const e = {
       id: raid, s: null, dep: null, cfgDep: cfg.deposito, desfase: 0, semilla: null, zonas: DOB.sinZonas(),
       vista: new Set(), forzar: new Set(),
-      lote: [], pendG: 0, sueltos: O.cero(), dudosos: O.cero(), enviando: null, vuelo: false, promesa: Promise.resolve(), quiereEnviar: false, sondeoPend: false, ultimoError: null,
+      lote: [], pendG: 0, debiles: [], sueltos: O.cero(), dudosos: O.cero(), enviando: null, vuelo: false, promesa: Promise.resolve(), quiereEnviar: false, sondeoPend: false, ultimoError: null,
       timerTanda: null, timerSondeo: null, corre: false, gen: 0, acabada: false,
     };
     const ahoraSrv = () => reloj() + e.desfase;
@@ -71,7 +75,8 @@ const PP_RAID_SINCRONIA = (() => {
     const pendB = () => e.lote.reduce((a, t) => a + t.celdas.length, 0);
     const pendToques = () => e.lote.filter(q => q.k === 'toque').length;
     const pendMazazos = () => e.sueltos.martillo * cfg.objetos.martilloJefe + e.sueltos.superbomba * cfg.objetos.superbombaJefe;
-    const hayPendiente = () => e.lote.length > 0 || e.pendG > 0 || O.hay(e.sueltos);
+    const pendDanoDebil = () => e.debiles.reduce((a, d) => a + d, 0);   // la vida que ya quitamos en local con golpes al punto débil aún sin enviar
+    const hayPendiente = () => e.lote.length > 0 || e.pendG > 0 || e.debiles.length > 0 || O.hay(e.sueltos);
     const sinEnviar = () => objetosDe({ acciones: e.lote, sueltos: e.sueltos });
     const maxTanda = () => Math.min(cfg.red.tandaMax, e.cfgDep.capacidad);
     const emit = (nombre, datos) => { for (const f of [...oyentes]) f(nombre, datos); };
@@ -84,7 +89,7 @@ const PP_RAID_SINCRONIA = (() => {
       const deposito = { toques: D.toquesAhora(e.dep, ahora, e.cfgDep), capacidad: e.cfgDep.capacidad, cadaMs: e.cfgDep.cadaMs, faltaMs: D.faltaMs(e.dep, ahora, e.cfgDep) };
       return {
         id: e.id, ahora, inicio: e.s.inicio, fin: e.s.fin, semilla: e.s.semilla, total: e.s.total, vivas: e.s.vivas, vaciada: e.s.vaciada, acabada: e.acabada,
-        jefe: { activo: jefeActivo(), vida: e.s.jefe.vida, golpes: e.s.jefe.golpes }, deposito, yo: { ...e.s.yo, objetos: { ...e.s.yo.objetos } },
+        jefe: { activo: jefeActivo(), vida: e.s.jefe.vida, golpes: e.s.jefe.golpes, ...(e.s.jefe.equipo ? { equipo: { ...e.s.jefe.equipo } } : {}) }, deposito, yo: { ...e.s.yo, objetos: { ...e.s.yo.objetos } },
       };
     }
 
@@ -125,17 +130,17 @@ const PP_RAID_SINCRONIA = (() => {
     function depositoDe(r) {
       const resto = r.yo.toques >= r.deposito.capacidad ? 0 : (r.ahora - r.yo.desde) % r.deposito.cadaMs;
       let dep = { toques: r.yo.toques, desde: r.ahora - resto };
-      const extra = e.sueltos.toques3 * cfg.objetos.toques3, pend = pendToques() + e.pendG;
+      const extra = e.sueltos.toques3 * cfg.objetos.toques3, pend = pendToques() + e.pendG + e.debiles.length;
       if (extra) dep = D.meter(dep, extra, r.ahora, r.deposito).estado;
       if (!pend) return dep;
       const g = D.gastar(dep, pend, r.ahora, r.deposito);
       return g.ok ? g.estado : { toques: 0, desde: dep.desde };
     }
     function estadoDe(r) {
-      const pb = pendB(), golpes = e.pendG + pendMazazos();
+      const pb = pendB(), golpes = e.pendG + pendDanoDebil() + pendMazazos();
       return {
         inicio: r.inicio, fin: r.fin, semilla: r.semilla, total: r.total, vivas: Math.max(0, r.vivas - pb), vaciada: r.vaciada,
-        jefe: { vida: r.jefe.vida, golpes: Math.min(r.jefe.vida, r.jefe.golpes + golpes) },
+        jefe: { vida: r.jefe.vida, golpes: Math.min(r.jefe.vida, r.jefe.golpes + golpes), ...(r.jefe.equipo ? { equipo: r.jefe.equipo } : {}) },
         yo: { burbujas: r.yo.burbujas + pb, golpes: r.yo.golpes + Math.min(golpes, Math.max(0, r.jefe.vida - r.jefe.golpes)), cobrado: r.yo.cobrado, objetos: O.suma({ ...O.cero(), ...r.yo.objetos }, sinEnviar()) },
       };
     }
@@ -202,7 +207,7 @@ const PP_RAID_SINCRONIA = (() => {
 
     // ---- las tandas ----
     function programaTanda() {
-      if (e.lote.length + e.pendG >= maxTanda()) { envia(); return; }
+      if (e.lote.length + e.pendG + e.debiles.length >= maxTanda()) { envia(); return; }
       if (!e.timerTanda) e.timerTanda = programa(() => { e.timerTanda = null; return envia(); }, cfg.red.tandaMs);
     }
     // los objetos sueltos que caben en esta tanda (el servidor no admite más objetos que la capacidad); el resto espera a la siguiente
@@ -212,14 +217,15 @@ const PP_RAID_SINCRONIA = (() => {
       e.sueltos = { ...e.sueltos, toques3: e.sueltos.toques3 - toques3, martillo: e.sueltos.martillo - martillo, superbomba: e.sueltos.superbomba - superbomba };
       return { ...O.cero(), toques3, martillo, superbomba };
     }
-    // lo del tablero (toques y objetos) y los golpes JUNTOS, como mucho maxTanda(); y los objetos sueltos que quepan
+    // lo del tablero (toques y objetos), los golpes y los golpes al punto débil JUNTOS, como mucho maxTanda(); y los objetos sueltos que quepan
     function tomaTanda() {
       const max = maxTanda();
       const acciones = e.lote.splice(0, max);
       const golpes = Math.min(e.pendG, max - acciones.length);
       e.pendG -= golpes;
+      const debiles = e.debiles.splice(0, max - acciones.length - golpes).length;
       const sueltos = tomaSueltos(max - acciones.filter(q => q.k !== 'toque').length);
-      return acciones.length || golpes || O.hay(sueltos) ? { acciones, golpes, sueltos } : null;
+      return acciones.length || golpes || debiles || O.hay(sueltos) ? { acciones, golpes, debiles, sueltos } : null;
     }
     function envia() {
       cancela(e.timerTanda);
@@ -232,11 +238,16 @@ const PP_RAID_SINCRONIA = (() => {
       e.promesa = manda(t);
       return e.promesa;
     }
-    // sin objetos va por la función de siempre (pop_raid_tocar); con ellos, por la nueva (pop_raid_jugar)
+    // con golpes al punto débil (y el flag) va por pop_raid_pelear; sin objetos, por la función de siempre (pop_raid_tocar); con ellos, por pop_raid_jugar
+    function llamaRed(t, toques, objetos, ids, vers) {
+      if (pelea()) return red.pelear(e.id, toques, t.golpes, t.debiles || 0, objetos, ids, vers);   // con la pelea, todo por ella: así cargan la barra de equipo
+      const golpes = t.golpes + (t.debiles || 0);   // sin flag no se llega aquí con débiles (golpeDebil hace golpe()); por si acaso, valen como golpes
+      return objetos.length ? red.jugar(e.id, toques, golpes, objetos, ids, vers) : red.tocar(e.id, toques, golpes, ids, vers);
+    }
     async function manda(t) {
       const [ids, vers] = pideTrozos();
       const { toques, objetos } = aRed(t);
-      const r = objetos.length ? await red.jugar(e.id, toques, t.golpes, objetos, ids, vers) : await red.tocar(e.id, toques, t.golpes, ids, vers);
+      const r = await llamaRed(t, toques, objetos, ids, vers);
       e.vuelo = false;
       e.enviando = null;
       resuelve(r, t);
@@ -307,6 +318,22 @@ const PP_RAID_SINCRONIA = (() => {
       emit('estado', resumen());
       return { ok: true };
     }
+    // un golpe al punto débil: como golpe(), pero se apunta aparte; en local quita lo que vale a la hora del servidor estimada (sin pasar de la vida que le queda)
+    function golpeDebil() {
+      if (!pelea()) return golpe();
+      const mal = noPuede();
+      if (mal) return { ok: false, motivo: mal };
+      if (!jefeActivo()) return { ok: false, motivo: 'sin_jefe' };
+      if (!gasta()) return { ok: false, motivo: 'sin_toques' };
+      const vale = cfg.pelea && P.valeDebil(ahoraSrv(), cfg.pelea);
+      const dano = Math.min(vale ? P.danoDebil(1, cfg.pelea) : 1, e.s.jefe.vida - e.s.jefe.golpes);
+      e.debiles.push(dano);
+      e.s.jefe.golpes += dano;
+      e.s.yo.golpes += dano;
+      envia();   // sale ya: el servidor mira la hora a la que llega, y la ventana es corta
+      emit('estado', resumen());
+      return { ok: true, vale: !!vale, dano };
+    }
     // «+3 toques»: entran ya en el depósito local
     function usaToques3() {
       e.sueltos.toques3++;
@@ -357,7 +384,7 @@ const PP_RAID_SINCRONIA = (() => {
     function escucha(fn) { oyentes.add(fn); return () => oyentes.delete(fn); }
 
     return Object.freeze({
-      escucha, arranca, para, cierra, mirar, sondea, envia, tocar, golpe, usar, pendientes,
+      escucha, arranca, para, cierra, mirar, sondea, envia, tocar, golpe, golpeDebil, usar, pendientes,
       estado: resumen, tablero: () => tablero, viva: (x, y) => T.viva(tablero, x, y), version: n => versiones[n],
       aguante: (x, y) => DOB.aguante(tablero, tocadas, e.zonas, x, y),
     });

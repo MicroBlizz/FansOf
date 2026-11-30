@@ -154,6 +154,18 @@ IDIOMA.add({
   "¡El cofre trae una superbomba!": "The chest has a super bomb!",
   "¡Racha {n}: una superbomba!": "Streak of {n}: a super bomb!",
   "¡{n} burbujas: una superbomba!": "{n} bubbles: a super bomb!",
+  // la pelea contra el jefe CEO a pantalla completa (tarea 488)
+  "Equipo": "Team",
+  "¡EL CEO BAJA": "THE CEO COMES",
+  "EN PERSONA!": "DOWN IN PERSON!",
+  "¡K.O.!": "K.O.!",
+  "Jefe CEO · fase {f}: {a} de {b}": "CEO boss · phase {f}: {a} of {b}",
+  "¡GRRR!": "GRRR!",
+  "¡RAS!": "RIP!",
+  "¡PLONK!": "BONK!",
+  "¡PUNTO DÉBIL!": "WEAK SPOT!",
+  "GOLPE DE EQUIPO": "TEAM PUNCH",
+  "¡GOLPE DE EQUIPO!": "TEAM PUNCH!",
   // la tabla de premios y el ranking (tarea 489: js/raid/adaptadores/hud.js y ventana.js)
   "Ver premios": "See prizes",
   "+ marco": "+ frame",

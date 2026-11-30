@@ -89,10 +89,16 @@ const PP_RAID_HUD = (() => {
       if (p.horas) return tr('Quedan {h} h {m} min', { h: p.horas, m: p.minutos });
       return tr('Quedan {t}', { t: p.minutos + ':' + dos(p.segundos) });
     }
+    // con la pelea a pantalla completa (flag 'raid-jefe', tarea 488) la barra dice también en qué fase está
+    function vidaJefe(j) {
+      const d = { a: miles(j.vida - j.golpes), b: miles(j.vida) };
+      if (!PP_RAID_PELEA_VISTA.activa()) return tr('Jefe CEO: {a} de {b}', d);
+      return tr('Jefe CEO · fase {f}: {a} de {b}', { ...d, f: PP_RAID_PELEA.fase(j.vida, j.golpes, PP_CFG.raid.pelea) });
+    }
     function vida(s) {
       const jefe = s.jefe.activo;
       $('.pp-raid-vida').classList.toggle('pp-raid-jefe', jefe);
-      if (jefe) { ancho('.pp-raid-vida', 1 - s.jefe.golpes / s.jefe.vida); $('.pp-raid-vida b').textContent = tr('Jefe CEO: {a} de {b}', { a: miles(s.jefe.vida - s.jefe.golpes), b: miles(s.jefe.vida) }); return; }
+      if (jefe) { ancho('.pp-raid-vida', 1 - s.jefe.golpes / s.jefe.vida); $('.pp-raid-vida b').textContent = vidaJefe(s.jefe); return; }
       ancho('.pp-raid-vida', s.total ? s.vivas / s.total : 0);
       $('.pp-raid-vida b').textContent = tr('Burbujas: {a} de {b}', { a: miles(s.vivas), b: miles(s.total) });
     }

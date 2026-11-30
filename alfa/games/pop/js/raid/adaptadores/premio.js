@@ -11,7 +11,7 @@
 // PP_PANT, PP_CFG, $pp, tr.
 'use strict';
 const PP_RAID_PREMIO = (() => {
-  const FIESTA_MS = 1800, REINTENTO_MS = 8000, REINTENTOS = 5, HUECO_MS = 600, HUECOS = 300, OTRA_VEZ_MS = 60000, REPASO_MS = 600000;
+  const FIESTA_MS = 1800, FIESTA_KO_MS = 3800, REINTENTO_MS = 8000, REINTENTOS = 5, HUECO_MS = 600, HUECOS = 300, OTRA_VEZ_MS = 60000, REPASO_MS = 600000;
   const SITIOS = Object.freeze(['raid', 'mapa', 'titulo']);   // donde puede salir la ventana (nunca en mitad de un nivel)
   const pend = [];        // premios por cobrar que se conocen: { raid, firma, anterior }
   let C = null, proxima = 0, ocupado = false;
@@ -74,7 +74,7 @@ const PP_RAID_PREMIO = (() => {
     if (r.premio || !r.firma || !PP_RAID_PREMIOS.porCobrar(s) || PP_RAID_SUCESOS.cobrada(r.firma)) return;
     r.premio = true;
     apunta(s.id, r.firma, false);
-    setTimeout(() => cobraAbierta(r, s.id), FIESTA_MS);
+    setTimeout(() => cobraAbierta(r, s.id), PP_RAID_PELEA_VISTA.enPelea(r) ? FIESTA_KO_MS : FIESTA_MS);   // con la pelea, deja ver el K.O. (tarea 488)
   }
 
   /* ---------- desde el camino ---------- */

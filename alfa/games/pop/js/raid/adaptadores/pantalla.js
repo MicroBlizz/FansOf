@@ -136,7 +136,9 @@ const PP_RAID_PANTALLA = (() => {
   /* ---------- el CEO ---------- */
   // asomado en la esquina toda la semana; cuando baja a pelear (o ya ha perdido), grande y en medio
   function sitioCeo() {
-    const v = vista(), grande = R.humor === 'pelea' || R.humor === 'vencido';
+    const v = vista(), pelea = PP_RAID_PELEA_VISTA.sitio(R, v);   // con el flag 'raid-jefe', a pantalla completa (tarea 488)
+    if (pelea) return pelea;
+    const grande = R.humor === 'pelea' || R.humor === 'vencido';
     return grande ? { x: 270, y: v.y + 190, tam: 230 } : { x: 446, y: Math.max(v.y + 62, bandeja(v).y - 34), tam: 132 };   // de chico, sentado en el borde de la bandeja
   }
   const dentro = (c, px, py) => px >= c.x && py >= c.y && px < c.x + c.w && py < c.y + c.h;
@@ -145,6 +147,7 @@ const PP_RAID_PANTALLA = (() => {
   function toca(px, py) {
     if (!activa() || !R.resumen) return;
     if (dentro(PP_RAID_CEO_PINTA.caja(sitioCeo()), px, py)) { if (!PP_RAID_USA.enCeo(R, px, py)) PP_RAID_SUCESOS.tocaCeo(R, px, py); return; }
+    if (PP_RAID_PELEA_VISTA.enPelea(R)) return;   // en la pelea a pantalla completa el tablero queda detrás, a oscuras
     if (R.cam.z >= PP_RAID_CERCA.Z_BURBUJAS && dentro(cajaMini(vista()), px, py)) { saltaA(px, py); return; }
     const celda = CAM.celdaEn(R.cam, vista(), R.zona, px, py);
     if (!celda) return;
@@ -182,7 +185,7 @@ const PP_RAID_PANTALLA = (() => {
     const programa = (fn, ms) => { const h = setTimeout(fn, ms); return () => clearTimeout(h); };
     const r = {
       id, zona, hud, dibujo, trozosZona: CAM.trozosDeZona(zona), antes: PP_PANT.actual,
-      sinc: PP_RAID_SINCRONIA.crea({ red, raid: id, cfg: PP_CFG.raid, reloj: Date.now, programa, visible: () => R === r && PP_PANT.actual === 'raid' && !document.hidden }),
+      sinc: PP_RAID_SINCRONIA.crea({ red, raid: id, cfg: PP_CFG.raid, reloj: Date.now, programa, pelea: PP_RAID_PELEA_VISTA.activa, visible: () => R === r && PP_PANT.actual === 'raid' && !document.hidden }),
       lejos: PP_RAID_LEJOS.crea({ lienzo: creaLienzo(CAM.LADO, CAM.LADO), dibujo: dibujo.pixeles, colores, zona }),
       // los botones del primer mundo de Pop (bm-boton; si no están, la burbuja de siempre), cada uno con una de sus caritas variadas
       cerca: PP_RAID_CERCA.crea({
@@ -312,7 +315,7 @@ const PP_RAID_PANTALLA = (() => {
     caja(colorMarco(), 12, 0, 30);
     caja('#fff', 6, 0, 24);
   }
-  function tablero(c, v) {
+  function tablero(c, v, dt) {
     const cerca = R.cam.z >= PP_RAID_CERCA.Z_BURBUJAS, b = bandeja(v);
     marco(c, b);
     c.save();
@@ -323,7 +326,8 @@ const PP_RAID_PANTALLA = (() => {
     R.fx.pintaFiestas(c, R.cam, v, PP_CFG.raid.objetos.superbomba);   // la fiesta de la superbomba, del tamaño de su alcance, dentro del marco
     c.restore();
     if (cerca) minimapa(c, v);
-    PP_RAID_CEO_PINTA.pinta(c, { ...sitioCeo(), humor: R.humor || 'chulo', t: performance.now() / 1000, golpe: R.golpe, imagen });
+    if (PP_RAID_PELEA_VISTA.enPelea(R)) PP_RAID_PELEA_VISTA.pinta(c, R, v, dt, imagen);
+    else PP_RAID_CEO_PINTA.pinta(c, { ...sitioCeo(), humor: R.humor || 'chulo', t: performance.now() / 1000, golpe: R.golpe, imagen });
   }
   function pinta(c, t, dt) {
     ppPintaFondo(c, 'fondo-jefe', t);   // el salón de los jefes, como en los duelos
@@ -338,7 +342,7 @@ const PP_RAID_PANTALLA = (() => {
     R.lejos.vuelca();
     const [sx, sy] = R.fx.sacudida();
     c.save(); c.translate(sx, sy);
-    tablero(c, v);
+    tablero(c, v, dt);
     R.fx.pintaParts(c, PP_AHORRO.pasoParticulas());   // con «Ahorro de batería», la mitad (js/ahorro-juego.js)
     R.fx.pintaTextos(c, texto);
     R.fx.pintaRacha(c, { arriba: v.y + 10, abajo: v.y + v.h - 90 }, esquinaRacha(v));   // el letrero de combos de los niveles: chico en la esquina; en los hitos, grande junto al toque

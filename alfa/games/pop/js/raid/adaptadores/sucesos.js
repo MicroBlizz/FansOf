@@ -114,11 +114,13 @@ const PP_RAID_SUCESOS = (() => {
   // un toque al CEO: si ha bajado a pelear, un golpe (gasta un toque); si no, se queja
   function tocaCeo(r, px, py) {
     if (!r.resumen || !r.resumen.jefe.activo) { r.golpe = 0.6; ppBoing(1.2); r.voces.ceo('toque', true); return; }
-    const res = r.sinc.golpe();
+    const pelea = PP_RAID_PELEA_VISTA.toca(r, px, py);   // tarea 488: el maletín o una factura se quedan el toque; en la corbata, punto débil
+    if (pelea === 'bloquea') return;
+    const res = pelea === 'debil' ? r.sinc.golpeDebil() : r.sinc.golpe();
     if (!res.ok) { if (res.motivo === 'sin_toques') sinToques(r); return; }
     r.golpe = 1;
-    r.fx.tiembla(0.4);
-    r.fx.flota('-1', px, py - 40, '#ff8f8a', 40);
+    if (res.dano === 0) return;   // el jefe ya no tenía vida: nada que pintar
+    if (!PP_RAID_PELEA_VISTA.golpe(r, px, py, res.dano ?? 1)) { r.fx.tiembla(0.4); r.fx.flota('-1', px, py - 40, '#ff8f8a', 40); }   // tarea 488: el golpe grande de la pelea
     ppPlop(0.5 + PP_RAID_ZUMO.nota(subeRacha(r, px, py)) * 0.25); ppVibra(18);
     r.voces.ceo('golpe', false, 0.5);
   }

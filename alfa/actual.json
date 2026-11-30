@@ -1,8 +1,8 @@
 {
- "build": 1602,
- "hash": "0b2071a",
- "fecha": "2026-11-30T12:29:11Z",
- "mensaje": "Pop: los marcos de victoria ya no se estiran (los lados se repiten y las esquinas van más grandes) y, con ellos, el fondo, el panel y el texto toman el color de cada mundo, con su test (Pepins, tarea 475)",
+ "build": 1603,
+ "hash": "46c29e8",
+ "fecha": "2026-11-30T14:20:17Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-6pmh4r",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.3",

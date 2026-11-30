@@ -149,6 +149,7 @@ function ppPaseCuentas(antes, n) {
 }
 // al llegar al camino: el regalo del día si no se ha abierto (una vez por sesión) o el pack de bienvenida cuando toca
 function ppAlLlegarAlCamino() {
+  const ficha = PP_FICHA.toma();   // tras ¡SIGUIENTE!, la ficha del nivel que toca, si nada de lo de antes sale; se gasta siempre (js/ficha-nivel.js, tarea 447)
   if (PP_PANT.actual !== 'mapa' || !$pp('#pp-modal').hidden) return;   // solo si sigues en el camino (no al entrar en un nivel)
   if (ppMiraPresentacion()) return;   // un mundo nuevo: primero su presentación; al cerrarla se vuelve aquí (js/mundo-presenta-juego.js, tarea #272)
   if (ppPrimerosEstreno()) { ppCuentaAlEstrenar(); return; }   // Lola estrena algo: la invitación a crear cuenta espera a que acabe (js/cuenta-invitacion-juego.js, tarea #155)
@@ -157,6 +158,7 @@ function ppAlLlegarAlCamino() {
   if (ppMiraPackMundo2()) return;   // el segundo pack, al llegar al mundo 2 (js/ofertas.js, tarea #187)
   if (ppPrimerosVe('feria') && ppFeriaAlLlegar()) return;   // premios de la feria entregados solos o su bienvenida (js/feria-pantalla.js)
   if (ppModoNuevoAlLlegar()) return;   // Lola avisa del Difícil o la Pesadilla recién abiertos (js/modo-nuevo.js, tarea #350)
+  if (ficha && PP_FICHA.abreSiguiente()) return;
   if (!ppRegaloCogido() && !PP_PASE_VISTO.regalo && ppPrimerosVe('regalo')) { PP_PASE_VISTO.regalo = true; ppVentanaRegalo(); }
 }
 const PP_PASE_VISTO = { regalo: false };

@@ -31,19 +31,13 @@
 .pp-vic-remate-estrellas::after { inset: 0; border-radius: 26px; opacity: 0.55;
   background: radial-gradient(circle, #fff 1.5px, transparent 2.5px) 0 0 / 34px 30px, radial-gradient(circle, #ffe36e 1.5px, transparent 2.5px) 17px 15px / 34px 30px; }
 
-/* el marco que pintó Yoshi para el mundo (flag 'marcos-victoria', js/victoria-marco.js): img-liso/vm-<mundo>.png por 9 trozos, las
-   esquinas (164 px de la imagen de 512, con sus muñequitos) sin deformar y los bordes estirados; el centro no se pinta. Sale un poco por fuera
-   del panel, por debajo de lo que hay dentro (z-index -1 en el panel, que hace capa), y el panel deja sitio para la banda y los
-   muñequitos de las esquinas. Con él, fuera el marco de código (borde, remate y adornos) */
-/* los lados se REPITEN (round), no se estiran (tarea 475, Pepins 30-11-2026: «se ven feos y estirados»): estirados, las hojas o la nata
-   de la banda salían deformadas en un panel mucho más alto que el dibujo. Y las esquinas van a 112 px (antes 84), para que se vean
-   los muñequitos */
-.pp-vic-marco-img { position: absolute; inset: -20px; z-index: -1; pointer-events: none; border: 112px solid transparent;
-  border-image-slice: 164; border-image-width: 112px; border-image-repeat: round; }
-/* el de Sakura lleva flores por el borde de arriba y bajo el farolillo: con los cortes de siempre, el trozo que se repite partía las
-   flores (reporte 102, tarea 475). Sus esquinas se cortan más grandes, a medida, para que lo que se repite sea solo la línea del marco;
-   cada ancho va en proporción a su corte (112/164), así nada se deforma (js/victoria-marco.js pone data-marco) */
-.pp-vic-marco-img[data-marco="sakura"] { border-image-slice: 190 170 164 280; border-image-width: 130px 116px 112px 191px; }
+/* el marco que pintó Yoshi para el mundo (flag 'marcos-victoria'): un lienzo que js/victoria-marco.js pinta con img-liso/vm-<mundo>.png,
+   las esquinas con sus muñequitos tal cual (a 112 px) y los lados «en vaivén» (se avanza por el trozo y se vuelve en espejo), que
+   ni se estiran ni dejan unión a la vista en ningún tamaño de panel (tarea 475, Pepins 30-11-2026; las cuentas, en
+   js/victoria-marco-montaje.js). El centro no se pinta. Sale 20 px por fuera del panel (PP_VIC_MARCO_FUERA), por debajo de lo que
+   hay dentro (z-index -1 en el panel, que hace capa), y el panel deja sitio para la banda y los muñequitos de las esquinas. Con él,
+   fuera el marco de código (borde, remate y adornos) */
+.pp-vic-marco-img { position: absolute; left: -20px; top: -20px; width: calc(100% + 40px); height: calc(100% + 40px); z-index: -1; pointer-events: none; }
 .pp-vic-panel.pp-vic-pintado { padding: 58px 40px 54px; box-shadow: none; }
 .pp-vic-justa .pp-vic-panel.pp-vic-pintado { padding: 52px 36px 48px; }
 .pp-vic-pintado::after, .pp-vic-pintado .pp-vic-adorno { display: none; }

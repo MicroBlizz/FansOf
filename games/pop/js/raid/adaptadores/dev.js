@@ -12,6 +12,6 @@ UTILIDADES_JUEGO.push({ titulo: 'Fans of Pop: raid entre todos', pinta(caja) {
   } }));
   boton('Raid de prueba', () => PP_RAID_PANTALLA.prueba());
   boton('Ver la raid de la semana', () => PP_RAID_PANTALLA.abre(null));
-  boton('Reiniciar mis objetos de la semana', () => PP_RAID_PANTALLA.reinicia());   // vuelven las 3 superbombas y demás (servidor/212, tarea 460)
+  boton('Reiniciar mis objetos de la semana', () => PP_RAID_PANTALLA.reinicia());   // vuelven las 5 superbombas y demás (servidor/212, tarea 460; tope de 5 desde la 470)
   caja.append(estado, fila);
 } });

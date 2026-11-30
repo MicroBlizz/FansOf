@@ -133,6 +133,8 @@ IDIOMA.add({
   "Abre la raid desde la portada o desde el camino": "Open the raid from the title screen or the path",
   "La RAID: un tablero enorme que vaciamos entre todos en una semana. Gasta tus toques (se recargan solos), abre cofres, usa tus ayudas y vence al jefe CEO. Cuantas más burbujas hagas pop, mejor premio.": "The RAID: a huge board we all clear together in one week. Spend your taps (they refill on their own), open chests, use your boosters and beat the CEO boss. The more bubbles you pop, the better the prize.",
   "Ya has usado todos los de esta raid.": "You've used all of those for this raid.",
+  "Ya has usado las {n} de esta semana.": "You've used all {n} this week.",
+  "La raid nueva empieza el lunes.": "The new raid starts on Monday.",
   "No te quedan. Consigue más en la tienda.": "You're out. Get more in the shop.",
   "El jefe CEO aún no ha bajado.": "The CEO boss hasn't come down yet.",
   "Toca dónde va la bomba": "Tap where the bomb goes",

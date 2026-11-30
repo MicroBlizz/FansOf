@@ -40,6 +40,10 @@
    los muñequitos */
 .pp-vic-marco-img { position: absolute; inset: -20px; z-index: -1; pointer-events: none; border: 112px solid transparent;
   border-image-slice: 164; border-image-width: 112px; border-image-repeat: round; }
+/* el de Sakura lleva flores por el borde de arriba y bajo el farolillo: con los cortes de siempre, el trozo que se repite partía las
+   flores (reporte 102, tarea 475). Sus esquinas se cortan más grandes, a medida, para que lo que se repite sea solo la línea del marco;
+   cada ancho va en proporción a su corte (112/164), así nada se deforma (js/victoria-marco.js pone data-marco) */
+.pp-vic-marco-img[data-marco="sakura"] { border-image-slice: 190 170 164 280; border-image-width: 130px 116px 112px 191px; }
 .pp-vic-panel.pp-vic-pintado { padding: 58px 40px 54px; box-shadow: none; }
 .pp-vic-justa .pp-vic-panel.pp-vic-pintado { padding: 52px 36px 48px; }
 .pp-vic-pintado::after, .pp-vic-pintado .pp-vic-adorno { display: none; }

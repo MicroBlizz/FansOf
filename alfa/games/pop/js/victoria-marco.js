@@ -36,6 +36,8 @@ function ppVicMarcoImg(T) {
   const M = T && T.d && PP_MUNDOS[T.d.mundo];
   return M && PP_VIC_MARCOS[M.fondo] ? 'img-liso/' + M.fondo.replace(/^fondo-/, 'vm-') + '.png' : null;
 }
+// el nombre del marco ('sakura' de img-liso/vm-sakura.png): va en data-marco para que un marco tenga sus cortes a medida (css/victoria-marco.css)
+const ppVicMarcoNombre = src => (/vm-([a-z]+)\.png$/.exec(src) || [])[1] || '';
 // el marco pintado sobre el panel, cuando la imagen ya ha cargado (si falla, se queda el de código, que ya está puesto)
 function ppVicMarcoPinta(panel, T) {
   const src = ppVicMarcosPintados() ? ppVicMarcoImg(T) : null;
@@ -44,7 +46,7 @@ function ppVicMarcoPinta(panel, T) {
   im.onload = () => {
     if (!panel.isConnected) return;
     const s = document.createElement('span');
-    s.className = 'pp-vic-marco-img'; s.style.borderImageSource = `url("${src}")`;
+    s.className = 'pp-vic-marco-img'; s.style.borderImageSource = `url("${src}")`; s.dataset.marco = ppVicMarcoNombre(src);
     panel.appendChild(s); panel.classList.add('pp-vic-pintado');
     ppVicEncaja(panel.parentElement);   // el panel deja sitio a la banda: que la ventana siga cabiendo (js/victoria-panel.js)
   };

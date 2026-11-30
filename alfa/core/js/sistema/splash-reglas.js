@@ -15,11 +15,12 @@ const SPLASH_REGLAS = (() => {
   function sale({ automatizado, forzada }) { return !!forzada || !automatizado; }
 
   // ¿se puede ir? Con el load de la página y, si el juego lo declaró (esperaListo), con su NUCLEO.listo(). Con un error, nunca: se queda avisando.
-  function seVa({ cargada, listo, esperaListo, error }) { return !error && !!cargada && (!esperaListo || !!listo); }
+  // Mientras funde el FOG oficial al de la estación (fundiendo, ADR 252) tampoco: el fundido se ve entero.
+  function seVa({ cargada, listo, esperaListo, error, fundiendo }) { return !error && !fundiendo && !!cargada && (!esperaListo || !!listo); }
 
   // lo que la carga lleva de verdad (0 a 1). Hasta que el juego no ha pedido todos sus archivos (todoPedido) no se sabe cuántos son: 0.
-  function real({ pedidos, llegados, todoPedido, cargada, listo, esperaListo, error }) {
-    if (seVa({ cargada, listo, esperaListo, error })) return 1;
+  function real({ pedidos, llegados, todoPedido, cargada, listo, esperaListo, error, fundiendo }) {
+    if (seVa({ cargada, listo, esperaListo, error, fundiendo })) return 1;
     if (cargada) return TRAMO_LOAD;
     return todoPedido && pedidos > 0 ? TRAMO_ARCHIVOS * entre(llegados / pedidos, 0, 1) : 0;
   }

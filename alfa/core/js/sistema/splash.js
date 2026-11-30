@@ -5,7 +5,7 @@
 'use strict';
 const SPLASH = (() => {
   const R = SPLASH_REGLAS;
-  const estado = { pedidos: 0, llegados: 0, todoPedido: false, cargada: false, listo: false, esperaListo: false, error: false, archivo: '' };
+  const estado = { pedidos: 0, llegados: 0, todoPedido: false, cargada: false, listo: false, esperaListo: false, error: false, fundiendo: false, archivo: '' };
   const alIrseFns = [];
   let caja = null, estilo = null, relleno = null, avisoEl = null, ido = false, dibujado = 0, porciento = -1;
   const T = s => (typeof tr === 'function' ? tr(s) : s);   // el idioma puede no haber llegado todavía (o ser lo que ha fallado): entonces, en español
@@ -14,6 +14,8 @@ const SPLASH = (() => {
 #fog-splash.fog-fuera{opacity:0;pointer-events:none}
 #fog-splash .fog-logo{width:min(70vw,52vh,320px);height:auto}
 #fog-splash .fog-icono{opacity:0;transform-box:fill-box;transform-origin:center;animation:fog-rebote .5s ease-out forwards}
+#fog-splash .fog-temporada{opacity:0;transition:opacity .7s ease-in-out}
+#fog-splash .fog-temporada.fog-funde{opacity:1}
 #fog-splash .fog-nombre{opacity:0;animation:fog-entra .3s .4s ease-out forwards}
 #fog-splash .fog-barra{width:min(62vw,280px);height:16px;border:4px solid #20102c;border-radius:12px;background:#2a1640;box-shadow:0 0 0 2px #ffd21f55;overflow:hidden}
 #fog-splash .fog-relleno{height:100%;background:linear-gradient(#ffe36b,#ffd21f 55%,#e8a800);transform-origin:left center;transform:scaleX(0)}
@@ -39,6 +41,22 @@ const SPLASH = (() => {
     caja.innerHTML = SPLASH_LOGO(R.temporada(hoy.getMonth(), hoy.getDate(), zona)) + '<div class="fog-barra"><div class="fog-relleno"></div></div><p class="fog-aviso" aria-live="polite"></p><p class="fog-archivo"></p>';
     document.documentElement.append(estilo, caja);
     relleno = caja.querySelector('.fog-relleno'); avisoEl = caja.querySelector('.fog-aviso');
+    preparaFundido(caja.querySelector('.fog-temporada'));
+  }
+
+  // el FOG de la estación funde sobre el oficial cuando ha llegado su icono y ha acabado el rebote del oficial; la splash espera a que
+  // termine (ADR 252). Si el icono no llega, se queda el oficial. Con «reducir movimiento», el CSS lo enseña ya, sin fundido.
+  const REBOTE_MS = 600, FUNDIDO_MS = 700;
+  function preparaFundido(img) {
+    if (!img || quieto()) return;
+    const t0 = performance.now();
+    img.addEventListener('load', () => {
+      estado.fundiendo = true;
+      setTimeout(() => {
+        img.classList.add('fog-funde');
+        setTimeout(() => { estado.fundiendo = false; }, FUNDIDO_MS);
+      }, Math.max(0, REBOTE_MS - (performance.now() - t0)));
+    }, { once: true });
   }
 
   // el aviso bajo la barra y, si hace falta, el botón de reintentar (recarga la página)

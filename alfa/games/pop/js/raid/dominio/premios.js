@@ -1,6 +1,6 @@
 // Fans of Pop · RAID, los premios (dominio puro, tarea 448): el escalón de un jugador según su CUENTA y su premio final, con un extra si la raid se
 // vació. La CUENTA es lo que cobra el servidor: burbujas reventadas + golpes al jefe (cada golpe cuenta como una burbuja). cfg = { escalones:
-// [{ desde, monedas, perlas, marco }, ...] de menor a mayor, extraVaciada: fracción de monedas extra }. El jefe CEO y su premio son de otro nodo.
+// [{ desde, monedas, perlas, marco, ayudas? }, ...] de menor a mayor (ayudas = { martillo: 2, ... }, tarea 497), extraVaciada: fracción de monedas extra }. El jefe CEO y su premio son de otro nodo.
 // Cobrarlo (perlas por el monedero del servidor, idempotente) es del servidor; cuándo hay algo que cobrar lo dice porCobrar.
 'use strict';
 const PP_RAID_PREMIOS = (() => {
@@ -13,9 +13,9 @@ const PP_RAID_PREMIOS = (() => {
   // premio final: su escalón; si la raid se vació, además las monedas extra (monedas del escalón * extraVaciada, hacia abajo)
   function premioFinal(cuenta, vaciada, cfg) {
     const e = escalon(cuenta, cfg);
-    if (!e) return { nivel: 0, monedasBase: 0, extra: 0, monedas: 0, perlas: 0, marco: false };
+    if (!e) return { nivel: 0, monedasBase: 0, extra: 0, monedas: 0, perlas: 0, marco: false, ayudas: {} };
     const extra = vaciada ? Math.floor(e.monedas * cfg.extraVaciada) : 0;
-    return { nivel: e.nivel, monedasBase: e.monedas, extra, monedas: e.monedas + extra, perlas: e.perlas, marco: !!e.marco };
+    return { nivel: e.nivel, monedasBase: e.monedas, extra, monedas: e.monedas + extra, perlas: e.perlas, marco: !!e.marco, ayudas: { ...(e.ayudas || {}) } };
   }
   // el siguiente escalón que aún no alcanza: { desde, monedas, perlas, marco, faltan, parte } (parte = de 0 a 1, lo andado desde el escalón
   // anterior), o null si ya está en el más alto

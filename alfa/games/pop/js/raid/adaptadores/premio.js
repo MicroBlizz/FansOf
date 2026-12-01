@@ -7,7 +7,7 @@
 //   Se repasa cada 10 minutos y al cerrar la raid (repasa()), por si la de esta semana acaba con el juego abierto.
 // · hay(): ¿queda un premio por cobrar? (el punto rojo del botón del camino). · anterior(luego): si lo hay de la raid pasada, lo cobra, enseña
 //   su ventana y al cerrarla llama a `luego` (abrir la raid de esta semana); devuelve false si no había nada que hacer.
-// Lee de Pop: SAVE, ppGuarda, PP_SRV, PP_MI, ppPerfilMuestra, ppAbre, ppCierra, ppBoton, ppIcono, ppPremioCandyHtml, ppFlota, ppVibra, play,
+// Lee de Pop: SAVE, ppGuarda, ppDaAyuda, PP_SRV, PP_MI, ppPerfilMuestra, ppAbre, ppCierra, ppBoton, ppIcono, ppPremioCandyHtml, ppFlota, ppVibra, play,
 // PP_PANT, PP_CFG, $pp, tr.
 'use strict';
 const PP_RAID_PREMIO = (() => {
@@ -17,7 +17,8 @@ const PP_RAID_PREMIO = (() => {
   let C = null, proxima = 0, ocupado = false;
   const cobro = () => C || (C = PP_RAID_COBRO.crea({
     red: PP_RAID_PANTALLA.red(), cuenta: PP_RAID_SUCESOS.cuentaDe, cobrada: PP_RAID_SUCESOS.cobrada, guarda: () => ppGuarda(),
-    paga: n => { SAVE.monedas += n; },
+    paga: (n, ayudas) => { SAVE.monedas += n; for (const k in ayudas) ppDaAyuda(k, ayudas[k]); },
+    tipos: Object.keys(PP_CFG.ayudas).filter(k => !PP_CFG.ayudas[k].nim && !PP_CFG.ayudas[k].esc),   // las ayudas que puede dar un escalón (tarea 497)
     alCobrar: () => { if (!local()) PP_SRV.arranca(); },   // las perlas y el marco ya están en el servidor: se pide el saldo
   }));
   const apunta = (raid, firma, anterior) => { if (!pend.some(p => p.firma === firma)) pend.push({ raid, firma, anterior }); };
@@ -50,7 +51,7 @@ const PP_RAID_PREMIO = (() => {
       <div class="pp-cofre">${ppIcono('sl-ceo', 104, '#ffd64a')}</div>
       <p class="pp-sub">${tr(vencido ? '¡Vaciamos el tablero entre todos y vencimos al CEO!' : 'Se acabó la semana y quedaron burbujas. ¡La próxima lo vaciamos!')}</p>
       <p class="pp-sub"><b>${tr('Has llegado al premio {n} de {t}', { n: p.nivel, t: PP_CFG.raid.escalones.length })}</b></p>
-      ${ppPremioCandyHtml({ monedas: p.monedas, perlas: p.perlas }, 40)}
+      ${ppPremioCandyHtml({ monedas: p.monedas, perlas: p.perlas, ayudas: p.ayudas }, 40)}
       ${p.extra ? `<p class="pp-sub"><small>${tr('Con {n} monedas de regalo por vaciar el tablero', { n: p.extra })}</small></p>` : ''}`);
     t.classList.add('pp-raid-cobro');
     if (p.marco) t.appendChild(marco());

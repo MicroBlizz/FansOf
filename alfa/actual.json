@@ -1,8 +1,8 @@
 {
- "build": 1625,
- "hash": "60194d0",
- "fecha": "2026-12-01T22:10:43Z",
- "mensaje": "Merge origin/main en la retirada de flags de Pop (tarea 391)",
+ "build": 1626,
+ "hash": "3905b85",
+ "fecha": "2026-12-01T22:29:07Z",
+ "mensaje": "Pop raid: el test del letrero de escalón con las monedas a la mitad (tarea 497)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.5",

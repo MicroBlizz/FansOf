@@ -86,7 +86,7 @@ function nvAlcanceArma(S, w, p) {
 function nvArmaObjetivo(S, w, dx, dy, alc, grados, arco) {
   let obj = null, mejor = alc * alc, roca = null, mejorR = alc * alc;
   for (const e of S.enem) {
-    if (e.muerto || e.d.pasivo === 2 || !nvEnPantalla(S, e.x, e.y, -e.r * 0.5)) continue;   // solo lo que se ve
+    if (e.muerto || e.d.pasivo === 2 || !nvDisparable(S, e.x, e.y, -e.r * 0.5)) continue;   // sin nova-3d, solo lo que se ve
     const vx = e.x - w.x, vy = e.y - w.y, d2 = vx * vx + vy * vy;
     if (d2 > mejor || !NV.Arma.enArco(vx, vy, dx, dy, d2, grados, arco)) continue;
     if (e.d.pasivo) { if (d2 < mejorR) { mejorR = d2; roca = e; } continue; }
@@ -147,7 +147,7 @@ function nvDronObjetivo(S, d, ctx) {
   const n = S.nave;
   let obj = null, mejor = Infinity;
   for (const e of S.enem) {
-    if (e.muerto || e.d.pasivo === 2 || !nvEnPantalla(S, e.x, e.y, -e.r * 0.5)) continue;
+    if (e.muerto || e.d.pasivo === 2 || !nvDisparable(S, e.x, e.y, -e.r * 0.5)) continue;
     if (Math.hypot(e.x - n.x, e.y - n.y) > ctx.alc + e.r) continue;
     const dd = Math.hypot(e.x - d.x, e.y - d.y) + (e.d.pasivo ? 1e5 : 0) + (ctx.elegidos.has(e) ? 300 : 0);
     if (dd < mejor) { mejor = dd; obj = e; }

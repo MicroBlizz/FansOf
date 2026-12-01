@@ -8,7 +8,7 @@ const NV_VEL_E = 1.05, NV_VEL_RANGO_E = 0.015;   // las naves armadas van más r
 function nvEstiloE(S, e) {
   let a = 0, c = 0;
   for (const w of e.armas) { const p = NV_TAM_E[w.tam].c; a += nvAlcE(S, w) * p; c += p; }
-  const f = (a / (c || 1)) / nvMediaPantalla(S)[0];
+  const f = (a / (c || 1)) / nvMediaRef(S)[0];
   return f < 0.42 ? 'corto' : f < 0.7 ? 'medio' : 'largo';
 }
 function nvVelE(e) { return e.d.vel * NV_VEL_E * (1 + NV_VEL_RANGO_E * (e.rango - 1)); }

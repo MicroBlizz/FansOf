@@ -32,10 +32,15 @@ function nvCapaPintada(casco, k, capa, fac) {
   if (!NVA.listo || !NV_PINTURAS[fac]) return null;
   const s = document.createElement('canvas'); s.width = s.height = NV_SOMBRA_L; const c = s.getContext('2d');
   c.translate(NV_SOMBRA_L / 2, NV_SOMBRA_L / 2); nvCuerpo(c, casco, k, capa);
-  c.globalCompositeOperation = 'source-atop'; c.globalAlpha = 0.6;
+  nvPinturaSobre(c, fac, k, capa);
+  return (NV_CACHE.sombra[id] = s);
+}
+// La pintura de la facción encima de lo ya dibujado (solo donde hay pieza); la usan la vista 2D y las pilas del modo 3D
+function nvPinturaSobre(c, fac, k, capa) {
+  c.save(); c.globalCompositeOperation = 'source-atop'; c.globalAlpha = 0.6;
   const e = (capa === 'alas' ? 1.6 : 1) * (1 + 0.2 * k); c.scale(e, e);   // el dibujo está pensado para un casco de ±140: las alas y las clases grandes, más
   NV_PINTURAS[fac](c, NV_FAC_COLOR[fac]);
-  return (NV_CACHE.sombra[id] = s);
+  c.restore();
 }
 // En nvDibujaNave, en lugar de las alas o el casco de siempre: con la pintura que lleves o, si no llevas, tal cual
 function nvPintaCapa(c, S, k, capa) {
@@ -56,9 +61,30 @@ function nvSitioEmblema(H, clave) {
 }
 function nvPintaEmblema(c, S, H, k) {
   const fac = S.lleva && nvFacDe(S.lleva.emblema);
-  if (!fac || !NV_ICONOS.faccion[fac]) return;
-  const p = nvSitioEmblema(H, S.casco + k);
+  if (fac && NV_ICONOS.faccion[fac]) nvEmblemaSobre(c, fac, S.casco, H, k);
+}
+function nvEmblemaSobre(c, fac, casco, H, k) {
+  const p = nvSitioEmblema(H, casco + k);
   c.save(); c.translate(-p.r, p.y - p.r); c.scale(p.r / 32, p.r / 32); NV_ICONOS.faccion[fac](c, NV_FAC_COLOR[fac]); c.restore();
+}
+
+// ---------- modo 3D (flag nova-3d): la pintura y el emblema entran en el color de las alas y del casco ANTES de sacar su relieve (pilas-nova.js) ----------
+// Lo que llevas, listo para las pilas: { pintura, emblema (facciones), clave } o null si no llevas nada que se dibuje. La clave va en la de la pila (cambiar de pintura = otra pila).
+function nvAspecto3d(lleva) {
+  const p = lleva && nvFacDe(lleva.pintura), e = lleva && nvFacDe(lleva.emblema), pintura = p && NV_PINTURAS[p] ? p : null, emblema = e && NV_ICONOS.faccion[e] ? e : null;
+  return pintura || emblema ? { pintura, emblema, clave: (pintura || '-') + '+' + (emblema || '-') } : null;
+}
+// La pieza `id` (alas o casco, puesta en (ax, ay) de la nave) con tu aspecto, a la resolución de su PNG (2 px por unidad de nave), o null si ahí no cambia nada (el motor, o sin cosméticos que la toquen).
+// Solo la pieza, sin las alas ensanchadas ni las góndolas de las clases sin arte (en 3D se usa la pieza base): la pintura cae igual que en nvCapaPintada.
+function nvPiezaAspecto(id, ax, ay, capa, k, casco, H, asp) {
+  const m = NVA.meta[id], pintura = capa === 'motor' ? null : asp.pintura, emblema = capa === 'casco' ? asp.emblema : null;
+  if (!m || !(pintura || emblema)) return null;
+  const cv = document.createElement('canvas'); cv.width = m.ancho; cv.height = m.alto;
+  const c = cv.getContext('2d'); c.scale(2, 2); c.translate(m.pivote[0] / 2 - ax, m.pivote[1] / 2 - ay);
+  nvPieza(c, id, ax, ay);
+  if (pintura) nvPinturaSobre(c, pintura, k, capa);
+  if (emblema) { c.save(); c.globalCompositeOperation = 'source-atop'; nvEmblemaSobre(c, emblema, casco, H, k); c.restore(); }
+  return cv;
 }
 
 // ---------- estela: lo que suelta el motor, encima de la llama de siempre ----------

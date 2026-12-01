@@ -1,7 +1,9 @@
-// Lonchas · pieza común (vive en web/gestion/recursos/ porque la usan los visores de /gestion y de la galería local; pasarla a core va con su ADR, tarea #275) · La técnica de las lonchas apiladas, para cualquier juego: una cosa es un montón de hojas
+// Fans Of · LONCHAS (lonchas apiladas; en inglés, sprite stacking) · pieza de core que NO va en COMUN: la carga solo quien la pide (en la lista `despues` de su NUCLEO.juego, /gestion y los visores; ADR 256). La técnica para cualquier juego: una cosa es un montón de hojas
 // transparentes (cada una con la cosa entera pintada a su altura). Esta pieza hace tres cosas: puede dar LUZ a cada hoja (APAGADA: ensucia la imagen,
 // mejor pintarla en los dibujos), PRECOCINA la pila ya girada y aplastada en una sola imagen por ángulo (así dibujarla
 // cuesta 1 llamada en vez de una por hoja) y la PINTA en un lienzo pequeño. No sabe nada de ningún juego: recibe hojas, ángulo y cámara.
+// Lo que solo quiere un juego va como OPCIÓN de `op`, con un valor por defecto que deja todo como estaba: `pasos` (ángulos por pila, 96), `contorno` (color
+// de la raya de un píxel; sin él, ninguna), `exacto` (pintaHojaAHoja sin cuantizar el giro) y las de pintaPlana/quieta (pilas que no giran). Las usan Rally e Island.
 'use strict';
 const LONCHAS = (() => {
   const PASOS = 96;                                  // ángulos distintos que se precocinan por pila (3,75 grados cada uno)
@@ -11,6 +13,7 @@ const LONCHAS = (() => {
 
   const lienzo = (an, la) => { const c = document.createElement('canvas'); c.width = an; c.height = la; return c; };
   const num = (n, d) => Math.round(n * d) / d;
+  const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
   // ---- 1. luz por altura: un velo oscuro abajo y uno claro arriba, a escalones (se ve a pixel art, no a degradado)
   function ilumina(pila, { abajo = 0.3, arriba = 0.1, niveles = 4 } = {}) {
@@ -40,15 +43,29 @@ const LONCHAS = (() => {
     g.putImageData(img, 0, 0);
   }
 
+  // ---- 2b. contorno: una raya de un píxel del color dado alrededor de lo pintado (los píxeles vacíos que tocan, en cruz, uno pintado)
+  function contorna(cv, color) {
+    const w = cv.width, h = cv.height, g = cv.getContext('2d'), img = g.getImageData(0, 0, w, h), d = img.data, [r, v, a] = hex(color);
+    const lleno = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) lleno[i] = d[i * 4 + 3] > 0 ? 1 : 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (lleno[i] || !((x > 0 && lleno[i - 1]) || (x < w - 1 && lleno[i + 1]) || (y > 0 && lleno[i - w]) || (y < h - 1 && lleno[i + w]))) continue;
+      d[i * 4] = r; d[i * 4 + 1] = v; d[i * 4 + 2] = a; d[i * 4 + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+  }
+
   // ---- 3. el sprite: la pila entera, girada y aplastada, en una imagen. Pixel por pixel igual que dibujar hoja a hoja.
-  function cocina(pila, paso, K, alto, borde, alfaSombra) {
-    const giro = paso * 2 * Math.PI / PASOS, n = pila.hojas.length;
+  function cocina(pila, paso, op) {
+    const { K, alto, borde, sombra: alfaSombra, contorno } = op, giro = paso * 2 * Math.PI / (op.pasos || PASOS), n = pila.hojas.length;
     const diag = Math.ceil(Math.hypot(pila.an, pila.la)) + MARGEN, mitad = Math.ceil(diag * K / 2) + 1;
     const W = diag + MARGEN, H = mitad * 2 + n * alto + MARGEN, cx = W >> 1, cy = H - mitad - 1;
     const pilaCv = lienzo(W, H), g = pilaCv.getContext('2d');
     g.imageSmoothingEnabled = false;
     pila.hojas.forEach((h, z) => { g.save(); g.translate(cx, cy - z * alto); g.scale(1, K); g.rotate(giro); g.drawImage(h, -pila.an / 2, -pila.la / 2); g.restore(); });
     if (borde) filoDeLuz(pilaCv);
+    if (contorno) contorna(pilaCv, contorno);
     const cv = lienzo(W, H), s = cv.getContext('2d');
     s.imageSmoothingEnabled = false;
     if (alfaSombra > 0) { s.save(); s.globalAlpha = alfaSombra; s.translate(cx + 2, cy + 1); s.scale(1, K); s.rotate(giro); s.drawImage(pila.sombra, -pila.an / 2, -pila.la / 2); s.restore(); }
@@ -56,11 +73,11 @@ const LONCHAS = (() => {
     cuenta.sprites++;
     return { cv, cx, cy };
   }
-  const pasoDe = giro => ((Math.round(giro / (2 * Math.PI) * PASOS) % PASOS) + PASOS) % PASOS;
+  const pasoDe = (giro, pasos = PASOS) => ((Math.round(giro / (2 * Math.PI) * pasos) % pasos) + pasos) % pasos;
   function sprite(pila, giro, op) {
     if (!cache.has(pila)) cache.set(pila, new Map());
-    const m = cache.get(pila), paso = pasoDe(giro), clave = `${paso}|${op.K}|${op.alto}|${op.borde ? 1 : 0}|${op.sombra}`;
-    if (!m.has(clave)) m.set(clave, cocina(pila, paso, op.K, op.alto, op.borde, op.sombra));
+    const m = cache.get(pila), paso = pasoDe(giro, op.pasos), clave = `${paso}|${op.K}|${op.alto}|${op.borde ? 1 : 0}|${op.sombra}|${op.pasos || PASOS}|${op.contorno || ''}`;
+    if (!m.has(clave)) m.set(clave, cocina(pila, paso, op));
     return m.get(clave);
   }
 
@@ -75,9 +92,25 @@ const LONCHAS = (() => {
   }
   // la manera de siempre (una llamada por hoja), solo para comparar: tiene que salir igual que pinta() cuando no hay filo de luz
   function pintaHojaAHoja(b, pila, x, y, giro, op, alfa = 1) {
-    const g = pasoDe(giro) * 2 * Math.PI / PASOS;
+    const g = op.exacto ? giro : pasoDe(giro, op.pasos) * 2 * Math.PI / (op.pasos || PASOS);
     if (op.sombra > 0) { b.save(); b.globalAlpha = op.sombra * alfa; b.translate(x + 2, y + 1); b.scale(1, op.K); b.rotate(g); b.drawImage(pila.sombra, -pila.an / 2, -pila.la / 2); b.restore(); cuenta.llamadas++; }
     pila.hojas.forEach((h, z) => { b.save(); b.globalAlpha = alfa; b.translate(x, y - z * op.alto); b.scale(1, op.K); b.rotate(g); b.drawImage(h, -pila.an / 2, -pila.la / 2); b.restore(); cuenta.llamadas++; });
+  }
+  // pila que NO gira (los adornos de un juego, ya aplastados por la cámara): sombra a (dx, dy) y cada hoja `alto` más arriba. op = { alto, sombra, dx, dy }
+  function pintaPlana(b, pila, x, y, op) {
+    const x0 = x - (pila.an >> 1), y0 = y - (pila.la >> 1), { alto = 1, sombra = 0, dx = 3, dy = 2 } = op;
+    if (sombra > 0) { b.globalAlpha = sombra; b.drawImage(pila.sombra, x0 + dx, y0 + dy); b.globalAlpha = 1; cuenta.llamadas++; }
+    pila.hojas.forEach((h, z) => { b.drawImage(h, x0, y0 - z * alto); cuenta.llamadas++; });
+  }
+  // pila quieta (el escenario de un juego): cada hoja aplastada a K y subida `alto`, sin girar, en una sola imagen. op = { K, alto (1), contorno (color o nada) }
+  // Da { cv, m } con m = el margen del contorno (0 sin él): la hoja de abajo queda en (m, m + (n - 1) * alto) del lienzo.
+  function quieta(pila, op) {
+    const { K, alto = 1, contorno } = op, n = pila.hojas.length, dk = Math.round(pila.la * K), m = contorno ? 1 : 0;
+    const cv = lienzo(pila.an + 2 * m, (n - 1) * alto + 1 + dk + 2 * m), g = cv.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    pila.hojas.forEach((h, i) => g.drawImage(h, 0, 0, pila.an, pila.la, m, m + (n - 1 - i) * alto, pila.an, dk));
+    if (contorno) contorna(cv, contorno);
+    return { cv, m };
   }
   // las hojas separadas, para "ver lonchas": cada una con su marco, cada vez más arriba
   function pintaAbierta(b, pila, x, y, giro, op, sep, fuerza) {
@@ -90,7 +123,8 @@ const LONCHAS = (() => {
     });
   }
   // precocina todos los ángulos de una pila (para hacerlo al cargar y no en mitad de la partida)
-  function precalienta(pila, op) { for (let p = 0; p < PASOS; p++) sprite(pila, p * 2 * Math.PI / PASOS, op); }
+  function precalienta(pila, op) { const pasos = op.pasos || PASOS; for (let p = 0; p < pasos; p++) sprite(pila, p * 2 * Math.PI / pasos, op); }
   const reiniciaCuenta = () => { cuenta.llamadas = 0; };
-  return { PASOS, ilumina, pinta, pintaHojaAHoja, pintaAbierta, precalienta, cuenta, reiniciaCuenta, sprite };
+  return { PASOS, ilumina, contorna, pinta, pintaHojaAHoja, pintaPlana, quieta, pintaAbierta, precalienta, cuenta, reiniciaCuenta, sprite };
 })();
+if (typeof module !== 'undefined') module.exports = LONCHAS;   // en node (tests/core/lonchas.test.mjs)

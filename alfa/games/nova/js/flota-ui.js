@@ -8,6 +8,7 @@ function nvFlotaIcono(fac, tam) {
   const cv = document.createElement('canvas'), d = tam * 2, c = cv.getContext('2d'), casco = (NOVA_FACCIONES[fac] && NOVA_FACCIONES[fac].nave && NOVA_FACCIONES[fac].nave.casco) || fac;
   cv.width = cv.height = d; cv.style.width = cv.style.height = tam + 'px';
   const im = NOVA_PIEZAS.cascos[casco] && nvNaveImagen(casco, 0);
+  if (NOVA_PIEZAS.cascos[casco] && nvGraficos3d() && NV.Pantalla3d.miniatura(cv, casco, 1)) return cv;   // pantalla-3d.js: la nave en lonchas, quieta
   if (im) c.drawImage(im, NV_SOMBRA_L * 0.3, NV_SOMBRA_L * 0.3, NV_SOMBRA_L * 0.4, NV_SOMBRA_L * 0.4, 0, 0, d, d);
   else { c.beginPath(); c.arc(d / 2, d / 2, d * 0.4, 0, 6.283); c.fillStyle = NV_FAC_COLOR[fac]; c.fill(); }
   return cv;

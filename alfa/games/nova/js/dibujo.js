@@ -253,6 +253,7 @@ function nvDibuja(S) {
   if (!cv) return;
   const W = cv.width, H = cv.height, vs = W / nvVista(S), c = cv.getContext('2d');
   S.aspecto = H / W; S.vs = vs; nvMideFotograma();
+  if (nvModoVista(S) !== 'd2') { nvDibuja3d(S, cv, c); nvHud(c, S, W, H, vs); return; }   // dibujo-3d.js: la escena en lonchas (flag nova-3d, vista fija o de cola)
   nvFondo(c, S, W, H, vs);
   c.save(); c.translate(W / 2, H / 2); c.scale(vs, vs); c.translate(-S.cam.x, -S.cam.y);
   nvDibujaMundo(c, S);

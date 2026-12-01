@@ -17,14 +17,23 @@ function nvCosmeticoIcono(id, tiene, tam) {
   return cv;
 }
 
+// El cuadro de la nave de muestra en lonchas (pantalla-3d.js) con la pintura y el emblema que se le pasan: girando despacio o, si lleva estela, quieta de cara con su rastro detrás. false si faltan PNG (se dibuja en 2D)
+function nvAspecto3dCuadro(c, S, W, H) {
+  const o = { cx: W / 2, cy: H / 2, lado: H, casco: S.casco, rango: S.nave.rango, giro: S.lleva.estela ? 0 : NV.Expositor.giro(S.t), aspecto: nvAspecto3d(S.lleva) };
+  if (!NV.Pantalla3d.exhibe(c, o)) return false;
+  NV.Pantalla3d.estela(c, S, o);
+  return true;
+}
+
 // ---------- la nave de muestra con el aspecto que se le pase, en marcha mientras el lienzo siga en pantalla ----------
 function nvAspectoVista(cv, aspecto) {
   const W = cv.width = 360, H = cv.height = 240, c = cv.getContext('2d'), t0 = performance.now();
   const S = { casco: NVP.casco, lleva: aspecto, estelaP: [], t: 0, estado: 'juego', nave: { x: 0, y: 0, ang: 0, vx: 0, vy: -200, rango: 1, escala: 0.55, armas: [], esc: null, golpeado: 0 } };
   const cuadro = () => {
-    if (!cv.isConnected) return;
+    if (!cv.isConnected) { if (nvGraficos3d()) NV.Pantalla3d.suelta(); return; }
     S.t = (performance.now() - t0) / 1000; S.nave.y = -200 * S.t;
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
+    if (nvGraficos3d() && nvAspecto3dCuadro(c, S, W, H)) { requestAnimationFrame(cuadro); return; }
     c.translate(W / 2, H * 0.42 - S.nave.y);
     nvDibujaNave(c, S);
     requestAnimationFrame(cuadro);

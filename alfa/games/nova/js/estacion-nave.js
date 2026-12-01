@@ -36,20 +36,36 @@ function nvLetrasAnclaje(sl) {
   const ar = sl.tipos.filter(t => t !== 'defensa'), todas = ar.includes('universal') || NV_TIPOS_LIBRES.every(t => ar.includes(t));   // «universal» (Memes, jefes) admite cualquiera: no es un portador
   return (todas ? '★' : ar.map(t => NV_LETRA_TIPO[t]).join('')) + (sl.tipos.includes('defensa') ? 'E' : '');
 }
+// Dónde cae un anclaje en el lienzo (relativo al centro de la nave): en 2D, su sitio × la escala; en 3D, donde lo ha dejado la nave en lonchas (con su altura)
+function nvPosAnclaje(cv, r, ESC) {
+  const g3 = nvGraficos3d() && NV.Pantalla3d.de(cv), p = g3 && g3.pos(r.id);
+  return p || [r.x * ESC, r.y * ESC];
+}
+// La nave de la estación en lonchas si el modo 3D está activo (con tus armas en los anclajes, de frente y quieta para poder tocarlos). Dice si salió en 3D; si no, no pinta nada.
+function nvNaveEstacion3d(c, S, ESC) {
+  const n = S.nave;
+  return !!(nvGraficos3d() && NV.Pantalla3d.nave(c, { cx: 0, cy: 0, lado: NV_EST_LADO, e: ESC, casco: S.casco, rango: n.rango, armas: n.armas, giro: 0, aspecto: nvAspecto3d(S.lleva) }));
+}
+// El sector de tiro del anclaje elegido (k: aplastado del suelo; 1 en 2D)
+function nvSectorEstacion(c, cv, S, s, ESC, k) {
+  const n = S.nave, [sx, sy] = nvPosAnclaje(cv, s, ESC);
+  c.save(); c.translate(sx, sy); c.scale(1, k); nvSectorCara(c, 0, 0, s.cara, 95, nvColorAnclaje(n, s), !!n.armas.find(w => w.slot === s.id)); c.restore();
+}
 // Pinta la nave de frente en el lienzo, con el arco del anclaje elegido y un aro en cada anclaje.
 function nvPintaEstacion(cv, S) {
   const c = cv.getContext('2d'), n = S.nave, L = NV_EST_LADO, sel = S.estSlot, ESC = nvEstEsc(n);
   const falsa = { casco: S.casco, t: performance.now() / 1000, nave: { x: 0, y: 0, ang: 0, escala: ESC, rango: n.rango, golpeado: 0, esc: null, armas: n.armas.map(w => Object.assign({}, w, { ang: -1.5708, drones: null })) } };
   c.clearRect(0, 0, L, L); c.save(); c.translate(L / 2, L / 2 + 6);
-  const ranuras = nvRanuras(n.rango, S), s = sel && ranuras.find(r => r.id === sel);
-  if (s) nvSectorCara(c, s.x * ESC, s.y * ESC, s.cara, 95, nvColorAnclaje(n, s), !!n.armas.find(w => w.slot === s.id));
-  nvDibujaNave(c, falsa);
+  const ranuras = nvRanuras(n.rango, S), s = sel && ranuras.find(r => r.id === sel), en3d = nvNaveEstacion3d(c, S, ESC), k = en3d ? NV.Expositor.K : 1;
+  if (s && !en3d) nvSectorEstacion(c, cv, S, s, ESC, 1);   // en 2D, el sector bajo la nave, como siempre
+  if (!en3d) nvDibujaNave(c, falsa);
+  if (s && en3d) nvSectorEstacion(c, cv, S, s, ESC, k);   // en 3D, tumbado en el suelo desde el anclaje (su sitio sale de la pila ya pintada)
   for (const r of ranuras) {   // aro en cada anclaje: amarillo el elegido, blanco los demás
-    const w = n.armas.find(a => a.slot === r.id), rr = (NOVA_PIEZAS.radioRanura[w ? w.tam : 'S'] + 6) * ESC;
-    c.beginPath(); c.arc(r.x * ESC, r.y * ESC, rr, 0, 6.283);
+    const w = n.armas.find(a => a.slot === r.id), rr = (NOVA_PIEZAS.radioRanura[w ? w.tam : 'S'] + 6) * ESC, [ax, ay] = nvPosAnclaje(cv, r, ESC);
+    c.beginPath(); c.ellipse(ax, ay, rr, rr * k, 0, 0, 6.283);
     c.lineWidth = r.id === sel ? 4 : 2; c.strokeStyle = r.id === sel ? '#ffd93d' : 'rgba(255,255,255,.55)'; c.setLineDash(w ? [] : [4, 4]); c.stroke(); c.setLineDash([]);
     c.font = '800 12px sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#1a0f2e'; c.fillStyle = w ? '#fff' : '#ffd93d';   // letras de lo que admite el anclaje
-    const tx = nvLetrasAnclaje(r), ty = r.y * ESC + rr + 12; c.strokeText(tx, r.x * ESC, ty); c.fillText(tx, r.x * ESC, ty);
+    const tx = nvLetrasAnclaje(r), ty = ay + rr * k + 12; c.strokeText(tx, ax, ty); c.fillText(tx, ax, ty);
   }
   c.restore();
 }
@@ -62,7 +78,7 @@ function nvLienzoNave(S, alCambiar, aviso) {
   cv.onclick = ev => {
     const R = cv.getBoundingClientRect(), k = NV_EST_LADO / R.width, x = (ev.clientX - R.left) * k - NV_EST_LADO / 2, y = (ev.clientY - R.top) * k - NV_EST_LADO / 2 - 6;
     let mejor = null, md = 30 * 30; const ESC = nvEstEsc(S.nave);
-    for (const r of nvRanuras(S.nave.rango, S)) { const d = (r.x * ESC - x) ** 2 + (r.y * ESC - y) ** 2; if (d < md) { md = d; mejor = r; } }
+    for (const r of nvRanuras(S.nave.rango, S)) { const [ax, ay] = nvPosAnclaje(cv, r, ESC), d = (ax - x) ** 2 + (ay - y) ** 2; if (d < md) { md = d; mejor = r; } }
     if (!mejor) return;
     aviso.textContent = '';
     if (!S.estSlot || S.estSlot === mejor.id) { S.estSlot = S.estSlot === mejor.id ? null : mejor.id; alCambiar(); return; }
@@ -70,7 +86,7 @@ function nvLienzoNave(S, alCambiar, aviso) {
     if (!S.nave.armas.some(w => w.slot === S.estSlot) && !S.nave.armas.some(w => w.slot === mejor.id)) { S.estSlot = mejor.id; alCambiar(); return; }   // dos vacíos: solo cambia la elección
     aviso.textContent = tr('Una defensa solo cabe en la popa o en la dorsal');
   };
-  const bucle = () => { if (!cv.isConnected) return; nvPintaEstacion(cv, S); requestAnimationFrame(bucle); };
+  const bucle = () => { if (!cv.isConnected) { if (nvGraficos3d()) NV.Pantalla3d.suelta(); return; } nvPintaEstacion(cv, S); requestAnimationFrame(bucle); };
   requestAnimationFrame(bucle);
   return cv;
 }

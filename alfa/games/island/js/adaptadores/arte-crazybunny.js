@@ -26,7 +26,7 @@ const PILAS_C = {};
     const e = C_H / TIRA.alto;   // la tira de 96 lonchas, encogida al alto del golpe
     const an = Math.round(TIRA.ancho * p.sx * e), fo = Math.round(TIRA.fondo * p.sx * e), al = Math.round(TIRA.alto * p.sz * e), hojas = [];
     for (let z = 0; z < al; z++) hojas.push(hoja(Math.min(TIRA.alto - 1, Math.floor((z + 0.5) / (p.sz * e))), an, fo, TIRA.ancho));
-    return { hojas, an, fo, al, cache: new Map() };
+    return { hojas, an, fo, la: fo, al };
   }
   function fabrica() {   // tarea de carga: si la imagen aún no ha llegado, vuelve a la cola
     if (fallo) throw fallo;

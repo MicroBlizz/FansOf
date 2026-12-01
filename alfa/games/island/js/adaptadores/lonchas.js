@@ -1,5 +1,6 @@
 // Fans of Island · adaptadores/lonchas: las piezas comunes de la técnica de lonchas apiladas (skill /lonchear, camino A: todo pintado
-// por código). IS.Lonchas: pila() hace una imagen por altura; girada() las apila giradas (personajes) y quieta() sin girar (escenario).
+// por código). IS.Lonchas: pila() hace una imagen por altura; girada() las apila giradas (personajes) y quieta() sin girar (escenario), las dos con LONCHAS de core
+// (ADR 256) y las opciones de Island: K 0,34, 64 ángulos y el contorno oscuro BORDE. Los utensilios de pintar píxeles (plano, mezcla...) son de Island.
 // IS.TAREAS es la lista de piezas que se fabrican de una en una al cargar (cada tarea recibe el nivel), para no congelar el móvil.
 'use strict';
 {
@@ -34,52 +35,19 @@ function pinta(w, h, fn) {   // un lienzo w x h pintado píxel a píxel: fn(x, y
 function pila(an, fo, al, fn) {
   const hojas = [];
   for (let z = 0; z < al; z++) hojas.push(pinta(an, fo, (x, y) => fn(z, x, y)));
-  return { hojas, an, fo, al, cache: new Map() };
+  return { hojas, an, fo, la: fo, al };   // la = el fondo, que es como LONCHAS llama a la medida de la hoja
 }
-function silueta(d, n) {   // 1 donde hay algo pintado (alfa > 0), 0 donde no
-  const a = new Uint8Array(n);
-  for (let i = 0; i < n; i++) a[i] = d[i * 4 + 3] > 0 ? 1 : 0;
-  return a;
-}
-function tocaBorde(a, x, y, w, h) {   // un píxel vacío con un vecino (arriba, abajo, izquierda o derecha) pintado
-  const i = y * w + x;
-  return !a[i] && ((x > 0 && a[i - 1]) || (x < w - 1 && a[i + 1]) || (y > 0 && a[i - w]) || (y < h - 1 && a[i + w]));
-}
-function contorno(c) {   // raya oscura de un píxel alrededor de lo pintado
-  const g = c.getContext('2d'), im = g.getImageData(0, 0, c.width, c.height), d = im.data, w = c.width, h = c.height;
-  const a = silueta(d, w * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    if (!tocaBorde(a, x, y, w, h)) continue;
-    const i = y * w + x;
-    d[i * 4] = 0x2a; d[i * 4 + 1] = 0x18; d[i * 4 + 2] = 0x30; d[i * 4 + 3] = 255;
-  }
-  g.putImageData(im, 0, 0);
-}
-// Pila girada (personajes y objetos sueltos): una imagen por ángulo, con contorno, guardada para no repetirla
+const CAMARA = { K, alto: 1, sombra: 0, pasos: ANG, contorno: BORDE };   // la cámara de Island para LONCHAS
+const contorno = c => LONCHAS.contorna(c, BORDE);   // raya oscura de un píxel alrededor de lo pintado
+// Pila girada (personajes y objetos sueltos): una imagen por ángulo, con contorno, guardada por LONCHAS. suelo = la fila donde apoya la hoja de abajo
 function girada(p, giro) {
-  const paso = ((Math.round(giro / (Math.PI * 2) * ANG) % ANG) + ANG) % ANG;
-  if (p.cache.has(paso)) return p.cache.get(paso);
-  const R = Math.ceil(Math.hypot(p.an, p.fo) / 2) + 2;
-  const c = document.createElement('canvas');
-  c.width = 2 * R + 2; c.height = Math.ceil(2 * R * K) + p.al + 4;
-  const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-  const suelo = c.height - Math.ceil(R * K) - 2, ang = paso / ANG * Math.PI * 2;
-  p.hojas.forEach((h, i) => {
-    g.save(); g.translate(c.width / 2, suelo - i); g.scale(1, K); g.rotate(ang);
-    g.drawImage(h, -p.an / 2, -p.fo / 2); g.restore();
-  });
-  contorno(c);
-  const r = { c, suelo };
-  p.cache.set(paso, r); return r;
+  const s = LONCHAS.sprite(p, giro, CAMARA);
+  return { c: s.cv, suelo: s.cy };
 }
 // Pila quieta (el escenario): sin girar, cada loncha aplastada a K y subida 1 píxel
 function quieta(p, borde) {
-  const dk = Math.round(p.fo * K), m = borde ? 1 : 0;
-  const c = document.createElement('canvas'); c.width = p.an + 2 * m; c.height = p.al + dk + 2 * m;
-  const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-  p.hojas.forEach((h, i) => g.drawImage(h, 0, 0, p.an, p.fo, m, m + p.al - 1 - i, p.an, dk));
-  if (borde) contorno(c);
-  return { c, m, al: p.al, fo: p.fo };
+  const r = LONCHAS.quieta(p, { K, alto: 1, contorno: borde ? BORDE : null });
+  return { c: r.cv, m: r.m, al: p.al, fo: p.fo };
 }
 IS.TAREAS = [];
 IS.Lonchas = Object.freeze({ K, ANG, BORDE, dentro, mezcla, dist2Seg, plano: pinta, pila, girada, quieta, contorno });   // plano(w, h, fn): dibujo plano (fondos), fn(x, y)

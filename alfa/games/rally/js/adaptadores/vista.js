@@ -1,7 +1,8 @@
 // Fans of Rally · adaptador · VISTA: la cámara inclinada y el dibujo de cada imagen. Pinta en un lienzo pequeño (píxeles de juego) y lo
 // amplía a la pantalla con un número entero de veces y a su tamaño exacto en píxeles del móvil: así cada píxel se ve nítido, sin
 // difuminar. El suelo ya viene aplastado (suelo.js); encima van, de arriba abajo, los adornos, los arcos, los coches y el fantasma,
-// cada uno como su pila de hojas (hojas.js), más el polvo, el barro y la nieve que levantan las ruedas.
+// cada uno como su pila de hojas (hojas.js), más el polvo, el barro y la nieve que levantan las ruedas. Las pilas las pinta LONCHAS (core, ADR 256): hoja a
+// hoja y con el giro exacto (los coches giran sin escalones), y las pilas quietas con pintaPlana.
 'use strict';
 RA.creaVista = lienzo => {
   const K = 0.72, ALTO = 1;                        // lo que aplasta la cámara y lo que sube cada hoja
@@ -48,18 +49,10 @@ RA.creaVista = lienzo => {
   // un golpe fuerte sacude la cámara (fuerza en píxeles de juego)
   function sacude(fuerza) { temblor = Math.max(temblor, fuerza); }
 
-  // ---- pilas: girada (coches y arcos) o ya aplastada (adornos)
-  function pilaGirada(p, x, y, giro, alfa = 1, sombra = true) {
-    if (sombra) { b.save(); b.globalAlpha = 0.33 * alfa; b.translate(x + 2, y + 1); b.scale(1, K); b.rotate(giro); b.drawImage(p.sombra, -p.an / 2, -p.la / 2); b.restore(); }
-    b.globalAlpha = alfa;
-    for (let z = 0; z < p.hojas.length; z++) { b.save(); b.translate(x, y - z * ALTO); b.scale(1, K); b.rotate(giro); b.drawImage(p.hojas[z], -p.an / 2, -p.la / 2); b.restore(); }
-    b.globalAlpha = 1;
-  }
-  function pilaPlana(p, x, y) {
-    const x0 = x - (p.an >> 1), y0 = y - (p.la >> 1);
-    b.globalAlpha = 0.2; b.drawImage(p.sombra, x0 + 3, y0 + 2); b.globalAlpha = 1;
-    for (let z = 0; z < p.hojas.length; z++) b.drawImage(p.hojas[z], x0, y0 - z * ALTO);
-  }
+  // ---- pilas: girada (coches y arcos) o ya aplastada (adornos). Cámara de Rally para LONCHAS: sin cuantizar el giro
+  const CAMARA = { K, alto: ALTO, sombra: 0.33, exacto: true }, SIN_SOMBRA = { ...CAMARA, sombra: 0 }, PLANA = { alto: ALTO, sombra: 0.2, dx: 3, dy: 2 };
+  const pilaGirada = (p, x, y, giro, alfa = 1, sombra = true) => LONCHAS.pintaHojaAHoja(b, p, x, y, giro, sombra ? CAMARA : SIN_SOMBRA, alfa);
+  const pilaPlana = (p, x, y) => LONCHAS.pintaPlana(b, p, x, y, PLANA);
 
   // ---- polvo, barro y nieve
   const COLOR_POLVO = { tierra: ['#d9a066', '#c08048'], barro: ['#5a3a1e', '#7f5a37'], nieve: ['#ffffff', '#dfe9f5'], fuera: null, asfalto: ['#9a9aa4', '#c8c8d0'] };
@@ -125,8 +118,7 @@ RA.creaVista = lienzo => {
   function retrato(cv, colores) {
     const g = cv.getContext('2d'), p = cocheDe(colores);
     g.clearRect(0, 0, cv.width, cv.height); g.imageSmoothingEnabled = false;
-    const x = cv.width / 2, y = cv.height / 2 + 6;
-    for (let z = 0; z < p.hojas.length; z++) { g.save(); g.translate(x, y - z); g.scale(1, K); g.rotate(Math.PI); g.drawImage(p.hojas[z], -p.an / 2, -p.la / 2); g.restore(); }
+    LONCHAS.pintaHojaAHoja(g, p, cv.width / 2, cv.height / 2 + 6, Math.PI, SIN_SOMBRA);
   }
   addEventListener('resize', ajusta);
   ajusta();

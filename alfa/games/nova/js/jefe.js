@@ -19,7 +19,7 @@ function nvJefeAnillo(S, e, k, hueco, rumbo, v) {   // anillo de balas con un hu
   }
 }
 function nvJefeElige(S, e, dist, f2) {
-  const p = e.pil, n = S.nave, ideal = nvMediaPantalla(S)[0] * NV_JEFE.distIdeal;
+  const p = e.pil, n = S.nave, ideal = nvMediaRef(S)[0] * NV_JEFE.distIdeal;
   const op = [['rafaga', 3], ['canon', dist > ideal * 0.7 ? 3 : 1], ['anillo', dist < ideal ? 3 : 1]];
   if (f2) op.push(['barrido', 2]);
   const lista = op.filter(o => o[0] !== p.ult);
@@ -53,7 +53,7 @@ function nvJefePilota(S, e, p, dt, dist, f2) {
   const n = S.nave;
   if ((p.tReac -= dt) <= 0 || !p.ve) { p.tReac = NV_JEFE.reaccion + Math.random() * 0.15; p.ve = { x: n.x, y: n.y }; }   // lo que ve llega con retraso de reacción
   if ((p.tLado -= dt) <= 0) { p.lado = -p.lado; p.tLado = 1.8 + Math.random() * 2.7; }
-  const [vx, vy] = NV.Jefe.velocidad(p, e, nvMediaPantalla(S)[0] * NV_JEFE.distIdeal, f2, NV_JEFE);
+  const [vx, vy] = NV.Jefe.velocidad(p, e, nvMediaRef(S)[0] * NV_JEFE.distIdeal, f2, NV_JEFE);
   p.bvx += (vx - p.bvx) * Math.min(1, dt * 1.6); p.bvy += (vy - p.bvy) * Math.min(1, dt * 1.6);
   if (p.quieto > 0) p.quieto -= dt;
   if (!p.tele && !p.cola.length && (p.tAtaque -= dt) <= 0 && e.vis) nvJefeElige(S, e, dist, f2);   // ataques

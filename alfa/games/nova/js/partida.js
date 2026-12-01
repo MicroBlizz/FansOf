@@ -186,6 +186,7 @@ function nvSumaChatarra(S, v) {
 }
 
 // ---------- bucle y entrada ----------
+const NV_VISTAS_REND = ['d2', 'fija', 'cola'];   // cómo va la vista en el informe de rendimiento (número: RENDIMIENTO.dato guarda el mayor)
 function nvBucle(ahora) {
   const S = NVP.S;
   if (!S) return;
@@ -198,6 +199,7 @@ function nvBucle(ahora) {
   nvDibuja(S);
   if (typeof RENDIMIENTO !== 'undefined') {   // fps en pantalla y, al acabar la partida, resumen anónimo al servidor
     RENDIMIENTO.dato('enemigos', S.enem.length); RENDIMIENTO.dato('balas', S.proy.length + S.eproy.length); RENDIMIENTO.dato('particulas', S.parts.length + S.fx.length); RENDIMIENTO.dato('rango', S.nave.rango); RENDIMIENTO.dato('armas', S.nave.armas.length);
+    if (S.modo3d) { RENDIMIENTO.dato('vista', NV_VISTAS_REND.indexOf(nvModoVista(S))); if (NVP.precocina) RENDIMIENTO.dato('mb3d', NVP.precocina.bytes / 1e6); }   // con nova-3d: la vista más 3D que usó (0 2D, 1 fija, 2 cola) y los MB precocinados
     if ((S.estado === 'victoria' || S.estado === 'derrota') && !S.rendEnviado) { S.rendEnviado = true; RENDIMIENTO.parar(); }
   }
   NVP.m3d = undefined;

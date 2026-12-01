@@ -1,8 +1,8 @@
 {
- "build": 1620,
- "hash": "55f1959",
- "fecha": "2026-12-01T12:49:40Z",
- "mensaje": "Pop: la prueba de la entrada de la victoria mide también cada sombra y cada animación por separado, para ver en el móvil cuál pesa (tarea 458)",
+ "build": 1621,
+ "hash": "dab5d3a",
+ "fecha": "2026-12-01T13:27:39Z",
+ "mensaje": "Nova 3D: las naves en lonchas con perfil «lente» (canto fino y centro abombado) y algo más de grosor, para que las grandes no parezcan losas; cascos, enemigos y jefes (tarea 482, elección de Arkioner del 1-12)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.5",

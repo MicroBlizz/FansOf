@@ -17,7 +17,7 @@ function ppDaPremio(p, origen = null) {
   for (const k in p.ayudas || {}) ppDaAyuda(k, p.ayudas[k]);
   if (p.infinitas) ppDaInfinitas(p.infinitas);
   if (p.bandeja) { SAVE.bandejas = SAVE.bandejas || {}; SAVE.bandejas[p.bandeja] = true; }
-  if (p.companero) ppViaGana(p.companero);   // solo llega con el flag `companeros` (pase y Feria: js/companeros-vias.js)
+  if (p.companero) ppViaGana(p.companero);   // llega con el pase y la Feria (js/companeros-vias.js)
   ppGuarda();
 }
 // el icono de una ayuda: el suyo (i-<ayuda>) o, si aún no lo tiene, el que diga PP_CFG.ayudas[k].icono (la superbomba usa el de la bomba)
@@ -186,7 +186,7 @@ function ppPintaLateral() {
   };
   // partida nueva (tarea #140): lo que aún no toca sale apagado, con candado y su nivel (js/primeros-pasos-juego.js)
   ppPrimerosLado(boton('i-regalo', '#9cf0a0', tr('Regalo'), ppVentanaRegalo, !ppRegaloCogido() && ppPrimerosVe('regalo')), 'regalo');
-  ppPrimerosLado(ppPaseLado(boton('i-pase', '#ffd64a', tr('Pase'), ppVentanaPase, ppPaseHayPremio() && ppPrimerosVe('pase'))), 'pase');   // con el flag 'pase-nuevo', anillo y escalón (js/pase-pantalla.js)
+  ppPrimerosLado(ppPaseLado(boton('i-pase', '#ffd64a', tr('Pase'), ppVentanaPase, ppPaseHayPremio() && ppPrimerosVe('pase'))), 'pase');   // anillo y escalón (js/pase-pantalla.js)
   ppFeriaBotonLateral(L);   // la Feria del finde, con su reloj (js/feria-pantalla.js)
   ppPrimerosLado(L.lastChild, 'feria');
   PP_RAID_CAMINO.boton(L);   // la raid entre todos, con el flag 'raid' (js/raid/adaptadores/camino.js, tarea 448)

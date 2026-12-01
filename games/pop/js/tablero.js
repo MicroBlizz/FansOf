@@ -10,8 +10,7 @@
 // Antes el Jardín y la Pastelería sacaban al azar entre los que faltaban y se llevaban los de otros mundos (el Astronauta salía en el 2).
 const PP_RESCATES = Object.freeze([['becario', 'bunny', 'cofre'], ['copia', 'ceo'], ['copito'], ['medusa'], ['algodon'], ['nubecita'], ['hada'], ['sirena'], ['maneki'], ['astro']]);
 const ppRescateFijo = d => { const k = PP_MUNDOS[d.mundo].amigos.indexOf(d.l); return k < 0 ? null : (PP_RESCATES[d.mundo] || [])[k] || null; };
-// el atrapado del nivel: el fijo si aún no lo tienes (si ya lo tienes, nadie); en el hueco `copia`, `fx.copia` (uno que ya tienes, con
-// el flag `companeros`) o, sin colección, uno de los que no llevas. { id, copia } o null
+// el atrapado del nivel: el fijo si aún no lo tienes (si ya lo tienes, nadie); en el hueco `copia`, `fx.copia` (uno que ya tienes) o, sin colección, uno de los que no llevas. { id, copia } o null
 function ppAtrapado(d, fx, libres) {
   const fijo = ppRescateFijo(d);
   if (fijo === 'copia') return fx.copia ? { id: fx.copia, copia: true } : libres.length ? { id: libres[d.g % libres.length], copia: false } : null;
@@ -25,7 +24,7 @@ function ppNuevoTablero(d, fx) {
     toques: 0, pops: 0, pista: null, combo: 0, gratis: 0, mano: false, hecho: false, minimo: d.opt.length, limite: d.limite };
   // el amigo atrapado vive en una burbuja levantada (se ve dentro); siempre el mismo sitio para el mismo nivel
   if (d.amigos) {
-    // con el flag `companeros` abierto, `fx.atrapables`: los de rescate que aún no tienes en la colección (js/coleccion.js)
+    // `fx.atrapables`: los de rescate que aún no tienes en la colección (js/coleccion.js)
     const libres = fx.atrapables || PP_SLIME_IDS.filter(id => !fx.equipo.includes(id));
     const sitios = [...T.up.keys()].filter(i => T.up[i]), a = ppAtrapado(d, fx, libres);   // la lista fija (PP_RESCATES)
     if (a && sitios.length) { T.slimes[sitios[(d.g * 7) % sitios.length]] = a.id; T.rescateCopia = a.copia; }

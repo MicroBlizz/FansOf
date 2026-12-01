@@ -128,7 +128,7 @@ const PP_CFG = {
   // el PASE de temporada (un mes): puntos al ganar niveles (1, y 1 más con 3 estrellas); cada `puntos` puntos, un escalón con su
   // premio gratis y su premio premium (el premium se compra una vez por temporada)
   pase: { id: 'pop_pase', precio: '4,99 €', escalones: 30, puntos: 3,
-    plus: { id: 'pop_pase_plus', precio: '9,99 €' } },   // Dorado+ (flag 'pase-nuevo', tarea #165): el mismo pase y salta 10 escalones
+    plus: { id: 'pop_pase_plus', precio: '9,99 €' } },   // Dorado+ (tarea #165): el mismo pase y salta 10 escalones
   racha: { max: 1 },         // RACHA: ganar un nivel nuevo sin perder un corazón da +1 toque al empezar los siguientes (hasta 1; antes 3: tarea #353, ADR 214)
   // MEMORIA (js/memoria.js, fase 4): el «Simón dice» del pop-it. Tablero de 3x3; cada burbuja de la melodía dura `paso` segundos en
   // la ronda 1 y `acelera` menos cada ronda, hasta `pasoMin`. Premio del día: `porRonda` monedas por ronda (solo lo que mejora tu
@@ -167,11 +167,32 @@ const PP_CFG = {
   // burbujas compartido toda la semana (lunes a domingo, hora de Madrid). Las cifras entran al dominio por parámetro; el servidor copia las suyas.
   raid: {
     deposito: { capacidad: 30, cadaMs: 20000 },   // el depósito de toques: caben 30 y se recarga 1 cada 20 s
-    escalones: [                                  // premio por burbujas reventadas por cada jugador (de menor a mayor)
-      { desde: 1, monedas: 200, perlas: 0, marco: false },      // por participar
-      { desde: 100, monedas: 500, perlas: 0, marco: false },    // 100 burbujas
-      { desde: 1000, monedas: 1000, perlas: 10, marco: true },  // 1.000 burbujas: con el marco exclusivo de la raid
-      { desde: 5000, monedas: 2000, perlas: 30, marco: true },  // 5.000 burbujas
+    // premio por burbujas (más golpes al jefe) de cada jugador, de menor a mayor: se cobra el más alto que alcances. 20 escalones (Pepins,
+    // 01-12-2026, tarea 489: «que le dé ganas de jugar más»). El marco, desde 1.000. PERLAS SOLO ARRIBA (tarea 497, Pepins 01-12-2026: daba
+    // hasta 80 perlas a la semana gratis): solo los 4 últimos dan perlas, 30 como mucho; los de en medio dan ayudas de la raid (`ayudas`, al
+    // inventario del móvil como las monedas) y las MONEDAS, la mitad que en la 489 (para no saltarse los precios de las casillas de
+    // compañeros). Las mismas cifras en servidor/221-pop-raid-perlas-arriba.sql (lo compara tests/pop/raid-cifras.test.mjs)
+    escalones: [
+      { desde: 1, monedas: 100, perlas: 0, marco: false },
+      { desde: 50, monedas: 175, perlas: 0, marco: false },
+      { desde: 100, monedas: 250, perlas: 0, marco: false },
+      { desde: 250, monedas: 300, perlas: 0, marco: false },
+      { desde: 500, monedas: 400, perlas: 0, marco: false, ayudas: { martillo: 1 } },
+      { desde: 750, monedas: 450, perlas: 0, marco: false, ayudas: { bomba: 1 } },
+      { desde: 1000, monedas: 500, perlas: 0, marco: true, ayudas: { martillo: 2 } },
+      { desde: 1500, monedas: 600, perlas: 0, marco: true, ayudas: { bomba: 2 } },
+      { desde: 2000, monedas: 700, perlas: 0, marco: true, ayudas: { martillo: 2, bomba: 1 } },
+      { desde: 3000, monedas: 800, perlas: 0, marco: true, ayudas: { martillo: 2, bomba: 2 } },
+      { desde: 4000, monedas: 900, perlas: 0, marco: true, ayudas: { martillo: 3, bomba: 2 } },
+      { desde: 5000, monedas: 1000, perlas: 0, marco: true, ayudas: { superbomba: 1 } },
+      { desde: 6500, monedas: 1150, perlas: 0, marco: true, ayudas: { superbomba: 1, martillo: 2 } },
+      { desde: 8000, monedas: 1300, perlas: 0, marco: true, ayudas: { superbomba: 1, bomba: 2 } },
+      { desde: 10000, monedas: 1500, perlas: 0, marco: true, ayudas: { superbomba: 1, martillo: 2, bomba: 2 } },
+      { desde: 12500, monedas: 1700, perlas: 0, marco: true, ayudas: { superbomba: 2 } },
+      { desde: 15000, monedas: 1900, perlas: 10, marco: true, ayudas: { superbomba: 2 } },
+      { desde: 20000, monedas: 2150, perlas: 15, marco: true, ayudas: { superbomba: 2 } },
+      { desde: 25000, monedas: 2400, perlas: 20, marco: true, ayudas: { superbomba: 2 } },
+      { desde: 30000, monedas: 2750, perlas: 30, marco: true, ayudas: { superbomba: 2 } },
     ],
     extraVaciada: 0.5,                            // si entre todos vacían el tablero: +50 % de monedas sobre el escalón
     cofres: { cantidad: 64, min: 20, max: 60, lado: 512 },   // burbujas de cofre escondidas (posiciones por semilla): cuántos y monedas de cada uno
@@ -193,7 +214,7 @@ const PP_CFG = {
     // (por su índice en la semilla) da una; otra al llegar a cada cifra de `escalones` (burbujas + golpes) y otra en cada racha de `rachas`; una vez por raid
     superbomba: { cadaCofres: 8, escalones: [1000, 5000], rachas: [50, 100] },
     dobles: { cada: 3 },                         // BURBUJAS DOBLES (2 pops): uno de cada 3 trozos de 32x32, según la semilla de la raid
-    jefe: { vida: 6000, vidaPrueba: 200 },        // la vida del jefe CEO (el doble que al principio) en la raid de la semana y en la de prueba
+    jefe: { vida: 6000, vidaPrueba: 2000 },        // la vida del jefe CEO en la raid de la semana (el doble que al principio) y en la de prueba (SQL 220: con 200 moría de un golpe de equipo)
     // la pelea contra el jefe (tarea 488, Pepins 30-11-2026; cifras de ejemplo para calibrar en la alfa; las de `debil` y `equipo` se copian en el servidor)
     pelea: {
       fases: [0.66, 0.33],                 // vida que le queda para pasar a fase 2 y a fase 3

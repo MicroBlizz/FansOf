@@ -10,7 +10,10 @@
 const PP_RAID_HUD = (() => {
   const ALTO = Object.freeze({ cabecera: 132, pie: 302 });   // pie: 302 con la barra de paradas de los premios (tarea 489)
   const CHAT_LINEAS = 4, CHAT_MS = 6500, BOCADILLO_MS = 3800;
+  const PARADAS = 5;   // las paradas de premio que caben en el pie del móvil: el tramo con la siguiente (PP_RAID_PREMIOS.tramo, tarea 489)
   const miles = n => String(Math.max(0, Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  // las ayudas de un escalón (tarea 497): el dibujito de cada una con su cantidad (icono = ppIcono; las de la raid no tienen icono propio en PP_CFG.ayudas)
+  const ayudas = (a, icono, px) => Object.keys(a || {}).map(k => icono('i-' + k, px) + 'x' + a[k]).join(' ');
   const dos = n => String(n).padStart(2, '0');
   const HTML = `
     <div class="pp-raid-cab">
@@ -113,12 +116,12 @@ const PP_RAID_HUD = (() => {
     // o = { partes (lo que queda, PP_RAID_SEMANA.partes), paradas (PP_RAID_PREMIOS.paradas), cuenta (burbujas + golpes) }
     function premio(o) {
       $('.pp-raid-llevas').textContent = o.cuenta === 1 ? tr('Llevas 1 burbuja.') : tr('Llevas {n} burbujas.', { n: miles(o.cuenta) });
-      const caj = $('.pp-raid-paradas'), lista = o.paradas.lista;
-      if (caj.querySelectorAll('.pp-raid-parada').length !== lista.length) paradas(caj, lista);
+      const caj = $('.pp-raid-paradas'), t = PP_RAID_PREMIOS.tramo(o.paradas, PARADAS), lista = t.lista, clave = lista.map(e => e.nivel).join();
+      if (caj.dataset.clave !== clave) { paradas(caj, lista); caj.dataset.clave = clave; }
       lista.forEach((e, i) => { caj.querySelectorAll('.pp-raid-parada')[i].dataset.estado = e.estado; });
-      ancho('.pp-raid-pista', o.paradas.relleno);
+      ancho('.pp-raid-pista', t.relleno);
     }
-    // una parada por escalón, a la misma distancia: un cofre (o la marca de hecho) y debajo sus monedas y, si las da, sus perlas y el marco
+    // una parada por escalón, a la misma distancia: un cofre (o la marca de hecho) y debajo sus monedas y, si las da, sus perlas, sus ayudas y el marco
     function paradas(caj, lista) {
       for (const d of caj.querySelectorAll('.pp-raid-parada, .pp-raid-pre')) d.remove();
       lista.forEach((e, i) => {
@@ -126,7 +129,8 @@ const PP_RAID_HUD = (() => {
         const p = document.createElement('span'); p.className = 'pp-raid-parada'; p.style.setProperty('--x', x);
         p.innerHTML = icono('i-cofre', 24) + '<b></b>';
         const t = document.createElement('small'); t.className = 'pp-raid-pre'; t.style.setProperty('--x', x);
-        t.innerHTML = icono('i-moneda', 16) + miles(e.monedas) + (e.perlas || e.marco ? '<br>' : '') + (e.perlas ? icono('i-perla', 16) + e.perlas + ' ' : '') + (e.marco ? tr('+ marco') : '');
+        const ay = ayudas(e.ayudas, icono, 14);
+        t.innerHTML = icono('i-moneda', 16) + miles(e.monedas) + (e.perlas || ay || e.marcoNuevo ? '<br>' : '') + (e.perlas ? icono('i-perla', 16) + e.perlas + ' ' : '') + ay + (e.marcoNuevo ? ' ' + tr('+ marco') : '');
         caj.append(p, t);
       });
     }
@@ -164,5 +168,5 @@ const PP_RAID_HUD = (() => {
     }
     return Object.freeze({ muestra, estado, objetos, di, chat, aviso, sacudeDeposito, zoom });
   }
-  return Object.freeze({ ALTO, crea, miles });
+  return Object.freeze({ ALTO, crea, miles, ayudas });
 })();

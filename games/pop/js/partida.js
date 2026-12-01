@@ -29,18 +29,16 @@ const ppPesAbierta = m => (PP_P.dif[m] || 0) >= PP_MUNDOS[m].niveles;
 const ppEstDe = dif => (dif === 2 ? (PP_P.estP = PP_P.estP || {}) : dif ? PP_P.estD : PP_P.est);   // el récord de estrellas de ese modo
 // el mundo en el que está el camino ahora
 const ppMundoActual = () => ppMundoDe(Math.min(PP_P.nivel, PP_TOTAL_NIVELES - 1))[0];
-// el equipo que ayuda en el nivel `d`: con el flag `companeros` cerrado, el del camino en todos los niveles (como siempre; cada
-// habilidad mira luego si actúa en pesadilla o en duelos); abierto, el de su modo (js/coleccion-juego.js, tarea #142)
+// el equipo que ayuda en el nivel `d`: el de su modo (js/coleccion-juego.js, tarea #142)
 // (en la práctica de combos, nadie: ni premios, ni habilidades, ni carga de saltos; js/combo-guia.js)
-const ppEquipoNivel = d => (d && d.practica ? [] : ppCompanerosActivo() ? ppEquipoDe(ppModoDeNivel(d)) : PP_P ? PP_P.equipo : []);
+const ppEquipoNivel = d => (d && d.practica ? [] : ppEquipoDe(ppModoDeNivel(d)));
 // lo del equipo que cuenta al crear el tablero del nivel `d` (`equipo`: los del camino, que no salen atrapados)
 function ppFx(d) {
   const fx = { pista: 0, equipo: PP_P ? PP_P.equipo : [] };
   for (const id of ppEquipoNivel(d)) if (ppFxDe(id).pista) fx.pista += ppFxDe(id).pista;
-  if (ppCompanerosActivo()) {   // atrapados: los de rescate que aún no tienes (tarea #142); en el hueco de copia, uno que ya tienes (PP_RESCATES)
-    fx.atrapables = PP_COLE.atrapables(ppCole());
-    fx.copia = PP_COLE.deCofre(ppCole(), ppAzar(7919 + d.g)) || null;
-  }
+  // atrapados: los de rescate que aún no tienes (tarea #142); en el hueco de copia, uno que ya tienes (PP_RESCATES)
+  fx.atrapables = PP_COLE.atrapables(ppCole());
+  fx.copia = PP_COLE.deCofre(ppCole(), ppAzar(7919 + d.g)) || null;
   return fx;
 }
 // ¿está en el equipo que ayuda en el nivel que se juega ahora?
@@ -57,16 +55,19 @@ function ppEntra(g = PP_P.nivel, dif = false) {
 }
 // entra en el tablero del nivel `d` (el de un nivel del camino o el del duelo por un compañero escondido, js/escondidos-duelo.js)
 function ppEntraEn(d, titulo) {
+  const dibujos = PP_CARGA.deMundo(d.mundo);   // la entrada de todos los caminos (mapa, JUGAR, SIGUIENTE, saltar jefe, panel DEV, escondidos): sus dibujos primero
+  if (PP_CORTINILLA.salePara(d)) dibujos.push('fondos');   // la cortinilla VS pinta el panel de perfil del rival y el tuyo, con un fondo de cualquier mundo
+  if (PP_CARGA.espera(dibujos, () => ppEntraEn(d, titulo))) return;
   const dif = d.dif;
   ppCortCancela();
   PP_P.tipo = d.jefe ? 'jefe' : 'sala';
   // en PESADILLA los amigos descansan (Daniel, 31-10-2026: «con los ayudantes es muy fácil»): ni pista de Lola, ni saltos, ni toques extra
   const T = PP_P.T = ppNuevoTablero(d, d.lo ? { pista: 0, equipo: PP_P.equipo } : ppFx(d));
   T.titulo = titulo;
-  ppEscEntra(T, d);   // flag `companeros`: a veces una burbuja brilla y trae un compañero escondido (js/escondidos-juego.js)
+  ppEscEntra(T, d);   // a veces una burbuja brilla y trae un compañero escondido (js/escondidos-juego.js)
   if (d.nim) ppNimEmpieza(T);   // nivel difícil o jefe: duelo por turnos contra el rival del mundo (js/nimnivel.js)
   else ppMargenAlEmpezar(T, d);
-  ppHabEntraNivel(T, d);   // lo que hacen al empezar los compañeros de Niveles y de Pesadilla (flag `companeros`, js/habilidades-*.js)
+  ppHabEntraNivel(T, d);   // lo que hacen al empezar los compañeros de Niveles y de Pesadilla (js/habilidades-*.js)
   PP_AYUDA.modo = null;
   const manita = !dif && !d.nim && d.mundo === 0 && d.l <= 2;   // en los dos primeros niveles la manita señala qué tocar
   if (manita) { T.mano = true; T.pista = [...T.sol][0]; }
@@ -116,7 +117,7 @@ function ppTutorialesNivel(d) {
   if (d.jefe) ppTutorial('jefe');
   if (PP_P.equipo.length) ppTutorial('amigo');
   if (ppComboExplica(d)) ppTutorial('combos');   // tarea 396
-  ppExplicaTutorial(d);   // flag `companeros`: tocar el equipo explica lo que hace (js/equipo-explica.js)
+  ppExplicaTutorial(d);   // tocar el equipo explica lo que hace (js/equipo-explica.js)
   if (SAVE.monedas > 0) ppTutorial('monedas');
 }
 // un toque del jugador en la burbuja i del nivel abierto
@@ -185,7 +186,7 @@ function ppPremioGordo(T, r) {
 }
 // lo que pasa después de cualquier toque (del jugador o de un amigo): castigos, cargar a los que saltan y acabar el nivel
 function ppTrasToque(T, i, r) {
-  ppEscTrasToque(T, r);   // flag `companeros`: la primera acción decide qué pasa con la burbuja arcoíris (js/escondidos-juego.js)
+  ppEscTrasToque(T, r);   // la primera acción decide qué pasa con la burbuja arcoíris (js/escondidos-juego.js)
   if (r.castigo) {
     for (let k = 0; k < r.castigo; k++) ppPierdeVida();
     play('ppDano'); ppVibra([30, 40, 30]); ppFxDano();
@@ -248,12 +249,11 @@ function ppSalaHecha() {
   const presos = Object.values(T.slimes);
   const { nuevo, saltado } = ppAvanzaCamino(d, g);
   ppGuardaCamino();
-  ppPrimerosAlGanar();   // con el flag cerrado, la partida nueva pasa a vieja (js/primeros-pasos-juego.js)
   T.feria = ppFeriaGana(T.estrellas, d.jefe, ppHabTickets(T));   // tickets de la Feria del finde: toda victoria, nueva o repetida (js/feria-pantalla.js); el Feriante, uno más
-  T.pase = ppPaseGana(nuevo, T.estrellas, T.feria ? T.feria.n : 0);   // flag 'pase-nuevo': puntos por toda victoria y sus tickets (js/pase-nuevo.js)
+  T.pase = ppPaseGana(nuevo, T.estrellas, T.feria ? T.feria.n : 0);   // puntos por toda victoria y sus tickets (js/pase-nuevo.js)
   T.antes = { racha: SAVE.racha || 0, hucha: SAVE.hucha || 0, nuevo };   // la pantalla de victoria enseña lo que suman la racha y la hucha
   if (nuevo) ppPremiosCandy(d, T.estrellas);   // racha, hucha y puntos del pase (js/pase.js y js/ofertas.js)
-  ppViasAlGanar(T, nuevo, presos);   // flag `companeros`: rescate, cofre, jefe y duelos dan compañeros (js/companeros-vias.js)
+  ppViasAlGanar(T, nuevo, presos);   // rescate, cofre, jefe y duelos dan compañeros (js/companeros-vias.js)
   if (nuevo && d.jefe && d.dif) { play('ppVictoria'); ppVentanaMundoNuevo(d.dif); return; }
   if (nuevo && d.jefe) { play('ppVictoria'); ppVentanaMundoNuevo(false, saltado); return; }
   if (!presos.length) { ppVentanaSalaHecha(); return; }

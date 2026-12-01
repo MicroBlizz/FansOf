@@ -17,7 +17,7 @@ const ppPaseSoloHtml = () => `<em class="pp-pase-solo">${tr('SOLO ESTE MES')}</e
 function ppPaseEscaparate(P, tema) {
   const d = document.createElement('div'); d.className = 'pp-pase-hero';
   const vitrina = k => {
-    const p = ppPremioPaseCon(k, true);   // sin el flag companeros, el del 60 son solo perlas: no es de este mes y no se luce
+    const p = ppPremioPaseNuevo(k, true);   // el del 60 lleva el compañero del mes
     return p.bandeja || p.companero ? `<div class="pp-pase-vitrina">${ppPremioCandyHtml(p, 58)}</div>` : '';
   };
   // un solo «SOLO ESTE MES» bajo las dos cajas, que van a la misma altura y no caben dos letreros (tarea 484)
@@ -125,7 +125,7 @@ function ppPasePie() {
   pie.append(todo);   // volver va arriba a la izquierda, como en todas (tarea 346)
   return pie;
 }
-function ppVentanaPaseNueva(repinta) {
+function ppVentanaPase(repinta = false) {
   if (!repinta) ppTutorial('pase');
   const P = ppPaseAlDia(), e = ppEscalon(), pts = ppPasePuntos(), tema = ppPaseTema();
   const t = ppAbre('', true);
@@ -139,12 +139,11 @@ function ppVentanaPaseNueva(repinta) {
   if (!repinta) setTimeout(ppPaseCentraCarril, 0);
 }
 // el botón del lado del camino: escalón, anillo con lo que falta y cuántos premios esperan (js/ofertas.js, ppPintaLateral)
-// Con los dos pases, debajo, cuántos puntos faltan para el próximo premio (tarea #187)
+// Debajo, cuántos puntos faltan para el próximo premio (tarea #187)
 function ppPaseLado(b) {
   if (!b) return b;
   const falta = ppPaseFaltaPremio();
   if (falta !== null) b.insertAdjacentHTML('beforeend', `<small class="pp-lado-falta">${tr('a {n} pts', { n: falta })}</small>`);
-  if (!ppPaseNuevo()) return b;
   const n = ppPaseListos().length;
   b.classList.add('pp-lado-pase');
   b.style.setProperty('--av', ppPaseAvance(ppPasePuntos()) + '%');
@@ -152,16 +151,5 @@ function ppPaseLado(b) {
   if (n) b.dataset.n = n;
   return b;
 }
-// los puntos que faltan para el próximo premio: los del pase nuevo o los del de siempre (null con el de siempre completo)
-const ppPaseFaltaPremio = () => (ppPaseNuevo() ? PP_PASE_R.faltaPremio(ppPasePuntos())
-  : PP_PASE_R.faltaPremio(ppPaseAlDia().puntos, PP_CFG.pase.puntos, PP_CFG.pase.escalones));
-// el pase de siempre (flag cerrado): arriba de la ventana, el premio final (el gratis y el dorado del último escalón) mientras no llegas a
-// él. Cajas sin data-k: RECOGER y el vuelo de iconos (js/pase.js, ppPaseRecoge) no las tocan
-function ppPaseFinal(t, P, e, total) {
-  if (e >= total) return;
-  const caja = premium => `<div class="pp-pase-premio${premium ? ' pp-premium' : ''}">${ppPremioCandyHtml(ppPremioPaseCon(total, premium), 24)}`
-    + `${premium && !P.premium ? '<s></s>' : ''}${PP_PASE_R.exclusivo(total, premium) ? ppPaseSoloHtml() : ''}</div>`;
-  const d = document.createElement('div'); d.className = 'pp-pase-final';
-  d.innerHTML = `<b>${tr('Premio final')}<small>${tr('Esc. {e}', { e: total })}</small></b>${caja(false)}${caja(true)}`;
-  t.appendChild(d);
-}
+// los puntos que faltan para el próximo premio
+const ppPaseFaltaPremio = () => PP_PASE_R.faltaPremio(ppPasePuntos());

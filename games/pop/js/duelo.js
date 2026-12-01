@@ -80,7 +80,7 @@ function ppTurnoCeo() {
 }
 function ppDueloFin(res) {
   const D = PP_DUELO; if (D.fin) return; D.fin = res; ppDueloBoton();
-  if (res === 'gana') ppPaseDuelo();   // flag 'pase-nuevo': puntos y misión, una vez por duelo (js/pase-nuevo.js)
+  if (res === 'gana') ppPaseDuelo();   // puntos y misión, una vez por duelo (js/pase-nuevo.js)
   const S = SAVE.duelo, [mucho, poco] = PP_CFG.duelo.fallo;
   if (S.dia !== ppHoy()) { S.dia = ppHoy(); S.hoy = 0; }
   let monedas = 0;
@@ -100,7 +100,7 @@ function ppDueloFin(res) {
   }
   if (res === 'gana') { S.gan++; S.fallo = Math.max(poco, S.fallo - PP_CFG.duelo.paso); if (S.hoy < PP_CFG.duelo.premiosDia) { S.hoy++; monedas = PP_CFG.duelo.premio; SAVE.monedas += monedas; } monedas += ppHabDMonedas(); }   // la Hucha del equipo de Duelos
   else { S.per++; S.fallo = Math.min(mucho, S.fallo + PP_CFG.duelo.paso / 2); }
-  if (res === 'gana') ppViaDuelo(false);   // flag `companeros`: cuenta para Patito y Zorrito (el CEO del menú no cuenta como jefe)
+  if (res === 'gana') ppViaDuelo(false);   // cuenta para Patito y Zorrito (el CEO del menú no cuenta como jefe)
   ppGuarda(); ppSubeMarcas();
   play(res === 'gana' ? 'ppVictoria' : 'ppDerrota');
   setTimeout(() => {
@@ -122,7 +122,7 @@ function ppDueloBoton() {
 /* ---------- dibujo ---------- */
 // las caras de arriba: con el perfil abierto (tarea #41), los personajes elegidos; si no, Lola contra el CEO o un amigo de gelatina
 function ppDueloCaras(D) {
-  const yo = ppPerfilActivo() ? PP_MI.perfil().personaje : 'lola';
+  const yo = PP_MI.perfil().personaje;
   if (!D.pvp) return [yo, 'ceo'];
   return [yo, D.pvp.perfil ? D.pvp.perfil.personaje : 'nubecita'];
 }

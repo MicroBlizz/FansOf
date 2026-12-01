@@ -1,14 +1,13 @@
 // Fans of Pop · FICHA DE NIVEL (tarea 447, Pepins 30-11-2026; ADR 253, boceto B «con tu equipo»): tocar un nivel del camino ya no
 // entra directo, abre su ficha (nivel, mundo, estrellas, objetivo, tu equipo, ¡JUGAR! y AHORA NO). Además, el camino se coloca en tu
 // nivel cada vez que llegas a él, sale el botón MI NIVEL si te alejas, un nivel cerrado avisa de cuál pasar antes y ¡SIGUIENTE! deja
-// abierta la ficha del nivel que toca. Todo tras el flag `ficha-nivel`; con él cerrado, el camino de siempre.
+// abierta la ficha del nivel que toca. Siempre activo (flag retirado el 01-12-2026).
 // Las decisiones son de js/ficha-nivel-reglas.js; aquí, la ventana y lo que se pinta en el lienzo del camino (js/mapa.js), en un solo
 // objeto PP_FICHA que usan mapa.js (alCamino, toca, pintaMapa), pase.js (toma, abreSiguiente) y primeros-pasos-juego.js (siguiente).
 'use strict';
 const PP_FICHA = (() => {
   const R = PP_FICHA_REGLA, AVISO_S = 1.8;   // lo que dura el aviso de un nivel cerrado
   const estado = { pendiente: false, aviso: null, t: 0 };
-  const activa = () => NUCLEO.flag('ficha-nivel', 'Pop: ficha antes de cada nivel, botón MI NIVEL y el camino centrado en tu nivel (tarea 447)', false);
 
   /* ---------- la ventana ---------- */
   function objetivoHtml(ob) {
@@ -17,7 +16,7 @@ const PP_FICHA = (() => {
     return et + `<b>${tr('Haz pop en todas las burbujas')}</b><em>${tr('en {n} toques', { n: ob.toques })}</em>`
       + (ob.amigo ? `<span class="pp-ficha-amigo">${tr('¡Y rescata al amigo atrapado!')}</span>` : '');
   }
-  // tu equipo en ese nivel, solo si actúa: en los duelos sin el flag `companeros` y en Pesadilla (si descansan) no sale
+  // tu equipo en ese nivel, solo si actúa: en Pesadilla (si descansan) no sale
   function equipo(ids) {
     if (!ids.length) return null;
     const caja = document.createElement('div'), fila = document.createElement('div');
@@ -27,7 +26,7 @@ const PP_FICHA = (() => {
     caja.appendChild(fila);
     return caja;
   }
-  const equipoQueActua = d => ((d.nim && !ppCompanerosActivo()) || (d.lo && ppHabDescansan()) ? [] : ppEquipoNivel(d).filter(Boolean));
+  const equipoQueActua = d => (d.lo && ppHabDescansan() ? [] : ppEquipoNivel(d).filter(Boolean));
   function ventana(g, dif) {
     const d = ppNivel(g, dif), ids = equipoQueActua(d), est = ppEstDe(dif)[g] || 0;
     const extra = ppRachaToques() + (ids.includes('nubecita') ? ppFxDe('nubecita').extra : 0);   // como ppMargenAlEmpezar (js/partida.js)
@@ -43,15 +42,14 @@ const PP_FICHA = (() => {
 
   /* ---------- lo que se engancha al camino ---------- */
   // al llegar al camino (ppIrA): la cámara vuelve a tu nivel
-  function alCamino() { if (activa()) PP_MAPA.cam = null; }
-  // tocar la burbuja de un nivel (ppMapaArriba): con el flag, su ficha o el aviso de cerrado; sin él, se entra directo como siempre
+  function alCamino() { PP_MAPA.cam = null; }
+  // tocar la burbuja de un nivel (ppMapaArriba): su ficha o el aviso de cerrado
   function toca(nd) {
-    if (!activa()) { play('ppNodo'); ppEntra(nd.g, nd.dif); return; }
     if (nd.cerrado) { play('ppDano'); estado.aviso = { i: nd.i, desde: estado.t }; return; }
     play('ppNodo'); ventana(nd.g, nd.dif);
   }
   // ¡SIGUIENTE! tras ganar: al camino, con la ficha del nivel que toca pendiente
-  function siguiente() { estado.pendiente = activa(); ppAlCamino(); }
+  function siguiente() { estado.pendiente = true; ppAlCamino(); }
   // ppAlLlegarAlCamino la recoge al llegar, y se gasta aunque salga antes otra cosa, para que no aparezca más tarde
   function toma() { const hay = estado.pendiente; estado.pendiente = false; return hay; }
   // la ficha del nivel que toca en el mundo que se ve; false si ese mundo ya está acabado (tras un jefe manda su ¡VAMOS!)
@@ -96,11 +94,10 @@ const PP_FICHA = (() => {
   // i: { m, inicio, va, N, abajo (donde empieza la barra de abajo) }
   function pintaMapa(c, t, i) {
     estado.t = t;
-    if (!activa()) return;
     const tuyo = R.tuNivel(i.va, i.N);
     pintaAviso(c, t, i.inicio + tuyo);
     const lado = R.miNivel(ppNivelPos(tuyo)[1], ppDifAbierto(i.m) ? 200 : 140, i.abajo);
     if (lado) botonMiNivel(c, lado, tuyo, i.abajo - 50);
   }
-  return Object.freeze({ estado, activa, alCamino, toca, siguiente, toma, abreSiguiente, pintaMapa });
+  return Object.freeze({ estado, alCamino, toca, siguiente, toma, abreSiguiente, pintaMapa });
 })();

@@ -1,20 +1,19 @@
 // Fans of Pop · PESTAÑA AMIGOS, casos de uso con el servidor (aplicación; tarea #145, ADR 189): el latido (pop_amigos), el corazón a uno o a todos
 // (pop_amigo_corazon), el gracias (pop_amigo_gracias), el enlace propio y, por delegación en la lista común de core (AMIGOS.crea), quien, anadir,
 // quitar, conocido y retar. Las reglas (ordenar, a quién se manda, resumen, frase, reto) están en js/amigos-reglas.js; aquí solo se ordena.
-// Todo va tras el flag de amigos: cerrado o sin cuenta no se llama al servidor. Sin globales ni DOM: todo entra por puertos:
-// cuenta (como CUENTA, o null), core (AMIGOS.crea para 'pop'), activo() (el flag), enLinea() y reglas (PP_AMIGOS_REGLAS).
+// Sin cuenta no se llama al servidor. Sin globales ni DOM: todo entra por puertos:
+// cuenta (como CUENTA, o null), core (AMIGOS.crea para 'pop'), enLinea() y reglas (PP_AMIGOS_REGLAS).
 // Los fallos son resultados con nombre { ok:false, motivo }: cerrado, sin_sesion, sin_red, servidor, sin_amigos, frase y los del servidor.
 // Recuerda en memoria el último latido bueno (ultimo()) y se olvida de todo al cambiar de usuario.
 'use strict';
 const PP_AMIGOS = {};
-PP_AMIGOS.crea = ({ cuenta, core, activo, enLinea = () => true, reglas }) => {
+PP_AMIGOS.crea = ({ cuenta, core, enLinea = () => true, reglas }) => {
   const MAX_CODIGOS = 100, MAX_NIVEL = 100000;
   const ok = v => Object.freeze({ ok: true, ...v });
   const no = motivo => Object.freeze({ ok: false, motivo });
   const definitivo = e => { const n = e && e.estado; return n >= 400 && n < 500 && n !== 401 && n !== 408 && n !== 429; };
   const entero = n => (Number.isFinite(n) ? Math.min(MAX_NIVEL, Math.max(0, Math.trunc(n))) : 0);
   const sesion = () => {
-    if (!activo()) return no('cerrado');
     if (!cuenta || !cuenta.activa || !cuenta.usuario) return no('sin_sesion');
     return enLinea() ? null : no('sin_red');
   };

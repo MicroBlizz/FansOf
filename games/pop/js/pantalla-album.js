@@ -1,5 +1,5 @@
 // Fans of Pop · PANTALLA DE COMPAÑEROS: EL ÁLBUM (tarea #142, ADR 157; boceto aprobado por Pepins, 19-11-2026). El botón COMPAÑEROS del
-// menú (solo con el flag `companeros`) abre una ventana con dos pestañas: ÁLBUM (aquí) y MI EQUIPO (js/pantalla-equipo.js). El álbum
+// menú abre una ventana con dos pestañas: ÁLBUM (aquí) y MI EQUIPO (js/pantalla-equipo.js). El álbum
 // enseña cada página con su contador y su barra, las cartas de los que tienes (borde de su rareza, estrellas y el modo en el que ayudan)
 // y la silueta «?» de los que faltan (la de verdad, con su pista, si es un escondido: ADR 199; marco dorado a las 5 estrellas). Tocar una carta abre su ficha: subir una estrella, comprarlo si es de la tienda o cómo se consigue.
 // Las reglas son las de js/coleccion.js; lo que hay que enseñar sale de js/companeros-vista.js. Aquí solo se pinta y se pregunta.
@@ -14,10 +14,10 @@ const ppAlbError = e => tr(PP_ALB_ERRORES[e] || 'No se ha podido. Prueba otra ve
 const ppAlbAbierta = () => !$pp('#pp-modal').hidden && $pp('#pp-tarjeta').classList.contains('pp-comp');
 // la inicial del modo en el idioma de cada uno (N/P/D en español; L/N/D en inglés): sin claves de una sola letra
 const ppAlbInicial = m => tr(PP_ALB_MODOS[m]).charAt(0).toUpperCase();
-// el botón del menú: solo con el flag abierto
+// el botón del menú
 function ppCompanerosBoton() {
   const b = $pp('#pp-companeros'); if (!b) return;
-  b.hidden = !ppCompanerosActivo(); ppBarraBoton('#pp-companeros', 'companeros', tr('COMPAÑEROS'));   // en la barra de la portada (js/portada-barra.js)
+  b.hidden = false; ppBarraBoton('#pp-companeros', 'companeros', tr('COMPAÑEROS'));   // en la barra de la portada (js/portada-barra.js)
 }
 /* ---------- lo de arriba: saldo y pestañas ---------- */
 function ppAlbSaldo() {

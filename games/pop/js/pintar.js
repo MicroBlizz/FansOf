@@ -35,7 +35,8 @@ function ppTitulo(c, s, x, y, tam) { c.save(); ppTexto(c, s, x + 4, y + 6, tam, 
 /* ---------- fondo ---------- */
 // `noche`: el modo difícil (el mismo fondo, oscurecido: ppNoche en mapa.js)
 function ppPintaFondo(c, k, t, noche = false) {
-  const yo = PP_YOSHI.activo(), pesImg = noche === 2 && yo && PP_IMG[k + '-pesadilla'];   // la Pesadilla pintada por Yoshi (js/yoshi-nuevo.js)
+  PP_YOSHI.pide();
+  const pesImg = noche === 2 && PP_IMG[k + '-pesadilla'];   // la Pesadilla pintada por Yoshi (js/yoshi-nuevo.js)
   const im = pesImg || PP_IMG[k];
   if (im) { c.imageSmoothingEnabled = PP_LISO; c.drawImage(im, 0, 0, 540, PP_V.H); }
   else {
@@ -52,7 +53,7 @@ function ppPintaFondo(c, k, t, noche = false) {
     const vel = 14 + (k2 * 7) % 17, alto = PP_V.H + 160, y = alto - 80 - ((t * vel + k2 * 211) % alto);
     const x = ((k2 * 131) % 500) + 20 + Math.sin(t * 0.6 + k2 * 1.7) * 26;
     if (hay.length) {
-      const sp = PP_YOSHI.flotante(hay[k2 % hay.length], yo, PP_IMG), tam = 64 + (k2 % 3) * 22;
+      const sp = PP_YOSHI.flotante(hay[k2 % hay.length], PP_IMG), tam = 64 + (k2 % 3) * 22;
       c.save(); c.globalAlpha = 0.85; c.translate(x, y); c.rotate(Math.sin(t * 0.9 + k2) * 0.18);
       ppDibujaEn(c, sp, 0, 0, tam, true); c.restore();
     } else { c.save(); c.globalAlpha = 0.5; c.beginPath(); c.arc(x, y, 8 + (k2 % 4) * 5, 0, Math.PI * 2); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); c.restore(); }
@@ -149,7 +150,7 @@ function ppPintaTablero(c, T, t) {
     if (T.up[i] && (T.up[i] === 3 || (T.esp && T.esp[i]))) ppEspecial(c, cx, cy, r, i, T, t);
   }
   M.marca('burbujas');
-  if (M.pinta('arcoiris')) ppEscPinta(c, T, g, r, t);   // la burbuja brillante: sin T.esc (flag `companeros` cerrado) no pinta nada (js/escondidos-juego.js)
+  if (M.pinta('arcoiris')) ppEscPinta(c, T, g, r, t);   // la burbuja brillante: sin T.esc (sin burbuja brillante) no pinta nada (js/escondidos-juego.js)
   M.marca('arcoiris');
   if (T.mano && T.pista !== null) { const [mx, my] = ppCentro(g, T.pista); ppMano(c, mx, my, t); }
   c.restore();

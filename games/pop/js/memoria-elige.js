@@ -35,6 +35,7 @@ function ppMemMarca(t, sel) {
   t.querySelectorAll('.pp-mem-dif').forEach(b => b.classList.toggle('pp-mem-sel', b.dataset.dif === sel.dif));
 }
 function ppEligeMemoria() {
+  if (PP_CARGA.espera(['fondos'], ppEligeMemoria)) return;   // la muestra de cada mundo es su fondo (js/carga-dibujos.js)
   const abiertos = PP_MEM_R.abiertos(ppMemNivelCamino(), PP_MUNDOS.map(M => M.niveles));
   const sel = { mundo: PP_MEM_R.mundoValido(SAVE.memoria.mundo || 0, abiertos), dif: PP_MEM_R.dificultad(SAVE.memoria.dif) };
   const t = ppAbre(`<h2>${tr('MEMORIA')}</h2><p class="pp-sub">${tr('Elige tablero y dificultad')}</p>`, true);
@@ -51,7 +52,7 @@ function ppEligeMemoria() {
     b.onclick = () => { play('select'); sel.dif = id; ppMemMarca(t, sel); };
     difs.appendChild(b);
   }
-  if (PP_RETO.activo()) t.appendChild(PP_RETO.tarjeta());   // el reto del día, arriba (js/reto-dia.js, tarea 367)
+  t.appendChild(PP_RETO.tarjeta());   // el reto del día, arriba (js/reto-dia.js, tarea 367)
   t.append(rejilla, difs);
   t.appendChild(ppBoton(tr('JUGAR'), 'pp-btn', () => {
     Object.assign(SAVE.memoria, { mundo: sel.mundo, dif: sel.dif }); ppGuarda();

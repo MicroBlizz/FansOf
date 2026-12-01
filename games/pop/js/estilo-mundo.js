@@ -1,6 +1,6 @@
 // Fans of Pop · ESTILO POR MUNDO (dominio): qué burbujas y qué bandeja tiene cada mundo (tarea #110). La muestra es la Pastelería:
 // burbujas de macaron sobre un tablero de galleta; la Heladería, bolas de helado sobre vainilla; el Jardín prueba el botón de silicona con caritas variadas. Todo son datos congelados y funciones puras (sin reloj, azar, SAVE ni dibujo): el
-// dibujo lo hacen pintar.js y bandeja.js. Lo único de fuera del dominio es ppEstiloActivo(), que pregunta el flag 'estilo-mundo'.
+// dibujo lo hacen pintar.js y bandeja.js. Siempre activo (flag retirado el 01-12-2026).
 'use strict';
 // Por índice del mundo en PP_MUNDOS (datos en js/regiones/): 0 = Jardín, 1 = Pastelería, 2 = Heladería. Un mundo sin entrada se pinta como siempre.
 // `caritas`: dónde va la cara ('tapa' del macaron, visto de lado; 'centro' del botón, visto desde arriba) y si cada burbuja lleva
@@ -33,9 +33,9 @@ const PP_ESTILO_MUNDO = Object.freeze({
 });
 const PP_ESTILO_DEFECTO = Object.freeze({ burbuja: null, bandeja: null, material: null, panel: null, caritas: null, relieve: false });
 
-// El estilo del mundo (su índice en PP_MUNDOS) si está activo y tiene entrada; si no, el de siempre
-function ppEstiloDe(mundo, activo) {
-  if (activo !== true || !Object.hasOwn(PP_ESTILO_MUNDO, mundo)) return PP_ESTILO_DEFECTO;
+// El estilo del mundo (su índice en PP_MUNDOS) si tiene entrada; si no, el de siempre
+function ppEstiloDe(mundo) {
+  if (!Object.hasOwn(PP_ESTILO_MUNDO, mundo)) return PP_ESTILO_DEFECTO;
   return PP_ESTILO_MUNDO[mundo];
 }
 
@@ -46,13 +46,9 @@ function ppSpriteDeEstilo(estilo, color, estado) {
   return (propia ? 'bm-' + estilo.burbuja + '-' : 'b-') + color + '-' + estado;
 }
 
-// Fuera del dominio: el flag, preguntado en el momento (cerrado en la web; abierto en el modo dev)
-function ppEstiloActivo() {
-  return NUCLEO.flag('estilo-mundo', 'Pop: burbujas y bandeja propias de cada mundo (tarea #110)', false);
-}
 // El estilo del tablero que se está jugando: el de su mundo (T.d.mundo); un tablero sin nivel (portada, duelos) va como siempre
 function ppEstiloDeTablero(T) {
-  return ppEstiloDe(T && T.d ? T.d.mundo : -1, ppEstiloActivo());
+  return ppEstiloDe(T && T.d ? T.d.mundo : -1);
 }
 
 // Qué bandeja lleva el tablero (dominio): `idPuesta` es la bandeja que lleva puesta el jugador. Una comprada manda siempre (la

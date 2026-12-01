@@ -1,9 +1,7 @@
 // Fans of Pop · COLECCIÓN EN EL JUEGO (aplicación; tarea #142, ADR 157): une las reglas de js/coleccion.js con la partida guardada
-// (SAVE.cole) y con el flag `companeros`. Con el flag cerrado todo sigue como antes: un solo equipo, el del camino (PP_P.equipo), y
-// solo en Niveles. Con el flag abierto, la colección vive en SAVE (no se pierde al empezar de nuevo el camino) y cada modo tiene su
+// (SAVE.cole). La colección vive en SAVE (no se pierde al empezar de nuevo el camino) y cada modo tiene su
 // equipo. La primera vez que se abre, lo de antes (amigos vistos, equipo del camino y huecos comprados) pasa a la colección.
 'use strict';
-const ppCompanerosActivo = () => NUCLEO.flag('companeros', 'Pop: álbum de compañeros y un equipo por modo (tarea #142, ADR 157)', false);
 // la colección de ahora (la crea desde lo de antes si aún no existe)
 // Se valida una sola vez por cada SAVE.cole distinto (se llama en cada toque): las reglas nunca cambian el estado que reciben, y
 // ppColeGuarda pone uno nuevo, así que mientras SAVE.cole sea el mismo objeto la lectura sirve
@@ -18,14 +16,12 @@ function ppColeGuarda(e) { SAVE.cole = e; ppGuarda(); }
 const ppSlimeDe = id => PP_SLIMES[id] || PP_COMP.NUEVOS[id];
 // el modo en el que se juega un nivel: Pesadilla (d.lo), Duelos (d.nim: difíciles y jefes con duelo) o Niveles
 const ppModoDeNivel = d => (d && d.lo ? 'P' : d && d.nim ? 'D' : 'N');
-// el equipo que ayuda en un modo. Sin flag: el de siempre, y solo en Niveles (en Pesadilla y duelos los amigos no ayudaban)
+// el equipo que ayuda en un modo
 function ppEquipoDe(modo) {
-  if (!ppCompanerosActivo()) return modo === 'N' && PP_P ? PP_P.equipo : [];
   return ppCole().eq[modo] || [];
 }
-// lo que hace un compañero ahora (con sus estrellas, si el flag está abierto)
+// lo que hace un compañero ahora (con sus estrellas)
 function ppFxDe(id) {
-  if (!ppCompanerosActivo()) return (ppSlimeDe(id) || { fx: {} }).fx;
   const r = PP_COLE.fxDe(ppCole(), id);
   return r.ok ? r.fx : {};
 }

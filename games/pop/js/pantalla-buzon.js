@@ -1,6 +1,6 @@
 // Fans of Pop · CORAZONES ENTRE AMIGOS, el buzón (tarea #96, ADR 150): un globito con la cifra junto a los corazones del mapa cuando hay
 // regalos esperando, y la ventana del buzón con RECOGER. RECOGER suma solo lo que devuelve el servidor (PP_CORAZON_SRV.recoger), hasta el tope.
-// · ppBuzonVigila(): su propio reloj (lo arranca js/principal.js); pide el buzón solo en el camino y con el flag abierto: al llegar y cada minuto.
+// · ppBuzonVigila(): su propio reloj (lo arranca js/principal.js); pide el buzón solo en el camino: al llegar y cada minuto.
 // · ppPintaAvisoBuzon(c, x, y): lo llama ppPintaMapa en cada fotograma; solo lee PP_BUZON (nunca habla con el servidor) y pinta el globito.
 // · ppBotonBuzon(t): añade a la ventana t el botón BUZÓN si hay regalos (lo usa la ventana de pedir corazones).
 // · ppVentanaBuzon(): la ventana. Qué botón toca (vacío, lleno o recoger) lo dice js/corazones-vista.js.
@@ -13,7 +13,7 @@ async function ppBuzonPide() {
   const r = await PP_CORAZON_SRV.buzon();
   PP_BUZON.regalos = r.ok ? r.regalos : [];   // sin sesión, cerrado o sin red: no se enseña nada (ni lo de otra cuenta)
 }
-// pregunta al servidor si ya pasó el rato (o si se fuerza); con el flag cerrado, el buzón está vacío y no se llama.
+// pregunta al servidor si ya pasó el rato (o si se fuerza).
 // Si ya hay una petición en marcha, la normal espera a esa y la forzada pide otra en cuanto acabe (una sola en cola).
 function ppBuzonRefresca(fuerza = false) {
   if (PP_BUZON.va) {
@@ -21,7 +21,6 @@ function ppBuzonRefresca(fuerza = false) {
     if (!PP_BUZON.otra) PP_BUZON.otra = PP_BUZON.va.then(() => { PP_BUZON.otra = null; return ppBuzonRefresca(true); });
     return PP_BUZON.otra;
   }
-  if (!ppCorazonesActivo()) { PP_BUZON.regalos = []; return Promise.resolve(); }
   if (!fuerza && Date.now() - PP_BUZON.pedido < PP_BUZON_CADA) return Promise.resolve();
   PP_BUZON.va = ppBuzonPide().finally(() => { PP_BUZON.va = null; });
   return PP_BUZON.va;
@@ -49,7 +48,7 @@ function ppPintaAvisoBuzon(c, x, y) {
   PP_BOTONES_MAPA.push({ x, y, r: 34, f: ppVentanaBuzon });
 }
 function ppBotonBuzon(t) {
-  if (ppCorazonesActivo() && ppBuzonN()) t.appendChild(ppBoton(tr('BUZÓN DE CORAZONES'), 'pp-btn2 pp-oro', ppVentanaBuzon));
+  if (ppBuzonN()) t.appendChild(ppBoton(tr('BUZÓN DE CORAZONES'), 'pp-btn2 pp-oro', ppVentanaBuzon));
 }
 /* ---------- la ventana ---------- */
 const ppBuzonNombre = r => r.nombre || tr('Alguien');

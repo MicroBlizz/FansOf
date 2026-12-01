@@ -1,30 +1,28 @@
 // Fans of Pop · HABILIDADES DE NIVELES (aplicación; tarea #142, ADR 157, nodo n3): lo que hacen en los niveles de pop-it los compañeros
 // nuevos del equipo de Niveles: Imán de estrellas (estrella), Feriante (ticket), Buen comienzo (primero), Al rescate (rescate), Racha a
 // salvo (racha), Limpieza (limpia) y la marca de más del Chivatazo a 5 estrellas (tarea #294); y lo común a los tres modos (el equipo
-// del nivel que se juega, sus huecos en el panel y si en Pesadilla los amigos descansan). Solo con el flag `companeros` abierto: cerrado, nada de esto actúa y Pop sigue como siempre. Las
+// del nivel que se juega, sus huecos en el panel y si en Pesadilla los amigos descansan). 
 // cuentas están en js/habilidades.js; las 11 habilidades de siempre, en js/partida.js.
 'use strict';
-// el equipo del modo del nivel `d`, solo con el flag abierto ([] cerrado: las habilidades nuevas no actúan)
-const ppHabEquipo = d => (ppCompanerosActivo() ? ppEquipoDe(ppModoDeNivel(d)) : []);
+// el equipo del modo del nivel `d`
+const ppHabEquipo = d => ppEquipoDe(ppModoDeNivel(d));
 const ppHabSuma = (d, k) => PP_HAB.suma(ppHabEquipo(d), ppFxDe, k);
 // el primero del equipo del nivel con esa habilidad (para que brille al actuar)
 const ppHabQuien = (d, k) => PP_HAB.conHab(ppHabEquipo(d), ppFxDe, k)[0] || null;
 // las veces que ayuda una habilidad de «una vez» en el equipo del nivel (1; 2 a las 5 estrellas)
 const ppHabUsos = (d, k) => PP_HAB.usos(ppHabEquipo(d), ppFxDe, k);
-// los huecos del panel «Tu equipo» en el nivel que se juega (con el flag cerrado, los del camino)
+// los huecos del panel «Tu equipo» en el nivel que se juega
 function ppHuecosNivel() {
-  if (!ppCompanerosActivo()) return ppHuecos();
   const T = PP_P && PP_P.T;
   return ppCole().cas[ppModoDeNivel(T && T.d)];
 }
-// ¿en Pesadilla los amigos descansan? Con el flag cerrado, siempre que tengas equipo; abierto, solo si no hay equipo de Pesadilla
+// ¿en Pesadilla los amigos descansan? Solo si no hay equipo de Pesadilla
 function ppHabDescansan() {
-  if (!ppCompanerosActivo()) return PP_P.equipo.length > 0;
   return !ppEquipoDe('P').length && ppEquipoDe('N').length > 0;
 }
 // al entrar en un nivel: lo de Niveles aquí; lo de Pesadilla en js/habilidades-pesadilla.js; lo de los duelos, al empezar el duelo
 function ppHabEntraNivel(T, d) {
-  if (!ppCompanerosActivo() || d.tutorial || d.nim) return;
+  if (d.tutorial || d.nim) return;
   if (d.lo) { ppHabEntraPesadilla(T, d); return; }
   T.iman = ppHabSuma(d, 'estrella');
   T.rescate = ppHabSuma(d, 'rescate');
@@ -34,7 +32,7 @@ function ppHabEntraNivel(T, d) {
 // después de cada toque tuyo: Buen comienzo y las marcas de más (Chivatazo en Niveles, Linterna en Pesadilla)
 function ppHabTrasToque(T) {
   ppHabPrimerToque(T);
-  if (!ppCompanerosActivo() || T.pista !== null) return;
+  if (T.pista !== null) return;
   if (T.habP) ppHabRemarcaLO(T); else ppHabRemarca(T);
 }
 // el Chivatazo a 5 estrellas: si ya no hay burbuja marcada, Lola marca otra (una vez por nivel)
@@ -45,7 +43,7 @@ function ppHabRemarca(T) {
 }
 // Buen comienzo: con tu primer toque del nivel, salta y hace pop gratis en una de la solución
 function ppHabPrimerToque(T) {
-  if (T.habPrimero || !ppCompanerosActivo()) return;
+  if (T.habPrimero) return;
   T.habPrimero = true;
   ppHabEquipo(T.d).forEach((id, k) => { const n = ppFxDe(id).primero; if (n) ppSaltaSlime(id, k, n); });
 }
@@ -62,7 +60,7 @@ function ppHabRescata(T) {
 // en SAVE el día y las veces)
 function ppHabSalvaRacha() {
   const T = PP_P && PP_P.T;
-  if (!ppCompanerosActivo() || !T || ppModoDeNivel(T.d) !== 'N') return false;
+  if (!T || ppModoDeNivel(T.d) !== 'N') return false;
   const r = PP_HAB.racha(ppHabUsos(T.d, 'racha'), SAVE.racha, SAVE.rachaSalva, PP_HAB.diaLocal(new Date()));
   if (!r.salva) return false;
   SAVE.rachaSalva = r.usado;

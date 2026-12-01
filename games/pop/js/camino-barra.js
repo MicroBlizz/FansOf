@@ -42,7 +42,7 @@ function ppPintaCaminoBarra() {
   ppBarraBoton('#pp-camino-inicio', 'inicio', tr('INICIO')).onclick = () => { play('select'); ppGuardaCamino(); PP_P = null; ppIrA('titulo'); };
   ppBarraBoton('#pp-camino-tienda', 'tienda', tr('TIENDA')).onclick = () => { play('select'); ppTienda(null, 'ofertas'); };
   const eq = ppBarraBoton('#pp-camino-equipo', 'companeros', tr('EQUIPO'));
-  eq.hidden = !ppCompanerosActivo();
+  eq.hidden = false;
   eq.onclick = () => ppVentanaCompaneros('equipo');
   ppPrimerosLado(eq, 'equipo');   // en una partida nueva, con candado hasta su nivel
 }

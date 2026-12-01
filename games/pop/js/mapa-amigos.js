@@ -1,5 +1,5 @@
 // Fans of Pop · LAS CARAS DE LOS AMIGOS EN EL MAPA DEL CAMINO (tarea #145, ADR 189).
-// · ppPintaAmigosMapa(c, m, dif, t): lo llama ppPintaMapa en cada fotograma; solo con el flag de amigos abierto, en el modo fácil y con un latido
+// · ppPintaAmigosMapa(c, m, dif, t): lo llama ppPintaMapa en cada fotograma; solo en el modo fácil y con un latido
 //   ya recibido (PP_AMIGOS_SRV.ultimo(): nunca habla con el servidor). Junto a cada nivel del mundo m apila hasta 3 caritas de los amigos que van por él.
 // · ppAmigosMapaPuestos(grupos, posDe, hasta): lo PURO (dónde va cada cara respecto al nivel y a qué lado); sin dibujo ni globales del juego.
 // · Cada personaje se dibuja una vez en un canvas pequeño (ppAmigosMapaCara) para no repintar el compañero entero cada fotograma. No reciben toques.
@@ -48,7 +48,7 @@ function ppAmigosMapaPinta(c, puestos, porCodigo) {
   }
 }
 function ppPintaAmigosMapa(c, m, dif, t) {
-  if (dif || typeof ppAmigosActivo !== 'function' || !ppAmigosActivo()) return;
+  if (dif) return;
   if (typeof PP_AMIGOS_SRV === 'undefined' || typeof PP_AMIGOS_SRV.ultimo !== 'function') return;
   const l = PP_AMIGOS_SRV.ultimo();
   if (!l || !Array.isArray(l.amigos) || !l.amigos.length) return;

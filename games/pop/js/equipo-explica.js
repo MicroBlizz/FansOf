@@ -2,7 +2,7 @@
 // https://claude.ai/artifact/APbjnsgcVXYWqkoNjWjFmD): en un nivel, tocar un hueco del panel de abajo abre un bocadillo encima con su
 // nombre, sus estrellas, su habilidad, qué hace y cuándo actúa (qué llena su barra). No para el nivel: se quita al tocarlo otra vez, al
 // tocar el tablero (ese toque cuenta) o solo a los 5 segundos. La primera vez que se ve el equipo, Lola avisa de que se puede tocar.
-// Solo con el flag `companeros` abierto. PP_EXPLICA (la frase de «cuándo actúa») es pura; lo demás, la pantalla.
+// PP_EXPLICA (la frase de «cuándo actúa») es pura; lo demás, la pantalla.
 'use strict';
 const PP_EXPLICA = Object.freeze({
   // `fx`: lo que hace (ppFxDe); `c`: { lo (pesadilla), usado (ya no le quedan ayudas en esta pesadilla), veces (las que ayuda en cada
@@ -18,7 +18,7 @@ const PP_EXPLICA = Object.freeze({
 });
 const PP_EXP = { k: -1, reloj: null };
 // ¿se puede tocar el panel ahora? En un nivel, en pesadilla o en un duelo del camino (tarea 343), con el panel a la vista
-const ppExplicaVale = () => ppCompanerosActivo() && PP_PANT.actual === 'sala' && !!PP_P && !!PP_P.T;
+const ppExplicaVale = () => PP_PANT.actual === 'sala' && !!PP_P && !!PP_P.T;
 // el hueco del equipo que hay en (lx, ly) del lienzo lógico, o -1
 function ppExplicaHuecoEn(lx, ly) {
   const T = PP_P.T, eq = ppEquipoNivel(T.d), m = 48 * ppEscalaEquipo();
@@ -58,4 +58,4 @@ function ppExplicaAbre(k) {
 }
 // el aviso de Lola, la primera vez que se ve el equipo en un nivel (lo pide ppTutorialesNivel, js/partida.js)
 PP_TUTO.equipoToca = [{ t: '¡Toca a tus compañeros para ver qué hacen!' }];
-function ppExplicaTutorial(d) { if (ppCompanerosActivo() && !d.nim && ppEquipoNivel(d).length) ppTutorial('equipoToca'); }
+function ppExplicaTutorial(d) { if (!d.nim && ppEquipoNivel(d).length) ppTutorial('equipoToca'); }

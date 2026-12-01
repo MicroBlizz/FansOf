@@ -1,7 +1,6 @@
-// Fans of Pop · lo nuevo de Yoshi tras el flag 'pop-recursos-yoshi' (Pepins, 28-11-2026): caminos y plataformas de 7 mundos (tarea 324),
+// Fans of Pop · lo nuevo de Yoshi (Pepins, 28-11-2026; siempre activo, su flag se retiró el 01-12-2026): caminos y plataformas de 7 mundos (tarea 324),
 // la Pesadilla del Jardín pintada (425) y bichos sin cara (426).
-// Con el flag cerrado no se baja nada y todo se ve como antes. Con él abierto, sus dibujos se piden la primera vez
-// (sin esperar en la splash) y cada pieza usa lo suyo en cuanto llega. Quien lo usa: js/mapa.js y js/pintar.js.
+// Sus dibujos se piden la primera vez que se pintan (sin esperar en la splash) y cada pieza usa lo suyo en cuanto llega. Quien lo usa: js/mapa.js y js/pintar.js.
 'use strict';
 const PP_YOSHI = (() => {
   const caminos = ['heladeria', 'feria', 'nubes', 'bosque', 'mar', 'sakura', 'espacio'];
@@ -17,25 +16,21 @@ const PP_YOSHI = (() => {
   const imagenes = Object.freeze(['fondo-jardin-pesadilla', ...bichos.map(b => 'f-' + b + '-y'),
     ...caminos.flatMap(w => ['suelo', 'adorno-1', 'adorno-2', 'adorno-3', 'nivel', 'vs'].map(s => 'cm-' + w + '-' + s))]);
   let pedido = false;
+  // pide los dibujos nuevos, una sola vez aunque se llame en cada pintado
   const pide = () => {
+    if (pedido) return;
     pedido = true;
     const v = typeof VERSION !== 'undefined' ? VERSION : '0';
     imagenes.forEach(k => ppCargaUna(k, 'img-liso/' + k + '.png?v=' + v, () => new Image()));
   };
-  // se pregunta en cada uso (nunca en una constante): abrirlo o cerrarlo en /gestion llega sin recargar
-  const activo = () => {
-    const si = NUCLEO.flag('pop-recursos-yoshi', 'Pop: caminos, Pesadilla y bichos nuevos de Yoshi (tareas 324, 425, 426)', false);
-    if (si && !pedido) pide();
-    return si;
-  };
   // el camino de un mundo por su fondo ('fondo-feria' → 'feria'), o null si no tiene
   const camino = fondo => { const w = String(fondo).replace('fondo-', ''); return caminos.includes(w) ? w : null; };
   // la clave del dibujo de un flotante: la versión sin cara si toca y ya llegó
-  const flotante = (k, si, img) => (si && bichos.includes(k.slice(2)) && img[k + '-y'] ? k + '-y' : k);
+  const flotante = (k, img) => (bichos.includes(k.slice(2)) && img[k + '-y'] ? k + '-y' : k);
   // los adornos del camino: 2 de cada 5 huecos, sin repetir el mismo seguido, a un lado y otro y de tamaños distintos
   const adorno = i => {
     if (i % 5 !== 1 && i % 5 !== 3) return null;
     return { n: 1 + (Math.floor(i / 5) * 2 + (i % 5 === 3 ? 1 : 0)) % 3, aparte: 170 + (i % 3) * 12, lado: 78 + (i * 7) % 20, gira: i % 2 === 1 };
   };
-  return Object.freeze({ caminos, bichos, cara, imagenes, activo, camino, flotante, adorno });
+  return Object.freeze({ caminos, bichos, cara, imagenes, pide, camino, flotante, adorno });
 })();

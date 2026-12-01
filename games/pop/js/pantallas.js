@@ -24,10 +24,10 @@ function ppIrA(p) {
     $pp('#pp-jugar').hidden = hay;   // con partida empezada solo sale SEGUIR; EMPEZAR DE NUEVO está en Opciones (Daniel, 02-11-2026)
     $pp('#pp-jugar').textContent = tr('JUGAR');
     ppBarraRotulos();   // la barra de iconos y la fila de Memoria y Ranking (js/portada-barra.js, tarea #143)
-    ppPerfilBoton();   // PERFIL, solo con su flag abierto (js/pantalla-perfil.js)
+    ppPerfilBoton();   // PERFIL (js/pantalla-perfil.js)
     ppPrimerosPortada();   // #140
-    ppCompanerosBoton();   // COMPAÑEROS, solo con el flag companeros (js/pantalla-album.js)
-    ppAmigosBoton();   // AMIGOS, solo con el flag amigos (js/pantalla-amigos.js)
+    ppCompanerosBoton();   // COMPAÑEROS (js/pantalla-album.js)
+    ppAmigosBoton();   // AMIGOS (js/pantalla-amigos.js)
   }
 }
 function ppAbre(html, ancha = false) { const m = $pp('#pp-modal'), t = $pp('#pp-tarjeta'); t.className = 'pp-tarjeta' + (ancha ? ' pp-ancha' : ''); t.innerHTML = html; m.hidden = false; return t; }

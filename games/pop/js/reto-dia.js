@@ -6,13 +6,12 @@
 // · fin(M, rondas): al fallar, la ventana con tus monedas, tu mejor de hoy y tu puesto (el servidor lo dice al subir).
 // · sube(): sube tu mejor marca guardada si el servidor aún no la tiene, con su propio día (una partida que pasa de medianoche cuenta
 //   para el día en que empezó); sin red, se queda para luego. ranking(dia): el del día, para la pestaña «Hoy» (js/ranking.js).
-// El día es el de España con el reloj de confianza (HORA). Lo de hoy se guarda en SAVE.reto. Todo tras el flag 'reto-dia'.
+// El día es el de España con el reloj de confianza (HORA). Lo de hoy se guarda en SAVE.reto. Siempre activo (flag retirado el 01-12-2026).
 'use strict';
 const PP_RETO = (() => {
   const C = () => PP_CFG.reto;
   const srv = PP_RETO_SERVIDOR.crea({ rpc: (n, a) => CUENTA.rpc(n, a), hay: () => ppHayRanking() });
   let subida = null;   // la subida en marcha (una a la vez)
-  const activo = () => NUCLEO.flag('reto-dia', 'Pop: reto del día de Memoria con ranking del día (tarea 367)', false);
   const dia = () => new Date(typeof HORA !== 'undefined' ? HORA.ahora() : Date.now()).toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
   const estado = () => PP_RETO_R.deHoy(SAVE.reto, dia());
   // lo guardado con su propio día (puede ser el de ayer si la partida pasó de medianoche)
@@ -117,6 +116,6 @@ const PP_RETO = (() => {
       if (R.mejor > 0) ranking(R.dia).then(d => { if (d.ok && d.yo) pinta(d.yo.puesto, d.total); });
     });
   }
-  window.addEventListener('online', () => setTimeout(() => { if (activo()) sube(); }, 2000));
-  return Object.freeze({ activo, dia, tarjeta, ronda, fin, sube, ranking });
+  window.addEventListener('online', () => setTimeout(sube, 2000));
+  return Object.freeze({ dia, tarjeta, ronda, fin, sube, ranking });
 })();

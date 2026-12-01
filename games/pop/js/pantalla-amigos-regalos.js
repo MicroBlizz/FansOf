@@ -233,13 +233,12 @@ function ppAmEnlaceVentana(codigo, q) {
   const aviso = ppAmEl('p', 'pp-sub', ppAmEnlaceTexto(q));
   t.append(aviso, ppAmEnlaceBotones(codigo, q, aviso));
 }
-// al arrancar con ?amigo=CODIGO y el flag abierto: espera a los flags y a la cuenta, pregunta quién es y lo enseña cuando no haya otra
+// al arrancar con ?amigo=CODIGO : espera a los flags y a la cuenta, pregunta quién es y lo enseña cuando no haya otra
 // ventana abierta (como el enlace de corazón, js/pantalla-corazones-enlace.js); luego quita el código de la dirección
 function ppAmigosEnlaceArranca() {
   const codigo = AMIGOS.codigoDe(location.search);
   if (!codigo) return;
   setTimeout(async () => {
-    if (!ppAmigosActivo()) return;
     await ppCorazonEsperaCuenta(10);
     const q = await PP_AMIGOS_SRV.quien(codigo);
     await ppCorazonEsperaHueco();

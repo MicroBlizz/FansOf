@@ -1,6 +1,5 @@
 // Fans of Pop · REGLAS DEL PASE (dominio puro; tareas #166 y #165, ADR 165). Sin SAVE, reloj, azar ni DOM: el pase, los puntos y el
 // tema entran como datos y sale el resultado. El pase es { premium, gratis: { k: true }, prem: { k: true } } (js/pase.js, ppPaseAlDia).
-// Con el flag 'pase-nuevo' cerrado solo se usan `listos` y `clave` (el pase de siempre).
 'use strict';
 const PP_PASE_R = (() => {
   const f = Object.freeze;

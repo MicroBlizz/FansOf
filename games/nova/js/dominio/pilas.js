@@ -25,9 +25,12 @@ NV.Pilas = (() => {
     for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) pasada(D, w, h, x, y, 1, 1);
     return D;
   }
-  // [bot, top] de un píxel a distancia `dist` del borde. op = { z, min, max, redondeo, abajo } en píxeles de la pila
+  // Cuánto del grosor lleva un píxel a una fracción u (0 a 1) del redondeo: «circulo» (por defecto) sube enseguida y deja el canto casi recto;
+  // «lente» sube despacio desde el borde (parábola), así el canto se afina y la pieza no parece una losa
+  const PERFILES = { circulo: u => Math.sqrt(1 - (1 - u) * (1 - u)), lente: u => 1 - (1 - u) * (1 - u) };
+  // [bot, top] de un píxel a distancia `dist` del borde. op = { z, min, max, redondeo, abajo, perfil } en píxeles de la pila
   function alturaPixel(dist, op) {
-    const u = Math.min(1, dist / Math.max(1, op.redondeo)), t = op.min + (op.max - op.min) * Math.sqrt(1 - (1 - u) * (1 - u));
+    const u = Math.min(1, dist / Math.max(1, op.redondeo)), t = op.min + (op.max - op.min) * (PERFILES[op.perfil] || PERFILES.circulo)(u);
     return [Math.max(0, Math.round(op.z - t * op.abajo)), Math.round(op.z + t)];
   }
   function relieve(lleno, dist, op) {
@@ -50,7 +53,7 @@ NV.Pilas = (() => {
     return { w, h, d, bot: r.bot, top: r.top, media: colorMedio(d, lleno), x: op.x || 0, y: op.y || 0 };
   }
   // el parámetro de una pieza (tabla NOVA_PILAS) pasado a píxeles de la pila; f = píxeles por unidad (nave) o tamaño en píxeles (enemigo)
-  function escalaOp(p, f) { return { z: p.z * f, min: Math.max(1, p.min * f), max: Math.max(2, p.max * f), redondeo: p.redondeo * f, abajo: p.abajo }; }
+  function escalaOp(p, f) { return { z: p.z * f, min: Math.max(1, p.min * f), max: Math.max(2, p.max * f), redondeo: p.redondeo * f, abajo: p.abajo, ...(p.perfil ? { perfil: p.perfil } : {}) }; }
 
   // ---- apilar ----
   const altoPila = capas => capas.reduce((a, k) => k.top.reduce((m, t) => Math.max(m, t + 1), a), 1);

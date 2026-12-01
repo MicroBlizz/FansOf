@@ -34,7 +34,6 @@ const ppMaximoRaid = k => { const n = (PP_CFG.raid.objetos.topes || {})[k]; retu
 function ppTiendaAyudas(tarjeta, caja) {
   if (caja) caja.classList.add('pp-packs-ayudas');
   for (const k in PP_CFG.ayudas) {
-    if (PP_CFG.ayudas[k].esc && !ppCompanerosActivo()) continue;   // la red es de los compañeros escondidos (flag `companeros`)
     if (!PP_AYUDAS_VENTA.seVende(PP_CFG.ayudas[k], PP_RAID_CAMINO.disponible())) continue;   // la superbomba, solo con la raid abierta (tarea 460)
     const A = PP_CFG.ayudas[k], lotes = PP_PRECIOS.lotes(A.perlas, PP_AYUDAS_VENTA.lotesDe(A, PP_CFG.ayudasLotes));   // x3 y x10 (tarea 461)
     const compra = (n, precio) => {

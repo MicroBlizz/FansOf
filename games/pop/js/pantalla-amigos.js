@@ -1,17 +1,16 @@
 // Fans of Pop · PESTAÑA AMIGOS, composición (tarea #145, ADR 189; boceto B elegido por Pepins): junta las reglas (js/amigos-reglas.js), los casos
 // de uso con el servidor (js/amigos-servidor.js, sobre la lista común de core js/sistema/amigos.js) y la partida de este móvil. De aquí cuelgan:
-// · ppAmigosActivo(): el flag 'amigos' de Pop. Cerrado, no hay botón AMIGOS, ni reloj, ni enlace ?amigo=, ni se habla con el servidor.
+// Siempre activo (flag retirado el 01-12-2026).
 // · PP_AMIGOS_SRV: los casos de uso ya montados con la cuenta (lo usan también las caras del mapa, js/mapa-amigos.js).
 // · ppAmigosVigila(): su reloj (lo arranca js/principal.js); en la portada o el camino pide el latido al llegar y luego cada 45 s.
 // · ppAmigosBoton(): el botón AMIGOS de la barra de la portada con su globito (regalos del servidor y el de Lola).
 // · El regalo diario de Lola (día de España con el reloj de confianza HORA, guardado en SAVE.amigosLola).
 // La ventana está en js/pantalla-amigos-ventana.js; recoger, dar las gracias, «a todos» y el enlace ?amigo=, en js/pantalla-amigos-regalos.js.
 'use strict';
-const ppAmigosActivo = () => NUCLEO.flag('amigos', 'Pop: pestaña Amigos (tarea #145, ADR 189)', false);
 const PP_AMIGOS_SRV = PP_AMIGOS.crea({
   cuenta: typeof CUENTA !== 'undefined' ? CUENTA : null,
-  core: AMIGOS.crea({ cuenta: typeof CUENTA !== 'undefined' ? CUENTA : null, juego: 'pop', activo: ppAmigosActivo, enLinea: () => navigator.onLine !== false }),
-  activo: ppAmigosActivo, enLinea: () => navigator.onLine !== false, reglas: PP_AMIGOS_REGLAS,
+  core: AMIGOS.crea({ cuenta: typeof CUENTA !== 'undefined' ? CUENTA : null, juego: 'pop', enLinea: () => navigator.onLine !== false }),
+  enLinea: () => navigator.onLine !== false, reglas: PP_AMIGOS_REGLAS,
 });
 // latido: lo último que contestó el servidor (bueno o con su motivo); hoja: el amigo tocado; gracias: las que han llegado y aún no se han visto
 const PP_AM = { latido: null, pedido: 0, va: null, aqui: false, hoja: null, quitar: false, aviso: '', gracias: [], sube: false, frase: 'gracias', enlace: { url: null, usuario: null, va: null } };
@@ -55,9 +54,8 @@ function ppAmigosLatido(repinta = false) {
   }).finally(() => { PP_AM.va = null; });
   return PP_AM.va;
 }
-// el reloj: solo con el flag abierto y en la portada o el camino; al llegar pide ya, y luego cada 45 s
+// el reloj: en la portada o el camino; al llegar pide ya, y luego cada 45 s
 function ppAmigosVigila() {
-  if (!ppAmigosActivo()) { PP_AM.aqui = false; return; }
   const aqui = PP_PANT.actual === 'titulo' || PP_PANT.actual === 'mapa', llega = aqui && !PP_AM.aqui;
   PP_AM.aqui = aqui;
   if (aqui && (llega || Date.now() - PP_AM.pedido >= PP_AM_CADA)) ppAmigosLatido(true);
@@ -88,11 +86,10 @@ function ppAmigosGlobo() {
   if (!g) { g = document.createElement('em'); g.className = 'pp-am-globo'; b.appendChild(g); }
   g.textContent = String(n);
 }
-// AMIGOS en la barra de la portada: solo con el flag abierto (lo llaman ppIrA('titulo') y el arranque, con los flags ya leídos)
+// AMIGOS en la barra de la portada (lo llaman ppIrA('titulo') y el arranque)
 function ppAmigosBoton() {
   const b = $pp('#pp-amigos'); if (!b) return;
-  b.hidden = !ppAmigosActivo();
-  if (b.hidden) return;
+  b.hidden = false;
   ppBarraBoton('#pp-amigos', 'amigos', tr('AMIGOS'));   // js/portada-barra.js
   ppAmigosGlobo();
 }

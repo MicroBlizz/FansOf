@@ -4,7 +4,6 @@
 // · ppAmigosRetos(lista): los retos que trae el latido (una sola vez cada uno). En la portada o el camino sin ventana abierta sale «¡X te reta!»
 //   con ACEPTAR (entra en su sala) y AHORA NO; si no, esperan en la cola (js/amigos-reto-cola.js, 5 minutos) y salen al volver. Uno a la vez.
 // · ppAmigosConocido(s): al empezar un duelo contra gente, apunta a los de la sala como sugeridos (amigos_conocido, con el id numérico de la sala).
-// Todo va tras el flag de amigos (ppAmigosActivo): cerrado, no se enseña ni se llama al servidor.
 'use strict';
 const PP_AMR = { cola: PP_AMIGOS_RETO_COLA.vacia(), mira: null, conocida: null };
 const PP_AMR_MIRA_MS = 1500;
@@ -27,9 +26,9 @@ function ppAmRetoCancela() {
   if (typeof ppVentanaAmigos === 'function') ppVentanaAmigos(); else ppCierra();
 }
 /* ---------- recibir ---------- */
-const ppAmRetoAhora = () => ppAmigosActivo() && (PP_PANT.actual === 'titulo' || PP_PANT.actual === 'mapa') && $pp('#pp-modal').hidden;
+const ppAmRetoAhora = () => (PP_PANT.actual === 'titulo' || PP_PANT.actual === 'mapa') && $pp('#pp-modal').hidden;
 function ppAmigosRetos(lista) {
-  if (!ppAmigosActivo() || !Array.isArray(lista) || !lista.length) return;
+  if (!Array.isArray(lista) || !lista.length) return;
   PP_AMR.cola = PP_AMIGOS_RETO_COLA.anade(PP_AMR.cola, lista, Date.now());
   ppAmRetoMira();
 }
@@ -50,7 +49,7 @@ function ppAmRetoVentana(r) {
 /* ---------- sugeridos tras el duelo ---------- */
 // una sola vez por sala; el servidor apunta a los demás de la sala como sugeridos (nunca lanza)
 function ppAmigosConocido(s) {
-  if (!ppAmigosActivo() || !s || !Number.isSafeInteger(s.sala) || PP_AMR.conocida === s.sala) return;
+  if (!s || !Number.isSafeInteger(s.sala) || PP_AMR.conocida === s.sala) return;
   PP_AMR.conocida = s.sala;
   PP_AMIGOS_SRV.conocido(s.sala);
 }

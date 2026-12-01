@@ -1,11 +1,13 @@
-// Fans of Pop · el camino de Yoshi en el mapa (tarea 324, flag 'pop-recursos-yoshi' en js/yoshi-nuevo.js): en los 7 mundos que lo tienen,
+// Fans of Pop · el camino de Yoshi en el mapa (tarea 324, js/yoshi-nuevo.js): en los 7 mundos que lo tienen,
 // la carretera se pinta con su suelo, salen sus adornos entre los niveles y cada nivel es su plataforma (la del jefe, la de «VS»).
-// Si el flag está cerrado o el dibujo aún no ha llegado, devuelve null o false y js/mapa.js pinta lo de siempre.
+// Si el dibujo aún no ha llegado, devuelve null o false y js/mapa.js pinta lo de siempre.
 'use strict';
 // el suelo del camino del mundo (su imagen), o null si no toca
 function ppCaminoSuelo(fondo) {
   const w = PP_YOSHI.camino(fondo);
-  return (w && PP_YOSHI.activo() && PP_IMG['cm-' + w + '-suelo']) || null;
+  if (!w) return null;
+  PP_YOSHI.pide();
+  return PP_IMG['cm-' + w + '-suelo'] || null;
 }
 // la carretera con el suelo de Yoshi: un borde y el dibujo repetido, que baja con la cámara
 function ppCaminoCarretera(c, tramo, suelo, borde) {

@@ -13,6 +13,7 @@ const PP_PVP_ESPERA = 25;   // segundos buscando rival antes de jugar contra el 
 const PP_PVP_PERFIL_SRV = PP_PVP_PERFIL.crea({ rpc: (nombre, cuerpo) => CUENTA.rpc(nombre, cuerpo), cat: PP_MI.cat });
 /* ---------- el menú de duelos ---------- */
 function ppVentanaDuelos() {
+  if (PP_CARGA.espera(['fondos'], ppVentanaDuelos)) return;   // el VS lleva el panel de perfil de cada uno, con un fondo de cualquier mundo (js/carga-dibujos.js)
   const t = ppAbre(`<h2>${tr('Duelos')}</h2><p class="pp-sub">${tr('Por turnos, pop en una fila. ¡Pierde quien haga la última!')}</p>`);
   const col = document.createElement('div'); col.className = 'pp-columna'; t.appendChild(col);
   col.appendChild(ppBoton(tr('CONTRA EL CEO'), 'pp-btn', () => { ppCierra(); ppNuevoDuelo(); }));
@@ -73,6 +74,7 @@ function ppPvpPideCodigo() {
   setTimeout(() => { const i = $pp('#pp-pvp-codigo'); if (i) i.focus(); }, 50);
 }
 function ppPvpEntraCodigo(codigo) {
+  if (PP_CARGA.espera(['fondos'], () => ppPvpEntraCodigo(codigo))) return;
   if (SALAS.codigoUrl()) SALAS.quitaCodigoUrl();
   if (!ppPvpPuede()) return;
   ppPvpLimpia();
@@ -109,7 +111,7 @@ function ppPvpEmpieza(s) {
   if (typeof ppAmigosConocido === 'function') ppAmigosConocido(s);   // sugeridos de la pestaña Amigos (js/amigos-reto.js)
   ppIrA('duelo'); ppFxEntraSala(T); ppDueloBoton(); ppAdnEmpieza();
   play('ppRescate');
-  if (ppPerfilActivo()) ppPvpCortinilla(s, rival); else ppPvpArranca();
+  ppPvpCortinilla(s, rival);
 }
 // con el perfil abierto (tarea #41), el duelo contra gente abre con la cortinilla: tu panel contra el de tu rival. Sale enseguida con lo de
 // serie y, cuando el servidor contesta, se cambia por lo que lleva puesto de verdad

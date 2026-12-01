@@ -57,7 +57,7 @@ function ppPremioNivel(clave, estrellas, jefe, x = 1) {
   if (estrellas > antes) { p.monedas += (estrellas - antes) * PP_CFG.monedas.estrella * x; SAVE.mejor[clave] = estrellas; }
   else if (nuevo) SAVE.mejor[clave] = estrellas;
   const total = Object.values(SAVE.mejor).reduce((a, b) => a + b, 0);
-  // `p.cofresAbiertos`: cuántos cofres de estrellas se han abierto ahora (con el flag `companeros`, cada uno da un compañero: js/companeros-vias.js)
+  // `p.cofresAbiertos`: cuántos cofres de estrellas se han abierto ahora (cada uno da un compañero: js/companeros-vias.js)
   while (Math.floor(total / PP_CFG.cofreCada) > SAVE.cofres) { SAVE.cofres++; p.cofresAbiertos = (p.cofresAbiertos || 0) + 1; p.cofre += PP_CFG.cofre[0] + Math.floor(Math.random() * (PP_CFG.cofre[1] - PP_CFG.cofre[0] + 1)); }
   if (nuevo && jefe) { p.cofre += PP_CFG.cofreJefe * x; p.perlas = PP_CFG.perlas.jefe; ppPerlas(p.perlas, 'jefe', 'jefe:' + clave); }
   if (p.monedas && typeof ppEnEquipo === 'function' && ppEnEquipo('maneki')) p.monedas = Math.round(p.monedas * (1 + ppFxDe('maneki').monedas));   // el Gatito de la suerte

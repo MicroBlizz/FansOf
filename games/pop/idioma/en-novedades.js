@@ -1,0 +1,71 @@
+// Fans Of · Inglés de las notas de novedades de pop (las carga la portada al abrir su ficha o Todas las novedades, ADR de la tarea 490).
+'use strict';
+IDIOMA.add({
+  // 0.6.12
+  "<b>MEJORAS POR DENTRO</b>: hemos hecho limpieza en los sistemas internos para que todo vaya más ligero.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: we tidied up the internal systems so everything runs lighter.",
+  "Microblizz ha barrido los interruptores viejos y Phony sigue buscando dónde se enciende la luz.": "Microblizz swept away the old switches and Phony is still looking for where to turn on the light.",
+  // 0.6.11
+  "<b>MEJORAS POR DENTRO</b>: la portada en inglés ya no se queda solo con el fondo la primera vez que entras.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: the English home screen no longer shows only the background the first time you visit.",
+  "Microblizz ha subido el telón y Phony ya no se queda solo entre bambalinas.": "Microblizz raised the curtain and Phony is no longer left alone backstage.",
+  // 0.6.10
+  "<b>MEJORAS POR DENTRO</b>: la niebla de la pantalla de carga cambia con la estación del año.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: the fog on the loading screen now changes with the season.",
+  "Microblizz ha sacado la niebla de temporada y Phony ha vuelto a ponerse la bufanda en pleno verano.": "Microblizz brought out the seasonal fog and Phony put his scarf back on in midsummer.",
+  // 0.6.9
+  "<b>MEJORAS POR DENTRO</b>: pequeños retoques por dentro para que Pop vaya más fino.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: small tweaks under the hood to keep Pop running smoothly.",
+  "Microblizz ha engrasado las burbujas y Phony se ha resbalado en una.": "Microblizz oiled the bubbles and Phony slipped on one.",
+  // 0.6.8
+  "<b>MEJORAS POR DENTRO</b>: la pantalla de carga se cubre de niebla nevada en invierno.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: the loading screen gets a snowy fog in winter.",
+  "Microblizz ha sacudido la niebla y Phony se ha hecho un muñeco de nieve sin pedir permiso.": "Microblizz shook out the fog and Phony built himself a snowman without asking.",
+  // 0.6.7
+  "<b>MEJORAS POR DENTRO</b>: Pop va más fluido en el móvil: la victoria sin desenfoque y menos efectos a la vez en los duelos.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: Pop runs smoother on phones: the victory screen without blur and fewer effects at once in duels.",
+  "Microblizz ha puesto a dieta a las chispas y Phony ha pedido ración doble.": "Microblizz put the sparks on a diet and Phony asked for a double portion.",
+  // 0.6.6
+  "<b>MEJORAS POR DENTRO</b>: el botón atrás del móvil ahora lo escucha el núcleo de Fans Of, y cada juego decide qué hacer.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: the phone's back button is now heard by the Fans Of core, and each game decides what to do.",
+  "Microblizz ha enseñado al botón atrás a no salir corriendo y Phony se ha quedado dentro del armario.": "Microblizz taught the back button not to run away and Phony got stuck inside the wardrobe.",
+  // 0.6.5
+  "<b>MEJORAS POR DENTRO</b>: la ventana de elegir partida recuerda lo que elegiste y no deja pisar tu partida al recargar.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: the choose-your-save window remembers what you picked and no longer lets a reload overwrite your save.",
+  "Microblizz ha puesto un candado a tu partida y Phony ha perdido la llave en el microondas.": "Microblizz put a padlock on your save and Phony lost the key in the microwave.",
+  // 0.6.4
+  "<b>MEJORAS POR DENTRO</b>: ajustes de rendimiento y de ahorro de batería en los sistemas internos de la web.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: performance and battery-saving tweaks in the internal systems of the website.",
+  "Microblizz ha puesto la web en modo ahorro y Phony ha apagado hasta la luz de la nevera de los becarios.": "Microblizz put the website in saving mode and Phony switched off even the interns' fridge light.",
+  // 0.6.3
+  "<b>MEJORAS POR DENTRO</b>: la web tiene una página 404 propia que reenvía las direcciones antiguas, y el anuncio con premio es más claro.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: the website has its own 404 page that forwards the old addresses, and the rewarded ad is clearer.",
+  "Microblizz ha puesto un cartel de «te has perdido» en la web y Phony ya ha pedido una copia para la cocina.": "Microblizz put a 'you are lost' sign on the website and Phony has already asked for a copy for the kitchen.",
+  // 0.6.2
+  "<b>MEJORAS POR DENTRO</b>: la web reintenta leer los avisos y ajustes del servidor cuando la conexión falla un momento.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: the site retries reading the server notices and settings when the connection hiccups.",
+  "Microblizz le ha dicho a la conexión que insista y Phony ha aprovechado para pedir lo mismo con el café.": "Microblizz told the connection to keep trying and Phony took the chance to ask the same of the coffee machine.",
+  // 0.6.1
+  "<b>MEJORAS POR DENTRO</b>: ajustes en los sistemas internos de la web y de la portada.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: tweaks to the internal systems of the website and the front page.",
+  "Microblizz ha cambiado los muebles de sitio en la portada y Phony jura que él no ha tocado nada.": "Microblizz moved the furniture around on the front page and Phony swears he touched nothing.",
+  // 0.6.0
+  "<b>FERIA DEL FINDE</b>: de viernes a domingo, cada nivel que ganes te da tickets (más con tres estrellas o un jefe). Llévalos por el camino de feria con Lola y gana monedas, ayudas, corazones infinitos y dos cofres.": "<b>WEEKEND FAIR</b>: from Friday to Sunday, every level you win gives you tickets (more with three stars or a boss). Take them along the fair path with Lola and win coins, boosters, unlimited hearts and two chests.",
+  "Microblizz ha montado una feria en la oficina. Phony lleva desde el viernes en la noria y dice que el lunes ya baja.": "Microblizz set up a fair in the office. Phony has been on the Ferris wheel since Friday and says he'll come down on Monday.",
+  // 0.5.2
+  "<b>NIVELES SIN REPETIR</b>: en un mismo mundo ya no salen dos tableros iguales (en el Jardín, el 1 era igual al 3).": "<b>NO MORE REPEATED LEVELS</b>: a world never shows the same board twice (in the Garden, level 1 was the same as level 3).",
+  "<b>MENÚS MÁS PULIDOS</b>: el botón de pausa pasa arriba a la derecha y no tapa nada, las monedas y las perlas ya no se montan, y las barras de volumen y el Pase estrenan colores de Pop.": "<b>TIDIER MENUS</b>: the pause button moves to the top right where it covers nothing, coins and pearls no longer overlap, and the volume sliders and the Pass get proper Pop colours.",
+  "Phony ha encontrado a la tortuga que faltaba en el Fondo del mar. Llevaba dos semanas llegando.": "Phony found the turtle that was missing from Under the Sea. It had been on its way for two weeks.",
+  // 0.5.1
+  "<b>PRESENTACIÓN DE LOS DUELOS</b>: antes de cada jefe y de cada duelo sale una tarjeta muy mona sobre el fondo del mundo, con Lola contra su rival, una sintonía propia y «Así se gana» paso a paso. Empiezas cuando pulsas ¡A JUGAR!": "<b>DUEL INTROS</b>: before every boss and every duel, a cute card appears over the world's background, with Lola against her rival, its own jingle and a step-by-step «How to win». You start when you press LET'S PLAY!",
+  "Ahora se dice <b>«haz pop»</b> en todo el juego.": "The whole game now says <b>«pop them»</b>.",
+  "Microblizz ha prohibido decir «revienta» en la oficina y Phony se ha pasado la mañana diciendo «haz pop» a la grapadora.": "Microblizz banned the word «burst» in the office and Phony spent the morning telling the stapler to «pop them».",
+  "Microblizz ha llevado las burbujas al Espacio. Phony ha preguntado si allí se oye el ¡pop!": "Microblizz has taken the bubbles to Space. Phony asked whether you can hear the pop up there.",
+  "<b>CUATRO MUNDOS MÁS</b>: el Bosque de hadas, el Fondo del mar, el Jardín de cerezos y el Espacio, con burbujas cohete, burbujeantes y pétalos, cuatro amigos nuevos y el CEO espacial de jefe final.": "<b>FOUR MORE WORLDS</b>: the Fairy Forest, Under the Sea, the Cherry Blossom Garden and Space, with rocket, fizzy and petal bubbles, four new friends and the Space CEO as the final boss.",
+  "Modo <b>PESADILLA</b> en cada mundo, con el fondo rojo: cada toque le da la vuelta a las burbujas y las hundidas vuelven a subir.": "<b>NIGHTMARE</b> mode in every world, with a red background: every tap flips the bubbles and sunken ones pop back up.",
+  "<b>DUELOS EN EL CAMINO</b>: los niveles difíciles y los jefes son ahora duelos por turnos contra el rival de cada mundo. ¡Pierde quien haga pop en la última burbuja!": "<b>DUELS ON THE PATH</b>: hard levels and bosses are now turn-based duels against each world's rival. Whoever pops the last bubble loses!",
+  "<b>DUELOS CONTRA GENTE</b>: busca un rival al azar o reta a un amigo con un código. Y un <b>RANKING MUNDIAL</b> de estrellas, modo difícil, Memoria y duelos.": "<b>DUELS AGAINST PEOPLE</b>: find a random rival or challenge a friend with a code. Plus a <b>WORLD RANKING</b> for stars, hard mode, Memory and duels.",
+  "<b>AYUDAS Y TIENDA</b>: martillo, bomba, +3 toques, deshacer y la pista de Lola; regalo diario, Pase de Pop, hucha de perlas, racha de victorias, cuatro amigos nuevos y bandejas de colores.": "<b>BOOSTERS AND SHOP</b>: hammer, bomb, +3 taps, undo and Lola's hint; daily gift, Pop Pass, pearl piggy bank, win streak, four new friends and colourful trays.",
+  "Botón <b>OPCIONES</b> en la portada (sonido, vibración y pixel art) y un tablero de portada que cambia de forma.": "<b>OPTIONS</b> button on the title screen (sound, vibration and pixel art) and a title board that changes shape.",
+  "El CEO ha puesto una hucha en Fans of Pop. Dice que es para que ahorres. Las perlas, eso sí, se las queda él hasta que pagues por romperla.": "The CEO has put a piggy bank in Fans of Pop. He says it's so you can save. The pearls, mind you, stay with him until you pay to break it.",
+  "<b>CUATRO MUNDOS NUEVOS</b>: la Heladería (burbujas de hielo), la Playa (conchas), la Feria (triples con cereza) y el Reino de las nubes, cada uno con sus formas de burbujas (concha, pez, pelota, cucurucho, nube…) y tableros de hasta 6x6.": "<b>FOUR NEW WORLDS</b>: the Ice Cream Parlour (ice bubbles), the Beach (shells), the Fair (triples with a cherry) and the Cloud Kingdom, each with its own bubble shapes (shell, fish, ball, cone, cloud…) and boards up to 6x6.",
+  "<b>MODO MEMORIA</b> nuevo, nuevo logo «POP» en la portada, y la dificultad sube mundo a mundo: cada vez tienes menos toques de margen. Ganar al último jefe ya no borra tu camino.": "New <b>MEMORY MODE</b>, a new «POP» logo on the title screen, and difficulty grows world by world: you get fewer spare taps each time. Beating the last boss no longer erases your path.",
+  "Microblizz ha abierto una Heladería en Fans of Pop. Phony ha preguntado si al helado se le puede hacer pop. Se puede.": "Microblizz has opened an Ice Cream Parlour in Fans of Pop. Phony asked whether the ice cream can be popped. It can.",
+  "<b>Duelo contra el CEO</b>: el duelo de verdad por turnos; pierde quien haga pop en la última burbuja. Y si te quedas sin toques, puedes seguir con un anuncio o con <b>perlas</b>.": "<b>Duel the CEO</b>: the real bubble game, in turns; whoever pops the last bubble loses. And if you run out of taps, you can keep going with an ad or with <b>pearls</b>.",
+  "<b>Corazones, monedas y cofres</b>: si fallas pierdes un corazón y vuelve uno cada 30 minutos. Las monedas llenan los corazones o compran un <b>hueco más</b> en el equipo. Y al ganar a un jefe, su mundo se abre en <b>difícil</b>, de noche.": "<b>Hearts, coins and chests</b>: fail and you lose a heart; one comes back every 30 minutes. Coins refill your hearts or buy an <b>extra slot</b> on your team. And beating a boss unlocks its world on <b>hard</b>, at night.",
+  "<b>MUNDOS</b>: el Jardín y la Pastelería, 20 niveles cada uno con un <b>jefe</b> al final. Los niveles van de fácil a difícil y uno de cada cinco es un reto.": "<b>WORLDS</b>: the Garden and the Bakery, 20 levels each with a <b>boss</b> at the end. Levels go from easy to hard and one in five is a challenge.",
+  "<b>Burbujas de verdad</b>: lo que haces pop se queda hundido. Haz pop en todas antes de que se acaben los toques; las <b>burbujas con nata</b> necesitan dos golpes.": "<b>Real bubbles</b>: what you pop stays popped. Pop them all before you run out of taps; <b>cream-topped bubbles</b> need two hits.",
+  "El CEO ha cambiado las reglas de las burbujas: ahora lo que hace pop se queda hundido. Dice que es «para ahorrar en burbujas».": "The CEO changed the bubble rules: now popped bubbles stay popped. He says it's «to save on bubbles».",
+  "<b>FANS OF POP</b>, demo nueva: haz pop en las burbujas de un tablero gigante para <b>rescatar a los amigos</b> atrapados dentro.": "<b>FANS OF POP</b>, new demo: pop the bubbles of a giant board to <b>rescue the friends</b> trapped inside.",
+  "Un <b>camino de 15 niveles</b> hasta el CEO, <b>Lola te enseña a jugar</b>, amigos que te echan una mano, combos, tres estrellas por nivel y opción de <b>pixel art</b> o dibujos lisos.": "A <b>15-level path</b> to the CEO, <b>Lola teaches you how to play</b>, friends who lend a hand, combos, three stars per level and a choice of <b>pixel art</b> or smooth drawings.",
+  "Microblizz quiso patentar el «pop». Phony patentó el «plop» un segundo antes.": "Microblizz tried to patent the «pop». Phony patented the «plop» one second earlier.",
+
+});

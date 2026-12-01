@@ -152,7 +152,7 @@ function ppNimGanadora(filas) {
   return null;
 }
 // Lola en el equipo da UNA lupa gratis en cada duelo (Daniel, 31-10-2026: «los duelos se me hacen muy difíciles»)
-// (con el flag `companeros` abierto, en vez de Lola, la Lupa del equipo de Duelos: js/habilidades-duelo.js; dos a 5 estrellas).
+// (en vez de Lola, la Lupa del equipo de Duelos: js/habilidades-duelo.js; dos a 5 estrellas).
 // N.pistasGratis: las gratis que ya se han gastado en este duelo
 const ppPistaGratis = N => PP_HAB.queda(Math.max(ppEnEquipo('lola') ? 1 : 0, ppHabDUsos('dPista')), N.pistasGratis);
 const ppAyudaGratis = (k, N) => (k === 'pista' ? ppPistaGratis(N) : k === 'deshacer' && ppHabDDeshazGratis(N));

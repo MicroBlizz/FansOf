@@ -60,7 +60,7 @@
   }
   // una tarjeta pequeña: la captura de fondo, el sello, el nombre y su primera etiqueta; JUGAR abajo. Tocarla (fuera de JUGAR y los botones) abre la ficha.
   const mini = (j, conJugar = true) => `<article class="pn-mini" data-tarjeta="${esc(j.tarjeta)}" tabindex="0" role="button" aria-label="${esc(j.nombre)}" style="--wc:${esc(j.color)}">
-    <div class="pn-mini-img"${j.captura ? ` style="background-image:url('${esc(j.captura)}')"` : ''}>${sello(j)}${puntos(j)}<span class="pn-acciones">${acciones(j.tarjeta)}</span>
+    <div class="pn-mini-img"${FONDO_DIFERIDO.atributo(j.captura)}>${sello(j)}${puntos(j)}<span class="pn-acciones">${acciones(j.tarjeta)}</span>
       <span class="pn-mini-n ol">${esc(j.nombre)}</span><span class="pn-mini-e">${esc(t(j.etiquetas[0] || ''))}</span></div>
     ${conJugar ? `<a class="pn-mini-jugar ol" href="${esc(j.jugar)}">${esc(t('JUGAR'))}</a>` : ''}</article>`;
 
@@ -69,7 +69,7 @@
     // las etiquetas traducidas se piden en cada búsqueda: el diccionario puede llegar después de montar
     const conTextos = juegos.map(j => ({ ...j, textos: j.etiquetas.map(x => t(x)) }));
     const lista = CATALOGO.ordenar(CATALOGO.filtrar(conTextos, estado), estado.modo, estado);
-    caja.innerHTML = lista.map(j => mini(j)).join('');
+    caja.innerHTML = lista.map(j => mini(j)).join(''); FONDO_DIFERIDO.vigila(caja);
     document.getElementById('pn-vacio').hidden = lista.length > 0;
     document.getElementById('pn-cuenta').textContent = lista.length === 1 ? t('1 juego') : t('{n} juegos', { n: lista.length });
     document.querySelector('#pn-ordenar .pn-ordenar-t').textContent = t(NOMBRES[estado.modo]);
@@ -77,21 +77,21 @@
   function pintarNovedades() {
     const caja = document.getElementById('pn-novedades'); if (!caja) return;
     const lista = CATALOGO.ordenar(juegos.filter(j => estado.fechas[j.id]), 'nuevos', estado).slice(0, MAX_NOVEDADES);
-    caja.innerHTML = lista.map(j => mini(j, false)).join('');
+    caja.innerHTML = lista.map(j => mini(j, false)).join(''); FONDO_DIFERIDO.vigila(caja);
     caja.closest('.pn-fila').hidden = !lista.length;
   }
   // NUESTROS FAVORITOS: la fila de arriba de la biblioteca, con JUGAR (Arkioner, 23-11-2026: la rejilla sola los perdía de vista)
   function pintarFavoritos() {
     const caja = document.getElementById('pn-favoritos'); if (!caja) return;
     const lista = CATALOGO.favoritos(juegos);
-    caja.innerHTML = lista.map(j => mini(j)).join('');
+    caja.innerHTML = lista.map(j => mini(j)).join(''); FONDO_DIFERIDO.vigila(caja);
     caja.closest('.pn-fila').hidden = !lista.length;
   }
   // JUGADOS ÚLTIMAMENTE: los 6 más recientes (en PC caben en una fila, centrados; Arkioner, 23-11-2026) que siguen en la portada, con JUGAR (sustituye a «Seguir con tu favorito»: el favorito ya está en el perfil)
   function pintarJugados() {
     const caja = document.getElementById('pn-jugados'); if (!caja) return;
     const lista = JUGADOS.ultimos(leerJugados(), juegos.map(j => j.id), MAX_JUGADOS).map(id => juegos.find(j => j.id === id));
-    caja.innerHTML = lista.map(j => mini(j)).join('');
+    caja.innerHTML = lista.map(j => mini(j)).join(''); FONDO_DIFERIDO.vigila(caja);
     caja.closest('.pn-fila').hidden = !lista.length;
   }
   const pintar = () => { pintarJugados(); pintarFavoritos(); pintarRejilla(); pintarNovedades(); };

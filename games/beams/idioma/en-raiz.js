@@ -1,41 +1,8 @@
 // Fans Of · Inglés de la ficha de Fans of Beams en la biblioteca de la página de la raíz (el juego, de momento, está solo en español).
 'use strict';
 IDIOMA.add({
-  // 0.1.11
-  "<b>MEJORAS POR DENTRO</b>: la portada en inglés ya no se queda solo con el fondo la primera vez que entras.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: the English home screen no longer shows only the background the first time you visit.",
-  "Microblizz ha subido el telón y Phony ya no se queda solo entre bambalinas.": "Microblizz raised the curtain and Phony is no longer left alone backstage.",
-  // 0.1.10
-  "<b>MEJORAS POR DENTRO</b>: la niebla de la pantalla de carga cambia con la estación del año.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: the fog on the loading screen now changes with the season.",
-  "Microblizz ha sacado la niebla de temporada y Phony ha vuelto a ponerse la bufanda en pleno verano.": "Microblizz brought out the seasonal fog and Phony put his scarf back on in midsummer.",
-  // 0.1.9
-  "<b>MEJORAS POR DENTRO</b>: la pantalla de carga se cubre de niebla nevada en invierno.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: the loading screen gets a snowy fog in winter.",
-  "Microblizz ha sacudido la niebla y Phony se ha hecho un muñeco de nieve sin pedir permiso.": "Microblizz shook out the fog and Phony built himself a snowman without asking.",
-  // 0.1.8
-  "<b>MEJORAS POR DENTRO</b>: el botón atrás del móvil ahora lo escucha el núcleo de Fans Of, y cada juego decide qué hacer.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: the phone's back button is now heard by the Fans Of core, and each game decides what to do.",
-  "Microblizz ha enseñado al botón atrás a no salir corriendo y Phony se ha quedado dentro del armario.": "Microblizz taught the back button not to run away and Phony got stuck inside the wardrobe.",
-  // 0.1.7
-  "<b>MEJORAS POR DENTRO</b>: la ventana de elegir partida recuerda lo que elegiste y no deja pisar tu partida al recargar.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: the choose-your-save window remembers what you picked and no longer lets a reload overwrite your save.",
-  "Microblizz ha puesto un candado a tu partida y Phony ha perdido la llave en el microondas.": "Microblizz put a padlock on your save and Phony lost the key in the microwave.",
-  // 0.1.6
-  "<b>MEJORAS POR DENTRO</b>: ajustes de rendimiento y de ahorro de batería en los sistemas internos de la web.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: performance and battery-saving tweaks in the internal systems of the website.",
-  "Microblizz ha puesto la web en modo ahorro y Phony ha apagado hasta la luz de la nevera de los becarios.": "Microblizz put the website in saving mode and Phony switched off even the interns' fridge light.",
-  // 0.1.5
-  "<b>MEJORAS POR DENTRO</b>: la web tiene una página 404 propia que reenvía las direcciones antiguas, y el anuncio con premio es más claro.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: the website has its own 404 page that forwards the old addresses, and the rewarded ad is clearer.",
-  "Microblizz ha puesto un cartel de «te has perdido» en la web y Phony ya ha pedido una copia para la cocina.": "Microblizz put a 'you are lost' sign on the website and Phony has already asked for a copy for the kitchen.",
-  // 0.1.4
-  "<b>MEJORAS POR DENTRO</b>: la web reintenta leer los avisos y ajustes del servidor cuando la conexión falla un momento.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: the site retries reading the server notices and settings when the connection hiccups.",
-  "Microblizz le ha dicho a la conexión que insista y Phony ha aprovechado para pedir lo mismo con el café.": "Microblizz told the connection to keep trying and Phony took the chance to ask the same of the coffee machine.",
-  // 0.1.3
-  "<b>MEJORAS POR DENTRO</b>: ajustes en los sistemas internos de la web y de la portada.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: tweaks to the internal systems of the website and the front page.",
-  "Microblizz ha cambiado los muebles de sitio en la portada y Phony jura que él no ha tocado nada.": "Microblizz moved the furniture around on the front page and Phony swears he touched nothing.",
   "FANS OF BEAMS": "FANS OF BEAMS",
   "Año 30XX. Microblizz ya no se conforma con cerrar juegos: su guerra ha llegado al espacio y sus flotas de robots arrasan las galaxias. Solo queda tu nave. Dispara a lo grande y lanza la bola de captura: atrapa naves enemigas, hasta los capitanes y los acorazados gigantes, y haz que luchen a tu lado con sus propias armas, como escudo o como rayo gigante que arrasa media pantalla. Recoge núcleos para evolucionar de Caza a Nave jefe, cruza tres sectores y revienta al jefe de cada facción. Rayos de película, planetas de pixel art y explosiones en cadena.":
     "Year 30XX. Microblizz is no longer happy with shutting down games: its war has reached space, and its robot fleets are sweeping the galaxies. Only your ship is left. Fire big and throw the capture ball: grab enemy ships, even captains and giant battleships, and make them fight at your side with their own weapons, as a shield or as a giant beam that wipes out half the screen. Pick up cores to evolve from Fighter to Flagship, cross three sectors and blow up each faction's boss. Movie-grade beams, pixel-art planets and chain explosions.",
   "Matamarcianos": "Shoot 'em up",
-  "<b>MÁS CÓMODO A LA VISTA</b>: los disparos, las explosiones y las naves enemigas brillan menos; la nave se inclina con suavidad; el escudo es una burbuja; mini tutorial al empezar; en móviles alargados llena toda la pantalla; el disparo automático empieza apagado (se enciende en Opciones).": "<b>EASIER ON THE EYES</b>: shots, explosions and enemy ships glow less; the ship tilts gently; the shield is a bubble; a mini tutorial when you start; on tall phones it fills the whole screen; auto-fire starts off (turn it on in Options).",
-  "Microblizz se quejó de que sus naves brillaban demasiado para verlas explotar. Phony les ha bajado el brillo para que se vean explotar mejor.": "Microblizz complained that its ships shone too much to watch them explode. Phony has turned the glow down so you can watch them explode better.",
-  "<b>PRIMERA DEMO</b>: matamarcianos horizontal con el arte de Fans of Nova. Captura naves enemigas con la bola y úsalas de escolta, de escudo o como super rayo; 3 sectores con sus jefes y la nave que evoluciona.": "<b>FIRST DEMO</b>: a horizontal shoot 'em up with Fans of Nova's art. Capture enemy ships with the ball and use them as escort, shield or super ray; 3 sectors with their bosses and a ship that evolves.",
-  "Microblizz ha llevado la guerra al espacio porque en la Tierra ya no le quedaban juegos que cerrar.": "Microblizz took the war to space because there were no games left to shut down on Earth.",
-  "<b>SE JUEGA CON EL GIRO BLOQUEADO</b>: con el móvil de pie, toca la pantalla y Beams se pone en pantalla completa y en horizontal él solo, aunque el móvil tenga bloqueado el giro automático. En el iPhone, que no lo permite, el aviso te recuerda quitar el bloqueo de giro.": "<b>PLAYS WITH ROTATION LOCKED</b>: with the phone upright, tap the screen and Beams goes full screen and landscape by itself, even if auto-rotate is locked. On iPhone, which doesn't allow it, the notice reminds you to turn off rotation lock.",
-  "En el espacio no hay arriba ni abajo, pero en tu móvil sí. Ya lo hemos arreglado.": "In space there is no up or down, but on your phone there is. Sorted.",
 });

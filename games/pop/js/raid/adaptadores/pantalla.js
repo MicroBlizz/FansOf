@@ -76,16 +76,16 @@ const PP_RAID_PANTALLA = (() => {
   function pellizca(px, py, factor) { if (activa()) { R.anim = null; R.vistazo = null; R.cam = conZoom(px, py, R.cam.z * factor); } }
   // va hasta el zoom `z` con el punto (px, py) quieto, en un momento
   function animaA(px, py, z) { R.anim = { de: R.cam, a: conZoom(px, py, z), t: 0 }; }
-  // el mapa pequeño (solo de cerca): dónde está en la ventana
-  const cajaMini = v => ({ x: v.x + 12, y: v.y + 12, w: 104, h: 104 });
   // dónde va el letrero chico de la racha: bajo el mapa pequeño, en la columna de la izquierda, para no tapar las burbujas que se tocan
-  const esquinaRacha = v => { const m = cajaMini(v); return { x: m.x + m.w / 2, y: m.y + m.h + 78, s: 0.42 }; };
-  // un toque en el mapa pequeño lleva la cámara a ese sitio del tablero
-  function saltaA(px, py) {
-    const v = vista(), m = cajaMini(v), k = R.zona.lado / m.w;
-    R.vistazo = null;
+  const esquinaRacha = v => { const m = PP_RAID_MINIMAPA.caja(v); return { x: m.x + m.w / 2, y: m.y + m.h + 78, s: 0.42 }; };
+  // un toque en el mapa pequeño (solo de cerca): plegado, lo abre; abierto, lleva la cámara a ese sitio y lo pliega. false si no era suyo
+  function tocaMapa(px, py) {
+    const v = vista(), t = PP_RAID_MINIMAPA.toca(R.mapaAbierto, v, R.zona, px, py);
+    if (!t) return false;
+    R.mapaAbierto = t.abierto;
     play('select');
-    R.anim = { de: R.cam, a: CAM.limita({ x: R.zona.x + (px - m.x) * k, y: R.zona.y + (py - m.y) * k, z: R.cam.z }, v, R.zona, Z_MAX), t: 0 };
+    if (t.destino) { R.vistazo = null; R.anim = { de: R.cam, a: CAM.limita({ ...t.destino, z: R.cam.z }, v, R.zona, Z_MAX), t: 0 }; }
+    return true;
   }
   // los botones + y −: de la imagen de puntos a las burbujas y vuelta, por el centro de la ventana
   function botonZoom(dir) {
@@ -139,16 +139,17 @@ const PP_RAID_PANTALLA = (() => {
     const v = vista(), pelea = PP_RAID_PELEA_VISTA.sitio(R, v);   // con el flag 'raid-jefe', a pantalla completa (tarea 488)
     if (pelea) return pelea;
     const grande = R.humor === 'pelea' || R.humor === 'vencido';
-    return grande ? { x: 270, y: v.y + 190, tam: 230 } : { x: 446, y: Math.max(v.y + 62, bandeja(v).y - 34), tam: 132 };   // de chico, sentado en el borde de la bandeja
+    return grande ? { x: 270, y: v.y + 190, tam: 230 } : { x: 452, y: Math.max(v.y + 48, bandeja(v).y - 46), tam: 116 };   // de chico, asomado al borde de la bandeja
   }
   const dentro = (c, px, py) => px >= c.x && py >= c.y && px < c.x + c.w && py < c.y + c.h;
 
   /* ---------- los toques ---------- */
   function toca(px, py) {
     if (!activa() || !R.resumen) return;
-    if (dentro(PP_RAID_CEO_PINTA.caja(sitioCeo()), px, py)) { if (!PP_RAID_USA.enCeo(R, px, py)) PP_RAID_SUCESOS.tocaCeo(R, px, py); return; }
+    // el CEO solo se queda el toque cuando se le puede pegar; asomado en la esquina es de adorno y el toque llega a las burbujas (Pepins 01-12-2026)
+    if (R.resumen.jefe.activo && dentro(PP_RAID_CEO_PINTA.caja(sitioCeo()), px, py)) { if (!PP_RAID_USA.enCeo(R, px, py)) PP_RAID_SUCESOS.tocaCeo(R, px, py); return; }
     if (PP_RAID_PELEA_VISTA.enPelea(R)) return;   // en la pelea a pantalla completa el tablero queda detrás, a oscuras
-    if (R.cam.z >= PP_RAID_CERCA.Z_BURBUJAS && dentro(cajaMini(vista()), px, py)) { saltaA(px, py); return; }
+    if (R.cam.z >= PP_RAID_CERCA.Z_BURBUJAS && tocaMapa(px, py)) return;
     const celda = CAM.celdaEn(R.cam, vista(), R.zona, px, py);
     if (!celda) return;
     if (R.cam.z < PP_RAID_CERCA.Z_BURBUJAS) { play('select'); animaA(px, py, Z_TOQUE); return; }   // de lejos, tocar acerca a ese sitio
@@ -197,7 +198,7 @@ const PP_RAID_PANTALLA = (() => {
       fx: PP_RAID_FX.crea({ azar: Math.random, chispas: (x, y) => PP_CHISPAS.chispas(x, y, Math.random), imagen, combo: ppComboJunto, comboChico: ppComboEn, colorDe: (x, y) => rgb(colores[PP_RAID_LEJOS.indiceColor(x, y, colores.length)]) }),
       voces: PP_RAID_VOCES.crea({ azar: Math.random, tr, di: f => hud.di(f), escribe: m => hud.chat(m) }),
       cam: CAM.entera(vista(), zona), anim: null, vistazo: null, verAlcance: vistazo, mirando: null, pintadas: new Array(256).fill(-1),
-      racha: PP_RAID_ZUMO.nueva(), elegido: null, cofres: null, firma: null, nivel: null, humor: null, golpe: 0, resumen: null, avisoRed: false, hudT: 0,
+      racha: PP_RAID_ZUMO.nueva(), elegido: null, cofres: null, firma: null, nivel: null, humor: null, golpe: 0, resumen: null, avisoRed: false, hudT: 0, mapaAbierto: false,
       vista, abierta: () => R === r,
     };
     return r;
@@ -279,17 +280,6 @@ const PP_RAID_PANTALLA = (() => {
   }
 
   /* ---------- cada fotograma ---------- */
-  // el mapa pequeño de cuando se está cerca: la zona entera y un marco blanco con lo que se ve
-  function minimapa(c, v) {
-    const { x, y, w: lado } = cajaMini(v), k = lado / R.zona.lado, vis = CAM.visibles(R.cam, v, R.zona);
-    c.fillStyle = '#ff9ccf'; c.beginPath(); c.roundRect(x - 7, y - 7, lado + 14, lado + 14, 16); c.fill();
-    c.fillStyle = '#fff'; c.beginPath(); c.roundRect(x - 3, y - 3, lado + 6, lado + 6, 12); c.fill();
-    c.fillStyle = '#fff3d6'; c.fillRect(x, y, lado, lado);
-    c.imageSmoothingEnabled = R.zona.lado > lado;
-    c.drawImage(R.lejos.lienzo, R.zona.x, R.zona.y, R.zona.lado, R.zona.lado, x, y, lado, lado);
-    c.lineWidth = 4; c.strokeStyle = '#ff4f9a';
-    c.strokeRect(x + (vis.x0 - R.zona.x) * k, y + (vis.y0 - R.zona.y) * k, Math.max(6, (vis.x1 - vis.x0) * k), Math.max(6, (vis.y1 - vis.y0) * k));
-  }
   function rotulos(dt) {
     R.hudT -= dt;
     if (R.hudT > 0) return;
@@ -325,7 +315,7 @@ const PP_RAID_PANTALLA = (() => {
     R.fx.pintaCofres(c, R.cam, v);
     R.fx.pintaFiestas(c, R.cam, v, PP_CFG.raid.objetos.superbomba);   // la fiesta de la superbomba, del tamaño de su alcance, dentro del marco
     c.restore();
-    if (cerca) minimapa(c, v);
+    if (cerca) PP_RAID_MINIMAPA.pinta(c, R.mapaAbierto, v, { lienzo: R.lejos.lienzo, zona: R.zona, vis: CAM.visibles(R.cam, v, R.zona) });
     if (PP_RAID_PELEA_VISTA.enPelea(R)) PP_RAID_PELEA_VISTA.pinta(c, R, v, dt, imagen);
     else PP_RAID_CEO_PINTA.pinta(c, { ...sitioCeo(), humor: R.humor || 'chulo', t: performance.now() / 1000, golpe: R.golpe, imagen });
   }

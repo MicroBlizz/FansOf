@@ -5,6 +5,8 @@
 const PP_ATRAS = (() => {
   const CLASE = 'pp-atras-salir';
   const tarjeta = () => $pp('#pp-tarjeta');
+  // el aviso «Cargando dibujos…» puesto (no el de fallo, que se quita recargando; js/carga-dibujos.js)
+  const ppEsperaVisible = () => { const e = $pp('#pp-espera'); return !!e && !e.hidden && !e.classList.contains('pp-espera-falla'); };
   function foto() {
     const t = tarjeta(), T = PP_P && PP_P.T;
     return {
@@ -33,7 +35,11 @@ const PP_ATRAS = (() => {
     pregunta,
     nada: () => {},
   };
-  function pulsa() { const que = PP_ATRAS_REGLA.que(foto()); hace[que](); return que; }
+  // con el aviso de espera puesto, atrás lo quita y cancela lo que se iba a abrir, antes que cualquier otra cosa
+  function pulsa() {
+    if (ppEsperaVisible()) { PP_CARGA.cancela(); return 'cancela'; }
+    const que = PP_ATRAS_REGLA.que(foto()); hace[que](); return que;
+  }
   return Object.freeze({ foto, pulsa, CLASE });
 })();
 hook('atras', () => { PP_ATRAS.pulsa(); });

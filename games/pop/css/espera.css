@@ -1,0 +1,10 @@
+/* Fans of Pop · el aviso corto de «Cargando dibujos…» (js/carga-dibujos.js, tarea 153): sale solo si el jugador abre algo cuyos dibujos aún no
+   han llegado (un mundo, el álbum, el perfil, la Feria…). Un velo rosa de gelatina con tres bolitas que botan; nada de dibujos de repuesto. */
+.pp-espera { position: absolute; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; box-sizing: border-box; text-align: center; background: rgba(255, 209, 236, 0.94); pointer-events: auto; color: var(--pp-cafe); }
+.pp-espera p { margin: 0; font-weight: 700; font-size: 30px; line-height: 1.2; }
+.pp-espera-bolas { display: flex; gap: 14px; height: 44px; align-items: flex-end; }
+.pp-espera-bolas i { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 14%, #ff9ccf 45%, #c43a84); box-shadow: 0 3px 0 rgba(122, 74, 138, 0.35); animation: pp-espera-bota 0.9s ease-in-out infinite; }
+.pp-espera-bolas i:nth-child(2) { animation-delay: 0.15s; }
+.pp-espera-bolas i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes pp-espera-bota { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-18px); } }
+@media (prefers-reduced-motion: reduce) { .pp-espera-bolas i { animation: none; } }

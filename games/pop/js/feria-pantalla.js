@@ -26,15 +26,14 @@ function ppFeriaAlDia() {
 }
 // da un premio de un tramo (un cofre se abre aquí, con azar: solo se gana jugando, ADR 004) y devuelve lo que se dio
 function ppFeriaDa(premio) {
-  const base = premio.cofre ? PP_FERIA.abreCofre(premio.cofre, Math.random, ppCompanerosActivo() ? ['red'] : []).premio : premio, id = ppFeriaCompanero(premio);
+  const base = premio.cofre ? PP_FERIA.abreCofre(premio.cofre, Math.random, ['red']).premio : premio, id = ppFeriaCompanero(premio);
   const p = id ? { ...base, companero: id } : base;
   ppDaPremio(p);
   return p;
 }
-// con el flag `companeros`, el compañero que da además un tramo (la Mariquita y la Mariposa; js/companeros-datos.js, VIAS); si no, null.
+// el compañero que da además un tramo (la Mariquita y la Mariposa; js/companeros-datos.js, VIAS); si no, null.
 // `premio` es el objeto del propio tramo (PP_FERIA.coge y alDia devuelven los de PP_FERIA.TRAMOS), y por él se sabe qué tramo es
 function ppFeriaCompanero(premio) {
-  if (!ppCompanerosActivo()) return null;
   return PP_COLE.deFeria(PP_FERIA.TRAMOS.findIndex(t => t.premio === premio));
 }
 
@@ -104,7 +103,7 @@ function ppFeriaFaltan(E) {
 // el icono de una parada: el cofre, la moneda, el infinito o la primera ayuda
 function ppFeriaIcono(p, px) {
   const id = ppFeriaCompanero(p);
-  if (id) return ppViaDibujoHtml(id, px + 10);   // el tramo con compañero lo enseña a él (flag `companeros`)
+  if (id) return ppViaDibujoHtml(id, px + 10);   // el tramo con compañero lo enseña a él
   if (p.cofre) return ppIcono('i-cofre', px + 10, '#ff9ccf');
   if (p.monedas) return ppIcono('i-moneda', px);
   if (p.infinitas) return ppIcono('i-infinito', px, '#ff4a6a');

@@ -88,7 +88,7 @@ function ppTiendaAMedias(tarjeta, caja) {
   ppTiendaSeccion(caja, tr('Lo que llevas a medias'));
   const H = PP_CFG.hucha, n = SAVE.hucha || 0;
   tarjeta(`${ppIcono('i-hucha', 50, '#ffd1ec')}<span>${tr('Hucha')}: ${n}</span>${ppBarraHtml(n, H.max)}<b>${H.precio}</b>`, ppVentanaHucha, 'pp-medio');
-  const P = ppPaseAlDia(), e = ppEscalon(), total = ppPaseNuevo() ? PP_PASE_R.CFG.escalones : PP_CFG.pase.escalones;
+  const P = ppPaseAlDia(), e = ppEscalon(), total = PP_PASE_R.CFG.escalones;
   tarjeta(`${ppIcono('i-pase', 50, '#ffd64a')}<span>${tr('Pase · escalón {e}', { e })}</span>${ppBarraHtml(e, total)}<b>${P.premium ? tr('¡Tuyo!') : PP_CFG.pase.precio}</b>`, ppVentanaPase, 'pp-medio');
 }
 // la pestaña entera (`tarjeta` y `caja` los pone ppTienda, js/tienda.js)

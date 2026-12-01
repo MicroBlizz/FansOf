@@ -2,6 +2,7 @@
 // y en la ventana NOVEDADES. Al publicar un cambio que se note, añade arriba una entrada con su versión (y su inglés en idioma/en-raiz.js).
 'use strict';
 const NEWS = [
+  { v: '0.6.10', real: ["<b>MEJORAS POR DENTRO</b>: la niebla de la pantalla de carga cambia con la estación del año."], joke: ["Microblizz ha sacado la niebla de temporada y Phony ha vuelto a ponerse la bufanda en pleno verano."] },
   { v: '0.6.9', real: ["<b>MEJORAS POR DENTRO</b>: pequeños retoques por dentro para que Pop vaya más fino."], joke: ["Microblizz ha engrasado las burbujas y Phony se ha resbalado en una."] },
   { v: '0.6.8', real: ["<b>MEJORAS POR DENTRO</b>: la pantalla de carga se cubre de niebla nevada en invierno."], joke: ["Microblizz ha sacudido la niebla y Phony se ha hecho un muñeco de nieve sin pedir permiso."] },
   { v: '0.6.7', real: ["<b>MEJORAS POR DENTRO</b>: Pop va más fluido en el móvil: la victoria sin desenfoque y menos efectos a la vez en los duelos."], joke: ["Microblizz ha puesto a dieta a las chispas y Phony ha pedido ración doble."] },

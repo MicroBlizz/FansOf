@@ -31,10 +31,11 @@ function ppVentanaSinToquesGratis() {
   t.appendChild(ppBoton(tr('¡OTRA VEZ!'), 'pp-btn', ppOtraVez));
   t.appendChild(ppBoton(tr('Al camino'), 'pp-btn2 pp-volver', ppAlCamino));
 }
-// el botón SIGUIENTE de «¡Nivel superado!»: en los niveles 1 y 2 de una partida nueva, directo al siguiente; si no, al camino
+// el botón SIGUIENTE de «¡Nivel superado!»: en los niveles 1 y 2 de una partida nueva, directo al siguiente; si no, al camino (con la
+// ficha del siguiente abierta si está el flag `ficha-nivel`)
 function ppPrimerosSiguiente() {
   const d = PP_P && PP_P.T && PP_P.T.d;
-  if (d && PP_PRIMEROS.seguido(PP_CFG.primeros, ppPrimeros(), d.g, d.dif)) { ppCierra(); ppEntra(); } else ppAlCamino();
+  if (d && PP_PRIMEROS.seguido(PP_CFG.primeros, ppPrimeros(), d.g, d.dif)) { ppCierra(); ppEntra(); } else PP_FICHA.siguiente();   // al camino con la ficha del siguiente (js/ficha-nivel.js, tarea 447)
 }
 // lo que existe en esta copia del juego: el Perfil, los corazones entre amigos y la raid van con su propio flag
 const PP_PRIMEROS_HAY = { perfil: () => ppPerfilActivo(), amigos: () => ppCorazonesActivo(), raid: () => PP_RAID_CAMINO.activa() };

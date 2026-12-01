@@ -11,9 +11,12 @@
 .pp-tk.pp-tk-grande::before { -webkit-mask-size: 51% 100%; mask-size: 51% 100%; border-radius: 7px; box-shadow: inset 0 0 0 4px #c27a00; }
 .pp-tk.pp-tk-grande::after { width: 14px; height: 14px; margin: -7px; box-shadow: 0 0 0 3px #fff; }
 
-/* el botón del lateral: con la feria cerrada, en gris */
-.pp-lado.pp-lado-feria b { -webkit-text-stroke-color: #c27a00; white-space: nowrap; }
+/* el botón del lateral: una carpa de feria (tarea 463). Cerrada (de lunes a jueves) no se pone gris: solo algo más suave */
+.pp-lado.pp-lado-feria b { position: relative; z-index: 1; -webkit-text-stroke-color: #c27a00; white-space: nowrap; }   /* el reloj, siempre por encima del brillo del botón de la raid de debajo */
 .pp-lado.pp-apagado { filter: grayscale(0.85); opacity: 0.75; }
+.pp-lado.pp-lado-feria.pp-apagado { filter: none; opacity: 0.85; }
+.pp-lado-feria .pp-ico, .pp-feria-carpa { display: block; width: 58px; height: 50px; margin: 4px 0 9px; }   /* abajo, el hueco que dejaba el ticket (Pepins, 30-11-2026: la raid tapaba el reloj) */
+.pp-feria-carpa { background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 56'%3E%3Cpath d='M32 3v8' stroke='%23c43a84' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M33 3l10 3.5-10 3.5z' fill='%23ff4a6a'/%3E%3Cpath d='M32 11L6 30h52z' fill='%23ff6eb5' stroke='%23c43a84' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M32 11l-9 19h6zM32 11l9 19h-6z' fill='%23fff3f9'/%3E%3Cpath d='M6 30q4.3 6 8.7 0 4.3 6 8.6 0 4.4 6 8.7 0 4.3 6 8.7 0 4.3 6 8.6 0 4.4 6 8.7 0' fill='%23ffd64a' stroke='%23c27a00' stroke-width='2.5' stroke-linejoin='round'/%3E%3Crect x='10' y='34' width='44' height='19' rx='3' fill='%23fff8dc' stroke='%23c43a84' stroke-width='3'/%3E%3Cpath d='M26 53V42a6 6 0 0 1 12 0v11z' fill='%23c43a84'/%3E%3Cpath d='M14 38h6M44 38h6' stroke='%23ff9ccf' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E"); }
 
 /* el reloj de las ventanas */
 .pp-feria-reloj { display: inline-flex; gap: 6px; align-items: center; background: #fff; border-radius: 999px; padding: 3px 14px; font-weight: 700; font-size: 18px;
@@ -24,15 +27,24 @@
 .pp-feria svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .pp-feria-via { fill: none; stroke: #ffd1ec; stroke-width: 14px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .pp-feria-raya { fill: none; stroke: #ff9ccf; stroke-width: 4px; stroke-dasharray: 6 9; vector-effect: non-scaling-stroke; }
+.pp-feria-hecho { fill: none; stroke: #ff6eb5; stroke-width: 10px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }   /* lo ya andado, hasta Lola */
 .pp-parada { position: absolute; width: 74px; margin-left: -37px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.pp-bola { width: 44px; height: 44px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: inset 0 0 0 4px #9fdcff, 0 3px 0 #1f6fb8; }
+.pp-bola { position: relative; width: 44px; height: 44px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: inset 0 0 0 4px #9fdcff, 0 3px 0 #1f6fb8; }
 .pp-bola .pp-ico { width: 30px !important; height: 30px !important; }
 .pp-parada-cofre .pp-bola { width: 56px; height: 56px; box-shadow: inset 0 0 0 4px #ffd64a, 0 3px 0 #c27a00; }
 .pp-parada-cofre .pp-bola .pp-ico { width: 44px !important; height: 44px !important; }
 .pp-parada.pp-alcanzado .pp-bola { background: #fff8dc; box-shadow: inset 0 0 0 4px #ffd64a, 0 3px 0 #c27a00; }
 .pp-parada.pp-listo { cursor: pointer; }
 .pp-parada.pp-listo .pp-bola { animation: pp-late 1.4s ease-in-out infinite; box-shadow: inset 0 0 0 4px #4fc964, 0 0 0 4px #fff, 0 3px 0 #26924a; }
-.pp-parada.pp-cogido .pp-bola { opacity: 0.45; }
+/* tarea 463 (Pepins, 30-11-2026: «no se ve qué círculo está completado»): la recogida, llena y dorada con un tick verde; la que aún
+   no alcanzas, apagada en gris; la que puedes recoger, latiendo en verde con su «¡Recoge!» */
+.pp-parada.pp-cogido .pp-bola { background: #fff3b0; box-shadow: inset 0 0 0 4px #ffd64a, 0 3px 0 #c27a00; }
+.pp-parada.pp-cogido .pp-bola::after { content: ''; position: absolute; right: -6px; bottom: -4px; width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 0 2.5px #fff, 0 2px 0 #26924a;
+  background: #4fc964 center / 16px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3.2 3.2L15 7' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.pp-parada:not(.pp-alcanzado) .pp-bola { background: #fbeef6; box-shadow: inset 0 0 0 3px #f2cfe2; }
+.pp-parada:not(.pp-alcanzado) .pp-bola > * { filter: grayscale(1); opacity: 0.45; }
+.pp-parada:not(.pp-alcanzado) small { color: #b48aa8; }
+.pp-parada-recoge { position: absolute; top: -22px; z-index: 1; white-space: nowrap; font-size: 14px; color: #fff; background: #4fc964; border-radius: 999px; padding: 1px 8px; box-shadow: 0 2px 0 #26924a; }
 .pp-parada small { font-size: 16px; font-weight: 700; color: #7a3a7a; background: rgba(255, 255, 255, 0.85); border-radius: 8px; padding: 0 5px; }
 .pp-feria-yo { position: absolute; width: 46px; height: 46px; margin: -46px 0 0 -23px; pointer-events: none; transition: left 0.5s, top 0.5s; }
 .pp-feria-lola { width: 90px; height: 90px; }
@@ -42,3 +54,55 @@
   color: #c27a00; box-shadow: inset 0 0 0 3px #ffd64a; animation: pp-sale 0.6s ease-out; }
 
 @media (prefers-reduced-motion: reduce) { .pp-parada.pp-listo .pp-bola, .pp-gana-tk, .pp-feria-yo { animation: none; transition: none; } }
+
+/* ---------- tarea 485 (Pepins, 30-11-2026): la ventana rediseñada, boceto A. Cielo de feria pintado por Yoshi (fe-fondo), las paradas
+   cuelgan de globos de colores (fe-globo-<color>) que flotan y, al recogerlas, suben al cielo con un estallido de confeti; detrás
+   suben globitos de adorno y cada toque suelta confeti (js/feria-fiesta-lienzo.js). Sin los dibujos, todo tiene su versión de código */
+.pp-tarjeta.pp-ventana-feria { background: url(../img-liso/fe-fondo.png) center bottom / cover no-repeat, linear-gradient(180deg, #bfe9ff 0%, #ffe3f1 60%, #fff3d6 100%); }
+.pp-ventana-feria .pp-sub { background: rgba(255, 255, 255, 0.88); border-radius: 16px; padding: 6px 12px; }
+.pp-ventana-feria .pp-feria { margin: 6px 0 20px; }
+.pp-tarjeta.pp-ventana-feria { padding-bottom: 110px; }   /* abajo se ve la feria del fondo, sin texto encima */
+/* el camino: una cinta blanca con bombillas amarillas; lo andado, en rosa */
+.pp-ventana-feria .pp-feria-via { stroke: #fff; stroke-width: 24px; filter: drop-shadow(0 3px 0 rgba(196, 58, 132, 0.25)); }
+.pp-ventana-feria .pp-feria-raya { stroke: #ffd64a; stroke-width: 7px; stroke-dasharray: 0 15; stroke-linecap: round; }
+.pp-ventana-feria .pp-feria-hecho { stroke: #ff8fc8; stroke-width: 16px; }
+.pp-ventana-feria .pp-feria svg, .pp-ventana-feria .pp-parada, .pp-ventana-feria .pp-feria-yo { z-index: 1; }
+/* el globo de cada parada, con el premio delante en su círculo blanco; flota un poco, cada uno a su ritmo */
+.pp-ventana-feria .pp-parada:not(.pp-cogido) .pp-bola { width: 56px; height: 56px; background: none; box-shadow: none; animation: pp-globo-flota 3.2s ease-in-out infinite; }
+.pp-ventana-feria .pp-parada:nth-of-type(2n) .pp-bola { animation-duration: 3.8s; animation-delay: -1.2s; }
+.pp-ventana-feria .pp-parada:nth-of-type(3n) .pp-bola { animation-duration: 2.9s; animation-delay: -0.6s; }
+.pp-globo { position: absolute; left: 50%; top: 50%; width: 66px; height: auto; transform: translate(-50%, -38%); pointer-events: none; }
+i.pp-globo { height: 74px; transform: translate(-50%, -50%); border-radius: 50% 50% 47% 47% / 56% 56% 44% 44%; background: var(--globo);
+  box-shadow: inset -6px -8px 0 rgba(0, 0, 0, 0.12), inset 7px 7px 0 rgba(255, 255, 255, 0.4); }
+i.pp-globo::after { content: ''; position: absolute; left: 50%; top: 100%; width: 10px; height: 8px; margin: -2px 0 0 -5px; background: var(--globo); filter: brightness(0.85); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.pp-globo-rosa { --globo: #ff8fc8; } .pp-globo-menta { --globo: #8fe0a0; } .pp-globo-amarillo { --globo: #ffd64a; } .pp-globo-celeste { --globo: #6fd6ea; } .pp-globo-naranja { --globo: #ffa64d; }
+.pp-premio-ico { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 255, 255, 0.92); box-shadow: 0 2px 0 rgba(122, 58, 122, 0.25); }
+.pp-parada-cofre:not(.pp-cogido) .pp-premio-ico { width: 50px; height: 50px; }
+.pp-parada-cofre .pp-globo { width: 82px; }
+.pp-ventana-feria .pp-parada.pp-cogido .pp-premio-ico { background: none; box-shadow: none; }
+/* la que aún no alcanzas: el globo apagado; la que puedes recoger: brilla en verde y late */
+.pp-ventana-feria .pp-parada:not(.pp-alcanzado) .pp-bola > * { filter: none; opacity: 1; }
+.pp-ventana-feria .pp-parada:not(.pp-alcanzado) .pp-globo { filter: grayscale(0.75) brightness(1.12); opacity: 0.7; }
+.pp-ventana-feria .pp-parada:not(.pp-alcanzado) .pp-premio-ico > * { filter: grayscale(1); opacity: 0.5; }
+.pp-ventana-feria .pp-parada.pp-listo .pp-bola { box-shadow: none; animation: pp-globo-flota 1.6s ease-in-out infinite; }
+.pp-ventana-feria .pp-parada.pp-listo .pp-globo { filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 8px #4fc964); }
+.pp-ventana-feria .pp-parada small { margin-top: 12px; }
+.pp-ventana-feria .pp-parada-recoge { top: auto; bottom: -24px; z-index: 3; }
+@keyframes pp-globo-flota { 50% { transform: translateY(-6px) rotate(2deg); } }
+/* recogida: el globo se suelta y sube al cielo (lo que dura, PP_FERIA_SUBE_MS en js/feria-pantalla.js) */
+.pp-parada.pp-suelta { z-index: 5; pointer-events: none; }
+.pp-parada.pp-suelta .pp-bola { animation: pp-sube 1.1s cubic-bezier(0.5, 0, 0.8, 0.4) forwards !important; }
+.pp-parada.pp-suelta small, .pp-parada.pp-suelta .pp-parada-recoge, .pp-ventana-feria .pp-parada.pp-listo small { visibility: hidden; }   /* la que puedes recoger dice «¡Recoge!» en vez de sus tickets */
+@keyframes pp-sube { 0% { transform: none; } 15% { transform: translateY(8px) scale(1.08); } 60% { transform: translate(-14px, -220px) rotate(-6deg); opacity: 1; }
+  100% { transform: translate(10px, -460px) rotate(5deg); opacity: 0; } }
+/* los globitos de adorno: suben desde abajo hasta perderse arriba, en bucle */
+.pp-feria-cielo { position: absolute; inset: -40px -10px 0; overflow: hidden; z-index: 0; pointer-events: none; }
+.pp-feria-globito { position: absolute; bottom: -50px; opacity: 0.85; animation: pp-globito-sube 12s linear infinite; }
+.pp-feria-globito .pp-globo { position: static; display: block; width: 100%; transform: none; }
+.pp-feria-globito i.pp-globo { height: auto; aspect-ratio: 5 / 6; }
+@keyframes pp-globito-sube { 0% { transform: translate(0, 0); } 50% { transform: translate(12px, -240px); } 100% { transform: translate(-6px, -500px); } }
+.pp-feria-confeti { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }
+/* el ticket de Yoshi */
+img.pp-tk.pp-tk-arte { width: 36px; height: 24px; object-fit: contain; }
+img.pp-tk.pp-tk-arte.pp-tk-grande { width: 58px; height: 58px; }
+@media (prefers-reduced-motion: reduce) { .pp-ventana-feria .pp-bola, .pp-feria-globito { animation: none !important; } .pp-parada.pp-suelta .pp-bola { animation: none !important; opacity: 0; } }

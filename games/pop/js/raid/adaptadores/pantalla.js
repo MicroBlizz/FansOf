@@ -2,6 +2,7 @@
 // pinta cada fotograma. Junta las piezas: la sincronía con el servidor (PP_RAID_SINCRONIA sobre PP_RAID_RED), la imagen de puntos de LEJOS y
 // las burbujas de CERCA, los efectos, el CEO, los rótulos (PP_RAID_HUD), lo que pasa con cada suceso (PP_RAID_SUCESOS) y los objetos (PP_RAID_USA).
 // · abre(id): `null` = la raid de la semana; 'prueba' = la raid de prueba de la alfa. Solo desde la portada o el camino.
+// · jefe(): solo con ?raid=local, la raid de prueba de este navegador casi vacía y con el jefe fuera (botón DEV).
 // · prueba(): rehace la raid de prueba en el servidor (rol alfa) y la abre. · cierra(): manda lo pendiente y vuelve a donde estaba.
 // · pinta(c, t, dt): la llama el bucle de js/principal.js cuando la pantalla es 'raid'. · red(): la red de la raid (también sin abrirla) y local(): ¿es el servidor de mentira?
 // Con `?raid=local` en la dirección no hay servidor: uno de mentira en este navegador, compartido entre pestañas (servidor-local-pestanas.js).
@@ -54,11 +55,12 @@ const PP_RAID_PANTALLA = (() => {
     if (!u) { u = 'local-' + Math.random().toString(36).slice(2, 8); sessionStorage.setItem('pp_raid_yo', u); }
     return u;
   }
+  let srvLocal = null;   // el servidor de mentira, solo con ?raid=local (lo usa jefe(), el botón DEV)
   let laRed = null;   // la red se crea una vez: la usa la pantalla y, antes de abrirla, el cobro del premio (js/raid/adaptadores/premio.js)
   const red = () => laRed || (laRed = creaRed());
   function creaRed() {
     if (!modoLocal()) return PP_RAID_RED.crea({ rpc: (n, a) => CUENTA.rpc(n, a), hay: () => typeof CUENTA !== 'undefined' && !!CUENTA.usuario });
-    const srv = PP_RAID_SERVIDOR_LOCAL_PESTANAS.crea({ reloj: Date.now, cfg: PP_CFG.raid, semilla: 448, almacen: localStorage });
+    const srv = srvLocal = PP_RAID_SERVIDOR_LOCAL_PESTANAS.crea({ reloj: Date.now, cfg: PP_CFG.raid, semilla: 448, almacen: localStorage });
     const yo = usuarioLocal();
     return PP_RAID_RED.crea({ rpc: (n, a) => srv.rpc(n, a, yo), hay: () => true });
   }
@@ -134,7 +136,9 @@ const PP_RAID_PANTALLA = (() => {
   /* ---------- el CEO ---------- */
   // asomado en la esquina toda la semana; cuando baja a pelear (o ya ha perdido), grande y en medio
   function sitioCeo() {
-    const v = vista(), grande = R.humor === 'pelea' || R.humor === 'vencido';
+    const v = vista(), pelea = PP_RAID_PELEA_VISTA.sitio(R, v);   // con el flag 'raid-jefe', a pantalla completa (tarea 488)
+    if (pelea) return pelea;
+    const grande = R.humor === 'pelea' || R.humor === 'vencido';
     return grande ? { x: 270, y: v.y + 190, tam: 230 } : { x: 446, y: Math.max(v.y + 62, bandeja(v).y - 34), tam: 132 };   // de chico, sentado en el borde de la bandeja
   }
   const dentro = (c, px, py) => px >= c.x && py >= c.y && px < c.x + c.w && py < c.y + c.h;
@@ -143,6 +147,7 @@ const PP_RAID_PANTALLA = (() => {
   function toca(px, py) {
     if (!activa() || !R.resumen) return;
     if (dentro(PP_RAID_CEO_PINTA.caja(sitioCeo()), px, py)) { if (!PP_RAID_USA.enCeo(R, px, py)) PP_RAID_SUCESOS.tocaCeo(R, px, py); return; }
+    if (PP_RAID_PELEA_VISTA.enPelea(R)) return;   // en la pelea a pantalla completa el tablero queda detrás, a oscuras
     if (R.cam.z >= PP_RAID_CERCA.Z_BURBUJAS && dentro(cajaMini(vista()), px, py)) { saltaA(px, py); return; }
     const celda = CAM.celdaEn(R.cam, vista(), R.zona, px, py);
     if (!celda) return;
@@ -158,9 +163,12 @@ const PP_RAID_PANTALLA = (() => {
     window.addEventListener('pointercancel', () => gestos.suelta());
     PP_CV.addEventListener('wheel', conDedo((e, x, y) => { e.preventDefault(); pellizca(x, y, e.deltaY < 0 ? 1.18 : 1 / 1.18); }), { passive: false });
   }
+  // tu cuenta en la raid abierta (burbujas + golpes al jefe): la de la ventana de premios (tarea 489); sin estado aún, 0
+  const miCuenta = () => { const s = R && R.sinc.estado(); return s ? s.yo.burbujas + s.yo.golpes : 0; };
   function monta() {
     if (piezas) return piezas;
     const hud = PP_RAID_HUD.crea({ raiz: PP_UI, tr, icono: ppIcono, alCerrar: () => { play('select'); cierra(); }, alZoom: botonZoom, alPedir: b => { play('select'); PP_RAID_CAMINO.comparte(b); }, alOpciones: () => { play('select'); ppOpciones(); },
+      alPremios: () => { play('select'); PP_RAID_VENTANA.abre({ cuenta: miCuenta(), raid: R ? R.id : null, red: red() }); },
       objetos: PP_RAID_USA.BOTONES, alObjeto: k => { if (activa()) PP_RAID_USA.pulsa(R, k); } });
     const gestos = PP_RAID_GESTOS.crea({ alTocar: toca, alArrastrar: arrastra, alPellizcar: pellizca });
     escucha(gestos);
@@ -177,7 +185,7 @@ const PP_RAID_PANTALLA = (() => {
     const programa = (fn, ms) => { const h = setTimeout(fn, ms); return () => clearTimeout(h); };
     const r = {
       id, zona, hud, dibujo, trozosZona: CAM.trozosDeZona(zona), antes: PP_PANT.actual,
-      sinc: PP_RAID_SINCRONIA.crea({ red, raid: id, cfg: PP_CFG.raid, reloj: Date.now, programa, visible: () => R === r && PP_PANT.actual === 'raid' && !document.hidden }),
+      sinc: PP_RAID_SINCRONIA.crea({ red, raid: id, cfg: PP_CFG.raid, reloj: Date.now, programa, pelea: PP_RAID_PELEA_VISTA.activa, visible: () => R === r && PP_PANT.actual === 'raid' && !document.hidden }),
       lejos: PP_RAID_LEJOS.crea({ lienzo: creaLienzo(CAM.LADO, CAM.LADO), dibujo: dibujo.pixeles, colores, zona }),
       // los botones del primer mundo de Pop (bm-boton; si no están, la burbuja de siempre), cada uno con una de sus caritas variadas
       cerca: PP_RAID_CERCA.crea({
@@ -256,6 +264,20 @@ const PP_RAID_PANTALLA = (() => {
     return abre(null);
   }
 
+  // solo para probar (panel DEV, tarea 487) y solo con ?raid=local: la raid de prueba DE ESTE NAVEGADOR casi vacía y con el jefe CEO ya fuera
+  // (pop_raid_dev_jefe, que solo tiene el servidor de mentira). La raid de verdad y la de prueba del servidor no se tocan
+  async function jefe() {
+    if (!modoLocal()) return 'Solo con ?raid=local en la dirección';
+    if (R) await cierra();
+    const pero = pega();
+    if (pero) return pero;
+    red();
+    try {
+      srvLocal.llama('pop_raid_dev_jefe', {}, usuarioLocal());
+    } catch (e) { return 'No se pudo: ' + e.message; }
+    return abre('prueba');
+  }
+
   /* ---------- cada fotograma ---------- */
   // el mapa pequeño de cuando se está cerca: la zona entera y un marco blanco con lo que se ve
   function minimapa(c, v) {
@@ -275,7 +297,7 @@ const PP_RAID_PANTALLA = (() => {
     const s = R.sinc.estado(), v = vista();
     if (!s) return;
     const cuenta = s.yo.burbujas + s.yo.golpes;
-    R.hud.estado(s, { cuenta, partes: PP_RAID_SEMANA.partes(PP_RAID_SEMANA.queda(s.fin, s.ahora)), siguiente: PP_RAID_PREMIOS.siguiente(cuenta, PP_CFG.raid) });
+    R.hud.estado(s, { cuenta, partes: PP_RAID_SEMANA.partes(PP_RAID_SEMANA.queda(s.fin, s.ahora)), paradas: PP_RAID_PREMIOS.paradas(cuenta, PP_CFG.raid) });
     R.hud.objetos(PP_RAID_USA.lista(R));
     R.hud.zoom(R.cam.z >= Z_MAX - 0.01, R.cam.z <= CAM.zMin(v, R.zona) + 0.001);
   }
@@ -293,7 +315,7 @@ const PP_RAID_PANTALLA = (() => {
     caja(colorMarco(), 12, 0, 30);
     caja('#fff', 6, 0, 24);
   }
-  function tablero(c, v) {
+  function tablero(c, v, dt) {
     const cerca = R.cam.z >= PP_RAID_CERCA.Z_BURBUJAS, b = bandeja(v);
     marco(c, b);
     c.save();
@@ -304,7 +326,8 @@ const PP_RAID_PANTALLA = (() => {
     R.fx.pintaFiestas(c, R.cam, v, PP_CFG.raid.objetos.superbomba);   // la fiesta de la superbomba, del tamaño de su alcance, dentro del marco
     c.restore();
     if (cerca) minimapa(c, v);
-    PP_RAID_CEO_PINTA.pinta(c, { ...sitioCeo(), humor: R.humor || 'chulo', t: performance.now() / 1000, golpe: R.golpe, imagen });
+    if (PP_RAID_PELEA_VISTA.enPelea(R)) PP_RAID_PELEA_VISTA.pinta(c, R, v, dt, imagen);
+    else PP_RAID_CEO_PINTA.pinta(c, { ...sitioCeo(), humor: R.humor || 'chulo', t: performance.now() / 1000, golpe: R.golpe, imagen });
   }
   function pinta(c, t, dt) {
     ppPintaFondo(c, 'fondo-jefe', t);   // el salón de los jefes, como en los duelos
@@ -319,7 +342,7 @@ const PP_RAID_PANTALLA = (() => {
     R.lejos.vuelca();
     const [sx, sy] = R.fx.sacudida();
     c.save(); c.translate(sx, sy);
-    tablero(c, v);
+    tablero(c, v, dt);
     R.fx.pintaParts(c, PP_AHORRO.pasoParticulas());   // con «Ahorro de batería», la mitad (js/ahorro-juego.js)
     R.fx.pintaTextos(c, texto);
     R.fx.pintaRacha(c, { arriba: v.y + 10, abajo: v.y + v.h - 90 }, esquinaRacha(v));   // el letrero de combos de los niveles: chico en la esquina; en los hitos, grande junto al toque
@@ -327,5 +350,5 @@ const PP_RAID_PANTALLA = (() => {
     rotulos(dt);
   }
 
-  return Object.freeze({ abre, cierra, fuera, prueba, reinicia, pinta, red, local: modoLocal, abierta: () => !!R, estado: () => (R ? { cam: R.cam, resumen: R.sinc.estado(), fx: R.fx.cuenta(), humor: R.humor } : null) });
+  return Object.freeze({ abre, cierra, fuera, prueba, reinicia, jefe, pinta, red, local: modoLocal, abierta: () => !!R, estado: () => (R ? { cam: R.cam, resumen: R.sinc.estado(), fx: R.fx.cuenta(), humor: R.humor } : null) });
 })();

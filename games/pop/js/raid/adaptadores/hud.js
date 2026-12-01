@@ -1,14 +1,14 @@
 // Fans of Pop · RAID, los rótulos de la pantalla (adaptador de pantalla, tarea 448, nodo n4): todo lo que es texto y botón, en HTML encima del
 // lienzo (css/raid.css): la cabecera (título, lo que queda de semana, cerrar y la BARRA DE VIDA del tablero o del jefe), el bocadillo del CEO, el
 // chat falso, los botones de acercar y alejar, el aviso grande (sin cuenta, sin red, raid acabada) y el pie (la BARRA DE OBJETOS, el DEPÓSITO DE
-// TOQUES y el premio).
-// · crea({ raiz, tr, icono, alCerrar, alZoom, alPedir, alOpciones, objetos, alObjeto }) → { muestra(si), estado(s, o), objetos(lista), di(frase), chat(m), aviso(texto),
+// TOQUES y los premios: la barra con una parada por escalón; ella y «Ver premios» llaman a alPremios, tarea 489).
+// · crea({ raiz, tr, icono, alCerrar, alZoom, alPedir, alOpciones, alPremios, objetos, alObjeto }) → { muestra(si), estado(s, o), objetos(lista), di(frase), chat(m), aviso(texto),
 //   sacudeDeposito(), zoom(cerca) }. `objetos` = [{ k, icono, nombre }] (los botones de la barra; al tocar uno, alObjeto(k)) y objetos(lista) los
 //   pone al día con [{ k, n (cuántos quedan), elegido }].
 //   `icono(k, px)` da el HTML de un dibujito de Pop (ppIcono). `tr` traduce; los números los escribe con puntos de millar. No sabe nada de la red ni del tablero: solo pinta lo que le dan.
 'use strict';
 const PP_RAID_HUD = (() => {
-  const ALTO = Object.freeze({ cabecera: 132, pie: 262 });
+  const ALTO = Object.freeze({ cabecera: 132, pie: 302 });   // pie: 302 con la barra de paradas de los premios (tarea 489)
   const CHAT_LINEAS = 4, CHAT_MS = 6500, BOCADILLO_MS = 3800;
   const miles = n => String(Math.max(0, Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const dos = n => String(n).padStart(2, '0');
@@ -26,11 +26,11 @@ const PP_RAID_HUD = (() => {
       <div class="pp-raid-objetos"></div>
       <div class="pp-raid-fila"><span class="pp-raid-junto"><span class="pp-raid-ico" data-k="i-mano" data-px="40"></span><b class="pp-raid-toques"></b></span><span class="pp-raid-recarga"></span></div>
       <div class="pp-raid-barra pp-raid-deposito"><i></i></div>
-      <div class="pp-raid-fila pp-raid-fila-llevas"><span class="pp-raid-junto"><span class="pp-raid-ico" data-k="i-moneda" data-px="28"></span><span class="pp-raid-llevas"></span></span></div>
-      <div class="pp-raid-barra pp-raid-premio"><i></i></div>
+      <div class="pp-raid-fila pp-raid-fila-llevas"><span class="pp-raid-llevas"></span><button type="button" class="pp-raid-ver"></button></div>
+      <div class="pp-raid-paradas"><div class="pp-raid-pista"><i></i></div></div>
     </div>`;
 
-  function crea({ raiz, tr, icono, alCerrar, alZoom, alPedir, alOpciones, objetos: botones = [], alObjeto = () => {} }) {
+  function crea({ raiz, tr, icono, alCerrar, alZoom, alPedir, alOpciones, alPremios = () => {}, objetos: botones = [], alObjeto = () => {} }) {
     const caja = document.createElement('div');
     caja.id = 'pp-raid'; caja.hidden = true; caja.innerHTML = HTML;
     raiz.appendChild(caja);
@@ -49,6 +49,9 @@ const PP_RAID_HUD = (() => {
     $('.pp-raid-mas').setAttribute('aria-label', tr('Acercar'));
     $('.pp-raid-menos').setAttribute('aria-label', tr('Alejar'));
     $('.pp-raid-x').setAttribute('aria-label', tr('Cerrar'));
+    $('.pp-raid-ver').textContent = tr('Ver premios');
+    $('.pp-raid-ver').onclick = alPremios;
+    $('.pp-raid-paradas').onclick = alPremios;   // atajo con el dedo; con teclado, el botón «Ver premios»
 
     // un botón de la barra de objetos: su dibujo de Pop y cuántos quedan
     function botonObjeto(o) {
@@ -86,10 +89,16 @@ const PP_RAID_HUD = (() => {
       if (p.horas) return tr('Quedan {h} h {m} min', { h: p.horas, m: p.minutos });
       return tr('Quedan {t}', { t: p.minutos + ':' + dos(p.segundos) });
     }
+    // con la pelea a pantalla completa (flag 'raid-jefe', tarea 488) la barra dice también en qué fase está
+    function vidaJefe(j) {
+      const d = { a: miles(j.vida - j.golpes), b: miles(j.vida) };
+      if (!PP_RAID_PELEA_VISTA.activa()) return tr('Jefe CEO: {a} de {b}', d);
+      return tr('Jefe CEO · fase {f}: {a} de {b}', { ...d, f: PP_RAID_PELEA.fase(j.vida, j.golpes, PP_CFG.raid.pelea) });
+    }
     function vida(s) {
       const jefe = s.jefe.activo;
       $('.pp-raid-vida').classList.toggle('pp-raid-jefe', jefe);
-      if (jefe) { ancho('.pp-raid-vida', 1 - s.jefe.golpes / s.jefe.vida); $('.pp-raid-vida b').textContent = tr('Jefe CEO: {a} de {b}', { a: miles(s.jefe.vida - s.jefe.golpes), b: miles(s.jefe.vida) }); return; }
+      if (jefe) { ancho('.pp-raid-vida', 1 - s.jefe.golpes / s.jefe.vida); $('.pp-raid-vida b').textContent = vidaJefe(s.jefe); return; }
       ancho('.pp-raid-vida', s.total ? s.vivas / s.total : 0);
       $('.pp-raid-vida b').textContent = tr('Burbujas: {a} de {b}', { a: miles(s.vivas), b: miles(s.total) });
     }
@@ -101,12 +110,25 @@ const PP_RAID_HUD = (() => {
       $('.pp-raid-pie').classList.toggle('pp-raid-vacio', d.toques === 0);
       $('.pp-raid-pedir').hidden = d.toques > 0 || !alPedir;   // sin toques: pasar el enlace de la raid a los amigos
     }
-    // o = { partes (lo que queda, PP_RAID_SEMANA.partes), siguiente (PP_RAID_PREMIOS.siguiente o null), cuenta (burbujas + golpes) }
+    // o = { partes (lo que queda, PP_RAID_SEMANA.partes), paradas (PP_RAID_PREMIOS.paradas), cuenta (burbujas + golpes) }
     function premio(o) {
-      const sig = o.siguiente;
-      const llevas = o.cuenta === 1 ? tr('Llevas 1 burbuja.') : tr('Llevas {n} burbujas.', { n: miles(o.cuenta) });
-      $('.pp-raid-llevas').textContent = llevas + ' ' + (sig ? tr('A {n} del premio de {m} monedas', { n: miles(sig.faltan), m: miles(sig.monedas) }) : tr('¡Ya tienes el premio más alto!'));
-      ancho('.pp-raid-premio', sig ? sig.parte : 1);
+      $('.pp-raid-llevas').textContent = o.cuenta === 1 ? tr('Llevas 1 burbuja.') : tr('Llevas {n} burbujas.', { n: miles(o.cuenta) });
+      const caj = $('.pp-raid-paradas'), lista = o.paradas.lista;
+      if (caj.querySelectorAll('.pp-raid-parada').length !== lista.length) paradas(caj, lista);
+      lista.forEach((e, i) => { caj.querySelectorAll('.pp-raid-parada')[i].dataset.estado = e.estado; });
+      ancho('.pp-raid-pista', o.paradas.relleno);
+    }
+    // una parada por escalón, a la misma distancia: un cofre (o la marca de hecho) y debajo sus monedas y, si las da, sus perlas y el marco
+    function paradas(caj, lista) {
+      for (const d of caj.querySelectorAll('.pp-raid-parada, .pp-raid-pre')) d.remove();
+      lista.forEach((e, i) => {
+        const x = lista.length > 1 ? i / (lista.length - 1) : 1;
+        const p = document.createElement('span'); p.className = 'pp-raid-parada'; p.style.setProperty('--x', x);
+        p.innerHTML = icono('i-cofre', 24) + '<b></b>';
+        const t = document.createElement('small'); t.className = 'pp-raid-pre'; t.style.setProperty('--x', x);
+        t.innerHTML = icono('i-moneda', 16) + miles(e.monedas) + (e.perlas || e.marco ? '<br>' : '') + (e.perlas ? icono('i-perla', 16) + e.perlas + ' ' : '') + (e.marco ? tr('+ marco') : '');
+        caj.append(p, t);
+      });
     }
     function estado(s, o) {
       $('.pp-raid-titulo').textContent = tr('Raid entre todos');

@@ -27,9 +27,13 @@ function ppBarraIcono(clave) {
 }
 // pone dibujo y nombre a un botón de la barra (el candado de primeros pasos se añade después, en ppPrimerosPortada); si el dibujo
 // pintado no carga, en su sitio va el de código
+// un nombre largo (COMPAÑEROS) no cabe en su botón cuando la barra lleva 6: va con letra más pequeña (css/portada.css, .pp-largo;
+// reporte 101, tarea 479)
+const PP_BARRA_LARGO = 8;
+const ppBarraLargo = texto => [...texto].length > PP_BARRA_LARGO;
 function ppBarraBoton(sel, clave, texto) {
   const b = $pp(sel); if (!b) return null;
-  b.innerHTML = `${ppBarraIcono(clave)}<b>${texto}</b>`;
+  b.innerHTML = `${ppBarraIcono(clave)}<b${ppBarraLargo(texto) ? ' class="pp-largo"' : ''}>${texto}</b>`;
   const img = b.querySelector('img[data-respaldo]');
   if (img) img.onerror = () => { img.outerHTML = ppBarraRespaldo(clave); };
   return b;

@@ -25,7 +25,11 @@ const NV_ICONOS = {
     mejora: c => { nvIcPoli(c, [[32, 6], [54, 32], [40, 32], [40, 58], [24, 58], [24, 32], [10, 32]], '#5be36b'); }
   },
   ui: {
-    info: c => { nvIcCirculo(c, 32, 32, 26, '#2f8cff'); nvIcCirculo(c, 32, 19, 5, '#fff'); nvIcRect(c, 27, 28, 10, 22, '#fff'); }
+    info: c => { nvIcCirculo(c, 32, 32, 26, '#2f8cff'); nvIcCirculo(c, 32, 19, 5, '#fff'); nvIcRect(c, 27, 28, 10, 22, '#fff'); },
+    // el botón CÁMARA de la partida (boton-camara.js): la vista que se ve ahora, de arriba (2D), fija o de cola
+    'cam-d2': c => { nvIcRect(c, 8, 8, 48, 48, '#2a2f5e'); nvIcPoli(c, [[32, 14], [44, 46], [32, 39], [20, 46]], '#6fc4ff'); },
+    'cam-fija': c => { nvIcPoli(c, [[4, 54], [60, 54], [50, 30], [14, 30]], '#2a2f5e'); nvIcElipse(c, 32, 46, 10, 4, '#12142c'); nvIcPoli(c, [[32, 8], [43, 36], [32, 31], [21, 36]], '#6fc4ff'); },
+    'cam-cola': c => { nvIcPoli(c, [[24, 10], [40, 10], [60, 58], [4, 58]], '#2a2f5e'); nvIcRect(c, 29, 18, 6, 8, '#ffd93d'); nvIcRect(c, 29, 34, 6, 10, '#ffd93d'); nvIcPoli(c, [[32, 28], [46, 54], [32, 48], [18, 54]], '#6fc4ff'); }
   },
   fac: {   // facetas de oficial
     fuego: c => { nvIcCirculo(c, 32, 32, 22, 'rgba(0,0,0,0)'); c.lineWidth = 4; c.strokeStyle = '#ff5b5b'; c.beginPath(); c.arc(32, 32, 20, 0, 6.283); c.moveTo(32, 4); c.lineTo(32, 20); c.moveTo(32, 44); c.lineTo(32, 60); c.moveTo(4, 32); c.lineTo(20, 32); c.moveTo(44, 32); c.lineTo(60, 32); c.stroke(); nvIcCirculo(c, 32, 32, 6, '#ffd93d'); },

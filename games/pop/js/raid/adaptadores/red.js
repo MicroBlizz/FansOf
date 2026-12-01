@@ -6,7 +6,10 @@
 // · tocar(raid, toques, golpes, trozos, versiones): una tanda de toques [[x, y], ...] y de golpes al jefe; devuelve además las reventadas.
 // · jugar(raid, toques, golpes, objetos, trozos, versiones): lo mismo con OBJETOS (['bomba', x, y], ['martillo', x, y], ['martillo'] al jefe,
 //   ['toques3']). Si el servidor no los admite (tope_objetos, sin_jefe) NO es un error de red: llega en datos.motivo y no ha cambiado nada.
+// · pelear(raid, toques, golpes, debiles, objetos, trozos, versiones): lo mismo que jugar más los golpes al PUNTO DÉBIL del jefe CEO (cada uno gasta un
+//   toque; valen 5 de vida si el servidor lo ve a tiempo, si no 1) y el golpe de equipo (servidor/217-pop-raid-pelea.sql, tarea 488).
 // · cobrar(raid): el premio de una raid acabada (una sola vez). · prueba(): rehace la raid 'prueba' (solo cuentas con rol alfa).
+// · ranking(raid): los dos rankings, { raid, pops, dano } (servidor/216, tarea 489).
 // · reinicia(raid): pone a cero mis objetos usados en esa raid, para seguir probando (solo rol alfa; servidor/212, tarea 460).
 // `raid` null = la de esta semana. Puertos: rpc(nombre, args) (como CUENTA.rpc) y hay() (¿hay cuenta?).
 'use strict';
@@ -35,10 +38,13 @@ const PP_RAID_RED = (() => {
       llama('pop_raid_tocar', { p_raid: raid ?? null, p_toques: toques || [], p_golpes: golpes || 0, p_trozos: trozos || [], p_versiones: versionesDe(versiones) });
     const jugar = (raid, toques, golpes, objetos, trozos, versiones) =>
       llama('pop_raid_jugar', { p_raid: raid ?? null, p_toques: toques || [], p_golpes: golpes || 0, p_objetos: objetos || [], p_trozos: trozos || [], p_versiones: versionesDe(versiones) });
+    const pelear = (raid, toques, golpes, debiles, objetos, trozos, versiones) =>
+      llama('pop_raid_pelear', { p_raid: raid ?? null, p_toques: toques || [], p_golpes: golpes || 0, p_debiles: debiles || 0, p_objetos: objetos || [], p_trozos: trozos || [], p_versiones: versionesDe(versiones) });
     const cobrar = raid => llama('pop_raid_cobrar', { p_raid: raid ?? null });
     const prueba = () => llama('pop_raid_prueba', {});
     const reinicia = raid => llama('pop_raid_reinicia_objetos', { p_raid: raid ?? null });
-    return Object.freeze({ estado, tocar, jugar, cobrar, prueba, reinicia });
+    const ranking = raid => llama('pop_raid_ranking', { p_raid: raid ?? null });
+    return Object.freeze({ estado, tocar, jugar, pelear, cobrar, prueba, reinicia, ranking });
   }
   return Object.freeze({ crea, motivoDe });
 })();

@@ -20,6 +20,10 @@ function ppAmPremioHtml(corazones, ayuda) {
 }
 const ppAmLlenoTexto = () => (ppInfinitas() ? tr('Tienes corazones infinitos: vuelve cuando se acaben.') : tr('Tienes los corazones llenos: vuelve cuando gastes uno.'));
 const ppAmFiesta = () => { play('ppPremio'); ppVibra([20, 30, 20]); };
+// con corazones infinitos el regalo de Lola se abre igual (tarea 410): qué pasa con su corazón ('' sin infinitos)
+const ppAmLolaNotaInfinitas = r => (!r.ok || !ppInfinitas() ? '' : r.corazones
+  ? tr('El corazón te espera para cuando se acaben tus corazones infinitos.')
+  : tr('Tus corazones ya están llenos: hoy te quedas la ayuda.'));
 /* ---------- el regalo de Lola ---------- */
 function ppVentanaLola(aviso = '') {
   const hay = ppAmLolaHay();
@@ -45,6 +49,8 @@ function ppAmLolaToca() {
   t.classList.add('pp-am');
   t.append(ppCompMini('lola', 110), ppAmEl('div', 'pp-rg-premio'));
   t.lastChild.innerHTML = ppAmPremioHtml(r.corazones, r.ayuda);
+  const nota = ppAmLolaNotaInfinitas(r);
+  if (nota) t.appendChild(ppAmEl('p', 'pp-sub', nota));
   t.appendChild(ppBoton(tr('¡GENIAL!'), 'pp-btn', ppAmVuelve));
 }
 /* ---------- el corazón de un amigo y sus gracias ---------- */
@@ -118,8 +124,8 @@ async function ppAmRecogeAmigos() {
   return { suma, quedan: r.quedan === null ? n - suma : r.quedan, aviso: '' };
 }
 function ppAmResultadoTodo(lola, amigos) {
-  const corazones = (lola.ok ? 1 : 0) + amigos.suma, algo = corazones > 0;
-  const notas = [amigos.aviso];
+  const corazones = (lola.ok ? lola.corazones : 0) + amigos.suma, algo = corazones > 0 || lola.ok;
+  const notas = [amigos.aviso, ppAmLolaNotaInfinitas(lola)];
   if (!lola.ok && lola.error === 'lleno') notas.push(tr('El regalo de Lola te espera: ábrelo cuando gastes un corazón.'));
   if (amigos.quedan > 0 && !amigos.aviso) notas.push(tr('Te quedan {n} en el buzón: recógelos cuando gastes corazones.', { n: amigos.quedan }));
   if (!algo) { ppAmAvisoEnLista([tr('Tus regalos te esperan'), ...notas.filter(Boolean)].join(' ')); return; }

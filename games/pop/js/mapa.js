@@ -1,7 +1,7 @@
 // Fans of Pop · MAPA: el camino de un mundo (como los juegos de niveles: una carretera que serpentea con un nivel en cada
 // burbuja). Arriba, el mundo con flechas para ir a los ya abiertos y, si su jefe está ganado, el interruptor NORMAL/DIFÍCIL
 // (el difícil se pinta de noche). Abajo, los corazones con el reloj del siguiente, las estrellas, las monedas y el equipo.
-// Se arrastra para ver los niveles pasados; tocar uno ya pasado lo repite (para sacar más estrellas).
+// Se arrastra para ver los niveles pasados; tocar uno ya pasado lo repite (para sacar más estrellas); con el flag `ficha-nivel`, antes sale su ficha (js/ficha-nivel.js).
 'use strict';
 const PP_MAPA = { cam: null, obj: 0, m: null, dif: false, toque: null };
 const PP_PASO = 128;   // distancia entre niveles
@@ -95,7 +95,7 @@ function ppPintaMapa(c, t) {
   if (PP_MAPA.dif === 2 && !ppPesAbierta(PP_MAPA.m)) PP_MAPA.dif = 1;
   const m = PP_MAPA.m, dif = PP_MAPA.dif, M = PP_MUNDOS[m], inicio = ppInicioMundo(m), N = M.niveles, va = ppVaPor(m, dif);
   const est = ppEstDe(dif), pes = dif === 2;
-  if (PP_MAPA.cam === null) { PP_MAPA.cam = Math.max(0, Math.min(va, N - 1) - 1); PP_MAPA.obj = Math.min(va, N - 1); }
+  if (PP_MAPA.cam === null) ({ cam: PP_MAPA.cam, obj: PP_MAPA.obj } = PP_FICHA_REGLA.camara(va, N));   // un nivel por debajo del tuyo (js/ficha-nivel-reglas.js)
   PP_MAPA.cam += (PP_MAPA.obj - PP_MAPA.cam) * (PP_MAPA.toque ? 0.5 : 0.08);   // la cámara sube sola hasta el nivel que toca
   ppPintaFondo(c, M.fondo, t, dif);   // difícil, de noche; pesadilla, en rojo (ppPintaFondo)
   // la carretera: borde rosa, centro blanco y puntitos de colores
@@ -107,6 +107,7 @@ function ppPintaMapa(c, t) {
   c.restore();
   if (suelo) ppCaminoAdornos(c, M.fondo, N, t);
   PP_NODOS_MAPA = []; PP_BOTONES_MAPA = [];
+  const fichas = PP_FICHA.activa();   // con la ficha de nivel, los cerrados también se tocan: avisan de cuál pasar antes (js/ficha-nivel.js)
   for (let i = N - 1; i >= 0; i--) {
     const [x, y] = ppNivelPos(i); if (y < -90 || y > PP_V.H + 90) continue;
     const g = inicio + i, hecho = i < va, aqui = i === va, jefe = ppEsJefe(g), dificil = ppEsDificil(g);
@@ -125,7 +126,7 @@ function ppPintaMapa(c, t) {
     else if (!dif && M.amigos.includes(i + 1)) ppTexto(c, tr('¡Amigo!'), x, y + r + 12, 22, '#ff6ec7', 'center', '#fff');
     else if (dificil) ppTexto(c, tr('Difícil'), x, y + r + 12, 22, '#c43a84', 'center', '#fff');
     if (aqui) ppMano(c, x, y, t);
-    if (i <= va) PP_NODOS_MAPA.push({ x, y, r: r + 26, g, dif });
+    if (i <= va || fichas) PP_NODOS_MAPA.push({ x, y, r: r + 26, g, dif, i, cerrado: PP_FICHA_REGLA.toque(i, va) === 'cerrado' });
   }
   ppPintaAmigosMapa(c, m, dif, t);   // las caras de los amigos junto a su nivel, solo en fácil y con el flag abierto (js/mapa-amigos.js)
   // arriba: el mundo, con flechas a los otros mundos abiertos, y el interruptor normal / difícil
@@ -161,12 +162,14 @@ function ppPintaMapa(c, t) {
   if (ppPrimerosVe('amigos')) ppPintaAvisoBuzon(c, S.corazones[0].x, yb - 6);   // regalos esperando en el buzón de corazones (js/pantalla-buzon.js)
   if (ppPrimerosVe('amigos')) ppBotonesPedirMapa(vidas, S.corazones[0].x, S.corazones[1].x - S.corazones[0].x, S.corazones[0].y);   // pedir a amigos tocando un corazón (js/pantalla-corazones.js)
   PP_BOTONES_MAPA.push({ x: S.mas.x, y: S.mas.y, r: S.mas.r, f: () => ppTienda(null, 'perlas') });
+  PP_BOTONES_MAPA.push(...PP_INFINITAS.botones(S));   // con infinitos, los corazones y su etiqueta explican qué son (js/infinitas.js, tarea 410)
   const nh = conEquipo ? ppHuecos() : 0;
   for (let k = 0; k < nh; k++) {
     const x = 270 + (k - (nh - 1) / 2) * 62, y = yb + 110, id = P.equipo[k];
     c.beginPath(); c.arc(x, y, 24, 0, Math.PI * 2); c.fillStyle = id ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.35)'; c.fill(); c.lineWidth = 3; c.strokeStyle = id ? '#ff6ec7' : 'rgba(122,74,138,0.3)'; c.stroke();
     if (id) ppSlimeRepuestoOImagen(c, id, x, y - 2, 20, t, 1);
   }
+  PP_FICHA.pintaMapa(c, t, { m, inicio, va, N, abajo: yb - 10 });   // el botón MI NIVEL y el aviso de un nivel cerrado (js/ficha-nivel.js, tarea 447)
   ppPintaAdelanto(c, t);   // encima de todo: el cartel de un amigo que te ha adelantado (tarea 384, js/amigos-adelanta-juego.js)
 }
 /* ---------- tocar y arrastrar el mapa ---------- */
@@ -186,5 +189,8 @@ function ppMapaArriba() {
   const q = PP_MAPA.toque; PP_MAPA.toque = null;
   if (!q || q.movido) return;
   for (const b of PP_BOTONES_MAPA) if (ppMapaToca(b, q.x, q.y)) { play('select'); b.f(); return; }
-  for (const nd of PP_NODOS_MAPA) if (Math.hypot(q.x - nd.x, q.y - nd.y) <= nd.r) { play('ppNodo'); ppEntra(nd.g, nd.dif); return; }
+  // la burbuja más cercana al dedo (con la ficha también están las cerradas, y sus círculos se pisan con los vecinos)
+  let cerca = null, dist = Infinity;
+  for (const nd of PP_NODOS_MAPA) { const dd = Math.hypot(q.x - nd.x, q.y - nd.y); if (dd <= nd.r && dd < dist) { cerca = nd; dist = dd; } }
+  if (cerca) PP_FICHA.toca(cerca);   // su ficha, o directo sin el flag (js/ficha-nivel.js)
 }

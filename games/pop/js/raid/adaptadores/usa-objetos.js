@@ -105,6 +105,7 @@ const PP_RAID_USA = (() => {
     suelta(r);
     if (!res.ok) { rechazo(r, res.motivo, k); return true; }
     r.golpe = 1;
+    PP_RAID_PELEA_VISTA.tuyo(r, res.golpes);   // en la pelea (tarea 488) esa vida es tuya, no de otros jugadores
     r.fx.tiembla(k === 'superbomba' ? 1 : 0.75);
     if (k === 'superbomba') r.fx.estallido(px, py);
     r.fx.flota('-' + res.golpes, px, py - 40, '#ff8f8a', 56);

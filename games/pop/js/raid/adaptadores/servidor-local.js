@@ -1,23 +1,29 @@
 // Fans of Pop · RAID, el servidor de mentira (adaptador, tarea 448, ADR 243): cumple el MISMO contrato que servidor/205-pop-raid.sql y
-// servidor/208-pop-raid-objetos.sql (las cinco funciones, los mismos motivos de error y la misma forma de respuesta: versión por trozo, depósito,
+// servidor/208-pop-raid-objetos.sql (sus funciones, el ranking del 216 incluido, los mismos motivos de error y la misma forma de respuesta: versión por trozo, depósito,
 // jefe con barra de vida al 5 %, cobro una sola vez, BURBUJAS DOBLES y OBJETOS con su tope), pero EN MEMORIA y hecho con el dominio (tablero,
 // dobles, objetos, depósito, premios). Sirve para el modo `?raid=local` y para los tests. Cambios a propósito respecto al SQL real: no hay
 // monedero (el cobro devuelve las perlas del escalón sin moverlas), la semana se cuenta con el lunes de Madrid pero su inicio se toma en UTC, las
 // raids viejas no se borran y la semilla de la raid de prueba no es al azar (la primera, desde la dada, que mezcla zonas dobles y normales).
+// La PELEA (servidor/217-pop-raid-pelea.sql, tarea 488): pop_raid_pelear = pop_raid_jugar + p_debiles (golpes al punto débil, 5 de vida si
+// PP_RAID_PELEA.valeDebil a esa hora, si no 1) y el GOLPE DE EQUIPO (PP_RAID_PELEA.equipo sobre los golpes físicos admitidos; al estallar quita
+// cfg.pelea.equipo.dano más al jefe, sin sumarse a nadie); pop_raid_jugar y pop_raid_tocar pasan por la misma lógica con 0 débiles; la foto lleva
+// jefe.equipo { carga, desde, veces, umbral, ventana }.
 // Si el SQL cambia de contrato, este archivo cambia con él.
 // · crea({ reloj, cfg, semilla, alfa, jefeVida }) → { rpc, llama, exporta, importa }. reloj() en ms; cfg = PP_CFG.raid; semilla de los cofres y de
 //   las zonas dobles; alfa(usuario) dice quién tiene rol alfa (todos, por defecto); jefeVida (por defecto cfg.jefe.vida, como el SQL).
 // · rpc(nombre, args, usuario): async, igual que CUENTA.rpc pero diciendo quién llama (sin usuario: sin_sesion). Los fallos LANZAN Error(motivo),
 //   como el servidor; un objeto que pasa del tope, o un martillazo a un jefe que no está, NO lanza: se salta solo ese objeto, va en `rechazados`
 //   ({ objeto, motivo }) y el resto de la tanda vale.
+//   Además, solo aquí, pop_raid_dev_jefe (rol alfa): la raid de prueba con casi todo reventado y el jefe ya fuera (botón DEV «Ver el jefe final», tarea 487).
 //   `llama` es lo mismo pero síncrono (lo usa servidor-local-pestanas.js). exporta()/importa(obj): el estado como JSON.
-// Depende de PP_RAID_TABLERO, PP_RAID_DEPOSITO, PP_RAID_PREMIOS, PP_RAID_SEMANA, PP_RAID_COFRES, PP_RAID_DOBLES y PP_RAID_OBJETOS.
+// Depende de PP_RAID_TABLERO, PP_RAID_DEPOSITO, PP_RAID_PREMIOS, PP_RAID_SEMANA, PP_RAID_COFRES, PP_RAID_DOBLES, PP_RAID_OBJETOS, PP_RAID_PELEA y PP_RAID_RANKING.
 'use strict';
 const PP_RAID_SERVIDOR_LOCAL = (() => {
   const T = PP_RAID_TABLERO;
   const D = PP_RAID_DEPOSITO;
   const DOB = PP_RAID_DOBLES;
   const O = PP_RAID_OBJETOS;
+  const P = PP_RAID_PELEA;
   const DIA_MS = 86400000;
   const falla = motivo => { throw new Error(motivo); };
   const suma = a => a.reduce((x, y) => x + y, 0);
@@ -31,6 +37,8 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
   const toqueValido = t => Array.isArray(t) && t.length === 2 && t.every(n => Number.isInteger(n) && n >= 0 && n < T.LADO);
   // los trozos de las cuatro esquinas de una zona cuadrada
   const trozosDeZona = z => [...new Set([[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => T.trozoDe(z.x + i * (z.lado - 1), z.y + j * (z.lado - 1))))];
+
+  const sinEquipo = () => ({ carga: 0, desdeMs: null, veces: 0 });
 
   function crea({ reloj, cfg, semilla = 1, alfa = () => true, jefeVida = cfg.jefe.vida }) {
     let estado = { version: 0, raids: {} };
@@ -46,7 +54,7 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
       const v = sigVersion();
       return {
         id, inicio: o.inicio, fin: o.fin, semilla: o.semilla, total: T.contarVivas(tab), capacidad: o.capacidad, cadaMs: o.cadaMs, jefeVida: o.jefeVida,
-        jefeGolpes: 0, vaciada: null, creada: ahora, tablero: tab, tocadas: DOB.crear(), vivas: T.vivasPorTrozo(tab),
+        jefeGolpes: 0, equipo: sinEquipo(), vaciada: null, creada: ahora, tablero: tab, tocadas: DOB.crear(), vivas: T.vivasPorTrozo(tab),
         versiones: new Array(T.TROZOS).fill(v), jugadores: {},
       };
     }
@@ -98,13 +106,15 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
       const salen = ids.map((n, i) => ({ n, v: r.versiones[n], p: vers[i] })).filter(t => t.v !== undefined && t.v !== t.p);
       return salen.sort((a, b) => a.n - b.n).map(t => trozoPara(r, t));
     }
+    // la barra del golpe de equipo como viaja (las cifras, las de PP_CFG.raid.pelea)
+    const equipoDe = r => ({ carga: r.equipo.carga, desde: r.equipo.desdeMs, veces: r.equipo.veces, umbral: cfg.pelea.equipo.umbral, ventana: cfg.pelea.equipo.ventanaMs });
     function foto(r, j, ids, vers) {
       const vivas = vivasDe(r);
       const trozos = trozosNuevos(r, ids, vers);
       return {
         id: r.id, inicio: r.inicio, fin: r.fin, ahora: reloj(), semilla: r.semilla, total: r.total, vivas,
         deposito: { capacidad: r.capacidad, cadaMs: r.cadaMs },
-        jefe: { activo: jefeActivo(r, vivas), vida: r.jefeVida, golpes: r.jefeGolpes },
+        jefe: { activo: jefeActivo(r, vivas), vida: r.jefeVida, golpes: r.jefeGolpes, equipo: equipoDe(r) },
         vaciada: r.vaciada !== null, acabada: acabada(r),
         yo: { burbujas: j.burbujas, golpes: j.golpes, toques: toquesDe(j, r), desde: j.desde, cobrado: j.cobrado !== null, objetos: { ...j.objetos } }, trozos,
       };
@@ -116,10 +126,11 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
       return foto(r, jugador(r, u), lista(a.p_trozos), lista(a.p_versiones));
     }
     // una tanda bien formada: toques [[x, y], ...], golpes y objetos, sin pasar de la capacidad
-    function validaTanda(r, toques, golpes, objetos) {
-      if (!Array.isArray(toques) || !toques.every(toqueValido) || !Number.isInteger(golpes)) falla('toques_no_valen');
+    function validaTanda(r, toques, golpes, debiles, objetos) {
+      if (!Array.isArray(toques) || !toques.every(toqueValido) || !Number.isInteger(golpes) || !Number.isInteger(debiles)) falla('toques_no_valen');
       if (!Array.isArray(objetos) || !objetos.every(O.valido) || objetos.length > r.capacidad) falla('toques_no_valen');
-      if (toques.length > r.capacidad || golpes < 0 || golpes > r.capacidad || toques.length + golpes + objetos.length === 0) falla('toques_no_valen');
+      if (toques.length > r.capacidad || golpes < 0 || golpes > r.capacidad || debiles < 0 || debiles > r.capacidad) falla('toques_no_valen');
+      if (toques.length + golpes + debiles + objetos.length === 0) falla('toques_no_valen');
     }
     // ¿llegan los toques para la tanda? Se mira ANTES de cambiar nada, con todos los golpes que pide (los que el jefe no acepte no se cobrarán)
     function cabenToques(j, r, extra, pedidos) {
@@ -141,36 +152,48 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
       return res.reventadas;
     }
     // el jefe, YA con los pops de la tanda hechos (un toque que lo hace bajar y un martillazo en la misma tanda valen): los objetos contra él que
-    // entren en el tope (cada uno quita su vida, O.danoJefe) y luego los golpes, sin pasar de la vida que le queda. `usa` cuenta los que entraron
-    // por tipo. Sin jefe, esos objetos se saltan con 'sin_jefe'.
-    function alJefe(r, usados, contraJefe, golpes) {
-      if (!jefeActivo(r, suma(r.vivas))) return { ng: 0, mazazos: 0, usa: O.cero(), no: contraJefe.map(o => [o, 'sin_jefe']) };
+    // entren en el tope (cada uno quita su vida, O.danoJefe), luego los golpes (1 cada uno) y luego los débiles (lo que vale el punto débil a esta
+    // hora, o 1), sin pasar de la vida que le queda. `usa` cuenta los objetos que entraron por tipo; `nd` los débiles que se cobran (los que hicieron
+    // daño) y `danoD` su vida. Sin jefe, esos objetos se saltan con 'sin_jefe' y ni golpes ni débiles cuentan.
+    function alJefe(r, usados, contraJefe, golpes, debiles) {
+      if (!jefeActivo(r, suma(r.vivas))) return { ng: 0, nd: 0, danoD: 0, mazazos: 0, usa: O.cero(), no: contraJefe.map(o => [o, 'sin_jefe']) };
       const ad = O.admite(usados, contraJefe, O.topes(cfg.objetos));
       const queda = r.jefeVida - r.jefeGolpes;
       const mazazos = Math.min(queda, ad.si.reduce((a, o) => a + O.danoJefe(o, cfg.objetos), 0));
-      return { ng: Math.min(golpes, queda - mazazos), mazazos, usa: O.cuenta(ad.si.map(o => o[0])), no: ad.no };
+      const ng = Math.min(golpes, queda - mazazos);
+      const vale = P.valeDebil(reloj(), cfg.pelea) ? P.danoDebil(1, cfg.pelea) : 1;
+      const danoD = Math.min(debiles * vale, queda - mazazos - ng);
+      return { ng, nd: Math.ceil(danoD / vale), danoD, mazazos, usa: O.cuenta(ad.si.map(o => o[0])), no: ad.no };
+    }
+    // el golpe de equipo (PP_RAID_PELEA.equipo): los golpes físicos admitidos cargan la barra de la raid; si estalla, devuelve la vida extra que quita
+    // al jefe (sin pasar de la que le queda tras `danno`); esa vida no es de ningún jugador
+    function equipoTras(r, fisicos, danno) {
+      const nuevo = P.equipo({ carga: r.equipo.carga, desdeMs: r.equipo.desdeMs }, reloj(), fisicos, cfg.pelea);
+      r.equipo = { carga: nuevo.carga, desdeMs: nuevo.desdeMs, veces: r.equipo.veces + (nuevo.estalla ? 1 : 0) };
+      return nuevo.estalla ? Math.min(cfg.pelea.equipo.dano, r.jefeVida - r.jefeGolpes - danno) : 0;
     }
     // un objeto que no entra (tope, o martillazo sin jefe) se salta solo y va en `rechazados`; el resto de la tanda vale igual
-    function jugarRpc(u, a) {
+    function peleaRpc(u, a, conEquipo = true) {
       const r = de(u, a.p_raid);
-      const golpes = a.p_golpes ?? 0, objetos = lista(a.p_objetos);
+      const golpes = a.p_golpes ?? 0, debiles = a.p_debiles ?? 0, objetos = lista(a.p_objetos);
       if (acabada(r)) falla('raid_acabada');
-      validaTanda(r, a.p_toques, golpes, objetos);
+      validaTanda(r, a.p_toques, golpes, debiles, objetos);
       const j = jugador(r, u);
       const tab = O.admite(j.objetos, objetos.filter(o => !O.alJefe(o)), O.topes(cfg.objetos));
       const usa = O.cuenta(tab.si.map(o => o[0])), extra = usa.toques3 * cfg.objetos.toques3;
-      cabenToques(j, r, extra, a.p_toques.length + golpes);
+      cabenToques(j, r, extra, a.p_toques.length + golpes + debiles);
       const acciones = [...a.p_toques.map(([x, y]) => ({ k: 'toque', x, y })), ...tab.si.filter(o => o.length === 3).map(([k, x, y]) => ({ k, x, y }))];
       const rotas = revienta(r, acciones.flatMap(q => O.golpes(q, cfg.objetos)));   // la superbomba da dos pops en cada casilla
-      const jefe = alJefe(r, O.suma(j.objetos, usa), objetos.filter(O.alJefe), golpes);
-      const danno = jefe.ng + jefe.mazazos;
-      const dep = depositoTras(j, r, extra, a.p_toques.length + jefe.ng);
-      r.jefeGolpes += danno;
+      const jefe = alJefe(r, O.suma(j.objetos, usa), objetos.filter(O.alJefe), golpes, debiles);
+      const danno = jefe.ng + jefe.danoD + jefe.mazazos;
+      const dep = depositoTras(j, r, extra, a.p_toques.length + jefe.ng + jefe.nd);
+      r.jefeGolpes += danno + (conEquipo ? equipoTras(r, jefe.ng + jefe.nd, danno) : 0);
       if (danno > 0 && r.jefeGolpes >= r.jefeVida) r.vaciada = reloj();
       Object.assign(j, dep, { burbujas: j.burbujas + rotas.length, golpes: j.golpes + danno, objetos: O.suma(O.suma(j.objetos, usa), jefe.usa) });
       const no = [...tab.no, ...jefe.no].map(([objeto, motivo]) => ({ objeto, motivo }));
       return { ...foto(r, j, lista(a.p_trozos), lista(a.p_versiones)), reventadas: rotas, golpes: danno, ...(no.length ? { rechazados: no } : {}) };
     }
+    const jugarRpc = (u, a) => peleaRpc(u, { ...a, p_debiles: 0 }, false);   // la de antes de la pelea: la misma, sin débiles ni barra de equipo
     const tocarRpc = (u, a) => jugarRpc(u, { ...a, p_objetos: [] });   // la de antes de los objetos: la misma, sin ellos
     function cobrarRpc(u, a) {
       if (!u) falla('sin_sesion');
@@ -191,6 +214,18 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
       estado.raids.prueba = creaPrueba();
       return estadoRpc(u, { p_raid: 'prueba' });
     }
+    // SOLO de este servidor de mentira (no existe en el SQL): el botón DEV «Ver el jefe final» rehace la raid de prueba y le deja vivo solo un
+    // cuadrado de 8x8 en el centro de su zona (por debajo del 5 % de cfg.faseFinal), así el jefe CEO ya está fuera para pelear
+    function jefeRpc(u) {
+      pruebaRpc(u);
+      const r = estado.raids.prueba, z = cfg.prueba?.cofres?.zona || { x: 232, y: 232, lado: 48 }, c = z.lado / 2 - 4;
+      const queda = (x, y) => x >= z.x + c && x < z.x + c + 8 && y >= z.y + c && y < z.y + c + 8;
+      for (let y = z.y; y < z.y + z.lado; y++) for (let x = z.x; x < z.x + z.lado; x++) if (!queda(x, y)) T.reventar(r.tablero, x, y);
+      const v = sigVersion();
+      r.versiones.fill(v);
+      r.vivas = T.vivasPorTrozo(r.tablero);
+      return estadoRpc(u, { p_raid: 'prueba' });
+    }
     // como pop_raid_reinicia_objetos (servidor/212): mis objetos usados en esa raid, a cero (solo rol alfa)
     function reiniciaRpc(u, a) {
       if (!u) falla('sin_sesion');
@@ -199,7 +234,14 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
       jugador(r, u).objetos = O.cero();
       return estadoRpc(u, { p_raid: a.p_raid });
     }
-    const FUNCIONES = { pop_raid_estado: estadoRpc, pop_raid_tocar: tocarRpc, pop_raid_jugar: jugarRpc, pop_raid_cobrar: cobrarRpc, pop_raid_prueba: pruebaRpc, pop_raid_reinicia_objetos: reiniciaRpc };
+    // como pop_raid_ranking (servidor/216, tarea 489): los dos rankings de la raid; aquí el nombre es el id del jugador (no hay perfiles)
+    function rankingRpc(u, a) {
+      const r = de(u, a.p_raid), js = Object.entries(r.jugadores);
+      const de1 = k => PP_RAID_RANKING.ordena(js.map(([id, j]) => ({ usuario: id, nombre: id, puntos: j[k] })), u);
+      return { raid: r.id, pops: de1('burbujas'), dano: de1('golpes') };
+    }
+    const FUNCIONES = { pop_raid_estado: estadoRpc, pop_raid_tocar: tocarRpc, pop_raid_jugar: jugarRpc, pop_raid_pelear: peleaRpc, pop_raid_cobrar: cobrarRpc, pop_raid_prueba: pruebaRpc, pop_raid_reinicia_objetos: reiniciaRpc,
+      pop_raid_dev_jefe: jefeRpc, pop_raid_ranking: rankingRpc };
 
     function llama(nombre, args, usuario) {
       const f = FUNCIONES[nombre] || falla('rpc_desconocida');
@@ -217,7 +259,7 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
     function raidDe(r) {
       const jugadores = {};
       for (const [u, j] of Object.entries(r.jugadores)) jugadores[u] = { ...j, objetos: O.suma(O.cero(), j.objetos || {}) };
-      return { ...r, tablero: T.deBase64(r.tablero), tocadas: r.tocadas ? T.deBase64(r.tocadas) : DOB.crear(), jugadores };
+      return { ...r, equipo: r.equipo || sinEquipo(), tablero: T.deBase64(r.tablero), tocadas: r.tocadas ? T.deBase64(r.tocadas) : DOB.crear(), jugadores };
     }
     function importa(obj) {
       const raids = {};

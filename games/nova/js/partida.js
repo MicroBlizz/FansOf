@@ -9,13 +9,31 @@ function nvUmbral(k) { return Math.round(250 * (Math.pow(1.3, k) - 1)); }
 function nvUmbralS(S, k) { return Math.round(nvUmbral(k) * (S.cap === 'epicchampion' ? 0.8 : 1)); }
 function nvFactor(r) { return Math.pow(1.07, r - 1); }
 function nvEscalaRango(r) { return NV_ESCALA_NAVE * nvFactor(r); }
-function nvVista(S) { return 560 * Math.pow(nvFactor(S.nave.rango), 0.9); }   // la cámara se aleja según creces
+// Flag nova-3d: gráficos 3D en lonchas y disparo solo por alcance (ADR 255). Se pregunta en el momento, nunca en una constante.
+// En el bucle de la partida vale el modo con que nació la misión (NVP.m3d): no se lee el flag en cada cálculo ni cambia a media misión si se recargan los flags
+function nvModo3d() { return NVP.m3d !== undefined ? NVP.m3d : typeof NUCLEO !== 'undefined' && NUCLEO.flag('nova-3d', 'Nova: gráficos 3D en lonchas y disparo solo por alcance', false); }
+// Cámara de REFERENCIA (la de juego de siempre): de ella salen las reglas (alcance enemigo, distancia del jefe, estilo de vuelo). No depende de lo que se dibuje.
+function nvVistaRef(S) { return 560 * Math.pow(nvFactor(S.nave.rango), 0.9); }   // la cámara se aleja según creces
+// Cámara de DIBUJO: con nova-3d la nave no pasa del tope de ancho (NV.Camara); sin él, la de referencia.
+function nvVista(S) { return nvModo3d() ? NV.Camara.vista(nvVistaRef(S), nvAnchoNave(S), nvTopeNave(S)) : nvVistaRef(S); }
+function nvAnchoNave(S) { const n = S.nave; return (n.rAncho || 0) * 2 * n.escala; }   // ancho dibujado de las alas
+// Tope de la nave de este casco: el 8 % o, si ya ocupa más en rango 1, esa fracción (se calcula una vez por partida)
+function nvTopeNave(S) { return S.topeNave || (S.topeNave = NV.Camara.topeNave(nvRAncho(S.casco, 1) * 2 * nvEscalaRango(1), 560 * Math.pow(nvFactor(1), 0.9))); }
 // Mitad del ancho y del alto de lo que se ve, en unidades de mundo (S.aspecto = alto/ancho del lienzo; sin lienzo, móvil en vertical).
 function nvMediaPantalla(S) { const w = nvVista(S) / 2; return [w, w * (S.aspecto || 16 / 9)]; }
+// Lo mismo con la cámara de referencia: es la medida de las reglas (alcance y distancias de los enemigos).
+function nvMediaRef(S) { const w = nvVistaRef(S) / 2; return [w, w * (S.aspecto || 16 / 9)]; }
 // ¿Está (x, y) dentro de la pantalla? `m` > 0 exige ese margen hacia dentro. Nada dispara desde fuera de la pantalla.
 function nvEnPantalla(S, x, y, m) { const [hw, hh] = nvMediaPantalla(S); return Math.abs(x - S.cam.x) < hw - (m || 0) && Math.abs(y - S.cam.y) < hh - (m || 0); }
+// ¿Puede ser objetivo de un disparo? Sin nova-3d, solo lo que está en pantalla; con él, vale cualquier sitio y manda el alcance del arma.
+function nvDisparable(S, x, y, m) { return NV.Camara.cuentaParaDisparar(nvModo3d(), nvEnPantalla(S, x, y, m)); }
 // ¿Se ve (x, y)? Con margen m hacia fuera (lo de fuera no se dibuja ni revienta en trozos).
-function nvVisible(S, x, y, m) { const [hw, hh] = nvMediaPantalla(S); return Math.abs(x - S.cam.x) < hw + m && Math.abs(y - S.cam.y) < hh + m; }
+// En las vistas 3D (inclinadas o giradas) se ve más hacia delante: vale el círculo de NV.Camara.radioVisto alrededor de la nave.
+function nvVisible(S, x, y, m) {
+  const [hw, hh] = nvMediaPantalla(S), v = typeof nvModoVista === 'function' ? nvModoVista(S) : 'd2', V = NV.Camara.VISTAS[v];
+  if (v !== 'd2' && V) return Math.hypot(x - S.nave.x, y - S.nave.y) < NV.Camara.radioVisto({ hw, hh, centroY: V.centroY, K: V.K, margenAlto: NV.Camara.margenAlto(hw) }) + m;
+  return Math.abs(x - S.cam.x) < hw + m && Math.abs(y - S.cam.y) < hh + m;
+}
 function nvZ(S) { return nvVista(S) / 560; }   // cuántas unidades de mundo mide «un píxel de rango 1»: los efectos y trazos fijos se multiplican por esto para verse igual a cualquier tamaño
 function nvTier(r) { return Math.min(5, 1 + Math.floor((r - 1) / 5)); }   // el casco gana ranuras y motores cada 5 rangos
 // Chatarra de un enemigo según su tamaño frente al tuyo: uno mayor da muchísimo, uno menor casi nada.
@@ -29,9 +47,12 @@ const NV_CASCOS = {
   crucero: { hp: 230, vel: 190, arma: ['laser', 'termica'] },
   fragata: { hp: 290, vel: 160, arma: ['flak', 'explosiva'] }
 };
+// Con nova-3d (disparo solo por alcance, ADR 255) estas naves ganaban de más o de menos: su vida en ese modo. Se quita al cerrar el flag (pasa a sus cifras).
+const NV_VIDA_3D = { caza: 190, fragata: 225, nomuertos: 250, crucero: 250 };
+function nvVidaInicial(casco, hp) { return (nvModo3d() && NV_VIDA_3D[casco]) || hp; }
 // Sector sin bordes: es un toro de lado L que crece con la nave. La nave nunca salta; lo que queda a más de L/2 de ella
 // reaparece por el otro lado (siempre fuera de la pantalla), así que todo se ve, se apunta y se mide en su copia más cercana.
-function nvLado(S) { return Math.max(2 * NV_ARENA, nvVista(S) * 8); }
+function nvLado(S) { return Math.max(2 * NV_ARENA, nvVistaRef(S) * 8); }   // el tamaño del sector es de reglas: sale de la cámara de referencia, no de la de dibujo
 function nvEnvuelve(S) {
   const L = nvLado(S), h = L / 2, n = S.nave;
   const mueve = o => {
@@ -47,10 +68,10 @@ function nvNuevaPartida(casco, cap, ofi) {
   casco = casco || 'caza'; cap = cap || NVP.cap || 'progamer'; ofi = ofi === undefined ? NVP.ofi : ofi;
   const H = NOVA_PIEZAS.cascos[casco], C = NV_CASCOS[casco], alas = NVA.meta[casco + '-alas'];
   const S = {
-    t: 0, estado: 'juego', cartas: null, rr: [], aviso: null, jefe: null, libre: false, casco, faccion: H.faccion, capMuertos: 0, cartera: 0,
-    nave: { x: 0, y: 0, vx: 0, vy: 0, ang: 0, rango: 1, hp: C.hp, hpMax: C.hp, vel: C.vel, escala: NV_ESCALA_NAVE, armas: [], esc: null, golpeado: 0, r: 0 },
+    t: 0, modo3d: nvModo3d(), estado: 'juego', cartas: null, rr: [], aviso: null, jefe: null, libre: false, casco, faccion: H.faccion, capMuertos: 0, cartera: 0,
+    nave: { x: 0, y: 0, vx: 0, vy: 0, ang: 0, rango: 1, hp: nvVidaInicial(casco, C.hp), hpMax: nvVidaInicial(casco, C.hp), vel: C.vel, escala: NV_ESCALA_NAVE, armas: [], esc: null, golpeado: 0, r: 0 },
     enem: [], saltos: [], proy: [], eproy: [], rayosE: [], restos: [], parts: [], nums: [], fx: [], o_t: {}, mejoras: {}, sist: {},
-    chat: 0, cam: { x: 0, y: 0 },
+    chat: 0, cam: { x: 0, y: 0, rot: 0 }, vista: 'd2',   // vista: 'd2', 'fija' o 'cola' (vista3d.js, modo nova-3d); cam.rot: el giro del mundo de la vista de cola
     stats: { dano: 0, mayor: 0, muertos: 0, tragados: 0, recibido: 0, reacciones: {}, combos: {}, cartas: [], rangoT: [] }, nuevos: [], colaDescubre: [], descubre: null
   };
   S.nave.rAncho = alas ? alas.ancho / 2 : 200;   // semienvergadura en unidades de nave: el hitbox sale del dibujo
@@ -87,6 +108,7 @@ function nvPaso(S, dt) {
   nvPasoEfectos(S, dt);
   if (fin) { nvPasoFinal(S, dt); return; }
   S.cam.x += (S.nave.x - S.cam.x) * Math.min(1, dt * 6); S.cam.y += (S.nave.y - S.cam.y) * Math.min(1, dt * 6);   // cámara suave
+  if (S.vista !== 'd2') nvCamaraPaso(S, dt);   // vista3d.js: el giro de la cámara de cola
 }
 // Chispas, números y destellos: se mueven y se apagan; y el aviso de arriba caduca
 function nvPasoEfectos(S, dt) {
@@ -101,7 +123,8 @@ function nvMueve(S, dt) {
   if (NVP.teclas.ArrowRight || NVP.teclas.d) ix += 1;
   if (NVP.teclas.ArrowUp || NVP.teclas.w) iy -= 1;
   if (NVP.teclas.ArrowDown || NVP.teclas.s) iy += 1;
-  if (NVP.auto) { const g = nvBotMeta(S); ix = g[0]; iy = g[1]; }   // bot de pruebas
+  if (NVP.auto) { const g = nvBotMeta(S); ix = g[0]; iy = g[1]; }   // bot de pruebas (ya en coordenadas del mundo)
+  else if (S.vista !== 'd2') [ix, iy] = nvEntradaMundo(S, ix, iy);   // vista3d.js: con la cámara de cola, arriba en pantalla es adelante
   const m = Math.hypot(ix, iy); if (m > 1) { ix /= m; iy /= m; }
   const vmax = (n.vel + 2.5 * Math.min(30, n.rango - 1)) * (S.mejoras.vel || 1) * nvHabVel(S);
   n.vx += (ix * vmax - n.vx) * Math.min(1, dt * 5); n.vy += (iy * vmax - n.vy) * Math.min(1, dt * 5);
@@ -169,7 +192,9 @@ function nvSumaChatarra(S, v) {
 function nvBucle(ahora) {
   const S = NVP.S;
   if (!S) return;
-  const dt = Math.min(0.05, (ahora - (NVP.ult || ahora)) / 1000); NVP.ult = ahora;
+  NVP.m3d = S.modo3d;
+  const real = ahora - (NVP.ult || ahora), dt = Math.min(0.05, real / 1000); NVP.ult = ahora;
+  nvGrafMide(S, real);   // graficos.js: fps de la partida en 2D y los del primer segundo tras la carga
   if (NVP.auto && S.estado === 'cartas') nvElegirCarta(S, 0);   // bot de pruebas (?auto=1): elige la primera carta
   if (NVP.auto && S.estado === 'estacion') nvBotEstacion(S);
   if (!NVP.tuto) for (let i = 0; i < NVP.vel; i++) nvPaso(S, dt);   // con la ayuda abierta, la partida espera
@@ -178,17 +203,30 @@ function nvBucle(ahora) {
     RENDIMIENTO.dato('enemigos', S.enem.length); RENDIMIENTO.dato('balas', S.proy.length + S.eproy.length); RENDIMIENTO.dato('particulas', S.parts.length + S.fx.length); RENDIMIENTO.dato('rango', S.nave.rango); RENDIMIENTO.dato('armas', S.nave.armas.length);
     if ((S.estado === 'victoria' || S.estado === 'derrota') && !S.rendEnviado) { S.rendEnviado = true; RENDIMIENTO.parar(); }
   }
+  NVP.m3d = undefined;
   NVP.raf = requestAnimationFrame(nvBucle);
 }
+// Empieza la misión: crea la partida y la vista de salida y, con el 3D posible, prepara el precocinado; la pantalla de carga (carga-ui.js) lo hace por pasos y llama a nvArranca.
+// Con ?auto=1 (pruebas y bot) no sale la carga: se cocina de una vez y se empieza.
 function nvEmpieza(casco, cap, ofi) {
+  cancelAnimationFrame(NVP.raf);
   nvNuevaPartida(casco, cap, ofi);
+  nvIniciaVista(NVP.S);   // vista3d.js: la de la preferencia de Gráficos o la de ?vista= (desarrollo)
+  NVP.precocina = nvGrafCocina(NVP.S) ? NV.Precocina3d.inicia(NVP.S) : null;   // precocina-3d.js: las pilas de lonchas de la misión, por pasos
+  if (NVP.auto) { if (NVP.precocina) NVP.precocina.cocinaTodo(); nvArranca(); }
+  else if (NVP.S.modo3d) nvCargaMision(NVP.S, NVP.precocina, nvArranca);   // el briefing es del modo 3D (ADR 255): con el flag cerrado se juega como siempre
+  else nvArranca();
+}
+// La partida echa a andar (tras la carga): el bucle, los fps y la ayuda de la primera misión
+function nvArranca() {
+  nvGrafArranca();
   if (typeof RENDIMIENTO !== 'undefined') RENDIMIENTO.activar();
   NVP.ult = 0;
   cancelAnimationFrame(NVP.raf);
   NVP.raf = requestAnimationFrame(nvBucle);
   if (typeof nvTuto === 'function') nvTuto('mision');   // la primera misión explica los controles (no existe en el simulador)
 }
-function nvParar() { cancelAnimationFrame(NVP.raf); NVP.S = null; if (typeof RENDIMIENTO !== 'undefined') RENDIMIENTO.parar(); }
+function nvParar() { cancelAnimationFrame(NVP.raf); if (NVP.S && typeof nvGrafCierra === 'function') nvGrafCierra(); if (NVP.precocina) { NV.Precocina3d.vacia(); NVP.precocina = null; } NVP.S = null; if (typeof RENDIMIENTO !== 'undefined') RENDIMIENTO.parar(); }
 
 // Simulación sin dibujar, para el bot de pruebas: devuelve cuando acaba la partida o pasan `max` segundos.
 function nvSimular(max, dt, bot) {

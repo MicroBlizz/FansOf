@@ -128,7 +128,7 @@ function nvRasgoCadena(S, w, dano, e, r) {
   for (let i = 0; i < r.saltos; i++) {
     const ult = ya[ya.length - 1];
     let t = null, mejor = r.radio * r.radio;
-    for (const o of S.enem) { if (o.muerto || o.d.pasivo || ya.includes(o) || !nvEnPantalla(S, o.x, o.y, 0)) continue; const d2 = (o.x - ult.x) ** 2 + (o.y - ult.y) ** 2; if (d2 < mejor) { mejor = d2; t = o; } }
+    for (const o of S.enem) { if (o.muerto || o.d.pasivo || ya.includes(o) || !nvDisparable(S, o.x, o.y, 0)) continue; const d2 = (o.x - ult.x) ** 2 + (o.y - ult.y) ** 2; if (d2 < mejor) { mejor = d2; t = o; } }
     if (!t) break;
     ya.push(t); nvGolpe(S, t, dano * r.mult, w, t.x, t.y, 1, true);
     S.fx.push({ t: 0.2, x: t.x, y: t.y, r: 14 * nvZ(S), color: NOVA_ARMAS.cargas[w.carga].color, tipo: 'flash' });

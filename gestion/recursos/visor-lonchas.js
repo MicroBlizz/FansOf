@@ -1,5 +1,5 @@
 // Fans Of · RECURSOS · visor de lonchas (galería local y pestaña Recursos de /gestion): lee una tira (fila por postura; en cada fila, las lonchas de la del
-// suelo a la de arriba) y su json {ancho, fondo, alto, lonchas, cubitos, posturas}, y la pinta con LONCHAS (lonchas.js, aquí al lado).
+// suelo a la de arriba) y su json {ancho, fondo, alto, lonchas, cubitos, posturas}, y la pinta con LONCHAS (core/js/sistema/lonchas.js).
 // Arrastrar gira; rueda o pellizco amplían (encajada, alejar con la rueda mueve la página) y Mayúsculas + arrastrar (o la rueda pulsada, o dos dedos) corre la vista (zoom.js); doble clic la encaja o,
 // encajada, pide a la página de arriba la pantalla completa (mensaje «ampliar»). Los mandos comunes de la galería llegan por mandos-panel.js. Página: visor-lonchas.html. Guía: docs/guia/herramientas/galeria.md
 'use strict';

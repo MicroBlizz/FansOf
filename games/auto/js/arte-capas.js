@@ -6,7 +6,7 @@
 
 const ALTO_LONCHA = 0.1;        // lo que sube cada loncha, en plantas de edificio (un turismo mide media planta)
 const CRISTAL_LONCHA = [38, 49, 64];
-const LONCHAS = new Map();      // foto del coche -> sus lonchas
+const LONCHAS_AUTO = new Map();      // foto del coche -> sus lonchas
 
 // la altura (en lonchas) del píxel (x, y) de un coche de medidas D (las de COCHES), con el morro hacia la derecha
 function alturaCoche(D, x, y) {
@@ -23,7 +23,7 @@ function colorLateral(D, capa, altura, r, g, b) {
 }
 // las lonchas de una foto de coche (de abajo arriba), hechas una vez y guardadas
 function lonchasCoche(foto, tipo) {
-  if (LONCHAS.has(foto)) return LONCHAS.get(foto);
+  if (LONCHAS_AUTO.has(foto)) return LONCHAS_AUTO.get(foto);
   const D = COCHES[tipo], W = foto.width, H = foto.height, px = foto.getContext('2d').getImageData(0, 0, W, H).data, capas = [];
   for (let capa = 1; capa <= 7; capa++) {
     const [c, g] = lienzoNuevo(W, H), img = g.createImageData(W, H); let hay = false;
@@ -36,6 +36,6 @@ function lonchasCoche(foto, tipo) {
     if (!hay) break;
     g.putImageData(img, 0, 0); capas.push(c);
   }
-  LONCHAS.set(foto, capas);
+  LONCHAS_AUTO.set(foto, capas);
   return capas;
 }

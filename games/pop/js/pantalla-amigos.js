@@ -67,9 +67,9 @@ function ppAmigosVigila() {
 const ppAmigosDia = () => new Date(typeof HORA !== 'undefined' ? HORA.ahora() : Date.now()).toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
 const ppAmLola = () => PP_AMIGOS_REGLAS.lola(ppAmigosDia(), SAVE.amigosLola || '');
 const ppAmLolaHay = () => { const l = ppAmLola(); return l.ok && l.disponible; };
-// abre el de hoy si cabe el corazón: suma el corazón y la ayuda, y guarda el día. Devuelve lo de las reglas ({ ok, ayuda } o { ok:false, error })
+// abre el de hoy si cabe el corazón (con infinitos, siempre): suma el corazón (si cabe) y la ayuda, y guarda el día. Devuelve lo de las reglas ({ ok, ayuda } o { ok:false, error })
 function ppAmLolaAbre() {
-  const r = PP_AMIGOS_REGLAS.lolaAbrir(ppAmigosDia(), SAVE.amigosLola || '', ppVidas(), PP_CFG.vida, ppInfinitas());
+  const r = PP_AMIGOS_REGLAS.lolaAbrir(ppAmigosDia(), SAVE.amigosLola || '', ppVidasPropias(), PP_CFG.vida, ppInfinitas());   // con infinitos se abre igual (tarea 410)
   if (!r.ok) return r;
   ppSumaVida(r.corazones); ppDaAyuda(r.ayuda, 1);
   SAVE.amigosLola = r.dia; ppGuarda();

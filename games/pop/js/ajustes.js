@@ -194,6 +194,13 @@ const PP_CFG = {
     superbomba: { cadaCofres: 8, escalones: [1000, 5000], rachas: [50, 100] },
     dobles: { cada: 3 },                         // BURBUJAS DOBLES (2 pops): uno de cada 3 trozos de 32x32, según la semilla de la raid
     jefe: { vida: 6000, vidaPrueba: 200 },        // la vida del jefe CEO (el doble que al principio) en la raid de la semana y en la de prueba
+    // la pelea contra el jefe (tarea 488, Pepins 30-11-2026; cifras de ejemplo para calibrar en la alfa; las de `debil` y `equipo` se copian en el servidor)
+    pelea: {
+      fases: [0.66, 0.33],                 // vida que le queda para pasar a fase 2 y a fase 3
+      ataques: { cadaMs: [12000, 9000, 6000], tipos: ['maletin', 'facturas', 'grito'], duraMs: { maletin: 2000, facturas: 3000, grito: 1200 }, facturas: 6 },
+      debil: { cadaMs: 20000, duraMs: 4000, margenMs: 2500, vale: 5 },
+      equipo: { ventanaMs: 10000, umbral: 50, dano: 300 },
+    },
   },
 };
 // Los mundos están en js/regiones/ y sus niveles y la curva de dificultad, en js/niveles.js (se generan solos).

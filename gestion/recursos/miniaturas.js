@@ -1,5 +1,5 @@
 // Fans Of · RECURSOS · miniatura de una tira de lonchas (galería local y pestaña Recursos de /gestion): en vez de la tira (una raya larga), la pila ya
-// montada, girada un poco y ampliada un número entero de veces, pintada con LONCHAS (lonchas.js, aquí al lado). La primera postura.
+// montada, girada un poco y ampliada un número entero de veces, pintada con LONCHAS (core/js/sistema/lonchas.js). La primera postura.
 // Guía: docs/guia/herramientas/galeria.md
 'use strict';
 const MINIATURAS = (() => {

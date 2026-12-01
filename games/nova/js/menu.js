@@ -42,6 +42,7 @@ function nvOpciones() {
   const banderas = nvEl('idioma-fl', undefined, 'span'); banderas.id = 'idioma-banderas';
   fila(tr('Idioma / Language'), tr('Automático: el del navegador. Al cambiarlo se recarga la página.'), banderas);
   if (window.filaCuenta) l.appendChild(window.filaCuenta);
+  const graf = nvFilaGraficos(); if (graf) l.appendChild(graf);   // graficos-ui.js: 2D o 3D (solo con el flag nova-3d)
   const news = nvEl('btn-ghost ol', tr('VER'), 'button'); news.onclick = nvNovedades;
   fila(tr('Novedades'), tr('Lo nuevo de cada versión.'), news);
   const borra = nvEl('btn-ghost ol nv-peligro', tr('BORRAR'), 'button');

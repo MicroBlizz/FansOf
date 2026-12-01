@@ -2,8 +2,8 @@
 // personalizado por mundo, así es muy soso»). De momento va por código, como el boceto que vio (sin la costura de puntos, que le
 // parecía muy fea): el borde, las casillas y las cajitas del color del mundo, un remate en el borde (hojitas, glaseado, olas…)
 // y tres de las cositas que flotan en ese mundo en las esquinas. Con el flag 'marcos-victoria', encima va el marco que pintó Yoshi para
-// ese mundo (img-liso/vm-<mundo>.png, Pepins los dio por buenos el 22-11-2026), montado por trozos (border-image): si la imagen no
-// carga, se queda el de código. El dibujo, en css/victoria-marco.css; el panel, en js/pantalla-victoria.js.
+// ese mundo (img-liso/vm-<mundo>.png, Pepins los dio por buenos el 22-11-2026), montado en un lienzo con los lados en vaivén (tarea 475,
+// js/victoria-marco-montaje.js): si la imagen no carga, se queda el de código. El dibujo, en css/victoria-marco.css; el panel, en js/pantalla-victoria.js.
 'use strict';
 const pvMarco = (c1, c2, remate, adornos) => Object.freeze({ c1, c2, remate, adornos: Object.freeze(adornos) });
 // por el fondo del mundo (PP_MUNDOS[m].fondo); los adornos son flotantes de ese mundo (PP_FLOTA_MUNDO, js/sprites.js)
@@ -19,6 +19,11 @@ const PP_VIC_MARCOS = Object.freeze({
   'fondo-sakura': pvMarco('#ffb0cf', '#e06a9a', 'petalos', ['f-farolillo', 'f-sakura', 'f-dango']),
   'fondo-espacio': pvMarco('#6f7cf0', '#3a44b8', 'estrellas', ['f-planeta', 'f-cohetito', 'f-luna']),
 });
+// el fondo del mundo del nivel `T` (PP_MUNDOS[m].fondo; null si no es un nivel de un mundo): con él se elige el fondo de la victoria
+function ppVicMundoFondo(T) {
+  const M = T && T.d && PP_MUNDOS[T.d.mundo];
+  return M ? M.fondo : null;
+}
 // el marco del nivel `T` (null si no es un nivel de un mundo: entonces el panel lleva el borde blanco de siempre)
 function ppVicMarcoDe(T) {
   const M = T && T.d && PP_MUNDOS[T.d.mundo];
@@ -31,6 +36,67 @@ function ppVicMarcoImg(T) {
   const M = T && T.d && PP_MUNDOS[T.d.mundo];
   return M && PP_VIC_MARCOS[M.fondo] ? 'img-liso/' + M.fondo.replace(/^fondo-/, 'vm-') + '.png' : null;
 }
+// el nombre del marco ('sakura' de img-liso/vm-sakura.png): con él se eligen sus cortes (js/victoria-marco-montaje.js)
+const ppVicMarcoNombre = src => (/vm-([a-z]+)\.png$/.exec(src) || [])[1] || '';
+const PP_VIC_MARCO_FUERA = 20;   // lo que el marco sobresale del panel por cada lado (px; el mismo que en css/victoria-marco.css)
+// un tramo de un lado, del derecho o en espejo. `o` dice el lado: dónde está su trozo en la imagen y dónde cae en el lienzo
+function ppVicMarcoTrozo(ctx, im, o, x, d, largo) {
+  const giro = x.espejo ? -1 : 1, ini = x.espejo ? d + largo : d;
+  ctx.save();
+  if (o.horizontal) {
+    ctx.translate(ini, o.fijoD); ctx.scale(giro, 1);
+    ctx.drawImage(im, o.s + x.de, o.fijoS, x.a - x.de, o.gS, 0, 0, largo, o.gD);
+  } else {
+    ctx.translate(o.fijoD, ini); ctx.scale(1, giro);
+    ctx.drawImage(im, o.fijoS, o.s + x.de, o.gS, x.a - x.de, 0, 0, o.gD, largo);
+  }
+  ctx.restore();
+}
+// un lado entero, tramo a tramo, de `o.d0` a `o.d0 + o.largo`. Cada unión cae en un píxel entero para que no quede una rayita
+function ppVicMarcoLado(ctx, im, lado, o) {
+  const total = lado.tramos.reduce((s, x) => s + (x.a - x.de), 0);
+  if (!(total > 0) || !(o.largo > 0)) return;
+  const f = o.largo / total;
+  let pos = 0;
+  for (const x of lado.tramos) {
+    const d1 = Math.round(o.d0 + pos * f);
+    pos += x.a - x.de;
+    const d2 = Math.round(o.d0 + pos * f);
+    if (d2 > d1) ppVicMarcoTrozo(ctx, im, o, x, d1, d2 - d1);
+  }
+}
+// el marco entero en el lienzo, para una caja de `ancho`×`alto` px de pantalla: las 4 esquinas tal cual y los 4 lados en vaivén
+// (PP_VIC_MONTAJE, js/victoria-marco-montaje.js); el centro no se pinta
+function ppVicMarcoDibuja(lienzo, im, nombre, ancho, alto, dpr) {
+  const W = Math.round(ancho * dpr), H = Math.round(alto * dpr), iw = im.naturalWidth, ih = im.naturalHeight;
+  const p = PP_VIC_MONTAJE.plan(nombre, iw, ih, ancho, alto), c = p.corte, e = p.escala * dpr;
+  const l = Math.round(c.l * e), r = Math.round(c.r * e), t = Math.round(c.t * e), b = Math.round(c.b * e);
+  lienzo.width = W; lienzo.height = H;
+  const ctx = lienzo.getContext('2d');
+  ctx.clearRect(0, 0, W, H);
+  ctx.drawImage(im, 0, 0, c.l, c.t, 0, 0, l, t);
+  ctx.drawImage(im, iw - c.r, 0, c.r, c.t, W - r, 0, r, t);
+  ctx.drawImage(im, 0, ih - c.b, c.l, c.b, 0, H - b, l, b);
+  ctx.drawImage(im, iw - c.r, ih - c.b, c.r, c.b, W - r, H - b, r, b);
+  const horizontal = { horizontal: true, s: c.l, d0: l, largo: W - l - r }, vertical = { horizontal: false, s: c.t, d0: t, largo: H - t - b };
+  ppVicMarcoLado(ctx, im, p.horizontal, { ...horizontal, fijoS: 0, gS: c.t, fijoD: 0, gD: t });
+  ppVicMarcoLado(ctx, im, p.horizontal, { ...horizontal, fijoS: ih - c.b, gS: c.b, fijoD: H - b, gD: b });
+  ppVicMarcoLado(ctx, im, p.vertical, { ...vertical, fijoS: 0, gS: c.l, fijoD: 0, gD: l });
+  ppVicMarcoLado(ctx, im, p.vertical, { ...vertical, fijoS: iw - c.r, gS: c.r, fijoD: W - r, gD: r });
+}
+// el lienzo a la medida del panel de ahora mismo (el panel cambia de alto cuando llegan los botones o la ventana se aprieta)
+function ppVicMarcoAjusta(panel, lienzo, im) {
+  const ancho = panel.clientWidth + 2 * PP_VIC_MARCO_FUERA, alto = panel.clientHeight + 2 * PP_VIC_MARCO_FUERA;
+  if (lienzo.dataset.medida === ancho + 'x' + alto) return;
+  lienzo.dataset.medida = ancho + 'x' + alto;
+  ppVicMarcoDibuja(lienzo, im, lienzo.dataset.marco, ancho, alto, window.devicePixelRatio || 1);
+}
+// vuelve a montar el marco cada vez que el panel cambia de tamaño, y deja de mirar cuando la ventana se cierra
+function ppVicMarcoSigue(panel, lienzo, im) {
+  if (typeof ResizeObserver !== 'function') return;
+  const ojo = new ResizeObserver(() => { if (panel.isConnected) ppVicMarcoAjusta(panel, lienzo, im); else ojo.disconnect(); });
+  ojo.observe(panel);
+}
 // el marco pintado sobre el panel, cuando la imagen ya ha cargado (si falla, se queda el de código, que ya está puesto)
 function ppVicMarcoPinta(panel, T) {
   const src = ppVicMarcosPintados() ? ppVicMarcoImg(T) : null;
@@ -38,9 +104,10 @@ function ppVicMarcoPinta(panel, T) {
   const im = new Image();
   im.onload = () => {
     if (!panel.isConnected) return;
-    const s = document.createElement('span');
-    s.className = 'pp-vic-marco-img'; s.style.borderImageSource = `url("${src}")`;
-    panel.appendChild(s); panel.classList.add('pp-vic-pintado');
+    const lienzo = document.createElement('canvas');
+    lienzo.className = 'pp-vic-marco-img'; lienzo.dataset.marco = ppVicMarcoNombre(src);
+    panel.appendChild(lienzo); panel.classList.add('pp-vic-pintado');
+    ppVicMarcoAjusta(panel, lienzo, im); ppVicMarcoSigue(panel, lienzo, im);
     ppVicEncaja(panel.parentElement);   // el panel deja sitio a la banda: que la ventana siga cabiendo (js/victoria-panel.js)
   };
   im.src = src;

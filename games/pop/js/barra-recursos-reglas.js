@@ -44,8 +44,9 @@ const PP_BARRA_REGLAS = Object.freeze((() => {
     return Object.freeze({ ancho, alto: M.alto, esc, piezas: Object.freeze(piezas) });
   }
 
-  // el reloj del siguiente corazón: solo si falta alguno y no hay corazones infinitos
-  const conReloj = (vidas, max, infinitas) => !infinitas && vidas < max;
+  // la etiqueta que cuelga bajo los corazones: 'infinitas' (el tiempo que les queda, tarea 410), 'corazon' (el reloj del
+  // siguiente, si falta alguno) o null (ninguna)
+  const etiqueta = (vidas, max, infinitas) => (infinitas === true ? 'infinitas' : vidas < max ? 'corazon' : null);
   // la pausa baja a la segunda fila en un nivel normal (la barra ocupa la de arriba entera); en los duelos sigue arriba
   const pausaBaja = (pantalla, duelo) => pantalla === 'sala' && !duelo;
   // el nombre del mundo y la estrella del camino, centrados juntos en `centro`: { xNombre, xChip } (el nombre, centrado en xNombre)
@@ -53,5 +54,5 @@ const PP_BARRA_REGLAS = Object.freeze((() => {
     const total = anchoNombre + hueco + anchoChip, x0 = centro - total / 2;
     return Object.freeze({ xNombre: x0 + anchoNombre / 2, xChip: x0 + anchoNombre + hueco });
   }
-  return { GRUPOS, MEDIDAS, grupos, cifra, medidas, conReloj, pausaBaja, nombreConEstrella };
+  return { GRUPOS, MEDIDAS, grupos, cifra, medidas, etiqueta, pausaBaja, nombreConEstrella };
 })());

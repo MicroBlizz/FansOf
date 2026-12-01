@@ -74,7 +74,7 @@ function nvEnemigos(S, dt) {
 }
 function nvEnemigoActua(S, e, dt) {
   const n = S.nave, dx = n.x - e.x, dy = n.y - e.y, dist = Math.hypot(dx, dy) || 1, ux = dx / dist, uy = dy / dist;
-  e.vis = nvEnPantalla(S, e.x, e.y) && !nvHabOculto(S);   // fuera de la pantalla (o con Fuera del radar) no dispara
+  e.vis = nvDisparable(S, e.x, e.y) && !nvHabOculto(S);   // sin nova-3d, fuera de la pantalla no dispara; siempre, con Fuera del radar tampoco
   if (e.d.nido) return nvNidoEscupe(S, e, dt, ux, uy, dist);   // el nido no se mueve y escupe si te acercas
   if (e.d.pasivo) return;   // las rocas solo estorban: se rompen a tiros
   if (dist > (e.errante ? 900 : 2600) && !e.d.jefe && !e.d.capitan) return nvEnemigoLejos(e, dt);   // lejos: dormido o a lo suyo
@@ -113,7 +113,7 @@ function nvSaltoEntra(S, tipo, rango, f, alLlegar) {
   const n = S.nave, [hw, hh] = nvMediaPantalla(S), a = Math.random() * 6.283, ca = Math.cos(a), sa = Math.sin(a);
   const borde = Math.min(hw / Math.abs(ca || 1e-6), hh / Math.abs(sa || 1e-6));   // distancia al borde de la pantalla en esa dirección
   const x = n.x + ca * borde * f, y = n.y + sa * borde * f;
-  const lejos = Math.hypot(hw, hh) * 1.6;
+  const base = Math.hypot(hw, hh) * 1.6, lejos = nvModo3d() ? NV.Camara.lejosSalto(hw, hh, borde * f, base) : base;   // con nova-3d el salto parte de fuera de todas las vistas
   S.saltos.push({ tipo, rango, x0: x + ca * lejos, y0: y + sa * lejos, x, y, ang: a + Math.PI, t: 0, alLlegar });
 }
 function nvSaltos(S, dt) {

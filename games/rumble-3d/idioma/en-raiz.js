@@ -1,6 +1,9 @@
 // Fans Of · Inglés de la ficha del boceto 3D en la biblioteca de la página de la raíz (va aquí y no en core/idioma para no tocar core).
 'use strict';
 IDIOMA.add({
+  // 0.2.8
+  "<b>MEJORAS POR DENTRO</b>: la niebla de la pantalla de carga cambia con la estación del año.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: the fog on the loading screen now changes with the season.",
+  "Microblizz ha sacado la niebla de temporada y Phony ha vuelto a ponerse la bufanda en pleno verano.": "Microblizz brought out the seasonal fog and Phony put his scarf back on in midsummer.",
   // 0.2.7
   "<b>MEJORAS POR DENTRO</b>: la pantalla de carga se cubre de niebla nevada en invierno.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: the loading screen gets a snowy fog in winter.",
   "Microblizz ha sacudido la niebla y Phony se ha hecho un muñeco de nieve sin pedir permiso.": "Microblizz shook out the fog and Phony built himself a snowman without asking.",

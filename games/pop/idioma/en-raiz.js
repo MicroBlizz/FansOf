@@ -1,6 +1,9 @@
 // Fans Of · Inglés de la ficha de Fans of Pop en la biblioteca de la página de la raíz y de sus notas de versión.
 'use strict';
 IDIOMA.add({
+  // 0.6.10
+  "<b>MEJORAS POR DENTRO</b>: la niebla de la pantalla de carga cambia con la estación del año.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: the fog on the loading screen now changes with the season.",
+  "Microblizz ha sacado la niebla de temporada y Phony ha vuelto a ponerse la bufanda en pleno verano.": "Microblizz brought out the seasonal fog and Phony put his scarf back on in midsummer.",
   // 0.6.9
   "<b>MEJORAS POR DENTRO</b>: pequeños retoques por dentro para que Pop vaya más fino.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: small tweaks under the hood to keep Pop running smoothly.",
   "Microblizz ha engrasado las burbujas y Phony se ha resbalado en una.": "Microblizz oiled the bubbles and Phony slipped on one.",

@@ -29,8 +29,8 @@ function nvArmasEnemigo(tipo, rango) {
   }
   return lista;
 }
-// Alcance de un arma enemiga: sale del tamaño de la pantalla, no de la nave.
-function nvAlcE(S, w) { return nvMediaPantalla(S)[0] * Math.min(0.97, NV_ARMA_E[w.portador].fr * NV_TAM_E[w.tam].fr); }
+// Alcance de un arma enemiga: sale de la cámara de referencia (cifra fija, no cambia con la de dibujo), no de la nave.
+function nvAlcE(S, w) { return nvMediaRef(S)[0] * Math.min(0.97, NV_ARMA_E[w.portador].fr * NV_TAM_E[w.tam].fr); }
 function nvAlcMaxE(S, e) { return e.armas.reduce((m, w) => Math.max(m, nvAlcE(S, w)), 0); }
 
 // Un disparo de un arma enemiga contra tu nave desde su anclaje.
@@ -88,7 +88,7 @@ function nvMisilCerca(S, w, dx, dy, arco, grados, alc) {
   if (w.carga !== 'cinetica') return null;
   let mejor = alc * alc, m = null;
   for (const b of S.eproy) {
-    if (!b.misil || b.muerto || !nvEnPantalla(S, b.x, b.y)) continue;
+    if (!b.misil || b.muerto || !nvDisparable(S, b.x, b.y)) continue;
     const vx = b.x - w.x, vy = b.y - w.y, d2 = vx * vx + vy * vy;
     if (d2 > mejor) continue;
     if (grados < 360) { const dot = (vx * dx + vy * dy) / Math.sqrt(d2 || 1); if (Math.acos(Math.max(-1, Math.min(1, dot))) > arco) continue; }

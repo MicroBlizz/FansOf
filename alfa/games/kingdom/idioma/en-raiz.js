@@ -1,6 +1,9 @@
 // Fans Of · Inglés de la ficha de Fans of Kingdom en la biblioteca de la página de la raíz y de sus notas de versión.
 'use strict';
 IDIOMA.add({
+  // 0.1.9
+  "<b>MEJORAS POR DENTRO</b>: la portada en inglés ya no se queda solo con el fondo la primera vez que entras.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: the English home screen no longer shows only the background the first time you visit.",
+  "Microblizz ha subido el telón y Phony ya no se queda solo entre bambalinas.": "Microblizz raised the curtain and Phony is no longer left alone backstage.",
   // 0.1.8
   "<b>MEJORAS POR DENTRO</b>: la niebla de la pantalla de carga cambia con la estación del año.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: the fog on the loading screen now changes with the season.",
   "Microblizz ha sacado la niebla de temporada y Phony ha vuelto a ponerse la bufanda en pleno verano.": "Microblizz brought out the seasonal fog and Phony put his scarf back on in midsummer.",

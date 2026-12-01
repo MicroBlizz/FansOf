@@ -1,6 +1,9 @@
 // Fans Of · Inglés de las notas de novedades de tacticas (las carga la portada al abrir su ficha o Todas las novedades, ADR 261) · parte 1 de 2 (partido para que ningún archivo pase de 25 KB).
 'use strict';
 IDIOMA.add({
+  // 0.1.81
+  "<b>MEJORAS POR DENTRO</b>: hemos hecho limpieza en los sistemas internos para que todo vaya más ligero.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: we tidied up the internal systems so everything runs lighter.",
+  "Microblizz ha barrido los interruptores viejos y Phony sigue buscando dónde se enciende la luz.": "Microblizz swept away the old switches and Phony is still looking for where to turn on the light.",
   // 0.1.80
   "<b>MEJORAS POR DENTRO</b>: la portada en inglés ya no se queda solo con el fondo la primera vez que entras.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: the English home screen no longer shows only the background the first time you visit.",
   "Microblizz ha subido el telón y Phony ya no se queda solo entre bambalinas.": "Microblizz raised the curtain and Phony is no longer left alone backstage.",

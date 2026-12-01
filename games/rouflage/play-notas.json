@@ -220,5 +220,11 @@
     "fr-FR": "Nouveautés : améliorations internes : le brouillard de l'écran de chargement change avec la saison.\n\nMicroblizz a sorti le brouillard de saison et Phony a remis son écharpe en plein été.",
     "de-DE": "Neu: Verbesserungen im Inneren: Der Nebel auf dem Ladebildschirm wechselt mit der Jahreszeit.\n\nMicroblizz hat den Saisonnebel hervorgeholt und Phony hat mitten im Sommer wieder den Schal angezogen.",
     "it-IT": "Novità: miglioramenti interni: la nebbia della schermata di caricamento cambia con la stagione.\n\nMicroblizz ha tirato fuori la nebbia di stagione e Phony si è rimesso la sciarpa in piena estate."
+  },
+  "0.2.90": {
+    "pt-BR": "Novidades: melhorias internas: a página inicial em inglês não fica mais só com o fundo na primeira vez.\n\nA Microblizz levantou a cortina e o Phony não fica mais sozinho nos bastidores.",
+    "fr-FR": "Nouveautés : améliorations internes : l'accueil en anglais ne reste plus seulement sur le fond la première fois.\n\nMicroblizz a levé le rideau et Phony ne reste plus seul en coulisses.",
+    "de-DE": "Neu: Verbesserungen im Inneren: Die englische Startseite zeigt beim ersten Besuch nicht mehr nur den Hintergrund.\n\nMicroblizz hat den Vorhang gehoben und Phony bleibt nicht mehr allein hinter der Bühne.",
+    "it-IT": "Novità: miglioramenti interni: la home in inglese non resta più solo con lo sfondo la prima volta.\n\nMicroblizz ha alzato il sipario e Phony non resta più solo dietro le quinte."
   }
 }

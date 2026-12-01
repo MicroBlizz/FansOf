@@ -31,12 +31,15 @@
     }
     // En otro idioma, la página espera tapada a que se traduzca lo que ya hay (después se traduce también lo que el juego escriba). Si la splash
     // está puesta, ella ya tapa: no hace falta el velo, solo traducir al cargar (antes de que la splash se vaya: se va en el siguiente cuadro).
-    // tapada: ¿la splash ya tapa? · alCargar: cuando ha cargado todo · traduce: traducir la pantalla · espera: como setTimeout
-    function velo({ tapada, alCargar, traduce, espera }) {
+    // Sin splash (la portada, Lore), el velo se quita en cuanto ha corrido el código (los diccionarios), sin esperar a las imágenes: con
+    // ellas, la primera visita sin caché dejaba la portada en el fondo hasta el tope (ADR 259).
+    // tapada: ¿la splash ya tapa? · alCargar: cuando ha cargado todo · alCodigo: cuando ha corrido todo el código · traduce: traducir la pantalla ·
+    // espera: como setTimeout
+    function velo({ tapada, alCargar, alCodigo, traduce, espera }) {
       const v = documento.createElement('style'); v.textContent = 'body { visibility: hidden !important; }';
       if (!tapada) documento.head.appendChild(v);
-      const listo = () => { traduce(); v.remove(); };
-      alCargar(listo);
+      const listo = () => { v.remove(); traduce(); };   // primero se destapa: si traducir falla, la página se ve (en español)
+      (tapada ? alCargar : alCodigo)(listo);
       if (!tapada) espera(() => { if (v.isConnected) listo(); }, VELO_MAX_MS);
     }
 

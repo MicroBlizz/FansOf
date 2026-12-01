@@ -13,6 +13,9 @@ const PUERTA_CARGA = (() => {
   const sePuedeAbrir = ({ pedidas, hechas, cerrada }) => !!cerrada && hechas >= pedidas;
   // ¿ha cargado todo? El load de la ventana, todo el código ya pedido (todoCodigo) y ninguno pendiente.
   const acabada = ({ ventana, todoCodigo, pendientes }) => !!ventana && !!todoCodigo && pendientes <= 0;
+  // ¿ha corrido ya todo el código? La página leída entera (dom) y todo el código pedido ya ejecutado, sin esperar al load de la ventana
+  // (las imágenes): es lo que le basta al velo de idioma de una página sin splash para traducir y destaparse (ADR 259).
+  const codigoCorrido = ({ dom, todoCodigo, pendientes }) => !!dom && !!todoCodigo && pendientes <= 0;
   // ¿hay que esperar a esta cara de letra? Solo a las que traen la letra latina básica (U+0-FF) o no dicen rango: las fuentes de Google
   // traen también cirílico, griego o devanagari, que no usamos y pesan.
   const caraLatina = rango => !rango || /(^|,)\s*U\+0+-(0*FF|10FFFF)\s*(,|$)/i.test(String(rango));
@@ -20,8 +23,8 @@ const PUERTA_CARGA = (() => {
   const corre = lista => { while (lista.length) { const fn = lista.shift(); try { fn(); } catch (e) { setTimeout(() => { throw e; }); } } };
 
   const estado = { pedidas: 0, hechas: 0, cerrada: false, abierta: false, letra: false };
-  const fin = { ventana: false, todoCodigo: false, pendientes: 0, hecho: false };
-  const esperan = [], alAcabar = [];
+  const fin = { ventana: false, dom: false, todoCodigo: false, pendientes: 0, hecho: false, corrido: false };
+  const esperan = [], alAcabar = [], alCorrer = [];
   let avisos = { llega() {}, falla() {}, cargada() {} }, velo = false;
   const hayDom = typeof document !== 'undefined';
   const conPreload = (() => { try { return hayDom && document.createElement('link').relList.supports('preload'); } catch (e) { return false; } })();
@@ -62,8 +65,12 @@ const PUERTA_CARGA = (() => {
   function codigoPide() { fin.pendientes++; }
   function codigoHecho() { fin.pendientes--; mira(); }
   function todoPedido() { fin.todoCodigo = true; estado.cerrada = true; intenta(); mira(); }
-  function mira() { if (fin.hecho || !acabada(fin)) return; fin.hecho = true; avisos.cargada(); corre(alAcabar); }
-  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => { fin.ventana = true; mira(); }, { once: true });
+  function mira() {
+    if (!fin.corrido && codigoCorrido(fin)) { fin.corrido = true; corre(alCorrer); }
+    if (fin.hecho || !acabada(fin)) return; fin.hecho = true; avisos.cargada(); corre(alAcabar);
+  }
+  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', () => { fin.ventana = fin.dom = true; mira(); }, { once: true });
+  if (hayDom) { if (document.readyState !== 'loading') fin.dom = true; else document.addEventListener('DOMContentLoaded', () => { fin.dom = true; mira(); }, { once: true }); }
 
   return {
     hoja, carga, falla, codigoPide, codigoHecho, todoPedido,
@@ -72,8 +79,10 @@ const PUERTA_CARGA = (() => {
     alAbrir(fn) { if (estado.abierta) fn(); else esperan.push(fn); },
     // fn corre cuando ha cargado todo (si ya cargó, en el siguiente turno)
     alCargar(fn) { if (fin.hecho) setTimeout(fn, 0); else alAcabar.push(fn); },
+    // fn corre cuando ha corrido todo el código pedido y la página está leída, sin esperar a sus imágenes (si ya pasó, en el siguiente turno)
+    alCodigo(fn) { if (fin.corrido) setTimeout(fn, 0); else alCorrer.push(fn); },
     get abierta() { return estado.abierta; },
-    sePuedeAbrir, acabada, caraLatina, LETRA_MAX_MS,
+    sePuedeAbrir, acabada, codigoCorrido, caraLatina, LETRA_MAX_MS,
   };
 })();
 if (typeof module !== 'undefined') module.exports = PUERTA_CARGA;

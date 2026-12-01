@@ -13,6 +13,7 @@ const PP_PVP_ESPERA = 25;   // segundos buscando rival antes de jugar contra el 
 const PP_PVP_PERFIL_SRV = PP_PVP_PERFIL.crea({ rpc: (nombre, cuerpo) => CUENTA.rpc(nombre, cuerpo), cat: PP_MI.cat });
 /* ---------- el menú de duelos ---------- */
 function ppVentanaDuelos() {
+  if (PP_CARGA.espera(['fondos'], ppVentanaDuelos)) return;   // el VS lleva el panel de perfil de cada uno, con un fondo de cualquier mundo (js/carga-dibujos.js)
   const t = ppAbre(`<h2>${tr('Duelos')}</h2><p class="pp-sub">${tr('Por turnos, pop en una fila. ¡Pierde quien haga la última!')}</p>`);
   const col = document.createElement('div'); col.className = 'pp-columna'; t.appendChild(col);
   col.appendChild(ppBoton(tr('CONTRA EL CEO'), 'pp-btn', () => { ppCierra(); ppNuevoDuelo(); }));
@@ -73,6 +74,7 @@ function ppPvpPideCodigo() {
   setTimeout(() => { const i = $pp('#pp-pvp-codigo'); if (i) i.focus(); }, 50);
 }
 function ppPvpEntraCodigo(codigo) {
+  if (PP_CARGA.espera(['fondos'], () => ppPvpEntraCodigo(codigo))) return;
   if (SALAS.codigoUrl()) SALAS.quitaCodigoUrl();
   if (!ppPvpPuede()) return;
   ppPvpLimpia();

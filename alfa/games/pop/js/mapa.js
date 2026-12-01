@@ -135,9 +135,9 @@ function ppPintaMapa(c, t) {
   // el nombre del mundo con la estrella al lado (tarea #373: sube de la barra de abajo)
   PP_MAPA.estrella = ppBarraNombreMundo(c, tr(M.nombre) + (pes ? ' · ' + tr('Pesadilla') : dif ? ' · ' + tr('Difícil') : ''), 94, pes ? '#8a1020' : dif ? '#3a3a9a' : '#c43a84', P.estrellas);
   PP_BOTONES_MAPA.push({ x: 270, y: 66, r: 48, f: () => ppPresentaMundo(m) });   // radio 48: solo la tarjeta del título, sin pisar el selector de dificultad. Tocar el título vuelve a enseñar la presentación del mundo (tarea #272)
-  if (m > 0) { ppFlecha(c, 126, 66, -1); PP_BOTONES_MAPA.push({ x: 126, y: 66, r: 36, f: () => ppMapaVer(m - 1, false) }); }
+  if (m > 0) { ppFlecha(c, 126, 66, -1); PP_BOTONES_MAPA.push({ x: 126, y: 66, r: 36, f: () => PP_CARGA.cuando(PP_CARGA.deMundo(m - 1), () => ppMapaVer(m - 1, false)) }); }   // con los dibujos del otro mundo (js/carga-dibujos.js)
   // las flechas, a los lados del título (la esquina derecha queda libre: el camino ya no tiene pausa, tarea #272)
-  if (m < actual) { ppFlecha(c, 414, 66, 1); PP_BOTONES_MAPA.push({ x: 414, y: 66, r: 36, f: () => ppMapaVer(m + 1, false) }); }
+  if (m < actual) { ppFlecha(c, 414, 66, 1); PP_BOTONES_MAPA.push({ x: 414, y: 66, r: 36, f: () => PP_CARGA.cuando(PP_CARGA.deMundo(m + 1), () => ppMapaVer(m + 1, false)) }); }
   ppAvisoFlechas(c, m, t);   // un «!» en la flecha que lleva a un jefe pendiente
   // el selector FÁCIL · DIFÍCIL · PESADILLA (Daniel, 31-10-2026): cada modo sale cuando se abre; el que está cerrado, con candado gris
   if (ppDifAbierto(m)) {
@@ -192,5 +192,5 @@ function ppMapaArriba() {
   // la burbuja más cercana al dedo (con la ficha también están las cerradas, y sus círculos se pisan con los vecinos)
   let cerca = null, dist = Infinity;
   for (const nd of PP_NODOS_MAPA) { const dd = Math.hypot(q.x - nd.x, q.y - nd.y); if (dd <= nd.r && dd < dist) { cerca = nd; dist = dd; } }
-  if (cerca) PP_FICHA.toca(cerca);   // su ficha, o directo sin el flag (js/ficha-nivel.js)
+  if (cerca) PP_CARGA.cuando(PP_CARGA.deMundo(ppMundoDe(cerca.g)[0]), () => PP_FICHA.toca(cerca));   // con los dibujos de su mundo (js/carga-dibujos.js); luego su ficha, o directo sin el flag (js/ficha-nivel.js)
 }

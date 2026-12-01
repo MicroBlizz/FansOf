@@ -83,6 +83,7 @@ function ppPerfilToca(tipo, id) {
 }
 /* ---------- la ventana ---------- */
 function ppVentanaPerfil(tab) {
+  if (PP_CARGA.espera(['fondos'], () => ppVentanaPerfil(tab))) return;   // el panel lleva un fondo de cualquier mundo (js/carga-dibujos.js)
   if (tab) { PP_PF.tab = tab; PP_PF.aviso = ''; }
   const antes = ppPfAbierta() && !tab && $pp('.pp-pf-lista') ? $pp('.pp-pf-lista').scrollTop : 0;
   PP_PF.compra = null; PP_MI.pideNombre();

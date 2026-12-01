@@ -1,8 +1,8 @@
 {
- "build": 1618,
- "hash": "ebbfa3a",
- "fecha": "2026-12-01T12:25:58Z",
- "mensaje": "Docs: el ADR del resumen de novedades pasa a 261 (el 260 ya era de la tarea 491)",
+ "build": 1619,
+ "hash": "6b710ba",
+ "fecha": "2026-12-01T12:38:01Z",
+ "mensaje": "Pop: el ADR de los dibujos en dos tandas pasa a 262 (el 261 ya es del resumen de novedades) (tarea 153)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.5",

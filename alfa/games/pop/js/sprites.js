@@ -27,6 +27,8 @@ const PP_FLOTA_NUEVOS = [...new Set(Object.values(PP_FLOTA_MUNDO).flat())].filte
 // La suricata, el pez globo, la mariposa y el caballito de mar (sin boca, 25-11-2026), con la versión repetida que se eligió: los 20.
 // Solo salen con el flag `companeros` abierto; con él cerrado se cargan pero no se ven en ningún sitio
 const PP_ANIMALES_CON_DIBUJO = Object.freeze(['ardilla', 'castor', 'capibara', 'pinguino', 'pato', 'cangrejo', 'osito', 'mariquita', 'zorro', 'suricata', 'mapache', 'pulpito', 'mariposa', 'luciernaga', 'erizo', 'huron', 'pezglobo', 'caballito', 'panda', 'mechavaca']);
+// el arte del perfil de jugador: adornos de los marcos, pegatinas y entradas (tarea #41, js/perfil-catalogo.js); va en la primera tanda (js/carga-dibujos.js)
+const PP_IMG_PERFIL = Object.freeze(['marco', 'pegatina', 'entrada'].flatMap(t => PP_PERFIL_CAT[t].map(d => d.img).filter(Boolean)));
 const PP_LISTA_IMG = [...PP_FLOTANTES, ...PP_FLOTA_NUEVOS, ...Object.keys(PP_SLIMES).map(k => 'sl-' + k), ...PP_ANIMALES_CON_DIBUJO.map(k => 'sl-' + k), 'fondo-jardin', 'fondo-pasteleria', 'fondo-heladeria', 'fondo-playa', 'fondo-feria', 'fondo-nubes', 'fondo-bosque', 'fondo-mar', 'fondo-sakura', 'fondo-espacio', 'i-cohete', 'i-burbujas', 'i-petalo', 'fondo-jefe', 'tablero', 'i-copo', 'i-concha', 'i-cereza', 'i-martillo', 'i-bomba', 'i-superbomba', 'i-feria', 'fe-fondo', 'fe-globo-rosa', 'fe-globo-menta', 'fe-globo-amarillo', 'fe-globo-celeste', 'fe-globo-naranja', 'fe-ticket', 'i-toques3', 'i-deshacer', 'i-pista', 'i-red', 'i-hucha', 'i-infinito', 'i-pase', 'i-racha', 'i-regalo', 'i-vida', 'i-mano', 'i-estrella', 'i-moneda', 'i-cofre', 'i-perla', 'i-perlas', 'logo-pop',
   ...['rosa', 'melocoton', 'amarillo', 'menta', 'cielo', 'azul'].flatMap(k => ['b-' + k + '-arriba', 'b-' + k + '-abajo', 'b-' + k + '-doble']),
   // las burbujas de macaron de la Pastelería (tarea #110, tras el flag estilo-mundo; herramientas/comfyui/pop/macaron.py)
@@ -35,15 +37,16 @@ const PP_LISTA_IMG = [...PP_FLOTANTES, ...PP_FLOTA_NUEVOS, ...Object.keys(PP_SLI
   ...['rosa', 'melocoton', 'amarillo', 'menta', 'cielo', 'azul'].flatMap(k => ['bm-helado-' + k + '-arriba', 'bm-helado-' + k + '-abajo']),
   // el botón de silicona del Jardín, la muestra de las caritas variadas (tarea #110; herramientas/comfyui/pop/boton.py)
   ...['rosa', 'melocoton', 'amarillo', 'menta', 'cielo', 'azul'].flatMap(k => ['bm-boton-' + k + '-arriba', 'bm-boton-' + k + '-abajo']),
-  // el arte del perfil de jugador: adornos de los marcos, pegatinas y entradas (tarea #41, js/perfil-catalogo.js)
-  ...['marco', 'pegatina', 'entrada'].flatMap(t => PP_PERFIL_CAT[t].map(d => d.img).filter(Boolean))];
-// devuelve una promesa que se cumple cuando han llegado todos, con la lista de los que no llegaron ni al segundo intento (vacía si todo
-// fue bien). La splash de core no se va hasta entonces (NUCLEO.listo en principal.js), sin tope de tiempo: así no se ven los dibujos de
-// repuesto del primer boceto (Daniel, 31-10-2026; tarea #130). `nueva` crea cada imagen (los tests pasan una de mentira).
-function ppCargaImagenes(nueva = () => new Image()) {
+  // el arte del perfil de jugador
+  ...PP_IMG_PERFIL];
+// devuelve una promesa que se cumple cuando han llegado todos los de `lista` (por defecto, todos), con la lista de los que no llegaron ni al
+// segundo intento (vacía si todo fue bien). Quien la espera es js/carga-dibujos.js: la splash de core no se va hasta que llega la primera
+// tanda (NUCLEO.listo en principal.js), sin tope de tiempo, así no se ven los dibujos de repuesto del primer boceto (Daniel, 31-10-2026;
+// tarea #130). `nueva` crea cada imagen (los tests pasan una de mentira).
+function ppCargaImagenes(nueva = () => new Image(), lista = PP_LISTA_IMG) {
   const v = typeof VERSION !== 'undefined' ? VERSION : '0';
   const una = k => ppCargaUna(k, (PP_LISO ? 'img-liso/' : 'img/') + k + '.png?v=' + v, nueva);
-  return Promise.all(PP_LISTA_IMG.map(una)).then(llegados => PP_LISTA_IMG.filter((k, i) => !llegados[i]));
+  return Promise.all(lista.map(una)).then(llegados => lista.filter((k, i) => !llegados[i]));
 }
 // un dibujo: si falla se pide una vez más al cabo de 1 s (en el móvil a veces se corta la red un momento) y se cumple con true si llegó, false si no
 function ppCargaUna(k, src, nueva, intento = 1) {

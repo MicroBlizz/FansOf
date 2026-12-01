@@ -37,6 +37,7 @@ function ppCorazonSeguir(v) {
 function ppCorazonVentanaEnlace(codigo, q) {
   const caso = PP_CORAZONES_REGLAS.caso(q), v = PP_CORAZONES_VISTA.enlace(caso, SAVE.mejor);
   const nombre = q.ok ? q.nombre : null;
+  if (q.ok && PP_CARGA.espera(['fondos'], () => ppCorazonVentanaEnlace(codigo, q))) return;   // su panel de perfil lleva un fondo de cualquier mundo (js/carga-dibujos.js)
   const t = ppAbre('<h2></h2><p class="pp-sub" id="pp-cz-aviso"></p>');
   t.firstChild.textContent = ppCorazonTitulo(nombre, caso);
   if (q.ok) t.insertBefore(ppCorazonPanel(q.perfil, nombre), t.lastChild);

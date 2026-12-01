@@ -66,9 +66,16 @@ function ppEmpieza(seguir) {
   if (PP_PRIMEROS.directo(ppPrimeros()) && ppVidas() > 0) { ppEntra(); return; }   // partida nueva: JUGAR entra directo en el nivel 1 (tarea #140)
   ppIrA('mapa');
 }
+// el mundo cuyos dibujos pinta la pantalla de ahora (null si no es de un mundo): lo que mira PP_CARGA.vigila
+function ppMundoEnPantalla() {
+  const p = PP_PANT.actual;
+  if (p === 'sala' && PP_P && PP_P.T && PP_P.T.d) return PP_P.T.d.mundo;
+  if (p === 'mapa') return PP_MAPA.m;
+  return p === 'memoria' && PP_MEM ? PP_MEM.mundo : null;
+}
 function ppArranque() {
   const salio = ppRevisaDentro();   // si se cerró el juego a media partida (después de tocar), se pierde ese corazón
-  const imagenes = ppCargaImagenes();
+  const imagenes = PP_CARGA.arranca();   // la primera tanda de dibujos, que ya va en marcha desde js/carga-dibujos.js; la segunda sigue por detrás (tarea 153)
   ppAjusta();
   window.addEventListener('resize', ppAjusta);
   if (typeof hook === 'function') hook('ahorro', ppAjusta);   // «Ahorro de batería» en caliente: el lienzo se rehace con su densidad
@@ -95,9 +102,10 @@ function ppArranque() {
   ppAmigosEnlaceArranca();   // un enlace de amigo (?amigo=, js/pantalla-amigos-regalos.js)
   PP_RAID_CAMINO.enlaceArranca();   // un enlace de la raid (?raid=1, js/raid/adaptadores/camino.js)
   ppIrA('titulo');
-  // la portada sale cuando han llegado todos los dibujos, sin tope de tiempo: hasta entonces la tapa la splash de core (esperaListo en
-  // index.html, ADR 091), y así no asoman los de repuesto del primer boceto. Si alguno no llega ni al segundo intento, la splash se queda
-  // con «No se ha podido cargar» y su botón «Reintentar» (tarea #130)
+  // la portada sale cuando ha llegado la primera tanda de dibujos (portada, camino y el mundo del jugador), sin tope de tiempo: hasta entonces
+  // la tapa la splash de core (esperaListo en index.html, ADR 091), y así no asoman los de repuesto del primer boceto. Si alguno no llega ni
+  // al segundo intento, la splash se queda con «No se ha podido cargar» y su botón «Reintentar» (tarea #130). El resto de dibujos llega por
+  // detrás y quien los necesita espera con su aviso (ADR 262)
   PP_ESCENARIO.style.visibility = 'hidden';
   imagenes.then(faltan => {
     PP_ESCENARIO.style.visibility = ''; const carga = $pp('#carga'); if (carga) carga.remove();
@@ -106,6 +114,7 @@ function ppArranque() {
     else if (faltan.length && typeof SPLASH !== 'undefined') SPLASH.falla('pop/img-liso/' + faltan[0] + '.png');
   });
   requestAnimationFrame(ppFotograma);
+  setInterval(() => PP_CARGA.vigila(ppMundoEnPantalla()), 200);   // la red de js/carga-dibujos.js: un mundo sin sus dibujos no se enseña
   setInterval(() => { if (PP_PANT.actual === 'mapa' && $pp('#pp-modal').hidden) { ppPintaLateral(); ppPintaCaminoAyudas(); } }, 1000);   // los relojes de las ofertas y cuántas ayudas tienes
   setInterval(ppBuzonVigila, 5000);   // el buzón de corazones de los amigos: al llegar al camino y cada minuto (js/pantalla-buzon.js)
   setInterval(ppAmigosVigila, 5000);   // la pestaña Amigos: en la portada o el camino, al llegar y cada 45 s (js/pantalla-amigos.js)

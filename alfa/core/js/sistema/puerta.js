@@ -7,6 +7,7 @@
 'use strict';
 const PUERTA_CARGA = (() => {
   const LETRA_MAX_MS = 5000;   // la letra que no llega en 5 s no retiene más el juego: sale con la de repuesto (antes de esto nunca lo retenía)
+  const PAUSAS_REINTENTO_MS = [500, 1500];   // un archivo que falla se pide otra vez tras cada pausa (un 503 suelto de Pages) antes de dar error
   const VELO_MAX_MS = 10000;   // sin splash, el velo no tapa más de 10 s pase lo que pase (una hoja colgada no deja la página en blanco)
 
   // ¿se puede abrir? Cuando ya no se pedirán más hojas (cerrada: el juego ya dio su lista) y todas han llegado o fallado.
@@ -19,6 +20,8 @@ const PUERTA_CARGA = (() => {
   // ¿hay que esperar a esta cara de letra? Solo a las que traen la letra latina básica (U+0-FF) o no dicen rango: las fuentes de Google
   // traen también cirílico, griego o devanagari, que no usamos y pesan.
   const caraLatina = rango => !rango || /(^|,)\s*U\+0+-(0*FF|10FFFF)\s*(,|$)/i.test(String(rango));
+  // la URL del reintento n: distinta de la anterior, para que no salga de la caché con el fallo
+  const conReintento = (url, n) => url + (String(url).includes('?') ? '&' : '?') + 'reintento=' + n;
   // corre cada función de la lista, en orden; un fallo no para a las demás (sale a la consola y a errores.js)
   const corre = lista => { while (lista.length) { const fn = lista.shift(); try { fn(); } catch (e) { setTimeout(() => { throw e; }); } } };
 
@@ -38,13 +41,28 @@ const PUERTA_CARGA = (() => {
   function hoja(href, opcional = false) {
     estado.pedidas++;
     if (!velo && !conSplash()) { document.write('<style id="puerta-velo">body{visibility:hidden!important}</style>'); velo = true; setTimeout(quitaVelo, VELO_MAX_MS); }
-    const ev = 'onload="PUERTA_CARGA.carga(this)" onerror="PUERTA_CARGA.falla(this)"' + (opcional ? ' data-opcional="1"' : '');
+    const ev = 'onload="PUERTA_CARGA.carga(this)" onerror="PUERTA_CARGA.falla(this)"' + (opcional ? ' data-opcional="1"' : '') + ` data-original="${href}"`;
     document.write(conPreload ? `<link rel="preload" as="style" href="${href}" ${ev}>` : `<link rel="stylesheet" href="${href}" ${ev}>`);
   }
   function carga(l) { if (l.rel === 'preload') { l.rel = 'stylesheet'; return; } hecha(); avisos.llega(); }
+  // Un fallo no es el final: si la hoja no es opcional y quedan reintentos, tras la pausa se pide otra vez con otra URL (un <link> nuevo, justo
+  // después del fallido para no cambiar la cascada) y ni se cuenta ni se avisa a la splash hasta el último intento.
   function falla(l) {
-    hecha();
-    if (l.dataset && l.dataset.opcional) { console.error('No se ha podido cargar ' + l.href); avisos.llega(); } else avisos.falla(l.href);
+    const ds = l.dataset || {}, intento = Number(ds.intento) || 0;
+    if (!ds.opcional && intento < PAUSAS_REINTENTO_MS.length && typeof l.after === 'function') { reintenta(l, intento); return; }
+    hecha(); const href = ds.original || l.href;   // el archivo, sin el «reintento=n»
+    if (ds.opcional) { console.error('No se ha podido cargar ' + href); avisos.llega(); } else avisos.falla(href);
+  }
+  function reintenta(l, intento) {
+    const original = l.dataset.original || l.href;
+    setTimeout(() => {
+      const n = (l.ownerDocument || document).createElement('link');
+      n.rel = conPreload ? 'preload' : 'stylesheet'; if (conPreload) n.as = 'style';
+      n.href = conReintento(original, intento + 1);
+      n.dataset.intento = String(intento + 1); n.dataset.original = original;
+      n.onload = () => carga(n); n.onerror = () => falla(n);
+      l.after(n); l.remove();
+    }, PAUSAS_REINTENTO_MS[intento]);
   }
   function hecha() { estado.hechas++; intenta(); }
 
@@ -73,7 +91,7 @@ const PUERTA_CARGA = (() => {
   if (hayDom) { if (document.readyState !== 'loading') fin.dom = true; else document.addEventListener('DOMContentLoaded', () => { fin.dom = true; mira(); }, { once: true }); }
 
   return {
-    hoja, carga, falla, codigoPide, codigoHecho, todoPedido,
+    hoja, carga, falla, conReintento, PAUSAS_REINTENTO_MS, codigoPide, codigoHecho, todoPedido,
     avisa(a) { avisos = Object.assign({ llega() {}, falla() {}, cargada() {} }, a); },   // nucleo.js: cómo avisar a la splash
     // fn corre cuando la puerta se abre (si ya está abierta, ahora mismo), en el orden en que se piden
     alAbrir(fn) { if (estado.abierta) fn(); else esperan.push(fn); },

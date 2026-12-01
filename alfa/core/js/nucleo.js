@@ -34,7 +34,16 @@ const NUCLEO = (() => {
   if (typeof IDIOMA_REGLA !== 'undefined') NUCLEO_PIEZAS.idiomaRegla = IDIOMA_REGLA;
   const REGLA = NUCLEO_PIEZAS.idiomaRegla ? [] : ['js/sistema/idioma-regla.js'];
   const ANTES = ['js/nucleo/entorno.js', ...REGLA, 'js/nucleo/idioma-eleccion.js'].map(f => conV(CORE + f));
-  for (const src of ANTES) document.write('<script src="' + src + '"><\/script>');
+  // Las piezas se escriben en la página (document.write: corren antes de que siga). Una que falla (un 503 suelto de GitHub Pages) se escribe
+  // otra vez al momento (aquí no cabe una pausa: la página espera), con otra URL, antes que la siguiente: así el orden no cambia (ADR 260).
+  // Si no llega, exige() lo dice. Los mismos reintentos que las hojas y el código (PUERTA_CARGA.PAUSAS_REINTENTO_MS, que aún no ha llegado).
+  const REINTENTOS_PIEZA = 2;
+  let falloPieza = false;
+  const escribe = (src, intento = 0) => document.write('<script src="' + (intento ? src + '&reintento=' + intento : src) + '" onerror="NUCLEO_PIEZAS.falloPieza()"><\/script>' +
+    '<script>NUCLEO_PIEZAS.compruebaPieza(' + JSON.stringify(src) + ',' + intento + ')<\/script>');
+  NUCLEO_PIEZAS.falloPieza = () => { falloPieza = true; };
+  NUCLEO_PIEZAS.compruebaPieza = (src, intento) => { if (!falloPieza) return; falloPieza = false; if (intento < REINTENTOS_PIEZA) escribe(src, intento + 1); };
+  for (const src of ANTES) escribe(src);
   document.write('<script>NUCLEO_PIEZAS.montarPrimero()<\/script>');
   // LA SPLASH, lo primero (ADR 091): es la pantalla de carga de los juegos. Se pide aquí, antes que cualquier hoja o script, para que tape la página
   // desde el primer pintado; splash.js decide si sale (solo en un juego o una demo, SPLASH_REGLAS.enJuego). Lo que pide el juego se le cuenta.
@@ -43,7 +52,7 @@ const NUCLEO = (() => {
   const PRIMEROS = ['js/sistema/splash-reglas.js', 'js/sistema/splash-logo.js', 'js/sistema/splash.js', 'js/sistema/puerta.js'];
   const PIEZAS = ['js/nucleo/listas.js', 'js/nucleo/cargador.js', 'js/nucleo/sin-conexion.js', 'js/nucleo/panel-dev.js'];
   const escritos = PRIMEROS.concat(PIEZAS).map(f => conV(CORE + f));
-  for (const src of escritos) document.write('<script src="' + src + '"><\/script>');
+  for (const src of escritos) escribe(src);
   document.write('<script>NUCLEO_PIEZAS.montar()<\/script>');
   // Si splash.js no hubiera llegado (bloqueado o sin red), el juego carga igual, sin splash: por eso todo pasa por aSplash.
   const aSplash = (orden, ...datos) => { if (typeof SPLASH !== 'undefined') SPLASH[orden](...datos); };
@@ -75,7 +84,7 @@ const NUCLEO = (() => {
     p = {
       listas: P.listas, entorno: en,
       idioma,
-      carga: P.cargador({ documento: document, puerta: PUERTA_CARGA, aSplash, conV, estilosComunes: P.listas.ESTILOS_COMUNES, consola: console }),
+      carga: P.cargador({ documento: document, puerta: PUERTA_CARGA, aSplash, conV, estilosComunes: P.listas.ESTILOS_COMUNES, consola: console, espera: setTimeout }),
       sinConexion: P.sinConexion({ ventana: window, ubicacion: location, documento: document, navegador: navigator, nativa: en.nativa, alfa: en.alfa }),
     };
     p.panel = P.panelDev({

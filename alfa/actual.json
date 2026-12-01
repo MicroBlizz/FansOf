@@ -1,8 +1,8 @@
 {
- "build": 1623,
- "hash": "1e006cf",
- "fecha": "2026-12-01T21:36:41Z",
- "mensaje": "Pop raid: el test del cobro dice «premio 3 de 20» (20 escalones, tarea 489)",
+ "build": 1624,
+ "hash": "f1ec2ad",
+ "fecha": "2026-12-01T21:45:38Z",
+ "mensaje": "Pop raid: el mapa de la carpeta de la raid apunta minimapa.js",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.5",

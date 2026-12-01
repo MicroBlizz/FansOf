@@ -211,7 +211,7 @@ const PP_CFG = {
     // (por su índice en la semilla) da una; otra al llegar a cada cifra de `escalones` (burbujas + golpes) y otra en cada racha de `rachas`; una vez por raid
     superbomba: { cadaCofres: 8, escalones: [1000, 5000], rachas: [50, 100] },
     dobles: { cada: 3 },                         // BURBUJAS DOBLES (2 pops): uno de cada 3 trozos de 32x32, según la semilla de la raid
-    jefe: { vida: 6000, vidaPrueba: 200 },        // la vida del jefe CEO (el doble que al principio) en la raid de la semana y en la de prueba
+    jefe: { vida: 6000, vidaPrueba: 2000 },        // la vida del jefe CEO en la raid de la semana (el doble que al principio) y en la de prueba (SQL 220: con 200 moría de un golpe de equipo)
     // la pelea contra el jefe (tarea 488, Pepins 30-11-2026; cifras de ejemplo para calibrar en la alfa; las de `debil` y `equipo` se copian en el servidor)
     pelea: {
       fases: [0.66, 0.33],                 // vida que le queda para pasar a fase 2 y a fase 3

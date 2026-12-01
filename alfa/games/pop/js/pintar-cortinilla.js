@@ -19,7 +19,6 @@ function ppCortEmpieza(d, alTerminar, rival = null) {
 // los dos paneles del VS: el tuyo (lo que llevas puesto y el nombre de la cuenta) y el del rival (una persona o el jefe)
 function ppCortPaneles(rival) {
   PP_CORT.yo = PP_CORT.otro = null;
-  if (!ppPerfilActivo()) return;
   PP_MI.pideNombre();
   PP_CORT.yo = { perfil: PP_MI.perfil(), cat: PP_MI.cat, get nombre() { return PP_MI.nombre; } };
   PP_CORT.otro = rival || ppCortPanelJefe(PP_CORT.rival);

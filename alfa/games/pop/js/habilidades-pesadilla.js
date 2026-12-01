@@ -3,7 +3,7 @@
 // Al empezar: Calma (pCalma, toques de margen), Toque fantasma (pGratis, el primer toque no cuenta) y Linterna (pPista, marca una de la
 // solución). Con botón en la barra de ayudas (#pp-ayudas, con la miniatura del compañero; desaparece al usarlo): Marcha atrás (pDeshaz,
 // deshace tu último toque: se guarda una foto del tablero antes de cada toque) y Volteo (pVolteo, das la vuelta a una sola burbuja).
-// Solo con el flag `companeros` abierto (js/habilidades-niveles.js decide cuándo se llama). Las cuentas, en js/habilidades.js.
+// (js/habilidades-niveles.js decide cuándo se llama). Las cuentas, en js/habilidades.js.
 'use strict';
 // al entrar en un nivel de Pesadilla: T.habP = { usados: { id: veces que ya ha ayudado }, foto } y las ayudas que actúan solas
 function ppHabEntraPesadilla(T, d) {

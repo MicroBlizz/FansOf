@@ -2,8 +2,8 @@
 // No se carga sola: cada juego que la usa la pide en su lista (NUCLEO.juego({ despues: ['../../core/js/sistema/amigos.js', ...] })), como salas.js.
 // El servidor son las funciones amigos_* (servidor/178-amigos.sql). Un solo global, AMIGOS, en tres capas:
 // · Reglas puras: ALFABETO, TOPE, limpiaCodigo(texto), enlace(base, codigo), codigoDe(search), motivoTexto(motivo), normalizaLista(r).
-// · Casos de uso por puertos: AMIGOS.crea({ cuenta, juego, activo, enLinea }) → { miCodigo, quien, anadir, quitar, conocido(idSala), avisar, lista }.
-//   Todos devuelven Promise de { ok:true, … } o { ok:false, motivo } y NUNCA lanzan. cuenta es CUENTA (o null), activo() el flag del juego y enLinea() la red.
+// · Casos de uso por puertos: AMIGOS.crea({ cuenta, juego, activo?, enLinea }) → { miCodigo, quien, anadir, quitar, conocido(idSala), avisar, lista }.
+//   Todos devuelven Promise de { ok:true, … } o { ok:false, motivo } y NUNCA lanzan. cuenta es CUENTA (o null), activo() el flag del juego (opcional: sin él, siempre abierto) y enLinea() la red.
 //   Motivos propios: codigo (texto que no es un código, sin llamar al servidor), cerrado, sin_sesion, sin_red, servidor; los del servidor pasan tal cual
 //   (no_existe, propio, ya, lleno, no_amigo, tope…).
 // · Adaptador al final: quitaCodigoUrl() (lo único que toca location e history).
@@ -50,13 +50,13 @@ const AMIGOS = (() => {
     });
   }
 
-  function crea({ cuenta, juego, activo, enLinea = () => true }) {
+  function crea({ cuenta, juego, activo = null, enLinea = () => true }) {
     const ok = v => Object.freeze({ ok: true, ...v });
     const no = motivo => Object.freeze({ ok: false, motivo });
     // un fallo que no se arregla reintentando es del servidor; lo demás, sin red
     const definitivo = e => { const n = e && e.estado; return n >= 400 && n < 500 && n !== 401 && n !== 408 && n !== 429; };
     const sesion = () => {
-      if (!activo()) return no('cerrado');
+      if (activo && !activo()) return no('cerrado');
       if (!cuenta || !cuenta.activa || !cuenta.usuario) return no('sin_sesion');
       return enLinea() ? null : no('sin_red');
     };

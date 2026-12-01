@@ -99,9 +99,8 @@ function ppBordeHueco(ocupado, panel) {
 
 const PP_CABECERA_NIVEL = 180;   // la cabecera de un nivel normal: la barra arriba y el título y los toques debajo (con 960 de alto el tablero empieza en 220)
 // ¿sale el panel «Tu equipo»? En un nivel, desde el primer amigo (tarea #140); en un duelo del camino, si llevas equipo de Duelos
-// (solo con el flag `companeros`: sin él los amigos no juegan los duelos; tarea 343)
 function ppHayPanelEquipo(P, duelo) {
-  if (duelo) return ppCompanerosActivo() && ppEquipoNivel(P.T.d).length > 0;
+  if (duelo) return ppEquipoNivel(P.T.d).length > 0;
   return P.equipo.length > 0 || ppPrimerosVe('equipo');
 }
 // bajo la barra de un nivel normal: los toques a la derecha y el título con sus estrellas (y si es jefe o difícil) a la izquierda
@@ -133,7 +132,7 @@ function ppPintaMarcador(c, t) {
   const n = P.T ? P.T.n : 3, y0 = ppEquipoY(n);
   ppPanelDelMundo(c, 20, y0 - 22, 500, ppFilaBajoTablero(P.T) ? 160 : 178, panel);   // bajo las ayudas, algo más bajito: cabe en un móvil corto
   ppTexto(c, tr('Tu equipo'), 270, y0 - 2, 24, tinta.rotulo, 'center', tinta.borde);
-  const esc = ppEscalaEquipo(), eq = ppEquipoNivel(P.T && P.T.d);   // el equipo del modo del nivel (flag `companeros`; cerrado, el del camino)
+  const esc = ppEscalaEquipo(), eq = ppEquipoNivel(P.T && P.T.d);   // el equipo del modo del nivel 
   for (let k = 0; k < ppHuecosNivel(); k++) {
     const [x, y] = ppHuecoEquipo(k, n), id = eq[k], br = id ? PP_FX.brilla[id] || 0 : 0;
     c.save(); c.translate(x, y); c.scale(esc * (1 + br * 0.25), esc * (1 + br * 0.25));

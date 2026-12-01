@@ -4,7 +4,7 @@
 // pase) se dan sin cobrar nada (ppCompraDePrueba en js/ofertas.js y js/tienda.js).
 // Las PERLAS de los botones «+100» y «+1000» (tarea #120, ADR 146): con cuenta de probador (rol alfa) y el monedero de Pop abierto las suma
 // el servidor (PP_SRV.regala → PROBADOR.regalo) y son de verdad, las mismas que da el bloque «Probador» de core; sin cuenta, sin rol, sin
-// monedero o con el flag 'tienda-gemas' cerrado son de prueba, solo de este navegador. Si el servidor falla, se avisa y no se suma nada.
+// monedero son de prueba, solo de este navegador. Si el servidor falla, se avisa y no se suma nada.
 'use strict';
 const ppEsPruebas = () => typeof NUCLEO !== 'undefined' && (NUCLEO.alfa || NUCLEO.desarrollo);
 const ppCompraDePrueba = () => ppEsPruebas() && !!SAVE.devCompras;
@@ -30,7 +30,7 @@ const UTILIDADES_JUEGO = [{ titulo: 'Fans of Pop: dinero de prueba', pinta(caja)
   boton(d, 'Volver a ver las ofertas', () => { SAVE.compras = {}; SAVE.vistoBienvenida = false; SAVE.atascoDia = ''; SAVE.regaloDia = ''; if (typeof PP_PASE_VISTO !== 'undefined') PP_PASE_VISTO.regalo = false; });
   d = fila();
   boton(d, 'Hucha llena', () => { SAVE.hucha = PP_CFG.hucha.max; });
-  boton(d, 'Pase: +30 puntos', () => { if (ppPaseNuevo()) ppPaseSuma(30); else ppPaseAlDia().puntos += 30; });   // el pase nuevo lleva sus puntos aparte (SAVE.pase.p2)
+  boton(d, 'Pase: +30 puntos', () => ppPaseSuma(30));   // el pase lleva sus puntos aparte (SAVE.pase.p2)
   boton(d, 'Pase premium sí/no', () => { const P = ppPaseAlDia(); P.premium = !P.premium; });
   boton(d, 'Todas las bandejas', () => { SAVE.bandejas = {}; for (const B of PP_BANDEJAS) SAVE.bandejas[B.id] = true; });
   boton(d, 'Racha al tope', () => { SAVE.racha = PP_CFG.racha.max; });
@@ -67,7 +67,6 @@ const UTILIDADES_JUEGO = [{ titulo: 'Fans of Pop: dinero de prueba', pinta(caja)
 } }];
 // la burbuja arcoíris sale en el próximo nivel normal con un compañero escondido que falta (o con un repetido); js/escondidos-juego.js
 function ppDevBurbuja(nuevo) {
-  if (!ppCompanerosActivo()) return 'El flag companeros está cerrado';
   const tiene = ppCole().tiene, id = nuevo ? PP_ESC.ids().find(x => !(x in tiene)) : Object.keys(tiene)[0];
   if (!id) return 'Ya tienes todos los escondidos';
   ppEscGuardado().pend = { sale: true, az: [0, 0.5, 0.5], dev: id };

@@ -1,18 +1,15 @@
 // Fans of Pop · SALTAR AL JEFE en el juego (tarea #95, ADR 152): lo que se ve y se toca. Las reglas están en js/saltar-jefe.js (PP_SALTO).
-// · ppSaltoActivo(): el flag 'saltar-jefe' de Pop, preguntado en el momento. Cerrado, no sale el botón; un jefe que ya quedó pendiente
-//   sigue pendiente (el mapa lo enseña y se le puede ganar), para que la partida nunca quede a medias.
+// Siempre activo (flag retirado el 01-12-2026).
 // · ppBotonSaltarJefe(t, d): el botón rosa «ABRIR MUNDO n · 40 perlas» en la ventana de perder con el jefe (ppNimFin, js/nimnivel.js).
 // · Las ventanas: «¿Abrir la Pastelería?» (o «Te faltan N perlas»), y «¡Mundo abierto!» con ¡VAMOS! al mapa del mundo nuevo.
 // · ppGanaPendiente(m): al ganar a un jefe pendiente (ppSalaHecha, js/partida.js), deja de estarlo.
 'use strict';
-const ppSaltoActivo = () => NUCLEO.flag('saltar-jefe', 'Pop: abrir el mundo siguiente con perlas al atascarte en un jefe (tarea #95, ADR 152)', false);
 // lo que dice la regla del jefe que se acaba de perder (los fallos ya cuentan este)
 const ppSaltoOferta = d => PP_SALTO.ofrece(PP_P.nivel, { jefe: d.jefe, dif: d.dif, g: d.g, mundo: d.mundo, fallos: (SAVE.fallos || {})[ppClaveNivel(d)] || 0, mundos: PP_MUNDOS.length }, PP_CFG.saltarJefe);
 // «la Pastelería» / «el Jardín»: cada frase con su artículo, para que se traduzca entera
 const ppConArt = (m, la, el) => tr(PP_MUNDOS[m].art === 'la' ? la : el, { mundo: tr(PP_MUNDOS[m].nombre) });
 
 function ppBotonSaltarJefe(t, d) {
-  if (!ppSaltoActivo()) return;
   const r = ppSaltoOferta(d);
   if (!r.ok) return;
   const b = ppBoton('', 'pp-btn2 pp-rosa', () => ppVentanaAbrirMundo(d));

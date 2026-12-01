@@ -1,7 +1,7 @@
 // Fans of Pop · MAPA: el camino de un mundo (como los juegos de niveles: una carretera que serpentea con un nivel en cada
 // burbuja). Arriba, el mundo con flechas para ir a los ya abiertos y, si su jefe está ganado, el interruptor NORMAL/DIFÍCIL
 // (el difícil se pinta de noche). Abajo, los corazones con el reloj del siguiente, las estrellas, las monedas y el equipo.
-// Se arrastra para ver los niveles pasados; tocar uno ya pasado lo repite (para sacar más estrellas); con el flag `ficha-nivel`, antes sale su ficha (js/ficha-nivel.js).
+// Se arrastra para ver los niveles pasados; tocar uno ya pasado lo repite (para sacar más estrellas); antes sale su ficha (js/ficha-nivel.js).
 'use strict';
 const PP_MAPA = { cam: null, obj: 0, m: null, dif: false, toque: null };
 const PP_PASO = 128;   // distancia entre niveles
@@ -101,13 +101,13 @@ function ppPintaMapa(c, t) {
   // la carretera: borde rosa, centro blanco y puntitos de colores
   c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
   const tramo = (ancho, color, dash) => { c.beginPath(); c.setLineDash(dash || []); for (let i = 0; i < N; i++) { const [x, y] = ppNivelPos(i); if (i) c.lineTo(x, y); else c.moveTo(x, y); } c.lineWidth = ancho; c.strokeStyle = color; c.stroke(); };
-  const suelo = ppCaminoSuelo(M.fondo);   // el camino de Yoshi, si el mundo lo tiene y su flag está abierto (js/mapa-camino.js)
+  const suelo = ppCaminoSuelo(M.fondo);   // el camino de Yoshi, si el mundo lo tiene (js/mapa-camino.js)
   if (suelo) ppCaminoCarretera(c, tramo, suelo, pes ? '#c8323c' : dif ? '#8a8ff0' : 'rgba(255,255,255,0.9)');
   else { tramo(46, pes ? '#c8323c' : dif ? '#8a8ff0' : '#ff9ccf'); tramo(34, pes ? '#ffe6e0' : '#fffaf2'); tramo(8, pes ? '#ff8a8a' : dif ? '#c8ccff' : '#ffd1ec', [2, 22]); }
   c.restore();
   if (suelo) ppCaminoAdornos(c, M.fondo, N, t);
   PP_NODOS_MAPA = []; PP_BOTONES_MAPA = [];
-  const fichas = PP_FICHA.activa();   // con la ficha de nivel, los cerrados también se tocan: avisan de cuál pasar antes (js/ficha-nivel.js)
+  // con la ficha de nivel, los cerrados también se tocan: avisan de cuál pasar antes (js/ficha-nivel.js)
   for (let i = N - 1; i >= 0; i--) {
     const [x, y] = ppNivelPos(i); if (y < -90 || y > PP_V.H + 90) continue;
     const g = inicio + i, hecho = i < va, aqui = i === va, jefe = ppEsJefe(g), dificil = ppEsDificil(g);
@@ -126,9 +126,9 @@ function ppPintaMapa(c, t) {
     else if (!dif && M.amigos.includes(i + 1)) ppTexto(c, tr('¡Amigo!'), x, y + r + 12, 22, '#ff6ec7', 'center', '#fff');
     else if (dificil) ppTexto(c, tr('Difícil'), x, y + r + 12, 22, '#c43a84', 'center', '#fff');
     if (aqui) ppMano(c, x, y, t);
-    if (i <= va || fichas) PP_NODOS_MAPA.push({ x, y, r: r + 26, g, dif, i, cerrado: PP_FICHA_REGLA.toque(i, va) === 'cerrado' });
+    PP_NODOS_MAPA.push({ x, y, r: r + 26, g, dif, i, cerrado: PP_FICHA_REGLA.toque(i, va) === 'cerrado' });
   }
-  ppPintaAmigosMapa(c, m, dif, t);   // las caras de los amigos junto a su nivel, solo en fácil y con el flag abierto (js/mapa-amigos.js)
+  ppPintaAmigosMapa(c, m, dif, t);   // las caras de los amigos junto a su nivel, solo en fácil (js/mapa-amigos.js)
   // arriba: el mundo, con flechas a los otros mundos abiertos, y el interruptor normal / difícil
   c.fillStyle = 'rgba(255,255,255,0.6)'; c.beginPath(); c.roundRect(20, 18, 500, 96, 24); c.fill();
   ppTitulo(c, tr('Mundo {n}', { n: m + 1 }), 270, 52, 40);
@@ -192,5 +192,5 @@ function ppMapaArriba() {
   // la burbuja más cercana al dedo (con la ficha también están las cerradas, y sus círculos se pisan con los vecinos)
   let cerca = null, dist = Infinity;
   for (const nd of PP_NODOS_MAPA) { const dd = Math.hypot(q.x - nd.x, q.y - nd.y); if (dd <= nd.r && dd < dist) { cerca = nd; dist = dd; } }
-  if (cerca) PP_CARGA.cuando(PP_CARGA.deMundo(ppMundoDe(cerca.g)[0]), () => PP_FICHA.toca(cerca));   // con los dibujos de su mundo (js/carga-dibujos.js); luego su ficha, o directo sin el flag (js/ficha-nivel.js)
+  if (cerca) PP_CARGA.cuando(PP_CARGA.deMundo(ppMundoDe(cerca.g)[0]), () => PP_FICHA.toca(cerca));   // con los dibujos de su mundo (js/carga-dibujos.js); luego su ficha (js/ficha-nivel.js)
 }

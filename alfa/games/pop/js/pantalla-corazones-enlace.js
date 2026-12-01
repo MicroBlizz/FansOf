@@ -1,6 +1,6 @@
-// Fans of Pop · CORAZONES ENTRE AMIGOS, abrir el enlace de un amigo (tarea #96, ADR 150): al arrancar con ?corazon=CÓDIGO (y el flag abierto)
+// Fans of Pop · CORAZONES ENTRE AMIGOS, abrir el enlace de un amigo (tarea #96, ADR 150): al arrancar con ?corazon=CÓDIGO
 // sale «Ana te pide un corazón» con el panel de su perfil y, según el caso, el botón REGALAR UN CORAZÓN o un aviso amable.
-// · ppCorazonEnlaceArranca(): lo llama el arranque (js/principal.js); con el flag cerrado no hace nada y el parámetro se ignora.
+// · ppCorazonEnlaceArranca(): lo llama el arranque (js/principal.js).
 // · ppCorazonAbreEnlace(codigo): pregunta quién pide (PP_CORAZON_SRV, js/pantalla-corazones.js) y abre la ventana cuando no haya otra abierta
 //   (#pp-modal es uno solo: el reto de un amigo o el regalo diario no la pisan ni la tapan); ?corazon= se quita de la dirección al abrirla.
 // Qué aviso y qué botones toca en cada caso lo dice js/corazones-vista.js; aquí solo se pinta y se pregunta.
@@ -72,8 +72,7 @@ function ppCorazonQuitaUrl() {
 function ppCorazonEnlaceArranca() {
   const codigo = PP_CORAZONES_REGLAS.deUrl(location.search);
   if (!codigo) return;
-  setTimeout(async () => {   // con los flags ya leídos (como el botón PERFIL)
-    if (!ppCorazonesActivo()) return;
+  setTimeout(async () => {   // con la cuenta ya leída
     await ppCorazonEsperaCuenta(10);
     await ppCorazonAbreEnlace(codigo);
   }, 2500);

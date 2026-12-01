@@ -111,7 +111,7 @@ function ppPvpEmpieza(s) {
   if (typeof ppAmigosConocido === 'function') ppAmigosConocido(s);   // sugeridos de la pestaña Amigos (js/amigos-reto.js)
   ppIrA('duelo'); ppFxEntraSala(T); ppDueloBoton(); ppAdnEmpieza();
   play('ppRescate');
-  if (ppPerfilActivo()) ppPvpCortinilla(s, rival); else ppPvpArranca();
+  ppPvpCortinilla(s, rival);
 }
 // con el perfil abierto (tarea #41), el duelo contra gente abre con la cortinilla: tu panel contra el de tu rival. Sale enseguida con lo de
 // serie y, cuando el servidor contesta, se cambia por lo que lleva puesto de verdad

@@ -6,7 +6,6 @@
 const ppArticuloCompanero = id => 'companero:' + id;
 // lo comprado en el servidor (o de prueba) que aún no está en la colección de este móvil, a la colección
 function ppColeIgualaCompras() {
-  if (!ppCompanerosActivo()) return;
   const faltan = PP_SRV.comprados().filter(c => c.startsWith('fijo:companero:')).map(c => c.slice('fijo:companero:'.length)).filter(id => PP_COLE.existe(id) && !ppCole().tiene[id]);
   for (const id of faltan) ppColeGana(id);
 }

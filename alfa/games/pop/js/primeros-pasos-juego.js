@@ -1,24 +1,18 @@
 // Fans of Pop · PRIMEROS PASOS en el juego (composición; tarea #140): junta las reglas (js/primeros-pasos.js) con la partida, la portada,
-// el lateral del camino y Lola. Todo va tras el flag 'primeros-pasos' (abierto solo en la alfa) y solo en partidas NUEVAS: SAVE.primeros
-// vale 'nueva' en una partida creada desde que existe esto y 'vieja' en las de antes (js/guardado.js). Con el flag cerrado, una partida
-// nueva que gana un nivel pasa a 'vieja' (así, si un día se abre en la web, nadie que ya jugaba ve cosas cerrarse).
+// el lateral del camino y Lola. Siempre activo y solo en partidas NUEVAS: SAVE.primeros vale 'nueva' en una partida creada desde que
+// existe esto y 'vieja' en las de antes (js/guardado.js).
 // · ppPrimerosVe(cosa): si se ve ya (duelos, memoria, pase, hucha…). Lo cerrado se pinta apagado, con candado y «Nivel N».
 // · ppPrimerosEstreno(): al llegar al camino, Lola estrena lo que se acaba de abrir y da su regalito (una sola cosa cada vez).
 'use strict';
-const ppPrimerosActivo = () => NUCLEO.flag('primeros-pasos', 'Pop: primeros minutos más fáciles, una novedad por nivel (tarea #140)', false);
 // la situación de la partida para las reglas
 function ppPrimeros() {
   const nivel = PP_P ? PP_P.nivel : SAVE.run && SAVE.run.v === 2 ? SAVE.run.nivel : 0;
-  return { nueva: ppPrimerosActivo() && SAVE.primeros === 'nueva', nivel };
+  return { nueva: SAVE.primeros === 'nueva', nivel };
 }
 // lo ya estrenado sigue abierto aunque se empiece de nuevo (EMPEZAR DE NUEVO vuelve el camino al nivel 1)
 const ppPrimerosVe = cosa => PP_PRIMEROS.abierto(PP_CFG.primeros, cosa, ppPrimeros()) || !!(SAVE.estrenos || {})[cosa];
 // el nivel g que se está jugando en el camino normal (null fuera de un nivel)
 const ppPrimerosG = () => (PP_P && PP_P.T && PP_P.T.d && !PP_P.T.d.dif ? PP_P.T.d.g : null);
-// con el flag cerrado, una partida nueva se queda como vieja al ganar su primer nivel (lo llama ppSalaHecha)
-function ppPrimerosAlGanar() {
-  if (!ppPrimerosActivo() && SAVE.primeros === 'nueva') { SAVE.primeros = 'vieja'; ppGuarda(); }
-}
 // el nivel que se está jugando: ¿quedarse sin toques (o salir a medias) es gratis? (niveles 1 a 3, aún sin ganar: tarea 406)
 const ppPrimerosGratis = () => { const d = PP_P && PP_P.T && PP_P.T.d; return !!d && PP_PRIMEROS.sinCorazon(PP_CFG.primeros, ppPrimeros(), d.g, d.dif); };
 // ¿la barra de ayudas sale en el nivel T? (los duelos, siempre)
@@ -32,13 +26,13 @@ function ppVentanaSinToquesGratis() {
   t.appendChild(ppBoton(tr('Al camino'), 'pp-btn2 pp-volver', ppAlCamino));
 }
 // el botón SIGUIENTE de «¡Nivel superado!»: en los niveles 1 y 2 de una partida nueva, directo al siguiente; si no, al camino (con la
-// ficha del siguiente abierta si está el flag `ficha-nivel`)
+// ficha del siguiente abierta)
 function ppPrimerosSiguiente() {
   const d = PP_P && PP_P.T && PP_P.T.d;
   if (d && PP_PRIMEROS.seguido(PP_CFG.primeros, ppPrimeros(), d.g, d.dif)) { ppCierra(); ppEntra(); } else PP_FICHA.siguiente();   // al camino con la ficha del siguiente (js/ficha-nivel.js, tarea 447)
 }
-// lo que existe en esta copia del juego: el Perfil, los corazones entre amigos y la raid van con su propio flag
-const PP_PRIMEROS_HAY = { perfil: () => ppPerfilActivo(), amigos: () => ppCorazonesActivo(), raid: () => PP_RAID_CAMINO.activa() };
+// lo que existe en esta copia del juego: la raid va con su propio flag
+const PP_PRIMEROS_HAY = { raid: () => PP_RAID_CAMINO.activa() };
 const ppPrimerosHay = cosa => (PP_PRIMEROS_HAY[cosa] ? PP_PRIMEROS_HAY[cosa]() : true);
 
 /* ---------- lo cerrado: apagado, con candado y «Nivel N» ---------- */

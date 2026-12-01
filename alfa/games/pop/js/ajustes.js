@@ -128,7 +128,7 @@ const PP_CFG = {
   // el PASE de temporada (un mes): puntos al ganar niveles (1, y 1 más con 3 estrellas); cada `puntos` puntos, un escalón con su
   // premio gratis y su premio premium (el premium se compra una vez por temporada)
   pase: { id: 'pop_pase', precio: '4,99 €', escalones: 30, puntos: 3,
-    plus: { id: 'pop_pase_plus', precio: '9,99 €' } },   // Dorado+ (flag 'pase-nuevo', tarea #165): el mismo pase y salta 10 escalones
+    plus: { id: 'pop_pase_plus', precio: '9,99 €' } },   // Dorado+ (tarea #165): el mismo pase y salta 10 escalones
   racha: { max: 1 },         // RACHA: ganar un nivel nuevo sin perder un corazón da +1 toque al empezar los siguientes (hasta 1; antes 3: tarea #353, ADR 214)
   // MEMORIA (js/memoria.js, fase 4): el «Simón dice» del pop-it. Tablero de 3x3; cada burbuja de la melodía dura `paso` segundos en
   // la ronda 1 y `acelera` menos cada ronda, hasta `pasoMin`. Premio del día: `porRonda` monedas por ronda (solo lo que mejora tu

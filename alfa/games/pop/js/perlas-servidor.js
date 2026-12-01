@@ -8,16 +8,15 @@
 // · regala(n): las perlas del panel DEV. Con cuenta de probador (rol alfa, tarea #120, ADR 146) y el monedero abierto las suma el servidor
 //   (PROBADOR.regalo) y son de verdad; si no, son de prueba, como siempre. alRegalo(estado) aplica lo que devuelve (gancho 'probador-regalo').
 // · olvida(): tras resetear los recursos de la cuenta en el servidor (gancho 'probador-reseteo'), vacía la copia de este móvil.
-// Todo va tras el flag 'tienda-gemas' de Pop: con él cerrado nada de esto habla con el servidor y el juego va como antes.
-// Sin globales ni DOM: todo entra por puertos. cuenta (como CUENTA, o null), save() (la partida), guarda(), cola (como COLA), activo()
-// (el flag), enLinea(), pruebas() (¿compras de prueba encendidas?), alCambiar() (repintar), sello() (un texto distinto cada vez) y
+// Sin globales ni DOM: todo entra por puertos. cuenta (como CUENTA, o null), save() (la partida), guarda(), cola (como COLA),
+// enLinea(), pruebas() (¿compras de prueba encendidas?), alCambiar() (repintar), sello() (un texto distinto cada vez) y
 // probador (como PROBADOR de core, o null: puede() y regalo(n)).
 // Lo guarda en save().srv: { usuario, abierto, gemas, cola, prueba, n, reclamos, reclamosPrueba, puesto }.
 // Los errores son resultados con nombre: sin_cuenta, sin_red, faltan_perlas, tienda_cerrada, no_existe, no_lo_tienes, servidor; los de
 // regala(), los de PROBADOR (sin_monedero, sin_funcion…) y `datos`.
 'use strict';
 const PP_PERLAS = {};
-PP_PERLAS.crea = ({ cuenta, save, guarda, cola, activo, enLinea = () => true, pruebas = () => false, alCambiar = () => {}, sello = () => Date.now().toString(36), probador = null }) => {
+PP_PERLAS.crea = ({ cuenta, save, guarda, cola, enLinea = () => true, pruebas = () => false, alCambiar = () => {}, sello = () => Date.now().toString(36), probador = null }) => {
   const NUEVO = () => ({ usuario: '', abierto: false, gemas: 0, cola: [], prueba: 0, n: 0, reclamos: [], reclamosPrueba: [], puesto: '' });
   const ok = v => Object.freeze({ ok: true, ...v });
   const error = e => Object.freeze({ ok: false, error: e });
@@ -26,7 +25,7 @@ PP_PERLAS.crea = ({ cuenta, save, guarda, cola, activo, enLinea = () => true, pr
     if (!s.srv || typeof s.srv !== 'object' || !Array.isArray(s.srv.cola)) s.srv = NUEVO();
     return s.srv;
   }
-  const conectado = () => !!(activo() && cuenta && cuenta.activa && cuenta.usuario);
+  const conectado = () => !!(cuenta && cuenta.activa && cuenta.usuario);
   const listo = () => conectado() && S().abierto && S().usuario === cuenta.usuario;
   // lo comprado que guarda el móvil: lo del perfil y, desde la tarea #142, los compañeros del álbum ('fijo:companero:<id>')
   const esPerfil = c => typeof c === 'string' && (c.startsWith('fijo:perfil:') || c.startsWith('fijo:companero:'));

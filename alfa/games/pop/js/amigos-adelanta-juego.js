@@ -1,5 +1,5 @@
 // Fans of Pop · «TE HA ADELANTADO UN AMIGO», el cartel del camino (adaptador; tarea 384, ADR 224; forma A elegida por Pepins).
-// · ppAdelantoActivo(): con el flag de amigos abierto y, mientras se prueba, solo en la alfa o en desarrollo.
+// · ppAdelantoActivo(): mientras se prueba, solo en la alfa o en desarrollo.
 // · ppAdelantoRevisa(latido): lo llama ppAmigosLatido con cada latido bueno. Compara con la foto guardada (SAVE.amigosFoto) usando las reglas
 //   (js/amigos-adelanta.js). Sin adelanto, guarda la foto nueva. Con uno, lo deja esperando hasta que se vea en el camino; desde ese momento y
 //   hasta cerrar Pop la foto ya no cambia, así que los adelantos de después salen la próxima vez que se abra (uno por sesión).
@@ -9,7 +9,7 @@
 const PP_ADELANTO_CFG = Object.freeze({ dura: 6, baja: 0.35, x: 20, y: 18, w: 500, h: 96, cara: 64 });
 // pendiente: { amigo, foto } esperando al camino; visto: ya salió en esta sesión; desde: t del primer fotograma en pantalla
 const PP_ADELANTO = { pendiente: null, visto: false, desde: null, cerrado: false };
-const ppAdelantoActivo = () => ppAmigosActivo() && typeof NUCLEO !== 'undefined' && !!(NUCLEO.alfa || NUCLEO.desarrollo);
+const ppAdelantoActivo = () => typeof NUCLEO !== 'undefined' && !!(NUCLEO.alfa || NUCLEO.desarrollo);
 function ppAdelantoRevisa(latido) {
   const A = PP_ADELANTO;
   if (!latido || !latido.ok || A.pendiente || A.visto || !ppAdelantoActivo()) return;
@@ -48,7 +48,7 @@ function ppAdelantoDev() {
   const a = (l && l.amigos && l.amigos[0]) || { codigo: 'DEVPRUEB', nombre: 'Ana', perfil: null };
   const fin = yo.nivel + 1 >= PP_MUNDOS[yo.mundo].niveles, pos = fin ? { mundo: yo.mundo + 1, nivel: 0 } : { mundo: yo.mundo, nivel: yo.nivel + 1 };
   Object.assign(PP_ADELANTO, { pendiente: { amigo: { ...a, ...pos }, foto: SAVE.amigosFoto || null }, visto: false, desde: null, cerrado: false });
-  return ppAdelantoActivo() ? 'Vuelve al camino' : 'Abre antes el flag amigos';
+  return ppAdelantoActivo() ? 'Vuelve al camino' : 'Solo en la alfa o en desarrollo';
 }
 function ppPintaAdelanto(c, t) {
   const A = PP_ADELANTO, K = PP_ADELANTO_CFG;

@@ -1,8 +1,8 @@
 {
- "build": 1624,
- "hash": "f1ec2ad",
- "fecha": "2026-12-01T21:45:38Z",
- "mensaje": "Pop raid: el mapa de la carpeta de la raid apunta minimapa.js",
+ "build": 1625,
+ "hash": "60194d0",
+ "fecha": "2026-12-01T22:10:43Z",
+ "mensaje": "Merge origin/main en la retirada de flags de Pop (tarea 391)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.5",

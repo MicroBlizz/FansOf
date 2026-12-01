@@ -1,7 +1,7 @@
 // Fans of Pop · EL CAJÓN DE MISIONES DEL PASE (tarea 375; boceto D elegido por Pepins el 26-11-2026: en el móvil el Pase no cabía y lo
 // aplastaba todo, y no quería una barra de deslizar). Abajo de la ventana del Pase asoma un cajón rosa, «MISIONES Y LOGROS», con un
 // globito de cuántas hay para cobrar. Al tocarlo sube y tapa el escaparate, la barra y el carril; al tocarlo otra vez, baja. RECOGER TODO
-// (los premios de los escalones) se queda siempre abajo. Lo pinta ppVentanaPaseNueva (js/pase-pantalla.js); el estilo, css/pase.css.
+// (los premios de los escalones) se queda siempre abajo. Lo pinta ppVentanaPase (js/pase-pantalla.js); el estilo, css/pase.css.
 // · crea(t, repinta, partes, n, pie): el cajón para la ventana `t` con `partes` dentro (las misiones y los logros), `n` en el globito y
 //   `pie` (RECOGER TODO) debajo del asa, pegados los dos al fondo de la ventana aunque esta se deslice en un móvil pequeño. Al
 //   abrir el Pase sale cerrado; al repintar (tras cobrar) se queda como estaba.

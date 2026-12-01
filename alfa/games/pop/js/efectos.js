@@ -1,7 +1,7 @@
 // Fans of Pop · EFECTOS: lo que hace que el pop se SIENTA. Cada burbuja tiene su propia animación de aplastar y estirar
 // (squash & stretch) al cambiar de estado, salen gotitas de gelatina, la pantalla tiembla un pelín, el slime salta fuera
 // de su burbuja al liberarlo y el corazón perdido parpadea. Solo estado y avance; el dibujo está en pintar.js.
-// Con el estilo de mundos abierto (ppEstiloActivo, js/estilo-mundo.js) cada pop suelta además chispas pastel, la bandeja da un
+// Con el estilo de mundos (js/estilo-mundo.js) cada pop suelta además chispas pastel, la bandeja da un
 // botecito y al acabar el nivel llueve confeti: las cuentas están en js/chispas.js (PP_CHISPAS).
 'use strict';
 const PP_FX = { celdas: {}, pulsada: -1, parts: [], temblor: 0, dano: 0, saltos: [], textos: [], entrada: 0, pista: 0, vuelos: [], brilla: {}, combo: null, comboCola: [], ondas: [], bote: Infinity };
@@ -42,21 +42,18 @@ function ppFxToque(T, i, r) {
     ppVibra([20, 30, 20, 30, 40]);
   }
 }
-// «vida al hacer pop» (tarea #110): solo con el estilo de mundos abierto; cerrado, no hace nada y todo va como siempre
-function ppFxVidaActiva() { return typeof ppEstiloActivo === 'function' && ppEstiloActivo() === true; }
-// chispas pastel en círculo desde cada burbuja que hace pop y el botecito de la bandeja
+// «vida al hacer pop» (tarea #110): chispas pastel en círculo desde cada burbuja que hace pop y el botecito de la bandeja
 function ppFxVida(n, pops) {
-  if (!ppFxVidaActiva()) return;
   PP_FX.bote = 0;
   const g = ppGeom(n);
   for (const j of pops) { const [cx, cy] = ppCentro(g, j); PP_FX.parts.push(...PP_CHISPAS.chispas(cx, cy, Math.random)); }
   PP_FX.parts = PP_CHISPAS.recorta(PP_FX.parts);
 }
 // cuánto baja el tablero ahora mismo por el botecito (píxeles de diseño; 0 si no toca): lo usa el dibujo de la sala
-function ppFxBote() { return ppFxVidaActiva() ? PP_CHISPAS.bote(PP_FX.bote) : 0; }
+function ppFxBote() { return PP_CHISPAS.bote(PP_FX.bote); }
 // lluvia de confeti al superar todas las burbujas del nivel (T es el tablero; hoy cae a lo ancho de la pantalla)
 function ppFxConfeti(T) {
-  if (!T || !ppFxVidaActiva()) return;
+  if (!T) return;
   PP_FX.parts = PP_CHISPAS.recorta(PP_FX.parts.concat(PP_CHISPAS.confeti(540, Math.random)));
 }
 function ppFxDano() { PP_FX.dano = 1; PP_FX.temblor = Math.max(PP_FX.temblor, 0.6); ppFlota(tr('-1 corazón'), 270, 205, '#ff5a5a', false); }

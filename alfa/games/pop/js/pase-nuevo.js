@@ -1,9 +1,8 @@
-// Fans of Pop · PASE NUEVO, lo del juego (tarea #165, ADR 165): tras el flag 'pase-nuevo' (abierto solo en la alfa). Puntos por todo
+// Fans of Pop · PASE NUEVO, lo del juego (tarea #165, ADR 165): siempre activo (su flag se retiró el 01-12-2026). Puntos por todo
 // el juego (niveles nuevos y repetidos, duelos, tickets de la Feria y 3 misiones diarias con RETOSL de core), tema del mes, Pase dorado y
 // Dorado+, y escalones extra tras el 60. Las reglas son PP_PASE_R (js/pase-reglas.js) y los temas PP_PASE_TEMAS (js/pase-temas.js);
-// la pantalla, js/pase-pantalla.js. Los puntos nuevos van en SAVE.pase.p2 (los del pase de siempre no se tocan: el flag se puede cerrar).
+// la pantalla, js/pase-pantalla.js. Los puntos nuevos van en SAVE.pase.p2 (los de antes, SAVE.pase.puntos, solo se pasan a la escala nueva la primera vez).
 'use strict';
-const ppPaseNuevo = () => NUCLEO.flag('pase-nuevo', 'Pop: pase completo, con tema al mes, puntos por todo, misiones, Dorado+ y escalones extra (tarea #165)', false);
 // los puntos nuevos de esta temporada (la primera vez, los del pase de siempre pasados a la escala nueva, sin perder escalón)
 function ppPasePuntos() {
   const P = ppPaseAlDia();
@@ -29,13 +28,12 @@ function ppPaseSuma(n) {
   P.p2 = r.puntos; ppGuarda();
   return { n, sube: r.sube, escalon: PP_PASE_R.escalon(r.puntos) + PP_PASE_R.extras(r.puntos) };
 }
-// el premio de un escalón con el tema del mes; el compañero (la Suricata y la Luciérnaga en el 15, el del mes en el 60) solo con el
-// flag `companeros` abierto (js/coleccion-juego.js)
+// el premio de un escalón con el tema del mes; el compañero (la Suricata y la Luciérnaga en el 15, el del mes en el 60) (js/coleccion-juego.js)
 function ppPremioPaseNuevo(k, premium) {
   const base = premium ? PP_PASE_R.dorado(k, ppPaseTema(), PP_RAID_CAMINO.disponible()) : PP_PASE_R.gratis(k);
   const comp = base.companero || (k === 15 ? PP_COLE.delPase(k, premium) : null);
   const { companero, ...resto } = base;
-  return comp && ppCompanerosActivo() ? { ...resto, companero: comp } : resto;
+  return comp ? { ...resto, companero: comp } : resto;
 }
 /* ---------- escalones extra (tras el 60) ---------- */
 function ppPaseExtrasListos() {
@@ -47,15 +45,13 @@ function ppPaseEntregaExtra() {
   ppDaPremio(PP_PASE_R.premioExtra(P.premium), { motivo: 'pase', clave: PP_PASE_R.claveExtra(P.t, P.extra) });
 }
 /* ---------- de dónde salen los puntos ---------- */
-// una victoria en un nivel (nueva o repetida) y sus tickets de la Feria (js/partida.js, ppSalaHecha). Con el flag cerrado, null
+// una victoria en un nivel (nueva o repetida) y sus tickets de la Feria (js/partida.js, ppSalaHecha).
 function ppPaseGana(nuevo, estrellas, tickets) {
-  if (!ppPaseNuevo()) return null;
   ppPaseMision('nivel'); if (!nuevo) ppPaseMision('repetido'); if (estrellas === 3) ppPaseMision('tres');
   return ppPaseSumaJugando(PP_PASE_R.deNivel(nuevo, estrellas, tickets));
 }
 // un duelo ganado (contra el CEO o contra gente; js/duelo.js)
 function ppPaseDuelo() {
-  if (!ppPaseNuevo()) return;
   ppPaseMision('duelo'); ppPaseSumaJugando(PP_PASE_R.CFG.puntos.duelo);
 }
 // misiones diarias: 3 al día de esta lista (las mismas para todo el mundo); cada una da 5 puntos al cobrarla. Se renuevan a medianoche

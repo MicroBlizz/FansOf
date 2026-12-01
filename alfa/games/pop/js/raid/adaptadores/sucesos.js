@@ -159,7 +159,7 @@ const PP_RAID_SUCESOS = (() => {
     if (nivel <= c.pase) return;
     const antes = c.pase;
     c.pase = nivel;
-    if (typeof ppPaseNuevo === 'function' && ppPaseNuevo()) ppPaseSumaJugando((nivel - antes) * PP_CFG.raid.juego.puntosEscalon);
+    if (typeof ppPaseSumaJugando === 'function') ppPaseSumaJugando((nivel - antes) * PP_CFG.raid.juego.puntosEscalon);
     ppGuarda();
   }
   function premioNuevo(r, s) {

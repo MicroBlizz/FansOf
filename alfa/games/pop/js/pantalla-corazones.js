@@ -1,15 +1,14 @@
 // Fans of Pop · CORAZONES ENTRE AMIGOS, pantallas (composición; tarea #96, ADR 150): junta las reglas (js/corazones-buzon.js), los casos de uso
 // con el servidor (js/corazones-servidor.js) y la partida de este móvil. De aquí cuelgan:
-// · ppCorazonesActivo(): el flag 'corazones-amigos' de Pop. Cerrado, no hay botón PEDIR A AMIGOS ni se habla con el servidor.
+// Siempre activo (flag retirado el 01-12-2026).
 // · PP_CORAZON_SRV: los casos de uso ya montados con la cuenta de core.
-// · ppBotonPedirCorazones(t): añade a la ventana t el botón PEDIR A AMIGOS (solo con el flag abierto) y pide ya el enlace (PP_PEDIR), para que
+// · ppBotonPedirCorazones(t): añade a la ventana t el botón PEDIR A AMIGOS y pide ya el enlace (PP_PEDIR), para que
 //   el toque comparta sin esperar; si no se puede compartir ni copiar, el enlace sale en la ventana.
 // · ppPedirCorazones(): la ventanita de pedir; ppBotonesPedirMapa(...) pone sus zonas de toque sobre los corazones del mapa.
 // · ppCorazonAviso(motivo): el texto amable de cada motivo. Abrir el enlace: js/pantalla-corazones-enlace.js; el buzón: js/pantalla-buzon.js.
 'use strict';
-const ppCorazonesActivo = () => NUCLEO.flag('corazones-amigos', 'Pop: pedir y regalar corazones entre amigos (tarea #96, ADR 150)', false);
 const PP_CORAZON_SRV = PP_CORAZONES.crea({
-  cuenta: typeof CUENTA !== 'undefined' ? CUENTA : null, activo: ppCorazonesActivo,
+  cuenta: typeof CUENTA !== 'undefined' ? CUENTA : null,
   enLinea: () => navigator.onLine !== false, reglas: PP_CORAZONES_REGLAS,
 });
 // el aviso amable de cada motivo: una tabla de funciones con tr('texto literal'), para que el control de idioma vea cada frase
@@ -68,15 +67,14 @@ function ppPideAAmigos(boton) {
   });
 }
 function ppBotonPedirCorazones(t) {
-  if (!ppCorazonesActivo()) return;
   ppPedirPrepara();   // por adelantado: al tocar ya estará
   const b = ppBoton(tr('PEDIR A AMIGOS'), 'pp-btn2 pp-verde', () => ppPideAAmigos(b));
   t.appendChild(b);
 }
-// en el mapa, con algún corazón gastado y el flag abierto: un botón pequeño sobre cada corazón de la fila (x0, x0 + paso…, a la altura y),
+// en el mapa, con algún corazón gastado: un botón pequeño sobre cada corazón de la fila (x0, x0 + paso…, a la altura y),
 // del tamaño del corazón, para no tapar las burbujas de nivel ni las estrellas de al lado
 function ppBotonesPedirMapa(vidas, x0, paso, y) {
-  if (vidas >= PP_CFG.vida || !ppCorazonesActivo()) return;
+  if (vidas >= PP_CFG.vida) return;
   for (let i = 0; i < PP_CFG.vida; i++) PP_BOTONES_MAPA.push({ x: x0 + i * paso, y, r: paso / 2 + 1, f: ppPedirCorazones });
 }
 function ppPedirCorazones() {

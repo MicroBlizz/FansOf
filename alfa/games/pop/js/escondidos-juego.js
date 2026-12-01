@@ -1,5 +1,4 @@
-// Fans of Pop · LA BURBUJA BRILLANTE EN LA PARTIDA (aplicación; tarea #294, ADR 199, nodo n4). Solo con el flag `companeros` abierto y
-// solo en los niveles del camino (de día) y del Difícil (de noche), nunca en duelos, Pesadilla ni Memoria: al entrar en un nivel se
+// Fans of Pop · LA BURBUJA BRILLANTE EN LA PARTIDA (aplicación; tarea #294, ADR 199, nodo n4). Solo en los niveles del camino (de día) y del Difícil (de noche), nunca en duelos, Pesadilla ni Memoria: al entrar en un nivel se
 // tira si sale la burbuja brillante (PP_ESC.sale) y qué compañero trae (PP_ESC.elige); si sale, una burbuja normal del tablero brilla
 // tornasolada. Desde la tarea #329 (ADR 205) hay que tocarla LA PRIMERA: si trae un repetido, se da con su aviso (ppViaGana,
 // js/companeros-vias.js); si trae uno nuevo, se abre la ventana del duelo (js/escondidos-duelo.js); cualquier otra primera acción
@@ -49,7 +48,7 @@ function ppEscSitio(T, azar) {
 }
 // al entrar en un nivel (ppEntra, js/partida.js): T.esc = { gastada, brillo } con brillo = { i, id, nuevo, lleno, ganado, salto, ido, dato } o null
 function ppEscEntra(T, d) {
-  if (!ppCompanerosActivo() || !ppEscEnNivel(d)) return;
+  if (!ppEscEnNivel(d)) return;
   const pend = ppEscTirada(ppEscGuardado()), az = ppEscAzarDe(pend.az);
   T.esc = { gastada: false, brillo: null };
   const dev = pend.sale ? ppEscDev(pend) : null;

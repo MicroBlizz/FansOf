@@ -1,5 +1,4 @@
-// Fans of Pop · CÓMO SE CONSIGUEN LOS COMPAÑEROS EN EL JUEGO (aplicación; tarea #142, ADR 157, nodo n7). Solo con el flag `companeros`
-// abierto: el rescate de un nivel (solo la primera vez en tu vida, sin elegir a quién dejar), el cofre de estrellas, el primer jefe
+// Fans of Pop · CÓMO SE CONSIGUEN LOS COMPAÑEROS EN EL JUEGO (aplicación; tarea #142, ADR 157, nodo n7). El rescate de un nivel (solo la primera vez en tu vida, sin elegir a quién dejar), el cofre de estrellas, el primer jefe
 // (MechaVaca), los duelos contra la máquina (Patito, Zorrito y Hurón) y el compañero de un premio del pase o de la Feria (ppDaPremio,
 // js/ofertas.js). Cada uno se anuncia con un aviso flotante («¡Nuevo compañero: X!» o «+1 X repetido»). Las reglas (quién sale, qué
 // escalón o tramo da cuál) son puras, en js/coleccion.js; aquí solo se lee el azar (Math.random), la partida guardada y el dibujo.
@@ -38,9 +37,8 @@ function ppViaDibujoHtml(id, px) {
 const ppViaPremioHtml = (id, px) => `<span class="pp-precio">${ppViaDibujoHtml(id, px)}${tr(ppSlimeDe(id).nombre)}</span>`;
 
 /* ---------- al ganar un nivel (ppSalaHecha, js/partida.js) ---------- */
-// `nuevo`: el nivel era nuevo en el camino; `presos`: los atrapados del nivel. Con el flag, los rescatados quedan en T.rescates
+// `nuevo`: el nivel era nuevo en el camino; `presos`: los atrapados del nivel. Los rescatados quedan en T.rescates
 function ppViasAlGanar(T, nuevo, presos) {
-  if (!ppCompanerosActivo()) return;
   if (presos.length) T.rescates = presos.map(id => (T.rescateCopia ? ppViaCopia(id) : ppViaRescata(id)));
   for (let k = 0; k < ((T.premio && T.premio.cofresAbiertos) || 0); k++) ppViaGana(PP_COLE.deCofre(ppCole(), Math.random));
   const jefe = nuevo && T.d.jefe ? PP_COLE.deJefe(ppCole()) : null;
@@ -60,7 +58,6 @@ function ppViaCopia(id) {
 }
 // una victoria contra la máquina (`jefe`: un jefe del camino): cuenta para los logros y da los compañeros que ya tocan
 function ppViaDuelo(jefe) {
-  if (!ppCompanerosActivo()) return;
   const r = PP_COLE.cuentaDuelo(ppCole(), jefe);
   ppColeGuarda(r.nuevos.reduce(ppColeMete, r.estado));
   for (const id of r.nuevos) ppViaAviso(id, { nuevo: true, sobra: 0 });

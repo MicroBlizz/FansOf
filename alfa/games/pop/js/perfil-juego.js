@@ -1,6 +1,6 @@
 // Fans of Pop · MI PERFIL (composición; tarea #41, ADR 130): junta las reglas del perfil (js/perfil.js), el libro de perlas con el servidor
 // (js/perlas-servidor.js) y la partida de este móvil. De aquí cuelgan:
-// · ppPerfilActivo(): el flag 'tienda-gemas' de Pop. Cerrado, no hay botón PERFIL ni se habla con el servidor: el juego va como antes.
+// Siempre activo (el flag de Pop de la tienda de gemas se retiró el 01-12-2026).
 // · PP_SRV: el libro de perlas ya montado con la cuenta, la partida y la cola de core.
 // · ppPerlas(n, motivo, clave): TODA perla que entra (n > 0) o sale (n < 0) del juego pasa por aquí; false si no llegan para gastar.
 //   `motivo` es el del servidor (jefe, regalo, pase, pagina, seguidos; ayuda, seguir, vidas, hueco, infinitas, mundo). Sin motivo son perlas de prueba (panel DEV).
@@ -8,9 +8,8 @@
 //   'probador-reseteo' (vaciar lo de este móvil tras resetear la cuenta; las reglas, en js/reseteo.js).
 // · PP_MI: el catálogo entero (con los personajes), lo que tengo, lo que llevo puesto y los casos de uso de la pantalla: poner y comprar.
 'use strict';
-const ppPerfilActivo = () => NUCLEO.flag('tienda-gemas', 'Pop: perfil de jugador, monedero de perlas en el servidor y su tienda (comprar_fijo); el mismo nombre que la tienda de gemas de Rumble, pero con su propia fila por juego (tarea #41, ADR 130)', false);
 const PP_SRV = PP_PERLAS.crea({
-  cuenta: typeof CUENTA !== 'undefined' ? CUENTA : null, save: () => SAVE, guarda: ppGuarda, cola: COLA, activo: ppPerfilActivo,
+  cuenta: typeof CUENTA !== 'undefined' ? CUENTA : null, save: () => SAVE, guarda: ppGuarda, cola: COLA,
   enLinea: () => navigator.onLine !== false, pruebas: () => ppCompraDePrueba(),
   alCambiar: () => { if (typeof ppColeIgualaCompras === 'function') ppColeIgualaCompras(); if (typeof ppPerfilRepinta === 'function') ppPerfilRepinta(); },   // los compañeros comprados, a la colección (tarea #142)
   probador: typeof PROBADOR !== 'undefined' ? PROBADOR : null,
@@ -20,7 +19,7 @@ window.addEventListener('online', () => setTimeout(() => PP_SRV.arranca(), 1500)
 // tras un regalo de probador (lo pida el botón de Pop o el bloque «Probador» del panel DEV): el saldo del servidor, a la vista
 // Si aquí no manda el servidor, devuelve el motivo: core lo enseña en el panel DEV en vez de dar el regalo por visto
 hook('probador-regalo', estado => {
-  if (!PP_SRV.alRegalo(estado)) return 'las perlas del servidor están apagadas en Pop (flag «tienda-gemas» cerrado) o tu monedero de Pop aún no está abierto';
+  if (!PP_SRV.alRegalo(estado)) return 'tu monedero de Pop aún no está abierto';
   if (typeof ppRefrescaTodo === 'function') ppRefrescaTodo();
 });
 // la cuenta ya está reseteada en el servidor y la página va a recargarse: se vacía lo de este móvil (con «todo», core borra además la partida)

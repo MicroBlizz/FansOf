@@ -3,10 +3,10 @@
 // duelo es limpio). Lupa (dPista, una pista gratis por duelo), Otra vez (dDeshaz, un deshacer gratis por duelo, en tu turno), Despiste
 // (dFallo, el rival se equivoca más), Saque (dSaque, eliges quién empieza), Pellizco (dQuita, quitas una burbuja antes de empezar) y
 // Hucha (dMonedas, monedas de más al ganar). A 5 estrellas (tarea #294): dos lupas, dos deshacer, dos burbujas quitadas y el Saque te
-// chiva con quién empiezas ganando. Solo con el flag `companeros` abierto. Las cuentas, en js/habilidades.js.
+// chiva con quién empiezas ganando. Las cuentas, en js/habilidades.js.
 'use strict';
-// el equipo de Duelos ([] con el flag cerrado: nada de esto actúa)
-const ppHabDEquipo = () => (ppCompanerosActivo() ? ppEquipoDe('D') : []);
+// el equipo de Duelos
+const ppHabDEquipo = () => ppEquipoDe('D');
 const ppHabDQuien = k => PP_HAB.conHab(ppHabDEquipo(), ppFxDe, k)[0] || null;
 const ppHabDTiene = k => ppHabDQuien(k) !== null;
 const ppHabDSuma = k => PP_HAB.suma(ppHabDEquipo(), ppFxDe, k);

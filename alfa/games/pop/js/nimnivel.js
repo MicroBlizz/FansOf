@@ -4,7 +4,7 @@
 // revienta la última. Empieza quien tiene la posición ganadora (siempre tú, o el rival primero si la de salida es perdedora),
 // así que con juego perfecto siempre se puede ganar. El rival juega perfecto (ppNimJugada de duelo.js) salvo cuando se
 // despista (`fallo`). Estrellas: 3 sin errores, 2 con uno, 1 con más (un error = dejarle al rival una posición ganadora).
-// Perder cuesta un corazón, como quedarse sin toques. Los amigos de siempre no actúan en los duelos; con el flag `companeros`, el
+// Perder cuesta un corazón, como quedarse sin toques. Los amigos de siempre no actúan en los duelos; el
 // equipo de Duelos sí (js/habilidades-duelo.js).
 'use strict';
 // ¿gana quien mueve ahora? (Nim «pierde quien coge la última»): si todas las filas tienen 0 o 1, gana con un número par de filas;

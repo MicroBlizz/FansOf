@@ -4,19 +4,18 @@
 // · quien(codigo) y regalar(codigo): ver a quien pide y regalarle un corazón (propio, ya_hoy, tope y no_existe vuelven como motivo).
 // · buzon(): lo regalado y sin recoger. recoger(vidas, max, infinitas, pendientes): recoge solo lo que cabe; NO suma vidas, eso lo hace quien
 //   llama. Con `pendientes` (los regalos que la ventana ya sabe que hay) no vuelve a pedir el buzón: un solo viaje entre leer las vidas y recoger.
-// Todo va tras el flag 'corazones-amigos': cerrado o sin cuenta no se llama al servidor. Sin globales ni DOM: todo entra por puertos:
-// cuenta (como CUENTA, o null), activo() (el flag), enLinea() y reglas (PP_CORAZONES_REGLAS).
+// Sin cuenta no se llama al servidor. Sin globales ni DOM: todo entra por puertos:
+// cuenta (como CUENTA, o null), enLinea() y reglas (PP_CORAZONES_REGLAS).
 // Los fallos son resultados con nombre { ok:false, motivo }: cerrado, sin_sesion, sin_red, servidor y los del servidor (no_existe, propio…).
 'use strict';
 const PP_CORAZONES = {};
-PP_CORAZONES.crea = ({ cuenta, activo, enLinea = () => true, reglas }) => {
+PP_CORAZONES.crea = ({ cuenta, enLinea = () => true, reglas }) => {
   const ok = v => Object.freeze({ ok: true, ...v });
   const no = motivo => Object.freeze({ ok: false, motivo });
   // un fallo que no se arregla reintentando es del servidor; sin red o con el servidor caído, sin_red
   const definitivo = e => { const n = e && e.estado; return n >= 400 && n < 500 && n !== 401 && n !== 408 && n !== 429; };
   const fallo = e => no(definitivo(e) ? 'servidor' : 'sin_red');
   const sesion = () => {
-    if (!activo()) return no('cerrado');
     if (!cuenta || !cuenta.activa || !cuenta.usuario) return no('sin_sesion');
     return enLinea() ? null : no('sin_red');
   };

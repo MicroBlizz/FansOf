@@ -1,4 +1,4 @@
-// Fans of Pop · EL DUELO POR UN COMPAÑERO ESCONDIDO (aplicación; tarea #329, ADR 205; solo con el flag `companeros`). Tocar la primera
+// Fans of Pop · EL DUELO POR UN COMPAÑERO ESCONDIDO (aplicación; tarea #329, ADR 205). Tocar la primera
 // la burbuja arcoíris de un compañero NUEVO (o de un repetido que aún sirve: ahí el duelo da 2 copias y también vale la RED, que lo
 // captura al momento sin dejar el nivel) abre una ventana que lo enseña y pregunta si quieres luchar. ¡A LUCHAR! anula el nivel
 // empezado (sin gastar corazón ni toques) y abre un duelo Nim contra él, con las reglas y la cortinilla de los niveles duelo

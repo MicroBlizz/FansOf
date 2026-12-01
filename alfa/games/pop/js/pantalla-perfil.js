@@ -13,10 +13,10 @@ const ppPfError = e => tr(PP_PF_ERRORES[e] || 'No se ha podido. Prueba otra vez.
 const ppPfNombre = (tipo, d) => (tipo === 'personaje' ? tr(ppSlimeDe(d.id).nombre) : d.texto ? tr(d.texto) : d.nombre ? tr(d.nombre) : '');
 const ppPfEl = (etiqueta, clase, html = '') => { const e = document.createElement(etiqueta); e.className = clase; e.innerHTML = html; return e; };
 const ppPfAbierta = () => !$pp('#pp-modal').hidden && $pp('#pp-tarjeta').classList.contains('pp-perfil');
-// el botón del menú: solo con el flag abierto
+// el botón del menú
 function ppPerfilBoton() {
   const b = $pp('#pp-perfil'); if (!b) return;
-  b.hidden = !ppPerfilActivo(); ppBarraBoton('#pp-perfil', 'perfil', tr('PERFIL'));   // en la barra de la portada (js/portada-barra.js)
+  b.hidden = false; ppBarraBoton('#pp-perfil', 'perfil', tr('PERFIL'));   // en la barra de la portada (js/portada-barra.js)
 }
 /* ---------- el panel de arriba, animado mientras la ventana está abierta ---------- */
 function ppPfPanel() {

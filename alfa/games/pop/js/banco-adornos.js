@@ -13,6 +13,15 @@ const PP_BANCO_ADORNOS = (() => {
     confeti: '.pp-vic-fiesta { display: none !important; }',
     marco: '.pp-vic-marco-img, .pp-vic-adorno { display: none !important; }',
     animaciones: `${G}, ${G} *, .pp-vic-fiesta *, .pp-fiesta-toques * { animation: none !important; }`,
+    // las mismas sombras y animaciones, pieza a pieza (tarea 458, 1-12-2026): en el móvil pesan «sombras» y «animaciones», y en la nube
+    // no se reproduce (allí el lienzo es por CPU y pesa el confeti); así se ve en el móvil qué pieza es
+    'sombra-estrellas': '.pp-vic .pp-est, .pp-vic .pp-est img { filter: none !important; }',
+    'sombra-brillos': '.pp-vic-brillos i, .pp-vic-slime i { filter: none !important; }',
+    'mueve-titulo': `${G} .pp-vic h2, ${G} .pp-vic h2::after { animation: none !important; }`,
+    'mueve-estrellas': '.pp-vic .pp-est, .pp-vic .pp-est img { animation: none !important; }',
+    'mueve-brillos': '.pp-vic-brillos i { animation: none !important; }',
+    'mueve-panel': `${G} .pp-vic-panel, ${G} .pp-vic-panel *, ${G} .pp-vic-datos, ${G} .pp-vic-datos * { animation: none !important; }`,
+    'mueve-tarjeta': `${G} { animation: none !important; }`,
   });
   const PARTES = Object.freeze(Object.keys(REGLAS));
   const quitados = new Set();

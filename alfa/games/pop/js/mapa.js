@@ -154,8 +154,8 @@ function ppPintaMapa(c, t) {
   }
   // abajo: la barra de corazones, monedas y perlas (tarea #373, boceto A de Pepins: una pastilla centrada, js/barra-recursos.js) y, con
   // amigos, el equipo debajo; encima de la barra fija INICIO · EQUIPO · TIENDA (js/camino-barra.js, tarea #267). La estrella, arriba
-  const conEquipo = P.equipo.length > 0, yb = PP_V.H - 126 - (conEquipo ? 136 : 84);
-  // con amigos, su fila opaca bajo la barra, para que no se vea el camino detrás
+  const EM = ppEquipoMapa(dif), conEquipo = ppPrimerosVe('equipo') && EM.eq.length > 0, yb = PP_V.H - 126 - (conEquipo ? 136 : 84);
+  // con el equipo abierto y amigos en el del modo (js/coleccion-juego.js), su fila opaca bajo la barra, para que no se vea el camino detrás
   if (conEquipo) { c.fillStyle = 'rgba(255,255,255,0.92)'; c.beginPath(); c.roundRect(20, yb + 84, 500, 52, 24); c.fill(); }
   const vidas = ppVidas(), S = ppBarraRecursos(c, 'camino', 270, yb + 32);
   PP_MAPA.cuentas = [PP_MAPA.estrella, S.monedas, S.perlas];   // adonde vuela el regalo de un estreno (js/primeros-pasos-juego.js: la [1], las monedas)
@@ -163,9 +163,9 @@ function ppPintaMapa(c, t) {
   if (ppPrimerosVe('amigos')) ppBotonesPedirMapa(vidas, S.corazones[0].x, S.corazones[1].x - S.corazones[0].x, S.corazones[0].y);   // pedir a amigos tocando un corazón (js/pantalla-corazones.js)
   PP_BOTONES_MAPA.push({ x: S.mas.x, y: S.mas.y, r: S.mas.r, f: () => ppTienda(null, 'perlas') });
   PP_BOTONES_MAPA.push(...PP_INFINITAS.botones(S));   // con infinitos, los corazones y su etiqueta explican qué son (js/infinitas.js, tarea 410)
-  const nh = conEquipo ? ppHuecos() : 0;
+  const nh = conEquipo ? EM.huecos : 0;   // el equipo de la colección (js/coleccion-juego.js), no el de la ruta vieja
   for (let k = 0; k < nh; k++) {
-    const x = 270 + (k - (nh - 1) / 2) * 62, y = yb + 110, id = P.equipo[k];
+    const x = 270 + (k - (nh - 1) / 2) * 62, y = yb + 110, id = EM.eq[k];
     c.beginPath(); c.arc(x, y, 24, 0, Math.PI * 2); c.fillStyle = id ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.35)'; c.fill(); c.lineWidth = 3; c.strokeStyle = id ? '#ff6ec7' : 'rgba(122,74,138,0.3)'; c.stroke();
     if (id) ppSlimeRepuestoOImagen(c, id, x, y - 2, 20, t, 1);
   }

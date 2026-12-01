@@ -20,6 +20,11 @@ const ppModoDeNivel = d => (d && d.lo ? 'P' : d && d.nim ? 'D' : 'N');
 function ppEquipoDe(modo) {
   return ppCole().eq[modo] || [];
 }
+// el equipo y los huecos que enseña el mapa bajo la barra: el de Niveles (fácil y difícil) o el de Pesadilla (dif 2)
+function ppEquipoMapa(dif) {
+  const modo = dif === 2 ? 'P' : 'N';
+  return { eq: ppEquipoDe(modo), huecos: ppCole().cas[modo] };
+}
 // lo que hace un compañero ahora (con sus estrellas)
 function ppFxDe(id) {
   const r = PP_COLE.fxDe(ppCole(), id);

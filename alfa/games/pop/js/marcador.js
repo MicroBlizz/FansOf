@@ -98,10 +98,10 @@ function ppBordeHueco(ocupado, panel) {
 }
 
 const PP_CABECERA_NIVEL = 180;   // la cabecera de un nivel normal: la barra arriba y el título y los toques debajo (con 960 de alto el tablero empieza en 220)
-// ¿sale el panel «Tu equipo»? En un nivel, desde el primer amigo (tarea #140); en un duelo del camino, si llevas equipo de Duelos
+// ¿sale el panel «Tu equipo»? En un nivel, al abrirse el equipo (tarea #140; antes, desde el primer amigo de la ruta); en un duelo del camino, si llevas equipo de Duelos
 function ppHayPanelEquipo(P, duelo) {
   if (duelo) return ppEquipoNivel(P.T.d).length > 0;
-  return P.equipo.length > 0 || ppPrimerosVe('equipo');
+  return ppPrimerosVe('equipo');   // Lola está en el equipo desde el principio: el panel sale al abrirse el equipo (nivel de PP_CFG.primeros)
 }
 // bajo la barra de un nivel normal: los toques a la derecha y el título con sus estrellas (y si es jefe o difícil) a la izquierda
 function ppCabeceraNivel(c, T, panel, tinta) {

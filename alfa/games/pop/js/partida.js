@@ -34,7 +34,7 @@ const ppMundoActual = () => ppMundoDe(Math.min(PP_P.nivel, PP_TOTAL_NIVELES - 1)
 const ppEquipoNivel = d => (d && d.practica ? [] : ppEquipoDe(ppModoDeNivel(d)));
 // lo del equipo que cuenta al crear el tablero del nivel `d` (`equipo`: los del camino, que no salen atrapados)
 function ppFx(d) {
-  const fx = { pista: 0, equipo: PP_P ? PP_P.equipo : [] };
+  const fx = { pista: 0, equipo: ppEquipoNivel(d) };
   for (const id of ppEquipoNivel(d)) if (ppFxDe(id).pista) fx.pista += ppFxDe(id).pista;
   // atrapados: los de rescate que aún no tienes (tarea #142); en el hueco de copia, uno que ya tienes (PP_RESCATES)
   fx.atrapables = PP_COLE.atrapables(ppCole());
@@ -62,7 +62,7 @@ function ppEntraEn(d, titulo) {
   ppCortCancela();
   PP_P.tipo = d.jefe ? 'jefe' : 'sala';
   // en PESADILLA los amigos descansan (Daniel, 31-10-2026: «con los ayudantes es muy fácil»): ni pista de Lola, ni saltos, ni toques extra
-  const T = PP_P.T = ppNuevoTablero(d, d.lo ? { pista: 0, equipo: PP_P.equipo } : ppFx(d));
+  const T = PP_P.T = ppNuevoTablero(d, d.lo ? { pista: 0, equipo: ppEquipoNivel(d) } : ppFx(d));
   T.titulo = titulo;
   ppEscEntra(T, d);   // a veces una burbuja brilla y trae un compañero escondido (js/escondidos-juego.js)
   if (d.nim) ppNimEmpieza(T);   // nivel difícil o jefe: duelo por turnos contra el rival del mundo (js/nimnivel.js)
@@ -115,7 +115,7 @@ function ppTutorialesNivel(d) {
   if (d.nim) ppTutorial('nimNivel'); if (d.nim) ppTutorial('trucoNim');
   else if (d.dificil) ppTutorial('dificil');
   if (d.jefe) ppTutorial('jefe');
-  if (PP_P.equipo.length) ppTutorial('amigo');
+  if (ppPrimerosVe('equipo') && ppEquipoNivel(d).length) ppTutorial('amigo');
   if (ppComboExplica(d)) ppTutorial('combos');   // tarea 396
   ppExplicaTutorial(d);   // tocar el equipo explica lo que hace (js/equipo-explica.js)
   if (SAVE.monedas > 0) ppTutorial('monedas');

@@ -4,13 +4,13 @@
 // ---------- la ventana NOVEDADES ----------
 // Nunca se abre sola (ADR 101): si hay algo nuevo desde la última visita en este navegador (un boletín nuevo o la versión nueva de algún juego)
 // sale una tira discreta («Novedades · N nuevas») que la abre al pulsar. Desde la pestaña Novedades del menú se abre siempre, con todo.
-// JUEGOS NUEVOS sale de novedades/lista.js (escrito a mano) y ACTUALIZACIONES, del js/novedades.js de cada juego de la portada: la nota entera de su
+// JUEGOS NUEVOS sale de novedades/lista.js (escrito a mano) y ACTUALIZACIONES, de novedades/resumen.json (el js/novedades.js de cada juego de la portada): la nota entera de su
 // última versión. Si ya habías venido, solo los juegos que han cambiado (y un botón para ver los demás).
 // tr() llega con el idioma, que se carga aparte: hasta entonces el texto va tal cual (y la página lo traduce sola al pintarlo)
 const t = (s, datos) => (typeof tr === 'function' ? tr(s, datos) : s);
 const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const nov = { fondo: document.getElementById('novedades'), volver: null, pendiente: null };   // pendiente: dar por visto lo nuevo (mostrarAviso)
-const ENTRADAS = {};   // id de tarjeta → { ver, entries }: los informes de cada juego, para su ficha (biblioteca/tienda.js)
+const ENTRADAS = {};   // id de tarjeta → { ver, entries, propias, notas, fuente, diccionarios }: los informes de cada juego, para su ficha (biblioteca/tienda.js)
 // el botón de jugar: todo se puede jugar (ADR 106)
 function botonJugar(enlace) { return `<a class="ol" href="${esc(enlace)}">${esc(t('JUGAR'))}</a>`; }
 // JUEGOS NUEVOS: del boletín de novedades/lista.js (solo el primero), con el color de su tarjeta en la librería
@@ -89,29 +89,49 @@ function juegosDeLaPortada(raiz, alfa) {
   return juegos;
 }
 const JUEGOS = juegosDeLaPortada(document, NUCLEO.alfa);
-// Los informes de un juego están en su js/novedades.js, salvo que su index.html cargue los de otro juego (Rumble V2 y Clásico usan los de Rumble):
-// entonces su tarjeta enseña esos, los mismos que ve quien lo juega, pero no repite fila en ACTUALIZACIONES ni cuenta en el aviso (ya los cuenta
-// el juego de donde salen). Se piden una vez por juego y los usan su tarjeta, ACTUALIZACIONES y el aviso.
-const NOVEDADES_DE_OTRO = /['"]\.\.\/\.\.\/games\/([a-z0-9-]+)\/js\/novedades\.js(?:\?v=[\d.]+)?['"]/;
-const fuenteNovedades = (dir, page) => { const otro = NOVEDADES_DE_OTRO.exec(page); return otro ? `games/${otro[1]}/js/novedades.js` : dir + 'js/novedades.js'; };
-const informe = dir => text(dir + 'index.html').then(page => {
-  const fuente = fuenteNovedades(dir, page);
-  return text(fuente).then(news => ({ page, news, propias: fuente === dir + 'js/novedades.js' }));
-});
+// De cada juego solo se baja novedades/resumen.json (una petición, sin caché: lo genera herramientas/novedades_resumen.py): su versión, de dónde salen
+// sus notas y la última nota; su inglés va en novedades/resumen-en.json, que solo se pide si el idioma no es español. Rumble V2 y Clásico enseñan en su tarjeta las notas de Rumble (las mismas que ve quien los juega), pero no repiten
+// fila en ACTUALIZACIONES ni cuentan en el aviso (ya los cuenta el juego de donde salen: propias = false). El historial completo de un juego y su inglés
+// se bajan con historialDe(id), solo cuando se abre su ficha o el desplegable «Novedades» de su tarjeta (lógica en novedades/resumen.js).
 const quitaFila = id => { const f = document.getElementById('act-' + id); if (f) f.remove(); };
-const INFORMES = new Map(JUEGOS.map(([id, dir]) => [id, informe(dir)]));
-// se pinta con la página ya cargada: así el diccionario del idioma ya está y los textos salen traducidos
-const cargada = new Promise(r => (document.readyState === 'complete' ? r() : window.addEventListener('load', r)));
+const RESUMEN = text('novedades/resumen.json').then(JSON.parse);
+// si el inglés no llega, las notas salen en español (y se dice en la consola)
+const RESUMEN_EN = NUCLEO.idioma === 'es' ? Promise.resolve({})
+  : text('novedades/resumen-en.json').then(JSON.parse).catch(e => { console.warn('Novedades: no se pudo bajar novedades/resumen-en.json, las notas salen en español', e); return {}; });
+// se pinta con el código ya corrido: así el diccionario del idioma ya está y los textos salen traducidos (sin esperar a las imágenes)
+const cargada = new Promise(r => PUERTA_CARGA.alCodigo(r));
 for (const [id, , nombre] of JUEGOS) fila(id, nombre, '', t('Cargando…'));
-for (const [id, , nombre] of JUEGOS) {
-  Promise.all([INFORMES.get(id), cargada]).then(([{ page, news, propias }]) => {
-    const entries = grab(news, 'NEWS', '];') || [];
-    const ver = (/nucleo\.js\?v=([\d.]+)/.exec(page) || [])[1] || (entries[0] && entries[0].v);
-    ENTRADAS[id] = { ver, entries, propias };
+const INFORMES = Promise.all([RESUMEN, RESUMEN_EN, cargada]).then(([resumen, en]) => {
+  const { entradas, faltan } = NOVEDADES_RESUMEN.entradasDe(resumen, JUEGOS.map(j => j[0]));
+  if (typeof IDIOMA !== 'undefined') for (const d of NOVEDADES_RESUMEN.inglesDe(en, JUEGOS.map(j => j[0]))) IDIOMA.add(d);
+  Object.assign(ENTRADAS, entradas);
+  for (const [id, , nombre] of JUEGOS) {
+    if (faltan.includes(id)) { fail(id)(); continue; }
+    const { ver, entries, propias } = ENTRADAS[id];
     show(id, ver, entries); if (propias) parche(id, ver, entries, nombre); else quitaFila(id);
     tiendaAlDia(id);
-  }).catch(fail(id));
+  }
+  for (const d of document.querySelectorAll('section.game details[open]')) abrirTarjeta(d);   // abiertos antes de que llegara el resumen: ahora sí hay historial que bajar
+}).catch(e => { console.error(e); for (const [id] of JUEGOS) fail(id)(); });
+// el diccionario de una página de juego se carga como un script más (una vez); si no llega, la nota sale en español
+const cargaScript = (() => {
+  const hechos = new Map();
+  return src => {
+    if (!hechos.has(src)) hechos.set(src, new Promise(r => { const s = document.createElement('script'); s.src = src; s.onload = s.onerror = () => r(); document.head.appendChild(s); }));
+    return hechos.get(src);
+  };
+})();
+const historialDe = NOVEDADES_RESUMEN.crearHistorial({ entradas: ENTRADAS, text, grab, cargaScript, enEspanol: () => NUCLEO.idioma === 'es' });
+// el desplegable «Novedades» de una tarjeta: al abrirlo se baja el historial y se pinta entero. Un fallo deja lo que se ve (la última nota) y avisa en la consola;
+// al volver a abrirlo se reintenta. Con el historial ya bajado desde la ficha, se pinta sin pedir nada.
+const vistaTarjeta = id => ({ cargando() {}, pinta: entries => show(id, ENTRADAS[id].ver, entries), vigente: () => true,
+  falla: e => console.warn('Novedades: no se pudo bajar el historial de ' + id + ' (se reintenta al volver a abrirlo)', e) });
+function abrirTarjeta(d) {
+  const tarjeta = d && d.closest && d.closest('section.game');
+  if (!tarjeta || !d.open) return Promise.resolve('cerrado');
+  return NOVEDADES_RESUMEN.alAbrirHistorial(tarjeta.id, ENTRADAS[tarjeta.id], historialDe, vistaTarjeta(tarjeta.id));
 }
+document.addEventListener('toggle', e => { abrirTarjeta(e.target); }, true);
 // el boletín se pide sin caché, como los informes de los juegos, para que salga al día en cuanto se publica (una vez: lo usa también el aviso)
 const BOLETIN = text('novedades/lista.js');
 Promise.all([BOLETIN, cargada]).then(([src]) => { NOV_BOLETINES = grab(src, 'NOVEDADES_WEB', '];') || []; NOV_BOLETIN = NOV_BOLETINES[0] || null; for (const id of nuevos()) fila(id); pintarNuevos(NOV_BOLETIN); pintarDestacado(); })
@@ -141,7 +161,7 @@ function mostrarAviso(cambios, guardar) {
   document.getElementById('nov-aviso-x').onclick = visto;
   aviso.hidden = false;
 }
-Promise.allSettled([...INFORMES.values(), BOLETIN, cargada])
+Promise.allSettled([INFORMES, BOLETIN, cargada])
   .then(() => new Promise(r => setTimeout(r, 50)))   // que se pinten las filas
   .then(() => {
     const antes = leerVisto(), ahora = { b: NOV_BOLETIN ? NOV_BOLETIN.id : '', v: {} };

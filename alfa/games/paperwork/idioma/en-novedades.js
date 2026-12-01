@@ -1,4 +1,4 @@
-// Fans Of Paperwork · Inglés de lo que la portada de la web lee del juego (sus novedades).
+// Fans Of · Inglés de las notas de novedades de paperwork (las carga la portada al abrir su ficha o Todas las novedades, ADR de la tarea 490).
 'use strict';
 IDIOMA.add({
   // 0.11.11

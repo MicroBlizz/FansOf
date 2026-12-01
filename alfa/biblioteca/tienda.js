@@ -8,7 +8,7 @@
 //   data-favorito marca a mano las de «Nuestros favoritos» (las eligen Arkioner o Pepins). La etiqueta de tipo solo se pinta en el Archivo: en el resto diría lo mismo en todas.
 //   Da igual en qué grupo de index.html se escriba la tarjeta: biblioteca/agrupar.js la coloca según su tipo y si se puede jugar (ADR 102).
 // Las capturas van en biblioteca/capturas/ (partidas de verdad: sin regalo diario, ni novedades, ni menús de opciones).
-// Usa lo que ya tiene la página: esc(), t(), newsLista(), newsHtml(), nuevos(), cerrarNovedades() y la lista ENTRADAS que llena la carga de novedades.
+// Usa lo que ya tiene la página: esc(), t(), newsLista(), newsHtml(), nuevos(), cerrarNovedades(), la lista ENTRADAS que llena la carga de novedades y historialDe(id), que baja el historial entero de un juego (novedades/ventana.js).
 'use strict';
 const CAPTURAS = 'biblioteca/capturas/';
 document.querySelectorAll('section.game[data-alfa]').forEach(s => { if (!NUCLEO.alfa) s.remove(); });   // data-alfa: tarjeta que solo existe en la copia de pruebas
@@ -31,11 +31,12 @@ const fondo = url => (url ? `background-image:url('${url}')` : '');
 // ---------- las tarjetas ----------
 for (const s of TARJETAS) {
   const d = datosDe(s);
-  s.insertAdjacentHTML('afterbegin', `<div class="cap-img" style="${fondo(d.capturas[0])}"></div>${d.archivo ? `<span class="tipo">${esc(d.tipo)}</span>` : ''}`);
+  s.insertAdjacentHTML('afterbegin', `<div class="cap-img"${FONDO_DIFERIDO.atributo(d.capturas[0])}></div>${d.archivo ? `<span class="tipo">${esc(d.tipo)}</span>` : ''}`);
   s.querySelector('h2').insertAdjacentHTML('afterend', etiquetasHtml(d.etiquetas));
   s.tabIndex = 0; s.setAttribute('role', 'button'); s.setAttribute('aria-label', d.nombre);
   s.addEventListener('click', e => { if (GRUPOS.tocaAbreFicha(s, e.target)) abrirFicha(s.id); });
   s.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === s) { e.preventDefault(); abrirFicha(s.id); } });
+  FONDO_DIFERIDO.vigila(s);   // la captura, cuando la tarjeta esté a punto de verse
 }
 
 // deslizar con el dedo a izquierda o derecha: llama a alPasar(+1) o alPasar(-1). Devuelve una función que dice si
@@ -120,6 +121,16 @@ function verDestacado(i, aMano) {
 
 // ---------- LA FICHA ----------
 const ficha = { caja: document.getElementById('ficha'), id: '', volver: null, capturas: [] };
+// TODAS LAS NOVEDADES de la ficha: el historial entero se baja al abrirla (una vez por juego, ventana.js: historialDe) y mientras tanto sale «Cargando…».
+// Si falla, la ficha dice que no se han podido leer (y la consola, de qué juego); al volver a abrirla se reintenta. Si se cierra o se cambia de ficha antes de que llegue, no se toca la caja.
+function historialFicha(id) {
+  const e = ENTRADAS[id], caja = document.getElementById('fi-novedades');
+  document.getElementById('fi-todas').hidden = !(e && e.notas > 1);
+  const vista = { cargando: () => { caja.innerHTML = esc(t('Cargando…')); }, pinta: entries => { caja.innerHTML = entries.length ? newsHtml(entries) : ''; }, vigente: () => !ficha.caja.hidden && ficha.id === id,
+    falla: err => { console.warn('Novedades: no se pudo bajar el historial de ' + id, err); caja.textContent = t('No se han podido leer las novedades.'); } };
+  if (!e) { caja.innerHTML = ''; return; }
+  NOVEDADES_RESUMEN.alAbrirHistorial(id, e, historialDe, vista);
+}
 function abrirFicha(id, desdeHash) {
   const s = document.getElementById(id); if (!s) return;
   const d = datosDe(s), e = ENTRADAS[id];
@@ -145,8 +156,7 @@ function abrirFicha(id, desdeHash) {
   const n = e && e.entries[0];
   document.getElementById('fi-ultimo-t').textContent = n ? t('LO ÚLTIMO') + ' · ' + n.v : t('LO ÚLTIMO');
   document.getElementById('fi-ultimo').innerHTML = n ? newsLista(n.real) + newsLista(n.joke, 'joke') : esc(t('Cargando…'));
-  document.getElementById('fi-novedades').innerHTML = e && e.entries.length ? newsHtml(e.entries) : '';
-  document.getElementById('fi-todas').hidden = !(e && e.entries.length > 1);
+  historialFicha(id);
   document.getElementById('fi-todas').open = false;
   const tira = document.getElementById('fi-tira');
   tira.className = 'fi-tira' + (d.horizontal ? ' h' : '');

@@ -1,5 +1,5 @@
 // Fans of Air · Novedades: lo publicado de esta demo, la versión más nueva primero. La Biblioteca de la raíz lo enseña en su tarjeta
-// y en la ventana NOVEDADES. Al publicar un cambio que se note, añade arriba una entrada con su versión (y su inglés en idioma/en-raiz.js).
+// y en la ventana NOVEDADES. Al publicar un cambio que se note, añade arriba una entrada con su versión (y su inglés en idioma/en-novedades.js).
 'use strict';
 const NEWS = [
   { v: '0.3.0', real: ["<b>VUELO DE VERDAD</b>: la fase aérea ya se vuela como el original, sobre el mar. Inclina para virar, tira para subir, da la vuelta entera o vuela boca abajo; arriba del todo avisa de la altura máxima y si picas demasiado te estrellas contra el mar. Pocos enemigos a la vez, que te persiguen y vuelven, con flechas en el borde para encontrarlos y disparos que solo esquivas maniobrando. Los derribados sueltan premios en paracaídas: misiles, bombas, reparación y combustible, que ahora se gasta. Cabina nueva con avisos, radar de 360 grados, altura, velocidad y combustible, y botón PALANCA en el hangar para elegir cómo sube el morro."], joke: ["Microblizz ha intentado cobrar por los paracaídas de los premios. Los becarios no han sabido decir si era una suscripción o una caja sorpresa."] },

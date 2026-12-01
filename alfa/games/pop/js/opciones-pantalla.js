@@ -38,7 +38,7 @@ function ppOpciones() {
   caja.append(OPCIONES.versionTexto(tr('Fans of Pop · versión {v}', { v: VERSION }), 'opt-ver pp-op-ver'));
   ppBotonVolver(t, ppCierra, { tema: 'opciones' });
 }
-// las novedades del juego, la más nueva primero (los mismos textos que la tarjeta de la librería; su inglés, idioma/en-raiz.js).
+// las novedades del juego, la más nueva primero (los mismos textos que la tarjeta de la librería; su inglés, idioma/en-novedades.js).
 // Las notas de broma solo de la versión más nueva, con su título; las de antes, solo lo real
 function ppOpcNovedades() {
   const lista = l => (l && l.length ? `<ul>${l.map(x => `<li>${tr(x)}</li>`).join('')}</ul>` : '');

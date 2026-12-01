@@ -1,8 +1,8 @@
 {
- "build": 1617,
- "hash": "fbed341",
- "fecha": "2026-12-01T11:30:20Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-z77nrd",
+ "build": 1618,
+ "hash": "ebbfa3a",
+ "fecha": "2026-12-01T12:25:58Z",
+ "mensaje": "Docs: el ADR del resumen de novedades pasa a 261 (el 260 ya era de la tarea 491)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.5",

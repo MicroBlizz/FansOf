@@ -181,4 +181,13 @@ IDIOMA.add({
   "Por jugar": "For playing",
   "{n} burbujas": "{n} bubbles",
   "¡A POR ELLOS!": "LET'S GO!",
+  "Ya has usado las {n}": "You've used all {n}",
+  "Mira un anuncio y podrás usar 1 superbomba más esta semana.": "Watch an ad and you can use 1 more super bomb this week.",
+  "VER ANUNCIO: +1 HUECO": "WATCH AD: +1 SLOT",
+  "Queda 1 anuncio esta semana": "1 ad left this week",
+  "Quedan {n} anuncios esta semana": "{n} ads left this week",
+  "+1 hueco de superbomba": "+1 super bomb slot",
+  "Ya no quedan anuncios esta semana.": "No ads left this week.",
+  "La raid ya ha terminado.": "The raid is already over.",
+  "No se ha podido apuntar. Prueba otra vez en un rato.": "Couldn't save it. Try again in a bit.",
 });

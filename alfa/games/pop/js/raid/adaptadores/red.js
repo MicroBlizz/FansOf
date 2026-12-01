@@ -11,6 +11,8 @@
 // · cobrar(raid): el premio de una raid acabada (una sola vez). · prueba(): rehace la raid 'prueba' (solo cuentas con rol alfa).
 // · ranking(raid): los dos rankings, { raid, pops, dano } (servidor/216, tarea 489).
 // · reinicia(raid): pone a cero mis objetos usados en esa raid, para seguir probando (solo rol alfa; servidor/212, tarea 460).
+// · anuncioSuperbomba(raid): ver un anuncio da un hueco más de superbomba en esa raid (como mucho 2; servidor/222, tarea 495). Bien: datos { ok: true,
+//   anuncios }; si no, datos { ok: false, motivo: 'sin_anuncios' | 'raid_acabada' } (no es un error de red).
 // `raid` null = la de esta semana. Puertos: rpc(nombre, args) (como CUENTA.rpc) y hay() (¿hay cuenta?).
 'use strict';
 const PP_RAID_RED = (() => {
@@ -43,8 +45,9 @@ const PP_RAID_RED = (() => {
     const cobrar = raid => llama('pop_raid_cobrar', { p_raid: raid ?? null });
     const prueba = () => llama('pop_raid_prueba', {});
     const reinicia = raid => llama('pop_raid_reinicia_objetos', { p_raid: raid ?? null });
+    const anuncioSuperbomba = raid => llama('pop_raid_anuncio_superbomba', { p_raid: raid ?? null });
     const ranking = raid => llama('pop_raid_ranking', { p_raid: raid ?? null });
-    return Object.freeze({ estado, tocar, jugar, pelear, cobrar, prueba, reinicia, ranking });
+    return Object.freeze({ estado, tocar, jugar, pelear, cobrar, prueba, reinicia, anuncioSuperbomba, ranking });
   }
   return Object.freeze({ crea, motivoDe });
 })();

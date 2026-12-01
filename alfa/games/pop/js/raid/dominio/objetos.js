@@ -9,7 +9,9 @@
 //   radio 10 son 317 casillas); no gasta toque, y da cfg.superbombaPops pops en cada una: las burbujas dobles hacen pop del todo, sin dejar la
 //   crema (Pepins, 29-11-2026). Contra el jefe CEO le quita cfg.superbombaJefe de vida.
 // · El TOPE: el servidor no sabe cuántos objetos tiene el jugador (el inventario vive en el móvil), así que cada jugador puede usar como mucho
-//   un tope de cada tipo por raid: cfg.tope para todos, salvo los que tengan el suyo en cfg.topes (la superbomba, 3). topes(cfg) da la tabla.
+//   un tope de cada tipo por raid: cfg.tope para todos, salvo los que tengan el suyo en cfg.topes (la superbomba). topes(cfg, vistos) da la tabla.
+//   ANUNCIOS (tarea 495, Pepins 01-12-2026): cada anuncio visto (vistos = { superbomba: n }) sube en 1 el tope de ese tipo, hasta cfg.anuncios[k]
+//   anuncios por raid; anunciosQuedan(cfg, vistos, k) dice cuántos le faltan por ver. Lo que sube es solo el tope: lo usado sigue contándose aparte.
 //   Pasarse es un resultado con nombre ('tope_objetos'), no un error, y solo se salta ese objeto (admite).
 // · POR LA RED un objeto viaja como lista: ['toques3'], ['bomba', x, y], ['martillo', x, y], ['superbomba', x, y], o ['martillo'] y
 //   ['superbomba'] (al jefe).
@@ -63,7 +65,11 @@ const PP_RAID_OBJETOS = (() => {
   const suma = (a, b) => Object.fromEntries(TIPOS.map(k => [k, (a[k] || 0) + (b[k] || 0)]));
   const hay = c => TIPOS.some(k => (c[k] || 0) > 0);
   // el tope de cada tipo: cfg.tope, salvo los que tienen el suyo en cfg.topes
-  const topes = cfg => Object.fromEntries(TIPOS.map(k => [k, (cfg.topes && cfg.topes[k]) ?? cfg.tope]));
+  // más los anuncios vistos (`vistos`, como mucho cfg.anuncios[k] de cada tipo)
+  const maxAnuncios = (cfg, k) => (cfg.anuncios || {})[k] || 0;
+  const topes = (cfg, vistos = {}) => Object.fromEntries(TIPOS.map(k => [k, ((cfg.topes && cfg.topes[k]) ?? cfg.tope) + Math.min((vistos || {})[k] || 0, maxAnuncios(cfg, k))]));
+  // los anuncios que aún puede ver el jugador para ese tipo
+  const anunciosQuedan = (cfg, vistos, k) => Math.max(0, maxAnuncios(cfg, k) - ((vistos || {})[k] || 0));
   // `tope` es la tabla de topes(cfg) o un número que vale para todos
   const topeDe = (tope, k) => (typeof tope === 'number' ? tope : tope[k]);
   // ¿caben `nuevos` encima de los `usados` sin pasar del tope de cada tipo?
@@ -91,6 +97,6 @@ const PP_RAID_OBJETOS = (() => {
   // la vida que quita al jefe un objeto lanzado contra él (0 si no es de los que valen contra el jefe)
   const danoJefe = (o, cfg) => (alJefe(o) ? cfg[AL_JEFE[o[0]]] : 0);
 
-  return Object.freeze({ TIPOS, celdas, golpes, cero, cuenta, suma, hay, topes, cabe, admite, valido, alJefe, danoJefe });
+  return Object.freeze({ TIPOS, celdas, golpes, cero, cuenta, suma, hay, topes, anunciosQuedan, cabe, admite, valido, alJefe, danoJefe });
 })();
 if (typeof module !== 'undefined') module.exports = PP_RAID_OBJETOS;

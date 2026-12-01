@@ -1,8 +1,8 @@
 {
- "build": 1621,
- "hash": "dab5d3a",
- "fecha": "2026-12-01T13:27:39Z",
- "mensaje": "Nova 3D: las naves en lonchas con perfil «lente» (canto fino y centro abombado) y algo más de grosor, para que las grandes no parezcan losas; cascos, enemigos y jefes (tarea 482, elección de Arkioner del 1-12)",
+ "build": 1622,
+ "hash": "15aa4ae",
+ "fecha": "2026-12-01T13:40:50Z",
+ "mensaje": "Nova: el informe de rendimiento apunta los ms medios de simulación, dibujo y escena 3D, y se manda también al salir de la misión, para ver qué pesa en un móvil (tarea 482)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.5",

@@ -187,6 +187,22 @@ function nvSumaChatarra(S, v) {
 
 // ---------- bucle y entrada ----------
 const NV_VISTAS_REND = ['d2', 'fija', 'cola'];   // cómo va la vista en el informe de rendimiento (número: RENDIMIENTO.dato guarda el mayor)
+// Fps en pantalla y, al acabar la partida, resumen anónimo al servidor; con lo que ayuda a leerlo: tamaño de la partida y, con nova-3d, la vista
+// más 3D que usó (0 2D, 1 fija, 2 cola), los MB precocinados y cuánto se fue de media en cada parte (décimas de ms: simulación, dibujo y escena 3D)
+function nvApuntaRendimiento(S, msSim, msDib) {
+  if (typeof RENDIMIENTO === 'undefined') return;
+  const T = S.rendT || (S.rendT = { sim: 0, dib: 0, esc: 0, n: 0 });
+  T.sim += msSim; T.dib += msDib; T.esc += NVP.msEscena || 0; T.n++; NVP.msEscena = 0;
+  RENDIMIENTO.dato('enemigos', S.enem.length); RENDIMIENTO.dato('balas', S.proy.length + S.eproy.length); RENDIMIENTO.dato('particulas', S.parts.length + S.fx.length); RENDIMIENTO.dato('rango', S.nave.rango); RENDIMIENTO.dato('armas', S.nave.armas.length);
+  if (S.modo3d) { RENDIMIENTO.dato('vista', NV_VISTAS_REND.indexOf(nvModoVista(S))); if (NVP.precocina) RENDIMIENTO.dato('mb3d', NVP.precocina.bytes / 1e6); }
+  if ((S.estado === 'victoria' || S.estado === 'derrota') && !S.rendEnviado) { S.rendEnviado = true; nvCierraRendimiento(S); }
+}
+// Los tiempos medios entran justo antes de mandar el resumen (RENDIMIENTO.dato se queda con el mayor: aquí solo se apunta una vez)
+function nvCierraRendimiento(S) {
+  const T = S.rendT;
+  if (T && T.n) { RENDIMIENTO.dato('sim_dms', T.sim / T.n * 10); RENDIMIENTO.dato('dib_dms', T.dib / T.n * 10); RENDIMIENTO.dato('esc_dms', T.esc / T.n * 10); }
+  RENDIMIENTO.parar();
+}
 function nvBucle(ahora) {
   const S = NVP.S;
   if (!S) return;
@@ -195,13 +211,11 @@ function nvBucle(ahora) {
   nvGrafMide(S, real);   // graficos.js: fps de la partida en 2D y los del primer segundo tras la carga
   if (NVP.auto && S.estado === 'cartas') nvElegirCarta(S, 0);   // bot de pruebas (?auto=1): elige la primera carta
   if (NVP.auto && S.estado === 'estacion') nvBotEstacion(S);
+  const t0 = performance.now();
   if (!NVP.tuto) for (let i = 0; i < NVP.vel; i++) nvPaso(S, dt);   // con la ayuda abierta, la partida espera
+  const t1 = performance.now();
   nvDibuja(S);
-  if (typeof RENDIMIENTO !== 'undefined') {   // fps en pantalla y, al acabar la partida, resumen anónimo al servidor
-    RENDIMIENTO.dato('enemigos', S.enem.length); RENDIMIENTO.dato('balas', S.proy.length + S.eproy.length); RENDIMIENTO.dato('particulas', S.parts.length + S.fx.length); RENDIMIENTO.dato('rango', S.nave.rango); RENDIMIENTO.dato('armas', S.nave.armas.length);
-    if (S.modo3d) { RENDIMIENTO.dato('vista', NV_VISTAS_REND.indexOf(nvModoVista(S))); if (NVP.precocina) RENDIMIENTO.dato('mb3d', NVP.precocina.bytes / 1e6); }   // con nova-3d: la vista más 3D que usó (0 2D, 1 fija, 2 cola) y los MB precocinados
-    if ((S.estado === 'victoria' || S.estado === 'derrota') && !S.rendEnviado) { S.rendEnviado = true; RENDIMIENTO.parar(); }
-  }
+  nvApuntaRendimiento(S, t1 - t0, performance.now() - t1);
   NVP.m3d = undefined;
   NVP.raf = requestAnimationFrame(nvBucle);
 }
@@ -225,7 +239,7 @@ function nvArranca() {
   NVP.raf = requestAnimationFrame(nvBucle);
   if (typeof nvTuto === 'function') nvTuto('mision');   // la primera misión explica los controles (no existe en el simulador)
 }
-function nvParar() { cancelAnimationFrame(NVP.raf); if (NVP.S && typeof nvGrafCierra === 'function') nvGrafCierra(); if (NVP.precocina) { NV.Precocina3d.vacia(); NVP.precocina = null; } NVP.S = null; if (typeof RENDIMIENTO !== 'undefined') RENDIMIENTO.parar(); }
+function nvParar() { cancelAnimationFrame(NVP.raf); if (NVP.S && typeof nvGrafCierra === 'function') nvGrafCierra(); if (NVP.precocina) { NV.Precocina3d.vacia(); NVP.precocina = null; } if (typeof RENDIMIENTO !== 'undefined') { if (NVP.S && !NVP.S.rendEnviado) nvCierraRendimiento(NVP.S); else RENDIMIENTO.parar(); } NVP.S = null; }
 
 // Simulación sin dibujar, para el bot de pruebas: devuelve cuando acaba la partida o pasan `max` segundos.
 function nvSimular(max, dt, bot) {

@@ -30,7 +30,11 @@ function nvArmasEnemigo(tipo, rango) {
   return lista;
 }
 // Alcance de un arma enemiga: sale de la cámara de referencia (cifra fija, no cambia con la de dibujo), no de la nave.
-function nvAlcE(S, w) { return nvMediaRef(S)[0] * Math.min(0.97, NV_ARMA_E[w.portador].fr * NV_TAM_E[w.tam].fr); }
+// Alcance de un arma enemiga. Sin nova-3d, una fracción de la pantalla de referencia (topada al 97 %); con él, el mismo trato que tus armas
+// (ADR 255, Arkioner 1-12): el alcance de su portador × el factor de tu rango × su tamaño, sin tope de pantalla.
+function nvAlcE(S, w) { return nvModo3d() ? nvAlcE3d(S, w) : nvMediaRef(S)[0] * Math.min(0.97, NV_ARMA_E[w.portador].fr * NV_TAM_E[w.tam].fr); }
+const NV_ALC_E_3D = 0.43;   // qué parte del alcance de tus armas tienen las enemigas iguales (una sola cifra para todas, medida con el balance)
+function nvAlcE3d(S, w) { return NV_ALC_E_3D * NOVA_ARMAS.portadores[w.portador].alcance * nvFactor(S.nave.rango) * NV_RANGO_TAM[w.tam]; }
 function nvAlcMaxE(S, e) { return e.armas.reduce((m, w) => Math.max(m, nvAlcE(S, w)), 0); }
 
 // Un disparo de un arma enemiga contra tu nave desde su anclaje.

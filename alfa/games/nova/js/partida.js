@@ -47,9 +47,6 @@ const NV_CASCOS = {
   crucero: { hp: 230, vel: 190, arma: ['laser', 'termica'] },
   fragata: { hp: 290, vel: 160, arma: ['flak', 'explosiva'] }
 };
-// Con nova-3d (disparo solo por alcance, ADR 255) estas naves ganaban de más o de menos: su vida en ese modo. Se quita al cerrar el flag (pasa a sus cifras).
-const NV_VIDA_3D = { caza: 190, fragata: 225, nomuertos: 250, crucero: 250 };
-function nvVidaInicial(casco, hp) { return (nvModo3d() && NV_VIDA_3D[casco]) || hp; }
 // Sector sin bordes: es un toro de lado L que crece con la nave. La nave nunca salta; lo que queda a más de L/2 de ella
 // reaparece por el otro lado (siempre fuera de la pantalla), así que todo se ve, se apunta y se mide en su copia más cercana.
 function nvLado(S) { return Math.max(2 * NV_ARENA, nvVistaRef(S) * 8); }   // el tamaño del sector es de reglas: sale de la cámara de referencia, no de la de dibujo
@@ -69,7 +66,7 @@ function nvNuevaPartida(casco, cap, ofi) {
   const H = NOVA_PIEZAS.cascos[casco], C = NV_CASCOS[casco], alas = NVA.meta[casco + '-alas'];
   const S = {
     t: 0, modo3d: nvModo3d(), estado: 'juego', cartas: null, rr: [], aviso: null, jefe: null, libre: false, casco, faccion: H.faccion, capMuertos: 0, cartera: 0,
-    nave: { x: 0, y: 0, vx: 0, vy: 0, ang: 0, rango: 1, hp: nvVidaInicial(casco, C.hp), hpMax: nvVidaInicial(casco, C.hp), vel: C.vel, escala: NV_ESCALA_NAVE, armas: [], esc: null, golpeado: 0, r: 0 },
+    nave: { x: 0, y: 0, vx: 0, vy: 0, ang: 0, rango: 1, hp: C.hp, hpMax: C.hp, vel: C.vel, escala: NV_ESCALA_NAVE, armas: [], esc: null, golpeado: 0, r: 0 },
     enem: [], saltos: [], proy: [], eproy: [], rayosE: [], restos: [], parts: [], nums: [], fx: [], o_t: {}, mejoras: {}, sist: {},
     chat: 0, cam: { x: 0, y: 0, rot: 0 }, vista: 'd2',   // vista: 'd2', 'fija' o 'cola' (vista3d.js, modo nova-3d); cam.rot: el giro del mundo de la vista de cola
     stats: { dano: 0, mayor: 0, muertos: 0, tragados: 0, recibido: 0, reacciones: {}, combos: {}, cartas: [], rangoT: [] }, nuevos: [], colaDescubre: [], descubre: null

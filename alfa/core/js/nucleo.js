@@ -95,7 +95,7 @@ const NUCLEO = (() => {
     (p.listas.DICCIONARIOS[i] || []).forEach(f => p.carga.codigo(CORE + f)); (dic[i] || []).forEach(f => p.carga.codigo(f));
   }
   // la página espera tapada a que se traduzca (si la splash ya tapa, solo se traduce al cargar)
-  const veloDeIdioma = () => p.idioma.velo({ tapada: typeof SPLASH !== 'undefined' && SPLASH.visible, alCargar, traduce: () => { if (typeof IDIOMA !== 'undefined') IDIOMA.pantalla(); }, espera: setTimeout });
+  const veloDeIdioma = () => p.idioma.velo({ tapada: typeof SPLASH !== 'undefined' && SPLASH.visible, alCargar, alCodigo: fn => PUERTA_CARGA.alCodigo(fn), traduce: () => { if (typeof IDIOMA !== 'undefined') IDIOMA.pantalla(); }, espera: setTimeout });
   // lo que antes colgaba del load de la ventana cuelga de aquí: el load puede llegar antes que el código del juego (ADR 093)
   const alCargar = fn => PUERTA_CARGA.alCargar(fn);
 

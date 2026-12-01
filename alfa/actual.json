@@ -1,8 +1,8 @@
 {
- "build": 1613,
- "hash": "4a1c363",
- "fecha": "2026-12-01T07:44:06Z",
- "mensaje": "Release 01-12: versiones y notas de todos los juegos (core: niebla por estación)",
+ "build": 1614,
+ "hash": "2eae452",
+ "fecha": "2026-12-01T09:53:53Z",
+ "mensaje": "Web: la portada en inglés ya no se queda en el fondo la primera vez; el velo de idioma se quita al correr el código, sin esperar a las imágenes (tarea 490, ADR 259)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.4",

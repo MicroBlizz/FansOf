@@ -14,14 +14,15 @@ const PP_RAID_VENTANA = (() => {
     return `<small>${tr('Llevas {a} de {b}', { a: miles(cuenta), b: miles(e.desde) })}</small>`
       + `<span class="pp-raid-mini"><i style="width:${(e.parte * 100).toFixed(1)}%"></i></span>`;
   }
-  // una fila por escalón: la marca (hecho o su número), qué pide y lo que da
+  // una fila por escalón: la marca (hecho o su número), qué pide y lo que da. En ESCALERA (Pepins, 01-12-2026): el premio más alto arriba y se
+  // sube desde abajo
   function filas(paradas, cuenta, ctx) {
     const { tr, icono, miles } = ctx;
-    return paradas.lista.map(e => {
+    return paradas.lista.slice().reverse().map(e => {
       const marca = e.estado === 'ok' ? '<b class="pp-raid-hecho"></b>' : `<b class="pp-raid-num">${e.nivel}</b>`;
       const pide = e.desde <= 1 ? tr('Por jugar') : tr('{n} burbujas', { n: miles(e.desde) });
-      const da = icono('i-moneda', 22) + ' ' + miles(e.monedas) + (e.perlas ? '<br>' + icono('i-perla', 22) + ' ' + e.perlas : '')
-        + (e.marco ? `<br><small>${tr('+ marco')}</small>` : '');
+      const da = icono('i-moneda', 22) + ' ' + miles(e.monedas) + (e.perlas ? ' ' + icono('i-perla', 22) + ' ' + e.perlas : '')
+        + (e.marcoNuevo ? `<small>${tr('+ marco')}</small>` : '');
       return `<div class="pp-raid-escalon" data-estado="${e.estado}">${marca}<span><b>${pide}</b>${debajo(e, cuenta, ctx)}</span><span>${da}</span></div>`;
     }).join('');
   }
@@ -49,6 +50,12 @@ const PP_RAID_VENTANA = (() => {
       caja.innerHTML = `<p class="pp-sub">${tr('Cada pop que haces y cada golpe al jefe suman.')}</p>
         <div class="pp-raid-tabla">${filas(PP_RAID_PREMIOS.paradas(cuenta, PP_CFG.raid), cuenta, ctx)}</div>
         <p class="pp-sub"><small>${tr('Si entre todos vaciáis el tablero: +{n} % de monedas', { n: extra })}</small></p>`;
+      aTuSitio(caja.querySelector('.pp-raid-tabla'));
+    }
+    // la escalera se abre por donde vas: el escalón siguiente (o el más alto, si ya los tienes todos) en el centro
+    function aTuSitio(tabla) {
+      const f = tabla.querySelector('[data-estado="siguiente"]') || tabla.firstElementChild;
+      if (f) tabla.scrollTop = Math.max(0, f.offsetTop - (tabla.clientHeight - f.offsetHeight) / 2);   // la tabla es el offsetParent de sus filas
     }
     async function ranking(k) {
       caja.className = 'pp-ranking';

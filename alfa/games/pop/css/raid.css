@@ -120,7 +120,12 @@
 .pp-raid-cobro-marco { display: flex; align-items: center; justify-content: center; gap: 14px; text-align: left; }
 .pp-raid-cobro-marco canvas { flex: none; }
 /* la VENTANA DE PREMIOS (tarea 489, js/raid/adaptadores/ventana.js): una fila por escalón; hechos en verde y el siguiente en amarillo, con su medidor */
-.pp-raid-tabla { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
+.pp-raid-tabla { position: relative; display: flex; flex-direction: column; gap: 6px; margin: 6px 0; max-height: 46vh; overflow-y: auto; overscroll-behavior: contain; padding: 2px 4px; }
+/* la escalera (Pepins, 01-12-2026): el más alto arriba; un riel une las marcas de abajo arriba, verde por donde ya has subido */
+.pp-raid-escalon { position: relative; flex: none; }
+.pp-raid-escalon:not(:last-child)::before { content: ''; position: absolute; left: 25px; top: 50%; height: calc(100% + 6px); width: 6px; background: #ffd0e6; z-index: 0; }
+.pp-raid-escalon[data-estado="ok"]::before, .pp-raid-escalon[data-estado="siguiente"]::before { background: #46c95a; }
+.pp-raid-escalon > b { position: relative; z-index: 1; }
 .pp-raid-escalon { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 16px; background: #fff4fa; font-size: 17px; text-align: left; }
 .pp-raid-escalon > span:nth-child(2) { flex: 1; }
 .pp-raid-escalon > span:last-child { text-align: right; white-space: nowrap; }

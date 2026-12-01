@@ -1,8 +1,8 @@
 {
- "build": 1622,
- "hash": "15aa4ae",
- "fecha": "2026-12-01T13:40:50Z",
- "mensaje": "Nova: el informe de rendimiento apunta los ms medios de simulación, dibujo y escena 3D, y se manda también al salir de la misión, para ver qué pesa en un móvil (tarea 482)",
+ "build": 1623,
+ "hash": "1e006cf",
+ "fecha": "2026-12-01T21:36:41Z",
+ "mensaje": "Pop raid: el test del cobro dice «premio 3 de 20» (20 escalones, tarea 489)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.5",

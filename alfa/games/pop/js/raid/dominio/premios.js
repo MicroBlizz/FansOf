@@ -27,13 +27,25 @@ const PP_RAID_PREMIOS = (() => {
   }
   // LA BARRA DE PARADAS y la tabla de premios (tarea 489, Pepins 30-11-2026): cada escalón con su estado ('ok' si ya lo tienes, 'siguiente' el
   // que toca, con faltan y parte, y 'falta' los demás) y `relleno` (de 0 a 1): lo pintado de una barra con las paradas a la misma distancia (la
-  // primera al principio y la última al final), no a escala, para que 1 y 5.000 quepan juntos. Sin el primero, 0; con todos, 1.
+  // primera al principio y la última al final), no a escala, para que 1 y 5.000 quepan juntos. Sin el primero, 0; con todos, 1. `pos`: por dónde
+  // vas contando paradas (0 = en la primera, 1,5 = a mitad entre la segunda y la tercera; antes de la primera, negativo).
   function paradas(cuenta, cfg) {
     const n = cfg.escalones.length, sig = siguiente(cuenta, cfg), nivel = sig ? cfg.escalones.findIndex(e => cuenta < e.desde) : n;
-    const lista = cfg.escalones.map((e, i) => i < nivel ? { nivel: i + 1, ...e, estado: 'ok' }
-      : i === nivel ? { nivel: i + 1, ...e, estado: 'siguiente', faltan: sig.faltan, parte: sig.parte } : { nivel: i + 1, ...e, estado: 'falta' });
-    const relleno = !nivel ? 0 : n < 2 || !sig ? 1 : (nivel - 1 + sig.parte) / (n - 1);
-    return { lista, relleno };
+    const estadoDe = i => i < nivel ? { estado: 'ok' } : i === nivel ? { estado: 'siguiente', faltan: sig.faltan, parte: sig.parte } : { estado: 'falta' };
+    // marcoNuevo: el primer escalón que da el marco (los de después lo repiten: el marco es uno solo y no se dice en cada uno)
+    const lista = cfg.escalones.map((e, i) => ({ nivel: i + 1, ...e, marcoNuevo: !!e.marco && !(i && cfg.escalones[i - 1].marco), ...estadoDe(i) }));
+    const pos = nivel - 1 + (sig ? sig.parte : 0);
+    const relleno = !nivel ? 0 : n < 2 || !sig ? 1 : pos / (n - 1);
+    return { lista, relleno, pos };
+  }
+  // el TRAMO de la barra del pie (tarea 489, Pepins 01-12-2026: con unos 20 escalones no caben todos): `n` paradas seguidas, con la siguiente
+  // en la segunda o tercera (al principio y al final, las primeras o las últimas), y lo pintado dentro de ese tramo. Con n o menos, todas.
+  function tramo(p, n) {
+    const largo = p.lista.length;
+    if (largo <= n) return { lista: p.lista, relleno: p.relleno };
+    const i = p.lista.findIndex(e => e.estado === 'siguiente'), donde = i < 0 ? largo : i;
+    const desde = Math.max(0, Math.min(largo - n, donde - 2));
+    return { lista: p.lista.slice(desde, desde + n), relleno: Math.max(0, Math.min(1, (p.pos - desde) / (n - 1))) };
   }
   // ¿tiene esta raid un premio que cobrar? `s` = su estado: acabada (se venció al jefe o pasó la semana) y con algo en la cuenta del jugador
   const porCobrar = s => !!s && !!(s.acabada || s.vaciada) && !!s.yo && s.yo.burbujas + s.yo.golpes > 0;
@@ -47,6 +59,6 @@ const PP_RAID_PREMIOS = (() => {
   const hitosNuevos = (valor, dados, lista) => lista.filter(h => valor >= h && !dados.includes(h));
   const escalonesSuperbomba = (cuenta, dados, cfg) => hitosNuevos(cuenta, dados, cfg.escalones);   // cuenta = burbujas + golpes
   const rachasSuperbomba = (racha, dados, cfg) => hitosNuevos(racha, dados, cfg.rachas);
-  return Object.freeze({ escalon, premioFinal, siguiente, paradas, porCobrar, indicesCofres, cofreDaSuperbomba, escalonesSuperbomba, rachasSuperbomba });
+  return Object.freeze({ escalon, premioFinal, siguiente, paradas, tramo, porCobrar, indicesCofres, cofreDaSuperbomba, escalonesSuperbomba, rachasSuperbomba });
 })();
 if (typeof module !== 'undefined') module.exports = PP_RAID_PREMIOS;

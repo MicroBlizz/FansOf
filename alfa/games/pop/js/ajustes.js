@@ -167,11 +167,29 @@ const PP_CFG = {
   // burbujas compartido toda la semana (lunes a domingo, hora de Madrid). Las cifras entran al dominio por parámetro; el servidor copia las suyas.
   raid: {
     deposito: { capacidad: 30, cadaMs: 20000 },   // el depósito de toques: caben 30 y se recarga 1 cada 20 s
-    escalones: [                                  // premio por burbujas reventadas por cada jugador (de menor a mayor)
-      { desde: 1, monedas: 200, perlas: 0, marco: false },      // por participar
-      { desde: 100, monedas: 500, perlas: 0, marco: false },    // 100 burbujas
-      { desde: 1000, monedas: 1000, perlas: 10, marco: true },  // 1.000 burbujas: con el marco exclusivo de la raid
-      { desde: 5000, monedas: 2000, perlas: 30, marco: true },  // 5.000 burbujas
+    // premio por burbujas (más golpes al jefe) de cada jugador, de menor a mayor: se cobra el más alto que alcances. 20 escalones (Pepins,
+    // 01-12-2026, tarea 489: «que le dé ganas de jugar más»); los de 1, 100, 1.000 y 5.000 son los 4 de antes. El marco, desde 1.000
+    escalones: [
+      { desde: 1, monedas: 200, perlas: 0, marco: false },
+      { desde: 50, monedas: 350, perlas: 0, marco: false },
+      { desde: 100, monedas: 500, perlas: 0, marco: false },
+      { desde: 250, monedas: 600, perlas: 0, marco: false },
+      { desde: 500, monedas: 800, perlas: 5, marco: false },
+      { desde: 750, monedas: 900, perlas: 8, marco: false },
+      { desde: 1000, monedas: 1000, perlas: 10, marco: true },
+      { desde: 1500, monedas: 1200, perlas: 12, marco: true },
+      { desde: 2000, monedas: 1400, perlas: 15, marco: true },
+      { desde: 3000, monedas: 1600, perlas: 20, marco: true },
+      { desde: 4000, monedas: 1800, perlas: 25, marco: true },
+      { desde: 5000, monedas: 2000, perlas: 30, marco: true },
+      { desde: 6500, monedas: 2300, perlas: 35, marco: true },
+      { desde: 8000, monedas: 2600, perlas: 40, marco: true },
+      { desde: 10000, monedas: 3000, perlas: 45, marco: true },
+      { desde: 12500, monedas: 3400, perlas: 50, marco: true },
+      { desde: 15000, monedas: 3800, perlas: 55, marco: true },
+      { desde: 20000, monedas: 4300, perlas: 60, marco: true },
+      { desde: 25000, monedas: 4800, perlas: 70, marco: true },
+      { desde: 30000, monedas: 5500, perlas: 80, marco: true },
     ],
     extraVaciada: 0.5,                            // si entre todos vacían el tablero: +50 % de monedas sobre el escalón
     cofres: { cantidad: 64, min: 20, max: 60, lado: 512 },   // burbujas de cofre escondidas (posiciones por semilla): cuántos y monedas de cada uno

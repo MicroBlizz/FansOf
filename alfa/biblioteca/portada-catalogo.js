@@ -144,12 +144,12 @@
   function alTocarMini(e) {
     const m = e.target.closest('.pn-mini'); if (!m || e.target.closest('a')) return;
     const b = e.target.closest('button[data-accion]');
-    if (!b) { abrirFicha(m.dataset.tarjeta); return; }
+    if (!b) { abrirFicha(m.dataset.tarjeta, false, false, m); return; }
     if (b.dataset.accion === 'guardar') VOTOS_WEB.guardar(m.dataset.tarjeta); else VOTOS_WEB.votar(m.dataset.tarjeta, Number(b.dataset.v));
   }
   function alTeclaMini(e) {
     const m = e.target.closest('.pn-mini');
-    if (m && e.target === m && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); abrirFicha(m.dataset.tarjeta); }
+    if (m && e.target === m && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); abrirFicha(m.dataset.tarjeta, false, false, m); }
   }
   function escuchar() {
     document.getElementById('pn-busca').addEventListener('input', e => { estado.texto = e.target.value; pintarRejilla(); });

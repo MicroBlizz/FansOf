@@ -124,36 +124,7 @@ function ppVorazLista(n, mask, need, azar, esp = null) {
   }
   return { toques };
 }
-// quién marca los toques de un nivel de pop-it: el mundo 1 (de enganche), la normal; desde el mundo 2, la lista (tarea #353, ADR 214)
-const ppQuienMide = g => (ppMundoDe(g)[0] === 0 ? 'normal' : 'lista');
-// --- la curva: con qué probabilidad debe pasar el nivel quien lo mide (ppQuienMide) ---
-function ppObjetivo(g, dif = false) {
-  const [m, l] = ppMundoDe(g), M = PP_MUNDOS[m];
-  if (l <= 2 && !dif) return 1;                                // tutorial
-  let o;
-  if (ppEsJefe(g)) o = Math.max(0.2, 0.35 - 0.03 * m);
-  else if (ppEsDificil(g)) o = Math.max(0.22, 0.4 - 0.035 * m);
-  else if (ppQuienMide(g) === 'lista') {
-    // la lista, por región (js/regiones/curva.js): la 1, del 85 % al 55 % (Pepins, 24-11-2026: «el juego es muy fácil»); las demás, del 80 % al 55 %
-    const base = ppCurvaLista(ppNumeroDeRegion(m), m % PP_MUNDOS_POR_REGION, l, M.niveles, PP_CFG.curvaRegion);
-    o = ((l - 1) % 5 === 0) ? Math.min(0.95, base + 0.1) : base;   // el de después de un difícil, de respiro
-    return dif ? Math.max(0.35, o * 0.7) : o;
-  } else {
-    const base = Math.max(0.3, 0.88 - 0.3 * (l / M.niveles) - 0.08 * m);   // baja a lo largo del mundo y de un mundo a otro
-    o = ((l - 1) % 5 === 0) ? Math.min(0.95, base + 0.15) : base;   // el de después de un difícil, de respiro
-  }
-  return dif ? Math.max(0.3, o * 0.65) : o;                   // en difícil, bastante menos margen
-}
-// cuántos toques de sobra sobre el mínimo, como mucho (además de la curva): el «tipo Candy Crush» de Daniel. Una persona que piensa
-// ve la solución de un tablero pequeño enseguida; para que cueste, al avanzar sobran cada vez menos toques. Niveles difíciles y
-// jefes, uno menos; en el modo difícil, ninguno desde el mundo 2.
-function ppMargen(g, dif) {
-  const [m, l] = ppMundoDe(g), M = PP_MUNDOS[m];
-  let k = Math.round(3 - 0.6 * m - 1.5 * (l / M.niveles));
-  if (ppEsDificil(g) || ppEsJefe(g)) k--;
-  if (dif) k = m === 0 ? Math.min(k, 1) : 0;
-  return Math.max(0, k);
-}
+// (la curva, ppQuienMide, ppObjetivo y ppMargen: js/regiones/objetivo.js)
 // --- el nivel g: forma, burbujas especiales, óptimo y límite de toques ---
 // Se prueban varias formas y repartos de dobles (6, salvo en el tutorial) y se queda la que más se acerca a la curva.
 // de los límites posibles (los toques de cada partida simulada), el que deja pasar a quien juega normal con la probabilidad más
@@ -176,8 +147,8 @@ function ppConstruye(g, intento, dif = false, forzada = null, conEquipo = false)
   else if (dif) { const f = ppEsJefe(g) ? [PP_FORMAS[lado][lado === 5 ? (m === 0 ? 3 : 5) : 5]] : PP_FORMAS[lado]; mask = f[Math.floor(az() * f.length)]; }   // jefe difícil: estrella o marco
   else if (m === 0 && l === 1) mask = PP_FORMAS[3][1];                         // la cruz: se revienta entera de un toque
   else if (m === 0 && l === 2) mask = PP_FORMAS[3][0];
-  else if (ppEsJefe(g)) mask = (PP_FORMAS_MUNDO[m][lado] || PP_FORMAS[lado])[0];   // jefe: la forma estrella del mundo
-  else if (PP_FORMAS_MUNDO[m][lado] && az() < 0.7) { const f = PP_FORMAS_MUNDO[m][lado]; mask = f[Math.floor(az() * f.length)]; }   // las formas del mundo (conchas y peces en la Playa…)
+  else if (ppEsJefe(g)) mask = (ppFormasMundo(m, lado) || PP_FORMAS[lado])[0];   // jefe: la forma estrella del mundo
+  else if (ppFormasMundo(m, lado) && az() < 0.7) { const f = ppFormasMundo(m, lado); mask = f[Math.floor(az() * f.length)]; }   // las formas del mundo (conchas y peces en la Playa…)
   else { const f = PP_FORMAS[lado]; mask = f[Math.floor(az() * f.length)]; }
   const n = lado, N = n * n, mk = new Uint8Array(N), need = new Array(N).fill(0), esp = new Uint8Array(N);
   mask.forEach((fila, y) => [...fila].forEach((ch, x) => { if (ch === '#') { mk[y * n + x] = 1; need[y * n + x] = 1; } }));
@@ -189,6 +160,7 @@ function ppConstruye(g, intento, dif = false, forzada = null, conEquipo = false)
   if (l === 1 && !dif && M.nueva) pon(M.nueva, 2);
   else if (l === 1 && !dif && m === 1) pon('doble', 2);
   else for (const [tipo, [d0, d1]] of Object.entries(M.esp)) pon(tipo, Math.round(total * (d0 + extra + (d1 - d0) * (l / M.niveles))));
+  ppAplicaTruco(ppTrucoDeMundo(m), { n, mk, need, esp });   // el truco de la región (js/regiones/trucos.js; los sin programar no hacen nada)
   const hayEsp = esp.some(v => v);
   const espArg = hayEsp ? esp : null;
   const opt = ppOptimo(n, mk, need, 80000, espArg);
@@ -232,7 +204,7 @@ function ppRivalJefe(m) { const r = ppRegionDeMundo(m); return (r && r.ultimo &&
 function ppNivelNim(g, dif) {
   const [m, l] = ppMundoDe(g), M = PP_MUNDOS[m], az = ppAzar(7000 * (m + 1) + l * 53 + (dif ? 900001 * dif : 0)), jefe = ppEsJefe(g);
   const lado = Math.min(6, Math.max(4, M.lado[1] - (jefe ? 0 : 1) + (dif ? 1 : 0)));   // el difícil, un poco más pequeño que el jefe
-  const f = (PP_FORMAS_MUNDO[m][lado] || PP_FORMAS[lado]), regla = ppDcRegla(m, jefe);   // con el flag 'duelos-cruz' (js/duelo-cruz.js)
+  const f = (ppFormasMundo(m, lado) || PP_FORMAS[lado]), regla = ppDcRegla(m, jefe);   // con el flag 'duelos-cruz' (js/duelo-cruz.js)
   const mask = regla && regla !== 'filas' ? ppDcForma(m, az) : jefe ? f[0] : f[Math.floor(az() * f.length)];
   const n = mask.length, N = n * n, mk = new Uint8Array(N), need = new Array(N).fill(0);
   mask.forEach((fila, y) => [...fila].forEach((ch, x) => { if (ch === '#') { mk[y * n + x] = 1; need[y * n + x] = 1; } }));
@@ -257,7 +229,7 @@ const ppPrefijo = dif => (dif === 2 ? 'p' : dif ? 'd' : '');
 function ppNivelPesadilla(g) {
   const [m, l] = ppMundoDe(g), M = PP_MUNDOS[m], az = ppAzar(31000 * (m + 1) + l * 101 + 7), jefe = ppEsJefe(g);
   const lado = Math.min(6, Math.max(4, M.lado[1] - (l <= 7 ? 1 : 0)));
-  const f = PP_FORMAS_MUNDO[m][lado] || PP_FORMAS[lado];
+  const f = ppFormasMundo(m, lado) || PP_FORMAS[lado];
   const mask = f[Math.floor(az() * f.length)];
   const n = lado, N = n * n, mk = new Uint8Array(N), up = new Array(N).fill(0);
   mask.forEach((fila, y) => [...fila].forEach((ch, x) => { if (ch === '#') mk[y * n + x] = 1; }));
@@ -300,7 +272,7 @@ function ppHuellasAntes(g, dif) {
 // va probando una a una las formas del mundo, las de siempre y las de reserva (PP_FORMAS_EXTRA) hasta dar con una nueva.
 function ppNivelNuevo(g, dif, vistas, conEquipo) {
   const [m] = ppMundoDe(g), lado = ppConstruye(g, 0, dif, null, conEquipo).lado;
-  const formas = [...(PP_FORMAS_MUNDO[m][lado] || []), ...PP_FORMAS[lado], ...(PP_FORMAS_EXTRA[lado] || [])];
+  const formas = [...(ppFormasMundo(m, lado) || []), ...PP_FORMAS[lado], ...(PP_FORMAS_EXTRA[lado] || [])];
   for (let k = 0; k < formas.length; k++) { const d = ppConstruye(g, k, dif, formas[k], conEquipo); if (!vistas.has(ppHuella(d))) return d; }
   return null;
 }

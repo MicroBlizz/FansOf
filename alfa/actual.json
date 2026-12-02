@@ -1,8 +1,8 @@
 {
- "build": 1653,
- "hash": "54b61dd",
- "fecha": "2026-12-02T12:53:46Z",
- "mensaje": "Pop: cinco tipos de ataque nuevos para los compañeros (centro, ventisca, órbita, columna y cometa), tarea 160 del tablero (ADR 273)",
+ "build": 1654,
+ "hash": "c8269ac",
+ "fecha": "2026-12-02T13:03:35Z",
+ "mensaje": "Pop 100 mundos, A4: tabla de trucos, formas 7x7 y dificultad por región (tarea 152 del tablero)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.7",

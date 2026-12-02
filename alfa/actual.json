@@ -1,8 +1,8 @@
 {
- "build": 1663,
- "hash": "3b3e497",
- "fecha": "2026-12-02T21:31:44Z",
- "mensaje": "Pop raid: sonidos de Rumble (core) en la pelea contra el jefe CEO (tarea 488)",
+ "build": 1664,
+ "hash": "192642b",
+ "fecha": "2026-12-02T21:53:47Z",
+ "mensaje": "Pop: el selector de mundos con el fondo de cada mundo, toldo azul y burbujas temáticas (tarea 152, A8)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.7",

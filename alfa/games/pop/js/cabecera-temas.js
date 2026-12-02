@@ -8,7 +8,7 @@ const PP_CABECERA = (() => {
   const tema = (x, claro) => Object.freeze({ x, claro });
   const temas = Object.freeze({
     tienda: tema('oro', false), ofertas: tema('oro', false), pase: tema('oro', true),
-    regalo: tema('coral', true), feria: tema('coral', false),
+    regalo: tema('coral', true), feria: tema('coral', false), mundos: tema('menta', false),
     ranking: tema('naranja', true), duelos: tema('naranja', true),
     memoria: tema('menta', true), opciones: tema('menta', true),
     companeros: tema('', true), amigos: tema('', true), perfil: tema('', true),

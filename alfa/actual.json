@@ -1,8 +1,8 @@
 {
- "build": 1638,
- "hash": "104b452",
- "fecha": "2026-12-02T08:07:46Z",
- "mensaje": "Gestión: menú de cinco grupos con color, fichas con número y ficha de tarea a todo el ancho (tarea 504, ADR 270)",
+ "build": 1639,
+ "hash": "8e3ada0",
+ "fecha": "2026-12-02T08:22:58Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-a95d38",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.6",
@@ -24,7 +24,7 @@
   "paperwork": "0.11.12",
   "pets": "0.2.25",
   "pinball": "0.2.15",
-  "pop": "0.6.12",
+  "pop": "0.6.13",
   "rally": "0.1.10",
   "ratkov": "0.2.55",
   "rouflage": "0.2.91",

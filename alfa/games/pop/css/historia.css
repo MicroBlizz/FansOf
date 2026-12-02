@@ -1,0 +1,22 @@
+/* Fans of Pop · LA TORRE DEL CEO (tarea 514; js/historia-juego.js): la viñeta de Lola en la presentación del mundo, la ventana de pisos
+   y el final. Capa de 540 x 960. Nada de lila ni de gris. */
+.pp-pre-lola.pp-con-historia { justify-content: flex-start; align-items: center; gap: 10px; top: 380px; }
+.pp-pre-lola.pp-con-historia .pp-ico { width: 130px !important; height: 130px !important; flex: none; }
+.pp-his-vineta { position: relative; flex: 1; text-align: left; background: #fff; border: 5px solid #ff9ad0; border-radius: 28px; padding: 12px 16px 14px; box-shadow: 0 6px 0 #c43a84; cursor: default; }
+.pp-his-vineta::before { content: ''; position: absolute; left: -16px; top: 52px; border: 10px solid transparent; border-right: 14px solid #ff9ad0; }
+.pp-his-vineta b { display: block; color: #c43a84; font-size: 20px; letter-spacing: 1px; }
+.pp-his-vineta p { margin: 4px 0 8px; font-size: 21px; line-height: 1.2; color: #7a4a8a; }
+.pp-his-torre { font: inherit; font-size: 18px; font-weight: 700; color: #fff; background: #ff8a1f; border: 0; border-radius: 16px; padding: 6px 16px; box-shadow: 0 4px 0 #c25a00; cursor: pointer; }
+.pp-his-lista { list-style: none; margin: 8px 0 14px; padding: 0; max-height: 620px; overflow-y: auto; text-align: left; }
+.pp-his-piso { display: flex; gap: 12px; align-items: flex-start; padding: 8px 6px; border-bottom: 3px dashed #ffd1ec; }
+.pp-his-piso i { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; color: #fff; background: #ffcf3a; border: 3px solid #c27a00; }
+.pp-his-piso.pp-his-aqui i { background: #ff4f9a; border-color: #fff; box-shadow: 0 0 0 4px rgba(255, 79, 154, 0.35); }
+.pp-his-piso.pp-his-cerrado { opacity: 0.55; }
+.pp-his-piso.pp-his-cerrado i { background: #ffe9b0; border-color: #e0b24a; color: #a86a00; }
+.pp-his-piso > .pp-ico { flex: none; order: 3; margin-left: auto; }
+.pp-his-piso b { display: block; font-size: 22px; }
+.pp-his-piso em { font-style: normal; font-size: 16px; color: #c43a84; }
+.pp-his-piso span { display: block; font-size: 17px; line-height: 1.2; color: #7a4a8a; margin-top: 2px; }
+.pp-his-final { margin: 10px 0; padding: 12px 14px; border: 4px solid #ff9ad0; border-radius: 22px; background: #fff7fc; text-align: left; }
+.pp-his-final b { display: block; color: #c43a84; font-size: 20px; }
+.pp-his-final p { margin: 4px 0 0; font-size: 19px; line-height: 1.25; color: #7a4a8a; }

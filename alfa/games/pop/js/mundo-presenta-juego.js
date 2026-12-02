@@ -23,12 +23,12 @@ function ppPresentaTira(m) {
   return PP_PRESENTA.tira(m, PP_MUNDOS.length, pend).map(e => `<span class="pp-pre-${e}"></span>`).join('');
 }
 function ppPresentaHtml(m) {
-  const M = PP_MUNDOS[m], nuevo = ppPresentaNuevo(m), fondo = PP_IMG[M.fondo];
+  const M = PP_MUNDOS[m], nuevo = ppPresentaNuevo(m), fondo = PP_IMG[M.fondo], vineta = ppHistoriaVineta(m);
   const nombre = tr(M.art === 'la' ? 'La {mundo}' : 'El {mundo}', { mundo: tr(M.nombre) });
   return `${fondo ? `<div class="pp-pre-fondo" style="background-image:url('${fondo.src}')"></div>` : ''}
     <div class="pp-pre-cab"><p class="pp-pre-n">${tr('MUNDO {n}', { n: m + 1 })}</p><h2>${nombre}</h2>
     <div class="pp-pre-tira">${ppPresentaTira(m)}</div><p class="pp-pre-va">${tr('Vas por el mundo {n} de {total}', { n: m + 1, total: PP_MUNDOS.length })}</p></div>
-    <div class="pp-pre-lola">${ppIcono('sl-lola', 120, '#ff9ad0')}</div>
+    <div class="pp-pre-lola${vineta ? ' pp-con-historia' : ''}">${ppIcono('sl-lola', 120, '#ff9ad0')}${vineta}</div>
     <div class="pp-pre-tarjetas">${nuevo ? `<div class="pp-pre-tarjeta">${ppIcono(M.icono || 'i-estrella', 60)}<div><b>${tr('LO NUEVO')}</b><span>${nuevo}</span></div></div>` : ''}${ppPresentaJefe(m)}</div>
     <p class="pp-pre-toca">${tr('Toca para empezar')}</p>`;
 }
@@ -38,6 +38,7 @@ function ppPresentaMundo(m, alCerrar = () => {}) {
   el.innerHTML = ppPresentaHtml(m); el.setAttribute('aria-label', tr('Mundo nuevo'));
   el.hidden = false; el.classList.remove('pp-entra'); void el.offsetWidth; el.classList.add('pp-entra');
   el.onclick = () => { play('select'); el.hidden = true; el.onclick = null; alCerrar(); };
+  ppHistoriaEnlaza(el);   // el botón de La Torre (js/historia-juego.js, tarea 514)
 }
 const ppPresentaAbierta = () => { const el = $pp('#pp-presenta'); return !!el && !el.hidden; };
 // al llegar al camino: el mundo que se ve, si es nuevo para ti. Se apunta como visto al sacarlo (no al cerrarlo: así no vuelve a salir

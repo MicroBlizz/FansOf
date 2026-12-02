@@ -88,12 +88,14 @@ NV.Precocina3d = (() => {
   // Las pilas que se cocinan de un item ya construido: la torreta sin «base» (todas menos la primera) solo cocina su cañón
   const pilasDeItem = (it, res) => (it.tipo === 'torreta' && !it.base ? [res.canon] : NV.PilasNova.pilasDe(res));
   const bytesItem = (it, res) => pilasDeItem(it, res).reduce((s, p) => s + B.bytesPilaKs(p.an, p.la, p.hojas.length, Ks()), 0);
+  // El tope de memoria: el de siempre o, con «Ahorro de batería» (core, ADR 218), el pequeño; lo que no cabe se pinta plano
+  const topeMb = () => (typeof AHORRO !== 'undefined' && AHORRO.activo() && PR.mbAhorro ? PR.mbAhorro : PR.mb);
   // El plan: { dentro, fuera, bytes, tope } con los items por prioridad y recortados al tope de memoria
   function planea(S) {
     const prios = 25, nave = itemsNave(S, prios);
     for (const it of nave) { const r = it.construye(); it.bytes = r ? bytesItem(it, r) : 0; }
-    const plan = B.recorta(nave.concat(itemsEnemigos(S, prios), itemsRocas(S, prios)), PR.mb * B.MB);
-    return Object.assign(plan, { tope: PR.mb * B.MB });
+    const tope = topeMb() * B.MB, plan = B.recorta(nave.concat(itemsEnemigos(S, prios), itemsRocas(S, prios)), tope);
+    return Object.assign(plan, { tope });
   }
 
   // ---- cocinar por pasos ----

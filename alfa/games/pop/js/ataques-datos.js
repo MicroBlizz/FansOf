@@ -51,35 +51,35 @@ const PP_ATAQUES = (() => {
     lola: c('hada', '#e07a3c', 'arco', 'chispa', 'lupa', 'estrellita'),                   // lupa y destello
     becario: c('acuarela', '#3f86d8', 'recto', 'carrusel', 'clip', 'cafe'),                // papeles y clips en corro
     bunny: c('hada', '#cfc2ea', 'salto', 'estallido', 'zanahoria', 'huella'),              // salta con zanahorias
-    cofre: c('hada', '#c98a12', 'fuente', 'carrusel', 'moneda', 'llave'),                  // fuente de monedas y llaves
-    ceo: c('acuarela', '#4a4a66', 'lluvia', 'chaparron', 'billete', 'corbata'),            // llueven billetes y corbatas
-    copito: c('hada', '#6fb8e8', 'recto', 'zarpazo', 'copo', 'cristal-hielo'),             // escarcha
-    medusa: c('hada', '#e07ab5', 'arco', 'ola', 'burbuja-rosa', 'concha', 'perla'),        // ola con perlas
-    algodon: c('hada', '#9fdcff', 'subida', 'chaparron', 'azucar', 'nube'),                // sube y llueve azúcar
+    cofre: c('hada', '#c98a12', 'columna', 'carrusel', 'moneda', 'llave'),                  // cae en columna: monedas y llaves
+    ceo: c('acuarela', '#4a4a66', 'columna', 'chaparron', 'billete', 'corbata'),            // llueven billetes y corbatas
+    copito: c('hada', '#6fb8e8', 'ventisca', 'zarpazo', 'copo', 'cristal-hielo'),             // escarcha
+    medusa: c('hada', '#e07ab5', 'centro', 'ola', 'burbuja-rosa', 'concha', 'perla'),        // se planta en el centro y dispara perlas
+    algodon: c('hada', '#9fdcff', 'columna', 'destello', 'azucar', 'nube'),                // cae en columna: llueve azúcar
     nubecita: c('acuarela', '#c9b8f0', 'planeo', 'chaparron', 'nube', 'gota', 'arcoiris'), // planea y chispea
-    hada: c('hada', '#4fc98a', 'espiral', 'fuegos', 'polvo-hada', 'estrellita', 'flor'),   // polvo de hada en espiral
-    sirena: c('hada', '#3ab0c8', 'ola', 'ola', 'burbuja', 'perla'),                        // ola de agua
-    maneki: c('hada', '#e0c8b0', 'fuente', 'chaparron', 'moneda', 'cascabel'),             // lluvia de moneditas doradas
-    astro: c('acuarela', '#9a80d8', 'fugaz', 'chispa', 'estrella', 'planeta'),             // estrellas fugaces
+    hada: c('hada', '#4fc98a', 'orbita', 'fuegos', 'polvo-hada', 'estrellita', 'flor'),   // da vueltas al tablero soltando polvo de hada
+    sirena: c('hada', '#3ab0c8', 'ventisca', 'ola', 'burbuja', 'perla'),  // ventisca de agua
+    maneki: c('hada', '#e0c8b0', 'columna', 'fuegos', 'moneda', 'cascabel'),  // columna: cae una lluvia de moneditas doradas
+    astro: c('acuarela', '#9a80d8', 'cometa', 'chispa', 'estrella', 'planeta'),             // estrellas fugaces
     // los 20 Animales (PP_COMP.NUEVOS)
     ardilla: c('acuarela', '#b8662c', 'rebote', 'carrusel', 'bellota', 'hoja-otono'),
     castor: c('acuarela', '#8a5a30', 'salto', 'ola', 'astilla', 'gota'),
     capibara: c('acuarela', '#a87848', 'planeo', 'pompas', 'mandarina', 'gota'),
-    pinguino: c('acuarela', '#2f5a8a', 'ola', 'zarpazo', 'copo', 'pez'),
+    pinguino: c('acuarela', '#2f5a8a', 'ventisca', 'estallido', 'copo', 'pez'),
     pato: c('acuarela', '#e0b020', 'rebote', 'pompas', 'pluma', 'gota'),
     cangrejo: c('acuarela', '#d8583c', 'zigzag', 'pompas', 'concha', 'burbuja'),
     osito: c('acuarela', '#a87a58', 'salto', 'tinta', 'miel', 'huella'),
-    mariquita: c('acuarela', '#d83a3a', 'zigzag', 'estallido', 'hoja', 'ticket'),
-    zorro: c('acuarela', '#e06a20', 'zigzag', 'fuegos', 'hoja-otono', 'huella'),
-    suricata: c('acuarela', '#c0a070', 'subida', 'chispa', 'luz', 'huella'),
+    mariquita: c('acuarela', '#d83a3a', 'orbita', 'pompas', 'hoja', 'ticket'),
+    zorro: c('acuarela', '#e06a20', 'cometa', 'fuegos', 'hoja-otono', 'huella'),
+    suricata: c('acuarela', '#c0a070', 'cometa', 'zarpazo', 'luz', 'huella'),
     mapache: c('hada', '#5a6070', 'espiral', 'carrusel', 'manzana', 'huella'),
-    pulpito: c('acuarela', '#d85aa0', 'espiral', 'tinta', 'burbuja-rosa', 'tinta'),        // tinta pastel en remolino
-    mariposa: c('hada', '#ff7ab8', 'planeo', 'estallido', 'flor', 'polvo-hada'),
-    luciernaga: c('acuarela', '#a8c830', 'planeo', 'chispa', 'luz', 'hoja'),
-    erizo: c('hada', '#7a5038', 'rebote', 'fuegos', 'pua', 'manzana'),
-    huron: c('hada', '#3a2a20', 'fugaz', 'tinta', 'shuriken', 'humo'),
-    pezglobo: c('hada', '#e0a040', 'subida', 'pompas', 'burbuja', 'pua'),
-    caballito: c('hada', '#40b8a0', 'ola', 'carrusel', 'burbuja', 'alga', 'perla'),
+    pulpito: c('acuarela', '#d85aa0', 'centro', 'tinta', 'burbuja-rosa', 'tinta'),  // se planta en el centro y dispara tinta pastel
+    mariposa: c('hada', '#ff7ab8', 'orbita', 'estallido', 'flor', 'polvo-hada'),
+    luciernaga: c('acuarela', '#a8c830', 'orbita', 'chispa', 'luz', 'hoja'),
+    erizo: c('hada', '#7a5038', 'centro', 'fuegos', 'pua', 'manzana'),
+    huron: c('hada', '#3a2a20', 'cometa', 'tinta', 'shuriken', 'humo'),
+    pezglobo: c('hada', '#e0a040', 'centro', 'pompas', 'burbuja', 'pua'),
+    caballito: c('hada', '#40b8a0', 'ventisca', 'carrusel', 'burbuja', 'alga', 'perla'),
     panda: c('hada', '#3a3a3a', 'subida', 'estallido', 'bambu', 'hoja'),
     mechavaca: c('acuarela', '#b84f86', 'cohete', 'fuegos', 'tuerca', 'chispa-electrica', 'flor'),
   });

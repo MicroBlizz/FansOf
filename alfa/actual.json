@@ -1,8 +1,8 @@
 {
- "build": 1652,
- "hash": "dba962c",
- "fecha": "2026-12-02T12:31:09Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-qu8otd",
+ "build": 1653,
+ "hash": "54b61dd",
+ "fecha": "2026-12-02T12:53:46Z",
+ "mensaje": "Pop: cinco tipos de ataque nuevos para los compañeros (centro, ventisca, órbita, columna y cometa), tarea 160 del tablero (ADR 273)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.7",

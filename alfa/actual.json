@@ -1,8 +1,8 @@
 {
- "build": 1634,
- "hash": "e5730f8",
- "fecha": "2026-12-02T01:22:44Z",
- "mensaje": "Pop: trae main (documentos partidos, ADR 266 a 268) y el ADR de la nueva dificultad pasa a ser el 269 (tarea 494)",
+ "build": 1635,
+ "hash": "4ed543c",
+ "fecha": "2026-12-02T01:35:13Z",
+ "mensaje": "Pop: SIGUIENTE en los niveles 1 y 2 solo entra directo si era la primera vez (reporte 104)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.6",

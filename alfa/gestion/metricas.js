@@ -90,7 +90,7 @@ const GESTION_METRICAS = (() => {
     const cont = $('pan-metricas'); cont.innerHTML = '<div class="caja ayuda">Cargando…</div>';
     try {
       const [D, pr] = await Promise.all([rpc('gestion_metricas', { p_token: leerToken() }), M.cargaPresencia()]);
-      cont.innerHTML = '<div class="caja ayuda"><b>Métricas.</b> Números agregados de toda la web, sin ninguna persona identificada. Cada juego tiene su pestaña «Métricas» con las suyas.</div>'
+      cont.innerHTML = '<details class="caja ayuda"><summary>Qué es esto: Métricas</summary> Números agregados de toda la web, sin ninguna persona identificada. Cada juego tiene su pestaña «Métricas» con las suyas.</details>'
         + pintaUsuarios(D.usuarios) + pintaNuevos(D.usuarios.nuevos) + (pr.P ? M.presenciaDe(pr.P, '*') + M.retencion(pr.P) : M.avisoPresencia(pr.aviso)) + pintaCompras(D.compras) + pintaErrores(D.errores)
         + `<div class="meta">Generado ${fecha(D.generado)}. <button type="button" id="met-recargar">Recargar</button></div>`;
       $('met-recargar').onclick = cargar;

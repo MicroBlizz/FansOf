@@ -19,6 +19,7 @@
     } catch (e) { /* sin esa carpeta */ }
     return '';
   }
+  const ORDEN = { nuevos: { valor: v => v.creado || '', desc: true }, viejos: { valor: v => v.creado || '' }, juego: { valor: v => v.juego } };   // Más nuevos primero, más antiguos o por juego
   const ESTADOS = { pendiente: 'pendiente', resuelto: 'resuelto', descartado: 'descartado' };
   function tarjeta(v) {
     const act = actuales[v.juego] || '', nueva = act && v.version && mayor(act, v.version);
@@ -47,10 +48,11 @@
     $('v-juego').innerHTML = '<option value="">todos los juegos</option>' + [...new Set([...V.juegos.map(j => j.juego), ...((F && F.feedback) || []).map(f => f.juego)])].sort().map(j => `<option value="${esc(j)}"${j === juego ? ' selected' : ''}>${esc(j)}</option>`).join('');
     const fb = (F && F.feedback) || [];
     $('v-resumen').innerHTML = `<div><b>Desde los juegos</b><span>${fmt(fb.length)} comentarios · ${fmt(fb.filter(f => f.estado === 'pendiente').length)} pendientes · ${fmt(fb.filter(f => f.beta).length)} de beta · ${fmt(fb.filter(f => f.contacto).length)} aceptan contacto</span></div>` + (V.juegos.length ? V.juegos.map(j => `<div><b>${esc(j.juego)}</b><span>SÍ ${fmt(j.arriba)} · NO ${fmt(j.abajo)} · ${fmt(j.pendientes)} comentarios pendientes de ${fmt(j.notas)}</span></div>`).join('') : '<div><b>Sin votos todavía</b></div>');
-    const base = todos().filter(v => (!juego || v.juego === juego) && deQuien(v, quien)), cuenta = e => base.filter(v => v.estado === e).length;
+    const base = GESTION_BUSCAR.filtra(todos().filter(v => (!juego || v.juego === juego) && deQuien(v, quien)), $('v-buscar').value, v => [v.juego, v.nota, v.tipo, v.email, v.gestion_nota].join(' ')), cuenta = e => base.filter(v => v.estado === e).length;
     $('v-fichas').innerHTML = GESTION_FICHAS.html([{ valor: 'pendiente', n: cuenta('pendiente'), texto: 'Pendientes' }, { valor: 'resuelto', n: cuenta('resuelto'), texto: 'Resueltos' }, { valor: 'descartado', n: cuenta('descartado'), texto: 'Descartados' }, { valor: 'todos', n: base.length, texto: 'Todos' }], ver, esc);
-    const L = base.filter(v => ver === 'todos' || ver === v.estado);
+    const L = GESTION_BUSCAR.ordena(base.filter(v => ver === 'todos' || ver === v.estado), $('v-orden').value, ORDEN);
     const porPersona = $('v-vista').value === 'personas';   // la vista «por persona» la pinta feedback-personas.js
+    $('v-barra').hidden = porPersona;   // el buscador y el orden son de la lista, no de «por persona»
     $('v-lista').hidden = porPersona; $('v-personas').hidden = !porPersona;
     $('v-lista').innerHTML = L.length ? L.map(tarjeta).join('') : '<div class="vacio"><b>Nada con ese filtro</b></div>';
     for (const j of new Set(L.map(v => v.juego))) if (!(j in actuales)) versionDe(j).then(() => pinta());
@@ -72,6 +74,8 @@
       await cargar();
     } catch (e) { $('v-aviso').textContent = textoError(e); b.disabled = false; }
   };
+  $('v-barra').innerHTML = GESTION_BUSCAR.barra('v', [['nuevos', 'Más nuevos primero'], ['viejos', 'Más antiguos primero'], ['juego', 'Por juego']], esc);
+  $('v-buscar').oninput = $('v-orden').onchange = pinta;
   $('salir').addEventListener('click', () => { $('v-estado').value = 'pendiente'; });   // al cambiar de cuenta, la ficha vuelve a «Pendientes»
   GESTION_FICHAS.enlaza($('v-fichas'), valor => { $('v-estado').value = valor; pinta(); });
   GESTION_NAV.seccion({ id: 'votos', pan: 'pan-votos', etiqueta: 'Comentarios', orden: 2, cargar });

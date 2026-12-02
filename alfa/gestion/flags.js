@@ -18,14 +18,18 @@
     for (const f of L) { const k = f.nombre + '|' + f.juego; (m[k] = m[k] || { nombre: f.nombre, juego: f.juego, filas: {} }).filas[f.plataforma] = f; }
     return Object.values(m);
   }
+  const ORDEN = { nombre: { valor: x => x.g.nombre }, juego: { valor: x => x.g.juego + ' ' + x.g.nombre }, abiertos: { valor: x => ['alfa', 'web', 'android'].filter(p => efectivo(x.g, p)).length, desc: true } };
+  $('fl-barra').innerHTML = GESTION_BUSCAR.barra('fl', [['nombre', 'Por nombre'], ['juego', 'Por juego'], ['abiertos', 'Más abiertos primero']], esc);
+  $('fl-buscar').oninput = $('fl-orden').onchange = () => pinta();
   function pinta() {
-    $('fl-lista').innerHTML = G.length ? G.map((g, i) => {
+    const M = GESTION_BUSCAR.ordena(GESTION_BUSCAR.filtra(G.map((g, i) => ({ g, i })), $('fl-buscar').value, x => x.g.nombre + ' ' + x.g.juego), $('fl-orden').value, ORDEN);   // i sigue siendo el sitio en G (lo usan los botones)
+    $('fl-lista').innerHTML = M.length ? M.map(({ g, i }) => {
       const base = g.filas['*'], ref = base || Object.values(g.filas)[0];
       return `<article class="cuenta"><div class="cab"><span class="codigo">${esc(g.nombre)}</span><span class="estado">${esc(g.juego)}</span>${base ? `<span class="estado">base: ${base.valor ? 'abierto' : 'cerrado'}</span>` : ''}${ref.porcentaje < 100 ? `<span class="estado">${ref.porcentaje} %</span>` : ''}</div>
       ${ref.mensaje || ref.dato ? `<div class="meta">${ref.mensaje ? 'Mensaje: ' + esc(ref.mensaje) : ''}${ref.dato ? ' · Dato: ' + esc(ref.dato) : ''}</div>` : ''}
       <div class="accion">${['alfa', 'web', 'android'].map(p => { const v = efectivo(g, p); return `<button type="button" class="plat ${v ? 'abierto' : 'cerrado'}" data-i="${i}" data-p="${p}" title="${NOMBRE[p]}: ${v ? 'abierto (pulsa para cerrar)' : 'cerrado (pulsa para abrir)'}" aria-label="${NOMBRE[p]}: ${v ? 'abierto' : 'cerrado'}">${SVG[p]}<span>${NOMBRE[p].split(' ')[0]}<b>${v ? 'ABIERTO' : 'CERRADO'}</b></span></button>`; }).join('')}</div></article>`;
     }).join('')
-      : '<div class="vacio"><b>No hay flags en el servidor</b>Los crea desarrollo cuando introduce una función nueva tras un flag.</div>';
+      : `<div class="vacio"><b>${G.length ? 'Nada con esa búsqueda' : 'No hay flags en el servidor'}</b>${G.length ? 'Prueba con otra palabra.' : 'Los crea desarrollo cuando introduce una función nueva tras un flag.'}</div>`;
   }
   async function cargar() {
     $('fl-aviso').textContent = '';

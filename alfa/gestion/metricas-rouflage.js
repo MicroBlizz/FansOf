@@ -10,7 +10,7 @@ GESTION_METRICAS.pestana({
     const M = GESTION_METRICAS, V = D.ventanas, A = D.activos;
     const sinResolver = v => Math.max(0, v.empezadas - v.terminadas - v.abandonadas);
     const fila = (n, v) => [n, fmt(v.empezadas), fmt(v.terminadas), fmt(v.abandonadas), fmt(sinResolver(v)), M.pct(v.abandonadas, v.empezadas), v.minutos_medios == null ? '—' : v.minutos_medios + ' min', v.jugadores_medios == null ? '—' : v.jugadores_medios, fmt(v.salas_sin_arrancar)];
-    return '<div class="caja ayuda"><b>Rouflage · métricas.</b> Partidas online y jugadores, en números agregados.</div>'
+    return '<details class="caja ayuda"><summary>Qué es esto: Rouflage · métricas</summary> Partidas online y jugadores, en números agregados.</details>'
       + M.caja('Ahora mismo', M.cifras([[D.ahora.salas, 'partidas corriendo'], [D.ahora.jugadores, 'jugadores en ellas'], [A.h24, 'activos en 24 h'], [A.d7, 'en 7 días'], [A.d30, 'en 30 días']]),
         'En curso: sala «jugando» con algún jugador que dio señales hace menos de 3 minutos. Activo: entró en una sala, guardó su cuenta o su partida.')
       + M.caja('Partidas online', M.tabla(['Ventana', 'Empezadas', 'Terminadas', 'Abandonadas', 'Sin resolver', '% abandono', 'Duración media', 'Jugadores por partida', 'Salas sin arrancar'], [fila('24 h', V.h24), fila('7 días', V.d7), fila('14 días', V.d14)]),

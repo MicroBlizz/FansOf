@@ -146,3 +146,7 @@ input.ancho-libre { flex: 1 1 220px; width: auto; }
 details.ayuda { padding: 8px 14px; }
 details.ayuda > summary { color: var(--texto); font-weight: 600; min-height: 32px; display: flex; align-items: center; }
 details.ayuda[open] > summary { margin-bottom: 6px; }
+/* Buscador y orden (buscar-ordenar.js): la caja ocupa lo que sobra y el desplegable, lo suyo */
+.buscar { display: flex; flex-wrap: wrap; gap: 8px; }
+.buscar input[type=search] { flex: 1 1 200px; min-height: 44px; border: 2px solid var(--g, var(--acento)); border-radius: 10px; padding: 7px 12px; color: var(--texto); background: var(--bg); font: inherit; }
+.buscar select { flex: 0 1 220px; min-height: 44px; border: 2px solid var(--g, var(--acento)); border-radius: 10px; width: auto; }

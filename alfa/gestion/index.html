@@ -35,10 +35,11 @@
     <div id="pan-juegos" hidden></div>
     <div id="pan-cuentas">
     <div class="caja cifras" id="cifras"></div>
-    <div class="caja ayuda" id="ayuda"></div>
+    <details class="caja ayuda" id="ayuda"></details>
+    <div id="c-fichas"></div>
+    <div id="c-barra"></div>
     <div class="filtros">
-      <label for="f-ver" class="en-linea">Ver</label>
-      <select id="f-ver"><option value="todas">todas</option><option value="pendientes">sin marcar</option><option value="marcadas">marcadas</option></select>
+      <input type="hidden" id="f-ver" value="todas">
       <label for="f-min" class="en-linea">Desde</label>
       <select id="f-min"><option value="0">0 puntos</option><option value="1">1 punto</option><option value="10">10 puntos</option><option value="30">30 puntos</option></select>
       <button id="recargar" type="button">Actualizar</button>
@@ -48,6 +49,7 @@
     </div>
     <div id="pan-votos" hidden>
       <div id="v-fichas"></div>
+      <div id="v-barra"></div>
       <div class="caja cifras" id="v-resumen"></div>
       <div class="filtros">
         <select id="v-juego" aria-label="Juego"></select>
@@ -65,6 +67,7 @@
     <div id="pan-rend-juego" hidden></div>
     <div id="pan-rend" hidden>
       <details class="caja ayuda"><summary>Qué es esto: Rendimiento</summary> Fotogramas por segundo que mandan los juegos al acabar una partida (anónimo, sin cuenta). Últimas 2 semanas, por juego, versión, plataforma y «Ahorro de batería». El detalle por aparato, en la pestaña «Rendimiento» de cada juego.</details>
+      <div id="rend-barra"></div>
       <div class="aviso" id="rend-aviso" role="alert"></div>
       <div id="rend-tabla"></div>
     </div>
@@ -100,6 +103,7 @@
     <div id="pan-flujo" hidden></div>
     <div id="pan-flags" hidden>
       <details class="caja ayuda"><summary>Qué es esto: Flags</summary> Interruptores para probar funciones nuevas, uno por plataforma: <b>Alfa</b> (la copia de pruebas), <b>Web</b> (la release) y <b>Android</b>. Pulsa el botón de una plataforma para abrirla o cerrarla sin tocar las otras. Los juegos los leen al arrancar y cada 5 minutos. Crearlos y borrarlos es cosa de desarrollo, y al borrar uno desaparece de esta lista. Los valores que siempre se aplican (monedas…) no son flags: están en <b>Config</b>.</details>
+      <div id="fl-barra"></div>
       <div class="aviso" id="fl-aviso" role="alert"></div>
       <div class="lista" id="fl-lista"></div>
     </div>
@@ -138,12 +142,14 @@
         <button class="fuerte" type="submit">Dar rol</button>
       </form>
       <div class="aviso" id="r-aviso" role="alert"></div>
+      <div id="r-barra"></div>
       <div class="lista" id="r-solicitudes"></div>
       <div class="lista" id="r-lista"></div>
     </div>
   </section>
 </main>
 <script src="fichas.js"></script>
+<script src="buscar-ordenar.js"></script>
 <script src="catalogo.js"></script>
 <script src="historial.js"></script>
 <script src="historial-navegador.js"></script>
@@ -191,16 +197,22 @@ async function abrir() {
   return 'dentro';
 }
 $('recargar').onclick = () => entrarSola();
-$('f-ver').onchange = $('f-min').onchange = () => pinta();
+// Orden de las cuentas: por puntos (más arriba las más raras), por última señal, por fecha de alta o por nombre
+const ORDEN_CUENTAS = { puntos: { valor: c => c.puntos, desc: true }, ultima: { valor: c => c.ultima || '', desc: true }, creada: { valor: c => c.creada || '', desc: true }, nombre: { valor: c => c.corto } };
+$('c-barra').innerHTML = GESTION_BUSCAR.barra('c', [['puntos', 'Más puntos primero'], ['ultima', 'Última señal'], ['creada', 'Más nuevas'], ['nombre', 'Por nombre']], esc);
+$('c-buscar').oninput = $('c-orden').onchange = $('f-min').onchange = () => pinta();
+GESTION_FICHAS.enlaza($('c-fichas'), v => { $('f-ver').value = v; pinta(); });
 
 function pinta() {
   if (!datos) return;
   $('sub').textContent = `Conectado como ${datos.quien}. Datos a ${fecha(datos.generado)}.`;
   const R = datos.resumen;
   $('cifras').innerHTML = [[R.cuentas, 'cuentas con partida'], [R.vinculadas, 'vinculadas'], [R.senales, 'señales'], [R.marcadas, 'marcadas']].map(([n, t]) => `<div><b>${fmt(n)}</b><span>${t}</span></div>`).join('');
-  $('ayuda').innerHTML = '<b>Cómo se lee.</b> Cada cuenta suma puntos: una señal clara 10 y una débil 1. Las claras son cosas que un cliente normal nunca hace; las débiles también les pasan a veces a jugadores honestos. Mira los ejemplos antes de decidir.';
-  const ver = $('f-ver').value, min = +$('f-min').value;
-  const L = datos.cuentas.filter(c => c.puntos >= min && (ver === 'todas' || (ver === 'marcadas') === c.marcada));
+  if (!$('ayuda').firstChild) $('ayuda').innerHTML = '<summary>Cómo se lee</summary>Cada cuenta suma puntos: una señal clara 10 y una débil 1. Las claras son cosas que un cliente normal nunca hace; las débiles también les pasan a veces a jugadores honestos. Mira los ejemplos antes de decidir.';
+  const ver = $('f-ver').value, min = +$('f-min').value, quita = c => c.puntos >= min;
+  const buscadas = GESTION_BUSCAR.filtra(datos.cuentas.filter(quita), $('c-buscar').value, c => [c.corto, c.email, c.nota].join(' ')), cuenta = f => buscadas.filter(f).length;
+  $('c-fichas').innerHTML = GESTION_FICHAS.html([{ valor: 'todas', n: cuenta(() => true), texto: 'Todas' }, { valor: 'pendientes', n: cuenta(c => !c.marcada), texto: 'Sin marcar' }, { valor: 'marcadas', n: cuenta(c => c.marcada), texto: 'Marcadas' }], ver, esc);
+  const L = GESTION_BUSCAR.ordena(buscadas.filter(c => ver === 'todas' || (ver === 'marcadas') === c.marcada), $('c-orden').value, ORDEN_CUENTAS);
   $('lista').innerHTML = L.length ? L.map(tarjeta).join('') :
     `<div class="vacio"><b>${datos.cuentas.length ? 'Nada con ese filtro' : 'Todavía no hay señales'}</b>${datos.cuentas.length ? 'Cambia el filtro para ver más cuentas.' : 'Cuando una cuenta haga algo raro, aparecerá aquí.'}</div>`;
 }

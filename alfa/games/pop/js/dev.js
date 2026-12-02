@@ -11,7 +11,7 @@ const ppCompraDePrueba = () => ppEsPruebas() && !!SAVE.devCompras;
 const UTILIDADES_JUEGO = [{ titulo: 'Fans of Pop: dinero de prueba', pinta(caja) {
   const fila = () => { const d = document.createElement('div'); d.className = 'fila'; caja.append(d); return d; };
   const boton = (d, txt, f) => d.append(Object.assign(document.createElement('button'), { textContent: txt, onclick: async () => { const aviso = await f(); ppGuarda(); ppRefrescaTodo(); estado.textContent = (aviso ? aviso + ' · ' : '') + ppDevEstado(); } }));
-  const estado = Object.assign(document.createElement('p'), { textContent: ppDevEstado(), style: 'margin:4px 0;color:#cdb9ea' });
+  const estado = Object.assign(document.createElement('p'), { textContent: ppDevEstado(), style: 'margin:4px 0;color:#9fd4e6' });
   caja.append(estado);
   let d = fila();
   const perlas = n => async () => { estado.textContent = 'Pidiendo las perlas…'; return ppDevPerlas(await PP_SRV.regala(n), n); };
@@ -19,7 +19,7 @@ const UTILIDADES_JUEGO = [{ titulo: 'Fans of Pop: dinero de prueba', pinta(caja)
   boton(d, '+1000 perlas', perlas(1000));
   boton(d, '+1000 monedas', () => { SAVE.monedas += 1000; });
   boton(d, '+10000 monedas', () => { SAVE.monedas += 10000; });
-  caja.append(Object.assign(document.createElement('p'), { textContent: 'Perlas: con cuenta de probador y el monedero de Pop abierto las suma el servidor y son de verdad (como las del bloque «Probador»); si no, son de prueba y solo valen en este navegador.', style: 'margin:4px 0;color:#cdb9ea' }));
+  caja.append(Object.assign(document.createElement('p'), { textContent: 'Perlas: con cuenta de probador y el monedero de Pop abierto las suma el servidor y son de verdad (como las del bloque «Probador»); si no, son de prueba y solo valen en este navegador.', style: 'margin:4px 0;color:#9fd4e6' }));
   d = fila();
   boton(d, '+5 de cada ayuda', () => { for (const k in PP_CFG.ayudas) ppDaAyuda(k, 5); });
   boton(d, 'Llenar corazones', () => { SAVE.vidas = PP_CFG.vida; SAVE.vidaT = Date.now(); });
@@ -53,7 +53,7 @@ const UTILIDADES_JUEGO = [{ titulo: 'Fans of Pop: dinero de prueba', pinta(caja)
   boton(d, 'Todos los compañeros al máximo', () => ppColeGuarda(PP_COLE.todosAlMaximo(ppCole())));   // 5 estrellas y casillas al tope (Pepins, 25-11-2026)
 } }, { titulo: 'Fans of Pop: fecha de la Feria del finde', pinta(caja) {
   // finge el día moviendo solo la hora que lee la pantalla (ppFeriaAhora en js/feria-pantalla.js); el dominio no se toca
-  const estado = Object.assign(document.createElement('p'), { style: 'margin:4px 0;color:#cdb9ea' });
+  const estado = Object.assign(document.createElement('p'), { style: 'margin:4px 0;color:#9fd4e6' });
   const pinta = () => { estado.textContent = `Hora de la feria: ${ppFeriaAhora().toLocaleString()} · tickets ${SAVE.feria && SAVE.feria.estado ? SAVE.feria.estado.tickets : '-'}`; };
   const d = document.createElement('div'); d.className = 'fila';
   const boton = (txt, f) => d.append(Object.assign(document.createElement('button'), { textContent: txt, onclick: () => { f(); ppGuarda(); ppRefrescaTodo(); pinta(); if (PP_PANT.actual === 'mapa') ppFeriaAlLlegar(); } }));

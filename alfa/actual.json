@@ -1,8 +1,8 @@
 {
- "build": 1636,
- "hash": "d2c7a6d",
- "fecha": "2026-12-02T07:37:30Z",
- "mensaje": "Pop: el bocadillo de Lola se ajusta al texto, sin alto fijo (reporte 109)",
+ "build": 1637,
+ "hash": "0ad6f88",
+ "fecha": "2026-12-02T08:01:19Z",
+ "mensaje": "Merge pull request #160 from MicroBlizz/claude/project-thread-vqquxn",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.6",

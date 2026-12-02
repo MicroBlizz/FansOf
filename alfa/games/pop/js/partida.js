@@ -112,7 +112,10 @@ function ppTutorialesCamino(d, dif) {
 }
 // y según el nivel: el primer duelo, el primer jefe, el equipo y las monedas
 function ppTutorialesNivel(d) {
-  if (d.nim) ppTutorial('nimNivel'); if (d.nim) ppTutorial('trucoNim');
+  const regla = d.nim && d.nim.regla;   // los duelos nuevos (js/duelo-cruz.js): Lola explica su regla y la barra; el truco de las filas, solo en filas
+  if (regla === 'tramo') ppTutorial('dueloTramo'); else if (regla === 'cruz') ppTutorial('dueloCruz');
+  if (d.nim && (!regla || regla === 'filas')) { ppTutorial('nimNivel'); ppTutorial('trucoNim'); }   // su texto es el de las filas
+  if (regla) ppTutorial('dueloBarra');
   else if (d.dificil) ppTutorial('dificil');
   if (d.jefe) ppTutorial('jefe');
   if (ppPrimerosVe('equipo') && ppEquipoNivel(d).length) ppTutorial('amigo');

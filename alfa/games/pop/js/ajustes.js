@@ -209,8 +209,9 @@ const PP_CFG = {
     // Los objetos salen del inventario del móvil (SAVE.ayudas) y el servidor solo pone un tope por jugador y raid, de cada tipo.
     //   toques3: toques que mete en el depósito (aunque esté lleno) · bomba: lado del cuadrado · martillo: ancho de la fila · martilloJefe: vida que quita al CEO
     //   superbomba (solo raid, tarea 460): radio del círculo (317 casillas) · superbombaPops: pops en cada una (2: las dobles hacen pop del todo) · superbombaJefe: vida que quita al CEO · topes: el tope propio de un tipo
-    // anuncios (tarea 495, Pepins 01-12-2026): ver un anuncio da un hueco más de ese tipo en la raid, como mucho esos por jugador y raid (servidor/222: `between 0 and 2`)
-    objetos: { tope: 40, topes: { superbomba: 5 }, anuncios: { superbomba: 2 }, toques3: 3, bomba: 5, martillo: 9, martilloJefe: 5, superbomba: 10, superbombaPops: 2, superbombaJefe: 300 },
+    // tope (tarea 495, Pepins 01-12-2026, opción equilibrada): 15 por raid (bomba, martillo), +3 toques 20 y superbomba 5 (antes 40; servidor/223 _pop_raid_tope)
+    // anuncios: ver un anuncio da `hueco` huecos más de ese tipo (huecos: el propio de un tipo, la superbomba 1), como mucho esos anuncios por jugador y raid (servidor/223: `between 0 and 2`)
+    objetos: { tope: 15, topes: { toques3: 20, superbomba: 5 }, anuncios: { toques3: 2, bomba: 2, martillo: 2, superbomba: 2 }, hueco: 3, huecos: { superbomba: 1 }, toques3: 3, bomba: 5, martillo: 9, martilloJefe: 5, superbomba: 10, superbombaPops: 2, superbombaJefe: 300 },
     // la SUPERBOMBA como premio (tarea 460, Pepins 29-11-2026; js/raid/dominio/premios.js y adaptadores/sucesos.js): 1 de cada `cadaCofres` cofres
     // (por su índice en la semilla) da una; otra al llegar a cada cifra de `escalones` (burbujas + golpes) y otra en cada racha de `rachas`; una vez por raid
     superbomba: { cadaCofres: 8, escalones: [1000, 5000], rachas: [50, 100] },

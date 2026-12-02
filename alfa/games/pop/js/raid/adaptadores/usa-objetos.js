@@ -5,8 +5,8 @@
 // · Se DESCUENTAN del inventario solo cuando el servidor los cuenta (aviso 'objetos' de la sincronía con el total de la raid, guardado en
 //   SAVE.raidCuentas por firma, PP_RAID_SUCESOS.cuenta): una respuesta perdida no regala ninguno y, sin red o con un
 //   fallo, no se pierde ninguno. Mientras van de camino no se pueden volver a usar (cuenta lo pendiente).
-// · Hay un tope por raid de cada tipo (PP_RAID_OBJETOS.topes(PP_CFG.raid.objetos, anuncios vistos), los mismos del servidor). Al llegar al de la
-//   superbomba con alguna en la mochila, la ventana del anuncio para un hueco más (PP_RAID_ANUNCIO, tarea 495) en vez del aviso.
+// · Hay un tope por raid de cada tipo (PP_RAID_OBJETOS.topes(PP_CFG.raid.objetos, anuncios vistos), los mismos del servidor). Al llegar al de cualquiera
+//   con alguno en la mochila, la ventana del anuncio para más huecos (PP_RAID_ANUNCIO, tarea 495) en vez del aviso.
 // Lee de Pop: SAVE, ppTengo, ppGuarda, ppBoing, ppPlop, ppArpegio, ppVibra, play, tr. Depende de PP_RAID_OBJETOS, PP_RAID_SUCESOS y PP_RAID_ANUNCIO.
 'use strict';
 const PP_RAID_USA = (() => {
@@ -26,31 +26,30 @@ const PP_RAID_USA = (() => {
     const s = r.sinc.estado();
     return s ? Math.min(mios(r, k), Math.max(0, topeDe(s, k) - s.yo.objetos[k])) : 0;
   }
-  // el tope propio de k (solo la superbomba: 5 por raid, tarea 470) o undefined si va con el general
-  const propio = k => (cifras().topes || {})[k];
-  // su tope propio esta semana, con los anuncios vistos (sin estado aún, el de base)
+  // el tope de k esta semana, con los anuncios vistos (sin estado aún, el de base). Desde la tarea 495 (topes de 20, 15, 15 y 5) todos llevan contador
   function topeSemana(r, k) {
     const s = r.sinc.estado();
-    return s ? topeDe(s, k) : propio(k);
+    return s ? topeDe(s, k) : PP_RAID_OBJETOS.topes(cifras())[k];
   }
-  // de su tope propio, cuántos le quedan esta semana (lo que enseña el botón: «4/5»; con un anuncio visto, «1/6»)
+  // cuántos le quedan esta semana (lo que enseña el botón: «4/5»; con un anuncio visto de la superbomba, «1/6»)
   function quedaSemana(r, k) {
     const s = r.sinc.estado();
     return Math.max(0, topeSemana(r, k) - ((s && s.yo.objetos[k]) || 0));
   }
-  // lo que enseña la barra: cuántos quedan de cada uno, cuál está elegido y, con tope propio, lo que queda de él esta semana
-  const lista = r => BOTONES.map(b => ({ k: b.k, n: quedan(r, b.k), elegido: r.elegido === b.k,
-    ...(propio(b.k) ? { tope: topeSemana(r, b.k), queda: quedaSemana(r, b.k) } : {}) }));
+  // lo que enseña la barra: cuántos quedan de cada uno, cuál está elegido y lo que queda de él esta semana
+  const lista = r => BOTONES.map(b => ({ k: b.k, n: quedan(r, b.k), elegido: r.elegido === b.k, tope: topeSemana(r, b.k), queda: quedaSemana(r, b.k) }));
   // texto: una línea o una lista de líneas (una debajo de otra, más pequeñas para que quepan)
   function letrero(r, texto, color = '#fff') {
     const v = r.vista(), lineas = [].concat(texto), tam = lineas.length > 1 ? 26 : 30;
     lineas.forEach((s, i) => r.fx.flota(s, 270, v.y + v.h - 150 + (i - lineas.length + 1) * tam * 1.2, color, tam));
   }
   function suelta(r) { r.elegido = null; r.hudT = 0; }   // hudT a cero: la barra se repinta en el siguiente fotograma
-  // lo que se dice al rechazar k: con tope propio y llegado a él, en la raid de la semana, cuántos son y cuándo vuelven, en dos líneas (tarea 470);
-  // la raid de prueba de la alfa no va por semanas: ahí, el aviso de siempre
-  const textoRechazo = (r, motivo, k) => (motivo === 'tope_objetos' && propio(k) && r.id !== 'prueba'
-    ? [tr('Ya has usado las {n} de esta semana.', { n: topeSemana(r, k) }), tr('La raid nueva empieza el lunes.')]
+  // lo que se dice al rechazar k: llegado al tope, en la raid de la semana, cuántos son y cuándo vuelven, en dos líneas (tarea 470), con «las» o
+  // «los» según el objeto; la raid de prueba de la alfa no va por semanas: ahí, el aviso de siempre
+  const USADOS = Object.freeze({ superbomba: 'Ya has usado las {n} de esta semana.', bomba: 'Ya has usado las {n} de esta semana.',
+    martillo: 'Ya has usado los {n} de esta semana.', toques3: 'Ya has usado los {n} de esta semana.' });
+  const textoRechazo = (r, motivo, k) => (motivo === 'tope_objetos' && USADOS[k] && r.id !== 'prueba'
+    ? [tr(USADOS[k], { n: topeSemana(r, k) }), tr('La raid nueva empieza el lunes.')]
     : MOTIVOS[motivo] && tr(MOTIVOS[motivo]));
   function rechazo(r, motivo, k) {
     ppBoing(0.7);

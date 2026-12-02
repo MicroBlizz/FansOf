@@ -10,7 +10,7 @@ const PP_CORT = { activa: false, t: 0, rival: 'ceo', tipo: 'jefe', golpe: false,
 const ppCortActiva = () => PP_CORT.activa && (PP_PANT.actual === 'sala' || PP_PANT.actual === 'duelo');   // si saliste del nivel a medias, ya no cuenta
 // `rival` (opcional): el panel de una persona en los duelos contra gente ({ perfil, cat, nombre }); sin él, el del jefe
 function ppCortEmpieza(d, alTerminar, rival = null) {
-  Object.assign(PP_CORT, { activa: true, t: 0, rival: PP_CORTINILLA.rivalDe(d), esc: !!d.esc, tipo: PP_CORTINILLA.tipoDe(d), golpe: false, salida: null, alTerminar });
+  Object.assign(PP_CORT, { activa: true, t: 0, rival: PP_CORTINILLA.rivalDe(d), regla: (d.nim && d.nim.regla) || 'filas', esc: !!d.esc, tipo: PP_CORTINILLA.tipoDe(d), golpe: false, salida: null, alTerminar });
   ppCortPaneles(rival);
   ppLolaAparca();   // si Lola estaba hablando, se calla y vuelve al pulsar ¡A JUGAR! (ppEmpiezaNivel)
   ppCortBoton();
@@ -142,11 +142,11 @@ function ppCortFlotantes(c, a, t) {
   PP_CORT_FLOTA.forEach((f, i) => ppCortBurbuja(c, f.k, f.x, f.y + Math.sin(t * 1.6 + i * 2) * 6, f.l));
   c.restore();
 }
-function ppCortFila(c, p, y, a) {
+function ppCortFila(c, p, num, y, a) {
   if (a <= 0.01) return;
   c.save(); c.globalAlpha = a; c.translate((1 - a) * 60, 0);
   c.fillStyle = p.color; c.beginPath(); c.arc(82, y, 22, 0, Math.PI * 2); c.fill();
-  ppTexto(c, String(PP_CORT_PASOS.indexOf(p) + 1), 82, y + 1, 34, '#fff', 'center', p.color);
+  ppTexto(c, String(num), 82, y + 1, 34, '#fff', 'center', p.color);
   p.burbujas.forEach((k, i) => ppCortBurbuja(c, k, 133 + i * 31, y, 31));
   c.font = `600 ${Math.round(30 * PP_LETRA)}px ${PP_FUENTE}`;
   const lineas = ppEnvuelve(c, tr(p.texto), 470 - 228);
@@ -163,7 +163,7 @@ function ppCortTarjeta(c, y, f) {
   ppCortCaja(c, 34, y, 472, PP_CORT_TARJETA_ALTO, 30, '#fff8fc', '#ff9ccf', 'rgba(196,58,132,0.3)');
   ppTexto(c, tr('Así se gana'), 270, y + 48, 38, '#e0468f', 'center', '#fff');
   c.restore();
-  PP_CORT_PASOS.forEach((p, i) => ppCortFila(c, p, y + 118 + i * 86, f.pasos[i] * f.figuras));
+  (PP_DC_PASOS[PP_CORT.regla] || PP_CORT_PASOS).forEach((p, i) => ppCortFila(c, p, i + 1, y + 118 + i * 86, f.pasos[i] * f.figuras));   // los jefes con regla nueva, la suya (js/duelo-cruz-pinta.js)
 }
 function ppPintaCortinilla(c, t) {
   if (!PP_CORT.activa) return;

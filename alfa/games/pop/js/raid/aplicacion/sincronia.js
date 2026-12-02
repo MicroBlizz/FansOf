@@ -12,7 +12,7 @@
 //    tiene el jugador (eso es del móvil: lo mira quien llama); solo se respeta el tope por raid. Cada estado del servidor (tanda o sondeo) avisa
 //    con 'objetos' de cuántos ha contado EN TOTAL en esta raid, y quien escucha descuenta del inventario lo que aún no había descontado: así una
 //    respuesta perdida no regala objetos. Los de una tanda que falló sin respuesta cuentan como pendientes hasta el siguiente estado.
-//  · ANUNCIOS (tarea 495): anuncio() pide a la red un hueco más de superbomba (ver un anuncio) y lo anota en yo.anuncios; el tope de usar() lo cuenta.
+//  · ANUNCIOS (tarea 495): anuncio(k) pide a la red huecos más de ese objeto (ver un anuncio) y lo anota en yo.anuncios; el tope de usar() lo cuenta.
 //    Un servidor de antes no manda yo.anuncios: vale como ninguno.
 //  · Un objeto que el servidor no admite (tope, martillazo sin jefe) se salta solo: la respuesta lo trae en 'rechazados', se avisa con 'error'
 //    y se vuelve a pedir el estado de los trozos de los objetos de esa tanda.
@@ -70,7 +70,7 @@ const PP_RAID_SINCRONIA = (() => {
       id: raid, s: null, dep: null, cfgDep: cfg.deposito, desfase: 0, semilla: null, zonas: DOB.sinZonas(),
       vista: new Set(), forzar: new Set(),
       lote: [], pendG: 0, debiles: [], sueltos: O.cero(), dudosos: O.cero(), enviando: null, vuelo: false, promesa: Promise.resolve(), quiereEnviar: false, sondeoPend: false, ultimoError: null,
-      timerTanda: null, timerSondeo: null, corre: false, gen: 0, acabada: false, anunciosVistos: 0,
+      timerTanda: null, timerSondeo: null, corre: false, gen: 0, acabada: false, anunciosVistos: O.cero(),
     };
     const ahoraSrv = () => reloj() + e.desfase;
     const forma = q => O.golpes(q, cfg.objetos);   // los pops de cada acción (la superbomba, dos en cada casilla)
@@ -142,7 +142,7 @@ const PP_RAID_SINCRONIA = (() => {
     // y llega después no puede quitar el hueco; el botón DEV de reiniciar abre una sincronía nueva)
     function anunciosDe(r) {
       const a = { ...O.cero(), ...(r.yo.anuncios || {}) };
-      return { ...a, superbomba: Math.max(a.superbomba, e.anunciosVistos) };
+      return Object.fromEntries(O.TIPOS.map(k => [k, Math.max(a[k], e.anunciosVistos[k])]));
     }
     function estadoDe(r) {
       const pb = pendB(), golpes = e.pendG + pendDanoDebil() + pendMazazos();
@@ -389,18 +389,19 @@ const PP_RAID_SINCRONIA = (() => {
       }
       return { ok: true };
     }
-    // ver un anuncio da un hueco más de superbomba (servidor/222, tarea 495): { ok: true, anuncios } (ya anotado en el estado local: el tope de usar() sube
-    // solo) o { ok: false, motivo } ('sin_anuncios', 'raid_acabada', 'sin_estado', 'sin_cuenta', 'sin_red'...). No cambia nada si falla
-    async function anuncio() {
+    // ver un anuncio del objeto k da huecos más de ese objeto (servidor/223, tarea 495): { ok: true, tipo, anuncios } (ya anotado en el estado local: el tope
+    // de usar() sube solo) o { ok: false, motivo } ('tipo_no_vale' sin llamar, 'sin_anuncios', 'raid_acabada', 'sin_estado', 'sin_cuenta', 'sin_red'...)
+    async function anuncio(k) {
+      if (!O.TIPOS.includes(k)) return { ok: false, motivo: 'tipo_no_vale' };
       const mal = noPuede();
       if (mal) return { ok: false, motivo: mal };
-      const r = await red.anuncioSuperbomba(e.id);
+      const r = await red.anuncioObjeto(e.id, k);
       if (!r.ok) return { ok: false, motivo: r.error };
       if (!r.datos.ok) return { ok: false, motivo: r.datos.motivo || 'sin_red' };
-      e.anunciosVistos = Math.max(e.anunciosVistos, r.datos.anuncios);
-      if (e.s) e.s.yo.anuncios = { ...e.s.yo.anuncios, superbomba: e.anunciosVistos };
+      e.anunciosVistos[k] = Math.max(e.anunciosVistos[k], r.datos.anuncios);
+      if (e.s) e.s.yo.anuncios = { ...e.s.yo.anuncios, [k]: e.anunciosVistos[k] };
       emit('estado', resumen());
-      return { ok: true, anuncios: r.datos.anuncios };
+      return { ok: true, tipo: k, anuncios: r.datos.anuncios };
     }
     function escucha(fn) { oyentes.add(fn); return () => oyentes.delete(fn); }
 

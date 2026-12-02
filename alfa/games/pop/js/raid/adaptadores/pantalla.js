@@ -19,7 +19,8 @@ const PP_RAID_PANTALLA = (() => {
   let cerrando = false;  // mientras la raid que se cierra manda lo que le quedaba (sus objetos aún no están descontados: no se abre otra)
   const creaLienzo = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
   // la ventana del tablero: entre la cabecera y el pie, con un margen para el marco de la bandeja (512 de ancho: de lejos, un píxel por burbuja)
-  const vista = () => ({ x: 14, y: PP_RAID_HUD.ALTO.cabecera + 18, w: 512, h: PP_V.H - PP_RAID_HUD.ALTO.cabecera - PP_RAID_HUD.ALTO.pie - 36 });
+  // el sitio del tablero entre la cabecera y el pie (el pie cambia de alto al abrir o cerrar el cajón de premios)
+  const vista = () => { const a = PP_RAID_HUD.alto(); return { x: 14, y: a.cabecera + 18, w: 512, h: PP_V.H - a.cabecera - a.pie - 36 }; };
   // los dibujitos de efectos (img-liso/fx-*) que usa la raid no están en PP_LISTA_IMG: se piden al abrirla la primera vez (cargaFx)
   const FX = Object.freeze(['fx-estrella', 'fx-estrellita', 'fx-flor', 'fx-polvo-hada', 'fx-burbuja-rosa', 'fx-perla']);
   const fx = {};
@@ -76,15 +77,19 @@ const PP_RAID_PANTALLA = (() => {
   function pellizca(px, py, factor) { if (activa()) { R.anim = null; R.vistazo = null; R.cam = conZoom(px, py, R.cam.z * factor); } }
   // va hasta el zoom `z` con el punto (px, py) quieto, en un momento
   function animaA(px, py, z) { R.anim = { de: R.cam, a: conZoom(px, py, z), t: 0 }; }
-  // dónde va el letrero chico de la racha: bajo el mapa pequeño, en la columna de la izquierda, para no tapar las burbujas que se tocan
-  const esquinaRacha = v => { const m = PP_RAID_MINIMAPA.caja(v); return { x: m.x + m.w / 2, y: m.y + m.h + 78, s: 0.42 }; };
-  // un toque en el mapa pequeño (solo de cerca): plegado, lo abre; abierto, lleva la cámara a ese sitio y lo pliega. false si no era suyo
+  // dónde va el letrero chico de la racha: arriba a la izquierda del tablero, para no tapar las burbujas que se tocan
+  const esquinaRacha = v => ({ x: v.x + 64, y: v.y + 116, s: 0.42 });
+  // la moneda del mapa de la cabecera (solo de cerca): abre o guarda el mapa grande
+  function botonMapa() { if (activa()) { play('select'); R.mapaAbierto = !R.mapaAbierto; } }
+  // con el mapa abierto: un toque en él lleva la cámara allí y lo guarda (true); uno fuera solo lo guarda y sigue al tablero (false)
   function tocaMapa(px, py) {
-    const v = vista(), t = PP_RAID_MINIMAPA.toca(R.mapaAbierto, v, R.zona, px, py);
-    if (!t) return false;
-    R.mapaAbierto = t.abierto;
+    if (!R.mapaAbierto) return false;
+    const v = vista(), destino = PP_RAID_MINIMAPA.toca(v, R.zona, px, py);
+    R.mapaAbierto = false;
+    if (!destino) return false;
     play('select');
-    if (t.destino) { R.vistazo = null; R.anim = { de: R.cam, a: CAM.limita({ ...t.destino, z: R.cam.z }, v, R.zona, Z_MAX), t: 0 }; }
+    R.vistazo = null;
+    R.anim = { de: R.cam, a: CAM.limita({ ...destino, z: R.cam.z }, v, R.zona, Z_MAX), t: 0 };
     return true;
   }
   // los botones + y −: de la imagen de puntos a las burbujas y vuelta, por el centro de la ventana
@@ -134,20 +139,31 @@ const PP_RAID_PANTALLA = (() => {
   }
 
   /* ---------- el CEO ---------- */
-  // asomado en la esquina toda la semana; cuando baja a pelear (o ya ha perdido), grande y en medio
+  // asomado en la CABECERA toda la semana (Pepins 01-12-2026: en el tablero tapaba la esquina); cuando baja a pelear (o ya ha perdido), grande y
+  // en medio del tablero
+  const ceoGrande = () => PP_RAID_PELEA_VISTA.enPelea(R) || R.humor === 'pelea' || R.humor === 'vencido';
   function sitioCeo() {
     const v = vista(), pelea = PP_RAID_PELEA_VISTA.sitio(R, v);   // con el flag 'raid-jefe', a pantalla completa (tarea 488)
-    if (pelea) return pelea;
-    const grande = R.humor === 'pelea' || R.humor === 'vencido';
-    return grande ? { x: 270, y: v.y + 190, tam: 230 } : { x: 452, y: Math.max(v.y + 48, bandeja(v).y - 46), tam: 116 };   // de chico, asomado al borde de la bandeja
+    return pelea || { x: 270, y: v.y + 190, tam: 230 };
+  }
+  // el CEO de la cabecera: tocarlo le hace quejarse (sin jefe fuera no es un golpe)
+  function botonCeo() { if (activa() && R.resumen && !R.resumen.jefe.activo && !ceoGrande()) PP_RAID_SUCESOS.tocaCeo(R, 0, 0); }
+  // los dos lienzos de la cabecera: el CEO cada fotograma (se mueve y cambia de humor); la moneda del mapa, con los rótulos
+  function cabecera(cerca) {
+    const chico = !ceoGrande(), l = R.hud.cabecera();
+    R.hud.enCabecera(cerca, chico);
+    if (!chico) return;
+    const c = l.ceo.getContext('2d');
+    c.clearRect(0, 0, l.ceo.width, l.ceo.height);
+    PP_RAID_CEO_PINTA.pinta(c, { x: 80, y: 86, tam: 150, humor: R.humor || 'chulo', t: performance.now() / 1000, golpe: R.golpe, imagen });
   }
   const dentro = (c, px, py) => px >= c.x && py >= c.y && px < c.x + c.w && py < c.y + c.h;
 
   /* ---------- los toques ---------- */
   function toca(px, py) {
     if (!activa() || !R.resumen) return;
-    // el CEO solo se queda el toque cuando se le puede pegar; asomado en la esquina es de adorno y el toque llega a las burbujas (Pepins 01-12-2026)
-    if (R.resumen.jefe.activo && dentro(PP_RAID_CEO_PINTA.caja(sitioCeo()), px, py)) { if (!PP_RAID_USA.enCeo(R, px, py)) PP_RAID_SUCESOS.tocaCeo(R, px, py); return; }
+    // el CEO del tablero solo está cuando se le puede pegar (Pepins 01-12-2026: el resto de la semana va en la cabecera)
+    if (R.resumen.jefe.activo && ceoGrande() && dentro(PP_RAID_CEO_PINTA.caja(sitioCeo()), px, py)) { if (!PP_RAID_USA.enCeo(R, px, py)) PP_RAID_SUCESOS.tocaCeo(R, px, py); return; }
     if (PP_RAID_PELEA_VISTA.enPelea(R)) return;   // en la pelea a pantalla completa el tablero queda detrás, a oscuras
     if (R.cam.z >= PP_RAID_CERCA.Z_BURBUJAS && tocaMapa(px, py)) return;
     const celda = CAM.celdaEn(R.cam, vista(), R.zona, px, py);
@@ -170,7 +186,7 @@ const PP_RAID_PANTALLA = (() => {
     if (piezas) return piezas;
     const hud = PP_RAID_HUD.crea({ raiz: PP_UI, tr, icono: ppIcono, alCerrar: () => { play('select'); cierra(); }, alZoom: botonZoom, alPedir: b => { play('select'); PP_RAID_CAMINO.comparte(b); }, alOpciones: () => { play('select'); ppOpciones(); },
       alPremios: () => { play('select'); PP_RAID_VENTANA.abre({ cuenta: miCuenta(), raid: R ? R.id : null, red: red() }); },
-      objetos: PP_RAID_USA.BOTONES, alObjeto: k => { if (activa()) PP_RAID_USA.pulsa(R, k); } });
+      objetos: PP_RAID_USA.BOTONES, alObjeto: k => { if (activa()) PP_RAID_USA.pulsa(R, k); }, alMapa: botonMapa, alCeo: botonCeo });
     const gestos = PP_RAID_GESTOS.crea({ alTocar: toca, alArrastrar: arrastra, alPellizcar: pellizca });
     escucha(gestos);
     piezas = { red: red(), hud, gestos };
@@ -290,6 +306,7 @@ const PP_RAID_PANTALLA = (() => {
     R.hud.estado(s, { cuenta, partes: PP_RAID_SEMANA.partes(PP_RAID_SEMANA.queda(s.fin, s.ahora)), paradas: PP_RAID_PREMIOS.paradas(cuenta, PP_CFG.raid) });
     R.hud.objetos(PP_RAID_USA.lista(R));
     R.hud.zoom(R.cam.z >= Z_MAX - 0.01, R.cam.z <= CAM.zMin(v, R.zona) + 0.001);
+    PP_RAID_MINIMAPA.moneda(R.hud.cabecera().mapa, { lienzo: R.lejos.lienzo, zona: R.zona });
   }
   // el color del marco: el de la bandeja que tengas puesta (Tienda → bandejas, js/bandeja.js); con la arcoíris, el rosa de las ventanas de Pop
   function colorMarco() {
@@ -315,9 +332,11 @@ const PP_RAID_PANTALLA = (() => {
     R.fx.pintaCofres(c, R.cam, v);
     R.fx.pintaFiestas(c, R.cam, v, PP_CFG.raid.objetos.superbomba);   // la fiesta de la superbomba, del tamaño de su alcance, dentro del marco
     c.restore();
-    if (cerca) PP_RAID_MINIMAPA.pinta(c, R.mapaAbierto, v, { lienzo: R.lejos.lienzo, zona: R.zona, vis: CAM.visibles(R.cam, v, R.zona) });
+    if (!cerca) R.mapaAbierto = false;
+    if (R.mapaAbierto) PP_RAID_MINIMAPA.pinta(c, v, { lienzo: R.lejos.lienzo, zona: R.zona, vis: CAM.visibles(R.cam, v, R.zona) });
+    cabecera(cerca);
     if (PP_RAID_PELEA_VISTA.enPelea(R)) PP_RAID_PELEA_VISTA.pinta(c, R, v, dt, imagen);
-    else PP_RAID_CEO_PINTA.pinta(c, { ...sitioCeo(), humor: R.humor || 'chulo', t: performance.now() / 1000, golpe: R.golpe, imagen });
+    else if (ceoGrande()) PP_RAID_CEO_PINTA.pinta(c, { ...sitioCeo(), humor: R.humor || 'chulo', t: performance.now() / 1000, golpe: R.golpe, imagen });
   }
   function pinta(c, t, dt) {
     ppPintaFondo(c, 'fondo-jefe', t);   // el salón de los jefes, como en los duelos

@@ -1,0 +1,16 @@
+/* Fans Of · /gestion · MEDIR LA CARGA: la página de elegir y el informe (lo medido se abre en otra pestaña). */
+:root { --fondo: #2b1e47; --panel: #3b2a5e; --linea: #4a3a78; --texto: #f6efff; --suave: #c9bde6; --acento: #ffd34d; }
+html, body { margin: 0; background: var(--fondo); color: var(--texto); font: 15px/1.4 system-ui, sans-serif; }
+#cm { max-width: 720px; margin: 0 auto; padding: 16px; }
+h1 { margin: 0 0 6px; font-size: 24px; }
+h2 { margin: 18px 0 6px; font-size: 18px; }
+.cm-nota { color: var(--suave); margin: 0 0 12px; }
+.cm-aviso { color: var(--acento); min-height: 1.4em; }
+fieldset { border: 2px solid var(--linea); border-radius: 8px; margin: 0 0 12px; display: flex; gap: 18px; }
+label { font-weight: 700; }
+.cm-juego { margin: 0; }
+fieldset { flex-wrap: wrap; align-items: center; }
+select { font: inherit; margin-left: 6px; max-width: 70%; }
+button { font: inherit; font-weight: 800; color: #2b1e47; background: var(--acento); border: 0; border-radius: 8px; padding: 10px 22px; cursor: pointer; }
+button:disabled { opacity: .5; }
+pre { white-space: pre-wrap; word-break: break-word; background: var(--panel); border: 2px solid var(--linea); border-radius: 8px; padding: 10px; font-size: 12px; }

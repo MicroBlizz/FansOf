@@ -228,16 +228,20 @@ function ppRivalJefe(m) { const r = ppRegionDeMundo(m); return (r && r.ultimo &&
 function ppNivelNim(g, dif) {
   const [m, l] = ppMundoDe(g), M = PP_MUNDOS[m], az = ppAzar(7000 * (m + 1) + l * 53 + (dif ? 900001 * dif : 0)), jefe = ppEsJefe(g);
   const lado = Math.min(6, Math.max(4, M.lado[1] - (jefe ? 0 : 1) + (dif ? 1 : 0)));   // el difícil, un poco más pequeño que el jefe
-  const f = (PP_FORMAS_MUNDO[m][lado] || PP_FORMAS[lado]);
-  const mask = jefe ? f[0] : f[Math.floor(az() * f.length)];
-  const n = lado, N = n * n, mk = new Uint8Array(N), need = new Array(N).fill(0);
+  const f = (PP_FORMAS_MUNDO[m][lado] || PP_FORMAS[lado]), regla = ppDcRegla(m, jefe);   // con el flag 'duelos-cruz' (js/duelo-cruz.js)
+  const mask = regla && regla !== 'filas' ? ppDcForma(m, az) : jefe ? f[0] : f[Math.floor(az() * f.length)];
+  const n = mask.length, N = n * n, mk = new Uint8Array(N), need = new Array(N).fill(0);
   mask.forEach((fila, y) => [...fila].forEach((ch, x) => { if (ch === '#') { mk[y * n + x] = 1; need[y * n + x] = 1; } }));
   // Daniel (31-10-2026: «son muy difíciles»): al principio el rival falla casi siempre y endurece mundo a mundo hasta el CEO
   let fallo = jefe ? Math.max(0.05, 0.6 - 0.11 * m) : Math.max(0.1, 0.8 - 0.13 * m);
   if (dif === 2) fallo = 0.02;   // pesadilla: el rival casi nunca se equivoca
   else if (dif) fallo = Math.max(0.02, fallo * 0.5);
   return { g, dif, mundo: m, l, lado: n, mask: mk, need, esp: null, opt: [], limite: 99, pasa: 1, amigos: 0, jefe, dificil: !jefe, tutorial: false,
-    nim: { rival: jefe ? ppRivalJefe(m) : PP_RIVALES[m], fallo } };
+    nim: ppNimDe(jefe ? ppRivalJefe(m) : PP_RIVALES[m], fallo, regla, m, dif) };
+}
+// lo del duelo: el rival y su `fallo`; con los duelos nuevos, además su regla y cuántas jugadas ve (`vista`)
+function ppNimDe(rival, fallo, regla, m, dif) {
+  return regla ? { rival, fallo, regla, vista: ppDcVista(rival, m, dif) } : { rival, fallo };
 }
 // MODO PESADILLA (Daniel, 31-10-2026: «muy difícil, con fondo rojo, con el modo de juego del primer boceto»): se abre al ganar el
 // difícil de un mundo. Es el «Lights Out» del primer prototipo: tocar una burbuja le da la vuelta a ella y a sus cuatro vecinas (las
@@ -297,7 +301,7 @@ function ppNivelNuevo(g, dif, vistas) {
   return null;
 }
 function ppNivel(g, dif = false) {
-  const clave = ppPrefijo(dif) + g;
+  const clave = ppPrefijo(dif) + g + (ppEsNim(g) && ppDcActivo() ? 'x' : '');   // los duelos nuevos, aparte: el flag cambia sin recargar
   if (PP_CACHE_NIVEL[clave]) return PP_CACHE_NIVEL[clave];
   if (ppEsNim(g)) return (PP_CACHE_NIVEL[clave] = ppNivelNim(g, dif));
   if (dif === 2) return (PP_CACHE_NIVEL[clave] = ppNivelPesadilla(g));

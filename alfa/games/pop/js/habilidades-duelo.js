@@ -49,7 +49,7 @@ function ppHabDVentanaSaque(p) {
 // el Saque a 5 estrellas: con quién empiezas ganando (Nim: gana quien mueve si ppNimGana); sin estrellas de más, nada
 function ppHabDChivaSaque(p) {
   if (!PP_HAB.extra(ppHabDUsos('dSaque'))) return '';
-  return `<p class="pp-sub">${ppNimGana(ppFilasDuelo(p.T)) ? tr('Truco: si empiezas tú, vas ganando.') : tr('Truco: si empieza el rival, vas ganando.')}</p>`;
+  return `<p class="pp-sub">${ppNimGanaT(p.T) ? tr('Truco: si empiezas tú, vas ganando.') : tr('Truco: si empieza el rival, vas ganando.')}</p>`;
 }
 // el toque que quita la burbuja del Pellizco (`estado`: T.nim o PP_DUELO). true si el toque era para eso
 function ppHabDQuitaToque(estado, i) {
@@ -64,7 +64,7 @@ function ppHabDQuitaToque(estado, i) {
 }
 // en un nivel con duelo (lo llama ppEmpiezaNivel cuando T.nim.turno es 'espera', puesto por ppNimEmpieza)
 function ppHabNimPrevia(T) {
-  T.nim.previa = { T, natural: () => (ppNimGana(ppFilasDuelo(T)) ? 'yo' : 'rival'), empieza: quien => ppHabNimTurno(T, quien) };
+  T.nim.previa = { T, natural: () => (ppNimGanaT(T) ? 'yo' : 'rival'), empieza: quien => ppHabNimTurno(T, quien) };
   ppHabDPreviaSigue(T.nim.previa);
 }
 function ppHabNimTurno(T, quien) {

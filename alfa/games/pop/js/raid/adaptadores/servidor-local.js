@@ -116,7 +116,7 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
         deposito: { capacidad: r.capacidad, cadaMs: r.cadaMs },
         jefe: { activo: jefeActivo(r, vivas), vida: r.jefeVida, golpes: r.jefeGolpes, equipo: equipoDe(r) },
         vaciada: r.vaciada !== null, acabada: acabada(r),
-        yo: { burbujas: j.burbujas, golpes: j.golpes, toques: toquesDe(j, r), desde: j.desde, cobrado: j.cobrado !== null, objetos: { ...j.objetos }, anuncios: { superbomba: j.anuncios.superbomba } }, trozos,
+        yo: { burbujas: j.burbujas, golpes: j.golpes, toques: toquesDe(j, r), desde: j.desde, cobrado: j.cobrado !== null, objetos: { ...j.objetos }, anuncios: { ...O.cero(), ...j.anuncios } }, trozos,
       };
     }
     const lista = v => (v === undefined || v === null ? [] : v);
@@ -234,14 +234,21 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
       Object.assign(jugador(r, u), { objetos: O.cero(), anuncios: O.cero() });
       return estadoRpc(u, { p_raid: a.p_raid });
     }
-    // como pop_raid_anuncio_superbomba (servidor/222, tarea 495): un anuncio visto da un hueco más de superbomba, como mucho cfg.objetos.anuncios.superbomba
-    function anuncioRpc(u, a) {
+    // como pop_raid_anuncio_objeto (servidor/223, tarea 495): un anuncio visto da huecos más de ese objeto, como mucho cfg.objetos.anuncios[tipo] por raid
+    function anuncioObjetoRpc(u, a) {
+      if (!u) falla('sin_sesion');
+      if (!O.TIPOS.includes(a.p_tipo)) return { ok: false, motivo: 'tipo_no_vale' };
       const r = de(u, a.p_raid);
       if (acabada(r)) return { ok: false, motivo: 'raid_acabada' };
       const j = jugador(r, u);
-      if (O.anunciosQuedan(cfg.objetos, j.anuncios, 'superbomba') < 1) return { ok: false, motivo: 'sin_anuncios' };
-      j.anuncios.superbomba++;
-      return { ok: true, anuncios: j.anuncios.superbomba };
+      if (O.anunciosQuedan(cfg.objetos, j.anuncios, a.p_tipo) < 1) return { ok: false, motivo: 'sin_anuncios' };
+      j.anuncios[a.p_tipo]++;
+      return { ok: true, tipo: a.p_tipo, anuncios: j.anuncios[a.p_tipo] };
+    }
+    // como pop_raid_anuncio_superbomba (el juego de antes): la misma con 'superbomba' y sin 'tipo'
+    function anuncioRpc(u, a) {
+      const { tipo, ...res } = anuncioObjetoRpc(u, { ...a, p_tipo: 'superbomba' });
+      return res;
     }
     // como pop_raid_ranking (servidor/216, tarea 489): los dos rankings de la raid; aquí el nombre es el id del jugador (no hay perfiles)
     function rankingRpc(u, a) {
@@ -249,7 +256,7 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
       const de1 = k => PP_RAID_RANKING.ordena(js.map(([id, j]) => ({ usuario: id, nombre: id, puntos: j[k] })), u);
       return { raid: r.id, pops: de1('burbujas'), dano: de1('golpes') };
     }
-    const FUNCIONES = { pop_raid_estado: estadoRpc, pop_raid_tocar: tocarRpc, pop_raid_jugar: jugarRpc, pop_raid_pelear: peleaRpc, pop_raid_cobrar: cobrarRpc, pop_raid_prueba: pruebaRpc, pop_raid_reinicia_objetos: reiniciaRpc, pop_raid_anuncio_superbomba: anuncioRpc,
+    const FUNCIONES = { pop_raid_estado: estadoRpc, pop_raid_tocar: tocarRpc, pop_raid_jugar: jugarRpc, pop_raid_pelear: peleaRpc, pop_raid_cobrar: cobrarRpc, pop_raid_prueba: pruebaRpc, pop_raid_reinicia_objetos: reiniciaRpc, pop_raid_anuncio_superbomba: anuncioRpc, pop_raid_anuncio_objeto: anuncioObjetoRpc,
       pop_raid_dev_jefe: jefeRpc, pop_raid_ranking: rankingRpc };
 
     function llama(nombre, args, usuario) {

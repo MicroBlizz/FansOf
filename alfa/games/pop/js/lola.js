@@ -24,6 +24,10 @@ const PP_TUTO = {
   modoPesadilla: [{ t: '¡Pesadilla! Tocar hunde, pero también levanta.' }],
   modoDificil: [{ t: 'Modo difícil: menos toques y el doble de monedas.' }],
   duelo: [{ t: 'Por turnos, pop en una fila. ¡Pierde quien haga la última!' }],
+  // los duelos nuevos (tarea 486, js/duelo-cruz.js): la regla de cada jefe y la barra de estrellas, la primera vez
+  dueloTramo: [{ t: '¡Jefe! Desliza por burbujas seguidas, en fila o columna.' }],
+  dueloCruz: [{ t: '¡Jefe final! Pop en las que quieras de una fila o columna.' }],
+  dueloBarra: [{ t: 'La barra de estrellas baja en tu turno. ¡No tardes!' }],
   memoria: [{ t: 'Mira en qué orden se hunden y repítelo.' }],
   memoriaDificil: [{ t: 'En difícil no se hunden. ¡Escucha la melodía y repítela!' }],   // tarea 423: solo se oye, a propósito
   w2n1: [{ t: 'Las de nata necesitan dos golpes.' }],

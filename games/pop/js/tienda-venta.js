@@ -28,8 +28,8 @@ function ppTiendaInfinitas(tarjeta) {
 }
 // la etiqueta de la esquina de una tarjeta de ayuda: «Solo raid» en las de la raid (tarea 460, cálida para que llame la atención) o, si no, `otra` (el «-20 %» del x3 o el «-35 %» del x10)
 const ppEtiquetaAyuda = (A, otra = '') => (A.raid ? `<i class="pp-solo-raid">${tr('Solo raid')}</i>` : otra ? `<i>${otra}</i>` : '');
-// el tope semanal de una ayuda con tope propio en la raid (la superbomba, tarea 470), tras su texto; nada si no tiene
-const ppMaximoRaid = k => { const n = (PP_CFG.raid.objetos.topes || {})[k]; return n ? ' ' + tr('Máximo {n} por semana en la raid.', { n }) : ''; };
+// el tope semanal de una ayuda en la raid (superbomba 5, tarea 470; +3 toques 20, bomba y martillo 15, tarea 495), tras su texto; nada si no es de la raid
+const ppMaximoRaid = k => { const o = PP_CFG.raid.objetos, n = (o.topes || {})[k] ?? (['toques3', 'bomba', 'martillo'].includes(k) ? o.tope : undefined); return n ? ' ' + tr('Máximo {n} por semana en la raid.', { n }) : ''; };
 // en filas de 3, cada ayuda en la suya: suelta, x3 y x10 (Pepins, 29-11-2026, tarea 461); la primera de cada ayuda empieza fila (css/tienda-venta.css)
 function ppTiendaAyudas(tarjeta, caja) {
   if (caja) caja.classList.add('pp-packs-ayudas');

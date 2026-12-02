@@ -17,7 +17,7 @@ const UTILIDADES_JUEGO = (() => {
   // una fila de botones; el elegido va marcado
   function fila(caja, titulo, opciones, actual, elegir) {
     const div = document.createElement('div'); div.className = 'fila';
-    div.append(Object.assign(document.createElement('span'), { textContent: titulo + ':', style: 'align-self:center;color:#cdb9ea;min-width:56px' }));
+    div.append(Object.assign(document.createElement('span'), { textContent: titulo + ':', style: 'align-self:center;color:#9fd4e6;min-width:56px' }));
     for (const [valor, texto] of opciones) {
       const b = Object.assign(document.createElement('button'), { textContent: (valor === actual ? '● ' : '') + texto, onclick: () => elegir(valor) });
       if (valor === actual) b.style.background = '#ffcb3d';

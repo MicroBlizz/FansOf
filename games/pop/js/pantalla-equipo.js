@@ -63,7 +63,7 @@ function ppEqHabilidades(t, e, m) {
   if (!e.eq[m].length) return;
   const caja = ppPfEl('div', 'pp-cm-hab pp-cm-eq-hab', `<b>${ppEsc(tr('Lo que hace tu equipo'))}</b>`);
   for (const id of e.eq[m]) {
-    const h = PP_COMP.HAB[PP_COMP.INFO[id].hab];
+    const h = ppHabDe(id);
     caja.appendChild(ppPfEl('p', 'pp-cm-eq-hab-l', `<b>${ppEsc(tr(ppSlimeDe(id).nombre))}</b> · ${ppEsc(tr(h.nombre))}: ${ppEsc(tr(h.texto))}`));
   }
   t.appendChild(caja);

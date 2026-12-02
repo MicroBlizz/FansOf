@@ -47,11 +47,12 @@
     <div class="lista" id="lista"></div>
     </div>
     <div id="pan-votos" hidden>
+      <div id="v-fichas"></div>
       <div class="caja cifras" id="v-resumen"></div>
       <div class="filtros">
         <select id="v-juego" aria-label="Juego"></select>
         <select id="v-quien" aria-label="Quién lo manda"><option value="">de cualquiera</option><option value="beta">solo de beta</option><option value="resto">sin los de beta</option></select>
-        <select id="v-estado" aria-label="Estado"><option value="pendiente">pendientes</option><option value="resuelto">resueltos</option><option value="descartado">descartados</option><option value="todos">todos</option></select>
+        <input type="hidden" id="v-estado" value="pendiente">
         <select id="v-vista" aria-label="Vista" autocomplete="off"><option value="lista">lista</option><option value="personas">por persona</option></select>
         <button id="v-recargar" type="button">Actualizar</button>
       </div>
@@ -63,7 +64,7 @@
     <div id="pan-metricas-juego" hidden></div>
     <div id="pan-rend-juego" hidden></div>
     <div id="pan-rend" hidden>
-      <div class="caja ayuda"><b>Rendimiento.</b> Fotogramas por segundo que mandan los juegos al acabar una partida (anónimo, sin cuenta). Últimas 2 semanas, por juego, versión, plataforma y «Ahorro de batería». El detalle por aparato, en la pestaña «Rendimiento» de cada juego.</div>
+      <details class="caja ayuda"><summary>Qué es esto: Rendimiento</summary> Fotogramas por segundo que mandan los juegos al acabar una partida (anónimo, sin cuenta). Últimas 2 semanas, por juego, versión, plataforma y «Ahorro de batería». El detalle por aparato, en la pestaña «Rendimiento» de cada juego.</details>
       <div class="aviso" id="rend-aviso" role="alert"></div>
       <div id="rend-tabla"></div>
     </div>
@@ -72,7 +73,7 @@
     <style id="estilo-portada"></style>
     <div id="pan-reportes" hidden>
       <div class="caja cifras" id="rf-resumen"></div>
-      <div class="caja ayuda"><b>Reportes de Rouflage.</b> Escenarios pintados a mano que alguien ha reportado en una sala con amigos (el dibujo es la copia exacta de lo que vio quien reporta) y mensajes del chat de la sala (con lo que escribió de verdad y la conversación de alrededor). Con reportes pendientes de 3 personas distintas el escenario ya está oculto hasta que se resuelva. <b>Descartar</b> no hace nada al jugador; <b>Borrar escenario</b> retira ese dibujo; <b>Banear</b> impide enseñar su escenario, crear salas con amigos y escribir en el chat.</div>
+      <details class="caja ayuda"><summary>Qué es esto: Reportes de Rouflage</summary> Escenarios pintados a mano que alguien ha reportado en una sala con amigos (el dibujo es la copia exacta de lo que vio quien reporta) y mensajes del chat de la sala (con lo que escribió de verdad y la conversación de alrededor). Con reportes pendientes de 3 personas distintas el escenario ya está oculto hasta que se resuelva. <b>Descartar</b> no hace nada al jugador; <b>Borrar escenario</b> retira ese dibujo; <b>Banear</b> impide enseñar su escenario, crear salas con amigos y escribir en el chat.</details>
       <div class="filtros">
         <select id="rf-estado" aria-label="Estado"><option value="pendiente">pendientes</option><option value="todos">resueltos (30 días)</option></select>
         <button id="rf-recargar" type="button">Actualizar</button>
@@ -82,7 +83,7 @@
       <div class="lista" id="rf-baneados"></div>
     </div>
     <div id="pan-pruebas" hidden>
-      <div class="caja ayuda"><b>Reportes de prueba.</b> Lo que mandan los probadores con el botón <b>!</b> mientras juegan (en la alfa o con <b>?dev=1</b>): su nota, dónde estaban y cómo iba el juego, los últimos 60 s y una captura. Cada reporte tiene su conversación: quien lo arregla cuenta qué hizo y lo marca <b>Visto</b>; quien lo prueba lo confirma con <b>Hecho</b> o lo <b>reabre</b> con un comentario. Hecho y <b>Descartar</b> se borran solos a los 3 días.</div>
+      <details class="caja ayuda"><summary>Qué es esto: Reportes de prueba</summary> Lo que mandan los probadores con el botón <b>!</b> mientras juegan (en la alfa o con <b>?dev=1</b>): su nota, dónde estaban y cómo iba el juego, los últimos 60 s y una captura. Cada reporte tiene su conversación: quien lo arregla cuenta qué hizo y lo marca <b>Visto</b>; quien lo prueba lo confirma con <b>Hecho</b> o lo <b>reabre</b> con un comentario. Hecho y <b>Descartar</b> se borran solos a los 3 días.</details>
       <div class="filtros"><label>Estado <select id="rp-estado"><option value="pendiente">pendientes</option><option value="visto">vistos</option><option value="hecho">hechos</option><option value="descartado">descartados</option><option value="">todos</option></select></label><button type="button" id="rp-recargar">Recargar</button></div>
       <div class="aviso" id="rp-aviso" role="alert"></div>
       <div class="lista" id="rp-lista"></div>
@@ -98,17 +99,17 @@
     </div>
     <div id="pan-flujo" hidden></div>
     <div id="pan-flags" hidden>
-      <div class="caja ayuda"><b>Flags.</b> Interruptores para probar funciones nuevas, uno por plataforma: <b>Alfa</b> (la copia de pruebas), <b>Web</b> (la release) y <b>Android</b>. Pulsa el botón de una plataforma para abrirla o cerrarla sin tocar las otras. Los juegos los leen al arrancar y cada 5 minutos. Crearlos y borrarlos es cosa de desarrollo, y al borrar uno desaparece de esta lista. Los valores que siempre se aplican (monedas…) no son flags: están en <b>Config</b>.</div>
+      <details class="caja ayuda"><summary>Qué es esto: Flags</summary> Interruptores para probar funciones nuevas, uno por plataforma: <b>Alfa</b> (la copia de pruebas), <b>Web</b> (la release) y <b>Android</b>. Pulsa el botón de una plataforma para abrirla o cerrarla sin tocar las otras. Los juegos los leen al arrancar y cada 5 minutos. Crearlos y borrarlos es cosa de desarrollo, y al borrar uno desaparece de esta lista. Los valores que siempre se aplican (monedas…) no son flags: están en <b>Config</b>.</details>
       <div class="aviso" id="fl-aviso" role="alert"></div>
       <div class="lista" id="fl-lista"></div>
     </div>
     <div id="pan-config" hidden>
-      <div class="caja ayuda"><b>Config.</b> Configuración del servidor: valores que se aplican siempre, en todas las plataformas (hoy, las monedas de cada juego: ratio, cambio, porcentaje del pase). Se edita el JSON y se guarda; crear una clave nueva es cosa de desarrollo.</div>
+      <details class="caja ayuda"><summary>Qué es esto: Config</summary> Configuración del servidor: valores que se aplican siempre, en todas las plataformas (hoy, las monedas de cada juego: ratio, cambio, porcentaje del pase). Se edita el JSON y se guarda; crear una clave nueva es cosa de desarrollo.</details>
       <div class="aviso" id="cf-aviso" role="alert"></div>
       <div class="lista" id="cf-lista"></div>
     </div>
     <div id="pan-codigos" hidden>
-      <div class="caja ayuda"><b>Códigos regalo de Rouflage.</b> Los códigos que dais en redes sociales. Cada jugador puede canjear cada código <b>una vez</b> (en el juego: OPCIONES › CÓDIGO REGALO) y hace falta cuenta. El premio puede llevar Gotas, Acciones y piezas (ropa del armario o paquetes de pegatinas). <b>Tope</b>: cuántas personas pueden usarlo en total (vacío = sin tope). <b>Desactivar</b> lo deja como si no existiera; se puede volver a activar. Para cambiar un código, pulsa <b>Editar</b>: se cambia el premio, el tope o la fecha, y quien ya lo canjeó se queda con lo que le tocó.</div>
+      <details class="caja ayuda"><summary>Qué es esto: Códigos regalo de Rouflage</summary> Los códigos que dais en redes sociales. Cada jugador puede canjear cada código <b>una vez</b> (en el juego: OPCIONES › CÓDIGO REGALO) y hace falta cuenta. El premio puede llevar Gotas, Acciones y piezas (ropa del armario o paquetes de pegatinas). <b>Tope</b>: cuántas personas pueden usarlo en total (vacío = sin tope). <b>Desactivar</b> lo deja como si no existiera; se puede volver a activar. Para cambiar un código, pulsa <b>Editar</b>: se cambia el premio, el tope o la fecha, y quien ya lo canjeó se queda con lo que le tocó.</details>
       <form class="caja cod-form" id="cd-form">
         <div class="cod-filas">
           <label>Código <input type="text" id="cd-codigo" placeholder="HALLOWEEN26" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label>
@@ -130,7 +131,7 @@
     <div id="pan-pw-calibrado" hidden></div>
     <div id="pan-decks" hidden></div>
     <div id="pan-roles" hidden>
-      <div class="caja ayuda"><b>Roles.</b> <b>alfa</b>: puede jugar la alfa. <b>beta</b>: persona de confianza, manda feedback sin topes (las solicitudes que llegan desde los juegos salen aquí abajo). <b>admin</b>: puede entrar en esta página. Se dan por correo: si esa persona aún no ha entrado con Google queda como invitación y el rol se activa solo en su primer inicio de sesión con ese correo (Google o enlace por correo).</div>
+      <details class="caja ayuda"><summary>Qué es esto: Roles</summary> <b>alfa</b>: puede jugar la alfa. <b>beta</b>: persona de confianza, manda feedback sin topes (las solicitudes que llegan desde los juegos salen aquí abajo). <b>admin</b>: puede entrar en esta página. Se dan por correo: si esa persona aún no ha entrado con Google queda como invitación y el rol se activa solo en su primer inicio de sesión con ese correo (Google o enlace por correo).</details>
       <form class="filtros" id="r-form">
         <input type="text" id="r-correo" placeholder="correo@gmail.com" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Correo" required class="ancho-libre">
         <select id="r-rol" aria-label="Rol"><option value="alfa">alfa</option><option value="beta">beta</option><option value="admin">admin</option></select>
@@ -142,6 +143,7 @@
     </div>
   </section>
 </main>
+<script src="fichas.js"></script>
 <script src="catalogo.js"></script>
 <script src="historial.js"></script>
 <script src="historial-navegador.js"></script>

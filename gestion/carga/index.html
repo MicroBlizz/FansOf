@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- Fans Of · MEDIR LA CARGA (tarea 499 del tablero): abre la portada y un juego, en producción y/o en la alfa, en otra pestaña y
+     dice cuánto tardan en verse y en poder usarse, cuántas peticiones hacen (y cuántas fallan o vienen de caché), las más lentas y los
+     tirones durante la carga y después. Se abre en el móvil de verdad: /alfa/gestion/carga/. Guía: docs/guia/herramientas/medir-carga.md -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Fans Of · Medir la carga</title>
+<link rel="stylesheet" href="carga.css">
+</head>
+<body>
+<main id="cm">
+  <h1>Medir la carga</h1>
+  <p class="cm-nota">Abre la portada y un juego en otra pestaña, como si entraras tú, y apunta cuánto tardan en verse y en poder usarse, cuánto piden y si van a tirones, con tu aparato y tu red de verdad. Cada página tarda unos segundos; no toques nada mientras mide.</p>
+  <fieldset>
+    <legend>Dónde</legend>
+    <label><input type="checkbox" id="cm-produccion"> Producción</label>
+    <label><input type="checkbox" id="cm-alfa"> Alfa</label>
+  </fieldset>
+  <fieldset>
+    <legend>Qué</legend>
+    <label><input type="checkbox" id="cm-portada"> Portada</label>
+    <label class="cm-juego">y el juego <select id="cm-juego"><option value="">(ninguno)</option></select></label>
+  </fieldset>
+  <p class="cm-nota">Con la portada, el juego encuentra en caché lo común que ella bajó, como al entrar desde la portada. Sin ella, se mide como quien entra directo por el enlace del juego.</p>
+  <button type="button" id="cm-medir">MEDIR</button>
+  <p id="cm-aviso" class="cm-aviso"></p>
+  <section id="cm-resultados" hidden>
+    <h2>Resultado</h2>
+    <p class="cm-nota">Cópialo y pégalo en el chat. Si mides otra vez, lo que ya se bajó viene de caché: así ves la diferencia entre la primera visita y las siguientes.</p>
+    <button type="button" id="cm-copiar">COPIAR</button>
+    <pre id="cm-texto"></pre>
+  </section>
+</main>
+<script src="dominio/medida.js"></script>
+<script src="adaptadores/medidor.js"></script>
+<script src="adaptadores/vista.js"></script>
+</body>
+</html>

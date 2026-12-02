@@ -232,5 +232,11 @@
     "fr-FR": "Nouveautés : améliorations internes : nous avons fait le ménage dans les systèmes internes pour que tout soit plus léger.\n\nMicroblizz a balayé les vieux interrupteurs et Phony cherche toujours où on allume la lumière.",
     "de-DE": "Neu: Verbesserungen im Inneren: Wir haben die internen Systeme aufgeräumt, damit alles leichter läuft.\n\nMicroblizz hat die alten Schalter weggefegt und Phony sucht immer noch, wo man das Licht anmacht.",
     "it-IT": "Novità: miglioramenti interni: abbiamo fatto pulizia nei sistemi interni perché tutto sia più leggero.\n\nMicroblizz ha spazzato via i vecchi interruttori e Phony sta ancora cercando dove si accende la luce."
+  },
+  "0.2.92": {
+    "pt-BR": "Novidades: melhorias internas: o painel de ferramentas de desenvolvimento agora fica organizado em abas coloridas.\n\nA Microblizz arrumou a caixa de ferramentas e o Phony achou a meia que faltava.",
+    "fr-FR": "Nouveautés : améliorations internes : le panneau d'outils de développement est maintenant organisé en onglets de couleur.\n\nMicroblizz a rangé la boîte à outils et Phony a retrouvé sa chaussette perdue.",
+    "de-DE": "Neu: Verbesserungen im Inneren: Das Entwickler-Werkzeugfeld ist jetzt in farbige Reiter gegliedert.\n\nMicroblizz hat den Werkzeugkasten aufgeräumt und Phony hat seine fehlende Socke gefunden.",
+    "it-IT": "Novità: miglioramenti interni: il pannello degli strumenti di sviluppo ora è organizzato in schede colorate.\n\nMicroblizz ha riordinato la cassetta degli attrezzi e Phony ha ritrovato il calzino mancante."
   }
 }

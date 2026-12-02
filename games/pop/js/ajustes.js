@@ -92,9 +92,16 @@ const PP_CFG = {
   // el ritmo del rival en los niveles con duelo (js/nimnivel.js), en ms: `espera` hasta su primera burbuja y `paso` entre una y otra.
   // Si abre él la partida, sale «¡Empieza …!» y va más despacio para que se vea qué quita (tarea #180)
   rivalNim: { normal: { espera: 380, paso: 380 }, abre: { espera: 1100, paso: 650 } },
+  // el equipo típico de cada mundo (de 1 a 10), con el que el generador pone los toques de la lista desde el mundo 2 con la nueva dificultad (flag
+  // `nueva-dificultad`, js/dificultad.js; tarea 494, ADR 269; datos fijos). Sale de `eligeEquipo` del robot de dificultad (herramientas/pruebas/balance/pop/
+  // equipo.mjs): los 3 compañeros de mundos ya pasados que más toques ahorran a la lista, con los compañeros ya debilitados. Al tocar a los compañeros
+  // se vuelve a sacar (lo vigila tests/herramientas/balance/pop-equipo.test.mjs)
+  equipoTipico: [[],
+    ['becario', 'bunny'], ['becario', 'bunny', 'ceo'], ['becario', 'bunny', 'copito'], ['becario', 'bunny', 'copito'], ['becario', 'bunny', 'copito'],
+    ['nubecita', 'bunny', 'becario'], ['nubecita', 'becario', 'bunny'], ['bunny', 'nubecita', 'becario'], ['nubecita', 'becario', 'bunny']],
   // el generador de niveles (js/niveles.js, ppConstruye; tarea #196): cuántas partidas simula de quien juega normal para poner el límite
   // (antes 40) y cuántas de una que no se despista, para que nunca salga un nivel que ni ella pueda pasar
-  generador: { tiradas: 200, listas: 20, tiradasLista: 40 },   // tiradasLista: partidas de la lista desde el mundo 2 (tarea #353, ADR 214)
+  generador: { tiradas: 200, listas: 20, tiradasLista: 40, tiradasEquipo: 60 },   // tiradasLista: partidas de la lista desde el mundo 2 (tarea #353, ADR 214); tiradasEquipo: las de la lista con equipo y racha (nueva dificultad)
   // «COPIARNOS DE CANDY CRUSH» (Daniel, 30-10-2026: «hay que sacar el máximo beneficio monetario»). Todo a precio FIJO: nada
   // de pagar por azar (ADR 004). Ver js/potenciadores.js, js/ofertas.js y js/pase.js; la tienda con pestañas en js/tienda.js.
   // AYUDAS (potenciadores): se ganan jugando (regalo diario, pase, cofres de oferta) o se compran con perlas. `nim`: solo en duelos.
@@ -209,7 +216,9 @@ const PP_CFG = {
     // Los objetos salen del inventario del móvil (SAVE.ayudas) y el servidor solo pone un tope por jugador y raid, de cada tipo.
     //   toques3: toques que mete en el depósito (aunque esté lleno) · bomba: lado del cuadrado · martillo: ancho de la fila · martilloJefe: vida que quita al CEO
     //   superbomba (solo raid, tarea 460): radio del círculo (317 casillas) · superbombaPops: pops en cada una (2: las dobles hacen pop del todo) · superbombaJefe: vida que quita al CEO · topes: el tope propio de un tipo
-    objetos: { tope: 40, topes: { superbomba: 5 }, toques3: 3, bomba: 5, martillo: 9, martilloJefe: 5, superbomba: 10, superbombaPops: 2, superbombaJefe: 300 },
+    // tope (tarea 495, Pepins 01-12-2026, opción equilibrada): 15 por raid (bomba, martillo), +3 toques 20 y superbomba 5 (antes 40; servidor/223 _pop_raid_tope)
+    // anuncios: ver un anuncio da `hueco` huecos más de ese tipo (huecos: el propio de un tipo, la superbomba 1), como mucho esos anuncios por jugador y raid (servidor/223: `between 0 and 2`)
+    objetos: { tope: 15, topes: { toques3: 20, superbomba: 5 }, anuncios: { toques3: 2, bomba: 2, martillo: 2, superbomba: 2 }, hueco: 3, huecos: { superbomba: 1 }, toques3: 3, bomba: 5, martillo: 9, martilloJefe: 5, superbomba: 10, superbombaPops: 2, superbombaJefe: 300 },
     // la SUPERBOMBA como premio (tarea 460, Pepins 29-11-2026; js/raid/dominio/premios.js y adaptadores/sucesos.js): 1 de cada `cadaCofres` cofres
     // (por su índice en la semilla) da una; otra al llegar a cada cifra de `escalones` (burbujas + golpes) y otra en cada racha de `rachas`; una vez por raid
     superbomba: { cadaCofres: 8, escalones: [1000, 5000], rachas: [50, 100] },

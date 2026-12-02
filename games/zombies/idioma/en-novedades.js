@@ -1,6 +1,9 @@
 // Fans Of · Inglés de las notas de novedades de zombies (las carga la portada al abrir su ficha o Todas las novedades, ADR de la tarea 490) · parte 1 de 2 (las más nuevas); partido para que ningún archivo pase de 25 KB.
 'use strict';
 IDIOMA.add({
+  // 0.14.13
+  "<b>MEJORAS POR DENTRO</b>: el panel de herramientas de desarrollo se ordena en pestañas de colores.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: the developer tools panel is now organised in coloured tabs.",
+  "Microblizz ha ordenado el cajón de herramientas y Phony ha encontrado el calcetín que le faltaba.": "Microblizz tidied the toolbox and Phony found his missing sock.",
   // 0.14.12
   "<b>MEJORAS POR DENTRO</b>: hemos hecho limpieza en los sistemas internos para que todo vaya más ligero.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: we tidied up the internal systems so everything runs lighter.",
   "Microblizz ha barrido los interruptores viejos y Phony sigue buscando dónde se enciende la luz.": "Microblizz swept away the old switches and Phony is still looking for where to turn on the light.",

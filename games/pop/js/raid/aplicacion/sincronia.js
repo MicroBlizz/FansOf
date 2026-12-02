@@ -12,6 +12,8 @@
 //    tiene el jugador (eso es del móvil: lo mira quien llama); solo se respeta el tope por raid. Cada estado del servidor (tanda o sondeo) avisa
 //    con 'objetos' de cuántos ha contado EN TOTAL en esta raid, y quien escucha descuenta del inventario lo que aún no había descontado: así una
 //    respuesta perdida no regala objetos. Los de una tanda que falló sin respuesta cuentan como pendientes hasta el siguiente estado.
+//  · ANUNCIOS (tarea 495): anuncio(k) pide a la red huecos más de ese objeto (ver un anuncio) y lo anota en yo.anuncios; el tope de usar() lo cuenta.
+//    Un servidor de antes no manda yo.anuncios: vale como ninguno.
 //  · Un objeto que el servidor no admite (tope, martillazo sin jefe) se salta solo: la respuesta lo trae en 'rechazados', se avisa con 'error'
 //    y se vuelve a pedir el estado de los trozos de los objetos de esa tanda.
 //  · SI UNA TANDA FALLA (sin_toques, sin_red, toques_no_valen, raid_acabada...) NO se reenvía a ciegas: el servidor pudo
@@ -68,7 +70,7 @@ const PP_RAID_SINCRONIA = (() => {
       id: raid, s: null, dep: null, cfgDep: cfg.deposito, desfase: 0, semilla: null, zonas: DOB.sinZonas(),
       vista: new Set(), forzar: new Set(),
       lote: [], pendG: 0, debiles: [], sueltos: O.cero(), dudosos: O.cero(), enviando: null, vuelo: false, promesa: Promise.resolve(), quiereEnviar: false, sondeoPend: false, ultimoError: null,
-      timerTanda: null, timerSondeo: null, corre: false, gen: 0, acabada: false,
+      timerTanda: null, timerSondeo: null, corre: false, gen: 0, acabada: false, anunciosVistos: O.cero(),
     };
     const ahoraSrv = () => reloj() + e.desfase;
     const forma = q => O.golpes(q, cfg.objetos);   // los pops de cada acción (la superbomba, dos en cada casilla)
@@ -89,7 +91,7 @@ const PP_RAID_SINCRONIA = (() => {
       const deposito = { toques: D.toquesAhora(e.dep, ahora, e.cfgDep), capacidad: e.cfgDep.capacidad, cadaMs: e.cfgDep.cadaMs, faltaMs: D.faltaMs(e.dep, ahora, e.cfgDep) };
       return {
         id: e.id, ahora, inicio: e.s.inicio, fin: e.s.fin, semilla: e.s.semilla, total: e.s.total, vivas: e.s.vivas, vaciada: e.s.vaciada, acabada: e.acabada,
-        jefe: { activo: jefeActivo(), vida: e.s.jefe.vida, golpes: e.s.jefe.golpes, ...(e.s.jefe.equipo ? { equipo: { ...e.s.jefe.equipo } } : {}) }, deposito, yo: { ...e.s.yo, objetos: { ...e.s.yo.objetos } },
+        jefe: { activo: jefeActivo(), vida: e.s.jefe.vida, golpes: e.s.jefe.golpes, ...(e.s.jefe.equipo ? { equipo: { ...e.s.jefe.equipo } } : {}) }, deposito, yo: { ...e.s.yo, objetos: { ...e.s.yo.objetos }, anuncios: { ...e.s.yo.anuncios } },
       };
     }
 
@@ -136,12 +138,18 @@ const PP_RAID_SINCRONIA = (() => {
       const g = D.gastar(dep, pend, r.ahora, r.deposito);
       return g.ok ? g.estado : { toques: 0, desde: dep.desde };
     }
+    // los anuncios vistos: los del servidor, sin bajar de los que ya apuntó anuncio() en esta sincronía (una respuesta que salió antes del anuncio
+    // y llega después no puede quitar el hueco; el botón DEV de reiniciar abre una sincronía nueva)
+    function anunciosDe(r) {
+      const a = { ...O.cero(), ...(r.yo.anuncios || {}) };
+      return Object.fromEntries(O.TIPOS.map(k => [k, Math.max(a[k], e.anunciosVistos[k])]));
+    }
     function estadoDe(r) {
       const pb = pendB(), golpes = e.pendG + pendDanoDebil() + pendMazazos();
       return {
         inicio: r.inicio, fin: r.fin, semilla: r.semilla, total: r.total, vivas: Math.max(0, r.vivas - pb), vaciada: r.vaciada,
         jefe: { vida: r.jefe.vida, golpes: Math.min(r.jefe.vida, r.jefe.golpes + golpes), ...(r.jefe.equipo ? { equipo: r.jefe.equipo } : {}) },
-        yo: { burbujas: r.yo.burbujas + pb, golpes: r.yo.golpes + Math.min(golpes, Math.max(0, r.jefe.vida - r.jefe.golpes)), cobrado: r.yo.cobrado, objetos: O.suma({ ...O.cero(), ...r.yo.objetos }, sinEnviar()) },
+        yo: { burbujas: r.yo.burbujas + pb, golpes: r.yo.golpes + Math.min(golpes, Math.max(0, r.jefe.vida - r.jefe.golpes)), cobrado: r.yo.cobrado, objetos: O.suma({ ...O.cero(), ...r.yo.objetos }, sinEnviar()), anuncios: anunciosDe(r) },
       };
     }
     function recibe(r) {
@@ -360,7 +368,7 @@ const PP_RAID_SINCRONIA = (() => {
       const mal = noPuede();
       if (mal) return { ok: false, motivo: mal };
       if (!O.TIPOS.includes(k)) return { ok: false, motivo: 'objeto_desconocido' };
-      const cabe = O.cabe(e.s.yo.objetos, O.cuenta([k]), O.topes(cfg.objetos));
+      const cabe = O.cabe(e.s.yo.objetos, O.cuenta([k]), O.topes(cfg.objetos, e.s.yo.anuncios));
       if (!cabe.ok) return cabe;
       const res = usaDonde(k, x, y);
       if (!res.ok) return res;
@@ -381,10 +389,24 @@ const PP_RAID_SINCRONIA = (() => {
       }
       return { ok: true };
     }
+    // ver un anuncio del objeto k da huecos más de ese objeto (servidor/223, tarea 495): { ok: true, tipo, anuncios } (ya anotado en el estado local: el tope
+    // de usar() sube solo) o { ok: false, motivo } ('tipo_no_vale' sin llamar, 'sin_anuncios', 'raid_acabada', 'sin_estado', 'sin_cuenta', 'sin_red'...)
+    async function anuncio(k) {
+      if (!O.TIPOS.includes(k)) return { ok: false, motivo: 'tipo_no_vale' };
+      const mal = noPuede();
+      if (mal) return { ok: false, motivo: mal };
+      const r = await red.anuncioObjeto(e.id, k);
+      if (!r.ok) return { ok: false, motivo: r.error };
+      if (!r.datos.ok) return { ok: false, motivo: r.datos.motivo || 'sin_red' };
+      e.anunciosVistos[k] = Math.max(e.anunciosVistos[k], r.datos.anuncios);
+      if (e.s) e.s.yo.anuncios = { ...e.s.yo.anuncios, [k]: e.anunciosVistos[k] };
+      emit('estado', resumen());
+      return { ok: true, tipo: k, anuncios: r.datos.anuncios };
+    }
     function escucha(fn) { oyentes.add(fn); return () => oyentes.delete(fn); }
 
     return Object.freeze({
-      escucha, arranca, para, cierra, mirar, sondea, envia, tocar, golpe, golpeDebil, usar, pendientes,
+      escucha, arranca, para, cierra, mirar, sondea, envia, tocar, golpe, golpeDebil, usar, anuncio, pendientes,
       estado: resumen, tablero: () => tablero, viva: (x, y) => T.viva(tablero, x, y), version: n => versiones[n],
       aguante: (x, y) => DOB.aguante(tablero, tocadas, e.zonas, x, y),
     });

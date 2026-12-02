@@ -38,7 +38,7 @@ function ppResuelto(T) { for (let i = 0; i < T.up.length; i++) if (T.up[i]) retu
 // las estrellas: 3 con el mínimo posible de toques, 2 a medio camino entre el mínimo y el límite, 1 si lo pasas justo
 // (con el Imán de estrellas, T.iman, la 3.ª pide menos: js/habilidades.js); en un nivel duelo (js/nimnivel.js): 3 sin ningún error,
 // 2 con uno, 1 con más
-function ppEstrellas(T) { if (T.nim) return 3 - Math.min(2, T.nim.errores); return PP_HAB.estrellas(T.toques, T.minimo, T.limite, T.iman || 0); }
+function ppEstrellas(T) { if (T.nim && T.nim.barra) return PP_DUELO_ESTRELLAS.estrellas(T.nim.barra); if (T.nim) return 3 - Math.min(2, T.nim.errores); return PP_HAB.estrellas(T.toques, T.minimo, T.limite, T.iman || 0); }
 // con cohetes el orden importa (js/cohetes.js): la pista es el primer toque de la solución, el que no levanta nada; sin ellos, uno al azar
 const ppSolEnOrden = T => PP_COHETES.hay(T.esp);
 function ppPista(T) { const s = [...T.sol]; T.pista = s.length ? s[ppSolEnOrden(T) ? 0 : Math.floor(Math.random() * s.length)] : null; }

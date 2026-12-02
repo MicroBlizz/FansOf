@@ -1,5 +1,5 @@
-// Fans Of · /gestion: la NAVEGACIÓN (tarea #162, ADR 161). Una barra con cuatro botones (abajo y fija en el móvil, arriba en el ordenador): Tablero, Juegos,
-// Jugadores y Ajustes. Cada uno tiene sus pestañas debajo (Tablero: Tablero, Flujo, Cola, SQL y Recursos; Jugadores: Cuentas, Métricas, Comentarios, Roles y Rendimiento;
+// Fans Of · /gestion: la NAVEGACIÓN (tarea #162, ADR 161). Una barra con cinco botones (abajo y fija en el móvil, arriba en el ordenador): Tablero, Juegos,
+// Producción, Jugadores y Ajustes. Cada uno tiene sus pestañas debajo (Tablero: Tablero y Flujo; Producción: Cola, SQL y Recursos; Jugadores: Cuentas, Comentarios, Roles, Métricas y Rendimiento;
 // Ajustes: Flags, Config y lo que no diga su grupo). «Juegos» enseña la lista de todos los juegos de la biblioteca con buscador (catalogo.js); al elegir uno
 // salen sus pestañas y «Todos los juegos» para volver.
 // Cada archivo de sección se apunta con GESTION_NAV.seccion({ id, pan, etiqueta, orden, juego?, grupo?, cargar?, filtra?, enlace? }) (filtra(juego): la deja filtrada por
@@ -22,10 +22,11 @@ const GESTION_NAV = (() => {
     tablero: '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/>',
     juegos: '<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r=".8"/><circle cx="18" cy="13.5" r=".8"/>',
     jugadores: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 3-5.5 6-5.5s6 2 6 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5c3 0 5 1.8 5 4.5"/>',
+    produccion: '<path d="M3 20h18M5 20V9l5 3V9l5 3V5h4v15"/>',
     ajustes: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   };
-  const GRUPOS = [['tablero', 'Tablero'], ['juegos', 'Juegos'], ['jugadores', 'Jugadores'], ['ajustes', 'Ajustes']];
-  const GRUPO_DE = { tablero: 'tablero', cola: 'tablero', sql: 'tablero', cuentas: 'jugadores', metricas: 'jugadores', votos: 'jugadores', roles: 'jugadores', rend: 'jugadores' };
+  const GRUPOS = [['tablero', 'Tablero'], ['juegos', 'Juegos'], ['produccion', 'Producción'], ['jugadores', 'Jugadores'], ['ajustes', 'Ajustes']];
+  const GRUPO_DE = { tablero: 'tablero', flujo: 'tablero', cola: 'produccion', sql: 'produccion', recursos: 'produccion', cuentas: 'jugadores', metricas: 'jugadores', votos: 'jugadores', roles: 'jugadores', rend: 'jugadores' };
   const S = [], el = id => document.getElementById(id);
   const recuerda = {};   // la pestaña abierta en cada grupo o juego
   let grupo = 'tablero', juego = null, catalogo = [], abiertas = {}, marcas = {}, secciones = {}, avisoMarcas = '', filtroJuegos = '', textoJuegos = '';
@@ -46,6 +47,7 @@ const GESTION_NAV = (() => {
   }
   function pinta() {
     el('menu').innerHTML = GRUPOS.map(boton).join('');
+    el('vista-panel').dataset.g = grupo;   // el color del grupo (gestion.css)
     S.forEach(s => { el(s.pan).hidden = true; });
     el('pan-juegos').hidden = !(grupo === 'juegos' && !juego);
     mostrada = null;

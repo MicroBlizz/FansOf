@@ -98,10 +98,10 @@ function ppBordeHueco(ocupado, panel) {
 }
 
 const PP_CABECERA_NIVEL = 180;   // la cabecera de un nivel normal: la barra arriba y el título y los toques debajo (con 960 de alto el tablero empieza en 220)
-// ¿sale el panel «Tu equipo»? En un nivel, desde el primer amigo (tarea #140); en un duelo del camino, si llevas equipo de Duelos
+// ¿sale el panel «Tu equipo»? En un nivel, al abrirse el equipo (tarea #140; antes, desde el primer amigo de la ruta); en un duelo del camino, si llevas equipo de Duelos
 function ppHayPanelEquipo(P, duelo) {
   if (duelo) return ppEquipoNivel(P.T.d).length > 0;
-  return P.equipo.length > 0 || ppPrimerosVe('equipo');
+  return ppPrimerosVe('equipo');   // Lola está en el equipo desde el principio: el panel sale al abrirse el equipo (nivel de PP_CFG.primeros)
 }
 // bajo la barra de un nivel normal: los toques a la derecha y el título con sus estrellas (y si es jefe o difícil) a la izquierda
 function ppCabeceraNivel(c, T, panel, tinta) {
@@ -132,27 +132,31 @@ function ppPintaMarcador(c, t) {
   const n = P.T ? P.T.n : 3, y0 = ppEquipoY(n);
   ppPanelDelMundo(c, 20, y0 - 22, 500, ppFilaBajoTablero(P.T) ? 160 : 178, panel);   // bajo las ayudas, algo más bajito: cabe en un móvil corto
   ppTexto(c, tr('Tu equipo'), 270, y0 - 2, 24, tinta.rotulo, 'center', tinta.borde);
-  const esc = ppEscalaEquipo(), eq = ppEquipoNivel(P.T && P.T.d);   // el equipo del modo del nivel 
-  for (let k = 0; k < ppHuecosNivel(); k++) {
-    const [x, y] = ppHuecoEquipo(k, n), id = eq[k], br = id ? PP_FX.brilla[id] || 0 : 0;
-    c.save(); c.translate(x, y); c.scale(esc * (1 + br * 0.25), esc * (1 + br * 0.25));
-    c.beginPath(); c.roundRect(-44, -44, 88, 88, 18); c.fillStyle = br ? `rgba(255,214,74,${0.3 + br * 0.5})` : id ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.35)'; c.fill(); c.lineWidth = 3; c.strokeStyle = ppBordeHueco(!!id, panel); c.stroke();
-    const fuera = id && P.T && P.T.lo && ppHabDescansan();   // en pesadilla los amigos no ayudan: en gris y con el sello de DESPEDIDO encima
-    if (fuera) { c.globalAlpha = 0.5; c.filter = 'grayscale(1)'; }
-    if (id && !PP_FX.vuelos.some(v => v.id === id)) ppSlimeRepuestoOImagen(c, id, 0, -4 - br * 14, 30, t, 1);
-    c.globalAlpha = 1; c.filter = 'none';
-    if (fuera) ppSelloDespedido(c, 0, 0, 92);
-    c.restore();
-    if (!id) continue;
-    const nom = tr(ppSlimeDe(id).pasiva); c.font = `700 ${Math.round(19 * PP_LETRA)}px ${PP_FUENTE}`; const w = c.measureText(nom).width;
-    const cabe = 100 * esc; ppTexto(c, nom, x, y + 62, w > cabe ? Math.floor(19 * cabe / w) : 19, '#fff');   // los nombres largos encogen para no pisar al vecino
-    const fx = ppFxDe(id), T = P.T;
-    const parte = P.T && P.T.lo ? null : fx.salta ? (P.carga[id] || 0) / fx.salta : fx.combo && T ? (T.combo % fx.combo) / fx.combo : null;
-    if (parte !== null) {
-      c.fillStyle = '#1a1030'; c.beginPath(); c.roundRect(x - 36, y + 32, 72, 10, 5); c.fill();
-      c.fillStyle = fx.salta ? '#ff6ec7' : '#5be7ff'; c.beginPath(); c.roundRect(x - 36, y + 32, Math.max(10, 72 * parte), 10, 5); c.fill();
-    }
-  }
+  const eq = ppEquipoNivel(P.T && P.T.d);   // el equipo del modo del nivel
+  for (let k = 0; k < ppHuecosNivel(); k++) ppPintaHuecoEquipo(c, P, eq[k], ppHuecoEquipo(k, n), t, panel);
+}
+// un hueco de «Tu equipo»: la caja con su slime y, debajo, su pasiva y su barra (o su rótulo si está listo, flag `nueva-dificultad`)
+function ppPintaHuecoEquipo(c, P, id, [x, y], t, panel) {
+  const esc = ppEscalaEquipo(), bril = id ? PP_FX.brilla[id] || 0 : 0, lat = id ? ppPulsarLatido(id, t) : 0, br = Math.max(bril, lat);   // `lat`: el listo de `nueva-dificultad`, dorado y botando (js/pulsar.js)
+  c.save(); c.translate(x, y - lat * 8 * esc); c.scale(esc * (1 + br * 0.25), esc * (1 + br * 0.25));
+  c.beginPath(); c.roundRect(-44, -44, 88, 88, 18); c.fillStyle = br ? `rgba(255,214,74,${0.3 + br * 0.5})` : id ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.35)'; c.fill(); c.lineWidth = 3; c.strokeStyle = ppBordeHueco(!!id, panel); c.stroke();
+  const fuera = id && P.T && P.T.lo && ppHabDescansan();   // en pesadilla los amigos no ayudan: en gris y con el sello de DESPEDIDO encima
+  if (fuera) { c.globalAlpha = 0.5; c.filter = 'grayscale(1)'; }
+  if (id && !PP_FX.vuelos.some(v => v.id === id)) ppSlimeRepuestoOImagen(c, id, 0, -4 - br * 14, 30, t, 1);
+  c.globalAlpha = 1; c.filter = 'none';
+  if (fuera) ppSelloDespedido(c, 0, 0, 92);
+  c.restore();
+  if (id) ppPintaPieHueco(c, P, id, x, y, esc);
+}
+// bajo la caja del hueco: su pasiva y su barra (o su rótulo si está listo o armado)
+function ppPintaPieHueco(c, P, id, x, y, esc) {
+  const nom = tr(ppSlimeDe(id).pasiva); c.font = `700 ${Math.round(19 * PP_LETRA)}px ${PP_FUENTE}`; const w = c.measureText(nom).width;
+  const cabe = 100 * esc; ppTexto(c, nom, x, y + 62, w > cabe ? Math.floor(19 * cabe / w) : 19, '#fff');   // los nombres largos encogen para no pisar al vecino
+  if (ppPulsarRotulo(c, id, x, y)) return;   // listo o armado: un rótulo en el lugar de la barra
+  const fx = ppFxDe(id), parte = ppPulsarParte(P, id, fx);
+  if (parte === null) return;
+  c.fillStyle = '#1a1030'; c.beginPath(); c.roundRect(x - 36, y + 32, 72, 10, 5); c.fill();
+  c.fillStyle = fx.salta ? '#ff6ec7' : '#5be7ff'; c.beginPath(); c.roundRect(x - 36, y + 32, Math.max(10, 72 * parte), 10, 5); c.fill();
 }
 // el sello de DESPEDIDO (el tampón rojo de Fans of Rouflage): torcido, con su marco doble, sobre el hueco del amigo
 function ppSelloDespedido(c, x, y, ancho) {

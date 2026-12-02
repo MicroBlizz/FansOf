@@ -8,7 +8,9 @@
 //   `icono(k, px)` da el HTML de un dibujito de Pop (ppIcono). `tr` traduce; los números los escribe con puntos de millar. No sabe nada de la red ni del tablero: solo pinta lo que le dan.
 'use strict';
 const PP_RAID_HUD = (() => {
-  const ALTO = Object.freeze({ cabecera: 132, pie: 302 });   // pie: 302 con la barra de paradas de los premios (tarea 489)
+  // la cabecera, más alta (Pepins 01-12-2026: los botones tocaban la barra de burbujas), y el pie con el cajón de premios cerrado o abierto
+  const ALTO = Object.freeze({ cabecera: 150, pie: 240, pieAbierto: 326 });
+  let premiosAbierto = false;   // el cajón de premios del pie; empieza cerrado para dejar más tablero, y se queda como lo dejes
   const CHAT_LINEAS = 4, CHAT_MS = 6500, BOCADILLO_MS = 3800;
   const PARADAS = 5;   // las paradas de premio que caben en el pie del móvil: el tramo con la siguiente (PP_RAID_PREMIOS.tramo, tarea 489)
   const miles = n => String(Math.max(0, Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -17,7 +19,7 @@ const PP_RAID_HUD = (() => {
   const dos = n => String(n).padStart(2, '0');
   const HTML = `
     <div class="pp-raid-cab">
-      <b class="pp-raid-titulo"></b><span class="pp-raid-queda"></span><button type="button" class="pp-raid-op"></button><button type="button" class="pp-raid-x" aria-label="X"></button>
+      <b class="pp-raid-titulo"></b><span class="pp-raid-queda"></span><button type="button" class="pp-raid-mapa" hidden><canvas width="132" height="132"></canvas></button><button type="button" class="pp-raid-ceo" hidden><canvas width="160" height="160"></canvas></button><button type="button" class="pp-raid-op"></button><button type="button" class="pp-raid-x" aria-label="X"></button>
       <div class="pp-raid-barra pp-raid-vida"><i></i><span class="pp-raid-ico" data-k="i-burbujas" data-px="34"></span><b></b></div>
     </div>
     <p class="pp-raid-bocadillo" hidden></p>
@@ -29,11 +31,11 @@ const PP_RAID_HUD = (() => {
       <div class="pp-raid-objetos"></div>
       <div class="pp-raid-fila"><span class="pp-raid-junto"><span class="pp-raid-ico" data-k="i-mano" data-px="40"></span><b class="pp-raid-toques"></b></span><span class="pp-raid-recarga"></span></div>
       <div class="pp-raid-barra pp-raid-deposito"><i></i></div>
-      <div class="pp-raid-fila pp-raid-fila-llevas"><span class="pp-raid-llevas"></span><button type="button" class="pp-raid-ver"></button></div>
+      <div class="pp-raid-fila pp-raid-fila-llevas"><button type="button" class="pp-raid-asa"><span class="pp-raid-llevas"></span><svg class="pp-raid-flecha" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 13l6-6 6 6" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="pp-raid-ver"></button></div>
       <div class="pp-raid-paradas"><div class="pp-raid-pista"><i></i></div></div>
     </div>`;
 
-  function crea({ raiz, tr, icono, alCerrar, alZoom, alPedir, alOpciones, alPremios = () => {}, objetos: botones = [], alObjeto = () => {} }) {
+  function crea({ raiz, tr, icono, alCerrar, alZoom, alPedir, alOpciones, alPremios = () => {}, objetos: botones = [], alObjeto = () => {}, alMapa = () => {}, alCeo = () => {} }) {
     const caja = document.createElement('div');
     caja.id = 'pp-raid'; caja.hidden = true; caja.innerHTML = HTML;
     raiz.appendChild(caja);
@@ -55,6 +57,15 @@ const PP_RAID_HUD = (() => {
     $('.pp-raid-ver').textContent = tr('Ver premios');
     $('.pp-raid-ver').onclick = alPremios;
     $('.pp-raid-paradas').onclick = alPremios;   // atajo con el dedo; con teclado, el botón «Ver premios»
+    // el mapa (moneda) y el CEO asomado van en la cabecera, fuera del tablero (Pepins 01-12-2026: tapaban las burbujas de las esquinas)
+    $('.pp-raid-mapa').setAttribute('aria-label', tr('Mapa'));
+    $('.pp-raid-mapa').onclick = alMapa;
+    $('.pp-raid-ceo').setAttribute('aria-label', 'CEO');
+    $('.pp-raid-ceo').onclick = alCeo;
+    // el cajón de los premios, como el de MISIONES Y LOGROS del pase: al tocar «Llevas N burbujas» se abre o se cierra la barra de paradas
+    const ponPremios = () => { caja.classList.toggle('pp-raid-premios-abierto', premiosAbierto); $('.pp-raid-asa').setAttribute('aria-expanded', String(premiosAbierto)); };
+    $('.pp-raid-asa').onclick = () => { premiosAbierto = !premiosAbierto; ponPremios(); };
+    ponPremios();
 
     // un botón de la barra de objetos: su dibujo de Pop y cuántos quedan
     function botonObjeto(o) {
@@ -65,7 +76,7 @@ const PP_RAID_HUD = (() => {
       b.onclick = () => alObjeto(o.k);
       return b;
     }
-    // el contador de la semana de un objeto con tope propio (la superbomba, tarea 470): «4/5», pegado abajo del botón
+    // el contador de la semana de cada objeto (la superbomba, tarea 470; todos, tarea 495): «4/5», pegado abajo del botón
     function semana(b, o) {
       let s = b.querySelector('small');
       if (!o.tope) { if (s) s.remove(); return; }
@@ -166,7 +177,12 @@ const PP_RAID_HUD = (() => {
       caja.hidden = !si;
       if (!si) { $('.pp-raid-chat').innerHTML = ''; $('.pp-raid-bocadillo').hidden = true; aviso(''); clearTimeout(relojes.bocadillo); }
     }
-    return Object.freeze({ muestra, estado, objetos, di, chat, aviso, sacudeDeposito, zoom });
+    // los dos lienzos de la cabecera (los pinta la pantalla cada fotograma) y si se ven
+    const cabecera = () => ({ mapa: $('.pp-raid-mapa canvas'), ceo: $('.pp-raid-ceo canvas') });
+    function enCabecera(mapa, ceo) { $('.pp-raid-mapa').hidden = !mapa; $('.pp-raid-ceo').hidden = !ceo; }
+    return Object.freeze({ muestra, estado, objetos, di, chat, aviso, sacudeDeposito, zoom, cabecera, enCabecera });
   }
-  return Object.freeze({ ALTO, crea, miles, ayudas });
+  // lo que ocupan la cabecera y el pie ahora (el pie, según esté abierto el cajón de premios)
+  const alto = () => ({ cabecera: ALTO.cabecera, pie: premiosAbierto ? ALTO.pieAbierto : ALTO.pie });
+  return Object.freeze({ ALTO, alto, crea, miles, ayudas });
 })();

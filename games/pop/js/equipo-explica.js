@@ -33,6 +33,7 @@ function ppExplicaToque(lx, ly) {
   if (!ppExplicaVale()) { ppExplicaCierra(); return false; }
   const k = ppExplicaHuecoEn(lx, ly);
   if (k < 0) { ppExplicaCierra(); return false; }
+  if (ppPulsarToca(ppEquipoNivel(PP_P.T.d)[k], k)) { ppExplicaCierra(); play('select'); return true; }   // flag `nueva-dificultad`: uno listo se activa
   if (k === PP_EXP.k) ppExplicaCierra(); else ppExplicaAbre(k);
   play('select');
   return true;
@@ -45,12 +46,12 @@ function ppExplicaAbre(k) {
   ppExplicaCierra();
   const T = PP_P.T, id = ppEquipoNivel(T.d)[k], d = ppSlimeDe(id), [x, y] = ppHuecoEquipo(k, T.n);
   const est = (ppCole().tiene[id] || { est: 1 }).est;
-  const c = PP_EXPLICA.cuando(ppFxDe(id), { lo: T.lo, usado: !!T.habP && !ppHabLeQueda(T, id), veces: PP_HAB.usosDe(ppFxDe(id), PP_HAB_USOS_LO), carga: PP_P.carga[id] });
+  const c = ppPulsarAyuda(id, T) || PP_EXPLICA.cuando(ppFxDe(id), { lo: T.lo, usado: !!T.habP && !ppHabLeQueda(T, id), veces: PP_HAB.usosDe(ppFxDe(id), PP_HAB_USOS_LO), carga: PP_P.carga[id] });
   const b = document.createElement('div');
   b.id = 'pp-explica'; b.style.top = Math.round(y - 50 * ppEscalaEquipo()) + 'px'; b.style.setProperty('--pp-flecha', Math.round(x) + 'px');
   b.innerHTML = `<h3>${tr(d.pasiva)} <span class="pp-explica-modo">${tr(T.lo ? 'Pesadilla' : T.nim ? 'Duelos' : 'Niveles')}</span></h3>
     <p><b>${tr(d.nombre)}</b> <span class="pp-explica-est">${'★'.repeat(est)}<i>${'★'.repeat(5 - est)}</i></span></p>
-    <p>${tr(d.texto)}</p>
+    <p>${c.hace ? tr(c.hace.texto, c.hace.datos) : tr(d.texto)}</p>
     <p class="pp-explica-cuando">${c.barra ? `<span class="pp-explica-barra pp-${c.barra}"></span>` : ''}${tr(c.texto, c.datos)}</p>
     <small>${tr('Toca otra vez para cerrar')}</small>`;
   $pp('#pp-ui').appendChild(b);

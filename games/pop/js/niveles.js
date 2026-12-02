@@ -167,7 +167,7 @@ function ppLimiteCercano(tiradas, obj, pasaCon) {
   return mejor;
 }
 const PP_CACHE_NIVEL = {};
-function ppConstruye(g, intento, dif = false, forzada = null) {   // `forzada`: una forma concreta (ver ppNivel)
+function ppConstruye(g, intento, dif = false, forzada = null, conEquipo = false) {   // `forzada`: una forma concreta (ver ppNivel); `conEquipo`: mide con equipo y racha (nueva dificultad)
   const [m, l] = ppMundoDe(g), M = PP_MUNDOS[m], az = ppAzar(1000 * (m + 1) + l * 37 + 11 + intento * 7919 + (dif ? 500009 : 0));
   // el tamaño crece a lo largo del mundo, de M.lado[0] a M.lado[1] (en difícil, el grande casi desde el principio)
   const [l0, l1] = M.lado, lado = dif ? (l <= 6 ? Math.max(4, l1 - 1) : l1) : Math.min(l1, l0 + Math.floor((l - 1) * (l1 - l0 + 1) / (M.niveles * 0.75)));
@@ -194,28 +194,32 @@ function ppConstruye(g, intento, dif = false, forzada = null) {   // `forzada`: 
   const opt = ppOptimo(n, mk, need, 80000, espArg);
   // el límite: el que deja pasar a quien juega normal con la probabilidad más cercana a la curva (PP_CFG.generador.tiradas partidas
   // simuladas; tarea #196: antes 40 y el primero que llegaba a la curva, y regalaba niveles)…
-  // Desde el mundo 2 mide la lista (ppQuienMide, tarea #353): sus partidas, `G.tiradasLista`
-  const G = PP_CFG.generador, tiradas = [], lista = ppQuienMide(g) === 'lista';
-  if (lista) for (let k2 = 0; k2 < G.tiradasLista; k2++) tiradas.push(ppVorazLista(n, mk, need, az, espArg).toques.length);
+  // Desde el mundo 2 mide la lista (ppQuienMide, tarea #353): sus partidas, `G.tiradasLista`. Con `conEquipo` (flag `nueva-dificultad`, js/dificultad.js)
+  // y salvo en los dos de entrada, con el equipo típico del mundo y la racha al máximo (tarea 494, ADR 269, `G.tiradasEquipo` partidas): cada
+  // tirada son sus toques netos, los pagados menos los de más que dan racha y equipo
+  const G = PP_CFG.generador, tiradas = [], lista = ppQuienMide(g) === 'lista', tuto = l <= 2 && !dif;
+  const equipo = conEquipo && lista && !tuto ? PP_CFG.equipoTipico[m] : null;
+  if (equipo) for (let k2 = 0; k2 < G.tiradasEquipo; k2++) tiradas.push(PP_LISTA_EQUIPO.toquesNetos(n, mk, need, espArg, equipo, PP_CFG.racha.max, az));
+  else if (lista) for (let k2 = 0; k2 < G.tiradasLista; k2++) tiradas.push(ppVorazLista(n, mk, need, az, espArg).toques.length);
   else for (let k2 = 0; k2 < G.tiradas; k2++) tiradas.push(ppVoraz(n, mk, need, az, 0.25, espArg).toques.length);
   const obj = ppObjetivo(g, dif), pasaCon = lim => tiradas.filter(t => t <= lim).length / tiradas.length;
   let limite = ppLimiteCercano(tiradas, obj, pasaCon);
   // …y nunca con más margen sobre el mínimo del que marca ppMargen, salvo en los dos de entrada de cada mundo, que son de bienvenida
-  // (tarea #196: la curva les pide el 100 % y antes solo se libraban los del Jardín)
-  const tuto = l <= 2 && !dif;
+  // (tarea #196: la curva les pide el 100 % y antes solo se libraban los del Jardín). Con equipo el límite puede bajar del mínimo perfecto
+  // (el equipo y la racha dan toques de más) pero no de la mejor partida de la lista con equipo
   if (!tuto) limite = Math.min(limite, opt.length + ppMargen(g, dif));
-  limite = Math.max(limite, opt.length + (tuto ? 2 : 0));
+  if (!equipo) limite = Math.max(limite, opt.length + (tuto ? 2 : 0));
   // pero sin muros: si casi nadie lo pasaría, un toque más hasta llegar al suelo (más bajo en los difíciles y los jefes)…
   const suelo = lista ? 0.35 : ppEsDificil(g) || ppEsJefe(g) || dif ? 0.15 : 0.25;   // la lista, sin muros por debajo del 35 %
   while (pasaCon(limite) < suelo && limite < opt.length + 4) limite++;
   // …y quien no se despista nunca tiene que poder: tantos toques como su mejor partida (tarea #196: el Difícil 1-04 y el 7-02 no
-  // los pasaba ni el perfil listo del robot de dificultad)
-  let mejor = Infinity;
-  for (let k2 = 0; k2 < G.listas; k2++) mejor = Math.min(mejor, ppVoraz(n, mk, need, az, 0, espArg).toques.length);
-  limite = Math.max(limite, mejor);
+  // los pasaba ni el perfil listo del robot de dificultad); con equipo, la mejor de las partidas de la lista con equipo
+  let mejor = equipo ? Math.min(...tiradas) : Infinity;
+  if (!equipo) for (let k2 = 0; k2 < G.listas; k2++) mejor = Math.min(mejor, ppVoraz(n, mk, need, az, 0, espArg).toques.length);
+  limite = Math.max(limite, mejor, 1);   // con equipo, los toques netos pueden salir a 0 en un tablero muy pequeño: nunca menos de 1
   const pasa = pasaCon(limite);
   return { g, dif, mundo: m, l, lado: n, mask: mk, need, esp: espArg, opt, limite, pasa, amigos: !dif && M.amigos.includes(l) ? 1 : 0,
-    jefe: ppEsJefe(g), dificil: ppEsDificil(g), tutorial: !dif && ((m === 0 && l <= 2) || (m > 0 && l === 1)) };
+    equipo, jefe: ppEsJefe(g), dificil: ppEsDificil(g), tutorial: !dif && ((m === 0 && l <= 2) || (m > 0 && l === 1)) };
 }
 // NIVELES DUELO (Daniel, 30-10-2026: «es demasiado fácil incluso en difícil», y eligió la mezcla): los niveles difíciles (uno de
 // cada cinco) y los jefes son un DUELO NIM contra el rival del mundo, en la forma de tablero del nivel: por turnos, cada uno
@@ -228,16 +232,20 @@ function ppRivalJefe(m) { const r = ppRegionDeMundo(m); return (r && r.ultimo &&
 function ppNivelNim(g, dif) {
   const [m, l] = ppMundoDe(g), M = PP_MUNDOS[m], az = ppAzar(7000 * (m + 1) + l * 53 + (dif ? 900001 * dif : 0)), jefe = ppEsJefe(g);
   const lado = Math.min(6, Math.max(4, M.lado[1] - (jefe ? 0 : 1) + (dif ? 1 : 0)));   // el difícil, un poco más pequeño que el jefe
-  const f = (PP_FORMAS_MUNDO[m][lado] || PP_FORMAS[lado]);
-  const mask = jefe ? f[0] : f[Math.floor(az() * f.length)];
-  const n = lado, N = n * n, mk = new Uint8Array(N), need = new Array(N).fill(0);
+  const f = (PP_FORMAS_MUNDO[m][lado] || PP_FORMAS[lado]), regla = ppDcRegla(m, jefe);   // con el flag 'duelos-cruz' (js/duelo-cruz.js)
+  const mask = regla && regla !== 'filas' ? ppDcForma(m, az) : jefe ? f[0] : f[Math.floor(az() * f.length)];
+  const n = mask.length, N = n * n, mk = new Uint8Array(N), need = new Array(N).fill(0);
   mask.forEach((fila, y) => [...fila].forEach((ch, x) => { if (ch === '#') { mk[y * n + x] = 1; need[y * n + x] = 1; } }));
   // Daniel (31-10-2026: «son muy difíciles»): al principio el rival falla casi siempre y endurece mundo a mundo hasta el CEO
   let fallo = jefe ? Math.max(0.05, 0.6 - 0.11 * m) : Math.max(0.1, 0.8 - 0.13 * m);
   if (dif === 2) fallo = 0.02;   // pesadilla: el rival casi nunca se equivoca
   else if (dif) fallo = Math.max(0.02, fallo * 0.5);
   return { g, dif, mundo: m, l, lado: n, mask: mk, need, esp: null, opt: [], limite: 99, pasa: 1, amigos: 0, jefe, dificil: !jefe, tutorial: false,
-    nim: { rival: jefe ? ppRivalJefe(m) : PP_RIVALES[m], fallo } };
+    nim: ppNimDe(jefe ? ppRivalJefe(m) : PP_RIVALES[m], fallo, regla, m, dif) };
+}
+// lo del duelo: el rival y su `fallo`; con los duelos nuevos, además su regla y cuántas jugadas ve (`vista`)
+function ppNimDe(rival, fallo, regla, m, dif) {
+  return regla ? { rival, fallo, regla, vista: ppDcVista(rival, m, dif) } : { rival, fallo };
 }
 // MODO PESADILLA (Daniel, 31-10-2026: «muy difícil, con fondo rojo, con el modo de juego del primer boceto»): se abre al ganar el
 // difícil de un mundo. Es el «Lights Out» del primer prototipo: tocar una burbuja le da la vuelta a ella y a sus cuatro vecinas (las
@@ -290,25 +298,27 @@ function ppHuellasAntes(g, dif) {
 // De los intentos se queda el que más se acerca a la curva, pero NUNCA un tablero que ya ha salido antes en ese mundo (Daniel,
 // 17-11-2026: en el Jardín, sin burbujas especiales, el 1 era igual al 3 y el 2 al 4). Si todos los intentos están repetidos,
 // va probando una a una las formas del mundo, las de siempre y las de reserva (PP_FORMAS_EXTRA) hasta dar con una nueva.
-function ppNivelNuevo(g, dif, vistas) {
-  const [m] = ppMundoDe(g), lado = ppConstruye(g, 0, dif).lado;
+function ppNivelNuevo(g, dif, vistas, conEquipo) {
+  const [m] = ppMundoDe(g), lado = ppConstruye(g, 0, dif, null, conEquipo).lado;
   const formas = [...(PP_FORMAS_MUNDO[m][lado] || []), ...PP_FORMAS[lado], ...(PP_FORMAS_EXTRA[lado] || [])];
-  for (let k = 0; k < formas.length; k++) { const d = ppConstruye(g, k, dif, formas[k]); if (!vistas.has(ppHuella(d))) return d; }
+  for (let k = 0; k < formas.length; k++) { const d = ppConstruye(g, k, dif, formas[k], conEquipo); if (!vistas.has(ppHuella(d))) return d; }
   return null;
 }
+// Con la nueva dificultad (flag `nueva-dificultad`, js/dificultad.js) el generador mide con equipo y racha: sus niveles son otros y van en la caché
+// aparte (clave con `e`), para que abrir o cerrar el flag no mezcle los de un modo con los del otro
 function ppNivel(g, dif = false) {
-  const clave = ppPrefijo(dif) + g;
+  const conEquipo = ppNuevaDificultad(), clave = (conEquipo ? 'e' : '') + ppPrefijo(dif) + g + (ppEsNim(g) && ppDcActivo() ? 'x' : '');   // los duelos nuevos, aparte: el flag cambia sin recargar
   if (PP_CACHE_NIVEL[clave]) return PP_CACHE_NIVEL[clave];
   if (ppEsNim(g)) return (PP_CACHE_NIVEL[clave] = ppNivelNim(g, dif));
   if (dif === 2) return (PP_CACHE_NIVEL[clave] = ppNivelPesadilla(g));
   const obj = ppObjetivo(g, dif), intentos = obj >= 1 ? 1 : 6, vistas = ppHuellasAntes(g, dif);
   let mejor = null, repetido = null;
   for (let k = 0; k < intentos; k++) {
-    const d = ppConstruye(g, k, dif);
+    const d = ppConstruye(g, k, dif, null, conEquipo);
     if (vistas.has(ppHuella(d))) { repetido = repetido || d; continue; }
     if (!mejor || Math.abs(d.pasa - obj) < Math.abs(mejor.pasa - obj)) mejor = d;
   }
-  return (PP_CACHE_NIVEL[clave] = mejor || ppNivelNuevo(g, dif, vistas) || repetido);
+  return (PP_CACHE_NIVEL[clave] = mejor || ppNivelNuevo(g, dif, vistas, conEquipo) || repetido);
 }
 // el primer nivel global de un mundo
 function ppInicioMundo(m) { let g = 0; for (let k = 0; k < m; k++) g += PP_MUNDOS[k].niveles; return g; }

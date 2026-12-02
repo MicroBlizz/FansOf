@@ -36,8 +36,18 @@ PP_CV.addEventListener('pointerdown', e => {
   } else if (PP_PANT.actual === 'mapa') ppMapaAbajo(lx, ly);
 });
 // el mapa se arrastra para ver los niveles pasados; se elige al soltar sin haber arrastrado
-PP_CV.addEventListener('pointermove', e => { if (PP_PANT.actual === 'mapa') { const [lx, ly] = ppLogico(e); ppMapaMueve(lx, ly); } });
-window.addEventListener('pointerup', () => { if (PP_PANT.actual === 'mapa' && $pp('#pp-modal').hidden) ppMapaArriba(); else PP_MAPA.toque = null; });
+// en el jefe con 'tramo' (js/duelo-cruz.js) se desliza el dedo por burbujas seguidas y la jugada sale al soltar
+const ppTramoT = () => (PP_PANT.actual === 'sala' && PP_P && PP_P.T && PP_P.T.nim && PP_P.T.nim.arrastre ? PP_P.T : null);
+PP_CV.addEventListener('pointermove', e => {
+  const [lx, ly] = ppLogico(e), T = ppTramoT();
+  if (T) ppDcArrastra(T, ppCeldaEn(ppGeom(T.n), lx, ly)); else if (PP_PANT.actual === 'mapa') ppMapaMueve(lx, ly);
+});
+// si el navegador cancela el gesto (llamada, gesto del sistema), el tramo a medias se descarta sin reventar nada
+window.addEventListener('pointercancel', () => { const T = ppTramoT(); if (T) ppDcCancela(T); });
+window.addEventListener('pointerup', () => {
+  const T = ppTramoT(); if (T) { ppDcSuelta(T); return; }
+  if (PP_PANT.actual === 'mapa' && $pp('#pp-modal').hidden) ppMapaArriba(); else PP_MAPA.toque = null;
+});
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || PP_PANT.actual === 'titulo' || PP_PANT.actual === 'mapa' || PP_PANT.actual === 'raid') return;   // en el camino no hay pausa (tarea #272)
   if (PP_PANT.pausa) ppQuitaPausa(); else ppPausa();   // Esc abre y cierra la pausa (las demás ventanas se cierran con sus botones)
@@ -52,12 +62,29 @@ function ppFotograma(ahora) {
   c.setTransform(PP_V.sc * PP_V.dpr, 0, 0, PP_V.sc * PP_V.dpr, 0, 0);
   c.imageSmoothingEnabled = false;
   PP_MEDIDOR.empieza();   // el medidor por partes del panel DEV (js/medidor-partes.js): cada fotograma empieza a contar aquí, pinte la pantalla que pinte
-  if (PP_PANT.actual === 'sala' && PP_P && PP_P.T) { if (!PP_PANT.pausa) { ppFxAvanza(dt); ppCortAvanza(real); ppVictoriaReloj(PP_P.T, dt); } if (ppVictoriaTapa()) return; ppPintaSala(c, t); if (PP_MEDIDOR.pinta('cortinilla')) ppPintaCortinilla(c, t); PP_MEDIDOR.marca('cortinilla'); }   // la cortinilla de jefe va encima (js/pintar-cortinilla.js); el medidor DEV, js/medidor-partes.js
+  if (PP_PANT.actual === 'sala' && PP_P && PP_P.T) { if (ppFotogramaSala(c, t, dt, real)) return; }
   else if (PP_PANT.actual === 'mapa' && PP_P) ppPintaMapa(c, t);
-  else if (PP_PANT.actual === 'duelo' && PP_DUELO) { if (!PP_PANT.pausa) { ppFxAvanza(dt); ppCortAvanza(real); ppAdnAvanza(dt); } ppPintaDuelo(c, t); if (PP_MEDIDOR.pinta('cortinilla')) ppPintaCortinilla(c, t); PP_MEDIDOR.marca('cortinilla'); }
+  else if (PP_PANT.actual === 'duelo' && PP_DUELO) ppFotogramaDuelo(c, t, dt, real);
   else if (PP_PANT.actual === 'memoria' && PP_MEM) { if (!PP_PANT.pausa) { ppFxAvanza(dt); if (!PP_LOLA.actual) ppMemAvanza(dt); } ppPintaMemoria(c, t); }   // la melodía espera a que Lola acabe de explicar
   else if (PP_PANT.actual === 'raid') PP_RAID_PANTALLA.pinta(c, t, dt);   // la raid entre todos (js/raid/adaptadores/pantalla.js, tarea 448)
   else ppPintaPortada(c, t, dt);
+}
+// un fotograma de la sala de un nivel: avanza (si no hay pausa) y pinta; la cortinilla de jefe va encima (js/pintar-cortinilla.js) y el
+// medidor DEV cuenta su parte (js/medidor-partes.js). true si la tapa de la victoria se queda con el fotograma
+function ppFotogramaSala(c, t, dt, real) {
+  if (!PP_PANT.pausa) { ppFxAvanza(dt); ppCortAvanza(real); ppVictoriaReloj(PP_P.T, dt); ppDcReloj(PP_P.T, dt); }   // la barra de estrellas del duelo (js/duelo-cruz.js)
+  if (ppVictoriaTapa()) return true;
+  ppPintaSala(c, t);
+  if (PP_MEDIDOR.pinta('cortinilla')) ppPintaCortinilla(c, t);
+  PP_MEDIDOR.marca('cortinilla');
+  return false;
+}
+// un fotograma del duelo contra el CEO de la portada (js/duelo.js), con su cortinilla encima
+function ppFotogramaDuelo(c, t, dt, real) {
+  if (!PP_PANT.pausa) { ppFxAvanza(dt); ppCortAvanza(real); ppAdnAvanza(dt); }
+  ppPintaDuelo(c, t);
+  if (PP_MEDIDOR.pinta('cortinilla')) ppPintaCortinilla(c, t);
+  PP_MEDIDOR.marca('cortinilla');
 }
 function ppEmpieza(seguir) {
   ppCargaSonidos(); play('select');

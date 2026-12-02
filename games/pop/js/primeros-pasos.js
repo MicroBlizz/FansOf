@@ -30,8 +30,9 @@ const PP_PRIMEROS = Object.freeze((() => {
   const camino = (p, g, dif) => conPasos(p) && !dif && natural(g);
   // JUGAR en una partida nueva sin estrenar entra directo en el nivel 1
   const directo = p => conPasos(p) && ganados(p) === 0;
-  // tras ganar el nivel g, SIGUIENTE entra directo en el siguiente (solo dentro de los `seguidos` primeros)
-  const seguido = (cfg, p, g, dif) => camino(p, g, dif) && g + 1 < cfg.seguidos;
+  // tras ganar el nivel g, SIGUIENTE entra directo en el siguiente (solo dentro de los `seguidos` primeros y solo si era la primera vez:
+  // al ganarlo, el camino ya va por g + 1; si va más allá, repetías un nivel ya pasado y SIGUIENTE vuelve al camino; tarea 104)
+  const seguido = (cfg, p, g, dif) => camino(p, g, dif) && g + 1 < cfg.seguidos && ganados(p) <= g + 1;
   // quedarse sin toques (o salir a medias) en el nivel g no cuesta corazón. Solo la primera vez: repetir uno ya ganado es como un
   // nivel normal, para que no se pueda sacar nada gratis de ellos (Pepins, tarea 406)
   const sinCorazon = (cfg, p, g, dif) => camino(p, g, dif) && g < cfg.sinCorazon && g >= ganados(p);

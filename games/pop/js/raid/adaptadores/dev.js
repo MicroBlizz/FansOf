@@ -4,8 +4,8 @@
 // «Reiniciar mis objetos de la semana» pone a cero los objetos que has usado en ella (superbombas incluidas) para seguir probando. Se apuntan
 // en UTILIDADES_JUEGO (js/dev.js), que el panel DEV de core pinta detrás de «Este juego».
 'use strict';
-UTILIDADES_JUEGO.push({ titulo: 'Fans of Pop: raid entre todos', pinta(caja) {
-  const estado = Object.assign(document.createElement('p'), { textContent: 'Ábrela desde la portada o desde el camino. La de prueba se rehace cada vez (48x48 burbujas, 200 toques, jefe de 200).', style: 'margin:4px 0;color:#cdb9ea' });
+UTILIDADES_JUEGO.push({ titulo: 'Raid entre todos', atajos: [{ texto: 'Raid de prueba', hazlo: () => PP_RAID_PANTALLA.prueba() }], pinta(caja) {
+  const estado = Object.assign(document.createElement('p'), { textContent: 'Ábrela desde la portada o desde el camino. La de prueba se rehace cada vez (48x48 burbujas, 200 toques, jefe de 200).', style: 'margin:4px 0;color:#9fd4e6' });
   const fila = document.createElement('div'); fila.className = 'fila';
   const boton = (txt, f) => fila.append(Object.assign(document.createElement('button'), { textContent: txt, onclick: async () => {
     estado.textContent = 'Abriendo…';

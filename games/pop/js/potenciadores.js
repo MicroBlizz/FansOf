@@ -113,13 +113,19 @@ function ppNimDeshacer(trasPerder) {
   if (!destino) { ppFlota(tr('Aún no hay nada que deshacer'), 270, 240, '#ff6ec7'); return; }
   if (!ppPagaDeshacer(T, trasPerder)) return;
   fotos.length = k + 1;
-  T.up = Uint8Array.from(destino.up); N.errores = destino.errores; N.fin = null; N.turno = 'yo'; N.fila = null; N.esta = []; N.pistaNim = null;
-  T.hecho = false;
+  ppNimVuelveA(T, destino);
   if (trasPerder) { ppCierra(); ppSumaVida(1); ppFxCura(1); ppMarcaDentro(true); }
-  PP_FX.celdas = {}; for (let i = 0; i < T.up.length; i++) if (T.mask[i]) PP_FX.celdas[i] = { t: 0, dir: T.up[i] ? 'sube' : 'pop', demora: 0 };
   ppFlota(tr('¡Deshecho!'), 270, 240, '#4fc964'); play('ppCura');
   if (trasPerder) ppNimMarcaGanadora(T);
   ppNimBoton(); ppBarraAyudas();
+}
+// el duelo, como en la foto `destino`: tu turno, sin nada a medias
+function ppNimVuelveA(T, destino) {
+  const N = T.nim;
+  T.up = Uint8Array.from(destino.up); N.errores = destino.errores; N.fin = null; N.turno = 'yo'; N.fila = null; N.esta = []; N.pistaNim = null;
+  N.inicio = null; N.arrastre = null; if (N.barra) N.barra = PP_DUELO_ESTRELLAS.quita(N.barra, destino.errores);   // el tiempo gastado no vuelve (js/duelo-cruz.js)
+  T.hecho = false;
+  PP_FX.celdas = {}; for (let i = 0; i < T.up.length; i++) if (T.mask[i]) PP_FX.celdas[i] = { t: 0, dir: T.up[i] ? 'sube' : 'pop', demora: 0 };   // cada burbuja sube o baja a su sitio
 }
 // pagar el deshacer: gratis una vez por duelo (dos a 5 estrellas) con Otra vez del equipo de Duelos (en tu turno, no tras perder: js/habilidades-duelo.js)
 function ppPagaDeshacer(T, trasPerder) {
@@ -130,11 +136,13 @@ function ppPagaDeshacer(T, trasPerder) {
 }
 // tras perder: la última foto desde la que se gana (o la última, si no hubiera ninguna)
 function ppNimVuelta(T) {
+  if (T.nim.motor) return ppDcVuelta(T);   // los duelos nuevos (js/duelo-cruz.js)
   const fotos = T.nim.fotos || [], k = PP_DESHACER.buena(fotos, T.mask, T.n, ppNimGana);
   return k >= 0 ? k : fotos.length - 1;
 }
 // Lola marca con aros la jugada que gana desde aquí y lo dice (sin cobrar); false si no hay ninguna
 function ppNimMarcaGanadora(T) {
+  if (T.nim.motor) return ppDcMarcaGanadora(T);   // los duelos nuevos (js/duelo-cruz.js)
   const j = ppNimGanadora(ppFilasDuelo(T));
   if (!j) return false;
   const [y, k] = j, sitios = [];
@@ -159,24 +167,30 @@ const ppAyudaGratis = (k, N) => (k === 'pista' ? ppPistaGratis(N) : k === 'desha
 function ppPagaPista(N) { if (ppPistaGratis(N)) { N.pistasGratis = (N.pistasGratis || 0) + 1; return true; } if (ppEscSoloGratis(PP_P.T)) return false; if (!ppTengo('pista')) { ppVentanaComprarAyuda('pista'); return false; } return ppGastaAyuda('pista'); }   // a 0: la ventanita (tarea 437)
 function ppNimPista() {
   const T = PP_P && PP_P.T, N = T && T.nim; if (!N || N.turno !== 'yo' || N.fin) return;
-  // a mitad de turno (ya has reventado en una fila): cuántas MÁS de esa fila, o pulsar ¡LISTO! ya, o que con esa fila ya no se gana
-  if (N.esta.length) {
-    const f = ppFilasDuelo(T), y = N.fila;
-    if (f.some(v => v) && !ppNimGana(f)) { if (!ppPagaPista(N)) return; N.pistaNim = []; ppFxHabilidad('lola'); PP_ATAQUE_FX.luce('lola', 'pista'); play('ppPista'); ppFlota(tr('Lola: «¡Así está perfecto! Pulsa ¡LISTO!»'), 270, 240, '#3a8ee6'); ppBarraAyudas(); return; }
-    let k = 0;
-    for (let c = 1; c <= f[y]; c++) { const g = f.slice(); g[y] -= c; if (g.some(v => v) && !ppNimGana(g)) { k = c; break; } }
-    if (!k) { ppFlota(tr('Lola: «Con esta fila ya no se puede ganar. Prueba Deshacer.»'), 270, 240, '#ff8a2a'); return; }
-    if (!ppPagaPista(N)) return;
-    const sitios = []; for (let x = 0; x < T.n && sitios.length < k; x++) { const i = y * T.n + x; if (T.mask[i] && T.up[i]) sitios.push(i); }
-    N.pistaNim = sitios; ppFxHabilidad('lola'); PP_ATAQUE_FX.luce('lola', 'pista'); play('ppPista');
-    ppFlota(k === 1 ? tr('Lola: «Haz pop en 1 más de esta fila»') : tr('Lola: «Haz pop en {n} más de esta fila»', { n: k }), 270, 240, '#3a8ee6');
-    ppBarraAyudas(); return;
-  }
+  if (N.motor) { ppDcPista(T); return; }   // los duelos nuevos (js/duelo-cruz.js)
+  if (N.esta.length) { ppNimPistaFila(T, N); return; }   // a mitad de turno
   const j = ppNimGanadora(ppFilasDuelo(T));
   if (!j) { ppFlota(tr('Lola: «Ahora no hay jugada segura… ¡a ver si se equivoca!»'), 270, 240, '#ff8a2a'); return; }
   if (!ppPagaPista(N)) return;
   ppNimMarcaGanadora(T);
   ppBarraAyudas();
+}
+// la Pista a mitad de turno (ya has reventado en una fila): cuántas MÁS de esa fila, o pulsar ¡LISTO! ya, o que con esa fila ya no se gana
+function ppNimPistaFila(T, N) {
+  const f = ppFilasDuelo(T), y = N.fila;
+  if (f.some(v => v) && !ppNimGana(f)) { if (!ppPagaPista(N)) return; N.pistaNim = []; ppFxHabilidad('lola'); PP_ATAQUE_FX.luce('lola', 'pista'); play('ppPista'); ppFlota(tr('Lola: «¡Así está perfecto! Pulsa ¡LISTO!»'), 270, 240, '#3a8ee6'); ppBarraAyudas(); return; }
+  const k = ppNimCuantasMas(f, y);
+  if (!k) { ppFlota(tr('Lola: «Con esta fila ya no se puede ganar. Prueba Deshacer.»'), 270, 240, '#ff8a2a'); return; }
+  if (!ppPagaPista(N)) return;
+  const sitios = []; for (let x = 0; x < T.n && sitios.length < k; x++) { const i = y * T.n + x; if (T.mask[i] && T.up[i]) sitios.push(i); }
+  N.pistaNim = sitios; ppFxHabilidad('lola'); PP_ATAQUE_FX.luce('lola', 'pista'); play('ppPista');
+  ppFlota(k === 1 ? tr('Lola: «Haz pop en 1 más de esta fila»') : tr('Lola: «Haz pop en {n} más de esta fila»', { n: k }), 270, 240, '#3a8ee6');
+  ppBarraAyudas();
+}
+// cuántas más de la fila y hay que reventar para dejar al rival perdiendo (0: ninguna vale)
+function ppNimCuantasMas(f, y) {
+  for (let c = 1; c <= f[y]; c++) { const g = f.slice(); g[y] -= c; if (g.some(v => v) && !ppNimGana(g)) return c; }
+  return 0;
 }
 /* ---------- antes de empezar (tras fallar ese nivel) ---------- */
 function ppAntesDeEmpezar(T) {

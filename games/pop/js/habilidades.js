@@ -20,15 +20,20 @@ const PP_HAB = Object.freeze((() => {
   // ¿le queda alguna? (`usadas`: las que ya ha gastado)
   const queda = (n, usadas) => (Number(usadas) || 0) < (Number(n) || 0);
   // Premio doble: lo que da un toque de `pops` (`umbral`: { toque, vida }, PP_CFG.cofrePops) con `antes` pops de menos para el corazón:
-  // 'vida' (si aún puede darlo), 'toque' o null
-  function premio(pops, umbral, antes) {
-    if (pops < umbral.toque) return null;
-    return pops >= Math.max(umbral.toque, umbral.vida - (Number(antes) || 0)) ? 'vida' : 'toque';
+  // 'vida' (si aún puede darlo), 'toque' o null. Con `sinToques` (flag `nueva-dificultad`: Pepins, 01-12-2026, tarea 494, ADR 269) ya no da toques:
+  // solo 'vida' o null, y `toque` queda de suelo del adelanto de estrellas
+  function premio(pops, umbral, antes, sinToques = false) {
+    const vida = pops >= Math.max(umbral.toque, umbral.vida - (Number(antes) || 0));
+    if (vida) return 'vida';
+    return sinToques || pops < umbral.toque ? null : 'toque';
   }
-  // las estrellas de un nivel de pop-it: 3 con el mínimo de toques (más `iman`, el Imán de estrellas), 2 a medio camino, 1 si no
+  // las estrellas de un nivel de pop-it: 3 con el mínimo de toques (más `iman`, el Imán de estrellas), 2 a medio camino, 1 si no.
+  // Si el límite baja del mínimo (los toques cuentan el equipo y la racha, tarea 494), las 3 estrellas piden sobrar al menos un toque
+  // y ganar con el límite justo son 2: nunca son automáticas
   function estrellas(toques, minimo, limite, iman = 0) {
-    if (toques <= minimo + iman) return 3;
-    return toques <= minimo + Math.ceil((limite - minimo) / 2) ? 2 : 1;
+    const tres = limite < minimo ? limite - 1 : minimo;
+    if (toques <= tres + iman) return 3;
+    return toques <= tres + Math.ceil((limite - tres) / 2) ? 2 : 1;
   }
   // el Feriante: tickets de más con 3 estrellas
   const ticketsExtra = (est, n) => (est >= 3 ? Math.max(0, n) : 0);

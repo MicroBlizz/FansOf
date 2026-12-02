@@ -1,0 +1,47 @@
+// Fans of Pop · RAID, el ANUNCIO para usar más objetos (adaptador de pantalla, tarea 495, Pepins, 01-12-2026): quien llega al tope de la semana
+// de un objeto (PP_CFG.raid.objetos: topes y anuncios, 2 por objeto) y aún tiene alguno en la mochila ve una ventana «Ya has usado las/los N» con
+// VER ANUNCIO: +N HUECOS. Visto entero, el servidor apunta el anuncio (servidor/223) y el tope de ese objeto sube (3; la superbomba, 1): el
+// objeto sale de su mochila, no se regala. Sin anuncios en este móvil (ppHayAnuncios: hoy solo alfa y desarrollo) o sin anuncios que
+// queden, el aviso de siempre (lo decide quien llama con ofrece).
+// · ofrece(r, k, tiene): ¿toca la ventana para el objeto k en la raid abierta r, con `tiene` de k en la mochila?
+// · abre(r, k, avisa): la abre; `avisa(texto, color)` saca un letrero en la raid (el de PP_RAID_USA).
+// Lee de Pop: ppAbre, ppCierra, ppBoton, ppIcono, ppHayAnuncios, ppVerAnuncio, ppBoing, play, tr, PP_CFG. Depende de PP_RAID_OBJETOS.
+'use strict';
+const PP_RAID_ANUNCIO = (() => {
+  const cifras = () => PP_CFG.raid.objetos;
+  const vistos = r => { const s = r.sinc.estado(); return (s && s.yo.anuncios) || {}; };
+  const quedan = (r, k) => PP_RAID_OBJETOS.anunciosQuedan(cifras(), vistos(r), k);
+  // los textos de cada objeto (en masculino o femenino, como su nombre)
+  const TITULO = Object.freeze({ superbomba: 'Ya has usado las {n}', bomba: 'Ya has usado las {n}', martillo: 'Ya has usado los {n}', toques3: 'Ya has usado los {n}' });
+  const TEXTO = Object.freeze({
+    superbomba: 'Mira un anuncio y podrás usar 1 superbomba más esta semana.', bomba: 'Mira un anuncio y podrás usar {n} bombas más esta semana.',
+    martillo: 'Mira un anuncio y podrás usar {n} martillos más esta semana.', toques3: 'Mira un anuncio y podrás usar {n} «+3 toques» más esta semana.',
+  });
+  const huecos = k => PP_RAID_OBJETOS.huecosDe(cifras(), k);
+  const MOTIVOS = Object.freeze({ sin_anuncios: 'Ya no quedan anuncios esta semana.', raid_acabada: 'La raid ya ha terminado.' });
+
+  const ofrece = (r, k, tiene) => k in TEXTO && tiene > 0 && !!r.sinc.estado() && ppHayAnuncios() && quedan(r, k) > 0;
+
+  // el anuncio se ha visto entero: el servidor apunta el hueco y la barra se repinta con el tope nuevo
+  async function visto(r, k, avisa) {
+    const res = await r.sinc.anuncio(k), h = huecos(k);
+    r.hudT = 0;
+    if (res.ok) { play('ppPremio'); avisa(h === 1 ? tr('+1 hueco esta semana') : tr('+{n} huecos esta semana', { n: h }), '#b8ffb0'); return; }
+    ppBoing(0.7);
+    avisa(tr(MOTIVOS[res.motivo] || 'No se ha podido apuntar. Prueba otra vez en un rato.'));
+  }
+  function abre(r, k, avisa) {
+    const tope = PP_RAID_OBJETOS.topes(cifras(), vistos(r))[k], n = quedan(r, k), h = huecos(k), A = PP_CFG.ayudas[k];
+    const t = ppAbre(`<h2>${tr(TITULO[k], { n: tope })}</h2>${ppIcono(A.icono || 'i-' + k, 90, '#ffd1ec')}`
+      + `<p class="pp-sub">${tr(TEXTO[k], { n: h })}</p>`);
+    t.classList.add('pp-raid-anuncio');
+    const boton = h === 1 ? tr('VER ANUNCIO: +1 HUECO') : tr('VER ANUNCIO: +{n} HUECOS', { n: h });
+    const ver = ppBoton(boton, 'pp-btn2 pp-verde', () => { ppCierra(); ppVerAnuncio('pop-raid-' + k, () => visto(r, k, avisa)); });
+    const resto = document.createElement('p'); resto.className = 'pp-sub';
+    resto.innerHTML = `<small>${n === 1 ? tr('Queda 1 anuncio esta semana') : tr('Quedan {n} anuncios esta semana', { n })}</small>`;
+    t.append(ver, resto, ppBoton(tr('Ahora no'), 'pp-btn2 pp-volver', ppCierra));
+  }
+
+  return Object.freeze({ ofrece, abre });
+})();
+if (typeof module !== 'undefined') module.exports = PP_RAID_ANUNCIO;

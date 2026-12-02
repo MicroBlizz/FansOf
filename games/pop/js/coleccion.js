@@ -166,7 +166,7 @@ const PP_COLE = (() => {
     limpia: (v, s) => v + (s - 1),
     dMonedas: (v, s) => v + 2 * (s - 1),
     dFallo: (v, s) => Math.round((v + 0.02 * (s - 1)) * 100) / 100,
-    combo: (v, s) => (s >= 4 ? Math.max(1, v - 1) : v),   // desde las 4 estrellas, un COMBO menos: Horas extra x3 → x2 y el Chivatazo de Lola x2 → x1
+    combo: (v, s) => (s >= 4 ? Math.max(1, v - 1) : v),   // desde las 4 estrellas, un COMBO menos: Horas extra x3 → x2 (x5 → x4 con la nueva dificultad) y el Chivatazo de Lola x2 → x1
     primero: (v, s) => (s >= TOPE_EST ? v + 1 : v),    // Buen comienzo: un pop más en su primer toque
     extra: (v, s) => (s >= TOPE_EST ? v + 1 : v),      // Cielo despejado: otro toque al empezar
     estrella: (v, s) => (s >= TOPE_EST ? v + 1 : v),   // Imán de estrellas: otro toque menos para la 3.ª
@@ -191,9 +191,10 @@ const PP_COLE = (() => {
   const ADELANTO = Object.freeze({
     premio: s => (s >= 3 ? { premioAntes: 1 } : null),
   });
-  function fxDe(e, id) {
+  // `fxBase`: lo que hace de serie si no es lo de PP_SLIMES o PP_COMP.NUEVOS (la nueva dificultad, js/dificultad.js)
+  function fxDe(e, id, fxBase) {
     if (!existe(id)) return error('no_existe');
-    const base = (C.NUEVOS[id] || PP_SLIMES[id]).fx, s = e.tiene[id] ? e.tiene[id].est : 1, fx = {};
+    const base = fxBase || (C.NUEVOS[id] || PP_SLIMES[id]).fx, s = e.tiene[id] ? e.tiene[id].est : 1, fx = {};
     for (const [k, v] of Object.entries(base)) Object.assign(fx, { [k]: MEJORA[k] ? MEJORA[k](v, s) : v }, ADELANTO[k] && ADELANTO[k](s));
     return ok({ fx: Object.freeze(fx) });
   }

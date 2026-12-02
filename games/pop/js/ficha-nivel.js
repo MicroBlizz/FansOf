@@ -29,7 +29,7 @@ const PP_FICHA = (() => {
   const equipoQueActua = d => (d.lo && ppHabDescansan() ? [] : ppEquipoNivel(d).filter(Boolean));
   function ventana(g, dif) {
     const d = ppNivel(g, dif), ids = equipoQueActua(d), est = ppEstDe(dif)[g] || 0;
-    const extra = ppRachaToques() + (ids.includes('nubecita') ? ppFxDe('nubecita').extra : 0);   // como ppMargenAlEmpezar (js/partida.js)
+    const extra = ppRachaToques() + (ids.includes('nubecita') && !ppPulsarActivo(d) ? ppFxDe('nubecita').extra : 0);   // como ppMargenAlEmpezar (js/partida.js)
     const ob = R.objetivo(d, !dif && g === PP_P.nivel, extra);
     const t = ppAbre(`<h2>${ppTituloNivel(d, g, dif)}</h2><p class="pp-sub pp-ficha-mundo">${tr(PP_MUNDOS[d.mundo].nombre)}</p>`
       + ppEstrellasHtml(est) + `<div class="pp-ficha-obj">${objetivoHtml(ob)}</div>`);

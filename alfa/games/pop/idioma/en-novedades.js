@@ -1,6 +1,9 @@
 // Fans Of · Inglés de las notas de novedades de pop (las carga la portada al abrir su ficha o Todas las novedades, ADR de la tarea 490).
 'use strict';
 IDIOMA.add({
+  // 0.6.14
+  "<b>MEJORAS POR DENTRO</b>: el panel de herramientas de desarrollo se ordena en pestañas de colores.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: the developer tools panel is now organised in coloured tabs.",
+  "Microblizz ha ordenado el cajón de herramientas y Phony ha encontrado el calcetín que le faltaba.": "Microblizz tidied the toolbox and Phony found his missing sock.",
   // 0.6.13
   "<b>MEJORAS POR DENTRO</b>: SIGUIENTE en los primeros niveles solo entra directo la primera vez, y retoques para que Pop vaya más fino.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: NEXT in the first levels only jumps straight in the first time, plus tweaks to keep Pop running smoothly.",
   "Microblizz ha puesto un letrero de «un momento» y Phony se lo ha leído tres veces seguidas.": "Microblizz put up a 'just a moment' sign and Phony read it three times in a row.",

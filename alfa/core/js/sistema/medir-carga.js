@@ -28,7 +28,8 @@ const MEDIR_CARGA = (() => {
     new PerformanceObserver(l => {
       for (const e of l.getEntries()) {
         const s = [...(e.scripts || [])].sort((a, b) => b.duration - a.duration)[0];
-        largos.push({ t: e.startTime, ms: e.duration, script: s ? s.sourceURL : '' });
+        largos.push({ t: e.startTime, ms: e.duration, bloquea: e.blockingDuration, estilo: e.forcedStyleAndLayoutDuration || 0,   // bloquea: lo que de verdad no dejó responder
+          script: s ? s.sourceURL : '', funcion: s ? s.sourceFunctionName : '', invocador: s ? s.invoker : '' });
       }
     }).observe({ type: 'long-animation-frame', buffered: true });
   }

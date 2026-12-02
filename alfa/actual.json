@@ -1,8 +1,8 @@
 {
- "build": 1648,
- "hash": "a394b74",
- "fecha": "2026-12-02T10:13:09Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-iabqlo",
+ "build": 1649,
+ "hash": "063a276",
+ "fecha": "2026-12-02T10:46:31Z",
+ "mensaje": "Medir la carga: los bloqueos dicen el tiempo bloqueado de verdad, el estilo forzado y la función que los causa (tarea 499)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.7",

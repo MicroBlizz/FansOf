@@ -225,9 +225,22 @@ function nvEmpieza(casco, cap, ofi) {
   cancelAnimationFrame(NVP.raf);
   nvNuevaPartida(casco, cap, ofi);
   nvIniciaVista(NVP.S);   // vista3d.js: la de la preferencia de Gráficos o la de ?vista= (desarrollo)
-  NVP.precocina = nvGrafCocina(NVP.S) ? NV.Precocina3d.inicia(NVP.S) : null;   // precocina-3d.js: las pilas de lonchas de la misión, por pasos
+  const S = NVP.S, falta = nvArteFaltaNave(S);   // arte.js: el arte de clase se baja bajo demanda; tu nave no sale a medias ni con otro dibujo
+  nvArtePrecarga(S);   // en segundo plano: las clases siguientes y las de la facción del sector
+  if (!falta.length) nvEmpiezaListo(S);
+  else { nvEsperaArte(true); nvArtePide(falta).then(() => { if (NVP.S === S) { nvEsperaArte(false); nvEmpiezaListo(S); } }); }
+}
+// Mientras llega el arte de tu nave (conexión lenta): un panel que lo dice, en lugar de la pantalla vacía
+function nvEsperaArte(sale) {
+  const cont = typeof document !== 'undefined' && document.getElementById && document.getElementById('nv-paneles'); if (!cont) return;
+  cont.textContent = ''; if (!sale) return;
+  const p = nvEl('nv-panel nv-carga'); p.appendChild(nvEl('nv-ctxt', tr('Preparando la misión…'))); cont.appendChild(p);
+}
+// El arte de tu nave ya está: el precocinado y la carga (o el arranque directo)
+function nvEmpiezaListo(S) {
+  NVP.precocina = nvGrafCocina(S) ? NV.Precocina3d.inicia(S) : null;   // precocina-3d.js: las pilas de lonchas de la misión, por pasos
   if (NVP.auto) { if (NVP.precocina) NVP.precocina.cocinaTodo(); nvArranca(); }
-  else if (NVP.S.modo3d) nvCargaMision(NVP.S, NVP.precocina, nvArranca);   // el briefing es del modo 3D (ADR 255): con el flag cerrado se juega como siempre
+  else if (S.modo3d) nvCargaMision(S, NVP.precocina, nvArranca);   // el briefing es del modo 3D (ADR 255): con el flag cerrado se juega como siempre
   else nvArranca();
 }
 // La partida echa a andar (tras la carga): el bucle, los fps y la ayuda de la primera misión

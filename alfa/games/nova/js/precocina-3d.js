@@ -6,7 +6,8 @@
 NV.Precocina3d = (() => {
   const T = NOVA_PILAS, PR = T.presupuesto, D = NV.Pilas, B = NV.Presupuesto, PORTADORES = ['railgun', 'flak', 'laser', 'lanzador'], TAMS = ['S', 'M', 'L'];
   const familias = new Map();   // 'en|id|tipo' · 'nave|casco|k|tm|tam' · 'torreta|portador|tam|color' → [{ m (n o f), res }]
-  const estado = { planos: 0, aprox: 0, otra: 0 };   // contadores de lo que se ha tenido que sustituir al dibujar
+  const estado = { planos: 0, aprox: 0, otra: 0 };
+  const cocinados = new Map();   // clave del item → { it, res, bytes }: lo cocinado se queda entre misiones y la siguiente solo cocina lo que le falta   // contadores de lo que se ha tenido que sustituir al dibujar
   const redondea = f => Math.round(f * 1000) / 1000;
   const Ks = () => NV.Proyeccion.VISTAS_3D.map(v => NV.Camara.VISTAS[v].K);
   // La opción de LONCHAS con la que se cocina y se pinta (tiene que ser la misma: es la clave de su caché)
@@ -101,6 +102,14 @@ NV.Precocina3d = (() => {
     alta(it.fam, res);
     if (it.tipo === 'torreta' && it.base) alta('torbase|' + it.fam.split('|')[2], res);
   };
+  // Se queda con lo cocinado que la misión nueva también usa (lo demás se suelta: no pasa del tope) y dice qué falta por cocinar
+  function conserva(plan) {
+    const quiere = new Set(plan.dentro.map(it => it.clave));
+    for (const k of [...cocinados.keys()]) if (!quiere.has(k)) cocinados.delete(k);
+    familias.clear(); NV.PilasNova.vacia();
+    for (const c of cocinados.values()) registra(c.it, c.res);
+    return { falta: plan.dentro.filter(it => !cocinados.has(it.clave)), bytes: [...cocinados.values()].reduce((a, c) => a + c.bytes, 0) };
+  }
   // Los bytes reales de una pila ya cocinada: lo que miden sus sprites × 96 ángulos, por inclinación
   function bytesReales(pila) { return Ks().reduce((s, K) => { const sp = LONCHAS.sprite(pila, 0, op(K)); return s + sp.cv.width * sp.cv.height * 4 * LONCHAS.PASOS; }, 0); }
   function cocina(it, res) {
@@ -108,12 +117,14 @@ NV.Precocina3d = (() => {
     for (const pila of pilasDeItem(it, res)) { for (const K of Ks()) LONCHAS.precalienta(pila, op(K)); bytes += bytesReales(pila); }
     return bytes;
   }
-  // Empieza el precocinado de la misión de S: da { total, hechos, bytes (reales hasta ahora), ms, plan, pendientes, paso(), terminada(), reintenta() }.
+  // Empieza el precocinado de la misión de S: da { total, hechos, bytes (reales hasta ahora, con lo que ya estaba), reusadas, ms, plan, pendientes, paso(), terminada(), reintenta() }.
+  // Lo de misiones anteriores que esta también usa no se vuelve a cocinar (total cuenta solo lo que falta).
   // paso() cocina un item y dice si queda más; los que aún no tienen PNG listo van a `pendientes` y reintenta() los vuelve a probar.
   function inicia(S) {
-    vacia();
-    const plan = planea(S), cola = plan.dentro.slice(), t = { total: cola.length, hechos: 0, bytes: 0, ms: 0, plan, pendientes: [], sprites0: LONCHAS.cuenta.sprites };
-    const una = it => { const res = it.construye(); if (!res) return false; registra(it, res); t.bytes += cocina(it, res); return true; };
+    estado.planos = 0; estado.aprox = 0; estado.otra = 0;
+    const plan = planea(S), ya = conserva(plan), cola = ya.falta;
+    const t = { total: cola.length, hechos: 0, bytes: ya.bytes, reusadas: plan.dentro.length - cola.length, ms: 0, plan, pendientes: [], sprites0: LONCHAS.cuenta.sprites };
+    const una = it => { const res = it.construye(); if (!res) return false; registra(it, res); const b = cocina(it, res); cocinados.set(it.clave, { it, res, bytes: b }); t.bytes += b; return true; };
     t.paso = () => {
       const ini = performance.now(), it = cola.shift();
       if (it && !una(it)) t.pendientes.push(it);
@@ -143,7 +154,7 @@ NV.Precocina3d = (() => {
     const c = busca(['torreta', portador, tam].join('|'), f), b = busca('torbase|' + tam, f);
     return c && b ? { base: b.base, canon: c.canon, sube: c.sube, alto: c.alto, hb: b.hb } : null;
   }
-  function vacia() { familias.clear(); estado.planos = 0; estado.aprox = 0; estado.otra = 0; NV.PilasNova.vacia(); }
+  function vacia() { cocinados.clear(); familias.clear(); estado.planos = 0; estado.aprox = 0; estado.otra = 0; NV.PilasNova.vacia(); }
   const resumen = () => ({ familias: familias.size, planos: estado.planos, aprox: estado.aprox, otraVariante: estado.otra });
 
   return { PRESUPUESTO: PR, op, Ks, planea, inicia, enemigo, nave, torreta, vacia, resumen, bytesReales };

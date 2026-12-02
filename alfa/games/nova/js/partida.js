@@ -239,7 +239,7 @@ function nvArranca() {
   NVP.raf = requestAnimationFrame(nvBucle);
   if (typeof nvTuto === 'function') nvTuto('mision');   // la primera misión explica los controles (no existe en el simulador)
 }
-function nvParar() { cancelAnimationFrame(NVP.raf); if (NVP.S && typeof nvGrafCierra === 'function') nvGrafCierra(); if (NVP.precocina) { NV.Precocina3d.vacia(); NVP.precocina = null; } if (typeof RENDIMIENTO !== 'undefined') { if (NVP.S && !NVP.S.rendEnviado) nvCierraRendimiento(NVP.S); else RENDIMIENTO.parar(); } NVP.S = null; }
+function nvParar() { cancelAnimationFrame(NVP.raf); if (NVP.S && typeof nvGrafCierra === 'function') nvGrafCierra(); NVP.precocina = null;   /* lo cocinado se queda para la siguiente misión (NV.Precocina3d); se suelta al pasar a 2D */ if (typeof RENDIMIENTO !== 'undefined') { if (NVP.S && !NVP.S.rendEnviado) nvCierraRendimiento(NVP.S); else RENDIMIENTO.parar(); } NVP.S = null; }
 
 // Simulación sin dibujar, para el bot de pruebas: devuelve cuando acaba la partida o pasan `max` segundos.
 function nvSimular(max, dt, bot) {

@@ -1,8 +1,8 @@
 {
- "build": 1645,
- "hash": "608bf17",
- "fecha": "2026-12-02T09:53:18Z",
- "mensaje": "Pop: el «Así se gana» de los duelos nuevos, con mini tableros y la barra de estrellas (tarea 486, Pepins)",
+ "build": 1646,
+ "hash": "1da6294",
+ "fecha": "2026-12-02T09:58:11Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-qu8otd",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.7",

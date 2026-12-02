@@ -1,8 +1,8 @@
 {
- "build": 1657,
- "hash": "935c8cc",
- "fecha": "2026-12-02T15:33:23Z",
- "mensaje": "Pop: la Torre se abre encima de la presentación y donde estás; flag historia-torre solo en alfa (SQL 229, tarea 514)",
+ "build": 1658,
+ "hash": "40b898c",
+ "fecha": "2026-12-02T15:53:08Z",
+ "mensaje": "Pop: tests de los pedidos de la Torre del CEO (tarea 514)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.7",

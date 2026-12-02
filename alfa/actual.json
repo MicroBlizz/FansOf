@@ -1,8 +1,8 @@
 {
- "build": 1644,
- "hash": "81fb559",
- "fecha": "2026-12-02T09:38:09Z",
- "mensaje": "Pop: tope de alto al bocadillo de Lola para que nunca llene la pantalla (tarea 508)",
+ "build": 1645,
+ "hash": "608bf17",
+ "fecha": "2026-12-02T09:53:18Z",
+ "mensaje": "Pop: el «Así se gana» de los duelos nuevos, con mini tableros y la barra de estrellas (tarea 486, Pepins)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.7",

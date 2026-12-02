@@ -44,16 +44,3 @@ function ppDcPintaBarra(c, barra, x, y) {
 }
 // la primera línea de la regla del duelo según su tipo (la segunda, «pierde quien haga pop en la última», es la de siempre: ppReglaDuelo)
 const PP_DC_REGLA = Object.freeze({ filas: 'Una sola fila por turno', tramo: 'Burbujas seguidas, en fila o en columna', cruz: 'Las que quieras, de una fila o columna' });
-// la tarjeta «Así se gana» de la cortinilla para cada regla nueva (la de filas es PP_CORT_PASOS, js/pintar-cortinilla.js)
-const PP_DC_PASOS = Object.freeze({
-  tramo: [
-    { texto: 'Desliza por burbujas seguidas de una fila o columna', color: '#ff8a2a', burbujas: ['b-menta-abajo', 'b-menta-abajo', 'b-menta-abajo'] },
-    { texto: 'Al soltar, le toca a tu rival', color: '#4aa8f0', burbujas: ['b-cielo-arriba', 'b-cielo-arriba', 'b-cielo-arriba'] },
-    { texto: 'Quien haga pop en la última, pierde', color: '#ff6eb5', burbujas: ['b-rosa-arriba'] },
-  ],
-  cruz: [
-    { texto: 'Haz pop en las que quieras de una fila o una columna', color: '#ff8a2a', burbujas: ['b-menta-abajo', 'b-menta-arriba', 'b-menta-abajo'] },
-    { texto: 'Pulsa ¡LISTO! y le toca a tu rival', color: '#4aa8f0', burbujas: ['b-cielo-arriba', 'b-cielo-arriba', 'b-cielo-arriba'] },
-    { texto: 'Quien haga pop en la última, pierde', color: '#ff6eb5', burbujas: ['b-rosa-arriba'] },
-  ],
-});

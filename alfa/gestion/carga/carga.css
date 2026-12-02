@@ -1,4 +1,4 @@
-/* Fans Of · /gestion · MEDIR LA CARGA: la página de elegir y el informe (lo medido se abre en otra pestaña). */
+/* Fans Of · /gestion · MEDIR LA CARGA: la página de elegir y el informe (lo medido se abre en esta misma pestaña y se vuelve aquí). */
 :root { --fondo: #2b1e47; --panel: #3b2a5e; --linea: #4a3a78; --texto: #f6efff; --suave: #c9bde6; --acento: #ffd34d; }
 html, body { margin: 0; background: var(--fondo); color: var(--texto); font: 15px/1.4 system-ui, sans-serif; }
 #cm { max-width: 720px; margin: 0 auto; padding: 16px; }

@@ -1,5 +1,5 @@
 // Fans Of · /gestion · MEDIR LA CARGA · la vista (adaptador; tarea 499 del tablero): rellena la lista de juegos con biblioteca/juegos.json,
-// lanza la medida con lo elegido (producción y/o alfa, la portada y un juego) en otra pestaña y deja el informe en texto con un botón para copiarlo. Recuerda lo elegido en este navegador. Guía: docs/guia/herramientas/medir-carga.md.
+// lanza la medida con lo elegido (producción y/o alfa, la portada y un juego) en esta misma pestaña y, al volver, deja el informe en texto con un botón para copiarlo. Recuerda lo elegido en este navegador. Guía: docs/guia/herramientas/medir-carga.md.
 'use strict';
 CARGA_MEDIDA.vista = (() => {
   const CLAVE = 'fansof-medir-carga';   // lo elegido la última vez (solo comodidad: sin él sale lo de siempre)
@@ -38,20 +38,26 @@ CARGA_MEDIDA.vista = (() => {
     return { entornos: CARGA_MEDIDA.ENTORNOS.filter(e => $('cm-' + e).checked), portada: $('cm-portada').checked, juego: sel.value, nombreJuego: sel.value ? sel.selectedOptions[0].textContent : '' };
   }
 
-  // Todo lo que va antes de abrir la pestaña es seguido (sin esperas): el navegador solo deja abrirla en el toque del botón
   async function medir() {
     const e = eleccion(); guarda(e);
     const paginas = CARGA_MEDIDA.direcciones({ ...e, raiz: CARGA_MEDIDA.raices(location.pathname, local()) });
     if (!paginas.length) { $('cm-aviso').textContent = 'Elige producción, alfa o las dos, y la portada, un juego o los dos.'; return; }
-    const w = CARGA_MEDIDA.medidor.abre();
-    if (!w) { $('cm-aviso').textContent = 'El navegador no deja abrir la pestaña de medir: permite las ventanas emergentes de fansof.games.'; return; }
-    $('cm-aviso').textContent = `Midiendo ${paginas.length} páginas en otra pestaña. No la toques: al acabar se cierra sola y el resultado sale aquí.`;
-    $('cm-medir').disabled = true;
-    const datos = await CARGA_MEDIDA.medidor.serie(w, paginas);
-    $('cm-medir').disabled = false; $('cm-aviso').textContent = '';
-    const informe = CARGA_MEDIDA.texto({ cuando: cuando(), aparato: aparato(), navegador: navigator.userAgent, resumenes: datos.map(CARGA_MEDIDA.resumen) });
-    $('cm-texto').textContent = informe; $('cm-resultados').hidden = false;
-    $('cm-resultados').scrollIntoView({ behavior: 'smooth' });
+    $('cm-medir').disabled = true; $('cm-aviso').textContent = 'Comprobando…';
+    let malas;
+    try { malas = await CARGA_MEDIDA.medidor.comprueba(paginas); } catch (err) {
+      console.warn('medir-carga: no se pudo comprobar', err); malas = [{ nombre: 'la comprobación', motivo: 'sin red' }];
+    }
+    $('cm-medir').disabled = false;
+    if (malas.length) { $('cm-aviso').textContent = 'No se puede medir: ' + malas.map(m => `${m.nombre} (${m.motivo})`).join('; ') + '.'; return; }
+    if (!CARGA_MEDIDA.medidor.empieza(paginas)) $('cm-aviso').textContent = 'Este navegador no deja guardar la medida (sessionStorage bloqueado).';
+  }
+
+  // Al volver de medir: el informe de lo apuntado
+  function enseña(fin) {
+    const informe = CARGA_MEDIDA.texto({ cuando: cuando(), aparato: aparato(), navegador: navigator.userAgent, resumenes: fin.datos.map(CARGA_MEDIDA.resumen) });
+    $('cm-texto').textContent = (fin.cortada ? `(La medida se cortó al llegar a ${fin.cortada}: sale solo lo medido hasta ahí.)\n\n` : '') + informe;
+    $('cm-resultados').hidden = false;
+    $('cm-resultados').scrollIntoView();
   }
 
   async function copiar() {
@@ -72,6 +78,8 @@ CARGA_MEDIDA.vista = (() => {
     rellenaJuegos(r.juego);
     $('cm-medir').addEventListener('click', medir);
     $('cm-copiar').addEventListener('click', copiar);
+    const fin = CARGA_MEDIDA.medidor.recoge();
+    if (fin) enseña(fin);
   }
 
   return Object.freeze({ arranca });

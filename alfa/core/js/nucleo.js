@@ -43,6 +43,10 @@ const NUCLEO = (() => {
     '<script>NUCLEO_PIEZAS.compruebaPieza(' + JSON.stringify(src) + ',' + intento + ')<\/script>');
   NUCLEO_PIEZAS.falloPieza = () => { falloPieza = true; };
   NUCLEO_PIEZAS.compruebaPieza = (src, intento) => { if (!falloPieza) return; falloPieza = false; if (intento < REINTENTOS_PIEZA) escribe(src, intento + 1); };
+  // MEDIR LA CARGA (tarea 499, ADR 271): en una pestaña que viene del medidor de /gestion/carga/ (su marca en sessionStorage) lo primero es la
+  // pieza que apunta esta carga y lleva a la página siguiente (con sus reglas). No van en COMUN: solo se piden con la marca. Sin la marca no se pide nada; sin sessionStorage (bloqueado), tampoco.
+  const midiendo = () => { try { return !!sessionStorage.getItem('fansof-medir-carga'); } catch (e) { return false; } };
+  if (midiendo()) ['js/sistema/medir-carga-reglas.js', 'js/sistema/medir-carga.js'].forEach(f => escribe(conV(CORE + f)));
   for (const src of ANTES) escribe(src);
   document.write('<script>NUCLEO_PIEZAS.montarPrimero()<\/script>');
   // LA SPLASH, lo primero (ADR 091): es la pantalla de carga de los juegos. Se pide aquí, antes que cualquier hoja o script, para que tape la página

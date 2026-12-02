@@ -321,5 +321,5 @@
     sel.innerHTML = '<option value="">Toda tarea</option><option value="sin">Sin tarea</option>' + tareas.map(t => `<option value="${t}">Tarea ${t}</option>`).join('');
     sel.value = quiero === 'sin' || tareas.some(t => String(t) === quiero) ? quiero : '';
   }
-  GESTION_NAV.seccion({ id: 'recursos', pan: 'pan-recursos', etiqueta: 'Recursos', orden: 8, grupo: 'tablero', cargar: () => cargar(false), enlace });
+  GESTION_NAV.seccion({ id: 'recursos', pan: 'pan-recursos', etiqueta: 'Recursos', orden: 8, grupo: 'produccion', cargar: () => cargar(false), enlace });
 })();

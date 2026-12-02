@@ -81,18 +81,21 @@ details { min-width: 0; }
 summary { cursor: pointer; color: var(--suave); }
 pre { margin: 8px 0 0; padding: 8px 10px; background: var(--bg); border: 1px solid var(--linea); border-radius: 5px; overflow-x: auto; font: 12px/1.45 var(--mono); }
 .vacio { background: var(--panel); border: 1px dashed var(--linea); border-radius: 6px; padding: 28px 16px; text-align: center; color: var(--suave); }
-.menu { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; border-bottom: 2px solid var(--linea); padding-bottom: 10px; }
-.menu button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border: 2px solid var(--acento); background: var(--panel); color: var(--texto); border-radius: 12px; font-weight: 700; }
-.menu button.activa { background: var(--acento); color: var(--acento-texto); border-color: var(--acento); }
-#tabs button { border: 2px solid var(--acento); border-radius: 10px; min-height: 40px; font-weight: 600; }
-#tabs button.activa { background: var(--ok-fondo); color: var(--ok); border-color: var(--ok); }
+.menu { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; border-bottom: 2px solid var(--linea); padding-bottom: 10px; }
+.menu button { --c: var(--acento); display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border: 2px solid var(--c); background: var(--panel); color: var(--texto); border-radius: 12px; font-weight: 700; }
+.menu button.activa { background: var(--c); color: #10202b; border-color: var(--c); }
+#tabs button { border: 2px solid var(--g, var(--acento)); border-radius: 10px; min-height: 44px; padding-inline: 14px; font-weight: 700; }
+#tabs button.activa { background: var(--g, var(--acento)); color: #10202b; border-color: var(--g, var(--acento)); }
+#tabs button { white-space: nowrap; }
+@media (max-width: 700px) { #tabs { flex-wrap: nowrap; overflow-x: auto; } #tabs button { flex: none; } .nav-juego { flex-basis: auto; white-space: nowrap; } }
 #tabs .nav-volver { border-color: #56ccf2; color: var(--texto); }
 .nav-juego { align-self: center; font-size: 17px; margin-inline: 6px; flex-basis: 100%; }
 @media (max-width: 700px) {
   #vista-panel { padding-bottom: 84px; }
   .menu { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; margin: 0; padding: 6px 4px calc(10px + env(safe-area-inset-bottom)); gap: 0; background: var(--panel); border-top: 1px solid var(--linea); border-bottom: 0; }
   .menu button { flex-direction: column; gap: 3px; min-height: 58px; border: 0; background: transparent; font-size: 12px; border-radius: 10px; }
-  .menu button.activa { background: transparent; color: var(--acento); }
+  .menu button.activa { background: transparent; color: var(--c); }
+  .menu button { color: var(--c); } .menu button.activa { color: var(--texto); box-shadow: inset 0 3px 0 var(--c); }
 }
 table.tabla { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13px; }
 table.tabla th, table.tabla td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--linea); white-space: nowrap; }
@@ -123,3 +126,23 @@ canvas.rf-esc { display: block; width: 100%; max-width: 360px; height: auto; bor
 /* lo que antes iba escrito en la propia etiqueta */
 label.en-linea { display: block; }
 input.ancho-libre { flex: 1 1 220px; width: auto; }
+
+/* Colores de cada grupo del menú (ADR de /gestión ordenada): el botón, sus pestañas y sus fichas usan el mismo color */
+.menu [data-g=tablero], #vista-panel[data-g=tablero] { --c: #facc15; --g: #facc15; }
+.menu [data-g=juegos], #vista-panel[data-g=juegos] { --c: #22c55e; --g: #22c55e; }
+.menu [data-g=produccion], #vista-panel[data-g=produccion] { --c: #38bdf8; --g: #38bdf8; }
+.menu [data-g=jugadores], #vista-panel[data-g=jugadores] { --c: #f472b6; --g: #f472b6; }
+.menu [data-g=ajustes], #vista-panel[data-g=ajustes] { --c: #fb923c; --g: #fb923c; }
+/* Fichas con número (fichas.js): lo pendiente de un vistazo, y tocar una filtra */
+.fichas { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 8px; }
+.ficha { display: grid; align-content: center; justify-items: center; gap: 0; min-height: 64px; padding: 6px 8px; border: 2px solid var(--g, var(--acento)); border-radius: 12px; background: var(--panel); color: var(--texto); font-weight: 600; }
+.ficha b { font-size: 22px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.ficha small { font-size: 13px; }
+.ficha.activa { background: var(--g, var(--acento)); color: #10202b; }
+/* Botones y desplegables de las pestañas: 44 px de alto y con color, no grises */
+#pan-votos .filtros button, #pan-votos .filtros select, #pan-cuentas .filtros button, #pan-cuentas .filtros select { min-height: 44px; border: 2px solid var(--g, var(--acento)); border-radius: 10px; }
+#pan-votos .filtros button.activa, #pan-cuentas .filtros button.activa { background: var(--g, var(--acento)); color: #10202b; }
+/* La ayuda larga de cada pestaña va plegada */
+details.ayuda { padding: 8px 14px; }
+details.ayuda > summary { color: var(--texto); font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+details.ayuda[open] > summary { margin-bottom: 6px; }

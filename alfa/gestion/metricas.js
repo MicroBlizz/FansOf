@@ -96,5 +96,5 @@ const GESTION_METRICAS = (() => {
       $('met-recargar').onclick = cargar;
     } catch (e) { cont.innerHTML = `<div class="caja aviso">${M.SIN_SQL.test(String(e.message)) ? 'Las métricas aún no están aplicadas en el servidor (servidor/109-gestion-metricas.sql).' : esc(textoError(e))}</div>`; }
   }
-  GESTION_NAV.seccion({ id: 'metricas', pan: 'pan-metricas', etiqueta: 'Métricas', orden: 1.5, cargar });
+  GESTION_NAV.seccion({ id: 'metricas', pan: 'pan-metricas', etiqueta: 'Métricas', orden: 3.5, cargar });
 })();

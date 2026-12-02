@@ -23,9 +23,10 @@ const PP_RAID_PELEA_ATAQUES = (() => {
     } else if (a.tipo === 'grito') {
       r.fx.tiembla(1.6);
       r.fx.flota(tr('¡GRRR!'), p.x, p.y - p.tam * 0.55, '#ff4a6a', 70);
+      play('wail');
       r.voces.ceo('furioso', true);
       ppVibra(60);
-    } else ppBoing(0.5);
+    } else { play('clank'); ppBoing(0.5); }
   }
   function avanza(r, ms, fase, p) {
     const s = de(r), a = PP_RAID_PELEA.ataque(ms, fase, cfg());

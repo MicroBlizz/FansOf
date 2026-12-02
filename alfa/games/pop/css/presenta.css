@@ -30,3 +30,4 @@
 .pp-pre-tarjeta.pp-pre-jefe b { color: #c27a00; }
 .pp-pre-toca { bottom: 30px; font-size: 28px; -webkit-text-stroke: 6px #7a4a8a; animation: pp-pre-parpadea 1.2s ease-in-out infinite; }
 @keyframes pp-pre-parpadea { 50% { opacity: 0.45; } }
+.pp-pre-truco { font-size: 22px; -webkit-text-stroke-width: 5px; }

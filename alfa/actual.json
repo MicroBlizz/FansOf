@@ -1,8 +1,8 @@
 {
- "build": 1659,
- "hash": "840f40a",
- "fecha": "2026-12-02T16:01:54Z",
- "mensaje": "Transición de la ficha: parte de la tarjeta que se toca (rejilla del catálogo, destacado), no de la escondida (tarea 517)",
+ "build": 1660,
+ "hash": "eed3a4c",
+ "fecha": "2026-12-02T20:09:27Z",
+ "mensaje": "Pop: el selector de las 10 regiones con pestañas, en alfa (tarea 152, nodo A8, ADR 275)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.7",

@@ -8,6 +8,13 @@
 // Lo guardado: SAVE.mundos (los ya presentados).
 'use strict';
 const ppPresentaVistos = () => PP_PRESENTA.vistos(SAVE.mundos, ppMundoActual());
+// «Vas por el mundo 3 de 10». Con el selector de regiones (alfa): «Región 2 · mundo 3 de 10» y, en el primer mundo de una región con truco, el truco
+function ppPresentaVa(m) {
+  const k = ppRegionesActivo() ? PP_SELECTOR.cartel(PP_REGIONES, m) : null;
+  if (!k) return tr('Vas por el mundo {n} de {total}', { n: m + 1, total: PP_MUNDOS.length });
+  const truco = k.truco && PP_TRUCOS[k.truco] ? `<br><span class="pp-pre-truco">${tr('Truco de la región: {truco}', { truco: tr(PP_TRUCOS[k.truco].nombre) })}</span>` : '';
+  return tr('Región {r} · mundo {n} de {total}', { r: k.region, n: k.indice, total: k.de }) + truco;
+}
 // la frase de Lola del nivel 1 del mundo (la misma que dirá al empezarlo)
 function ppPresentaNuevo(m) {
   const tuto = PP_TUTO['w' + (m + 1) + 'n1'];
@@ -20,14 +27,15 @@ function ppPresentaJefe(m) {
 }
 function ppPresentaTira(m) {
   const pend = (PP_P && PP_P.pendientes) || [];
-  return PP_PRESENTA.tira(m, PP_MUNDOS.length, pend).map(e => `<span class="pp-pre-${e}"></span>`).join('');
+  const fila = PP_PRESENTA.tira(m, PP_MUNDOS.length, pend);
+  return (ppRegionesActivo() ? PP_SELECTOR.deRegion(fila, m) : fila).map(e => `<span class="pp-pre-${e}"></span>`).join('');
 }
 function ppPresentaHtml(m) {
   const M = PP_MUNDOS[m], nuevo = ppPresentaNuevo(m), fondo = PP_IMG[M.fondo], vineta = ppHistoriaVineta(m);
   const nombre = tr(M.art === 'la' ? 'La {mundo}' : 'El {mundo}', { mundo: tr(M.nombre) });
   return `${fondo ? `<div class="pp-pre-fondo" style="background-image:url('${fondo.src}')"></div>` : ''}
     <div class="pp-pre-cab"><p class="pp-pre-n">${tr('MUNDO {n}', { n: m + 1 })}</p><h2>${nombre}</h2>
-    <div class="pp-pre-tira">${ppPresentaTira(m)}</div><p class="pp-pre-va">${tr('Vas por el mundo {n} de {total}', { n: m + 1, total: PP_MUNDOS.length })}</p></div>
+    <div class="pp-pre-tira">${ppPresentaTira(m)}</div><p class="pp-pre-va">${ppPresentaVa(m)}</p></div>
     <div class="pp-pre-lola${vineta ? ' pp-con-historia' : ''}">${ppIcono('sl-lola', 120, '#ff9ad0')}${vineta}</div>
     <div class="pp-pre-tarjetas">${nuevo ? `<div class="pp-pre-tarjeta">${ppIcono(M.icono || 'i-estrella', 60)}<div><b>${tr('LO NUEVO')}</b><span>${nuevo}</span></div></div>` : ''}${ppPresentaJefe(m)}</div>
     <p class="pp-pre-toca">${tr('Toca para empezar')}</p>`;

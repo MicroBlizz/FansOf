@@ -1,0 +1,33 @@
+// Fans of Pop · Inglés: el selector de regiones (tarea #152, js/pantalla-regiones.js) y el cartel de un mundo con su región.
+'use strict';
+IDIOMA.add({
+  "Mundos": "Worlds",
+  "Región {n} · {nombre}": "Region {n} · {nombre}",
+  "Los mundos de siempre": "The classic worlds",
+  "Truco de la región: {truco}": "Region trick: {truco}",
+  "Cerrado": "Locked",
+  "Aún no has llegado a este mundo.": "You haven't reached this world yet.",
+  "Esta región llega en una próxima actualización.": "This region is coming in a future update.",
+  "{nombre} llega en una próxima actualización.": "{nombre} is coming in a future update.",
+  "Más mundos, más reglas. ¡A por las estrellas!": "More worlds, more rules. Go get those stars!",
+  "Región {r} · mundo {n} de {total}": "Region {r} · world {n} of {total}",
+  "Dulce Hogar": "Sweet Home",
+  "Valle Arcoíris": "Rainbow Valley",
+  "Granja Feliz": "Happy Farm",
+  "Ciudad de Juguete": "Toy Town",
+  "Isla Tropical": "Tropical Island",
+  "País del Invierno": "Winter Land",
+  "Reino de los Cuentos": "Storybook Kingdom",
+  "Mercado del Mundo": "World Market",
+  "Parque de los Sueños": "Dream Park",
+  "Galaxia de Caramelo": "Candy Galaxy",
+  "Aspa": "X-Pop",
+  "Setos": "Hedges",
+  "Gemelas": "Twins",
+  "Gigante 2x2": "Giant 2x2",
+  "Dormilonas": "Sleepyheads",
+  "Espejo": "Mirror",
+  "Color del nivel": "Level color",
+  "Saltarina": "Jumper",
+  "Mezcla": "Mix"
+});

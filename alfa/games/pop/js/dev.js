@@ -24,31 +24,31 @@ const ppDevAcc = {   // las acciones que usan un botón y, a veces, un atajo
 function ppDevBotones(caja, filas, alTocar) {
   for (const fila of filas) {
     const d = document.createElement('div'); d.className = 'fila'; caja.append(d);
-    for (const [txt, f] of fila) d.append(Object.assign(document.createElement('button'), { textContent: txt, onclick: async () => { const aviso = await ppDevHaz(f)(); if (alTocar) alTocar(aviso); } }));
+    for (const [txt, f] of fila) d.append(Object.assign(document.createElement('button'), { textContent: tr(txt), onclick: async () => { const aviso = await ppDevHaz(f)(); if (alTocar) alTocar(aviso); } }));
   }
 }
-const UTILIDADES_JUEGO = [{ titulo: 'Dinero y vidas', resumen: () => `Perlas ${SAVE.perlas || 0} · Monedas ${SAVE.monedas} · Corazones ${ppVidas()}`,
+const UTILIDADES_JUEGO = [{ titulo: 'Dinero y vidas', resumen: () => `${tr('Perlas')} ${SAVE.perlas || 0} · ${tr('Monedas')} ${SAVE.monedas} · ${tr('Corazones')} ${ppVidas()}`,
   atajos: [ppDevAtajo('+1000 perlas', ppDevAcc.perlas(1000)), ppDevAtajo('Llenar corazones', ppDevAcc.corazones)],
   pinta(caja) {
     const estado = Object.assign(document.createElement('p'), { textContent: ppDevEstado(), style: 'margin:4px 0;color:#9fd4e6' });
     caja.append(estado);
-    const perlas = n => async () => { estado.textContent = 'Pidiendo las perlas…'; return ppDevPerlas(await PP_SRV.regala(n), n); };
+    const perlas = n => async () => { estado.textContent = tr('Pidiendo las perlas…'); return ppDevPerlas(await PP_SRV.regala(n), n); };
     ppDevBotones(caja, [
       [['+100 perlas', perlas(100)], ['+1000 perlas', perlas(1000)], ['+1000 monedas', () => { SAVE.monedas += 1000; }], ['+10000 monedas', () => { SAVE.monedas += 10000; }]],
       [['+5 de cada ayuda', () => { for (const k in PP_CFG.ayudas) ppDaAyuda(k, 5); }], ['Llenar corazones', ppDevAcc.corazones],
         ['Quitar corazones', () => { SAVE.vidas = 0; SAVE.vidaT = Date.now(); SAVE.infinitas = 0; }], ['Infinitos 1 h', () => ppDaInfinitas(60)]],
     ], aviso => { estado.textContent = (aviso ? aviso + ' · ' : '') + ppDevEstado(); });
-    caja.append(Object.assign(document.createElement('p'), { textContent: 'Perlas: con cuenta de probador y el monedero de Pop abierto las suma el servidor y son de verdad (como las del bloque «Probador»); si no, son de prueba y solo valen en este navegador.', style: 'margin:4px 0;color:#9fd4e6' }));
-  } }, { titulo: 'Tienda y ofertas', resumen: () => 'Compras de prueba: ' + (SAVE.devCompras ? 'SÍ' : 'NO'),
+    caja.append(Object.assign(document.createElement('p'), { textContent: tr('Perlas: con cuenta de probador y el monedero de Pop abierto las suma el servidor y son de verdad (como las del bloque «Probador»); si no, son de prueba y solo valen en este navegador.'), style: 'margin:4px 0;color:#9fd4e6' }));
+  } }, { titulo: 'Tienda y ofertas', resumen: () => tr('Compras de prueba:') + ' ' + (SAVE.devCompras ? tr('SÍ') : tr('NO')),
   pinta(caja) {
     const pinta = () => {
       caja.innerHTML = '';
-      ppDevBotones(caja, [[[(SAVE.devCompras ? '● ' : '') + 'Compras con euros DE PRUEBA', () => { SAVE.devCompras = !SAVE.devCompras; }],
+      ppDevBotones(caja, [[[(SAVE.devCompras ? '● ' : '') + tr('Compras con euros DE PRUEBA'), () => { SAVE.devCompras = !SAVE.devCompras; }],
         ['Volver a ver las ofertas', () => { SAVE.compras = {}; SAVE.vistoBienvenida = false; SAVE.atascoDia = ''; SAVE.regaloDia = ''; if (typeof PP_PASE_VISTO !== 'undefined') PP_PASE_VISTO.regalo = false; }],
         ['Hucha llena', () => { SAVE.hucha = PP_CFG.hucha.max; }]]], () => pinta());
     };
     pinta();
-  } }, { titulo: 'Pase y regalos', resumen: () => 'Pase premium: ' + (SAVE.pase && SAVE.pase.premium ? 'SÍ' : 'NO'),
+  } }, { titulo: 'Pase y regalos', resumen: () => tr('Pase premium:') + ' ' + (SAVE.pase && SAVE.pase.premium ? tr('SÍ') : tr('NO')),
   atajos: [ppDevAtajo('Pase +30', ppDevAcc.paseMas)],
   pinta(caja) {
     ppDevBotones(caja, [
@@ -57,14 +57,14 @@ const UTILIDADES_JUEGO = [{ titulo: 'Dinero y vidas', resumen: () => `Perlas ${S
       [['Regalo: pasa 1 día', () => ppDevRegalo(1)], ['Regalo: falto 1 día', () => ppDevRegalo(2)], ['Regalo: falto 2 días', () => ppDevRegalo(3)],
         ['Regalo: de cero', () => { SAVE.diasSeguidos = null; SAVE.regaloDia = ''; PP_PASE_VISTO.regalo = false; }], ['Amigos: te adelanta uno', ppAdelantoDev]],
     ]);
-  } }, { titulo: 'Mundos y compañeros', resumen: () => (SAVE.devCopiaCamino ? 'Hay copia del camino guardada' : ''),
+  } }, { titulo: 'Mundos y compañeros', resumen: () => (SAVE.devCopiaCamino ? tr('Hay copia del camino guardada') : ''),
   atajos: [ppDevAtajo('Abrir todos los mundos', ppDevAcc.mundos), ppDevAtajo('Compañeros al máximo', ppDevAcc.companeros)],
   pinta(caja) {
     const pinta = () => {
       caja.innerHTML = '';
       ppDevBotones(caja, [
         [['Abrir todos los mundos', ppDevAcc.mundos], ['Abrir todas las pesadillas', ppDevPesadillas]],   // Pepins, 26-11-2026
-        [[(SAVE.devCopiaCamino ? '● ' : '') + 'Ponerme en el jefe del Jardín', ppDevAlJefe], ['Devolver mi partida', ppDevDevuelve]],
+        [[(SAVE.devCopiaCamino ? '● ' : '') + tr('Ponerme en el jefe del Jardín'), ppDevAlJefe], ['Devolver mi partida', ppDevDevuelve]],
         [['Burbuja arcoíris: compañero nuevo', () => ppDevBurbuja(true)], ['Burbuja arcoíris: repetido', () => ppDevBurbuja(false)]],   // tarea #329: para probar el duelo por un escondido
         [['Todos los compañeros al máximo', ppDevAcc.companeros]],
       ], () => pinta());
@@ -73,9 +73,9 @@ const UTILIDADES_JUEGO = [{ titulo: 'Dinero y vidas', resumen: () => `Perlas ${S
   } }, { titulo: 'Feria del finde', pinta(caja) {
   // finge el día moviendo solo la hora que lee la pantalla (ppFeriaAhora en js/feria-pantalla.js); el dominio no se toca
   const estado = Object.assign(document.createElement('p'), { style: 'margin:4px 0;color:#9fd4e6' });
-  const pinta = () => { estado.textContent = `Hora de la feria: ${ppFeriaAhora().toLocaleString()} · tickets ${SAVE.feria && SAVE.feria.estado ? SAVE.feria.estado.tickets : '-'}`; };
+  const pinta = () => { estado.textContent = `${tr('Hora de la feria:')} ${ppFeriaAhora().toLocaleString()} · ${tr('tickets')} ${SAVE.feria && SAVE.feria.estado ? SAVE.feria.estado.tickets : '-'}`; };
   const d = document.createElement('div'); d.className = 'fila';
-  const boton = (txt, f) => d.append(Object.assign(document.createElement('button'), { textContent: txt, onclick: () => { f(); ppGuarda(); ppRefrescaTodo(); pinta(); if (PP_PANT.actual === 'mapa') ppFeriaAlLlegar(); } }));
+  const boton = (txt, f) => d.append(Object.assign(document.createElement('button'), { textContent: tr(txt), onclick: () => { f(); ppGuarda(); ppRefrescaTodo(); pinta(); if (PP_PANT.actual === 'mapa') ppFeriaAlLlegar(); } }));
   boton('Viernes', () => ppFeriaDevDia(0, 10));
   boton('Domingo 22:00', () => ppFeriaDevDia(2, 22));
   boton('Lunes', () => ppFeriaDevDia(3, 10));
@@ -87,9 +87,9 @@ const UTILIDADES_JUEGO = [{ titulo: 'Dinero y vidas', resumen: () => `Perlas ${S
 // la burbuja arcoíris sale en el próximo nivel normal con un compañero escondido que falta (o con un repetido); js/escondidos-juego.js
 function ppDevBurbuja(nuevo) {
   const tiene = ppCole().tiene, id = nuevo ? PP_ESC.ids().find(x => !(x in tiene)) : Object.keys(tiene)[0];
-  if (!id) return 'Ya tienes todos los escondidos';
+  if (!id) return tr('Ya tienes todos los escondidos');
   ppEscGuardado().pend = { sale: true, az: [0, 0.5, 0.5], dev: id };
-  return `En el próximo nivel normal (no tutorial ni duelo) sale ${id}`;
+  return `${tr('En el próximo nivel normal (no tutorial ni duelo) sale')} ${id}`;
 }
 // pone la hora de la feria en el día `dias` tras el viernes de este finde (o del siguiente, de lunes a jueves) a las `hora`:00
 function ppFeriaDevDia(dias, hora) {
@@ -97,7 +97,7 @@ function ppFeriaDevDia(dias, hora) {
   SAVE.devFeria = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + alViernes + dias, hora) - hoy;
 }
 // lo que dice el panel tras pedir perlas: de dónde han salido, o por qué no han llegado
-const ppDevPerlas = (r, n) => (!r.ok ? PROBADOR.texto(r.error) : `+${n} perlas ${r.prueba ? 'de prueba (solo en este navegador)' : 'de verdad (servidor)'}`);
+const ppDevPerlas = (r, n) => (!r.ok ? PROBADOR.texto(r.error) : `+${n} ${tr('perlas')} ${r.prueba ? tr('de prueba (solo en este navegador)') : tr('de verdad (servidor)')}`);
 // los botones «Regalo: …» del panel: mueven el día apuntado, cierran el panel y abren ya el regalo de hoy, para ver al momento qué toca
 // (Pepins, 25-11-2026, tarea 383: antes había que volver al camino o tocar el botón Regalo, y parecía que no hacía nada)
 function ppDevRegalo(n) {
@@ -106,36 +106,36 @@ function ppDevRegalo(n) {
   if (panel) panel.hidden = true;
   ppVentanaRegalo();
 }
-const ppDevEstado = () => `Perlas ${SAVE.perlas || 0} · Monedas ${SAVE.monedas} · Corazones ${ppVidas()} · Compras de prueba: ${SAVE.devCompras ? 'SÍ' : 'NO'}`;
+const ppDevEstado = () => `${tr('Perlas')} ${SAVE.perlas || 0} · ${tr('Monedas')} ${SAVE.monedas} · ${tr('Corazones')} ${ppVidas()} · ${tr('Compras de prueba:')} ${SAVE.devCompras ? tr('SÍ') : tr('NO')}`;
 // probar «ABRIR MUNDO 2» (tarea #95) sin perder el camino: guarda una copia (solo la primera vez) y deja el camino en el jefe del Jardín, sin fallos
 function ppDevAlJefe() {
-  if (PP_P && PP_P.T) return 'Sal antes del nivel';
+  if (PP_P && PP_P.T) return tr('Sal antes del nivel');
   if (!PP_P && !ppSigueCamino()) ppNuevaRuta();
   if (!SAVE.devCopiaCamino) { const { T, ...resto } = PP_P; SAVE.devCopiaCamino = JSON.parse(JSON.stringify(resto)); }
   const g = ppInicioMundo(1) - 1;
   PP_P.nivel = g; PP_P.pendientes = [];
   if (SAVE.fallos) delete SAVE.fallos[ppPrefijo(0) + g];
   ppGuardaCamino();
-  return 'Camino en el jefe del Jardín (copia guardada)';
+  return tr('Camino en el jefe del Jardín (copia guardada)');
 }
 // todos los niveles de pesadilla de todos los mundos, para jugar el que quieras (Pepins, 26-11-2026): la pesadilla se abre al ganar el
 // difícil entero (ppPesAbierta en js/partida.js), así que se dan por pasados el camino, los difíciles y las pesadillas. Lo ya avanzado
 // no baja
 function ppDevPesadillas() {
-  if (PP_P && PP_P.T) return 'Sal antes del nivel';
+  if (PP_P && PP_P.T) return tr('Sal antes del nivel');
   if (!PP_P && !ppSigueCamino()) ppNuevaRuta();
   PP_P.nivel = PP_TOTAL_NIVELES; PP_P.pendientes = []; PP_P.pes = PP_P.pes || {};
   PP_MUNDOS.forEach((M, m) => { PP_P.dif[m] = Math.max(PP_P.dif[m] || 0, M.niveles); PP_P.pes[m] = Math.max(PP_P.pes[m] || 0, M.niveles); });
   ppGuardaCamino();
-  return 'Todas las pesadillas abiertas';
+  return tr('Todas las pesadillas abiertas');
 }
 // vuelve el camino de la copia; las perlas y lo demás no se tocan
 function ppDevDevuelve() {
-  if (PP_P && PP_P.T) return 'Sal antes del nivel';
-  if (!SAVE.devCopiaCamino) return 'No hay copia guardada';
+  if (PP_P && PP_P.T) return tr('Sal antes del nivel');
+  if (!SAVE.devCopiaCamino) return tr('No hay copia guardada');
   SAVE.run = SAVE.devCopiaCamino; SAVE.devCopiaCamino = null;
   PP_P = null; ppSigueCamino();
-  return 'Partida devuelta';
+  return tr('Partida devuelta');
 }
 // tras tocar algo en el panel, que se vea ya: la barra de ayudas, los botones del camino y la portada
 function ppRefrescaTodo() { ppBarraAyudas(); ppPintaLateral(); if (PP_PANT.actual === 'titulo') ppIrA('titulo'); }

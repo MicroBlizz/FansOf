@@ -1,8 +1,8 @@
 {
- "build": 1650,
- "hash": "8a7c8af",
- "fecha": "2026-12-02T10:56:20Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-qu8otd",
+ "build": 1651,
+ "hash": "234e85e",
+ "fecha": "2026-12-02T11:50:46Z",
+ "mensaje": "Portada nueva: solo reescribe los botones de una tarjeta pequeña cuando cambian (tarea 510 del tablero)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.7",

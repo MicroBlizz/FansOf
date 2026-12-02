@@ -1,8 +1,8 @@
 {
- "build": 1660,
- "hash": "eed3a4c",
- "fecha": "2026-12-02T20:09:27Z",
- "mensaje": "Pop: el selector de las 10 regiones con pestañas, en alfa (tarea 152, nodo A8, ADR 275)",
+ "build": 1661,
+ "hash": "638d443",
+ "fecha": "2026-12-02T20:42:52Z",
+ "mensaje": "ADR 274: la lista de los cinco flags de las transiciones, para limpiarlos (tarea 517)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.7",

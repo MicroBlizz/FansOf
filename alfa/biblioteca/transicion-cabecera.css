@@ -1,0 +1,7 @@
+/* Fans Of · la cabecera se encoge al bajar (biblioteca/transicion-cabecera.js, tarea 517): menos relleno y el logo más pequeño. Solo con la clase menu-chico en <html>. */
+@media (prefers-reduced-motion: no-preference) {
+  nav.menu { transition: padding .25s cubic-bezier(.2, .8, .2, 1); }
+  nav.menu .pn-logo { transition: font-size .25s cubic-bezier(.2, .8, .2, 1); }
+}
+html.menu-chico nav.menu { padding-top: 3px; padding-bottom: 3px; }
+html.menu-chico nav.menu .pn-logo { font-size: 18px; }

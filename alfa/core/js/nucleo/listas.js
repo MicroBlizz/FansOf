@@ -30,6 +30,7 @@
     'js/sistema/economia.js',      // el oro, las gemas y las entradas pasan siempre por ECO
     'js/sistema/puerta-adultos.js',   // la pregunta para adultos antes de pagar con dinero real (tarea #178, ADR 166); antes de monedas.js
     'js/sistema/monedas.js',       // las dos monedas de todo juego, ganada y comprada (nombres, iconos, ratio y el puente ganada → comprada; PLAN-MONEDAS.md)
+    'js/sistema/desarrollo-grupos.js', // la pestaña «Este juego» del panel DEV en grupos plegables, con atajos y buscador (DEV_GRUPOS, tarea 503)
     'js/sistema/probador.js',     // la cuenta de probador (rol alfa, ADR 146): comprar sin pagar, sumarse moneda y resetear la cuenta (PROBADOR); antes de cuenta.js
     'js/sistema/probador-partida.js',   // qué queda de la partida de core al resetear una cuenta de probador (PROBADOR_PARTIDA) y su gancho
     'js/cuenta/invitado-prueba.js', // el interruptor «Ver como invitado» del panel DEV (ADR 227); antes de cuenta.js
@@ -93,6 +94,7 @@
     'js/sistema/ligero.js',        // SAVE_KEY y, si el juego no las tiene, la ventana de confirmación y el aviso
     'js/sistema/puerta-adultos.js',   // la pregunta para adultos antes de pagar con dinero real (tarea #178, ADR 166); antes de monedas.js
     'js/sistema/monedas.js',       // las dos monedas (el juego pone AJUSTES.monedas.leer/escribir)
+    'js/sistema/desarrollo-grupos.js', // la pestaña «Este juego» del panel DEV en grupos plegables, con atajos y buscador (DEV_GRUPOS, tarea 503)
     'js/sistema/probador.js',      // la cuenta de probador (rol alfa, ADR 146): comprar sin pagar, sumarse moneda y resetear la cuenta (PROBADOR); antes de cuenta.js
     'js/cuenta/invitado-prueba.js', // el interruptor «Ver como invitado» del panel DEV (ADR 227); antes de cuenta.js
     'js/cuenta/dominio/eleccion.js', // la ventana «¿QUÉ PARTIDA QUIERES?»: comparar partidas y recordar lo elegido (tarea 408); antes de cuenta.js

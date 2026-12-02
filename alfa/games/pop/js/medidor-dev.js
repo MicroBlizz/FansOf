@@ -3,7 +3,7 @@
 // contador de fps cuál hace caer los fps en ese aparato. Lo quitado vuelve al apagar el medidor o al recargar.
 'use strict';
 const PP_MEDIDOR_NOMBRES = Object.freeze({ fondo: 'Fondo y flotantes', bandeja: 'Bandeja', burbujas: 'Burbujas y caritas', arcoiris: 'Burbuja arcoíris', marcador: 'Marcador y equipo', efectos: 'Partículas y ataques', cortinilla: 'Cortinilla de jefe' });
-UTILIDADES_JUEGO.push({ titulo: 'Fans of Pop: medidor por partes', pinta(caja) {
+UTILIDADES_JUEGO.push({ titulo: 'Medidor por partes', pinta(caja) {
   const el = (tag, props = {}) => Object.assign(document.createElement(tag), props), M = PP_MEDIDOR;
   caja.append(el('p', { textContent: 'Juega el nivel, el duelo o la memoria que va mal con el medidor encendido. Los ms son lo que tarda el JS de cada parte; lo que cuesta en la gráfica no sale ahí: quita partes y mira cuánto suben los fps en el contador.', style: 'margin:4px 0;color:#9fd4e6' }));
   const fila = el('div', { className: 'fila' }), tabla = el('div', { style: 'font:12px/1.5 monospace' });

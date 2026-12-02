@@ -8,8 +8,8 @@
 // si hace falta, una frase de `ayuda`. Las de un juego van siempre en «Este juego». reparte() es pura y se prueba en Node (tests/core/desarrollo-pestanas.test.mjs).
 'use strict';
 (() => {
-  const PESTANAS = [{ id: 'probar', titulo: 'Probar', tono: '#f5b14c' }, { id: 'textos', titulo: 'Textos', tono: '#5eead4' }, { id: 'pantalla', titulo: 'Pantalla', tono: '#7dd3fc' },
-    { id: 'juego', titulo: 'Este juego', tono: '#86efac' }, { id: 'avanzado', titulo: 'Avanzado', tono: '#fca5a5' }];
+  const PESTANAS = [{ id: 'juego', titulo: 'Este juego', tono: '#86efac' }, { id: 'probar', titulo: 'Probar', tono: '#f5b14c' }, { id: 'textos', titulo: 'Textos', tono: '#5eead4' },
+    { id: 'pantalla', titulo: 'Pantalla', tono: '#7dd3fc' }, { id: 'avanzado', titulo: 'Avanzado', tono: '#fca5a5' }];
   // las utilidades de cada pestaña (en la release se quitan las de solo desarrollo); una pestaña sin utilidades no sale. Sin `tab` válido, va a «Este juego»
   const reparte = (utilidades, enRelease) => PESTANAS.map(p => Object.assign({}, p, { utilidades: utilidades.filter(u => !(enRelease && u.soloDesarrollo) && (PESTANAS.some(q => q.id === u.tab) ? u.tab : 'juego') === p.id) })).filter(p => p.utilidades.length);
   if (typeof document === 'undefined') { if (typeof module !== 'undefined') module.exports = { PESTANAS, reparte }; return; }
@@ -202,12 +202,13 @@
   };
   for (const g of grupos) {
     const b = boton(tr(g.titulo), () => ver(g.id), { className: 'tab' }); b.dataset.tab = g.id; b.style.setProperty('--tono', g.tono); tabs.append(b);
-    const cuerpo = cuerpos[g.id] = el('div');
+    const cuerpo = cuerpos[g.id] = el('div'), entradas = [];
     for (const u of g.utilidades) {
-      const sec = el('div', { className: 'sec' }, el('h3', { textContent: u.propia ? u.titulo : tr(u.titulo) })); if (u.ayuda) sec.append(el('p', { textContent: tr(u.ayuda) }));
-      const c = el('div'); sec.append(c); cuerpo.append(sec);
+      const sec = el('div', { className: 'sec' }, el('h3', { textContent: tr(u.titulo) })); if (u.ayuda) sec.append(el('p', { textContent: tr(u.ayuda) }));
+      const c = el('div'); sec.append(c); cuerpo.append(sec); entradas.push({ u, sec, c });
       try { u.pinta(c); } catch (e) { c.textContent = 'Error: ' + e.message; }
     }
+    if (g.id === 'juego' && typeof DEV_GRUPOS !== 'undefined') DEV_GRUPOS.convierte({ cuerpo, entradas, tr, aviso });   // «Este juego»: grupos plegables, atajos y buscador (desarrollo-grupos.js)
     caja.append(cuerpo);
   }
   if (!grupos.length) return;   // nada que enseñar: sin botón

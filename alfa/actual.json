@@ -1,8 +1,8 @@
 {
- "build": 1640,
- "hash": "edb253e",
- "fecha": "2026-12-02T08:36:58Z",
- "mensaje": "Release 02-12 (2): versiones y notas de todos los juegos (core: panel DEV)",
+ "build": 1641,
+ "hash": "2bd40e5",
+ "fecha": "2026-12-02T08:41:46Z",
+ "mensaje": "Merge pull request #164 from MicroBlizz/claude/project-thread-vqquxn",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.7",

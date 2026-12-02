@@ -1,6 +1,12 @@
 // Fans Of · Inglés del panel DEV (core/js/sistema/desarrollo.js): sus pestañas, bloques, ayudas y botones.
 'use strict';
 IDIOMA.add({
+  "Atajos": "Shortcuts",
+  "Buscar un botón…": "Find a button…",
+  "Nada coincide con lo buscado.": "Nothing matches your search.",
+  "1 botón": "1 button",
+  "{n} botones": "{n} buttons",
+  "Ha fallado:": "It failed:",
   "Este juego": "This game",
   "Qué juego y qué versión es, para copiarlo en un reporte.": "Which game and version this is, to copy into a report.",
   "Juego": "Game",

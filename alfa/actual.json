@@ -1,8 +1,8 @@
 {
- "build": 1654,
- "hash": "c8269ac",
- "fecha": "2026-12-02T13:03:35Z",
- "mensaje": "Pop 100 mundos, A4: tabla de trucos, formas 7x7 y dificultad por región (tarea 152 del tablero)",
+ "build": 1655,
+ "hash": "15a79e2",
+ "fecha": "2026-12-02T13:38:29Z",
+ "mensaje": "Pop 100 mundos, A5 y A6: burbuja aspa y tablero 7x7 más grande (tarea 152 del tablero)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.7",

@@ -19,11 +19,12 @@ const PP_MUNDOS = ppCierraRegiones();
 // una CONCHA (al tocarla solo se revienta ella). `esp`: 0 normal, 1 hielo, 2 concha (sin `esp`, el pop-it puro de siempre)
 // 3 cohete (su cruz, como una normal; al reventar levanta su fila: js/cohetes.js, tarea 349), 4 burbujeante (un cuadrado de 3x3) y
 // 5 pétalo (su columna entera), mundos 7 a 10. Las de hielo solo las revienta un toque suyo, también con estos.
-const PP_ESP = { hielo: 1, concha: 2, cohete: 3, burbujas: 4, petalo: 5 };
+const PP_ESP = { hielo: 1, concha: 2, cohete: 3, burbujas: 4, petalo: 5, aspa: 6 };   // 6 aspa (región 2): sus 4 esquinas, ppAspa en js/regiones/trucos.js
 function ppEfecto(n, mask, esp, t) {
   if (esp && esp[t] === 2) return [t];
   let v;
-  if (esp && esp[t] >= 4) {
+  if (esp && esp[t] === PP_ESP.aspa) v = ppAspa(n, mask, t);   // antes del `>= 4`: el aspa es 6 y esa rama es de pétalo y burbujeante
+  else if (esp && esp[t] >= 4) {
     const x0 = t % n, y0 = (t - x0) / n, e = esp[t]; v = [];
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
       const dentro = e === 5 ? x === x0 : Math.abs(x - x0) <= 1 && Math.abs(y - y0) <= 1;
@@ -160,7 +161,7 @@ function ppConstruye(g, intento, dif = false, forzada = null, conEquipo = false)
   if (l === 1 && !dif && M.nueva) pon(M.nueva, 2);
   else if (l === 1 && !dif && m === 1) pon('doble', 2);
   else for (const [tipo, [d0, d1]] of Object.entries(M.esp)) pon(tipo, Math.round(total * (d0 + extra + (d1 - d0) * (l / M.niveles))));
-  ppAplicaTruco(ppTrucoDeMundo(m), { n, mk, need, esp });   // el truco de la región (js/regiones/trucos.js; los sin programar no hacen nada)
+  ppAplicaTruco(ppTrucoDeMundo(m), { n, mk, need, esp, mr: ppMundoEnRegion(m), l, niveles: M.niveles, az });   // el truco de la región (js/regiones/trucos.js; los sin programar no hacen nada)
   const hayEsp = esp.some(v => v);
   const espArg = hayEsp ? esp : null;
   const opt = ppOptimo(n, mk, need, 80000, espArg);

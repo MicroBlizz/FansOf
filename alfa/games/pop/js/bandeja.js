@@ -143,8 +143,19 @@ function ppEspecial(c, cx, cy, r, i, T, t) {
   else if (e === 3) ppIconoEsp(c, 'i-cohete', cx, y, r * 1.15, '#ff9ccf');     // cohete: su fila
   else if (e === 4) ppIconoEsp(c, 'i-burbujas', cx, y, r * 1.15, '#bfe9ff');   // burbujeante: un 3x3
   else if (e === 5) ppIconoEsp(c, 'i-petalo', cx, y, r * 1.15, '#ffc4e6');     // pétalo: su columna
+  else if (e === 6) ppDibujaAspa(c, cx, y, r);                                 // aspa (región 2): sus cuatro esquinas, dibujada por código
   if (T.up[i] === 3) ppIconoEsp(c, 'i-cereza', cx, y - r * 0.55, r * 0.75, '#ff4a6a');
   c.restore();
+}
+// el aspa (arte de repuesto por código, hasta que Yoshi la dibuje): una equis blanca con borde, con una chispa de color en cada punta
+function ppDibujaAspa(c, x, y, r) {
+  const d = r * 0.42;
+  c.lineCap = 'round';
+  for (const [ancho, color] of [[r * 0.34, '#4a2b2f'], [r * 0.2, '#ffffff']]) {
+    c.lineWidth = ancho; c.strokeStyle = color; c.beginPath();
+    c.moveTo(x - d, y - d); c.lineTo(x + d, y + d); c.moveTo(x + d, y - d); c.lineTo(x - d, y + d); c.stroke();
+  }
+  [['#ff6f91', -1, -1], ['#f7c531', 1, -1], ['#3fc79a', -1, 1], ['#45a9f0', 1, 1]].forEach(([col, sx, sy]) => { c.fillStyle = col; c.beginPath(); c.arc(x + sx * d, y + sy * d, r * 0.11, 0, Math.PI * 2); c.fill(); });
 }
 function ppIconoEsp(c, k, x, y, s, col) {
   if (PP_IMG[k]) { ppDibujaEn(c, k, x, y, s, true); return; }

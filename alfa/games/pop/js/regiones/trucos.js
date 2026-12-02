@@ -4,9 +4,10 @@
 // También: el número de un mundo dentro de su región y las formas propias de cada mundo. Lógica pura: sin azar, reloj ni guardado.
 'use strict';
 // id del truco → { nombre, aplica }. `aplica(tablero)` recibe { n, mk, need, esp } (lado, burbujas, golpes y tipo especial de cada casilla)
-// y los cambia en el sitio; `null` = truco aún sin programar (el generador no hace nada)
+// y los cambia en el sitio, más `mr` (mundo dentro de su región, 0 a 9), `l`, `niveles` (nivel del mundo y cuántos tiene) y `az` (el azar
+// del nivel); `null` = truco aún sin programar (el generador no hace nada)
 const PP_TRUCOS = {
-  aspa: { nombre: 'Aspa', aplica: null },
+  aspa: { nombre: 'Aspa', aplica: t => ppPonAspas(t) },
   setos: { nombre: 'Setos', aplica: null },
   gemelas: { nombre: 'Gemelas', aplica: null },
   gigante: { nombre: 'Gigante 2x2', aplica: null },
@@ -16,6 +17,28 @@ const PP_TRUCOS = {
   saltarina: { nombre: 'Saltarina', aplica: null },
   mezcla: { nombre: 'Mezcla', aplica: null },
 };
+// --- el truco ASPA (región 2, tarea #152 nodo A5): una burbuja que al tocarla hace pop con sus 4 ESQUINAS, no con las de los lados ---
+// su tipo de burbuja es PP_ESP.aspa (js/niveles.js, que se carga después: solo se lee al llamar)
+function ppAspa(n, mask, t) {
+  const x0 = t % n, y0 = (t - x0) / n, v = [t];
+  for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    const x = x0 + dx, y = y0 + dy;
+    if (x >= 0 && y >= 0 && x < n && y < n && mask[y * n + x]) v.push(y * n + x);
+  }
+  return v;
+}
+// cuántas aspas lleva un nivel (tabla de «Cuántas salen»): mundo 1 de la región, 1 o 2; mundos 2 a 5, hasta 4; mundos 6 a 9, hasta un cuarto
+// del tablero; el jefazo (mundo 10), hasta un tercio. `prog` (0 a 1): cuánto ha avanzado el mundo, para que empiecen con cuentagotas
+function ppAspasCuantas(mr, total, prog) {
+  const tope = mr === 0 ? 2 : mr < 5 ? 4 : Math.max(2, Math.floor(total / (mr === 9 ? 3 : 4)));
+  return Math.min(total, tope, Math.max(1, Math.round(1 + (tope - 1) * prog)));
+}
+// pone las aspas en burbujas normales (sin tipo de toque): pueden ser dobles o triples, como dice la tabla de mezclas
+function ppPonAspas({ n, mk, need, esp, mr, l, niveles, az }) {
+  const libres = [...Array(n * n).keys()].filter(i => mk[i] && !esp[i]).sort(() => az() - 0.5);
+  const cuantas = ppAspasCuantas(mr, libres.length, niveles > 1 ? (l - 1) / (niveles - 1) : 0);
+  for (const i of libres.slice(0, cuantas)) esp[i] = PP_ESP.aspa;
+}
 // el truco de la región de un mundo (0-indexado): el id, o null si no tiene (región 1 o mundo sin región)
 function ppTrucoDeMundo(m) {
   const r = ppRegionDeMundo(m);

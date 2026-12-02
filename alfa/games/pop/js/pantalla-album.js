@@ -139,7 +139,7 @@ function ppAlbFichaFalta(t, id, c) {
   t.appendChild(ppPfEl('p', 'pp-cm-via', `${ppEsc(tr(PP_ALB_MOMENTO[c.momento]))} ${ppEsc(tr('A veces sale en una burbuja arcoíris. ¡Tócala antes que las demás y gánale un duelo!'))}`));
 }
 function ppAlbHabilidad(id) {
-  const h = PP_COMP.HAB[PP_COMP.INFO[id].hab];
+  const h = ppHabDe(id);
   return ppPfEl('div', 'pp-cm-hab', `<b>${ppEsc(tr(h.nombre))}</b> · <span class="pp-cm-modo-t pp-cm-m${h.modo}">${tr(PP_ALB_MODOS[h.modo])}</span><br>${ppEsc(tr(h.texto))}${h.estrellas ? `<br><small>${ppEsc(tr(h.estrellas))}</small>` : ''}`);
 }
 // cómo se consigue, ya traducido (el nombre de la página o del mundo va por su lado en tr())

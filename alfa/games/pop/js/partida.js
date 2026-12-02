@@ -35,7 +35,7 @@ const ppEquipoNivel = d => (d && d.practica ? [] : ppEquipoDe(ppModoDeNivel(d)))
 // lo del equipo que cuenta al crear el tablero del nivel `d` (`equipo`: los del camino, que no salen atrapados)
 function ppFx(d) {
   const fx = { pista: 0, equipo: ppEquipoNivel(d) };
-  for (const id of ppEquipoNivel(d)) if (ppFxDe(id).pista) fx.pista += ppFxDe(id).pista;
+  if (!ppPulsarActivo(d)) for (const id of ppEquipoNivel(d)) if (ppFxDe(id).pista) fx.pista += ppFxDe(id).pista;   // con `nueva-dificultad`, Lola marca al tocarla
   // atrapados: los de rescate que aún no tienes (tarea #142); en el hueco de copia, uno que ya tienes (PP_RESCATES)
   fx.atrapables = PP_COLE.atrapables(ppCole());
   fx.copia = PP_COLE.deCofre(ppCole(), ppAzar(7919 + d.g)) || null;
@@ -61,6 +61,8 @@ function ppEntraEn(d, titulo) {
   const dif = d.dif;
   ppCortCancela();
   PP_P.tipo = d.jefe ? 'jefe' : 'sala';
+  PP_P.carga = PP_SALTOS.alEmpezar();   // la barra rosa de los amigos que saltan empieza vacía en cada nivel (tarea 494)
+  PP_P.pulsar = PP_PULSAR.alEmpezar();   // flag `nueva-dificultad`: el estado de cada amigo en este nivel (js/pulsar.js)
   // en PESADILLA los amigos descansan (Daniel, 31-10-2026: «con los ayudantes es muy fácil»): ni pista de Lola, ni saltos, ni toques extra
   const T = PP_P.T = ppNuevoTablero(d, d.lo ? { pista: 0, equipo: ppEquipoNivel(d) } : ppFx(d));
   T.titulo = titulo;
@@ -68,6 +70,7 @@ function ppEntraEn(d, titulo) {
   if (d.nim) ppNimEmpieza(T);   // nivel difícil o jefe: duelo por turnos contra el rival del mundo (js/nimnivel.js)
   else ppMargenAlEmpezar(T, d);
   ppHabEntraNivel(T, d);   // lo que hacen al empezar los compañeros de Niveles y de Pesadilla (js/habilidades-*.js)
+  if (ppPulsarActivo(d)) T.marcas = null;   // con el flag `nueva-dificultad`, Lola no marca sola ni de más: marca al tocarla
   PP_AYUDA.modo = null;
   const manita = !dif && !d.nim && d.mundo === 0 && d.l <= 2;   // en los dos primeros niveles la manita señala qué tocar
   if (manita) { T.mano = true; T.pista = [...T.sol][0]; }
@@ -84,7 +87,7 @@ const ppTituloNivel = (d, g, dif) => (d.jefe ? tr('¡Nivel jefe!') : tr('Nivel {
 // la racha, nunca por encima del tope de hoy (una partida vieja puede guardar 3 de cuando el tope era 3: tarea #353)
 const ppRachaToques = () => Math.min(SAVE.racha || 0, PP_CFG.racha.max);
 function ppMargenAlEmpezar(T, d) {
-  const extra = ppRachaToques() + (ppEnEquipo('nubecita') ? ppFxDe('nubecita').extra : 0);
+  const extra = ppRachaToques() + (ppEnEquipo('nubecita') && !ppPulsarActivo(d) ? ppFxDe('nubecita').extra : 0);   // con `nueva-dificultad`, Nubecita se toca
   if (extra && !d.tutorial && !d.lo) { T.limite += extra; T.extra = extra; }
 }
 // un nivel con duelo abre con su cortinilla (ADR 098): el nivel espera a que se pulse su botón ¡A JUGAR! (ADR 100)
@@ -152,14 +155,15 @@ function ppToque(i) {
 // sin toques: ya no se puede tocar, pero se espera a los amigos que estén saltando (pueden acabarlo ellos); luego se ofrece
 // seguir (anuncio o perlas, js/tienda.js) o rendirse y perder el corazón. Antes, Al rescate da sus toques (una vez por nivel)
 function ppMiraSinToques(T) {
-  if (T.toques < T.limite || T.gratis !== 0 || ppHabRescata(T)) return;
+  if (T.toques < T.limite || T.gratis !== 0 || ppHabRescata(T) || ppPulsarSalva(T)) return;
   // si mientras tanto el salto de un amigo te da un toque gratis (Horas extra con un combo, tarea 396), se sigue jugando
   T.parado = true; setTimeout(() => { if (!PP_P || PP_P.T !== T || T.hecho) return; if (T.gratis > 0) T.parado = false; else ppSinToquesOSeguir(T); }, 800);
 }
 // la manita de los primeros niveles pasa a la siguiente de la solución
 function ppManitaSigue(T) { if (T.mano) { const s = [...T.sol]; T.pista = s.length ? s[0] : null; } }
-// los combos: Horas extra (el siguiente toque gratis) y el Chivatazo de Lola (una de la solución)
+// los combos: Horas extra (el siguiente toque gratis) y el Chivatazo de Lola (una de la solución); con `nueva-dificultad`, solo los dejan listos
 function ppCombosEquipo(T) {
+  if (ppPulsarActivo(T.d)) { ppPulsarCombo(T); return; }
   const becario = ppFxDe('becario'), lola = ppFxDe('lola');
   if (ppEnEquipo('becario') && T.combo % becario.combo === 0) { T.gratis += becario.gratis; ppFxHabilidad('becario'); PP_ATAQUE_FX.luce('becario'); ppFlota(tr('Siguiente toque gratis'), 270, 275, '#3a8ee6'); play('ppPista'); }
   if (ppEnEquipo('lola') && T.combo % lola.combo === 0 && T.pista === null) { ppPista(T); if (T.pista !== null) { PP_FX.pista = 0.6; ppFxHabilidad('lola'); PP_ATAQUE_FX.luce('lola'); play('ppPista'); } }
@@ -177,12 +181,14 @@ function ppComboAmigo(T, r, i = -1) {
 const ppComboExplica = d => !d.nim && (d.mundo > 0 || d.l > 3);
 const ppTutoCombo = T => ppTutorial(ppComboExplica(T.d) ? 'combos' : 'combo');
 // el premio gordo de la Caja de botín: un toque de 4 da +1 toque; uno de 5, +1 corazón (si falta alguno y hoy no ha dado ya 3: tarea #236)
-// (con estrellas, el corazón desde 4 pops y uno más al día: js/coleccion.js, tarea #294)
+// (con estrellas, el corazón desde 4 pops y uno más al día: js/coleccion.js, tarea #294). Con la nueva dificultad (js/dificultad.js) ya no da toques
 function ppPremioGordo(T, r) {
-  const fx = ppFxDe('cofre'), da = PP_HAB.premio(r.pops.length, PP_CFG.cofrePops, fx.premioAntes);
+  const fx = ppFxDe('cofre'), sinToques = ppNuevaDificultad(), da = PP_HAB.premio(r.pops.length, PP_CFG.cofrePops, fx.premioAntes, sinToques);
   if (!ppEnEquipo('cofre') || !da || T.lo) return;
-  ppFxHabilidad('cofre'); play('ppPremio');
   const vida = da === 'vida' && ppCofreDaVida(PP_HAB.extra(fx.premio));
+  if (sinToques && !vida) return;   // sin corazón que dar (llenos o tope de hoy), el Cofre armado no se gasta
+  if (ppPulsarActivo(T.d) && !ppPulsarPremio('cofre', da)) return;   // con la nueva dificultad, solo si lo tocaste antes
+  ppFxHabilidad('cofre'); play('ppPremio');
   PP_ATAQUE_FX.luce('cofre', vida ? 'corazones' : 'toques');   // solo se ve: a los corazones o a los toques (js/ataques-fx.js)
   if (vida) { SAVE.cofreHoy++; ppSumaVida(1); ppFxCura(1); ppFlota(tr('¡PREMIO DOBLE!'), 270, 275, '#ff8a2a'); }
   else { T.limite++; ppFlota(ppTextoMasToque(PP_SLIMES.cofre.nombre), 270, 275, '#ff8a2a'); }   // con su motivo (tarea #182)
@@ -200,10 +206,13 @@ function ppTrasToque(T, i, r) {
   ppAvisoPocosToques(T, r);   // «¡Quedan 3 toques!» al llegar a pocos (js/marcador.js, tarea 443)
   // los que saltan se cargan con cada burbuja reventada (también las que revientan otros amigos: hay reacciones en cadena)
   if (T.lo) return;   // en pesadilla los amigos no saltan
+  const pulsa = ppPulsarActivo(T.d);
   ppEquipoNivel(T.d).forEach((id, k) => {
     const fx = ppFxDe(id); if (!fx.salta) return;
-    PP_P.carga[id] = (PP_P.carga[id] || 0) + r.pops.length;
-    if (PP_P.carga[id] >= fx.salta) { PP_P.carga[id] -= fx.salta; ppSaltaSlime(id, k, fx.golpes); }
+    if (pulsa) { ppPulsarCarga(id, r.pops.length, fx); return; }   // flag `nueva-dificultad`: se llena y queda listo, no salta solo
+    const s = PP_SALTOS.suma(PP_P.carga[id], r.pops.length, fx.salta);   // js/saltos-reglas.js
+    PP_P.carga[id] = s.carga;
+    if (s.salta) ppSaltaSlime(id, k, fx.golpes);
   });
 }
 // un amigo salta desde su hueco del equipo y revienta gratis burbujas de la solución

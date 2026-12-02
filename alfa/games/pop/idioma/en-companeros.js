@@ -99,10 +99,12 @@ IDIOMA.add({
   "Ola": "Wave",
   "Salta antes a las burbujeantes.": "Jumps to fizzy bubbles first.",
   "Horas extra": "Overtime",
+  "Con un COMBO x5, el siguiente toque no cuenta.": "With a x5 COMBO, your next tap is free.",
   "Con un COMBO x3, el siguiente toque no cuenta.": "With a x3 COMBO, your next tap is free.",
   "Chivatazo": "Snitch",
   "Con un COMBO x2 te marca una burbuja buena.": "With a x2 COMBO it marks a good bubble.",
   "Premio doble": "Double prize",
+  "Con 5 pops en un toque, +1 corazón (máximo 3 veces al día).": "With 5 pops in one tap, +1 heart (up to 3 times a day).",
   "Con 4 pops en un toque, +1 toque. Con 5, +1 corazón (máximo 3 veces al día).": "With 4 pops in one tap, +1 tap. With 5, +1 heart (up to 3 times a day).",
   "+1 toque extra al empezar el nivel.": "+1 extra tap when the level starts.",
   "Fortuna": "Fortune",
@@ -187,5 +189,15 @@ IDIOMA.add({
   "¡Has ganado el duelo!": "You won the duel!",
   "{n} sigue aquí. Si te vas al camino, se va.": "{n} is still here. If you go back to the path, it leaves.",
   "REINTENTAR": "TRY AGAIN", "CONSEGUIR CORAZONES": "GET HEARTS", "Dejarlo ir": "Let it go", "Volver": "Back",
-  "Si sales, pierdes un corazón y al compañero.": "If you leave, you lose a heart and the buddy."
+  "Si sales, pierdes un corazón y al compañero.": "If you leave, you lose a heart and the buddy.",
+  // los compañeros que se activan al tocarlos (flag `nueva-dificultad`, js/pulsar.js y js/pulsar-reglas.js; tarea 494)
+  "¡TÓCAME!": "TAP ME!", "¡ARMADO!": "ARMED!", "¡Premio armado!": "Prize armed!",
+  "Armado: tu siguiente toque de {n} pops o más da +1 corazón.": "Armed: your next tap of {n} pops or more gives +1 heart.",
+  "¡Listo! Tócalo para que actúe.": "Ready! Tap it to make it act.",
+  "Ya lo has usado en este nivel.": "You already used it in this level.",
+  "La barra rosa se llena con cada pop. Cuando brille, tócalo.": "The pink bar fills with every pop. When it glows, tap it.",
+  "La barra azul sube con 3 pops o más. Con COMBO x{n} brilla: tócalo.": "The blue bar rises with 3 pops or more. At COMBO x{n} it glows: tap it.",
+  "Al tocarla, te marca una burbuja buena.": "When you tap her, she marks a good bubble.",
+  "Al tocarlo, tu siguiente toque no cuenta.": "When you tap him, your next tap does not count.",
+  "Al tocarla, +{n} toque extra. Una vez por nivel.": "When you tap her, +{n} extra tap. Once per level."
 });

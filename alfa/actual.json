@@ -1,8 +1,8 @@
 {
- "build": 1633,
- "hash": "0d07acf",
- "fecha": "2026-12-02T01:03:21Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-96pwed",
+ "build": 1634,
+ "hash": "e5730f8",
+ "fecha": "2026-12-02T01:22:44Z",
+ "mensaje": "Pop: trae main (documentos partidos, ADR 266 a 268) y el ADR de la nueva dificultad pasa a ser el 269 (tarea 494)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.6",

@@ -1,0 +1,3 @@
+/* Fans Of · transición de la tarjeta a la ficha (biblioteca/transicion-ficha.js, tarea 517): cuánto dura y cómo frena el crecimiento. */
+::view-transition-group(ficha-juego) { animation-duration: .42s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+::view-transition-old(ficha-juego), ::view-transition-new(ficha-juego) { height: 100%; object-fit: cover; }

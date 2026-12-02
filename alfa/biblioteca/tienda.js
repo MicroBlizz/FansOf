@@ -131,8 +131,9 @@ function historialFicha(id) {
   if (!e) { caja.innerHTML = ''; return; }
   NOVEDADES_RESUMEN.alAbrirHistorial(id, e, historialDe, vista);
 }
-function abrirFicha(id, desdeHash) {
+function abrirFicha(id, desdeHash, animada) {
   const s = document.getElementById(id); if (!s) return;
+  if (!desdeHash && !animada && TRANSICION_FICHA.entre(s, ficha.caja, () => abrirFicha(id, false, true))) return;   // la tarjeta crece hasta la ficha (biblioteca/transicion-ficha.js)
   const d = datosDe(s), e = ENTRADAS[id];
   ficha.id = id; ficha.volver = document.activeElement;
   ficha.caja.style.setProperty('--wc', d.color);
@@ -167,8 +168,9 @@ function abrirFicha(id, desdeHash) {
   if (!desdeHash && location.hash !== '#juego-' + id.slice(2)) history.pushState({ ficha: id }, '', '#juego-' + id.slice(2));
   document.dispatchEvent(new CustomEvent('ficha-abierta', { detail: { id } }));   // biblioteca/votos.js pone en la ficha el GUARDAR y el voto
 }
-function cerrarFicha(desdeHash) {
+function cerrarFicha(desdeHash, animada) {
   if (ficha.caja.hidden) return;
+  if (!animada && TRANSICION_FICHA.entre(ficha.caja, document.getElementById(ficha.id), () => cerrarFicha(desdeHash, true))) return;   // y vuelve a encogerse hasta su tarjeta
   ficha.caja.hidden = true; document.body.style.overflow = '';
   cerrarZoom(); document.dispatchEvent(new CustomEvent('ficha-cerrada'));
   if (!desdeHash && location.hash.startsWith('#juego-')) history.back();

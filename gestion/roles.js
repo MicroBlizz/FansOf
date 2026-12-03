@@ -9,8 +9,14 @@
     return `<article class="cuenta"><div class="cab"><span class="codigo">${esc(r.email || r.corto)}</span><span class="estado">${esc(r.rol)}${pendiente ? ' · invitación' : ''}</span><span class="meta">${pendiente ? 'invitado' : 'desde'} ${fecha(r.otorgado)}</span></div>
       <div class="accion"><button class="peligro" data-correo="${esc(r.email || '')}" data-rol="${esc(r.rol)}"${pendiente ? ' data-pendiente="1"' : ''}>${pendiente ? 'Cancelar invitación' : 'Quitar'}</button></div></article>`;
   }
+  let ultimos = [[], []];   // lo último que llegó, para volver a pintar al buscar u ordenar
+  const ORDEN = { nombre: { valor: x => x.r.email || x.r.corto || '' }, rol: { valor: x => x.r.rol + ' ' + (x.r.email || '') }, nuevos: { valor: x => x.r.otorgado || '', desc: true } };
+  $('r-barra').innerHTML = GESTION_BUSCAR.barra('r', [['', 'Invitaciones primero'], ['nombre', 'Por correo'], ['rol', 'Por rol'], ['nuevos', 'Más nuevos primero']], esc);
+  $('r-buscar').oninput = $('r-orden').onchange = () => pinta(ultimos[0], ultimos[1]);
   function pinta(L, P) {
-    const todo = P.map(r => tarjeta(r, true)).concat(L.map(r => tarjeta(r, false)));
+    ultimos = [L, P];
+    const cadena = r => [r.email, r.corto, r.rol].join(' ');
+    const todo = GESTION_BUSCAR.ordena(GESTION_BUSCAR.filtra(P.map(r => ({ r, p: true })).concat(L.map(r => ({ r, p: false }))), $('r-buscar').value, x => cadena(x.r)), $('r-orden').value, ORDEN).map(x => tarjeta(x.r, x.p));
     $('r-lista').innerHTML = todo.length ? todo.join('') : '<div class="vacio"><b>Nadie tiene roles</b>Da el primero con el formulario de arriba.</div>';
   }
   async function cargar() {

@@ -8,17 +8,18 @@
 /* el título en blanco con su borde del color del tema (--cab-trazo), para los fondos de color */
 .pp-tarjeta .pp-cab-claro h2 { color: #fff; text-shadow: 0 3px 0 var(--cab-trazo), 3px 0 0 var(--cab-trazo), -3px 0 0 var(--cab-trazo), 0 -3px 0 var(--cab-trazo), 0 7px 0 rgba(0, 0, 0, 0.16); }
 
-/* ---------- toldo a rayas con el borde en ondas y el título en un letrero: Tienda (rosa), Ofertas (dorado) y Feria (carpa coral) ---------- */
-.pp-cab-tienda, .pp-cab-ofertas, .pp-cab-feria { --t1: #ff9ccf; --t2: #fff; --t3: rgba(196, 58, 132, 0.25);
+/* ---------- toldo a rayas con el borde en ondas y el título en un letrero: Tienda (rosa), Ofertas (dorado), Feria (carpa coral) y Mundos (cielo) ---------- */
+.pp-cab-tienda, .pp-cab-ofertas, .pp-cab-feria, .pp-cab-mundos { --t1: #ff9ccf; --t2: #fff; --t3: rgba(196, 58, 132, 0.25);
   background: repeating-linear-gradient(90deg, var(--t1) 0 43px, var(--t2) 43px 86px); border-bottom: 0; margin-bottom: 30px; }
 .pp-cab-ofertas { --t1: #ffc93a; --t3: rgba(194, 122, 0, 0.3); }
 .pp-cab-feria { --t1: #ff8f7a; --t2: #fff6e0; --t3: rgba(190, 60, 50, 0.25); }
-.pp-cab-tienda::after, .pp-cab-ofertas::after, .pp-cab-feria::after { content: ''; position: absolute; left: 13px; right: 13px; top: 100%; height: 22px; pointer-events: none;
+.pp-cab-mundos { --t1: #6cc4ff; --t3: rgba(40, 120, 190, 0.28); }
+.pp-cab-tienda::after, .pp-cab-ofertas::after, .pp-cab-mundos::after, .pp-cab-feria::after { content: ''; position: absolute; left: 13px; right: 13px; top: 100%; height: 22px; pointer-events: none;
   /* las ondas empiezan 13px más adentro (no tapan el marco); se corren -13px para caer bajo su raya (Pepins, 26-11-2026) */
   filter: drop-shadow(0 4px 0 var(--t3));
   background: radial-gradient(circle at 21.5px 0, var(--t1) 21px, transparent 22px) -13px 0 / 86px 22px repeat-x,
     radial-gradient(circle at 64.5px 0, var(--t2) 21px, transparent 22px) -13px 0 / 86px 22px repeat-x; }
-.pp-tarjeta .pp-cab-tienda h2, .pp-tarjeta .pp-cab-ofertas h2, .pp-tarjeta .pp-cab-feria h2 { background: #fff; padding: 6px 22px 8px; border-radius: 26px;
+.pp-tarjeta .pp-cab-tienda h2, .pp-tarjeta .pp-cab-ofertas h2, .pp-tarjeta .pp-cab-feria h2, .pp-tarjeta .pp-cab-mundos h2 { background: #fff; padding: 6px 22px 8px; border-radius: 26px;
   box-shadow: 0 0 0 4px var(--t1), 0 5px 0 4px var(--t3); text-shadow: none; }
 
 /* ---------- banderines de fiesta sobre naranja: Ranking (con la estrella) y Duelos (con los guantes) ---------- */

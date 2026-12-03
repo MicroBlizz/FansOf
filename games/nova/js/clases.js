@@ -42,12 +42,12 @@ function nvHull(casco, rango) {
 function nvPz(c, id, k, ax, ay) { nvPieza(c, k && NVA.meta[id + '-c' + (k + 1)] ? id + '-c' + (k + 1) : id, ax, ay); }
 // Una capa del cuerpo: 'alas' (lo que va detrás del motor) o 'casco' (lo de delante).
 function nvCuerpo(c, casco, k, capa) {
-  const H = nvHull(casco, nvRangoClase(k)), propio = k && NVA.meta[casco + '-casco-c' + (k + 1)];
+  const H = nvHull(casco, nvRangoClase(k)), propio = k && NVA.meta[casco + '-casco-c' + (k + 1)] && nvArteClaseLista(casco, k), kp = propio ? k : 0;   // sin su arte aún (arte.js), el compuesto del casco base
   if (capa === 'alas') {
     if (k && !propio) for (let j = k; j >= 1; j--) {   // alas cada vez más anchas, una capa por clase
       c.save(); c.translate(H.alas.x, H.alas.y + 6 * j); c.scale(1 + 0.16 * j, 1 + 0.05 * j); nvPieza(c, casco + '-alas', 0, 0); c.restore();
     }
-    nvPz(c, casco + '-alas', k, H.alas.x, H.alas.y);
+    nvPz(c, casco + '-alas', kp, H.alas.x, H.alas.y);
     return;
   }
   if (k && !propio) {   // góndolas laterales: dos desde el destructor, cuatro en el acorazado
@@ -58,7 +58,7 @@ function nvCuerpo(c, casco, k, capa) {
       c.save(); c.translate(s * (m ? m.ancho / 2 : 200) * fx, H.alas.y + dy); c.scale(esc, esc); nvPieza(c, casco + '-casco', 0, 0); c.restore();
     }
   }
-  nvPz(c, casco + '-casco', k, 0, 0);
+  nvPz(c, casco + '-casco', kp, 0, 0);
 }
 // Semienvergadura de la nave según su clase (el hitbox sale de ella).
 function nvRAncho(casco, rango) { const k = nvClase(rango, casco), m = NVA.meta[casco + '-alas' + (k && NVA.meta[casco + '-alas-c' + (k + 1)] ? '-c' + (k + 1) : '')]; return m ? m.ancho / 2 : 200; }

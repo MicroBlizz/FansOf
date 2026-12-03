@@ -20,8 +20,8 @@ const PP_YOSHI = (() => {
   const pide = () => {
     if (pedido) return;
     pedido = true;
-    const v = typeof VERSION !== 'undefined' ? VERSION : '0';
-    imagenes.forEach(k => ppCargaUna(k, 'img-liso/' + k + '.png?v=' + v, () => new Image()));
+    const ruta = src => (typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(src) : src);   // con su huella o su ?v= (ADR 276); en los tests, sin core, tal cual
+    imagenes.forEach(k => ppCargaUna(k, ruta('img-liso/' + k + '.png'), () => new Image()));
   };
   // el camino de un mundo por su fondo ('fondo-feria' → 'feria'), o null si no tiene
   const camino = fondo => { const w = String(fondo).replace('fondo-', ''); return caminos.includes(w) ? w : null; };

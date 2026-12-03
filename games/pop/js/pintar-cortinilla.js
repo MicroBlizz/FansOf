@@ -10,7 +10,7 @@ const PP_CORT = { activa: false, t: 0, rival: 'ceo', tipo: 'jefe', golpe: false,
 const ppCortActiva = () => PP_CORT.activa && (PP_PANT.actual === 'sala' || PP_PANT.actual === 'duelo');   // si saliste del nivel a medias, ya no cuenta
 // `rival` (opcional): el panel de una persona en los duelos contra gente ({ perfil, cat, nombre }); sin él, el del jefe
 function ppCortEmpieza(d, alTerminar, rival = null) {
-  Object.assign(PP_CORT, { activa: true, t: 0, rival: PP_CORTINILLA.rivalDe(d), regla: (d.nim && d.nim.regla) || 'filas', esc: !!d.esc, tipo: PP_CORTINILLA.tipoDe(d), golpe: false, salida: null, alTerminar });
+  Object.assign(PP_CORT, { activa: true, t: 0, rival: PP_CORTINILLA.rivalDe(d), regla: (d.nim && d.nim.regla) || null, esc: !!d.esc, tipo: PP_CORTINILLA.tipoDe(d), golpe: false, salida: null, alTerminar });
   ppCortPaneles(rival);
   ppLolaAparca();   // si Lola estaba hablando, se calla y vuelve al pulsar ¡A JUGAR! (ppEmpiezaNivel)
   ppCortBoton();
@@ -157,13 +157,14 @@ function ppCortFila(c, p, num, y, a) {
 const PP_CORT_TARJETA_ALTO = 340;
 const ppCortTarjetaY = H => Math.max(470, Math.round(H * 0.49));
 // la tarjeta «Así se gana» con las tres filas, que van entrando una a una
-function ppCortTarjeta(c, y, f) {
+function ppCortTarjeta(c, y, f, t) {
   if (f.figuras <= 0.01) return;
   c.save(); c.globalAlpha = f.figuras; c.translate(0, (1 - f.figuras) * 80);
   ppCortCaja(c, 34, y, 472, PP_CORT_TARJETA_ALTO, 30, '#fff8fc', '#ff9ccf', 'rgba(196,58,132,0.3)');
   ppTexto(c, tr('Así se gana'), 270, y + 48, 38, '#e0468f', 'center', '#fff');
   c.restore();
-  (PP_DC_PASOS[PP_CORT.regla] || PP_CORT_PASOS).forEach((p, i) => ppCortFila(c, p, i + 1, y + 118 + i * 86, f.pasos[i] * f.figuras));   // los jefes con regla nueva, la suya (js/duelo-cruz-pinta.js)
+  if (PP_CORT.regla) { ppDcPintaTarjeta(c, y, f, t); return; }   // los duelos nuevos: tres mini tableros y la barra (js/duelo-cruz-vs.js)
+  PP_CORT_PASOS.forEach((p, i) => ppCortFila(c, p, i + 1, y + 118 + i * 86, f.pasos[i] * f.figuras));
 }
 function ppPintaCortinilla(c, t) {
   if (!PP_CORT.activa) return;
@@ -179,5 +180,5 @@ function ppPintaCortinilla(c, t) {
     ppCortFigura(c, PP_CORT.rival, tr(ppSlimeDe(PP_CORT.rival).nombre), 415, 1, f.figuras, t);
     ppCortVs(c, f.vs);
   }
-  ppCortTarjeta(c, ppCortTarjetaY(H), f);
+  ppCortTarjeta(c, ppCortTarjetaY(H), f, t);
 }

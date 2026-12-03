@@ -9,7 +9,13 @@ const SPLASH_LOGO = (() => {
   // ?v= sube al cambiar la imagen: el sw.js de cada juego guarda las imágenes y sin él seguiría dando la vieja
   const yo = typeof document !== 'undefined' && document.currentScript;
   const ICONOS = { normal: 'logo-fog.webp?v=2', invierno: 'logo-fog-invierno.webp?v=1', primavera: 'logo-fog-primavera.webp?v=1', verano: 'logo-fog-verano.webp?v=1', otono: 'logo-fog-otono.webp?v=1' };
-  const ruta = (archivo) => yo && yo.src ? new URL('../../img/' + archivo, yo.src).href : 'core/img/' + archivo;
+  const suelta = (archivo) => yo && yo.src ? new URL('../../img/' + archivo, yo.src).href : 'core/img/' + archivo;
+  // Dentro de un paquete (ADR 276) currentScript engaña: si NUCLEO ya existe, core dice dónde está y NUCLEO.ruta da la huella (si no la hay, lo de antes)
+  const ruta = (archivo) => {
+    if (typeof NUCLEO === 'undefined' || !NUCLEO.ruta || !NUCLEO.core) return suelta(archivo);
+    const r = NUCLEO.ruta(NUCLEO.core + 'img/' + archivo.split('?')[0]);
+    return r.includes('?h=') ? r : NUCLEO.core + 'img/' + archivo;
+  };
   return (temporada) => `<svg class="fog-logo" viewBox="0 0 300 370" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Fans Of Games">
 <image class="fog-icono" href="${ruta(ICONOS.normal)}" x="20" y="10" width="260" height="260"/>${ICONOS[temporada] && temporada !== 'normal' ? `<image class="fog-temporada" href="${ruta(ICONOS[temporada])}" x="20" y="10" width="260" height="260"/>` : ''}
 <text class="fog-nombre" x="150" y="335" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="22" letter-spacing="7" fill="#ffd21f" stroke="#20102c" stroke-width="5" paint-order="stroke" stroke-linejoin="round">FANS OF GAMES</text>

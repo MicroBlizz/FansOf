@@ -54,13 +54,26 @@
       aria-label="${esc(t(v > 0 ? e.si : e.no))}">${v > 0 ? I.arriba : I.abajo}</button>`;
     return `${marca}<span class="pn-votos">${voto(1)}${voto(-1)}</span>`;
   }
-  // tras guardar o votar (aviso 'votos:cambio'), solo se repintan los botones: así no se pierde el foco ni se mueve nada
+  // tras guardar o votar (aviso 'votos:cambio'), solo se repintan los botones: así no se pierde el foco ni se mueve nada.
+  // Solo se toca la tarjeta cuyos botones cambian: el aviso llega varias veces al cargar y rehacer las ~60 de golpe da tirones (tarea 510 del tablero).
+  // Los botones de .pn-acciones solo los escriben mini() y repintarAcciones(): lo que se les puso se recuerda aquí y se compara con eso.
+  const pintado = new WeakMap();   // .pn-acciones → el HTML que se le puso la última vez
+  const recienPintado = new Map();   // tarjeta → el HTML de sus botones en el último mini() (las de una misma pasada son iguales)
   function repintarAcciones() {
-    document.querySelectorAll('.pn-mini').forEach(m => { const a = m.querySelector('.pn-acciones'); if (a) a.innerHTML = acciones(m.dataset.tarjeta); });
+    document.querySelectorAll('.pn-mini').forEach(m => {
+      const a = m.querySelector('.pn-acciones'), h = a && acciones(m.dataset.tarjeta);
+      if (a && pintado.get(a) !== h) { a.innerHTML = h; pintado.set(a, h); }
+    });
+  }
+  const anota = (tarjeta, h) => { recienPintado.set(tarjeta, h); return h; };
+  // pone las tarjetas pequeñas en su caja y recuerda los botones con que salen, para que el próximo 'votos:cambio' no las rehaga si no cambian
+  function poner(caja, html) {
+    caja.innerHTML = html; FONDO_DIFERIDO.vigila(caja);
+    caja.querySelectorAll('.pn-mini').forEach(m => { const a = m.querySelector('.pn-acciones'); if (a) pintado.set(a, recienPintado.get(m.dataset.tarjeta)); });
   }
   // una tarjeta pequeña: la captura de fondo, el sello, el nombre y su primera etiqueta; JUGAR abajo. Tocarla (fuera de JUGAR y los botones) abre la ficha.
   const mini = (j, conJugar = true) => `<article class="pn-mini" data-tarjeta="${esc(j.tarjeta)}" tabindex="0" role="button" aria-label="${esc(j.nombre)}" style="--wc:${esc(j.color)}">
-    <div class="pn-mini-img"${FONDO_DIFERIDO.atributo(j.captura)}>${sello(j)}${puntos(j)}<span class="pn-acciones">${acciones(j.tarjeta)}</span>
+    <div class="pn-mini-img"${FONDO_DIFERIDO.atributo(j.captura)}>${sello(j)}${puntos(j)}<span class="pn-acciones">${anota(j.tarjeta, acciones(j.tarjeta))}</span>
       <span class="pn-mini-n ol">${esc(j.nombre)}</span><span class="pn-mini-e">${esc(t(j.etiquetas[0] || ''))}</span></div>
     ${conJugar ? `<a class="pn-mini-jugar ol" href="${esc(j.jugar)}">${esc(t('JUGAR'))}</a>` : ''}</article>`;
 
@@ -69,7 +82,7 @@
     // las etiquetas traducidas se piden en cada búsqueda: el diccionario puede llegar después de montar
     const conTextos = juegos.map(j => ({ ...j, textos: j.etiquetas.map(x => t(x)) }));
     const lista = CATALOGO.ordenar(CATALOGO.filtrar(conTextos, estado), estado.modo, estado);
-    caja.innerHTML = lista.map(j => mini(j)).join(''); FONDO_DIFERIDO.vigila(caja);
+    poner(caja, lista.map(j => mini(j)).join(''));
     document.getElementById('pn-vacio').hidden = lista.length > 0;
     document.getElementById('pn-cuenta').textContent = lista.length === 1 ? t('1 juego') : t('{n} juegos', { n: lista.length });
     document.querySelector('#pn-ordenar .pn-ordenar-t').textContent = t(NOMBRES[estado.modo]);
@@ -77,21 +90,21 @@
   function pintarNovedades() {
     const caja = document.getElementById('pn-novedades'); if (!caja) return;
     const lista = CATALOGO.ordenar(juegos.filter(j => estado.fechas[j.id]), 'nuevos', estado).slice(0, MAX_NOVEDADES);
-    caja.innerHTML = lista.map(j => mini(j, false)).join(''); FONDO_DIFERIDO.vigila(caja);
+    poner(caja, lista.map(j => mini(j, false)).join(''));
     caja.closest('.pn-fila').hidden = !lista.length;
   }
   // NUESTROS FAVORITOS: la fila de arriba de la biblioteca, con JUGAR (Arkioner, 23-11-2026: la rejilla sola los perdía de vista)
   function pintarFavoritos() {
     const caja = document.getElementById('pn-favoritos'); if (!caja) return;
     const lista = CATALOGO.favoritos(juegos);
-    caja.innerHTML = lista.map(j => mini(j)).join(''); FONDO_DIFERIDO.vigila(caja);
+    poner(caja, lista.map(j => mini(j)).join(''));
     caja.closest('.pn-fila').hidden = !lista.length;
   }
   // JUGADOS ÚLTIMAMENTE: los 6 más recientes (en PC caben en una fila, centrados; Arkioner, 23-11-2026) que siguen en la portada, con JUGAR (sustituye a «Seguir con tu favorito»: el favorito ya está en el perfil)
   function pintarJugados() {
     const caja = document.getElementById('pn-jugados'); if (!caja) return;
     const lista = JUGADOS.ultimos(leerJugados(), juegos.map(j => j.id), MAX_JUGADOS).map(id => juegos.find(j => j.id === id));
-    caja.innerHTML = lista.map(j => mini(j)).join(''); FONDO_DIFERIDO.vigila(caja);
+    poner(caja, lista.map(j => mini(j)).join(''));
     caja.closest('.pn-fila').hidden = !lista.length;
   }
   const pintar = () => { pintarJugados(); pintarFavoritos(); pintarRejilla(); pintarNovedades(); };
@@ -131,12 +144,12 @@
   function alTocarMini(e) {
     const m = e.target.closest('.pn-mini'); if (!m || e.target.closest('a')) return;
     const b = e.target.closest('button[data-accion]');
-    if (!b) { abrirFicha(m.dataset.tarjeta); return; }
+    if (!b) { abrirFicha(m.dataset.tarjeta, false, false, m); return; }
     if (b.dataset.accion === 'guardar') VOTOS_WEB.guardar(m.dataset.tarjeta); else VOTOS_WEB.votar(m.dataset.tarjeta, Number(b.dataset.v));
   }
   function alTeclaMini(e) {
     const m = e.target.closest('.pn-mini');
-    if (m && e.target === m && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); abrirFicha(m.dataset.tarjeta); }
+    if (m && e.target === m && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); abrirFicha(m.dataset.tarjeta, false, false, m); }
   }
   function escuchar() {
     document.getElementById('pn-busca').addEventListener('input', e => { estado.texto = e.target.value; pintarRejilla(); });

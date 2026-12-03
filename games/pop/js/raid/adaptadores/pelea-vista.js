@@ -16,13 +16,13 @@ const PP_RAID_PELEA_VISTA = (() => {
   const activa = () => NUCLEO.flag('raid-jefe', 'Pop: pelea contra el jefe CEO de la raid a pantalla completa, con ataques, punto débil y golpe de equipo (tarea 488)', false);
   const enPelea = r => !!r && (r.humor === 'pelea' || r.humor === 'vencido') && activa();
   function cargaPoses() {
-    const v = typeof VERSION !== 'undefined' ? VERSION : '0';
     for (const k of POSES) {
       if (k in poses) continue;
       poses[k] = null;
       const im = new Image();
       im.onload = () => { poses[k] = im; };
-      im.src = 'img-liso/' + k + '.png?v=' + v;
+      const src = 'img-liso/' + k + '.png';
+      im.src = typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(src) : src;   // con su huella o su ?v= (ADR 276); en los tests, sin core, tal cual
     }
   }
   function de(r) {
@@ -47,6 +47,7 @@ const PP_RAID_PELEA_VISTA = (() => {
     r.fx.flota('-' + dano, px + (Math.random() - 0.5) * 60, py - 50, dano > 1 ? '#ffd84a' : '#fff', dano > 1 ? 64 : 46);
     r.fx.lluvia(px, py, r.vista(), dano > 1 ? 8 : 2);
     r.fx.tiembla(dano > 1 ? 1 : 0.6);
+    if (dano > 1) play('slam');   // el punto débil: un golpe pesado
     return true;
   }
   // un toque en el CEO antes de pegarle: si lo para un ataque (el maletín, una factura) se lo queda el ataque y no hay golpe
@@ -91,6 +92,7 @@ const PP_RAID_PELEA_VISTA = (() => {
     r.fx.flota('-' + dano, p.x, p.y, '#ffd84a', 90);
     r.fx.lluvia(p.x, p.y, r.vista(), 40);
     r.fx.tiembla(1.8);
+    play('boom');
     ppVibra(80);
   }
   // vida que le has quitado tú sin golpe (el martillo o la superbomba contra el jefe): que no salga como de otros
@@ -157,6 +159,7 @@ const PP_RAID_PELEA_VISTA = (() => {
   function miraKo(r, s, v, p) {
     if (s.ko !== null || r.humor !== 'vencido') return;
     s.ko = s.t;
+    play('win');
     r.fx.lluvia(p.x, p.y, v, 60);
     r.fx.tiembla(1.4);
   }
@@ -169,6 +172,7 @@ const PP_RAID_PELEA_VISTA = (() => {
     miraKo(r, s, v, p);
     telon(c, v, s);
     ceo(c, r, s, p, fase, imagen);
+    if (!s.entro && s.t > CAE_S) { s.entro = true; play('horn'); }   // aterriza el CEO
     if (s.ko === null && s.t > CAE_S) {
       const ms = horaSrv(r, s);
       PP_RAID_PELEA_ATAQUES.avanza(r, ms, fase, p);

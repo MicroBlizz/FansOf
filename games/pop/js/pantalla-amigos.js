@@ -10,7 +10,7 @@
 const PP_AMIGOS_SRV = PP_AMIGOS.crea({
   cuenta: typeof CUENTA !== 'undefined' ? CUENTA : null,
   core: AMIGOS.crea({ cuenta: typeof CUENTA !== 'undefined' ? CUENTA : null, juego: 'pop', enLinea: () => navigator.onLine !== false }),
-  enLinea: () => navigator.onLine !== false, reglas: PP_AMIGOS_REGLAS,
+  enLinea: () => navigator.onLine !== false, reglas: PP_AMIGOS_REGLAS, fichaReglas: PP_AMIGO_FICHA,
 });
 // latido: lo último que contestó el servidor (bueno o con su motivo); hoja: el amigo tocado; gracias: las que han llegado y aún no se han visto
 const PP_AM = { latido: null, pedido: 0, va: null, aqui: false, hoja: null, quitar: false, aviso: '', gracias: [], sube: false, frase: 'gracias', enlace: { url: null, usuario: null, va: null } };
@@ -48,6 +48,7 @@ function ppAmigosLatido(repinta = false) {
   const p = ppAmigosPosicion();
   PP_AM.va = PP_AMIGOS_SRV.latido(p.nivel, p.mundo).then(r => {
     PP_AM.latido = r;
+    if (r.ok && typeof ppAmFichaSube === 'function') ppAmFichaSube();
     ppAmGuardaGracias(r); ppAmPasaRetos(r); ppAmigosGlobo(); ppAdelantoRevisa(r);   // ¿te ha adelantado alguien? (js/amigos-adelanta-juego.js)
     if (repinta && ppAmAbierta()) ppVentanaAmigos();
     return r;

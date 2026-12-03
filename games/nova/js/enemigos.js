@@ -110,7 +110,7 @@ function nvEnemigoArmado(S, e, dt, ux, uy, dist, apagado) {
 const NV_SALTO_T = 0.45;
 function nvSaltoEntra(S, tipo, rango, f, alLlegar) {
   nvSnd(tipo === 'jefe' ? 'nvJefeLlega' : 'nvSalto', S);
-  const n = S.nave, [hw, hh] = nvMediaPantalla(S), a = Math.random() * 6.283, ca = Math.cos(a), sa = Math.sin(a);
+  const n = S.nave, [hw, hh] = nvMediaNace(S), a = Math.random() * 6.283, ca = Math.cos(a), sa = Math.sin(a);
   const borde = Math.min(hw / Math.abs(ca || 1e-6), hh / Math.abs(sa || 1e-6));   // distancia al borde de la pantalla en esa dirección
   const x = n.x + ca * borde * f, y = n.y + sa * borde * f;
   const base = Math.hypot(hw, hh) * 1.6, lejos = nvModo3d() ? NV.Camara.lejosSalto(hw, hh, borde * f, base) : base;   // con nova-3d el salto parte de fuera de todas las vistas
@@ -152,7 +152,7 @@ function nvMuere(S, e) {
   if (e.calor >= 10 && !e.d.pasivo) { const k = e.calor; e.calor = 0; nvExplosion(S, e.x, e.y, 40 + k * 0.5, k * 1.2, { carga: 'termica', tam: 0 }, e, true); }
   nvChatarra(S, e.x, e.y, e.d.pasivo || grande ? e.d.chat : nvValorKill(e.d.chat, e.rango, S.nave.rango));
   nvMuereEstalla(S, e);
-  if (!e.d.pasivo && nvVisible(S, e.x, e.y, e.r)) nvTrozos(S, e, e.d.capitan || e.d.nido ? 6 : 4);   // revienta en pedazos
+  if (!e.d.pasivo && nvVisible(S, e.x, e.y, e.r, true)) nvTrozos(S, e, e.d.capitan || e.d.nido ? 6 : 4);   // revienta en pedazos
   if (e.d.jefe) nvAcaba(S, 'victoria', e.x, e.y, e.r);
 }
 // La onda, el destello y las chispas al morir (solo dibujo)

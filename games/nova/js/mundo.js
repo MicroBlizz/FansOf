@@ -41,7 +41,7 @@ function nvAsteroide(S, x, y, k) {
 function nvRepuebla(S, dt) {
   if ((S.cdRelleno = (S.cdRelleno || 0) - dt) > 0) return;
   S.cdRelleno = 1.5;
-  const n = S.nave, [hw, hh] = nvMediaPantalla(S), dmin = nvModo3d() ? NV.Camara.distNace(hw, hh) : Math.hypot(hw, hh) * 1.3, dmax = Math.max(dmin + 200, nvLado(S) / 2 * 0.95);
+  const n = S.nave, [hw, hh] = nvMediaNace(S), dmin = nvModo3d() ? NV.Camara.distNace(hw, hh) : Math.hypot(hw, hh) * 1.3, dmax = Math.max(dmin + 200, nvLado(S) / 2 * 0.95);
   const fuera = () => { const a = Math.random() * 6.283, r = dmin + Math.random() * (dmax - dmin); return [n.x + Math.cos(a) * r, n.y + Math.sin(a) * r]; };
   const cuenta = f => S.enem.reduce((s, e) => s + (!e.muerto && f(e) ? 1 : 0), 0);
   const k = Math.pow(nvFactor(n.rango), 0.8);

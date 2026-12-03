@@ -29,7 +29,7 @@ function nvRutaEstrella(x, y, R, n) { return nvIcEstrella(x, y, R, R * 0.3, n).m
 // Las alas o el casco con la pintura encima, en un lienzo de la caché (una vez por casco, clase, capa y facción)
 function nvCapaPintada(casco, k, capa, fac) {
   const id = casco + '-' + k + '-' + capa + '-p-' + fac; if (NV_CACHE.sombra[id]) return NV_CACHE.sombra[id];
-  if (!NVA.listo || !NV_PINTURAS[fac]) return null;
+  if (!NVA.listo || !NV_PINTURAS[fac] || !nvArteCuerpoListo(casco, k)) return null;   // sin arte de esa clase aún: no se guarda
   const s = document.createElement('canvas'); s.width = s.height = NV_SOMBRA_L; const c = s.getContext('2d');
   c.translate(NV_SOMBRA_L / 2, NV_SOMBRA_L / 2); nvCuerpo(c, casco, k, capa);
   nvPinturaSobre(c, fac, k, capa);

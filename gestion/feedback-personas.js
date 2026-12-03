@@ -5,7 +5,7 @@
 'use strict';
 const GESTION_FEEDBACK_PERSONAS = (() => {
   const sinFuncion = e => /Could not find the function|PGRST202|does not exist/.test(String(e && e.message));
-  const AYUDA = '<div class="caja ayuda">Alfas y betas: aceptaron que les escribamos al asumir el rol. Marca las buenas ideas para saber a quién recompensar.</div>';
+  const AYUDA = '<details class="caja ayuda"><summary>Qué es esto: Por persona</summary>Alfas y betas: aceptaron que les escribamos al asumir el rol. Marca las buenas ideas para saber a quién recompensar.</details>';
   const botonBuena = c => `<button data-buena="${c.buena_idea ? 0 : 1}" data-id="${esc(c.id)}">${c.buena_idea ? 'Quitar buena idea' : '★ Buena idea'}</button>`;
   function comentario(c) {
     return `<div class="caja" data-id="${esc(c.id)}"><div class="meta"><span class="codigo">${esc(c.juego)}</span> · ${esc(c.tipo)} · versión ${esc(c.version || '?')} · ${fecha(c.creado)} · ${esc(c.estado)}`

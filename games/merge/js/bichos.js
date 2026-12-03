@@ -4,7 +4,7 @@
 // El cuervo nunca se voltea: lleva la zanahoria en un ala y al voltearlo cambiaría de lado.
 'use strict';
 for (const k of ['zorro-andar-1', 'zorro-andar-2', 'zorro-salto', 'zorro-reposo-2', 'cuervo-vuela-1', 'cuervo-vuela-2', 'cuervo-reposo-2']) {
-  const im = new Image(); im.decoding = 'async'; im.onload = () => { MG_IMG[k] = im; }; im.src = 'img/' + k + '.png?v=' + VERSION;
+  const im = new Image(); im.decoding = 'async'; im.onload = () => { MG_IMG[k] = im; }; im.src = NUCLEO.ruta('img/' + k + '.png');   // con su huella o su ?v= (NUCLEO.ruta, ADR 276)
 }
 const mgFot = (k, base) => (MG_IMG[k] ? k : base);
 // dibuja un bicho en (cx, cy) de lado `l`; A = su animación en curso (o null)

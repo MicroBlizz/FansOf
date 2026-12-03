@@ -32,7 +32,7 @@ function nvFacSpriteEnemigo(id) {
   const i = id.indexOf('-'), f = id.slice(0, i), tipo = id.slice(i + 1), casco = NOVA_FACCIONES[f].nave.casco || f, k = NV_ENEM_FAC_ETAPA[tipo];
   if (k === undefined) return;
   const ma = NVA.meta[casco + '-alas' + (k ? '-c' + (k + 1) : '')], mc = NVA.meta[casco + '-casco' + (k ? '-c' + (k + 1) : '')];
-  if (!ma || !mc) return;
+  if (!ma || !mc || !nvArteCuerpoListo(casco, k)) return;   // sin arte de esa clase aún (arte.js): se pide y el siguiente fotograma reintenta
   const H = nvHull(casco, nvRangoClase(k)), ancho = Math.max(ma.ancho, mc.ancho) / 2;
   const arriba = mc.pivote[1] / 2, abajo = Math.max(mc.alto - mc.pivote[1], H.alas.y * 2 + ma.alto - ma.pivote[1]) / 2;
   const L = 256, esc = L * 0.94 / Math.max(ancho, arriba + abajo), cv = document.createElement('canvas'); cv.width = cv.height = L;

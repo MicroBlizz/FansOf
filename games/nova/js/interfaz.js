@@ -138,7 +138,10 @@ function nvPreview(cv, casco, rango) {
   rango = rango || nvRangoInicial();   // la nave que sale al desplegar: la de tu nivel
   if (nvGraficos3d() && NV.Pantalla3d.miniatura(cv, casco, rango)) return;   // pantalla-3d.js: la nave en lonchas, quieta
   const c = cv.getContext('2d'), H = nvHull(casco, rango), [tm, tam] = nvMotorRango(casco, rango), k = nvClase(rango, casco), e = cv.height / (330 + 80 * k);
-  c.clearRect(0, 0, cv.width, cv.height); c.save(); c.translate(cv.width / 2, cv.height * 0.55); c.scale(e, e);
+  c.clearRect(0, 0, cv.width, cv.height);
+  const falta = nvArteFalta(casco, k);
+  if (falta.length) { nvArtePide(falta).then(() => cv.isConnected && nvArteFalta(casco, k).length < falta.length && nvPreview(cv, casco, rango)); return; }   // arte de clase aún por llegar (arte.js): se repinta al llegar (solo si llegó algo: sin bucles)
+  c.save(); c.translate(cv.width / 2, cv.height * 0.55); c.scale(e, e);
   nvCuerpo(c, casco, k, 'alas'); nvPieza(c, 'motor-' + tm + '-' + tam, H.motor.x, H.motor.y); nvCuerpo(c, casco, k, 'casco');
   c.restore();
 }

@@ -1,4 +1,4 @@
-// Fans of Pop · FORMAS: los dibujos de tablero de cada tamaño (PP_FORMAS) y los propios de cada mundo (PP_FORMAS_MUNDO: conchas y peces
+// Fans of Pop · FORMAS: los dibujos de tablero de cada tamaño (3x3 a 7x7) (PP_FORMAS) y los propios de cada mundo (PP_FORMAS_MUNDO: conchas y peces
 // en la Playa…). Solo datos: el generador que los usa está en js/niveles.js.
 'use strict';
 // --- formas de tablero ('#' = burbuja, '.' = hueco) ---
@@ -18,6 +18,14 @@ const PP_FORMAS = {
       ['##..##', '######', '.####.', '.####.', '######', '##..##'],   // lazo
       ['######', '#....#', '#.##.#', '#.##.#', '#....#', '######'],   // marco con centro
       ['.#..#.', '######', '######', '######', '.####.', '..##..']],  // gatito
+  7: [['#######', '#######', '#######', '#######', '#######', '#######', '#######'],
+      ['...#...', '..###..', '.#####.', '#######', '.#####.', '..###..', '...#...'],   // rombo
+      ['..###..', '..###..', '#######', '#######', '#######', '..###..', '..###..'],   // cruz gorda
+      ['.#####.', '#######', '#######', '#######', '#######', '#######', '.#####.'],   // esquinas cortadas
+      ['.#.#.#.', '#######', '.#####.', '#######', '.#####.', '#######', '.#.#.#.'],   // corona
+      ['##...##', '#######', '.#####.', '..###..', '.#####.', '#######', '##...##'],   // pajarita
+      ['#######', '#.....#', '#.###.#', '#.###.#', '#.###.#', '#.....#', '#######'],   // marco con centro
+      ['#..#..#', '.#.#.#.', '..###..', '#######', '..###..', '.#.#.#.', '#..#..#']],   // estrella de rayos
 };
 // LAS FORMAS DE CADA MUNDO (Daniel, 30-10-2026: «en la playa conchas, peces, pelotas… y así con
 // cada mundo»): salen en la mayoría de sus niveles del mismo tamaño, y la primera es la del jefe. La bandeja sigue el borde (bandeja.js).
@@ -86,4 +94,8 @@ const PP_FORMAS_EXTRA = {
       ['##..##', '######', '.####.', '.####.', '######', '##..##'],   // lazo grande
       ['..##..', '.####.', '######', '######', '.####.', '..##..'],   // rombo
       ['######', '.####.', '..##..', '..##..', '.####.', '######']],  // reloj de arena
+  7: [['#######', '##...##', '#.###.#', '#.###.#', '#.###.#', '##...##', '#######'],   // aro
+      ['..###..', '.#####.', '#######', '###.###', '#######', '.#####.', '..###..'],   // ojo
+      ['#######', '.#####.', '..###..', '...#...', '..###..', '.#####.', '#######'],   // reloj de arena
+      ['#.#.#.#', '#######', '.#####.', '#######', '.#####.', '#######', '#.#.#.#']],   // peineta
 };

@@ -69,7 +69,16 @@ const PP_ATAQUE = (() => {
     },
   });
   // dónde está el compañero en el vuelo `vuelo` (una de RUTAS; si no existe, el salto) en u ∈ [0, 1]
-  const ruta = (vuelo, a, b, u) => (RUTAS[vuelo] || RUTAS.salto)(a, b, acota(u));
+  // los tipos nuevos (js/ataques-modos.js) miran el tablero: reciben ctx = {cx, cy, lado}, por defecto el de 540 de ancho
+  const CTX = f({ cx: 270, cy: 300, lado: 440 });
+  const modos = () => (typeof PP_ATAQUE_MODOS === 'undefined' ? null : PP_ATAQUE_MODOS);
+  const ruta = (vuelo, a, b, u, ctx) => {
+    const m = modos();
+    if (m && m.esModo(vuelo)) return m.RUTAS[vuelo](a, b, acota(u), ctx || CTX);
+    return (RUTAS[vuelo] || RUTAS.salto)(a, b, acota(u));
+  };
+  // todos los nombres de vuelo conocidos (los de RUTAS y los tipos nuevos, si están cargados)
+  const vuelos = () => Object.keys(RUTAS).concat(modos() ? Object.keys(modos().RUTAS) : []);
   // aplastar y estirar al despegar: se achata, sale estirado hacia arriba y vuela así; devuelve [sx, sy]
   function estira(u) {
     const k = acota(u);
@@ -154,5 +163,5 @@ const PP_ATAQUE = (() => {
     for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; p.vx *= roce; p.rot += p.vr * dt; p.vida -= dt; }
     return parts.filter(p => p.vida > 0);
   }
-  return f({ RUTAS, ruta, estira, INTENSIDAD, FIESTA, CONFETI, emite, EXTRA, golpe, estiloPorId, de, cosita, polvo, rafaga, avanzaCositas });
+  return f({ RUTAS, ruta, vuelos, estira, INTENSIDAD, FIESTA, CONFETI, emite, EXTRA, golpe, estiloPorId, de, cosita, polvo, rafaga, avanzaCositas });
 })();

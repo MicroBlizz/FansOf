@@ -1,0 +1,7 @@
+/* Fans Of · las pestañas de Mi cuenta se deslizan (biblioteca/transicion-pestanas.js, tarea 517): el panel entra por el lado al que se va. */
+@keyframes tp-der { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes tp-izq { from { transform: translateX(-40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.cu-panel.tp-der { animation: tp-der .32s cubic-bezier(.2, .8, .2, 1); }
+.cu-panel.tp-izq { animation: tp-izq .32s cubic-bezier(.2, .8, .2, 1); }
+/* mientras el panel se desliza, la ventana no enseña barra de lado */
+.cuenta-caja:has(.tp-der, .tp-izq) { overflow-x: hidden; }

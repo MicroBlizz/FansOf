@@ -30,7 +30,7 @@ const PNGS = () => [...new Set(['heroe', ...HEROE_PNG, ...ENEMIGOS_PNG, ...NUEVO
 
 function cargaImagenes() {
   return Promise.all(PNGS().map(n => new Promise(ok => {
-    const im = new Image(); im.onload = () => { IMG[n] = im; ok(); }; im.onerror = () => ok(); im.src = 'img/' + n + (n === 'portada' ? '.jpg' : '.png') + '?v=9';
+    const im = new Image(); im.onload = () => { IMG[n] = im; ok(); }; im.onerror = () => ok(); im.src = NUCLEO.ruta('img/' + n + (n === 'portada' ? '.jpg' : '.png'));   // con su huella o su ?v= (NUCLEO.ruta, ADR 276)
   })));
 }
 

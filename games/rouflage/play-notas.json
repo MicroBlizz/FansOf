@@ -238,5 +238,11 @@
     "fr-FR": "Nouveautés : améliorations internes : le panneau d'outils de développement est maintenant organisé en onglets de couleur.\n\nMicroblizz a rangé la boîte à outils et Phony a retrouvé sa chaussette perdue.",
     "de-DE": "Neu: Verbesserungen im Inneren: Das Entwickler-Werkzeugfeld ist jetzt in farbige Reiter gegliedert.\n\nMicroblizz hat den Werkzeugkasten aufgeräumt und Phony hat seine fehlende Socke gefunden.",
     "it-IT": "Novità: miglioramenti interni: il pannello degli strumenti di sviluppo ora è organizzato in schede colorate.\n\nMicroblizz ha riordinato la cassetta degli attrezzi e Phony ha ritrovato il calzino mancante."
+  },
+  "0.2.93": {
+    "pt-BR": "Novidades: melhorias internas: o jogo carrega mais rápido depois de uma atualização, porque só baixa os arquivos que mudaram.\n\nA Microblizz colocou uma etiqueta em cada arquivo e o Phony tentou se baixar sozinho.",
+    "fr-FR": "Nouveautés : améliorations internes : le jeu se charge plus vite après une mise à jour, car seuls les fichiers modifiés sont téléchargés.\n\nMicroblizz a mis une étiquette sur chaque fichier et Phony a essayé de se télécharger lui-même.",
+    "de-DE": "Neu: Verbesserungen im Inneren: Das Spiel lädt nach einem Update schneller, weil nur noch geänderte Dateien heruntergeladen werden.\n\nMicroblizz hat jede Datei mit einem Etikett versehen und Phony hat versucht, sich selbst herunterzuladen.",
+    "it-IT": "Novità: miglioramenti interni: il gioco si carica più in fretta dopo un aggiornamento, perché si scaricano solo i file cambiati.\n\nMicroblizz ha messo un'etichetta a ogni file e Phony ha provato a scaricare sé stesso."
   }
 }

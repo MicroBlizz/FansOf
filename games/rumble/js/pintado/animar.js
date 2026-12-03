@@ -113,11 +113,10 @@ const V2A = (() => {
   function bajaHojas() {
     if (bajando || !PINTADO.activo()) return;
     bajando = true;
-    const ver = '?v=' + encodeURIComponent(NUCLEO.version || '0');
     for (const key in V2_ANIM) {
       const im = new Image();
       im.onload = () => { HOJA[key] = im; };
-      im.src = PINTADO.ruta() + 'anim/' + key + '.webp' + ver;
+      im.src = PINTADO.archivo('anim/' + key + '.webp');
     }
   }
   bajaHojas();

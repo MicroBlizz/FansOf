@@ -25,13 +25,13 @@ const PP_RAID_PANTALLA = (() => {
   const FX = Object.freeze(['fx-estrella', 'fx-estrellita', 'fx-flor', 'fx-polvo-hada', 'fx-burbuja-rosa', 'fx-perla']);
   const fx = {};
   function cargaFx() {
-    const v = typeof VERSION !== 'undefined' ? VERSION : '0';
     for (const k of FX) {
       if (k in fx) continue;
       fx[k] = null;
       const im = new Image();
       im.onload = () => { fx[k] = im; };
-      im.src = 'img-liso/' + k + '.png?v=' + v;
+      const src = 'img-liso/' + k + '.png';
+      im.src = typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(src) : src;   // con su huella o su ?v= (ADR 276); en los tests, sin core, tal cual
     }
   }
   const imagen = k => PP_IMG[k] || fx[k] || null;   // un dibujo de Pop ya cargado

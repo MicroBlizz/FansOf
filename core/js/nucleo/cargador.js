@@ -33,8 +33,28 @@
     // (preload) pero no se pone en la página hasta que se abre la puerta de carga: así arranca con sus hojas y su letra. Si el preload falla
     // (un 503 suelto), se pide otra vez hasta 2 veces con otra URL (?reintento=n); agotados, el script entra igual y su onerror avisa.
     // opcional: si no llega, el juego sigue (no para la splash) y no se reintenta; es lo que no hace falta para jugar (estadísticas, panel DEV)
-    function codigo(src, opcional = false) {
-      const url = conV(src), s = documento.createElement('script'), entrada = { s, listo: false };
+    // Paquetes (ADR 276): un archivo puede estar en varios paquetes. `lote` pide una secuencia de código en orden y, donde un paquete encaja
+    // ENTERO (su miembro 0 es el archivo que toca y sus miembros son justo los siguientes), pide el paquete y salta esos archivos; si no, suelto.
+    // `dentro` guarda las direcciones que ya corren dentro de un paquete pedido: pedirlas otra vez no hace nada.
+    const dentro = new Set();
+    const absoluta = src => (typeof conV.absoluta === 'function' ? conV.absoluta(src) : src.split(/[?#]/)[0]);
+    const paquetesDe = src => (typeof conV.paquete === 'function' ? conV.paquete(src) : []);
+    // el paquete más largo que empieza en srcs[i] y coincide exactamente con srcs[i..i+total); null si ninguno
+    function paqueteQueEncaja(srcs, i) {
+      const encajan = paquetesDe(srcs[i]).filter(m => m.indice === 0 && i + m.total <= srcs.length && m.miembros.every((a, k) => absoluta(srcs[i + k]) === a));
+      return encajan.reduce((mejor, m) => (!mejor || m.total > mejor.total ? m : mejor), null);
+    }
+    function lote(srcs, opcional = false) {
+      for (let i = 0; i < srcs.length;) {
+        const m = paqueteQueEncaja(srcs, i);
+        if (m) { m.miembros.forEach(a => dentro.add(a)); pideScript(m.paquete, m.paquete, opcional); i += m.total; }
+        else { codigo(srcs[i], opcional); i++; }
+      }
+    }
+    // un archivo suelto: si ya corrió dentro de un paquete pedido no hace nada, y si no se pide suelto (nunca inicia un paquete)
+    function codigo(src, opcional = false) { if (!dentro.has(absoluta(src))) pideScript(src, conV(src), opcional); }
+    function pideScript(src, url, opcional) {
+      const s = documento.createElement('script'), entrada = { s, listo: false };
       s.src = url; s.async = false;
       s.onload = () => { carga.llega(); puerta.codigoHecho(); };
       s.onerror = () => { if (!opcional) carga.falla(src); else { consola.error('No se ha podido cargar ' + src); carga.llega(); } puerta.codigoHecho(); };
@@ -56,6 +76,7 @@
     // Un archivo de código que se pide cuando la página ya ha cargado (el panel DEV de quien tiene el rol «alfa», ADR 096): se pone en la página sin
     // pasar por la puerta ni contarse para la splash, que ya se ha ido. Opcional siempre: si no llega, solo se apunta en la consola.
     function codigoTardio(src) {
+      if (dentro.has(absoluta(src))) return;   // ya está dentro de un paquete pedido
       const s = documento.createElement('script'); s.src = conV(src);
       s.onerror = () => consola.error('No se ha podido cargar ' + src);
       documento.body.appendChild(s);
@@ -64,7 +85,7 @@
     // y la carga puede darse por acabada
     function todoPedido() { aSplash('todoPedido'); puerta.avisa(avisosPuerta); puerta.todoPedido(); }
 
-    return { pedido, carga, estilos, fuentes, codigo, codigoTardio, todoPedido };
+    return { pedido, carga, estilos, fuentes, codigo, lote, codigoTardio, todoPedido };
   }
 
   if (typeof NUCLEO_PIEZAS !== 'undefined') NUCLEO_PIEZAS.cargador = cargador;

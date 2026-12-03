@@ -103,7 +103,7 @@ function ppLolaSiguiente() {
   $pp('#pp-lola-vale').textContent = tr('¡VALE!'); $pp('#pp-lola-vale').hidden = !!f.toque;
   const saltar = $pp('#pp-lola-saltar'); saltar.textContent = tr('Saltar'); saltar.hidden = !!f.ya;   // los estrenos traen regalo: no se saltan
   // con ¡VALE! no se puede tocar nada más hasta pulsarlo (Pepins, 19-11-2026: así sabes que lo has leído); sale encima de las ventanas
-  caja.classList.toggle('pp-encima', !!f.encima || !f.toque); caja.classList.toggle('pp-espera', ppLolaBloquea(f));
+  caja.classList.toggle('pp-encima', !!f.encima || !f.toque); caja.classList.toggle('pp-bloquea', ppLolaBloquea(f));
   caja.hidden = false; caja.classList.remove('pp-entra'); void caja.offsetWidth; caja.classList.add('pp-entra');
   play('ppPista');
 }

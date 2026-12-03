@@ -3,3 +3,5 @@
 // (dibujo, DOM, sonido). El resto de Nova sigue en el estilo de siempre (nv...) y se va moviendo aquí por la ficha docs/nova/MIGRACION.md.
 'use strict';
 const NV = {};
+// la dirección de un archivo del juego (arte, sus .json) con su huella o su ?v= (NUCLEO.ruta, ADR 276); en los tests, sin core, tal cual
+NV.ruta = src => (typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(src) : src);

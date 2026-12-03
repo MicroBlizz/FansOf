@@ -24,17 +24,36 @@ const PP_ATAQUE_FX = (() => {
   }
   function limpia() { estado.parts = []; estado.puntos = []; estado.golpes = []; estado.brillos = []; estado.marca = null; }
   // un vuelo nuevo (lo crea ppFxVuelo): con el flag abierto lleva su ataque; cerrado no se toca
-  function prepara(v) { if (activo()) { v.ataque = ataqueDe(v.id); v.acc = 0; } }
+  function prepara(v, n) { if (activo()) { v.ataque = ataqueDe(v.id); v.acc = 0; v.n = n; } }
   const caja = () => ({ ancho: 540, alto: PP_V.H });
   function punto(v) {
     const a = { x: v.x0, y: v.y0 }, b = { x: v.x1, y: v.y1 }, u = v.t / v.dur;
-    return v.luce ? PP_ATAQUE_DESTINO.ruta(v.ataque.vuelo, a, b, u, caja()) : PP_ATAQUE.ruta(v.ataque.vuelo, a, b, u);
+    return v.luce ? PP_ATAQUE_DESTINO.ruta(v.ataque.vuelo, a, b, u, caja(), undefined, contexto(v)) : PP_ATAQUE.ruta(v.ataque.vuelo, a, b, u, contexto(v));
+  }
+  // el centro y el lado del tablero de un vuelo (los tipos de ataque nuevos, js/ataques-modos.js, se mueven respecto al tablero)
+  function contexto(v) {
+    if (!v.ctx) { const g = ppGeom(v.n || (v.luce && v.luce.T && v.luce.T.n) || 5); v.ctx = { cx: g.x + g.lado / 2, cy: g.y + g.lado / 2, lado: g.lado }; }   // una vez por vuelo
+    return v.ctx;
+  }
+  // los momentos de un vuelo (una corona de cositas en el centro, una cascada desde arriba): cada uno sale una vez, a su hora
+  function momentos(v) {
+    const lista = PP_ATAQUE_MODOS.momentos(v.ataque.vuelo);
+    if (!lista.length) return;
+    v.hechos = v.hechos || {};
+    const u = v.luce ? idaDe(v) : v.t / v.dur;   // los que lucen: lo que llevan de ida
+    lista.forEach((m, k) => { if (!v.hechos[k] && u >= m.u) { v.hechos[k] = true; dispara(v, m); } });
+  }
+  const idaDe = v => { const r = PP_ATAQUE_DESTINO.tramo(v.t / v.dur); return r.ida ? r.k : 1; };
+  function dispara(v, m) {
+    const p = punto(v), a = v.ataque, g = PP_ATAQUE.golpe(a.golpe, false);
+    if (m.tipo === 'cascada') return sueltaCositas(PP_ATAQUE_MODOS.cascada(v.x1, p.y, a, Math.random, Math.round(14 * m.escala)));
+    sueltaCositas(PP_ATAQUE.rafaga(p.x, p.y, Object.freeze({ ...g, rafaga: Math.max(1, Math.round((g.rafaga || 0) * m.escala)) }), a, Math.random));
   }
   // la estela sale en el vuelo de los que saltan y en la ida de los que lucen (a la vuelta, limpio)
   const dejaEstela = v => v.ataque && v.t < v.dur && (!v.luce || v.t < v.dur * PP_ATAQUE_DESTINO.IDA);
   // la estela de un vuelo en este paso: un punto de luz (o de aguada) y las cositas que tocan, cada una con su mota de polvo
   function estela(v, dt) {
-    const p = punto(v), e = PP_ATAQUE.emite(v.acc, dt, (v.luce ? PP_ATAQUE.INTENSIDAD.normal : PP_ATAQUE.FIESTA).porSegundo), a = v.ataque;   // los que lucen, más suave
+    const p = punto(v), e = PP_ATAQUE.emite(v.acc, dt, (v.luce ? PP_ATAQUE.INTENSIDAD.normal : PP_ATAQUE.FIESTA).porSegundo * (v.luce ? 1 : PP_ATAQUE_MODOS.densidad(v.ataque.vuelo))), a = v.ataque;   // los que lucen, más suave
     v.acc = e.acc;
     if (PRES.cuantas(1, estado.puntos.length, PRES.TOPE.puntos, cabe())) estado.puntos.push({ x: p.x, y: p.y, v: 1, rot: Math.random() * Math.PI * 2, col: PP_ATAQUE_ESTILO.pastel(a.color), estilo: a.estilo });
     const cositas = [], polvo = [];   // por separado: si el presupuesto recorta, quedan de las dos
@@ -48,6 +67,7 @@ const PP_ATAQUE_FX = (() => {
   function sueltaGolpes(lista) { estado.golpes.push(...PRES.golpes(lista, estado.golpes.length, PRES.TOPE.golpes, cabe())); }
   function avanza(dt, vuelos) {
     for (const v of vuelos) if (dejaEstela(v)) estela(v, dt);
+    for (const v of vuelos) if (v.ataque) momentos(v);
     for (const v of vuelos) if (v.luce && !v.luce.llego && v.t >= v.dur * PP_ATAQUE_DESTINO.IDA) llega(v);
     estado.parts = PP_ATAQUE.avanzaCositas(estado.parts, dt);
     for (const b of estado.brillos) b.t += dt;

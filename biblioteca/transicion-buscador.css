@@ -1,0 +1,9 @@
+/* Fans Of · el buscador de la portada crece (biblioteca/transicion-clases.js, tarea 517): al tocarlo, el botón ORDENAR se aparta y la barra se alarga.
+   Solo con la clase trans-buscador en <html> (flag transicion-buscador); sin movimiento si la persona lo pidió. */
+@media (prefers-reduced-motion: no-preference) {
+  html.trans-buscador .pn-buscador { gap: 0; }
+  html.trans-buscador .pn-busca { margin-right: 8px; transition: margin-right .3s cubic-bezier(.2, .8, .2, 1), box-shadow .2s; }
+  html.trans-buscador .pn-ordenar { max-width: 220px; overflow: hidden; transition: max-width .3s cubic-bezier(.2, .8, .2, 1), padding .3s, opacity .2s, border-width .3s; }
+  html.trans-buscador .pn-buscador:focus-within .pn-busca { margin-right: 0; }
+  html.trans-buscador .pn-buscador:focus-within .pn-ordenar { max-width: 0; padding-left: 0; padding-right: 0; border-width: 0; opacity: 0; pointer-events: none; }
+}

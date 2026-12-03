@@ -7,7 +7,8 @@
 <title>Fans of Taxi · Taxi y persecuciones en 3D</title>
 <meta name="description" content="El último taxi con conductor de Bahía Microblizz: lleva pasajeros contra el reloj, corre por la calle y dale esquinazo a la policía.">
 <link rel="icon" type="image/png" href="img/icono-192.png">
-<script src="../../core/js/nucleo.js?v=0.2.28"></script>
+<script type="application/json" id="fansof-huellas">{"css/taxi.css":"0f182276","idioma/en-novedades.js":"c0e94b19","idioma/en.js":"ba491791","img/icono-192.png":"c3ec6aa9","img/icono-512.png":"3fc5015a","img/icono-maskable.png":"1197a18b","js/adaptadores/cintas-malla.js":"dbda1fde","js/adaptadores/coche-rapier.js":"fa34187b","js/adaptadores/estaciones-menu.js":"19df4aa0","js/adaptadores/fisica-rapier.js":"c41f6502","js/adaptadores/panel-dev.js":"cf23782e","js/ajustes.js":"9040db58","js/carreteras.js":"d024b899","js/centros.js":"081bd2ce","js/cintas/cruce.js":"0d1cc7fd","js/cintas/estilo.js":"c91c155d","js/cintas/geometria.js":"d19c19a9","js/cintas/rampa-salto.js":"526d9766","js/cintas/tramo.js":"2196eb15","js/cintas/triangulos.js":"7e1cee49","js/cintas/trozo.js":"497210f1","js/ciudad.js":"47b143ff","js/coche.js":"cf26bd10","js/controles.js":"3c0653ec","js/escena.js":"bb4e9607","js/eventos.js":"0155d2d5","js/fisica/formas.js":"9f8af6c8","js/fondo.js":"a66f266f","js/garaje.js":"a2f1cac4","js/guardado.js":"c5ff09ac","js/hud.js":"0c7234b2","js/manzanas.js":"eaf0f03e","js/mapa.js":"6f964499","js/mapas/fuentes.js":"ca79be04","js/mapas/pruebas.js":"e26eeb70","js/novedades.js":"25c051e1","js/pasajeros.js":"167c8d91","js/perfil.js":"c96f7d74","js/policia.js":"a11ed8ca","js/principal.js":"19367d4a","js/rejilla.js":"f655ab3a","js/terreno.js":"eafe246d","js/three.min.js":"0d940898","js/trafico.js":"29180633","js/trozos.js":"e6ce56e7","js/vallas.js":"d0cd6c88","js/vendor/LICENSE-rapier.txt":"02a6ba3f","js/vendor/rapier.mjs":"6b06cf36"}</script>
+<script src="../../core/js/nucleo.js?v=0.2.29"></script>
 <script>NUCLEO.fuentes('../../core/fuentes/baloo-2.css', '../../core/fuentes/luckiest-guy.css')</script>
 <script>NUCLEO.estilos('../../core/css/base.css', 'css/taxi.css')</script>
 <link rel="canonical" href="https://fansof.games/games/taxi/">
@@ -34,7 +35,7 @@
      La física de verdad del coche (Rapier, js/vendor/) pesa 2 MB: solo se baja si toca (?fisica=rapier, o el circuito de pruebas salvo
      ?fisica=arcade). Si no carga, se juega con el coche arcade. THREE se deja en window al final: el juego arranca cuando está todo -->
 <script type="module">
-import * as THREE from './js/three.min.js';
+const THREE = await import(NUCLEO.ruta('./js/three.min.js'));   // con su huella al publicar (NUCLEO.ruta, ADR 276)
 const q = new URLSearchParams(location.search), fisica = q.get('fisica') || (q.get('mapa') === 'pruebas' ? 'rapier' : 'arcade');
 if (fisica === 'rapier') {
   try { const RAPIER = await import('./js/vendor/rapier.mjs'); await RAPIER.init(); window.RAPIER = RAPIER; }

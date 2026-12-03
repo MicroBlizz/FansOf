@@ -243,9 +243,17 @@ NV.Escena3d = (() => {
     sobreSuelo(cx, cosasAlto(cx), () => nvHabPintaMundo(g, S));   // el aura de tu habilidad
     NV.Efectos3d.dibuja(cx);
     c.imageSmoothingEnabled = false;
-    c.drawImage(buf, 0, 0, Wb, Hb, 0, 0, Wb * es, Hb * es);
-    NV.Efectos3d.superpone(c, cx);   // lo que va en pantalla encima: números, rótulos y barras
+    const z = S.tEvolucion === undefined ? 1 : NV.Camara.zoomEvolucion(S.t - S.tEvolucion);
+    if (z === 1) { c.drawImage(buf, 0, 0, Wb, Hb, 0, 0, Wb * es, Hb * es); NV.Efectos3d.superpone(c, cx); }   // encima: números, rótulos y barras
+    else acercado(c, cx, z, es);
     return true;
+  }
+  // El momento de evolución: el mismo fotograma ampliado z veces alrededor de tu nave (sin volver a cocinar nada: las pilas siguen a su tamaño).
+  // Los rótulos y barras de encima no se pintan esos 2 s (no casarían con la imagen ampliada).
+  function acercado(c, cx, z, es) {
+    const { W, H } = cx.pant, [px, py] = cx.proj(cx.S.nave.x, cx.S.nave.y, 0), w = W / z, h = H / z;
+    const sx = Math.max(0, Math.min(W - w, px - px / z)), sy = Math.max(0, Math.min(H - h, py - py / z));
+    c.drawImage(buf, sx, sy, w, h, 0, 0, W * es, H * es);
   }
   const cosasAlto = cx => (alturas.get(cx.S.nave) || { alt: 0 }).alt;
   // La altura (mundo) del centro de lo que hay en (x, y): un enemigo o tu nave si caen en su radio; 0 si es el suelo

@@ -11,7 +11,8 @@ function sprite(nombre) {
   if (!(nombre in SPR.cache)) {
     const im = new Image(); SPR.cache[nombre] = null;
     im.onload = () => { SPR.cache[nombre] = im; };
-    im.src = `img/${nombre}.${extension(nombre)}?v=1`;
+    const src = `img/${nombre}.${extension(nombre)}`;
+    im.src = typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(src) : src;   // con su huella o su ?v= (NUCLEO.ruta, ADR 276); en los tests, sin core, tal cual
   }
   return SPR.cache[nombre];
 }

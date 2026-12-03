@@ -72,7 +72,7 @@ const NV_PNG_SIS = { escudo: 'mod-escudo', blindaje: 'mod-blindaje', dano: 'sis-
 function nvIcono(grupo, clave, col, tam) {
   const nombre = grupo === 'sis' ? NV_PNG_SIS[clave] : (NV_PNG_PREFIJO[grupo] ? NV_PNG_PREFIJO[grupo] + '-' + clave : null);
   if (nombre) {
-    const im = new Image(); im.src = 'arte/iconos/' + nombre + '.png';
+    const im = new Image(); im.src = NV.ruta('arte/iconos/' + nombre + '.png');
     im.style.width = im.style.height = (tam || 52) + 'px'; im.style.imageRendering = 'pixelated';
     im.onerror = () => { im.onerror = null; im.replaceWith(nvIconoCodigo(grupo, clave, col, tam)); };
     return im;

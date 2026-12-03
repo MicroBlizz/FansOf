@@ -98,16 +98,30 @@
 
   // ---------- SÍ / NO en la tarjeta: votar sin abrir la ficha (sin nota) ----------
   // Lo votado hoy se apunta en este navegador para marcar el botón; el servidor es quien manda (si ya habías votado, contesta ya_votado).
-  const HOY = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
+  // El formateador se crea una vez: crearlo cuesta (en un móvil, varios ms) y se pregunta por cada tarjeta al pintar (tarea 510 del tablero)
+  const FECHA_MADRID = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' });
+  const HOY = () => FECHA_MADRID.format(new Date());
   const CACHE = 'fansof-votos-hoy';
-  const leerCache = () => { try { const c = JSON.parse(localStorage.getItem(CACHE) || '{}'); return c.dia === HOY() ? c : { dia: HOY(), v: {} }; } catch (e) { return { dia: HOY(), v: {} }; } };
-  const votoGuardado = (id, ver) => leerCache().v[id + '|' + ver] || 0;
-  function apuntar(id, ver, v) { const c = leerCache(); c.v[id + '|' + ver] = v; try { localStorage.setItem(CACHE, JSON.stringify(c)); } catch (e) { /* solo vale mientras la página esté abierta */ } pintarMinis(); document.dispatchEvent(new CustomEvent('votos:cambio')); }
+  // Lo leído se recuerda mientras el texto guardado y el día no cambien: la portada nueva pregunta por cada tarjeta a cada aviso. Nadie lo modifica
+  // (apuntar() hace uno nuevo), así que recordarlo no cambia lo que se lee.
+  let leido = { texto: null, hoy: '', c: null };
+  function leerCache() {
+    const hoy = HOY();
+    let texto; try { texto = localStorage.getItem(CACHE); } catch (e) { texto = null; }
+    if (leido.c && leido.texto === texto && leido.hoy === hoy) return leido.c;
+    let c; try { c = JSON.parse(texto || '{}'); } catch (e) { c = null; }
+    leido = { texto, hoy, c: c && c.dia === hoy ? c : { dia: hoy, v: {} } };
+    return leido.c;
+  }
+  const votoDe = (c, id, ver) => c.v[id + '|' + ver] || 0;
+  const votoGuardado = (id, ver) => votoDe(leerCache(), id, ver);
+  function apuntar(id, ver, v) { const c = leerCache(), nuevo = { ...c, v: { ...c.v, [id + '|' + ver]: v } }; try { localStorage.setItem(CACHE, JSON.stringify(nuevo)); } catch (e) { /* solo vale mientras la página esté abierta */ } pintarMinis(); document.dispatchEvent(new CustomEvent('votos:cambio')); }
   const verDe = id => (ENTRADAS[id] && ENTRADAS[id].ver) || '';
   function pintarMinis() {
+    const c = leerCache();   // una lectura para todas las tarjetas
     for (const s of original) {
       const box = s.querySelector('.votos-tarjeta'); if (!box) continue;
-      box.hidden = !listo; const v = votoGuardado(s.id, verDe(s.id));
+      box.hidden = !listo; const v = votoDe(c, s.id, verDe(s.id));
       box.querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', Number(b.dataset.v) === v); b.classList.toggle('apagado', !!v && Number(b.dataset.v) !== v); });
     }
   }

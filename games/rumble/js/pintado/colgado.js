@@ -28,11 +28,10 @@
   function bajaHojas() {
     if (bajando || !PINTADO.activo()) return;
     bajando = true;
-    const ver = '?v=' + encodeURIComponent(NUCLEO.version || '0');
     for (const key in V2_COLGADO) {
       const im = new Image();
       im.onload = () => { HOJA[key] = im; };
-      im.src = PINTADO.ruta() + 'colgado/' + key + '.webp' + ver;
+      im.src = PINTADO.archivo('colgado/' + key + '.webp');
     }
   }
   bajaHojas();

@@ -17,8 +17,12 @@ function nvVistaRef(S) { return 560 * Math.pow(nvFactor(S.nave.rango), 0.9); }  
 // Cámara de DIBUJO: con nova-3d la nave no pasa del tope de ancho (NV.Camara); sin él, la de referencia.
 function nvVista(S) { return nvModo3d() ? NV.Camara.vista(nvVistaRef(S), nvAnchoNave(S), nvTopeNave(S)) : nvVistaRef(S); }
 function nvAnchoNave(S) { const n = S.nave; return (n.rAncho || 0) * 2 * n.escala; }   // ancho dibujado de las alas
-// Tope de la nave de este casco: el 8 % o, si ya ocupa más en rango 1, esa fracción (se calcula una vez por partida)
-function nvTopeNave(S) { return S.topeNave || (S.topeNave = NV.Camara.topeNave(nvRAncho(S.casco, 1) * 2 * nvEscalaRango(1), 560 * Math.pow(nvFactor(1), 0.9))); }
+// Tope de la nave de este casco: el 8 % o, si ya ocupa más en rango 1, esa fracción (se calcula una vez por partida), y más por cada clase que sube
+function nvTopeNave(S) { return NV.Camara.topeClase(nvTopeBase(S), nvClase(S.nave.rango, S.casco)); }
+function nvTopeBase(S) { return S.topeNave || (S.topeNave = NV.Camara.topeNave(nvRAncho(S.casco, 1) * 2 * nvEscalaRango(1), 560 * Math.pow(nvFactor(1), 0.9))); }
+// Mitad del ancho y del alto de la vista de JUEGO: la del tope sin lo que sube por clase (siempre ≥ la que se dibuja). De ella salen dónde nace y adónde salta
+// lo que llega, así el tamaño de tu nave en pantalla no cambia la partida (equilibrio-3d.md).
+function nvMediaNace(S) { const w = (nvModo3d() ? NV.Camara.vista(nvVistaRef(S), nvAnchoNave(S), nvTopeBase(S)) : nvVistaRef(S)) / 2; return [w, w * (S.aspecto || 16 / 9)]; }
 // Mitad del ancho y del alto de lo que se ve, en unidades de mundo (S.aspecto = alto/ancho del lienzo; sin lienzo, móvil en vertical).
 function nvMediaPantalla(S) { const w = nvVista(S) / 2; return [w, w * (S.aspecto || 16 / 9)]; }
 // Lo mismo con la cámara de referencia: es la medida de las reglas (alcance y distancias de los enemigos).
@@ -29,8 +33,9 @@ function nvEnPantalla(S, x, y, m) { const [hw, hh] = nvMediaPantalla(S); return 
 function nvDisparable(S, x, y, m) { return NV.Camara.cuentaParaDisparar(nvModo3d(), nvEnPantalla(S, x, y, m)); }
 // ¿Se ve (x, y)? Con margen m hacia fuera (lo de fuera no se dibuja ni revienta en trozos).
 // En las vistas 3D (inclinadas o giradas) se ve más hacia delante: vale el círculo de NV.Camara.radioVisto alrededor de la nave.
-function nvVisible(S, x, y, m) {
-  const [hw, hh] = nvMediaPantalla(S), v = typeof nvModoVista === 'function' ? nvModoVista(S) : 'd2', V = NV.Camara.VISTAS[v];
+// `juego` = medir con la vista de juego (nvMediaNace) y no con la dibujada: lo que toca a la partida (y a su azar) no cambia con el tamaño de tu nave en pantalla.
+function nvVisible(S, x, y, m, juego) {
+  const [hw, hh] = juego ? nvMediaNace(S) : nvMediaPantalla(S), v = typeof nvModoVista === 'function' ? nvModoVista(S) : 'd2', V = NV.Camara.VISTAS[v];
   if (v !== 'd2' && V) return Math.hypot(x - S.nave.x, y - S.nave.y) < NV.Camara.radioVisto({ hw, hh, centroY: V.centroY, K: V.K, margenAlto: NV.Camara.margenAlto(hw) }) + m;
   return Math.abs(x - S.cam.x) < hw + m && Math.abs(y - S.cam.y) < hh + m;
 }
@@ -178,7 +183,7 @@ function nvSumaChatarra(S, v) {
     const hpAntes = n.hpMax; n.hpMax = Math.round(hpAntes * 1.08); n.hp += n.hpMax - hpAntes;   // el casco máximo crece poco a poco y solo ganas esa vida nueva: subir de rango no cura
     S.stats.rangoT.push(Math.round(S.t));
     S.aviso = { t: 2, txt: tr('Rango') + ' ' + n.rango + '!' };
-    if (nvClase(n.rango) !== nvClase(n.rango - 1)) S.aviso = { t: 3.5, txt: tr('Evolución') + ': ' + tr(NV_ETAPAS[nvClase(n.rango)].nombre) + '!' };   // la nave cambia de clase
+    if (nvClase(n.rango) !== nvClase(n.rango - 1)) { S.aviso = { t: 3.5, txt: tr('Evolución') + ': ' + tr(NV_ETAPAS[nvClase(n.rango)].nombre) + '!' }; S.tEvolucion = S.t; }   // la nave cambia de clase (en 3D, la cámara se acerca: dibujo-3d.js)
     nvSnd(nvClase(n.rango) !== nvClase(n.rango - 1) ? 'nvEvolucion' : 'nvRango', S);
     nvAjustaTamanos(S);
     nvAbrirCartas(S);
@@ -194,8 +199,14 @@ function nvApuntaRendimiento(S, msSim, msDib) {
   const T = S.rendT || (S.rendT = { sim: 0, dib: 0, esc: 0, n: 0 });
   T.sim += msSim; T.dib += msDib; T.esc += NVP.msEscena || 0; T.n++; NVP.msEscena = 0;
   RENDIMIENTO.dato('enemigos', S.enem.length); RENDIMIENTO.dato('balas', S.proy.length + S.eproy.length); RENDIMIENTO.dato('particulas', S.parts.length + S.fx.length); RENDIMIENTO.dato('rango', S.nave.rango); RENDIMIENTO.dato('armas', S.nave.armas.length);
-  if (S.modo3d) { RENDIMIENTO.dato('vista', NV_VISTAS_REND.indexOf(nvModoVista(S))); if (NVP.precocina) RENDIMIENTO.dato('mb3d', NVP.precocina.bytes / 1e6); }
+  if (S.modo3d) { RENDIMIENTO.dato('vista', NV_VISTAS_REND.indexOf(nvModoVista(S))); if (NVP.precocina) RENDIMIENTO.dato('mb3d', NVP.precocina.bytes / 1e6); nvApuntaSprites(S); }
   if ((S.estado === 'victoria' || S.estado === 'derrota') && !S.rendEnviado) { S.rendEnviado = true; nvCierraRendimiento(S); }
+}
+// Ángulos de lonchas que se tuvieron que cocinar EN la partida (no estaban precocinados): por minuto, para ver si hay tirones por eso
+function nvApuntaSprites(S) {
+  if (typeof LONCHAS === 'undefined') return;
+  if (S.spr0 === undefined) { S.spr0 = LONCHAS.cuenta.sprites; S.sprT0 = S.t; return; }
+  if (S.t - S.sprT0 > 10) RENDIMIENTO.dato('spr_min', (LONCHAS.cuenta.sprites - S.spr0) / ((S.t - S.sprT0) / 60));
 }
 // Los tiempos medios entran justo antes de mandar el resumen (RENDIMIENTO.dato se queda con el mayor: aquí solo se apunta una vez)
 function nvCierraRendimiento(S) {
@@ -225,9 +236,22 @@ function nvEmpieza(casco, cap, ofi) {
   cancelAnimationFrame(NVP.raf);
   nvNuevaPartida(casco, cap, ofi);
   nvIniciaVista(NVP.S);   // vista3d.js: la de la preferencia de Gráficos o la de ?vista= (desarrollo)
-  NVP.precocina = nvGrafCocina(NVP.S) ? NV.Precocina3d.inicia(NVP.S) : null;   // precocina-3d.js: las pilas de lonchas de la misión, por pasos
+  const S = NVP.S, falta = nvArteFaltaNave(S);   // arte.js: el arte de clase se baja bajo demanda; tu nave no sale a medias ni con otro dibujo
+  nvArtePrecarga(S);   // en segundo plano: las clases siguientes y las de la facción del sector
+  if (!falta.length) nvEmpiezaListo(S);
+  else { nvEsperaArte(true); nvArtePide(falta).then(() => { if (NVP.S === S) { nvEsperaArte(false); nvEmpiezaListo(S); } }); }
+}
+// Mientras llega el arte de tu nave (conexión lenta): un panel que lo dice, en lugar de la pantalla vacía
+function nvEsperaArte(sale) {
+  const cont = typeof document !== 'undefined' && document.getElementById && document.getElementById('nv-paneles'); if (!cont) return;
+  cont.textContent = ''; if (!sale) return;
+  const p = nvEl('nv-panel nv-carga'); p.appendChild(nvEl('nv-ctxt', tr('Preparando la misión…'))); cont.appendChild(p);
+}
+// El arte de tu nave ya está: el precocinado y la carga (o el arranque directo)
+function nvEmpiezaListo(S) {
+  NVP.precocina = nvGrafCocina(S) ? NV.Precocina3d.inicia(S) : null;   // precocina-3d.js: las pilas de lonchas de la misión, por pasos
   if (NVP.auto) { if (NVP.precocina) NVP.precocina.cocinaTodo(); nvArranca(); }
-  else if (NVP.S.modo3d) nvCargaMision(NVP.S, NVP.precocina, nvArranca);   // el briefing es del modo 3D (ADR 255): con el flag cerrado se juega como siempre
+  else if (S.modo3d) nvCargaMision(S, NVP.precocina, nvArranca);   // el briefing es del modo 3D (ADR 255): con el flag cerrado se juega como siempre
   else nvArranca();
 }
 // La partida echa a andar (tras la carga): el bucle, los fps y la ayuda de la primera misión
@@ -239,7 +263,7 @@ function nvArranca() {
   NVP.raf = requestAnimationFrame(nvBucle);
   if (typeof nvTuto === 'function') nvTuto('mision');   // la primera misión explica los controles (no existe en el simulador)
 }
-function nvParar() { cancelAnimationFrame(NVP.raf); if (NVP.S && typeof nvGrafCierra === 'function') nvGrafCierra(); if (NVP.precocina) { NV.Precocina3d.vacia(); NVP.precocina = null; } if (typeof RENDIMIENTO !== 'undefined') { if (NVP.S && !NVP.S.rendEnviado) nvCierraRendimiento(NVP.S); else RENDIMIENTO.parar(); } NVP.S = null; }
+function nvParar() { cancelAnimationFrame(NVP.raf); if (NVP.S && typeof nvGrafCierra === 'function') nvGrafCierra(); NVP.precocina = null;   /* lo cocinado se queda para la siguiente misión (NV.Precocina3d); se suelta al pasar a 2D */ if (typeof RENDIMIENTO !== 'undefined') { if (NVP.S && !NVP.S.rendEnviado) nvCierraRendimiento(NVP.S); else RENDIMIENTO.parar(); } NVP.S = null; }
 
 // Simulación sin dibujar, para el bot de pruebas: devuelve cuando acaba la partida o pasan `max` segundos.
 function nvSimular(max, dt, bot) {

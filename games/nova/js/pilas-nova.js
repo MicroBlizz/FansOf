@@ -59,7 +59,7 @@ NV.PilasNova = (() => {
   const fuente = (x, p, casco, asp) => (asp && nvPiezaAspecto(x.id, x.ax, x.ay, x.tipo, p.k, casco, p.H, asp)) || NVA.img[x.id];
   function construyeNave(casco, rango, f, asp) {
     const p = piezasNave(casco, rango);
-    if (!p.lista.every(x => x.m && listo(NVA.img[x.id]))) return null;
+    if (!p.lista.every(x => x.m && listo(NVA.img[x.id]))) { nvArtePide(p.lista.filter(x => x.m).map(x => x.id)); return null; }   // arte.js: lo que falte se baja; el siguiente intento ya lo tiene
     const disp = D.disposicion(p.lista.map(huecoDe), f);
     const capas = p.lista.map((x, i) => { const it = disp.items[i]; return D.capa(pixeles(fuente(x, p, casco, asp), it.w, it.h), it.w, it.h, Object.assign({ x: it.x, y: it.y }, it.op)); });
     const P = D.apila(capas, disp.an, disp.la), pila = aPila(P);

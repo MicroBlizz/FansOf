@@ -8,22 +8,11 @@ function nvMotorRango(casco, rango) {
   return [['simple', L ? 'M' : 'S'], ['simple', 'M'], ['doble', L ? 'L' : 'M'], ['doble', L ? 'L' : 'M'], ['triple', L ? 'L' : 'M']][nvTier(rango) - 1];
 }
 
-function nvCargaArte(listo) {
-  fetch(NVA.base + 'piezas.json').then(r => r.json()).then(d => {
-    let falta = d.piezas.length;
-    for (const p of d.piezas) {
-      NVA.meta[p.id] = p;
-      const im = new Image();
-      im.onload = im.onerror = () => { if (--falta === 0) { NVA.listo = true; nvFacArtePrestado(); listo && listo(); } };
-      im.src = NVA.base + p.archivo; NVA.img[p.id] = im;
-    }
-  }).catch(() => { NVA.listo = true; listo && listo(); });
-}
 // Naves enemigas de arte final (arte/enemigos/enemigos.json): si un tipo no tiene PNG, se dibuja en código como antes.
 const NVE = { img: {}, meta: {} };
 function nvCargaEnemigos() {
-  fetch(NVA.base + 'enemigos/enemigos.json').then(r => r.json()).then(d => {
-    for (const m of d.enemigos) { const im = new Image(); im.src = NVA.base + 'enemigos/' + m.archivo; NVE.img[m.id] = im; NVE.meta[m.id] = m; }
+  fetch(NV.ruta(NVA.base + 'enemigos/enemigos.json')).then(r => r.json()).then(d => {
+    for (const m of d.enemigos) { const im = new Image(); im.src = NV.ruta(NVA.base + 'enemigos/' + m.archivo); NVE.img[m.id] = im; NVE.meta[m.id] = m; }
   }).catch(() => { /* sin arte: dibujo de código */ });
 }
 // Dibuja el sprite del enemigo (proa a la derecha) del tamaño de su radio; devuelve false si no hay PNG listo.
@@ -55,6 +44,7 @@ function nvOrientaSprite(c, e, S, redondo) {
 // Una pieza con su pivote sobre el anclaje (ax, ay), en unidades de nave (los PNG de muestra miden 2 px por unidad).
 function nvPieza(c, id, ax, ay) {
   const m = NVA.meta[id], im = NVA.img[id];
+  if (m && !im) nvArteImg(id);   // arte de clase aún sin pedir (arte.js): se baja y el siguiente fotograma ya lo dibuja
   if (!m || !im || !im.complete || !im.naturalWidth) return;
   c.drawImage(im, ax - m.pivote[0] / 2, ay - m.pivote[1] / 2, m.ancho / 2, m.alto / 2);
 }

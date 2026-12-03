@@ -3,12 +3,22 @@
 // ancho de la pantalla. Y con el modo 3D, lo que se ve ya no decide quién dispara: solo el alcance de cada arma (ADR 255).
 'use strict';
 NV.Camara = (() => {
-  const TOPE_NAVE = 0.08;   // la nave ocupa como mucho el 8 % del ancho al crecer (salvo que ya ocupe más en rango 1)
+  const TOPE_NAVE = 0.08;   // la nave ocupa como mucho el 8 % del ancho al crecer (salvo que ya ocupe más en rango 1)…
+  const CRECE_CLASE = 0.015;   // …y 1,5 puntos más por cada clase que sube (acorazado ~14 %): que se note que crece (Arkioner, 2-12)
+  const EVOLUCION = Object.freeze({ zoom: 1.6, entra: 0.4, dura: 2.2, sale: 0.8 });   // al cambiar de clase la cámara se acerca a tu nave: cuánto y en cuántos segundos
 
   // Fracción máxima del ancho que puede ocupar la nave: el 8 %, o lo que ya ocupa en rango 1 si es más (el rango 1 no cambia de zoom)
   function topeNave(anchoRango1, vistaRango1) {
     if (!(anchoRango1 > 0) || !(vistaRango1 > 0)) return TOPE_NAVE;
     return Math.max(TOPE_NAVE, anchoRango1 / vistaRango1);
+  }
+  // El tope en la clase k: el de la clase 0 (`base`, de topeNave) más CRECE_CLASE por clase
+  function topeClase(base, k) { return base + CRECE_CLASE * (k > 0 ? k : 0); }
+  // Acercamiento del momento de evolución a los `t` segundos del cambio de clase: 1 (nada) fuera; sube en `entra`, se queda y baja en `sale`
+  function zoomEvolucion(t) {
+    const E = EVOLUCION; if (!(t >= 0) || t >= E.dura) return 1;
+    const sube = Math.min(1, t / E.entra), baja = Math.min(1, (E.dura - t) / E.sale), u = Math.min(sube, baja);
+    return 1 + (E.zoom - 1) * u * u * (3 - 2 * u);   // suave al entrar y al salir
   }
   // Ancho de la vista de dibujo: la de referencia, o más si la nave `anchoNave` pasaría de la fracción `tope`
   function vista(ref, anchoNave, tope) {
@@ -48,5 +58,5 @@ NV.Camara = (() => {
   // ¿Cuenta el objetivo para disparar? En modo 3D, siempre (manda el alcance); si no, solo si está en pantalla.
   function cuentaParaDisparar(modo3d, enPantalla) { return modo3d || enPantalla; }
 
-  return { TOPE_NAVE, VISTAS, MARGEN_ALTO, HOLGURA_NACE, topeNave, vista, cuentaParaDisparar, margenAlto, radioVisto, radioVistoMax, radioVistoTodas, distNace, lejosSalto };
+  return { TOPE_NAVE, CRECE_CLASE, EVOLUCION, VISTAS, topeClase, zoomEvolucion, MARGEN_ALTO, HOLGURA_NACE, topeNave, vista, cuentaParaDisparar, margenAlto, radioVisto, radioVistoMax, radioVistoTodas, distNace, lejosSalto };
 })();

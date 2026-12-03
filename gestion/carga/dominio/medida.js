@@ -66,9 +66,19 @@ const CARGA_MEDIDA = (() => {
     return { tirones: tirones.length, peor: Math.round(saltos.reduce((m, x) => Math.max(m, x.ms), 0)), fps: ms > 0 ? Math.round(saltos.length * 1000 / ms) : null };
   }
 
-  // Los bloqueos largos (Chrome: long-animation-frame) con el script que más tardó, los 3 peores
+  // Los bloqueos largos (Chrome: long-animation-frame), los 3 que más tiempo bloquearon de verdad (sin dato de bloqueo, su duración), con el
+  // script que más tardó en cada uno, su función y quién la llamó, y el estilo y la maquetación que forzó
+  const bloqueo = l => (l.bloquea == null ? l.ms : l.bloquea);
   function bloqueos(largos, origen) {
-    return [...(largos || [])].sort((a, b) => b.ms - a.ms).slice(0, 3).map(l => ({ t: Math.round(l.t), ms: Math.round(l.ms), script: l.script ? ruta(l.script, origen) : '' }));
+    return [...(largos || [])].sort((a, b) => bloqueo(b) - bloqueo(a)).slice(0, 3).map(l => ({
+      t: Math.round(l.t), ms: Math.round(bloqueo(l)), fotograma: Math.round(l.ms), estilo: Math.round(l.estilo || 0),
+      script: l.script ? ruta(l.script, origen) : '', funcion: l.funcion || '', invocador: l.invocador ? ruta(l.invocador, origen) : '' }));
+  }
+  // Un bloqueo en una línea: «396 ms en 2,2 s (fotograma 420 ms, 80 ms de estilo; /core/js/x.js · pinta ← Window.requestAnimationFrame)»
+  function unBloqueo(b) {
+    const quien = [b.script, b.funcion].filter(Boolean).join(' · ') + (b.invocador ? ' ← ' + b.invocador : '');
+    const datos = [`fotograma ${b.fotograma} ms`, b.estilo ? `${b.estilo} ms de estilo` : ''].filter(Boolean).join(', ');
+    return `${b.ms} ms en ${seg(b.t)} (${datos}${quien ? '; ' + quien : ''})`;
   }
 
   // El resumen de una página. datos: { nombre, url, origen, nav, pintado, lista, parada, agotado, cerrada, fuera, recursos, saltos:[{t,ms}], largos, buferLleno }.
@@ -113,7 +123,7 @@ const CARGA_MEDIDA = (() => {
     ];
     if (p.nFallos) out.push(`  FALLOS (${p.nFallos}): ${p.fallos.map(f => `${f.ruta} (${f.estado})`).join(', ')}${p.nFallos > p.fallos.length ? ' y más' : ''}`);
     if (p.lentas.length) out.push(`  lentas: ${p.lentas.map(l => `${l.ruta} ${seg(l.ms)}`).join(' · ')}`);
-    if (r.bloqueos.length) out.push(`  bloqueos: ${r.bloqueos.map(b => `${b.ms} ms en ${seg(b.t)}${b.script ? ' (' + b.script + ')' : ''}`).join(' · ')}`);
+    if (r.bloqueos.length) out.push(`  bloqueos: ${r.bloqueos.map(unBloqueo).join(' · ')}`);
     if (r.buferLleno) out.push('  (el navegador no guardó todas las peticiones: la cuenta se queda corta)');
     return out;
   }

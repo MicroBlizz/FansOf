@@ -83,7 +83,7 @@ function ppFxMuestraCombo({ n, i }) { PP_FX.combo = { n, t: 0, i }; ppVibra(8 + 
 // (con el flag 'ataques-companeros' abierto, el vuelo lleva el ataque de su habilidad: js/ataques-fx.js)
 function ppFxVuelo(id, k, i, n, dur) {
   const [x0, y0] = ppHuecoEquipo(k, n), [x1, y1] = ppCentro(ppGeom(n), i), v = { id, x0, y0, x1, y1, t: 0, dur };
-  PP_ATAQUE_FX.prepara(v); PP_FX.vuelos.push(v);
+  PP_ATAQUE_FX.prepara(v, n); PP_FX.vuelos.push(v);
 }
 // el golpe del slime al llegar: onda, gotitas de colores y temblor (más grande con el CEO)
 function ppFxImpacto(T, i, grande) {

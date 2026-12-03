@@ -33,7 +33,7 @@ function cargaImagenes() {
     const im = new Image();
     im.onload = () => { IMG[n] = im; res(); };
     im.onerror = () => { console.error('Falta la imagen img/' + n + '.png'); res(); };
-    im.src = 'img/' + n + '.png?v=' + NUCLEO.version;
+    im.src = NUCLEO.ruta('img/' + n + '.png');   // con su huella o su ?v= (NUCLEO.ruta, ADR 276)
   })));
 }
 const imagenDe = nombre => IMG[IMG_ALIAS[nombre] || nombre] || null;

@@ -15,7 +15,7 @@ function nvSombraNave(casco, k) { return nvNaveLienzo(casco, k, true); }
 function nvNaveImagen(casco, k) { return nvNaveLienzo(casco, k, false); }
 function nvNaveLienzo(casco, k, negra) {
   const id = casco + '-' + k + (negra ? '-n' : ''); if (NV_CACHE.sombra[id]) return NV_CACHE.sombra[id];
-  if (!NVA.listo) return null;
+  if (!NVA.listo || !nvArteCuerpoListo(casco, k)) return null;   // falta arte de esa clase (arte.js): se pide y no se guarda nada
   const s = document.createElement('canvas'); s.width = s.height = NV_SOMBRA_L; const c = s.getContext('2d');
   c.translate(NV_SOMBRA_L / 2, NV_SOMBRA_L / 2); nvCuerpo(c, casco, k, 'alas'); nvCuerpo(c, casco, k, 'casco');
   if (negra) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#000'; c.fillRect(0, 0, NV_SOMBRA_L, NV_SOMBRA_L); }

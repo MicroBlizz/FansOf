@@ -5,6 +5,7 @@
 'use strict';
 AS.dibujos = (() => {
   const IMG = {}, TINTE = {}, CAJAS = {};
+  const conHuella = src => (typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(src) : src);   // con su huella o su ?v= (NUCLEO.ruta, ADR 276); en los tests, sin core, tal cual
   const ANIM = {
     reposo: { f: ['reposo-1', 'reposo-2', 'reposo-3'], t: 0.45, bucle: true },
     andar: { f: ['andar-1', 'andar-2', 'andar-3', 'andar-4'], t: 0.12, bucle: true },
@@ -24,7 +25,7 @@ AS.dibujos = (() => {
       const im = new Image();
       im.onload = () => { IMG[n] = im; uno(); };
       im.onerror = uno;
-      im.src = 'img/' + n + '.png?v=' + NUCLEO.version;
+      im.src = conHuella('img/' + n + '.png');
     }
   }
   const hay = tipo => !!(IMG[tipo] && tiras()[tipo]);
@@ -197,12 +198,12 @@ AS.dibujos = (() => {
   }
   const fondo = nombre => IMG[nombre] || null;
   // para las ventanas (HTML): la ruta del icono, y el estilo CSS que enseña el primer fotograma de un personaje
-  const rutaIcono = nombre => (AS.DIBUJOS.iconos.includes(nombre) ? null : AS.iconosProvisionales.url(nombre)) || 'img/icono-' + nombre + '.png?v=' + NUCLEO.version;
+  const rutaIcono = nombre => (AS.DIBUJOS.iconos.includes(nombre) ? null : AS.iconosProvisionales.url(nombre)) || conHuella('img/icono-' + nombre + '.png');
   function cssRetrato(tipo, k, fotograma) {
     const d = tiras()[tipo];
     if (!d) return '';
     const u = n => `calc(var(--as-u) * ${n * (k || 1)})`;
-    return `background-image:url(img/${tipo}.png?v=${NUCLEO.version});width:${u(d.w)};height:${u(d.h)};background-size:${u(d.w * d.f.length)} ${u(d.h)};background-position:${u(-d.w * (fotograma || 0))} 0`;
+    return `background-image:url(${conHuella(`img/${tipo}.png`)});width:${u(d.w)};height:${u(d.h)};background-size:${u(d.w * d.f.length)} ${u(d.h)};background-position:${u(-d.w * (fotograma || 0))} 0`;
   }
   return { carga, hay, cual, muneco, alto, anchoDe, caja, busto, icono, fondo, rutaIcono, cssRetrato };
 })();

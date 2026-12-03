@@ -100,10 +100,11 @@ const CUENTA_WEB = (() => {
     cab.querySelector('h3').textContent = p.nombre || t('Aún sin nombre');
   }
   function pintarPestana(cual) {
-    pestana = CUENTA_PERFIL.pestana(cual);
+    const antes = pestana; pestana = CUENTA_PERFIL.pestana(cual);
     cuerpo.querySelectorAll('.cu-pestanas button').forEach(b => { const on = b.dataset.pestana === pestana; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
     const panel = cuerpo.querySelector('.cu-panel'); panel.innerHTML = '';
     ({ perfil: CUENTA_PESTANAS.perfil, juegos: CUENTA_PESTANAS.juegos, ajustes: CUENTA_AJUSTES.pintar })[pestana](panel, ctx);
+    TRANSICION_PESTANAS.entra(panel, CUENTA_PERFIL.PESTANAS, antes, pestana);   // el panel se desliza hacia el lado al que se va (biblioteca/transicion-pestanas.js)
   }
   const NOMBRES = { perfil: 'PERFIL', juegos: 'MIS JUEGOS', ajustes: 'AJUSTES' };
   function pintarDentro() {

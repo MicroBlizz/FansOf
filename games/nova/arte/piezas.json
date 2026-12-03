@@ -231,7 +231,7 @@
     310
    ],
    "archivo": "caza-casco-c2.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "caza-alas-c2",
@@ -245,7 +245,7 @@
     6
    ],
    "archivo": "caza-alas-c2.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "caza-casco-c3",
@@ -259,7 +259,7 @@
     346
    ],
    "archivo": "caza-casco-c3.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "caza-alas-c3",
@@ -273,7 +273,7 @@
     6
    ],
    "archivo": "caza-alas-c3.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "caza-casco-c4",
@@ -287,7 +287,7 @@
     388
    ],
    "archivo": "caza-casco-c4.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "caza-alas-c4",
@@ -301,7 +301,7 @@
     6
    ],
    "archivo": "caza-alas-c4.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "caza-casco-c5",
@@ -315,7 +315,7 @@
     443
    ],
    "archivo": "caza-casco-c5.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "caza-alas-c5",
@@ -329,7 +329,7 @@
     6
    ],
    "archivo": "caza-alas-c5.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "crucero-casco-c2",
@@ -343,7 +343,7 @@
     297
    ],
    "archivo": "crucero-casco-c2.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "crucero-alas-c2",
@@ -357,7 +357,7 @@
     6
    ],
    "archivo": "crucero-alas-c2.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "crucero-casco-c3",
@@ -371,7 +371,7 @@
     331
    ],
    "archivo": "crucero-casco-c3.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "crucero-alas-c3",
@@ -385,7 +385,7 @@
     6
    ],
    "archivo": "crucero-alas-c3.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "crucero-casco-c4",
@@ -399,7 +399,7 @@
     371
    ],
    "archivo": "crucero-casco-c4.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "crucero-alas-c4",
@@ -413,7 +413,7 @@
     6
    ],
    "archivo": "crucero-alas-c4.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "crucero-casco-c5",
@@ -427,7 +427,7 @@
     424
    ],
    "archivo": "crucero-casco-c5.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "crucero-alas-c5",
@@ -441,7 +441,7 @@
     6
    ],
    "archivo": "crucero-alas-c5.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "fragata-casco-c2",
@@ -455,7 +455,7 @@
     275
    ],
    "archivo": "fragata-casco-c2.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "fragata-alas-c2",
@@ -469,7 +469,7 @@
     6
    ],
    "archivo": "fragata-alas-c2.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "fragata-casco-c3",
@@ -483,7 +483,7 @@
     306
    ],
    "archivo": "fragata-casco-c3.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "fragata-alas-c3",
@@ -497,7 +497,7 @@
     6
    ],
    "archivo": "fragata-alas-c3.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "fragata-casco-c4",
@@ -511,7 +511,7 @@
     343
    ],
    "archivo": "fragata-casco-c4.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "fragata-alas-c4",
@@ -525,7 +525,7 @@
     6
    ],
    "archivo": "fragata-alas-c4.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "fragata-casco-c5",
@@ -539,7 +539,7 @@
     392
    ],
    "archivo": "fragata-casco-c5.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "fragata-alas-c5",
@@ -553,7 +553,7 @@
     6
    ],
    "archivo": "fragata-alas-c5.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "nomuertos-alas",
@@ -735,7 +735,7 @@
     275
    ],
    "archivo": "nomuertos-casco-c2.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "nomuertos-casco-c3",
@@ -749,7 +749,7 @@
     306
    ],
    "archivo": "nomuertos-casco-c3.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "nomuertos-casco-c4",
@@ -763,7 +763,7 @@
     343
    ],
    "archivo": "nomuertos-casco-c4.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "nomuertos-casco-c5",
@@ -777,7 +777,7 @@
     392
    ],
    "archivo": "nomuertos-casco-c5.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "nomuertos-alas-c2",
@@ -791,7 +791,7 @@
     6
    ],
    "archivo": "nomuertos-alas-c2.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "nomuertos-alas-c3",
@@ -805,7 +805,7 @@
     6
    ],
    "archivo": "nomuertos-alas-c3.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "nomuertos-alas-c4",
@@ -819,7 +819,7 @@
     6
    ],
    "archivo": "nomuertos-alas-c4.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "nomuertos-alas-c5",
@@ -833,7 +833,7 @@
     6
    ],
    "archivo": "nomuertos-alas-c5.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "streamers-casco-c2",
@@ -847,7 +847,7 @@
     310
    ],
    "archivo": "streamers-casco-c2.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "streamers-casco-c3",
@@ -861,7 +861,7 @@
     346
    ],
    "archivo": "streamers-casco-c3.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "streamers-casco-c4",
@@ -875,7 +875,7 @@
     388
    ],
    "archivo": "streamers-casco-c4.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "streamers-casco-c5",
@@ -889,7 +889,7 @@
     443
    ],
    "archivo": "streamers-casco-c5.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "streamers-alas-c2",
@@ -903,7 +903,7 @@
     6
    ],
    "archivo": "streamers-alas-c2.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "streamers-alas-c3",
@@ -917,7 +917,7 @@
     6
    ],
    "archivo": "streamers-alas-c3.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "streamers-alas-c4",
@@ -931,7 +931,7 @@
     6
    ],
    "archivo": "streamers-alas-c4.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "streamers-alas-c5",
@@ -945,7 +945,7 @@
     6
    ],
    "archivo": "streamers-alas-c5.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "heroes-casco-c2",
@@ -959,7 +959,7 @@
     297
    ],
    "archivo": "heroes-casco-c2.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "heroes-casco-c3",
@@ -973,7 +973,7 @@
     331
    ],
    "archivo": "heroes-casco-c3.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "heroes-casco-c4",
@@ -987,7 +987,7 @@
     371
    ],
    "archivo": "heroes-casco-c4.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "heroes-casco-c5",
@@ -1001,7 +1001,7 @@
     424
    ],
    "archivo": "heroes-casco-c5.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "heroes-alas-c2",
@@ -1015,7 +1015,7 @@
     6
    ],
    "archivo": "heroes-alas-c2.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "heroes-alas-c3",
@@ -1029,7 +1029,7 @@
     6
    ],
    "archivo": "heroes-alas-c3.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "heroes-alas-c4",
@@ -1043,7 +1043,7 @@
     6
    ],
    "archivo": "heroes-alas-c4.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "heroes-alas-c5",
@@ -1057,7 +1057,7 @@
     6
    ],
    "archivo": "heroes-alas-c5.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "memes-casco-c2",
@@ -1071,7 +1071,7 @@
     310
    ],
    "archivo": "memes-casco-c2.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "memes-casco-c3",
@@ -1085,7 +1085,7 @@
     346
    ],
    "archivo": "memes-casco-c3.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "memes-casco-c4",
@@ -1099,7 +1099,7 @@
     388
    ],
    "archivo": "memes-casco-c4.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "memes-casco-c5",
@@ -1113,7 +1113,7 @@
     443
    ],
    "archivo": "memes-casco-c5.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "memes-alas-c2",
@@ -1127,7 +1127,7 @@
     6
    ],
    "archivo": "memes-alas-c2.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "memes-alas-c3",
@@ -1141,7 +1141,7 @@
     6
    ],
    "archivo": "memes-alas-c3.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "memes-alas-c4",
@@ -1155,7 +1155,7 @@
     6
    ],
    "archivo": "memes-alas-c4.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "memes-alas-c5",
@@ -1169,7 +1169,7 @@
     6
    ],
    "archivo": "memes-alas-c5.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "gamer-casco-c2",
@@ -1183,7 +1183,7 @@
     275
    ],
    "archivo": "gamer-casco-c2.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "gamer-casco-c3",
@@ -1197,7 +1197,7 @@
     306
    ],
    "archivo": "gamer-casco-c3.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "gamer-casco-c4",
@@ -1211,7 +1211,7 @@
     343
    ],
    "archivo": "gamer-casco-c4.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "gamer-casco-c5",
@@ -1225,7 +1225,7 @@
     392
    ],
    "archivo": "gamer-casco-c5.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "gamer-alas-c2",
@@ -1239,7 +1239,7 @@
     6
    ],
    "archivo": "gamer-alas-c2.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "gamer-alas-c3",
@@ -1253,7 +1253,7 @@
     6
    ],
    "archivo": "gamer-alas-c3.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "gamer-alas-c4",
@@ -1267,7 +1267,7 @@
     6
    ],
    "archivo": "gamer-alas-c4.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "gamer-alas-c5",
@@ -1281,7 +1281,7 @@
     6
    ],
    "archivo": "gamer-alas-c5.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "pop-casco-c2",
@@ -1295,7 +1295,7 @@
     297
    ],
    "archivo": "pop-casco-c2.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "pop-casco-c3",
@@ -1309,7 +1309,7 @@
     331
    ],
    "archivo": "pop-casco-c3.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "pop-casco-c4",
@@ -1323,7 +1323,7 @@
     371
    ],
    "archivo": "pop-casco-c4.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "pop-casco-c5",
@@ -1337,7 +1337,7 @@
     424
    ],
    "archivo": "pop-casco-c5.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "pop-alas-c2",
@@ -1351,7 +1351,7 @@
     6
    ],
    "archivo": "pop-alas-c2.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "pop-alas-c3",
@@ -1365,7 +1365,7 @@
     6
    ],
    "archivo": "pop-alas-c3.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "pop-alas-c4",
@@ -1379,7 +1379,7 @@
     6
    ],
    "archivo": "pop-alas-c4.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "pop-alas-c5",
@@ -1393,7 +1393,7 @@
     6
    ],
    "archivo": "pop-alas-c5.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "caza-alas-c6",
@@ -1407,7 +1407,7 @@
     6
    ],
    "archivo": "caza-alas-c6.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "crucero-casco-c6",
@@ -1421,7 +1421,7 @@
     488
    ],
    "archivo": "crucero-casco-c6.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "nomuertos-casco-c6",
@@ -1435,7 +1435,7 @@
     451
    ],
    "archivo": "nomuertos-casco-c6.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "nomuertos-alas-c6",
@@ -1449,7 +1449,7 @@
     6
    ],
    "archivo": "nomuertos-alas-c6.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "streamers-casco-c6",
@@ -1463,7 +1463,7 @@
     510
    ],
    "archivo": "streamers-casco-c6.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "streamers-alas-c6",
@@ -1477,7 +1477,7 @@
     6
    ],
    "archivo": "streamers-alas-c6.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "memes-casco-c6",
@@ -1491,7 +1491,7 @@
     510
    ],
    "archivo": "memes-casco-c6.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "memes-alas-c6",
@@ -1505,7 +1505,7 @@
     6
    ],
    "archivo": "memes-alas-c6.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "gamer-casco-c6",
@@ -1519,7 +1519,7 @@
     451
    ],
    "archivo": "gamer-casco-c6.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "gamer-alas-c6",
@@ -1533,7 +1533,7 @@
     6
    ],
    "archivo": "gamer-alas-c6.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "pop-casco-c6",
@@ -1547,7 +1547,7 @@
     488
    ],
    "archivo": "pop-casco-c6.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "pop-alas-c6",
@@ -1561,7 +1561,7 @@
     6
    ],
    "archivo": "pop-alas-c6.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "caza-casco-c6",
@@ -1575,7 +1575,7 @@
     510
    ],
    "archivo": "caza-casco-c6.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "fragata-casco-c6",
@@ -1589,7 +1589,7 @@
     451
    ],
    "archivo": "fragata-casco-c6.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "heroes-casco-c6",
@@ -1603,7 +1603,7 @@
     488
    ],
    "archivo": "heroes-casco-c6.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "crucero-alas-c6",
@@ -1617,7 +1617,7 @@
     6
    ],
    "archivo": "crucero-alas-c6.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "fragata-alas-c6",
@@ -1631,7 +1631,7 @@
     6
    ],
    "archivo": "fragata-alas-c6.png",
-   "escala": 2
+   "escala": 1
   },
   {
    "id": "heroes-alas-c6",
@@ -1645,7 +1645,7 @@
     6
    ],
    "archivo": "heroes-alas-c6.png",
-   "escala": 2
+   "escala": 1
   }
  ]
 }

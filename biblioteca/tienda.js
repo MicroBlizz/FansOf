@@ -34,8 +34,8 @@ for (const s of TARJETAS) {
   s.insertAdjacentHTML('afterbegin', `<div class="cap-img"${FONDO_DIFERIDO.atributo(d.capturas[0])}></div>${d.archivo ? `<span class="tipo">${esc(d.tipo)}</span>` : ''}`);
   s.querySelector('h2').insertAdjacentHTML('afterend', etiquetasHtml(d.etiquetas));
   s.tabIndex = 0; s.setAttribute('role', 'button'); s.setAttribute('aria-label', d.nombre);
-  s.addEventListener('click', e => { if (GRUPOS.tocaAbreFicha(s, e.target)) abrirFicha(s.id); });
-  s.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === s) { e.preventDefault(); abrirFicha(s.id); } });
+  s.addEventListener('click', e => { if (GRUPOS.tocaAbreFicha(s, e.target)) abrirFicha(s.id, false, false, s); });
+  s.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === s) { e.preventDefault(); abrirFicha(s.id, false, false, s); } });
   FONDO_DIFERIDO.vigila(s);   // la captura, cuando la tarjeta esté a punto de verse
 }
 
@@ -97,7 +97,7 @@ async function pintarDestacado() {
     verDestacado(b.dataset.paso ? dest.i + Number(b.dataset.paso) : Number(b.dataset.i), true);
   };
   if (!dest.deslizado) dest.deslizado = deslizar(caja, paso => { if (dest.lista.length > 1) verDestacado(dest.i + paso, true); });
-  caja.onclick = e => { if (!dest.deslizado() && !e.target.closest('a')) abrirFicha(dest.lista[dest.i].tarjeta); };
+  caja.onclick = e => { if (!dest.deslizado() && !e.target.closest('a')) abrirFicha(dest.lista[dest.i].tarjeta, false, false, caja); };
   verDestacado(0);
   // aviso para el catálogo de la portada nueva (portada-catalogo.js): ya están las marcas NUEVO y las fechas de cada juego
   document.dispatchEvent(new CustomEvent('portada:destacado', { detail: { fechas } }));
@@ -131,9 +131,11 @@ function historialFicha(id) {
   if (!e) { caja.innerHTML = ''; return; }
   NOVEDADES_RESUMEN.alAbrirHistorial(id, e, historialDe, vista);
 }
-function abrirFicha(id, desdeHash) {
+function abrirFicha(id, desdeHash, animada, origen) {   // origen: la tarjeta que se tocó (la de la rejilla, el destacado…); sin ella, la tarjeta de siempre
   const s = document.getElementById(id); if (!s) return;
+  if (!desdeHash && !animada && TRANSICION_FICHA.entre(origen || s, ficha.caja, () => abrirFicha(id, false, true, origen))) return;   // la tarjeta crece hasta la ficha (biblioteca/transicion-ficha.js)
   const d = datosDe(s), e = ENTRADAS[id];
+  ficha.origen = origen || (ficha.id === id ? ficha.origen : null);
   ficha.id = id; ficha.volver = document.activeElement;
   ficha.caja.style.setProperty('--wc', d.color);
   ficha.caja.classList.toggle('horiz', d.horizontal);
@@ -167,8 +169,9 @@ function abrirFicha(id, desdeHash) {
   if (!desdeHash && location.hash !== '#juego-' + id.slice(2)) history.pushState({ ficha: id }, '', '#juego-' + id.slice(2));
   document.dispatchEvent(new CustomEvent('ficha-abierta', { detail: { id } }));   // biblioteca/votos.js pone en la ficha el GUARDAR y el voto
 }
-function cerrarFicha(desdeHash) {
+function cerrarFicha(desdeHash, animada) {
   if (ficha.caja.hidden) return;
+  if (!animada && TRANSICION_FICHA.entre(ficha.caja, ficha.origen && ficha.origen.isConnected ? ficha.origen : document.getElementById(ficha.id), () => cerrarFicha(desdeHash, true))) return;   // y vuelve a encogerse hasta su tarjeta
   ficha.caja.hidden = true; document.body.style.overflow = '';
   cerrarZoom(); document.dispatchEvent(new CustomEvent('ficha-cerrada'));
   if (!desdeHash && location.hash.startsWith('#juego-')) history.back();

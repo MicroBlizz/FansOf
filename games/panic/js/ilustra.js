@@ -13,7 +13,8 @@ function imagenNivel(mundo, n) {
       ILUS.cache[k] = im;
       if (enPartida() && `${JUEGO.mundo}-${JUEGO.n}` === k && !ILUS.conImagen) preparaIlustracion(JUEGO.mundo, JUEGO.n, TAB.w, TAB.h);
     };
-    im.src = `img/${k}.jpg?v=1`;
+    const src = `img/${k}.jpg`;
+    im.src = typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(src) : src;   // con su huella o su ?v= (NUCLEO.ruta, ADR 276); en los tests, sin core, tal cual
   }
   return ILUS.cache[k];
 }

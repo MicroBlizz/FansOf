@@ -6,7 +6,7 @@
 //     salida: un nodo de audio propio en vez del altavoz común, para lo que suena desde un punto (con su distancia y su lado)
 //   SONIDO_ARCHIVO.estado(nombre)          'sin-registrar' | 'cargando' | 'listo' | 'falla'
 // SONIDO_ARCHIVO.crear({ descarga, descifra, contexto, salida, apagado }) hace uno con sus propias piezas (lo usan los tests).
-// El url lleva ?v= con la versión del juego: el service worker guarda los archivos, y así uno nuevo no se queda tapado por el viejo.
+// El url lleva su huella o el ?v= del juego (el juego lo pide con NUCLEO.ruta, ADR 276): el service worker guarda los archivos, y así uno nuevo no se queda tapado por el viejo.
 'use strict';
 const SONIDO_ARCHIVO = (() => {
   function crear({ descarga, descifra, contexto, salida, apagado }) {

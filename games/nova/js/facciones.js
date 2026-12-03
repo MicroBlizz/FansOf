@@ -59,20 +59,26 @@ function nvFacCierra(S, c) {
   }
 })();
 // Arte prestado: copia las piezas del casco base con otro nombre y las tiñe. Si la facción ya tiene arte propio (ids «<facción>-casco»), no hace nada.
-function nvFacArtePrestado() {
-  for (const id in NOVA_PIEZAS.cascos) {
-    const P = NOVA_PIEZAS.cascos[id].prestado; if (!P || NVA.meta[id + '-casco']) continue;
+// Sin id registra las medidas de todas (y tiñe las bases que ya estén cargadas); con id tiñe solo la copia de esa pieza base, al llegar su imagen (arte.js).
+function nvFacArtePrestado(id) {
+  for (const f in NOVA_PIEZAS.cascos) {
+    const P = NOVA_PIEZAS.cascos[f].prestado, propio = NVA.meta[f + '-casco'];
+    if (!P || (propio && !propio.deId)) continue;
     for (const k of Object.keys(NVA.meta)) {
-      if (k.indexOf(P.base + '-') !== 0) continue;
-      const a = id + k.slice(P.base.length);
-      NVA.meta[a] = Object.assign({}, NVA.meta[k], { id: a, nave: id });
-      const im = NVA.img && NVA.img[k]; if (!im || !im.naturalWidth || typeof document === 'undefined') continue;
-      const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
-      const c = cv.getContext('2d'); if ('filter' in c) c.filter = 'hue-rotate(' + P.matiz + 'deg)';
-      c.drawImage(im, 0, 0);
-      const out = new Image(); out.src = cv.toDataURL(); NVA.img[a] = out;
+      if (k.indexOf(P.base + '-') !== 0 || NVA.meta[k].deId || (id && k !== id)) continue;
+      const a = f + k.slice(P.base.length);
+      if (!NVA.meta[a]) NVA.meta[a] = Object.assign({}, NVA.meta[k], { id: a, nave: f, deId: k });   // deId: la pieza base de la que sale (arte.js)
+      nvFacTine(a, k, P);
     }
   }
+}
+// La copia `a` de la pieza base `k` con el matiz de la facción (si la base ya cargó y hay lienzo).
+function nvFacTine(a, k, P) {
+  const im = NVA.img && NVA.img[k]; if (NVA.img[a] || !im || !im.naturalWidth || typeof document === 'undefined') return;
+  const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+  const c = cv.getContext('2d'); if ('filter' in c) c.filter = 'hue-rotate(' + P.matiz + 'deg)';
+  c.drawImage(im, 0, 0);
+  const out = new Image(); out.src = cv.toDataURL(); NVA.img[a] = out;
 }
 if (typeof NVA !== 'undefined' && NVA.meta && NVA.meta['caza-casco']) nvFacArtePrestado();   // simulador: solo las medidas, sin imágenes
 

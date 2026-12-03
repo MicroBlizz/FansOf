@@ -36,7 +36,8 @@ SPY.suena = (() => {
   // el volumen de cada archivo respecto al altavoz común (los pasos, más flojos que un aviso)
   const VOL = { spyPaso: 0.5, spyPuntillas: 0.4, spyPasoRobot: 0.55, spyPatinete: 0.5, spyElige: 0.7, spyCarta: 0.8 };
   const ARCHIVOS = Object.keys(REPUESTO);
-  const url = (n) => 'snd/' + n.toLowerCase() + '.mp3?v=' + SPY.AJ.version;
+  const conHuella = src => (typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(src) : src);   // con su huella o su ?v= (NUCLEO.ruta, ADR 276); en los tests, sin core, tal cual
+  const url = (n) => conHuella('snd/' + n.toLowerCase() + '.mp3');
   for (const n of ARCHIVOS) {
     SONIDO_ARCHIVO.registra(n, url(n));
     SFX[n] = () => { if (!SONIDO_ARCHIVO.toca(n, { vol: VOL[n] || 0.9 })) REPUESTO[n](); };
@@ -52,7 +53,7 @@ SPY.musica = (() => {
     audio = new Audio();
     audio.loop = true; audio.preload = 'auto';
     audio.addEventListener('error', () => { audio = null; pedida = true; });   // sin archivo, sin música: no se reintenta
-    audio.src = 'snd/musica.mp3?v=' + SPY.AJ.version;
+    audio.src = conHuella('snd/musica.mp3');
   }
   function actualiza() {
     if (pedida && !audio) return;

@@ -79,4 +79,12 @@ IDIOMA.add({
   "{nombre} te ha adelantado": "{nombre} just passed you",
   "Va por el mundo {m} · nivel {n}": "Now on world {m} · level {n}",
   "Un amigo": "A friend",
+  // el perfil del amigo (tarea 522, js/pantalla-amigos-ficha.js)
+  "Perfil": "Profile",
+  "Un momento…": "One moment…",
+  "Compañeros": "Companions",
+  "Todavía no ha subido sus cifras. Le saldrán cuando juegue con la última versión.": "They haven't uploaded their numbers yet. They will show once they play the latest version.",
+  "{t} {n} / {total}": "{t} {n} / {total}",
+  "{n} estrellas": "{n} stars",
+  "{n} días seguidos": "{n} days in a row",
 });

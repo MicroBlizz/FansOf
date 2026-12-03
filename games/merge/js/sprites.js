@@ -25,7 +25,7 @@ const MG_IMG = {};
 // Así la portada está lista antes y no se ve nada provisional. MG_PORTADA.lista se pone a true cuando ha llegado lo suyo (o a los 6 s, por si falla algo).
 const MG_PORTADA = { lista: false, desde: 0, claves: ['FONDO', 'LOGO', 'BUNNY', 'brote', 'zanahoria', 'huerto', 'casita', 'madriguera', 'torre', 'palacio', 'flotante'], menus: ['boton-naranja', 'boton-verde', 'boton-azul', 'boton-rojo'] };
 function mgCargaImg(src, listo) {
-  return new Promise(fin => { const im = new Image(); im.decoding = 'async'; im.onload = () => { listo(im); fin(); }; im.onerror = fin; im.src = src + '?v=' + VERSION; });
+  return new Promise(fin => { const im = new Image(); im.decoding = 'async'; im.onload = () => { listo(im); fin(); }; im.onerror = fin; im.src = NUCLEO.ruta(src); });   // con su huella o su ?v= (NUCLEO.ruta, ADR 276)
 }
 // los dibujos de los menús en HTML: cuando uno carga, el body recibe la clase mg-img-<nombre> y merge.css lo usa en vez del dibujo de código
 const mgCargaMenu = k => mgCargaImg('img/' + k + '.png', () => document.body.classList.add('mg-img-' + k));

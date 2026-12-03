@@ -44,8 +44,8 @@ const PP_ATAQUE_DESTINO = (() => {
   }
   // dónde está en u el compañero que va de a (su hueco) a b (el destino) por su `vuelo` y vuelve por el mismo camino, dentro
   // de la caja { ancho, alto } con un margen que frena suave
-  function ruta(vuelo, a, b, u, caja, margen = 24) {
-    const t = tramo(Math.max(0, Math.min(1, u))), p = PP_ATAQUE.ruta(vuelo, a, b, t.ida ? t.k : 1 - t.k);
+  function ruta(vuelo, a, b, u, caja, margen = 24, ctx) {
+    const t = tramo(Math.max(0, Math.min(1, u))), p = PP_ATAQUE.ruta(vuelo, a, b, t.ida ? t.k : 1 - t.k, ctx);
     return f({ x: suave(p.x, 0, caja.ancho, margen), y: suave(p.y, 0, caja.alto, margen), rot: p.rot });
   }
   return f({ TIPOS, POR_HABILIDAD, tipo, CABECERA, cabecera, suave, IDA, VUELTA, tramo, ruta });

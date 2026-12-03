@@ -19,7 +19,7 @@ function swCargaImagenes() {
   for (const k of new Set(SW_LISTA_IMG)) {
     const im = new Image();
     im.onload = () => { SW_IMG[k] = im; };
-    im.src = 'img/' + k + '.png?v=' + (typeof VERSION !== 'undefined' ? VERSION : '0');
+    im.src = NUCLEO.ruta('img/' + k + '.png');   // con su huella o su ?v= (NUCLEO.ruta, ADR 276)
   }
 }
 const swTiene = k => !!SW_IMG[k];

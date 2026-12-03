@@ -18,7 +18,7 @@ const nvGrafDa3d = () => NV.Grafico.daPara3d(nvGrafInfo());
 const nvGrafOfrece = () => nvModo3d();
 // ¿Se enseña el botón CÁMARA y se puede pasar de vista? Con el flag y si el aparato da
 const nvGrafPuedeCamara = () => nvGrafOfrece() && nvGrafDa3d().ok;
-function nvGrafPon(modo) { NVG.modo = NV.Grafico.valida(modo); nvGrafGuarda(); return NVG.modo; }
+function nvGrafPon(modo) { NVG.modo = NV.Grafico.valida(modo); nvGrafGuarda(); if (NVG.modo !== '3d' && NV.Precocina3d) NV.Precocina3d.vacia(); return NVG.modo; }   // en 2D se suelta lo cocinado
 // ¿Hay que cocinar las pilas al cargar la misión? Con el flag y si da para 3D (aunque el jugador haya elegido 2D); o si la dirección pide una vista 3D (?vista=, solo en desarrollo)
 const nvGrafCocina = S => nvModo3d() && (NV.Grafico.cocina(nvGrafDa3d().ok) || nvModoVista(S) !== 'd2');
 // La vista con la que empieza la misión: la de ?vista= (desarrollo) si la hay; si no, la que dice la preferencia

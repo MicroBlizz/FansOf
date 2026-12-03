@@ -35,6 +35,6 @@ function nvAnchoBuffer() {
   return Math.max(120, Math.round((ancho || 412) / NOVA_PILAS.presupuesto.pixel));
 }
 // Ancho de la vista de dibujo (unidades de mundo) con la nave como si fuera de rango R: la de referencia, o más si la nave pasa del tope de su ancho (NV.Camara.vista)
-function nvVistaRango(S, R) { return NV.Camara.vista(560 * Math.pow(nvFactor(R), 0.9), nvRAncho(S.casco, R) * 2 * nvEscalaRango(R), nvTopeNave(S)); }
+function nvVistaRango(S, R) { return NV.Camara.vista(560 * Math.pow(nvFactor(R), 0.9), nvRAncho(S.casco, R) * 2 * nvEscalaRango(R), NV.Camara.topeClase(nvTopeBase(S), nvClase(R, S.casco))); }   // el tope de la clase de ESE rango
 // Píxeles del lienzo pequeño por unidad de mundo con la nave de rango R (la actual si no se dice)
 function nvPixelesMundo(S, R) { return nvAnchoBuffer() / nvVistaRango(S, R || S.nave.rango); }

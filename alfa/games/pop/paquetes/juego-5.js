@@ -1002,7 +1002,7 @@ function ppAmHojaBotones(a, sinPerfil = false) {
     retar.innerHTML = `${ppAmIco('rayo')}${tr('RETAR')}`;
     fila.appendChild(retar);
   }
-  if (!sinPerfil && typeof ppAmFichaActiva === 'function' && ppAmFichaActiva()) {   // el perfil del amigo (js/pantalla-amigos-ficha.js, tarea 522)
+  if (!sinPerfil) {   // el perfil del amigo (js/pantalla-amigos-ficha.js, tarea 522)
     const perfil = ppBoton(tr('PERFIL'), 'pp-btn2 pp-am-hoja-b', () => ppAmFichaAbre(a));
     fila.appendChild(perfil);
   }

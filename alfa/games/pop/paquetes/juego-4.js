@@ -1804,15 +1804,14 @@ const PP_HISTORIA = Object.freeze((() => {
 if (typeof module !== 'undefined') module.exports = PP_HISTORIA;
 
 ;
-// Fans of Pop · LA TORRE DEL CEO en pantalla (tarea 514; Pepins, 02-12-2026). Tras el flag `historia-torre` (abierto solo en la alfa):
+// Fans of Pop · LA TORRE DEL CEO en pantalla (tarea 514; Pepins, 02-12-2026). Va así:
 // · la viñeta de Lola con el capítulo del mundo, dentro de la presentación del mundo (js/mundo-presenta-juego.js);
 // · la ventana «La Torre» con los 10 pisos y dónde estás (se abre desde esa presentación);
 // · el final, una sola vez, al vencer al CEO del último mundo (js/pantallas.js, ppVentanaMundoNuevo).
 // Lo guardado: SAVE.historiaFin (el final ya contado). Qué toca: js/historia.js; los textos: js/historia-datos.js.
 'use strict';
-const ppHistoriaActiva = () => NUCLEO.flag('historia-torre', 'Pop: la Torre del CEO, la historia que cuenta Lola (tarea 514)', false);
-const ppHistoriaCapitulo = m => { const c = PP_HISTORIA.capitulo(m, PP_HISTORIA_TEXTOS); return ppHistoriaActiva() && c ? tr(c) : ''; };
-// la viñeta de Lola al lado de su dibujo (vacía si no hay capítulo o el flag está apagado)
+const ppHistoriaCapitulo = m => { const c = PP_HISTORIA.capitulo(m, PP_HISTORIA_TEXTOS); return c ? tr(c) : ''; };
+// la viñeta de Lola al lado de su dibujo (vacía si no hay capítulo)
 function ppHistoriaVineta(m) {
   const c = ppHistoriaCapitulo(m);
   if (!c) return '';
@@ -1842,7 +1841,7 @@ function ppHistoriaEnlaza(el) {
 function ppHistoriaFinal(dif) {
   const T = PP_P.T;
   if (T.hisFinal === undefined) {   // se decide una vez por partida: al volver de la tienda la ventana se rehace y el final tiene que seguir ahí
-    const toca = ppHistoriaActiva() && PP_HISTORIA.finalToca(T.d.mundo, PP_MUNDOS.length, dif, SAVE.historiaFin);
+    const toca = PP_HISTORIA.finalToca(T.d.mundo, PP_MUNDOS.length, dif, SAVE.historiaFin);
     T.hisFinal = toca ? `<div class="pp-his-final"><b>${tr('El final de la Torre')}</b><p>${tr(PP_HISTORIA_TEXTOS.final)}</p></div>` : '';
     if (toca) { SAVE.historiaFin = true; ppGuarda(); }
   }

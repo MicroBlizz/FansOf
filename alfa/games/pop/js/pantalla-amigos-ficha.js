@@ -1,13 +1,11 @@
 // Fans of Pop · FICHA DEL AMIGO, la tarjeta (tarea 522, reporte 113; boceto «tarjeta de jugador» elegido por Pepins): al tocar a un amigo y pulsar PERFIL se abre
 // su tarjeta: su cara, su apodo, chips de estrellas y días seguidos, barras de mundos y de compañeros, y CORAZÓN y RETAR como en su hoja. Los datos los pide
-// PP_AMIGOS_SRV.ficha (pop_amigo_ficha_ver); las mías se mandan solas con el latido (ppAmFichaSube). Va tras el flag 'amigo-ficha'.
+// PP_AMIGOS_SRV.ficha (pop_amigo_ficha_ver); las mías se mandan solas con el latido (ppAmFichaSube).
 // Reglas en js/amigos-ficha-reglas.js; aquí solo se pinta.
 'use strict';
-const ppAmFichaActiva = () => NUCLEO.flag('amigo-ficha', 'Pop: perfil del amigo en la pestaña Amigos (tarea 522)', false);
 const PP_AM_FICHA = { subida: '', pedido: 0 };
 // mis cifras al servidor, solo si han cambiado desde la última vez (un latido cada 45 s no repite lo mismo)
 function ppAmFichaSube() {
-  if (!ppAmFichaActiva()) return;
   const c = PP_AMIGO_FICHA.cifrasPropias({ mejor: SAVE.mejor, diasSeguidos: SAVE.diasSeguidos, cole: ppCole() }), clave = (CUENTA.usuario || '') + JSON.stringify(c);   // con el usuario: otra cuenta en el mismo móvil sube lo suyo
   if (clave === PP_AM_FICHA.subida) return;
   PP_AMIGOS_SRV.guardaFicha(c).then(r => { if (r.ok) PP_AM_FICHA.subida = clave; });

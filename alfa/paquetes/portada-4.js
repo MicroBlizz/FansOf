@@ -1,4 +1,4 @@
-// Fans Of · paquete paquetes/portada-4.js (construir, ADR 276): 25 archivos; la tabla de líneas va en paquetes/portada-4.js.lineas.json
+// Fans Of · paquete paquetes/portada-4.js (construir, ADR 276): 24 archivos; la tabla de líneas va en paquetes/portada-4.js.lineas.json
 // Fans Of · LA PORTADA · qué marcas lleva cada tarjeta tras los cambios de /gestion → Juegos (ADR 203). Regla pura: sin pantalla, almacenamiento ni red.
 // La usa biblioteca/portada-juegos.js. Cada tarjeta se describe con lo que dice el repo en su <section> de index.html:
 //   { id, tipo: 'Prototipo'|'Archivo', favorito, archivo: texto de data-archivo, alfa: lleva data-alfa }.
@@ -515,13 +515,12 @@ if (typeof module !== 'undefined') module.exports = FONDO_DIFERIDO;
 ;
 // Fans Of · TRANSICION_FICHA (tarea 517): la tarjeta de un juego crece hasta ser su ficha, y la ficha vuelve a encogerse hasta su tarjeta.
 // Usa la API del navegador `document.startViewTransition`: el origen y el destino comparten un nombre y el navegador anima el paso.
-// Solo actúa con el flag 'transicion-ficha' abierto, si el navegador la tiene y si la persona no pidió menos movimiento; si no, entre() devuelve false y la ficha se abre y cierra como siempre.
+// Solo actúa si el navegador la tiene y si la persona no pidió menos movimiento; si no, entre() devuelve false y la ficha se abre y cierra como siempre.
 'use strict';
 const TRANSICION_FICHA = (() => {
   const NOMBRE = 'ficha-juego';
   const activa = () => typeof document !== 'undefined' && typeof document.startViewTransition === 'function'
-    && !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)
-    && NUCLEO.flag('transicion-ficha', 'La tarjeta de un juego crece hasta ser su ficha (tarea 517)', false);
+    && !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
   let enCurso = false;   // una sola a la vez: un doble toque no pisa los nombres de la anterior
   const sePuedeVer = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
   // entre(desde, hasta, cambio): `cambio` hace el paso de verdad (enseña la ficha o la esconde). Devuelve true si la animación se encarga; false si hay que hacerlo a mano.
@@ -539,30 +538,12 @@ const TRANSICION_FICHA = (() => {
 if (typeof module !== 'undefined') module.exports = TRANSICION_FICHA;
 
 ;
-// Fans Of · TRANSICION_CLASES (tarea 517, pasos 2 y 4): las transiciones que hace solo el css (las ventanas que suben desde abajo y el buscador que crece)
-// se encienden con una clase en <html> que sigue a su flag: `trans-ventanas` (flag 'transicion-ventanas') y `trans-buscador` (flag 'transicion-buscador').
-// El movimiento lo hacen biblioteca/transicion-ventanas.css y transicion-buscador.css. Con el flag cerrado no hay clase y todo sale como siempre.
-'use strict';
-const TRANSICION_CLASES = (() => {
-  const LISTA = Object.freeze([
-    { flag: 'transicion-ventanas', clase: 'trans-ventanas', texto: 'Las ventanas de Novedades y Mi cuenta suben desde abajo (tarea 517)' },
-    { flag: 'transicion-buscador', clase: 'trans-buscador', texto: 'El buscador de la portada crece al tocarlo (tarea 517)' },
-  ]);
-  const aplicar = () => { for (const x of LISTA) document.documentElement.classList.toggle(x.clase, !!NUCLEO.flag(x.flag, x.texto, false)); };
-  aplicar();
-  NUCLEO.alCambiarFlags(aplicar);   // el flag puede llegar o cambiar después de cargar la página
-  return { aplicar, LISTA };
-})();
-if (typeof module !== 'undefined') module.exports = TRANSICION_CLASES;
-
-;
 // Fans Of · TRANSICION_PESTANAS (tarea 517, paso 3): al cambiar de pestaña en Mi cuenta (PERFIL, MIS JUEGOS, AJUSTES) el contenido se desliza desde el lado
-// al que se va: hacia la derecha entra por la derecha, hacia la izquierda por la izquierda. Solo con el flag 'transicion-pestanas'; el movimiento lo hace
+// al que se va: hacia la derecha entra por la derecha, hacia la izquierda por la izquierda. El movimiento lo hace
 // biblioteca/transicion-pestanas.css con la clase del panel. Lo llama pintarPestana() de biblioteca/cuenta-web.js; devuelve true si animó.
 'use strict';
 const TRANSICION_PESTANAS = (() => {
-  const activa = () => !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)
-    && NUCLEO.flag('transicion-pestanas', 'Las pestañas de Mi cuenta se deslizan al cambiar (tarea 517)', false);
+  const activa = () => !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
   // entra(panel, orden, desde, hasta): `orden` es la lista de pestañas de izquierda a derecha; `desde` y `hasta` son dos de ellas.
   function entra(panel, orden, desde, hasta) {
     const a = orden.indexOf(desde), b = orden.indexOf(hasta);
@@ -578,12 +559,12 @@ if (typeof module !== 'undefined') module.exports = TRANSICION_PESTANAS;
 
 ;
 // Fans Of · TRANSICION_CABECERA (tarea 517, paso 5): la cabecera de la web (el menú de arriba con su logo) se encoge al bajar y vuelve a su tamaño arriba del todo.
-// Solo con el flag 'transicion-cabecera': pone la clase `menu-chico` en <html> pasados LIMITE píxeles de scroll (el tamaño lo cambia biblioteca/transicion-cabecera.css)
+// Pone la clase `menu-chico` en <html> pasados LIMITE píxeles de scroll (el tamaño lo cambia biblioteca/transicion-cabecera.css)
 // y mantiene --pn-menu-alto (lo que baja la barra del buscador pegada debajo) al día mientras el menú cambia de alto.
 'use strict';
 const TRANSICION_CABECERA = (() => {
   const LIMITE = 40, CLASE = 'menu-chico';
-  let activo = false, mira = null;
+  let mira = null;
   const raiz = () => document.documentElement;
   const alScroll = () => raiz().classList.toggle(CLASE, scrollY > LIMITE);
   const alto = menu => raiz().style.setProperty('--pn-menu-alto', menu.offsetHeight + 'px');
@@ -592,18 +573,8 @@ const TRANSICION_CABECERA = (() => {
     const menu = document.querySelector('nav.menu');
     if (menu && typeof ResizeObserver === 'function') { mira = new ResizeObserver(() => alto(menu)); mira.observe(menu); }
   }
-  function apagar() {
-    removeEventListener('scroll', alScroll); raiz().classList.remove(CLASE);
-    if (mira) { mira.disconnect(); mira = null; }
-  }
-  function aplicar() {
-    const abierto = !!NUCLEO.flag('transicion-cabecera', 'La cabecera se encoge al bajar (tarea 517)', false);
-    if (abierto === activo) return;
-    activo = abierto; if (abierto) encender(); else apagar();
-  }
-  aplicar();
-  NUCLEO.alCambiarFlags(aplicar);
-  return { aplicar, CLASE, LIMITE };
+  encender();
+  return { CLASE, LIMITE };
 })();
 if (typeof module !== 'undefined') module.exports = TRANSICION_CABECERA;
 

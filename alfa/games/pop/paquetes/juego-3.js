@@ -1662,14 +1662,13 @@ const PP_ATAQUE_GOLPES = (() => {
 })();
 
 ;
-// Fans of Pop · ATAQUES DE LOS COMPAÑEROS, lo que se ve y se oye (tarea #160, ADR 197), tras el flag 'ataques-companeros'.
-// Con el flag abierto, el compañero que salta vuela por su ruta PROPIA (revisión del 21-11-2026: un ataque por compañero), se
+// Fans of Pop · ATAQUES DE LOS COMPAÑEROS, lo que se ve y se oye (tarea #160, ADR 197).
+// El compañero que salta vuela por su ruta PROPIA (revisión del 21-11-2026: un ataque por compañero), se
 // estira al despegar (con su cara de siempre), deja una estela de su color llena de sus cositas, golpea con doble aro de luz,
 // su golpe propio y una ráfaga de cositas y confeti, y el tablero se mece un poco (intensidad Fiesta), todo cozy y sin
 // contorno, en el estilo fijo del compañero (hada o acuarela). Las cuentas están en js/ataques.js (PP_ATAQUE), el dibujo de
 // cada estilo en js/ataques-estilos.js (PP_ATAQUE_ESTILO, con las piezas de js/ataques-piezas.js o los dibujos
-// img-liso/fx-<pieza>.png de Yoshi si ya llegaron) y los golpes en js/ataques-golpes.js. Con el flag cerrado todo hace
-// exactamente lo de siempre (ppFxImpacto y el sonido ppSalto). Lo engancha js/efectos.js (vuelo y avance), js/pintar.js
+// img-liso/fx-<pieza>.png de Yoshi si ya llegaron) y los golpes en js/ataques-golpes.js. Lo engancha js/efectos.js (vuelo y avance), js/pintar.js
 // (dibujo) y js/partida.js (golpe y sonido).
 // Los que NO saltan (revisión del 25-11-2026, Pepins) lucen su ataque con luce(id, tipo): vuelan de su hueco a lo que tocan
 // (la burbuja que marcan, el contador de la cabecera o el tablero: js/ataques-destino.js) y vuelven, con un golpe suave de su
@@ -1680,15 +1679,14 @@ const PP_ATAQUE_GOLPES = (() => {
 'use strict';
 const PP_ATAQUE_FX = (() => {
   const estado = { parts: [], puntos: [], golpes: [], brillos: [], marca: null };
-  const activo = () => NUCLEO.flag('ataques-companeros', 'Pop: ataques de los compañeros con estela y golpe propios (tarea #160)', false);
   // el ataque de un compañero: su habilidad (la ficha del álbum) y su color, por si no tiene fila de cositas
   function ataqueDe(id) {
     const info = PP_COMP.INFO[id], sl = ppSlimeDe(id) || {};
     return PP_ATAQUE.de(id, info ? info.hab : null, sl.color2 || sl.color || '#ffffff');
   }
   function limpia() { estado.parts = []; estado.puntos = []; estado.golpes = []; estado.brillos = []; estado.marca = null; }
-  // un vuelo nuevo (lo crea ppFxVuelo): con el flag abierto lleva su ataque; cerrado no se toca
-  function prepara(v, n) { if (activo()) { v.ataque = ataqueDe(v.id); v.acc = 0; v.n = n; } }
+  // un vuelo nuevo (lo crea ppFxVuelo): lleva su ataque
+  function prepara(v, n) { v.ataque = ataqueDe(v.id); v.acc = 0; v.n = n; }
   const caja = () => ({ ancho: 540, alto: PP_V.H });
   function punto(v) {
     const a = { x: v.x0, y: v.y0 }, b = { x: v.x1, y: v.y1 }, u = v.t / v.dur;
@@ -1742,18 +1740,17 @@ const PP_ATAQUE_FX = (() => {
     for (const g of estado.golpes) g.t += dt;
     estado.golpes = estado.golpes.filter(g => g.t < g.dur);
   }
-  // el golpe del compañero `id` al llegar a la burbuja i; con el flag cerrado, el de siempre
+  // el golpe del compañero `id` al llegar a la burbuja i
   function golpe(T, i, id) {
-    if (!activo()) return ppFxImpacto(T, i, id === 'ceo');
     const a = ataqueDe(id), g = PP_ATAQUE.golpe(a.golpe, id === 'ceo'), [x, y] = ppCentro(ppGeom(T.n), i);
     sueltaGolpes(PP_ATAQUE_GOLPES.golpes(x, y, g, a, Math.random));
     sueltaCositas(PP_ATAQUE.rafaga(x, y, g, a, Math.random));
     PP_FX.temblor = Math.max(PP_FX.temblor, g.temblor);
     ppVibra(id === 'ceo' ? [40, 30, 60] : 30);
   }
-  // el sonido al despegar: el de la forma si sonidos.js lo tiene; si no (o con el flag cerrado), el salto de siempre
+  // el sonido al despegar: el de la forma si sonidos.js lo tiene; si no, el salto de siempre
   function suena(id) {
-    const s = activo() ? ataqueDe(id).sonido : null;
+    const s = ataqueDe(id).sonido;
     play(s && typeof SFX[s] === 'function' ? s : 'ppSalto');
   }
 
@@ -1785,10 +1782,10 @@ const PP_ATAQUE_FX = (() => {
     return { b: celda === undefined ? centroTablero(T) : deCelda(T, celda), brillo: false, marca: null };
   }
   // el compañero `id` luce su ataque hacia lo que toca su habilidad (o `tipo`, si quien llama lo sabe mejor: el corazón del
-  // Premio doble) o, en el tablero, hacia la burbuja `celda`. Con el flag cerrado no hace nada
+  // Premio doble) o, en el tablero, hacia la burbuja `celda`. 
   function luce(id, tipo, celda) {
     const T = tableroAhora();
-    if (!activo() || !T) return;
+    if (!T) return;
     const info = PP_COMP.INFO[id], a = origen(id, T), d = destino(tipo || PP_ATAQUE_DESTINO.tipo(info ? info.hab : null), T, celda);
     PP_FX.vuelos.push({ id, x0: a.x, y0: a.y, x1: d.b.x, y1: d.b.y, t: 0, dur: DUR_LUCE, ataque: ataqueDe(id), acc: 0, luce: { brillo: d.brillo, marca: d.marca, T, llego: false } });
   }
@@ -1862,7 +1859,7 @@ const PP_ATAQUE_FX = (() => {
     ppSlimeRepuestoOImagen(c, v.id, 0, 0, 34 + crece(v, u) * 10, t, 1);
     c.restore();
   }
-  return Object.freeze({ activo, ataqueDe, limpia, prepara, avanza, golpe, suena, luce, pinta, pintaVuelo, estado });
+  return Object.freeze({ ataqueDe, limpia, prepara, avanza, golpe, suena, luce, pinta, pintaVuelo, estado });
 })();
 
 ;

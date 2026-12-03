@@ -1,8 +1,8 @@
 {
- "build": 1671,
- "hash": "a443718",
- "fecha": "2026-12-03T09:38:47Z",
- "mensaje": "Pop raid: pulir la pelea contra el jefe CEO (tarea 525)",
+ "build": 1672,
+ "hash": "3e38881",
+ "fecha": "2026-12-03T09:48:03Z",
+ "mensaje": "Limpiar 8 flags de tareas hechas: amigo-ficha, historia-torre, ataques-companeros y 5 transicion-* (tareas 522, 514, 160, 517); SQL 236 borra sus filas",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

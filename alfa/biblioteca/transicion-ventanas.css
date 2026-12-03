@@ -1,8 +1,8 @@
 /* Fans Of · ventanas que suben desde abajo (biblioteca/transicion-ventanas.js, tarea 517): Novedades y Mi cuenta.
-   Solo con la clase trans-ventanas en <html> (flag transicion-ventanas). Al abrirse (quitar `hidden`) arranca la animación; sin movimiento si la persona lo pidió. */
+   Al abrirse (quitar `hidden`) arranca la animación; sin movimiento si la persona lo pidió. */
 @keyframes tv-velo { from { opacity: 0; } to { opacity: 1; } }
 @keyframes tv-sube { from { transform: translateY(70vh); opacity: .4; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: no-preference) {
-  html.trans-ventanas .nov-fondo:not([hidden]), html.trans-ventanas .cuenta-fondo:not([hidden]) { animation: tv-velo .25s ease-out; }
-  html.trans-ventanas .nov-fondo:not([hidden]) > .nov-caja, html.trans-ventanas .cuenta-fondo:not([hidden]) > .cuenta-caja { animation: tv-sube .4s cubic-bezier(.2, .9, .25, 1); }
+  .nov-fondo:not([hidden]), .cuenta-fondo:not([hidden]) { animation: tv-velo .25s ease-out; }
+  .nov-fondo:not([hidden]) > .nov-caja, .cuenta-fondo:not([hidden]) > .cuenta-caja { animation: tv-sube .4s cubic-bezier(.2, .9, .25, 1); }
 }

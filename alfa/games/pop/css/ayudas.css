@@ -27,5 +27,13 @@
 /* la ventanita de comprar una ayuda en la partida (js/ayuda-compra.js): 1 y x3 lado a lado; bajan de línea antes que salirse */
 .pp-compra-ayuda-op { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; justify-content: center; }
 #pp-ui .pp-compra-ayuda-op > button { flex: 1 1 90px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
-#pp-ui .pp-compra-ayuda-op > button > span:first-child { font-size: 28px; }
+#pp-ui .pp-compra-ayuda-op .pp-compra-n { font-size: 28px; }
+/* el montoncito de dibujos de cada botón (ppMontonAyuda, tarea 532): 1 en medio, 3 en pirámide y 5 apilados (3 abajo y 2 encima) */
+.pp-compra-monton { position: relative; display: block; width: 34px; height: 34px; }
+.pp-compra-monton > i { position: absolute; left: 0; top: 0; width: 34px; height: 34px; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.18)); }
+.pp-compra-monton.pp-monton-3 { width: 62px; height: 50px; }
+.pp-monton-3 > i:nth-child(1) { top: 16px; } .pp-monton-3 > i:nth-child(2) { left: 28px; top: 16px; } .pp-monton-3 > i:nth-child(3) { left: 14px; }
+.pp-compra-monton.pp-monton-5 { width: 88px; height: 56px; }
+.pp-monton-5 > i:nth-child(-n+3) { top: 22px; } .pp-monton-5 > i:nth-child(2) { left: 27px; } .pp-monton-5 > i:nth-child(3) { left: 54px; }
+.pp-monton-5 > i:nth-child(4) { left: 13px; } .pp-monton-5 > i:nth-child(5) { left: 41px; }
 #pp-ui .pp-compra-ayuda-op small:not(.pp-euros) { font-size: 16px; opacity: 0.9; }

@@ -1252,6 +1252,8 @@ const PP_RAID_CEO = (() => {
     nervioso: ['¡Parad! ¡Que eso cuenta como activo!', 'A ver, hablemos. ¿Queréis una pegatina?', '¡Seguridad! ¿Dónde está seguridad?', 'Esto no estaba en la previsión del trimestre.'],
     furioso: ['¡MIS BURBUJAS!', '¡Os pienso descontar cada plop de la nómina!', '¡Como quede una sola, es mía!', '¡Que alguien apague los móviles de esta gente!'],
     pelea: ['¡Ahora bajo yo en persona!', '¡A mí no se me hace pop!', '¡Tengo un traje antigolpes carísimo!', '¡Venid de uno en uno, que así sale más barato!'],
+    fase2: ['¡Me quito la chaqueta, que esto va en serio!', '¡Esta corbata vale más que vuestra casa!', '¡Ahora sin traje, a lo bestia!'],
+    fase3: ['¡No es justo! ¡Me voy a quejar a recursos humanos!', '¡Snif! ¡Mis burbujitas!', '¡Llamad a mi mamá! ¡Y a mi abogado!'],
     vencido: ['Vale. Me tomo el resto de la semana.', 'Esto lo pongo como «pérdidas imprevistas».', 'Habéis ganado. No se lo digáis a los accionistas.'],
     gana: ['Se acabó el tiempo. El tiempo es mío, como todo.', 'Casi. «Casi» no cotiza en bolsa.', 'Gracias por participar. Las burbujas se quedan aquí.'],
     cofre: ['¡Eh! ¡Ese cofre era de la caja B!', '¡Mis ahorros para el yate!', '¡Eso no sale en las cuentas, devuélvelo!'],
@@ -3030,11 +3032,13 @@ const PP_RAID_CEO_PINTA = (() => {
 // · grito: tiembla todo y suelta una frase en grande.
 // · avanza(r, ms, fase, p) cada fotograma · pinta(c, r, ms, fase, p) · bloquea(r, px, py, ms, fase, p) → true si el toque se lo queda el ataque.
 // `p` = { x, y, tam } del CEO grande; `imagen(k)` da los dibujos de Yoshi (jefe-maletin, jefe-factura) si ya están.
+// Con vida (tarea 525): el maletín se tambalea y suelta chispas al rebotar un golpe, y cada factura rota se deshace en trocitos de papel.
 'use strict';
 const PP_RAID_PELEA_ATAQUES = (() => {
-  const estados = new WeakMap();   // por raid: { desde (el ataque en marcha), facturas: [{ x, y, giro }] }
+  const estados = new WeakMap();   // por raid: { desde (el ataque en marcha), facturas: [{ x, y, giro }], rebote: { ms, x, y }, trozos: [] }
+  const REBOTE_MS = 450, TROZOS_MS = 700, TROZOS = 6, CHISPAS = 8;
   const cfg = () => PP_CFG.raid.pelea;
-  const de = r => estados.get(r) || (estados.set(r, { desde: null, facturas: [] }), estados.get(r));
+  const de = r => estados.get(r) || (estados.set(r, { desde: null, facturas: [], rebote: null, trozos: [] }), estados.get(r));
   // un número de 0 a 1 que sale igual en todos los móviles para el mismo ataque y la misma factura
   const mezcla = (n, k) => { const s = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return s - Math.floor(s); };
 
@@ -3060,15 +3064,54 @@ const PP_RAID_PELEA_ATAQUES = (() => {
   }
 
   // el maletín, de Yoshi si está; si no, uno dibujado, delante de la barriga
-  function maletin(c, p, a, imagen) {
+  // cuánto se tambalea el maletín tras un rebote (radianes): un vaivén que se apaga en REBOTE_MS
+  function tambaleo(s, ms) {
+    const t = s.rebote ? ms - s.rebote.ms : Infinity;
+    return t < REBOTE_MS ? Math.sin(t / 35) * 0.35 * (1 - t / REBOTE_MS) : 0;
+  }
+  function maletin(c, p, a, imagen, giro) {
     const sube = Math.min(1, a.progreso * 8, (1 - a.progreso) * 8), w = p.tam * 0.62, h = w * 0.72;
-    const x = p.x - w / 2, y = p.y + p.tam * 0.38 - h * sube;
-    const im = imagen('jefe-maletin');
+    const y = p.y + p.tam * 0.38 - h * sube, cy = y + h / 2;
+    c.save(); c.translate(p.x, cy); c.rotate(giro); c.translate(-p.x, -cy);
+    dibujaMaletin(c, p.x - w / 2, y, w, h, imagen('jefe-maletin'));
+    c.restore();
+  }
+  function dibujaMaletin(c, x, y, w, h, im) {
     if (im) { c.drawImage(im, x - w * 0.1, y - h * 0.2, w * 1.2, h * 1.4); return; }
     c.fillStyle = '#8a5230'; c.strokeStyle = '#3a1f10'; c.lineWidth = 6;
     c.beginPath(); c.roundRect(x, y, w, h, 18); c.fill(); c.stroke();
-    c.fillStyle = '#ffc93a'; c.fillRect(p.x - w * 0.12, y - 16, w * 0.24, 18);
+    c.fillStyle = '#ffc93a'; c.fillRect(x + w / 2 - w * 0.12, y - 16, w * 0.24, 18);
     c.fillRect(x + w * 0.15, y + h * 0.15, 18, 14); c.fillRect(x + w * 0.85 - 18, y + h * 0.15, 18, 14);
+  }
+  // las chispas del rebote: CHISPAS rayitas doradas que salen en círculo desde donde pegaste
+  function chispas(c, s, ms) {
+    const t = s.rebote ? (ms - s.rebote.ms) / REBOTE_MS : 1;
+    if (t >= 1) return;
+    c.save(); c.strokeStyle = '#ffd84a'; c.lineWidth = 5; c.lineCap = 'round'; c.globalAlpha = 1 - t;
+    for (let k = 0; k < CHISPAS; k++) {
+      const ang = (k / CHISPAS) * Math.PI * 2, r0 = 20 + t * 90, r1 = r0 + 22;
+      c.beginPath(); c.moveTo(s.rebote.x + Math.cos(ang) * r0, s.rebote.y + Math.sin(ang) * r0);
+      c.lineTo(s.rebote.x + Math.cos(ang) * r1, s.rebote.y + Math.sin(ang) * r1); c.stroke();
+    }
+    c.restore();
+  }
+  // los trocitos de una factura rota: salen despedidos, giran y caen; se van solos al pasar TROZOS_MS
+  function rompe(s, f, ms) {
+    for (let k = 0; k < TROZOS; k++) {
+      const ang = (k / TROZOS) * Math.PI * 2 + f.giro;
+      s.trozos.push({ x: f.x, y: f.y, vx: Math.cos(ang) * 260, vy: Math.sin(ang) * 260 - 180, giro: ang, desde: ms, rosa: k % 3 === 0 });
+    }
+  }
+  function trozos(c, s, ms, tam) {
+    s.trozos = s.trozos.filter(t => ms - t.desde < TROZOS_MS);
+    const lado = tam * 0.06;
+    for (const t of s.trozos) {
+      const seg = (ms - t.desde) / 1000;
+      c.save(); c.globalAlpha = 1 - (ms - t.desde) / TROZOS_MS;
+      c.translate(t.x + t.vx * seg, t.y + t.vy * seg + 700 * seg * seg); c.rotate(t.giro + seg * 9);
+      c.fillStyle = t.rosa ? '#ff9ccf' : '#fffbe8'; c.fillRect(-lado / 2, -lado / 3, lado, lado * 0.66);
+      c.restore();
+    }
   }
   function factura(c, f, tam, imagen) {
     const w = tam * 0.2, h = w * 1.3, im = imagen('jefe-factura');
@@ -3084,26 +3127,29 @@ const PP_RAID_PELEA_ATAQUES = (() => {
   }
   function pinta(c, r, ms, fase, p, imagen) {
     const a = PP_RAID_PELEA.ataque(ms, fase, cfg());
-    if (a && a.tipo === 'maletin') maletin(c, p, a, imagen);
-    for (const f of de(r).facturas) factura(c, f, p.tam, imagen);
+    const s = de(r);
+    if (a && a.tipo === 'maletin') { maletin(c, p, a, imagen, tambaleo(s, ms)); chispas(c, s, ms); }
+    for (const f of s.facturas) factura(c, f, p.tam, imagen);
+    trozos(c, s, ms, p.tam);
   }
 
   const tocaFactura = (f, px, py, tam) => Math.abs(px - f.x) < tam * 0.13 && Math.abs(py - f.y) < tam * 0.16;
   function bloquea(r, px, py, ms, fase, p) {
     const s = de(r), k = s.facturas.findIndex(f => tocaFactura(f, px, py, p.tam));
     if (k >= 0) {
-      s.facturas.splice(k, 1);
+      rompe(s, s.facturas.splice(k, 1)[0], ms);
       r.fx.flota(tr('¡RAS!'), px, py - 30, '#fff', 34);
       ppPlop(1.4); ppVibra(10);
       return true;
     }
     if (!PP_RAID_PELEA.escudo(ms, fase, cfg())) return false;
     r.fx.flota(tr('¡PLONK!'), px, py - 40, '#9fe8ff', 40);
+    s.rebote = { ms, x: px, y: py };
     ppBoing(1.6);
     return true;
   }
 
-  return Object.freeze({ avanza, pinta, bloquea });
+  return Object.freeze({ avanza, pinta, bloquea, tambaleo: (r, ms) => tambaleo(de(r), ms), trozos: r => de(r).trozos.length });
 })();
 if (typeof module !== 'undefined') module.exports = PP_RAID_PELEA_ATAQUES;
 
@@ -3115,11 +3161,15 @@ if (typeof module !== 'undefined') module.exports = PP_RAID_PELEA_ATAQUES;
 // · enPelea(r): ¿se pinta la pelea? · sitio(r, v) → { x, y, tam } del CEO grande (o null) · pinta(c, r, v, dt, imagen)
 // · golpe(r, px, py, dano): lo llama PP_RAID_SUCESOS tras un golpe tuyo que ha valido. Las poses de Yoshi (sl-ceo-<pose>) se cargan aquí;
 //   mientras no estén, sale el CEO de siempre con el color de su fase.
+// · Tarea 525: al subir de fase, destello, temblor, rótulo, sonido y frase del CEO; en la pelea suena la canción del CEO de Rumble
+//   ('boss6'), más deprisa en la fase 3, y al acabar vuelve la de la raid (sinPelea, lo llama la pantalla).
 'use strict';
 const PP_RAID_PELEA_VISTA = (() => {
   const ANCHO = 540, CAE_S = 0.9, ROTULO = [0.55, 2.5], FOCO_S = 2.6, KO_S = 0.8;
   const POSES = Object.freeze(['sl-ceo-pelea', 'sl-ceo-sinchaqueta', 'sl-ceo-llora', 'sl-ceo-ko']);
   const BRILLO = Object.freeze([null, 'rgba(255, 122, 42, 0.55)', 'rgba(255, 42, 80, 0.7)']);   // el aura de cada fase
+  const ROTULO_FASE = Object.freeze({ 2: '¡SE QUITA LA CHAQUETA!', 3: '¡ESTÁ LLORANDO!' }), DESTELLO_S = 0.35;
+  const MUSICA = 'boss6', PRISA = 1.18;   // la canción del CEO en Rumble; la prisa, la de Rumble en la fase 2 de sus jefes
   const estados = new WeakMap();   // por raid abierta: { t, ko, vistos, mios }
   const poses = {};
 
@@ -3266,6 +3316,25 @@ const PP_RAID_PELEA_VISTA = (() => {
     c.restore();
   }
   // cuando le vencen: una vez, lluvia de monedas grande y temblor
+  // al subir de fase (no al entrar a media pelea): destello, temblor, rótulo, sonido y la frase de esa fase
+  function miraFase(r, s, p, fase) {
+    if (s.fase === undefined || s.ko !== null) { s.fase = fase; return; }
+    if (fase <= s.fase) return;
+    s.fase = fase; s.destello = s.t;
+    r.fx.tiembla(1.6);
+    r.fx.flota(tr(ROTULO_FASE[fase]), p.x, p.y - p.tam * 0.55, '#ffd84a', 60);
+    play('summon');
+    r.voces.ceo('fase' + fase, true);
+    ppVibra(70);
+  }
+  function destello(c, v, s) {
+    const a = s.destello === undefined ? 0 : 1 - (s.t - s.destello) / DESTELLO_S;
+    if (a <= 0) return;
+    c.save(); c.globalAlpha = a * 0.8; c.fillStyle = '#fff'; c.fillRect(v.x, v.y, v.w, v.h); c.restore();
+  }
+  function musica(s, fase) { ppMusica(s.ko === null ? MUSICA : 'boss', s.ko === null && fase === 3 ? PRISA : 1); }
+  // fuera de la pelea, la música de la raid de siempre (si aún sonaba la del CEO)
+  function sinPelea() { if (PP_MUS.quiere === MUSICA) ppMusica('boss'); }
   function miraKo(r, s, v, p) {
     if (s.ko !== null || r.humor !== 'vencido') return;
     s.ko = s.t;
@@ -3280,6 +3349,8 @@ const PP_RAID_PELEA_VISTA = (() => {
     miraEquipo(r, s, p);
     if (r.resumen) ajenos(r, s, v);
     miraKo(r, s, v, p);
+    if (s.t > CAE_S) miraFase(r, s, p, fase);
+    musica(s, fase);
     telon(c, v, s);
     ceo(c, r, s, p, fase, imagen);
     if (!s.entro && s.t > CAE_S) { s.entro = true; play('horn'); }   // aterriza el CEO
@@ -3292,9 +3363,10 @@ const PP_RAID_PELEA_VISTA = (() => {
     }
     rotulo(c, v, s);
     knockout(c, r, v, s, p);
+    destello(c, v, s);
   }
 
-  return Object.freeze({ enPelea, sitio, pinta, golpe, toca, tuyo, activa });
+  return Object.freeze({ enPelea, sitio, pinta, golpe, toca, tuyo, activa, sinPelea });
 })();
 if (typeof module !== 'undefined') module.exports = PP_RAID_PELEA_VISTA;
 
@@ -4384,7 +4456,8 @@ const PP_RAID_PANTALLA = (() => {
     if (R.mapaAbierto) PP_RAID_MINIMAPA.pinta(c, v, { lienzo: R.lejos.lienzo, zona: R.zona, vis: CAM.visibles(R.cam, v, R.zona) });
     cabecera(cerca);
     if (PP_RAID_PELEA_VISTA.enPelea(R)) PP_RAID_PELEA_VISTA.pinta(c, R, v, dt, imagen);
-    else if (ceoGrande()) PP_RAID_CEO_PINTA.pinta(c, { ...sitioCeo(), humor: R.humor || 'chulo', t: performance.now() / 1000, golpe: R.golpe, imagen });
+    else PP_RAID_PELEA_VISTA.sinPelea();
+    if (!PP_RAID_PELEA_VISTA.enPelea(R) && ceoGrande()) PP_RAID_CEO_PINTA.pinta(c, { ...sitioCeo(), humor: R.humor || 'chulo', t: performance.now() / 1000, golpe: R.golpe, imagen });
   }
   function pinta(c, t, dt) {
     ppPintaFondo(c, 'fondo-jefe', t);   // el salón de los jefes, como en los duelos

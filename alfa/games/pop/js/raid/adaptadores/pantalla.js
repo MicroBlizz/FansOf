@@ -336,7 +336,8 @@ const PP_RAID_PANTALLA = (() => {
     if (R.mapaAbierto) PP_RAID_MINIMAPA.pinta(c, v, { lienzo: R.lejos.lienzo, zona: R.zona, vis: CAM.visibles(R.cam, v, R.zona) });
     cabecera(cerca);
     if (PP_RAID_PELEA_VISTA.enPelea(R)) PP_RAID_PELEA_VISTA.pinta(c, R, v, dt, imagen);
-    else if (ceoGrande()) PP_RAID_CEO_PINTA.pinta(c, { ...sitioCeo(), humor: R.humor || 'chulo', t: performance.now() / 1000, golpe: R.golpe, imagen });
+    else PP_RAID_PELEA_VISTA.sinPelea();
+    if (!PP_RAID_PELEA_VISTA.enPelea(R) && ceoGrande()) PP_RAID_CEO_PINTA.pinta(c, { ...sitioCeo(), humor: R.humor || 'chulo', t: performance.now() / 1000, golpe: R.golpe, imagen });
   }
   function pinta(c, t, dt) {
     ppPintaFondo(c, 'fondo-jefe', t);   // el salón de los jefes, como en los duelos

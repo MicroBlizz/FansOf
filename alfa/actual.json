@@ -1,8 +1,8 @@
 {
- "build": 1670,
- "hash": "2bb99c4",
- "fecha": "2026-12-03T08:09:46Z",
- "mensaje": "La portada sale empaquetada: sus etiquetas seguidas y su diccionario de inglés van en paquetes, con su tabla y su fila en verificar_publicado (tarea 492, n9)",
+ "build": 1671,
+ "hash": "a443718",
+ "fecha": "2026-12-03T09:38:47Z",
+ "mensaje": "Pop raid: pulir la pelea contra el jefe CEO (tarea 525)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

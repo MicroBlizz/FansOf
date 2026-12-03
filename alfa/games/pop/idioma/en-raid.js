@@ -198,4 +198,13 @@ IDIOMA.add({
   "VER ANUNCIO: +{n} HUECOS": "WATCH AD: +{n} SLOTS",
   "+1 hueco esta semana": "+1 slot this week",
   "+{n} huecos esta semana": "+{n} slots this week",
+  // la pelea contra el CEO, sus fases (tarea 525)
+  "¡SE QUITA LA CHAQUETA!": "OFF COMES THE JACKET!",
+  "¡ESTÁ LLORANDO!": "HE'S CRYING!",
+  "¡Me quito la chaqueta, que esto va en serio!": "Jacket off, this is serious now!",
+  "¡Esta corbata vale más que vuestra casa!": "This tie is worth more than your house!",
+  "¡Ahora sin traje, a lo bestia!": "No suit now, I'm going all out!",
+  "¡No es justo! ¡Me voy a quejar a recursos humanos!": "Not fair! I'm going to complain to HR!",
+  "¡Snif! ¡Mis burbujitas!": "Sniff! My little bubbles!",
+  "¡Llamad a mi mamá! ¡Y a mi abogado!": "Call my mom! And my lawyer!",
 });

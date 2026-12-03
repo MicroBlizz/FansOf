@@ -902,8 +902,9 @@ Object.assign(SFX, PP_SON_ATAQUE);
 Object.keys(PP_SON_ATAQUE).forEach(id => { THROTTLE[id] = 60; });
 
 // la música que debe sonar: el bucle la pone en cuanto el audio arranca (el navegador espera al primer toque) y no corta las sintonías
-const PP_MUS = { quiere: 'menu' };
-function ppMusica(nombre) { PP_MUS.quiere = nombre && TRACKS[nombre] ? nombre : 'menu'; }
+// `prisa`: la velocidad (1 normal; la pelea contra el CEO la sube en su última fase, tarea 525)
+const PP_MUS = { quiere: 'menu', prisa: 1 };
+function ppMusica(nombre, prisa = 1) { PP_MUS.quiere = nombre && TRACKS[nombre] ? nombre : 'menu'; PP_MUS.prisa = prisa; }
 // la de los jefes en un nivel de jefe y en la raid entre todos (el salón del CEO, tarea 448); la del menú en lo demás
 function ppMusicaRuta() { ppMusica((PP_P && PP_P.tipo === 'jefe' && PP_PANT.actual === 'sala') || PP_PANT.actual === 'raid' ? 'boss' : 'menu'); }
 function ppSintonia(nombre) { if (AC && M.bus && TRACKS[nombre]) musicSet(nombre); }
@@ -911,6 +912,7 @@ function ppSintonia(nombre) { if (AC && M.bus && TRACKS[nombre]) musicSet(nombre
 function ppSintoniaCorta(nombre) { if (AC && M.bus && M.name === nombre) musicSet(null); }
 function ppMusicaBucle() {
   if (!AC || !M.bus) return;
+  M.tmT = PP_MUS.prisa;
   if (M.trk && M.trk.once) return;
   if (ppCortActiva()) return;   // con la cortinilla puesta solo suena su sintonía, una vez; después, silencio hasta el botón (ADR 100)
   if (M.name !== PP_MUS.quiere) musicSet(PP_MUS.quiere);

@@ -949,12 +949,23 @@ const PP_YOSHI = (() => {
   // piezas de un mundo nuevo, para ver su arte antes de que el mundo exista. Solo en esta pestaña: no se guarda y nadie más lo pide.
   const enPrueba = Object.freeze(['prado', 'molinos', 'lago', 'huerto', 'girasoles', 'colmena', 'puente', 'mirador', 'lavanda', 'cascada']);   // mundos 11 a 20
   const prueba = { w: null };
+  // las cositas que flotan de cada mundo de la región 2 (Pepins, 03-12-2026). Cuando los mundos existan (B2) pasan a PP_FLOTA_MUNDO de
+  // js/sprites.js; hasta entonces solo las pide y las pinta el panel DEV (js/pintar.js las mira si el fondo no tiene las suyas)
+  const flotas = Object.freeze({
+    prado: ['mariposa', 'mariquita', 'conejito', 'oruga', 'caracol'], molinos: ['harina', 'espiga', 'ratoncito', 'pan', 'molinillo'],
+    lago: ['pato', 'ranita', 'nenufar', 'libelula', 'pececito'], huerto: ['fresa', 'zanahoria', 'tomate', 'regadera', 'gusanito'],
+    girasoles: ['girasol', 'pipa', 'pollito', 'pajarito', 'mariposa'], colmena: ['abeja', 'tarromiel', 'gotamiel', 'osito', 'florecita'],
+    puente: ['barquito', 'koi', 'piedrita', 'farolillo', 'hojanenufar'], mirador: ['globo', 'nube', 'cometa', 'aerostatico', 'estrellita'],
+    lavanda: ['lavanda', 'vela', 'luna', 'polilla', 'sombrerito'], cascada: ['arcoiris', 'gota', 'cristal', 'estrellita', 'unicornio'],
+  });
+  // las de un fondo en pruebas ('fondo-prado' → ['f-mariposa', ...]), o [] si no está en pruebas
+  const flotaPrueba = fondo => { const w = String(fondo).replace('fondo-', ''); return w === prueba.w && flotas[w] ? flotas[w].map(n => 'f-' + n) : []; };
   const piezasDe = w => ['fondo-' + w, ...['suelo', 'adorno-1', 'adorno-2', 'adorno-3', 'nivel', 'vs'].map(s => 'cm-' + w + '-' + s)];
   // pone (o quita, con null) el mundo en pruebas y pide sus dibujos; false si no es uno de los de prueba
   const probar = w => {
     if (w !== null && !enPrueba.includes(w)) return false;
     prueba.w = w;
-    if (w) piezasDe(w).forEach(carga);
+    if (w) [...piezasDe(w), ...flotaPrueba('fondo-' + w)].forEach(carga);   // y sus cositas que flotan
     return true;
   };
   const probando = () => prueba.w;
@@ -976,7 +987,7 @@ const PP_YOSHI = (() => {
     if (i % 5 !== 1 && i % 5 !== 3) return null;
     return { n: 1 + (Math.floor(i / 5) * 2 + (i % 5 === 3 ? 1 : 0)) % 3, aparte: 170 + (i % 3) * 12, lado: 78 + (i * 7) % 20, gira: i % 2 === 1 };
   };
-  return Object.freeze({ caminos, bichos, cara, imagenes, pide, camino, filo, flotante, adorno, enPrueba, piezasDe, probar, probando, fondoMapa });
+  return Object.freeze({ caminos, bichos, cara, imagenes, pide, camino, filo, flotaPrueba, flotante, adorno, enPrueba, piezasDe, probar, probando, fondoMapa });
 })();
 
 ;

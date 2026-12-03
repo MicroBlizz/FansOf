@@ -7,6 +7,8 @@
 //   fallo, no se pierde ninguno. Mientras van de camino no se pueden volver a usar (cuenta lo pendiente).
 // · Hay un tope por raid de cada tipo (PP_RAID_OBJETOS.topes(PP_CFG.raid.objetos, anuncios vistos), los mismos del servidor). Al llegar al de cualquiera
 //   con alguno en la mochila, la ventana del anuncio para más huecos (PP_RAID_ANUNCIO, tarea 495) en vez del aviso.
+// · El anuncio que regala 1 objeto (+3 toques, bomba y martillo; tarea 532): su marca va en el botón (lista: anuncio) y la ventana sale al tocarla,
+//   y también al tocar un objeto que no tienes o que ya llegó al tope (anuncio(r, k)).
 // Lee de Pop: SAVE, ppTengo, ppGuarda, ppBoing, ppPlop, ppArpegio, ppVibra, play, tr. Depende de PP_RAID_OBJETOS, PP_RAID_SUCESOS y PP_RAID_ANUNCIO.
 'use strict';
 const PP_RAID_USA = (() => {
@@ -37,7 +39,7 @@ const PP_RAID_USA = (() => {
     return Math.max(0, topeSemana(r, k) - ((s && s.yo.objetos[k]) || 0));
   }
   // lo que enseña la barra: cuántos quedan de cada uno, cuál está elegido y lo que queda de él esta semana
-  const lista = r => BOTONES.map(b => ({ k: b.k, n: quedan(r, b.k), elegido: r.elegido === b.k, tope: topeSemana(r, b.k), queda: quedaSemana(r, b.k) }));
+  const lista = r => BOTONES.map(b => ({ k: b.k, n: quedan(r, b.k), elegido: r.elegido === b.k, tope: topeSemana(r, b.k), queda: quedaSemana(r, b.k), anuncio: PP_RAID_ANUNCIO.regala(r, b.k) }));
   // texto: una línea o una lista de líneas (una debajo de otra, más pequeñas para que quepan)
   function letrero(r, texto, color = '#fff') {
     const v = r.vista(), lineas = [].concat(texto), tam = lineas.length > 1 ? 26 : 30;
@@ -51,9 +53,15 @@ const PP_RAID_USA = (() => {
   const textoRechazo = (r, motivo, k) => (motivo === 'tope_objetos' && USADOS[k] && r.id !== 'prueba'
     ? [tr(USADOS[k], { n: topeSemana(r, k) }), tr('La raid nueva empieza el lunes.')]
     : MOTIVOS[motivo] && tr(MOTIVOS[motivo]));
+  const ANUNCIO_EN = Object.freeze({ tope_objetos: true, sin_objeto: true });   // los rechazos en los que se ofrece el anuncio
+  // la ventana del anuncio de k (al tocar la marca del botón, o en vez del aviso al no poder usarlo)
+  function anuncio(r, k) {
+    suelta(r);
+    PP_RAID_ANUNCIO.abre(r, k, (t, c) => letrero(r, t, c));
+  }
   function rechazo(r, motivo, k) {
     ppBoing(0.7);
-    if (motivo === 'tope_objetos' && PP_RAID_ANUNCIO.ofrece(r, k, mios(r, k))) { PP_RAID_ANUNCIO.abre(r, k, (t, c) => letrero(r, t, c)); return; }
+    if (ANUNCIO_EN[motivo] && PP_RAID_ANUNCIO.ofrece(r, k, mios(r, k))) { anuncio(r, k); return; }
     const texto = textoRechazo(r, motivo, k);
     if (texto) letrero(r, texto);
   }
@@ -150,6 +158,6 @@ const PP_RAID_USA = (() => {
   const MANEJA = Object.freeze({ objetos: confirmados, error });
   const recibe = (r, nombre, datos) => { if (MANEJA[nombre]) MANEJA[nombre](r, datos); };
 
-  return Object.freeze({ BOTONES, lista, quedan, pulsa, enTablero, enCeo, recibe });
+  return Object.freeze({ BOTONES, lista, quedan, pulsa, anuncio, enTablero, enCeo, recibe });
 })();
 if (typeof module !== 'undefined') module.exports = PP_RAID_USA;

@@ -2,8 +2,8 @@
 // lienzo (css/raid.css): la cabecera (título, lo que queda de semana, cerrar y la BARRA DE VIDA del tablero o del jefe), el bocadillo del CEO, el
 // chat falso, los botones de acercar y alejar, el aviso grande (sin cuenta, sin red, raid acabada) y el pie (la BARRA DE OBJETOS, el DEPÓSITO DE
 // TOQUES y los premios: la barra con una parada por escalón; ella y «Ver premios» llaman a alPremios, tarea 489).
-// · crea({ raiz, tr, icono, alCerrar, alZoom, alPedir, alOpciones, alPremios, objetos, alObjeto }) → { muestra(si), estado(s, o), objetos(lista), di(frase), chat(m), aviso(texto),
-//   sacudeDeposito(), zoom(cerca) }. `objetos` = [{ k, icono, nombre }] (los botones de la barra; al tocar uno, alObjeto(k)) y objetos(lista) los
+// · crea({ raiz, tr, icono, alCerrar, alZoom, alPedir, alOpciones, alPremios, objetos, alObjeto, alAnuncio }) → { muestra(si), estado(s, o), objetos(lista), di(frase), chat(m), aviso(texto),
+//   sacudeDeposito(), zoom(cerca) }. `objetos` = [{ k, icono, nombre }] (los botones de la barra; al tocar uno, alObjeto(k), y al tocar su marca de anuncio, alAnuncio(k)) y objetos(lista) los
 //   pone al día con [{ k, n (cuántos quedan), elegido }].
 //   `icono(k, px)` da el HTML de un dibujito de Pop (ppIcono). `tr` traduce; los números los escribe con puntos de millar. No sabe nada de la red ni del tablero: solo pinta lo que le dan.
 'use strict';
@@ -35,7 +35,7 @@ const PP_RAID_HUD = (() => {
       <div class="pp-raid-paradas"><div class="pp-raid-pista"><i></i></div></div>
     </div>`;
 
-  function crea({ raiz, tr, icono, alCerrar, alZoom, alPedir, alOpciones, alPremios = () => {}, objetos: botones = [], alObjeto = () => {}, alMapa = () => {}, alCeo = () => {} }) {
+  function crea({ raiz, tr, icono, alCerrar, alZoom, alPedir, alOpciones, alPremios = () => {}, objetos: botones = [], alObjeto = () => {}, alAnuncio = () => {}, alMapa = () => {}, alCeo = () => {} }) {
     const caja = document.createElement('div');
     caja.id = 'pp-raid'; caja.hidden = true; caja.innerHTML = HTML;
     raiz.appendChild(caja);
@@ -72,8 +72,9 @@ const PP_RAID_HUD = (() => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'pp-raid-obj'; b.dataset.k = o.k;
       b.setAttribute('aria-label', tr(o.nombre));
-      b.innerHTML = icono(o.icono, 52) + '<b></b>';   // 52: los cuatro caben en el móvil (tarea 472)
-      b.onclick = () => alObjeto(o.k);
+      b.innerHTML = icono(o.icono, 52) + '<b></b><span class="pp-raid-regalo" hidden>+1</span>';   // 52: los cuatro caben en el móvil (tarea 472)
+      // la marca de anuncio (tarea 532): tocarla abre el anuncio que regala 1; el resto del botón, el objeto
+      b.onclick = ev => (ev && ev.target && ev.target.closest && ev.target.closest('.pp-raid-regalo') ? alAnuncio(o.k) : alObjeto(o.k));
       return b;
     }
     // el contador de la semana de cada objeto (la superbomba, tarea 470; todos, tarea 495): «4/5», pegado abajo del botón
@@ -83,7 +84,7 @@ const PP_RAID_HUD = (() => {
       if (!s) { s = document.createElement('small'); s.className = 'pp-raid-semana'; b.appendChild(s); }
       s.textContent = o.queda + '/' + o.tope;
     }
-    // lista = [{ k, n, elegido, tope?, queda? }]: cuántos quedan de cada objeto, cuál está elegido para el siguiente toque y, con tope propio,
+    // lista = [{ k, n, elegido, tope?, queda?, anuncio? }]: cuántos quedan de cada objeto, cuál está elegido para el siguiente toque y, con tope propio,
     // cuántos quedan de él esta semana
     function objetos(lista) {
       for (const o of lista) {
@@ -91,6 +92,8 @@ const PP_RAID_HUD = (() => {
         if (!b) continue;
         b.querySelector('b').textContent = 'x' + o.n;
         semana(b, o);
+        const marca = b.querySelector('.pp-raid-regalo');
+        if (marca) marca.hidden = !o.anuncio;
         b.classList.toggle('pp-raid-elegido', !!o.elegido);
         b.classList.toggle('pp-raid-sin', o.n < 1);
         b.setAttribute('aria-pressed', o.elegido ? 'true' : 'false');

@@ -1,8 +1,8 @@
 {
- "build": 1679,
- "hash": "6fb2d31",
- "fecha": "2026-12-03T11:49:43Z",
- "mensaje": "Pop raid: sin botones + y − en la pelea contra el CEO (tarea 525)",
+ "build": 1680,
+ "hash": "6b7d558",
+ "fecha": "2026-12-03T12:23:29Z",
+ "mensaje": "Pop raid: un anuncio regala 1 objeto (+3 toques, bomba o martillo), con su marca siempre en el botón (tarea 532)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

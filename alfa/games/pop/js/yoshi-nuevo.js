@@ -26,7 +26,7 @@ const PP_YOSHI = (() => {
   };
   // REGIÓN 2 EN PRUEBAS (tarea 152, nodo B7; Pepins, 03-12-2026): el panel DEV pinta el camino que estés viendo con el fondo y las
   // piezas de un mundo nuevo, para ver su arte antes de que el mundo exista. Solo en esta pestaña: no se guarda y nadie más lo pide.
-  const enPrueba = Object.freeze(['prado']);
+  const enPrueba = Object.freeze(['prado', 'molinos', 'lago', 'huerto', 'girasoles', 'colmena', 'puente', 'mirador', 'lavanda', 'cascada']);   // mundos 11 a 20
   const prueba = { w: null };
   const piezasDe = w => ['fondo-' + w, ...['suelo', 'adorno-1', 'adorno-2', 'adorno-3', 'nivel', 'vs'].map(s => 'cm-' + w + '-' + s)];
   // pone (o quita, con null) el mundo en pruebas y pide sus dibujos; false si no es uno de los de prueba

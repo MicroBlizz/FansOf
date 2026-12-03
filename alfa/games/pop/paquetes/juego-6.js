@@ -573,7 +573,7 @@ const UTILIDADES_JUEGO = [{ titulo: 'Dinero y vidas', resumen: () => `${tr('Perl
         [[(SAVE.devCopiaCamino ? '● ' : '') + tr('Ponerme en el jefe del Jardín'), ppDevAlJefe], ['Devolver mi partida', ppDevDevuelve]],
         [['Burbuja arcoíris: compañero nuevo', () => ppDevBurbuja(true)], ['Burbuja arcoíris: repetido', () => ppDevBurbuja(false)]],   // tarea #329: para probar el duelo por un escondido
         [['Todos los compañeros al máximo', ppDevAcc.companeros]],
-        [[(PP_YOSHI.probando() ? '● ' : '') + tr('Ver el camino del mundo 11 (prueba)'), ppDevCaminoPrueba]],   // tarea 152, B7: el arte de Yoshi de la región 2
+        [[(PP_YOSHI.probando() ? '● ' : '') + tr('Ver el camino de la región 2 (prueba)'), ppDevCaminoPrueba]],   // tarea 152, B7: el arte de Yoshi de la región 2
       ], () => pinta());
     };
     pinta();
@@ -591,10 +591,12 @@ const UTILIDADES_JUEGO = [{ titulo: 'Dinero y vidas', resumen: () => `${tr('Perl
   boton('Borrar la feria', () => { SAVE.feria = null; });
   caja.append(estado, d); pinta();
 } }];
-// pinta el camino que estés viendo con el arte del mundo 11 (Prado de las Mariposas), o lo quita; solo en esta pestaña (js/yoshi-nuevo.js)
+// pinta el camino que estés viendo con el arte de la región 2, solo en esta pestaña (js/yoshi-nuevo.js): cada toque pasa al siguiente mundo de la región 2 (11, 12... 20) y, tras el 20, vuelve al camino de siempre
 function ppDevCaminoPrueba() {
-  PP_YOSHI.probar(PP_YOSHI.probando() ? null : 'prado');
-  return PP_YOSHI.probando() ? tr('Ve al camino: sale con el arte del mundo 11') : tr('Camino de siempre');
+  const lista = PP_YOSHI.enPrueba, i = lista.indexOf(PP_YOSHI.probando());
+  PP_YOSHI.probar(i + 1 < lista.length ? lista[i + 1] : null);
+  const n = lista.indexOf(PP_YOSHI.probando());
+  return n < 0 ? tr('Camino de siempre') : tr('Ve al camino: sale con el arte del mundo') + ' ' + (11 + n);
 }
 // la burbuja arcoíris sale en el próximo nivel normal con un compañero escondido que falta (o con un repetido); js/escondidos-juego.js
 function ppDevBurbuja(nuevo) {

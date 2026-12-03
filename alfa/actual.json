@@ -1,8 +1,8 @@
 {
- "build": 1686,
- "hash": "c5ca60d",
- "fecha": "2026-12-03T16:22:05Z",
- "mensaje": "Pop: letra de los botones más grande con el mismo tamaño de botón (tarea 534, ADR 284)",
+ "build": 1687,
+ "hash": "5d5df4d",
+ "fecha": "2026-12-03T17:08:57Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-8cnx54",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

@@ -1,8 +1,8 @@
 {
- "build": 1672,
- "hash": "3e38881",
- "fecha": "2026-12-03T09:48:03Z",
- "mensaje": "Limpiar 8 flags de tareas hechas: amigo-ficha, historia-torre, ataques-companeros y 5 transicion-* (tareas 522, 514, 160, 517); SQL 236 borra sus filas",
+ "build": 1673,
+ "hash": "a6c116e",
+ "fecha": "2026-12-03T10:54:45Z",
+ "mensaje": "Pop 0.6.16: versión y novedades para la release (Torre del CEO, ataques de compañeros, perfil de amigos)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",
@@ -24,7 +24,7 @@
   "paperwork": "0.11.14",
   "pets": "0.2.27",
   "pinball": "0.2.17",
-  "pop": "0.6.15",
+  "pop": "0.6.16",
   "rally": "0.1.12",
   "ratkov": "0.2.57",
   "rouflage": "0.2.93",

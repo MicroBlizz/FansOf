@@ -1460,6 +1460,9 @@ IDIOMA.add({
 // Fans Of · Inglés de las notas de novedades de pop (las carga la portada al abrir su ficha o Todas las novedades, ADR de la tarea 490).
 'use strict';
 IDIOMA.add({
+  // 0.6.15
+  "<b>MEJORAS POR DENTRO</b>: los juegos se bajan más rápido al actualizar: solo se descargan los archivos que han cambiado.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: games load faster after an update: only the files that changed are downloaded.",
+  "Microblizz ha puesto una etiqueta a cada archivo y Phony ha intentado descargarse a sí mismo.": "Microblizz put a label on every file and Phony tried to download himself.",
   // 0.6.14
   "<b>MEJORAS POR DENTRO</b>: el panel de herramientas de desarrollo se ordena en pestañas de colores.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: the developer tools panel is now organised in coloured tabs.",
   "Microblizz ha ordenado el cajón de herramientas y Phony ha encontrado el calcetín que le faltaba.": "Microblizz tidied the toolbox and Phony found his missing sock.",

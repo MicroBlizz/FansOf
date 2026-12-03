@@ -15,7 +15,8 @@ const PP_RAID_HUD = (() => {
   const PARADAS = 5;   // las paradas de premio que caben en el pie del móvil: el tramo con la siguiente (PP_RAID_PREMIOS.tramo, tarea 489)
   const miles = n => String(Math.max(0, Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   // las ayudas de un escalón (tarea 497): el dibujito de cada una con su cantidad (icono = ppIcono; las de la raid no tienen icono propio en PP_CFG.ayudas)
-  const ayudas = (a, icono, px) => Object.keys(a || {}).map(k => icono('i-' + k, px) + 'x' + a[k]).join(' ');
+  // las ayudas de un premio: su dibujo y «xN»; con `monton` (ppMonton, js/monton.js; la ventana de premios, tarea 532), el dibujo en un montoncito
+  const ayudas = (a, icono, px, monton = null) => Object.keys(a || {}).map(k => (monton ? monton(icono('i-' + k, px), a[k], px) : icono('i-' + k, px)) + 'x' + a[k]).join(' ');
   const dos = n => String(n).padStart(2, '0');
   const HTML = `
     <div class="pp-raid-cab">

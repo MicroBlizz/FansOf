@@ -5,13 +5,8 @@
 // La RAID la usa también al quedarte sin un objeto (tarea 532, Pepins 03-12-2026) con `op`: { titulo (en vez del nombre), arriba (botones que van
 // antes de los de comprar: el del anuncio), alComprar(n) (en vez de repintar la barra de ayudas del nivel), pausa: false (la raid no se para) }.
 'use strict';
-// el MONTONCITO de cada botón (tarea 532, Pepins 03-12-2026: «x10, ¿de qué?»): el dibujo de la ayuda, uno para 1, tres juntos para x3 y cinco
-// apilados para x10 o más, para que se vea de un vistazo qué da cada uno y cuál da más (css/ayudas.css coloca cada dibujo)
-function ppMontonAyuda(k, n) {
-  const A = PP_CFG.ayudas[k], dibujos = n >= 10 ? 5 : n >= 3 ? 3 : 1;
-  const uno = `<i>${ppIcono(A.icono || 'i-' + k, 34, '#ffd1ec')}</i>`;
-  return `<span class="pp-compra-monton pp-monton-${dibujos}" aria-hidden="true">${uno.repeat(dibujos)}</span>`;
-}
+// el montoncito de cada botón (js/monton.js): 1 dibujo, 3 juntos en x3 y 5 apilados en x10
+const ppMontonAyuda = (k, n) => ppMonton(ppIcono(PP_CFG.ayudas[k].icono || 'i-' + k, 34, '#ffd1ec'), n, 34);
 function ppVentanaComprarAyuda(k, op = {}) {
   const A = PP_CFG.ayudas[k], lotes = PP_PRECIOS.lotes(A.perlas, PP_AYUDAS_VENTA.lotesDe(A, PP_CFG.ayudasLotes));   // x3 y x10 (tarea 461)
   const alComprar = op.alComprar || (() => ppBarraAyudas());

@@ -3,8 +3,8 @@
 // verde, el siguiente con su medidor y el extra si entre todos se vacía el tablero), MÁS POPS y MÁS DAÑO AL JEFE (servidor/216, por la red;
 // se piden una vez cada vez que se abre la ventana).
 // · abre({ cuenta, raid, red }): la abre con tu cuenta (burbujas + golpes), la raid (null = la de la semana) y la red (PP_RAID_RED).
-// · filas(paradas, cuenta, ctx) y filasRanking(d, unidad, ctx): el HTML (sin DOM, para los tests); ctx = { tr, icono, miles, ayudas, esc } (ayudas = PP_RAID_HUD.ayudas).
-// Lee de Pop: ppAbre, ppCierra, ppBoton, ppIcono, ppEsc, play, PP_CFG, PP_RAID_PREMIOS, PP_RAID_HUD, tr.
+// · filas(paradas, cuenta, ctx) y filasRanking(d, unidad, ctx): el HTML (sin DOM, para los tests); ctx = { tr, icono, miles, ayudas, monton, esc } (ayudas = PP_RAID_HUD.ayudas; monton = ppMonton, tarea 532).
+// Lee de Pop: ppAbre, ppCierra, ppBoton, ppIcono, ppEsc, ppMonton, play, PP_CFG, PP_RAID_PREMIOS, PP_RAID_HUD, tr.
 'use strict';
 const PP_RAID_VENTANA = (() => {
   // lo de debajo del nombre de un escalón: hecho, el medidor del siguiente o nada
@@ -17,11 +17,11 @@ const PP_RAID_VENTANA = (() => {
   // una fila por escalón: la marca (hecho o su número), qué pide y lo que da. En ESCALERA (Pepins, 01-12-2026): el premio más alto arriba y se
   // sube desde abajo
   function filas(paradas, cuenta, ctx) {
-    const { tr, icono, miles, ayudas = () => '' } = ctx;
+    const { tr, icono, miles, ayudas = () => '', monton = null } = ctx;
     return paradas.lista.slice().reverse().map(e => {
       const marca = e.estado === 'ok' ? '<b class="pp-raid-hecho"></b>' : `<b class="pp-raid-num">${e.nivel}</b>`;
       const pide = e.desde <= 1 ? tr('Por jugar') : tr('{n} burbujas', { n: miles(e.desde) });
-      const ay = ayudas(e.ayudas, icono, 20);
+      const ay = ayudas(e.ayudas, icono, 20, monton);
       const da = icono('i-moneda', 22) + ' ' + miles(e.monedas) + (e.perlas ? ' ' + icono('i-perla', 22) + ' ' + e.perlas : '') + (ay ? ' ' + ay : '')
         + (e.marcoNuevo ? `<small>${tr('+ marco')}</small>` : '');
       return `<div class="pp-raid-escalon" data-estado="${e.estado}">${marca}<span><b>${pide}</b>${debajo(e, cuenta, ctx)}</span><span>${da}</span></div>`;
@@ -38,7 +38,7 @@ const PP_RAID_VENTANA = (() => {
   const PESTANAS = [['premios', 'Premios'], ['pops', 'Más pops'], ['dano', 'Más daño al jefe']];
   const UNIDAD = { pops: 'pops hechos', dano: 'vida quitada al jefe' };
   function abre({ cuenta, raid = null, red }) {
-    const ctx = { tr, icono: ppIcono, miles: PP_RAID_HUD.miles, ayudas: PP_RAID_HUD.ayudas, esc: ppEsc };
+    const ctx = { tr, icono: ppIcono, miles: PP_RAID_HUD.miles, ayudas: PP_RAID_HUD.ayudas, monton: ppMonton, esc: ppEsc };
     let pide = null;   // el ranking, una vez por ventana abierta
     const t = ppAbre(`<h2>${tr('Raid entre todos')}</h2>`, true);
     t.classList.add('pp-raid-premios');

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-2.js (construir, ADR 276): 78 archivos; la tabla de líneas va en games/pop/paquetes/juego-2.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-2.js (construir, ADR 276): 79 archivos; la tabla de líneas va en games/pop/paquetes/juego-2.js.lineas.json
 // Fans of Pop · COMPAÑEROS DE LA TIENDA (aplicación; tarea #142, ADR 157): comprar con perlas, a precio fijo, los compañeros que el
 // álbum vende (los de `via.t === 'tienda'` en js/companeros-datos.js). Lo cobra el servidor con comprar_fijo ('companero:<id>', datos de
 // Pop versión 5, servidor/168), igual que el perfil (js/perlas-servidor.js), y lo comprado vuelve a la colección aunque cambies de móvil.
@@ -2662,6 +2662,21 @@ const PP_PRECIOS = (() => {
 })();
 
 ;
+// Fans of Pop · el MONTONCITO de dibujos (tarea 532, Pepins 03-12-2026: «x10, ¿de qué?»): cuando algo da varias de una misma cosa, su dibujo
+// repetido en un montón que crece con la cantidad, para que se vea de un vistazo qué te llevas y cuánto. Lo usan los botones de comprar una
+// ayuda (js/ayuda-compra.js), las tarjetas x3 y x10 de la tienda (js/tienda-venta.js) y la ventana de premios
+// de la raid (js/raid/adaptadores/ventana.js). css/ayudas.css coloca cada dibujo (.pp-monton).
+// · ppMontonDibujos(n): cuántos dibujos lleva el montón de n: 1, 2, 3 (de 3 a 9) o 5 (10 o más).
+// · ppMonton(dibujo, n, px): el HTML del montón de n con `dibujo` (el HTML de un icono de px de lado).
+'use strict';
+const ppMontonDibujos = n => (n >= 10 ? 5 : n >= 3 ? 3 : n === 2 ? 2 : 1);
+function ppMonton(dibujo, n, px) {
+  const d = ppMontonDibujos(n);
+  return `<span class="pp-monton pp-monton-${d}" style="--m:${px}px" aria-hidden="true">${`<span>${dibujo}</span>`.repeat(d)}</span>`;
+}
+if (typeof module !== 'undefined') module.exports = { ppMonton, ppMontonDibujos };
+
+;
 // Fans of Pop · LA EDAD (dominio puro; tarea #254, Pepins 20-11-2026): para no enseñar ofertas con dinero a menores. Sin SAVE, reloj, DOM ni textos.
 // · clasifica(año de nacimiento, año de hoy, mayoría de edad): 'adulto' o 'menor'. Solo se pregunta el AÑO, así que ante la duda es menor:
 //   adulto solo si, aun habiendo nacido a final de año, ya ha cumplido la mayoría de edad.
@@ -2990,7 +3005,7 @@ function ppTiendaAyudas(tarjeta, caja) {
       ppDaAyuda(k, n); play('ppPremio'); ppTienda(); ppBarraAyudas();
     };
     tarjeta(`${ppEtiquetaAyuda(A)}${ppIconoAyuda(k, 50)}<span>${tr(A.nombre)} · ${tr('tienes {n}', { n: ppTengo(k) })}</span><small>${tr(A.texto)}${ppMaximoRaid(k)}</small>${ppPerlasPrecioHtml(A.perlas, 24)}`, () => compra(1, A.perlas), 'pp-ayuda-fila');
-    for (const L of lotes) tarjeta(`${ppEtiquetaAyuda(A, `-${L.descuento} %`)}${ppIconoAyuda(k, 50)}<span>${tr(A.nombre)} x${L.n}</span><small>${tr('Ahorras {n} perlas', { n: L.ahorro })}</small>${ppPerlasPrecioHtml(L.precio, 24)}`, () => compra(L.n, L.precio));
+    for (const L of lotes) tarjeta(`${ppEtiquetaAyuda(A, `-${L.descuento} %`)}${ppMonton(ppIconoAyuda(k, 34), L.n, 34)}<span>${tr(A.nombre)} x${L.n}</span><small>${tr('Ahorras {n} perlas', { n: L.ahorro })}</small>${ppPerlasPrecioHtml(L.precio, 24)}`, () => compra(L.n, L.precio));
   }
 }
 function ppTarjetaBandeja(tarjeta, B) {
@@ -3451,13 +3466,8 @@ const PP_AYUDA_BOTON = {
 // La RAID la usa también al quedarte sin un objeto (tarea 532, Pepins 03-12-2026) con `op`: { titulo (en vez del nombre), arriba (botones que van
 // antes de los de comprar: el del anuncio), alComprar(n) (en vez de repintar la barra de ayudas del nivel), pausa: false (la raid no se para) }.
 'use strict';
-// el MONTONCITO de cada botón (tarea 532, Pepins 03-12-2026: «x10, ¿de qué?»): el dibujo de la ayuda, uno para 1, tres juntos para x3 y cinco
-// apilados para x10 o más, para que se vea de un vistazo qué da cada uno y cuál da más (css/ayudas.css coloca cada dibujo)
-function ppMontonAyuda(k, n) {
-  const A = PP_CFG.ayudas[k], dibujos = n >= 10 ? 5 : n >= 3 ? 3 : 1;
-  const uno = `<i>${ppIcono(A.icono || 'i-' + k, 34, '#ffd1ec')}</i>`;
-  return `<span class="pp-compra-monton pp-monton-${dibujos}" aria-hidden="true">${uno.repeat(dibujos)}</span>`;
-}
+// el montoncito de cada botón (js/monton.js): 1 dibujo, 3 juntos en x3 y 5 apilados en x10
+const ppMontonAyuda = (k, n) => ppMonton(ppIcono(PP_CFG.ayudas[k].icono || 'i-' + k, 34, '#ffd1ec'), n, 34);
 function ppVentanaComprarAyuda(k, op = {}) {
   const A = PP_CFG.ayudas[k], lotes = PP_PRECIOS.lotes(A.perlas, PP_AYUDAS_VENTA.lotesDe(A, PP_CFG.ayudasLotes));   // x3 y x10 (tarea 461)
   const alComprar = op.alComprar || (() => ppBarraAyudas());

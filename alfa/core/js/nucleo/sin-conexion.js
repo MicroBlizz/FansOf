@@ -13,9 +13,26 @@
   // lo que se guarda: la página, nucleo.js, el manifest, los iconos de core y todo lo pedido
   const aGuardar = ({ nucleoSrc, core, pedido }) => ['./', nucleoSrc, 'manifest.webmanifest'].concat(ICONOS.map(i => core + i), pedido);
 
+  // ¿se registra el service worker común de huellas? Donde se puede estar arriba y seguro, no en la app, y solo si la página lleva alguna tabla (en la alfa también)
+  const puedeHuellas = ({ ventana, ubicacion, nativa, hayTablas }) => !!hayTablas && arriba(ventana) && !nativa && seguro(ubicacion);
+  // huellas-sw.js vive en la raíz de la web publicada: la carpeta padre de core/
+  const swHuellas = core => new URL('..', core).href + 'huellas-sw.js';
+
   // registra({ nucleoSrc, core, pedido, conV }): pone el manifest y le pasa al service worker la lista que guardar
   function sinConexion({ ventana, ubicacion, documento, navegador, nativa, alfa }) {
-    return function registra({ nucleoSrc, core, pedido, conV }) {
+    // La lista va con direcciones enteras: este service worker no vive en la carpeta de la página.
+    // registra.huellas({ core, pedido, hayTablas }): sin manifest ni modo sin conexión; solo sirve lo que lleva ?h= (se filtra en el service worker)
+    function huellas({ core, pedido, hayTablas }) {
+      if (!puedeHuellas({ ventana, ubicacion, nativa, hayTablas })) return false;
+      try {
+        if ('serviceWorker' in navegador) navegador.serviceWorker.register(swHuellas(core)).then(() => navegador.serviceWorker.ready)
+          .then(reg => { if (reg.active) reg.active.postMessage({ guardar: pedido.map(u => new URL(u, documento.baseURI || ubicacion.href).href) }); }).catch(() => { /* sin huellas en el service worker */ });
+      } catch (e) { /* el navegador no lo permite aquí */ }
+      return true;
+    }
+    registra.huellas = huellas;
+    return registra;
+    function registra({ nucleoSrc, core, pedido, conV }) {
       if (!puede({ ventana, ubicacion, nativa, alfa })) return false;
       const l = documento.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; documento.head.appendChild(l);
       const guardar = aGuardar({ nucleoSrc, core, pedido });
@@ -24,9 +41,9 @@
           .then(reg => { if (reg.active) reg.active.postMessage({ guardar }); }).catch(() => { /* sin modo sin conexión */ });
       } catch (e) { /* el navegador no lo permite aquí */ }
       return true;
-    };
+    }
   }
-  sinConexion.puede = puede; sinConexion.aGuardar = aGuardar;
+  sinConexion.puede = puede; sinConexion.puedeHuellas = puedeHuellas; sinConexion.swHuellas = swHuellas; sinConexion.aGuardar = aGuardar;
 
   if (typeof NUCLEO_PIEZAS !== 'undefined') NUCLEO_PIEZAS.sinConexion = sinConexion;
   if (typeof module !== 'undefined') module.exports = sinConexion;

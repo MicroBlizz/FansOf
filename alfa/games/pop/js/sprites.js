@@ -44,11 +44,16 @@ const PP_LISTA_IMG = [...PP_FLOTANTES, ...PP_FLOTA_NUEVOS, ...Object.keys(PP_SLI
 // tanda (NUCLEO.listo en principal.js), sin tope de tiempo, así no se ven los dibujos de repuesto del primer boceto (Daniel, 31-10-2026;
 // tarea #130). `nueva` crea cada imagen (los tests pasan una de mentira).
 function ppCargaImagenes(nueva = () => new Image(), lista = PP_LISTA_IMG) {
-  const v = typeof VERSION !== 'undefined' ? VERSION : '0';
-  const una = k => ppCargaUna(k, (PP_LISO ? 'img-liso/' : 'img/') + k + '.png?v=' + v, nueva);
+  const una = k => ppCargaUna(k, ppRuta((PP_LISO ? 'img-liso/' : 'img/') + k + '.png'), nueva);
   return Promise.all(lista.map(una)).then(llegados => lista.filter((k, i) => !llegados[i]));
 }
 // un dibujo: si falla se pide una vez más al cabo de 1 s (en el móvil a veces se corta la red un momento) y se cumple con true si llegó, false si no
+// La dirección de un dibujo o sonido del juego: con su huella si lo publicado la trae (NUCLEO.ruta, ADR 276: al actualizar solo se baja
+// lo que cambió) y, si no (el repo, los tests), con el ?v= de la versión como siempre.
+function ppRuta(src) {
+  if (typeof NUCLEO !== 'undefined' && NUCLEO.ruta) return NUCLEO.ruta(src);
+  return src + '?v=' + (typeof VERSION !== 'undefined' ? VERSION : '0');
+}
 function ppCargaUna(k, src, nueva, intento = 1) {
   return new Promise(ok => {
     const im = nueva();

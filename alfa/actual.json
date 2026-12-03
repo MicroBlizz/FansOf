@@ -1,8 +1,8 @@
 {
- "build": 1665,
- "hash": "602bc1f",
- "fecha": "2026-12-03T00:02:31Z",
- "mensaje": "Pop: clasificar pop_amigo_ficha en el reseteo de cuenta (SQL 233, tarea 522)",
+ "build": 1666,
+ "hash": "9d602c7",
+ "fecha": "2026-12-03T04:05:32Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-gb3h0r",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.7",

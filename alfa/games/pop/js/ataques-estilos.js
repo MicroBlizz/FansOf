@@ -23,10 +23,11 @@ const PP_ATAQUE_ESTILO = (() => {
     if (!(pieza in PP_ATAQUES.piezas)) return null;
     if (pieza in imgs) return imgs[pieza] || null;
     imgs[pieza] = null;
-    const im = new Image(), v = typeof VERSION !== 'undefined' ? VERSION : '0';
+    const im = new Image();
     im.onload = () => { imgs[pieza] = im; };
     im.onerror = () => { imgs[pieza] = false; };
-    im.src = 'img-liso/fx-' + pieza + '.png?v=' + v;
+    const src = 'img-liso/fx-' + pieza + '.png';
+    im.src = typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(src) : src;   // con su huella o su ?v= (ADR 276); en los tests, sin core, tal cual
     return null;
   }
 

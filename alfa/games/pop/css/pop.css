@@ -23,7 +23,7 @@ body { background: #ffd1ec; display: flex; align-items: center; justify-content:
 :root { --pp-prin1: #ff9cc8; --pp-prin2: #ff4f9a; --pp-prin-b: #b8236a; --pp-pago1: #ffe36e; --pp-pago2: #ffb800; --pp-pago-b: #c27a00;
   --pp-sec1: #8eeee4; --pp-sec2: #22b8b0; --pp-sec-b: #11807a; --pp-vol1: #a6d0ff; --pp-vol2: #3f8ff0; --pp-vol-b: #1d5fb0; --pp-toque: 70px; --pp-toque-prin: 84px; }
 .pp-btn, .pp-btn2 { --c1: var(--pp-prin1); --c2: var(--pp-prin2); --borde: var(--pp-prin-b); position: relative; display: inline-flex; align-items: center; justify-content: center;
-  border: 0; border-radius: 999px; padding: 14px 36px 15px; font-size: 30px; line-height: 1; min-width: 250px; min-height: var(--pp-toque-prin); box-sizing: border-box; letter-spacing: 0.5px; color: #fff;
+  border: 0; border-radius: 999px; padding: 14px 28px 15px; font-size: 36px; line-height: 1; min-width: 250px; min-height: var(--pp-toque-prin); box-sizing: border-box; letter-spacing: 0.5px; color: #fff;
   background: linear-gradient(180deg, var(--c1) 0%, var(--c2) 100%);
   box-shadow: inset 0 0 0 4px var(--borde), inset 0 -7px 0 0 rgba(0, 0, 0, 0.12), 0 7px 0 0 var(--borde), 0 12px 18px rgba(160, 60, 120, 0.25);
   text-shadow: 0 2px 0 var(--borde), 2px 0 0 var(--borde), -2px 0 0 var(--borde), 0 -2px 0 var(--borde), 2px 2px 0 var(--borde), -2px 2px 0 var(--borde);
@@ -31,7 +31,7 @@ body { background: #ffd1ec; display: flex; align-items: center; justify-content:
 /* el brillo de gominola */
 .pp-btn::before, .pp-btn2::before { content: ''; position: absolute; left: 14%; right: 14%; top: 6px; height: 34%; border-radius: 999px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.1)); pointer-events: none; }
 .pp-btn::after, .pp-btn2::after { content: ''; position: absolute; right: 12%; top: 9px; width: 9px; height: 9px; border-radius: 50%; background: #fff; pointer-events: none; }
-.pp-btn2 { --c1: var(--pp-sec1); --c2: var(--pp-sec2); --borde: var(--pp-sec-b); font-size: 24px; padding: 11px 24px 12px; min-width: 190px; min-height: var(--pp-toque); }
+.pp-btn2 { --c1: var(--pp-sec1); --c2: var(--pp-sec2); --borde: var(--pp-sec-b); font-size: 30px; padding: 11px 18px 12px; min-width: 190px; min-height: var(--pp-toque); }
 /* los nombres de color viejos (pp-verde, pp-rosa, pp-naranja, pp-menta, pp-azul, pp-oro) siguen valiendo y ya pintan su papel: se cambian
    por pp-sec, pp-volver y pp-pago al tocar cada pantalla (tarea #143) */
 .pp-btn2.pp-sec, .pp-btn2.pp-verde, .pp-btn2.pp-rosa, .pp-btn2.pp-naranja, .pp-btn2.pp-menta { --c1: var(--pp-sec1); --c2: var(--pp-sec2); --borde: var(--pp-sec-b); }
@@ -208,7 +208,7 @@ img.pp-ico { border-radius: 0; }
 .pp-pf-linea { font-size: 18px; } .pp-pf-linea b { color: #c43a84; margin-right: 4px; }
 .pp-pf-nota { margin: 0; font-size: 16px; font-weight: 700; color: #1f6fb8; background: #e3f4ff; border-radius: 12px; padding: 6px 10px; }
 .pp-pf-aviso { margin: 0; font-size: 18px; font-weight: 700; color: #fff; background: #ff7a3d; border-radius: 999px; padding: 5px 16px; }
-.pp-btn2.pp-pf-mas { font-size: 19px; padding: 8px 14px 9px; min-width: 0; }
+.pp-btn2.pp-pf-mas { font-size: 22px; padding: 8px 14px 9px; min-width: 0; }
 .pp-pf-tabs { flex-wrap: wrap; }
 #pp-ui .pp-pf-tabs .pp-tab { flex: 1 0 22%; font-size: 17px; border-radius: 12px; padding: 7px 2px; }
 .pp-pf-lista { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-height: 300px; overflow: auto; padding: 4px 2px 8px; box-sizing: border-box; }

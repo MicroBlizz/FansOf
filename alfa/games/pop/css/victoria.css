@@ -149,7 +149,7 @@
 .pp-gana > .pp-btn { align-self: stretch; min-width: 0; font-size: 34px; padding-top: 14px; padding-bottom: 15px; }
 /* el pie: COMPARTIR y TIENDA, iguales y separados de ¡SIGUIENTE! por un hueco (que no se pulsen sin querer) */
 .pp-vic-pie { align-self: stretch; display: flex; gap: 14px; margin-top: 10px; }
-.pp-vic-pie > .pp-btn2 { flex: 1 1 0; min-width: 0; font-size: 22px; padding-left: 10px; padding-right: 10px; gap: 8px; }
+.pp-vic-pie > .pp-btn2 { flex: 1 1 0; min-width: 0; font-size: 26px; padding-left: 10px; padding-right: 10px; gap: 8px; }
 .pp-vic-comp-ico { width: 30px; height: 30px; flex: none; }
 .pp-gana > .pp-btn2 { align-self: stretch; min-width: 0; }
 

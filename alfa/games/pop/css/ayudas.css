@@ -27,7 +27,7 @@
 /* la ventanita de comprar una ayuda en la partida (js/ayuda-compra.js): 1 y x3 lado a lado; bajan de línea antes que salirse */
 .pp-compra-ayuda-op { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; justify-content: center; }
 #pp-ui .pp-compra-ayuda-op > button { flex: 1 1 90px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
-#pp-ui .pp-compra-ayuda-op .pp-compra-n { font-size: 28px; }
+#pp-ui .pp-compra-ayuda-op .pp-compra-n { font-size: 34px; }
 /* el MONTONCITO (js/monton.js, tarea 532): el dibujo repetido según la cantidad, medido con --m (el lado de un dibujo): 2 lado a lado, 3 en
    pirámide y 5 apilados (3 abajo y 2 encima) */
 .pp-monton { position: relative; display: inline-block; vertical-align: middle; width: var(--m); height: var(--m); }
@@ -39,4 +39,5 @@
 .pp-monton-5 > span:nth-child(-n+3) { top: calc(var(--m) * 0.65); } .pp-monton-5 > span:nth-child(2) { left: calc(var(--m) * 0.8); } .pp-monton-5 > span:nth-child(3) { left: calc(var(--m) * 1.6); }
 .pp-monton-5 > span:nth-child(4) { left: calc(var(--m) * 0.4); top: calc(var(--m) * 0.06); } .pp-monton-5 > span:nth-child(5) { left: calc(var(--m) * 1.2); top: calc(var(--m) * 0.06); }
 #pp-ui .pp-compra-ayuda-op .pp-monton { display: block; }
-#pp-ui .pp-compra-ayuda-op small:not(.pp-euros) { font-size: 16px; opacity: 0.9; }
+#pp-ui .pp-compra-ayuda-op .pp-euros { font-size: 21px; }
+#pp-ui .pp-compra-ayuda-op small:not(.pp-euros) { font-size: 18px; white-space: nowrap; opacity: 0.9; }

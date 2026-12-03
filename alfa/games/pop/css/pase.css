@@ -76,7 +76,7 @@
 .pp-pase-mis-barra > b { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #ff9cc8, #ff4f9a); }
 .pp-pase-mision i { flex: 0 0 82px; text-align: right; font-style: normal; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; color: var(--pp-sec-b); }
 .pp-pase-mision em { flex: 0 0 82px; text-align: center; font-style: normal; font-weight: 700; color: #26924a; }
-#pp-ui .pp-pase-mision .pp-btn2 { flex: 0 0 auto; min-width: 82px; width: auto; min-height: 36px; font-size: 17px; padding: 4px 14px; border-radius: 999px; }   /* pastilla del alto de la fila (tarea 484) */
+#pp-ui .pp-pase-mision .pp-btn2 { flex: 0 0 auto; min-width: 82px; width: auto; min-height: 36px; font-size: 20px; padding: 4px 14px; border-radius: 999px; }   /* pastilla del alto de la fila (tarea 484) */
 .pp-pase-mision.pp-cogido { opacity: 0.6; }
 /* ---------- VOLVER y RECOGER TODO, fijos abajo de la ventana ---------- */
 .pp-pase-pie { position: sticky; bottom: 0; z-index: 4; width: calc(100% + 32px); box-sizing: border-box; display: flex; gap: 10px; padding: 12px 16px 18px; margin-top: auto;

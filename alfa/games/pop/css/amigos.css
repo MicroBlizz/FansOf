@@ -44,7 +44,7 @@ svg.pp-barra-ico .pp-cor { fill: #ff6eb5; }
 .pp-am-nom b { font-size: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pp-am-nom small { font-size: 18px; line-height: 1.2; }
 #pp-ui .pp-btn2.pp-am-mini { min-width: 84px; min-height: 72px; padding: 0 12px; flex: none; }
-#pp-ui .pp-btn2.pp-am-mini.pp-am-texto { font-size: 21px; padding: 0 14px; }
+#pp-ui .pp-btn2.pp-am-mini.pp-am-texto { font-size: 24px; padding: 0 14px; }
 .pp-am-hecho { flex: none; min-width: 100px; min-height: 60px; display: inline-flex; align-items: center; justify-content: center; padding: 0 8px; box-sizing: border-box;
   border-radius: 999px; border: 4px solid #22b8b0; color: #11807a; background: #fff; font-weight: 700; font-size: 18px; }
 .pp-am-hecho.pp-am-lleno { border-color: #3f8ff0; color: #1d5fb0; }
@@ -54,7 +54,7 @@ svg.pp-barra-ico .pp-cor { fill: #ff6eb5; }
 /* abajo y fijos: INVITAR y A TODOS, o la hoja del amigo tocado */
 .pp-am-pie { position: sticky; bottom: 0; z-index: 2; margin-top: auto; display: flex; flex-wrap: wrap; gap: 12px; padding: 14px 4px 20px; background: var(--pp-crema);
   border-radius: 22px 22px 0 0; box-shadow: 0 -8px 12px -6px rgba(196, 58, 132, 0.25); }
-#pp-ui .pp-am-pie > .pp-btn, #pp-ui .pp-am-pie > .pp-btn2 { flex: 1 1 0; min-width: 0; font-size: 26px; padding: 12px 10px; gap: 6px; }
+#pp-ui .pp-am-pie > .pp-btn, #pp-ui .pp-am-pie > .pp-btn2 { flex: 1 1 0; min-width: 0; font-size: 28px; padding: 12px 10px; gap: 6px; }
 .pp-am-pie .pp-cz-enlace { flex-basis: 100%; }
 .pp-am-estado { flex-basis: 100%; margin: 0; font-size: 19px; font-weight: 700; text-align: center; color: #b8236a; }
 .pp-am-estado:empty { display: none; }
@@ -66,7 +66,7 @@ svg.pp-barra-ico .pp-cor { fill: #ff6eb5; }
 .pp-am-hoja .pp-am-tope { flex-basis: 100%; }
 .pp-am-dos { flex-basis: 100%; display: flex; gap: 10px; }
 .pp-am-dos > * { flex: 1 1 0; }
-#pp-ui .pp-am-dos .pp-btn, #pp-ui .pp-am-dos .pp-btn2 { min-width: 0; min-height: 76px; font-size: 24px; padding: 10px 8px; gap: 6px; }
+#pp-ui .pp-am-dos .pp-btn, #pp-ui .pp-am-dos .pp-btn2 { min-width: 0; min-height: 76px; font-size: 28px; padding: 10px 8px; gap: 6px; }
 #pp-ui .pp-am-quitar { min-height: 76px; font: inherit; font-weight: 700; font-size: 21px; color: #b8236a; background: #fff; border: 4px solid #ff4f9a; border-radius: 999px; cursor: pointer; }
 .pp-am-pregunta { flex-basis: 100%; margin: 0; text-align: center; font-size: 23px; font-weight: 700; }
 .pp-am-con-hoja .pp-am-bloque, .pp-am-con-hoja .pp-am-gracias { opacity: 0.45; }

@@ -21,7 +21,7 @@
 #pp-ui .pp-op .idioma-fl button[aria-pressed="true"] { box-shadow: 0 0 0 3px #ffb800; }
 /* filas de botones (Ayuda, Legal, Empezar de nuevo): cada botón cabe entero; si no caben juntos, bajan */
 .pp-op-botones { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
-#pp-ui .pp-op-botones .pp-btn2 { flex: 1 1 110px; min-width: 0; max-width: 100%; box-sizing: border-box; font-size: 16px; padding: 10px 8px 11px; min-height: 56px; white-space: normal; }
+#pp-ui .pp-op-botones .pp-btn2 { flex: 1 1 110px; min-width: 0; max-width: 100%; box-sizing: border-box; font-size: 18px; padding: 10px 8px 11px; min-height: 56px; white-space: normal; }
 #pp-ui .pp-op-botones .pp-btn2.pp-op-azul { --c1: var(--pp-vol1); --c2: var(--pp-vol2); --borde: var(--pp-vol-b); }
 #pp-ui .pp-op-ver { margin: 8px 0 0; font-size: 15px; color: #9a3d6e; opacity: 1; }
 /* Novedades y Créditos: texto que se lee, a la izquierda */

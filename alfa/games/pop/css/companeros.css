@@ -13,7 +13,7 @@
 .pp-cm-barra i { display: block; height: 100%; background: linear-gradient(90deg, #3fc28f, #8fe3b5); }
 .pp-cm-premio, .pp-cm-via, .pp-cm-explica { margin: 0; font-size: 17px; line-height: 1.3; text-align: left; width: 100%; }
 .pp-cm-premio .pp-precio, .pp-cm-via .pp-precio { vertical-align: middle; }
-.pp-btn2.pp-cm-recoger { font-size: 20px; padding: 8px 16px 9px; min-width: 0; align-self: center; }
+.pp-btn2.pp-cm-recoger { font-size: 24px; padding: 8px 16px 9px; min-width: 0; align-self: center; }
 .pp-cm-rejilla { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 /* una carta: borde de su rareza; el brillo de fuera crece con las estrellas */
 #pp-ui .pp-cm-carta { font: inherit; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 2px; padding: 16px 2px 4px;
@@ -58,7 +58,7 @@
 #pp-ui button.pp-cm-casilla { cursor: pointer; pointer-events: auto; }
 #pp-ui .pp-cm-casilla.pp-cm-vacia { font-size: 15px; font-weight: 700; color: #c9a48f; }
 #pp-ui .pp-cm-casilla.pp-cm-cerrada { background: #fbe8da; border-style: dashed; border-color: #f1c6b0; font-size: 15px; }
-.pp-cm-compra .pp-btn2 { font-size: 20px; padding: 8px 16px 9px; }
+.pp-cm-compra .pp-btn2 { font-size: 24px; padding: 8px 16px 9px; }
 /* el aviso flotante de un compañero conseguido (js/companeros-vias.js): arriba, encima de las ventanas, y se va solo */
 #pp-via-avisos { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; z-index: 60; pointer-events: none; }
 .pp-via-aviso { display: flex; align-items: center; gap: 10px; padding: 6px 18px 6px 8px; border-radius: 999px; background: #fffaf5; border: 4px solid #3fc28f; font-size: 22px; white-space: nowrap; box-shadow: 0 4px 0 rgba(31, 138, 98, 0.35); animation: pp-via-entra 3.4s ease both; }

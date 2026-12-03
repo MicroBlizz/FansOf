@@ -130,7 +130,7 @@ function ppAmPieFijo(pie) {
   pie.append(invitar, todos);
 }
 const ppAmAmigoDe = codigo => { const l = ppAmLatidoBueno(); return l ? l.amigos.find(a => a.codigo === codigo) : null; };
-function ppAmHojaBotones(a) {
+function ppAmHojaBotones(a, sinPerfil = false) {
   const fila = ppAmEl('div', 'pp-am-dos'), e = PP_AMIGOS_REGLAS.estadoAmigo(a);
   const cor = ppBoton('', 'pp-btn2 pp-am-hoja-b', () => ppAmMandaCorazon(a, cor));
   cor.innerHTML = e === 'enviar' ? `${ppAmIco('corazon')}${tr('CORAZÓN')}` : e === 'lleno' ? tr('LLENO') : tr('ENVIADO');
@@ -140,6 +140,10 @@ function ppAmHojaBotones(a) {
     const retar = ppBoton('', 'pp-btn2 pp-am-hoja-b', () => ppAmigosRetar(a.codigo, ppAmNombre(a)));
     retar.innerHTML = `${ppAmIco('rayo')}${tr('RETAR')}`;
     fila.appendChild(retar);
+  }
+  if (!sinPerfil && typeof ppAmFichaActiva === 'function' && ppAmFichaActiva()) {   // el perfil del amigo (js/pantalla-amigos-ficha.js, tarea 522)
+    const perfil = ppBoton(tr('PERFIL'), 'pp-btn2 pp-am-hoja-b', () => ppAmFichaAbre(a));
+    fila.appendChild(perfil);
   }
   return fila;
 }

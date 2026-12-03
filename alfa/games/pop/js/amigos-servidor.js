@@ -7,7 +7,7 @@
 // Recuerda en memoria el último latido bueno (ultimo()) y se olvida de todo al cambiar de usuario.
 'use strict';
 const PP_AMIGOS = {};
-PP_AMIGOS.crea = ({ cuenta, core, enLinea = () => true, reglas }) => {
+PP_AMIGOS.crea = ({ cuenta, core, enLinea = () => true, reglas, fichaReglas = null }) => {
   const MAX_CODIGOS = 100, MAX_NIVEL = 100000;
   const ok = v => Object.freeze({ ok: true, ...v });
   const no = motivo => Object.freeze({ ok: false, motivo });
@@ -41,6 +41,17 @@ PP_AMIGOS.crea = ({ cuenta, core, enLinea = () => true, reglas }) => {
     return ultimo;
   }
   const ultimoLatido = () => { alDia(); return ultimo; };
+  // la ficha de un amigo (tarea 522): mis cifras suben con el latido; la suya se pide al abrir su perfil. fichaReglas es un puerto opcional de crea: sin él, no hay ficha (servidor)
+  const guardaFicha = cifras => llama('pop_amigo_ficha_guarda', { p_estrellas: cifras.estrellas, p_dias: cifras.dias, p_companeros: cifras.companeros });
+  async function ficha(codigo) {
+    if (!fichaReglas) return no('servidor');
+    const c = AMIGOS.limpiaCodigo(codigo);
+    if (!c.ok) return no('codigo');
+    const r = await llama('pop_amigo_ficha_ver', { p_codigo: c.codigo });
+    if (!r.ok) return r;
+    const n = fichaReglas.normaliza(r);
+    return n.ok ? n : no('servidor');
+  }
   // los códigos válidos y sin repetir, hasta el tope
   const limpios = codigos => [...new Set((Array.isArray(codigos) ? codigos : [])
     .map(c => AMIGOS.limpiaCodigo(c)).filter(c => c.ok).map(c => c.codigo))].slice(0, MAX_CODIGOS);
@@ -76,7 +87,7 @@ PP_AMIGOS.crea = ({ cuenta, core, enLinea = () => true, reglas }) => {
   const retos = latidoNormalizado => (latidoNormalizado && Array.isArray(latidoNormalizado.avisos) ? latidoNormalizado.avisos : [])
     .map(a => reglas.reto(a)).filter(r => r.ok);
   return Object.freeze({
-    latido, ultimo: ultimoLatido, corazon, corazonATodos, gracias, miEnlace, retos,
+    latido, ultimo: ultimoLatido, guardaFicha, ficha, corazon, corazonATodos, gracias, miEnlace, retos,
     quien: c => core.quien(c), conocido: sala => core.conocido(sala),
     anadir: c => cambia(core.anadir(c)), quitar: c => cambia(core.quitar(c)),
     retar: (codigo, sala) => core.avisar(codigo, 'reto', { sala }),

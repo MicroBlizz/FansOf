@@ -79,3 +79,12 @@ svg.pp-barra-ico .pp-cor { fill: #ff6eb5; }
 .pp-am-columna { display: flex; flex-direction: column; gap: 16px; align-items: center; }
 .pp-am-icono-grande { color: #11807a; }
 .pp-am-icono-grande svg { width: 120px; height: 120px; }
+/* el perfil del amigo (tarea 522, js/pantalla-amigos-ficha.js) */
+.pp-amf-nombre { margin: 6px 0 2px; font-size: 26px; font-weight: 800; text-align: center; }
+.pp-amf-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 6px 0 10px; }
+.pp-amf-chip { background: rgba(255, 255, 255, .16); border-radius: 20px; padding: 6px 12px; font-size: 16px; font-weight: 700; }
+.pp-amf-caja { background: rgba(255, 255, 255, .12); border-radius: 12px; padding: 8px 12px; margin: 6px 0; }
+.pp-amf-rotulo { display: block; margin-bottom: 4px; opacity: .85; }
+.pp-amf-barra { height: 12px; background: rgba(0, 0, 0, .3); border-radius: 6px; overflow: hidden; }
+.pp-amf-barra i { display: block; height: 100%; background: #ffd24a; }
+.pp-amf-caja { width: 100%; box-sizing: border-box; }

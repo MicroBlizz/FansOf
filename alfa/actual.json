@@ -1,8 +1,8 @@
 {
- "build": 1664,
- "hash": "192642b",
- "fecha": "2026-12-02T21:53:47Z",
- "mensaje": "Pop: el selector de mundos con el fondo de cada mundo, toldo azul y burbujas temáticas (tarea 152, A8)",
+ "build": 1665,
+ "hash": "602bc1f",
+ "fecha": "2026-12-03T00:02:31Z",
+ "mensaje": "Pop: clasificar pop_amigo_ficha en el reseteo de cuenta (SQL 233, tarea 522)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.7",

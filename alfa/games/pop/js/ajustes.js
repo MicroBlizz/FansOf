@@ -98,8 +98,8 @@ const PP_CFG = {
   // equipo.mjs): los 3 compañeros de mundos ya pasados que más toques ahorran a la lista, con los compañeros ya debilitados. Al tocar a los compañeros
   // se vuelve a sacar (lo vigila tests/herramientas/balance/pop-equipo.test.mjs)
   equipoTipico: [[],
-    ['becario', 'bunny'], ['becario', 'bunny', 'ceo'], ['becario', 'bunny', 'copito'], ['becario', 'bunny', 'copito'], ['becario', 'bunny', 'copito'],
-    ['nubecita', 'bunny', 'becario'], ['nubecita', 'becario', 'bunny'], ['bunny', 'nubecita', 'becario'], ['nubecita', 'becario', 'bunny']],
+    ['bunny', 'becario'], ['ceo', 'bunny', 'becario'], ['ceo', 'copito', 'bunny'], ['ceo', 'copito', 'bunny'], ['algodon', 'ceo', 'copito'],
+    ['algodon', 'ceo', 'copito'], ['algodon', 'ceo', 'nubecita'], ['algodon', 'ceo', 'hada'], ['algodon', 'ceo', 'hada']],   // sacado de nuevo el 03-12-2026 (tarea 533)
   // el generador de niveles (js/niveles.js, ppConstruye; tarea #196): cuántas partidas simula de quien juega normal para poner el límite
   // (antes 40) y cuántas de una que no se despista, para que nunca salga un nivel que ni ella pueda pasar
   generador: { tiradas: 200, listas: 20, tiradasLista: 40, tiradasEquipo: 60 },   // tiradasLista: partidas de la lista desde el mundo 2 (tarea #353, ADR 214); tiradasEquipo: las de la lista con equipo y racha (nueva dificultad)

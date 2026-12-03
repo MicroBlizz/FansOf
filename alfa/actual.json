@@ -1,8 +1,8 @@
 {
- "build": 1687,
- "hash": "5d5df4d",
- "fecha": "2026-12-03T17:08:57Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-8cnx54",
+ "build": 1688,
+ "hash": "94836d9",
+ "fecha": "2026-12-03T17:31:28Z",
+ "mensaje": "Pop · ficha: el filo del camino de cada mundo (tarea 152)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

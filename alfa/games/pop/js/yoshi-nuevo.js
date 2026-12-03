@@ -39,8 +39,15 @@ const PP_YOSHI = (() => {
   const probando = () => prueba.w;
   // el fondo que pinta el camino: el del mundo, o el del mundo en pruebas
   const fondoMapa = fondo => (prueba.w ? 'fondo-' + prueba.w : fondo);
+  // el filo de la carretera de cada camino: un tono oscuro de su suelo (media del PNG, más oscura), en vez del blanco (Pepins, 03-12-2026)
+  const filos = Object.freeze({
+    heladeria: '#e08a1c', feria: '#df5c3b', nubes: '#7fa8d8', bosque: '#718532', mar: '#d99a22', sakura: '#8b6a5f', espacio: '#4982cd',
+    prado: '#637d2e', molinos: '#c07a20', lago: '#2fa0b0', huerto: '#7e683d', girasoles: '#d38717', colmena: '#e0a800',
+    puente: '#757263', mirador: '#ad8658', lavanda: '#9278c0', cascada: '#646d8a',
+  });
   // el camino de un mundo por su fondo ('fondo-feria' → 'feria'), o null si no tiene
   const camino = fondo => { const w = String(fondo).replace('fondo-', ''); return caminos.includes(w) || (w === prueba.w && w !== null) ? w : null; };
+  const filo = fondo => { const w = camino(fondo); return (w && filos[w]) || null; };
   // la clave del dibujo de un flotante: la versión sin cara si toca y ya llegó
   const flotante = (k, img) => (bichos.includes(k.slice(2)) && img[k + '-y'] ? k + '-y' : k);
   // los adornos del camino: 2 de cada 5 huecos, sin repetir el mismo seguido, a un lado y otro y de tamaños distintos
@@ -48,5 +55,5 @@ const PP_YOSHI = (() => {
     if (i % 5 !== 1 && i % 5 !== 3) return null;
     return { n: 1 + (Math.floor(i / 5) * 2 + (i % 5 === 3 ? 1 : 0)) % 3, aparte: 170 + (i % 3) * 12, lado: 78 + (i * 7) % 20, gira: i % 2 === 1 };
   };
-  return Object.freeze({ caminos, bichos, cara, imagenes, pide, camino, flotante, adorno, enPrueba, piezasDe, probar, probando, fondoMapa });
+  return Object.freeze({ caminos, bichos, cara, imagenes, pide, camino, filo, flotante, adorno, enPrueba, piezasDe, probar, probando, fondoMapa });
 })();

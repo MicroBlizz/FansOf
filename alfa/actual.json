@@ -1,8 +1,8 @@
 {
- "build": 1675,
- "hash": "9a40e65",
- "fecha": "2026-12-03T11:15:42Z",
- "mensaje": "Release 03-12 (2): Spy 0.3.13 con su nota (arreglo de la música)",
+ "build": 1676,
+ "hash": "ee73bd8",
+ "fecha": "2026-12-03T11:26:00Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-jur4eo",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

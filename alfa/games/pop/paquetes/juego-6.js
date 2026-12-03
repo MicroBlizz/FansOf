@@ -3432,7 +3432,7 @@ const PP_RAID_HUD = (() => {
   // la cabecera, más alta (Pepins 01-12-2026: los botones tocaban la barra de burbujas), y el pie con el cajón de premios cerrado o abierto
   const ALTO = Object.freeze({ cabecera: 150, pie: 240, pieAbierto: 326 });
   let premiosAbierto = false;   // el cajón de premios del pie; empieza cerrado para dejar más tablero, y se queda como lo dejes
-  const CHAT_LINEAS = 4, CHAT_MS = 6500, BOCADILLO_MS = 3800;
+  const CHAT_LINEAS = 4, CHAT_LINEAS_PELEA = 1, CHAT_MS = 6500, BOCADILLO_MS = 3800;
   const PARADAS = 5;   // las paradas de premio que caben en el pie del móvil: el tramo con la siguiente (PP_RAID_PREMIOS.tramo, tarea 489)
   const miles = n => String(Math.max(0, Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   // las ayudas de un escalón (tarea 497): el dibujito de cada una con su cantidad (icono = ppIcono; las de la raid no tienen icono propio en PP_CFG.ayudas)
@@ -3587,13 +3587,21 @@ const PP_RAID_HUD = (() => {
       const cola = document.createElement('span'); cola.className = 'pp-raid-adornos'; cola.innerHTML = (m.iconos || []).map(k => icono(k, 24)).join('');
       d.append(cola);
       caj.appendChild(d);
-      while (caj.children.length > CHAT_LINEAS) caj.removeChild(caj.firstChild);
+      const tope = caj.classList.contains('pp-raid-mini') ? CHAT_LINEAS_PELEA : CHAT_LINEAS;
+      while (caj.children.length > tope) caj.removeChild(caj.firstChild);
       setTimeout(() => { d.classList.add('pp-raid-fuera'); setTimeout(() => d.remove(), 650); }, CHAT_MS);
     }
     function aviso(texto) { const a = $('.pp-raid-aviso'); a.hidden = !texto; a.textContent = texto || ''; }
     function sacudeDeposito() { const p = $('.pp-raid-pie'); p.classList.remove('pp-raid-sacude'); void p.offsetWidth; p.classList.add('pp-raid-sacude'); }
     // de cerca sobra «+» si ya no se puede acercar más, y al revés
     function zoom(alMaximo, alMinimo) { $('.pp-raid-mas').disabled = alMaximo; $('.pp-raid-menos').disabled = alMinimo; }
+    // en la pelea contra el CEO el chat se queda en una línea pequeña y medio transparente para no tapar al CEO (tarea 525)
+    function enPelea(si) {
+      const caj = $('.pp-raid-chat');
+      if (caj.classList.contains('pp-raid-mini') === si) return;
+      caj.classList.toggle('pp-raid-mini', si);
+      while (si && caj.children.length > CHAT_LINEAS_PELEA) caj.removeChild(caj.firstChild);
+    }
     function muestra(si) {
       caja.hidden = !si;
       if (!si) { $('.pp-raid-chat').innerHTML = ''; $('.pp-raid-bocadillo').hidden = true; aviso(''); clearTimeout(relojes.bocadillo); }
@@ -3601,7 +3609,7 @@ const PP_RAID_HUD = (() => {
     // los dos lienzos de la cabecera (los pinta la pantalla cada fotograma) y si se ven
     const cabecera = () => ({ mapa: $('.pp-raid-mapa canvas'), ceo: $('.pp-raid-ceo canvas') });
     function enCabecera(mapa, ceo) { $('.pp-raid-mapa').hidden = !mapa; $('.pp-raid-ceo').hidden = !ceo; }
-    return Object.freeze({ muestra, estado, objetos, di, chat, aviso, sacudeDeposito, zoom, cabecera, enCabecera });
+    return Object.freeze({ muestra, estado, objetos, di, chat, aviso, sacudeDeposito, zoom, cabecera, enCabecera, enPelea });
   }
   // lo que ocupan la cabecera y el pie ahora (el pie, según esté abierto el cajón de premios)
   const alto = () => ({ cabecera: ALTO.cabecera, pie: premiosAbierto ? ALTO.pieAbierto : ALTO.pie });
@@ -4454,9 +4462,11 @@ const PP_RAID_PANTALLA = (() => {
     if (!cerca) R.mapaAbierto = false;
     if (R.mapaAbierto) PP_RAID_MINIMAPA.pinta(c, v, { lienzo: R.lejos.lienzo, zona: R.zona, vis: CAM.visibles(R.cam, v, R.zona) });
     cabecera(cerca);
-    if (PP_RAID_PELEA_VISTA.enPelea(R)) PP_RAID_PELEA_VISTA.pinta(c, R, v, dt, imagen);
+    const pelea = PP_RAID_PELEA_VISTA.enPelea(R);
+    R.hud.enPelea(pelea);   // el chat, en pequeño mientras pelea el CEO
+    if (pelea) PP_RAID_PELEA_VISTA.pinta(c, R, v, dt, imagen);
     else PP_RAID_PELEA_VISTA.sinPelea();
-    if (!PP_RAID_PELEA_VISTA.enPelea(R) && ceoGrande()) PP_RAID_CEO_PINTA.pinta(c, { ...sitioCeo(), humor: R.humor || 'chulo', t: performance.now() / 1000, golpe: R.golpe, imagen });
+    if (!pelea && ceoGrande()) PP_RAID_CEO_PINTA.pinta(c, { ...sitioCeo(), humor: R.humor || 'chulo', t: performance.now() / 1000, golpe: R.golpe, imagen });
   }
   function pinta(c, t, dt) {
     ppPintaFondo(c, 'fondo-jefe', t);   // el salón de los jefes, como en los duelos

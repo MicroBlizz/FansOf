@@ -1,8 +1,8 @@
 {
- "build": 1673,
- "hash": "a6c116e",
- "fecha": "2026-12-03T10:54:45Z",
- "mensaje": "Pop 0.6.16: versión y novedades para la release (Torre del CEO, ataques de compañeros, perfil de amigos)",
+ "build": 1674,
+ "hash": "e29d037",
+ "fecha": "2026-12-03T11:01:12Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-ypnf1m",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

@@ -1,9 +1,10 @@
 // Fans of Pop · EL RETO DEL DÍA, LAS REGLAS (dominio; tarea 367, ADR 226): cada día, la misma melodía de Memoria para todos (la semilla
 // sale del día), en el mundo del día, en Normal y sin ayudas. 3 intentos al día (PP_CFG.reto): el primero gratis y los otros pagando
-// (perlas o un anuncio); cuenta tu mejor ronda de hoy, que sube al ranking del día. Monedas por jugar: solo lo que mejora tu mejor de
+// (perlas o un anuncio); al ranking del día solo sube tu mejor ronda en el intento gratis (tarea 439: pagar no da puesto). Monedas por jugar: solo lo que mejora tu mejor de
 // hoy, hasta un tope. Funciones puras sobre lo que se les pasa (el día 'AAAA-MM-DD', lo guardado, PP_CFG.reto): sin reloj, azar, SAVE
 // ni dibujo. Lo usan js/reto-dia.js y js/memoria.js.
-// El estado de hoy: { dia, jugados (intentos empezados), mejor (la mejor ronda de hoy), subido (la mejor que ya tiene el servidor),
+// El estado de hoy: { dia, jugados (intentos empezados), mejor (la mejor ronda de hoy), gratis (la mejor del intento gratis, la del
+// ranking; en lo guardado antes de la tarea 439, lo ya subido), subido (la que ya tiene el servidor),
 // cobradas (las monedas del reto ya pagadas hoy; null en lo guardado antes del combo, tarea 395: entonces salen de `mejor`) }.
 'use strict';
 const PP_RETO_R = (() => {
@@ -31,7 +32,8 @@ const PP_RETO_R = (() => {
     const g = guardado && typeof guardado === 'object' && guardado.dia === dia ? guardado : {};
     const mejor = entero(g.mejor);
     const cobradas = Number.isFinite(g.cobradas) ? entero(g.cobradas) : null;
-    return Object.freeze({ dia, jugados: entero(g.jugados), mejor, subido: Math.min(mejor, entero(g.subido)), cobradas });
+    const gratis = Math.min(mejor, entero(g.gratis ?? g.subido));
+    return Object.freeze({ dia, jugados: entero(g.jugados), mejor, gratis, subido: Math.min(gratis, entero(g.subido)), cobradas });
   }
   const quedan = (e, cfg) => Math.max(0, cfg.intentos - e.jugados);
   // cómo es el siguiente intento: 'gratis' o 'pago' (con sus perlas); sin ninguno, el fallo 'agotado'
@@ -49,16 +51,18 @@ const PP_RETO_R = (() => {
     return ok({ como: s.como, estado: Object.freeze({ ...e, jugados: e.jugados + 1 }) });
   }
   // acabar (o seguir) un intento con `rondas` superadas que suman `puntos` monedas (con su combo, js/reto-combo-reglas.js; sin combo, 2 por
-  // ronda): la mejor ronda de hoy y las monedas, que solo pagan lo que mejora tu mejor intento de hoy, hasta el tope
-  function acaba(e, cfg, rondas, puntos = entero(rondas) * cfg.porRonda) {
-    const r = entero(rondas), mejor = Math.max(e.mejor, r);
+  // ronda): la mejor ronda de hoy y las monedas, que solo pagan lo que mejora tu mejor intento de hoy, hasta el tope. `puntua`: si es el
+  // intento gratis, el único que cuenta para el ranking
+  function acaba(e, cfg, rondas, puntos = entero(rondas) * cfg.porRonda, puntua = true) {
+    const r = entero(rondas), mejor = Math.max(e.mejor, r), gratis = puntua ? Math.max(e.gratis, r) : e.gratis;
     const ya = e.cobradas ?? Math.min(cfg.tope, e.mejor * cfg.porRonda), vale = Math.min(cfg.tope, entero(puntos));
     const cobradas = Math.max(ya, vale);
-    return ok({ estado: Object.freeze({ ...e, mejor, cobradas }), nuevo: r > e.mejor, monedas: cobradas - ya, lleno: cobradas >= cfg.tope });
+    return ok({ estado: Object.freeze({ ...e, mejor, gratis, cobradas }), nuevo: r > e.mejor, monedas: cobradas - ya, lleno: cobradas >= cfg.tope });
   }
-  // ¿falta subir la mejor de hoy al servidor? Y el estado cuando ya la tiene (o cuando no la quiere: no se vuelve a intentar)
-  const pendiente = e => e.mejor > e.subido;
-  const trasSubir = (e, rondas) => Object.freeze({ ...e, subido: Math.max(e.subido, Math.min(e.mejor, entero(rondas))) });
+  // ¿falta subir la del ranking (la del intento gratis) al servidor? Y el estado cuando ya la tiene (o cuando no la quiere: no se vuelve
+  // a intentar)
+  const pendiente = e => e.gratis > e.subido;
+  const trasSubir = (e, rondas) => Object.freeze({ ...e, subido: Math.max(e.subido, Math.min(e.gratis, entero(rondas))) });
 
   return Object.freeze({ semilla, mundo, diaValido, deHoy, quedan, siguiente, empieza, acaba, pendiente, trasSubir });
 })();

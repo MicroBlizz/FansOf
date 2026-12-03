@@ -30,7 +30,6 @@ IDIOMA.add({
   // el reto del día (tarea 367, js/reto-dia.js)
   "RETO DEL DÍA": "DAILY CHALLENGE",
   "Hoy: {n}": "Today: {n}",
-  "Hoy": "Today",
   "JUGAR EL RETO": "PLAY THE CHALLENGE",
   "OTRO INTENTO": "ANOTHER TRY",
   "OTRO INTENTO: VER ANUNCIO": "ANOTHER TRY: WATCH AD",
@@ -41,7 +40,14 @@ IDIOMA.add({
   "RANKING DE HOY": "TODAY'S RANKING",
   "Hoy ya tienes todas las monedas del reto.": "You already have all of today's challenge coins.",
   "¡Tu mejor marca de hoy!": "Your best score today!",
-  "Tu mejor hoy: {n} · puesto {p} de {t}": "Your best today: {n} · place {p} of {t}",
+  // solo el intento gratis puntúa (tarea 439) y el ranking del reto va en su ventana (tarea 411)
+  "En el ranking: {n} · puesto {p} de {t}": "In the ranking: {n} · place {p} of {t}",
+  "Los intentos de pago dan monedas, pero no puntúan en el ranking.": "Paid tries give coins, but they don't count for the ranking.",
+  "Este intento no puntúa: en el ranking solo cuenta el gratis.": "This try doesn't count: only the free one counts for the ranking.",
+  "Ranking de hoy. Solo cuenta el intento gratis.": "Today's ranking. Only the free try counts.",
+  // Memoria: las rondas con ayuda no suben al ranking (tarea 439)
+  "Las rondas con ayuda no suben al ranking.": "Rounds with help don't go up to the ranking.",
+  "Lo que hagas al seguir no sube al ranking.": "What you do after continuing doesn't go up to the ranking.",
   "Tu marca se subirá al ranking cuando haya conexión.": "Your score will go up to the ranking when you are online.",
   // el combo y las fases del reto (tarea 395, js/reto-combo.js)
   "Combo perdido": "Combo lost",

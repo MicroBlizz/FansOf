@@ -1,7 +1,7 @@
 // Fans of Pop · MEMORIA, LAS REGLAS (dominio, tarea #141 fase 1): qué tablero toca en cada ronda (crece de 3x3 a 4x4 y luego a la
 // forma del mundo), la nota de cada burbuja (de grave a aguda por orden), la velocidad y las ayudas de cada dificultad, el instrumento
 // de cada mundo, qué mundos se pueden elegir, el récord de cada dificultad y las dos ayudas de la fase 2 (ADR 216): seguir tras fallar
-// (una vez por partida) y repetir la melodía (con monedas, contadas; tarea 419). Todo son funciones puras sobre los datos que se les pasan
+// (una vez por partida) y repetir la melodía (con monedas, contadas; tarea 419), y la marca del ranking (solo rondas sin ayudas; tarea 439). Todo son funciones puras sobre los datos que se les pasan
 // (PP_CFG.memoria, PP_FORMAS, PP_FORMAS_MUNDO): sin reloj, azar, SAVE ni dibujo. Lo usan js/memoria.js y js/memoria-elige.js.
 'use strict';
 const PP_MEM_R = (() => {
@@ -82,7 +82,7 @@ const PP_MEM_R = (() => {
     return Math.max(0, abiertosLista.lastIndexOf(true));
   }
 
-  // el récord de una dificultad: Normal es el de siempre (S.record, el que sube a la clasificación); Fácil y Difícil, en S.records
+  // el récord de una dificultad: Normal es el de siempre (S.record; al ranking va S.marca, sin ayudas); Fácil y Difícil, en S.records
   const recordDe = (S, id) => (dificultad(id) === 'normal' ? S.record || 0 : (S.records && S.records[dificultad(id)]) || 0);
   // lo que cambia en S al acabar con `rondas` en esa dificultad (solo si es récord); `nuevo` dice si lo es
   function conRecord(S, id, rondas) {
@@ -91,6 +91,10 @@ const PP_MEM_R = (() => {
     if (d === 'normal') return { nuevo: true, cambios: { record: rondas } };
     return { nuevo: true, cambios: { records: Object.assign({}, S.records, { [d]: rondas }) } };
   }
+  // la marca del RANKING (tarea 439): solo Normal y solo con rondas `limpias` (sin ayudas); S.marca. Devuelve lo que cambia ({} si nada)
+  const conMarca = (S, id, limpias) => (dificultad(id) === 'normal' && limpias > (S.marca || 0) ? { marca: limpias } : {});
+  // las rondas superadas antes de la primera ayuda (`ayudaEn`: la ronda en la que se usó; sin ayuda, todas)
+  const rondasLimpias = (e, rondas) => (e.ayudaEn ? Math.min(rondas, e.ayudaEn - 1) : rondas);
 
   /* ---------- las ayudas (fase 2, ADR 216). `e` es el estado de la partida: { limpio, seguido, fase, sec, pistas, pistaRonda } ---------- */
   // en una partida `limpio` (un duelo contra gente, cuando lo haya) no vale ninguna ayuda
@@ -98,8 +102,8 @@ const PP_MEM_R = (() => {
   const error = motivo => Object.freeze({ ok: false, error: motivo });
   // ¿se ofrece seguir tras este fallo? Una vez por partida y solo si ya has repetido alguna melodía (`desdeRonda`)
   const puedeSeguir = (e, cfg) => !e.limpio && !e.seguido && e.sec.length >= cfg.seguir.desdeRonda;
-  // lo que cambia al seguir: la misma ronda, con la misma melodía, se enseña otra vez desde el principio
-  const trasSeguir = () => Object.freeze({ seguido: true, fase: 'mira', paso: 0, sigue: 0 });
+  // lo que cambia al seguir: apunta la ronda de la primera ayuda (desde ahí no sube al ranking) y la misma ronda, con la misma melodía, se enseña otra vez desde el principio
+  const trasSeguir = e => Object.freeze({ seguido: true, ayudaEn: e.ayudaEn || e.sec.length, fase: 'mira', paso: 0, sigue: 0 });
   // cuántas veces queda «Repetir melodía» en esta partida
   const pistasQuedan = (e, cfg) => (e.limpio ? 0 : Math.max(0, cfg.pista.porPartida - (e.pistas || 0)));
   // ¿se ve el botón? En tu turno, si quedan y no la has usado ya en esta ronda
@@ -113,11 +117,11 @@ const PP_MEM_R = (() => {
     if (!(monedas >= cfg.pista.monedas)) return error('monedas');
     return ok();
   }
-  // lo que cambia al usarla: una menos, gastada en esta ronda, y la melodía se enseña otra vez (tu turno empieza de cero)
-  const trasPista = e => Object.freeze({ pistas: (e.pistas || 0) + 1, pistaRonda: e.sec.length, fase: 'mira', paso: 0, sigue: 0 });
+  // lo que cambia al usarla: apunta la ronda de la primera ayuda, una menos, gastada en esta ronda, y la melodía se enseña otra vez (tu turno empieza de cero)
+  const trasPista = e => Object.freeze({ pistas: (e.pistas || 0) + 1, pistaRonda: e.sec.length, ayudaEn: e.ayudaEn || e.sec.length, fase: 'mira', paso: 0, sigue: 0 });
   // el cobro de la partida cuando se cobra dos veces (al fallar y al acabar tras seguir): el récord vale si lo fue alguna vez y las
   // monedas se suman
   const sumaCobro = (a, b) => Object.freeze(a ? { nuevo: a.nuevo || b.nuevo, monedas: a.monedas + b.monedas, lleno: b.lleno } : { ...b });
 
-  return Object.freeze({ elige, puedeSeguir, trasSeguir, pistasQuedan, hayPista, puedePista, trasPista, sumaCobro, DIFICULTADES, dificultad, ajustesDe, paso, tocaPista, formaDe, mascara, crece, puesto, nota, traduce, instrumento, abiertos, mundoValido, recordDe, conRecord });
+  return Object.freeze({ elige, puedeSeguir, trasSeguir, pistasQuedan, hayPista, puedePista, trasPista, sumaCobro, DIFICULTADES, dificultad, ajustesDe, paso, tocaPista, formaDe, mascara, crece, puesto, nota, traduce, instrumento, abiertos, mundoValido, recordDe, conRecord, conMarca, rondasLimpias });
 })();

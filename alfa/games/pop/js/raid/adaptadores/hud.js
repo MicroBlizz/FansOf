@@ -174,11 +174,12 @@ const PP_RAID_HUD = (() => {
     function sacudeDeposito() { const p = $('.pp-raid-pie'); p.classList.remove('pp-raid-sacude'); void p.offsetWidth; p.classList.add('pp-raid-sacude'); }
     // de cerca sobra «+» si ya no se puede acercar más, y al revés
     function zoom(alMaximo, alMinimo) { $('.pp-raid-mas').disabled = alMaximo; $('.pp-raid-menos').disabled = alMinimo; }
-    // en la pelea contra el CEO el chat se queda en una línea pequeña y medio transparente para no tapar al CEO (tarea 525)
+    // en la pelea contra el CEO el chat se queda en una línea pequeña y medio transparente para no tapar al CEO, y no salen + y − (tarea 525)
     function enPelea(si) {
       const caj = $('.pp-raid-chat');
       if (caj.classList.contains('pp-raid-mini') === si) return;
       caj.classList.toggle('pp-raid-mini', si);
+      $('.pp-raid-zoom').hidden = si;   // en la pelea no se acerca ni se aleja: el CEO ocupa la pantalla
       while (si && caj.children.length > CHAT_LINEAS_PELEA) caj.removeChild(caj.firstChild);
     }
     function muestra(si) {

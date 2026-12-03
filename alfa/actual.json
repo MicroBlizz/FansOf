@@ -1,8 +1,8 @@
 {
- "build": 1678,
- "hash": "612c8db",
- "fecha": "2026-12-03T11:43:24Z",
- "mensaje": "Tablero: letra más grande en el detalle de la tarea (18 px PC, 16 px móvil)",
+ "build": 1679,
+ "hash": "6fb2d31",
+ "fecha": "2026-12-03T11:49:43Z",
+ "mensaje": "Pop raid: sin botones + y − en la pelea contra el CEO (tarea 525)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

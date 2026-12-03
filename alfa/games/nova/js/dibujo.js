@@ -11,8 +11,8 @@ function nvMotorRango(casco, rango) {
 // Naves enemigas de arte final (arte/enemigos/enemigos.json): si un tipo no tiene PNG, se dibuja en código como antes.
 const NVE = { img: {}, meta: {} };
 function nvCargaEnemigos() {
-  fetch(NVA.base + 'enemigos/enemigos.json').then(r => r.json()).then(d => {
-    for (const m of d.enemigos) { const im = new Image(); im.src = NVA.base + 'enemigos/' + m.archivo; NVE.img[m.id] = im; NVE.meta[m.id] = m; }
+  fetch(NV.ruta(NVA.base + 'enemigos/enemigos.json')).then(r => r.json()).then(d => {
+    for (const m of d.enemigos) { const im = new Image(); im.src = NV.ruta(NVA.base + 'enemigos/' + m.archivo); NVE.img[m.id] = im; NVE.meta[m.id] = m; }
   }).catch(() => { /* sin arte: dibujo de código */ });
 }
 // Dibuja el sprite del enemigo (proa a la derecha) del tamaño de su radio; devuelve false si no hay PNG listo.

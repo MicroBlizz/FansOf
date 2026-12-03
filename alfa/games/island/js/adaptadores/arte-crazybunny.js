@@ -7,7 +7,7 @@ const { TAREAS } = IS;
 const C_H = 66;   // alto con el que chocan enemigos, cocos y zanahorias (el de la 0.4.0) y alto del dibujo en reposo
 const PILAS_C = {};
 (() => {
-  const TIRA = { src: 'img/crazybunny-lonchas.png?v=1', ancho: 44, fondo: 47, alto: 96 };
+  const TIRA = { src: 'img/crazybunny-lonchas.png', ancho: 44, fondo: 47, alto: 96 };
   const POSES = {   // sx = ancho, sz = alto (1 = como el modelo)
     reposo: { sx: 1, sz: 1 }, paso1: { sx: 1.02, sz: 0.97 }, paso2: { sx: 0.99, sz: 1.01 }, salto: { sx: 0.94, sz: 1.06 },
     cae: { sx: 0.97, sz: 1.03 }, flota: { sx: 1.03, sz: 0.98 }, aterriza: { sx: 1.12, sz: 0.84 }, herido: { sx: 1, sz: 0.95 },
@@ -15,7 +15,7 @@ const PILAS_C = {};
   const img = new Image();
   let fallo = null;
   img.onerror = () => { fallo = new Error('Island: no carga ' + TIRA.src); };
-  img.src = TIRA.src;
+  img.src = typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(TIRA.src) : TIRA.src;   // con su huella o su ?v= (NUCLEO.ruta, ADR 276); en los tests, sin core, tal cual
   function hoja(z, an, fo, ancho) {   // la loncha z de la tira, escalada a an x fo
     const c = document.createElement('canvas'); c.width = an; c.height = fo;
     const g = c.getContext('2d'); g.imageSmoothingEnabled = false;

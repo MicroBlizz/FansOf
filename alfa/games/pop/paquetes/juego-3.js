@@ -1,0 +1,4099 @@
+// Fans Of · paquete games/pop/paquetes/juego-3.js (construir, ADR 276): 35 archivos; la tabla de líneas va en games/pop/paquetes/juego-3.js.lineas.json
+// Fans of Pop · PARTIDA: el camino por los MUNDOS (js/niveles.js), nivel a nivel, y el MODO DIFÍCIL de cada mundo ya ganado.
+// Los amigos (slimes) y lo que hacen (saltos al tablero, combos, premios), las estrellas de cada nivel, el paso de un mundo al
+// siguiente y el guardado del camino para seguir otro día. Los corazones, las monedas y los cofres están en js/monedero.js.
+// Se puede repetir cualquier nivel ya pasado para sacar más estrellas (los amigos solo se rescatan la primera vez).
+// Las pantallas (pantallas.js) y el dibujo (pintar.js) leen de PP_P.
+'use strict';
+let PP_P = null;
+function ppNuevaRuta() {
+  PP_P = { v: 2, equipo: [], carga: {}, estrellas: 0, est: [], nivel: 0, pendientes: [], dif: {}, estD: {}, pes: {}, estP: {}, salas: 0, T: null, tipo: null, rescatados: [], fin: null };
+  SAVE.partidas++; ppGuardaCamino();
+}
+// el camino se guarda entero (sin el tablero abierto) cada vez que cambia: al volver, se sigue en el mismo nivel
+function ppGuardaCamino() {
+  if (!PP_P) return;
+  const { T, ...resto } = PP_P;
+  SAVE.run = PP_P.fin ? null : JSON.parse(JSON.stringify(resto));
+  ppGuarda();
+}
+// los caminos de antes de los mundos (sin v: 2) no valen: se empieza de nuevo
+function ppSigueCamino() { if (!SAVE.run || SAVE.run.v !== 2) return false; PP_P = Object.assign({ T: null, dif: {}, estD: {}, pes: {}, estP: {}, pendientes: [] }, JSON.parse(JSON.stringify(SAVE.run))); return true; }
+// --- el jefe PENDIENTE (tarea #95, js/saltar-jefe.js): PP_P.pendientes = mundos cuyo jefe se saltó pagando perlas; el camino ya va por delante ---
+const ppPendiente = m => PP_SALTO.esPendiente(PP_P.pendientes, m);
+// --- el modo difícil: un mundo se abre en difícil al ganar a su jefe; PP_P.dif[m] = niveles difíciles pasados de ese mundo ---
+const ppDifAbierto = m => PP_SALTO.difAbierto(PP_P.nivel, ppInicioMundo(m) + PP_MUNDOS[m].niveles, ppPendiente(m));
+// en qué nivel (dentro del mundo, desde 0) va el camino de ese mundo y modo; PP_MUNDOS[m].niveles = todo pasado (con el jefe pendiente, el jefe)
+const ppVaPor = (m, dif) => (dif === 2 ? (PP_P.pes || {})[m] || 0 : dif ? PP_P.dif[m] || 0 : PP_SALTO.vaPor(PP_P.nivel, ppInicioMundo(m), PP_MUNDOS[m].niveles, ppPendiente(m)));
+// la PESADILLA de un mundo se abre al ganar su difícil entero (js/niveles.js, ppNivelPesadilla)
+const ppPesAbierta = m => (PP_P.dif[m] || 0) >= PP_MUNDOS[m].niveles;
+const ppEstDe = dif => (dif === 2 ? (PP_P.estP = PP_P.estP || {}) : dif ? PP_P.estD : PP_P.est);   // el récord de estrellas de ese modo
+// el mundo en el que está el camino ahora
+const ppMundoActual = () => ppMundoDe(Math.min(PP_P.nivel, PP_TOTAL_NIVELES - 1))[0];
+// el equipo que ayuda en el nivel `d`: el de su modo (js/coleccion-juego.js, tarea #142)
+// (en la práctica de combos, nadie: ni premios, ni habilidades, ni carga de saltos; js/combo-guia.js)
+const ppEquipoNivel = d => (d && d.practica ? [] : ppEquipoDe(ppModoDeNivel(d)));
+// lo del equipo que cuenta al crear el tablero del nivel `d` (`equipo`: los del camino, que no salen atrapados)
+function ppFx(d) {
+  const fx = { pista: 0, equipo: ppEquipoNivel(d) };
+  if (!ppPulsarActivo(d)) for (const id of ppEquipoNivel(d)) if (ppFxDe(id).pista) fx.pista += ppFxDe(id).pista;   // con `nueva-dificultad`, Lola marca al tocarla
+  // atrapados: los de rescate que aún no tienes (tarea #142); en el hueco de copia, uno que ya tienes (PP_RESCATES)
+  fx.atrapables = PP_COLE.atrapables(ppCole());
+  fx.copia = PP_COLE.deCofre(ppCole(), ppAzar(7919 + d.g)) || null;
+  return fx;
+}
+// ¿está en el equipo que ayuda en el nivel que se juega ahora?
+const ppEnEquipo = id => !!PP_P && ppEquipoNivel(PP_P.T && PP_P.T.d).includes(id);
+// entrar en un nivel (`g` global; sin nada, el siguiente del camino normal). Sin corazones no se entra.
+function ppEntra(g = PP_P.nivel, dif = false) {
+  if (g >= PP_TOTAL_NIVELES) return;
+  if (ppVidas() <= 0) { ppVentanaSinCorazones(); return; }
+  const base = ppNivel(g, dif), primera = !dif && g === PP_P.nivel;
+  const d = primera || !base.amigos ? base : Object.assign({}, base, { amigos: 0 });   // repitiendo, ya no hay amigos atrapados
+  const titulo = ppTituloNivel(d, g, dif);
+  if (PP_COMBO_GUIA.antes(d, () => ppEntraEn(d, titulo))) return;   // una vez, la práctica de combos antes (js/combo-guia.js)
+  ppEntraEn(d, titulo);
+}
+// entra en el tablero del nivel `d` (el de un nivel del camino o el del duelo por un compañero escondido, js/escondidos-duelo.js)
+function ppEntraEn(d, titulo) {
+  const dibujos = PP_CARGA.deMundo(d.mundo);   // la entrada de todos los caminos (mapa, JUGAR, SIGUIENTE, saltar jefe, panel DEV, escondidos): sus dibujos primero
+  if (PP_CORTINILLA.salePara(d)) dibujos.push('fondos');   // la cortinilla VS pinta el panel de perfil del rival y el tuyo, con un fondo de cualquier mundo
+  if (PP_CARGA.espera(dibujos, () => ppEntraEn(d, titulo))) return;
+  const dif = d.dif;
+  ppCortCancela();
+  PP_P.tipo = d.jefe ? 'jefe' : 'sala';
+  PP_P.carga = PP_SALTOS.alEmpezar();   // la barra rosa de los amigos que saltan empieza vacía en cada nivel (tarea 494)
+  PP_P.pulsar = PP_PULSAR.alEmpezar();   // flag `nueva-dificultad`: el estado de cada amigo en este nivel (js/pulsar.js)
+  // en PESADILLA los amigos descansan (Daniel, 31-10-2026: «con los ayudantes es muy fácil»): ni pista de Lola, ni saltos, ni toques extra
+  const T = PP_P.T = ppNuevoTablero(d, d.lo ? { pista: 0, equipo: ppEquipoNivel(d) } : ppFx(d));
+  T.titulo = titulo;
+  ppEscEntra(T, d);   // a veces una burbuja brilla y trae un compañero escondido (js/escondidos-juego.js)
+  if (d.nim) ppNimEmpieza(T);   // nivel difícil o jefe: duelo por turnos contra el rival del mundo (js/nimnivel.js)
+  else ppMargenAlEmpezar(T, d);
+  ppHabEntraNivel(T, d);   // lo que hacen al empezar los compañeros de Niveles y de Pesadilla (js/habilidades-*.js)
+  if (ppPulsarActivo(d)) T.marcas = null;   // con el flag `nueva-dificultad`, Lola no marca sola ni de más: marca al tocarla
+  PP_AYUDA.modo = null;
+  const manita = !dif && !d.nim && d.mundo === 0 && d.l <= 2;   // en los dos primeros niveles la manita señala qué tocar
+  if (manita) { T.mano = true; T.pista = [...T.sol][0]; }
+  ppCortinillaSi(T, d, dif, manita);   // antes de pintar la sala: así ni Lola ni las ayudas se adelantan a la cortinilla
+  ppIrA('sala');
+  ppFxEntraSala(T);
+  ppBarraAyudas();
+  if (d.lo && ppHabDescansan()) ppFlota(tr('En Pesadilla tus amigos descansan'), 270, 240, '#ff8a8a');
+  if (T.extra) ppFlota(tr('+{n} toques extra', { n: T.extra }), 270, 240, '#ff8a2a');
+  if (!PP_CORTINILLA.salePara(d)) ppEmpiezaNivel(T, d, dif, manita);
+}
+const ppTituloNivel = (d, g, dif) => (d.jefe ? tr('¡Nivel jefe!') : tr('Nivel {n}', { n: g + 1 })) + (dif === 2 ? ' · ' + tr('Pesadilla') : dif ? ' · ' + tr('Difícil') : '');
+// la racha de victorias y Nubecita dan toques de margen al empezar un nivel de pop-it (js/pase.js, PP_SLIMES); en pesadilla, no
+// la racha, nunca por encima del tope de hoy (una partida vieja puede guardar 3 de cuando el tope era 3: tarea #353)
+const ppRachaToques = () => Math.min(SAVE.racha || 0, PP_CFG.racha.max);
+function ppMargenAlEmpezar(T, d) {
+  const extra = ppRachaToques() + (ppEnEquipo('nubecita') && !ppPulsarActivo(d) ? ppFxDe('nubecita').extra : 0);   // con `nueva-dificultad`, Nubecita se toca
+  if (extra && !d.tutorial && !d.lo) { T.limite += extra; T.extra = extra; }
+}
+// un nivel con duelo abre con su cortinilla (ADR 098): el nivel espera a que se pulse su botón ¡A JUGAR! (ADR 100)
+function ppCortinillaSi(T, d, dif, manita) {
+  if (PP_CORTINILLA.salePara(d)) ppCortEmpieza(d, () => ppEmpiezaNivel(T, d, dif, manita));
+}
+// lo que pasa al empezar de verdad un nivel (tras la cortinilla del jefe, si la hay)
+function ppEmpiezaNivel(T, d, dif, manita) {
+  if (!PP_P || PP_P.T !== T) return;   // saliste del nivel durante la cortinilla
+  ppBarraAyudas();   // las ayudas esperaban a que se quitara la cortinilla
+  ppAntesDeEmpezar(T);   // tras fallar este nivel, se ofrece +3 toques (js/potenciadores.js)
+  if (T.pista !== null && !manita) { ppFxHabilidad('lola'); PP_ATAQUE_FX.luce('lola'); }   // luce: su ataque, solo se ve (js/ataques-fx.js)
+  ppTutorialesCamino(d, dif);
+  ppTutorialesNivel(d);
+  if (T.nim && T.nim.turno === 'espera') ppHabNimPrevia(T);   // Pellizco y Saque de los compañeros de duelo (js/habilidades-duelo.js)
+  if (!PP_LOLA.actual && PP_LOLA.cola.length) ppLolaSiguiente();   // lo que esperó a la cortinilla
+  ppLolaMomento();   // si no ha dicho nada, uno de los consejos que esperaban (js/lola.js)
+}
+// lo que explica Lola: el principio de cada mundo, los primeros niveles, el primer difícil y la primera pesadilla
+function ppTutorialesCamino(d, dif) {
+  if (!dif && d.mundo === 0 && d.l <= 3) ppTutorial('w1n' + d.l);
+  if (!dif && d.mundo > 0 && d.l === 1) ppTutorial('w' + (d.mundo + 1) + 'n1');
+  if (dif === 2) ppTutorial('modoPesadilla'); else if (dif) ppTutorial('modoDificil');
+  if (dif === 2 && ppHabDescansan()) ppTutorial('despedidos');
+}
+// y según el nivel: el primer duelo, el primer jefe, el equipo y las monedas
+function ppTutorialesNivel(d) {
+  const regla = d.nim && d.nim.regla;   // los duelos nuevos (js/duelo-cruz.js): Lola explica su regla y la barra; el truco de las filas, solo en filas
+  if (regla === 'tramo') ppTutorial('dueloTramo'); else if (regla === 'cruz') ppTutorial('dueloCruz');
+  if (d.nim && (!regla || regla === 'filas')) { ppTutorial('nimNivel'); ppTutorial('trucoNim'); }   // su texto es el de las filas
+  if (regla) ppTutorial('dueloBarra');
+  else if (d.dificil) ppTutorial('dificil');
+  if (d.jefe) ppTutorial('jefe');
+  if (ppPrimerosVe('equipo') && ppEquipoNivel(d).length) ppTutorial('amigo');
+  if (ppComboExplica(d)) ppTutorial('combos');   // tarea 396
+  ppExplicaTutorial(d);   // tocar el equipo explica lo que hace (js/equipo-explica.js)
+  if (SAVE.monedas > 0) ppTutorial('monedas');
+}
+// un toque del jugador en la burbuja i del nivel abierto
+function ppToque(i) {
+  const T = PP_P.T; if (!T || T.hecho || T.parado) return;
+  if (PP_COMBO_GUIA.bloquea(T, i)) return;   // en la práctica de combos solo vale la burbuja de la manita
+  T.tocado = true;   // desde aquí Lola no habla hasta que acabe el nivel (js/lola.js)
+  if (T.nim) { ppNimToque(i); return; }
+  if (ppEscAntesDeToque(T, i)) return;   // la burbuja arcoíris de un compañero nuevo: se abre la ventana de su duelo (js/escondidos-juego.js)
+  if (ppHabAntesDeToque(T, i)) return;   // Volteo de Pesadilla y la foto para Marcha atrás (js/habilidades-pesadilla.js)
+  if (PP_AYUDA.modo) { ppAplicaAyuda(i); return; }   // martillo o bomba
+  const r = ppToca(T, i); if (!r) return;
+  ppMarcaDentro(!T.d.practica);   // desde el primer toque, salir a medias cuesta un corazón (en la práctica de combos, no)
+  ppLolaToque();
+  ppFxToque(T, i, r);
+  ppManitaSigue(T);
+  PP_COMBO_GUIA.tras(T);   // en la práctica de combos, la manita va al siguiente paso guiado
+  if (r.libre) ppFlota(tr('¡Gratis!'), 270, 240, '#3a8ee6');
+  const bueno = r.golpes >= 3;   // un toque que revienta (o resquebraja) 3 o más
+  if (T.combo >= 2 && bueno) { ppFxCombo(T.combo, i); ppTutoCombo(T); }
+  PP_COMBO.toque(T, bueno);   // monedas, ranking de la semana, misiones y logros de combo (js/combos.js, tarea 396)
+  ppTrasToque(T, i, r);
+  if (T.hecho) return;
+  if (T.combo > 0 && bueno && !T.lo) ppCombosEquipo(T);
+  ppPremioGordo(T, r);   // antes de mirar si te has quedado sin toques: un +1 te puede salvar
+  ppHabTrasToque(T);   // Buen comienzo y las marcas de más de Lola y la Linterna (js/habilidades-niveles.js)
+  ppMiraSinToques(T);
+}
+// sin toques: ya no se puede tocar, pero se espera a los amigos que estén saltando (pueden acabarlo ellos); luego se ofrece
+// seguir (anuncio o perlas, js/tienda.js) o rendirse y perder el corazón. Antes, Al rescate da sus toques (una vez por nivel)
+function ppMiraSinToques(T) {
+  if (T.toques < T.limite || T.gratis !== 0 || ppHabRescata(T) || ppPulsarSalva(T)) return;
+  // si mientras tanto el salto de un amigo te da un toque gratis (Horas extra con un combo, tarea 396), se sigue jugando
+  T.parado = true; setTimeout(() => { if (!PP_P || PP_P.T !== T || T.hecho) return; if (T.gratis > 0) T.parado = false; else ppSinToquesOSeguir(T); }, 800);
+}
+// la manita de los primeros niveles pasa a la siguiente de la solución
+function ppManitaSigue(T) { if (T.mano) { const s = [...T.sol]; T.pista = s.length ? s[0] : null; } }
+// los combos: Horas extra (el siguiente toque gratis) y el Chivatazo de Lola (una de la solución); con `nueva-dificultad`, solo los dejan listos
+function ppCombosEquipo(T) {
+  if (ppPulsarActivo(T.d)) { ppPulsarCombo(T); return; }
+  const becario = ppFxDe('becario'), lola = ppFxDe('lola');
+  if (ppEnEquipo('becario') && T.combo % becario.combo === 0) { T.gratis += becario.gratis; ppFxHabilidad('becario'); PP_ATAQUE_FX.luce('becario'); ppFlota(tr('Siguiente toque gratis'), 270, 275, '#3a8ee6'); play('ppPista'); }
+  if (ppEnEquipo('lola') && T.combo % lola.combo === 0 && T.pista === null) { ppPista(T); if (T.pista !== null) { PP_FX.pista = 0.6; ppFxHabilidad('lola'); PP_ATAQUE_FX.luce('lola'); play('ppPista'); } }
+}
+// tarea 396: el salto de un amigo que revienta 3 o más sube tu combo, con su letrero y lo que da (js/combos.js)
+// (devuelve si lo ha subido; `i`, la burbuja donde ha caído, para poner allí el letrero)
+function ppComboAmigo(T, r, i = -1) {
+  if (!PP_COMBO.amigo(T, r.golpes)) return false;
+  if (T.combo >= 2) ppFxCombo(T.combo, i);
+  if (!T.hecho) ppCombosEquipo(T);
+  return true;
+}
+// lo que explica Lola de los combos: la explicación entera, pasados los tres primeros niveles del mundo 1 (sale al empezar un nivel:
+// ppTutorialesNivel); antes, o en un duelo, la frase corta tras el primer x2
+const ppComboExplica = d => !d.nim && (d.mundo > 0 || d.l > 3);
+const ppTutoCombo = T => ppTutorial(ppComboExplica(T.d) ? 'combos' : 'combo');
+// el premio gordo de la Caja de botín: un toque de 4 da +1 toque; uno de 5, +1 corazón (si falta alguno y hoy no ha dado ya 3: tarea #236)
+// (con estrellas, el corazón desde 4 pops y uno más al día: js/coleccion.js, tarea #294). Con la nueva dificultad (js/dificultad.js) ya no da toques
+function ppPremioGordo(T, r) {
+  const fx = ppFxDe('cofre'), sinToques = ppNuevaDificultad(), da = PP_HAB.premio(r.pops.length, PP_CFG.cofrePops, fx.premioAntes, sinToques);
+  if (!ppEnEquipo('cofre') || !da || T.lo) return;
+  const vida = da === 'vida' && ppCofreDaVida(PP_HAB.extra(fx.premio));
+  if (sinToques && !vida) return;   // sin corazón que dar (llenos o tope de hoy), el Cofre armado no se gasta
+  if (ppPulsarActivo(T.d) && !ppPulsarPremio('cofre', da)) return;   // con la nueva dificultad, solo si lo tocaste antes
+  ppFxHabilidad('cofre'); play('ppPremio');
+  PP_ATAQUE_FX.luce('cofre', vida ? 'corazones' : 'toques');   // solo se ve: a los corazones o a los toques (js/ataques-fx.js)
+  if (vida) { SAVE.cofreHoy++; ppSumaVida(1); ppFxCura(1); ppFlota(tr('¡PREMIO DOBLE!'), 270, 275, '#ff8a2a'); }
+  else { T.limite++; ppFlota(ppTextoMasToque(PP_SLIMES.cofre.nombre), 270, 275, '#ff8a2a'); }   // con su motivo (tarea #182)
+}
+// lo que pasa después de cualquier toque (del jugador o de un amigo): castigos, cargar a los que saltan y acabar el nivel
+function ppTrasToque(T, i, r) {
+  ppEscTrasToque(T, r);   // la primera acción decide qué pasa con la burbuja arcoíris (js/escondidos-juego.js)
+  if (r.castigo) {
+    for (let k = 0; k < r.castigo; k++) ppPierdeVida();
+    play('ppDano'); ppVibra([30, 40, 30]); ppFxDano();
+    if (SAVE.vidas <= 0) { T.hecho = true; ppMarcaDentro(false); setTimeout(() => ppSinCorazones(), 500); return; }
+  }
+  if (r.hecho && PP_COMBO_GUIA.resuelto(T)) return;   // la práctica de combos no se gana: pasa al nivel
+  if (r.hecho) { PP_P.salas++; ppMarcaDentro(false); ppFxConfeti(T); setTimeout(() => { if (PP_P && PP_P.T === T) ppFiestaToques(T, ppSalaHecha); }, 520); return; }   // la fiesta de toques sobrantes, antes de la victoria (js/victoria-fiesta.js)
+  ppAvisoPocosToques(T, r);   // «¡Quedan 3 toques!» al llegar a pocos (js/marcador.js, tarea 443)
+  // los que saltan se cargan con cada burbuja reventada (también las que revientan otros amigos: hay reacciones en cadena)
+  if (T.lo) return;   // en pesadilla los amigos no saltan
+  const pulsa = ppPulsarActivo(T.d);
+  ppEquipoNivel(T.d).forEach((id, k) => {
+    const fx = ppFxDe(id); if (!fx.salta) return;
+    if (pulsa) { ppPulsarCarga(id, r.pops.length, fx); return; }   // flag `nueva-dificultad`: se llena y queda listo, no salta solo
+    const s = PP_SALTOS.suma(PP_P.carga[id], r.pops.length, fx.salta);   // js/saltos-reglas.js
+    PP_P.carga[id] = s.carga;
+    if (s.salta) ppSaltaSlime(id, k, fx.golpes);
+  });
+}
+// un amigo salta desde su hueco del equipo y revienta gratis burbujas de la solución
+function ppSaltaSlime(id, k, golpes) {
+  const T = PP_P.T, pref = ppFxDe(id).prefiere;
+  // Copito y Medusita van antes a las de hielo o a las conchas que sigan arriba; los demás, a burbujas de la solución
+  const suyas = pref && T.esp ? [...T.up.keys()].filter(i => T.up[i] && T.esp[i] === pref) : [];
+  // con cohetes, los de la solución en su orden (el primero no levanta nada; js/cohetes.js); si no, al azar
+  const objetivos = (suyas.length ? suyas.sort(() => Math.random() - 0.5) : ppSolEnOrden(T) ? [...T.sol] : [...T.sol].sort(() => Math.random() - 0.5)).slice(0, golpes);
+  if (!objetivos.length) return;
+  ppFxHabilidad(id); PP_ATAQUE_FX.suena(id);   // el sonido de su ataque (js/ataques-fx.js; con el flag cerrado, ppSalto)
+  let comboSubido = false;   // un salto sube el combo una vez, como un toque tuyo, aunque golpee varias burbujas (tarea 396)
+  objetivos.forEach((i, g) => {
+    const dur = 0.5 + g * 0.18;
+    ppFxVuelo(id, k, i, T.n, dur);
+    setTimeout(() => {
+      if (!PP_P || PP_P.T !== T || T.hecho) return;
+      let j = i; if (!T.up[j] || (!suyas.includes(j) && !T.sol.has(j))) { const s = [...T.sol]; if (!s.length) return; j = s[0]; }   // si ya no hace falta esa, otra de la solución
+      const r = ppToca(T, j, true); if (!r) return;
+      ppFxToque(T, j, r); PP_ATAQUE_FX.golpe(T, j, id);
+      ppManitaSigue(T);
+      if (!comboSubido) comboSubido = ppComboAmigo(T, r, j);
+      ppTrasToque(T, j, r);
+    }, dur * 1000);
+  });
+}
+// el camino solo avanza si era el siguiente nivel (repitiendo uno ya pasado, no). `saltado`: era un jefe pendiente, que se saltó con
+// perlas (tarea #95, js/saltar-jefe-juego.js): cuenta como nuevo, pero el camino ya iba por delante
+function ppAvanzaCamino(d, g) {
+  if (d.dif === 2) { PP_P.pes = PP_P.pes || {}; if (d.l - 1 !== (PP_P.pes[d.mundo] || 0)) return { nuevo: false }; PP_P.pes[d.mundo] = d.l; return { nuevo: true }; }
+  if (d.dif) { if (d.l - 1 !== (PP_P.dif[d.mundo] || 0)) return { nuevo: false }; PP_P.dif[d.mundo] = d.l; return { nuevo: true }; }
+  if (g === PP_P.nivel) { PP_P.nivel++; return { nuevo: true }; }
+  if (d.jefe && ppGanaPendiente(d.mundo)) return { nuevo: true, saltado: true };
+  return { nuevo: false };
+}
+function ppSalaHecha() {
+  const T = PP_P.T, d = T.d, g = d.g; play('ppSala');
+  T.estrellas = ppEstrellas(T);
+  const est = ppEstDe(d.dif), antes = est[g] || 0;
+  est[g] = Math.max(antes, T.estrellas); PP_P.estrellas += Math.max(0, T.estrellas - antes);
+  T.premio = ppPremioNivel(ppPrefijo(d.dif) + g, T.estrellas, d.jefe, d.dif === 2 ? 3 : d.dif ? 2 : 1);   // difícil, el doble; pesadilla, el triple
+  ppFiestaAlPremio(T);   // las monedas de los toques sobrantes (js/victoria-fiesta.js)
+  ppHabAlGanar(T);   // Limpieza y Hucha: monedas de más (js/habilidades-niveles.js)
+  T.intento = ((SAVE.fallos || {})[ppClaveNivel(d)] || 0) + 1;   // para la pantalla de victoria (js/pantalla-victoria.js)
+  ppBorraFallos(d); ppBarraAyudas(); setTimeout(ppSubeMarcas, 1500);   // estrellas al ranking mundial (js/ranking.js)
+  const presos = Object.values(T.slimes);
+  const { nuevo, saltado } = ppAvanzaCamino(d, g);
+  ppGuardaCamino();
+  T.feria = ppFeriaGana(T.estrellas, d.jefe, ppHabTickets(T));   // tickets de la Feria del finde: toda victoria, nueva o repetida (js/feria-pantalla.js); el Feriante, uno más
+  T.pase = ppPaseGana(nuevo, T.estrellas, T.feria ? T.feria.n : 0);   // puntos por toda victoria y sus tickets (js/pase-nuevo.js)
+  T.antes = { racha: SAVE.racha || 0, hucha: SAVE.hucha || 0, nuevo };   // la pantalla de victoria enseña lo que suman la racha y la hucha
+  if (nuevo) ppPremiosCandy(d, T.estrellas);   // racha, hucha y puntos del pase (js/pase.js y js/ofertas.js)
+  ppViasAlGanar(T, nuevo, presos);   // rescate, cofre, jefe y duelos dan compañeros (js/companeros-vias.js)
+  if (nuevo && d.jefe && d.dif) { play('ppVictoria'); ppVentanaMundoNuevo(d.dif); return; }
+  if (nuevo && d.jefe) { play('ppVictoria'); ppVentanaMundoNuevo(false, saltado); return; }
+  if (!presos.length) { ppVentanaSalaHecha(); return; }
+  play('ppRescate');
+  if (T.rescates) ppVentanaRescateCole(T.rescates); else ppVentanaRescate(presos);   // con el flag, ya están en la colección
+}
+// un amigo se une al equipo (si está lleno, `fuera` es el que se va)
+function ppRecluta(id, fuera) {
+  if (fuera) { PP_P.equipo = PP_P.equipo.filter(k => k !== fuera); delete PP_P.carga[fuera]; }
+  if (PP_P.equipo.length >= ppHuecos()) return false;
+  PP_P.equipo.push(id); PP_P.rescatados.push(id); PP_P.carga[id] = 0;
+  SAVE.vistos[id] = true; ppGuardaCamino();
+  return true;
+}
+// sin toques y quedan burbujas: se pierde un corazón (vuelven solos, uno cada 30 minutos) y se repite el nivel
+// sin toques: en los niveles gratis se repite sin más; si no, se ofrece seguir (anuncio o perlas, js/tienda.js)
+function ppSinToquesOSeguir(T) { if (ppPrimerosGratis()) { T.hecho = true; ppSinToques(); } else ppOfreceSeguir(T); }
+function ppSinToques() {
+  if (ppPrimerosGratis()) { ppMarcaDentro(false); play('ppDano'); ppVentanaSinToquesGratis(); return; }   // niveles 1 a 3 de una partida nueva (tarea #140)
+  PP_P.T.rachaAntes = SAVE.racha || 0;   // para decir en «¡Casi!» si se ha perdido la racha (js/pantalla-victoria.js)
+  ppMarcaDentro(false); ppPierdeVida(ppHabSalvaRacha()); ppApuntaFallo(PP_P.T.d); play('ppDano'); ppVibra([30, 40, 30]); ppFxDano(); ppGuardaCamino();   // ppHabSalvaRacha: Racha a salvo (js/habilidades-niveles.js)
+  if (SAVE.vidas <= 0) { setTimeout(() => ppSinCorazones(), 400); return; }
+  ppVentanaSinToques();
+}
+// sin corazones: el camino no se pierde; se espera a que vuelvan o se llenan con monedas
+function ppSinCorazones() { play('ppDerrota'); ppVentanaSinCorazones(); }
+// repetir el nivel que se acaba de jugar
+function ppOtraVez() { const d = PP_P.T && PP_P.T.d; ppCierra(); if (d) ppEntra(d.g, d.dif); else ppEntra(); }
+// salir de un nivel a medias (pausa): si ya habías tocado, cuesta un corazón
+function ppSalNivel() { const T = PP_P.T; if (T) { ppEscDueloSale(T); T.hecho = true; if (SAVE.dentro) { ppMarcaDentro(false); if (!ppPrimerosGratis()) ppPierdeVida(); } } }
+function ppTermina(victoria) {
+  PP_P.fin = victoria ? 'victoria' : 'derrota';
+  if (victoria) SAVE.victorias++;
+  if (PP_P.salas > SAVE.record) SAVE.record = PP_P.salas;
+  if (PP_P.estrellas > (SAVE.estrellas || 0)) SAVE.estrellas = PP_P.estrellas;
+  ppGuardaCamino();
+  play(victoria ? 'ppVictoria' : 'ppDerrota');
+  ppSintonia(victoria ? 'win' : 'lose');
+  setTimeout(() => ppVentanaFin(victoria), victoria ? 900 : 500);
+}
+
+;
+// Fans of Pop · LETRAS DEL DUELO (tarea #129, reporte 23 de Pepins: «en el duelo se ve todo muy pequeño»). En los duelos (jefes y
+// niveles difíciles del camino, el CEO de la portada y contra gente) la cabecera, la regla y los textos que flotan (los de Lola) van
+// más grandes. Aquí, las reglas sin dibujo: el tamaño y la duración de un texto que flota y cómo se parte un texto en líneas.
+// El dibujo está en js/pintar.js (ppPintaFlota), js/nimnivel.js (ppMarcadorNim) y js/duelo.js (ppPintaDuelo).
+'use strict';
+// alto del panel de arriba en los duelos (antes 150): cabe la regla en dos líneas
+const PP_CABECERA_DUELO = 182;   // con 960 de alto el tablero empieza en 200: el panel acaba justo ahí
+const PP_FLOTA = Object.freeze({
+  normal: Object.freeze({ tam: 34, dura: 1, grande: false }),   // fuera de los duelos, como siempre
+  tamDuelo: 44, letrasPorSegundo: 22, durMin: 1.4, durMax: 2.8, anchoDuelo: 480,
+});
+// Un texto que flota: fuera de los duelos, el de siempre (1 s); en un duelo, más grande y más rato cuanto más largo sea (para
+// que dé tiempo a leer los consejos de Lola)
+function ppFlotaEstilo(s, enDuelo) {
+  if (!enDuelo) return PP_FLOTA.normal;
+  const dura = Math.min(PP_FLOTA.durMax, Math.max(PP_FLOTA.durMin, String(s).length / PP_FLOTA.letrasPorSegundo));
+  return Object.freeze({ tam: PP_FLOTA.tamDuelo, dura, grande: true });
+}
+// La opacidad con `k` de 0 (sale) a 1 (se va): el normal se apaga desde el principio; el grande se queda entero el 60 % del rato
+function ppFlotaAlfa(k, grande) {
+  const f = Math.min(1, Math.max(0, k));
+  return grande ? Math.min(1, (1 - f) / 0.4) : 1 - f;
+}
+// Parte `s` en líneas de como mucho `ancho` (lo mide `mide`, que da el ancho de un trozo). Palabra a palabra; una palabra que no
+// cabe sola va en su propia línea.
+function ppPartirLineas(s, ancho, mide) {
+  const lineas = [];
+  for (const p of String(s).split(' ').filter(Boolean)) {
+    const ultima = lineas.length ? lineas[lineas.length - 1] : null, junta = ultima === null ? p : ultima + ' ' + p;
+    if (ultima !== null && mide(junta) <= ancho) lineas[lineas.length - 1] = junta;
+    else lineas.push(p);
+  }
+  return lineas.length ? lineas : [''];
+}
+
+;
+// Fans of Pop · HABILIDADES DE NIVELES (aplicación; tarea #142, ADR 157, nodo n3): lo que hacen en los niveles de pop-it los compañeros
+// nuevos del equipo de Niveles: Imán de estrellas (estrella), Feriante (ticket), Buen comienzo (primero), Al rescate (rescate), Racha a
+// salvo (racha), Limpieza (limpia) y la marca de más del Chivatazo a 5 estrellas (tarea #294); y lo común a los tres modos (el equipo
+// del nivel que se juega, sus huecos en el panel y si en Pesadilla los amigos descansan). 
+// cuentas están en js/habilidades.js; las 11 habilidades de siempre, en js/partida.js.
+'use strict';
+// el equipo del modo del nivel `d`
+const ppHabEquipo = d => ppEquipoDe(ppModoDeNivel(d));
+const ppHabSuma = (d, k) => PP_HAB.suma(ppHabEquipo(d), ppFxDe, k);
+// el primero del equipo del nivel con esa habilidad (para que brille al actuar)
+const ppHabQuien = (d, k) => PP_HAB.conHab(ppHabEquipo(d), ppFxDe, k)[0] || null;
+// las veces que ayuda una habilidad de «una vez» en el equipo del nivel (1; 2 a las 5 estrellas)
+const ppHabUsos = (d, k) => PP_HAB.usos(ppHabEquipo(d), ppFxDe, k);
+// los huecos del panel «Tu equipo» en el nivel que se juega
+function ppHuecosNivel() {
+  const T = PP_P && PP_P.T;
+  return ppCole().cas[ppModoDeNivel(T && T.d)];
+}
+// ¿en Pesadilla los amigos descansan? Solo si no hay equipo de Pesadilla
+function ppHabDescansan() {
+  return !ppEquipoDe('P').length && ppEquipoDe('N').length > 0;
+}
+// al entrar en un nivel: lo de Niveles aquí; lo de Pesadilla en js/habilidades-pesadilla.js; lo de los duelos, al empezar el duelo
+function ppHabEntraNivel(T, d) {
+  if (d.tutorial || d.nim) return;
+  if (d.lo) { ppHabEntraPesadilla(T, d); return; }
+  T.iman = ppHabSuma(d, 'estrella');
+  T.rescate = ppHabSuma(d, 'rescate');
+  const lola = ppHabQuien(d, 'pista');   // el Chivatazo a 5 estrellas: una marca de más cuando ya no queda la del principio
+  T.marcas = lola ? { id: lola, n: PP_HAB.extra(ppHabUsos(d, 'pista')) } : null;
+}
+// después de cada toque tuyo: Buen comienzo y las marcas de más (Chivatazo en Niveles, Linterna en Pesadilla)
+function ppHabTrasToque(T) {
+  ppHabPrimerToque(T);
+  if (T.pista !== null) return;
+  if (T.habP) ppHabRemarcaLO(T); else ppHabRemarca(T);
+}
+// el Chivatazo a 5 estrellas: si ya no hay burbuja marcada, Lola marca otra (una vez por nivel)
+function ppHabRemarca(T) {
+  const m = T.marcas; if (!m || !m.n) return;
+  ppPista(T); if (T.pista === null) return;
+  m.n--; PP_FX.pista = 0.6; ppFxHabilidad(m.id); PP_ATAQUE_FX.luce(m.id); play('ppPista');
+}
+// Buen comienzo: con tu primer toque del nivel, salta y hace pop gratis en una de la solución
+function ppHabPrimerToque(T) {
+  if (T.habPrimero) return;
+  T.habPrimero = true;
+  ppHabEquipo(T.d).forEach((id, k) => { const n = ppFxDe(id).primero; if (n) ppSaltaSlime(id, k, n); });
+}
+// Al rescate: al quedarte sin toques, una vez por nivel, toques de más. true si los ha dado
+function ppHabRescata(T) {
+  const n = PP_HAB.rescate(T.rescate || 0, T.rescateUsado);
+  if (!n) return false;
+  T.rescateUsado = true; T.limite += n;
+  const id = ppHabQuien(T.d, 'rescate'); if (id) { ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); }
+  ppFlota(tr('¡Al rescate! +{n} toques', { n }), 270, 240, '#3a8ee6'); play('ppPremio');
+  return true;
+}
+// Racha a salvo: una vez al día (dos a las 5 estrellas; en hora local), perder un nivel no rompe la racha. true si la salva (y apunta
+// en SAVE el día y las veces)
+function ppHabSalvaRacha() {
+  const T = PP_P && PP_P.T;
+  if (!T || ppModoDeNivel(T.d) !== 'N') return false;
+  const r = PP_HAB.racha(ppHabUsos(T.d, 'racha'), SAVE.racha, SAVE.rachaSalva, PP_HAB.diaLocal(new Date()));
+  if (!r.salva) return false;
+  SAVE.rachaSalva = r.usado;
+  const id = ppHabQuien(T.d, 'racha'); if (id) { ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); }
+  ppFlota(tr('¡Victorias seguidas a salvo!'), 270, 275, '#ff8a2a');
+  return true;
+}
+// el Feriante: tickets de la Feria de más al ganar con 3 estrellas
+const ppHabTickets = T => PP_HAB.ticketsExtra(T.estrellas, ppHabSuma(T.d, 'ticket'));
+// al ganar: la Limpieza (monedas por cada toque que sobra) y, en un nivel con duelo, la Hucha de Duelos. Se suman al premio del nivel
+function ppHabAlGanar(T) {
+  const d = T.d, extra = ppHabSuma(d, 'dMonedas') + (T.nim ? 0 : PP_HAB.limpia(T.limite, T.toques, ppHabSuma(d, 'limpia')));
+  if (!extra) return;
+  SAVE.monedas += extra; T.premio.monedas += extra; ppGuarda();
+}
+
+;
+// Fans of Pop · HABILIDADES DE PESADILLA (aplicación; tarea #142, ADR 157, nodo n4): el equipo de Pesadilla ayuda UNA vez por nivel
+// (Linterna, Marcha atrás y Volteo, dos a las 5 estrellas: tarea #294).
+// Al empezar: Calma (pCalma, toques de margen), Toque fantasma (pGratis, el primer toque no cuenta) y Linterna (pPista, marca una de la
+// solución). Con botón en la barra de ayudas (#pp-ayudas, con la miniatura del compañero; desaparece al usarlo): Marcha atrás (pDeshaz,
+// deshace tu último toque: se guarda una foto del tablero antes de cada toque) y Volteo (pVolteo, das la vuelta a una sola burbuja).
+// (js/habilidades-niveles.js decide cuándo se llama). Las cuentas, en js/habilidades.js.
+'use strict';
+// al entrar en un nivel de Pesadilla: T.habP = { usados: { id: veces que ya ha ayudado }, foto } y las ayudas que actúan solas
+function ppHabEntraPesadilla(T, d) {
+  T.habP = { usados: {}, foto: null };
+  let y = 275;
+  for (const id of ppHabEquipo(d)) {
+    const fx = ppFxDe(id), txt = ppHabAlEmpezarLO(T, fx);
+    if (!txt) continue;
+    T.habP.usados[id] = 1; ppFxHabilidad(id); PP_ATAQUE_FX.luce(id);   // luce: su ataque hacia lo que toca, solo se ve (js/ataques-fx.js)
+    ppFlota(txt, 270, y, '#3a8ee6'); y += 35;
+  }
+}
+// lo que hace uno al empezar (y el texto que sale), o null si el suyo es de botón
+function ppHabAlEmpezarLO(T, fx) {
+  if (fx.pCalma) { T.limite += fx.pCalma; return tr('+{n} toques extra', { n: fx.pCalma }); }
+  if (fx.pGratis) { T.gratis += fx.pGratis; return tr('Tu primer toque no cuenta'); }
+  if (fx.pPista) { ppPista(T); return T.pista === null ? null : tr('Te marca una burbuja buena'); }
+  return null;
+}
+// las de «una vez» de Pesadilla, cuya cifra son sus veces por nivel (js/coleccion.js); ¿le queda alguna a este compañero?
+const PP_HAB_USOS_LO = Object.freeze(['pPista', 'pDeshaz', 'pVolteo']);
+const ppHabLeQueda = (T, id) => !!T.habP && PP_HAB.queda(PP_HAB.usosDe(ppFxDe(id), PP_HAB_USOS_LO), T.habP.usados[id]);
+// ¿queda alguien en el equipo con esta habilidad sin usar?
+const ppHabPorUsar = (T, k) => !!T.habP && ppHabEquipo(T.d).some(id => ppFxDe(id)[k] && ppHabLeQueda(T, id));
+// la Linterna a 5 estrellas: si ya no hay burbuja marcada, marca otra (lo llama ppHabTrasToque, js/habilidades-niveles.js)
+function ppHabRemarcaLO(T) {
+  const id = ppHabEquipo(T.d).find(c => ppFxDe(c).pPista && ppHabLeQueda(T, c)); if (!id) return;
+  ppPista(T); if (T.pista === null) return;
+  T.habP.usados[id]++; PP_FX.pista = 0.6; ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); play('ppPista');
+}
+// antes de cada toque del jugador: la foto para Marcha atrás y, si se está eligiendo burbuja para el Volteo, voltearla.
+// Con el martillo o la bomba no hay foto (Marcha atrás no deshace una ayuda pagada). true si el toque ya se ha usado aquí
+function ppHabAntesDeToque(T, i) {
+  if (!T.habP) return false;
+  if (ppHabPorUsar(T, 'pDeshaz')) T.habP.foto = PP_AYUDA.modo && !T.habModo ? null : PP_HAB.foto(T);
+  if (!T.habModo) return false;
+  ppHabVoltea(T, i);
+  return true;
+}
+/* ---------- los botones de la barra de ayudas ---------- */
+const PP_HAB_BOTON = Object.freeze({ pDeshaz: id => ppHabDeshazLO(id), pVolteo: id => ppHabEligeVolteo(id) });
+// uno por compañero con botón que aún no ha ayudado en este nivel (lo llama ppBarraAyudas, js/potenciadores.js)
+function ppHabBotones(barra, T) {
+  if (!T.habP || T.nim) return;
+  for (const id of ppHabEquipo(T.d)) {
+    const k = Object.keys(PP_HAB_BOTON).find(c => ppFxDe(id)[c]);
+    if (!k || !ppHabLeQueda(T, id)) continue;
+    const bt = document.createElement('button');
+    bt.type = 'button'; bt.className = 'pp-ayuda' + (T.habModo === id ? ' pp-activa' : '');
+    bt.appendChild(ppMiniatura('sl-' + id, 52));
+    const nombre = tr(PP_COMP.HAB[PP_COMP.INFO[id].hab].nombre);
+    bt.insertAdjacentHTML('beforeend', `<b>${tr('GRATIS')}</b><i>${nombre}</i>`);   // con su nombre debajo, como las ayudas (tarea #269)
+    bt.setAttribute('aria-label', nombre);
+    bt.onclick = () => { play('select'); PP_HAB_BOTON[k](id); };
+    barra.appendChild(bt);
+  }
+}
+// ¿se puede usar ahora una ayuda de botón? (no con el nivel acabado, parado sin toques o con la cortinilla)
+const ppHabLibre = T => !!T && !T.hecho && !T.parado && !ppCortActiva();
+// Marcha atrás: el tablero vuelve a la foto de antes de tu último toque
+function ppHabDeshazLO(id) {
+  const T = PP_P && PP_P.T; if (!ppHabLibre(T)) return;
+  const r = PP_HAB.vuelve(T.habP.foto);
+  if (!r.ok) { ppFlota(tr('Aún no hay nada que deshacer'), 270, 240, '#ff6ec7'); return; }
+  Object.assign(T, r.tablero, { habModo: null });
+  T.habP.usados[id] = (T.habP.usados[id] || 0) + 1; T.habP.foto = null;
+  PP_FX.celdas = {}; for (let i = 0; i < T.up.length; i++) if (T.mask[i]) PP_FX.celdas[i] = { t: 0, dir: T.up[i] ? 'sube' : 'pop', demora: 0 };
+  ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); ppFlota(tr('¡Deshecho!'), 270, 240, '#4fc964'); play('ppCura');
+  ppBarraAyudas();
+}
+// Volteo: el botón pone a elegir burbuja (otra pulsación, lo cancela); el siguiente toque la voltea
+function ppHabEligeVolteo(id) {
+  const T = PP_P && PP_P.T; if (!ppHabLibre(T)) return;
+  T.habModo = T.habModo === id ? null : id; PP_AYUDA.modo = null;
+  if (T.habModo) ppFlota(tr('Toca la burbuja a la que quieras dar la vuelta'), 270, 240, '#ff8a2a');
+  ppBarraAyudas();
+}
+function ppHabVoltea(T, i) {
+  const id = T.habModo, r = PP_HAB.voltea(T.up, T.mask, i, up => ppResuelveLO(T.n, T.mask, up));
+  if (!r.ok) { if (r.error === 'sin_solucion') ppFlota(tr('Esa no: así no se podría ganar'), 270, 240, '#ff6ec7'); return; }
+  T.habModo = null; T.habP.usados[id] = (T.habP.usados[id] || 0) + 1;
+  T.up = r.up; T.sol = r.sol; if (!r.sube) T.pops++;
+  T.hecho = ppResuelto(T);
+  if (T.pista !== null && !T.sol.has(T.pista)) T.pista = null;
+  const res = { pops: r.sube ? [] : [i], grietas: [], subes: r.sube ? [i] : [], castigo: 0, hecho: T.hecho, golpes: r.sube ? 0 : 1 };
+  ppMarcaDentro(true); ppFxHabilidad(id); PP_ATAQUE_FX.luce(id, 'tablero', i); ppFxToque(T, i, res); play('ppPremio');
+  ppTrasToque(T, i, res);
+  ppBarraAyudas();
+}
+
+;
+// Fans of Pop · HABILIDADES DE DUELOS (aplicación; tarea #142, ADR 157, nodo n5): lo que hace el equipo de Duelos SOLO contra la máquina
+// (los niveles con duelo de js/nimnivel.js y el duelo contra el CEO de js/duelo.js; js/pvp.js no llama a nada de aquí: contra gente el
+// duelo es limpio). Lupa (dPista, una pista gratis por duelo), Otra vez (dDeshaz, un deshacer gratis por duelo, en tu turno), Despiste
+// (dFallo, el rival se equivoca más), Saque (dSaque, eliges quién empieza), Pellizco (dQuita, quitas una burbuja antes de empezar) y
+// Hucha (dMonedas, monedas de más al ganar). A 5 estrellas (tarea #294): dos lupas, dos deshacer, dos burbujas quitadas y el Saque te
+// chiva con quién empiezas ganando. Las cuentas, en js/habilidades.js.
+'use strict';
+// el equipo de Duelos
+const ppHabDEquipo = () => ppEquipoDe('D');
+const ppHabDQuien = k => PP_HAB.conHab(ppHabDEquipo(), ppFxDe, k)[0] || null;
+const ppHabDTiene = k => ppHabDQuien(k) !== null;
+const ppHabDSuma = k => PP_HAB.suma(ppHabDEquipo(), ppFxDe, k);
+// las veces por duelo de una de «una vez» (1; 2 a las 5 estrellas)
+const ppHabDUsos = k => PP_HAB.usos(ppHabDEquipo(), ppFxDe, k);
+// Otra vez: ¿queda algún deshacer gratis en este duelo? (N: el estado del duelo del nivel, T.nim; N.deshacesGratis, los gastados)
+const ppHabDDeshazGratis = N => PP_HAB.queda(ppHabDUsos('dDeshaz'), N.deshacesGratis);
+// Despiste: la probabilidad de fallo del rival con lo que suma el equipo
+const ppHabDFallo = base => PP_HAB.fallo(base, ppHabDSuma('dFallo'));
+// Hucha: las monedas de más al ganar al CEO (los niveles con duelo las suman a su premio: ppHabAlGanar). Devuelve cuántas
+function ppHabDMonedas() {
+  const n = ppHabDSuma('dMonedas');
+  if (n) { SAVE.monedas += n; ppFxHabilidad(ppHabDQuien('dMonedas')); PP_ATAQUE_FX.luce(ppHabDQuien('dMonedas')); }   // luce: solo se ve (js/ataques-fx.js)
+  return n;
+}
+/* ---------- antes del primer turno: Pellizco y Saque ---------- */
+// ¿hay algo que hacer antes del primer turno?
+const ppHabDPrevia = () => ppHabDTiene('dQuita') || ppHabDTiene('dSaque');
+// los pasos de antes del primer turno. `p`: { T, natural() → 'yo' | 'rival' (quién empezaría sin Saque), empieza(quien) };
+// p.quitadas: las burbujas que ya ha quitado el Pellizco; p.sinQuitar: se ha saltado
+const ppHabDQuitaMas = p => !p.sinQuitar && PP_HAB.queda(ppHabDUsos('dQuita'), p.quitadas) && PP_HAB.puedeQuitar(p.T.up, p.T.mask);
+function ppHabDPreviaSigue(p) {
+  if (ppHabDQuitaMas(p)) { ppHabDVentanaQuita(p); return; }
+  if (ppHabDTiene('dSaque')) { ppHabDVentanaSaque(p); return; }
+  p.empieza(p.natural());
+}
+function ppHabDVentanaQuita(p) {
+  const id = ppHabDQuien('dQuita');
+  const t = ppAbre(`<h2>${tr(PP_COMP.HAB.quita.nombre)}</h2><p class="pp-sub">${tr('{n} puede quitar una burbuja del tablero antes de empezar.', { n: tr(ppSlimeDe(id).nombre) })}</p>`);
+  t.appendChild(ppBoton(tr('ELEGIR BURBUJA'), 'pp-btn', () => { ppCierra(); p.eligiendo = id; ppFlota(tr('Toca la burbuja que quieras quitar'), 270, 240, '#ff8a2a'); }));
+  t.appendChild(ppBoton(tr('Saltar'), 'pp-btn2 pp-azul', () => { ppCierra(); p.sinQuitar = true; ppHabDPreviaSigue(p); }));
+}
+function ppHabDVentanaSaque(p) {
+  const id = ppHabDQuien('dSaque');
+  const t = ppAbre(`<h2>${tr(PP_COMP.HAB.salida.nombre)}</h2><p class="pp-sub">${tr('{n} te deja elegir quién empieza el duelo.', { n: tr(ppSlimeDe(id).nombre) })}</p>${ppHabDChivaSaque(p)}`);
+  const elige = quien => () => { ppCierra(); ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); p.empieza(quien); };
+  t.appendChild(ppBoton(tr('EMPIEZO YO'), 'pp-btn', elige('yo')));
+  t.appendChild(ppBoton(tr('EMPIEZA EL RIVAL'), 'pp-btn2 pp-azul', elige('rival')));
+}
+// el Saque a 5 estrellas: con quién empiezas ganando (Nim: gana quien mueve si ppNimGana); sin estrellas de más, nada
+function ppHabDChivaSaque(p) {
+  if (!PP_HAB.extra(ppHabDUsos('dSaque'))) return '';
+  return `<p class="pp-sub">${ppNimGanaT(p.T) ? tr('Truco: si empiezas tú, vas ganando.') : tr('Truco: si empieza el rival, vas ganando.')}</p>`;
+}
+// el toque que quita la burbuja del Pellizco (`estado`: T.nim o PP_DUELO). true si el toque era para eso
+function ppHabDQuitaToque(estado, i) {
+  const p = estado && estado.previa; if (!p || !p.eligiendo) return false;
+  const T = p.T, r = PP_HAB.quita(T.up, T.mask, i);
+  if (!r.ok) return true;
+  T.up = r.up;
+  ppFxToque(T, i, { pops: [i], grietas: [], subes: [], hecho: false }); ppFxHabilidad(p.eligiendo); PP_ATAQUE_FX.luce(p.eligiendo, 'tablero', i); play('ppSalto');
+  p.eligiendo = null; p.quitadas = (p.quitadas || 0) + 1;
+  ppHabDPreviaSigue(p);
+  return true;
+}
+// en un nivel con duelo (lo llama ppEmpiezaNivel cuando T.nim.turno es 'espera', puesto por ppNimEmpieza)
+function ppHabNimPrevia(T) {
+  T.nim.previa = { T, natural: () => (ppNimGanaT(T) ? 'yo' : 'rival'), empieza: quien => ppHabNimTurno(T, quien) };
+  ppHabDPreviaSigue(T.nim.previa);
+}
+function ppHabNimTurno(T, quien) {
+  const N = T.nim; N.previa = null;
+  if (!PP_P || PP_P.T !== T || N.fin) return;
+  N.turno = quien;
+  if (quien === 'rival') setTimeout(() => ppNimRival(T), 700); else ppNimFoto(T);
+  ppNimBoton(); ppBarraAyudas();
+}
+// en el duelo contra el CEO (lo llama ppDueloEmpieza): sin Saque, empieza quien tocó al azar
+function ppHabCeoPrevia(D) {
+  const azar = D.turno; D.turno = 'espera'; ppDueloBoton();
+  D.previa = { T: D.T, natural: () => (azar === 'ceo' ? 'rival' : 'yo'), empieza: quien => ppHabCeoTurno(D, quien) };
+  ppHabDPreviaSigue(D.previa);
+}
+function ppHabCeoTurno(D, quien) {
+  D.previa = null;
+  if (PP_DUELO !== D || D.fin) return;
+  D.turno = quien === 'rival' ? 'ceo' : 'yo'; ppDueloBoton();
+  if (D.turno === 'ceo') setTimeout(ppTurnoCeo, 1100);
+}
+
+;
+// Fans of Pop · NIVELES DUELO (Daniel, 30-10-2026: el pop-it en solitario le parecía demasiado fácil y eligió la mezcla): los
+// niveles difíciles y los jefes del camino son un duelo Nim contra el rival del mundo (PP_RIVALES y ppNivelNim en niveles.js),
+// sobre la forma de tablero del nivel. Por turnos, cada uno revienta las que quiera de UNA fila y pulsa ¡LISTO!; pierde quien
+// revienta la última. Empieza quien tiene la posición ganadora (siempre tú, o el rival primero si la de salida es perdedora),
+// así que con juego perfecto siempre se puede ganar. El rival juega perfecto (ppNimJugada de duelo.js) salvo cuando se
+// despista (`fallo`). Estrellas: 3 sin errores, 2 con uno, 1 con más (un error = dejarle al rival una posición ganadora).
+// Perder cuesta un corazón, como quedarse sin toques. Los amigos de siempre no actúan en los duelos; el
+// equipo de Duelos sí (js/habilidades-duelo.js).
+'use strict';
+// ¿gana quien mueve ahora? (Nim «pierde quien coge la última»): si todas las filas tienen 0 o 1, gana con un número par de filas;
+// si no, gana si el XOR de las filas no es 0
+function ppNimGana(filas) {
+  const v = filas.filter(h => h > 0);
+  if (!v.length) return true;
+  if (!v.some(h => h > 1)) return v.length % 2 === 0;
+  return v.reduce((a, h) => a ^ h, 0) !== 0;
+}
+function ppNimEmpieza(T) {
+  const d = T.d;
+  T.nim = { rival: d.nim.rival, fallo: ppHabDFallo(d.nim.fallo), turno: 'yo', fila: null, esta: [], errores: 0, fin: null, fotos: [], pistaNim: null };
+  ppDcEmpieza(T);   // con el flag 'duelos-cruz': su regla, su motor y la barra de estrellas (js/duelo-cruz.js)
+  if (ppHabDPrevia()) T.nim.turno = 'espera';   // Pellizco y Saque del equipo de Duelos, al empezar el nivel (ppEmpiezaNivel, js/habilidades-duelo.js)
+  else if (!ppNimGanaT(T)) { T.nim.turno = 'rival'; setTimeout(() => ppNimRival(T), 1300); }
+  else ppNimFoto(T);   // la foto de cada turno tuyo, para DESHACER (js/potenciadores.js)
+  ppNimBoton();
+}
+function ppNimToque(i) {
+  const T = PP_P.T, N = T.nim;
+  if (ppHabDQuitaToque(N, i)) return;   // el Pellizco antes del primer turno (js/habilidades-duelo.js)
+  if (N.fin || N.turno !== 'yo' || i < 0 || !T.mask[i] || !T.up[i]) return;
+  if (N.regla === 'tramo') { ppDcArrastraEmpieza(T, i); return; }   // el jefe del mundo: se desliza (js/duelo-cruz.js)
+  const fila = Math.floor(i / T.n);
+  if (N.motor ? !ppDcPuede(T, i) : N.fila !== null && fila !== N.fila) { ppFlota(N.motor ? ppDcAvisoRegla(N) : tr('¡Solo en la misma fila!'), 270, 240, '#ff6ec7'); play('ppDano'); return; }
+  if (!N.esta.length) { N.antes = ppNimGanaT(T); N.inicio = Array.from(T.up); }   // ¿empezabas tu turno ganando? y el tablero de entonces
+  N.fila = fila; N.esta.push(i); ppMarcaDentro(true); ppLolaToque();
+  T.up[i] = 0; T.pops++;
+  ppFxToque(T, i, { pops: [i], grietas: [], subes: [], hecho: false });
+  if (ppFilasDuelo(T).every(v => v === 0)) { ppNimFin(T, false); return; }   // has reventado la última
+  ppNimBoton();
+}
+function ppNimListo() {
+  const T = PP_P && PP_P.T, N = T && T.nim; if (!N || N.fin || N.turno !== 'yo' || !N.esta.length) return;
+  // un error: empezabas ganando y le dejas al rival una posición en la que gana él
+  if (N.antes && ppNimGanaT(T)) { N.errores++; ppDcError(N); if (N.errores === 1) ppFlota(tr('Hmm… eso le viene bien'), 270, 240, '#ff8a2a'); }
+  N.turno = 'rival'; N.fila = null; N.esta = []; N.inicio = null; N.pistaNim = null; ppNimBoton(); ppBarraAyudas();
+  setTimeout(() => ppNimRival(T), 700);
+}
+function ppNimRival(T) {
+  if (!PP_P || PP_P.T !== T || T.nim.fin || PP_PANT.actual !== 'sala') return;
+  if (ppCortActiva()) { setTimeout(() => ppNimRival(T), 120); return; }   // la cortinilla del jefe: el primer turno sale nada más acabar
+  if (PP_PANT.pausa || !$pp('#pp-modal').hidden) { setTimeout(() => ppNimRival(T), 500); return; }
+  const N = T.nim, sitios = N.motor ? ppDcRivalCeldas(T) : ppNimRivalFila(T), cuantas = sitios.length;
+  N.fila = Math.floor(sitios[0] / T.n); N.rivalEsta = sitios; PP_FX.brilla.rival = 1;
+  // si abre él la partida (aún no ha reventado nada nadie), lo dice en grande y va más despacio: si no, al leer «Tu turno» ya
+  // faltaban burbujas y parecía que las habías reventado tú (tarea #180)
+  const abre = !T.pops, r = abre ? PP_CFG.rivalNim.abre : PP_CFG.rivalNim.normal;
+  if (abre) ppFlota(tr('¡Empieza {n}!', { n: tr(ppSlimeDe(N.rival).nombre) }), 270, 240, '#ff8a2a');
+  sitios.slice(0, cuantas).forEach((i, k) => setTimeout(() => ppNimRivalPop(T, i, k === cuantas - 1), r.espera + r.paso * k));
+}
+// la jugada del rival de siempre (flag cerrado): unas cuantas de una fila, perfecta salvo cuando se despista (`fallo`)
+function ppNimRivalFila(T) {
+  const [fila, cuantas] = ppNimJugada(ppFilasDuelo(T), T.nim.fallo);
+  const sitios = []; for (let x = 0; x < T.n; x++) { const i = fila * T.n + x; if (T.mask[i] && T.up[i]) sitios.push(i); }
+  return sitios.sort(() => Math.random() - 0.5).slice(0, cuantas);
+}
+// una burbuja del rival; tras la última de su jugada, te toca
+function ppNimRivalPop(T, i, ultima) {
+  const N = T.nim;
+  if (!PP_P || PP_P.T !== T || N.fin) return;
+  T.up[i] = 0; T.pops++;
+  ppFxToque(T, i, { pops: [i], grietas: [], subes: [], hecho: false });
+  if (ppFilasDuelo(T).every(v => v === 0)) { ppNimFin(T, true); return; }   // el rival ha reventado la última: ganas
+  if (ultima) setTimeout(() => { if (PP_P && PP_P.T === T && !N.fin) { N.turno = 'yo'; N.fila = null; N.rivalEsta = null; ppNimFoto(T); ppNimBoton(); ppBarraAyudas(); } }, 500);
+}
+function ppNimFin(T, gano, soloVentana = false) {
+  const N = T.nim;
+  if (T.d.esc) { ppEscDueloFin(T, gano); return; }   // el duelo por un compañero escondido acaba a su manera (js/escondidos-duelo.js)
+  if (!soloVentana) {
+    N.fin = gano ? 'gana' : 'pierde'; N.pistaNim = null; ppNimBoton(); ppBarraAyudas();
+    ppMarcaDentro(false);
+    if (gano) { SAVE.dueloNivel = (SAVE.dueloNivel || 0) + 1; ppGuarda(); T.hecho = true; T.toques = 0; PP_P.salas++; setTimeout(() => { if (PP_P && PP_P.T === T) ppSalaHecha(); }, 900); return; }
+    T.hecho = true;
+    ppPierdeVida(); ppApuntaFallo(T.d); play('ppDano'); ppVibra([30, 40, 30]); ppFxDano(); ppGuardaCamino();
+  }
+  setTimeout(() => {
+    if (!PP_P || PP_P.T !== T || N.fin !== 'pierde') return;
+    const t = ppAbre(`<h2>${tr('¡{n} te ha ganado!', { n: tr(PP_SLIMES[N.rival].nombre) })}</h2><p class="pp-sub">${ppInfinitas() ? `${tr('Te ha tocado la última burbuja.')} ${PP_INFINITAS.frase()}` : tr('Te ha tocado la última burbuja. Pierdes un corazón; te quedan {n}.', { n: ppVidas() })}</p>`);
+    // como el +5 movimientos de Candy Crush: deshacer tu última jugada y recuperar el corazón
+    const n = ppTengo('deshacer'), b = ppBoton('', 'pp-btn', () => ppNimDeshacer(true));
+    b.innerHTML = `${tr('DESHACER Y SEGUIR')} · ${n ? tr('tienes {n}', { n }) : ppPerlasPrecioHtml(PP_CFG.ayudas.deshacer.perlas, 26)}`;
+    t.appendChild(b);
+    t.appendChild(ppBoton(tr('¡OTRA VEZ!'), 'pp-btn2 pp-verde', ppOtraVez));
+    ppBotonSaltarJefe(t, T.d);   // atascado en el jefe: abrir el mundo siguiente con perlas (tarea #95, js/saltar-jefe-juego.js)
+    t.appendChild(ppBoton(tr('Al camino'), 'pp-btn2 pp-azul', ppAlCamino));
+  }, soloVentana ? 0 : 900);
+}
+// el botón ¡LISTO!: solo en tu turno y con algo reventado
+// ¡LISTO!: solo en tu turno y con algo reventado; en el duelo del camino va en la fila de las ayudas (tarea 343, css/ayudas.css)
+function ppNimBoton() {
+  const T = PP_P && PP_P.T, N = T && T.nim, b = $pp('#pp-listo'); if (!b) return;
+  b.classList.toggle('pp-en-fila', !!N);
+  b.hidden = !(N && !N.fin && N.turno === 'yo' && N.esta.length && PP_PANT.actual === 'sala');
+}
+/* ---------- dibujo ---------- */
+// arriba: los corazones y el monedero (los pinta el marcador), el rival con su nombre, las estrellas, el título, de quién es el turno
+// y la regla en dos líneas. Todo grande (tarea #129); lo que no cabe en su sitio encoge.
+function ppMarcadorNim(c, T, t) {
+  const N = T.nim, br = PP_FX.brilla.rival || 0, rival = tr(ppSlimeDe(N.rival).nombre);
+  ppSlimeRepuestoOImagen(c, N.rival, 400, 58 - br * 12, 36, t, 1);   // a la izquierda del botón de pausa
+  ppTextoCabe(c, rival, 400, 106, 24, 130, '#fff', '#3a3a6a');
+  if (N.barra) ppDcPintaBarra(c, N.barra, 240, 86);   // los duelos nuevos: la barra que se vacía en tu turno (js/duelo-cruz-pinta.js)
+  else for (let k = 0; k < 3; k++) ppEstrella(c, 262 + k * 34, 86, 30, k < ppEstrellas(T));   // entre el monedero y el rival
+  ppTextoCabe(c, T.titulo || '', 145, 134, 34, 230, '#ffd64a', '#7a4a8a');
+  const txt = N.fin ? (N.fin === 'gana' ? tr('¡Ganas!') : tr('¡Gana {n}!', { n: rival })) : N.turno === 'yo' ? tr('Tu turno') : tr('Piensa {n}…', { n: rival });
+  ppTextoCabe(c, txt, 395, 136, 36, 220, N.turno === 'yo' ? '#ffd64a' : '#fff', '#c43a84');
+  ppReglaDuelo(c, 163, 30, '#7a4a8a', '#fff', N.regla);
+}
+// la regla del duelo en dos líneas (tarea #129): arriba en el camino, debajo del tablero en el duelo de la portada
+function ppReglaDuelo(c, y, tam, col, borde, regla = 'filas') {
+  ppTextoCabe(c, tr(PP_DC_REGLA[regla] || PP_DC_REGLA.filas), 270, y, tam, 480, col, borde);
+  ppTextoCabe(c, tr('¡Pierde quien haga pop en la última!'), 270, y + Math.round(tam * 0.86), tam, 480, col, borde);
+}
+// la fila en la que se está jugando, marcada
+function ppPintaFilaNim(c, T, t) {
+  const N = T.nim, g = ppGeom(T.n);
+  // la pista de Lola: aros que laten en las burbujas que hay que reventar
+  if (N.pistaNim) for (const i of N.pistaNim) {
+    if (!T.up[i]) continue;
+    const [x, y] = ppCentro(g, i);
+    c.save(); c.lineWidth = 6; c.strokeStyle = '#3a8ee6'; c.globalAlpha = 0.55 + Math.sin(t * 7) * 0.35;
+    c.beginPath(); c.arc(x, y, g.celda * (0.46 + Math.sin(t * 7) * 0.03), 0, Math.PI * 2); c.stroke(); c.restore();
+  }
+  if (N.motor && N.regla !== 'filas') { ppDcPintaLinea(c, T, t); return; }   // fila, columna o tramo (js/duelo-cruz-pinta.js)
+  if (N.fila === null || N.fin) return;
+  c.save(); c.lineWidth = 6; c.strokeStyle = N.turno === 'yo' ? '#ffd64a' : '#8a8aa8'; c.globalAlpha = 0.6 + Math.sin(t * 6) * 0.3;
+  c.beginPath(); c.roundRect(g.x - 6, g.y + N.fila * g.celda + 2, g.lado + 12, g.celda - 4, g.celda / 2); c.stroke(); c.restore();
+}
+
+;
+// Fans of Pop · DUELOS NUEVOS (aplicación; tarea 486, ADR 266): la escalera de reglas de los duelos contra la máquina, tras el flag
+// 'duelos-cruz'. El difícil de cada mundo sigue por filas; el jefe de cada mundo juega fila o columna deslizando por burbujas seguidas
+// ('tramo'); el jefe final de región, fila o columna tocando las que quieras ('cruz'). Los jefes van en tableros de hasta 16 burbujas
+// para que el rival, la Pista y el Deshacer sigan siendo exactos. El rival ya no falla al azar: ve más o menos jugadas (su `vista`).
+// Las estrellas van en una barra que se vacía solo en tu turno; un error le quita un trozo; ganando nunca bajas de 1.
+// Las reglas, puras: js/duelo-reglas.js, js/duelo-estrellas.js y js/duelo-escalera.js. Las cifras: js/ajustes-duelos.js.
+// La parte del generador de niveles (regla, tablero y vista de cada duelo) está en js/duelo-nivel.js.
+// Con el flag cerrado nada de esto se usa: d.nim no lleva `regla` y nimnivel.js sigue como siempre.
+'use strict';
+/* ---------- empezar ---------- */
+// lo nuevo del estado del duelo (T.nim): su motor de reglas y la barra de estrellas. Sin regla (flag cerrado o duelo de un escondido), nada
+function ppDcEmpieza(T) {
+  const N = T.nim, regla = T.d.nim.regla; if (!regla) return;
+  let burbujas = 0; for (let i = 0; i < T.mask.length; i++) if (T.mask[i] && T.up[i]) burbujas++;
+  const cfg = PP_CFG.dueloCruz;
+  N.regla = regla; N.vista = T.d.nim.vista; N.motor = PP_DUELO_REGLAS.crea(regla, T.n, T.mask);
+  N.barra = PP_DUELO_ESTRELLAS.crea({ seg: PP_DUELO_ESTRELLAS.segPorEstrella(burbujas, cfg.barra), trozo: cfg.trozo });
+  N.inicio = null; N.arrastre = null;
+}
+// ¿gana quien mueve? Con el motor nuevo si lo hay; si no (flag cerrado, duelo del CEO de la portada), la cuenta del Nim por filas
+const ppNimGanaT = T => (T.nim && T.nim.motor ? T.nim.motor.gana(T.up) : ppNimGana(ppFilasDuelo(T)));
+/* ---------- tu turno: tocar (filas y cruz) ---------- */
+// ¿puede la burbuja i sumarse a lo que llevas reventado este turno? (N.inicio: el tablero al empezar tu turno)
+function ppDcPuede(T, i) {
+  const N = T.nim;
+  return N.motor.encamino(N.inicio || T.up, [...N.esta, i]);
+}
+const ppDcAvisoRegla = N => (N.regla === 'filas' ? tr('¡Solo en la misma fila!') : tr('¡Solo en la misma fila o columna!'));
+/* ---------- tu turno: deslizar (tramo) ---------- */
+// las celdas en línea recta de a hasta b (misma fila o columna), o null
+function ppDcSegmento(n, a, b) {
+  const [ax, ay, bx, by] = [a % n, Math.floor(a / n), b % n, Math.floor(b / n)];
+  if (ax !== bx && ay !== by) return null;
+  const paso = ax === bx ? n : 1, k = Math.abs(b - a) / paso, dir = b >= a ? 1 : -1, s = [];
+  for (let j = 0; j <= k; j++) s.push(a + dir * paso * j);
+  return s.sort((x, y) => x - y);
+}
+// el dedo baja en la burbuja i: empieza el tramo
+function ppDcArrastraEmpieza(T, i) {
+  const N = T.nim;
+  if (!N.motor.legal(T.up, [i])) return;
+  N.arrastre = { desde: i, celdas: [i] }; ppMarcaDentro(true); ppLolaToque(); play('select');
+}
+// el dedo pasa por la celda i: el tramo va de la primera a esta si es legal (si no, se queda como estaba)
+function ppDcArrastra(T, i) {
+  const N = T.nim, a = N && N.arrastre; if (!a || i < 0 || N.turno !== 'yo' || N.fin) return;
+  const s = ppDcSegmento(T.n, a.desde, i);
+  if (s && s.length !== a.celdas.length && N.motor.legal(T.up, s)) { a.celdas = s; play('select'); }
+}
+// el dedo se levanta: se revientan las del tramo y le toca al rival
+function ppDcSuelta(T) {
+  const N = T.nim, a = N && N.arrastre; if (!a) return;
+  N.arrastre = null;
+  if (N.turno !== 'yo' || N.fin || !N.motor.legal(T.up, a.celdas)) return;
+  N.antes = N.motor.gana(T.up);
+  for (const i of a.celdas) { T.up[i] = 0; T.pops++; N.esta.push(i); }
+  ppFxToque(T, a.celdas[0], { pops: a.celdas, grietas: [], subes: [], hecho: false });
+  if (ppFilasDuelo(T).every(v => v === 0)) { ppNimFin(T, false); return; }   // has reventado la última
+  ppNimListo();
+}
+// el gesto se ha cancelado: el tramo a medias se descarta sin reventar nada
+function ppDcCancela(T) { T.nim.arrastre = null; }
+/* ---------- el rival ---------- */
+// las burbujas que revienta el rival: ve `vista` medias jugadas; con el Despiste del equipo, a veces solo ve la siguiente
+function ppDcRivalCeldas(T) {
+  const N = T.nim, despiste = Math.random() < ppHabDFallo(0);
+  return N.motor.elige(T.up, despiste ? 1 : N.vista, Math.random);
+}
+/* ---------- la barra de estrellas ---------- */
+// corre solo en tu turno: parada en el del rival, con la cortinilla, la pausa, una ventana o Lola hablando (lo llama el bucle, js/principal.js)
+function ppDcReloj(T, dt) {
+  const N = T && T.nim; if (!N || !N.barra || N.fin || N.turno !== 'yo' || N.previa) return;
+  if (PP_PANT.pausa || !$pp('#pp-modal').hidden || ppCortActiva() || PP_LOLA.actual) return;
+  N.barra = PP_DUELO_ESTRELLAS.avanza(N.barra, dt);
+}
+function ppDcError(N) { if (N.barra) N.barra = PP_DUELO_ESTRELLAS.error(N.barra); }
+/* ---------- ayudas ---------- */
+// Pista con el motor: la jugada que gana desde aquí (o, a mitad de turno, lo que falta de ella). Devuelve las celdas, [] si ya está, o null
+function ppDcPistaCeldas(T) {
+  const N = T.nim;
+  if (!N.esta.length) return N.motor.ganadora(T.up);
+  return N.motor.ganadoraCon(N.inicio, N.esta);
+}
+// Deshacer tras perder: la última foto tuya desde la que aún se gana
+function ppDcVuelta(T) {
+  const fotos = T.nim.fotos || [];
+  for (let k = fotos.length - 1; k >= 0; k--) if (T.nim.motor.gana(fotos[k].up)) return k;
+  return fotos.length - 1;
+}
+// Lola marca con aros la jugada que gana desde aquí y lo dice (sin cobrar); false si no hay ninguna
+function ppDcMarcaGanadora(T) {
+  const N = T.nim, j = N.motor.ganadora(T.up);
+  if (!j) return false;
+  ppDcLolaMarca(N, j, N.regla === 'tramo' ? tr('Lola: «Desliza por estas»') : tr('Lola: «Haz pop en estas»'));
+  return true;
+}
+function ppDcLolaMarca(N, celdas, frase) {
+  N.pistaNim = celdas; ppFxHabilidad('lola'); PP_ATAQUE_FX.luce('lola', 'pista'); play('ppPista');
+  ppFlota(frase, 270, 240, '#3a8ee6');
+}
+// la Pista (cobra solo si dice algo útil): la jugada entera, lo que falta de ella, que ya está, o que así ya no se gana
+function ppDcPista(T) {
+  const N = T.nim, celdas = ppDcPistaCeldas(T);
+  if (!celdas) {
+    ppFlota(N.esta.length ? tr('Lola: «Con estas ya no se puede ganar. Prueba Deshacer.»') : tr('Lola: «Ahora no hay jugada segura… ¡a ver si se equivoca!»'), 270, 240, '#ff8a2a');
+    return;
+  }
+  if (!ppPagaPista(N)) return;
+  if (!celdas.length) ppDcLolaMarca(N, [], tr('Lola: «¡Así está perfecto! Pulsa ¡LISTO!»'));
+  else if (N.esta.length) ppDcLolaMarca(N, celdas, tr('Lola: «Haz pop en estas también»'));
+  else ppDcMarcaGanadora(T);
+  ppBarraAyudas();
+}
+
+;
+// Fans of Pop · DUELOS NUEVOS (dibujo; tarea 486, ADR 266): la línea en juego (fila, columna o tramo que llevas, la cruz de la primera
+// burbuja en 'cruz' y la jugada del rival) y la barra de 3 estrellas de arriba, que se vacía en tu turno. La lógica, en js/duelo-cruz.js.
+'use strict';
+// una cápsula alrededor de unas celdas que están en la misma fila o columna
+function ppDcCapsula(c, g, celdas, color, t) {
+  const xs = celdas.map(i => i % g.n), ys = celdas.map(i => Math.floor(i / g.n));
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  c.save(); c.lineWidth = 6; c.strokeStyle = color; c.globalAlpha = 0.6 + Math.sin(t * 6) * 0.3;
+  c.beginPath(); c.roundRect(g.x + x0 * g.celda + 2, g.y + y0 * g.celda + 2, (x1 - x0 + 1) * g.celda - 4, (y1 - y0 + 1) * g.celda - 4, g.celda / 2); c.stroke(); c.restore();
+}
+// todas las celdas de la forma en la fila y en la columna de i (la cruz de la primera burbuja en 'cruz')
+function ppDcCruzDe(T, i) {
+  const x = i % T.n, y = Math.floor(i / T.n), fila = [], col = [];
+  for (let k = 0; k < T.n; k++) { fila.push(y * T.n + k); col.push(k * T.n + x); }
+  return [fila, col];
+}
+// el tramo que vas deslizando: la cápsula y un velo dorado sobre cada burbuja que se va a reventar al soltar
+function ppDcPintaTramo(c, g, celdas, t) {
+  c.save(); c.fillStyle = 'rgba(255,214,74,0.45)'; c.strokeStyle = '#ffd64a'; c.lineWidth = 5;
+  for (const i of celdas) { const [x, y] = ppCentro(g, i); c.beginPath(); c.arc(x, y, g.celda * 0.42, 0, Math.PI * 2); c.fill(); c.stroke(); }
+  c.restore();
+  ppDcCapsula(c, g, celdas, '#ffd64a', t);
+}
+// lo que se marca en el tablero de un duelo nuevo (lo llama ppPintaFilaNim, js/nimnivel.js)
+function ppDcPintaLinea(c, T, t) {
+  const N = T.nim, g = ppGeom(T.n), oro = '#ffd64a';
+  if (N.fin) return;
+  if (N.turno !== 'yo') { if (N.rivalEsta && N.rivalEsta.length) ppDcCapsula(c, g, N.rivalEsta, '#8a8aa8', t); return; }
+  if (N.arrastre) { ppDcPintaTramo(c, g, N.arrastre.celdas, t); return; }
+  if (!N.esta.length) return;
+  if (N.esta.length === 1 && N.regla === 'cruz') { for (const l of ppDcCruzDe(T, N.esta[0])) ppDcCapsula(c, g, l, oro, t); return; }
+  ppDcCapsula(c, g, N.esta, oro, t);
+}
+// la barra de estrellas: las 3 estrellas y, debajo, una cápsula que se vacía de derecha a izquierda (la primera estrella no se apaga nunca)
+function ppDcPintaBarra(c, barra, x, y) {
+  const v = PP_DUELO_ESTRELLAS.valor(barra), w = 112, h = 14, top = y + 18;
+  c.save();
+  c.fillStyle = 'rgba(110,30,70,0.45)'; c.beginPath(); c.roundRect(x, top, w, h, h / 2); c.fill();
+  c.fillStyle = v > 2 ? '#ffd64a' : v > 1 ? '#ff8a2a' : '#ff6eb5';
+  c.beginPath(); c.roundRect(x, top, Math.max(h, w * v / 3), h, h / 2); c.fill();
+  c.lineWidth = 3; c.strokeStyle = '#fff'; c.beginPath(); c.roundRect(x, top, w, h, h / 2); c.stroke();
+  c.restore();
+  for (let k = 0; k < 3; k++) ppEstrella(c, x + w * (k + 0.5) / 3, y - 4, 30, v > k);
+}
+// la primera línea de la regla del duelo según su tipo (la segunda, «pierde quien haga pop en la última», es la de siempre: ppReglaDuelo)
+const PP_DC_REGLA = Object.freeze({ filas: 'Una sola fila por turno', tramo: 'Burbujas seguidas, en fila o en columna', cruz: 'Las que quieras, de una fila o columna' });
+
+;
+// Fans of Pop · CHISPAS (tarea #110, «vida al hacer pop»): las cuentas de las chispas de cada pop, del botecito de la bandeja y
+// del confeti de fin de nivel. Dominio puro: sin pantalla, sin reloj y sin azar suelto (el azar entra por parámetro, una función
+// que da un número de 0 a 1). Devuelve partículas con la misma forma que las de PP_FX.parts (js/efectos.js), que las mueve y pinta.
+'use strict';
+const PP_CHISPAS = (() => {
+  // pastel: blanco, amarillo, rosa, azul cielo y verde menta (nada de gris ni lila)
+  const COLORES = Object.freeze(['#ffffff', '#fff3a0', '#ffb3d9', '#9fdcff', '#a8f0c6']);
+  const VIDA = 0.45, TOPE = 400, BOTE_DUR = 0.18, BOTE_PX = 5, VUELTA = Math.PI * 2;
+  const entre = (azar, a, b) => a + azar() * (b - a);
+
+  // las chispas de UN pop: de 6 a 8, repartidas en círculo desde el centro de la burbuja, sin gravedad
+  function chispas(cx, cy, azar) {
+    const n = 6 + Math.min(2, Math.floor(azar() * 3)), giro = azar() * VUELTA, res = [];
+    for (let k = 0; k < n; k++) {
+      const a = giro + k * VUELTA / n, v = entre(azar, 150, 230);
+      res.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: entre(azar, 2.5, 4.5), t: 0, vida: VIDA, g: 0, col: COLORES[k % COLORES.length] });
+    }
+    return res;
+  }
+
+  // el confeti de fin de nivel: de 60 a 80 papelitos que caen despacio desde encima de la pantalla, a lo ancho
+  function confeti(ancho, azar) {
+    const n = 60 + Math.min(20, Math.floor(azar() * 21)), res = [];
+    for (let k = 0; k < n; k++) {
+      res.push({ x: entre(azar, 0, ancho), y: entre(azar, -160, -10), vx: entre(azar, -60, 60), vy: entre(azar, 120, 320), r: entre(azar, 4, 8), t: 0, vida: entre(azar, 1.6, 2.6), g: 260, col: COLORES[k % COLORES.length] });
+    }
+    return res;
+  }
+
+  // el botecito de la bandeja: cuántos píxeles de diseño baja el tablero a los t segundos del toque (baja y vuelve; fuera de tiempo, 0)
+  function bote(t) {
+    if (!(t >= 0) || t >= BOTE_DUR) return 0;
+    return BOTE_PX * Math.sin(t / BOTE_DUR * Math.PI);
+  }
+
+  // el tope de partículas vivas: si hay más, se quedan las más nuevas (las últimas de la lista)
+  function recorta(parts, tope = TOPE) {
+    return parts.length > tope ? parts.slice(parts.length - tope) : parts;
+  }
+
+  return Object.freeze({ COLORES, VIDA, TOPE, BOTE_DUR, BOTE_PX, chispas, confeti, bote, recorta });
+})();
+
+;
+// Fans of Pop · ATAQUES DE LOS COMPAÑEROS, el dibujo por código de las 44 piezas de las cositas (tarea #160, ADR 197; revisión
+// del 21-11-2026: «cada compañero tiene un ataque diferente»). Copia el estilo cozy del boceto aprobado: solo relleno pastel y un
+// brillo blanco, NUNCA contorno. Así cada compañero se distingue ya, sin esperar a los dibujos de Yoshi (img-liso/fx-<pieza>.png),
+// que lo sustituyen cuando llegan. Cada pieza construye sus formas en un lienzo centrado (tamaño s) y llama a pinta(color, linea)
+// para rellenarlas (linea: el trazo ES la forma, en pastel). Además: los colores y trazos que comparten los estilos (rgb, mezcla,
+// rutas de estrella, destello, corazón…), el halo de cada pieza y dónde va su brillo. Lo usa js/ataques-estilos.js.
+'use strict';
+const PP_ATAQUE_PIEZAS = (() => {
+  const TAU = Math.PI * 2, f = o => Object.freeze(o);
+  const lerp = (a, b, k) => a + (b - a) * k;
+  function rgb(hex) {
+    if (!/^#[0-9a-f]{6}$/i.test(hex)) return [255, 255, 255];
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function mezcla(hex, otro, k) {
+    const a = rgb(hex), b = rgb(otro);
+    return '#' + a.map((v, i) => Math.round(lerp(v, b[i], k)).toString(16).padStart(2, '0')).join('');
+  }
+  const rgba = (hex, a) => 'rgba(' + rgb(hex).join(',') + ',' + a + ')';
+  function circulo(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, TAU); }
+  function elipse(c, x, y, rx, ry, rot) { c.beginPath(); c.ellipse(x, y, rx, ry, rot || 0, 0, TAU); }
+  // un polígono con los puntos en unidades de s
+  function poli(c, s, puntos) { c.beginPath(); for (const [x, y] of puntos) c.lineTo(x * s, y * s); c.closePath(); }
+  function estrellaRuta(c, puntas, fuera, dentro) {
+    c.beginPath();
+    for (let i = 0; i < puntas * 2; i++) { const r = i % 2 ? dentro : fuera, a = -Math.PI / 2 + i * Math.PI / puntas; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+    c.closePath();
+  }
+  function destelloRuta(c, s) {
+    const q = s * 0.12;
+    c.beginPath(); c.moveTo(0, -s);
+    c.quadraticCurveTo(q, -q, s, 0); c.quadraticCurveTo(q, q, 0, s); c.quadraticCurveTo(-q, q, -s, 0); c.quadraticCurveTo(-q, -q, 0, -s);
+    c.closePath();
+  }
+  function corazonRuta(c, s) {
+    c.beginPath(); c.moveTo(0, s * 0.8);
+    c.bezierCurveTo(-s * 1.15, s * 0.05, -s * 0.7, -s * 0.95, 0, -s * 0.38);
+    c.bezierCurveTo(s * 0.7, -s * 0.95, s * 1.15, s * 0.05, 0, s * 0.8);
+    c.closePath();
+  }
+  function circulos(c, lista, s) {
+    c.beginPath();
+    for (const [x, y, r] of lista) { c.moveTo(x * s + r * s, y * s); c.arc(x * s, y * s, r * s, 0, TAU); }
+  }
+  function copoRuta(c, s) {
+    c.lineCap = 'round'; c.lineWidth = s * 0.17; c.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = i * TAU / 6, ca = Math.cos(a), sa = Math.sin(a), p = (x, y) => [x * ca - y * sa, x * sa + y * ca];
+      c.moveTo(...p(0, 0)); c.lineTo(...p(0, -s * 0.9));
+      c.moveTo(...p(0, -s * 0.5)); c.lineTo(...p(-s * 0.24, -s * 0.72));
+      c.moveTo(...p(0, -s * 0.5)); c.lineTo(...p(s * 0.24, -s * 0.72));
+    }
+  }
+  // una gota: punta arriba y panza abajo
+  function gotaRuta(c, s, k = 1) {
+    c.beginPath(); c.moveTo(0, -0.9 * s * k);
+    c.quadraticCurveTo(0.65 * s * k, 0, 0.55 * s * k, 0.35 * s * k); c.arc(0, 0.35 * s * k, 0.55 * s * k, 0, Math.PI);
+    c.quadraticCurveTo(-0.65 * s * k, 0, 0, -0.9 * s * k); c.closePath();
+  }
+  function hojaRuta(c, s) {
+    c.beginPath(); c.moveTo(0, -0.9 * s); c.quadraticCurveTo(0.75 * s, -0.2 * s, 0, 0.8 * s); c.quadraticCurveTo(-0.75 * s, -0.2 * s, 0, -0.9 * s); c.closePath();
+  }
+  function trazo(c, s, ancho, puntos) {
+    c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = s * ancho; c.beginPath();
+    for (const [x, y] of puntos) c.lineTo(x * s, y * s);
+  }
+  function hoja(c, s, pinta, relleno, nervio) {
+    c.save(); c.rotate(0.5); hojaRuta(c, s); pinta(relleno);
+    trazo(c, s, 0.09, [[0, -0.6], [0, 0.65]]); pinta(nervio, true); c.restore();
+  }
+  function burbuja(c, s, pinta, fuera, dentro) { circulo(c, 0, 0, s * 0.7); pinta(fuera); circulo(c, s * 0.08, s * 0.1, s * 0.5); pinta(dentro); }
+
+  /* ---------- las piezas (las 44 de PP_ATAQUES.piezas y las del motor: destello, corazón, gotita, confeti y burbujita) ---------- */
+  const PIEZAS = {
+    zanahoria(c, s, pinta) {
+      for (const a of [-0.55, 0, 0.55]) { elipse(c, Math.sin(a) * s * 0.3, -s * 0.68, s * 0.15, s * 0.36, a); pinta('#a8eaa6'); }
+      c.beginPath(); c.moveTo(-s * 0.44, -s * 0.4); c.quadraticCurveTo(0, -s * 0.66, s * 0.44, -s * 0.4);
+      c.quadraticCurveTo(s * 0.3, s * 0.4, s * 0.07, s * 0.95); c.quadraticCurveTo(0, s * 1.05, -s * 0.07, s * 0.95);
+      c.quadraticCurveTo(-s * 0.3, s * 0.4, -s * 0.44, -s * 0.4); c.closePath(); pinta('#ffb27c');
+    },
+    huella(c, s, pinta) {
+      elipse(c, 0, s * 0.3, s * 0.46, s * 0.36); pinta('#ffb6d6');
+      circulos(c, [[-0.52, -0.18, 0.19], [-0.19, -0.52, 0.19], [0.19, -0.52, 0.19], [0.52, -0.18, 0.19]], s); pinta('#ffc8e0');
+    },
+    azucar(c, s, pinta) {
+      c.beginPath(); c.roundRect(-s * 0.5, -s * 0.5, s, s, s * 0.22); pinta('#ffeaf5');
+      c.beginPath(); c.roundRect(-s * 0.28, -s * 0.28, s * 0.56, s * 0.56, s * 0.12); pinta('#ffcfe6');
+    },
+    nube(c, s, pinta) { circulos(c, [[-0.45, 0.12, 0.34], [0, -0.14, 0.46], [0.45, 0.12, 0.34], [0, 0.22, 0.36]], s); pinta('#f4faff'); },
+    copo(c, s, pinta) { copoRuta(c, s); pinta('#a6dcff', true); circulo(c, 0, 0, s * 0.24); pinta('#e6f6ff'); },
+    'cristal-hielo'(c, s, pinta) {
+      poli(c, s, [[0, -1], [0.46, -0.22], [0.3, 0.8], [-0.3, 0.8], [-0.46, -0.22]]); pinta('#b8e4ff');
+      poli(c, s, [[0, -1], [-0.46, -0.22], [-0.3, 0.8], [0, 0.8]]); pinta('#e2f5ff');
+    },
+    lupa(c, s, pinta) {
+      trazo(c, s, 0.28, [[0.3, 0.3], [0.86, 0.86]]); pinta('#f2b888', true);
+      circulo(c, -s * 0.12, -s * 0.12, s * 0.54); pinta('#ffd690');
+      circulo(c, -s * 0.12, -s * 0.12, s * 0.4); pinta('#e8f7ff');
+    },
+    estrellita(c, s, pinta) { estrellaRuta(c, 5, s, s * 0.5); pinta('#ffe27a'); },
+    clip(c, s, pinta) {
+      c.lineWidth = s * 0.16; c.beginPath(); c.roundRect(-s * 0.32, -s * 0.85, s * 0.64, s * 1.7, s * 0.32); pinta('#a8d4ff', true);
+      c.beginPath(); c.roundRect(-s * 0.14, -s * 0.58, s * 0.28, s * 1.1, s * 0.14); pinta('#cfe6ff', true);
+    },
+    cafe(c, s, pinta) {
+      c.lineWidth = s * 0.16; circulo(c, s * 0.5, s * 0.2, s * 0.24); pinta('#f6e2d0', true);
+      c.beginPath(); c.roundRect(-s * 0.5, -s * 0.2, s, s * 0.85, s * 0.24); pinta('#f6e2d0');
+      elipse(c, 0, -s * 0.2, s * 0.46, s * 0.13); pinta('#d8a880');
+      trazo(c, s, 0.1, [[-0.15, -0.45], [-0.05, -0.62], [-0.15, -0.8]]); pinta('#eaf4ff', true);
+      trazo(c, s, 0.1, [[0.15, -0.45], [0.25, -0.62], [0.15, -0.8]]); pinta('#eaf4ff', true);
+    },
+    moneda(c, s, pinta) { circulo(c, 0, 0, s * 0.8); pinta('#ffd66e'); circulo(c, 0, 0, s * 0.56); pinta('#ffe7a6'); estrellaRuta(c, 5, s * 0.3, s * 0.15); pinta('#ffd66e'); },
+    llave(c, s, pinta) {
+      c.beginPath(); c.roundRect(-s * 0.15, -s * 0.1, s * 1.05, s * 0.22, s * 0.1); pinta('#ffd98a');
+      poli(c, s, [[0.55, 0.1], [0.72, 0.1], [0.72, 0.4], [0.55, 0.4]]); pinta('#ffd98a');
+      circulo(c, -s * 0.45, 0, s * 0.42); pinta('#ffd98a'); circulo(c, -s * 0.45, 0, s * 0.2); pinta('#fff3cf');
+    },
+    billete(c, s, pinta) {
+      c.save(); c.rotate(-0.2); c.beginPath(); c.roundRect(-s * 0.9, -s * 0.52, s * 1.8, s * 1.04, s * 0.16); pinta('#b4e6ac');
+      c.beginPath(); c.roundRect(-s * 0.7, -s * 0.34, s * 1.4, s * 0.68, s * 0.1); pinta('#d4f4cc');
+      circulo(c, 0, 0, s * 0.24); pinta('#b4e6ac'); c.restore();
+    },
+    corbata(c, s, pinta) {
+      poli(c, s, [[-0.2, -0.55], [0.2, -0.55], [0.36, 0.55], [0, 0.95], [-0.36, 0.55]]); pinta('#a6b8ec');
+      poli(c, s, [[-0.3, -0.9], [0.3, -0.9], [0.2, -0.5], [-0.2, -0.5]]); pinta('#8ea4e4');
+      poli(c, s, [[-0.06, -0.3], [0.1, -0.3], [0.22, 0.45], [0.1, 0.55]]); pinta('#c4d2f6');
+    },
+    'burbuja-rosa'(c, s, pinta) { burbuja(c, s, pinta, '#ffc0dc', '#ffe2ef'); },
+    burbuja(c, s, pinta) { burbuja(c, s, pinta, '#b8e2ff', '#e4f5ff'); },
+    concha(c, s, pinta) {
+      c.beginPath(); c.moveTo(0, s * 0.7); c.arc(0, s * 0.15, s * 0.85, Math.PI * 1.08, Math.PI * 1.92); c.closePath(); pinta('#ffc2d6');
+      for (const a of [-0.55, -0.2, 0.2, 0.55]) { trazo(c, s, 0.08, [[0, 0.6], [Math.sin(a) * 0.75, 0.15 - Math.cos(a) * 0.75]]); pinta('#ffe2ec', true); }
+      c.beginPath(); c.roundRect(-s * 0.25, s * 0.55, s * 0.5, s * 0.3, s * 0.1); pinta('#ffb0c8');
+    },
+    perla(c, s, pinta) { circulo(c, 0, 0, s * 0.62); pinta('#fff0f6'); circulo(c, s * 0.1, s * 0.12, s * 0.42); pinta('#fffafc'); },
+    gota(c, s, pinta) { gotaRuta(c, s); pinta('#a8d8ff'); gotaRuta(c, s, 0.55); pinta('#d6eeff'); },
+    arcoiris(c, s, pinta) {
+      c.lineCap = 'round'; c.lineWidth = s * 0.2;
+      ['#ffb0c8', '#ffe08a', '#b8ecc0', '#bcdcff'].forEach((col, i) => { c.beginPath(); c.arc(0, s * 0.4, s * (0.88 - i * 0.2), Math.PI, TAU); pinta(col, true); });
+      circulos(c, [[-0.68, 0.45, 0.22], [-0.42, 0.5, 0.2], [0.68, 0.45, 0.22], [0.42, 0.5, 0.2]], s); pinta('#ffffff');
+    },
+    'polvo-hada'(c, s, pinta) {
+      for (const [x, y, k, col] of [[-0.35, -0.3, 0.55, '#e8f7a8'], [0.4, -0.05, 0.42, '#c8f0b8'], [-0.1, 0.45, 0.36, '#fff0a0']]) {
+        c.save(); c.translate(x * s, y * s); destelloRuta(c, s * k); pinta(col); c.restore();
+      }
+      circulos(c, [[0.45, -0.6, 0.08], [0.3, 0.6, 0.07], [-0.65, 0.25, 0.07]], s); pinta('#ffffff');
+    },
+    flor(c, s, pinta) {
+      for (let i = 0; i < 5; i++) { const a = i * TAU / 5; elipse(c, Math.sin(a) * s * 0.48, -Math.cos(a) * s * 0.48, s * 0.28, s * 0.4, a); pinta('#fff6fb'); }
+      circulo(c, 0, 0, s * 0.3); pinta('#ffe08a');
+    },
+    cascabel(c, s, pinta) {
+      circulo(c, 0, s * 0.15, s * 0.64); pinta('#ffd66e');
+      c.beginPath(); c.roundRect(-s * 0.5, s * 0.15, s, s * 0.12, s * 0.06); pinta('#ffe8a8');
+      circulo(c, 0, s * 0.5, s * 0.1); pinta('#f4c460');
+      elipse(c, -s * 0.28, -s * 0.6, s * 0.28, s * 0.16, 0.4); pinta('#ffa0b4'); elipse(c, s * 0.28, -s * 0.6, s * 0.28, s * 0.16, -0.4); pinta('#ffa0b4');
+    },
+    estrella(c, s, pinta) { c.lineJoin = 'round'; c.lineWidth = s * 0.2; estrellaRuta(c, 5, s * 0.9, s * 0.48); pinta('#ffe27a', true); pinta('#ffe27a'); estrellaRuta(c, 5, s * 0.5, s * 0.26); pinta('#fff2b4'); },
+    planeta(c, s, pinta) {
+      circulo(c, 0, 0, s * 0.52); pinta('#d4c0ff');
+      elipse(c, 0, -s * 0.12, s * 0.38, s * 0.12, -0.3); pinta('#e6daff');
+      c.lineWidth = s * 0.14; elipse(c, 0, 0, s * 0.92, s * 0.26, -0.3); pinta('#ffd0ea', true);
+    },
+    bellota(c, s, pinta) {
+      elipse(c, 0, s * 0.2, s * 0.42, s * 0.55); pinta('#f2b886');
+      elipse(c, 0, -s * 0.3, s * 0.56, s * 0.3); pinta('#d8aa7c');
+      trazo(c, s, 0.12, [[0, -0.55], [0.08, -0.8]]); pinta('#d8aa7c', true);
+    },
+    'hoja-otono'(c, s, pinta) { hoja(c, s, pinta, '#ffb070', '#ffd6a8'); },
+    hoja(c, s, pinta) { hoja(c, s, pinta, '#a8e8a0', '#d6f6ce'); },
+    astilla(c, s, pinta) {
+      c.save(); c.rotate(0.7); poli(c, s, [[-0.18, -0.9], [0.2, -0.75], [0.16, 0.9], [-0.2, 0.7]]); pinta('#ecc89c');
+      trazo(c, s, 0.07, [[0, -0.6], [0.02, 0.6]]); pinta('#f8e0c4', true); c.restore();
+    },
+    mandarina(c, s, pinta) {
+      circulo(c, 0, s * 0.1, s * 0.68); pinta('#ffb870'); circulo(c, -s * 0.05, s * 0.15, s * 0.5); pinta('#ffc88e');
+      elipse(c, s * 0.22, -s * 0.62, s * 0.26, s * 0.12, -0.5); pinta('#a8e8a0');
+    },
+    pez(c, s, pinta) {
+      poli(c, s, [[0.35, 0], [0.9, -0.42], [0.9, 0.42]]); pinta('#c2dcff');
+      elipse(c, -s * 0.12, 0, s * 0.6, s * 0.4); pinta('#a6cfff');
+      circulo(c, -s * 0.4, -s * 0.06, s * 0.1); pinta('#ffffff');
+    },
+    pluma(c, s, pinta) {
+      c.save(); c.rotate(0.6); elipse(c, 0, -s * 0.1, s * 0.32, s * 0.78); pinta('#fff0a6');
+      trazo(c, s, 0.08, [[0, -0.7], [0, 0.95]]); pinta('#ffe07a', true); c.restore();
+    },
+    miel(c, s, pinta) { gotaRuta(c, s); pinta('#ffd060'); gotaRuta(c, s, 0.55); pinta('#ffe6a0'); },
+    ticket(c, s, pinta) {
+      c.save(); c.rotate(-0.25); c.beginPath(); c.roundRect(-s * 0.85, -s * 0.48, s * 1.7, s * 0.96, s * 0.14); pinta('#ffb8b8');
+      c.beginPath(); c.roundRect(-s * 0.85, -s * 0.12, s * 1.7, s * 0.24, 0); pinta('#fff4f4');
+      circulos(c, [[0.45, -0.48, 0.1], [0.45, 0.48, 0.1]], s); pinta('#ffe0e0'); c.restore();
+    },
+    luz(c, s, pinta) { circulo(c, 0, 0, s * 0.62); pinta('#ecffa8'); circulo(c, 0, 0, s * 0.38); pinta('#fdffe0'); },
+    manzana(c, s, pinta) {
+      circulos(c, [[-0.24, 0.12, 0.5], [0.24, 0.12, 0.5]], s); pinta('#ff9e9e');
+      trazo(c, s, 0.1, [[0, -0.3], [0.05, -0.65]]); pinta('#d8aa7c', true);
+      elipse(c, s * 0.28, -s * 0.55, s * 0.24, s * 0.11, -0.5); pinta('#a8e8a0');
+    },
+    tinta(c, s, pinta) {
+      circulos(c, [[0, 0, 0.55], [-0.4, -0.3, 0.3], [0.45, -0.25, 0.28], [0.35, 0.42, 0.3], [-0.38, 0.38, 0.26]], s); pinta('#d4b4f2');
+      circulos(c, [[-0.8, -0.65, 0.1], [0.82, 0.1, 0.09], [-0.1, 0.88, 0.08]], s); pinta('#d4b4f2');
+    },
+    pua(c, s, pinta) {
+      c.save(); c.rotate(0.6); poli(c, s, [[0, -1], [0.17, 0.85], [-0.17, 0.85]]); pinta('#dcb48e');
+      poli(c, s, [[0, -1], [0, 0.85], [-0.17, 0.85]]); pinta('#ecd0b0'); c.restore();
+    },
+    shuriken(c, s, pinta) { c.lineJoin = 'round'; c.lineWidth = s * 0.14; estrellaRuta(c, 4, s * 0.9, s * 0.3); pinta('#c8cedc', true); pinta('#c8cedc'); circulo(c, 0, 0, s * 0.16); pinta('#eef0f6'); },
+    humo(c, s, pinta) { circulos(c, [[-0.4, 0.2, 0.36], [0.1, -0.1, 0.45], [0.48, 0.25, 0.3], [0, 0.4, 0.3]], s); pinta('#e6e6f0'); },
+    alga(c, s, pinta) {
+      c.lineCap = 'round'; c.lineWidth = s * 0.24; c.beginPath(); c.moveTo(0, s * 0.9);
+      c.bezierCurveTo(s * 0.5, s * 0.4, -s * 0.5, -s * 0.2, s * 0.1, -s * 0.9); pinta('#a8e8b4', true);
+      c.lineWidth = s * 0.08; pinta('#d4f6da', true);
+    },
+    bambu(c, s, pinta) {
+      c.beginPath(); c.roundRect(-s * 0.22, -s * 0.9, s * 0.44, s * 1.8, s * 0.16); pinta('#b8e8a0');
+      for (const y of [-0.3, 0.3]) { c.beginPath(); c.roundRect(-s * 0.26, y * s - s * 0.06, s * 0.52, s * 0.12, s * 0.06); pinta('#d8f4c6'); }
+      elipse(c, s * 0.45, -s * 0.5, s * 0.3, s * 0.12, -0.6); pinta('#a0e090');
+    },
+    tuerca(c, s, pinta) {
+      poli(c, s, [0, 1, 2, 3, 4, 5].map(i => [Math.cos(i * TAU / 6) * 0.78, Math.sin(i * TAU / 6) * 0.78])); pinta('#d6dae8');
+      circulo(c, 0, 0, s * 0.32); pinta('#f4f6fb');
+    },
+    'chispa-electrica'(c, s, pinta) { poli(c, s, [[0.15, -0.95], [-0.45, 0.1], [-0.02, 0.1], [-0.2, 0.95], [0.48, -0.15], [0.05, -0.15]]); pinta('#fff08a'); },
+    destello(c, s, pinta) { destelloRuta(c, s); pinta('#fff4b8'); },
+    corazon(c, s, pinta) { corazonRuta(c, s); pinta('#ffa6cc'); },
+    gotita(c, s, pinta, color) { circulo(c, 0, 0, s * 0.55); pinta(color); },
+    confeti(c, s, pinta, color) { c.beginPath(); c.roundRect(-s * 0.3, -s * 0.55, s * 0.6, s * 1.1, s * 0.22); pinta(color); },
+    burbujita(c, s, pinta, color) {
+      circulo(c, 0, 0, s * 0.62); pinta(color);
+      circulo(c, s * 0.08, s * 0.1, s * 0.44); pinta(mezcla(color, '#ffffff', 0.45));
+    },
+  };
+  // el halo de cada pieza (si no lo tiene, el color de la estela en pastel)
+  const HALO = f({
+    zanahoria: '#ffd0a6', huella: '#ffc6e0', azucar: '#ffbfe0', nube: '#b9ddff', copo: '#bfe6ff', 'cristal-hielo': '#bfe6ff', lupa: '#ffe0a0',
+    estrellita: '#fff0a0', destello: '#fff2b0', corazon: '#ffc2dc', clip: '#bfe0ff', cafe: '#f2d4b8', moneda: '#ffe48a', llave: '#ffe08a',
+    billete: '#c8f0bc', corbata: '#c4d0f8', 'burbuja-rosa': '#ffc8e2', burbuja: '#c4e6ff', concha: '#ffd0e0', perla: '#ffe8f4', gota: '#bfe2ff',
+    arcoiris: '#ffe6f2', 'polvo-hada': '#e4f8b0', flor: '#fff0c0', cascabel: '#ffe08a', estrella: '#fff0a0', planeta: '#e4d6ff', bellota: '#f8d2aa',
+    'hoja-otono': '#ffd0a0', astilla: '#f4dcbc', mandarina: '#ffd2a0', pez: '#c8e0ff', pluma: '#fff4b8', miel: '#ffe08a', hoja: '#c8f2c0',
+    ticket: '#ffcccc', luz: '#f4ffb0', manzana: '#ffc4c4', tinta: '#e4ccff', pua: '#f0d4b4', shuriken: '#dde2ee', humo: '#eeeef6', alga: '#c4f2cc',
+    bambu: '#ccf0b8', tuerca: '#e4e8f2', 'chispa-electrica': '#fff4a0',
+  });
+  // dónde va el brillo blanco de cada pieza ([x, y, radio] en unidades de s)
+  const BRILLO = f({
+    zanahoria: [-0.2, -0.26, 0.1], huella: [-0.16, 0.16, 0.09], azucar: [-0.26, -0.26, 0.1], nube: [-0.14, -0.3, 0.11],
+    'cristal-hielo': [-0.15, -0.45, 0.08], lupa: [-0.3, -0.3, 0.1], estrellita: [-0.16, -0.18, 0.1], corazon: [-0.32, -0.3, 0.12],
+    gotita: [-0.18, -0.18, 0.13], burbujita: [-0.22, -0.24, 0.13], copo: [-0.06, -0.06, 0.08], moneda: [-0.3, -0.32, 0.12],
+    'burbuja-rosa': [-0.26, -0.28, 0.14], burbuja: [-0.26, -0.28, 0.14], perla: [-0.2, -0.22, 0.14], gota: [-0.18, 0.1, 0.1],
+    cascabel: [-0.24, -0.08, 0.12], estrella: [-0.15, -0.2, 0.1], planeta: [-0.2, -0.24, 0.1], bellota: [-0.16, 0.05, 0.1],
+    mandarina: [-0.25, -0.15, 0.12], pez: [-0.2, -0.18, 0.1], miel: [-0.18, 0.1, 0.1], luz: [-0.2, -0.2, 0.13], manzana: [-0.38, -0.08, 0.12],
+    tinta: [-0.18, -0.2, 0.1], cafe: [-0.3, 0.1, 0.1], billete: [-0.55, -0.3, 0.08], concha: [-0.3, -0.25, 0.1], tuerca: [-0.35, -0.35, 0.08],
+  });
+  return f({ PIEZAS: f(PIEZAS), HALO, BRILLO, rgb, mezcla, rgba, circulo, elipse, destelloRuta });
+})();
+
+;
+// Fans of Pop · ATAQUES DE LOS COMPAÑEROS, los dos estilos cozy de dibujo (tarea #160, ADR 197, revisión de Pepins del 21-11-2026:
+// «el reborde negro rompe la magia»). Nada lleva contorno oscuro. Cada compañero pinta siempre en su estilo (PP_ATAQUE.de):
+// · 'hada' (brillo de hada): halo pastel, resplandor blanco suave, destellitos de cuatro puntas, polvo que titila y corazoncitos.
+// · 'acuarela': piezas translúcidas con el color corrido a los bordes y el centro claro, manchas de aguada que se secan despacio.
+// Las piezas son sprites cacheados por estilo|pieza|color: el dibujo de Yoshi (img-liso/fx-<pieza>.png) con el halo del estilo
+// si ya llegó; si no, su dibujo por código (js/ataques-piezas.js, las 44) y, si la pieza no tiene dibujo, una burbujita del color
+// de la estela. Copia el boceto aprobado (boceto https://claude.ai/artifact/3VYoR6TzMupFhxK5yHwvnn). Los golpes están en
+// js/ataques-golpes.js y los aros de luz, sin sombra en vivo, en js/ataques-luces.js. Lo usa js/ataques-fx.js; solo se llama con el flag 'ataques-companeros' abierto.
+'use strict';
+const PP_ATAQUE_ESTILO = (() => {
+  const E = 1.7;                                  // E: píxeles del juego por píxel del boceto
+  const SPR = { lado: 128, s: 36 };               // cada sprite: un lienzo de 128 con la pieza de tamaño 36
+  const DESVANECE = Object.freeze({ hada: 1.6, acuarela: 0.9 });   // lo que se apaga por segundo un punto de la estela
+  const { PIEZAS, HALO, BRILLO, mezcla, rgba, circulo, elipse, destelloRuta } = PP_ATAQUE_PIEZAS;
+  const limita = v => Math.max(0, Math.min(1, v));
+  const pastel = col => mezcla(col, '#ffffff', 0.3);   // el color de la estela, aclarado para que sea cozy
+  const azar = (a, b) => a + Math.random() * (b - a);  // solo para la textura de los sprites (se pintan una vez)
+
+  /* ---------- los dibujos de Yoshi ---------- */
+  const imgs = {};   // pieza → Image cargada, null mientras llega, false si no existe
+  // la imagen de una pieza de las cositas si ya llegó; la pide la primera vez (las pinta Yoshi)
+  function imagen(pieza) {
+    if (!(pieza in PP_ATAQUES.piezas)) return null;
+    if (pieza in imgs) return imgs[pieza] || null;
+    imgs[pieza] = null;
+    const im = new Image();
+    im.onload = () => { imgs[pieza] = im; };
+    im.onerror = () => { imgs[pieza] = false; };
+    const src = 'img-liso/fx-' + pieza + '.png';
+    im.src = typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(src) : src;   // con su huella o su ?v= (ADR 276); en los tests, sin core, tal cual
+    return null;
+  }
+
+  /* ---------- sprites de cada estilo (se pintan una vez y se reutilizan) ---------- */
+  const almacen = new Map();
+  function lienzo(clave, pinta) {
+    let cv = almacen.get(clave);
+    if (cv) return cv;
+    cv = document.createElement('canvas');
+    cv.width = cv.height = SPR.lado;
+    const c = cv.getContext('2d');
+    c.translate(SPR.lado / 2, SPR.lado / 2);
+    pinta(c);
+    almacen.set(clave, cv);
+    return cv;
+  }
+  function brilloPieza(c, nombre, s, alfa) {
+    const b = BRILLO[nombre]; if (!b) return;
+    c.fillStyle = 'rgba(255,255,255,' + alfa + ')';
+    elipse(c, b[0] * s, b[1] * s, b[2] * s * 1.25, b[2] * s * 0.85, -0.6); c.fill();
+  }
+  const rellenoPlano = c => (col, linea) => { if (linea) { c.strokeStyle = col; c.stroke(); } else { c.fillStyle = col; c.fill(); } };
+  // la pieza en sí: el dibujo de Yoshi o el de código, con el relleno que diga el estilo
+  function pieza(c, d, pinta) {
+    if (d.im) c.drawImage(d.im, -SPR.s, -SPR.s, SPR.s * 2, SPR.s * 2); else PIEZAS[d.nombre](c, SPR.s, pinta, d.color);
+  }
+  function spriteHada(c, d) {
+    const s = SPR.s, halo = HALO[d.nombre] || mezcla(d.color, '#ffffff', 0.3);
+    const g = c.createRadialGradient(0, 0, s * 0.15, 0, 0, s * 1.65);
+    g.addColorStop(0, rgba(halo, 0.75)); g.addColorStop(0.45, rgba(halo, 0.3)); g.addColorStop(1, rgba(halo, 0));
+    c.fillStyle = g; circulo(c, 0, 0, s * 1.65); c.fill();
+    c.save(); c.shadowColor = 'rgba(255,255,255,1)'; c.shadowBlur = 12; pieza(c, d, rellenoPlano(c)); c.restore();
+    brilloPieza(c, d.nombre, s, 0.95);
+    if (d.nombre === 'destello' || d.nombre === 'confeti') return;
+    c.save(); c.translate(s * 0.66, -s * 0.66); destelloRuta(c, s * 0.28);
+    c.shadowColor = '#ffffff'; c.shadowBlur = 6; c.fillStyle = '#ffffff'; c.fill(); c.restore();
+  }
+  function spriteAcuarela(c, d) {
+    const s = SPR.s, halo = HALO[d.nombre] || d.color;
+    for (const [x, y, r] of [[-0.3, 0.2, 0.75], [0.35, -0.1, 0.7], [0.05, 0.35, 0.6]]) { c.fillStyle = rgba(halo, 0.16); circulo(c, x * s, y * s, r * s); c.fill(); }
+    c.save(); c.globalAlpha = 0.72;
+    if (d.im) { c.shadowColor = rgba(halo, 0.9); c.shadowBlur = 8; }
+    pieza(c, d, (col, linea) => {
+      c.shadowColor = rgba(col, 0.9); c.shadowBlur = 8;
+      if (linea) { c.strokeStyle = col; c.stroke(); } else { c.fillStyle = col; c.fill(); c.fill(); }
+    });
+    c.restore();
+    // el pigmento se acumula en los bordes y el centro queda claro
+    c.save(); c.globalCompositeOperation = 'source-atop';
+    const g = c.createRadialGradient(-s * 0.15, -s * 0.2, s * 0.05, 0, 0, s * 1.05);
+    g.addColorStop(0, 'rgba(255,255,255,.6)'); g.addColorStop(0.6, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = g; c.fillRect(-64, -64, 128, 128);
+    for (let i = 0; i < 16; i++) { c.fillStyle = 'rgba(255,255,255,' + azar(0.12, 0.32).toFixed(2) + ')'; circulo(c, azar(-s, s), azar(-s, s), azar(1.5, 4)); c.fill(); }
+    c.restore();
+    brilloPieza(c, d.nombre, s, 0.6);
+  }
+  // el sprite de una pieza en un estilo: el dibujo de Yoshi si llegó, el de código si lo hay, y si no una burbujita de `color`
+  // (el color ya en pastel: lo aclara quien llama)
+  function sprite(estilo, nombre, color) {
+    const im = imagen(nombre), dibujo = im || PIEZAS[nombre] ? nombre : 'burbujita';
+    const d = { nombre: dibujo, im, color };
+    return lienzo(estilo + '|' + nombre + '|' + color + (im ? '|i' : ''), c => (estilo === 'acuarela' ? spriteAcuarela : spriteHada)(c, d));
+  }
+  // mancha suave: en hada un punto de luz; en acuarela una aguada de bordes difusos
+  function manchaHada(c, color) {
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, 60);
+    g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(0.22, rgba(mezcla(color, '#ffffff', 0.4), 0.85));
+    g.addColorStop(0.55, rgba(color, 0.35)); g.addColorStop(1, rgba(color, 0));
+    c.fillStyle = g; circulo(c, 0, 0, 60); c.fill();
+  }
+  function manchaAcuarela(c, color) {
+    c.shadowColor = rgba(color, 0.8); c.shadowBlur = 14;
+    for (let i = 0; i < 6; i++) { c.fillStyle = rgba(color, 0.3); circulo(c, azar(-14, 14), azar(-14, 14), azar(18, 30)); c.fill(); }
+    c.shadowBlur = 0; c.globalCompositeOperation = 'source-atop';
+    const g = c.createRadialGradient(-6, -8, 2, 0, 0, 46);
+    g.addColorStop(0, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = g; c.fillRect(-64, -64, 128, 128);
+  }
+  const mancha = (estilo, color) => lienzo(estilo + '|mancha|' + color, c => (estilo === 'acuarela' ? manchaAcuarela : manchaHada)(c, color));
+  // pon: dibuja un sprite centrado; tam es el tamaño de la pieza (sx: aplastado de lado, para el confeti que gira)
+  function pon(c, spr, x, y, tam, rot, alfa, sx) {
+    const lado = SPR.lado * tam / SPR.s;
+    if (lado < 0.5 || alfa <= 0) return;
+    c.save(); c.globalAlpha = limita(alfa); c.translate(x, y);
+    if (rot) c.rotate(rot);
+    if (sx !== undefined) c.scale(sx, 1);
+    c.drawImage(spr, -lado / 2, -lado / 2, lado, lado);
+    c.restore();
+  }
+  /* ---------- la estela y las cositas ---------- */
+  function pintaPunto(c, q) {
+    const spr = mancha(q.estilo, q.col), N = PP_ATAQUE.FIESTA;
+    if (q.estilo === 'acuarela') pon(c, spr, q.x, q.y, 11 * E * (0.7 + 0.3 * q.v) * N.estela, q.rot, 0.3 * Math.min(1, q.v * 1.5));
+    else pon(c, spr, q.x, q.y, 10 * E * (0.4 + 0.6 * q.v) * N.estela, 0, 0.6 * q.v);
+  }
+  // el polvo titila: en hada destellitos; en acuarela gotitas de color y algún brillito
+  function pintaPolvo(c, p) {
+    const tw = 0.5 + 0.5 * Math.sin((p.max - p.vida) * 16 + p.fase), fuera = Math.min(1, p.vida / 0.5);
+    if (p.estilo !== 'acuarela') return pon(c, sprite('hada', 'destello', p.color), p.x, p.y, p.s * (0.55 + 0.45 * tw), 0, fuera * (0.35 + 0.65 * tw));
+    if (p.fase < 1.2) return pon(c, sprite('acuarela', 'destello', p.color), p.x, p.y, p.s * 0.8 * (0.6 + 0.4 * tw), 0, fuera * (0.3 + 0.5 * tw));
+    const col = mezcla(pastel(p.color), PP_ATAQUE.CONFETI[Math.floor(p.fase) % PP_ATAQUE.CONFETI.length], 0.4);
+    return pon(c, sprite('acuarela', 'gotita', col), p.x, p.y, p.s * 1.3, 0, fuera * 0.75);
+  }
+  function pintaCosita(c, p) {
+    if (p.pieza === 'polvo') return pintaPolvo(c, p);
+    const edad = p.max - p.vida, ent = Math.min(1, edad / 0.15), fuera = Math.min(1, p.vida / 0.5);
+    const sx = p.pieza === 'confeti' ? 0.25 + 0.75 * Math.abs(Math.cos(edad * 7 + p.fase)) : undefined;
+    const col = p.pieza === 'confeti' ? p.color : pastel(p.color);   // el confeti ya viene en pastel
+    return pon(c, sprite(p.estilo, p.pieza, col), p.x, p.y, p.s * (0.5 + 0.5 * ent), p.rot, fuera, sx);
+  }
+
+  return Object.freeze({ DESVANECE, pastel, mezcla, sprite, mancha, pon, pintaPunto, pintaCosita });
+})();
+
+;
+// Fans of Pop · ATAQUES DE LOS COMPAÑEROS, las luces sin sombra en vivo (tarea 454 del tablero; propuesta B de
+// docs/pop/RENDIMIENTO-MOVIL.md). El resplandor de los aros de luz, las chispas de los fuegos, los pétalos de escarcha y las
+// pompas de jabón se pintaban con shadowBlur en cada fotograma, que en un móvil es lo más caro del lienzo. Aquí van sin sombra en
+// vivo: los aros con un degradado guardado (sirve a cualquier tamaño y no se emborrona, y su resplandor mide lo mismo que la
+// sombra de antes), las chispas con su trazo en tres pasadas, y los pétalos y las pompas como dibujos hechos una vez y estirados
+// (su resplandor crece con su tamaño: casi igual que antes en el tamaño de siempre). Lo usan js/ataques-golpes.js y js/ataques-fx.js; solo con el flag 'ataques-companeros' abierto.
+'use strict';
+const PP_ATAQUE_LUCES = (() => {
+  const TAU = Math.PI * 2;
+  const { mezcla, rgba } = PP_ATAQUE_PIEZAS;
+  const almacen = new Map();
+  const guarda = (clave, crea) => { let v = almacen.get(clave); if (!v) { v = crea(); almacen.set(clave, v); } return v; };
+  // un dibujo de `ancho`×`alto` pintado una sola vez
+  function lienzo(clave, ancho, alto, pinta) {
+    return guarda(clave, () => {
+      const cv = document.createElement('canvas');
+      cv.width = ancho; cv.height = alto;
+      pinta(cv.getContext('2d'));
+      return cv;
+    });
+  }
+
+  /* ---------- el aro de luz: degradado guardado en unidades de radio 1 ---------- */
+  // el resplandor de cada estilo (lo que antes era la sombra): en hada blanco; en acuarela de su color
+  const RESPLANDOR = Object.freeze({ hada: Object.freeze({ blur: 12, pico: 0.5 }), acuarela: Object.freeze({ blur: 9, pico: 0.4 }) });
+  // el grosor y el resplandor relativos al radio, en escalones (pocos degradados distintos para todos los tamaños)
+  const escalonG = q => Math.pow(2, Math.round(Math.log2(Math.max(0.02, Math.min(2, q))) * 3) / 3);
+  const escalonB = q => Math.pow(2, Math.round(Math.log2(Math.max(0.05, Math.min(8, q))) * 4) / 4);
+  // de dónde a dónde llega el resplandor (radio 1): desde dentro de la banda hasta fuera, con `qg` el grosor y `qb` el resplandor
+  function anillo(qg, qb) {
+    const a = Math.max(0, 1 - qg / 2 - qb), z = 1 + qg / 2 + qb;
+    return { a, z, t: x => (x - a) / (z - a) };
+  }
+  function degradado(c, estilo, color, qg, qb) {
+    return guarda('aro|' + estilo + '|' + color + '|' + qg + '|' + qb, () => {
+      const R = RESPLANDOR[estilo] || RESPLANDOR.hada, base = estilo === 'acuarela' ? color : '#ffffff', { a, z, t } = anillo(qg, qb);
+      const g = c.createRadialGradient(0, 0, a, 0, 0, z), b0 = 1 - qg / 2, b1 = 1 + qg / 2;
+      for (const [x, k] of [[a, 0], [(a + b0) / 2, 0.3], [b0, 1], [b1, 1], [(b1 + z) / 2, 0.3], [z, 0]]) g.addColorStop(Math.max(0, Math.min(1, t(x))), rgba(base, R.pico * k));
+      return g;
+    });
+  }
+  // un aro de luz de radio r: el resplandor (degradado) y, encima, sus trazos nítidos. En hada doble (su color y blanco); en
+  // acuarela ancho y aguado
+  function aro(c, estilo, r, color, grosor) {
+    if (!(r > 0) || !(grosor > 0)) return;
+    const acu = estilo === 'acuarela', R = RESPLANDOR[estilo] || RESPLANDOR.hada, ancho = acu ? grosor * 1.6 : grosor;
+    const qg = escalonG(ancho / r), qb = escalonB(R.blur / r), { a, z } = anillo(qg, qb);
+    c.save(); c.scale(r, r);
+    c.fillStyle = degradado(c, estilo, color, qg, qb);
+    c.beginPath(); c.arc(0, 0, z, 0, TAU); c.arc(0, 0, a, 0, TAU, true); c.fill();
+    c.restore();
+    c.save(); c.beginPath(); c.arc(0, 0, r, 0, TAU);
+    if (acu) {
+      c.lineWidth = grosor * 1.6; c.strokeStyle = rgba(color, 0.42); c.stroke();
+      c.lineWidth = grosor * 0.7; c.strokeStyle = rgba(color, 0.35); c.stroke();
+    } else {
+      c.lineWidth = grosor; c.strokeStyle = mezcla(color, '#ffffff', 0.35); c.stroke();
+      c.lineWidth = grosor * 0.4; c.strokeStyle = 'rgba(255,255,255,.95)'; c.stroke();
+    }
+    c.restore();
+  }
+
+  /* ---------- la chispa de los fuegos: el trazo con su resplandor en tres pasadas, sin sombra ---------- */
+  // una chispa de (x0, y0) a (x1, y1) de `ancho` de grosor (sin contorno: el trazo es la luz); el resplandor mide lo mismo que la
+  // sombra de antes (8 en hada, 6 en acuarela) a cualquier largo
+  function rayita(c, estilo, x0, y0, x1, y1, ancho, col) {
+    if (!(ancho > 0) || (x0 === x1 && y0 === y1)) return;
+    const acu = estilo === 'acuarela', luz = acu ? col : '#ffffff', blur = acu ? 6 : 8;
+    c.save(); c.lineCap = 'round';
+    if (acu) c.globalAlpha *= 0.7;
+    c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1);
+    c.lineWidth = ancho + blur; c.strokeStyle = rgba(luz, 0.18); c.stroke();
+    c.lineWidth = ancho + blur / 2; c.strokeStyle = rgba(luz, 0.32); c.stroke();
+    c.lineWidth = ancho; c.strokeStyle = acu ? col : mezcla(col, '#ffffff', 0.2); c.stroke();
+    c.restore();
+  }
+
+  /* ---------- el pétalo de escarcha: ya pintado, apuntando hacia arriba desde el centro ---------- */
+  const PETALO = Object.freeze({ largo: 96, margen: 40 });
+  function petaloDe(estilo) {
+    const L = PETALO.largo, M = PETALO.margen;
+    return lienzo('petalo|' + estilo, Math.ceil(L * 0.4) + 2 * M, L + 2 * M, c => {
+      c.translate(Math.ceil(L * 0.4) / 2 + M, L + M);
+      c.beginPath(); c.moveTo(0, -L * 0.06); c.lineTo(L * 0.2, -L * 0.55); c.lineTo(0, -L); c.lineTo(-L * 0.2, -L * 0.55); c.closePath();
+      if (estilo === 'acuarela') { c.shadowColor = 'rgba(143,208,255,.9)'; c.shadowBlur = 26; c.fillStyle = 'rgba(159,214,255,.45)'; c.fill(); c.fill(); return; }
+      const lg = c.createLinearGradient(0, 0, 0, -L);
+      lg.addColorStop(0, '#bfe6ff'); lg.addColorStop(1, '#ffffff');
+      c.shadowColor = '#ffffff'; c.shadowBlur = 32; c.fillStyle = lg; c.fill();
+    });
+  }
+  // un pétalo de `L` de largo que sale del centro hacia arriba (quien llama lo gira)
+  function petalo(c, estilo, L) {
+    if (!(L > 0)) return;
+    const spr = petaloDe(estilo), k = L / PETALO.largo;
+    c.save(); c.scale(k, k); c.drawImage(spr, -spr.width / 2, -(PETALO.largo + PETALO.margen)); c.restore();
+  }
+
+  /* ---------- la pompa de jabón irisada (en acuarela, más translúcida y con el borde corrido) ---------- */
+  const POMPA = Object.freeze({ r: 64, margen: 12 });
+  function pompaDe(estilo) {
+    const R = POMPA.r, lado = 2 * (R + POMPA.margen);
+    return lienzo('pompa|' + estilo, lado, lado, c => {
+      const acu = estilo === 'acuarela', k = acu ? 0.75 : 1;
+      c.translate(lado / 2, lado / 2);
+      const gr = c.createRadialGradient(-R * 0.3, -R * 0.3, R * 0.1, 0, 0, R);
+      gr.addColorStop(0, 'rgba(255,255,255,' + 0.08 * k + ')'); gr.addColorStop(0.72, 'rgba(200,232,255,' + 0.2 * k + ')');
+      gr.addColorStop(0.86, 'rgba(255,180,228,' + 0.6 * k + ')'); gr.addColorStop(1, 'rgba(170,240,255,' + 0.85 * k + ')');
+      c.fillStyle = gr;
+      if (acu) { c.shadowColor = 'rgba(200,180,255,.8)'; c.shadowBlur = 10; }
+      c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill();
+      c.shadowBlur = 0; c.fillStyle = 'rgba(255,255,255,.85)';
+      c.beginPath(); c.ellipse(-R * 0.38, -R * 0.4, R * 0.22, R * 0.12, -0.7, 0, TAU); c.fill();
+    });
+  }
+  function pompa(c, estilo, x, y, r, alfa) {
+    if (!(r > 0) || alfa <= 0) return;
+    const spr = pompaDe(estilo), lado = spr.width * r / POMPA.r;
+    c.save(); c.globalAlpha *= alfa; c.drawImage(spr, x - lado / 2, y - lado / 2, lado, lado); c.restore();
+  }
+  return Object.freeze({ RESPLANDOR, escalonG, escalonB, anillo, aro, rayita, petalo, pompa });
+})();
+
+;
+// Fans of Pop · ATAQUES DE LOS COMPAÑEROS, el dibujo de los golpes (tarea #160, ADR 197; revisión del 21-11-2026: cada compañero
+// golpea a su manera y SIEMPRE con sus cositas). Al llegar a la burbuja: el fondo del estilo (resplandor en hada, manchón de
+// aguada en acuarela), un aro de luz por onda y el dibujo propio de su golpe (PP_ATAQUE.EXTRA): flor de burbujitas, escarcha,
+// brillo, ola con perlita, fuegos artificiales pastel, pompas de jabón, tinta pastel en remolino, chaparrón o corro de cositas.
+// Todo cozy y sin contorno, en los dos estilos (los sprites y manchas de js/ataques-estilos.js; los aros, chispas, pétalos y
+// pompas, ya pintados y sin sombra en vivo, de js/ataques-luces.js). Se dibujan en las unidades del
+// boceto (320 de ancho) escaladas por E. Lo usa js/ataques-fx.js; solo con el flag 'ataques-companeros' abierto.
+'use strict';
+const PP_ATAQUE_GOLPES = (() => {
+  const TAU = Math.PI * 2, E = 1.7;
+  const ES = PP_ATAQUE_ESTILO, { sprite, mancha, pon, mezcla } = ES, LUZ = PP_ATAQUE_LUCES;
+  const aroDeLuz = (c, estilo, r, color, grosor) => LUZ.aro(c, estilo, r, color, grosor);
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const sube = k => 1 - Math.pow(1 - k, 3);
+  const apaga = (u, desde) => (u < desde ? 1 : 1 - (u - desde) / (1 - desde));   // entero hasta `desde` y luego se apaga
+  const confeti = i => PP_ATAQUE.CONFETI[i % PP_ATAQUE.CONFETI.length];
+  // la cosita i-ésima del compañero, en su estilo
+  const cosa = (g, i) => sprite(g.estilo, g.piezas[i % g.piezas.length], g.col);
+
+  // una pompa de jabón irisada y una chispa de los fuegos (ya pintadas: js/ataques-luces.js)
+  const pompa = (c, g, x, y, r, a) => LUZ.pompa(c, g.estilo, x, y, r, a);
+  const rayita = (c, g, x0, y0, x1, y1, ancho, col) => LUZ.rayita(c, g.estilo, x0, y0, x1, y1, ancho, col);
+  function palmera(c, g, u, cx, cy) {
+    if (u <= 0) return;
+    const e = sube(Math.min(1, u * 1.6)), a = apaga(u, 0.45), n = 10;
+    c.globalAlpha = a;
+    for (let i = 0; i < n; i++) {
+      const ang = g.giro + i * TAU / n, r1 = (6 + 34 * e) * g.k, r0 = r1 * 0.45, cae = 14 * u * u * g.k;
+      const x1 = cx + Math.cos(ang) * r1, y1 = cy + Math.sin(ang) * r1 + cae;
+      rayita(c, g, cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0 + cae * 0.5, x1, y1, 2.4 * g.k * (1 - u * 0.7), confeti(i));
+      pon(c, i % 2 ? sprite(g.estilo, 'destello', g.col) : cosa(g, i >> 1), x1, y1, (i % 2 ? 3 : 4.5) * g.k, ang, a);
+    }
+  }
+
+  const GOLPES = {
+    resplandor(c, g) {
+      const u = g.t / g.dur;
+      pon(c, mancha(g.estilo, g.col), 0, 0, 30 * g.k * (0.6 + 0.4 * sube(u)), 0, Math.pow(1 - u, 2) * 0.9);
+    },
+    manchon(c, g) {
+      const u = g.t / g.dur, e = sube(Math.min(1, u * 2.5)), a = (u < 0.4 ? 1 : 1 - (u - 0.4) / 0.6) * 0.6;
+      for (const m of g.manchas) pon(c, mancha('acuarela', m.col), m.dx * e * g.k, m.dy * e * g.k, m.r * g.k * (0.5 + 0.5 * e), m.rot, a);
+    },
+    aro(c, g) {
+      const u = g.t / g.dur, e = sube(Math.min(1, u * 1.3));
+      c.globalAlpha = Math.pow(1 - u, 2) * (g.estilo === 'acuarela' ? 0.8 : 0.9);
+      aroDeLuz(c, g.estilo, (22 + 34 * e) * g.k, g.col, (6 * (1 - e) + 2) * g.k * 0.8);
+    },
+    // el estallido: una flor de burbujitas pastel con sus cositas dentro y un destello en medio
+    flor(c, g) {
+      const u = g.t / g.dur, e = sube(Math.min(1, u * 1.7)), a = apaga(u, 0.5), n = 7, col = mezcla(g.col, '#ffffff', 0.25);
+      for (let i = 0; i < n; i++) {
+        const ang = g.giro + i * TAU / n + u * 0.5, d = (8 + 26 * e) * g.k, ang2 = ang + Math.PI / n, d2 = d * 0.58;
+        pon(c, sprite(g.estilo, 'burbujita', col), Math.cos(ang) * d, Math.sin(ang) * d, (3 + 5 * e) * g.k * (1 - 0.3 * u), 0, a);
+        pon(c, cosa(g, i), Math.cos(ang2) * d2, Math.sin(ang2) * d2, (2.5 + 3.5 * e) * g.k, ang2 * 0.3, a);
+      }
+      pon(c, sprite(g.estilo, 'destello', g.col), 0, 0, 9 * g.k * Math.sin(Math.min(1, u * 2) * Math.PI), g.giro, a);
+    },
+    // el zarpazo: un destello de escarcha que se abre como una flor, con sus cositas en las puntas y la primera en medio
+    escarcha(c, g) {
+      const u = g.t / g.dur, e = sube(Math.min(1, u * 2.2)), a = apaga(u, 0.5), L = (8 + 24 * e) * g.k;
+      c.rotate(g.giro * 0.2 + u * 0.5); c.globalAlpha = a;
+      for (let i = 0; i < 6; i++) {
+        c.save(); c.rotate(i * TAU / 6); LUZ.petalo(c, g.estilo, L); c.restore();
+        const ang = -Math.PI / 2 + i * TAU / 6;
+        pon(c, cosa(g, i), Math.cos(ang) * (L + 6), Math.sin(ang) * (L + 6), 4.5 * g.k * e, ang, a);
+      }
+      pon(c, cosa(g, 0), 0, 0, 8 * g.k * (0.6 + 0.4 * e), 0, a);
+    },
+    // la chispa: un brillo con sus cositas que giran alrededor
+    chispa(c, g) {
+      const u = g.t / g.dur, a = 1 - u * u;
+      pon(c, mancha(g.estilo, '#ffe08a'), 0, 0, 24 * g.k * (0.6 + 0.4 * sube(u)), 0, a * 0.7);
+      pon(c, sprite(g.estilo, 'destello', g.col), 0, 0, 24 * g.k * Math.sin(Math.min(1, u * 1.25) * Math.PI), u * 1.2, a);
+      for (let i = 0; i < 6; i++) {
+        const ang = g.giro + i * TAU / 6 + u * 1.2, d = (10 + 28 * sube(u)) * g.k;
+        pon(c, cosa(g, i), Math.cos(ang) * d, Math.sin(ang) * d, 5 * g.k * (1 - u * 0.4), ang * 0.3, a);
+      }
+    },
+    // la ola: dos aros de agua que se abren, burbujitas que suben, sus cositas montadas en la ola y una perlita que brilla
+    ola(c, g) {
+      const u = g.t / g.dur, a = apaga(u, 0.45);
+      for (const [r, ret] of [[1, 0], [0.7, 0.18]]) {
+        const v = Math.max(0, u - ret), e = sube(Math.min(1, v * 1.5));
+        if (v > 0) { c.save(); c.globalAlpha = a * (1 - e * 0.5); aroDeLuz(c, g.estilo, (14 + 50 * e) * r * g.k, '#a8e0ff', 4 * g.k * (1 - e * 0.6)); c.restore(); }
+      }
+      const e = sube(Math.min(1, u * 1.5)), R = (14 + 50 * e) * g.k;
+      for (let i = 0; i < 5; i++) {
+        const ang = g.giro + i * TAU / 5 + Math.sin(u * 6 + i) * 0.15;
+        pon(c, cosa(g, i), Math.cos(ang) * R, Math.sin(ang) * R * 0.8 - Math.sin(u * 8 + i) * 3, 6 * g.k, Math.sin(u * 6 + i) * 0.4, a);
+        pon(c, sprite(g.estilo, 'burbujita', '#c4e8ff'), Math.cos(ang + 0.6) * R * 0.5, -u * 46 * g.k - i * 4, (2 + i % 3) * g.k, 0, a);
+      }
+      const brilla = 0.6 + 0.4 * Math.sin(u * 14);
+      pon(c, sprite(g.estilo, 'perla', g.col), 0, 0, 10 * g.k * (0.7 + 0.3 * e), 0, a);
+      pon(c, sprite(g.estilo, 'destello', '#ffffff'), -3.5 * g.k, -3.5 * g.k, 7 * g.k * brilla, u * 2, a * brilla);
+    },
+    // los fuegos: dos palmeras de chispas pastel que estallan hacia fuera y caen un poco, con sus cositas en las puntas
+    fuegos(c, g) {
+      const u = g.t / g.dur;
+      palmera(c, g, u, 0, 0);
+      palmera(c, g, (u - 0.25) / 0.75, 16 * g.k * Math.cos(g.giro), -14 * g.k);
+    },
+    // las pompas: pompas de jabón irisadas con una cosita dentro que suben meciéndose y estallan suaves soltando un destello
+    pompas(c, g) {
+      const u = g.t / g.dur;
+      for (let i = 0; i < 7; i++) {
+        const fin = 0.55 + 0.06 * i, x = Math.sin(g.giro + i * 2.4) * 26 * g.k + Math.sin(u * 7 + i) * 4, y = (8 - (8 + 60 * u) * (0.6 + i * 0.07)) * g.k;
+        if (u < fin) {
+          const r = (8 + i % 3 * 3) * g.k * (0.4 + 0.6 * sube(Math.min(1, u * 3)));
+          pon(c, cosa(g, i), x, y, r * 0.55, Math.sin(u * 4 + i) * 0.4, 0.9);
+          pompa(c, g, x, y, r, 1);
+        } else {
+          const v = Math.min(1, (u - fin) / 0.25);
+          for (let j = 0; j < 4; j++) { const ang = j * TAU / 4 + i; pon(c, sprite(g.estilo, 'destello', g.col), x + Math.cos(ang) * 9 * v * g.k, y + Math.sin(ang) * 9 * v * g.k, 2.5 * g.k * (1 - v), 0, 1 - v); }
+        }
+      }
+    },
+    // la tinta: manchas de tinta pastel que se abren y sus cositas girando en remolino hacia fuera
+    tinta(c, g) {
+      const u = g.t / g.dur, e = sube(Math.min(1, u * 2)), a = apaga(u, 0.4), tinta = mezcla(g.col, '#d4b4f2', 0.45);
+      for (let i = 0; i < 5; i++) {
+        const ang = g.giro + i * TAU / 5, d = 16 * e * g.k;
+        pon(c, mancha(g.estilo, i % 2 ? tinta : mezcla(tinta, confeti(i), 0.4)), Math.cos(ang) * d, Math.sin(ang) * d, (18 + 8 * (i % 3)) * g.k * (0.4 + 0.6 * e), ang, a * 0.85);
+      }
+      for (let i = 0; i < 8; i++) {
+        const ang = g.giro + i * TAU / 8 + u * 5, d = (4 + 38 * u) * g.k;
+        pon(c, cosa(g, i), Math.cos(ang) * d, Math.sin(ang) * d, 6 * g.k * (1 - u * 0.4), ang, a);
+      }
+    },
+    // el chaparrón: sus cositas caen desde arriba sobre la burbuja y salpican un aro pequeño al llegar
+    chaparron(c, g) {
+      const u = g.t / g.dur;
+      for (let i = 0; i < 9; i++) {
+        const ini = i * 0.05, v = (u - ini) / 0.45, x = Math.sin(g.giro + i * 2.1) * 30 * g.k, y1 = Math.cos(i * 1.7) * 10 * g.k;
+        if (v <= 0) continue;
+        if (v < 1) { pon(c, cosa(g, i), x, lerp(-90 * g.k, y1, v * v), 6 * g.k, Math.sin(i + u * 6) * 0.4, Math.min(1, v * 3)); continue; }
+        const w = Math.min(1, (v - 1) * 0.9);
+        pon(c, cosa(g, i), x, y1 + w * 6 * g.k, 6 * g.k * (1 - w * 0.5), 0, 1 - w);
+        c.save(); c.translate(x, y1); c.globalAlpha = (1 - w) * 0.8; aroDeLuz(c, g.estilo, (3 + 10 * w) * g.k, g.col, 2 * g.k); c.restore();
+      }
+    },
+    // el corro: sus cositas dan vueltas alrededor de la burbuja, se abren y se apagan, con destellitos entre ellas
+    carrusel(c, g) {
+      const u = g.t / g.dur, e = sube(Math.min(1, u * 1.4)), a = apaga(u, 0.55), giro = g.giro + 9 * sube(u), R = (10 + 28 * e) * g.k;
+      for (let i = 0; i < 8; i++) {
+        const ang = giro + i * TAU / 8;
+        pon(c, cosa(g, i), Math.cos(ang) * R, Math.sin(ang) * R, 6 * g.k * (0.6 + 0.4 * e), ang + Math.PI / 2, a);
+        pon(c, sprite(g.estilo, 'destello', g.col), Math.cos(ang + 0.4) * R * 0.75, Math.sin(ang + 0.4) * R * 0.75, 2.5 * g.k, 0, a * (0.5 + 0.5 * Math.sin(u * 20 + i)));
+      }
+    },
+  };
+  // los extras de PP_ATAQUE.EXTRA con dibujo propio ('anillo' es solo otra onda)
+  const DIBUJO_EXTRA = Object.freeze(['flor', 'escarcha', 'chispa', 'ola', 'fuegos', 'pompas', 'tinta', 'chaparron', 'carrusel']);
+  // lo que dura cada dibujo propio (los que llevan más cositas, algo más)
+  const DURA = Object.freeze({ pompas: 1.5, chaparron: 1.6, carrusel: 1.4, tinta: 1.3, fuegos: 1.3, ola: 1.3 });
+  function pinta(c, g) {
+    if (g.t < 0) return;
+    c.save(); c.translate(g.x, g.y); c.scale(E, E);
+    GOLPES[g.tipo](c, g);
+    c.restore();
+  }
+  // los golpes de un ataque al llegar a (x, y): el fondo del estilo (resplandor o manchón de aguada), un aro de luz por onda y
+  // el dibujo propio de su golpe con sus cositas; `g` es PP_ATAQUE.golpe y `rnd` el azar
+  function golpes(x, y, g, ataque, rnd) {
+    const col = ES.pastel(ataque.color), base = { x, y, t: 0, k: g.k, col, estilo: ataque.estilo, giro: rnd() * TAU, piezas: ataque.piezas };
+    const de = o => Object.assign({}, base, o), out = [];
+    if (ataque.estilo === 'acuarela') {
+      const manchas = PP_ATAQUE.CONFETI.slice(0, 4).map(cc => ({ col: mezcla(col, cc, 0.5), dx: lerp(-14, 14, rnd()), dy: lerp(-14, 14, rnd()), r: lerp(14, 22, rnd()), rot: rnd() * TAU }));
+      out.push(de({ tipo: 'manchon', dur: 1.9, fondo: true, manchas }));
+    } else out.push(de({ tipo: 'resplandor', dur: 0.8 }));
+    for (const o of g.ondas) out.push(de({ tipo: 'aro', dur: 1, t: -o.retraso, k: o.k }));
+    if (DIBUJO_EXTRA.includes(g.extra)) out.push(de({ tipo: g.extra, dur: DURA[g.extra] || 1.1 }));
+    return out;
+  }
+  return Object.freeze({ GOLPES, DIBUJO_EXTRA, golpes, pinta });
+})();
+
+;
+// Fans of Pop · ATAQUES DE LOS COMPAÑEROS, lo que se ve y se oye (tarea #160, ADR 197), tras el flag 'ataques-companeros'.
+// Con el flag abierto, el compañero que salta vuela por su ruta PROPIA (revisión del 21-11-2026: un ataque por compañero), se
+// estira al despegar (con su cara de siempre), deja una estela de su color llena de sus cositas, golpea con doble aro de luz,
+// su golpe propio y una ráfaga de cositas y confeti, y el tablero se mece un poco (intensidad Fiesta), todo cozy y sin
+// contorno, en el estilo fijo del compañero (hada o acuarela). Las cuentas están en js/ataques.js (PP_ATAQUE), el dibujo de
+// cada estilo en js/ataques-estilos.js (PP_ATAQUE_ESTILO, con las piezas de js/ataques-piezas.js o los dibujos
+// img-liso/fx-<pieza>.png de Yoshi si ya llegaron) y los golpes en js/ataques-golpes.js. Con el flag cerrado todo hace
+// exactamente lo de siempre (ppFxImpacto y el sonido ppSalto). Lo engancha js/efectos.js (vuelo y avance), js/pintar.js
+// (dibujo) y js/partida.js (golpe y sonido).
+// Los que NO saltan (revisión del 25-11-2026, Pepins) lucen su ataque con luce(id, tipo): vuelan de su hueco a lo que tocan
+// (la burbuja que marcan, el contador de la cabecera o el tablero: js/ataques-destino.js) y vuelven, con un golpe suave de su
+// estilo al llegar; el contador brilla un instante y la burbuja de la pista queda marcada con su aro de luz, su lupa (su primera
+// cosita) y destellos que giran mientras siga la pista. Solo se ve: lo llaman junto a ppFxHabilidad sin tocar lo que hace la habilidad.
+// Con muchos ataques a la vez manda el presupuesto de efectos (tarea 454 del tablero, js/ataques-presupuesto.js): pasado su tope,
+// cada estela, ráfaga y golpe nuevo sale con menos piezas (con el ahorro de batería, el tope es la mitad).
+'use strict';
+const PP_ATAQUE_FX = (() => {
+  const estado = { parts: [], puntos: [], golpes: [], brillos: [], marca: null };
+  const activo = () => NUCLEO.flag('ataques-companeros', 'Pop: ataques de los compañeros con estela y golpe propios (tarea #160)', false);
+  // el ataque de un compañero: su habilidad (la ficha del álbum) y su color, por si no tiene fila de cositas
+  function ataqueDe(id) {
+    const info = PP_COMP.INFO[id], sl = ppSlimeDe(id) || {};
+    return PP_ATAQUE.de(id, info ? info.hab : null, sl.color2 || sl.color || '#ffffff');
+  }
+  function limpia() { estado.parts = []; estado.puntos = []; estado.golpes = []; estado.brillos = []; estado.marca = null; }
+  // un vuelo nuevo (lo crea ppFxVuelo): con el flag abierto lleva su ataque; cerrado no se toca
+  function prepara(v, n) { if (activo()) { v.ataque = ataqueDe(v.id); v.acc = 0; v.n = n; } }
+  const caja = () => ({ ancho: 540, alto: PP_V.H });
+  function punto(v) {
+    const a = { x: v.x0, y: v.y0 }, b = { x: v.x1, y: v.y1 }, u = v.t / v.dur;
+    return v.luce ? PP_ATAQUE_DESTINO.ruta(v.ataque.vuelo, a, b, u, caja(), undefined, contexto(v)) : PP_ATAQUE.ruta(v.ataque.vuelo, a, b, u, contexto(v));
+  }
+  // el centro y el lado del tablero de un vuelo (los tipos de ataque nuevos, js/ataques-modos.js, se mueven respecto al tablero)
+  function contexto(v) {
+    if (!v.ctx) { const g = ppGeom(v.n || (v.luce && v.luce.T && v.luce.T.n) || 5); v.ctx = { cx: g.x + g.lado / 2, cy: g.y + g.lado / 2, lado: g.lado }; }   // una vez por vuelo
+    return v.ctx;
+  }
+  // los momentos de un vuelo (una corona de cositas en el centro, una cascada desde arriba): cada uno sale una vez, a su hora
+  function momentos(v) {
+    const lista = PP_ATAQUE_MODOS.momentos(v.ataque.vuelo);
+    if (!lista.length) return;
+    v.hechos = v.hechos || {};
+    const u = v.luce ? idaDe(v) : v.t / v.dur;   // los que lucen: lo que llevan de ida
+    lista.forEach((m, k) => { if (!v.hechos[k] && u >= m.u) { v.hechos[k] = true; dispara(v, m); } });
+  }
+  const idaDe = v => { const r = PP_ATAQUE_DESTINO.tramo(v.t / v.dur); return r.ida ? r.k : 1; };
+  function dispara(v, m) {
+    const p = punto(v), a = v.ataque, g = PP_ATAQUE.golpe(a.golpe, false);
+    if (m.tipo === 'cascada') return sueltaCositas(PP_ATAQUE_MODOS.cascada(v.x1, p.y, a, Math.random, Math.round(14 * m.escala)));
+    sueltaCositas(PP_ATAQUE.rafaga(p.x, p.y, Object.freeze({ ...g, rafaga: Math.max(1, Math.round((g.rafaga || 0) * m.escala)) }), a, Math.random));
+  }
+  // la estela sale en el vuelo de los que saltan y en la ida de los que lucen (a la vuelta, limpio)
+  const dejaEstela = v => v.ataque && v.t < v.dur && (!v.luce || v.t < v.dur * PP_ATAQUE_DESTINO.IDA);
+  // la estela de un vuelo en este paso: un punto de luz (o de aguada) y las cositas que tocan, cada una con su mota de polvo
+  function estela(v, dt) {
+    const p = punto(v), e = PP_ATAQUE.emite(v.acc, dt, (v.luce ? PP_ATAQUE.INTENSIDAD.normal : PP_ATAQUE.FIESTA).porSegundo * (v.luce ? 1 : PP_ATAQUE_MODOS.densidad(v.ataque.vuelo))), a = v.ataque;   // los que lucen, más suave
+    v.acc = e.acc;
+    if (PRES.cuantas(1, estado.puntos.length, PRES.TOPE.puntos, cabe())) estado.puntos.push({ x: p.x, y: p.y, v: 1, rot: Math.random() * Math.PI * 2, col: PP_ATAQUE_ESTILO.pastel(a.color), estilo: a.estilo });
+    const cositas = [], polvo = [];   // por separado: si el presupuesto recorta, quedan de las dos
+    for (let k = 0; k < e.n; k++) { cositas.push(PP_ATAQUE.cosita(p.x, p.y, a, Math.random)); polvo.push(PP_ATAQUE.polvo(p.x, p.y, a, Math.random)); }
+    sueltaCositas(cositas.concat(polvo));
+  }
+  /* ---------- el presupuesto de efectos (js/ataques-presupuesto.js): con muchos ataques a la vez, cada uno nuevo pinta menos ---------- */
+  const PRES = PP_ATAQUE_PRESUPUESTO;
+  const cabe = () => 1 / PP_AHORRO.pasoParticulas();   // con el ahorro de batería, la mitad
+  function sueltaCositas(lista) { estado.parts.push(...PRES.recorta(lista, estado.parts.length, PRES.TOPE.cositas, cabe())); }
+  function sueltaGolpes(lista) { estado.golpes.push(...PRES.golpes(lista, estado.golpes.length, PRES.TOPE.golpes, cabe())); }
+  function avanza(dt, vuelos) {
+    for (const v of vuelos) if (dejaEstela(v)) estela(v, dt);
+    for (const v of vuelos) if (v.ataque) momentos(v);
+    for (const v of vuelos) if (v.luce && !v.luce.llego && v.t >= v.dur * PP_ATAQUE_DESTINO.IDA) llega(v);
+    estado.parts = PP_ATAQUE.avanzaCositas(estado.parts, dt);
+    for (const b of estado.brillos) b.t += dt;
+    estado.brillos = estado.brillos.filter(b => b.t < b.dur);
+    avanzaMarca(dt);
+    for (const q of estado.puntos) q.v -= dt * PP_ATAQUE_ESTILO.DESVANECE[q.estilo];
+    estado.puntos = estado.puntos.filter(q => q.v > 0);
+    for (const g of estado.golpes) g.t += dt;
+    estado.golpes = estado.golpes.filter(g => g.t < g.dur);
+  }
+  // el golpe del compañero `id` al llegar a la burbuja i; con el flag cerrado, el de siempre
+  function golpe(T, i, id) {
+    if (!activo()) return ppFxImpacto(T, i, id === 'ceo');
+    const a = ataqueDe(id), g = PP_ATAQUE.golpe(a.golpe, id === 'ceo'), [x, y] = ppCentro(ppGeom(T.n), i);
+    sueltaGolpes(PP_ATAQUE_GOLPES.golpes(x, y, g, a, Math.random));
+    sueltaCositas(PP_ATAQUE.rafaga(x, y, g, a, Math.random));
+    PP_FX.temblor = Math.max(PP_FX.temblor, g.temblor);
+    ppVibra(id === 'ceo' ? [40, 30, 60] : 30);
+  }
+  // el sonido al despegar: el de la forma si sonidos.js lo tiene; si no (o con el flag cerrado), el salto de siempre
+  function suena(id) {
+    const s = activo() ? ataqueDe(id).sonido : null;
+    play(s && typeof SFX[s] === 'function' ? s : 'ppSalto');
+  }
+
+  /* ---------- los que no saltan lucen su ataque hacia lo que tocan (js/ataques-destino.js) ---------- */
+  const DUR_LUCE = 1.5;   // segundos de ida y vuelta
+  const pantalla = () => (PP_PANT.actual === 'duelo' ? 'duelo' : 'sala');
+  const tableroAhora = () => (pantalla() === 'duelo' ? typeof PP_DUELO !== 'undefined' && PP_DUELO && PP_DUELO.T : PP_P && PP_P.T) || null;
+  // las burbujas que marca ahora la pista: la de los niveles (T.pista) o las de la jugada que gana en un nivel con duelo
+  // (solo las que siguen arriba: en un duelo, la jugada que gana sigue en pistaNim hasta acabar el turno)
+  function marcadas(T) {
+    const m = T.pista !== null && T.pista !== undefined ? [T.pista] : (T.nim && T.nim.pistaNim) || [];
+    return m.filter(i => !T.up || T.up[i]);
+  }
+  const deCelda = (T, i) => { const [x, y] = ppCentro(ppGeom(T.n), i); return { x, y }; };
+  const centroTablero = T => { const g = ppGeom(T.n); return { x: g.x + g.lado / 2, y: g.y + g.lado / 2 }; };
+  // de dónde sale: de su hueco del equipo si está a la vista; el CEO del duelo, de su cara; si no, desde abajo de la pantalla
+  function origen(id, T) {
+    if (id === 'ceo' && pantalla() === 'duelo') return { x: 400, y: 100 };
+    const k = !T.nim && pantalla() === 'sala' ? ppEquipoNivel(T.d).indexOf(id) : -1;
+    if (k < 0) return { x: 270, y: PP_V.H + 20 };
+    const [x, y] = ppHuecoEquipo(k, T.n);
+    return { x, y };
+  }
+  // adónde va y qué deja al llegar: el brillo del contador o la marca en las burbujas de la pista
+  function destino(tipo, T, celda) {
+    const zona = pantalla() === 'sala' && T.nim ? 'nim' : pantalla(), c = PP_ATAQUE_DESTINO.cabecera(tipo, zona), m = tipo === 'pista' ? marcadas(T) : [];
+    if (c) return { b: c, brillo: true, marca: null };
+    if (m.length) return { b: deCelda(T, m[0]), brillo: false, marca: m.slice() };
+    return { b: celda === undefined ? centroTablero(T) : deCelda(T, celda), brillo: false, marca: null };
+  }
+  // el compañero `id` luce su ataque hacia lo que toca su habilidad (o `tipo`, si quien llama lo sabe mejor: el corazón del
+  // Premio doble) o, en el tablero, hacia la burbuja `celda`. Con el flag cerrado no hace nada
+  function luce(id, tipo, celda) {
+    const T = tableroAhora();
+    if (!activo() || !T) return;
+    const info = PP_COMP.INFO[id], a = origen(id, T), d = destino(tipo || PP_ATAQUE_DESTINO.tipo(info ? info.hab : null), T, celda);
+    PP_FX.vuelos.push({ id, x0: a.x, y0: a.y, x1: d.b.x, y1: d.b.y, t: 0, dur: DUR_LUCE, ataque: ataqueDe(id), acc: 0, luce: { brillo: d.brillo, marca: d.marca, T, llego: false } });
+  }
+  // al llegar: un golpe suave de su estilo (intensidad normal, sin temblor) y el brillo del contador o la marca de la pista
+  function llega(v) {
+    const a = v.ataque, g = PP_ATAQUE.golpe(a.golpe, false, PP_ATAQUE.INTENSIDAD.normal), L = v.luce;
+    L.llego = true;
+    sueltaGolpes(PP_ATAQUE_GOLPES.golpes(v.x1, v.y1, g, a, Math.random));
+    sueltaCositas(PP_ATAQUE.rafaga(v.x1, v.y1, g, a, Math.random, PP_ATAQUE.INTENSIDAD.normal.tam));
+    if (L.brillo) estado.brillos.push({ x: v.x1, y: v.y1, t: 0, dur: 0.9, col: PP_ATAQUE_ESTILO.pastel(a.color), estilo: a.estilo });
+    if (L.marca) estado.marca = { celdas: L.marca, T: L.T, ataque: a, t: 0 };
+  }
+  // la marca dura lo que dure la pista en alguna de sus burbujas (y en el mismo tablero)
+  const sigueMarca = m => m.T === tableroAhora() && m.celdas.some(i => marcadas(m.T).includes(i));
+  function avanzaMarca(dt) {
+    if (!estado.marca) return;
+    estado.marca.t += dt;
+    if (!sigueMarca(estado.marca)) estado.marca = null;
+  }
+
+  /* ---------- dibujo (en el estilo de cada compañero: js/ataques-estilos.js) ---------- */
+  // detrás el manchón de aguada; luego la estela, las cositas y delante los aros y el dibujo propio de cada golpe
+  function pinta(c) {
+    const E = PP_ATAQUE_ESTILO, G = PP_ATAQUE_GOLPES;
+    for (const g of estado.golpes) if (g.fondo) G.pinta(c, g);
+    for (const q of estado.puntos) E.pintaPunto(c, q);
+    for (const p of estado.parts) E.pintaCosita(c, p);
+    for (const g of estado.golpes) if (!g.fondo) G.pinta(c, g);
+    for (const b of estado.brillos) pintaBrillo(c, b);
+    if (estado.marca && sigueMarca(estado.marca)) pintaMarca(c, estado.marca);
+  }
+  // el contador que recibe el ataque brilla un instante: un punto de luz (o de aguada) y un aro que se abre
+  function pintaBrillo(c, b) {
+    const E = PP_ATAQUE_ESTILO, u = b.t / b.dur, e = 1 - Math.pow(1 - u, 3), al = Math.pow(1 - u, 1.5);
+    E.pon(c, E.mancha(b.estilo, b.col), b.x, b.y, 30 * (0.7 + 0.3 * e), 0, al * 0.6);
+    c.save(); c.translate(b.x, b.y); c.globalAlpha = al;
+    PP_ATAQUE_LUCES.aro(c, b.estilo, 22 + 30 * e, b.col, 6 * (1 - e) + 2);
+    c.restore();
+  }
+  // la burbuja marcada (como en el boceto cozy de Lola): un resplandor, su aro de luz que late, destellos que giran y la lupa
+  // (la primera cosita del compañero) flotando arriba a la derecha
+  function pintaMarca(c, m) {
+    const E = PP_ATAQUE_ESTILO, a = m.ataque, r = ppGeom(m.T.n).celda * 0.4, ent = Math.min(1, m.t / 0.35), pulso = 1 + 0.05 * Math.sin(m.t * 4);
+    const hada = a.estilo !== 'acuarela', n = hada ? 5 : 3, ahora = marcadas(m.T);
+    for (const i of m.celdas) {
+      if (!ahora.includes(i)) continue;
+      const p = deCelda(m.T, i);
+      E.pon(c, E.mancha(a.estilo, '#ffe08a'), p.x, p.y, r * 0.75 * ent, 0, hada ? 0.55 : 0.45);
+      c.save(); c.translate(p.x, p.y);
+      PP_ATAQUE_LUCES.aro(c, a.estilo, (r + 8) * pulso * ent, E.pastel(a.color), 10);   // su aro de luz, de su color
+      PP_ATAQUE_LUCES.aro(c, a.estilo, (r + 8) * pulso * ent, '#ffd45c', 4);
+      c.restore();
+      for (let k = 0; k < n; k++) {
+        const ang = m.t * 1.2 + k * Math.PI * 2 / n, rr = (r + 18) * ent, tw = 0.75 + 0.25 * Math.sin(m.t * 5 + k * 1.7);
+        E.pon(c, E.sprite(a.estilo, 'destello', E.pastel(a.color)), p.x + Math.cos(ang) * rr, p.y + Math.sin(ang) * rr, r * 0.45 * tw, 0, ent * tw);
+      }
+      E.pon(c, E.sprite(a.estilo, a.piezas[0], E.pastel(a.color)), p.x + r * 0.6, p.y - r * 0.75 + Math.sin(m.t * 2.5) * 3, r * 0.6 * ent, -0.3, ent);
+    }
+  }
+  // lo que lleva de despegue (para el estirón: los que lucen despegan una vez, a la ida) y cuánto ha crecido en el aire (0 a 1)
+  const despegue = (v, u) => { if (!v.luce) return u; const r = PP_ATAQUE_DESTINO.tramo(u); return r.ida ? r.k : 1; };
+  function crece(v, u) {
+    if (!v.luce) return Math.sin(u * Math.PI);
+    const r = PP_ATAQUE_DESTINO.tramo(u);
+    return r.ida ? Math.sin(r.k * Math.PI / 2) : Math.cos(r.k * Math.PI / 2);
+  }
+  // el compañero en el aire: por su ruta, girando lo que diga y estirado al despegar, con su cara de siempre
+  function pintaVuelo(c, v, t) {
+    const u = Math.min(1, v.t / v.dur), p = punto(v), [sx, sy] = PP_ATAQUE.estira(despegue(v, u));
+    c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.scale(sx, sy);
+    ppSlimeRepuestoOImagen(c, v.id, 0, 0, 34 + crece(v, u) * 10, t, 1);
+    c.restore();
+  }
+  return Object.freeze({ activo, ataqueDe, limpia, prepara, avanza, golpe, suena, luce, pinta, pintaVuelo, estado });
+})();
+
+;
+// Fans of Pop · EFECTOS: lo que hace que el pop se SIENTA. Cada burbuja tiene su propia animación de aplastar y estirar
+// (squash & stretch) al cambiar de estado, salen gotitas de gelatina, la pantalla tiembla un pelín, el slime salta fuera
+// de su burbuja al liberarlo y el corazón perdido parpadea. Solo estado y avance; el dibujo está en pintar.js.
+// Con el estilo de mundos (js/estilo-mundo.js) cada pop suelta además chispas pastel, la bandeja da un
+// botecito y al acabar el nivel llueve confeti: las cuentas están en js/chispas.js (PP_CHISPAS).
+'use strict';
+const PP_FX = { celdas: {}, pulsada: -1, parts: [], temblor: 0, dano: 0, saltos: [], textos: [], entrada: 0, pista: 0, vuelos: [], brilla: {}, combo: null, comboCola: [], ondas: [], bote: Infinity };
+function ppFxEntraSala(T) {
+  PP_FX.celdas = {}; PP_FX.parts = []; PP_FX.saltos = []; PP_FX.textos = []; PP_FX.vuelos = []; PP_FX.ondas = []; PP_FX.combo = null; PP_FX.comboCola = []; PP_FX.pulsada = -1; PP_FX.entrada = 1; PP_FX.temblor = 0; PP_FX.bote = Infinity;
+  PP_ATAQUE_FX.limpia();   // la estela y los golpes de los ataques de los compañeros (js/ataques-fx.js)
+  for (let i = 0; i < T.up.length; i++) PP_FX.celdas[i] = { t: 9, dir: T.up[i] ? 'sube' : 'pop', demora: (i % T.n + Math.floor(i / T.n)) * 0.045 };
+  if (T.pista !== null) { PP_FX.pista = 0.6; play('ppPista'); }
+}
+function ppFxToque(T, i, r) {
+  const n = T.n;
+  for (const j of r.pops) { PP_FX.celdas[j] = { t: 0, dir: 'pop', demora: j === i ? 0 : 0.05 }; }
+  for (const j of r.subes) { PP_FX.celdas[j] = { t: 0, dir: 'sube', demora: j === i ? 0 : 0.05 }; }
+  // las dobles que pierden la nata: rebotan (como al subir) y sueltan nata y virutas
+  const gg = ppGeom(n);
+  for (const j of r.grietas || []) {
+    PP_FX.celdas[j] = { t: 0, dir: 'sube', demora: j === i ? 0 : 0.05 };
+    const [cx, cy] = ppCentro(gg, j);
+    for (let k = 0; k < 9; k++) { const a = rand(0, Math.PI * 2), v = rand(80, 220); PP_FX.parts.push({ x: cx, y: cy - 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 160, r: rand(3, 6), t: 0, vida: rand(0.4, 0.7), col: ['#ffffff', '#fff3d6', '#ff6ec7', '#5be7ff', '#ffd64a'][k % 5] }); }
+    setTimeout(() => play('ppUnpop', j), 30);
+  }
+  // sonidos: el pop de la tocada primero, las vecinas un pelín después
+  r.pops.forEach((j, k) => setTimeout(() => play('ppPop', j), j === i ? 0 : 45 + k * 20));
+  r.subes.forEach((j, k) => setTimeout(() => play('ppUnpop', j), 60 + k * 20));
+  ppVibra(r.pops.length > 2 ? 18 : 10);
+  PP_FX.temblor = Math.max(PP_FX.temblor, 0.25 + 0.08 * r.pops.length);
+  ppFxVida(n, r.pops);
+  // gotitas de gelatina desde cada burbuja reventada
+  const g = ppGeom(n);
+  for (const j of r.pops) {
+    const [cx, cy] = ppCentro(g, j), col = T.slimes[j] ? ppSlimeDe(T.slimes[j]).color : null;   // ppSlimeDe: también los Animales atrapados (tarea #142)
+    for (let k = 0; k < 7; k++) { const a = rand(0, Math.PI * 2), v = rand(90, 260); PP_FX.parts.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, r: rand(3, 7), t: 0, vida: rand(0.35, 0.6), col: col || ppColorBurbuja(j, n, 0) }); }
+  }
+  if (r.hecho) {
+    // los slimes salen de sus burbujas de un salto
+    for (const j in T.slimes) { const [cx, cy] = ppCentro(g, +j); PP_FX.saltos.push({ id: T.slimes[j], x: cx, y: cy, t: 0 }); }
+    for (let k = 0; k < 30; k++) { const a = rand(0, Math.PI * 2), v = rand(120, 380); PP_FX.parts.push({ x: 270, y: g.y + g.lado / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 200, r: rand(4, 9), t: 0, vida: rand(0.6, 1.1), col: ['#ff6ec7', '#5be7ff', '#ffd64a', '#9dff6e'][k % 4] }); }
+    ppVibra([20, 30, 20, 30, 40]);
+  }
+}
+// «vida al hacer pop» (tarea #110): chispas pastel en círculo desde cada burbuja que hace pop y el botecito de la bandeja
+function ppFxVida(n, pops) {
+  PP_FX.bote = 0;
+  const g = ppGeom(n);
+  for (const j of pops) { const [cx, cy] = ppCentro(g, j); PP_FX.parts.push(...PP_CHISPAS.chispas(cx, cy, Math.random)); }
+  PP_FX.parts = PP_CHISPAS.recorta(PP_FX.parts);
+}
+// cuánto baja el tablero ahora mismo por el botecito (píxeles de diseño; 0 si no toca): lo usa el dibujo de la sala
+function ppFxBote() { return PP_CHISPAS.bote(PP_FX.bote); }
+// lluvia de confeti al superar todas las burbujas del nivel (T es el tablero; hoy cae a lo ancho de la pantalla)
+function ppFxConfeti(T) {
+  if (!T) return;
+  PP_FX.parts = PP_CHISPAS.recorta(PP_FX.parts.concat(PP_CHISPAS.confeti(540, Math.random)));
+}
+function ppFxDano() { PP_FX.dano = 1; PP_FX.temblor = Math.max(PP_FX.temblor, 0.6); ppFlota(tr('-1 corazón'), 270, 205, '#ff5a5a', false); }
+function ppFxCura(n) { ppFlota('+' + n, 270, 205, '#7bff7b', false); for (let k = 0; k < 12; k++) PP_FX.parts.push({ x: rand(60, 200), y: 92, vx: rand(-30, 30), vy: rand(-120, -40), r: rand(3, 5), t: 0, vida: 0.8, col: '#7bff7b' }); }
+// un texto que flota y se va; en los duelos, más grande y más rato (tarea #129, js/letras-duelo.js). `grande` false: el de siempre
+// (el -1 y el +1 de los corazones, que salen junto a la cabecera y no deben taparla)
+function ppFlota(s, x, y, col, grande = ppEnDuelo()) { PP_FX.textos.push({ s, x, y, col, t: 0, ...ppFlotaEstilo(s, grande) }); }
+const ppEnDuelo = () => PP_PANT.actual === 'duelo' || !!(PP_PANT.actual === 'sala' && PP_P && PP_P.T && PP_P.T.nim);
+// un slime del equipo actúa: su hueco brilla y da un saltito
+function ppFxHabilidad(id) { PP_FX.brilla[id] = 1; fire('pp-companero', id); }   // un compañero actúa: brilla su hueco y lo cuenta el medidor de fps (js/rendimiento-partida.js)
+// el letrero de COMBO: crece con cada toque bueno seguido
+// `i`: la burbuja del toque que lo hace (el letrero sale junto a ella: js/combo-letrero.js); -1, el sitio de siempre
+// Si el de ahora apenas se ha visto (los compañeros suben el combo muy seguido), el nuevo espera en fila (PP_FX.comboCola):
+// así se ve cada paso, x3, x4, x5… (Pepins, 26-11-2026, tarea 399; cuánto se ve cada uno: PP_COMBO_LETRERO.cede)
+// Si el combo se rompió y empieza otra cadena, la fila se vacía y el nuevo sale ya.
+function ppFxCombo(n, i = -1) {
+  const L = PP_COMBO_LETRERO, cola = PP_FX.comboCola, ultimo = cola.length ? cola[cola.length - 1].n : PP_FX.combo && PP_FX.combo.n;
+  const enFila = PP_FX.combo && L.sigue(n, ultimo) && (cola.length > 0 || !L.cede(PP_FX.combo.t, 1));
+  if (enFila) { cola.push({ n, i }); return; }
+  PP_FX.comboCola = [];
+  ppFxMuestraCombo({ n, i });
+}
+// ¿se sigue jugando el nivel? Si se acaba o sales, lo que esperaba en la fila ya no sale (ni suena)
+const ppFxEnNivel = () => typeof PP_P !== 'undefined' && !!PP_P && !!PP_P.T && !PP_P.T.hecho;
+function ppFxMuestraCombo({ n, i }) { PP_FX.combo = { n, t: 0, i }; ppVibra(8 + n * 4); play('ppCombo', n); }
+// un slime vuela desde su hueco del equipo hasta la burbuja i (llega en `dur` segundos)
+// (con el flag 'ataques-companeros' abierto, el vuelo lleva el ataque de su habilidad: js/ataques-fx.js)
+function ppFxVuelo(id, k, i, n, dur) {
+  const [x0, y0] = ppHuecoEquipo(k, n), [x1, y1] = ppCentro(ppGeom(n), i), v = { id, x0, y0, x1, y1, t: 0, dur };
+  PP_ATAQUE_FX.prepara(v, n); PP_FX.vuelos.push(v);
+}
+// el golpe del slime al llegar: onda, gotitas de colores y temblor (más grande con el CEO)
+function ppFxImpacto(T, i, grande) {
+  const [cx, cy] = ppCentro(ppGeom(T.n), i);
+  PP_FX.ondas.push({ x: cx, y: cy, t: 0, r: grande ? 220 : 120 });
+  for (let k = 0; k < (grande ? 40 : 18); k++) { const a = rand(0, Math.PI * 2), v = rand(140, grande ? 520 : 360); PP_FX.parts.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 150, r: rand(4, grande ? 11 : 8), t: 0, vida: rand(0.5, 0.9), col: ['#ff6ec7', '#5be7ff', '#ffd64a', '#9dff6e', '#fff'][k % 5] }); }
+  PP_FX.temblor = Math.max(PP_FX.temblor, grande ? 1.2 : 0.7);
+  ppVibra(grande ? [40, 30, 60] : 30);
+}
+// las partículas caen con la gravedad de siempre (700) salvo las que traen la suya (p.g: chispas y confeti)
+function ppFxAvanzaParts(dt) {
+  PP_FX.bote += dt;
+  for (const p of PP_FX.parts) { p.t += dt; p.vy += (p.g === undefined ? 700 : p.g) * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+  PP_FX.parts = PP_FX.parts.filter(p => p.t < p.vida);
+}
+function ppFxAvanza(dt) {
+  for (const k in PP_FX.celdas) PP_FX.celdas[k].t += dt;
+  PP_FX.temblor = Math.max(0, PP_FX.temblor - dt * 2.2);
+  PP_FX.dano = Math.max(0, PP_FX.dano - dt * 1.6);
+  PP_FX.entrada = Math.max(0, PP_FX.entrada - dt * 1.4);
+  PP_FX.pista = Math.max(0, PP_FX.pista - dt);
+  ppFxAvanzaParts(dt);
+  for (const s of PP_FX.saltos) s.t += dt;
+  for (const v of PP_FX.vuelos) v.t += dt;
+  PP_ATAQUE_FX.avanza(dt, PP_FX.vuelos);
+  PP_FX.vuelos = PP_FX.vuelos.filter(v => v.t < v.dur);
+  for (const o of PP_FX.ondas) o.t += dt;
+  PP_FX.ondas = PP_FX.ondas.filter(o => o.t < 0.45);
+  for (const k in PP_FX.brilla) PP_FX.brilla[k] = Math.max(0, PP_FX.brilla[k] - dt * 1.8);
+  if (PP_FX.combo) {
+    PP_FX.combo.t += dt;
+    if (PP_COMBO_LETRERO.cede(PP_FX.combo.t, PP_FX.comboCola.length)) {   // se acaba (o deja paso al siguiente de la fila)
+      PP_FX.combo = null;
+      if (!ppFxEnNivel()) PP_FX.comboCola = [];
+      if (PP_FX.comboCola.length) ppFxMuestraCombo(PP_FX.comboCola.shift());
+    }
+  }
+  for (const x of PP_FX.textos) x.t += dt;
+  PP_FX.textos = PP_FX.textos.filter(x => x.t < x.dura);
+}
+// aplastar/estirar: devuelve la escala [sx, sy] y la altura (0 = reventada, 1 = arriba) de una burbuja según su animación
+function ppAnim(i, up) {
+  const a = PP_FX.celdas[i]; if (!a) return [1, 1, up ? 1 : 0];
+  const t = Math.max(0, a.t - a.demora);
+  if (a.dir === 'pop') {
+    // se hunde de golpe, rebota un poco y queda plana
+    if (t > 0.42) return [1, 1, 0];
+    const h = t < 0.08 ? 1 - t / 0.08 : -Math.sin((t - 0.08) / 0.34 * Math.PI) * 0.18 * (1 - (t - 0.08) / 0.34);
+    const sq = t < 0.1 ? 1 + t * 3 : 1 + 0.3 * (1 - (t - 0.1) / 0.32);
+    return [sq, 1, Math.max(-0.2, h)];
+  }
+  // sube: asoma estirada y rebota como gelatina
+  if (t > 0.6) return [1, 1, 1];
+  const k = t / 0.6, h = 1 - Math.pow(1 - k, 3) * Math.cos(k * 9) ;
+  const sy = 1 + Math.sin(k * Math.PI * 3) * 0.22 * (1 - k), sx = 2 - sy;
+  return [sx, sy, Math.min(1.25, Math.max(0, h))];
+}
+
+;
+// Fans of Pop · las caritas de las burbujas (tarea #110): con el estilo del mundo, la burbuja levantada está despierta y parpadea
+// a su ritmo; la hundida se duerme («u u» y una z que sube). Dominio puro arriba (el tiempo entra como parámetro), dibujo abajo.
+'use strict';
+
+const PP_CARITA = Object.freeze({ parpadeo: 0.15, periodoMin: 2.5, periodoMax: 5.5, zPorSegundo: 0.6 });
+
+/* ---------- dominio: sin reloj, azar ni DOM ---------- */
+// un número entre 0 y 1 fijo para cada burbuja (hash entero de i y una sal)
+function ppHashCarita(i, sal) {
+  let x = Math.imul(((i | 0) + 1) ^ sal, 0x9e3779b1);
+  x ^= x >>> 15; x = Math.imul(x, 0x85ebca6b); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); x ^= x >>> 16;
+  return (x >>> 0) % 10007 / 10007;
+}
+// apertura de los ojos de la burbuja i en el segundo t: 1 abiertos, 0 cerrados (un parpadeo corto cada 2,5–5,5 s)
+function ppParpadeo(i, t) {
+  const periodo = PP_CARITA.periodoMin + ppHashCarita(i, 0x51) * (PP_CARITA.periodoMax - PP_CARITA.periodoMin);
+  const desfase = ppHashCarita(i, 0xa7) * periodo;
+  const fase = (((t + desfase) % periodo) + periodo) % periodo, mitad = PP_CARITA.parpadeo / 2;
+  if (fase >= PP_CARITA.parpadeo) return 1;
+  return Math.min(1, Math.abs(fase - mitad) / mitad);
+}
+// qué cara lleva: despierta la levantada, dormida la hundida; ninguna en la doble/triple, con amigo atrapado o especial (o trampa)
+function ppCaraDe(up, conAmigo, especial) {
+  if (conAmigo || especial) return null;
+  if (up === 1) return 'despierta';
+  if (up === 0) return 'dormida';
+  return null;
+}
+
+/* ---------- dibujo ---------- */
+function ppCaritaOjo(c, x, y, r, abre, color = '#3a1a1a') {
+  const alto = r * Math.max(0.12, abre);
+  c.beginPath(); c.ellipse(x, y, r * 0.8, alto, 0, 0, Math.PI * 2); c.fillStyle = color; c.fill();
+  if (abre > 0.5) { c.beginPath(); c.arc(x - r * 0.25, y - alto * 0.4, r * 0.28, 0, Math.PI * 2); c.fillStyle = '#fff'; c.fill(); }
+}
+function ppCaritaColoretes(c, r) {
+  c.fillStyle = 'rgba(255,120,150,0.55)';
+  for (const lado of [-1, 1]) { c.beginPath(); c.ellipse(lado * r * 0.62, r * 0.22, r * 0.2, r * 0.12, 0, 0, Math.PI * 2); c.fill(); }
+}
+function ppCaritaDespierta(c, r, abre) {
+  ppCaritaColoretes(c, r);
+  ppCaritaOjo(c, -r * 0.36, -r * 0.08, r * 0.2, abre); ppCaritaOjo(c, r * 0.36, -r * 0.08, r * 0.2, abre);
+  c.beginPath(); c.arc(0, r * 0.12, r * 0.2, Math.PI * 0.15, Math.PI * 0.85); c.lineWidth = Math.max(2, r * 0.1); c.strokeStyle = '#3a1a1a'; c.stroke();
+}
+// la z dibujada con trazos (no es texto): sube y se desvanece en bucle
+function ppCaritaZ(c, r, k) {
+  const s = r * 0.16 * (0.7 + 0.5 * k), x = r * 0.55 + k * r * 0.2, y = -r * 0.35 - k * r * 0.7;
+  c.save(); c.globalAlpha = 1 - k; c.lineJoin = 'round'; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(x - s, y - s); c.lineTo(x + s, y - s); c.lineTo(x - s, y + s); c.lineTo(x + s, y + s);
+  c.lineWidth = Math.max(3, r * 0.14); c.strokeStyle = '#3a1a1a'; c.stroke();
+  c.lineWidth = Math.max(1.5, r * 0.06); c.strokeStyle = '#fff'; c.stroke();
+  c.restore();
+}
+function ppCaritaDormida(c, r, t, i) {
+  ppCaritaColoretes(c, r);
+  c.lineWidth = Math.max(2, r * 0.09); c.strokeStyle = '#3a1a1a'; c.lineCap = 'round';
+  for (const lado of [-1, 1]) { c.beginPath(); c.arc(lado * r * 0.36, -r * 0.1, r * 0.14, Math.PI * 0.1, Math.PI * 0.9); c.stroke(); }
+  c.beginPath(); c.ellipse(0, r * 0.18, r * 0.07, r * 0.05, 0, 0, Math.PI * 2); c.fillStyle = '#3a1a1a'; c.fill();
+  ppCaritaZ(c, r, (((t * PP_CARITA.zPorSegundo + ppHashCarita(i, 0x3c)) % 1) + 1) % 1);
+}
+// la carita en (cx, cy) con radio r; abre = apertura de los ojos (ppParpadeo)
+function ppPintaCarita(c, cx, cy, r, cara, abre, t, i = 0) {
+  if (!cara) return;
+  c.save(); c.translate(cx, cy);
+  if (cara === 'despierta') ppCaritaDespierta(c, r, abre);
+  else ppCaritaDormida(c, r, t, i);
+  c.restore();
+}
+// dónde va la cara según el estilo del mundo (js/estilo-mundo.js): [desplazamiento vertical, radio], en radios de la burbuja.
+// 'tapa' = sobre la tapa de arriba del macaron (visto de lado); 'centro' = en medio del botón (visto desde arriba)
+const PP_CARITA_SITIO = Object.freeze({
+  tapa: Object.freeze({ arriba: [-0.32, 0.55], abajo: [-0.34, 0.48] }),
+  centro: Object.freeze({ arriba: [0.03, 0.74], abajo: [0.08, 0.64] }),
+});
+// la cara ya colocada: variada (una distinta por burbuja y nivel, js/caritas-variadas.js) o la de siempre
+function ppCaritaSegunEstilo(c, y, r, cara, i, T, t, caritas) {
+  if (caritas && caritas.variadas) {
+    const tinta = cara === 'dormida' && caritas.tintaPulsada ? caritas.tintaPulsada : PP_CARA_TINTA;   // el botón pulsado es oscuro
+    ppPintaCaraVariada(c, 0, y, r, ppCaraVariada(cara, i, T.d ? T.d.g : 0), ppParpadeo(i, t), t, i, tinta);
+  }
+  else ppPintaCarita(c, 0, y, r, cara, ppParpadeo(i, t), t, i);
+}
+// la carita de la burbuja i del tablero T, en el sitio que dice el estilo de su mundo y siguiendo su animación (ppBurbuja)
+function ppCaritaEnBurbuja(c, cx, cy, r, i, T, t, caritas = null) {
+  if (caritas && caritas.propia) return;   // el dibujo ya trae su cara (el macaron de Yoshi): sin doble cara
+  const cara = ppCaraDe(T.up[i], !!T.slimes[i], !!(T.esp && T.esp[i]) || T.trampas.has(i));   // la trampa lleva su «!»: sin cara
+  if (!cara) return;
+  const [sx, sy, h] = ppAnim(i, T.up[i]), sitio = PP_CARITA_SITIO[caritas ? caritas.sitio : 'tapa'];
+  c.save(); c.translate(cx, cy);
+  if (h > 0.05) {
+    const rr = r * (0.85 + 0.15 * h);
+    c.scale(sx, sy); ppCaritaSegunEstilo(c, -4 * h + rr * sitio.arriba[0], rr * sitio.arriba[1], cara, i, T, t, caritas);
+  } else {
+    c.scale(sx, 1); ppCaritaSegunEstilo(c, r * sitio.abajo[0], r * sitio.abajo[1], cara, i, T, t, caritas);
+  }
+  c.restore();
+}
+
+;
+// Fans of Pop · CARITAS VARIADAS (tarea #110, Daniel 19-11-2026): muchas caras distintas en la burbuja, tanto en reposo como
+// pulsada. Cada burbuja lleva la suya, fija mientras dura el nivel y distinta de un nivel a otro. Una cara es una fila de la tabla
+// PP_CARA_PARTES (ojos, boca y un extra); los ojos, bocas y extras son tablas de trazos. Dominio puro arriba, dibujo abajo.
+'use strict';
+
+/* ---------- dominio: sin reloj, azar ni DOM ---------- */
+const PP_CARAS = Object.freeze({
+  despierta: Object.freeze(['sonrisa', 'feliz', 'guino', 'lengua', 'gatito', 'ilusion', 'asombro', 'timida', 'risa', 'silbido']),
+  dormida: Object.freeze(['sueno', 'apretada', 'mareada', 'sorpresa', 'carcajada', 'burbuja', 'puchero', 'besito', 'gustito', 'lagrimita']),
+});
+const PP_CARA_PARTES = Object.freeze({
+  // en reposo
+  sonrisa: Object.freeze({ ojos: 'punto', boca: 'sonrisa', extra: null }),
+  feliz: Object.freeze({ ojos: 'feliz', boca: 'abierta', extra: null }),
+  guino: Object.freeze({ ojos: 'guino', boca: 'sonrisa', extra: null }),
+  lengua: Object.freeze({ ojos: 'punto', boca: 'lengua', extra: null }),
+  gatito: Object.freeze({ ojos: 'punto', boca: 'gato', extra: null }),
+  ilusion: Object.freeze({ ojos: 'grande', boca: 'abierta', extra: 'brillo' }),
+  asombro: Object.freeze({ ojos: 'redondo', boca: 'o', extra: null }),
+  timida: Object.freeze({ ojos: 'punto', boca: 'linea', extra: 'rubor' }),
+  risa: Object.freeze({ ojos: 'feliz', boca: 'sonrisa', extra: null }),
+  silbido: Object.freeze({ ojos: 'punto', boca: 'o', extra: 'nota' }),
+  // pulsada
+  sueno: Object.freeze({ ojos: 'dormido', boca: 'punto', extra: 'z' }),
+  apretada: Object.freeze({ ojos: 'apretado', boca: 'linea', extra: null }),
+  mareada: Object.freeze({ ojos: 'espiral', boca: 'onda', extra: null }),
+  sorpresa: Object.freeze({ ojos: 'redondo', boca: 'o', extra: 'gota' }),
+  carcajada: Object.freeze({ ojos: 'apretado', boca: 'abierta', extra: null }),
+  burbuja: Object.freeze({ ojos: 'dormido', boca: 'linea', extra: 'pompa' }),
+  puchero: Object.freeze({ ojos: 'punto', boca: 'puchero', extra: null }),
+  besito: Object.freeze({ ojos: 'dormido', boca: 'beso', extra: null }),
+  gustito: Object.freeze({ ojos: 'feliz', boca: 'gato', extra: 'rubor' }),
+  lagrimita: Object.freeze({ ojos: 'grande', boca: 'puchero', extra: 'gota' }),
+});
+// la cara de la burbuja i en el nivel `semilla`: `estado` es 'despierta' (levantada) o 'dormida' (pulsada), como da ppCaraDe
+function ppCaraVariada(estado, i, semilla) {
+  const lista = PP_CARAS[estado === 'despierta' ? 'despierta' : 'dormida'];
+  const sal = (estado === 'despierta' ? 0x2d : 0x6b) + Math.imul((semilla | 0) + 1, 0x45d9f3b);
+  return lista[Math.floor(ppHashCarita(i, sal) * lista.length) % lista.length];
+}
+
+/* ---------- dibujo: todo alrededor de (0, 0) y en radios r de la cara ---------- */
+const PP_CARA_TINTA = '#3a1a1a';
+function ppCaraTrazo(c, r, grosor = 0.1, tinta = PP_CARA_TINTA) { c.lineWidth = Math.max(2, r * grosor); c.strokeStyle = tinta; c.lineCap = 'round'; c.lineJoin = 'round'; }
+function ppCaraArco(c, x, y, radio, desde, hasta) { c.beginPath(); c.arc(x, y, radio, Math.PI * desde, Math.PI * hasta); c.stroke(); }
+function ppCaraLinea(c, puntos) { c.beginPath(); puntos.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke(); }
+function ppCaraDisco(c, x, y, rx, ry, color) { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); c.fillStyle = color; c.fill(); }
+
+// un ojo en (x, 0): `lado` es -1 (izquierdo) o 1; `abre` es el parpadeo (1 abierto, 0 cerrado); `tinta`, el color del trazo
+const PP_CARA_OJOS = Object.freeze({
+  punto: (c, x, r, lado, abre, tinta) => ppCaritaOjo(c, x, 0, r * 0.2, abre, tinta),
+  feliz: (c, x, r, lado, abre, tinta) => { ppCaraTrazo(c, r, 0.1, tinta); ppCaraArco(c, x, r * 0.06, r * 0.16, 1.1, 1.9); },
+  dormido: (c, x, r, lado, abre, tinta) => { ppCaraTrazo(c, r, 0.09, tinta); ppCaraArco(c, x, -r * 0.04, r * 0.15, 0.1, 0.9); },
+  apretado: (c, x, r, lado, abre, tinta) => { ppCaraTrazo(c, r, 0.1, tinta); ppCaraLinea(c, [[x + lado * r * 0.15, -r * 0.13], [x - lado * r * 0.1, 0], [x + lado * r * 0.15, r * 0.13]]); },   // «> <»: la punta mira a la nariz
+  guino: (c, x, r, lado, abre, tinta) => (lado < 0 ? PP_CARA_OJOS.punto(c, x, r, lado, abre, tinta) : PP_CARA_OJOS.feliz(c, x, r, lado, abre, tinta)),
+  grande: (c, x, r, lado, abre, tinta) => {
+    ppCaritaOjo(c, x, 0, r * 0.3, abre, tinta);
+    if (abre <= 0.5) return;
+    if (tinta === PP_CARA_TINTA) ppCaraDisco(c, x + r * 0.08, r * 0.1, r * 0.06, r * 0.06, '#fff');
+    else ppCaraDisco(c, x + r * 0.02, r * 0.03, r * 0.12, r * 0.12, PP_CARA_TINTA);   // ojo claro: pupila oscura, para que se lea
+  },
+  redondo: (c, x, r, lado, abre, tinta) => { ppCaraDisco(c, x, 0, r * 0.2, r * 0.2, '#fff'); ppCaraTrazo(c, r, 0.07, tinta); c.stroke(); ppCaraDisco(c, x, 0, r * 0.08, r * 0.08, PP_CARA_TINTA); },   // la pupila, oscura siempre: va sobre el blanco del ojo
+  espiral: (c, x, r, lado, abre, tinta) => {
+    ppCaraTrazo(c, r, 0.07, tinta); c.beginPath();
+    for (let k = 0; k <= 24; k++) { const a = k / 24 * Math.PI * 3.5, d = r * 0.2 * k / 24; c.lineTo(x + Math.cos(a) * d, Math.sin(a) * d); }
+    c.stroke();
+  },
+});
+// la boca, centrada en (0, 0)
+const PP_CARA_BOCAS = Object.freeze({
+  sonrisa: (c, r, tinta) => { ppCaraTrazo(c, r, 0.1, tinta); ppCaraArco(c, 0, -r * 0.06, r * 0.2, 0.15, 0.85); },
+  abierta: (c, r, tinta) => {
+    c.beginPath(); c.arc(0, -r * 0.02, r * 0.2, 0, Math.PI); c.closePath(); c.fillStyle = tinta; c.fill();
+    ppCaraDisco(c, 0, r * 0.11, r * 0.1, r * 0.06, '#ff7a9a');
+  },
+  o: (c, r, tinta) => ppCaraDisco(c, 0, r * 0.04, r * 0.09, r * 0.11, tinta),
+  lengua: (c, r, tinta) => {
+    PP_CARA_BOCAS.sonrisa(c, r, tinta);
+    c.beginPath(); c.arc(r * 0.06, r * 0.12, r * 0.09, 0, Math.PI); c.closePath(); c.fillStyle = '#ff7a9a'; c.fill(); ppCaraTrazo(c, r, 0.05, tinta); c.stroke();
+  },
+  gato: (c, r, tinta) => { ppCaraTrazo(c, r, 0.09, tinta); ppCaraArco(c, -r * 0.1, 0, r * 0.1, 0, 1); ppCaraArco(c, r * 0.1, 0, r * 0.1, 0, 1); },
+  linea: (c, r, tinta) => { ppCaraTrazo(c, r, 0.09, tinta); ppCaraLinea(c, [[-r * 0.1, r * 0.06], [r * 0.1, r * 0.06]]); },
+  onda: (c, r, tinta) => { ppCaraTrazo(c, r, 0.08, tinta); ppCaraLinea(c, [[-r * 0.2, r * 0.08], [-r * 0.1, 0], [0, r * 0.08], [r * 0.1, 0], [r * 0.2, r * 0.08]]); },
+  punto: (c, r, tinta) => ppCaraDisco(c, 0, r * 0.06, r * 0.07, r * 0.05, tinta),
+  puchero: (c, r, tinta) => { ppCaraTrazo(c, r, 0.1, tinta); ppCaraArco(c, 0, r * 0.2, r * 0.14, 1.2, 1.8); },
+  beso: (c, r, tinta) => { ppCaraTrazo(c, r, 0.08, tinta); ppCaraArco(c, 0, 0, r * 0.06, 1.5, 2.5); ppCaraArco(c, 0, r * 0.12, r * 0.06, 1.5, 2.5); },
+});
+// k va de 0 a 1 en bucle (lo que sube y se desvanece)
+const PP_CARA_EXTRAS = Object.freeze({
+  z: (c, r, k, tinta) => ppCaritaZ(c, r, k),
+  rubor: (c, r, k, tinta) => { ppCaraDisco(c, -r * 0.62, r * 0.22, r * 0.26, r * 0.16, 'rgba(255,90,130,0.5)'); ppCaraDisco(c, r * 0.62, r * 0.22, r * 0.26, r * 0.16, 'rgba(255,90,130,0.5)'); },
+  brillo: (c, r, k, tinta) => {
+    const s = r * 0.14 * (0.6 + 0.4 * Math.sin(k * Math.PI * 2)), x = r * 0.7, y = -r * 0.55;
+    c.beginPath(); c.moveTo(x, y - s); c.lineTo(x + s * 0.3, y - s * 0.3); c.lineTo(x + s, y); c.lineTo(x + s * 0.3, y + s * 0.3);
+    c.lineTo(x, y + s); c.lineTo(x - s * 0.3, y + s * 0.3); c.lineTo(x - s, y); c.lineTo(x - s * 0.3, y - s * 0.3); c.closePath(); c.fillStyle = '#fff'; c.fill();
+  },
+  gota: (c, r, k, tinta) => {
+    const x = r * 0.72, y = -r * 0.3, s = r * 0.12;
+    c.beginPath(); c.moveTo(x, y - s * 1.6); c.quadraticCurveTo(x + s * 1.3, y + s * 0.4, x, y + s); c.quadraticCurveTo(x - s * 1.3, y + s * 0.4, x, y - s * 1.6);
+    c.fillStyle = '#9adfff'; c.fill(); ppCaraTrazo(c, r, 0.05, tinta); c.stroke();
+  },
+  pompa: (c, r, k, tinta) => {
+    const s = r * (0.1 + 0.14 * (0.5 + 0.5 * Math.sin(k * Math.PI * 2)));
+    c.beginPath(); c.arc(r * 0.3 + s, r * 0.34, s, 0, Math.PI * 2); c.fillStyle = 'rgba(225,246,255,0.92)'; c.fill(); ppCaraTrazo(c, r, 0.05, tinta); c.stroke();
+  },
+  nota: (c, r, k, tinta) => {
+    const x = r * 0.6 + k * r * 0.15, y = -r * 0.3 - k * r * 0.5, s = r * 0.1;
+    c.save(); c.globalAlpha = 1 - k; ppCaraDisco(c, x, y, s, s * 0.8, tinta);
+    ppCaraTrazo(c, r, 0.06, tinta); ppCaraLinea(c, [[x + s * 0.8, y], [x + s * 0.8, y - s * 2.6], [x + s * 2, y - s * 2]]); c.restore();
+  },
+});
+// la cara `nombre` (de PP_CARA_PARTES) en (cx, cy) con radio r; abre = parpadeo; t = segundos; i = su burbuja (desfasa los extras);
+// `tinta`, el color de los trazos (claro sobre el botón pulsado, que es oscuro)
+function ppPintaCaraVariada(c, cx, cy, r, nombre, abre, t, i = 0, tinta = PP_CARA_TINTA) {
+  const p = PP_CARA_PARTES[nombre];
+  if (!p) return;
+  const k = (((t * PP_CARITA.zPorSegundo + ppHashCarita(i, 0x3c)) % 1) + 1) % 1;
+  c.save(); c.translate(cx, cy);
+  ppCaritaColoretes(c, r);
+  c.save(); c.translate(0, -r * 0.08);
+  for (const lado of [-1, 1]) PP_CARA_OJOS[p.ojos](c, lado * r * 0.36, r, lado, abre, tinta);
+  c.restore();
+  c.save(); c.translate(0, r * 0.2); PP_CARA_BOCAS[p.boca](c, r, tinta); c.restore();
+  if (p.extra) PP_CARA_EXTRAS[p.extra](c, r, k, tinta);
+  c.restore();
+}
+
+;
+// Fans of Pop · PINTAR: todo lo que va en el lienzo (540 de ancho, PP_V.H de alto). La bandeja de silicona y sus burbujas
+// (dibujos de Yoshi: img/tablero.png y img/b-<color>-arriba|abajo.png, que aquí se aplastan y estiran), los slimes dentro, el marcador de arriba (corazones, toques y equipo),
+// y la portada (el mapa está en js/mapa.js). Los dibujos de Yoshi se usan si están (sprites.js); si no, el repuesto pintado.
+'use strict';
+const PP_V = { H: 960, sc: 1, dpr: 1 };
+const PP_FUENTE = "'Fredoka', 'Arial Rounded MT Bold', sans-serif";   // redondita y gordita (kawaii); Google Fonts
+const PP_LETRA = 0.74;   // Fredoka es más ancha que la letra pixelada de antes: todos los tamaños se multiplican por esto
+/* ---------- geometría del tablero ---------- */
+// el lado del tablero en el lienzo (de 540 de ancho): el de siempre, y algo más grande con 7x7 (regiones nuevas) para que cada burbuja se toque cómoda
+// en el móvil: con 470, una celda de 67 mide 44 px o más en una pantalla de 360 px de ancho (tarea #152, nodo A6)
+const ppLadoTablero = n => (n >= 7 ? 470 : 440);
+function ppGeom(n) { const lado = ppLadoTablero(n), x = (540 - lado) / 2, y = Math.round(PP_V.H / 2 - lado / 2 - 40); return { n, x, y, lado, celda: lado / n }; }
+function ppCentro(g, i) { const x = i % g.n, y = (i - x) / g.n; return [g.x + (x + 0.5) * g.celda, g.y + (y + 0.5) * g.celda]; }
+function ppCeldaEn(g, lx, ly) { if (lx < g.x || ly < g.y || lx >= g.x + g.lado || ly >= g.y + g.lado) return -1; return Math.floor((ly - g.y) / g.celda) * g.n + Math.floor((lx - g.x) / g.celda); }
+// los colores de las filas (paleta «Chuche», Pepins 20-11-2026, tarea #260: propia de Fans Of, sin lila): una fila de cada color
+const PP_FILAS = [[345, 85, 70], [175, 70, 52], [48, 95, 60], [140, 60, 52], [25, 95, 62], [215, 80, 64]];
+const PP_COLORES = ['rosa', 'cielo', 'amarillo', 'menta', 'melocoton', 'azul'];   // el mismo orden que PP_FILAS, para los dibujos de burbuja
+const ppSpriteBurbuja = (i, n, arriba) => 'b-' + PP_COLORES[Math.floor(i / n) % PP_COLORES.length] + (arriba === 2 ? '-doble' : arriba ? '-arriba' : '-abajo');
+// la doble (mundo 2) usa su dibujo con nata; si aún no está, la normal
+const ppSpriteArriba = (i, n, up) => (up >= 2 && ppTieneImg(ppSpriteBurbuja(i, n, 2)) ? ppSpriteBurbuja(i, n, 2) : ppSpriteBurbuja(i, n, true));
+// con el estilo del mundo (tarea #110, js/estilo-mundo.js) la burbuja de su mundo (el macaron en la Pastelería), si ya está cargada;
+// la doble y lo que aún no tiene dibujo propio, la de siempre. `up` 0 = hundida.
+function ppSpriteConEstilo(estilo, i, n, up) {
+  const normal = up ? ppSpriteArriba(i, n, up) : ppSpriteBurbuja(i, n, false);
+  if (!estilo || !estilo.burbuja || up >= 2) return normal;
+  const k = ppSpriteDeEstilo(estilo, PP_COLORES[Math.floor(i / n) % PP_COLORES.length], up ? 'arriba' : 'abajo');
+  return ppTieneImg(k) ? k : normal;
+}
+function ppColorBurbuja(i, n, luz = 0) { const [h, s, l] = PP_FILAS[Math.floor(i / n) % PP_FILAS.length]; return `hsl(${h} ${s}% ${Math.min(96, l + luz)}%)`; }
+/* ---------- texto ---------- */
+function ppTexto(c, s, x, y, tam, col = '#fff', alinea = 'center', borde = '#7a3a7a') {
+  tam = Math.round(tam * PP_LETRA);
+  c.font = `700 ${tam}px ${PP_FUENTE}`; c.textAlign = alinea; c.textBaseline = 'middle';
+  c.lineJoin = 'round'; c.lineWidth = Math.max(4, tam / 5); c.strokeStyle = borde; c.strokeText(s, x, y);
+  c.fillStyle = col; c.fillText(s, x, y);
+}
+function ppTitulo(c, s, x, y, tam) { c.save(); ppTexto(c, s, x + 4, y + 6, tam, '#c84a9a', 'center', '#c84a9a'); ppTexto(c, s, x, y, tam, '#ffd64a', 'center', '#7a4a8a'); c.restore(); }
+/* ---------- fondo ---------- */
+// `noche`: el modo difícil (el mismo fondo, oscurecido: ppNoche en mapa.js)
+function ppPintaFondo(c, k, t, noche = false) {
+  PP_YOSHI.pide();
+  const pesImg = noche === 2 && PP_IMG[k + '-pesadilla'];   // la Pesadilla pintada por Yoshi (js/yoshi-nuevo.js)
+  const im = pesImg || PP_IMG[k];
+  if (im) { c.imageSmoothingEnabled = PP_LISO; c.drawImage(im, 0, 0, 540, PP_V.H); }
+  else {
+    const gr = c.createLinearGradient(0, 0, 0, PP_V.H); gr.addColorStop(0, k === 'fondo-jefe' ? '#ffe3a8' : '#ffd1ec'); gr.addColorStop(1, k === 'fondo-jefe' ? '#ffb8d0' : '#c8f0ff');
+    c.fillStyle = gr; c.fillRect(0, 0, 540, PP_V.H);
+  }
+  if (noche === 2) { if (!pesImg) ppRojo(c, t); } else if (noche) ppNoche(c, t);   // difícil: de noche · pesadilla: en rojo
+  // lo que flota por el fondo: unicornios, arcoíris, capibaras, animalitos y chuches (Yoshi) subiendo despacio y balanceándose,
+  // y burbujitas entre medias. Cada uno con su velocidad, tamaño y vaivén; todo sale de t, sin estado.
+  if (!PP_AHORRO.flotantes()) return;   // «Ahorro de batería»: el fondo, solo con su dibujo (js/ahorro-juego.js)
+  const suyas = (PP_FLOTA_MUNDO[k] || []).filter(k2 => PP_IMG[k2]);   // las del mundo (js/sprites.js); si aún no hay, la mezcla
+  const hay = suyas.length >= 3 ? suyas : PP_FLOTANTES.filter(k2 => PP_IMG[k2]);
+  for (let k2 = 0; k2 < 12; k2++) {
+    const vel = 14 + (k2 * 7) % 17, alto = PP_V.H + 160, y = alto - 80 - ((t * vel + k2 * 211) % alto);
+    const x = ((k2 * 131) % 500) + 20 + Math.sin(t * 0.6 + k2 * 1.7) * 26;
+    if (hay.length) {
+      const sp = PP_YOSHI.flotante(hay[k2 % hay.length], PP_IMG), tam = 64 + (k2 % 3) * 22;
+      c.save(); c.globalAlpha = 0.85; c.translate(x, y); c.rotate(Math.sin(t * 0.9 + k2) * 0.18);
+      ppDibujaEn(c, sp, 0, 0, tam, true); c.restore();
+    } else { c.save(); c.globalAlpha = 0.5; c.beginPath(); c.arc(x, y, 8 + (k2 % 4) * 5, 0, Math.PI * 2); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); c.restore(); }
+  }
+  c.save(); c.globalAlpha = 0.55;
+  for (let k2 = 0; k2 < 10; k2++) { const y = (PP_V.H + 40 - ((t * (24 + k2 * 5) + k2 * 173) % (PP_V.H + 80))), x = (k2 * 97 + Math.sin(t + k2) * 20) % 540; c.beginPath(); c.arc(x, y, 5 + (k2 % 4) * 3, 0, Math.PI * 2); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); }
+  c.restore();
+}
+/* ---------- una burbuja ---------- */
+function ppBurbuja(c, cx, cy, r, i, n, up, slime, pista, trampa, t, estilo = null) {
+  const [sx, sy, h] = ppAnim(i, up), arriba = ppSpriteConEstilo(estilo, i, n, up || 1), abajo = ppSpriteConEstilo(estilo, i, n, 0);
+  const col = ppColorBurbuja(i, n), oscuro = ppColorBurbuja(i, n, -28), claro = ppColorBurbuja(i, n, 22);
+  c.save(); c.translate(cx, cy);
+  if (h > 0.05) {
+    // la cúpula: sombra, cuerpo con luz arriba a la izquierda, brillo
+    const rr = r * (0.85 + 0.15 * h);
+    c.save(); c.scale(sx, sy);
+    if (ppTieneImg(arriba)) {
+      ppDibujaEn(c, arriba, 0, -4 * h, rr * 2.3, true);
+      if (up >= 2 && !ppTieneImg(ppSpriteBurbuja(i, n, 2))) { c.beginPath(); c.arc(0, -4 * h, rr * 1.02, 0, Math.PI * 2); c.lineWidth = 6; c.strokeStyle = '#fff'; c.stroke(); }   // repuesto de la doble: un aro blanco
+      if (slime) ppSlimeRepuestoOImagen(c, slime, 0, -4 * h + rr * 0.05, rr * 0.6, t, 1);
+      c.restore();
+    } else {
+    c.beginPath(); c.ellipse(4 * h, 6 * h, rr, rr * 0.95, 0, 0, Math.PI * 2); c.fillStyle = 'rgba(0,0,0,0.35)'; c.fill();
+    const gr = c.createRadialGradient(-rr * 0.35, -rr * 0.4, rr * 0.1, 0, 0, rr); gr.addColorStop(0, claro); gr.addColorStop(0.75, col); gr.addColorStop(1, oscuro);
+    c.beginPath(); c.arc(0, -4 * h, rr, 0, Math.PI * 2); c.fillStyle = gr; c.fill(); c.lineWidth = 3; c.strokeStyle = '#1a1030'; c.stroke();
+    if (slime) ppSlimeRepuestoOImagen(c, slime, 0, -4 * h + rr * 0.12, rr * 0.62, t, 1);
+    c.beginPath(); c.ellipse(-rr * 0.38, -4 * h - rr * 0.45, rr * 0.22, rr * 0.13, -0.6, 0, Math.PI * 2); c.fillStyle = 'rgba(255,255,255,0.75)'; c.fill();
+    c.restore();
+    }
+  } else if (ppTieneImg(abajo)) {
+    c.save(); c.scale(sx, 1);
+    ppDibujaEn(c, abajo, 0, 0, r * 2.05, true);
+    if (slime) ppSlimeRepuestoOImagen(c, slime, 0, r * 0.2, r * 0.5, t, 0.6, 0.55);
+    c.restore();
+  } else {
+    // el cráter: hundida, con la luz al revés
+    const rr = r * 0.88;
+    c.save(); c.scale(sx, 1);
+    const gr = c.createRadialGradient(rr * 0.3, rr * 0.35, rr * 0.1, 0, 0, rr); gr.addColorStop(0, col); gr.addColorStop(0.8, oscuro); gr.addColorStop(1, 'rgba(0,0,0,0.5)');
+    c.beginPath(); c.arc(0, 0, rr, 0, Math.PI * 2); c.fillStyle = gr; c.fill(); c.lineWidth = 3; c.strokeStyle = '#1a1030'; c.stroke();
+    c.beginPath(); c.ellipse(rr * 0.3, rr * 0.4, rr * 0.25, rr * 0.12, 0.5, 0, Math.PI * 2); c.fillStyle = 'rgba(255,255,255,0.35)'; c.fill();
+    if (slime) ppSlimeRepuestoOImagen(c, slime, 0, rr * 0.25, rr * 0.5, t, 0.55, 0.55);
+    c.restore();
+  }
+  if (trampa && h > 0.05) { ppTexto(c, '!', 0, -6, 34, '#ff4a4a'); }
+  if (pista) { const p = 0.5 + 0.5 * Math.sin(t * 7); c.beginPath(); c.arc(0, -2, r * (0.95 + 0.1 * p), 0, Math.PI * 2); c.lineWidth = 5; c.strokeStyle = `rgba(255,214,74,${0.5 + 0.5 * p})`; c.stroke(); }
+  c.restore();
+}
+// el slime de Yoshi si está; si no, la gelatina pintada. `aplastado` < 1 lo achata (cuando su burbuja está reventada)
+function ppSlimeRepuestoOImagen(c, id, cx, cy, r, t, alpha = 1, aplastado = 1) {
+  c.save(); c.globalAlpha = alpha; c.translate(cx, cy); c.scale(1 + (1 - aplastado) * 0.6, aplastado);
+  if (!ppDibujaEn(c, 'sl-' + id, 0, 0, r * 2.1)) ppSlimeRepuesto(c, id, 0, 0, r, t, 1);
+  c.restore();
+}
+function ppSlimeRepuesto(c, id, cx, cy, r, t, alpha) {
+  const d = ppSlimeDe(id), w = 1 + Math.sin(t * 4 + r) * 0.05;
+  c.save(); c.globalAlpha = alpha; c.translate(cx, cy); c.scale(w, 2 - w);
+  c.beginPath(); c.moveTo(-r, r * 0.55); c.quadraticCurveTo(-r * 1.05, -r * 0.6, 0, -r * 0.8); c.quadraticCurveTo(r * 1.05, -r * 0.6, r, r * 0.55); c.quadraticCurveTo(0, r * 0.95, -r, r * 0.55);
+  c.fillStyle = d.color; c.fill(); c.lineWidth = 3; c.strokeStyle = '#1a1030'; c.stroke();
+  c.beginPath(); c.ellipse(-r * 0.35, -r * 0.35, r * 0.2, r * 0.1, -0.5, 0, Math.PI * 2); c.fillStyle = 'rgba(255,255,255,0.8)'; c.fill();
+  // ojos
+  for (const s of [-1, 1]) { c.beginPath(); c.arc(s * r * 0.32, 0, r * 0.14, 0, Math.PI * 2); c.fillStyle = '#1a1030'; c.fill(); c.beginPath(); c.arc(s * r * 0.32 - 2, -2, r * 0.05, 0, Math.PI * 2); c.fillStyle = '#fff'; c.fill(); }
+  c.beginPath(); c.arc(0, r * 0.25, r * 0.18, 0.2, Math.PI - 0.2); c.lineWidth = 2.5; c.strokeStyle = '#1a1030'; c.stroke();
+  // el detalle de cada personaje
+  c.lineWidth = 3; c.strokeStyle = '#1a1030';
+  if (d.pinta === 'orejas') for (const s of [-1, 1]) { c.beginPath(); c.ellipse(s * r * 0.4, -r * 1.1, r * 0.16, r * 0.5, s * 0.15, 0, Math.PI * 2); c.fillStyle = d.color; c.fill(); c.stroke(); c.beginPath(); c.ellipse(s * r * 0.4, -r * 1.1, r * 0.07, r * 0.33, s * 0.15, 0, Math.PI * 2); c.fillStyle = '#ffb3c6'; c.fill(); }
+  if (d.pinta === 'antena') { c.beginPath(); c.moveTo(0, -r * 0.8); c.lineTo(0, -r * 1.2); c.stroke(); c.beginPath(); c.arc(0, -r * 1.3, r * 0.14, 0, Math.PI * 2); c.fillStyle = '#ff5a5a'; c.fill(); c.stroke(); }
+  if (d.pinta === 'pelo') { c.beginPath(); c.moveTo(-r * 0.9, -r * 0.5); c.quadraticCurveTo(-r * 0.3, -r * 1.5, r * 0.7, -r * 1.05); c.quadraticCurveTo(r * 0.2, -r * 0.9, -r * 0.2, -r * 0.75); c.closePath(); c.fillStyle = '#ff7a2a'; c.fill(); c.stroke(); }
+  if (d.pinta === 'dientes') { c.fillStyle = '#fff'; for (let k = -2; k <= 2; k++) { c.beginPath(); c.moveTo(k * r * 0.18 - r * 0.08, r * 0.28); c.lineTo(k * r * 0.18 + r * 0.08, r * 0.28); c.lineTo(k * r * 0.18, r * 0.5); c.closePath(); c.fill(); c.stroke(); } }
+  if (d.pinta === 'corbata') { c.beginPath(); c.moveTo(0, r * 0.15); c.lineTo(r * 0.12, r * 0.3); c.lineTo(0, r * 0.75); c.lineTo(-r * 0.12, r * 0.3); c.closePath(); c.fillStyle = '#ffd64a'; c.fill(); c.stroke(); }
+  c.restore();
+}
+/* ---------- el tablero de silicona ---------- */
+function ppPintaTablero(c, T, t) {
+  const g = ppGeom(T.n), r = g.celda * 0.4, estilo = ppEstiloDeTablero(T);
+  const ent = PP_FX.entrada, esc = 1 - Math.pow(ent, 2) * 0.6;
+  c.save(); c.translate(270, g.y + g.lado / 2); c.scale(esc, esc); c.translate(-270, -(g.y + g.lado / 2));
+  // la base: la bandeja de silicona de Yoshi (estirada al tamaño del tablero) o, si aún no está, una pastel con borde grueso
+  const bandeja = ppBandejaParaTablero(estilo, ppBandejaActual().id);   // 'comprada', 'material' (la galleta de la Pastelería) o null
+  const M = PP_MEDIDOR;   // el medidor por partes del panel DEV (js/medidor-partes.js): apagado, pinta todo y no mide
+  if (!M.pinta('bandeja')) { /* quitada en el medidor */ } else if ((T.mask && T.mask.some(v => !v)) || bandeja) ppBandeja(c, T, g, bandeja === 'material' ? estilo.material : null, !!(estilo && estilo.relieve));   // con forma, bonita o del mundo (js/bandeja.js)
+  else if (PP_IMG.tablero) { c.imageSmoothingEnabled = PP_LISO; c.drawImage(PP_IMG.tablero, g.x - 34, g.y - 34, g.lado + 68, g.lado + 68); }
+  else {
+    c.beginPath(); c.roundRect(g.x - 14, g.y - 10 + 14, g.lado + 28, g.lado + 28, 36); c.fillStyle = '#c58ab8'; c.fill();
+    c.beginPath(); c.roundRect(g.x - 14, g.y - 14, g.lado + 28, g.lado + 28, 36); c.fillStyle = T.tipo === 'jefe' ? '#ffe2b0' : '#e8d8ff'; c.fill(); c.lineWidth = 5; c.strokeStyle = '#7a4a8a'; c.stroke();
+  }
+  M.marca('bandeja');
+  for (let i = 0; i < T.up.length && M.pinta('burbujas'); i++) {
+    const [cx, cy] = ppCentro(g, i);
+    if (T.mask && !T.mask[i]) continue;   // los huecos de la forma (corazón, flor…) no llevan burbuja
+    ppBurbuja(c, cx, cy, r, i, T.n, T.up[i], T.slimes[i] || null, T.pista === i, T.trampas.has(i), t, estilo);
+    if (estilo && estilo.burbuja) ppCaritaEnBurbuja(c, cx, cy, r, i, T, t, estilo.caritas);   // js/caritas.js
+    if (T.up[i] && (T.up[i] === 3 || (T.esp && T.esp[i]))) ppEspecial(c, cx, cy, r, i, T, t);
+  }
+  M.marca('burbujas');
+  if (M.pinta('arcoiris')) ppEscPinta(c, T, g, r, t);   // la burbuja brillante: sin T.esc (sin burbuja brillante) no pinta nada (js/escondidos-juego.js)
+  M.marca('arcoiris');
+  if (T.mano && T.pista !== null) { const [mx, my] = ppCentro(g, T.pista); ppMano(c, mx, my, t); }
+  c.restore();
+}
+/* ---------- estrellas ---------- */
+function ppEstrella(c, x, y, s, llena) {
+  if (PP_IMG['i-estrella']) { c.save(); if (!llena) c.globalAlpha = 0.3; ppDibujaEn(c, 'i-estrella', x, y, s, true); c.restore(); return; }
+  c.save(); c.translate(x, y); c.beginPath();
+  for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? s * 0.22 : s * 0.5; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+  c.closePath(); c.fillStyle = llena ? '#ffd64a' : 'rgba(255,255,255,0.6)'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#7a4a8a'; c.stroke(); c.restore();
+}
+/* ---------- marcador ---------- */
+function ppCorazon(c, x, y, s, lleno) {
+  if (PP_IMG['i-vida']) { c.save(); if (!lleno) c.globalAlpha = 0.28; ppDibujaEn(c, 'i-vida', x, y, PP_LISO ? s * 1.3 : s, true); c.restore(); return; }   // el liso trae aire alrededor
+  c.save(); c.translate(x, y + s * 0.1); c.beginPath(); c.moveTo(0, s * 0.4); c.bezierCurveTo(-s * 0.7, -s * 0.1, -s * 0.3, -s * 0.6, 0, -s * 0.25); c.bezierCurveTo(s * 0.3, -s * 0.6, s * 0.7, -s * 0.1, 0, s * 0.4);
+  c.fillStyle = lleno ? '#ff4a6a' : '#3a2a44'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#1a1030'; c.stroke(); c.restore();
+}
+// monedas y perlas, siempre a la vista mientras juegas (Daniel, 31-10-2026). Empieza en x; devuelve dónde acaba
+// monedas y perlas seguidas, sin montarse (cada cifra ocupa lo que mide)
+function ppPintaMonedero(c, x, y) {
+  c.font = `700 ${Math.round(22 * PP_LETRA)}px ${PP_FUENTE}`;
+  const m = String(SAVE.monedas || 0), p = String(SAVE.perlas || 0);
+  ppMoneda(c, x + 12, y, 26); ppTexto(c, m, x + 28, y + 1, 22, '#fff', 'left', '#c98a12');
+  const x2 = x + 28 + c.measureText(m).width + 18;
+  ppPerla(c, x2 + 12, y, 26); ppTexto(c, p, x2 + 28, y + 1, 22, '#fff', 'left', '#c43a84');
+}
+/* ---------- partículas, saltos y textos flotantes ---------- */
+function ppPintaEfectos(c, t) {
+  for (let i = 0, paso = PP_AHORRO.pasoParticulas(); i < PP_FX.parts.length; i += paso) { const p = PP_FX.parts[i]; c.beginPath(); c.arc(p.x, p.y, p.r * (1 - p.t / p.vida), 0, Math.PI * 2); c.fillStyle = p.col; c.fill(); }
+  for (const s of PP_FX.saltos) { const k = Math.min(1, s.t / 0.8), y = s.y - Math.sin(k * Math.PI) * 160 - k * 40; ppSlimeRepuestoOImagen(c, s.id, s.x, y, 34 + k * 16, t, 1); }
+  for (const o of PP_FX.ondas) { const k = o.t / 0.45; c.beginPath(); c.arc(o.x, o.y, o.r * k, 0, Math.PI * 2); c.lineWidth = 10 * (1 - k); c.strokeStyle = `rgba(255,255,255,${1 - k})`; c.stroke(); }
+  PP_ATAQUE_FX.pinta(c);   // estela, cositas y golpes de los ataques de los compañeros (flag 'ataques-companeros')
+  // el slime volando del equipo al tablero: en arco, girando y estirado en el aire
+  for (const v of PP_FX.vuelos) {
+    if (v.ataque) { PP_ATAQUE_FX.pintaVuelo(c, v, t); continue; }
+    const k = Math.min(1, v.t / v.dur), x = v.x0 + (v.x1 - v.x0) * k, y = v.y0 + (v.y1 - v.y0) * k - Math.sin(k * Math.PI) * 220;
+    c.save(); c.translate(x, y); c.rotate(k * Math.PI * 2); ppSlimeRepuestoOImagen(c, v.id, 0, 0, 34 + Math.sin(k * Math.PI) * 14, t, 1); c.restore();
+    for (let e = 1; e <= 4; e++) { const kk = Math.max(0, k - e * 0.05), xx = v.x0 + (v.x1 - v.x0) * kk, yy = v.y0 + (v.y1 - v.y0) * kk - Math.sin(kk * Math.PI) * 220; c.beginPath(); c.arc(xx, yy, 8 - e * 1.5, 0, Math.PI * 2); c.fillStyle = `rgba(255,255,255,${0.5 - e * 0.1})`; c.fill(); }
+  }
+  // el letrero de COMBO: el kawaii junto al toque (js/combo-letrero.js)
+  const g = PP_FX.combo && (PP_P && PP_P.T ? ppGeom(PP_P.T.n) : ppGeom(3));
+  if (g) ppComboKawaii(c, PP_FX.combo, g);
+  for (const x of PP_FX.textos) ppPintaFlota(c, x);
+}
+// un texto que flota: sube 50 y se apaga; el grande (en los duelos) se parte en líneas para caber (tarea #129)
+function ppPintaFlota(c, x) {
+  const k = x.t / x.dura, y = x.y - k * 50;
+  c.save(); c.globalAlpha = ppFlotaAlfa(k, x.grande);
+  if (!x.grande) ppTexto(c, x.s, x.x, y, x.tam, x.col);
+  else {
+    c.font = `700 ${Math.round(x.tam * PP_LETRA)}px ${PP_FUENTE}`;
+    const lineas = ppPartirLineas(x.s, PP_FLOTA.anchoDuelo, s => c.measureText(s).width), alto = x.tam * PP_LETRA * 1.15;
+    lineas.forEach((l, j) => ppTexto(c, l, x.x, y + (j - (lineas.length - 1) / 2) * alto, x.tam, x.col));
+  }
+  c.restore();
+}
+// como ppTexto, pero si no cabe en `ancho` la letra encoge (tarea #129)
+function ppTextoCabe(c, s, x, y, tam, ancho, col, borde) {
+  c.font = `700 ${Math.round(tam * PP_LETRA)}px ${PP_FUENTE}`;
+  const w = c.measureText(s).width;
+  ppTexto(c, s, x, y, w > ancho ? Math.floor((tam * ancho) / w) : tam, col, 'center', borde);
+}
+/* ---------- la sala entera ---------- */
+function ppPintaSala(c, t) {
+  const P = PP_P, T = P.T, M = PP_MEDIDOR;
+  c.save();
+  if (PP_FX.temblor > 0) c.translate(rand(-1, 1) * PP_FX.temblor * 7, rand(-1, 1) * PP_FX.temblor * 7);
+  if (M.pinta('fondo')) ppPintaFondo(c, P.tipo === 'jefe' ? 'fondo-jefe' : T.d ? PP_MUNDOS[T.d.mundo].fondo : 'fondo-jardin', t, T.d ? T.d.dif || 0 : 0);
+  M.marca('fondo'); c.save(); c.translate(0, ppFxBote()); ppPintaTablero(c, T, t); c.restore();   // el botecito de la bandeja al tocar (tarea #110)
+  if (T.nim) ppPintaFilaNim(c, T, t);
+  if (M.pinta('marcador')) ppPintaMarcador(c, t);
+  M.marca('marcador');   // con la fila del duelo del nivel
+  if (M.pinta('efectos')) ppPintaEfectos(c, t);
+  M.marca('efectos');
+  c.restore();
+  if (PP_FX.dano > 0) { c.fillStyle = `rgba(255,40,60,${PP_FX.dano * 0.35})`; c.fillRect(0, 0, 540, PP_V.H); }
+}
+/* ---------- la portada: un pop-it de muestra que se revienta solo ---------- */
+// Daniel (30-10-2026): además de reventarse solo, se puede tocar. Tu dedo hace pop (o vuelve a subir una reventada, como un
+// pop-it de verdad) y, mientras juegas con él, el automático descansa un poco.
+const PP_PORTADA = { T: null, prox: 0, esc: 0.62, cy: 0 };
+const PP_PORTADA_ESC = 0.62, PP_PORTADA_CAMBIA = 14, PP_PORTADA_MEDIO = 260, PP_PORTADA_LOGO = 345;   // medio alto de la bandeja con su marco; el pie del logo
+// Regla (dominio): dónde va el pop-it de la portada (su centro `cy` en el lienzo) y a qué escala. Va en `defecto` a la escala `base`
+// si así no pisa la pastilla de debajo («Vas por el nivel X», que empieza en `tope`); si la pisaría (pantallas anchas, con el lienzo
+// más bajo), encoge y se centra en el hueco entre el logo (`arriba`) y la pastilla (tarea #185). `medio`: su medio alto sin escalar.
+function ppCajaPortada(base, defecto, medio, arriba, tope) {
+  if (!(tope > arriba) || defecto + base * medio <= tope) return { cy: defecto, esc: base };
+  const esc = Math.min(base, (tope - arriba) / (2 * medio));
+  return { cy: tope - esc * medio, esc };
+}
+// el borde de arriba de la pastilla, en unidades del lienzo (0 si no se ve)
+function ppTopePastilla() {
+  const p = $pp('#pp-record'); if (!p || !p.offsetParent) return 0;
+  return (p.getBoundingClientRect().top - PP_CV.getBoundingClientRect().top) / PP_V.sc;
+}
+// un pop-it de muestra con una forma al azar de las de los mundos (y alguna de las generales), sin repetir la anterior
+function ppTableroPortada() {
+  const todas = [];
+  for (const F of PP_FORMAS_MUNDO) for (const n of [5, 6]) for (const f of F[n] || []) todas.push(f);
+  for (const f of PP_FORMAS[5]) todas.push(f);
+  let f; do f = todas[Math.floor(Math.random() * todas.length)]; while (todas.length > 1 && f === PP_PORTADA.forma);
+  PP_PORTADA.forma = f;
+  const n = f.length, mask = new Uint8Array(n * n), need = new Array(n * n).fill(0);
+  f.forEach((fila, y) => [...fila].forEach((ch, x) => { if (ch === '#') { mask[y * n + x] = 1; need[y * n + x] = 1; } }));
+  return ppNuevoTablero({ g: 0, lado: n, mask, need, opt: [], limite: 99, amigos: 0, jefe: false }, { equipo: [] });
+}
+// del punto tocado (coordenadas del lienzo) a la burbuja del pop-it de la portada; -1 si no hay
+function ppPortadaCelda(lx, ly) {
+  const T = PP_PORTADA.T; if (!T) return -1;
+  const e = PP_PORTADA.esc, bx = (lx - 270) / e + 270, by = (ly - PP_PORTADA.cy) / e + ppGeom(3).y + 220;
+  const i = ppCeldaEn(ppGeom(T.n), bx, by);
+  return i >= 0 && T.mask[i] ? i : -1;
+}
+function ppPortadaToque(lx, ly) {
+  const T = PP_PORTADA.T, i = ppPortadaCelda(lx, ly); if (i < 0) return;
+  const arriba = T.up[i] > 0;
+  T.up[i] = arriba ? 0 : 1;
+  ppFxToque(T, i, { pops: arriba ? [i] : [], subes: arriba ? [] : [i], grietas: [], hecho: false });
+  PP_PORTADA.prox = 3.5;   // el automático espera mientras juegas
+}
+function ppPintaPortada(c, t, dt) {
+  ppPintaFondo(c, 'fondo-jardin', t);
+  // Daniel (31-10-2026): «que el pop-it del menú no sea siempre el mismo»: cada vez sale una forma al azar (concha, cucurucho, flor…)
+  // y cambia al vaciarse o cada PP_PORTADA_CAMBIA segundos
+  PP_PORTADA.vida = (PP_PORTADA.vida || 0) + dt;
+  if (!PP_PORTADA.T || ppResuelto(PP_PORTADA.T) || PP_PORTADA.vida > PP_PORTADA_CAMBIA) { PP_PORTADA.T = ppTableroPortada(); PP_PORTADA.vida = 0; ppFxEntraSala(PP_PORTADA.T); }
+  PP_PORTADA.prox -= dt;
+  if (PP_PORTADA.prox <= 0) { const T = PP_PORTADA.T, i = Math.floor(Math.random() * T.up.length); const r = ppToca(T, i); if (r) ppFxToque(T, i, r); T.hecho = false; T.toques = 0; PP_PORTADA.prox = rand(0.6, 1.2); }
+  ppFxAvanza(dt);
+  const { cy, esc } = ppCajaPortada(PP_PORTADA_ESC, PP_V.H * 0.46, PP_PORTADA_MEDIO, PP_PORTADA_LOGO, ppTopePastilla() - 8);
+  PP_PORTADA.cy = cy; PP_PORTADA.esc = esc;   // también para los toques (ppPortadaCelda)
+  c.save(); c.translate(270, cy); c.scale(esc, esc); c.translate(-270, -(ppGeom(3).y + 220)); ppPintaTablero(c, PP_PORTADA.T, t); ppPintaEfectos(c, t); c.restore();
+  // «POP» es el logo de Yoshi con letras de pop-it (Daniel eligió la semilla 9, 30-10-2026); si aún no ha cargado, en letra
+  const logo = PP_IMG['logo-pop'];
+  if (logo) {
+    const w = 330, h = w * logo.height / logo.width, bota = Math.sin(t * 2.2) * 4;
+    ppTitulo(c, 'FANS OF', 270, 84, 56);
+    c.save(); c.imageSmoothingEnabled = PP_LISO; c.translate(270, 208 + bota); c.rotate(Math.sin(t * 1.3) * 0.025);
+    c.drawImage(logo, -w / 2, -h / 2, w, h); c.restore();
+    ppTexto(c, tr('Haz pop, rescata, repite'), 270, 322, 28, '#fff', 'center', '#e0468f');
+  } else {
+    ppTitulo(c, 'FANS OF', 270, 110, 60);
+    ppTitulo(c, 'POP', 270, 190, 110);
+    ppTexto(c, tr('Haz pop, rescata, repite'), 270, 258, 28, '#fff', 'center', '#e0468f');
+  }
+}
+
+;
+// Fans of Pop · MARCADOR: la cabecera de la partida (corazones, monedero, toques, estrellas y título) y el panel «Tu equipo» de abajo
+// con los huecos de los amigos. Sale de pintar.js (tarea #110) para dejarlo por debajo de 25 KB. Las ayudas van
+// justo bajo el tablero y «Tu equipo» debajo de ellas (tarea #269); en los duelos del camino, igual, con ¡LISTO! entre las dos ayudas
+// (tarea 343, Pepins 25-11-2026: «el equipo donde siempre, los objetos donde siempre»; css/ayudas.css).
+'use strict';
+
+/* ---------- los toques como burbujitas (tarea #110; solo con el estilo del mundo) ---------- */
+const PP_BURBUJITAS_FILA = 10, PP_BURBUJITAS_MAX = 20;
+// Regla (dominio, sin dibujo): cómo se enseñan los toques. Una burbujita por toque del límite, como mucho 10 por fila y 2 filas
+// (repartidas a partes casi iguales: 15 = 8 + 7), las primeras ya gastadas. Con un límite de más de 20, raro, o si te has pasado
+// (toques > limite): el número de siempre.
+function ppToquesEnBurbujitas(limite, toques) {
+  const valido = Number.isInteger(limite) && Number.isInteger(toques) && limite > 0 && toques >= 0;
+  if (!valido || limite > PP_BURBUJITAS_MAX || toques > limite) return Object.freeze({ modo: 'numero' });
+  const nFilas = Math.ceil(limite / PP_BURBUJITAS_FILA), porFila = Math.ceil(limite / nFilas), filas = [];
+  for (let k = 0; k < limite; k += porFila) {
+    const fila = [];
+    for (let j = k; j < Math.min(limite, k + porFila); j++) fila.push(j < toques ? 'gastada' : 'queda');
+    filas.push(Object.freeze(fila));
+  }
+  return Object.freeze({ modo: 'burbujitas', filas: Object.freeze(filas) });
+}
+
+// Las burbujitas, alineadas a la derecha en xDer (el borde de la última), la primera fila en y0. Las gastadas, hundidas: más
+// pequeñas, oscuras y sin brillo; las que quedan, levantadas y con brillo. Cada una del color de una fila del tablero (PP_FILAS).
+const PP_BURBUJITA = Object.freeze({ r: 8, paso: 19, salto: 20 });
+function ppPintaToquesBurbujitas(c, filas, xDer, y0, borde) {
+  const { r, paso, salto } = PP_BURBUJITA;
+  let k = 0;
+  filas.forEach((fila, f) => fila.forEach((estado, j) => {
+    const x = xDer - r - (fila.length - 1 - j) * paso, y = y0 + f * salto;
+    ppBurbujita(c, x, y, r, PP_FILAS[k++ % PP_FILAS.length], estado === 'queda', borde);
+  }));
+}
+function ppBurbujita(c, x, y, r, [h, s, l], queda, borde) {
+  c.save(); c.beginPath();
+  if (queda) { c.arc(x, y - 1, r, 0, Math.PI * 2); c.fillStyle = `hsl(${h} ${s}% ${l}%)`; }
+  else { c.arc(x, y + 1, r * 0.72, 0, Math.PI * 2); c.fillStyle = `hsl(${h} ${Math.round(s * 0.5)}% ${Math.round(l * 0.5)}%)`; }
+  c.fill(); c.lineWidth = 2; c.strokeStyle = borde; c.stroke();
+  if (queda) { c.beginPath(); c.ellipse(x - r * 0.35, y - r * 0.45, r * 0.32, r * 0.2, -0.5, 0, Math.PI * 2); c.fillStyle = 'rgba(255,255,255,0.85)'; c.fill(); }
+  c.restore();
+}
+// Regla (dominio): el contador dice los toques que QUEDAN, no «usados / límite» (tarea #182, Pepins: «Toques 6/20» no se entendía).
+// Nunca menos de 0. Con burbujitas el rótulo lleva la cifra («Quedan 5»); con el número, el rótulo es «Quedan» y la cifra va grande debajo.
+const ppToquesQuedan = (limite, toques) => Math.max(0, limite - toques);
+// Reglas de POCOS TOQUES (dominio, tarea 443): ¿quedan pocos (entre 1 y `umbral`)? y ¿acabas de llegar a `umbral` gastando uno? (en un
+// nivel que ya empieza con `umbral` o menos no se avisa: lo ves desde el principio)
+const ppQuedanPocos = (limite, toques, umbral) => { const q = limite - toques; return q > 0 && q <= umbral; };
+const ppLlegaAPocos = (limite, toques, umbral) => limite > umbral && limite - toques === umbral;
+function ppRotuloToques(limite, toques, burbujitas) {
+  return burbujitas ? tr('Quedan {n}', { n: ppToquesQuedan(limite, toques) }) : tr('Quedan');
+}
+// lo que se dice al sumar un toque, con quién lo da (tarea #182): «+1 toque: Caja de botín»
+const ppTextoMasToque = quien => tr('+1 toque: {quien}', { quien: tr(quien) });
+// Los toques, en todos los mundos (Pepins eligió el boceto C, 20-11-2026, tarea #182): «Quedan 6» y debajo las burbujitas, que se
+// hunden al gastarse; con más de 20 (no caben), «Quedan» y la cifra grande. Sin el panel del mundo, el contorno es el de la tinta de siempre
+// `dy`: cuánto bajan (en un nivel normal van en la segunda fila, bajo la barra de corazones, monedas y perlas: tarea #373)
+function ppPintaToques(c, T, col, panel, tinta, dy = 0) {
+  const reparto = ppToquesEnBurbujitas(T.limite, T.toques), burbujitas = reparto.modo === 'burbujitas';
+  c.save(); ppLatidoToques(c, T, 432, 50 + dy);   // con pocos, todo el contador late (tarea 443)
+  ppTexto(c, ppRotuloToques(T.limite, T.toques, burbujitas), 432, 34 + dy, burbujitas ? 28 : 22, tinta.rotulo, 'right', tinta.borde);   // a la izquierda del botón de pausa
+  // con el último toque (o ninguno) el contorno avisa en el color del número de siempre, como avisaba el número
+  const aviso = T.limite - T.toques <= 1;
+  if (burbujitas) ppPintaToquesBurbujitas(c, reparto.filas, 432, 60 + dy, aviso ? '#ff8a2a' : panel ? panel.borde : tinta.borde);
+  else ppTexto(c, String(ppToquesQuedan(T.limite, T.toques)), 432, 70 + dy, 52, col, 'right', tinta.borde);
+  c.restore();
+}
+// el latido: crece y vuelve, dos veces por segundo, alrededor de su esquina derecha (sin animación si el móvil pide menos movimiento)
+function ppLatidoToques(c, T, x, y) {
+  if (!ppQuedanPocos(T.limite, T.toques, PP_CFG.pocosToques) || REDUCED) return;
+  const s = 1 + 0.09 * Math.abs(Math.sin(performance.now() / 1000 * Math.PI * 2));
+  c.translate(x, y); c.scale(s, s); c.translate(-x, -y);
+}
+// al gastar el toque que te deja en `PP_CFG.pocosToques`: el aviso grande y un sonido (lo llama ppTrasToque, js/partida.js)
+function ppAvisoPocosToques(T, r) {
+  if (r.libre || r.slime || T.nim || !ppLlegaAPocos(T.limite, T.toques, PP_CFG.pocosToques)) return;
+  ppFlota(tr('¡Quedan {n} toques!', { n: PP_CFG.pocosToques }), 270, 300, '#ff8a2a', true);
+  play('ppPista'); ppVibra([25]);
+}
+
+/* ---------- los paneles con el color del mundo ---------- */
+// Un panel de la cabecera o del equipo: blanco translúcido de siempre o, con estilo, el fondo del mundo con su borde de 4 px
+function ppPanelDelMundo(c, x, y, w, h, panel) {
+  c.save(); c.beginPath(); c.roundRect(x, y, w, h, 24);
+  if (!panel) { c.fillStyle = 'rgba(255,255,255,0.55)'; c.fill(); c.restore(); return; }
+  c.globalAlpha = 0.85; c.fillStyle = panel.fondo; c.fill();
+  c.globalAlpha = 1; c.lineWidth = 4; c.strokeStyle = panel.borde; c.stroke(); c.restore();
+}
+// La tinta de los rótulos sobre el panel: la de siempre (rosa con borde lila) o blanca con el borde del mundo
+function ppTintaPanel(panel) {
+  if (!panel) return { rotulo: '#ffe6f4', borde: '#7a3a7a', titulo: '#7a4a8a' };
+  return { rotulo: '#fff', borde: panel.borde, titulo: panel.borde };
+}
+// El borde de un hueco del equipo: rosa (o lila apagado si está vacío) o, con estilo, el borde del mundo
+function ppBordeHueco(ocupado, panel) {
+  if (panel) return ocupado ? panel.borde : panel.borde + '66';
+  return ocupado ? '#ff6ec7' : 'rgba(122,74,138,0.35)';
+}
+
+const PP_CABECERA_NIVEL = 180;   // la cabecera de un nivel normal: la barra arriba y el título y los toques debajo (con 960 de alto el tablero empieza en 220)
+// ¿sale el panel «Tu equipo»? En un nivel, al abrirse el equipo (tarea #140; antes, desde el primer amigo de la ruta); en un duelo del camino, si llevas equipo de Duelos
+function ppHayPanelEquipo(P, duelo) {
+  if (duelo) return ppEquipoNivel(P.T.d).length > 0;
+  return ppPrimerosVe('equipo');   // Lola está en el equipo desde el principio: el panel sale al abrirse el equipo (nivel de PP_CFG.primeros)
+}
+// bajo la barra de un nivel normal: los toques a la derecha y el título con sus estrellas (y si es jefe o difícil) a la izquierda
+function ppCabeceraNivel(c, T, panel, tinta) {
+  const quedan = T.limite - T.toques, col = quedan < 0 ? '#ff5a5a' : quedan <= 1 ? '#ffd64a' : '#fff';
+  ppPintaToques(c, T, col, panel, tinta, 82);
+  ppTextoCabe(c, T.titulo || '', 135, 126, 34, 200, '#ffd64a', tinta.titulo);
+  const est = ppEstrellas(T); for (let k = 0; k < 3; k++) ppEstrella(c, 105 + k * 30, 160, 28, k < est);
+  if (T.d && T.d.jefe) ppTextoCabe(c, tr('¡Pocos toques extra!'), 135, 186, 22, 210, '#ff8a2a', '#fff');
+  else if (T.d && T.d.dificil) ppTextoCabe(c, tr('¡Nivel difícil!'), 135, 186, 22, 210, '#ff6ec7', '#fff');
+}
+function ppPintaMarcador(c, t) {
+  const P = PP_P, panel = ppEstiloDeTablero(P.T).panel, tinta = ppTintaPanel(panel), duelo = !!(P.T && P.T.nim);
+  ppPanelDelMundo(c, 20, 18, 500, duelo ? PP_CABECERA_DUELO : PP_CABECERA_NIVEL, panel);
+  const dano = PP_FX.dano;
+  if (duelo) {   // nivel duelo: los corazones y el monedero de antes, y el rival, el turno y la regla (js/nimnivel.js); el equipo, abajo
+    const vidas = ppVidas();
+    for (let i = 0; i < PP_CFG.vida; i++) { const s = 34 + (i === vidas && dano > 0 ? dano * 10 : 0); ppCorazon(c, 44 + i * 40, 52, s, i < vidas); }
+    ppPintaMonedero(c, 28, 88);   // bajo los corazones (la pausa va arriba a la derecha: Daniel, 17-11-2026)
+    ppMarcadorNim(c, P.T, t);
+  } else {
+    // arriba, la barra de corazones, monedas y perlas (tarea #373, js/barra-recursos.js); debajo, el título con sus estrellas a la
+    // izquierda y los toques a la derecha, junto a la pausa, que baja a esta fila (PP_BARRA_REGLAS.pausaBaja)
+    ppBarraRecursos(c, 'nivel', 270, 56, { dano });
+    if (P.T) ppCabeceraNivel(c, P.T, panel, tinta);
+  }
+  if (!ppHayPanelEquipo(P, duelo)) return;
+  // el equipo, abajo: cada hueco con su slime, su pasiva y una barra de lo que le falta para actuar
+  const n = P.T ? P.T.n : 3, y0 = ppEquipoY(n);
+  ppPanelDelMundo(c, 20, y0 - 22, 500, ppFilaBajoTablero(P.T) ? 160 : 178, panel);   // bajo las ayudas, algo más bajito: cabe en un móvil corto
+  ppTexto(c, tr('Tu equipo'), 270, y0 - 2, 24, tinta.rotulo, 'center', tinta.borde);
+  const eq = ppEquipoNivel(P.T && P.T.d);   // el equipo del modo del nivel
+  for (let k = 0; k < ppHuecosNivel(); k++) ppPintaHuecoEquipo(c, P, eq[k], ppHuecoEquipo(k, n), t, panel);
+}
+// un hueco de «Tu equipo»: la caja con su slime y, debajo, su pasiva y su barra (o su rótulo si está listo, flag `nueva-dificultad`)
+function ppPintaHuecoEquipo(c, P, id, [x, y], t, panel) {
+  const esc = ppEscalaEquipo(), bril = id ? PP_FX.brilla[id] || 0 : 0, lat = id ? ppPulsarLatido(id, t) : 0, br = Math.max(bril, lat);   // `lat`: el listo de `nueva-dificultad`, dorado y botando (js/pulsar.js)
+  c.save(); c.translate(x, y - lat * 8 * esc); c.scale(esc * (1 + br * 0.25), esc * (1 + br * 0.25));
+  c.beginPath(); c.roundRect(-44, -44, 88, 88, 18); c.fillStyle = br ? `rgba(255,214,74,${0.3 + br * 0.5})` : id ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.35)'; c.fill(); c.lineWidth = 3; c.strokeStyle = ppBordeHueco(!!id, panel); c.stroke();
+  const fuera = id && P.T && P.T.lo && ppHabDescansan();   // en pesadilla los amigos no ayudan: en gris y con el sello de DESPEDIDO encima
+  if (fuera) { c.globalAlpha = 0.5; c.filter = 'grayscale(1)'; }
+  if (id && !PP_FX.vuelos.some(v => v.id === id)) ppSlimeRepuestoOImagen(c, id, 0, -4 - br * 14, 30, t, 1);
+  c.globalAlpha = 1; c.filter = 'none';
+  if (fuera) ppSelloDespedido(c, 0, 0, 92);
+  c.restore();
+  if (id) ppPintaPieHueco(c, P, id, x, y, esc);
+}
+// bajo la caja del hueco: su pasiva y su barra (o su rótulo si está listo o armado)
+function ppPintaPieHueco(c, P, id, x, y, esc) {
+  const nom = tr(ppSlimeDe(id).pasiva); c.font = `700 ${Math.round(19 * PP_LETRA)}px ${PP_FUENTE}`; const w = c.measureText(nom).width;
+  const cabe = 100 * esc; ppTexto(c, nom, x, y + 62, w > cabe ? Math.floor(19 * cabe / w) : 19, '#fff');   // los nombres largos encogen para no pisar al vecino
+  if (ppPulsarRotulo(c, id, x, y)) return;   // listo o armado: un rótulo en el lugar de la barra
+  const fx = ppFxDe(id), parte = ppPulsarParte(P, id, fx);
+  if (parte === null) return;
+  c.fillStyle = '#1a1030'; c.beginPath(); c.roundRect(x - 36, y + 32, 72, 10, 5); c.fill();
+  c.fillStyle = fx.salta ? '#ff6ec7' : '#5be7ff'; c.beginPath(); c.roundRect(x - 36, y + 32, Math.max(10, 72 * parte), 10, 5); c.fill();
+}
+// el sello de DESPEDIDO (el tampón rojo de Fans of Rouflage): torcido, con su marco doble, sobre el hueco del amigo
+function ppSelloDespedido(c, x, y, ancho) {
+  c.save(); c.translate(x, y); c.rotate(-0.22); c.scale(ancho / 100, ancho / 100);
+  c.beginPath(); c.roundRect(-48, -18, 96, 36, 6); c.fillStyle = 'rgba(255,240,244,0.88)'; c.fill(); c.lineWidth = 3.6; c.strokeStyle = '#1a1030'; c.stroke();
+  c.lineWidth = 2.6; c.strokeStyle = '#ff4b5c'; c.strokeRect(-43, -13, 86, 26);
+  const txt = tr('DESPEDIDO'); c.font = `700 16px ${PP_FUENTE}`; const w = c.measureText(txt).width;
+  if (w > 78) c.scale(78 / w, 78 / w);
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ff4b5c'; c.fillText(txt, 0, 1);
+  c.restore();
+}
+// el centro del hueco k del equipo (para pintarlo y para que el slime salga volando desde ahí)
+// con huecos comprados (5 o 6) se juntan y encogen un poco para caber
+const ppEscalaEquipo = () => Math.min(1, 470 / ppHuecosNivel() / 110);
+function ppHuecoEquipo(k, n) { const y0 = ppEquipoY(n), nh = ppHuecosNivel(); return [270 + (k - (nh - 1) / 2) * 110 * ppEscalaEquipo(), y0 + 62]; }
+// la altura del rótulo «Tu equipo»: bajo el tablero o, si el nivel tiene ayudas, bajo ellas (tarea #269, css/ayudas.css)
+function ppEquipoY(n) { const g = ppGeom(n); return g.y + g.lado + (ppFilaBajoTablero(PP_P && PP_P.T) ? 160 : 60); }
+
+;
+// Fans of Pop · LA BARRA DE CORAZONES, MONEDAS Y PERLAS, las reglas (dominio puro, tarea #373; Pepins eligió el boceto A el 25-11-2026,
+// reportes 53, 55 y 60): qué grupos salen en cada pantalla, cómo se escriben las cifras, dónde va cada pieza dentro de la pastilla y
+// cuándo baja el botón de pausa. Sin dibujo ni reloj: el lienzo y el HTML están en js/barra-recursos.js.
+'use strict';
+const PP_BARRA_REGLAS = Object.freeze((() => {
+  // los grupos de cada pantalla, en orden; el «+» de la tienda solo en el camino (en Memoria no se gastan corazones)
+  const GRUPOS = Object.freeze({
+    camino: Object.freeze(['corazones', 'monedas', 'perlas', 'mas']),
+    nivel: Object.freeze(['corazones', 'monedas', 'perlas']),
+    memoria: Object.freeze(['monedas', 'perlas']),
+    victoria: Object.freeze(['corazones', 'monedas', 'perlas']),
+  });
+  const grupos = pantalla => GRUPOS[pantalla] || Object.freeze([]);
+  // las medidas de la pastilla en el lienzo (540 de ancho), a escala 1; si no cabe en `maximo`, se encoge entera
+  const MEDIDAS = Object.freeze({ alto: 64, corazon: 36, icono: 36, hueco: 6, sep: 2, margenSep: 12, mas: 36, margenMas: 10, bordeIzq: 16, bordeDer: 12, maximo: 500 });
+
+  // una cifra con los puntos de los miles (1.234); de 100.000 en adelante, corta: 123K y 1,2M. Lo que no es un número válido, 0
+  function cifra(n) {
+    const v = Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+    if (v >= 1e6) return String(Math.floor(v / 1e5) / 10).replace('.', ',') + 'M';
+    if (v >= 1e5) return Math.floor(v / 1e3) + 'K';
+    return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+
+  // el ancho de una pieza: los corazones (`anchos.vidas`, 5 si no dice), un icono con su cifra (`anchos` trae lo que mide cada cifra) o el «+»
+  function anchoPieza(tipo, anchos, M) {
+    if (tipo === 'corazones') return (Number.isInteger(anchos.vidas) && anchos.vidas > 0 ? anchos.vidas : 5) * M.corazon;
+    if (tipo === 'mas') return M.mas;
+    return M.icono + M.hueco + Math.max(0, Number(anchos[tipo]) || 0);
+  }
+  // dónde va cada pieza, desde el borde izquierdo de la pastilla: un separador entre grupos y el «+» al final, sin separador.
+  // Devuelve { ancho, alto, esc, piezas: [{ tipo, x, w }] }; esc (≤ 1) encoge la pastilla entera si pasa de `maximo`
+  function medidas(lista, anchos = {}, maximo = MEDIDAS.maximo) {
+    const M = MEDIDAS, piezas = [];
+    let x = M.bordeIzq;
+    lista.forEach((tipo, k) => {
+      if (k > 0 && tipo !== 'mas') { piezas.push(Object.freeze({ tipo: 'sep', x: x + M.margenSep, w: M.sep })); x += M.sep + 2 * M.margenSep; }
+      if (tipo === 'mas') x += M.margenMas;
+      const w = anchoPieza(tipo, anchos, M);
+      piezas.push(Object.freeze({ tipo, x, w }));
+      x += w;
+    });
+    const ancho = x + M.bordeDer, esc = ancho > maximo ? maximo / ancho : 1;
+    return Object.freeze({ ancho, alto: M.alto, esc, piezas: Object.freeze(piezas) });
+  }
+
+  // la etiqueta que cuelga bajo los corazones: 'infinitas' (el tiempo que les queda, tarea 410), 'corazon' (el reloj del
+  // siguiente, si falta alguno) o null (ninguna)
+  const etiqueta = (vidas, max, infinitas) => (infinitas === true ? 'infinitas' : vidas < max ? 'corazon' : null);
+  // la pausa baja a la segunda fila en un nivel normal (la barra ocupa la de arriba entera); en los duelos sigue arriba
+  const pausaBaja = (pantalla, duelo) => pantalla === 'sala' && !duelo;
+  // el nombre del mundo y la estrella del camino, centrados juntos en `centro`: { xNombre, xChip } (el nombre, centrado en xNombre)
+  function nombreConEstrella(anchoNombre, anchoChip, centro, hueco = 12) {
+    const total = anchoNombre + hueco + anchoChip, x0 = centro - total / 2;
+    return Object.freeze({ xNombre: x0 + anchoNombre / 2, xChip: x0 + anchoNombre + hueco });
+  }
+  return { GRUPOS, MEDIDAS, grupos, cifra, medidas, etiqueta, pausaBaja, nombreConEstrella };
+})());
+
+;
+// Fans of Pop · LA BARRA DE CORAZONES, MONEDAS Y PERLAS (tarea #373, boceto A de Pepins, 25-11-2026): una sola pastilla blanca centrada,
+// con los corazones, las monedas y las perlas a la misma altura y separadores punteados; el reloj del siguiente corazón cuelga como una
+// etiqueta bajo los corazones y, en el camino, el «+» de la tienda va dentro, al final. La misma pieza en el camino, el nivel y
+// Memoria (en el lienzo) y en la victoria (en HTML, js/victoria-panel.js). Qué sale y dónde lo dicen las reglas (js/barra-recursos-reglas.js).
+'use strict';
+const PP_BARRA_TINTA = Object.freeze({ fondo: '#fff', borde: '#ffb3d6', sombra: '#f4a5cb', cifra: '#7a4a8a', puntos: '#f3bfd9', reloj: '#ff6eb5', relojBorde: '#c43a84' });
+const PP_BARRA_LETRA = 26;   // la letra de las cifras en el lienzo (la misma en monedas y perlas)
+const ppBarraFuente = () => `700 ${PP_BARRA_LETRA}px ${PP_FUENTE}`;
+
+// la pausa baja bajo la barra en un nivel normal; en un nivel con duelo, no (PP_BARRA_REGLAS.pausaBaja)
+const ppBarraPausaBaja = pantalla => PP_BARRA_REGLAS.pausaBaja(pantalla, !!(PP_P && PP_P.T && PP_P.T.nim));
+
+/* ---------- en el lienzo ---------- */
+// las piezas, cada una en su sitio (coordenadas de la pastilla, a escala 1); `mid` es la mitad del alto
+function ppBarraCorazones(c, p, mid, opc) {
+  const vidas = ppVidas(), llenos = ppInfinitas() ? PP_CFG.vida : vidas, dano = opc.dano || 0, paso = PP_BARRA_REGLAS.MEDIDAS.corazon;
+  for (let i = 0; i < PP_CFG.vida; i++) ppCorazon(c, p.x + paso / 2 + i * paso, mid, 38 + (i === vidas && dano > 0 ? dano * 10 : 0), i < llenos);   // el dibujo trae aire: a 38 se ve del alto de la moneda, sin montarse
+}
+function ppBarraCifra(c, p, mid, pinta, txt) {
+  pinta(c, p.x + PP_BARRA_REGLAS.MEDIDAS.icono / 2, mid, 34);   // la moneda y la perla llenan su dibujo: a 34 miden lo que un corazón
+  c.font = ppBarraFuente(); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = PP_BARRA_TINTA.cifra;
+  c.fillText(txt, p.x + PP_BARRA_REGLAS.MEDIDAS.icono + PP_BARRA_REGLAS.MEDIDAS.hueco, mid + 2);
+}
+function ppBarraSeparador(c, p, mid) {
+  c.fillStyle = PP_BARRA_TINTA.puntos;
+  for (let y = -14; y <= 10; y += 8) { c.beginPath(); c.roundRect(p.x, mid + y, p.w, 4, 1); c.fill(); }
+}
+// el «+» verde de la tienda, como el de siempre
+function ppBarraMas(c, p, mid) {
+  const x = p.x + p.w / 2;
+  c.beginPath(); c.arc(x, mid, 16, 0, Math.PI * 2); c.fillStyle = '#4fc964'; c.fill(); c.lineWidth = 4; c.strokeStyle = '#26924a'; c.stroke();
+  c.fillStyle = '#fff'; c.fillRect(x - 8, mid - 2.5, 16, 5); c.fillRect(x - 2.5, mid - 8, 5, 16);
+}
+function ppBarraPieza(c, p, mid, txt, opc) {
+  if (p.tipo === 'corazones') ppBarraCorazones(c, p, mid, opc);
+  else if (p.tipo === 'monedas') ppBarraCifra(c, p, mid, ppMoneda, txt.monedas);
+  else if (p.tipo === 'perlas') ppBarraCifra(c, p, mid, ppPerla, txt.perlas);
+  else if (p.tipo === 'sep') ppBarraSeparador(c, p, mid);
+  else if (p.tipo === 'mas') ppBarraMas(c, p, mid);
+}
+// la etiqueta rosa que cuelga bajo los corazones (x: su borde izquierdo; y: su centro): el reloj del siguiente corazón o, con
+// corazones infinitos, su dibujo y el tiempo que les queda, latiendo un poco (tarea 410). Devuelve su ancho y su alto
+function ppBarraReloj(c, x, y, esc, tipo) {
+  const inf = tipo === 'infinitas', txt = inf ? ppReloj(ppInfinitasQueda()) : tr('+1 en {t}', { t: ppReloj(ppFaltaVida()) });
+  const tam = Math.round(17 * esc), ico = inf ? 24 * esc : 0;
+  c.font = `700 ${tam}px ${PP_FUENTE}`;
+  const w = c.measureText(txt).width + 18 * esc + ico, h = 26 * esc, late = inf && !REDUCED ? 1 + Math.sin(Date.now() / 250) * 0.04 : 1;
+  c.save(); c.translate(x + w / 2, y); c.scale(late, late); c.translate(-x - w / 2, -y);
+  c.beginPath(); c.roundRect(x, y - h / 2 + 3 * esc, w, h, h / 2); c.fillStyle = PP_BARRA_TINTA.relojBorde; c.fill();
+  c.beginPath(); c.roundRect(x, y - h / 2, w, h, h / 2); c.fillStyle = PP_BARRA_TINTA.reloj; c.fill(); c.lineWidth = 3 * esc; c.strokeStyle = '#fff'; c.stroke();
+  if (inf) ppDibujaEn(c, 'i-infinito', x + 5 * esc + ico / 2, y, ico + 4 * esc, true);
+  c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, x + (w + ico) / 2, y + 1);
+  c.restore();
+  return { w, h };
+}
+// La barra de `pantalla` ('camino', 'nivel', 'memoria') centrada en (cx, cy). opc: { dano, maximo }.
+// Devuelve dónde quedó cada cosa, en coordenadas del lienzo: { corazones: [{x, y, r}], monedas: {x, y}, perlas: {x, y}, mas: {x, y, r}, reloj: {x, y, w, h, tipo}, abajo }
+function ppBarraRecursos(c, pantalla, cx, cy, opc = {}) {
+  const R = PP_BARRA_REGLAS, txt = { monedas: R.cifra(SAVE.monedas), perlas: R.cifra(SAVE.perlas || 0) };
+  c.font = ppBarraFuente();
+  const L = R.medidas(R.grupos(pantalla), { monedas: c.measureText(txt.monedas).width, perlas: c.measureText(txt.perlas).width, vidas: PP_CFG.vida }, opc.maximo);
+  const x0 = cx - L.ancho * L.esc / 2, y0 = cy - L.alto * L.esc / 2, mid = L.alto / 2;
+  c.save(); c.translate(x0, y0); c.scale(L.esc, L.esc);
+  c.fillStyle = PP_BARRA_TINTA.sombra; c.beginPath(); c.roundRect(0, 6, L.ancho, L.alto, mid); c.fill();
+  c.fillStyle = PP_BARRA_TINTA.fondo; c.beginPath(); c.roundRect(0, 0, L.ancho, L.alto, mid); c.fill();
+  c.lineWidth = 5; c.strokeStyle = PP_BARRA_TINTA.borde; c.stroke();
+  for (const p of L.piezas) ppBarraPieza(c, p, mid, txt, opc);
+  c.restore();
+  const S = ppBarraSitios(L, x0, y0);
+  if (S.reloj) Object.assign(S.reloj, ppBarraReloj(c, S.reloj.x, S.reloj.y, L.esc, S.reloj.tipo));
+  return S;
+}
+// dónde quedó cada pieza (para los toques y para lo que vuela hasta la barra) y, si falta algún corazón, dónde cuelga el reloj
+function ppBarraSitios(L, x0, y0) {
+  const e = L.esc, cy = y0 + L.alto * e / 2, en = x => x0 + x * e, S = { corazones: [], abajo: y0 + (L.alto + 6) * e };
+  for (const p of L.piezas) {
+    if (p.tipo === 'corazones') for (let i = 0; i < PP_CFG.vida; i++) S.corazones.push({ x: en(p.x + (i + 0.5) * PP_BARRA_REGLAS.MEDIDAS.corazon), y: cy, r: PP_BARRA_REGLAS.MEDIDAS.corazon / 2 * e + 1 });
+    else if (p.tipo === 'mas') S.mas = { x: en(p.x + p.w / 2), y: cy, r: (PP_BARRA_REGLAS.MEDIDAS.mas / 2 + 10) * e };   // el botón y un margen para el pulgar, a la escala de la barra
+    else if (p.tipo !== 'sep') S[p.tipo] = { x: en(p.x + PP_BARRA_REGLAS.MEDIDAS.icono / 2), y: cy };
+  }
+  const cor = L.piezas.find(p => p.tipo === 'corazones');
+  const tipo = cor ? PP_BARRA_REGLAS.etiqueta(ppVidas(), PP_CFG.vida, ppInfinitas()) : null;
+  if (tipo) { S.reloj = { x: en(cor.x - 4), y: y0 + (L.alto + 4) * e, tipo }; S.abajo += 18 * e; }
+  return S;
+}
+
+// el nombre del mundo en la cabecera del camino con su chip de estrellas al lado, centrados juntos; devuelve dónde quedó la estrella
+function ppBarraNombreMundo(c, texto, y, borde, estrellas) {
+  const tam = 28, cuenta = PP_BARRA_REGLAS.cifra(estrellas);
+  c.font = `700 ${Math.round(tam * PP_LETRA)}px ${PP_FUENTE}`;
+  const anchoNombre = c.measureText(texto).width;
+  c.font = `700 20px ${PP_FUENTE}`;
+  const anchoChip = 46 + c.measureText(cuenta).width, sitio = PP_BARRA_REGLAS.nombreConEstrella(anchoNombre, anchoChip, 270);
+  ppTexto(c, texto, sitio.xNombre, y, tam, '#fff', 'center', borde);
+  c.beginPath(); c.roundRect(sitio.xChip, y - 14, anchoChip, 28, 14); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#f6d36a'; c.stroke();
+  ppEstrella(c, sitio.xChip + 17, y, 26, true);
+  c.font = `700 20px ${PP_FUENTE}`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = PP_BARRA_TINTA.cifra; c.fillText(cuenta, sitio.xChip + 34, y + 1);
+  return { x: sitio.xChip + 17, y };
+}
+
+/* ---------- en HTML (la victoria y el pase) ---------- */
+// las mismas piezas; conserva las clases que buscan las monedas que vuelan y las cifras que cuentan (js/victoria-panel.js, js/pase.js)
+function ppBarraRecursosHtml(monedas) {
+  const R = PP_BARRA_REGLAS, llenos = ppInfinitas() ? PP_CFG.vida : Math.min(PP_CFG.vida, ppVidas());
+  const pieza = {
+    corazones: () => `<div class="pp-vic-vidas">${Array.from({ length: PP_CFG.vida }, (_, k) => `<span class="pp-vic-vida${k < llenos ? '' : ' pp-vacia'}">${ppIcono('i-vida', 46, '#ff6e8a')}</span>`).join('')}</div>`,
+    monedas: () => `<div class="pp-vic-caja pp-vic-caja-mon">${ppIcono('i-moneda', 34)}<b class="pp-vic-mon">${R.cifra(monedas)}</b></div>`,
+    perlas: () => `<div class="pp-vic-caja pp-vic-caja-per">${ppIcono('i-perla', 34, '#ffd1ec')}<b class="pp-vic-per">${R.cifra(SAVE.perlas || 0)}</b></div>`,
+  };
+  return `<div class="pp-vic-arriba">${R.grupos('victoria').map(g => pieza[g]()).join('<i class="pp-vic-sep"></i>')}</div>`;
+}
+
+;
+// Fans of Pop · CORTINILLA (dominio): cuándo sale la cortinilla de entrada a un nivel con duelo y cómo avanza en el tiempo. Todo son
+// funciones puras (sin reloj, azar, SAVE ni dibujo): el dibujo está en pintar-cortinilla.js. ADR 098 (tarea #18, Arkioner, 11-11-2026; ampliada a los difíciles el mismo día).
+// ADR 100 (tarea #42, 12-11-2026): ya no acaba sola ni con un toque: se queda puesta hasta que se pulsa el botón ¡A JUGAR!, y entonces sale.
+// Tarea #181 (Pepins, 19-11-2026): un toque en cualquier sitio la completa al momento (todo puesto y el botón a la vista) y avanza por
+// reloj, no por imágenes: en un móvil lento no pasa de unos 2,6 s.
+'use strict';
+const PP_CORTINILLA = Object.freeze((() => {
+  const ENTRA = [0, 0.32], FIGURAS = [0.22, 0.64], ETIQUETA = [0.45, 0.7], BOTON = [2.3, 2.6];   // el botón sale cuando acaban las viñetas
+  const SALIDA = 0.32;   // segundos que tarda en irse una vez pulsado el botón
+  const SALTO_MAX = 0.25;   // lo más que avanza de una vez: si la pestaña estuvo oculta, no se salta la entrada de golpe
+  const PASOS = [1.09, 1.5, 1.98], PASO_DUR = 0.26, VS = { desde: 0.7, pico: 0.93, asienta: 1.09, escala: 1.35 };
+  const tramo = (t, [a, b]) => Math.min(1, Math.max(0, (t - a) / (b - a)));
+  const lerp = (a, b, k) => a + (b - a) * k;
+  // La cortinilla es de los niveles con duelo (los jefes y los difíciles): en Pesadilla siguen la regla del «Lights Out», sin duelo, y no sale
+  const salePara = d => !!(d && d.nim);
+  const tipoDe = d => (d.jefe ? 'jefe' : 'duelo');   // el rótulo: «¡NIVEL JEFE!» o «¡DUELO!»
+  const rivalDe = d => d.nim.rival;   // 'ceo' o 'ceoespacial'
+  // el panel del jefe en el VS con perfiles (tarea #41, ADR 130): no compra nada, lleva siempre lo mismo. Frase y título son suyos
+  // (no están en el catálogo del jugador); el resto son ids del catálogo. Un rival desconocido lleva lo del CEO.
+  const JEFES = Object.freeze({
+    ceo: Object.freeze({ marco: 'estrellas', fondo: 'feria', frase: 'Aquí mando yo.', titulo: 'CEO de MicroBlizz' }),
+    ceoespacial: Object.freeze({ marco: 'estrellas', fondo: 'espacio', frase: 'En el espacio nadie oye tu pop.', titulo: 'CEO en órbita' }),
+  });
+  // el compañero escondido al que se reta por su burbuja arcoíris (tarea #329): no es un jefe, lleva lo suyo
+  const ESCONDIDO = Object.freeze({ marco: 'sencillo', fondo: 'jardin', frase: '¡A que no me pillas!', titulo: 'Compañero escondido' });
+  function perfilJefe(rival, escondido = false) {
+    const j = escondido ? ESCONDIDO : JEFES[rival] || JEFES.ceo;
+    return Object.freeze({ perfil: Object.freeze({ personaje: rival, marco: j.marco, fondo: j.fondo, frase: 'jefe', titulo: 'jefe', pegatinas: Object.freeze([]), efecto: 'normal', entrada: 'normal' }),
+      frase: j.frase, titulo: j.titulo });
+  }
+  const golpeVs = t => (t < VS.desde ? 0 : t < VS.pico ? lerp(0, VS.escala, (t - VS.desde) / (VS.pico - VS.desde)) : t < VS.asienta ? lerp(VS.escala, 1, (t - VS.pico) / (VS.asienta - VS.pico)) : 1);
+  // todo lo que se ve en el segundo t: de 0 (fuera) a 1 (puesto); `vs` es la escala del VS (pasa de 1 al golpearlo).
+  // `salida` son los segundos desde que se pulsó el botón (null mientras espera): la cortinilla se queda puesta hasta entonces
+  function fotograma(t, salida = null) {
+    const fuera = salida === null ? 1 : 1 - tramo(salida, [0, SALIDA]);
+    return {
+      boton: tramo(t, BOTON) * fuera,
+      panel: tramo(t, ENTRA) * fuera, figuras: tramo(t, FIGURAS) * fuera, etiqueta: tramo(t, ETIQUETA) * fuera,
+      vs: golpeVs(t) * fuera, pasos: PASOS.map(a => tramo(t, [a, a + PASO_DUR]) * fuera), golpe: t >= VS.pico,
+    };
+  }
+  const puedePulsar = t => t >= BOTON[0];
+  const terminada = salida => salida !== null && salida >= SALIDA;
+  // el tiempo que avanza con una imagen que tardó `real` segundos (por reloj, con tope) y el instante tras un toque: todo puesto
+  const paso = real => Math.min(SALTO_MAX, Math.max(0, real || 0));
+  const completa = t => Math.max(t, BOTON[1]);
+  return { puedePulsar, salePara, tipoDe, rivalDe, perfilJefe, fotograma, terminada, paso, completa };
+})());
+
+;
+// Fans of Pop · LOS ADORNOS DEL DUELO (dominio; tarea #41, ADR 130, nodo n8): las reglas de lo que se luce en partida con el perfil de
+// jugador: lanzar pegatinas (y cuáles se aceptan del rival), qué efecto de pop sale en cada pop y cómo entra cada panel en el VS.
+// Funciones puras: sin reloj (el momento llega como `ahora`, en segundos), azar, SAVE, red ni dibujo. El dibujo y los botones, en
+// js/duelo-adornos.js. Los errores son resultados con nombre: no_la_tienes, espera, no_vale.
+'use strict';
+const PP_ADORNOS = Object.freeze((() => {
+  const PAUSA = 2;   // segundos entre pegatina y pegatina (para que nadie llene la pantalla del otro)
+  const ok = v => Object.freeze({ ok: true, ...v });
+  const error = e => Object.freeze({ ok: false, error: e });
+  const tiene = (perfil, id) => !!(perfil && Array.isArray(perfil.pegatinas) && typeof id === 'string' && perfil.pegatinas.includes(id));
+  const libre = (ultimo, ahora) => ultimo === null || ultimo === undefined || ahora - ultimo >= PAUSA;
+  // lanzar una de tus pegatinas: solo las que llevas puestas y no más de una cada PAUSA segundos
+  function lanzar(perfil, id, ultimo, ahora) {
+    if (!tiene(perfil, id)) return error('no_la_tienes');
+    if (!libre(ultimo, ahora)) return error('espera');
+    return ok({ id, mensaje: Object.freeze({ t: 'pegatina', id }) });
+  }
+  // la pegatina que manda el rival: solo una de las que lleva en su perfil (el comprobado por el servidor) y con la misma pausa
+  function recibir(perfilRival, m, ultimo, ahora) {
+    if (!m || m.t !== 'pegatina' || !tiene(perfilRival, m.id)) return error('no_vale');
+    if (!libre(ultimo, ahora)) return error('espera');
+    return ok({ id: m.id });
+  }
+  // el efecto de pop de quien revienta: el tuyo, el de tu rival (persona) o el normal (el CEO no compra)
+  function efectoDe(quien, mio, rival) {
+    const p = quien === 'yo' ? mio : quien === 'rival' ? rival : null;
+    return (p && typeof p.efecto === 'string' && p.efecto) || 'normal';
+  }
+  // cómo está un panel del VS mientras entra (`a` de 0 a 1): desplazamiento hacia fuera de su lado (dx, en px, ya con su signo
+  // aplicado por quien pinta), altura (dy), giro (vueltas en radianes) y escala. La normal se desliza desde su lado.
+  const ENTRADAS = Object.freeze({
+    normal: a => ({ dx: (1 - a) * 320, dy: 0, giro: 0, escala: 1 }),
+    salto: a => ({ dx: (1 - a) * 320, dy: -Math.sin(a * Math.PI) * 140, giro: 0, escala: 1 }),
+    giro: a => ({ dx: (1 - a) * 200, dy: 0, giro: (1 - a) * Math.PI * 2, escala: 0.3 + 0.7 * a }),
+    nube: a => ({ dx: 0, dy: (1 - a) * 520, giro: 0, escala: 1 }),
+  });
+  function entrada(tipo, a) {
+    const k = Math.min(1, Math.max(0, a));
+    return Object.freeze((ENTRADAS[tipo] || ENTRADAS.normal)(k));
+  }
+  return { PAUSA, lanzar, recibir, efectoDe, entrada };
+})());
+
+;
+// Fans of Pop · CORTINILLA (dibujo y manejo): la cortinilla de los niveles con duelo, jefes y difíciles (ADR 098), pintada en el lienzo
+// encima de la sala. Estilo cozy del boceto A que eligió Pepins (16-11-2026, tarea #71): velo rosa sobre el fondo del mundo, cinta con el
+// título, Lola («Tú») y el rival sobre cojines con su nombre, el VS dentro de una burbuja y la regla en la tarjeta «Así se gana».
+// Mientras sale, el nivel espera (tutorial, ayudita y primer turno del rival); solo el botón ¡A JUGAR! la quita (ADR 100); un toque fuera
+// del botón la completa (tarea #181).
+// Lo que decide cuándo sale y cómo avanza está en cortinilla.js (puro).
+'use strict';
+// `yo` y `otro`: los paneles del VS con perfiles ({ perfil, cat, nombre }; tarea #41, ADR 130); null con el flag cerrado (Lola fija)
+const PP_CORT = { activa: false, t: 0, rival: 'ceo', tipo: 'jefe', golpe: false, salida: null, alTerminar: null, yo: null, otro: null };
+const ppCortActiva = () => PP_CORT.activa && (PP_PANT.actual === 'sala' || PP_PANT.actual === 'duelo');   // si saliste del nivel a medias, ya no cuenta
+// `rival` (opcional): el panel de una persona en los duelos contra gente ({ perfil, cat, nombre }); sin él, el del jefe
+function ppCortEmpieza(d, alTerminar, rival = null) {
+  Object.assign(PP_CORT, { activa: true, t: 0, rival: PP_CORTINILLA.rivalDe(d), regla: (d.nim && d.nim.regla) || null, esc: !!d.esc, tipo: PP_CORTINILLA.tipoDe(d), golpe: false, salida: null, alTerminar });
+  ppCortPaneles(rival);
+  ppLolaAparca();   // si Lola estaba hablando, se calla y vuelve al pulsar ¡A JUGAR! (ppEmpiezaNivel)
+  ppCortBoton();
+  ppSintonia('popCortinilla');   // la presentación: suena una vez (js/cancion-cortinilla.js)
+}
+// los dos paneles del VS: el tuyo (lo que llevas puesto y el nombre de la cuenta) y el del rival (una persona o el jefe)
+function ppCortPaneles(rival) {
+  PP_CORT.yo = PP_CORT.otro = null;
+  PP_MI.pideNombre();
+  PP_CORT.yo = { perfil: PP_MI.perfil(), cat: PP_MI.cat, get nombre() { return PP_MI.nombre; } };
+  PP_CORT.otro = rival || ppCortPanelJefe(PP_CORT.rival);
+}
+// el jefe: su frase y su título no están en el catálogo del jugador, así que van en un catálogo hecho para él
+function ppCortPanelJefe(id) {
+  const j = PP_CORTINILLA.perfilJefe(id, PP_CORT.esc), cat = { ...PP_MI.cat, frase: [{ id: 'jefe', texto: j.frase }], titulo: [{ id: 'jefe', texto: j.titulo }] };
+  return { perfil: j.perfil, cat, nombre: tr((ppSlimeDe(id) || PP_SLIMES.ceo).nombre) };
+}
+// el botón es de DOM (con el estilo de los de Pop): sale cuando acaban las viñetas y se oculta al pulsarlo o al irse la cortinilla
+function ppCortBoton() { const b = $pp('#pp-cort-jugar'); if (b) b.hidden = !(PP_CORT.activa && PP_CORT.salida === null && PP_CORTINILLA.puedePulsar(PP_CORT.t)); }
+function ppCortPulsa() {
+  if (!ppCortActiva() || PP_CORT.salida !== null || !PP_CORTINILLA.puedePulsar(PP_CORT.t)) return;
+  PP_CORT.salida = 0; play('select'); ppCortBoton();
+}
+// un toque fuera del botón la completa al momento: todo puesto y ¡A JUGAR! a la vista (tarea #181); no empieza el duelo
+function ppCortCompleta() {
+  if (!ppCortActiva() || PP_CORT.salida !== null) return;
+  PP_CORT.t = PP_CORTINILLA.completa(PP_CORT.t); ppCortBoton();
+}
+// entrar en otro nivel apaga la cortinilla que quedara abierta sin su callback
+const ppCortCancela = () => { PP_CORT.activa = false; PP_CORT.alTerminar = null; ppCortBoton(); ppSintoniaCorta('popCortinilla'); };
+function ppCortTermina() {
+  if (!PP_CORT.activa) return;
+  PP_CORT.activa = false; ppCortBoton(); ppSintoniaCorta('popCortinilla');   // al quitarse, vuelve la música del nivel (ppMusicaBucle)
+  const sigue = PP_CORT.alTerminar; PP_CORT.alTerminar = null;
+  if (sigue) sigue();
+}
+// `real`: los segundos de verdad desde la imagen anterior (la cortinilla va por reloj, tarea #181)
+function ppCortAvanza(real) {
+  if (!PP_CORT.activa) return;
+  const dt = PP_CORTINILLA.paso(real);
+  PP_CORT.t += dt; if (PP_CORT.salida !== null) PP_CORT.salida += dt;
+  ppCortBoton();
+  if (PP_CORTINILLA.fotograma(PP_CORT.t).golpe && !PP_CORT.golpe) { PP_CORT.golpe = true; ppBoing(0.5); ppVibra(25); }
+  if (PP_CORTINILLA.terminada(PP_CORT.salida)) ppCortTermina();
+}
+// parte un texto en líneas que quepan en `ancho`
+function ppEnvuelve(c, s, ancho) {
+  const lineas = []; let linea = '';
+  for (const p of s.split(' ')) {
+    const prueba = linea ? linea + ' ' + p : p;
+    if (linea && c.measureText(prueba).width > ancho) { lineas.push(linea); linea = p; } else linea = prueba;
+  }
+  if (linea) lineas.push(linea);
+  return lineas;
+}
+// la regla en tres filas: su número, unas burbujas de Yoshi de muestra y el texto
+const PP_CORT_PASOS = [
+  { texto: 'Haz pop en las que quieras de una fila', color: '#ff8a2a', burbujas: ['b-menta-abajo', 'b-menta-abajo', 'b-menta-arriba'] },
+  { texto: 'Pulsa ¡LISTO! y le toca a tu rival', color: '#4aa8f0', burbujas: ['b-cielo-arriba', 'b-cielo-arriba', 'b-cielo-arriba'] },
+  { texto: 'Quien haga pop en la última, pierde', color: '#ff6eb5', burbujas: ['b-rosa-arriba'] },
+];
+const PP_CORT_FLOTA = [{ k: 'f-estrellita', x: 52, y: 196, l: 52 }, { k: 'f-corazon', x: 488, y: 186, l: 48 }, { k: 'f-nube', x: 474, y: 436, l: 66 }];
+const PP_CORT_ROSA = '#c43a84';
+// una caja redondeada con relleno, borde y sombra de golosina (como las ventanas de Pop)
+function ppCortCaja(c, x, y, w, h, r, relleno, borde, sombra) {
+  c.fillStyle = sombra; c.beginPath(); c.roundRect(x, y + 7, w, h, r); c.fill();
+  c.fillStyle = relleno; c.strokeStyle = borde; c.lineWidth = 5; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); c.stroke();
+}
+function ppCortBurbuja(c, k, x, y, lado) {
+  if (ppDibujaEn(c, k, x, y, lado)) return;
+  c.fillStyle = '#ffb3d9'; c.beginPath(); c.arc(x, y, lado / 2, 0, Math.PI * 2); c.fill();
+}
+function ppCortCinta(c, a) {
+  if (a <= 0.01) return;
+  c.save(); c.globalAlpha = a; c.translate(0, -(1 - a) * 160);
+  const g = c.createLinearGradient(0, 92, 0, 162); g.addColorStop(0, '#ffb3d9'); g.addColorStop(1, '#ff6eb5');
+  ppCortCaja(c, 105, 92, 330, 70, 22, g, '#fff', PP_CORT_ROSA);
+  ppTexto(c, tr(PP_CORT.tipo === 'jefe' ? '¡NIVEL JEFE!' : '¡DUELO!'), 270, 128, 50, '#fff', 'center', PP_CORT_ROSA);
+  c.restore();
+}
+// cada uno en su cojín, con su nombre debajo: entra deslizándose desde su lado y luego respira despacito
+function ppCortFigura(c, id, nombre, x, lado, a, t) {
+  c.save(); c.globalAlpha = a; c.translate(x + lado * (1 - a) * 320, 0);
+  c.fillStyle = '#ffb3d9'; c.beginPath(); c.ellipse(0, 366, 95, 26, 0, 0, Math.PI * 2); c.fill();
+  const g = c.createRadialGradient(0, 356, 10, 0, 360, 95); g.addColorStop(0, '#fff'); g.addColorStop(1, '#ffd6ea');
+  c.fillStyle = g; c.beginPath(); c.ellipse(0, 360, 95, 26, 0, 0, Math.PI * 2); c.fill();
+  ppSlimeRepuestoOImagen(c, id, 0, 272 + Math.sin(t * 2.4 + lado) * 4, 78, t, 1);
+  c.fillStyle = '#fff'; c.strokeStyle = '#ff9ccf'; c.lineWidth = 4; c.beginPath(); c.roundRect(-95, 394, 190, 40, 20); c.fill(); c.stroke();
+  ppTexto(c, nombre, 0, 415, 30, '#2a1a3a', 'center', '#fff');
+  c.restore();
+}
+// cada panel entra desde su lado con la entrada de su perfil (PP_ADORNOS.entrada: normal, de un salto, girando o en una nube; nodo n8);
+// el de la derecha respira un poco desfasado
+const PP_CORT_PANEL = Object.freeze({ y: 172, w: 232, h: 290, x: Object.freeze([16, 292]) });
+function ppCortPanel(c, p, lado, a, t) {
+  if (a <= 0.01 || !p) return;
+  const { y, w, h } = PP_CORT_PANEL, x = PP_CORT_PANEL.x[lado < 0 ? 0 : 1], e = PP_ADORNOS.entrada(p.perfil.entrada, a);
+  c.save(); c.globalAlpha = Math.min(1, a * 1.6);
+  c.translate(x + w / 2 + lado * e.dx, y + h / 2 + e.dy); c.rotate(lado * e.giro); c.scale(e.escala, e.escala);
+  if (p.perfil.entrada === 'nube') ppCortNube(c, w, h, a);
+  if (p.perfil.entrada === 'giro') ppCortEntradaImg(c, 'en-estrellitas', 0, 0, w * 1.25, 1 - a);   // la estela mientras gira
+  ppPerfilPanel(c, p.perfil, p.cat, p.nombre, -w / 2, -h / 2, w, h, t + (lado > 0 ? 1.3 : 0));
+  if (p.perfil.entrada === 'salto') ppCortEntradaImg(c, 'en-polvo', 0, h / 2, w * 0.8, Math.max(0, 1 - Math.abs(a - 0.9) * 10));   // el polvo al caer
+  c.restore();
+}
+// un dibujo de Yoshi de la entrada (js/perfil-catalogo.js) con su transparencia propia, no la del panel (que aún está apareciendo al
+// empezar y dejaría la nube casi invisible); nada si aún no ha llegado
+function ppCortEntradaImg(c, k, x, y, lado, alfa) {
+  if (alfa <= 0.01 || !PP_IMG[k]) return;
+  c.save(); c.globalAlpha = Math.min(1, alfa); ppDibujaEn(c, k, x, y, lado, true); c.restore();
+}
+// la nube que trae el panel en la entrada «En una nube»: se deshace al llegar (la de Yoshi; si no ha llegado, tres círculos)
+function ppCortNube(c, w, h, a) {
+  if (PP_IMG['en-nube']) { ppCortEntradaImg(c, 'en-nube', 0, h / 2 + 4, w * 1.3, Math.max(0, 1 - a * a) * 0.95); return; }
+  c.save(); c.globalAlpha = Math.max(0, 1 - a * a) * 0.95; c.fillStyle = '#fff'; c.strokeStyle = '#9fdcff'; c.lineWidth = 4;
+  for (const [x, r] of [[-0.32, 0.2], [0, 0.27], [0.32, 0.2]]) { c.beginPath(); c.arc(x * w, h / 2 + 4, r * w, 0, Math.PI * 2); c.fill(); c.stroke(); }
+  c.restore();
+}
+function ppCortVs(c, escala, y = 262) {
+  if (escala <= 0.01) return;
+  c.save(); c.translate(270, y); c.scale(escala, escala);
+  ppCortBurbuja(c, 'b-rosa-arriba', 0, 0, 112);
+  ppTexto(c, 'VS', 0, 2, 58, '#fff', 'center', PP_CORT_ROSA);
+  c.restore();
+}
+function ppCortFlotantes(c, a, t) {
+  if (a <= 0.01) return;
+  c.save(); c.globalAlpha = a * 0.95;
+  PP_CORT_FLOTA.forEach((f, i) => ppCortBurbuja(c, f.k, f.x, f.y + Math.sin(t * 1.6 + i * 2) * 6, f.l));
+  c.restore();
+}
+function ppCortFila(c, p, num, y, a) {
+  if (a <= 0.01) return;
+  c.save(); c.globalAlpha = a; c.translate((1 - a) * 60, 0);
+  c.fillStyle = p.color; c.beginPath(); c.arc(82, y, 22, 0, Math.PI * 2); c.fill();
+  ppTexto(c, String(num), 82, y + 1, 34, '#fff', 'center', p.color);
+  p.burbujas.forEach((k, i) => ppCortBurbuja(c, k, 133 + i * 31, y, 31));
+  c.font = `600 ${Math.round(30 * PP_LETRA)}px ${PP_FUENTE}`;
+  const lineas = ppEnvuelve(c, tr(p.texto), 470 - 228);
+  lineas.forEach((l, i) => ppTexto(c, l, 228, y + (i - (lineas.length - 1) / 2) * 27, 30, '#2a1a3a', 'left', '#fff8fc'));
+  c.restore();
+}
+// dónde empieza la tarjeta «Así se gana» (alto lógico H) y lo que mide; ¡A JUGAR! va justo debajo (js/principal.js, tarea #269)
+const PP_CORT_TARJETA_ALTO = 340;
+const ppCortTarjetaY = H => Math.max(470, Math.round(H * 0.49));
+// la tarjeta «Así se gana» con las tres filas, que van entrando una a una
+function ppCortTarjeta(c, y, f, t) {
+  if (f.figuras <= 0.01) return;
+  c.save(); c.globalAlpha = f.figuras; c.translate(0, (1 - f.figuras) * 80);
+  ppCortCaja(c, 34, y, 472, PP_CORT_TARJETA_ALTO, 30, '#fff8fc', '#ff9ccf', 'rgba(196,58,132,0.3)');
+  ppTexto(c, tr('Así se gana'), 270, y + 48, 38, '#e0468f', 'center', '#fff');
+  c.restore();
+  if (PP_CORT.regla) { ppDcPintaTarjeta(c, y, f, t); return; }   // los duelos nuevos: tres mini tableros y la barra (js/duelo-cruz-vs.js)
+  PP_CORT_PASOS.forEach((p, i) => ppCortFila(c, p, i + 1, y + 118 + i * 86, f.pasos[i] * f.figuras));
+}
+function ppPintaCortinilla(c, t) {
+  if (!PP_CORT.activa) return;
+  const f = PP_CORTINILLA.fotograma(PP_CORT.t, PP_CORT.salida), H = PP_V.H;
+  c.fillStyle = `rgba(255,232,243,${0.93 * f.panel})`; c.fillRect(0, 0, 540, H);   // el velo rosa: el fondo del mundo se intuye detrás
+  ppCortFlotantes(c, f.figuras, t);
+  ppCortCinta(c, f.etiqueta);
+  if (PP_CORT.yo) {   // el VS con perfiles (tarea #41): un panel por jugador y el VS entre los dos
+    ppCortPanel(c, PP_CORT.yo, -1, f.figuras, t); ppCortPanel(c, PP_CORT.otro, 1, f.figuras, t);
+    ppCortVs(c, f.vs, PP_CORT_PANEL.y + PP_CORT_PANEL.h / 2);
+  } else {
+    ppCortFigura(c, 'lola', tr('Tú'), 125, -1, f.figuras, t);
+    ppCortFigura(c, PP_CORT.rival, tr(ppSlimeDe(PP_CORT.rival).nombre), 415, 1, f.figuras, t);
+    ppCortVs(c, f.vs);
+  }
+  ppCortTarjeta(c, ppCortTarjetaY(H), f, t);
+}
+
+;
+// Fans of Pop · «ASÍ SE GANA» DE LOS DUELOS NUEVOS (dibujo; tarea 486, Pepins 02-12-2026: «el más visual, con los dibujos de los pops»):
+// en la cortinilla de un duelo con regla (js/pintar-cortinilla.js) la tarjeta lleva tres mini tableros que enseñan la jugada de esa regla
+// (filas, tramo o cruz), el turno del rival y la última burbuja, y debajo la barra de estrellas. Solo dibuja; la regla viene de PP_CORT.regla.
+'use strict';
+// los tres pasos de cada regla: el texto de la jugada y el dibujo (celdas del 3x3 que se marcan, cuáles se hunden y cómo se mueve el dedo)
+const PP_DC_VS = Object.freeze({
+  filas: { texto: 'Haz pop en las que quieras de una fila', marca: [3, 4], linea: null, resto: 'Pulsa ¡LISTO! y le toca a tu rival', hundidas: [3, 4, 5] },
+  tramo: { texto: 'Desliza por burbujas seguidas', marca: [3, 4, 5], linea: [3, 5], resto: 'Suelta y juega el rival', hundidas: [3, 4, 5] },
+  cruz: { texto: 'Haz pop en las que quieras de una fila o columna', marca: [1, 7], linea: null, resto: 'Pulsa ¡LISTO! y le toca a tu rival', hundidas: [1, 4, 7] },
+});
+const PP_DC_COLS = Object.freeze(['#ff8a2a', '#4aa8f0', '#ff6eb5']);
+const PP_DC_TABLERO = 100;   // lado del mini tablero, en píxeles lógicos
+// un mini tablero 3x3 con su marco de color; `celdas` dice cómo se pinta cada una: 'arriba', 'marca', 'hundida' o 'ultima'
+function ppDcMini(c, x, y, borde, celdas, t, linea) {
+  const L = PP_DC_TABLERO, s = L / 3;
+  c.save(); c.translate(x - L / 2, y);
+  c.fillStyle = '#fff'; c.strokeStyle = borde; c.lineWidth = 4; c.beginPath(); c.roundRect(0, 0, L, L, 14); c.fill(); c.stroke();
+  celdas.forEach((k, i) => {
+    const cx = (i % 3 + 0.5) * s, cy = (Math.floor(i / 3) + 0.5) * s, pulso = 1 + Math.sin(t * 6) * 0.06;
+    c.beginPath(); c.arc(cx, cy, s * 0.36 * (k === 'marca' || k === 'ultima' ? pulso : 1), 0, Math.PI * 2);
+    c.fillStyle = k === 'hundida' ? '#dcd3da' : k === 'marca' ? '#ffd64a' : k === 'ultima' ? '#ff6eb5' : borde; c.fill();
+    if (k === 'marca' || k === 'ultima') { c.lineWidth = 3; c.strokeStyle = k === 'marca' ? '#ff8a2a' : '#c43a84'; c.stroke(); }
+  });
+  if (linea) ppDcDedo(c, linea, s, t);
+  c.restore();
+}
+// el dedo que desliza de la primera a la última celda de la línea, una y otra vez
+function ppDcDedo(c, [a, b], s, t) {
+  const k = (t * 0.8) % 1, x0 = (a % 3 + 0.5) * s, x1 = (b % 3 + 0.5) * s, y = (Math.floor(a / 3) + 0.5) * s, x = x0 + (x1 - x0) * k;
+  c.strokeStyle = 'rgba(42,26,58,0.6)'; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(x0, y); c.lineTo(x, y); c.stroke();
+  c.fillStyle = 'rgba(42,26,58,0.75)'; c.beginPath(); c.arc(x, y, 8, 0, Math.PI * 2); c.fill();
+}
+// las celdas de cada mini tablero de la regla
+function ppDcCeldas(v, paso) {
+  const base = Array(9).fill('arriba');
+  if (paso === 0) v.marca.forEach(i => { base[i] = 'marca'; });
+  else if (paso === 1) v.hundidas.forEach(i => { base[i] = 'hundida'; });
+  else { base.fill('hundida'); base[4] = 'ultima'; }
+  return base;
+}
+// un paso: su mini tablero, su número y su frase
+function ppDcPaso(c, v, paso, cx, y, a, t) {
+  if (a <= 0.01) return;
+  c.save(); c.globalAlpha = a; c.translate(0, (1 - a) * 30);
+  ppDcMini(c, cx, y, PP_DC_COLS[paso], ppDcCeldas(v, paso), t, paso === 0 ? v.linea : null);
+  c.fillStyle = PP_DC_COLS[paso]; c.beginPath(); c.arc(cx, y + PP_DC_TABLERO + 18, 15, 0, Math.PI * 2); c.fill();
+  ppTexto(c, String(paso + 1), cx, y + PP_DC_TABLERO + 19, 24, '#fff', 'center', PP_DC_COLS[paso]);
+  c.font = `600 ${Math.round(21 * PP_LETRA)}px ${PP_FUENTE}`;
+  const texto = [v.texto, v.resto, 'Quien haga pop en la última, pierde'][paso], lineas = ppEnvuelve(c, tr(texto), 138);
+  lineas.forEach((l, i) => ppTexto(c, l, cx, y + PP_DC_TABLERO + 46 + i * 21, 21, '#2a1a3a', 'center', '#fff8fc'));
+  c.restore();
+}
+// la franja de abajo: las tres estrellas, la barra y lo que significa
+function ppDcFranja(c, y, a) {
+  if (a <= 0.01) return;
+  c.save(); c.globalAlpha = a;
+  c.fillStyle = '#ffe3a8'; c.beginPath(); c.roundRect(50, y, 440, 46, 16); c.fill();
+  for (let k = 0; k < 3; k++) ppEstrella(c, 78 + k * 30, y + 17, 26, true);
+  c.fillStyle = 'rgba(110,30,70,0.45)'; c.beginPath(); c.roundRect(62, y + 33, 88, 8, 4); c.fill();
+  c.fillStyle = '#ffd64a'; c.beginPath(); c.roundRect(62, y + 33, 56, 8, 4); c.fill();
+  c.font = `600 ${Math.round(18 * PP_LETRA)}px ${PP_FUENTE}`;
+  const lineas = ppEnvuelve(c, tr('La barra baja solo en tu turno. ¡Piensa rápido, pero no falles!'), 320);
+  lineas.forEach((l, i) => ppTexto(c, l, 168, y + 23 + (i - (lineas.length - 1) / 2) * 19, 18, '#7a4a1a', 'left', '#fff8fc'));
+  c.restore();
+}
+// la tarjeta entera, con los pasos entrando uno a uno (f: el fotograma de js/cortinilla.js)
+function ppDcPintaTarjeta(c, y, f, t) {
+  const v = PP_DC_VS[PP_CORT.regla] || PP_DC_VS.filas;
+  [118, 270, 422].forEach((cx, i) => ppDcPaso(c, v, i, cx, y + 66, f.pasos[i] * f.figuras, t));
+  ppDcFranja(c, y + 284, f.pasos[2] * f.figuras);
+}
+
+;
+// Fans of Pop · BANDEJA: la silicona de los tableros con forma (Daniel, 30-10-2026): en vez
+// de la bandeja cuadrada de Yoshi, el borde sigue la forma del tablero (concha, corazón, cucurucho…) y cada fila lleva su franja
+// de color pastel, como el juguete de verdad. Se dibuja por código una vez por tablero y se guarda en un lienzo aparte.
+// Con el estilo de un mundo que trae material (tarea #110: la Pastelería), la bandeja de siempre pasa a ser una galleta de mantequilla.
+// Aquí va también lo que llevan encima las burbujas especiales de los mundos 3 a 6 (hielo, concha y cereza).
+'use strict';
+// LAS BANDEJAS BONITAS (Daniel, 30-10-2026, «cosas bonitas» con monedas): solo cambian el color de la silicona, no ayudan a ganar.
+// `filas`: el color [tono, saturación, luz] de cada franja (se repiten). La arcoíris es la de siempre (gratis); la dorada solo
+// la da el pase. Con una que no sea la arcoíris, también los tableros cuadrados usan esta bandeja dibujada.
+const PP_BANDEJAS = [
+  { id: 'arcoiris', nombre: 'Arcoíris', precio: 0, filas: null },
+  { id: 'fresa', nombre: 'Fresa', precio: 300, filas: [[345, 85, 72], [330, 80, 80]] },
+  { id: 'menta', nombre: 'Menta', precio: 300, filas: [[150, 60, 70], [170, 55, 78]] },
+  { id: 'cielo', nombre: 'Cielo', precio: 400, filas: [[200, 85, 72], [215, 80, 80]] },
+  { id: 'caramelo', nombre: 'Caramelo', precio: 500, filas: [[40, 95, 68], [25, 95, 72], [50, 95, 74]] },
+  { id: 'lavanda', nombre: 'Lavanda', precio: 600, filas: [[270, 60, 76], [290, 55, 82]] },
+  { id: 'chuche', nombre: 'Chuche', precio: 800, filas: [[345, 85, 72], [195, 85, 72], [52, 95, 70], [130, 65, 70]] },
+  { id: 'dorada', nombre: 'Dorada', precio: null, filas: [[45, 95, 62], [40, 90, 72]] },   // solo con el pase
+  // las de temporada: solo con el Pase dorado de su mes (js/pase-temas.js, tarea #165); en la tienda salen solo si la tienes
+  { id: 'escarcha', nombre: 'Escarcha', precio: null, temporada: true, filas: [[200, 90, 82], [190, 70, 88]] },
+  { id: 'corazones', nombre: 'Corazones', precio: null, temporada: true, filas: [[340, 90, 78], [350, 85, 84]] },
+  { id: 'brote', nombre: 'Brote', precio: null, temporada: true, filas: [[120, 60, 74], [95, 70, 78]] },
+  { id: 'charco', nombre: 'Charco', precio: null, temporada: true, filas: [[205, 85, 70], [185, 75, 78]] },
+  { id: 'petalo', nombre: 'Pétalo', precio: null, temporada: true, filas: [[325, 90, 82], [55, 95, 80]] },
+  { id: 'helado', nombre: 'Helado', precio: null, temporada: true, filas: [[48, 95, 80], [340, 85, 84], [160, 60, 80]] },
+  { id: 'ola', nombre: 'Ola', precio: null, temporada: true, filas: [[175, 70, 68], [190, 80, 78]] },
+  { id: 'farolillo', nombre: 'Farolillo', precio: null, temporada: true, filas: [[30, 95, 66], [5, 85, 72]] },
+  { id: 'pupitre', nombre: 'Pupitre', precio: null, temporada: true, filas: [[45, 90, 72], [30, 60, 66]] },
+  { id: 'hojas', nombre: 'Hojas', precio: null, temporada: true, filas: [[25, 85, 64], [40, 90, 70], [10, 75, 66]] },
+  { id: 'calabaza', nombre: 'Calabaza', precio: null, temporada: true, filas: [[28, 95, 62], [100, 45, 60]] },
+  { id: 'nieve', nombre: 'Nieve', precio: null, temporada: true, filas: [[0, 80, 66], [140, 55, 62], [200, 30, 92]] },
+  // las DE LUJO (tarea #187): con euros, a precio fijo y sin azar; solo estética. `euros` es lo que se enseña y `producto`, el
+  // producto de la tienda (precios finales como los packs, ADR 213; aún no existen en Play ni en el servidor). `lujo`: el reflejo nacarado.
+  { id: 'nacar', nombre: 'Nácar', precio: null, euros: '1,99 €', producto: 'pop_bandeja_nacar', lujo: true, filas: [[20, 85, 90], [180, 60, 88], [340, 75, 90]] },
+  { id: 'galaxia', nombre: 'Galaxia', precio: null, euros: '1,99 €', producto: 'pop_bandeja_galaxia', lujo: true, filas: [[220, 75, 42], [195, 85, 50], [230, 65, 34]] },
+  { id: 'aurora', nombre: 'Aurora', precio: null, euros: '1,99 €', producto: 'pop_bandeja_aurora', lujo: true, filas: [[150, 70, 60], [175, 75, 62], [335, 80, 72]] },
+];
+const ppBandejaDe = id => PP_BANDEJAS.find(b => b.id === id) || PP_BANDEJAS[0];
+const ppBandejaActual = () => ppBandejaDe(SAVE.bandeja || 'arcoiris');
+const ppTieneBandeja = id => id === 'arcoiris' || !!(SAVE.bandejas && SAVE.bandejas[id]);
+// el color de la franja y de la fila de la bandeja que llevas puesta
+function ppColorFranja(y) { const B = ppBandejaActual(); const [h, s, l] = B.filas ? B.filas[y % B.filas.length] : PP_FILAS[y % PP_FILAS.length]; return `hsl(${h} ${s}% ${Math.min(94, l + (B.filas ? 0 : 20))}%)`; }
+// una muestra pequeña en HTML (las franjas de colores)
+function ppBandejaMuestra(id, px = 30) {
+  const B = ppBandejaDe(id), f = B.filas || PP_FILAS.map(([h, s, l]) => [h, s, Math.min(94, l + 20)]);
+  const reflejo = B.lujo ? `${PP_REFLEJO_CSS},` : '';
+  return `<span class="pp-muestra" style="width:${px}px;height:${px}px;background:${reflejo}linear-gradient(${f.map(([h, s, l], k) => `hsl(${h} ${s}% ${l}%) ${k * 100 / f.length}% ${(k + 1) * 100 / f.length}%`).join(',')})"></span>`;
+}
+// el reflejo nacarado de las bandejas de lujo: unas franjas de luz en diagonal (en la muestra y sobre la silicona)
+const PP_REFLEJO_CSS = 'linear-gradient(135deg,rgba(255,255,255,0) 30%,rgba(255,255,255,0.55) 45%,rgba(255,255,255,0) 60%)';
+function ppBandejaReflejo(rl, g, m) {
+  const W = g.lado + m * 2, luz = rl.createLinearGradient(-m, -m, g.lado + m, g.lado + m);
+  for (const [k, a] of [[0, 0], [0.3, 0], [0.42, 0.45], [0.5, 0.15], [0.62, 0.4], [0.75, 0], [1, 0]]) luz.addColorStop(k, `rgba(255,255,255,${a})`);
+  rl.fillStyle = luz; rl.fillRect(-m, -m, W, W);
+}
+// `material` (opcional, el del estilo del mundo: la galleta de la Pastelería) cambia la silicona de franjas por una pieza de galleta
+// `relieve` (opcional, del estilo del mundo: el botón del Jardín) le da volumen de molde de silicona (js/bandeja-relieve.js)
+function ppBandeja(c, T, g, material, relieve = false) {
+  const clave = T.n + ':' + Array.from(T.mask).join('') + ':' + (PP_LISO ? 1 : 0) + ':' + (material ? 'material:' + material.relleno : ppBandejaActual().id) + (relieve ? ':relieve' : '');
+  if (!T._bandeja || T._bandeja.clave !== clave) T._bandeja = { clave, cv: ppHazBandeja(T, g, material, relieve) };
+  const m = 40;
+  c.imageSmoothingEnabled = true; c.drawImage(T._bandeja.cv, g.x - m, g.y - m, g.lado + m * 2, g.lado + m * 2);
+}
+// un lienzo aparte del tamaño de la bandeja (con su margen m), a escala esc y con el origen en la esquina del tablero
+function ppBandejaLienzo(g, m, esc) {
+  const W = (g.lado + m * 2) * esc, cv = document.createElement('canvas'); cv.width = W; cv.height = W;
+  const c = cv.getContext('2d'); c.scale(esc, esc); c.translate(m, m); return [cv, c];
+}
+// la mancha que sigue la forma: un círculo por burbuja y un puente entre vecinas (y el hueco entre cuatro), del radio r
+function ppBandejaMancha(c, T, cs, r, color) {
+  const n = T.n; c.fillStyle = color;
+  for (let i = 0; i < n * n; i++) {
+    if (!T.mask[i]) continue;
+    const x = (i % n) * cs + cs / 2, y = Math.floor(i / n) * cs + cs / 2, der = i % n < n - 1 && T.mask[i + 1], aba = i + n < n * n && T.mask[i + n];
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+    if (der) c.fillRect(x, y - r, cs, r * 2);
+    if (aba) c.fillRect(x - r, y, r * 2, cs);
+    if (der && aba && T.mask[i + n + 1]) c.fillRect(x, y, cs, cs);
+  }
+}
+function ppHazBandeja(T, g, material, relieve = false) {
+  const m = 40, esc = 2, cs = g.celda;
+  const [cv, c] = ppBandejaLienzo(g, m, esc);
+  c.save(); c.translate(0, 7);   // sombra (semitransparente)
+  if (material) { c.globalAlpha = 0.4; ppBandejaMancha(c, T, cs, cs * 0.68, material.sombra); } else ppBandejaMancha(c, T, cs, cs * 0.68, 'rgba(122,58,122,0.35)');
+  c.restore();
+  ppBandejaMancha(c, T, cs, cs * 0.68, material ? material.borde : '#7a4a8a');   // borde
+  if (relieve) ppBandejaCanto(c, T, cs);   // el canto del molde: grueso por abajo y con luz por arriba
+  // el relleno, recortado a la forma con una máscara: la franja de cada fila o la pieza de galleta
+  const [mascara, mk] = ppBandejaLienzo(g, m, esc); ppBandejaMancha(mk, T, cs, cs * 0.6, '#000');
+  const [relleno, rl] = ppBandejaLienzo(g, m, esc);
+  if (material) ppBandejaGalleta(rl, T, g, m, material); else ppBandejaFranjas(rl, T, g, m);
+  if (!material && ppBandejaActual().lujo) ppBandejaReflejo(rl, g, m);   // el nacarado de las de lujo
+  const luz = rl.createLinearGradient(0, -m, 0, g.lado / 2); luz.addColorStop(0, 'rgba(255,255,255,0.35)'); luz.addColorStop(1, 'rgba(255,255,255,0)');
+  rl.fillStyle = luz; rl.fillRect(-m, -m, g.lado + m * 2, g.lado / 2 + m);   // brillo arriba
+  rl.setTransform(1, 0, 0, 1, 0, 0); rl.globalCompositeOperation = 'destination-in'; rl.drawImage(mascara, 0, 0);
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(relleno, 0, 0); c.restore();
+  if (relieve) ppBandejaAsientos(c, T, cs);   // el asiento hundido de cada botón
+  return cv;
+}
+// la silicona de siempre: la franja de cada fila (el tono de sus burbujas, más claro) con una rayita entre franjas, como el molde
+function ppBandejaFranjas(fr, T, g, m) {
+  const n = T.n, cs = g.celda;
+  for (let y = 0; y < n; y++) {
+    const y0 = y ? y * cs : -m, y1 = y === n - 1 ? g.lado + m : (y + 1) * cs;
+    fr.fillStyle = ppColorFranja(y); fr.fillRect(-m, y0, g.lado + m * 2, y1 - y0);
+    if (y) { fr.fillStyle = 'rgba(122,74,138,0.25)'; fr.fillRect(-m, y * cs - 1, g.lado + m * 2, 2); }
+  }
+}
+// la galleta de mantequilla: una sola pieza del color del material, un poco más tostada hacia el borde, y una fila de puntitos
+// horneados siguiendo el borde por dentro (en cada lado de una burbuja que no tiene vecina)
+function ppBandejaGalleta(gl, T, g, m, material) {
+  const cs = g.celda;
+  gl.fillStyle = material.relleno; gl.fillRect(-m, -m, g.lado + m * 2, g.lado + m * 2);
+  gl.save(); gl.globalAlpha = 0.18; ppBandejaMancha(gl, T, cs, cs * 0.6, material.borde); gl.globalAlpha = 1;
+  ppBandejaMancha(gl, T, cs, cs * 0.5, material.relleno); gl.restore();   // el tostado: el borde de la pieza, algo más oscuro
+  for (let i = 0; i < T.n * T.n; i++) if (T.mask[i]) ppBandejaPuntitos(gl, T, i, cs, material);
+}
+// los puntitos de un lado de la burbuja i sin vecina (o en el borde del tablero): tres por lado, hundidos (oscuro con un brillo debajo)
+function ppBandejaPuntitos(gl, T, i, cs, material) {
+  const n = T.n, x = (i % n), y = Math.floor(i / n), cx = x * cs + cs / 2, cy = y * cs + cs / 2, d = cs * 0.5, rp = Math.max(1.5, cs * 0.035);
+  const lados = [[0, -1, y > 0], [0, 1, y < n - 1], [-1, 0, x > 0], [1, 0, x < n - 1]];
+  for (const [dx, dy, dentro] of lados) {
+    if (dentro && T.mask[i + dx + dy * n]) continue;   // tiene vecina: ese lado no es borde
+    for (const k of [-1, 0, 1]) {
+      const px = cx + dx * d + (dy ? k * cs / 3 : 0), py = cy + dy * d + (dx ? k * cs / 3 : 0);
+      gl.fillStyle = material.adorno; gl.beginPath(); gl.arc(px, py + rp * 0.6, rp, 0, Math.PI * 2); gl.fill();
+      gl.fillStyle = material.borde; gl.globalAlpha = 0.6; gl.beginPath(); gl.arc(px, py, rp, 0, Math.PI * 2); gl.fill(); gl.globalAlpha = 1;
+    }
+  }
+}
+// lo que llevan encima las burbujas especiales de los mundos 3 a 6 (Yoshi: i-copo, i-concha, i-cereza; si aún no están, un
+// repuesto dibujado): HIELO = escarcha azul con un copo; CONCHA = una concha; TRIPLE = una cereza sobre la nata
+function ppEspecial(c, cx, cy, r, i, T, t) {
+  const [, , h] = ppAnim(i, T.up[i]), y = cy - 4 * h, e = T.esp ? T.esp[i] : 0;
+  c.save();
+  if (e === 1) {
+    c.globalAlpha = 0.5; c.fillStyle = '#d8f4ff'; c.beginPath(); c.arc(cx, y, r * 0.98, 0, Math.PI * 2); c.fill();
+    c.globalAlpha = 1; c.lineWidth = 4; c.strokeStyle = '#8fd8ff'; c.stroke();
+    for (let k = 0; k < 3; k++) { const a = t * 1.5 + k * 2.1; c.fillStyle = '#fff'; c.beginPath(); c.arc(cx + Math.cos(a) * r * 0.62, y + Math.sin(a) * r * 0.62, 3, 0, Math.PI * 2); c.fill(); }
+    ppIconoEsp(c, 'i-copo', cx, y, r * 1.05, '#bfe9ff');
+  } else if (e === 2) ppIconoEsp(c, 'i-concha', cx, y + r * 0.05, r * 1.25, '#ffc9a8');
+  else if (e === 3) ppIconoEsp(c, 'i-cohete', cx, y, r * 1.15, '#ff9ccf');     // cohete: su fila
+  else if (e === 4) ppIconoEsp(c, 'i-burbujas', cx, y, r * 1.15, '#bfe9ff');   // burbujeante: un 3x3
+  else if (e === 5) ppIconoEsp(c, 'i-petalo', cx, y, r * 1.15, '#ffc4e6');     // pétalo: su columna
+  else if (e === 6) ppDibujaAspa(c, cx, y, r);                                 // aspa (región 2): sus cuatro esquinas, dibujada por código
+  if (T.up[i] === 3) ppIconoEsp(c, 'i-cereza', cx, y - r * 0.55, r * 0.75, '#ff4a6a');
+  c.restore();
+}
+// el aspa (arte de repuesto por código, hasta que Yoshi la dibuje): una equis blanca con borde, con una chispa de color en cada punta
+function ppDibujaAspa(c, x, y, r) {
+  const d = r * 0.42;
+  c.lineCap = 'round';
+  for (const [ancho, color] of [[r * 0.34, '#4a2b2f'], [r * 0.2, '#ffffff']]) {
+    c.lineWidth = ancho; c.strokeStyle = color; c.beginPath();
+    c.moveTo(x - d, y - d); c.lineTo(x + d, y + d); c.moveTo(x + d, y - d); c.lineTo(x - d, y + d); c.stroke();
+  }
+  [['#ff6f91', -1, -1], ['#f7c531', 1, -1], ['#3fc79a', -1, 1], ['#45a9f0', 1, 1]].forEach(([col, sx, sy]) => { c.fillStyle = col; c.beginPath(); c.arc(x + sx * d, y + sy * d, r * 0.11, 0, Math.PI * 2); c.fill(); });
+}
+function ppIconoEsp(c, k, x, y, s, col) {
+  if (PP_IMG[k]) { ppDibujaEn(c, k, x, y, s, true); return; }
+  c.beginPath(); c.arc(x, y, s * 0.3, 0, Math.PI * 2); c.fillStyle = col; c.fill(); c.lineWidth = 3; c.strokeStyle = '#1a1030'; c.stroke();
+}
+
+;
+// Fans of Pop · las BANDEJAS DE LUJO (tarea #187): tres bandejas con euros a precio fijo (las de PP_BANDEJAS con `euros`), sin
+// azar y solo estéticas. Aquí van su tarjeta de la tienda y su compra; la tienda (js/tienda.js) las pinta en la pestaña Bandejas.
+// Los productos (`producto`) tienen precio final, como los packs (ADR 213), y aún no existen en Play ni en el servidor.
+'use strict';
+const ppEsBandejaLujo = B => !!(B && B.euros && B.producto);
+// la tarjeta: la muestra, el nombre, la etiqueta «DE LUJO» y el precio en euros
+function ppTarjetaBandejaLujoHtml(B) {
+  return `${ppBandejaMuestra(B.id, 56)}<span>${tr(B.nombre)}</span><small>${tr('DE LUJO')}</small><b>${B.euros}</b>`;
+}
+// la compra con euros (ppCompraEuros, js/ofertas.js). La de prueba (panel DEV) la da aquí mismo; la de verdad la entrega el
+// servidor, y al volver solo se guarda y se llama a alAcabar. `alAcabar` (opcional): repintar la tienda, por ejemplo.
+function ppCompraBandejaLujo(B, alAcabar) {
+  const html = `<p>${ppBandejaMuestra(B.id, 40)} ${tr(B.nombre)} · ${B.euros}</p>`;
+  ppCompraEuros(tr('Bandeja {b}', { b: tr(B.nombre) }), html, B.producto, () => {
+    SAVE.bandejas = Object.assign(SAVE.bandejas || {}, { [B.id]: true });
+    SAVE.bandeja = B.id; ppGuarda();
+    if (alAcabar) alAcabar();
+  }, alAcabar);
+}
+
+;
+// Fans of Pop · EL RELIEVE DE LA BANDEJA (tarea #110, Daniel 19-11-2026): con el botón de silicona, la bandeja plana no casaba
+// con él. En los mundos cuyo estilo pide `relieve`, la bandeja (cuadrada o con forma, la de siempre o una comprada) se dibuja
+// como el molde de un pop-it de verdad: canto grueso con luz arriba y sombra abajo, y un asiento hundido bajo cada botón.
+// Las medidas son datos (PP_RELIEVE) y las cuentas, dominio puro; el dibujo va sobre el lienzo de la bandeja (js/bandeja.js).
+'use strict';
+
+const PP_RELIEVE = Object.freeze({
+  canto: 5,          // píxeles que asoma el canto por debajo
+  luz: 3,            // píxeles de luz en el filo de arriba
+  asiento: 0.47,     // radio del asiento, en celdas (el botón mide 0,46)
+  sombra: 0.06,      // lo que baja la sombra del asiento, en celdas
+});
+// las casillas con botón: [x, y] del centro de cada una, en celdas (dominio)
+function ppRelieveAsientos(mask, n) {
+  const sal = [];
+  for (let i = 0; i < n * n; i++) if (mask[i]) sal.push([(i % n) + 0.5, Math.floor(i / n) + 0.5]);
+  return sal;
+}
+// el canto: una capa oscura que asoma por debajo del borde y un filo claro por arriba, siguiendo la forma
+function ppBandejaCanto(c, T, cs) {
+  c.save(); c.globalCompositeOperation = 'destination-over'; c.translate(0, PP_RELIEVE.canto);
+  ppBandejaMancha(c, T, cs, cs * 0.68, '#55305f'); c.restore();
+  c.save(); c.translate(0, -PP_RELIEVE.luz); c.globalAlpha = 0.45;
+  ppBandejaMancha(c, T, cs, cs * 0.635, '#ffffff'); c.restore();
+}
+// el asiento de cada botón: una sombra redonda algo caída, el aro del molde y un filo de luz abajo a la derecha
+function ppBandejaAsientos(c, T, cs) {
+  const r = cs * PP_RELIEVE.asiento;
+  for (const [x, y] of ppRelieveAsientos(T.mask, T.n)) {
+    const cx = x * cs, cy = y * cs;
+    c.beginPath(); c.arc(cx, cy + cs * PP_RELIEVE.sombra, r, 0, Math.PI * 2); c.fillStyle = 'rgba(70,25,80,0.22)'; c.fill();
+    c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fillStyle = 'rgba(70,25,80,0.16)'; c.fill();
+    c.lineWidth = Math.max(1.5, cs * 0.03); c.lineCap = 'round';
+    c.beginPath(); c.arc(cx, cy, r, Math.PI * 1.05, Math.PI * 1.75); c.strokeStyle = 'rgba(70,25,80,0.3)'; c.stroke();
+    c.beginPath(); c.arc(cx, cy, r, Math.PI * 0.05, Math.PI * 0.75); c.strokeStyle = 'rgba(255,255,255,0.7)'; c.stroke();
+  }
+}
+
+;
+// Fans of Pop · el camino de Yoshi en el mapa (tarea 324, js/yoshi-nuevo.js): en los 7 mundos que lo tienen,
+// la carretera se pinta con su suelo, salen sus adornos entre los niveles y cada nivel es su plataforma (la del jefe, la de «VS»).
+// Si el dibujo aún no ha llegado, devuelve null o false y js/mapa.js pinta lo de siempre.
+'use strict';
+// el suelo del camino del mundo (su imagen), o null si no toca
+function ppCaminoSuelo(fondo) {
+  const w = PP_YOSHI.camino(fondo);
+  if (!w) return null;
+  PP_YOSHI.pide();
+  return PP_IMG['cm-' + w + '-suelo'] || null;
+}
+// la carretera con el suelo de Yoshi: un borde y el dibujo repetido, que baja con la cámara
+function ppCaminoCarretera(c, tramo, suelo, borde) {
+  tramo(54, borde);
+  const pat = c.createPattern(suelo, 'repeat');
+  pat.setTransform(new DOMMatrix().scale(0.5).translateSelf(0, PP_MAPA.cam * PP_PASO * 2));
+  tramo(44, pat);
+}
+// los adornos entre niveles (PP_YOSHI.adorno dice cuáles), con su sombra y un balanceo suave
+function ppCaminoAdornos(c, fondo, N, t) {
+  const w = PP_YOSHI.camino(fondo);
+  for (let i = 0; i < N; i++) {
+    const a = PP_YOSHI.adorno(i); if (!a) continue;
+    const [x, y] = ppNivelPos(i), ay = y - PP_PASO / 2;
+    if (ay < -70 || ay > PP_V.H + 70) continue;
+    const ax = Math.max(60, Math.min(480, x > 270 ? x - a.aparte : x + a.aparte));
+    c.save(); c.globalAlpha = 0.18; c.fillStyle = '#3a2040';
+    c.beginPath(); c.ellipse(ax, ay + a.lado * 0.42, a.lado * 0.36, a.lado * 0.09, 0, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
+    c.translate(ax, ay + a.lado * 0.45); c.rotate(Math.sin(t * 1.6 + i * 1.3) * 0.05); if (a.gira) c.scale(-1, 1);
+    ppDibujaEn(c, 'cm-' + w + '-adorno-' + a.n, 0, -a.lado * 0.45, a.lado, true); c.restore();
+  }
+}
+// la plataforma de un nivel, movida para que el centro de su cara caiga en (x, y), donde va el número; false si no la hay
+function ppCaminoPlataforma(c, fondo, jefe, x, y, lado) {
+  const w = PP_YOSHI.camino(fondo), pk = w + (jefe ? '-vs' : '-nivel');
+  if (!w || !PP_IMG['cm-' + pk]) return false;
+  const [dx, dy] = PP_YOSHI.cara[pk] || [0, 0];
+  return !!ppDibujaEn(c, 'cm-' + pk, x - dx * lado, y - dy * lado, lado, true);
+}
+
+;
+// Fans of Pop · MAPA: el camino de un mundo (como los juegos de niveles: una carretera que serpentea con un nivel en cada
+// burbuja). Arriba, el mundo con flechas para ir a los ya abiertos y, si su jefe está ganado, el interruptor NORMAL/DIFÍCIL
+// (el difícil se pinta de noche). Abajo, los corazones con el reloj del siguiente, las estrellas, las monedas y el equipo.
+// Se arrastra para ver los niveles pasados; tocar uno ya pasado lo repite (para sacar más estrellas); antes sale su ficha (js/ficha-nivel.js).
+'use strict';
+const PP_MAPA = { cam: null, obj: 0, m: null, dif: false, toque: null };
+const PP_PASO = 128;   // distancia entre niveles
+let PP_NODOS_MAPA = [], PP_BOTONES_MAPA = [];
+function ppNivelPos(i) { return [270 + Math.sin(i * 1.15) * 140, PP_V.H * 0.64 - (i - PP_MAPA.cam) * PP_PASO]; }
+function ppMapaVer(m, dif) { PP_MAPA.m = m; PP_MAPA.dif = dif === 2 ? 2 : dif ? 1 : 0; PP_MAPA.cam = null; ppModoMarcaVisto(m, PP_MAPA.dif); }   // 0 fácil, 1 difícil, 2 pesadilla (verlo le quita el NUEVO: js/modo-nuevo.js)
+// la manita que señala: dibujo de Yoshi (img/i-mano.png, Daniel eligió la semilla 11): manita kawaii con el ÍNDICE hacia
+// abajo, el pulgar al lado y el puño rosa. La punta del índice está en la columna 16 de 22 de la fila de abajo: se coloca
+// para que caiga justo en el centro del objetivo y pulsa arriba y abajo. Si aún no está, una flechita.
+const PP_MANO_PUNTA = 16.5 / 22;
+function ppMano(c, x, y, t) {
+  const b = Math.abs(Math.sin(t * 5)) * 16, im = PP_IMG['i-mano'];
+  c.save(); c.imageSmoothingEnabled = PP_LISO;
+  if (im) { const s = PP_LISO ? 66 / im.width : 3, w = im.width * s, h = im.height * s; c.drawImage(im, Math.round(x - w * PP_MANO_PUNTA), Math.round(y - h - b + 3), w, h); }
+  else { c.translate(x, y - b); c.beginPath(); c.moveTo(0, 0); c.lineTo(16, -28); c.lineTo(-16, -28); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 4; c.strokeStyle = '#7a3a7a'; c.stroke(); }
+  c.restore();
+}
+// el fondo de NOCHE del modo difícil: el mismo dibujo, oscurecido a azul noche y con estrellitas que parpadean
+function ppNoche(c, t) {
+  c.save();
+  c.globalCompositeOperation = 'multiply'; c.fillStyle = '#5a64c8'; c.fillRect(0, 0, 540, PP_V.H);
+  c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgba(16,20,64,0.32)'; c.fillRect(0, 0, 540, PP_V.H);
+  for (let k = 0; k < 28; k++) {
+    const x = (k * 157) % 530 + 5, y = (k * 241) % (PP_V.H * 0.8), a = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.6 + k * 2.3)), s = 3 + (k % 3) * 2;
+    c.globalAlpha = a; c.fillStyle = k % 4 ? '#fff6c8' : '#ffd1ec';
+    c.beginPath(); c.moveTo(x, y - s * 2); c.quadraticCurveTo(x, y, x + s * 2, y); c.quadraticCurveTo(x, y, x, y + s * 2); c.quadraticCurveTo(x, y, x - s * 2, y); c.quadraticCurveTo(x, y, x, y - s * 2); c.fill();
+  }
+  c.restore();
+}
+// el fondo ROJO de la pesadilla: el mismo dibujo teñido de rojo oscuro, con chispas que suben como brasas
+function ppRojo(c, t) {
+  c.save();
+  c.globalCompositeOperation = 'multiply'; c.fillStyle = '#e04050'; c.fillRect(0, 0, 540, PP_V.H);
+  c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgba(70,0,12,0.38)'; c.fillRect(0, 0, 540, PP_V.H);
+  for (let k = 0; k < 26; k++) {
+    const x = (k * 157) % 530 + 5 + Math.sin(t * 1.3 + k) * 8, y = PP_V.H - ((t * (20 + (k % 5) * 9) + k * 97) % (PP_V.H + 40)), s = 2 + (k % 3);
+    c.globalAlpha = 0.45 + 0.5 * Math.abs(Math.sin(t * 2 + k)); c.fillStyle = k % 3 ? '#ffb070' : '#ff5a5a';
+    c.beginPath(); c.arc(x, y, s, 0, Math.PI * 2); c.fill();
+  }
+  c.restore();
+}
+// una moneda en el lienzo (dibujo de Yoshi; si aún no está, una bolita dorada)
+function ppMoneda(c, x, y, s) {
+  if (ppDibujaEn(c, 'i-moneda', x, y, PP_LISO ? s * 1.25 : s, true)) return;
+  c.beginPath(); c.arc(x, y, s * 0.42, 0, Math.PI * 2); c.fillStyle = '#ffd64a'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#c98a12'; c.stroke();
+}
+// una perla (la moneda de pago); si aún no está el dibujo, una bolita rosa nacarada
+function ppPerla(c, x, y, s) {
+  if (ppDibujaEn(c, 'i-perla', x, y, PP_LISO ? s * 1.25 : s, true)) return;
+  c.beginPath(); c.arc(x, y, s * 0.4, 0, Math.PI * 2); c.fillStyle = '#ffd1ec'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#c43a84'; c.stroke();
+  c.beginPath(); c.arc(x - s * 0.12, y - s * 0.12, s * 0.1, 0, Math.PI * 2); c.fillStyle = '#fff'; c.fill();
+}
+// lo que dice un jefe aún sin ganar: «¡JEFE!» debajo o, si lo saltaste con perlas (pendiente, tarea #95), el banderín «¡TE ESPERA!» encima
+function ppEtiquetaJefe(c, m, dif, x, y, r, t) {
+  if (!dif && ppPendiente(m)) ppBanderin(c, x, y - r - 96, t);
+  else ppTexto(c, tr('¡JEFE!'), x, y + r + 12, 26, '#ff8a2a', 'center', '#fff');
+}
+// el banderín naranja «¡TE ESPERA!» sobre un jefe pendiente (tarea #95): un mástil con su tela, que ondea y late
+function ppBanderin(c, x, y, t) {
+  const s = 1 + Math.sin(t * 5) * 0.06, ola = Math.sin(t * 4) * 4;
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = '#7a4a8a'; c.fillRect(-3, -6, 6, 58);
+  c.beginPath(); c.moveTo(-82, -30); c.quadraticCurveTo(0, -38 + ola, 82, -30); c.lineTo(82, 10); c.quadraticCurveTo(0, 2 + ola, -82, 10); c.closePath();
+  c.fillStyle = '#ff8a2a'; c.fill(); c.lineWidth = 4; c.strokeStyle = '#c2510a'; c.stroke();
+  ppTexto(c, tr('¡TE ESPERA!'), 0, -11 + ola / 2, 24, '#fff', 'center', '#c2510a');
+  c.restore();
+}
+// el «!» naranja que late en la flecha hacia un mundo con el jefe pendiente (izquierda: uno anterior; derecha: uno posterior)
+function ppAvisoFlechas(c, m, t) {
+  const lista = PP_P.pendientes || [], late = 1 + Math.abs(Math.sin(t * 5)) * 0.18;
+  const pinta = x => {
+    c.save(); c.translate(x, 40); c.scale(late, late);
+    c.beginPath(); c.arc(0, 0, 14, 0, Math.PI * 2); c.fillStyle = '#ff8a2a'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#fff'; c.stroke();
+    ppTexto(c, '!', 0, 1, 22, '#fff', 'center', '#c2510a');
+    c.restore();
+  };
+  if (m > 0 && (lista.some(k => k < m) || ppModoNuevoHacia(m, -1))) pinta(148);   // o un modo recién abierto sin ver (tarea #350)
+  if (lista.some(k => k > m) || ppModoNuevoHacia(m, 1)) pinta(436);
+}
+// un botón redondo de caramelo con una flecha (dibujada, sin emojis)
+function ppFlecha(c, x, y, dir) {
+  c.save(); c.translate(x, y);
+  c.beginPath(); c.arc(0, 0, 26, 0, Math.PI * 2); c.fillStyle = '#ff9ccf'; c.fill(); c.lineWidth = 4; c.strokeStyle = '#c43a84'; c.stroke();
+  c.beginPath(); c.moveTo(-8 * dir, -12); c.lineTo(10 * dir, 0); c.lineTo(-8 * dir, 12); c.closePath(); c.fillStyle = '#fff'; c.fill();
+  c.restore();
+}
+// el botón del selector de regiones: un caramelo con la cuadrícula de mundos (dibujada, sin emojis)
+function ppBotonRegiones(c, x, y) {
+  c.save(); c.translate(x, y);
+  c.beginPath(); c.arc(0, 0, 28, 0, Math.PI * 2); c.fillStyle = '#ffb057'; c.fill(); c.lineWidth = 4; c.strokeStyle = '#c2510a'; c.stroke();
+  c.fillStyle = '#fff';
+  for (const [dx, dy] of [[-13, -13], [2, -13], [-13, 2], [2, 2]]) { c.beginPath(); c.roundRect(dx, dy, 11, 11, 3); c.fill(); }
+  c.restore();
+}
+function ppPintaMapa(c, t) {
+  const P = PP_P, actual = ppMundoActual();
+  if (PP_MAPA.m === null || PP_MAPA.m > actual) ppMapaVer(actual, false);
+  if (PP_MAPA.dif && !ppDifAbierto(PP_MAPA.m)) PP_MAPA.dif = 0;
+  if (PP_MAPA.dif === 2 && !ppPesAbierta(PP_MAPA.m)) PP_MAPA.dif = 1;
+  const m = PP_MAPA.m, dif = PP_MAPA.dif, M = PP_MUNDOS[m], inicio = ppInicioMundo(m), N = M.niveles, va = ppVaPor(m, dif);
+  const est = ppEstDe(dif), pes = dif === 2;
+  if (PP_MAPA.cam === null) ({ cam: PP_MAPA.cam, obj: PP_MAPA.obj } = PP_FICHA_REGLA.camara(va, N));   // un nivel por debajo del tuyo (js/ficha-nivel-reglas.js)
+  PP_MAPA.cam += (PP_MAPA.obj - PP_MAPA.cam) * (PP_MAPA.toque ? 0.5 : 0.08);   // la cámara sube sola hasta el nivel que toca
+  ppPintaFondo(c, M.fondo, t, dif);   // difícil, de noche; pesadilla, en rojo (ppPintaFondo)
+  // la carretera: borde rosa, centro blanco y puntitos de colores
+  c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+  const tramo = (ancho, color, dash) => { c.beginPath(); c.setLineDash(dash || []); for (let i = 0; i < N; i++) { const [x, y] = ppNivelPos(i); if (i) c.lineTo(x, y); else c.moveTo(x, y); } c.lineWidth = ancho; c.strokeStyle = color; c.stroke(); };
+  const suelo = ppCaminoSuelo(M.fondo);   // el camino de Yoshi, si el mundo lo tiene (js/mapa-camino.js)
+  if (suelo) ppCaminoCarretera(c, tramo, suelo, pes ? '#c8323c' : dif ? '#8a8ff0' : 'rgba(255,255,255,0.9)');
+  else { tramo(46, pes ? '#c8323c' : dif ? '#8a8ff0' : '#ff9ccf'); tramo(34, pes ? '#ffe6e0' : '#fffaf2'); tramo(8, pes ? '#ff8a8a' : dif ? '#c8ccff' : '#ffd1ec', [2, 22]); }
+  c.restore();
+  if (suelo) ppCaminoAdornos(c, M.fondo, N, t);
+  PP_NODOS_MAPA = []; PP_BOTONES_MAPA = [];
+  // con la ficha de nivel, los cerrados también se tocan: avisan de cuál pasar antes (js/ficha-nivel.js)
+  for (let i = N - 1; i >= 0; i--) {
+    const [x, y] = ppNivelPos(i); if (y < -90 || y > PP_V.H + 90) continue;
+    const g = inicio + i, hecho = i < va, aqui = i === va, jefe = ppEsJefe(g), dificil = ppEsDificil(g);
+    const late = aqui ? 1 + Math.sin(t * 5) * 0.06 : 1, r = (jefe ? 60 : 46) * late;
+    c.save(); if (i > va) c.globalAlpha = 0.6;
+    if (aqui) { c.beginPath(); c.arc(x, y, r + 14 + Math.sin(t * 5) * 4, 0, Math.PI * 2); c.fillStyle = 'rgba(255,255,255,0.7)'; c.fill(); }
+    const col = jefe ? 'amarillo' : PP_COLORES[i % PP_COLORES.length], sp = 'b-' + col + (hecho ? '-abajo' : '-arriba');
+    const placa = suelo && ppCaminoPlataforma(c, M.fondo, jefe, x, y, r * 2.3);   // la plataforma de Yoshi (js/mapa-camino.js)
+    if (!placa && !ppDibujaEn(c, sp, x, y, r * 2.3, true)) { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = ppColorBurbuja(i % 6, 1); c.fill(); c.lineWidth = 4; c.strokeStyle = '#7a4a8a'; c.stroke(); }
+    if (jefe) ppSlimeRepuestoOImagen(c, 'ceo', x, y - 4, 30, t, 1);
+    else ppTexto(c, String(g + 1), x, y + 2, 46, '#fff', 'center', dificil || dif ? '#3a3a9a' : '#7a4a8a');
+    c.restore();
+    // debajo: las estrellas ganadas, o lo que hay en el nivel
+    if (hecho) for (let k = 0; k < 3; k++) ppEstrella(c, x - 30 + k * 30, y + r + 10, 26, k < (est[g] || 0));
+    else if (jefe) ppEtiquetaJefe(c, m, dif, x, y, r, t);
+    else if (!dif && M.amigos.includes(i + 1)) ppTexto(c, tr('¡Amigo!'), x, y + r + 12, 22, '#ff6ec7', 'center', '#fff');
+    else if (dificil) ppTexto(c, tr('Difícil'), x, y + r + 12, 22, '#c43a84', 'center', '#fff');
+    if (aqui) ppMano(c, x, y, t);
+    PP_NODOS_MAPA.push({ x, y, r: r + 26, g, dif, i, cerrado: PP_FICHA_REGLA.toque(i, va) === 'cerrado' });
+  }
+  ppPintaAmigosMapa(c, m, dif, t);   // las caras de los amigos junto a su nivel, solo en fácil (js/mapa-amigos.js)
+  // arriba: el mundo, con flechas a los otros mundos abiertos, y el interruptor normal / difícil
+  c.fillStyle = 'rgba(255,255,255,0.6)'; c.beginPath(); c.roundRect(20, 18, 500, 96, 24); c.fill();
+  ppTitulo(c, tr('Mundo {n}', { n: m + 1 }), 270, 52, 40);
+  // el nombre del mundo con la estrella al lado (tarea #373: sube de la barra de abajo)
+  PP_MAPA.estrella = ppBarraNombreMundo(c, tr(M.nombre) + (pes ? ' · ' + tr('Pesadilla') : dif ? ' · ' + tr('Difícil') : ''), 94, pes ? '#8a1020' : dif ? '#3a3a9a' : '#c43a84', P.estrellas);
+  PP_BOTONES_MAPA.push({ x: 270, y: 66, r: 48, f: () => ppPresentaMundo(m) });   // radio 48: solo la tarjeta del título, sin pisar el selector de dificultad. Tocar el título vuelve a enseñar la presentación del mundo (tarea #272)
+  if (m > 0) { ppFlecha(c, 126, 66, -1); PP_BOTONES_MAPA.push({ x: 126, y: 66, r: 36, f: () => PP_CARGA.cuando(PP_CARGA.deMundo(m - 1), () => ppMapaVer(m - 1, false)) }); }   // con los dibujos del otro mundo (js/carga-dibujos.js)
+  // las flechas, a los lados del título (la esquina derecha queda libre: el camino ya no tiene pausa, tarea #272)
+  if (m < actual) { ppFlecha(c, 414, 66, 1); PP_BOTONES_MAPA.push({ x: 414, y: 66, r: 36, f: () => PP_CARGA.cuando(PP_CARGA.deMundo(m + 1), () => ppMapaVer(m + 1, false)) }); }
+  ppAvisoFlechas(c, m, t);   // un «!» en la flecha que lleva a un jefe pendiente
+  if (ppRegionesActivo()) { ppBotonRegiones(c, 62, 66); PP_BOTONES_MAPA.push({ x: 62, y: 66, r: 28, f: () => ppVentanaRegiones() }); }   // el selector de las 10 regiones (js/pantalla-regiones.js, tarea #152)
+  // el selector FÁCIL · DIFÍCIL · PESADILLA (Daniel, 31-10-2026): cada modo sale cuando se abre; el que está cerrado, con candado gris
+  if (ppDifAbierto(m)) {
+    const y = 148, modos = [[tr('FÁCIL'), '#ff6eb5', '#c43a84'], [tr('DIFÍCIL'), '#4a54c8', '#2a2a7a'], [tr('PESADILLA'), '#c8323c', '#6a0a14']];
+    const w = 150, x0 = 270 - (w * 3 + 8) / 2;
+    c.fillStyle = 'rgba(255,255,255,0.78)'; c.beginPath(); c.roundRect(x0 - 4, y - 26, w * 3 + 16, 52, 26); c.fill();
+    modos.forEach(([txt, col, borde], k) => {
+      const x = x0 + k * (w + 4) + w / 2, abierto = k < 2 || ppPesAbierta(m), on = dif === k;
+      if (on) { c.fillStyle = col; c.beginPath(); c.roundRect(x - w / 2, y - 22, w, 44, 22); c.fill(); }
+      ppTexto(c, txt, x, y + 1, 22, on ? '#fff' : abierto ? col : '#b8a8c0', 'center', on ? borde : '#fff');
+      if (k && ppModoNuevo(m, k)) { c.fillStyle = '#ff8a2a'; c.beginPath(); c.roundRect(x - 38, y + 18, 76, 24, 12); c.fill(); ppTexto(c, tr('NUEVO'), x, y + 31, 16, '#fff', 'center', '#c2510a'); }   // tarea #350
+      if (abierto) PP_BOTONES_MAPA.push({ x, y, r: 56, f: () => { if (dif !== k) ppMapaVer(m, k); } });
+    });
+  }
+  // abajo: la barra de corazones, monedas y perlas (tarea #373, boceto A de Pepins: una pastilla centrada, js/barra-recursos.js) y, con
+  // amigos, el equipo debajo; encima de la barra fija INICIO · EQUIPO · TIENDA (js/camino-barra.js, tarea #267). La estrella, arriba
+  const EM = ppEquipoMapa(dif), conEquipo = ppPrimerosVe('equipo') && EM.eq.length > 0, yb = PP_V.H - 126 - (conEquipo ? 136 : 84);
+  // con el equipo abierto y amigos en el del modo (js/coleccion-juego.js), su fila opaca bajo la barra, para que no se vea el camino detrás
+  if (conEquipo) { c.fillStyle = 'rgba(255,255,255,0.92)'; c.beginPath(); c.roundRect(20, yb + 84, 500, 52, 24); c.fill(); }
+  const vidas = ppVidas(), S = ppBarraRecursos(c, 'camino', 270, yb + 32);
+  PP_MAPA.cuentas = [PP_MAPA.estrella, S.monedas, S.perlas];   // adonde vuela el regalo de un estreno (js/primeros-pasos-juego.js: la [1], las monedas)
+  if (ppPrimerosVe('amigos')) ppPintaAvisoBuzon(c, S.corazones[0].x, yb - 6);   // regalos esperando en el buzón de corazones (js/pantalla-buzon.js)
+  if (ppPrimerosVe('amigos')) ppBotonesPedirMapa(vidas, S.corazones[0].x, S.corazones[1].x - S.corazones[0].x, S.corazones[0].y);   // pedir a amigos tocando un corazón (js/pantalla-corazones.js)
+  PP_BOTONES_MAPA.push({ x: S.mas.x, y: S.mas.y, r: S.mas.r, f: () => ppTienda(null, 'perlas') });
+  PP_BOTONES_MAPA.push(...PP_INFINITAS.botones(S));   // con infinitos, los corazones y su etiqueta explican qué son (js/infinitas.js, tarea 410)
+  const nh = conEquipo ? EM.huecos : 0;   // el equipo de la colección (js/coleccion-juego.js), no el de la ruta vieja
+  for (let k = 0; k < nh; k++) {
+    const x = 270 + (k - (nh - 1) / 2) * 62, y = yb + 110, id = EM.eq[k];
+    c.beginPath(); c.arc(x, y, 24, 0, Math.PI * 2); c.fillStyle = id ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.35)'; c.fill(); c.lineWidth = 3; c.strokeStyle = id ? '#ff6ec7' : 'rgba(122,74,138,0.3)'; c.stroke();
+    if (id) ppSlimeRepuestoOImagen(c, id, x, y - 2, 20, t, 1);
+  }
+  PP_FICHA.pintaMapa(c, t, { m, inicio, va, N, abajo: yb - 10 });   // el botón MI NIVEL y el aviso de un nivel cerrado (js/ficha-nivel.js, tarea 447)
+  ppPintaAdelanto(c, t);   // encima de todo: el cartel de un amigo que te ha adelantado (tarea 384, js/amigos-adelanta-juego.js)
+}
+/* ---------- tocar y arrastrar el mapa ---------- */
+function ppMapaAbajo(lx, ly) { PP_MAPA.toque = { x: lx, y: ly, y0: ly, obj0: PP_MAPA.obj, movido: false }; }
+function ppMapaMueve(lx, ly) {
+  const q = PP_MAPA.toque; if (!q) return;
+  if (Math.abs(ly - q.y0) > 14) q.movido = true;
+  if (q.movido && PP_MAPA.m !== null) PP_MAPA.obj = clamp(q.obj0 + (ly - q.y0) / PP_PASO, 0, PP_MUNDOS[PP_MAPA.m].niveles - 1);   // bajar el dedo enseña los de más arriba
+}
+// un botón del camino es un círculo { x, y, r } o una caja { caja: [x, y, ancho, alto] } (el cartel de un amigo que adelanta, js/amigos-adelanta-juego.js)
+function ppMapaToca(b, x, y) {
+  if (!b.caja) return Math.hypot(x - b.x, y - b.y) <= b.r;
+  const [bx, by, w, h] = b.caja;
+  return x >= bx && x <= bx + w && y >= by && y <= by + h;
+}
+function ppMapaArriba() {
+  const q = PP_MAPA.toque; PP_MAPA.toque = null;
+  if (!q || q.movido) return;
+  for (const b of PP_BOTONES_MAPA) if (ppMapaToca(b, q.x, q.y)) { play('select'); b.f(); return; }
+  // la burbuja más cercana al dedo (con la ficha también están las cerradas, y sus círculos se pisan con los vecinos)
+  let cerca = null, dist = Infinity;
+  for (const nd of PP_NODOS_MAPA) { const dd = Math.hypot(q.x - nd.x, q.y - nd.y); if (dd <= nd.r && dd < dist) { cerca = nd; dist = dd; } }
+  if (cerca) PP_CARGA.cuando(PP_CARGA.deMundo(ppMundoDe(cerca.g)[0]), () => PP_FICHA.toca(cerca));   // con los dibujos de su mundo (js/carga-dibujos.js); luego su ficha (js/ficha-nivel.js)
+}
+
+;
+// Fans of Pop · MODO NUEVO (reporte 47, tarea #350, Pepins 24-11-2026: «algo que te recuerde que has desbloqueado el modo difícil»).
+// Al ganar al jefe se abre el Difícil de ese mundo (y al acabar el Difícil, su Pesadilla), pero ¡VAMOS! lleva al mundo siguiente y allí
+// el selector ni sale: era fácil olvidarlo. Ahora, al volver al camino, Lola lo avisa una vez con un botón para ir, y el modo lleva la
+// marca NUEVO en el selector (y un «!» en la flecha hacia ese mundo) hasta que lo abres. Un modo ya jugado cuenta como visto.
+'use strict';
+// dominio: el primer modo (k: 1 difícil, 2 pesadilla) abierto y sin ver, mundo a mundo; `abierto` y `visto` llegan de fuera
+const PP_MODO_NUEVO = Object.freeze({
+  clave: (m, k) => `${k}-${m}`,
+  pendiente(mundos, abierto, visto) {
+    for (let m = 0; m < mundos; m++) for (const k of [1, 2]) if (abierto(m, k) && !visto(m, k)) return { m, k };
+    return null;
+  },
+});
+const ppModoAbierto = (m, k) => (k === 2 ? ppPesAbierta(m) : ppDifAbierto(m));
+const ppModoVisto = (m, k) => !!(SAVE.modosVistos || {})[PP_MODO_NUEVO.clave(m, k)] || ppVaPor(m, k) > 0;
+const ppModoNuevo = (m, k) => ppModoAbierto(m, k) && !ppModoVisto(m, k);
+// al ver un mundo en ese modo (ppMapaVer) deja de ser nuevo
+function ppModoMarcaVisto(m, k) {
+  if (!k || ppModoVisto(m, k)) return;
+  SAVE.modosVistos = SAVE.modosVistos || {};
+  SAVE.modosVistos[PP_MODO_NUEVO.clave(m, k)] = 1;
+  ppGuarda();
+}
+// al llegar al camino: Lola avisa una sola vez de cada modo nuevo. Devuelve true si ha salido la ventana
+function ppModoNuevoAlLlegar() {
+  const avisados = SAVE.modosAvisados || {};
+  const p = PP_MODO_NUEVO.pendiente(PP_MUNDOS.length, ppModoAbierto, (m, k) => ppModoVisto(m, k) || !!avisados[PP_MODO_NUEVO.clave(m, k)]);
+  if (!p) return false;
+  SAVE.modosAvisados = { ...avisados, [PP_MODO_NUEVO.clave(p.m, p.k)]: 1 };
+  ppGuarda();
+  ppVentanaModoNuevo(p);
+  return true;
+}
+function ppVentanaModoNuevo({ m, k }) {
+  const t = ppAbre(`<h2>${k === 2 ? tr('¡Pesadilla abierta!') : tr('¡Difícil abierto!')}</h2>`);
+  t.appendChild(ppCompMini('lola', 110));
+  const p = document.createElement('p');
+  p.className = 'pp-sub';
+  p.textContent = k === 2   // «de la Feria» / «del Jardín» (ppConArt, js/saltar-jefe-juego.js)
+    ? ppConArt(m, 'Has abierto la Pesadilla de la {mundo}: el modo más duro, con fondo rojo.', 'Has abierto la Pesadilla del {mundo}: el modo más duro, con fondo rojo.')
+    : ppConArt(m, 'Has abierto el modo difícil de la {mundo}: niveles de noche con el doble de monedas.', 'Has abierto el modo difícil del {mundo}: niveles de noche con el doble de monedas.');
+  t.appendChild(p);
+  t.appendChild(ppBoton(tr('¡A JUGAR!'), 'pp-btn', () => { ppCierra(); ppMapaVer(m, k); }));
+  t.appendChild(ppBoton(tr('AHORA NO'), 'pp-btn2 pp-azul', ppCierra));
+}
+// ¿hay un modo nuevo en algún mundo antes (lado < 0) o después (lado > 0) de m? Para el «!» de las flechas del mapa
+function ppModoNuevoHacia(m, lado) {
+  for (let x = 0; x < PP_MUNDOS.length; x++) if ((lado < 0 ? x < m : x > m) && (ppModoNuevo(x, 1) || ppModoNuevo(x, 2))) return true;
+  return false;
+}
+
+;
+// Fans of Pop · LAS CARAS DE LOS AMIGOS EN EL MAPA DEL CAMINO (tarea #145, ADR 189).
+// · ppPintaAmigosMapa(c, m, dif, t): lo llama ppPintaMapa en cada fotograma; solo en el modo fácil y con un latido
+//   ya recibido (PP_AMIGOS_SRV.ultimo(): nunca habla con el servidor). Junto a cada nivel del mundo m apila hasta 3 caritas de los amigos que van por él.
+// · ppAmigosMapaPuestos(grupos, posDe, hasta): lo PURO (dónde va cada cara respecto al nivel y a qué lado); sin dibujo ni globales del juego.
+// · Cada personaje se dibuja una vez en un canvas pequeño (ppAmigosMapaCara) para no repintar el compañero entero cada fotograma. No reciben toques.
+'use strict';
+const PP_AMIGOS_MAPA = Object.freeze({ cara: 34, paso: 30, hueco: 68, mitad: 270, porNivel: 3, nombreMax: 6, fuera: 90 });
+const ppAmigosMapaCaches = new Map();   // personaje -> { cv, veces, hasta }
+// puestos de las caras: grupos = [{ nivel, codigos }] (PP_AMIGOS_REGLAS.carasMapa), posDe(nivel) = [x, y] del centro; hasta = alto de la pantalla.
+// Van al lado del centro del camino que tiene más sitio, apiladas en vertical; el nombre solo si hay una sola cara.
+function ppAmigosMapaPuestos(grupos, posDe, hasta) {
+  const K = PP_AMIGOS_MAPA, puestos = [];
+  for (const g of grupos) {
+    const [x, y] = posDe(g.nivel);
+    if (!(y > -K.fuera && y < hasta + K.fuera)) continue;
+    const lado = x < K.mitad ? -1 : 1, n = g.codigos.length;
+    g.codigos.forEach((codigo, k) => puestos.push({ codigo, nivel: g.nivel, x: x + lado * K.hueco, y: y - 6 + (k - (n - 1) / 2) * K.paso, nombre: n === 1 }));
+  }
+  return puestos;
+}
+const ppAmigosMapaCorto = n => Array.from(String(n || '')).slice(0, PP_AMIGOS_MAPA.nombreMax).join('');
+// el personaje del perfil del amigo (un id de compañero); sin perfil, Lola
+const ppAmigosMapaPersonaje = a => (a && a.perfil && typeof a.perfil.personaje === 'string' && a.perfil.personaje) || 'lola';
+// el dibujo pequeño de un personaje, cacheado; se rehace unas pocas veces por si su imagen aún no había cargado
+function ppAmigosMapaCara(id) {
+  const K = PP_AMIGOS_MAPA, ahora = Date.now();
+  let e = ppAmigosMapaCaches.get(id);
+  if (e && ahora < e.hasta) return e.cv;
+  const lado = K.cara + 12;
+  const cv = e ? e.cv : document.createElement('canvas');
+  cv.width = lado; cv.height = lado;
+  const g = cv.getContext('2d');
+  g.beginPath(); g.arc(lado / 2, lado / 2, K.cara / 2 + 2, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill();   // el contorno blanco grueso
+  g.save(); g.beginPath(); g.arc(lado / 2, lado / 2, K.cara / 2 - 1, 0, Math.PI * 2); g.clip(); g.fillStyle = '#ffeaf6'; g.fill();
+  ppSlimeRepuestoOImagen(g, id, lado / 2, lado / 2 + 3, K.cara * 0.5, 0, 1);
+  g.restore();
+  const veces = (e ? e.veces : 0) + 1;
+  ppAmigosMapaCaches.set(id, { cv, veces, hasta: veces < 4 ? ahora + 1500 : Infinity });
+  return cv;
+}
+function ppAmigosMapaPinta(c, puestos, porCodigo) {
+  const lado = PP_AMIGOS_MAPA.cara + 12;
+  for (const p of puestos) {
+    const a = porCodigo.get(p.codigo);
+    c.drawImage(ppAmigosMapaCara(ppAmigosMapaPersonaje(a)), p.x - lado / 2, p.y - lado / 2);
+    const nombre = p.nombre && a ? ppAmigosMapaCorto(a.nombre) : '';
+    if (nombre) ppTexto(c, nombre, Math.max(40, Math.min(500, p.x)), p.y + lado / 2 + 2, 16, '#fff', 'center', '#c43a84');
+  }
+}
+function ppPintaAmigosMapa(c, m, dif, t) {
+  if (dif) return;
+  if (typeof PP_AMIGOS_SRV === 'undefined' || typeof PP_AMIGOS_SRV.ultimo !== 'function') return;
+  const l = PP_AMIGOS_SRV.ultimo();
+  if (!l || !Array.isArray(l.amigos) || !l.amigos.length) return;
+  const grupos = PP_AMIGOS_REGLAS.carasMapa(l.amigos, m, PP_AMIGOS_MAPA.porNivel);
+  const N = PP_MUNDOS[m].niveles;
+  const puestos = ppAmigosMapaPuestos(grupos.filter(g => g.nivel < N), ppNivelPos, PP_V.H);
+  ppAmigosMapaPinta(c, puestos, new Map(l.amigos.map(a => [a.codigo, a])));
+}
+if (typeof module !== 'undefined') module.exports = { ppAmigosMapaPuestos, ppAmigosMapaCorto, ppAmigosMapaPersonaje };
+
+;
+// Fans of Pop · FICHA DE NIVEL, la regla (tarea 447, Pepins 30-11-2026): dónde se coloca la cámara del camino, qué pasa al tocar un
+// nivel (abierto: su ficha; cerrado: un aviso), cuándo sale el botón MI NIVEL, qué objetivo enseña la ficha y qué ficha se abre sola
+// tras ¡SIGUIENTE!. Dominio puro: recibe números y devuelve decisiones; lo conecta js/ficha-nivel.js.
+'use strict';
+const PP_FICHA_REGLA = (() => {
+  // tu nivel en un mundo de N niveles donde vas por `va` (N o más: el mundo está acabado y se mira el último)
+  const tuNivel = (va, N) => Math.max(0, Math.min(va, N - 1));
+  // la cámara al entrar en el camino: un nivel por debajo del tuyo, y sube sola hasta él
+  function camara(va, N) { const obj = tuNivel(va, N); return Object.freeze({ cam: Math.max(0, obj - 1), obj }); }
+  // tocar el nivel i: hasta el tuyo, su ficha; más allá, cerrado
+  const toque = (i, va) => (i <= va ? 'ficha' : 'cerrado');
+  // MI NIVEL: hacia dónde queda tu nivel si su burbuja (altura y) está fuera de la franja visible [arriba, abajo]; null si se ve
+  function miNivel(y, arriba, abajo) { if (y < arriba) return 'arriba'; if (y > abajo) return 'abajo'; return null; }
+  // lo que pide el nivel d (de ppNivel): un duelo contra su rival, o hacer pop en todas con `toques`; `amigo` si hay uno atrapado.
+  // `extra`: los toques que se suman al empezar (racha y Nubecita, ppMargenAlEmpezar), salvo en los tutoriales y en Pesadilla
+  function objetivo(d, primera, extra = 0) {
+    if (d.nim) return Object.freeze({ tipo: 'duelo', rival: d.nim.rival });
+    const mas = d.tutorial || d.lo ? 0 : extra;
+    return Object.freeze({ tipo: 'pop', toques: d.limite + mas, amigo: !!(primera && d.amigos) });
+  }
+  // tras ¡SIGUIENTE!, la ficha del nivel que te toca en ese mundo; ninguna si ya lo tienes acabado
+  const tras = (va, N) => (va < N ? va : null);
+  return Object.freeze({ tuNivel, camara, toque, miNivel, objetivo, tras });
+})();
+if (typeof module !== 'undefined') module.exports = PP_FICHA_REGLA;
+
+;
+// Fans of Pop · FICHA DE NIVEL (tarea 447, Pepins 30-11-2026; ADR 253, boceto B «con tu equipo»): tocar un nivel del camino ya no
+// entra directo, abre su ficha (nivel, mundo, estrellas, objetivo, tu equipo, ¡JUGAR! y AHORA NO). Además, el camino se coloca en tu
+// nivel cada vez que llegas a él, sale el botón MI NIVEL si te alejas, un nivel cerrado avisa de cuál pasar antes y ¡SIGUIENTE! deja
+// abierta la ficha del nivel que toca. Siempre activo (flag retirado el 01-12-2026).
+// Las decisiones son de js/ficha-nivel-reglas.js; aquí, la ventana y lo que se pinta en el lienzo del camino (js/mapa.js), en un solo
+// objeto PP_FICHA que usan mapa.js (alCamino, toca, pintaMapa), pase.js (toma, abreSiguiente) y primeros-pasos-juego.js (siguiente).
+'use strict';
+const PP_FICHA = (() => {
+  const R = PP_FICHA_REGLA, AVISO_S = 1.8;   // lo que dura el aviso de un nivel cerrado
+  const estado = { pendiente: false, aviso: null, t: 0 };
+
+  /* ---------- la ventana ---------- */
+  function objetivoHtml(ob) {
+    const et = `<span class="pp-ficha-et">${tr('OBJETIVO')}</span>`;
+    if (ob.tipo === 'duelo') return et + `<b>${tr('Duelo contra {n}', { n: tr(ppSlimeDe(ob.rival).nombre) })}</b><em class="pp-ficha-chica">${tr('¡Pierde quien haga pop en la última!')}</em>`;
+    return et + `<b>${tr('Haz pop en todas las burbujas')}</b><em>${tr('en {n} toques', { n: ob.toques })}</em>`
+      + (ob.amigo ? `<span class="pp-ficha-amigo">${tr('¡Y rescata al amigo atrapado!')}</span>` : '');
+  }
+  // tu equipo en ese nivel, solo si actúa: en Pesadilla (si descansan) no sale
+  function equipo(ids) {
+    if (!ids.length) return null;
+    const caja = document.createElement('div'), fila = document.createElement('div');
+    caja.className = 'pp-ficha-equipo'; fila.className = 'pp-ficha-fila';
+    caja.innerHTML = `<span class="pp-ficha-et pp-ficha-et-eq">${tr('Tu equipo')}</span>`;
+    for (const id of ids) fila.appendChild(ppCompMini(id, 68));
+    caja.appendChild(fila);
+    return caja;
+  }
+  const equipoQueActua = d => (d.lo && ppHabDescansan() ? [] : ppEquipoNivel(d).filter(Boolean));
+  function ventana(g, dif) {
+    const d = ppNivel(g, dif), ids = equipoQueActua(d), est = ppEstDe(dif)[g] || 0;
+    const extra = ppRachaToques() + (ids.includes('nubecita') && !ppPulsarActivo(d) ? ppFxDe('nubecita').extra : 0);   // como ppMargenAlEmpezar (js/partida.js)
+    const ob = R.objetivo(d, !dif && g === PP_P.nivel, extra);
+    const t = ppAbre(`<h2>${ppTituloNivel(d, g, dif)}</h2><p class="pp-sub pp-ficha-mundo">${tr(PP_MUNDOS[d.mundo].nombre)}</p>`
+      + ppEstrellasHtml(est) + `<div class="pp-ficha-obj">${objetivoHtml(ob)}</div>`);
+    t.classList.add('pp-ficha');
+    const eq = equipo(ids);
+    if (eq) t.appendChild(eq);
+    t.appendChild(ppBoton(tr('¡JUGAR!'), 'pp-btn', () => { ppCierra(); ppEntra(g, dif); }));
+    t.appendChild(ppBoton(tr('AHORA NO'), 'pp-btn2 pp-azul', ppCierra));
+  }
+
+  /* ---------- lo que se engancha al camino ---------- */
+  // al llegar al camino (ppIrA): la cámara vuelve a tu nivel
+  function alCamino() { PP_MAPA.cam = null; }
+  // tocar la burbuja de un nivel (ppMapaArriba): su ficha o el aviso de cerrado
+  function toca(nd) {
+    if (nd.cerrado) { play('ppDano'); estado.aviso = { i: nd.i, desde: estado.t }; return; }
+    play('ppNodo'); ventana(nd.g, nd.dif);
+  }
+  // ¡SIGUIENTE! tras ganar: al camino, con la ficha del nivel que toca pendiente
+  function siguiente() { estado.pendiente = true; ppAlCamino(); }
+  // ppAlLlegarAlCamino la recoge al llegar, y se gasta aunque salga antes otra cosa, para que no aparezca más tarde
+  function toma() { const hay = estado.pendiente; estado.pendiente = false; return hay; }
+  // la ficha del nivel que toca en el mundo que se ve; false si ese mundo ya está acabado (tras un jefe manda su ¡VAMOS!)
+  function abreSiguiente() {
+    const m = PP_MAPA.m, dif = PP_MAPA.dif;
+    if (m === null) return false;
+    const i = R.tras(ppVaPor(m, dif), PP_MUNDOS[m].niveles);
+    if (i === null) return false;
+    ventana(ppInicioMundo(m) + i, dif);
+    return true;
+  }
+
+  /* ---------- en el lienzo del camino (ppPintaMapa) ---------- */
+  // el botón MI NIVEL, centrado sobre la barra de abajo, con su flechita hacia donde queda tu nivel
+  function botonMiNivel(c, lado, tuyo, y) {
+    const w = 250, h = 66, x = 270;
+    c.save();
+    c.fillStyle = '#11807a'; c.beginPath(); c.roundRect(x - w / 2, y - h / 2 + 6, w, h, 33); c.fill();
+    const gr = c.createLinearGradient(0, y - h / 2, 0, y + h / 2); gr.addColorStop(0, '#8eeee4'); gr.addColorStop(1, '#22b8b0');
+    c.fillStyle = gr; c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, 33); c.fill();
+    c.lineWidth = 3; c.strokeStyle = '#11807a'; c.stroke();
+    ppTexto(c, tr('MI NIVEL'), x - 20, y + 1, 32, '#fff', 'center', '#11807a');
+    const fx = x + 86, s = lado === 'arriba' ? -1 : 1;
+    c.beginPath(); c.moveTo(fx - 11, y - 6 * s); c.lineTo(fx + 11, y - 6 * s); c.lineTo(fx, y + 8 * s); c.closePath();
+    c.fillStyle = '#fff'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#11807a'; c.stroke();
+    c.restore();
+    PP_BOTONES_MAPA.push({ caja: [x - w / 2, y - h / 2, w, h], f: () => { PP_MAPA.obj = tuyo; } });
+  }
+  // el aviso de un nivel cerrado: un cartelito encima de su burbuja, que tiembla al salir y se va solo
+  function pintaAviso(c, t, tuyo) {
+    const a = estado.aviso;
+    if (!a) return;
+    const pasa = t - a.desde;
+    if (pasa > AVISO_S || pasa < 0) { estado.aviso = null; return; }
+    const [nx, ny] = ppNivelPos(a.i), tiembla = pasa < 0.3 ? Math.sin(pasa * 60) * 6 : 0, x = clamp(nx, 180, 360) + tiembla, y = ny - 92;
+    c.save(); c.globalAlpha = Math.min(1, (AVISO_S - pasa) * 3);
+    c.fillStyle = '#fff'; c.beginPath(); c.roundRect(x - 170, y - 30, 340, 60, 30); c.fill();
+    c.lineWidth = 4; c.strokeStyle = '#ff6ec7'; c.stroke();
+    ppTexto(c, tr('Antes, pasa el nivel {n}', { n: tuyo + 1 }), x, y + 1, 28, '#c43a84', 'center', '#fff');
+    c.restore();
+  }
+  // i: { m, inicio, va, N, abajo (donde empieza la barra de abajo) }
+  function pintaMapa(c, t, i) {
+    estado.t = t;
+    const tuyo = R.tuNivel(i.va, i.N);
+    pintaAviso(c, t, i.inicio + tuyo);
+    const lado = R.miNivel(ppNivelPos(tuyo)[1], ppDifAbierto(i.m) ? 200 : 140, i.abajo);
+    if (lado) botonMiNivel(c, lado, tuyo, i.abajo - 50);
+  }
+  return Object.freeze({ estado, alCamino, toca, siguiente, toma, abreSiguiente, pintaMapa });
+})();
+
+;
+// Fans Of · SALAS con amigos, comunes a todos los juegos: código de 4 letras, enlace para compartir (?sala=CODIGO) y un canal en directo para la partida.
+// Es el sistema de salas de Rouflage (games/rouflage/js/pvp-red.js) hecho común; el servidor está en servidor/89-salas.sql (salas_crear, salas_unirse, salas_estado, salas_poner, salas_salir).
+// La sala vive mientras alguno de sus jugadores siga dentro (señal cada 2 s); quien se va puede volver con el código. El anfitrión es el de menor orden que sigue ahí.
+// No se carga sola: cada juego que la usa la pide en su lista (NUCLEO.juego({ despues: ['../../core/js/sistema/salas.js', ...] })). Necesita la cuenta de core (CUENTA) y una cuenta vinculada.
+// SALAS.red(juego) da la red del servidor; con ?salas=local (solo para desarrollar), una de PRUEBAS entre pestañas del mismo navegador, sin servidor ni cuenta.
+// Una red: crear(max, misDatos) y unirse(codigo, misDatos) → Promise<sala>; seguir(aviso) avisa con la sala cada vez que cambia; misDatos(d) cambia los tuyos;
+// poner(d, empezar) (anfitrión) cambia los de la sala o la arranca; salir(); canal(alMensaje, alEstado) → { enviar(d), cerrar() }.
+// sala = { sala, codigo, max, estado: 'espera'|'jugando', datos, anfitrion, jugadores: [{ orden, nombre, datos, vivo, yo }] }.
+'use strict';
+const SALAS = (() => {
+  const SERVIDOR = 'https://awivkedbmumwnkqlfixm.supabase.co', CLAVE = 'sb_publishable_iQ9OrvJmMx87u_uUMQ_uNw_UdBz78gn';   // pública: la seguridad la ponen las funciones del servidor
+  const LATIDO = 2000;
+  const local = () => /[?&]salas=local/.test(location.search) && (typeof NUCLEO === 'undefined' || NUCLEO.desarrollo || NUCLEO.alfa);
+  // ¿se puede jugar en línea? (cuenta vinculada, no invitado)
+  const puede = () => local() || (typeof CUENTA !== 'undefined' && CUENTA.activa && !CUENTA.invitado);
+  const errorTexto = e => {
+    const m = String((e && e.message) || e);
+    return /cuenta_no_vinculada|sin_sesion/.test(m) ? 'Para jugar con amigos entra con tu cuenta.'
+      : /could not find|schema cache|PGRST202|HTTP 404/i.test(m) ? 'Las salas con amigos todavía no están abiertas en el servidor. Pronto.'
+      : /refresh|jwt|token/i.test(m) ? 'Tu sesión ha caducado: vuelve a abrir el juego.'
+      : /codigo_no_valido/.test(m) ? 'Ese código no existe o la sala ya se cerró.' : /sala_llena/.test(m) ? 'La sala está llena.'
+      : /sala_empezada/.test(m) ? 'Esa partida ya empezó.' : /faltan_jugadores/.test(m) ? 'Hacen falta al menos dos personas para empezar.'
+      : /no_eres_anfitrion/.test(m) ? 'Solo el anfitrión puede hacer eso.' : /demasiadas_salas/.test(m) ? 'Ya estás en demasiadas salas.' : 'Necesitas conexión para jugar con amigos.';
+  };
+  // el enlace para compartir y el código que trae la dirección
+  const enlace = codigo => { const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('sala', codigo); if (local()) u.searchParams.set('salas', 'local'); return u.toString(); };
+  const codigoUrl = () => { const m = /[?&]sala=([A-Za-z]{4})\b/.exec(location.search); return m ? m[1].toUpperCase() : null; };
+  const quitaCodigoUrl = () => { try { const u = new URL(location.href); u.searchParams.delete('sala'); history.replaceState(null, '', u.toString()); } catch (e) { /* da igual */ } };
+
+  // ---------- el canal en directo (Supabase Realtime, protocolo Phoenix), como el de Rouflage ----------
+  function canalServidor(juego, sala, alMensaje, alEstado) {
+    const topic = 'realtime:' + juego + '-sala-' + sala;
+    let ws = null, ref = 0, vivo = true, unido = false, reintentos = 0, cola = [];
+    const manda = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(Object.assign({ ref: String(++ref) }, o))); };
+    const abre = () => {
+      if (!vivo) return;
+      unido = false;
+      ws = new WebSocket(SERVIDOR.replace('https', 'wss') + '/realtime/v1/websocket?apikey=' + CLAVE + '&vsn=1.0.0');
+      ws.onopen = () => { reintentos = 0; manda({ topic, event: 'phx_join', payload: { config: { broadcast: { self: false, ack: false }, presence: { key: '' }, private: false } } }); };
+      ws.onmessage = e => {
+        let m; try { m = JSON.parse(e.data); } catch (err) { return; }
+        if (m.topic !== topic) return;
+        if (m.event === 'phx_reply' && !unido) { unido = m.payload && m.payload.status === 'ok'; if (unido) { for (const d of cola) manda(d); cola = []; if (alEstado) alEstado('unido'); } }
+        else if (m.event === 'broadcast' && m.payload && m.payload.event === 'r') alMensaje(m.payload.payload);
+      };
+      ws.onclose = () => { unido = false; if (!vivo) return; if (alEstado) alEstado('cortado'); if (reintentos++ < 6) setTimeout(abre, 400 * reintentos); else if (alEstado) alEstado('perdido'); };
+      ws.onerror = () => { /* onclose se encarga */ };
+    };
+    abre();
+    const latido = setInterval(() => manda({ topic: 'phoenix', event: 'heartbeat', payload: {} }), 25000);
+    return {
+      enviar(datos) { const d = { topic, event: 'broadcast', payload: { type: 'broadcast', event: 'r', payload: datos } }; if (unido) manda(d); else if (cola.length < 40) cola.push(d); },
+      cerrar() { vivo = false; clearInterval(latido); try { if (ws) { manda({ topic, event: 'phx_leave', payload: {} }); ws.close(); } } catch (e) { /* ya cerrado */ } },
+    };
+  }
+
+  // ---------- la red del servidor ----------
+  function redServidor(juego) {
+    let sala = null, mios = null, tic = null, aviso = null;
+    const rpc = (n, c) => CUENTA.rpc(n, c);
+    const toma = r => { if (r && r.sala) { sala = r; if (aviso) aviso(r); } return r; };
+    const sondeo = async () => {
+      if (!sala) return;
+      try { const r = await rpc('salas_estado', { p_sala: sala.sala, p_datos: mios }); mios = null; if (!sala) return; if (r && r.sala) toma(r); else { sala = null; if (aviso) aviso(null, new Error('codigo_no_valido')); return; } }
+      catch (e) { /* un corte: se reintenta en el siguiente latido */ }
+      tic = setTimeout(sondeo, LATIDO);
+    };
+    const entra = r => { toma(r); clearTimeout(tic); tic = setTimeout(sondeo, LATIDO); return r; };
+    return {
+      crear: (max, d) => rpc('salas_crear', { p_juego: juego, p_max: max, p_datos: d || {} }).then(entra),
+      unirse: (codigo, d) => rpc('salas_unirse', { p_juego: juego, p_codigo: String(codigo).toUpperCase(), p_datos: d || {} }).then(entra),
+      seguir(f) { aviso = f; if (sala) f(sala); },
+      misDatos(d) { mios = d; clearTimeout(tic); tic = setTimeout(sondeo, 50); },
+      poner: (d, empezar) => rpc('salas_poner', { p_sala: sala.sala, p_datos: d || {}, p_empezar: !!empezar }).then(toma),
+      salir() { const s = sala; sala = null; aviso = null; clearTimeout(tic); if (s) rpc('salas_salir', { p_sala: s.sala }).catch(() => { /* da igual */ }); },
+      canal: (alMensaje, alEstado) => canalServidor(juego, sala.sala, alMensaje, alEstado),
+      get sala() { return sala; },
+    };
+  }
+
+  // ---------- pruebas: pestañas del mismo navegador (BroadcastChannel). Cada pestaña anuncia sus datos; la que entró antes y sigue es el anfitrión y anuncia los de la sala ----------
+  function redLocal(juego) {
+    let id = Math.random().toString(36).slice(2, 8), t0 = Date.now();
+    let bc = null, codigo = null, max = 2, mios = {}, datos = {}, estado = 'espera', aviso = null, tic = null, sala = null, host = null;
+    const vistos = new Map();   // id → { t0, datos, visto }
+    const calcula = () => {
+      for (const [k, v] of vistos) if (k !== id && Date.now() - v.visto > 2500) vistos.delete(k);
+      vistos.set(id, { t0, datos: mios, visto: Date.now() });
+      const lista = [...vistos.entries()].sort((a, b) => a[1].t0 - b[1].t0 || (a[0] < b[0] ? -1 : 1)); host = lista[0][0];
+      sala = { sala: 'local-' + codigo, juego, codigo, max, estado, datos, anfitrion: lista[0][0] === id,
+        jugadores: lista.map(([k, v]) => ({ orden: v.t0, nombre: 'Pestaña ' + k.slice(0, 3).toUpperCase(), datos: v.datos, vivo: true, yo: k === id })) };
+      return sala;
+    };
+    const anuncia = () => { if (!bc) return; const s = calcula(); bc.postMessage({ t: 'yo', id, t0, datos: mios }); if (s.anfitrion) bc.postMessage({ t: 'sala', id, datos, estado, max }); if (aviso) aviso(s); };
+    const abre = (c, d) => {
+      codigo = c; mios = d || {}; t0 = Date.now();
+      // al recargar la pestaña se vuelve con el mismo sitio (como en el servidor, donde manda la cuenta)
+      const k = 'fansof-salas-' + juego + '-' + c; try { const g = JSON.parse(sessionStorage.getItem(k) || 'null'); if (g) { id = g.id; t0 = g.t0; } else sessionStorage.setItem(k, JSON.stringify({ id, t0 })); } catch (e) { /* sin guardar */ }
+      bc = new BroadcastChannel('fansof-salas-' + juego + '-' + c);
+      bc.onmessage = e => {
+        const m = e.data; if (!m) return;
+        if (m.t === 'yo') vistos.set(m.id, { t0: m.t0, datos: m.datos, visto: Date.now() });
+        else if (m.t === 'sala' && m.id !== id && (calcula(), host === m.id)) { datos = m.datos; estado = m.estado; max = m.max; }
+        else if (m.t === 'canal' && canalLocal) canalLocal(m.d);
+      };
+      clearInterval(tic); tic = setInterval(anuncia, 700); anuncia();
+    };
+    let canalLocal = null;
+    return {
+      crear(n, d) { max = n; abre(String.fromCharCode(...[0, 0, 0, 0].map(() => 65 + Math.floor(Math.random() * 26))), d); return Promise.resolve(sala); },
+      unirse(c, d) {
+        abre(String(c).toUpperCase(), d);
+        return new Promise((ok, mal) => setTimeout(() => {
+          const s = calcula(), yo = s.jugadores.find(j => j.yo);
+          if (s.jugadores.length < 2) { this.salir(); mal(new Error('codigo_no_valido')); } else if (s.jugadores.indexOf(yo) >= max) { this.salir(); mal(new Error('sala_llena')); } else ok(s);
+        }, 1600));
+      },
+      seguir(f) { aviso = f; if (sala) f(sala); },
+      misDatos(d) { mios = d; anuncia(); },
+      poner(d, empezar) {
+        if (!calcula().anfitrion) return Promise.reject(new Error('no_eres_anfitrion'));
+        if (empezar && sala.jugadores.length < 2) return Promise.reject(new Error('faltan_jugadores'));
+        datos = Object.assign({}, datos, d || {}); if (empezar) estado = 'jugando'; anuncia(); return Promise.resolve(sala);
+      },
+      salir() { clearInterval(tic); aviso = null; canalLocal = null; try { if (bc) bc.close(); } catch (e) { /* ya cerrado */ } bc = null; sala = null; vistos.clear(); },
+      canal(alMensaje, alEstado) { canalLocal = alMensaje; if (alEstado) setTimeout(() => alEstado('unido'), 0); return { enviar: d => { if (bc) bc.postMessage({ t: 'canal', d }); }, cerrar: () => { canalLocal = null; } }; },
+      get sala() { return sala; },
+    };
+  }
+
+  return { red: juego => (local() ? redLocal(juego) : redServidor(juego)), puede, local, errorTexto, enlace, codigoUrl, quitaCodigoUrl };
+})();

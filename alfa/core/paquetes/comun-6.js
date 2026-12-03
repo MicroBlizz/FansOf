@@ -1,0 +1,1494 @@
+// Fans Of · paquete core/paquetes/comun-6.js (construir, ADR 276): 21 archivos; la tabla de líneas va en core/paquetes/comun-6.js.lineas.json
+// Fans Of · AHORRO DE BATERÍA (ADR 218): el interruptor común para que los juegos vayan fluidos en móviles modestos y gasten menos.
+// Core guarda si está encendido en este aparato (vale para todos los juegos, como «Datos de partida anónimos»; viene apagado) y avisa
+// al cambiarlo con fire('ahorro', encendido). Cada juego decide qué baja: engancha hook('ahorro', fn) o pregunta AHORRO.activo() al pintar,
+// y AHORRO.densidad(dpr) le da la densidad de su lienzo. Se cambia en caliente: nada pide recargar.
+// La fila de Opciones: AHORRO.fila(), u OPCIONES.lista({ filas: ['ahorro'] }). El panel DEV tiene un atajo (core/js/sistema/desarrollo.js).
+'use strict';
+const AHORRO = (() => {
+  const CLAVE = 'fansof-ahorro', DENSIDAD_MAX = 1.5;
+  const t = x => (typeof IDIOMA !== 'undefined' && IDIOMA.tr ? IDIOMA.tr(x) : x);
+  const leer = () => { try { return localStorage.getItem(CLAVE) === 'si'; } catch (e) { return false; } };   // sin almacenamiento: apagado
+  let on = leer();
+  function poner(v) {
+    if (!!v === on) return;
+    on = !!v;
+    try { localStorage.setItem(CLAVE, on ? 'si' : 'no'); } catch (e) { /* sin almacenamiento: vale para esta sesión */ }
+    if (typeof fire === 'function') fire('ahorro', on);
+  }
+  // la densidad del lienzo: la del aparato, o como mucho DENSIDAD_MAX con el ahorro encendido
+  const densidad = dpr => (on ? Math.min(dpr, DENSIDAD_MAX) : dpr);
+  const fila = () => OPCIONES.interruptor(t('Ahorro de batería'), t('Más fluido en móviles modestos y gasta menos batería; se ve un poco menos nítido.'), () => on, poner);
+  return Object.freeze({ activo: () => on, poner, cambia: () => poner(!on), densidad, fila, DENSIDAD_MAX });
+})();
+
+;
+// Fans Of · CAOS PRIMORDIAL (la energía del juego online): cada partida online (PvP, cooperativo…) gasta 1 (por juego); jugar solo o contra la CPU no gasta. La energía ilimitada (suscripción) es de la cuenta y vale en todos los juegos.
+// Todo lo decide el servidor (funciones pvp_energia, pvp_buscar...): aquí solo se pregunta cuánta hay y se enseña. Si el servidor no la cobra (apagada), no se enseña nada.
+// Uso: ENERGIA.cargar() → estado · ENERGIA.pinta(elemento) escribe «[icono] 3/5 · próximo en 12:30» · ENERGIA.sinEnergia() · ENERGIA.avisoSin() abre la ventana de «sin caos primordial» (cuánto falta y el anuncio que da +1) · ENERGIA.abrirTienda() (la «tienda» de los juegos que no tienen una: basta un botón que la llame).
+'use strict';
+const ENERGIA = (() => {
+  // el icono del caos primordial: una espiral dorada y celeste sobre fondo índigo. Distinto del CAOS de las partidas (la barra magenta) para no confundirlos
+  const DEFS = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="en-g" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#ffc83d"/><stop offset="1" stop-color="#2a1a6e"/></radialGradient></defs></svg>';
+  const ICONO = px => (document.getElementById('en-defs') || (document.body.insertAdjacentHTML('beforeend', '<div id="en-defs">' + DEFS + '</div>'), 0), '') + `<svg class="en-ico" width="${px}" height="${px}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="url(#en-g)" style="stroke: var(--outline, #20102c)" stroke-width="1.6"/><path d="M12 12c1.6 0 2.4-1.6 1.5-2.7-1.4-1.6-4-.8-4.3 1.5-.4 3 2.7 4.8 5.3 3.4 3-1.7 3-6.3-.2-8" fill="none" stroke="#5fe3ff" stroke-width="1.7" stroke-linecap="round"/></svg>`;
+  let est = null, cuando = 0, tic = null, tic2 = null, caja = null;
+  const dosd = n => String(n).padStart(2, '0'), reloj = s => `${Math.floor(s / 60)}:${dosd(s % 60)}`;
+  const hasta = f => { try { return new Date(f).toLocaleDateString(NUCLEO.idioma === 'en' ? 'en-GB' : NUCLEO.idioma); } catch (e) { return ''; } };
+  const resta = () => (est && est.proxima_seg != null ? Math.max(0, est.proxima_seg - Math.floor((Date.now() - cuando) / 1000)) : null);
+  // cuánto falta para el siguiente punto, de 0 a 100 (la barra de fondo del contador); sin recarga pendiente = 100
+  const prog = () => { const r = resta(); return r == null || !est ? 100 : Math.max(0, Math.min(100, Math.round((1 - r / (est.recarga_min * 60)) * 100))); };
+  let tinta = null;
+  const tintero = () => { if (tinta) return; tinta = setInterval(() => { const b = document.querySelectorAll('.en-wal'); for (const e of b) e.style.setProperty('--p', prog() + '%'); if (est && resta() === 0 && !libre()) api.cargar(); }, 1000); };
+  const libre = () => !!(est && est.pase_hasta && new Date(est.pase_hasta) > new Date());
+  const api = {
+    get estado() { return est; },
+    icono: px => ICONO(px),
+    get activa() { return !!(est && est.activa); },
+    get ilimitada() { return libre(); },
+    // ¿se puede avisar de que no queda energía? (el servidor es quien manda; esto solo evita ir a la cola para nada)
+    sinEnergia() { return api.activa && !libre() && est.energia < 1 && resta() !== 0; },
+    async cargar() {
+      if (typeof CUENTA === 'undefined' || !CUENTA.activa || CUENTA.invitado) { est = null; return null; }
+      try { est = await CUENTA.rpc('pvp_energia', { p_juego: AJUSTES.id }); cuando = Date.now(); } catch (e) { est = null; }
+      tintero(); api.pinta(); api.aseguraTab(); if (typeof updateWallets === 'function') updateWallets(); return est;
+    },
+    // el servidor devuelve «sin_energia» al intentar entrar en la cola
+    esError(e) { return /sin_energia/.test(String((e && e.message) || e)); },
+    textoSin() { const r = resta(); return r == null ? tr('Te has quedado sin caos primordial') : tr('Sin caos primordial: el próximo llega en {t}', { t: reloj(r) }); },
+    // enTienda: es el medidor de la sección de la tienda, que lleva su propio reloj (el otro es el contador del juego, que se recuerda en `caja`)
+    pinta(el, enTienda) {
+      if (el && !enTienda) caja = el; const dest = enTienda ? el : caja; if (!dest) return;
+      if (!api.activa) { dest.hidden = true; dest.innerHTML = ''; return; }
+      dest.hidden = false;
+      const r = resta(), recarga = r == null ? '' : `<small>${tr('próximo en {t}', { t: reloj(r) })}</small>`;
+      dest.innerHTML = libre() ? `<span class="en-pill">${ICONO(20)} ${tr('CAOS PRIMORDIAL ILIMITADO')}</span><small>${tr('hasta el {f}', { f: hasta(est.pase_hasta) })}</small>`
+        : `<span class="en-pill${r == null ? '' : ' carga'}" style="--p:${prog()}%" title="${tr('CAOS PRIMORDIAL')}">${ICONO(20)} <b>${est.energia}/${est.max}</b> <small>${tr('CAOS PRIMORDIAL')}</small></span>${recarga}`;
+      clearInterval(enTienda ? tic2 : tic);
+      const t = setInterval(() => { if (!dest.isConnected) { clearInterval(t); return; } if (resta() === 0) { clearInterval(t); api.cargar(); } else api.pinta(dest, enTienda); }, 1000);
+      if (r != null && !libre()) { if (enTienda) tic2 = t; else tic = t; } else clearInterval(t);
+    },
+    // la SECCIÓN «Caos primordial» de la tienda (igual en todos los juegos): se pinta dentro de `caja`
+    async seccion(caja) {
+      await api.cargar();
+      if (!api.activa) { caja.innerHTML = `<p class="small-print">${tr('El caos primordial no está disponible ahora mismo.')}</p>`; return; }
+      const web = location.pathname.replace(/games\/[^/]*\/.*$/, '') + 'energia/?idioma=' + IDIOMA.actual;
+      caja.innerHTML = `<div class="pack gift en-sec"><div class="pk-ic">${ICONO(54)}</div><div><div class="pk-name ol">${tr('CAOS PRIMORDIAL')}</div>`
+        + `<div class="pk-note" id="en-sec-medidor"></div></div></div>`
+        + (libre() ? `<div class="pack gift"><div class="pk-ic">${ICONO(46)}</div><div><div class="pk-name ol">${tr('CAOS PRIMORDIAL ILIMITADO')}</div>`
+          + `<div class="pk-note">${tr('Juego online sin límite en todos los juegos de Fans Of.')} ${tr('Activa hasta el {f}.', { f: hasta(est.pase_hasta) })}</div></div></div>` : '')
+        + api.botonAnuncio() + `<p class="small-print">${tr('El caos primordial es la energía del juego online: no es el CAOS de las partidas. Cada partida online gasta 1.')} <a href="${web}" target="_blank" rel="noopener">${tr('Más información en la web')}</a></p>`;
+      api.pinta($('#en-sec-medidor'), true); api.enlazaAnuncio(caja);
+    },
+    // la pestaña «Caos primordial» de la tienda común (se añade cuando el servidor lo cobra)
+    aseguraTab() {
+      const t = document.querySelector('#scr-shop .tabs'); if (!t) return;
+      let b = t.querySelector('[data-st="caos"]');
+      if (api.activa && !b) { b = document.createElement('button'); b.className = 'tab ol'; b.dataset.st = 'caos'; b.setAttribute('aria-pressed', 'false'); b.textContent = tr('Caos primordial'); b.addEventListener('click', () => { shopTab = 'caos'; play('select'); buildShop(); }); t.append(b); }
+      else if (!api.activa && b) { b.remove(); if (shopTab === 'caos') shopTab = 'gold'; }
+    },
+    // vuelve a pintar la sección que se esté viendo (tras activar)
+    refresca() {
+      const m = $('#scr-energia'); if (m && !m.hidden) api.seccion($('#en-modal'));
+      else if (typeof shopTab !== 'undefined' && shopTab === 'caos' && typeof buildShop === 'function') buildShop();
+    },
+    // el botón del monedero (menú principal, tienda y PvP): [icono n/5]; lleva a la sección de la tienda
+    botonMonedero() {
+      if (!api.activa) return '';
+      return `<button class="wal en-wal${!libre() && est.energia < est.max ? ' carga' : ''}" style="--p:${prog()}%" data-wal="caos" aria-label="${tr('CAOS PRIMORDIAL')}: ${libre() ? tr('ilimitado') : est.energia + '/' + est.max}">${ICONO(20)}${libre() ? '∞' : est.energia + '/' + est.max}<i class="wal-plus ol">+</i></button>`;
+    },
+    // abre la tienda en la sección del caos primordial: la tienda común si el juego la tiene, y si no una ventana con la misma sección
+    abrirTienda() {
+      if (typeof openShop === 'function' && $('#scr-shop')) { openShop('caos'); return; }
+      let m = $('#scr-energia'); if (!m) { document.body.insertAdjacentHTML('beforeend', '<section id="scr-energia" class="screen modal" hidden><div class="modal-card"><h3 class="ol">' + tr('TIENDA') + '</h3><div id="en-modal" class="en-modal"></div><div class="row"><button class="btn-ghost ol" id="en-cerrar">' + tr('VALE') + '</button></div></div></section>'); m = $('#scr-energia'); $('#en-cerrar').onclick = () => { m.hidden = true; }; }
+      m.hidden = false; api.seccion($('#en-modal'));
+    },
+    // al intentar jugar online sin caos primordial: dice cuánto falta y, si hoy quedan, ofrece el anuncio que da +1. El pase gratis se quitó (ADR 106)
+    avisoSin() {
+      play('deny');
+      const web = location.pathname.replace(/games\/[^/]*\/.*$/, '') + 'energia/?idioma=' + IDIOMA.actual;
+      confirmBox(tr('CAOS PRIMORDIAL'), `<p><b>${api.textoSin()}</b></p>` + api.botonAnuncio()
+        + `<p>${tr('El caos primordial es la energía del juego online: no es el CAOS de las partidas. Cada partida online gasta 1.')}</p><small><a href="${web}" target="_blank" rel="noopener">${tr('Más información en la web')}</a></small>`,
+        '', null, tr('ESPERAR'));
+      api.enlazaAnuncio($('#cf-body'));
+    },
+  };
+  return api;
+})();
+// al entrar en la cuenta (y al arrancar) se pregunta la energía, para que la pestaña de la tienda y el medidor salgan sin pasar antes por el PvP
+hook('cuenta', () => { ENERGIA.cargar(); });
+
+;
+// Fans Of · la ETIQUETA «PROTOTIPO» dentro de cada juego (ADR 106): pequeña, de serie en el borde izquierdo, encima de la pestaña de comentarios, y solo
+// fuera de partida. En la alfa y en local se arrastra a cualquier borde (FLOTANTES, ADR 217). No se cierra ni avisa de nada: dice lo que es y, al tocarla, abre la ficha del juego en la biblioteca, que es donde se vota.
+// Es la misma en todos los juegos (core no sabe el tipo de cada uno ni lleva un `if` por juego). Tiene su propio estilo, como la pestaña de comentarios.
+'use strict';
+const ETIQUETA_PROTOTIPO = (() => {
+  // la ficha vive en la biblioteca, dos carpetas por encima del juego (también en /alfa/); en la app de Android, en la web de verdad
+  const enlace = (id, nativa) => (nativa ? 'https://fansof.games/' : '../../') + '#juego-' + encodeURIComponent(String(id || ''));
+  // dónde va (en px desde la izquierda) junto al escenario que empieza en `x`: si a su izquierda hay sitio, fuera, pegada a su marco
+  // (los juegos lo dibujan con hasta 16 px de borde), para no tapar nada del juego; si no (en el móvil), en el borde de la pantalla.
+  // La usa también la pestaña de comentarios (feedback.js), para ir las dos juntas (tarea #185)
+  const FUERA = 30 + 20;   // el ancho de la pestaña de comentarios, la más ancha, y el marco con un poco de aire
+  const borde = x => (x >= FUERA ? Math.round(x - FUERA) : 0);
+  if (typeof document === 'undefined') return { enlace, borde };
+  // lo de más hacia dentro en cada borde (lo que pide FLOTANTES): en los lados, fuera del marco del juego si hay sitio; arriba y abajo, nada
+  const fuera = b => {
+    const st = document.getElementById('stage'); if (!st || (b !== 'izq' && b !== 'der')) return 0;
+    const r = st.getBoundingClientRect();
+    return borde(b === 'izq' ? r.left : document.documentElement.clientWidth - r.right);
+  };
+  const css = document.createElement('style');
+  css.textContent = `
+  #fo-prototipo { position: fixed; left: 0; bottom: calc(30% + 54px); z-index: 39; width: 22px; padding: 7px 0; box-sizing: border-box; display: flex; justify-content: center; text-decoration: none;
+    border: 2px solid #20102c; border-left: 0; border-radius: 0 9px 9px 0; background: rgba(255, 203, 61, .9); color: #20102c; opacity: .8; font: 800 10px/1 "Baloo 2", system-ui, sans-serif; letter-spacing: .08em; }
+  #fo-prototipo:hover, #fo-prototipo:focus-visible { opacity: 1; }
+  #fo-prototipo[hidden] { display: none; }
+  #fo-prototipo span { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
+  #fo-prototipo[data-borde=der] { border-left: 2px solid #20102c; border-right: 0; border-radius: 9px 0 0 9px; }
+  #fo-prototipo[data-borde=arriba], #fo-prototipo[data-borde=abajo] { width: auto; padding: 0 7px; height: 22px; align-items: center; border: 2px solid #20102c; }
+  #fo-prototipo[data-borde=arriba] { border-top: 0; border-radius: 0 0 9px 9px; } #fo-prototipo[data-borde=abajo] { border-bottom: 0; border-radius: 9px 9px 0 0; }
+  #fo-prototipo[data-borde=arriba] span, #fo-prototipo[data-borde=abajo] span { writing-mode: horizontal-tb; transform: none; }`;
+  const a = document.createElement('a');
+  a.id = 'fo-prototipo'; a.target = '_blank'; a.rel = 'noopener'; a.hidden = true; a.innerHTML = '<span></span>';
+  let sitio = null;   // lo que devuelve FLOTANTES.movible (null fuera de la alfa y de local: va como siempre)
+  const pinta = () => {
+    a.hidden = !!(typeof enPartida === 'function' && enPartida());
+    a.firstChild.textContent = tr('PROTOTIPO'); a.title = tr('Esto es un prototipo: toca para votarlo en su ficha'); a.setAttribute('aria-label', a.title);
+    if (sitio) { sitio.coloca(); return; }   // el marco del juego puede haberse movido
+    const st = document.getElementById('stage'); a.style.left = borde(st ? st.getBoundingClientRect().left : 0) + 'px';
+  };
+  const iniciar = () => {
+    a.href = enlace(typeof AJUSTES !== 'undefined' ? AJUSTES.id : '', typeof NUCLEO !== 'undefined' && NUCLEO.nativa);
+    document.head.appendChild(css); document.body.append(a);
+    sitio = FLOTANTES.movible(a, { id: 'prototipo', borde: 'izq', a: 0.7, d: -97, hueco: 0, fuera }); pinta();   // de serie, justo encima de la pestaña de comentarios
+    window.addEventListener('resize', pinta); setInterval(pinta, 1500);
+  };
+  if (document.body) iniciar(); else window.addEventListener('DOMContentLoaded', iniciar);
+  return { enlace, borde, fuera };
+})();
+if (typeof module !== 'undefined') module.exports = ETIQUETA_PROTOTIPO;
+
+;
+// Fans Of · FEEDBACK · las REGLAS de los topes y de la oferta de beta tester (ADR 106), sin pantalla, red ni reloj: las usa feedback.js y se prueban solas.
+// También si el permiso de contacto va con el rol: alfa y beta lo aceptan al asumirlo (ADR 251).
+// Cualquiera manda feedback, con tope (500 caracteres y 3 envíos al día); quien tiene el rol beta es de confianza y no tiene topes, solo un aviso suave
+// cuando el texto se alarga. El servidor (servidor/127) es quien manda de verdad: cuenta los envíos y dice si hay solicitud; aquí solo se decide qué enseñar.
+'use strict';
+const FEEDBACK_REGLAS = (() => {
+  const TOPES = Object.freeze({ texto: 500, dia: 3 });           // sin rol beta
+  const BETA = Object.freeze({ texto: 5000, dia: null, suave: 1500 });   // con rol beta: sin tope de envíos; a partir de `suave` se pide brevedad
+  // los topes que aplican: { texto, dia (null = sin tope), suave (null = sin aviso) }
+  const topes = beta => (beta ? BETA : Object.freeze({ texto: TOPES.texto, dia: TOPES.dia, suave: null }));
+  // ¿toca el aviso suave de «cuanto más corto, antes lo leemos»? Solo a quien no tiene tope duro
+  const avisoLargo = (beta, largo) => { const t = topes(beta); return t.suave != null && largo > t.suave; };
+  // cuántos caracteres quedan (nunca negativo)
+  const quedan = (beta, largo) => Math.max(0, topes(beta).texto - largo);
+  // lo que el cliente sabe de la persona: { beta, solicitud ('pendiente' | 'aceptada' | 'rechazada' | null), enviadosHoy, topeDia }
+  // ¿se puede pedir ser beta tester? Quien ya lo es, o ya lo pidió (esté como esté la solicitud), no vuelve a ver el botón
+  const puedePedir = e => !!e && !e.beta && !e.solicitud;
+  // ¿se ofrece con ganas tras un envío? Al llegar al tope del día (el tercer mensaje): claramente es alguien activo
+  const ofreceBeta = e => puedePedir(e) && e.topeDia != null && e.enviadosHoy >= e.topeDia;
+  // el estado que sale de una respuesta del servidor (enviar_feedback_v2, pedir_beta); lo que no venga se queda como estaba
+  const trasRespuesta = (antes, r) => {
+    const e = Object.assign({ beta: false, solicitud: null, enviadosHoy: 0, topeDia: TOPES.dia }, antes);
+    if (!r || typeof r !== 'object') return e;
+    if (typeof r.beta === 'boolean') { e.beta = r.beta; if (r.beta) e.topeDia = null; }
+    if ('tope_dia' in r) e.topeDia = r.tope_dia == null ? null : Number(r.tope_dia);
+    if ('solicitud' in r) e.solicitud = r.solicitud || null;
+    if (Number.isFinite(r.enviados_hoy)) e.enviadosHoy = r.enviados_hoy;
+    return e;
+  };
+  // ¿el permiso de contacto va ya con el rol? Alfa y beta lo aceptaron al asumirlo (ADR 251); hace falta una cuenta con email para usarlo.
+  // `roles` es la lista de roles que se saben de la cuenta y `beta`, lo que dijo el servidor en el último envío
+  const contactoPorRol = (conEmail, roles, beta) => !!conEmail && (!!beta || (Array.isArray(roles) && (roles.includes('alfa') || roles.includes('beta'))));
+  return { topes, avisoLargo, quedan, puedePedir, ofreceBeta, trasRespuesta, contactoPorRol };
+})();
+if (typeof module !== 'undefined') module.exports = FEEDBACK_REGLAS;
+
+;
+// Fans Of · FEEDBACK en cualquier juego: una pestaña pequeña en el borde izquierdo (solo fuera de partida) que abre una ventana para mandarnos
+// una idea, un fallo o una opinión. Va con la versión del juego y, si el jugador marca la casilla, con permiso para escribirle por email.
+// Servidor: enviar_feedback (servidor/32-feedback.sql); se lee en /gestion. Sin la cuenta de core (CUENTA.activa) no sale: no hay a dónde mandarlo.
+// El permiso de contacto solo vale con una cuenta con email: un invitado no tiene correo, así que ahí la casilla pide entrar primero (window.pedirCuenta). Alfa y beta lo llevan ya con el rol (ADR 251): la casilla sale marcada y quieta.
+// Preguntas concretas (solo con «OPINIÓN»): las de core (lo que más te gusta, lo que te molesta), la del cambio reciente (sale sola de NEWS[0] de js/novedades.js,
+// con un botón para leer qué cambió) y las que añada el juego en AJUSTES.feedbackPreguntas = [{ id: 'mapa', texto: '¿Qué te parece el mapa?', opciones: ['Me gusta', 'Me da igual', 'No me gusta'] }]
+// (id estable en minúsculas; sin «opciones» es una respuesta corta escrita). Se guardan como jsonb {id: respuesta} (servidor/39-feedback-preguntas.sql).
+// Un juego puede quitarla con AJUSTES.sinFeedback = true. Tiene su propio estilo (no depende del CSS de cada juego).
+// Topes y beta tester (ADR 106): las reglas están en feedback-reglas.js (500 caracteres y 3 al día; con rol beta, sin tope y un aviso suave si se alarga).
+// Quien no es beta puede pedirlo desde aquí (pedir_beta, servidor/127), y al dejar el tercer comentario del día se le ofrece con ganas.
+'use strict';
+(() => {
+  if (typeof CUENTA === 'undefined' || !CUENTA.activa || (typeof AJUSTES !== 'undefined' && AJUSTES.sinFeedback)) return;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const TIPOS = [['idea', 'IDEA'], ['fallo', 'FALLO'], ['opinion', 'OPINIÓN']];
+  let tipo = 'opinion', enviando = false, estrellas = 0, resp = {};   // estrellas: la nota de 1 a 5 (obligatoria en «OPINIÓN»); resp: lo contestado con botones (lo escrito se lee de los campos)
+  const R = FEEDBACK_REGLAS;
+  let persona = R.trasRespuesta(null, null);   // lo que se sabe de quien escribe: { beta, solicitud, enviadosHoy, topeDia }; lo pone al día cada respuesta del servidor
+  const esBeta = () => persona.beta || persona.solicitud === 'aceptada' || !!(CUENTA.roles && CUENTA.roles.tiene('beta'));
+  const OPCIONES = ['Me gusta', 'Me da igual', 'No me gusta'];
+  const BASE = [{ id: 'gusta', texto: '¿Qué es lo que más te gusta?' }, { id: 'molesta', texto: '¿Qué es lo que más te molesta?' }];
+  const ultima = () => (typeof NEWS !== 'undefined' && NEWS && NEWS.length ? NEWS[0] : null);
+  // primero lo que cambió, luego las del juego y al final las de core
+  function preguntas() {
+    const n = ultima(), cambio = n ? [{ id: 'cambio-' + String(n.v).replace(/[^a-z0-9._-]/gi, '').toLowerCase(), texto: '¿Qué te parece lo nuevo de la versión {v}?', opciones: OPCIONES, cambio: n }] : [];
+    const propias = typeof AJUSTES !== 'undefined' && Array.isArray(AJUSTES.feedbackPreguntas) ? AJUSTES.feedbackPreguntas : [];
+    return cambio.concat(propias, BASE).filter(q => q && /^[a-z0-9._-]{1,40}$/.test(q.id)).slice(0, 6);
+  }
+  const titulo = q => tr(q.texto, { v: q.cambio ? q.cambio.v : '' });
+  const cambioHtml = n => (typeof newsHtml === 'function' ? newsHtml([n]) : '');
+
+  const css = document.createElement('style');
+  css.textContent = `
+  #fb-pestana { position: fixed; left: 0; bottom: 30%; z-index: 40; width: 30px; height: 46px; padding: 0; cursor: pointer; border: 3px solid #20102c; border-left: 0; border-radius: 0 12px 12px 0;
+    background: rgba(62, 35, 99, .88); color: #fff6ea; opacity: .72; display: flex; align-items: center; justify-content: center; }
+  #fb-pestana:hover, #fb-pestana:focus-visible { opacity: 1; }
+  #fb-pestana svg { width: 20px; height: 20px; display: block; }
+  #fb-pestana[data-borde=der] { border-left: 3px solid #20102c; border-right: 0; border-radius: 12px 0 0 12px; }
+  #fb-pestana[data-borde=arriba], #fb-pestana[data-borde=abajo] { width: 46px; height: 30px; border: 3px solid #20102c; }
+  #fb-pestana[data-borde=arriba] { border-top: 0; border-radius: 0 0 12px 12px; } #fb-pestana[data-borde=abajo] { border-bottom: 0; border-radius: 12px 12px 0 0; }
+  #fb-fondo { position: fixed; inset: 0; z-index: 90; background: rgba(12, 6, 20, .82); display: flex; align-items: center; justify-content: center; padding: 14px; box-sizing: border-box; touch-action: auto; user-select: text; -webkit-user-select: text; }
+  #fb-fondo[hidden] { display: none; }
+  #fb-caja { position: relative; width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; box-sizing: border-box; padding: 16px 16px 12px; text-align: left; color: #fff6ea; font-family: "Baloo 2", "Trebuchet MS", system-ui, sans-serif;
+    border: 4px solid #20102c; border-radius: 20px; background: linear-gradient(170deg, #3e2363 0%, #26143c 45%, #150b21 100%); box-shadow: 0 6px 0 #20102c; }
+  #fb-caja h3 { font-family: "Luckiest Guy", "Arial Black", Impact, sans-serif; font-weight: 400; font-size: 26px; color: #ffcb3d; margin: 0 38px 6px 0; text-shadow: 2px 2px 0 #20102c; }
+  #fb-caja p, #fb-caja label, #fb-caja small { font-size: 14px; font-weight: 700; line-height: 1.35; }
+  #fb-caja small { display: block; margin-top: 8px; font-size: 12px; font-weight: 600; color: #cdb9ea; }
+  #fb-caja small a { color: #cdb9ea; }
+  #fb-x { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 10px; border: 3px solid #20102c; background: #26143c; color: #fff6ea; font-size: 16px; cursor: pointer; }
+  #fb-tipos { display: flex; gap: 6px; margin: 8px 0; }
+  #fb-tipos button { flex: 1; cursor: pointer; font: 800 13px "Baloo 2", system-ui, sans-serif; padding: 7px 4px; border-radius: 10px; border: 3px solid #20102c; background: #26143c; color: #cdb9ea; }
+  #fb-tipos button[aria-pressed="true"] { background: linear-gradient(to bottom, #ffb347, #ff7a1a); color: #fff6ea; }
+  #fb-preguntas { margin: 6px 0 8px; } #fb-preguntas[hidden] { display: none; }
+  .fb-p { margin: 8px 0; } .fb-p label { display: block; margin-bottom: 4px; }
+  .fb-p input[type=text] { width: 100%; box-sizing: border-box; font: 600 15px "Baloo 2", system-ui, sans-serif; padding: 7px 10px; border-radius: 10px; border: 3px solid #20102c; background: #fff6ea; color: #26143c; }
+  .fb-estrellas { display: flex; gap: 2px; } .fb-estrellas button { background: none; border: 0; padding: 2px; cursor: pointer; line-height: 0; }
+  .fb-estrellas svg { width: 34px; height: 34px; } .fb-estrellas path { fill: #26143c; stroke: #20102c; stroke-width: 2.4; stroke-linejoin: round; } .fb-estrellas button[data-on] path { fill: #ffcb3d; }
+  .fb-ops { display: flex; gap: 6px; flex-wrap: wrap; }
+  .fb-ops button, .fb-nov { cursor: pointer; font: 800 13px "Baloo 2", system-ui, sans-serif; padding: 6px 10px; border-radius: 10px; border: 3px solid #20102c; background: #26143c; color: #cdb9ea; }
+  .fb-ops button[aria-pressed="true"] { background: linear-gradient(to bottom, #ffb347, #ff7a1a); color: #fff6ea; }
+  .fb-nov { margin-top: 6px; color: #fff6ea; } #fb-novedades { margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.07); font-size: 13px; max-height: 160px; overflow-y: auto; }
+  #fb-novedades h4 { margin: 6px 0 2px; font-size: 13px; color: #ffcb3d; } #fb-novedades ul { margin: 2px 0 4px 16px; padding: 0; }
+  #fb-texto { width: 100%; box-sizing: border-box; min-height: 110px; resize: vertical; font: 600 15px "Baloo 2", system-ui, sans-serif; padding: 9px 10px; border-radius: 10px; border: 3px solid #20102c; background: #fff6ea; color: #20102c; }
+  #fb-contacto { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.07); }
+  #fb-contacto input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: #ff7a1a; }
+  #fb-contacto button { margin-top: 6px; cursor: pointer; font: 800 13px "Baloo 2", system-ui, sans-serif; padding: 6px 12px; border-radius: 10px; border: 3px solid #20102c; background: #26143c; color: #fff6ea; }
+  #fb-enviar { margin-top: 12px; width: 100%; cursor: pointer; font-family: "Luckiest Guy", "Arial Black", Impact, sans-serif; font-size: 22px; padding: 10px 0 6px; border-radius: 14px; border: 3px solid #20102c; background: linear-gradient(to bottom, #ffb347, #ff7a1a); color: #fff6ea; box-shadow: 0 3px 0 #20102c; text-shadow: 2px 2px 0 #20102c; }
+  #fb-enviar:disabled { opacity: .55; cursor: default; }
+  #fb-ver { position: fixed; left: 0; z-index: 39; width: 30px; display: flex; justify-content: center; pointer-events: none; font: 700 10px/1 system-ui, sans-serif; color: rgba(255, 246, 234, .5); text-shadow: 0 1px 2px #20102c, 0 0 3px #20102c; }
+  #fb-ver[hidden] { display: none; }
+  #fb-ver span { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
+  #fb-cuenta { margin-top: 3px; text-align: right; min-height: 1em; }
+  #fb-beta { margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255,203,61,.1); font-size: 13px; font-weight: 700; line-height: 1.35; } #fb-beta:empty { display: none; }
+  #fb-beta button { display: block; margin-top: 6px; cursor: pointer; font: 800 13px "Baloo 2", system-ui, sans-serif; padding: 6px 12px; border-radius: 10px; border: 3px solid #20102c; background: linear-gradient(to bottom, #ffdf6b, #ffcb3d); color: #20102c; }
+  #fb-aviso { margin-top: 8px; font-size: 13px; font-weight: 800; color: #ffb347; min-height: 1em; }`;
+  document.head.appendChild(css);
+
+  const pestana = document.createElement('button');
+  pestana.id = 'fb-pestana'; pestana.type = 'button'; pestana.hidden = true;
+  pestana.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H11l-5 4v-4H4z" fill="#ffcb3d" stroke="#20102c" stroke-width="2.2" stroke-linejoin="round"/></svg>';
+  // la versión, sombreada, bajo la pestaña (y completa en el cuadro): la release «0.9.133»; la alfa «b12» (build) con su hash. Es la misma que se manda con el comentario.
+  const partes = String(NUCLEO.version || '0').split('-a'), alfaB = partes[1] ? partes[1].split('.') : null;
+  const verCorta = alfaB ? 'ALFA b' + alfaB[0] : partes[0];
+  const verLarga = () => tr('versión') + ' ' + partes[0] + (alfaB ? ' · ' + tr('copia de pruebas') + ' (alfa) · build ' + alfaB[0] + ' · ' + (alfaB[1] || '') : '');
+  const ver = document.createElement('div'); ver.id = 'fb-ver'; ver.hidden = true; ver.innerHTML = '<span></span>'; ver.firstChild.textContent = verCorta;
+  const fondo = document.createElement('div');
+  fondo.id = 'fb-fondo'; fondo.hidden = true;
+  fondo.innerHTML = '<div id="fb-caja" role="dialog" aria-modal="true" aria-labelledby="fb-titulo"><button type="button" id="fb-x" aria-label="X">✕</button><div id="fb-cuerpo"></div></div>';
+  let verCabe = true, sitio = null;   // la versión va bajo la pestaña solo en los lados · lo que devuelve FLOTANTES.movible (null: como siempre)
+  const mostrar = () => { pestana.hidden = !!(typeof enPartida === 'function' && enPartida()); ver.hidden = pestana.hidden || !verCabe; };
+  const ponerEtiqueta = () => { const t = tr('Enviar comentarios'); pestana.title = t + ' · ' + verLarga(); pestana.setAttribute('aria-label', t); };
+  const colocar = () => { if (sitio) { sitio.coloca(); return; } const st = document.getElementById('stage'); const x = ETIQUETA_PROTOTIPO.borde(st ? st.getBoundingClientRect().left : 0) + 'px'; pestana.style.left = ver.style.left = x; ver.style.bottom = 'calc(30% - ' + (verCorta.length * 6 + 6) + 'px)'; };
+  // en la alfa y en local la pestaña se arrastra a cualquier borde (FLOTANTES, ADR 217); de serie, donde siempre: borde izquierdo, su borde de abajo al 70 %
+  const conVersion = (borde, r) => { verCabe = borde === 'izq' || borde === 'der'; Object.assign(ver.style, { left: r.x + 'px', top: (r.y + r.alto + 2) + 'px', bottom: 'auto' }); mostrar(); };
+  function iniciar() {
+    document.body.append(pestana, ver, fondo); ponerEtiqueta(); mostrar();
+    sitio = FLOTANTES.movible(pestana, { id: 'comentarios', borde: 'izq', a: 0.7, d: -23, hueco: 0, fuera: ETIQUETA_PROTOTIPO.fuera, junto: ver, alColocar: conVersion });
+    colocar(); window.addEventListener('resize', colocar); setInterval(() => { mostrar(); colocar(); }, 1500);
+  }
+  const cerrar = () => { fondo.hidden = true; };
+  fondo.addEventListener('click', e => { if (e.target === fondo || e.target.id === 'fb-x') cerrar(); });
+  // las teclas escritas aquí no son del juego (atajos, pausa…): no salen de la ventana
+  for (const ev of ['keydown', 'keyup', 'keypress']) fondo.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'keydown' && e.key === 'Escape') cerrar(); });
+  const conEmail = () => !CUENTA.invitado && !!CUENTA.email;
+
+  function leerEscritas() { for (const q of preguntas()) { const i = document.getElementById('fb-q-' + q.id); if (i) resp[q.id] = i.value; } }
+  function preguntasHtml() {
+    const estrella = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.4l-5.9 3.3 1.3-6.6L2.5 9.5l6.6-.8z"/></svg>';
+    return `<div id="fb-preguntas"${tipo === 'opinion' ? '' : ' hidden'}><div class="fb-p"><label>${esc(tr('¿Qué nota le das al juego?'))}</label><div class="fb-estrellas" role="group" aria-label="${esc(tr('Nota de 1 a 5 estrellas'))}">`
+      + [1, 2, 3, 4, 5].map(n => `<button type="button" data-e="${n}"${n <= estrellas ? ' data-on' : ''} aria-label="${n}" aria-pressed="${n === estrellas}">${estrella}</button>`).join('') + '</div></div>' + preguntas().map(q => {
+      const campo = q.opciones ? `<div class="fb-ops">${q.opciones.map((o, i) => `<button type="button" data-q="${q.id}" data-o="${i}" aria-pressed="${resp[q.id] === o}">${esc(tr(o))}</button>`).join('')}</div>`
+        + (q.cambio ? `<button type="button" class="fb-nov" id="fb-ver-nov">${esc(tr('Ver qué ha cambiado'))}</button><div id="fb-novedades" hidden>${cambioHtml(q.cambio)}</div>` : '')
+        : `<input type="text" id="fb-q-${q.id}" maxlength="300" aria-label="${esc(titulo(q))}">`;
+      return `<div class="fb-p"><label>${esc(titulo(q))}</label>${campo}</div>`;
+    }).join('') + '</div>';
+  }
+  // alfa y beta aceptaron que les escribamos al asumir el rol (ADR 251): la casilla sale marcada y quieta, y lo dice
+  const porRol = () => R.contactoPorRol(conEmail(), ['alfa', 'beta'].filter(r => CUENTA.roles && CUENTA.roles.tiene(r)), persona.beta);
+  const contactoHtml = () => `<input type="checkbox" id="fb-check"${porRol() ? ' checked disabled' : conEmail() ? '' : ' disabled'}><div><label for="fb-check">`
+    + esc(porRol() ? tr('Como alfa o beta tester, aceptas que te escribamos por email sobre tus comentarios.') : tr('Podéis escribirme por email para preguntarme por este comentario, hablar del juego o pedirme opinión.')) + '</label>'
+    + (conEmail() ? `<small style="margin-top:2px">${esc(tr('Usaremos {e}.', { e: CUENTA.email }))}</small>`
+      : `<small style="margin-top:2px">${esc(tr('Para eso necesitamos tu email: entra con tu cuenta.'))}</small>${typeof pedirCuenta === 'function' ? `<button type="button" id="fb-entrar">${esc(tr('ENTRAR CON MI CUENTA'))}</button>` : ''}`) + '</div>';
+  function pintar(aviso) {
+    leerEscritas();
+    const c = document.getElementById('fb-cuerpo'), texto = (document.getElementById('fb-texto') || {}).value || '', marcado = !!(document.getElementById('fb-check') || {}).checked;
+    const base = location.pathname.replace(/games\/[^/]*\/.*$/, '').replace(/[^/]*$/, '');
+    c.innerHTML = `<h3 id="fb-titulo">${esc(tr('TU OPINIÓN'))}</h3><p>${esc(tr('Cuéntanos una idea, un fallo o lo que te parezca. Lo leemos nosotros.'))}</p>`
+      + `<div id="fb-tipos">${TIPOS.map(([k, n]) => `<button type="button" data-t="${k}" aria-pressed="${k === tipo}">${esc(tr(n))}</button>`).join('')}</div>`
+      + preguntasHtml()
+      + `<div class="fb-p"><label for="fb-texto">${esc(tr('Cuéntanos lo que quieras'))}</label><textarea id="fb-texto" maxlength="${R.topes(esBeta()).texto}" placeholder="${esc(tr('Escribe aquí'))}"></textarea><small id="fb-cuenta"></small></div>`
+      + `<div id="fb-contacto">${contactoHtml()}</div>`
+      + `<div id="fb-beta">${betaHtml()}</div><button type="button" id="fb-enviar">${esc(tr('ENVIAR'))}</button><div id="fb-aviso" role="status">${esc(aviso || '')}</div>`
+      + `<small style="opacity:.7">${esc(verLarga())}</small>`
+      + `<small>${porRol() ? '' : esc(tr('Tu email solo lo usamos si marcas la casilla.'))} <a href="${base}privacidad/?idioma=${typeof IDIOMA !== 'undefined' ? IDIOMA.actual : 'es'}" target="_blank" rel="noopener">${esc(tr('Privacidad'))}</a></small>`;
+    for (const q of preguntas()) { const i = document.getElementById('fb-q-' + q.id); if (i && resp[q.id]) i.value = resp[q.id]; }
+    document.getElementById('fb-texto').value = texto.slice(0, R.topes(esBeta()).texto); if (marcado && conEmail()) document.getElementById('fb-check').checked = true;
+    cuenta();
+  }
+  // bajo el texto: lo que queda cuando se acerca el tope y, a quien no tiene tope, el aviso suave de que se alarga
+  function cuenta() {
+    const t = document.getElementById('fb-texto'), c = document.getElementById('fb-cuenta'); if (!t || !c) return;
+    const beta = esBeta(), largo = t.value.length;
+    c.textContent = R.avisoLargo(beta, largo) ? tr('Cuanto más corto, antes lo leemos.') : !beta && R.quedan(beta, largo) <= 100 ? tr('Quedan {n} caracteres.', { n: R.quedan(beta, largo) }) : '';
+  }
+  // el recuadro de beta tester: quien lo es, lo sabe; quien lo ha pedido, que está pendiente; y el resto puede pedirlo
+  const botonBeta = () => `<button type="button" id="fb-pedir-beta">${esc(tr('QUIERO SER BETA TESTER'))}</button><small>${esc(tr('Al serlo, aceptas que te escribamos por email sobre tus comentarios.'))}</small>`;
+  function betaHtml() {
+    if (esBeta()) return esc(tr('Eres beta tester: mandas comentarios sin tope. ¡Gracias!'));
+    if (persona.solicitud === 'pendiente') return esc(tr('Tu solicitud de beta tester está pendiente: te avisaremos.'));
+    return R.puedePedir(persona) ? esc(tr('¿Quieres mandarnos más? Los beta tester no tienen tope de comentarios.')) + botonBeta() : '';
+  }
+  let pidiendo = false;   // mientras se pide ser beta no se repinta el recuadro (se llevaría el botón por delante)
+  // el recuadro y, con él, el tope del texto: saber que es beta cambia los dos
+  const pintaBeta = () => {
+    const b = document.getElementById('fb-beta'), t = document.getElementById('fb-texto'); if (!b || pidiendo) return;
+    b.innerHTML = betaHtml(); if (t) { t.maxLength = R.topes(esBeta()).texto; cuenta(); }
+    const k = document.getElementById('fb-contacto'); if (k && porRol()) k.innerHTML = contactoHtml();
+  };
+  // cómo va su solicitud (para no ofrecerla dos veces). Un invitado no tiene; un servidor anterior al SQL 127 no contesta y se queda como «sin pedir»
+  async function miraSolicitud() {
+    if (CUENTA.invitado) return;
+    try { persona = R.trasRespuesta(persona, { solicitud: await CUENTA.rpc('mi_solicitud_beta', {}) }); pintaBeta(); }
+    catch (e) { if (!/Could not find the function|PGRST202|HTTP 404/.test(String(e && e.message))) console.warn('feedback: no se sabe cómo va la solicitud de beta', e); }
+  }
+  async function pedirBeta(boton) {
+    if (!conEmail()) { cerrar(); if (typeof pedirCuenta === 'function') window.pedirCuenta('Entra con tu cuenta para pedir ser beta tester.'); return; }
+    const caja = boton.parentNode; boton.disabled = true; pidiendo = true;
+    const fallo = txt => { let d = caja.querySelector('[data-fallo]'); if (!d) { caja.insertAdjacentHTML('beforeend', '<div data-fallo></div>'); d = caja.querySelector('[data-fallo]'); } d.textContent = txt; };
+    try {
+      const r = await CUENTA.rpc('pedir_beta', {});
+      if (r && r.ok) { persona = R.trasRespuesta(persona, r); caja.textContent = r.beta ? tr('Eres beta tester: mandas comentarios sin tope. ¡Gracias!') : tr('¡Solicitud enviada! Te avisaremos cuando la miremos.'); pidiendo = false; return; }
+      fallo(r && r.motivo === 'cuenta' ? tr('Para pedirlo necesitas una cuenta con el correo confirmado.') : tr('No se ha podido enviar. Prueba otra vez.'));
+    } catch (e) { fallo(tr('No se ha podido enviar. Prueba otra vez.')); }
+    boton.disabled = false; pidiendo = false;
+  }
+  function abrir() { resp = {}; estrellas = 0; pintar(''); fondo.hidden = false; miraSolicitud(); setTimeout(() => { const t = document.getElementById('fb-texto'); if (t) t.focus(); }, 50); }
+  async function enviar() {
+    if (enviando) return;
+    const texto = document.getElementById('fb-texto').value.trim(), aviso = document.getElementById('fb-aviso');
+    leerEscritas();
+    const respuestas = {}, textos = {};   // solo cuentan si el jugador está en «OPINIÓN» (donde se ven las preguntas)
+    if (tipo === 'opinion') respuestas.estrellas = String(estrellas || '');
+    if (tipo === 'opinion') for (const q of preguntas()) { const v = String(resp[q.id] || '').trim(); if (v) { respuestas[q.id] = v.slice(0, 300); textos[q.id] = titulo(q) + ' ' + v; } }
+    if (tipo === 'opinion' && !estrellas) { aviso.textContent = tr('Pon una nota de 1 a 5 estrellas.'); return; }
+    if (!respuestas.estrellas) delete respuestas.estrellas; else textos.estrellas = tr('Nota') + ': ' + estrellas + '/5';
+    const hay = Object.keys(respuestas).length;
+    if (texto.length < 3 && !hay) { aviso.textContent = tr('Escribe algo primero.'); return; }
+    enviando = true; document.getElementById('fb-enviar').disabled = true; aviso.textContent = '';
+    const datos = { p_juego: AJUSTES.id, p_version: String(NUCLEO.version || ''), p_tipo: tipo, p_texto: texto.length < 3 ? '' : texto, p_contacto: !porRol() && !!document.getElementById('fb-check').checked && conEmail() };   // con el rol, el permiso lo pone el servidor (ADR 251)
+    try {
+      let r;
+      try { r = await CUENTA.rpc('enviar_feedback_v2', Object.assign({ p_respuestas: hay ? respuestas : null }, datos)); }
+      catch (e) {   // el servidor aún no tiene las preguntas: se manda como antes, con las respuestas dentro del texto
+        if (!/Could not find the function|PGRST202|HTTP 404/.test(String(e && e.message))) throw e;
+        r = await CUENTA.rpc('enviar_feedback', Object.assign(datos, { p_texto: (Object.values(textos).join('\n') + (datos.p_texto ? '\n' + datos.p_texto : '')).slice(0, 1000) }));
+      }
+      persona = R.trasRespuesta(persona, r);
+      if (r && r.ok) {
+        // al dejar el tercero del día se ofrece ser beta tester: claramente es alguien activo
+        const oferta = R.ofreceBeta(persona) ? `<div id="fb-beta">${esc(tr('Ya van {n} comentarios hoy: se nota que te importa. ¿Quieres ser beta tester? Los beta tester mandan comentarios sin tope.', { n: persona.enviadosHoy }))}${botonBeta()}</div>` : '';
+        document.getElementById('fb-cuerpo').innerHTML = `<h3 id="fb-titulo">${esc(tr('¡GRACIAS!'))}</h3><p>${esc(tr('Lo hemos recibido. Lo leeremos con cariño.'))}</p>${oferta}<button type="button" id="fb-enviar" data-ok>${esc(tr('CERRAR'))}</button>`;
+      } else { pintaBeta(); aviso.textContent = r && r.motivo === 'tope' ? tr('Hoy has mandado muchos comentarios. Vuelve mañana.') : tr('No se ha podido enviar. Prueba otra vez.'); document.getElementById('fb-enviar').disabled = false; }
+    } catch (e) { aviso.textContent = tr('No se ha podido enviar. Prueba otra vez.'); const b = document.getElementById('fb-enviar'); if (b) b.disabled = false; }
+    enviando = false;
+  }
+  fondo.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.t) { tipo = b.dataset.t; fondo.querySelectorAll('#fb-tipos button').forEach(x => x.setAttribute('aria-pressed', x === b)); const pq = document.getElementById('fb-preguntas'); if (pq) pq.hidden = tipo !== 'opinion'; }
+    else if (b.dataset.e) { estrellas = estrellas === +b.dataset.e ? 0 : +b.dataset.e; b.parentNode.querySelectorAll('button').forEach(x => { const on = +x.dataset.e <= estrellas; x.toggleAttribute('data-on', on); x.setAttribute('aria-pressed', +x.dataset.e === estrellas); }); }
+    else if (b.dataset.q) { const q = preguntas().find(x => x.id === b.dataset.q), o = q && q.opciones[+b.dataset.o]; if (o) { resp[q.id] = resp[q.id] === o ? '' : o; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', resp[q.id] === q.opciones[+x.dataset.o])); } }
+    else if (b.id === 'fb-ver-nov') { const n = document.getElementById('fb-novedades'); n.hidden = !n.hidden; }
+    else if (b.id === 'fb-enviar') { if (b.hasAttribute('data-ok')) cerrar(); else enviar(); }
+    else if (b.id === 'fb-pedir-beta') pedirBeta(b);
+    else if (b.id === 'fb-entrar') { cerrar(); window.pedirCuenta('Entra con tu cuenta para que podamos escribirte si hace falta.'); }
+  });
+  fondo.addEventListener('input', e => { if (e.target.id === 'fb-texto') cuenta(); });
+  pestana.onclick = abrir;
+  if (document.body) iniciar(); else window.addEventListener('DOMContentLoaded', iniciar);
+})();
+
+;
+// Fans Of · RENDIMIENTO: contador de fps en pantalla y envío anónimo de cómo va el juego (fps medio, caídas, aparato) al servidor.
+// Un juego lo activa con RENDIMIENTO.activar() al empezar la partida y RENDIMIENTO.parar() al acabar o salir (ahí se manda el resumen).
+// Datos solo técnicos y sin cuenta: nada de nombre, email ni identificador. Servidor: enviar_rendimiento (servidor/38-rendimiento.sql).
+// Cada resumen dice si iba con «Ahorro de batería» (extra.ahorro, ADR 218). Sin la cuenta de core (CUENTA.activa) o sin que el servidor tenga la función, no se manda nada y el juego sigue igual.
+'use strict';
+const RENDIMIENTO = (() => {
+  const CUBOS = [8, 12, 16.7, 20, 25, 33, 50, 100];   // ms por fotograma: 120, 83, 60, 50, 40, 30, 20 y 10 fps
+  const MIN_SEG = 8;                                   // una sesión más corta no vale
+  let raf = 0, ult = 0, ses = null, el = null, mostrar = false, vent = { t: 0, n: 0 }, fps = 0;
+  const ahorro = () => (typeof AHORRO !== 'undefined' && AHORRO.activo() ? 1 : 0);   // el modo con el que empieza cada resumen (ADR 218)
+  const nueva = () => ({ t0: performance.now(), frames: 0, suma: 0, peor: 0, hist: new Array(CUBOS.length + 1).fill(0), extra: {}, ahorro: ahorro() });
+  function tick(ahora) {
+    raf = requestAnimationFrame(tick);
+    const dt = ahora - ult; ult = ahora;
+    if (!ses || dt <= 0 || dt > 1000 || document.hidden) return;   // pausas y pestañas ocultas no cuentan
+    ses.frames++; ses.suma += dt; if (dt > ses.peor) ses.peor = dt;
+    let i = 0; while (i < CUBOS.length && dt > CUBOS[i]) i++; ses.hist[i]++;
+    vent.t += dt; vent.n++;
+    if (vent.t >= 500) { fps = Math.round(vent.n * 1000 / vent.t); vent.t = 0; vent.n = 0; pinta(); }
+  }
+  function pinta() {
+    if (!mostrar) { if (el) el.style.display = 'none'; return; }
+    if (!el) {   // no recibe toques; en la alfa y en local, FLOTANTES lo pone en su sitio y el panel DEV lo manda a otro borde (ADR 217)
+      el = document.createElement('div'); el.id = 'rend-fps'; el.style.cssText = 'position:fixed;left:50%;bottom:3px;transform:translateX(-50%);z-index:99999;font:800 12px "Baloo 2",monospace;padding:1px 7px;border-radius:8px;background:rgba(10,8,28,.7);pointer-events:none';
+      document.body.appendChild(el); FLOTANTES.movible(el, { id: 'fps', borde: 'abajo', a: 0.5, hueco: 3, arrastre: false });
+    }
+    el.style.display = ''; el.textContent = fps + ' fps'; el.style.color = fps >= 50 ? '#7dff9b' : fps >= 30 ? '#ffd93d' : '#ff6b6b';
+  }
+  function resumen() {
+    if (!ses || ses.frames < 60 || (performance.now() - ses.t0) / 1000 < MIN_SEG) return null;
+    // el 1 % peor: el fotograma por debajo del cual está el 99 % (cota superior del cubo)
+    let acum = 0, i = 0; const corte = ses.frames * 0.99; while (i < ses.hist.length - 1 && acum + ses.hist[i] < corte) { acum += ses.hist[i]; i++; }
+    const ms = i < CUBOS.length ? CUBOS[i] : Math.max(100, ses.peor), r2 = x => Math.round(x * 100) / 100;
+    return {
+      juego: (typeof AJUSTES !== 'undefined' && AJUSTES.id) || 'desconocido', version: String(NUCLEO.version || '').slice(0, 24), alfa: !!NUCLEO.alfa,
+      plataforma: /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 'movil' : 'pc',
+      ancho: innerWidth, alto: innerHeight, dpr: r2(devicePixelRatio || 1), nucleos: navigator.hardwareConcurrency || null, memoria: navigator.deviceMemory || null,
+      fps_medio: r2(ses.frames * 1000 / ses.suma), fps_p1: r2(1000 / ms), fps_min: r2(1000 / ses.peor), frames: ses.frames, segundos: Math.round(ses.suma / 1000), hist: ses.hist, extra: Object.assign({}, ses.extra, { ahorro: ses.ahorro }, window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() ? { app: 1 } : {})   // app: viene de la app de Android
+    };
+  }
+  async function manda(r) {
+    if (!r || typeof CUENTA === 'undefined' || !CUENTA.activa || (typeof DATOS !== 'undefined' && !DATOS.activo())) return;   // el jugador puede apagarlo en Opciones (datos-partida.js)
+    try { await CUENTA.rpc('enviar_rendimiento', { p_datos: r }); } catch (e) { /* sin la función en el servidor: no pasa nada */ }
+  }
+  function activar(op) {
+    mostrar = !op || op.mostrar !== false; ses = nueva(); vent = { t: 0, n: 0 };
+    if (!raf) { ult = performance.now(); raf = requestAnimationFrame(tick); }
+    pinta();
+  }
+  function parar() {
+    const r = resumen(); ses = null; if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    if (el) el.style.display = 'none';
+    manda(r);
+  }
+  // datos del juego que ayudan a leer los fps (el máximo que alcanza cada uno): RENDIMIENTO.dato('enemigos', 120)
+  function dato(clave, valor) { if (ses && typeof valor === 'number' && isFinite(valor) && (ses.extra[clave] == null || valor > ses.extra[clave])) ses.extra[clave] = Math.round(valor); }
+  if (typeof hook === 'function') hook('ahorro', () => { if (ses) { const r = resumen(); ses = nueva(); manda(r); } });   // con «Ahorro de batería» (ADR 218) cada resumen va entero de un modo: al cambiarlo se manda el de antes
+  document.addEventListener('visibilitychange', () => { if (document.hidden && ses) { manda(resumen()); ses = nueva(); } });   // al cerrar o cambiar de pestaña se manda lo que haya
+  return { activar, parar, dato, contador: v => { mostrar = !!v; pinta(); }, get fps() { return fps; } };
+})();
+
+;
+// Fans Of · PRESENCIA: un pulso ANÓNIMO cada minuto mientras alguien juega, para contar cuánta gente hay conectada, cuánta jugó cada día y cuánta vuelve (/gestion → Métricas).
+// Manda { juego, versión, plataforma, alfa } y nada más: ni nombre, ni email, ni id de cuenta. El servidor lo guarda con una huella que cambia cada día y solo deja totales (servidor/111-presencia.sql, ADR 040).
+// Solo manda si TODO esto es cierto: el flag `presencia` está abierto (primero en la alfa), el jugador no ha apagado «Datos de partida anónimos» (DATOS.activo()), hay cuenta (CUENTA.activa),
+// la pestaña se ve, el juego dice quién es (AJUSTES.id) y el navegador no es automático (navigator.webdriver: los tests y bots no cuentan como jugadores). Arranca sola al cargar el juego: un juego nuevo no tiene que hacer nada. Si el servidor falla, espera 5 minutos y sigue sin molestar.
+// PRESENCIA.crear(deps) es la lógica sin DOM ni red (para los tests); el final de este archivo la conecta con la página.
+'use strict';
+const PRESENCIA = (() => {
+  const CADA = 60000, PRIMERO = 5000, CALLADO = 300000;
+  function crear(d) {   // d: { ahora(), visible(), automatizado(), permitido(), datos() → { juego, version, plataforma, alfa } | null, rpc(nombre, args) }
+    let ultimo = 0, callado = 0;
+    async function pulso() {
+      const ahora = d.ahora();
+      if (!d.visible() || d.automatizado() || ahora < callado || ahora - ultimo < CADA - 1000 || !d.permitido()) return false;
+      const x = d.datos(); if (!x || !x.juego) return false;
+      ultimo = ahora;
+      try { await d.rpc('enviar_presencia', { p_juego: x.juego, p_version: x.version, p_plataforma: x.plataforma, p_alfa: x.alfa }); return true; }
+      catch (e) { callado = ahora + CALLADO; return false; }   // sin la función en el servidor o sin red: se calla un rato, el juego no se entera
+    }
+    return { pulso };
+  }
+  return { crear, CADA, PRIMERO };
+})();
+
+if (typeof document !== 'undefined' && typeof NUCLEO !== 'undefined') {
+  (() => {
+    const p = PRESENCIA.crear({
+      ahora: () => Date.now(),
+      visible: () => !document.hidden,
+      automatizado: () => !!navigator.webdriver,
+      permitido: () => typeof CUENTA !== 'undefined' && CUENTA.activa && (typeof DATOS === 'undefined' || DATOS.activo()) && NUCLEO.flag('presencia', 'Pulso anónimo cada minuto para contar conectados, jugadores por día y retención', false),
+      datos: () => ({ juego: typeof AJUSTES !== 'undefined' ? AJUSTES.id : '', version: String(NUCLEO.version || '').slice(0, 24), alfa: !!NUCLEO.alfa, plataforma: /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 'movil' : 'pc' }),
+      rpc: (n, a) => CUENTA.rpc(n, a),
+    });
+    setTimeout(p.pulso, PRESENCIA.PRIMERO); setInterval(p.pulso, PRESENCIA.CADA);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) p.pulso(); });
+  })();
+}
+if (typeof module !== 'undefined') module.exports = PRESENCIA;
+
+;
+// Fans Of · ATRÁS: el botón atrás del móvil (o del navegador) le pregunta al juego qué hacer, en vez de sacarte de él (tarea 446, ADR 242).
+// Solo hace algo si el juego se engancha con hook('atras', fn): fn decide (cerrar una ventana, abrir la pausa, volver una pantalla o
+// preguntar si salir) y, si la persona quiere salir de verdad, el juego llama a ATRAS.sal(). Un juego que no se engancha sigue igual que antes.
+// Con una ventana común de core abierta (la confirmación, la pregunta para adultos, los comentarios) atrás no hace nada: no se acepta nada por ti.
+// En el navegador: tras un toque se pone una entrada de más en el historial (sin un toque, el navegador se la salta); atrás la gasta, se
+// avisa al juego y se vuelve a poner. En la app de Android: se escucha el backButton de Capacitor desde que carga, y salir cierra la app.
+// ATRAS.crear(d) es la lógica sin página (para los tests); el final de este archivo la conecta con la página.
+'use strict';
+const ATRAS = (() => {
+  const MARCA = 'fansof-atras';
+  // d: { hay() → ¿hay juego enganchado?, avisa() → se lo dice al juego, comun() → ¿ventana común de core abierta?, nativa() → ¿app de Android?,
+  //      escuchaApp(fn) → backButton, ponEntrada(marca), largo() → entradas del historial, retrocede(n), cierraApp(), irA(url), raiz() → portada de la web }
+  function crear(d) {
+    let armado = false, saliendo = false;
+    const pide = () => { if (!saliendo && !d.comun()) d.avisa(); };
+    // armar: en la app, en cuanto carga; en el navegador, con un toque (sin él, el navegador se salta la entrada nueva al ir atrás)
+    function arma() {
+      if (armado || !d.hay()) return false;
+      armado = true;
+      if (d.nativa()) d.escuchaApp(pide);
+      else d.ponEntrada(MARCA);
+      return true;
+    }
+    // atrás en el navegador ya gastó nuestra entrada: se repone, para el siguiente atrás, y se le dice al juego
+    function alVolver() {
+      if (!armado || saliendo || d.nativa()) return false;
+      d.ponEntrada(MARCA);
+      pide();
+      return true;
+    }
+    // salir del juego de verdad: la app se cierra; en el navegador, a la página de antes de entrar o, si no la hay, a la portada de la web
+    function sal() {
+      if (saliendo) return;
+      saliendo = true;
+      if (d.nativa()) { d.cierraApp(); return; }
+      const pasos = armado ? 2 : 1;
+      if (d.largo() > pasos) d.retrocede(pasos); else d.irA(d.raiz());
+    }
+    // la página vuelve de la caché del navegador (adelante tras salir): todo como al cargar, y el siguiente toque la arma de nuevo
+    function vuelve() { saliendo = false; if (!d.nativa()) armado = false; }
+    return { arma, alVolver, sal, vuelve, armado: () => armado };
+  }
+  // la portada de la web (o de la alfa) para una dirección de un juego: lo que va antes de /games/
+  const raizDe = ruta => { const i = ruta.indexOf('/games/'); return i < 0 ? '/' : ruta.slice(0, i + 1); };
+  return { crear, raizDe, MARCA };
+})();
+
+if (typeof document !== 'undefined' && typeof window !== 'undefined') {
+  (() => {
+    const app = () => { const C = window.Capacitor; return C && typeof C.isNativePlatform === 'function' && C.isNativePlatform() ? C.Plugins && C.Plugins.App : null; };
+    const a = ATRAS.crear({
+      hay: () => typeof HOOKS !== 'undefined' && !!(HOOKS.atras && HOOKS.atras.length),
+      avisa: () => fire('atras'),
+      comun: () => !!document.querySelector('.screen.modal:not([hidden]), #fb-fondo:not([hidden])'),
+      nativa: () => !!app(),
+      escuchaApp: fn => app().addListener('backButton', fn),
+      ponEntrada: marca => history.pushState({ [marca]: true }, ''),
+      largo: () => history.length,
+      retrocede: n => history.go(-n),
+      cierraApp: () => app().exitApp(),
+      irA: url => location.assign(url),
+      raiz: () => ATRAS.raizDe(location.pathname),
+    });
+    // pointerup y keydown cuentan como gesto también con el dedo (pointerdown solo con ratón)
+    for (const ev of ['pointerup', 'keydown']) window.addEventListener(ev, a.arma, true);
+    window.addEventListener('load', () => { if (app()) a.arma(); });
+    window.addEventListener('popstate', a.alVolver);
+    window.addEventListener('pageshow', e => { if (e.persisted) a.vuelve(); });
+    ATRAS.sal = a.sal;
+  })();
+}
+if (typeof module !== 'undefined') module.exports = ATRAS;
+
+;
+// Fans Of · CAJA NEGRA: la lista de lo que ha pasado justo antes (pantallas, toques, habilidades, errores), en TODOS los juegos.
+// Es una lista circular en memoria (los últimos 100 sucesos). Aquí no se envía nada: la leen el botón «!» de los admins (reporte-prueba.js)
+// y, más adelante, el envío automático ante un error. Por eso nada de aquí puede ser personal: solo entra lo que cumple una lista de permitidos.
+// Está tras el flag 'caja-negra' (cerrado en la web, abierto en desarrollo); cerrado, apuntar un suceso no hace nada.
+//
+// Para los juegos:   CAJA.suceso('habilidad', { id: 'dron', objetivo: 3 })
+//   · el tipo y las claves: minúsculas, números y _ (hasta 16 letras); como mucho 8 claves
+//   · los valores: números, true/false o ids cortos (letras, números y _ . : / -). Un texto con espacios o más largo se descarta entero.
+//   Nunca nombres, textos escritos por el jugador ni ids de otros jugadores: solo ids de catálogo, pantallas y números.
+// Core apunta solo los toques en botones (su id, nunca su texto) y los errores de errores.js.
+'use strict';
+const CAJA = (() => {
+  const MAX = 100, MAX_CLAVES = 8;
+  const CLAVE_VALIDA = /^[a-z][a-z0-9_]{0,15}$/, VALOR_VALIDO = /^[A-Za-z0-9_.:\/-]{1,40}$/;
+  const anillo = [], inicio = performance.now();
+
+  const activa = () => typeof NUCLEO !== 'undefined' && typeof NUCLEO.flag === 'function' && NUCLEO.flag('caja-negra', 'Caja negra: lista de los últimos sucesos del juego, para los reportes', false);
+
+  // deja pasar solo lo permitido: lo demás se tira (mejor perder un dato que colar uno personal)
+  function limpia(datos) {
+    const fuera = {};
+    if (!datos || typeof datos !== 'object') return fuera;
+    let n = 0;
+    for (const k of Object.keys(datos)) {
+      if (n >= MAX_CLAVES) break;
+      const v = datos[k];
+      if (!CLAVE_VALIDA.test(k)) continue;
+      if (typeof v === 'number' && isFinite(v)) fuera[k] = Math.round(v * 100) / 100;
+      else if (typeof v === 'boolean') fuera[k] = v;
+      else if (typeof v === 'string' && VALOR_VALIDO.test(v)) fuera[k] = v;
+      else continue;
+      n++;
+    }
+    return fuera;
+  }
+
+  function suceso(tipo, datos) {
+    if (!CLAVE_VALIDA.test(String(tipo)) || !activa()) return;
+    anillo.push({ t: Math.round((performance.now() - inicio) / 100) / 10, k: tipo, d: limpia(datos) });
+    if (anillo.length > MAX) anillo.shift();
+  }
+
+  // los toques en botones los apunta core sin ayuda del juego: solo el id del botón, nunca su texto ni lo que se escriba en un campo
+  if (typeof document !== 'undefined') {
+    document.addEventListener('click', ev => {
+      const b = ev.target && ev.target.closest && ev.target.closest('button,[role="button"],a,input[type="button"],input[type="checkbox"]');
+      const id = b && (b.dataset.id || b.id);
+      if (id && VALOR_VALIDO.test(id)) suceso('toque', { id });
+    }, true);
+  }
+
+  return { suceso, limpia, sucesos: () => anillo.map(s => Object.assign({}, s)), vaciar: () => { anillo.length = 0; } };
+})();
+
+;
+// Fans Of · CAPTURA DE PANTALLA: una foto de lo que ve el jugador, literal: el lienzo del juego y todo lo que va encima (ventanas, botones,
+// la pantalla de victoria, los iconos del camino…). Antes el reporte solo copiaba el lienzo y se perdía lo demás (reporte 29 de Pop, tarea #233).
+// Dibuja la página entera con modern-screenshot (core/js/vendor/, MIT), que se pide solo la primera vez que hace falta: no pesa a nadie que no
+// reporte. Si la librería no llega o falla, se queda en la foto del lienzo más grande, como antes. ADR 174.
+//   CAPTURA_PANTALLA.foto({ lado: 1280, excluir: ['rp-boton'] }) → Promise<'data:image/jpeg;base64,…' | null>
+'use strict';
+const CAPTURA_PANTALLA = (() => {
+  const LADO = 1280, CALIDAD = 0.6, MAXIMO = 390000;   // el servidor no guarda capturas de más de 400 000 letras (servidor/98-reportes-prueba.sql)
+  const yo = typeof document !== 'undefined' ? document.currentScript : null;
+  // la librería, junto a core/js/: con su huella o su ?v= (NUCLEO.ruta, ADR 276) y, sin core, con el mismo ?v= que este archivo
+  const SUELTA = typeof NUCLEO !== 'undefined' && NUCLEO.core ? NUCLEO.core + 'js/vendor/modern-screenshot.js'   // dentro de un paquete currentScript engaña (ADR 276)
+    : yo && yo.src ? new URL('../vendor/modern-screenshot.js', yo.src).href : null;
+  const LIBRERIA = !SUELTA ? null : typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(SUELTA) : SUELTA + (yo && yo.src ? new URL(yo.src).search : '');
+  let pedida = null;
+
+  // a qué escala sale la foto: el lado más largo, como mucho `lado` píxeles (nunca se agranda)
+  function escala(ancho, alto, lado = LADO) {
+    const mayor = Math.max(ancho, alto);
+    return mayor > 0 ? Math.min(1, lado / mayor) : 1;
+  }
+  // qué nodos entran en la foto: todos menos los de la lista de ids (el propio botón «!», la ventana del reporte)
+  const entra = excluir => nodo => !(nodo && nodo.id && excluir.includes(nodo.id));
+
+  function libreria() {
+    if (window.modernScreenshot) return Promise.resolve(window.modernScreenshot);
+    if (!LIBRERIA) return Promise.reject(new Error('sin ruta a la librería de captura'));
+    if (!pedida) {
+      pedida = new Promise((bien, mal) => {
+        const s = document.createElement('script'); s.src = LIBRERIA;
+        s.onload = () => { if (window.modernScreenshot) bien(window.modernScreenshot); else { pedida = null; mal(new Error('la librería de captura no ha arrancado')); } };
+        s.onerror = () => { pedida = null; mal(new Error('No se ha podido cargar ' + LIBRERIA)); };
+        document.head.appendChild(s);
+      });
+    }
+    return pedida;
+  }
+
+  // la foto del lienzo más grande (lo de antes: lo que queda si no se puede dibujar la página)
+  function lienzo(lado = LADO) {
+    const lienzos = [...document.querySelectorAll('canvas')].filter(c => c.width > 0 && c.height > 0);
+    if (!lienzos.length) return null;
+    const mayor = lienzos.reduce((a, b) => (a.width * a.height >= b.width * b.height ? a : b));
+    const k = escala(mayor.width, mayor.height, lado), c = document.createElement('canvas');
+    c.width = Math.round(mayor.width * k); c.height = Math.round(mayor.height * k);
+    c.getContext('2d').drawImage(mayor, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', CALIDAD);
+  }
+
+  // la página tal y como se ve ahora (el trozo de la ventana, no lo que queda fuera); si pesa demasiado, otra vez más pequeña
+  async function pagina(excluir, lado) {
+    const ms = await libreria();
+    const ancho = window.innerWidth, alto = window.innerHeight, fondo = getComputedStyle(document.body).backgroundColor;
+    for (let l = lado; l >= 480; l = Math.round(l * 0.75)) {
+      const foto = await ms.domToJpeg(document.documentElement, { width: ancho, height: alto, scale: escala(ancho, alto, l), quality: CALIDAD,
+        backgroundColor: fondo, filter: entra(excluir), timeout: 8000,
+        features: { restoreScrollPosition: true } });   // cada ventana con su desplazamiento, no arriba del todo (tarea #347; viene apagado)
+      if (foto && foto.length <= MAXIMO) return foto;
+    }
+    return null;
+  }
+
+  async function foto({ lado = LADO, excluir = [] } = {}) {
+    try {
+      const f = await pagina(excluir, lado);
+      if (f) return f;
+    } catch (e) {
+      console.error('Captura de la página: ' + (e && e.message));   // no es un fallo del juego: se sigue con la foto del lienzo
+    }
+    try { return lienzo(lado); } catch (e) { console.error('Captura del lienzo: ' + (e && e.message)); return null; }
+  }
+
+  return { foto, escala, entra };
+})();
+
+;
+// Fans Of · REPORTE DE PRUEBA: un botón «!» para mandarnos una situación mientras se juega, en CUALQUIER juego.
+//
+// Quién lo ve: solo las cuentas con el rol «admin» (tabla roles), en todos los juegos y en cualquier copia (release, alfa o desarrollo).
+// El servidor lo vuelve a comprobar al recibir el reporte (servidor/102-reportes-prueba-solo-admin.sql).
+// Qué manda: la nota del probador, una captura pequeña, los últimos 60 s de recorrido (una muestra por segundo) y lo que el juego
+// quiera contar (dónde está, qué pasa…), más el aparato (pantalla, núcleos, gráfica). Va con su cuenta; no es telemetría, pero
+// igualmente solo sale si tiene encendido «Datos de partida anónimos» (DATOS.activo()).
+// Servidor: enviar_reporte_prueba (servidor/98-reportes-prueba.sql). Se lee y se comenta en /gestion → <juego> → Reportes de prueba.
+//
+// Para los juegos (todo opcional; sin nada, el botón sale solo y manda la captura de la página entera, lo que ve el jugador, y fps):
+//   REPORTE.activar({ datos: () => ({ x, z, zona… }), captura: () => 'data:image/jpeg;base64,…' | null | Promise })
+//   REPORTE.traza({ … }) una vez por segundo, con lo que interese seguir (si no, se apuntan los fps).
+//   REPORTE.suceso('habilidad', { id: 'dron' }) apunta lo que ha pasado, en orden (los últimos 100; ver caja-negra.js): viaja en datos.sucesos.
+'use strict';
+const REPORTE = (() => {
+  const tr_ = typeof tr === 'function' ? tr : s => s;
+  const MUESTRAS = 60;
+
+  let juego = {};            // lo que aporta el juego: { datos, captura }
+  let boton = null, ventana = null;
+  const trazaJuego = [], trazaFps = [];
+
+  // --- cuándo y dónde
+  const hayCuenta = () => typeof CUENTA !== 'undefined' && CUENTA.activa;
+  const datosPermitidos = () => typeof DATOS === 'undefined' || DATOS.activo();
+  function plataforma() {
+    if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) return 'app';
+    return /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 'movil' : 'pc';
+  }
+  const idJuego = () => (typeof AJUSTES !== 'undefined' && AJUSTES.id) || location.pathname.split('/').filter(Boolean).pop() || 'desconocido';
+
+  // --- lo que se mide sin ayuda del juego
+  let gpuNombre;
+  function gpu() {   // qué gráfica usa el navegador (en un PC con integrada y dedicada, a veces la integrada)
+    if (gpuNombre !== undefined) return gpuNombre;
+    try {
+      const g = document.createElement('canvas').getContext('webgl'), ext = g && g.getExtension('WEBGL_debug_renderer_info');
+      gpuNombre = g ? String(ext ? g.getParameter(ext.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)).slice(0, 120) : null;
+    } catch (e) { gpuNombre = null; }
+    return gpuNombre;
+  }
+  function aparato() {
+    return { ua: navigator.userAgent.slice(0, 160), ancho: innerWidth, alto: innerHeight, dpr: devicePixelRatio || 1,
+      nucleos: navigator.hardwareConcurrency || null, memoria: navigator.deviceMemory || null, idioma: navigator.language, gpu: gpu() };
+  }
+  // fps por segundo, siempre (sirve a cualquier juego)
+  function midiendoFps() {
+    let fotos = 0, inicio = performance.now();
+    const paso = ahora => {
+      fotos++;
+      if (ahora - inicio >= 1000) {
+        guarda(trazaFps, { t: Math.round(ahora / 1000), fps: Math.round((fotos * 1000) / (ahora - inicio)) });
+        fotos = 0; inicio = ahora;
+      }
+      requestAnimationFrame(paso);
+    };
+    requestAnimationFrame(paso);
+  }
+  function guarda(lista, muestra) { lista.push(muestra); if (lista.length > MUESTRAS) lista.shift(); }
+  // la captura: lo que ve el jugador, la página entera (core/js/sistema/captura-pantalla.js); sin el botón «!» ni la ventana del reporte.
+  // Un juego con lienzo WebGL sin preserveDrawingBuffer (sale negro) pasa su propia captura.
+  async function captura() {
+    try {
+      if (juego.captura) return await juego.captura();
+      return typeof CAPTURA_PANTALLA !== 'undefined' ? await CAPTURA_PANTALLA.foto({ excluir: ['rp-boton', 'rp-fondo'] }) : null;
+    } catch (e) { console.error('Captura del reporte: ' + (e && e.message)); return null; }
+  }
+
+  // --- la ventana
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function aviso() {
+    if (!hayCuenta()) return tr_('Para reportar, inicia sesión.');
+    if (!datosPermitidos()) return tr_('Para reportar, activa «Datos de partida anónimos» en Opciones.');
+    return '';
+  }
+  let capturando = false;
+  async function abre() {
+    if (ventana || capturando) return;
+    capturando = true; if (boton) boton.textContent = '…';   // la foto tarda un momento: se hace antes de abrir la ventana, para que no salga en ella
+    const imagen = await captura();
+    capturando = false; if (boton) boton.textContent = '!';
+    if (ventana) return;
+    const bloqueo = aviso();
+    ventana = document.createElement('div'); ventana.id = 'rp-fondo';
+    ventana.innerHTML = `<div id="rp-caja" role="dialog">
+      <h3>${esc(tr_('Reportar una situación'))}</h3>
+      ${imagen ? `<img src="${imagen}" alt="">` : ''}
+      <textarea id="rp-texto" maxlength="1000" placeholder="${esc(tr_('Qué pasa aquí: qué esperabas y qué ves'))}"></textarea>
+      <small>${esc(tr_('Se manda con tu nota: dónde estás, cómo va el juego, los últimos 60 s de recorrido y la captura.'))}</small>
+      ${bloqueo ? `<div class="rp-aviso">${esc(bloqueo)}</div>` : ''}
+      <div class="rp-fila">
+        <button type="button" id="rp-no">${esc(tr_('Cancelar'))}</button>
+        <button type="button" id="rp-si" class="rp-ok" ${bloqueo ? 'disabled' : ''}>${esc(tr_('Enviar'))}</button>
+      </div></div>`;
+    document.body.appendChild(ventana);
+    for (const ev of ['keydown', 'keyup', 'keypress']) ventana.addEventListener(ev, e => e.stopPropagation());   // lo que se teclea no llega al juego
+    ventana.querySelector('#rp-no').onclick = cierra;
+    ventana.querySelector('#rp-si').onclick = () => envia(ventana.querySelector('#rp-texto').value, imagen);
+    // en pantallas táctiles no se enfoca solo: el teclado taparía media ventana antes de ver la captura
+    if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => { const t = ventana && ventana.querySelector('#rp-texto'); if (t) t.focus(); }, 50);
+  }
+  function cierra() { if (ventana) { ventana.remove(); ventana = null; } }
+  function cuerpo(texto, imagen) {
+    let datos = {};
+    try { datos = (juego.datos && juego.datos()) || {}; } catch (e) { datos = { error: String(e && e.message) }; }
+    datos.traza = (trazaJuego.length ? trazaJuego : trazaFps).slice(-MUESTRAS);
+    datos.aparato = aparato();
+    if (typeof CAJA !== 'undefined') datos.sucesos = CAJA.sucesos();
+    return { juego: idJuego(), version: String(NUCLEO.version || '').slice(0, 32), alfa: !!NUCLEO.alfa, plataforma: plataforma(),
+      nombre: null, texto: String(texto || '').trim() || '(sin nota)', datos, captura: imagen };
+  }
+  async function envia(texto, imagen) {
+    const b = ventana.querySelector('#rp-si'); b.disabled = true; b.textContent = '…';
+    let r;
+    try { r = await CUENTA.rpc('enviar_reporte_prueba', { p_datos: cuerpo(texto, imagen) }); } catch (e) { r = { ok: false, motivo: String(e && e.message) }; }
+    if (r && r.ok) { cierra(); avisoBreve(tr_('Reporte enviado. ¡Gracias!')); return; }
+    b.disabled = false; b.textContent = tr_('Enviar');
+    let m = ventana.querySelector('.rp-aviso');
+    if (!m) { m = document.createElement('div'); m.className = 'rp-aviso'; b.parentNode.before(m); }
+    m.textContent = tr_('No se ha podido enviar') + (r && r.motivo ? ' (' + r.motivo + ')' : '');
+  }
+  function avisoBreve(texto) {
+    const d = document.createElement('div'); d.className = 'rp-breve'; d.textContent = texto;
+    document.body.appendChild(d); setTimeout(() => d.remove(), 2200);
+  }
+  function estilo() {
+    if (document.getElementById('rp-estilo')) return;
+    const s = document.createElement('style'); s.id = 'rp-estilo';
+    s.textContent = `#rp-boton{position:fixed;left:8px;top:50%;transform:translateY(-50%);z-index:99990;width:38px;height:38px;border-radius:50%;border:3px solid #20102c;background:#ffcb3d;color:#20102c;font:800 22px/1 "Baloo 2",sans-serif;box-shadow:0 3px 0 #20102c;cursor:pointer;opacity:.85}
+#rp-boton:active{transform:translateY(calc(-50% + 2px));box-shadow:0 1px 0 #20102c}
+#rp-fondo{position:fixed;inset:0;z-index:99991;background:rgba(10,8,28,.6);display:grid;place-items:center;padding:16px;overflow:auto}
+#rp-caja{width:min(480px,100%);background:#fff6ea;color:#20102c;border:3px solid #20102c;border-radius:14px;box-shadow:0 5px 0 #20102c;padding:14px 16px;display:grid;gap:10px;font:600 15px "Baloo 2",sans-serif;box-sizing:border-box;max-height:calc(100dvh - 32px);overflow-y:auto}
+#rp-caja h3{margin:0;font-size:20px}#rp-caja textarea{width:100%;min-height:90px;box-sizing:border-box;border:2px solid #20102c;border-radius:8px;padding:8px;font:inherit;resize:vertical;background:#fff;color:#20102c}
+#rp-caja img{width:100%;max-height:34vh;object-fit:contain;background:#20102c;border-radius:8px;border:2px solid #20102c}#rp-caja .rp-fila{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+#rp-caja button{border:3px solid #20102c;border-radius:10px;padding:6px 14px;font:800 15px "Baloo 2",sans-serif;background:#cdb9ea;color:#20102c;box-shadow:0 3px 0 #20102c;cursor:pointer}
+#rp-caja button.rp-ok{background:#7ee04a}#rp-caja small{color:#5b5668}#rp-caja .rp-aviso{color:#b8202c}
+@media (orientation:landscape) and (max-height:520px){#rp-fondo{padding:8px}#rp-caja{width:min(760px,100%);max-height:calc(100dvh - 16px);grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start;padding:10px 12px;gap:8px}#rp-caja h3{grid-column:1/-1;font-size:17px}#rp-caja img{grid-column:1;grid-row:2/span 4;max-height:calc(100dvh - 90px);align-self:start}#rp-caja>:not(h3):not(img){grid-column:2}#rp-caja textarea{min-height:70px}}
+.rp-breve{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:99992;background:#7ee04a;color:#20102c;border:3px solid #20102c;border-radius:12px;padding:8px 16px;font:800 18px "Baloo 2",sans-serif;box-shadow:0 3px 0 #20102c}`;
+    document.head.appendChild(s);
+  }
+  // --- quién: se pregunta al servidor si la cuenta es admin al arrancar y cada vez que cambia la cuenta (entrar, salir)
+  let esAdmin = false, parado = false;
+  async function compruebaAdmin() {
+    let admin = false;
+    if (hayCuenta() && !CUENTA.invitado) { await CUENTA.roles.refrescar(['admin']); admin = CUENTA.roles.tiene('admin'); }   // sin red vale lo recordado; el servidor lo vuelve a comprobar al recibir
+    esAdmin = admin;
+    if (esAdmin) ponBoton(); else quitaBoton();
+  }
+
+  function ponBoton() {
+    if (boton || !esAdmin || parado) return;
+    estilo();
+    boton = document.createElement('button');
+    Object.assign(boton, { id: 'rp-boton', type: 'button', textContent: '!', title: tr_('Reportar una situación'), onclick: abre });
+    boton.setAttribute('aria-label', tr_('Reportar una situación'));
+    document.body.appendChild(boton);
+    FLOTANTES.movible(boton, { id: 'reportar', borde: 'izq', a: 0.5 });   // en la alfa y en local se arrastra a cualquier borde, como DEV (tarea #362, ADR 217)
+    midiendoFps();
+  }
+
+  // --- para los juegos
+  function activar(opciones) { juego = opciones || {}; parado = false; ponBoton(); }
+  function quitaBoton() { if (boton) { boton.remove(); boton = null; } cierra(); }
+  function parar() { parado = true; quitaBoton(); }
+  function traza(muestra) { guarda(trazaJuego, muestra); }
+
+  // sin que el juego haga nada, el botón sale solo (si la cuenta es admin) al terminar de cargar y al cambiar de cuenta
+  if (typeof hook === 'function') hook('cuenta', () => { compruebaAdmin(); });
+  if (typeof NUCLEO !== 'undefined') NUCLEO.alCargar(() => setTimeout(compruebaAdmin, 1500));
+
+  return { activar, parar, traza, suceso: (tipo, datos) => { if (typeof CAJA !== 'undefined') CAJA.suceso(tipo, datos); } };
+})();
+
+;
+// Fans Of · TELEMETRIA: manda el progreso ANÓNIMO de una partida (un UUID al azar por partida, sin cuenta ni nombre) para equilibrar los juegos con datos reales.
+// El juego lo configura una vez (TELEMETRIA.configurar({ rpc, flag, descripcion }); `flag` es opcional: sin él no se pregunta ninguno, para lo que ya es definitivo) y luego: nueva() al empezar una partida, estado(id, resumen) para lo que cambia
+// y evento(id, e) para cada cosa que pasa (una reunión, un café…); el servidor ve todo por id y los eventos repetidos se ignoran (servidor/68-decks-telemetria.sql, por ahora el de Decks).
+// Solo manda si TODO esto es cierto: el flag del juego (si lo tiene) está abierto, el jugador no ha apagado «Datos de partida anónimos» (DATOS.activo(), datos-partida.js) y hay cuenta (CUENTA.activa).
+// Si el jugador lo apaga, lo pendiente se borra sin mandarse. Los envíos van en lotes y lo que no sale (sin red) se guarda en el navegador y se reintenta; el servidor cerrado o con tope descarta.
+// Lo usan Decks, Jump y Pop (games/<juego>/js/telemetria.js o escondidos-datos.js); la forma de los datos es del juego, esto solo se ocupa de cuándo y cómo se manda.
+// Lo pendiente se guarda aparte por función del servidor ('fansof-tel:<rpc>', ADR 219): todos los juegos comparten origen web y, con una sola cola,
+// un juego mandaba a su función lo pendiente de otro (y el servidor lo rechazaba y se perdía).
+'use strict';
+const TELEMETRIA = (() => {
+  const VIEJA = 'fansof-tel', LOTE = 4, TOPE_PENDIENTE = 40, ESPERA = 20000;   // VIEJA: la cola común de antes del ADR 219
+  let cfg = null, clave = '', pend = {}, temporizador = 0, enviando = false, callado = 0;   // pend: id → { datos, eventos: [], fin }
+  const lee = () => { try { return JSON.parse(localStorage.getItem(clave) || '{}') || {}; } catch (e) { return {}; } };
+  const guarda = () => { if (!clave) return; try { if (Object.keys(pend).length) localStorage.setItem(clave, JSON.stringify(pend)); else localStorage.removeItem(clave); } catch (e) { /* sin almacenamiento */ } };
+  const activa = () => !!cfg && typeof CUENTA !== 'undefined' && CUENTA.activa && (typeof DATOS === 'undefined' || DATOS.activo()) && (!cfg.flag || NUCLEO.flag(cfg.flag, cfg.descripcion || 'Mandar datos anónimos de partida', false));
+  const uuid = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
+  const caja = id => pend[id] || (pend[id] = { datos: {}, eventos: [], fin: false });
+  function programa(ya) {
+    if (temporizador) clearTimeout(temporizador);
+    temporizador = setTimeout(() => { temporizador = 0; manda(); }, ya ? 0 : ESPERA);
+  }
+  async function manda() {
+    if (enviando || !cfg) return;
+    if (!activa()) { if (Object.keys(pend).length && (typeof DATOS !== 'undefined' && !DATOS.activo())) { pend = {}; guarda(); } return; }   // apagado por el jugador: se borra sin mandar
+    if (Date.now() < callado) return;
+    enviando = true;
+    try {
+      for (const id of Object.keys(pend)) {
+        const c = pend[id], lote = c.eventos.slice(0, 60);
+        if (!Object.keys(c.datos).length && !lote.length) { delete pend[id]; continue; }
+        const r = await CUENTA.rpc(cfg.rpc, { p_datos: Object.assign({ run: id }, c.datos, { eventos: lote }) });
+        if (r && r.ok === false && (r.motivo === 'cerrado' || r.motivo === 'tope')) { pend = {}; callado = Date.now() + 3600000; break; }   // el servidor no quiere más: se descarta y se espera
+        if (r && r.ok === false) { delete pend[id]; continue; }   // datos que el servidor no admite: no se reintentan
+        c.eventos = c.eventos.slice(lote.length);
+        if (!c.eventos.length && c.fin) delete pend[id];
+      }
+    } catch (e) { /* sin red o sin la función en el servidor: queda pendiente */ }
+    enviando = false; guarda();
+    if (Object.values(pend).some(c => c.eventos.length >= LOTE)) programa(true);
+  }
+  function recorta() { const ids = Object.keys(pend); while (ids.length > TOPE_PENDIENTE) delete pend[ids.shift()]; }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) manda(); });
+  return {
+    // la cola de este juego; la común de antes se tira (no se sabe de qué juego era cada partida y mandarla a otra función la perdía igual)
+    configurar: c => {
+      cfg = c; clave = 'fansof-tel:' + c.rpc; pend = lee();
+      try { localStorage.removeItem(VIEJA); } catch (e) { /* sin almacenamiento */ }
+      if (Object.keys(pend).length) programa(false);
+    },
+    nueva: () => uuid(),
+    // lo último que se sabe de la partida (se manda con el siguiente lote); fin = true cuando ya no habrá más
+    estado(id, datos, fin) {
+      if (!cfg || !id) return; const c = caja(id); Object.assign(c.datos, datos); if (fin) c.fin = true;
+      recorta(); guarda(); fin || c.eventos.length >= LOTE ? programa(true) : programa(false);
+    },
+    evento(id, e) { if (!cfg || !id) return; caja(id).eventos.push(e); recorta(); guarda(); },
+    get activa() { return activa(); },
+  };
+})();
+
+;
+// Fans Of · ERRORES: apunta en el servidor los fallos del código (error y promesa sin atender) y los errores que devuelve el servidor, para encontrarlos después.
+// Cada fallo distinto se manda UNA vez por sesión y como mucho 10 por sesión. Sin cuenta de core (CUENTA.activa) o sin que el servidor tenga la función, no hace nada.
+// Un invitado no deja nada que lo identifique; una cuenta vinculada sí (para buscar sus fallos en /gestion). Servidor: enviar_error y gestion_errores (servidor/51-errores.sql).
+// El servidor de verdad lo llama cuenta.js al fallar una función: ERRORES.servidor(nombre, e). Lo demás se engancha solo.
+'use strict';
+const ERRORES = (() => {
+  const TOPE = 10, vistos = new Set();
+  let enviados = 0;
+  const recorta = (t, n) => String(t == null ? '' : t).replace(/\s+/g, ' ').slice(0, n);
+  function registrar(tipo, donde, mensaje, codigo) {
+    if (typeof CAJA !== 'undefined') CAJA.suceso('error', { tipo, donde: recorta(donde, 40) });   // a la caja negra siempre, aunque luego no se envíe
+    if (enviados >= TOPE || typeof CUENTA === 'undefined' || !CUENTA.activa || donde === 'enviar_error') return;
+    if (typeof DATOS !== 'undefined' && !DATOS.activo()) return;   // el interruptor de «Datos de partida anónimos» manda: apagado, no sale nada
+    const msg = recorta(mensaje, 300), clave = tipo + '|' + donde + '|' + msg;
+    if (!msg || vistos.has(clave)) return;
+    vistos.add(clave); enviados++;
+    const d = {
+      juego: (typeof AJUSTES !== 'undefined' && AJUSTES.id) || 'desconocido', version: recorta(NUCLEO.version, 24), alfa: !!NUCLEO.alfa,
+      plataforma: /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 'movil' : 'pc', tipo, donde: recorta(donde, 120), codigo: recorta(codigo, 40), mensaje: msg
+    };
+    Promise.resolve().then(() => CUENTA.rpc('enviar_error', { p_datos: d })).catch(() => { /* sin la función o sin red: no pasa nada (enviar_error nunca se apunta a sí mismo) */ });
+  }
+  // un error de una función del servidor (HTTP 4xx/5xx con estado); los fallos de red (sin estado) no se apuntan: no llegarían
+  function servidor(nombre, e) { if (e && e.estado && e.estado !== 401) registrar('servidor', nombre, (e && e.message) || e, e.estado); }
+  window.addEventListener('error', ev => { if (ev && ev.message) registrar('js', ((ev.filename || '').split('/').slice(-2).join('/') || '?') + ':' + (ev.lineno || 0), ev.message); });
+  window.addEventListener('unhandledrejection', ev => { const r = ev && ev.reason; registrar('promesa', 'promesa', (r && r.message) || r); });
+  return { registrar, servidor };
+})();
+
+;
+// Fans Of · CORE · LOS JUEGOS DE LA PORTADA Y DEL ANUNCIO · cómo sale cada juego tras aplicar los cambios de /gestion → Juegos (tabla juego_portada) sobre el catálogo del repo (ADR 203). Regla pura: sin pantalla, almacenamiento, reloj, azar ni red.
+// Entrada: el catálogo (biblioteca/juegos.json: { id, estado: 'vivo'|'alfa'|'archivo', favorito }), las filas de juego_portada
+// ({ juego, plataforma: 'alfa'|'web', seccion, en_portada, en_anuncio }; null = lo del repo) y la plataforma que se pinta ('alfa' o 'web').
+//   seccion    → la de la fila o, si no trae, la del repo: 'archivo' si está archivado; si no, 'favoritos' si es favorito; si no, 'prototipos'.
+//   enPortada  → la fila (o sí); en la web, un juego solo de alfa nunca sale.
+//   enAnuncio  → la fila (o sí), pero solo si puedeAnuncio: el anuncio solo se enciende para un juego que se ve (Arkioner, 22-11-2026).
+//   motivo     → por qué no puede anunciarse, el primero que aplique en este orden: 'sin_publicar' (estado alfa, en cualquier plataforma),
+//                'fuera_de_portada' y 'archivo' (en el Archivo del panel o archivado en el repo: el anuncio solo elige los vivos del repo). null si puede.
+// Una fila con valores que no valen (sección o plataforma desconocida, algo que no es booleano) cuenta como null; la de un juego que no está en el catálogo se ignora.
+'use strict';
+const JUEGOS_PORTADA = (() => {
+  const SECCIONES = ['favoritos', 'prototipos', 'archivo'];
+  const PLATAFORMAS = ['alfa', 'web'];
+  const CAMPOS = ['seccion', 'en_portada', 'en_anuncio'];
+  const VACIA = Object.freeze({ seccion: null, en_portada: null, en_anuncio: null });
+
+  const bool = v => (typeof v === 'boolean' ? v : null);
+  // La fila con solo lo que vale; lo demás, null.
+  const limpia = fila => Object.freeze({
+    seccion: SECCIONES.includes(fila && fila.seccion) ? fila.seccion : null,
+    en_portada: bool(fila && fila.en_portada),
+    en_anuncio: bool(fila && fila.en_anuncio),
+  });
+  const conValor = fila => CAMPOS.some(c => fila[c] !== null);
+
+  // { idDelJuego: fila limpia } con las filas de esa plataforma; si un juego repite fila, gana la última.
+  const filasDe = (filas, plataforma) => {
+    const mapa = new Map();
+    for (const f of filas || []) {
+      if (f && f.plataforma === plataforma && PLATAFORMAS.includes(plataforma)) mapa.set(f.juego, limpia(f));
+    }
+    return mapa;
+  };
+
+  const seccionDelRepo = juego => {
+    if (juego.estado === 'archivo') return 'archivo';
+    return juego.favorito ? 'favoritos' : 'prototipos';
+  };
+
+  const motivoDe = (juego, seccion, enPortada) => {
+    if (juego.estado === 'alfa') return 'sin_publicar';
+    if (!enPortada) return 'fuera_de_portada';
+    if (seccion === 'archivo' || juego.estado === 'archivo') return 'archivo';   // el anuncio solo elige entre los vivos del repo (promo-juegos.js)
+    return null;
+  };
+
+  const ajusta = (juego, fila, plataforma) => {
+    const seccion = fila.seccion ?? seccionDelRepo(juego);
+    const enPortada = (fila.en_portada ?? true) && !(plataforma === 'web' && juego.estado === 'alfa');
+    const motivo = motivoDe(juego, seccion, enPortada);
+    const puedeAnuncio = motivo === null;
+    return Object.freeze({
+      id: juego.id, seccion, enPortada,
+      enAnuncio: puedeAnuncio && (fila.en_anuncio ?? true),
+      puedeAnuncio, motivo, cambiado: conValor(fila),
+    });
+  };
+
+  // Cómo sale cada juego del catálogo, en su orden. Lista y elementos congelados.
+  const aplica = (catalogo, filas, plataforma) => {
+    const mapa = filasDe(filas, plataforma);
+    return Object.freeze((catalogo || []).map(j => ajusta(j, mapa.get(j.id) || VACIA, plataforma)));
+  };
+
+  // Los ids que pueden salir en nuestro anuncio en esa plataforma.
+  const anunciables = (catalogo, filas, plataforma) => aplica(catalogo, filas, plataforma).filter(a => a.enAnuncio).map(a => a.id);
+
+  // ¿«Pasar a la web» cambiaría algo? Compara lo que vale de cada fila; sin fila = todo null.
+  const difiere = (filaAlfa, filaWeb) => {
+    const a = limpia(filaAlfa), w = limpia(filaWeb);
+    return CAMPOS.some(c => a[c] !== w[c]);
+  };
+
+  return Object.freeze({ aplica, anunciables, difiere });
+})();
+
+;
+// Fans Of · CORE · LOS CAMBIOS DE /gestion → Juegos (tabla juego_portada, ADR 203): las filas que la portada y nuestro anuncio aplican encima del catálogo del repo.
+// Adaptador: la tabla se pide una sola vez al cargar (por REST y sin sesión) y la última respuesta se guarda en el navegador, como los flags (flags.js).
+//   filas()       → las filas guardadas, al instante (sin esperar a la red); sin nada guardado, ninguna (= todo como en el repo).
+//   plataforma()  → 'alfa' en la copia de pruebas; si no, 'web' (la app de Android cuenta como web).
+//   alCambiar(fn) → fn() cuando llegan filas distintas de las guardadas; si no cambian, no avisa.
+// Sin red, con un error o con algo que no es la lista de filas se queda con lo guardado. ?sinflags (el comparador de partidas) no pide nada.
+// La regla de qué hace cada fila está en juegos-portada.js (JUEGOS_PORTADA).
+'use strict';
+const JUEGOS_PORTADA_DATOS = (() => {
+  const GUARDADO = 'fansof-juego-portada';
+  const URL_TABLA = 'https://awivkedbmumwnkqlfixm.supabase.co/rest/v1/juego_portada?select=juego,plataforma,seccion,en_portada,en_anuncio&order=juego,plataforma';   // en orden: el mismo contenido no cuenta como cambio
+  const CLAVE = 'sb_publishable_iQ9OrvJmMx87u_uUMQ_uNw_UdBz78gn';
+  const oyentes = [];
+  // solo filas con juego y plataforma de texto; lo demás de cada fila lo limpia la regla
+  const validas = d => (Array.isArray(d) ? d.filter(f => f && typeof f === 'object' && typeof f.juego === 'string' && typeof f.plataforma === 'string') : null);
+  const leer = () => {
+    try { return validas(JSON.parse(localStorage.getItem(GUARDADO) || 'null')) || []; } catch (e) { return []; /* sin almacenamiento o guardado roto: como el repo */ }
+  };
+  let filas = Object.freeze(leer());
+
+  const guardar = l => { try { localStorage.setItem(GUARDADO, JSON.stringify(l)); } catch (e) { /* sin almacenamiento: vale mientras la página esté abierta */ } };
+  const recibe = datos => {
+    const nuevas = validas(datos);
+    if (!nuevas) return;   // no es la lista de filas: se queda lo guardado
+    const cambio = JSON.stringify(nuevas) !== JSON.stringify(filas);
+    filas = Object.freeze(nuevas); guardar(nuevas);
+    if (cambio) oyentes.forEach(fn => { try { fn(); } catch (e) { console.error(e); } });
+  };
+  const pide = () => {
+    if (typeof fetch !== 'function' || !/^https?:$/.test(location.protocol) || /[?&]sinflags\b/.test(location.search)) return;
+    fetch(URL_TABLA, { cache: 'no-store', headers: { apikey: CLAVE } })
+      .then(r => { if (!r.ok) throw new Error('juego_portada ' + r.status); return r.json(); })
+      .then(recibe, () => { /* sin red, 404 o JSON roto: se queda lo guardado */ });
+  };
+  const plataforma = () => (typeof NUCLEO !== 'undefined' && NUCLEO.alfa ? 'alfa' : 'web');
+  pide();
+  return Object.freeze({ filas: () => filas, plataforma, alCambiar: fn => { oyentes.push(fn); } });
+})();
+
+;
+// Fans Of · PROMO · las REGLAS de qué juego nuestro enseña el anuncio propio (ADR 109), sin pantalla, red ni azar propio: las usa promo-juegos.js.
+// Salen todos los juegos vivos menos aquel en el que se está, y más a menudo los más votados, por escalones: los 4 con más puntos pesan 3,
+// los demás con algún punto pesan 2 y los que no tienen ninguno pesan 1 (así un prototipo recién llegado sigue saliendo).
+// Los puntos son los de «Los más pedidos» de la portada (votos_destacados, ADR 103): { idDelJuego: { puntos, ultimo } }. Sin votos, todos pesan igual.
+// También valida el catálogo de juegos (biblioteca/juegos.json, ADR 198): solo pasan los «vivo» bien formados; un registro malo se ignora y no tira el resto.
+'use strict';
+const PROMO_REGLAS = (() => {
+  const PESOS = Object.freeze({ cabeza: 3, votado: 2, resto: 1 }), CABEZA = 4;
+  const puntos = (votos, id) => { const v = votos && votos[id]; return Math.max(0, Number(v && v.puntos) || 0); };
+  const llegada = (votos, id) => { const v = votos && votos[id]; return Date.parse(v && v.ultimo) || 0; };
+  // los ids que van en cabeza: los 4 con más puntos; si empatan, quien llegó más tarde a ellos y, si aún empatan, el primero de la lista (como en la portada)
+  const cabeza = (ids, votos) => ids
+    .map((id, orden) => ({ id, orden, p: puntos(votos, id), t: llegada(votos, id) }))
+    .filter(x => x.p > 0)
+    .sort((a, b) => b.p - a.p || b.t - a.t || a.orden - b.orden)
+    .slice(0, CABEZA).map(x => x.id);
+  // candidatos: [{ id, peso }] de todos menos el juego actual
+  const pesos = (ids, votos, actual) => {
+    const l = ids.filter(id => id !== actual), arriba = new Set(cabeza(l, votos));
+    return l.map(id => ({ id, peso: arriba.has(id) ? PESOS.cabeza : puntos(votos, id) > 0 ? PESOS.votado : PESOS.resto }));
+  };
+  // el id que toca con ese número de azar (de 0 a 1, sin llegar a 1); null si no hay a quién enseñar
+  const elige = (ids, votos, actual, azar) => {
+    const l = pesos(ids, votos, actual), total = l.reduce((s, x) => s + x.peso, 0);
+    if (!total) return null;
+    let r = Math.min(Math.max(Number(azar) || 0, 0), 0.999999999) * total;
+    for (const x of l) { if (r < x.peso) return x.id; r -= x.peso; }
+    return l[l.length - 1].id;
+  };
+  // ---- el catálogo de juegos (ADR 198): son datos de fuera, así que se mira cada campo ----
+  const ID = /^[a-z0-9-]+$/, CAPTURA = /^[a-z0-9-]+\.jpg$/;
+  const esTexto = t => typeof t === 'string' && t.trim() !== '';
+  const capturasBuenas = c => Array.isArray(c) && c.length > 0 && c.every(x => typeof x === 'string' && CAPTURA.test(x));
+  const identidadBuena = j => esTexto(j.nombre) && typeof j.id === 'string' && ID.test(j.id);
+  const marcasBuenas = j => typeof j.cartel === 'boolean' && typeof j.favorito === 'boolean';
+  const vivoBueno = j => !!j && typeof j === 'object' && j.estado === 'vivo' && identidadBuena(j) && capturasBuenas(j.capturas) && marcasBuenas(j);
+  const congela = j => Object.freeze({ id: j.id, nombre: j.nombre, capturas: Object.freeze([...j.capturas]), cartel: j.cartel, favorito: j.favorito });
+  // los juegos vivos y bien formados, congelados y en el orden del catálogo (un id repetido cuenta una vez); si no es el catálogo, una lista vacía
+  const catalogo = datos => {
+    const lista = datos && typeof datos === 'object' && Array.isArray(datos.juegos) ? datos.juegos : [], vistos = new Set(), buenos = [];
+    for (const j of lista) if (vivoBueno(j) && !vistos.has(j.id)) { vistos.add(j.id); buenos.push(congela(j)); }
+    return Object.freeze(buenos);
+  };
+  return { PESOS, cabeza, pesos, elige, catalogo };
+})();
+if (typeof module !== 'undefined') module.exports = PROMO_REGLAS;
+
+;
+// Fans Of · PROMO de nuestros juegos: mientras no haya anuncios pagados, el anuncio de prueba enseña la miniatura de OTRO juego activo
+// (al azar, nunca el actual) y al pulsarla se abre su ficha en la biblioteca de la web. Cada juego solo llama a PROMO.html() y PROMO.enlaza(raiz).
+// Los juegos salen del catálogo biblioteca/juegos.json (ADR 198), que se pide una vez al cargar: salen los vivos (sin alfa ni Archivo) y más a menudo los más
+// votados; la regla y la validación del catálogo están en promo-reglas.js (ADR 109). Un juego que /gestion → Juegos quita del anuncio no sale (ADR 203).
+// Sin catálogo, html() devuelve '' y sale el anuncio de prueba.
+'use strict';
+const PROMO = (() => {
+  const nativa = () => !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+  // la biblioteca está dos carpetas por encima del juego (también en /alfa/); en la app de Android, la web de verdad
+  const base = () => nativa() ? 'https://fansof.games/' : '../../';
+  // el catálogo de juegos: se pide una sola vez, al cargar el script y sin esperar a la cuenta.
+  // estado: 'cargando' → 'listo' | 'sin-catalogo' (sin fetch, sin red, 404, JSON que no vale o ningún juego vivo bueno)
+  let juegos = [], estado = 'cargando';
+  const sinCatalogo = () => { juegos = []; estado = 'sin-catalogo'; };
+  const recibe = datos => { juegos = PROMO_REGLAS.catalogo(datos); estado = juegos.length ? 'listo' : 'sin-catalogo'; };
+  const pideCatalogo = () => {
+    if (typeof fetch !== 'function') { sinCatalogo(); return; }
+    estado = 'cargando';
+    fetch(base() + 'biblioteca/juegos.json').then(r => { if (!r.ok) throw new Error('catálogo ' + r.status); return r.json(); })
+      .then(recibe, sinCatalogo);   // solo la red, el 404 o un JSON roto dejan sin catálogo; un fallo de programación en recibe sale a la caja negra
+  };
+  pideCatalogo();
+  // paso aparte: los candidatos del anuncio, o sea los vivos válidos del catálogo (PROMO_REGLAS.catalogo) que los cambios de /gestion → Juegos dejan anunciar
+  // en esta plataforma (JUEGOS_PORTADA.anunciables con las filas de JUEGOS_PORTADA_DATOS, ADR 203); sus ids van luego a PROMO_REGLAS.elige.
+  const candidatos = () => {
+    const vivos = juegos.map(j => ({ id: j.id, estado: 'vivo', favorito: j.favorito }));
+    const si = new Set(JUEGOS_PORTADA.anunciables(vivos, JUEGOS_PORTADA_DATOS.filas(), JUEGOS_PORTADA_DATOS.plataforma()));
+    return juegos.filter(j => si.has(j.id));
+  };
+  // los votos públicos de la portada (solo números): se piden una vez por sesión, la primera vez que hace falta; sin ellos todos pesan igual
+  let votos = null, pedidos = false;
+  const pideVotos = () => {
+    if (pedidos || typeof CUENTA === 'undefined' || !CUENTA.activa) return;
+    pedidos = true;
+    // sin red o con una respuesta que no es el mapa { id: { puntos, ultimo } }: al azar sin pesos, y se reintenta en el siguiente anuncio
+    CUENTA.rpc('votos_destacados', {}).then(d => { if (d && typeof d === 'object' && !Array.isArray(d)) votos = d; else pedidos = false; }).catch(() => { pedidos = false; });
+  };
+  const elige = () => { pideVotos(); const id = PROMO_REGLAS.elige(candidatos().map(j => j.id), votos, AJUSTES.id, Math.random()); return candidatos().find(j => j.id === id) || null; };
+  const estilo = () => {
+    if (document.getElementById('promo-css')) return;
+    const s = document.createElement('style'); s.id = 'promo-css';
+    // el anuncio ocupa toda la pantalla del anuncio de prueba (queda detrás de sus textos y botones; el enlace es toda la imagen)
+    const V = ':is(.en-ad, .ad-screen, .anuncio):has(.promo-ad)';
+    s.textContent = '.promo-ad { position: absolute; inset: 0; z-index: -1; display: block; overflow: hidden; background: #20102c; color: #fff; text-decoration: none; cursor: pointer; pointer-events: auto; }'
+      + '.promo-pase { position: absolute; inset: 0; }'
+      + '.promo-sl { position: absolute; inset: 0; opacity: 0; transition: opacity .6s; background-size: cover; background-position: center; }'
+      + '.promo-sl::before { content: ""; position: absolute; inset: -20px; background: inherit; filter: blur(22px) brightness(.7); }'
+      + '.promo-sl.on { opacity: 1; } .promo-sl img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }'
+      + '.promo-ad::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 45%; background: linear-gradient(to top, rgba(8,4,14,.92), rgba(8,4,14,0)); }'
+      + '.promo-marca { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px; z-index: 1; padding: 3px 10px; border-radius: 999px; border: 2px solid #20102c; background: rgba(255,210,74,.92); color: #20102c; font-size: 12px; font-weight: 900; letter-spacing: .12em; }'
+      + '.promo-pie { position: absolute; left: 14px; right: 14px; bottom: 150px; z-index: 1; display: flex; flex-direction: column; gap: 2px; text-shadow: 0 2px 0 #20102c, 0 0 8px #20102c; }'
+      + '.promo-pie b { font-size: 20px; line-height: 1.1; } .promo-pie span { font-size: 13px; font-weight: 800; color: #7df3ff; }'
+      + V + ' { background: #20102c !important; justify-content: flex-end !important; pointer-events: none; }'
+      + V + ' > * { pointer-events: none; background: transparent !important; border: 0 !important; box-shadow: none !important; }'
+      + V + ' button, ' + V + ' a:not(.promo-ad) { pointer-events: auto; }'
+      + V + ' :is(.ad-top, .ad-body, .ad-note, .en-ad-card > p, .en-ad-card > small, .en-ad-flag, .anuncio-cuerpo) { display: none !important; }'
+      + V + ' .anuncio-et, ' + V + ' .ad-bar, ' + V + ' .en-ad-bar { z-index: 1; }';
+    document.head.appendChild(s);
+  };
+  const escapa = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  // el anuncio (vacío si no hay catálogo o no hay otro juego): un pase de imágenes con el banner del juego primero y sus capturas después; uno nuevo cada vez que sale
+  // sin catálogo (por ejemplo, sin red al abrir el juego) se vuelve a pedir en el siguiente anuncio, como los votos; este sale sin juego
+  const html = () => {
+    if (estado === 'sin-catalogo') pideCatalogo();
+    const j = elige(); if (!j) return '';
+    estilo();
+    const r = `${base()}biblioteca/`, fotos = (j.cartel ? [`${r}anuncios/${j.id}.jpg`] : []).concat(j.capturas.map(c => `${r}capturas/${c}`));
+    const sl = fotos.map((f, i) => `<div class="promo-sl${i ? '' : ' on'}" style="background-image:url('${f}')"><img src="${f}" alt="" onerror="this.parentNode.remove()"></div>`).join('');
+    return `<a class="promo-ad" data-promo="${j.id}" href="${base()}#juego-${j.id}" target="_blank" rel="noopener"><div class="promo-pase">${sl}</div>`
+      + `${j.favorito ? '' : `<i class="promo-marca">${tr('PROTOTIPO')}</i>`}<div class="promo-pie"><b>${escapa(j.nombre)}</b><span>${tr('Pulsa para conocerlo')}</span></div></a>`;
+  };
+  // las imágenes pasan solas cada pocos segundos; el pase se para al desaparecer el anuncio
+  const pase = a => {
+    if (!a.querySelector('.promo-sl.on')) { const f = a.querySelector('.promo-sl'); if (f) f.classList.add('on'); }
+    const t = setInterval(() => {
+      if (!a.isConnected) { clearInterval(t); return; }
+      const l = a.querySelectorAll('.promo-sl'); if (l.length < 2) return;
+      let k = [...l].findIndex(x => x.classList.contains('on')); l[k].classList.remove('on'); l[(k + 1) % l.length].classList.add('on');
+    }, 2000);
+  };
+  // en la app de Android el enlace interno no sirve: se abre en el navegador externo
+  const enlaza = raiz => {
+    const a = raiz && raiz.querySelector('[data-promo]'); if (!a) return;
+    pase(a);
+    a.onclick = e => {
+      if (typeof play === 'function') play('select');
+      if (!nativa()) return;
+      e.preventDefault();
+      const Br = window.Capacitor.Plugins && window.Capacitor.Plugins.Browser;
+      if (Br && Br.open) Br.open({ url: a.href }); else window.open(a.href, '_system');
+    };
+  };
+  if (typeof hook === 'function') hook('cuenta', pideVotos);   // con la sesión lista, para que ya el primer anuncio salga con sus pesos
+  return { elige, html, enlaza, estado: () => estado };
+})();
+
+;
+// Fans Of · ANUNCIOS: la capa común para ver un anuncio con premio (docs/guia/core/anuncios.md, ADR 012).
+// Un juego solo llama a `await ANUNCIOS.ver('sitio')` y, si devuelve { visto: true }, da el premio. Cupos, premio y servidor son del juego.
+// Quién sirve el anuncio: AdMob dentro de la app de Android, H5 Games Ads (AdSense) en la web, y NUESTRO anuncio (el de Microblizz) cuando el flag
+// «anuncios» está cerrado o el de verdad no puede cargarse (sin relleno, sin red, bloqueador, sin permiso, sin claves). Así el jugador nunca se queda sin premio.
+// Menores: siempre anuncios no personalizados y de contenido infantil; solo con premio y porque el jugador pulsa; nunca en mitad de la partida.
+// Las claves no van aquí: están en la config del servidor, clave `anuncios` ({ h5: { cliente: 'ca-pub-…', prueba: true }, admob: { unidad: 'ca-app-pub-…' } }).
+// La app necesita el plugin nativo `Anuncios` (android-app, aún por escribir): mostrarRecompensa({ unidad, menores: true }) → { visto }. Sin él, cae a nuestro anuncio.
+'use strict';
+const ANUNCIOS = (() => {
+  const SEG = 15;                // lo que dura nuestro anuncio: como uno de verdad, para medir si la gente está dispuesta a verlo (ADR 106)
+  const ESPERA_H5 = 8000;        // si la web no responde en tanto, se da por no cargado
+  const GRACIA_MS = 600;         // lo que la capa del anuncio ignora los toques al salir (un doble toque no la atraviesa)
+  const CLAVE_PERMISO = 'fansof-anuncios';   // 'si' | 'no': el permiso para cargar anuncios de Google en la web (nada de Google se carga sin él)
+  const abierto = () => NUCLEO.flag('anuncios', 'Anuncios de verdad (AdMob en la app, H5 Games Ads en la web); cerrado, solo el anuncio propio', false);
+  const config = () => NUCLEO.configRemota('anuncios') || {};
+  const permiso = () => { try { return localStorage.getItem(CLAVE_PERMISO) || ''; } catch (e) { return ''; } };
+  const guardaPermiso = v => { try { localStorage.setItem(CLAVE_PERMISO, v); } catch (e) { /* vale para esta sesión */ } };
+  let ultimo = null;             // { sitio, via, motivo } del último anuncio, para pruebas y para medir cuánto cae a la reserva
+
+  // ---------- AdMob (app de Android) ----------
+  const admob = (() => {
+    let P = null;
+    const plugin = () => {
+      if (P !== null) return P;
+      const C = window.Capacitor;
+      P = (C && typeof C.isNativePlatform === 'function' && C.isNativePlatform() && typeof C.isPluginAvailable === 'function' && C.isPluginAvailable('Anuncios') && typeof C.registerPlugin === 'function' ? C.registerPlugin('Anuncios') : false);
+      return P;
+    };
+    return {
+      nombre: 'admob',
+      motivoNo: () => !NUCLEO.nativa ? 'no_app' : !plugin() ? 'sin_plugin' : !config().admob || !config().admob.unidad ? 'sin_claves' : '',
+      async mostrar() { const r = await plugin().mostrarRecompensa({ unidad: config().admob.unidad, menores: true }); return r && r.visto ? 'visto' : r && r.cerrado ? 'cerrado' : 'fallo'; },
+    };
+  })();
+
+  // ---------- H5 Games Ads (web) ----------
+  const h5 = (() => {
+    let cargado = null;
+    const cargar = cliente => cargado || (cargado = new Promise((ok, mal) => {
+      window.adsbygoogle = window.adsbygoogle || [];
+      window.adBreak = window.adConfig = o => { window.adsbygoogle.push(o); };
+      const s = document.createElement('script'); s.async = true; s.crossOrigin = 'anonymous';
+      s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(cliente);
+      s.dataset.adClient = cliente; s.dataset.tagForChildDirectedTreatment = '1'; s.dataset.tagForUnderAgeOfConsent = '1';
+      if (config().h5.prueba) s.dataset.adbreakTest = 'on';
+      s.onload = () => { window.adConfig({ preloadAdBreaks: 'on', sound: 'on' }); ok(); }; s.onerror = () => { cargado = null; mal(new Error('bloqueado')); };
+      document.head.append(s);
+    }));
+    return {
+      nombre: 'h5',
+      motivoNo: () => NUCLEO.nativa ? 'es_app' : !config().h5 || !config().h5.cliente ? 'sin_claves' : permiso() === 'no' ? 'sin_permiso' : '',
+      async mostrar(sitio) {
+        await cargar(config().h5.cliente);
+        return new Promise(fin => {
+          let visto = false, cierre = setTimeout(() => fin('fallo'), ESPERA_H5);
+          window.adBreak({
+            type: 'reward', name: String(sitio),
+            beforeReward: mostrarAnuncio => { clearTimeout(cierre); cierre = 0; mostrarAnuncio(); },   // el jugador ya ha pulsado «ver anuncio»
+            adViewed: () => { visto = true; },
+            adBreakDone: info => { clearTimeout(cierre); fin(visto || (info && info.breakStatus === 'viewed') ? 'visto' : info && info.breakStatus === 'dismissed' ? 'cerrado' : 'fallo'); },
+          });
+        });
+      },
+    };
+  })();
+
+  // ---------- pantallas: nuestro anuncio y la pregunta del permiso ----------
+  // la capa no hace caso a los toques de su primer instante (GRACIA_MS): el segundo toque de un doble toque en el botón que la abre
+  // caía en el enlace del anuncio y sacaba al jugador del juego (tarea #180, ADR 167)
+  let abiertaEn = 0;
+  const escudo = ov => ov.addEventListener('click', e => {
+    const pasado = Date.now() - abiertaEn;
+    if (pasado < 0 || pasado >= GRACIA_MS) return;   // con el reloj del sistema cambiado hacia atrás, nunca deja la capa sin responder
+    e.preventDefault(); e.stopPropagation();
+  }, true);
+  const capa = html => {
+    let ov = document.getElementById('anuncio-capa');
+    if (!ov) { document.body.insertAdjacentHTML('beforeend', '<section id="anuncio-capa" class="en-ad" role="dialog" hidden></section>'); ov = document.getElementById('anuncio-capa'); escudo(ov); }
+    abiertaEn = Date.now();
+    ov.setAttribute('aria-label', tr('Anuncio')); ov.innerHTML = html; ov.hidden = false; return ov;
+  };
+  const cierra = () => { const ov = document.getElementById('anuncio-capa'); if (ov) ov.hidden = true; };
+
+  // en la web, antes de cargar nada de Google se pide permiso una vez (la respuesta se guarda en este navegador)
+  const pidePermiso = () => new Promise(fin => {
+    const ov = capa(`<div class="en-ad-card"><span class="en-ad-flag">${tr('ANUNCIO')}</span><p>${tr('¿Ver anuncios de Google a cambio de premios? Nunca son personalizados y siempre los eliges tú.')}</p><button class="btn-big ol" data-si>${tr('SÍ, VER ANUNCIOS')}</button><button class="btn-link" data-no>${tr('No, gracias')}</button></div>`);
+    ov.querySelector('[data-si]').onclick = () => { guardaPermiso('si'); cierra(); fin(true); };
+    ov.querySelector('[data-no]').onclick = () => { guardaPermiso('no'); cierra(); fin(false); };
+  });
+
+  // nuestro anuncio: 5 s con la miniatura de otro juego nuestro (PROMO); `motivo` vacío = anuncio de prueba con el flag cerrado
+  const propio = motivo => new Promise(fin => {
+    const nota = motivo ? tr('Este anuncio es nuestro: el de verdad no ha podido cargar.') : tr('Anuncio de prueba. En la app de Google Play aquí saldrá un anuncio de verdad.');
+    const ov = capa(`<div class="en-ad-card"><span class="en-ad-flag">${tr('ANUNCIO')}</span><p>${tr('Un mensaje de nuestros patrocinadores… que somos nosotros.')}</p><div data-promo></div><div class="en-ad-bar"><i></i></div><button class="btn-big ol en-ad-ok" data-ok disabled>…</button><button class="btn-link en-ad-cierra" data-no>${tr('Cerrar sin premio')}</button><small>${nota}</small></div>`);
+    const pr = ov.querySelector('[data-promo]'); pr.innerHTML = PROMO.html(); PROMO.enlaza(pr);
+    const ok = ov.querySelector('[data-ok]'), barra = ov.querySelector('.en-ad-bar'); let t = SEG, corre = 0;
+    if (typeof play === 'function') play('select');
+    const tic = () => {
+      if (t > 0) { ok.textContent = tr('El premio llega en {t}…', { t }); barra.style.setProperty('--p', ((SEG - t) / SEG * 100) + '%'); t--; corre = setTimeout(tic, 1000); return; }
+      barra.style.setProperty('--p', '100%'); ok.disabled = false; ok.textContent = tr('RECOGER PREMIO'); if (typeof play === 'function') play('levelup');
+    };
+    tic();
+    ok.onclick = () => { if (t > 0) return; cierra(); if (typeof play === 'function') play('crown'); fin(true); };
+    ov.querySelector('[data-no]').onclick = () => { clearTimeout(corre); cierra(); if (typeof play === 'function') play('select'); if (typeof toast === 'function') toast(tr('Anuncio cerrado: sin premio')); fin(false); };
+  });
+
+  // ---------- la llamada de los juegos ----------
+  // Devuelve { visto, via, motivo }: `visto` = dale el premio; `via` = 'admob' | 'h5' | 'propio' | 'prueba'; `motivo` = por qué cayó a nuestro anuncio.
+  async function ver(sitio) {
+    const fin = (visto, via, motivo) => { ultimo = { sitio, via, motivo: motivo || '' }; if (typeof fire === 'function') { try { fire('anuncio', ultimo); } catch (e) { /* el juego no lo escucha */ } } return { visto, via, motivo: motivo || '' }; };
+    if (!abierto()) return fin(await propio(''), 'prueba');
+    const ad = NUCLEO.nativa ? admob : h5;
+    let motivo = ad.motivoNo();
+    if (!motivo && ad === h5 && permiso() !== 'si' && !(await pidePermiso())) motivo = 'sin_permiso';
+    if (!motivo) {
+      let r = 'fallo';
+      try { r = await ad.mostrar(sitio); } catch (e) { motivo = 'error'; }
+      if (r === 'visto') return fin(true, ad.nombre);
+      if (r === 'cerrado') return fin(false, ad.nombre);   // lo cerró el jugador: sin premio y sin anuncio nuestro detrás
+      motivo = motivo || 'sin_relleno';
+    }
+    return fin(await propio(motivo), 'propio', motivo);
+  }
+  return { ver, abierto, ultimo: () => ultimo, permiso, borraPermiso: () => guardaPermiso('') };
+})();
+
+;
+// Fans Of · CAOS PRIMORDIAL por anuncio: el botón «ver un anuncio y ganar caos primordial» (el servidor da +1 y pone el tope diario: pvp_energia_anuncio).
+// El anuncio lo pone la capa común ANUNCIOS (core/js/sistema/anuncios.js): de prueba, de verdad o el nuestro de reserva. Nunca es obligatorio.
+// Uso: ENERGIA.botonAnuncio() devuelve el HTML del botón (vacío si no toca) y ENERGIA.enlazaAnuncio(raiz) lo activa.
+'use strict';
+(() => {
+  // ¿se puede ofrecer ahora? (energía en marcha, sin ilimitada, no llena y con anuncios hoy)
+  const toca = () => { const e = ENERGIA.estado; return !!(ENERGIA.activa && !ENERGIA.ilimitada && e && e.energia < e.max && (e.anuncios_quedan || 0) > 0); };
+  const verAnuncio = async alAcabar => { const r = await ANUNCIOS.ver('caos'); if (r.visto) alAcabar(); };
+  const pedir = async () => {
+    try { await CUENTA.rpc('pvp_energia_anuncio', { p_juego: AJUSTES.id }); play('win'); toast(tr('+1 caos primordial'), true); }
+    catch (e) { play('deny'); toast(/sin_anuncios/.test(String(e && e.message)) ? tr('Hoy ya no quedan más anuncios. ¡Mañana más!') : /energia_llena/.test(String(e && e.message)) ? tr('Ya tienes el caos primordial lleno') : tr('No se ha podido dar el premio: inténtalo luego'), true); }
+    await ENERGIA.cargar(); ENERGIA.refresca();
+  };
+  ENERGIA.botonAnuncio = () => !toca() ? '' : `<button class="btn-big ol en-ad-btn" type="button" data-en-ad>${tr('▶ VER UN ANUNCIO: +1 CAOS PRIMORDIAL')}<small>${tr('quedan {n} hoy', { n: ENERGIA.estado.anuncios_quedan })}</small></button>`;
+  ENERGIA.enlazaAnuncio = raiz => {
+    const b = raiz && raiz.querySelector('[data-en-ad]'); if (!b) return;
+    b.onclick = () => { const c = document.getElementById('scr-confirm'); if (c && c.contains(b)) c.hidden = true; play('select'); verAnuncio(pedir); };
+  };
+})();
+
+;
+// Fans Of · CAOS PRIMORDIAL de premio: quien gana una partida online recupera el punto que gastó (lo decide el servidor: el resultado trae `energia_premio`).
+// Aquí solo se celebra: un estallido dorado con el icono encima de la pantalla de victoria.
+// Uso: ENERGIA.premioVictoria(respuestaDelServidor) → true si salió la celebración (una vez por partida aunque se llame varias veces).
+'use strict';
+(() => {
+  let ultimo = null;
+  const chispas = () => Array.from({ length: 14 }, (_, i) => `<i style="--a:${Math.round(i * 360 / 14)}deg;--d:${(i % 3) * 0.08}s"></i>`).join('');
+  ENERGIA.premioVictoria = r => {
+    if (!r || !(r.energia_premio > 0) || r.error) return false;
+    const clave = String(r.sala || '') + ':' + String(r.puntos == null ? '' : r.puntos) + ':' + Math.floor(Date.now() / 60000);
+    if (ultimo && Date.now() - ultimo.t < 20000) return false;   // la misma respuesta llega varias veces mientras se espera al rival
+    ultimo = { k: clave, t: Date.now() };
+    ENERGIA.cargar().catch(() => { /* el contador se pondrá al día en cuanto se pueda */ });
+    let ov = document.getElementById('en-premio'); if (ov) ov.remove();
+    document.body.insertAdjacentHTML('beforeend', `<section id="en-premio" class="en-premio" role="status" aria-live="polite"><div class="en-pr-rayos"></div><div class="en-pr-centro"><div class="en-pr-ico">${ENERGIA.icono(120)}</div><div class="en-pr-chispas">${chispas()}</div><b class="en-pr-mas ol">+${r.energia_premio}</b><b class="en-pr-t ol">${tr('CAOS PRIMORDIAL RECUPERADO')}</b><span class="en-pr-s">${tr('Quien gana, no paga: el caos primordial de esta partida vuelve a ti.')}</span></div></section>`);
+    ov = document.getElementById('en-premio'); try { play('levelup'); setTimeout(() => play('crown'), 350); } catch (e) { /* sin sonido */ }
+    const quita = () => { if (!ov.isConnected) return; ov.classList.add('sale'); setTimeout(() => ov.remove(), 400); };
+    ov.onclick = quita; setTimeout(quita, 4200);
+    return true;
+  };
+})();
+
+;
+// Fans Of · MODO PRUEBAS (en Opciones): todo abierto y al máximo para probar, con una copia de la partida para volver a ella.
+// Lo común: la copia, todas las cartas al nivel máximo, una copia perfecta (100 %) de cada habilidad y objeto, oro y gemas,
+// y los logros que se consigan así quedan cobrados sin dar premio (para que no se llene de avisos ni de gemas).
+// Lo de cada juego (mundos, facciones, estrellas de la campaña) se engancha con hook('pruebas', () => { … }).
+// El juego llama a botonPruebas(boton) al pintar Opciones y a pruebasClic(alAcabar) al tocar el botón.
+'use strict';
+const PRUEBAS_COPIA = SAVE_KEY + '-antes-pruebas';   // la partida de antes de activarlo (solo en este navegador)
+const PRUEBAS_DINERO = [3000000, 5000];              // oro y gemas
+const copiaPruebas = () => { try { return localStorage.getItem(PRUEBAS_COPIA); } catch (e) { return null; } };
+
+// ACTIVAR, QUITAR (si hay copia para volver) o ACTIVADO (activado en una versión antigua, sin copia: no se puede quitar)
+function botonPruebas(b) {
+  const hay = !!copiaPruebas();
+  b.textContent = !SAVE.testAll ? 'ACTIVAR' : hay ? 'QUITAR' : 'ACTIVADO';
+  b.disabled = !!SAVE.testAll && !hay;
+}
+
+function pruebasClic(alAcabar) {
+  play('select');
+  if (SAVE.testAll) {
+    if (!copiaPruebas()) return;
+    confirmBox('QUITAR MODO PRUEBAS', 'Vuelves a la partida que tenías antes de activarlo, tal como estaba.<small>Lo que hayas hecho en el modo pruebas se pierde.</small>', 'VOLVER', volverDePruebas);
+    return;
+  }
+  const nube = typeof CUENTA !== 'undefined' && CUENTA.email ? '<small>Tienes la cuenta abierta: el modo pruebas también se guarda en la nube y lo verás en tus otros aparatos hasta que lo quites aquí.</small>' : '';
+  confirmBox('MODO PRUEBAS', 'Todo abierto y al máximo: las cartas al nivel 10, todas las habilidades y objetos con calidad perfecta y toda la campaña con 3 estrellas. Y 3.000.000 de oro y 5.000 gemas.<small>Antes se guarda una copia de tu partida. Para volver a ella, toca QUITAR en este mismo botón.</small>' + nube,
+    'ACTIVAR', () => { activarPruebas(); if (alAcabar) alAcabar(); });
+}
+
+function activarPruebas() {
+  try { localStorage.setItem(PRUEBAS_COPIA, JSON.stringify(SAVE)); } catch (e) { /* sin almacenamiento: no habrá vuelta atrás */ }
+  const logrosAntes = Object.assign({}, SAVE.achR || {});
+  SAVE.testAll = true; ECO.ganar('pruebas', { gold: PRUEBAS_DINERO[0], gems: PRUEBAS_DINERO[1] });
+  // las cartas, al nivel máximo
+  for (const k of Object.keys(CFG.cards)) { const us = uSave(k); us.lvl = ECON.maxLvl; us.xp = 0; }
+  // una copia perfecta de cada habilidad y objeto del juego (si ya tienes una perfecta, no se repite)
+  for (const [k, lista] of [['ab', ABILITIES], ['eq', ITEMS]]) for (const id in lista) {
+    const b = bestCopy(k, id); if (b && avgQ(b) >= 1) continue;
+    addCopy(k, id, Array.from({ length: Math.max(1, statsOf({ k, id }).length) }, () => 1));
+  }
+  fire('pruebas');   // lo de cada juego: mundos, facciones y estrellas
+  // los logros que salen ahora quedan cobrados, sin premio
+  if (typeof achScan === 'function' && SAVE.achR && SAVE.achC) {
+    achScan();
+    for (const f of ACHF) { const nuevos = (SAVE.achR[f.id] || 0) & ~(logrosAntes[f.id] || 0); if (nuevos) SAVE.achC[f.id] = (SAVE.achC[f.id] || 0) | nuevos; }
+    achNew = 0;
+  }
+  saveGame(); updateWallets(); play('win');
+  toast('Modo pruebas activado: todo al máximo', true);
+}
+
+// deja la partida de antes tal cual y recarga (así todas las pantallas salen bien). La nube se pone al día sola al abrir.
+function volverDePruebas() {
+  const t = copiaPruebas(); if (!t) return;
+  try {   // el servidor también apunta la vuelta: lo que dio el modo pruebas se le quita (se manda al abrir otra vez)
+    const antes = JSON.parse(t); if (typeof ECO_SOMBRA !== 'undefined') ECO_SOMBRA.anota('quitar-pruebas', { gold: SAVE.gold - (antes.gold || 0), gems: SAVE.gems - (antes.gems || 0), tickets: (SAVE.tickets || 0) - (antes.tickets || 0) }, -1);
+  } catch (e) { /* sin copia legible: no se apunta */ }
+  try { localStorage.setItem(SAVE_KEY, t); localStorage.removeItem(PRUEBAS_COPIA); } catch (e) { toast('No se ha podido volver a tu partida'); return; }
+  if (typeof CUENTA !== 'undefined') CUENTA.cambio();
+  location.reload();
+}

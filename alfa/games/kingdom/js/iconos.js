@@ -45,7 +45,7 @@ function asCargaIconos() {
   for (const n of (typeof AS_ICONOS !== 'undefined' ? AS_ICONOS : [])) {
     const im = new Image();
     im.onload = () => { AS_ICO_IMG[n] = im; };
-    im.src = 'img/icono-' + n + '.png?v=' + NUCLEO.version;
+    im.src = NUCLEO.ruta('img/icono-' + n + '.png');   // con su huella o su ?v= (NUCLEO.ruta, ADR 276)
   }
 }
 // pinta el icono n en una caja de lado L centrada en (cx, cy)

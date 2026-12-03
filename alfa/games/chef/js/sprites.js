@@ -26,7 +26,7 @@ function cargaImagenes() {
     const im = new Image();
     im.onload = () => { IMG[n] = im; res(); };
     im.onerror = () => res();   // sin imagen: se dibuja por código
-    im.src = 'img/' + n + '.png?v=' + (NUCLEO.version || '0');
+    im.src = NUCLEO.ruta('img/' + n + '.png');   // con su huella o su ?v= (NUCLEO.ruta, ADR 276)
   })));
 }
 

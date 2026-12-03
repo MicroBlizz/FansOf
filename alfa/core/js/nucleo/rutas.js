@@ -17,7 +17,31 @@
       return h ? u + '?h=' + h : conV(u);
     }
     ruta.hayTablas = !!(huellasCore || huellasJuego);
+    const absoluta = u => new URL(u, base).href.split(/[?#]/)[0];
+    ruta.absoluta = absoluta;   // la dirección absoluta sin query: con ella se comparan los archivos y los miembros de los paquetes
+    ruta.paquete = paqueteDe(creaIndice([[huellasCore, core], [huellasJuego, carpeta]]), absoluta, ruta);
     return ruta;
+  }
+
+  // Los paquetes (ADR 276): cada tabla puede traer '#paquetes': { paquete: [miembros] }, con rutas relativas a la base de ESA tabla.
+  // Un archivo puede estar en varios paquetes (lo común y lo ligero comparten archivos).
+  // creaIndice(tablas): [[tabla, base], ...] → mapa «dirección absoluta del miembro (sin query)» → lista de { paquete: dirección absoluta, indice, miembros }
+  function creaIndice(tablas) {
+    const indice = new Map();
+    for (const [tabla, base] of tablas) {
+      const paquetes = tabla && tabla['#paquetes'];
+      if (!paquetes || typeof paquetes !== 'object') continue;
+      for (const [nombre, lista] of Object.entries(paquetes)) {
+        const abs = new URL(nombre, base).href, miembros = lista.map(m => new URL(m, base).href.split(/[?#]/)[0]);
+        miembros.forEach((k, i) => indice.set(k, (indice.get(k) || []).concat({ paquete: abs, indice: i, miembros })));
+      }
+    }
+    return indice;
+  }
+  // paqueteDe(indice, absoluta, ruta): la función ruta.paquete(u): todos los paquetes que contienen u, cada uno
+  // { paquete (con su ?h=), clave, indice, total, miembros (direcciones absolutas sin query) }; [] si u no está en ninguno
+  function paqueteDe(indice, absoluta, ruta) {
+    return u => (indice.get(absoluta(u)) || []).map(d => ({ paquete: ruta(d.paquete), clave: d.paquete, indice: d.indice, total: d.miembros.length, miembros: d.miembros }));
   }
 
   // leeTabla(documento, consola): la tabla del juego, del bloque <script type="application/json" id="fansof-huellas">; null si no está o está rota

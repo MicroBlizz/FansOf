@@ -21,12 +21,11 @@ const V2 = (() => {   // (se sigue llamando V2: lo usan animar.js y la demo v2)
   };
   const pedidos = new Set();   // fondos que ya se están bajando
   const IMG = {};   // nombre -> Image ya descargada
-  const ver = '?v=' + encodeURIComponent(NUCLEO.version || '0');
   const carga = (nombre, listo) => {
     const im = new Image();
     im.onload = () => { IMG[nombre] = im; try { listo(); } catch (e) { console.warn('[pintado]', nombre, e); } };
     im.onerror = () => { /* aún no está pintada: se queda el dibujo original */ };
-    im.src = PINTADO.ruta() + nombre + '.webp' + ver;
+    im.src = PINTADO.archivo(nombre + '.webp');
   };
 
   const alturaBarra = {};   // altura de siempre de la barra de vida de cada edificio agrandado (para subirla una vez y poder volver)

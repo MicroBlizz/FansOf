@@ -60,11 +60,10 @@
   function bajaHojas() {
     if (bajando || !PINTADO.activo()) return;
     bajando = true;
-    const ver = '?v=' + encodeURIComponent(NUCLEO.version || '0');
     const baja = (key, nombre, destino) => {
       const im = new Image();
       im.onload = () => { destino[key] = im; };
-      im.src = PINTADO.ruta() + 'derrumbe/' + nombre + '.webp' + ver;
+      im.src = PINTADO.archivo('derrumbe/' + nombre + '.webp');
     };
     for (const key in V2_DERRUMBE) {
       baja(key, key, HOJA);

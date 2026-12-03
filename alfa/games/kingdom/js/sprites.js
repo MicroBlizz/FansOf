@@ -14,7 +14,7 @@ function asCargaImagenes(listo) {
     const im = new Image();
     im.onload = () => { AS_IMG[n] = im; uno(); };
     im.onerror = uno;
-    im.src = 'img/' + n + '.png?v=' + NUCLEO.version;
+    im.src = NUCLEO.ruta('img/' + n + '.png');   // con su huella o su ?v= (NUCLEO.ruta, ADR 276)
   }
 }
 function asHay(tipo) { return !!(AS_IMG[tipo] && AS_TIRAS[tipo]); }

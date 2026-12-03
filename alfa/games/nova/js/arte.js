@@ -6,7 +6,7 @@ const NV_ARTE = { cad: {}, fallo: {} };   // cad: una petición por id (dedup); 
 // Lo base se baja al abrir; el botón de la portada sale cuando está (NVA.listo). El arte de clase se pide luego con nvArtePide.
 function nvCargaArte(listo) {
   const fin = () => { NVA.listo = true; listo && listo(); };
-  fetch(NVA.base + 'piezas.json').then(r => r.json()).then(d => {
+  fetch(NV.ruta(NVA.base + 'piezas.json')).then(r => r.json()).then(d => {
     for (const p of d.piezas) NVA.meta[p.id] = p;
     nvFacArtePrestado();   // facciones.js: las medidas de las piezas prestadas; su imagen llega con la de su base
     return nvArtePide(d.piezas.filter(p => !(p.etapa > 1)).map(p => p.id));
@@ -22,7 +22,7 @@ function nvArteBaja(id, m) {
   return new Promise(res => {
     const im = new Image(), fin = () => { if (typeof nvFacArtePrestado === 'function') nvFacArtePrestado(id); res(); };
     im.onload = fin; im.onerror = () => { NV_ARTE.fallo[id] = true; fin(); };
-    im.src = NVA.base + m.archivo; NVA.img[id] = im;
+    im.src = NV.ruta(NVA.base + m.archivo); NVA.img[id] = im;
   });
 }
 // Resuelve cuando la imagen acaba de cargar (o falla); una imagen ausente o ya completa, al momento.

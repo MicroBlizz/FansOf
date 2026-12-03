@@ -8,8 +8,9 @@ const CAPTURA_PANTALLA = (() => {
   const LADO = 1280, CALIDAD = 0.6, MAXIMO = 390000;   // el servidor no guarda capturas de más de 400 000 letras (servidor/98-reportes-prueba.sql)
   const yo = typeof document !== 'undefined' ? document.currentScript : null;
   // la librería, junto a core/js/: con su huella o su ?v= (NUCLEO.ruta, ADR 276) y, sin core, con el mismo ?v= que este archivo
-  const SUELTA = yo && yo.src ? new URL('../vendor/modern-screenshot.js', yo.src).href : null;
-  const LIBRERIA = !SUELTA ? null : typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(SUELTA) : SUELTA + new URL(yo.src).search;
+  const SUELTA = typeof NUCLEO !== 'undefined' && NUCLEO.core ? NUCLEO.core + 'js/vendor/modern-screenshot.js'   // dentro de un paquete currentScript engaña (ADR 276)
+    : yo && yo.src ? new URL('../vendor/modern-screenshot.js', yo.src).href : null;
+  const LIBRERIA = !SUELTA ? null : typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(SUELTA) : SUELTA + (yo && yo.src ? new URL(yo.src).search : '');
   let pedida = null;
 
   // a qué escala sale la foto: el lado más largo, como mucho `lado` píxeles (nunca se agranda)

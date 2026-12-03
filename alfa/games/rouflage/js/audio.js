@@ -61,13 +61,13 @@ function suenaEn(nombre, x, y, v = 1) {
   play(nombre, v * d, panDe((x - CAM.x) / 420));
 }
 
-// los efectos grabados (core/js/sistema/sonido-archivos.js): se bajan ya, y hasta que lleguen suena el de código
-SONIDO_ARCHIVO.registra('brochazo', 'snd/brochazo.mp3?v=' + NUCLEO.version);
-SONIDO_ARCHIVO.registra('pincel', 'snd/pincel.mp3?v=' + NUCLEO.version);
-SONIDO_ARCHIVO.registra('gota', 'snd/gota.mp3?v=' + NUCLEO.version);
-SONIDO_ARCHIVO.registra('cubo', 'snd/cubo.mp3?v=' + NUCLEO.version);
-SONIDO_ARCHIVO.registra('salpica', 'snd/salpica.mp3?v=' + NUCLEO.version);
-SONIDO_ARCHIVO.registra('disparo', 'snd/disparo.mp3?v=' + NUCLEO.version);
+// los efectos grabados (core/js/sistema/sonido-archivos.js): se bajan ya, y hasta que lleguen suena el de código; con su huella o su ?v= (NUCLEO.ruta, ADR 276)
+SONIDO_ARCHIVO.registra('brochazo', NUCLEO.ruta('snd/brochazo.mp3'));
+SONIDO_ARCHIVO.registra('pincel', NUCLEO.ruta('snd/pincel.mp3'));
+SONIDO_ARCHIVO.registra('gota', NUCLEO.ruta('snd/gota.mp3'));
+SONIDO_ARCHIVO.registra('cubo', NUCLEO.ruta('snd/cubo.mp3'));
+SONIDO_ARCHIVO.registra('salpica', NUCLEO.ruta('snd/salpica.mp3'));
+SONIDO_ARCHIVO.registra('disparo', NUCLEO.ruta('snd/disparo.mp3'));
 
 // efectos propios: pintar, coger un color, congelarse, silbar, pasos, la linterna, la persiana, el sello de despido y los poderes
 Object.assign(SFX, {

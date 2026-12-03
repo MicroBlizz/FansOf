@@ -1,0 +1,814 @@
+// Fans Of · paquete core/paquetes/comun-3.js (construir, ADR 276): 11 archivos; la tabla de líneas va en core/paquetes/comun-3.js.lineas.json
+// Fans Of · CUENTA: la partida también en la nube (Supabase), sin que el jugador tenga que hacer nada. Plan: PLAN-CUENTAS.md (pasos 2 y 3).
+//
+// · La primera vez que hay conexión se crea una cuenta de invitado (sin nombre ni email) y se guarda en este navegador; vale para todos los juegos.
+// · La partida se sigue guardando primero aquí (saveGame). Cada cambio la marca como pendiente y se sube un rato después, al ocultar la página
+//   y al volver la conexión. En la nube hay una fila por juego, con un número de versión que sube en cada subida.
+// · Al abrir el juego se mira la nube: si otro aparato subió una más nueva y aquí no hay nada pendiente, se usa esa (recargando la página);
+//   si las dos cambiaron, se pregunta cuál quedarse (una vez por partida de la nube: cuenta/dominio/eleccion.js). Sin conexión no pasa nada: se juega igual y se sube al volver.
+// · No funciona dentro de otra página (el comparador), ni en un archivo abierto a mano, ni con ?nube=0.
+'use strict';
+const CUENTA = (() => {
+  const SERVIDOR = 'https://awivkedbmumwnkqlfixm.supabase.co';
+  const CLAVE = 'sb_publishable_iQ9OrvJmMx87u_uUMQ_uNw_UdBz78gn';   // pública: la seguridad la ponen las reglas de la base de datos
+  const SESION = 'fansof-cuenta', APARATO = 'fansof-aparato', META = SAVE_KEY + '-nube', ESPERA = 10000;
+  const leer = (k, d) => { try { const t = localStorage.getItem(k); return t ? JSON.parse(t) : d; } catch (e) { return d; } };
+  const escribir = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } };
+
+  const activa = (() => {
+    let arriba = true; try { arriba = window.self === window.top; } catch (e) { arriba = false; }
+    let apagada = false; try { apagada = new URLSearchParams(location.search).get('nube') === '0'; } catch (e) { /* sin dirección */ }
+    return arriba && !apagada && !!AJUSTES.id && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+  })();
+  const juego = AJUSTES.nube || AJUSTES.id;      // la partida de la nube: la del juego, o otra si el juego la separa (Rouflage en la alfa: AJUSTES.nube)
+  const aparato = leer(APARATO, null) || (() => { const a = Math.random().toString(36).slice(2, 10); escribir(APARATO, a); return a; })();
+  // version: la de la nube con la que coincide lo de aquí · pendiente: hay cambios aquí sin subir. Sin datos: pendiente si ya había partida.
+  let meta = leer(META, null) || { version: 0, pendiente: (() => { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } })() };
+  let cambios = 0, ocupado = false, temporizador = null, estado = activa ? 'sin conectar' : 'apagada';
+  const guardarMeta = () => escribir(META, meta);
+  // el invitado de prueba del panel DEV (ADR 227): hace de invitado y no envía lo que cambiaría la cuenta de verdad
+  const prueba = CUENTA_INVITADO_PRUEBA.crea({ almacen: (() => { try { return sessionStorage; } catch (e) { return null; } })(), permitido: NUCLEO.alfa || NUCLEO.desarrollo });
+  const paraSiPrueba = () => { if (prueba.activo()) throw CUENTA_INVITADO_PRUEBA.parada(typeof tr === 'function' ? tr('Invitado de prueba: no se envía nada') : 'Invitado de prueba: no se envía nada'); };
+
+  // ---------- la sesión: invitado al principio; se renueva sola antes de caducar ----------
+  async function pedir(ruta, opciones = {}, token) {
+    const cab = { apikey: CLAVE, 'Content-Type': 'application/json' }; if (token) cab.Authorization = 'Bearer ' + token;
+    if (NUCLEO.alfa) cab['X-Plataforma'] = 'alfa';   // solo la copia de pruebas la declara (la release no manda nada nuevo)
+    const r = await fetch(SERVIDOR + ruta, Object.assign({ cache: 'no-store' }, opciones, { headers: cab }));
+    const cuerpo = await r.text(); const datos = cuerpo ? JSON.parse(cuerpo) : null;
+    if (!r.ok) { const e = new Error((datos && (datos.msg || datos.message || datos.error_description)) || ('HTTP ' + r.status)); e.estado = r.status; throw e; }
+    return datos;
+  }
+  const deSesion = d => ({ access: d.access_token, refresh: d.refresh_token, caduca: Date.now() + (d.expires_in || 3600) * 1000, usuario: d.user && d.user.id, invitado: !!(d.user && d.user.is_anonymous), email: (d.user && d.user.email) || '', emailPendiente: (d.user && d.user.new_email) || '', foto: (d.user && d.user.app_metadata && (d.user.app_metadata.providers || []).includes('google') && d.user.user_metadata && /^https:\/\//.test(d.user.user_metadata.avatar_url || d.user.user_metadata.picture || '') && (d.user.user_metadata.avatar_url || d.user.user_metadata.picture)) || '' });   // foto: solo la del perfil público de Google, si entraste con Google
+  let renovando = null;   // una sola renovación a la vez: con varias llamadas seguidas (PvP) la segunda reusaba el refresh_token ya gastado
+  function token() {
+    const s0 = leer(SESION, null);
+    if (s0 && s0.caduca - Date.now() > 60000) return Promise.resolve(s0.access);
+    // entre pestañas y juegos del mismo origen también una sola: con un candado del navegador (renovar() vuelve a leer la sesión al entrar, así que la segunda ya la encuentra renovada)
+    if (!renovando) renovando = (navigator.locks && navigator.locks.request ? navigator.locks.request('fansof-cuenta-renovar', renovar) : renovar()).finally(() => { renovando = null; });
+    return renovando;
+  }
+  async function renovar() {
+    let s = leer(SESION, null);
+    if (s && s.caduca - Date.now() > 60000) return s.access;
+    try {
+      if (s && s.refresh) s = deSesion(await pedir('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: JSON.stringify({ refresh_token: s.refresh }) }));
+      else s = deSesion(await pedir('/auth/v1/signup', { method: 'POST', body: JSON.stringify({ data: {} }) }));
+    } catch (e) {
+      // otra pestaña pudo renovarla a la vez: se usa la suya si ya está
+      const otra = leer(SESION, null); if (otra && otra.caduca - Date.now() > 60000) return otra.access;
+      // el servidor rechaza la renovación (token ya usado o borrado): esa sesión no vuelve a servir. Se olvida y se sigue como invitado, en vez de fallar en cada acción;
+      // con una cuenta de verdad se avisa de que hay que entrar otra vez (la partida de la nube se recupera al entrar: allí se pregunta con cuál seguir)
+      if (s && s.refresh && [400, 401, 403].includes(e.estado)) {
+        try { localStorage.removeItem(SESION); } catch (x) { /* sin almacenamiento */ }
+        if (s.invitado === false) setTimeout(() => { if (typeof toast === 'function') toast(tr('Tu sesión había caducado. Entra otra vez para recuperar tu cuenta.'), true); }, 1500);
+        return renovar();
+      }
+      throw e;
+    }
+    escribir(SESION, s); return s.access;
+  }
+
+  // ---------- subir y bajar ----------
+  async function deLaNube(t) {
+    const filas = await pedir('/rest/v1/partidas?select=datos,version,cambiado&juego=eq.' + encodeURIComponent(juego), {}, t);
+    return filas && filas[0] ? filas[0] : null;
+  }
+  // Toda subida pasa por aquí (la de sincronizar y la de «LA DE ESTE APARATO»): con la pausa puesta no sale ninguna, y la que ya está
+  // saliendo queda en `subiendo` para que pausa(true) pueda esperarla
+  let subiendo = null;
+  function subir(t, version) {
+    if (pausada) return Promise.reject(new Error('pausada'));
+    const esta = subeYa(t, version);
+    const suya = esta.catch(() => { /* el fallo lo trata quien la pidió */ }).finally(() => { if (subiendo === suya) subiendo = null; });
+    subiendo = suya;
+    return esta;
+  }
+  async function subeYa(t, version) {
+    const antes = cambios;
+    const r = await pedir('/rest/v1/rpc/guardar_partida', { method: 'POST', body: JSON.stringify({ p_juego: juego, p_datos: SAVE, p_version_esperada: version, p_aparato: aparato }) }, t);
+    if (r && r.ok) { meta = { version: r.version, pendiente: cambios !== antes }; guardarMeta(); estado = 'al día'; return null; }
+    return r;   // choque: alguien subió otra antes
+  }
+  // Tras elegir en la ventana, se recuerda (CUENTA_ELECCION, tarea 408): no se vuelve a preguntar por esa misma partida de la nube.
+  // recargando: el texto de la partida de la nube ya escrita aquí; hasta que la página se recargue, un guardado del juego no la pisa (cambio()).
+  let eleccion = null, recargando = null;
+  function usar(nube) {   // la de la nube pasa a ser la de aquí; la página se recarga para que el juego la lea desde el principio
+    if (!nube.datos || pausada) return;
+    const texto = JSON.stringify(nube.datos);
+    try { localStorage.setItem(SAVE_KEY, texto); } catch (e) { eleccion = CUENTA_ELECCION.elige('nube', nube.version); noSeUso(e); return; }
+    recargando = texto;
+    meta = { version: nube.version, pendiente: false }; guardarMeta();
+    location.reload();
+    setTimeout(sinRecargar, 5000);
+  }
+  // el navegador no deja guardar (memoria llena, modo privado): se dice, se apunta para buscar la causa y se sigue con la de aquí, sin subirla
+  function noSeUso(e) {
+    if (typeof ERRORES !== 'undefined') ERRORES.registrar('cuenta', 'usar-nube', (e && (e.name || e.message)) || e);
+    if (typeof confirmBox === 'function') confirmBox(tr('NO SE HA PODIDO CAMBIAR'), tr('Este navegador no deja guardar la partida de la nube (puede que tenga la memoria llena). Sigues con la de este aparato y no se sube: la de la nube no se toca. Al volver a abrir el juego se te preguntará otra vez.'), '', null, tr('VALE'));
+  }
+  // la página ya debería haberse ido; si a los 5 s sigue aquí, se apunta y se pide recargar (mientras, lo que guarde el juego no pisa la de la nube: cambio())
+  function sinRecargar() {
+    if (typeof ERRORES !== 'undefined') ERRORES.registrar('cuenta', 'usar-nube', 'sin recargar');
+    if (typeof confirmBox !== 'function') return;
+    confirmBox(tr('VUELVE A ABRIR EL JUEGO'), tr('Para seguir con la partida de la nube hay que volver a abrir el juego. Lo que juegues antes no se guarda.'), tr('RECARGAR'), () => location.reload());
+    const no = document.getElementById('cf-no'); if (no) no.hidden = true;
+  }
+  // lo que se enseña de cada partida: [qué, valor]; el que valga 0 en las dos no sale. Un juego con otra partida (los ligeros)
+  // define resumenPartida(s) con sus propias filas [[texto en español, número], …]; si no, valen las de los juegos completos (CUENTA_ELECCION.resumenComun).
+  const resumen = s => (typeof resumenPartida === 'function' ? resumenPartida(s || {}) : CUENTA_ELECCION.resumenComun(s || {}));
+  // Si la partida coincide (CUENTA_ELECCION.iguales: cuenta TODO menos la hora de la visita) no se pregunta; si no, un resumen de en qué se diferencian
+  // Devuelve una promesa: sincronizaYa la espera, para que el reintento de «LA DE ESTE APARATO» quede dentro de la misma sincronización
+  function preguntar(nube, t) {
+    if (nube.datos && CUENTA_ELECCION.iguales(nube.datos, SAVE)) {   // son la misma partida: no se pregunta, solo se apunta que ya coinciden
+      meta = { version: nube.version, pendiente: false }; guardarMeta(); estado = 'al día'; return Promise.resolve();
+    }
+    const paso = CUENTA_ELECCION.paso(eleccion, nube.version);
+    // ya eligió la de aquí: se vuelve a subir sin preguntar; si la nube ha cambiado entretanto, eso sí se pregunta
+    if (paso === 'subir') return subir(t, nube.version).then(choque => choque && (choque.datos ? preguntar(choque, t) : subir(t, 0)), () => { /* se intenta otra vez luego */ });   // sin datos: la de la nube ya no existe
+    if (paso === 'preguntar' && typeof confirmBox === 'function') ventana(nube, t);   // 'nada': ya eligió la de la nube; no se sube la de aquí encima
+    return Promise.resolve();
+  }
+  function ventana(nube, t) {
+    const n = v => (typeof fmt === 'function' ? fmt(v) : String(v)), mas = (x, y) => (x > y ? ' ▲' : '');
+    const filas = CUENTA_ELECCION.filas(resumen(SAVE), resumen(nube.datos || {})), otras = CUENTA_ELECCION.diferencias(SAVE, nube.datos);
+    const cuando = nube.cambiado ? '<br><small>' + tr('En la nube') + ': ' + new Date(nube.cambiado).toLocaleString(NUCLEO.idioma) + '</small>' : '';
+    const tabla = '<table style="width:100%;margin-top:8px;font-size:.9em"><tr><th></th><th>' + tr('En este aparato') + '</th><th>' + tr('En la nube') + '</th></tr>' +
+      filas.map(f => `<tr><td style="text-align:left">${tr(f[0])}</td><td>${n(f[1])}${mas(f[1], f[2])}</td><td>${n(f[2])}${mas(f[2], f[1])}</td></tr>`).join('') +
+      `<tr><td colspan="3"><small>${tr('Apartados de la partida que difieren: {n}', { n: otras })}</small></td></tr></table>`;
+    confirmBox(tr('¿QUÉ PARTIDA QUIERES?'), tr('Has jugado en este aparato y en otro, y las dos partidas son distintas. Elige con cuál sigues; la otra se pierde. ▲ marca dónde hay más.') + tabla + cuando,
+      tr('LA DE LA NUBE'), () => usar(nube));
+    const no = document.getElementById('cf-no');
+    if (no) {
+      no.textContent = tr('LA DE ESTE APARATO');
+      no.onclick = () => {
+        eleccion = CUENTA_ELECCION.elige('aqui', nube.version);
+        if (typeof play === 'function') play('select');
+        (typeof cerrarConfirmBox === 'function' ? cerrarConfirmBox : () => { document.getElementById('scr-confirm').hidden = true; })();
+        subir(t, nube.version).catch(() => { /* se intenta otra vez luego: ya no se pregunta por esta partida de la nube */ });
+      };
+    }
+  }
+  // pausa(true): no se sube ni se baja la partida hasta pausa(false) o hasta recargar; los cambios se siguen apuntando como pendientes.
+  // La usa el reseteo de una cuenta de probador (probador.js) para que la partida de antes no vuelva a la nube. Devuelve una promesa:
+  // al parar ESPERA a lo que ya esté en marcha (una sincronización o una subida, también la de «LA DE ESTE APARATO»), porque una subida
+  // que ya ha salido no se puede deshacer: tiene que llegar al servidor antes que el reseteo. true si ha quedado todo quieto; false si a
+  // los ESPERA_PAUSA ms sigue saliendo algo (sin red a medias): quien llama decide, y lo normal es no seguir y quitar la pausa.
+  const ESPERA_PAUSA = 10000;
+  let pausada = false, sincronizando = null;
+  function pausa(si) {
+    pausada = !!si;
+    if (!pausada) return Promise.resolve(true);
+    clearTimeout(temporizador);
+    const quieto = Promise.all([sincronizando, subiendo]).then(() => true);
+    return Promise.race([quieto, new Promise(r => setTimeout(() => r(!sincronizando && !subiendo), ESPERA_PAUSA))]);
+  }
+  function sincronizar(alAbrir) {
+    if (pausada) return Promise.resolve();
+    if (sincronizando) return sincronizando;
+    const esta = sincronizaYa(alAbrir).finally(() => { if (sincronizando === esta) sincronizando = null; });
+    return (sincronizando = esta);
+  }
+  async function sincronizaYa(alAbrir) {
+    if (!activa || ocupado) return; ocupado = true;
+    try {
+      const t = await token();
+      if (alAbrir || !meta.version) {
+        const nube = await deLaNube(t), vn = nube ? nube.version : 0;
+        if (vn > meta.version) { if (meta.pendiente) await preguntar(nube, t); else usar(nube); return; }
+        if (vn < meta.version) meta.version = vn;   // la de la nube se borró: se vuelve a subir la de aquí
+        if (!meta.pendiente && vn) { estado = 'al día'; return; }
+      }
+      if (!meta.pendiente || (eleccion && eleccion.cual === 'nube')) return;   // eligió la nube y no se pudo guardar aquí: la de aquí no se sube
+      let choque = await subir(t, meta.version);
+      if (choque && !choque.datos) { meta.version = 0; choque = await subir(t, 0); }   // la de la nube ya no existe: se sube la de aquí
+      if (choque) await preguntar(choque, t);
+    } catch (e) {
+      estado = 'sin conexión';   // se intenta al volver la conexión, en el próximo cambio o al abrir otra vez
+    } finally { ocupado = false; }
+  }
+
+  // ---------- la cuenta de verdad: email (y Google cuando esté configurado) ----------
+  // En la app de Android el login sale al navegador: vuelve por una página puente de la web (app-login/) que reabre la app con su esquema (games.fansof.<juego>://login#…)
+  const nativa = () => !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+  const volver = () => nativa() ? 'https://fansof.games/app-login/?app=games.fansof.' + AJUSTES.id : location.origin + location.pathname;   // los enlaces del email vuelven a esta misma página
+  if (nativa()) {   // la app se reabre con la sesión en la dirección: se pasa a deLaDireccion() igual que en la web
+    try {
+      Capacitor.Plugins.App.addListener('appUrlOpen', e => {
+        const i = (e.url || '').indexOf('#');
+        if (i >= 0) { location.hash = e.url.slice(i); location.reload(); }
+      });
+    } catch (err) { /* sin el plugin: el login sigue funcionando por la web */ }
+  }
+  // Al volver de un enlace del email, la sesión llega en la dirección (#access_token=…). Si es otra cuenta (entrar en otro aparato),
+  // lo de aquí aún no está en ella: se compara con la nube al abrir y, si las dos tienen partida, se pregunta.
+  let aviso = '';
+  async function deLaDireccion() {
+    const h = new URLSearchParams(location.hash.slice(1));
+    if (!h.get('access_token') && !h.get('error_description')) return;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* se queda en la dirección */ }
+    if (h.get('error_description')) { aviso = tr('El enlace no vale o ha caducado. Pide otro.'); return; }
+    const t = h.get('access_token'), user = await pedir('/auth/v1/user', {}, t);
+    const antes = leer(SESION, null), nueva = deSesion({ access_token: t, refresh_token: h.get('refresh_token'), expires_in: +h.get('expires_in') || 3600, user });
+    escribir(SESION, nueva);
+    if (!antes || antes.usuario !== nueva.usuario) { meta = { version: 0, pendiente: (() => { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } })() }; guardarMeta(); eleccion = null; }
+    aviso = tr('Listo: tu progreso se guarda en tu cuenta.');
+  }
+  // invitado → cuenta con email: llega un enlace; al abrirlo, esta misma cuenta (con su partida) queda guardada con ese email
+  async function guardarConEmail(email) {
+    paraSiPrueba();
+    const user = await pedir('/auth/v1/user?redirect_to=' + encodeURIComponent(volver()), { method: 'PUT', body: JSON.stringify({ email }) }, await token());
+    const s = leer(SESION, null); if (s) { s.emailPendiente = user.new_email || email; escribir(SESION, s); }
+  }
+  // en otro aparato: entrar en una cuenta que ya existe (no crea ninguna)
+  async function entrarConEmail(email) {
+    paraSiPrueba();
+    await pedir('/auth/v1/otp?redirect_to=' + encodeURIComponent(volver()), { method: 'POST', body: JSON.stringify({ email, create_user: false }) });
+  }
+  // Google: solo si el servidor lo tiene activado (así el botón no sale hasta que la credencial esté puesta)
+  async function googleListo() {
+    try { const a = await pedir('/auth/v1/settings'); return !!(a && a.external && a.external.google); } catch (e) { return false; }
+  }
+  // invitado → cuenta con Google: se enlaza a esta misma cuenta (conserva la partida); hace falta «manual linking» activado en Supabase
+  async function guardarConGoogle() {
+    paraSiPrueba();
+    const r = await pedir('/auth/v1/user/identities/authorize?provider=google&skip_http_redirect=true&redirect_to=' + encodeURIComponent(volver()), {}, await token());
+    location.href = r.url;
+  }
+  // en otro aparato: entrar con la cuenta de Google que ya tienes
+  async function entrarConGoogle() { paraSiPrueba(); location.href = SERVIDOR + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(volver()); }
+  // alcance: 'local' cierra solo la sesión de este navegador; 'global', todas las de la cuenta (en todos los aparatos: si el servidor no contesta, falla y
+  // no se olvida nada, para no decir que se cerró lo que sigue abierto); sin alcance, lo de siempre (lo que haga Supabase por defecto, que hoy es 'global')
+  async function cerrarSesion(alcance) {
+    const s = leer(SESION, null), scope = ['local', 'global'].includes(alcance) ? '?scope=' + alcance : '';
+    try { if (s) await pedir('/auth/v1/logout' + scope, { method: 'POST' }, s.access); } catch (e) { if (alcance === 'global') throw e; /* si no, da igual: se olvida aquí */ }
+    try { localStorage.removeItem(SESION); } catch (e) { /* sin almacenamiento */ }
+    CUENTA_ROLES.sesion.olvidar();   // los roles eran de esa cuenta (ADR 097)
+    meta = { version: 0, pendiente: true }; guardarMeta(); eleccion = null;   // la partida de este aparato sigue aquí; irá a una cuenta de invitado nueva
+  }
+  async function borrarCuenta() {   // la cuenta y todas sus partidas en la nube; lo de este aparato no se toca
+    await pedir('/rest/v1/rpc/borrar_mi_cuenta', { method: 'POST', body: '{}' }, await token());
+    try { localStorage.removeItem(SESION); } catch (e) { /* sin almacenamiento */ }
+    CUENTA_ROLES.sesion.olvidar();   // los roles eran de esa cuenta (ADR 097)
+    meta = { version: 0, pendiente: true }; guardarMeta(); eleccion = null;
+  }
+
+  // ---------- lo llama saveGame: hay algo nuevo que subir ----------
+  function cambio() {
+    if (!activa) return;
+    if (recargando !== null) {   // se acaba de elegir la de la nube y la página se está recargando: lo que el juego acaba de guardar era la de antes
+      try { localStorage.setItem(SAVE_KEY, recargando); } catch (e) { /* ya se escribió en usar(): si ahora falla, nada que hacer */ }
+      return;
+    }
+    cambios++;
+    if (!meta.pendiente) { meta.pendiente = true; guardarMeta(); }
+    clearTimeout(temporizador); temporizador = setTimeout(() => sincronizar(false), ESPERA);
+  }
+
+  // con la cuenta ya dentro y antes de sincronizar: si el servidor ha reseteado la cuenta entera (al quitarle el rol alfa, ADR 146), lo de
+  // este navegador se limpia y la página se recarga (probador.js, cuentaReseteada); si no, se sincroniza como siempre
+  async function alEntrar() {
+    if (typeof PROBADOR !== 'undefined' && PROBADOR.cuentaReseteada && await PROBADOR.cuentaReseteada()) return;
+    return sincronizar(true);
+  }
+  if (activa) {
+    NUCLEO.alCargar(() => setTimeout(() => deLaDireccion().catch(() => { aviso = tr('No se ha podido entrar. Prueba otra vez.'); }).then(() => { if (aviso && typeof toast === 'function') toast(aviso, true); fire('cuenta'); return alEntrar(); }), 500));
+    window.addEventListener('online', () => sincronizar(false));
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && meta.pendiente) { clearTimeout(temporizador); sincronizar(false); } });
+  }
+  const sesion = () => leer(SESION, null) || {};
+  // llamada a una función de la base de datos con la sesión de aquí; cuerpo puede ser una función que se evalúa justo después de tener la sesión
+  const rpc = async (nombre, cuerpo) => {
+    const t = await token();
+    try { return await pedir('/rest/v1/rpc/' + nombre, { method: 'POST', body: JSON.stringify(typeof cuerpo === 'function' ? cuerpo() : cuerpo) }, t); }
+    catch (e) { if (typeof ERRORES !== 'undefined') ERRORES.servidor(nombre, e); throw e; }   // los errores del servidor se apuntan (core/js/sistema/errores.js)
+  };
+  // llamada a una Edge Function (servidor/funciones/<nombre>) con la sesión de aquí; devuelve lo que conteste (JSON)
+  const funcion = async (nombre, cuerpo) => {
+    const t = await token();
+    try { return await pedir('/functions/v1/' + nombre, { method: 'POST', body: JSON.stringify(cuerpo || {}) }, t); }
+    catch (e) { if (typeof ERRORES !== 'undefined') ERRORES.servidor('fn:' + nombre, e); throw e; }
+  };
+  // PERFIL GLOBAL (servidor/36-perfil.sql): el nombre único de la cuenta para todos los juegos. Sin cuenta, sin red o sin esa función → null / no hace nada.
+  const perfil = async () => { if (!activa || sesion().invitado !== false) return null; try { return await rpc('perfil_leer', {}); } catch (e) { return null; } };
+  const ponNombre = nombre => rpc('perfil_nombre', { p_nombre: nombre });
+  return { activa, cambio, sincronizar, pausa, rpc, funcion, perfil, ponNombre, get usuario() { return sesion().usuario || ''; }, get roles() { return CUENTA_ROLES.sesion; },   // los roles de la cuenta (ADR 097)
+    guardarConEmail, entrarConEmail, googleListo, guardarConGoogle, entrarConGoogle, cerrarSesion, borrarCuenta,
+    get estado() { return estado; }, get version() { return meta.version; }, get pendiente() { return meta.pendiente; },
+    get invitado() { return prueba.activo() || sesion().invitado !== false; }, get invitadoDeVerdad() { return sesion().invitado !== false; }, invitadoPrueba: prueba, get email() { return sesion().email || ''; }, get emailPendiente() { return sesion().emailPendiente || ''; }, get foto() { return sesion().foto || ''; } };
+})();
+
+;
+// Fans Of · CUENTA · dominio de los roles (ADR 097): qué roles tiene una cuenta y hasta cuándo vale lo que se sabe de ello. Reglas puras: sin red,
+// sin reloj, sin almacenamiento ni pantalla; todo lo de fuera llega por los puertos de la capa de aplicación (cuenta/aplicacion/roles-casos.js).
+// CUENTA_ROLES es el único objeto global del contexto: cada archivo cuelga de él sus piezas. Un resultado es { ok: true, valor } o { ok: false, error, datos }.
+// Roles y RolesConfirmados son value objects: se crean con su fábrica (nunca con new), no cambian y se comparan por valor.
+'use strict';
+const CUENTA_ROLES = {};
+CUENTA_ROLES.ok = valor => ({ ok: true, valor });
+CUENTA_ROLES.error = (error, datos) => ({ ok: false, error, datos });
+CUENTA_ROLES.HORAS_VALIDO = 6;   // cuánto se fía la página de un «sí» sin volver a preguntar (como el rol beta)
+CUENTA_ROLES.MINUTOS_SIN_ROL = 30;   // y de un «no» quien no necesita la respuesta al instante (el panel DEV); la puerta de la alfa pregunta siempre
+
+(() => {
+  const { ok, error } = CUENTA_ROLES;
+  const LLAVE = Symbol('solo las fábricas');
+  const NOMBRE = /^[a-z0-9-]{1,24}$/;   // el mismo patrón que la tabla roles del servidor
+
+  // La lista ya validada y ordenada, o el primer nombre que no vale
+  function limpia(lista) {
+    if (!Array.isArray(lista)) return error('lista-invalida');
+    const malo = lista.find(n => typeof n !== 'string' || !NOMBRE.test(n));
+    if (malo !== undefined) return error('rol-invalido', { rol: malo });
+    return ok([...new Set(lista)].sort());
+  }
+
+  // El conjunto de roles de una cuenta
+  class Roles {
+    #lista;
+    constructor(llave, lista) {
+      if (llave !== LLAVE) throw new Error('Roles se crea con Roles.crear()');
+      this.#lista = Object.freeze(lista);
+      Object.freeze(this);
+    }
+    static crear(lista) { const r = limpia(lista); return r.ok ? ok(new Roles(LLAVE, r.valor)) : r; }
+    static get vacio() { return VACIO; }
+    tiene(nombre) { return this.#lista.includes(nombre); }
+    get lista() { return this.#lista; }
+    get esVacio() { return this.#lista.length === 0; }
+    igual(otro) { return otro instanceof Roles && this.#lista.length === otro.lista.length && this.#lista.every((n, i) => n === otro.lista[i]); }
+    // Lo que se acaba de averiguar de unos roles (preguntados) sustituye a lo que se sabía de ellos; los demás se quedan como estaban.
+    // tenidos: de los preguntados, los que el servidor dice que sí. Un rol «tenido» que no se preguntó no se cuela.
+    actualiza(preguntados, tenidos) {
+      const p = limpia(preguntados), t = limpia(tenidos);
+      if (!p.ok) return p;
+      if (!t.ok) return t;
+      const intactos = this.#lista.filter(n => !p.valor.includes(n));
+      return Roles.crear([...intactos, ...t.valor.filter(n => p.valor.includes(n))]);
+    }
+  }
+  const VACIO = new Roles(LLAVE, []);
+
+  // Lo que se sabe de los roles de UNA cuenta y hasta cuándo se fía uno (ms del aparato): lo que se guarda en el navegador
+  class RolesConfirmados {
+    #usuario; #roles; #hasta;
+    constructor(llave, usuario, roles, hasta) {
+      if (llave !== LLAVE) throw new Error('RolesConfirmados se crea con RolesConfirmados.crear()');
+      this.#usuario = usuario; this.#roles = roles; this.#hasta = hasta;
+      Object.freeze(this);
+    }
+    // Un «sí» se fía 6 horas y un «no» (sin ningún rol) solo 30 minutos, para que quien recibe un rol no espere horas.
+    // conservaHasta: si parte de los roles son de unos roles confirmados anteriores que no se ha vuelto a preguntar, no se les alarga la vida:
+    // todo el conjunto caduca cuando caduca lo más viejo que lleva
+    static crear({ usuario, roles, ahora, conservaHasta }) {
+      if (typeof usuario !== 'string' || usuario === '') return error('usuario-vacio');
+      if (!(roles instanceof Roles)) return error('roles-invalidos');
+      if (!Number.isFinite(ahora)) return error('hora-invalida');
+      const propio = ahora + (roles.esVacio ? CUENTA_ROLES.MINUTOS_SIN_ROL * 60e3 : CUENTA_ROLES.HORAS_VALIDO * 3600e3);
+      return ok(new RolesConfirmados(LLAVE, usuario, roles, Number.isFinite(conservaHasta) ? Math.min(propio, conservaHasta) : propio));
+    }
+    // En la frontera: lo guardado en el navegador (JSON de cualquiera) se convierte aquí o se rechaza con su motivo
+    static deDatos(datos) {
+      if (!datos || typeof datos !== 'object' || typeof datos.u !== 'string' || datos.u === '' || !Number.isFinite(datos.hasta)) return error('datos-invalidos');
+      const r = Roles.crear(datos.r);
+      return r.ok ? ok(new RolesConfirmados(LLAVE, datos.u, r.valor, datos.hasta)) : r;
+    }
+    aDatos() { return { u: this.#usuario, r: [...this.#roles.lista], hasta: this.#hasta }; }
+    get roles() { return this.#roles; }
+    get usuario() { return this.#usuario; }
+    get hasta() { return this.#hasta; }
+    vigentePara(usuario, ahora) { return usuario !== '' && usuario === this.#usuario && ahora < this.#hasta; }
+  }
+
+  CUENTA_ROLES.Roles = Roles;
+  CUENTA_ROLES.RolesConfirmados = RolesConfirmados;
+})();
+
+;
+// Fans Of · CUENTA · casos de uso de los roles (ADR 097): saber qué roles tiene la cuenta que está dentro, preguntarlo al servidor y olvidarlo.
+// Carga los puertos que le pasa la composición (cuenta/roles.js) y le pide las reglas al dominio (cuenta/dominio/roles.js); no sabe de Supabase,
+// ni de localStorage, ni de la hora del aparato. Los puertos (cada uno, lo que el caso necesita y nada más):
+//   sesion   { activa(), usuario(), invitado() }            la cuenta que está dentro ahora
+//   servidor { async cuales(nombres) → nombres que sí }      el servidor (lanza si no responde)
+//   almacen  { leer() → datos | null, guardar(datos) → bool } el navegador (guardar dice si se pudo)
+//   reloj    { ahora() }                                     la hora del aparato
+//   publicar()                                               aviso de que los roles han cambiado
+'use strict';
+CUENTA_ROLES.casos = ({ sesion, servidor, almacen, reloj, publicar }) => {
+  const { ok, error, Roles, RolesConfirmados } = CUENTA_ROLES;
+  // Lo guardado se lee una vez y se recuerda: preguntar «¿tiene el rol?» es barato aunque se haga en cada fotograma
+  let guardado = null, leido = false;
+  function confirmados() {
+    if (!leido) {
+      leido = true;
+      const datos = almacen.leer(), r = datos ? RolesConfirmados.deDatos(datos) : null;
+      guardado = r && r.ok ? r.valor : null;
+    }
+    return guardado;
+  }
+
+  // Los roles que se sabe que tiene ahora la cuenta: los de los últimos roles confirmados si vale para ella y sigue vigente; si no, ninguno
+  function actuales() {
+    const v = confirmados();
+    return v && v.vigentePara(sesion.usuario(), reloj.ahora()) ? v.roles : Roles.vacio;
+  }
+  const tiene = nombre => actuales().tiene(nombre);
+  // ¿hay unos roles confirmados vigentes de esta cuenta, sea sí o no? Sirve para no volver a preguntar lo que se acaba de saber
+  function vigente() {
+    const v = confirmados();
+    return !!v && v.vigentePara(sesion.usuario(), reloj.ahora());
+  }
+
+  // El servidor es la autoridad (un invitado no puede tener ningún rol: no se le pregunta). Resultado con nombre:
+  //   ok { roles, guardado }  guardado = que se pudo recordar en el navegador (sin eso, quien recarga por un cambio no acabaría nunca)
+  //   error 'sin-cuenta' (sin cuenta posible: archivo suelto, iframe…) · 'sin-respuesta' (sin red) · 'cuenta-cambiada' (entró otra mientras se esperaba) · 'rol-invalido'
+  async function refrescar(nombres) {
+    if (!sesion.activa()) return error('sin-cuenta');
+    const usuario = sesion.usuario(), preguntados = Roles.crear(nombres);
+    if (!preguntados.ok) return preguntados;
+    if (usuario === '') return ok({ roles: Roles.vacio, guardado: false });   // aún no ha entrado nadie (ni de invitado): sin roles, y no hay de quién guardarlo
+    let tenidos = [];
+    if (!sesion.invitado()) {
+      try { tenidos = await servidor.cuales(preguntados.valor.lista); } catch (e) { return error('sin-respuesta'); }
+    }
+    if (sesion.usuario() !== usuario) return error('cuenta-cambiada');
+    // lo de antes se mira ahora, con la respuesta ya aquí: si dos preguntan a la vez por roles distintos, el segundo no pisa lo que confirmó el primero
+    return guarda(usuario, actuales(), preguntados.valor.lista, tenidos);
+  }
+
+  function guarda(usuario, antes, preguntados, tenidos) {
+    const ahora = antes.actualiza(preguntados, tenidos);
+    if (!ahora.ok) return ahora;
+    const sinPreguntar = antes.lista.some(n => !preguntados.includes(n));   // roles de antes que no se han vuelto a preguntar: conservan su caducidad
+    const nuevo = RolesConfirmados.crear({ usuario, roles: ahora.valor, ahora: reloj.ahora(), conservaHasta: sinPreguntar ? confirmados().hasta : undefined });
+    if (!nuevo.ok) return nuevo;
+    guardado = nuevo.valor; leido = true;
+    const quedo = almacen.guardar(nuevo.valor.aDatos());
+    if (!antes.igual(ahora.valor)) publicar();
+    return ok({ roles: ahora.valor, guardado: quedo });
+  }
+
+  // Cerrar sesión o borrar la cuenta: ya no se sabe nada de nadie
+  function olvidar() {
+    const antes = actuales();
+    guardado = null; leido = true;
+    almacen.guardar(null);
+    if (!antes.esVacio) publicar();
+  }
+
+  return Object.freeze({ actuales, tiene, vigente, refrescar, olvidar });
+};
+
+;
+// Fans Of · CUENTA · adaptador del puerto «servidor» de los roles: pregunta a Supabase con la función mis_roles (servidor/128-mis-roles.sql), UNA sola
+// llamada que devuelve todos los roles de la cuenta. Si no responde o contesta algo que no es una lista, lanza: el caso de uso lo traduce a «sin respuesta».
+// No sabe qué hace nadie con el resultado.
+'use strict';
+CUENTA_ROLES.servidorSupabase = rpc => ({
+  // nombres: roles que interesan → los que la cuenta sí tiene (el servidor da todos; aquí solo se filtran)
+  async cuales(nombres) {
+    if (nombres.length === 0) return [];
+    const tenidos = await rpc('mis_roles', {});
+    if (!Array.isArray(tenidos)) throw new Error('mis_roles no ha devuelto una lista');
+    return nombres.filter(n => tenidos.includes(n));
+  },
+});
+
+;
+// Fans Of · CUENTA · adaptador del puerto «almacén» de los roles: los roles confirmados se guardan en este navegador (localStorage), en una sola clave.
+// Un almacenamiento bloqueado o con basura no rompe nada: leer da null y guardar dice false (el caso de uso sigue sin recordar).
+'use strict';
+// obtener() da el almacenamiento (localStorage); puede lanzar, porque ya leerlo falla si el navegador lo bloquea
+CUENTA_ROLES.almacenLocal = (obtener, clave = 'fansof-roles') => ({
+  leer() { try { return JSON.parse(obtener().getItem(clave) || 'null'); } catch (e) { return null; } },
+  // datos null borra lo guardado
+  guardar(datos) {
+    try {
+      if (datos === null) obtener().removeItem(clave); else obtener().setItem(clave, JSON.stringify(datos));
+      return true;
+    } catch (e) { return false; }
+  },
+});
+
+;
+// Fans Of · CUENTA · composición de los roles (ADR 097): el único sitio que conoce a todos. Junta el dominio, los casos de uso y los adaptadores
+// con la cuenta de este navegador (CUENTA, que ya está cargada) y lo deja en CUENTA_ROLES.sesion, que es lo que devuelve CUENTA.roles.
+// Quien necesite un rol pregunta ahí (CUENTA.roles.tiene('alfa')) y, si quiere ponerlo al día, CUENTA.roles.refrescar([...]).
+// Nadie llama ya por su cuenta a tiene_rol (ADR 097).
+'use strict';
+CUENTA_ROLES.compon = ({ cuenta, almacen, reloj = Date, publicar }) => CUENTA_ROLES.casos({
+  sesion: { activa: () => !!cuenta.activa, usuario: () => cuenta.usuario, invitado: () => cuenta.invitadoDeVerdad },
+  // ^ los roles, de la cuenta de verdad: no del «Ver como invitado» del panel DEV (ADR 227)
+  servidor: CUENTA_ROLES.servidorSupabase(cuenta.rpc),
+  almacen: CUENTA_ROLES.almacenLocal(almacen),
+  reloj: { ahora: () => reloj.now() },
+  publicar,
+});
+CUENTA_ROLES.sesion = CUENTA_ROLES.compon({
+  cuenta: CUENTA,
+  almacen: () => localStorage,
+  publicar: () => fire('roles'),   // el aviso de siempre de core (utiles.js): quien quiera enterarse, hook('roles', ...)
+});
+
+;
+// Fans Of · HORA DEL JUEGO: la hora de Supabase (servidor/108-hora-servidor.sql) para los temporizadores que no deben fiarse del
+// reloj del aparato (la flota de Nova, por ejemplo). HORA.sincroniza() pregunta una vez y guarda la diferencia con el reloj de aquí;
+// HORA.ahora() da la hora corregida. Sin cuenta o sin red se usa el reloj del aparato y HORA.delServidor dice false.
+// Donde hay panel DEV (desarrollo, alfa y, con el rol «alfa», también la release y la app: ADR 096) se puede PONER LA HORA A MANO (ADR 047): HORA.pon('7:00', dias) o
+// ?hora=7:00 en la dirección; sigue corriendo desde ahí, dura lo que la pestaña y HORA.suelta() vuelve a la real. Guía: docs/guia/core/hora.md.
+'use strict';
+const HORA = (() => {
+  const CLAVE = 'fansof-hora-manual', MINUTO = 60000, DIA = 24 * 60 * MINUTO;
+  let desfase = 0, delServidor = false, pidiendo = null, manual = null, leida = false;
+  const sePuede = () => typeof NUCLEO !== 'undefined' && !!(NUCLEO.desarrollo || NUCLEO.alfa || (typeof NUCLEO.panelDev === 'function' && NUCLEO.panelDev()));
+  const guarda = v => { try { if (v === null) sessionStorage.removeItem(CLAVE); else sessionStorage.setItem(CLAVE, String(v)); } catch (e) { /* sin guardar: dura hasta recargar */ } };
+  // «7:00» (o «7») y los días que se adelanta → cuánto hay que sumar al reloj del aparato; null si no es una hora
+  function desfaseDe(texto, dias, ahora) {
+    const m = /^(\d{1,2})(?::(\d{2}))?$/.exec(String(texto).trim());
+    if (!m || +m[1] > 23 || +(m[2] || 0) > 59) return null;
+    const d = new Date(ahora); d.setHours(+m[1], +(m[2] || 0), 0, 0);
+    return d.getTime() + (dias || 0) * DIA - ahora;
+  }
+  function pon(texto, dias = 0) {
+    if (!sePuede()) return false;
+    const v = desfaseDe(texto, dias, Date.now());
+    if (v === null) return false;
+    manual = v; leida = true; guarda(v);
+    return true;
+  }
+  function suelta() { manual = null; leida = true; guarda(null); }
+  // la primera vez que se pide la hora: la de ?hora= o la que se puso en esta pestaña (solo donde se puede)
+  // (si core aún no ha dicho si es desarrollo, no se da por leída: se vuelve a mirar en la siguiente)
+  function lee() {
+    if (leida || typeof NUCLEO === 'undefined' || !('desarrollo' in NUCLEO)) return;
+    leida = true;
+    if (!sePuede() || typeof location === 'undefined') return;
+    const q = new URLSearchParams(location.search).get('hora');
+    if (q !== null && pon(q)) return;
+    try { const v = sessionStorage.getItem(CLAVE); if (v !== null && Number.isFinite(+v)) manual = +v; } catch (e) { /* sin guardar */ }
+  }
+  const ahora = () => { lee(); return Date.now() + (manual !== null ? manual : desfase); };
+  function sincroniza() {
+    if (delServidor) return Promise.resolve(true);
+    if (pidiendo) return pidiendo;
+    if (typeof CUENTA === 'undefined' || !CUENTA.activa) return Promise.resolve(false);
+    const antes = Date.now();
+    pidiendo = CUENTA.rpc('hora_servidor', {}).then(ms => {
+      if (typeof ms !== 'number') return false;
+      desfase = ms - (antes + Date.now()) / 2; delServidor = true;   // la mitad del viaje de ida y vuelta
+      return true;
+    }).catch(() => false).finally(() => { pidiendo = null; });
+    return pidiendo;
+  }
+  return { ahora, sincroniza, pon, suelta, get delServidor() { return delServidor; }, get manual() { lee(); return manual !== null; } };
+})();
+if (typeof module !== 'undefined') module.exports = HORA;
+
+;
+// Fans Of · COLA SIN CONEXIÓN: lo que un juego tiene que mandar al servidor se apunta en una cola guardada en su partida y se manda en
+// cuanto se puede, sin bloquear al jugador. Lo que falla por red se reintenta (al llamar a envia() y al volver la conexión); lo que el
+// servidor rechaza para siempre se descarta. Core no sabe qué se manda: cada juego le pasa dónde guarda la cola, cómo se envía y qué
+// errores no tienen arreglo. Guía: docs/guia/core/cola.md. Pruebas: tests/core/cola.test.mjs.
+'use strict';
+const COLA = (() => {
+  // op: {
+  //   lista()             el array guardado en la partida del juego (lo crea si no existe)
+  //   guarda()            guarda la partida
+  //   envia(cosa)         promesa: manda una al servidor (lanza si falla)
+  //   definitivo(error)   true si ese error no se arregla reintentando: la cosa se descarta
+  //   arregla?(cosa, error)  promesa opcional: true si ha arreglado la causa y se puede probar otra vez (una sola vez por cosa)
+  // }
+  function crea(op) {
+    let enviando = null;
+    async function mandaUna(cosa) {
+      try { await op.envia(cosa); return 'hecha'; } catch (e) {
+        if (!op.arregla) return op.definitivo(e) ? 'perdida' : 'espera';
+        try {   // si arreglar falla (sin red, por ejemplo), cuenta su error
+          if (!await op.arregla(cosa, e)) return op.definitivo(e) ? 'perdida' : 'espera';
+          await op.envia(cosa); return 'hecha';
+        } catch (e2) { return op.definitivo(e2) ? 'perdida' : 'espera'; }
+      }
+    }
+    async function vacia() {
+      const l = op.lista();
+      while (l.length) {
+        if (await mandaUna(l[0]) === 'espera') return false;   // sin red: se reintenta más tarde
+        l.shift(); op.guarda();
+      }
+      return true;
+    }
+    // Manda lo pendiente; si ya se está mandando, espera a eso. Devuelve true si la cola ha quedado vacía.
+    function envia() {
+      if (!enviando) enviando = vacia().finally(() => { enviando = null; });
+      return enviando;
+    }
+    function pon(cosa) { op.lista().push(cosa); op.guarda(); return envia(); }
+    // tira lo pendiente sin mandarlo (el reseteo de una cuenta de probador: gancho 'probador-reseteo'). Lo que ya está saliendo no se puede parar
+    function olvida() { op.lista().length = 0; op.guarda(); }
+    if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('online', () => { envia(); });
+    return { pon, envia, olvida, get pendientes() { return op.lista().length; } };
+  }
+  return { crea };
+})();
+if (typeof module !== 'undefined') module.exports = COLA;
+
+;
+// Fans Of · PAGOS: compras con dinero real dentro de la app de Android (Google Play Billing). docs/core/TIENDA.md.
+// El plugin nativo `Pagos` (android-app/android/app/src/main/java/com/microblizz/fansof/Pagos.java) abre la hoja de pago de Google; el token que
+// devuelve se manda a la Edge Function `pagos-play` (servidor/funciones/pagos-play), que lo comprueba con Google, entrega (servidor/90) y lo confirma.
+// Aquí NUNCA se da nada: el saldo y lo entregado llegan del servidor. En la web y en desarrollo no hay plugin: MONEDAS.compraReal sigue como antes.
+// Un juego engancha 'compra' (lo que acaba de llegar: {gemas, entradas, derecho, objeto}) y 'derechos' (las claves de reclamos del servidor, al restaurar)
+// para aplicar lo que es suyo (Rumble: «Sin anuncios»).
+'use strict';
+const PAGOS = (() => {
+  const tr = (t, d) => (typeof IDIOMA !== 'undefined' && IDIOMA.tr ? IDIOMA.tr(t, d) : t);
+  let P = null;
+  const plugin = () => {   // el plugin nativo, solo dentro de la app
+    if (P !== null) return P;
+    const C = window.Capacitor;
+    P = (C && typeof C.isNativePlatform === 'function' && C.isNativePlatform() && typeof C.isPluginAvailable === 'function' && C.isPluginAvailable('Pagos') && (typeof C.registerPlugin === 'function' ? C.registerPlugin('Pagos') : C.Plugins && C.Plugins.Pagos)) || false;
+    return P;
+  };
+  const disponible = () => !!plugin() && typeof CUENTA !== 'undefined' && CUENTA.activa && typeof AJUSTES !== 'undefined' && !!AJUSTES.id;
+  // tras una compra o al restaurar: el saldo del servidor manda (todo lo pendiente ya se mandó antes de comprar)
+  // `dado`: un estado que el servidor acaba de devolver (el regalo de probador): se aplica ese y no se vuelve a preguntar
+  async function refrescar(dado) {
+    if (typeof ECO_SOMBRA === 'undefined' || typeof SAVE === 'undefined') return null;
+    const r = dado || await CUENTA.rpc('estado', { p_juego: AJUSTES.id }); if (!r) return null;
+    SAVE.gold = r.oro; SAVE.gems = r.gemas; SAVE.tickets = r.entradas; ECO_SOMBRA.apuntaLocal(r);
+    if (Array.isArray(r.reclamos) && typeof fire === 'function') fire('derechos', r.reclamos);
+    if (typeof saveGame === 'function') saveGame();
+    if (typeof updateWallets === 'function') { try { updateWallets(); } catch (e) { /* la pantalla no está lista */ } }
+    return r;
+  }
+  // el servidor comprueba el token con Google y entrega; aquí se apunta lo que llegó. Devuelve { real: true, gemas, entradas, derecho, objeto, repetida }
+  async function verificar(producto, token) {
+    const r = await CUENTA.funcion('pagos-play', { juego: AJUSTES.id, producto, token });
+    if (!r || !r.ok) throw new Error((r && r.error) || 'pago');
+    return entrega(r);
+  }
+  // lo que el servidor acaba de entregar (por Google Play o por una compra de probador, PROBADOR.compra): el objeto al inventario, el gancho
+  // 'compra' y el saldo del servidor. Devuelve lo que recibe el juego en MONEDAS.compraReal: { real: true, gemas, entradas, derecho, objeto… }
+  async function entrega(r) {
+    if (r.objeto && r.objeto.u && typeof SAVE !== 'undefined' && Array.isArray(SAVE.inv) && !SAVE.inv.some(x => x.u === r.objeto.u)) SAVE.inv.push({ u: r.objeto.u, k: r.objeto.k, id: r.objeto.id, q: r.objeto.q });
+    if (typeof fire === 'function') fire('compra', r);
+    await refrescar().catch(() => { /* sin red justo ahora: el saldo llega en la próxima sincronización */ });
+    return Object.assign({ real: true }, r);
+  }
+  // comprar un producto (su id en Play Console = el id de servidor/90): abre la hoja de Google y, al pagar, verifica y entrega
+  async function comprar(producto) {
+    const p = plugin(); if (!p) throw new Error('sin_plugin');
+    if (typeof ECO_SOMBRA !== 'undefined') await ECO_SOMBRA.vaciar();   // que el servidor sepa todo lo ganado antes (si no hay red, falla aquí y no se cobra nada)
+    const c = await p.comprar({ id: producto, usuario: CUENTA.usuario });
+    return verificar(producto, c.token);
+  }
+  // al abrir la app: lo comprado que aún no se entregó (la app se cerró a medias, pago pendiente…) se entrega ahora; también deja el saldo al día
+  let restaurando = null;
+  function restaurar() {
+    const p = plugin(); if (!p || !disponible()) return Promise.resolve();
+    return restaurando || (restaurando = (async () => {
+      try {
+        const r = await p.pendientes();
+        for (const c of (r && r.compras) || []) { try { await verificar(c.id, c.token); } catch (e) { /* ya entregada, pendiente o rechazada: nada que hacer aquí */ } }
+        await refrescar();
+      } catch (e) { /* sin Play o sin red: se vuelve a intentar al abrir la próxima vez */ }
+    })().finally(() => { restaurando = null; }));
+  }
+  // precios de Google en la moneda del jugador: { id: 'texto' }; si falla (sin Play, sin red), vacío y se enseñan los euros del juego
+  async function precios(ids) {
+    const p = plugin(); if (!p || !ids || !ids.length) return {};
+    try { const r = await p.productos({ ids }); const o = {}; for (const x of (r && r.productos) || []) o[x.id] = x.precio; return o; } catch (e) { return {}; }
+  }
+  const errorTexto = e => {
+    const m = String((e && e.message) || e);
+    return /cancelad/i.test(m) ? '' : /ya_comprado|ALREADY_OWNED/i.test(m) ? tr('Ya lo tienes') : /pendiente/.test(m) ? tr('Google todavía no ha confirmado el pago: lo recibirás en cuanto lo haga')
+      : /pais/.test(m) ? tr('No se vende en tu país') : /cuenta_alfa/.test(m) ? tr('Las cuentas de probador no pueden pagar con dinero real; prueba la compra en la alfa.') : /cuenta/.test(m) ? tr('Esa compra se hizo con otra cuenta') : /sin_sesion|sin_conexion|Failed to fetch|NetworkError/i.test(m) ? tr('Necesitas conexión para comprar')
+      : /NOT_SUPPORTED|UNAVAILABLE|sin_plugin/i.test(m) ? tr('Google Play no está disponible en este aparato') : tr('No se ha podido completar la compra. Si Google te ha cobrado, lo recibirás en unos minutos.');
+  };
+  if (typeof hook === 'function') hook('cuenta', () => setTimeout(restaurar, 3000));
+  return { disponible, comprar, verificar, entrega, restaurar, refrescar, precios, errorTexto };
+})();
+
+;
+// Fans Of · PAGOS_WEB: compras con euros en la WEB, con la ventana de pago de Paddle (docs/core/TIENDA.md §3, docs/decisiones/007-pasarela-web-paddle.md).
+// Es la pareja de PAGOS (pagos.js, Google Play en la app de Android) y sigue sus mismas reglas: aquí NUNCA se da nada. El servidor (Edge Function `pagos`,
+// servidor/funciones/pagos) crea el cobro con el precio de `productos`, lo comprueba con Paddle y entrega con las mismas funciones que la app.
+// Solo funciona si: no es la app de Android, el flag `pago-web` está abierto (primero en la alfa) y la config del servidor `paddle` trae el token público
+// (`{ "token": "test_…" }` en pruebas, `live_…` el de verdad; `minimo`: los packs por debajo de ese precio no se ofrecen en la web, que la comisión fija se los come).
+'use strict';
+const PAGOS_WEB = (() => {
+  const tr = (t, d) => (typeof IDIOMA !== 'undefined' && IDIOMA.tr ? IDIOMA.tr(t, d) : t);
+  const app = () => { const C = window.Capacitor; return !!(C && typeof C.isNativePlatform === 'function' && C.isNativePlatform()); };
+  const conf = () => { const c = typeof NUCLEO !== 'undefined' && NUCLEO.configRemota && NUCLEO.configRemota('paddle'); return c && typeof c === 'object' && /^(test|live)_[A-Za-z0-9]+$/.test(c.token || '') ? c : null; };
+  const abierto = () => typeof NUCLEO !== 'undefined' && NUCLEO.flag && NUCLEO.flag('pago-web', 'Compras con euros en la web, con Paddle (docs/core/TIENDA.md §3)', false);
+  const disponible = () => !app() && abierto() && !!conf() && typeof CUENTA !== 'undefined' && CUENTA.activa && typeof AJUSTES !== 'undefined' && !!AJUSTES.id;
+  const minimo = () => { const m = (conf() || {}).minimo; return typeof m === 'number' && m >= 0 ? m : 2; };   // en euros
+
+  // Paddle.js se carga solo al ir a pagar (y una vez)
+  let cargando = null, alAcabar = null;
+  function carga() {
+    if (window.Paddle && window.Paddle.Checkout) return Promise.resolve(window.Paddle);
+    return cargando || (cargando = new Promise((bien, mal) => {
+      const s = document.createElement('script'); s.src = 'https://cdn.paddle.com/paddle/v2/paddle.js'; s.async = true;
+      s.onload = () => {
+        try {
+          const c = conf(); if (!c) throw new Error('sin_config');
+          if (c.token.startsWith('test_')) window.Paddle.Environment.set('sandbox');
+          window.Paddle.Initialize({ token: c.token, eventCallback: ev => { if (alAcabar && ev && ev.name) alAcabar(ev); } });
+          bien(window.Paddle);
+        } catch (e) { cargando = null; mal(e); }
+      };
+      s.onerror = () => { cargando = null; mal(new Error('sin_conexion')); };
+      document.head.appendChild(s);
+    }));
+  }
+  // abre la ventana con la transacción que creó el servidor y espera a que se pague o se cierre
+  function ventana(P, transaccion) {
+    return new Promise((bien, mal) => {
+      let pagado = false;
+      alAcabar = ev => {
+        if (ev.name === 'checkout.completed') { pagado = true; try { P.Checkout.close(); } catch (e) { /* ya cerrada */ } bien(); alAcabar = null; }
+        else if (ev.name === 'checkout.closed' && !pagado) { alAcabar = null; mal(new Error('cancelada')); }
+      };
+      const idioma = typeof NUCLEO !== 'undefined' && NUCLEO.idioma ? NUCLEO.idioma : 'es';
+      P.Checkout.open({ transactionId: transaccion, settings: { displayMode: 'overlay', theme: 'dark', locale: idioma, allowLogout: false } });
+    });
+  }
+  // Paddle puede tardar unos segundos en dar el pago por bueno: se pregunta varias veces; si no, lo entrega su aviso (o el jugador al volver)
+  async function confirmar(transaccion) {
+    for (let i = 0; i < 6; i++) {
+      const r = await CUENTA.funcion('pagos', { accion: 'confirmar', transaccion });
+      if (r && r.ok) return r;
+      if (!r || r.error !== 'pendiente') throw new Error((r && r.error) || 'pago');
+      await new Promise(f => setTimeout(f, 1500 + i * 1000));
+    }
+    throw new Error('pendiente');
+  }
+  async function comprar(producto) {
+    if (!disponible()) throw new Error('sin_pasarela');
+    if (typeof ECO_SOMBRA !== 'undefined') await ECO_SOMBRA.vaciar();   // que el servidor sepa todo lo ganado antes (sin red, falla aquí y no se cobra nada)
+    const c = await CUENTA.funcion('pagos', { accion: 'crear', juego: AJUSTES.id, producto });
+    if (!c || !c.ok) throw new Error((c && c.error) || 'pago');
+    const P = await carga();
+    await ventana(P, c.transaccion);
+    const r = await confirmar(c.transaccion);
+    if (r.objeto && r.objeto.u && typeof SAVE !== 'undefined' && Array.isArray(SAVE.inv) && !SAVE.inv.some(x => x.u === r.objeto.u)) SAVE.inv.push({ u: r.objeto.u, k: r.objeto.k, id: r.objeto.id, q: r.objeto.q });
+    if (typeof fire === 'function') fire('compra', r);
+    if (typeof PAGOS !== 'undefined') await PAGOS.refrescar().catch(() => { /* sin red justo ahora: llega en la próxima sincronización */ });
+    return Object.assign({ real: true }, r);
+  }
+  const errorTexto = e => {
+    const m = String((e && e.message) || e);
+    return /cancelad/i.test(m) ? '' : /ya_comprado/.test(m) ? tr('Ya lo tienes') : /pendiente/.test(m) ? tr('El pago todavía no está confirmado: lo recibirás en cuanto lo esté')
+      : /compras_cerradas|sin_pasarela|sin_config/.test(m) ? tr('Las compras con euros solo están en la app de Android')
+      : /cuenta_alfa/.test(m) ? tr('Las cuentas de probador no pueden pagar con dinero real; prueba la compra en la alfa.') : /cuenta/.test(m) ? tr('Esa compra se hizo con otra cuenta')
+      : /sin_sesion|sin_conexion|Failed to fetch|NetworkError|HTTP 401/i.test(m) ? tr('Necesitas conexión para comprar') : tr('No se ha podido completar la compra. Si te han cobrado, lo recibirás en unos minutos.');
+  };
+  return { disponible, comprar, errorTexto, minimo };
+})();
+
+;
+// Fans Of · ALFA: la puerta y la franja de la copia de pruebas (la carpeta /alfa/ de la web, que pone sola la Action alfa.yml; ver PLAN-REPOS.md).
+// En la release no hace nada. En /alfa/: franja «ALFA <hash>» abajo y, sin cuenta con el rol «alfa», una pantalla «Solo probadores» en vez del juego.
+// El rol lo lleva CUENTA.roles (core/js/cuenta/, ADR 097): se recuerda 6 horas por cuenta (así no se pregunta en cada carga) y se vuelve a comprobar de fondo.
+'use strict';
+(() => {
+  if (!NUCLEO.alfa) return;
+  const [build, hash] = (String(NUCLEO.version).split('-a')[1] || '').split('.');   // «<versión>-a<build>.<hash>»
+  const base = location.pathname.split('/alfa/')[0] + '/';   // la librería, un nivel por encima de alfa/
+  const T = typeof tr === 'function' ? tr : x => x;
+
+  // la franja: siempre visible y no estorba: no recibe toques. FLOTANTES la pone en su sitio de serie, que no pisa el botón DEV, y desde el
+  // panel DEV se manda a otro borde (ADR 217)
+  const franja = document.createElement('div');
+  franja.textContent = 'ALFA b' + (build || '?') + ' · ' + (hash || '');
+  franja.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:99980;pointer-events:none;background:#7a2cff;color:#fff;font:800 11px/1 system-ui,sans-serif;padding:4px 7px;border-radius:6px;border:2px solid #20102c;opacity:.9';
+  const poner = () => { document.body.append(franja); FLOTANTES.movible(franja, { id: 'alfa', borde: 'arriba', a: 0.5, arrastre: false }); };
+  document.body ? poner() : window.addEventListener('DOMContentLoaded', poner);
+
+  function puerta(motivo) {   // el juego se quita de en medio y queda esta pantalla
+    if (typeof SPLASH !== 'undefined') SPLASH.retira();   // si la pantalla de carga sigue ahí, se quita: manda esta
+    document.body.replaceChildren();
+    const caja = document.createElement('div');
+    caja.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#20102c;color:#fff;font:600 16px/1.4 system-ui,sans-serif;text-align:center;padding:24px';
+    const dentro = document.createElement('div'); dentro.style.cssText = 'max-width:420px';
+    const h = document.createElement('h1'); h.textContent = T('SOLO PROBADORES'); h.style.cssText = 'font:900 28px system-ui,sans-serif;margin:0 0 12px';
+    const p = document.createElement('p'); p.textContent = T(motivo);
+    const botones = document.createElement('div'); botones.style.cssText = 'display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px';
+    const boton = (txt, fn) => { const b = document.createElement('button'); b.textContent = T(txt); b.onclick = fn; b.style.cssText = 'font:800 15px system-ui,sans-serif;padding:10px 16px;border-radius:10px;border:3px solid #20102c;background:#ffcb3d;color:#20102c;cursor:pointer'; return b; };
+    if (typeof CUENTA !== 'undefined' && CUENTA.invitadoDeVerdad) botones.append(boton('ENTRAR CON GOOGLE', () => CUENTA.entrarConGoogle().catch(e => { p.textContent = e.message; })));   // con la cuenta de verdad: el «Ver como invitado» del panel DEV (ADR 227) no cuenta aquí
+    botones.append(boton('VOLVER A LA LIBRERÍA', () => { location.href = base; }));
+    dentro.append(h, p, botones); caja.append(dentro); document.body.append(caja);
+  }
+
+  async function comprobar() {
+    if (typeof CUENTA === 'undefined') return;
+    const r = await CUENTA.roles.refrescar(['alfa']);
+    if (!r.ok) {   // sin cuenta posible (archivo suelto, iframe del comparador…) no se exige nada; sin red, solo se juega con el rol recordado
+      if (r.error === 'sin-respuesta' && !CUENTA.roles.tiene('alfa')) puerta('No se ha podido comprobar tu acceso a la copia de pruebas. Revisa la conexión y recarga.');
+    } else if (!r.valor.roles.tiene('alfa')) puerta(CUENTA.invitadoDeVerdad ? 'Esta es la copia de pruebas de Fans Of. Entra con tu cuenta de probador para jugar.' : 'Esta cuenta no tiene acceso a la copia de pruebas. Pídelo a Microblizz.');
+  }
+
+  if (typeof CUENTA !== 'undefined' && CUENTA.roles.tiene('alfa')) setTimeout(comprobar, 5000);   // recordado: juega ya y se vuelve a mirar de fondo
+  else NUCLEO.alCargar(comprobar);   // al acabar de cargar la página y su código (ADR 093)
+})();

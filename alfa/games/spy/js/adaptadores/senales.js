@@ -7,6 +7,7 @@
 var SPY = globalThis.SPY || (globalThis.SPY = {});
 (function (S) {
   const GL = S.gl, TIPOS = ['alerta', 'duda'];
+  const cara = t => { const src = 'img/caras/' + t + '.webp'; return typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(src) : src; };   // con su huella o su ?v= (NUCLEO.ruta, ADR 276); en los tests, sin core, tal cual
   const listas = {};      // tipo -> true cuando la imagen cargó
   let capa = null;        // el contenedor, encima del lienzo
   const pool = [];        // las imágenes que ya se crearon, para reutilizarlas
@@ -15,7 +16,7 @@ var SPY = globalThis.SPY || (globalThis.SPY = {});
     const img = new Image();
     img.onload = () => { listas[t] = true; };
     img.onerror = () => { listas[t] = false; };   // sin imagen: sigue la marca de código
-    img.src = 'img/caras/' + t + '.webp?v=' + S.AJ.version;
+    img.src = cara(t);
   }
   const disponible = (tipo) => listas[tipo] === true;
 
@@ -33,7 +34,7 @@ var SPY = globalThis.SPY || (globalThis.SPY = {});
   }
   function imagen(i, tipo) {
     if (!pool[i]) { pool[i] = new Image(); pool[i].alt = ''; pool[i].className = 'spy-senal'; capa.append(pool[i]); }
-    if (pool[i].dataset.tipo !== tipo) { pool[i].dataset.tipo = tipo; pool[i].src = 'img/caras/' + tipo + '.webp?v=' + S.AJ.version; }
+    if (pool[i].dataset.tipo !== tipo) { pool[i].dataset.tipo = tipo; pool[i].src = cara(tipo); }
     return pool[i];
   }
   function pinta(lista) {

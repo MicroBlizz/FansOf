@@ -54,7 +54,8 @@ var SPY = globalThis.SPY || (globalThis.SPY = {});
   async function carga() {
     await Promise.all(NOMBRES.map(async (n) => {
       try {
-        const r = await fetch('img/texturas/' + n + '.jpg?v=' + S.AJ.version, { signal: AbortSignal.timeout(15000) });
+        const src = 'img/texturas/' + n + '.jpg';
+        const r = await fetch(typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(src) : src, { signal: AbortSignal.timeout(15000) });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         imagenes[n] = await createImageBitmap(await r.blob());
       } catch (e) {

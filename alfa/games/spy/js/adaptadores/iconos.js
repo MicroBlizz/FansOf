@@ -59,7 +59,8 @@ var SPY = globalThis.SPY || (globalThis.SPY = {});
       for (const [lienzo, t] of PINTADOS) { if (!lienzo.isConnected) PINTADOS.delete(lienzo); else if (t === tipo) dibuja(lienzo, t); }   // los que ya no están en pantalla se olvidan
     };
     img.onerror = () => { IMAGEN[tipo] = null; };   // sin imagen: se queda la de código
-    img.src = 'img/caras/' + tipo + '.webp?v=' + SPY.AJ.version;
+    const src = 'img/caras/' + tipo + '.webp';
+    img.src = typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(src) : src;   // con su huella o su ?v= (NUCLEO.ruta, ADR 276); en los tests, sin core, tal cual
   }
   for (const t of Object.keys(RECORTE)) carga(t);
 

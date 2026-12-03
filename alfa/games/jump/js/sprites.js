@@ -9,7 +9,7 @@ function cargaLamina() {
   return new Promise(ok => {
     LAMINA.onload = () => { laminaLista = true; ok(); };
     LAMINA.onerror = () => ok();
-    LAMINA.src = ATLAS.src + '?v=' + (typeof VERSION !== 'undefined' ? VERSION : '0');
+    LAMINA.src = NUCLEO.ruta(ATLAS.src);   // con su huella o su ?v= (NUCLEO.ruta, ADR 276)
   });
 }
 // pinta el dibujo «nombre» apoyado en (x, y), girado «ang» y estirado (sx, sy) desde el apoyo

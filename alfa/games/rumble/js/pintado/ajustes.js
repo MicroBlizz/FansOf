@@ -9,6 +9,8 @@ const PINTADO = Object.freeze({
     || (AJUSTES.artePintado !== false && NUCLEO.flag('rumble-arte-pintado', 'Arte pintado por Yoshi: personajes animados, cartas de frente, edificios, fondos y puentes', false)),
   // carpeta de las imágenes, desde la página que carga el juego
   ruta: () => AJUSTES.rutaPintado || 'img/pintado/',
+  // la dirección de una imagen de esa carpeta, con su huella o su ?v= (NUCLEO.ruta, ADR 276); con un NUCLEO de prueba sin ruta, tal cual
+  archivo: rel => { const src = PINTADO.ruta() + rel; return typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(src) : src; },
   // Tamaño en el campo de cada personaje animado respecto a su dibujo de siempre (1 = igual). Lo eligió Daniel con una fila
   // de todos de pie junto a la torre (6-11-2026): el bastón, la pistola o lo que sobresale hacía que algunos salieran pequeños.
   tamano: Object.freeze({ beaver: 1.1, meercat: 1.2, mechavaca: 1.15, vaca: 1.15, becario: 1.2 }),

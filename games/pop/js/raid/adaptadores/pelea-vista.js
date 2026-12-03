@@ -5,11 +5,15 @@
 // · enPelea(r): ¿se pinta la pelea? · sitio(r, v) → { x, y, tam } del CEO grande (o null) · pinta(c, r, v, dt, imagen)
 // · golpe(r, px, py, dano): lo llama PP_RAID_SUCESOS tras un golpe tuyo que ha valido. Las poses de Yoshi (sl-ceo-<pose>) se cargan aquí;
 //   mientras no estén, sale el CEO de siempre con el color de su fase.
+// · Tarea 525: al subir de fase, destello, temblor, rótulo, sonido y frase del CEO; en la pelea suena la canción del CEO de Rumble
+//   ('boss6'), más deprisa en la fase 3, y al acabar vuelve la de la raid (sinPelea, lo llama la pantalla).
 'use strict';
 const PP_RAID_PELEA_VISTA = (() => {
   const ANCHO = 540, CAE_S = 0.9, ROTULO = [0.55, 2.5], FOCO_S = 2.6, KO_S = 0.8;
   const POSES = Object.freeze(['sl-ceo-pelea', 'sl-ceo-sinchaqueta', 'sl-ceo-llora', 'sl-ceo-ko']);
   const BRILLO = Object.freeze([null, 'rgba(255, 122, 42, 0.55)', 'rgba(255, 42, 80, 0.7)']);   // el aura de cada fase
+  const ROTULO_FASE = Object.freeze({ 2: '¡SE QUITA LA CHAQUETA!', 3: '¡ESTÁ LLORANDO!' }), DESTELLO_S = 0.35;
+  const MUSICA = 'boss6', PRISA = 1.18;   // la canción del CEO en Rumble; la prisa, la de Rumble en la fase 2 de sus jefes
   const estados = new WeakMap();   // por raid abierta: { t, ko, vistos, mios }
   const poses = {};
 
@@ -156,6 +160,25 @@ const PP_RAID_PELEA_VISTA = (() => {
     c.restore();
   }
   // cuando le vencen: una vez, lluvia de monedas grande y temblor
+  // al subir de fase (no al entrar a media pelea): destello, temblor, rótulo, sonido y la frase de esa fase
+  function miraFase(r, s, p, fase) {
+    if (s.fase === undefined || s.ko !== null) { s.fase = fase; return; }
+    if (fase <= s.fase) return;
+    s.fase = fase; s.destello = s.t;
+    r.fx.tiembla(1.6);
+    r.fx.flota(tr(ROTULO_FASE[fase]), p.x, p.y - p.tam * 0.55, '#ffd84a', 60);
+    play('summon');
+    r.voces.ceo('fase' + fase, true);
+    ppVibra(70);
+  }
+  function destello(c, v, s) {
+    const a = s.destello === undefined ? 0 : 1 - (s.t - s.destello) / DESTELLO_S;
+    if (a <= 0) return;
+    c.save(); c.globalAlpha = a * 0.8; c.fillStyle = '#fff'; c.fillRect(v.x, v.y, v.w, v.h); c.restore();
+  }
+  function musica(s, fase) { ppMusica(s.ko === null ? MUSICA : 'boss', s.ko === null && fase === 3 ? PRISA : 1); }
+  // fuera de la pelea, la música de la raid de siempre (si aún sonaba la del CEO)
+  function sinPelea() { if (PP_MUS.quiere === MUSICA) ppMusica('boss'); }
   function miraKo(r, s, v, p) {
     if (s.ko !== null || r.humor !== 'vencido') return;
     s.ko = s.t;
@@ -170,6 +193,8 @@ const PP_RAID_PELEA_VISTA = (() => {
     miraEquipo(r, s, p);
     if (r.resumen) ajenos(r, s, v);
     miraKo(r, s, v, p);
+    if (s.t > CAE_S) miraFase(r, s, p, fase);
+    musica(s, fase);
     telon(c, v, s);
     ceo(c, r, s, p, fase, imagen);
     if (!s.entro && s.t > CAE_S) { s.entro = true; play('horn'); }   // aterriza el CEO
@@ -182,8 +207,9 @@ const PP_RAID_PELEA_VISTA = (() => {
     }
     rotulo(c, v, s);
     knockout(c, r, v, s, p);
+    destello(c, v, s);
   }
 
-  return Object.freeze({ enPelea, sitio, pinta, golpe, toca, tuyo, activa });
+  return Object.freeze({ enPelea, sitio, pinta, golpe, toca, tuyo, activa, sinPelea });
 })();
 if (typeof module !== 'undefined') module.exports = PP_RAID_PELEA_VISTA;

@@ -12,6 +12,8 @@ const PP_RAID_CEO = (() => {
     nervioso: ['¡Parad! ¡Que eso cuenta como activo!', 'A ver, hablemos. ¿Queréis una pegatina?', '¡Seguridad! ¿Dónde está seguridad?', 'Esto no estaba en la previsión del trimestre.'],
     furioso: ['¡MIS BURBUJAS!', '¡Os pienso descontar cada plop de la nómina!', '¡Como quede una sola, es mía!', '¡Que alguien apague los móviles de esta gente!'],
     pelea: ['¡Ahora bajo yo en persona!', '¡A mí no se me hace pop!', '¡Tengo un traje antigolpes carísimo!', '¡Venid de uno en uno, que así sale más barato!'],
+    fase2: ['¡Me quito la chaqueta, que esto va en serio!', '¡Esta corbata vale más que vuestra casa!', '¡Ahora sin traje, a lo bestia!'],
+    fase3: ['¡No es justo! ¡Me voy a quejar a recursos humanos!', '¡Snif! ¡Mis burbujitas!', '¡Llamad a mi mamá! ¡Y a mi abogado!'],
     vencido: ['Vale. Me tomo el resto de la semana.', 'Esto lo pongo como «pérdidas imprevistas».', 'Habéis ganado. No se lo digáis a los accionistas.'],
     gana: ['Se acabó el tiempo. El tiempo es mío, como todo.', 'Casi. «Casi» no cotiza en bolsa.', 'Gracias por participar. Las burbujas se quedan aquí.'],
     cofre: ['¡Eh! ¡Ese cofre era de la caja B!', '¡Mis ahorros para el yate!', '¡Eso no sale en las cuentas, devuélvelo!'],

@@ -1,6 +1,11 @@
 // Fans Of · Inglés de las notas de novedades de pop (las carga la portada al abrir su ficha o Todas las novedades, ADR de la tarea 490).
 'use strict';
 IDIOMA.add({
+  // 0.6.16
+  "<b>LA TORRE DEL CEO</b>: Lola te cuenta la historia de Microblizz con un capítulo al abrir cada mundo y un final al vencer al CEO.": "<b>THE CEO'S TOWER</b>: Lola tells you the story of Microblizz, with a chapter when you open each world and an ending when you beat the CEO.",
+  "<b>COMPAÑEROS CON ATAQUE PROPIO</b>: cada compañero ataca a su manera, con su estela y su golpe.": "<b>COMPANIONS WITH THEIR OWN ATTACK</b>: every companion attacks in their own way, with their own trail and hit.",
+  "<b>PERFIL DE LOS AMIGOS</b>: en la hoja de un amigo, el botón PERFIL enseña sus estrellas, sus días seguidos, sus mundos y sus compañeros.": "<b>FRIEND PROFILES</b>: on a friend's sheet, the PROFILE button shows their stars, streak, worlds and companions.",
+  "Lola ha empezado a contar la historia y Phony ya ha preguntado tres veces si sale él.": "Lola has started telling the story and Phony has already asked three times if he's in it.",
   // 0.6.15
   "<b>MEJORAS POR DENTRO</b>: los juegos se bajan más rápido al actualizar: solo se descargan los archivos que han cambiado.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: games load faster after an update: only the files that changed are downloaded.",
   "Microblizz ha puesto una etiqueta a cada archivo y Phony ha intentado descargarse a sí mismo.": "Microblizz put a label on every file and Phony tried to download himself.",

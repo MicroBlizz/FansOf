@@ -1,6 +1,9 @@
 // Fans Of · Inglés de las notas de novedades de spy (las carga la portada al abrir su ficha o Todas las novedades, ADR de la tarea 490).
 'use strict';
 IDIOMA.add({
+  // 0.3.13
+  "<b>MEJORAS</b>: arreglada la música de Spy, que fallaba en el menú.": "<b>IMPROVEMENTS</b>: fixed Spy's music, which failed in the menu.",
+  "Microblizz ha afinado el piano del espía y Phony ha pedido tocar «Cumpleaños feliz» en modo sigiloso.": "Microblizz tuned the spy's piano and Phony asked to play 'Happy Birthday' in stealth mode.",
   // 0.3.12
   "<b>MEJORAS POR DENTRO</b>: los juegos se bajan más rápido al actualizar: solo se descargan los archivos que han cambiado.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: games load faster after an update: only the files that changed are downloaded.",
   "Microblizz ha puesto una etiqueta a cada archivo y Phony ha intentado descargarse a sí mismo.": "Microblizz put a label on every file and Phony tried to download himself.",

@@ -3394,6 +3394,7 @@ SPY.creaToques = function ({ lienzo, cam, activo, alTocar, alMover, teclas }) {
 // y en la ventana NOVEDADES. Al publicar un cambio que se note, añade arriba una entrada con su versión (y su inglés en idioma/en-novedades.js).
 'use strict';
 const NEWS = [
+  { v: '0.3.13', real: ["<b>MEJORAS</b>: arreglada la música de Spy, que fallaba en el menú."], joke: ["Microblizz ha afinado el piano del espía y Phony ha pedido tocar «Cumpleaños feliz» en modo sigiloso."] },
   { v: '0.3.12', real: ["<b>MEJORAS POR DENTRO</b>: los juegos se bajan más rápido al actualizar: solo se descargan los archivos que han cambiado."], joke: ["Microblizz ha puesto una etiqueta a cada archivo y Phony ha intentado descargarse a sí mismo."] },
   { v: '0.3.11', real: ["<b>MEJORAS POR DENTRO</b>: el panel de herramientas de desarrollo se ordena en pestañas de colores."], joke: ["Microblizz ha ordenado el cajón de herramientas y Phony ha encontrado el calcetín que le faltaba."] },
   { v: '0.3.10', real: ["<b>MEJORAS POR DENTRO</b>: hemos hecho limpieza en los sistemas internos para que todo vaya más ligero."], joke: ["Microblizz ha barrido los interruptores viejos y Phony sigue buscando dónde se enciende la luz."] },

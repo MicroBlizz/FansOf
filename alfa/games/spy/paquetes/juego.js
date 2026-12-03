@@ -2973,7 +2973,7 @@ SPY.musica = (() => {
     audio = new Audio();
     audio.loop = true; audio.preload = 'auto';
     audio.addEventListener('error', () => { audio = null; pedida = true; });   // sin archivo, sin música: no se reintenta
-    audio.src = conHuella('snd/musica.mp3');
+    audio.src = typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta('snd/musica.mp3') : 'snd/musica.mp3';   // con su huella (ADR 276); en los tests, tal cual
   }
   function actualiza() {
     if (pedida && !audio) return;

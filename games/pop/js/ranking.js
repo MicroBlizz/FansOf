@@ -10,7 +10,8 @@ function ppMisMarcas() {
   let est = 0, dif = 0;
   for (const k in SAVE.mejor || {}) { if (k[0] === 'd' || k[0] === 'p') dif += SAVE.mejor[k]; else est += SAVE.mejor[k]; }   // pesadilla cuenta en «Difícil»
   const duelos = (SAVE.duelo ? SAVE.duelo.gan : 0) + (SAVE.pvp ? SAVE.pvp.gan : 0) + (SAVE.dueloNivel || 0);
-  return { memoria: (SAVE.memoria && SAVE.memoria.record) || 0, estrellas: est, dificil: dif, duelos };
+  return { memoria: (SAVE.memoria && SAVE.memoria.marca) || 0,   // Memoria: solo rondas sin ayudas (tarea 439)
+     estrellas: est, dificil: dif, duelos };
 }
 function ppSubeMarcas() {
   if (!ppHayRanking()) return;
@@ -25,10 +26,10 @@ function ppSubeMarcas() {
     .finally(() => { PP_RANK.subiendo = false; });
 }
 window.addEventListener('online', () => setTimeout(ppSubeMarcas, 1500));
-// con el reto del día (js/reto-dia.js, tarea 367) va primero la pestaña «Hoy»: el ranking del reto de hoy; con los combos (js/combos.js,
-// tarea 396), la pestaña «Combos»: los puntos de combo de esta semana
+// con los combos (js/combos.js, tarea 396), la pestaña «Combos»: los puntos de combo de esta semana. El reto del día ya no es una pestaña
+// (tarea 411: «Hoy» parecía un ranking mundial roto): tiene su propia ventana, que se abre desde su tarjeta de Memoria
 const PP_RANK_TABS = [['estrellas', 'Estrellas'], ['dificil', 'Difícil'], ['memoria', 'Memoria'], ['duelos', 'Duelos']];
-const ppRankTabs = () => [['hoy', 'Hoy'], ['combos', 'Combos'], ...PP_RANK_TABS];
+const ppRankTabs = () => [['combos', 'Combos'], ...PP_RANK_TABS];
 function ppVentanaRanking(tab) {
   if (tab) PP_RANK.tab = tab;
   if (!ppRankTabs().some(([k]) => k === PP_RANK.tab)) PP_RANK.tab = 'estrellas';
@@ -42,26 +43,37 @@ function ppVentanaRanking(tab) {
   t.appendChild(tabs);
   const caja = document.createElement('div'); caja.className = 'pp-ranking'; t.appendChild(caja);
   ppBotonVolver(t, ppCierra, { tema: 'ranking' });
-  const unidad = { estrellas: tr('estrellas'), dificil: tr('estrellas'), memoria: tr('rondas'), hoy: tr('rondas'), combos: tr('puntos'), duelos: tr('victorias') }[PP_RANK.tab];
+  const unidad = { estrellas: tr('estrellas'), dificil: tr('estrellas'), memoria: tr('rondas'), combos: tr('puntos'), duelos: tr('victorias') }[PP_RANK.tab];
+  const nota = PP_RANK.tab === 'combos' ? '<br>' + tr('COMBO x3 = 1 punto, x4 = 2… Se empieza de cero cada lunes.') : '';
+  ppRankLista(caja, PP_RANK.tab === 'combos' ? 'combos:' + PP_COMBO.lunes() : PP_RANK.tab, unidad, nota);   // el de la semana, con su lunes
+}
+// el ranking del RETO DEL DÍA `dia` (js/reto-dia.js; tarea 411): su propia ventana, con «Volver» a `volver`
+function ppVentanaRankingReto(dia, volver) {
+  const t = ppAbre(`<h2>${tr('RETO DEL DÍA')}</h2><p class="pp-sub">${tr('Ranking de hoy. Solo cuenta el intento gratis.')}</p>`, true);
+  const caja = document.createElement('div'); caja.className = 'pp-ranking'; t.appendChild(caja);
+  ppBotonVolver(t, volver, { tema: 'ranking' });
+  ppRankLista(caja, 'hoy:' + dia, tr('rondas'), '');
+}
+// la lista `k` en `caja` (de lo ya pedido o del servidor): los 50 primeros, tu fila y los participantes en `unidad`, con `nota` debajo
+function ppRankLista(caja, k, unidad, nota) {
+  caja.dataset.k = k;   // si mientras carga se abre otra lista en esta caja, la respuesta vieja no se pinta
   const pinta = d => {
-    if (!caja.isConnected) return;
+    if (!caja.isConnected || caja.dataset.k !== k) return;
     if (!d.lista.length) { caja.innerHTML = `<p class="pp-sub">${tr('Todavía no hay nadie: ¡abre tú el ranking!')}</p>`; return; }
     const fila = f => `<div class="pp-rfila${f.yo ? ' pp-yo' : ''}"><i class="pp-p${Math.min(4, f.puesto)}">${f.puesto}</i><span>${ppEsc(f.nombre || '')}</span><b>${Number(f.puntos).toLocaleString()}</b></div>`;
     caja.innerHTML = d.lista.map(fila).join('') + (d.yo && d.yo.puesto > 50 ? `<div class="pp-rpuntos">…</div>${fila(d.yo)}` : '')
       + (d.lista.length < 8 ? `<p class="pp-sub pp-hueco">${tr('¡Aún cabe gente!')}</p>` : '')   // la lista tiene alto fijo (tarea 462): el hueco no queda vacío
-      + `<p class="pp-sub"><small>${d.yo ? '' : tr('Juega para salir aquí.') + ' '}${tr('{n} participantes · en {u}', { n: d.total, u: unidad })}`
-      + `${PP_RANK.tab === 'combos' ? '<br>' + tr('COMBO x3 = 1 punto, x4 = 2… Se empieza de cero cada lunes.') : ''}</small></p>`;
+      + `<p class="pp-sub"><small>${d.yo ? '' : tr('Juega para salir aquí.') + ' '}${tr('{n} participantes · en {u}', { n: d.total, u: unidad })}${nota}</small></p>`;
   };
   if (!ppHayRanking()) { caja.innerHTML = `<p class="pp-sub">${tr('El ranking necesita conexión.')}</p>`; return; }
-  const k = PP_RANK.tab === 'hoy' ? 'hoy:' + PP_RETO.dia() : PP_RANK.tab === 'combos' ? 'combos:' + PP_COMBO.lunes() : PP_RANK.tab;   // el de hoy y el de la semana, con su día
   if (PP_RANK.datos[k]) { pinta(PP_RANK.datos[k]); return; }
   caja.innerHTML = `<p class="pp-sub">${tr('Cargando…')}</p>`;
   ppRankPide(k)
-    .then(d => { PP_RANK.datos[k] = d || { lista: [], yo: null, total: 0 }; if (k.startsWith(PP_RANK.tab)) pinta(PP_RANK.datos[k]); })
-    .catch(() => { if (caja.isConnected) caja.innerHTML = `<p class="pp-sub">${tr('No se ha podido cargar. Prueba otra vez en un rato.')}</p>`; });
+    .then(d => { PP_RANK.datos[k] = d || { lista: [], yo: null, total: 0 }; pinta(PP_RANK.datos[k]); })
+    .catch(() => { if (caja.isConnected && caja.dataset.k === k) caja.innerHTML = `<p class="pp-sub">${tr('No se ha podido cargar. Prueba otra vez en un rato.')}</p>`; });
 }
 const ppEsc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-// lo que se pide al servidor: el de hoy, al reto (js/reto-dia-servidor.js); el de combos, a js/combo-servidor.js; los demás, a pop_ranking
+// lo que se pide al servidor: el del reto del día, al reto (js/reto-dia-servidor.js); el de combos, a js/combo-servidor.js; los demás, a pop_ranking
 function ppRankPide(k) {
   const ok = r => { if (!r.ok) throw new Error(r.error); return r; };
   if (k.startsWith('combos:')) return PP_COMBO.ranking(k.slice(7)).then(ok);

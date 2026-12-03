@@ -186,7 +186,7 @@ const PP_RAID_PANTALLA = (() => {
     if (piezas) return piezas;
     const hud = PP_RAID_HUD.crea({ raiz: PP_UI, tr, icono: ppIcono, alCerrar: () => { play('select'); cierra(); }, alZoom: botonZoom, alPedir: b => { play('select'); PP_RAID_CAMINO.comparte(b); }, alOpciones: () => { play('select'); ppOpciones(); },
       alPremios: () => { play('select'); PP_RAID_VENTANA.abre({ cuenta: miCuenta(), raid: R ? R.id : null, red: red() }); },
-      objetos: PP_RAID_USA.BOTONES, alObjeto: k => { if (activa()) PP_RAID_USA.pulsa(R, k); }, alMapa: botonMapa, alCeo: botonCeo });
+      objetos: PP_RAID_USA.BOTONES, alObjeto: k => { if (activa()) PP_RAID_USA.pulsa(R, k); }, alAnuncio: k => { if (activa()) PP_RAID_USA.anuncio(R, k); }, alMapa: botonMapa, alCeo: botonCeo });
     const gestos = PP_RAID_GESTOS.crea({ alTocar: toca, alArrastrar: arrastra, alPellizcar: pellizca });
     escucha(gestos);
     piezas = { red: red(), hud, gestos };
@@ -335,9 +335,11 @@ const PP_RAID_PANTALLA = (() => {
     if (!cerca) R.mapaAbierto = false;
     if (R.mapaAbierto) PP_RAID_MINIMAPA.pinta(c, v, { lienzo: R.lejos.lienzo, zona: R.zona, vis: CAM.visibles(R.cam, v, R.zona) });
     cabecera(cerca);
-    if (PP_RAID_PELEA_VISTA.enPelea(R)) PP_RAID_PELEA_VISTA.pinta(c, R, v, dt, imagen);
+    const pelea = PP_RAID_PELEA_VISTA.enPelea(R);
+    R.hud.enPelea(pelea);   // el chat, en pequeño mientras pelea el CEO
+    if (pelea) PP_RAID_PELEA_VISTA.pinta(c, R, v, dt, imagen);
     else PP_RAID_PELEA_VISTA.sinPelea();
-    if (!PP_RAID_PELEA_VISTA.enPelea(R) && ceoGrande()) PP_RAID_CEO_PINTA.pinta(c, { ...sitioCeo(), humor: R.humor || 'chulo', t: performance.now() / 1000, golpe: R.golpe, imagen });
+    if (!pelea && ceoGrande()) PP_RAID_CEO_PINTA.pinta(c, { ...sitioCeo(), humor: R.humor || 'chulo', t: performance.now() / 1000, golpe: R.golpe, imagen });
   }
   function pinta(c, t, dt) {
     ppPintaFondo(c, 'fondo-jefe', t);   // el salón de los jefes, como en los duelos

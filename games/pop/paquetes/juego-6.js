@@ -573,6 +573,7 @@ const UTILIDADES_JUEGO = [{ titulo: 'Dinero y vidas', resumen: () => `${tr('Perl
         [[(SAVE.devCopiaCamino ? '● ' : '') + tr('Ponerme en el jefe del Jardín'), ppDevAlJefe], ['Devolver mi partida', ppDevDevuelve]],
         [['Burbuja arcoíris: compañero nuevo', () => ppDevBurbuja(true)], ['Burbuja arcoíris: repetido', () => ppDevBurbuja(false)]],   // tarea #329: para probar el duelo por un escondido
         [['Todos los compañeros al máximo', ppDevAcc.companeros]],
+        [[(PP_YOSHI.probando() ? '● ' : '') + tr('Ver el camino del mundo 11 (prueba)'), ppDevCaminoPrueba]],   // tarea 152, B7: el arte de Yoshi de la región 2
       ], () => pinta());
     };
     pinta();
@@ -590,6 +591,11 @@ const UTILIDADES_JUEGO = [{ titulo: 'Dinero y vidas', resumen: () => `${tr('Perl
   boton('Borrar la feria', () => { SAVE.feria = null; });
   caja.append(estado, d); pinta();
 } }];
+// pinta el camino que estés viendo con el arte del mundo 11 (Prado de las Mariposas), o lo quita; solo en esta pestaña (js/yoshi-nuevo.js)
+function ppDevCaminoPrueba() {
+  PP_YOSHI.probar(PP_YOSHI.probando() ? null : 'prado');
+  return PP_YOSHI.probando() ? tr('Ve al camino: sale con el arte del mundo 11') : tr('Camino de siempre');
+}
 // la burbuja arcoíris sale en el próximo nivel normal con un compañero escondido que falta (o con un repetido); js/escondidos-juego.js
 function ppDevBurbuja(nuevo) {
   const tiene = ppCole().tiene, id = nuevo ? PP_ESC.ids().find(x => !(x in tiene)) : Object.keys(tiene)[0];
@@ -995,7 +1001,7 @@ if (typeof module !== 'undefined') module.exports = PP_RAID_DOBLES;
 // · El TOPE: el servidor no sabe cuántos objetos tiene el jugador (el inventario vive en el móvil), así que cada jugador puede usar como mucho
 //   un tope de cada tipo por raid: cfg.tope para todos, salvo los que tengan el suyo en cfg.topes (la superbomba). topes(cfg, vistos) da la tabla.
 //   ANUNCIOS (tarea 495, Pepins 01-12-2026): cada anuncio visto (vistos = { bomba: n, ... }) sube el tope de ese tipo en huecosDe(cfg, k) (cfg.huecos[k],
-//   si no cfg.hueco), hasta cfg.anuncios[k] anuncios por raid; anunciosQuedan(cfg, vistos, k) dice cuántos le faltan por ver. Lo que sube es solo el tope: lo usado sigue contándose aparte.
+//   si no cfg.hueco), hasta cfg.anuncios[k] anuncios por raid, y desde la tarea 532 regala regaloDe(cfg, k) objetos (cfg.regalo; la superbomba, ninguno); anunciosQuedan(cfg, vistos, k) dice cuántos le faltan por ver. Lo que sube es solo el tope: lo usado sigue contándose aparte.
 //   Pasarse es un resultado con nombre ('tope_objetos'), no un error, y solo se salta ese objeto (admite).
 // · POR LA RED un objeto viaja como lista: ['toques3'], ['bomba', x, y], ['martillo', x, y], ['superbomba', x, y], o ['martillo'] y
 //   ['superbomba'] (al jefe).
@@ -1055,6 +1061,8 @@ const PP_RAID_OBJETOS = (() => {
   const huecosDe = (cfg, k) => (cfg.huecos || {})[k] ?? cfg.hueco ?? 1;
   const topes = (cfg, vistos = {}) => Object.fromEntries(TIPOS.map(k =>
     [k, ((cfg.topes && cfg.topes[k]) ?? cfg.tope) + Math.min((vistos || {})[k] || 0, maxAnuncios(cfg, k)) * huecosDe(cfg, k)]));
+  // los objetos de ese tipo que regala cada anuncio (tarea 532, Pepins 03-12-2026): cfg.regalo[k], si no 0 (la superbomba no se regala)
+  const regaloDe = (cfg, k) => (cfg.regalo || {})[k] || 0;
   // los anuncios que aún puede ver el jugador para ese tipo
   const anunciosQuedan = (cfg, vistos, k) => Math.max(0, maxAnuncios(cfg, k) - ((vistos || {})[k] || 0));
   // `tope` es la tabla de topes(cfg) o un número que vale para todos
@@ -1084,7 +1092,7 @@ const PP_RAID_OBJETOS = (() => {
   // la vida que quita al jefe un objeto lanzado contra él (0 si no es de los que valen contra el jefe)
   const danoJefe = (o, cfg) => (alJefe(o) ? cfg[AL_JEFE[o[0]]] : 0);
 
-  return Object.freeze({ TIPOS, celdas, golpes, cero, cuenta, suma, hay, topes, huecosDe, anunciosQuedan, cabe, admite, valido, alJefe, danoJefe });
+  return Object.freeze({ TIPOS, celdas, golpes, cero, cuenta, suma, hay, topes, huecosDe, regaloDe, anunciosQuedan, cabe, admite, valido, alJefe, danoJefe });
 })();
 if (typeof module !== 'undefined') module.exports = PP_RAID_OBJETOS;
 
@@ -3423,8 +3431,8 @@ if (typeof module !== 'undefined') module.exports = PP_RAID_MINIMAPA;
 // lienzo (css/raid.css): la cabecera (título, lo que queda de semana, cerrar y la BARRA DE VIDA del tablero o del jefe), el bocadillo del CEO, el
 // chat falso, los botones de acercar y alejar, el aviso grande (sin cuenta, sin red, raid acabada) y el pie (la BARRA DE OBJETOS, el DEPÓSITO DE
 // TOQUES y los premios: la barra con una parada por escalón; ella y «Ver premios» llaman a alPremios, tarea 489).
-// · crea({ raiz, tr, icono, alCerrar, alZoom, alPedir, alOpciones, alPremios, objetos, alObjeto }) → { muestra(si), estado(s, o), objetos(lista), di(frase), chat(m), aviso(texto),
-//   sacudeDeposito(), zoom(cerca) }. `objetos` = [{ k, icono, nombre }] (los botones de la barra; al tocar uno, alObjeto(k)) y objetos(lista) los
+// · crea({ raiz, tr, icono, alCerrar, alZoom, alPedir, alOpciones, alPremios, objetos, alObjeto, alAnuncio }) → { muestra(si), estado(s, o), objetos(lista), di(frase), chat(m), aviso(texto),
+//   sacudeDeposito(), zoom(cerca) }. `objetos` = [{ k, icono, nombre }] (los botones de la barra; al tocar uno, alObjeto(k), y al tocar su marca de anuncio, alAnuncio(k)) y objetos(lista) los
 //   pone al día con [{ k, n (cuántos quedan), elegido }].
 //   `icono(k, px)` da el HTML de un dibujito de Pop (ppIcono). `tr` traduce; los números los escribe con puntos de millar. No sabe nada de la red ni del tablero: solo pinta lo que le dan.
 'use strict';
@@ -3432,7 +3440,7 @@ const PP_RAID_HUD = (() => {
   // la cabecera, más alta (Pepins 01-12-2026: los botones tocaban la barra de burbujas), y el pie con el cajón de premios cerrado o abierto
   const ALTO = Object.freeze({ cabecera: 150, pie: 240, pieAbierto: 326 });
   let premiosAbierto = false;   // el cajón de premios del pie; empieza cerrado para dejar más tablero, y se queda como lo dejes
-  const CHAT_LINEAS = 4, CHAT_MS = 6500, BOCADILLO_MS = 3800;
+  const CHAT_LINEAS = 4, CHAT_LINEAS_PELEA = 1, CHAT_MS = 6500, BOCADILLO_MS = 3800;
   const PARADAS = 5;   // las paradas de premio que caben en el pie del móvil: el tramo con la siguiente (PP_RAID_PREMIOS.tramo, tarea 489)
   const miles = n => String(Math.max(0, Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   // las ayudas de un escalón (tarea 497): el dibujito de cada una con su cantidad (icono = ppIcono; las de la raid no tienen icono propio en PP_CFG.ayudas)
@@ -3456,7 +3464,7 @@ const PP_RAID_HUD = (() => {
       <div class="pp-raid-paradas"><div class="pp-raid-pista"><i></i></div></div>
     </div>`;
 
-  function crea({ raiz, tr, icono, alCerrar, alZoom, alPedir, alOpciones, alPremios = () => {}, objetos: botones = [], alObjeto = () => {}, alMapa = () => {}, alCeo = () => {} }) {
+  function crea({ raiz, tr, icono, alCerrar, alZoom, alPedir, alOpciones, alPremios = () => {}, objetos: botones = [], alObjeto = () => {}, alAnuncio = () => {}, alMapa = () => {}, alCeo = () => {} }) {
     const caja = document.createElement('div');
     caja.id = 'pp-raid'; caja.hidden = true; caja.innerHTML = HTML;
     raiz.appendChild(caja);
@@ -3493,8 +3501,9 @@ const PP_RAID_HUD = (() => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'pp-raid-obj'; b.dataset.k = o.k;
       b.setAttribute('aria-label', tr(o.nombre));
-      b.innerHTML = icono(o.icono, 52) + '<b></b>';   // 52: los cuatro caben en el móvil (tarea 472)
-      b.onclick = () => alObjeto(o.k);
+      b.innerHTML = icono(o.icono, 52) + '<b></b><span class="pp-raid-regalo" hidden>+1</span>';   // 52: los cuatro caben en el móvil (tarea 472)
+      // la marca de anuncio (tarea 532): tocarla abre el anuncio que regala 1; el resto del botón, el objeto
+      b.onclick = ev => (ev && ev.target && ev.target.closest && ev.target.closest('.pp-raid-regalo') ? alAnuncio(o.k) : alObjeto(o.k));
       return b;
     }
     // el contador de la semana de cada objeto (la superbomba, tarea 470; todos, tarea 495): «4/5», pegado abajo del botón
@@ -3504,7 +3513,7 @@ const PP_RAID_HUD = (() => {
       if (!s) { s = document.createElement('small'); s.className = 'pp-raid-semana'; b.appendChild(s); }
       s.textContent = o.queda + '/' + o.tope;
     }
-    // lista = [{ k, n, elegido, tope?, queda? }]: cuántos quedan de cada objeto, cuál está elegido para el siguiente toque y, con tope propio,
+    // lista = [{ k, n, elegido, tope?, queda?, anuncio? }]: cuántos quedan de cada objeto, cuál está elegido para el siguiente toque y, con tope propio,
     // cuántos quedan de él esta semana
     function objetos(lista) {
       for (const o of lista) {
@@ -3512,6 +3521,8 @@ const PP_RAID_HUD = (() => {
         if (!b) continue;
         b.querySelector('b').textContent = 'x' + o.n;
         semana(b, o);
+        const marca = b.querySelector('.pp-raid-regalo');
+        if (marca) marca.hidden = !o.anuncio;
         b.classList.toggle('pp-raid-elegido', !!o.elegido);
         b.classList.toggle('pp-raid-sin', o.n < 1);
         b.setAttribute('aria-pressed', o.elegido ? 'true' : 'false');
@@ -3587,13 +3598,22 @@ const PP_RAID_HUD = (() => {
       const cola = document.createElement('span'); cola.className = 'pp-raid-adornos'; cola.innerHTML = (m.iconos || []).map(k => icono(k, 24)).join('');
       d.append(cola);
       caj.appendChild(d);
-      while (caj.children.length > CHAT_LINEAS) caj.removeChild(caj.firstChild);
+      const tope = caj.classList.contains('pp-raid-mini') ? CHAT_LINEAS_PELEA : CHAT_LINEAS;
+      while (caj.children.length > tope) caj.removeChild(caj.firstChild);
       setTimeout(() => { d.classList.add('pp-raid-fuera'); setTimeout(() => d.remove(), 650); }, CHAT_MS);
     }
     function aviso(texto) { const a = $('.pp-raid-aviso'); a.hidden = !texto; a.textContent = texto || ''; }
     function sacudeDeposito() { const p = $('.pp-raid-pie'); p.classList.remove('pp-raid-sacude'); void p.offsetWidth; p.classList.add('pp-raid-sacude'); }
     // de cerca sobra «+» si ya no se puede acercar más, y al revés
     function zoom(alMaximo, alMinimo) { $('.pp-raid-mas').disabled = alMaximo; $('.pp-raid-menos').disabled = alMinimo; }
+    // en la pelea contra el CEO el chat se queda en una línea pequeña y medio transparente para no tapar al CEO, y no salen + y − (tarea 525)
+    function enPelea(si) {
+      const caj = $('.pp-raid-chat');
+      if (caj.classList.contains('pp-raid-mini') === si) return;
+      caj.classList.toggle('pp-raid-mini', si);
+      $('.pp-raid-zoom').hidden = si;   // en la pelea no se acerca ni se aleja: el CEO ocupa la pantalla
+      while (si && caj.children.length > CHAT_LINEAS_PELEA) caj.removeChild(caj.firstChild);
+    }
     function muestra(si) {
       caja.hidden = !si;
       if (!si) { $('.pp-raid-chat').innerHTML = ''; $('.pp-raid-bocadillo').hidden = true; aviso(''); clearTimeout(relojes.bocadillo); }
@@ -3601,7 +3621,7 @@ const PP_RAID_HUD = (() => {
     // los dos lienzos de la cabecera (los pinta la pantalla cada fotograma) y si se ven
     const cabecera = () => ({ mapa: $('.pp-raid-mapa canvas'), ceo: $('.pp-raid-ceo canvas') });
     function enCabecera(mapa, ceo) { $('.pp-raid-mapa').hidden = !mapa; $('.pp-raid-ceo').hidden = !ceo; }
-    return Object.freeze({ muestra, estado, objetos, di, chat, aviso, sacudeDeposito, zoom, cabecera, enCabecera });
+    return Object.freeze({ muestra, estado, objetos, di, chat, aviso, sacudeDeposito, zoom, cabecera, enCabecera, enPelea });
   }
   // lo que ocupan la cabecera y el pie ahora (el pie, según esté abierto el cajón de premios)
   const alto = () => ({ cabecera: ALTO.cabecera, pie: premiosAbierto ? ALTO.pieAbierto : ALTO.pie });
@@ -3916,9 +3936,13 @@ if (typeof module !== 'undefined') module.exports = PP_RAID_SUCESOS;
 // VER ANUNCIO: +N HUECOS. Visto entero, el servidor apunta el anuncio (servidor/223) y el tope de ese objeto sube (3; la superbomba, 1): el
 // objeto sale de su mochila, no se regala. Sin anuncios en este móvil (ppHayAnuncios: hoy solo alfa y desarrollo) o sin anuncios que
 // queden, el aviso de siempre (lo decide quien llama con ofrece).
+// · REGALO (tarea 532, Pepins 03-12-2026): el anuncio del +3 toques, la bomba y el martillo da además 1 objeto de ese tipo
+//   (PP_CFG.raid.objetos.regalo) y se ofrece siempre, aunque no tengas ninguno ni hayas llegado al tope: la barra lo enseña con una marca en
+//   el botón (regala). Cuenta en los mismos 2 anuncios por objeto que ya apunta el servidor. La superbomba no se regala.
 // · ofrece(r, k, tiene): ¿toca la ventana para el objeto k en la raid abierta r, con `tiene` de k en la mochila?
+// · regala(r, k): ¿se puede ver ya un anuncio que da 1 objeto k? (la marca del botón)
 // · abre(r, k, avisa): la abre; `avisa(texto, color)` saca un letrero en la raid (el de PP_RAID_USA).
-// Lee de Pop: ppAbre, ppCierra, ppBoton, ppIcono, ppHayAnuncios, ppVerAnuncio, ppBoing, play, tr, PP_CFG. Depende de PP_RAID_OBJETOS.
+// Lee de Pop: SAVE, ppTengo, ppGuarda, ppAbre, ppCierra, ppBoton, ppIcono, ppHayAnuncios, ppVerAnuncio, ppBoing, play, tr, PP_CFG. Depende de PP_RAID_OBJETOS.
 'use strict';
 const PP_RAID_ANUNCIO = (() => {
   const cifras = () => PP_CFG.raid.objetos;
@@ -3930,32 +3954,53 @@ const PP_RAID_ANUNCIO = (() => {
     superbomba: 'Mira un anuncio y podrás usar 1 superbomba más esta semana.', bomba: 'Mira un anuncio y podrás usar {n} bombas más esta semana.',
     martillo: 'Mira un anuncio y podrás usar {n} martillos más esta semana.', toques3: 'Mira un anuncio y podrás usar {n} «+3 toques» más esta semana.',
   });
+  // el regalo (tarea 532): título, texto, botón y letrero de cada objeto que se regala
+  const REGALO = Object.freeze({
+    toques3: { titulo: 'Un «+3 toques» más', texto: 'Mira un anuncio y llévate 1 «+3 toques».', boton: 'VER ANUNCIO: +1 «+3 TOQUES»', letrero: '+1 «+3 toques»' },
+    bomba: { titulo: 'Una bomba más', texto: 'Mira un anuncio y llévate 1 bomba.', boton: 'VER ANUNCIO: +1 BOMBA', letrero: '+1 bomba' },
+    martillo: { titulo: 'Un martillo más', texto: 'Mira un anuncio y llévate 1 martillo.', boton: 'VER ANUNCIO: +1 MARTILLO', letrero: '+1 martillo' },
+  });
   const huecos = k => PP_RAID_OBJETOS.huecosDe(cifras(), k);
+  const regalo = k => (k in REGALO ? PP_RAID_OBJETOS.regaloDe(cifras(), k) : 0);
   const MOTIVOS = Object.freeze({ sin_anuncios: 'Ya no quedan anuncios esta semana.', raid_acabada: 'La raid ya ha terminado.' });
 
-  const ofrece = (r, k, tiene) => k in TEXTO && tiene > 0 && !!r.sinc.estado() && ppHayAnuncios() && quedan(r, k) > 0;
+  const puede = (r, k) => !!r.sinc.estado() && ppHayAnuncios() && quedan(r, k) > 0;
+  // sin ninguno en la mochila solo vale el anuncio que regala: un hueco solo no serviría
+  const ofrece = (r, k, tiene) => k in TEXTO && (tiene > 0 || regalo(k) > 0) && puede(r, k);
+  const regala = (r, k) => regalo(k) > 0 && puede(r, k);
+  // el regalo entra en la mochila del juego (SAVE.ayudas, como lo que se compra en la tienda)
+  function mete(k, n) {
+    SAVE.ayudas = SAVE.ayudas || {};
+    SAVE.ayudas[k] = ppTengo(k) + n;
+    ppGuarda();
+  }
 
   // el anuncio se ha visto entero: el servidor apunta el hueco y la barra se repinta con el tope nuevo
   async function visto(r, k, avisa) {
     const res = await r.sinc.anuncio(k), h = huecos(k);
     r.hudT = 0;
+    if (res.ok && regalo(k) > 0) { mete(k, regalo(k)); play('ppPremio'); avisa(tr(REGALO[k].letrero), '#b8ffb0'); return; }
     if (res.ok) { play('ppPremio'); avisa(h === 1 ? tr('+1 hueco esta semana') : tr('+{n} huecos esta semana', { n: h }), '#b8ffb0'); return; }
     ppBoing(0.7);
     avisa(tr(MOTIVOS[res.motivo] || 'No se ha podido apuntar. Prueba otra vez en un rato.'));
   }
+  // los textos de la ventana: los del regalo o los de los huecos
+  function textos(r, k) {
+    if (regalo(k) > 0) return { titulo: tr(REGALO[k].titulo), texto: tr(REGALO[k].texto), boton: tr(REGALO[k].boton) };
+    const tope = PP_RAID_OBJETOS.topes(cifras(), vistos(r))[k], h = huecos(k);
+    return { titulo: tr(TITULO[k], { n: tope }), texto: tr(TEXTO[k], { n: h }), boton: h === 1 ? tr('VER ANUNCIO: +1 HUECO') : tr('VER ANUNCIO: +{n} HUECOS', { n: h }) };
+  }
   function abre(r, k, avisa) {
-    const tope = PP_RAID_OBJETOS.topes(cifras(), vistos(r))[k], n = quedan(r, k), h = huecos(k), A = PP_CFG.ayudas[k];
-    const t = ppAbre(`<h2>${tr(TITULO[k], { n: tope })}</h2>${ppIcono(A.icono || 'i-' + k, 90, '#ffd1ec')}`
-      + `<p class="pp-sub">${tr(TEXTO[k], { n: h })}</p>`);
+    const n = quedan(r, k), A = PP_CFG.ayudas[k], { titulo, texto, boton } = textos(r, k);
+    const t = ppAbre(`<h2>${titulo}</h2>${ppIcono(A.icono || 'i-' + k, 90, '#ffd1ec')}<p class="pp-sub">${texto}</p>`);
     t.classList.add('pp-raid-anuncio');
-    const boton = h === 1 ? tr('VER ANUNCIO: +1 HUECO') : tr('VER ANUNCIO: +{n} HUECOS', { n: h });
     const ver = ppBoton(boton, 'pp-btn2 pp-verde', () => { ppCierra(); ppVerAnuncio('pop-raid-' + k, () => visto(r, k, avisa)); });
     const resto = document.createElement('p'); resto.className = 'pp-sub';
     resto.innerHTML = `<small>${n === 1 ? tr('Queda 1 anuncio esta semana') : tr('Quedan {n} anuncios esta semana', { n })}</small>`;
     t.append(ver, resto, ppBoton(tr('Ahora no'), 'pp-btn2 pp-volver', ppCierra));
   }
 
-  return Object.freeze({ ofrece, abre });
+  return Object.freeze({ ofrece, regala, abre });
 })();
 if (typeof module !== 'undefined') module.exports = PP_RAID_ANUNCIO;
 
@@ -3969,6 +4014,8 @@ if (typeof module !== 'undefined') module.exports = PP_RAID_ANUNCIO;
 //   fallo, no se pierde ninguno. Mientras van de camino no se pueden volver a usar (cuenta lo pendiente).
 // · Hay un tope por raid de cada tipo (PP_RAID_OBJETOS.topes(PP_CFG.raid.objetos, anuncios vistos), los mismos del servidor). Al llegar al de cualquiera
 //   con alguno en la mochila, la ventana del anuncio para más huecos (PP_RAID_ANUNCIO, tarea 495) en vez del aviso.
+// · El anuncio que regala 1 objeto (+3 toques, bomba y martillo; tarea 532): su marca va en el botón (lista: anuncio) y la ventana sale al tocarla,
+//   y también al tocar un objeto que no tienes o que ya llegó al tope (anuncio(r, k)).
 // Lee de Pop: SAVE, ppTengo, ppGuarda, ppBoing, ppPlop, ppArpegio, ppVibra, play, tr. Depende de PP_RAID_OBJETOS, PP_RAID_SUCESOS y PP_RAID_ANUNCIO.
 'use strict';
 const PP_RAID_USA = (() => {
@@ -3999,7 +4046,7 @@ const PP_RAID_USA = (() => {
     return Math.max(0, topeSemana(r, k) - ((s && s.yo.objetos[k]) || 0));
   }
   // lo que enseña la barra: cuántos quedan de cada uno, cuál está elegido y lo que queda de él esta semana
-  const lista = r => BOTONES.map(b => ({ k: b.k, n: quedan(r, b.k), elegido: r.elegido === b.k, tope: topeSemana(r, b.k), queda: quedaSemana(r, b.k) }));
+  const lista = r => BOTONES.map(b => ({ k: b.k, n: quedan(r, b.k), elegido: r.elegido === b.k, tope: topeSemana(r, b.k), queda: quedaSemana(r, b.k), anuncio: PP_RAID_ANUNCIO.regala(r, b.k) }));
   // texto: una línea o una lista de líneas (una debajo de otra, más pequeñas para que quepan)
   function letrero(r, texto, color = '#fff') {
     const v = r.vista(), lineas = [].concat(texto), tam = lineas.length > 1 ? 26 : 30;
@@ -4013,9 +4060,15 @@ const PP_RAID_USA = (() => {
   const textoRechazo = (r, motivo, k) => (motivo === 'tope_objetos' && USADOS[k] && r.id !== 'prueba'
     ? [tr(USADOS[k], { n: topeSemana(r, k) }), tr('La raid nueva empieza el lunes.')]
     : MOTIVOS[motivo] && tr(MOTIVOS[motivo]));
+  const ANUNCIO_EN = Object.freeze({ tope_objetos: true, sin_objeto: true });   // los rechazos en los que se ofrece el anuncio
+  // la ventana del anuncio de k (al tocar la marca del botón, o en vez del aviso al no poder usarlo)
+  function anuncio(r, k) {
+    suelta(r);
+    PP_RAID_ANUNCIO.abre(r, k, (t, c) => letrero(r, t, c));
+  }
   function rechazo(r, motivo, k) {
     ppBoing(0.7);
-    if (motivo === 'tope_objetos' && PP_RAID_ANUNCIO.ofrece(r, k, mios(r, k))) { PP_RAID_ANUNCIO.abre(r, k, (t, c) => letrero(r, t, c)); return; }
+    if (ANUNCIO_EN[motivo] && PP_RAID_ANUNCIO.ofrece(r, k, mios(r, k))) { anuncio(r, k); return; }
     const texto = textoRechazo(r, motivo, k);
     if (texto) letrero(r, texto);
   }
@@ -4112,7 +4165,7 @@ const PP_RAID_USA = (() => {
   const MANEJA = Object.freeze({ objetos: confirmados, error });
   const recibe = (r, nombre, datos) => { if (MANEJA[nombre]) MANEJA[nombre](r, datos); };
 
-  return Object.freeze({ BOTONES, lista, quedan, pulsa, enTablero, enCeo, recibe });
+  return Object.freeze({ BOTONES, lista, quedan, pulsa, anuncio, enTablero, enCeo, recibe });
 })();
 if (typeof module !== 'undefined') module.exports = PP_RAID_USA;
 
@@ -4305,7 +4358,7 @@ const PP_RAID_PANTALLA = (() => {
     if (piezas) return piezas;
     const hud = PP_RAID_HUD.crea({ raiz: PP_UI, tr, icono: ppIcono, alCerrar: () => { play('select'); cierra(); }, alZoom: botonZoom, alPedir: b => { play('select'); PP_RAID_CAMINO.comparte(b); }, alOpciones: () => { play('select'); ppOpciones(); },
       alPremios: () => { play('select'); PP_RAID_VENTANA.abre({ cuenta: miCuenta(), raid: R ? R.id : null, red: red() }); },
-      objetos: PP_RAID_USA.BOTONES, alObjeto: k => { if (activa()) PP_RAID_USA.pulsa(R, k); }, alMapa: botonMapa, alCeo: botonCeo });
+      objetos: PP_RAID_USA.BOTONES, alObjeto: k => { if (activa()) PP_RAID_USA.pulsa(R, k); }, alAnuncio: k => { if (activa()) PP_RAID_USA.anuncio(R, k); }, alMapa: botonMapa, alCeo: botonCeo });
     const gestos = PP_RAID_GESTOS.crea({ alTocar: toca, alArrastrar: arrastra, alPellizcar: pellizca });
     escucha(gestos);
     piezas = { red: red(), hud, gestos };
@@ -4454,9 +4507,11 @@ const PP_RAID_PANTALLA = (() => {
     if (!cerca) R.mapaAbierto = false;
     if (R.mapaAbierto) PP_RAID_MINIMAPA.pinta(c, v, { lienzo: R.lejos.lienzo, zona: R.zona, vis: CAM.visibles(R.cam, v, R.zona) });
     cabecera(cerca);
-    if (PP_RAID_PELEA_VISTA.enPelea(R)) PP_RAID_PELEA_VISTA.pinta(c, R, v, dt, imagen);
+    const pelea = PP_RAID_PELEA_VISTA.enPelea(R);
+    R.hud.enPelea(pelea);   // el chat, en pequeño mientras pelea el CEO
+    if (pelea) PP_RAID_PELEA_VISTA.pinta(c, R, v, dt, imagen);
     else PP_RAID_PELEA_VISTA.sinPelea();
-    if (!PP_RAID_PELEA_VISTA.enPelea(R) && ceoGrande()) PP_RAID_CEO_PINTA.pinta(c, { ...sitioCeo(), humor: R.humor || 'chulo', t: performance.now() / 1000, golpe: R.golpe, imagen });
+    if (!pelea && ceoGrande()) PP_RAID_CEO_PINTA.pinta(c, { ...sitioCeo(), humor: R.humor || 'chulo', t: performance.now() / 1000, golpe: R.golpe, imagen });
   }
   function pinta(c, t, dt) {
     ppPintaFondo(c, 'fondo-jefe', t);   // el salón de los jefes, como en los duelos

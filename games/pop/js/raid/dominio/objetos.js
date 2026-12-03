@@ -11,7 +11,7 @@
 // · El TOPE: el servidor no sabe cuántos objetos tiene el jugador (el inventario vive en el móvil), así que cada jugador puede usar como mucho
 //   un tope de cada tipo por raid: cfg.tope para todos, salvo los que tengan el suyo en cfg.topes (la superbomba). topes(cfg, vistos) da la tabla.
 //   ANUNCIOS (tarea 495, Pepins 01-12-2026): cada anuncio visto (vistos = { bomba: n, ... }) sube el tope de ese tipo en huecosDe(cfg, k) (cfg.huecos[k],
-//   si no cfg.hueco), hasta cfg.anuncios[k] anuncios por raid; anunciosQuedan(cfg, vistos, k) dice cuántos le faltan por ver. Lo que sube es solo el tope: lo usado sigue contándose aparte.
+//   si no cfg.hueco), hasta cfg.anuncios[k] anuncios por raid, y desde la tarea 532 regala regaloDe(cfg, k) objetos (cfg.regalo; la superbomba, ninguno); anunciosQuedan(cfg, vistos, k) dice cuántos le faltan por ver. Lo que sube es solo el tope: lo usado sigue contándose aparte.
 //   Pasarse es un resultado con nombre ('tope_objetos'), no un error, y solo se salta ese objeto (admite).
 // · POR LA RED un objeto viaja como lista: ['toques3'], ['bomba', x, y], ['martillo', x, y], ['superbomba', x, y], o ['martillo'] y
 //   ['superbomba'] (al jefe).
@@ -71,6 +71,8 @@ const PP_RAID_OBJETOS = (() => {
   const huecosDe = (cfg, k) => (cfg.huecos || {})[k] ?? cfg.hueco ?? 1;
   const topes = (cfg, vistos = {}) => Object.fromEntries(TIPOS.map(k =>
     [k, ((cfg.topes && cfg.topes[k]) ?? cfg.tope) + Math.min((vistos || {})[k] || 0, maxAnuncios(cfg, k)) * huecosDe(cfg, k)]));
+  // los objetos de ese tipo que regala cada anuncio (tarea 532, Pepins 03-12-2026): cfg.regalo[k], si no 0 (la superbomba no se regala)
+  const regaloDe = (cfg, k) => (cfg.regalo || {})[k] || 0;
   // los anuncios que aún puede ver el jugador para ese tipo
   const anunciosQuedan = (cfg, vistos, k) => Math.max(0, maxAnuncios(cfg, k) - ((vistos || {})[k] || 0));
   // `tope` es la tabla de topes(cfg) o un número que vale para todos
@@ -100,6 +102,6 @@ const PP_RAID_OBJETOS = (() => {
   // la vida que quita al jefe un objeto lanzado contra él (0 si no es de los que valen contra el jefe)
   const danoJefe = (o, cfg) => (alJefe(o) ? cfg[AL_JEFE[o[0]]] : 0);
 
-  return Object.freeze({ TIPOS, celdas, golpes, cero, cuenta, suma, hay, topes, huecosDe, anunciosQuedan, cabe, admite, valido, alJefe, danoJefe });
+  return Object.freeze({ TIPOS, celdas, golpes, cero, cuenta, suma, hay, topes, huecosDe, regaloDe, anunciosQuedan, cabe, admite, valido, alJefe, danoJefe });
 })();
 if (typeof module !== 'undefined') module.exports = PP_RAID_OBJETOS;

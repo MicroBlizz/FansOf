@@ -47,6 +47,9 @@
 .pp-raid-chat div { max-width: 100%; padding: 5px 14px 6px; border-radius: 18px 18px 18px 6px; background: var(--pp-crema); font-size: 20px; line-height: 25px;
   box-shadow: 0 0 0 3px #ffb3d9, 0 5px 0 rgba(196, 58, 132, 0.25); animation: pp-raid-entra 0.2s; transition: opacity 0.6s; }
 .pp-raid-chat .pp-raid-fuera { opacity: 0; }
+/* en la pelea contra el CEO: una línea pequeña y medio transparente (tarea 525) */
+.pp-raid-chat.pp-raid-mini { width: 300px; opacity: 0.6; }
+.pp-raid-chat.pp-raid-mini div { font-size: 15px; line-height: 19px; padding: 3px 10px 4px; }
 .pp-raid-adornos { white-space: nowrap; }
 .pp-raid-adornos .pp-ico { margin: -4px 1px 0; }
 .pp-raid-zoom { position: absolute; right: 14px; bottom: calc(var(--pie) + 18px); display: flex; flex-direction: column; gap: 12px; }
@@ -67,11 +70,18 @@
 .pp-raid-obj:active { transform: translateY(4px); box-shadow: inset 0 0 0 4px #c9780f, 0 2px 0 #c9780f; }
 .pp-raid-obj.pp-raid-elegido { background: linear-gradient(180deg, #b8f7a0, #46c95a); box-shadow: inset 0 0 0 4px #1d8a3a, 0 0 0 4px #fff, 0 6px 0 4px #1d8a3a; animation: pp-raid-bota 0.7s ease-in-out infinite; }
 .pp-raid-obj.pp-raid-elegido b { -webkit-text-stroke-color: #1d8a3a; }
-.pp-raid-obj.pp-raid-sin { opacity: 0.55; }
+.pp-raid-obj.pp-raid-sin > :not(.pp-raid-regalo) { opacity: 0.55; }   /* sin ninguno se apaga, menos la marca del anuncio (tarea 532) */
 /* lo que queda de la semana de un objeto con tope propio (la superbomba: «4/5», tarea 470), en una pastilla en la esquina de arriba del botón,
    encima de la barra (abajo no hay sitio: tocaría el depósito) */
 .pp-raid-obj { position: relative; }
 .pp-raid-semana { position: absolute; right: -4px; top: -12px; padding: 1px 9px; border-radius: 999px; background: #fff; color: #c9620a; font-size: 17px; line-height: 20px; box-shadow: 0 0 0 3px #e07a00; white-space: nowrap; }
+/* la marca de ANUNCIO que regala 1 objeto (tarea 532): pastilla verde con su triangulito de «play», en la esquina de arriba a la izquierda; late un
+   poco para que se vea. Tocarla abre el anuncio (PP_RAID_HUD) */
+.pp-raid-regalo { position: absolute; left: -4px; top: -12px; display: flex; align-items: center; gap: 4px; padding: 1px 9px 1px 7px; border-radius: 999px; background: #3fd06a; color: #fff;
+  font-size: 17px; line-height: 20px; font-weight: 900; box-shadow: 0 0 0 3px #1d8a3a; white-space: nowrap; animation: pp-raid-late 1.4s ease-in-out infinite; }
+.pp-raid-regalo::before { content: ''; border-left: 9px solid #fff; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
+.pp-raid-regalo[hidden] { display: none; }
+@keyframes pp-raid-late { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
 /* la SUPERBOMBA (tarea 460): su dibujo de Yoshi (i-superbomba) sobre un botón dorado que brilla, para que se vea especial (Pepins) */
 .pp-raid-obj[data-k="superbomba"]:not(.pp-raid-elegido) { background: linear-gradient(180deg, #fff3a0, #ffc21a 55%, #ff9a1a); box-shadow: inset 0 0 0 4px #e07a00, 0 0 14px 3px rgba(255, 214, 64, 0.85), 0 6px 0 #c9620a; }
 .pp-raid-obj[data-k="superbomba"] img { transform: scale(1.1); filter: drop-shadow(0 0 5px #fff6b0) drop-shadow(0 0 3px #ffb800); }

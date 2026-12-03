@@ -352,7 +352,8 @@ function ppMisMarcas() {
   let est = 0, dif = 0;
   for (const k in SAVE.mejor || {}) { if (k[0] === 'd' || k[0] === 'p') dif += SAVE.mejor[k]; else est += SAVE.mejor[k]; }   // pesadilla cuenta en «Difícil»
   const duelos = (SAVE.duelo ? SAVE.duelo.gan : 0) + (SAVE.pvp ? SAVE.pvp.gan : 0) + (SAVE.dueloNivel || 0);
-  return { memoria: (SAVE.memoria && SAVE.memoria.record) || 0, estrellas: est, dificil: dif, duelos };
+  return { memoria: (SAVE.memoria && SAVE.memoria.marca) || 0,   // Memoria: solo rondas sin ayudas (tarea 439)
+     estrellas: est, dificil: dif, duelos };
 }
 function ppSubeMarcas() {
   if (!ppHayRanking()) return;
@@ -367,10 +368,10 @@ function ppSubeMarcas() {
     .finally(() => { PP_RANK.subiendo = false; });
 }
 window.addEventListener('online', () => setTimeout(ppSubeMarcas, 1500));
-// con el reto del día (js/reto-dia.js, tarea 367) va primero la pestaña «Hoy»: el ranking del reto de hoy; con los combos (js/combos.js,
-// tarea 396), la pestaña «Combos»: los puntos de combo de esta semana
+// con los combos (js/combos.js, tarea 396), la pestaña «Combos»: los puntos de combo de esta semana. El reto del día ya no es una pestaña
+// (tarea 411: «Hoy» parecía un ranking mundial roto): tiene su propia ventana, que se abre desde su tarjeta de Memoria
 const PP_RANK_TABS = [['estrellas', 'Estrellas'], ['dificil', 'Difícil'], ['memoria', 'Memoria'], ['duelos', 'Duelos']];
-const ppRankTabs = () => [['hoy', 'Hoy'], ['combos', 'Combos'], ...PP_RANK_TABS];
+const ppRankTabs = () => [['combos', 'Combos'], ...PP_RANK_TABS];
 function ppVentanaRanking(tab) {
   if (tab) PP_RANK.tab = tab;
   if (!ppRankTabs().some(([k]) => k === PP_RANK.tab)) PP_RANK.tab = 'estrellas';
@@ -384,26 +385,37 @@ function ppVentanaRanking(tab) {
   t.appendChild(tabs);
   const caja = document.createElement('div'); caja.className = 'pp-ranking'; t.appendChild(caja);
   ppBotonVolver(t, ppCierra, { tema: 'ranking' });
-  const unidad = { estrellas: tr('estrellas'), dificil: tr('estrellas'), memoria: tr('rondas'), hoy: tr('rondas'), combos: tr('puntos'), duelos: tr('victorias') }[PP_RANK.tab];
+  const unidad = { estrellas: tr('estrellas'), dificil: tr('estrellas'), memoria: tr('rondas'), combos: tr('puntos'), duelos: tr('victorias') }[PP_RANK.tab];
+  const nota = PP_RANK.tab === 'combos' ? '<br>' + tr('COMBO x3 = 1 punto, x4 = 2… Se empieza de cero cada lunes.') : '';
+  ppRankLista(caja, PP_RANK.tab === 'combos' ? 'combos:' + PP_COMBO.lunes() : PP_RANK.tab, unidad, nota);   // el de la semana, con su lunes
+}
+// el ranking del RETO DEL DÍA `dia` (js/reto-dia.js; tarea 411): su propia ventana, con «Volver» a `volver`
+function ppVentanaRankingReto(dia, volver) {
+  const t = ppAbre(`<h2>${tr('RETO DEL DÍA')}</h2><p class="pp-sub">${tr('Ranking de hoy. Solo cuenta el intento gratis.')}</p>`, true);
+  const caja = document.createElement('div'); caja.className = 'pp-ranking'; t.appendChild(caja);
+  ppBotonVolver(t, volver, { tema: 'ranking' });
+  ppRankLista(caja, 'hoy:' + dia, tr('rondas'), '');
+}
+// la lista `k` en `caja` (de lo ya pedido o del servidor): los 50 primeros, tu fila y los participantes en `unidad`, con `nota` debajo
+function ppRankLista(caja, k, unidad, nota) {
+  caja.dataset.k = k;   // si mientras carga se abre otra lista en esta caja, la respuesta vieja no se pinta
   const pinta = d => {
-    if (!caja.isConnected) return;
+    if (!caja.isConnected || caja.dataset.k !== k) return;
     if (!d.lista.length) { caja.innerHTML = `<p class="pp-sub">${tr('Todavía no hay nadie: ¡abre tú el ranking!')}</p>`; return; }
     const fila = f => `<div class="pp-rfila${f.yo ? ' pp-yo' : ''}"><i class="pp-p${Math.min(4, f.puesto)}">${f.puesto}</i><span>${ppEsc(f.nombre || '')}</span><b>${Number(f.puntos).toLocaleString()}</b></div>`;
     caja.innerHTML = d.lista.map(fila).join('') + (d.yo && d.yo.puesto > 50 ? `<div class="pp-rpuntos">…</div>${fila(d.yo)}` : '')
       + (d.lista.length < 8 ? `<p class="pp-sub pp-hueco">${tr('¡Aún cabe gente!')}</p>` : '')   // la lista tiene alto fijo (tarea 462): el hueco no queda vacío
-      + `<p class="pp-sub"><small>${d.yo ? '' : tr('Juega para salir aquí.') + ' '}${tr('{n} participantes · en {u}', { n: d.total, u: unidad })}`
-      + `${PP_RANK.tab === 'combos' ? '<br>' + tr('COMBO x3 = 1 punto, x4 = 2… Se empieza de cero cada lunes.') : ''}</small></p>`;
+      + `<p class="pp-sub"><small>${d.yo ? '' : tr('Juega para salir aquí.') + ' '}${tr('{n} participantes · en {u}', { n: d.total, u: unidad })}${nota}</small></p>`;
   };
   if (!ppHayRanking()) { caja.innerHTML = `<p class="pp-sub">${tr('El ranking necesita conexión.')}</p>`; return; }
-  const k = PP_RANK.tab === 'hoy' ? 'hoy:' + PP_RETO.dia() : PP_RANK.tab === 'combos' ? 'combos:' + PP_COMBO.lunes() : PP_RANK.tab;   // el de hoy y el de la semana, con su día
   if (PP_RANK.datos[k]) { pinta(PP_RANK.datos[k]); return; }
   caja.innerHTML = `<p class="pp-sub">${tr('Cargando…')}</p>`;
   ppRankPide(k)
-    .then(d => { PP_RANK.datos[k] = d || { lista: [], yo: null, total: 0 }; if (k.startsWith(PP_RANK.tab)) pinta(PP_RANK.datos[k]); })
-    .catch(() => { if (caja.isConnected) caja.innerHTML = `<p class="pp-sub">${tr('No se ha podido cargar. Prueba otra vez en un rato.')}</p>`; });
+    .then(d => { PP_RANK.datos[k] = d || { lista: [], yo: null, total: 0 }; pinta(PP_RANK.datos[k]); })
+    .catch(() => { if (caja.isConnected && caja.dataset.k === k) caja.innerHTML = `<p class="pp-sub">${tr('No se ha podido cargar. Prueba otra vez en un rato.')}</p>`; });
 }
 const ppEsc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-// lo que se pide al servidor: el de hoy, al reto (js/reto-dia-servidor.js); el de combos, a js/combo-servidor.js; los demás, a pop_ranking
+// lo que se pide al servidor: el del reto del día, al reto (js/reto-dia-servidor.js); el de combos, a js/combo-servidor.js; los demás, a pop_ranking
 function ppRankPide(k) {
   const ok = r => { if (!r.ok) throw new Error(r.error); return r; };
   if (k.startsWith('combos:')) return PP_COMBO.ranking(k.slice(7)).then(ok);
@@ -415,7 +427,7 @@ function ppRankPide(k) {
 // Fans of Pop · MEMORIA, LAS REGLAS (dominio, tarea #141 fase 1): qué tablero toca en cada ronda (crece de 3x3 a 4x4 y luego a la
 // forma del mundo), la nota de cada burbuja (de grave a aguda por orden), la velocidad y las ayudas de cada dificultad, el instrumento
 // de cada mundo, qué mundos se pueden elegir, el récord de cada dificultad y las dos ayudas de la fase 2 (ADR 216): seguir tras fallar
-// (una vez por partida) y repetir la melodía (con monedas, contadas; tarea 419). Todo son funciones puras sobre los datos que se les pasan
+// (una vez por partida) y repetir la melodía (con monedas, contadas; tarea 419), y la marca del ranking (solo rondas sin ayudas; tarea 439). Todo son funciones puras sobre los datos que se les pasan
 // (PP_CFG.memoria, PP_FORMAS, PP_FORMAS_MUNDO): sin reloj, azar, SAVE ni dibujo. Lo usan js/memoria.js y js/memoria-elige.js.
 'use strict';
 const PP_MEM_R = (() => {
@@ -496,7 +508,7 @@ const PP_MEM_R = (() => {
     return Math.max(0, abiertosLista.lastIndexOf(true));
   }
 
-  // el récord de una dificultad: Normal es el de siempre (S.record, el que sube a la clasificación); Fácil y Difícil, en S.records
+  // el récord de una dificultad: Normal es el de siempre (S.record; al ranking va S.marca, sin ayudas); Fácil y Difícil, en S.records
   const recordDe = (S, id) => (dificultad(id) === 'normal' ? S.record || 0 : (S.records && S.records[dificultad(id)]) || 0);
   // lo que cambia en S al acabar con `rondas` en esa dificultad (solo si es récord); `nuevo` dice si lo es
   function conRecord(S, id, rondas) {
@@ -505,6 +517,10 @@ const PP_MEM_R = (() => {
     if (d === 'normal') return { nuevo: true, cambios: { record: rondas } };
     return { nuevo: true, cambios: { records: Object.assign({}, S.records, { [d]: rondas }) } };
   }
+  // la marca del RANKING (tarea 439): solo Normal y solo con rondas `limpias` (sin ayudas); S.marca. Devuelve lo que cambia ({} si nada)
+  const conMarca = (S, id, limpias) => (dificultad(id) === 'normal' && limpias > (S.marca || 0) ? { marca: limpias } : {});
+  // las rondas superadas antes de la primera ayuda (`ayudaEn`: la ronda en la que se usó; sin ayuda, todas)
+  const rondasLimpias = (e, rondas) => (e.ayudaEn ? Math.min(rondas, e.ayudaEn - 1) : rondas);
 
   /* ---------- las ayudas (fase 2, ADR 216). `e` es el estado de la partida: { limpio, seguido, fase, sec, pistas, pistaRonda } ---------- */
   // en una partida `limpio` (un duelo contra gente, cuando lo haya) no vale ninguna ayuda
@@ -512,8 +528,8 @@ const PP_MEM_R = (() => {
   const error = motivo => Object.freeze({ ok: false, error: motivo });
   // ¿se ofrece seguir tras este fallo? Una vez por partida y solo si ya has repetido alguna melodía (`desdeRonda`)
   const puedeSeguir = (e, cfg) => !e.limpio && !e.seguido && e.sec.length >= cfg.seguir.desdeRonda;
-  // lo que cambia al seguir: la misma ronda, con la misma melodía, se enseña otra vez desde el principio
-  const trasSeguir = () => Object.freeze({ seguido: true, fase: 'mira', paso: 0, sigue: 0 });
+  // lo que cambia al seguir: apunta la ronda de la primera ayuda (desde ahí no sube al ranking) y la misma ronda, con la misma melodía, se enseña otra vez desde el principio
+  const trasSeguir = e => Object.freeze({ seguido: true, ayudaEn: e.ayudaEn || e.sec.length, fase: 'mira', paso: 0, sigue: 0 });
   // cuántas veces queda «Repetir melodía» en esta partida
   const pistasQuedan = (e, cfg) => (e.limpio ? 0 : Math.max(0, cfg.pista.porPartida - (e.pistas || 0)));
   // ¿se ve el botón? En tu turno, si quedan y no la has usado ya en esta ronda
@@ -527,13 +543,13 @@ const PP_MEM_R = (() => {
     if (!(monedas >= cfg.pista.monedas)) return error('monedas');
     return ok();
   }
-  // lo que cambia al usarla: una menos, gastada en esta ronda, y la melodía se enseña otra vez (tu turno empieza de cero)
-  const trasPista = e => Object.freeze({ pistas: (e.pistas || 0) + 1, pistaRonda: e.sec.length, fase: 'mira', paso: 0, sigue: 0 });
+  // lo que cambia al usarla: apunta la ronda de la primera ayuda, una menos, gastada en esta ronda, y la melodía se enseña otra vez (tu turno empieza de cero)
+  const trasPista = e => Object.freeze({ pistas: (e.pistas || 0) + 1, pistaRonda: e.sec.length, ayudaEn: e.ayudaEn || e.sec.length, fase: 'mira', paso: 0, sigue: 0 });
   // el cobro de la partida cuando se cobra dos veces (al fallar y al acabar tras seguir): el récord vale si lo fue alguna vez y las
   // monedas se suman
   const sumaCobro = (a, b) => Object.freeze(a ? { nuevo: a.nuevo || b.nuevo, monedas: a.monedas + b.monedas, lleno: b.lleno } : { ...b });
 
-  return Object.freeze({ elige, puedeSeguir, trasSeguir, pistasQuedan, hayPista, puedePista, trasPista, sumaCobro, DIFICULTADES, dificultad, ajustesDe, paso, tocaPista, formaDe, mascara, crece, puesto, nota, traduce, instrumento, abiertos, mundoValido, recordDe, conRecord });
+  return Object.freeze({ elige, puedeSeguir, trasSeguir, pistasQuedan, hayPista, puedePista, trasPista, sumaCobro, DIFICULTADES, dificultad, ajustesDe, paso, tocaPista, formaDe, mascara, crece, puesto, nota, traduce, instrumento, abiertos, mundoValido, recordDe, conRecord, conMarca, rondasLimpias });
 })();
 
 ;
@@ -563,7 +579,7 @@ function ppMemTablero(m, r) {
 function ppNuevaMemoria(mundo = SAVE.memoria.mundo || 0, dif = SAVE.memoria.dif, { limpio = false, reto = null } = {}) {
   if (PP_CARGA.espera(PP_CARGA.deMundo(mundo), () => ppNuevaMemoria(mundo, dif, { limpio, reto }))) return;   // fondo, flotantes y burbujas de su mundo (js/carga-dibujos.js)
   const T = ppMemTablero(mundo, 1);
-  PP_MEM = { T, mundo, aj: PP_MEM_R.ajustesDe(PP_CFG.memoria, dif), limpio: limpio || !!reto, reto, azar: reto ? reto.azar : Math.random, seguido: false, pistas: 0, pistaRonda: 0, cobro: null, sec: [], paso: 0, fase: 'bien', reloj: 0.9, sigue: 0, espera: 0, luces: {}, brillos: {} };
+  PP_MEM = { T, mundo, aj: PP_MEM_R.ajustesDe(PP_CFG.memoria, dif), limpio: limpio || !!reto, reto, azar: reto ? reto.azar : Math.random, seguido: false, ayudaEn: 0, pistas: 0, pistaRonda: 0, cobro: null, sec: [], paso: 0, fase: 'bien', reloj: 0.9, sigue: 0, espera: 0, luces: {}, brillos: {} };
   ppIrA('memoria'); ppFxEntraSala(T);
   ppTutorial(PP_MEM.aj.luces ? 'memoria' : 'memoriaDificil');   // sin luces (Difícil) no se ve hundirse: Lola lo explica (tarea 423)
   ppMemRonda();
@@ -645,7 +661,7 @@ function ppMemToque(i) {
 // pierdes nada) y M.cobro lleva la suma de la partida: la partida cuenta una vez y las monedas solo pagan lo que mejora
 function ppMemCobra(M, rondas) {
   const S = SAVE.memoria, C = PP_CFG.memoria, r = PP_MEM_R.conRecord(S, M.aj.id, rondas);
-  Object.assign(S, r.cambios);
+  Object.assign(S, r.cambios, PP_MEM_R.conMarca(S, M.aj.id, PP_MEM_R.rondasLimpias(M, rondas)));   // al ranking, solo sin ayudas (tarea 439)
   if (!M.cobro) S.partidas++;
   // el premio de hoy: solo lo que mejora tu mejor ronda del día, hasta el tope
   if (S.dia !== ppHoy()) { S.dia = ppHoy(); S.hoy = 0; }
@@ -681,11 +697,14 @@ function ppMemResultado(M, rondas, { nuevo, monedas, lleno }) {
   const t = ppAbre(`<h2>${record ? tr('¡Récord nuevo!') : tr('¡Uy, esa no era!')}</h2>
     <p class="pp-sub">${rondas === 1 ? tr('Has repetido 1 melodía.') : tr('Has repetido {n} melodías.', { n: rondas })}</p>
     ${premio}
-    <p class="pp-sub">${tr('Tu récord en {dif}: {n}', { dif: tr(PP_MEM_DIF_NOMBRE[M.aj.id]), n: PP_MEM_R.recordDe(S, M.aj.id) })}</p>`);
+    <p class="pp-sub">${tr('Tu récord en {dif}: {n}', { dif: tr(PP_MEM_DIF_NOMBRE[M.aj.id]), n: PP_MEM_R.recordDe(S, M.aj.id) })}</p>${ppMemNotaRanking(M, rondas)}`);
   t.appendChild(ppBoton(tr('¡OTRA VEZ!'), 'pp-btn', () => { ppCierra(); ppNuevaMemoria(M.mundo, M.aj.id); }));
   t.appendChild(ppBoton(tr('Cambiar tablero'), 'pp-btn2 pp-sec', () => { ppCierra(); ppEligeMemoria(); }));
   t.appendChild(ppBoton(tr('Portada'), 'pp-btn2 pp-azul', () => { ppCierra(); ppSalMemoria(); }));
 }
+// si hubo ayudas en Normal (la que va al ranking), se dice que esas rondas no suben (tarea 439)
+const ppMemNotaRanking = (M, rondas) => (PP_MEM_R.dificultad(M.aj.id) === 'normal' && PP_MEM_R.rondasLimpias(M, rondas) < rondas
+  ? `<p class="pp-sub"><small>${tr('Las rondas con ayuda no suben al ranking.')}</small></p>` : '');
 function ppSalMemoria() { PP_MEM = null; ppIrA('titulo'); }
 /* ---------- dibujo ---------- */
 function ppPintaMemoria(c, t) {
@@ -753,7 +772,7 @@ function ppMemPintaPie(c, M, g) {
 function ppMemOfreceSeguir(M, rondas) {
   if (PP_MEM !== M) return;
   const t = ppAbre(`<h2>${tr('¡Casi!')}</h2><p class="pp-sub">${tr('Sigue en la ronda {n}: Lola te repite la melodía.', { n: M.sec.length })}</p>
-    <p class="pp-sub">${tr('Solo una vez por partida.')}</p><p class="pp-sub">${tr('Tienes:')} ${ppMonedasHtml(SAVE.monedas || 0, 26)}</p>`);
+    <p class="pp-sub">${tr('Solo una vez por partida.')}${PP_MEM_R.dificultad(M.aj.id) === 'normal' ? ' ' + tr('Lo que hagas al seguir no sube al ranking.') : ''}</p><p class="pp-sub">${tr('Tienes:')} ${ppMonedasHtml(SAVE.monedas || 0, 26)}</p>`);
   t.appendChild(ppBotonPrecio(tr('SEGUIR'), PP_CFG.memoria.seguir.monedas, 'pp-btn', () => ppMemSigueConMonedas(M)));
   if (ppHayAnuncios()) t.appendChild(ppMemBotonAnuncio(M));
   t.appendChild(ppBoton(tr('Terminar'), 'pp-btn2 pp-azul', () => ppMemResultado(M, rondas, M.cobro)));
@@ -877,10 +896,11 @@ function ppEligeMemoria() {
 ;
 // Fans of Pop · EL RETO DEL DÍA, LAS REGLAS (dominio; tarea 367, ADR 226): cada día, la misma melodía de Memoria para todos (la semilla
 // sale del día), en el mundo del día, en Normal y sin ayudas. 3 intentos al día (PP_CFG.reto): el primero gratis y los otros pagando
-// (perlas o un anuncio); cuenta tu mejor ronda de hoy, que sube al ranking del día. Monedas por jugar: solo lo que mejora tu mejor de
+// (perlas o un anuncio); al ranking del día solo sube tu mejor ronda en el intento gratis (tarea 439: pagar no da puesto). Monedas por jugar: solo lo que mejora tu mejor de
 // hoy, hasta un tope. Funciones puras sobre lo que se les pasa (el día 'AAAA-MM-DD', lo guardado, PP_CFG.reto): sin reloj, azar, SAVE
 // ni dibujo. Lo usan js/reto-dia.js y js/memoria.js.
-// El estado de hoy: { dia, jugados (intentos empezados), mejor (la mejor ronda de hoy), subido (la mejor que ya tiene el servidor),
+// El estado de hoy: { dia, jugados (intentos empezados), mejor (la mejor ronda de hoy), gratis (la mejor del intento gratis, la del
+// ranking; en lo guardado antes de la tarea 439, lo ya subido), subido (la que ya tiene el servidor),
 // cobradas (las monedas del reto ya pagadas hoy; null en lo guardado antes del combo, tarea 395: entonces salen de `mejor`) }.
 'use strict';
 const PP_RETO_R = (() => {
@@ -908,7 +928,8 @@ const PP_RETO_R = (() => {
     const g = guardado && typeof guardado === 'object' && guardado.dia === dia ? guardado : {};
     const mejor = entero(g.mejor);
     const cobradas = Number.isFinite(g.cobradas) ? entero(g.cobradas) : null;
-    return Object.freeze({ dia, jugados: entero(g.jugados), mejor, subido: Math.min(mejor, entero(g.subido)), cobradas });
+    const gratis = Math.min(mejor, entero(g.gratis ?? g.subido));
+    return Object.freeze({ dia, jugados: entero(g.jugados), mejor, gratis, subido: Math.min(gratis, entero(g.subido)), cobradas });
   }
   const quedan = (e, cfg) => Math.max(0, cfg.intentos - e.jugados);
   // cómo es el siguiente intento: 'gratis' o 'pago' (con sus perlas); sin ninguno, el fallo 'agotado'
@@ -926,16 +947,18 @@ const PP_RETO_R = (() => {
     return ok({ como: s.como, estado: Object.freeze({ ...e, jugados: e.jugados + 1 }) });
   }
   // acabar (o seguir) un intento con `rondas` superadas que suman `puntos` monedas (con su combo, js/reto-combo-reglas.js; sin combo, 2 por
-  // ronda): la mejor ronda de hoy y las monedas, que solo pagan lo que mejora tu mejor intento de hoy, hasta el tope
-  function acaba(e, cfg, rondas, puntos = entero(rondas) * cfg.porRonda) {
-    const r = entero(rondas), mejor = Math.max(e.mejor, r);
+  // ronda): la mejor ronda de hoy y las monedas, que solo pagan lo que mejora tu mejor intento de hoy, hasta el tope. `puntua`: si es el
+  // intento gratis, el único que cuenta para el ranking
+  function acaba(e, cfg, rondas, puntos = entero(rondas) * cfg.porRonda, puntua = true) {
+    const r = entero(rondas), mejor = Math.max(e.mejor, r), gratis = puntua ? Math.max(e.gratis, r) : e.gratis;
     const ya = e.cobradas ?? Math.min(cfg.tope, e.mejor * cfg.porRonda), vale = Math.min(cfg.tope, entero(puntos));
     const cobradas = Math.max(ya, vale);
-    return ok({ estado: Object.freeze({ ...e, mejor, cobradas }), nuevo: r > e.mejor, monedas: cobradas - ya, lleno: cobradas >= cfg.tope });
+    return ok({ estado: Object.freeze({ ...e, mejor, gratis, cobradas }), nuevo: r > e.mejor, monedas: cobradas - ya, lleno: cobradas >= cfg.tope });
   }
-  // ¿falta subir la mejor de hoy al servidor? Y el estado cuando ya la tiene (o cuando no la quiere: no se vuelve a intentar)
-  const pendiente = e => e.mejor > e.subido;
-  const trasSubir = (e, rondas) => Object.freeze({ ...e, subido: Math.max(e.subido, Math.min(e.mejor, entero(rondas))) });
+  // ¿falta subir la del ranking (la del intento gratis) al servidor? Y el estado cuando ya la tiene (o cuando no la quiere: no se vuelve
+  // a intentar)
+  const pendiente = e => e.gratis > e.subido;
+  const trasSubir = (e, rondas) => Object.freeze({ ...e, subido: Math.max(e.subido, Math.min(e.gratis, entero(rondas))) });
 
   return Object.freeze({ semilla, mundo, diaValido, deHoy, quedan, siguiente, empieza, acaba, pendiente, trasSubir });
 })();
@@ -1046,8 +1069,9 @@ const PP_RETO_COMBO = (() => {
 //   del siguiente (gratis; luego perlas o, donde hay anuncios, un anuncio). Antes de cobrar se mira otra vez que el intento siga siendo ese.
 // · ronda(M): cada ronda superada guarda ya tu mejor de hoy y sus monedas, con su combo (js/reto-combo.js, tarea 395; desde js/memoria.js): si sales a medias o se cierra el juego, no se pierde.
 // · fin(M, rondas): al fallar, la ventana con tus monedas, tu mejor de hoy y tu puesto (el servidor lo dice al subir).
-// · sube(): sube tu mejor marca guardada si el servidor aún no la tiene, con su propio día (una partida que pasa de medianoche cuenta
-//   para el día en que empezó); sin red, se queda para luego. ranking(dia): el del día, para la pestaña «Hoy» (js/ranking.js).
+// · sube(): sube tu marca del ranking (la del intento gratis: los de pago dan monedas pero no puntúan, tarea 439) si el servidor aún no
+//   la tiene, con su propio día (una partida que pasa de medianoche cuenta para el día en que empezó); sin red, se queda para luego.
+//   ranking(dia): el del día, para su ventana (ppVentanaRankingReto, js/ranking.js; tarea 411: ya no es una pestaña del ranking).
 // El día es el de España con el reloj de confianza (HORA). Lo de hoy se guarda en SAVE.reto. Siempre activo (flag retirado el 01-12-2026).
 'use strict';
 const PP_RETO = (() => {
@@ -1063,9 +1087,9 @@ const PP_RETO = (() => {
     if (subida) return subida.then(() => sube());   // tras la que está en marcha, por si ya hay otra marca mejor
     const e = guardado();
     if (!e || !PP_RETO_R.pendiente(e)) return Promise.resolve(null);
-    subida = srv.sube(e.dia, e.mejor).then(r => {
+    subida = srv.sube(e.dia, e.gratis).then(r => {
       const g = guardado();
-      if ((r.ok || r.error === 'no_vale') && g && g.dia === e.dia) { SAVE.reto = PP_RETO_R.trasSubir(g, e.mejor); ppGuarda(); }
+      if ((r.ok || r.error === 'no_vale') && g && g.dia === e.dia) { SAVE.reto = PP_RETO_R.trasSubir(g, e.gratis); ppGuarda(); }
       if (r.ok) PP_RANK.datos = {};
       return Object.freeze({ ...r, dia: e.dia });
     }).finally(() => { subida = null; });
@@ -1083,7 +1107,7 @@ const PP_RETO = (() => {
     if (!r.ok || r.estado.dia !== d || r.como !== como) { ppEligeMemoria(); return; }
     SAVE.reto = r.estado; ppGuarda();
     ppCierra();
-    ppNuevaMemoria(PP_RETO_R.mundo(d, C().mundos), 'normal', { reto: { dia: d, azar: ppAzar(PP_RETO_R.semilla(d)), mejor: r.estado.mejor, monedas: 0, nuevo: false, ...PP_RETO_COMBO.nuevo() } });
+    ppNuevaMemoria(PP_RETO_R.mundo(d, C().mundos), 'normal', { reto: { dia: d, azar: ppAzar(PP_RETO_R.semilla(d)), puntua: r.como === 'gratis', mejor: r.estado.mejor, gratis: r.estado.gratis, monedas: 0, nuevo: false, ...PP_RETO_COMBO.nuevo() } });
   }
   // el botón de pagar con perlas: mira antes de cobrar; si faltan, la tienda y vuelta a la tarjeta
   function botonPerlas(d, perlas) {
@@ -1109,10 +1133,11 @@ const PP_RETO = (() => {
     const s = PP_RETO_R.siguiente(e, C());
     if (!s.ok) { caja.insertAdjacentHTML('beforeend', `<p class="pp-sub">${tr('¡Ya has jugado los {n} de hoy! Vuelve mañana.', { n: C().intentos })}</p>`); return; }
     if (s.como === 'gratis') { caja.appendChild(ppBoton(tr('JUGAR EL RETO'), 'pp-btn pp-pago', () => juega(e.dia, 'gratis'))); return; }
+    caja.insertAdjacentHTML('beforeend', `<p class="pp-sub"><small>${tr('Los intentos de pago dan monedas, pero no puntúan en el ranking.')}</small></p>`);
     caja.appendChild(botonPerlas(e.dia, s.perlas));
     if (ppHayAnuncios()) caja.appendChild(botonAnuncio(e.dia));
   }
-  const verRanking = () => { ppCierra(); if (PP_MEM) ppSalMemoria(); ppVentanaRanking('hoy'); };
+  const verRanking = () => { ppCierra(); if (PP_MEM) ppSalMemoria(); ppVentanaRankingReto(dia(), () => { ppCierra(); ppEligeMemoria(); }); };
   function tarjeta() {
     const e = estado(), m = PP_RETO_R.mundo(e.dia, C().mundos);
     const caja = document.createElement('div'); caja.className = 'pp-reto';
@@ -1130,9 +1155,9 @@ const PP_RETO = (() => {
   // de esta partida
   function ronda(M, rondas) {
     PP_RETO_COMBO.cuenta(M, rondas);
-    const g = PP_RETO_R.deHoy(SAVE.reto, M.reto.dia), r = PP_RETO_R.acaba(g, C(), rondas, M.reto.puntos);
+    const g = PP_RETO_R.deHoy(SAVE.reto, M.reto.dia), r = PP_RETO_R.acaba(g, C(), rondas, M.reto.puntos, M.reto.puntua);
     SAVE.reto = r.estado; SAVE.monedas += r.monedas; ppGuarda();
-    Object.assign(M.reto, { mejor: r.estado.mejor, monedas: M.reto.monedas + r.monedas, nuevo: M.reto.nuevo || r.nuevo, lleno: r.lleno });
+    Object.assign(M.reto, { mejor: r.estado.mejor, gratis: r.estado.gratis, monedas: M.reto.monedas + r.monedas, nuevo: M.reto.nuevo || r.nuevo, lleno: r.lleno });
   }
   // al fallar: la ventana del final
   function fin(M, rondas) {
@@ -1143,7 +1168,8 @@ const PP_RETO = (() => {
       : R.lleno ? `<p class="pp-sub">${tr('Hoy ya tienes todas las monedas del reto.')}</p>` : '';
     const t = ppAbre(`<h2>${nuevo ? tr('¡Tu mejor marca de hoy!') : tr('¡Uy, esa no era!')}</h2>
       <p class="pp-sub">${rondas === 1 ? tr('Has repetido 1 melodía.') : tr('Has repetido {n} melodías.', { n: rondas })}</p>
-      ${premio}<p class="pp-sub pp-reto-puesto">${tr('Tu mejor hoy: {n}', { n: R.mejor })}</p>`);
+      ${premio}<p class="pp-sub pp-reto-puesto">${tr('Tu mejor hoy: {n}', { n: R.mejor })}</p>
+      ${R.puntua ? '' : `<p class="pp-sub"><small>${tr('Este intento no puntúa: en el ranking solo cuenta el gratis.')}</small></p>`}`);
     puesto(t.querySelector('.pp-reto-puesto'), R);
     if (PP_RETO_R.quedan(estado(), C()) > 0) t.appendChild(ppBoton(tr('OTRO INTENTO'), 'pp-btn', () => { ppCierra(); ppEligeMemoria(); }));
     t.appendChild(ppBoton(tr('RANKING DE HOY'), 'pp-btn2 pp-sec', verRanking));
@@ -1151,11 +1177,11 @@ const PP_RETO = (() => {
   }
   // el puesto de ese día en la ventana del final: tras subir (si hacía falta), lo que diga el ranking
   function puesto(p, R) {
-    const pinta = (n, total) => { if (p.isConnected) p.textContent = tr('Tu mejor hoy: {n} · puesto {p} de {t}', { n: R.mejor, p: n, t: total }); };
+    const pinta = (n, total) => { if (p.isConnected) p.textContent = tr('En el ranking: {n} · puesto {p} de {t}', { n: R.gratis, p: n, t: total }); };
     sube().then(r => {
       if (r && r.ok && r.dia === R.dia) { pinta(r.puesto, r.total); return; }
       if (r && r.error === 'sin_red') { if (p.isConnected) p.textContent = tr('Tu marca se subirá al ranking cuando haya conexión.'); return; }
-      if (R.mejor > 0) ranking(R.dia).then(d => { if (d.ok && d.yo) pinta(d.yo.puesto, d.total); });
+      if (R.gratis > 0) ranking(R.dia).then(d => { if (d.ok && d.yo) pinta(d.yo.puesto, d.total); });
     });
   }
   window.addEventListener('online', () => setTimeout(sube, 2000));

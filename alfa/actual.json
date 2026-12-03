@@ -1,8 +1,8 @@
 {
- "build": 1680,
- "hash": "6b7d558",
- "fecha": "2026-12-03T12:23:29Z",
- "mensaje": "Pop raid: un anuncio regala 1 objeto (+3 toques, bomba o martillo), con su marca siempre en el botón (tarea 532)",
+ "build": 1681,
+ "hash": "d44fcb3",
+ "fecha": "2026-12-03T12:47:34Z",
+ "mensaje": "Pop · tests de los pedidos de la región 2 y huellas de pedidos.py al día (tarea 152)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

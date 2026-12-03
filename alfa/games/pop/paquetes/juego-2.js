@@ -937,15 +937,31 @@ const PP_YOSHI = (() => {
   const imagenes = Object.freeze(['fondo-jardin-pesadilla', ...bichos.map(b => 'f-' + b + '-y'),
     ...caminos.flatMap(w => ['suelo', 'adorno-1', 'adorno-2', 'adorno-3', 'nivel', 'vs'].map(s => 'cm-' + w + '-' + s))]);
   let pedido = false;
+  const ruta = src => (typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(src) : src);   // con su huella o su ?v= (ADR 276); en los tests, sin core, tal cual
+  const carga = k => ppCargaUna(k, ruta('img-liso/' + k + '.png'), () => new Image());
   // pide los dibujos nuevos, una sola vez aunque se llame en cada pintado
   const pide = () => {
     if (pedido) return;
     pedido = true;
-    const ruta = src => (typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(src) : src);   // con su huella o su ?v= (ADR 276); en los tests, sin core, tal cual
-    imagenes.forEach(k => ppCargaUna(k, ruta('img-liso/' + k + '.png'), () => new Image()));
+    imagenes.forEach(carga);
   };
+  // REGIÓN 2 EN PRUEBAS (tarea 152, nodo B7; Pepins, 03-12-2026): el panel DEV pinta el camino que estés viendo con el fondo y las
+  // piezas de un mundo nuevo, para ver su arte antes de que el mundo exista. Solo en esta pestaña: no se guarda y nadie más lo pide.
+  const enPrueba = Object.freeze(['prado']);
+  const prueba = { w: null };
+  const piezasDe = w => ['fondo-' + w, ...['suelo', 'adorno-1', 'adorno-2', 'adorno-3', 'nivel', 'vs'].map(s => 'cm-' + w + '-' + s)];
+  // pone (o quita, con null) el mundo en pruebas y pide sus dibujos; false si no es uno de los de prueba
+  const probar = w => {
+    if (w !== null && !enPrueba.includes(w)) return false;
+    prueba.w = w;
+    if (w) piezasDe(w).forEach(carga);
+    return true;
+  };
+  const probando = () => prueba.w;
+  // el fondo que pinta el camino: el del mundo, o el del mundo en pruebas
+  const fondoMapa = fondo => (prueba.w ? 'fondo-' + prueba.w : fondo);
   // el camino de un mundo por su fondo ('fondo-feria' → 'feria'), o null si no tiene
-  const camino = fondo => { const w = String(fondo).replace('fondo-', ''); return caminos.includes(w) ? w : null; };
+  const camino = fondo => { const w = String(fondo).replace('fondo-', ''); return caminos.includes(w) || (w === prueba.w && w !== null) ? w : null; };
   // la clave del dibujo de un flotante: la versión sin cara si toca y ya llegó
   const flotante = (k, img) => (bichos.includes(k.slice(2)) && img[k + '-y'] ? k + '-y' : k);
   // los adornos del camino: 2 de cada 5 huecos, sin repetir el mismo seguido, a un lado y otro y de tamaños distintos
@@ -953,7 +969,7 @@ const PP_YOSHI = (() => {
     if (i % 5 !== 1 && i % 5 !== 3) return null;
     return { n: 1 + (Math.floor(i / 5) * 2 + (i % 5 === 3 ? 1 : 0)) % 3, aparte: 170 + (i % 3) * 12, lado: 78 + (i * 7) % 20, gira: i % 2 === 1 };
   };
-  return Object.freeze({ caminos, bichos, cara, imagenes, pide, camino, flotante, adorno });
+  return Object.freeze({ caminos, bichos, cara, imagenes, pide, camino, flotante, adorno, enPrueba, piezasDe, probar, probando, fondoMapa });
 })();
 
 ;

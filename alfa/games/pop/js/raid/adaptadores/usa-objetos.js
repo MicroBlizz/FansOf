@@ -8,8 +8,10 @@
 // · Hay un tope por raid de cada tipo (PP_RAID_OBJETOS.topes(PP_CFG.raid.objetos, anuncios vistos), los mismos del servidor). Al llegar al de cualquiera
 //   con alguno en la mochila, la ventana del anuncio para más huecos (PP_RAID_ANUNCIO, tarea 495) en vez del aviso.
 // · El anuncio que regala 1 objeto (+3 toques, bomba y martillo; tarea 532): su marca va en el botón (lista: anuncio) y la ventana sale al tocarla,
-//   y también al tocar un objeto que no tienes o que ya llegó al tope (anuncio(r, k)).
-// Lee de Pop: SAVE, ppTengo, ppGuarda, ppBoing, ppPlop, ppArpegio, ppVibra, play, tr. Depende de PP_RAID_OBJETOS, PP_RAID_SUCESOS y PP_RAID_ANUNCIO.
+//   y también al tocar un objeto que ya llegó al tope (anuncio(r, k)).
+// · Sin ninguno en la mochila y sin llegar al tope (tarea 532, Pepins 03-12-2026): «Te has quedado sin bombas», la ventanita de comprar de los
+//   niveles (ppVentanaComprarAyuda, js/ayuda-compra.js) sin salir de la raid, con el botón del anuncio encima si aún regala.
+// Lee de Pop: SAVE, ppVentanaComprarAyuda, ppTengo, ppGuarda, ppBoing, ppPlop, ppArpegio, ppVibra, play, tr. Depende de PP_RAID_OBJETOS, PP_RAID_SUCESOS y PP_RAID_ANUNCIO.
 'use strict';
 const PP_RAID_USA = (() => {
   // los botones de la barra, con el dibujo y el nombre que ya tienen en el juego (PP_CFG.ayudas)
@@ -59,8 +61,19 @@ const PP_RAID_USA = (() => {
     suelta(r);
     PP_RAID_ANUNCIO.abre(r, k, (t, c) => letrero(r, t, c));
   }
+  // sin ninguno y con sitio esta semana: comprar ahí mismo (y, si aún regala, el anuncio encima); llegado al tope, comprar no serviría
+  const SIN = Object.freeze({ toques3: 'Te has quedado sin «+3 toques»', bomba: 'Te has quedado sin bombas', martillo: 'Te has quedado sin martillos',
+    superbomba: 'Te has quedado sin superbombas' });
+  const puedeComprar = (r, motivo, k) => motivo === 'sin_objeto' && SIN[k] && !!r.sinc.estado() && quedaSemana(r, k) > 0;
+  function compra(r, k) {
+    suelta(r);
+    const avisa = (t, c) => letrero(r, t, c);
+    ppVentanaComprarAyuda(k, { titulo: tr(SIN[k]), pausa: false, arriba: PP_RAID_ANUNCIO.regala(r, k) ? [PP_RAID_ANUNCIO.boton(r, k, avisa)] : [],
+      alComprar: n => { r.hudT = 0; avisa('+' + n, '#b8ffb0'); } });
+  }
   function rechazo(r, motivo, k) {
     ppBoing(0.7);
+    if (puedeComprar(r, motivo, k)) { compra(r, k); return; }
     if (ANUNCIO_EN[motivo] && PP_RAID_ANUNCIO.ofrece(r, k, mios(r, k))) { anuncio(r, k); return; }
     const texto = textoRechazo(r, motivo, k);
     if (texto) letrero(r, texto);

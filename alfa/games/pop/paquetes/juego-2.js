@@ -3448,16 +3448,19 @@ const PP_AYUDA_BOTON = {
 // (PP_AYUDA_BOTON, js/ayuda-boton.js) y para la partida. Trae la ayuda, para qué sirve, tus perlas y un botón por cantidad (1, x3 y x10, tarea 461), con su
 // precio en perlas y euros (ppPerlasPrecioHtml: un menor ve solo perlas, tarea 254). Si faltan perlas, «Te faltan N perlas» de
 // siempre (ppFaltanPerlas, js/tienda-venta.js) y, al comprarlas, se hace la compra. Al comprar o con «Ahora no», vuelta a la partida.
+// La RAID la usa también al quedarte sin un objeto (tarea 532, Pepins 03-12-2026) con `op`: { titulo (en vez del nombre), arriba (botones que van
+// antes de los de comprar: el del anuncio), alComprar(n) (en vez de repintar la barra de ayudas del nivel), pausa: false (la raid no se para) }.
 'use strict';
-function ppVentanaComprarAyuda(k) {
+function ppVentanaComprarAyuda(k, op = {}) {
   const A = PP_CFG.ayudas[k], lotes = PP_PRECIOS.lotes(A.perlas, PP_AYUDAS_VENTA.lotesDe(A, PP_CFG.ayudasLotes));   // x3 y x10 (tarea 461)
-  PP_PANT.pausa = true;   // la partida espera; ppCierra la suelta
-  const t = ppAbre(`<h2>${tr(A.nombre)}</h2>${ppIcono('i-' + k, 90, '#ffd1ec')}<p class="pp-sub">${tr(A.texto)}</p>`
+  const alComprar = op.alComprar || (() => ppBarraAyudas());
+  if (op.pausa !== false) PP_PANT.pausa = true;   // la partida espera; ppCierra la suelta
+  const t = ppAbre(`<h2>${op.titulo || tr(A.nombre)}</h2>${ppIcono(A.icono || 'i-' + k, 90, '#ffd1ec')}<p class="pp-sub">${tr(A.texto)}</p>`
     + `<p class="pp-sub">${tr('Tienes:')} ${ppPerlasHtml(SAVE.perlas || 0, 24)}</p>`);
   t.classList.add('pp-compra-ayuda');
   const compra = (n, precio) => {
-    if (!ppPerlas(-precio, 'ayuda')) { ppFaltanPerlas(precio, () => compra(n, precio), () => ppVentanaComprarAyuda(k)); return; }
-    ppDaAyuda(k, n); play('ppPremio'); ppCierra(); ppBarraAyudas();
+    if (!ppPerlas(-precio, 'ayuda')) { ppFaltanPerlas(precio, () => compra(n, precio), () => ppVentanaComprarAyuda(k, op)); return; }
+    ppDaAyuda(k, n); play('ppPremio'); ppCierra(); alComprar(n);
   };
   const uno = ppBoton('', 'pp-btn2 pp-azul', () => compra(1, A.perlas));
   uno.innerHTML = `<span>1</span>${ppPerlasPrecioHtml(A.perlas, 22)}`;   // apilado: cuántas, el precio y sus euros debajo
@@ -3467,7 +3470,7 @@ function ppVentanaComprarAyuda(k) {
     b.innerHTML = `<span>x${L.n}</span>${ppPerlasPrecioHtml(L.precio, 22)}<small>${tr('Ahorras {n} perlas', { n: L.ahorro })}</small>`;
     fila.append(b);
   }
-  t.append(fila, ppBoton(tr('Ahora no'), 'pp-btn2 pp-volver', ppCierra));
+  t.append(...(op.arriba || []), fila, ppBoton(tr('Ahora no'), 'pp-btn2 pp-volver', ppCierra));
 }
 
 ;

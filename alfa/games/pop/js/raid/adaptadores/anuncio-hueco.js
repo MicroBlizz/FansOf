@@ -8,6 +8,7 @@
 //   el botón (regala). Cuenta en los mismos 2 anuncios por objeto que ya apunta el servidor. La superbomba no se regala.
 // · ofrece(r, k, tiene): ¿toca la ventana para el objeto k en la raid abierta r, con `tiene` de k en la mochila?
 // · regala(r, k): ¿se puede ver ya un anuncio que da 1 objeto k? (la marca del botón)
+// · boton(r, k, avisa): el botón VER ANUNCIO: +1 de un objeto que se regala, para ponerlo en otra ventana (la de comprar).
 // · abre(r, k, avisa): la abre; `avisa(texto, color)` saca un letrero en la raid (el de PP_RAID_USA).
 // Lee de Pop: SAVE, ppTengo, ppGuarda, ppAbre, ppCierra, ppBoton, ppIcono, ppHayAnuncios, ppVerAnuncio, ppBoing, play, tr, PP_CFG. Depende de PP_RAID_OBJETOS.
 'use strict';
@@ -57,16 +58,20 @@ const PP_RAID_ANUNCIO = (() => {
     const tope = PP_RAID_OBJETOS.topes(cifras(), vistos(r))[k], h = huecos(k);
     return { titulo: tr(TITULO[k], { n: tope }), texto: tr(TEXTO[k], { n: h }), boton: h === 1 ? tr('VER ANUNCIO: +1 HUECO') : tr('VER ANUNCIO: +{n} HUECOS', { n: h }) };
   }
+  // el botón verde que cierra la ventana abierta y pone el anuncio de k; visto entero, visto()
+  const botonVer = (r, k, avisa, texto) => ppBoton(texto, 'pp-btn2 pp-verde', () => { ppCierra(); ppVerAnuncio('pop-raid-' + k, () => visto(r, k, avisa)); });
+  // el botón del anuncio que regala 1 de k, para otra ventana (la de comprar al quedarte sin ninguno, tarea 532)
+  const boton = (r, k, avisa) => botonVer(r, k, avisa, tr(REGALO[k].boton));
   function abre(r, k, avisa) {
-    const n = quedan(r, k), A = PP_CFG.ayudas[k], { titulo, texto, boton } = textos(r, k);
+    const n = quedan(r, k), A = PP_CFG.ayudas[k], { titulo, texto, boton: rotulo } = textos(r, k);
     const t = ppAbre(`<h2>${titulo}</h2>${ppIcono(A.icono || 'i-' + k, 90, '#ffd1ec')}<p class="pp-sub">${texto}</p>`);
     t.classList.add('pp-raid-anuncio');
-    const ver = ppBoton(boton, 'pp-btn2 pp-verde', () => { ppCierra(); ppVerAnuncio('pop-raid-' + k, () => visto(r, k, avisa)); });
+    const ver = botonVer(r, k, avisa, rotulo);
     const resto = document.createElement('p'); resto.className = 'pp-sub';
     resto.innerHTML = `<small>${n === 1 ? tr('Queda 1 anuncio esta semana') : tr('Quedan {n} anuncios esta semana', { n })}</small>`;
     t.append(ver, resto, ppBoton(tr('Ahora no'), 'pp-btn2 pp-volver', ppCierra));
   }
 
-  return Object.freeze({ ofrece, regala, abre });
+  return Object.freeze({ ofrece, regala, abre, boton });
 })();
 if (typeof module !== 'undefined') module.exports = PP_RAID_ANUNCIO;

@@ -1761,6 +1761,11 @@ IDIOMA.add({
   "+1 «+3 toques»": "+1 «+3 taps»",
   "+1 bomba": "+1 bomb",
   "+1 martillo": "+1 hammer",
+  // sin ninguno: comprar ahí mismo (tarea 532)
+  "Te has quedado sin «+3 toques»": "You're out of «+3 taps»",
+  "Te has quedado sin bombas": "You're out of bombs",
+  "Te has quedado sin martillos": "You're out of hammers",
+  "Te has quedado sin superbombas": "You're out of super bombs",
   "Queda 1 anuncio esta semana": "1 ad left this week",
   "Quedan {n} anuncios esta semana": "{n} ads left this week",
   "Ya no quedan anuncios esta semana.": "No ads left this week.",

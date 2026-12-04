@@ -22,7 +22,7 @@ function ppEscGuardado() {
 }
 // ¿puede salir en este nivel? Camino y Difícil; nunca un duelo (d.nim), la Pesadilla (d.lo, dif 2) ni un tablero sin nivel
 // ni un nivel de tutorial, ni los primeros niveles gratis de una partida nueva (ahí no se pierden corazones: js/comun/pantallas/primeros-pasos-juego.js),
-// ni antes de abrir el equipo (repetir el 1 o el 2 ya ganados ya no es gratis, tarea 406), ni mientras un escenario de pruebas está en curso (js/pruebas/escenarios-juego.js,
+// ni antes de abrir el equipo (repetir el 1 o el 2 ya ganados ya no es gratis, tarea 406), ni mientras un escenario de pruebas está en curso (js/dev/escenarios-juego.js,
 // `enCurso`: el banco, el smoke y el comparador; con su partida de usar y tirar todos serían nuevos y la ventana del duelo taparía el tablero, tareas 404 y 400)
 const ppEscEnNivel = d => !!d && !d.nim && !d.lo && d.dif !== 2 && !d.tutorial && !ppPrimerosGratis() && ppPrimerosVe('equipo') && !PP_ESCENARIOS.enCurso();
 // de noche = el modo Difícil del mundo (se pinta de noche: ppPintaFondo con `dif`); de día, el camino
@@ -67,7 +67,7 @@ function ppEscFicha(pend, comp, d, dev) {
   if (!pend.dato || (comp && !dev && PP_ESC_DATOS.esDe(pend.dato, comp, d, ppEscMomento(d)))) return;
   PP_ESC_DATOS.estado(pend.dato, 'sin-tocar'); pend.dato = null; ppGuarda();
 }
-// panel DEV (js/pruebas/dev.js): el compañero que se ha pedido probar en la burbuja, solo en la alfa y en local
+// panel DEV (js/dev/dev.js): el compañero que se ha pedido probar en la burbuja, solo en la alfa y en local
 function ppEscDev(pend) {
   if (!pend.dev || !ppEsPruebas() || !PP_COMP.INFO[pend.dev]) return null;
   return { id: pend.dev, nuevo: !(pend.dev in ppCole().tiene) };

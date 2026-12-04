@@ -1,10 +1,10 @@
 // Fans of Pop · PRUEBA DE RENDIMIENTO, el juego solo (tarea 404; aplicación y adaptador): con ?banco=1&nube=0 Pop recorre el plan de
-// js/pruebas/banco-reglas.js: para cada paso entra en su escenario (js/pruebas/escenarios-reglas.js) (un nivel de cada lado, la victoria, la derrota, el duelo o la memoria), aplica
+// js/dev/banco-reglas.js: para cada paso entra en su escenario (js/dev/escenarios-reglas.js) (un nivel de cada lado, la victoria, la derrota, el duelo o la memoria), aplica
 // la variante (quita partes del dibujo o enciende el ahorro), espera a que se asiente y mide los ms de cada
-// fotograma. Un bot va tocando mientras se mide: entrar y tocar lo hace PP_ESCENARIOS (js/pruebas/escenarios-juego.js, ADR 247). Al acabar guarda la tanda con los datos del aparato y vuelve a la
-// dirección normal de Pop, donde js/pruebas/banco-vista.js la enseña. La partida es de usar y tirar (js/pruebas/banco-url.js): la real no se toca.
+// fotograma. Un bot va tocando mientras se mide: entrar y tocar lo hace PP_ESCENARIOS (js/dev/escenarios-juego.js, ADR 247). Al acabar guarda la tanda con los datos del aparato y vuelve a la
+// dirección normal de Pop, donde js/dev/banco-vista.js la enseña. La partida es de usar y tirar (js/dev/banco-url.js): la real no se toca.
 // Lo único de fuera que se cambia es «Ahorro de batería» (AHORRO, de core): se devuelve a como estaba al acabar o al cerrar la página.
-// El envío al servidor lo hace js/pruebas/banco-envio.js con hook('pop-banco') (lo dispara PP_BANCO_VISTA.alVolver, js/pruebas/banco-vista.js).
+// El envío al servidor lo hace js/dev/banco-envio.js con hook('pop-banco') (lo dispara PP_BANCO_VISTA.alVolver, js/dev/banco-vista.js).
 'use strict';
 const PP_BANCO = (() => {
   const P = PP_BANCO_URL.parametros(location.search), K = PP_BANCO_URL.CLAVES;
@@ -45,7 +45,7 @@ const PP_BANCO = (() => {
   }
 
   // --- medir ---
-  // los ms de cada fotograma mientras sigue(ms desde el principio) diga que sí, y lo que pasaba en los tirones (js/pruebas/banco-traza.js):
+  // los ms de cada fotograma mientras sigue(ms desde el principio) diga que sí, y lo que pasaba en los tirones (js/dev/banco-traza.js):
   // { medidas, tirones, lentos }
   function mideFotogramas(sigue) {
     return new Promise(listo => {
@@ -78,7 +78,7 @@ const PP_BANCO = (() => {
     });
   }
   // un paso entero: entra, aplica la variante, espera y mide; si algo falla, lo apunta con su motivo y sigue. Con tirones, el resumen lleva
-  // cuántos hubo y los más largos con lo que pasaba (`tirones` y `lentos`, js/pruebas/banco-lentos.js)
+  // cuántos hubo y los más largos con lo que pasaba (`tirones` y `lentos`, js/dev/banco-lentos.js)
   async function medida(paso) {
     try {
       limpia();
@@ -129,7 +129,7 @@ const PP_BANCO = (() => {
     location.replace(PP_BANCO_URL.urlNormal(location.href));
   }
   // si la prueba se rompe entera: se apunta y se vuelve a la dirección normal (la partida real sigue intacta)
-  // por qué no hay tanda: lo enseña y lo apunta js/pruebas/banco-vista.js al volver (aquí la cuenta está apagada y no se puede apuntar en ERRORES)
+  // por qué no hay tanda: lo enseña y lo apunta js/dev/banco-vista.js al volver (aquí la cuenta está apagada y no se puede apuntar en ERRORES)
   function apuntaFallo(motivo) { try { localStorage.setItem(K.fallo, JSON.stringify({ motivo: String(motivo).slice(0, 200), fecha: Date.now() })); } catch (e) { console.error('banco: no se pudo apuntar el fallo', e); } }
   function vuelve(e) { console.error('banco: la prueba ha fallado', e); apuntaFallo((e && (e.stack || e.message)) || e); restauraAhorro(); location.replace(PP_BANCO_URL.urlNormal(location.href)); }
   // lo llama js/principal.js al arrancar: en modo banco, empieza cuando la portada ya se ve; si no, enseña el resultado pendiente

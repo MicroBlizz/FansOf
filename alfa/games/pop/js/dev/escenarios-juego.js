@@ -1,5 +1,5 @@
-// Fans of Pop · ESCENARIOS, el adaptador (tareas 404 y 400, ADR 247): entrar en un escenario de js/pruebas/escenarios-reglas.js, dar un toque del
-// bot (js/pruebas/escenarios-bot.js) y decir si ya acabó, leyendo la pantalla. Lo usan la prueba de rendimiento, el smoke y el comparador.
+// Fans of Pop · ESCENARIOS, el adaptador (tareas 404 y 400, ADR 247): entrar en un escenario de js/dev/escenarios-reglas.js, dar un toque del
+// bot (js/dev/escenarios-bot.js) y decir si ya acabó, leyendo la pantalla. Lo usan la prueba de rendimiento, el smoke y el comparador.
 // No crea temporizadores: el ritmo lo pone quien lo mueve (`juega` recibe la `espera` de quien lo llama). Un fallo sube a quien llama.
 'use strict';
 const PP_ESCENARIOS = (() => {

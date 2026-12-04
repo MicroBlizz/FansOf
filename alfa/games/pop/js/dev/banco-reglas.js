@@ -2,21 +2,21 @@
 // en cada uno (todo, con ahorro y quitando una parte del dibujo cada vez), el plan de pasos, el resumen de fps de un paso y cómo se leen
 // dos tandas: qué parte cuesta más en cada escenario y qué ha empeorado de una tanda a otra. Un escenario ruidoso (el duelo) repite
 // sus variantes y se queda con la mediana; los fotogramas de más de 1 s son pausas (pantalla apagada, cambio de app) y se cuentan aparte. Sin reloj, azar, DOM ni partida:
-// lo mueve js/pruebas/banco-juego.js y lo usa también el guion de Chrome (herramientas/pruebas/pop/banco.mjs).
+// lo mueve js/dev/banco-juego.js y lo usa también el guion de Chrome (herramientas/pruebas/pop/banco.mjs).
 'use strict';
 const PP_BANCO_REGLAS = (() => {
   const ER = typeof module !== 'undefined' ? require('./escenarios-reglas.js') : PP_ESCENARIOS_R;   // los escenarios, compartidos con las demás pruebas
-  // las partes del medidor (js/pruebas/medidor-partes.js) que tiene sentido quitar en cada tipo de escenario. La victoria ya no mide «sin desenfoque»:
+  // las partes del medidor (js/dev/medidor-partes.js) que tiene sentido quitar en cada tipo de escenario. La victoria ya no mide «sin desenfoque»:
   // su panel no lleva backdrop-filter desde la tarea 450 (css/victoria.css)
   const PARTES = Object.freeze({
     nivel: Object.freeze(['fondo', 'bandeja', 'burbujas', 'marcador', 'efectos']),
     victoria: Object.freeze(['fondo', 'efectos']),
-    entrada: Object.freeze(['rayos', 'sombras', 'texto', 'confeti', 'marco', 'animaciones', 'sombra-estrellas', 'sombra-brillos', 'mueve-titulo', 'mueve-estrellas', 'mueve-brillos', 'mueve-panel', 'mueve-tarjeta']),   // adornos del HTML de la victoria, no del lienzo (js/pruebas/banco-adornos.js)
+    entrada: Object.freeze(['rayos', 'sombras', 'texto', 'confeti', 'marco', 'animaciones', 'sombra-estrellas', 'sombra-brillos', 'mueve-titulo', 'mueve-estrellas', 'mueve-brillos', 'mueve-panel', 'mueve-tarjeta']),   // adornos del HTML de la victoria, no del lienzo (js/dev/banco-adornos.js)
     derrota: Object.freeze(['fondo']),
     duelo: Object.freeze(['fondo', 'marcador', 'efectos']),
     memoria: Object.freeze(['fondo', 'marcador', 'efectos']),
   });
-  // qué se mide de cada escenario de PP_ESCENARIOS_R (js/pruebas/escenarios-reglas.js): `toca`: el bot va tocando mientras se mide; `mide`: ms de medida si no son los de TIEMPOS; `tope`: tras `mide`, el bot para y se sigue midiendo hasta que la escena se queda quieta, como mucho hasta `tope` ms; `calienta`: ms de asentar si no son los de TIEMPOS; `repite`: cuántas vueltas se mide cada variante (por defecto 1), alternando variantes en cada vuelta
+  // qué se mide de cada escenario de PP_ESCENARIOS_R (js/dev/escenarios-reglas.js): `toca`: el bot va tocando mientras se mide; `mide`: ms de medida si no son los de TIEMPOS; `tope`: tras `mide`, el bot para y se sigue midiendo hasta que la escena se queda quieta, como mucho hasta `tope` ms; `calienta`: ms de asentar si no son los de TIEMPOS; `repite`: cuántas vueltas se mide cada variante (por defecto 1), alternando variantes en cada vuelta
   const MEDIDA = Object.freeze({
     lado4: Object.freeze({ toca: true }),
     lado5: Object.freeze({ toca: true }),

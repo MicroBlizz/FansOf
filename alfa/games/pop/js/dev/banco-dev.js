@@ -1,5 +1,5 @@
 // Fans of Pop · la utilidad «Prueba de rendimiento» del panel DEV (tarea 404; alfa y desarrollo): lanza la prueba que juega Pop solo
-// (js/pruebas/banco-juego.js) navegando a ?banco=1&nube=0, completa o corta (&corta=1). Al acabar vuelve y enseña la tabla (js/pruebas/banco-vista.js).
+// (js/dev/banco-juego.js) navegando a ?banco=1&nube=0, completa o corta (&corta=1). Al acabar vuelve y enseña la tabla (js/dev/banco-vista.js).
 'use strict';
 UTILIDADES_JUEGO.push({ titulo: 'Prueba de rendimiento', pinta(caja) {
   const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);

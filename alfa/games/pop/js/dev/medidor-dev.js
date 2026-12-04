@@ -1,4 +1,4 @@
-// Fans of Pop · la utilidad «Medidor por partes» del panel DEV (alfa y desarrollo): enciende el medidor (js/pruebas/medidor-partes.js), enseña
+// Fans of Pop · la utilidad «Medidor por partes» del panel DEV (alfa y desarrollo): enciende el medidor (js/dev/medidor-partes.js), enseña
 // los ms de JS que se lleva cada parte del dibujo de un nivel y deja quitar partes para ver en el
 // contador de fps cuál hace caer los fps en ese aparato. Lo quitado vuelve al apagar el medidor o al recargar.
 'use strict';

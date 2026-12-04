@@ -58,10 +58,10 @@ function ppFotograma(ahora) {
   requestAnimationFrame(ppFotograma);
   const real = (ahora - PP_ULT) / 1000 || 0.016, dt = Math.min(0.05, real); PP_ULT = ahora;   // la cortinilla va por reloj (`real`, tarea #181)
   const t = ahora / 1000, c = PP_CTX;
-  ppMusicaBucle(); ppAdnMira(); PP_RENDIMIENTO.mira(ahora);   // la fila de pegatinas del duelo (js/modos/duelo/duelo-adornos.js) y los fps de cada nivel, duelo o memoria (js/pruebas/rendimiento-partida.js)
+  ppMusicaBucle(); ppAdnMira(); PP_RENDIMIENTO.mira(ahora);   // la fila de pegatinas del duelo (js/modos/duelo/duelo-adornos.js) y los fps de cada nivel, duelo o memoria (js/comun/partida/rendimiento-partida.js)
   c.setTransform(PP_V.sc * PP_V.dpr, 0, 0, PP_V.sc * PP_V.dpr, 0, 0);
   c.imageSmoothingEnabled = false;
-  PP_MEDIDOR.empieza();   // el medidor por partes del panel DEV (js/pruebas/medidor-partes.js): cada fotograma empieza a contar aquí, pinte la pantalla que pinte
+  PP_MEDIDOR.empieza();   // el medidor por partes del panel DEV (js/dev/medidor-partes.js): cada fotograma empieza a contar aquí, pinte la pantalla que pinte
   if (PP_PANT.actual === 'sala' && PP_P && PP_P.T) { if (ppFotogramaSala(c, t, dt, real)) return; }
   else if (PP_PANT.actual === 'mapa' && PP_P) ppPintaMapa(c, t);
   else if (PP_PANT.actual === 'duelo' && PP_DUELO) ppFotogramaDuelo(c, t, dt, real);
@@ -70,7 +70,7 @@ function ppFotograma(ahora) {
   else ppPintaPortada(c, t, dt);
 }
 // un fotograma de la sala de un nivel: avanza (si no hay pausa) y pinta; la cortinilla de jefe va encima (js/comun/dibujo/pintar-cortinilla.js) y el
-// medidor DEV cuenta su parte (js/pruebas/medidor-partes.js). true si la tapa de la victoria se queda con el fotograma
+// medidor DEV cuenta su parte (js/dev/medidor-partes.js). true si la tapa de la victoria se queda con el fotograma
 function ppFotogramaSala(c, t, dt, real) {
   if (!PP_PANT.pausa) { ppFxAvanza(dt); ppCortAvanza(real); ppVictoriaReloj(PP_P.T, dt); ppDcReloj(PP_P.T, dt); }   // la barra de estrellas del duelo (js/modos/duelo/duelo-cruz.js)
   if (ppVictoriaTapa()) return true;
@@ -147,4 +147,4 @@ function ppArranque() {
   setInterval(ppAmigosVigila, 5000);   // la pestaña Amigos: en la portada o el camino, al llegar y cada 45 s (js/comun/amigos/pantalla-amigos.js)
 }
 ppArranque();
-PP_BANCO.arranca();   // la prueba de rendimiento (?banco=1&nube=0) o su resultado pendiente (js/pruebas/banco-juego.js, tarea 404)
+PP_BANCO.arranca();   // la prueba de rendimiento (?banco=1&nube=0) o su resultado pendiente (js/dev/banco-juego.js, tarea 404)

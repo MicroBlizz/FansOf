@@ -1,7 +1,7 @@
 // Fans of Pop · PRUEBA DE RENDIMIENTO, la dirección y las claves (dominio puro, tarea 404): cuándo está en modo banco (?banco=1 y la
 // cuenta apagada con &nube=0, para que la partida de usar y tirar nunca suba a la nube), con qué parámetros (corta=1, solo=lado4,duelo),
 // en qué clave del navegador se guarda la partida (la real no se toca nunca) y a qué dirección se va y se vuelve. Sin DOM ni reloj:
-// recibe la dirección y una función que da el almacén (acceder a él puede fallar). Lo usan js/comun/partida/ajustes.js (antes de que core cargue la partida), js/pruebas/banco-juego.js y js/pruebas/banco-dev.js.
+// recibe la dirección y una función que da el almacén (acceder a él puede fallar). Lo usan js/comun/partida/ajustes.js (antes de que core cargue la partida), js/dev/banco-juego.js y js/dev/banco-dev.js.
 'use strict';
 const PP_BANCO_URL = (() => {
   const CLAVES = Object.freeze({ partida: 'fansof-pop-banco', resultado: 'fansof-pop-banco-resultado', anterior: 'fansof-pop-banco-anterior', fallo: 'fansof-pop-banco-fallo' });

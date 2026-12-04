@@ -153,7 +153,7 @@ const ppMemNotaRanking = (M, rondas) => (PP_MEM_R.dificultad(M.aj.id) === 'norma
 function ppSalMemoria() { PP_MEM = null; ppIrA('titulo'); }
 /* ---------- dibujo ---------- */
 function ppPintaMemoria(c, t) {
-  const M = PP_MEM, T = M.T, g = ppGeom(T.n), MD = PP_MEDIDOR;   // el medidor por partes del panel DEV (js/pruebas/medidor-partes.js)
+  const M = PP_MEM, T = M.T, g = ppGeom(T.n), MD = PP_MEDIDOR;   // el medidor por partes del panel DEV (js/dev/medidor-partes.js)
   c.save(); if (PP_FX.temblor > 0) c.translate(rand(-1, 1) * PP_FX.temblor * 5, rand(-1, 1) * PP_FX.temblor * 5);
   if (MD.pinta('fondo')) ppPintaFondo(c, PP_MUNDOS[M.mundo].fondo, t);
   MD.marca('fondo');

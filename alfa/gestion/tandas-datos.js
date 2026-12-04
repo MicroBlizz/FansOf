@@ -1,9 +1,9 @@
 // Fans Of · /gestion, RENDIMIENTO: las reglas de las «tandas» de la prueba automática (dominio, sin red, reloj ni DOM). De lo que devuelve
 // gestion_rendimiento_tandas (servidor/203-rendimiento-tandas.sql): cómo se nombra el aparato de una tanda, cuál es la anterior comparable
-// (mismo origen, plataforma y CPU frenada) y cómo se lee (lectura y empeora vienen de PP_BANCO_REGLAS, games/pop/js/pruebas/banco-reglas.js: no se copian).
+// (mismo origen, plataforma y CPU frenada) y cómo se lee (lectura y empeora vienen de PP_BANCO_REGLAS, games/pop/js/dev/banco-reglas.js: no se copian).
 'use strict';
 const RENDIMIENTO_TANDAS = (() => {
-  const R = typeof PP_BANCO_REGLAS !== 'undefined' ? PP_BANCO_REGLAS : require('../games/pop/js/pruebas/banco-reglas.js');
+  const R = typeof PP_BANCO_REGLAS !== 'undefined' ? PP_BANCO_REGLAS : require('../games/pop/js/dev/banco-reglas.js');
   const num = x => String(x).replace('.', ',');
   // «PC 1920×1080@1 · 8 núcleos · 16 GB · CPU frenada ×4»; lo que no se sepa no sale
   function aparato(t) {

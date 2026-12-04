@@ -127,7 +127,7 @@ function ppDueloCaras(D) {
   return [yo, D.pvp.perfil ? D.pvp.perfil.personaje : 'nubecita'];
 }
 function ppPintaDuelo(c, t) {
-  const D = PP_DUELO, T = D.T, g = ppGeom(T.n), M = PP_MEDIDOR;   // el medidor por partes del panel DEV (js/pruebas/medidor-partes.js)
+  const D = PP_DUELO, T = D.T, g = ppGeom(T.n), M = PP_MEDIDOR;   // el medidor por partes del panel DEV (js/dev/medidor-partes.js)
   c.save(); if (PP_FX.temblor > 0) c.translate(rand(-1, 1) * PP_FX.temblor * 5, rand(-1, 1) * PP_FX.temblor * 5);
   if (M.pinta('fondo')) ppPintaFondo(c, 'fondo-jefe', t);
   M.marca('fondo');

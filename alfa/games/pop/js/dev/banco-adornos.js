@@ -1,6 +1,6 @@
 // Fans of Pop · PRUEBA DE RENDIMIENTO, los adornos de la ventana de victoria que se pueden quitar (tarea 458 del tablero): como el medidor
-// por partes (js/pruebas/medidor-partes.js) quita partes del lienzo, esto quita partes del HTML de la victoria con una hoja de estilo propia, para
-// medir en el móvil cuál congela la pantalla al abrirse. Solo lo usa js/pruebas/banco-juego.js mientras mide; al acabar cada paso se quita todo.
+// por partes (js/dev/medidor-partes.js) quita partes del lienzo, esto quita partes del HTML de la victoria con una hoja de estilo propia, para
+// medir en el móvil cuál congela la pantalla al abrirse. Solo lo usa js/dev/banco-juego.js mientras mide; al acabar cada paso se quita todo.
 // `css` (qué reglas lleva una lista de adornos quitados) no toca el DOM; `quita` y `limpia`, sí.
 'use strict';
 const PP_BANCO_ADORNOS = (() => {

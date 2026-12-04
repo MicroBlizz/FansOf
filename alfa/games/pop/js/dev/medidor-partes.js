@@ -1,7 +1,7 @@
 // Fans of Pop · el MEDIDOR POR PARTES del panel DEV: para buscar qué parte del dibujo de un nivel, un duelo o una memoria hace caer los fps en un aparato.
 // Encendido, apunta cuántos ms de JS se lleva cada parte de ppPintaSala (js/comun/dibujo/pintar.js), ppPintaDuelo (js/modos/duelo/duelo.js) y ppPintaMemoria (js/modos/memoria/memoria.js) y deja quitar cualquiera de ellas para ver en
 // el contador de fps cuánto cuesta de verdad en la gráfica (lo que se pinta en la GPU no sale en los ms de JS).
-// Apagado no hace nada: pinta(parte) siempre dice que sí y marca() vuelve enseguida. Solo lo usa el panel DEV (js/pruebas/dev.js).
+// Apagado no hace nada: pinta(parte) siempre dice que sí y marca() vuelve enseguida. Solo lo usa el panel DEV (js/dev/dev.js).
 'use strict';
 // las cuentas, sin reloj propio (se le pasa): ms por fotograma de cada parte y qué partes no se pintan
 function ppMedidorCrea(reloj) {

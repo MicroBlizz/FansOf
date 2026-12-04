@@ -1,4 +1,4 @@
-// Fans of Pop · PRUEBA DE RENDIMIENTO, los fotogramas lentos (dominio puro, tarea 456 del tablero, ADR 246): de lo que apuntó js/pruebas/banco-traza.js
+// Fans of Pop · PRUEBA DE RENDIMIENTO, los fotogramas lentos (dominio puro, tarea 456 del tablero, ADR 246): de lo que apuntó js/dev/banco-traza.js
 // en cada fotograma de un paso, elige los tirones (de LENTO_MS a PAUSA_MS) más largos y los deja cortos para el servidor: cuánto duró, cuándo,
 // qué parte del dibujo tardó más, qué scripts y cuánto render dice el navegador (Long Animation Frames), si se liberó memoria de golpe, qué
 // efectos había y cuáles salieron justo entonces, y una pista de la causa. Sin reloj, azar, DOM ni partida.

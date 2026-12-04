@@ -1,8 +1,8 @@
-// Fans of Pop · PRUEBA DE RENDIMIENTO, qué pasaba en cada fotograma lento (adaptador, tarea 456 del tablero, ADR 246): mientras js/pruebas/banco-juego.js
+// Fans of Pop · PRUEBA DE RENDIMIENTO, qué pasaba en cada fotograma lento (adaptador, tarea 456 del tablero, ADR 246): mientras js/dev/banco-juego.js
 // mide un paso, apunta de cada fotograma de LENTO_MS o más (un tirón) los ms de cada parte del dibujo (el medidor por partes,
-// js/pruebas/medidor-partes.js), los efectos que había y los que salieron (PP_FX y PP_ATAQUE_FX), la memoria de JS (performance.memory, solo Chrome) y
+// js/dev/medidor-partes.js), los efectos que había y los que salieron (PP_FX y PP_ATAQUE_FX), la memoria de JS (performance.memory, solo Chrome) y
 // lo que cuenta el navegador de sus fotogramas largos (PerformanceObserver de 'long-animation-frame': scripts, quién los lanzó y render; Chrome
-// 123 o más; si no lo hay, el tirón va sin esa parte). Al acabar el paso, js/pruebas/banco-lentos.js elige y deja cortos los tirones más largos.
+// 123 o más; si no lo hay, el tirón va sin esa parte). Al acabar el paso, js/dev/banco-lentos.js elige y deja cortos los tirones más largos.
 // Solo lee: no cambia nada del juego. El medidor se enciende mientras mide y se deja como estaba.
 'use strict';
 const PP_BANCO_TRAZA = (() => {
@@ -22,7 +22,7 @@ const PP_BANCO_TRAZA = (() => {
   const partes = () => Object.fromEntries(PP_MEDIDOR.lee().map(p => [p.parte, p.ms]));
   // el orden de las llamadas de un fotograma (el juego antes o después que la prueba) no se sabe: de cada parte, lo más que tardó en los dos de alrededor del tirón
   const mayor = (a, b) => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(k => [k, Math.max(a[k] || 0, b[k] || 0)]));
-  // un fotograma largo del navegador, con lo que usa js/pruebas/banco-lentos.js
+  // un fotograma largo del navegador, con lo que usa js/dev/banco-lentos.js
   function largo(e) {
     const fin = e.startTime + e.duration;
     // render: desde que empiezan estilos y maquetación hasta el final (pintado incluido); lo de renderStart a styleAndLayoutStart son las
@@ -48,7 +48,7 @@ const PP_BANCO_TRAZA = (() => {
     if (L.esTiron(ms)) fotos.push({ ms, en: antes - inicio, desde: antes, hasta: ahora, partes: mayor(partesAntes, p), fx: f, fxAntes, memoriaAntes, memoriaDespues: m });
     partesAntes = p; fxAntes = f; memoriaAntes = m;
   }
-  // al acabar el paso: { tirones, lentos } (js/pruebas/banco-lentos.js), con los fotogramas largos del navegador que caen dentro de cada tirón
+  // al acabar el paso: { tirones, lentos } (js/dev/banco-lentos.js), con los fotogramas largos del navegador que caen dentro de cada tirón
   function termina() {
     if (obs) largos.push(...obs.takeRecords().map(largo));
     const conSusLargos = fotos.map(f => Object.assign({}, f, { largos: largos.filter(l => l.desde < f.hasta && l.hasta > f.desde) }));

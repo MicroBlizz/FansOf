@@ -1,8 +1,8 @@
 {
- "build": 1691,
- "hash": "2ee91e1",
- "fecha": "2026-12-04T01:14:07Z",
- "mensaje": "Publicar: games/<juego>/js/pruebas/ sí sale en la web; solo los guiones de games/<juego>/pruebas/ son internos (tarea 528)",
+ "build": 1692,
+ "hash": "7cab480",
+ "fecha": "2026-12-04T01:35:51Z",
+ "mensaje": "Publicar: el comentario dice que «pruebas» queda reservado a los guiones (tarea 528, ADR 285)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

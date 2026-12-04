@@ -1,12 +1,12 @@
-// Fans of Pop · PRUEBA DE RENDIMIENTO, lo que se manda al servidor (tarea 404; dominio puro): de una tanda guardada por js/pruebas/banco-juego.js monta
+// Fans of Pop · PRUEBA DE RENDIMIENTO, lo que se manda al servidor (tarea 404; dominio puro): de una tanda guardada por js/dev/banco-juego.js monta
 // el p_datos de enviar_rendimiento_tanda (servidor/203-rendimiento-tandas.sql): recorta los pasos a lo que cabe (primero lo apuntado de los tirones), deja en null lo que se sale de rango
-// (el servidor rechaza la tanda entera por un solo dato fuera de rango) y elige origen. Sin DOM, reloj ni red: la plataforma y alfa se las da js/pruebas/banco-envio.js.
+// (el servidor rechaza la tanda entera por un solo dato fuera de rango) y elige origen. Sin DOM, reloj ni red: la plataforma y alfa se las da js/dev/banco-envio.js.
 'use strict';
 const PP_BANCO_ENVIO_DATOS = (() => {
   const MAX_PASOS = 30000;   // caracteres de los pasos como texto (lo que admite el servidor)
   const enRango = (v, min, max) => (typeof v === 'number' && isFinite(v) && v >= min && v <= max ? v : null);
   const cabe = lista => JSON.stringify(lista).length <= MAX_PASOS;
-  // los pasos que caben: primero se quita lo apuntado de los tirones (`lentos`, js/pruebas/banco-lentos.js) empezando por los últimos pasos (se queda
+  // los pasos que caben: primero se quita lo apuntado de los tirones (`lentos`, js/dev/banco-lentos.js) empezando por los últimos pasos (se queda
   // cuántos hubo), y si aún no entra, se quitan los últimos pasos
   function recorta(pasos) {
     const lista = Array.isArray(pasos) ? pasos.slice() : [];

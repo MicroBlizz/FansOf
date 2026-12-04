@@ -4756,7 +4756,7 @@ if (typeof module !== 'undefined') module.exports = PP_RAID_CAMINO;
 // pequeña de pruebas (48x48 burbujas, depósito de 200 toques y jefe de 200; pide rol alfa) y la abre, y «Ver la raid de la semana» abre la de
 // verdad, «Ver el jefe final» (tarea 487) deja la raid de prueba de ESTE navegador (?raid=local) casi vacía y con el jefe CEO fuera, y
 // «Reiniciar mis objetos de la semana» pone a cero los objetos que has usado en ella (superbombas incluidas) para seguir probando. Se apuntan
-// en UTILIDADES_JUEGO (js/pruebas/dev.js), que el panel DEV de core pinta detrás de «Este juego».
+// en UTILIDADES_JUEGO (js/dev/dev.js), que el panel DEV de core pinta detrás de «Este juego».
 'use strict';
 UTILIDADES_JUEGO.push({ titulo: 'Raid entre todos', atajos: [{ texto: 'Raid de prueba', hazlo: () => PP_RAID_PANTALLA.prueba() }], pinta(caja) {
   const estado = Object.assign(document.createElement('p'), { textContent: tr('Ábrela desde la portada o desde el camino. La de prueba se rehace cada vez (48x48 burbujas, 200 toques, jefe de 200).'), style: 'margin:4px 0;color:#9fd4e6' });
@@ -4782,7 +4782,7 @@ UTILIDADES_JUEGO.push({ titulo: 'Raid entre todos', atajos: [{ texto: 'Raid de p
 } });
 
 ;
-// Fans of Pop · la utilidad «Medidor por partes» del panel DEV (alfa y desarrollo): enciende el medidor (js/pruebas/medidor-partes.js), enseña
+// Fans of Pop · la utilidad «Medidor por partes» del panel DEV (alfa y desarrollo): enciende el medidor (js/dev/medidor-partes.js), enseña
 // los ms de JS que se lleva cada parte del dibujo de un nivel y deja quitar partes para ver en el
 // contador de fps cuál hace caer los fps en ese aparato. Lo quitado vuelve al apagar el medidor o al recargar.
 'use strict';
@@ -4864,21 +4864,21 @@ if (typeof module !== 'undefined') module.exports = PP_ESCENARIOS_R;
 // en cada uno (todo, con ahorro y quitando una parte del dibujo cada vez), el plan de pasos, el resumen de fps de un paso y cómo se leen
 // dos tandas: qué parte cuesta más en cada escenario y qué ha empeorado de una tanda a otra. Un escenario ruidoso (el duelo) repite
 // sus variantes y se queda con la mediana; los fotogramas de más de 1 s son pausas (pantalla apagada, cambio de app) y se cuentan aparte. Sin reloj, azar, DOM ni partida:
-// lo mueve js/pruebas/banco-juego.js y lo usa también el guion de Chrome (herramientas/pruebas/pop/banco.mjs).
+// lo mueve js/dev/banco-juego.js y lo usa también el guion de Chrome (herramientas/pruebas/pop/banco.mjs).
 'use strict';
 const PP_BANCO_REGLAS = (() => {
   const ER = typeof module !== 'undefined' ? require('./escenarios-reglas.js') : PP_ESCENARIOS_R;   // los escenarios, compartidos con las demás pruebas
-  // las partes del medidor (js/pruebas/medidor-partes.js) que tiene sentido quitar en cada tipo de escenario. La victoria ya no mide «sin desenfoque»:
+  // las partes del medidor (js/dev/medidor-partes.js) que tiene sentido quitar en cada tipo de escenario. La victoria ya no mide «sin desenfoque»:
   // su panel no lleva backdrop-filter desde la tarea 450 (css/victoria.css)
   const PARTES = Object.freeze({
     nivel: Object.freeze(['fondo', 'bandeja', 'burbujas', 'marcador', 'efectos']),
     victoria: Object.freeze(['fondo', 'efectos']),
-    entrada: Object.freeze(['rayos', 'sombras', 'texto', 'confeti', 'marco', 'animaciones', 'sombra-estrellas', 'sombra-brillos', 'mueve-titulo', 'mueve-estrellas', 'mueve-brillos', 'mueve-panel', 'mueve-tarjeta']),   // adornos del HTML de la victoria, no del lienzo (js/pruebas/banco-adornos.js)
+    entrada: Object.freeze(['rayos', 'sombras', 'texto', 'confeti', 'marco', 'animaciones', 'sombra-estrellas', 'sombra-brillos', 'mueve-titulo', 'mueve-estrellas', 'mueve-brillos', 'mueve-panel', 'mueve-tarjeta']),   // adornos del HTML de la victoria, no del lienzo (js/dev/banco-adornos.js)
     derrota: Object.freeze(['fondo']),
     duelo: Object.freeze(['fondo', 'marcador', 'efectos']),
     memoria: Object.freeze(['fondo', 'marcador', 'efectos']),
   });
-  // qué se mide de cada escenario de PP_ESCENARIOS_R (js/pruebas/escenarios-reglas.js): `toca`: el bot va tocando mientras se mide; `mide`: ms de medida si no son los de TIEMPOS; `tope`: tras `mide`, el bot para y se sigue midiendo hasta que la escena se queda quieta, como mucho hasta `tope` ms; `calienta`: ms de asentar si no son los de TIEMPOS; `repite`: cuántas vueltas se mide cada variante (por defecto 1), alternando variantes en cada vuelta
+  // qué se mide de cada escenario de PP_ESCENARIOS_R (js/dev/escenarios-reglas.js): `toca`: el bot va tocando mientras se mide; `mide`: ms de medida si no son los de TIEMPOS; `tope`: tras `mide`, el bot para y se sigue midiendo hasta que la escena se queda quieta, como mucho hasta `tope` ms; `calienta`: ms de asentar si no son los de TIEMPOS; `repite`: cuántas vueltas se mide cada variante (por defecto 1), alternando variantes en cada vuelta
   const MEDIDA = Object.freeze({
     lado4: Object.freeze({ toca: true }),
     lado5: Object.freeze({ toca: true }),
@@ -4973,7 +4973,7 @@ if (typeof module !== 'undefined') module.exports = PP_BANCO_REGLAS;
 
 ;
 // Fans of Pop · ESCENARIOS, el jugador automático (dominio puro, tareas 404 y 400, ADR 247): dado el estado de un tablero o de la memoria,
-// qué burbuja toca el bot. Sin azar, reloj ni DOM. Lo mueven las pruebas (js/pruebas/banco-juego.js y las demás).
+// qué burbuja toca el bot. Sin azar, reloj ni DOM. Lo mueven las pruebas (js/dev/banco-juego.js y las demás).
 'use strict';
 const PP_ESCENARIOS_BOT = (() => {
   const levantadas = (e, fila) => {
@@ -5013,8 +5013,8 @@ const PP_ESCENARIOS_BOT = (() => {
 if (typeof module !== 'undefined') module.exports = PP_ESCENARIOS_BOT;
 
 ;
-// Fans of Pop · ESCENARIOS, el adaptador (tareas 404 y 400, ADR 247): entrar en un escenario de js/pruebas/escenarios-reglas.js, dar un toque del
-// bot (js/pruebas/escenarios-bot.js) y decir si ya acabó, leyendo la pantalla. Lo usan la prueba de rendimiento, el smoke y el comparador.
+// Fans of Pop · ESCENARIOS, el adaptador (tareas 404 y 400, ADR 247): entrar en un escenario de js/dev/escenarios-reglas.js, dar un toque del
+// bot (js/dev/escenarios-bot.js) y decir si ya acabó, leyendo la pantalla. Lo usan la prueba de rendimiento, el smoke y el comparador.
 // No crea temporizadores: el ritmo lo pone quien lo mueve (`juega` recibe la `espera` de quien lo llama). Un fallo sube a quien llama.
 'use strict';
 const PP_ESCENARIOS = (() => {
@@ -5125,7 +5125,7 @@ const PP_ESCENARIOS = (() => {
 })();
 
 ;
-// Fans of Pop · PRUEBA DE RENDIMIENTO, los fotogramas lentos (dominio puro, tarea 456 del tablero, ADR 246): de lo que apuntó js/pruebas/banco-traza.js
+// Fans of Pop · PRUEBA DE RENDIMIENTO, los fotogramas lentos (dominio puro, tarea 456 del tablero, ADR 246): de lo que apuntó js/dev/banco-traza.js
 // en cada fotograma de un paso, elige los tirones (de LENTO_MS a PAUSA_MS) más largos y los deja cortos para el servidor: cuánto duró, cuándo,
 // qué parte del dibujo tardó más, qué scripts y cuánto render dice el navegador (Long Animation Frames), si se liberó memoria de golpe, qué
 // efectos había y cuáles salieron justo entonces, y una pista de la causa. Sin reloj, azar, DOM ni partida.
@@ -5185,11 +5185,11 @@ const PP_BANCO_LENTOS = (() => {
 if (typeof module !== 'undefined') module.exports = PP_BANCO_LENTOS;
 
 ;
-// Fans of Pop · PRUEBA DE RENDIMIENTO, qué pasaba en cada fotograma lento (adaptador, tarea 456 del tablero, ADR 246): mientras js/pruebas/banco-juego.js
+// Fans of Pop · PRUEBA DE RENDIMIENTO, qué pasaba en cada fotograma lento (adaptador, tarea 456 del tablero, ADR 246): mientras js/dev/banco-juego.js
 // mide un paso, apunta de cada fotograma de LENTO_MS o más (un tirón) los ms de cada parte del dibujo (el medidor por partes,
-// js/pruebas/medidor-partes.js), los efectos que había y los que salieron (PP_FX y PP_ATAQUE_FX), la memoria de JS (performance.memory, solo Chrome) y
+// js/dev/medidor-partes.js), los efectos que había y los que salieron (PP_FX y PP_ATAQUE_FX), la memoria de JS (performance.memory, solo Chrome) y
 // lo que cuenta el navegador de sus fotogramas largos (PerformanceObserver de 'long-animation-frame': scripts, quién los lanzó y render; Chrome
-// 123 o más; si no lo hay, el tirón va sin esa parte). Al acabar el paso, js/pruebas/banco-lentos.js elige y deja cortos los tirones más largos.
+// 123 o más; si no lo hay, el tirón va sin esa parte). Al acabar el paso, js/dev/banco-lentos.js elige y deja cortos los tirones más largos.
 // Solo lee: no cambia nada del juego. El medidor se enciende mientras mide y se deja como estaba.
 'use strict';
 const PP_BANCO_TRAZA = (() => {
@@ -5209,7 +5209,7 @@ const PP_BANCO_TRAZA = (() => {
   const partes = () => Object.fromEntries(PP_MEDIDOR.lee().map(p => [p.parte, p.ms]));
   // el orden de las llamadas de un fotograma (el juego antes o después que la prueba) no se sabe: de cada parte, lo más que tardó en los dos de alrededor del tirón
   const mayor = (a, b) => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(k => [k, Math.max(a[k] || 0, b[k] || 0)]));
-  // un fotograma largo del navegador, con lo que usa js/pruebas/banco-lentos.js
+  // un fotograma largo del navegador, con lo que usa js/dev/banco-lentos.js
   function largo(e) {
     const fin = e.startTime + e.duration;
     // render: desde que empiezan estilos y maquetación hasta el final (pintado incluido); lo de renderStart a styleAndLayoutStart son las
@@ -5235,7 +5235,7 @@ const PP_BANCO_TRAZA = (() => {
     if (L.esTiron(ms)) fotos.push({ ms, en: antes - inicio, desde: antes, hasta: ahora, partes: mayor(partesAntes, p), fx: f, fxAntes, memoriaAntes, memoriaDespues: m });
     partesAntes = p; fxAntes = f; memoriaAntes = m;
   }
-  // al acabar el paso: { tirones, lentos } (js/pruebas/banco-lentos.js), con los fotogramas largos del navegador que caen dentro de cada tirón
+  // al acabar el paso: { tirones, lentos } (js/dev/banco-lentos.js), con los fotogramas largos del navegador que caen dentro de cada tirón
   function termina() {
     if (obs) largos.push(...obs.takeRecords().map(largo));
     const conSusLargos = fotos.map(f => Object.assign({}, f, { largos: largos.filter(l => l.desde < f.hasta && l.hasta > f.desde) }));
@@ -5252,8 +5252,8 @@ const PP_BANCO_TRAZA = (() => {
 
 ;
 // Fans of Pop · PRUEBA DE RENDIMIENTO, los adornos de la ventana de victoria que se pueden quitar (tarea 458 del tablero): como el medidor
-// por partes (js/pruebas/medidor-partes.js) quita partes del lienzo, esto quita partes del HTML de la victoria con una hoja de estilo propia, para
-// medir en el móvil cuál congela la pantalla al abrirse. Solo lo usa js/pruebas/banco-juego.js mientras mide; al acabar cada paso se quita todo.
+// por partes (js/dev/medidor-partes.js) quita partes del lienzo, esto quita partes del HTML de la victoria con una hoja de estilo propia, para
+// medir en el móvil cuál congela la pantalla al abrirse. Solo lo usa js/dev/banco-juego.js mientras mide; al acabar cada paso se quita todo.
 // `css` (qué reglas lleva una lista de adornos quitados) no toca el DOM; `quita` y `limpia`, sí.
 'use strict';
 const PP_BANCO_ADORNOS = (() => {
@@ -5299,12 +5299,12 @@ if (typeof module !== 'undefined') module.exports = PP_BANCO_ADORNOS;
 
 ;
 // Fans of Pop · PRUEBA DE RENDIMIENTO, el juego solo (tarea 404; aplicación y adaptador): con ?banco=1&nube=0 Pop recorre el plan de
-// js/pruebas/banco-reglas.js: para cada paso entra en su escenario (js/pruebas/escenarios-reglas.js) (un nivel de cada lado, la victoria, la derrota, el duelo o la memoria), aplica
+// js/dev/banco-reglas.js: para cada paso entra en su escenario (js/dev/escenarios-reglas.js) (un nivel de cada lado, la victoria, la derrota, el duelo o la memoria), aplica
 // la variante (quita partes del dibujo o enciende el ahorro), espera a que se asiente y mide los ms de cada
-// fotograma. Un bot va tocando mientras se mide: entrar y tocar lo hace PP_ESCENARIOS (js/pruebas/escenarios-juego.js, ADR 247). Al acabar guarda la tanda con los datos del aparato y vuelve a la
-// dirección normal de Pop, donde js/pruebas/banco-vista.js la enseña. La partida es de usar y tirar (js/pruebas/banco-url.js): la real no se toca.
+// fotograma. Un bot va tocando mientras se mide: entrar y tocar lo hace PP_ESCENARIOS (js/dev/escenarios-juego.js, ADR 247). Al acabar guarda la tanda con los datos del aparato y vuelve a la
+// dirección normal de Pop, donde js/dev/banco-vista.js la enseña. La partida es de usar y tirar (js/dev/banco-url.js): la real no se toca.
 // Lo único de fuera que se cambia es «Ahorro de batería» (AHORRO, de core): se devuelve a como estaba al acabar o al cerrar la página.
-// El envío al servidor lo hace js/pruebas/banco-envio.js con hook('pop-banco') (lo dispara PP_BANCO_VISTA.alVolver, js/pruebas/banco-vista.js).
+// El envío al servidor lo hace js/dev/banco-envio.js con hook('pop-banco') (lo dispara PP_BANCO_VISTA.alVolver, js/dev/banco-vista.js).
 'use strict';
 const PP_BANCO = (() => {
   const P = PP_BANCO_URL.parametros(location.search), K = PP_BANCO_URL.CLAVES;
@@ -5345,7 +5345,7 @@ const PP_BANCO = (() => {
   }
 
   // --- medir ---
-  // los ms de cada fotograma mientras sigue(ms desde el principio) diga que sí, y lo que pasaba en los tirones (js/pruebas/banco-traza.js):
+  // los ms de cada fotograma mientras sigue(ms desde el principio) diga que sí, y lo que pasaba en los tirones (js/dev/banco-traza.js):
   // { medidas, tirones, lentos }
   function mideFotogramas(sigue) {
     return new Promise(listo => {
@@ -5378,7 +5378,7 @@ const PP_BANCO = (() => {
     });
   }
   // un paso entero: entra, aplica la variante, espera y mide; si algo falla, lo apunta con su motivo y sigue. Con tirones, el resumen lleva
-  // cuántos hubo y los más largos con lo que pasaba (`tirones` y `lentos`, js/pruebas/banco-lentos.js)
+  // cuántos hubo y los más largos con lo que pasaba (`tirones` y `lentos`, js/dev/banco-lentos.js)
   async function medida(paso) {
     try {
       limpia();
@@ -5429,7 +5429,7 @@ const PP_BANCO = (() => {
     location.replace(PP_BANCO_URL.urlNormal(location.href));
   }
   // si la prueba se rompe entera: se apunta y se vuelve a la dirección normal (la partida real sigue intacta)
-  // por qué no hay tanda: lo enseña y lo apunta js/pruebas/banco-vista.js al volver (aquí la cuenta está apagada y no se puede apuntar en ERRORES)
+  // por qué no hay tanda: lo enseña y lo apunta js/dev/banco-vista.js al volver (aquí la cuenta está apagada y no se puede apuntar en ERRORES)
   function apuntaFallo(motivo) { try { localStorage.setItem(K.fallo, JSON.stringify({ motivo: String(motivo).slice(0, 200), fecha: Date.now() })); } catch (e) { console.error('banco: no se pudo apuntar el fallo', e); } }
   function vuelve(e) { console.error('banco: la prueba ha fallado', e); apuntaFallo((e && (e.stack || e.message)) || e); restauraAhorro(); location.replace(PP_BANCO_URL.urlNormal(location.href)); }
   // lo llama js/principal.js al arrancar: en modo banco, empieza cuando la portada ya se ve; si no, enseña el resultado pendiente
@@ -5442,8 +5442,8 @@ const PP_BANCO = (() => {
 })();
 
 ;
-// Fans of Pop · PRUEBA DE RENDIMIENTO, lo que se ve al volver (tarea 404; adaptador): si hay una tanda guardada por js/pruebas/banco-juego.js,
-// enseña una ventana cerrable con la lectura (js/pruebas/banco-reglas.js): por escenario, fps medio y del 1 % peor con todo, si va bien y qué
+// Fans of Pop · PRUEBA DE RENDIMIENTO, lo que se ve al volver (tarea 404; adaptador): si hay una tanda guardada por js/dev/banco-juego.js,
+// enseña una ventana cerrable con la lectura (js/dev/banco-reglas.js): por escenario, fps medio y del 1 % peor con todo, si va bien y qué
 // variante gana más fps; y, si había una tanda anterior, qué ha empeorado. Luego avisa a quien quiera
 // enviarla: PP_BANCO_VISTA.alVolver(tanda) dispara hook('pop-banco', tanda) (el envío al servidor se engancha ahí, nunca aquí) y quien envía
 // cuenta en la ventana qué pasó con PP_BANCO_VISTA.envio(texto) y, con un final, PP_BANCO_VISTA.termina(tanda) la guarda como «anterior».
@@ -5486,7 +5486,7 @@ const PP_BANCO_VISTA = (() => {
     p.textContent = tr('Ha empeorado respecto a la tanda anterior:') + ' ' + peores.slice(0, 5).map(x => `${nombre(esc, x.escenario)} · ${x.variante === 'todo' ? tr('Todo') : nombre(vars, x.variante)} ${x.antes} → ${x.ahora} fps`).join('; ');
     return p;
   }
-  // la línea que dice qué pasó con el envío: la rellena quien envía (js/pruebas/banco-envio.js) con PP_BANCO_VISTA.envio(texto)
+  // la línea que dice qué pasó con el envío: la rellena quien envía (js/dev/banco-envio.js) con PP_BANCO_VISTA.envio(texto)
   const estado = document.createElement('p');
   const envio = texto => { estado.textContent = tr('Envío al servidor:') + ' ' + texto; };
   // qué ha empeorado; una «anterior» que no se puede comparar (de otra versión) cuenta como que no hay anterior
@@ -5523,7 +5523,7 @@ const PP_BANCO_VISTA = (() => {
   // la tanda ya tiene su final (enviada, o un no que no cambia al reintentar): pasa a ser la «anterior» y deja de estar pendiente. Lo llama quien envía;
   // hasta entonces sigue guardada, y si la página se va antes (p. ej. core recarga para traer la partida de la nube), se enseña y se envía al volver
   function termina(tanda) { poner(K.anterior, tanda); quitar(K.resultado); }
-  // la prueba se rompió entera (js/pruebas/banco-juego.js apunta el motivo): se dice y se apunta en ERRORES para encontrarlo después
+  // la prueba se rompió entera (js/dev/banco-juego.js apunta el motivo): se dice y se apunta en ERRORES para encontrarlo después
   function miraFallo() {
     const f = leer(K.fallo);
     if (!f) return;
@@ -5548,15 +5548,15 @@ const PP_BANCO_VISTA = (() => {
 })();
 
 ;
-// Fans of Pop · PRUEBA DE RENDIMIENTO, lo que se manda al servidor (tarea 404; dominio puro): de una tanda guardada por js/pruebas/banco-juego.js monta
+// Fans of Pop · PRUEBA DE RENDIMIENTO, lo que se manda al servidor (tarea 404; dominio puro): de una tanda guardada por js/dev/banco-juego.js monta
 // el p_datos de enviar_rendimiento_tanda (servidor/203-rendimiento-tandas.sql): recorta los pasos a lo que cabe (primero lo apuntado de los tirones), deja en null lo que se sale de rango
-// (el servidor rechaza la tanda entera por un solo dato fuera de rango) y elige origen. Sin DOM, reloj ni red: la plataforma y alfa se las da js/pruebas/banco-envio.js.
+// (el servidor rechaza la tanda entera por un solo dato fuera de rango) y elige origen. Sin DOM, reloj ni red: la plataforma y alfa se las da js/dev/banco-envio.js.
 'use strict';
 const PP_BANCO_ENVIO_DATOS = (() => {
   const MAX_PASOS = 30000;   // caracteres de los pasos como texto (lo que admite el servidor)
   const enRango = (v, min, max) => (typeof v === 'number' && isFinite(v) && v >= min && v <= max ? v : null);
   const cabe = lista => JSON.stringify(lista).length <= MAX_PASOS;
-  // los pasos que caben: primero se quita lo apuntado de los tirones (`lentos`, js/pruebas/banco-lentos.js) empezando por los últimos pasos (se queda
+  // los pasos que caben: primero se quita lo apuntado de los tirones (`lentos`, js/dev/banco-lentos.js) empezando por los últimos pasos (se queda
   // cuántos hubo), y si aún no entra, se quitan los últimos pasos
   function recorta(pasos) {
     const lista = Array.isArray(pasos) ? pasos.slice() : [];
@@ -5584,11 +5584,11 @@ const PP_BANCO_ENVIO_DATOS = (() => {
 if (typeof module !== 'undefined') module.exports = PP_BANCO_ENVIO_DATOS;
 
 ;
-// Fans of Pop · PRUEBA DE RENDIMIENTO, el envío al servidor (tarea 404; adaptador): cuando js/pruebas/banco-vista.js avisa con hook('pop-banco'), manda la
+// Fans of Pop · PRUEBA DE RENDIMIENTO, el envío al servidor (tarea 404; adaptador): cuando js/dev/banco-vista.js avisa con hook('pop-banco'), manda la
 // tanda a enviar_rendimiento_tanda por el mismo camino que core usa para el rendimiento normal (CUENTA.rpc, core/js/sistema/rendimiento.js).
 // Solo en alfa y desarrollo (como el resto de lo nuevo de Pop, ppEsPruebas) y solo con «Datos de partida anónimos» encendido (DATOS.activo()).
 // Las del guion de Chrome (origen 'guion') no se mandan: el guion corta la red y guarda en local (docs/guia/herramientas/pop-banco.md).
-// Sin conexión, la tanda sigue pendiente y se reintenta al volver a abrir el juego; con cualquier otro final, no. Lo que pase (enviada, o por qué no) se cuenta en la ventana de la tanda y, si falla, se apunta en ERRORES. Lo que se monta está en js/pruebas/banco-envio-datos.js.
+// Sin conexión, la tanda sigue pendiente y se reintenta al volver a abrir el juego; con cualquier otro final, no. Lo que pase (enviada, o por qué no) se cuenta en la ventana de la tanda y, si falla, se apunta en ERRORES. Lo que se monta está en js/dev/banco-envio-datos.js.
 'use strict';
 const PP_BANCO_ENVIO = (() => {
   // la misma regla de plataforma que core/js/sistema/rendimiento.js
@@ -5625,7 +5625,7 @@ const PP_BANCO_ENVIO = (() => {
 
 ;
 // Fans of Pop · la utilidad «Prueba de rendimiento» del panel DEV (tarea 404; alfa y desarrollo): lanza la prueba que juega Pop solo
-// (js/pruebas/banco-juego.js) navegando a ?banco=1&nube=0, completa o corta (&corta=1). Al acabar vuelve y enseña la tabla (js/pruebas/banco-vista.js).
+// (js/dev/banco-juego.js) navegando a ?banco=1&nube=0, completa o corta (&corta=1). Al acabar vuelve y enseña la tabla (js/dev/banco-vista.js).
 'use strict';
 UTILIDADES_JUEGO.push({ titulo: 'Prueba de rendimiento', pinta(caja) {
   const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
@@ -5856,10 +5856,10 @@ function ppFotograma(ahora) {
   requestAnimationFrame(ppFotograma);
   const real = (ahora - PP_ULT) / 1000 || 0.016, dt = Math.min(0.05, real); PP_ULT = ahora;   // la cortinilla va por reloj (`real`, tarea #181)
   const t = ahora / 1000, c = PP_CTX;
-  ppMusicaBucle(); ppAdnMira(); PP_RENDIMIENTO.mira(ahora);   // la fila de pegatinas del duelo (js/modos/duelo/duelo-adornos.js) y los fps de cada nivel, duelo o memoria (js/pruebas/rendimiento-partida.js)
+  ppMusicaBucle(); ppAdnMira(); PP_RENDIMIENTO.mira(ahora);   // la fila de pegatinas del duelo (js/modos/duelo/duelo-adornos.js) y los fps de cada nivel, duelo o memoria (js/comun/partida/rendimiento-partida.js)
   c.setTransform(PP_V.sc * PP_V.dpr, 0, 0, PP_V.sc * PP_V.dpr, 0, 0);
   c.imageSmoothingEnabled = false;
-  PP_MEDIDOR.empieza();   // el medidor por partes del panel DEV (js/pruebas/medidor-partes.js): cada fotograma empieza a contar aquí, pinte la pantalla que pinte
+  PP_MEDIDOR.empieza();   // el medidor por partes del panel DEV (js/dev/medidor-partes.js): cada fotograma empieza a contar aquí, pinte la pantalla que pinte
   if (PP_PANT.actual === 'sala' && PP_P && PP_P.T) { if (ppFotogramaSala(c, t, dt, real)) return; }
   else if (PP_PANT.actual === 'mapa' && PP_P) ppPintaMapa(c, t);
   else if (PP_PANT.actual === 'duelo' && PP_DUELO) ppFotogramaDuelo(c, t, dt, real);
@@ -5868,7 +5868,7 @@ function ppFotograma(ahora) {
   else ppPintaPortada(c, t, dt);
 }
 // un fotograma de la sala de un nivel: avanza (si no hay pausa) y pinta; la cortinilla de jefe va encima (js/comun/dibujo/pintar-cortinilla.js) y el
-// medidor DEV cuenta su parte (js/pruebas/medidor-partes.js). true si la tapa de la victoria se queda con el fotograma
+// medidor DEV cuenta su parte (js/dev/medidor-partes.js). true si la tapa de la victoria se queda con el fotograma
 function ppFotogramaSala(c, t, dt, real) {
   if (!PP_PANT.pausa) { ppFxAvanza(dt); ppCortAvanza(real); ppVictoriaReloj(PP_P.T, dt); ppDcReloj(PP_P.T, dt); }   // la barra de estrellas del duelo (js/modos/duelo/duelo-cruz.js)
   if (ppVictoriaTapa()) return true;
@@ -5945,4 +5945,4 @@ function ppArranque() {
   setInterval(ppAmigosVigila, 5000);   // la pestaña Amigos: en la portada o el camino, al llegar y cada 45 s (js/comun/amigos/pantalla-amigos.js)
 }
 ppArranque();
-PP_BANCO.arranca();   // la prueba de rendimiento (?banco=1&nube=0) o su resultado pendiente (js/pruebas/banco-juego.js, tarea 404)
+PP_BANCO.arranca();   // la prueba de rendimiento (?banco=1&nube=0) o su resultado pendiente (js/dev/banco-juego.js, tarea 404)

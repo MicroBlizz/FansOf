@@ -1,5 +1,5 @@
-// Fans of Pop · PRUEBA DE RENDIMIENTO, lo que se ve al volver (tarea 404; adaptador): si hay una tanda guardada por js/pruebas/banco-juego.js,
-// enseña una ventana cerrable con la lectura (js/pruebas/banco-reglas.js): por escenario, fps medio y del 1 % peor con todo, si va bien y qué
+// Fans of Pop · PRUEBA DE RENDIMIENTO, lo que se ve al volver (tarea 404; adaptador): si hay una tanda guardada por js/dev/banco-juego.js,
+// enseña una ventana cerrable con la lectura (js/dev/banco-reglas.js): por escenario, fps medio y del 1 % peor con todo, si va bien y qué
 // variante gana más fps; y, si había una tanda anterior, qué ha empeorado. Luego avisa a quien quiera
 // enviarla: PP_BANCO_VISTA.alVolver(tanda) dispara hook('pop-banco', tanda) (el envío al servidor se engancha ahí, nunca aquí) y quien envía
 // cuenta en la ventana qué pasó con PP_BANCO_VISTA.envio(texto) y, con un final, PP_BANCO_VISTA.termina(tanda) la guarda como «anterior».
@@ -42,7 +42,7 @@ const PP_BANCO_VISTA = (() => {
     p.textContent = tr('Ha empeorado respecto a la tanda anterior:') + ' ' + peores.slice(0, 5).map(x => `${nombre(esc, x.escenario)} · ${x.variante === 'todo' ? tr('Todo') : nombre(vars, x.variante)} ${x.antes} → ${x.ahora} fps`).join('; ');
     return p;
   }
-  // la línea que dice qué pasó con el envío: la rellena quien envía (js/pruebas/banco-envio.js) con PP_BANCO_VISTA.envio(texto)
+  // la línea que dice qué pasó con el envío: la rellena quien envía (js/dev/banco-envio.js) con PP_BANCO_VISTA.envio(texto)
   const estado = document.createElement('p');
   const envio = texto => { estado.textContent = tr('Envío al servidor:') + ' ' + texto; };
   // qué ha empeorado; una «anterior» que no se puede comparar (de otra versión) cuenta como que no hay anterior
@@ -79,7 +79,7 @@ const PP_BANCO_VISTA = (() => {
   // la tanda ya tiene su final (enviada, o un no que no cambia al reintentar): pasa a ser la «anterior» y deja de estar pendiente. Lo llama quien envía;
   // hasta entonces sigue guardada, y si la página se va antes (p. ej. core recarga para traer la partida de la nube), se enseña y se envía al volver
   function termina(tanda) { poner(K.anterior, tanda); quitar(K.resultado); }
-  // la prueba se rompió entera (js/pruebas/banco-juego.js apunta el motivo): se dice y se apunta en ERRORES para encontrarlo después
+  // la prueba se rompió entera (js/dev/banco-juego.js apunta el motivo): se dice y se apunta en ERRORES para encontrarlo después
   function miraFallo() {
     const f = leer(K.fallo);
     if (!f) return;

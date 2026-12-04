@@ -1,5 +1,5 @@
 // Fans of Pop · ESCENARIOS, el jugador automático (dominio puro, tareas 404 y 400, ADR 247): dado el estado de un tablero o de la memoria,
-// qué burbuja toca el bot. Sin azar, reloj ni DOM. Lo mueven las pruebas (js/pruebas/banco-juego.js y las demás).
+// qué burbuja toca el bot. Sin azar, reloj ni DOM. Lo mueven las pruebas (js/dev/banco-juego.js y las demás).
 'use strict';
 const PP_ESCENARIOS_BOT = (() => {
   const levantadas = (e, fila) => {

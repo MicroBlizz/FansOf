@@ -1928,7 +1928,7 @@ function ppFxCura(n) { ppFlota('+' + n, 270, 205, '#7bff7b', false); for (let k 
 function ppFlota(s, x, y, col, grande = ppEnDuelo()) { PP_FX.textos.push({ s, x, y, col, t: 0, ...ppFlotaEstilo(s, grande) }); }
 const ppEnDuelo = () => PP_PANT.actual === 'duelo' || !!(PP_PANT.actual === 'sala' && PP_P && PP_P.T && PP_P.T.nim);
 // un slime del equipo actúa: su hueco brilla y da un saltito
-function ppFxHabilidad(id) { PP_FX.brilla[id] = 1; fire('pp-companero', id); }   // un compañero actúa: brilla su hueco y lo cuenta el medidor de fps (js/pruebas/rendimiento-partida.js)
+function ppFxHabilidad(id) { PP_FX.brilla[id] = 1; fire('pp-companero', id); }   // un compañero actúa: brilla su hueco y lo cuenta el medidor de fps (js/comun/partida/rendimiento-partida.js)
 // el letrero de COMBO: crece con cada toque bueno seguido
 // `i`: la burbuja del toque que lo hace (el letrero sale junto a ella: js/comun/combos/combo-letrero.js); -1, el sitio de siempre
 // Si el de ahora apenas se ha visto (los compañeros suben el combo muy seguido), el nuevo espera en fila (PP_FX.comboCola):
@@ -2374,7 +2374,7 @@ function ppPintaTablero(c, T, t) {
   c.save(); c.translate(270, g.y + g.lado / 2); c.scale(esc, esc); c.translate(-270, -(g.y + g.lado / 2));
   // la base: la bandeja de silicona de Yoshi (estirada al tamaño del tablero) o, si aún no está, una pastel con borde grueso
   const bandeja = ppBandejaParaTablero(estilo, ppBandejaActual().id);   // 'comprada', 'material' (la galleta de la Pastelería) o null
-  const M = PP_MEDIDOR;   // el medidor por partes del panel DEV (js/pruebas/medidor-partes.js): apagado, pinta todo y no mide
+  const M = PP_MEDIDOR;   // el medidor por partes del panel DEV (js/dev/medidor-partes.js): apagado, pinta todo y no mide
   if (!M.pinta('bandeja')) { /* quitada en el medidor */ } else if ((T.mask && T.mask.some(v => !v)) || bandeja) ppBandeja(c, T, g, bandeja === 'material' ? estilo.material : null, !!(estilo && estilo.relieve));   // con forma, bonita o del mundo (js/comun/dibujo/bandeja.js)
   else if (PP_IMG.tablero) { c.imageSmoothingEnabled = PP_LISO; c.drawImage(PP_IMG.tablero, g.x - 34, g.y - 34, g.lado + 68, g.lado + 68); }
   else {

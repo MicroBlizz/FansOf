@@ -368,7 +368,7 @@ IDIOMA.add({
 });
 
 ;
-// Fans of Pop · Inglés: los grupos, atajos y botones del panel DEV (js/pruebas/dev.js, js/modos/raid/adaptadores/dev.js, js/pruebas/medidor-dev.js, js/pruebas/banco-dev.js).
+// Fans of Pop · Inglés: los grupos, atajos y botones del panel DEV (js/dev/dev.js, js/modos/raid/adaptadores/dev.js, js/dev/medidor-dev.js, js/dev/banco-dev.js).
 'use strict';
 IDIOMA.add({
   "tickets": "tickets",
@@ -1391,7 +1391,7 @@ IDIOMA.add({
 });
 
 ;
-// Fans of Pop · Inglés: la prueba de rendimiento (tarea 404; js/pruebas/banco-juego.js y js/pruebas/banco-vista.js).
+// Fans of Pop · Inglés: la prueba de rendimiento (tarea 404; js/dev/banco-juego.js y js/dev/banco-vista.js).
 'use strict';
 IDIOMA.add({
   "Prueba de rendimiento · paso {n} de {N}": "Performance test · step {n} of {N}",

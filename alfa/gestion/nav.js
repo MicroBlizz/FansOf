@@ -51,7 +51,7 @@ const GESTION_NAV = (() => {
     S.forEach(s => { el(s.pan).hidden = true; });
     el('pan-juegos').hidden = !(grupo === 'juegos' && !juego);
     mostrada = null;
-    if (grupo === 'juegos' && !juego) { el('tabs').hidden = true; pintaJuegos(); if (!catalogo.length) cargaCatalogo(); refrescaMarcas(); return; }   // la lista, aunque se llegue sin el menú o con atrás
+    if (grupo === 'juegos' && !juego) { el('tabs').hidden = true; pintaJuegos(); if (!catalogo.length) cargaCatalogo(); refrescaMarcas(); avisa(); return; }   // la lista, aunque se llegue sin el menú o con atrás
     const L = de(), a = ambito(), id = recuerda[a] && L.some(s => s.id === recuerda[a]) ? recuerda[a] : (L[0] || {}).id;
     const volver = juego ? `<button type="button" class="nav-volver" data-volver>Todos los juegos</button><b class="nav-juego">${esc(nombreDe(juego))}</b>` : '';
     el('tabs').innerHTML = volver + L.map(s => pestana(s, id)).join('');
@@ -59,7 +59,10 @@ const GESTION_NAV = (() => {
     const s = L.find(x => x.id === id); if (!s) return;
     el(s.pan).hidden = false; recuerda[a] = id; mostrada = id;
     if (s.cargar) s.cargar(juego, nombreDe(juego));
+    avisa();
   }
+  // Cada vez que se enseña una pestaña o la lista de juegos, el evento «gestion-seccion» dice dónde se está (el semáforo con ojos da su consejo)
+  const avisa = () => { document.dispatchEvent(new CustomEvent('gestion-seccion', { detail: sitio() })); };
   // ve('global', id) abre una pestaña común (en su grupo); ve('<juego>', id?) abre ese juego dentro de «Juegos». ir() hace lo mismo y lo anota en el historial
   function ve(donde, id) {
     if (!donde || donde === 'global') { const s = id && buscar(id); juego = null; if (s) { grupo = grupoDe(s); recuerda[grupo] = id; } }

@@ -1,8 +1,8 @@
 {
- "build": 1703,
- "hash": "631a254",
- "fecha": "2026-12-04T12:50:48Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-m3djdm",
+ "build": 1704,
+ "hash": "95e00a4",
+ "fecha": "2026-12-04T13:10:29Z",
+ "mensaje": "Gestión: Semaforín da el consejo de cada pestaña al entrar (tarea 540)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

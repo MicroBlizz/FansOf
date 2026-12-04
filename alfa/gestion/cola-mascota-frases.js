@@ -1,5 +1,5 @@
 // Fans Of · /gestion: las FRASES del semáforo con ojos (tarea 540, una broma tipo el clip de Word). Qué dice según el color de Yoshi,
-// quién mira y las tareas suyas que llevan días paradas en el tablero. Solo cálculo: el azar llega de fuera (`azar()` de 0 a 1), sin reloj ni DOM.
+// quién mira, las tareas suyas que llevan días paradas en el tablero y el consejo de la pestaña donde se está. Solo cálculo: el azar llega de fuera (`azar()` de 0 a 1), sin reloj ni DOM.
 // {t}: cuánto lleva en ese color; {fin}: «hasta las HH:MM» (o «un rato más»); {suele}: a qué hora suele encenderse. Las del lore: web/lore/index.html.
 'use strict';
 const COLA_MASCOTA_FRASES = (() => {
@@ -32,6 +32,34 @@ const COLA_MASCOTA_FRASES = (() => {
     'Arkioner, eso tiene una solución de dos líneas. No le des diez vueltas.',
     'Arkioner, una cosa simple no necesita tres ADR. Bueno, igual dos.',
   ];
+  // Consejos de cada pestaña de /gestion (Pepins, 04-12): los dice al entrar en ella. La clave es el id de la pestaña (nav.js); «juegos», la lista de juegos.
+  const CONSEJOS = {
+    tablero: c => c.revision > 0
+      ? `Tienes ${c.revision === 1 ? '1 tarea' : c.revision + ' tareas'} en revisión esperando tu sí. Lola dice que no muerden.`
+      : 'La tarea de arriba de Pendiente es la siguiente. Hasta el CEO lo entendería.',
+    flujo: 'Aquí ves por dónde va cada tarea. Toca una y te lleva a su ficha del Tablero.',
+    cola: '¿Ámbar? Encarga igual: tu pedido espera su turno. ¿Rojo? Toca esperar a que Arkioner suelte el PC.',
+    sql: 'Aquí manda la base: lo que sale es lo que ya está aplicado de verdad, no lo que dice el repo.',
+    recursos: 'Antes de encargar arte, mira aquí si Yoshi ya lo dibujó para otro juego. La GPU te lo agradecerá.',
+    votos: 'Lee lo que dicen los probadores antes de que IAhorro lo resuma a su manera.',
+    roles: 'Con el rol alfa se ve la copia de pruebas. Dáselo solo a quien vaya a probar de verdad.',
+    metricas: 'Números de verdad. Aquí ni el CEO puede maquillar las diapositivas.',
+    rend: 'Si un juego va a tirones en algún móvil, aquí se nota antes que en las quejas.',
+    flags: 'Un flag nuevo se abre primero en la alfa. Nada de estrenos sin ensayo.',
+    config: 'Lo de aquí se aplica siempre y en todas partes. Tócalo con cariño.',
+    juegos: 'Elige un juego y te salen sus herramientas propias.',
+    resumen: 'El juego de un vistazo: cómo va y lo que dicen de él.',
+    portada: 'Pruébalo primero en la alfa y, si te gusta, «Pasar a la web».',
+    pruebas: 'Cada reporte arreglado va al Tablero en revisión, para que Arkioner vea lo hecho.',
+    rendimiento: 'Los fps de las dos últimas semanas por móvil. Si uno va a tirones, apúntalo en el Tablero.',
+  };
+  /** El consejo de la pestaña donde se está (`sitio`: { grupo, juego, seccion } de nav.js), o '' si no tiene. `c`: { revision }. */
+  function consejo(sitio, c) {
+    const clave = sitio.grupo === 'juegos' && !sitio.juego ? 'juegos' : sitio.seccion, f = clave && Object.prototype.hasOwnProperty.call(CONSEJOS, clave) ? CONSEJOS[clave] : '';
+    return typeof f === 'function' ? f(c) : f;
+  }
+  /** Cuántas tareas de `yo` esperan su visto bueno en revisión. */
+  const enRevision = (tareas, yo) => tareas.filter(t => yo && t.responsable === yo && t.estado === 'en_revision').length;
   const SUELE = s => s === null ? 'Nadie sabe cuándo despertará.' : 'Suele despertarse sobre las {hora}.';
 
   /** Las tareas de `yo` (persona del tablero) en pendiente o en curso sin tocar desde hace más de DIAS_PARADA días, de la más parada a la menos.
@@ -68,5 +96,5 @@ const COLA_MASCOTA_FRASES = (() => {
   /** La cara: dormido si Yoshi está apagado, con cejas de concentrarse si está ocupado, y si no, normal. */
   const cara = estado => estado === 'apagado' ? 'dormido' : estado === 'ocupado' ? 'concentrado' : 'normal';
 
-  return { decide, cara, DIAS_PARADA, POR_COLOR, PARA_ARKIONER, paradas, posibles, elige };
+  return { decide, cara, DIAS_PARADA, POR_COLOR, PARA_ARKIONER, CONSEJOS, paradas, posibles, elige, consejo, enRevision };
 })();

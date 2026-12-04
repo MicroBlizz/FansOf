@@ -1,6 +1,6 @@
 // Fans Of · /gestion: el SEMÁFORO CON OJOS (tarea 540), una broma tipo el clip de Word. Flota abajo a la derecha con el color de Yoshi,
 // mira hacia donde tocas o mueves el ratón, parpadea (duerme si está apagado) y suelta frases (cola-mascota-frases.js): al cambiar de color,
-// al tocarlo y cada rato. La X lo esconde hasta el día siguiente. Lo pinta la pastilla (cola-semaforo-pastilla.js) en cada refresco de la Cola.
+// al tocarlo, cada rato y, al entrar en otra pestaña, su consejo. La X lo esconde hasta el día siguiente. Lo pinta la pastilla (cola-semaforo-pastilla.js) en cada refresco de la Cola.
 // Usa de index.html rpc() y leerToken() para saber quién mira y sus tareas paradas del tablero.
 'use strict';
 const COLA_MASCOTA = (() => {
@@ -29,7 +29,7 @@ const COLA_MASCOTA = (() => {
   const hoy = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const escondidaHoy = () => { try { return localStorage.getItem(OCULTA) === hoy(); } catch (e) { return false; } };   // sin localStorage: se ve siempre
 
-  let caja = null, dibujado = null, rect = null, estado = null, vars = {}, plantilla = '', quita = 0, ultima = 0, contexto = { yo: null, paradas: [] };
+  let caja = null, dibujado = null, rect = null, estado = null, vars = {}, plantilla = '', quita = 0, ultima = 0, contexto = { yo: null, paradas: [], revision: 0 }, donde = '';
   function monta() {
     if (caja) return caja;
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
@@ -44,6 +44,7 @@ const COLA_MASCOTA = (() => {
     document.getElementById('salir').addEventListener('click', () => esconde(false));
     window.addEventListener('resize', () => { rect = null; });
     document.addEventListener('gestion-abierta', leeTablero);
+    document.addEventListener('gestion-seccion', ev => aconseja(ev.detail));
     if (!document.getElementById('vista-panel').hidden) leeTablero();
     setInterval(() => { if (!caja.hidden && !document.hidden && Date.now() - ultima >= CADA_MS) habla(); }, 15e3);
     setInterval(() => { if (!caja.hidden && !document.hidden) leeTablero(); }, TABLERO_MS);   // las tareas paradas cambian durante el día
@@ -68,15 +69,28 @@ const COLA_MASCOTA = (() => {
     try {
       const [l, r] = await Promise.all([rpc('gestion_tareas', { p_token: leerToken() }), rpc('gestion_tarea_reacciones', { p_token: leerToken() })]);
       const yo = (r && r.quien) || null;
-      contexto = { yo, paradas: COLA_MASCOTA_FRASES.paradas((l && l.tareas) || [], yo, Date.now()) };
-    } catch (e) { contexto = { yo: null, paradas: [] }; console.warn('Semáforo con ojos: sin tablero (' + e.message + '); solo dirá frases del color.'); }
+      const tareas = (l && l.tareas) || [];
+      contexto = { yo, paradas: COLA_MASCOTA_FRASES.paradas(tareas, yo, Date.now()), revision: COLA_MASCOTA_FRASES.enRevision(tareas, yo) };
+    } catch (e) { contexto = { yo: null, paradas: [], revision: 0 }; console.warn('Semáforo con ojos: sin tablero (' + e.message + '); solo dirá frases del color.'); }
   }
   function habla() {
     const r = COLA_MASCOTA_FRASES.elige(estado, contexto, vars, Math.random, plantilla);
     if (!r.texto) return;
-    plantilla = r.plantilla; ultima = Date.now();
-    const bo = caja.querySelector('.mc-bo'); caja.querySelector('.mc-txt').textContent = r.texto; bo.hidden = false;
+    plantilla = r.plantilla; di(r.texto);
+  }
+  function di(texto) {
+    ultima = Date.now();
+    const bo = caja.querySelector('.mc-bo'); caja.querySelector('.mc-txt').textContent = texto; bo.hidden = false;
     clearTimeout(quita); quita = setTimeout(() => { bo.hidden = true; }, DURA_MS);
+  }
+
+  // Al entrar en otra pestaña de /gestion (evento de nav.js), su consejo, si lo tiene y se ve el semáforo
+  function aconseja(sitio) {
+    const clave = sitio ? [sitio.grupo, sitio.juego, sitio.seccion].join('/') : '';
+    if (!sitio || clave === donde || caja.hidden) return;
+    donde = clave;
+    const t = COLA_MASCOTA_FRASES.consejo(sitio, contexto);
+    if (t) di(t);
   }
 
   /** Pone el semáforo con el estado `s` de COLA_SEMAFORO (null o sin color: se quita). `v`: { t, fin, suele } para rellenar las frases. */

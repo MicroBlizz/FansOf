@@ -1,0 +1,17 @@
+{
+ "probadores": {},
+ "seguridad_datos": null,
+ "productos": false,
+ "consola": {
+  "crear_app": { "valor": { "nombre": "Fans Of: Pop", "idioma": "es-ES", "tipo": "juego", "gratis": true }, "hecho": null },
+  "firma_play": { "valor": "Firma de apps de Play con clave generada por Google", "hecho": null },
+  "primer_aab": { "valor": "Subir el primer .aab a la prueba interna", "hecho": null },
+  "privacidad": { "valor": "https://fansof.games/privacidad/", "hecho": null },
+  "acceso": { "valor": "Todas las funciones están disponibles sin acceso especial", "hecho": null },
+  "anuncios": { "valor": false, "hecho": null },
+  "edades": { "valor": { "categoria": "juego", "violencia": "ninguna", "lenguaje": "ninguno", "azar con dinero real": false, "compras digitales": true, "interaccion entre usuarios": "sin chat libre: amigos, duelos y rankings con nombres", "ubicacion": false }, "hecho": null },
+  "publico": { "valor": ["13-15", "16-17", "18+"], "hecho": null },
+  "categoria": { "valor": "Puzles", "hecho": null },
+  "paises": { "valor": "todos", "hecho": null }
+ }
+}

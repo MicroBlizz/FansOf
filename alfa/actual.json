@@ -1,8 +1,8 @@
 {
- "build": 1707,
- "hash": "a4ef9c3",
- "fecha": "2026-12-04T14:31:54Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-04hmc8",
+ "build": 1708,
+ "hash": "da7d686",
+ "fecha": "2026-12-04T14:57:29Z",
+ "mensaje": "Merge origin/main; el ADR del alta en Play pasa a ser el 293 (el 292 lo cogió otra rama)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

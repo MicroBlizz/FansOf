@@ -1,0 +1,17 @@
+{
+ "probadores": {},
+ "seguridad_datos": null,
+ "productos": true,
+ "consola": {
+  "crear_app": {"valor": {"nombre": "Fans Of: Rouflage", "idioma": "es-ES", "tipo": "juego", "gratis": true}, "hecho": "2026-10-24"},
+  "firma_play": {"valor": "Firma de apps de Play con clave generada por Google", "hecho": "2026-10-24"},
+  "primer_aab": {"valor": "Subir el primer .aab a la prueba interna", "hecho": "2026-10-24"},
+  "privacidad": {"valor": "https://microblizz.github.io/FansOf/privacidad/", "hecho": null},
+  "acceso": {"valor": "Todas las funciones disponibles sin acceso especial", "hecho": null},
+  "anuncios": {"valor": false, "hecho": null},
+  "edades": {"valor": {"violencia": "fantástica o caricaturesca leve", "lenguaje": "sin lenguaje soez", "juego_de_azar_con_dinero": false, "chat_libre": false, "ubicacion": false, "compras": true}, "hecho": null},
+  "publico": {"valor": ["13-15", "16-17", "18+"], "hecho": null},
+  "categoria": {"valor": "Puzles", "hecho": null},
+  "paises": {"valor": "todos", "hecho": null}
+ }
+}

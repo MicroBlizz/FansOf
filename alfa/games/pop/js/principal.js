@@ -60,7 +60,7 @@ function ppFotograma(ahora) {
   requestAnimationFrame(ppFotograma);
   const real = (ahora - PP_ULT) / 1000 || 0.016, dt = Math.min(0.05, real); PP_ULT = ahora;   // la cortinilla va por reloj (`real`, tarea #181)
   const t = ahora / 1000, c = PP_CTX;
-  ppMusicaBucle(); ppAdnMira(); PP_RENDIMIENTO.mira(ahora);   // la fila de pegatinas del duelo (js/modos/duelo/duelo-adornos.js) y los fps de cada nivel, duelo o memoria (js/comun/partida/rendimiento-partida.js)
+  ppMusicaBucle(ppMundoEnPantalla()); ppAdnMira(); PP_RENDIMIENTO.mira(ahora);   // la fila de pegatinas del duelo (js/modos/duelo/duelo-adornos.js) y los fps de cada nivel, duelo o memoria (js/comun/partida/rendimiento-partida.js)
   c.setTransform(PP_V.sc * PP_V.dpr, 0, 0, PP_V.sc * PP_V.dpr, 0, 0);
   c.imageSmoothingEnabled = false;
   PP_MEDIDOR.empieza();   // el medidor por partes del panel DEV (js/comun/dibujo/medidor-partes.js): cada fotograma empieza a contar aquí, pinte la pantalla que pinte

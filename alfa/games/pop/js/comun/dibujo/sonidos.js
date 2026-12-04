@@ -126,10 +126,11 @@ function ppMusicaRuta() { ppMusica((PP_P && PP_P.tipo === 'jefe' && PP_PANT.actu
 function ppSintonia(nombre) { if (AC && M.bus && TRACKS[nombre]) musicSet(nombre); }
 // corta una sintonía si sigue sonando (la de la cortinilla, al pulsar su botón o al salir del nivel)
 function ppSintoniaCorta(nombre) { if (AC && M.bus && M.name === nombre) musicSet(null); }
-function ppMusicaBucle() {
+function ppMusicaBucle(mundo = null) {   // `mundo`: el que está en pantalla, para su canción
   if (!AC || !M.bus) return;
   M.tmT = PP_MUS.prisa;
   if (M.trk && M.trk.once) return;
   if (ppCortActiva()) return;   // con la cortinilla puesta solo suena su sintonía, una vez; después, silencio hasta el botón (ADR 100)
-  if (M.name !== PP_MUS.quiere) musicSet(PP_MUS.quiere);
+  const q = ppMusicaDeAqui(PP_MUS.quiere, PP_PANT.actual, mundo);   // en un mundo, su canción (js/comun/musica/musica-mundo.js)
+  if (M.name !== q) musicSet(q);
 }

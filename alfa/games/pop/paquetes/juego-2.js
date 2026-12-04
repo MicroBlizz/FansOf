@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-2.js (construir, ADR 276): 25 archivos; la tabla de líneas va en games/pop/paquetes/juego-2.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-2.js (construir, ADR 276): 31 archivos; la tabla de líneas va en games/pop/paquetes/juego-2.js.lineas.json
 // Fans of Pop · COMPAÑEROS DE LA TIENDA (aplicación; tarea #142, ADR 157): comprar con perlas, a precio fijo, los compañeros que el
 // álbum vende (los de `via.t === 'tienda'` en js/comun/coleccion/companeros-datos.js). Lo cobra el servidor con comprar_fijo ('companero:<id>', datos de
 // Pop versión 5, servidor/168), igual que el perfil (js/comun/tienda/perlas-servidor.js), y lo comprado vuelve a la colección aunque cambies de móvil.
@@ -910,12 +910,13 @@ function ppMusicaRuta() { ppMusica((PP_P && PP_P.tipo === 'jefe' && PP_PANT.actu
 function ppSintonia(nombre) { if (AC && M.bus && TRACKS[nombre]) musicSet(nombre); }
 // corta una sintonía si sigue sonando (la de la cortinilla, al pulsar su botón o al salir del nivel)
 function ppSintoniaCorta(nombre) { if (AC && M.bus && M.name === nombre) musicSet(null); }
-function ppMusicaBucle() {
+function ppMusicaBucle(mundo = null) {   // `mundo`: el que está en pantalla, para su canción
   if (!AC || !M.bus) return;
   M.tmT = PP_MUS.prisa;
   if (M.trk && M.trk.once) return;
   if (ppCortActiva()) return;   // con la cortinilla puesta solo suena su sintonía, una vez; después, silencio hasta el botón (ADR 100)
-  if (M.name !== PP_MUS.quiere) musicSet(PP_MUS.quiere);
+  const q = ppMusicaDeAqui(PP_MUS.quiere, PP_PANT.actual, mundo);   // en un mundo, su canción (js/comun/musica/musica-mundo.js)
+  if (M.name !== q) musicSet(q);
 }
 
 ;
@@ -986,14 +987,14 @@ const PP_YOSHI = (() => {
 })();
 
 ;
-// Fans of Pop · MEMORIA, LOS INSTRUMENTOS (tarea #141 fase 1): cada mundo suena con el suyo, hecho por código como la caja de música
-// de siempre (js/comun/dibujo/sonidos.js): solo ondas suaves (seno y triángulo) con su envolvente, cortas y bonitas. Cada instrumento es una lista de
-// parciales [multiplo de la nota, volumen, duración (s), onda] más su ataque, un deslizamiento de tono al empezar (`desliza`, el
-// golpe del tambor o el pellizco del koto), un vibrato (`vib`, Hz de vaivén) y un filtro de graves (`filtro`, Hz). Qué instrumento
-// tiene cada mundo lo dice PP_CFG.memoria.instrumentos.
+// Fans Of · INSTRUMENTOS hechos por código (ADR 299): cada uno es una lista de parciales [múltiplo de la nota, volumen, duración (s), onda]
+// con su `ataque`, `desliza` (la nota empieza un poco fuera de tono y cae a la suya: el golpe del tambor, el pellizco del koto), `vib`
+// (vaivén en Hz) y `filtro` (Hz, quita agudos). Solo ondas suaves. Los usa la melodía de una canción (`lead.inst` en musicStep,
+// core/js/sistema/sonido.js) y cualquier juego que quiera tocar notas sueltas. Nacieron en el modo memoria de Fans of Pop (tarea #141)
+// y en las canciones de sus mundos (tarea 429). No va en COMUN: lo carga el juego que lo usa, junto con el resto de musica-mundos/.
 'use strict';
-const PP_INSTRUMENTOS = Object.freeze({
-  // Jardín: la caja de música de siempre (la misma mezcla que ppCampana(f, 0, 0.13, 0.55))
+const INSTRUMENTOS = Object.freeze({
+  // Jardín de Pop: la caja de música (la misma mezcla que ppCampana(f, 0, 0.13, 0.55) de Pop)
   cajita: Object.freeze({ nombre: 'Caja de música', ataque: 0.006, parciales: [[1, 1, 0.55, 'sine'], [2, 0.35, 0.31, 'sine'], [3, 0.08, 0.21, 'sine']] }),
   // Pastelería: xilófono, seco y brillante (el 4.º armónico de la madera)
   xilofono: Object.freeze({ nombre: 'Xilófono', ataque: 0.003, parciales: [[1, 1, 0.28, 'sine'], [3.93, 0.3, 0.09, 'sine'], [9.2, 0.06, 0.04, 'sine']] }),
@@ -1013,7 +1014,305 @@ const PP_INSTRUMENTOS = Object.freeze({
   koto: Object.freeze({ nombre: 'Koto', ataque: 0.003, desliza: 0.985, filtro: 2600, parciales: [[1, 1, 0.6, 'triangle'], [3, 0.2, 0.2, 'sine']] }),
   // Espacio: sintetizador suave, dos ondas un poco desafinadas
   sinte: Object.freeze({ nombre: 'Sintetizador', ataque: 0.015, filtro: 2200, parciales: [[1, 0.7, 0.45, 'triangle'], [1.006, 0.7, 0.45, 'triangle'], [2, 0.15, 0.3, 'sine']] }),
+  // Prado, pizzicato de cuerda que revolotea
+  pizzicato: Object.freeze({ nombre: 'Pizzicato', ataque: 0.003, filtro: 2400, parciales: [[1, 1, 0.2, 'triangle'], [2, 0.3, 0.12, 'sine']] }),
+  // Colina de los Molinos: ocarina, redonda y con vaivén
+  ocarina: Object.freeze({ nombre: 'Ocarina', ataque: 0.04, vib: 5, parciales: [[1, 1, 0.5, 'sine'], [2, 0.06, 0.3, 'sine']] }),
+  // Lago de los Nenúfares: kalimba, como gotas de agua
+  kalimba: Object.freeze({ nombre: 'Kalimba', ataque: 0.002, parciales: [[1, 1, 0.7, 'sine'], [2.99, 0.14, 0.15, 'sine']] }),
+  // Huerto de las Fresas: banjo de granja, seco y saltarín
+  banjo: Object.freeze({ nombre: 'Banjo', ataque: 0.002, desliza: 1.01, filtro: 2800, parciales: [[1, 1, 0.26, 'triangle'], [2, 0.45, 0.15, 'triangle'], [3, 0.15, 0.08, 'sine']] }),
+  // Campo de Girasoles: guitarra de verano
+  guitarra: Object.freeze({ nombre: 'Guitarra', ataque: 0.003, filtro: 2600, parciales: [[1, 1, 0.75, 'triangle'], [2, 0.3, 0.4, 'sine'], [3, 0.1, 0.2, 'sine']] }),
+  // Colmena Dorada: clarinete que zumba (solo armónicos impares, como el de verdad)
+  clarinete: Object.freeze({ nombre: 'Clarinete', ataque: 0.03, vib: 6, filtro: 2600, parciales: [[1, 1, 0.32, 'sine'], [3, 0.3, 0.28, 'sine'], [5, 0.1, 0.2, 'sine']] }),
+  // Puente de Piedra: laúd de cuento antiguo
+  laud: Object.freeze({ nombre: 'Laúd', ataque: 0.003, desliza: 1.006, filtro: 2200, parciales: [[1, 1, 0.55, 'triangle'], [2, 0.4, 0.3, 'triangle'], [3, 0.12, 0.15, 'sine']] }),
+  // Mirador de los Globos: celesta, campanitas que flotan
+  celesta: Object.freeze({ nombre: 'Celesta', ataque: 0.003, parciales: [[1, 1, 0.65, 'sine'], [4, 0.15, 0.18, 'sine']] }),
+  // Campo de Lavanda: acordeón de pueblo francés (dos lengüetas un pelín desafinadas)
+  acordeon: Object.freeze({ nombre: 'Acordeón', ataque: 0.03, vib: 5.5, filtro: 2400, parciales: [[1, 0.7, 0.42, 'triangle'], [1.004, 0.55, 0.42, 'triangle'], [2, 0.25, 0.36, 'sine']] }),
 });
+
+;
+// Fans Of · AMBIENTES (ADR 299): el sonido de un sitio, muy bajito, debajo de su canción (olas, burbujas, pájaros, viento, río, ranas,
+// zumbido, cigarras). Cada uno es una función (salida, momento, duración del compás, compás) que el motor llama al empezar cada compás
+// (`amb` de la canción, musicStep en core/js/sistema/sonido.js). Las claves son las de las canciones de canciones-1.js y canciones-2.js.
+'use strict';
+const AMBIENTES = (() => {
+  function ruido(out, t, dur, vol, f, tipo, q, sube) {
+    const s = AC.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const fl = AC.createBiquadFilter(); fl.type = tipo; fl.frequency.value = f; fl.Q.value = q || 0.7;
+    const g = AC.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * (sube || 0.45)); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    s.connect(fl); fl.connect(g); g.connect(out); s.start(t); s.stop(t + dur + 0.05);
+  }
+  function pio(out, t, f0, f1, dur, vol, onda) {
+    const o = AC.createOscillator(), g = AC.createGain(); o.type = onda || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.02);
+  }
+  const pajaro = (out, t, b) => { if (Math.random() < 0.5) return; const x = t + Math.random() * b * 0.8, f = 2200 + Math.random() * 700; for (let i = 0; i < 2 + (Math.random() * 3 | 0); i++) pio(out, x + i * 0.09, f, f * 1.25, 0.06, 0.018); };
+  return Object.freeze({
+    jardin: pajaro, prado: pajaro, girasoles: pajaro, huerto: pajaro,
+    puente: (out, t, b, bar) => { if (bar % 2 === 0) ruido(out, t, b * 2, 0.035, 420, 'lowpass', 0.6, 0.3); },   // el río bajo el puente
+    mirador: (out, t, b, bar) => { if (bar % 2 === 1) ruido(out, t, b * 2, 0.03, 380, 'bandpass', 0.8, 0.5); },   // el viento de arriba
+    lavanda: (out, t, b) => { if (Math.random() < 0.5) { const x = t + Math.random() * b * 0.6; for (let i = 0; i < 6; i++) pio(out, x + i * 0.05, 2600, 2500, 0.03, 0.008, 'triangle'); } },   // las cigarras del verano
+    playa: (out, t, b, bar) => { if (bar % 2 === 0) ruido(out, t, b * 2, 0.05, 700, 'lowpass', 0.5, 0.4); if (Math.random() < 0.15) { const x = t + b * 0.5; pio(out, x, 1500, 1100, 0.25, 0.015, 'triangle'); pio(out, x + 0.3, 1500, 1050, 0.3, 0.012, 'triangle'); } },
+    mar: (out, t, b) => { for (let i = 0; i < 3; i++) if (Math.random() < 0.6) { const x = t + Math.random() * b, f = 300 + Math.random() * 500; pio(out, x, f, f * 2.6, 0.07 + Math.random() * 0.05, 0.03); } },
+    nubes: (out, t, b, bar) => { if (bar % 2 === 0) ruido(out, t, b * 2, 0.03, 500, 'bandpass', 0.8, 0.5); },
+    molinos: (out, t, b, bar) => { if (bar % 2 === 1) ruido(out, t, b * 2, 0.03, 450, 'bandpass', 0.9, 0.5); },
+    sakura: (out, t, b, bar) => { if (bar % 4 === 2) ruido(out, t, b * 2, 0.025, 600, 'bandpass', 0.8, 0.5); },
+    lago: (out, t, b) => { if (Math.random() < 0.4) { const x = t + b * (0.3 + Math.random() * 0.5); pio(out, x, 180, 120, 0.09, 0.05, 'triangle'); pio(out, x + 0.14, 190, 125, 0.08, 0.04, 'triangle'); } },
+    cascada: (out, t, b, bar) => { if (bar % 2 === 0) ruido(out, t, b * 2, 0.04, 1100, 'bandpass', 0.4, 0.15); },
+    colmena: (out, t, b) => { if (Math.random() < 0.35) { const o = AC.createOscillator(), g = AC.createGain(), fl = AC.createBiquadFilter(), x = t + Math.random() * b * 0.5, d = 0.8; o.type = 'sawtooth'; o.frequency.setValueAtTime(210, x); o.frequency.linearRampToValueAtTime(240 + Math.random() * 40, x + d / 2); o.frequency.linearRampToValueAtTime(200, x + d); fl.type = 'lowpass'; fl.frequency.value = 500; g.gain.setValueAtTime(0.0001, x); g.gain.linearRampToValueAtTime(0.03, x + 0.2); g.gain.linearRampToValueAtTime(0.0001, x + d); o.connect(fl); fl.connect(g); g.connect(out); o.start(x); o.stop(x + d + 0.05); } },
+  });
+})();
+
+;
+// Fans Of · CANCIÓN DE UN SITIO (ADR 299): prepara una canción como las de core/js/serie/canciones.js y le pone su instrumento
+// (INSTRUMENTOS) y su ambiente (AMBIENTES). Queda en TRACKS como 'mundo-<clave>'. `gana` sube la canción entera, ambiente incluido,
+// para que suene tan fuerte como las demás (medido grabando cada una: unos -29,5 dB de media, como la del menú).
+'use strict';
+function cancionSitio(clave, d) {
+  d.sc = SCALES[d.scale]; d.L = d.lead.seq.map(mseq); d.B = d.bass ? mseq(d.bass.seq) : []; d.A = d.arp ? d.arp.seq.split(' ') : null;
+  const g = d.gana || 1, amb = AMBIENTES[clave];
+  for (const parte of [d.pad, d.bass, d.arp, d.lead]) if (parte) parte.vol *= g;
+  d.dv = (d.dv || 1) * g; d.lead.inst = INSTRUMENTOS[d.inst];
+  d.amb = amb ? (out, t, compas, bar) => { const n = AC.createGain(); n.gain.value = g; n.connect(out); amb(n, t, compas, bar); } : null;
+  TRACKS['mundo-' + clave] = d;
+}
+
+;
+// Fans Of · CANCIONES DE SITIOS (1 de 2; nacieron para los mundos de la región 1 de Fans of Pop (mundos 1 a 10, tarea 429, ADR 299): una por sitio, hecha por código.
+// Cada una lleva su instrumento (instrumentos.js) y su ambiente (ambientes.js) para que recuerde al sitio; queda en TRACKS como
+// 'mundo-<clave>' y cualquier juego la toca con musicSet. Las notas, como en core/js/serie/canciones.js: grados de la escala por pasos de semicorchea.
+'use strict';
+(() => {
+  // 1 JARDÍN: caja de música tranquila (la que eligió Pepins)
+  cancionSitio('jardin', { gana: 2.24, inst: 'cajita', bpm: 88, tonic: 53, scale: 'maj', prog: [0, 5, 3, 4], dv: 0.35,
+    pad: { wave: 'triangle', vol: 0.22, lp: 1100, att: 0.4 },
+    bass: { wave: 'sine', vol: 0.4, seq: 'r . . . . . . . f . . . . . . .' },
+    drums: { k: 'x.......x.......' },
+    lead: { vol: 0.2, oct: 14, seq: [
+      '0 . 2 . 4 . 7 - . . 6 . 4 . . .',
+      '5 . 4 . 2 . 4 - . . 2 . 0 . . .',
+      '3 . 4 . 5 . 7 - . . 5 . 3 . . .',
+      '4 . . 2 . . 1 - . . . . . . . .'] } });
+  // 2 PASTELERÍA: xilófono saltarín, como un horno que hace ¡ding!
+  cancionSitio('pasteleria', { gana: 1.93, inst: 'xilofono', bpm: 112, tonic: 57, scale: 'maj', prog: [0, 3, 4, 0], swing: 0.12, dv: 0.45,
+    pad: { wave: 'triangle', vol: 0.14, lp: 1300, att: 0.06 },
+    bass: { wave: 'triangle', vol: 0.45, lp: 800, seq: 'r . . . f . . . r . . . f . o .' },
+    drums: { k: 'x.......x.......', c: '....x.......x...' },
+    lead: { vol: 0.26, oct: 7, seq: [
+      '4 . 2 . 4 . 7 . 6 . 4 . 2 . . .',
+      '3 . 5 . 7 . 5 . 3 . 2 . 3 . . .',
+      '4 . 4 5 6 . 4 . 2 . 4 . 6 . . .',
+      '7 . 6 . 4 . 2 . 0 . . . . . . .'] } });
+  // 3 HELADERÍA: campanillas frescas (la que eligió Pepins)
+  cancionSitio('heladeria', { gana: 1.76, inst: 'campanillas', bpm: 104, tonic: 55, scale: 'maj', prog: [0, 4, 5, 3], dv: 0.35,
+    pad: { wave: 'sine', vol: 0.24, lp: 1400, att: 0.3 },
+    bass: { wave: 'sine', vol: 0.42, seq: 'r . . . r . . . f . . . r . . .' },
+    arp: { wave: 'triangle', vol: 0.045, lp: 1800, oct: 7, gate: 0.4, seq: '0 . 1 . 2 . 1 . 0 . 1 . 2 . 3 .' },
+    drums: { k: 'x.......x.......' },
+    lead: { vol: 0.18, oct: 14, seq: [
+      '7 . 6 . 7 . 9 . 8 - 7 . . . . .',
+      '8 . 7 . 6 . 4 . 6 - - . . . . .',
+      '5 . 7 . 9 . 7 . 5 - 4 . . . . .',
+      '3 . 5 . 7 . 5 . 4 - - . 6 . . .'] } });
+  // 4 PLAYA: tambor de acero y ukelele (la Playa 2 que eligió Pepins)
+  cancionSitio('playa', { gana: 1.7, inst: 'tambor', bpm: 118, tonic: 55, scale: 'maj', prog: [0, 3, 4, 0], swing: 0.08, dv: 0.5,
+    pad: { wave: 'triangle', vol: 0.12, lp: 1600, att: 0.08 },
+    bass: { wave: 'triangle', vol: 0.5, lp: 900, seq: 'r . . r . . o . r . . r . . f .' },
+    arp: { wave: 'triangle', vol: 0.06, lp: 2600, oct: 7, gate: 0.25, seq: '. . 2 . . 1 2 . . . 2 . . 1 2 .' },
+    drums: { k: 'x.....x.x.......', t: '............x...' },
+    lead: { vol: 0.24, oct: 7, seq: [
+      '4 . 4 5 . 4 . 2 . 4 . 7 - . . .',
+      '5 . 5 7 . 5 . 3 . 5 . 8 - . . .',
+      '6 . 6 8 . 6 . 4 . 6 . 9 . 8 . 6',
+      '7 . . 4 . . 2 . 4 . . . . . . .'] } });
+  // 5 FERIA: organillo de tiovivo, chunda-chunda que da vueltas
+  cancionSitio('feria', { gana: 2.11, inst: 'organillo', bpm: 128, tonic: 50, scale: 'maj', prog: [0, 4, 4, 0], dv: 0.4,
+    pad: { wave: 'triangle', vol: 0.1, lp: 1200, att: 0.02 },
+    bass: { wave: 'triangle', vol: 0.5, lp: 700, seq: 'r . . . f . . . r . . . f . . .' },
+    arp: { wave: 'triangle', vol: 0.07, lp: 1600, oct: 0, gate: 0.3, seq: '. . 1 2 . . 1 2 . . 1 2 . . 1 2' },
+    drums: { k: 'x.......x.......' },
+    lead: { vol: 0.17, oct: 7, seq: [
+      '4 . . 3 4 . . 3 4 . 6 . 5 . 4 .',
+      '3 . . 2 3 . . 2 3 . 5 . 4 . 3 .',
+      '1 . . 0 1 . . 0 1 . 3 . 5 . 7 .',
+      '6 . 5 . 4 . 3 . 2 . 1 . 0 . . .'] } });
+  // 6 REINO DE LAS NUBES: arpa lenta que flota
+  cancionSitio('nubes', { gana: 1.68, inst: 'arpa', bpm: 76, tonic: 52, scale: 'maj', prog: [0, 3, 5, 4], dv: 0.25,
+    pad: { wave: 'sine', vol: 0.26, lp: 900, att: 0.7 },
+    bass: { wave: 'sine', vol: 0.38, seq: 'r . . . . . . . . . . . . . . .' },
+    arp: { wave: 'triangle', vol: 0.05, lp: 1500, oct: 7, gate: 0.6, seq: '0 . 1 . 2 . 3 . 2 . 1 . 0 . 1 .' },
+    lead: { vol: 0.2, oct: 7, seq: [
+      '4 - - . 5 . 7 - - - . . 6 . . .',
+      '5 - - . 4 . 2 - - - . . . . . .',
+      '2 - - . 4 . 5 - - - . . 7 . . .',
+      '6 - - . 5 . 4 - - - - - . . . .'] } });
+  // 7 BOSQUE DE HADAS: flauta mágica y un poco misteriosa, con chispitas
+  cancionSitio('bosque', { gana: 2.16, inst: 'flauta', bpm: 96, tonic: 50, scale: 'dor', prog: [0, 3, 0, 4], swing: 0.14, dv: 0.3,
+    pad: { wave: 'triangle', vol: 0.18, lp: 1000, att: 0.5 },
+    bass: { wave: 'sine', vol: 0.4, seq: 'r . . . . . r . f . . . . . . .' },
+    arp: { wave: 'sine', vol: 0.04, oct: 14, gate: 0.25, seq: '. . . 2 . . . . . . 3 . . 1 . .' },
+    drums: { t: 'x.........x.....' },
+    lead: { vol: 0.2, oct: 7, seq: [
+      '0 . 2 3 4 - . . 3 . 2 . 4 - . .',
+      '5 . 4 3 2 - . . 3 . 4 . 3 - . .',
+      '0 . 2 3 4 - . . 6 . 7 . 6 - 4 .',
+      '5 . 4 . 3 . 2 . 1 - - . . . . .'] } });
+  // 8 FONDO DEL MAR: marimba suave bajo el agua, olas lentas
+  cancionSitio('mar', { gana: 1.45, inst: 'marimba', bpm: 84, tonic: 51, scale: 'lid', prog: [0, 1, 0, 4], dv: 0.25,
+    pad: { wave: 'sine', vol: 0.28, lp: 650, att: 0.9 },
+    bass: { wave: 'sine', vol: 0.42, seq: 'r . . . . . . . r . . . . . f .' },
+    arp: { wave: 'sine', vol: 0.05, lp: 1200, oct: 7, gate: 0.5, seq: '0 . . 2 . . 1 . . 3 . . 2 . . .' },
+    drums: { k: 'x.........x.....' },
+    lead: { vol: 0.26, oct: 14, seq: [
+      '4 . . 3 . . 4 - . . 6 . . 4 . .',
+      '3 . . 1 . . 3 - . . . . . . . .',
+      '4 . . 6 . . 7 - . . 8 . 7 . 6 .',
+      '4 . . 3 . . 1 - - . . . . . . .'] } });
+  // 9 JARDÍN DE CEREZOS: koto con escala japonesa y tambor taiko suave
+  cancionSitio('sakura', { gana: 2.51, inst: 'koto', bpm: 80, tonic: 52, scale: 'hira', prog: [0, 0, 3, 0], dv: 0.4,
+    pad: { wave: 'sine', vol: 0.14, lp: 800, att: 0.6 },
+    bass: { wave: 'sine', vol: 0.36, seq: 'r . . . . . . . . . . . . . . .' },
+    drums: { t: 'x.......x...x...' },
+    lead: { vol: 0.24, oct: 5, seq: [
+      '4 . 3 . 4 - . . 5 . . . 4 . 3 .',
+      '2 . . 3 2 . 1 . 0 - - . . . . .',
+      '3 . 4 . 5 - . . 7 . 6 . 5 . 4 .',
+      '3 . . 2 . . 1 . 0 - - - . . . .'] } });
+  // 10 ESPACIO: sintetizador suave con arpegio de estrellas
+  cancionSitio('espacio', { gana: 1.97, inst: 'sinte', bpm: 100, tonic: 48, scale: 'lid', prog: [0, 1, 5, 4], dv: 0.4,
+    pad: { wave: 'triangle', vol: 0.24, lp: 900, att: 0.8 },
+    bass: { wave: 'sine', vol: 0.42, seq: 'r . . . . . . . r . . . . . . .' },
+    arp: { wave: 'triangle', vol: 0.06, lp: 1800, oct: 7, gate: 0.4, seq: '0 1 2 3 0 1 2 3 0 1 2 3 0 1 2 3' },
+    drums: { k: 'x.......x.......' },
+    lead: { vol: 0.2, oct: 14, seq: [
+      '4 - - - . . 3 . 4 . 6 - - - . .',
+      '5 - - - . . 4 . 3 - - - . . . .',
+      '7 - - - . . 6 . 4 . 3 - - - . .',
+      '4 - - - - - . . . . . . . . . .'] } });
+})();
+
+;
+// Fans Of · CANCIONES DE SITIOS (2 de 2; nacieron para los mundos de la región 2 de Fans of Pop (mundos 11 a 20, tarea 429, ADR 299): una por sitio, hecha por código.
+// Cada una lleva su instrumento (instrumentos.js) y su ambiente (ambientes.js) para que recuerde al sitio; queda en TRACKS como
+// 'mundo-<clave>' y cualquier juego la toca con musicSet. Las notas, como en core/js/serie/canciones.js: grados de la escala por pasos de semicorchea.
+'use strict';
+(() => {
+  // 11 PRADO DE LAS MARIPOSAS: pizzicato que revolotea
+  cancionSitio('prado', { gana: 2.09, inst: 'pizzicato', bpm: 120, tonic: 55, scale: 'maj', prog: [0, 4, 3, 4], dv: 0.35,
+    pad: { wave: 'triangle', vol: 0.18, lp: 1300, att: 0.3 },
+    bass: { wave: 'sine', vol: 0.4, seq: 'r . . . . . f . r . . . . . f .' },
+    drums: { k: 'x.......x.......' },
+    lead: { vol: 0.28, oct: 7, seq: [
+      '4 5 4 . 2 . 4 5 4 . 7 . . . . .',
+      '6 7 6 . 4 . 6 7 6 . 8 . . . . .',
+      '5 6 5 . 3 . 5 6 5 . 7 . 9 . 7 .',
+      '6 . 4 . 2 . 4 . 2 . 1 . . . . .'] } });
+  // 12 COLINA DE LOS MOLINOS: ocarina sobre un molino que gira (el arpegio da vueltas sin parar)
+  cancionSitio('molinos', { gana: 2.04, inst: 'ocarina', bpm: 104, tonic: 53, scale: 'mix', prog: [0, 6, 3, 0], dv: 0.4,
+    pad: { wave: 'triangle', vol: 0.14, lp: 1100, att: 0.3 },
+    bass: { wave: 'triangle', vol: 0.45, lp: 700, seq: 'r . . . f . . . r . . . f . . .' },
+    arp: { wave: 'triangle', vol: 0.06, lp: 1600, oct: 0, gate: 0.35, seq: '0 . 1 . 2 . 1 . 0 . 1 . 2 . 1 .' },
+    drums: { k: 'x.......x.......', t: '....x.......x...' },
+    lead: { vol: 0.2, oct: 7, seq: [
+      '4 - . 5 6 . 4 . 2 - . . 0 . . .',
+      '6 - . 4 5 . 6 . 7 - - . . . . .',
+      '7 . 6 . 4 - . . 3 . 4 . 6 - . .',
+      '4 . 2 . 1 . 2 . 0 - - . . . . .'] } });
+  // 13 LAGO DE LOS NENÚFARES: kalimba como gotas de agua, con ranitas en el bajo
+  cancionSitio('lago', { gana: 1.57, inst: 'kalimba', bpm: 84, tonic: 50, scale: 'penta', prog: [0, 3, 1, 4], dv: 0.25,
+    pad: { wave: 'sine', vol: 0.24, lp: 800, att: 0.8 },
+    bass: { wave: 'sine', vol: 0.4, seq: 'r . . . . . o . r . . . . . . .' },
+    drums: { k: 'x...........x...' },
+    lead: { vol: 0.22, oct: 10, seq: [
+      '2 . 3 . 4 . . 3 . . 2 . 1 . . .',
+      '2 . 4 . 5 . . 4 . . 3 . 2 . . .',
+      '4 . 5 . 6 . . 5 . . 4 . 3 . 2 .',
+      '1 . . 2 . . 0 - - . . . . . . .'] } });
+  // 14 HUERTO DE LAS FRESAS: banjo de granja, alegre
+  cancionSitio('huerto', { gana: 2.04, inst: 'banjo', bpm: 126, tonic: 55, scale: 'maj', prog: [0, 3, 0, 4], dv: 0.45,
+    pad: { wave: 'triangle', vol: 0.1, lp: 1200, att: 0.05 },
+    bass: { wave: 'triangle', vol: 0.5, lp: 700, seq: 'r . . . f . . . r . . . f . . .' },
+    drums: { k: 'x.......x.......', c: '....x.......x...' },
+    lead: { vol: 0.24, oct: 7, seq: [
+      '0 2 4 . 4 . 2 4 7 . 4 . 2 . . .',
+      '3 5 7 . 7 . 5 7 8 . 7 . 5 . . .',
+      '4 . 4 5 4 2 0 . 2 . 4 . 5 . 7 .',
+      '6 . 4 . 2 . 1 . 0 . . . . . . .'] } });
+  // 15 CAMPO DE GIRASOLES: guitarra de verano, con sol
+  cancionSitio('girasoles', { gana: 1.76, inst: 'guitarra', bpm: 108, tonic: 57, scale: 'maj', prog: [0, 4, 5, 3], swing: 0.06, dv: 0.4,
+    pad: { wave: 'triangle', vol: 0.14, lp: 1300, att: 0.2 },
+    bass: { wave: 'sine', vol: 0.45, seq: 'r . . r . . f . r . . r . . f .' },
+    arp: { wave: 'triangle', vol: 0.05, lp: 2200, oct: 7, gate: 0.25, seq: '. . 1 2 . . 1 2 . . 1 2 . . 1 2' },
+    drums: { k: 'x.....x...x.....' },
+    lead: { vol: 0.22, oct: 7, seq: [
+      '4 . . 4 . 5 . 7 - . 5 . 4 . . .',
+      '4 . . 4 . 2 . 1 - . . . . . . .',
+      '2 . . 2 . 4 . 5 - . 7 . 9 . . .',
+      '8 . 7 . 5 . 4 . 3 - - . . . . .'] } });
+  // 16 COLMENA DORADA: clarinete que zumba como una abeja juguetona
+  cancionSitio('colmena', { gana: 1.72, inst: 'clarinete', bpm: 116, tonic: 53, scale: 'maj', prog: [0, 1, 4, 0], swing: 0.14, dv: 0.4,
+    pad: { wave: 'triangle', vol: 0.12, lp: 1100, att: 0.1 },
+    bass: { wave: 'triangle', vol: 0.45, lp: 700, seq: 'r . o . f . o . r . o . f . o .' },
+    drums: { k: 'x.......x.......', c: '....x.......x...' },
+    lead: { vol: 0.2, oct: 7, seq: [
+      '4 3 4 3 4 . 2 . 4 3 4 3 4 . 7 .',
+      '5 4 5 4 5 . 3 . 1 . 3 . 5 . . .',
+      '4 3 4 3 4 . 6 . 7 6 7 6 7 . 9 .',
+      '8 . 6 . 4 . 2 . 0 . . . . . . .'] } });
+  // 17 PUENTE DE PIEDRA: laúd de cuento antiguo, con tambor de castillo
+  cancionSitio('puente', { gana: 2.16, inst: 'laud', bpm: 100, tonic: 50, scale: 'dor', prog: [0, 6, 0, 4], dv: 0.4,
+    pad: { wave: 'triangle', vol: 0.16, lp: 900, att: 0.3 },
+    bass: { wave: 'triangle', vol: 0.4, lp: 600, seq: 'r . . . . . . . f . . . . . . .' },
+    drums: { k: 'x.....x.........', t: '........x...x...' },
+    lead: { vol: 0.24, oct: 7, seq: [
+      '0 . 2 . 3 . 4 . 3 . 2 . 0 - . .',
+      '6 . 5 . 4 . 5 . 6 - - . . . . .',
+      '7 . 6 . 4 . 3 . 4 . 6 . 7 - . .',
+      '4 . 3 . 2 . 1 . 0 - - - . . . .'] } });
+  // 18 MIRADOR DE LOS GLOBOS: celesta que sube y flota como un globo
+  cancionSitio('mirador', { gana: 1.8, inst: 'celesta', bpm: 98, tonic: 55, scale: 'lid', prog: [0, 1, 3, 4], dv: 0.3,
+    pad: { wave: 'sine', vol: 0.24, lp: 1100, att: 0.5 },
+    bass: { wave: 'sine', vol: 0.4, seq: 'r . . . . . . . f . . . . . . .' },
+    arp: { wave: 'triangle', vol: 0.045, lp: 1600, oct: 7, gate: 0.4, seq: '0 . . 1 . . 2 . . 3 . . 2 . . .' },
+    drums: { k: 'x.......x.......' },
+    lead: { vol: 0.22, oct: 7, seq: [
+      '0 . 2 . 4 . 6 . 7 - - . . . . .',
+      '6 . 4 . 3 . 4 . 6 - - . . . . .',
+      '7 . 8 . 9 . 11 . 10 - - . 9 . . .',
+      '7 . 6 . 4 . 2 . 4 - - - . . . .'] } });
+  // 19 CAMPO DE LAVANDA: acordeón de pueblo francés, dulce
+  cancionSitio('lavanda', { gana: 2.26, inst: 'acordeon', bpm: 112, tonic: 52, scale: 'min', prog: [0, 3, 6, 4], dv: 0.35,
+    pad: { wave: 'triangle', vol: 0.1, lp: 1000, att: 0.05 },
+    bass: { wave: 'triangle', vol: 0.45, lp: 600, seq: 'r . . . f . . . r . . . f . . .' },
+    arp: { wave: 'triangle', vol: 0.06, lp: 1400, oct: 0, gate: 0.3, seq: '. . 1 2 . . 1 2 . . 1 2 . . 1 2' },
+    drums: { k: 'x.......x.......' },
+    lead: { vol: 0.18, oct: 7, seq: [
+      '4 . 3 4 5 . 4 . 2 - - . . . . .',
+      '5 . 4 5 6 . 5 . 3 - - . . . . .',
+      '6 . 5 6 7 . 6 . 4 . 2 . 6 - . .',
+      '4 . 3 . 1 . 3 . 4 - - - . . . .'] } });
+  // 20 CASCADA ARCOÍRIS: arpa en cascada, el gran final de la región
+  cancionSitio('cascada', { gana: 1.7, inst: 'arpa', bpm: 104, tonic: 53, scale: 'maj', prog: [0, 4, 5, 3], dv: 0.5,
+    pad: { wave: 'triangle', vol: 0.24, lp: 1300, att: 0.4 },
+    bass: { wave: 'sine', vol: 0.48, seq: 'r . . . . . . r f . . . . . . .' },
+    arp: { wave: 'triangle', vol: 0.06, lp: 1900, oct: 7, gate: 0.4, seq: '3 2 1 0 3 2 1 0 3 2 1 0 3 2 1 0' },
+    drums: { k: 'x.......x.......', t: '..............x.' },
+    lead: { vol: 0.22, oct: 7, seq: [
+      '7 - . 6 4 . 7 . 9 - - . 8 . 7 .',
+      '8 - . 7 6 . 4 . 6 - - . . . . .',
+      '7 - . 9 11 . 9 . 7 - . . 5 . 4 .',
+      '6 - . 7 8 . 9 . 7 - - - . . . .'] } });
+})();
+
+;
+// Fans of Pop · MEMORIA, LOS INSTRUMENTOS (tarea #141 fase 1): cada mundo suena con el suyo, hecho por código como la caja de música
+// de siempre (js/comun/dibujo/sonidos.js): solo ondas suaves (seno y triángulo) con su envolvente, cortas y bonitas. Cada instrumento es una lista de
+// parciales (el formato, en core/js/serie/musica-mundos/instrumentos.js). Qué instrumento tiene cada mundo lo dice PP_CFG.memoria.instrumentos.
+'use strict';
+const PP_INSTRUMENTOS = INSTRUMENTOS;   // los instrumentos están en core (core/js/serie/musica-mundos/instrumentos.js, ADR 299): cualquier juego puede usarlos
 // toca la nota f (Hz) con el instrumento id, al volumen vol
 function ppInstrumento(id, f, vol = 0.13) {
   if (!AC || sonidoApagado()) return;
@@ -1029,6 +1328,24 @@ function ppParcial(out, I, f, v, d, onda, t) {
   if (I.vib) { const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = I.vib; lg.gain.value = f * 0.006; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + d + 0.05); }
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + I.ataque); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
   o.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.02);
+}
+
+;
+// Fans of Pop · LA CANCIÓN DE CADA MUNDO (tarea 429, ADR 299): en el camino de un mundo y en sus niveles suena la suya en vez de la del menú.
+// Las canciones están en core (core/js/serie/musica-mundos/, 'mundo-<clave>' en TRACKS); la clave es el fondo del mundo sin «fondo-»
+// (así no depende del orden de los mundos). De momento solo en la alfa y en desarrollo (como las regiones).
+'use strict';
+const ppMusicaMundosActiva = () => typeof NUCLEO !== 'undefined' && !!(NUCLEO.alfa || NUCLEO.desarrollo);
+// el nombre de la canción del mundo m (índice de PP_MUNDOS), o null si no tiene
+function ppCancionDe(m) {
+  const w = m == null ? null : PP_MUNDOS[m], nombre = w && w.fondo ? 'mundo-' + w.fondo.replace(/^fondo-/, '') : null;
+  return nombre && TRACKS[nombre] ? nombre : null;
+}
+// lo que debe sonar: donde iba la del menú, la del mundo que está en pantalla (su camino o un nivel suyo; `pantalla` y `mundo` los da
+// el bucle de js/principal.js con ppMundoEnPantalla). En el modo memoria no: allí hay que escuchar las notas del juego
+function ppMusicaDeAqui(quiere, pantalla, mundo) {
+  if (quiere !== 'menu' || (pantalla !== 'mapa' && pantalla !== 'sala') || !ppMusicaMundosActiva()) return quiere;
+  return ppCancionDe(mundo) || quiere;
 }
 
 ;

@@ -7,7 +7,7 @@ IDIOMA.add({
   "Tu récord en {dif}: {n}": "Your record on {dif}: {n}",
   "¡El tablero crece!": "The board grows!",
   "Escucha bien…": "Listen closely…",
-  // los instrumentos de cada mundo (js/modos/memoria/memoria-instrumentos.js)
+  // los instrumentos de cada mundo (core/js/serie/musica-mundos/instrumentos.js)
   "Caja de música": "Music box",
   "Xilófono": "Xylophone",
   "Campanillas": "Little bells",
@@ -18,6 +18,15 @@ IDIOMA.add({
   "Marimba": "Marimba",
   "Koto": "Koto",
   "Sintetizador": "Synth",
+  "Pizzicato": "Pizzicato",
+  "Ocarina": "Ocarina",
+  "Kalimba": "Kalimba",
+  "Banjo": "Banjo",
+  "Guitarra": "Guitar",
+  "Clarinete": "Clarinet",
+  "Laúd": "Lute",
+  "Celesta": "Celesta",
+  "Acordeón": "Accordion",
   // seguir tras fallar y repetir la melodía (js/modos/memoria/memoria-ayudas.js)
   "Sigue en la ronda {n}: Lola te repite la melodía.": "Carry on at round {n}: Lola plays the melody again.",
   "Solo una vez por partida.": "Only once per game.",

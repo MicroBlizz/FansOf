@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 69 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 68 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · FICHA DEL AMIGO, la tarjeta (tarea 522, reporte 113; boceto «tarjeta de jugador» elegido por Pepins): al tocar a un amigo y pulsar PERFIL se abre
 // su tarjeta: su cara, su apodo, chips de estrellas y días seguidos, barras de mundos y de compañeros, y CORAZÓN y RETAR como en su hoja. Los datos los pide
 // PP_AMIGOS_SRV.ficha (pop_amigo_ficha_ver); las mías se mandan solas con el latido (ppAmFichaSube).
@@ -571,7 +571,6 @@ const UTILIDADES_JUEGO = [{ titulo: 'Dinero y vidas', resumen: () => `${tr('Perl
         [[(SAVE.devCopiaCamino ? '● ' : '') + tr('Ponerme en el jefe del Jardín'), ppDevAlJefe], ['Devolver mi partida', ppDevDevuelve]],
         [['Burbuja arcoíris: compañero nuevo', () => ppDevBurbuja(true)], ['Burbuja arcoíris: repetido', () => ppDevBurbuja(false)]],   // tarea #329: para probar el duelo por un escondido
         [['Todos los compañeros al máximo', ppDevAcc.companeros]],
-        [[(PP_YOSHI.probando() ? '● ' : '') + tr('Ver el camino de la región 2 (prueba)'), ppDevCaminoPrueba]],   // tarea 152, B7: el arte de Yoshi de la región 2
       ], () => pinta());
     };
     pinta();
@@ -589,13 +588,6 @@ const UTILIDADES_JUEGO = [{ titulo: 'Dinero y vidas', resumen: () => `${tr('Perl
   boton('Borrar la feria', () => { SAVE.feria = null; });
   caja.append(estado, d); pinta();
 } }];
-// pinta el camino que estés viendo con el arte de la región 2, solo en esta pestaña (js/comun/dibujo/yoshi-nuevo.js): cada toque pasa al siguiente mundo de la región 2 (11, 12... 20) y, tras el 20, vuelve al camino de siempre
-function ppDevCaminoPrueba() {
-  const lista = PP_YOSHI.enPrueba, i = lista.indexOf(PP_YOSHI.probando());
-  PP_YOSHI.probar(i + 1 < lista.length ? lista[i + 1] : null);
-  const n = lista.indexOf(PP_YOSHI.probando());
-  return n < 0 ? tr('Camino de siempre') : tr('Ve al camino: sale con el arte del mundo') + ' ' + (11 + n);
-}
 // la burbuja arcoíris sale en el próximo nivel normal con un compañero escondido que falta (o con un repetido); js/comun/coleccion/escondidos-juego.js
 function ppDevBurbuja(nuevo) {
   const tiene = ppCole().tiene, id = nuevo ? PP_ESC.ids().find(x => !(x in tiene)) : Object.keys(tiene)[0];
@@ -1128,65 +1120,14 @@ if (typeof module !== 'undefined') module.exports = PP_RAID_SEMANA;
 
 ;
 // Fans of Pop · RAID, la cámara (dominio puro, tarea 448, nodo n4): las cuentas para mirar un tablero de 512x512 burbujas por una ventana del móvil.
+// Las cuentas generales (zoom, arrastre, de píxel a burbuja) viven en js/comun/zoom/camara.js (PP_CAMARA, tarea 152); aquí, lo propio de la raid.
 // · cámara = { x, y, z }: (x, y) es el punto del tablero (en burbujas, con decimales) que queda en el centro de la ventana; z = píxeles por burbuja.
 // · vista  = { x, y, w, h }: la ventana en píxeles de diseño. · zona = { x, y, lado }: el trozo del tablero que se puede mirar (todo, o el bloque
 //   de la raid de prueba). Nada se cambia en el sitio: cada función devuelve una cámara nueva. Sin reloj, azar, DOM ni PP_CFG.
 'use strict';
 const PP_RAID_CAMARA = (() => {
   const TROZO = 32, TROZOS_LADO = 16, LADO = 512;
-  const entre = (v, a, b) => Math.min(b, Math.max(a, v));
-
-  // el zoom más lejano: la zona entera cabe a lo ancho y a lo alto
-  const zMin = (vista, zona) => Math.min(vista.w, vista.h) / zona.lado;
-  // centra un eje: si la ventana ve más que la zona, al centro de la zona; si no, sin salirse
-  function eje(c, medio, desde, lado) {
-    if (medio * 2 >= lado) return desde + lado / 2;
-    return entre(c, desde + medio, desde + lado - medio);
-  }
-  // deja la cámara dentro de lo permitido: zoom entre el más lejano y zMax, y sin enseñar nada de fuera de la zona si se puede evitar
-  function limita(cam, vista, zona, zMax) {
-    const z = entre(cam.z, zMin(vista, zona), Math.max(zMax, zMin(vista, zona)));
-    return Object.freeze({
-      x: eje(cam.x, vista.w / z / 2, zona.x, zona.lado),
-      y: eje(cam.y, vista.h / z / 2, zona.y, zona.lado),
-      z,
-    });
-  }
-  // la cámara que enseña la zona entera
-  const entera = (vista, zona) => Object.freeze({ x: zona.x + zona.lado / 2, y: zona.y + zona.lado / 2, z: zMin(vista, zona) });
-  // arrastrar: el dedo se mueve (dx, dy) píxeles y el tablero le sigue
-  const mueve = (cam, dx, dy) => Object.freeze({ x: cam.x - dx / cam.z, y: cam.y - dy / cam.z, z: cam.z });
-  // del píxel (px, py) de la pantalla al punto del tablero (con decimales)
-  function aTablero(cam, vista, px, py) {
-    return [cam.x + (px - vista.x - vista.w / 2) / cam.z, cam.y + (py - vista.y - vista.h / 2) / cam.z];
-  }
-  // del punto del tablero al píxel de la pantalla
-  function aPantalla(cam, vista, bx, by) {
-    return [vista.x + vista.w / 2 + (bx - cam.x) * cam.z, vista.y + vista.h / 2 + (by - cam.y) * cam.z];
-  }
-  // la burbuja que hay bajo el píxel: [x, y] enteros, o null si cae fuera de la zona o de la ventana
-  function celdaEn(cam, vista, zona, px, py) {
-    if (px < vista.x || py < vista.y || px >= vista.x + vista.w || py >= vista.y + vista.h) return null;
-    const [bx, by] = aTablero(cam, vista, px, py);
-    const x = Math.floor(bx), y = Math.floor(by);
-    if (x < zona.x || y < zona.y || x >= zona.x + zona.lado || y >= zona.y + zona.lado) return null;
-    return [x, y];
-  }
-  // cambia el zoom a `z` dejando quieto el punto del tablero que hay bajo el píxel (px, py): acercar donde se toca o se pellizca
-  function zoomEn(cam, vista, px, py, z) {
-    const [bx, by] = aTablero(cam, vista, px, py);
-    return Object.freeze({ x: bx - (px - vista.x - vista.w / 2) / z, y: by - (py - vista.y - vista.h / 2) / z, z });
-  }
-  // las burbujas a la vista, recortadas a la zona: { x0, y0, x1, y1 } con x1 e y1 sin incluir
-  function visibles(cam, vista, zona) {
-    const mw = vista.w / cam.z / 2, mh = vista.h / cam.z / 2;
-    return Object.freeze({
-      x0: entre(Math.floor(cam.x - mw), zona.x, zona.x + zona.lado),
-      y0: entre(Math.floor(cam.y - mh), zona.y, zona.y + zona.lado),
-      x1: entre(Math.ceil(cam.x + mw), zona.x, zona.x + zona.lado),
-      y1: entre(Math.ceil(cam.y + mh), zona.y, zona.y + zona.lado),
-    });
-  }
+  const BASE = typeof module !== 'undefined' ? require('../../../comun/zoom/camara.js') : PP_CAMARA;   // las cuentas de siempre, compartidas con el tablero normal (js/comun/zoom/camara.js)
   // los trozos de 32x32 que pisa un rectángulo de burbujas, de menor a mayor
   function trozos(r) {
     const ids = [];
@@ -1196,8 +1137,6 @@ const PP_RAID_CAMARA = (() => {
   }
   // los trozos de una zona entera
   const trozosDeZona = zona => trozos({ x0: zona.x, y0: zona.y, x1: zona.x + zona.lado, y1: zona.y + zona.lado });
-  // un paso de una cámara a otra (k de 0 a 1), para los acercamientos animados
-  const mezcla = (a, b, k) => Object.freeze({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z * Math.pow(b.z / a.z, k) });
   // el VISTAZO de la superbomba (tarea 460): adónde vuelve la cámara cuando acabe. Si ya había uno, al mismo sitio que ese (una segunda
   // superbomba no cambia la vuelta); si la cámara iba camino de algún sitio (`anim`), a ese destino, no a un fotograma a medias
   const vuelveA = (cam, anim, previo) => (previo ? previo.vuelve : anim ? anim.a : cam);
@@ -1209,7 +1148,7 @@ const PP_RAID_CAMARA = (() => {
     return queda > 0 ? { vistazo: { vuelve: v.vuelve, queda }, vuelta: null } : { vistazo: null, vuelta: v.vuelve };
   }
 
-  return Object.freeze({ TROZO, LADO, zMin, limita, entera, mueve, aTablero, aPantalla, celdaEn, zoomEn, visibles, trozos, trozosDeZona, mezcla, vuelveA, cuentaVistazo });
+  return Object.freeze({ ...BASE, TROZO, LADO, trozos, trozosDeZona, vuelveA, cuentaVistazo });
 })();
 if (typeof module !== 'undefined') module.exports = PP_RAID_CAMARA;
 
@@ -2260,58 +2199,6 @@ const PP_RAID_SINCRONIA = (() => {
   return Object.freeze({ crea, muertas });
 })();
 if (typeof module !== 'undefined') module.exports = PP_RAID_SINCRONIA;
-
-;
-// Fans of Pop · RAID, los gestos (aplicación, tarea 448, nodo n4): convierte los dedos sobre el tablero en tres cosas: TOCAR (un dedo que baja y
-// sube sin moverse apenas y pronto), ARRASTRAR (un dedo que se mueve) y PELLIZCAR (dos dedos que se juntan o se separan; el tablero sigue además
-// al punto medio). Sin DOM ni reloj: la pantalla le pasa cada dedo con su número, su sitio en píxeles de diseño y la hora en ms.
-// · crea({ alTocar(x, y), alArrastrar(dx, dy), alPellizcar(x, y, factor) }, { holgura, toqueMs }) → { abajo(id, x, y, t), mueve(id, x, y),
-//   arriba(id, t), suelta(), dedos() }.
-'use strict';
-const PP_RAID_GESTOS = (() => {
-  function crea({ alTocar, alArrastrar, alPellizcar }, { holgura = 12, toqueMs = 450 } = {}) {
-    const dedos = new Map();   // id → { x, y }
-    let gesto = null;          // el toque en curso: { id, x0, y0, t0, movido }
-    const separa = () => { const [a, b] = [...dedos.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; };
-    let antes = null;          // con dos dedos: la separación y el punto medio de la última vez
-
-    function abajo(id, x, y, t) {
-      dedos.set(id, { x, y });
-      if (dedos.size === 1) gesto = { id, x0: x, y0: y, t0: t, movido: false };
-      else { if (gesto) gesto.movido = true; antes = dedos.size === 2 ? separa() : null; }   // con el segundo dedo ya no es un toque
-    }
-    function unDedo(d, x, y) {
-      const dx = x - d.x, dy = y - d.y;
-      if (gesto && !gesto.movido && Math.hypot(x - gesto.x0, y - gesto.y0) > holgura) gesto.movido = true;
-      if (!gesto || gesto.movido) alArrastrar(dx, dy);   // sin gesto: el dedo que queda tras un pellizco sigue arrastrando
-      return !gesto || gesto.movido;   // mientras no se ha movido de verdad, el dedo no «gasta» su sitio (el arrastre empieza suave)
-    }
-    function dosDedos() {
-      const ahora = separa();
-      if (antes && antes.d > 0 && ahora.d > 0) { alArrastrar(ahora.mx - antes.mx, ahora.my - antes.my); alPellizcar(ahora.mx, ahora.my, ahora.d / antes.d); }
-      antes = ahora;
-    }
-    function mueve(id, x, y) {
-      const d = dedos.get(id);
-      if (!d) return;
-      if (dedos.size === 1) { if (unDedo(d, x, y)) { d.x = x; d.y = y; } return; }
-      d.x = x; d.y = y;
-      if (dedos.size === 2) dosDedos();
-    }
-    function arriba(id, t) {
-      const estaba = dedos.delete(id);
-      antes = null;
-      if (!estaba || !gesto || gesto.id !== id) { if (!dedos.size) gesto = null; return; }
-      const g = gesto;
-      gesto = null;
-      if (!g.movido && t - g.t0 <= toqueMs) alTocar(g.x0, g.y0);
-    }
-    function suelta() { dedos.clear(); gesto = null; antes = null; }
-    return Object.freeze({ abajo, mueve, arriba, suelta, dedos: () => dedos.size });
-  }
-  return Object.freeze({ crea });
-})();
-if (typeof module !== 'undefined') module.exports = PP_RAID_GESTOS;
 
 ;
 // Fans of Pop · RAID, las voces (aplicación, tarea 448, nodo n4): CUÁNDO habla el chat falso y cuándo el jefe CEO, para que acompañen sin agobiar.
@@ -4376,7 +4263,7 @@ const PP_RAID_PANTALLA = (() => {
     const hud = PP_RAID_HUD.crea({ raiz: PP_UI, tr, icono: ppIcono, alCerrar: () => { play('select'); cierra(); }, alZoom: botonZoom, alPedir: b => { play('select'); PP_RAID_CAMINO.comparte(b); }, alOpciones: () => { play('select'); ppOpciones(); },
       alPremios: () => { play('select'); PP_RAID_VENTANA.abre({ cuenta: miCuenta(), raid: R ? R.id : null, red: red() }); },
       objetos: PP_RAID_USA.BOTONES, alObjeto: k => { if (activa()) PP_RAID_USA.pulsa(R, k); }, alAnuncio: k => { if (activa()) PP_RAID_USA.anuncio(R, k); }, alMapa: botonMapa, alCeo: botonCeo });
-    const gestos = PP_RAID_GESTOS.crea({ alTocar: toca, alArrastrar: arrastra, alPellizcar: pellizca });
+    const gestos = PP_GESTOS.crea({ alTocar: toca, alArrastrar: arrastra, alPellizcar: pellizca });
     escucha(gestos);
     piezas = { red: red(), hud, gestos };
     return piezas;
@@ -5859,6 +5746,7 @@ PP_CV.addEventListener('pointerdown', e => {
   if (PP_PANT.actual === 'memoria' && PP_MEM) { ppMemToque(ppCeldaEn(ppGeom(PP_MEM.T.n), lx, ly)); return; }
   if (!PP_P) return;
   if (PP_PANT.actual === 'sala' && PP_P.T) {
+    if (PP_ZOOM.abajo(e.pointerId, lx, ly, e.timeStamp)) return;   // 8x8 o más: toca, arrastra o pellizca al soltar (js/comun/zoom/zoom-tablero.js)
     const i = ppCeldaEn(ppGeom(PP_P.T.n), lx, ly);
     if (i >= 0) ppToque(i);
   } else if (PP_PANT.actual === 'mapa') ppMapaAbajo(lx, ly);
@@ -5868,14 +5756,17 @@ PP_CV.addEventListener('pointerdown', e => {
 const ppTramoT = () => (PP_PANT.actual === 'sala' && PP_P && PP_P.T && PP_P.T.nim && PP_P.T.nim.arrastre ? PP_P.T : null);
 PP_CV.addEventListener('pointermove', e => {
   const [lx, ly] = ppLogico(e), T = ppTramoT();
+  if (PP_ZOOM.mueve(e.pointerId, lx, ly)) return;
   if (T) ppDcArrastra(T, ppCeldaEn(ppGeom(T.n), lx, ly)); else if (PP_PANT.actual === 'mapa') ppMapaMueve(lx, ly);
 });
 // si el navegador cancela el gesto (llamada, gesto del sistema), el tramo a medias se descarta sin reventar nada
-window.addEventListener('pointercancel', () => { const T = ppTramoT(); if (T) ppDcCancela(T); });
-window.addEventListener('pointerup', () => {
+window.addEventListener('pointercancel', () => { PP_ZOOM.cancela(); const T = ppTramoT(); if (T) ppDcCancela(T); });
+window.addEventListener('pointerup', e => {
+  if (PP_ZOOM.arriba(e.pointerId, e.timeStamp)) return;
   const T = ppTramoT(); if (T) { ppDcSuelta(T); return; }
   if (PP_PANT.actual === 'mapa' && $pp('#pp-modal').hidden) ppMapaArriba(); else PP_MAPA.toque = null;
 });
+PP_CV.addEventListener('wheel', e => { const [lx, ly] = ppLogico(e); if (PP_ZOOM.rueda(lx, ly, e.deltaY)) e.preventDefault(); }, { passive: false });   // en el ordenador, la rueda acerca
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || PP_PANT.actual === 'titulo' || PP_PANT.actual === 'mapa' || PP_PANT.actual === 'raid') return;   // en el camino no hay pausa (tarea #272)
   if (PP_PANT.pausa) ppQuitaPausa(); else ppPausa();   // Esc abre y cierra la pausa (las demás ventanas se cierran con sus botones)

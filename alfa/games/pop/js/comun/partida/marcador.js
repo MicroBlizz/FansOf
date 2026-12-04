@@ -173,4 +173,4 @@ function ppSelloDespedido(c, x, y, ancho) {
 const ppEscalaEquipo = () => Math.min(1, 470 / ppHuecosNivel() / 110);
 function ppHuecoEquipo(k, n) { const y0 = ppEquipoY(n), nh = ppHuecosNivel(); return [270 + (k - (nh - 1) / 2) * 110 * ppEscalaEquipo(), y0 + 62]; }
 // la altura del rótulo «Tu equipo»: bajo el tablero o, si el nivel tiene ayudas, bajo ellas (tarea #269, css/ayudas.css)
-function ppEquipoY(n) { const g = ppGeom(n); return g.y + g.lado + (ppFilaBajoTablero(PP_P && PP_P.T) ? 160 : 60); }
+function ppEquipoY(n) { const g = ppGeomBase(n); return g.y + g.lado + (ppFilaBajoTablero(PP_P && PP_P.T) ? 160 : 60); }

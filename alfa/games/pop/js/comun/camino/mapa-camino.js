@@ -6,7 +6,7 @@
 function ppCaminoSuelo(fondo) {
   const w = PP_YOSHI.camino(fondo);
   if (!w) return null;
-  PP_YOSHI.pide();
+  PP_YOSHI.pide(fondo);
   return PP_IMG['cm-' + w + '-suelo'] || null;
 }
 // la carretera con el suelo de Yoshi: un borde y el dibujo repetido, que baja con la cámara

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-2.js (construir, ADR 276): 79 archivos; la tabla de líneas va en games/pop/paquetes/juego-2.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-2.js (construir, ADR 276): 85 archivos; la tabla de líneas va en games/pop/paquetes/juego-2.js.lineas.json
 // Fans of Pop · COMPAÑEROS DE LA TIENDA (aplicación; tarea #142, ADR 157): comprar con perlas, a precio fijo, los compañeros que el
 // álbum vende (los de `via.t === 'tienda'` en js/comun/coleccion/companeros-datos.js). Lo cobra el servidor con comprar_fijo ('companero:<id>', datos de
 // Pop versión 5, servidor/168), igual que el perfil (js/comun/tienda/perlas-servidor.js), y lo comprado vuelve a la colección aunque cambies de móvil.
@@ -939,18 +939,10 @@ const PP_YOSHI = (() => {
   let pedido = false;
   const ruta = src => (typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(src) : src);   // con su huella o su ?v= (ADR 276); en los tests, sin core, tal cual
   const carga = k => ppCargaUna(k, ruta('img-liso/' + k + '.png'), () => new Image());
-  // pide los dibujos nuevos, una sola vez aunque se llame en cada pintado
-  const pide = () => {
-    if (pedido) return;
-    pedido = true;
-    imagenes.forEach(carga);
-  };
-  // REGIÓN 2 EN PRUEBAS (tarea 152, nodo B7; Pepins, 03-12-2026): el panel DEV pinta el camino que estés viendo con el fondo y las
-  // piezas de un mundo nuevo, para ver su arte antes de que el mundo exista. Solo en esta pestaña: no se guarda y nadie más lo pide.
-  const enPrueba = Object.freeze(['prado', 'molinos', 'lago', 'huerto', 'girasoles', 'colmena', 'puente', 'mirador', 'lavanda', 'cascada']);   // mundos 11 a 20
-  const prueba = { w: null };
-  // las cositas que flotan de cada mundo de la región 2 (Pepins, 03-12-2026). Cuando los mundos existan (B2) pasan a PP_FLOTA_MUNDO de
-  // js/comun/dibujo/sprites.js; hasta entonces solo las pide y las pinta el panel DEV (js/comun/dibujo/pintar.js las mira si el fondo no tiene las suyas)
+  // LA REGIÓN 2 (tarea 152; arte elegido por Pepins el 03-12-2026): fondo, camino y cositas que flotan de los mundos 11 a 20. No van en
+  // la lista de carga (solo la alfa tiene esos mundos, js/comun/mundos/regiones/r02-valle-arcoiris.js): cada mundo los pide la primera vez
+  // que se pinta su fondo o su camino
+  const nuevos = Object.freeze(['prado', 'molinos', 'lago', 'huerto', 'girasoles', 'colmena', 'puente', 'mirador', 'lavanda', 'cascada']);   // mundos 11 a 20
   const flotas = Object.freeze({
     prado: ['mariposa', 'mariquita', 'conejito', 'oruga', 'caracol'], molinos: ['harina', 'espiga', 'ratoncito', 'pan', 'molinillo'],
     lago: ['pato', 'ranita', 'nenufar', 'libelula', 'pececito'], huerto: ['fresa', 'zanahoria', 'tomate', 'regadera', 'gusanito'],
@@ -958,19 +950,19 @@ const PP_YOSHI = (() => {
     puente: ['barquito', 'koi', 'piedrita', 'farolillo', 'hojanenufar'], mirador: ['globo', 'nube', 'cometa', 'aerostatico', 'estrellita'],
     lavanda: ['lavanda', 'vela', 'luna', 'polilla', 'sombrerito'], cascada: ['arcoiris', 'gota', 'cristal', 'estrellita', 'unicornio'],
   });
-  // las de un fondo en pruebas ('fondo-prado' → ['f-mariposa', ...]), o [] si no está en pruebas
-  const flotaPrueba = fondo => { const w = String(fondo).replace('fondo-', ''); return w === prueba.w && flotas[w] ? flotas[w].map(n => 'f-' + n) : []; };
+  const mundoDe = fondo => String(fondo).replace('fondo-', '');
+  // las cositas que flotan de un fondo de la región 2 ('fondo-prado' → ['f-mariposa', ...]), o [] si no es de la región 2
+  const flotasDe = fondo => (flotas[mundoDe(fondo)] || []).map(n => 'f-' + n);
   const piezasDe = w => ['fondo-' + w, ...['suelo', 'adorno-1', 'adorno-2', 'adorno-3', 'nivel', 'vs'].map(s => 'cm-' + w + '-' + s)];
-  // pone (o quita, con null) el mundo en pruebas y pide sus dibujos; false si no es uno de los de prueba
-  const probar = w => {
-    if (w !== null && !enPrueba.includes(w)) return false;
-    prueba.w = w;
-    if (w) [...piezasDe(w), ...flotaPrueba('fondo-' + w)].forEach(carga);   // y sus cositas que flotan
-    return true;
+  const pedidos = new Set();
+  // pide lo de siempre una vez y, si el fondo es de un mundo de la región 2, sus dibujos (también una sola vez por mundo)
+  const pide = (fondo = null) => {
+    if (!pedido) { pedido = true; imagenes.forEach(carga); }
+    const w = fondo && mundoDe(fondo);
+    if (!w || !nuevos.includes(w) || pedidos.has(w)) return;
+    pedidos.add(w);
+    [...piezasDe(w), ...flotasDe(fondo)].forEach(carga);
   };
-  const probando = () => prueba.w;
-  // el fondo que pinta el camino: el del mundo, o el del mundo en pruebas
-  const fondoMapa = fondo => (prueba.w ? 'fondo-' + prueba.w : fondo);
   // el filo de la carretera de cada camino: un tono oscuro de su suelo (media del PNG, más oscura), en vez del blanco (Pepins, 03-12-2026)
   const filos = Object.freeze({
     heladeria: '#e08a1c', feria: '#df5c3b', nubes: '#7fa8d8', bosque: '#718532', mar: '#d99a22', sakura: '#8b6a5f', espacio: '#4982cd',
@@ -978,7 +970,7 @@ const PP_YOSHI = (() => {
     puente: '#757263', mirador: '#ad8658', lavanda: '#9278c0', cascada: '#646d8a',
   });
   // el camino de un mundo por su fondo ('fondo-feria' → 'feria'), o null si no tiene
-  const camino = fondo => { const w = String(fondo).replace('fondo-', ''); return caminos.includes(w) || (w === prueba.w && w !== null) ? w : null; };
+  const camino = fondo => { const w = String(fondo).replace('fondo-', ''); return caminos.includes(w) || nuevos.includes(w) ? w : null; };
   const filo = fondo => { const w = camino(fondo); return (w && filos[w]) || null; };
   // la clave del dibujo de un flotante: la versión sin cara si toca y ya llegó
   const flotante = (k, img) => (bichos.includes(k.slice(2)) && img[k + '-y'] ? k + '-y' : k);
@@ -987,7 +979,7 @@ const PP_YOSHI = (() => {
     if (i % 5 !== 1 && i % 5 !== 3) return null;
     return { n: 1 + (Math.floor(i / 5) * 2 + (i % 5 === 3 ? 1 : 0)) % 3, aparte: 170 + (i % 3) * 12, lado: 78 + (i * 7) % 20, gira: i % 2 === 1 };
   };
-  return Object.freeze({ caminos, bichos, cara, imagenes, pide, camino, filo, flotaPrueba, flotante, adorno, enPrueba, piezasDe, probar, probando, fondoMapa });
+  return Object.freeze({ caminos, nuevos, bichos, cara, imagenes, pide, camino, filo, flotasDe, flotante, adorno, piezasDe });
 })();
 
 ;
@@ -1055,8 +1047,8 @@ function ppParcial(out, I, f, v, d, onda, t) {
 })();
 
 ;
-// Fans of Pop · FORMAS: los dibujos de tablero de cada tamaño (3x3 a 7x7) (PP_FORMAS) y los propios de cada mundo (PP_FORMAS_MUNDO: conchas y peces
-// en la Playa…). Solo datos: el generador que los usa está en js/comun/mundos/niveles.js.
+// Fans of Pop · FORMAS: los dibujos de tablero de cada tamaño (3x3 a 10x10) (PP_FORMAS) y los propios de cada mundo (PP_FORMAS_MUNDO: conchas y peces
+// en la Playa…; los mundos 11 a 20 de la región 2, de 7x7 a 10x10). Solo datos: el generador que los usa está en js/comun/mundos/niveles.js.
 'use strict';
 // --- formas de tablero ('#' = burbuja, '.' = hueco) ---
 const PP_FORMAS = {
@@ -1083,6 +1075,24 @@ const PP_FORMAS = {
       ['##...##', '#######', '.#####.', '..###..', '.#####.', '#######', '##...##'],   // pajarita
       ['#######', '#.....#', '#.###.#', '#.###.#', '#.###.#', '#.....#', '#######'],   // marco con centro
       ['#..#..#', '.#.#.#.', '..###..', '#######', '..###..', '.#.#.#.', '#..#..#']],   // estrella de rayos
+  8: [['########', '########', '########', '########', '########', '########', '########', '########'],   // lleno
+      ['.######.', '########', '########', '########', '########', '########', '########', '.######.'],   // esquinas picadas
+      ['..####..', '.######.', '########', '########', '########', '########', '.######.', '..####..'],   // esquinas cortadas
+      ['...##...', '..####..', '.######.', '########', '########', '.######.', '..####..', '...##...'],   // esquinas muy cortadas
+      ['..####..', '..####..', '########', '########', '########', '########', '..####..', '..####..'],   // cruz gorda
+      ['########', '#......#', '#......#', '#..##..#', '#..##..#', '#......#', '#......#', '########']],   // marco con centro
+  9: [['#########', '#########', '#########', '#########', '#########', '#########', '#########', '#########', '#########'],   // lleno
+      ['.#######.', '#########', '#########', '#########', '#########', '#########', '#########', '#########', '.#######.'],   // esquinas picadas
+      ['..#####..', '.#######.', '#########', '#########', '#########', '#########', '#########', '.#######.', '..#####..'],   // esquinas cortadas
+      ['...###...', '..#####..', '.#######.', '#########', '#########', '#########', '.#######.', '..#####..', '...###...'],   // esquinas muy cortadas
+      ['...###...', '...###...', '...###...', '#########', '#########', '#########', '...###...', '...###...', '...###...'],   // cruz gorda
+      ['#########', '#.......#', '#.......#', '#..##...#', '#..##...#', '#.......#', '#.......#', '#.......#', '#########']],   // marco con centro
+  10: [['##########', '##########', '##########', '##########', '##########', '##########', '##########', '##########', '##########', '##########'],   // lleno
+      ['.########.', '##########', '##########', '##########', '##########', '##########', '##########', '##########', '##########', '.########.'],   // esquinas picadas
+      ['..######..', '.########.', '##########', '##########', '##########', '##########', '##########', '##########', '.########.', '..######..'],   // esquinas cortadas
+      ['...####...', '..######..', '.########.', '##########', '##########', '##########', '##########', '.########.', '..######..', '...####...'],   // esquinas muy cortadas
+      ['...####...', '...####...', '...####...', '##########', '##########', '##########', '##########', '...####...', '...####...', '...####...'],   // cruz gorda
+      ['##########', '#........#', '#........#', '#........#', '#...##...#', '#...##...#', '#........#', '#........#', '#........#', '##########']],   // marco con centro
 };
 // LAS FORMAS DE CADA MUNDO (Daniel, 30-10-2026: «en la playa conchas, peces, pelotas… y así con
 // cada mundo»): salen en la mayoría de sus niveles del mismo tamaño, y la primera es la del jefe. La bandeja sigue el borde (bandeja.js).
@@ -1135,6 +1145,57 @@ const PP_FORMAS_MUNDO = [
         ['..##..', '.####.', '.####.', '.####.', '######', '#.##.#'],   // cohete
         ['.###..', '####..', '###...', '###...', '####..', '.####.'],   // luna
         ['#.....', '##..##', '.#####', '..####', '..####', '...##.']] }, // estrella fugaz
+  // REGIÓN 2, «Valle Arcoíris» (mundos 11 a 20; tarea 152, B2): cuatro formas por mundo y de su lado; la primera es la del jefe
+  // mundo 11, Prado de las Mariposas
+  { 7: [['##...##', '###.###', '#######', '.#####.', '..###..', '.##.##.', '##...##'],   // mariposa
+        ['.##.##.', '#######', '.#####.', '#######', '.##.##.', '...#...', '..###..'],   // flor
+        ['......#', '.....##', '##...##', '#######', '#######', '.#.#.#.', '.......'],   // oruga
+        ['#..#..#', '.#.#.#.', '..###..', '#######', '..###..', '.#.#.#.', '#..#..#']] },   // sol
+  // mundo 12, Colina de los Molinos
+  { 7: [['#.....#', '.#...#.', '..###..', '..###..', '.#####.', '.##.##.', '.##.##.'],   // molino
+        ['...#...', '..###..', '.#.#.#.', '..###..', '.#.#.#.', '..###..', '...#...'],   // espiga
+        ['..#.#..', '...#...', '.#####.', '#######', '#######', '#######', '.#####.'],   // saco de harina
+        ['...#...', '..##...', '.####..', '...#...', '#######', '...#...', '..###..']] },   // veleta
+  // mundo 13, Lago de los Nenúfares
+  { 8: [['..####..', '.######.', '###..###', '###.####', '########', '########', '.######.', '..####..'],   // nenúfar
+        ['.##..##.', '.##..##.', '########', '########', '.######.', '..####..', '.##..##.', '##....##'],   // rana
+        ['...##...', '##.##.##', '########', '##.##.##', '...##...', '...##...', '...##...', '...##...'],   // libélula
+        ['...##...', '...##...', '..####..', '.######.', '.######.', '########', '.######.', '..####..']] },   // gota
+  // mundo 14, Huerto de las Fresas
+  { 8: [['..#..#..', '...##...', '.######.', '########', '########', '.######.', '..####..', '...##...'],   // fresa
+        ['.....###', '...#####', '..######', '.######.', '.#####..', '.####...', '#.##....', '#.......'],   // hoja
+        ['..####..', '.#....#.', '#......#', '########', '########', '.######.', '.######.', '..####..'],   // cesta
+        ['...##...', '..####..', '.##..##.', '########', '##.##.##', '########', '.######.', '..####..']] },   // mariquita
+  // mundo 15, Campo de Girasoles
+  { 8: [['.#.##.#.', '########', '.##..##.', '###..###', '.##..##.', '########', '.#.##.#.', '...##...'],   // girasol
+        ['.##..##.', '.##..##.', '..####..', '.######.', '########', '.######.', '..####..', '...##...'],   // abeja
+        ['...##...', '..####..', '.######.', '.######.', '.######.', '..####..', '..####..', '...##...'],   // semilla
+        ['........', '...##...', '..####..', '..####..', '########', '########', '.######.', '........']] },   // sombrero de paja
+  // mundo 16, Colmena Dorada
+  { 9: [['...###...', '..#####..', '.#######.', '####.####', '###...###', '####.####', '.#######.', '..#####..', '...###...'],   // panal
+        ['.#.#.#.#.', '.#######.', '..#####..', '###...###', '####.####', '.#######.', '..#####..', '...###...', '....#....'],   // abeja reina
+        ['.#######.', '..#####..', '.#######.', '#########', '###.#.###', '###...###', '#########', '#########', '.#######.'],   // tarro de miel
+        ['....#....', '...###...', '..#####..', '.#######.', '#########', '.#######.', '#########', '###...###', '#########']] },   // colmena
+  // mundo 17, Puente de Piedra
+  { 9: [['#.......#', '##.....##', '#########', '#########', '##..#..##', '#...#...#', '#...#...#', '#...#...#', '#########'],   // puente
+        ['...###...', '.#######.', '###...###', '##.....##', '##.....##', '##.....##', '##.....##', '###...###', '###...###'],   // arco
+        ['...####..', '.#######.', '#########', '#########', '#########', '.########', '.#######.', '..#####..', '.........'],   // piedra
+        ['...####..', '..######.', '#.#######', '##.####.#', '#########', '##.######', '#.#######', '..######.', '...####..']] },   // pez
+  // mundo 18, Mirador de los Globos
+  { 10: [['...####...', '..######..', '.########.', '##########', '##########', '.########.', '..######..', '...#..#...', '...####...', '...####...'],   // globo
+        ['..........', '...###....', '..#####.##', '.#########', '##########', '##########', '.########.', '..........', '....##....', '..#.##.#..'],   // nube
+        ['....##....', '...####...', '..######..', '.########.', '##########', '.########.', '..######..', '...####...', '....##....', '.....##...'],   // cometa
+        ['##......##', '###....###', '.###..###.', '..######..', '...####...', '..######..', '.########.', '..######..', '...#..#...', '..##..##..']] },   // pájaro
+  // mundo 19, Campo de Lavanda
+  { 10: [['.#..#..#..', '###.#.###.', '.#.###.#..', '###.#.###.', '.#.###.#..', '..#.#.#...', '...###....', '....#.....', '....#.....', '...###....'],   // lavanda
+        ['.##.##.##.', '##########', '.########.', '..######..', '...####...', '....##....', '...####...', '....##....', '...#..#...', '..#....#..'],   // ramo
+        ['###....###', '####..####', '##########', '.########.', '..######..', '..######..', '.###..###.', '###....###', '##......##', '#........#'],   // mariposa nocturna
+        ['...#####..', '.#####....', '.####.....', '####......', '####......', '####......', '####......', '.####.....', '.#####....', '...#####..']] },   // luna
+  // mundo 20, Cascada Arcoíris
+  { 10: [['...####...', '.########.', '###....###', '##.####.##', '#.##..##.#', '#.#....#.#', '##..##..##', '#..#..#..#', '#..#..#..#', '#..#..#..#'],   // arcoíris
+        ['##########', '##########', '.########.', '.#.####.#.', '.#.####.#.', '.#.####.#.', '.#.####.#.', '.########.', '##########', '.########.'],   // cascada
+        ['#...##...#', '#..####..#', '##.####.##', '##########', '##########', '#.##..##.#', '##########', '##########', '.########.', '..........'],   // corona
+        ['....##....', '....##....', '...####...', '##########', '.########.', '..######..', '..######..', '.###..###.', '.##....##.', '##......##']] },   // estrella
 ];
 // --- formas de RESERVA: solo se usan cuando un mundo ya ha gastado todas las demás, para que no repita tablero (ppNivel) ---
 const PP_FORMAS_EXTRA = {
@@ -1563,11 +1624,18 @@ function ppAspasCuantas(mr, total, prog) {
   const tope = mr === 0 ? 2 : mr < 5 ? 4 : Math.max(2, Math.floor(total / (mr === 9 ? 3 : 4)));
   return Math.min(total, tope, Math.max(1, Math.round(1 + (tope - 1) * prog)));
 }
-// pone las aspas en burbujas normales (sin tipo de toque): pueden ser dobles o triples, como dice la tabla de mezclas
-function ppPonAspas({ n, mk, need, esp, mr, l, niveles, az }) {
+// los tipos de aspa que puede llevar un mundo (su dato `aspas`: lista de { tipo, doble }) y su tipo de burbuja en PP_ESP; sin dato, aspas normales
+const PP_ASPAS_TIPO = { aspa: 'aspa', hielo: 'aspaHielo', grande: 'aspaGrande', larga: 'aspaLarga', camaleon: 'camaleon' };
+// pone las aspas en burbujas normales (sin tipo de toque): pueden ser dobles o triples, como dice la tabla de mezclas. Con varios tipos
+// en `aspas` van turnándose (el de partida cambia con el nivel); `doble` les pone 2 golpes (sin bajar a las triples)
+function ppPonAspas({ n, mk, need, esp, mr, l, niveles, az, aspas }) {
   const libres = [...Array(n * n).keys()].filter(i => mk[i] && !esp[i]).sort(() => az() - 0.5);
-  const cuantas = ppAspasCuantas(mr, libres.length, niveles > 1 ? (l - 1) / (niveles - 1) : 0);
-  for (const i of libres.slice(0, cuantas)) esp[i] = PP_ESP.aspa;
+  const cuantas = ppAspasCuantas(mr, libres.length, niveles > 1 ? (l - 1) / (niveles - 1) : 0), tipos = aspas && aspas.length ? aspas : [{ tipo: 'aspa' }];
+  libres.slice(0, cuantas).forEach((i, k) => {
+    const a = tipos[(k + l) % tipos.length];
+    esp[i] = PP_ESP[PP_ASPAS_TIPO[a.tipo]];
+    if (a.doble) need[i] = Math.max(need[i], 2);
+  });
 }
 // el truco de la región de un mundo (0-indexado): el id, o null si no tiene (región 1 o mundo sin región)
 function ppTrucoDeMundo(m) {
@@ -1585,6 +1653,116 @@ function ppAplicaTruco(id, tablero) {
 const ppMundoEnRegion = m => m % PP_MUNDOS_POR_REGION;
 // las formas propias de un mundo con ese lado (las regiones nuevas aún no las tienen: vacío)
 const ppFormasMundo = (m, lado) => (PP_FORMAS_MUNDO[m] || {})[lado] || null;
+
+;
+// Fans of Pop · LAS PIEZAS DE ASPA de la región 2 (tarea #152, nodo B2). Además del aspa de siempre (ppAspa, js/comun/mundos/regiones/trucos.js:
+// sus 4 esquinas) hay: el ASPA GRANDE (sus esquinas a 1 y a 2 casillas en diagonal), el ASPA LARGA (las dos diagonales enteras, saltando los
+// huecos de la forma), el ASPA DE HIELO (un aspa que solo revienta si la tocas a ella, como el hielo) y las dos caras del ASPA CAMALEÓN
+// (js/comun/mundos/regiones/camaleon.js: un toque suyo hace un aspa o una cruz según el turno). Aquí solo está lo que revienta cada una:
+// lo llama ppEfecto (js/comun/mundos/niveles.js) para los tipos de burbuja de 6 en adelante. Lógica pura: sin azar, reloj ni guardado.
+'use strict';
+// las casillas de la forma en las 4 diagonales de t, de 1 a `hasta` casillas de distancia (sin t)
+function ppDiagonales(n, mask, t, hasta) {
+  const x0 = t % n, y0 = (t - x0) / n, v = [];
+  for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    for (let k = 1; k <= hasta; k++) {
+      const x = x0 + dx * k, y = y0 + dy * k;
+      if (x < 0 || y < 0 || x >= n || y >= n) break;
+      if (mask[y * n + x]) v.push(y * n + x);
+    }
+  }
+  return v;
+}
+// qué revienta tocar t cuando es una pieza de aspa (esp[t] de 6 a 11); el resto lo filtra ppEfecto (el hielo no cae de rebote)
+function ppEfectoAspa(n, mask, esp, t) {
+  const e = esp[t];
+  if (e === PP_ESP.aspaGrande) return [t, ...ppDiagonales(n, mask, t, 2)];
+  if (e === PP_ESP.aspaLarga) return [t, ...ppDiagonales(n, mask, t, n)];
+  if (e === PP_ESP.camaleonCruz) return ppCruz(n, mask, t);
+  return ppAspa(n, mask, t);   // aspa, aspa de hielo y camaleón con cara de aspa
+}
+// ¿es de hielo? Solo la revienta un toque suyo (el hielo de la Heladería y el aspa de hielo)
+const ppEsHielo = e => e === PP_ESP.hielo || e === PP_ESP.aspaHielo;
+// ¿es de las que prefiere un compañero (`prefiere`)? Los rompehielos van también al aspa de hielo
+const ppEsSuya = (e, pref) => e === pref || (pref === PP_ESP.hielo && ppEsHielo(e));
+
+;
+// Fans of Pop · EL ASPA CAMALEÓN de la región 2 (tarea #152, nodo B2). Empieza con cara de ASPA (sus 4 esquinas) y CADA TOQUE DEL JUGADOR
+// (los de un compañero, las ayudas y el martillo no) la da la vuelta: del aspa pasa a CRUZ (ella y sus 4 vecinas, como una normal) y de la cruz
+// al aspa. Todas las camaleonas del tablero cambian a la vez. La cara vive en el propio `esp` de la partida: PP_ESP.camaleon (aspa) y
+// PP_ESP.camaleonCruz (cruz), así ppEfecto no cambia de firma; quien juega toque a toque trabaja sobre una COPIA de `esp` y llama a `tras`.
+// El mínimo de toques (`optimo`): se resuelve el tablero dejando que cada camaleona ofrezca sus dos caras (ppOptimoGrande con toques de más)
+// y se mira si el orden par/impar lo permite: la cara de ahora, en los turnos 1, 3, 5…, y la otra, en los 2, 4, 6…; las demás burbujas rellenan
+// los huecos. Si no cabe, se añaden toques de relleno (cota segura: se comprueba jugándolo) y se compara con lo que juegan el voraz y la lista.
+// No se mezcla con los cohetes (su orden y el de las caras no se calculan a la vez). Lógica pura: sin azar, reloj ni guardado.
+'use strict';
+const PP_CAMALEON = (() => {
+  const esCam = e => e === PP_ESP.camaleon || e === PP_ESP.camaleonCruz;
+  const otra = e => (e === PP_ESP.camaleon ? PP_ESP.camaleonCruz : PP_ESP.camaleon);
+  const hay = esp => !!esp && esp.some(esCam);
+  const copia = esp => (hay(esp) ? esp.slice() : esp);
+  // un toque del jugador: todas las camaleonas cambian de cara (en `esp`, que ha de ser una copia) y, si llega `E` (lo que revienta cada toque), se recalcula
+  function tras(n, mask, esp, E) {
+    if (!esp) return;   // un tablero sin piezas especiales
+    for (let t = 0; t < esp.length; t++) {
+      if (!esCam(esp[t])) continue;
+      esp[t] = otra(esp[t]);
+      if (E && mask[t]) E[t] = ppEfecto(n, mask, esp, t);
+    }
+  }
+  // ¿esta lista de toques, en este orden, deja el tablero a 0? Se juega de verdad: cada toque cambia las caras
+  function cubre(n, mask, need, esp, lista) {
+    const e = esp.slice(), falta = need.map((x, i) => (mask[i] ? x : 0));
+    for (const t of lista) {
+      for (const j of ppEfecto(n, mask, e, t)) if (falta[j] > 0) falta[j]--;
+      tras(n, mask, e, null);
+    }
+    return falta.every(x => x <= 0);
+  }
+  // lo que juegan el voraz y la lista (con las caras) pasado a toques de la búsqueda: el que cae en un turno impar con la otra cara es N + su número
+  const aExtendido = (lista, N, esp, camas) => lista.map((t, k) => (k % 2 && esCam(esp[t]) ? N + camas.indexOf(t) : t));
+  // ¿caben `p` toques con la cara de ahora y `q` con la otra en una lista de `m` toques? (turnos pares e impares)
+  const cabe = (m, p, q) => p <= Math.ceil(m / 2) && q <= Math.floor(m / 2);
+  // ordena la solución (toques de la búsqueda) con relleno si hace falta; null si no se puede ordenar
+  function ordena(n, mask, esp, N, camas, sol) {
+    const hoy = [], otras = [], libres = [];
+    for (const s of sol) {
+      if (s >= N) otras.push(camas[s - N]);
+      else if (esCam(esp[s])) hoy.push(s);
+      else libres.push(s);
+    }
+    let m = sol.length;
+    while (!cabe(m, hoy.length, otras.length)) m++;
+    const relleno = [...Array(N).keys()].find(i => mask[i] && !esCam(esp[i]));
+    if (m > sol.length && relleno === undefined) return null;
+    const lista = [];
+    for (let k = 0; k < m; k++) lista.push((k % 2 ? otras : hoy).length ? (k % 2 ? otras : hoy).shift() : libres.length ? libres.shift() : relleno);
+    return lista;
+  }
+  // la búsqueda sin la regla del turno: cada camaleona puede darse con cualquiera de sus dos caras. Es una COTA INFERIOR del mínimo de verdad.
+  // `reales`: las dos partidas del voraz y la lista (jugables de verdad); `sol`: la mejor solución de la búsqueda, en toques ampliados (N + camaleona = su otra cara)
+  function busca(n, mask, need, esp) {
+    const N = n * n, camas = [...Array(N).keys()].filter(i => mask[i] && esCam(esp[i]));
+    const efecto = i => {
+      if (i < N) return ppEfecto(n, mask, esp, i);
+      const e = esp.slice(), t = camas[i - N];
+      e[t] = otra(e[t]);
+      return ppEfecto(n, mask, e, t);
+    };
+    const reales = [ppVoraz(n, mask, need, () => 0.5, 0, esp).toques, ppVorazLista(n, mask, need, () => 0, esp).toques].filter(l => cubre(n, mask, need, esp, l));
+    const semillas = reales.map(l => aExtendido(l, N, esp, camas));
+    return { N, camas, reales, sol: ppOptimoGrande(n, mask, need, efecto, semillas, undefined, N + camas.length).toques };
+  }
+  const cota = (n, mask, need, esp) => busca(n, mask, need, esp).sol.length;
+  // el mínimo de toques (ver arriba). Devuelve la lista en el orden en que se juega
+  function optimo(n, mask, need, esp) {
+    const { N, camas, reales, sol } = busca(n, mask, need, esp);
+    const propia = ordena(n, mask, esp, N, camas, sol);
+    const candidatas = (propia && cubre(n, mask, need, esp, propia) ? [propia] : []).concat(reales);
+    return candidatas.length ? candidatas.reduce((a, b) => (b.length < a.length ? b : a)) : [];
+  }
+  return Object.freeze({ hay, copia, tras, cubre, cota, optimo });
+})();
 
 ;
 // Fans of Pop · OBJETIVO Y MARGEN de cada nivel (tarea #152, A4): con qué probabilidad debe pasarlo quien lo mide (`ppObjetivo`) y cuántos
@@ -1701,6 +1879,115 @@ ppRegistraRegion(1, [
 ]);
 
 ;
+// Fans of Pop · REGIÓN 2, «Valle Arcoíris» (mundos 11 a 20; tarea #152, nodo B2; diseño en docs/pop/tarea-152/region-2-diseno.md). Su truco es el ASPA
+// (PP_TRUCOS.aspa, regiones/trucos.js): cada mundo estrena una pieza o una mezcla y sube el tablero, de 7x7 a 10x10 (con zoom de dedos desde 8x8).
+// SOLO SE REGISTRA EN LA ALFA Y EN DESARROLLO: la release sigue con los 10 mundos de la región 1 hasta que se abra a todos (al abrirla, se quita la condición).
+// Mismas claves que la región 1 (r01-dulce-hogar.js) y dos más de esta: `lado`, `esp` (parte de cada tipo de burbuja especial, al empezar y al acabar
+// el mundo) y `aspas`: los tipos de aspa que lleva el mundo, en la lista [{ tipo, doble }] (tipo: aspa, hielo, grande, larga o camaleon; `doble`: con 2 golpes);
+// sin `aspas`, aspas normales. Cuántas salen, en ppAspasCuantas. La camaleona no se mezcla con los cohetes (regiones/camaleon.js).
+// Las formas de cada mundo, en PP_FORMAS_MUNDO (js/comun/dibujo/formas.js, índices 10 a 19). El rival de los duelos, el de su puesto en la región (PP_RIVALES).
+// `amigos: []`: los compañeros de rescate de la región 2 van en otro nodo (B3): sus niveles se ponen aquí en `amigos` (como en la región 1) y su
+// compañero, en PP_RESCATES (js/comun/partida/tablero.js), en el puesto 11 a 20; mientras tanto no sale ninguno atrapado.
+'use strict';
+if (typeof NUCLEO !== 'undefined' && (NUCLEO.alfa || NUCLEO.desarrollo)) ppRegistraRegion(2, [
+  { nombre: 'Prado de las Mariposas', art: 'el', fondo: 'fondo-prado', niveles: 20, amigos: [], lado: [7, 7], esp: {} },   // mundo 11: el aspa
+  { nombre: 'Colina de los Molinos', art: 'la', fondo: 'fondo-molinos', niveles: 20, amigos: [], lado: [7, 7], esp: { doble: [0.08, 0.15] }, aspas: [{ tipo: 'aspa', doble: true }] },   // 12: aspa doble
+  { nombre: 'Lago de los Nenúfares', art: 'el', fondo: 'fondo-lago', niveles: 20, amigos: [], lado: [8, 8], esp: { doble: [0.08, 0.15] }, aspas: [{ tipo: 'hielo' }] },   // 13: aspa de hielo
+  { nombre: 'Huerto de las Fresas', art: 'el', fondo: 'fondo-huerto', niveles: 20, amigos: [], lado: [8, 8], esp: { doble: [0.08, 0.15], hielo: [0.03, 0.08] }, aspas: [{ tipo: 'grande' }] },   // 14: aspa grande
+  { nombre: 'Campo de Girasoles', art: 'el', fondo: 'fondo-girasoles', niveles: 20, amigos: [], lado: [8, 8], esp: { doble: [0.08, 0.15], hielo: [0.03, 0.08] }, aspas: [{ tipo: 'larga' }] },   // 15: aspa larga
+  { nombre: 'Colmena Dorada', art: 'la', fondo: 'fondo-colmena', niveles: 20, amigos: [], lado: [9, 9], esp: { doble: [0.06, 0.12] }, aspas: [{ tipo: 'camaleon' }] },   // 16: aspa camaleón
+  { nombre: 'Puente de Piedra', art: 'el', fondo: 'fondo-puente', niveles: 20, amigos: [], lado: [9, 9], esp: { burbujas: [0.04, 0.08], doble: [0.06, 0.12] }, aspas: [{ tipo: 'aspa', doble: true }] },   // 17: burbujeante sobre aspas dobles
+  { nombre: 'Mirador de los Globos', art: 'el', fondo: 'fondo-mirador', niveles: 20, amigos: [], lado: [10, 10], esp: { cohete: [0.04, 0.08], petalo: [0.04, 0.08], doble: [0.06, 0.1] }, aspas: [{ tipo: 'aspa' }, { tipo: 'grande' }] },   // 18: aspas con cohete y pétalo
+  { nombre: 'Campo de Lavanda', art: 'el', fondo: 'fondo-lavanda', niveles: 20, amigos: [], lado: [10, 10], esp: { cohete: [0.03, 0.06], burbujas: [0.03, 0.06], petalo: [0.03, 0.06], doble: [0.06, 0.1], hielo: [0.03, 0.06] }, aspas: [{ tipo: 'aspa' }, { tipo: 'hielo' }, { tipo: 'grande' }, { tipo: 'larga', doble: true }] },   // 19: todo mezclado
+  { nombre: 'Cascada Arcoíris', art: 'la', fondo: 'fondo-cascada', niveles: 20, amigos: [], lado: [10, 10], esp: { cohete: [0.04, 0.07], burbujas: [0.04, 0.07], petalo: [0.04, 0.07], doble: [0.08, 0.12], hielo: [0.04, 0.08] }, aspas: [{ tipo: 'aspa', doble: true }, { tipo: 'hielo' }, { tipo: 'grande' }, { tipo: 'larga' }] },   // 20: la mezcla del jefazo
+]);
+
+;
+// Fans of Pop · LAS ELECCIONES PRECALCULADAS de la región 2 (tarea 152, rendimiento). ppNivel (js/comun/mundos/niveles.js) elige entre varios intentos
+// de ppConstruye y, para no repetir tablero en el mundo, genera antes TODOS los niveles anteriores del mundo (ppHuellasAntes): en el nivel 16 de un 10x10
+// en frío son varios segundos. Aquí se guarda qué eligió ya para cada nivel de pop-it de los mundos 11 a 20, en fácil y en difícil y con las dos variantes
+// del flag `nueva-dificultad`; con la tabla, ppNivel construye solo ese candidato. Sin entrada, ppNivel se comporta como siempre (la región 1 no tiene).
+// La tabla es r02-elecciones.js, que escribe `node herramientas/pruebas/pop/elecciones.mjs`: si cambias el generador, regenérala (el test la compara).
+// Una elección es un carácter: una cifra k = ppConstruye con el intento k; una letra (a = 0…) = ppConstruye con la forma k de ppFormasNuevo; «-» = duelo.
+// Lógica pura: sin azar, reloj ni guardado.
+'use strict';
+const PP_ELECCIONES = { r2: {} };   // clave dif*2 + conEquipo → una cadena de 20 caracteres por mundo (11 a 20)
+// el tamaño del tablero del nivel l (1…) de un mundo M (los datos de PP_MUNDOS): crece de lado[0] a lado[1]; en difícil, el grande casi desde el principio
+function ppLadoDe(M, l, dif) {
+  const [l0, l1] = M.lado;
+  return dif ? (l <= 6 ? Math.max(4, l1 - 1) : l1) : Math.min(l1, l0 + Math.floor((l - 1) * (l1 - l0 + 1) / (M.niveles * 0.75)));
+}
+// las formas que ppNivelNuevo prueba una a una cuando todos los intentos salen repetidos: las del mundo, las de siempre y las de reserva
+const ppFormasNuevo = (m, lado) => [...(ppFormasMundo(m, lado) || []), ...PP_FORMAS[lado], ...(PP_FORMAS_EXTRA[lado] || [])];
+// la elección guardada del nivel g (modo `dif` 0 o 1, con o sin equipo) como { k, forma }, o null si no hay (región 1, duelos o tabla sin generar)
+function ppEleccion(g, dif, conEquipo) {
+  const [m, l] = ppMundoDe(g), t = PP_ELECCIONES.r2[(dif ? 2 : 0) + (conEquipo ? 1 : 0)], s = t && t[m - PP_MUNDOS_POR_REGION], c = s && s[l - 1];
+  if (!c || c === '-') return null;
+  return c < 'a' ? { k: Number(c), forma: false } : { k: c.charCodeAt(0) - 97, forma: true };
+}
+// el nivel que dice la elección, sin mirar los anteriores
+function ppNivelElegido(g, dif, conEquipo, { k, forma }) {
+  if (!forma) return ppConstruye(g, k, dif, null, conEquipo);
+  const [m, l] = ppMundoDe(g);
+  return ppConstruye(g, k, dif, ppFormasNuevo(m, ppLadoDe(PP_MUNDOS[m], l, dif))[k], conEquipo);
+}
+
+;
+// Fans of Pop · TABLA DE ELECCIONES de la región 2 (la escribe herramientas/pruebas/pop/elecciones.mjs: NO se edita a mano; ver js/comun/mundos/regiones/elecciones.js).
+// Clave dif*2 + conEquipo; una cadena de 20 caracteres por mundo (11 a 20): cifra = intento de ppConstruye, letra = forma de ppFormasNuevo, «-» = duelo.
+'use strict';
+PP_ELECCIONES.r2 = {
+  0: [
+    '0010-3323-0302-4212-',
+    '0052-0123-0301-1303-',
+    '0052-5230-1132-4135-',
+    '0005-0213-1513-5221-',
+    '0002-0125-3433-3502-',
+    '0033-0444-0354-2440-',
+    '0041-5334-1331-3213-',
+    '0044-3540-3154-1112-',
+    '0021-2220-4202-1113-',
+    '0040-4001-4553-2510-',
+  ],   // fácil
+  1: [
+    '0010-3323-0302-4212-',
+    '0052-0123-0301-1303-',
+    '0052-5230-1132-4135-',
+    '0005-0213-1513-5221-',
+    '0002-0125-3433-3502-',
+    '0033-0444-0354-2440-',
+    '0041-5334-1331-3213-',
+    '0044-3540-3154-1112-',
+    '0021-2220-4202-1113-',
+    '0040-4001-4553-2510-',
+  ],   // fácil con equipo
+  2: [
+    '0313-1420-2321-2443-',
+    '0054-1403-2104-2501-',
+    '4020-3450-1301-0141-',
+    '2415-0211-1232-3103-',
+    '2553-0142-2000-2514-',
+    '3052-3432-3211-0333-',
+    '5003-3155-5114-2053-',
+    '4325-3000-0210-0140-',
+    '5211-1000-0002-0351-',
+    '0350-0400-4500-5000-',
+  ],   // difícil
+  3: [
+    '0313-1420-2321-2443-',
+    '0054-1403-2104-2501-',
+    '4020-3450-1301-0141-',
+    '2415-0211-1232-3103-',
+    '2553-0142-2000-2514-',
+    '3052-3432-3211-0333-',
+    '5003-3155-5114-2053-',
+    '4325-3000-0210-0140-',
+    '5211-1000-0002-0351-',
+    '0350-0400-4500-5000-',
+  ],   // difícil con equipo
+};
+
+;
 // Fans of Pop · LOS COHETES (mundos 7, 9 y 10; Pepins, tarea 349, reporte 48, 25-11-2026: «ayudaban demasiado»). El cohete se toca
 // como una burbuja normal (su cruz), pero cuando revienta, por un toque tuyo o de rebote por la cruz de al lado, vuelve a LEVANTAR las
 // burbujas de su fila que ya estaban hundidas antes de ese toque (a un golpe). Los otros cohetes hundidos no se levantan: cada cohete
@@ -1814,7 +2101,7 @@ const PP_LISTA_EQUIPO = (() => {
     const N = d.lado * d.lado, ids = equipo.filter(id => PP_SLIMES[id]);
     const extra = d.tutorial ? 0 : Math.min(racha, PP_CFG.racha.max) + ids.reduce((a, id) => a + (fxDe(id).extra || 0), 0);
     return {
-      az, d, n: d.lado, mask: d.mask, esp: d.esp, ids, falta: d.need.slice(), toques: 0, gratis: 0, combo: 0, limite: d.limite + extra,
+      az, d, n: d.lado, mask: d.mask, esp: PP_CAMALEON.copia(d.esp), ids, falta: d.need.slice(), toques: 0, gratis: 0, combo: 0, limite: d.limite + extra,
       carga: PP_SALTOS.alEmpezar(), saltos: 0, lista: [],
       E: Array.from({ length: N }, (_, t) => (d.mask[t] ? ppEfecto(d.lado, d.mask, d.esp, t) : [])),
     };
@@ -1859,7 +2146,7 @@ const PP_LISTA_EQUIPO = (() => {
 
   // Las burbujas a las que salta: las de su tipo (`prefiere`) que sigan arriba, al azar, o las que elige la lista
   function destinos(S, fx) {
-    const suyas = fx.prefiere && S.esp ? baraja([...S.falta.keys()].filter(i => S.falta[i] > 0 && S.esp[i] === fx.prefiere), S.az) : [];
+    const suyas = fx.prefiere && S.esp ? baraja([...S.falta.keys()].filter(i => S.falta[i] > 0 && ppEsSuya(S.esp[i], fx.prefiere)), S.az) : [];
     return g => (g < suyas.length ? suyas[g] : eligeLista(S));
   }
 
@@ -1879,6 +2166,7 @@ const PP_LISTA_EQUIPO = (() => {
   // El toque de la jugadora: gasta un toque (o el gratis), sube o rompe el combo y activa lo del equipo
   function toca(S, t) {
     const res = aplica(S, t, false);
+    if (PP_CAMALEON.hay(S.esp)) PP_CAMALEON.tras(S.n, S.mask, S.esp, S.E);   // las aspas camaleón cambian de cara con cada toque tuyo
     if (S.gratis > 0) S.gratis--; else S.toques++;
     S.lista.push(t);
     const golpes = res.pops.length + res.grietas.length;
@@ -1912,6 +2200,138 @@ const PP_LISTA_EQUIPO = (() => {
 })();
 
 ;
+// Fans of Pop · el CALCULADOR DE TOQUES EXACTO para tableros grandes (tarea 152, nodo A14). ppOptimo (js/comun/mundos/niveles.js) busca
+// por profundidad creciente y desde 7x7 lleno se rinde; este es un recubrimiento múltiple (elegir el menor multiconjunto de toques que
+// deje cada burbuja j con al menos need[j] golpes) resuelto por ramificación y poda: se parte de la mejor solución conocida (los
+// voraces y un voraz propio, sin toques sobrantes) y se baja de ahí. Se ramifica por una burbuja del frente (ppGrandeVivas) probando solo
+// los toques no dominados (ppGrandeSinDominadas: es lo que más poda, de 10 a 100 veces menos nodos) y se recuerda el coste mínimo ya
+// probado de cada estado (memo). La cota inferior de cada nodo es el mayor de: faltan/maxEfecto y el empaquetado de burbujas cuyos
+// toques posibles no se pisan, sumando lo que le falta a cada una.
+// Lógica pura (sin azar, reloj ni guardado): si se acaban los nodos, devuelve la mejor encontrada y `exacto: false`.
+'use strict';
+const PP_GRANDE_NODOS = 400000;
+// lo que reviente cada toque y los toques que alcanzan a cada burbuja, a partir de `efecto(t)` (la lista de casillas que revienta t)
+function ppGrandeTablas(N, mask, efecto, T = N) {   // T: cuántos toques hay (N casillas y, si hace falta, toques de más con otra cara: el aspa camaleón)
+  const E = [], cr = [];
+  for (let i = 0; i < T; i++) E[i] = i >= N || mask[i] ? efecto(i) : [];
+  for (let i = 0; i < N; i++) cr[i] = [];
+  for (let t = 0; t < T; t++) for (const j of E[t]) cr[j].push(t);
+  return { E, cr };
+}
+const ppGrandeCubre = (E, need, toques) => {
+  const f = need.slice();
+  for (const t of toques) for (const j of E[t]) if (f[j] > 0) f[j]--;
+  return f.every(x => x <= 0);
+};
+// voraz propio: el toque que más golpes baja (`dir` 1: gana el primero en empate, -1: el último)
+function ppGrandeVoraz(E, need, dir) {
+  const f = need.slice(), toques = [];
+  for (;;) {
+    let mejor = 0, mt = -1;
+    for (let t = 0; t < E.length; t++) {
+      let v = 0; for (const j of E[t]) if (f[j] > 0) v++;
+      if (v > mejor || (v === mejor && v > 0 && dir < 0)) { mejor = v; mt = t; }
+    }
+    if (mt < 0) return toques;
+    for (const j of E[mt]) if (f[j] > 0) f[j]--;
+    toques.push(mt);
+  }
+}
+// quita los toques que sobran (los que, sin ellos, sigue todo cubierto), probando de último a primero
+function ppGrandeAfeita(E, need, toques) {
+  const l = toques.slice();
+  for (let k = l.length - 1; k >= 0; k--) {
+    const sin = l.slice(0, k).concat(l.slice(k + 1));
+    if (ppGrandeCubre(E, need, sin)) l.splice(k, 1);
+  }
+  return l;
+}
+// la mejor solución de salida: la más corta de las que cubren de verdad (las `semillas` de fuera pueden jugar con cohetes y no valer aquí)
+function ppGrandeSalida(E, need, semillas) {
+  const c = [ppGrandeVoraz(E, need, 1), ppGrandeVoraz(E, need, -1), ...semillas].filter(l => ppGrandeCubre(E, need, l)).map(l => ppGrandeAfeita(E, need, l));
+  return c.reduce((a, b) => (b.length < a.length ? b : a));
+}
+// cota inferior: lo mayor entre faltan/maxE y el empaquetado de burbujas cuyos toques posibles no se pisan, sumando lo que le falta a
+// cada una (un toque no alcanza a dos burbujas de esas). Se empaqueta primero por las que tienen menos toques. `vivas`: [casilla, nº de toques]
+function ppGrandeCota(est, vivas, total) {
+  const { cr, marca, falta } = est;
+  const sello = ++est.sello;
+  let paq = 0;
+  for (let c = 1; c <= 9; c++) {
+    for (const [i, k] of vivas) {
+      if (k !== c) continue;
+      let libre = true;
+      for (const t of cr[i]) if (marca[t] === sello) { libre = false; break; }
+      if (!libre) continue;
+      paq += falta[i];
+      for (const t of cr[i]) marca[t] = sello;
+    }
+  }
+  return Math.max(Math.ceil(total / est.maxE), paq);
+}
+// una pasada por las burbujas vivas: total de golpes que faltan, la burbuja por la que se ramifica (la primera que falta; de las que están
+// a una `ventana` de ella, la de menos toques: así la búsqueda avanza por el tablero como un frente y se repiten estados) y la lista para la cota
+function ppGrandeVivas(est) {
+  const { cr, falta, ventana } = est;
+  const vivas = []; let total = 0, peor = -1, op = 99, first = 0;
+  for (let i = 0; i < falta.length; i++) {
+    if (falta[i] <= 0) continue;
+    const k = cr[i].length;
+    total += falta[i]; vivas.push([i, k]);
+    if (peor < 0) { first = i; op = k; peor = i; } else if (i <= first + ventana && k < op) { op = k; peor = i; }
+  }
+  return { vivas, total, peor };
+}
+// de los toques que alcanzan a la burbuja elegida, los que no están dominados (otro revienta, de lo que aún falta, todo lo que revienta
+// él y algo más, o lo mismo con menor número) y por el que más baja primero
+function ppGrandeSinDominadas(est, toques) {
+  const { E, falta } = est;
+  const util = toques.map(t => E[t].filter(j => falta[j] > 0));
+  const sirve = [];
+  for (let a = 0; a < toques.length; a++) {
+    let dom = false;
+    for (let b = 0; b < toques.length && !dom; b++) {
+      if (a === b || util[b].length < util[a].length) continue;
+      if (util[b].length === util[a].length && b > a) continue;
+      dom = util[a].every(j => util[b].includes(j));
+    }
+    if (!dom) sirve.push(a);
+  }
+  return sirve.sort((a, b) => util[b].length - util[a].length).map(a => toques[a]);
+}
+function ppGrandeRama(est, coste) {
+  if (++est.nodos > est.tope) { est.cortado = true; return; }
+  const { vivas, total, peor } = ppGrandeVivas(est);
+  if (peor < 0) { est.mejor = est.camino.slice(); return; }
+  if (coste + 1 >= est.mejor.length) return;   // ni un toque más cabe sin empatar
+  if (coste + ppGrandeCota(est, vivas, total) >= est.mejor.length) return;
+  const clave = String.fromCharCode(...est.falta), { E, cr, falta, memo } = est;
+  const h = memo.get(clave);   // lo que ya se sabe que cuesta como poco acabar desde este estado
+  if (h !== undefined && coste + h >= est.mejor.length) return;
+  const presupuesto = est.mejor.length - coste;
+  for (const t of ppGrandeSinDominadas(est, cr[peor])) {
+    const bajo = [];
+    for (const j of E[t]) if (falta[j] > 0) { falta[j]--; bajo.push(j); }
+    est.camino.push(t);
+    ppGrandeRama(est, coste + 1);
+    est.camino.pop();
+    for (const j of bajo) falta[j]++;
+    if (est.cortado) return;
+  }
+  if (est.mejor.length - coste === presupuesto) memo.set(clave, presupuesto);   // nada mejor por aquí: acabar cuesta al menos eso
+}
+// El mínimo de toques de un tablero de n lados. `efecto(t)`: casillas que revienta tocar t (ppEfecto); `semillas`: soluciones de fuera
+// que probar como cota de salida. Devuelve { toques, exacto }; `toques` nunca es peor que la mejor semilla que cubre.
+function ppOptimoGrande(n, mask, need, efecto, semillas = [], tope = PP_GRANDE_NODOS, toques = n * n) {   // `toques`: de N en adelante, toques de más (js/comun/mundos/regiones/camaleon.js)
+  const N = n * n, { E, cr } = ppGrandeTablas(N, mask, efecto, toques);
+  const falta = need.map((x, i) => (mask[i] ? x : 0));
+  const mejor = ppGrandeSalida(E, falta, semillas);
+  const est = { E, cr, falta: falta.slice(), memo: new Map(), ventana: n >> 1, marca: new Int32Array(toques), sello: 0, camino: [], mejor, nodos: 0, tope, cortado: false, maxE: Math.max(1, ...E.map(e => e.length)) };
+  ppGrandeRama(est, 0);
+  return { toques: est.mejor, exacto: !est.cortado };
+}
+
+;
 // Fans of Pop · NIVELES: los MUNDOS (fase 1 de la propuesta, 30-10-2026) y el GENERADOR de sus niveles. Cada nivel sale siempre
 // igual (semilla = mundo y nivel), con una forma de tablero kawaii, sus burbujas dobles (mundo 2) y su límite de toques, que
 // se calcula SOLO: se juega el nivel por dentro muchas veces como lo haría quien juega normal y se deja el margen justo
@@ -1933,11 +2353,11 @@ const PP_MUNDOS = ppCierraRegiones();
 // una CONCHA (al tocarla solo se revienta ella). `esp`: 0 normal, 1 hielo, 2 concha (sin `esp`, el pop-it puro de siempre)
 // 3 cohete (su cruz, como una normal; al reventar levanta su fila: js/comun/dibujo/cohetes.js, tarea 349), 4 burbujeante (un cuadrado de 3x3) y
 // 5 pétalo (su columna entera), mundos 7 a 10. Las de hielo solo las revienta un toque suyo, también con estos.
-const PP_ESP = { hielo: 1, concha: 2, cohete: 3, burbujas: 4, petalo: 5, aspa: 6 };   // 6 aspa (región 2): sus 4 esquinas, ppAspa en js/comun/mundos/regiones/trucos.js
+const PP_ESP = { hielo: 1, concha: 2, cohete: 3, burbujas: 4, petalo: 5, aspa: 6, aspaHielo: 7, aspaGrande: 8, aspaLarga: 9, camaleon: 10, camaleonCruz: 11 };   // 6 a 11, las aspas de la región 2: qué revienta cada una, ppAspa (regiones/trucos.js) y ppEfectoAspa (regiones/aspas.js)
 function ppEfecto(n, mask, esp, t) {
   if (esp && esp[t] === 2) return [t];
   let v;
-  if (esp && esp[t] === PP_ESP.aspa) v = ppAspa(n, mask, t);   // antes del `>= 4`: el aspa es 6 y esa rama es de pétalo y burbujeante
+  if (esp && esp[t] >= PP_ESP.aspa) v = ppEfectoAspa(n, mask, esp, t);   // antes del `>= 4`: las aspas son de 6 en adelante y esa rama es de pétalo y burbujeante
   else if (esp && esp[t] >= 4) {
     const x0 = t % n, y0 = (t - x0) / n, e = esp[t]; v = [];
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
@@ -1945,7 +2365,7 @@ function ppEfecto(n, mask, esp, t) {
       if (dentro && mask[y * n + x]) v.push(y * n + x);
     }
   } else v = ppCruz(n, mask, t);
-  return esp ? v.filter(j => j === t || esp[j] !== 1) : v;
+  return esp ? v.filter(j => j === t || !ppEsHielo(esp[j])) : v;
 }
 const PP_TOTAL_NIVELES = PP_MUNDOS.reduce((a, m) => a + m.niveles, 0);
 // nivel global (0, 1, 2…) → [mundo, nivel dentro del mundo empezando en 1]
@@ -1965,7 +2385,8 @@ function ppCruz(n, mask, i) {
 }
 // el mínimo de toques para dejar a 0 todas las burbujas (`need` = cuántos golpes le faltan a cada una). Búsqueda en profundidad
 // creciente: se elige la burbuja con menos formas de alcanzarla y se prueba cada toque que la alcanza. Devuelve la lista de toques.
-function ppOptimo(n, mask, need, tope = 80000, esp = null) {
+function ppOptimo(n, mask, need, tope = 80000, esp = null, exacto = false) {   // `exacto`: si la búsqueda se rinde, el mínimo de verdad en vez del voraz (regiones 2 en adelante; la región 1 tiene sus óptimos fijados)
+  if (PP_CAMALEON.hay(esp)) return PP_CAMALEON.optimo(n, mask, need, esp);   // con aspas camaleón el orden de los toques cuenta (regiones/camaleon.js)
   const N = n * n, efecto = [], cruces = [];   // efecto[t]: lo que revienta tocar t · cruces[j]: los toques que alcanzan a j
   for (let i = 0; i < N; i++) { efecto[i] = mask[i] ? ppEfecto(n, mask, esp, i) : []; cruces[i] = []; }
   for (let t = 0; t < N; t++) for (const j of efecto[t]) cruces[j].push(t);
@@ -1991,13 +2412,15 @@ function ppOptimo(n, mask, need, tope = 80000, esp = null) {
   for (let prof = 0; prof <= N * 2; prof++) {
     const r = busca(prof);
     if (r) return PP_COHETES.conCohetes(n, mask, need, esp, r);   // con cohetes, en un orden que no levante nada (js/comun/dibujo/cohetes.js)
-    if (r === null) return ppVoraz(n, mask, need, () => 0.5, 0, esp).toques;   // demasiado grande: el voraz como cota (no pasa en estos tamaños)
+    if (r === null && !exacto) return ppVoraz(n, mask, need, () => 0.5, 0, esp).toques;   // demasiado grande: el voraz como cota
+    if (r === null) return PP_COHETES.conCohetes(n, mask, need, esp, ppOptimoGrande(n, mask, need, i => ppEfecto(n, mask, esp, i), [ppVoraz(n, mask, need, () => 0.5, 0, esp).toques]).toques);   // demasiado grande: ramificación y poda (js/comun/mundos/regiones/optimo-grande.js)
   }
   return [];
 }
 // cómo juega quien juega normal: toca donde más revienta (a veces se despista y toca otra que también revienta algo)
 function ppVoraz(n, mask, need, azar, despiste = 0, esp = null) {
-  const falta = need.slice(), toques = [], N = n * n;
+  const falta = need.slice(), toques = [], N = n * n, cam = PP_CAMALEON.hay(esp);
+  if (cam) esp = esp.slice();   // las camaleonas cambian de cara con cada toque: se juega sobre una copia
   const E = Array.from({ length: N }, (_, t) => (mask[t] ? ppEfecto(n, mask, esp, t) : []));   // lo que revienta cada toque, una vez (tarea #196: el generador simula 200 partidas)
   for (let g = 0; g < 200; g++) {
     let mejor = 0, cands = [];
@@ -2013,6 +2436,7 @@ function ppVoraz(n, mask, need, azar, despiste = 0, esp = null) {
     const t = lista[Math.floor(azar() * lista.length)];
     PP_COHETES.aplica(n, mask, esp, falta, E[t]);   // con los cohetes, que levantan su fila (js/comun/dibujo/cohetes.js): quien juega normal no los ve venir
     toques.push(t);
+    if (cam) PP_CAMALEON.tras(n, mask, esp, E);
   }
   return { toques };
 }
@@ -2020,7 +2444,8 @@ function ppVoraz(n, mask, need, azar, despiste = 0, esp = null) {
 // mejor el siguiente (empates, al azar); nunca se despista. Con ella se ponen los toques desde el mundo 2: una persona juega así.
 // Ve los cohetes: un toque vale lo que revienta menos lo que levanta (PP_COHETES.valor, js/comun/dibujo/cohetes.js)
 function ppVorazLista(n, mask, need, azar, esp = null) {
-  const falta = need.slice(), toques = [], N = n * n;
+  const falta = need.slice(), toques = [], N = n * n, cam = PP_CAMALEON.hay(esp);
+  if (cam) esp = esp.slice();   // como ppVoraz: las camaleonas cambian de cara con cada toque
   const E = Array.from({ length: N }, (_, t) => (mask[t] ? ppEfecto(n, mask, esp, t) : []));
   const vale = (ef, f) => (ef.some(j => f[j] > 0) ? PP_COHETES.valor(n, mask, esp, f, ef) : -Infinity);
   for (let g = 0; g < 200; g++) {
@@ -2036,6 +2461,7 @@ function ppVorazLista(n, mask, need, azar, esp = null) {
     const t = cands[Math.floor(azar() * cands.length)];
     PP_COHETES.aplica(n, mask, esp, falta, E[t]);
     toques.push(t);
+    if (cam) PP_CAMALEON.tras(n, mask, esp, E);
   }
   return { toques };
 }
@@ -2056,7 +2482,7 @@ const PP_CACHE_NIVEL = {};
 function ppConstruye(g, intento, dif = false, forzada = null, conEquipo = false) {   // `forzada`: una forma concreta (ver ppNivel); `conEquipo`: mide con equipo y racha (nueva dificultad)
   const [m, l] = ppMundoDe(g), M = PP_MUNDOS[m], az = ppAzar(1000 * (m + 1) + l * 37 + 11 + intento * 7919 + (dif ? 500009 : 0));
   // el tamaño crece a lo largo del mundo, de M.lado[0] a M.lado[1] (en difícil, el grande casi desde el principio)
-  const [l0, l1] = M.lado, lado = dif ? (l <= 6 ? Math.max(4, l1 - 1) : l1) : Math.min(l1, l0 + Math.floor((l - 1) * (l1 - l0 + 1) / (M.niveles * 0.75)));
+  const lado = ppLadoDe(M, l, dif);   // (js/comun/mundos/regiones/elecciones.js)
   let mask;
   if (forzada && forzada.length === lado) mask = forzada;
   else if (dif) { const f = ppEsJefe(g) ? [PP_FORMAS[lado][lado === 5 ? (m === 0 ? 3 : 5) : 5]] : PP_FORMAS[lado]; mask = f[Math.floor(az() * f.length)]; }   // jefe difícil: estrella o marco
@@ -2075,10 +2501,10 @@ function ppConstruye(g, intento, dif = false, forzada = null, conEquipo = false)
   if (l === 1 && !dif && M.nueva) pon(M.nueva, 2);
   else if (l === 1 && !dif && m === 1) pon('doble', 2);
   else for (const [tipo, [d0, d1]] of Object.entries(M.esp)) pon(tipo, Math.round(total * (d0 + extra + (d1 - d0) * (l / M.niveles))));
-  ppAplicaTruco(ppTrucoDeMundo(m), { n, mk, need, esp, mr: ppMundoEnRegion(m), l, niveles: M.niveles, az });   // el truco de la región (js/comun/mundos/regiones/trucos.js; los sin programar no hacen nada)
+  ppAplicaTruco(ppTrucoDeMundo(m), { n, mk, need, esp, mr: ppMundoEnRegion(m), l, niveles: M.niveles, az, aspas: M.aspas });   // el truco de la región (js/comun/mundos/regiones/trucos.js; los sin programar no hacen nada)
   const hayEsp = esp.some(v => v);
   const espArg = hayEsp ? esp : null;
-  const opt = ppOptimo(n, mk, need, 80000, espArg);
+  const opt = ppOptimo(n, mk, need, 80000, espArg, m >= PP_MUNDOS_POR_REGION);   // desde la región 2, óptimo exacto también en los tableros grandes
   // el límite: el que deja pasar a quien juega normal con la probabilidad más cercana a la curva (PP_CFG.generador.tiradas partidas
   // simuladas; tarea #196: antes 40 y el primero que llegaba a la curva, y regalaba niveles)…
   // Desde el mundo 2 mide la lista (ppQuienMide, tarea #353): sus partidas, `G.tiradasLista`. Con `conEquipo` (flag `nueva-dificultad`, js/comun/partida/dificultad.js)
@@ -2128,7 +2554,7 @@ function ppNivelNim(g, dif) {
   if (dif === 2) fallo = 0.02;   // pesadilla: el rival casi nunca se equivoca
   else if (dif) fallo = Math.max(0.02, fallo * 0.5);
   return { g, dif, mundo: m, l, lado: n, mask: mk, need, esp: null, opt: [], limite: 99, pasa: 1, amigos: 0, jefe, dificil: !jefe, tutorial: false,
-    nim: ppNimDe(jefe ? ppRivalJefe(m) : PP_RIVALES[m], fallo, regla, m, dif) };
+    nim: ppNimDe(jefe ? ppRivalJefe(m) : PP_RIVALES[m % PP_MUNDOS_POR_REGION], fallo, regla, m, dif) };
 }
 // lo del duelo: el rival y su `fallo`; con los duelos nuevos, además su regla y cuántas jugadas ve (`vista`)
 function ppNimDe(rival, fallo, regla, m, dif) {
@@ -2187,7 +2613,7 @@ function ppHuellasAntes(g, dif) {
 // va probando una a una las formas del mundo, las de siempre y las de reserva (PP_FORMAS_EXTRA) hasta dar con una nueva.
 function ppNivelNuevo(g, dif, vistas, conEquipo) {
   const [m] = ppMundoDe(g), lado = ppConstruye(g, 0, dif, null, conEquipo).lado;
-  const formas = [...(ppFormasMundo(m, lado) || []), ...PP_FORMAS[lado], ...(PP_FORMAS_EXTRA[lado] || [])];
+  const formas = ppFormasNuevo(m, lado);
   for (let k = 0; k < formas.length; k++) { const d = ppConstruye(g, k, dif, formas[k], conEquipo); if (!vistas.has(ppHuella(d))) return d; }
   return null;
 }
@@ -2198,6 +2624,8 @@ function ppNivel(g, dif = false) {
   if (PP_CACHE_NIVEL[clave]) return PP_CACHE_NIVEL[clave];
   if (ppEsNim(g)) return (PP_CACHE_NIVEL[clave] = ppNivelNim(g, dif));
   if (dif === 2) return (PP_CACHE_NIVEL[clave] = ppNivelPesadilla(g));
+  const el = ppEleccion(g, dif, conEquipo);   // región 2: la elección ya guardada (regiones/elecciones.js): solo se construye ese candidato
+  if (el) return (PP_CACHE_NIVEL[clave] = ppNivelElegido(g, dif, conEquipo, el));
   const obj = ppObjetivo(g, dif), intentos = obj >= 1 ? 1 : 6, vistas = ppHuellasAntes(g, dif);
   let mejor = null, repetido = null;
   for (let k = 0; k < intentos; k++) {
@@ -2470,7 +2898,7 @@ function ppAtrapado(d, fx, libres) {
 // el tablero de un nivel `d` (de ppNivel). `fx.equipo`: los amigos que ya tienes (no salen atrapados); `fx.atrapables`, si llega, manda.
 function ppNuevoTablero(d, fx) {
   const n = d.lado;
-  const T = { d, tipo: d.jefe ? 'jefe' : 'sala', n, mask: d.mask, esp: d.esp || null, nim: null, lo: !!d.lo, up: Uint8Array.from(d.need), sol: new Set(d.opt), slimes: {}, trampas: new Set(),
+  const T = { d, tipo: d.jefe ? 'jefe' : 'sala', n, mask: d.mask, esp: PP_CAMALEON.copia(d.esp || null), nim: null, lo: !!d.lo, up: Uint8Array.from(d.need), sol: new Set(d.opt), slimes: {}, trampas: new Set(),
     toques: 0, pops: 0, pista: null, combo: 0, gratis: 0, mano: false, hecho: false, minimo: d.opt.length, limite: d.limite };
   // el amigo atrapado vive en una burbuja levantada (se ve dentro); siempre el mismo sitio para el mismo nivel
   if (d.amigos) {
@@ -2490,7 +2918,7 @@ function ppResuelto(T) { for (let i = 0; i < T.up.length; i++) if (T.up[i]) retu
 // 2 con uno, 1 con más
 function ppEstrellas(T) { if (T.nim && T.nim.barra) return PP_DUELO_ESTRELLAS.estrellas(T.nim.barra); if (T.nim) return 3 - Math.min(2, T.nim.errores); return PP_HAB.estrellas(T.toques, T.minimo, T.limite, T.iman || 0); }
 // con cohetes el orden importa (js/comun/dibujo/cohetes.js): la pista es el primer toque de la solución, el que no levanta nada; sin ellos, uno al azar
-const ppSolEnOrden = T => PP_COHETES.hay(T.esp);
+const ppSolEnOrden = T => PP_COHETES.hay(T.esp) || PP_CAMALEON.hay(T.esp);   // (y con las aspas camaleón, que cambian de cara con cada toque: regiones/camaleon.js)
 function ppPista(T) { const s = [...T.sol]; T.pista = s.length ? s[ppSolEnOrden(T) ? 0 : Math.floor(Math.random() * s.length)] : null; }
 // un toque. `slime` = lo da un amigo (no cuenta ni rompe el combo). Devuelve qué ha pasado para partida.js:
 // pops (las que han reventado), grietas (las dobles que pasan a normales), subes (las que levanta un cohete), si está resuelto y si se
@@ -2501,7 +2929,7 @@ function ppToca(T, i, slime = false) {
   // los toques gratis de un compañero (`slime`) apagan los cohetes: revientan sin levantar su fila (Hada, tarea 349; js/comun/dibujo/cohetes.js)
   const { pops, grietas, subes } = PP_COHETES.aplica(T.n, T.mask, T.esp, T.up, ppVecinas(T, i), slime);
   let libre = slime;
-  if (!slime) { if (T.gratis > 0) { T.gratis--; libre = true; } else T.toques++; }
+  if (!slime) { PP_CAMALEON.tras(T.n, T.mask, T.esp, null); if (T.gratis > 0) { T.gratis--; libre = true; } else T.toques++; }   // cada toque del jugador da la vuelta a las aspas camaleón
   T.pops += pops.length;
   const golpes = pops.length + grietas.length;
   if (!slime) T.combo = golpes >= 3 ? T.combo + 1 : 0;

@@ -1,8 +1,8 @@
 {
- "build": 1694,
- "hash": "3386ee2",
- "fecha": "2026-12-04T07:49:00Z",
- "mensaje": "Pop 0.6.17: nota de versión por el reparto de su código en carpetas",
+ "build": 1695,
+ "hash": "f11a4a9",
+ "fecha": "2026-12-04T09:26:04Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-lwgt6a",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

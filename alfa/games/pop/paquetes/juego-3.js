@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-3.js (construir, ADR 276): 80 archivos; la tabla de líneas va en games/pop/paquetes/juego-3.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-3.js (construir, ADR 276): 85 archivos; la tabla de líneas va en games/pop/paquetes/juego-3.js.lineas.json
 // Fans of Pop · PARTIDA: el camino por los MUNDOS (js/comun/mundos/niveles.js), nivel a nivel, y el MODO DIFÍCIL de cada mundo ya ganado.
 // Los amigos (slimes) y lo que hacen (saltos al tablero, combos, premios), las estrellas de cada nivel, el paso de un mundo al
 // siguiente y el guardado del camino para seguir otro día. Los corazones, las monedas y los cofres están en js/comun/tienda/monedero.js.
@@ -67,6 +67,7 @@ function ppEntraEn(d, titulo) {
   // en PESADILLA los amigos descansan (Daniel, 31-10-2026: «con los ayudantes es muy fácil»): ni pista de Lola, ni saltos, ni toques extra
   const T = PP_P.T = ppNuevoTablero(d, d.lo ? { pista: 0, equipo: ppEquipoNivel(d) } : ppFx(d));
   T.titulo = titulo;
+  PP_ZOOM.empieza(T);   // 8x8 o más: el tablero entero y el zoom con los dedos (js/comun/zoom/zoom-tablero.js)
   ppEscEntra(T, d);   // a veces una burbuja brilla y trae un compañero escondido (js/comun/coleccion/escondidos-juego.js)
   if (d.nim) ppNimEmpieza(T);   // nivel difícil o jefe: duelo por turnos contra el rival del mundo (js/comun/nim/nimnivel.js)
   else ppMargenAlEmpezar(T, d);
@@ -220,7 +221,7 @@ function ppTrasToque(T, i, r) {
 function ppSaltaSlime(id, k, golpes) {
   const T = PP_P.T, pref = ppFxDe(id).prefiere;
   // Copito y Medusita van antes a las de hielo o a las conchas que sigan arriba; los demás, a burbujas de la solución
-  const suyas = pref && T.esp ? [...T.up.keys()].filter(i => T.up[i] && T.esp[i] === pref) : [];
+  const suyas = pref && T.esp ? [...T.up.keys()].filter(i => T.up[i] && ppEsSuya(T.esp[i], pref)) : [];
   // con cohetes, los de la solución en su orden (el primero no levanta nada; js/comun/dibujo/cohetes.js); si no, al azar
   const objetivos = (suyas.length ? suyas.sort(() => Math.random() - 0.5) : ppSolEnOrden(T) ? [...T.sol] : [...T.sol].sort(() => Math.random() - 0.5)).slice(0, golpes);
   if (!objetivos.length) return;
@@ -2236,6 +2237,233 @@ function ppPintaCaraVariada(c, cx, cy, r, nombre, abre, t, i = 0, tinta = PP_CAR
 }
 
 ;
+// Fans of Pop · la CÁMARA de un tablero con zoom (dominio puro; sacada de la de la raid, tarea 448, para que también la use el tablero normal
+// de los mundos grandes, tarea 152 nodo A15): las cuentas para mirar un tablero de burbujas por una ventana con zoom y arrastre.
+// · cámara = { x, y, z }: (x, y) es el punto del tablero (en burbujas, con decimales) que queda en el centro de la ventana; z = píxeles por burbuja.
+// · vista  = { x, y, w, h }: la ventana en píxeles de diseño. · zona = { x, y, lado }: el trozo del tablero que se puede mirar.
+// Nada se cambia en el sitio: cada función devuelve una cámara nueva. Sin reloj, azar, DOM ni PP_CFG.
+'use strict';
+const PP_CAMARA = (() => {
+  const entre = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  // el zoom más lejano: la zona entera cabe a lo ancho y a lo alto
+  const zMin = (vista, zona) => Math.min(vista.w, vista.h) / zona.lado;
+  // centra un eje: si la ventana ve más que la zona, al centro de la zona; si no, sin salirse
+  function eje(c, medio, desde, lado) {
+    if (medio * 2 >= lado) return desde + lado / 2;
+    return entre(c, desde + medio, desde + lado - medio);
+  }
+  // deja la cámara dentro de lo permitido: zoom entre el más lejano y zMax, y sin enseñar nada de fuera de la zona si se puede evitar
+  function limita(cam, vista, zona, zMax) {
+    const z = entre(cam.z, zMin(vista, zona), Math.max(zMax, zMin(vista, zona)));
+    return Object.freeze({
+      x: eje(cam.x, vista.w / z / 2, zona.x, zona.lado),
+      y: eje(cam.y, vista.h / z / 2, zona.y, zona.lado),
+      z,
+    });
+  }
+  // la cámara que enseña la zona entera
+  const entera = (vista, zona) => Object.freeze({ x: zona.x + zona.lado / 2, y: zona.y + zona.lado / 2, z: zMin(vista, zona) });
+  // arrastrar: el dedo se mueve (dx, dy) píxeles y el tablero le sigue
+  const mueve = (cam, dx, dy) => Object.freeze({ x: cam.x - dx / cam.z, y: cam.y - dy / cam.z, z: cam.z });
+  // del píxel (px, py) de la pantalla al punto del tablero (con decimales)
+  function aTablero(cam, vista, px, py) {
+    return [cam.x + (px - vista.x - vista.w / 2) / cam.z, cam.y + (py - vista.y - vista.h / 2) / cam.z];
+  }
+  // del punto del tablero al píxel de la pantalla
+  function aPantalla(cam, vista, bx, by) {
+    return [vista.x + vista.w / 2 + (bx - cam.x) * cam.z, vista.y + vista.h / 2 + (by - cam.y) * cam.z];
+  }
+  // la burbuja que hay bajo el píxel: [x, y] enteros, o null si cae fuera de la zona o de la ventana
+  function celdaEn(cam, vista, zona, px, py) {
+    if (px < vista.x || py < vista.y || px >= vista.x + vista.w || py >= vista.y + vista.h) return null;
+    const [bx, by] = aTablero(cam, vista, px, py);
+    const x = Math.floor(bx), y = Math.floor(by);
+    if (x < zona.x || y < zona.y || x >= zona.x + zona.lado || y >= zona.y + zona.lado) return null;
+    return [x, y];
+  }
+  // cambia el zoom a `z` dejando quieto el punto del tablero que hay bajo el píxel (px, py): acercar donde se toca o se pellizca
+  function zoomEn(cam, vista, px, py, z) {
+    const [bx, by] = aTablero(cam, vista, px, py);
+    return Object.freeze({ x: bx - (px - vista.x - vista.w / 2) / z, y: by - (py - vista.y - vista.h / 2) / z, z });
+  }
+  // las burbujas a la vista, recortadas a la zona: { x0, y0, x1, y1 } con x1 e y1 sin incluir
+  function visibles(cam, vista, zona) {
+    const mw = vista.w / cam.z / 2, mh = vista.h / cam.z / 2;
+    return Object.freeze({
+      x0: entre(Math.floor(cam.x - mw), zona.x, zona.x + zona.lado),
+      y0: entre(Math.floor(cam.y - mh), zona.y, zona.y + zona.lado),
+      x1: entre(Math.ceil(cam.x + mw), zona.x, zona.x + zona.lado),
+      y1: entre(Math.ceil(cam.y + mh), zona.y, zona.y + zona.lado),
+    });
+  }
+  // un paso de una cámara a otra (k de 0 a 1), para los acercamientos animados
+  const mezcla = (a, b, k) => Object.freeze({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z * Math.pow(b.z / a.z, k) });
+
+  return Object.freeze({ zMin, limita, entera, mueve, aTablero, aPantalla, celdaEn, zoomEn, visibles, mezcla });
+})();
+if (typeof module !== 'undefined') module.exports = PP_CAMARA;
+
+;
+// Fans of Pop · los GESTOS sobre un tablero con zoom (aplicación; nacieron en la raid, tarea 448, y los comparte el tablero normal de los mundos grandes, tarea 152): convierte los dedos sobre el tablero en tres cosas: TOCAR (un dedo que baja y
+// sube sin moverse apenas y pronto), ARRASTRAR (un dedo que se mueve) y PELLIZCAR (dos dedos que se juntan o se separan; el tablero sigue además
+// al punto medio). Sin DOM ni reloj: la pantalla le pasa cada dedo con su número, su sitio en píxeles de diseño y la hora en ms.
+// · crea({ alTocar(x, y), alArrastrar(dx, dy), alPellizcar(x, y, factor) }, { holgura, toqueMs }) → { abajo(id, x, y, t), mueve(id, x, y),
+//   arriba(id, t), suelta(), dedos() }.
+'use strict';
+const PP_GESTOS = (() => {
+  function crea({ alTocar, alArrastrar, alPellizcar }, { holgura = 12, toqueMs = 450 } = {}) {
+    const dedos = new Map();   // id → { x, y }
+    let gesto = null;          // el toque en curso: { id, x0, y0, t0, movido }
+    const separa = () => { const [a, b] = [...dedos.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; };
+    let antes = null;          // con dos dedos: la separación y el punto medio de la última vez
+
+    function abajo(id, x, y, t) {
+      dedos.set(id, { x, y });
+      if (dedos.size === 1) gesto = { id, x0: x, y0: y, t0: t, movido: false };
+      else { if (gesto) gesto.movido = true; antes = dedos.size === 2 ? separa() : null; }   // con el segundo dedo ya no es un toque
+    }
+    function unDedo(d, x, y) {
+      const dx = x - d.x, dy = y - d.y;
+      if (gesto && !gesto.movido && Math.hypot(x - gesto.x0, y - gesto.y0) > holgura) gesto.movido = true;
+      if (!gesto || gesto.movido) alArrastrar(dx, dy);   // sin gesto: el dedo que queda tras un pellizco sigue arrastrando
+      return !gesto || gesto.movido;   // mientras no se ha movido de verdad, el dedo no «gasta» su sitio (el arrastre empieza suave)
+    }
+    function dosDedos() {
+      const ahora = separa();
+      if (antes && antes.d > 0 && ahora.d > 0) { alArrastrar(ahora.mx - antes.mx, ahora.my - antes.my); alPellizcar(ahora.mx, ahora.my, ahora.d / antes.d); }
+      antes = ahora;
+    }
+    function mueve(id, x, y) {
+      const d = dedos.get(id);
+      if (!d) return;
+      if (dedos.size === 1) { if (unDedo(d, x, y)) { d.x = x; d.y = y; } return; }
+      d.x = x; d.y = y;
+      if (dedos.size === 2) dosDedos();
+    }
+    function arriba(id, t) {
+      const estaba = dedos.delete(id);
+      antes = null;
+      if (!estaba || !gesto || gesto.id !== id) { if (!dedos.size) gesto = null; return; }
+      const g = gesto;
+      gesto = null;
+      if (!g.movido && t - g.t0 <= toqueMs) alTocar(g.x0, g.y0);
+    }
+    function suelta() { dedos.clear(); gesto = null; antes = null; }
+    return Object.freeze({ abajo, mueve, arriba, suelta, dedos: () => dedos.size });
+  }
+  return Object.freeze({ crea });
+})();
+if (typeof module !== 'undefined') module.exports = PP_GESTOS;
+
+;
+// Fans of Pop · el ZOOM del tablero normal, sus reglas (dominio puro; tarea 152, nodo A15, boceto aprobado por Pepins el 03-12-2026:
+// https://claude.ai/artifact/AKSZxnp1SShFrMV2x6MVLm). Los tableros de 8x8 o más (región 2) se miran por la ventana de siempre con zoom:
+// al empezar se ven enteros, dos dedos acercan, uno arrastrando se mueve y un toque sin arrastrar hace pop. De cerca, cada burbuja
+// mide como mucho CELDA_CERCA píxeles de pantalla. Las cuentas de la cámara son las de PP_CAMARA (js/comun/zoom/camara.js).
+// · base = la geometría del tablero sin zoom ({ n, x, y, lado, celda }, ppGeomBase de js/comun/dibujo/pintar.js).
+// Sin reloj, azar, DOM, PP_CFG ni estado: cada función devuelve algo nuevo.
+'use strict';
+const PP_ZOOM_REGLAS = (() => {
+  const CAM = typeof module !== 'undefined' ? require('./camara.js') : PP_CAMARA;
+  const LADO_MIN = 8;          // desde 8x8 hay zoom; los de 7x7 o menos se ven siempre enteros
+  const CELDA_CERCA = 64;      // de cerca, la burbuja mide unos 64 píxeles de pantalla, como en el boceto
+  const MINI = 84, MARGEN = 10;   // el cuadrito que dice qué parte se ve: abajo a la derecha de la ventana
+  const BORDE = 34;            // lo que asoma la bandeja alrededor de las burbujas (ppPintaTablero la pinta 34 más ancha)
+
+  const usa = n => n >= LADO_MIN;
+  const vista = base => ({ x: base.x, y: base.y, w: base.lado, h: base.lado });
+  const zona = n => ({ x: 0, y: 0, lado: n });
+  // el zoom más cercano, en píxeles de diseño por burbuja (escala = píxeles de pantalla por píxel de diseño); nunca menos que «entero»
+  const zMax = (base, escala) => Math.max(base.celda, CELDA_CERCA / Math.max(escala, 0.01));
+  const inicial = base => CAM.entera(vista(base), zona(base.n));
+  const limita = (base, cam, escala) => CAM.limita(cam, vista(base), zona(base.n), zMax(base, escala));
+  const arrastra = (base, cam, dx, dy, escala) => limita(base, CAM.mueve(cam, dx, dy), escala);
+  const pellizca = (base, cam, px, py, factor, escala) => limita(base, CAM.zoomEn(cam, vista(base), px, py, cam.z * factor), escala);
+  // la geometría con zoom: la misma forma que la base, con su esquina y su celda movidas
+  function geom(base, cam) {
+    const [x, y] = CAM.aPantalla(cam, vista(base), 0, 0);
+    return { n: base.n, x, y, lado: base.n * cam.z, celda: cam.z };
+  }
+  const acercado = (base, cam) => cam.z > base.celda * 1.01;
+  // lo que se recorta al pintar: la ventana y lo que asoma la bandeja
+  const recorte = base => ({ x: base.x - BORDE, y: base.y - BORDE, w: base.lado + BORDE * 2, h: base.lado + BORDE * 2 });
+  // el cuadrito y, dentro, el marco de lo que se ve (en píxeles de diseño)
+  const mini = base => ({ x: base.x + base.lado - MINI - MARGEN, y: base.y + base.lado - MINI - MARGEN, lado: MINI });
+  function marco(base, cam) {
+    const m = mini(base), k = MINI / base.n, v = vista(base), n = base.n, cl = t => Math.min(n, Math.max(0, t));
+    const [x0, y0] = CAM.aTablero(cam, v, v.x, v.y), [x1, y1] = CAM.aTablero(cam, v, v.x + v.w, v.y + v.h);
+    return { x: m.x + cl(x0) * k, y: m.y + cl(y0) * k, w: (cl(x1) - cl(x0)) * k, h: (cl(y1) - cl(y0)) * k };
+  }
+  const enMini = (base, px, py) => { const m = mini(base); return px >= m.x && py >= m.y && px < m.x + m.lado && py < m.y + m.lado; };
+
+  return Object.freeze({ LADO_MIN, CELDA_CERCA, usa, zMax, inicial, limita, arrastra, pellizca, geom, acercado, recorte, mini, marco, enMini });
+})();
+if (typeof module !== 'undefined') module.exports = PP_ZOOM_REGLAS;
+
+;
+// Fans of Pop · el ZOOM del tablero normal en la partida (adaptador; tarea 152, nodo A15): guarda la cámara del nivel en juego, le pasa los
+// dedos a PP_GESTOS (tocar, arrastrar, pellizcar) y da la geometría con zoom a ppGeom (js/comun/dibujo/pintar.js), así todo lo que se pinta
+// sobre el tablero (burbujas, efectos, ataques) sigue al zoom sin saberlo. Las reglas, en js/comun/zoom/zoom-reglas.js.
+// Solo en la sala, con tableros de 8x8 o más y fuera de los duelos del nivel; en lo demás, ppGeom sigue igual que siempre.
+'use strict';
+const PP_ZOOM = (() => {
+  const R = PP_ZOOM_REGLAS;
+  const est = { T: null, cam: null, gestos: null };
+  const escala = () => PP_V.sc || 1;
+
+  // ¿hay zoom en el tablero de n x n que se está pintando o tocando?
+  const activo = n => !!(est.T && est.cam && PP_PANT.actual === 'sala' && PP_P && PP_P.T === est.T && est.T.n === n && !est.T.nim);
+  // al empezar un nivel (ppEntraEn, js/comun/partida/partida.js): el tablero entero a la vista
+  function empieza(T) {
+    est.T = R.usa(T.n) && !T.nim ? T : null;
+    est.cam = est.T ? R.inicial(ppGeomBase(T.n)) : null;
+    if (est.gestos) est.gestos.suelta();
+  }
+  const geom = base => (activo(base.n) ? R.geom(base, est.cam) : base);
+  // al pintar el tablero con zoom, lo que se sale de su ventana no se ve
+  function recorta(c, n) {
+    if (!activo(n)) return;
+    const r = R.recorte(ppGeomBase(n));
+    c.beginPath(); c.rect(r.x, r.y, r.w, r.h); c.clip();
+  }
+  const base = () => ppGeomBase(est.T.n);
+  function toca(x, y) {
+    const b0 = base();
+    if (x < b0.x || y < b0.y || x >= b0.x + b0.lado || y >= b0.y + b0.lado) return;   // fuera de la ventana no hay burbujas a la vista
+    if (R.acercado(base(), est.cam) && R.enMini(base(), x, y)) { est.cam = R.inicial(base()); return; }   // el cuadrito: «ver todo»
+    const i = ppCeldaEn(ppGeom(est.T.n), x, y);
+    if (i >= 0) ppToque(i);
+  }
+  const arrastra = (dx, dy) => { est.cam = R.arrastra(base(), est.cam, dx, dy, escala()); };
+  const pellizca = (x, y, f) => { est.cam = R.pellizca(base(), est.cam, x, y, f, escala()); };
+  const gestos = () => est.gestos || (est.gestos = PP_GESTOS.crea({ alTocar: toca, alArrastrar: arrastra, alPellizcar: pellizca }));
+  // los dedos (desde js/principal.js): devuelven true si el zoom se queda con el gesto
+  function abajo(id, x, y, t) { if (!PP_P || !PP_P.T || !activo(PP_P.T.n)) return false; gestos().abajo(id, x, y, t); return true; }
+  function mueve(id, x, y) { if (!est.gestos || !est.gestos.dedos()) return false; est.gestos.mueve(id, x, y); return true; }
+  function arriba(id, t) { if (!est.gestos || !est.gestos.dedos()) return false; est.gestos.arriba(id, t); return true; }
+  const cancela = () => { if (est.gestos) est.gestos.suelta(); };
+  // la rueda (o el pellizco del panel táctil): sobre la ventana del tablero, y más zoom cuanto más gira
+  function rueda(x, y, deltaY) {
+    if (!PP_P || !PP_P.T || !activo(PP_P.T.n) || !deltaY) return false;
+    const b0 = base();
+    if (x < b0.x || y < b0.y || x >= b0.x + b0.lado || y >= b0.y + b0.lado) return false;
+    pellizca(x, y, Math.exp(-Math.max(-100, Math.min(100, deltaY)) * 0.0014));
+    return true;
+  }
+  // de cerca, el cuadrito de abajo a la derecha: el tablero en pequeño y el marco amarillo de lo que se ve (tocarlo lo enseña entero)
+  function pintaMini(c) {
+    if (!PP_P || !PP_P.T || !activo(PP_P.T.n) || !R.acercado(base(), est.cam)) return;
+    const b = base(), m = R.mini(b), k = m.lado / b.n, T = est.T, f = R.marco(b, est.cam);
+    c.save(); c.fillStyle = 'rgba(40,20,50,0.45)'; c.beginPath(); c.roundRect(m.x - 4, m.y - 4, m.lado + 8, m.lado + 8, 10); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.85)';
+    for (let i = 0; i < T.up.length; i++) if (T.up[i] && (!T.mask || T.mask[i])) c.fillRect(m.x + (i % b.n) * k + 1, m.y + Math.floor(i / b.n) * k + 1, k - 2, k - 2);
+    c.strokeStyle = '#ffd400'; c.lineWidth = 3; c.strokeRect(f.x, f.y, f.w, f.h); c.restore();
+  }
+  return Object.freeze({ activo, empieza, geom, recorta, abajo, mueve, arriba, cancela, rueda, pintaMini });
+})();
+
+;
 // Fans of Pop · PINTAR: todo lo que va en el lienzo (540 de ancho, PP_V.H de alto). La bandeja de silicona y sus burbujas
 // (dibujos de Yoshi: img/tablero.png y img/b-<color>-arriba|abajo.png, que aquí se aplastan y estiran), los slimes dentro, el marcador de arriba (corazones, toques y equipo),
 // y la portada (el mapa está en js/comun/camino/mapa.js). Los dibujos de Yoshi se usan si están (sprites.js); si no, el repuesto pintado.
@@ -2247,7 +2475,9 @@ const PP_LETRA = 0.74;   // Fredoka es más ancha que la letra pixelada de antes
 // el lado del tablero en el lienzo (de 540 de ancho): el de siempre, y algo más grande con 7x7 (regiones nuevas) para que cada burbuja se toque cómoda
 // en el móvil: con 470, una celda de 67 mide 44 px o más en una pantalla de 360 px de ancho (tarea #152, nodo A6)
 const ppLadoTablero = n => (n >= 7 ? 470 : 440);
-function ppGeom(n) { const lado = ppLadoTablero(n), x = (540 - lado) / 2, y = Math.round(PP_V.H / 2 - lado / 2 - 40); return { n, x, y, lado, celda: lado / n }; }
+function ppGeomBase(n) { const lado = ppLadoTablero(n), x = (540 - lado) / 2, y = Math.round(PP_V.H / 2 - lado / 2 - 40); return { n, x, y, lado, celda: lado / n }; }
+// con zoom (tableros de 8x8 o más, js/comun/zoom/zoom-tablero.js) las burbujas se mueven y crecen dentro de la ventana de ppGeomBase
+const ppGeom = n => PP_ZOOM.geom(ppGeomBase(n));
 function ppCentro(g, i) { const x = i % g.n, y = (i - x) / g.n; return [g.x + (x + 0.5) * g.celda, g.y + (y + 0.5) * g.celda]; }
 function ppCeldaEn(g, lx, ly) { if (lx < g.x || ly < g.y || lx >= g.x + g.lado || ly >= g.y + g.lado) return -1; return Math.floor((ly - g.y) / g.celda) * g.n + Math.floor((lx - g.x) / g.celda); }
 // los colores de las filas (paleta «Chuche», Pepins 20-11-2026, tarea #260: propia de Fans Of, sin lila): una fila de cada color
@@ -2276,7 +2506,7 @@ function ppTitulo(c, s, x, y, tam) { c.save(); ppTexto(c, s, x + 4, y + 6, tam, 
 /* ---------- fondo ---------- */
 // `noche`: el modo difícil (el mismo fondo, oscurecido: ppNoche en mapa.js)
 function ppPintaFondo(c, k, t, noche = false) {
-  PP_YOSHI.pide();
+  PP_YOSHI.pide(k);   // y, si es de la región 2, sus dibujos
   const pesImg = noche === 2 && PP_IMG[k + '-pesadilla'];   // la Pesadilla pintada por Yoshi (js/comun/dibujo/yoshi-nuevo.js)
   const im = pesImg || PP_IMG[k];
   if (im) { c.imageSmoothingEnabled = PP_LISO; c.drawImage(im, 0, 0, 540, PP_V.H); }
@@ -2288,7 +2518,7 @@ function ppPintaFondo(c, k, t, noche = false) {
   // lo que flota por el fondo: unicornios, arcoíris, capibaras, animalitos y chuches (Yoshi) subiendo despacio y balanceándose,
   // y burbujitas entre medias. Cada uno con su velocidad, tamaño y vaivén; todo sale de t, sin estado.
   if (!PP_AHORRO.flotantes()) return;   // «Ahorro de batería»: el fondo, solo con su dibujo (js/comun/partida/ahorro-juego.js)
-  const suyas = (PP_FLOTA_MUNDO[k] || PP_YOSHI.flotaPrueba(k)).filter(k2 => PP_IMG[k2]);   // las del mundo (js/comun/dibujo/sprites.js); si aún no hay, la mezcla
+  const suyas = (PP_FLOTA_MUNDO[k] || PP_YOSHI.flotasDe(k)).filter(k2 => PP_IMG[k2]);   // las del mundo (js/comun/dibujo/sprites.js); si aún no hay, la mezcla
   const hay = suyas.length >= 3 ? suyas : PP_FLOTANTES.filter(k2 => PP_IMG[k2]);
   for (let k2 = 0; k2 < 12; k2++) {
     const vel = 14 + (k2 * 7) % 17, alto = PP_V.H + 160, y = alto - 80 - ((t * vel + k2 * 211) % alto);
@@ -2372,7 +2602,7 @@ function ppSlimeRepuesto(c, id, cx, cy, r, t, alpha) {
 function ppPintaTablero(c, T, t) {
   const g = ppGeom(T.n), r = g.celda * 0.4, estilo = ppEstiloDeTablero(T);
   const ent = PP_FX.entrada, esc = 1 - Math.pow(ent, 2) * 0.6;
-  c.save(); c.translate(270, g.y + g.lado / 2); c.scale(esc, esc); c.translate(-270, -(g.y + g.lado / 2));
+  c.save(); PP_ZOOM.recorta(c, T.n); c.translate(270, g.y + g.lado / 2); c.scale(esc, esc); c.translate(-270, -(g.y + g.lado / 2));
   // la base: la bandeja de silicona de Yoshi (estirada al tamaño del tablero) o, si aún no está, una pastel con borde grueso
   const bandeja = ppBandejaParaTablero(estilo, ppBandejaActual().id);   // 'comprada', 'material' (la galleta de la Pastelería) o null
   const M = PP_MEDIDOR;   // el medidor por partes del panel DEV (js/comun/dibujo/medidor-partes.js): apagado, pinta todo y no mide
@@ -2462,6 +2692,7 @@ function ppPintaSala(c, t) {
   if (M.pinta('fondo')) ppPintaFondo(c, P.tipo === 'jefe' ? 'fondo-jefe' : T.d ? PP_MUNDOS[T.d.mundo].fondo : 'fondo-jardin', t, T.d ? T.d.dif || 0 : 0);
   M.marca('fondo'); c.save(); c.translate(0, ppFxBote()); ppPintaTablero(c, T, t); c.restore();   // el botecito de la bandeja al tocar (tarea #110)
   if (T.nim) ppPintaFilaNim(c, T, t);
+  PP_ZOOM.pintaMini(c);   // de cerca, qué parte del tablero se ve
   if (M.pinta('marcador')) ppPintaMarcador(c, t);
   M.marca('marcador');   // con la fila del duelo del nivel
   if (M.pinta('efectos')) ppPintaEfectos(c, t);
@@ -2715,7 +2946,7 @@ function ppSelloDespedido(c, x, y, ancho) {
 const ppEscalaEquipo = () => Math.min(1, 470 / ppHuecosNivel() / 110);
 function ppHuecoEquipo(k, n) { const y0 = ppEquipoY(n), nh = ppHuecosNivel(); return [270 + (k - (nh - 1) / 2) * 110 * ppEscalaEquipo(), y0 + 62]; }
 // la altura del rótulo «Tu equipo»: bajo el tablero o, si el nivel tiene ayudas, bajo ellas (tarea #269, css/ayudas.css)
-function ppEquipoY(n) { const g = ppGeom(n); return g.y + g.lado + (ppFilaBajoTablero(PP_P && PP_P.T) ? 160 : 60); }
+function ppEquipoY(n) { const g = ppGeomBase(n); return g.y + g.lado + (ppFilaBajoTablero(PP_P && PP_P.T) ? 160 : 60); }
 
 ;
 // Fans of Pop · LA BARRA DE CORAZONES, MONEDAS Y PERLAS, las reglas (dominio puro, tarea #373; Pepins eligió el boceto A el 25-11-2026,
@@ -3244,6 +3475,58 @@ function ppDcPintaTarjeta(c, y, f, t) {
 }
 
 ;
+// Fans of Pop · el DIBUJO DE REPUESTO de las piezas de aspa de la región 2 (tarea #152, nodo B2), por código, hasta que Yoshi dibuje las
+// suyas (i-aspa-grande, i-aspa-larga, i-camaleon: B7). Cada una se reconoce de un vistazo: el aspa de hielo lleva escarcha, la grande
+// lleva dos puntos por brazo, la larga cruza toda la burbuja con flechas y la camaleón enseña su cara de ahora: una equis verde (aspa) o
+// una cruz naranja (cruz) con su ojito. Lo llama ppEspecial (js/comun/dibujo/bandeja.js) con el tipo de burbuja `e` (PP_ESP, de 6 a 11).
+'use strict';
+// un trazo con borde oscuro y relleno claro desde el centro hasta cada punta `puntas` (pares [dx, dy] en unidades de r)
+function ppTrazoAspa(c, x, y, r, puntas, color, ancho) {
+  c.lineCap = 'round';
+  for (const [w, col] of [[r * (ancho + 0.14), '#4a2b2f'], [r * ancho, color]]) {
+    c.lineWidth = w; c.strokeStyle = col; c.beginPath();
+    for (const [dx, dy] of puntas) { c.moveTo(x, y); c.lineTo(x + dx * r, y + dy * r); }
+    c.stroke();
+  }
+}
+const ppPuntaDe = (k, s) => [[-k, -k], [k, -k], [-k, k], [k, k]].map(([a, b]) => [a * s, b * s]);
+function ppPunto(c, x, y, r, col) { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); }
+// el aspa grande: la equis más larga, con un punto a 1 casilla y otro a 2 de cada esquina
+function ppDibujaAspaGrande(c, x, y, r) {
+  ppTrazoAspa(c, x, y, r, ppPuntaDe(0.58, 1), '#ffffff', 0.18);
+  for (const [dx, dy] of ppPuntaDe(1, 1)) { ppPunto(c, x + dx * r * 0.28, y + dy * r * 0.28, r * 0.1, '#f7c531'); ppPunto(c, x + dx * r * 0.58, y + dy * r * 0.58, r * 0.12, '#ff6f91'); }
+}
+// el aspa larga: dos diagonales de borde a borde con una punta de flecha en cada extremo
+function ppDibujaAspaLarga(c, x, y, r) {
+  ppTrazoAspa(c, x, y, r, ppPuntaDe(0.66, 1), '#ffffff', 0.16);
+  for (const [dx, dy] of ppPuntaDe(1, 1)) {
+    const px = x + dx * r * 0.66, py = y + dy * r * 0.66;
+    ppPunto(c, px, py, r * 0.15, '#45a9f0');
+    ppPunto(c, x + dx * r * 0.36, y + dy * r * 0.36, r * 0.07, '#3fc79a');
+  }
+}
+// la escarcha del aspa de hielo (la del hielo de la Heladería, más suave) y encima su equis
+function ppDibujaAspaHielo(c, x, y, r) {
+  c.globalAlpha = 0.5; c.fillStyle = '#d8f4ff'; c.beginPath(); c.arc(x, y, r * 0.98, 0, Math.PI * 2); c.fill();
+  c.globalAlpha = 1; c.lineWidth = 4; c.strokeStyle = '#8fd8ff'; c.stroke();
+  ppDibujaAspa(c, x, y, r);
+}
+// la camaleona: su cara de ahora (equis verde si es aspa, cruz naranja si es cruz) y un ojito que mira al lado del que va a cambiar
+function ppDibujaCamaleon(c, x, y, r, esCruz) {
+  const puntas = esCruz ? [[-0.5, 0], [0.5, 0], [0, -0.5], [0, 0.5]] : ppPuntaDe(0.42, 1);
+  ppTrazoAspa(c, x, y, r, puntas, esCruz ? '#ff9f43' : '#3fc79a', 0.22);
+  ppPunto(c, x, y, r * 0.2, '#ffffff'); ppPunto(c, x + (esCruz ? -1 : 1) * r * 0.05, y, r * 0.09, '#1a1030');
+}
+// el que llama es ppEspecial: `e` el tipo de la burbuja (PP_ESP)
+function ppDibujaAspas(c, x, y, r, e) {
+  if (e === PP_ESP.aspaHielo) ppDibujaAspaHielo(c, x, y, r);
+  else if (e === PP_ESP.aspaGrande) ppDibujaAspaGrande(c, x, y, r);
+  else if (e === PP_ESP.aspaLarga) ppDibujaAspaLarga(c, x, y, r);
+  else if (e === PP_ESP.camaleon || e === PP_ESP.camaleonCruz) ppDibujaCamaleon(c, x, y, r, e === PP_ESP.camaleonCruz);
+  else ppDibujaAspa(c, x, y, r);
+}
+
+;
 // Fans of Pop · BANDEJA: la silicona de los tableros con forma (Daniel, 30-10-2026): en vez
 // de la bandeja cuadrada de Yoshi, el borde sigue la forma del tablero (concha, corazón, cucurucho…) y cada fila lleva su franja
 // de color pastel, como el juguete de verdad. Se dibuja por código una vez por tablero y se guarda en un lienzo aparte.
@@ -3389,7 +3672,7 @@ function ppEspecial(c, cx, cy, r, i, T, t) {
   else if (e === 3) ppIconoEsp(c, 'i-cohete', cx, y, r * 1.15, '#ff9ccf');     // cohete: su fila
   else if (e === 4) ppIconoEsp(c, 'i-burbujas', cx, y, r * 1.15, '#bfe9ff');   // burbujeante: un 3x3
   else if (e === 5) ppIconoEsp(c, 'i-petalo', cx, y, r * 1.15, '#ffc4e6');     // pétalo: su columna
-  else if (e === 6) ppDibujaAspa(c, cx, y, r);                                 // aspa (región 2): sus cuatro esquinas, dibujada por código
+  else if (e >= 6) ppDibujaAspas(c, cx, y, r, e);                              // aspas (región 2): dibujadas por código (js/comun/dibujo/aspas-dibujo.js)
   if (T.up[i] === 3) ppIconoEsp(c, 'i-cereza', cx, y - r * 0.55, r * 0.75, '#ff4a6a');
   c.restore();
 }
@@ -3477,7 +3760,7 @@ function ppBandejaAsientos(c, T, cs) {
 function ppCaminoSuelo(fondo) {
   const w = PP_YOSHI.camino(fondo);
   if (!w) return null;
-  PP_YOSHI.pide();
+  PP_YOSHI.pide(fondo);
   return PP_IMG['cm-' + w + '-suelo'] || null;
 }
 // la carretera con el suelo de Yoshi: un borde y el dibujo repetido, que baja con la cámara
@@ -3614,7 +3897,7 @@ function ppPintaMapa(c, t) {
   if (PP_MAPA.dif && !ppDifAbierto(PP_MAPA.m)) PP_MAPA.dif = 0;
   if (PP_MAPA.dif === 2 && !ppPesAbierta(PP_MAPA.m)) PP_MAPA.dif = 1;
   const m = PP_MAPA.m, dif = PP_MAPA.dif, M = PP_MUNDOS[m], inicio = ppInicioMundo(m), N = M.niveles, va = ppVaPor(m, dif);
-  const est = ppEstDe(dif), pes = dif === 2, fondo = PP_YOSHI.fondoMapa(M.fondo);   // el del mundo, o el de un mundo en pruebas (panel DEV)
+  const est = ppEstDe(dif), pes = dif === 2, fondo = M.fondo;
   if (PP_MAPA.cam === null) ({ cam: PP_MAPA.cam, obj: PP_MAPA.obj } = PP_FICHA_REGLA.camara(va, N));   // un nivel por debajo del tuyo (js/comun/mundos/ficha-nivel-reglas.js)
   PP_MAPA.cam += (PP_MAPA.obj - PP_MAPA.cam) * (PP_MAPA.toque ? 0.5 : 0.08);   // la cámara sube sola hasta el nivel que toca
   ppPintaFondo(c, fondo, t, dif);   // difícil, de noche; pesadilla, en rojo (ppPintaFondo)

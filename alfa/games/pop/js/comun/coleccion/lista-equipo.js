@@ -31,7 +31,7 @@ const PP_LISTA_EQUIPO = (() => {
     const N = d.lado * d.lado, ids = equipo.filter(id => PP_SLIMES[id]);
     const extra = d.tutorial ? 0 : Math.min(racha, PP_CFG.racha.max) + ids.reduce((a, id) => a + (fxDe(id).extra || 0), 0);
     return {
-      az, d, n: d.lado, mask: d.mask, esp: d.esp, ids, falta: d.need.slice(), toques: 0, gratis: 0, combo: 0, limite: d.limite + extra,
+      az, d, n: d.lado, mask: d.mask, esp: PP_CAMALEON.copia(d.esp), ids, falta: d.need.slice(), toques: 0, gratis: 0, combo: 0, limite: d.limite + extra,
       carga: PP_SALTOS.alEmpezar(), saltos: 0, lista: [],
       E: Array.from({ length: N }, (_, t) => (d.mask[t] ? ppEfecto(d.lado, d.mask, d.esp, t) : [])),
     };
@@ -76,7 +76,7 @@ const PP_LISTA_EQUIPO = (() => {
 
   // Las burbujas a las que salta: las de su tipo (`prefiere`) que sigan arriba, al azar, o las que elige la lista
   function destinos(S, fx) {
-    const suyas = fx.prefiere && S.esp ? baraja([...S.falta.keys()].filter(i => S.falta[i] > 0 && S.esp[i] === fx.prefiere), S.az) : [];
+    const suyas = fx.prefiere && S.esp ? baraja([...S.falta.keys()].filter(i => S.falta[i] > 0 && ppEsSuya(S.esp[i], fx.prefiere)), S.az) : [];
     return g => (g < suyas.length ? suyas[g] : eligeLista(S));
   }
 
@@ -96,6 +96,7 @@ const PP_LISTA_EQUIPO = (() => {
   // El toque de la jugadora: gasta un toque (o el gratis), sube o rompe el combo y activa lo del equipo
   function toca(S, t) {
     const res = aplica(S, t, false);
+    if (PP_CAMALEON.hay(S.esp)) PP_CAMALEON.tras(S.n, S.mask, S.esp, S.E);   // las aspas camaleón cambian de cara con cada toque tuyo
     if (S.gratis > 0) S.gratis--; else S.toques++;
     S.lista.push(t);
     const golpes = res.pops.length + res.grietas.length;

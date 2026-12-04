@@ -1,8 +1,8 @@
 {
- "build": 1708,
- "hash": "da7d686",
- "fecha": "2026-12-04T14:57:29Z",
- "mensaje": "Merge origin/main; el ADR del alta en Play pasa a ser el 293 (el 292 lo cogió otra rama)",
+ "build": 1709,
+ "hash": "fcdc840",
+ "fecha": "2026-12-04T15:52:43Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-hx21lh",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

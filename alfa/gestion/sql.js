@@ -113,7 +113,7 @@ const GESTION_SQL = (() => {
       + '<div class="accion"><button data-sql="refrescar">Refrescar</button></div></div>'
       + `<div class="aviso" id="sql-aviso" role="alert">${esc(aviso || '')}</div>` + motor(d.motor, ahora == null ? horaDe(d) : ahora) + vigilancia(d.vigilancia)
       + (C.length ? '<h3>El que toca</h3>' + C.map(enCola).join('') : '')
-      + deshacer(d) + (A.length ? '<h3>Últimos aplicados</h3><div class="caja"><table><thead><tr><th>Fichero</th><th>Cuándo</th><th>Tardó</th><th>Por dónde</th><th>Con qué permiso</th><th>Ensayo</th><th>Huella</th></tr></thead><tbody>' + A.map(aplicado).join('') + '</tbody></table></div>' : '');
+      + deshacer(d) + (A.length ? '<h3>Últimos aplicados</h3><div class="caja tabla-caja"><table class="sql-aplicados"><thead><tr><th>Fichero</th><th>Cuándo</th><th>Tardó</th><th>Por dónde</th><th>Con qué permiso</th><th>Ensayo</th><th>Huella</th></tr></thead><tbody>' + A.map(aplicado).join('') + '</tbody></table></div>' : '');
   }
   // un servidor sin el SQL 133 no tiene la función: se dice claro en vez de un error técnico
   const sinFuncion = e => /Could not find the function|PGRST202|does not exist/.test(String(e && e.message));

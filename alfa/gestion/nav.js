@@ -60,6 +60,8 @@ const GESTION_NAV = (() => {
     const volver = juego ? `<button type="button" class="nav-volver" data-volver>Todos los juegos</button><b class="nav-juego">${esc(nombreDe(juego))}</b>` : '';
     el('tabs').innerHTML = volver + L.map(s => pestana(s, id)).join('');
     el('tabs').hidden = !juego && L.length < 2;
+    const activa = el('tabs').querySelector('.activa'); if (activa && activa.scrollIntoView) activa.scrollIntoView({ block: 'nearest', inline: 'nearest' });   // la pestaña abierta, a la vista aunque la fila sea más ancha que el móvil
+    if (juego && !catalogo.length && !pedidoCatalogo) cargaCatalogo();   // una vez, el nombre bonito del juego («Pop», no «pop») al llegar por un enlace sin pasar por la lista
     const s = L.find(x => x.id === id); if (!s) return;
     el(s.pan).hidden = false; recuerda[a] = id; mostrada = id;
     if (s.cargar) s.cargar(juego, nombreDe(juego));
@@ -133,6 +135,7 @@ const GESTION_NAV = (() => {
     if (esta !== pedidoCatalogo) return;
     abiertas = cifras;
     if (grupo === 'juegos' && !juego) pintaJuegos();
+    const nom = el('tabs').querySelector('.nav-juego'); if (juego && nom) nom.textContent = nombreDe(juego);
   }
   // Las marcas de la lista, de nuevo cada vez que se enseña; solo cuenta la última petición y se repinta si la lista sigue a la vista
   async function refrescaMarcas() {
@@ -199,5 +202,5 @@ const GESTION_NAV = (() => {
     hist().escucha(vuelve);
   }
   const ponMarcador = f => { marcador = f; };
-  return { JUEGOS, seccion, etiqueta, ir, arranca, nombreDe, capa, enlaceCambia, marcador: ponMarcador, actual: () => juego || 'global' };
+  return { JUEGOS, seccion, etiqueta, ir, abreFiltrada, arranca, nombreDe, capa, enlaceCambia, marcador: ponMarcador, actual: () => juego || 'global' };
 })();

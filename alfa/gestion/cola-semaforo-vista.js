@@ -20,32 +20,34 @@ const COLA_SEMAFORO_VISTA = (() => {
 
   /** Las líneas de debajo: qué hacer y cuándo cambiará. */
   function prevision(s, ahora, h) {
-    if (s.estado === 'libre') return ['Lo que encargues ahora empieza ya.' + (s.retenidos ? ' Ojo: ' + esperan(s.retenidos) + ' en un carril de Yoshi apagado.' : '')];
+    if (s.estado === 'libre') return ['Lo que encargues ahora empieza ya.'];
     if (s.estado === 'ocupado') return [...ocupado(s, ahora, h), ...(s.pausa ? ['Y la generación de arte y sonido está en pausa.'] : [])];
     return apagado(s, h);
   }
   function ocupado(s, ahora, h) {
-    const ret = s.retenidos ? ['Además, ' + esperan(s.retenidos) + ' en un carril de Yoshi apagado.'] : [];
-    return [s.finSeg ? 'Se libera sobre las <b>' + h.hora(ahora + s.finSeg * 1000) + '</b> (quedan ~' + h.fmt(s.finSeg) + ': ' + trabajos(s.trabajos) + ')' : 'Tiene ' + trabajos(s.trabajos) + ' y no sé cuánto le queda.', ...ret];
+    return [s.finSeg ? 'Se libera sobre las <b>' + h.hora(ahora + s.finSeg * 1000) + '</b> (quedan ~' + h.fmt(s.finSeg) + ': ' + trabajos(s.trabajos) + ')' : 'Tiene ' + trabajos(s.trabajos) + ' y no sé cuánto le queda.'];
   }
   function apagado(s, h) {
     if (s.estado === 'sin-datos') return ['El token de GitHub necesita el permiso Administration en lectura para ver si está encendido (pestaña Configuración).'];
     const espera = s.trabajos ? 'Al encenderse tiene ' + (s.esperaSeg ? '~' + h.fmt(s.esperaSeg) + ' de trabajo esperando (' + trabajos(s.trabajos) + ').' : trabajos(s.trabajos) + ' esperando.') : 'No tiene nada esperando.';
-    if (s.estado === 'pausa') return ['La generación de arte y sonido está pausada: se reanuda con el botón Reanudar.', s.retenidos ? esperan(s.retenidos) + ' a que se reanude.' : 'No tiene nada esperando.'];
+    if (s.estado === 'pausa') return ['La generación de arte y sonido está pausada: se reanuda con el botón Reanudar.', s.trabajos ? esperan(s.trabajos) + ' a que se reanude.' : 'No tiene nada esperando.'];
     return [espera, s.suele === null ? 'No se sabe cuándo se encenderá.' : 'Suele encenderse sobre las <b>' + reloj(s.suele) + '</b>.'];
   }
 
-  /** El HTML del semáforo para el estado `s` de COLA_SEMAFORO.estado (null: nada). */
-  function html(s, ahora, h) {
+  const CUAL = { generar: 'El de generar recursos (arte, sonido, vídeo y 3D)', pruebas: 'El de pruebas (tests, humo e idiomas), sin el de generar recursos' };
+
+  /** El HTML del semáforo para el estado `s` de COLA_SEMAFORO.estado (null: nada) en el `modo` ('generar' o 'pruebas'). */
+  function html(s, ahora, h, modo) {
+    const m = modo === 'pruebas' ? 'pruebas' : 'generar';
     if (!s) return '';
     const luz = c => `<i class="${c}${s.color === c ? ' on' : ''}"></i>`;
     const lineas = [s.color ? desde(s, ahora, h) : '', ...prevision(s, ahora, h)].filter(Boolean);
     return `<section class="caja sm-caja" aria-label="Semáforo de Yoshi"><div class="sm-luces">${luz('rojo')}${luz('ambar')}${luz('verde')}</div>`
-      + `<div><div class="sm-tit">${TITULO[s.estado]}</div>${lineas.map(l => `<div class="sm-lin">${l}</div>`).join('')}</div></section>`;
+      + `<div><div class="sm-tit">${TITULO[s.estado]}</div><div class="sm-lin">${CUAL[m]}</div>${lineas.map(l => `<div class="sm-lin">${l}</div>`).join('')}</div></section>`;
   }
 
-  /** Atajo para cola.js: el semáforo de la foto `snap` con las filas `F` de calcular() y la `pausa` leída. */
-  const deFoto = (snap, F, pausa, ahora, h) => html(COLA_SEMAFORO.deFoto(snap, F, pausa), ahora, h);
+  /** Los dos semáforos (generar recursos y pruebas) de la foto `snap` con las filas `F` de calcular() y la `pausa` leída, uno al lado del otro. */
+  const deFoto = (snap, F, pausa, ahora, h) => `<div class="sm-dos">${['generar', 'pruebas'].map(m => html(COLA_SEMAFORO.deFoto(snap, F, pausa, m), ahora, h, m)).join('')}</div>`;
 
-  return { html, deFoto };
+  return { html, deFoto, reloj };
 })();

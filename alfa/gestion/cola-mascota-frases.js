@@ -1,0 +1,72 @@
+// Fans Of · /gestion: las FRASES del semáforo con ojos (tarea 540, una broma tipo el clip de Word). Qué dice según el color de Yoshi,
+// quién mira y las tareas suyas que llevan días paradas en el tablero. Solo cálculo: el azar llega de fuera (`azar()` de 0 a 1), sin reloj ni DOM.
+// {t}: cuánto lleva en ese color; {fin}: «hasta las HH:MM» (o «un rato más»); {suele}: a qué hora suele encenderse. Las del lore: web/lore/index.html.
+'use strict';
+const COLA_MASCOTA_FRASES = (() => {
+  const DIAS_PARADA = 5;   // una tarea suya en pendiente o en curso sin tocar desde hace más de estos días merece un recordatorio
+  const POR_COLOR = {
+    libre: [
+      'Yoshi está libre desde hace {t}. ¡Encarga algo antes de que IAhorro diga que lo hizo él!',
+      'La GPU se aburre. Hasta CrazyBunny trabaja más ahora mismo.',
+      'Verde desde hace {t}. En Microblizz a esto lo llaman «recursos infrautilizados».',
+      'Libre. Lola dice que es el mejor momento para encargar ese dibujo que tienes pendiente.',
+    ],
+    ocupado: [
+      'Ocupado {fin}. La GPU echa humo, pero sin crunch: Los Creadores descansan.',
+      'Pintando a toda máquina. Ni el CEO con sus diapositivas va tan rápido.',
+      'Ámbar: Yoshi está currando. Si le metes prisa, se lo cuento a Lola.',
+    ],
+    apagado: [
+      'Yoshi duerme desde hace {t}. {suele}',
+      'Apagado. Ni el CEO desde lo alto de su Torre puede encenderlo.',
+      'Yoshi está en el sótano con los Olvidados. Que alguien le dé al botón.',
+    ],
+    pausa: [
+      'En pausa. Esto parece una reunión de Microblizz: nadie hace nada.',
+      'Pausado. Phony te cobraría una suscripción por reanudarlo.',
+    ],
+  };
+  const PARA_ARKIONER = [
+    'Arkioner, deja las mazmorras del WoW, que aquí también hay jefes finales.',
+    'Arkioner: la banda puede esperar. El tablero no.',
+    'Arkioner, eso tiene una solución de dos líneas. No le des diez vueltas.',
+    'Arkioner, una cosa simple no necesita tres ADR. Bueno, igual dos.',
+  ];
+  const SUELE = s => s === null ? 'Nadie sabe cuándo despertará.' : 'Suele despertarse sobre las {hora}.';
+
+  /** Las tareas de `yo` (persona del tablero) en pendiente o en curso sin tocar desde hace más de DIAS_PARADA días, de la más parada a la menos.
+   *  `tareas`: las de gestion_tareas ({ id, corto, titulo, estado, responsable, actualizado }); `ahora` en ms. */
+  function paradas(tareas, yo, ahora) {
+    const dias = t => Math.floor((ahora - Date.parse(t.actualizado)) / 864e5);
+    return tareas.filter(t => yo && t.responsable === yo && (t.estado === 'pendiente' || t.estado === 'en_curso') && dias(t) > DIAS_PARADA)
+      .map(t => ({ id: t.id, nombre: t.corto || t.titulo, dias: dias(t) })).sort((a, b) => b.dias - a.dias);
+  }
+
+  /** Todas las frases que valen ahora. `s`: estado de COLA_SEMAFORO (null: sin semáforo); `c`: { yo, paradas }. */
+  function posibles(s, c) {
+    const delColor = s && POR_COLOR[s.estado] ? POR_COLOR[s.estado] : [];
+    const deArkioner = c.yo === 'arkioner' ? PARA_ARKIONER : [];
+    const deTareas = c.paradas.slice(0, 3).map(t => (c.yo === 'arkioner' ? 'Arkioner, la' : 'La') + ` tarea ${t.id} («${t.nombre}») lleva ${t.dias} días esperándote. ¡Dale caña!`);
+    return [...delColor, ...deArkioner, ...deTareas];
+  }
+
+  /** Una frase al azar, distinta de la plantilla `antes` si se puede. `v`: { t, fin, suele (texto 'HH:MM' o null) }.
+   *  Devuelve { plantilla, texto } (texto '' si no hay ninguna). */
+  function elige(s, c, v, azar, antes) {
+    const todas = posibles(s, c), otras = todas.length > 1 ? todas.filter(f => f !== antes) : todas;
+    if (!otras.length) return { plantilla: '', texto: '' };
+    const f = otras[Math.min(otras.length - 1, Math.floor(azar() * otras.length))];
+    return { plantilla: f, texto: f.replace('{suele}', SUELE(v.suele)).replace('{hora}', v.suele || '').replace('{t}', v.t || 'un rato').replace('{fin}', v.fin ? 'hasta las ' + v.fin : 'un rato más') };
+  }
+
+  /** Qué hace el semáforo con ojos al pintarse. `e`: { s (estado de COLA_SEMAFORO o null), escondida (la X de hoy), enSesion, antes (el estado que dibujó, o null) }.
+   *  Devuelve { ver, cambia }: cambia = hay que redibujarlo y que hable (otro estado, o vuelve a salir tras esconderse). */
+  function decide(e) {
+    const ver = !!(e.s && e.s.color) && !e.escondida && e.enSesion;
+    return { ver, cambia: ver && e.s.estado !== e.antes };
+  }
+  /** La cara: dormido si Yoshi está apagado, con cejas de concentrarse si está ocupado, y si no, normal. */
+  const cara = estado => estado === 'apagado' ? 'dormido' : estado === 'ocupado' ? 'concentrado' : 'normal';
+
+  return { decide, cara, DIAS_PARADA, POR_COLOR, PARA_ARKIONER, paradas, posibles, elige };
+})();

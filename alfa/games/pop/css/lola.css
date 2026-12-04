@@ -1,4 +1,4 @@
-/* Fans of Pop · el bocadillo de Lola (js/lola.js): abajo, con su cara a la izquierda. De alto a medida del texto, con ¡VALE! grande en el
+/* Fans of Pop · el bocadillo de Lola (js/comun/pantallas/lola.js): abajo, con su cara a la izquierda. De alto a medida del texto, con ¡VALE! grande en el
    mismo sitio y «Saltar» pequeño a la izquierda (Pepins, 19-11-2026, tarea #140). Con una ventana abierta sale arriba para no tapar sus botones. */
 #pp-lola { position: absolute; left: 14px; right: 14px; bottom: 26px; display: flex; align-items: flex-end; gap: 6px; pointer-events: auto; z-index: 40; }
 #pp-ui:has(#pp-lola.pp-bloquea:not([hidden]))::before { content: ''; position: absolute; inset: 0; z-index: 39; pointer-events: auto; background: rgba(60, 20, 60, 0.32); }   /* tapa y oscurece todo hasta pulsar ¡VALE! */

@@ -1,4 +1,4 @@
-// Fans of Pop · Inglés: los primeros pasos de una partida nueva (tarea #140, js/primeros-pasos-juego.js y PP_CFG.primeros).
+// Fans of Pop · Inglés: los primeros pasos de una partida nueva (tarea #140, js/comun/pantallas/primeros-pasos-juego.js y PP_CFG.primeros).
 'use strict';
 IDIOMA.add({
   "¡Eso se abre al pasar el nivel {n}! Sigue jugando.": "That opens when you beat level {n}! Keep playing.",

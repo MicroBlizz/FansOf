@@ -1,4 +1,4 @@
-/* Fans of Pop · RAID ENTRE TODOS (tarea 448, nodo n4): los rótulos de la pantalla de la raid (js/raid/adaptadores/hud.js). Van dentro de #pp-ui
+/* Fans of Pop · RAID ENTRE TODOS (tarea 448, nodo n4): los rótulos de la pantalla de la raid (js/modos/raid/adaptadores/hud.js). Van dentro de #pp-ui
    (540 de ancho de diseño), encima del lienzo: cabecera arriba, pie abajo y, en medio, el tablero se toca a través (pointer-events: none).
    Con el estilo de las ventanas de Pop (crema, borde rosa, filo blanco, sombra rosa) y sus dibujitos; nada de lila, de gris ni de fondos oscuros. */
 #pp-raid[hidden], #pp-raid [hidden] { display: none; }
@@ -22,7 +22,7 @@
 .pp-raid-op:active { transform: translateY(4px); box-shadow: inset 0 0 0 4px #d98a00, 0 1px 0 #d98a00; }
 .pp-raid-x:active { transform: translateY(4px); box-shadow: inset 0 0 0 4px #1d5fb0, 0 1px 0 #1d5fb0; }
 /* el MAPA (una moneda con el tablero en miniatura) y el CEO asomado, en la cabecera entre el título y Opciones (Pepins 01-12-2026: encima del
-   tablero tapaban las burbujas de las esquinas); los dos lienzos los pinta js/raid/adaptadores/pantalla.js */
+   tablero tapaban las burbujas de las esquinas); los dos lienzos los pinta js/modos/raid/adaptadores/pantalla.js */
 .pp-raid-mapa, .pp-raid-ceo { position: absolute; top: 8px; width: 62px; height: 62px; padding: 0; border: 0; background: none; }
 .pp-raid-mapa { right: 226px; border-radius: 50%; background: #ff9ccf; box-shadow: 0 5px 0 rgba(196, 58, 132, 0.3); }
 .pp-raid-ceo { right: 160px; }
@@ -61,7 +61,7 @@
   box-shadow: inset 0 0 0 6px #ff9ccf, inset 0 0 0 10px #fff, inset 0 0 0 13px #ffd1ec, 0 10px 0 rgba(196, 58, 132, 0.3); }
 .pp-raid-pie { bottom: 0; height: var(--pie); padding: 20px 24px 0; border-radius: 30px 30px 0 0;
   box-shadow: inset 0 6px 0 #ff9ccf, inset 0 10px 0 #fff, inset 0 13px 0 #ffd1ec, 0 -8px 0 rgba(196, 58, 132, 0.3); }
-/* la barra de objetos (nodo n8; js/raid/adaptadores/usa-objetos.js): cuatro botones grandes para el pulgar, con el dibujo del juego y cuántos quedan.
+/* la barra de objetos (nodo n8; js/modos/raid/adaptadores/usa-objetos.js): cuatro botones grandes para el pulgar, con el dibujo del juego y cuántos quedan.
    Amarillos como un premio; el elegido, en verde y dando botes; sin ninguno, apagado (más claro, nunca gris). */
 .pp-raid-objetos { display: flex; gap: 10px; margin: 0 0 8px; }   /* cuatro botones (con la superbomba, tarea 460) caben enteros (tarea 472) */
 .pp-raid-obj { flex: 1; min-width: 0; height: 82px; padding: 0; display: flex; align-items: center; justify-content: center; gap: 4px; border: 0; border-radius: 24px; color: #fff;
@@ -127,7 +127,7 @@
 .pp-raid-sacude { animation: pp-raid-sacude 0.35s; }
 @keyframes pp-raid-sacude { 20% { transform: translateX(-10px); } 40% { transform: translateX(10px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(6px); } }
 @media (prefers-reduced-motion: reduce) { .pp-raid-entra, .pp-raid-sacude, .pp-raid-chat div { animation: none; } }
-/* sin toques: PEDIR AYUDA, encima del pie (js/raid/adaptadores/camino.js) */
+/* sin toques: PEDIR AYUDA, encima del pie (js/modos/raid/adaptadores/camino.js) */
 .pp-raid-pedir { position: absolute; left: 0; right: 0; bottom: calc(var(--pie) + 18px); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
 .pp-raid-pedir[hidden] { display: none; }
 .pp-raid-pedir > * { pointer-events: auto; }
@@ -135,7 +135,7 @@
 /* el botón de la raid en el lateral del camino: el CEO slime sobre un sol que gira, para que se vea el primero */
 .pp-lado.pp-lado-raid .pp-ico { position: relative; width: 70px; height: 70px; margin: -6px 0; animation: pp-raid-bota 1.8s ease-in-out infinite; animation-delay: var(--fase, 0s); }
 .pp-lado.pp-lado-raid.pp-aviso::after { animation-delay: var(--fase, 0s); }   /* el punto rojo late 1,2 s: también encaja en 18 s */
-/* el lateral se repinta cada segundo (js/ofertas.js): --fase (js/raid/adaptadores/camino.js) es lo que ya llevaban, en negativo, así siguen sin
+/* el lateral se repinta cada segundo (js/comun/tienda/ofertas.js): --fase (js/modos/raid/adaptadores/camino.js) es lo que ya llevaban, en negativo, así siguen sin
    corte; 18 s es múltiplo de las dos duraciones (9 s del sol y 1,8 s del bote), para que las dos encajen */
 .pp-lado.pp-lado-raid b { position: relative; font-size: 18px; -webkit-text-stroke-color: #d9480f; }
 .pp-lado-raid-luz { position: absolute; left: 50%; top: 28px; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%;
@@ -144,10 +144,10 @@
 @keyframes pp-raid-bota { 50% { transform: translateY(-5px) scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { .pp-lado-raid-luz, .pp-lado.pp-lado-raid .pp-ico, .pp-raid-pedir button { animation: none; } }
 .pp-raid-pedir:not([hidden]) + .pp-raid-chat { bottom: calc(var(--pie) + 62px); }   /* el chat sube para dejarle sitio */
-/* la ventana del premio final (js/raid/adaptadores/premio.js): el marco ganado, con su muestra al lado del texto */
+/* la ventana del premio final (js/modos/raid/adaptadores/premio.js): el marco ganado, con su muestra al lado del texto */
 .pp-raid-cobro-marco { display: flex; align-items: center; justify-content: center; gap: 14px; text-align: left; }
 .pp-raid-cobro-marco canvas { flex: none; }
-/* la VENTANA DE PREMIOS (tarea 489, js/raid/adaptadores/ventana.js): una fila por escalón; hechos en verde y el siguiente en amarillo, con su medidor */
+/* la VENTANA DE PREMIOS (tarea 489, js/modos/raid/adaptadores/ventana.js): una fila por escalón; hechos en verde y el siguiente en amarillo, con su medidor */
 .pp-raid-tabla { position: relative; display: flex; flex-direction: column; gap: 6px; margin: 6px 0; max-height: 46vh; overflow-y: auto; overscroll-behavior: contain; padding: 2px 4px; }
 /* la escalera (Pepins, 01-12-2026): el más alto arriba; un riel une las marcas de abajo arriba, verde por donde ya has subido */
 .pp-raid-escalon { position: relative; flex: none; }

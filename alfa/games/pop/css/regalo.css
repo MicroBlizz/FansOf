@@ -1,5 +1,5 @@
 /* Fans of Pop · REGALO DIARIO (tarea #262, mezcla de los bocetos A y B): la caja con un halo dorado, lo de hoy en una burbuja y el calendario
-   de la semana en cuadrícula de 4 (el domingo ocupa dos). Colores de Chuche: oro para el premio, rosa para abrir. Código: js/regalo.js. */
+   de la semana en cuadrícula de 4 (el domingo ocupa dos). Colores de Chuche: oro para el premio, rosa para abrir. Código: js/comun/pase/regalo.js. */
 .pp-rg-halo { display: flex; align-items: center; justify-content: center; width: 200px; height: 170px; margin: 0 auto;
   background: radial-gradient(circle, #fff6b0 0, #ffe36e 38%, rgba(255, 227, 110, 0) 70%); animation: pp-bota 1.6s ease-in-out infinite; }
 .pp-rg-halo.pp-rg-quieto { animation: none; filter: saturate(0.7); }
@@ -19,7 +19,7 @@
 .pp-rg-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; line-height: 1.15; text-align: left; }
 .pp-rg-meta .pp-premios { font-size: 18px; white-space: nowrap; }
 .pp-rg-logro { align-items: center; margin-top: 4px; border-color: #ff4a8a; background: #fff0f6; color: #d4246a; font-size: 18px; }
-/* abrir el regalo con su animación (tarea 383, segundo boceto; js/regalo-anima.js): la caja tiembla, estalla y desaparece; en la ventana
+/* abrir el regalo con su animación (tarea 383, segundo boceto; js/comun/pase/regalo-anima.js): la caja tiembla, estalla y desaparece; en la ventana
    de lo que ha tocado (.pp-rg-toma, con la barra de arriba) no hay caja: el premio sale grande de donde estaba, con chispas y unos
    rayos que giran detrás y, al irse volando, se apaga */
 .pp-rg-halo.pp-rg-tiembla { animation: pp-rg-tiembla 0.65s ease-in-out; }

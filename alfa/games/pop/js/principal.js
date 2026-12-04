@@ -11,7 +11,7 @@ function ppAjusta() {
   if (h > bh - pad * 2) { h = bh - pad * 2; w = (h * 540) / LH; }
   w = Math.max(200, Math.floor(w)); h = Math.floor((w * LH) / 540);
   PP_ESCENARIO.style.width = w + 'px'; PP_ESCENARIO.style.height = h + 'px';
-  PP_V.H = LH; PP_V.sc = w / 540; PP_V.dpr = PP_AHORRO.densidad(Math.min(window.devicePixelRatio || 1, 3));   // con «Ahorro de batería», 1,5 como mucho (js/ahorro-juego.js)
+  PP_V.H = LH; PP_V.sc = w / 540; PP_V.dpr = PP_AHORRO.densidad(Math.min(window.devicePixelRatio || 1, 3));   // con «Ahorro de batería», 1,5 como mucho (js/comun/partida/ahorro-juego.js)
   PP_CV.width = Math.round(w * PP_V.dpr); PP_CV.height = Math.round(h * PP_V.dpr);
   PP_UI.style.height = LH + 'px'; PP_UI.style.transform = `scale(${w / 540})`;
   const g = ppGeom(3); PP_UI.style.setProperty('--pp-bajo-tablero', g.y + g.lado + 'px');   // el borde de abajo del tablero, para las ayudas (tareas #129 y #269)
@@ -24,7 +24,7 @@ PP_CV.addEventListener('pointerdown', e => {
   if (!$pp('#pp-modal').hidden) return;
   ppCargaSonidos();
   const [lx, ly] = ppLogico(e);
-  if (ppExplicaToque(lx, ly)) return;   // un compañero de «Tu equipo»: su bocadillo (js/equipo-explica.js); si no, lo cierra
+  if (ppExplicaToque(lx, ly)) return;   // un compañero de «Tu equipo»: su bocadillo (js/comun/coleccion/equipo-explica.js); si no, lo cierra
   if (PP_PANT.actual === 'titulo') { ppPortadaToque(lx, ly); return; }
   if (ppCortActiva()) { ppCortCompleta(); return; }   // la cortinilla de duelo solo se quita con su botón (ADR 100); un toque la completa (#181)
   if (PP_PANT.actual === 'duelo' && PP_DUELO) { ppDueloToque(ppCeldaEn(ppGeom(PP_DUELO.T.n), lx, ly)); return; }
@@ -36,7 +36,7 @@ PP_CV.addEventListener('pointerdown', e => {
   } else if (PP_PANT.actual === 'mapa') ppMapaAbajo(lx, ly);
 });
 // el mapa se arrastra para ver los niveles pasados; se elige al soltar sin haber arrastrado
-// en el jefe con 'tramo' (js/duelo-cruz.js) se desliza el dedo por burbujas seguidas y la jugada sale al soltar
+// en el jefe con 'tramo' (js/modos/duelo/duelo-cruz.js) se desliza el dedo por burbujas seguidas y la jugada sale al soltar
 const ppTramoT = () => (PP_PANT.actual === 'sala' && PP_P && PP_P.T && PP_P.T.nim && PP_P.T.nim.arrastre ? PP_P.T : null);
 PP_CV.addEventListener('pointermove', e => {
   const [lx, ly] = ppLogico(e), T = ppTramoT();
@@ -58,28 +58,28 @@ function ppFotograma(ahora) {
   requestAnimationFrame(ppFotograma);
   const real = (ahora - PP_ULT) / 1000 || 0.016, dt = Math.min(0.05, real); PP_ULT = ahora;   // la cortinilla va por reloj (`real`, tarea #181)
   const t = ahora / 1000, c = PP_CTX;
-  ppMusicaBucle(); ppAdnMira(); PP_RENDIMIENTO.mira(ahora);   // la fila de pegatinas del duelo (js/duelo-adornos.js) y los fps de cada nivel, duelo o memoria (js/rendimiento-partida.js)
+  ppMusicaBucle(); ppAdnMira(); PP_RENDIMIENTO.mira(ahora);   // la fila de pegatinas del duelo (js/modos/duelo/duelo-adornos.js) y los fps de cada nivel, duelo o memoria (js/pruebas/rendimiento-partida.js)
   c.setTransform(PP_V.sc * PP_V.dpr, 0, 0, PP_V.sc * PP_V.dpr, 0, 0);
   c.imageSmoothingEnabled = false;
-  PP_MEDIDOR.empieza();   // el medidor por partes del panel DEV (js/medidor-partes.js): cada fotograma empieza a contar aquí, pinte la pantalla que pinte
+  PP_MEDIDOR.empieza();   // el medidor por partes del panel DEV (js/pruebas/medidor-partes.js): cada fotograma empieza a contar aquí, pinte la pantalla que pinte
   if (PP_PANT.actual === 'sala' && PP_P && PP_P.T) { if (ppFotogramaSala(c, t, dt, real)) return; }
   else if (PP_PANT.actual === 'mapa' && PP_P) ppPintaMapa(c, t);
   else if (PP_PANT.actual === 'duelo' && PP_DUELO) ppFotogramaDuelo(c, t, dt, real);
   else if (PP_PANT.actual === 'memoria' && PP_MEM) { if (!PP_PANT.pausa) { ppFxAvanza(dt); if (!PP_LOLA.actual) ppMemAvanza(dt); } ppPintaMemoria(c, t); }   // la melodía espera a que Lola acabe de explicar
-  else if (PP_PANT.actual === 'raid') PP_RAID_PANTALLA.pinta(c, t, dt);   // la raid entre todos (js/raid/adaptadores/pantalla.js, tarea 448)
+  else if (PP_PANT.actual === 'raid') PP_RAID_PANTALLA.pinta(c, t, dt);   // la raid entre todos (js/modos/raid/adaptadores/pantalla.js, tarea 448)
   else ppPintaPortada(c, t, dt);
 }
-// un fotograma de la sala de un nivel: avanza (si no hay pausa) y pinta; la cortinilla de jefe va encima (js/pintar-cortinilla.js) y el
-// medidor DEV cuenta su parte (js/medidor-partes.js). true si la tapa de la victoria se queda con el fotograma
+// un fotograma de la sala de un nivel: avanza (si no hay pausa) y pinta; la cortinilla de jefe va encima (js/comun/dibujo/pintar-cortinilla.js) y el
+// medidor DEV cuenta su parte (js/pruebas/medidor-partes.js). true si la tapa de la victoria se queda con el fotograma
 function ppFotogramaSala(c, t, dt, real) {
-  if (!PP_PANT.pausa) { ppFxAvanza(dt); ppCortAvanza(real); ppVictoriaReloj(PP_P.T, dt); ppDcReloj(PP_P.T, dt); }   // la barra de estrellas del duelo (js/duelo-cruz.js)
+  if (!PP_PANT.pausa) { ppFxAvanza(dt); ppCortAvanza(real); ppVictoriaReloj(PP_P.T, dt); ppDcReloj(PP_P.T, dt); }   // la barra de estrellas del duelo (js/modos/duelo/duelo-cruz.js)
   if (ppVictoriaTapa()) return true;
   ppPintaSala(c, t);
   if (PP_MEDIDOR.pinta('cortinilla')) ppPintaCortinilla(c, t);
   PP_MEDIDOR.marca('cortinilla');
   return false;
 }
-// un fotograma del duelo contra el CEO de la portada (js/duelo.js), con su cortinilla encima
+// un fotograma del duelo contra el CEO de la portada (js/modos/duelo/duelo.js), con su cortinilla encima
 function ppFotogramaDuelo(c, t, dt, real) {
   if (!PP_PANT.pausa) { ppFxAvanza(dt); ppCortAvanza(real); ppAdnAvanza(dt); }
   ppPintaDuelo(c, t);
@@ -102,32 +102,32 @@ function ppMundoEnPantalla() {
 }
 function ppArranque() {
   const salio = ppRevisaDentro();   // si se cerró el juego a media partida (después de tocar), se pierde ese corazón
-  const imagenes = PP_CARGA.arranca();   // la primera tanda de dibujos, que ya va en marcha desde js/carga-dibujos.js; la segunda sigue por detrás (tarea 153)
+  const imagenes = PP_CARGA.arranca();   // la primera tanda de dibujos, que ya va en marcha desde js/comun/partida/carga-dibujos.js; la segunda sigue por detrás (tarea 153)
   ppAjusta();
   window.addEventListener('resize', ppAjusta);
   if (typeof hook === 'function') hook('ahorro', ppAjusta);   // «Ahorro de batería» en caliente: el lienzo se rehace con su densidad
   $pp('#pp-jugar').onclick = () => ppEmpieza(false);
   $pp('#pp-seguir').onclick = () => ppEmpieza(true);
-  $pp('#pp-duelo').onclick = () => { ppCargaSonidos(); play('select'); if (!ppPrimerosToca('duelos')) return; PP_P = null; ppVentanaDuelos(); };   // CEO, amigo o al azar (js/pvp.js)
-  $pp('#pp-memoria').onclick = () => { ppCargaSonidos(); play('select'); if (!ppPrimerosToca('memoria')) return; PP_P = null; ppEligeMemoria(); };   // antes de jugar, el mundo y la dificultad (js/memoria-elige.js, tarea #141)
+  $pp('#pp-duelo').onclick = () => { ppCargaSonidos(); play('select'); if (!ppPrimerosToca('duelos')) return; PP_P = null; ppVentanaDuelos(); };   // CEO, amigo o al azar (js/modos/duelo/pvp.js)
+  $pp('#pp-memoria').onclick = () => { ppCargaSonidos(); play('select'); if (!ppPrimerosToca('memoria')) return; PP_P = null; ppEligeMemoria(); };   // antes de jugar, el mundo y la dificultad (js/modos/memoria/memoria-elige.js, tarea #141)
   $pp('#pp-cort-jugar').onclick = ppCortPulsa;
   $pp('#pp-listo').onclick = () => { if (ppCortActiva()) return; play('select'); if (PP_PANT.actual === 'sala') ppNimListo(); else ppDueloListo(); };
   $pp('#pp-lola-vale').onclick = () => { play('select'); ppLolaSiguiente(); };
-  $pp('#pp-lola-saltar').onclick = () => { play('select'); ppLolaSalta(); };   // «Saltar»: sin consejos (js/lola.js)
+  $pp('#pp-lola-saltar').onclick = () => { play('select'); ppLolaSalta(); };   // «Saltar»: sin consejos (js/comun/pantallas/lola.js)
   PP_UI.addEventListener('pointerdown', e => { if (e.target === PP_UI) ppLolaSacude(); });   // un toque en lo oscuro (la capa de css/lola.css): ¡VALE! salta (tarea #248)
   $pp('#pp-pausa').onclick = () => { play('select'); ppPausa(); };
   $pp('#pp-tienda').onclick = () => { ppCargaSonidos(); play('select'); ppTienda(null, 'ofertas'); };
   $pp('#pp-opciones').onclick = () => { ppCargaSonidos(); play('select'); ppOpciones(); };
-  $pp('#pp-ranking').onclick = () => { ppCargaSonidos(); play('select'); if (ppPrimerosToca('ranking')) ppVentanaRanking(); };   // js/ranking.js
-  $pp('#pp-perfil').onclick = () => { ppCargaSonidos(); play('select'); if (!ppPrimerosToca('perfil')) return; PP_SRV.arranca(); ppVentanaPerfil(); };   // js/pantalla-perfil.js
-  $pp('#pp-amigos').onclick = () => { ppCargaSonidos(); play('select'); ppAmigosAbre(); };   // js/pantalla-amigos-ventana.js (tarea #145)
-  $pp('#pp-companeros').onclick = () => { ppCargaSonidos(); play('select'); ppVentanaCompaneros('album'); };   // js/pantalla-album.js (tarea #142)
+  $pp('#pp-ranking').onclick = () => { ppCargaSonidos(); play('select'); if (ppPrimerosToca('ranking')) ppVentanaRanking(); };   // js/comun/amigos/ranking.js
+  $pp('#pp-perfil').onclick = () => { ppCargaSonidos(); play('select'); if (!ppPrimerosToca('perfil')) return; PP_SRV.arranca(); ppVentanaPerfil(); };   // js/comun/coleccion/pantalla-perfil.js
+  $pp('#pp-amigos').onclick = () => { ppCargaSonidos(); play('select'); ppAmigosAbre(); };   // js/comun/amigos/pantalla-amigos-ventana.js (tarea #145)
+  $pp('#pp-companeros').onclick = () => { ppCargaSonidos(); play('select'); ppVentanaCompaneros('album'); };   // js/comun/coleccion/pantalla-album.js (tarea #142)
   setTimeout(() => { ppPerfilBoton(); ppCompanerosBoton(); ppAmigosBoton(); if (PP_PANT.actual === 'titulo') ppPrimerosPortada(); PP_SRV.arranca(); }, 2500);   // con los flags ya leídos: los botones PERFIL, COMPAÑEROS y AMIGOS y el monedero de perlas del servidor (tareas #41 y #142)
   setTimeout(ppSubeMarcas, 3000);   // lo que aún no esté en el ranking mundial
   if (typeof SALAS !== 'undefined' && SALAS.codigoUrl()) setTimeout(() => ppPvpEntraCodigo(SALAS.codigoUrl()), 1500);   // un enlace de reto de un amigo
-  ppCorazonEnlaceArranca();   // un enlace de corazón de un amigo (?corazon=, js/pantalla-corazones-enlace.js)
-  ppAmigosEnlaceArranca();   // un enlace de amigo (?amigo=, js/pantalla-amigos-regalos.js)
-  PP_RAID_CAMINO.enlaceArranca();   // un enlace de la raid (?raid=1, js/raid/adaptadores/camino.js)
+  ppCorazonEnlaceArranca();   // un enlace de corazón de un amigo (?corazon=, js/comun/amigos/pantalla-corazones-enlace.js)
+  ppAmigosEnlaceArranca();   // un enlace de amigo (?amigo=, js/comun/amigos/pantalla-amigos-regalos.js)
+  PP_RAID_CAMINO.enlaceArranca();   // un enlace de la raid (?raid=1, js/modos/raid/adaptadores/camino.js)
   ppIrA('titulo');
   // la portada sale cuando ha llegado la primera tanda de dibujos (portada, camino y el mundo del jugador), sin tope de tiempo: hasta entonces
   // la tapa la splash de core (esperaListo en index.html, ADR 091), y así no asoman los de repuesto del primer boceto. Si alguno no llega ni
@@ -141,10 +141,10 @@ function ppArranque() {
     else if (faltan.length && typeof SPLASH !== 'undefined') SPLASH.falla('pop/img-liso/' + faltan[0] + '.png');
   });
   requestAnimationFrame(ppFotograma);
-  setInterval(() => PP_CARGA.vigila(ppMundoEnPantalla()), 200);   // la red de js/carga-dibujos.js: un mundo sin sus dibujos no se enseña
+  setInterval(() => PP_CARGA.vigila(ppMundoEnPantalla()), 200);   // la red de js/comun/partida/carga-dibujos.js: un mundo sin sus dibujos no se enseña
   setInterval(() => { if (PP_PANT.actual === 'mapa' && $pp('#pp-modal').hidden) { ppPintaLateral(); ppPintaCaminoAyudas(); } }, 1000);   // los relojes de las ofertas y cuántas ayudas tienes
-  setInterval(ppBuzonVigila, 5000);   // el buzón de corazones de los amigos: al llegar al camino y cada minuto (js/pantalla-buzon.js)
-  setInterval(ppAmigosVigila, 5000);   // la pestaña Amigos: en la portada o el camino, al llegar y cada 45 s (js/pantalla-amigos.js)
+  setInterval(ppBuzonVigila, 5000);   // el buzón de corazones de los amigos: al llegar al camino y cada minuto (js/comun/amigos/pantalla-buzon.js)
+  setInterval(ppAmigosVigila, 5000);   // la pestaña Amigos: en la portada o el camino, al llegar y cada 45 s (js/comun/amigos/pantalla-amigos.js)
 }
 ppArranque();
-PP_BANCO.arranca();   // la prueba de rendimiento (?banco=1&nube=0) o su resultado pendiente (js/banco-juego.js, tarea 404)
+PP_BANCO.arranca();   // la prueba de rendimiento (?banco=1&nube=0) o su resultado pendiente (js/pruebas/banco-juego.js, tarea 404)

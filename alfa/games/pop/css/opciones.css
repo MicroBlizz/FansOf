@@ -1,4 +1,4 @@
-/* Fans of Pop · OPCIONES POR BLOQUES (tarea 430, boceto B; js/opciones-pantalla.js): los títulos de cada bloque, los botones de las filas de core
+/* Fans of Pop · OPCIONES POR BLOQUES (tarea 430, boceto B; js/comun/pantallas/opciones-pantalla.js): los títulos de cada bloque, los botones de las filas de core
    (interruptores, Cuenta, banderas) vestidos de Pop y las filas de botones, que se reparten el ancho y bajan de línea antes que salirse de la ventana.
    Las filas y las barras de volumen ya las viste pop.css (#pp-ui .opt-row). Sin lila ni gris (Pepins). */
 .pp-op { display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 0; }

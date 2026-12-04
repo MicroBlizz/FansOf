@@ -1,5 +1,5 @@
-// Fans of Pop · Inglés: los compañeros para coleccionar (tarea #142, ADR 157): el álbum y Mi equipo (js/pantalla-album.js y
-// js/pantalla-equipo.js), cómo se consigue cada uno (js/companeros-vista.js) y los textos de js/companeros-datos.js (Animales,
+// Fans of Pop · Inglés: los compañeros para coleccionar (tarea #142, ADR 157): el álbum y Mi equipo (js/comun/coleccion/pantalla-album.js y
+// js/comun/coleccion/pantalla-equipo.js), cómo se consigue cada uno (js/comun/coleccion/companeros-vista.js) y los textos de js/comun/coleccion/companeros-datos.js (Animales,
 // habilidades, páginas y rarezas). Los 13 de siempre ya estaban en idioma/en.js.
 'use strict';
 IDIOMA.add({
@@ -169,7 +169,7 @@ IDIOMA.add({
   "De día: en los niveles normales de ese mundo.": "By day: in that world's normal levels.",
   "De noche: en los niveles difíciles de ese mundo.": "By night: in that world's hard levels.",
   "A veces sale en una burbuja arcoíris. ¡Tócala antes que las demás y gánale un duelo!": "Sometimes it shows up in a rainbow bubble. Tap it before the others and beat it in a duel!",
-  // el duelo por un compañero escondido (tarea #329, js/escondidos-juego.js y js/escondidos-duelo.js)
+  // el duelo por un compañero escondido (tarea #329, js/comun/coleccion/escondidos-juego.js y js/modos/duelo/escondidos-duelo.js)
   "¡La burbuja arcoíris se ha escapado!": "The rainbow bubble got away!",
   "¡Hay un amigo en la burbuja arcoíris! Tócala antes que las demás.": "There's a buddy in the rainbow bubble! Tap it before the others.",
   "Hay más compañeros escondidos en burbujas arcoíris.": "More buddies are hiding in rainbow bubbles.",
@@ -190,7 +190,7 @@ IDIOMA.add({
   "{n} sigue aquí. Si te vas al camino, se va.": "{n} is still here. If you go back to the path, it leaves.",
   "REINTENTAR": "TRY AGAIN", "CONSEGUIR CORAZONES": "GET HEARTS", "Dejarlo ir": "Let it go", "Volver": "Back",
   "Si sales, pierdes un corazón y al compañero.": "If you leave, you lose a heart and the buddy.",
-  // los compañeros que se activan al tocarlos (flag `nueva-dificultad`, js/pulsar.js y js/pulsar-reglas.js; tarea 494)
+  // los compañeros que se activan al tocarlos (flag `nueva-dificultad`, js/comun/partida/pulsar.js y js/comun/partida/pulsar-reglas.js; tarea 494)
   "¡TÓCAME!": "TAP ME!", "¡ARMADO!": "ARMED!", "¡Premio armado!": "Prize armed!",
   "Armado: tu siguiente toque de {n} pops o más da +1 corazón.": "Armed: your next tap of {n} pops or more gives +1 heart.",
   "¡Listo! Tócalo para que actúe.": "Ready! Tap it to make it act.",

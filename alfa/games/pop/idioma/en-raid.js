@@ -1,5 +1,5 @@
-// Fans of Pop · Inglés: la raid entre todos (tarea 448, ADR 243): los rótulos de la pantalla (js/raid/adaptadores/hud.js y sucesos.js), las frases
-// del jefe CEO (js/raid/dominio/ceo.js) y el chat falso (js/raid/dominio/chat.js).
+// Fans of Pop · Inglés: la raid entre todos (tarea 448, ADR 243): los rótulos de la pantalla (js/modos/raid/adaptadores/hud.js y sucesos.js), las frases
+// del jefe CEO (js/modos/raid/dominio/ceo.js) y el chat falso (js/modos/raid/dominio/chat.js).
 'use strict';
 IDIOMA.add({
   "Raid entre todos": "Everyone's Raid",
@@ -167,7 +167,7 @@ IDIOMA.add({
   "¡PUNTO DÉBIL!": "WEAK SPOT!",
   "GOLPE DE EQUIPO": "TEAM PUNCH",
   "¡GOLPE DE EQUIPO!": "TEAM PUNCH!",
-  // la tabla de premios y el ranking (tarea 489: js/raid/adaptadores/hud.js y ventana.js)
+  // la tabla de premios y el ranking (tarea 489: js/modos/raid/adaptadores/hud.js y ventana.js)
   "Ver premios": "See prizes",
   "+ marco": "+ frame",
   "Premios": "Prizes",

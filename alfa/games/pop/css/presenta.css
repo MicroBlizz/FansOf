@@ -1,4 +1,4 @@
-/* Fans of Pop · LA PRESENTACIÓN DE UN MUNDO NUEVO (tarea #272, boceto A; js/mundo-presenta-juego.js): cartel a pantalla completa con
+/* Fans of Pop · LA PRESENTACIÓN DE UN MUNDO NUEVO (tarea #272, boceto A; js/comun/mundos/mundo-presenta-juego.js): cartel a pantalla completa con
    el fondo del mundo, el nombre grande, la fila de los mundos, Lola y dos tarjetas (LO NUEVO y AL FINAL). Un toque la cierra.
    En la capa #pp-ui de 540 x 960. Encima del camino y de su barra (20-30); Lola (40) puede hablar encima. Nada de lila ni de gris. */
 #pp-presenta { position: absolute; inset: 0; z-index: 35; pointer-events: auto; overflow: hidden; cursor: pointer; text-align: center;

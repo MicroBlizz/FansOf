@@ -1,5 +1,5 @@
-/* Fans of Pop · compañeros (tarea #142, ADR 156): el botón COMPAÑEROS del menú y la ventana con el álbum (js/pantalla-album.js) y
-   Mi equipo (js/pantalla-equipo.js), como el boceto que aprobó Pepins. Todo en la capa #pp-ui de 540 px de ancho (se escala al móvil).
+/* Fans of Pop · compañeros (tarea #142, ADR 156): el botón COMPAÑEROS del menú y la ventana con el álbum (js/comun/coleccion/pantalla-album.js) y
+   Mi equipo (js/comun/coleccion/pantalla-equipo.js), como el boceto que aprobó Pepins. Todo en la capa #pp-ui de 540 px de ancho (se escala al móvil).
    Colores de Pop: menta (Niveles), coral (Pesadilla), cielo (Duelos); rarezas: verde, cielo, naranja y oro. Nada de lila ni de gris. */
 .pp-btn2.pp-menta { min-width: 260px; }   /* color: secundario (pop.css, tarea #143) */
 .pp-comp { gap: 10px; }
@@ -59,14 +59,14 @@
 #pp-ui .pp-cm-casilla.pp-cm-vacia { font-size: 15px; font-weight: 700; color: #c9a48f; }
 #pp-ui .pp-cm-casilla.pp-cm-cerrada { background: #fbe8da; border-style: dashed; border-color: #f1c6b0; font-size: 15px; }
 .pp-cm-compra .pp-btn2 { font-size: 24px; padding: 8px 16px 9px; }
-/* el aviso flotante de un compañero conseguido (js/companeros-vias.js): arriba, encima de las ventanas, y se va solo */
+/* el aviso flotante de un compañero conseguido (js/comun/coleccion/companeros-vias.js): arriba, encima de las ventanas, y se va solo */
 #pp-via-avisos { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; z-index: 60; pointer-events: none; }
 .pp-via-aviso { display: flex; align-items: center; gap: 10px; padding: 6px 18px 6px 8px; border-radius: 999px; background: #fffaf5; border: 4px solid #3fc28f; font-size: 22px; white-space: nowrap; box-shadow: 0 4px 0 rgba(31, 138, 98, 0.35); animation: pp-via-entra 3.4s ease both; }
 .pp-via-aviso.pp-via-nuevo { border-color: #ffcf3f; background: #fff8dc; }
 .pp-via-svg { border-radius: 0; }
 .pp-via-svg svg { width: 100%; height: 100%; display: block; }
 @keyframes pp-via-entra { 0% { opacity: 0; transform: translateY(-20px) scale(0.8); } 10%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-10px); } }
-/* el bocadillo de «Tu equipo» en un nivel (js/equipo-explica.js): encima del panel, con la flecha apuntando al compañero tocado */
+/* el bocadillo de «Tu equipo» en un nivel (js/comun/coleccion/equipo-explica.js): encima del panel, con la flecha apuntando al compañero tocado */
 #pp-explica { position: absolute; left: 22px; right: 22px; transform: translateY(-100%); z-index: 35; padding: 12px 16px 10px; border-radius: 22px; background: #fffaf5; border: 4px solid #3fc28f; box-shadow: 0 5px 0 rgba(31, 138, 98, 0.35); font-size: 19px; line-height: 1.25; pointer-events: none; animation: pp-explica 0.22s cubic-bezier(.3, 1.6, .5, 1) both; }
 #pp-explica::after { content: ''; position: absolute; bottom: -15px; left: calc(var(--pp-flecha, 270px) - 22px - 13px); width: 22px; height: 22px; background: #fffaf5; border-right: 4px solid #3fc28f; border-bottom: 4px solid #3fc28f; transform: rotate(45deg); }
 #pp-explica h3 { margin: 0 0 4px; font-size: 24px; color: #c43a84; display: flex; align-items: center; gap: 8px; }
@@ -82,7 +82,7 @@
 @media (prefers-reduced-motion: reduce) { #pp-explica { animation: none; } }
 /* los escondidos que faltan (ADR 199): su silueta de verdad, de un solo color suave y sin detalles, con una «?» pequeña y la pista corta */
 .pp-cm-sombra { position: relative; }
-.pp-cm-sombra svg * { fill: #d9b3a0 !important; stroke: #d9b3a0 !important; }   /* el mismo tono que PP_COMP_SOMBRA (js/pintar-companero.js) */
+.pp-cm-sombra svg * { fill: #d9b3a0 !important; stroke: #d9b3a0 !important; }   /* el mismo tono que PP_COMP_SOMBRA (js/comun/coleccion/pintar-companero.js) */
 .pp-cm-sombra-q { position: absolute; right: 6%; bottom: 4%; width: 34%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;
   background: #fffaf5; border: 3px solid #d9b3a0; color: #b98a74; font-size: calc(1em + 2px); font-weight: 700; line-height: 1; }
 .pp-cm-ficha .pp-cm-sombra-q { font-size: 30px; border-width: 4px; }

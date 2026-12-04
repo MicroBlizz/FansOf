@@ -1,4 +1,4 @@
-// Fans of Pop · Inglés: el aviso de espera de los dibujos que aún no han llegado (tarea 153, js/carga-dibujos.js).
+// Fans of Pop · Inglés: el aviso de espera de los dibujos que aún no han llegado (tarea 153, js/comun/partida/carga-dibujos.js).
 'use strict';
 IDIOMA.add({
   "Cargando dibujos…": "Loading pictures…",

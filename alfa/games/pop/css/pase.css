@@ -1,5 +1,5 @@
 /* Fans of Pop · PASE NUEVO (tarea #165, ADR 165; rehecho con el boceto C «Escaparate y carril» que eligió Pepins el 20-11-2026): el
-   escaparate del tema del mes (--tema1 y --tema2 los pone js/pase-pantalla.js) con lo que solo da este mes y los botones de compra, la
+   escaparate del tema del mes (--tema1 y --tema2 los pone js/comun/pase/pase-pantalla.js) con lo que solo da este mes y los botones de compra, la
    barra del escalón, el carril horizontal (gratis en turquesa, dorado en oro), las misiones en una caja con su reloj (tarea 375) y VOLVER y RECOGER TODO fijos
    abajo. Nada de lila ni gris. Al final, el botón del lado del camino y el premio final del pase de siempre. */
 .pp-tarjeta.pp-pase-nuevo { --pp-rell-a: 18px; --pp-rell-l: 16px; gap: 10px; padding: 18px 16px 0; background: linear-gradient(180deg, var(--tema1, #ffd1ec), var(--pp-crema) 30%); }
@@ -98,7 +98,7 @@
 .pp-pase-final > b { display: flex; flex-direction: column; justify-content: center; font-size: 15px; line-height: 1.1; color: #c27a00; text-align: left; }
 .pp-pase-final > b small { font-size: 16px; color: #7a3a7a; }
 .pp-pase-final .pp-pase-premio { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; min-width: 0; }
-/* ---------- el cajón «MISIONES Y LOGROS» (tarea 375, boceto D de Pepins, 26-11-2026; js/pase-cajon.js) ----------
+/* ---------- el cajón «MISIONES Y LOGROS» (tarea 375, boceto D de Pepins, 26-11-2026; js/comun/pase/pase-cajon.js) ----------
    Nada se aplasta: si algo no cabe, la ventana se desliza con el dedo, sin barra. El cajón (asa y RECOGER TODO) va pegado abajo; abierto,
    esconde el escaparate, la barra y el carril, y sus misiones y logros ocupan la ventana. */
 .pp-tarjeta.pp-pase-nuevo { scrollbar-width: none; }

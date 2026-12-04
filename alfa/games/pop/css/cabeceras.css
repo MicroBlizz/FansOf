@@ -1,5 +1,5 @@
 /* Fans of Pop · el dibujo de la franja de arriba de cada ventana (tarea 386, Pepins 26-11-2026): cada una lleva el tema de lo que
-   enseña. La franja en sí (.pp-cab: sitio, sticky, marco) es de css/pop.css; qué temas hay lo dice js/cabecera-temas.js. Todo con
+   enseña. La franja en sí (.pp-cab: sitio, sticky, marco) es de css/pop.css; qué temas hay lo dice js/comun/pantallas/cabecera-temas.js. Todo con
    código y dibujos que Pop ya tiene (img-liso/). Sin tema, la franja es rosa clarito lisa. */
 
 /* el dibujo de la izquierda: solo en los temas que lo piden */

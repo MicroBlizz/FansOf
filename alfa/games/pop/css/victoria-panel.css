@@ -1,9 +1,9 @@
 /* Fans of Pop · PANTALLA DE VICTORIA, 2.ª vuelta (tarea #157, boceto aprobado por Pepins el 19-11-2026): la barra de arriba propia,
    el compañero celebrando o triste, el desglose de monedas, la racha y la hucha, las monedas que vuelan y la fiesta de toques
-   sobrantes en el tablero. El código, en js/victoria-panel.js y js/victoria-fiesta.js. */
+   sobrantes en el tablero. El código, en js/comun/victoria/victoria-panel.js y js/comun/victoria/victoria-fiesta.js. */
 
 /* la barra de arriba: blanca y nítida, por encima del velo (solo con una ventana de victoria abierta). La misma pastilla centrada que en el
-   camino y el nivel (tarea #373, boceto A; js/barra-recursos.js): los tres grupos a la misma altura con separadores punteados */
+   camino y el nivel (tarea #373, boceto A; js/comun/pantallas/barra-recursos.js): los tres grupos a la misma altura con separadores punteados */
 .pp-vic-arriba { position: absolute; left: 0; right: 0; top: 14px; margin: 0 auto; width: max-content; max-width: 512px; height: 64px; box-sizing: border-box; z-index: 6;
   display: flex; align-items: center; padding: 0 16px; border-radius: 32px; background: #fff; border: 5px solid #ffb3d6; box-shadow: 0 6px 0 #f4a5cb; pointer-events: none;
   animation: pp-vic-baja 0.35s ease-out both; }

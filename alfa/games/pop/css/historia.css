@@ -1,4 +1,4 @@
-/* Fans of Pop · LA TORRE DEL CEO (tarea 514; js/historia-juego.js): la viñeta de Lola en la presentación del mundo, la ventana de pisos
+/* Fans of Pop · LA TORRE DEL CEO (tarea 514; js/comun/mundos/historia-juego.js): la viñeta de Lola en la presentación del mundo, la ventana de pisos
    y el final. Capa de 540 x 960. Nada de lila ni de gris. */
 .pp-pre-lola.pp-con-historia { justify-content: flex-start; align-items: center; gap: 10px; top: 380px; }
 .pp-pre-lola.pp-con-historia .pp-ico { width: 130px !important; height: 130px !important; flex: none; }

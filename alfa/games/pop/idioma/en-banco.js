@@ -1,4 +1,4 @@
-// Fans of Pop · Inglés: la prueba de rendimiento (tarea 404; js/banco-juego.js y js/banco-vista.js).
+// Fans of Pop · Inglés: la prueba de rendimiento (tarea 404; js/pruebas/banco-juego.js y js/pruebas/banco-vista.js).
 'use strict';
 IDIOMA.add({
   "Prueba de rendimiento · paso {n} de {N}": "Performance test · step {n} of {N}",

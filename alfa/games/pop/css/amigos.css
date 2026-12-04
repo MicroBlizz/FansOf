@@ -8,7 +8,7 @@ svg.pp-barra-ico .pp-cor { fill: #ff6eb5; }
 /* con seis botones a la vista (AMIGOS, COMPAÑEROS y PERFIL abiertos) los nombres y los dibujos encogen un poco para caber */
 .pp-barra:has(> :not([hidden]) ~ :not([hidden]) ~ :not([hidden]) ~ :not([hidden]) ~ :not([hidden]) ~ :not([hidden])) { gap: 4px; padding: 6px 4px; }
 .pp-barra:has(> :not([hidden]) ~ :not([hidden]) ~ :not([hidden]) ~ :not([hidden]) ~ :not([hidden]) ~ :not([hidden])) .pp-barra-b b { font-size: 15px; letter-spacing: -0.4px; }
-/* con 6 botones, un nombre de más de 8 letras (COMPAÑEROS; js/portada-barra.js, ppBarraLargo) va más pequeño para que quepa (tarea 479) */
+/* con 6 botones, un nombre de más de 8 letras (COMPAÑEROS; js/comun/pantallas/portada-barra.js, ppBarraLargo) va más pequeño para que quepa (tarea 479) */
 .pp-barra:has(> :not([hidden]) ~ :not([hidden]) ~ :not([hidden]) ~ :not([hidden]) ~ :not([hidden]) ~ :not([hidden])) .pp-barra-b b.pp-largo { font-size: 12px; letter-spacing: -0.6px; }
 .pp-barra:has(> :not([hidden]) ~ :not([hidden]) ~ :not([hidden]) ~ :not([hidden]) ~ :not([hidden]) ~ :not([hidden])) .pp-barra-ico { width: 46px; height: 46px; }
 /* ---------- las ventanas de Amigos ---------- */
@@ -79,7 +79,7 @@ svg.pp-barra-ico .pp-cor { fill: #ff6eb5; }
 .pp-am-columna { display: flex; flex-direction: column; gap: 16px; align-items: center; }
 .pp-am-icono-grande { color: #11807a; }
 .pp-am-icono-grande svg { width: 120px; height: 120px; }
-/* el perfil del amigo (tarea 522, js/pantalla-amigos-ficha.js) */
+/* el perfil del amigo (tarea 522, js/comun/amigos/pantalla-amigos-ficha.js) */
 .pp-amf-nombre { margin: 6px 0 2px; font-size: 26px; font-weight: 800; text-align: center; }
 .pp-amf-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 6px 0 10px; }
 .pp-amf-chip { background: rgba(255, 255, 255, .16); border-radius: 20px; padding: 6px 12px; font-size: 16px; font-weight: 700; }

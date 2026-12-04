@@ -1,4 +1,4 @@
-/* Fans of Pop · corazones infinitos (tarea 410): la pastilla rosa con su tiempo, en la ventanita y al perder (js/infinitas.js) */
+/* Fans of Pop · corazones infinitos (tarea 410): la pastilla rosa con su tiempo, en la ventanita y al perder (js/comun/mundos/infinitas.js) */
 #pp-ui .pp-inf-chip { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; background: #ff6eb5; color: #fff; border: 3px solid #fff; border-radius: 20px; box-shadow: 0 3px 0 #c43a84; padding: 1px 12px 1px 4px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #pp-ui .pp-inf-chip .pp-ico { width: 30px; height: 30px; }
 #pp-ui .pp-inf-queda { margin: 4px 0; font-size: 20px; font-weight: 700; }

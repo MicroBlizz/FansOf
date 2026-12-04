@@ -1,6 +1,6 @@
 /* Fans of Pop · EL MARCO DEL PANEL DE VICTORIA DE CADA MUNDO (tarea #168, Pepins, 19-11-2026): por código mientras Yoshi pinta los
    de verdad. Borde, casillas y cajitas del color del mundo (--marco1 y --marco2), un remate en el borde y tres adornos en las
-   esquinas. Sin la costura de puntos del boceto (a Pepins le parecía muy fea). El código, en js/victoria-marco.js. */
+   esquinas. Sin la costura de puntos del boceto (a Pepins le parecía muy fea). El código, en js/comun/victoria/victoria-marco.js. */
 .pp-vic-panel.pp-vic-marco { overflow: visible; box-shadow: inset 0 0 0 5px var(--marco1), inset 0 0 0 8px #fff, 0 7px 0 var(--marco2); }
 .pp-vic-marco .pp-vic-dato { box-shadow: inset 0 0 0 3px var(--marco1), 0 4px 0 var(--marco2); }
 .pp-vic-marco .pp-vic-dato small { color: var(--marco2); }
@@ -31,10 +31,10 @@
 .pp-vic-remate-estrellas::after { inset: 0; border-radius: 26px; opacity: 0.55;
   background: radial-gradient(circle, #fff 1.5px, transparent 2.5px) 0 0 / 34px 30px, radial-gradient(circle, #ffe36e 1.5px, transparent 2.5px) 17px 15px / 34px 30px; }
 
-/* el marco que pintó Yoshi para el mundo (flag 'marcos-victoria'): un lienzo que js/victoria-marco.js pinta con img-liso/vm-<mundo>.png,
+/* el marco que pintó Yoshi para el mundo (flag 'marcos-victoria'): un lienzo que js/comun/victoria/victoria-marco.js pinta con img-liso/vm-<mundo>.png,
    las esquinas con sus muñequitos tal cual (a 112 px) y los lados «en vaivén» (se avanza por el trozo y se vuelve en espejo), que
    ni se estiran ni dejan unión a la vista en ningún tamaño de panel (tarea 475, Pepins 30-11-2026; las cuentas, en
-   js/victoria-marco-montaje.js). El centro no se pinta. Sale 20 px por fuera del panel (PP_VIC_MARCO_FUERA), por debajo de lo que
+   js/comun/victoria/victoria-marco-montaje.js). El centro no se pinta. Sale 20 px por fuera del panel (PP_VIC_MARCO_FUERA), por debajo de lo que
    hay dentro (z-index -1 en el panel, que hace capa), y el panel deja sitio para la banda y los muñequitos de las esquinas. Con él,
    fuera el marco de código (borde, remate y adornos) */
 .pp-vic-marco-img { position: absolute; left: -20px; top: -20px; width: calc(100% + 40px); height: calc(100% + 40px); z-index: -1; pointer-events: none; }

@@ -1,0 +1,113 @@
+// Fans of Pop · DUELOS NUEVOS (aplicación; tarea 486, ADR 266): la escalera de reglas de los duelos contra la máquina, tras el flag
+// 'duelos-cruz'. El difícil de cada mundo sigue por filas; el jefe de cada mundo juega fila o columna deslizando por burbujas seguidas
+// ('tramo'); el jefe final de región, fila o columna tocando las que quieras ('cruz'). Los jefes van en tableros de hasta 16 burbujas
+// para que el rival, la Pista y el Deshacer sigan siendo exactos. El rival ya no falla al azar: ve más o menos jugadas (su `vista`).
+// Las estrellas van en una barra que se vacía solo en tu turno; un error le quita un trozo; ganando nunca bajas de 1.
+// Las reglas, puras: js/modos/duelo/duelo-reglas.js, js/modos/duelo/duelo-estrellas.js y js/modos/duelo/duelo-escalera.js. Las cifras: js/modos/duelo/ajustes-duelos.js.
+// La parte del generador de niveles (regla, tablero y vista de cada duelo) está en js/modos/duelo/duelo-nivel.js.
+// Con el flag cerrado nada de esto se usa: d.nim no lleva `regla` y nimnivel.js sigue como siempre.
+'use strict';
+/* ---------- empezar ---------- */
+// lo nuevo del estado del duelo (T.nim): su motor de reglas y la barra de estrellas. Sin regla (flag cerrado o duelo de un escondido), nada
+function ppDcEmpieza(T) {
+  const N = T.nim, regla = T.d.nim.regla; if (!regla) return;
+  let burbujas = 0; for (let i = 0; i < T.mask.length; i++) if (T.mask[i] && T.up[i]) burbujas++;
+  const cfg = PP_CFG.dueloCruz;
+  N.regla = regla; N.vista = T.d.nim.vista; N.motor = PP_DUELO_REGLAS.crea(regla, T.n, T.mask);
+  N.barra = PP_DUELO_ESTRELLAS.crea({ seg: PP_DUELO_ESTRELLAS.segPorEstrella(burbujas, cfg.barra), trozo: cfg.trozo });
+  N.inicio = null; N.arrastre = null;
+}
+// ¿gana quien mueve? Con el motor nuevo si lo hay; si no (flag cerrado, duelo del CEO de la portada), la cuenta del Nim por filas
+const ppNimGanaT = T => (T.nim && T.nim.motor ? T.nim.motor.gana(T.up) : ppNimGana(ppFilasDuelo(T)));
+/* ---------- tu turno: tocar (filas y cruz) ---------- */
+// ¿puede la burbuja i sumarse a lo que llevas reventado este turno? (N.inicio: el tablero al empezar tu turno)
+function ppDcPuede(T, i) {
+  const N = T.nim;
+  return N.motor.encamino(N.inicio || T.up, [...N.esta, i]);
+}
+const ppDcAvisoRegla = N => (N.regla === 'filas' ? tr('¡Solo en la misma fila!') : tr('¡Solo en la misma fila o columna!'));
+/* ---------- tu turno: deslizar (tramo) ---------- */
+// las celdas en línea recta de a hasta b (misma fila o columna), o null
+function ppDcSegmento(n, a, b) {
+  const [ax, ay, bx, by] = [a % n, Math.floor(a / n), b % n, Math.floor(b / n)];
+  if (ax !== bx && ay !== by) return null;
+  const paso = ax === bx ? n : 1, k = Math.abs(b - a) / paso, dir = b >= a ? 1 : -1, s = [];
+  for (let j = 0; j <= k; j++) s.push(a + dir * paso * j);
+  return s.sort((x, y) => x - y);
+}
+// el dedo baja en la burbuja i: empieza el tramo
+function ppDcArrastraEmpieza(T, i) {
+  const N = T.nim;
+  if (!N.motor.legal(T.up, [i])) return;
+  N.arrastre = { desde: i, celdas: [i] }; ppMarcaDentro(true); ppLolaToque(); play('select');
+}
+// el dedo pasa por la celda i: el tramo va de la primera a esta si es legal (si no, se queda como estaba)
+function ppDcArrastra(T, i) {
+  const N = T.nim, a = N && N.arrastre; if (!a || i < 0 || N.turno !== 'yo' || N.fin) return;
+  const s = ppDcSegmento(T.n, a.desde, i);
+  if (s && s.length !== a.celdas.length && N.motor.legal(T.up, s)) { a.celdas = s; play('select'); }
+}
+// el dedo se levanta: se revientan las del tramo y le toca al rival
+function ppDcSuelta(T) {
+  const N = T.nim, a = N && N.arrastre; if (!a) return;
+  N.arrastre = null;
+  if (N.turno !== 'yo' || N.fin || !N.motor.legal(T.up, a.celdas)) return;
+  N.antes = N.motor.gana(T.up);
+  for (const i of a.celdas) { T.up[i] = 0; T.pops++; N.esta.push(i); }
+  ppFxToque(T, a.celdas[0], { pops: a.celdas, grietas: [], subes: [], hecho: false });
+  if (ppFilasDuelo(T).every(v => v === 0)) { ppNimFin(T, false); return; }   // has reventado la última
+  ppNimListo();
+}
+// el gesto se ha cancelado: el tramo a medias se descarta sin reventar nada
+function ppDcCancela(T) { T.nim.arrastre = null; }
+/* ---------- el rival ---------- */
+// las burbujas que revienta el rival: ve `vista` medias jugadas; con el Despiste del equipo, a veces solo ve la siguiente
+function ppDcRivalCeldas(T) {
+  const N = T.nim, despiste = Math.random() < ppHabDFallo(0);
+  return N.motor.elige(T.up, despiste ? 1 : N.vista, Math.random);
+}
+/* ---------- la barra de estrellas ---------- */
+// corre solo en tu turno: parada en el del rival, con la cortinilla, la pausa, una ventana o Lola hablando (lo llama el bucle, js/principal.js)
+function ppDcReloj(T, dt) {
+  const N = T && T.nim; if (!N || !N.barra || N.fin || N.turno !== 'yo' || N.previa) return;
+  if (PP_PANT.pausa || !$pp('#pp-modal').hidden || ppCortActiva() || PP_LOLA.actual) return;
+  N.barra = PP_DUELO_ESTRELLAS.avanza(N.barra, dt);
+}
+function ppDcError(N) { if (N.barra) N.barra = PP_DUELO_ESTRELLAS.error(N.barra); }
+/* ---------- ayudas ---------- */
+// Pista con el motor: la jugada que gana desde aquí (o, a mitad de turno, lo que falta de ella). Devuelve las celdas, [] si ya está, o null
+function ppDcPistaCeldas(T) {
+  const N = T.nim;
+  if (!N.esta.length) return N.motor.ganadora(T.up);
+  return N.motor.ganadoraCon(N.inicio, N.esta);
+}
+// Deshacer tras perder: la última foto tuya desde la que aún se gana
+function ppDcVuelta(T) {
+  const fotos = T.nim.fotos || [];
+  for (let k = fotos.length - 1; k >= 0; k--) if (T.nim.motor.gana(fotos[k].up)) return k;
+  return fotos.length - 1;
+}
+// Lola marca con aros la jugada que gana desde aquí y lo dice (sin cobrar); false si no hay ninguna
+function ppDcMarcaGanadora(T) {
+  const N = T.nim, j = N.motor.ganadora(T.up);
+  if (!j) return false;
+  ppDcLolaMarca(N, j, N.regla === 'tramo' ? tr('Lola: «Desliza por estas»') : tr('Lola: «Haz pop en estas»'));
+  return true;
+}
+function ppDcLolaMarca(N, celdas, frase) {
+  N.pistaNim = celdas; ppFxHabilidad('lola'); PP_ATAQUE_FX.luce('lola', 'pista'); play('ppPista');
+  ppFlota(frase, 270, 240, '#3a8ee6');
+}
+// la Pista (cobra solo si dice algo útil): la jugada entera, lo que falta de ella, que ya está, o que así ya no se gana
+function ppDcPista(T) {
+  const N = T.nim, celdas = ppDcPistaCeldas(T);
+  if (!celdas) {
+    ppFlota(N.esta.length ? tr('Lola: «Con estas ya no se puede ganar. Prueba Deshacer.»') : tr('Lola: «Ahora no hay jugada segura… ¡a ver si se equivoca!»'), 270, 240, '#ff8a2a');
+    return;
+  }
+  if (!ppPagaPista(N)) return;
+  if (!celdas.length) ppDcLolaMarca(N, [], tr('Lola: «¡Así está perfecto! Pulsa ¡LISTO!»'));
+  else if (N.esta.length) ppDcLolaMarca(N, celdas, tr('Lola: «Haz pop en estas también»'));
+  else ppDcMarcaGanadora(T);
+  ppBarraAyudas();
+}

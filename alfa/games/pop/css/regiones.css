@@ -1,4 +1,4 @@
-/* Fans of Pop · EL SELECTOR DE REGIONES (tarea #152, nodo A8; js/pantalla-regiones.js): pestañas de región que se deslizan y, debajo, los 10
+/* Fans of Pop · EL SELECTOR DE REGIONES (tarea #152, nodo A8; js/comun/pantallas/pantalla-regiones.js): pestañas de región que se deslizan y, debajo, los 10
    mundos de la región elegida en dos columnas. Todo en la ventana ancha de #pp-ui (540 x 960). Sin lila ni gris: los cerrados, crema con
    borde rayado. Los toques miden 56 px o más. */
 .pp-regiones { gap: 10px; }

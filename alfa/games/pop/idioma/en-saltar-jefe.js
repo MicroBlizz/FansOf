@@ -1,4 +1,4 @@
-// Fans of Pop · Inglés: abrir el mundo siguiente con perlas al atascarte en un jefe (tarea #95, js/saltar-jefe-juego.js y el mapa).
+// Fans of Pop · Inglés: abrir el mundo siguiente con perlas al atascarte en un jefe (tarea #95, js/comun/camino/saltar-jefe-juego.js y el mapa).
 'use strict';
 IDIOMA.add({
   "ABRIR MUNDO {n}": "OPEN WORLD {n}",

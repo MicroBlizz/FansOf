@@ -53,7 +53,7 @@ body { background: #ffd1ec; display: flex; align-items: center; justify-content:
   background: var(--pp-crema); padding: 24px 20px 22px; box-sizing: border-box; border-radius: 28px; box-shadow: inset 0 0 0 6px #ff9ccf, inset 0 0 0 10px #fff, inset 0 0 0 13px #ffd1ec, 0 10px 0 rgba(196, 58, 132, 0.3);
   animation: pp-sale 0.22s steps(5); }
 .pp-tarjeta.pp-ancha { max-width: 504px; }
-/* cerrar o volver (tarea 386): una franja fija arriba de la ventana (ppBotonVolver, js/pantallas.js) con su fondo, el título en el
+/* cerrar o volver (tarea 386): una franja fija arriba de la ventana (ppBotonVolver, js/comun/pantallas/pantallas.js) con su fondo, el título en el
    centro y, a la derecha, una burbuja con una X que se hunde al pulsarla. Ocupa su sitio, así que nada queda debajo del botón, y al
    bajar la ventana se queda pegada arriba (sticky) y lo demás se esconde por detrás. Tapa el relleno de la ventana (--pp-rell-*) y
    repinta su marco. El dibujo de cada ventana (toldo, banderines, cielo...) va en css/cabeceras.css (Pepins, 26-11-2026). */
@@ -69,7 +69,7 @@ body { background: #ffd1ec; display: flex; align-items: center; justify-content:
 .pp-tarjeta .pp-cab h2 { margin: 0; font-size: 36px; text-wrap: balance; }
 .pp-cab-izq { position: absolute; left: 22px; top: 50%; transform: translateY(-50%); }
 /* la burbuja de cerrar: levantada, se hunde al pulsarla. 48 de lado (Pepins, 25-11-2026: «muy grande, muy exagerado»; lo mínimo cómodo
-   para el dedo) y del color de lo que hay en la ventana (el tema de la ventana: opción `tema` de ppBotonVolver, js/cabecera-temas.js): rosa por defecto, dorado lo de pago, turquesa
+   para el dedo) y del color de lo que hay en la ventana (el tema de la ventana: opción `tema` de ppBotonVolver, js/comun/pantallas/cabecera-temas.js): rosa por defecto, dorado lo de pago, turquesa
    Opciones y Memoria, naranja Ranking y Duelos, coral Regalo y Feria */
 #pp-ui .pp-cerrar { --x0: #ffd3e8; --x1: #ff8cc0; --x2: #ff4f9a; --x3: rgba(184, 35, 106, 0.45); --x4: #ffc2dc; --x5: #e43d86; --x6: #b8236a;
   position: absolute; right: 24px; top: 50%; width: 48px; height: 48px; margin-top: -24px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; pointer-events: auto;
@@ -123,7 +123,7 @@ body { background: #ffd1ec; display: flex; align-items: center; justify-content:
 img.pp-ico { border-radius: 0; }
 .pp-precio { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; white-space: nowrap; }
 .pp-premio { margin: 0; font-weight: 700; font-size: 30px; color: #c98a12; animation: pp-salta 0.5s ease-out both; }
-/* la miniatura del mundo al abrirlo con perlas (tarea #95, js/saltar-jefe-juego.js) */
+/* la miniatura del mundo al abrirlo con perlas (tarea #95, js/comun/camino/saltar-jefe-juego.js) */
 .pp-mini-mundo { display: block; margin: 4px auto 8px; width: 240px; height: 135px; border-radius: 18px; box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--pp-rosa); }
 .pp-cofre { display: flex; flex-direction: column; align-items: center; gap: 4px; animation: pp-salta 0.6s 0.2s ease-out both; }
 .pp-btn:disabled, .pp-btn2:disabled { opacity: 0.55; cursor: default; }   /* apagado, pero de su color: nada de gris (Daniel) */
@@ -199,7 +199,7 @@ img.pp-ico { border-radius: 0; }
 #pp-ui .opt-row input[type="range"]::-moz-range-progress { height: 14px; border-radius: 999px; background: #ff6eb5; }
 #pp-ui .opt-row input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; margin-top: -9px; border-radius: 50%; border: 4px solid #c43a84; background: linear-gradient(180deg, #ffb3da, #ff6eb5); box-shadow: 0 3px 0 #c43a84; }
 #pp-ui .opt-row input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; border: 4px solid #c43a84; background: linear-gradient(180deg, #ffb3da, #ff6eb5); box-shadow: 0 3px 0 #c43a84; }
-/* MI PERFIL (tarea #41; js/pantalla-perfil.js): el botón del menú, el panel de arriba, las pestañas en dos filas y la lista de cosas */
+/* MI PERFIL (tarea #41; js/comun/coleccion/pantalla-perfil.js): el botón del menú, el panel de arriba, las pestañas en dos filas y la lista de cosas */
 .pp-pf-arriba { display: flex; gap: 12px; align-items: center; width: 100%; }
 .pp-pf-panel { flex: none; }
 .pp-pf-resumen { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; align-items: center; color: #7a3a7a; }
@@ -224,13 +224,13 @@ img.pp-ico { border-radius: 0; }
 .pp-pf-puesto { background: #4fc964; } .pp-pf-tuyo { background: #4aa8f0; }
 .pp-pf-cosa .pp-precio { font-size: 20px; font-weight: 700; color: #c43a84; }
 .pp-pf-cita { margin: 0; font-size: 26px; color: #7a3a7a; background: #fff; border: 3px solid #ff9ccf; border-radius: 18px; padding: 10px 16px; }
-/* la fila de pegatinas del duelo (tarea #41, js/duelo-adornos.js): abajo, redondas y con borde de golosina */
+/* la fila de pegatinas del duelo (tarea #41, js/modos/duelo/duelo-adornos.js): abajo, redondas y con borde de golosina */
 #pp-pegatinas { position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); display: flex; gap: 12px; z-index: 30; }
 #pp-pegatinas[hidden] { display: none; }
 #pp-pegatinas .pp-pegatina { width: 66px; height: 66px; border-radius: 50%; border: 4px solid #ff8cc6; background: #fff8fc; box-shadow: 0 5px 0 #c43a84; display: grid; place-items: center; padding: 0; cursor: pointer; touch-action: manipulation; }
 #pp-pegatinas .pp-pegatina:active { transform: translateY(3px); box-shadow: 0 2px 0 #c43a84; }
 #pp-ui:has(#pp-modal:not([hidden])) #pp-pegatinas { visibility: hidden; }
-/* CORAZONES ENTRE AMIGOS (tarea #96; js/pantalla-corazones-enlace.js y js/pantalla-buzon.js): botones del enlace y lista del buzón */
+/* CORAZONES ENTRE AMIGOS (tarea #96; js/comun/amigos/pantalla-corazones-enlace.js y js/comun/amigos/pantalla-buzon.js): botones del enlace y lista del buzón */
 .pp-cz-botones { display: flex; flex-direction: column; gap: 10px; align-items: center; width: 100%; }
 .pp-cz-enlace { width: 100%; box-sizing: border-box; font-family: inherit; font-weight: 700; font-size: 16px; color: #7a4a8a; background: #fff; border: 3px solid #ff9ccf; border-radius: 14px; padding: 8px 12px; text-align: center; }
 .pp-cz-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-height: 120px; overflow-y: auto; }

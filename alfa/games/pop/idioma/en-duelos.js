@@ -1,4 +1,4 @@
-// Fans of Pop · Inglés: los duelos nuevos en fila o columna y la barra de estrellas (tarea 486, js/duelo-cruz.js y js/duelo-cruz-pinta.js).
+// Fans of Pop · Inglés: los duelos nuevos en fila o columna y la barra de estrellas (tarea 486, js/modos/duelo/duelo-cruz.js y js/modos/duelo/duelo-cruz-pinta.js).
 'use strict';
 IDIOMA.add({
   "¡Solo en la misma fila o columna!": "Same row or column only!",

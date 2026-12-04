@@ -1,5 +1,5 @@
 // Fans of Pop · Inglés: los combos (tarea 396): misiones y logros de combo, la línea de la victoria, la pestaña «Combos» del ranking y los
-// títulos de perfil de logro (js/combos.js, js/combos-vista.js, js/pase-nuevo.js, js/ranking.js, js/pantalla-perfil.js y js/perfil-catalogo.js).
+// títulos de perfil de logro (js/comun/combos/combos.js, js/comun/combos/combos-vista.js, js/comun/pase/pase-nuevo.js, js/comun/amigos/ranking.js, js/comun/coleccion/pantalla-perfil.js y js/comun/coleccion/perfil-catalogo.js).
 'use strict';
 IDIOMA.add({
   "Haz un COMBO x4": "Make a COMBO x4",

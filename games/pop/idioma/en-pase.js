@@ -1,5 +1,5 @@
 // Fans of Pop · Inglés: el Pase de Pop nuevo (tareas #165 y #166): RECOGER TODO, la pantalla nueva, los temas del mes, sus bandejas
-// y las misiones y el regalo diario (js/regalo.js, js/pase.js, js/pase-pantalla.js, js/pase-nuevo.js, js/pase-temas.js y js/bandeja.js).
+// y las misiones y el regalo diario (js/comun/pase/regalo.js, js/comun/pase/pase.js, js/comun/pase/pase-pantalla.js, js/comun/pase/pase-nuevo.js, js/comun/pase/pase-temas.js y js/comun/dibujo/bandeja.js).
 'use strict';
 IDIOMA.add({
   "Día {n} de 7: el domingo, el más gordo": "Day {n} of 7: Sunday's is the biggest",
@@ -35,7 +35,7 @@ IDIOMA.add({
   "Todos los premios dorados de este mes.": "All of this month's golden rewards.",
   "Todos los premios dorados y 10 escalones de golpe.": "All the golden rewards and 10 steps right away.",
   "Misiones de hoy": "Today's missions",
-  "MISIONES Y LOGROS": "MISSIONS AND ACHIEVEMENTS",   // el cajón del Pase (js/pase-cajon.js, tarea 375)
+  "MISIONES Y LOGROS": "MISSIONS AND ACHIEVEMENTS",   // el cajón del Pase (js/comun/pase/pase-cajon.js, tarea 375)
   "Nuevas en {t}": "New in {t}",
   "COBRAR": "CLAIM",
   "Hecha": "Done",

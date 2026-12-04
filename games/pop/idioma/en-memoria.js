@@ -1,5 +1,5 @@
 // Fans of Pop · Inglés: Memoria con tableros por mundo, instrumentos y dificultades (tarea #141 fase 1, js/memoria*.js) y sus ayudas
-// (fase 2: seguir tras fallar y repetir la melodía, js/memoria-ayudas.js).
+// (fase 2: seguir tras fallar y repetir la melodía, js/modos/memoria/memoria-ayudas.js).
 'use strict';
 IDIOMA.add({
   "Elige tablero y dificultad": "Pick a board and difficulty",
@@ -7,7 +7,7 @@ IDIOMA.add({
   "Tu récord en {dif}: {n}": "Your record on {dif}: {n}",
   "¡El tablero crece!": "The board grows!",
   "Escucha bien…": "Listen closely…",
-  // los instrumentos de cada mundo (js/memoria-instrumentos.js)
+  // los instrumentos de cada mundo (js/modos/memoria/memoria-instrumentos.js)
   "Caja de música": "Music box",
   "Xilófono": "Xylophone",
   "Campanillas": "Little bells",
@@ -18,7 +18,7 @@ IDIOMA.add({
   "Marimba": "Marimba",
   "Koto": "Koto",
   "Sintetizador": "Synth",
-  // seguir tras fallar y repetir la melodía (js/memoria-ayudas.js)
+  // seguir tras fallar y repetir la melodía (js/modos/memoria/memoria-ayudas.js)
   "Sigue en la ronda {n}: Lola te repite la melodía.": "Carry on at round {n}: Lola plays the melody again.",
   "Solo una vez por partida.": "Only once per game.",
   "VER ANUNCIO: SEGUIR": "WATCH AD: CONTINUE",
@@ -27,7 +27,7 @@ IDIOMA.add({
   "Repetir melodía": "Replay melody",
   "Te queda 1": "1 left",
   "Te quedan {n}": "{n} left",
-  // el reto del día (tarea 367, js/reto-dia.js)
+  // el reto del día (tarea 367, js/modos/memoria/reto-dia.js)
   "RETO DEL DÍA": "DAILY CHALLENGE",
   "Hoy: {n}": "Today: {n}",
   "JUGAR EL RETO": "PLAY THE CHALLENGE",
@@ -49,7 +49,7 @@ IDIOMA.add({
   "Las rondas con ayuda no suben al ranking.": "Rounds with help don't go up to the ranking.",
   "Lo que hagas al seguir no sube al ranking.": "What you do after continuing doesn't go up to the ranking.",
   "Tu marca se subirá al ranking cuando haya conexión.": "Your score will go up to the ranking when you are online.",
-  // el combo y las fases del reto (tarea 395, js/reto-combo.js)
+  // el combo y las fases del reto (tarea 395, js/modos/memoria/reto-combo.js)
   "Combo perdido": "Combo lost",
   "¡Fase {n}!": "Stage {n}!",
   "Fase {n}": "Stage {n}",

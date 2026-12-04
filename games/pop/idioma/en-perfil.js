@@ -1,4 +1,4 @@
-// Fans of Pop · Inglés: el perfil de jugador (tarea #41): la pantalla «Mi perfil» y los nombres de su catálogo (js/perfil-catalogo.js).
+// Fans of Pop · Inglés: el perfil de jugador (tarea #41): la pantalla «Mi perfil» y los nombres de su catálogo (js/comun/coleccion/perfil-catalogo.js).
 'use strict';
 IDIOMA.add({
   "PERFIL": "PROFILE",
@@ -50,10 +50,10 @@ IDIOMA.add({
   // efectos y entradas
   "Normal": "Normal", "Confeti": "Confetti", "Burbujitas": "Tiny bubbles",
   "De un salto": "With a jump", "Girando": "Spinning", "En una nube": "On a cloud",
-  // el panel de los jefes en el VS (js/cortinilla.js, perfilJefe)
+  // el panel de los jefes en el VS (js/comun/dibujo/cortinilla.js, perfilJefe)
   "Aquí mando yo.": "I'm the boss here.", "En el espacio nadie oye tu pop.": "In space, no one can hear you pop.",
   "CEO de MicroBlizz": "MicroBlizz CEO", "CEO en órbita": "CEO in orbit",
-  // el duelo (js/duelo-adornos.js)
+  // el duelo (js/modos/duelo/duelo-adornos.js)
   "Lanzar pegatina": "Throw sticker",
   "Las perlas de prueba no valen aquí": "Test pearls don't count here",
   // corazones entre amigos (tarea #96)

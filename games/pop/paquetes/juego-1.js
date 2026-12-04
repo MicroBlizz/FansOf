@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-1.js (construir, ADR 276): 22 archivos; la tabla de líneas va en games/pop/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-1.js (construir, ADR 276): 24 archivos; la tabla de líneas va en games/pop/paquetes/juego-1.js.lineas.json
 // Fans Of · La serie: las canciones. Están escritas como partituras (no hay archivos de sonido): el motor de música las toca nota a nota.
 // Una por facción, la del menú, una por jefe y las dos del final de la partida. Un juego puede añadir las suyas con Object.assign(TRACKS, {…}).
 'use strict';
@@ -308,25 +308,25 @@ const TRACKS = (() => {
 'use strict';
 const PP_NUEVA = () => ({ v: 1, record: 0, victorias: 0, partidas: 0, vistos: {}, estrellas: 0, vol: 1, mus: 0.5, ayuda: false, tuto: {}, run: null, pixel: false,
   vidas: 5, vidaT: 0, monedas: 0, huecos: 0, huecosV: 2, mejor: {}, cofres: 0, dentro: false,
-  cofreDia: '', cofreHoy: 0,   // los corazones de hoy de la Caja de botín (js/monedero.js, tarea #236)
-  perlas: 0, anuncioDia: '', anunciosHoy: 0,                                                    // fase 3: la moneda de pago y los anuncios del día (js/tienda.js)
-  duelo: { gan: 0, per: 0, fallo: 0.45, dia: '', hoy: 0 },                                    // el duelo contra el CEO (js/duelo.js)
+  cofreDia: '', cofreHoy: 0,   // los corazones de hoy de la Caja de botín (js/comun/tienda/monedero.js, tarea #236)
+  perlas: 0, anuncioDia: '', anunciosHoy: 0,                                                    // fase 3: la moneda de pago y los anuncios del día (js/comun/tienda/tienda.js)
+  duelo: { gan: 0, per: 0, fallo: 0.45, dia: '', hoy: 0 },                                    // el duelo contra el CEO (js/modos/duelo/duelo.js)
   memoria: { record: 0, partidas: 0, dia: '', hoy: 0, records: {}, mundo: 0, dif: 'normal' },   // records: Fácil y Difícil; mundo y dif: lo último elegido (tarea #141)
-  reto: null,        // el reto del día de hoy (js/reto-dia.js, tarea 367): { dia, jugados, mejor, subido, cobradas }; null = sin jugar nunca
-  // «copiarnos de Candy Crush» (js/potenciadores.js, ofertas.js y pase.js): ayudas, fallos por nivel, racha, hucha, pase, regalo, compras y bandejas
+  reto: null,        // el reto del día de hoy (js/modos/memoria/reto-dia.js, tarea 367): { dia, jugados, mejor, subido, cobradas }; null = sin jugar nunca
+  // «copiarnos de Candy Crush» (js/comun/tienda/potenciadores.js, ofertas.js y pase.js): ayudas, fallos por nivel, racha, hucha, pase, regalo, compras y bandejas
   ayudas: {}, fallos: {}, racha: 0, hucha: 0, pase: null, regaloDia: '', diasSeguidos: null, infinitas: 0, atasco: 0, atascoDia: '', compras: {}, vistoBienvenida: false, bandeja: 'arcoiris', bandejas: {},
-  raidVista: '',     // el lunes de la última raid que abriste: hasta abrirla, el botón del camino lleva punto rojo (js/raid/adaptadores/camino.js)
-  raid: null,      // la raid entre todos (js/raid/adaptadores/sucesos.js, tarea 448): { firma de la raid, cofres ya cobrados en ella }
-  raidCuentas: {},   // por firma de raid (las 4 últimas): objetos ya descontados del inventario, escalón ya pagado en el Pase y premio final ya cobrado (js/raid/adaptadores/sucesos.js)
-  raidAnterior: '',  // el lunes de la raid pasada cuyo premio ya está mirado (cobrado o sin nada que cobrar): no se vuelve a preguntar (js/raid/adaptadores/premio.js)
-  feria: null,       // la Feria del finde (js/feria-pantalla.js): { estado (de PP_FERIA), bienvenida: id del finde ya saludado, entregados: premios dados solos aún sin contar }
-  primeros: 'nueva', estrenos: {},   // primeros pasos (js/primeros-pasos-juego.js, tarea #140): 'nueva' desde que existen; lo ya estrenado
-  edad: '',          // 'menor' o 'adulto' (nunca el año): la pregunta de js/edad-juego.js, tarea #254; '' = aún no se sabe
-  cuentaInv: 0,      // la invitación a crear cuenta (js/cuenta-invitacion-juego.js, tarea #155): 0 sin ver, 1 vista, 2 recordada
-  mundos: null,      // los mundos ya presentados (js/mundo-presenta-juego.js, tarea #272); null = partida de antes: solo el de ahora
-  historiaFin: false,   // el final de la Torre del CEO ya contado (js/historia-juego.js, tarea 514)
-  cole: null,        // la colección de compañeros (tarea #142, js/coleccion-juego.js), creada la primera vez
-  amigosLola: '' });   // el último día (AAAA-MM-DD de España) en que se abrió el regalo de Lola de la pestaña Amigos (tarea #145, js/pantalla-amigos.js)
+  raidVista: '',     // el lunes de la última raid que abriste: hasta abrirla, el botón del camino lleva punto rojo (js/modos/raid/adaptadores/camino.js)
+  raid: null,      // la raid entre todos (js/modos/raid/adaptadores/sucesos.js, tarea 448): { firma de la raid, cofres ya cobrados en ella }
+  raidCuentas: {},   // por firma de raid (las 4 últimas): objetos ya descontados del inventario, escalón ya pagado en el Pase y premio final ya cobrado (js/modos/raid/adaptadores/sucesos.js)
+  raidAnterior: '',  // el lunes de la raid pasada cuyo premio ya está mirado (cobrado o sin nada que cobrar): no se vuelve a preguntar (js/modos/raid/adaptadores/premio.js)
+  feria: null,       // la Feria del finde (js/comun/feria/feria-pantalla.js): { estado (de PP_FERIA), bienvenida: id del finde ya saludado, entregados: premios dados solos aún sin contar }
+  primeros: 'nueva', estrenos: {},   // primeros pasos (js/comun/pantallas/primeros-pasos-juego.js, tarea #140): 'nueva' desde que existen; lo ya estrenado
+  edad: '',          // 'menor' o 'adulto' (nunca el año): la pregunta de js/comun/pantallas/edad-juego.js, tarea #254; '' = aún no se sabe
+  cuentaInv: 0,      // la invitación a crear cuenta (js/comun/amigos/cuenta-invitacion-juego.js, tarea #155): 0 sin ver, 1 vista, 2 recordada
+  mundos: null,      // los mundos ya presentados (js/comun/mundos/mundo-presenta-juego.js, tarea #272); null = partida de antes: solo el de ahora
+  historiaFin: false,   // el final de la Torre del CEO ya contado (js/comun/mundos/historia-juego.js, tarea 514)
+  cole: null,        // la colección de compañeros (tarea #142, js/comun/coleccion/coleccion-juego.js), creada la primera vez
+  amigosLola: '' });   // el último día (AAAA-MM-DD de España) en que se abrió el regalo de Lola de la pestaña Amigos (tarea #145, js/comun/amigos/pantalla-amigos.js)
 const PP_VOL = VOLUMEN.crear({ musicaBase: 0.3 });   // la mezcla de Pop: la música a la mitad suena a 0,15
 const SAVE = (() => {
   let s = null; try { s = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { s = null; }
@@ -343,7 +343,41 @@ function ppGuarda() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE))
 function sonidoApagado() { return PP_VOL.apagado(SAVE); }
 function volGeneral() { return PP_VOL.general(SAVE); }
 function volMusica() { return PP_VOL.musica(SAVE); }
-function musicUpdate() { /* la música la elige ppMusica (js/sonidos.js) */ }
+function musicUpdate() { /* la música la elige ppMusica (js/comun/dibujo/sonidos.js) */ }
+
+;
+// Fans of Pop · EL ENTORNO: en qué web corre el juego y si hay una prueba automática en marcha. Lo usa el juego publicado para decidir
+// lo que solo sale en la alfa y en localhost (ppEsPruebas), si una compra se da sin cobrar (ppCompraDePrueba: el interruptor del panel DEV,
+// SAVE.devCompras, que solo vale ahí) y si hay un escenario automático jugando (PP_AUTOMATICO: lo enciende y apaga js/dev/escenarios-juego.js;
+// mientras tanto no salen compañeros escondidos). Vive en común porque lo lee el juego; los botones que lo cambian están en js/dev/.
+'use strict';
+const ppEsPruebas = () => typeof NUCLEO !== 'undefined' && (NUCLEO.alfa || NUCLEO.desarrollo);
+const ppCompraDePrueba = () => ppEsPruebas() && !!SAVE.devCompras;
+const PP_AUTOMATICO = (() => {
+  let enCurso = false;
+  return Object.freeze({ pon: si => { enCurso = !!si; }, enCurso: () => enCurso });
+})();
+
+;
+// Fans of Pop · EL REGISTRO DE MODOS (ADR 285): cómo le pregunta común algo a un modo (duelo, memoria, raid) sin conocerlo.
+// Cada modo se apunta al cargarse con su puerto: un objeto con las funciones que común le puede pedir (tablero, estado, salir, textoSalir,
+// atras, activa, disponible, botonLateral, retar, retos, rankingDelDia…; cada modo dice en su archivo cuáles da). Común las pide en marcha,
+// nunca mientras se carga, y si el modo no está o no da esa función, pide() devuelve undefined y común hace lo de siempre.
+// Para AVISAR (algo ha pasado) se usa hook/fire de core; esto es solo para PREGUNTAR. herramientas/calidad/dependencias.mjs lee los
+// nombres de apunta() y pide() para que estas dependencias no queden escondidas.
+'use strict';
+const PP_MODOS = (() => {
+  const puertos = new Map();
+  // apuntar dos veces el mismo modo es un fallo de programación (dos archivos que creen ser el mismo modo)
+  function apunta(nombre, puerto) {
+    if (puertos.has(nombre)) throw new Error(`PP_MODOS: el modo «${nombre}» ya está apuntado`);
+    puertos.set(nombre, Object.freeze({ ...puerto }));
+  }
+  const tiene = (nombre, clave) => { const p = puertos.get(nombre); return !!p && typeof p[clave] === 'function'; };
+  const pide = (nombre, clave, ...args) => (tiene(nombre, clave) ? puertos.get(nombre)[clave](...args) : undefined);
+  return Object.freeze({ apunta, tiene, pide });
+})();
+if (typeof module !== 'undefined') module.exports = PP_MODOS;
 
 ;
 // Fans of Pop · el resumen de una partida para la ventana «¿QUÉ PARTIDA QUIERES?» de core (core/js/sistema/cuenta.js, tarea 408).
@@ -352,7 +386,7 @@ function musicUpdate() { /* la música la elige ppMusica (js/sonidos.js) */ }
 'use strict';
 const PP_RESUMEN_PARTIDA = (() => {
   const num = v => (typeof v === 'number' && isFinite(v) ? v : 0);
-  // SAVE.mejor: el récord de estrellas por nivel; 'd' delante = difícil y 'p' = pesadilla (js/monedero.js, js/ranking.js)
+  // SAVE.mejor: el récord de estrellas por nivel; 'd' delante = difícil y 'p' = pesadilla (js/comun/tienda/monedero.js, js/comun/amigos/ranking.js)
   function niveles(mejor) {
     let pasados = 0, estrellas = 0;
     for (const k of Object.keys(mejor && typeof mejor === 'object' ? mejor : {})) {
@@ -373,13 +407,13 @@ function resumenPartida(s) { return PP_RESUMEN_PARTIDA.filas(s); }
 ;
 // Fans of Pop · COMPAÑEROS PARA COLECCIONAR (datos; tarea #142, ADR 157): las páginas del álbum, la ficha de cada compañero (rareza,
 // modo en el que ayuda, habilidad y cómo se consigue), las 28 habilidades y los precios. Los 13 de siempre siguen en PP_SLIMES
-// (js/ajustes.js) con su dibujo y su fx de hoy; los 20 Animales nuevos van en PP_COMP.NUEVOS para que
-// no se mezclen con los de siempre. Las reglas están en js/coleccion.js.
+// (js/comun/partida/ajustes.js) con su dibujo y su fx de hoy; los 20 Animales nuevos van en PP_COMP.NUEVOS para que
+// no se mezclen con los de siempre. Las reglas están en js/comun/coleccion/coleccion.js.
 'use strict';
 const PP_COMP = (() => {
   const f = o => Object.freeze(o);
   // modo: N = Niveles, P = Pesadilla, D = Duelos contra la máquina. Las 11 primeras son las de hoy. `estrellas`: lo que ganan con
-  // estrellas las de «una vez» (sale en su ficha del álbum; las cifras, en MEJORA de js/coleccion.js, tarea #294)
+  // estrellas las de «una vez» (sale en su ficha del álbum; las cifras, en MEJORA de js/comun/coleccion/coleccion.js, tarea #294)
   const HAB = f({
     saltito: f({ modo: 'N', nombre: 'Saltito', texto: 'Cada pocos pops, hace pop en una burbuja buena.' }),
     lluvia: f({ modo: 'N', nombre: 'Lluvia', texto: 'Cada muchos pops hace pop en varias burbujas buenas.' }),
@@ -437,7 +471,7 @@ const PP_COMP = (() => {
   // la ficha de cada uno: rareza (c, r, e, l), página, habilidad y cómo se consigue (`via`)
   const i = (rar, pag, hab, via) => f({ rar, pag, hab, via: f(via) });
   const RESC = { t: 'rescate' };
-  const ESC = { t: 'escondido' };   // salen en la burbuja brillante de su mundo y momento (js/escondidos.js, ADR 199, tarea #294)
+  const ESC = { t: 'escondido' };   // salen en la burbuja brillante de su mundo y momento (js/comun/coleccion/escondidos.js, ADR 199, tarea #294)
   const INFO = f({
     lola: i('c', 'siempre', 'chivato', { t: 'serie' }),
     becario: i('c', 'siempre', 'horas', RESC),
@@ -504,31 +538,32 @@ const PP_COMP = (() => {
 ;
 // Fans of Pop · LA NUEVA DIFICULTAD (tarea 494 del tablero, ADR 269; flag `nueva-dificultad`): lo que cambia con el flag abierto y el único lugar que
 // lo lee. Con el flag cerrado Pop es el de siempre (PP_SLIMES, PP_COMP y el generador de niveles, tal cual); con él abierto, los toques de los niveles
-// cuentan el equipo y la racha (js/lista-equipo.js), los compañeros son más flojos (las cifras y textos de aquí, que pisan a los de siempre),
-// el Cofre ya no da toques y los compañeros se activan al tocarlos (js/pulsar.js).
+// cuentan el equipo y la racha (js/comun/coleccion/lista-equipo.js), los compañeros son más flojos (las cifras y textos de aquí, que pisan a los de siempre),
+// el Cofre ya no da toques y los compañeros se activan al tocarlos (js/comun/partida/pulsar.js).
 // PP_DIFICIL es dominio: datos y funciones puras, sin flag ni reloj. `ppNuevaDificultad` es lo único que pregunta al flag; lo usan ppSlimeDe y ppHabDe
-// (js/coleccion-juego.js), ppNivel y ppConstruye (js/niveles.js: la caché de niveles separa los dos modos), ppPremioGordo (js/partida.js) y js/pulsar.js.
+// (js/comun/coleccion/coleccion-juego.js), ppNivel y ppConstruye (js/comun/mundos/niveles.js: la caché de niveles separa los dos modos), ppPremioGordo (js/comun/partida/partida.js) y js/comun/partida/pulsar.js.
 'use strict';
 const ppNuevaDificultad = () => NUCLEO.flag('nueva-dificultad', 'Pop: nueva dificultad (tarea 494): los toques cuentan el equipo y la racha, compañeros más flojos que se activan al tocarlos', false);
 
 const PP_DIFICIL = Object.freeze((() => {
   const f = Object.freeze;
   // lo que pisa a un compañero (su id de PP_SLIMES o PP_COMP.NUEVOS): su `fx` entero y, si cambia lo que dice, su `texto`.
-  // Los que saltan, cada el triple de pops; el Becario, con un COMBO x5; el Cofre ya no da toques (Pepins, 01-12-2026)
+  // Los que saltan, cada 13 a 18 pops para que salten casi siempre una vez por nivel (un nivel da unos 14-25 pops y la barra se vacía al empezar;
+  // con el triple no saltaban nunca: Pepins, 03-12-2026, tarea 533); el Becario, con un COMBO x5; el Cofre ya no da toques (Pepins, 01-12-2026)
   const slimes = f({
-    bunny: f({ texto: 'Cada 24 pops, hace pop en una burbuja buena.', fx: f({ salta: 24, golpes: 1 }) }),
+    bunny: f({ texto: 'Cada 14 pops, hace pop en una burbuja buena.', fx: f({ salta: 14, golpes: 1 }) }),
     becario: f({ texto: 'Con un COMBO x5, tu siguiente toque no cuenta.', fx: f({ combo: 5, gratis: 1 }) }),
     cofre: f({ texto: 'Con 5 pops en un toque, +1 corazón (máximo 3 veces al día).', fx: f({ premio: 1 }) }),
-    ceo: f({ texto: 'Cada 45 pops, hace pop en dos burbujas buenas.', fx: f({ salta: 45, golpes: 2 }) }),
-    copito: f({ texto: 'Cada 30 pops, hace pop en un hielo.', fx: f({ salta: 30, golpes: 1, prefiere: 1 }) }),
-    medusa: f({ texto: 'Cada 36 pops, hace pop en una concha.', fx: f({ salta: 36, golpes: 1, prefiere: 2 }) }),
-    algodon: f({ texto: 'Cada 54 pops llueve azúcar sobre tres burbujas buenas.', fx: f({ salta: 54, golpes: 3 }) }),
-    hada: f({ texto: 'Cada 42 pops vuela a un cohete y lo apaga: hace pop sin levantar nada.', fx: f({ salta: 42, golpes: 1, prefiere: 3 }) }),
-    sirena: f({ texto: 'Cada 36 pops, hace pop en una burbujeante.', fx: f({ salta: 36, golpes: 1, prefiere: 4 }) }),
-    astro: f({ texto: 'Cada 60 pops caen estrellas sobre cuatro burbujas buenas.', fx: f({ salta: 60, golpes: 4 }) }),
-    pinguino: f({ fx: f({ salta: 33, golpes: 1, prefiere: 1 }) }),
-    cangrejo: f({ fx: f({ salta: 39, golpes: 1, prefiere: 2 }) }),
-    pulpito: f({ fx: f({ salta: 36, golpes: 1, prefiere: 4 }) }),
+    ceo: f({ texto: 'Cada 15 pops, hace pop en dos burbujas buenas.', fx: f({ salta: 15, golpes: 2 }) }),
+    copito: f({ texto: 'Cada 13 pops, hace pop en un hielo.', fx: f({ salta: 13, golpes: 1, prefiere: 1 }) }),
+    medusa: f({ texto: 'Cada 14 pops, hace pop en una concha.', fx: f({ salta: 14, golpes: 1, prefiere: 2 }) }),
+    algodon: f({ texto: 'Cada 16 pops llueve azúcar sobre tres burbujas buenas.', fx: f({ salta: 16, golpes: 3 }) }),
+    hada: f({ texto: 'Cada 16 pops vuela a un cohete y lo apaga: hace pop sin levantar nada.', fx: f({ salta: 16, golpes: 1, prefiere: 3 }) }),
+    sirena: f({ texto: 'Cada 14 pops, hace pop en una burbujeante.', fx: f({ salta: 14, golpes: 1, prefiere: 4 }) }),
+    astro: f({ texto: 'Cada 18 pops caen estrellas sobre cuatro burbujas buenas.', fx: f({ salta: 18, golpes: 4 }) }),
+    pinguino: f({ fx: f({ salta: 13, golpes: 1, prefiere: 1 }) }),
+    cangrejo: f({ fx: f({ salta: 15, golpes: 1, prefiere: 2 }) }),
+    pulpito: f({ fx: f({ salta: 14, golpes: 1, prefiere: 4 }) }),
   });
   // el texto de las habilidades de PP_COMP.HAB que cambian (el álbum y el equipo)
   const habilidades = f({
@@ -560,14 +595,14 @@ const PP_DIFICIL = Object.freeze((() => {
 // su hueco a la burbuja, qué golpe hace al llegar, sus «cositas» (piezas pequeñas de la estela y del golpe), su color y su
 // estilo (brillo de hada o acuarela). La habilidad solo pone el sonido y, para un compañero nuevo sin fila, la forma de
 // RESPALDO. Uno nuevo añade su fila en `cositas` con un vuelo+golpe que no tenga nadie (y, si trae una pieza nueva, su fila
-// en `piezas` y su dibujo en js/ataques-piezas.js). Lo pinta el motor (js/ataques.js y js/ataques-fx.js) con el flag
-// 'ataques-companeros'. Las habilidades están en PP_COMP.HAB (js/companeros-datos.js).
+// en `piezas` y su dibujo en js/comun/ataques/ataques-piezas.js). Lo pinta el motor (js/comun/ataques/ataques.js y js/comun/ataques/ataques-fx.js) con el flag
+// 'ataques-companeros'. Las habilidades están en PP_COMP.HAB (js/comun/coleccion/companeros-datos.js).
 'use strict';
 const PP_ATAQUES = (() => {
   const f = o => Object.freeze(o);
   const forma = (vuelo, golpe, sonido) => f({ vuelo, golpe, sonido });
   // vuelo: cómo va del hueco a su sitio · golpe: qué hace al llegar · sonido: id del sonido de esa forma (PP_SON_ATAQUE de
-  // js/sonidos.js; las formas de las habilidades que saltan, revisión del 21-11-2026, reutilizan el más parecido)
+  // js/comun/dibujo/sonidos.js; las formas de las habilidades que saltan, revisión del 21-11-2026, reutilizan el más parecido)
   const formas = f({
     salto: forma('salto', 'estallido', 'ataque-salto'),          // salta a una burbuja buena y le hace pop
     hielo: forma('recto', 'zarpazo', 'ataque-especial'),         // derecho al hielo y escarcha
@@ -695,7 +730,7 @@ const PP_ATAQUES = (() => {
 // Cinco rutas de vuelo que miran el tablero (centro, ventisca, orbita, columna, cometa): como las de PP_ATAQUE.RUTAS van de
 // a (hueco del equipo) a b (burbuja) con u de 0 a 1, pero reciben además ctx = {cx, cy, lado} (centro y lado del tablero).
 // También dice qué momentos únicos (corona, cascada) disparan durante el vuelo y cuánto más densa es su estela.
-// Los ejecuta js/ataques-fx.js; PP_ATAQUE.ruta() las consulta en el momento de la llamada.
+// Los ejecuta js/comun/ataques/ataques-fx.js; PP_ATAQUE.ruta() las consulta en el momento de la llamada.
 // Nota de continuidad: la fase de salida (a hasta el punto de paso) puede pasar de 30 px por paso de u = 0.01 si a está muy
 // lejos; los tests aceptan hasta 60 px porque esa fase frena al llegar y arranca a doble de la velocidad media.
 'use strict';
@@ -802,7 +837,7 @@ const PP_ATAQUE_MODOS = (() => {
 // vuelo propio del compañero (o la forma de su habilidad, de respaldo), cuánto se estira al despegar, cuántas cositas suelta la estela por segundo y en la
 // ráfaga del golpe (intensidad FIESTA, la que eligió Pepins en el boceto) y qué forma, cositas y estilo ('hada' o 'acuarela',
 // revisión cozy del 21-11-2026) tiene cada compañero. Un compañero sin fila en PP_ATAQUES.cositas usa la forma de su
-// habilidad, una gotita de su color y el estilo que le toca por su id. Lo pinta js/ataques-fx.js con js/ataques-estilos.js.
+// habilidad, una gotita de su color y el estilo que le toca por su id. Lo pinta js/comun/ataques/ataques-fx.js con js/comun/ataques/ataques-estilos.js.
 'use strict';
 const PP_ATAQUE = (() => {
   const f = o => Object.freeze(o);
@@ -868,7 +903,7 @@ const PP_ATAQUE = (() => {
     },
   });
   // dónde está el compañero en el vuelo `vuelo` (una de RUTAS; si no existe, el salto) en u ∈ [0, 1]
-  // los tipos nuevos (js/ataques-modos.js) miran el tablero: reciben ctx = {cx, cy, lado}, por defecto el de 540 de ancho
+  // los tipos nuevos (js/comun/ataques/ataques-modos.js) miran el tablero: reciben ctx = {cx, cy, lado}, por defecto el de 540 de ancho
   const CTX = f({ cx: 270, cy: 300, lado: 440 });
   const modos = () => (typeof PP_ATAQUE_MODOS === 'undefined' ? null : PP_ATAQUE_MODOS);
   const ruta = (vuelo, a, b, u, ctx) => {
@@ -971,7 +1006,7 @@ const PP_ATAQUE = (() => {
 // habilidad que no salta ('pista': la burbuja que marca; 'toques', 'monedas' o 'corazones': ese contador de la cabecera;
 // 'tablero': el centro del tablero o la burbuja que toca), dónde está cada contador de la cabecera y por dónde vuela el
 // compañero de ida (de su hueco al destino, por su ruta propia de PP_ATAQUE.RUTAS) y de vuelta, sin salirse de la pantalla.
-// Lo usa js/ataques-fx.js (PP_ATAQUE_FX.luce), solo con el flag 'ataques-companeros' abierto. Las reglas no cambian: esto solo se ve.
+// Lo usa js/comun/ataques/ataques-fx.js (PP_ATAQUE_FX.luce), solo con el flag 'ataques-companeros' abierto. Las reglas no cambian: esto solo se ve.
 'use strict';
 const PP_ATAQUE_DESTINO = (() => {
   const f = o => Object.freeze(o);
@@ -986,8 +1021,8 @@ const PP_ATAQUE_DESTINO = (() => {
   });
   // a qué va la habilidad `hab` (las que no tienen fila, al tablero)
   const tipo = hab => POR_HABILIDAD[hab] || 'tablero';
-  // dónde está cada contador de la cabecera (píxeles del juego, 540 de ancho): los de ppPintaMarcador (js/marcador.js) en la
-  // sala y el monedero de ppPintaDuelo (js/duelo.js) en el duelo contra el CEO, que no tiene corazones ni toques
+  // dónde está cada contador de la cabecera (píxeles del juego, 540 de ancho): los de ppPintaMarcador (js/comun/partida/marcador.js) en la
+  // sala y el monedero de ppPintaDuelo (js/modos/duelo/duelo.js) en el duelo contra el CEO, que no tiene corazones ni toques
   const CABECERA = f({
     sala: f({ corazones: f({ x: 124, y: 52 }), monedas: f({ x: 40, y: 88 }), toques: f({ x: 396, y: 56 }) }),
     nim: f({ corazones: f({ x: 124, y: 52 }), monedas: f({ x: 40, y: 88 }) }),   // un nivel con duelo: sin toques (ppMarcadorNim)
@@ -1025,7 +1060,7 @@ const PP_ATAQUE_DESTINO = (() => {
 // equipo explosivo), las cositas, los puntos de la estela y los golpes vivos se amontonan y el móvil da tirones. Aquí está el tope
 // de cada cosa: hasta `blando` todo sale entero; pasado, cada ataque nuevo pinta menos (como poco la parte `suelo` de lo que
 // pedía, redondeada hacia arriba: una estela nunca se corta del todo antes del duro), y `duro` no se pasa nunca. Lo usa
-// js/ataques-fx.js; `k` encoge los topes (el ahorro de batería los parte por la mitad).
+// js/comun/ataques/ataques-fx.js; `k` encoge los topes (el ahorro de batería los parte por la mitad).
 'use strict';
 const PP_ATAQUE_PRESUPUESTO = (() => {
   const f = Object.freeze;
@@ -1071,7 +1106,7 @@ const PP_ATAQUE_PRESUPUESTO = (() => {
 // Fans of Pop · COLECCIÓN DE COMPAÑEROS (dominio; tarea #142, ADR 157): qué compañeros tienes, sus estrellas y repetidos, el equipo de
 // cada modo (N Niveles, P Pesadilla, D Duelos) con sus casillas, el premio de cada página del álbum, los contadores de las vías por
 // logros y lo que hace cada uno según sus estrellas. Funciones puras: sin SAVE, reloj, azar, red ni dibujo; el estado entra y sale
-// como objeto nuevo (nunca se cambia el que llega). Los errores son resultados con nombre (ver ERRORES). Datos: js/companeros-datos.js.
+// como objeto nuevo (nunca se cambia el que llega). Los errores son resultados con nombre (ver ERRORES). Datos: js/comun/coleccion/companeros-datos.js.
 'use strict';
 const PP_COLE = (() => {
   const C = PP_COMP, MODOS = Object.freeze(['N', 'P', 'D']), TOPE_EST = 5;
@@ -1261,7 +1296,7 @@ const PP_COLE = (() => {
   const ADELANTO = Object.freeze({
     premio: s => (s >= 3 ? { premioAntes: 1 } : null),
   });
-  // `fxBase`: lo que hace de serie si no es lo de PP_SLIMES o PP_COMP.NUEVOS (la nueva dificultad, js/dificultad.js)
+  // `fxBase`: lo que hace de serie si no es lo de PP_SLIMES o PP_COMP.NUEVOS (la nueva dificultad, js/comun/partida/dificultad.js)
   function fxDe(e, id, fxBase) {
     if (!existe(id)) return error('no_existe');
     const base = fxBase || (C.NUEVOS[id] || PP_SLIMES[id]).fx, s = e.tiene[id] ? e.tiene[id].est : 1, fx = {};
@@ -1280,7 +1315,7 @@ const PP_COLE = (() => {
 })();
 
 ;
-// Fans of Pop · COLECCIÓN EN EL JUEGO (aplicación; tarea #142, ADR 157): une las reglas de js/coleccion.js con la partida guardada
+// Fans of Pop · COLECCIÓN EN EL JUEGO (aplicación; tarea #142, ADR 157): une las reglas de js/comun/coleccion/coleccion.js con la partida guardada
 // (SAVE.cole). La colección vive en SAVE (no se pierde al empezar de nuevo el camino) y cada modo tiene su
 // equipo. La primera vez que se abre, lo de antes (amigos vistos, equipo del camino y huecos comprados) pasa a la colección.
 'use strict';
@@ -1295,7 +1330,7 @@ function ppCole() {
 }
 function ppColeGuarda(e) { SAVE.cole = e; ppGuarda(); }
 // el dibujo y los datos de un compañero (los 13 de siempre en PP_SLIMES; los nuevos en PP_COMP.NUEVOS), con las cifras y el texto de la nueva
-// dificultad si su flag está abierto (js/dificultad.js)
+// dificultad si su flag está abierto (js/comun/partida/dificultad.js)
 const ppSlimeDe = id => {
   const d = PP_SLIMES[id] || PP_COMP.NUEVOS[id];
   return ppNuevaDificultad() ? PP_DIFICIL.datosDe(id, d) : d;
@@ -1340,7 +1375,7 @@ function ppColeMete(e, id) {
 // Fans of Pop · COMPAÑEROS ESCONDIDOS (dominio; tarea #294, ADR 199): en qué mundo y momento (de día = camino, de noche = Difícil) se
 // esconde cada compañero, cada cuántos niveles sale la burbuja brillante (con garantía), qué rareza trae y cuál sale. Desde la tarea #329
 // (ADR 205): qué pasa con la burbuja en la primera acción del nivel y cómo es el duelo por un compañero nuevo. Funciones puras:
-// sin SAVE, reloj, DOM ni Math.random; el azar entra como función `azar()` que devuelve [0,1). Datos de los compañeros: js/companeros-datos.js.
+// sin SAVE, reloj, DOM ni Math.random; el azar entra como función `azar()` que devuelve [0,1). Datos de los compañeros: js/comun/coleccion/companeros-datos.js.
 'use strict';
 const PP_ESC = (() => {
   const C = PP_COMP;
@@ -1428,7 +1463,7 @@ const PP_ESC = (() => {
 // Fans of Pop · HABILIDADES DE LOS COMPAÑEROS (dominio; tarea #142, ADR 157, nodos n3 a n5; tarea #294): las cuentas de las habilidades
 // nuevas de Niveles (estrella, ticket, rescate, racha, limpia), las veces de las de «una vez» con sus estrellas, el Premio doble, de
 // Pesadilla (foto para deshacer y volteo de una sola burbuja) y de Duelos contra la máquina (fallo del rival y quitar una burbuja). Funciones puras: sin SAVE, reloj, azar, red ni dibujo; lo que cambian lo
-// devuelven nuevo. Las usan js/habilidades-niveles.js, js/habilidades-pesadilla.js y js/habilidades-duelo.js.
+// devuelven nuevo. Las usan js/comun/mundos/habilidades-niveles.js, js/comun/mundos/habilidades-pesadilla.js y js/comun/nim/habilidades-duelo.js.
 'use strict';
 const PP_HAB = Object.freeze((() => {
   const ok = v => Object.freeze({ ok: true, ...v });
@@ -1437,7 +1472,7 @@ const PP_HAB = Object.freeze((() => {
   const suma = (equipo, fxDe, k) => (equipo || []).reduce((a, id) => a + (Number((fxDe(id) || {})[k]) || 0), 0);
   // los del equipo que tienen esa habilidad
   const conHab = (equipo, fxDe, k) => (equipo || []).filter(id => (fxDe(id) || {})[k]);
-  // LAS DE «UNA VEZ» (su cifra es cuántas veces ayudan: 1, y 2 a las 5 estrellas, js/coleccion.js). Las veces de una habilidad en un
+  // LAS DE «UNA VEZ» (su cifra es cuántas veces ayudan: 1, y 2 a las 5 estrellas, js/comun/coleccion/coleccion.js). Las veces de una habilidad en un
   // equipo: las del que más tiene (dos iguales no suman: «una vez» sigue siendo una), 0 si nadie la tiene
   const usos = (equipo, fxDe, k) => (equipo || []).reduce((a, id) => Math.max(a, Number((fxDe(id) || {})[k]) || 0), 0);
   // las veces de un compañero con varias claves de «una vez» (como mínimo 1: las que actúan solas al empezar)
@@ -1514,7 +1549,7 @@ const PP_HAB = Object.freeze((() => {
 
 ;
 // Fans of Pop · MENOS PRESIÓN AL PERDER (dominio; tarea #186, Pepins 20-11-2026): las dos reglas que quitan presión al fallar. Funciones puras:
-// sin SAVE, reloj, azar ni dibujo. Las usan js/ofertas.js (el regalo de Lola tras varios fallos) y js/monedero.js (la racha).
+// sin SAVE, reloj, azar ni dibujo. Las usan js/comun/tienda/ofertas.js (el regalo de Lola tras varios fallos) y js/comun/tienda/monedero.js (la racha).
 'use strict';
 const PP_PRESION = Object.freeze((() => {
   // Lola regala una ayuda tras `minimo` fallos seguidos en el mismo nivel, una vez al día como mucho (`ultimoDia`: el día del último regalo)
@@ -1527,8 +1562,8 @@ const PP_PRESION = Object.freeze((() => {
 ;
 // Fans of Pop · LO QUE ENSEÑAN EL ÁLBUM Y MI EQUIPO (aplicación pura; tarea #142, ADR 157): cómo se consigue cada compañero (frase en
 // español con sus datos, para pasarla por tr()), cómo está cada carta y cada casilla de un equipo y si una página tiene premio por recoger.
-// Sin SAVE, DOM ni dibujo: el estado de la colección entra como objeto (js/coleccion.js) y sale lo que hay que pintar. Lo pintan
-// js/pantalla-album.js y js/pantalla-equipo.js.
+// Sin SAVE, DOM ni dibujo: el estado de la colección entra como objeto (js/comun/coleccion/coleccion.js) y sale lo que hay que pintar. Lo pintan
+// js/comun/coleccion/pantalla-album.js y js/comun/coleccion/pantalla-equipo.js.
 'use strict';
 const PP_COMP_VISTA = (() => {
   const C = PP_COMP, K = PP_COLE;
@@ -1559,7 +1594,7 @@ const PP_COMP_VISTA = (() => {
   }
   // la etiqueta corta de color bajo una carta que falta, en vez de «???» (Pepins, tarea 319): { tipo, texto, datos }. `tipo` da el color
   // («Finde» es la Feria del finde, que no se confunda con el mundo Feria; nivel rosa, arco arcoíris, pago dorado, duelo azul, otro turquesa). Un rescate dice su mundo y su nivel (`datos.m`, índice del
-  // mundo, y `datos.n`, el nivel; PP_RESCATES de js/tablero.js); un escondido, su mundo (su momento lo dibuja la carta)
+  // mundo, y `datos.n`, el nivel; PP_RESCATES de js/comun/partida/tablero.js); un escondido, su mundo (su momento lo dibuja la carta)
   const ETIQUETAS = Object.freeze({
     serie: ['otro', 'De serie'], cofre: ['otro', 'Cofre'], pase: ['pago', 'Pase'], paseP: ['pago', 'Pase'], feria: ['otro', 'Finde'],
     duelos: ['duelo', 'Duelos'], jefes: ['duelo', 'Duelos'], tienda: ['pago', 'Tienda'], pagina: ['otro', 'Premio'], jefe: ['nivel', 'Jefe'],
@@ -1661,7 +1696,7 @@ if (typeof module !== 'undefined') module.exports = PP_LIBRO;
 
 ;
 // Fans of Pop · PERLAS Y PERFIL EN EL SERVIDOR (aplicación; tarea #41, ADR 130): los casos de uso que juntan la partida del móvil con el
-// monedero de 'pop' del servidor. Las reglas están en js/perlas-libro.js y js/perfil.js; aquí solo se ordena quién habla con quién.
+// monedero de 'pop' del servidor. Las reglas están en js/comun/tienda/perlas-libro.js y js/comun/coleccion/perfil.js; aquí solo se ordena quién habla con quién.
 // · arranca(): con cuenta y red, abre el monedero la primera vez (pop_monedero trae las perlas del móvil, hasta 300) y después pide el saldo.
 // · mueve(perlas, motivo, clave): TODA perla que entra o sale del juego pasa por aquí (ppPerlas). Cambia la copia del móvil al momento y, si
 //   el monedero está abierto, apunta el movimiento en una cola (core/js/sistema/cola.js) que se manda a `anotar` cuando hay red.
@@ -1835,7 +1870,7 @@ if (typeof module !== 'undefined') module.exports = PP_PERLAS;
 // Fans of Pop · RESETEO DE UNA CUENTA DE PROBADOR (dominio; tarea #120, ADR 146): qué cambia en la partida de este móvil cuando la cuenta
 // se resetea en el servidor (servidor/162), para que al recargar no vuelva nada de lo de antes. Funciones puras: sin SAVE, red ni dibujo.
 // · recursos: lo que se tiene y lo comprado. Monedas, corazones, huecos, ayudas, bandejas, hucha, corazones infinitos, los packs ya
-//   comprados y el pase premium. Las perlas, lo comprado del perfil y lo puesto los vacía PP_PERLAS.olvida (js/perlas-servidor.js).
+//   comprados y el pase premium. Las perlas, lo comprado del perfil y lo puesto los vacía PP_PERLAS.olvida (js/comun/tienda/perlas-servidor.js).
 // · progreso: el camino a medias, los niveles y sus estrellas, los amigos rescatados, los tutoriales vistos, Memoria, la racha, el pase, los primeros pasos y los mundos presentados (tarea #272)
 //   (la partida vuelve a ser nueva: tarea #140).
 // · todo: las dos cosas.
@@ -1862,7 +1897,7 @@ if (typeof module !== 'undefined') module.exports = PP_RESETEO;
 
 ;
 // Fans of Pop · CATÁLOGO DEL PERFIL DE JUGADOR (tarea #41, ADR 130): qué se puede elegir para lucir en el VS. Solo datos.
-// Los precios en perlas por tipo están en PP_CFG.perfil (js/ajustes.js); las reglas, en js/perfil.js; el dibujo, en js/pintar-perfil.js.
+// Los precios en perlas por tipo están en PP_CFG.perfil (js/comun/partida/ajustes.js); las reglas, en js/comun/coleccion/perfil.js; el dibujo, en js/comun/coleccion/pintar-perfil.js.
 // `serie: true` = viene gratis con el juego (Pepins, 17-11-2026: Lola, un marco sencillo, una frase, un título, una pegatina y el fondo
 // del Jardín; el efecto y la entrada normales). Los personajes son los amigos rescatables (PP_SLIME_IDS): gratis si ya lo rescataste.
 // Arte de Yoshi (nodo n11, elegido por Pepins el 19-11-2026; recortes de herramientas/comfyui/pop/preparar_perfil.py): `img` de un marco es el adorno
@@ -1898,7 +1933,7 @@ const PP_PERFIL_CAT = Object.freeze({
     { id: 'nube', texto: 'Cabeza en las nubes' },
     { id: 'dulce', texto: 'Pura chuche' },
     { id: 'imparable', texto: 'Imparable' },
-    // de logro (tarea 396): no se venden; son tuyos al conseguir su logro de combo (js/combos.js) y salen con candado hasta entonces
+    // de logro (tarea 396): no se venden; son tuyos al conseguir su logro de combo (js/comun/combos/combos.js) y salen con candado hasta entonces
     { id: 'combo8', texto: 'Combo infinito', logro: 'x8' },
     { id: 'pesadilla5', texto: 'Pesadilla en cadena', logro: 'p5' },
   ],
@@ -2019,14 +2054,14 @@ const PP_PERFIL = Object.freeze((() => {
 })());
 
 ;
-// Fans of Pop · MI PERFIL (composición; tarea #41, ADR 130): junta las reglas del perfil (js/perfil.js), el libro de perlas con el servidor
-// (js/perlas-servidor.js) y la partida de este móvil. De aquí cuelgan:
+// Fans of Pop · MI PERFIL (composición; tarea #41, ADR 130): junta las reglas del perfil (js/comun/coleccion/perfil.js), el libro de perlas con el servidor
+// (js/comun/tienda/perlas-servidor.js) y la partida de este móvil. De aquí cuelgan:
 // Siempre activo (el flag de Pop de la tienda de gemas se retiró el 01-12-2026).
 // · PP_SRV: el libro de perlas ya montado con la cuenta, la partida y la cola de core.
 // · ppPerlas(n, motivo, clave): TODA perla que entra (n > 0) o sale (n < 0) del juego pasa por aquí; false si no llegan para gastar.
 //   `motivo` es el del servidor (jefe, regalo, pase, pagina, seguidos; ayuda, seguir, vidas, hueco, infinitas, mundo). Sin motivo son perlas de prueba (panel DEV).
 // · La cuenta de probador (rol alfa, tarea #120, ADR 146): los ganchos 'probador-regalo' (las perlas que suma el servidor) y
-//   'probador-reseteo' (vaciar lo de este móvil tras resetear la cuenta; las reglas, en js/reseteo.js).
+//   'probador-reseteo' (vaciar lo de este móvil tras resetear la cuenta; las reglas, en js/comun/partida/reseteo.js).
 // · PP_MI: el catálogo entero (con los personajes), lo que tengo, lo que llevo puesto y los casos de uso de la pantalla: poner y comprar.
 'use strict';
 const PP_SRV = PP_PERLAS.crea({
@@ -2041,7 +2076,7 @@ window.addEventListener('online', () => setTimeout(() => PP_SRV.arranca(), 1500)
 // Si aquí no manda el servidor, devuelve el motivo: core lo enseña en el panel DEV en vez de dar el regalo por visto
 hook('probador-regalo', estado => {
   if (!PP_SRV.alRegalo(estado)) return 'tu monedero de Pop aún no está abierto';
-  if (typeof ppRefrescaTodo === 'function') ppRefrescaTodo();
+  ppRefrescaTodo();   // la barra, el lateral y la portada (js/comun/pantallas/pantallas.js)
 });
 // la cuenta ya está reseteada en el servidor y la página va a recargarse: se vacía lo de este móvil (con «todo», core borra además la partida)
 hook('probador-reseteo', que => {

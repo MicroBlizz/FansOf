@@ -1,4 +1,4 @@
-// Fans of Pop · Inglés: el selector de regiones (tarea #152, js/pantalla-regiones.js) y el cartel de un mundo con su región.
+// Fans of Pop · Inglés: el selector de regiones (tarea #152, js/comun/pantallas/pantalla-regiones.js) y el cartel de un mundo con su región.
 'use strict';
 IDIOMA.add({
   "Mundos": "Worlds",

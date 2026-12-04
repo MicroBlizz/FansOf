@@ -1,4 +1,4 @@
-// Fans of Pop · Inglés: Opciones por bloques, Novedades y Créditos (tarea 430, js/opciones-pantalla.js).
+// Fans of Pop · Inglés: Opciones por bloques, Novedades y Créditos (tarea 430, js/comun/pantallas/opciones-pantalla.js).
 'use strict';
 IDIOMA.add({
   "SONIDO": "SOUND",

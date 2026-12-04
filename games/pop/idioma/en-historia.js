@@ -1,4 +1,4 @@
-// Fans of Pop · Inglés: la Torre del CEO, la historia que cuenta Lola (tarea 514, js/historia-datos.js).
+// Fans of Pop · Inglés: la Torre del CEO, la historia que cuenta Lola (tarea 514, js/comun/mundos/historia-datos.js).
 'use strict';
 IDIOMA.add({
   "Me llamo Lola y hasta ayer trabajaba en Microblizz. Me despidieron por email, con una diapositiva. Voy a subir a la Torre a pedirle cuentas al CEO, y tú me vas a ayudar a abrirme paso.": "My name is Lola and until yesterday I worked at Microblizz. They fired me by email, with a slide. I'm going up the Tower to make the CEO answer for it, and you're going to help me fight my way through.",

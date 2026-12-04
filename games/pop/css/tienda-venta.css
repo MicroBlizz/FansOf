@@ -1,4 +1,4 @@
-/* Fans of Pop · tienda que vende (tarea #187, js/tienda-venta.js): la pestaña Perlas en dorado, las cintas de los packs, el pack de
+/* Fans of Pop · tienda que vende (tarea #187, js/comun/tienda/tienda-venta.js): la pestaña Perlas en dorado, las cintas de los packs, el pack de
    «Sin toques» y la ventana de «te faltan perlas». Colores de compra (oro, naranja, rosa): nada lila ni gris. */
 #pp-ui .pp-tab.pp-tab-perlas { display: inline-flex; align-items: center; justify-content: center; gap: 3px; background: linear-gradient(180deg, #fff3a8, #ffd64a); border-color: #e0a000; color: #8a4a00; box-shadow: 0 0 0 2px #fff6c8, 0 3px 8px rgba(255, 176, 0, 0.55); }
 #pp-ui .pp-tab.pp-tab-perlas.pp-on { background: linear-gradient(180deg, #ffb057, #ff7a1a); border-color: #c2510a; color: #fff; }

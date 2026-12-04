@@ -1,4 +1,4 @@
-// Fans of Pop · Inglés: invitar a crear cuenta y pedirla para comprar (tarea #155, js/cuenta-invitacion-juego.js).
+// Fans of Pop · Inglés: invitar a crear cuenta y pedirla para comprar (tarea #155, js/comun/amigos/cuenta-invitacion-juego.js).
 'use strict';
 IDIOMA.add({
   "¡Guarda tu progreso!": "Save your progress!",

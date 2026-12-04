@@ -1,4 +1,4 @@
-/* Fans of Pop · la pestaña Perlas de la tienda (tarea #266, js/tienda-perlas.js): rejilla de 6 columnas para que quepan 3 packs por
+/* Fans of Pop · la pestaña Perlas de la tienda (tarea #266, js/comun/tienda/tienda-perlas.js): rejilla de 6 columnas para que quepan 3 packs por
    fila, 2 tarjetas a medias o 1 a lo ancho; títulos de sección; precios en dorado (lo de pago, ADR 176). Nada lila ni gris. */
 .pp-packs.pp-packs-perlas { grid-template-columns: repeat(6, 1fr); gap: 16px 8px; }
 .pp-packs-perlas .pp-pack { grid-column: span 2; padding: 14px 4px 10px; gap: 4px; min-width: 0; }

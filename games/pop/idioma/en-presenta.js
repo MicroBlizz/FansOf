@@ -1,4 +1,4 @@
-// Fans of Pop · Inglés: la presentación de un mundo nuevo (tarea #272, js/mundo-presenta-juego.js).
+// Fans of Pop · Inglés: la presentación de un mundo nuevo (tarea #272, js/comun/mundos/mundo-presenta-juego.js).
 'use strict';
 IDIOMA.add({
   "MUNDO {n}": "WORLD {n}",

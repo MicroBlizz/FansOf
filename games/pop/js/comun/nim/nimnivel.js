@@ -1,0 +1,150 @@
+// Fans of Pop · NIVELES DUELO (Daniel, 30-10-2026: el pop-it en solitario le parecía demasiado fácil y eligió la mezcla): los
+// niveles difíciles y los jefes del camino son un duelo Nim contra el rival del mundo (PP_RIVALES y ppNivelNim en niveles.js),
+// sobre la forma de tablero del nivel. Por turnos, cada uno revienta las que quiera de UNA fila y pulsa ¡LISTO!; pierde quien
+// revienta la última. Empieza quien tiene la posición ganadora (siempre tú, o el rival primero si la de salida es perdedora),
+// así que con juego perfecto siempre se puede ganar. El rival juega perfecto (ppNimJugada, aquí; también la usa el duelo contra el CEO, js/modos/duelo/duelo.js) salvo cuando se
+// despista (`fallo`). Estrellas: 3 sin errores, 2 con uno, 1 con más (un error = dejarle al rival una posición ganadora).
+// Perder cuesta un corazón, como quedarse sin toques. Los amigos de siempre no actúan en los duelos; el
+// equipo de Duelos sí (js/comun/nim/habilidades-duelo.js).
+'use strict';
+// cuántas burbujas levantadas quedan en cada fila
+const ppFilasDuelo = T => { const f = new Array(T.n).fill(0); for (let i = 0; i < T.up.length; i++) if (T.mask[i] && T.up[i]) f[Math.floor(i / T.n)]++; return f; };
+// la jugada perfecta del Nim «pierde quien coge la última» (o una al azar, si el CEO se despista): [fila, cuántas]
+function ppNimJugada(filas, fallo) {
+  const vivas = filas.map((h, k) => [h, k]).filter(([h]) => h > 0);
+  if (Math.random() < fallo) { const [h, k] = vivas[Math.floor(Math.random() * vivas.length)]; return [k, 1 + Math.floor(Math.random() * Math.min(h, 3))]; }
+  const grandes = vivas.filter(([h]) => h > 1), unos = vivas.filter(([h]) => h === 1).length;
+  if (grandes.length === 0) return [vivas[0][1], 1];                         // solo quedan filas de una: se coge una
+  if (grandes.length === 1) { const [h, k] = grandes[0]; return [k, unos % 2 ? h : h - 1]; }   // deja un número impar de filas de una
+  const x = vivas.reduce((a, [h]) => a ^ h, 0);
+  if (x) for (const [h, k] of vivas) if ((h ^ x) < h) return [k, h - (h ^ x)];
+  const [h, k] = vivas.reduce((a, b) => (b[0] > a[0] ? b : a)); return [k, 1];   // va perdiendo: coge una y espera un fallo
+}
+// ¿gana quien mueve ahora? (Nim «pierde quien coge la última»): si todas las filas tienen 0 o 1, gana con un número par de filas;
+// si no, gana si el XOR de las filas no es 0
+function ppNimGana(filas) {
+  const v = filas.filter(h => h > 0);
+  if (!v.length) return true;
+  if (!v.some(h => h > 1)) return v.length % 2 === 0;
+  return v.reduce((a, h) => a ^ h, 0) !== 0;
+}
+function ppNimEmpieza(T) {
+  const d = T.d;
+  T.nim = { rival: d.nim.rival, fallo: ppHabDFallo(d.nim.fallo), turno: 'yo', fila: null, esta: [], errores: 0, fin: null, fotos: [], pistaNim: null };
+  ppDcEmpieza(T);   // con el flag 'duelos-cruz': su regla, su motor y la barra de estrellas (js/comun/nim/duelo-cruz.js)
+  if (ppHabDPrevia()) T.nim.turno = 'espera';   // Pellizco y Saque del equipo de Duelos, al empezar el nivel (ppEmpiezaNivel, js/comun/nim/habilidades-duelo.js)
+  else if (!ppNimGanaT(T)) { T.nim.turno = 'rival'; setTimeout(() => ppNimRival(T), 1300); }
+  else ppNimFoto(T);   // la foto de cada turno tuyo, para DESHACER (js/comun/tienda/potenciadores.js)
+  ppNimBoton();
+}
+function ppNimToque(i) {
+  const T = PP_P.T, N = T.nim;
+  if (ppHabDQuitaToque(N, i)) return;   // el Pellizco antes del primer turno (js/comun/nim/habilidades-duelo.js)
+  if (N.fin || N.turno !== 'yo' || i < 0 || !T.mask[i] || !T.up[i]) return;
+  if (N.regla === 'tramo') { ppDcArrastraEmpieza(T, i); return; }   // el jefe del mundo: se desliza (js/comun/nim/duelo-cruz.js)
+  const fila = Math.floor(i / T.n);
+  if (N.motor ? !ppDcPuede(T, i) : N.fila !== null && fila !== N.fila) { ppFlota(N.motor ? ppDcAvisoRegla(N) : tr('¡Solo en la misma fila!'), 270, 240, '#ff6ec7'); play('ppDano'); return; }
+  if (!N.esta.length) { N.antes = ppNimGanaT(T); N.inicio = Array.from(T.up); }   // ¿empezabas tu turno ganando? y el tablero de entonces
+  N.fila = fila; N.esta.push(i); ppMarcaDentro(true); ppLolaToque();
+  T.up[i] = 0; T.pops++;
+  ppFxToque(T, i, { pops: [i], grietas: [], subes: [], hecho: false });
+  if (ppFilasDuelo(T).every(v => v === 0)) { ppNimFin(T, false); return; }   // has reventado la última
+  ppNimBoton();
+}
+function ppNimListo() {
+  const T = PP_P && PP_P.T, N = T && T.nim; if (!N || N.fin || N.turno !== 'yo' || !N.esta.length) return;
+  // un error: empezabas ganando y le dejas al rival una posición en la que gana él
+  if (N.antes && ppNimGanaT(T)) { N.errores++; ppDcError(N); if (N.errores === 1) ppFlota(tr('Hmm… eso le viene bien'), 270, 240, '#ff8a2a'); }
+  N.turno = 'rival'; N.fila = null; N.esta = []; N.inicio = null; N.pistaNim = null; ppNimBoton(); ppBarraAyudas();
+  setTimeout(() => ppNimRival(T), 700);
+}
+function ppNimRival(T) {
+  if (!PP_P || PP_P.T !== T || T.nim.fin || PP_PANT.actual !== 'sala') return;
+  if (ppCortActiva()) { setTimeout(() => ppNimRival(T), 120); return; }   // la cortinilla del jefe: el primer turno sale nada más acabar
+  if (PP_PANT.pausa || !$pp('#pp-modal').hidden) { setTimeout(() => ppNimRival(T), 500); return; }
+  const N = T.nim, sitios = N.motor ? ppDcRivalCeldas(T) : ppNimRivalFila(T), cuantas = sitios.length;
+  N.fila = Math.floor(sitios[0] / T.n); N.rivalEsta = sitios; PP_FX.brilla.rival = 1;
+  // si abre él la partida (aún no ha reventado nada nadie), lo dice en grande y va más despacio: si no, al leer «Tu turno» ya
+  // faltaban burbujas y parecía que las habías reventado tú (tarea #180)
+  const abre = !T.pops, r = abre ? PP_CFG.rivalNim.abre : PP_CFG.rivalNim.normal;
+  if (abre) ppFlota(tr('¡Empieza {n}!', { n: tr(ppSlimeDe(N.rival).nombre) }), 270, 240, '#ff8a2a');
+  sitios.slice(0, cuantas).forEach((i, k) => setTimeout(() => ppNimRivalPop(T, i, k === cuantas - 1), r.espera + r.paso * k));
+}
+// la jugada del rival de siempre (flag cerrado): unas cuantas de una fila, perfecta salvo cuando se despista (`fallo`)
+function ppNimRivalFila(T) {
+  const [fila, cuantas] = ppNimJugada(ppFilasDuelo(T), T.nim.fallo);
+  const sitios = []; for (let x = 0; x < T.n; x++) { const i = fila * T.n + x; if (T.mask[i] && T.up[i]) sitios.push(i); }
+  return sitios.sort(() => Math.random() - 0.5).slice(0, cuantas);
+}
+// una burbuja del rival; tras la última de su jugada, te toca
+function ppNimRivalPop(T, i, ultima) {
+  const N = T.nim;
+  if (!PP_P || PP_P.T !== T || N.fin) return;
+  T.up[i] = 0; T.pops++;
+  ppFxToque(T, i, { pops: [i], grietas: [], subes: [], hecho: false });
+  if (ppFilasDuelo(T).every(v => v === 0)) { ppNimFin(T, true); return; }   // el rival ha reventado la última: ganas
+  if (ultima) setTimeout(() => { if (PP_P && PP_P.T === T && !N.fin) { N.turno = 'yo'; N.fila = null; N.rivalEsta = null; ppNimFoto(T); ppNimBoton(); ppBarraAyudas(); } }, 500);
+}
+function ppNimFin(T, gano, soloVentana = false) {
+  const N = T.nim;
+  if (T.d.esc) { ppEscDueloFin(T, gano); return; }   // el duelo por un compañero escondido acaba a su manera (js/comun/coleccion/escondidos-duelo.js)
+  if (!soloVentana) {
+    N.fin = gano ? 'gana' : 'pierde'; N.pistaNim = null; ppNimBoton(); ppBarraAyudas();
+    ppMarcaDentro(false);
+    if (gano) { SAVE.dueloNivel = (SAVE.dueloNivel || 0) + 1; ppGuarda(); T.hecho = true; T.toques = 0; PP_P.salas++; setTimeout(() => { if (PP_P && PP_P.T === T) ppSalaHecha(); }, 900); return; }
+    T.hecho = true;
+    ppPierdeVida(); ppApuntaFallo(T.d); play('ppDano'); ppVibra([30, 40, 30]); ppFxDano(); ppGuardaCamino();
+  }
+  setTimeout(() => {
+    if (!PP_P || PP_P.T !== T || N.fin !== 'pierde') return;
+    const t = ppAbre(`<h2>${tr('¡{n} te ha ganado!', { n: tr(PP_SLIMES[N.rival].nombre) })}</h2><p class="pp-sub">${ppInfinitas() ? `${tr('Te ha tocado la última burbuja.')} ${PP_INFINITAS.frase()}` : tr('Te ha tocado la última burbuja. Pierdes un corazón; te quedan {n}.', { n: ppVidas() })}</p>`);
+    // como el +5 movimientos de Candy Crush: deshacer tu última jugada y recuperar el corazón
+    const n = ppTengo('deshacer'), b = ppBoton('', 'pp-btn', () => ppNimDeshacer(true));
+    b.innerHTML = `${tr('DESHACER Y SEGUIR')} · ${n ? tr('tienes {n}', { n }) : ppPerlasPrecioHtml(PP_CFG.ayudas.deshacer.perlas, 26)}`;
+    t.appendChild(b);
+    t.appendChild(ppBoton(tr('¡OTRA VEZ!'), 'pp-btn2 pp-verde', ppOtraVez));
+    ppBotonSaltarJefe(t, T.d);   // atascado en el jefe: abrir el mundo siguiente con perlas (tarea #95, js/comun/camino/saltar-jefe-juego.js)
+    t.appendChild(ppBoton(tr('Al camino'), 'pp-btn2 pp-azul', ppAlCamino));
+  }, soloVentana ? 0 : 900);
+}
+// el botón ¡LISTO!: solo en tu turno y con algo reventado
+// ¡LISTO!: solo en tu turno y con algo reventado; en el duelo del camino va en la fila de las ayudas (tarea 343, css/ayudas.css)
+function ppNimBoton() {
+  const T = PP_P && PP_P.T, N = T && T.nim, b = $pp('#pp-listo'); if (!b) return;
+  b.classList.toggle('pp-en-fila', !!N);
+  b.hidden = !(N && !N.fin && N.turno === 'yo' && N.esta.length && PP_PANT.actual === 'sala');
+}
+/* ---------- dibujo ---------- */
+// arriba: los corazones y el monedero (los pinta el marcador), el rival con su nombre, las estrellas, el título, de quién es el turno
+// y la regla en dos líneas. Todo grande (tarea #129); lo que no cabe en su sitio encoge.
+function ppMarcadorNim(c, T, t) {
+  const N = T.nim, br = PP_FX.brilla.rival || 0, rival = tr(ppSlimeDe(N.rival).nombre);
+  ppSlimeRepuestoOImagen(c, N.rival, 400, 58 - br * 12, 36, t, 1);   // a la izquierda del botón de pausa
+  ppTextoCabe(c, rival, 400, 106, 24, 130, '#fff', '#3a3a6a');
+  if (N.barra) ppDcPintaBarra(c, N.barra, 240, 86);   // los duelos nuevos: la barra que se vacía en tu turno (js/comun/nim/duelo-cruz-pinta.js)
+  else for (let k = 0; k < 3; k++) ppEstrella(c, 262 + k * 34, 86, 30, k < ppEstrellas(T));   // entre el monedero y el rival
+  ppTextoCabe(c, T.titulo || '', 145, 134, 34, 230, '#ffd64a', '#7a4a8a');
+  const txt = N.fin ? (N.fin === 'gana' ? tr('¡Ganas!') : tr('¡Gana {n}!', { n: rival })) : N.turno === 'yo' ? tr('Tu turno') : tr('Piensa {n}…', { n: rival });
+  ppTextoCabe(c, txt, 395, 136, 36, 220, N.turno === 'yo' ? '#ffd64a' : '#fff', '#c43a84');
+  ppReglaDuelo(c, 163, 30, '#7a4a8a', '#fff', N.regla);
+}
+// la regla del duelo en dos líneas (tarea #129): arriba en el camino, debajo del tablero en el duelo de la portada
+function ppReglaDuelo(c, y, tam, col, borde, regla = 'filas') {
+  ppTextoCabe(c, tr(PP_DC_REGLA[regla] || PP_DC_REGLA.filas), 270, y, tam, 480, col, borde);
+  ppTextoCabe(c, tr('¡Pierde quien haga pop en la última!'), 270, y + Math.round(tam * 0.86), tam, 480, col, borde);
+}
+// la fila en la que se está jugando, marcada
+function ppPintaFilaNim(c, T, t) {
+  const N = T.nim, g = ppGeom(T.n);
+  // la pista de Lola: aros que laten en las burbujas que hay que reventar
+  if (N.pistaNim) for (const i of N.pistaNim) {
+    if (!T.up[i]) continue;
+    const [x, y] = ppCentro(g, i);
+    c.save(); c.lineWidth = 6; c.strokeStyle = '#3a8ee6'; c.globalAlpha = 0.55 + Math.sin(t * 7) * 0.35;
+    c.beginPath(); c.arc(x, y, g.celda * (0.46 + Math.sin(t * 7) * 0.03), 0, Math.PI * 2); c.stroke(); c.restore();
+  }
+  if (N.motor && N.regla !== 'filas') { ppDcPintaLinea(c, T, t); return; }   // fila, columna o tramo (js/comun/nim/duelo-cruz-pinta.js)
+  if (N.fila === null || N.fin) return;
+  c.save(); c.lineWidth = 6; c.strokeStyle = N.turno === 'yo' ? '#ffd64a' : '#8a8aa8'; c.globalAlpha = 0.6 + Math.sin(t * 6) * 0.3;
+  c.beginPath(); c.roundRect(g.x - 6, g.y + N.fila * g.celda + 2, g.lado + 12, g.celda - 4, g.celda / 2); c.stroke(); c.restore();
+}

@@ -1,21 +1,21 @@
 /* Fans of Pop · PANTALLA DE VICTORIA (Pepins, 19-11-2026: «más grande, más cozy, más destellos, que sea una fiesta conseguir 3
    estrellas, y para 1, 2 o 0 también hay que hacer algo»). Cada nota tiene su ambiente: 3 estrellas, oro, confeti y destellos;
    2, rosa y algo de confeti; 1, cielo tranquilo con unos destellos; 0 (sin toques), melocotón suave con burbujitas.
-   El código está en js/pantalla-victoria.js y js/victoria-botones.js. */
+   El código está en js/comun/victoria/pantalla-victoria.js y js/comun/victoria/victoria-botones.js. */
 
 /* la ventana: SIN caja (como la captura de Pepins): las estrellas y la nota flotan sobre el fondo, debajo un panel con los datos y
    las monedas, y fuera del panel los botones grandes. El velo de detrás toma el color de la nota. */
 .pp-tarjeta.pp-gana { max-width: 470px; max-height: 100%; gap: 12px; padding: 6px 4px 10px; overflow-x: hidden; background: none; box-shadow: none; border: 0;
   animation: pp-vic-entra 0.5s cubic-bezier(.3, 1.6, .5, 1) both; }
 /* el velo tapa TODO (2.ª vuelta, tarea #157: la cabecera del juego se veía borrosa): sus colores salen al azar entre los de la nota
-   (PP_VICTORIA.fondo, js/victoria-panel.js) y arriba va una barra propia y nítida (css/victoria-panel.css) */
+   (PP_VICTORIA.fondo, js/comun/victoria/victoria-panel.js) y arriba va una barra propia y nítida (css/victoria-panel.css) */
 #pp-modal:has(.pp-gana) { background: none; isolation: isolate; padding-top: 92px; }
 #pp-modal:has(.pp-gana)::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: var(--vic-fondo, radial-gradient(circle at 50% 28%, #ffd7ec, #ff6eb5 85%)); }
 /* 3 estrellas: la ventana tiembla un poco al caer la tercera */
 .pp-tarjeta.pp-gana-3 { animation: pp-vic-entra 0.5s cubic-bezier(.3, 1.6, .5, 1) both, pp-vic-tiembla 0.45s 1.0s ease-in-out both; }
 @keyframes pp-vic-tiembla { 0%, 100% { translate: 0 0; } 20% { translate: -7px 3px; } 40% { translate: 6px -4px; } 60% { translate: -5px 2px; } 80% { translate: 3px -2px; } }
-/* al volver de la Tienda (.pp-quieta) lo de entrada se salta con JS (ppVictoriaQuieta, js/pantalla-victoria.js): acortar aqui la duracion aceleraba 100 veces las animaciones que se repiten (tarea #261) */
+/* al volver de la Tienda (.pp-quieta) lo de entrada se salta con JS (ppVictoriaQuieta, js/comun/victoria/pantalla-victoria.js): acortar aqui la duracion aceleraba 100 veces las animaciones que se repiten (tarea #261) */
 @keyframes pp-vic-entra { from { transform: scale(0.5) translateY(60px); opacity: 0; } to { transform: none; opacity: 1; } }
 /* el orden de arriba abajo: cabecera, panel, lo que añada cada ventana (texto del rescate, slimes), siguiente, el resto y el pie (compartir y tienda) */
 .pp-gana > * { order: 3; }
@@ -27,7 +27,7 @@
 @keyframes pp-vic-late { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
 
 /* el panel: crema translúcido con borde blanco. SIN backdrop-filter (tarea 450): el móvil volvía a desenfocar en cada fotograma los
-   rayos y el confeti de detrás y la victoria caía a 11 fps; a cambio, el color del panel (PP_VIC_FONDOS, js/victoria.js) es algo más opaco */
+   rayos y el confeti de detrás y la victoria caía a 11 fps; a cambio, el color del panel (PP_VIC_FONDOS, js/comun/victoria/victoria.js) es algo más opaco */
 .pp-vic-panel { position: relative; z-index: 1; align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 12px;
   border-radius: 26px; background: rgba(255, 255, 255, 0.3); box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.85), 0 8px 0 rgba(0, 0, 0, 0.1);
   animation: pp-salta 0.45s 1.3s ease-out both; }
@@ -96,7 +96,7 @@
 .pp-gana-3 .pp-vic h2 { animation: pp-salta 0.5s 1.15s ease-out both, pp-vic-dora 1.6s 1.7s ease-in-out infinite; }
 @keyframes pp-vic-dora { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
 /* el resplandor dorado de la palabra con 3 estrellas (tarea 473): antes era un filter: drop-shadow animado en el propio título y el
-   móvil lo volvía a difuminar en cada fotograma. Ahora es una copia de la palabra (data-brillo, js/pantalla-victoria.js) que solo es
+   móvil lo volvía a difuminar en cada fotograma. Ahora es una copia de la palabra (data-brillo, js/comun/victoria/pantalla-victoria.js) que solo es
    sombra, pintada una vez detrás del texto, y lo que late es su transparencia */
 .pp-gana-3 .pp-vic h2[data-brillo]::after { content: attr(data-brillo); position: absolute; inset: 0; z-index: -1; pointer-events: none; color: transparent;
   -webkit-text-stroke: 3px transparent; text-shadow: 0 0 28px rgba(255, 240, 150, 1), 0 0 14px rgba(255, 240, 150, 0.9); opacity: 0;
@@ -149,13 +149,13 @@
 .pp-gana > .pp-btn { align-self: stretch; min-width: 0; font-size: 34px; padding-top: 14px; padding-bottom: 15px; }
 /* el pie: COMPARTIR y TIENDA, iguales y separados de ¡SIGUIENTE! por un hueco (que no se pulsen sin querer) */
 .pp-vic-pie { align-self: stretch; display: flex; gap: 14px; margin-top: 10px; }
-.pp-vic-pie > .pp-btn2 { flex: 1 1 0; min-width: 0; font-size: 22px; padding-left: 10px; padding-right: 10px; gap: 8px; }
+.pp-vic-pie > .pp-btn2 { flex: 1 1 0; min-width: 0; font-size: 26px; padding-left: 10px; padding-right: 10px; gap: 8px; }
 .pp-vic-comp-ico { width: 30px; height: 30px; flex: none; }
 .pp-gana > .pp-btn2 { align-self: stretch; min-width: 0; }
 
 /* la fiesta: confeti que cae y burbujitas que suben, por encima de todo y sin estorbar los toques */
 .pp-vic-fiesta { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; }
-.pp-vic-confeti-lienzo { position: absolute; inset: 0; width: 100%; height: 100%; }   /* el confeti, en un lienzo (js/confeti-lienzo.js) */
+.pp-vic-confeti-lienzo { position: absolute; inset: 0; width: 100%; height: 100%; }   /* el confeti, en un lienzo (js/comun/victoria/confeti-lienzo.js) */
 .pp-vic-burbuja { position: absolute; bottom: -40px; width: calc(var(--tam) * 2.4); height: calc(var(--tam) * 2.4); border-radius: 50%; opacity: 0;
   box-shadow: inset -4px -4px 0 rgba(255, 180, 210, 0.5), inset 3px 3px 0 #fff; animation-name: pp-vic-sube; animation-timing-function: ease-in-out; animation-fill-mode: both; }
 @keyframes pp-vic-sube { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(var(--dx), -70vh); opacity: 0; } }

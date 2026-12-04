@@ -1,4 +1,4 @@
-// Fans of Pop · Inglés: los consejos cortos de Lola (js/lola.js, tarea #140: un globo corto por momento) y su botón de Opciones.
+// Fans of Pop · Inglés: los consejos cortos de Lola (js/comun/pantallas/lola.js, tarea #140: un globo corto por momento) y su botón de Opciones.
 'use strict';
 IDIOMA.add({
   "¡Hola, soy Lola! Toca donde señala la manita.": "Hi, I'm Lola! Tap where the hand points.",

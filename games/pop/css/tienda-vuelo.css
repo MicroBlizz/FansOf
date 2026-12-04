@@ -1,4 +1,4 @@
-/* Fans of Pop · lo que compras vuela al «Tienes:» y la hucha se rompe (tarea #270, js/tienda-vuelo.js). Los iconos que vuelan usan
+/* Fans of Pop · lo que compras vuela al «Tienes:» y la hucha se rompe (tarea #270, js/comun/tienda/tienda-vuelo.js). Los iconos que vuelan usan
    .pp-vic-vuela (css/victoria-panel.css). Solo transform y opacity, para ir a 60 fps en el móvil. */
 .pp-tienes { display: inline-flex; vertical-align: middle; }
 /* una ayuda o los corazones que no estaban en «Tienes:» entran con un saltito */

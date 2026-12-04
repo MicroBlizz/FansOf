@@ -1,5 +1,5 @@
 // Fans of Pop · Inglés: la pantalla de victoria (Pepins, 19-11-2026): la nota, las casillas de datos, el bocadillo, los botones,
-// compartir y la pantalla de sin toques (js/pantalla-victoria.js y js/victoria-botones.js).
+// compartir y la pantalla de sin toques (js/comun/victoria/pantalla-victoria.js y js/comun/victoria/victoria-botones.js).
 'use strict';
 IDIOMA.add({
   "¡Perfecto!": "Perfect!",

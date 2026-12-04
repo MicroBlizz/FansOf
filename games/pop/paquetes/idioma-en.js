@@ -68,7 +68,7 @@ IDIOMA.add({
  "Cofre del tesoro": "Treasure chest",
  "El CEO": "The CEO",
  "Zanahoriazo": "Carrot Smash",
- "Cada 24 pops, hace pop en una burbuja buena.": "Every 24 pops, it pops a good bubble.",
+ "Cada 14 pops, hace pop en una burbuja buena.": "Every 14 pops, it pops a good bubble.",
  "Cada 8 pops, hace pop en una burbuja buena.": "Every 8 pops, it pops a good bubble.",
  "Horas extra": "Overtime",
  "Con un COMBO x5, tu siguiente toque no cuenta.": "On a COMBO x5, your next tap is free.",
@@ -78,7 +78,6 @@ IDIOMA.add({
  "Con 5 pops en un toque, +1 corazón (máximo 3 veces al día).": "With 5 pops in one tap, +1 heart (up to 3 times a day).",
  "Con 4 pops en un toque, +1 toque. Con 5, +1 corazón (máximo 3 veces al día).": "With 4 pops in one tap, +1 tap. With 5, +1 heart (up to 3 times a day).",
  "Recorte de plantilla": "Layoffs",
- "Cada 45 pops, hace pop en dos burbujas buenas.": "Every 45 pops, it pops two good bubbles.",
  "Cada 15 pops, hace pop en dos burbujas buenas.": "Every 15 pops, it pops two good bubbles.",
  "¡Gratis!": "Free!",
  "Siguiente toque gratis": "Next tap is free",
@@ -192,11 +191,11 @@ IDIOMA.add({
   "Aún no hay nada que deshacer": "Nothing to undo yet",
   "Bandejas": "Trays",
   "Bomba": "Bomb",
-  "Cada 30 pops, hace pop en un hielo.": "Every 30 pops, it pops an ice bubble.",
+  "Cada 13 pops, hace pop en un hielo.": "Every 13 pops, it pops an ice bubble.",
   "Cada 10 pops, hace pop en un hielo.": "Every 10 pops, it pops an ice bubble.",
-  "Cada 36 pops, hace pop en una concha.": "Every 36 pops, it pops a shell.",
+  "Cada 14 pops, hace pop en una concha.": "Every 14 pops, it pops a shell.",
   "Cada 12 pops, hace pop en una concha.": "Every 12 pops, it pops a shell.",
-  "Cada 54 pops llueve azúcar sobre tres burbujas buenas.": "Every 54 pops sugar rains on three good bubbles.",
+  "Cada 16 pops llueve azúcar sobre tres burbujas buenas.": "Every 16 pops sugar rains on three good bubbles.",
   "Cada 18 pops llueve azúcar sobre tres burbujas buenas.": "Every 18 pops sugar rains on three good bubbles.",
   "Cada nivel nuevo que pasas mete perlas en la hucha. Rómpela y quédatelas todas.": "Every new level you beat drops pearls into the piggy bank. Break it and keep them all.",
   "Caramelo": "Caramel",
@@ -336,18 +335,18 @@ IDIOMA.add({
   "Espacio": "Space",
   "Hadita": "Little Fairy",
   "Polvo de hada": "Fairy Dust",
-  "Cada 42 pops vuela a un cohete y lo apaga: hace pop sin levantar nada.": "Every 42 pops it flies to a rocket and defuses it: it pops without raising anything.",
+  "Cada 16 pops vuela a un cohete y lo apaga: hace pop sin levantar nada.": "Every 16 pops it flies to a rocket and defuses it: it pops without raising anything.",
   "Cada 14 pops vuela a un cohete y lo apaga: hace pop sin levantar nada.": "Every 14 pops it flies to a rocket and defuses it: it pops without raising anything.",
   "Sirenita": "Little Mermaid",
   "Ola": "Wave",
-  "Cada 36 pops, hace pop en una burbujeante.": "Every 36 pops, it pops a fizzy bubble.",
+  "Cada 14 pops, hace pop en una burbujeante.": "Every 14 pops, it pops a fizzy bubble.",
   "Cada 12 pops, hace pop en una burbujeante.": "Every 12 pops, it pops a fizzy bubble.",
   "Gatito de la suerte": "Lucky Kitty",
   "Fortuna": "Fortune",
   "Al ganar un nivel nuevo, la mitad de monedas más.": "When you beat a new level, half as many coins again.",
   "Astronauta": "Astronaut",
   "Lluvia de estrellas": "Star Shower",
-  "Cada 60 pops caen estrellas sobre cuatro burbujas buenas.": "Every 60 pops stars fall on four good bubbles.",
+  "Cada 18 pops caen estrellas sobre cuatro burbujas buenas.": "Every 18 pops stars fall on four good bubbles.",
   "Cada 20 pops caen estrellas sobre cuatro burbujas buenas.": "Every 20 pops stars fall on four good bubbles.",
   "El CEO espacial": "The Space CEO",
   "Y luego: el cohete, al hacer pop, levanta las hundidas de su fila (quítalo pronto). La burbujeante, un cuadrado de 3x3. El pétalo, su columna.": "And then: when a rocket pops, it raises the popped bubbles in its row (get rid of it early). Fizzy bubbles, a 3x3 square. Petals, their column.",
@@ -369,7 +368,7 @@ IDIOMA.add({
 });
 
 ;
-// Fans of Pop · Inglés: los grupos, atajos y botones del panel DEV (js/dev.js, js/raid/adaptadores/dev.js, js/medidor-dev.js, js/banco-dev.js).
+// Fans of Pop · Inglés: los grupos, atajos y botones del panel DEV (js/dev/dev.js, js/dev/raid.js, js/dev/medidor-dev.js, js/dev/banco-dev.js).
 'use strict';
 IDIOMA.add({
   "tickets": "tickets",
@@ -403,8 +402,8 @@ IDIOMA.add({
   "Hay copia del camino guardada": "A copy of the path is saved",
   "Abrir todas las pesadillas": "Open all nightmares",
   "Ponerme en el jefe del Jardín": "Put me at the Garden boss",
-  "Ver el camino del mundo 11 (prueba)": "See the world 11 path (test)",
-  "Ve al camino: sale con el arte del mundo 11": "Go to the path: it shows the world 11 art",
+  "Ver el camino de la región 2 (prueba)": "See the region 2 path (test)",
+  "Ve al camino: sale con el arte del mundo": "Go to the path: it shows the art of world",
   "Camino de siempre": "Usual path",
   "Devolver mi partida": "Give me my save back",
   "Burbuja arcoíris: compañero nuevo": "Rainbow bubble: new companion",
@@ -472,9 +471,9 @@ IDIOMA.add({
   "SÍ, DE NUEVO": "YES, START OVER",
   "NO, VOLVER": "NO, GO BACK",
   "Vuelves al nivel 1, sin camino ni equipo. Guardas monedas, perlas y ayudas.": "You go back to level 1, with no path or team. You keep coins, pearls and boosters.",
-  // el letrero cuando el rival abre un nivel con duelo (tarea #180, js/nimnivel.js)
+  // el letrero cuando el rival abre un nivel con duelo (tarea #180, js/comun/nim/nimnivel.js)
   "¡Empieza {n}!": "{n} goes first!",
-  // el aviso de Lola de un modo recién abierto y su marca en el mapa (tarea #350, js/modo-nuevo.js)
+  // el aviso de Lola de un modo recién abierto y su marca en el mapa (tarea #350, js/comun/camino/modo-nuevo.js)
   "¡Difícil abierto!": "Hard mode unlocked!",
   "¡Pesadilla abierta!": "Nightmare unlocked!",
   "Has abierto el modo difícil de la {mundo}: niveles de noche con el doble de monedas.": "You unlocked hard mode in {mundo}: night levels with double coins.",
@@ -485,7 +484,7 @@ IDIOMA.add({
 });
 
 ;
-// Fans of Pop · Inglés: el perfil de jugador (tarea #41): la pantalla «Mi perfil» y los nombres de su catálogo (js/perfil-catalogo.js).
+// Fans of Pop · Inglés: el perfil de jugador (tarea #41): la pantalla «Mi perfil» y los nombres de su catálogo (js/comun/coleccion/perfil-catalogo.js).
 'use strict';
 IDIOMA.add({
   "PERFIL": "PROFILE",
@@ -537,10 +536,10 @@ IDIOMA.add({
   // efectos y entradas
   "Normal": "Normal", "Confeti": "Confetti", "Burbujitas": "Tiny bubbles",
   "De un salto": "With a jump", "Girando": "Spinning", "En una nube": "On a cloud",
-  // el panel de los jefes en el VS (js/cortinilla.js, perfilJefe)
+  // el panel de los jefes en el VS (js/comun/dibujo/cortinilla.js, perfilJefe)
   "Aquí mando yo.": "I'm the boss here.", "En el espacio nadie oye tu pop.": "In space, no one can hear you pop.",
   "CEO de MicroBlizz": "MicroBlizz CEO", "CEO en órbita": "CEO in orbit",
-  // el duelo (js/duelo-adornos.js)
+  // el duelo (js/modos/duelo/duelo-adornos.js)
   "Lanzar pegatina": "Throw sticker",
   "Las perlas de prueba no valen aquí": "Test pearls don't count here",
   // corazones entre amigos (tarea #96)
@@ -574,7 +573,7 @@ IDIOMA.add({
 });
 
 ;
-// Fans of Pop · Inglés: la Feria del finde (tarea #97, ADR 151): su botón del lateral, la ventana «camino de feria», la bienvenida y las victorias (js/feria-pantalla.js).
+// Fans of Pop · Inglés: la Feria del finde (tarea #97, ADR 151): su botón del lateral, la ventana «camino de feria», la bienvenida y las victorias (js/comun/feria/feria-pantalla.js).
 'use strict';
 IDIOMA.add({
   "Feria del finde": "Weekend Fair",
@@ -603,7 +602,7 @@ IDIOMA.add({
 });
 
 ;
-// Fans of Pop · Inglés: abrir el mundo siguiente con perlas al atascarte en un jefe (tarea #95, js/saltar-jefe-juego.js y el mapa).
+// Fans of Pop · Inglés: abrir el mundo siguiente con perlas al atascarte en un jefe (tarea #95, js/comun/camino/saltar-jefe-juego.js y el mapa).
 'use strict';
 IDIOMA.add({
   "ABRIR MUNDO {n}": "OPEN WORLD {n}",
@@ -622,7 +621,7 @@ IDIOMA.add({
 });
 
 ;
-// Fans of Pop · Inglés: los primeros pasos de una partida nueva (tarea #140, js/primeros-pasos-juego.js y PP_CFG.primeros).
+// Fans of Pop · Inglés: los primeros pasos de una partida nueva (tarea #140, js/comun/pantallas/primeros-pasos-juego.js y PP_CFG.primeros).
 'use strict';
 IDIOMA.add({
   "¡Eso se abre al pasar el nivel {n}! Sigue jugando.": "That opens when you beat level {n}! Keep playing.",
@@ -638,7 +637,7 @@ IDIOMA.add({
 });
 
 ;
-// Fans of Pop · Inglés: invitar a crear cuenta y pedirla para comprar (tarea #155, js/cuenta-invitacion-juego.js).
+// Fans of Pop · Inglés: invitar a crear cuenta y pedirla para comprar (tarea #155, js/comun/amigos/cuenta-invitacion-juego.js).
 'use strict';
 IDIOMA.add({
   "¡Guarda tu progreso!": "Save your progress!",
@@ -654,7 +653,7 @@ IDIOMA.add({
 });
 
 ;
-// Fans of Pop · Inglés: los consejos cortos de Lola (js/lola.js, tarea #140: un globo corto por momento) y su botón de Opciones.
+// Fans of Pop · Inglés: los consejos cortos de Lola (js/comun/pantallas/lola.js, tarea #140: un globo corto por momento) y su botón de Opciones.
 'use strict';
 IDIOMA.add({
   "¡Hola, soy Lola! Toca donde señala la manita.": "Hi, I'm Lola! Tap where the hand points.",
@@ -701,7 +700,7 @@ IDIOMA.add({
 });
 
 ;
-// Fans of Pop · Inglés: los duelos nuevos en fila o columna y la barra de estrellas (tarea 486, js/duelo-cruz.js y js/duelo-cruz-pinta.js).
+// Fans of Pop · Inglés: los duelos nuevos en fila o columna y la barra de estrellas (tarea 486, js/comun/nim/duelo-cruz.js y js/comun/nim/duelo-cruz-pinta.js).
 'use strict';
 IDIOMA.add({
   "¡Solo en la misma fila o columna!": "Same row or column only!",
@@ -721,8 +720,8 @@ IDIOMA.add({
 });
 
 ;
-// Fans of Pop · Inglés: los compañeros para coleccionar (tarea #142, ADR 157): el álbum y Mi equipo (js/pantalla-album.js y
-// js/pantalla-equipo.js), cómo se consigue cada uno (js/companeros-vista.js) y los textos de js/companeros-datos.js (Animales,
+// Fans of Pop · Inglés: los compañeros para coleccionar (tarea #142, ADR 157): el álbum y Mi equipo (js/comun/coleccion/pantalla-album.js y
+// js/comun/coleccion/pantalla-equipo.js), cómo se consigue cada uno (js/comun/coleccion/companeros-vista.js) y los textos de js/comun/coleccion/companeros-datos.js (Animales,
 // habilidades, páginas y rarezas). Los 13 de siempre ya estaban en idioma/en.js.
 'use strict';
 IDIOMA.add({
@@ -892,7 +891,7 @@ IDIOMA.add({
   "De día: en los niveles normales de ese mundo.": "By day: in that world's normal levels.",
   "De noche: en los niveles difíciles de ese mundo.": "By night: in that world's hard levels.",
   "A veces sale en una burbuja arcoíris. ¡Tócala antes que las demás y gánale un duelo!": "Sometimes it shows up in a rainbow bubble. Tap it before the others and beat it in a duel!",
-  // el duelo por un compañero escondido (tarea #329, js/escondidos-juego.js y js/escondidos-duelo.js)
+  // el duelo por un compañero escondido (tarea #329, js/comun/coleccion/escondidos-juego.js y js/comun/coleccion/escondidos-duelo.js)
   "¡La burbuja arcoíris se ha escapado!": "The rainbow bubble got away!",
   "¡Hay un amigo en la burbuja arcoíris! Tócala antes que las demás.": "There's a buddy in the rainbow bubble! Tap it before the others.",
   "Hay más compañeros escondidos en burbujas arcoíris.": "More buddies are hiding in rainbow bubbles.",
@@ -913,7 +912,7 @@ IDIOMA.add({
   "{n} sigue aquí. Si te vas al camino, se va.": "{n} is still here. If you go back to the path, it leaves.",
   "REINTENTAR": "TRY AGAIN", "CONSEGUIR CORAZONES": "GET HEARTS", "Dejarlo ir": "Let it go", "Volver": "Back",
   "Si sales, pierdes un corazón y al compañero.": "If you leave, you lose a heart and the buddy.",
-  // los compañeros que se activan al tocarlos (flag `nueva-dificultad`, js/pulsar.js y js/pulsar-reglas.js; tarea 494)
+  // los compañeros que se activan al tocarlos (flag `nueva-dificultad`, js/comun/partida/pulsar.js y js/comun/partida/pulsar-reglas.js; tarea 494)
   "¡TÓCAME!": "TAP ME!", "¡ARMADO!": "ARMED!", "¡Premio armado!": "Prize armed!",
   "Armado: tu siguiente toque de {n} pops o más da +1 corazón.": "Armed: your next tap of {n} pops or more gives +1 heart.",
   "¡Listo! Tócalo para que actúe.": "Ready! Tap it to make it act.",
@@ -927,7 +926,7 @@ IDIOMA.add({
 
 ;
 // Fans of Pop · Inglés: lo que dicen las habilidades de los compañeros al actuar en Niveles, Pesadilla y Duelos (tarea #142, ADR 157;
-// js/habilidades-niveles.js, js/habilidades-pesadilla.js y js/habilidades-duelo.js). Los nombres de las habilidades están en
+// js/comun/mundos/habilidades-niveles.js, js/comun/mundos/habilidades-pesadilla.js y js/comun/nim/habilidades-duelo.js). Los nombres de las habilidades están en
 // idioma/en-companeros.js.
 'use strict';
 IDIOMA.add({
@@ -949,7 +948,7 @@ IDIOMA.add({
 
 ;
 // Fans of Pop · Inglés: la pantalla de victoria (Pepins, 19-11-2026): la nota, las casillas de datos, el bocadillo, los botones,
-// compartir y la pantalla de sin toques (js/pantalla-victoria.js y js/victoria-botones.js).
+// compartir y la pantalla de sin toques (js/comun/victoria/pantalla-victoria.js y js/comun/victoria/victoria-botones.js).
 'use strict';
 IDIOMA.add({
   "¡Perfecto!": "Perfect!",
@@ -996,7 +995,7 @@ IDIOMA.add({
 
 ;
 // Fans of Pop · Inglés: el Pase de Pop nuevo (tareas #165 y #166): RECOGER TODO, la pantalla nueva, los temas del mes, sus bandejas
-// y las misiones y el regalo diario (js/regalo.js, js/pase.js, js/pase-pantalla.js, js/pase-nuevo.js, js/pase-temas.js y js/bandeja.js).
+// y las misiones y el regalo diario (js/comun/pase/regalo.js, js/comun/pase/pase.js, js/comun/pase/pase-pantalla.js, js/comun/pase/pase-nuevo.js, js/comun/pase/pase-temas.js y js/comun/dibujo/bandeja.js).
 'use strict';
 IDIOMA.add({
   "Día {n} de 7: el domingo, el más gordo": "Day {n} of 7: Sunday's is the biggest",
@@ -1032,7 +1031,7 @@ IDIOMA.add({
   "Todos los premios dorados de este mes.": "All of this month's golden rewards.",
   "Todos los premios dorados y 10 escalones de golpe.": "All the golden rewards and 10 steps right away.",
   "Misiones de hoy": "Today's missions",
-  "MISIONES Y LOGROS": "MISSIONS AND ACHIEVEMENTS",   // el cajón del Pase (js/pase-cajon.js, tarea 375)
+  "MISIONES Y LOGROS": "MISSIONS AND ACHIEVEMENTS",   // el cajón del Pase (js/comun/pase/pase-cajon.js, tarea 375)
   "Nuevas en {t}": "New in {t}",
   "COBRAR": "CLAIM",
   "Hecha": "Done",
@@ -1077,7 +1076,7 @@ IDIOMA.add({
 });
 
 ;
-// Fans of Pop · Inglés: precios honestos (tarea #177, js/ofertas.js): lo que vale lo que trae una oferta, en vez de un precio tachado.
+// Fans of Pop · Inglés: precios honestos (tarea #177, js/comun/tienda/ofertas.js): lo que vale lo que trae una oferta, en vez de un precio tachado.
 'use strict';
 IDIOMA.add({
   "Lo que trae vale {e}": "What's inside is worth {e}",
@@ -1086,7 +1085,7 @@ IDIOMA.add({
 });
 
 ;
-// Fans of Pop · Inglés: la edad y las compras de menores (tarea #254, js/edad-juego.js), la hucha con su precio y «te faltan perlas» sin packs.
+// Fans of Pop · Inglés: la edad y las compras de menores (tarea #254, js/comun/pantallas/edad-juego.js), la hucha con su precio y «te faltan perlas» sin packs.
 'use strict';
 IDIOMA.add({
   "ACEPTAR": "OK",
@@ -1153,12 +1152,12 @@ IDIOMA.add({
 });
 
 ;
-// Fans of Pop · Inglés: los botones HTML del camino (tarea #267, js/camino-barra.js): la barra de abajo; y la ficha de nivel (tarea 447, js/ficha-nivel.js).
+// Fans of Pop · Inglés: los botones HTML del camino (tarea #267, js/comun/camino/camino-barra.js): la barra de abajo; y la ficha de nivel (tarea 447, js/comun/mundos/ficha-nivel.js).
 'use strict';
 IDIOMA.add({
   "INICIO": "HOME",
   "EQUIPO": "TEAM",
-  // la ficha de nivel y el camino (tarea 447, js/ficha-nivel.js)
+  // la ficha de nivel y el camino (tarea 447, js/comun/mundos/ficha-nivel.js)
   "OBJETIVO": "GOAL",
   "Haz pop en todas las burbujas": "Pop all the bubbles",
   "en {n} toques": "in {n} taps",
@@ -1170,7 +1169,7 @@ IDIOMA.add({
 });
 
 ;
-// Fans of Pop · Inglés: la presentación de un mundo nuevo (tarea #272, js/mundo-presenta-juego.js).
+// Fans of Pop · Inglés: la presentación de un mundo nuevo (tarea #272, js/comun/mundos/mundo-presenta-juego.js).
 'use strict';
 IDIOMA.add({
   "MUNDO {n}": "WORLD {n}",
@@ -1185,7 +1184,7 @@ IDIOMA.add({
 });
 
 ;
-// Fans of Pop · Inglés: la Torre del CEO, la historia que cuenta Lola (tarea 514, js/historia-datos.js).
+// Fans of Pop · Inglés: la Torre del CEO, la historia que cuenta Lola (tarea 514, js/comun/mundos/historia-datos.js).
 'use strict';
 IDIOMA.add({
   "Me llamo Lola y hasta ayer trabajaba en Microblizz. Me despidieron por email, con una diapositiva. Voy a subir a la Torre a pedirle cuentas al CEO, y tú me vas a ayudar a abrirme paso.": "My name is Lola and until yesterday I worked at Microblizz. They fired me by email, with a slide. I'm going up the Tower to make the CEO answer for it, and you're going to help me fight my way through.",
@@ -1287,11 +1286,11 @@ IDIOMA.add({
   "¡{nombre} te reta a un duelo!": "{nombre} challenges you to a duel!",
   "Entra en su sala y empezáis el duelo.": "Join their room and start the duel.",
   "AHORA NO": "NOT NOW",
-  // el cartel del camino cuando un amigo te adelanta (tarea 384, js/amigos-adelanta-juego.js)
+  // el cartel del camino cuando un amigo te adelanta (tarea 384, js/comun/amigos/amigos-adelanta-juego.js)
   "{nombre} te ha adelantado": "{nombre} just passed you",
   "Va por el mundo {m} · nivel {n}": "Now on world {m} · level {n}",
   "Un amigo": "A friend",
-  // el perfil del amigo (tarea 522, js/pantalla-amigos-ficha.js)
+  // el perfil del amigo (tarea 522, js/comun/amigos/pantalla-amigos-ficha.js)
   "Perfil": "Profile",
   "Un momento…": "One moment…",
   "Compañeros": "Companions",
@@ -1303,7 +1302,7 @@ IDIOMA.add({
 
 ;
 // Fans of Pop · Inglés: Memoria con tableros por mundo, instrumentos y dificultades (tarea #141 fase 1, js/memoria*.js) y sus ayudas
-// (fase 2: seguir tras fallar y repetir la melodía, js/memoria-ayudas.js).
+// (fase 2: seguir tras fallar y repetir la melodía, js/modos/memoria/memoria-ayudas.js).
 'use strict';
 IDIOMA.add({
   "Elige tablero y dificultad": "Pick a board and difficulty",
@@ -1311,7 +1310,7 @@ IDIOMA.add({
   "Tu récord en {dif}: {n}": "Your record on {dif}: {n}",
   "¡El tablero crece!": "The board grows!",
   "Escucha bien…": "Listen closely…",
-  // los instrumentos de cada mundo (js/memoria-instrumentos.js)
+  // los instrumentos de cada mundo (js/modos/memoria/memoria-instrumentos.js)
   "Caja de música": "Music box",
   "Xilófono": "Xylophone",
   "Campanillas": "Little bells",
@@ -1322,7 +1321,7 @@ IDIOMA.add({
   "Marimba": "Marimba",
   "Koto": "Koto",
   "Sintetizador": "Synth",
-  // seguir tras fallar y repetir la melodía (js/memoria-ayudas.js)
+  // seguir tras fallar y repetir la melodía (js/modos/memoria/memoria-ayudas.js)
   "Sigue en la ronda {n}: Lola te repite la melodía.": "Carry on at round {n}: Lola plays the melody again.",
   "Solo una vez por partida.": "Only once per game.",
   "VER ANUNCIO: SEGUIR": "WATCH AD: CONTINUE",
@@ -1331,7 +1330,7 @@ IDIOMA.add({
   "Repetir melodía": "Replay melody",
   "Te queda 1": "1 left",
   "Te quedan {n}": "{n} left",
-  // el reto del día (tarea 367, js/reto-dia.js)
+  // el reto del día (tarea 367, js/modos/memoria/reto-dia.js)
   "RETO DEL DÍA": "DAILY CHALLENGE",
   "Hoy: {n}": "Today: {n}",
   "JUGAR EL RETO": "PLAY THE CHALLENGE",
@@ -1353,7 +1352,7 @@ IDIOMA.add({
   "Las rondas con ayuda no suben al ranking.": "Rounds with help don't go up to the ranking.",
   "Lo que hagas al seguir no sube al ranking.": "What you do after continuing doesn't go up to the ranking.",
   "Tu marca se subirá al ranking cuando haya conexión.": "Your score will go up to the ranking when you are online.",
-  // el combo y las fases del reto (tarea 395, js/reto-combo.js)
+  // el combo y las fases del reto (tarea 395, js/modos/memoria/reto-combo.js)
   "Combo perdido": "Combo lost",
   "¡Fase {n}!": "Stage {n}!",
   "Fase {n}": "Stage {n}",
@@ -1361,7 +1360,7 @@ IDIOMA.add({
 
 ;
 // Fans of Pop · Inglés: los combos (tarea 396): misiones y logros de combo, la línea de la victoria, la pestaña «Combos» del ranking y los
-// títulos de perfil de logro (js/combos.js, js/combos-vista.js, js/pase-nuevo.js, js/ranking.js, js/pantalla-perfil.js y js/perfil-catalogo.js).
+// títulos de perfil de logro (js/comun/combos/combos.js, js/comun/combos/combos-vista.js, js/comun/pase/pase-nuevo.js, js/comun/amigos/ranking.js, js/comun/coleccion/pantalla-perfil.js y js/comun/coleccion/perfil-catalogo.js).
 'use strict';
 IDIOMA.add({
   "Haz un COMBO x4": "Make a COMBO x4",
@@ -1392,7 +1391,7 @@ IDIOMA.add({
 });
 
 ;
-// Fans of Pop · Inglés: la prueba de rendimiento (tarea 404; js/banco-juego.js y js/banco-vista.js).
+// Fans of Pop · Inglés: la prueba de rendimiento (tarea 404; js/dev/banco-juego.js y js/dev/banco-vista.js).
 'use strict';
 IDIOMA.add({
   "Prueba de rendimiento · paso {n} de {N}": "Performance test · step {n} of {N}",
@@ -1440,7 +1439,7 @@ IDIOMA.add({
 });
 
 ;
-// Fans of Pop · Inglés: Opciones por bloques, Novedades y Créditos (tarea 430, js/opciones-pantalla.js).
+// Fans of Pop · Inglés: Opciones por bloques, Novedades y Créditos (tarea 430, js/comun/pantallas/opciones-pantalla.js).
 'use strict';
 IDIOMA.add({
   "SONIDO": "SOUND",
@@ -1469,6 +1468,9 @@ IDIOMA.add({
 // Fans Of · Inglés de las notas de novedades de pop (las carga la portada al abrir su ficha o Todas las novedades, ADR de la tarea 490).
 'use strict';
 IDIOMA.add({
+  // 0.6.17
+  "<b>MEJORAS POR DENTRO</b>: Pop tiene su código mejor ordenado por dentro para que siga yendo fino.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: Pop's code is now better organised inside so it keeps running smoothly.",
+  "Microblizz ha ordenado los cajones de Pop y Phony ha encontrado tres burbujas perdidas.": "Microblizz tidied up Pop's drawers and Phony found three lost bubbles.",
   // 0.6.16
   "<b>LA TORRE DEL CEO</b>: Lola te cuenta la historia de Microblizz con un capítulo al abrir cada mundo y un final al vencer al CEO.": "<b>THE CEO'S TOWER</b>: Lola tells you the story of Microblizz, with a chapter when you open each world and an ending when you beat the CEO.",
   "<b>COMPAÑEROS CON ATAQUE PROPIO</b>: cada compañero ataca a su manera, con su estela y su golpe.": "<b>COMPANIONS WITH THEIR OWN ATTACK</b>: every companion attacks in their own way, with their own trail and hit.",
@@ -1553,7 +1555,7 @@ IDIOMA.add({
 });
 
 ;
-// Fans of Pop · Inglés: el aviso de espera de los dibujos que aún no han llegado (tarea 153, js/carga-dibujos.js).
+// Fans of Pop · Inglés: el aviso de espera de los dibujos que aún no han llegado (tarea 153, js/comun/partida/carga-dibujos.js).
 'use strict';
 IDIOMA.add({
   "Cargando dibujos…": "Loading pictures…",
@@ -1561,8 +1563,8 @@ IDIOMA.add({
 });
 
 ;
-// Fans of Pop · Inglés: la raid entre todos (tarea 448, ADR 243): los rótulos de la pantalla (js/raid/adaptadores/hud.js y sucesos.js), las frases
-// del jefe CEO (js/raid/dominio/ceo.js) y el chat falso (js/raid/dominio/chat.js).
+// Fans of Pop · Inglés: la raid entre todos (tarea 448, ADR 243): los rótulos de la pantalla (js/modos/raid/adaptadores/hud.js y sucesos.js), las frases
+// del jefe CEO (js/modos/raid/dominio/ceo.js) y el chat falso (js/modos/raid/dominio/chat.js).
 'use strict';
 IDIOMA.add({
   "Raid entre todos": "Everyone's Raid",
@@ -1730,7 +1732,7 @@ IDIOMA.add({
   "¡PUNTO DÉBIL!": "WEAK SPOT!",
   "GOLPE DE EQUIPO": "TEAM PUNCH",
   "¡GOLPE DE EQUIPO!": "TEAM PUNCH!",
-  // la tabla de premios y el ranking (tarea 489: js/raid/adaptadores/hud.js y ventana.js)
+  // la tabla de premios y el ranking (tarea 489: js/modos/raid/adaptadores/hud.js y ventana.js)
   "Ver premios": "See prizes",
   "+ marco": "+ frame",
   "Premios": "Prizes",
@@ -1761,6 +1763,11 @@ IDIOMA.add({
   "+1 «+3 toques»": "+1 «+3 taps»",
   "+1 bomba": "+1 bomb",
   "+1 martillo": "+1 hammer",
+  // sin ninguno: comprar ahí mismo (tarea 532)
+  "Te has quedado sin «+3 toques»": "You're out of «+3 taps»",
+  "Te has quedado sin bombas": "You're out of bombs",
+  "Te has quedado sin martillos": "You're out of hammers",
+  "Te has quedado sin superbombas": "You're out of super bombs",
   "Queda 1 anuncio esta semana": "1 ad left this week",
   "Quedan {n} anuncios esta semana": "{n} ads left this week",
   "Ya no quedan anuncios esta semana.": "No ads left this week.",
@@ -1786,7 +1793,7 @@ IDIOMA.add({
 });
 
 ;
-// Fans of Pop · Inglés: el selector de regiones (tarea #152, js/pantalla-regiones.js) y el cartel de un mundo con su región.
+// Fans of Pop · Inglés: el selector de regiones (tarea #152, js/comun/pantallas/pantalla-regiones.js) y el cartel de un mundo con su región.
 'use strict';
 IDIOMA.add({
   "Mundos": "Worlds",

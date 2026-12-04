@@ -1,5 +1,5 @@
-// Fans of Pop · Inglés: la raid entre todos (tarea 448, ADR 243): los rótulos de la pantalla (js/raid/adaptadores/hud.js y sucesos.js), las frases
-// del jefe CEO (js/raid/dominio/ceo.js) y el chat falso (js/raid/dominio/chat.js).
+// Fans of Pop · Inglés: la raid entre todos (tarea 448, ADR 243): los rótulos de la pantalla (js/modos/raid/adaptadores/hud.js y sucesos.js), las frases
+// del jefe CEO (js/modos/raid/dominio/ceo.js) y el chat falso (js/modos/raid/dominio/chat.js).
 'use strict';
 IDIOMA.add({
   "Raid entre todos": "Everyone's Raid",
@@ -167,7 +167,7 @@ IDIOMA.add({
   "¡PUNTO DÉBIL!": "WEAK SPOT!",
   "GOLPE DE EQUIPO": "TEAM PUNCH",
   "¡GOLPE DE EQUIPO!": "TEAM PUNCH!",
-  // la tabla de premios y el ranking (tarea 489: js/raid/adaptadores/hud.js y ventana.js)
+  // la tabla de premios y el ranking (tarea 489: js/modos/raid/adaptadores/hud.js y ventana.js)
   "Ver premios": "See prizes",
   "+ marco": "+ frame",
   "Premios": "Prizes",
@@ -198,6 +198,11 @@ IDIOMA.add({
   "+1 «+3 toques»": "+1 «+3 taps»",
   "+1 bomba": "+1 bomb",
   "+1 martillo": "+1 hammer",
+  // sin ninguno: comprar ahí mismo (tarea 532)
+  "Te has quedado sin «+3 toques»": "You're out of «+3 taps»",
+  "Te has quedado sin bombas": "You're out of bombs",
+  "Te has quedado sin martillos": "You're out of hammers",
+  "Te has quedado sin superbombas": "You're out of super bombs",
   "Queda 1 anuncio esta semana": "1 ad left this week",
   "Quedan {n} anuncios esta semana": "{n} ads left this week",
   "Ya no quedan anuncios esta semana.": "No ads left this week.",

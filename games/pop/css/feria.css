@@ -1,5 +1,5 @@
 /* Fans of Pop · FERIA DEL FINDE (tarea #97, ADR 151): el ticket dibujado (sin emoji), su botón en el lateral del camino, la ventana
-   «camino de feria» con sus paradas y Lola, y la línea de tickets de las victorias. El código está en js/feria-pantalla.js. */
+   «camino de feria» con sus paradas y Lola, y la línea de tickets de las victorias. El código está en js/comun/feria/feria-pantalla.js. */
 
 /* el ticket: un vale dorado con muescas a los lados y un botón rosa en medio */
 .pp-tk { display: inline-block; position: relative; width: 28px; height: 19px; vertical-align: middle; }
@@ -57,7 +57,7 @@
 
 /* ---------- tarea 485 (Pepins, 30-11-2026): la ventana rediseñada, boceto A. Cielo de feria pintado por Yoshi (fe-fondo), las paradas
    cuelgan de globos de colores (fe-globo-<color>) que flotan y, al recogerlas, suben al cielo con un estallido de confeti; detrás
-   suben globitos de adorno y cada toque suelta confeti (js/feria-fiesta-lienzo.js). Sin los dibujos, todo tiene su versión de código */
+   suben globitos de adorno y cada toque suelta confeti (js/comun/feria/feria-fiesta-lienzo.js). Sin los dibujos, todo tiene su versión de código */
 .pp-tarjeta.pp-ventana-feria { background: url(../img-liso/fe-fondo.png) center bottom / cover no-repeat, linear-gradient(180deg, #bfe9ff 0%, #ffe3f1 60%, #fff3d6 100%); }
 .pp-ventana-feria .pp-sub { background: rgba(255, 255, 255, 0.88); border-radius: 16px; padding: 6px 12px; }
 .pp-ventana-feria .pp-feria { margin: 6px 0 20px; }
@@ -89,7 +89,7 @@ i.pp-globo::after { content: ''; position: absolute; left: 50%; top: 100%; width
 .pp-ventana-feria .pp-parada small { margin-top: 12px; }
 .pp-ventana-feria .pp-parada-recoge { top: auto; bottom: -24px; z-index: 3; }
 @keyframes pp-globo-flota { 50% { transform: translateY(-6px) rotate(2deg); } }
-/* recogida: el globo se suelta y sube al cielo (lo que dura, PP_FERIA_SUBE_MS en js/feria-pantalla.js) */
+/* recogida: el globo se suelta y sube al cielo (lo que dura, PP_FERIA_SUBE_MS en js/comun/feria/feria-pantalla.js) */
 .pp-parada.pp-suelta { z-index: 5; pointer-events: none; }
 .pp-parada.pp-suelta .pp-bola { animation: pp-sube 1.1s cubic-bezier(0.5, 0, 0.8, 0.4) forwards !important; }
 .pp-parada.pp-suelta small, .pp-parada.pp-suelta .pp-parada-recoge, .pp-ventana-feria .pp-parada.pp-listo small { visibility: hidden; }   /* la que puedes recoger dice «¡Recoge!» en vez de sus tickets */

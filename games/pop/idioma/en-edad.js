@@ -1,4 +1,4 @@
-// Fans of Pop · Inglés: la edad y las compras de menores (tarea #254, js/edad-juego.js), la hucha con su precio y «te faltan perlas» sin packs.
+// Fans of Pop · Inglés: la edad y las compras de menores (tarea #254, js/comun/pantallas/edad-juego.js), la hucha con su precio y «te faltan perlas» sin packs.
 'use strict';
 IDIOMA.add({
   "ACEPTAR": "OK",

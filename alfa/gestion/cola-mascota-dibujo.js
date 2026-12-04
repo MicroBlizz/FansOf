@@ -14,6 +14,7 @@ const COLA_MASCOTA_DIBUJO = (() => {
     .mc[data-holo=naranja]{--h:#ff9a2e;--hl:#ffc27a;--hc:#8a4a0e;--hd:#3a2008}
     .mc[data-holo=rojo]{--h:#ff4a3d;--hl:#ff9a8f;--hc:#8a1e16;--hd:#3a0f0b}
     .mc-cuerpo{pointer-events:none;width:92px;height:115px;flex:none;filter:drop-shadow(0 0 4px var(--h))}
+    @media (min-width:701px){.mc-cuerpo{width:138px;height:172px}}   /* en el PC, una vez y media (Pepins, 04-12) */
     .mc-toca *{pointer-events:visiblePainted;cursor:pointer}
     .mc-sitio{animation:mc-titila 6s infinite}
     .mc-sitio.aparece{animation:mc-aparece .7s ease-out}

@@ -12,9 +12,11 @@ const COLA_MASCOTA = (() => {
   const CADA_MS = 2 * 60e3, DURA_MS = 15e3, REACCION_MS = 4e3;   // una frase cada 2 min, a la vista 15 s (las de tocarle, 4 s)
   const GESTO_MS = 4e3, VOLTERETA_MS = 800, GIRA_MS = 900;                             // cada cuánto puede hacer algo él solo (más un poco al azar)
   const TABLERO_MS = 5 * 60e3;                      // el tablero se vuelve a leer cada 5 min: tareas paradas y avisos de cambios
-  const CSS = `.mc{position:fixed;right:8px;bottom:12px;z-index:31;display:flex;align-items:flex-end;gap:2px;pointer-events:none}
+  // por encima del detalle de una tarea del Tablero (.tb-panel, z-index 40, a pantalla completa): ahí también comenta y celebra
+  const CSS = `.mc{position:fixed;right:8px;bottom:12px;z-index:41;display:flex;align-items:flex-end;gap:2px;pointer-events:none}
     @media (max-width:700px){.mc{bottom:calc(88px + env(safe-area-inset-bottom))}}
     .mc-bo{pointer-events:auto;position:relative;max-width:210px;margin-bottom:60px;background:#fffbe6;color:#1f2937;border:2px solid #1f2937;border-radius:14px 14px 4px 14px;padding:8px 12px;font-size:13px;font-weight:600;box-shadow:2px 3px 0 #1f2937}
+    @media (min-width:701px){.mc-bo{margin-bottom:90px}}
     .mc-bo[hidden]{display:none}.mc-x{position:absolute;top:-11px;right:-11px;width:24px;height:24px;border-radius:50%;border:2px solid #1f2937;background:#e8312c;color:#fff;font:800 13px/1 sans-serif;padding:0;cursor:pointer}
     ${D.CSS}`;
   const hoy = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };

@@ -23,7 +23,7 @@ const COLA_MASCOTA_CONFETI = (() => {
   function lanza(x, y) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const lienzo = document.createElement('canvas'), r = devicePixelRatio || 1;
-    lienzo.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40';
+    lienzo.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:42';
     lienzo.width = innerWidth * r; lienzo.height = innerHeight * r;
     document.body.appendChild(lienzo);
     const g = lienzo.getContext('2d'); g.scale(r, r);

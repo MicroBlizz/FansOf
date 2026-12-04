@@ -181,16 +181,17 @@ function ppConstruye(g, intento, dif = false, forzada = null, conEquipo = false)
   if (equipo) for (let k2 = 0; k2 < G.tiradasEquipo; k2++) tiradas.push(PP_LISTA_EQUIPO.toquesNetos(n, mk, need, espArg, equipo, PP_CFG.racha.max, az));
   else if (lista) for (let k2 = 0; k2 < G.tiradasLista; k2++) tiradas.push(ppVorazLista(n, mk, need, az, espArg).toques.length);
   else for (let k2 = 0; k2 < G.tiradas; k2++) tiradas.push(ppVoraz(n, mk, need, az, 0.25, espArg).toques.length);
+  const base = ppBaseTope(m, opt.length, tiradas, lista && !equipo);   // desde dónde se cuenta el tope (js/comun/mundos/regiones/curva.js)
   const obj = ppObjetivo(g, dif), pasaCon = lim => tiradas.filter(t => t <= lim).length / tiradas.length;
   let limite = ppLimiteCercano(tiradas, obj, pasaCon);
   // …y nunca con más margen sobre el mínimo del que marca ppMargen, salvo en los dos de entrada de cada mundo, que son de bienvenida
   // (tarea #196: la curva les pide el 100 % y antes solo se libraban los del Jardín). Con equipo el límite puede bajar del mínimo perfecto
   // (el equipo y la racha dan toques de más) pero no de la mejor partida de la lista con equipo
-  if (!tuto) limite = Math.min(limite, opt.length + ppMargen(g, dif));
+  if (!tuto) limite = Math.min(limite, base + ppMargen(g, dif));
   if (!equipo) limite = Math.max(limite, opt.length + (tuto ? 2 : 0));
   // pero sin muros: si casi nadie lo pasaría, un toque más hasta llegar al suelo (más bajo en los difíciles y los jefes)…
   const suelo = lista ? 0.35 : ppEsDificil(g) || ppEsJefe(g) || dif ? 0.15 : 0.25;   // la lista, sin muros por debajo del 35 %
-  while (pasaCon(limite) < suelo && limite < opt.length + 4) limite++;
+  while (pasaCon(limite) < suelo && limite < base + 4) limite++;
   // …y quien no se despista nunca tiene que poder: tantos toques como su mejor partida (tarea #196: el Difícil 1-04 y el 7-02 no
   // los pasaba ni el perfil listo del robot de dificultad); con equipo, la mejor de las partidas de la lista con equipo
   let mejor = equipo ? Math.min(...tiradas) : Infinity;

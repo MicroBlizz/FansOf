@@ -16,3 +16,7 @@ function ppCurvaLista(region, w, l, niveles, cfg) {
   const p = (w + avance) / PP_MUNDOS_POR_REGION;
   return Math.max(cfg.fin, cfg.inicio - (cfg.inicio - cfg.fin) * p);
 }
+// Desde qué toques se cuenta el tope del límite (js/comun/mundos/niveles.js, al poner el límite de un nivel de burbujas). En la región 1, desde la solución perfecta. Desde la
+// región 2 el óptimo es exacto y en los tableros grandes una buena jugadora (la lista) hace de 5 a 8 toques más: se cuenta desde la partida mediana
+// de la lista (la de en medio), para que el nivel se pueda pasar (Pepins, 04-12-2026, tarea 152 nodo B5, ADR 294)
+const ppBaseTope = (m, opt, tiradas, lista) => (lista && m >= PP_MUNDOS_POR_REGION && tiradas.length ? Math.max(opt, [...tiradas].sort((a, b) => a - b)[tiradas.length >> 1]) : opt);

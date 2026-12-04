@@ -694,6 +694,23 @@ IDIOMA.add({
   "Saltar": "Skip",
   "CONSEJOS DE LOLA: SÍ": "LOLA'S TIPS: ON",
   "CONSEJOS DE LOLA: NO": "LOLA'S TIPS: OFF",
+  // el consejo al perder un nivel (tarea 547, js/comun/coleccion/consejo-lola.js)
+  "Rompe el hielo.": "Breaks the ice.",
+  "Abre las conchas.": "Opens the shells.",
+  "Apaga los cohetes.": "Puts out the rockets.",
+  "Hace pop en las burbujeantes.": "Pops the fizzy bubbles.",
+  "Hace pop en burbujas por ti.": "Pops bubbles for you.",
+  "Te da toques de más.": "Gives you extra taps.",
+  "Te salva si te quedas sin toques.": "Saves you when you run out of taps.",
+  "Se rescata en {m}, nivel {n}.": "Rescue it in {m}, level {n}.",
+  "¡Lleva a {n} en lugar de {f}!": "Take {n} instead of {f}!",
+  "¡Lleva a {n}!": "Take {n} along!",
+  "{n} te ayudaría.": "{n} would help you.",
+  "Sube de estrella a {n}: ayudará más.": "Give {n} another star: it will help more.",
+  "PONÉRMELO": "ADD TO TEAM",
+  "IR": "GO",
+  "VER": "VIEW",
+  "¡Listo! {n} ya está en tu equipo.": "Done! {n} is on your team now.",
 });
 
 ;

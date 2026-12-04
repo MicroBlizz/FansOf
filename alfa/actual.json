@@ -1,8 +1,8 @@
 {
- "build": 1697,
- "hash": "4b6900a",
- "fecha": "2026-12-04T11:18:11Z",
- "mensaje": "Gestión: semáforo de Yoshi en Cola › B y pastilla bajo el título (tarea 540)",
+ "build": 1698,
+ "hash": "9cea1e3",
+ "fecha": "2026-12-04T11:27:30Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-b2mt56",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

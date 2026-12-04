@@ -3,16 +3,34 @@
 'use strict';
 // una cápsula alrededor de unas celdas que están en la misma fila o columna
 function ppDcCapsula(c, g, celdas, color, t) {
+  if (ppDcEsDiagonal(g.n, celdas)) { ppDcCapsulaDiagonal(c, g, celdas, color, t); return; }
   const xs = celdas.map(i => i % g.n), ys = celdas.map(i => Math.floor(i / g.n));
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   c.save(); c.lineWidth = 6; c.strokeStyle = color; c.globalAlpha = 0.6 + Math.sin(t * 6) * 0.3;
   c.beginPath(); c.roundRect(g.x + x0 * g.celda + 2, g.y + y0 * g.celda + 2, (x1 - x0 + 1) * g.celda - 4, (y1 - y0 + 1) * g.celda - 4, g.celda / 2); c.stroke(); c.restore();
 }
-// todas las celdas de la forma en la fila y en la columna de i (la cruz de la primera burbuja en 'cruz')
+// ¿van en diagonal? (dos o más celdas sin fila ni columna repetida)
+function ppDcEsDiagonal(n, celdas) {
+  return celdas.length > 1 && new Set(celdas.map(i => i % n)).size === celdas.length && new Set(celdas.map(i => Math.floor(i / n))).size === celdas.length;
+}
+// la cápsula girada que va de la primera a la última celda de una diagonal
+function ppDcCapsulaDiagonal(c, g, celdas, color, t) {
+  const orden = celdas.slice().sort((a, b) => a - b), [x0, y0] = ppCentro(g, orden[0]), [x1, y1] = ppCentro(g, orden[orden.length - 1]);
+  const largo = Math.hypot(x1 - x0, y1 - y0), r = g.celda * 0.48;
+  c.save(); c.lineWidth = 6; c.strokeStyle = color; c.globalAlpha = 0.6 + Math.sin(t * 6) * 0.3;
+  c.translate((x0 + x1) / 2, (y0 + y1) / 2); c.rotate(Math.atan2(y1 - y0, x1 - x0));
+  c.beginPath(); c.roundRect(-largo / 2 - r, -r, largo + 2 * r, 2 * r, r); c.stroke(); c.restore();
+}
+// todas las celdas de la forma en la fila y en la columna de i (la cruz de la primera burbuja en 'cruz'), y sus diagonales si el jefe juega en diagonal
 function ppDcCruzDe(T, i) {
-  const x = i % T.n, y = Math.floor(i / T.n), fila = [], col = [];
+  const x = i % T.n, y = Math.floor(i / T.n), fila = [], col = [], d1 = [], d2 = [];
   for (let k = 0; k < T.n; k++) { fila.push(y * T.n + k); col.push(k * T.n + x); }
-  return [fila, col];
+  if (!(T.nim && T.nim.dm && T.nim.dm.diagonal)) return [fila, col];
+  for (let k = -T.n; k <= T.n; k++) {
+    if (x + k >= 0 && x + k < T.n && y + k >= 0 && y + k < T.n) d1.push((y + k) * T.n + x + k);
+    if (x - k >= 0 && x - k < T.n && y + k >= 0 && y + k < T.n) d2.push((y + k) * T.n + x - k);
+  }
+  return [fila, col, d1, d2].filter(l => l.length > 1);
 }
 // el tramo que vas deslizando: la cápsula y un velo dorado sobre cada burbuja que se va a reventar al soltar
 function ppDcPintaTramo(c, g, celdas, t) {
@@ -44,3 +62,5 @@ function ppDcPintaBarra(c, barra, x, y) {
 }
 // la primera línea de la regla del duelo según su tipo (la segunda, «pierde quien haga pop en la última», es la de siempre: ppReglaDuelo)
 const PP_DC_REGLA = Object.freeze({ filas: 'Una sola fila por turno', tramo: 'Burbujas seguidas, en fila o en columna', cruz: 'Las que quieras, de una fila o columna' });
+// con los jefes del Valle Arcoíris (manías en diagonal, tarea 152)
+const PP_DC_REGLA_DIAG = Object.freeze({ tramo: 'Seguidas, en fila, columna o diagonal', cruz: 'Las que quieras, de una fila, columna o diagonal' });

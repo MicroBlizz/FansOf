@@ -26,7 +26,7 @@ function ppHabDMonedas() {
 }
 /* ---------- antes del primer turno: Pellizco y Saque ---------- */
 // ¿hay algo que hacer antes del primer turno?
-const ppHabDPrevia = () => ppHabDTiene('dQuita') || ppHabDTiene('dSaque');
+const ppHabDPrevia = () => !ppDmEnJuego() && (ppHabDTiene('dQuita') || ppHabDTiene('dSaque'));   // con manía, Pellizco y Saque no actúan
 // los pasos de antes del primer turno. `p`: { T, natural() → 'yo' | 'rival' (quién empezaría sin Saque), empieza(quien) };
 // p.quitadas: las burbujas que ya ha quitado el Pellizco; p.sinQuitar: se ha saltado
 const ppHabDQuitaMas = p => !p.sinQuitar && PP_HAB.queda(ppHabDUsos('dQuita'), p.quitadas) && PP_HAB.puedeQuitar(p.T.up, p.T.mask);
@@ -122,6 +122,7 @@ const PP_HAB_D2 = (() => {
   const BOTON = Object.freeze({ dTurbo: id => turboBoton(id), dCierra: id => eligeBoton(id, 'dCierra'), dRegalo: id => eligeBoton(id, 'dRegalo'), dCanon: id => eligeBoton(id, 'dCanon') });
   function botones(barra, T) {
     const N = T.nim;
+    if (N.dm) return;   // con manía (jefes del Valle Arcoíris), las de botón no actúan: el motor de la manía no las conoce (js/comun/nim/duelo-manias-juego.js)
     for (const k of Object.keys(BOTON)) {
       const id = ppHabDQuien(k);
       if (!id || !leQueda(N, k) || (MESA[k] && !porFilas(N))) continue;

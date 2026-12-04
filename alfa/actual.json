@@ -1,8 +1,8 @@
 {
- "build": 1705,
- "hash": "01a027d",
- "fecha": "2026-12-04T13:54:48Z",
- "mensaje": "Gestión: base común del rediseño, todo menos el Tablero (tarea 551, ADR 291)",
+ "build": 1706,
+ "hash": "9cae5b4",
+ "fecha": "2026-12-04T14:24:03Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-m3djdm",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

@@ -220,8 +220,8 @@ function ppNivelNim(g, dif) {
   let fallo = jefe ? Math.max(0.05, 0.6 - 0.11 * m) : Math.max(0.1, 0.8 - 0.13 * m);
   if (dif === 2) fallo = 0.02;   // pesadilla: el rival casi nunca se equivoca
   else if (dif) fallo = Math.max(0.02, fallo * 0.5);
-  return { g, dif, mundo: m, l, lado: n, mask: mk, need, esp: null, opt: [], limite: 99, pasa: 1, amigos: 0, jefe, dificil: !jefe, tutorial: false,
-    nim: ppNimDe(jefe ? ppRivalJefe(m) : PP_RIVALES[m % PP_MUNDOS_POR_REGION], fallo, regla, m, dif) };
+  return ppDmNivel({ g, dif, mundo: m, l, lado: n, mask: mk, need, esp: null, opt: [], limite: 99, pasa: 1, amigos: 0, jefe, dificil: !jefe, tutorial: false,
+    nim: ppNimDe(jefe ? ppRivalJefe(m) : PP_RIVALES[m % PP_MUNDOS_POR_REGION], fallo, regla, m, dif) }, m, az);   // la manía del jefe (js/comun/nim/duelo-manias-nivel.js)
 }
 // lo del duelo: el rival y su `fallo`; con los duelos nuevos, además su regla y cuántas jugadas ve (`vista`)
 function ppNimDe(rival, fallo, regla, m, dif) {

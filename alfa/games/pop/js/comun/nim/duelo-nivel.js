@@ -11,10 +11,10 @@ function ppDcRegla(m, jefe) {
   return PP_DUELO_ESCALERA.regla({ jefe, ultimoDeRegion: !!(r && r.ultimo) });
 }
 // el dibujo del tablero de un jefe con tramo o cruz: hasta 16 burbujas, a ser posible una forma de su mundo
-function ppDcForma(m, az) {
-  const propias = (PP_FORMAS_MUNDO[m] || {})[5] || [], cfg = PP_CFG.dueloCruz;
+function ppDcForma(m, az, tope = PP_CFG.dueloCruz.tope) {
+  const propias = (PP_FORMAS_MUNDO[m] || {})[5] || [];
   const todas = [...PP_FORMAS[5], ...PP_FORMAS[4], ...(PP_FORMAS_EXTRA[5] || []), ...(PP_FORMAS_EXTRA[4] || [])];
-  return PP_DUELO_ESCALERA.forma(todas, propias, cfg.tope, az);
+  return PP_DUELO_ESCALERA.forma(todas, propias, tope, az);
 }
 // los jefes disfrazados (PP_JEFES) ven como el CEO: la clave 'jefe' de PP_CFG.dueloCruz.vista
 const ppDcVista = (rival, m, dif) => PP_DUELO_ESCALERA.vista({ rival: PP_JEFES.de(rival) ? 'jefe' : rival, mundo: m, dif }, PP_CFG.dueloCruz);

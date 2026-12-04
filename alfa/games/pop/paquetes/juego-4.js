@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 88 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 90 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
 // Fans of Pop · PARTIDA: el camino por los MUNDOS (js/comun/mundos/niveles.js), nivel a nivel, y el MODO DIFÍCIL de cada mundo ya ganado.
 // Los amigos (slimes) y lo que hacen (saltos al tablero, combos, premios), las estrellas de cada nivel, el paso de un mundo al
 // siguiente y el guardado del camino para seguir otro día. Los corazones, las monedas y los cofres están en js/comun/tienda/monedero.js.
@@ -56,6 +56,7 @@ function ppEntra(g = PP_P.nivel, dif = false) {
 }
 // entra en el tablero del nivel `d` (el de un nivel del camino o el del duelo por un compañero escondido, js/comun/coleccion/escondidos-duelo.js)
 function ppEntraEn(d, titulo) {
+  d = PP_DM.asaltoDe(d);   // el jefazo con el primer asalto ganado: el segundo (js/comun/nim/duelo-manias-juego.js)
   const dibujos = PP_CARGA.deMundo(d.mundo);   // la entrada de todos los caminos (mapa, JUGAR, SIGUIENTE, saltar jefe, panel DEV, escondidos): sus dibujos primero
   if (PP_CORTINILLA.salePara(d)) dibujos.push('fondos');   // la cortinilla VS pinta el panel de perfil del rival y el tuyo, con un fondo de cualquier mundo
   if (PP_CARGA.espera(dibujos, () => ppEntraEn(d, titulo))) return;
@@ -758,7 +759,7 @@ function ppHabDMonedas() {
 }
 /* ---------- antes del primer turno: Pellizco y Saque ---------- */
 // ¿hay algo que hacer antes del primer turno?
-const ppHabDPrevia = () => ppHabDTiene('dQuita') || ppHabDTiene('dSaque');
+const ppHabDPrevia = () => !ppDmEnJuego() && (ppHabDTiene('dQuita') || ppHabDTiene('dSaque'));   // con manía, Pellizco y Saque no actúan
 // los pasos de antes del primer turno. `p`: { T, natural() → 'yo' | 'rival' (quién empezaría sin Saque), empieza(quien) };
 // p.quitadas: las burbujas que ya ha quitado el Pellizco; p.sinQuitar: se ha saltado
 const ppHabDQuitaMas = p => !p.sinQuitar && PP_HAB.queda(ppHabDUsos('dQuita'), p.quitadas) && PP_HAB.puedeQuitar(p.T.up, p.T.mask);
@@ -854,6 +855,7 @@ const PP_HAB_D2 = (() => {
   const BOTON = Object.freeze({ dTurbo: id => turboBoton(id), dCierra: id => eligeBoton(id, 'dCierra'), dRegalo: id => eligeBoton(id, 'dRegalo'), dCanon: id => eligeBoton(id, 'dCanon') });
   function botones(barra, T) {
     const N = T.nim;
+    if (N.dm) return;   // con manía (jefes del Valle Arcoíris), las de botón no actúan: el motor de la manía no las conoce (js/comun/nim/duelo-manias-juego.js)
     for (const k of Object.keys(BOTON)) {
       const id = ppHabDQuien(k);
       if (!id || !leQueda(N, k) || (MESA[k] && !porFilas(N))) continue;
@@ -992,11 +994,12 @@ function ppNimToque(i) {
   N.fila = fila; N.esta.push(i); ppMarcaDentro(true); ppLolaToque();
   T.up[i] = 0; T.pops++;
   ppFxToque(T, i, { pops: [i], grietas: [], subes: [], hecho: false });
-  if (ppFilasDuelo(T).every(v => v === 0)) { ppNimFin(T, false); return; }   // has reventado la última
+  if (ppFilasDuelo(T).every(v => v === 0)) { if (PP_DM.activo(N)) PP_DM.juegaYo(T, N.esta); else ppNimFin(T, false); return; }   // has reventado la última (con manía, lo decide el motor: js/comun/nim/duelo-manias-juego.js)
   ppNimBoton();
 }
 function ppNimListo() {
   const T = PP_P && PP_P.T, N = T && T.nim; if (!N || N.fin || N.turno !== 'yo' || !N.esta.length) return;
+  if (PP_DM.activo(N)) { PP_DM.juegaYo(T, N.esta); return; }   // con manía, la jugada entera al motor (js/comun/nim/duelo-manias-juego.js)
   // un error: empezabas ganando y le dejas al rival una posición en la que gana él
   // (con el Turbo armado, vuelves a jugar y el error se mira al acabar la segunda; con una fila cerrada, solo cuentan las jugadas que el rival puede hacer; el Escudo perdona el primero)
   const turbo = PP_HAB_D2.turboArmado(N);
@@ -1034,6 +1037,7 @@ function ppNimSitios(T, y, k) {
 // una burbuja del rival; tras la última de su jugada, te toca
 function ppNimRivalPop(T, i, ultima) {
   const N = T.nim;
+  if (PP_DM.activo(N)) { PP_DM.popRival(T, i, ultima); return; }   // con manía: las duras aguantan y la jugada entera va al motor
   if (!PP_P || PP_P.T !== T || N.fin) return;
   T.up[i] = 0; T.pops++;
   ppFxToque(T, i, { pops: [i], grietas: [], subes: [], hecho: false });
@@ -1043,6 +1047,7 @@ function ppNimRivalPop(T, i, ultima) {
 function ppNimFin(T, gano, soloVentana = false) {
   const N = T.nim;
   if (T.d.esc) { ppEscDueloFin(T, gano); return; }   // el duelo por un compañero escondido acaba a su manera (js/comun/coleccion/escondidos-duelo.js)
+  if (gano && !soloVentana && PP_DM.otroAsalto(T)) return;   // el jefazo: ganado el primer asalto, entra el segundo (js/comun/nim/duelo-manias-juego.js)
   if (!soloVentana) {
     N.fin = gano ? 'gana' : 'pierde'; N.pistaNim = null; ppNimBoton(); ppBarraAyudas();
     ppMarcaDentro(false);
@@ -1052,7 +1057,7 @@ function ppNimFin(T, gano, soloVentana = false) {
   }
   setTimeout(() => {
     if (!PP_P || PP_P.T !== T || N.fin !== 'pierde') return;
-    const t = ppAbre(`<h2>${tr('¡{n} te ha ganado!', { n: tr(PP_SLIMES[N.rival].nombre) })}</h2><p class="pp-sub">${ppInfinitas() ? `${tr('Te ha tocado la última burbuja.')} ${PP_INFINITAS.frase()}` : tr('Te ha tocado la última burbuja. Pierdes un corazón; te quedan {n}.', { n: ppVidas() })}</p>`);
+    const t = ppAbre(`<h2>${tr('¡{n} te ha ganado!', { n: tr(ppSlimeDe(N.rival).nombre) })}</h2><p class="pp-sub">${ppInfinitas() ? `${tr('Te ha tocado la última burbuja.')} ${PP_INFINITAS.frase()}` : tr('Te ha tocado la última burbuja. Pierdes un corazón; te quedan {n}.', { n: ppVidas() })}</p>`);
     // como el +5 movimientos de Candy Crush: deshacer tu última jugada y recuperar el corazón
     const n = ppTengo('deshacer'), b = ppBoton('', 'pp-btn', () => ppNimDeshacer(true));
     b.innerHTML = `${tr('DESHACER Y SEGUIR')} · ${n ? tr('tienes {n}', { n }) : ppPerlasPrecioHtml(PP_CFG.ayudas.deshacer.perlas, 26)}`;
@@ -1081,12 +1086,15 @@ function ppMarcadorNim(c, T, t) {
   ppTextoCabe(c, T.titulo || '', 145, 134, 34, 230, '#ffd64a', '#7a4a8a');
   const txt = N.fin ? (N.fin === 'gana' ? tr('¡Ganas!') : tr('¡Gana {n}!', { n: rival })) : N.turno === 'yo' ? tr('Tu turno') : tr('Piensa {n}…', { n: rival });
   ppTextoCabe(c, txt, 395, 136, 36, 220, N.turno === 'yo' ? '#ffd64a' : '#fff', '#c43a84');
-  ppReglaDuelo(c, 163, 30, '#7a4a8a', '#fff', N.regla);
+  ppReglaDuelo(c, 163, 30, '#7a4a8a', '#fff', N.regla, N);
+  ppDmCabecera(c, N, 163 + 52, 30);   // la manía del jefe, debajo (js/comun/nim/duelo-manias-pinta.js)
 }
 // la regla del duelo en dos líneas (tarea #129): arriba en el camino, debajo del tablero en el duelo de la portada
-function ppReglaDuelo(c, y, tam, col, borde, regla = 'filas') {
-  ppTextoCabe(c, tr(PP_DC_REGLA[regla] || PP_DC_REGLA.filas), 270, y, tam, 480, col, borde);
-  ppTextoCabe(c, tr('¡Pierde quien haga pop en la última!'), 270, y + Math.round(tam * 0.86), tam, 480, col, borde);
+// (con manía en diagonal, la regla dice también la diagonal; con «Al revés», la segunda línea la dice la manía)
+function ppReglaDuelo(c, y, tam, col, borde, regla = 'filas', N = null) {
+  const dm = N && N.dm, texto = dm && dm.diagonal ? PP_DC_REGLA_DIAG[regla] : PP_DC_REGLA[regla];
+  ppTextoCabe(c, tr(texto || PP_DC_REGLA.filas), 270, y, tam, 480, col, borde);
+  if (!(dm && dm.mania === 'alreves')) ppTextoCabe(c, tr('¡Pierde quien haga pop en la última!'), 270, y + Math.round(tam * 0.86), tam, 480, col, borde);
 }
 // la fila en la que se está jugando, marcada
 function ppPintaFilaNim(c, T, t) {
@@ -1098,6 +1106,7 @@ function ppPintaFilaNim(c, T, t) {
     c.save(); c.lineWidth = 6; c.strokeStyle = '#3a8ee6'; c.globalAlpha = 0.55 + Math.sin(t * 7) * 0.35;
     c.beginPath(); c.arc(x, y, g.celda * (0.46 + Math.sin(t * 7) * 0.03), 0, Math.PI * 2); c.stroke(); c.restore();
   }
+  ppDmPinta(c, T, t);   // nata, dorada y candado de la manía (js/comun/nim/duelo-manias-pinta.js)
   if (N.motor && N.regla !== 'filas') { ppDcPintaLinea(c, T, t); return; }   // fila, columna o tramo (js/comun/nim/duelo-cruz-pinta.js)
   if (N.habD || N.grupo) PP_HAB_D2.pinta(c, T, t);   // la fila cerrada y los cortes del Cañonazo (js/comun/nim/habilidades-duelo.js)
   if (N.fila === null || N.fin) return;
@@ -1125,6 +1134,7 @@ function ppDcEmpieza(T) {
   N.regla = regla; N.vista = T.d.nim.vista; N.motor = PP_DUELO_REGLAS.crea(regla, T.n, T.mask);
   N.barra = PP_DUELO_ESTRELLAS.crea({ seg: PP_DUELO_ESTRELLAS.segPorEstrella(burbujas, cfg.barra), trozo: cfg.trozo });
   N.inicio = null; N.arrastre = null;
+  PP_DM.empieza(T);   // el jefe con manía: su motor (js/comun/nim/duelo-manias-juego.js)
 }
 // ¿gana quien mueve? Con el motor nuevo si lo hay; si no (flag cerrado, duelo del CEO de la portada), la cuenta del Nim por filas
 const ppNimGanaT = T => (T.nim && T.nim.motor ? T.nim.motor.gana(T.up) : ppNimGana(ppFilasDuelo(T)));
@@ -1134,33 +1144,36 @@ function ppDcPuede(T, i) {
   const N = T.nim;
   return N.motor.encamino(N.inicio || T.up, [...N.esta, i]);
 }
-const ppDcAvisoRegla = N => (N.regla === 'filas' ? tr('¡Solo en la misma fila!') : tr('¡Solo en la misma fila o columna!'));
+const ppDcAvisoRegla = N => (N.dm && N.dm.diagonal ? tr('¡Solo en la misma fila, columna o diagonal!') : N.regla === 'filas' ? tr('¡Solo en la misma fila!') : tr('¡Solo en la misma fila o columna!'));
 /* ---------- tu turno: deslizar (tramo) ---------- */
 // las celdas en línea recta de a hasta b (misma fila o columna), o null
-function ppDcSegmento(n, a, b) {
-  const [ax, ay, bx, by] = [a % n, Math.floor(a / n), b % n, Math.floor(b / n)];
-  if (ax !== bx && ay !== by) return null;
-  const paso = ax === bx ? n : 1, k = Math.abs(b - a) / paso, dir = b >= a ? 1 : -1, s = [];
+// (con `diagonal`, también en diagonal: los jefes del Valle Arcoíris)
+function ppDcSegmento(n, a, b, diagonal = false) {
+  const [ax, ay, bx, by] = [a % n, Math.floor(a / n), b % n, Math.floor(b / n)], diag = diagonal && Math.abs(ax - bx) === Math.abs(ay - by);
+  if (ax !== bx && ay !== by && !diag) return null;
+  const paso = ax === bx ? n : ay === by ? 1 : (bx - ax) * (by - ay) > 0 ? n + 1 : n - 1, k = Math.abs(b - a) / paso, dir = b >= a ? 1 : -1, s = [];
   for (let j = 0; j <= k; j++) s.push(a + dir * paso * j);
   return s.sort((x, y) => x - y);
 }
 // el dedo baja en la burbuja i: empieza el tramo
 function ppDcArrastraEmpieza(T, i) {
   const N = T.nim;
-  if (!N.motor.legal(T.up, [i])) return;
+  if (!(N.dm ? N.motor.encamino(T.up, [i]) : N.motor.legal(T.up, [i]))) return;   // con manía basta con que empiece una jugada (mínimo 2)
   N.arrastre = { desde: i, celdas: [i] }; ppMarcaDentro(true); ppLolaToque(); play('select');
 }
 // el dedo pasa por la celda i: el tramo va de la primera a esta si es legal (si no, se queda como estaba)
 function ppDcArrastra(T, i) {
   const N = T.nim, a = N && N.arrastre; if (!a || i < 0 || N.turno !== 'yo' || N.fin) return;
-  const s = ppDcSegmento(T.n, a.desde, i);
+  const s = ppDcSegmento(T.n, a.desde, i, !!(N.dm && N.dm.diagonal));
   if (s && s.length !== a.celdas.length && N.motor.legal(T.up, s)) { a.celdas = s; play('select'); }
 }
 // el dedo se levanta: se revientan las del tramo y le toca al rival
 function ppDcSuelta(T) {
   const N = T.nim, a = N && N.arrastre; if (!a) return;
   N.arrastre = null;
-  if (N.turno !== 'yo' || N.fin || !N.motor.legal(T.up, a.celdas)) return;
+  if (N.turno !== 'yo' || N.fin) return;
+  if (PP_DM.activo(N)) { PP_DM.juegaYo(T, a.celdas); return; }   // con manía: el motor la mira, la aplica y dice qué pasa (js/comun/nim/duelo-manias-juego.js)
+  if (!N.motor.legal(T.up, a.celdas)) return;
   if (N.antes === null || N.antes === undefined) N.antes = N.motor.gana(T.up);   // la de la primera jugada del turno (con Turbo no se recalcula; ppNimListo la borra al pasar el turno)
   for (const i of a.celdas) { T.up[i] = 0; T.pops++; N.esta.push(i); }
   ppFxToque(T, a.celdas[0], { pops: a.celdas, grietas: [], subes: [], hecho: false });
@@ -1193,7 +1206,7 @@ function ppDcPistaCeldas(T) {
 // Deshacer tras perder: la última foto tuya desde la que aún se gana
 function ppDcVuelta(T) {
   const fotos = T.nim.fotos || [];
-  for (let k = fotos.length - 1; k >= 0; k--) if (T.nim.motor.gana(fotos[k].up)) return k;
+  for (let k = fotos.length - 1; k >= 0; k--) if (T.nim.dm ? PP_DM.ganaFoto(T.nim, fotos[k]) : T.nim.motor.gana(fotos[k].up)) return k;   // con manía, con lo que guardaba su motor
   return fotos.length - 1;
 }
 // Lola marca con aros la jugada que gana desde aquí y lo dice (sin cobrar); false si no hay ninguna
@@ -1227,16 +1240,34 @@ function ppDcPista(T) {
 'use strict';
 // una cápsula alrededor de unas celdas que están en la misma fila o columna
 function ppDcCapsula(c, g, celdas, color, t) {
+  if (ppDcEsDiagonal(g.n, celdas)) { ppDcCapsulaDiagonal(c, g, celdas, color, t); return; }
   const xs = celdas.map(i => i % g.n), ys = celdas.map(i => Math.floor(i / g.n));
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   c.save(); c.lineWidth = 6; c.strokeStyle = color; c.globalAlpha = 0.6 + Math.sin(t * 6) * 0.3;
   c.beginPath(); c.roundRect(g.x + x0 * g.celda + 2, g.y + y0 * g.celda + 2, (x1 - x0 + 1) * g.celda - 4, (y1 - y0 + 1) * g.celda - 4, g.celda / 2); c.stroke(); c.restore();
 }
-// todas las celdas de la forma en la fila y en la columna de i (la cruz de la primera burbuja en 'cruz')
+// ¿van en diagonal? (dos o más celdas sin fila ni columna repetida)
+function ppDcEsDiagonal(n, celdas) {
+  return celdas.length > 1 && new Set(celdas.map(i => i % n)).size === celdas.length && new Set(celdas.map(i => Math.floor(i / n))).size === celdas.length;
+}
+// la cápsula girada que va de la primera a la última celda de una diagonal
+function ppDcCapsulaDiagonal(c, g, celdas, color, t) {
+  const orden = celdas.slice().sort((a, b) => a - b), [x0, y0] = ppCentro(g, orden[0]), [x1, y1] = ppCentro(g, orden[orden.length - 1]);
+  const largo = Math.hypot(x1 - x0, y1 - y0), r = g.celda * 0.48;
+  c.save(); c.lineWidth = 6; c.strokeStyle = color; c.globalAlpha = 0.6 + Math.sin(t * 6) * 0.3;
+  c.translate((x0 + x1) / 2, (y0 + y1) / 2); c.rotate(Math.atan2(y1 - y0, x1 - x0));
+  c.beginPath(); c.roundRect(-largo / 2 - r, -r, largo + 2 * r, 2 * r, r); c.stroke(); c.restore();
+}
+// todas las celdas de la forma en la fila y en la columna de i (la cruz de la primera burbuja en 'cruz'), y sus diagonales si el jefe juega en diagonal
 function ppDcCruzDe(T, i) {
-  const x = i % T.n, y = Math.floor(i / T.n), fila = [], col = [];
+  const x = i % T.n, y = Math.floor(i / T.n), fila = [], col = [], d1 = [], d2 = [];
   for (let k = 0; k < T.n; k++) { fila.push(y * T.n + k); col.push(k * T.n + x); }
-  return [fila, col];
+  if (!(T.nim && T.nim.dm && T.nim.dm.diagonal)) return [fila, col];
+  for (let k = -T.n; k <= T.n; k++) {
+    if (x + k >= 0 && x + k < T.n && y + k >= 0 && y + k < T.n) d1.push((y + k) * T.n + x + k);
+    if (x - k >= 0 && x - k < T.n && y + k >= 0 && y + k < T.n) d2.push((y + k) * T.n + x - k);
+  }
+  return [fila, col, d1, d2].filter(l => l.length > 1);
 }
 // el tramo que vas deslizando: la cápsula y un velo dorado sobre cada burbuja que se va a reventar al soltar
 function ppDcPintaTramo(c, g, celdas, t) {
@@ -1268,6 +1299,185 @@ function ppDcPintaBarra(c, barra, x, y) {
 }
 // la primera línea de la regla del duelo según su tipo (la segunda, «pierde quien haga pop en la última», es la de siempre: ppReglaDuelo)
 const PP_DC_REGLA = Object.freeze({ filas: 'Una sola fila por turno', tramo: 'Burbujas seguidas, en fila o en columna', cruz: 'Las que quieras, de una fila o columna' });
+// con los jefes del Valle Arcoíris (manías en diagonal, tarea 152)
+const PP_DC_REGLA_DIAG = Object.freeze({ tramo: 'Seguidas, en fila, columna o diagonal', cruz: 'Las que quieras, de una fila, columna o diagonal' });
+
+;
+// Fans of Pop · LAS MANÍAS EN EL DUELO (aplicación; tarea 152, nodo A10b): une el motor con manías (js/comun/nim/duelo-manias.js) al duelo de siempre
+// (js/comun/nim/nimnivel.js y duelo-cruz.js). El motor guarda lo que el tablero no dice (golpes de las duras, línea cerrada, brotes, dorada); aquí
+// se le pasa cada jugada entera al acabar el turno, se copia lo que devuelve al tablero (las duras que aguantan vuelven, el brote sube) y se
+// decide si repite, de quién es el turno y quién gana. El jefazo pelea a dos asaltos: ganado el primero, entra el segundo; perder el segundo
+// solo repite el segundo (PP_P.asaltos, se guarda con el camino). Sin manía (d.nim sin `mania`) nada de esto se usa.
+'use strict';
+// ¿el duelo que se juega ahora lleva manía? (para apagar lo que el motor de la manía no conoce)
+const ppDmEnJuego = () => !!(typeof PP_P !== 'undefined' && PP_P && PP_P.T && PP_P.T.d && PP_P.T.d.nim && PP_P.T.d.nim.mania);
+const PP_DM = (() => {
+  const activo = N => !!(N && N.dm);
+  // el estado del motor con el tablero `up` y el turno de quien mueve
+  const con = (N, up, turno = N.dm.e.turno) => ({ ...N.dm.e, up: Array.from(up), turno });
+  // el motor con la forma que espera el duelo de siempre (todo por `up`): el rival elige con su turno
+  function adaptador(N) {
+    const m = N.dm.m;
+    return Object.freeze({
+      legal: (up, celdas) => m.legal(con(N, up), celdas),
+      encamino: (up, celdas) => m.encamino(con(N, up), celdas),
+      gana: up => m.gana(con(N, up)),
+      distancia: up => m.distancia(con(N, up)),
+      ganadora: up => m.ganadora(con(N, up)),
+      ganadoraCon: (up, celdas) => m.ganadoraCon(con(N, up), celdas),
+      elige: (up, vista, azar) => m.elige(con(N, up, 'rival'), vista, azar),
+      jugadas: up => m.jugadas(con(N, up)),
+    });
+  }
+  // al empezar el duelo (lo llama ppDcEmpieza): el motor de la manía en lugar del de siempre
+  function empieza(T) {
+    const x = T.d.nim; if (!x.mania) return;
+    const m = PP_DUELO_MANIAS.crea({ regla: x.regla, n: T.n, mask: Array.from(T.mask), diagonal: !!x.diagonal, mania: x.mania, duras: x.duras, dorada: x.dorada });
+    const N = T.nim;
+    N.dm = { m, e: m.inicio(Array.from(T.up)), mania: x.mania, diagonal: !!x.diagonal, duras: x.duras || [] };
+    N.motor = adaptador(N);
+  }
+  // ¿es una dura que aún no se ha tocado? (aguanta el primer pop)
+  const duraEntera = (N, i) => N.dm.duras.includes(i) && !N.dm.e.golpes.includes(i);
+  // copia al tablero el que devuelve el motor: lo que cae revienta, lo que vuelve (dura que aguanta, brote) sube; las duras tocadas se agrietan
+  function copia(T, up, tocadas) {
+    const pops = [], subes = [];
+    for (let i = 0; i < T.up.length; i++) {
+      if (T.up[i] && !up[i]) { pops.push(i); T.pops++; } else if (!T.up[i] && up[i]) subes.push(i);
+      T.up[i] = up[i] ? 1 : 0;
+    }
+    const grietas = tocadas.filter(i => up[i] && !subes.includes(i));
+    const i0 = [...pops, ...subes, ...grietas][0];
+    if (i0 !== undefined) ppFxToque(T, i0, { pops, grietas, subes, hecho: false });
+  }
+  const limpiaTurno = N => { N.fila = null; N.esta = []; N.inicio = null; N.antes = null; N.pistaNim = null; };
+  // tu jugada entera (al soltar el tramo o al pulsar ¡LISTO!): `N.inicio` o el tablero de ahora es el de antes de jugar
+  function juegaYo(T, celdas) {
+    const N = T.nim, d = N.dm, antes = con(N, N.inicio || T.up, 'yo');
+    if (!d.m.legal(antes, celdas)) { ppFlota(aviso(N, celdas), 270, 240, '#ff6ec7'); play('ppDano'); return; }
+    const gano = d.m.gana(antes), r = d.m.aplica(antes, celdas);
+    const malo = r.fin ? r.fin !== 'yo' : r.repite ? !d.m.gana(r.estado) : d.m.gana(r.estado);
+    if (gano && malo && !PP_HAB_D2.escudo(N)) { N.errores++; ppDcError(N); if (N.errores === 1) ppFlota(tr('Hmm… eso le viene bien'), 270, 240, '#ff8a2a'); }
+    d.e = r.estado; copia(T, r.estado.up, celdas); limpiaTurno(N);
+    if (r.fin) { ppNimFin(T, r.fin === 'yo'); return; }
+    if (r.brote !== null && r.brote !== undefined) ppFlota(tr('¡Le ha brotado una burbuja!'), 270, 240, '#4fc964');
+    if (r.repite) { ppFlota(tr('¡Burbuja dorada! Juegas otra vez'), 270, 240, '#ffb400'); ppNimFoto(T); ppNimBoton(); ppBarraAyudas(); return; }
+    N.turno = 'rival'; ppNimBoton(); ppBarraAyudas();
+    setTimeout(() => ppNimRival(T), 700);
+  }
+  // una burbuja de la jugada del rival: cae (o se agrieta si es una dura entera); con la última se aplica la jugada entera
+  function popRival(T, i, ultima) {
+    const N = T.nim; if (!PP_P || PP_P.T !== T || N.fin) return;
+    if (!duraEntera(N, i)) { T.up[i] = 0; T.pops++; }
+    ppFxToque(T, i, { pops: T.up[i] ? [] : [i], grietas: T.up[i] ? [i] : [], subes: [], hecho: false });
+    if (ultima) setTimeout(() => terminaRival(T), 300);
+  }
+  function terminaRival(T) {
+    const N = T.nim, d = N.dm; if (!PP_P || PP_P.T !== T || N.fin) return;
+    const antes = Array.from(T.up); for (const i of N.rivalEsta || []) antes[i] = 1;
+    const r = d.m.aplica(con(N, antes, 'rival'), N.rivalEsta);
+    d.e = r.estado; copia(T, r.estado.up, []);
+    if (r.fin) { ppNimFin(T, r.fin === 'yo'); return; }
+    if (r.repite) { ppFlota(tr('¡{n} coge la dorada y repite!', { n: tr(ppSlimeDe(N.rival).nombre) }), 270, 240, '#ffb400'); setTimeout(() => ppNimRival(T), 900); return; }
+    setTimeout(() => { if (PP_P && PP_P.T === T && !N.fin) { N.turno = 'yo'; N.fila = null; N.rivalEsta = null; ppNimFoto(T); ppNimBoton(); ppBarraAyudas(); } }, 300);
+  }
+  // por qué no vale lo que llevas: la manía o la regla
+  function aviso(N, celdas) {
+    if (N.dm.mania === 'tope3' && celdas.length > 3) return tr('¡Como mucho 3 por turno!');
+    if (N.dm.mania === 'minimo2') return tr('¡Mínimo dos, si quedan!');
+    if (N.dm.mania === 'candado' && N.dm.e.cand) return tr('¡Esa línea está cerrada!');
+    if (N.dm.mania === 'dosfilas') return tr('¡Como mucho en dos líneas!');
+    return N.dm.diagonal ? tr('¡Solo en la misma fila, columna o diagonal!') : ppDcAvisoRegla(N);
+  }
+  // DESHACER: la foto guarda también el estado del motor
+  const foto = N => (activo(N) ? N.dm.e : null);
+  function vuelveA(N, destino) { if (activo(N) && destino.dm) N.dm.e = destino.dm; }
+  // ---- el jefazo a dos asaltos ----
+  const claveAsalto = d => (d.dif || 0) + ':' + d.g;
+  function segundoDe(d) {
+    const s = d.nim.segundo, { lado, mask, need, ...resto } = s;
+    return { ...d, lado, mask, need, nim: { ...d.nim, ...resto, duras: resto.duras, dorada: resto.dorada, asalto: 2, segundo: null } };
+  }
+  // al entrar en el jefazo: si ya ganaste el primer asalto, directo al segundo (lo llama ppEntraEn)
+  const asaltoDe = d => (d.nim && d.nim.segundo && PP_P && PP_P.asaltos && PP_P.asaltos[claveAsalto(d)] === 2 ? segundoDe(d) : d);
+  // al ganar un duelo (lo llama ppNimFin): tras el primer asalto entra el segundo (true); tras el segundo, se borra la marca
+  function otroAsalto(T) {
+    const d = T.d; if (!d.nim || !d.nim.asalto || !PP_P) return false;
+    PP_P.asaltos = PP_P.asaltos || {};
+    if (d.nim.asalto === 2 || !d.nim.segundo) { delete PP_P.asaltos[claveAsalto(d)]; ppGuardaCamino(); return false; }
+    PP_P.asaltos[claveAsalto(d)] = 2; ppGuardaCamino();
+    T.nim.fin = 'gana'; ppNimBoton(); ppBarraAyudas(); play('ppPremio');
+    ppFlota(tr('¡Primer asalto ganado! Ahora el segundo'), 270, 240, '#4fc964');
+    setTimeout(() => { if (PP_P && PP_P.T === T) ppEntraEn(segundoDe(d), T.titulo); }, 1600);
+    return true;
+  }
+  // ¿se ganaba desde esa foto de DESHACER? (con lo que guardaba el motor entonces)
+  const ganaFoto = (N, foto) => N.dm.m.gana({ ...(foto.dm || N.dm.e), up: Array.from(foto.up), turno: 'yo' });
+  return { activo, ganaFoto, empieza, juegaYo, popRival, aviso, foto, vuelveA, asaltoDe, otroAsalto, duraEntera };
+})();
+
+;
+// Fans of Pop · LAS MANÍAS EN EL DUELO (dibujo; tarea 152, nodo A10b): la línea cerrada del candado (rayada y con su candado), la burbuja dorada
+// que brilla, la nata de las duras que aún aguantan un pop y la manía en la cabecera. Todo por código; lo llaman ppPintaFilaNim y ppMarcadorNim
+// (js/comun/nim/nimnivel.js). La lógica, js/comun/nim/duelo-manias-juego.js.
+'use strict';
+// lo que dice la cabecera de cada manía (la tercera línea, bajo la regla)
+const PP_DM_TEXTO = Object.freeze({
+  tope3: 'Como mucho 3 por turno', minimo2: 'Mínimo 2 por turno, si quedan', candado: 'No vale la línea que acaba de usar el otro',
+  dorada: 'Quien hace pop en la dorada repite', dosfilas: 'Puedes jugar en dos líneas a la vez', alreves: '¡Hoy GANA quien haga pop en la última!',
+  duras: 'Las de nata aguantan un pop', rebrote: 'Tras tu turno brota una burbuja (2 veces)',
+});
+// las celdas de una línea por su nombre: f<y> fila, c<x> columna, d<k> diagonal ↘ (k = x - y + n - 1), a<k> diagonal ↙ (k = x + y)
+function ppDmCeldasLinea(n, nombre) {
+  const k = Number(nombre.slice(1)), t = nombre[0], out = [];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    if ((t === 'f' && y === k) || (t === 'c' && x === k) || (t === 'd' && x - y + n - 1 === k) || (t === 'a' && x + y === k)) out.push(y * n + x);
+  }
+  return out;
+}
+// un candado pequeño dibujado: arco y cuerpo
+function ppDmCandado(c, x, y, s) {
+  c.save(); c.lineWidth = s * 0.16; c.strokeStyle = '#7a4a8a'; c.fillStyle = '#ffd64a';
+  c.beginPath(); c.arc(x, y - s * 0.15, s * 0.28, Math.PI, 0); c.stroke();
+  c.beginPath(); c.roundRect(x - s * 0.42, y - s * 0.15, s * 0.84, s * 0.62, s * 0.12); c.fill(); c.lineWidth = s * 0.08; c.stroke();
+  c.restore();
+}
+function ppDmPintaCandado(c, T, g) {
+  const cand = T.nim.dm.e.cand; if (!cand) return;
+  const celdas = ppDmCeldasLinea(T.n, cand).filter(i => T.mask[i]);
+  c.save(); c.fillStyle = 'rgba(122,74,138,0.28)';
+  for (const i of celdas) { const [x, y] = ppCentro(g, i); c.beginPath(); c.arc(x, y, g.celda * 0.46, 0, Math.PI * 2); c.fill(); }
+  c.restore();
+  const [x, y] = ppCentro(g, celdas[0]); ppDmCandado(c, x - g.celda * 0.36, y - g.celda * 0.32, g.celda * 0.42);
+}
+function ppDmPintaDorada(c, T, g, t) {
+  const i = T.nim.dm.e.dorada; if (i === null || i === undefined || !T.up[i]) return;
+  const [x, y] = ppCentro(g, i), r = g.celda * 0.4;
+  c.save(); c.globalAlpha = 0.55 + Math.sin(t * 5) * 0.2; c.fillStyle = '#ffc22e'; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+  c.globalAlpha = 1; c.lineWidth = 5; c.strokeStyle = '#fff3b0'; c.beginPath(); c.arc(x, y, r + 4 + Math.sin(t * 5) * 2, 0, Math.PI * 2); c.stroke();
+  c.restore();
+}
+// la nata: una nube blanca encima de la burbuja, como las dobles
+function ppDmPintaNata(c, T, g) {
+  for (const i of T.nim.dm.duras) {
+    if (!T.up[i] || !PP_DM.duraEntera(T.nim, i)) continue;
+    const [x, y] = ppCentro(g, i), r = g.celda * 0.16;
+    c.save(); c.fillStyle = '#fffaf2'; c.strokeStyle = '#e8c8a8'; c.lineWidth = 2;
+    c.beginPath(); for (const dx of [-1.2, 0, 1.2]) c.arc(x + dx * r, y - g.celda * 0.18, r * (dx ? 0.9 : 1.15), 0, Math.PI * 2); c.fill(); c.stroke();
+    c.restore();
+  }
+}
+// lo que pinta la manía sobre el tablero (lo llama ppPintaFilaNim)
+function ppDmPinta(c, T, t) {
+  if (!PP_DM.activo(T.nim)) return;
+  const g = ppGeom(T.n);
+  ppDmPintaNata(c, T, g); ppDmPintaDorada(c, T, g, t); ppDmPintaCandado(c, T, g);
+}
+// la tercera línea de la cabecera: la manía del jefe (o nada)
+function ppDmCabecera(c, N, y, tam) {
+  const k = N.dm && PP_DM_TEXTO[N.dm.mania]; if (!k) return;
+  ppTextoCabe(c, tr(k), 270, y, Math.round(tam * 0.8), 480, '#ff8a2a', '#fff');
+}
 
 ;
 // Fans of Pop · CHISPAS (tarea #110, «vida al hacer pop»): las cuentas de las chispas de cada pop, del botecito de la bandeja y

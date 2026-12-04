@@ -1,5 +1,5 @@
 // Fans of Pop · AJUSTES DE LOS DUELOS NUEVOS (tarea 486, ADR 266): las cifras de la escalera de duelos tras el flag 'duelos-cruz'
-// (js/modos/duelo/duelo-cruz.js). Van aparte de js/comun/partida/ajustes.js, que ya no cabe, y se cuelgan de PP_CFG como el resto. Se ajustan jugando.
+// (js/comun/nim/duelo-cruz.js). Van aparte de js/comun/partida/ajustes.js, que ya no cabe, y se cuelgan de PP_CFG como el resto. Se ajustan jugando.
 'use strict';
 PP_CFG.dueloCruz = Object.freeze({
   tope: 16,   // burbujas como mucho en el tablero de un jefe con 'tramo' o 'cruz' (con más, el cálculo exacto ya no llega a tiempo)

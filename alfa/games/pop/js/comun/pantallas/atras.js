@@ -31,7 +31,7 @@ const PP_ATRAS = (() => {
     x: () => tarjeta().querySelector(':scope > .pp-cab .pp-cerrar').click(),
     pausa: () => ppPausa(),
     portada: () => { ppGuardaCamino(); PP_P = null; ppIrA('titulo'); },
-    raid: () => { PP_RAID_PANTALLA.cierra(); },   // como la X de la raid   // como INICIO en la barra del camino (js/comun/camino/camino-barra.js)
+    raid: () => { PP_MODOS.pide('raid', 'atras'); },   // como la X de la raid (js/modos/raid/adaptadores/puerto.js)   // como INICIO en la barra del camino (js/comun/camino/camino-barra.js)
     pregunta,
     nada: () => {},
   };

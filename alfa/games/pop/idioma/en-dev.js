@@ -1,4 +1,4 @@
-// Fans of Pop · Inglés: los grupos, atajos y botones del panel DEV (js/dev/dev.js, js/modos/raid/adaptadores/dev.js, js/dev/medidor-dev.js, js/dev/banco-dev.js).
+// Fans of Pop · Inglés: los grupos, atajos y botones del panel DEV (js/dev/dev.js, js/dev/raid.js, js/dev/medidor-dev.js, js/dev/banco-dev.js).
 'use strict';
 IDIOMA.add({
   "tickets": "tickets",

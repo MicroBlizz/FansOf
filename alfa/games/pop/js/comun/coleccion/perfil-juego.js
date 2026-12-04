@@ -20,7 +20,7 @@ window.addEventListener('online', () => setTimeout(() => PP_SRV.arranca(), 1500)
 // Si aquí no manda el servidor, devuelve el motivo: core lo enseña en el panel DEV en vez de dar el regalo por visto
 hook('probador-regalo', estado => {
   if (!PP_SRV.alRegalo(estado)) return 'tu monedero de Pop aún no está abierto';
-  if (typeof ppRefrescaTodo === 'function') ppRefrescaTodo();
+  ppRefrescaTodo();   // la barra, el lateral y la portada (js/comun/pantallas/pantallas.js)
 });
 // la cuenta ya está reseteada en el servidor y la página va a recargarse: se vacía lo de este móvil (con «todo», core borra además la partida)
 hook('probador-reseteo', que => {

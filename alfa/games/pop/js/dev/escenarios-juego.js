@@ -29,7 +29,7 @@ const PP_ESCENARIOS = (() => {
   function entra(id) {
     const e = R.de(id);
     if (!e) throw new Error('sin-escenario-' + id);
-    dentro = true;
+    dentro = true; PP_AUTOMATICO.pon(true);   // mientras juega, el juego no saca compañeros escondidos (js/comun/partida/entorno.js)
     empieza(e);
     // si nada más entrar ya se ve el final (un panel o una ventana del escenario anterior), jugarlo daría un verde falso
     if (acabado(id, R.MODOS.final)) throw new Error('sigue-el-final-anterior');
@@ -105,6 +105,6 @@ const PP_ESCENARIOS = (() => {
     return { acabado: acabado(id, modo), ms, toques };
   }
   // todo como si nada: el equipo de antes, sin ventana ni panel de fin (se vacía la tarjeta: cerrada, el panel seguía en el DOM) y en la portada
-  function sal() { dentro = false; quitaEquipo(); ppCierra(); $pp('#pp-tarjeta').innerHTML = ''; ppIrA('titulo'); }
+  function sal() { dentro = false; PP_AUTOMATICO.pon(false); quitaEquipo(); ppCierra(); $pp('#pp-tarjeta').innerHTML = ''; ppIrA('titulo'); }
   return Object.freeze({ NIVEL_DE_LADO, entra, toca, vista, acabado, ritmo, juega, sal, enCurso: () => dentro });
 })();

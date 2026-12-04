@@ -34,7 +34,7 @@ const ppMaximoRaid = k => { const o = PP_CFG.raid.objetos, n = (o.topes || {})[k
 function ppTiendaAyudas(tarjeta, caja) {
   if (caja) caja.classList.add('pp-packs-ayudas');
   for (const k in PP_CFG.ayudas) {
-    if (!PP_AYUDAS_VENTA.seVende(PP_CFG.ayudas[k], PP_RAID_CAMINO.disponible())) continue;   // la superbomba, solo con la raid abierta (tarea 460)
+    if (!PP_AYUDAS_VENTA.seVende(PP_CFG.ayudas[k], !!PP_MODOS.pide('raid', 'disponible'))) continue;   // la superbomba, solo con la raid abierta (tarea 460)
     const A = PP_CFG.ayudas[k], lotes = PP_PRECIOS.lotes(A.perlas, PP_AYUDAS_VENTA.lotesDe(A, PP_CFG.ayudasLotes));   // x3 y x10 (tarea 461)
     const compra = (n, precio) => {
       if (!ppPerlas(-precio, 'ayuda')) { ppFaltanPerlas(precio, () => compra(n, precio), () => ppTienda()); return; }

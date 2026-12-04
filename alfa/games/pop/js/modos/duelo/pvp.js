@@ -43,7 +43,7 @@ function ppPvpBuscar() {
     .catch(e => { if (PP_PVP.red === red) { ppPvpLimpia(); ppPvpError(e); } });
 }
 /* ---------- retar a un amigo ---------- */
-// abre una sala nueva de 2 y, cuando está creada, llama a alCrear(s); lo usa también el reto desde Amigos (js/comun/amigos/amigos-reto.js)
+// abre una sala nueva de 2 y, cuando está creada, llama a alCrear(s); lo usa también el reto desde Amigos (js/modos/duelo/amigos-reto.js)
 function ppPvpAbreSala(alCrear) {
   if (!ppPvpPuede()) return;
   ppPvpLimpia();
@@ -108,7 +108,7 @@ function ppPvpEmpieza(s) {
   PP_DUELO = { T, turno: s.datos.empieza === yo.orden ? 'yo' : 'rival', fila: null, esta: [], fin: null,
     pvp: { nombre: (rival && rival.nombre) || tr('Tu rival'), canal: null, perfil: null, espera: [] } };
   PP_DUELO.pvp.canal = PP_PVP.red.canal(m => ppPvpMensaje(m), () => {});
-  if (typeof ppAmigosConocido === 'function') ppAmigosConocido(s);   // sugeridos de la pestaña Amigos (js/comun/amigos/amigos-reto.js)
+  if (typeof ppAmigosConocido === 'function') ppAmigosConocido(s);   // sugeridos de la pestaña Amigos (js/modos/duelo/amigos-reto.js)
   ppIrA('duelo'); ppFxEntraSala(T); ppDueloBoton(); ppAdnEmpieza();
   play('ppRescate');
   ppPvpCortinilla(s, rival);

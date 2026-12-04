@@ -2,7 +2,7 @@
 // sale del día), en el mundo del día, en Normal y sin ayudas. 3 intentos al día (PP_CFG.reto): el primero gratis y los otros pagando
 // (perlas o un anuncio); al ranking del día solo sube tu mejor ronda en el intento gratis (tarea 439: pagar no da puesto). Monedas por jugar: solo lo que mejora tu mejor de
 // hoy, hasta un tope. Funciones puras sobre lo que se les pasa (el día 'AAAA-MM-DD', lo guardado, PP_CFG.reto): sin reloj, azar, SAVE
-// ni dibujo. Lo usan js/modos/reto/reto-dia.js y js/modos/memoria/memoria.js.
+// ni dibujo. Lo usan js/modos/memoria/reto-dia.js y js/modos/memoria/memoria.js.
 // El estado de hoy: { dia, jugados (intentos empezados), mejor (la mejor ronda de hoy), gratis (la mejor del intento gratis, la del
 // ranking; en lo guardado antes de la tarea 439, lo ya subido), subido (la que ya tiene el servidor),
 // cobradas (las monedas del reto ya pagadas hoy; null en lo guardado antes del combo, tarea 395: entonces salen de `mejor`) }.
@@ -50,7 +50,7 @@ const PP_RETO_R = (() => {
     if (s.como === 'pago' && pago !== 'perlas' && pago !== 'anuncio') return error('pago');
     return ok({ como: s.como, estado: Object.freeze({ ...e, jugados: e.jugados + 1 }) });
   }
-  // acabar (o seguir) un intento con `rondas` superadas que suman `puntos` monedas (con su combo, js/modos/reto/reto-combo-reglas.js; sin combo, 2 por
+  // acabar (o seguir) un intento con `rondas` superadas que suman `puntos` monedas (con su combo, js/modos/memoria/reto-combo-reglas.js; sin combo, 2 por
   // ronda): la mejor ronda de hoy y las monedas, que solo pagan lo que mejora tu mejor intento de hoy, hasta el tope. `puntua`: si es el
   // intento gratis, el único que cuenta para el ranking
   function acaba(e, cfg, rondas, puntos = entero(rondas) * cfg.porRonda, puntua = true) {

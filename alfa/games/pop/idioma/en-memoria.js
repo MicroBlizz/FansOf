@@ -27,7 +27,7 @@ IDIOMA.add({
   "Repetir melodía": "Replay melody",
   "Te queda 1": "1 left",
   "Te quedan {n}": "{n} left",
-  // el reto del día (tarea 367, js/modos/reto/reto-dia.js)
+  // el reto del día (tarea 367, js/modos/memoria/reto-dia.js)
   "RETO DEL DÍA": "DAILY CHALLENGE",
   "Hoy: {n}": "Today: {n}",
   "JUGAR EL RETO": "PLAY THE CHALLENGE",
@@ -49,7 +49,7 @@ IDIOMA.add({
   "Las rondas con ayuda no suben al ranking.": "Rounds with help don't go up to the ranking.",
   "Lo que hagas al seguir no sube al ranking.": "What you do after continuing doesn't go up to the ranking.",
   "Tu marca se subirá al ranking cuando haya conexión.": "Your score will go up to the ranking when you are online.",
-  // el combo y las fases del reto (tarea 395, js/modos/reto/reto-combo.js)
+  // el combo y las fases del reto (tarea 395, js/modos/memoria/reto-combo.js)
   "Combo perdido": "Combo lost",
   "¡Fase {n}!": "Stage {n}!",
   "Fase {n}": "Stage {n}",

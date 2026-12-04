@@ -99,7 +99,7 @@ function ppAlLlegarAlCamino() {
   if (ppCuentaAlLlegar()) return;   // la invitación a crear cuenta, si toca (tarea #155)
   if (ppMiraBienvenida()) return;
   if (ppMiraPackMundo2()) return;   // el segundo pack, al llegar al mundo 2 (js/comun/tienda/ofertas.js, tarea #187)
-  if (ppPrimerosVe('feria') && ppFeriaAlLlegar()) return;   // premios de la feria entregados solos o su bienvenida (js/modos/feria/feria-pantalla.js)
+  if (ppPrimerosVe('feria') && ppFeriaAlLlegar()) return;   // premios de la feria entregados solos o su bienvenida (js/comun/feria/feria-pantalla.js)
   if (ppModoNuevoAlLlegar()) return;   // Lola avisa del Difícil o la Pesadilla recién abiertos (js/comun/camino/modo-nuevo.js, tarea #350)
   if (ficha && PP_FICHA.abreSiguiente()) return;
   if (!ppRegaloCogido() && !PP_PASE_VISTO.regalo && ppPrimerosVe('regalo')) { PP_PASE_VISTO.regalo = true; ppVentanaRegalo(); }

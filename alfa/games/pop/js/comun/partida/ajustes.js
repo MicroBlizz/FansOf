@@ -90,7 +90,7 @@ const PP_CFG = {
   anuncio: { toques: 3, vidasDia: 3 },   // +3 toques una vez por intento al quedarte sin toques · +1 corazón, hasta 3 veces al día
   // el DUELO contra el CEO (js/modos/duelo/duelo.js): pop-it de verdad por turnos, pierde quien revienta la última
   duelo: { premio: 15, premiosDia: 5, fallo: [0.45, 0.08], paso: 0.06 },   // monedas por victoria (con premio las 5 primeras del día) · cuánto se equivoca el CEO (del 45 % baja hasta el 8 % según ganas)
-  // el ritmo del rival en los niveles con duelo (js/comun/partida/nimnivel.js), en ms: `espera` hasta su primera burbuja y `paso` entre una y otra.
+  // el ritmo del rival en los niveles con duelo (js/comun/nim/nimnivel.js), en ms: `espera` hasta su primera burbuja y `paso` entre una y otra.
   // Si abre él la partida, sale «¡Empieza …!» y va más despacio para que se vea qué quita (tarea #180)
   rivalNim: { normal: { espera: 380, paso: 380 }, abre: { espera: 1100, paso: 650 } },
   // el equipo típico de cada mundo (de 1 a 10), con el que el generador pone los toques de la lista desde el mundo 2 con la nueva dificultad (flag
@@ -158,11 +158,11 @@ const PP_CFG = {
       dificil: { paso: 0.8, pasoMin: 0.75, pista: 0, luces: false },
     },
     instrumentos: ['cajita', 'xilofono', 'campanillas', 'tambor', 'organillo', 'arpa', 'flauta', 'marimba', 'koto', 'sinte'] },
-  // RETO DEL DÍA (tarea 367, ADR 226; js/modos/reto/reto-dia-reglas.js): `intentos` al día, los `gratis` primeros sin pagar y los demás por `perlas` (o un
+  // RETO DEL DÍA (tarea 367, ADR 226; js/modos/memoria/reto-dia-reglas.js): `intentos` al día, los `gratis` primeros sin pagar y los demás por `perlas` (o un
   // anuncio, donde los hay). Monedas: `porRonda` por ronda de tu mejor marca de hoy (solo lo que la mejora), hasta `tope` al día.
   // `mundos`: entre cuántos mundos rota el del día (fijo: si cambia, el día de
   // la nueva versión no juega el mismo tablero que las viejas; no se toca aunque haya más mundos).
-  // COMBO Y FASES (tarea 395, ADR 231; js/modos/reto/reto-combo-reglas.js): cada ronda paga `porRonda` por su combo (x1 hasta `combo.max`), que sube si
+  // COMBO Y FASES (tarea 395, ADR 231; js/modos/memoria/reto-combo-reglas.js): cada ronda paga `porRonda` por su combo (x1 hasta `combo.max`), que sube si
   // repites sin pararte más de `combo.duda` segundos entre nota y nota; las fases son bloques de `fase` rondas (Pepins, 26-11-2026).
   reto: { intentos: 3, gratis: 1, perlas: 5, porRonda: 2, tope: 40, mundos: 10, combo: { max: 3, duda: 1.5 }, fase: 5 },
   // COMBOS (tarea 396, ADR 234; js/comun/combos/combo-reglas.js): desde COMBO x3, x3 = 1 moneda y punto, x4 = 2… (en Pesadilla, el doble). Como mucho

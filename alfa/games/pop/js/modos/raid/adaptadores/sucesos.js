@@ -57,7 +57,7 @@ const PP_RAID_SUCESOS = (() => {
     libreta(r).push(claveCofre(x, y));
     SAVE.monedas += monedas;
     if (PP_RAID_PREMIOS.cofreDaSuperbomba(r.cofreIdx.get(claveCofre(x, y)), PP_CFG.raid.superbomba)) daSuperbomba(r, '¡El cofre trae una superbomba!');   // 1 de cada 8 cofres
-    const tk = ppFeriaSuma(PP_CFG.raid.juego.ticketsCofre);   // y tickets de la Feria del finde, si está abierta (js/modos/feria/feria-pantalla.js)
+    const tk = ppFeriaSuma(PP_CFG.raid.juego.ticketsCofre);   // y tickets de la Feria del finde, si está abierta (js/comun/feria/feria-pantalla.js)
     ppGuarda();
     if (!r.abierta()) return;
     const [px, py] = centro(r, x, y);

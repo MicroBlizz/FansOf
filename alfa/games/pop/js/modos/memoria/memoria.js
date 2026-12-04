@@ -19,7 +19,7 @@ function ppMemTablero(m, r) {
   const C = PP_CFG.memoria, { lado, mask } = PP_MEM_R.mascara(PP_MEM_R.formaDe(C, PP_FORMAS, PP_FORMAS_MUNDO, m, r));
   return ppNuevoTablero({ g: 0, mundo: m, lado, mask, need: mask.slice(), opt: [], limite: 99, amigos: 0, jefe: false }, { equipo: [] });
 }
-// `limpio`: sin seguir ni repetir melodía (para un duelo contra gente). `reto`: el reto del día (js/modos/reto/reto-dia.js), { dia, azar }: la
+// `limpio`: sin seguir ni repetir melodía (para un duelo contra gente). `reto`: el reto del día (js/modos/memoria/reto-dia.js), { dia, azar }: la
 // melodía sale de su azar con semilla (la misma para todos), siempre limpio, y al acabar cobra el reto y no el Memoria de siempre
 function ppNuevaMemoria(mundo = SAVE.memoria.mundo || 0, dif = SAVE.memoria.dif, { limpio = false, reto = null } = {}) {
   if (PP_CARGA.espera(PP_CARGA.deMundo(mundo), () => ppNuevaMemoria(mundo, dif, { limpio, reto }))) return;   // fondo, flotantes y burbujas de su mundo (js/comun/partida/carga-dibujos.js)
@@ -34,7 +34,7 @@ function ppNuevaMemoria(mundo = SAVE.memoria.mundo || 0, dif = SAVE.memoria.dif,
 function ppMemRonda() {
   const M = PP_MEM, r = M.sec.length + 1;
   let respiro = M.sec.length ? 0.7 : 1.1;   // un respiro antes de empezar a enseñar
-  if (M.reto && M.sec.length) PP_RETO.ronda(M, M.sec.length);   // en el reto, cada ronda superada ya cuenta (js/modos/reto/reto-dia.js)
+  if (M.reto && M.sec.length) PP_RETO.ronda(M, M.sec.length);   // en el reto, cada ronda superada ya cuenta (js/modos/memoria/reto-dia.js)
   if (M.sec.length && PP_MEM_R.crece(PP_CFG.memoria, r)) { ppMemCrece(r); respiro = 1.6; }
   M.sec.push(PP_MEM_R.elige(M.T.mask, M.sec[M.sec.length - 1], M.azar())); M.paso = 0; M.sigue = 0; M.fase = 'mira';
   M.reloj = respiro;
@@ -86,7 +86,7 @@ function ppMemEnsena(M, dt) {
 // Fácil: si dudas demasiado, la buena brilla un momento; en el reto, cuenta para el combo
 function ppMemDuda(M, dt) {
   M.espera += dt;
-  if (M.reto) PP_RETO_COMBO.duda(M);   // en el reto, pararte corta el combo (js/modos/reto/reto-combo.js)
+  if (M.reto) PP_RETO_COMBO.duda(M);   // en el reto, pararte corta el combo (js/modos/memoria/reto-combo.js)
   if (PP_MEM_R.tocaPista(M.aj, M.espera)) { M.brillos[M.sec[M.paso]] = 1; M.espera = 0; }
 }
 // tu toque: la siguiente de la melodía o se acaba
@@ -125,7 +125,7 @@ function ppMemFin(mala) {
   PP_FX.temblor = Math.max(PP_FX.temblor, 0.5); ppVibra([30, 40, 30]);
   play('ppDano');
   const rondas = M.sec.length - 1;
-  if (M.reto) { setTimeout(() => { if (PP_MEM === M) PP_RETO.fin(M, rondas); }, 1300); return; }   // el reto cobra lo suyo (js/modos/reto/reto-dia.js)
+  if (M.reto) { setTimeout(() => { if (PP_MEM === M) PP_RETO.fin(M, rondas); }, 1300); return; }   // el reto cobra lo suyo (js/modos/memoria/reto-dia.js)
   const cobro = ppMemCobra(M, rondas);
   setTimeout(() => {
     if (PP_MEM !== M) return;
@@ -153,7 +153,7 @@ const ppMemNotaRanking = (M, rondas) => (PP_MEM_R.dificultad(M.aj.id) === 'norma
 function ppSalMemoria() { PP_MEM = null; ppIrA('titulo'); }
 /* ---------- dibujo ---------- */
 function ppPintaMemoria(c, t) {
-  const M = PP_MEM, T = M.T, g = ppGeom(T.n), MD = PP_MEDIDOR;   // el medidor por partes del panel DEV (js/dev/medidor-partes.js)
+  const M = PP_MEM, T = M.T, g = ppGeom(T.n), MD = PP_MEDIDOR;   // el medidor por partes del panel DEV (js/comun/dibujo/medidor-partes.js)
   c.save(); if (PP_FX.temblor > 0) c.translate(rand(-1, 1) * PP_FX.temblor * 5, rand(-1, 1) * PP_FX.temblor * 5);
   if (MD.pinta('fondo')) ppPintaFondo(c, PP_MUNDOS[M.mundo].fondo, t);
   MD.marca('fondo');
@@ -181,7 +181,7 @@ function ppMemPintaCabecera(c, M) {
   ppTexto(c, tr('Ronda {n}', { n: M.sec.length }), 140, 164, 28, '#fff', 'center', '#c43a84');
   const marca = M.reto ? tr('Hoy: {n}', { n: M.reto.mejor }) : tr('Récord: {n}', { n: PP_MEM_R.recordDe(SAVE.memoria, M.aj.id) });
   ppTexto(c, marca, 400, 164, 28, '#fff', 'center', '#3a6ab8');
-  if (M.reto) PP_RETO_COMBO.pinta(c, M);   // la chapa del combo y su barrita (js/modos/reto/reto-combo.js)
+  if (M.reto) PP_RETO_COMBO.pinta(c, M);   // la chapa del combo y su barrita (js/modos/memoria/reto-combo.js)
 }
 // el halo de cada burbuja que suena (y la buena que parpadea al fallar o como pista)
 function ppMemPintaBrillos(c, M, g) {
@@ -203,3 +203,13 @@ function ppMemPintaPie(c, M, g) {
     c.fillStyle = hecho ? '#ffd64a' : 'rgba(255,255,255,0.75)'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#c43a84'; c.stroke();
   }
 }
+// el puerto del modo Memoria (js/comun/pantallas/modos.js): su tablero y cómo va (no se gana ni se pierde: acaba), su botón de salir de la
+// pausa y el ranking del reto del día (js/modos/memoria/reto-dia.js) para la ventana del ranking
+PP_MODOS.apunta('memoria', {
+  tablero: () => PP_MEM && PP_MEM.T,
+  estado: () => ({ fin: PP_MEM.fase === 'fin' ? 'fin' : null, empezado: true }),
+  salir: () => ppSalMemoria(),
+  textoSalir: () => tr('Salir de Memoria'),
+  rankingDelDia: dia => PP_RETO.ranking(dia),
+});
+hook('pp-pantalla', () => { ppMemPistaBoton(); });   // al cambiar de pantalla, la pista de Memoria sale o se esconde (js/modos/memoria/memoria-ayudas.js)

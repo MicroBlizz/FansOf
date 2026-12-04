@@ -1,6 +1,6 @@
 // Fans of Pop · LA FIESTA DE LA VENTANA DE LA FERIA (tarea 485): dominio puro, sin pantalla, sin reloj y sin azar propio (entra por
 // parámetro). Dice de qué color es el globo de cada parada, cómo sale el confeti al tocar (un estallido desde el dedo que cae con la
-// gravedad) y los globitos de adorno que suben al cielo por detrás del camino. Lo pinta js/modos/feria/feria-fiesta-lienzo.js.
+// gravedad) y los globitos de adorno que suben al cielo por detrás del camino. Lo pinta js/comun/feria/feria-fiesta-lienzo.js.
 'use strict';
 const PP_FERIA_FIESTA = (() => {
   const GLOBOS = Object.freeze(['rosa', 'menta', 'amarillo', 'celeste', 'naranja']);   // img-liso/fe-globo-<color>.png

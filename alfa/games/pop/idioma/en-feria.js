@@ -1,4 +1,4 @@
-// Fans of Pop · Inglés: la Feria del finde (tarea #97, ADR 151): su botón del lateral, la ventana «camino de feria», la bienvenida y las victorias (js/modos/feria/feria-pantalla.js).
+// Fans of Pop · Inglés: la Feria del finde (tarea #97, ADR 151): su botón del lateral, la ventana «camino de feria», la bienvenida y las victorias (js/comun/feria/feria-pantalla.js).
 'use strict';
 IDIOMA.add({
   "Feria del finde": "Weekend Fair",

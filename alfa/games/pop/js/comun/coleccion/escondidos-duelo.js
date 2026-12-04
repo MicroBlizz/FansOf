@@ -2,7 +2,7 @@
 // la burbuja arcoíris de un compañero NUEVO (o de un repetido que aún sirve: ahí el duelo da 2 copias y también vale la RED, que lo
 // captura al momento sin dejar el nivel) abre una ventana que lo enseña y pregunta si quieres luchar. ¡A LUCHAR! anula el nivel
 // empezado (sin gastar corazón ni toques) y abre un duelo Nim contra él, con las reglas y la cortinilla de los niveles duelo
-// (js/comun/partida/nimnivel.js): si ganas, es tuyo; si pierdes, cuesta 1 corazón y se puede REINTENTAR mientras haya corazones (esperándolos,
+// (js/comun/nim/nimnivel.js): si ganas, es tuyo; si pierdes, cuesta 1 corazón y se puede REINTENTAR mientras haya corazones (esperándolos,
 // con anuncio, monedas o comprándolos). AHORA NO, salir al camino o cerrar el juego en medio es perder la oportunidad. En este duelo
 // no vale ninguna ayuda comprada: solo las gratis del equipo de Duelos. Las reglas puras (dificultad por rareza y tablero) están en
 // js/comun/coleccion/escondidos.js; aquí van el azar, la partida guardada y las ventanas.
@@ -67,7 +67,7 @@ function ppEscDueloEntra(id, base, repetido = false, dato = null) {
   ppEntraEn(ppEscNivelDuelo(id, base, repetido, dato), tr('¡Duelo sorpresa!'));
   ppMarcaDentro(true);
 }
-// el final del duelo (ppNimFin, js/comun/partida/nimnivel.js): ganado, el compañero es tuyo y cuenta como un duelo ganado; perdido, 1 corazón
+// el final del duelo (ppNimFin, js/comun/nim/nimnivel.js): ganado, el compañero es tuyo y cuenta como un duelo ganado; perdido, 1 corazón
 function ppEscDueloFin(T, gano) {
   const N = T.nim, id = T.d.esc.id, dato = T.d.esc.dato;
   N.fin = gano ? 'gana' : 'pierde'; N.pistaNim = null; T.hecho = true;

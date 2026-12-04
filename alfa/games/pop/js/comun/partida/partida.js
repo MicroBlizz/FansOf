@@ -53,7 +53,7 @@ function ppEntra(g = PP_P.nivel, dif = false) {
   if (PP_COMBO_GUIA.antes(d, () => ppEntraEn(d, titulo))) return;   // una vez, la práctica de combos antes (js/comun/combos/combo-guia.js)
   ppEntraEn(d, titulo);
 }
-// entra en el tablero del nivel `d` (el de un nivel del camino o el del duelo por un compañero escondido, js/modos/duelo/escondidos-duelo.js)
+// entra en el tablero del nivel `d` (el de un nivel del camino o el del duelo por un compañero escondido, js/comun/coleccion/escondidos-duelo.js)
 function ppEntraEn(d, titulo) {
   const dibujos = PP_CARGA.deMundo(d.mundo);   // la entrada de todos los caminos (mapa, JUGAR, SIGUIENTE, saltar jefe, panel DEV, escondidos): sus dibujos primero
   if (PP_CORTINILLA.salePara(d)) dibujos.push('fondos');   // la cortinilla VS pinta el panel de perfil del rival y el tuyo, con un fondo de cualquier mundo
@@ -67,7 +67,7 @@ function ppEntraEn(d, titulo) {
   const T = PP_P.T = ppNuevoTablero(d, d.lo ? { pista: 0, equipo: ppEquipoNivel(d) } : ppFx(d));
   T.titulo = titulo;
   ppEscEntra(T, d);   // a veces una burbuja brilla y trae un compañero escondido (js/comun/coleccion/escondidos-juego.js)
-  if (d.nim) ppNimEmpieza(T);   // nivel difícil o jefe: duelo por turnos contra el rival del mundo (js/comun/partida/nimnivel.js)
+  if (d.nim) ppNimEmpieza(T);   // nivel difícil o jefe: duelo por turnos contra el rival del mundo (js/comun/nim/nimnivel.js)
   else ppMargenAlEmpezar(T, d);
   ppHabEntraNivel(T, d);   // lo que hacen al empezar los compañeros de Niveles y de Pesadilla (js/habilidades-*.js)
   if (ppPulsarActivo(d)) T.marcas = null;   // con el flag `nueva-dificultad`, Lola no marca sola ni de más: marca al tocarla
@@ -102,7 +102,7 @@ function ppEmpiezaNivel(T, d, dif, manita) {
   if (T.pista !== null && !manita) { ppFxHabilidad('lola'); PP_ATAQUE_FX.luce('lola'); }   // luce: su ataque, solo se ve (js/comun/ataques/ataques-fx.js)
   ppTutorialesCamino(d, dif);
   ppTutorialesNivel(d);
-  if (T.nim && T.nim.turno === 'espera') ppHabNimPrevia(T);   // Pellizco y Saque de los compañeros de duelo (js/modos/duelo/habilidades-duelo.js)
+  if (T.nim && T.nim.turno === 'espera') ppHabNimPrevia(T);   // Pellizco y Saque de los compañeros de duelo (js/comun/nim/habilidades-duelo.js)
   if (!PP_LOLA.actual && PP_LOLA.cola.length) ppLolaSiguiente();   // lo que esperó a la cortinilla
   ppLolaMomento();   // si no ha dicho nada, uno de los consejos que esperaban (js/comun/pantallas/lola.js)
 }
@@ -115,7 +115,7 @@ function ppTutorialesCamino(d, dif) {
 }
 // y según el nivel: el primer duelo, el primer jefe, el equipo y las monedas
 function ppTutorialesNivel(d) {
-  const regla = d.nim && d.nim.regla;   // los duelos nuevos (js/modos/duelo/duelo-cruz.js): Lola explica su regla y la barra; el truco de las filas, solo en filas
+  const regla = d.nim && d.nim.regla;   // los duelos nuevos (js/comun/nim/duelo-cruz.js): Lola explica su regla y la barra; el truco de las filas, solo en filas
   if (regla === 'tramo') ppTutorial('dueloTramo'); else if (regla === 'cruz') ppTutorial('dueloCruz');
   if (d.nim && (!regla || regla === 'filas')) { ppTutorial('nimNivel'); ppTutorial('trucoNim'); }   // su texto es el de las filas
   if (regla) ppTutorial('dueloBarra');
@@ -261,7 +261,7 @@ function ppSalaHecha() {
   const presos = Object.values(T.slimes);
   const { nuevo, saltado } = ppAvanzaCamino(d, g);
   ppGuardaCamino();
-  T.feria = ppFeriaGana(T.estrellas, d.jefe, ppHabTickets(T));   // tickets de la Feria del finde: toda victoria, nueva o repetida (js/modos/feria/feria-pantalla.js); el Feriante, uno más
+  T.feria = ppFeriaGana(T.estrellas, d.jefe, ppHabTickets(T));   // tickets de la Feria del finde: toda victoria, nueva o repetida (js/comun/feria/feria-pantalla.js); el Feriante, uno más
   T.pase = ppPaseGana(nuevo, T.estrellas, T.feria ? T.feria.n : 0);   // puntos por toda victoria y sus tickets (js/comun/pase/pase-nuevo.js)
   T.antes = { racha: SAVE.racha || 0, hucha: SAVE.hucha || 0, nuevo };   // la pantalla de victoria enseña lo que suman la racha y la hucha
   if (nuevo) ppPremiosCandy(d, T.estrellas);   // racha, hucha y puntos del pase (js/comun/pase/pase.js y js/comun/tienda/ofertas.js)

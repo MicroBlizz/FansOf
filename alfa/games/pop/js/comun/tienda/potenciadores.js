@@ -3,7 +3,7 @@
 // la ventanita de comprarla con perlas a precio fijo (PP_CFG.ayudas; js/comun/tienda/ayuda-compra.js, tarea 437). Nunca azar (ADR 004).
 // · Niveles normales: MARTILLO (revienta del todo la burbuja que toques), BOMBA (un golpe a un cuadrado de 3x3) y +3 TOQUES.
 //   Ni el martillo ni la bomba gastan toque. Tras fallar un nivel, al volver a entrar se ofrece +3 toques antes de empezar.
-// · Duelos (js/comun/partida/nimnivel.js): DESHACER (vuelve al principio de tu turno anterior, antes de la respuesta del rival) y la PISTA DE
+// · Duelos (js/comun/nim/nimnivel.js): DESHACER (vuelve al principio de tu turno anterior, antes de la respuesta del rival) y la PISTA DE
 //   LOLA (marca la jugada que gana). Al perder un duelo se ofrece deshacer y recuperar el corazón.
 // La barra de ayudas es HTML (#pp-ayudas), debajo del tablero; en los duelos, igual, con ¡LISTO! en medio (tarea 343).
 'use strict';
@@ -39,7 +39,7 @@ function ppBarraAyudas() {
     const n = ppTengo(k), bt = document.createElement('button');
     bt.type = 'button'; bt.className = 'pp-ayuda' + (PP_AYUDA.modo === k ? ' pp-activa' : '');
     const gratis = duelo && ppAyudaGratis(k, T.nim);   // la lupa de Lola o los compañeros de duelo
-    if (ppEscSoloGratis(T) && !gratis) continue;   // en el duelo por un compañero escondido no vale ninguna comprada (js/modos/duelo/escondidos-duelo.js)
+    if (ppEscSoloGratis(T) && !gratis) continue;   // en el duelo por un compañero escondido no vale ninguna comprada (js/comun/coleccion/escondidos-duelo.js)
     const nombre = `<i>${tr(PP_CFG.ayudas[k].nombre)}</i>`;   // con su nombre debajo (tarea #269; en los duelos también, tarea 343)
     // en la partida, nunca un precio: su número, GRATIS o, a 0, un «+» que abre la ventanita de compra (tarea 437, js/comun/tienda/ayuda-boton.js)
     const m = PP_AYUDA_BOTON.marca({ gratis, tengo: n });
@@ -123,11 +123,11 @@ function ppNimDeshacer(trasPerder) {
 function ppNimVuelveA(T, destino) {
   const N = T.nim;
   T.up = Uint8Array.from(destino.up); N.errores = destino.errores; N.fin = null; N.turno = 'yo'; N.fila = null; N.esta = []; N.pistaNim = null;
-  N.inicio = null; N.arrastre = null; if (N.barra) N.barra = PP_DUELO_ESTRELLAS.quita(N.barra, destino.errores);   // el tiempo gastado no vuelve (js/modos/duelo/duelo-cruz.js)
+  N.inicio = null; N.arrastre = null; if (N.barra) N.barra = PP_DUELO_ESTRELLAS.quita(N.barra, destino.errores);   // el tiempo gastado no vuelve (js/comun/nim/duelo-cruz.js)
   T.hecho = false;
   PP_FX.celdas = {}; for (let i = 0; i < T.up.length; i++) if (T.mask[i]) PP_FX.celdas[i] = { t: 0, dir: T.up[i] ? 'sube' : 'pop', demora: 0 };   // cada burbuja sube o baja a su sitio
 }
-// pagar el deshacer: gratis una vez por duelo (dos a 5 estrellas) con Otra vez del equipo de Duelos (en tu turno, no tras perder: js/modos/duelo/habilidades-duelo.js)
+// pagar el deshacer: gratis una vez por duelo (dos a 5 estrellas) con Otra vez del equipo de Duelos (en tu turno, no tras perder: js/comun/nim/habilidades-duelo.js)
 function ppPagaDeshacer(T, trasPerder) {
   if (!trasPerder && ppHabDDeshazGratis(T.nim)) { T.nim.deshacesGratis = (T.nim.deshacesGratis || 0) + 1; return true; }
   if (ppEscSoloGratis(T)) return false;
@@ -136,13 +136,13 @@ function ppPagaDeshacer(T, trasPerder) {
 }
 // tras perder: la última foto desde la que se gana (o la última, si no hubiera ninguna)
 function ppNimVuelta(T) {
-  if (T.nim.motor) return ppDcVuelta(T);   // los duelos nuevos (js/modos/duelo/duelo-cruz.js)
+  if (T.nim.motor) return ppDcVuelta(T);   // los duelos nuevos (js/comun/nim/duelo-cruz.js)
   const fotos = T.nim.fotos || [], k = PP_DESHACER.buena(fotos, T.mask, T.n, ppNimGana);
   return k >= 0 ? k : fotos.length - 1;
 }
 // Lola marca con aros la jugada que gana desde aquí y lo dice (sin cobrar); false si no hay ninguna
 function ppNimMarcaGanadora(T) {
-  if (T.nim.motor) return ppDcMarcaGanadora(T);   // los duelos nuevos (js/modos/duelo/duelo-cruz.js)
+  if (T.nim.motor) return ppDcMarcaGanadora(T);   // los duelos nuevos (js/comun/nim/duelo-cruz.js)
   const j = ppNimGanadora(ppFilasDuelo(T));
   if (!j) return false;
   const [y, k] = j, sitios = [];
@@ -160,14 +160,14 @@ function ppNimGanadora(filas) {
   return null;
 }
 // Lola en el equipo da UNA lupa gratis en cada duelo (Daniel, 31-10-2026: «los duelos se me hacen muy difíciles»)
-// (en vez de Lola, la Lupa del equipo de Duelos: js/modos/duelo/habilidades-duelo.js; dos a 5 estrellas).
+// (en vez de Lola, la Lupa del equipo de Duelos: js/comun/nim/habilidades-duelo.js; dos a 5 estrellas).
 // N.pistasGratis: las gratis que ya se han gastado en este duelo
 const ppPistaGratis = N => PP_HAB.queda(Math.max(ppEnEquipo('lola') ? 1 : 0, ppHabDUsos('dPista')), N.pistasGratis);
 const ppAyudaGratis = (k, N) => (k === 'pista' ? ppPistaGratis(N) : k === 'deshacer' && ppHabDDeshazGratis(N));
 function ppPagaPista(N) { if (ppPistaGratis(N)) { N.pistasGratis = (N.pistasGratis || 0) + 1; return true; } if (ppEscSoloGratis(PP_P.T)) return false; if (!ppTengo('pista')) { ppVentanaComprarAyuda('pista'); return false; } return ppGastaAyuda('pista'); }   // a 0: la ventanita (tarea 437)
 function ppNimPista() {
   const T = PP_P && PP_P.T, N = T && T.nim; if (!N || N.turno !== 'yo' || N.fin) return;
-  if (N.motor) { ppDcPista(T); return; }   // los duelos nuevos (js/modos/duelo/duelo-cruz.js)
+  if (N.motor) { ppDcPista(T); return; }   // los duelos nuevos (js/comun/nim/duelo-cruz.js)
   if (N.esta.length) { ppNimPistaFila(T, N); return; }   // a mitad de turno
   const j = ppNimGanadora(ppFilasDuelo(T));
   if (!j) { ppFlota(tr('Lola: «Ahora no hay jugada segura… ¡a ver si se equivoca!»'), 270, 240, '#ff8a2a'); return; }

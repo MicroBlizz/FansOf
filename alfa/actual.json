@@ -1,8 +1,8 @@
 {
- "build": 1692,
- "hash": "7cab480",
- "fecha": "2026-12-04T01:35:51Z",
- "mensaje": "Publicar: el comentario dice que «pruebas» queda reservado a los guiones (tarea 528, ADR 285)",
+ "build": 1693,
+ "hash": "3cd3abb",
+ "fecha": "2026-12-04T02:29:39Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-duqik1",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

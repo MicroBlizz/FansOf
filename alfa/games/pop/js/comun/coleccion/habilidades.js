@@ -1,7 +1,7 @@
 // Fans of Pop · HABILIDADES DE LOS COMPAÑEROS (dominio; tarea #142, ADR 157, nodos n3 a n5; tarea #294): las cuentas de las habilidades
 // nuevas de Niveles (estrella, ticket, rescate, racha, limpia), las veces de las de «una vez» con sus estrellas, el Premio doble, de
 // Pesadilla (foto para deshacer y volteo de una sola burbuja) y de Duelos contra la máquina (fallo del rival y quitar una burbuja). Funciones puras: sin SAVE, reloj, azar, red ni dibujo; lo que cambian lo
-// devuelven nuevo. Las usan js/comun/mundos/habilidades-niveles.js, js/comun/mundos/habilidades-pesadilla.js y js/modos/duelo/habilidades-duelo.js.
+// devuelven nuevo. Las usan js/comun/mundos/habilidades-niveles.js, js/comun/mundos/habilidades-pesadilla.js y js/comun/nim/habilidades-duelo.js.
 'use strict';
 const PP_HAB = Object.freeze((() => {
   const ok = v => Object.freeze({ ok: true, ...v });

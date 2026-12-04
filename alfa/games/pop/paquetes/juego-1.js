@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-1.js (construir, ADR 276): 22 archivos; la tabla de líneas va en games/pop/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-1.js (construir, ADR 276): 24 archivos; la tabla de líneas va en games/pop/paquetes/juego-1.js.lineas.json
 // Fans Of · La serie: las canciones. Están escritas como partituras (no hay archivos de sonido): el motor de música las toca nota a nota.
 // Una por facción, la del menú, una por jefe y las dos del final de la partida. Un juego puede añadir las suyas con Object.assign(TRACKS, {…}).
 'use strict';
@@ -312,14 +312,14 @@ const PP_NUEVA = () => ({ v: 1, record: 0, victorias: 0, partidas: 0, vistos: {}
   perlas: 0, anuncioDia: '', anunciosHoy: 0,                                                    // fase 3: la moneda de pago y los anuncios del día (js/comun/tienda/tienda.js)
   duelo: { gan: 0, per: 0, fallo: 0.45, dia: '', hoy: 0 },                                    // el duelo contra el CEO (js/modos/duelo/duelo.js)
   memoria: { record: 0, partidas: 0, dia: '', hoy: 0, records: {}, mundo: 0, dif: 'normal' },   // records: Fácil y Difícil; mundo y dif: lo último elegido (tarea #141)
-  reto: null,        // el reto del día de hoy (js/modos/reto/reto-dia.js, tarea 367): { dia, jugados, mejor, subido, cobradas }; null = sin jugar nunca
+  reto: null,        // el reto del día de hoy (js/modos/memoria/reto-dia.js, tarea 367): { dia, jugados, mejor, subido, cobradas }; null = sin jugar nunca
   // «copiarnos de Candy Crush» (js/comun/tienda/potenciadores.js, ofertas.js y pase.js): ayudas, fallos por nivel, racha, hucha, pase, regalo, compras y bandejas
   ayudas: {}, fallos: {}, racha: 0, hucha: 0, pase: null, regaloDia: '', diasSeguidos: null, infinitas: 0, atasco: 0, atascoDia: '', compras: {}, vistoBienvenida: false, bandeja: 'arcoiris', bandejas: {},
   raidVista: '',     // el lunes de la última raid que abriste: hasta abrirla, el botón del camino lleva punto rojo (js/modos/raid/adaptadores/camino.js)
   raid: null,      // la raid entre todos (js/modos/raid/adaptadores/sucesos.js, tarea 448): { firma de la raid, cofres ya cobrados en ella }
   raidCuentas: {},   // por firma de raid (las 4 últimas): objetos ya descontados del inventario, escalón ya pagado en el Pase y premio final ya cobrado (js/modos/raid/adaptadores/sucesos.js)
   raidAnterior: '',  // el lunes de la raid pasada cuyo premio ya está mirado (cobrado o sin nada que cobrar): no se vuelve a preguntar (js/modos/raid/adaptadores/premio.js)
-  feria: null,       // la Feria del finde (js/modos/feria/feria-pantalla.js): { estado (de PP_FERIA), bienvenida: id del finde ya saludado, entregados: premios dados solos aún sin contar }
+  feria: null,       // la Feria del finde (js/comun/feria/feria-pantalla.js): { estado (de PP_FERIA), bienvenida: id del finde ya saludado, entregados: premios dados solos aún sin contar }
   primeros: 'nueva', estrenos: {},   // primeros pasos (js/comun/pantallas/primeros-pasos-juego.js, tarea #140): 'nueva' desde que existen; lo ya estrenado
   edad: '',          // 'menor' o 'adulto' (nunca el año): la pregunta de js/comun/pantallas/edad-juego.js, tarea #254; '' = aún no se sabe
   cuentaInv: 0,      // la invitación a crear cuenta (js/comun/amigos/cuenta-invitacion-juego.js, tarea #155): 0 sin ver, 1 vista, 2 recordada
@@ -344,6 +344,40 @@ function sonidoApagado() { return PP_VOL.apagado(SAVE); }
 function volGeneral() { return PP_VOL.general(SAVE); }
 function volMusica() { return PP_VOL.musica(SAVE); }
 function musicUpdate() { /* la música la elige ppMusica (js/comun/dibujo/sonidos.js) */ }
+
+;
+// Fans of Pop · EL ENTORNO: en qué web corre el juego y si hay una prueba automática en marcha. Lo usa el juego publicado para decidir
+// lo que solo sale en la alfa y en localhost (ppEsPruebas), si una compra se da sin cobrar (ppCompraDePrueba: el interruptor del panel DEV,
+// SAVE.devCompras, que solo vale ahí) y si hay un escenario automático jugando (PP_AUTOMATICO: lo enciende y apaga js/dev/escenarios-juego.js;
+// mientras tanto no salen compañeros escondidos). Vive en común porque lo lee el juego; los botones que lo cambian están en js/dev/.
+'use strict';
+const ppEsPruebas = () => typeof NUCLEO !== 'undefined' && (NUCLEO.alfa || NUCLEO.desarrollo);
+const ppCompraDePrueba = () => ppEsPruebas() && !!SAVE.devCompras;
+const PP_AUTOMATICO = (() => {
+  let enCurso = false;
+  return Object.freeze({ pon: si => { enCurso = !!si; }, enCurso: () => enCurso });
+})();
+
+;
+// Fans of Pop · EL REGISTRO DE MODOS (ADR 285): cómo le pregunta común algo a un modo (duelo, memoria, raid) sin conocerlo.
+// Cada modo se apunta al cargarse con su puerto: un objeto con las funciones que común le puede pedir (tablero, estado, salir, textoSalir,
+// atras, activa, disponible, botonLateral, retar, retos, rankingDelDia…; cada modo dice en su archivo cuáles da). Común las pide en marcha,
+// nunca mientras se carga, y si el modo no está o no da esa función, pide() devuelve undefined y común hace lo de siempre.
+// Para AVISAR (algo ha pasado) se usa hook/fire de core; esto es solo para PREGUNTAR. herramientas/calidad/dependencias.mjs lee los
+// nombres de apunta() y pide() para que estas dependencias no queden escondidas.
+'use strict';
+const PP_MODOS = (() => {
+  const puertos = new Map();
+  // apuntar dos veces el mismo modo es un fallo de programación (dos archivos que creen ser el mismo modo)
+  function apunta(nombre, puerto) {
+    if (puertos.has(nombre)) throw new Error(`PP_MODOS: el modo «${nombre}» ya está apuntado`);
+    puertos.set(nombre, Object.freeze({ ...puerto }));
+  }
+  const tiene = (nombre, clave) => { const p = puertos.get(nombre); return !!p && typeof p[clave] === 'function'; };
+  const pide = (nombre, clave, ...args) => (tiene(nombre, clave) ? puertos.get(nombre)[clave](...args) : undefined);
+  return Object.freeze({ apunta, tiene, pide });
+})();
+if (typeof module !== 'undefined') module.exports = PP_MODOS;
 
 ;
 // Fans of Pop · el resumen de una partida para la ventana «¿QUÉ PARTIDA QUIERES?» de core (core/js/sistema/cuenta.js, tarea 408).
@@ -1429,7 +1463,7 @@ const PP_ESC = (() => {
 // Fans of Pop · HABILIDADES DE LOS COMPAÑEROS (dominio; tarea #142, ADR 157, nodos n3 a n5; tarea #294): las cuentas de las habilidades
 // nuevas de Niveles (estrella, ticket, rescate, racha, limpia), las veces de las de «una vez» con sus estrellas, el Premio doble, de
 // Pesadilla (foto para deshacer y volteo de una sola burbuja) y de Duelos contra la máquina (fallo del rival y quitar una burbuja). Funciones puras: sin SAVE, reloj, azar, red ni dibujo; lo que cambian lo
-// devuelven nuevo. Las usan js/comun/mundos/habilidades-niveles.js, js/comun/mundos/habilidades-pesadilla.js y js/modos/duelo/habilidades-duelo.js.
+// devuelven nuevo. Las usan js/comun/mundos/habilidades-niveles.js, js/comun/mundos/habilidades-pesadilla.js y js/comun/nim/habilidades-duelo.js.
 'use strict';
 const PP_HAB = Object.freeze((() => {
   const ok = v => Object.freeze({ ok: true, ...v });
@@ -2042,7 +2076,7 @@ window.addEventListener('online', () => setTimeout(() => PP_SRV.arranca(), 1500)
 // Si aquí no manda el servidor, devuelve el motivo: core lo enseña en el panel DEV en vez de dar el regalo por visto
 hook('probador-regalo', estado => {
   if (!PP_SRV.alRegalo(estado)) return 'tu monedero de Pop aún no está abierto';
-  if (typeof ppRefrescaTodo === 'function') ppRefrescaTodo();
+  ppRefrescaTodo();   // la barra, el lateral y la portada (js/comun/pantallas/pantallas.js)
 });
 // la cuenta ya está reseteada en el servidor y la página va a recargarse: se vacía lo de este móvil (con «todo», core borra además la partida)
 hook('probador-reseteo', que => {

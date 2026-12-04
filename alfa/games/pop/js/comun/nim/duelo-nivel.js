@@ -1,6 +1,6 @@
 // Fans of Pop · DUELOS NUEVOS EN EL GENERADOR DE NIVELES (tarea 486, ADR 266): con el flag 'duelos-cruz', qué regla lleva cada duelo
 // contra la máquina, el tablero de hasta 16 burbujas de los jefes y cuántas jugadas ve el rival. Lo usa ppNivelNim (js/comun/mundos/niveles.js);
-// las reglas puras, js/modos/duelo/duelo-escalera.js; el juego, js/modos/duelo/duelo-cruz.js.
+// las reglas puras, js/comun/nim/duelo-escalera.js; el juego, js/comun/nim/duelo-cruz.js.
 'use strict';
 const ppDcActivo = () => NUCLEO.flag('duelos-cruz', 'Pop: duelos nuevos en fila o columna y estrellas con barra (tarea 486)', false);
 /* ---------- el nivel (lo llama ppNivelNim, js/comun/mundos/niveles.js) ---------- */

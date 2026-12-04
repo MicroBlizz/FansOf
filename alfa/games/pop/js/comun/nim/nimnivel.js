@@ -2,11 +2,24 @@
 // niveles difíciles y los jefes del camino son un duelo Nim contra el rival del mundo (PP_RIVALES y ppNivelNim en niveles.js),
 // sobre la forma de tablero del nivel. Por turnos, cada uno revienta las que quiera de UNA fila y pulsa ¡LISTO!; pierde quien
 // revienta la última. Empieza quien tiene la posición ganadora (siempre tú, o el rival primero si la de salida es perdedora),
-// así que con juego perfecto siempre se puede ganar. El rival juega perfecto (ppNimJugada de duelo.js) salvo cuando se
+// así que con juego perfecto siempre se puede ganar. El rival juega perfecto (ppNimJugada, aquí; también la usa el duelo contra el CEO, js/modos/duelo/duelo.js) salvo cuando se
 // despista (`fallo`). Estrellas: 3 sin errores, 2 con uno, 1 con más (un error = dejarle al rival una posición ganadora).
 // Perder cuesta un corazón, como quedarse sin toques. Los amigos de siempre no actúan en los duelos; el
-// equipo de Duelos sí (js/modos/duelo/habilidades-duelo.js).
+// equipo de Duelos sí (js/comun/nim/habilidades-duelo.js).
 'use strict';
+// cuántas burbujas levantadas quedan en cada fila
+const ppFilasDuelo = T => { const f = new Array(T.n).fill(0); for (let i = 0; i < T.up.length; i++) if (T.mask[i] && T.up[i]) f[Math.floor(i / T.n)]++; return f; };
+// la jugada perfecta del Nim «pierde quien coge la última» (o una al azar, si el CEO se despista): [fila, cuántas]
+function ppNimJugada(filas, fallo) {
+  const vivas = filas.map((h, k) => [h, k]).filter(([h]) => h > 0);
+  if (Math.random() < fallo) { const [h, k] = vivas[Math.floor(Math.random() * vivas.length)]; return [k, 1 + Math.floor(Math.random() * Math.min(h, 3))]; }
+  const grandes = vivas.filter(([h]) => h > 1), unos = vivas.filter(([h]) => h === 1).length;
+  if (grandes.length === 0) return [vivas[0][1], 1];                         // solo quedan filas de una: se coge una
+  if (grandes.length === 1) { const [h, k] = grandes[0]; return [k, unos % 2 ? h : h - 1]; }   // deja un número impar de filas de una
+  const x = vivas.reduce((a, [h]) => a ^ h, 0);
+  if (x) for (const [h, k] of vivas) if ((h ^ x) < h) return [k, h - (h ^ x)];
+  const [h, k] = vivas.reduce((a, b) => (b[0] > a[0] ? b : a)); return [k, 1];   // va perdiendo: coge una y espera un fallo
+}
 // ¿gana quien mueve ahora? (Nim «pierde quien coge la última»): si todas las filas tienen 0 o 1, gana con un número par de filas;
 // si no, gana si el XOR de las filas no es 0
 function ppNimGana(filas) {
@@ -18,17 +31,17 @@ function ppNimGana(filas) {
 function ppNimEmpieza(T) {
   const d = T.d;
   T.nim = { rival: d.nim.rival, fallo: ppHabDFallo(d.nim.fallo), turno: 'yo', fila: null, esta: [], errores: 0, fin: null, fotos: [], pistaNim: null };
-  ppDcEmpieza(T);   // con el flag 'duelos-cruz': su regla, su motor y la barra de estrellas (js/modos/duelo/duelo-cruz.js)
-  if (ppHabDPrevia()) T.nim.turno = 'espera';   // Pellizco y Saque del equipo de Duelos, al empezar el nivel (ppEmpiezaNivel, js/modos/duelo/habilidades-duelo.js)
+  ppDcEmpieza(T);   // con el flag 'duelos-cruz': su regla, su motor y la barra de estrellas (js/comun/nim/duelo-cruz.js)
+  if (ppHabDPrevia()) T.nim.turno = 'espera';   // Pellizco y Saque del equipo de Duelos, al empezar el nivel (ppEmpiezaNivel, js/comun/nim/habilidades-duelo.js)
   else if (!ppNimGanaT(T)) { T.nim.turno = 'rival'; setTimeout(() => ppNimRival(T), 1300); }
   else ppNimFoto(T);   // la foto de cada turno tuyo, para DESHACER (js/comun/tienda/potenciadores.js)
   ppNimBoton();
 }
 function ppNimToque(i) {
   const T = PP_P.T, N = T.nim;
-  if (ppHabDQuitaToque(N, i)) return;   // el Pellizco antes del primer turno (js/modos/duelo/habilidades-duelo.js)
+  if (ppHabDQuitaToque(N, i)) return;   // el Pellizco antes del primer turno (js/comun/nim/habilidades-duelo.js)
   if (N.fin || N.turno !== 'yo' || i < 0 || !T.mask[i] || !T.up[i]) return;
-  if (N.regla === 'tramo') { ppDcArrastraEmpieza(T, i); return; }   // el jefe del mundo: se desliza (js/modos/duelo/duelo-cruz.js)
+  if (N.regla === 'tramo') { ppDcArrastraEmpieza(T, i); return; }   // el jefe del mundo: se desliza (js/comun/nim/duelo-cruz.js)
   const fila = Math.floor(i / T.n);
   if (N.motor ? !ppDcPuede(T, i) : N.fila !== null && fila !== N.fila) { ppFlota(N.motor ? ppDcAvisoRegla(N) : tr('¡Solo en la misma fila!'), 270, 240, '#ff6ec7'); play('ppDano'); return; }
   if (!N.esta.length) { N.antes = ppNimGanaT(T); N.inicio = Array.from(T.up); }   // ¿empezabas tu turno ganando? y el tablero de entonces
@@ -74,7 +87,7 @@ function ppNimRivalPop(T, i, ultima) {
 }
 function ppNimFin(T, gano, soloVentana = false) {
   const N = T.nim;
-  if (T.d.esc) { ppEscDueloFin(T, gano); return; }   // el duelo por un compañero escondido acaba a su manera (js/modos/duelo/escondidos-duelo.js)
+  if (T.d.esc) { ppEscDueloFin(T, gano); return; }   // el duelo por un compañero escondido acaba a su manera (js/comun/coleccion/escondidos-duelo.js)
   if (!soloVentana) {
     N.fin = gano ? 'gana' : 'pierde'; N.pistaNim = null; ppNimBoton(); ppBarraAyudas();
     ppMarcaDentro(false);
@@ -108,7 +121,7 @@ function ppMarcadorNim(c, T, t) {
   const N = T.nim, br = PP_FX.brilla.rival || 0, rival = tr(ppSlimeDe(N.rival).nombre);
   ppSlimeRepuestoOImagen(c, N.rival, 400, 58 - br * 12, 36, t, 1);   // a la izquierda del botón de pausa
   ppTextoCabe(c, rival, 400, 106, 24, 130, '#fff', '#3a3a6a');
-  if (N.barra) ppDcPintaBarra(c, N.barra, 240, 86);   // los duelos nuevos: la barra que se vacía en tu turno (js/modos/duelo/duelo-cruz-pinta.js)
+  if (N.barra) ppDcPintaBarra(c, N.barra, 240, 86);   // los duelos nuevos: la barra que se vacía en tu turno (js/comun/nim/duelo-cruz-pinta.js)
   else for (let k = 0; k < 3; k++) ppEstrella(c, 262 + k * 34, 86, 30, k < ppEstrellas(T));   // entre el monedero y el rival
   ppTextoCabe(c, T.titulo || '', 145, 134, 34, 230, '#ffd64a', '#7a4a8a');
   const txt = N.fin ? (N.fin === 'gana' ? tr('¡Ganas!') : tr('¡Gana {n}!', { n: rival })) : N.turno === 'yo' ? tr('Tu turno') : tr('Piensa {n}…', { n: rival });
@@ -130,7 +143,7 @@ function ppPintaFilaNim(c, T, t) {
     c.save(); c.lineWidth = 6; c.strokeStyle = '#3a8ee6'; c.globalAlpha = 0.55 + Math.sin(t * 7) * 0.35;
     c.beginPath(); c.arc(x, y, g.celda * (0.46 + Math.sin(t * 7) * 0.03), 0, Math.PI * 2); c.stroke(); c.restore();
   }
-  if (N.motor && N.regla !== 'filas') { ppDcPintaLinea(c, T, t); return; }   // fila, columna o tramo (js/modos/duelo/duelo-cruz-pinta.js)
+  if (N.motor && N.regla !== 'filas') { ppDcPintaLinea(c, T, t); return; }   // fila, columna o tramo (js/comun/nim/duelo-cruz-pinta.js)
   if (N.fila === null || N.fin) return;
   c.save(); c.lineWidth = 6; c.strokeStyle = N.turno === 'yo' ? '#ffd64a' : '#8a8aa8'; c.globalAlpha = 0.6 + Math.sin(t * 6) * 0.3;
   c.beginPath(); c.roundRect(g.x - 6, g.y + N.fila * g.celda + 2, g.lado + 12, g.celda - 4, g.celda / 2); c.stroke(); c.restore();

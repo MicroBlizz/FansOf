@@ -1,8 +1,6 @@
-// Fans of Pop · PRINCIPAL: el lienzo y su tamaño, los toques (una burbuja en la sala, el duelo o Memoria, un nodo en el mapa), el teclado,
+// Fans of Pop · PRINCIPAL (la composición): el tamaño del lienzo (el lienzo es de js/comun/dibujo/lienzo.js), los toques (una burbuja en la sala, el duelo o Memoria, un nodo en el mapa), el teclado,
 // el bucle de cada fotograma y el arranque.
 'use strict';
-const PP_CV = document.getElementById('cv'), PP_CTX = PP_CV.getContext('2d');
-const PP_ESCENARIO = document.getElementById('stage'), PP_UI = document.getElementById('pp-ui');
 
 function ppAjusta() {
   const bw = document.body.clientWidth, bh = document.body.clientHeight, estrecho = bw < 600, pad = estrecho ? 0 : 24;
@@ -18,7 +16,6 @@ function ppAjusta() {
   PP_UI.style.setProperty('--pp-bajo-tarjeta', ppCortTarjetaY(LH) + PP_CORT_TARJETA_ALTO + 24 + 'px');   // ¡A JUGAR!, pegado bajo «Así se gana» (tarea #269)
 }
 /* ---------- los toques ---------- */
-function ppLogico(e) { const r = PP_CV.getBoundingClientRect(); return [(e.clientX - r.left) / PP_V.sc, (e.clientY - r.top) / PP_V.sc]; }
 PP_CV.addEventListener('pointerdown', e => {
   e.preventDefault();
   if (!$pp('#pp-modal').hidden) return;
@@ -36,7 +33,7 @@ PP_CV.addEventListener('pointerdown', e => {
   } else if (PP_PANT.actual === 'mapa') ppMapaAbajo(lx, ly);
 });
 // el mapa se arrastra para ver los niveles pasados; se elige al soltar sin haber arrastrado
-// en el jefe con 'tramo' (js/modos/duelo/duelo-cruz.js) se desliza el dedo por burbujas seguidas y la jugada sale al soltar
+// en el jefe con 'tramo' (js/comun/nim/duelo-cruz.js) se desliza el dedo por burbujas seguidas y la jugada sale al soltar
 const ppTramoT = () => (PP_PANT.actual === 'sala' && PP_P && PP_P.T && PP_P.T.nim && PP_P.T.nim.arrastre ? PP_P.T : null);
 PP_CV.addEventListener('pointermove', e => {
   const [lx, ly] = ppLogico(e), T = ppTramoT();
@@ -61,7 +58,7 @@ function ppFotograma(ahora) {
   ppMusicaBucle(); ppAdnMira(); PP_RENDIMIENTO.mira(ahora);   // la fila de pegatinas del duelo (js/modos/duelo/duelo-adornos.js) y los fps de cada nivel, duelo o memoria (js/comun/partida/rendimiento-partida.js)
   c.setTransform(PP_V.sc * PP_V.dpr, 0, 0, PP_V.sc * PP_V.dpr, 0, 0);
   c.imageSmoothingEnabled = false;
-  PP_MEDIDOR.empieza();   // el medidor por partes del panel DEV (js/dev/medidor-partes.js): cada fotograma empieza a contar aquí, pinte la pantalla que pinte
+  PP_MEDIDOR.empieza();   // el medidor por partes del panel DEV (js/comun/dibujo/medidor-partes.js): cada fotograma empieza a contar aquí, pinte la pantalla que pinte
   if (PP_PANT.actual === 'sala' && PP_P && PP_P.T) { if (ppFotogramaSala(c, t, dt, real)) return; }
   else if (PP_PANT.actual === 'mapa' && PP_P) ppPintaMapa(c, t);
   else if (PP_PANT.actual === 'duelo' && PP_DUELO) ppFotogramaDuelo(c, t, dt, real);
@@ -70,9 +67,9 @@ function ppFotograma(ahora) {
   else ppPintaPortada(c, t, dt);
 }
 // un fotograma de la sala de un nivel: avanza (si no hay pausa) y pinta; la cortinilla de jefe va encima (js/comun/dibujo/pintar-cortinilla.js) y el
-// medidor DEV cuenta su parte (js/dev/medidor-partes.js). true si la tapa de la victoria se queda con el fotograma
+// medidor DEV cuenta su parte (js/comun/dibujo/medidor-partes.js). true si la tapa de la victoria se queda con el fotograma
 function ppFotogramaSala(c, t, dt, real) {
-  if (!PP_PANT.pausa) { ppFxAvanza(dt); ppCortAvanza(real); ppVictoriaReloj(PP_P.T, dt); ppDcReloj(PP_P.T, dt); }   // la barra de estrellas del duelo (js/modos/duelo/duelo-cruz.js)
+  if (!PP_PANT.pausa) { ppFxAvanza(dt); ppCortAvanza(real); ppVictoriaReloj(PP_P.T, dt); ppDcReloj(PP_P.T, dt); }   // la barra de estrellas del duelo (js/comun/nim/duelo-cruz.js)
   if (ppVictoriaTapa()) return true;
   ppPintaSala(c, t);
   if (PP_MEDIDOR.pinta('cortinilla')) ppPintaCortinilla(c, t);
@@ -85,13 +82,6 @@ function ppFotogramaDuelo(c, t, dt, real) {
   ppPintaDuelo(c, t);
   if (PP_MEDIDOR.pinta('cortinilla')) ppPintaCortinilla(c, t);
   PP_MEDIDOR.marca('cortinilla');
-}
-function ppEmpieza(seguir) {
-  ppCargaSonidos(); play('select');
-  PP_PORTADA.T = null; PP_FX.celdas = {}; PP_FX.parts = []; PP_FX.saltos = []; PP_FX.textos = []; PP_MAPA.m = null;
-  if (!(seguir && ppSigueCamino())) ppNuevaRuta();
-  if (PP_PRIMEROS.directo(ppPrimeros()) && ppVidas() > 0) { ppEntra(); return; }   // partida nueva: JUGAR entra directo en el nivel 1 (tarea #140)
-  ppIrA('mapa');
 }
 // el mundo cuyos dibujos pinta la pantalla de ahora (null si no es de un mundo): lo que mira PP_CARGA.vigila
 function ppMundoEnPantalla() {

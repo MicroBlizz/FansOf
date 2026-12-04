@@ -1,7 +1,7 @@
 // Fans of Pop · PESTAÑA AMIGOS, la ventana (tarea #145, ADR 189; boceto B «Regalos arriba»): arriba los regalos para ti (Lola la primera) con
 // RECOGER TODO en dorado; debajo tus amigos con su personaje, por dónde van y su botón de corazón; luego los sugeridos de tus duelos con AÑADIR;
 // y fijos abajo INVITAR (rosa) y CORAZÓN A TODOS (turquesa). Tocar a un amigo cambia lo de abajo por su hoja: CORAZÓN, RETAR (si ya existe
-// ppAmigosRetar, js/comun/amigos/amigos-reto.js) y QUITAR (con confirmación). Aquí solo se pinta; lo que pasa al tocar está en js/comun/amigos/pantalla-amigos-regalos.js.
+// el `retar` del modo duelo, js/modos/duelo/amigos-reto.js) y QUITAR (con confirmación). Aquí solo se pinta; lo que pasa al tocar está en js/comun/amigos/pantalla-amigos-regalos.js.
 'use strict';
 const ppAmAbierta = () => !$pp('#pp-modal').hidden && $pp('#pp-tarjeta').classList.contains('pp-am-lista');
 const ppAmEl = (etiqueta, clase, texto = '') => { const e = document.createElement(etiqueta); e.className = clase; e.textContent = texto; return e; };
@@ -136,8 +136,8 @@ function ppAmHojaBotones(a, sinPerfil = false) {
   cor.innerHTML = e === 'enviar' ? `${ppAmIco('corazon')}${tr('CORAZÓN')}` : e === 'lleno' ? tr('LLENO') : tr('ENVIADO');
   cor.disabled = e !== 'enviar';
   fila.appendChild(cor);
-  if (typeof ppAmigosRetar === 'function') {
-    const retar = ppBoton('', 'pp-btn2 pp-am-hoja-b', () => ppAmigosRetar(a.codigo, ppAmNombre(a)));
+  if (PP_MODOS.tiene('duelo', 'retar')) {   // retar a un duelo contra gente (js/modos/duelo/amigos-reto.js)
+    const retar = ppBoton('', 'pp-btn2 pp-am-hoja-b', () => PP_MODOS.pide('duelo', 'retar', a.codigo, ppAmNombre(a)));
     retar.innerHTML = `${ppAmIco('rayo')}${tr('RETAR')}`;
     fila.appendChild(retar);
   }

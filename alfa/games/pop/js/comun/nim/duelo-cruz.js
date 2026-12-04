@@ -3,8 +3,8 @@
 // ('tramo'); el jefe final de región, fila o columna tocando las que quieras ('cruz'). Los jefes van en tableros de hasta 16 burbujas
 // para que el rival, la Pista y el Deshacer sigan siendo exactos. El rival ya no falla al azar: ve más o menos jugadas (su `vista`).
 // Las estrellas van en una barra que se vacía solo en tu turno; un error le quita un trozo; ganando nunca bajas de 1.
-// Las reglas, puras: js/modos/duelo/duelo-reglas.js, js/modos/duelo/duelo-estrellas.js y js/modos/duelo/duelo-escalera.js. Las cifras: js/modos/duelo/ajustes-duelos.js.
-// La parte del generador de niveles (regla, tablero y vista de cada duelo) está en js/modos/duelo/duelo-nivel.js.
+// Las reglas, puras: js/comun/nim/duelo-reglas.js, js/comun/nim/duelo-estrellas.js y js/comun/nim/duelo-escalera.js. Las cifras: js/modos/duelo/ajustes-duelos.js.
+// La parte del generador de niveles (regla, tablero y vista de cada duelo) está en js/comun/nim/duelo-nivel.js.
 // Con el flag cerrado nada de esto se usa: d.nim no lleva `regla` y nimnivel.js sigue como siempre.
 'use strict';
 /* ---------- empezar ---------- */

@@ -6,7 +6,7 @@
 'use strict';
 const PP_BANCO_REGLAS = (() => {
   const ER = typeof module !== 'undefined' ? require('./escenarios-reglas.js') : PP_ESCENARIOS_R;   // los escenarios, compartidos con las demás pruebas
-  // las partes del medidor (js/dev/medidor-partes.js) que tiene sentido quitar en cada tipo de escenario. La victoria ya no mide «sin desenfoque»:
+  // las partes del medidor (js/comun/dibujo/medidor-partes.js) que tiene sentido quitar en cada tipo de escenario. La victoria ya no mide «sin desenfoque»:
   // su panel no lleva backdrop-filter desde la tarea 450 (css/victoria.css)
   const PARTES = Object.freeze({
     nivel: Object.freeze(['fondo', 'bandeja', 'burbujas', 'marcador', 'efectos']),

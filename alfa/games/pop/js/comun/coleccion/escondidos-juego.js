@@ -1,7 +1,7 @@
 // Fans of Pop · LA BURBUJA BRILLANTE EN LA PARTIDA (aplicación; tarea #294, ADR 199, nodo n4). Solo en los niveles del camino (de día) y del Difícil (de noche), nunca en duelos, Pesadilla ni Memoria: al entrar en un nivel se
 // tira si sale la burbuja brillante (PP_ESC.sale) y qué compañero trae (PP_ESC.elige); si sale, una burbuja normal del tablero brilla
 // tornasolada. Desde la tarea #329 (ADR 205) hay que tocarla LA PRIMERA: si trae un repetido, se da con su aviso (ppViaGana,
-// js/comun/coleccion/companeros-vias.js); si trae uno nuevo, se abre la ventana del duelo (js/modos/duelo/escondidos-duelo.js); cualquier otra primera acción
+// js/comun/coleccion/companeros-vias.js); si trae uno nuevo, se abre la ventana del duelo (js/comun/coleccion/escondidos-duelo.js); cualquier otra primera acción
 // (otra burbuja, martillo o bomba) hace que se escape con su «puf». Tampoco sale en los niveles de tutorial (la manita señala otra)
 // ni en los primeros niveles gratis.
 // Las reglas son puras (js/comun/coleccion/escondidos.js); aquí van el azar (Math.random), la partida guardada y el dibujo.
@@ -24,7 +24,7 @@ function ppEscGuardado() {
 // ni un nivel de tutorial, ni los primeros niveles gratis de una partida nueva (ahí no se pierden corazones: js/comun/pantallas/primeros-pasos-juego.js),
 // ni antes de abrir el equipo (repetir el 1 o el 2 ya ganados ya no es gratis, tarea 406), ni mientras un escenario de pruebas está en curso (js/dev/escenarios-juego.js,
 // `enCurso`: el banco, el smoke y el comparador; con su partida de usar y tirar todos serían nuevos y la ventana del duelo taparía el tablero, tareas 404 y 400)
-const ppEscEnNivel = d => !!d && !d.nim && !d.lo && d.dif !== 2 && !d.tutorial && !ppPrimerosGratis() && ppPrimerosVe('equipo') && !PP_ESCENARIOS.enCurso();
+const ppEscEnNivel = d => !!d && !d.nim && !d.lo && d.dif !== 2 && !d.tutorial && !ppPrimerosGratis() && ppPrimerosVe('equipo') && !PP_AUTOMATICO.enCurso();
 // de noche = el modo Difícil del mundo (se pinta de noche: ppPintaFondo con `dif`); de día, el camino
 const ppEscMomento = d => (d.dif ? 'noche' : 'dia');
 // un azar repetible: da los números guardados en orden (para que volver a entrar elija lo mismo)
@@ -83,7 +83,7 @@ function ppEscAntesDeToque(T, i) {
   e.toque = i;
   const que = PP_ESC.primera(e.brillo, i);
   if (que !== 'duelo' && que !== 'repetido') return false;
-  ppEscVentanaLucha(T, e.brillo);   // js/modos/duelo/escondidos-duelo.js
+  ppEscVentanaLucha(T, e.brillo);   // js/comun/coleccion/escondidos-duelo.js
   return true;
 }
 // tras la primera acción del nivel (ppTrasToque, js/comun/partida/partida.js): gasta la tirada; si era la burbuja (con uno ya al máximo), te lo da;
@@ -101,7 +101,7 @@ function ppEscSeVa(b) {
   ppFlota(tr('¡La burbuja arcoíris se ha escapado!'), 270, 240, '#ff6ec7'); play('ppEscapa');
 }
 // el compañero sale de un salto con chispas pastel y se gana con su aviso («¡Nuevo compañero: X!» o «+1 X repetido»). También lo
-// captura así la red (js/modos/duelo/escondidos-duelo.js)
+// captura así la red (js/comun/coleccion/escondidos-duelo.js)
 function ppEscRevienta(T, b) {
   b.ganado = true;
   const [x, y] = ppCentro(ppGeom(T.n), b.i);

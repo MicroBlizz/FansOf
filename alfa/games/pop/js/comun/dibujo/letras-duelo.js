@@ -1,7 +1,7 @@
 // Fans of Pop · LETRAS DEL DUELO (tarea #129, reporte 23 de Pepins: «en el duelo se ve todo muy pequeño»). En los duelos (jefes y
 // niveles difíciles del camino, el CEO de la portada y contra gente) la cabecera, la regla y los textos que flotan (los de Lola) van
 // más grandes. Aquí, las reglas sin dibujo: el tamaño y la duración de un texto que flota y cómo se parte un texto en líneas.
-// El dibujo está en js/comun/dibujo/pintar.js (ppPintaFlota), js/comun/partida/nimnivel.js (ppMarcadorNim) y js/modos/duelo/duelo.js (ppPintaDuelo).
+// El dibujo está en js/comun/dibujo/pintar.js (ppPintaFlota), js/comun/nim/nimnivel.js (ppMarcadorNim) y js/modos/duelo/duelo.js (ppPintaDuelo).
 'use strict';
 // alto del panel de arriba en los duelos (antes 150): cabe la regla en dos líneas
 const PP_CABECERA_DUELO = 182;   // con 960 de alto el tablero empieza en 200: el panel acaba justo ahí

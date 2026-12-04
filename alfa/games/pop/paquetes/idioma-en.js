@@ -368,7 +368,7 @@ IDIOMA.add({
 });
 
 ;
-// Fans of Pop · Inglés: los grupos, atajos y botones del panel DEV (js/dev/dev.js, js/modos/raid/adaptadores/dev.js, js/dev/medidor-dev.js, js/dev/banco-dev.js).
+// Fans of Pop · Inglés: los grupos, atajos y botones del panel DEV (js/dev/dev.js, js/dev/raid.js, js/dev/medidor-dev.js, js/dev/banco-dev.js).
 'use strict';
 IDIOMA.add({
   "tickets": "tickets",
@@ -471,7 +471,7 @@ IDIOMA.add({
   "SÍ, DE NUEVO": "YES, START OVER",
   "NO, VOLVER": "NO, GO BACK",
   "Vuelves al nivel 1, sin camino ni equipo. Guardas monedas, perlas y ayudas.": "You go back to level 1, with no path or team. You keep coins, pearls and boosters.",
-  // el letrero cuando el rival abre un nivel con duelo (tarea #180, js/comun/partida/nimnivel.js)
+  // el letrero cuando el rival abre un nivel con duelo (tarea #180, js/comun/nim/nimnivel.js)
   "¡Empieza {n}!": "{n} goes first!",
   // el aviso de Lola de un modo recién abierto y su marca en el mapa (tarea #350, js/comun/camino/modo-nuevo.js)
   "¡Difícil abierto!": "Hard mode unlocked!",
@@ -573,7 +573,7 @@ IDIOMA.add({
 });
 
 ;
-// Fans of Pop · Inglés: la Feria del finde (tarea #97, ADR 151): su botón del lateral, la ventana «camino de feria», la bienvenida y las victorias (js/modos/feria/feria-pantalla.js).
+// Fans of Pop · Inglés: la Feria del finde (tarea #97, ADR 151): su botón del lateral, la ventana «camino de feria», la bienvenida y las victorias (js/comun/feria/feria-pantalla.js).
 'use strict';
 IDIOMA.add({
   "Feria del finde": "Weekend Fair",
@@ -700,7 +700,7 @@ IDIOMA.add({
 });
 
 ;
-// Fans of Pop · Inglés: los duelos nuevos en fila o columna y la barra de estrellas (tarea 486, js/modos/duelo/duelo-cruz.js y js/modos/duelo/duelo-cruz-pinta.js).
+// Fans of Pop · Inglés: los duelos nuevos en fila o columna y la barra de estrellas (tarea 486, js/comun/nim/duelo-cruz.js y js/comun/nim/duelo-cruz-pinta.js).
 'use strict';
 IDIOMA.add({
   "¡Solo en la misma fila o columna!": "Same row or column only!",
@@ -891,7 +891,7 @@ IDIOMA.add({
   "De día: en los niveles normales de ese mundo.": "By day: in that world's normal levels.",
   "De noche: en los niveles difíciles de ese mundo.": "By night: in that world's hard levels.",
   "A veces sale en una burbuja arcoíris. ¡Tócala antes que las demás y gánale un duelo!": "Sometimes it shows up in a rainbow bubble. Tap it before the others and beat it in a duel!",
-  // el duelo por un compañero escondido (tarea #329, js/comun/coleccion/escondidos-juego.js y js/modos/duelo/escondidos-duelo.js)
+  // el duelo por un compañero escondido (tarea #329, js/comun/coleccion/escondidos-juego.js y js/comun/coleccion/escondidos-duelo.js)
   "¡La burbuja arcoíris se ha escapado!": "The rainbow bubble got away!",
   "¡Hay un amigo en la burbuja arcoíris! Tócala antes que las demás.": "There's a buddy in the rainbow bubble! Tap it before the others.",
   "Hay más compañeros escondidos en burbujas arcoíris.": "More buddies are hiding in rainbow bubbles.",
@@ -926,7 +926,7 @@ IDIOMA.add({
 
 ;
 // Fans of Pop · Inglés: lo que dicen las habilidades de los compañeros al actuar en Niveles, Pesadilla y Duelos (tarea #142, ADR 157;
-// js/comun/mundos/habilidades-niveles.js, js/comun/mundos/habilidades-pesadilla.js y js/modos/duelo/habilidades-duelo.js). Los nombres de las habilidades están en
+// js/comun/mundos/habilidades-niveles.js, js/comun/mundos/habilidades-pesadilla.js y js/comun/nim/habilidades-duelo.js). Los nombres de las habilidades están en
 // idioma/en-companeros.js.
 'use strict';
 IDIOMA.add({
@@ -1330,7 +1330,7 @@ IDIOMA.add({
   "Repetir melodía": "Replay melody",
   "Te queda 1": "1 left",
   "Te quedan {n}": "{n} left",
-  // el reto del día (tarea 367, js/modos/reto/reto-dia.js)
+  // el reto del día (tarea 367, js/modos/memoria/reto-dia.js)
   "RETO DEL DÍA": "DAILY CHALLENGE",
   "Hoy: {n}": "Today: {n}",
   "JUGAR EL RETO": "PLAY THE CHALLENGE",
@@ -1352,7 +1352,7 @@ IDIOMA.add({
   "Las rondas con ayuda no suben al ranking.": "Rounds with help don't go up to the ranking.",
   "Lo que hagas al seguir no sube al ranking.": "What you do after continuing doesn't go up to the ranking.",
   "Tu marca se subirá al ranking cuando haya conexión.": "Your score will go up to the ranking when you are online.",
-  // el combo y las fases del reto (tarea 395, js/modos/reto/reto-combo.js)
+  // el combo y las fases del reto (tarea 395, js/modos/memoria/reto-combo.js)
   "Combo perdido": "Combo lost",
   "¡Fase {n}!": "Stage {n}!",
   "Fase {n}": "Stage {n}",

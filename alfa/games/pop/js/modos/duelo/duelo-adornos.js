@@ -1,6 +1,6 @@
 // Fans of Pop · LOS ADORNOS DEL DUELO (dibujo y botones; tarea #41, ADR 130, nodo n8): en la pantalla del duelo (contra el CEO o contra
 // gente), la fila de tus pegatinas para lanzar, las pegatinas que vuelan (las tuyas desde abajo y las del rival desde su lado) y el efecto de
-// pop de quien revienta (el tuyo y, contra gente, el de tu rival). Las reglas están en js/modos/duelo/adornos-duelo.js (PP_ADORNOS); el perfil, en PP_MI.
+// pop de quien revienta (el tuyo y, contra gente, el de tu rival). Las reglas están en js/comun/nim/adornos-duelo.js (PP_ADORNOS); el perfil, en PP_MI.
 'use strict';
 const PP_ADN = { vuelan: [], cositas: [], ultimoYo: null, ultimoRival: null, reloj: 0, barra: null };
 const PP_ADN_FORMA = Object.freeze({ corazones: 'corazon', estrellas: 'estrella', confeti: 'punto', burbujitas: 'perla' });

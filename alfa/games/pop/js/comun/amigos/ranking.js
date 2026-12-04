@@ -47,7 +47,7 @@ function ppVentanaRanking(tab) {
   const nota = PP_RANK.tab === 'combos' ? '<br>' + tr('COMBO x3 = 1 punto, x4 = 2… Se empieza de cero cada lunes.') : '';
   ppRankLista(caja, PP_RANK.tab === 'combos' ? 'combos:' + PP_COMBO.lunes() : PP_RANK.tab, unidad, nota);   // el de la semana, con su lunes
 }
-// el ranking del RETO DEL DÍA `dia` (js/modos/reto/reto-dia.js; tarea 411): su propia ventana, con «Volver» a `volver`
+// el ranking del RETO DEL DÍA `dia` (js/modos/memoria/reto-dia.js; tarea 411): su propia ventana, con «Volver» a `volver`
 function ppVentanaRankingReto(dia, volver) {
   const t = ppAbre(`<h2>${tr('RETO DEL DÍA')}</h2><p class="pp-sub">${tr('Ranking de hoy. Solo cuenta el intento gratis.')}</p>`, true);
   const caja = document.createElement('div'); caja.className = 'pp-ranking'; t.appendChild(caja);
@@ -73,10 +73,10 @@ function ppRankLista(caja, k, unidad, nota) {
     .catch(() => { if (caja.isConnected && caja.dataset.k === k) caja.innerHTML = `<p class="pp-sub">${tr('No se ha podido cargar. Prueba otra vez en un rato.')}</p>`; });
 }
 const ppEsc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-// lo que se pide al servidor: el del reto del día, al reto (js/modos/reto/reto-dia-servidor.js); el de combos, a js/comun/combos/combo-servidor.js; los demás, a pop_ranking
+// lo que se pide al servidor: el del reto del día, al modo Memoria (js/modos/memoria/reto-dia.js, por js/comun/pantallas/modos.js); el de combos, a js/comun/combos/combo-servidor.js; los demás, a pop_ranking
 function ppRankPide(k) {
   const ok = r => { if (!r.ok) throw new Error(r.error); return r; };
   if (k.startsWith('combos:')) return PP_COMBO.ranking(k.slice(7)).then(ok);
   if (!k.startsWith('hoy:')) return CUENTA.rpc('pop_ranking', { p_tabla: k });
-  return PP_RETO.ranking(k.slice(4)).then(ok);
+  return (PP_MODOS.pide('memoria', 'rankingDelDia', k.slice(4)) || Promise.resolve({ ok: false, error: 'sin_memoria' })).then(ok);   // sin Memoria, «no se ha podido cargar»
 }

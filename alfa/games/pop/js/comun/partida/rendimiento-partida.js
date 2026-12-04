@@ -6,7 +6,8 @@
 'use strict';
 const PP_RENDIMIENTO = (() => {
   let actual = null, ultimoDato = 0, actuan = {};
-  const tableroDe = p => (p === 'sala' ? PP_P && PP_P.T : p === 'duelo' ? PP_DUELO && PP_DUELO.T : p === 'memoria' ? PP_MEM && PP_MEM.T : null);
+  // el de un nivel; el del duelo del menú y el de Memoria los da su modo (js/comun/pantallas/modos.js); otra pantalla, ninguno
+  const tableroDe = p => (p === 'sala' ? PP_P && PP_P.T : PP_MODOS.pide(p, 'tablero') || null);
   // cómo va la partida de cada pantalla, para PP_REND_REGLAS.momento: el nivel acaba ganado con el tablero limpio (o el duelo del nivel
   // ganado) y perdido si acaba sin limpiarlo; el duelo del menú, con su D.fin; la memoria no se gana ni se pierde: acaba
   function finSala(T) {
@@ -15,8 +16,7 @@ const PP_RENDIMIENTO = (() => {
   }
   function estadoDe(p, T) {
     if (p === 'sala') return { fin: finSala(T), empezado: !!T.tocado };
-    if (p === 'duelo') return { fin: PP_DUELO.fin || null, empezado: T.pops > 0 };
-    return { fin: PP_MEM.fase === 'fin' ? 'fin' : null, empezado: true };
+    return PP_MODOS.pide(p, 'estado', T);   // el duelo del menú, con su fin; la memoria no se gana ni se pierde: acaba
   }
   // el nivel que de verdad se juega (no por el que se va), su mundo y su modo: difícil (dif 1) o pesadilla (dif 2), duelo del nivel, duelo sorpresa
   function describeNivel(T) {

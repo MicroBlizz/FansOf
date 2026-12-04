@@ -1,13 +1,11 @@
 // Fans of Pop · utilidades del panel DEV (31-10-2026, Daniel: «dinero ficticio para comprar las cosas del juego y probar los packs»).
 // El panel DEV de core (core/js/sistema/desarrollo.js) solo existe en la alfa y en localhost, nunca en la web publicada: lo que se
 // toca aquí es solo para probar. Incluye las COMPRAS DE PRUEBA: con ellas encendidas, los packs con euros (ofertas, perlas, hucha y
-// pase) se dan sin cobrar nada (ppCompraDePrueba en js/comun/tienda/ofertas.js y js/comun/tienda/tienda.js).
+// pase) se dan sin cobrar nada (el interruptor SAVE.devCompras; lo leen ppCompraDePrueba, en js/comun/partida/entorno.js, la tienda y las ofertas).
 // Las PERLAS de los botones «+100» y «+1000» (tarea #120, ADR 146): con cuenta de probador (rol alfa) y el monedero de Pop abierto las suma
 // el servidor (PP_SRV.regala → PROBADOR.regalo) y son de verdad, las mismas que da el bloque «Probador» de core; sin cuenta, sin rol, sin
 // monedero son de prueba, solo de este navegador. Si el servidor falla, se avisa y no se suma nada.
 'use strict';
-const ppEsPruebas = () => typeof NUCLEO !== 'undefined' && (NUCLEO.alfa || NUCLEO.desarrollo);
-const ppCompraDePrueba = () => ppEsPruebas() && !!SAVE.devCompras;
 // Los botones van en grupos (tarea 503): cada utilidad es un grupo plegable de la pestaña «Este juego» del panel DEV, con su `resumen` y sus `atajos`
 // (la fila fija de arriba). ppDevHaz envuelve cada acción: la hace, guarda y refresca el juego, y devuelve el aviso. Los textos de los botones
 // siguen en español (es una herramienta de desarrollo); los títulos de grupo y los atajos nuevos llevan su inglés (idioma/en-dev.js), que traduce el panel al pintarlos.
@@ -72,7 +70,7 @@ const UTILIDADES_JUEGO = [{ titulo: 'Dinero y vidas', resumen: () => `${tr('Perl
     };
     pinta();
   } }, { titulo: 'Feria del finde', pinta(caja) {
-  // finge el día moviendo solo la hora que lee la pantalla (ppFeriaAhora en js/modos/feria/feria-pantalla.js); el dominio no se toca
+  // finge el día moviendo solo la hora que lee la pantalla (ppFeriaAhora en js/comun/feria/feria-pantalla.js); el dominio no se toca
   const estado = Object.assign(document.createElement('p'), { style: 'margin:4px 0;color:#9fd4e6' });
   const pinta = () => { estado.textContent = `${tr('Hora de la feria:')} ${ppFeriaAhora().toLocaleString()} · ${tr('tickets')} ${SAVE.feria && SAVE.feria.estado ? SAVE.feria.estado.tickets : '-'}`; };
   const d = document.createElement('div'); d.className = 'fila';
@@ -145,5 +143,3 @@ function ppDevDevuelve() {
   PP_P = null; ppSigueCamino();
   return tr('Partida devuelta');
 }
-// tras tocar algo en el panel, que se vea ya: la barra de ayudas, los botones del camino y la portada
-function ppRefrescaTodo() { ppBarraAyudas(); ppPintaLateral(); if (PP_PANT.actual === 'titulo') ppIrA('titulo'); }

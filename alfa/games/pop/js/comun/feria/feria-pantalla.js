@@ -1,6 +1,6 @@
 // Fans of Pop · FERIA DEL FINDE (pantalla; tarea #97, ADR 151): el botón del lateral con su reloj, la ventana «camino de feria» con
 // sus 10 paradas y Lola marcando por dónde vas, la bienvenida de Lola el viernes, los cofres, la línea «+N tickets de la Feria»
-// de las victorias y la entrega sola de lo no recogido. Las reglas están en el dominio (js/modos/feria/feria.js, PP_FERIA); aquí solo se lee la
+// de las victorias y la entrega sola de lo no recogido. Las reglas están en el dominio (js/comun/feria/feria.js, PP_FERIA); aquí solo se lee la
 // hora del móvil (ppFeriaAhora, que el panel DEV puede adelantar), el azar de los cofres (Math.random) y la partida guardada (SAVE.feria).
 'use strict';
 // la hora del móvil; en la alfa o en localhost, el panel DEV la puede mover (SAVE.devFeria, en ms) sin tocar el dominio
@@ -90,7 +90,7 @@ function ppVentanaFeria() {
   t.classList.add('pp-ventana-feria');   // la ventana entera con cielo de feria (tarea 485, css/feria.css)
   const camino = ppFeriaCamino(E);
   t.appendChild(camino);
-  PP_FERIA_LIENZO.pon(camino);   // confeti al tocar (js/modos/feria/feria-fiesta-lienzo.js)
+  PP_FERIA_LIENZO.pon(camino);   // confeti al tocar (js/comun/feria/feria-fiesta-lienzo.js)
   t.insertAdjacentHTML('beforeend', `<p class="pp-sub">${ppFeriaFaltan(E)}</p>`);
   ppBotonVolver(t, () => { ppCierra(); ppPintaLateral(); }, { tema: 'feria' });
 }

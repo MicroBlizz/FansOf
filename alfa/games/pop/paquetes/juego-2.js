@@ -1427,7 +1427,7 @@ if (typeof module !== 'undefined') module.exports = PP_DUELO_ESCALERA;
 ;
 // Fans of Pop · DUELOS NUEVOS EN EL GENERADOR DE NIVELES (tarea 486, ADR 266): con el flag 'duelos-cruz', qué regla lleva cada duelo
 // contra la máquina, el tablero de hasta 16 burbujas de los jefes y cuántas jugadas ve el rival. Lo usa ppNivelNim (js/comun/mundos/niveles.js);
-// las reglas puras, js/modos/duelo/duelo-escalera.js; el juego, js/modos/duelo/duelo-cruz.js.
+// las reglas puras, js/comun/nim/duelo-escalera.js; el juego, js/comun/nim/duelo-cruz.js.
 'use strict';
 const ppDcActivo = () => NUCLEO.flag('duelos-cruz', 'Pop: duelos nuevos en fila o columna y estrellas con barra (tarea 486)', false);
 /* ---------- el nivel (lo llama ppNivelNim, js/comun/mundos/niveles.js) ---------- */
@@ -2110,7 +2110,7 @@ function ppConstruye(g, intento, dif = false, forzada = null, conEquipo = false)
 }
 // NIVELES DUELO (Daniel, 30-10-2026: «es demasiado fácil incluso en difícil», y eligió la mezcla): los niveles difíciles (uno de
 // cada cinco) y los jefes son un DUELO NIM contra el rival del mundo, en la forma de tablero del nivel: por turnos, cada uno
-// revienta las que quiera de UNA fila y pierde quien revienta la última (js/comun/partida/nimnivel.js). El rival juega perfecto salvo cuando
+// revienta las que quiera de UNA fila y pierde quien revienta la última (js/comun/nim/nimnivel.js). El rival juega perfecto salvo cuando
 // se despista (`fallo`), cada vez menos de un mundo a otro; el jefe es el CEO. Las burbujas son todas normales.
 const PP_RIVALES = ['bunny', 'becario', 'lola', 'cofre', 'becario', 'ceo', 'bunny', 'lola', 'cofre', 'ceo'];
 const ppEsNim = g => ppEsDificil(g) || ppEsJefe(g);
@@ -2119,7 +2119,7 @@ function ppRivalJefe(m) { const r = ppRegionDeMundo(m); return (r && r.ultimo &&
 function ppNivelNim(g, dif) {
   const [m, l] = ppMundoDe(g), M = PP_MUNDOS[m], az = ppAzar(7000 * (m + 1) + l * 53 + (dif ? 900001 * dif : 0)), jefe = ppEsJefe(g);
   const lado = Math.min(6, Math.max(4, M.lado[1] - (jefe ? 0 : 1) + (dif ? 1 : 0)));   // el difícil, un poco más pequeño que el jefe
-  const f = (ppFormasMundo(m, lado) || PP_FORMAS[lado]), regla = ppDcRegla(m, jefe);   // con el flag 'duelos-cruz' (js/modos/duelo/duelo-cruz.js)
+  const f = (ppFormasMundo(m, lado) || PP_FORMAS[lado]), regla = ppDcRegla(m, jefe);   // con el flag 'duelos-cruz' (js/comun/nim/duelo-cruz.js)
   const mask = regla && regla !== 'filas' ? ppDcForma(m, az) : jefe ? f[0] : f[Math.floor(az() * f.length)];
   const n = mask.length, N = n * n, mk = new Uint8Array(N), need = new Array(N).fill(0);
   mask.forEach((fila, y) => [...fila].forEach((ch, x) => { if (ch === '#') { mk[y * n + x] = 1; need[y * n + x] = 1; } }));
@@ -2486,7 +2486,7 @@ function ppNuevoTablero(d, fx) {
 const ppVecinas = (T, i) => ppEfecto(T.n, T.mask, T.esp, i);
 function ppResuelto(T) { for (let i = 0; i < T.up.length; i++) if (T.up[i]) return false; return true; }
 // las estrellas: 3 con el mínimo posible de toques, 2 a medio camino entre el mínimo y el límite, 1 si lo pasas justo
-// (con el Imán de estrellas, T.iman, la 3.ª pide menos: js/comun/coleccion/habilidades.js); en un nivel duelo (js/comun/partida/nimnivel.js): 3 sin ningún error,
+// (con el Imán de estrellas, T.iman, la 3.ª pide menos: js/comun/coleccion/habilidades.js); en un nivel duelo (js/comun/nim/nimnivel.js): 3 sin ningún error,
 // 2 con uno, 1 con más
 function ppEstrellas(T) { if (T.nim && T.nim.barra) return PP_DUELO_ESTRELLAS.estrellas(T.nim.barra); if (T.nim) return 3 - Math.min(2, T.nim.errores); return PP_HAB.estrellas(T.toques, T.minimo, T.limite, T.iman || 0); }
 // con cohetes el orden importa (js/comun/dibujo/cohetes.js): la pista es el primer toque de la solución, el que no levanta nada; sin ellos, uno al azar
@@ -3016,7 +3016,7 @@ const ppMaximoRaid = k => { const o = PP_CFG.raid.objetos, n = (o.topes || {})[k
 function ppTiendaAyudas(tarjeta, caja) {
   if (caja) caja.classList.add('pp-packs-ayudas');
   for (const k in PP_CFG.ayudas) {
-    if (!PP_AYUDAS_VENTA.seVende(PP_CFG.ayudas[k], PP_RAID_CAMINO.disponible())) continue;   // la superbomba, solo con la raid abierta (tarea 460)
+    if (!PP_AYUDAS_VENTA.seVende(PP_CFG.ayudas[k], !!PP_MODOS.pide('raid', 'disponible'))) continue;   // la superbomba, solo con la raid abierta (tarea 460)
     const A = PP_CFG.ayudas[k], lotes = PP_PRECIOS.lotes(A.perlas, PP_AYUDAS_VENTA.lotesDe(A, PP_CFG.ayudasLotes));   // x3 y x10 (tarea 461)
     const compra = (n, precio) => {
       if (!ppPerlas(-precio, 'ayuda')) { ppFaltanPerlas(precio, () => compra(n, precio), () => ppTienda()); return; }
@@ -3230,7 +3230,7 @@ function ppHuchaMitades(hucha) {
 // Fans of Pop · DESHACER TRAS PERDER UN DUELO (dominio; tarea #95, Pepins 18-11-2026): «Deshacer y seguir» devolvía al principio de tu
 // último turno, y si allí ya ibas perdiendo pagabas para volver a perder. Ahora vuelve al ÚLTIMO turno tuyo desde el que aún se podía ganar.
 // Siempre hay uno: o empezabas tú con la posición ganadora, o empezó el rival desde una perdedora, y cualquier jugada suya desde ahí te deja
-// una ganadora. Funciones puras: sin SAVE, reloj, azar ni dibujo. `gana(filas)` es la regla del Nim que usa el duelo (ppNimGana, js/comun/partida/nimnivel.js).
+// una ganadora. Funciones puras: sin SAVE, reloj, azar ni dibujo. `gana(filas)` es la regla del Nim que usa el duelo (ppNimGana, js/comun/nim/nimnivel.js).
 'use strict';
 const PP_DESHACER = Object.freeze((() => {
   // cuántas burbujas arriba hay en cada fila de una foto del tablero (`up` y `mask` en orden de filas, `n` por fila)
@@ -3254,7 +3254,7 @@ if (typeof module !== 'undefined') module.exports = PP_DESHACER;
 // la ventanita de comprarla con perlas a precio fijo (PP_CFG.ayudas; js/comun/tienda/ayuda-compra.js, tarea 437). Nunca azar (ADR 004).
 // · Niveles normales: MARTILLO (revienta del todo la burbuja que toques), BOMBA (un golpe a un cuadrado de 3x3) y +3 TOQUES.
 //   Ni el martillo ni la bomba gastan toque. Tras fallar un nivel, al volver a entrar se ofrece +3 toques antes de empezar.
-// · Duelos (js/comun/partida/nimnivel.js): DESHACER (vuelve al principio de tu turno anterior, antes de la respuesta del rival) y la PISTA DE
+// · Duelos (js/comun/nim/nimnivel.js): DESHACER (vuelve al principio de tu turno anterior, antes de la respuesta del rival) y la PISTA DE
 //   LOLA (marca la jugada que gana). Al perder un duelo se ofrece deshacer y recuperar el corazón.
 // La barra de ayudas es HTML (#pp-ayudas), debajo del tablero; en los duelos, igual, con ¡LISTO! en medio (tarea 343).
 'use strict';
@@ -3290,7 +3290,7 @@ function ppBarraAyudas() {
     const n = ppTengo(k), bt = document.createElement('button');
     bt.type = 'button'; bt.className = 'pp-ayuda' + (PP_AYUDA.modo === k ? ' pp-activa' : '');
     const gratis = duelo && ppAyudaGratis(k, T.nim);   // la lupa de Lola o los compañeros de duelo
-    if (ppEscSoloGratis(T) && !gratis) continue;   // en el duelo por un compañero escondido no vale ninguna comprada (js/modos/duelo/escondidos-duelo.js)
+    if (ppEscSoloGratis(T) && !gratis) continue;   // en el duelo por un compañero escondido no vale ninguna comprada (js/comun/coleccion/escondidos-duelo.js)
     const nombre = `<i>${tr(PP_CFG.ayudas[k].nombre)}</i>`;   // con su nombre debajo (tarea #269; en los duelos también, tarea 343)
     // en la partida, nunca un precio: su número, GRATIS o, a 0, un «+» que abre la ventanita de compra (tarea 437, js/comun/tienda/ayuda-boton.js)
     const m = PP_AYUDA_BOTON.marca({ gratis, tengo: n });
@@ -3374,11 +3374,11 @@ function ppNimDeshacer(trasPerder) {
 function ppNimVuelveA(T, destino) {
   const N = T.nim;
   T.up = Uint8Array.from(destino.up); N.errores = destino.errores; N.fin = null; N.turno = 'yo'; N.fila = null; N.esta = []; N.pistaNim = null;
-  N.inicio = null; N.arrastre = null; if (N.barra) N.barra = PP_DUELO_ESTRELLAS.quita(N.barra, destino.errores);   // el tiempo gastado no vuelve (js/modos/duelo/duelo-cruz.js)
+  N.inicio = null; N.arrastre = null; if (N.barra) N.barra = PP_DUELO_ESTRELLAS.quita(N.barra, destino.errores);   // el tiempo gastado no vuelve (js/comun/nim/duelo-cruz.js)
   T.hecho = false;
   PP_FX.celdas = {}; for (let i = 0; i < T.up.length; i++) if (T.mask[i]) PP_FX.celdas[i] = { t: 0, dir: T.up[i] ? 'sube' : 'pop', demora: 0 };   // cada burbuja sube o baja a su sitio
 }
-// pagar el deshacer: gratis una vez por duelo (dos a 5 estrellas) con Otra vez del equipo de Duelos (en tu turno, no tras perder: js/modos/duelo/habilidades-duelo.js)
+// pagar el deshacer: gratis una vez por duelo (dos a 5 estrellas) con Otra vez del equipo de Duelos (en tu turno, no tras perder: js/comun/nim/habilidades-duelo.js)
 function ppPagaDeshacer(T, trasPerder) {
   if (!trasPerder && ppHabDDeshazGratis(T.nim)) { T.nim.deshacesGratis = (T.nim.deshacesGratis || 0) + 1; return true; }
   if (ppEscSoloGratis(T)) return false;
@@ -3387,13 +3387,13 @@ function ppPagaDeshacer(T, trasPerder) {
 }
 // tras perder: la última foto desde la que se gana (o la última, si no hubiera ninguna)
 function ppNimVuelta(T) {
-  if (T.nim.motor) return ppDcVuelta(T);   // los duelos nuevos (js/modos/duelo/duelo-cruz.js)
+  if (T.nim.motor) return ppDcVuelta(T);   // los duelos nuevos (js/comun/nim/duelo-cruz.js)
   const fotos = T.nim.fotos || [], k = PP_DESHACER.buena(fotos, T.mask, T.n, ppNimGana);
   return k >= 0 ? k : fotos.length - 1;
 }
 // Lola marca con aros la jugada que gana desde aquí y lo dice (sin cobrar); false si no hay ninguna
 function ppNimMarcaGanadora(T) {
-  if (T.nim.motor) return ppDcMarcaGanadora(T);   // los duelos nuevos (js/modos/duelo/duelo-cruz.js)
+  if (T.nim.motor) return ppDcMarcaGanadora(T);   // los duelos nuevos (js/comun/nim/duelo-cruz.js)
   const j = ppNimGanadora(ppFilasDuelo(T));
   if (!j) return false;
   const [y, k] = j, sitios = [];
@@ -3411,14 +3411,14 @@ function ppNimGanadora(filas) {
   return null;
 }
 // Lola en el equipo da UNA lupa gratis en cada duelo (Daniel, 31-10-2026: «los duelos se me hacen muy difíciles»)
-// (en vez de Lola, la Lupa del equipo de Duelos: js/modos/duelo/habilidades-duelo.js; dos a 5 estrellas).
+// (en vez de Lola, la Lupa del equipo de Duelos: js/comun/nim/habilidades-duelo.js; dos a 5 estrellas).
 // N.pistasGratis: las gratis que ya se han gastado en este duelo
 const ppPistaGratis = N => PP_HAB.queda(Math.max(ppEnEquipo('lola') ? 1 : 0, ppHabDUsos('dPista')), N.pistasGratis);
 const ppAyudaGratis = (k, N) => (k === 'pista' ? ppPistaGratis(N) : k === 'deshacer' && ppHabDDeshazGratis(N));
 function ppPagaPista(N) { if (ppPistaGratis(N)) { N.pistasGratis = (N.pistasGratis || 0) + 1; return true; } if (ppEscSoloGratis(PP_P.T)) return false; if (!ppTengo('pista')) { ppVentanaComprarAyuda('pista'); return false; } return ppGastaAyuda('pista'); }   // a 0: la ventanita (tarea 437)
 function ppNimPista() {
   const T = PP_P && PP_P.T, N = T && T.nim; if (!N || N.turno !== 'yo' || N.fin) return;
-  if (N.motor) { ppDcPista(T); return; }   // los duelos nuevos (js/modos/duelo/duelo-cruz.js)
+  if (N.motor) { ppDcPista(T); return; }   // los duelos nuevos (js/comun/nim/duelo-cruz.js)
   if (N.esta.length) { ppNimPistaFila(T, N); return; }   // a mitad de turno
   const j = ppNimGanadora(ppFilasDuelo(T));
   if (!j) { ppFlota(tr('Lola: «Ahora no hay jugada segura… ¡a ver si se equivoca!»'), 270, 240, '#ff8a2a'); return; }
@@ -3737,9 +3737,9 @@ function ppPintaLateral() {
   // partida nueva (tarea #140): lo que aún no toca sale apagado, con candado y su nivel (js/comun/pantallas/primeros-pasos-juego.js)
   ppPrimerosLado(boton('i-regalo', '#9cf0a0', tr('Regalo'), ppVentanaRegalo, !ppRegaloCogido() && ppPrimerosVe('regalo')), 'regalo');
   ppPrimerosLado(ppPaseLado(boton('i-pase', '#ffd64a', tr('Pase'), ppVentanaPase, ppPaseHayPremio() && ppPrimerosVe('pase'))), 'pase');   // anillo y escalón (js/comun/pase/pase-pantalla.js)
-  ppFeriaBotonLateral(L);   // la Feria del finde, con su reloj (js/modos/feria/feria-pantalla.js)
+  ppFeriaBotonLateral(L);   // la Feria del finde, con su reloj (js/comun/feria/feria-pantalla.js)
   ppPrimerosLado(L.lastChild, 'feria');
-  PP_RAID_CAMINO.boton(L);   // la raid entre todos, con el flag 'raid' (js/modos/raid/adaptadores/camino.js, tarea 448)
+  PP_MODOS.pide('raid', 'botonLateral', L);   // la raid entre todos, con el flag 'raid' (js/modos/raid/adaptadores/camino.js, tarea 448)
   if (ppVentaCerrada()) { if (ppInfinitas()) boton('i-infinito', '#ff4a6a', ppReloj(ppInfinitasQueda()), PP_INFINITAS.ventana, false); return; }   // menor: ni hucha ni ofertas con euros (tarea #254)
   ppPrimerosLado(boton('i-hucha', '#ffd1ec', String(SAVE.hucha || 0), ppVentanaHucha, (SAVE.hucha || 0) >= PP_CFG.hucha.minimo && ppPrimerosVe('hucha')), 'hucha');
   if (ppBienvenidaVisible() && ppPrimerosVe('oferta')) ppBotonPackReloj(boton, 'bienvenida', 'i-perlas', ppVentanaBienvenidaPack);
@@ -4242,7 +4242,7 @@ function ppAlLlegarAlCamino() {
   if (ppCuentaAlLlegar()) return;   // la invitación a crear cuenta, si toca (tarea #155)
   if (ppMiraBienvenida()) return;
   if (ppMiraPackMundo2()) return;   // el segundo pack, al llegar al mundo 2 (js/comun/tienda/ofertas.js, tarea #187)
-  if (ppPrimerosVe('feria') && ppFeriaAlLlegar()) return;   // premios de la feria entregados solos o su bienvenida (js/modos/feria/feria-pantalla.js)
+  if (ppPrimerosVe('feria') && ppFeriaAlLlegar()) return;   // premios de la feria entregados solos o su bienvenida (js/comun/feria/feria-pantalla.js)
   if (ppModoNuevoAlLlegar()) return;   // Lola avisa del Difícil o la Pesadilla recién abiertos (js/comun/camino/modo-nuevo.js, tarea #350)
   if (ficha && PP_FICHA.abreSiguiente()) return;
   if (!ppRegaloCogido() && !PP_PASE_VISTO.regalo && ppPrimerosVe('regalo')) { PP_PASE_VISTO.regalo = true; ppVentanaRegalo(); }
@@ -4521,7 +4521,7 @@ function ppPaseSuma(n) {
 }
 // el premio de un escalón con el tema del mes; el compañero (la Suricata y la Luciérnaga en el 15, el del mes en el 60) (js/comun/coleccion/coleccion-juego.js)
 function ppPremioPaseNuevo(k, premium) {
-  const base = premium ? PP_PASE_R.dorado(k, ppPaseTema(), PP_RAID_CAMINO.disponible()) : PP_PASE_R.gratis(k);
+  const base = premium ? PP_PASE_R.dorado(k, ppPaseTema(), !!PP_MODOS.pide('raid', 'disponible')) : PP_PASE_R.gratis(k);
   const comp = base.companero || (k === 15 ? PP_COLE.delPase(k, premium) : null);
   const { companero, ...resto } = base;
   return comp ? { ...resto, companero: comp } : resto;
@@ -5149,7 +5149,7 @@ const PP_FERIA = Object.freeze((() => {
 ;
 // Fans of Pop · LA FIESTA DE LA VENTANA DE LA FERIA (tarea 485): dominio puro, sin pantalla, sin reloj y sin azar propio (entra por
 // parámetro). Dice de qué color es el globo de cada parada, cómo sale el confeti al tocar (un estallido desde el dedo que cae con la
-// gravedad) y los globitos de adorno que suben al cielo por detrás del camino. Lo pinta js/modos/feria/feria-fiesta-lienzo.js.
+// gravedad) y los globitos de adorno que suben al cielo por detrás del camino. Lo pinta js/comun/feria/feria-fiesta-lienzo.js.
 'use strict';
 const PP_FERIA_FIESTA = (() => {
   const GLOBOS = Object.freeze(['rosa', 'menta', 'amarillo', 'celeste', 'naranja']);   // img-liso/fe-globo-<color>.png
@@ -5199,7 +5199,7 @@ const PP_FERIA_FIESTA = (() => {
 ;
 // Fans of Pop · EL CONFETI DE LA VENTANA DE LA FERIA EN UN LIENZO (tarea 485): un <canvas> encima del camino que, al tocar en
 // cualquier sitio, suelta un estallido de confeti desde el dedo (más grande al recoger una parada). Las cuentas están en
-// js/modos/feria/feria-fiesta.js; el bucle solo corre mientras hay confeti vivo y se para solo al cerrar la ventana.
+// js/comun/feria/feria-fiesta.js; el bucle solo corre mientras hay confeti vivo y se para solo al cerrar la ventana.
 'use strict';
 const PP_FERIA_LIENZO = (() => {
   let est = null;   // { caja, lienzo, ctx, vivos, t0, corre }
@@ -5262,7 +5262,7 @@ const PP_FERIA_LIENZO = (() => {
 ;
 // Fans of Pop · FERIA DEL FINDE (pantalla; tarea #97, ADR 151): el botón del lateral con su reloj, la ventana «camino de feria» con
 // sus 10 paradas y Lola marcando por dónde vas, la bienvenida de Lola el viernes, los cofres, la línea «+N tickets de la Feria»
-// de las victorias y la entrega sola de lo no recogido. Las reglas están en el dominio (js/modos/feria/feria.js, PP_FERIA); aquí solo se lee la
+// de las victorias y la entrega sola de lo no recogido. Las reglas están en el dominio (js/comun/feria/feria.js, PP_FERIA); aquí solo se lee la
 // hora del móvil (ppFeriaAhora, que el panel DEV puede adelantar), el azar de los cofres (Math.random) y la partida guardada (SAVE.feria).
 'use strict';
 // la hora del móvil; en la alfa o en localhost, el panel DEV la puede mover (SAVE.devFeria, en ms) sin tocar el dominio
@@ -5352,7 +5352,7 @@ function ppVentanaFeria() {
   t.classList.add('pp-ventana-feria');   // la ventana entera con cielo de feria (tarea 485, css/feria.css)
   const camino = ppFeriaCamino(E);
   t.appendChild(camino);
-  PP_FERIA_LIENZO.pon(camino);   // confeti al tocar (js/modos/feria/feria-fiesta-lienzo.js)
+  PP_FERIA_LIENZO.pon(camino);   // confeti al tocar (js/comun/feria/feria-fiesta-lienzo.js)
   t.insertAdjacentHTML('beforeend', `<p class="pp-sub">${ppFeriaFaltan(E)}</p>`);
   ppBotonVolver(t, () => { ppCierra(); ppPintaLateral(); }, { tema: 'feria' });
 }

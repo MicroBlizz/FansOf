@@ -37,9 +37,9 @@ const ppAmLatidoBueno = () => (PP_AM.latido && PP_AM.latido.ok ? PP_AM.latido : 
 function ppAmGuardaGracias(r) {
   if (r.ok && r.gracias.length) PP_AM.gracias = [...r.gracias, ...PP_AM.gracias].slice(0, 5);
 }
-// los retos de amigos también llegan una sola vez: se pasan al reto (js/comun/amigos/amigos-reto.js) si ya está cargado
+// los retos de amigos también llegan una sola vez: se pasan al modo duelo (js/modos/duelo/amigos-reto.js, por js/comun/pantallas/modos.js) si está
 function ppAmPasaRetos(r) {
-  if (r.ok && typeof ppAmigosRetos === 'function') ppAmigosRetos(PP_AMIGOS_SRV.retos(r));
+  if (r.ok) PP_MODOS.pide('duelo', 'retos', PP_AMIGOS_SRV.retos(r));
 }
 // pide el latido (uno a la vez); repinta: la ventana abierta se vuelve a pintar al llegar
 function ppAmigosLatido(repinta = false) {

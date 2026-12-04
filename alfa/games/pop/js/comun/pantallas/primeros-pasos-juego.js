@@ -31,9 +31,8 @@ function ppPrimerosSiguiente() {
   const d = PP_P && PP_P.T && PP_P.T.d;
   if (d && PP_PRIMEROS.seguido(PP_CFG.primeros, ppPrimeros(), d.g, d.dif)) { ppCierra(); ppEntra(); } else PP_FICHA.siguiente();   // al camino con la ficha del siguiente (js/comun/mundos/ficha-nivel.js, tarea 447)
 }
-// lo que existe en esta copia del juego: la raid va con su propio flag
-const PP_PRIMEROS_HAY = { raid: () => PP_RAID_CAMINO.activa() };
-const ppPrimerosHay = cosa => (PP_PRIMEROS_HAY[cosa] ? PP_PRIMEROS_HAY[cosa]() : true);
+// lo que existe en esta copia del juego: un modo con su propio flag (la raid) lo dice con su `activa` (js/comun/pantallas/modos.js); lo demás, siempre
+const ppPrimerosHay = cosa => (PP_MODOS.tiene(cosa, 'activa') ? !!PP_MODOS.pide(cosa, 'activa') : true);
 
 /* ---------- lo cerrado: apagado, con candado y «Nivel N» ---------- */
 const PP_PRIMEROS_PORTADA = { duelos: '#pp-duelo', memoria: '#pp-memoria', ranking: '#pp-ranking', perfil: '#pp-perfil' };

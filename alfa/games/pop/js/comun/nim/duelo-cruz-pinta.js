@@ -1,5 +1,5 @@
 // Fans of Pop · DUELOS NUEVOS (dibujo; tarea 486, ADR 266): la línea en juego (fila, columna o tramo que llevas, la cruz de la primera
-// burbuja en 'cruz' y la jugada del rival) y la barra de 3 estrellas de arriba, que se vacía en tu turno. La lógica, en js/modos/duelo/duelo-cruz.js.
+// burbuja en 'cruz' y la jugada del rival) y la barra de 3 estrellas de arriba, que se vacía en tu turno. La lógica, en js/comun/nim/duelo-cruz.js.
 'use strict';
 // una cápsula alrededor de unas celdas que están en la misma fila o columna
 function ppDcCapsula(c, g, celdas, color, t) {
@@ -21,7 +21,7 @@ function ppDcPintaTramo(c, g, celdas, t) {
   c.restore();
   ppDcCapsula(c, g, celdas, '#ffd64a', t);
 }
-// lo que se marca en el tablero de un duelo nuevo (lo llama ppPintaFilaNim, js/comun/partida/nimnivel.js)
+// lo que se marca en el tablero de un duelo nuevo (lo llama ppPintaFilaNim, js/comun/nim/nimnivel.js)
 function ppDcPintaLinea(c, T, t) {
   const N = T.nim, g = ppGeom(T.n), oro = '#ffd64a';
   if (N.fin) return;

@@ -1,9 +1,9 @@
 // Fans of Pop · HABILIDADES DE DUELOS (aplicación; tarea #142, ADR 157, nodo n5): lo que hace el equipo de Duelos SOLO contra la máquina
-// (los niveles con duelo de js/comun/partida/nimnivel.js y el duelo contra el CEO de js/modos/duelo/duelo.js; js/modos/duelo/pvp.js no llama a nada de aquí: contra gente el
+// (los niveles con duelo de js/comun/nim/nimnivel.js y el duelo contra el CEO de js/modos/duelo/duelo.js; js/modos/duelo/pvp.js no llama a nada de aquí: contra gente el
 // duelo es limpio). Lupa (dPista, una pista gratis por duelo), Otra vez (dDeshaz, un deshacer gratis por duelo, en tu turno), Despiste
 // (dFallo, el rival se equivoca más), Saque (dSaque, eliges quién empieza), Pellizco (dQuita, quitas una burbuja antes de empezar) y
 // Hucha (dMonedas, monedas de más al ganar). A 5 estrellas (tarea #294): dos lupas, dos deshacer, dos burbujas quitadas y el Saque te
-// chiva con quién empiezas ganando. Las cuentas, en js/comun/coleccion/habilidades.js.
+// chiva con quién empiezas ganando. Las cuentas, en js/comun/coleccion/habilidades.js; el Pellizco y el Saque del duelo contra el CEO, en js/modos/duelo/duelo.js.
 'use strict';
 // el equipo de Duelos
 const ppHabDEquipo = () => ppEquipoDe('D');
@@ -73,16 +73,4 @@ function ppHabNimTurno(T, quien) {
   N.turno = quien;
   if (quien === 'rival') setTimeout(() => ppNimRival(T), 700); else ppNimFoto(T);
   ppNimBoton(); ppBarraAyudas();
-}
-// en el duelo contra el CEO (lo llama ppDueloEmpieza): sin Saque, empieza quien tocó al azar
-function ppHabCeoPrevia(D) {
-  const azar = D.turno; D.turno = 'espera'; ppDueloBoton();
-  D.previa = { T: D.T, natural: () => (azar === 'ceo' ? 'rival' : 'yo'), empieza: quien => ppHabCeoTurno(D, quien) };
-  ppHabDPreviaSigue(D.previa);
-}
-function ppHabCeoTurno(D, quien) {
-  D.previa = null;
-  if (PP_DUELO !== D || D.fin) return;
-  D.turno = quien === 'rival' ? 'ceo' : 'yo'; ppDueloBoton();
-  if (D.turno === 'ceo') setTimeout(ppTurnoCeo, 1100);
 }

@@ -24,11 +24,9 @@ function ppDueloEmpieza() {
   if (!PP_DUELO || PP_PANT.actual !== 'duelo') return;
   ppTutorial('duelo'); ppTutorial('trucoNim');
   if (!PP_LOLA.actual && PP_LOLA.cola.length) ppLolaSiguiente();
-  if (ppHabDPrevia()) ppHabCeoPrevia(PP_DUELO);   // Pellizco y Saque del equipo de Duelos (js/modos/duelo/habilidades-duelo.js)
+  if (ppHabDPrevia()) ppHabCeoPrevia(PP_DUELO);   // Pellizco y Saque del equipo de Duelos (más abajo, con js/comun/nim/habilidades-duelo.js)
   else if (PP_DUELO.turno === 'ceo') setTimeout(ppTurnoCeo, 1100);
 }
-// cuántas burbujas levantadas quedan en cada fila
-const ppFilasDuelo = T => { const f = new Array(T.n).fill(0); for (let i = 0; i < T.up.length; i++) if (T.mask[i] && T.up[i]) f[Math.floor(i / T.n)]++; return f; };
 // revienta UNA burbuja del duelo (de quien sea); devuelve true si era la última (y quien la revienta pierde)
 // `quien`: 'yo', 'rival' (persona) o 'ceo', para su efecto de pop (js/modos/duelo/duelo-adornos.js, tarea #41)
 function ppDueloRevienta(i, quien = 'ceo') {
@@ -39,7 +37,7 @@ function ppDueloRevienta(i, quien = 'ceo') {
 }
 // toque de quien juega
 function ppDueloToque(i) {
-  const D = PP_DUELO; if (ppHabDQuitaToque(D, i)) return;   // el Pellizco antes del primer turno (js/modos/duelo/habilidades-duelo.js)
+  const D = PP_DUELO; if (ppHabDQuitaToque(D, i)) return;   // el Pellizco antes del primer turno (js/comun/nim/habilidades-duelo.js)
   if (!D || D.fin || D.turno !== 'yo' || i < 0 || !D.T.mask[i] || !D.T.up[i]) return;
   const fila = Math.floor(i / D.T.n);
   if (D.fila !== null && fila !== D.fila) { ppFlota(tr('¡Solo en la misma fila!'), 270, 240, '#ff6ec7'); play('ppDano'); return; }
@@ -52,17 +50,6 @@ function ppDueloListo() {
   if (D.pvp) { ppPvpManda(D.esta.slice()); D.turno = 'rival'; D.fila = null; D.esta = []; ppDueloBoton(); return; }   // contra gente (js/modos/duelo/pvp.js)
   D.turno = 'ceo'; D.fila = null; D.esta = []; ppDueloBoton();
   setTimeout(ppTurnoCeo, 700);
-}
-// la jugada perfecta del Nim «pierde quien coge la última» (o una al azar, si el CEO se despista): [fila, cuántas]
-function ppNimJugada(filas, fallo) {
-  const vivas = filas.map((h, k) => [h, k]).filter(([h]) => h > 0);
-  if (Math.random() < fallo) { const [h, k] = vivas[Math.floor(Math.random() * vivas.length)]; return [k, 1 + Math.floor(Math.random() * Math.min(h, 3))]; }
-  const grandes = vivas.filter(([h]) => h > 1), unos = vivas.filter(([h]) => h === 1).length;
-  if (grandes.length === 0) return [vivas[0][1], 1];                         // solo quedan filas de una: se coge una
-  if (grandes.length === 1) { const [h, k] = grandes[0]; return [k, unos % 2 ? h : h - 1]; }   // deja un número impar de filas de una
-  const x = vivas.reduce((a, [h]) => a ^ h, 0);
-  if (x) for (const [h, k] of vivas) if ((h ^ x) < h) return [k, h - (h ^ x)];
-  const [h, k] = vivas.reduce((a, b) => (b[0] > a[0] ? b : a)); return [k, 1];   // va perdiendo: coge una y espera un fallo
 }
 function ppTurnoCeo() {
   const D = PP_DUELO; if (!D || D.fin || PP_PANT.actual !== 'duelo') return;
@@ -127,7 +114,7 @@ function ppDueloCaras(D) {
   return [yo, D.pvp.perfil ? D.pvp.perfil.personaje : 'nubecita'];
 }
 function ppPintaDuelo(c, t) {
-  const D = PP_DUELO, T = D.T, g = ppGeom(T.n), M = PP_MEDIDOR;   // el medidor por partes del panel DEV (js/dev/medidor-partes.js)
+  const D = PP_DUELO, T = D.T, g = ppGeom(T.n), M = PP_MEDIDOR;   // el medidor por partes del panel DEV (js/comun/dibujo/medidor-partes.js)
   c.save(); if (PP_FX.temblor > 0) c.translate(rand(-1, 1) * PP_FX.temblor * 5, rand(-1, 1) * PP_FX.temblor * 5);
   if (M.pinta('fondo')) ppPintaFondo(c, 'fondo-jefe', t);
   M.marca('fondo');
@@ -162,5 +149,27 @@ function ppPintaPieDuelo(c, D, g, t) {
     c.save(); c.lineWidth = 6; c.strokeStyle = D.turno === 'yo' ? '#ffd64a' : '#8a8aa8'; c.globalAlpha = 0.6 + Math.sin(t * 6) * 0.3;
     c.beginPath(); c.roundRect(g.x - 6, g.y + D.fila * g.celda + 2, g.lado + 12, g.celda - 4, g.celda / 2); c.stroke(); c.restore();
   }
-  ppReglaDuelo(c, g.y + g.lado + 44, 30, '#fff', '#c43a84');   // en dos líneas y grande (tarea #129; js/comun/partida/nimnivel.js)
+  ppReglaDuelo(c, g.y + g.lado + 44, 30, '#fff', '#c43a84');   // en dos líneas y grande (tarea #129; js/comun/nim/nimnivel.js)
 }
+// Pellizco y Saque del equipo de Duelos en el duelo contra el CEO (lo llama ppDueloEmpieza; el resto, en js/comun/nim/habilidades-duelo.js): sin Saque, empieza quien tocó al azar
+function ppHabCeoPrevia(D) {
+  const azar = D.turno; D.turno = 'espera'; ppDueloBoton();
+  D.previa = { T: D.T, natural: () => (azar === 'ceo' ? 'rival' : 'yo'), empieza: quien => ppHabCeoTurno(D, quien) };
+  ppHabDPreviaSigue(D.previa);
+}
+function ppHabCeoTurno(D, quien) {
+  D.previa = null;
+  if (PP_DUELO !== D || D.fin) return;
+  D.turno = quien === 'rival' ? 'ceo' : 'yo'; ppDueloBoton();
+  if (D.turno === 'ceo') setTimeout(ppTurnoCeo, 1100);
+}
+// el puerto del modo duelo (js/comun/pantallas/modos.js): su tablero y cómo va, para el medidor de fps y los ataques; su botón de salir de la
+// pausa; y retar a un amigo y los retos que trae el latido (js/modos/duelo/amigos-reto.js)
+PP_MODOS.apunta('duelo', {
+  tablero: () => PP_DUELO && PP_DUELO.T,
+  estado: T => ({ fin: PP_DUELO.fin || null, empezado: T.pops > 0 }),
+  salir: () => ppSalDuelo(),
+  textoSalir: () => tr('Salir del duelo'),
+  retar: (codigo, nombre) => ppAmigosRetar(codigo, nombre),
+  retos: lista => ppAmigosRetos(lista),
+});

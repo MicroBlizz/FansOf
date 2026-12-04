@@ -1,7 +1,7 @@
 // Fans of Pop · COLA DE RETOS DE AMIGOS, lo puro (tarea #145, ADR 189): los retos que llegan en el latido y no se pueden enseñar todavía (estás
 // jugando o con otra ventana abierta) esperan aquí. Un reto vale 5 minutos desde que LLEGA (el servidor ya descarta los suyos a los 5 minutos, así
 // que de verdad caduca antes): pasado ese tiempo no se enseña. Sin reloj ni DOM: el reloj (ms) lo pasa quien llama. La cola es un array
-// congelado de { ok, codigo, nombre, sala, llego } y nunca se modifica: cada función devuelve una nueva. La pantalla está en js/comun/amigos/amigos-reto.js.
+// congelado de { ok, codigo, nombre, sala, llego } y nunca se modifica: cada función devuelve una nueva. La pantalla está en js/modos/duelo/amigos-reto.js.
 'use strict';
 const PP_AMIGOS_RETO_COLA = (() => {
   const CADUCA_MS = 5 * 60 * 1000;

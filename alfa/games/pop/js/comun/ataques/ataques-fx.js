@@ -93,7 +93,7 @@ const PP_ATAQUE_FX = (() => {
   /* ---------- los que no saltan lucen su ataque hacia lo que tocan (js/comun/ataques/ataques-destino.js) ---------- */
   const DUR_LUCE = 1.5;   // segundos de ida y vuelta
   const pantalla = () => (PP_PANT.actual === 'duelo' ? 'duelo' : 'sala');
-  const tableroAhora = () => (pantalla() === 'duelo' ? typeof PP_DUELO !== 'undefined' && PP_DUELO && PP_DUELO.T : PP_P && PP_P.T) || null;
+  const tableroAhora = () => (pantalla() === 'duelo' ? PP_MODOS.pide('duelo', 'tablero') : PP_P && PP_P.T) || null;   // el del duelo lo da su modo (js/comun/pantallas/modos.js)
   // las burbujas que marca ahora la pista: la de los niveles (T.pista) o las de la jugada que gana en un nivel con duelo
   // (solo las que siguen arriba: en un duelo, la jugada que gana sigue en pistaNim hasta acabar el turno)
   function marcadas(T) {

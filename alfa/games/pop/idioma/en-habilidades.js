@@ -1,5 +1,5 @@
 // Fans of Pop · Inglés: lo que dicen las habilidades de los compañeros al actuar en Niveles, Pesadilla y Duelos (tarea #142, ADR 157;
-// js/comun/mundos/habilidades-niveles.js, js/comun/mundos/habilidades-pesadilla.js y js/modos/duelo/habilidades-duelo.js). Los nombres de las habilidades están en
+// js/comun/mundos/habilidades-niveles.js, js/comun/mundos/habilidades-pesadilla.js y js/comun/nim/habilidades-duelo.js). Los nombres de las habilidades están en
 // idioma/en-companeros.js.
 'use strict';
 IDIOMA.add({

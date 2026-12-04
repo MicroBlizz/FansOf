@@ -1,6 +1,6 @@
 // Fans of Pop · PRUEBA DE RENDIMIENTO, qué pasaba en cada fotograma lento (adaptador, tarea 456 del tablero, ADR 246): mientras js/dev/banco-juego.js
 // mide un paso, apunta de cada fotograma de LENTO_MS o más (un tirón) los ms de cada parte del dibujo (el medidor por partes,
-// js/dev/medidor-partes.js), los efectos que había y los que salieron (PP_FX y PP_ATAQUE_FX), la memoria de JS (performance.memory, solo Chrome) y
+// js/comun/dibujo/medidor-partes.js), los efectos que había y los que salieron (PP_FX y PP_ATAQUE_FX), la memoria de JS (performance.memory, solo Chrome) y
 // lo que cuenta el navegador de sus fotogramas largos (PerformanceObserver de 'long-animation-frame': scripts, quién los lanzó y render; Chrome
 // 123 o más; si no lo hay, el tirón va sin esa parte). Al acabar el paso, js/dev/banco-lentos.js elige y deja cortos los tirones más largos.
 // Solo lee: no cambia nada del juego. El medidor se enciende mientras mide y se deja como estaba.

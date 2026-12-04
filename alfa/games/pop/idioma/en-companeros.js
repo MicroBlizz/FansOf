@@ -169,7 +169,7 @@ IDIOMA.add({
   "De día: en los niveles normales de ese mundo.": "By day: in that world's normal levels.",
   "De noche: en los niveles difíciles de ese mundo.": "By night: in that world's hard levels.",
   "A veces sale en una burbuja arcoíris. ¡Tócala antes que las demás y gánale un duelo!": "Sometimes it shows up in a rainbow bubble. Tap it before the others and beat it in a duel!",
-  // el duelo por un compañero escondido (tarea #329, js/comun/coleccion/escondidos-juego.js y js/modos/duelo/escondidos-duelo.js)
+  // el duelo por un compañero escondido (tarea #329, js/comun/coleccion/escondidos-juego.js y js/comun/coleccion/escondidos-duelo.js)
   "¡La burbuja arcoíris se ha escapado!": "The rainbow bubble got away!",
   "¡Hay un amigo en la burbuja arcoíris! Tócala antes que las demás.": "There's a buddy in the rainbow bubble! Tap it before the others.",
   "Hay más compañeros escondidos en burbujas arcoíris.": "More buddies are hiding in rainbow bubbles.",

@@ -2,7 +2,7 @@
 // · ppAmigosRetar(codigo, nombre): desde la hoja de un amigo. Abre una sala (ppPvpAbreSala), le avisa por el servidor (PP_AMIGOS_SRV.retar) y espera
 //   con el código y COMPARTIR ENLACE por si el aviso no le llega. Si el aviso falla, la sala sigue abierta y se dice por qué.
 // · ppAmigosRetos(lista): los retos que trae el latido (una sola vez cada uno). En la portada o el camino sin ventana abierta sale «¡X te reta!»
-//   con ACEPTAR (entra en su sala) y AHORA NO; si no, esperan en la cola (js/comun/amigos/amigos-reto-cola.js, 5 minutos) y salen al volver. Uno a la vez.
+//   con ACEPTAR (entra en su sala) y AHORA NO; si no, esperan en la cola (js/modos/duelo/amigos-reto-cola.js, 5 minutos) y salen al volver. Uno a la vez.
 // · ppAmigosConocido(s): al empezar un duelo contra gente, apunta a los de la sala como sugeridos (amigos_conocido, con el id numérico de la sala).
 'use strict';
 const PP_AMR = { cola: PP_AMIGOS_RETO_COLA.vacia(), mira: null, conocida: null };

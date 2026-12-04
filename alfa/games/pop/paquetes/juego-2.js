@@ -938,10 +938,11 @@ const PP_YOSHI = (() => {
     ...caminos.flatMap(w => ['suelo', 'adorno-1', 'adorno-2', 'adorno-3', 'nivel', 'vs'].map(s => 'cm-' + w + '-' + s))]);
   let pedido = false;
   const ruta = src => (typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(src) : src);   // con su huella o su ?v= (ADR 276); en los tests, sin core, tal cual
-  const carga = k => ppCargaUna(k, ruta('img-liso/' + k + '.png'), () => new Image());
-  // LA REGIÓN 2 (tarea 152; arte elegido por Pepins el 03-12-2026): fondo, camino y cositas que flotan de los mundos 11 a 20. No van en
-  // la lista de carga (solo la alfa tiene esos mundos, js/comun/mundos/regiones/r02-valle-arcoiris.js): cada mundo los pide la primera vez
-  // que se pinta su fondo o su camino
+  const carga = k => (typeof PP_IMG !== 'undefined' && PP_IMG[k] ? Promise.resolve(true) : ppCargaUna(k, ruta('img-liso/' + k + '.png'), () => new Image()));   // lo que ya llegó no se pide otra vez
+  // LA REGIÓN 2 (tarea 152; arte elegido por Pepins el 03-12-2026): fondo, camino y cositas que flotan de los mundos 11 a 20. Solo la alfa
+  // tiene esos mundos (js/comun/mundos/regiones/r02-valle-arcoiris.js); donde están, la carga en tandas los pide con su mundo, con su jefe
+  // (piezasDe en js/comun/partida/carga-dibujos.js; Pepins, 04-12-2026: nunca el dibujo de repuesto). Aquí queda la red: el primer pintado
+  // pide lo que aún no haya llegado
   const nuevos = Object.freeze(['prado', 'molinos', 'lago', 'huerto', 'girasoles', 'colmena', 'puente', 'mirador', 'lavanda', 'cascada']);   // mundos 11 a 20
   const flotas = Object.freeze({
     prado: ['mariposa', 'mariquita', 'conejito', 'oruga', 'caracol'], molinos: ['harina', 'espiga', 'ratoncito', 'pan', 'molinillo'],

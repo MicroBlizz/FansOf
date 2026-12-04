@@ -2,7 +2,7 @@
 // Fans of Pop · JEFES DISFRAZADOS DE CADA MUNDO (tarea 152, nodo A10; diseño en docs/pop/tarea-152/region-2-diseno.md): desde la región 2, cada mundo
 // tiene su jefe (un villano de Microblizz o de Phony disfrazado del mundo) en vez del CEO de siempre. Aquí está la lista y cómo se consulta;
 // los datos de cada región van en su archivo (js/comun/mundos/regiones/r02-jefes.js). Un jefe es un rival más: ppSlimeDe lo encuentra aquí
-// (js/comun/coleccion/coleccion-juego.js), su dibujo es img-liso/sl-<id>.png y lo pide el mundo al pintarse (PP_YOSHI.pide, js/comun/dibujo/yoshi-nuevo.js).
+// (js/comun/coleccion/coleccion-juego.js), su dibujo es img-liso/sl-<id>.png y baja con los dibujos de su mundo (js/comun/partida/carga-dibujos.js).
 // Cada jefe: { id, nombre, mundo (el nombre de su fondo sin «fondo-»), color y color2 (el dibujo de repuesto), frase y titulo (su panel del VS) }.
 'use strict';
 const PP_JEFES = (() => {
@@ -1210,7 +1210,8 @@ function ppBandejaParaTablero(estilo, idPuesta) {
 // (un nivel de otro mundo, el álbum, el perfil, la Feria…) puede abrirse o tiene que esperar. Lógica pura: sin pantalla, sin guardado,
 // sin reloj ni red; recibe el mundo y las listas (js/comun/partida/carga-dibujos.js las junta y pide los dibujos).
 // `c` (el contexto): { fondos: fondo de cada mundo, por su índice · flotantes: los comunes · flotaMundo: { fondo: [flotantes del mundo] } ·
-// estilos: { índice de mundo: estilo de sus burbujas (bm-<estilo>-*) } · animales: sl-* de los Animales del álbum · perfil: arte del perfil }.
+// estilos: { índice de mundo: estilo de sus burbujas (bm-<estilo>-*) } · animales: sl-* de los Animales del álbum · perfil: arte del perfil ·
+// propias: los dibujos propios de los mundos de la región 2 (propiasDe) }.
 'use strict';
 const PP_CARGA_REPARTO = (() => {
   const MUNDO = 'mundo:';
@@ -1239,12 +1240,23 @@ const PP_CARGA_REPARTO = (() => {
   function gruposDe(k, c) {
     const i = c.fondos.indexOf(k);
     if (i >= 0) return [grupoMundo(i), 'fondos'];
+    if (c.propias && c.propias[k]) return c.propias[k].map(grupoMundo);   // de la región 2: su camino, sus cositas y su jefe (propiasDe)
     if (k.startsWith('bm-')) return mundosDeEstilo(k, c).map(grupoMundo);
     if (k.startsWith('f-') && !c.flotantes.includes(k)) return mundosDeFlotante(k, c).map(grupoMundo);
     if (c.animales.includes(k)) return ['animales'];
     if (k.startsWith('fe-')) return ['feria'];
     if (c.perfil.includes(k) && !k.startsWith('sl-')) return ['perfil'];
     return ['comun'];
+  }
+  // los dibujos propios de cada mundo que no van en la lista de siempre (los de la región 2: camino, cositas que flotan y jefe), como
+  // { dibujo: [mundos] }. `piezas(fondo)` da los de un fondo ([] si no tiene); lo que ya está en `base` (la lista de siempre) o es un fondo
+  // se queda con su grupo de siempre. Así entran con su mundo y nunca se ve el dibujo de repuesto (Pepins, 04-12-2026)
+  function propiasDe(fondos, piezas, base) {
+    const ya = new Set([...base, ...fondos]), propias = {};
+    fondos.forEach((f, i) => {
+      for (const k of dedupe(piezas(f))) if (!ya.has(k)) (propias[k] = propias[k] || []).push(i);
+    });
+    return propias;
   }
   // van siempre en la primera lo común y lo que sale sin que nadie lo pida y no se puede esperar: los Animales del álbum (equipo, pase, buzón),
   // el arte del perfil (duelos, enlaces) y la Feria (su bienvenida llega sola al camino); nunca se enseña un dibujo de repuesto (tarea 130).
@@ -1266,7 +1278,7 @@ const PP_CARGA_REPARTO = (() => {
     if (claves.every(tiene)) return 'lista';
     return claves.some(k => !tiene(k) && falladas.has(k)) ? 'falla' : 'espera';
   }
-  return Object.freeze({ grupoMundo, mundoDeRun, mundosPrimera, gruposDe, reparte, clavesDe, estado });
+  return Object.freeze({ grupoMundo, mundoDeRun, mundosPrimera, gruposDe, propiasDe, reparte, clavesDe, estado });
 })();
 
 ;
@@ -1290,9 +1302,22 @@ const PP_CARGA = (() => {
     if (ctx) return ctx;
     const estilos = {};
     for (const i of Object.keys(PP_ESTILO_MUNDO)) if (PP_ESTILO_MUNDO[i].burbuja) estilos[i] = PP_ESTILO_MUNDO[i].burbuja;
-    ctx = { fondos: PP_MUNDOS.map(M => M.fondo), flotantes: PP_FLOTANTES, flotaMundo: PP_FLOTA_MUNDO, estilos, animales: PP_ANIMALES_CON_DIBUJO.map(k => 'sl-' + k), perfil: PP_IMG_PERFIL };
+    const fondos = PP_MUNDOS.map(M => M.fondo);
+    ctx = { fondos, flotantes: PP_FLOTANTES, flotaMundo: PP_FLOTA_MUNDO, estilos, animales: PP_ANIMALES_CON_DIBUJO.map(k => 'sl-' + k), perfil: PP_IMG_PERFIL,
+      propias: R.propiasDe(fondos, piezasDe, PP_LISTA_IMG) };
     return ctx;
   }
+  // los dibujos de un mundo de la región 2 por su fondo: su fondo y su camino, sus cositas que flotan (js/comun/dibujo/yoshi-nuevo.js) y su
+  // jefe (js/comun/mundos/regiones/jefes.js); [] para los demás. Sin PP_YOSHI (los tests de la carga sola), ninguno
+  function piezasDe(fondo) {
+    if (typeof PP_YOSHI === 'undefined') return [];
+    const w = String(fondo).replace('fondo-', ''), jefe = PP_JEFES.delFondo(fondo);
+    if (!PP_YOSHI.nuevos.includes(w)) return [];
+    return [...PP_YOSHI.piezasDe(w), ...PP_YOSHI.flotasDe(fondo), ...(jefe ? ['sl-' + jefe.id] : [])];
+  }
+  // la lista entera que se reparte: la de siempre (PP_LISTA_IMG) más los fondos y los dibujos propios de los mundos de la región 2 que haya
+  let entera = null;
+  const listaEntera = () => entera || (entera = [...new Set([...PP_LISTA_IMG, ...contexto().fondos.flatMap(piezasDe)])]);
   const anota = faltan => { faltan.forEach(k => falladas.add(k)); return faltan; };
 
   // pide la primera tanda ya y, al acabar, la segunda. Devuelve la promesa de la primera (los que no llegaron; vacía si todo fue bien).
@@ -1300,7 +1325,7 @@ const PP_CARGA = (() => {
   function arranca(nueva = () => new Image(), mundo = null) {
     if (primera) return primera;
     const m = mundo === null ? R.mundoDeRun(SAVE.run, ppMundoDe, PP_TOTAL_NIVELES) : mundo;
-    const tandas = R.reparte(PP_LISTA_IMG, contexto(), m);
+    const tandas = R.reparte(listaEntera(), contexto(), m);
     primera = ppCargaImagenes(nueva, tandas.primera).then(anota);
     todas = primera.then(f1 => ppCargaImagenes(nueva, tandas.segunda).then(anota).then(f2 => [...f1, ...f2]));
     return primera;
@@ -1330,7 +1355,7 @@ const PP_CARGA = (() => {
   const quitaAviso = () => { if (!pend.size && !fallo) aviso().hidden = true; };
 
   /* ---------- los puntos de entrada ---------- */
-  const claves = grupos => R.clavesDe(PP_LISTA_IMG, contexto(), grupos);
+  const claves = grupos => R.clavesDe(listaEntera(), contexto(), grupos);
   const estado = grupos => R.estado(claves(grupos), ppTieneImg, falladas);
   // al llegar la segunda tanda: si están, se sigue con lo que se iba a abrir, salvo que el jugador ya esté en otra pantalla (o haya cancelado
   // con «atrás»); si no están, el fallo

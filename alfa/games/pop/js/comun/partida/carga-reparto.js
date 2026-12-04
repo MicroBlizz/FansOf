@@ -3,7 +3,8 @@
 // (un nivel de otro mundo, el álbum, el perfil, la Feria…) puede abrirse o tiene que esperar. Lógica pura: sin pantalla, sin guardado,
 // sin reloj ni red; recibe el mundo y las listas (js/comun/partida/carga-dibujos.js las junta y pide los dibujos).
 // `c` (el contexto): { fondos: fondo de cada mundo, por su índice · flotantes: los comunes · flotaMundo: { fondo: [flotantes del mundo] } ·
-// estilos: { índice de mundo: estilo de sus burbujas (bm-<estilo>-*) } · animales: sl-* de los Animales del álbum · perfil: arte del perfil }.
+// estilos: { índice de mundo: estilo de sus burbujas (bm-<estilo>-*) } · animales: sl-* de los Animales del álbum · perfil: arte del perfil ·
+// propias: los dibujos propios de los mundos de la región 2 (propiasDe) }.
 'use strict';
 const PP_CARGA_REPARTO = (() => {
   const MUNDO = 'mundo:';
@@ -32,12 +33,23 @@ const PP_CARGA_REPARTO = (() => {
   function gruposDe(k, c) {
     const i = c.fondos.indexOf(k);
     if (i >= 0) return [grupoMundo(i), 'fondos'];
+    if (c.propias && c.propias[k]) return c.propias[k].map(grupoMundo);   // de la región 2: su camino, sus cositas y su jefe (propiasDe)
     if (k.startsWith('bm-')) return mundosDeEstilo(k, c).map(grupoMundo);
     if (k.startsWith('f-') && !c.flotantes.includes(k)) return mundosDeFlotante(k, c).map(grupoMundo);
     if (c.animales.includes(k)) return ['animales'];
     if (k.startsWith('fe-')) return ['feria'];
     if (c.perfil.includes(k) && !k.startsWith('sl-')) return ['perfil'];
     return ['comun'];
+  }
+  // los dibujos propios de cada mundo que no van en la lista de siempre (los de la región 2: camino, cositas que flotan y jefe), como
+  // { dibujo: [mundos] }. `piezas(fondo)` da los de un fondo ([] si no tiene); lo que ya está en `base` (la lista de siempre) o es un fondo
+  // se queda con su grupo de siempre. Así entran con su mundo y nunca se ve el dibujo de repuesto (Pepins, 04-12-2026)
+  function propiasDe(fondos, piezas, base) {
+    const ya = new Set([...base, ...fondos]), propias = {};
+    fondos.forEach((f, i) => {
+      for (const k of dedupe(piezas(f))) if (!ya.has(k)) (propias[k] = propias[k] || []).push(i);
+    });
+    return propias;
   }
   // van siempre en la primera lo común y lo que sale sin que nadie lo pida y no se puede esperar: los Animales del álbum (equipo, pase, buzón),
   // el arte del perfil (duelos, enlaces) y la Feria (su bienvenida llega sola al camino); nunca se enseña un dibujo de repuesto (tarea 130).
@@ -59,5 +71,5 @@ const PP_CARGA_REPARTO = (() => {
     if (claves.every(tiene)) return 'lista';
     return claves.some(k => !tiene(k) && falladas.has(k)) ? 'falla' : 'espera';
   }
-  return Object.freeze({ grupoMundo, mundoDeRun, mundosPrimera, gruposDe, reparte, clavesDe, estado });
+  return Object.freeze({ grupoMundo, mundoDeRun, mundosPrimera, gruposDe, propiasDe, reparte, clavesDe, estado });
 })();

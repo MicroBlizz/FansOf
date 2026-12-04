@@ -1,0 +1,18 @@
+/* Fans Of · /gestion · INICIO (tarea 551, ADR 291): el saludo, los títulos de cada bloque y las tarjetas con número que llevan a su pestaña */
+#pan-inicio { display: grid; gap: 8px; }
+.in-hola { margin: 4px 2px 0; font: 800 24px/1.2 "Baloo 2", system-ui, sans-serif; }
+.in-sec { margin: 10px 2px 0; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); }
+.in-lista { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+.in-tarjeta { --k: #0e7490; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; padding: 12px 14px; text-align: left; font: inherit; color: var(--texto);
+  background: var(--panel); border: 1px solid color-mix(in srgb, var(--linea) 55%, transparent); border-left: 6px solid var(--k); border-radius: 14px; box-shadow: 0 1px 3px rgba(16, 32, 43, .07); cursor: pointer; }
+.in-n { min-width: 44px; text-align: center; font: 800 30px/1 "Baloo 2", system-ui, sans-serif; color: var(--k); font-variant-numeric: tabular-nums; }
+.in-txt { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.in-txt b { font-size: 15px; }
+.in-txt small { color: var(--suave); font-size: 13px; overflow-wrap: anywhere; }
+.in-flecha { font-size: 24px; color: var(--suave); }
+.in-revision { --k: #dc2626; } .in-sql { --k: #d97706; } .in-betas { --k: #2563eb; } .in-reportes { --k: #0d9488; } .in-comentarios { --k: #16a34a; }
+/* el botón de Ajustes de la cabecera (Ajustes ya no está en la barra de abajo) */
+#ir-ajustes { display: inline-grid; place-items: center; width: 44px; min-height: 44px; padding: 0; }
+#ir-ajustes svg { width: 22px; height: 22px; }
+#ir-ajustes.activa { background: #fb923c; border-color: #fb923c; color: #10202b; }
+.menu [data-g=inicio], #vista-panel[data-g=inicio] { --c: #14b8a6; --g: #14b8a6; }

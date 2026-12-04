@@ -44,8 +44,22 @@
 #vista-panel:not([data-g=tablero]) > div:not(#pan-cola) select {
   min-height: 44px; border: 1.5px solid var(--linea); border-radius: 12px; background: var(--panel); padding-inline: 12px; }
 /* Botones: el normal lleva el color de su grupo; el principal y el de peligro conservan los suyos */
-#vista-panel:not([data-g=tablero]) > div:not(#pan-cola) button:not(.fuerte):not(.peligro):not(.ficha):not(.plat):not(.enlace) {
+#vista-panel:not([data-g=tablero]) > div:not(#pan-cola) button:not(.fuerte):not(.peligro):not(.ficha):not(.plat):not(.enlace):not(.in-tarjeta):not(.rp-captura):not(.rp-tablero) {
   min-height: 44px; border: 2px solid var(--g, var(--acento)); border-radius: 12px; font-weight: 700; }
 #vista-panel:not([data-g=tablero]) > div:not(#pan-cola) button.fuerte, #vista-panel:not([data-g=tablero]) > div:not(#pan-cola) button.peligro {
   min-height: 44px; border-radius: 12px; border-width: 2px; font-weight: 700; padding-inline: 16px; }
 #vista-panel:not([data-g=tablero]) .ficha { border-radius: 14px; }
+
+/* Reportes de prueba (reportes-prueba.js): la captura pequeña al lado del texto (se amplía al tocarla), el juego en la pestaña de todos y los datos técnicos plegados */
+.rp-cuerpo { display: flex; gap: 12px; align-items: flex-start; }
+.rp-texto { flex: 1; min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
+#vista-panel button.rp-captura { flex: none; width: 76px; min-height: 104px; padding: 0; border: 1px solid var(--linea); border-radius: 10px; overflow: hidden;
+  background: linear-gradient(var(--bg), var(--panel)); color: var(--suave); font-size: 11px; font-weight: 600; }
+.rp-captura img { display: block; width: 100%; height: auto; }
+#vista-panel button.rp-captura.grande { width: 100%; }
+.rp-cuerpo:has(.rp-captura.grande) { flex-direction: column; }
+.rp-juego { font-weight: 800; padding: 1px 9px; border-radius: 999px; background: color-mix(in srgb, var(--g, var(--acento)) 25%, var(--panel)); }
+.rp-tecnico > summary { font-size: 13px; }
+#vista-panel button.rp-tablero { border-color: #0284c7; background: #0284c7; color: #fff; }
+#vista-panel .rp-comentario { width: 100%; min-height: 44px; border: 1.5px solid var(--linea); border-radius: 12px; padding: 8px 12px; font: inherit; color: var(--texto); background: var(--panel); }
+#vista-panel button.rp-tablero { min-height: 44px; border-radius: 12px; font-weight: 700; border-width: 2px; }

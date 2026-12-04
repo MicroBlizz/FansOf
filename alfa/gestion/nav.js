@@ -1,5 +1,5 @@
-// Fans Of · /gestion: la NAVEGACIÓN (tarea #162, ADR 161). Una barra con cinco botones (abajo y fija en el móvil, arriba en el ordenador): Tablero, Juegos,
-// Producción, Jugadores y Ajustes. Cada uno tiene sus pestañas debajo (Tablero: Tablero y Flujo; Producción: Cola, SQL y Recursos; Jugadores: Cuentas, Comentarios, Roles, Métricas y Rendimiento;
+// Fans Of · /gestion: la NAVEGACIÓN (tarea #162, ADR 161 y 291). Una barra con cinco botones (abajo y fija en el móvil, arriba en el ordenador): Inicio, Tablero,
+// Juegos, Producción y Jugadores; Ajustes tiene su botón en la cabecera (#ir-ajustes). Se entra por Inicio (inicio/principal.js). Cada uno tiene sus pestañas debajo (Tablero: Tablero y Flujo; Producción: Cola, SQL y Recursos; Jugadores: Cuentas, Comentarios, Roles, Métricas y Rendimiento;
 // Ajustes: Flags, Config y lo que no diga su grupo). «Juegos» enseña la lista de todos los juegos de la biblioteca con buscador (catalogo.js); al elegir uno
 // salen sus pestañas y «Todos los juegos» para volver.
 // Cada archivo de sección se apunta con GESTION_NAV.seccion({ id, pan, etiqueta, orden, juego?, grupo?, cargar?, filtra?, enlace? }) (filtra(juego): la deja filtrada por
@@ -19,17 +19,20 @@ const GESTION_NAV = (() => {
   // Los juegos de antes de la tarea #162 (los que tenían botón): los usan los tests de las secciones; la lista de verdad es el catálogo
   const JUEGOS = [['rumble', 'Rumble'], ['td', 'TD'], ['survivors', 'Survivors'], ['decks', 'Decks'], ['tacticas', 'Tácticas'], ['nova', 'Nova'], ['crush', 'Crush'], ['ratkov', 'Ratkov'], ['rouflage', 'Rouflage'], ['taxi', 'Taxi'], ['paperwork', 'Paperwork']];
   const ICONO = {
+    inicio: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
     tablero: '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/>',
     juegos: '<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r=".8"/><circle cx="18" cy="13.5" r=".8"/>',
     jugadores: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 3-5.5 6-5.5s6 2 6 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5c3 0 5 1.8 5 4.5"/>',
     produccion: '<path d="M3 20h18M5 20V9l5 3V9l5 3V5h4v15"/>',
     ajustes: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   };
-  const GRUPOS = [['tablero', 'Tablero'], ['juegos', 'Juegos'], ['produccion', 'Producción'], ['jugadores', 'Jugadores'], ['ajustes', 'Ajustes']];
+  const GRUPOS = [['inicio', 'Inicio'], ['tablero', 'Tablero'], ['juegos', 'Juegos'], ['produccion', 'Producción'], ['jugadores', 'Jugadores'], ['ajustes', 'Ajustes']];
   const GRUPO_DE = { tablero: 'tablero', flujo: 'tablero', cola: 'produccion', sql: 'produccion', recursos: 'produccion', cuentas: 'jugadores', metricas: 'jugadores', votos: 'jugadores', roles: 'jugadores', rend: 'jugadores' };
+  // Ajustes no va en la barra de abajo: tiene su botón en la cabecera (tarea 551, ADR 291)
+  const EN_BARRA = GRUPOS.filter(([g]) => g !== 'ajustes');
   const S = [], el = id => document.getElementById(id);
   const recuerda = {};   // la pestaña abierta en cada grupo o juego
-  let grupo = 'tablero', juego = null, catalogo = [], abiertas = {}, marcas = {}, secciones = {}, avisoMarcas = '', filtroJuegos = '', textoJuegos = '';
+  let grupo = 'inicio', juego = null, catalogo = [], abiertas = {}, marcas = {}, secciones = {}, avisoMarcas = '', filtroJuegos = '', textoJuegos = '';
   let mostrada = null, historial = null, pedidoCatalogo = 0, marcador = null, pedidoMarcas = 0;   // la pestaña que se ve, el adaptador del historial, la última petición del catálogo, quien da las marcas y su última petición
   const seccion = s => { S.push(s); };
   const grupoDe = s => s.grupo || GRUPO_DE[s.id] || 'ajustes';
@@ -46,7 +49,8 @@ const GESTION_NAV = (() => {
     el('pan-juegos').innerHTML = GESTION_CATALOGO.html(catalogo, opcionesJuegos(), esc);
   }
   function pinta() {
-    el('menu').innerHTML = GRUPOS.map(boton).join('');
+    el('menu').innerHTML = EN_BARRA.map(boton).join('');
+    const aj = el('ir-ajustes'); if (aj) { aj.classList.toggle('activa', grupo === 'ajustes'); }
     el('vista-panel').dataset.g = grupo;   // el color del grupo (gestion.css)
     S.forEach(s => { el(s.pan).hidden = true; });
     el('pan-juegos').hidden = !(grupo === 'juegos' && !juego);
@@ -111,7 +115,7 @@ const GESTION_NAV = (() => {
   function sal() {
     hist().sinAnotar(cierraCapas);
     Object.keys(recuerda).forEach(k => { delete recuerda[k]; });
-    grupo = 'tablero'; juego = null; pinta();
+    grupo = 'inicio'; juego = null; pinta();
     hist().corrige(sitio());
   }
   function etiqueta(id, texto, j) {
@@ -158,6 +162,7 @@ const GESTION_NAV = (() => {
   function abreEnlace(p) {
     if (p.juego) ve(p.juego, p.seccion && buscar(p.seccion, p.juego) ? p.seccion : undefined);
     else if (p.seccion && buscar(p.seccion)) ve('global', p.seccion);
+    else if (!p.grupo && p.valores('tarea').length && buscar('tablero')) ve('global', 'tablero');   // los enlaces de antes de Inicio (?tarea=N, sin sección) eran del Tablero
     else { if (GRUPOS.some(([g]) => g === p.grupo)) grupo = p.grupo; pinta(); }
   }
   // El botón «Enlace» de arriba: comparte la dirección de donde se está (la hoja del móvil o, si no hay, el portapapeles)
@@ -179,6 +184,8 @@ const GESTION_NAV = (() => {
     };
     conectaJuegos();
     conectaEnlace();
+    const aj = el('ir-ajustes');
+    if (aj) { aj.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${ICONO.ajustes}</svg>`; aj.onclick = () => { grupo = 'ajustes'; juego = null; pinta(); anota(); }; }
     $('estilo-nav').textContent = GESTION_CATALOGO.ESTILO;
     el('salir').addEventListener('click', sal);
     // al abrir la sesión, la lista de Juegos (si se ve) pide otra vez sus cifras: las pedidas antes de entrar fallan sin sesión

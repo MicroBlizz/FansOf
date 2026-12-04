@@ -6,7 +6,7 @@
 (() => {
   const PAN = 'pan-flujo';
   let turno = 0;   // cada carga tiene su número: una respuesta de una carga vieja no pisa lo de la nueva
-  const estado = { tareas: null, ahora: null, clave: '', nombres: {}, dias: null, diasError: '' };   // dias: lo de cada persona (gestion_flujo_personas, tarea 554)
+  const estado = { tareas: null, ahora: null, clave: '', nombres: {}, dias: null, diasError: '', periodo: 'semana' };   // dias: lo de cada persona (gestion_flujo_personas, tarea 554); periodo: cómo se ven (tarea 564)
   const enlace = id => TABLERO.enlaceTarea(location, id);
   const nombreDe = clave => (clave === FLUJO.SIN_JUEGO ? 'Sin juego' : estado.nombres[clave] || GESTION_NAV.nombreDe(clave));
   // Los nombres de los juegos salen de la biblioteca (GESTION_CATALOGO, como la pestaña «Juegos»); si no se puede leer, los de nav.js o el id
@@ -26,7 +26,7 @@
   // La tarjeta «Lo que hizo cada uno»: su resumen, null mientras carga o { error } si no se pudo leer (el resto del Flujo no depende de ella)
   function personas() {
     if (estado.diasError) return { error: estado.diasError };
-    return estado.dias ? FLUJO.personas.resumen(estado.dias, estado.ahora, estado.clave) : null;
+    return estado.dias ? FLUJO.personas.resumen(estado.dias, estado.ahora, estado.clave, estado.periodo) : null;
   }
   // Pide lo de cada persona aparte: si tarda o falla, el resto del Flujo ya está pintado
   async function cargaPersonas(mio) {
@@ -63,7 +63,11 @@
   const elige = clave => { estado.clave = clave; repinta(); };
   function conecta() {
     const cont = $(PAN);
-    cont.addEventListener('click', ev => { if (ev.target.closest('[data-fl-todos]')) elige(''); });
+    cont.addEventListener('click', ev => {
+      if (ev.target.closest('[data-fl-todos]')) elige('');
+      const p = ev.target.closest('[data-fl-periodo]');
+      if (p) { estado.periodo = FLUJO.personas.periodoDe(p.dataset.flPeriodo); repinta(); }   // solo vuelve a calcular: los datos ya están
+    });
     cont.addEventListener('change', ev => { const s = ev.target.closest('[data-fl-juego]'); if (s) elige(s.value); });
     let espera = null;   // al girar el móvil o cambiar el ancho, las barras se rehacen con su ancho nuevo
     window.addEventListener('resize', () => {

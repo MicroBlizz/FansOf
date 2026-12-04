@@ -6,8 +6,8 @@
 FLUJO.vista = (() => {
   const COLOR_COLUMNA = { idea: '--fl-idea', refinando: '--fl-rosa', pendiente: '--fl-suave', en_curso: '--fl-curso', en_revision: '--fl-rev', hecho: '--fl-hecho' };
   const COLOR_NIVEL = { verde: '--fl-hecho', naranja: '--fl-rev', rojo: '--fl-rojo' };
-  const COLOR_PERSONA = { yoshi: '--fl-curso', arkioner: '--fl-hecho', pepins: '--fl-rosa', alguien: '--fl-idea' };
-  const OTROS = ['--fl-rev', '--fl-curso', '--fl-rosa', '--fl-hecho'];
+  const COLOR_PERSONA = { yoshi: '--fl-curso', arkioner: '--fl-rojo', pepins: '--fl-hecho', alguien: '--fl-idea' };
+  const OTROS = ['--fl-rev', '--fl-curso', '--fl-rosa'];   // sin el verde ni el rojo, que son de Pepins y Arkioner
   const SERIES = [['curso', '--fl-curso', 'empezadas'], ['rev', '--fl-rev', 'a revisión'], ['hecho', '--fl-hecho', 'dadas por buenas']];
   const SEMAFORO = '<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect x="12" y="2" width="20" height="40" rx="10" fill="var(--fl-fg)"/><circle cx="22" cy="12" r="6" fill="var(--fl-idea-f)"/><circle cx="22" cy="22" r="6" fill="var(--fl-rev)"/><circle cx="22" cy="32" r="6" fill="var(--fl-idea-f)"/></svg>';
   const ICONOS = {
@@ -101,8 +101,8 @@ FLUJO.vista = (() => {
   // Toda la pestaña. `r` = FLUJO.resumen(...), `juegos` = FLUJO.juegos(...), `clave` el juego elegido ('' = todos)
   // `personas` = FLUJO.personas.resumen(...) para la tarjeta «Lo que hizo cada uno» (null mientras carga; adaptadores/vista-personas.js)
   function html({ r, juegos, clave, cuando, esc, enlace, personas = null }) {
-    return `<div class="fl-pagina">${cabecera(juegos, clave, cuando, esc)}<div class="fl-aviso" role="status">${SEMAFORO}<span>${esc(r.aviso)}</span></div>${cifras(r)}`
-      + `<div class="fl-fila">${dona(r.columnas, r.total, esc)}${semanas(r)}</div>${listas(r, esc, enlace)}${FLUJO.vistaPersonas.html(personas, esc)}</div>`;
+    return `<div class="fl-pagina">${cabecera(juegos, clave, cuando, esc)}${FLUJO.vistaPersonas.html(personas, esc)}`
+      + `<div class="fl-aviso" role="status">${SEMAFORO}<span>${esc(r.aviso)}</span></div>${cifras(r)}<div class="fl-fila">${dona(r.columnas, r.total, esc)}${semanas(r)}</div>${listas(r, esc, enlace)}</div>`;   // «Lo que hizo cada uno», lo primero (Pepins)
   }
   // Pinta en `cont` y rehace las barras con el ancho que tienen de verdad
   function pinta(cont, datos) {

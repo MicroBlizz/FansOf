@@ -69,6 +69,10 @@
 #pan-flujo .fl-espera small { color: var(--fl-suave); font-size: 13px; }
 #pan-flujo svg text { font-family: var(--fl-letra); }
 /* «Lo que hizo cada uno» (tarea 554): un recuadro por persona y, en el móvil, uno debajo del otro */
+#pan-flujo .fl-personas-cab { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+#pan-flujo .fl-periodo { display: flex; flex-wrap: wrap; gap: 6px; }
+#pan-flujo .fl-periodo button { padding: 0 14px; }
+#pan-flujo .fl-periodo button[aria-pressed="true"] { background: var(--fl-curso); border-color: var(--fl-curso); }
 #pan-flujo .fl-gente { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
 #pan-flujo .fl-persona { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: 18px; border: 2px solid var(--fl-linea); min-width: 0; }
 #pan-flujo .fl-persona .fl-cara { width: 48px; height: 48px; font-size: 22px; flex: none; }
@@ -77,6 +81,8 @@
 #pan-flujo .fl-persona span { display: block; font-size: 13px; color: var(--fl-suave); font-weight: 600; }
 @media (max-width: 560px) {
   #pan-flujo { margin-inline: -16px; border-radius: 0; }
+  #pan-flujo .fl-periodo { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; }
+  #pan-flujo .fl-periodo button { padding: 0 4px; }
   #pan-flujo .fl-pagina { padding: 20px 16px 28px; }
   #pan-flujo h1 { font-size: 30px; }
   #pan-flujo .fl-tarjeta { padding: 16px; }

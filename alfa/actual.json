@@ -1,8 +1,8 @@
 {
- "build": 1722,
- "hash": "d88c3fd",
- "fecha": "2026-12-04T22:29:31Z",
- "mensaje": "Pop: el bucle pasa la pantalla y el mundo a la canción del mundo (sin ciclo nuevo entre archivos; tarea 429)",
+ "build": 1723,
+ "hash": "81bd967",
+ "fecha": "2026-12-04T22:50:01Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-pz5sm6",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

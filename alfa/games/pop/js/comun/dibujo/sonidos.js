@@ -79,8 +79,7 @@ Object.assign(SFX, {
   ppSalto: () => { ppSilbato(440, 1318, 0.18, 0, 0.12); ppCampana(2093, 0.17, 0.08, 0.3); },
   // premio gordo: tres campanitas brillantes
   ppPremio: () => ppArpegio(8, 3, 0.06, 0.1, 2),
-  // combo: un arpegio que empieza más agudo cuanto más largo es el combo
-  ppCombo: (n = 2) => ppArpegio(Math.min(6, n - 1), 3, 0.045, 0.08),
+  // el combo (ppCombo) suena según el dibujo del letrero: js/comun/combos/combo-sonido.js (tarea 428)
   ppPista: () => { ppCampana(1568, 0, 0.07, 0.25); ppCampana(2093, 0.08, 0.07, 0.3); },
   ppCura: () => ppArpegio(3, 3, 0.06, 0.08),
   ppNodo: () => ppSilbato(784, 1318, 0.08, 0, 0.1),

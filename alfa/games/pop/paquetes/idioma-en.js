@@ -1468,6 +1468,9 @@ IDIOMA.add({
 // Fans Of · Inglés de las notas de novedades de pop (las carga la portada al abrir su ficha o Todas las novedades, ADR de la tarea 490).
 'use strict';
 IDIOMA.add({
+  // 0.6.17
+  "<b>MEJORAS POR DENTRO</b>: Pop tiene su código mejor ordenado por dentro para que siga yendo fino.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: Pop's code is now better organised inside so it keeps running smoothly.",
+  "Microblizz ha ordenado los cajones de Pop y Phony ha encontrado tres burbujas perdidas.": "Microblizz tidied up Pop's drawers and Phony found three lost bubbles.",
   // 0.6.16
   "<b>LA TORRE DEL CEO</b>: Lola te cuenta la historia de Microblizz con un capítulo al abrir cada mundo y un final al vencer al CEO.": "<b>THE CEO'S TOWER</b>: Lola tells you the story of Microblizz, with a chapter when you open each world and an ending when you beat the CEO.",
   "<b>COMPAÑEROS CON ATAQUE PROPIO</b>: cada compañero ataca a su manera, con su estela y su golpe.": "<b>COMPANIONS WITH THEIR OWN ATTACK</b>: every companion attacks in their own way, with their own trail and hit.",

@@ -476,6 +476,7 @@ function ppAdnPinta(c) {
 // y en la ventana NOVEDADES. Al publicar un cambio que se note, añade arriba una entrada con su versión (y su inglés en idioma/en-novedades.js).
 'use strict';
 const NEWS = [
+  { v: '0.6.17', real: ["<b>MEJORAS POR DENTRO</b>: Pop tiene su código mejor ordenado por dentro para que siga yendo fino."], joke: ["Microblizz ha ordenado los cajones de Pop y Phony ha encontrado tres burbujas perdidas."] },
   { v: '0.6.16', real: ["<b>LA TORRE DEL CEO</b>: Lola te cuenta la historia de Microblizz con un capítulo al abrir cada mundo y un final al vencer al CEO.", "<b>COMPAÑEROS CON ATAQUE PROPIO</b>: cada compañero ataca a su manera, con su estela y su golpe.", "<b>PERFIL DE LOS AMIGOS</b>: en la hoja de un amigo, el botón PERFIL enseña sus estrellas, sus días seguidos, sus mundos y sus compañeros."], joke: ["Lola ha empezado a contar la historia y Phony ya ha preguntado tres veces si sale él."] },
   { v: '0.6.15', real: ["<b>MEJORAS POR DENTRO</b>: los juegos se bajan más rápido al actualizar: solo se descargan los archivos que han cambiado."], joke: ["Microblizz ha puesto una etiqueta a cada archivo y Phony ha intentado descargarse a sí mismo."] },
   { v: '0.6.14', real: ["<b>MEJORAS POR DENTRO</b>: el panel de herramientas de desarrollo se ordena en pestañas de colores."], joke: ["Microblizz ha ordenado el cajón de herramientas y Phony ha encontrado el calcetín que le faltaba."] },

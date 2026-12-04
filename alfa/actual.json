@@ -1,8 +1,8 @@
 {
- "build": 1693,
- "hash": "3cd3abb",
- "fecha": "2026-12-04T02:29:39Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-duqik1",
+ "build": 1694,
+ "hash": "3386ee2",
+ "fecha": "2026-12-04T07:49:00Z",
+ "mensaje": "Pop 0.6.17: nota de versión por el reparto de su código en carpetas",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",
@@ -24,7 +24,7 @@
   "paperwork": "0.11.14",
   "pets": "0.2.27",
   "pinball": "0.2.17",
-  "pop": "0.6.16",
+  "pop": "0.6.17",
   "rally": "0.1.12",
   "ratkov": "0.2.57",
   "rouflage": "0.2.93",

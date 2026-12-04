@@ -1,8 +1,8 @@
 {
- "build": 1720,
- "hash": "08817a0",
- "fecha": "2026-12-04T20:07:36Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-9wpxqy",
+ "build": 1721,
+ "hash": "756ad25",
+ "fecha": "2026-12-04T20:56:25Z",
+ "mensaje": "gestion tablero: el selector de estado sale con el color de su columna (tarea 585)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

@@ -1,8 +1,8 @@
 {
- "build": 1704,
- "hash": "95e00a4",
- "fecha": "2026-12-04T13:10:29Z",
- "mensaje": "Gestión: Semaforín da el consejo de cada pestaña al entrar (tarea 540)",
+ "build": 1705,
+ "hash": "01a027d",
+ "fecha": "2026-12-04T13:54:48Z",
+ "mensaje": "Gestión: base común del rediseño, todo menos el Tablero (tarea 551, ADR 291)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

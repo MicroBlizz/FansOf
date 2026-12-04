@@ -1,0 +1,51 @@
+/* Fans Of · /GESTION · la BASE COMÚN del rediseño (tarea 551 del tablero, ADR 291): cabecera en una línea, el pie reducido a la etiqueta de build,
+   pestañas en píldora y cajas, filtros y botones con un mismo estilo en todas las secciones. Se carga la última y solo retoca aspecto.
+   NO toca el Tablero ni el Flujo (lo de dentro de #vista-panel[data-g=tablero]) ni el semáforo de Yoshi (.sm-caja, .sm-pas, la Cola entera):
+   por eso casi todo cuelga de RESTO, el panel cuando no enseña el grupo Tablero. */
+
+/* Cabecera: el título con la letra de Fans Of y «Conectado como…» en una sola línea, recortada si no cabe */
+.barra { flex-wrap: nowrap; gap: 8px 12px; }
+.barra > div:first-child { min-width: 0; flex: 1 1 auto; }
+.barra h1 { font: 800 24px/1.15 "Baloo 2", system-ui, sans-serif; letter-spacing: 0; }
+.barra .sub { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.barra-botones { flex: none; }
+.barra-botones button { border-radius: 12px; border-width: 1.5px; font-weight: 600; }
+@media (max-width: 700px) { .pagina { padding-block: 12px 24px; gap: 10px; } }
+
+/* Pie: dentro del panel sobran las redes y la banda oscura; queda la línea del build, pequeña, para saber qué versión se ve */
+#pie-redes { display: none; }
+#pie-fansof, #pie-fansof.pie-creado { background: none; box-shadow: none; clip-path: none; margin: 0; padding: 4px 16px 20px; color: var(--suave); font: 500 11px/1.4 system-ui, sans-serif; }
+@media (max-width: 700px) {
+  #vista-panel { padding-bottom: 12px; }
+  #pie-fansof, #pie-fansof.pie-creado { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }   /* el menú fijo de abajo no lo tapa */
+}
+
+/* Pestañas en píldora, algo más estrechas para que quepan más; en el móvil se deslizan sin barra a la vista */
+#tabs { gap: 6px; }
+#tabs button { border-radius: 999px; min-height: 40px; padding-inline: 13px; }
+#tabs .nav-volver { border-color: var(--g, var(--acento)); }
+#tabs .nav-volver::before { content: "\2190\00a0"; }
+.nav-juego { font: 800 18px/1.2 "Baloo 2", system-ui, sans-serif; }
+@media (max-width: 700px) { #tabs { scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; } #tabs::-webkit-scrollbar { display: none; } }
+
+/* Cajas y tarjetas: esquinas redondas y sombra suave en vez de borde marcado */
+#vista-panel:not([data-g=tablero]) .caja:not(.sm-caja), #vista-panel:not([data-g=tablero]) .cuenta, #vista-panel:not([data-g=tablero]) .vacio {
+  border-radius: 14px; border-color: color-mix(in srgb, var(--linea) 55%, transparent); box-shadow: 0 1px 3px rgba(16, 32, 43, .07); }
+#vista-panel:not([data-g=tablero]) .cuenta.marcada { border-color: var(--clara); }
+/* La ayuda («Qué es esto») ya no es una caja más: una línea discreta que se abre al tocarla */
+#vista-panel:not([data-g=tablero]) details.ayuda:not([open]) { background: none; border-color: transparent; box-shadow: none; padding: 0 2px; }
+#vista-panel:not([data-g=tablero]) details.ayuda:not([open]) > summary { color: var(--suave); font-weight: 600; font-size: 13px; min-height: 28px; }
+
+/* Campos y desplegables: mismo alto y borde neutro (el color queda para lo que se pulsa). La Cola, con su semáforo, se queda como está */
+#vista-panel:not([data-g=tablero]) > div:not(#pan-cola) input[type=text],
+#vista-panel:not([data-g=tablero]) > div:not(#pan-cola) input[type=search],
+#vista-panel:not([data-g=tablero]) > div:not(#pan-cola) input[type=number],
+#vista-panel:not([data-g=tablero]) > div:not(#pan-cola) input[type=date],
+#vista-panel:not([data-g=tablero]) > div:not(#pan-cola) select {
+  min-height: 44px; border: 1.5px solid var(--linea); border-radius: 12px; background: var(--panel); padding-inline: 12px; }
+/* Botones: el normal lleva el color de su grupo; el principal y el de peligro conservan los suyos */
+#vista-panel:not([data-g=tablero]) > div:not(#pan-cola) button:not(.fuerte):not(.peligro):not(.ficha):not(.plat):not(.enlace) {
+  min-height: 44px; border: 2px solid var(--g, var(--acento)); border-radius: 12px; font-weight: 700; }
+#vista-panel:not([data-g=tablero]) > div:not(#pan-cola) button.fuerte, #vista-panel:not([data-g=tablero]) > div:not(#pan-cola) button.peligro {
+  min-height: 44px; border-radius: 12px; border-width: 2px; font-weight: 700; padding-inline: 16px; }
+#vista-panel:not([data-g=tablero]) .ficha { border-radius: 14px; }

@@ -2262,10 +2262,10 @@ const PP_PERFIL_CAT = Object.freeze({
     { id: 'pasteleria', img: 'fondo-pasteleria' }, { id: 'heladeria', img: 'fondo-heladeria' }, { id: 'playa', img: 'fondo-playa' },
     { id: 'feria', img: 'fondo-feria' }, { id: 'nubes', img: 'fondo-nubes' }, { id: 'bosque', img: 'fondo-bosque' },
     { id: 'mar', img: 'fondo-mar' }, { id: 'sakura', img: 'fondo-sakura' }, { id: 'espacio', img: 'fondo-espacio' },
-    // las postales del pasaporte (Pepins, 04-12-2026): la del Valle es el fondo de la Cascada Arcoíris; la de Dulce Hogar, la cueva en píxeles
-    // que Yoshi hizo y no se usó (img-liso/postal-cueva.png; sale en la primera tanda, solo en la alfa), PROVISIONAL hasta que Yoshi la rehaga
+    // las postales del pasaporte (Pepins, 04-12-2026): la del Valle es el fondo de la Cascada Arcoíris; la de Dulce Hogar, la casita de
+    // tarta que pintó Yoshi para ella (tarea 562; img-liso/postal-dulce-hogar.png, sale en la primera tanda, solo en la alfa)
     ...(PP_PERFIL_PASAPORTE ? [
-      { id: 'postal-dulce-hogar', nombre: 'Postal de Dulce Hogar', img: 'postal-cueva', logro: 'pasaporte-r1', pasaporte: 1 },
+      { id: 'postal-dulce-hogar', nombre: 'Postal de Dulce Hogar', img: 'postal-dulce-hogar', logro: 'pasaporte-r1', pasaporte: 1 },
       { id: 'postal-valle', nombre: 'Postal del Valle Arcoíris', img: 'fondo-cascada', logro: 'pasaporte-r2', pasaporte: 2 },
     ] : []),
   ],

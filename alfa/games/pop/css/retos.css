@@ -37,5 +37,5 @@
 @keyframes pp-estampa { 0% { transform: scale(2.4) rotate(-20deg); opacity: 0; } 70% { transform: scale(0.92) rotate(var(--r)); opacity: 1; } 100% { transform: scale(1) rotate(var(--r)); } }
 @media (prefers-reduced-motion: reduce) { .pp-sello.pp-estampa { animation: none; } }
 .pp-pasa-premio { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 16px; background: #fff3c4; color: #4a2b2f; font-size: 18px; font-weight: 700; text-align: left; }
-.pp-pasa-premio img { width: 84px; height: 84px; border-radius: 12px; object-fit: cover; flex: none; }
+.pp-pasa-premio img { width: 84px; height: 84px; border-radius: 12px; object-fit: cover; object-position: 50% 62%; flex: none; }   /* el mismo encuadre que el fondo del perfil (ppPfFondo) */
 .pp-pasa-premio.pp-hecho { background: #e9fbf3; color: #1a8a63; }

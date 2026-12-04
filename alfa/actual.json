@@ -1,8 +1,8 @@
 {
- "build": 1719,
- "hash": "d69d1b9",
- "fecha": "2026-12-04T19:43:50Z",
- "mensaje": "Pop: el test de la carga de la región 2 espera a la segunda tanda de verdad, sin reloj (tarea 579)",
+ "build": 1720,
+ "hash": "08817a0",
+ "fecha": "2026-12-04T20:07:36Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-9wpxqy",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

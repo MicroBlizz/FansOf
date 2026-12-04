@@ -12,9 +12,9 @@ const ppTengo = k => (SAVE.ayudas && SAVE.ayudas[k]) || 0;
 function ppDaAyuda(k, n) { SAVE.ayudas = SAVE.ayudas || {}; SAVE.ayudas[k] = ppTengo(k) + n; ppGuarda(); }
 // gastar una: la tuya si tienes; si no, se compra con perlas; sin perlas, abre la tienda (y vuelve a donde estabas)
 function ppGastaAyuda(k, vuelta = null) {
-  if (ppTengo(k) > 0) { SAVE.ayudas[k]--; ppGuarda(); return true; }
+  if (ppTengo(k) > 0) { SAVE.ayudas[k]--; ppGuarda(); ppRetosAyuda(); return true; }   // ppRetosAyuda: el reto «sin usar ayudas» (js/comun/retos/retos-juego.js)
   const precio = PP_CFG.ayudas[k].perlas;
-  if (ppPerlas(-precio, 'ayuda')) return true;
+  if (ppPerlas(-precio, 'ayuda')) { ppRetosAyuda(); return true; }
   ppFaltanPerlas(precio, () => { ppCierra(); if (vuelta) vuelta(); ppBarraAyudas(); }, vuelta);   // «Te faltan N perlas» con el pack que llega (js/comun/tienda/tienda-venta.js, tarea #185); luego se vuelve a tocar la ayuda
   return false;
 }

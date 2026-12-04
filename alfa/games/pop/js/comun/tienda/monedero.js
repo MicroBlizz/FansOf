@@ -28,6 +28,7 @@ function ppDaInfinitas(min) { SAVE.infinitas = Math.max(Date.now(), SAVE.infinit
 function ppPierdeVida(guardaRacha = false) {
   if (!guardaRacha) SAVE.racha = PP_PRESION.bajaRacha(SAVE.racha);   // perder un corazón baja la racha un escalón (js/comun/partida/presion.js, tarea #186)
   if (ppInfinitas()) { ppGuarda(); return; }
+  ppRetosPierde();   // corta la racha de los retos «sin perder corazón» (js/comun/retos/retos-juego.js); con infinitos no se pierde ninguno
   const lleno = ppVidas() >= PP_CFG.vida;
   SAVE.vidas = Math.max(0, SAVE.vidas - 1);
   if (lleno) SAVE.vidaT = Date.now();   // el reloj de la recarga empieza al perder el primero

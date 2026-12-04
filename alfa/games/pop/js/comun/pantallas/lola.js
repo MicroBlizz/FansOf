@@ -38,6 +38,10 @@ const PP_TUTO = {
   mania_duras: [{ t: 'Las de nata del jefe aguantan un pop.' }],
   mania_rebrote: [{ t: 'Ojo: tras tu turno brota una burbuja.' }],
   mania_alreves: [{ t: '¡Al revés! Hoy gana quien haga la última.' }],
+  // los retos del mundo y el pasaporte (tarea 152, A12; Pepins, 04-12-2026: «que Lola explique todo fácil siempre»; js/comun/retos/retos-vista.js)
+  retosMapa: [{ t: '¡Mira arriba! Cada mundo tiene 3 retos.' }],
+  retos: [{ t: 'Cada reto da monedas. ¡Con los 3, un sello!', encima: true }],
+  pasaporte: [{ t: 'Un sello por mundo. ¡Con los 10, un premio!', encima: true }],
   memoria: [{ t: 'Mira en qué orden se hunden y repítelo.' }],
   memoriaDificil: [{ t: 'En difícil no se hunden. ¡Escucha la melodía y repítela!' }],   // tarea 423: solo se oye, a propósito
   w2n1: [{ t: 'Las de nata necesitan dos golpes.' }],

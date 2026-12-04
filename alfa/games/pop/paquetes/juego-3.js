@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-3.js (construir, ADR 276): 65 archivos; la tabla de líneas va en games/pop/paquetes/juego-3.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-3.js (construir, ADR 276): 68 archivos; la tabla de líneas va en games/pop/paquetes/juego-3.js.lineas.json
 // Fans of Pop · JEFES DISFRAZADOS DE CADA MUNDO (tarea 152, nodo A10; diseño en docs/pop/tarea-152/region-2-diseno.md): desde la región 2, cada mundo
 // tiene su jefe (un villano de Microblizz o de Phony disfrazado del mundo) en vez del CEO de siempre. Aquí está la lista y cómo se consulta;
 // los datos de cada región van en su archivo (js/comun/mundos/regiones/r02-jefes.js). Un jefe es un rival más: ppSlimeDe lo encuentra aquí
@@ -1493,6 +1493,7 @@ function ppDaInfinitas(min) { SAVE.infinitas = Math.max(Date.now(), SAVE.infinit
 function ppPierdeVida(guardaRacha = false) {
   if (!guardaRacha) SAVE.racha = PP_PRESION.bajaRacha(SAVE.racha);   // perder un corazón baja la racha un escalón (js/comun/partida/presion.js, tarea #186)
   if (ppInfinitas()) { ppGuarda(); return; }
+  ppRetosPierde();   // corta la racha de los retos «sin perder corazón» (js/comun/retos/retos-juego.js); con infinitos no se pierde ninguno
   const lleno = ppVidas() >= PP_CFG.vida;
   SAVE.vidas = Math.max(0, SAVE.vidas - 1);
   if (lleno) SAVE.vidaT = Date.now();   // el reloj de la recarga empieza al perder el primero
@@ -2197,9 +2198,9 @@ const ppTengo = k => (SAVE.ayudas && SAVE.ayudas[k]) || 0;
 function ppDaAyuda(k, n) { SAVE.ayudas = SAVE.ayudas || {}; SAVE.ayudas[k] = ppTengo(k) + n; ppGuarda(); }
 // gastar una: la tuya si tienes; si no, se compra con perlas; sin perlas, abre la tienda (y vuelve a donde estabas)
 function ppGastaAyuda(k, vuelta = null) {
-  if (ppTengo(k) > 0) { SAVE.ayudas[k]--; ppGuarda(); return true; }
+  if (ppTengo(k) > 0) { SAVE.ayudas[k]--; ppGuarda(); ppRetosAyuda(); return true; }   // ppRetosAyuda: el reto «sin usar ayudas» (js/comun/retos/retos-juego.js)
   const precio = PP_CFG.ayudas[k].perlas;
-  if (ppPerlas(-precio, 'ayuda')) return true;
+  if (ppPerlas(-precio, 'ayuda')) { ppRetosAyuda(); return true; }
   ppFaltanPerlas(precio, () => { ppCierra(); if (vuelta) vuelta(); ppBarraAyudas(); }, vuelta);   // «Te faltan N perlas» con el pack que llega (js/comun/tienda/tienda-venta.js, tarea #185); luego se vuelve a tocar la ayuda
   return false;
 }
@@ -3024,7 +3025,7 @@ const PP_COMBO = (() => {
 
   // lo que cuenta un paso de combo para misiones y logros: un combo «cuenta» al llegar a x3
   function cuenta(n, lo) {
-    if (n === 3) { LOGROS.evento('combos', 1); ppPaseMision('combo3'); }
+    if (n === 3) { LOGROS.evento('combos', 1); ppPaseMision('combo3'); ppRetosCombo3(); }
     if (n === 4) ppPaseMision('combo4');
     LOGROS.maximo('comboMax', n);
     if (lo) LOGROS.maximo('comboMaxP', n);
@@ -3179,6 +3180,7 @@ function ppAlLlegarAlCamino() {
   if (ppMiraBienvenida()) return;
   if (ppMiraPackMundo2()) return;   // el segundo pack, al llegar al mundo 2 (js/comun/tienda/ofertas.js, tarea #187)
   if (ppPrimerosVe('feria') && ppFeriaAlLlegar()) return;   // premios de la feria entregados solos o su bienvenida (js/comun/feria/feria-pantalla.js)
+  if (ppRetosAlLlegar()) return;   // un sello nuevo se estampa en el pasaporte (js/comun/retos/retos-vista.js)
   if (ppModoNuevoAlLlegar()) return;   // Lola avisa del Difícil o la Pesadilla recién abiertos (js/comun/camino/modo-nuevo.js, tarea #350)
   if (ficha && PP_FICHA.abreSiguiente()) return;
   if (!ppRegaloCogido() && !PP_PASE_VISTO.regalo && ppPrimerosVe('regalo')) { PP_PASE_VISTO.regalo = true; ppVentanaRegalo(); }
@@ -3520,6 +3522,226 @@ function ppPaseLinea(T) {
   if (!T.pase.n && T.pase.tope) return `<div class="pp-gana-tk">${ppIcono('i-pase', 26, '#ffd64a')} ${tr('Pase: tope de hoy alcanzado. ¡Mañana más!')}</div>`;
   const sube = T.pase.sube > 0 ? ` · <b>${tr('¡Escalón {e}!', { e: T.pase.escalon })}</b>` : '';
   return `<div class="pp-gana-tk">${ppIcono('i-pase', 26, '#ffd64a')} ${tr('+{n} para el Pase de Pop', { n: T.pase.n })}${sube}</div>`;
+}
+
+;
+// Fans of Pop · LOS RETOS DEL MUNDO (dominio puro; tarea #152, nodo A12; boceto aprobado por Pepins el 04-12-2026). Cada mundo trae 3 retos
+// (js/comun/retos/retos-datos.js); al cumplir los 3, su sello va al pasaporte. Aquí solo se cuenta: sin SAVE, reloj, azar ni DOM.
+// Un reto es { tipo, n, ... } y su avance { v, act, ls }: `v` lo logrado (cuenta o récord), `act` la racha que va, `ls` los niveles ya contados.
+// Los sucesos (los manda js/comun/retos/retos-juego.js): toque { pops, grietas } (los tipos especiales de lo reventado y lo resquebrajado),
+// combo3, pierde (un corazón perdido) y gana { dif, l, jefe, estrellas, sobra, ayudas, intento, tipos }.
+'use strict';
+const PP_RETOS_R = (() => {
+  const f = Object.freeze;
+  const cuenta = (p, k = 1) => f({ ...p, v: p.v + k });
+  const nivelNuevo = (p, l) => (p.ls.includes(l) ? p : f({ ...p, v: p.v + 1, ls: f([...p.ls, l]) }));
+  const marca = p => f({ ...p, v: 1 });
+  const deTipo = (lista, esp) => lista.filter(t => esp.includes(t)).length;
+  const normal = e => e.dif === 0;
+  // lo que hace cada tipo de reto con cada suceso; si no le toca, devuelve el avance tal cual
+  const TIPOS = f({
+    estrellas: (p, e) => (e.k === 'gana' && normal(e) && !e.jefe && e.estrellas === 3 ? nivelNuevo(p, e.l) : p),
+    seguidos: (p, e, r) => {
+      if (e.k === 'pierde') return f({ ...p, act: 0 });
+      if (e.k !== 'gana') return p;
+      const act = p.act + 1;
+      return f({ ...p, act, v: Math.min(r.n, Math.max(p.v, act)) });
+    },
+    sobra: (p, e, r) => (e.k === 'gana' && !e.jefe && e.sobra >= r.sobra ? marca(p) : p),
+    sinAyudas: (p, e) => (e.k === 'gana' && !e.jefe && !e.ayudas ? cuenta(p) : p),
+    combos: (p, e) => (e.k === 'combo3' ? cuenta(p) : p),
+    pop: (p, e, r) => (e.k === 'toque' ? cuenta(p, deTipo(e.pops, r.esp)) : p),
+    nata: (p, e) => (e.k === 'toque' ? cuenta(p, e.grietas.length) : p),
+    distintos: (p, e, r) => (e.k === 'gana' && e.tipos.length >= r.n ? f({ ...p, v: r.n }) : p),
+    dificiles: (p, e) => (e.k === 'gana' && e.dif === 1 ? nivelNuevo(p, e.l) : p),
+    pesadilla: (p, e) => (e.k === 'gana' && e.dif === 2 ? nivelNuevo(p, e.l) : p),
+    difNivel: (p, e, r) => (e.k === 'gana' && e.dif === 1 && e.l === r.l ? marca(p) : p),
+    jefe3: (p, e) => (e.k === 'gana' && normal(e) && e.jefe && e.estrellas === 3 ? marca(p) : p),
+    jefePrimera: (p, e) => (e.k === 'gana' && normal(e) && e.jefe && e.intento === 1 ? marca(p) : p),
+  });
+  const TIPOS_SI_NO = f(['sobra', 'difNivel', 'jefe3', 'jefePrimera']);
+  // cuánto pide un reto: los de sí o no, 1
+  const meta = r => (TIPOS_SI_NO.includes(r.tipo) ? 1 : r.n);
+  const vacio = () => f({ v: 0, act: 0, ls: f([]) });
+  const hecho = (r, p) => !!p && p.v >= meta(r);
+  // ¿el reto existe y está bien escrito? (los datos se comprueban con esto en los tests)
+  const valido = r => !!r && typeof TIPOS[r.tipo] === 'function' && (TIPOS_SI_NO.includes(r.tipo) || (Number.isInteger(r.n) && r.n > 0));
+  // un suceso sobre los 3 retos de un mundo: el avance nuevo y los índices de los que se acaban de cumplir
+  function aplica(retos, avance, e) {
+    const nuevo = [], cumplidos = [];
+    retos.forEach((r, k) => {
+      const antes = avance[k] || vacio();
+      const p = hecho(r, antes) ? antes : TIPOS[r.tipo](antes, e, r);
+      if (!hecho(r, antes) && hecho(r, p)) cumplidos.push(k);
+      nuevo.push(p);
+    });
+    return f({ avance: f(nuevo), cumplidos: f(cumplidos) });
+  }
+  // el sello: los 3 retos cumplidos
+  const sello = (retos, avance) => retos.length > 0 && retos.every((r, k) => hecho(r, avance[k]));
+  // cuánto lleva un reto, para la barra: { v, meta } con v sin pasarse de la meta
+  const barra = (r, p) => f({ v: Math.min(meta(r), p ? p.v : 0), meta: meta(r) });
+  // los sellos de una región (sus mundos, por índice) y si está completa
+  const pasaporte = (mundos, sellos) => f({ llevas: mundos.filter(m => sellos[m]).length, total: mundos.length, completo: mundos.length > 0 && mundos.every(m => sellos[m]) });
+  return f({ TIPOS: f(Object.keys(TIPOS)), aplica, hecho, meta, sello, barra, valido, vacio, pasaporte });
+})();
+if (typeof module !== 'undefined') module.exports = PP_RETOS_R;
+
+;
+// Fans of Pop · LOS 3 RETOS DE CADA MUNDO Y SU SELLO (solo datos; tarea #152, nodo A12; boceto aprobado por Pepins el 04-12-2026:
+// https://claude.ai/artifact/Pe5eo8fskEw6dm1b3evomZ). En cada mundo, uno fácil del camino normal, uno del truco o la burbuja de ese mundo y
+// uno duro (difícil, pesadilla o el jefe). Los tipos y lo que cuentan, en js/comun/retos/retos-reglas.js. `txt` va con {n} y pasa por tr().
+// Sello: el dibujo de su mundo que Yoshi ya hizo (una cosita que flota en la región 1, un adorno del camino en la 2) y el color de su aro.
+// Premio del pasaporte (los 10 sellos de una región): un marco y un fondo del perfil que no se venden (js/comun/coleccion/perfil-catalogo.js).
+'use strict';
+const PP_RETOS_DATOS = (() => {
+  const f = Object.freeze;
+  const r = (tipo, n, txt, mas) => f({ tipo, n, txt, ...mas });
+  const est = n => r('estrellas', n, '3 estrellas en {n} niveles');
+  const seg = n => r('seguidos', n, '{n} niveles seguidos sin perder corazón');
+  const sobra = n => r('sobra', 1, 'Pasa un nivel con {n} toques de sobra', { sobra: n, cifra: n });
+  const sinA = n => r('sinAyudas', n, '{n} niveles sin usar ayudas');
+  const combos = n => r('combos', n, 'Haz {n} combos x3');
+  const pop = (n, esp, txt) => r('pop', n, txt, { esp: f(esp) });
+  const dif = n => r('dificiles', n, 'Gana {n} niveles difíciles del mundo');
+  const pes = n => r('pesadilla', n, 'Completa {n} niveles de pesadilla');
+  const difN = l => r('difNivel', 1, 'Gana el difícil del nivel {n}', { l, cifra: l });
+  const jefe3 = () => r('jefe3', 1, 'Gana al jefe con 3 estrellas');
+  const jefe1 = txt => r('jefePrimera', 1, txt || 'Gana al jefe a la primera');
+  // los tipos de burbuja especial (PP_ESP, js/comun/mundos/niveles.js): 1 hielo, 2 concha, 3 cohete, 4 burbujeante, 5 pétalo, 6 a 11 aspas
+  const ASPAS = [6, 7, 8, 9, 10, 11];
+  const MUNDOS = f([
+    // región 1, Dulce Hogar
+    { sello: 'f-mariposa', color: '#f2a41f', retos: [est(5), combos(2), dif(2)] },
+    { sello: 'f-cupcake', color: '#ef6f9a', retos: [seg(4), r('nata', 20, 'Quita la nata a {n} burbujas'), jefe3()] },
+    { sello: 'f-helado', color: '#45a9f0', retos: [sobra(2), pop(15, [1], 'Haz pop en {n} burbujas de hielo'), difN(10)] },
+    { sello: 'f-estrellamar', color: '#ff9f45', retos: [sinA(4), pop(15, [2], 'Haz pop en {n} conchas'), pes(2)] },
+    { sello: 'f-algodon', color: '#e2394f', retos: [est(8), r('nata', 30, 'Da {n} golpes a burbujas con nata o cereza'), jefe1()] },
+    { sello: 'f-unicornio', color: '#2fa7c9', retos: [seg(5), r('nata', 40, 'Da {n} golpes a burbujas con nata o cereza'), pes(3)] },
+    { sello: 'f-seta', color: '#3fb57a', retos: [sobra(2), pop(10, [3], 'Haz pop en {n} cohetes'), difN(15)] },
+    { sello: 'f-tortuga', color: '#1f86c9', retos: [sinA(5), pop(10, [4], 'Haz pop en {n} burbujeantes'), jefe3()] },
+    { sello: 'f-farolillo', color: '#ef4f7b', retos: [est(10), pop(10, [5], 'Haz pop en {n} pétalos'), pes(4)] },
+    { sello: 'f-planeta', color: '#5a6fd6', retos: [seg(6), r('distintos', 3, 'Usa {n} especiales distintos en un mismo nivel'), jefe1('Gana al CEO a la primera')] },
+    // región 2, Valle Arcoíris
+    { sello: 'cm-prado-adorno-1', color: '#f2a41f', retos: [est(8), pop(12, [6], 'Haz pop en {n} aspas'), dif(3)] },
+    { sello: 'cm-molinos-adorno-1', color: '#e0533f', retos: [seg(5), pop(10, [6], 'Rompe {n} aspas dobles'), jefe3()] },
+    { sello: 'cm-lago-adorno-1', color: '#3fb57a', retos: [sobra(2), pop(8, [7], 'Descongela {n} aspas de hielo'), pes(3)] },
+    { sello: 'cm-huerto-adorno-1', color: '#e2394f', retos: [sinA(4), pop(10, [8], 'Haz pop en {n} aspas grandes'), difN(10)] },
+    { sello: 'cm-girasoles-adorno-1', color: '#f0a400', retos: [est(10), pop(8, [9], 'Haz pop en {n} aspas largas'), jefe1()] },
+    { sello: 'cm-colmena-adorno-1', color: '#d88a00', retos: [combos(3), pop(8, [10, 11], 'Haz pop en {n} camaleonas'), pes(4)] },
+    { sello: 'cm-puente-adorno-1', color: '#b07a4a', retos: [sobra(3), pop(15, [4], 'Haz pop en {n} burbujeantes'), difN(15)] },
+    { sello: 'cm-mirador-adorno-1', color: '#ef6f9a', retos: [sinA(5), pop(10, [3, 5], 'Lanza {n} cohetes o pétalos'), jefe3()] },
+    { sello: 'cm-lavanda-adorno-1', color: '#8a5cd6', retos: [est(12), r('distintos', 4, 'Usa {n} especiales distintos en un mismo nivel'), pes(5)] },
+    { sello: 'cm-cascada-adorno-1', color: '#2fa7c9', retos: [seg(6), pop(20, ASPAS, 'Haz pop en {n} aspas de cualquier tipo'), jefe1('Gana al jefazo sin perder un asalto')] },
+  ]);
+  // el premio de cada región completa: el id del logro (lo que mira el perfil) y lo que da
+  const PREMIOS = f({
+    1: f({ logro: 'pasaporte-r1', marco: 'dulce-hogar', fondo: 'postal-dulce-hogar' }),
+    2: f({ logro: 'pasaporte-r2', marco: 'valle', fondo: 'postal-valle' }),
+  });
+  // los premios de cada reto y del sello (página de dinero y premios, elegida por Pepins el 25-11-2026)
+  const PAGA = f({ reto: f({ monedas: 30, pase: 5 }), sello: f({ monedas: 60, repetido: 1 }) });
+  return f({ MUNDOS, PREMIOS, PAGA });
+})();
+
+;
+// Fans of Pop · LOS RETOS DEL MUNDO EN EL JUEGO (aplicación; tarea #152, nodo A12). Recoge los sucesos de la partida (toques, combos x3,
+// corazones perdidos, victorias y ayudas), los pasa a las reglas (js/comun/retos/retos-reglas.js) con los 3 retos de su mundo
+// (js/comun/retos/retos-datos.js), paga lo cumplido y, al cumplir los 3, pone el sello en el pasaporte. Lo guardado:
+// SAVE.retos = { p: { mundo: [avance de cada reto] }, sellos: { mundo: true }, nuevo: mundo del último sello aún sin enseñar o null }.
+// Solo en la alfa y en desarrollo, como las regiones, hasta que Pepins diga que se abre a todos. La vista, en js/comun/retos/retos-vista.js.
+'use strict';
+const ppRetosActivo = () => typeof NUCLEO !== 'undefined' && !!(NUCLEO.alfa || NUCLEO.desarrollo);
+function ppRetosSave() {
+  if (!SAVE.retos || typeof SAVE.retos !== 'object') SAVE.retos = { p: {}, sellos: {}, nuevo: null };
+  return SAVE.retos;
+}
+// los datos del mundo m (índice de PP_MUNDOS) o null si no tiene retos
+const ppRetosDe = m => (PP_MUNDOS[m] && PP_RETOS_DATOS.MUNDOS[m]) || null;
+const ppRetosAvance = m => ppRetosSave().p[m] || [];
+// el texto de un reto, ya traducido
+const ppRetoTexto = r => tr(r.txt, { n: r.cifra || r.n });
+// un suceso para el mundo m: cuenta, paga lo cumplido y mira el sello. `guarda` = false cuando quien llama guarda al final (varios mundos)
+function ppRetosSuceso(m, e, guarda = true) {
+  const D = ppRetosDe(m);
+  if (!ppRetosActivo() || !D) return;
+  const S = ppRetosSave(), r = PP_RETOS_R.aplica(D.retos, ppRetosAvance(m), e);
+  S.p[m] = r.avance;
+  r.cumplidos.forEach(() => ppRetoPaga());
+  if (!S.sellos[m] && PP_RETOS_R.sello(D.retos, r.avance)) ppRetosSello(m);
+  if (guarda) ppGuarda();
+}
+// los puntos del pase van aparte del tope diario, como las misiones (página de premios del 25-11-2026)
+function ppRetoPaga() {
+  const P = PP_RETOS_DATOS.PAGA.reto;
+  SAVE.monedas += P.monedas; ppPaseSuma(P.pase);
+  ppRetosAviso(tr('¡Reto cumplido!') + ' · ' + tr('+{m} monedas', { m: P.monedas }), 'i-estrella');   // corto: el aviso va en una línea (el reto se ve en su ventana)
+}
+// el sello: monedas, un repetido de la página del álbum de su región (nunca uno nuevo) y queda para enseñarlo al volver al camino
+function ppRetosSello(m) {
+  const S = ppRetosSave(), P = PP_RETOS_DATOS.PAGA.sello, ids = ppRetosRepetibles(ppNumeroDeRegion(m));
+  S.sellos[m] = true; S.nuevo = m;
+  SAVE.monedas += P.monedas;
+  if (ids.length) ppViaGana(ids[Math.floor(Math.random() * ids.length)]);
+  else SAVE.monedas += PP_RETOS_DATOS.PAGA.reto.monedas;   // sin ninguno de esa página aún: unas monedas en su lugar
+  ppRetosAviso(tr('¡Sello del mundo {n}!', { n: m + 1 }) + ' · ' + tr('+{m} monedas', { m: P.monedas }), PP_RETOS_DATOS.MUNDOS[m].sello);
+}
+// los compañeros que ya tienes de la página del álbum de la región (la 1, «Los de siempre»; la 2, «Valle Arcoíris»)
+function ppRetosRepetibles(region) {
+  const pag = region === 1 ? 'siempre' : 'valle', tiene = ppCole().tiene;
+  return Object.keys(tiene).filter(id => PP_COMP.INFO[id] && PP_COMP.INFO[id].pag === pag);
+}
+// la ruta de un dibujo de img-liso/ (los sellos no van en la carga de dibujos: se piden al enseñarlos)
+const ppRetosImg = k => new URL('img-liso/' + k + '.png', document.baseURI).href;
+// el aviso flotante de lo cumplido (el mismo de los compañeros, css/companeros.css)
+function ppRetosAviso(texto, img) {
+  let caja = $pp('#pp-via-avisos');
+  if (!caja) { caja = document.createElement('div'); caja.id = 'pp-via-avisos'; $pp('#pp-ui').appendChild(caja); }
+  const el = document.createElement('div');
+  el.className = 'pp-via-aviso pp-via-nuevo';
+  el.innerHTML = `${img.startsWith('i-') ? ppIcono(img, 44) : `<img src="${ppRetosImg(img)}" width="44" height="44" alt="">`}<b>${ppEsc(texto)}</b>`;   // los sellos, con su dibujo de img-liso (no van en la carga)
+  caja.appendChild(el);
+  play('ppPremio');
+  setTimeout(() => el.remove(), 3400);
+}
+/* ---------- los sucesos de la partida ---------- */
+// un toque (ppTrasToque, js/comun/partida/partida.js): los tipos especiales reventados y los golpes a nata o cereza (las burbujas sin tipo
+// especial que se resquebrajan: hielo, conchas y aspas dobles no cuentan); los tipos se apuntan en el nivel
+function ppRetosToque(T, r) {
+  if (!ppRetosActivo() || !T.d || T.d.mundo === undefined) return;
+  const tipo = j => (T.esp && T.esp[j]) || 0, tipos = r.pops.map(tipo).filter(Boolean), grietas = r.grietas.filter(j => !tipo(j));
+  T.retosTipos = T.retosTipos || new Set();
+  tipos.forEach(t => T.retosTipos.add(t));
+  if (r.hecho) T.retosSobra = Math.max(0, T.limite - T.toques) + (T.gratis || 0);   // antes de la fiesta de toques sobrantes, que los gasta
+  if (tipos.length || grietas.length) ppRetosSuceso(T.d.mundo, { k: 'toque', pops: tipos, grietas });
+}
+// una victoria (ppSalaHecha, js/comun/partida/partida.js); T.intento ya está puesto
+function ppRetosAlGanar(T) {
+  const d = T.d;
+  if (!d || d.mundo === undefined) return;
+  ppRetosSuceso(d.mundo, { k: 'gana', dif: d.dif || 0, l: d.l, jefe: !!d.jefe, estrellas: T.estrellas, sobra: T.retosSobra || 0,
+    ayudas: !!T.retosAyuda, intento: T.intento || 1, tipos: [...(T.retosTipos || [])] });
+}
+// un combo x3 (js/comun/combos/combos.js)
+function ppRetosCombo3() { if (PP_P && PP_P.T && PP_P.T.d) ppRetosSuceso(PP_P.T.d.mundo, { k: 'combo3' }); }
+// una ayuda gastada en el nivel que se juega (js/comun/tienda/potenciadores.js)
+function ppRetosAyuda() { if (PP_P && PP_P.T) PP_P.T.retosAyuda = true; }
+// un corazón perdido (js/comun/tienda/monedero.js): corta las rachas de todos los mundos
+function ppRetosPierde() {
+  if (!ppRetosActivo()) return;
+  for (const m of Object.keys(ppRetosSave().p)) ppRetosSuceso(Number(m), { k: 'pierde' }, false);
+  ppGuarda();
+}
+/* ---------- pasaporte ---------- */
+// los mundos (índices) de la región n
+const ppRetosMundosRegion = n => PP_MUNDOS.map((M, m) => m).filter(m => ppRetosDe(m) && ppNumeroDeRegion(m) === n);
+const ppRetosPasaporte = n => PP_RETOS_R.pasaporte(ppRetosMundosRegion(n), ppRetosSave().sellos);
+// los logros del pasaporte para el perfil (js/comun/coleccion/perfil-juego.js): { 'pasaporte-r1': true } con la región entera
+function ppRetosLogros() {
+  const out = {};
+  if (!ppRetosActivo()) return out;
+  for (const n of Object.keys(PP_RETOS_DATOS.PREMIOS)) if (PP_REGIONES[n - 1] && PP_REGIONES[n - 1].mundos.length && ppRetosPasaporte(Number(n)).completo) out[PP_RETOS_DATOS.PREMIOS[n].logro] = true;
+  return out;
 }
 
 ;

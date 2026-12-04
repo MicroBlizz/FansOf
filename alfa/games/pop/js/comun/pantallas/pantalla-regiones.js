@@ -68,6 +68,7 @@ function ppVentanaRegiones(sigue) {
   ppRegPestanas(t); ppRegCabeza(t);
   if (PP_REG.aviso) t.appendChild(ppPfEl('p', 'pp-pf-aviso', ppEsc(PP_REG.aviso)));
   ppRegMundos(t);
+  if (PP_RETOS_DATOS.PREMIOS[PP_REG.vista] && PP_REGIONES[PP_REG.vista - 1].mundos.length) t.appendChild(ppBoton(tr('PASAPORTE'), 'pp-btn', () => ppVentanaPasaporte(PP_REG.vista)));   // el pasaporte de la región (js/comun/retos/retos-vista.js)
   ppBotonVolver(t, ppCierra, { tema: 'mundos' });   // la franja con su toldo, como la Tienda y la Feria (js/comun/pantallas/cabecera-temas.js)
   const on = t.querySelector('.pp-reg-tab.pp-on'); if (on && on.scrollIntoView) on.scrollIntoView({ inline: 'center', block: 'nearest' });   // la pestaña a la vista, aunque sea la 8
 }

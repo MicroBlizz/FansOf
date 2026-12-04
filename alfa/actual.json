@@ -1,8 +1,8 @@
 {
- "build": 1715,
- "hash": "0efa4fd",
- "fecha": "2026-12-04T18:32:31Z",
- "mensaje": "Gestión · Flujo: «Lo que hizo cada uno» la primera, verde Pepins y rojo Arkioner, y por días, semanas, meses o años (tarea 564, SQL 240)",
+ "build": 1716,
+ "hash": "718ef7b",
+ "fecha": "2026-12-04T18:55:33Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-jab6of",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

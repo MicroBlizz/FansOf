@@ -1,0 +1,41 @@
+/* Fans of Pop · LOS RETOS DEL MUNDO Y EL PASAPORTE (tarea #152, nodo A12; js/comun/retos/retos-vista.js). La ventana de los 3 retos con
+   su barra y el hueco del sello, y el pasaporte: un librito crema con un sello por mundo en un aro de su color (boceto aprobado por Pepins el
+   04-12-2026). Ventanas de #pp-ui (540 de ancho); sin lila ni gris en los botones; los toques miden 56 px o más. */
+.pp-retos-ventana { gap: 10px; }
+.pp-reto-mundo { margin: 0; font-size: 22px; font-weight: 800; color: #ef4f7b; text-align: center; }
+.pp-retos { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.pp-reto { box-sizing: border-box; width: 100%; padding: 10px 14px; border-radius: 18px; border: 3px solid #ffd6e2; background: #fff6f9; text-align: left; }
+.pp-reto.pp-hecho { border-color: #9fe5c7; background: #e9fbf3; }
+.pp-reto-txt { font-size: 21px; font-weight: 800; line-height: 1.15; color: #4a2b2f; }
+.pp-reto-barra { height: 14px; margin-top: 8px; border-radius: 14px; background: #ffe1ea; overflow: hidden; }
+.pp-reto-barra i { display: block; height: 100%; border-radius: 14px; background: #ef4f7b; }
+.pp-reto.pp-hecho .pp-reto-barra i { background: #22b487; }
+.pp-reto-pie { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; font-size: 18px; font-weight: 700; color: #8a5d64; }
+.pp-reto-pie span { display: flex; align-items: center; gap: 4px; }
+.pp-reto-hueco { box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 18px; border: 3px dashed #ffb3c8; font-size: 18px; font-weight: 700; color: #8a5d64; text-align: left; }
+.pp-reto-hueco img { width: 72px; height: 72px; object-fit: contain; flex: none; opacity: 0.35; filter: grayscale(1); }
+.pp-reto-hueco.pp-hecho { border: 3px solid #22b487; background: #e9fbf3; color: #1a8a63; }
+.pp-reto-hueco.pp-hecho img { opacity: 1; filter: none; }
+/* el pasaporte */
+.pp-pasaporte { gap: 10px; }
+.pp-pasa-tabs { display: flex; gap: 10px; justify-content: center; }
+#pp-ui .pp-pasa-tab { width: 58px; height: 58px; border-radius: 50%; border: 3px solid #ef4f7b; background: #fff; color: #ef4f7b; font: inherit; font-size: 26px; padding: 0; }
+#pp-ui .pp-pasa-tab.pp-on { background: #ef4f7b; color: #fff; }
+.pp-pasa-libro { box-sizing: border-box; width: 100%; display: flex; flex-direction: column; gap: 10px; padding: 14px 14px 14px 26px; border-radius: 20px; border: 4px solid #e8b78f; background: #fffaf2; box-shadow: inset 12px 0 0 #f6dcc4; }
+.pp-pasa-reg { margin: 0; text-align: center; font-size: 19px; font-weight: 800; color: #b4532a; }
+.pp-pasa-sellos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 6px; }
+.pp-pasa-sellos .pp-sello:nth-child(10) { grid-column: 2; }
+.pp-sello { position: relative; aspect-ratio: 1; display: grid; place-items: center; }
+.pp-sello-aro { position: absolute; inset: 5%; border-radius: 50%; border: 4px dashed #e3c3a6; }
+.pp-sello-n { font-size: 26px; color: #d1a98a; }
+.pp-sello.pp-si { transform: rotate(var(--r)); }
+.pp-sello.pp-si .pp-sello-aro { border: 6px solid var(--c); box-shadow: inset 0 0 0 4px #fffaf2, inset 0 0 0 7px var(--c); background: color-mix(in srgb, var(--c) 14%, #fffaf2); }
+.pp-sello.pp-si img { position: relative; width: 64%; height: 64%; object-fit: contain; }
+.pp-sello.pp-si .pp-sello-n { position: absolute; right: 2px; bottom: -2px; padding: 0 10px; border-radius: 99px; background: var(--c); color: #fff; font-size: 20px; line-height: 1.4; }
+/* el sello recién ganado cae como un tampón */
+.pp-sello.pp-estampa { animation: pp-estampa 0.7s cubic-bezier(.3, 1.6, .5, 1) 0.3s both; }
+@keyframes pp-estampa { 0% { transform: scale(2.4) rotate(-20deg); opacity: 0; } 70% { transform: scale(0.92) rotate(var(--r)); opacity: 1; } 100% { transform: scale(1) rotate(var(--r)); } }
+@media (prefers-reduced-motion: reduce) { .pp-sello.pp-estampa { animation: none; } }
+.pp-pasa-premio { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 16px; background: #fff3c4; color: #4a2b2f; font-size: 18px; font-weight: 700; text-align: left; }
+.pp-pasa-premio img { width: 84px; height: 84px; border-radius: 12px; object-fit: cover; flex: none; }
+.pp-pasa-premio.pp-hecho { background: #e9fbf3; color: #1a8a63; }

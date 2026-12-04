@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 90 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 91 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
 // Fans of Pop · PARTIDA: el camino por los MUNDOS (js/comun/mundos/niveles.js), nivel a nivel, y el MODO DIFÍCIL de cada mundo ya ganado.
 // Los amigos (slimes) y lo que hacen (saltos al tablero, combos, premios), las estrellas de cada nivel, el paso de un mundo al
 // siguiente y el guardado del camino para seguir otro día. Los corazones, las monedas y los cofres están en js/comun/tienda/monedero.js.
@@ -200,6 +200,7 @@ function ppPremioGordo(T, r) {
 }
 // lo que pasa después de cualquier toque (del jugador o de un amigo): castigos, cargar a los que saltan y acabar el nivel
 function ppTrasToque(T, i, r) {
+  ppRetosToque(T, r);   // los retos del mundo (js/comun/retos/retos-juego.js)
   ppEscTrasToque(T, r);   // la primera acción decide qué pasa con la burbuja arcoíris (js/comun/coleccion/escondidos-juego.js)
   if (r.castigo) {
     for (let k = 0; k < r.castigo; k++) ppPierdeVida();
@@ -274,6 +275,7 @@ function ppSalaHecha() {
   ppGuardaCamino();
   T.feria = ppFeriaGana(T.estrellas, d.jefe, ppHabTickets(T));   // tickets de la Feria del finde: toda victoria, nueva o repetida (js/comun/feria/feria-pantalla.js); el Feriante, uno más
   T.pase = ppPaseGana(nuevo, T.estrellas, T.feria ? T.feria.n : 0);   // puntos por toda victoria y sus tickets (js/comun/pase/pase-nuevo.js)
+  ppRetosAlGanar(T);   // los retos del mundo y su sello (js/comun/retos/retos-juego.js)
   T.antes = { racha: SAVE.racha || 0, hucha: SAVE.hucha || 0, nuevo };   // la pantalla de victoria enseña lo que suman la racha y la hucha
   if (nuevo) ppPremiosCandy(d, T.estrellas);   // racha, hucha y puntos del pase (js/comun/pase/pase.js y js/comun/tienda/ofertas.js)
   ppViasAlGanar(T, nuevo, presos);   // rescate, cofre, jefe y duelos dan compañeros (js/comun/coleccion/companeros-vias.js)
@@ -4525,6 +4527,7 @@ function ppPintaMapa(c, t) {
       if (abierto) PP_BOTONES_MAPA.push({ x, y, r: 56, f: () => { if (dif !== k) ppMapaVer(m, k); } });
     });
   }
+  ppRetosChipMapa(c, m, ppDifAbierto(m) ? 204 : 150);   // los retos del mundo, bajo el título y el selector de modo (js/comun/retos/retos-vista.js, tarea #152)
   // abajo: la barra de corazones, monedas y perlas (tarea #373, boceto A de Pepins: una pastilla centrada, js/comun/pantallas/barra-recursos.js) y, con
   // amigos, el equipo debajo; encima de la barra fija INICIO · EQUIPO · TIENDA (js/comun/camino/camino-barra.js, tarea #267). La estrella, arriba
   const EM = ppEquipoMapa(dif), conEquipo = ppPrimerosVe('equipo') && EM.eq.length > 0, yb = PP_V.H - 126 - (conEquipo ? 136 : 84);
@@ -6973,6 +6976,10 @@ const PP_TUTO = {
   mania_duras: [{ t: 'Las de nata del jefe aguantan un pop.' }],
   mania_rebrote: [{ t: 'Ojo: tras tu turno brota una burbuja.' }],
   mania_alreves: [{ t: '¡Al revés! Hoy gana quien haga la última.' }],
+  // los retos del mundo y el pasaporte (tarea 152, A12; Pepins, 04-12-2026: «que Lola explique todo fácil siempre»; js/comun/retos/retos-vista.js)
+  retosMapa: [{ t: '¡Mira arriba! Cada mundo tiene 3 retos.' }],
+  retos: [{ t: 'Cada reto da monedas. ¡Con los 3, un sello!', encima: true }],
+  pasaporte: [{ t: 'Un sello por mundo. ¡Con los 10, un premio!', encima: true }],
   memoria: [{ t: 'Mira en qué orden se hunden y repítelo.' }],
   memoriaDificil: [{ t: 'En difícil no se hunden. ¡Escucha la melodía y repítela!' }],   // tarea 423: solo se oye, a propósito
   w2n1: [{ t: 'Las de nata necesitan dos golpes.' }],
@@ -8222,6 +8229,7 @@ function ppPfResumen() {
 function ppPfEstado(tipo, id) {
   if (PP_MI.puesto(tipo, id)) return `<b class="pp-pf-puesto">${tr('Puesto')}</b>`;
   if (PP_MI.loTengo(tipo, id)) return `<b class="pp-pf-tuyo">${tr(tipo === 'pegatina' ? 'Añadir' : 'Ponerlo')}</b>`;
+  if (PP_MI.dato(tipo, id).pasaporte) return `<b class="pp-pf-tuyo">${tr('Pasaporte')}</b>`;   // premio del pasaporte de una región (tarea #152, js/comun/retos/)
   if (PP_MI.dato(tipo, id).logro) return `<b class="pp-pf-tuyo">${tr('Con un logro')}</b>`;   // no se vende (tarea 396)
   if (PP_MI.dato(tipo, id).pref) return `<b class="pp-pf-tuyo">${tr('En la raid')}</b>`;   // tampoco: premio de la raid (tarea 448)
   return ppPerlasPrecioHtml(PP_MI.precio(tipo, id), 22);
@@ -8238,6 +8246,7 @@ function ppPfCosa(tipo, d) {
 function ppPerfilToca(tipo, id) {
   if (PP_PF.ocupado) return;
   PP_PF.aviso = '';
+  if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).pasaporte) { PP_PF.aviso = tr('Es el premio del pasaporte: consigue los 10 sellos de su región.'); ppVentanaPerfil(); return; }
   if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).logro) { PP_PF.aviso = tr('Se consigue con un logro de combo: míralos en el Pase.'); ppVentanaPerfil(); return; }
   if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).pref) { PP_PF.aviso = tr('Es el premio de la raid: haz {n} pops en una semana y es tuyo.', { n: PP_BARRA_REGLAS.cifra((PP_CFG.raid.escalones.find(e => e.marco) || { desde: 0 }).desde) }); ppVentanaPerfil(); return; }
   if (!PP_MI.loTengo(tipo, id)) { ppPerfilConfirma(tipo, id); return; }
@@ -8461,9 +8470,97 @@ function ppVentanaRegiones(sigue) {
   ppRegPestanas(t); ppRegCabeza(t);
   if (PP_REG.aviso) t.appendChild(ppPfEl('p', 'pp-pf-aviso', ppEsc(PP_REG.aviso)));
   ppRegMundos(t);
+  if (PP_RETOS_DATOS.PREMIOS[PP_REG.vista] && PP_REGIONES[PP_REG.vista - 1].mundos.length) t.appendChild(ppBoton(tr('PASAPORTE'), 'pp-btn', () => ppVentanaPasaporte(PP_REG.vista)));   // el pasaporte de la región (js/comun/retos/retos-vista.js)
   ppBotonVolver(t, ppCierra, { tema: 'mundos' });   // la franja con su toldo, como la Tienda y la Feria (js/comun/pantallas/cabecera-temas.js)
   const on = t.querySelector('.pp-reg-tab.pp-on'); if (on && on.scrollIntoView) on.scrollIntoView({ inline: 'center', block: 'nearest' });   // la pestaña a la vista, aunque sea la 8
 }
+
+;
+// Fans of Pop · LOS RETOS Y EL PASAPORTE EN PANTALLA (adaptador; tarea #152, nodo A12; boceto aprobado por Pepins el 04-12-2026:
+// https://claude.ai/artifact/Pe5eo8fskEw6dm1b3evomZ). En el camino, bajo el nombre del mundo, el aviso «Retos 1/3» con 3 bolitas (canvas);
+// al tocarlo, la ventana de los 3 retos con su barra y el hueco del sello; desde ella y desde «Mundos», el pasaporte: una página por región
+// con un sello por mundo (el dibujo de su mundo que Yoshi ya hizo, en un aro de su color). Lola lo explica la primera vez (PP_TUTO, lola.js).
+// Lo que cuenta y paga, en js/comun/retos/retos-juego.js; estilos en css/retos.css.
+'use strict';
+const PP_RETOS_VISTA = { region: 1 };
+// cuántos retos lleva cumplidos el mundo m
+const ppRetosCumplidos = m => { const D = ppRetosDe(m), p = ppRetosAvance(m); return D ? D.retos.filter((r, k) => PP_RETOS_R.hecho(r, p[k])).length : 0; };
+/* ---------- en el camino (js/comun/camino/mapa.js) ---------- */
+// el aviso bajo el nombre del mundo, centrado en (270, y); se toca para abrir la ventana de retos
+function ppRetosChipMapa(c, m, y) {
+  if (!ppRetosActivo() || !ppRetosDe(m)) return;
+  const n = ppRetosCumplidos(m), sello = !!ppRetosSave().sellos[m], w = 190, h = 44, x0 = 270 - w / 2;
+  c.save();
+  c.fillStyle = sello ? '#e9fbf3' : '#fff'; c.strokeStyle = sello ? '#22b487' : '#ffc22e'; c.lineWidth = 4;
+  c.beginPath(); c.roundRect(x0, y - h / 2, w, h, h / 2); c.fill(); c.stroke();
+  for (let k = 0; k < 3; k++) {
+    c.beginPath(); c.arc(x0 + 26 + k * 24, y, 9, 0, Math.PI * 2);
+    c.fillStyle = k < n ? '#ffc22e' : '#fff'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#e0a400'; c.stroke();
+  }
+  ppTexto(c, sello ? tr('¡Sello!') : tr('Retos {n}/3', { n }), x0 + 132, y + 1, 24, sello ? '#1a8a63' : '#7a4a00', 'center', '#fff');
+  c.restore();
+  PP_BOTONES_MAPA.push({ caja: [x0, y - h / 2 - 6, w, h + 12], f: () => ppVentanaRetos(m) });
+}
+// al llegar al camino (js/comun/pase/pase.js): un sello recién ganado se estampa en el pasaporte; si no, Lola presenta los retos la primera vez
+function ppRetosAlLlegar() {
+  if (!ppRetosActivo()) return false;
+  const S = ppRetosSave();
+  if (S.nuevo !== null && S.nuevo !== undefined && ppRetosDe(S.nuevo)) { const m = S.nuevo; S.nuevo = null; ppGuarda(); ppVentanaPasaporte(ppNumeroDeRegion(m), m); return true; }
+  if (ppRetosDe(PP_MAPA.m === null ? ppMundoActual() : PP_MAPA.m)) ppTutorial('retosMapa');
+  return false;
+}
+/* ---------- la ventana de retos ---------- */
+function ppRetoFila(r, p) {
+  const b = PP_RETOS_R.barra(r, p), ok = PP_RETOS_R.hecho(r, p), pct = Math.round((b.v / b.meta) * 100);
+  return `<div class="pp-reto${ok ? ' pp-hecho' : ''}"><div class="pp-reto-txt">${ppEsc(ppRetoTexto(r))}</div>
+    <div class="pp-reto-barra"><i style="width:${pct}%"></i></div>
+    <div class="pp-reto-pie"><span>${ok ? ppEsc(tr('¡Hecho!')) : `${b.v} / ${b.meta}`}</span><span>${ppIcono('i-moneda', 22)} +${PP_RETOS_DATOS.PAGA.reto.monedas}</span></div></div>`;
+}
+function ppVentanaRetos(m) {
+  const D = ppRetosDe(m); if (!D) return;
+  const p = ppRetosAvance(m), sello = !!ppRetosSave().sellos[m];
+  const t = ppAbre(`<h2>${tr('Retos del mundo')}</h2>
+    <p class="pp-reto-mundo">${ppEsc(tr('Mundo {n} · {nombre}', { n: m + 1, nombre: tr(PP_MUNDOS[m].nombre) }))}</p>
+    <div class="pp-retos">${D.retos.map((r, k) => ppRetoFila(r, p[k])).join('')}</div>
+    <div class="pp-reto-hueco${sello ? ' pp-hecho' : ''}"><img src="${ppRetosImg(D.sello)}" alt=""><span>${ppEsc(sello ? tr('¡Ya tienes el sello de este mundo!') : tr('Cumple los 3 y te pongo el sello en el pasaporte.'))}</span></div>`);
+  t.classList.add('pp-retos-ventana');
+  t.appendChild(ppBoton(tr('PASAPORTE'), 'pp-btn', () => ppVentanaPasaporte(ppNumeroDeRegion(m))));
+  ppBotonVolver(t, ppCierra, { tema: 'mundos' });
+  ppTutorial('retos');
+}
+/* ---------- el pasaporte ---------- */
+function ppPasaporteSello(m, nuevo) {
+  const D = ppRetosDe(m), si = !!ppRetosSave().sellos[m];
+  if (!si) return `<div class="pp-sello"><span class="pp-sello-aro"></span><b class="pp-sello-n">${m + 1}</b></div>`;
+  return `<div class="pp-sello pp-si${m === nuevo ? ' pp-estampa' : ''}" style="--c:${D.color};--r:${(m % 4) * 3 - 5}deg"><span class="pp-sello-aro"></span><img src="${ppRetosImg(D.sello)}" alt=""><b class="pp-sello-n">${m + 1}</b></div>`;
+}
+function ppPasaportePestanas(t, n) {
+  const fila = document.createElement('div'); fila.className = 'pp-pasa-tabs';
+  for (const r of PP_REGIONES) {
+    if (!r.mundos.length || !PP_RETOS_DATOS.PREMIOS[r.n]) continue;
+    const b = ppBoton(String(r.n), 'pp-pasa-tab' + (r.n === n ? ' pp-on' : ''), () => ppVentanaPasaporte(r.n));
+    b.setAttribute('aria-label', tr('Región {n} · {nombre}', { n: r.n, nombre: tr(r.nombre) }));
+    fila.appendChild(b);
+  }
+  if (fila.children.length > 1) t.appendChild(fila);
+}
+// la página de la región n; `nuevo`: el mundo cuyo sello se acaba de ganar (se estampa con su animación)
+function ppVentanaPasaporte(n, nuevo = null) {
+  PP_RETOS_VISTA.region = n;
+  const R = PP_REGIONES[n - 1], P = ppRetosPasaporte(n), premio = PP_RETOS_DATOS.PREMIOS[n];
+  const t = ppAbre(`<h2>${tr('Pasaporte')}</h2>`, true);
+  t.classList.add('pp-pasaporte');
+  ppPasaportePestanas(t, n);
+  t.insertAdjacentHTML('beforeend', `<div class="pp-pasa-libro"><p class="pp-pasa-reg">${ppEsc(tr('Región {n} · {nombre}', { n, nombre: tr(R.nombre) }))} · ${ppEsc(tr('{a} de {b} sellos', { a: P.llevas, b: P.total }))}</p>
+    <div class="pp-pasa-sellos">${ppRetosMundosRegion(n).map(m => ppPasaporteSello(m, nuevo)).join('')}</div>
+    <div class="pp-pasa-premio${P.completo ? ' pp-hecho' : ''}"><img src="${ppRetosImg(ppRetosFondoPremio(premio))}" alt=""><span>${ppEsc(P.completo ? tr('¡Pasaporte completo! Ya tienes su marco y su postal en el perfil.') : tr('Con los 10 sellos: su postal y su marco para el perfil. No se venden.'))}</span></div></div>`);
+  ppBotonVolver(t, ppCierra, { tema: 'mundos' });
+  if (nuevo !== null) { play('ppPremio'); ppLolaDiceSello(); } else ppTutorial('pasaporte');
+}
+// el fondo del premio de una región, del catálogo del perfil
+const ppRetosFondoPremio = premio => (PP_PERFIL_CAT.fondo.find(x => x.id === premio.fondo) || PP_PERFIL_CAT.fondo[0]).img;
+// Lola celebra el sello nuevo: la primera vez explica el pasaporte; después, una frase corta (sin consejos apagados, nada)
+function ppLolaDiceSello() { if (!SAVE.tuto.pasaporte) ppTutorial('pasaporte'); else if (!SAVE.sinConsejos) ppLolaDice(tr('¡Sello nuevo! Te lo has ganado tú.')); }
 
 ;
 // Fans of Pop · PANTALLA DE COMPAÑEROS: EL ÁLBUM (tarea #142, ADR 157; boceto aprobado por Pepins, 19-11-2026). El botón COMPAÑEROS del

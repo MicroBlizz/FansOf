@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 33 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 34 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
 // Fans of Pop · Inglés: los textos de esta demo (los comunes de la serie están en core/idioma).
 'use strict';
 IDIOMA.add({
@@ -1991,4 +1991,60 @@ IDIOMA.add({
   "Las de nata del jefe aguantan un pop.": "The boss's cream bubbles take one pop.",
   "Ojo: tras tu turno brota una burbuja.": "Careful: a bubble sprouts after your turn.",
   "¡Al revés! Hoy gana quien haga la última.": "Reversed! Today whoever pops the last one wins.",
+});
+
+;
+// Fans of Pop · Inglés: los retos del mundo y el pasaporte de sellos (tarea #152, nodo A12; js/comun/retos/), lo que dice Lola de ellos y sus premios del perfil.
+'use strict';
+IDIOMA.add({
+  "3 estrellas en {n} niveles": "3 stars in {n} levels",
+  "{n} niveles seguidos sin perder corazón": "{n} levels in a row without losing a heart",
+  "Pasa un nivel con {n} toques de sobra": "Clear a level with {n} taps to spare",
+  "{n} niveles sin usar ayudas": "{n} levels without using boosters",
+  "Haz {n} combos x3": "Make {n} x3 combos",
+  "Gana {n} niveles difíciles del mundo": "Win {n} hard levels in this world",
+  "Completa {n} niveles de pesadilla": "Clear {n} nightmare levels",
+  "Gana el difícil del nivel {n}": "Win level {n} on hard",
+  "Gana al jefe con 3 estrellas": "Beat the boss with 3 stars",
+  "Gana al jefe a la primera": "Beat the boss on your first try",
+  "Gana al CEO a la primera": "Beat the CEO on your first try",
+  "Gana al jefazo sin perder un asalto": "Beat the big boss without losing a round",
+  "Quita la nata a {n} burbujas": "Knock the cream off {n} bubbles",
+  "Haz pop en {n} burbujas de hielo": "Pop {n} ice bubbles",
+  "Haz pop en {n} conchas": "Pop {n} shells",
+  "Da {n} golpes a burbujas con nata o cereza": "Hit cream or cherry bubbles {n} times",
+  "Haz pop en {n} cohetes": "Pop {n} rockets",
+  "Haz pop en {n} burbujeantes": "Pop {n} fizzy bubbles",
+  "Haz pop en {n} pétalos": "Pop {n} petals",
+  "Usa {n} especiales distintos en un mismo nivel": "Pop {n} different special bubbles in one level",
+  "Haz pop en {n} aspas": "Pop {n} X bubbles",
+  "Rompe {n} aspas dobles": "Break {n} double X bubbles",
+  "Descongela {n} aspas de hielo": "Thaw {n} ice X bubbles",
+  "Haz pop en {n} aspas grandes": "Pop {n} big X bubbles",
+  "Haz pop en {n} aspas largas": "Pop {n} long X bubbles",
+  "Haz pop en {n} camaleonas": "Pop {n} chameleon bubbles",
+  "Lanza {n} cohetes o pétalos": "Launch {n} rockets or petals",
+  "Haz pop en {n} aspas de cualquier tipo": "Pop {n} X bubbles of any kind",
+  "¡Reto cumplido!": "Challenge done!",
+  "+{m} monedas": "+{m} coins",
+  "¡Sello del mundo {n}!": "World {n} stamp!",
+  "¡Sello!": "Stamp!",
+  "Retos {n}/3": "Challenges {n}/3",
+  "Retos del mundo": "World challenges",
+  "Mundo {n} · {nombre}": "World {n} · {nombre}",
+  "¡Hecho!": "Done!",
+  "¡Ya tienes el sello de este mundo!": "You already have this world's stamp!",
+  "Cumple los 3 y te pongo el sello en el pasaporte.": "Finish all 3 and I'll stamp your passport.",
+  "PASAPORTE": "PASSPORT",
+  "Pasaporte": "Passport",
+  "{a} de {b} sellos": "{a} of {b} stamps",
+  "¡Pasaporte completo! Ya tienes su marco y su postal en el perfil.": "Passport complete! Its frame and postcard are in your profile.",
+  "Con los 10 sellos: su postal y su marco para el perfil. No se venden.": "With all 10 stamps: its postcard and frame for your profile. Not for sale.",
+  "¡Sello nuevo! Te lo has ganado tú.": "New stamp! You earned it.",
+  "¡Mira arriba! Cada mundo tiene 3 retos.": "Look up! Every world has 3 challenges.",
+  "Cada reto da monedas. ¡Con los 3, un sello!": "Each challenge gives coins. All 3 earn a stamp!",
+  "Un sello por mundo. ¡Con los 10, un premio!": "One stamp per world. Get all 10 for a prize!",
+  "Postal de Dulce Hogar": "Sweet Home postcard",
+  "Postal del Valle Arcoíris": "Rainbow Valley postcard",
+  "Es el premio del pasaporte: consigue los 10 sellos de su región.": "It's the passport prize: get all 10 stamps in its region.",
 });

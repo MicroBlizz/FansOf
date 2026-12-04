@@ -2201,6 +2201,9 @@ if (typeof module !== 'undefined') module.exports = PP_RESETEO;
 // de sus esquinas (pf-*; el borde lo pinta el juego y `adorno` es el de repuesto dibujado por código), las pegatinas son pegatinas de verdad (pg-*) y
 // `img` de una entrada es lo que acompaña al panel al llegar (en-*). Los efectos de pop siguen por código: esperan a la tarea #110.
 'use strict';
+// los premios del pasaporte (tarea #152, A12; js/comun/retos/retos-datos.js): `logro` es el de la región entera y `pasaporte` dice de dónde
+// sale; solo en la alfa y en desarrollo, como los retos. Su marco lleva en las esquinas un sello de su región
+const PP_PERFIL_PASAPORTE = typeof NUCLEO !== 'undefined' && (NUCLEO.alfa || NUCLEO.desarrollo);
 const PP_PERFIL_CAT = Object.freeze({
   marco: [
     { id: 'sencillo', nombre: 'Sencillo', colores: ['#ffffff', '#ffd1ec'], serie: true },
@@ -2212,6 +2215,10 @@ const PP_PERFIL_CAT = Object.freeze({
     { id: 'perlas', nombre: 'Perlas', colores: ['#fff8fc', '#e8c9ff'], adorno: 'perla', img: 'pf-perla' },
     // el de la raid (tarea 448): no se vende; es tuyo al cobrar una raid con 1.000 pops o más. El servidor lo apunta como 'raid-<semana>'
     // (`pref`: todos los que empiezan así son este) y en sus esquinas va el jefe CEO, el dibujo del juego
+    ...(PP_PERFIL_PASAPORTE ? [
+      { id: 'dulce-hogar', nombre: 'Dulce Hogar', colores: ['#ffe3f1', '#ff8cc6', '#ffd166'], adorno: 'corazon', img: 'f-mariposa', logro: 'pasaporte-r1', pasaporte: 1 },
+      { id: 'valle', nombre: 'Valle Arcoíris', colores: ['#ff8a8a', '#ffd166', '#7be0a0', '#7ec8ff', '#ff9ad5'], adorno: 'arcoiris', img: 'cm-prado-adorno-1', logro: 'pasaporte-r2', pasaporte: 2 },
+    ] : []),
     { id: 'raid', pref: 'raid-', nombre: 'Raid', colores: ['#fff3a0', '#ffc22e', '#ff8a2a'], adorno: 'estrella', img: 'sl-ceo' },
   ],
   frase: [
@@ -2255,6 +2262,12 @@ const PP_PERFIL_CAT = Object.freeze({
     { id: 'pasteleria', img: 'fondo-pasteleria' }, { id: 'heladeria', img: 'fondo-heladeria' }, { id: 'playa', img: 'fondo-playa' },
     { id: 'feria', img: 'fondo-feria' }, { id: 'nubes', img: 'fondo-nubes' }, { id: 'bosque', img: 'fondo-bosque' },
     { id: 'mar', img: 'fondo-mar' }, { id: 'sakura', img: 'fondo-sakura' }, { id: 'espacio', img: 'fondo-espacio' },
+    // las postales del pasaporte (Pepins, 04-12-2026): la del Valle es el fondo de la Cascada Arcoíris; la de Dulce Hogar, la cueva en píxeles
+    // que Yoshi hizo y no se usó (img-liso/postal-cueva.png; sale en la primera tanda, solo en la alfa), PROVISIONAL hasta que Yoshi la rehaga
+    ...(PP_PERFIL_PASAPORTE ? [
+      { id: 'postal-dulce-hogar', nombre: 'Postal de Dulce Hogar', img: 'postal-cueva', logro: 'pasaporte-r1', pasaporte: 1 },
+      { id: 'postal-valle', nombre: 'Postal del Valle Arcoíris', img: 'fondo-cascada', logro: 'pasaporte-r2', pasaporte: 2 },
+    ] : []),
   ],
   entrada: [
     { id: 'normal', nombre: 'Normal', serie: true },
@@ -2390,7 +2403,7 @@ const PP_MI = (() => {
   // `coleccion`: no se venden en el perfil; se ponen solo si los tienes (están en SAVE.vistos) y así el VS sabe pintar el del rival
   const nuevos = typeof PP_COMP === 'undefined' ? [] : Object.keys(PP_COMP.NUEVOS).map(id => ({ id, coleccion: true }));
   const cat = Object.freeze({ ...PP_PERFIL_CAT, personaje: Object.freeze([{ id: 'lola', serie: true }, ...PP_SLIME_IDS.filter(id => id !== 'lola').map(id => ({ id })), ...nuevos]) });
-  const yo = () => ({ comprados: PP_SRV.comprados(), rescatados: SAVE.vistos || {}, perlas: PP_SRV.paraPerfil(), logros: PP_COMBO.titulos() });   // logros: los de combo (tarea 396)
+  const yo = () => ({ comprados: PP_SRV.comprados(), rescatados: SAVE.vistos || {}, perlas: PP_SRV.paraPerfil(), logros: { ...PP_COMBO.titulos(), ...ppRetosLogros() } });   // logros: los de combo (tarea 396)
   const perfil = () => PP_PERFIL.limpia(SAVE.perfil, cat, yo());
   const dato = (tipo, id) => PP_PERFIL.busca(cat, tipo, id);
   // lo puesto: en las cosas de premio (`pref`) vale cualquiera de las suyas (el marco de la raid de otra semana es el mismo marco)

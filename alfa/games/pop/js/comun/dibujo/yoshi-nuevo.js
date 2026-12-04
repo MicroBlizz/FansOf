@@ -41,6 +41,8 @@ const PP_YOSHI = (() => {
     if (!w || !nuevos.includes(w) || pedidos.has(w)) return;
     pedidos.add(w);
     [...piezasDe(w), ...flotasDe(fondo)].forEach(carga);
+    const jefe = typeof PP_JEFES !== 'undefined' && PP_JEFES.delFondo(fondo);   // su jefe disfrazado (js/comun/mundos/regiones/jefes.js; sin él en los tests de esto)
+    if (jefe) carga('sl-' + jefe.id);
   };
   // el filo de la carretera de cada camino: un tono oscuro de su suelo (media del PNG, más oscura), en vez del blanco (Pepins, 03-12-2026)
   const filos = Object.freeze({

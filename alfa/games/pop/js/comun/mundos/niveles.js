@@ -206,8 +206,9 @@ function ppConstruye(g, intento, dif = false, forzada = null, conEquipo = false)
 // se despista (`fallo`), cada vez menos de un mundo a otro; el jefe es el CEO. Las burbujas son todas normales.
 const PP_RIVALES = ['bunny', 'becario', 'lola', 'cofre', 'becario', 'ceo', 'bunny', 'lola', 'cofre', 'ceo'];
 const ppEsNim = g => ppEsDificil(g) || ppEsJefe(g);
-// el rival del jefe del mundo m: el jefazo de su región si m es el último mundo de ella (el CEO espacial en la región 1), si no el CEO
-function ppRivalJefe(m) { const r = ppRegionDeMundo(m); return (r && r.ultimo && r.region.jefazo) || 'ceo'; }
+// el rival del jefe del mundo m: su jefe disfrazado si lo tiene (desde la región 2, PP_JEFES), si no el jefazo de su región si m es el último
+// mundo de ella (el CEO espacial en la región 1), si no el CEO
+function ppRivalJefe(m) { const j = PP_JEFES.delFondo(PP_MUNDOS[m].fondo), r = ppRegionDeMundo(m); return j ? j.id : (r && r.ultimo && r.region.jefazo) || 'ceo'; }
 function ppNivelNim(g, dif) {
   const [m, l] = ppMundoDe(g), M = PP_MUNDOS[m], az = ppAzar(7000 * (m + 1) + l * 53 + (dif ? 900001 * dif : 0)), jefe = ppEsJefe(g);
   const lado = Math.min(6, Math.max(4, M.lado[1] - (jefe ? 0 : 1) + (dif ? 1 : 0)));   // el difícil, un poco más pequeño que el jefe

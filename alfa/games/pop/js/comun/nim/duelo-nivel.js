@@ -16,4 +16,5 @@ function ppDcForma(m, az) {
   const todas = [...PP_FORMAS[5], ...PP_FORMAS[4], ...(PP_FORMAS_EXTRA[5] || []), ...(PP_FORMAS_EXTRA[4] || [])];
   return PP_DUELO_ESCALERA.forma(todas, propias, cfg.tope, az);
 }
-const ppDcVista = (rival, m, dif) => PP_DUELO_ESCALERA.vista({ rival, mundo: m, dif }, PP_CFG.dueloCruz);
+// los jefes disfrazados (PP_JEFES) ven como el CEO: la clave 'jefe' de PP_CFG.dueloCruz.vista
+const ppDcVista = (rival, m, dif) => PP_DUELO_ESCALERA.vista({ rival: PP_JEFES.de(rival) ? 'jefe' : rival, mundo: m, dif }, PP_CFG.dueloCruz);

@@ -4,7 +4,7 @@
 PP_CFG.dueloCruz = Object.freeze({
   tope: 16,   // burbujas como mucho en el tablero de un jefe con 'tramo' o 'cruz' (con más, el cálculo exacto ya no llega a tiempo)
   // cuántas medias jugadas ve cada rival (Infinity: juega perfecto). Bunny solo evita reventar la última; el CEO no falla
-  vista: Object.freeze({ bunny: 1, lola: 2, becario: 3, cofre: 4, ceo: Infinity, ceoespacial: Infinity, defecto: 3 }),
+  vista: Object.freeze({ bunny: 1, lola: 2, becario: 3, cofre: 4, ceo: Infinity, ceoespacial: Infinity, jefe: Infinity, defecto: 3 }),   // jefe: los disfrazados de la región 2 (PP_JEFES)
   // pero en los primeros mundos ve menos: como mucho topeInicial + topePorMundo × mundo (desde perfectoDesde, ya sin tope)
   topeInicial: 2, topePorMundo: 1, perfectoDesde: 8,
   dificil: 1, pesadilla: 3,   // en los modos Difícil y Pesadilla, el rival ve estas de más

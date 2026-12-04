@@ -25,7 +25,7 @@ function ppCortPaneles(rival) {
 }
 // el jefe: su frase y su título no están en el catálogo del jugador, así que van en un catálogo hecho para él
 function ppCortPanelJefe(id) {
-  const j = PP_CORTINILLA.perfilJefe(id, PP_CORT.esc), cat = { ...PP_MI.cat, frase: [{ id: 'jefe', texto: j.frase }], titulo: [{ id: 'jefe', texto: j.titulo }] };
+  const j = PP_CORTINILLA.perfilJefe(id, PP_CORT.esc, PP_JEFES.de(id)), cat = { ...PP_MI.cat, frase: [{ id: 'jefe', texto: j.frase }], titulo: [{ id: 'jefe', texto: j.titulo }] };
   return { perfil: j.perfil, cat, nombre: tr((ppSlimeDe(id) || PP_SLIMES.ceo).nombre) };
 }
 // el botón es de DOM (con el estilo de los de Pop): sale cuando acaban las viñetas y se oculta al pulsarlo o al irse la cortinilla

@@ -12,10 +12,10 @@ function ppCole() {
   return PP_COLE_LEIDA.e;
 }
 function ppColeGuarda(e) { SAVE.cole = e; ppGuarda(); }
-// el dibujo y los datos de un compañero (los 13 de siempre en PP_SLIMES; los nuevos en PP_COMP.NUEVOS), con las cifras y el texto de la nueva
-// dificultad si su flag está abierto (js/comun/partida/dificultad.js)
+// el dibujo y los datos de un compañero (los 13 de siempre en PP_SLIMES; los nuevos en PP_COMP.NUEVOS) o de un jefe disfrazado (PP_JEFES), con las
+// cifras y el texto de la nueva dificultad si su flag está abierto (js/comun/partida/dificultad.js)
 const ppSlimeDe = id => {
-  const d = PP_SLIMES[id] || PP_COMP.NUEVOS[id];
+  const d = PP_SLIMES[id] || PP_COMP.NUEVOS[id] || PP_JEFES.de(id);
   return ppNuevaDificultad() ? PP_DIFICIL.datosDe(id, d) : d;
 };
 // la habilidad de un compañero (PP_COMP.HAB) con su texto de ahora

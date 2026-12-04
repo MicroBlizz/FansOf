@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-1.js (construir, ADR 276): 25 archivos; la tabla de líneas va en games/pop/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-1.js (construir, ADR 276): 27 archivos; la tabla de líneas va en games/pop/paquetes/juego-1.js.lineas.json
 // Fans Of · La serie: las canciones. Están escritas como partituras (no hay archivos de sonido): el motor de música las toca nota a nota.
 // Una por facción, la del menú, una por jefe y las dos del final de la partida. Un juego puede añadir las suyas con Object.assign(TRACKS, {…}).
 'use strict';
@@ -405,10 +405,93 @@ const PP_RESUMEN_PARTIDA = (() => {
 function resumenPartida(s) { return PP_RESUMEN_PARTIDA.filas(s); }
 
 ;
+// Fans of Pop · COMPAÑEROS DE LA REGIÓN 2 «Valle Arcoíris» (datos; tarea #152, nodo B3; diseño en docs/pop/tarea-152/companeros-region-2.md): 10 de rescate
+// (nivel 7 de cada mundo 11 a 20, modo Niveles) y 10 escondidos (burbuja arcoíris, de día los de Duelos y de noche los de Pesadilla), con sus 20 habilidades
+// nuevas y su página del álbum. Aquí solo hay datos: js/comun/coleccion/companeros-datos.js los suma a PP_COMP SOLO cuando la región 2 existe (la alfa y el
+// modo desarrollo, la misma condición que js/comun/mundos/regiones/r02-valle-arcoiris.js); en la release no se ve nada de esto. Las cifras de los de rescate son
+// de salida (el robot las mide en B5). Las habilidades de Duelos y Pesadilla llevan su clave en `fx` (dEscudo, pBola...) y las hacen js/comun/nim/habilidades-duelo.js (Duelos) y js/comun/mundos/pesadilla-companeros.js (Pesadilla).
+// `prefiere`: a qué piezas salta antes: un tipo de PP_ESP (js/comun/mundos/niveles.js), una lista de tipos o 'especial' (cualquiera) y 'aspaDoble' (un aspa con
+// 2 golpes); lo lee ppEsSuya (js/comun/mundos/regiones/aspas.js). `mismo`: sus golpes caen todos sobre la misma pieza. `miel`: pega miel a una camaleona.
+'use strict';
+const PP_COMP_R2 = (() => {
+  const f = Object.freeze;
+  // N = Niveles, D = Duelos, P = Pesadilla
+  const HAB = f({
+    brinco: f({ modo: 'N', nombre: 'Brinco', texto: 'Salta antes a las aspas.' }),
+    guadana: f({ modo: 'N', nombre: 'Guadaña', texto: 'Salta a un aspa doble y le quita los 2 golpes de una vez.' }),
+    aguacero: f({ modo: 'N', nombre: 'Aguacero', texto: 'Salta antes a las aspas de hielo y las rompe.' }),
+    aspazo: f({ modo: 'N', nombre: 'Aspazo', texto: 'Salta antes a las aspas grandes.' }),
+    rayo: f({ modo: 'N', nombre: 'Rayo largo', texto: 'Salta antes a las aspas largas.' }),
+    miel: f({ modo: 'N', nombre: 'Miel', texto: 'Cada pocos pops pega miel a un camaleón: deja de cambiar de cara.' }),
+    oleaje: f({ modo: 'N', nombre: 'Oleaje', texto: 'Salta antes a las burbujeantes.' }),
+    olimpica: f({ modo: 'N', nombre: 'Llama olímpica', texto: 'Salta a los cohetes y a los pétalos y los apaga: hacen pop sin más.' }),
+    pocion: f({ modo: 'N', nombre: 'Poción', texto: 'Salta a cualquier pieza especial.' }),
+    arcoiris: f({ modo: 'N', nombre: 'Lluvia arcoíris', texto: 'Cada muchos pops hace pop en cinco burbujas buenas.' }),
+    escudo: f({ modo: 'D', nombre: 'Escudo', texto: 'Tu primer error no te quita estrella.' }),
+    turbo: f({ modo: 'D', nombre: 'Turbo', texto: 'Una vez por duelo juegas dos turnos seguidos.' }),
+    cierra: f({ modo: 'D', nombre: 'Prohibido el paso', texto: 'Cierras una fila al rival durante un turno.' }),
+    regalo: f({ modo: 'D', nombre: 'Regalito', texto: 'Añades una burbuja a la fila que elijas.' }),
+    canon: f({ modo: 'D', nombre: 'Cañonazo', texto: 'Partes una fila en dos.' }),
+    bola: f({ modo: 'P', nombre: 'Bola de cristal', texto: 'Ves cuántos toques faltan como mínimo.' }),
+    descarte: f({ modo: 'P', nombre: 'Descarte', texto: 'Tacha 3 burbujas que no hay que tocar.' }),
+    tirita: f({ modo: 'P', nombre: 'Tirita', texto: '+1 toque cada vez que hundes una fila entera.' }),
+    repite: f({ modo: 'P', nombre: 'Repetición', texto: 'Al reintentar el nivel te enseña tu mejor intento.' }),
+    vista: f({ modo: 'P', nombre: 'Vista previa', texto: 'Dejando el dedo ves qué cambiaría, sin gastar toque.' }),
+  });
+  // dibujo de repuesto por código (color, color2 y pinta, como PP_COMP.NUEVOS) hasta que cargue el de Yoshi, y su fx
+  const a = (nombre, color, color2, pinta, fx) => f({ nombre, color, color2, pinta, fx: f(fx) });
+  // tipos de PP_ESP: aspa 6, aspa de hielo 7, aspa grande 8, aspa larga 9, camaleón 10 y 11; cohete 3, burbujeante 4, pétalo 5
+  const DIBUJOS = f({
+    pulguita: a('Pulguita Saltarina', '#f0b0d0', '#c8508a', '', { salta: 12, golpes: 1, prefiere: 6 }),
+    zorroguadana: a('Zorro Guadaña', '#f09050', '#b03a1e', 'orejas', { salta: 14, golpes: 2, mismo: 1, prefiere: 'aspaDoble' }),
+    gatitollovido: a('Gatito Llovido', '#a8c8e8', '#4a6a98', 'orejas', { salta: 12, golpes: 1, prefiere: 7 }),
+    zombifresa: a('No-muerto de Fresa', '#b0e8c0', '#d84a5a', '', { salta: 13, golpes: 1, prefiere: 8 }),
+    foquito: a('Foquito de Rodaje', '#d0d0d8', '#5a5a6a', '', { salta: 13, golpes: 1, prefiere: 9 }),
+    ambrosia: a('Copita de Ambrosía', '#ffe49a', '#d89a20', '', { salta: 15, golpes: 1, miel: 1, prefiere: f([10, 11]) }),
+    templete: a('Templete', '#f0e0c0', '#a89060', '', { salta: 12, golpes: 1, prefiere: 4 }),
+    nubeolimpica: a('Nube Olímpica', '#c0e0ff', '#5a9ad8', '', { salta: 14, golpes: 1, prefiere: f([3, 5]) }),
+    pocioncita: a('Pocioncita', '#b0f0d0', '#3aa88a', '', { salta: 13, golpes: 1, prefiere: 'especial' }),
+    reyconejo: a('Rey Conejo Desatado', '#f0c8d8', '#a85078', 'orejas', { salta: 20, golpes: 5 }),
+    conejomuralla: a('Conejo Muralla', '#f0d0d0', '#b07080', 'orejas', { dEscudo: 1 }),
+    latitaturbo: a('Latita Turbo', '#b0f090', '#50a030', '', { dTurbo: 1 }),
+    vigilante: a('Vigilante de la Garita', '#90d0f0', '#305090', '', { dCierra: 1 }),
+    slimebote: a('Slime en Botecito', '#b0f0d0', '#40b890', '', { dRegalo: 1 }),
+    castorartillero: a('Castor Artillero Mayor', '#f09070', '#8a4a2a', 'dientes', { dCanon: 1 }),
+    suricatavidente: a('Suricata Vidente', '#f0e0b0', '#a07838', '', { pBola: 1 }),
+    suricatamalojo: a('Suricata del Mal de Ojo', '#f0d0d0', '#8a4a8a', '', { pDescarte: 3 }),
+    botiquinete: a('Botiquinete', '#f0f0d0', '#e04a4a', '', { pTirita: 1 }),
+    relojeterno: a('Relojito Eterno', '#f0e8b0', '#b08a20', '', { pRepite: 1 }),
+    satelitin: a('Satelitín', '#d0d8e0', '#6a7a9a', 'antena', { pVista: 1 }),
+  });
+  // la ficha: rareza, página, habilidad y vía (rescate o escondido, como en companeros-datos.js); las rarezas de los escondidos las puso Claude
+  const i = (rar, hab, via) => f({ rar, pag: 'valle', hab, via: f(via) });
+  const RESC = { t: 'rescate' };
+  const ESC = { t: 'escondido' };
+  const INFO = f({
+    pulguita: i('c', 'brinco', RESC), zorroguadana: i('c', 'guadana', RESC), gatitollovido: i('c', 'aguacero', RESC),
+    zombifresa: i('r', 'aspazo', RESC), foquito: i('r', 'rayo', RESC), ambrosia: i('r', 'miel', RESC), templete: i('r', 'oleaje', RESC),
+    nubeolimpica: i('e', 'olimpica', RESC), pocioncita: i('e', 'pocion', RESC), reyconejo: i('l', 'arcoiris', RESC),
+    conejomuralla: i('c', 'escudo', ESC), latitaturbo: i('c', 'turbo', ESC), vigilante: i('r', 'cierra', ESC), slimebote: i('r', 'regalo', ESC), castorartillero: i('e', 'canon', ESC),
+    suricatavidente: i('c', 'bola', ESC), suricatamalojo: i('r', 'descarte', ESC), botiquinete: i('r', 'tirita', ESC), relojeterno: i('e', 'repite', ESC), satelitin: i('e', 'vista', ESC),
+  });
+  // la página del álbum: el premio de siempre (300 monedas y 1 perla), sin marco nuevo ni compañero
+  const PAGINA = f({ id: 'valle', nombre: 'Valle Arcoíris', premio: f({ monedas: 300, perlas: 1 }) });
+  // dónde se esconden: mundo (índice en PP_MUNDOS: el mundo 11 es el 10) y momento; de día los impares (Duelos) y de noche los pares (Pesadilla)
+  const d = (mundo, momento) => f({ mundo, momento });
+  const DONDE = f({
+    conejomuralla: d(10, 'dia'), latitaturbo: d(12, 'dia'), vigilante: d(14, 'dia'), slimebote: d(16, 'dia'), castorartillero: d(18, 'dia'),
+    suricatavidente: d(11, 'noche'), suricatamalojo: d(13, 'noche'), botiquinete: d(15, 'noche'), relojeterno: d(17, 'noche'), satelitin: d(19, 'noche'),
+  });
+  // los de rescate de los mundos 11 a 20, en orden (PP_RESCATES, js/comun/partida/tablero.js, puestos 10 a 19)
+  const RESCATES = f(['pulguita', 'zorroguadana', 'gatitollovido', 'zombifresa', 'foquito', 'ambrosia', 'templete', 'nubeolimpica', 'pocioncita', 'reyconejo']);
+  return f({ HAB, DIBUJOS, INFO, PAGINA, DONDE, RESCATES });
+})();
+
+;
 // Fans of Pop · COMPAÑEROS PARA COLECCIONAR (datos; tarea #142, ADR 157): las páginas del álbum, la ficha de cada compañero (rareza,
 // modo en el que ayuda, habilidad y cómo se consigue), las 28 habilidades y los precios. Los 13 de siempre siguen en PP_SLIMES
 // (js/comun/partida/ajustes.js) con su dibujo y su fx de hoy; los 20 Animales nuevos van en PP_COMP.NUEVOS para que
-// no se mezclen con los de siempre. Las reglas están en js/comun/coleccion/coleccion.js.
+// no se mezclen con los de siempre; los 20 de la región 2 (alfa y desarrollo) se suman desde js/comun/coleccion/companeros-region2.js. Las reglas están en js/comun/coleccion/coleccion.js.
 'use strict';
 const PP_COMP = (() => {
   const f = o => Object.freeze(o);
@@ -508,12 +591,18 @@ const PP_COMP = (() => {
     mechavaca: i('l', 'animales', 'salida', { t: 'jefe' }),
   });
   // los nuevos con el nombre y el texto de su habilidad, como los de PP_SLIMES (pasiva y texto), para las fichas de siempre
-  const NUEVOS = f(Object.fromEntries(Object.entries(DIBUJOS).map(([id, d]) => [id, f({ ...d, pasiva: HAB[INFO[id].hab].nombre, texto: HAB[INFO[id].hab].texto })])));
+  // la región 2 (js/comun/coleccion/companeros-region2.js: 20 compañeros más y la página «Valle Arcoíris») solo existe donde existe la región (la alfa y
+  // el desarrollo, como js/comun/mundos/regiones/r02-valle-arcoiris.js): en la release, todo esto queda tal cual estaba. `R2` lista sus ids visibles (vacía si no)
+  const R2 = typeof NUCLEO !== 'undefined' && (NUCLEO.alfa || NUCLEO.desarrollo) ? PP_COMP_R2 : null;
+  const sumaR2 = (base, clave) => (R2 ? f({ ...base, ...R2[clave] }) : base);
+  const HAB_T = sumaR2(HAB, 'HAB'), DIBUJOS_T = sumaR2(DIBUJOS, 'DIBUJOS'), INFO_T = sumaR2(INFO, 'INFO');
+  const NUEVOS = f(Object.fromEntries(Object.entries(DIBUJOS_T).map(([id, d]) => [id, f({ ...d, pasiva: HAB_T[INFO_T[id].hab].nombre, texto: HAB_T[INFO_T[id].hab].texto })])));
   // el álbum: solo las páginas que ya han salido (la siguiente facción, otra tanda)
-  const PAGINAS = f([
+  const PAGINAS_BASE = f([
     f({ id: 'siempre', nombre: 'Los de siempre', premio: f({ marco: 'gelatina', monedas: 300, perlas: 1 }) }),
     f({ id: 'animales', nombre: 'Animales', premio: f({ marco: 'huellas', monedas: 300, perlas: 1, companero: 'panda' }) }),
   ]);
+  const PAGINAS = R2 ? f([...PAGINAS_BASE, R2.PAGINA]) : PAGINAS_BASE;
   const RAREZAS = f({ c: 'Común', r: 'Raro', e: 'Épico', l: 'Legendario' });
   // Pepins, 19-11-2026: casillas de cada equipo (en monedas, mucho más caras desde el 21-11-2026: «con las monedas gratuitas es un
   // regalo»; unos 50 niveles la primera y 100 más la segunda, para que no se abran de un día para otro) (de serie, tope y lo que cuesta cada una de las siguientes), estrellas y repetidos
@@ -532,7 +621,7 @@ const PP_COMP = (() => {
     pase: f({ gratis: f({ 15: 'suricata' }), premium: f({ 15: 'luciernaga', 30: 'caballito' }) }),
     feria: f({ 4: 'mariquita', 9: 'mariposa' }),
   });
-  return f({ HAB, NUEVOS, INFO, PAGINAS, RAREZAS, PRECIOS, VIAS, IDS: f(Object.keys(INFO)) });
+  return f({ HAB: HAB_T, NUEVOS, INFO: INFO_T, PAGINAS, RAREZAS, PRECIOS, VIAS, IDS: f(Object.keys(INFO_T)), R2: f(R2 ? Object.keys(R2.DIBUJOS) : []) });
 })();
 
 ;
@@ -1389,6 +1478,8 @@ const PP_ESC = (() => {
     mapache: Object.freeze({ mundo: 4, momento: 'noche' }),
     castor: Object.freeze({ mundo: 6, momento: 'dia' }),
     erizo: Object.freeze({ mundo: 6, momento: 'noche' }),
+    // los 10 de la región 2 (mundos 11 a 20), solo donde esa región existe (js/comun/coleccion/companeros-region2.js; PP_COMP.R2 va vacía en la release)
+    ...(C.R2.length ? PP_COMP_R2.DONDE : {}),
   });
   const CONSTANTES = Object.freeze({ frecuencia: 1 / 10, garantia: 15, rareza: Object.freeze({ c: 60, r: 28, e: 10, l: 2 }) });
   const ORDEN = Object.freeze(['c', 'r', 'e', 'l']);
@@ -1548,6 +1639,105 @@ const PP_HAB = Object.freeze((() => {
 })());
 
 ;
+// Fans of Pop · HABILIDADES DE PESADILLA DE LA REGIÓN 2 (dominio; tarea 152, nodo B3c): las cuentas de la Bola de cristal (el mínimo de toques
+// que faltan), el Descarte (burbujas que no hay que tocar), la Tirita (filas hundidas), la Repetición (el mejor intento) y la Vista previa
+// (qué casillas cambian). Funciones puras: sin SAVE, reloj, azar, red ni dibujo; `cruz(n, mask, i)` (las casillas que cambian al tocar i)
+// llega de fuera. Las usa js/comun/mundos/pesadilla-companeros.js. En Pesadilla tocar da la vuelta a la burbuja y a sus cuatro vecinas
+// («Lights Out»): una solución es el conjunto de casillas que, tocadas una vez cada una, dejan todo hundido; si el tablero tiene «huecos
+// de solución» (el núcleo), hay varias y la mínima es la de menos casillas de todas.
+'use strict';
+const PP_PES = Object.freeze((() => {
+  const TOPE_NUCLEO = 14;   // hasta 2^14 soluciones se miran todas (en 6x6 como mucho 36 casillas: unos pocos milisegundos); más allá, solo la que ya hay
+  const casillas = mask => [...mask.keys()].filter(i => mask[i]);
+  // la matriz «tocar la columna j cambia la fila i» de las casillas de la forma (simétrica)
+  function matriz(n, mask, cruz, vars) {
+    const idx = new Map(vars.map((v, k) => [v, k]));
+    return vars.map(i => { const r = new Uint8Array(vars.length); for (const j of cruz(n, mask, i)) r[idx.get(j)] = 1; return r; });
+  }
+  // eliminación de Gauss en GF(2) en el sitio: deja la matriz escalonada y devuelve las columnas pivote
+  function escalona(m) {
+    const V = m.length, piv = []; let fila = 0;
+    for (let c = 0; c < V && fila < V; c++) {
+      let p = fila; while (p < V && !m[p][c]) p++;
+      if (p === V) continue;
+      [m[fila], m[p]] = [m[p], m[fila]];
+      for (let r = 0; r < V; r++) if (r !== fila && m[r][c]) for (let k = c; k < V; k++) m[r][k] ^= m[fila][k];
+      piv.push(c); fila++;
+    }
+    return piv;
+  }
+  // el NÚCLEO del tablero: los conjuntos de casillas que, tocados, no cambian nada (cada solución más uno de ellos es otra solución).
+  // Devuelve una lista de Uint8Array (1 = esa casilla va en el conjunto)
+  function nucleo(n, mask, cruz) {
+    const vars = casillas(mask), m = matriz(n, mask, cruz, vars), piv = escalona(m);
+    const libres = [...vars.keys()].filter(c => !piv.includes(c));
+    return libres.map(f => { const b = new Uint8Array(n * n); b[vars[f]] = 1; piv.forEach((c, r) => { if (m[r][f]) b[vars[c]] = 1; }); return b; });
+  }
+  // las soluciones de un estado: dada UNA solución (`sol`, lista de casillas) y el núcleo, todas son sol XOR una combinación del núcleo.
+  // Recorre las 2^k combinaciones con el código de Gray (cada paso cambia un solo vector) y devuelve las mínimas (Uint8Array)
+  function minimas(N, sol, base) {
+    const actual = new Uint8Array(N), cuenta = v => v.reduce((a, x) => a + x, 0);
+    for (const i of sol) actual[i] = 1;
+    let minimo = cuenta(actual), optimas = [Uint8Array.from(actual)];
+    for (let g = 1; g < (1 << base.length); g++) {
+      const b = base[31 - Math.clz32(g & -g)];
+      for (let i = 0; i < N; i++) actual[i] ^= b[i];
+      const c = cuenta(actual);
+      if (c < minimo) { minimo = c; optimas = []; }
+      if (c === minimo) optimas.push(Uint8Array.from(actual));
+    }
+    return optimas;
+  }
+  // { minimo, optima (una de las mínimas, lista), union (casillas que están en alguna mínima, Set) o null, exacto }. Con el núcleo demasiado
+  // grande no se miran todas: el mínimo es solo una cota de arriba (`exacto` false)
+  function analiza(n, sol, base) {
+    if (base.length > TOPE_NUCLEO) return Object.freeze({ minimo: sol.length, optima: [...sol], union: null, exacto: false });
+    const o = minimas(n * n, sol, base), lista = v => [...v.keys()].filter(i => v[i]);
+    return Object.freeze({ minimo: lista(o[0]).length, optima: lista(o[0]), union: new Set(o.flatMap(lista)), exacto: true });
+  }
+  // DESCARTE: las casillas que NO hay que tocar. Con todas las mínimas a la vista, las que no están en ninguna; si el núcleo es demasiado grande
+  // para mirarlas, solo las que no están en NINGUNA solución (ni la nuestra ni sus variantes: nunca se tacha una que otra solución necesite).
+  // Primero las levantadas (las que dan ganas de tocar) y luego por orden; `cuantas` como mucho
+  function descartables(n, mask, up, sol, base, a, cuantas) {
+    const ocupada = a.exacto ? a.union : new Set([...sol, ...base.flatMap(b => [...b.keys()].filter(i => b[i]))]);
+    const libres = casillas(mask).filter(i => !ocupada.has(i));
+    libres.sort((x, y) => (up[y] ? 1 : 0) - (up[x] ? 1 : 0) || x - y);
+    return libres.slice(0, Math.max(0, cuantas));
+  }
+  // las marcas del Descarte que siguen valiendo ahora (una burbuja que ya no es de descarte pierde su marca)
+  const vigentes = (marcas, ahora) => marcas.filter(i => ahora.includes(i));
+  // TIRITA: las filas que este toque ha hundido del todo (antes tenían alguna levantada, ahora ninguna); solo cuentan las que tienen burbujas
+  function filasHundidas(n, mask, antes, despues) {
+    const filas = [];
+    for (let y = 0; y < n; y++) {
+      let hay = false, antesAlgo = false, ahoraAlgo = false;
+      for (let x = 0; x < n; x++) { const i = y * n + x; if (!mask[i]) continue; hay = true; if (antes[i]) antesAlgo = true; if (despues[i]) ahoraAlgo = true; }
+      if (hay && antesAlgo && !ahoraAlgo) filas.push(y);
+    }
+    return filas;
+  }
+  // REPETICIÓN: las burbujas que quedan levantadas, el mejor de dos intentos ({ celdas: toques en orden, quedan }) y lo que se enseña de él.
+  // El mejor es el que deja MENOS burbujas levantadas; con las mismas, el de menos toques; con lo mismo, el que ya estaba. Uno sin toques no cuenta
+  const quedan = (up, mask) => { let q = 0; for (let i = 0; i < up.length; i++) if (mask[i] && up[i]) q++; return q; };
+  function mejorIntento(a, b) {
+    const vale = x => x && x.celdas && x.celdas.length > 0;
+    if (!vale(b)) return vale(a) ? a : null;
+    if (!vale(a)) return b;
+    if (b.quedan !== a.quedan) return b.quedan < a.quedan ? b : a;
+    return b.celdas.length < a.celdas.length ? b : a;
+  }
+  // los toques de un intento que cuentan de verdad: una casilla tocada dos veces se queda como estaba, así que no se enseña (el orden, el de la primera vez)
+  function netas(celdas) {
+    const veces = new Map();
+    for (const i of celdas) veces.set(i, (veces.get(i) || 0) + 1);
+    return [...veces].filter(([, v]) => v % 2).map(([i]) => i);
+  }
+  // VISTA PREVIA: qué casillas cambiarían al tocar i y cómo: { i, sube } (sube: está hundida y se levantaría)
+  const vista = (n, mask, up, i, cruz) => (mask[i] ? cruz(n, mask, i).map(j => Object.freeze({ i: j, sube: !up[j] })) : []);
+  return { TOPE_NUCLEO, nucleo, analiza, descartables, vigentes, filasHundidas, quedan, mejorIntento, netas, vista };
+})());
+
+;
 // Fans of Pop · MENOS PRESIÓN AL PERDER (dominio; tarea #186, Pepins 20-11-2026): las dos reglas que quitan presión al fallar. Funciones puras:
 // sin SAVE, reloj, azar ni dibujo. Las usan js/comun/tienda/ofertas.js (el regalo de Lola tras varios fallos) y js/comun/tienda/monedero.js (la racha).
 'use strict';
@@ -1571,7 +1761,7 @@ const PP_COMP_VISTA = (() => {
   // (sus nombres se traducen aparte, al pegarlos)
   const VIAS = Object.freeze({
     serie: () => ({ texto: 'De serie' }),
-    rescate: () => ({ texto: 'Rescate en un nivel (solo la primera vez)' }),
+    rescate: (v, id) => { const r = rescateDe(id); return r ? { texto: 'Rescate: {m}, nivel {n}', datos: r } : { texto: 'Rescate en un nivel (solo la primera vez)' }; },
     cofre: () => ({ texto: 'Cofre de estrellas' }),
     pase: () => ({ texto: 'Pase de Pop' }),
     paseP: () => ({ texto: 'Pase premium (exclusivo)' }),
@@ -1618,13 +1808,14 @@ const PP_COMP_VISTA = (() => {
     return e ? Object.freeze({ tipo: e[0], texto: e[1] }) : null;
   }
   // una carta del álbum: si lo tienes, sus estrellas y repetidos; su rareza y el modo en el que ayuda; si es dorado (5 estrellas) y,
-  // si es un escondido que te falta (ADR 199), que se enseña su silueta de verdad con su pista (la frase de su vía) y su momento
+  // si te falta (Pepins, 04-12-2026: todos, no solo los escondidos de ADR 199), que se enseña su silueta de verdad (`silueta`, si tiene dibujo; si no, el «?») con su
+  // pista (`pista`: la frase de su vía) y, en un escondido (`escondido`), su momento
   function carta(e, id) {
     if (!K.existe(id)) return null;
-    const x = e.tiene[id], esc = !x && PP_ESC.esEscondido(id);
+    const x = e.tiene[id], esc = !x && PP_ESC.esEscondido(id), silueta = !x && !!(PP_SLIMES[id] || C.NUEVOS[id]);
     return Object.freeze({
       id, tiene: !!x, est: x ? x.est : 0, rep: x ? x.rep : 0, rar: C.INFO[id].rar, modo: K.modoDe(id), dorado: K.dorado(e, id),
-      escondido: esc, momento: esc ? PP_ESC.pista(id).momento : null, pista: esc ? via(id) : null,
+      escondido: esc, silueta, momento: esc ? PP_ESC.pista(id).momento : null, pista: silueta ? via(id) : null,
     });
   }
   // las estrellas de la ficha: llenas y vacías hasta el tope

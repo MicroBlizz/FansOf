@@ -8,7 +8,8 @@
 // - Los que saltan (`salta` + `golpes`, y `prefiere`): su barra empieza a 0 en cada nivel (PP_SALTOS.alEmpezar), se llena con las burbujas
 //   reventadas (también las de otros amigos: reacción en cadena) y al llenarse revienta gratis `golpes` burbujas sin gastar toque ni levantar
 //   cohetes. Aproximación: sin ppOptimo (caro), el salto elige la burbuja de los que quedan por la regla de la lista y no la de la solución
-//   mínima; con `prefiere`, una al azar de ese tipo que siga arriba.
+//   mínima; con `prefiere`, una al azar de ese tipo que siga arriba. Los de la región 2: Zorro Guadaña (`mismo`) da todos sus golpes a la misma pieza y
+//   la Copita de Ambrosía (`miel`) pega miel a una camaleona, que ya no cambia de cara (la lista no se rehace pensando en ella: se juega como viene).
 // - Combos: un toque que revienta 3 o más sube el combo (si no, se rompe); un salto que revienta 3 o más lo sube uno, y no lo rompe.
 //   Becario (`combo`+`gratis`): con un combo múltiplo de `combo`, el siguiente toque no cuenta.
 // - Sin modelar: Lola (`pista`, no cambia toques), el Cofre (ya no da toques), `monedas` de Maneki y los compañeros del flag `companeros`.
@@ -23,16 +24,20 @@ const PP_LISTA_EQUIPO = (() => {
     return r;
   };
   // lo que hace cada compañero: siempre con las cifras de la nueva dificultad (js/comun/partida/dificultad.js): esta lista solo se usa con ella
-  const fxDe = id => PP_DIFICIL.fxDe(id, PP_SLIMES[id].fx);
+  // (los 13 de siempre, PP_SLIMES, y los 10 de rescate de la región 2, PP_COMP.NUEVOS, donde existen: el álbum puede no estar cargado)
+  const datosDe = id => PP_SLIMES[id] || (typeof PP_COMP === 'undefined' ? undefined : PP_COMP.NUEVOS[id]);
+  const esDeRescate = id => PP_COMP.R2.includes(id) && PP_COMP.HAB[PP_COMP.INFO[id].hab].modo === 'N';   // los 10 de rescate (modo Niveles), no los escondidos de Duelos y Pesadilla
+  const esDeLista = id => !!PP_SLIMES[id] || (typeof PP_COMP !== 'undefined' && esDeRescate(id));
+  const fxDe = id => PP_DIFICIL.fxDe(id, datosDe(id).fx);
   const hecho = S => S.falta.every(v => v <= 0);
 
   // El estado de una partida: la solución que falta (`falta`), lo que revienta cada toque (`E`) y lo que lleva el equipo
   function nuevaPartida(d, { equipo = [], racha = 0 } = {}, az = azarCero) {
-    const N = d.lado * d.lado, ids = equipo.filter(id => PP_SLIMES[id]);
+    const N = d.lado * d.lado, ids = equipo.filter(esDeLista);
     const extra = d.tutorial ? 0 : Math.min(racha, PP_CFG.racha.max) + ids.reduce((a, id) => a + (fxDe(id).extra || 0), 0);
     return {
       az, d, n: d.lado, mask: d.mask, esp: PP_CAMALEON.copia(d.esp), ids, falta: d.need.slice(), toques: 0, gratis: 0, combo: 0, limite: d.limite + extra,
-      carga: PP_SALTOS.alEmpezar(), saltos: 0, lista: [],
+      carga: PP_SALTOS.alEmpezar(), saltos: 0, lista: [], miel: new Set(),
       E: Array.from({ length: N }, (_, t) => (d.mask[t] ? ppEfecto(d.lado, d.mask, d.esp, t) : [])),
     };
   }
@@ -74,15 +79,17 @@ const PP_LISTA_EQUIPO = (() => {
     }
   }
 
-  // Las burbujas a las que salta: las de su tipo (`prefiere`) que sigan arriba, al azar, o las que elige la lista
-  function destinos(S, fx) {
-    const suyas = fx.prefiere && S.esp ? baraja([...S.falta.keys()].filter(i => S.falta[i] > 0 && ppEsSuya(S.esp[i], fx.prefiere)), S.az) : [];
-    return g => (g < suyas.length ? suyas[g] : eligeLista(S));
+  // Las burbujas a las que salta: las de su tipo (`prefiere`) que sigan arriba, al azar (ppSuyasDe y ppDestinosSalto, js/comun/mundos/regiones/aspas.js), o las que elige la lista
+  function destinos(S, suyas, fx) {
+    const suyos = ppDestinosSalto(baraja(suyas, S.az), fx.golpes, fx.mismo);
+    return g => (g < suyos.length ? suyos[g] : eligeLista(S));
   }
 
   function salta(S, fx) {
     S.saltos++;
-    const donde = destinos(S, fx);
+    const suyas = ppSuyasDe(S.esp, S.falta, fx, S.miel);
+    if (fx.miel && suyas.length) { S.miel.add(baraja(suyas, S.az)[0]); return; }   // Copita de Ambrosía: pega miel a una camaleona (no revienta nada)
+    const donde = destinos(S, suyas, fx);
     let sube = false;
     for (let g = 0; g < fx.golpes && !hecho(S); g++) {
       const t = donde(g);
@@ -96,7 +103,7 @@ const PP_LISTA_EQUIPO = (() => {
   // El toque de la jugadora: gasta un toque (o el gratis), sube o rompe el combo y activa lo del equipo
   function toca(S, t) {
     const res = aplica(S, t, false);
-    if (PP_CAMALEON.hay(S.esp)) PP_CAMALEON.tras(S.n, S.mask, S.esp, S.E);   // las aspas camaleón cambian de cara con cada toque tuyo
+    if (PP_CAMALEON.hay(S.esp)) PP_CAMALEON.tras(S.n, S.mask, S.esp, S.E, S.miel);   // las aspas camaleón cambian de cara con cada toque tuyo
     if (S.gratis > 0) S.gratis--; else S.toques++;
     S.lista.push(t);
     const golpes = res.pops.length + res.grietas.length;

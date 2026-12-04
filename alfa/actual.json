@@ -1,8 +1,8 @@
 {
- "build": 1699,
- "hash": "53a2f02",
- "fecha": "2026-12-04T11:42:19Z",
- "mensaje": "MAPA: los dos archivos del consejo de Lola en Pop (tarea 547) y los mapas al día",
+ "build": 1700,
+ "hash": "05767a4",
+ "fecha": "2026-12-04T11:54:03Z",
+ "mensaje": "Merge origin/main (mapas regenerados)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

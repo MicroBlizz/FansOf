@@ -8,7 +8,8 @@
 // equipo de Duelos sí (js/comun/nim/habilidades-duelo.js).
 'use strict';
 // cuántas burbujas levantadas quedan en cada fila
-const ppFilasDuelo = T => { const f = new Array(T.n).fill(0); for (let i = 0; i < T.up.length; i++) if (T.mask[i] && T.up[i]) f[Math.floor(i / T.n)]++; return f; };
+// (con una fila partida por el Cañonazo, cada trozo cuenta como una fila: js/comun/nim/duelo-mesa.js)
+const ppFilasDuelo = T => { if (T.nim && T.nim.grupo) return PP_DUELO_MESA.cuentas(T.mask, T.up, T.nim.grupo); const f = new Array(T.n).fill(0); for (let i = 0; i < T.up.length; i++) if (T.mask[i] && T.up[i]) f[Math.floor(i / T.n)]++; return f; };
 // la jugada perfecta del Nim «pierde quien coge la última» (o una al azar, si el CEO se despista): [fila, cuántas]
 function ppNimJugada(filas, fallo) {
   const vivas = filas.map((h, k) => [h, k]).filter(([h]) => h > 0);
@@ -40,11 +41,12 @@ function ppNimEmpieza(T) {
 function ppNimToque(i) {
   const T = PP_P.T, N = T.nim;
   if (ppHabDQuitaToque(N, i)) return;   // el Pellizco antes del primer turno (js/comun/nim/habilidades-duelo.js)
+  if (PP_HAB_D2.mesaToque(T, i)) return;   // Prohibido el paso, Regalito y Cañonazo: elegir fila o burbuja (js/comun/nim/habilidades-duelo.js)
   if (N.fin || N.turno !== 'yo' || i < 0 || !T.mask[i] || !T.up[i]) return;
   if (N.regla === 'tramo') { ppDcArrastraEmpieza(T, i); return; }   // el jefe del mundo: se desliza (js/comun/nim/duelo-cruz.js)
-  const fila = Math.floor(i / T.n);
+  const fila = PP_HAB_D2.grupoDe(T, i);   // la fila, o el trozo de fila si el Cañonazo la ha partido
   if (N.motor ? !ppDcPuede(T, i) : N.fila !== null && fila !== N.fila) { ppFlota(N.motor ? ppDcAvisoRegla(N) : tr('¡Solo en la misma fila!'), 270, 240, '#ff6ec7'); play('ppDano'); return; }
-  if (!N.esta.length) { N.antes = ppNimGanaT(T); N.inicio = Array.from(T.up); }   // ¿empezabas tu turno ganando? y el tablero de entonces
+  if (!N.esta.length) { if (N.antes === null || N.antes === undefined) N.antes = ppNimGanaT(T); N.inicio = Array.from(T.up); }   // ¿empezabas tu turno ganando? (la de la PRIMERA jugada del turno: con Turbo no se recalcula) y el tablero de entonces
   N.fila = fila; N.esta.push(i); ppMarcaDentro(true); ppLolaToque();
   T.up[i] = 0; T.pops++;
   ppFxToque(T, i, { pops: [i], grietas: [], subes: [], hecho: false });
@@ -54,16 +56,20 @@ function ppNimToque(i) {
 function ppNimListo() {
   const T = PP_P && PP_P.T, N = T && T.nim; if (!N || N.fin || N.turno !== 'yo' || !N.esta.length) return;
   // un error: empezabas ganando y le dejas al rival una posición en la que gana él
-  if (N.antes && ppNimGanaT(T)) { N.errores++; ppDcError(N); if (N.errores === 1) ppFlota(tr('Hmm… eso le viene bien'), 270, 240, '#ff8a2a'); }
-  N.turno = 'rival'; N.fila = null; N.esta = []; N.inicio = null; N.pistaNim = null; ppNimBoton(); ppBarraAyudas();
+  // (con el Turbo armado, vuelves a jugar y el error se mira al acabar la segunda; con una fila cerrada, solo cuentan las jugadas que el rival puede hacer; el Escudo perdona el primero)
+  const turbo = PP_HAB_D2.turboArmado(N);
+  if (!turbo && N.antes && PP_HAB_D2.ganaRival(T) && !PP_HAB_D2.escudo(N)) { N.errores++; ppDcError(N); if (N.errores === 1) ppFlota(tr('Hmm… eso le viene bien'), 270, 240, '#ff8a2a'); }
+  if (turbo) { PP_HAB_D2.turboJuega(T); return; }
+  N.turno = 'rival'; N.fila = null; N.esta = []; N.inicio = null; N.antes = null; N.pistaNim = null; ppNimBoton(); ppBarraAyudas();
   setTimeout(() => ppNimRival(T), 700);
 }
 function ppNimRival(T) {
   if (!PP_P || PP_P.T !== T || T.nim.fin || PP_PANT.actual !== 'sala') return;
   if (ppCortActiva()) { setTimeout(() => ppNimRival(T), 120); return; }   // la cortinilla del jefe: el primer turno sale nada más acabar
   if (PP_PANT.pausa || !$pp('#pp-modal').hidden) { setTimeout(() => ppNimRival(T), 500); return; }
-  const N = T.nim, sitios = N.motor ? ppDcRivalCeldas(T) : ppNimRivalFila(T), cuantas = sitios.length;
-  N.fila = Math.floor(sitios[0] / T.n); N.rivalEsta = sitios; PP_FX.brilla.rival = 1;
+  const N = T.nim, cierre = PP_HAB_D2.cierreRival(N), sitios = N.motor && cierre === null ? ppDcRivalCeldas(T) : ppNimRivalFila(T), cuantas = sitios.length;
+  if (N.habD) N.habD.cerrado = null;   // el cierre de Prohibido el paso solo vale este turno
+  N.fila = PP_HAB_D2.grupoDe(T, sitios[0]); N.rivalEsta = sitios; PP_FX.brilla.rival = 1;
   // si abre él la partida (aún no ha reventado nada nadie), lo dice en grande y va más despacio: si no, al leer «Tu turno» ya
   // faltaban burbujas y parecía que las habías reventado tú (tarea #180)
   const abre = !T.pops, r = abre ? PP_CFG.rivalNim.abre : PP_CFG.rivalNim.normal;
@@ -71,10 +77,17 @@ function ppNimRival(T) {
   sitios.slice(0, cuantas).forEach((i, k) => setTimeout(() => ppNimRivalPop(T, i, k === cuantas - 1), r.espera + r.paso * k));
 }
 // la jugada del rival de siempre (flag cerrado): unas cuantas de una fila, perfecta salvo cuando se despista (`fallo`)
+// (con una fila cerrada por Prohibido el paso, la jugada perfecta sale de js/comun/nim/duelo-mesa.js y no toca esa fila)
 function ppNimRivalFila(T) {
-  const [fila, cuantas] = ppNimJugada(ppFilasDuelo(T), T.nim.fallo);
-  const sitios = []; for (let x = 0; x < T.n; x++) { const i = fila * T.n + x; if (T.mask[i] && T.up[i]) sitios.push(i); }
-  return sitios.sort(() => Math.random() - 0.5).slice(0, cuantas);
+  const cierre = PP_HAB_D2.cierreRival(T.nim), filas = ppFilasDuelo(T);
+  const [fila, cuantas] = cierre === null ? ppNimJugada(filas, T.nim.fallo) : PP_DUELO_MESA.jugadaRival(filas, cierre, ppNimGana, T.nim.fallo, Math.random);
+  return ppNimSitios(T, fila, filas[fila]).sort(() => Math.random() - 0.5).slice(0, cuantas);
+}
+// hasta `k` burbujas arriba de la fila (o del trozo de fila) `y`, en orden
+function ppNimSitios(T, y, k) {
+  if (T.nim.grupo) return PP_DUELO_MESA.celdas(T.mask, T.up, T.nim.grupo, y).slice(0, k);
+  const sitios = []; for (let x = 0; x < T.n && sitios.length < k; x++) { const i = y * T.n + x; if (T.mask[i] && T.up[i]) sitios.push(i); }
+  return sitios;
 }
 // una burbuja del rival; tras la última de su jugada, te toca
 function ppNimRivalPop(T, i, ultima) {
@@ -144,7 +157,9 @@ function ppPintaFilaNim(c, T, t) {
     c.beginPath(); c.arc(x, y, g.celda * (0.46 + Math.sin(t * 7) * 0.03), 0, Math.PI * 2); c.stroke(); c.restore();
   }
   if (N.motor && N.regla !== 'filas') { ppDcPintaLinea(c, T, t); return; }   // fila, columna o tramo (js/comun/nim/duelo-cruz-pinta.js)
+  if (N.habD || N.grupo) PP_HAB_D2.pinta(c, T, t);   // la fila cerrada y los cortes del Cañonazo (js/comun/nim/habilidades-duelo.js)
   if (N.fila === null || N.fin) return;
+  const r = N.grupo ? PP_DUELO_MESA.tramo(T.n, N.grupo, N.fila) : { fila: N.fila, x0: 0, x1: T.n - 1 };   // la fila entera o su trozo
   c.save(); c.lineWidth = 6; c.strokeStyle = N.turno === 'yo' ? '#ffd64a' : '#8a8aa8'; c.globalAlpha = 0.6 + Math.sin(t * 6) * 0.3;
-  c.beginPath(); c.roundRect(g.x - 6, g.y + N.fila * g.celda + 2, g.lado + 12, g.celda - 4, g.celda / 2); c.stroke(); c.restore();
+  c.beginPath(); c.roundRect(g.x - 6 + r.x0 * g.celda, g.y + r.fila * g.celda + 2, (r.x1 - r.x0 + 1) * g.celda + 12, g.celda - 4, g.celda / 2); c.stroke(); c.restore();
 }

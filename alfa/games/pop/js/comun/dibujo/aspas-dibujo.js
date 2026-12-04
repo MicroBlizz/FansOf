@@ -40,11 +40,12 @@ function ppDibujaCamaleon(c, x, y, r, esCruz) {
   ppTrazoAspa(c, x, y, r, puntas, esCruz ? '#ff9f43' : '#3fc79a', 0.22);
   ppPunto(c, x, y, r * 0.2, '#ffffff'); ppPunto(c, x + (esCruz ? -1 : 1) * r * 0.05, y, r * 0.09, '#1a1030');
 }
-// el que llama es ppEspecial: `e` el tipo de la burbuja (PP_ESP)
-function ppDibujaAspas(c, x, y, r, e) {
+// el que llama es ppEspecial: `e` el tipo de la burbuja (PP_ESP); `miel`: la camaleona tiene miel (T.miel)
+function ppDibujaAspas(c, x, y, r, e, miel) {
   if (e === PP_ESP.aspaHielo) ppDibujaAspaHielo(c, x, y, r);
   else if (e === PP_ESP.aspaGrande) ppDibujaAspaGrande(c, x, y, r);
   else if (e === PP_ESP.aspaLarga) ppDibujaAspaLarga(c, x, y, r);
   else if (e === PP_ESP.camaleon || e === PP_ESP.camaleonCruz) ppDibujaCamaleon(c, x, y, r, e === PP_ESP.camaleonCruz);
   else ppDibujaAspa(c, x, y, r);
+  if (miel) { ppPunto(c, x, y + r * 0.5, r * 0.3, '#e8a317'); ppPunto(c, x - r * 0.08, y + r * 0.42, r * 0.09, '#fff1b0'); }   // la gotita de miel de la Copita de Ambrosía
 }

@@ -216,13 +216,19 @@ function ppTrasToque(T, i, r) {
     if (s.salta) ppSaltaSlime(id, k, fx.golpes);
   });
 }
+// la Copita de Ambrosía vuela a una camaleona y le pega miel: no cambia más de cara en este nivel (T.miel; PP_CAMALEON.tras)
+function ppPegaMiel(T, id, k, i) {
+  ppFxHabilidad(id); PP_ATAQUE_FX.suena(id); ppFxVuelo(id, k, i, T.n, 0.5);
+  setTimeout(() => { if (PP_P && PP_P.T === T) T.miel.add(i); }, 500);
+}
 // un amigo salta desde su hueco del equipo y revienta gratis burbujas de la solución
 function ppSaltaSlime(id, k, golpes) {
-  const T = PP_P.T, pref = ppFxDe(id).prefiere;
-  // Copito y Medusita van antes a las de hielo o a las conchas que sigan arriba; los demás, a burbujas de la solución
-  const suyas = pref && T.esp ? [...T.up.keys()].filter(i => T.up[i] && ppEsSuya(T.esp[i], pref)) : [];
+  const T = PP_P.T, fx = ppFxDe(id);
+  // Copito, Medusita y los de la región 2 van antes a las piezas de su tipo que sigan arriba (ppSuyasDe, js/comun/mundos/regiones/aspas.js); los demás, a burbujas de la solución
+  const suyas = ppSuyasDe(T.esp, T.up, fx, T.miel);
+  if (fx.miel && suyas.length) return ppPegaMiel(T, id, k, suyas[Math.floor(Math.random() * suyas.length)]);
   // con cohetes, los de la solución en su orden (el primero no levanta nada; js/comun/dibujo/cohetes.js); si no, al azar
-  const objetivos = (suyas.length ? suyas.sort(() => Math.random() - 0.5) : ppSolEnOrden(T) ? [...T.sol] : [...T.sol].sort(() => Math.random() - 0.5)).slice(0, golpes);
+  const objetivos = suyas.length ? ppDestinosSalto(suyas.sort(() => Math.random() - 0.5), golpes, fx.mismo) : (ppSolEnOrden(T) ? [...T.sol] : [...T.sol].sort(() => Math.random() - 0.5)).slice(0, golpes);
   if (!objetivos.length) return;
   ppFxHabilidad(id); PP_ATAQUE_FX.suena(id);   // el sonido de su ataque (js/comun/ataques/ataques-fx.js; con el flag cerrado, ppSalto)
   let comboSubido = false;   // un salto sube el combo una vez, como un toque tuyo, aunque golpee varias burbujas (tarea 396)

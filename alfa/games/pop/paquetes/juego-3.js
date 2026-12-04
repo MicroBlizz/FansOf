@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-3.js (construir, ADR 276): 85 archivos; la tabla de líneas va en games/pop/paquetes/juego-3.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-3.js (construir, ADR 276): 88 archivos; la tabla de líneas va en games/pop/paquetes/juego-3.js.lineas.json
 // Fans of Pop · PARTIDA: el camino por los MUNDOS (js/comun/mundos/niveles.js), nivel a nivel, y el MODO DIFÍCIL de cada mundo ya ganado.
 // Los amigos (slimes) y lo que hacen (saltos al tablero, combos, premios), las estrellas de cada nivel, el paso de un mundo al
 // siguiente y el guardado del camino para seguir otro día. Los corazones, las monedas y los cofres están en js/comun/tienda/monedero.js.
@@ -217,13 +217,19 @@ function ppTrasToque(T, i, r) {
     if (s.salta) ppSaltaSlime(id, k, fx.golpes);
   });
 }
+// la Copita de Ambrosía vuela a una camaleona y le pega miel: no cambia más de cara en este nivel (T.miel; PP_CAMALEON.tras)
+function ppPegaMiel(T, id, k, i) {
+  ppFxHabilidad(id); PP_ATAQUE_FX.suena(id); ppFxVuelo(id, k, i, T.n, 0.5);
+  setTimeout(() => { if (PP_P && PP_P.T === T) T.miel.add(i); }, 500);
+}
 // un amigo salta desde su hueco del equipo y revienta gratis burbujas de la solución
 function ppSaltaSlime(id, k, golpes) {
-  const T = PP_P.T, pref = ppFxDe(id).prefiere;
-  // Copito y Medusita van antes a las de hielo o a las conchas que sigan arriba; los demás, a burbujas de la solución
-  const suyas = pref && T.esp ? [...T.up.keys()].filter(i => T.up[i] && ppEsSuya(T.esp[i], pref)) : [];
+  const T = PP_P.T, fx = ppFxDe(id);
+  // Copito, Medusita y los de la región 2 van antes a las piezas de su tipo que sigan arriba (ppSuyasDe, js/comun/mundos/regiones/aspas.js); los demás, a burbujas de la solución
+  const suyas = ppSuyasDe(T.esp, T.up, fx, T.miel);
+  if (fx.miel && suyas.length) return ppPegaMiel(T, id, k, suyas[Math.floor(Math.random() * suyas.length)]);
   // con cohetes, los de la solución en su orden (el primero no levanta nada; js/comun/dibujo/cohetes.js); si no, al azar
-  const objetivos = (suyas.length ? suyas.sort(() => Math.random() - 0.5) : ppSolEnOrden(T) ? [...T.sol] : [...T.sol].sort(() => Math.random() - 0.5)).slice(0, golpes);
+  const objetivos = suyas.length ? ppDestinosSalto(suyas.sort(() => Math.random() - 0.5), golpes, fx.mismo) : (ppSolEnOrden(T) ? [...T.sol] : [...T.sol].sort(() => Math.random() - 0.5)).slice(0, golpes);
   if (!objetivos.length) return;
   ppFxHabilidad(id); PP_ATAQUE_FX.suena(id);   // el sonido de su ataque (js/comun/ataques/ataques-fx.js; con el flag cerrado, ppSalto)
   let comboSubido = false;   // un salto sube el combo una vez, como un toque tuyo, aunque golpee varias burbujas (tarea 396)
@@ -379,6 +385,7 @@ function ppHabEntraNivel(T, d) {
 }
 // después de cada toque tuyo: Buen comienzo y las marcas de más (Chivatazo en Niveles, Linterna en Pesadilla)
 function ppHabTrasToque(T) {
+  if (T.habP) PP_PES_APP.trasToque(T);   // Pesadilla de la región 2: Tirita y mejor intento (js/comun/mundos/pesadilla-companeros.js)
   ppHabPrimerToque(T);
   if (T.pista !== null) return;
   if (T.habP) ppHabRemarcaLO(T); else ppHabRemarca(T);
@@ -420,6 +427,7 @@ function ppHabSalvaRacha() {
 const ppHabTickets = T => PP_HAB.ticketsExtra(T.estrellas, ppHabSuma(T.d, 'ticket'));
 // al ganar: la Limpieza (monedas por cada toque que sobra) y, en un nivel con duelo, la Hucha de Duelos. Se suman al premio del nivel
 function ppHabAlGanar(T) {
+  if (T.habP) PP_PES_APP.gana(T);
   const d = T.d, extra = ppHabSuma(d, 'dMonedas') + (T.nim ? 0 : PP_HAB.limpia(T.limite, T.toques, ppHabSuma(d, 'limpia')));
   if (!extra) return;
   SAVE.monedas += extra; T.premio.monedas += extra; ppGuarda();
@@ -444,12 +452,12 @@ function ppHabEntraPesadilla(T, d) {
     ppFlota(txt, 270, y, '#3a8ee6'); y += 35;
   }
 }
-// lo que hace uno al empezar (y el texto que sale), o null si el suyo es de botón
+// lo que hace uno al empezar (y el texto que sale), o null si el suyo es de botón (o no es de Pesadilla)
 function ppHabAlEmpezarLO(T, fx) {
   if (fx.pCalma) { T.limite += fx.pCalma; return tr('+{n} toques extra', { n: fx.pCalma }); }
   if (fx.pGratis) { T.gratis += fx.pGratis; return tr('Tu primer toque no cuenta'); }
   if (fx.pPista) { ppPista(T); return T.pista === null ? null : tr('Te marca una burbuja buena'); }
-  return null;
+  return PP_PES_APP.alEmpezar(T, fx);   // los de la región 2: Bola de cristal, Descarte, Tirita, Repetición y Vista previa (js/comun/mundos/pesadilla-companeros.js)
 }
 // las de «una vez» de Pesadilla, cuya cifra son sus veces por nivel (js/comun/coleccion/coleccion.js); ¿le queda alguna a este compañero?
 const PP_HAB_USOS_LO = Object.freeze(['pPista', 'pDeshaz', 'pVolteo']);
@@ -466,8 +474,8 @@ function ppHabRemarcaLO(T) {
 // Con el martillo o la bomba no hay foto (Marcha atrás no deshace una ayuda pagada). true si el toque ya se ha usado aquí
 function ppHabAntesDeToque(T, i) {
   if (!T.habP) return false;
-  if (ppHabPorUsar(T, 'pDeshaz')) T.habP.foto = PP_AYUDA.modo && !T.habModo ? null : PP_HAB.foto(T);
-  if (!T.habModo) return false;
+  if (ppHabPorUsar(T, 'pDeshaz')) T.habP.foto = PP_AYUDA.modo && !T.habModo ? null : Object.freeze({ ...PP_HAB.foto(T), ...PP_PES_APP.foto(T) });   // + lo de la Tirita y la Repetición
+  if (!T.habModo) { PP_PES_APP.antes(T, i); return false; }   // la foto de la Tirita (js/comun/mundos/pesadilla-companeros.js)
   ppHabVoltea(T, i);
   return true;
 }
@@ -496,7 +504,7 @@ function ppHabDeshazLO(id) {
   const T = PP_P && PP_P.T; if (!ppHabLibre(T)) return;
   const r = PP_HAB.vuelve(T.habP.foto);
   if (!r.ok) { ppFlota(tr('Aún no hay nada que deshacer'), 270, 240, '#ff6ec7'); return; }
-  Object.assign(T, r.tablero, { habModo: null });
+  Object.assign(T, r.tablero, { habModo: null }); PP_PES_APP.deshace(T, T.habP.foto);   // el toque deshecho sale también del mejor intento y la Tirita vuelve a como estaba
   T.habP.usados[id] = (T.habP.usados[id] || 0) + 1; T.habP.foto = null;
   PP_FX.celdas = {}; for (let i = 0; i < T.up.length; i++) if (T.mask[i]) PP_FX.celdas[i] = { t: 0, dir: T.up[i] ? 'sube' : 'pop', demora: 0 };
   ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); ppFlota(tr('¡Deshecho!'), 270, 240, '#4fc964'); play('ppCura');
@@ -523,12 +531,213 @@ function ppHabVoltea(T, i) {
 }
 
 ;
+// Fans of Pop · COMPAÑEROS DE PESADILLA DE LA REGIÓN 2 (aplicación; tarea 152, nodo B3c): lo que hacen en el nivel de Pesadilla (Lights Out)
+// la Suricata Vidente (pBola: ves cuántos toques faltan como mínimo), la Suricata del Mal de Ojo (pDescarte: 3 burbujas tachadas que no hay que
+// tocar), el Botiquinete (pTirita: +1 toque por cada fila que hundes), el Relojito Eterno (pRepite: al reintentar, tu mejor intento) y la parte
+// de estado del Satelitín (pVista; el dedo, en js/comun/mundos/pesadilla-vista.js). Las cuentas, en js/comun/coleccion/habilidades-pesadilla.js;
+// el dibujo, en js/comun/mundos/pesadilla-pinta.js. Todo vive en T.habP.r2 (se crea al empezar el nivel solo si alguno está en el equipo de
+// Pesadilla) y los ganchos son tres líneas: al empezar (ppHabAlEmpezarLO), tras cada toque (ppHabTrasToque) y al ganar (ppHabAlGanar).
+'use strict';
+const PP_PES_APP = (() => {
+  // el estado de estas habilidades en el nivel: núcleo del tablero (una vez), último análisis y su firma, marcas del Descarte, filas con Tirita ya
+  // cobrada, el toque en curso ({ i, antes }) y los toques del mejor intento
+  function estado(T) {
+    return T.habP.r2 || (T.habP.r2 = { base: null, ana: null, firma: '', marcas: [], filas: new Set(), ultimo: null, repite: [] });
+  }
+  // lo que hay en el tablero ahora, con la cuenta cacheada mientras no cambie (la firma es el tablero): se pide al pintar, sin coste si nada cambió
+  function analisis(T) {
+    const E = estado(T), firma = T.up.join('');
+    if (E.ana && E.firma === firma) return E.ana;
+    if (!E.base) E.base = PP_PES.nucleo(T.n, T.mask, ppCruz);
+    E.ana = PP_PES.analiza(T.n, [...T.sol], E.base); E.firma = firma;
+    if (E.marcas.length) E.marcas = PP_PES.vigentes(E.marcas, PP_PES.descartables(T.n, T.mask, T.up, [...T.sol], E.base, E.ana, T.up.length));   // una marca que ya no vale se cae
+    return E.ana;
+  }
+  // ¿hay en el equipo de Pesadilla de este nivel alguien con esa habilidad? (su id, o null)
+  const quien = (T, k) => (T && T.habP && T.habP.r2 ? ppHabQuien(T.d, k) : null);
+  /* ---------- al empezar el nivel ---------- */
+  // Descarte: tacha las burbujas (tantas como diga su cifra) que no están en NINGUNA solución mínima; si el núcleo es demasiado grande para mirarlas
+  // todas, solo las que no están en ninguna solución. Nunca una que otra solución pueda necesitar
+  function descarta(T, fx) {
+    const E = estado(T), a = analisis(T);
+    E.marcas = PP_PES.descartables(T.n, T.mask, T.up, [...T.sol], E.base, a, fx.pDescarte);
+    return E.marcas.length ? tr('Te tacha burbujas que no hay que tocar') : null;
+  }
+  // Repetición: el intento anterior de ESTE nivel se cierra (si fue mejor, pasa a ser tu mejor intento) y empieza el nuevo. Vive en PP_P.repite
+  // (la partida en marcha); otro nivel, o salir al título, lo borra
+  function repite(T) {
+    const E = estado(T), g = T.d.g;
+    let R = PP_P.repite;
+    if (R && R.g === g) R.mejor = PP_PES.mejorIntento(R.mejor, R.ahora); else PP_P.repite = R = { g, mejor: null, ahora: null };
+    R.ahora = { celdas: [], quedan: PP_PES.quedan(T.up, T.mask) };
+    E.repite = R.mejor ? PP_PES.netas(R.mejor.celdas) : [];
+    return E.repite.length ? tr('Tu mejor intento, marcado') : tr('Si reintentas, verás tu mejor intento');
+  }
+  // el letrero que sale al empezar de cada una (y lo que hace entonces)
+  const EMPIEZA = Object.freeze({
+    pBola: T => { estado(T); return tr('Ves cuántos toques faltan'); },
+    pDescarte: (T, fx) => descarta(T, fx),
+    pTirita: T => { estado(T); return tr('Cada fila que hundas del todo: +1 toque'); },
+    pRepite: T => repite(T),
+    pVista: T => { estado(T); return tr('Mantén una burbuja pulsada para ver qué cambia'); },
+  });
+  // lo llama ppHabAlEmpezarLO (js/comun/mundos/habilidades-pesadilla.js): el texto, o null si este compañero no es de estos
+  function alEmpezar(T, fx) {
+    const k = Object.keys(EMPIEZA).find(c => fx[c]);
+    return k ? EMPIEZA[k](T, fx) : null;
+  }
+  /* ---------- en cada toque ---------- */
+  // antes de un toque normal (no martillo ni bomba): la foto de las burbujas para la Tirita. Lo llama ppHabAntesDeToque
+  function antes(T, i) {
+    const E = T.habP.r2; if (!E) return;
+    E.ultimo = PP_AYUDA.modo || !T.mask[i] ? null : { i, antes: Uint8Array.from(T.up) };
+  }
+  // Tirita: +1 toque por cada fila que este toque hunde del todo y que aún no había cobrado
+  function tirita(T, u) {
+    const id = quien(T, 'pTirita'); if (!id) return;
+    const E = T.habP.r2, filas = PP_PES.filasHundidas(T.n, T.mask, u.antes, T.up).filter(y => !E.filas.has(y));
+    if (!filas.length) return;
+    filas.forEach(y => E.filas.add(y)); T.limite += filas.length;
+    ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); play('ppPremio');
+    ppFlota(filas.length === 1 ? tr('¡Fila hundida! +1 toque') : tr('¡Filas hundidas! +{n} toques', { n: filas.length }), 270, 275, '#3a8ee6');
+  }
+  // Repetición: apunta el toque en el intento que corre
+  function anota(T, i) {
+    const R = PP_P && PP_P.repite;
+    if (!R || R.g !== T.d.g || !R.ahora || !quien(T, 'pRepite')) return;
+    R.ahora.celdas.push(i); R.ahora.quedan = PP_PES.quedan(T.up, T.mask);
+  }
+  // después de cada toque tuyo (lo llama ppHabTrasToque, antes de mirar si te quedas sin toques: una Tirita te puede salvar)
+  function trasToque(T) {
+    const E = T.habP.r2, u = E && E.ultimo; if (!u) return;
+    E.ultimo = null;
+    tirita(T, u); anota(T, u.i);
+  }
+  // lo que la foto de Marcha atrás guarda de estas habilidades (se mezcla con PP_HAB.foto, js/comun/mundos/habilidades-pesadilla.js): el límite de toques,
+  // las filas con Tirita ya cobrada y cuántos toques lleva el intento de la Repetición; {} si no hay nada de esto en el nivel
+  function foto(T) {
+    const E = T.habP.r2; if (!E) return {};
+    const R = PP_P && PP_P.repite, vale = R && R.g === T.d.g && R.ahora;
+    return { limite: T.limite, filas: [...E.filas], celdas: vale ? R.ahora.celdas.length : null };
+  }
+  // Marcha atrás deshace tu último toque (lo llama ppHabDeshazLO, con la foto `f`): sale también del intento (se recorta a los toques que había),
+  // y la Tirita devuelve su +1 de límite y sus filas ya cobradas
+  function deshace(T, f) {
+    const E = T.habP.r2, R = PP_P && PP_P.repite;
+    if (E && f && f.filas) { T.limite = f.limite; E.filas = new Set(f.filas); E.ultimo = null; }
+    if (!R || R.g !== T.d.g || !R.ahora || !f || f.celdas === null || f.celdas === undefined) return;
+    R.ahora.celdas.length = Math.min(R.ahora.celdas.length, f.celdas); R.ahora.quedan = PP_PES.quedan(T.up, T.mask);
+  }
+  // al ganar el nivel ya no hay intento que enseñar (lo llama ppHabAlGanar)
+  function gana(T) { if (PP_P && PP_P.repite && PP_P.repite.g === T.d.g) PP_P.repite = null; }
+  return Object.freeze({ analisis, quien, alEmpezar, antes, foto, deshace, trasToque, gana });
+})();
+
+;
+// Fans of Pop · VISTA PREVIA DEL SATELITÍN (adaptador; tarea 152, nodo B3c): con el Satelitín en el equipo de Pesadilla, dejar el dedo sobre una
+// burbuja sin levantarlo enseña qué casillas cambiarían; al soltar tras verlo no se gasta toque. Un toque corto va como siempre, pero se da al
+// SOLTAR (sin Satelitín el toque se da al pulsar, como antes: este archivo no entra). Si el dedo se va de la burbuja antes de verlo, no hay toque.
+// Los dedos llegan desde js/principal.js; lo que se ve lo pinta js/comun/mundos/pesadilla-pinta.js. Los tableros de Pesadilla son de 6x6 como mucho:
+// no tienen zoom (js/comun/zoom/zoom-tablero.js), y con él activo este archivo no actúa.
+'use strict';
+const PP_VISTA = (() => {
+  const ESPERA = 350, MARGEN = 14;   // ms hasta que se ve; píxeles del lienzo que puede moverse el dedo sin que cuente como arrastre
+  const est = { id: null, T: null, i: -1, x: 0, y: 0, ver: false, fuera: false, reloj: 0 };
+  const libre = () => { clearTimeout(est.reloj); Object.assign(est, { id: null, T: null, i: -1, ver: false, fuera: false, reloj: 0 }); };
+  // ¿ahora un toque en la burbuja va por la vista previa? Solo en un nivel de Pesadilla con Satelitín y sin otra ayuda eligiendo burbuja
+  function aplica(T) {
+    if (!T || !T.habP || !PP_PES_APP.quien(T, 'pVista') || !ppHabLibre(T) || PP_PANT.actual !== 'sala') return false;
+    return !T.habModo && !PP_AYUDA.modo && !PP_ZOOM.activo(T.n);
+  }
+  const celdaEn = (T, x, y) => { const i = ppCeldaEn(ppGeom(T.n), x, y); return i >= 0 && T.mask[i] ? i : -1; };
+  function muestra() {
+    if (est.id === null || !PP_P || PP_P.T !== est.T) { libre(); return; }   // otro tablero: no hay nada que soltar
+    if (!aplica(est.T)) return;   // (cortinilla, ayuda eligiendo...) no se enseña nada; el dedo sigue siendo nuestro y al soltar se resuelve (arriba)
+    est.ver = true; play('ppPista'); ppFxHabilidad(PP_PES_APP.quien(est.T, 'pVista'));
+  }
+  // pulsar: true si el Satelitín se queda con el dedo (entonces el toque, si lo hay, se da al soltar)
+  function abajo(id, x, y) {
+    const T = PP_P && PP_P.T;
+    if (est.id !== null || !aplica(T)) return false;
+    const i = celdaEn(T, x, y); if (i < 0) return false;
+    Object.assign(est, { id, T, i, x, y, ver: false, fuera: false }); est.reloj = setTimeout(muestra, ESPERA);
+    return true;
+  }
+  // mover: viendo, la vista sigue al dedo; sin ver, alejarse de la burbuja lo deja en arrastre (ya no habrá toque)
+  function mueve(id, x, y) {
+    if (id !== est.id) return false;
+    if (est.ver) { const i = celdaEn(est.T, x, y); if (i >= 0) est.i = i; return true; }
+    if (Math.hypot(x - est.x, y - est.y) > MARGEN) est.fuera = true;
+    return true;
+  }
+  // soltar: tras ver, nada; sin ver y sin arrastre, el toque de siempre (ppToque mira si ahora vale; si el tablero ya no es el mismo, nada)
+  function arriba(id) {
+    if (id !== est.id) return false;
+    const { T, i, ver, fuera } = est; libre();
+    if (!ver && !fuera && PP_P && PP_P.T === T) ppToque(i);
+    return true;
+  }
+  // las casillas que enseña ahora (con cómo cambiarían), o [] si no hay vista
+  const celdas = T => (est.ver && est.T === T ? PP_PES.vista(T.n, T.mask, T.up, est.i, ppCruz) : []);
+  return Object.freeze({ abajo, mueve, arriba, cancela: libre, celdas });
+})();
+
+;
+// Fans of Pop · DIBUJO DE LOS COMPAÑEROS DE PESADILLA DE LA REGIÓN 2 (adaptador; tarea 152, nodo B3c): sobre el tablero, la cuenta de la Bola de
+// cristal («Mínimo: N»), las X del Descarte, los números de tu mejor intento (Repetición) y las casillas de la Vista previa (naranja: se
+// levantaría; azul: se hundiría). Sin arte nuevo: solo trazos. Lo llama ppPintaSala (js/comun/dibujo/pintar.js) tras el tablero; el estado, en
+// js/comun/mundos/pesadilla-companeros.js y el dedo, en js/comun/mundos/pesadilla-vista.js.
+'use strict';
+const PP_PES_COLOR = Object.freeze({ sube: '#ff8a2a', baja: '#3a8ee6', tacha: '#e0344a', intento: '#1f9ea0', tinta: '#1a1030' });
+// la X roja del Descarte sobre una burbuja
+function ppPesPintaTacha(c, cx, cy, r) {
+  c.save(); c.beginPath(); c.arc(cx, cy, r * 0.95, 0, Math.PI * 2); c.fillStyle = 'rgba(26,16,48,0.35)'; c.fill();
+  c.lineCap = 'round'; const k = r * 0.5;
+  for (const [color, ancho] of [[PP_PES_COLOR.tinta, 11], [PP_PES_COLOR.tacha, 6]]) {
+    c.lineWidth = ancho; c.strokeStyle = color; c.beginPath(); c.moveTo(cx - k, cy - k); c.lineTo(cx + k, cy + k); c.moveTo(cx + k, cy - k); c.lineTo(cx - k, cy + k); c.stroke();
+  }
+  c.restore();
+}
+// el número de tu mejor intento, en un aro
+function ppPesPintaNumero(c, cx, cy, r, n) {
+  c.save(); c.beginPath(); c.arc(cx, cy, r * 0.62, 0, Math.PI * 2); c.fillStyle = 'rgba(255,255,255,0.7)'; c.fill();
+  c.lineWidth = 5; c.strokeStyle = PP_PES_COLOR.intento; c.setLineDash([8, 6]); c.stroke(); c.setLineDash([]);
+  ppTexto(c, String(n), cx, cy + 1, 26, PP_PES_COLOR.tinta, 'center', '#ffffff'); c.restore();
+}
+// una casilla de la vista previa: aro del color de lo que le pasaría y una flecha (arriba: se levanta; abajo: se hunde)
+function ppPesPintaVista(c, cx, cy, r, sube) {
+  const col = sube ? PP_PES_COLOR.sube : PP_PES_COLOR.baja, s = sube ? -1 : 1;
+  c.save(); c.beginPath(); c.arc(cx, cy, r * 1.05, 0, Math.PI * 2); c.fillStyle = col + '55'; c.fill(); c.lineWidth = 6; c.strokeStyle = col; c.stroke();
+  c.beginPath(); c.moveTo(cx - r * 0.3, cy - s * r * 0.15); c.lineTo(cx + r * 0.3, cy - s * r * 0.15); c.lineTo(cx, cy + s * r * 0.3); c.closePath();
+  c.fillStyle = col; c.fill(); c.lineWidth = 3; c.strokeStyle = PP_PES_COLOR.tinta; c.stroke(); c.restore();
+}
+// el rótulo de la cuenta: «Mínimo: N» (con el núcleo demasiado grande, «Mínimo: N o menos»: solo se sabe una cota)
+function ppPesPintaBola(c, T, g) {
+  const a = PP_PES_APP.analisis(T); if (!T.sol.size) return;
+  ppTexto(c, a.exacto ? tr('Mínimo: {n}', { n: a.minimo }) : tr('Mínimo: {n} o menos', { n: a.minimo }), g.x + g.lado, g.y - 16, 24, '#fff', 'right', PP_PES_COLOR.tinta);
+}
+// lo que se pinta encima del tablero de un nivel de Pesadilla con estos compañeros (nada si no hay ninguno o aún entra el tablero)
+function ppPesPinta(c, T, t) {
+  if (!T.habP || !T.habP.r2 || T.hecho || PP_FX.entrada > 0.02) return;
+  const E = T.habP.r2, g = ppGeom(T.n), r = g.celda * 0.4;
+  if (PP_PES_APP.quien(T, 'pBola')) ppPesPintaBola(c, T, g);
+  if (PP_PES_APP.quien(T, 'pDescarte')) { PP_PES_APP.analisis(T); for (const i of E.marcas) { const [cx, cy] = ppCentro(g, i); ppPesPintaTacha(c, cx, cy, r); } }
+  if (E.repite.length) {
+    E.repite.forEach((i, k) => { const [cx, cy] = ppCentro(g, i); ppPesPintaNumero(c, cx, cy, r, k + 1); });
+    ppTexto(c, tr('Tu mejor intento'), g.x, g.y - 16, 22, '#fff', 'left', PP_PES_COLOR.tinta);
+  }
+  for (const v of PP_VISTA.celdas(T)) { const [cx, cy] = ppCentro(g, v.i); ppPesPintaVista(c, cx, cy, r, v.sube); }
+}
+
+;
 // Fans of Pop · HABILIDADES DE DUELOS (aplicación; tarea #142, ADR 157, nodo n5): lo que hace el equipo de Duelos SOLO contra la máquina
 // (los niveles con duelo de js/comun/nim/nimnivel.js y el duelo contra el CEO de js/modos/duelo/duelo.js; js/modos/duelo/pvp.js no llama a nada de aquí: contra gente el
 // duelo es limpio). Lupa (dPista, una pista gratis por duelo), Otra vez (dDeshaz, un deshacer gratis por duelo, en tu turno), Despiste
 // (dFallo, el rival se equivoca más), Saque (dSaque, eliges quién empieza), Pellizco (dQuita, quitas una burbuja antes de empezar) y
 // Hucha (dMonedas, monedas de más al ganar). A 5 estrellas (tarea #294): dos lupas, dos deshacer, dos burbujas quitadas y el Saque te
 // chiva con quién empiezas ganando. Las cuentas, en js/comun/coleccion/habilidades.js; el Pellizco y el Saque del duelo contra el CEO, en js/modos/duelo/duelo.js.
+// Los cinco de la región 2 (tarea 152, B3b; solo en los niveles con duelo, no en el del CEO): Escudo (dEscudo, el primer error no cuenta), Turbo (dTurbo, dos turnos
+// seguidos), Prohibido el paso (dCierra), Regalito (dRegalo) y Cañonazo (dCanon); las tres últimas solo en duelos por filas. Su lógica, pura, en js/comun/nim/duelo-mesa.js.
 'use strict';
 // el equipo de Duelos
 const ppHabDEquipo = () => ppEquipoDe('D');
@@ -599,6 +808,136 @@ function ppHabNimTurno(T, quien) {
   if (quien === 'rival') setTimeout(() => ppNimRival(T), 700); else ppNimFoto(T);
   ppNimBoton(); ppBarraAyudas();
 }
+const PP_HAB_D2 = (() => {
+  /* ---------- los compañeros de la región 2: Escudo, Turbo, Prohibido el paso, Regalito y Cañonazo (niveles con duelo; N = T.nim) ---------- */
+  // su estado en el duelo: usadas de cada una, la que se está eligiendo, el Turbo armado, la fila cerrada al rival y el Escudo ya gastado
+  const estado = N => (N.habD = N.habD || { usadas: {}, modo: null, turbo: false, cerrado: null, escudoGastado: false });
+  // las que cambian las filas solo valen por filas (con el flag 'duelos-cruz', en el difícil de cada mundo; no en los jefes de tramo o cruz)
+  const porFilas = N => !N.regla || N.regla === 'filas';
+  const MESA = Object.freeze({ dCierra: true, dRegalo: true, dCanon: true });
+  // ¿le queda una vez a esta? (con la forma del duelo y su turno)
+  const leQueda = (N, k) => PP_HAB.queda(ppHabDUsos(k), estado(N).usadas[k]);
+  const gasta = (N, k) => { const h = estado(N); h.usadas[k] = (h.usadas[k] || 0) + 1; h.modo = null; };
+  // ¿es tu turno y puedes actuar (nada a medias, sin ventana ni cortinilla)?
+  const libre = T => !!T && !!T.nim && T.nim.turno === 'yo' && !T.nim.fin && !T.nim.previa && !T.hecho && !ppCortActiva();
+  const mesaFilas = T => PP_DUELO_MESA.cuentas(T.mask, T.up, T.nim.grupo || PP_DUELO_MESA.base(T.n, T.mask));
+  // el grupo de la burbuja i (la fila, si no se ha partido ninguna)
+  const grupoDe = (T, i) => (T.nim.grupo ? T.nim.grupo[i] : Math.floor(i / T.n));
+  // Escudo: ¿el error de este turno se perdona? Gasta el escudo si sí (lo llama ppNimListo)
+  function escudo(N) {
+    const id = ppHabDQuien('dEscudo'); if (!id) return false;
+    const h = estado(N), r = PP_DUELO_MESA.escudo(!h.escudoGastado, true);
+    h.escudoGastado = !r.libre;
+    if (!r.cuenta) { ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); ppFlota(tr('¡Escudo! Este error no cuenta'), 270, 240, '#4fc964'); play('ppPremio'); }
+    return !r.cuenta;
+  }
+  // ¿hay Turbo armado y por gastar? Al acabar tu jugada, en vez de pasar al rival, vuelves a jugar (lo llama ppNimListo)
+  const turboArmado = N => !!(N.habD && N.habD.turbo);
+  function turboJuega(T) {
+    const N = T.nim, id = ppHabDQuien('dTurbo');
+    gasta(N, 'dTurbo'); N.habD.turbo = false;
+    N.fila = null; N.esta = []; N.inicio = null; N.pistaNim = null;
+    ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); ppFlota(tr('¡Turbo! Vuelves a jugar'), 270, 240, '#ff8a2a'); play('ppSalto');
+    ppNimFoto(T); ppNimBoton(); ppBarraAyudas();
+  }
+  // ¿gana el rival que mueve ahora? Con una fila cerrada, solo cuentan sus jugadas permitidas
+  const ganaRival = T => {
+    const h = T.nim.habD;
+    return h && h.cerrado !== null && h.cerrado !== undefined ? PP_DUELO_MESA.ganaSin(ppFilasDuelo(T), h.cerrado, ppNimGana) : ppNimGanaT(T);
+  };
+  // la fila cerrada al rival para su turno (la apaga ppNimRival al jugar: solo vale un turno); null si no hay
+  function cierreRival(N) {
+    const h = N.habD; if (!h || h.cerrado === null || h.cerrado === undefined) return null;
+    return h.cerrado;
+  }
+  // los botones: uno por compañero de duelo con habilidad de botón que aún no ha ayudado (los llama ppBarraAyudas, js/comun/tienda/potenciadores.js)
+  const BOTON = Object.freeze({ dTurbo: id => turboBoton(id), dCierra: id => eligeBoton(id, 'dCierra'), dRegalo: id => eligeBoton(id, 'dRegalo'), dCanon: id => eligeBoton(id, 'dCanon') });
+  function botones(barra, T) {
+    const N = T.nim;
+    for (const k of Object.keys(BOTON)) {
+      const id = ppHabDQuien(k);
+      if (!id || !leQueda(N, k) || (MESA[k] && !porFilas(N))) continue;
+      const h = estado(N), bt = document.createElement('button');
+      bt.type = 'button'; bt.className = 'pp-ayuda' + (h.modo === k || (k === 'dTurbo' && h.turbo) ? ' pp-activa' : '');
+      bt.appendChild(ppMiniatura('sl-' + id, 52));
+      const nombre = tr(PP_COMP.HAB[PP_COMP.INFO[id].hab].nombre);
+      bt.insertAdjacentHTML('beforeend', `<b>${tr('GRATIS')}</b><i>${nombre}</i>`);
+      bt.setAttribute('aria-label', nombre);
+      bt.onclick = () => { play('select'); BOTON[k](id); };
+      barra.appendChild(bt);
+    }
+  }
+  // Turbo: pulsarlo lo arma (otra vez, lo desarma); se gasta al acabar la jugada
+  function turboBoton() {
+    const T = PP_P && PP_P.T; if (!libre(T)) return;
+    const h = estado(T.nim); h.turbo = !h.turbo; h.modo = null;
+    ppFlota(h.turbo ? tr('Turbo: tras tu jugada, vuelves a jugar') : tr('Turbo desactivado'), 270, 240, '#ff8a2a');
+    ppBarraAyudas();
+  }
+  // Prohibido el paso, Regalito y Cañonazo: el botón pone a elegir (otra pulsación, cancela); el siguiente toque en el tablero lo aplica
+  function eligeBoton(id, k) {
+    const T = PP_P && PP_P.T; if (!libre(T)) return;
+    const N = T.nim, h = estado(N);
+    if (N.esta.length) { ppFlota(tr('Úsalo al empezar tu turno'), 270, 240, '#ff6ec7'); return; }
+    if (k === 'dCierra' && mesaFilas(T).filter(v => v > 0).length < 2) { ppFlota(tr('Solo queda una fila: no se puede cerrar'), 270, 240, '#ff6ec7'); return; }
+    h.modo = h.modo === k ? null : k; PP_AYUDA.modo = null;
+    if (h.modo) ppFlota(fraseDe(k), 270, 240, '#ff8a2a');
+    ppBarraAyudas();
+  }
+  // lo que dice al ponerse a elegir
+  const fraseDe = k => ({ dCierra: tr('Toca una burbuja de la fila que quieras cerrar'), dRegalo: tr('Toca una burbuja que ya hizo pop para volver a subirla'), dCanon: tr('Toca la última burbuja de la primera parte') })[k];
+  // el toque que elige: la fila a cerrar, la burbuja a subir o el sitio del corte. true si el toque era para eso (lo llama ppNimToque)
+  function mesaToque(T, i) {
+    const N = T.nim, k = N.habD && N.habD.modo; if (!k) return false;
+    if (!libre(T) || i < 0 || !T.mask[i]) return true;   // elegir pide tu turno y un sitio del tablero
+    const id = ppHabDQuien(k);
+    if (k === 'dRegalo') regala(T, N, i, id); else if (k === 'dCanon') corta(T, N, i, id); else cierra(T, N, i, id);
+    return true;
+  }
+  function regala(T, N, i, id) {
+    const r = PP_DUELO_MESA.revive(T.mask, T.up, i);
+    if (!r.ok) { ppFlota(tr('Toca una burbuja que ya hizo pop'), 270, 240, '#ff6ec7'); return; }
+    T.up = r.up; PP_FX.celdas[i] = { t: 0, dir: 'sube', demora: 0 };
+    gasta(N, 'dRegalo'); luce(id, i, tr('¡Regalito! Una burbuja más'));
+  }
+  function corta(T, N, i, id) {
+    const r = PP_DUELO_MESA.parte(T.mask, T.up, N.grupo || PP_DUELO_MESA.base(T.n, T.mask), i);
+    if (!r.ok) { ppFlota(r.error === 'sin_resto' ? tr('Ahí no se puede cortar: tiene que quedar algo a cada lado') : tr('Toca una burbuja que esté arriba'), 270, 240, '#ff6ec7'); return; }
+    if (!N.grupo) { N.motorBase = N.motor; N.motor = null; }   // el motor del flag 'duelos-cruz' no conoce las filas partidas: se juega con la cuenta del Nim por grupos
+    N.grupo = r.grupo; gasta(N, 'dCanon'); luce(id, i, tr('¡Fila partida en dos!'));
+  }
+  function cierra(T, N, i, id) {
+    const g = grupoDe(T, i);
+    if (!T.up[i] || !PP_DUELO_MESA.cierreValido(mesaFilas(T), g)) { ppFlota(tr('Esa fila no se puede cerrar'), 270, 240, '#ff6ec7'); return; }
+    estado(N).cerrado = g; gasta(N, 'dCierra'); luce(id, i, tr('¡Fila cerrada para el rival!'));
+  }
+  function luce(id, i, frase) {
+    ppFxHabilidad(id); PP_ATAQUE_FX.luce(id, 'tablero', i); ppFlota(frase, 270, 240, '#ff8a2a'); play('ppSalto'); ppBarraAyudas();
+  }
+  // al volver atrás con Deshacer: las filas como en la foto `destino` y sin nada a medias (los usos gastados no vuelven)
+  function vuelveA(N, destino) {
+    N.antes = null;   // el turno vuelve a empezar: ¿ganabas?, se mira de nuevo
+    if (N.habD) { N.habD.modo = null; N.habD.turbo = false; N.habD.cerrado = null; }
+    N.grupo = destino.grupo ? Array.from(destino.grupo) : null;
+    if (!N.grupo && N.motorBase !== undefined) { N.motor = N.motorBase; N.motorBase = undefined; }
+  }
+  // la foto de las filas, para Deshacer (null: las de siempre)
+  const fotoGrupo = N => (N.grupo ? Array.from(N.grupo) : null);
+  // las filas partidas y la cerrada, dibujadas (las llama ppPintaFilaNim, js/comun/nim/nimnivel.js)
+  function pinta(c, T, t) {
+    const N = T.nim, g = ppGeom(T.n);
+    if (N.grupo) for (let i = 0; i + 1 < N.grupo.length; i++) {
+      if (!T.mask[i] || !T.mask[i + 1] || (i + 1) % T.n === 0 || N.grupo[i] === N.grupo[i + 1]) continue;
+      const [x, y] = ppCentro(g, i);
+      c.save(); c.lineWidth = 5; c.strokeStyle = '#e8504a'; c.setLineDash([6, 6]); c.beginPath(); c.moveTo(x + g.celda / 2, y - g.celda * 0.46); c.lineTo(x + g.celda / 2, y + g.celda * 0.46); c.stroke(); c.restore();
+    }
+    const cerrado = cierreRival(N), r = cerrado === null ? null : PP_DUELO_MESA.tramo(T.n, N.grupo || PP_DUELO_MESA.base(T.n, T.mask), cerrado);
+    if (!r || N.fin) return;
+    c.save(); c.lineWidth = 6; c.strokeStyle = '#e8504a'; c.fillStyle = 'rgba(232,80,74,0.18)'; c.globalAlpha = 0.7 + Math.sin(t * 5) * 0.2;
+    c.beginPath(); c.roundRect(g.x - 6 + r.x0 * g.celda, g.y + r.fila * g.celda + 2, (r.x1 - r.x0 + 1) * g.celda + 12, g.celda - 4, g.celda / 2); c.fill(); c.stroke(); c.restore();
+  }
+  return Object.freeze({ botones, turboBoton, eligeBoton, leQueda, mesaToque, escudo, turboArmado, turboJuega, ganaRival, cierreRival, grupoDe, vuelveA, fotoGrupo, pinta });
+})();
 
 ;
 // Fans of Pop · NIVELES DUELO (Daniel, 30-10-2026: el pop-it en solitario le parecía demasiado fácil y eligió la mezcla): los
@@ -611,7 +950,8 @@ function ppHabNimTurno(T, quien) {
 // equipo de Duelos sí (js/comun/nim/habilidades-duelo.js).
 'use strict';
 // cuántas burbujas levantadas quedan en cada fila
-const ppFilasDuelo = T => { const f = new Array(T.n).fill(0); for (let i = 0; i < T.up.length; i++) if (T.mask[i] && T.up[i]) f[Math.floor(i / T.n)]++; return f; };
+// (con una fila partida por el Cañonazo, cada trozo cuenta como una fila: js/comun/nim/duelo-mesa.js)
+const ppFilasDuelo = T => { if (T.nim && T.nim.grupo) return PP_DUELO_MESA.cuentas(T.mask, T.up, T.nim.grupo); const f = new Array(T.n).fill(0); for (let i = 0; i < T.up.length; i++) if (T.mask[i] && T.up[i]) f[Math.floor(i / T.n)]++; return f; };
 // la jugada perfecta del Nim «pierde quien coge la última» (o una al azar, si el CEO se despista): [fila, cuántas]
 function ppNimJugada(filas, fallo) {
   const vivas = filas.map((h, k) => [h, k]).filter(([h]) => h > 0);
@@ -643,11 +983,12 @@ function ppNimEmpieza(T) {
 function ppNimToque(i) {
   const T = PP_P.T, N = T.nim;
   if (ppHabDQuitaToque(N, i)) return;   // el Pellizco antes del primer turno (js/comun/nim/habilidades-duelo.js)
+  if (PP_HAB_D2.mesaToque(T, i)) return;   // Prohibido el paso, Regalito y Cañonazo: elegir fila o burbuja (js/comun/nim/habilidades-duelo.js)
   if (N.fin || N.turno !== 'yo' || i < 0 || !T.mask[i] || !T.up[i]) return;
   if (N.regla === 'tramo') { ppDcArrastraEmpieza(T, i); return; }   // el jefe del mundo: se desliza (js/comun/nim/duelo-cruz.js)
-  const fila = Math.floor(i / T.n);
+  const fila = PP_HAB_D2.grupoDe(T, i);   // la fila, o el trozo de fila si el Cañonazo la ha partido
   if (N.motor ? !ppDcPuede(T, i) : N.fila !== null && fila !== N.fila) { ppFlota(N.motor ? ppDcAvisoRegla(N) : tr('¡Solo en la misma fila!'), 270, 240, '#ff6ec7'); play('ppDano'); return; }
-  if (!N.esta.length) { N.antes = ppNimGanaT(T); N.inicio = Array.from(T.up); }   // ¿empezabas tu turno ganando? y el tablero de entonces
+  if (!N.esta.length) { if (N.antes === null || N.antes === undefined) N.antes = ppNimGanaT(T); N.inicio = Array.from(T.up); }   // ¿empezabas tu turno ganando? (la de la PRIMERA jugada del turno: con Turbo no se recalcula) y el tablero de entonces
   N.fila = fila; N.esta.push(i); ppMarcaDentro(true); ppLolaToque();
   T.up[i] = 0; T.pops++;
   ppFxToque(T, i, { pops: [i], grietas: [], subes: [], hecho: false });
@@ -657,16 +998,20 @@ function ppNimToque(i) {
 function ppNimListo() {
   const T = PP_P && PP_P.T, N = T && T.nim; if (!N || N.fin || N.turno !== 'yo' || !N.esta.length) return;
   // un error: empezabas ganando y le dejas al rival una posición en la que gana él
-  if (N.antes && ppNimGanaT(T)) { N.errores++; ppDcError(N); if (N.errores === 1) ppFlota(tr('Hmm… eso le viene bien'), 270, 240, '#ff8a2a'); }
-  N.turno = 'rival'; N.fila = null; N.esta = []; N.inicio = null; N.pistaNim = null; ppNimBoton(); ppBarraAyudas();
+  // (con el Turbo armado, vuelves a jugar y el error se mira al acabar la segunda; con una fila cerrada, solo cuentan las jugadas que el rival puede hacer; el Escudo perdona el primero)
+  const turbo = PP_HAB_D2.turboArmado(N);
+  if (!turbo && N.antes && PP_HAB_D2.ganaRival(T) && !PP_HAB_D2.escudo(N)) { N.errores++; ppDcError(N); if (N.errores === 1) ppFlota(tr('Hmm… eso le viene bien'), 270, 240, '#ff8a2a'); }
+  if (turbo) { PP_HAB_D2.turboJuega(T); return; }
+  N.turno = 'rival'; N.fila = null; N.esta = []; N.inicio = null; N.antes = null; N.pistaNim = null; ppNimBoton(); ppBarraAyudas();
   setTimeout(() => ppNimRival(T), 700);
 }
 function ppNimRival(T) {
   if (!PP_P || PP_P.T !== T || T.nim.fin || PP_PANT.actual !== 'sala') return;
   if (ppCortActiva()) { setTimeout(() => ppNimRival(T), 120); return; }   // la cortinilla del jefe: el primer turno sale nada más acabar
   if (PP_PANT.pausa || !$pp('#pp-modal').hidden) { setTimeout(() => ppNimRival(T), 500); return; }
-  const N = T.nim, sitios = N.motor ? ppDcRivalCeldas(T) : ppNimRivalFila(T), cuantas = sitios.length;
-  N.fila = Math.floor(sitios[0] / T.n); N.rivalEsta = sitios; PP_FX.brilla.rival = 1;
+  const N = T.nim, cierre = PP_HAB_D2.cierreRival(N), sitios = N.motor && cierre === null ? ppDcRivalCeldas(T) : ppNimRivalFila(T), cuantas = sitios.length;
+  if (N.habD) N.habD.cerrado = null;   // el cierre de Prohibido el paso solo vale este turno
+  N.fila = PP_HAB_D2.grupoDe(T, sitios[0]); N.rivalEsta = sitios; PP_FX.brilla.rival = 1;
   // si abre él la partida (aún no ha reventado nada nadie), lo dice en grande y va más despacio: si no, al leer «Tu turno» ya
   // faltaban burbujas y parecía que las habías reventado tú (tarea #180)
   const abre = !T.pops, r = abre ? PP_CFG.rivalNim.abre : PP_CFG.rivalNim.normal;
@@ -674,10 +1019,17 @@ function ppNimRival(T) {
   sitios.slice(0, cuantas).forEach((i, k) => setTimeout(() => ppNimRivalPop(T, i, k === cuantas - 1), r.espera + r.paso * k));
 }
 // la jugada del rival de siempre (flag cerrado): unas cuantas de una fila, perfecta salvo cuando se despista (`fallo`)
+// (con una fila cerrada por Prohibido el paso, la jugada perfecta sale de js/comun/nim/duelo-mesa.js y no toca esa fila)
 function ppNimRivalFila(T) {
-  const [fila, cuantas] = ppNimJugada(ppFilasDuelo(T), T.nim.fallo);
-  const sitios = []; for (let x = 0; x < T.n; x++) { const i = fila * T.n + x; if (T.mask[i] && T.up[i]) sitios.push(i); }
-  return sitios.sort(() => Math.random() - 0.5).slice(0, cuantas);
+  const cierre = PP_HAB_D2.cierreRival(T.nim), filas = ppFilasDuelo(T);
+  const [fila, cuantas] = cierre === null ? ppNimJugada(filas, T.nim.fallo) : PP_DUELO_MESA.jugadaRival(filas, cierre, ppNimGana, T.nim.fallo, Math.random);
+  return ppNimSitios(T, fila, filas[fila]).sort(() => Math.random() - 0.5).slice(0, cuantas);
+}
+// hasta `k` burbujas arriba de la fila (o del trozo de fila) `y`, en orden
+function ppNimSitios(T, y, k) {
+  if (T.nim.grupo) return PP_DUELO_MESA.celdas(T.mask, T.up, T.nim.grupo, y).slice(0, k);
+  const sitios = []; for (let x = 0; x < T.n && sitios.length < k; x++) { const i = y * T.n + x; if (T.mask[i] && T.up[i]) sitios.push(i); }
+  return sitios;
 }
 // una burbuja del rival; tras la última de su jugada, te toca
 function ppNimRivalPop(T, i, ultima) {
@@ -747,9 +1099,11 @@ function ppPintaFilaNim(c, T, t) {
     c.beginPath(); c.arc(x, y, g.celda * (0.46 + Math.sin(t * 7) * 0.03), 0, Math.PI * 2); c.stroke(); c.restore();
   }
   if (N.motor && N.regla !== 'filas') { ppDcPintaLinea(c, T, t); return; }   // fila, columna o tramo (js/comun/nim/duelo-cruz-pinta.js)
+  if (N.habD || N.grupo) PP_HAB_D2.pinta(c, T, t);   // la fila cerrada y los cortes del Cañonazo (js/comun/nim/habilidades-duelo.js)
   if (N.fila === null || N.fin) return;
+  const r = N.grupo ? PP_DUELO_MESA.tramo(T.n, N.grupo, N.fila) : { fila: N.fila, x0: 0, x1: T.n - 1 };   // la fila entera o su trozo
   c.save(); c.lineWidth = 6; c.strokeStyle = N.turno === 'yo' ? '#ffd64a' : '#8a8aa8'; c.globalAlpha = 0.6 + Math.sin(t * 6) * 0.3;
-  c.beginPath(); c.roundRect(g.x - 6, g.y + N.fila * g.celda + 2, g.lado + 12, g.celda - 4, g.celda / 2); c.stroke(); c.restore();
+  c.beginPath(); c.roundRect(g.x - 6 + r.x0 * g.celda, g.y + r.fila * g.celda + 2, (r.x1 - r.x0 + 1) * g.celda + 12, g.celda - 4, g.celda / 2); c.stroke(); c.restore();
 }
 
 ;
@@ -807,7 +1161,7 @@ function ppDcSuelta(T) {
   const N = T.nim, a = N && N.arrastre; if (!a) return;
   N.arrastre = null;
   if (N.turno !== 'yo' || N.fin || !N.motor.legal(T.up, a.celdas)) return;
-  N.antes = N.motor.gana(T.up);
+  if (N.antes === null || N.antes === undefined) N.antes = N.motor.gana(T.up);   // la de la primera jugada del turno (con Turbo no se recalcula; ppNimListo la borra al pasar el turno)
   for (const i of a.celdas) { T.up[i] = 0; T.pops++; N.esta.push(i); }
   ppFxToque(T, a.celdas[0], { pops: a.celdas, grietas: [], subes: [], hecho: false });
   if (ppFilasDuelo(T).every(v => v === 0)) { ppNimFin(T, false); return; }   // has reventado la última
@@ -2690,7 +3044,7 @@ function ppPintaSala(c, t) {
   c.save();
   if (PP_FX.temblor > 0) c.translate(rand(-1, 1) * PP_FX.temblor * 7, rand(-1, 1) * PP_FX.temblor * 7);
   if (M.pinta('fondo')) ppPintaFondo(c, P.tipo === 'jefe' ? 'fondo-jefe' : T.d ? PP_MUNDOS[T.d.mundo].fondo : 'fondo-jardin', t, T.d ? T.d.dif || 0 : 0);
-  M.marca('fondo'); c.save(); c.translate(0, ppFxBote()); ppPintaTablero(c, T, t); c.restore();   // el botecito de la bandeja al tocar (tarea #110)
+  M.marca('fondo'); c.save(); c.translate(0, ppFxBote()); ppPintaTablero(c, T, t); ppPesPinta(c, T, t); c.restore();   // (ppPesPinta: los compañeros de Pesadilla de la región 2, js/comun/mundos/pesadilla-pinta.js) el botecito de la bandeja al tocar (tarea #110)
   if (T.nim) ppPintaFilaNim(c, T, t);
   PP_ZOOM.pintaMini(c);   // de cerca, qué parte del tablero se ve
   if (M.pinta('marcador')) ppPintaMarcador(c, t);
@@ -3518,13 +3872,14 @@ function ppDibujaCamaleon(c, x, y, r, esCruz) {
   ppTrazoAspa(c, x, y, r, puntas, esCruz ? '#ff9f43' : '#3fc79a', 0.22);
   ppPunto(c, x, y, r * 0.2, '#ffffff'); ppPunto(c, x + (esCruz ? -1 : 1) * r * 0.05, y, r * 0.09, '#1a1030');
 }
-// el que llama es ppEspecial: `e` el tipo de la burbuja (PP_ESP)
-function ppDibujaAspas(c, x, y, r, e) {
+// el que llama es ppEspecial: `e` el tipo de la burbuja (PP_ESP); `miel`: la camaleona tiene miel (T.miel)
+function ppDibujaAspas(c, x, y, r, e, miel) {
   if (e === PP_ESP.aspaHielo) ppDibujaAspaHielo(c, x, y, r);
   else if (e === PP_ESP.aspaGrande) ppDibujaAspaGrande(c, x, y, r);
   else if (e === PP_ESP.aspaLarga) ppDibujaAspaLarga(c, x, y, r);
   else if (e === PP_ESP.camaleon || e === PP_ESP.camaleonCruz) ppDibujaCamaleon(c, x, y, r, e === PP_ESP.camaleonCruz);
   else ppDibujaAspa(c, x, y, r);
+  if (miel) { ppPunto(c, x, y + r * 0.5, r * 0.3, '#e8a317'); ppPunto(c, x - r * 0.08, y + r * 0.42, r * 0.09, '#fff1b0'); }   // la gotita de miel de la Copita de Ambrosía
 }
 
 ;
@@ -3673,7 +4028,7 @@ function ppEspecial(c, cx, cy, r, i, T, t) {
   else if (e === 3) ppIconoEsp(c, 'i-cohete', cx, y, r * 1.15, '#ff9ccf');     // cohete: su fila
   else if (e === 4) ppIconoEsp(c, 'i-burbujas', cx, y, r * 1.15, '#bfe9ff');   // burbujeante: un 3x3
   else if (e === 5) ppIconoEsp(c, 'i-petalo', cx, y, r * 1.15, '#ffc4e6');     // pétalo: su columna
-  else if (e >= 6) ppDibujaAspas(c, cx, y, r, e);                              // aspas (región 2): dibujadas por código (js/comun/dibujo/aspas-dibujo.js)
+  else if (e >= 6) ppDibujaAspas(c, cx, y, r, e, !!(T.miel && T.miel.has(i)));                              // aspas (región 2): dibujadas por código (js/comun/dibujo/aspas-dibujo.js)
   if (T.up[i] === 3) ppIconoEsp(c, 'i-cereza', cx, y - r * 0.55, r * 0.75, '#ff4a6a');
   c.restore();
 }
@@ -7922,9 +8277,9 @@ function ppAlbTabs() {
   return tabs;
 }
 /* ---------- una carta ---------- */
-// sus clases: rareza y estrellas si lo tienes (dorado a las 5), «falta» si no y, si es un escondido, su silueta (ADR 199)
+// sus clases: rareza y estrellas si lo tienes (dorado a las 5), «falta» si no, su silueta si tiene dibujo y, si es un escondido, también la suya (ADR 199)
 function ppAlbCartaClase(c, extra) {
-  const base = c.tiene ? `pp-cm-${c.rar} pp-cm-s${c.est}${c.dorado ? ' pp-cm-dorado' : ''}` : `pp-cm-falta${c.escondido ? ' pp-cm-escondido' : ''}`;
+  const base = c.tiene ? `pp-cm-${c.rar} pp-cm-s${c.est}${c.dorado ? ' pp-cm-dorado' : ''}` : `pp-cm-falta${c.silueta ? ' pp-cm-silueta' : ''}${c.escondido ? ' pp-cm-escondido' : ''}`;
   return `pp-cm-carta ${base} ${extra || ''}`;
 }
 // lo de debajo del dibujo: su nombre o, si falta, una etiqueta corta de color con de dónde sale (Pepins, tarea 319: antes «???»):
@@ -7937,7 +8292,7 @@ function ppAlbCartaNombre(c, id) {
   const texto = et.texto === '{m} {n}' ? `${mundo} ${d.n}` : et.texto === '{m}' ? mundo : tr(et.texto);
   return `<span class="pp-cm-nom"><span class="pp-cm-et pp-cm-et-${et.tipo}">${c.escondido ? ppCompMomento(c.momento, 16) : ''}${ppEsc(texto)}</span></span>`;
 }
-const ppAlbCartaDibujo = (c, id, lado) => c.escondido ? ppCompSombra(id, lado) : ppCompMini(id, lado, !c.tiene);
+const ppAlbCartaDibujo = (c, id, lado) => c.silueta ? ppCompSombra(id, lado) : ppCompMini(id, lado, !c.tiene);
 // `extra`: una clase más (en Mi equipo, 'pp-cm-puesto'); `alTocar`: qué hace al tocarla
 function ppAlbCarta(e, id, extra, alTocar) {
   const c = PP_COMP_VISTA.carta(e, id), b = document.createElement('button');
@@ -8021,9 +8376,10 @@ function ppAlbFichaCabeza(t, id, c) {
 }
 // qué es «de día» y «de noche» en la pista de un escondido
 const PP_ALB_MOMENTO = Object.freeze({ dia: 'De día: en los niveles normales de ese mundo.', noche: 'De noche: en los niveles difíciles de ese mundo.' });
-// la ficha de uno que falta: la silueta «?» o, si es un escondido, su silueta de verdad con su pista y dónde buscarlo (ADR 199)
+// la ficha de uno que falta: su silueta de verdad (o la «?» si no tiene dibujo); la pista de dónde se consigue va debajo (ppVentanaCompanero); si es un
+// escondido, además su momento y dónde buscarlo (ADR 199)
 function ppAlbFichaFalta(t, id, c) {
-  t.append(c.escondido ? ppCompSombra(id, 130) : ppCompMini(id, 130, true), ppPfEl('h2', '', tr('¿Quién será?')));
+  t.append(c.silueta ? ppCompSombra(id, 130) : ppCompMini(id, 130, true), ppPfEl('h2', '', tr('¿Quién será?')));
   if (!c.escondido) return;
   t.appendChild(ppPfEl('p', 'pp-cm-pista-f', `${ppCompMomento(c.momento, 30)}<span>${ppEsc(ppAlbVia(id))}</span>`));
   t.appendChild(ppPfEl('p', 'pp-cm-via', `${ppEsc(tr(PP_ALB_MOMENTO[c.momento]))} ${ppEsc(tr('A veces sale en una burbuja arcoíris. ¡Tócala antes que las demás y gánale un duelo!'))}`));

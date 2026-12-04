@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 31 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 32 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
 // Fans of Pop · Inglés: los textos de esta demo (los comunes de la serie están en core/idioma).
 'use strict';
 IDIOMA.add({
@@ -935,7 +935,68 @@ IDIOMA.add({
   "La barra azul sube con 3 pops o más. Con COMBO x{n} brilla: tócalo.": "The blue bar rises with 3 pops or more. At COMBO x{n} it glows: tap it.",
   "Al tocarla, te marca una burbuja buena.": "When you tap her, she marks a good bubble.",
   "Al tocarlo, tu siguiente toque no cuenta.": "When you tap him, your next tap does not count.",
-  "Al tocarla, +{n} toque extra. Una vez por nivel.": "When you tap her, +{n} extra tap. Once per level."
+  "Al tocarla, +{n} toque extra. Una vez por nivel.": "When you tap her, +{n} extra tap. Once per level.",
+  // la región 2 (tarea 152, B3; js/comun/coleccion/companeros-region2.js): sus 20 compañeros, sus 20 habilidades y la pista de rescate. «Valle Arcoíris» ya está en en-regiones.js
+  "Rescate: {m}, nivel {n}": "Rescue: {m}, level {n}",
+  "Pulguita Saltarina": "Hopping Little Flea",
+  "Zorro Guadaña": "Scythe Fox",
+  "Gatito Llovido": "Rain-soaked Kitten",
+  "No-muerto de Fresa": "Strawberry Zombie",
+  "Foquito de Rodaje": "Little Film Seal",
+  "Copita de Ambrosía": "Little Ambrosia Cup",
+  "Templete": "Little Temple",
+  "Nube Olímpica": "Olympic Cloud",
+  "Pocioncita": "Little Potion",
+  "Rey Conejo Desatado": "Unleashed Bunny King",
+  "Conejo Muralla": "Wall Bunny",
+  "Latita Turbo": "Turbo Tin",
+  "Vigilante de la Garita": "Guardhouse Watchman",
+  "Slime en Botecito": "Slime in a Jar",
+  "Castor Artillero Mayor": "Chief Gunner Beaver",
+  "Suricata Vidente": "Fortune-teller Meerkat",
+  "Suricata del Mal de Ojo": "Evil Eye Meerkat",
+  "Botiquinete": "Little First-aid Kit",
+  "Relojito Eterno": "Eternal Little Clock",
+  "Satelitín": "Little Satellite",
+  "Brinco": "Bounce",
+  "Salta antes a las aspas.": "Jumps to blades first.",
+  "Guadaña": "Scythe",
+  "Salta a un aspa doble y le quita los 2 golpes de una vez.": "Jumps to a double blade and takes both hits off at once.",
+  "Aguacero": "Downpour",
+  "Salta antes a las aspas de hielo y las rompe.": "Jumps to ice blades first and breaks them.",
+  "Aspazo": "Big Whirl",
+  "Salta antes a las aspas grandes.": "Jumps to big blades first.",
+  "Rayo largo": "Long Beam",
+  "Salta antes a las aspas largas.": "Jumps to long blades first.",
+  "Miel": "Honey",
+  "Cada pocos pops pega miel a un camaleón: deja de cambiar de cara.": "Every few pops it sticks honey on a chameleon: it stops changing faces.",
+  "Oleaje": "Swell",
+  "Llama olímpica": "Olympic Flame",
+  "Salta a los cohetes y a los pétalos y los apaga: hacen pop sin más.": "Jumps to rockets and petals and defuses them: they just pop.",
+  "Poción": "Potion",
+  "Salta a cualquier pieza especial.": "Jumps to any special piece.",
+  "Lluvia arcoíris": "Rainbow Rain",
+  "Cada muchos pops hace pop en cinco burbujas buenas.": "Every many pops it pops five good bubbles.",
+  "Escudo": "Shield",
+  "Tu primer error no te quita estrella.": "Your first mistake does not cost you a star.",
+  "Turbo": "Turbo",
+  "Una vez por duelo juegas dos turnos seguidos.": "Once per duel you play two turns in a row.",
+  "Prohibido el paso": "No Entry",
+  "Cierras una fila al rival durante un turno.": "You close a row to your rival for one turn.",
+  "Regalito": "Little Gift",
+  "Añades una burbuja a la fila que elijas.": "You add a bubble to the row of your choice.",
+  "Cañonazo": "Cannon Shot",
+  "Partes una fila en dos.": "You split a row in two.",
+  "Bola de cristal": "Crystal Ball",
+  "Ves cuántos toques faltan como mínimo.": "You see how many taps are needed at the very least.",
+  "Descarte": "Discard",
+  "Tacha 3 burbujas que no hay que tocar.": "Crosses out 3 bubbles you must not tap.",
+  "Tirita": "Plaster",
+  "+1 toque cada vez que hundes una fila entera.": "+1 tap every time you sink a whole row.",
+  "Repetición": "Replay",
+  "Al reintentar el nivel te enseña tu mejor intento.": "When you retry the level it shows you your best attempt.",
+  "Vista previa": "Preview",
+  "Dejando el dedo ves qué cambiaría, sin gastar toque.": "Hold your finger down to see what would change, without spending a tap."
 });
 
 ;
@@ -958,6 +1019,40 @@ IDIOMA.add({
   "{n} te deja elegir quién empieza el duelo.": "{n} lets you choose who starts the duel.",
   "EMPIEZO YO": "I GO FIRST",
   "EMPIEZA EL RIVAL": "RIVAL GOES FIRST",
+  "¡Escudo! Este error no cuenta": "Shield! This mistake doesn't count",
+  "¡Turbo! Vuelves a jugar": "Turbo! You play again",
+  "Turbo: tras tu jugada, vuelves a jugar": "Turbo: after your move, you play again",
+  "Turbo desactivado": "Turbo off",
+  "Úsalo al empezar tu turno": "Use it at the start of your turn",
+  "Solo queda una fila: no se puede cerrar": "Only one row is left: it can't be closed",
+  "Toca una burbuja de la fila que quieras cerrar": "Tap a bubble in the row you want to close",
+  "Toca una burbuja que ya hizo pop para volver a subirla": "Tap a bubble that already popped to raise it again",
+  "Toca la última burbuja de la primera parte": "Tap the last bubble of the first part",
+  "Toca una burbuja que ya hizo pop": "Tap a bubble that already popped",
+  "Ahí no se puede cortar: tiene que quedar algo a cada lado": "Can't cut there: something has to be left on each side",
+  "Toca una burbuja que esté arriba": "Tap a bubble that is still up",
+  "Esa fila no se puede cerrar": "That row can't be closed",
+  "¡Regalito! Una burbuja más": "Little Gift! One more bubble",
+  "¡Fila partida en dos!": "Row split in two!",
+  "¡Fila cerrada para el rival!": "Row closed for the rival!",
+});
+
+;
+// Fans of Pop · Inglés: lo que dicen y enseñan en Pesadilla los compañeros de la región 2 (tarea 152, nodo B3c; js/comun/mundos/pesadilla-companeros.js
+// y js/comun/mundos/pesadilla-pinta.js). Sus nombres y habilidades están en idioma/en-companeros.js.
+'use strict';
+IDIOMA.add({
+  "Ves cuántos toques faltan": "You can see how many taps are left",
+  "Te tacha burbujas que no hay que tocar": "Crosses out bubbles you should not tap",
+  "Cada fila que hundas del todo: +1 toque": "Every row you sink completely: +1 tap",
+  "Tu mejor intento, marcado": "Your best try, marked",
+  "Si reintentas, verás tu mejor intento": "If you retry, you will see your best try",
+  "Mantén una burbuja pulsada para ver qué cambia": "Hold a bubble to see what changes",
+  "¡Fila hundida! +1 toque": "Row sunk! +1 tap",
+  "¡Filas hundidas! +{n} toques": "Rows sunk! +{n} taps",
+  "Mínimo: {n}": "Minimum: {n}",
+  "Mínimo: {n} o menos": "Minimum: {n} or fewer",
+  "Tu mejor intento": "Your best try",
 });
 
 ;

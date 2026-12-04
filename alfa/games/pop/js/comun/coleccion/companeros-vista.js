@@ -9,7 +9,7 @@ const PP_COMP_VISTA = (() => {
   // (sus nombres se traducen aparte, al pegarlos)
   const VIAS = Object.freeze({
     serie: () => ({ texto: 'De serie' }),
-    rescate: () => ({ texto: 'Rescate en un nivel (solo la primera vez)' }),
+    rescate: (v, id) => { const r = rescateDe(id); return r ? { texto: 'Rescate: {m}, nivel {n}', datos: r } : { texto: 'Rescate en un nivel (solo la primera vez)' }; },
     cofre: () => ({ texto: 'Cofre de estrellas' }),
     pase: () => ({ texto: 'Pase de Pop' }),
     paseP: () => ({ texto: 'Pase premium (exclusivo)' }),
@@ -56,13 +56,14 @@ const PP_COMP_VISTA = (() => {
     return e ? Object.freeze({ tipo: e[0], texto: e[1] }) : null;
   }
   // una carta del álbum: si lo tienes, sus estrellas y repetidos; su rareza y el modo en el que ayuda; si es dorado (5 estrellas) y,
-  // si es un escondido que te falta (ADR 199), que se enseña su silueta de verdad con su pista (la frase de su vía) y su momento
+  // si te falta (Pepins, 04-12-2026: todos, no solo los escondidos de ADR 199), que se enseña su silueta de verdad (`silueta`, si tiene dibujo; si no, el «?») con su
+  // pista (`pista`: la frase de su vía) y, en un escondido (`escondido`), su momento
   function carta(e, id) {
     if (!K.existe(id)) return null;
-    const x = e.tiene[id], esc = !x && PP_ESC.esEscondido(id);
+    const x = e.tiene[id], esc = !x && PP_ESC.esEscondido(id), silueta = !x && !!(PP_SLIMES[id] || C.NUEVOS[id]);
     return Object.freeze({
       id, tiene: !!x, est: x ? x.est : 0, rep: x ? x.rep : 0, rar: C.INFO[id].rar, modo: K.modoDe(id), dorado: K.dorado(e, id),
-      escondido: esc, momento: esc ? PP_ESC.pista(id).momento : null, pista: esc ? via(id) : null,
+      escondido: esc, silueta, momento: esc ? PP_ESC.pista(id).momento : null, pista: silueta ? via(id) : null,
     });
   }
   // las estrellas de la ficha: llenas y vacías hasta el tope

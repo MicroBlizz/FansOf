@@ -12,11 +12,12 @@ const PP_CAMALEON = (() => {
   const otra = e => (e === PP_ESP.camaleon ? PP_ESP.camaleonCruz : PP_ESP.camaleon);
   const hay = esp => !!esp && esp.some(esCam);
   const copia = esp => (hay(esp) ? esp.slice() : esp);
-  // un toque del jugador: todas las camaleonas cambian de cara (en `esp`, que ha de ser una copia) y, si llega `E` (lo que revienta cada toque), se recalcula
-  function tras(n, mask, esp, E) {
+  // un toque del jugador: todas las camaleonas cambian de cara (en `esp`, que ha de ser una copia) y, si llega `E` (lo que revienta cada toque), se recalcula.
+  // `miel`: las que tienen miel (Copita de Ambrosía; un Set de casillas) se quedan con la cara que tengan hasta el final del nivel
+  function tras(n, mask, esp, E, miel) {
     if (!esp) return;   // un tablero sin piezas especiales
     for (let t = 0; t < esp.length; t++) {
-      if (!esCam(esp[t])) continue;
+      if (!esCam(esp[t]) || (miel && miel.has(t))) continue;
       esp[t] = otra(esp[t]);
       if (E && mask[t]) E[t] = ppEfecto(n, mask, esp, t);
     }

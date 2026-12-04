@@ -15,6 +15,8 @@ const PP_ESC = (() => {
     mapache: Object.freeze({ mundo: 4, momento: 'noche' }),
     castor: Object.freeze({ mundo: 6, momento: 'dia' }),
     erizo: Object.freeze({ mundo: 6, momento: 'noche' }),
+    // los 10 de la región 2 (mundos 11 a 20), solo donde esa región existe (js/comun/coleccion/companeros-region2.js; PP_COMP.R2 va vacía en la release)
+    ...(C.R2.length ? PP_COMP_R2.DONDE : {}),
   });
   const CONSTANTES = Object.freeze({ frecuencia: 1 / 10, garantia: 15, rareza: Object.freeze({ c: 60, r: 28, e: 10, l: 2 }) });
   const ORDEN = Object.freeze(['c', 'r', 'e', 'l']);

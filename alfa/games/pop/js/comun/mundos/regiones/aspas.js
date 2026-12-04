@@ -2,7 +2,8 @@
 // sus 4 esquinas) hay: el ASPA GRANDE (sus esquinas a 1 y a 2 casillas en diagonal), el ASPA LARGA (las dos diagonales enteras, saltando los
 // huecos de la forma), el ASPA DE HIELO (un aspa que solo revienta si la tocas a ella, como el hielo) y las dos caras del ASPA CAMALEÓN
 // (js/comun/mundos/regiones/camaleon.js: un toque suyo hace un aspa o una cruz según el turno). Aquí solo está lo que revienta cada una:
-// lo llama ppEfecto (js/comun/mundos/niveles.js) para los tipos de burbuja de 6 en adelante. Lógica pura: sin azar, reloj ni guardado.
+// lo llama ppEfecto (js/comun/mundos/niveles.js) para los tipos de burbuja de 6 en adelante. Y a qué piezas saltan los compañeros (ppEsSuya, ppSuyasDe,
+// ppDestinosSalto: los usan ppSaltaSlime de js/comun/partida/partida.js y la lista con equipo, js/comun/coleccion/lista-equipo.js). Lógica pura: sin azar, reloj ni guardado.
 'use strict';
 // las casillas de la forma en las 4 diagonales de t, de 1 a `hasta` casillas de distancia (sin t)
 function ppDiagonales(n, mask, t, hasta) {
@@ -26,5 +27,23 @@ function ppEfectoAspa(n, mask, esp, t) {
 }
 // ¿es de hielo? Solo la revienta un toque suyo (el hielo de la Heladería y el aspa de hielo)
 const ppEsHielo = e => e === PP_ESP.hielo || e === PP_ESP.aspaHielo;
-// ¿es de las que prefiere un compañero (`prefiere`)? Los rompehielos van también al aspa de hielo
-const ppEsSuya = (e, pref) => e === pref || (pref === PP_ESP.hielo && ppEsHielo(e));
+// ¿es de las que prefiere un compañero (`prefiere` de su fx)? `pref` es un tipo de PP_ESP (los rompehielos van también al aspa de hielo), una lista de tipos
+// (basta con uno), 'especial' (cualquier pieza especial) o 'aspaDoble' (un aspa a la que le faltan 2 golpes o más: `falta`, los golpes que le quedan)
+function ppEsSuya(e, pref, falta = 0) {
+  if (Array.isArray(pref)) return pref.some(p => ppEsSuya(e, p, falta));
+  if (pref === 'especial') return e > 0;
+  if (pref === 'aspaDoble') return e >= PP_ESP.aspa && falta >= 2;
+  return e === pref || (pref === PP_ESP.hielo && ppEsHielo(e));
+}
+// las casillas a las que salta de preferencia un compañero con ese `fx`: las que siguen arriba (`falta[i] > 0`: golpes que quedan) y son de su tipo. Con `fx.miel`
+// no cuentan las que ya tienen miel (`miel`: Set de casillas, ver PP_CAMALEON). [] si no prefiere nada o el tablero no tiene piezas especiales (`esp` null)
+function ppSuyasDe(esp, falta, fx, miel) {
+  const v = [];
+  if (!fx.prefiere || !esp) return v;
+  for (let i = 0; i < falta.length; i++) {
+    if (falta[i] > 0 && ppEsSuya(esp[i], fx.prefiere, falta[i]) && !(fx.miel && miel && miel.has(i))) v.push(i);
+  }
+  return v;
+}
+// los destinos de un salto de `golpes` entre las suyas ya barajadas: las primeras o, con `mismo` (Zorro Guadaña), todos los golpes sobre la primera
+const ppDestinosSalto = (suyas, golpes, mismo) => (mismo ? (suyas.length ? Array(golpes).fill(suyas[0]) : []) : suyas.slice(0, golpes));

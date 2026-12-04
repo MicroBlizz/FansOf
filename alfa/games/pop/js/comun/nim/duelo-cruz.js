@@ -52,7 +52,7 @@ function ppDcSuelta(T) {
   const N = T.nim, a = N && N.arrastre; if (!a) return;
   N.arrastre = null;
   if (N.turno !== 'yo' || N.fin || !N.motor.legal(T.up, a.celdas)) return;
-  N.antes = N.motor.gana(T.up);
+  if (N.antes === null || N.antes === undefined) N.antes = N.motor.gana(T.up);   // la de la primera jugada del turno (con Turbo no se recalcula; ppNimListo la borra al pasar el turno)
   for (const i of a.celdas) { T.up[i] = 0; T.pops++; N.esta.push(i); }
   ppFxToque(T, a.celdas[0], { pops: a.celdas, grietas: [], subes: [], hecho: false });
   if (ppFilasDuelo(T).every(v => v === 0)) { ppNimFin(T, false); return; }   // has reventado la última

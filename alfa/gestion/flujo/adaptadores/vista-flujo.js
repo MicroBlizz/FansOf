@@ -99,18 +99,20 @@ FLUJO.vista = (() => {
     + `<section class="fl-tarjeta fl-estrecha"><h2>Qué espera a quién</h2><div class="fl-lista fl-esperas">${esperas(r.esperas, esc, enlace)}</div></section></div>`;
 
   // Toda la pestaña. `r` = FLUJO.resumen(...), `juegos` = FLUJO.juegos(...), `clave` el juego elegido ('' = todos)
-  function html({ r, juegos, clave, cuando, esc, enlace }) {
+  // `personas` = FLUJO.personas.resumen(...) para la tarjeta «Lo que hizo cada uno» (null mientras carga; adaptadores/vista-personas.js)
+  function html({ r, juegos, clave, cuando, esc, enlace, personas = null }) {
     return `<div class="fl-pagina">${cabecera(juegos, clave, cuando, esc)}<div class="fl-aviso" role="status">${SEMAFORO}<span>${esc(r.aviso)}</span></div>${cifras(r)}`
-      + `<div class="fl-fila">${dona(r.columnas, r.total, esc)}${semanas(r)}</div>${listas(r, esc, enlace)}</div>`;
+      + `<div class="fl-fila">${dona(r.columnas, r.total, esc)}${semanas(r)}</div>${listas(r, esc, enlace)}${FLUJO.vistaPersonas.html(personas, esc)}</div>`;
   }
   // Pinta en `cont` y rehace las barras con el ancho que tienen de verdad
   function pinta(cont, datos) {
     cont.innerHTML = html(datos);
-    ajusta(cont, datos.r);
+    ajusta(cont, datos.r, datos.personas);
   }
-  function ajusta(cont, r) {
+  function ajusta(cont, r, personas) {
     const sitio = cont.querySelector('[data-fl-barras]');
     if (sitio && sitio.clientWidth) sitio.innerHTML = barras(r.semanas, sitio.clientWidth);
+    FLUJO.vistaPersonas.ajusta(cont, personas);
   }
   return { html, pinta, ajusta, barras, colorPersona };
 })();

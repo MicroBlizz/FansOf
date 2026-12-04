@@ -113,5 +113,5 @@ const FLUJO = (() => {
       columnas, semanas: semanas(L, ahora), atascos: atascos(L, ahora), esperas: esperas(L) };
   }
 
-  return { SIN_JUEGO, COLUMNAS, lunesDe, ultimoPaso, juegos, deJuego, porColumna, hechasEstaSemana, semanas, nivelDe, atascos, quienEspera, esperas, aviso, resumen };   // sin congelar: la vista (adaptadores/vista-flujo.js) cuelga de aquí FLUJO.vista
+  return { SIN_JUEGO, COLUMNAS, lunesDe, etiquetaDia, ultimoPaso, juegos, deJuego, porColumna, hechasEstaSemana, semanas, nivelDe, atascos, quienEspera, esperas, aviso, resumen };   // sin congelar: la vista (adaptadores/vista-flujo.js) cuelga de aquí FLUJO.vista
 })();

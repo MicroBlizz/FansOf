@@ -1,8 +1,8 @@
 {
- "build": 1711,
- "hash": "8fc63aa",
- "fecha": "2026-12-04T17:07:26Z",
- "mensaje": "Pop: Lola explica la manía de cada jefe y la diagonal del Valle (tarea 152)",
+ "build": 1712,
+ "hash": "5371c72",
+ "fecha": "2026-12-04T17:26:04Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-faqgt2",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

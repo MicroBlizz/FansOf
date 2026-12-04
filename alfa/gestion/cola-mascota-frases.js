@@ -32,6 +32,17 @@ const COLA_MASCOTA_FRASES = (() => {
     'Arkioner, eso tiene una solución de dos líneas. No le des diez vueltas.',
     'Arkioner, una cosa simple no necesita tres ADR. Bueno, igual dos.',
   ];
+  // Ayudas y curiosidades del proyecto (Pepins, 04-12): se mezclan con las del color cada 2 min, sin tener que tocarle
+  const AYUDAS = [
+    'Truco: cada subida a main saca sola la alfa. La web de verdad solo cambia al publicar.',
+    'Truco: una tarea grande lleva su grafo de pasos. Así se ve por dónde va sin preguntar.',
+    'Truco: a «Hecho» solo pasa una tarea con el sí de Daniel o de Arkioner. Ni yo puedo saltármelo.',
+    'Truco: antes de encargar arte a Yoshi, mira en Recursos si ya existe. Ahorra GPU y tiempo.',
+    'Truco: lo nuevo o a medias va tras un flag, y los flags se abren primero en la alfa.',
+    '¿Sabías que Yoshi ya tiene cientos de compañeros dibujados? Muchos aún no salen en ningún juego.',
+    'Truco: un reporte de prueba arreglado se apunta en el Tablero en revisión, para que se vea lo hecho.',
+    'Truco: en el Tablero, la tarea de arriba de Pendiente es la siguiente que toca.',
+  ];
   // Consejos de cada pestaña de /gestion (Pepins, 04-12): los dice al entrar en ella. La clave es el id de la pestaña (nav.js); «juegos», la lista de juegos.
   const CONSEJOS = {
     tablero: c => c.revision > 0
@@ -75,7 +86,7 @@ const COLA_MASCOTA_FRASES = (() => {
     const delColor = s && POR_COLOR[s.estado] ? POR_COLOR[s.estado] : [];
     const deArkioner = c.yo === 'arkioner' ? PARA_ARKIONER : [];
     const deTareas = c.paradas.slice(0, 3).map(t => (c.yo === 'arkioner' ? 'Arkioner, la' : 'La') + ` tarea ${t.id} («${t.nombre}») lleva ${t.dias} días esperándote. ¡Dale caña!`);
-    return [...delColor, ...deArkioner, ...deTareas];
+    return s ? [...delColor, ...AYUDAS, ...deArkioner, ...deTareas] : [];
   }
 
   /** Una frase al azar, distinta de la plantilla `antes` si se puede. `v`: { t, fin, suele (texto 'HH:MM' o null) }.
@@ -87,6 +98,15 @@ const COLA_MASCOTA_FRASES = (() => {
     return { plantilla: f, texto: f.replace('{suele}', SUELE(v.suele)).replace('{hora}', v.suele || '').replace('{t}', v.t || 'un rato').replace('{fin}', v.fin ? 'hasta las ' + v.fin : 'un rato más') };
   }
 
+  /** El saludo según la `hora` (0 a 23) y quién mira (`yo`: 'pepins', 'arkioner' o null): buenos días hasta las 14, buenas tardes hasta las 21. */
+  function saludo(hora, yo) {
+    const cuando = hora >= 6 && hora < 14 ? 'Buenos días' : hora >= 14 && hora < 21 ? 'Buenas tardes' : 'Buenas noches';
+    const quien = yo === 'pepins' ? ', Daniel' : yo === 'arkioner' ? ', Arkioner' : '';
+    // secreto de madrugada (Pepins, 04-12)
+    if (hora < 6) return `¡${cuando}${quien}! ¿Qué haces despierto a estas horas? Hasta Yoshi se va a dormir.`;
+    return `¡${cuando}${quien}! Tócame donde quieras. Bueno, donde quieras no.`;
+  }
+
   /** Qué hace el semáforo con ojos al pintarse. `e`: { s (estado de COLA_SEMAFORO o null), escondida (la X de hoy), enSesion, antes (el estado que dibujó, o null) }.
    *  Devuelve { ver, cambia }: cambia = hay que redibujarlo y que hable (otro estado, o vuelve a salir tras esconderse). */
   function decide(e) {
@@ -96,5 +116,5 @@ const COLA_MASCOTA_FRASES = (() => {
   /** La cara: dormido si Yoshi está apagado, con cejas de concentrarse si está ocupado, y si no, normal. */
   const cara = estado => estado === 'apagado' ? 'dormido' : estado === 'ocupado' ? 'concentrado' : 'normal';
 
-  return { decide, cara, DIAS_PARADA, POR_COLOR, PARA_ARKIONER, CONSEJOS, paradas, posibles, elige, consejo, enRevision };
+  return { decide, cara, saludo, DIAS_PARADA, POR_COLOR, PARA_ARKIONER, AYUDAS, CONSEJOS, paradas, posibles, elige, consejo, enRevision };
 })();

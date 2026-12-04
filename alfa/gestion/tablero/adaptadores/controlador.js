@@ -37,8 +37,14 @@ TABLERO.controlador = ({ casos, hueco, esc, fecha, textoError, comparte, juegosA
     if (t) caja.innerHTML = TABLERO.vistaDetalle.detalle(t, esc, fecha, yo, !!panel.cambios, alfa);
     else if (panel && conFormulario) { caja.innerHTML = panel.rapida ? TABLERO.vista.formularioRapido(juegos, esc) : TABLERO.vista.formulario(panel.formulario, esc); caja.querySelector('input[name=titulo]').focus(); }
     else if (!panel) caja.innerHTML = '';
+    if (t || !panel) avisaTarea(t);
     avisaPanel();
     alCambiarEnlace();
+  }
+  // Semaforín (cola-mascota.js, tarea 557) comenta la tarea abierta: sus datos con el grafo resumido en pasos ({ hechos, total }); panel sin tarea, null
+  function avisaTarea(t) {
+    const r = t && t.grafo ? t.grafo.resumen() : null;
+    document.dispatchEvent(new CustomEvent('gestion-tarea', { detail: t ? { ...t, grafo: null, pasos: r && { hechos: r.pasa, total: r.total } } : null }));
   }
   // Lo que la dirección dice del tablero: la tarea abierta, o la del enlace mientras llega el tablero
   function enlace() {

@@ -1,8 +1,8 @@
 {
- "build": 1710,
- "hash": "9c9413c",
- "fecha": "2026-12-04T16:14:31Z",
- "mensaje": "Índice de ADR y mapas al día tras traer main",
+ "build": 1711,
+ "hash": "8fc63aa",
+ "fecha": "2026-12-04T17:07:26Z",
+ "mensaje": "Pop: Lola explica la manía de cada jefe y la diagonal del Valle (tarea 152)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

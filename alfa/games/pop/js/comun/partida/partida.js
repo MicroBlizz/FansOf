@@ -118,6 +118,8 @@ function ppTutorialesCamino(d, dif) {
 // y según el nivel: el primer duelo, el primer jefe, el equipo y las monedas
 function ppTutorialesNivel(d) {
   const regla = d.nim && d.nim.regla;   // los duelos nuevos (js/comun/nim/duelo-cruz.js): Lola explica su regla y la barra; el truco de las filas, solo en filas
+  if (d.nim && d.nim.mania && d.nim.mania !== 'nada') ppTutorial('mania_' + d.nim.mania);   // la manía del jefe va primero (tarea 152)
+  if (d.nim && d.nim.diagonal) ppTutorial('diagonal');
   if (regla === 'tramo') ppTutorial('dueloTramo'); else if (regla === 'cruz') ppTutorial('dueloCruz');
   if (d.nim && (!regla || regla === 'filas')) { ppTutorial('nimNivel'); ppTutorial('trucoNim'); }   // su texto es el de las filas
   if (regla) ppTutorial('dueloBarra');

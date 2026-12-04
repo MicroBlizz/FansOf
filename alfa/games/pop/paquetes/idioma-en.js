@@ -1981,5 +1981,14 @@ IDIOMA.add({
   "¡Le ha brotado una burbuja!": "A bubble sprouted!",
   "¡Burbuja dorada! Juegas otra vez": "Golden bubble! You go again",
   "¡{n} coge la dorada y repite!": "{n} takes the golden one and goes again!",
-  "¡Primer asalto ganado! Ahora el segundo": "First round won! Now the second"
+  "¡Primer asalto ganado! Ahora el segundo": "First round won! Now the second",
+  "¡En el Valle también vale en diagonal!": "In the Valley, diagonals count too!",
+  "Manía del jefe: como mucho 3 por turno.": "Boss quirk: 3 at most per turn.",
+  "Manía del jefe: 2 o más por turno, si quedan.": "Boss quirk: at least 2 per turn, if there are.",
+  "Manía del jefe: no vale la línea que usó el otro.": "Boss quirk: you can't use the line the other one just used.",
+  "Quien haga pop en la dorada repite turno.": "Whoever pops the golden one goes again.",
+  "Manía del jefe: puedes jugar en dos líneas.": "Boss quirk: you can play on two lines.",
+  "Las de nata del jefe aguantan un pop.": "The boss's cream bubbles take one pop.",
+  "Ojo: tras tu turno brota una burbuja.": "Careful: a bubble sprouts after your turn.",
+  "¡Al revés! Hoy gana quien haga la última.": "Reversed! Today whoever pops the last one wins.",
 });

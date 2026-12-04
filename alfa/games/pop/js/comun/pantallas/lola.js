@@ -28,6 +28,16 @@ const PP_TUTO = {
   dueloTramo: [{ t: '¡Jefe! Desliza por burbujas seguidas, en fila o columna.' }],
   dueloCruz: [{ t: '¡Jefe final! Pop en las que quieras de una fila o columna.' }],
   dueloBarra: [{ t: 'La barra de estrellas baja en tu turno. ¡No tardes!' }],
+  // los jefes del Valle Arcoíris (tarea 152, Pepins 04-12-2026): la diagonal la primera vez y la manía de cada jefe (js/comun/nim/duelo-manias.js)
+  diagonal: [{ t: '¡En el Valle también vale en diagonal!' }],
+  mania_tope3: [{ t: 'Manía del jefe: como mucho 3 por turno.' }],
+  mania_minimo2: [{ t: 'Manía del jefe: 2 o más por turno, si quedan.' }],
+  mania_candado: [{ t: 'Manía del jefe: no vale la línea que usó el otro.' }],
+  mania_dorada: [{ t: 'Quien haga pop en la dorada repite turno.' }],
+  mania_dosfilas: [{ t: 'Manía del jefe: puedes jugar en dos líneas.' }],
+  mania_duras: [{ t: 'Las de nata del jefe aguantan un pop.' }],
+  mania_rebrote: [{ t: 'Ojo: tras tu turno brota una burbuja.' }],
+  mania_alreves: [{ t: '¡Al revés! Hoy gana quien haga la última.' }],
   memoria: [{ t: 'Mira en qué orden se hunden y repítelo.' }],
   memoriaDificil: [{ t: 'En difícil no se hunden. ¡Escucha la melodía y repítela!' }],   // tarea 423: solo se oye, a propósito
   w2n1: [{ t: 'Las de nata necesitan dos golpes.' }],

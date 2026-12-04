@@ -1,8 +1,8 @@
 {
- "build": 1690,
- "hash": "7e5718e",
- "fecha": "2026-12-04T00:41:17Z",
- "mensaje": "Pop: js/ repartido en carpetas por responsabilidad y modo (tarea 528, ADR 285)",
+ "build": 1691,
+ "hash": "2ee91e1",
+ "fecha": "2026-12-04T01:14:07Z",
+ "mensaje": "Publicar: games/<juego>/js/pruebas/ sí sale en la web; solo los guiones de games/<juego>/pruebas/ son internos (tarea 528)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

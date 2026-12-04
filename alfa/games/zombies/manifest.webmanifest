@@ -1,0 +1,16 @@
+{
+  "name": "Fans of Zombies",
+  "short_name": "Fans of Zombies",
+  "description": "Fans of Zombies: supervivencia en la ciudad nevada de Microblizz después del parche 1.0. Come, bebe, duerme, registra y no hagas ruido: los fans zombificados lo oyen todo. Para PC, con teclado y ratón.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0d12",
+  "theme_color": "#0b0d12",
+  "icons": [
+    { "src": "../../core/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../../core/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "../../core/img/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

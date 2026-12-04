@@ -1,8 +1,8 @@
 {
- "build": 1700,
- "hash": "05767a4",
- "fecha": "2026-12-04T11:54:03Z",
- "mensaje": "Merge origin/main (mapas regenerados)",
+ "build": 1701,
+ "hash": "48243ea",
+ "fecha": "2026-12-04T12:11:04Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-ybgurz",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

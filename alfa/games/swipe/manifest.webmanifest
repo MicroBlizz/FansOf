@@ -1,0 +1,16 @@
+{
+  "name": "Fans of Swipe",
+  "short_name": "Fans of Swipe",
+  "description": "Fans of Swipe: sube la Torre de Microblizz con CrazyBunny deslizando cartas a la izquierda o a la derecha. Combates frenéticos, reliquias con combos y el CEO esperando arriba.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1a0f1f",
+  "theme_color": "#1a0f1f",
+  "icons": [
+    { "src": "../../core/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../../core/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "../../core/img/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

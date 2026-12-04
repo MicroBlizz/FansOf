@@ -1,0 +1,16 @@
+{
+  "name": "Fans of Wings",
+  "short_name": "Fans of Wings",
+  "description": "Fans of Wings: combate aéreo arcade en pixel art con volumen. Vuela sobre un mar de islas y nubes hechas de lonchas apiladas, cambia de cámara en pleno vuelo y derriba a la fuerza aérea de Microblizz con los cazas de los Animales Locos.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b2a55",
+  "theme_color": "#0b2a55",
+  "icons": [
+    { "src": "../../core/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../../core/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "../../core/img/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

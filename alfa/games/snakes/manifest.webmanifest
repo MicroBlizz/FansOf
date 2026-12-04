@@ -1,0 +1,16 @@
+{
+  "name": "Fans of Snakes",
+  "short_name": "Fans of Snakes",
+  "description": "Fans of Snakes: la serpiente de siempre con el Frenesí de Microblizz. Roza tu propia cola para cargar la barra y, cuando explote, córtate la cola a cambio de monedas.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#06110a",
+  "theme_color": "#06110a",
+  "icons": [
+    { "src": "../../core/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../../core/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "../../core/img/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

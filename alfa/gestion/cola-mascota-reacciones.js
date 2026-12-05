@@ -67,7 +67,7 @@ const COLA_MASCOTA_REACCIONES = (() => {
   function alTocarSinCinta(z, e) {
     if (!Object.hasOwn(REACCION, z) || INTERNAS.includes(z)) return null;
     const toques = e.toques.filter(t => e.ahora - t.t < HARTO_MS).concat({ z, t: e.ahora });
-    const tipo = toques.length >= HARTO_TOQUES ? 'harto' : esDisco(toques, e.ahora) ? 'discoteca' : e.dormido && z !== 'ojos' ? 'despierta' : z;
+    const tipo = toques.length >= HARTO_TOQUES && !toques.every(x => x.z === 'verde') ? 'harto' : esDisco(toques, e.ahora) ? 'discoteca' : e.dormido && z !== 'ojos' ? 'despierta' : z;
     return { ...reaccion(tipo, e.azar), toques: tipo === 'harto' || tipo === 'discoteca' ? [] : toques };
   }
   // los tres últimos toques son las luces verde, ámbar y rojo, en ese orden y en menos de 4 s

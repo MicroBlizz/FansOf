@@ -84,9 +84,9 @@ const COLA_MASCOTA_FRASES = (() => {
   /** Todas las frases que valen ahora. `s`: estado de COLA_SEMAFORO (null: sin semáforo); `c`: { yo, paradas }. */
   function posibles(s, c) {
     const delColor = s && POR_COLOR[s.estado] ? POR_COLOR[s.estado] : [];
-    const deArkioner = c.yo === 'arkioner' ? PARA_ARKIONER : [];
+    const deArkioner = c.yo === 'arkioner' ? [...PARA_ARKIONER, ...COLA_MASCOTA_WOW] : [];   // con las curiosidades del WoW clásico (tarea 590)
     const deTareas = c.paradas.slice(0, 3).map(t => (c.yo === 'arkioner' ? 'Arkioner, la' : 'La') + ` tarea ${t.id} («${t.nombre}») lleva ${t.dias} días esperándote. ¡Dale caña!`);
-    return s ? [...delColor, ...AYUDAS, ...deArkioner, ...deTareas] : [];
+    return s ? [...delColor, ...AYUDAS, ...deArkioner, ...deTareas, ...(c.deFecha || [])] : [];   // deFecha: Navidad, finde… (cola-mascota-secretos.js)
   }
 
   /** Una frase al azar, distinta de la plantilla `antes` si se puede. `v`: { t, fin, suele (texto 'HH:MM' o null) }.

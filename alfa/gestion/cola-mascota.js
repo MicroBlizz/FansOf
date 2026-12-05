@@ -3,11 +3,11 @@
 // parpadea (duerme si Yoshi está apagado) y reacciona distinto según dónde le tocas (cola-mascota-reacciones.js). Suelta frases (cola-mascota-frases.js):
 // al cambiar de color, al tocarlo, cada rato, al entrar en otra pestaña (su consejo) y al abrir una tarea del Tablero (lo que ve en ella).
 // Cada 5 min mira el tablero y avisa de tareas nuevas o que cambian de columna; las que llegan a Hecho, con confeti (cola-mascota-confeti.js).
-// Secretos: las luces verde, ámbar y rojo en orden (discoteca) y el dedo apretado (voltereta). La X lo esconde hasta el día siguiente; Ajustes > Semaforín lo vuelve a sacar (mascota-ajustes.js). Lo pinta la pastilla (cola-semaforo-pastilla.js) en cada refresco de la Cola; el dibujo es cola-mascota-dibujo.js.
+// Secretos: las luces verde, ámbar y rojo en orden (discoteca), el dedo apretado (voltereta) y los de la tarea 590 (cola-mascota-secretos.js: gestos, fechas, él solo), con su voz (cola-mascota-voz.js). La X lo esconde hasta el día siguiente; Ajustes > Semaforín lo vuelve a sacar (mascota-ajustes.js). Lo pinta la pastilla (cola-semaforo-pastilla.js) en cada refresco de la Cola; el dibujo es cola-mascota-dibujo.js.
 // Usa de index.html rpc() y leerToken() para saber quién mira y sus tareas paradas del tablero.
 'use strict';
 const COLA_MASCOTA = (() => {
-  const D = COLA_MASCOTA_DIBUJO, R = COLA_MASCOTA_REACCIONES;
+  const D = COLA_MASCOTA_DIBUJO, R = COLA_MASCOTA_REACCIONES, S = COLA_MASCOTA_SECRETOS, X = COLA_MASCOTA_EXTRAS, VOZ = COLA_MASCOTA_VOZ;
   const OCULTA = 'fansof.gestion.mascota.oculta';   // localStorage: el día (AAAA-MM-DD) en que se escondió
   const CINTA = 'fansof.gestion.mascota.cinta';     // localStorage: '1' si lleva la cinta en la boca (callado hasta que se la quiten)
   const CADA_MS = 2 * 60e3, DURA_MS = 15e3, REACCION_MS = 4e3;   // una frase cada 2 min, a la vista 15 s (las de tocarle, 4 s)
@@ -24,6 +24,13 @@ const COLA_MASCOTA = (() => {
   const escondidaHoy = () => { try { return localStorage.getItem(OCULTA) === hoy(); } catch (e) { return false; } };   // sin localStorage: se ve siempre
   const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   function leeCinta() { try { return localStorage.getItem(CINTA) === '1'; } catch (e) { return false; } }   // sin localStorage: sin cinta al recargar
+  const TROMPETA = 'fansof.gestion.mascota.trompeta';   // localStorage: el día en que ya tocó la trompetilla de las 8:30
+  let trompetaAqui = '';                               // sin localStorage, vale hasta recargar
+  function trompetaDia() { try { return localStorage.getItem(TROMPETA) || trompetaAqui; } catch (e) { return trompetaAqui; } }
+  function guardaTrompeta(dia) {
+    trompetaAqui = dia;
+    try { localStorage.setItem(TROMPETA, dia); } catch (e) { console.warn('Semáforo con ojos: este navegador no deja guardar.', e); }
+  }
   function guardaCinta(puesta) {
     vivo.cinta = puesta;
     try { if (puesta) localStorage.setItem(CINTA, '1'); else localStorage.removeItem(CINTA); }
@@ -32,7 +39,7 @@ const COLA_MASCOTA = (() => {
 
   let caja = null, listo = null, foto = null, dibujado = null, estado = null, vars = {}, plantilla = '', quita = 0, ultima = 0, contexto = { yo: null, paradas: [], revision: 0 }, donde = '';
   // lo que se anima: la cara y el gesto del momento (hasta cuándo), la mirada, el parpadeo, el salto, el temblor, los toques recientes y las manos
-  const vivo = { cinta: leeCinta(), cara: 'normal', pose: 'reposo', hasta: 0, gira: -1e9, apreta: 0, estadoTarea: '', celebradas: new Set(), mira: { x: 0, y: 0 }, miraA: { x: 0, y: 0 }, puntero: 0, parpado: 0, parpadea: 0, gesto: 0, salto: -1e9, tiembla: 0, toques: [], mano: { i: { x: 50, y: 132 }, d: { x: 170, y: 132 } }, antes: 0, bucle: 0, tarea: 0 };
+  const vivo = { cinta: leeCinta(), efectos: {}, luces: [], ultimoToque: 0, aburrido: false, sudorDesde: 0, cuenta: null, ropa: S.disfraz(new Date()), cara: 'normal', pose: 'reposo', hasta: 0, gira: -1e9, apreta: 0, estadoTarea: '', celebradas: new Set(), mira: { x: 0, y: 0 }, miraA: { x: 0, y: 0 }, puntero: 0, parpado: 0, parpadea: 0, gesto: 0, salto: -1e9, tiembla: 0, toques: [], mano: { i: { x: 50, y: 132 }, d: { x: 170, y: 132 } }, antes: 0, bucle: 0, tarea: 0 };
   function monta() {
     if (caja) return caja;
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
@@ -45,6 +52,7 @@ const COLA_MASCOTA = (() => {
     const suelta = () => clearTimeout(vivo.apreta);
     caja.addEventListener('pointerup', suelta); caja.addEventListener('pointerleave', suelta); caja.addEventListener('pointercancel', suelta);
     document.addEventListener('pointermove', mira);
+    COLA_MASCOTA_GESTOS.instala({ caja, svg, dispara, mueve: () => clearTimeout(vivo.apreta) });
     document.getElementById('salir').addEventListener('click', () => esconde(false));
     document.addEventListener('gestion-abierta', () => { listo = leeTablero(); });
     document.addEventListener('gestion-seccion', ev => aconseja(ev.detail));
@@ -53,6 +61,7 @@ const COLA_MASCOTA = (() => {
     if (!document.getElementById('vista-panel').hidden) listo = leeTablero();
     setInterval(() => { if (!caja.hidden && !document.hidden && Date.now() - ultima >= CADA_MS) habla(); }, 15e3);
     setInterval(() => { if (!caja.hidden && !document.hidden) leeTablero(); }, TABLERO_MS);   // las tareas paradas cambian durante el día
+    setInterval(reloj, 250);   // los secretos de la fecha y la hora (a 250 ms para no saltarse un segundo de la cuenta atrás)
     return caja;
   }
   // La X lo guarda hasta mañana (`hastaManana`); Salir solo lo quita. Al volver a salir, se redibuja y saluda.
@@ -71,11 +80,11 @@ const COLA_MASCOTA = (() => {
   function mira(ev) {
     if (!caja || caja.hidden || !svg()) return;
     const r = svg().getBoundingClientRect(), dx = ev.clientX - (r.left + r.width / 2), dy = ev.clientY - (r.top + r.height * 0.33), d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 120);
-    vivo.miraA = { x: dx / d * k, y: dy / d * k }; vivo.puntero = performance.now();
+    vivo.miraA = { x: dx / d * k, y: dy / d * k }; vivo.puntero = performance.now(); vivo.aburrido = false;
   }
   // el punto tocado en unidades del dibujo (las del viewBox), para saber qué luz o parte es
   function enDibujo(ev) {
-    const s = svg(), m = s.getScreenCTM();
+    const s = svg().querySelector('.mc-c') || svg(), m = s.getScreenCTM();   // el grupo que gira y encoge: la zona sigue al dibujo
     if (!m) return { x: -1, y: -1 };
     const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(m.inverse());
     return { x: p.x, y: p.y };
@@ -83,14 +92,28 @@ const COLA_MASCOTA = (() => {
   function toca(ev) {
     if (!svg() || !svg().contains(ev.target)) return;
     const z = ev.target.closest('[data-z]'), p = enDibujo(ev), ahora = performance.now();
-    const r = R.alTocar(z ? z.dataset.z : R.zona(p.x, p.y), { toques: vivo.toques, ahora, dormido: vivo.cara === 'dormido', azar: Math.random, cinta: vivo.cinta });
+    const zz = z ? z.dataset.z : R.zona(p.x, p.y);
+    const r = R.alTocar(zz, { toques: vivo.toques, ahora, dormido: vivo.cara === 'dormido', azar: Math.random, cinta: vivo.cinta });
     if (!r) return;
-    vivo.toques = r.toques; reacciona(r, ahora);
+    vivo.toques = r.toques; vivo.ultimoToque = ahora; vivo.aburrido = false;
+    // las luces en orden (tarea 590): ámbar tres veces, rojo-ámbar-verde o diez veces la verde
+    vivo.luces = vivo.luces.filter(x => ahora - x.t < 15e3).concat({ z: zz, t: ahora });
+    const sec = S.deLuces(vivo.luces, ahora);
+    if (sec) vivo.luces = [];
+    reacciona(sec ? S.reaccion(sec, Math.random) : r, ahora);
     clearTimeout(vivo.apreta);
     vivo.apreta = setTimeout(() => reacciona(R.reaccion('voltereta', Math.random), performance.now()), VOLTERETA_MS);
   }
+  // un gesto secreto (cola-mascota-gestos.js): cosquillas, lanzarlo, pellizco o agitar el móvil
+  function dispara(n) {
+    if (!caja || caja.hidden) return;
+    const ahora = performance.now();
+    clearTimeout(vivo.apreta); vivo.ultimoToque = ahora; vivo.aburrido = false;
+    reacciona(S.reaccion(n, Math.random), ahora);
+  }
   function reacciona(r, ahora) {
     if (r.cinta !== undefined) guardaCinta(r.cinta);
+    if (r.efecto) vivo.efectos[r.efecto[0]] = { ini: ahora, hasta: ahora + r.efecto[1] };
     ponGesto(r, ahora);
     if (r.salto) vivo.salto = ahora;
     if (r.tiembla) vivo.tiembla = ahora + r.ms;
@@ -117,12 +140,16 @@ const COLA_MASCOTA = (() => {
     const v = quieto() ? 0 : 1, s = svg(), base = R.caraBase(estado && estado.estado);
     const dest = D.destinoManos(vivo.pose, t, v), km = Math.min(1, dt / (vivo.pose === 'choca' ? 50 : 110));
     for (const l of ['i', 'd']) { vivo.mano[l].x += (dest[l].x - vivo.mano[l].x) * km; vivo.mano[l].y += (dest[l].y - vivo.mano[l].y) * km; }
-    s.querySelector('.mc-c').setAttribute('transform', D.cuerpo(t, { vivo: v, dormido: vivo.cara === 'dormido', salto: t - vivo.salto, tiembla: t < vivo.tiembla, susto: vivo.pose === 'susto', baila: vivo.pose === 'baila', gira: t - vivo.gira < GIRA_MS ? (t - vivo.gira) / GIRA_MS : -1 }));
+    const activos = Object.keys(vivo.efectos).filter(n => t < vivo.efectos[n].hasta), ef = n => activos.includes(n);
+    const vuela = ef('vuela') ? (t - vivo.efectos.vuela.ini) / (vivo.efectos.vuela.hasta - vivo.efectos.vuela.ini) : -1;
+    s.querySelector('.mc-c').setAttribute('transform', D.cuerpo(t, { vivo: v, dormido: vivo.cara === 'dormido', salto: t - vivo.salto, tiembla: t < vivo.tiembla, susto: vivo.pose === 'susto', baila: vivo.pose === 'baila', gira: t - vivo.gira < GIRA_MS ? (t - vivo.gira) / GIRA_MS : -1, vuela, alreves: ef('alreves'), pequeno: ef('pequeno') }));
+    s.querySelector('.mc-extras').innerHTML = X.encima(activos, vivo.ropa, t);
     s.querySelector('.mc-cara').innerHTML = D.cara(vivo.cara, vivo.mira, vivo.parpado, t, vivo.cinta);
-    s.querySelector('.mc-luces').innerHTML = D.luces(estado.color, t, vivo.pose === 'baila');
+    // los Inocentes cambian las luces de sitio; con el secreto «al revés» ya está boca abajo y se dejan como siempre (si no, se anulan)
+    s.querySelector('.mc-luces').innerHTML = D.luces(estado.color, t, vivo.pose === 'baila', ef('intermitente') ? 'intermitente' : ef('malabares') ? 'apagadas' : vivo.ropa.inocentes && !ef('alreves') ? 'alreves' : '');
     s.querySelector('.mc-brazos').innerHTML = D.brazos(vivo.mano);
     s.querySelector('.mc-manos').innerHTML = D.manos(vivo.mano, vivo.pose);
-    if (vivo.cara !== base || vivo.pose !== 'reposo' || v) vivo.bucle = requestAnimationFrame(paso);
+    if (vivo.cara !== base || vivo.pose !== 'reposo' || v || activos.length) vivo.bucle = requestAnimationFrame(paso);
   }
   // lo que decide en cada momento: volver a su cara, parpadear, hacer algo solo y mover los ojos sin prisa
   function piensa(t, dt) {
@@ -138,9 +165,33 @@ const COLA_MASCOTA = (() => {
     vivo.mira.x += (vivo.miraA.x - vivo.mira.x) * k; vivo.mira.y += (vivo.miraA.y - vivo.mira.y) * k;
   }
   function haceAlgo(t, base) {
+    if (base !== 'dormido' && secretoSolo(t)) return;
     const g = R.gesto(base === 'dormido' || quieto(), Math.random);
     if (g && g.mira) vivo.miraA = g.mira;
     else if (g) ponGesto(g, t);
+  }
+
+  // Los secretos que hace él solo (tarea 590): malabares si nadie le toca en tres minutos, un pajarito de vez en cuando y sudar con Yoshi una hora ocupado
+  function secretoSolo(t) {
+    const n = !vivo.aburrido && S.aburrido(Math.max(vivo.ultimoToque, vivo.puntero), t) ? 'malabares'
+      : S.pajarito(Math.random) ? 'pajaro' : S.suda(estado, Date.now()) && vivo.sudorDesde !== estado.desde ? 'sudor' : null;
+    if (!n) return false;
+    if (n === 'malabares') vivo.aburrido = true;
+    if (n === 'sudor') vivo.sudorDesde = estado.desde;   // una vez por cada tanda larga de Yoshi
+    reacciona(S.reaccion(n, Math.random), t);
+    return true;
+  }
+  // Cada segundo: la ropa del día (Navidad, finde, Inocentes), la trompetilla de las 8:30 y la cuenta atrás de Nochevieja
+  function reloj() {
+    if (!caja || caja.hidden || document.hidden) return;
+    const d = new Date(), ahora = performance.now();
+    vivo.ropa = S.disfraz(d);
+    if (S.trompetilla(d, trompetaDia())) { guardaTrompeta(S.dia(d)); reacciona(S.reaccion('trompeta', Math.random), ahora); }
+    const n = S.cuentaAtras(d);
+    if (n === vivo.cuenta) return;
+    vivo.cuenta = n;
+    if (n > 0) { di(n + '…', 1500); vivo.salto = ahora; arranca(); }
+    else if (n === 0) { reacciona(S.reaccion('nuevo', Math.random), ahora); const m = svg() && svg().getScreenCTM(); if (m) { const p = new DOMPoint(110, 20).matrixTransform(m); COLA_MASCOTA_CONFETI.lanza(p.x, p.y); } }
   }
 
   // ----- hablar -----
@@ -156,7 +207,7 @@ const COLA_MASCOTA = (() => {
     } catch (e) { contexto = { yo: null, paradas: [], revision: 0 }; console.warn('Semáforo con ojos: sin tablero (' + e.message + '); solo dirá frases del color.'); }
   }
   function habla() {
-    const r = COLA_MASCOTA_FRASES.elige(estado, contexto, vars, Math.random, plantilla);
+    const r = COLA_MASCOTA_FRASES.elige(estado, { ...contexto, deFecha: S.frasesDeFecha(new Date()) }, vars, Math.random, plantilla);
     if (!r.texto) return;
     plantilla = r.plantilla; di(r.texto);
   }
@@ -164,6 +215,7 @@ const COLA_MASCOTA = (() => {
   function di(texto, dura = DURA_MS, aunTapado = false) {
     ultima = Date.now();
     if (vivo.cinta && !aunTapado) return;
+    if (!vivo.cinta) VOZ.di(texto, vivo.efectos.pequeno && performance.now() < vivo.efectos.pequeno.hasta);
     const bo = caja.querySelector('.mc-bo'); caja.querySelector('.mc-txt').textContent = texto; bo.hidden = false;
     clearTimeout(quita); quita = setTimeout(() => { bo.hidden = true; }, dura);
   }

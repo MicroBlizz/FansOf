@@ -15,7 +15,7 @@ const COLA_MASCOTA_DIBUJO = (() => {
     .mc[data-holo=rojo]{--h:#ff4a3d;--hl:#ff9a8f;--hc:#8a1e16;--hd:#3a0f0b}
     .mc-cuerpo{pointer-events:none;width:120px;height:178px;flex:none;overflow:visible;filter:drop-shadow(0 0 4px var(--h))}   /* en el móvil, más grande (Pepins, 05-12) */
     @media (min-width:701px){.mc-cuerpo{width:138px;height:205px}}   /* en el PC, como antes */
-    .mc-toca *{pointer-events:visiblePainted;cursor:pointer}
+    .mc-toca *{pointer-events:visiblePainted;cursor:pointer;touch-action:none}   /* sin scroll ni zoom al lanzarlo o pellizcarlo (tarea 590) */
     .mc-sitio{animation:mc-titila 6s infinite}
     .mc-sitio.aparece{animation:mc-aparece .7s ease-out}
     @keyframes mc-titila{0%,46%,50%,100%{opacity:1}47%{opacity:.5}48%{opacity:.9}49%{opacity:.6}}
@@ -36,14 +36,16 @@ const COLA_MASCOTA_DIBUJO = (() => {
       <rect x="62" y="14" width="96" height="186" rx="30" fill="#2b2b2b" stroke="${T}" stroke-width="3"/>
       <rect x="62" y="14" width="96" height="186" rx="30" fill="url(#mc-rayas)" pointer-events="none"/>
       <rect x="70" y="22" width="80" height="54" rx="20" fill="#fffbe6"/>
-      <g class="mc-cara"></g><g class="mc-luces"></g><g class="mc-manos"></g>
+      <g class="mc-cara"></g><g class="mc-luces"></g><g class="mc-manos"></g><g class="mc-extras"></g>
     </g></g></svg>`;
 
-  /** Las tres luces, grandes, con la de `color` encendida y latiendo; con `disco` (el modo secreto), las tres encendidas y cambiando de color. */
-  function luces(color, t, disco) {
-    const ks = Object.keys(LY);
+  /** Las tres luces, grandes, con la de `color` encendida y latiendo; con `disco` (el modo secreto), las tres encendidas y cambiando de color.
+   *  `modo` (secretos, tarea 590): 'intermitente' (solo la ámbar, parpadeando), 'alreves' (la roja abajo, los Inocentes) o 'apagadas' (malabares). */
+  function luces(color, t, disco, modo) {
+    const ks = Object.keys(LY), ys = modo === 'alreves' ? [LY.verde, LY.ambar, LY.rojo] : ks.map(k => LY[k]);
     return ks.map((k, i) => {
-      const on = disco || color === k, y = LY[k], c = disco ? LUZ[ks[(i + Math.floor(t / 180)) % 3]] : LUZ[k];
+      const on = modo === 'apagadas' ? false : modo === 'intermitente' ? k === 'ambar' && Math.floor(t / 500) % 2 === 0 : disco || color === k;
+      const y = ys[i], c = disco ? LUZ[ks[(i + Math.floor(t / 180)) % 3]] : LUZ[k];
       const halo = on ? `<circle cx="110" cy="${y}" r="${(20 + Math.sin(t / 300) * 1.5).toFixed(1)}" fill="${c}" opacity=".3" pointer-events="none"/>` : '';
       return `${halo}<circle data-z="${k}" cx="110" cy="${y}" r="17" fill="${on ? c : '#3f3a34'}" stroke="${T}" stroke-width="2"/><circle cx="104" cy="${y - 6}" r="4.5" fill="#fff" opacity="${on ? 0.7 : 0.15}" pointer-events="none"/>`;
     }).join('');
@@ -51,9 +53,12 @@ const COLA_MASCOTA_DIBUJO = (() => {
 
   // ----- la cara -----
   const trazo = (d, w = 3) => `<path d="${d}" stroke="${T}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  // los ojos en espiral del mareo (agitar el móvil)
+  const espiral = (cx, t) => `<circle cx="${cx}" cy="42" r="10" fill="#fefefe" stroke="${T}" stroke-width="2.5"/><g transform="rotate(${(t / 4 % 360).toFixed(0)} ${cx} 42)">${trazo(`M${cx} 42 m0 -1 a1.5 1.5 0 1 1 -1 2 a4 4 0 1 1 4 -4 a6.5 6.5 0 1 1 -7 7`, 2)}</g>`;
   const OJO_CERRADO = { feliz: 'M-8 2 q8 -10 16 0', risa: 'M-8 2 q8 -10 16 0', dormido: 'M-8 0 q8 6 16 0' };
   /** Un ojo en (cx, 42): cerrado, apretado de dolor o abierto con la pupila hacia `m` ({ x, y } de -1 a 1) y el párpado `p` (0 abierto, 1 cerrado). */
-  function ojo(cx, cara, m, p) {
+  function ojo(cx, cara, m, p, t) {
+    if (cara === 'mareado') return espiral(cx, t);
     if (OJO_CERRADO[cara]) return `<g transform="translate(${cx} 42)">${trazo(OJO_CERRADO[cara], 3.5)}</g>`;
     if (cara === 'dolor') return `<g transform="translate(${cx} 42) scale(${cx < 110 ? 1 : -1} 1)">${trazo('M-7 -6 l12 6 l-12 6', 3.5)}</g>`;
     const r = cara === 'sorpresa' ? 11 : 9, pr = cara === 'enfadado' ? 3.2 : cara === 'sorpresa' ? 3.5 : 4.5, a = r - pr - 1.5;
@@ -65,7 +70,7 @@ const COLA_MASCOTA_DIBUJO = (() => {
   const CEJAS = {
     normal: ['M83 27 q10 -4 18 0', 'M119 27 q10 -4 18 0'], feliz: ['M83 26 q10 -6 18 0', 'M119 26 q10 -6 18 0'], risa: ['M83 26 q10 -6 18 0', 'M119 26 q10 -6 18 0'],
     sorpresa: ['M82 22 q10 -7 18 0', 'M120 22 q10 -7 18 0'], enfadado: ['M83 26 l18 7', 'M137 26 l-18 7'], concentrado: ['M83 27 l18 4', 'M137 27 l-18 4'],
-    dolor: ['M83 31 l18 -5', 'M137 31 l-18 -5'], aburrido: ['M83 30 h18', 'M119 30 h18'], dormido: ['M83 31 h18', 'M119 31 h18'],
+    dolor: ['M83 31 l18 -5', 'M137 31 l-18 -5'], mareado: ['M83 24 q10 6 18 0', 'M119 28 q10 -6 18 0'], aburrido: ['M83 30 h18', 'M119 30 h18'], dormido: ['M83 31 h18', 'M119 31 h18'],
   };
   function boca(cara, t) {
     switch (cara) {
@@ -74,6 +79,7 @@ const COLA_MASCOTA_DIBUJO = (() => {
       case 'sorpresa': return `<ellipse cx="110" cy="65" rx="5" ry="6.5" fill="${T}"/>`;
       case 'enfadado': return trazo('M100 68 q10 -7 20 0');
       case 'dolor': return trazo('M99 65 q3 -3 6 0 t6 0 t6 0');
+      case 'mareado': return trazo('M97 66 q4 -5 8 0 t8 0 t8 0');
       case 'aburrido': case 'concentrado': return trazo('M102 65 h16');
       case 'dormido': return `<ellipse cx="110" cy="65" rx="3.5" ry="${(3 + Math.sin(t / 700) * 1.5).toFixed(1)}" fill="${T}"/>`;
       default: return trazo('M101 64 q9 6 18 0');
@@ -91,7 +97,7 @@ const COLA_MASCOTA_DIBUJO = (() => {
   /** La cara entera con la expresión `cara` (las de COLA_MASCOTA_REACCIONES), la mirada `m` y el parpadeo `p`; con `tapada`, la cinta en la boca. Lo desconocido se ve como «normal». */
   function cara(c, m, p, t, tapada) {
     const ceja = CEJAS[c] || CEJAS.normal;
-    return `<g data-z="ojos">${ojo(92, c, m, p)}${ojo(128, c, m, p)}</g>${trazo(ceja[0])}${trazo(ceja[1])}${tapada ? cinta() : boca(c, t)}${extras(c, t)}`;
+    return `<g data-z="ojos">${ojo(92, c, m, p, t)}${ojo(128, c, m, p, t)}</g>${trazo(ceja[0])}${trazo(ceja[1])}${tapada ? cinta() : boca(c, t)}${extras(c, t)}`;
   }
 
   // ----- brazos y manitas de guante blanco (opción A de Pepins) -----
@@ -116,6 +122,10 @@ const COLA_MASCOTA_DIBUJO = (() => {
     estira: () => ({ i: { x: 60, y: 6 }, d: { x: 160, y: 6 } }),
     baila: t => ({ i: { x: 38, y: 50 + Math.sin(t / 150) * 22 }, d: { x: 182, y: 50 - Math.sin(t / 150) * 22 } }),
     pistola: (t, b) => ({ i: { x: 50, y: 130 + b }, d: { x: 184, y: 64 } }),
+    // secretos (tarea 590): malabares, trompetilla y abanicarse
+    malabares: t => ({ i: { x: 64, y: 118 + Math.max(0, Math.sin(t / 190)) * 10 }, d: { x: 156, y: 118 + Math.max(0, -Math.sin(t / 190)) * 10 } }),
+    trompeta: (t, b) => ({ i: { x: 50, y: 130 + b }, d: { x: 150, y: 76 } }),
+    abanico: t => ({ i: { x: 50, y: 132 }, d: { x: 174 + Math.sin(t / 70) * 8, y: 44 + Math.cos(t / 70) * 6 } }),
   };
   /** Adónde van las manos en la pose `pose` en el momento `t`; `vivo` de 0 a 1 es cuánto se balancean en reposo. */
   function destinoManos(pose, t, vivo) {
@@ -123,7 +133,8 @@ const COLA_MASCOTA_DIBUJO = (() => {
     return Object.hasOwn(POSES, pose) ? POSES[pose](t, b) : REPOSO(b);
   }
   /** Cómo se mueve el cuerpo entero: respira, se balancea, salta (`salto`: ms desde el salto), tiembla, baila y da la voltereta
-   *  (`gira`: de 0 a 1 mientras gira, o -1). Devuelve el transform SVG. */
+   *  (`gira`: de 0 a 1 mientras gira, o -1). Secretos: `vuela` (de 0 a 1: sube de golpe y baja despacio en paracaídas, o -1),
+   *  `alreves` (boca abajo) y `pequeno` (encogido). Devuelve el transform SVG. */
   function cuerpo(t, e) {
     const v = e.vivo;
     let y = Math.sin(t / 420) * 3 * v, rot = Math.sin(t / 900) * 3 * v;
@@ -134,8 +145,9 @@ const COLA_MASCOTA_DIBUJO = (() => {
     if (e.baila) { y -= Math.abs(Math.sin(t / 150)) * 10 * v; rot += Math.sin(t / 300) * 8 * v; }
     const vuelta = e.gira >= 0 && e.gira < 1 ? 360 * e.gira * v : 0;
     if (vuelta) y -= Math.sin(e.gira * Math.PI) * 40 * v;
-    const s = 1 + Math.sin(t / 420) * 0.012 * v;
-    return `translate(0 ${y.toFixed(1)}) rotate(${vuelta.toFixed(1)} 110 120) rotate(${rot.toFixed(1)} 110 240) translate(110 240) scale(${s.toFixed(3)} ${(2 - s).toFixed(3)}) translate(-110 -240)`;
+    if (e.vuela >= 0 && e.vuela < 1) y -= (e.vuela < 0.15 ? e.vuela / 0.15 : 1 - (e.vuela - 0.15) / 0.85) * 420;
+    const s = (1 + Math.sin(t / 420) * 0.012 * v) * (e.pequeno ? 0.6 : 1), sy = (e.pequeno ? 1.2 : 2) - s;
+    return `translate(0 ${y.toFixed(1)}) rotate(${(vuelta + (e.alreves ? 180 : 0)).toFixed(1)} 110 120) rotate(${rot.toFixed(1)} 110 240) translate(110 240) scale(${s.toFixed(3)} ${sy.toFixed(3)}) translate(-110 -240)`;
   }
 
   return { CSS, HOLO, base, luces, cara, brazos, manos, destinoManos, cuerpo };

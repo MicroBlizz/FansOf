@@ -8,13 +8,13 @@ const COLA_MASCOTA_DIBUJO = (() => {
   const LY = { rojo: 99, ambar: 135, verde: 171 };
   // Color del holograma según la luz de Yoshi: verde libre, naranja ocupado, rojo apagado o en pausa
   const HOLO = { verde: 'verde', ambar: 'naranja', rojo: 'rojo' };
-  const VIEWBOX = '0 -12 220 274';
+  const VIEWBOX = '0 -64 220 326';   // el haz sube hasta y -64 para que la voltereta no se corte (Pepins, 05-12)
 
   const CSS = `.mc[data-holo=verde]{--h:#3dff8a;--hl:#8affb8;--hc:#0e7d45;--hd:#0c3320}
     .mc[data-holo=naranja]{--h:#ff9a2e;--hl:#ffc27a;--hc:#8a4a0e;--hd:#3a2008}
     .mc[data-holo=rojo]{--h:#ff4a3d;--hl:#ff9a8f;--hc:#8a1e16;--hd:#3a0f0b}
-    .mc-cuerpo{pointer-events:none;width:92px;height:115px;flex:none;filter:drop-shadow(0 0 4px var(--h))}
-    @media (min-width:701px){.mc-cuerpo{width:138px;height:172px}}   /* en el PC, una vez y media (Pepins, 04-12) */
+    .mc-cuerpo{pointer-events:none;width:120px;height:178px;flex:none;overflow:visible;filter:drop-shadow(0 0 4px var(--h))}   /* en el móvil, más grande (Pepins, 05-12) */
+    @media (min-width:701px){.mc-cuerpo{width:138px;height:205px}}   /* en el PC, como antes */
     .mc-toca *{pointer-events:visiblePainted;cursor:pointer}
     .mc-sitio{animation:mc-titila 6s infinite}
     .mc-sitio.aparece{animation:mc-aparece .7s ease-out}
@@ -27,8 +27,8 @@ const COLA_MASCOTA_DIBUJO = (() => {
 
   /** El esqueleto: proyector, sombra, cuerpo y los huecos que se repintan (brazos, cara, luces, manos). `cuerpo` es lo que se mueve entero. */
   const base = () => `<svg class="mc-cuerpo" viewBox="${VIEWBOX}" role="img" aria-label="Semaforín, el semáforo de Yoshi">
-    <defs><pattern id="mc-rayas" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1.4" fill="#fff" opacity=".14"/></pattern></defs>
-    <path d="M74 252 L34 -12 L186 -12 L146 252 Z" style="fill:var(--h)" opacity=".07"/>
+    <defs><linearGradient id="mc-haz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--h)" stop-opacity="0"/><stop offset=".45" style="stop-color:var(--h)" stop-opacity=".07"/><stop offset="1" style="stop-color:var(--h)" stop-opacity=".1"/></linearGradient><pattern id="mc-rayas" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1.4" fill="#fff" opacity=".14"/></pattern></defs>
+    <path d="M74 252 L26 -64 L194 -64 L146 252 Z" fill="url(#mc-haz)"/>
     <ellipse cx="110" cy="252" rx="44" ry="8" style="fill:var(--h)" opacity=".55"/><ellipse cx="110" cy="252" rx="30" ry="4" style="fill:var(--hl)" opacity=".85"/>
     <g class="mc-c"><g class="mc-toca">
       <rect data-z="palo" x="104" y="196" width="12" height="46" rx="3" fill="${T}"/><rect data-z="palo" x="84" y="238" width="52" height="9" rx="4" fill="${T}"/>
@@ -85,10 +85,13 @@ const COLA_MASCOTA_DIBUJO = (() => {
     if (cara === 'feliz' || cara === 'risa') return '<ellipse cx="80" cy="57" rx="6" ry="3.5" fill="#ff7a6b" opacity=".7"/><ellipse cx="140" cy="57" rx="6" ry="3.5" fill="#ff7a6b" opacity=".7"/>';
     return '';
   }
-  /** La cara entera con la expresión `cara` (las de COLA_MASCOTA_REACCIONES), la mirada `m` y el parpadeo `p`. Lo desconocido se ve como «normal». */
-  function cara(c, m, p, t) {
+  // la cinta americana que le tapa la boca (Pepins, 05-12): dos tiras en aspa con el borde rasgado
+  const tira = rot => `<g transform="translate(110 65) rotate(${rot})"><path d="M-22 -7 h44 l-2 3.5 l2 3.5 l-2 3.5 l2 3.5 h-44 l2 -3.5 l-2 -3.5 l2 -3.5 z" fill="#cfd6df" stroke="${T}" stroke-width="2" stroke-linejoin="round"/>${trazo('M-16 -2 h10 M2 2 h12', 1.2)}</g>`;
+  const cinta = () => tira(-12) + tira(14);
+  /** La cara entera con la expresión `cara` (las de COLA_MASCOTA_REACCIONES), la mirada `m` y el parpadeo `p`; con `tapada`, la cinta en la boca. Lo desconocido se ve como «normal». */
+  function cara(c, m, p, t, tapada) {
     const ceja = CEJAS[c] || CEJAS.normal;
-    return `<g data-z="ojos">${ojo(92, c, m, p)}${ojo(128, c, m, p)}</g>${trazo(ceja[0])}${trazo(ceja[1])}${boca(c, t)}${extras(c, t)}`;
+    return `<g data-z="ojos">${ojo(92, c, m, p)}${ojo(128, c, m, p)}</g>${trazo(ceja[0])}${trazo(ceja[1])}${tapada ? cinta() : boca(c, t)}${extras(c, t)}`;
   }
 
   // ----- brazos y manitas de guante blanco (opción A de Pepins) -----

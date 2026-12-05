@@ -1,8 +1,8 @@
 {
- "build": 1724,
- "hash": "a4a0ab3",
- "fecha": "2026-12-05T00:31:05Z",
- "mensaje": "gestion: botón en Ajustes > Semaforín para volver a mostrarlo tras esconderlo con la X (tarea 590)",
+ "build": 1725,
+ "hash": "bead584",
+ "fecha": "2026-12-05T00:44:53Z",
+ "mensaje": "gestion: con la cinta puesta, también la voltereta y el confeti dicen «mmmf» (tarea 590)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

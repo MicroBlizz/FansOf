@@ -18,6 +18,10 @@ const COLA_MASCOTA_REACCIONES = (() => {
     discoteca: ['¡Verde, ámbar, rojo! Has encontrado el modo discoteca.'],
     voltereta: ['¡Hop! Diez años de gimnasia semafórica.'],
     confeti: ['¡Tarea terminada! ¡Confeti para todos!', '¡Una menos! Que suene la música.'],
+    // la boca (Pepins, 05-12): cinta americana que lo calla hasta que se la quitas; con ella puesta solo dice «mmmf»
+    cinta: ['¡Mmmf!'],
+    sincinta: ['¡Ay! Eso tira. ¿Por dónde iba?', '¡Libre! Que conste que me he portado bien.'],
+    tapado: ['Mmmf. Mmmf mmf.', '¡Mmf mmmf!', 'Mmmmf…'],
   };
   // cara, gesto (pose de las manos) y cuánto dura cada reacción; `salto` y `tiembla` mueven el cuerpo entero
   const REACCION = {
@@ -33,24 +37,34 @@ const COLA_MASCOTA_REACCIONES = (() => {
     discoteca: { cara: 'risa', pose: 'baila', ms: 4000 },
     voltereta: { cara: 'sorpresa', pose: 'susto', ms: 900, gira: true },
     confeti: { cara: 'feliz', pose: 'pistola', ms: 2500 },
+    cinta: { cara: 'sorpresa', pose: 'susto', ms: 1500 },
+    sincinta: { cara: 'feliz', pose: 'estira', ms: 1800 },
   };
-  const INTERNAS = ['harto', 'despierta', 'discoteca', 'voltereta', 'confeti'];
+  const INTERNAS = ['harto', 'despierta', 'discoteca', 'voltereta', 'confeti', 'cinta', 'sincinta'];
   const DISCO = ['verde', 'ambar', 'rojo'], DISCO_MS = 4000;
   const azarDe = (lista, azar) => lista[Math.min(lista.length - 1, Math.floor(azar() * lista.length))];
 
-  // Dibujo en unidades del viewBox (cola-mascota-dibujo.js): cuerpo de x 62 a 158, cara hasta y 80, luces en y 100, 134 y 168, palo desde y 198
+  // Dibujo en unidades del viewBox (cola-mascota-dibujo.js): cuerpo de x 62 a 158, cara hasta y 80 (la boca, de x 92 a 128 y desde y 54), luces en y 100, 134 y 168, palo desde y 198
   const LUCES = [['rojo', 117], ['ambar', 153], ['verde', 200]];
   /** La parte tocada en el punto (x, y) del dibujo, o null fuera de él. Las manos las dice el propio dibujo (data-z). */
   function zona(x, y) {
     if (x > 80 && x < 140 && y >= 198) return 'palo';
     if (x < 58 || x > 162 || y < 10 || y >= 198) return null;
-    if (y < 80) return 'ojos';
+    if (y < 80) return y >= 54 && x > 92 && x < 128 ? 'boca' : 'ojos';
     return LUCES.find(([, hasta]) => y < hasta)[0];
   }
 
-  /** Lo que hace al tocarle en `z` (zona). `e`: { toques ({ z, t } de los toques anteriores), ahora, dormido, azar }.
-   *  Devuelve { cara, pose, ms, frase, salto, tiembla, gira, toques } (toques: [{ z, t }], vacía tras enfadarse o el modo discoteca), o null si `z` no es una zona. */
+  /** Lo que hace al tocarle en `z` (zona). `e`: { toques ({ z, t } de los toques anteriores), ahora, dormido, azar, cinta (la lleva puesta) }.
+   *  Devuelve { cara, pose, ms, frase, salto, tiembla, gira, toques } (toques: [{ z, t }], vacía tras enfadarse o el modo discoteca), o null si `z` no es una zona.
+   *  La boca pone o quita la cinta: devuelve además `cinta` (si queda puesta). Con la cinta puesta, toda frase es un «mmmf». */
   function alTocar(z, e) {
+    if (z === 'boca') return { ...reaccion(e.cinta ? 'sincinta' : 'cinta', e.azar), cinta: !e.cinta, toques: [] };
+    const r = alTocarSinCinta(z, e);
+    return r && e.cinta ? { ...r, frase: tapado(e.azar) } : r;
+  }
+  /** Lo que dice con la cinta puesta: un «mmmf» al azar. */
+  const tapado = azar => azarDe(FRASES.tapado, azar);
+  function alTocarSinCinta(z, e) {
     if (!Object.hasOwn(REACCION, z) || INTERNAS.includes(z)) return null;
     const toques = e.toques.filter(t => e.ahora - t.t < HARTO_MS).concat({ z, t: e.ahora });
     const tipo = toques.length >= HARTO_TOQUES ? 'harto' : esDisco(toques, e.ahora) ? 'discoteca' : e.dormido && z !== 'ojos' ? 'despierta' : z;
@@ -120,5 +134,5 @@ const COLA_MASCOTA_REACCIONES = (() => {
     return ahora.filter(t => t.estado === 'hecho' && previa.has(t.id) && previa.get(t.id) !== 'hecho').map(t => t.id);
   }
 
-  return { zona, cambios, aHecho, reaccion, alTocar, caraBase, gesto, comentaTarea, FRASES, HARTO_TOQUES };
+  return { zona, cambios, aHecho, reaccion, alTocar, tapado, caraBase, gesto, comentaTarea, FRASES, HARTO_TOQUES };
 })();

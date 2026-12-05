@@ -9,6 +9,7 @@
 const COLA_MASCOTA = (() => {
   const D = COLA_MASCOTA_DIBUJO, R = COLA_MASCOTA_REACCIONES;
   const OCULTA = 'fansof.gestion.mascota.oculta';   // localStorage: el día (AAAA-MM-DD) en que se escondió
+  const CINTA = 'fansof.gestion.mascota.cinta';     // localStorage: '1' si lleva la cinta en la boca (callado hasta que se la quiten)
   const CADA_MS = 2 * 60e3, DURA_MS = 15e3, REACCION_MS = 4e3;   // una frase cada 2 min, a la vista 15 s (las de tocarle, 4 s)
   const GESTO_MS = 4e3, VOLTERETA_MS = 800, GIRA_MS = 900;                             // cada cuánto puede hacer algo él solo (más un poco al azar)
   const TABLERO_MS = 5 * 60e3;                      // el tablero se vuelve a leer cada 5 min: tareas paradas y avisos de cambios
@@ -22,10 +23,16 @@ const COLA_MASCOTA = (() => {
   const hoy = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const escondidaHoy = () => { try { return localStorage.getItem(OCULTA) === hoy(); } catch (e) { return false; } };   // sin localStorage: se ve siempre
   const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function leeCinta() { try { return localStorage.getItem(CINTA) === '1'; } catch (e) { return false; } }   // sin localStorage: sin cinta al recargar
+  function guardaCinta(puesta) {
+    vivo.cinta = puesta;
+    try { if (puesta) localStorage.setItem(CINTA, '1'); else localStorage.removeItem(CINTA); }
+    catch (e) { console.warn('Semáforo con ojos: este navegador no deja guardar; la cinta dura hasta recargar.', e); }
+  }
 
   let caja = null, listo = null, foto = null, dibujado = null, estado = null, vars = {}, plantilla = '', quita = 0, ultima = 0, contexto = { yo: null, paradas: [], revision: 0 }, donde = '';
   // lo que se anima: la cara y el gesto del momento (hasta cuándo), la mirada, el parpadeo, el salto, el temblor, los toques recientes y las manos
-  const vivo = { cara: 'normal', pose: 'reposo', hasta: 0, gira: -1e9, apreta: 0, estadoTarea: '', celebradas: new Set(), mira: { x: 0, y: 0 }, miraA: { x: 0, y: 0 }, puntero: 0, parpado: 0, parpadea: 0, gesto: 0, salto: -1e9, tiembla: 0, toques: [], mano: { i: { x: 50, y: 132 }, d: { x: 170, y: 132 } }, antes: 0, bucle: 0, tarea: 0 };
+  const vivo = { cinta: leeCinta(), cara: 'normal', pose: 'reposo', hasta: 0, gira: -1e9, apreta: 0, estadoTarea: '', celebradas: new Set(), mira: { x: 0, y: 0 }, miraA: { x: 0, y: 0 }, puntero: 0, parpado: 0, parpadea: 0, gesto: 0, salto: -1e9, tiembla: 0, toques: [], mano: { i: { x: 50, y: 132 }, d: { x: 170, y: 132 } }, antes: 0, bucle: 0, tarea: 0 };
   function monta() {
     if (caja) return caja;
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
@@ -63,7 +70,7 @@ const COLA_MASCOTA = (() => {
   // las pupilas miran hacia el puntero: más cerca, menos se van al borde del ojo
   function mira(ev) {
     if (!caja || caja.hidden || !svg()) return;
-    const r = svg().getBoundingClientRect(), dx = ev.clientX - (r.left + r.width / 2), dy = ev.clientY - (r.top + r.height * 0.2), d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 120);
+    const r = svg().getBoundingClientRect(), dx = ev.clientX - (r.left + r.width / 2), dy = ev.clientY - (r.top + r.height * 0.33), d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 120);
     vivo.miraA = { x: dx / d * k, y: dy / d * k }; vivo.puntero = performance.now();
   }
   // el punto tocado en unidades del dibujo (las del viewBox), para saber qué luz o parte es
@@ -76,18 +83,20 @@ const COLA_MASCOTA = (() => {
   function toca(ev) {
     if (!svg() || !svg().contains(ev.target)) return;
     const z = ev.target.closest('[data-z]'), p = enDibujo(ev), ahora = performance.now();
-    const r = R.alTocar(z ? z.dataset.z : R.zona(p.x, p.y), { toques: vivo.toques, ahora, dormido: vivo.cara === 'dormido', azar: Math.random });
+    const r = R.alTocar(z ? z.dataset.z : R.zona(p.x, p.y), { toques: vivo.toques, ahora, dormido: vivo.cara === 'dormido', azar: Math.random, cinta: vivo.cinta });
     if (!r) return;
     vivo.toques = r.toques; reacciona(r, ahora);
     clearTimeout(vivo.apreta);
     vivo.apreta = setTimeout(() => reacciona(R.reaccion('voltereta', Math.random), performance.now()), VOLTERETA_MS);
   }
   function reacciona(r, ahora) {
+    if (r.cinta !== undefined) guardaCinta(r.cinta);
     ponGesto(r, ahora);
     if (r.salto) vivo.salto = ahora;
     if (r.tiembla) vivo.tiembla = ahora + r.ms;
     if (r.gira) vivo.gira = ahora;
-    di(r.frase, REACCION_MS); arranca();
+    // con la cinta puesta todo es «mmmf» (también la voltereta y el confeti), salvo al quitársela
+    di(vivo.cinta && r.cinta === undefined ? R.tapado(Math.random) : r.frase, REACCION_MS, true); arranca();
   }
   // Una tarea llegó a Hecho: saca la pistola y dispara confeti desde la punta (una vez por tarea)
   function celebra(id) {
@@ -109,7 +118,7 @@ const COLA_MASCOTA = (() => {
     const dest = D.destinoManos(vivo.pose, t, v), km = Math.min(1, dt / (vivo.pose === 'choca' ? 50 : 110));
     for (const l of ['i', 'd']) { vivo.mano[l].x += (dest[l].x - vivo.mano[l].x) * km; vivo.mano[l].y += (dest[l].y - vivo.mano[l].y) * km; }
     s.querySelector('.mc-c').setAttribute('transform', D.cuerpo(t, { vivo: v, dormido: vivo.cara === 'dormido', salto: t - vivo.salto, tiembla: t < vivo.tiembla, susto: vivo.pose === 'susto', baila: vivo.pose === 'baila', gira: t - vivo.gira < GIRA_MS ? (t - vivo.gira) / GIRA_MS : -1 }));
-    s.querySelector('.mc-cara').innerHTML = D.cara(vivo.cara, vivo.mira, vivo.parpado, t);
+    s.querySelector('.mc-cara').innerHTML = D.cara(vivo.cara, vivo.mira, vivo.parpado, t, vivo.cinta);
     s.querySelector('.mc-luces').innerHTML = D.luces(estado.color, t, vivo.pose === 'baila');
     s.querySelector('.mc-brazos').innerHTML = D.brazos(vivo.mano);
     s.querySelector('.mc-manos').innerHTML = D.manos(vivo.mano, vivo.pose);
@@ -151,8 +160,10 @@ const COLA_MASCOTA = (() => {
     if (!r.texto) return;
     plantilla = r.plantilla; di(r.texto);
   }
-  function di(texto, dura = DURA_MS) {
+  // `aunTapado`: las reacciones a un toque (ya vienen como «mmmf» con la cinta); lo demás, con la cinta puesta, no se dice
+  function di(texto, dura = DURA_MS, aunTapado = false) {
     ultima = Date.now();
+    if (vivo.cinta && !aunTapado) return;
     const bo = caja.querySelector('.mc-bo'); caja.querySelector('.mc-txt').textContent = texto; bo.hidden = false;
     clearTimeout(quita); quita = setTimeout(() => { bo.hidden = true; }, dura);
   }

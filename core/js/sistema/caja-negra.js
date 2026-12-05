@@ -1,7 +1,7 @@
 // Fans Of · CAJA NEGRA: la lista de lo que ha pasado justo antes (pantallas, toques, habilidades, errores), en TODOS los juegos.
 // Es una lista circular en memoria (los últimos 100 sucesos). Aquí no se envía nada: la leen el botón «!» de los admins (reporte-prueba.js)
 // y, más adelante, el envío automático ante un error. Por eso nada de aquí puede ser personal: solo entra lo que cumple una lista de permitidos.
-// Está tras el flag 'caja-negra' (cerrado en la web, abierto en desarrollo); cerrado, apuntar un suceso no hace nada.
+// Siempre encendida en todas las copias (release, app, alfa y desarrollo): el flag «caja-negra» se quitó en la tarea 597 (5-12-2026).
 //
 // Para los juegos:   CAJA.suceso('habilidad', { id: 'dron', objetivo: 3 })
 //   · el tipo y las claves: minúsculas, números y _ (hasta 16 letras); como mucho 8 claves
@@ -13,8 +13,6 @@ const CAJA = (() => {
   const MAX = 100, MAX_CLAVES = 8;
   const CLAVE_VALIDA = /^[a-z][a-z0-9_]{0,15}$/, VALOR_VALIDO = /^[A-Za-z0-9_.:\/-]{1,40}$/;
   const anillo = [], inicio = performance.now();
-
-  const activa = () => typeof NUCLEO !== 'undefined' && typeof NUCLEO.flag === 'function' && NUCLEO.flag('caja-negra', 'Caja negra: lista de los últimos sucesos del juego, para los reportes', false);
 
   // deja pasar solo lo permitido: lo demás se tira (mejor perder un dato que colar uno personal)
   function limpia(datos) {
@@ -35,7 +33,7 @@ const CAJA = (() => {
   }
 
   function suceso(tipo, datos) {
-    if (!CLAVE_VALIDA.test(String(tipo)) || !activa()) return;
+    if (!CLAVE_VALIDA.test(String(tipo))) return;
     anillo.push({ t: Math.round((performance.now() - inicio) / 100) / 10, k: tipo, d: limpia(datos) });
     if (anillo.length > MAX) anillo.shift();
   }

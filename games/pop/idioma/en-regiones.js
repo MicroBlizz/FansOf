@@ -1,4 +1,5 @@
-// Fans of Pop · Inglés: el selector de regiones (tarea #152, js/comun/pantallas/pantalla-regiones.js) y el cartel de un mundo con su región.
+// Fans of Pop · Inglés: el selector de regiones (tarea #152, js/comun/pantallas/pantalla-regiones.js), el cartel de un mundo con su región y los jefes
+// disfrazados de la región 2 (js/comun/mundos/regiones/r02-jefes.js).
 'use strict';
 IDIOMA.add({
   "Mundos": "Worlds",
@@ -21,6 +22,17 @@ IDIOMA.add({
   "Mercado del Mundo": "World Market",
   "Parque de los Sueños": "Dream Park",
   "Galaxia de Caramelo": "Candy Galaxy",
+  // los mundos 11 a 20 de la región 2 (js/comun/mundos/regiones/r02-valle-arcoiris.js)
+  "Prado de las Mariposas": "Butterfly Meadow",
+  "Colina de los Molinos": "Windmill Hill",
+  "Lago de los Nenúfares": "Lily Pad Lake",
+  "Huerto de las Fresas": "Strawberry Orchard",
+  "Campo de Girasoles": "Sunflower Field",
+  "Colmena Dorada": "Golden Hive",
+  "Puente de Piedra": "Stone Bridge",
+  "Mirador de los Globos": "Balloon Lookout",
+  "Campo de Lavanda": "Lavender Field",
+  "Cascada Arcoíris": "Rainbow Falls",
   "Aspa": "X-Pop",
   "Setos": "Hedges",
   "Gemelas": "Twins",
@@ -29,5 +41,16 @@ IDIOMA.add({
   "Espejo": "Mirror",
   "Color del nivel": "Level color",
   "Saltarina": "Jumper",
-  "Mezcla": "Mix"
+  "Mezcla": "Mix",
+  "El CEO arcoíris": "Rainbow CEO",
+  "Mis alas cuestan 4,99.": "My wings cost 4.99.", "Mariposa de pago": "Paid Butterfly",
+  "Tu queja da vueltas y vueltas.": "Your complaint goes round and round.", "Molinero de soporte": "Support Miller",
+  "Croac... descargando al 99 %.": "Ribbit... downloading at 99%.", "Rana del 99 %": "99% Frog",
+  "¿Qué fresa te tocará?": "Which strawberry will you get?", "Cesta sorpresa": "Mystery Basket",
+  "El sol es solo para suscriptores.": "Sunshine is for subscribers only.", "Girasol Plus": "Sunflower Plus",
+  "La miel va en un DLC.": "The honey is a DLC.", "Abeja cobradora": "Billing Bee",
+  "Para cruzar, espera en la cola.": "To cross, wait in the queue.", "Troll del puente": "Bridge Troll",
+  "El globo ya vendrá en un parche.": "The balloon comes in a patch.", "Piloto sin terminar": "Unfinished Pilot",
+  "Este campo tiene licencia.": "This field is licensed.", "Espantapájaros legal": "Legal Scarecrow",
+  "Hasta el arcoíris es mío.": "Even the rainbow is mine.", "Rey del arcoíris": "Rainbow King"
 });

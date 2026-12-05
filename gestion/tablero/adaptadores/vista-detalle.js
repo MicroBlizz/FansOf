@@ -1,6 +1,6 @@
 // Fans Of · /gestion · TABLERO · adaptador · VISTA DEL DETALLE: el HTML del panel de la derecha con todo lo de una tarea (qué, criterio, a quién espera,
 // informe de refinado, requisitos, enlaces, fechas, mover y editar, la foto del grafo y el historial; si te toca revisarla, arriba «Probar» y «Qué mirar» y abajo los botones de revisar), para seguir viendo el tablero mientras se van abriendo tareas. Funciones puras como vista.js
-// (reciben `esc` y `fecha`), de la que usa `opciones` y `COLUMNAS`; se prueban en Node.
+// (reciben `esc` y `fecha`); el selector «Mover a» con su color lo pone vista-estado.js. Se prueban en Node.
 'use strict';
 TABLERO.vistaDetalle = (() => {
   const enlace = (hilo, esc) => (/^https:\/\//.test(hilo) ? `<a href="${esc(hilo)}" target="_blank" rel="noopener">hilo</a>` : esc(hilo));
@@ -43,7 +43,7 @@ TABLERO.vistaDetalle = (() => {
   const enlaces = (t, esc) => (t.enlaces ? `<div class="meta tb-informe"><b>Enlaces:</b> ${TABLERO.vistaRevisar.enlazado(t.enlaces, esc)}</div>` : '');
   const cuerpo = (t, esc, fecha) => `${linea('Qué', t.descripcion, esc)}${linea('Hecho cuando', t.criterio, esc)}${informe(t, esc, fecha)}${enlazadas('Requiere', t.requiere, esc)}${enlazadas('Lo necesitan', t.requerida_por, esc)}${enlaces(t, esc)}${t.hilo ? `<div class="meta"><b>Hilo:</b> ${enlace(t.hilo, esc)}</div>` : ''}
     <div class="meta">${fechas(t, esc, fecha)}</div>
-    <div class="accion"><select data-mover="${t.id}" aria-label="Mover a">${TABLERO.vista.opciones(TABLERO.vista.COLUMNAS, t.estado, esc)}</select><button type="button" data-editar="${t.id}">Editar</button></div>
+    <div class="accion">${TABLERO.vistaEstado.selector(t, esc)}<button type="button" data-editar="${t.id}">Editar</button></div>
     ${grafoHtml(t, esc, fecha)}${historial(t, esc, fecha)}`;
   // Si te toca revisarla (tarea #161): arriba «Probar» y «Qué mirar», lo demás plegado, y abajo «Pedir cambios» y «Dar por buena»
   const revisando = (t, esc, fecha, yo, alfa) => `${TABLERO.vistaRevisar.probar(t, esc, true, alfa)}${TABLERO.vistaRevisar.queMirar(t, esc)}

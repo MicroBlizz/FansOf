@@ -16,12 +16,12 @@ function ppHabEntraPesadilla(T, d) {
     ppFlota(txt, 270, y, '#3a8ee6'); y += 35;
   }
 }
-// lo que hace uno al empezar (y el texto que sale), o null si el suyo es de botón
+// lo que hace uno al empezar (y el texto que sale), o null si el suyo es de botón (o no es de Pesadilla)
 function ppHabAlEmpezarLO(T, fx) {
   if (fx.pCalma) { T.limite += fx.pCalma; return tr('+{n} toques extra', { n: fx.pCalma }); }
   if (fx.pGratis) { T.gratis += fx.pGratis; return tr('Tu primer toque no cuenta'); }
   if (fx.pPista) { ppPista(T); return T.pista === null ? null : tr('Te marca una burbuja buena'); }
-  return null;
+  return PP_PES_APP.alEmpezar(T, fx);   // los de la región 2: Bola de cristal, Descarte, Tirita, Repetición y Vista previa (js/comun/mundos/pesadilla-companeros.js)
 }
 // las de «una vez» de Pesadilla, cuya cifra son sus veces por nivel (js/comun/coleccion/coleccion.js); ¿le queda alguna a este compañero?
 const PP_HAB_USOS_LO = Object.freeze(['pPista', 'pDeshaz', 'pVolteo']);
@@ -38,8 +38,8 @@ function ppHabRemarcaLO(T) {
 // Con el martillo o la bomba no hay foto (Marcha atrás no deshace una ayuda pagada). true si el toque ya se ha usado aquí
 function ppHabAntesDeToque(T, i) {
   if (!T.habP) return false;
-  if (ppHabPorUsar(T, 'pDeshaz')) T.habP.foto = PP_AYUDA.modo && !T.habModo ? null : PP_HAB.foto(T);
-  if (!T.habModo) return false;
+  if (ppHabPorUsar(T, 'pDeshaz')) T.habP.foto = PP_AYUDA.modo && !T.habModo ? null : Object.freeze({ ...PP_HAB.foto(T), ...PP_PES_APP.foto(T) });   // + lo de la Tirita y la Repetición
+  if (!T.habModo) { PP_PES_APP.antes(T, i); return false; }   // la foto de la Tirita (js/comun/mundos/pesadilla-companeros.js)
   ppHabVoltea(T, i);
   return true;
 }
@@ -68,7 +68,7 @@ function ppHabDeshazLO(id) {
   const T = PP_P && PP_P.T; if (!ppHabLibre(T)) return;
   const r = PP_HAB.vuelve(T.habP.foto);
   if (!r.ok) { ppFlota(tr('Aún no hay nada que deshacer'), 270, 240, '#ff6ec7'); return; }
-  Object.assign(T, r.tablero, { habModo: null });
+  Object.assign(T, r.tablero, { habModo: null }); PP_PES_APP.deshace(T, T.habP.foto);   // el toque deshecho sale también del mejor intento y la Tirita vuelve a como estaba
   T.habP.usados[id] = (T.habP.usados[id] || 0) + 1; T.habP.foto = null;
   PP_FX.celdas = {}; for (let i = 0; i < T.up.length; i++) if (T.mask[i]) PP_FX.celdas[i] = { t: 0, dir: T.up[i] ? 'sube' : 'pop', demora: 0 };
   ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); ppFlota(tr('¡Deshecho!'), 270, 240, '#4fc964'); play('ppCura');

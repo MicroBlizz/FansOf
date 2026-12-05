@@ -1,13 +1,12 @@
-// Fans Of · LA PORTADA NUEVA · el catálogo con buscador y orden y la fila de NOVEDADES (tarea #277, ADR 188), tras el flag «portada-nueva» (solo en la alfa).
+// Fans Of · LA PORTADA NUEVA · el catálogo con buscador y orden y la fila de NOVEDADES (tarea #277, ADR 188 y 303).
 //   · JUGADOS ÚLTIMAMENTE: arriba del DESTACADO, hasta 6 juegos que abriste desde la web, para volver rápido (la regla, biblioteca/jugados.js). Cada enlace a un
-//     juego que se toca en la portada se apunta en este navegador (fansof-jugados), con el flag o sin él, para que la fila ya tenga algo al abrirlo.
+//     juego que se toca en la portada se apunta en este navegador (fansof-jugados), para que la fila ya tenga algo al abrirlo.
 //   · NUESTROS FAVORITOS: arriba de la biblioteca, una fila con los favoritos (los que marca /gestion → Juegos, ADR 203) y su JUGAR.
 //   · NOVEDADES: bajo el carrusel DESTACADO, una fila que se desliza de lado con los juegos de versión más reciente (novedades/fechas.json).
 //   · TODOS LOS JUEGOS: una sola rejilla con todo lo vivo (favoritos, que repiten, y prototipos juntos; el Archivo sigue aparte y plegado), cada juego con su captura,
 //     y encima una barra fija con el buscador, el botón ORDENAR (abre una hoja desde abajo) y las etiquetas para filtrar. El orden se recuerda en el navegador.
-// No mueve las tarjetas de siempre: pinta las suyas aparte (clase «pn») y portada-nueva.css esconde los grupos viejos, así que cerrar el flag devuelve la portada
-// de siempre sin recargar. Buscar, filtrar y ordenar es la regla pura CATALOGO (biblioteca/catalogo.js). Usa de la página: TARJETAS, datosDe() y abrirFicha()
-// (tienda.js), AGRUPAR.alVotos() (agrupar.js), ESTILO_NUEVO, NUCLEO.alCambiarFlags, esc() y t(). Las fechas llegan con el aviso «portada:destacado» de tienda.js.
+// No mueve las tarjetas de siempre: pinta las suyas aparte (clase «pn») y portada-catalogo.css esconde los grupos de siempre (sus tarjetas siguen en la página y alimentan este catálogo). Buscar, filtrar y ordenar es la regla pura CATALOGO (biblioteca/catalogo.js). Usa de la página: TARJETAS, datosDe() y abrirFicha()
+// (tienda.js), AGRUPAR.alVotos() (agrupar.js), esc() y t(). Las fechas llegan con el aviso «portada:destacado» de tienda.js.
 'use strict';
 (() => {
   const GUARDADO = 'fansof-portada-orden', MAX_NOVEDADES = 8, MAX_JUGADOS = 6, GUARDADO_JUGADOS = 'fansof-jugados';
@@ -175,7 +174,7 @@
       <h3 class="grupo ol">${esc(t('JUGADOS ÚLTIMAMENTE'))}</h3><div class="pn-carril" id="pn-jugados"></div></div>`);
     document.getElementById('dest-puntos').insertAdjacentHTML('afterend', `<div class="pn pn-fila" id="pn-fila-novedades" hidden>
       <h3 class="grupo ol">${esc(t('NOVEDADES'))}</h3><div class="pn-carril" id="pn-novedades"></div></div>`);
-    // antes del grupo viejo de favoritos (escondido con el flag), así LOS MÁS PEDIDOS, que agrupar.js pone después de él, quedan debajo
+    // antes del grupo viejo de favoritos (escondido por el CSS), así LOS MÁS PEDIDOS, que agrupar.js pone después de él, quedan debajo
     const nota = document.querySelector('#biblioteca .note');
     (nota || document.querySelector('#biblioteca > h2')).insertAdjacentHTML('afterend', `<div class="pn pn-fila pn-fila-favoritos subsec" id="pn-fila-favoritos" data-sin-tarjetas hidden>
       <h3 class="grupo ol">${esc(t('NUESTROS FAVORITOS'))}</h3><div class="pn-carril" id="pn-favoritos"></div></div>`);
@@ -183,12 +182,12 @@
     if (archivo) archivo.insertAdjacentHTML('beforebegin', catalogoHtml()); else document.getElementById('biblioteca').insertAdjacentHTML('beforeend', catalogoHtml());
     document.body.insertAdjacentHTML('beforeend', hojaHtml());
     pintarEtiquetas(); pintar(); escuchar(); medirMenu();
-    // si se llegó con #catalogo (Votar desde otra página) y el flag llegó tarde, el navegador no encontró el ancla: se baja aquí
+    // si se llegó con #catalogo (Votar desde otra página) y el catálogo aún no estaba montado, el navegador no encontró el ancla: se baja aquí
     if (location.hash === '#catalogo') document.getElementById('catalogo').scrollIntoView();
     addEventListener('resize', medirMenu);
   }
   function aplicar() {
-    if (montado || !ESTILO_NUEVO.activo()) return;
+    if (montado) return;
     montado = true; montar();
   }
   // las fechas (y las marcas NUEVO) llegan cuando tienda.js pinta el DESTACADO; los puntos, cuando contesta el servidor (votos.js)
@@ -199,5 +198,4 @@
   document.addEventListener('votos:cambio', () => { if (montado) repintarAcciones(); });
   document.addEventListener('portada:recolocada', () => { if (montado) { juegos = leerJuegos(); pintar(); } });
   aplicar();
-  NUCLEO.alCambiarFlags(aplicar);
 })();

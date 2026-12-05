@@ -97,7 +97,7 @@ const PP_BANCO = (() => {
   }
   const aparato = corta => ({
     ancho: innerWidth, alto: innerHeight, dpr: window.devicePixelRatio || 1, nucleos: navigator.hardwareConcurrency || 0,
-    memoria: navigator.deviceMemory || 0, version: typeof VERSION !== 'undefined' ? String(VERSION) : '0', corta: !!corta, origen: P.origen, cpu: P.cpu,
+    memoria: navigator.deviceMemory || 0, version: typeof VERSION !== 'undefined' ? String(VERSION) : '0', corta: !!corta, origen: typeof NUCLEO !== 'undefined' && NUCLEO.nativa ? 'app' : P.origen, cpu: P.cpu,
   });
   // guarda la tanda; devuelve null si cabe o, si no, el motivo
   function guarda(tanda) {
@@ -114,6 +114,16 @@ const PP_BANCO = (() => {
       return kb(claves.reduce((s, c) => s + c[1], 0)) + ' (' + claves.slice(0, 3).map(c => c[0] + ' ' + kb(c[1])).join(', ') + ')';
     } catch (e) { return 'sin leer el almacén'; }
   }
+  // el arranque de ESTA página (?banco=1 la arranca entera desde la copia guardada: una segunda visita): las marcas que pone js/principal.js
+  // (pp-lista, pp-portada) y lo que cuenta el navegador (DOMContentLoaded, recursos pedidos hasta la portada). Las cuentas, en PP_BANCO_REGLAS.pasoArranque
+  function arranque() {
+    try {
+      const marca = n => { const m = performance.getEntriesByName(n, 'mark')[0]; return m ? m.startTime : null; };
+      const nav = performance.getEntriesByType('navigation')[0], lista = marca('pp-lista');
+      const recursos = lista == null ? null : performance.getEntriesByType('resource').filter(r => r.startTime <= lista).length;
+      return PP_BANCO_REGLAS.pasoArranque({ lista, portada: marca('pp-portada'), dom: nav ? nav.domContentLoadedEventEnd : null, recursos });
+    } catch (e) { console.error('banco: no se pudo leer el arranque', e); return PP_BANCO_REGLAS.pasoArranque({}); }
+  }
   const restauraAhorro = () => { try { AHORRO.poner(ahorroInicial); } catch (e) { console.error('banco: no se pudo devolver el ahorro', e); } };
 
   async function ejecuta() {
@@ -124,6 +134,7 @@ const PP_BANCO = (() => {
     for (let i = 0; i < pasos.length; i++) { pintaRotulo(i + 1, pasos.length); medidas.push(await medida(pasos[i])); }
     limpia(); restauraAhorro();
     const tanda = Object.assign(PP_BANCO_REGLAS.tanda(pasos, medidas), { aparato: aparato(P.corta), fecha: Date.now() });
+    tanda.pasos.unshift(arranque());   // aparte de los escenarios (no son fps, js/dev/banco-reglas.js); el primero, para que el recorte del envío no lo quite
     const noGuarda = guarda(tanda);
     if (noGuarda) apuntaFallo('no se pudo guardar el resultado: ' + noGuarda);
     location.replace(PP_BANCO_URL.urlNormal(location.href));
@@ -134,7 +145,7 @@ const PP_BANCO = (() => {
   function vuelve(e) { console.error('banco: la prueba ha fallado', e); apuntaFallo((e && (e.stack || e.message)) || e); restauraAhorro(); location.replace(PP_BANCO_URL.urlNormal(location.href)); }
   // lo llama js/principal.js al arrancar: en modo banco, empieza cuando la portada ya se ve; si no, enseña el resultado pendiente
   function arranca() {
-    if (!P.activo || !ppEsPruebas()) { PP_BANCO_VISTA.alLlegar(); return; }   // en la release, ?banco=1 no hace nada (solo alfa y desarrollo, como el resto de lo nuevo de Pop)
+    if (!P.activo || !ppBancoPuede()) { PP_BANCO_VISTA.alLlegar(); return; }   // en la release, ?banco=1 no hace nada (solo alfa, desarrollo y la app: ppBancoPuede)
     const mira = () => { if (PP_ESCENARIO.style.visibility === '') ejecuta().catch(vuelve); else setTimeout(mira, 200); };
     mira();
   }

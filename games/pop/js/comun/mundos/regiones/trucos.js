@@ -33,11 +33,18 @@ function ppAspasCuantas(mr, total, prog) {
   const tope = mr === 0 ? 2 : mr < 5 ? 4 : Math.max(2, Math.floor(total / (mr === 9 ? 3 : 4)));
   return Math.min(total, tope, Math.max(1, Math.round(1 + (tope - 1) * prog)));
 }
-// pone las aspas en burbujas normales (sin tipo de toque): pueden ser dobles o triples, como dice la tabla de mezclas
-function ppPonAspas({ n, mk, need, esp, mr, l, niveles, az }) {
+// los tipos de aspa que puede llevar un mundo (su dato `aspas`: lista de { tipo, doble }) y su tipo de burbuja en PP_ESP; sin dato, aspas normales
+const PP_ASPAS_TIPO = { aspa: 'aspa', hielo: 'aspaHielo', grande: 'aspaGrande', larga: 'aspaLarga', camaleon: 'camaleon' };
+// pone las aspas en burbujas normales (sin tipo de toque): pueden ser dobles o triples, como dice la tabla de mezclas. Con varios tipos
+// en `aspas` van turnándose (el de partida cambia con el nivel); `doble` les pone 2 golpes (sin bajar a las triples)
+function ppPonAspas({ n, mk, need, esp, mr, l, niveles, az, aspas }) {
   const libres = [...Array(n * n).keys()].filter(i => mk[i] && !esp[i]).sort(() => az() - 0.5);
-  const cuantas = ppAspasCuantas(mr, libres.length, niveles > 1 ? (l - 1) / (niveles - 1) : 0);
-  for (const i of libres.slice(0, cuantas)) esp[i] = PP_ESP.aspa;
+  const cuantas = ppAspasCuantas(mr, libres.length, niveles > 1 ? (l - 1) / (niveles - 1) : 0), tipos = aspas && aspas.length ? aspas : [{ tipo: 'aspa' }];
+  libres.slice(0, cuantas).forEach((i, k) => {
+    const a = tipos[(k + l) % tipos.length];
+    esp[i] = PP_ESP[PP_ASPAS_TIPO[a.tipo]];
+    if (a.doble) need[i] = Math.max(need[i], 2);
+  });
 }
 // el truco de la región de un mundo (0-indexado): el id, o null si no tiene (región 1 o mundo sin región)
 function ppTrucoDeMundo(m) {

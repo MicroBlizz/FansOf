@@ -1,0 +1,16 @@
+{
+  "name": "Fans of Merge",
+  "short_name": "Fans of Merge",
+  "description": "Fans of Merge: planta brotes, junta tres iguales y haz crecer la madriguera de CrazyBunny hasta el palacio flotante, mientras los zorros y los cuervos te ocupan el huerto.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#6cbf55",
+  "theme_color": "#6cbf55",
+  "icons": [
+    { "src": "../../core/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../../core/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "../../core/img/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

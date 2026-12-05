@@ -18,9 +18,22 @@ const PP_CARGA = (() => {
     if (ctx) return ctx;
     const estilos = {};
     for (const i of Object.keys(PP_ESTILO_MUNDO)) if (PP_ESTILO_MUNDO[i].burbuja) estilos[i] = PP_ESTILO_MUNDO[i].burbuja;
-    ctx = { fondos: PP_MUNDOS.map(M => M.fondo), flotantes: PP_FLOTANTES, flotaMundo: PP_FLOTA_MUNDO, estilos, animales: PP_ANIMALES_CON_DIBUJO.map(k => 'sl-' + k), perfil: PP_IMG_PERFIL };
+    const fondos = PP_MUNDOS.map(M => M.fondo);
+    ctx = { fondos, flotantes: PP_FLOTANTES, flotaMundo: PP_FLOTA_MUNDO, estilos, animales: PP_ANIMALES_CON_DIBUJO.map(k => 'sl-' + k), perfil: PP_IMG_PERFIL,
+      propias: R.propiasDe(fondos, piezasDe, PP_LISTA_IMG) };
     return ctx;
   }
+  // los dibujos de un mundo de la región 2 por su fondo: su fondo y su camino, sus cositas que flotan (js/comun/dibujo/yoshi-nuevo.js) y su
+  // jefe (js/comun/mundos/regiones/jefes.js); [] para los demás. Sin PP_YOSHI (los tests de la carga sola), ninguno
+  function piezasDe(fondo) {
+    if (typeof PP_YOSHI === 'undefined') return [];
+    const w = String(fondo).replace('fondo-', ''), jefe = PP_JEFES.delFondo(fondo);
+    if (!PP_YOSHI.nuevos.includes(w)) return [];
+    return [...PP_YOSHI.piezasDe(w), ...PP_YOSHI.flotasDe(fondo), ...(jefe ? ['sl-' + jefe.id] : [])];
+  }
+  // la lista entera que se reparte: la de siempre (PP_LISTA_IMG) más los fondos y los dibujos propios de los mundos de la región 2 que haya
+  let entera = null;
+  const listaEntera = () => entera || (entera = [...new Set([...PP_LISTA_IMG, ...contexto().fondos.flatMap(piezasDe)])]);
   const anota = faltan => { faltan.forEach(k => falladas.add(k)); return faltan; };
 
   // pide la primera tanda ya y, al acabar, la segunda. Devuelve la promesa de la primera (los que no llegaron; vacía si todo fue bien).
@@ -28,7 +41,7 @@ const PP_CARGA = (() => {
   function arranca(nueva = () => new Image(), mundo = null) {
     if (primera) return primera;
     const m = mundo === null ? R.mundoDeRun(SAVE.run, ppMundoDe, PP_TOTAL_NIVELES) : mundo;
-    const tandas = R.reparte(PP_LISTA_IMG, contexto(), m);
+    const tandas = R.reparte(listaEntera(), contexto(), m);
     primera = ppCargaImagenes(nueva, tandas.primera).then(anota);
     todas = primera.then(f1 => ppCargaImagenes(nueva, tandas.segunda).then(anota).then(f2 => [...f1, ...f2]));
     return primera;
@@ -58,7 +71,7 @@ const PP_CARGA = (() => {
   const quitaAviso = () => { if (!pend.size && !fallo) aviso().hidden = true; };
 
   /* ---------- los puntos de entrada ---------- */
-  const claves = grupos => R.clavesDe(PP_LISTA_IMG, contexto(), grupos);
+  const claves = grupos => R.clavesDe(listaEntera(), contexto(), grupos);
   const estado = grupos => R.estado(claves(grupos), ppTieneImg, falladas);
   // al llegar la segunda tanda: si están, se sigue con lo que se iba a abrir, salvo que el jugador ya esté en otra pantalla (o haya cancelado
   // con «atrás»); si no están, el fallo

@@ -4,7 +4,7 @@
 // · ppAmigosMapaPuestos(grupos, posDe, hasta): lo PURO (dónde va cada cara respecto al nivel y a qué lado); sin dibujo ni globales del juego.
 // · Cada personaje se dibuja una vez en un canvas pequeño (ppAmigosMapaCara) para no repintar el compañero entero cada fotograma. No reciben toques.
 'use strict';
-const PP_AMIGOS_MAPA = Object.freeze({ cara: 34, paso: 30, hueco: 68, mitad: 270, porNivel: 3, nombreMax: 6, fuera: 90 });
+const PP_AMIGOS_MAPA = Object.freeze({ cara: 34, paso: 30, hueco: 68, mitad: 270, porNivel: 3, nombreMax: 14, anchoNombre: 120, fuera: 90 });   // el nombre entero (14 letras, como en amigos-reglas.js); si no cabe en anchoNombre, la letra encoge (reporte 105)
 const ppAmigosMapaCaches = new Map();   // personaje -> { cv, veces, hasta }
 // puestos de las caras: grupos = [{ nivel, codigos }] (PP_AMIGOS_REGLAS.carasMapa), posDe(nivel) = [x, y] del centro; hasta = alto de la pantalla.
 // Van al lado del centro del camino que tiene más sitio, apiladas en vertical; el nombre solo si hay una sola cara.
@@ -44,7 +44,8 @@ function ppAmigosMapaPinta(c, puestos, porCodigo) {
     const a = porCodigo.get(p.codigo);
     c.drawImage(ppAmigosMapaCara(ppAmigosMapaPersonaje(a)), p.x - lado / 2, p.y - lado / 2);
     const nombre = p.nombre && a ? ppAmigosMapaCorto(a.nombre) : '';
-    if (nombre) ppTexto(c, nombre, Math.max(40, Math.min(500, p.x)), p.y + lado / 2 + 2, 16, '#fff', 'center', '#c43a84');
+    const medio = PP_AMIGOS_MAPA.anchoNombre / 2;
+    if (nombre) ppTextoCabe(c, nombre, Math.max(medio, Math.min(540 - medio, p.x)), p.y + lado / 2 + 2, 16, PP_AMIGOS_MAPA.anchoNombre, '#fff', '#c43a84');
   }
 }
 function ppPintaAmigosMapa(c, m, dif, t) {

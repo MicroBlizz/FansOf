@@ -1,0 +1,17 @@
+{
+ "probadores": {},
+ "seguridad_datos": null,
+ "productos": false,
+ "consola": {
+  "crear_app": { "valor": { "nombre": "Fans Of: Pop", "idioma": "es-ES", "tipo": "juego", "gratis": true }, "hecho": "2026-12-05" },
+  "firma_play": { "valor": "Firma de apps de Play con clave generada por Google (la consola la deja puesta sola al crear la app)", "hecho": "2026-12-05" },
+  "primer_aab": { "valor": "El primer .aab sube por API a la prueba interna (workflow «Android AAB (Play)»)", "hecho": "2026-12-05" },
+  "privacidad": { "valor": "https://fansof.games/privacidad/", "hecho": "2026-12-05" },
+  "acceso": { "valor": "No: nada restringido ni de pago hoy. Cuando Pop venda productos en la app (productos: true), cambiarlo a Sí y explicar las compras", "hecho": "2026-12-05" },
+  "anuncios": { "valor": false, "hecho": "2026-12-05" },
+  "edades": { "valor": { "categoria": "juego", "violencia": "ninguna", "lenguaje": "ninguno", "azar con dinero real": false, "compras digitales": true, "interaccion entre usuarios": "sin chat libre: amigos, duelos y rankings con nombres", "ubicacion": false, "azar de pago": false, "correo de contacto": "el del proyecto (fansofmicroblizz)" }, "hecho": "2026-12-05" },
+  "publico": { "valor": ["13-15", "16-17", "18+"], "hecho": "2026-12-05" },
+  "categoria": { "valor": "Puzles", "hecho": "2026-12-05" },
+  "paises": { "valor": "todos", "hecho": null }
+ }
+}

@@ -38,6 +38,7 @@ IDIOMA.add({
   // la ventana
   "NOVEDADES": "NEWS",
   "JUEGOS NUEVOS": "NEW GAMES",
+  "MEJORAS DE LA WEB": "SITE IMPROVEMENTS",
   "ACTUALIZACIONES": "UPDATES",
   "Toca un juego para ver todas sus novedades.": "Tap a game to see all its news.",
   "¡A JUGAR!": "LET'S PLAY!",

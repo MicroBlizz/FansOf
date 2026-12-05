@@ -1,0 +1,16 @@
+{
+  "name": "Fans of Asalto",
+  "short_name": "Fans of Asalto",
+  "description": "Fans of Asalto: invoca a los Animales Locos en el Altar de 3x3 (tres runas iguales en línea traen a un héroe), únelos para subirlos de nivel, compra objetos con esencia y aguanta las oleadas de Microblizz hasta el jefe.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#141026",
+  "theme_color": "#141026",
+  "icons": [
+    { "src": "../../core/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../../core/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "../../core/img/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

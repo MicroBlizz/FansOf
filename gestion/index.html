@@ -10,6 +10,8 @@
 <link rel="stylesheet" href="../core/fuentes/baloo-2.css">
 <link rel="stylesheet" href="flujo/flujo.css">
 <link rel="stylesheet" href="recursos.css">
+<link rel="stylesheet" href="gestion-base.css">
+<link rel="stylesheet" href="inicio/inicio.css">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#f3f4f6">
 <link rel="apple-touch-icon" href="../core/img/fog-192.png">
@@ -18,7 +20,7 @@
 <main class="pagina">
   <header class="barra">
     <div><h1>Gestión</h1><p class="sub" id="sub">Acceso restringido.</p></div>
-    <div class="barra-botones"><button type="button" id="enlace" hidden aria-label="Copiar el enlace de lo que ves" title="Copiar el enlace de lo que ves">Enlace</button><button id="salir" hidden>Salir</button></div>
+    <div class="barra-botones"><button type="button" id="enlace" hidden aria-label="Copiar el enlace de lo que ves" title="Copiar el enlace de lo que ves">Enlace</button><button type="button" id="ir-ajustes" hidden aria-label="Ajustes" title="Ajustes"></button><button id="salir" hidden>Salir</button></div>
   </header>
 
   <section id="vista-entrar" class="caja">
@@ -32,6 +34,7 @@
     <nav class="menu" id="menu" aria-label="Secciones"></nav>
     <style id="estilo-nav"></style>
     <div class="filtros" id="tabs"></div>
+    <div id="pan-inicio" hidden></div>
     <div id="pan-juegos" hidden></div>
     <div id="pan-cuentas">
     <div class="caja cifras" id="cifras"></div>
@@ -71,6 +74,12 @@
       <div class="aviso" id="rend-aviso" role="alert"></div>
       <div id="rend-tabla"></div>
     </div>
+    <div id="pan-monitor" hidden>
+      <details class="caja ayuda"><summary>Qué es esto: Monitorización</summary> Cómo les va a los jugadores, juego a juego (últimos 14 días, de lo que mandan los juegos sin cuenta ni nombre). Cada juego lleva dos pastillas: <b>Fallos</b> (errores que suben con la versión nueva y cosas raras) y <b>Dificultad</b> (el peor de sus tramos: si casi nadie gana a la primera, si se abandona mucho, si es demasiado fácil o si aquí se deja de jugar). Pulsa un juego para ver sus tramos. En ámbar o rojo, <b>Mandar a refinar</b> crea la tarea en «En refinamiento» del tablero, o te lleva a la que ya existe. Gris: aún pocos intentos para opinar. Reglas: ADR 289.</details>
+      <div class="aviso" id="mo-aviso" role="alert"></div>
+      <div id="mo-lista"></div>
+      <style id="mo-estilo"></style>
+    </div>
     <div id="pan-juego" hidden></div>
     <div id="pan-portada" hidden></div>
     <style id="estilo-portada"></style>
@@ -89,6 +98,7 @@
       <details class="caja ayuda"><summary>Qué es esto: Reportes de prueba</summary> Lo que mandan los probadores con el botón <b>!</b> mientras juegan (en la alfa o con <b>?dev=1</b>): su nota, dónde estaban y cómo iba el juego, los últimos 60 s y una captura. Cada reporte tiene su conversación: quien lo arregla cuenta qué hizo y lo marca <b>Visto</b>; quien lo prueba lo confirma con <b>Hecho</b> o lo <b>reabre</b> con un comentario. Hecho y <b>Descartar</b> se borran solos a los 3 días.</details>
       <div class="filtros"><label>Estado <select id="rp-estado"><option value="pendiente">pendientes</option><option value="visto">vistos</option><option value="hecho">hechos</option><option value="descartado">descartados</option><option value="">todos</option></select></label><button type="button" id="rp-recargar">Recargar</button></div>
       <div class="aviso" id="rp-aviso" role="alert"></div>
+      <div id="rp-fichas"></div>
       <div class="lista" id="rp-lista"></div>
     </div>
     <div id="pan-tablero" hidden>
@@ -111,6 +121,11 @@
       <details class="caja ayuda"><summary>Qué es esto: Config</summary> Configuración del servidor: valores que se aplican siempre, en todas las plataformas (hoy, las monedas de cada juego: ratio, cambio, porcentaje del pase). Se edita el JSON y se guarda; crear una clave nueva es cosa de desarrollo.</details>
       <div class="aviso" id="cf-aviso" role="alert"></div>
       <div class="lista" id="cf-lista"></div>
+    </div>
+    <div id="pan-semaforin" hidden>
+      <details class="caja ayuda"><summary>Qué es esto: Semaforín</summary> El semáforo con ojos que avisa de cómo está Yoshi. Su X roja lo esconde hasta el día siguiente; desde aquí lo vuelves a sacar cuando quieras. También le quitas o le devuelves la voz (habla con la voz en español del dispositivo).</details>
+      <div class="caja"><p id="sm-estado"></p><button type="button" class="fuerte" id="sm-mostrar" hidden>Volver a mostrar a Semaforín</button></div>
+      <div class="caja"><p id="sm-voz-estado"></p><button type="button" class="fuerte" id="sm-voz"></button></div>
     </div>
     <div id="pan-codigos" hidden>
       <details class="caja ayuda"><summary>Qué es esto: Códigos regalo de Rouflage</summary> Los códigos que dais en redes sociales. Cada jugador puede canjear cada código <b>una vez</b> (en el juego: OPCIONES › CÓDIGO REGALO) y hace falta cuenta. El premio puede llevar Gotas, Acciones y piezas (ropa del armario o paquetes de pegatinas). <b>Tope</b>: cuántas personas pueden usarlo en total (vacío = sin tope). <b>Desactivar</b> lo deja como si no existiera; se puede volver a activar. Para cambiar un código, pulsa <b>Editar</b>: se cambia el premio, el tope o la fecha, y quien ya lo canjeó se queda con lo que le tocó.</details>
@@ -183,7 +198,7 @@ const fmt = n => Number(n || 0).toLocaleString('es-ES');
 const fecha = s => { try { return new Date(s).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return s || '—'; } };
 
 function vista(panel) {
-  $('vista-entrar').hidden = panel; $('vista-panel').hidden = !panel; $('salir').hidden = !panel; $('enlace').hidden = !panel;
+  $('vista-entrar').hidden = panel; $('vista-panel').hidden = !panel; $('salir').hidden = !panel; $('enlace').hidden = !panel; $('ir-ajustes').hidden = !panel;
   $('sub').textContent = panel ? '' : 'Acceso restringido.';
 }
 $('salir').onclick = async () => { try { await rpc('gestion_salir', { p_token: leerToken() }); } catch (e) { /* da igual */ } GESTION_ENTRADA.alSalir(LOCAL); datos = null; vista(false); };
@@ -280,6 +295,8 @@ async function entrarSola() {
 volverDeGoogle().then(hecho => { if (!hecho) entrarSola(); });
 </script>
 <script>GESTION_NAV.seccion({ id: 'cuentas', pan: 'pan-cuentas', etiqueta: 'Cuentas', orden: 1 });</script>
+<script src="inicio/dominio/resumen.js"></script>
+<script src="inicio/principal.js"></script>
 <script src="votos.js"></script>
 <script src="feedback-personas.js"></script>
 <script src="solicitudes-beta.js"></script>
@@ -290,9 +307,26 @@ volverDeGoogle().then(hecho => { if (!hecho) entrarSola(); });
 <script src="cola-medida.js"></script>
 <script src="cola-lotes.js"></script>
 <script src="cola-control.js"></script>
+<script src="cola-registro.js"></script>
+<script src="cola-formato.js"></script>
+<script src="cola-semaforo.js"></script>
+<script src="cola-semaforo-vista.js"></script>
+<script src="cola-mascota-wow.js"></script>
+<script src="cola-mascota-frases.js"></script>
+<script src="cola-mascota-reacciones.js"></script>
+<script src="cola-mascota-dibujo.js"></script>
+<script src="cola-mascota-extras.js"></script>
+<script src="cola-mascota-secretos.js"></script>
+<script src="cola-mascota-gestos.js"></script>
+<script src="cola-mascota-voz.js"></script>
+<script src="cola-mascota-confeti.js"></script>
+<script src="cola-mascota.js"></script>
+<script src="mascota-ajustes.js"></script>
+<script src="cola-semaforo-pastilla.js"></script>
 <script src="cola-datos.js"></script>
 <script src="cola-almacen.js"></script>
 <script src="cola-variables.js"></script>
+<script src="cola-variables-mandos.js"></script>
 <script src="cola-config.js"></script>
 <script src="cola-estilo.js"></script>
 <script src="cola.js"></script>
@@ -310,7 +344,9 @@ volverDeGoogle().then(hecho => { if (!hecho) entrarSola(); });
 <script src="recursos-ampliar.js"></script>
 <script src="recursos.js"></script>
 <script src="sql.js"></script>
+<script src="juego-resumen/dominio/resumen.js"></script>
 <script src="juegos.js"></script>
+<script src="juego-resumen/principal.js"></script>
 <script src="../core/js/sistema/juegos-portada.js"></script>
 <script src="portada-juegos.js"></script>
 <script src="portada.js"></script>
@@ -348,6 +384,7 @@ volverDeGoogle().then(hecho => { if (!hecho) entrarSola(); });
 <script src="tablero/adaptadores/repositorio-catalogo.js"></script>
 <script src="tablero/adaptadores/vista-reacciones.js"></script>
 <script src="tablero/adaptadores/vista-mapa.js"></script>
+<script src="tablero/adaptadores/vista-estado.js"></script>
 <script src="tablero/adaptadores/vista-revisar.js"></script>
 <script src="tablero/adaptadores/vista.js"></script>
 <script src="tablero/adaptadores/vista-grafo.js"></script>
@@ -356,8 +393,24 @@ volverDeGoogle().then(hecho => { if (!hecho) entrarSola(); });
 <script src="tablero/adaptadores/control-reacciones.js"></script>
 <script src="tablero/adaptadores/controlador.js"></script>
 <script src="tablero/principal.js"></script>
+<script src="monitor/monitor.js"></script>
+<script src="monitor/dominio/reglas.js"></script>
+<script src="monitor/dominio/dificultad.js"></script>
+<script src="monitor/dominio/orden.js"></script>
+<script src="monitor/dominio/caida.js"></script>
+<script src="monitor/dominio/fallos.js"></script>
+<script src="monitor/dominio/resumen.js"></script>
+<script src="monitor/dominio/tarea.js"></script>
+<script src="monitor/aplicacion/casos.js"></script>
+<script src="monitor/adaptadores/repositorio.js"></script>
+<script src="monitor/adaptadores/vista.js"></script>
+<script src="monitor/principal.js"></script>
 <script src="flujo/dominio/flujo.js"></script>
+<script src="flujo/dominio/personas.js"></script>
+<script src="flujo/dominio/grandes.js"></script>
 <script src="flujo/adaptadores/vista-flujo.js"></script>
+<script src="flujo/adaptadores/vista-personas.js"></script>
+<script src="flujo/adaptadores/vista-grandes.js"></script>
 <script src="flujo/principal.js"></script>
 <script>GESTION_NAV.arranca();</script>
 </body>

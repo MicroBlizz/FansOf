@@ -120,5 +120,5 @@ const COLA_CONTROL = (() => {
     return `<section class="caja cl-control"><h3>${x ? 'Caducadas en cola' : 'Ejecuciones fallidas'} (${lista.length})</h3>${pie}${filas}`
       + (lista.length > 1 && !e.sinMandos ? `<div class="cl-bar"><button type="button" id="cl-reinicia-todas"${e.ocupado ? ' disabled' : ''}>Reiniciar todas</button></div>` : '') + '</section>';
   }
-  return { VARIABLE, CARRIL, leerPausa, fijarPausa, fijarVariable, leerVariables, cancelar, botonCancelar, reiniciar, reiniciarTodas, fallidas, caducada, caducadas, pestanas, sinTerminar, encendido, htmlPausa, htmlLista };
+  return { VARIABLE, CARRIL, cabeceras, llamar, leerPausa, fijarPausa, fijarVariable, leerVariables, cancelar, botonCancelar, reiniciar, reiniciarTodas, fallidas, caducada, caducadas, pestanas, sinTerminar, encendido, htmlPausa, htmlLista };
 })();

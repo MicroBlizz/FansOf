@@ -365,6 +365,7 @@ if (typeof module !== 'undefined') module.exports = PUERTA_CARGA;
   // LO COMÚN, en el orden en que se carga. Un archivo nuevo de core se apunta aquí y lo reciben todos los juegos.
   const COMUN = [
     'js/sistema/utiles.js',        // utilidades: no dependen de nada
+    'js/sistema/toque-fantasma.js', // el clic que cae en una ventana recién abierta bajo el dedo no cuenta (ADR 286)
     'js/sistema/flags.js',         // flags remotos (abrir/cerrar cosas desde la base de datos), mantenimiento y versión mínima
     'js/sistema/flotantes-reglas.js', // las reglas puras de los botones fijos que se mueven a un borde (FLOTANTES_REGLAS, ADR 217)
     'js/sistema/flotantes.js',     // los botones fijos de core (DEV, comentarios, PROTOTIPO, versión de la alfa, fps) se mueven a cualquier borde, de momento solo en la alfa y en local (FLOTANTES, ADR 217); antes de todos ellos
@@ -427,10 +428,11 @@ if (typeof module !== 'undefined') module.exports = PUERTA_CARGA;
     'js/sistema/rendimiento.js',   // contador de fps y envío anónimo de rendimiento (lo activa cada juego)
     'js/sistema/presencia.js',     // el pulso anónimo cada minuto (conectados, jugadores por día, retención) tras el flag «presencia»; arranca solo
     'js/sistema/atras.js',         // el botón atrás del móvil le pregunta al juego (hook 'atras') en vez de sacarte de él (ADR 242)
-    'js/sistema/caja-negra.js',     // la lista de los últimos sucesos (pantallas, toques, habilidades, errores) para los reportes; tras el flag «caja-negra»
+    'js/sistema/caja-negra.js',     // la lista de los últimos sucesos (pantallas, toques, habilidades, errores) para los reportes
     'js/sistema/captura-pantalla.js', // la foto de lo que ve el jugador (la página entera, con core/js/vendor/modern-screenshot.js pedida al usarse) para el reporte de prueba
     'js/sistema/reporte-prueba.js', // botón «!» solo para cuentas admin (todos los juegos): reportar una situación con nota, datos del juego y captura (REPORTE.activar)
     'js/sistema/telemetria.js',    // el progreso anónimo de una partida, en lotes (lo configura cada juego; respeta DATOS.activo())
+    'js/sistema/tramos.js',        // cómo acaba cada intento de un tramo y los «raros», por una cola propia de TELEMETRIA (ADR 289)
     'js/sistema/errores.js',       // apunta en el servidor los fallos de código y los errores del servidor, para encontrarlos después
     'js/sistema/juegos-portada.js',  // cómo sale cada juego tras los cambios de /gestion → Juegos (regla pura, ADR 203)
     'js/sistema/juegos-portada-datos.js',  // esos cambios (tabla juego_portada), guardados en el navegador
@@ -445,7 +447,7 @@ if (typeof module !== 'undefined') module.exports = PUERTA_CARGA;
 
   // LO LIGERO: lo mínimo para un juego con su propia partida y sus pantallas (ver core/js/sistema/ligero.js). Cuenta e idioma, nada de economía.
   const LIGERO = [
-    'js/sistema/utiles.js', 'js/sistema/flags.js', 'js/sistema/sonido.js', 'js/sistema/sonido-archivos.js',
+    'js/sistema/utiles.js', 'js/sistema/toque-fantasma.js', 'js/sistema/flags.js', 'js/sistema/sonido.js', 'js/sistema/sonido-archivos.js',   // toque-fantasma: ADR 286
     'js/sistema/flotantes-reglas.js', 'js/sistema/flotantes.js',   // los botones fijos de core se mueven a cualquier borde, de momento solo en la alfa y en local (ADR 217); antes de todos ellos
     'js/sistema/ligero.js',        // SAVE_KEY y, si el juego no las tiene, la ventana de confirmación y el aviso
     'js/sistema/puerta-adultos.js',   // la pregunta para adultos antes de pagar con dinero real (tarea #178, ADR 166); antes de monedas.js
@@ -477,10 +479,11 @@ if (typeof module !== 'undefined') module.exports = PUERTA_CARGA;
     'js/sistema/rendimiento.js',   // contador de fps y envío anónimo de rendimiento (lo activa cada juego)
     'js/sistema/presencia.js',     // el pulso anónimo cada minuto (conectados, jugadores por día, retención) tras el flag «presencia»; arranca solo
     'js/sistema/atras.js',         // el botón atrás del móvil le pregunta al juego (hook 'atras') en vez de sacarte de él (ADR 242)
-    'js/sistema/caja-negra.js',     // la lista de los últimos sucesos (pantallas, toques, habilidades, errores) para los reportes; tras el flag «caja-negra»
+    'js/sistema/caja-negra.js',     // la lista de los últimos sucesos (pantallas, toques, habilidades, errores) para los reportes
     'js/sistema/captura-pantalla.js', // la foto de lo que ve el jugador (la página entera, con core/js/vendor/modern-screenshot.js pedida al usarse) para el reporte de prueba
     'js/sistema/reporte-prueba.js', // botón «!» solo para cuentas admin (todos los juegos): reportar una situación con nota, datos del juego y captura (REPORTE.activar)
     'js/sistema/telemetria.js',    // el progreso anónimo de una partida, en lotes (lo configura cada juego; respeta DATOS.activo())
+    'js/sistema/tramos.js',        // cómo acaba cada intento de un tramo y los «raros», por una cola propia de TELEMETRIA (ADR 289)
     'js/sistema/errores.js',       // apunta en el servidor los fallos de código y los errores del servidor, para encontrarlos después
     'js/sistema/juegos-portada.js',  // cómo sale cada juego tras los cambios de /gestion → Juegos (regla pura, ADR 203)
     'js/sistema/juegos-portada-datos.js',  // esos cambios (tabla juego_portada), guardados en el navegador

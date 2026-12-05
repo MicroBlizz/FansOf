@@ -1,0 +1,28 @@
+// Fans of Pop · LAS ELECCIONES PRECALCULADAS de la región 2 (tarea 152, rendimiento). ppNivel (js/comun/mundos/niveles.js) elige entre varios intentos
+// de ppConstruye y, para no repetir tablero en el mundo, genera antes TODOS los niveles anteriores del mundo (ppHuellasAntes): en el nivel 16 de un 10x10
+// en frío son varios segundos. Aquí se guarda qué eligió ya para cada nivel de pop-it de los mundos 11 a 20, en fácil y en difícil y con las dos variantes
+// del flag `nueva-dificultad`; con la tabla, ppNivel construye solo ese candidato. Sin entrada, ppNivel se comporta como siempre (la región 1 no tiene).
+// La tabla es r02-elecciones.js, que escribe `node herramientas/pruebas/pop/elecciones.mjs`: si cambias el generador, regenérala (el test la compara).
+// Una elección es un carácter: una cifra k = ppConstruye con el intento k; una letra (a = 0…) = ppConstruye con la forma k de ppFormasNuevo; «-» = duelo.
+// Lógica pura: sin azar, reloj ni guardado.
+'use strict';
+const PP_ELECCIONES = { r2: {} };   // clave dif*2 + conEquipo → una cadena de 20 caracteres por mundo (11 a 20)
+// el tamaño del tablero del nivel l (1…) de un mundo M (los datos de PP_MUNDOS): crece de lado[0] a lado[1]; en difícil, el grande casi desde el principio
+function ppLadoDe(M, l, dif) {
+  const [l0, l1] = M.lado;
+  return dif ? (l <= 6 ? Math.max(4, l1 - 1) : l1) : Math.min(l1, l0 + Math.floor((l - 1) * (l1 - l0 + 1) / (M.niveles * 0.75)));
+}
+// las formas que ppNivelNuevo prueba una a una cuando todos los intentos salen repetidos: las del mundo, las de siempre y las de reserva
+const ppFormasNuevo = (m, lado) => [...(ppFormasMundo(m, lado) || []), ...PP_FORMAS[lado], ...(PP_FORMAS_EXTRA[lado] || [])];
+// la elección guardada del nivel g (modo `dif` 0 o 1, con o sin equipo) como { k, forma }, o null si no hay (región 1, duelos o tabla sin generar)
+function ppEleccion(g, dif, conEquipo) {
+  const [m, l] = ppMundoDe(g), t = PP_ELECCIONES.r2[(dif ? 2 : 0) + (conEquipo ? 1 : 0)], s = t && t[m - PP_MUNDOS_POR_REGION], c = s && s[l - 1];
+  if (!c || c === '-') return null;
+  return c < 'a' ? { k: Number(c), forma: false } : { k: c.charCodeAt(0) - 97, forma: true };
+}
+// el nivel que dice la elección, sin mirar los anteriores
+function ppNivelElegido(g, dif, conEquipo, { k, forma }) {
+  if (!forma) return ppConstruye(g, k, dif, null, conEquipo);
+  const [m, l] = ppMundoDe(g);
+  return ppConstruye(g, k, dif, ppFormasNuevo(m, ppLadoDe(PP_MUNDOS[m], l, dif))[k], conEquipo);
+}

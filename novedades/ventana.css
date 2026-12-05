@@ -19,6 +19,8 @@
 .nov-nuevo span { display: block; margin-top: 2px; font-size: 13px; font-weight: 700; line-height: 1.3; color: var(--ink-dim); }
 .nov-nuevo a { flex: none; text-decoration: none; font-family: var(--font-display); font-size: 15px; padding: 7px 12px 3px; border-radius: 10px; border: 3px solid var(--outline);
   background: linear-gradient(to bottom, var(--player-lite), var(--player)); color: var(--ink); box-shadow: 0 3px 0 var(--outline); }
+/* mejoras de la web: las de core que se ven (ADR 298) */
+.nov-mejora { margin: 6px 0 0; padding: 8px 12px; border: 3px solid var(--outline); border-radius: 14px; font-size: 13px; font-weight: 700; line-height: 1.3; color: var(--ink-dim); }
 /* actualizaciones: una línea por juego */
 .nov-fila { display: block; text-decoration: none; color: var(--ink); padding: 7px 4px; border-bottom: 2px solid var(--tray-hi); }
 .nov-fila:last-child { border-bottom: 0; }
@@ -38,10 +40,3 @@
 .nov-pie button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--outline); }
 .nov-x:focus-visible, .nov-pie button:focus-visible, .nov-nuevo a:focus-visible, .nov-fila:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 @media (max-width: 420px) { .nov-cabeza h2 { font-size: 28px; } .nov-cuerpo { padding: 2px 14px 10px; } }
-/* la tira de «Novedades · N nuevas» (ADR 101): bajo el menú, pequeña, sin tapar nada */
-.nov-aviso { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; justify-content: center; }
-.nov-aviso[hidden] { display: none; }
-.nov-aviso > button:first-child { font-family: var(--font-display); font-size: 15px; color: var(--ink); background: var(--gold-dim, #7a5a10); border: 3px solid var(--outline); border-radius: 12px; padding: 6px 14px; cursor: pointer; box-shadow: 0 3px 0 var(--outline); }
-.nov-aviso > button:first-child:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--outline); }
-.nov-aviso-x { width: 30px; height: 30px; border-radius: 9px; border: 3px solid var(--outline); background: transparent; color: var(--ink-dim); font-weight: 800; cursor: pointer; }
-.nov-aviso > button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }

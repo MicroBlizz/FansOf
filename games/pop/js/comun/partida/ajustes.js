@@ -1,6 +1,8 @@
 // Fans of Pop · AJUSTES: el nombre de la demo para core, la clave de su partida y TODA la calibración del prototipo:
 // los corazones, cuánto mide cada sala, cuántos toques de margen hay, qué slimes existen y qué pasiva tiene cada uno,
 // y cómo se reparte la ruta hasta el jefe. Se carga antes de lo común.
+// Grande porque: es una sola responsabilidad, la calibración de todo Pop (economía, tienda, duelo, raid, generador y pasivas de los slimes), y
+// CLAUDE.md la quiere en ajustes.js para que balancear sea leer un solo archivo; partirla por la cifra dejaría trozos que se leen juntos (ADR 285).
 'use strict';
 const AJUSTES = {
   id: 'pop',                 // para core: la partida en la nube lleva este nombre

@@ -1,4 +1,4 @@
-// Fans Of · paquete core/paquetes/comun-6.js (construir, ADR 276): 21 archivos; la tabla de líneas va en core/paquetes/comun-6.js.lineas.json
+// Fans Of · paquete core/paquetes/comun-6.js (construir, ADR 276): 22 archivos; la tabla de líneas va en core/paquetes/comun-6.js.lineas.json
 // Fans Of · AHORRO DE BATERÍA (ADR 218): el interruptor común para que los juegos vayan fluidos en móviles modestos y gasten menos.
 // Core guarda si está encendido en este aparato (vale para todos los juegos, como «Datos de partida anónimos»; viene apagado) y avisa
 // al cambiarlo con fire('ahorro', encendido). Cada juego decide qué baja: engancha hook('ahorro', fn) o pregunta AHORRO.activo() al pintar,
@@ -606,7 +606,7 @@ if (typeof module !== 'undefined') module.exports = ATRAS;
 // Fans Of · CAJA NEGRA: la lista de lo que ha pasado justo antes (pantallas, toques, habilidades, errores), en TODOS los juegos.
 // Es una lista circular en memoria (los últimos 100 sucesos). Aquí no se envía nada: la leen el botón «!» de los admins (reporte-prueba.js)
 // y, más adelante, el envío automático ante un error. Por eso nada de aquí puede ser personal: solo entra lo que cumple una lista de permitidos.
-// Está tras el flag 'caja-negra' (cerrado en la web, abierto en desarrollo); cerrado, apuntar un suceso no hace nada.
+// Siempre encendida en todas las copias (release, app, alfa y desarrollo): el flag «caja-negra» se quitó en la tarea 597 (5-12-2026).
 //
 // Para los juegos:   CAJA.suceso('habilidad', { id: 'dron', objetivo: 3 })
 //   · el tipo y las claves: minúsculas, números y _ (hasta 16 letras); como mucho 8 claves
@@ -618,8 +618,6 @@ const CAJA = (() => {
   const MAX = 100, MAX_CLAVES = 8;
   const CLAVE_VALIDA = /^[a-z][a-z0-9_]{0,15}$/, VALOR_VALIDO = /^[A-Za-z0-9_.:\/-]{1,40}$/;
   const anillo = [], inicio = performance.now();
-
-  const activa = () => typeof NUCLEO !== 'undefined' && typeof NUCLEO.flag === 'function' && NUCLEO.flag('caja-negra', 'Caja negra: lista de los últimos sucesos del juego, para los reportes', false);
 
   // deja pasar solo lo permitido: lo demás se tira (mejor perder un dato que colar uno personal)
   function limpia(datos) {
@@ -640,7 +638,7 @@ const CAJA = (() => {
   }
 
   function suceso(tipo, datos) {
-    if (!CLAVE_VALIDA.test(String(tipo)) || !activa()) return;
+    if (!CLAVE_VALIDA.test(String(tipo))) return;
     anillo.push({ t: Math.round((performance.now() - inicio) / 100) / 10, k: tipo, d: limpia(datos) });
     if (anillo.length > MAX) anillo.shift();
   }
@@ -918,7 +916,10 @@ const REPORTE = (() => {
 'use strict';
 const TELEMETRIA = (() => {
   const VIEJA = 'fansof-tel', LOTE = 4, TOPE_PENDIENTE = 40, ESPERA = 20000;   // VIEJA: la cola común de antes del ADR 219
-  let cfg = null, clave = '', pend = {}, temporizador = 0, enviando = false, callado = 0;   // pend: id → { datos, eventos: [], fin }
+  const instancias = [];   // todas las colas creadas: al ocultarse la página cada una manda lo suyo
+  // una cola con su estado propio y su clave en el navegador; la de siempre (configurar/nueva/estado/evento) es la instancia por defecto y TELEMETRIA.cola({...}) crea otras
+  function crea() {
+  let cfg = null, clave = '', pend = {}, temporizador = 0, enviando = false, callado = 0, sucio = false;   // pend: id → { datos, eventos: [], fin }; sucio: algo cambió mientras se enviaba
   const lee = () => { try { return JSON.parse(localStorage.getItem(clave) || '{}') || {}; } catch (e) { return {}; } };
   const guarda = () => { if (!clave) return; try { if (Object.keys(pend).length) localStorage.setItem(clave, JSON.stringify(pend)); else localStorage.removeItem(clave); } catch (e) { /* sin almacenamiento */ } };
   const activa = () => !!cfg && typeof CUENTA !== 'undefined' && CUENTA.activa && (typeof DATOS === 'undefined' || DATOS.activo()) && (!cfg.flag || NUCLEO.flag(cfg.flag, cfg.descripcion || 'Mandar datos anónimos de partida', false));
@@ -928,42 +929,168 @@ const TELEMETRIA = (() => {
     if (temporizador) clearTimeout(temporizador);
     temporizador = setTimeout(() => { temporizador = 0; manda(); }, ya ? 0 : ESPERA);
   }
+  const apagadoPorJugador = () => Object.keys(pend).length > 0 && typeof DATOS !== 'undefined' && !DATOS.activo();
+  // manda lo de una partida; devuelve 'corta' si el servidor no quiere más, 'sigue' si hay que seguir con la siguiente
+  async function mandaUna(id) {
+    const c = pend[id], lote = c.eventos.slice(0, 60), v0 = c.v || 0;   // v: cuántas veces cambió mientras se enviaba
+    if (!Object.keys(c.datos).length && !lote.length) { delete pend[id]; return 'sigue'; }
+    const r = await CUENTA.rpc(cfg.rpc, { p_datos: Object.assign({ run: id }, c.datos, { eventos: lote }) });
+    if (r && r.ok === false && (r.motivo === 'cerrado' || r.motivo === 'tope')) { pend = {}; callado = Date.now() + 3600000; return 'corta'; }   // el servidor no quiere más: se descarta y se espera
+    if (r && r.ok === false) { delete pend[id]; return 'sigue'; }   // datos que el servidor no admite: no se reintentan
+    c.eventos = c.eventos.slice(lote.length);
+    if (!c.eventos.length && c.fin && (c.v || 0) === v0) delete pend[id];   // si cambió durante el envío (llegó el fin o datos nuevos), se queda y sale en el siguiente
+    return 'sigue';
+  }
   async function manda() {
     if (enviando || !cfg) return;
-    if (!activa()) { if (Object.keys(pend).length && (typeof DATOS !== 'undefined' && !DATOS.activo())) { pend = {}; guarda(); } return; }   // apagado por el jugador: se borra sin mandar
+    if (!activa()) { if (apagadoPorJugador()) { pend = {}; guarda(); } return; }   // apagado por el jugador: se borra sin mandar
     if (Date.now() < callado) return;
-    enviando = true;
+    enviando = true; sucio = false;
+    let fallo = false;
     try {
-      for (const id of Object.keys(pend)) {
-        const c = pend[id], lote = c.eventos.slice(0, 60);
-        if (!Object.keys(c.datos).length && !lote.length) { delete pend[id]; continue; }
-        const r = await CUENTA.rpc(cfg.rpc, { p_datos: Object.assign({ run: id }, c.datos, { eventos: lote }) });
-        if (r && r.ok === false && (r.motivo === 'cerrado' || r.motivo === 'tope')) { pend = {}; callado = Date.now() + 3600000; break; }   // el servidor no quiere más: se descarta y se espera
-        if (r && r.ok === false) { delete pend[id]; continue; }   // datos que el servidor no admite: no se reintentan
-        c.eventos = c.eventos.slice(lote.length);
-        if (!c.eventos.length && c.fin) delete pend[id];
-      }
-    } catch (e) { /* sin red o sin la función en el servidor: queda pendiente */ }
+      for (const id of Object.keys(pend)) if (await mandaUna(id) === 'corta') break;
+    } catch (e) { fallo = true; /* sin red o sin la función en el servidor: queda pendiente */ }
     enviando = false; guarda();
+    // lo que llegó mientras se enviaba (un fin, datos nuevos) no se queda esperando: si falló la red, con la espera normal; si no, ya
     if (Object.values(pend).some(c => c.eventos.length >= LOTE)) programa(true);
+    else if (sucio && Object.keys(pend).length) programa(!fallo);
   }
   function recorta() { const ids = Object.keys(pend); while (ids.length > TOPE_PENDIENTE) delete pend[ids.shift()]; }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) manda(); });
-  return {
+  const api = {
     // la cola de este juego; la común de antes se tira (no se sabe de qué juego era cada partida y mandarla a otra función la perdía igual)
     configurar: c => {
       cfg = c; clave = 'fansof-tel:' + c.rpc; pend = lee();
       try { localStorage.removeItem(VIEJA); } catch (e) { /* sin almacenamiento */ }
       if (Object.keys(pend).length) programa(false);
     },
+    // lo mismo sin tirar la cola común vieja (ya la tira la instancia por defecto)
+    _abre: c => { cfg = c; clave = 'fansof-tel:' + c.rpc; pend = lee(); if (Object.keys(pend).length) programa(false); },
+    _manda: () => manda(),
     nueva: () => uuid(),
     // lo último que se sabe de la partida (se manda con el siguiente lote); fin = true cuando ya no habrá más
     estado(id, datos, fin) {
       if (!cfg || !id) return; const c = caja(id); Object.assign(c.datos, datos); if (fin) c.fin = true;
+      if (enviando) { sucio = true; c.v = (c.v || 0) + 1; }
       recorta(); guarda(); fin || c.eventos.length >= LOTE ? programa(true) : programa(false);
     },
-    evento(id, e) { if (!cfg || !id) return; caja(id).eventos.push(e); recorta(); guarda(); },
+    evento(id, e) { if (!cfg || !id) return; const c = caja(id); c.eventos.push(e); if (enviando) { sucio = true; c.v = (c.v || 0) + 1; } recorta(); guarda(); },
     get activa() { return activa(); },
+  };
+  instancias.push(api);
+  return api;
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) instancias.forEach(i => i._manda()); });
+  const defecto = crea();
+  const publica = i => ({ nueva: i.nueva, estado: i.estado, evento: i.evento, get activa() { return i.activa; } });
+  return Object.assign(publica(defecto), {
+    configurar: defecto.configurar,
+    // una cola independiente ({ rpc, flag, descripcion }) con la misma API, para quien no puede compartir la configuración de la de siempre (p. ej. TRAMOS)
+    cola(c) { const i = crea(); i._abre(c); return publica(i); },
+  });
+})();
+
+;
+// Fans Of · TRAMOS: manda cómo acaba cada intento de un tramo (un nivel, una oleada, un jefe…) y los «raros» (cosas que no deberían pasar), anónimos, para ver en /gestion dónde un juego es demasiado difícil, fácil o se abandona (ADR 289).
+// El juego lo configura una vez (TRAMOS.configurar({ juego, flag, descripcion })) y luego: empieza(tramo) al arrancar el intento (devuelve un manejador) y fin(manejador o tramo, resultado, { margen, medidas }) al acabarlo; raro(nombre, detalle) para lo raro.
+// Va por una cola propia de TELEMETRIA (rpc 'enviar_tramos'), así no pisa la configuración de otros usos (los escondidos de Pop). Solo manda si TELEMETRIA lo permitiría: flag abierto, DATOS.activo() y CUENTA.activa.
+// El n.º de intento se cuenta en local por juego y tramo ('fansof-tramos:<juego>'): sube con cada intento mandado y vuelve a empezar al ganar el tramo, así «intento» = intentos hasta ganarlo.
+// Lo inválido (fuera del contrato de datos) no se manda y avisa por consola solo en desarrollo. Contrato: docs del ADR 289 y servidor enviar_tramos.
+'use strict';
+const TRAMOS = (() => {
+  const RESULTADOS = ['ganado', 'perdido', 'abandonado'], MAX_MEDIDAS = 8, MAX_INTENTO = 1000, MAX_SEGUNDOS = 86400;
+  const RE = { juego: /^[a-z0-9-]{1,40}$/, tramo: /^[a-z0-9_.-]{1,40}$/, nombre: /^[a-z0-9_-]{1,40}$/, medida: /^[a-z_]{1,24}$/ };
+  let cfg = null, cola = null, reloj = () => Date.now();
+  const inicios = {}, raros = new Set();   // inicios: tramo → hora de inicio; raros: nombres ya mandados esta sesión
+
+  // ---- lógica pura (sin reloj, azar, almacenamiento ni DOM) ----
+  const finito = n => typeof n === 'number' && isFinite(n);
+  // las medidas: objeto de como mucho 8 claves de nombre válido con números finitos; devuelve el motivo del fallo o ''
+  function motivoMedidas(m) {
+    const claves = Object.keys(m);
+    if (claves.length > MAX_MEDIDAS) return 'más de ' + MAX_MEDIDAS + ' medidas';
+    const mala = claves.find(k => !RE.medida.test(k) || !finito(m[k]));
+    return mala ? 'medida «' + mala + '» inválida' : '';
+  }
+  // el motivo por el que un intento no vale, o '' si vale
+  function motivoIntento(d) {
+    if (!RE.juego.test(d.juego || '')) return 'juego inválido';
+    if (!RE.tramo.test(d.tramo || '')) return 'tramo inválido';
+    if (!RESULTADOS.includes(d.resultado)) return 'resultado inválido';
+    if (d.margen !== null && !(finito(d.margen) && d.margen >= 0 && d.margen <= 1)) return 'margen fuera de 0..1';
+    return motivoMedidas(d.medidas);
+  }
+  function motivoRaro(d) {
+    if (!RE.juego.test(d.juego || '')) return 'juego inválido';
+    return RE.nombre.test(d.nombre || '') ? '' : 'nombre inválido';
+  }
+  // el siguiente n.º de intento de un tramo y el contador que queda guardado (al ganar vuelve a empezar)
+  function siguiente(cuentas0, tramo, resultado) {
+    const n = Math.min(MAX_INTENTO, (cuentas0[tramo] || 0) + 1), nuevas = Object.assign({}, cuentas0);
+    if (resultado === 'ganado') delete nuevas[tramo]; else nuevas[tramo] = n;
+    return { intento: n, cuentas: nuevas };
+  }
+  const segundosDe = (t0, ahora) => t0 == null ? 0 : Math.max(0, Math.min(MAX_SEGUNDOS, Math.round((ahora - t0) / 1000)));
+  const limpiaMedidas = m => (m && typeof m === 'object') ? m : {};
+  function armaIntento(base, p) {
+    const o = p.opciones || {};
+    return Object.assign({ clase: 'tramo' }, base, {
+      tramo: p.tramo, resultado: p.resultado, segundos: p.segundos, intento: p.intento,
+      margen: o.margen == null ? null : o.margen, medidas: limpiaMedidas(o.medidas)
+    });
+  }
+  const armaRaro = (base, nombre, detalle) => Object.assign({ clase: 'raro' }, base, { nombre, detalle: detalle == null ? null : String(detalle).replace(/\s+/g, ' ').slice(0, 200) });
+
+  // ---- adaptador (navegador) ----
+  const aviso = (motivo, que) => { if (typeof NUCLEO !== 'undefined' && NUCLEO.desarrollo && typeof console !== 'undefined') console.warn('TRAMOS: no se manda ' + que + ' (' + motivo + ')'); };
+  const clave = () => 'fansof-tramos:' + cfg.juego;
+  function leeCuentas() {
+    try { const o = JSON.parse(localStorage.getItem(clave()) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }   // sin almacenamiento o dato roto: se empieza de cero
+  }
+  function guardaCuentas(c) {
+    try { if (Object.keys(c).length) localStorage.setItem(clave(), JSON.stringify(c)); else localStorage.removeItem(clave()); } catch (e) { /* sin almacenamiento: el contador solo vale esta sesión */ }
+  }
+  const plataforma = () => (typeof navigator !== 'undefined' && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) ? 'movil' : 'pc';   // igual que errores.js, que lo calcula dentro de su función
+  function base() {
+    const v = typeof NUCLEO !== 'undefined' && NUCLEO.version ? NUCLEO.version : (typeof VERSION !== 'undefined' ? VERSION : '');
+    return { juego: cfg.juego, version: String(v || '').slice(0, 24), alfa: typeof NUCLEO !== 'undefined' && !!NUCLEO.alfa, plataforma: plataforma() };
+  }
+  const manda = datos => { const id = cola.nueva(); cola.estado(id, datos, true); };
+  const lista = () => !!cfg && !!cola && cola.activa;
+
+  function configurar(c) {
+    cfg = c;
+    if (!c || !RE.juego.test(c.juego || '')) { aviso('juego inválido', 'nada: la configuración'); cola = null; return; }
+    cola = TELEMETRIA.cola({ rpc: 'enviar_tramos', flag: c.flag, descripcion: c.descripcion || 'Mandar cómo acaba cada tramo' });
+  }
+  function empieza(tramo) { const h = { tramo, t0: reloj() }; inicios[tramo] = h.t0; return h; }
+  // el intento se deja sin mandar ni contar (el jugador no llegó a tocar nada)
+  function descarta(que) { const tramo = typeof que === 'string' ? que : (que && que.tramo); if (tramo) delete inicios[tramo]; }
+  function fin(que, resultado, opciones) {
+    if (!cfg) return false;
+    const tramo = typeof que === 'string' ? que : (que && que.tramo);
+    const t0 = que && typeof que === 'object' ? que.t0 : inicios[tramo];
+    const o = opciones || {}, d = armaIntento(base(), { tramo, resultado, segundos: segundosDe(t0, reloj()), intento: 1, opciones: o });
+    const motivo = motivoIntento(d);
+    delete inicios[tramo];
+    if (motivo) { aviso(motivo, 'el intento de «' + tramo + '»'); return false; }
+    if (!lista()) return false;   // sin cuenta o con los datos apagados no se manda, y el contador no sube
+    const s = siguiente(leeCuentas(), tramo, resultado);
+    guardaCuentas(s.cuentas); d.intento = s.intento;
+    manda(d); return true;
+  }
+  function raro(nombre, detalle) {
+    if (!cfg) return false;
+    const d = armaRaro(base(), nombre, detalle), motivo = motivoRaro(d);
+    if (motivo) { aviso(motivo, 'el raro «' + nombre + '»'); return false; }
+    if (raros.has(nombre) || !lista()) return false;
+    raros.add(nombre); manda(d); return true;
+  }
+  return {
+    configurar, empieza, descarta, fin, raro,
+    // lo puro, abierto para probarlo y para quien quiera comprobar sus datos antes
+    motivoIntento, motivoRaro, siguiente, segundosDe, armaIntento,
+    // para los tests: reloj inyectable
+    _reloj(f) { reloj = f || (() => Date.now()); },
   };
 })();
 

@@ -58,9 +58,12 @@
 
 /* los destellos: estrellitas de cuatro puntas que parpadean alrededor de las estrellas */
 .pp-vic-brillos { position: absolute; inset: 0 0 auto 0; height: 230px; pointer-events: none; z-index: 2; }
-.pp-vic-brillos i { position: absolute; width: var(--tam); height: var(--tam); background: #fff;
-  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
-  filter: drop-shadow(0 0 6px #ffe36e); opacity: 0; animation: pp-vic-brilla 1.4s ease-in-out infinite, pp-vic-luz 0.01s both; }
+/* cada destello es un dibujo ya hecho (la estrella blanca de cuatro puntas, en SVG) que solo gira, crece y se apaga: así el móvil lo
+   pinta una vez y luego solo lo mueve. Antes era un clip-path con filter: drop-shadow, que el móvil volvía a rehacer en cada fotograma
+   y bajaba la entrada de la victoria de 58 a 36 fps (tarea 458). Aquel halo no se veía (el clip-path lo recortaba), así que no se pinta */
+.pp-vic-brillos i { position: absolute; width: var(--tam); height: var(--tam);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='50,0 60,40 100,50 60,60 50,100 40,60 0,50 40,40' fill='%23fff'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  opacity: 0; animation: pp-vic-brilla 1.4s ease-in-out infinite, pp-vic-luz 0.01s both; }
 @keyframes pp-vic-brilla { 0%, 100% { transform: scale(0) rotate(0); opacity: 0; } 50% { transform: scale(1) rotate(45deg); opacity: 1; } }
 
 /* las estrellas: grandes, en arco (la del medio más alta y más grande) y con brillo */

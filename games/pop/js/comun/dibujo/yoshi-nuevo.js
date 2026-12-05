@@ -17,19 +17,12 @@ const PP_YOSHI = (() => {
     ...caminos.flatMap(w => ['suelo', 'adorno-1', 'adorno-2', 'adorno-3', 'nivel', 'vs'].map(s => 'cm-' + w + '-' + s))]);
   let pedido = false;
   const ruta = src => (typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(src) : src);   // con su huella o su ?v= (ADR 276); en los tests, sin core, tal cual
-  const carga = k => ppCargaUna(k, ruta('img-liso/' + k + '.png'), () => new Image());
-  // pide los dibujos nuevos, una sola vez aunque se llame en cada pintado
-  const pide = () => {
-    if (pedido) return;
-    pedido = true;
-    imagenes.forEach(carga);
-  };
-  // REGIÓN 2 EN PRUEBAS (tarea 152, nodo B7; Pepins, 03-12-2026): el panel DEV pinta el camino que estés viendo con el fondo y las
-  // piezas de un mundo nuevo, para ver su arte antes de que el mundo exista. Solo en esta pestaña: no se guarda y nadie más lo pide.
-  const enPrueba = Object.freeze(['prado', 'molinos', 'lago', 'huerto', 'girasoles', 'colmena', 'puente', 'mirador', 'lavanda', 'cascada']);   // mundos 11 a 20
-  const prueba = { w: null };
-  // las cositas que flotan de cada mundo de la región 2 (Pepins, 03-12-2026). Cuando los mundos existan (B2) pasan a PP_FLOTA_MUNDO de
-  // js/comun/dibujo/sprites.js; hasta entonces solo las pide y las pinta el panel DEV (js/comun/dibujo/pintar.js las mira si el fondo no tiene las suyas)
+  const carga = k => (typeof PP_IMG !== 'undefined' && PP_IMG[k] ? Promise.resolve(true) : ppCargaUna(k, ruta('img-liso/' + k + '.png'), () => new Image()));   // lo que ya llegó no se pide otra vez
+  // LA REGIÓN 2 (tarea 152; arte elegido por Pepins el 03-12-2026): fondo, camino y cositas que flotan de los mundos 11 a 20. Solo la alfa
+  // tiene esos mundos (js/comun/mundos/regiones/r02-valle-arcoiris.js); donde están, la carga en tandas los pide con su mundo, con su jefe
+  // (piezasDe en js/comun/partida/carga-dibujos.js; Pepins, 04-12-2026: nunca el dibujo de repuesto). Aquí queda la red: el primer pintado
+  // pide lo que aún no haya llegado
+  const nuevos = Object.freeze(['prado', 'molinos', 'lago', 'huerto', 'girasoles', 'colmena', 'puente', 'mirador', 'lavanda', 'cascada']);   // mundos 11 a 20
   const flotas = Object.freeze({
     prado: ['mariposa', 'mariquita', 'conejito', 'oruga', 'caracol'], molinos: ['harina', 'espiga', 'ratoncito', 'pan', 'molinillo'],
     lago: ['pato', 'ranita', 'nenufar', 'libelula', 'pececito'], huerto: ['fresa', 'zanahoria', 'tomate', 'regadera', 'gusanito'],
@@ -37,19 +30,21 @@ const PP_YOSHI = (() => {
     puente: ['barquito', 'koi', 'piedrita', 'farolillo', 'hojanenufar'], mirador: ['globo', 'nube', 'cometa', 'aerostatico', 'estrellita'],
     lavanda: ['lavanda', 'vela', 'luna', 'polilla', 'sombrerito'], cascada: ['arcoiris', 'gota', 'cristal', 'estrellita', 'unicornio'],
   });
-  // las de un fondo en pruebas ('fondo-prado' → ['f-mariposa', ...]), o [] si no está en pruebas
-  const flotaPrueba = fondo => { const w = String(fondo).replace('fondo-', ''); return w === prueba.w && flotas[w] ? flotas[w].map(n => 'f-' + n) : []; };
+  const mundoDe = fondo => String(fondo).replace('fondo-', '');
+  // las cositas que flotan de un fondo de la región 2 ('fondo-prado' → ['f-mariposa', ...]), o [] si no es de la región 2
+  const flotasDe = fondo => (flotas[mundoDe(fondo)] || []).map(n => 'f-' + n);
   const piezasDe = w => ['fondo-' + w, ...['suelo', 'adorno-1', 'adorno-2', 'adorno-3', 'nivel', 'vs'].map(s => 'cm-' + w + '-' + s)];
-  // pone (o quita, con null) el mundo en pruebas y pide sus dibujos; false si no es uno de los de prueba
-  const probar = w => {
-    if (w !== null && !enPrueba.includes(w)) return false;
-    prueba.w = w;
-    if (w) [...piezasDe(w), ...flotaPrueba('fondo-' + w)].forEach(carga);   // y sus cositas que flotan
-    return true;
+  const pedidos = new Set();
+  // pide lo de siempre una vez y, si el fondo es de un mundo de la región 2, sus dibujos (también una sola vez por mundo)
+  const pide = (fondo = null) => {
+    if (!pedido) { pedido = true; imagenes.forEach(carga); }
+    const w = fondo && mundoDe(fondo);
+    if (!w || !nuevos.includes(w) || pedidos.has(w)) return;
+    pedidos.add(w);
+    [...piezasDe(w), ...flotasDe(fondo)].forEach(carga);
+    const jefe = typeof PP_JEFES !== 'undefined' && PP_JEFES.delFondo(fondo);   // su jefe disfrazado (js/comun/mundos/regiones/jefes.js; sin él en los tests de esto)
+    if (jefe) carga('sl-' + jefe.id);
   };
-  const probando = () => prueba.w;
-  // el fondo que pinta el camino: el del mundo, o el del mundo en pruebas
-  const fondoMapa = fondo => (prueba.w ? 'fondo-' + prueba.w : fondo);
   // el filo de la carretera de cada camino: un tono oscuro de su suelo (media del PNG, más oscura), en vez del blanco (Pepins, 03-12-2026)
   const filos = Object.freeze({
     heladeria: '#e08a1c', feria: '#df5c3b', nubes: '#7fa8d8', bosque: '#718532', mar: '#d99a22', sakura: '#8b6a5f', espacio: '#4982cd',
@@ -57,7 +52,7 @@ const PP_YOSHI = (() => {
     puente: '#757263', mirador: '#ad8658', lavanda: '#9278c0', cascada: '#646d8a',
   });
   // el camino de un mundo por su fondo ('fondo-feria' → 'feria'), o null si no tiene
-  const camino = fondo => { const w = String(fondo).replace('fondo-', ''); return caminos.includes(w) || (w === prueba.w && w !== null) ? w : null; };
+  const camino = fondo => { const w = String(fondo).replace('fondo-', ''); return caminos.includes(w) || nuevos.includes(w) ? w : null; };
   const filo = fondo => { const w = camino(fondo); return (w && filos[w]) || null; };
   // la clave del dibujo de un flotante: la versión sin cara si toca y ya llegó
   const flotante = (k, img) => (bichos.includes(k.slice(2)) && img[k + '-y'] ? k + '-y' : k);
@@ -66,5 +61,5 @@ const PP_YOSHI = (() => {
     if (i % 5 !== 1 && i % 5 !== 3) return null;
     return { n: 1 + (Math.floor(i / 5) * 2 + (i % 5 === 3 ? 1 : 0)) % 3, aparte: 170 + (i % 3) * 12, lado: 78 + (i * 7) % 20, gira: i % 2 === 1 };
   };
-  return Object.freeze({ caminos, bichos, cara, imagenes, pide, camino, filo, flotaPrueba, flotante, adorno, enPrueba, piezasDe, probar, probando, fondoMapa });
+  return Object.freeze({ caminos, nuevos, bichos, cara, imagenes, pide, camino, filo, flotasDe, flotante, adorno, piezasDe });
 })();

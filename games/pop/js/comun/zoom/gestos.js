@@ -1,10 +1,10 @@
-// Fans of Pop · RAID, los gestos (aplicación, tarea 448, nodo n4): convierte los dedos sobre el tablero en tres cosas: TOCAR (un dedo que baja y
+// Fans of Pop · los GESTOS sobre un tablero con zoom (aplicación; nacieron en la raid, tarea 448, y los comparte el tablero normal de los mundos grandes, tarea 152): convierte los dedos sobre el tablero en tres cosas: TOCAR (un dedo que baja y
 // sube sin moverse apenas y pronto), ARRASTRAR (un dedo que se mueve) y PELLIZCAR (dos dedos que se juntan o se separan; el tablero sigue además
 // al punto medio). Sin DOM ni reloj: la pantalla le pasa cada dedo con su número, su sitio en píxeles de diseño y la hora en ms.
 // · crea({ alTocar(x, y), alArrastrar(dx, dy), alPellizcar(x, y, factor) }, { holgura, toqueMs }) → { abajo(id, x, y, t), mueve(id, x, y),
 //   arriba(id, t), suelta(), dedos() }.
 'use strict';
-const PP_RAID_GESTOS = (() => {
+const PP_GESTOS = (() => {
   function crea({ alTocar, alArrastrar, alPellizcar }, { holgura = 12, toqueMs = 450 } = {}) {
     const dedos = new Map();   // id → { x, y }
     let gesto = null;          // el toque en curso: { id, x0, y0, t0, movido }
@@ -47,4 +47,4 @@ const PP_RAID_GESTOS = (() => {
   }
   return Object.freeze({ crea });
 })();
-if (typeof module !== 'undefined') module.exports = PP_RAID_GESTOS;
+if (typeof module !== 'undefined') module.exports = PP_GESTOS;

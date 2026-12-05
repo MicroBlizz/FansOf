@@ -170,12 +170,18 @@ const COLA_DATOS = (() => {
     aviso = [aviso, ...avisos].filter(Boolean).join(' ');
     const ids = [...new Set(trabajos.map(t => t.carril))];
     if (online) online.forEach(l => { if (l.startsWith('yoshi') && !ids.includes(l)) ids.push(l); });
+    // el de generar recursos sale siempre (aunque esté apagado y sin nada en cola): es el que mira el semáforo de Yoshi
+    if (online && !ids.includes(COLA_CONTROL.CARRIL)) ids.push(COLA_CONTROL.CARRIL);
     const ultimoFin = {};   // por carril, cuándo acabó su último trabajo (hechos va de más nuevo a más viejo)
     hechos.forEach(r => { const c = carriles[r.path]; if (c && !ultimoFin[c]) ultimoFin[c] = ms(r.updated_at); });
     const vivo = id => COLA_CONTROL.encendido({ enLinea: online ? online.has(id) : null, enCurso: trabajos.some(t => t.carril === id && t.enCurso), ultimoFin: ultimoFin[id] || 0 }, ahora);
     const carrilesSnap = ids.map(id => ({ id, etiqueta: id === 'github' ? 'GitHub (ubuntu)' : id, alojado: id === 'github', encendido: id === 'github' ? true : vivo(id) }))
       .sort((a, b) => Number(a.alojado) - Number(b.alojado) || a.id.localeCompare(b.id));
-    const snap = { trabajos, extra, carriles: carrilesSnap, medias, recursos, lotes: compararLotes(hechos, cache), fallidas: COLA_CONTROL.fallidas(hechos, ahora), caducadas: COLA_CONTROL.caducadas(hechos, ahora), actualizado: ahora, pendientes: faltan.length - nuevas.length, aviso,
+    // Semáforo de Yoshi (cola-semaforo.js): cuándo acabó su último trabajo y a qué hora local suele encenderse.
+    const minuto = t => { const d = new Date(t); return d.getHours() * 60 + d.getMinutes(); };
+    const resumen = modo => { const hy = COLA_SEMAFORO.historial(hechos, carriles, ahora, modo); return { ultimoFin: hy.ultimoFin, rachaIni: hy.rachaIni, suele: COLA_SEMAFORO.sueleEncender(hy.encendidos.map(minuto)) }; };
+    const yoshi = { generar: resumen('generar'), pruebas: resumen('pruebas') };
+    const snap = { trabajos, extra, carriles: carrilesSnap, yoshi, medias, recursos, lotes: compararLotes(hechos, cache), fallidas: COLA_CONTROL.fallidas(hechos, ahora), caducadas: COLA_CONTROL.caducadas(hechos, ahora), actualizado: ahora, pendientes: faltan.length - nuevas.length, aviso,
       guardados: hechos.length, historialCompleto: !!hist.completo, compartido: !!servidor && !avisos.length };
     guardar(K.foto, snap);
     return snap;

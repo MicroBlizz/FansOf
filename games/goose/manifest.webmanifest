@@ -1,0 +1,16 @@
+{
+  "name": "Fans of Goose",
+  "short_name": "Fans of Goose",
+  "description": "Fans of Goose: el Juego de la Oca convertido en un survivors de hordas. Sube por un tablero que se derrumba, desplúmalo todo y llega a la casilla 63.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#07040a",
+  "theme_color": "#07040a",
+  "icons": [
+    { "src": "../../core/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../../core/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "../../core/img/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

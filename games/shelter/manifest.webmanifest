@@ -1,0 +1,16 @@
+{
+  "name": "Fans of Shelter",
+  "short_name": "Fans of Shelter",
+  "description": "Fans of Shelter: de día exploras, picas y crafteas con CrazyBunny; de noche la horda invade el refugio y tu zanahoria gigante gira sola. Aguanta todas las noches que puedas.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020",
+  "icons": [
+    { "src": "../../core/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../../core/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "../../core/img/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

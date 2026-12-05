@@ -12,9 +12,9 @@ const ppTengo = k => (SAVE.ayudas && SAVE.ayudas[k]) || 0;
 function ppDaAyuda(k, n) { SAVE.ayudas = SAVE.ayudas || {}; SAVE.ayudas[k] = ppTengo(k) + n; ppGuarda(); }
 // gastar una: la tuya si tienes; si no, se compra con perlas; sin perlas, abre la tienda (y vuelve a donde estabas)
 function ppGastaAyuda(k, vuelta = null) {
-  if (ppTengo(k) > 0) { SAVE.ayudas[k]--; ppGuarda(); return true; }
+  if (ppTengo(k) > 0) { SAVE.ayudas[k]--; ppGuarda(); ppRetosAyuda(); return true; }   // ppRetosAyuda: el reto «sin usar ayudas» (js/comun/retos/retos-juego.js)
   const precio = PP_CFG.ayudas[k].perlas;
-  if (ppPerlas(-precio, 'ayuda')) return true;
+  if (ppPerlas(-precio, 'ayuda')) { ppRetosAyuda(); return true; }
   ppFaltanPerlas(precio, () => { ppCierra(); if (vuelta) vuelta(); ppBarraAyudas(); }, vuelta);   // «Te faltan N perlas» con el pack que llega (js/comun/tienda/tienda-venta.js, tarea #185); luego se vuelve a tocar la ayuda
   return false;
 }
@@ -49,6 +49,7 @@ function ppBarraAyudas() {
     bt.onclick = () => { play('select'); ppPulsaAyuda(k); };
     b.appendChild(bt);
   }
+  if (duelo) PP_HAB_D2.botones(b, T);   // los compañeros de Duelos con botón (js/comun/nim/habilidades-duelo.js)
   ppHabBotones(b, T);   // los compañeros de Pesadilla con botón (js/comun/mundos/habilidades-pesadilla.js)
 }
 function ppPulsaAyuda(k) {
@@ -103,7 +104,7 @@ function ppAplicaAyuda(i) {
 }
 /* ---------- en los duelos ---------- */
 // la foto del tablero al empezar cada turno tuyo (ppNimEmpieza y al volverte el turno la guarda nimnivel.js)
-function ppNimFoto(T) { const N = T.nim; N.fotos = N.fotos || []; N.fotos.push({ up: Array.from(T.up), errores: N.errores }); }
+function ppNimFoto(T) { const N = T.nim; N.fotos = N.fotos || []; N.fotos.push({ up: Array.from(T.up), errores: N.errores, grupo: PP_HAB_D2.fotoGrupo(N), dm: PP_DM.foto(N) }); }
 function ppNimDeshacer(trasPerder) {
   const T = PP_P && PP_P.T, N = T && T.nim; if (!N) return;
   if (!trasPerder && (N.turno !== 'yo' || N.fin)) return;
@@ -114,7 +115,7 @@ function ppNimDeshacer(trasPerder) {
   if (!ppPagaDeshacer(T, trasPerder)) return;
   fotos.length = k + 1;
   ppNimVuelveA(T, destino);
-  if (trasPerder) { ppCierra(); ppSumaVida(1); ppFxCura(1); ppMarcaDentro(true); }
+  if (trasPerder) { ppCierra(); PP_TRAMOS_PARTIDA.sigue(T); ppSumaVida(1); ppFxCura(1); ppMarcaDentro(true); }
   ppFlota(tr('¡Deshecho!'), 270, 240, '#4fc964'); play('ppCura');
   if (trasPerder) ppNimMarcaGanadora(T);
   ppNimBoton(); ppBarraAyudas();
@@ -124,6 +125,8 @@ function ppNimVuelveA(T, destino) {
   const N = T.nim;
   T.up = Uint8Array.from(destino.up); N.errores = destino.errores; N.fin = null; N.turno = 'yo'; N.fila = null; N.esta = []; N.pistaNim = null;
   N.inicio = null; N.arrastre = null; if (N.barra) N.barra = PP_DUELO_ESTRELLAS.quita(N.barra, destino.errores);   // el tiempo gastado no vuelve (js/comun/nim/duelo-cruz.js)
+  PP_HAB_D2.vuelveA(N, destino);   // las filas partidas, como en la foto (js/comun/nim/habilidades-duelo.js)
+  PP_DM.vuelveA(N, destino);   // con manía, lo que guarda su motor (js/comun/nim/duelo-manias-juego.js)
   T.hecho = false;
   PP_FX.celdas = {}; for (let i = 0; i < T.up.length; i++) if (T.mask[i]) PP_FX.celdas[i] = { t: 0, dir: T.up[i] ? 'sube' : 'pop', demora: 0 };   // cada burbuja sube o baja a su sitio
 }
@@ -145,8 +148,7 @@ function ppNimMarcaGanadora(T) {
   if (T.nim.motor) return ppDcMarcaGanadora(T);   // los duelos nuevos (js/comun/nim/duelo-cruz.js)
   const j = ppNimGanadora(ppFilasDuelo(T));
   if (!j) return false;
-  const [y, k] = j, sitios = [];
-  for (let x = 0; x < T.n && sitios.length < k; x++) { const i = y * T.n + x; if (T.mask[i] && T.up[i]) sitios.push(i); }
+  const [y, k] = j, sitios = ppNimSitios(T, y, k);
   T.nim.pistaNim = sitios; ppFxHabilidad('lola'); PP_ATAQUE_FX.luce('lola', 'pista'); play('ppPista');
   ppFlota(k === 1 ? tr('Lola: «Haz pop en 1 de esta fila»') : tr('Lola: «Haz pop en {n} de esta fila»', { n: k }), 270, 240, '#3a8ee6');
   return true;
@@ -182,7 +184,7 @@ function ppNimPistaFila(T, N) {
   const k = ppNimCuantasMas(f, y);
   if (!k) { ppFlota(tr('Lola: «Con esta fila ya no se puede ganar. Prueba Deshacer.»'), 270, 240, '#ff8a2a'); return; }
   if (!ppPagaPista(N)) return;
-  const sitios = []; for (let x = 0; x < T.n && sitios.length < k; x++) { const i = y * T.n + x; if (T.mask[i] && T.up[i]) sitios.push(i); }
+  const sitios = ppNimSitios(T, y, k);
   N.pistaNim = sitios; ppFxHabilidad('lola'); PP_ATAQUE_FX.luce('lola', 'pista'); play('ppPista');
   ppFlota(k === 1 ? tr('Lola: «Haz pop en 1 más de esta fila»') : tr('Lola: «Haz pop en {n} más de esta fila»', { n: k }), 270, 240, '#3a8ee6');
   ppBarraAyudas();

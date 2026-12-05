@@ -1,4 +1,4 @@
-// Fans Of · paquete core/paquetes/ligero-1.js (construir, ADR 276): 10 archivos; la tabla de líneas va en core/paquetes/ligero-1.js.lineas.json
+// Fans Of · paquete core/paquetes/ligero-1.js (construir, ADR 276): 11 archivos; la tabla de líneas va en core/paquetes/ligero-1.js.lineas.json
 // Fans Of · Utilidades: lo pequeño que usan todos los sistemas y todos los juegos. No depende de nada más.
 'use strict';
 /* ---------- la página ---------- */
@@ -39,6 +39,43 @@ function paintLight(x) {
 const HOOKS = {};
 function hook(name, fn) { (HOOKS[name] = HOOKS[name] || []).push(fn); }
 function fire(name, ...a) { let out = ''; for (const fn of HOOKS[name] || []) { const r = fn(...a); if (typeof r === 'string') out += r; } return out; }
+
+;
+// Fans Of · TOQUE FANTASMA: un clic solo cuenta si el dedo bajó en ese mismo sitio (tarea 537, ADR 286).
+// En el móvil, el navegador manda el «clic» de un toque un instante DESPUÉS de levantar el dedo y lo entrega a lo que haya debajo en ese
+// momento. Si el toque abre una ventana al soltar (un nivel del camino de Pop, un botón pintado en el lienzo), ese clic cae en el botón de la
+// ventana nueva que quedó bajo el dedo (AHORA NO) y la cierra al instante. Aquí se descarta ese clic: el que cae en algo que no tiene nada que
+// ver con donde bajó el dedo (ni es ello, ni está dentro, ni lo contiene). Con ratón no pasa nunca (el navegador ya manda el clic al antepasado
+// común), y no se mira el teclado ni los .click() del código (detail 0 o isTrusted falso).
+// Se instala solo en la página al cargarse (antes que los juegos) y escucha en captura, así que gana a cualquier onclick.
+// esFantasma(abajo, clic) es la regla pura, para los tests (tests/core/toque-fantasma.test.mjs).
+'use strict';
+const TOQUE_FANTASMA = (() => {
+  // el toque que bajó sobre una etiqueta (<label>) activa su casilla, aunque la casilla esté fuera de la etiqueta: eso no es un fantasma
+  const deSuEtiqueta = (abajo, t) => {
+    const l = typeof abajo.closest === 'function' ? abajo.closest('label') : null;
+    return !!(l && l.control === t);
+  };
+  // abajo: el elemento donde bajó el dedo (o null) · clic: el evento click
+  function esFantasma(abajo, clic) {
+    if (!clic || !clic.isTrusted || !(clic.detail > 0)) return false;   // teclado o lanzado por código
+    if (!abajo || !abajo.isConnected) return false;   // ya no está (se rehízo al tocarlo): no hay con qué comparar y el clic sigue como siempre
+    const t = clic.target;
+    if (!t || t === abajo || abajo.contains(t) || (typeof t.contains === 'function' && t.contains(abajo))) return false;
+    return !deSuEtiqueta(abajo, t);
+  }
+  function instala(doc) {
+    let abajo = null;
+    doc.addEventListener('pointerdown', e => { if (e.isPrimary) abajo = e.target; }, true);
+    doc.addEventListener('click', e => {
+      const a = abajo; abajo = null;
+      if (esFantasma(a, e)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }, true);
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) instala(document);
+  return Object.freeze({ esFantasma, instala });
+})();
+if (typeof module !== 'undefined') module.exports = TOQUE_FANTASMA;
 
 ;
 // Fans Of · FLAGS: abrir o cerrar cosas de los juegos desde la base de datos (tabla `flags`, servidor/22-flags.sql), sin desplegar.
@@ -297,6 +334,27 @@ function shepardOf(T, bar, loop) {
   const rise = (bar - SHEP.startLoop * T.prog.length) / SHEP.barsPerSemitone, r = ((rise % 12) + 12) % 12;
   return [base + r, r / 12];
 }
+// INSTRUMENTO DE LA MELODÍA (ADR 299): un juego puede dar a su canción `lead.inst`, un instrumento hecho de parciales
+// [múltiplo de la nota, volumen, duración (s), onda] con su `ataque`, `desliza` (la nota empieza un poco fuera de tono y cae a la suya),
+// `vib` (vaivén en Hz) y `filtro` (Hz, quita agudos). `largo` estira la caída en las notas largas. Sin `inst`, la melodía suena como siempre.
+function minstr(out, I, f, t, vol, largo) {
+  let o = out;
+  if (I.filtro) { const fl = AC.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = I.filtro; fl.connect(out); o = fl; }
+  for (const [m, v, d, onda] of I.parciales) {
+    const fr = f * m, dur = d * largo, os = AC.createOscillator(), g = AC.createGain(); os.type = onda;
+    os.frequency.setValueAtTime(fr * (I.desliza || 1), t); os.frequency.exponentialRampToValueAtTime(fr, t + 0.05);
+    if (I.vib) { const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = I.vib; lg.gain.value = fr * 0.006; l.connect(lg); lg.connect(os.frequency); l.start(t); l.stop(t + dur + 0.05); }
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol * v, t + I.ataque); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    os.connect(g); g.connect(o); os.start(t); os.stop(t + dur + 0.02);
+  }
+}
+// una nota con instrumento: sola o, con la paradoja en marcha, repartida entre su octava y la de abajo (como snote)
+function sinstr(out, I, f, t, vol, largo) {
+  const x = M.shx; if (x < 0.004) { minstr(out, I, f, t, vol, largo); return; }
+  const up = Math.cos(x * Math.PI / 2), lo = Math.sin(x * Math.PI / 2);
+  if (up > 0.03) minstr(out, I, f, t, vol * up, largo);
+  if (lo > 0.03) minstr(out, I, f / 2, t, vol * lo, largo);
+}
 // una nota de la canción: sola o, con la paradoja en marcha, repartida entre su octava y la de abajo
 function snote(out, f, t, dur, type, vol, o) {
   const x = M.shx; if (x < 0.004) { mnote(out, f, t, dur, type, vol, o); return; }
@@ -315,6 +373,7 @@ function musicStep(T, out, step, bar, loop, t, sd) {
   if (step === 0) {
     if (T.pad) { const vs = T.seven ? [d, d + 2, d + 4, d + 6] : [d, d + 2, d + 4]; vs.forEach(x => snote(out, hz(x), t, sd * 16 * 0.98, T.pad.wave, T.pad.vol / vs.length * (sec === 3 ? 2 : 1.6), { att: T.pad.att, rel: 0.3, lp: T.pad.lp, det: 6 })); }
     if (T.crash && bi === 0) MDRUM.X(out, t, 1);
+    if (T.amb) T.amb(out, t, sd * 16, bar);   // el ambiente del sitio (olas, pájaros...): lo pone el juego en su canción, compás a compás (ADR 299)
   }
   // bajo
   for (const ev of T.B) if (ev.s === step) {
@@ -340,6 +399,12 @@ function musicStep(T, out, step, bar, loop, t, sd) {
     if (resp) v = 8 - v;                          // respuesta: la frase de otro compás, dada la vuelta
     const deg = v + (Ld.oct || 0) + (odd ? (Ld.up || 0) : 0);
     const dur = Math.max(ev.n * sd * (Ld.gate || 0.9) * (sec === 3 ? 2 : 1), Ld.min || 0), f = hz(deg);
+    if (Ld.inst) {   // con instrumento: la caída se estira con la nota (hasta 2,2 veces) y la segunda voz va igual que la de siempre
+      const largo = Math.min(2.2, Math.max(1, ev.n * sd / 0.4));
+      sinstr(out, Ld.inst, f, t, Ld.vol, largo);
+      if (sec === 1) sinstr(out, Ld.inst, hz(deg + 2), t, Ld.vol * 0.38, largo);
+      continue;
+    }
     if (Ld.bell) { snote(out, f, t, dur, 'sine', Ld.vol, { att: 0.004, rel: 0.4, dec: dur * 0.9, sus: 0.05 }); snote(out, f * 2.01, t, dur * 0.4, 'sine', Ld.vol * 0.3, { att: 0.002, rel: 0.2, dec: 0.2, sus: 0.05 }); }
     else snote(out, f, t, dur, Ld.wave, Ld.vol, { att: Ld.att || 0.012, rel: 0.07, lp: Ld.lp, det: Ld.det });
     if (sec === 1) snote(out, hz(deg + 2), t, dur, Ld.bell ? 'sine' : Ld.wave, Ld.vol * 0.38, { att: Ld.att || 0.012, rel: 0.07, lp: Ld.lp });   // segunda voz, una tercera por encima

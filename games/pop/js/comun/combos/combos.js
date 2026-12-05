@@ -34,7 +34,7 @@ const PP_COMBO = (() => {
 
   // lo que cuenta un paso de combo para misiones y logros: un combo «cuenta» al llegar a x3
   function cuenta(n, lo) {
-    if (n === 3) { LOGROS.evento('combos', 1); ppPaseMision('combo3'); }
+    if (n === 3) { LOGROS.evento('combos', 1); ppPaseMision('combo3'); ppRetosCombo3(); }
     if (n === 4) ppPaseMision('combo4');
     LOGROS.maximo('comboMax', n);
     if (lo) LOGROS.maximo('comboMaxP', n);

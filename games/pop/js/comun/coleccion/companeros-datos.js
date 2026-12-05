@@ -1,7 +1,7 @@
 // Fans of Pop · COMPAÑEROS PARA COLECCIONAR (datos; tarea #142, ADR 157): las páginas del álbum, la ficha de cada compañero (rareza,
 // modo en el que ayuda, habilidad y cómo se consigue), las 28 habilidades y los precios. Los 13 de siempre siguen en PP_SLIMES
 // (js/comun/partida/ajustes.js) con su dibujo y su fx de hoy; los 20 Animales nuevos van en PP_COMP.NUEVOS para que
-// no se mezclen con los de siempre. Las reglas están en js/comun/coleccion/coleccion.js.
+// no se mezclen con los de siempre; los 20 de la región 2 (alfa y desarrollo) se suman desde js/comun/coleccion/companeros-region2.js. Las reglas están en js/comun/coleccion/coleccion.js.
 'use strict';
 const PP_COMP = (() => {
   const f = o => Object.freeze(o);
@@ -101,12 +101,18 @@ const PP_COMP = (() => {
     mechavaca: i('l', 'animales', 'salida', { t: 'jefe' }),
   });
   // los nuevos con el nombre y el texto de su habilidad, como los de PP_SLIMES (pasiva y texto), para las fichas de siempre
-  const NUEVOS = f(Object.fromEntries(Object.entries(DIBUJOS).map(([id, d]) => [id, f({ ...d, pasiva: HAB[INFO[id].hab].nombre, texto: HAB[INFO[id].hab].texto })])));
+  // la región 2 (js/comun/coleccion/companeros-region2.js: 20 compañeros más y la página «Valle Arcoíris») solo existe donde existe la región (la alfa y
+  // el desarrollo, como js/comun/mundos/regiones/r02-valle-arcoiris.js): en la release, todo esto queda tal cual estaba. `R2` lista sus ids visibles (vacía si no)
+  const R2 = typeof NUCLEO !== 'undefined' && (NUCLEO.alfa || NUCLEO.desarrollo) ? PP_COMP_R2 : null;
+  const sumaR2 = (base, clave) => (R2 ? f({ ...base, ...R2[clave] }) : base);
+  const HAB_T = sumaR2(HAB, 'HAB'), DIBUJOS_T = sumaR2(DIBUJOS, 'DIBUJOS'), INFO_T = sumaR2(INFO, 'INFO');
+  const NUEVOS = f(Object.fromEntries(Object.entries(DIBUJOS_T).map(([id, d]) => [id, f({ ...d, pasiva: HAB_T[INFO_T[id].hab].nombre, texto: HAB_T[INFO_T[id].hab].texto })])));
   // el álbum: solo las páginas que ya han salido (la siguiente facción, otra tanda)
-  const PAGINAS = f([
+  const PAGINAS_BASE = f([
     f({ id: 'siempre', nombre: 'Los de siempre', premio: f({ marco: 'gelatina', monedas: 300, perlas: 1 }) }),
     f({ id: 'animales', nombre: 'Animales', premio: f({ marco: 'huellas', monedas: 300, perlas: 1, companero: 'panda' }) }),
   ]);
+  const PAGINAS = R2 ? f([...PAGINAS_BASE, R2.PAGINA]) : PAGINAS_BASE;
   const RAREZAS = f({ c: 'Común', r: 'Raro', e: 'Épico', l: 'Legendario' });
   // Pepins, 19-11-2026: casillas de cada equipo (en monedas, mucho más caras desde el 21-11-2026: «con las monedas gratuitas es un
   // regalo»; unos 50 niveles la primera y 100 más la segunda, para que no se abran de un día para otro) (de serie, tope y lo que cuesta cada una de las siguientes), estrellas y repetidos
@@ -125,5 +131,5 @@ const PP_COMP = (() => {
     pase: f({ gratis: f({ 15: 'suricata' }), premium: f({ 15: 'luciernaga', 30: 'caballito' }) }),
     feria: f({ 4: 'mariquita', 9: 'mariposa' }),
   });
-  return f({ HAB, NUEVOS, INFO, PAGINAS, RAREZAS, PRECIOS, VIAS, IDS: f(Object.keys(INFO)) });
+  return f({ HAB: HAB_T, NUEVOS, INFO: INFO_T, PAGINAS, RAREZAS, PRECIOS, VIAS, IDS: f(Object.keys(INFO_T)), R2: f(R2 ? Object.keys(R2.DIBUJOS) : []) });
 })();

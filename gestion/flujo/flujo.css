@@ -68,8 +68,21 @@
 #pan-flujo .fl-espera strong { display: block; }
 #pan-flujo .fl-espera small { color: var(--fl-suave); font-size: 13px; }
 #pan-flujo svg text { font-family: var(--fl-letra); }
+/* «Lo que hizo cada uno» (tarea 554): un recuadro por persona y, en el móvil, uno debajo del otro */
+#pan-flujo .fl-personas-cab { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+#pan-flujo .fl-periodo { display: flex; flex-wrap: wrap; gap: 6px; }
+#pan-flujo .fl-periodo button { padding: 0 14px; }
+#pan-flujo .fl-periodo button[aria-pressed="true"] { background: var(--fl-curso); border-color: var(--fl-curso); }
+#pan-flujo .fl-gente { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+#pan-flujo .fl-persona { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: 18px; border: 2px solid var(--fl-linea); min-width: 0; }
+#pan-flujo .fl-persona .fl-cara { width: 48px; height: 48px; font-size: 22px; flex: none; }
+#pan-flujo .fl-persona strong { display: block; font-size: 16px; }
+#pan-flujo .fl-persona b { display: block; font: 800 30px/1.05 var(--fl-titulo); font-variant-numeric: tabular-nums; }
+#pan-flujo .fl-persona span { display: block; font-size: 13px; color: var(--fl-suave); font-weight: 600; }
 @media (max-width: 560px) {
   #pan-flujo { margin-inline: -16px; border-radius: 0; }
+  #pan-flujo .fl-periodo { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; }
+  #pan-flujo .fl-periodo button { padding: 0 4px; }
   #pan-flujo .fl-pagina { padding: 20px 16px 28px; }
   #pan-flujo h1 { font-size: 30px; }
   #pan-flujo .fl-tarjeta { padding: 16px; }
@@ -77,3 +90,12 @@
   #pan-flujo .fl-tit { grid-column: 2 / 4; white-space: normal; }
   #pan-flujo .fl-termo { grid-column: 1 / 3; }
 }
+/* «Las tareas más grandes» (tarea 593): totales por persona y una barra por tarea, tan larga como sus pasos */
+#pan-flujo .fl-grandes-totales { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+#pan-flujo .fl-grande-total { border-radius: 14px; padding: 10px 12px; font-weight: 700; font-size: 13px; }
+#pan-flujo .fl-grande-total b { display: block; font: 800 26px/1.1 var(--fl-titulo); font-variant-numeric: tabular-nums; }
+#pan-flujo a.fl-grande { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 2px 8px; align-items: center; color: inherit; text-decoration: none; padding: 2px 0; }
+#pan-flujo a.fl-grande:hover .fl-tit { text-decoration: underline; }
+#pan-flujo .fl-puesto { grid-row: span 2; text-align: center; font: 800 17px var(--fl-titulo); color: var(--fl-suave); }
+#pan-flujo .fl-grande .fl-tit { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pan-flujo .fl-grande-barra { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 120px; height: 24px; padding: 0 9px; border-radius: 8px; color: var(--fl-panel); font-weight: 800; font-size: 13px; box-sizing: border-box; }

@@ -16,6 +16,7 @@ function ppDcEmpieza(T) {
   N.regla = regla; N.vista = T.d.nim.vista; N.motor = PP_DUELO_REGLAS.crea(regla, T.n, T.mask);
   N.barra = PP_DUELO_ESTRELLAS.crea({ seg: PP_DUELO_ESTRELLAS.segPorEstrella(burbujas, cfg.barra), trozo: cfg.trozo });
   N.inicio = null; N.arrastre = null;
+  PP_DM.empieza(T);   // el jefe con manía: su motor (js/comun/nim/duelo-manias-juego.js)
 }
 // ¿gana quien mueve? Con el motor nuevo si lo hay; si no (flag cerrado, duelo del CEO de la portada), la cuenta del Nim por filas
 const ppNimGanaT = T => (T.nim && T.nim.motor ? T.nim.motor.gana(T.up) : ppNimGana(ppFilasDuelo(T)));
@@ -25,34 +26,37 @@ function ppDcPuede(T, i) {
   const N = T.nim;
   return N.motor.encamino(N.inicio || T.up, [...N.esta, i]);
 }
-const ppDcAvisoRegla = N => (N.regla === 'filas' ? tr('¡Solo en la misma fila!') : tr('¡Solo en la misma fila o columna!'));
+const ppDcAvisoRegla = N => (N.dm && N.dm.diagonal ? tr('¡Solo en la misma fila, columna o diagonal!') : N.regla === 'filas' ? tr('¡Solo en la misma fila!') : tr('¡Solo en la misma fila o columna!'));
 /* ---------- tu turno: deslizar (tramo) ---------- */
 // las celdas en línea recta de a hasta b (misma fila o columna), o null
-function ppDcSegmento(n, a, b) {
-  const [ax, ay, bx, by] = [a % n, Math.floor(a / n), b % n, Math.floor(b / n)];
-  if (ax !== bx && ay !== by) return null;
-  const paso = ax === bx ? n : 1, k = Math.abs(b - a) / paso, dir = b >= a ? 1 : -1, s = [];
+// (con `diagonal`, también en diagonal: los jefes del Valle Arcoíris)
+function ppDcSegmento(n, a, b, diagonal = false) {
+  const [ax, ay, bx, by] = [a % n, Math.floor(a / n), b % n, Math.floor(b / n)], diag = diagonal && Math.abs(ax - bx) === Math.abs(ay - by);
+  if (ax !== bx && ay !== by && !diag) return null;
+  const paso = ax === bx ? n : ay === by ? 1 : (bx - ax) * (by - ay) > 0 ? n + 1 : n - 1, k = Math.abs(b - a) / paso, dir = b >= a ? 1 : -1, s = [];
   for (let j = 0; j <= k; j++) s.push(a + dir * paso * j);
   return s.sort((x, y) => x - y);
 }
 // el dedo baja en la burbuja i: empieza el tramo
 function ppDcArrastraEmpieza(T, i) {
   const N = T.nim;
-  if (!N.motor.legal(T.up, [i])) return;
+  if (!(N.dm ? N.motor.encamino(T.up, [i]) : N.motor.legal(T.up, [i]))) return;   // con manía basta con que empiece una jugada (mínimo 2)
   N.arrastre = { desde: i, celdas: [i] }; ppMarcaDentro(true); ppLolaToque(); play('select');
 }
 // el dedo pasa por la celda i: el tramo va de la primera a esta si es legal (si no, se queda como estaba)
 function ppDcArrastra(T, i) {
   const N = T.nim, a = N && N.arrastre; if (!a || i < 0 || N.turno !== 'yo' || N.fin) return;
-  const s = ppDcSegmento(T.n, a.desde, i);
+  const s = ppDcSegmento(T.n, a.desde, i, !!(N.dm && N.dm.diagonal));
   if (s && s.length !== a.celdas.length && N.motor.legal(T.up, s)) { a.celdas = s; play('select'); }
 }
 // el dedo se levanta: se revientan las del tramo y le toca al rival
 function ppDcSuelta(T) {
   const N = T.nim, a = N && N.arrastre; if (!a) return;
   N.arrastre = null;
-  if (N.turno !== 'yo' || N.fin || !N.motor.legal(T.up, a.celdas)) return;
-  N.antes = N.motor.gana(T.up);
+  if (N.turno !== 'yo' || N.fin) return;
+  if (PP_DM.activo(N)) { PP_DM.juegaYo(T, a.celdas); return; }   // con manía: el motor la mira, la aplica y dice qué pasa (js/comun/nim/duelo-manias-juego.js)
+  if (!N.motor.legal(T.up, a.celdas)) return;
+  if (N.antes === null || N.antes === undefined) N.antes = N.motor.gana(T.up);   // la de la primera jugada del turno (con Turbo no se recalcula; ppNimListo la borra al pasar el turno)
   for (const i of a.celdas) { T.up[i] = 0; T.pops++; N.esta.push(i); }
   ppFxToque(T, a.celdas[0], { pops: a.celdas, grietas: [], subes: [], hecho: false });
   if (ppFilasDuelo(T).every(v => v === 0)) { ppNimFin(T, false); return; }   // has reventado la última
@@ -84,7 +88,7 @@ function ppDcPistaCeldas(T) {
 // Deshacer tras perder: la última foto tuya desde la que aún se gana
 function ppDcVuelta(T) {
   const fotos = T.nim.fotos || [];
-  for (let k = fotos.length - 1; k >= 0; k--) if (T.nim.motor.gana(fotos[k].up)) return k;
+  for (let k = fotos.length - 1; k >= 0; k--) if (T.nim.dm ? PP_DM.ganaFoto(T.nim, fotos[k]) : T.nim.motor.gana(fotos[k].up)) return k;   // con manía, con lo que guardaba su motor
   return fotos.length - 1;
 }
 // Lola marca con aros la jugada que gana desde aquí y lo dice (sin cobrar); false si no hay ninguna

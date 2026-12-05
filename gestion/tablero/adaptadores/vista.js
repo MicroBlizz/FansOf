@@ -136,5 +136,5 @@ TABLERO.vista = (() => {
     + '.tb-rapida{background:#22c55e;color:#052e14;border-color:#22c55e;font-weight:700}.tb-tipos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tb-tipo{display:flex;gap:6px;align-items:center;border:2px solid var(--acento);border-radius:10px;padding:10px;font-weight:600}.tb-tipo:has(input:checked){background:var(--acento);color:var(--acento-texto)}'
     + '@media(max-width:700px){.tb-tablero{display:none}.tb-movil{display:grid}.tb-botones{display:grid}.filtros .tb-rapida{flex-basis:100%;min-height:52px;font-size:16px}'
     + '.tb-botones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.tb-ver{min-height:64px;flex-direction:column;justify-content:center;gap:2px;border-radius:12px}.tb-ver b{font-size:20px}.tb-ver[data-ver=""]{grid-column:1/-1;min-height:46px;flex-direction:row;gap:8px}.tb-panel{font-size:16px}}';
-  return { html, pidio, filtros, formulario, formularioRapido, parecidas, mensaje, opciones, COLUMNAS, ESTILO: ESTILO + ESTILO_MOVIL + TABLERO.vistaReacciones.ESTILO + TABLERO.vistaMapa.ESTILO };
+  return { html, pidio, filtros, formulario, formularioRapido, parecidas, mensaje, opciones, COLUMNAS, ESTILO: ESTILO + ESTILO_MOVIL + TABLERO.vistaReacciones.ESTILO + TABLERO.vistaMapa.ESTILO + TABLERO.vistaEstado.ESTILO };
 })();

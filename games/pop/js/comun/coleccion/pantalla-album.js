@@ -32,9 +32,9 @@ function ppAlbTabs() {
   return tabs;
 }
 /* ---------- una carta ---------- */
-// sus clases: rareza y estrellas si lo tienes (dorado a las 5), «falta» si no y, si es un escondido, su silueta (ADR 199)
+// sus clases: rareza y estrellas si lo tienes (dorado a las 5), «falta» si no, su silueta si tiene dibujo y, si es un escondido, también la suya (ADR 199)
 function ppAlbCartaClase(c, extra) {
-  const base = c.tiene ? `pp-cm-${c.rar} pp-cm-s${c.est}${c.dorado ? ' pp-cm-dorado' : ''}` : `pp-cm-falta${c.escondido ? ' pp-cm-escondido' : ''}`;
+  const base = c.tiene ? `pp-cm-${c.rar} pp-cm-s${c.est}${c.dorado ? ' pp-cm-dorado' : ''}` : `pp-cm-falta${c.silueta ? ' pp-cm-silueta' : ''}${c.escondido ? ' pp-cm-escondido' : ''}`;
   return `pp-cm-carta ${base} ${extra || ''}`;
 }
 // lo de debajo del dibujo: su nombre o, si falta, una etiqueta corta de color con de dónde sale (Pepins, tarea 319: antes «???»):
@@ -47,7 +47,7 @@ function ppAlbCartaNombre(c, id) {
   const texto = et.texto === '{m} {n}' ? `${mundo} ${d.n}` : et.texto === '{m}' ? mundo : tr(et.texto);
   return `<span class="pp-cm-nom"><span class="pp-cm-et pp-cm-et-${et.tipo}">${c.escondido ? ppCompMomento(c.momento, 16) : ''}${ppEsc(texto)}</span></span>`;
 }
-const ppAlbCartaDibujo = (c, id, lado) => c.escondido ? ppCompSombra(id, lado) : ppCompMini(id, lado, !c.tiene);
+const ppAlbCartaDibujo = (c, id, lado) => c.silueta ? ppCompSombra(id, lado) : ppCompMini(id, lado, !c.tiene);
 // `extra`: una clase más (en Mi equipo, 'pp-cm-puesto'); `alTocar`: qué hace al tocarla
 function ppAlbCarta(e, id, extra, alTocar) {
   const c = PP_COMP_VISTA.carta(e, id), b = document.createElement('button');
@@ -131,9 +131,10 @@ function ppAlbFichaCabeza(t, id, c) {
 }
 // qué es «de día» y «de noche» en la pista de un escondido
 const PP_ALB_MOMENTO = Object.freeze({ dia: 'De día: en los niveles normales de ese mundo.', noche: 'De noche: en los niveles difíciles de ese mundo.' });
-// la ficha de uno que falta: la silueta «?» o, si es un escondido, su silueta de verdad con su pista y dónde buscarlo (ADR 199)
+// la ficha de uno que falta: su silueta de verdad (o la «?» si no tiene dibujo); la pista de dónde se consigue va debajo (ppVentanaCompanero); si es un
+// escondido, además su momento y dónde buscarlo (ADR 199)
 function ppAlbFichaFalta(t, id, c) {
-  t.append(c.escondido ? ppCompSombra(id, 130) : ppCompMini(id, 130, true), ppPfEl('h2', '', tr('¿Quién será?')));
+  t.append(c.silueta ? ppCompSombra(id, 130) : ppCompMini(id, 130, true), ppPfEl('h2', '', tr('¿Quién será?')));
   if (!c.escondido) return;
   t.appendChild(ppPfEl('p', 'pp-cm-pista-f', `${ppCompMomento(c.momento, 30)}<span>${ppEsc(ppAlbVia(id))}</span>`));
   t.appendChild(ppPfEl('p', 'pp-cm-via', `${ppEsc(tr(PP_ALB_MOMENTO[c.momento]))} ${ppEsc(tr('A veces sale en una burbuja arcoíris. ¡Tócala antes que las demás y gánale un duelo!'))}`));

@@ -23,8 +23,9 @@ const PP_CORTINILLA = Object.freeze((() => {
   });
   // el compañero escondido al que se reta por su burbuja arcoíris (tarea #329): no es un jefe, lleva lo suyo
   const ESCONDIDO = Object.freeze({ marco: 'sencillo', fondo: 'jardin', frase: '¡A que no me pillas!', titulo: 'Compañero escondido' });
-  function perfilJefe(rival, escondido = false) {
-    const j = escondido ? ESCONDIDO : JEFES[rival] || JEFES.ceo;
+  // `propio`: un jefe disfrazado de la región 2 (PP_JEFES) trae su frase y su título; su marco y su fondo, los del CEO
+  function perfilJefe(rival, escondido = false, propio = null) {
+    const j = escondido ? ESCONDIDO : JEFES[rival] || (propio ? { ...JEFES.ceo, frase: propio.frase, titulo: propio.titulo } : JEFES.ceo);
     return Object.freeze({ perfil: Object.freeze({ personaje: rival, marco: j.marco, fondo: j.fondo, frase: 'jefe', titulo: 'jefe', pegatinas: Object.freeze([]), efecto: 'normal', entrada: 'normal' }),
       frase: j.frase, titulo: j.titulo });
   }

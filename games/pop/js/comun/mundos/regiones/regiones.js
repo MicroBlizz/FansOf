@@ -8,7 +8,7 @@ const PP_MUNDOS_POR_REGION = 10;
 // último mundo de la región (null = el CEO de siempre) · mundos: los datos de sus mundos, que rellena ppRegistraRegion
 const PP_REGIONES = [
   { n: 1, nombre: 'Dulce Hogar', truco: null, jefazo: 'ceoespacial', mundos: [] },
-  { n: 2, nombre: 'Valle Arcoíris', truco: 'aspa', jefazo: null, mundos: [] },
+  { n: 2, nombre: 'Valle Arcoíris', truco: 'aspa', jefazo: null, diagonal: true, mundos: [] },   // diagonal: en los duelos de jefe, también en diagonal (A10b)
   { n: 3, nombre: 'Granja Feliz', truco: 'setos', jefazo: null, mundos: [] },
   { n: 4, nombre: 'Ciudad de Juguete', truco: 'gemelas', jefazo: null, mundos: [] },
   { n: 5, nombre: 'Isla Tropical', truco: 'gigante', jefazo: null, mundos: [] },

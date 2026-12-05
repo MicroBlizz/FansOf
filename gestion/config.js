@@ -7,7 +7,7 @@
   const sinFuncion = e => /does not exist|PGRST202|404/.test(String(e.message));
   function pinta() {
     $('cf-lista').innerHTML = L.length ? L.map((c, i) => `<article class="cuenta"><div class="cab"><span class="codigo">${esc(c.clave)}</span><span class="estado">${esc(c.juego === '*' ? 'todos los juegos' : c.juego)}</span></div>
-      <textarea id="cf-v-${i}" rows="${Math.min(10, JSON.stringify(c.valor, null, 2).split('\\n').length + 1)}" spellcheck="false" aria-label="Valor de ${esc(c.clave)} (${esc(c.juego)})" style="width:100%;font-family:monospace">${esc(JSON.stringify(c.valor, null, 2))}</textarea>
+      <textarea id="cf-v-${i}" rows="${Math.max(2, Math.min(14, JSON.stringify(c.valor, null, 2).split('\n').length))}" spellcheck="false" aria-label="Valor de ${esc(c.clave)} (${esc(c.juego)})" style="width:100%;font-family:monospace">${esc(JSON.stringify(c.valor, null, 2))}</textarea>
       <div class="accion"><button type="button" class="fuerte" data-i="${i}">Guardar</button><span class="meta" id="cf-m-${i}"></span></div></article>`).join('')
       : '<div class="vacio"><b>No hay configuración en el servidor</b>La crea desarrollo cuando una función necesita valores que se puedan cambiar sin desplegar.</div>';
   }

@@ -1,0 +1,16 @@
+{
+  "name": "Fans of Soccer",
+  "short_name": "Fans of Soccer",
+  "description": "Fans of Soccer: fútbol arcade sin faltas ni árbitro. Los Animales Locos de CrazyBunny contra Microblizz en la azotea de la torre: barridas, mareos y súper tiros.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020",
+  "icons": [
+    { "src": "../../core/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../../core/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "../../core/img/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

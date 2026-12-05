@@ -28,6 +28,8 @@ PP_CV.addEventListener('pointerdown', e => {
   if (PP_PANT.actual === 'memoria' && PP_MEM) { ppMemToque(ppCeldaEn(ppGeom(PP_MEM.T.n), lx, ly)); return; }
   if (!PP_P) return;
   if (PP_PANT.actual === 'sala' && PP_P.T) {
+    if (PP_VISTA.abajo(e.pointerId, lx, ly)) return;   // Satelitín en Pesadilla: el dedo sobre una burbuja enseña qué cambiaría (js/comun/mundos/pesadilla-vista.js)
+    if (PP_ZOOM.abajo(e.pointerId, lx, ly, e.timeStamp)) return;   // 8x8 o más: toca, arrastra o pellizca al soltar (js/comun/zoom/zoom-tablero.js)
     const i = ppCeldaEn(ppGeom(PP_P.T.n), lx, ly);
     if (i >= 0) ppToque(i);
   } else if (PP_PANT.actual === 'mapa') ppMapaAbajo(lx, ly);
@@ -37,14 +39,17 @@ PP_CV.addEventListener('pointerdown', e => {
 const ppTramoT = () => (PP_PANT.actual === 'sala' && PP_P && PP_P.T && PP_P.T.nim && PP_P.T.nim.arrastre ? PP_P.T : null);
 PP_CV.addEventListener('pointermove', e => {
   const [lx, ly] = ppLogico(e), T = ppTramoT();
+  if (PP_VISTA.mueve(e.pointerId, lx, ly) || PP_ZOOM.mueve(e.pointerId, lx, ly)) return;
   if (T) ppDcArrastra(T, ppCeldaEn(ppGeom(T.n), lx, ly)); else if (PP_PANT.actual === 'mapa') ppMapaMueve(lx, ly);
 });
 // si el navegador cancela el gesto (llamada, gesto del sistema), el tramo a medias se descarta sin reventar nada
-window.addEventListener('pointercancel', () => { const T = ppTramoT(); if (T) ppDcCancela(T); });
-window.addEventListener('pointerup', () => {
+window.addEventListener('pointercancel', () => { PP_VISTA.cancela(); PP_ZOOM.cancela(); const T = ppTramoT(); if (T) ppDcCancela(T); });
+window.addEventListener('pointerup', e => {
+  if (PP_VISTA.arriba(e.pointerId) || PP_ZOOM.arriba(e.pointerId, e.timeStamp)) return;
   const T = ppTramoT(); if (T) { ppDcSuelta(T); return; }
   if (PP_PANT.actual === 'mapa' && $pp('#pp-modal').hidden) ppMapaArriba(); else PP_MAPA.toque = null;
 });
+PP_CV.addEventListener('wheel', e => { const [lx, ly] = ppLogico(e); if (PP_ZOOM.rueda(lx, ly, e.deltaY)) e.preventDefault(); }, { passive: false });   // en el ordenador, la rueda acerca
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || PP_PANT.actual === 'titulo' || PP_PANT.actual === 'mapa' || PP_PANT.actual === 'raid') return;   // en el camino no hay pausa (tarea #272)
   if (PP_PANT.pausa) ppQuitaPausa(); else ppPausa();   // Esc abre y cierra la pausa (las demás ventanas se cierran con sus botones)
@@ -55,7 +60,7 @@ function ppFotograma(ahora) {
   requestAnimationFrame(ppFotograma);
   const real = (ahora - PP_ULT) / 1000 || 0.016, dt = Math.min(0.05, real); PP_ULT = ahora;   // la cortinilla va por reloj (`real`, tarea #181)
   const t = ahora / 1000, c = PP_CTX;
-  ppMusicaBucle(); ppAdnMira(); PP_RENDIMIENTO.mira(ahora);   // la fila de pegatinas del duelo (js/modos/duelo/duelo-adornos.js) y los fps de cada nivel, duelo o memoria (js/comun/partida/rendimiento-partida.js)
+  ppMusicaBucle(ppMundoEnPantalla()); ppAdnMira(); PP_RENDIMIENTO.mira(ahora);   // la fila de pegatinas del duelo (js/modos/duelo/duelo-adornos.js) y los fps de cada nivel, duelo o memoria (js/comun/partida/rendimiento-partida.js)
   c.setTransform(PP_V.sc * PP_V.dpr, 0, 0, PP_V.sc * PP_V.dpr, 0, 0);
   c.imageSmoothingEnabled = false;
   PP_MEDIDOR.empieza();   // el medidor por partes del panel DEV (js/comun/dibujo/medidor-partes.js): cada fotograma empieza a contar aquí, pinte la pantalla que pinte
@@ -127,6 +132,8 @@ function ppArranque() {
   imagenes.then(faltan => {
     PP_ESCENARIO.style.visibility = ''; const carga = $pp('#carga'); if (carga) carga.remove();
     if (!faltan.length) NUCLEO.listo();
+    performance.mark('pp-lista');   // el arranque que mide la prueba de rendimiento (js/dev/banco-juego.js): la portada ya se ve…
+    requestAnimationFrame(() => performance.mark('pp-portada'));   // …y su primer fotograma pintado (se pide tras el de ppFotograma, que ya está pedido)
     if (salio) ppVentanaSalioAMedias();   // y se dice por qué falta un corazón (tarea #185)
     else if (faltan.length && typeof SPLASH !== 'undefined') SPLASH.falla('pop/img-liso/' + faltan[0] + '.png');
   });

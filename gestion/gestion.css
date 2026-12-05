@@ -74,8 +74,9 @@ input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-v
 .accion button.plat span { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; font-size: 13px; }
 .accion button.plat b { font-size: 11px; letter-spacing: .04em; }
 .accion button.plat.abierto { background: #2e7d4b; color: #fff; }
-.accion button.plat.cerrado { background: #3a2d4d; color: var(--ink-dim, #b9a9d4); }
+.accion button.plat.cerrado { background: #b3261e; color: #fff; }   /* cerrado en rojo y abierto en verde: nada de lila ni gris (tarea 551) */
 .accion { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border-top: 1px solid var(--linea); padding-top: 10px; }
+.rol-fila .meta { flex: 1 1 auto; }   /* Roles: una fila por rol con su fecha y el botón a la derecha */
 .accion input[type=text] { flex: 1 1 200px; width: auto; }
 details { min-width: 0; }
 summary { cursor: pointer; color: var(--suave); }
@@ -102,6 +103,8 @@ table.tabla th, table.tabla td { text-align: right; padding: 5px 8px; border-bot
 table.tabla th:first-child, table.tabla td:first-child { text-align: left; }
 table.tabla th { color: var(--suave); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
 .tabla-caja { overflow-x: auto; }
+.sql-aplicados td, .sql-aplicados th { white-space: nowrap; vertical-align: top; }   /* SQL: filas de una línea; la tabla se desliza dentro de su caja en el móvil (tarea 551) */
+.sql-aplicados td:nth-child(6) { white-space: normal; min-width: 480px; }
 canvas.rf-esc { display: block; width: 100%; max-width: 360px; height: auto; border-radius: 6px; border: 1px solid var(--linea); image-rendering: pixelated; }
 .vacio b { display: block; color: var(--texto); font-size: 16px; margin-bottom: 4px; }
 /* Paperwork → Calibrado (paperwork/calibrado.js): series 1 y 2 de la paleta validada, en claro y en oscuro */

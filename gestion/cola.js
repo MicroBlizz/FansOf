@@ -35,12 +35,11 @@
   const LIM_DEFECTO = 1250000;   // límite semanal de referencia por defecto, en tokens (la web no puede leer el de Claude); vaciar el campo lo quita
   const limite = () => Math.max(0, Number(leerAjuste(LIM, LIM_DEFECTO)) || 0);
   const token = () => { try { return localStorage.getItem(CLAVE) || ''; } catch (e) { return ''; } };
-  const fmt = s => { s = Math.round(s); if (s < 60) return s + ' s'; const m = Math.floor(s / 60); if (m < 60) return m + ' min' + (s % 60 && m < 20 ? ' ' + (s % 60) + ' s' : ''); return Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; };
-  const hora = ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  // Botones de las variables de runner (cola-variables-mandos.js): rastro de cada cambio y formulario para pasar a GitHub.
+  const mandosVar = COLA_VARIABLES_MANDOS.crear({ token, conMandos, pinta, variables: () => variables, fijaVariables: v => { variables = v; } });
+  pan.oninput = mandosVar.escribe;
+  const { fmt, hora, ktok, tam, fecha } = COLA_FORMATO;   // cola-formato.js
   const eur = usd => (usd / CAMBIO).toFixed(2).replace('.', ',') + ' €';
-  const ktok = t => t >= 1000 ? (t / 1000).toFixed(t >= 10000 ? 0 : 1) + 'k' : String(t);
-  const tam = b => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
-  const fecha = ms => { const d = new Date(ms); return 'las ' + hora(ms) + ' del ' + String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); };
 
   // ----- datos -----
   function pintaAvance() {
@@ -94,7 +93,7 @@
       + (snap.extra ? `<div class="meta">Y ${snap.extra} trabajos más en cola que no se calculan aquí.</div>` : '');
   }
   function vistaB(F, ahora) {
-    return snap.carriles.map(c => {
+    return COLA_SEMAFORO_VISTA.deFoto(snap, F, pausa, ahora, { fmt, hora }) + snap.carriles.map(c => {
       const js = F.filter(f => f.t.carril === c.id), tot = js.reduce((a, f) => a + (f.resta || 0), 0), off = c.encendido === false;
       const bloques = js.length ? js.map(f => `<div class="cl-b${f.t.enCurso && !off ? ' run' : ''}" style="flex:${Math.max(1, f.resta || 1)} 1 ${f.t.enCurso ? 70 : 52}px" title="${esc(f.t.nombre)}">${esc(f.t.nombre)}<small>${f.resta === null ? '—' : fmt(f.resta)}</small></div>`).join('') : '<div class="cl-b"><small>libre</small></div>';
       return `<section class="cl-lane"><div class="cab"><b>${esc(c.etiqueta)}</b><span class="estado ${off ? 'si' : ''}">${off ? (pausa === true && c.id === COLA_CONTROL.CARRIL ? 'en pausa' : 'apagado') + ' · reloj detenido' : 'encendido'}</span><span class="meta">${fmt(tot)} de trabajo</span></div>
@@ -151,18 +150,19 @@
     const clave = t ? '' : `<form class="caja" id="cl-clave"><label>Token de GitHub<input type="password" id="cl-tok" autocomplete="off" placeholder="github_pat_…"></label>
       <div class="meta">Se crea en GitHub › Settings › Developer settings › Fine-grained tokens: solo el repo ${REPO}, permisos <b>Actions</b> y <b>Variables</b> en lectura y escritura (para pausar los runners y reiniciar ejecuciones fallidas) y <b>Administration</b> en solo lectura (para saber si yoshi está encendido). Queda en este navegador y no sale de aquí hacia ningún sitio salvo api.github.com.</div>
       <div class="accion"><button type="submit" class="fuerte">Guardar token</button></div></form>`;
-    let cuerpo = '';
+    let cuerpo = '', F = [];
     if (t && snap) {
-      const F = calcular(ahora);
+      F = calcular(ahora);
       cuerpo = `<div class="cl-bar">` + [['a', 'A · Lista'], ['b', 'B · Carriles'], ['c', 'C · Resumen'], ...COLA_CONTROL.pestanas(snap), ['cfg', 'Configuración']].map(([v, n]) => `<button type="button" data-v="${v}" class="${vista === v ? 'on' : ''}">${n}</button>`).join('')
         + `<span class="cl-refr">${barraAvance()}<button type="button" id="cl-ref">Refrescar</button></span></div>`
         + (snap.aviso ? `<p class="aviso">${esc(snap.aviso)}</p>` : '')
         + (vista === 'cfg' ? '' : COLA_CONTROL.htmlPausa({ pausa, ocupado, esc, fallo: falloControl, sinMandos }))
-        + (vista === 'cfg' ? COLA_CONFIG.html({ variables, variablesFallo, ocupado, sinMandos, limite: limite(), snap, claves, claveNueva, revocando, confirmaBorrar, fecha }) : (vista === 'f' || vista === 'x' ? COLA_CONTROL.htmlLista(vista, snap, { ocupado, fecha, esc, sinMandos }) : '<div class="lista">' + (vista === 'a' ? vistaA(F, ahora) : vista === 'b' ? vistaB(F, ahora) : vistaC(F, ahora)) + '</div>' + pieRecursos())
+        + (vista === 'cfg' ? COLA_CONFIG.html({ pide: mandosVar.pide(), variables, variablesFallo, ocupado, sinMandos, limite: limite(), snap, claves, claveNueva, revocando, confirmaBorrar, fecha }) : (vista === 'f' || vista === 'x' ? COLA_CONTROL.htmlLista(vista, snap, { ocupado, fecha, esc, sinMandos }) : '<div class="lista">' + (vista === 'a' ? vistaA(F, ahora) : vista === 'b' ? vistaB(F, ahora) : vistaC(F, ahora)) + '</div>' + pieRecursos())
         + `<div class="meta">Datos de <b>${fecha(snap.actualizado)}</b> (hace ${fmt(Math.max(0, (ahora - snap.actualizado) / 1000))})${cargando ? ' · leyendo GitHub…' : ''}${snap.pendientes > 0 ? ' · calculando medias (' + snap.pendientes + ' pendientes)' : ''}`
         + `${snap.guardados ? ' · ' + snap.guardados + ' runs terminados guardados' + (snap.historialCompleto ? '' : ' (bajando el historial)') : ''}${snap.compartido ? ' · historial compartido' : ''}</div>`);
     } else if (t) cuerpo = `<div class="vacio"><b>${cargando ? 'Leyendo la cola…' : 'Sin datos todavía'}</b>${cargando ? `<span class="cl-refr">${barraAvance()}</span>` : ''}<div class="cl-bar"><button type="button" id="cl-olvida">Olvidar token</button></div></div>`;
     pan.innerHTML = cab + clave + `<div class="aviso" id="cl-aviso" role="alert"></div>` + cuerpo;
+    COLA_SEMAFORO_PASTILLA.pinta(t ? snap : null, F, pausa, ahora, { fmt, hora }, irB);   // la pastilla de Yoshi de la cabecera
     pintaAvance();
   }
   // Claves para el mod de Claude (vista Configuración, cola-config.js): el mod no tiene sesión de /gestion (caduca a las 8 h), así que usa una clave larga que se crea aquí.
@@ -209,7 +209,9 @@
     else if (b.dataset.copia) { navigator.clipboard.writeText(b.dataset.copia).then(() => { b.textContent = 'Copiado'; }, () => { $('cl-aviso').textContent = 'No pude copiar: selecciónalo y cópialo a mano.'; }); }
     else if (b.id === 'cl-olvida') { try { localStorage.removeItem(CLAVE); } catch (e) { /* nada */ } snap = null; pinta(); }
     else if (b.id === 'cl-pausa') conMandos(() => COLA_CONTROL.fijarPausa(fetch, token(), pausa !== true), 'No pude cambiar la pausa');
-    else if (b.dataset.var) conMandos(async () => { await COLA_CONTROL.fijarVariable(fetch, token(), b.dataset.var, b.dataset.valor); variables = await COLA_CONTROL.leerVariables(fetch, token()); }, 'No pude cambiar la variable');
+    else if (b.dataset.var) mandosVar.cambia(b.dataset.var, b.dataset.valor);
+    else if (b.dataset.pasa) mandosVar.pasa();
+    else if (b.dataset.pasaNo) mandosVar.cancela();
     else if (b.dataset.cancela) conMandos(async () => { await COLA_CONTROL.cancelar(fetch, token(), b.dataset.cancela); ultimo = 0; await cargar(true); }, 'No pude cancelar');
     else if (b.dataset.reinicia) conMandos(async () => { await COLA_CONTROL.reiniciar(fetch, token(), b.dataset.reinicia); ultimo = 0; await cargar(true); }, 'No pude reiniciar');
     else if (b.id === 'cl-reinicia-todas') conMandos(async () => { const r = await COLA_CONTROL.reiniciarTodas(fetch, token(), vista === 'x' ? snap.caducadas : snap.fallidas); ultimo = 0; await cargar(true); return r.mensaje; }, 'No pude reiniciar todas');
@@ -241,6 +243,10 @@
     try { localStorage.setItem(CLAVE, v); } catch (e) { $('cl-aviso').textContent = 'Este navegador no deja guardar el token.'; return; }
     cargar(true);
   };
-  setInterval(() => { if (!pan.hidden && !document.hidden && token()) { if (Date.now() - ultimo >= CADA) cargar(true); else if (snap) pinta(); } }, ENFRIA);
+  const irB = () => { vista = 'b'; GESTION_NAV.ir('global', 'cola'); };
+  document.addEventListener('gestion-abierta', () => cargar(false));   // al entrar se refresca por detrás, para la pastilla
+  if (!$('vista-panel').hidden) cargar(false);   // por si la sesión se abrió antes de cargar este archivo
+  // con la Cola cerrada (solo la pastilla) se refresca cada 15 min en vez de cada 5
+  setInterval(() => { if (!$('vista-panel').hidden && !document.hidden && token()) { if (Date.now() - ultimo >= (pan.hidden ? 3 : 1) * CADA) cargar(true); else if (snap) pinta(); } }, ENFRIA);
   GESTION_NAV.seccion({ id: 'cola', pan: 'pan-cola', etiqueta: 'Cola', orden: 7, cargar: () => cargar(false) });
 })();

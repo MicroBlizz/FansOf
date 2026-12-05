@@ -79,8 +79,7 @@ Object.assign(SFX, {
   ppSalto: () => { ppSilbato(440, 1318, 0.18, 0, 0.12); ppCampana(2093, 0.17, 0.08, 0.3); },
   // premio gordo: tres campanitas brillantes
   ppPremio: () => ppArpegio(8, 3, 0.06, 0.1, 2),
-  // combo: un arpegio que empieza más agudo cuanto más largo es el combo
-  ppCombo: (n = 2) => ppArpegio(Math.min(6, n - 1), 3, 0.045, 0.08),
+  // el combo (ppCombo) suena según el dibujo del letrero: js/comun/combos/combo-sonido.js (tarea 428)
   ppPista: () => { ppCampana(1568, 0, 0.07, 0.25); ppCampana(2093, 0.08, 0.07, 0.3); },
   ppCura: () => ppArpegio(3, 3, 0.06, 0.08),
   ppNodo: () => ppSilbato(784, 1318, 0.08, 0, 0.1),
@@ -126,10 +125,11 @@ function ppMusicaRuta() { ppMusica((PP_P && PP_P.tipo === 'jefe' && PP_PANT.actu
 function ppSintonia(nombre) { if (AC && M.bus && TRACKS[nombre]) musicSet(nombre); }
 // corta una sintonía si sigue sonando (la de la cortinilla, al pulsar su botón o al salir del nivel)
 function ppSintoniaCorta(nombre) { if (AC && M.bus && M.name === nombre) musicSet(null); }
-function ppMusicaBucle() {
+function ppMusicaBucle(mundo = null) {   // `mundo`: el que está en pantalla, para su canción
   if (!AC || !M.bus) return;
   M.tmT = PP_MUS.prisa;
   if (M.trk && M.trk.once) return;
   if (ppCortActiva()) return;   // con la cortinilla puesta solo suena su sintonía, una vez; después, silencio hasta el botón (ADR 100)
-  if (M.name !== PP_MUS.quiere) musicSet(PP_MUS.quiere);
+  const q = ppMusicaDeAqui(PP_MUS.quiere, PP_PANT.actual, mundo);   // en un mundo, su canción (js/comun/musica/musica-mundo.js)
+  if (M.name !== q) musicSet(q);
 }

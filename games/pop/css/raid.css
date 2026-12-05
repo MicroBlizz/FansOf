@@ -43,13 +43,18 @@
   box-shadow: 0 0 0 4px #ff9ccf, 0 7px 0 rgba(196, 58, 132, 0.3); }
 .pp-raid-entra { animation: pp-raid-entra 0.25s; }
 @keyframes pp-raid-entra { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-.pp-raid-chat { position: absolute; left: 14px; bottom: calc(var(--pie) - 26px); width: 390px; display: flex; flex-direction: column; gap: 7px; align-items: flex-start; }
-.pp-raid-chat div { max-width: 100%; padding: 5px 14px 6px; border-radius: 18px 18px 18px 6px; background: var(--pp-crema); font-size: 20px; line-height: 25px;
-  box-shadow: 0 0 0 3px #ffb3d9, 0 5px 0 rgba(196, 58, 132, 0.25); animation: pp-raid-entra 0.2s; transition: opacity 0.6s; }
+/* el chat: a la izquierda, como el chat de un directo (Pepins 04-12: a la izquierda, nunca centrado), dentro de una ventana oscura medio transparente
+   como la de Twitch, con letras blancas finas y los nombres de color (Pepins 04-12, opción A, tarea 542); sin mensajes, la ventana no se ve */
+.pp-raid-chat { position: absolute; left: 14px; bottom: calc(var(--pie) + 22px); max-width: 390px; box-sizing: border-box; padding: 8px 12px; border-radius: 14px;
+  background: rgba(38, 16, 10, 0.55); display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
+.pp-raid-chat:empty { display: none; }
+.pp-raid-chat div { max-width: 100%; color: #fff; font-size: 18px; line-height: 24px; font-weight: 500; animation: pp-raid-entra 0.2s; transition: opacity 0.6s;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+.pp-raid-chat b { font-weight: 700; filter: brightness(1.25); }   /* el color de cada nombre, un poco más claro para que destaque sobre lo oscuro */
 .pp-raid-chat .pp-raid-fuera { opacity: 0; }
 /* en la pelea contra el CEO: una línea pequeña y medio transparente (tarea 525) */
-.pp-raid-chat.pp-raid-mini { width: 300px; opacity: 0.6; }
-.pp-raid-chat.pp-raid-mini div { font-size: 15px; line-height: 19px; padding: 3px 10px 4px; }
+.pp-raid-chat.pp-raid-mini { max-width: 300px; padding: 4px 10px; opacity: 0.6; }
+.pp-raid-chat.pp-raid-mini div { font-size: 15px; line-height: 19px; }
 .pp-raid-adornos { white-space: nowrap; }
 .pp-raid-adornos .pp-ico { margin: -4px 1px 0; }
 .pp-raid-zoom { position: absolute; right: 14px; bottom: calc(var(--pie) + 18px); display: flex; flex-direction: column; gap: 12px; }
@@ -143,7 +148,7 @@
 @keyframes pp-raid-gira { to { transform: rotate(360deg); } }
 @keyframes pp-raid-bota { 50% { transform: translateY(-5px) scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { .pp-lado-raid-luz, .pp-lado.pp-lado-raid .pp-ico, .pp-raid-pedir button { animation: none; } }
-.pp-raid-pedir:not([hidden]) + .pp-raid-chat { bottom: calc(var(--pie) + 62px); }   /* el chat sube para dejarle sitio */
+.pp-raid-pedir:not([hidden]) + .pp-raid-chat { bottom: calc(var(--pie) + 102px); }   /* el chat sube por encima del botón para que no tape su ventana */
 /* la ventana del premio final (js/modos/raid/adaptadores/premio.js): el marco ganado, con su muestra al lado del texto */
 .pp-raid-cobro-marco { display: flex; align-items: center; justify-content: center; gap: 14px; text-align: left; }
 .pp-raid-cobro-marco canvas { flex: none; }

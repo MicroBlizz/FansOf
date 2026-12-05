@@ -4,7 +4,6 @@
 /* ---------- la página, más ancha en el ordenador ---------- */
 body main { max-width: 1060px; }   /* «body» para ganar a la regla de index.html, que viene después */
 section.hero { padding: 84px 0 0; gap: 6px; }
-section.hero h1 .l2 { font-size: 72px; margin: 6px 0 2px; }
 section.hero p.sub { font-size: 16px; max-width: 520px; }
 
 /* ---------- las tarjetas: una rejilla con la captura arriba ---------- */
@@ -107,7 +106,6 @@ section.hero p.sub { font-size: 16px; max-width: 520px; }
 
 /* ---------- en el móvil ---------- */
 @media (max-width: 640px) {
-  section.hero h1 .l2 { font-size: 56px; }
   .rejilla { grid-template-columns: 1fr 1fr; gap: 12px; }
   .game h2 { font-size: 16px; margin: 8px 9px 0; }
   .game .row, .etiq { margin-left: 9px; margin-right: 9px; }

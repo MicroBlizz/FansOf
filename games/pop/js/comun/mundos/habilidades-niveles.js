@@ -31,6 +31,7 @@ function ppHabEntraNivel(T, d) {
 }
 // después de cada toque tuyo: Buen comienzo y las marcas de más (Chivatazo en Niveles, Linterna en Pesadilla)
 function ppHabTrasToque(T) {
+  if (T.habP) PP_PES_APP.trasToque(T);   // Pesadilla de la región 2: Tirita y mejor intento (js/comun/mundos/pesadilla-companeros.js)
   ppHabPrimerToque(T);
   if (T.pista !== null) return;
   if (T.habP) ppHabRemarcaLO(T); else ppHabRemarca(T);
@@ -72,6 +73,7 @@ function ppHabSalvaRacha() {
 const ppHabTickets = T => PP_HAB.ticketsExtra(T.estrellas, ppHabSuma(T.d, 'ticket'));
 // al ganar: la Limpieza (monedas por cada toque que sobra) y, en un nivel con duelo, la Hucha de Duelos. Se suman al premio del nivel
 function ppHabAlGanar(T) {
+  if (T.habP) PP_PES_APP.gana(T);
   const d = T.d, extra = ppHabSuma(d, 'dMonedas') + (T.nim ? 0 : PP_HAB.limpia(T.limite, T.toques, ppHabSuma(d, 'limpia')));
   if (!extra) return;
   SAVE.monedas += extra; T.premio.monedas += extra; ppGuarda();

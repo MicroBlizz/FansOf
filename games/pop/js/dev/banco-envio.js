@@ -1,6 +1,6 @@
 // Fans of Pop · PRUEBA DE RENDIMIENTO, el envío al servidor (tarea 404; adaptador): cuando js/dev/banco-vista.js avisa con hook('pop-banco'), manda la
 // tanda a enviar_rendimiento_tanda por el mismo camino que core usa para el rendimiento normal (CUENTA.rpc, core/js/sistema/rendimiento.js).
-// Solo en alfa y desarrollo (como el resto de lo nuevo de Pop, ppEsPruebas) y solo con «Datos de partida anónimos» encendido (DATOS.activo()).
+// Solo en alfa, desarrollo y la app de Android (ppBancoPuede) y solo con «Datos de partida anónimos» encendido (DATOS.activo()).
 // Las del guion de Chrome (origen 'guion') no se mandan: el guion corta la red y guarda en local (docs/guia/herramientas/pop-banco.md).
 // Sin conexión, la tanda sigue pendiente y se reintenta al volver a abrir el juego; con cualquier otro final, no. Lo que pase (enviada, o por qué no) se cuenta en la ventana de la tanda y, si falla, se apunta en ERRORES. Lo que se monta está en js/dev/banco-envio-datos.js.
 'use strict';
@@ -9,7 +9,7 @@ const PP_BANCO_ENVIO = (() => {
   const plataforma = () => (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 'movil' : 'pc');
   // por qué no se envía (null: se puede). Cada motivo es una frase entera para que lleve su inglés.
   function impide(tanda) {
-    if (!ppEsPruebas()) return tr('no, solo en la alfa');
+    if (!ppBancoPuede()) return tr('no, solo en la alfa');
     if (typeof CUENTA === 'undefined' || !CUENTA.activa) return tr('no, sin cuenta en esta dirección');
     if (typeof DATOS === 'undefined' || !DATOS.activo()) return tr('no, «Datos de partida anónimos» está apagado');
     if (tanda && tanda.aparato && tanda.aparato.origen === 'guion') return tr('no, las del guion se guardan en local');

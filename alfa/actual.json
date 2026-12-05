@@ -1,8 +1,8 @@
 {
- "build": 1756,
- "hash": "218059e",
- "fecha": "2026-12-05T23:14:37Z",
- "mensaje": "Pruebas: tests de Node con 25 min provisionales mientras Yoshi está caído (devolver a 10 al volver)",
+ "build": 1757,
+ "hash": "e2ef13b",
+ "fecha": "2026-12-05T23:49:39Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-gt08yk",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

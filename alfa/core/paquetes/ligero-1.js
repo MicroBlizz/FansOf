@@ -581,15 +581,16 @@ if (typeof module !== 'undefined') module.exports = FLOTANTES_REGLAS;
 // el ratón y, al soltarlos, se pegan al borde más cercano, a la altura (o anchura) donde se soltaron; las etiquetas que no reciben toques (la
 // versión de la alfa y los fps) se mandan a otro borde desde el panel DEV (FLOTANTES.mueve). Tarea #362, ADR 217. Las reglas son puras y están
 // en flotantes-reglas.js (FLOTANTES_REGLAS, también como FLOTANTES.reglas); aquí, el DOM, lo guardado y los toques.
-// DE MOMENTO SOLO EN LA ALFA Y EN LOCAL (NUCLEO.alfa o NUCLEO.desarrollo): fuera, movible() devuelve null y cada botón sigue como siempre, con
-// su hoja y sin arrastre. Se abrirá para todos cuando Pepins lo dé por bueno (ADR 217).
+// DE MOMENTO SOLO EN LA ALFA, EN LOCAL (NUCLEO.alfa o NUCLEO.desarrollo) Y EN LA APP DE ANDROID CON EL PANEL DEV (rol «alfa», ADR 316): fuera,
+// movible() devuelve null y cada botón sigue como siempre, con su hoja y sin arrastre. Se abrirá para todos cuando Pepins lo dé por bueno (ADR 217).
 // Un toque sigue siendo un toque: solo se arrastra pasado UMBRAL px. Los gestos sobre un flotante no son del juego: sus pointerdown, move, up y
 // cancel no suben a la página (los clics, sí, como siempre). La posición se recuerda por id en el navegador (todos los juegos comparten
 // origen). Un juego cambia el sitio de serie de uno con FLOTANTES.deSerie(id, sitio).
 'use strict';
 const FLOTANTES = (() => {
   const R = FLOTANTES_REGLAS;
-  const activo = () => typeof NUCLEO !== 'undefined' && !!(NUCLEO.alfa || NUCLEO.desarrollo);
+  const enAppDePruebas = () => !!NUCLEO.nativa && typeof NUCLEO.panelDev === 'function' && NUCLEO.panelDev();   // la app con una cuenta de probador (ADR 316)
+  const activo = () => typeof NUCLEO !== 'undefined' && !!(NUCLEO.alfa || NUCLEO.desarrollo || enAppDePruebas());
   const CLAVE = 'fansof-flotantes', UMBRAL = 6;
   const todos = new Map();   // id → { el, id, serie, hueco, fuera, junto, alColocar, arrastrando }
   const deSerieJuego = {};   // los sitios de serie que cambia el juego (deSerie)

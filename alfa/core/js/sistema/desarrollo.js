@@ -1,7 +1,8 @@
 // Fans Of · DESARROLLO: un botón «DEV» con utilidades para quien trabaja en el juego. Existe en la alfa y en modo desarrollo (NUCLEO.desarrollo:
-// localhost, o ?dev=1 en la dirección; ?dev=0 lo apaga) y, en la web publicada y la app, solo con el rol «alfa» (ADR 096): ahí sin los flags ni el
-// modo desarrollo, que no actúan fuera de él. Es común: los dos juegos lo tienen igual.
-// Para añadir una utilidad, apúntala en UTILIDADES: { titulo, pinta(caja), soloDesarrollo? } y pinta lo suyo dentro de `caja`.
+// localhost, o ?dev=1 en la dirección; ?dev=0 lo apaga) y, en la web publicada y la app, solo con el rol «alfa» (ADR 096). En la web publicada, sin
+// las de solo desarrollo (soloDesarrollo). En la app (solo la abre un probador) salen como en la alfa salvo las que allí no actúan (noEnApp: flags,
+// modo desarrollo, ver como invitado), ADR 316. Es común: los dos juegos lo tienen igual.
+// Para añadir una utilidad, apúntala en UTILIDADES: { titulo, pinta(caja), soloDesarrollo?, noEnApp? } y pinta lo suyo dentro de `caja`.
 // La de «Probador» (cuentas con rol alfa, ADR 146) solo pinta: lo que hace está en probador.js (PROBADOR).
 // Las de un solo juego van en ese juego: que defina UTILIDADES_JUEGO (una lista igual) y salen aquí, detrás de «Este juego».
 // Las utilidades se agrupan en 5 pestañas de color (tarea 503 del tablero): cada una lleva su `tab` (probar, textos, pantalla, juego o avanzado) y,
@@ -10,8 +11,10 @@
 (() => {
   const PESTANAS = [{ id: 'juego', titulo: 'Este juego', tono: '#86efac' }, { id: 'probar', titulo: 'Probar', tono: '#f5b14c' }, { id: 'textos', titulo: 'Textos', tono: '#5eead4' },
     { id: 'pantalla', titulo: 'Pantalla', tono: '#7dd3fc' }, { id: 'avanzado', titulo: 'Avanzado', tono: '#fca5a5' }];
-  // las utilidades de cada pestaña (en la release se quitan las de solo desarrollo); una pestaña sin utilidades no sale. Sin `tab` válido, va a «Este juego»
-  const reparte = (utilidades, enRelease) => PESTANAS.map(p => Object.assign({}, p, { utilidades: utilidades.filter(u => !(enRelease && u.soloDesarrollo) && (PESTANAS.some(q => q.id === u.tab) ? u.tab : 'juego') === p.id) })).filter(p => p.utilidades.length);
+  // las utilidades de cada pestaña (en la release se quitan las de solo desarrollo; en la app, las que allí no actúan); una pestaña sin utilidades no
+  // sale. Sin `tab` válido, va a «Este juego»
+  const sale = (u, enRelease, enApp) => !(enRelease && u.soloDesarrollo) && !(enApp && u.noEnApp);
+  const reparte = (utilidades, enRelease, enApp = false) => PESTANAS.map(p => Object.assign({}, p, { utilidades: utilidades.filter(u => sale(u, enRelease, enApp) && (PESTANAS.some(q => q.id === u.tab) ? u.tab : 'juego') === p.id) })).filter(p => p.utilidades.length);
   if (typeof document === 'undefined') { if (typeof module !== 'undefined') module.exports = { PESTANAS, reparte }; return; }
   let pintaFlags = () => {}, pintaProbador = () => {};
   const CLAVE_DEPURA = 'fansof-idioma-depura';
@@ -117,7 +120,7 @@
         }),
         boton(tr('Recargar'), () => location.reload())));
     } },
-    { titulo: 'Flags de desarrollo', tab: 'avanzado', soloDesarrollo: true, pinta(c) {
+    { titulo: 'Flags de desarrollo', tab: 'avanzado', soloDesarrollo: true, noEnApp: true, pinta(c) {
       pintaFlags = () => {
         c.textContent = '';
         const nombres = Object.keys(NUCLEO.flagsDev);
@@ -136,14 +139,14 @@
       const pintaB = () => { b.textContent = fpsVisibles() ? tr('Ocultar los fps') : tr('Mostrar los fps'); };
       pintaB(); c.append(el('div', { className: 'fila' }, b));
     } },
-    { titulo: 'Botones flotantes', tab: 'pantalla', soloDesarrollo: true, pinta(c) {   // solo en la alfa y en local, como FLOTANTES (ADR 217)
+    { titulo: 'Botones flotantes', tab: 'pantalla', soloDesarrollo: true, pinta(c) {   // donde FLOTANTES: la alfa, local y la app de un probador (ADR 217 y 316)
       c.append(el('p', { textContent: tr('DEV, comentarios y PROTOTIPO se arrastran a cualquier borde. La versión de la alfa y los fps no reciben toques: se mueven desde aquí. Todo se recuerda en este navegador.') }));
       const BORDES = [['izq', 'izquierda'], ['der', 'derecha'], ['arriba', 'arriba'], ['abajo', 'abajo']];
       for (const [id, nombre] of [['alfa', tr('Versión')], ['fps', 'fps']]) c.append(el('div', { className: 'fila' }, ...BORDES.map(([b, t]) => boton(nombre + ': ' + t, () => avisa(FLOTANTES.mueve(id, b), nombre + ' a ' + t)))));
       c.append(el('div', { className: 'fila' }, boton(tr('Devolverlos a su sitio de serie'), () => avisa(FLOTANTES.reinicia(), tr('Todos a su sitio de serie')))));
       function avisa(r, txt) { aviso(txt + (r.guardado ? '' : tr(' (sin guardar: vale hasta recargar)'))); }   // sin almacenamiento, vale hasta recargar
     } },
-    { titulo: 'Ver como invitado', tab: 'probar', soloDesarrollo: true, pinta(c) {   // ADR 227: la alfa no deja entrar a un invitado de verdad
+    { titulo: 'Ver como invitado', tab: 'probar', soloDesarrollo: true, noEnApp: true, pinta(c) {   // ADR 227: la alfa no deja entrar a un invitado de verdad
       if (typeof CUENTA === 'undefined' || !CUENTA.activa || !CUENTA.invitadoPrueba) { c.append(el('p', { textContent: tr('Aquí no hay cuenta.') })); return; }
       const p = CUENTA.invitadoPrueba, on = p.activo();
       c.append(el('p', { textContent: tr('Los juegos te tratan como invitado (comprar pide cuenta, Opciones enseña lo de invitado) sin cerrar tu sesión. Guardar o entrar con email o Google no envía nada. Se apaga al cerrar la pestaña.') }));
@@ -156,7 +159,7 @@
       const pintaB = () => { b.textContent = AHORRO.activo() ? tr('Apagar el ahorro') : tr('Encender el ahorro'); };
       pintaB(); c.append(el('div', { className: 'fila' }, b));
     } },
-    { titulo: 'Modo desarrollo', tab: 'avanzado', soloDesarrollo: true, pinta(c) {
+    { titulo: 'Modo desarrollo', tab: 'avanzado', soloDesarrollo: true, noEnApp: true, pinta(c) {
       c.append(el('p', { textContent: tr('Se activa solo en localhost, o con ?dev=1 en la dirección (se recuerda en este navegador).') }));
       c.append(el('div', { className: 'fila' }, boton(tr('Apagarlo en este navegador'), () => { try { localStorage.setItem('fansof-dev', '0'); } catch (e) { /* sin guardar */ } location.reload(); })));
     } },
@@ -191,10 +194,11 @@
   const cierra = () => { panel.hidden = true; };
   const nombre = typeof AJUSTES !== 'undefined' && AJUSTES.nombre ? ' · ' + AJUSTES.nombre : '';
   caja.append(el('h2', {}, tr('Desarrollo') + nombre, boton(tr('CERRAR'), cierra)), el('div', { id: 'dev-aviso' }));
-  // con el rol «alfa» en la release (sin modo desarrollo ni alfa) se quitan las que solo actúan en el modo desarrollo
-  const enRelease = !NUCLEO.desarrollo && !NUCLEO.alfa;
+  // con el rol «alfa» en la web publicada (sin modo desarrollo ni alfa) se quitan las que solo actúan en el modo desarrollo; en la app (que solo
+  // abre el panel a un probador) salen como en la alfa, menos las que allí no actúan (ADR 316)
+  const enApp = !!NUCLEO.nativa, enRelease = !NUCLEO.desarrollo && !NUCLEO.alfa && !enApp;
   const CLAVE_PESTANA = 'fansof-dev-pestana';
-  const grupos = reparte(UTILIDADES, enRelease), tabs = el('div', { className: 'pestanas' }), cuerpos = {};
+  const grupos = reparte(UTILIDADES, enRelease, enApp), tabs = el('div', { className: 'pestanas' }), cuerpos = {};
   const recuerda = () => { try { return localStorage.getItem(CLAVE_PESTANA); } catch (e) { return null; } };
   const ver = id => {
     for (const g of grupos) { cuerpos[g.id].hidden = g.id !== id; tabs.querySelector('[data-tab="' + g.id + '"]').classList.toggle('activa', g.id === id); }
@@ -218,7 +222,7 @@
   const abre = el('button', { id: 'dev-boton', textContent: 'DEV', title: 'Utilidades de desarrollo', onclick: () => { panel.hidden = !panel.hidden; if (!panel.hidden) { pintaFlags(); pintaProbador(); } } });
   abre.setAttribute('translate', 'no');
   document.head.append(estilo); document.body.append(abre, panel);
-  FLOTANTES.movible(abre, { id: 'dev', borde: 'abajo', a: 0 });   // en la alfa y en local se arrastra a cualquier borde; de serie, abajo a la izquierda como siempre (ADR 217)
+  FLOTANTES.movible(abre, { id: 'dev', borde: 'abajo', a: 0 });   // en la alfa, en local y en la app de un probador se arrastra a cualquier borde; de serie, abajo a la izquierda como siempre (ADR 217)
   pintaProbador();   // ya con su título puesto: sin cuenta de probador, el bloque no se ve
   if (new URLSearchParams(location.search).get('devabrir')) panel.hidden = false;
 })();

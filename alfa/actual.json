@@ -1,8 +1,8 @@
 {
- "build": 1754,
- "hash": "ed37748",
- "fecha": "2026-12-05T19:32:57Z",
- "mensaje": "Tarea 632: arreglos de la revisión (la tienda no se regenera, pegatinas sin tapar al rival)",
+ "build": 1755,
+ "hash": "11cd933",
+ "fecha": "2026-12-05T19:45:58Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-4dlxyd",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

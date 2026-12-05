@@ -4993,7 +4993,7 @@ if (typeof module !== 'undefined') module.exports = PP_CARRERA_NARRA;
 // Fans of Pop · CARRERA DE GLOBOS (aplicación; tarea 125, ADR 309): guarda la carrera en SAVE.carrera, la avanza al ganar un nivel, empieza
 // la siguiente al recoger y cobra el premio con el tope del día. Aquí entran el reloj (el día), el azar y SAVE; las reglas son de
 // carrera-reglas.js y los empleados del CEO, de carrera-rivales.js. Sin servidor: los rivales son siempre empleados del CEO (la 586 trae gente).
-// Solo en desarrollo (NUCLEO.desarrollo: localhost o ?dev=1, también en la alfa), desde el nivel NIVEL ganado.
+// Abierta para todos (web, alfa y app) tras el flag «carrera», que la cierra de golpe (ADR 315), desde el nivel NIVEL ganado.
 // SAVE.carrera: { estado, rivales, tope, fin: { puesto, premio } al acabar, ultimos: lo que pasó en la última vuelta, visto }.
 'use strict';
 const PP_CARRERA_JUEGO = (() => {
@@ -5001,7 +5001,7 @@ const PP_CARRERA_JUEGO = (() => {
   const NIVEL = 12;   // se abre al ganar el nivel 12 (la Feria del finde se abre en el 11)
   const pad = n => String(n).padStart(2, '0');
   const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-  const activa = () => typeof NUCLEO !== 'undefined' && !!NUCLEO.desarrollo;
+  const activa = () => typeof NUCLEO !== 'undefined' && NUCLEO.flag('carrera', 'Pop: carrera de globos contra empleados del CEO (tareas 125 y 642)', true);   // abierta para todos desde el 05-12-2026
   const abierta = () => activa() && !!PP_P && PP_P.nivel >= NIVEL;
 
   // una carrera nueva con 9 empleados del CEO al azar

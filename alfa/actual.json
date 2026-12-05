@@ -1,8 +1,8 @@
 {
- "build": 1723,
- "hash": "81bd967",
- "fecha": "2026-12-04T22:50:01Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-pz5sm6",
+ "build": 1724,
+ "hash": "a4a0ab3",
+ "fecha": "2026-12-05T00:31:05Z",
+ "mensaje": "gestion: botón en Ajustes > Semaforín para volver a mostrarlo tras esconderlo con la X (tarea 590)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

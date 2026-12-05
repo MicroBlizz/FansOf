@@ -3,7 +3,7 @@
 // parpadea (duerme si Yoshi está apagado) y reacciona distinto según dónde le tocas (cola-mascota-reacciones.js). Suelta frases (cola-mascota-frases.js):
 // al cambiar de color, al tocarlo, cada rato, al entrar en otra pestaña (su consejo) y al abrir una tarea del Tablero (lo que ve en ella).
 // Cada 5 min mira el tablero y avisa de tareas nuevas o que cambian de columna; las que llegan a Hecho, con confeti (cola-mascota-confeti.js).
-// Secretos: las luces verde, ámbar y rojo en orden (discoteca) y el dedo apretado (voltereta). La X lo esconde hasta el día siguiente. Lo pinta la pastilla (cola-semaforo-pastilla.js) en cada refresco de la Cola; el dibujo es cola-mascota-dibujo.js.
+// Secretos: las luces verde, ámbar y rojo en orden (discoteca) y el dedo apretado (voltereta). La X lo esconde hasta el día siguiente; Ajustes > Semaforín lo vuelve a sacar (mascota-ajustes.js). Lo pinta la pastilla (cola-semaforo-pastilla.js) en cada refresco de la Cola; el dibujo es cola-mascota-dibujo.js.
 // Usa de index.html rpc() y leerToken() para saber quién mira y sus tareas paradas del tablero.
 'use strict';
 const COLA_MASCOTA = (() => {
@@ -185,7 +185,9 @@ const COLA_MASCOTA = (() => {
   }
 
   /** Pone el semáforo con el estado `s` de COLA_SEMAFORO (null o sin color: se quita). `v`: { t, fin, suele } para rellenar las frases. */
+  let ultimo = null;   // lo último que mandó la pastilla, para volver a pintarlo al sacarlo desde Ajustes
   function pinta(s, v) {
+    ultimo = { s, v };
     const c = monta();
     const d = COLA_MASCOTA_FRASES.decide({ s, escondida: escondidaAqui || escondidaHoy(), enSesion: !document.getElementById('vista-panel').hidden, antes: dibujado });
     c.hidden = !d.ver; if (!d.ver) { dibujado = null; return; }
@@ -200,5 +202,14 @@ const COLA_MASCOTA = (() => {
     arranca();
   }
 
-  return { pinta };
+  /** Escondido con la X (hasta mañana o, sin localStorage, hasta recargar). */
+  const escondida = () => escondidaAqui || escondidaHoy();
+  /** Lo vuelve a sacar ya (botón de Ajustes > Semaforín): olvida la X y, si la pastilla ya lo pintó alguna vez, lo pinta al momento. */
+  function muestra() {
+    escondidaAqui = false;
+    try { localStorage.removeItem(OCULTA); } catch (e) { console.warn('Semáforo con ojos: este navegador no deja guardar.', e); }
+    if (ultimo) pinta(ultimo.s, ultimo.v);
+  }
+
+  return { pinta, escondida, muestra };
 })();

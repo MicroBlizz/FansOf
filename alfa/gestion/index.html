@@ -116,6 +116,10 @@
       <div class="aviso" id="cf-aviso" role="alert"></div>
       <div class="lista" id="cf-lista"></div>
     </div>
+    <div id="pan-semaforin" hidden>
+      <details class="caja ayuda"><summary>Qué es esto: Semaforín</summary> El semáforo con ojos que avisa de cómo está Yoshi. Su X roja lo esconde hasta el día siguiente; desde aquí lo vuelves a sacar cuando quieras.</details>
+      <div class="caja"><p id="sm-estado"></p><button type="button" class="fuerte" id="sm-mostrar" hidden>Volver a mostrar a Semaforín</button></div>
+    </div>
     <div id="pan-codigos" hidden>
       <details class="caja ayuda"><summary>Qué es esto: Códigos regalo de Rouflage</summary> Los códigos que dais en redes sociales. Cada jugador puede canjear cada código <b>una vez</b> (en el juego: OPCIONES › CÓDIGO REGALO) y hace falta cuenta. El premio puede llevar Gotas, Acciones y piezas (ropa del armario o paquetes de pegatinas). <b>Tope</b>: cuántas personas pueden usarlo en total (vacío = sin tope). <b>Desactivar</b> lo deja como si no existiera; se puede volver a activar. Para cambiar un código, pulsa <b>Editar</b>: se cambia el premio, el tope o la fecha, y quien ya lo canjeó se queda con lo que le tocó.</details>
       <form class="caja cod-form" id="cd-form">
@@ -304,6 +308,7 @@ volverDeGoogle().then(hecho => { if (!hecho) entrarSola(); });
 <script src="cola-mascota-dibujo.js"></script>
 <script src="cola-mascota-confeti.js"></script>
 <script src="cola-mascota.js"></script>
+<script src="mascota-ajustes.js"></script>
 <script src="cola-semaforo-pastilla.js"></script>
 <script src="cola-datos.js"></script>
 <script src="cola-almacen.js"></script>

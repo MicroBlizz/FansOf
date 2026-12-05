@@ -4,19 +4,21 @@
 // los datos de cada región van en su archivo (js/comun/mundos/regiones/r02-jefes.js). Un jefe es un rival más: ppSlimeDe lo encuentra aquí
 // (js/comun/coleccion/coleccion-juego.js), su dibujo es img-liso/sl-<id>.png y baja con los dibujos de su mundo (js/comun/partida/carga-dibujos.js).
 // Cada jefe: { id, nombre, mundo (el nombre de su fondo sin «fondo-»), color y color2 (el dibujo de repuesto), frase y titulo (su panel del VS) }.
+// `activa` (opcional): se pregunta en cada consulta y, si dice que no, la tanda no existe (null), como un flag (región 1, tarea 624).
 'use strict';
 const PP_JEFES = (() => {
-  const porId = new Map(), porMundo = new Map();
-  function registra(lista) {
+  const porId = new Map(), porMundo = new Map(), activaDe = new Map();
+  function registra(lista, activa = () => true) {
     for (const j of lista) {
       if (porId.has(j.id) || porMundo.has(j.mundo)) throw new Error('PP_JEFES: el jefe «' + j.id + '» o su mundo «' + j.mundo + '» ya están');
       const d = Object.freeze({ ...j, rival: true, pinta: '', pasiva: '', texto: '', fx: Object.freeze({}) });
-      porId.set(j.id, d); porMundo.set(j.mundo, d);
+      porId.set(j.id, d); porMundo.set(j.mundo, d); activaDe.set(d, activa);
     }
   }
-  const de = id => porId.get(id) || null;
+  const siActivo = d => (d && activaDe.get(d)() ? d : null);
+  const de = id => siActivo(porId.get(id));
   // el jefe de un mundo por su fondo ('fondo-prado' → el de StarBot), o null si ese mundo no tiene jefe propio
-  const delFondo = fondo => porMundo.get(String(fondo).replace('fondo-', '')) || null;
+  const delFondo = fondo => siActivo(porMundo.get(String(fondo).replace('fondo-', '')));
   return Object.freeze({ registra, de, delFondo });
 })();
 if (typeof module !== 'undefined') module.exports = PP_JEFES;
@@ -404,9 +406,11 @@ if (typeof NUCLEO !== 'undefined' && (NUCLEO.alfa || NUCLEO.desarrollo)) PP_JEFE
 // El Espacio (mundo 10) sigue con el CEO espacial (el jefazo de la región, js/comun/mundos/regiones/regiones.js). `mania`: del mundo 4 al 9,
 // una manía suave cada uno (Pepins, 05-12-2026: los 3 primeros sin manía, para quien empieza; sin «rebrote» ni «al revés»), como en
 // js/comun/nim/duelo-manias-nivel.js. `lola`: la frase con la que Lola presenta al guardián del piso en la Torre del CEO, detrás de su
-// capítulo (js/comun/mundos/historia-juego.js; Pepins, 05-12-2026). De momento solo en la alfa y el desarrollo, como los de la región 2.
+// capítulo (js/comun/mundos/historia-juego.js; Pepins, 05-12-2026). Salen en desarrollo y donde esté abierto el flag 'jefes-region1' (alfa y
+// app Android, tarea 624, SQL 251); en el resto, el CEO de siempre. El flag se pregunta en cada consulta (PP_JEFES), no al cargar.
 'use strict';
-if (typeof NUCLEO !== 'undefined' && (NUCLEO.alfa || NUCLEO.desarrollo)) PP_JEFES.registra([
+const ppJefesRegion1Activos = () => typeof NUCLEO !== 'undefined' && !!(NUCLEO.desarrollo || NUCLEO.flag('jefes-region1', 'Pop: los 9 jefes disfrazados de los mundos 1 a 9 (tareas 561 y 624)', false));
+PP_JEFES.registra([
   { id: 'descargacaracol', mundo: 'jardin', nombre: 'Descarga99', color: '#b8d98a', color2: '#6f9a4a', frase: 'Cargando... al 99 % desde ayer.', titulo: 'Caracol del 99 %', lola: 'Este piso lo guarda Descarga99. Lleva cargando desde ayer.' },
   { id: 'cajabotintarta', mundo: 'pasteleria', nombre: 'CajaBotín', color: '#f7a8c4', color2: '#c25a7e', frase: 'Abre la tarta por 2,99.', titulo: 'Tarta sorpresa', lola: 'Ojo con CajaBotín: es una tarta, pero sorpresa de pago.' },
   { id: 'payplusheladero', mundo: 'heladeria', nombre: 'PayPlus', color: '#ffe066', color2: '#e0a800', frase: 'Cada bola, 0,99.', titulo: 'Heladero Plus', lola: 'PayPlus vende helados. Cada bola, 0,99.' },
@@ -416,7 +420,7 @@ if (typeof NUCLEO !== 'undefined' && (NUCLEO.alfa || NUCLEO.desarrollo)) PP_JEFE
   { id: 'parchehada', mundo: 'bosque', mania: 'candado', nombre: 'Parche Día 1', color: '#b8c8d8', color2: '#8a5a3a', frase: 'Mi magia sale en la versión 2.0.', titulo: 'Hada beta', lola: 'Parche Día 1 es un hada a medio hacer. Su magia llega en un parche.' },
   { id: 'licenciapulpo', mundo: 'mar', mania: 'dosfilas', nombre: 'LicenciaBot', color: '#f7a8c4', color2: '#c25a7e', frase: 'Ocho brazos, ocho licencias.', titulo: 'Pulpo legal', lola: 'LicenciaBot tiene ocho brazos y ocho contratos.' },
   { id: 'soportesamurai', mundo: 'sakura', mania: 'duras', nombre: 'SoporteBot', color: '#9fd0f0', color2: '#4a8ab8', frase: 'Tu flor está en la cola.', titulo: 'Samurái de soporte', lola: 'SoporteBot guarda la puerta. Coge número y espera.' },
-]);
+], ppJefesRegion1Activos);
 
 ;
 // Fans of Pop · LAS ELECCIONES PRECALCULADAS de la región 2 (tarea 152, rendimiento). ppNivel (js/comun/mundos/niveles.js) elige entre varios intentos

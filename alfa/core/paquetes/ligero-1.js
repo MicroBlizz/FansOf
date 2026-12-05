@@ -148,7 +148,8 @@ if (typeof module !== 'undefined') module.exports = TOQUE_FANTASMA;
   }
 
   async function leerFlags() {
-    if (!/^https?:$/.test(location.protocol) || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) return;
+    // en el ordenador de pruebas no se leen; la app de Android también se llama «localhost» por dentro (Capacitor) y SÍ los lee (ADR 311)
+    if (!/^https?:$/.test(location.protocol) || (!NUCLEO.nativa && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname))) return;
     try {
       const r = await fetch('https://awivkedbmumwnkqlfixm.supabase.co/rest/v1/flags?select=nombre,juego,plataforma,valor,porcentaje,mensaje,mensaje_en,dato', { cache: 'no-store', headers: { apikey: 'sb_publishable_iQ9OrvJmMx87u_uUMQ_uNw_UdBz78gn' } });
       if (!r.ok) { reintentar(); return; }

@@ -1,8 +1,8 @@
 {
- "build": 1749,
- "hash": "6ce9255",
- "fecha": "2026-12-05T12:57:51Z",
- "mensaje": "Pop: Lola presenta al guardián de cada piso de la Torre en los mundos 1 a 9 (tarea 561)",
+ "build": 1750,
+ "hash": "c7c96f7",
+ "fecha": "2026-12-05T14:17:26Z",
+ "mensaje": "ADR 311 aceptada por Pepins (tarea 624)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

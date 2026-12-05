@@ -1,8 +1,8 @@
 {
- "build": 1744,
- "hash": "ec90d73",
- "fecha": "2026-12-05T10:44:45Z",
- "mensaje": "Pop: prueba de la región 3 en píxeles de verdad, la Cueva de Cristales en el camino (tarea 584)",
+ "build": 1745,
+ "hash": "6686056",
+ "fecha": "2026-12-05T11:18:25Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-yr958x",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

@@ -2253,6 +2253,10 @@ const PP_PERFIL_CAT = Object.freeze({
     // las 6 de gestos de duelo (Pepins, 19-11-2026; en el servidor desde el SQL 165)
     { id: 'guay', img: 'pg-guay' }, { id: 'burla', img: 'pg-burla' }, { id: 'llanto', img: 'pg-llanto' },
     { id: 'risa', img: 'pg-risa' }, { id: 'susto', img: 'pg-susto' }, { id: 'campeona', img: 'pg-campeona' },
+    // la de la burbuja sorpresa de la raid (tarea 626): `premio` = no se vende; es tuya cuando el servidor apunta su reclamo al ganarla (servidor/253).
+    // `alfa`: ninguna raid de la release tiene sorpresas aún, así que en la lista del perfil solo sale en la alfa y en desarrollo, o si ya la tienes (perfil.js visible)
+    // Hasta que Yoshi la pinte, `repuesto`: una burbuja arcoíris con brillitos dibujada por código (ppPfPegatina, js/comun/coleccion/pintar-perfil.js)
+    { id: 'arcoiris-raid', nombre: 'Arcoíris de la raid', premio: true, repuesto: 'arcoiris', alfa: true },
   ],
   efecto: [
     { id: 'normal', nombre: 'Normal', serie: true },
@@ -2312,7 +2316,7 @@ const PP_PERFIL = Object.freeze((() => {
     if (!busca(cat, tipo, id)) return error('no_existe');
     if (gratis(cat, tipo, id, yo)) return error('gratis');
     if (busca(cat, tipo, id).logro) return error('de_logro');   // no se vende: se gana con su logro
-    if (busca(cat, tipo, id).pref) return error('de_premio');   // tampoco: se gana jugando (el marco de la raid)
+    if (busca(cat, tipo, id).pref || busca(cat, tipo, id).premio) return error('de_premio');   // tampoco: se gana jugando (el marco y la pegatina de la raid)
     if (loTiene(cat, tipo, id, yo)) return error('ya_lo_tienes');
     if ((yo.perlas || 0) < precios[tipo]) return error('faltan_perlas');
     return ok({ perlas: precios[tipo], articulo: articulo(tipo, id) });
@@ -2362,7 +2366,9 @@ const PP_PERFIL = Object.freeze((() => {
     const e = Array.isArray(lista) ? lista.find(x => x && x.orden === orden) : null;
     return limpia(e && e.perfil, cat, null);
   }
-  return { TIPOS, PEGATINAS, busca, articulo, reclamo, gratis, loTiene, precio, comprar, inicial, poner, limpia, publico, deRival, deSala };
+  // ¿sale en la lista del perfil? Los del álbum (`coleccion`) solo si los tienes; los `alfa` (aún sin salir en la release), en la alfa y en desarrollo o si ya los tienes
+  const visible = (d, tengo, alfa) => (!d.coleccion || tengo) && (!d.alfa || !!alfa || tengo);
+  return { TIPOS, PEGATINAS, visible, busca, articulo, reclamo, gratis, loTiene, precio, comprar, inicial, poner, limpia, publico, deRival, deSala };
 })());
 
 ;

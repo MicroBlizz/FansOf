@@ -569,7 +569,9 @@ IDIOMA.add({
   "+{n}": "+{n}",
   "RECOGER": "COLLECT",
   "Tienes los corazones llenos": "Your hearts are full",
-  "Te quedan {n} en el buzón: recógelos cuando gastes corazones.": "You have {n} left in the mailbox: collect them when you spend hearts."
+  "Te quedan {n} en el buzón: recógelos cuando gastes corazones.": "You have {n} left in the mailbox: collect them when you spend hearts.",
+  "Arcoíris de la raid": "Raid Rainbow",
+  "Sale en las burbujas sorpresa de la raid. ¡Muy pocas veces!": "It comes out of the raid surprise bubbles. Very rarely!",
 });
 
 ;
@@ -714,6 +716,11 @@ IDIOMA.add({
   "IR": "GO",
   "VER": "VIEW",
   "¡Listo! {n} ya está en tu equipo.": "Done! {n} is on your team now.",
+  "Caben 100 toques y se llenan en una hora. ¡Juega sin prisa!": "100 taps fit now and they refill in an hour. No rush!",
+  "El caramelo es duro: necesita 3 pops.": "Caramel is tough: it needs 3 pops.",
+  "¡Pinchos! Con el dedo cuestan 2 toques. Con una ayuda, nada.": "Spikes! With your finger they cost 2 taps. With a power-up, nothing.",
+  "El cristal no se rompe con ayudas. Solo con tu dedo.": "Glass won't break with power-ups. Only with your finger.",
+  "¡Una burbuja sorpresa! Siempre trae un regalito.": "A surprise bubble! It always brings a little gift.",
 });
 
 ;
@@ -795,6 +802,11 @@ IDIOMA.add({
   "El pase": "The pass",
   "La hucha": "Piggy bank",
   "Las perlas": "Pearls",
+  "Los 100 toques de la raid": "The 100 raid taps",
+  "Burbuja de caramelo": "Caramel bubble",
+  "Burbuja de pinchos": "Spiky bubble",
+  "Burbuja de cristal": "Glass bubble",
+  "Burbuja sorpresa": "Surprise bubble",
 });
 
 ;
@@ -1996,6 +2008,17 @@ IDIOMA.add({
   "¡No es justo! ¡Me voy a quejar a recursos humanos!": "Not fair! I'm going to complain to HR!",
   "¡Snif! ¡Mis burbujitas!": "Sniff! My little bubbles!",
   "¡Llamad a mi mamá! ¡Y a mi abogado!": "Call my mom! And my lawyer!",
+  "{n} monedas": "{n} coins",
+  "1 bomba": "1 bomb",
+  "{n} bombas": "{n} bombs",
+  "1 martillo": "1 hammer",
+  "{n} martillos": "{n} hammers",
+  "1 superbomba": "1 super bomb",
+  "{n} superbombas": "{n} super bombs",
+  "1 perla": "1 pearl",
+  "Pegatina «Arcoíris de la raid»": "\"Raid Rainbow\" sticker",
+  "¡Te ha tocado!": "You got it!",
+  "¡Rebota!": "It bounces!",
 });
 
 ;

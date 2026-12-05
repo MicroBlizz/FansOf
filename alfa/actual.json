@@ -1,8 +1,8 @@
 {
- "build": 1752,
- "hash": "bf35e1d",
- "fecha": "2026-12-05T16:43:56Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-wm9tpb",
+ "build": 1753,
+ "hash": "64772b8",
+ "fecha": "2026-12-05T17:06:52Z",
+ "mensaje": "Índice de ADR al día tras traer main (tarea 626)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

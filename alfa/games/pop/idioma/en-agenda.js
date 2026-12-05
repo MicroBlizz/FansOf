@@ -76,4 +76,9 @@ IDIOMA.add({
   "El pase": "The pass",
   "La hucha": "Piggy bank",
   "Las perlas": "Pearls",
+  "Los 100 toques de la raid": "The 100 raid taps",
+  "Burbuja de caramelo": "Caramel bubble",
+  "Burbuja de pinchos": "Spiky bubble",
+  "Burbuja de cristal": "Glass bubble",
+  "Burbuja sorpresa": "Surprise bubble",
 });

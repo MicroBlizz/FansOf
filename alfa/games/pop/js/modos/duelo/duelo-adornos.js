@@ -47,7 +47,7 @@ function ppAdnRecibe(m) {
   if (!r.ok) return;
   PP_ADN.ultimoRival = PP_ADN.reloj; ppAdnVuela(r.id, 1); ppBoing(0.4);
 }
-function ppAdnVuela(id, lado) { const d = PP_MI.dato('pegatina', id); if (d) PP_ADN.vuelan.push({ img: d.img, lado, t: 0 }); }
+function ppAdnVuela(id, lado) { const d = PP_MI.dato('pegatina', id); if (d) PP_ADN.vuelan.push({ d, lado, t: 0 }); }
 /* ---------- el efecto de pop ---------- */
 // `quien` revienta la burbuja `i`: 'yo', 'rival' (persona) o 'ceo'. Con el efecto normal no se añade nada (las gotitas de siempre)
 function ppAdnPop(T, i, quien) {
@@ -75,7 +75,7 @@ function ppAdnPintaVuelo(c, v) {
   c.save(); c.globalAlpha = 1 - fuera;
   c.translate(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * 70);
   c.rotate(v.lado * 0.2 * (1 - k) + Math.sin(v.t * 9) * 0.06 * (1 - fuera));
-  ppDibujaEn(c, v.img, 0, 0, 56 + 104 * k + 20 * fuera, true);
+  ppPfPegatina(c, v.d, 0, 0, 56 + 104 * k + 20 * fuera);   // con el dibujo de repuesto si aún no tiene el de Yoshi (js/comun/coleccion/pintar-perfil.js)
   c.restore();
 }
 function ppAdnPinta(c) {

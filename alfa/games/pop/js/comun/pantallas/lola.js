@@ -72,6 +72,12 @@ const PP_TUTO = {
   raidCerca: [{ t: 'Haz pop aquí. Tus toques vuelven solos.' }],                 // al acercarte
   raidSinToques: [{ t: '¡Sin toques! Espera o pide ayuda a tus amigos.' }],      // al quedarte sin toques (js/modos/raid/adaptadores/sucesos.js)
   raidJefe: [{ t: '¡Baja el jefe CEO! Tócale para pegarle.' }],                  // cuando el CEO baja a pelear
+  // las reglas 2 de la raid (tarea 626): cada cosa nueva la primera vez (js/modos/raid/aplicacion/consejos.js y adaptadores/sorpresa-vista.js)
+  raidDeposito: [{ t: 'Caben 100 toques y se llenan en una hora. ¡Juega sin prisa!' }],
+  raidCaramelo: [{ t: 'El caramelo es duro: necesita 3 pops.' }],
+  raidPinchos: [{ t: '¡Pinchos! Con el dedo cuestan 2 toques. Con una ayuda, nada.' }],
+  raidCristal: [{ t: 'El cristal no se rompe con ayudas. Solo con tu dedo.' }],
+  raidSorpresa: [{ t: '¡Una burbuja sorpresa! Siempre trae un regalito.' }],     // al cerrar la ventana de su premio
   // la carrera de globos (tarea 125; Pepins: «Lola lo explica todo»), al abrir su ventana la primera vez (js/comun/carrera/carrera-vista.js); lo demás lo narra dentro (carrera-narra.js)
   carrera: [{ t: '¡Carrera de globos! Gana niveles: los 5 primeros ganan premio.', encima: true }],
 };

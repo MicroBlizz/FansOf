@@ -83,5 +83,7 @@ IDIOMA.add({
   "+{n}": "+{n}",
   "RECOGER": "COLLECT",
   "Tienes los corazones llenos": "Your hearts are full",
-  "Te quedan {n} en el buzón: recógelos cuando gastes corazones.": "You have {n} left in the mailbox: collect them when you spend hearts."
+  "Te quedan {n} en el buzón: recógelos cuando gastes corazones.": "You have {n} left in the mailbox: collect them when you spend hearts.",
+  "Arcoíris de la raid": "Raid Rainbow",
+  "Sale en las burbujas sorpresa de la raid. ¡Muy pocas veces!": "It comes out of the raid surprise bubbles. Very rarely!",
 });

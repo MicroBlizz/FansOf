@@ -59,4 +59,9 @@ IDIOMA.add({
   "IR": "GO",
   "VER": "VIEW",
   "¡Listo! {n} ya está en tu equipo.": "Done! {n} is on your team now.",
+  "Caben 100 toques y se llenan en una hora. ¡Juega sin prisa!": "100 taps fit now and they refill in an hour. No rush!",
+  "El caramelo es duro: necesita 3 pops.": "Caramel is tough: it needs 3 pops.",
+  "¡Pinchos! Con el dedo cuestan 2 toques. Con una ayuda, nada.": "Spikes! With your finger they cost 2 taps. With a power-up, nothing.",
+  "El cristal no se rompe con ayudas. Solo con tu dedo.": "Glass won't break with power-ups. Only with your finger.",
+  "¡Una burbuja sorpresa! Siempre trae un regalito.": "A surprise bubble! It always brings a little gift.",
 });

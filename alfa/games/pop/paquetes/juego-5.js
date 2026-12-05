@@ -7036,6 +7036,12 @@ const PP_TUTO = {
   raidCerca: [{ t: 'Haz pop aquí. Tus toques vuelven solos.' }],                 // al acercarte
   raidSinToques: [{ t: '¡Sin toques! Espera o pide ayuda a tus amigos.' }],      // al quedarte sin toques (js/modos/raid/adaptadores/sucesos.js)
   raidJefe: [{ t: '¡Baja el jefe CEO! Tócale para pegarle.' }],                  // cuando el CEO baja a pelear
+  // las reglas 2 de la raid (tarea 626): cada cosa nueva la primera vez (js/modos/raid/aplicacion/consejos.js y adaptadores/sorpresa-vista.js)
+  raidDeposito: [{ t: 'Caben 100 toques y se llenan en una hora. ¡Juega sin prisa!' }],
+  raidCaramelo: [{ t: 'El caramelo es duro: necesita 3 pops.' }],
+  raidPinchos: [{ t: '¡Pinchos! Con el dedo cuestan 2 toques. Con una ayuda, nada.' }],
+  raidCristal: [{ t: 'El cristal no se rompe con ayudas. Solo con tu dedo.' }],
+  raidSorpresa: [{ t: '¡Una burbuja sorpresa! Siempre trae un regalito.' }],     // al cerrar la ventana de su premio
   // la carrera de globos (tarea 125; Pepins: «Lola lo explica todo»), al abrir su ventana la primera vez (js/comun/carrera/carrera-vista.js); lo demás lo narra dentro (carrera-narra.js)
   carrera: [{ t: '¡Carrera de globos! Gana niveles: los 5 primeros ganan premio.', encima: true }],
 };
@@ -8153,7 +8159,7 @@ function ppPerfilPanel(c, P, cat, nombre, x, y, w, h, t = 0) {
   c.fillStyle = 'rgba(255,255,255,0.75)'; c.beginPath(); c.ellipse(cx, py + radio * 0.98, radio * 0.95, radio * 0.26, 0, 0, Math.PI * 2); c.fill();
   ppSlimeRepuestoOImagen(c, P.personaje, cx, py, radio, t, 1);
   const peg = P.pegatinas || [], lado = Math.min(w * 0.17, 40);
-  peg.forEach((id, k) => ppDibujaEn(c, de('pegatina', id).img, cx + (k - (peg.length - 1) / 2) * (lado + 4), placaY - lado * 0.56, lado, true));
+  peg.forEach((id, k) => ppPfPegatina(c, de('pegatina', id), cx + (k - (peg.length - 1) / 2) * (lado + 4), placaY - lado * 0.56, lado));
   ppPfPlaca(c, nombre, tr(de('titulo', P.titulo).texto || ''), cx, placaY, w - g * 2 - 12, tam);
   ppPfMarco(c, de('marco', P.marco), x, y, w, h, r, g);
 }
@@ -8164,9 +8170,18 @@ function ppPfMuestraEntrada(c, d, L) {
   const [x, y, l] = PP_PF_ENTRADA_MUESTRA[d.id] || [0.5, 0.5, 0.5];
   ppDibujaEn(c, d.img, L * x, L * y, L * l, true);
 }
+// una pegatina centrada en (cx, cy) de `lado`: el dibujo de Yoshi o, si aún no lo tiene (`repuesto`), una por código: la burbuja arcoíris con
+// brillitos de la burbuja sorpresa de la raid (PP_RAID_CERCA_TIPOS, tarea 626)
+function ppPfPegatina(c, d, cx, cy, lado) {
+  if (!d || ppDibujaEn(c, d.img, cx, cy, lado, true) || d.repuesto !== 'arcoiris') return;
+  const T = PP_RAID_CERCA_TIPOS;
+  c.save(); c.translate(cx - lado / 2, cy - lado / 2);
+  T.pinta(c, lado, T.SORPRESA, (cc, x, y, r) => ppPintaCaraVariada(cc, x, y, r, PP_CARAS.despierta[1], 1, 0, 1), () => {});
+  c.restore();
+}
 const PP_PF_MUESTRAS = {
   personaje: (c, d, L) => ppSlimeRepuestoOImagen(c, d.id, L / 2, L / 2, L * 0.4, 0, 1),
-  pegatina: (c, d, L) => { ppDibujaEn(c, d.img, L / 2, L / 2, L * 0.86, true); },
+  pegatina: (c, d, L) => { ppPfPegatina(c, d, L / 2, L / 2, L * 0.86); },
   marco: (c, d, L) => { c.fillStyle = '#fff5fb'; c.beginPath(); c.roundRect(L * 0.14, L * 0.14, L * 0.72, L * 0.72, 10); c.fill(); ppPfMarco(c, d, L * 0.14, L * 0.14, L * 0.72, L * 0.72, 10, L * 0.09); },
   fondo: (c, d, L) => { c.save(); c.beginPath(); c.roundRect(4, 4, L - 8, L - 8, 12); c.clip(); ppPfFondo(c, d.img, 4, 4, L - 8, L - 8); c.restore(); },
   // el efecto de pop: un anillo y las cositas que saltan al hacer pop
@@ -8261,7 +8276,7 @@ function ppPfEstado(tipo, id) {
   if (PP_MI.loTengo(tipo, id)) return `<b class="pp-pf-tuyo">${tr(tipo === 'pegatina' ? 'Añadir' : 'Ponerlo')}</b>`;
   if (PP_MI.dato(tipo, id).pasaporte) return `<b class="pp-pf-tuyo">${tr('Pasaporte')}</b>`;   // premio del pasaporte de una región (tarea #152, js/comun/retos/)
   if (PP_MI.dato(tipo, id).logro) return `<b class="pp-pf-tuyo">${tr('Con un logro')}</b>`;   // no se vende (tarea 396)
-  if (PP_MI.dato(tipo, id).pref) return `<b class="pp-pf-tuyo">${tr('En la raid')}</b>`;   // tampoco: premio de la raid (tarea 448)
+  if (PP_MI.dato(tipo, id).pref || PP_MI.dato(tipo, id).premio) return `<b class="pp-pf-tuyo">${tr('En la raid')}</b>`;   // tampoco: premio de la raid (tareas 448 y 626)
   return ppPerlasPrecioHtml(PP_MI.precio(tipo, id), 22);
 }
 function ppPfCosa(tipo, d) {
@@ -8279,6 +8294,7 @@ function ppPerfilToca(tipo, id) {
   if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).pasaporte) { PP_PF.aviso = tr('Es el premio del pasaporte: consigue los 10 sellos de su región.'); ppVentanaPerfil(); return; }
   if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).logro) { PP_PF.aviso = tr('Se consigue con un logro de combo: míralos en el Pase.'); ppVentanaPerfil(); return; }
   if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).pref) { PP_PF.aviso = tr('Es el premio de la raid: haz {n} pops en una semana y es tuyo.', { n: PP_BARRA_REGLAS.cifra((PP_CFG.raid.escalones.find(e => e.marco) || { desde: 0 }).desde) }); ppVentanaPerfil(); return; }
+  if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).premio) { PP_PF.aviso = tr('Sale en las burbujas sorpresa de la raid. ¡Muy pocas veces!'); ppVentanaPerfil(); return; }   // tarea 626
   if (!PP_MI.loTengo(tipo, id)) { ppPerfilConfirma(tipo, id); return; }
   if (tipo !== 'pegatina' && PP_MI.puesto(tipo, id)) return;
   PP_PF.ocupado = true;
@@ -8305,8 +8321,8 @@ function ppVentanaPerfil(tab) {
   }
   t.appendChild(tabs);
   const lista = ppPfEl('div', 'pp-pf-lista' + (PP_PF.tab === 'frase' || PP_PF.tab === 'titulo' ? ' pp-pf-ancha' : ''));
-  // los del álbum, solo si los tienes (tarea #142); los de logro de combo, siempre (tarea 396)
-  const sale = d => !d.coleccion || PP_MI.loTengo(PP_PF.tab, d.id);
+  // los del álbum, solo si los tienes (tarea #142); los de logro de combo, siempre (tarea 396); los aún solo de la alfa, en la alfa o si ya los tienes (perfil.js visible)
+  const sale = d => PP_PERFIL.visible(d, PP_MI.loTengo(PP_PF.tab, d.id), PP_PERFIL_PASAPORTE);
   for (const d of PP_MI.cat[PP_PF.tab]) if (sale(d)) lista.appendChild(ppPfCosa(PP_PF.tab, d));
   t.appendChild(lista);
   if (PP_PF.tab === 'pegatina') t.appendChild(ppPfEl('p', 'pp-sub', `<small>${tr('Llevas {n} de {t} pegatinas para lanzar en el duelo.', { n: PP_MI.perfil().pegatinas.length, t: PP_PERFIL.PEGATINAS })}</small>`));
@@ -8632,6 +8648,8 @@ const PP_AGENDA_DATOS = (() => {
       p('despedidos', 'Solo en pesadilla', 'pg-llanto'), p('memoria', 'Memoria', 'sl-relojeterno'),
       p('memoriaDificil', 'Memoria difícil', 'sl-hada'), p('raid', 'La raid', 'sl-ceo-ko'), p('raidCerca', 'Toques de la raid', 'i-mano'),
       p('raidSinToques', 'Sin toques en la raid', 'pg-susto'), p('raidJefe', 'El jefe de la raid', 'sl-ceo-pelea'),
+      p('raidDeposito', 'Los 100 toques de la raid', 'i-mano'), p('raidCaramelo', 'Burbuja de caramelo', 'f-caramelo'), p('raidPinchos', 'Burbuja de pinchos', 'sl-erizo'),
+      p('raidCristal', 'Burbuja de cristal', 'f-cristal'), p('raidSorpresa', 'Burbuja sorpresa', 'i-regalo'),
       p('carrera', 'La carrera de globos', 'fe-globo-rosa'),
     ]),
     cap('retos', 'Retos y pasaporte', 'i-estrella', '#b9f5a0', [

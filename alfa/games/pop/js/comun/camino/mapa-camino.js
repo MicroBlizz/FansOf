@@ -10,10 +10,12 @@ function ppCaminoSuelo(fondo) {
   return PP_IMG['cm-' + w + '-suelo'] || null;
 }
 // la carretera con el suelo de Yoshi: un borde y el dibujo repetido, que baja con la cámara
-function ppCaminoCarretera(c, tramo, suelo, borde) {
+// `pixel`: el suelo de un mundo píxel (64 px): más grande y sin suavizado, para que se vean sus cuadraditos
+function ppCaminoCarretera(c, tramo, suelo, borde, pixel = false) {
   tramo(54, borde);
-  const pat = c.createPattern(suelo, 'repeat');
-  pat.setTransform(new DOMMatrix().scale(0.5).translateSelf(0, PP_MAPA.cam * PP_PASO * 2));
+  const pat = c.createPattern(suelo, 'repeat'), s = pixel ? 2 : 0.5;
+  pat.setTransform(new DOMMatrix().scale(s).translateSelf(0, PP_MAPA.cam * PP_PASO / s));
+  c.imageSmoothingEnabled = !pixel;
   tramo(44, pat);
 }
 // los adornos entre niveles (PP_YOSHI.adorno dice cuáles), con su sombra y un balanceo suave

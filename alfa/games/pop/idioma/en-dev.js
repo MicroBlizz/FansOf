@@ -87,4 +87,7 @@ IDIOMA.add({
   "Compañeros al máximo": "Companions at max",
   "+1000 perlas": "+1000 pearls",
   "Llenar corazones": "Fill hearts",
+  "Ver el camino en píxeles (prueba)": "See the pixel path (test)",
+  "Ve al camino: sale con el arte en píxeles": "Go to the path: it shows the pixel art",
+  "Camino de siempre": "Usual path",
 });

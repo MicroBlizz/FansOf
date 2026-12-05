@@ -79,7 +79,8 @@ const ppTieneImg = k => !!PP_IMG[k];
 function ppDibuja(c, k, x, y, s = 4) {
   const im = PP_IMG[k]; if (!im) return null;
   const w = im.width * s, h = im.height * s;
-  c.imageSmoothingEnabled = PP_LISO; if (PP_LISO) c.imageSmoothingQuality = 'high';
+  const liso = PP_LISO && !(typeof PP_YOSHI !== 'undefined' && PP_YOSHI.esPixel(k));   // los de un mundo píxel, sin suavizado (yoshi-nuevo.js)
+  c.imageSmoothingEnabled = liso; if (liso) c.imageSmoothingQuality = 'high';
   c.drawImage(im, Math.round(x), Math.round(y), w, h);
   return [w, h];
 }

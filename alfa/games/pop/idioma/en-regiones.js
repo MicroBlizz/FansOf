@@ -63,4 +63,14 @@ IDIOMA.add({
   "Mi magia sale en la versión 2.0.": "My magic ships in version 2.0.", "Hada beta": "Beta Fairy",
   "Ocho brazos, ocho licencias.": "Eight arms, eight licenses.", "Pulpo legal": "Legal Octopus",
   "Tu flor está en la cola.": "Your flower is in the queue.", "Samurái de soporte": "Support Samurai",
+  // lo que dice Lola de cada guardián de la región 1 en la Torre (tarea 561)
+  "Este piso lo guarda Descarga99. Lleva cargando desde ayer.": "Descarga99 guards this floor. It has been loading since yesterday.",
+  "Ojo con CajaBotín: es una tarta, pero sorpresa de pago.": "Watch out for CajaBotín: it is a cake, but a paid surprise.",
+  "PayPlus vende helados. Cada bola, 0,99.": "PayPlus sells ice cream. Every scoop, 0.99.",
+  "El socorrista es Servidor Caído. Nunca está cuando lo necesitas.": "The lifeguard is Servidor Caído. Never there when you need it.",
+  "CobraDLC vende los tickets. Hasta la noria es un DLC.": "CobraDLC sells the tickets. Even the Ferris wheel is a DLC.",
+  "StarBot se ha disfrazado de angelito. De angelito nada.": "StarBot is dressed as a little angel. Angel, my foot.",
+  "Parche Día 1 es un hada a medio hacer. Su magia llega en un parche.": "Parche Día 1 is a half-made fairy. Its magic comes in a patch.",
+  "LicenciaBot tiene ocho brazos y ocho contratos.": "LicenciaBot has eight arms and eight contracts.",
+  "SoporteBot guarda la puerta. Coge número y espera.": "SoporteBot guards the door. Take a number and wait.",
 });

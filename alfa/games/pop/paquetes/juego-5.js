@@ -6826,7 +6826,9 @@ if (typeof module !== 'undefined') module.exports = PP_HISTORIA;
 // · el final, una sola vez, al vencer al CEO del último mundo (js/comun/pantallas/pantallas.js, ppVentanaMundoNuevo).
 // Lo guardado: SAVE.historiaFin (el final ya contado). Qué toca: js/comun/mundos/historia.js; los textos: js/comun/mundos/historia-datos.js.
 'use strict';
-const ppHistoriaCapitulo = m => { const c = PP_HISTORIA.capitulo(m, PP_HISTORIA_TEXTOS); return c ? tr(c) : ''; };
+// el capítulo del mundo y, si su piso tiene guardián disfrazado con frase (js/comun/mundos/regiones/r01-jefes.js), Lola lo presenta detrás
+const ppHistoriaGuardian = m => { const j = typeof PP_JEFES !== 'undefined' && PP_MUNDOS[m] ? PP_JEFES.delFondo(PP_MUNDOS[m].fondo) : null; return j && j.lola ? ' ' + tr(j.lola) : ''; };
+const ppHistoriaCapitulo = m => { const c = PP_HISTORIA.capitulo(m, PP_HISTORIA_TEXTOS); return c ? tr(c) + ppHistoriaGuardian(m) : ''; };
 // la viñeta de Lola al lado de su dibujo (vacía si no hay capítulo)
 function ppHistoriaVineta(m) {
   const c = ppHistoriaCapitulo(m);
@@ -6852,6 +6854,16 @@ function ppHistoriaEnlaza(el) {
   const b = el.querySelector('.pp-his-torre'), v = el.querySelector('.pp-his-vineta');
   if (v) v.onclick = e => e.stopPropagation();
   if (b) b.onclick = e => { e.stopPropagation(); play('select'); el.hidden = true; ppHistoriaTorre(() => { el.hidden = false; }); };
+  ppHistoriaCabe(el);
+}
+// la viñeta no puede pisar las tarjetas de debajo (LO NUEVO, AL FINAL): si un capítulo largo (con su guardián, tarea 561) no cabe, su letra
+// baja de punto en punto hasta que quepa, sin pasar de PP_HIS_LETRA_MIN
+const PP_HIS_LETRA_MIN = 15;
+function ppHistoriaCabe(el) {
+  const p = el.querySelector('.pp-his-vineta p'), lola = el.querySelector('.pp-pre-lola'), tarjetas = el.querySelector('.pp-pre-tarjetas');
+  if (!p || !lola || !tarjetas) return;
+  const pisa = () => lola.getBoundingClientRect().bottom > tarjetas.getBoundingClientRect().top;
+  for (let px = parseFloat(getComputedStyle(p).fontSize); pisa() && px > PP_HIS_LETRA_MIN; px--) p.style.fontSize = (px - 1) + 'px';
 }
 // el final, una sola vez: lo que se añade a la ventana de «¡Mundo superado!» del último jefe. Devuelve el HTML (o '' si no toca).
 function ppHistoriaFinal(dif) {

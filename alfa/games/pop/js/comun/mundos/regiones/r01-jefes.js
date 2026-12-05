@@ -3,16 +3,17 @@
 // (/mnt/project-files/tarea-561/elegidas.json); dibujos de Yoshi preparados con herramientas/comfyui/pop/preparar_jefes_region1.py.
 // El Espacio (mundo 10) sigue con el CEO espacial (el jefazo de la región, js/comun/mundos/regiones/regiones.js). `mania`: del mundo 4 al 9,
 // una manía suave cada uno (Pepins, 05-12-2026: los 3 primeros sin manía, para quien empieza; sin «rebrote» ni «al revés»), como en
-// js/comun/nim/duelo-manias-nivel.js. De momento solo en la alfa y el desarrollo, como los de la región 2.
+// js/comun/nim/duelo-manias-nivel.js. `lola`: la frase con la que Lola presenta al guardián del piso en la Torre del CEO, detrás de su
+// capítulo (js/comun/mundos/historia-juego.js; Pepins, 05-12-2026). De momento solo en la alfa y el desarrollo, como los de la región 2.
 'use strict';
 if (typeof NUCLEO !== 'undefined' && (NUCLEO.alfa || NUCLEO.desarrollo)) PP_JEFES.registra([
-  { id: 'descargacaracol', mundo: 'jardin', nombre: 'Descarga99', color: '#b8d98a', color2: '#6f9a4a', frase: 'Cargando... al 99 % desde ayer.', titulo: 'Caracol del 99 %' },
-  { id: 'cajabotintarta', mundo: 'pasteleria', nombre: 'CajaBotín', color: '#f7a8c4', color2: '#c25a7e', frase: 'Abre la tarta por 2,99.', titulo: 'Tarta sorpresa' },
-  { id: 'payplusheladero', mundo: 'heladeria', nombre: 'PayPlus', color: '#ffe066', color2: '#e0a800', frase: 'Cada bola, 0,99.', titulo: 'Heladero Plus' },
-  { id: 'servidorsocorrista', mundo: 'playa', mania: 'tope3', nombre: 'Servidor Caído', color: '#f4f4f8', color2: '#d04040', frase: 'Playa en mantenimiento.', titulo: 'Socorrista caído' },
-  { id: 'cobradlctaquillero', mundo: 'feria', mania: 'dorada', nombre: 'CobraDLC', color: '#c8d0d8', color2: '#d04040', frase: 'Cada vuelta, un DLC.', titulo: 'Taquillero DLC' },
-  { id: 'starbotangelito', mundo: 'nubes', mania: 'minimo2', nombre: 'StarBot', color: '#7cc4f4', color2: '#3a86c8', frase: 'Este cielo tiene cuotas.', titulo: 'Angelito de pago' },
-  { id: 'parchehada', mundo: 'bosque', mania: 'candado', nombre: 'Parche Día 1', color: '#b8c8d8', color2: '#8a5a3a', frase: 'Mi magia sale en la versión 2.0.', titulo: 'Hada beta' },
-  { id: 'licenciapulpo', mundo: 'mar', mania: 'dosfilas', nombre: 'LicenciaBot', color: '#f7a8c4', color2: '#c25a7e', frase: 'Ocho brazos, ocho licencias.', titulo: 'Pulpo legal' },
-  { id: 'soportesamurai', mundo: 'sakura', mania: 'duras', nombre: 'SoporteBot', color: '#9fd0f0', color2: '#4a8ab8', frase: 'Tu flor está en la cola.', titulo: 'Samurái de soporte' },
+  { id: 'descargacaracol', mundo: 'jardin', nombre: 'Descarga99', color: '#b8d98a', color2: '#6f9a4a', frase: 'Cargando... al 99 % desde ayer.', titulo: 'Caracol del 99 %', lola: 'Este piso lo guarda Descarga99. Lleva cargando desde ayer.' },
+  { id: 'cajabotintarta', mundo: 'pasteleria', nombre: 'CajaBotín', color: '#f7a8c4', color2: '#c25a7e', frase: 'Abre la tarta por 2,99.', titulo: 'Tarta sorpresa', lola: 'Ojo con CajaBotín: es una tarta, pero sorpresa de pago.' },
+  { id: 'payplusheladero', mundo: 'heladeria', nombre: 'PayPlus', color: '#ffe066', color2: '#e0a800', frase: 'Cada bola, 0,99.', titulo: 'Heladero Plus', lola: 'PayPlus vende helados. Cada bola, 0,99.' },
+  { id: 'servidorsocorrista', mundo: 'playa', mania: 'tope3', nombre: 'Servidor Caído', color: '#f4f4f8', color2: '#d04040', frase: 'Playa en mantenimiento.', titulo: 'Socorrista caído', lola: 'El socorrista es Servidor Caído. Nunca está cuando lo necesitas.' },
+  { id: 'cobradlctaquillero', mundo: 'feria', mania: 'dorada', nombre: 'CobraDLC', color: '#c8d0d8', color2: '#d04040', frase: 'Cada vuelta, un DLC.', titulo: 'Taquillero DLC', lola: 'CobraDLC vende los tickets. Hasta la noria es un DLC.' },
+  { id: 'starbotangelito', mundo: 'nubes', mania: 'minimo2', nombre: 'StarBot', color: '#7cc4f4', color2: '#3a86c8', frase: 'Este cielo tiene cuotas.', titulo: 'Angelito de pago', lola: 'StarBot se ha disfrazado de angelito. De angelito nada.' },
+  { id: 'parchehada', mundo: 'bosque', mania: 'candado', nombre: 'Parche Día 1', color: '#b8c8d8', color2: '#8a5a3a', frase: 'Mi magia sale en la versión 2.0.', titulo: 'Hada beta', lola: 'Parche Día 1 es un hada a medio hacer. Su magia llega en un parche.' },
+  { id: 'licenciapulpo', mundo: 'mar', mania: 'dosfilas', nombre: 'LicenciaBot', color: '#f7a8c4', color2: '#c25a7e', frase: 'Ocho brazos, ocho licencias.', titulo: 'Pulpo legal', lola: 'LicenciaBot tiene ocho brazos y ocho contratos.' },
+  { id: 'soportesamurai', mundo: 'sakura', mania: 'duras', nombre: 'SoporteBot', color: '#9fd0f0', color2: '#4a8ab8', frase: 'Tu flor está en la cola.', titulo: 'Samurái de soporte', lola: 'SoporteBot guarda la puerta. Coge número y espera.' },
 ]);

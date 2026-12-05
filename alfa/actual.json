@@ -1,8 +1,8 @@
 {
- "build": 1748,
- "hash": "e64c9c5",
- "fecha": "2026-12-05T12:17:14Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-yr958x",
+ "build": 1749,
+ "hash": "6ce9255",
+ "fecha": "2026-12-05T12:57:51Z",
+ "mensaje": "Pop: Lola presenta al guardián de cada piso de la Torre en los mundos 1 a 9 (tarea 561)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

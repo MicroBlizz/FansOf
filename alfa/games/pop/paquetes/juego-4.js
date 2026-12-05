@@ -2936,7 +2936,7 @@ if (typeof module !== 'undefined') module.exports = PP_GESTOS;
 // Sin reloj, azar, DOM, PP_CFG ni estado: cada función devuelve algo nuevo.
 'use strict';
 const PP_ZOOM_REGLAS = (() => {
-  const CAM = typeof module !== 'undefined' ? require('./camara.js') : PP_CAMARA;
+  const CAM = PP_CAMARA;   // js/comun/zoom/camara.js, cargado antes (en Node, con cargar-js)
   const LADO_MIN = 8;          // desde 8x8 hay zoom; los de 7x7 o menos se ven siempre enteros
   const CELDA_CERCA = 64;      // de cerca, la burbuja mide unos 64 píxeles de pantalla, como en el boceto
   const MINI = 84, MARGEN = 10;   // el cuadrito que dice qué parte se ve: abajo a la derecha de la ventana

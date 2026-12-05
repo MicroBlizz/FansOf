@@ -1127,7 +1127,7 @@ if (typeof module !== 'undefined') module.exports = PP_RAID_SEMANA;
 'use strict';
 const PP_RAID_CAMARA = (() => {
   const TROZO = 32, TROZOS_LADO = 16, LADO = 512;
-  const BASE = typeof module !== 'undefined' ? require('../../../comun/zoom/camara.js') : PP_CAMARA;   // las cuentas de siempre, compartidas con el tablero normal (js/comun/zoom/camara.js)
+  const BASE = PP_CAMARA;   // cargado antes (en Node, con cargar-js); las cuentas de siempre, compartidas con el tablero normal (js/comun/zoom/camara.js)
   // los trozos de 32x32 que pisa un rectángulo de burbujas, de menor a mayor
   function trozos(r) {
     const ids = [];
@@ -4767,7 +4767,7 @@ if (typeof module !== 'undefined') module.exports = PP_ESCENARIOS_R;
 // lo mueve js/dev/banco-juego.js y lo usa también el guion de Chrome (herramientas/pruebas/pop/banco.mjs).
 'use strict';
 const PP_BANCO_REGLAS = (() => {
-  const ER = typeof module !== 'undefined' ? require('./escenarios-reglas.js') : PP_ESCENARIOS_R;   // los escenarios, compartidos con las demás pruebas
+  const ER = PP_ESCENARIOS_R;   // los escenarios, compartidos con las demás pruebas (js/dev/escenarios-reglas.js, cargado antes; en Node, con cargar-js)
   // las partes del medidor (js/comun/dibujo/medidor-partes.js) que tiene sentido quitar en cada tipo de escenario. La victoria ya no mide «sin desenfoque»:
   // su panel no lleva backdrop-filter desde la tarea 450 (css/victoria.css)
   const PARTES = Object.freeze({
@@ -4888,7 +4888,6 @@ const PP_BANCO_REGLAS = (() => {
   }
   return Object.freeze({ PARTES, EQUIPOS, ESCENARIOS, TIEMPOS, UMBRAL, UMBRAL_ARRANQUE, ARRANQUE, PAUSA_MS, variantes, plan, duracion, resumen, tanda, lectura, empeora, pasoArranque, arranque, empeoraArranque });
 })();
-if (typeof module !== 'undefined') module.exports = PP_BANCO_REGLAS;
 
 ;
 // Fans of Pop · ESCENARIOS, el jugador automático (dominio puro, tareas 404 y 400, ADR 247): dado el estado de un tablero o de la memoria,

@@ -6,7 +6,7 @@
 'use strict';
 const PP_RAID_CAMARA = (() => {
   const TROZO = 32, TROZOS_LADO = 16, LADO = 512;
-  const BASE = typeof module !== 'undefined' ? require('../../../comun/zoom/camara.js') : PP_CAMARA;   // las cuentas de siempre, compartidas con el tablero normal (js/comun/zoom/camara.js)
+  const BASE = PP_CAMARA;   // cargado antes (en Node, con cargar-js); las cuentas de siempre, compartidas con el tablero normal (js/comun/zoom/camara.js)
   // los trozos de 32x32 que pisa un rectángulo de burbujas, de menor a mayor
   function trozos(r) {
     const ids = [];

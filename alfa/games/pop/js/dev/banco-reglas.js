@@ -5,7 +5,7 @@
 // lo mueve js/dev/banco-juego.js y lo usa también el guion de Chrome (herramientas/pruebas/pop/banco.mjs).
 'use strict';
 const PP_BANCO_REGLAS = (() => {
-  const ER = typeof module !== 'undefined' ? require('./escenarios-reglas.js') : PP_ESCENARIOS_R;   // los escenarios, compartidos con las demás pruebas
+  const ER = PP_ESCENARIOS_R;   // los escenarios, compartidos con las demás pruebas (js/dev/escenarios-reglas.js, cargado antes; en Node, con cargar-js)
   // las partes del medidor (js/comun/dibujo/medidor-partes.js) que tiene sentido quitar en cada tipo de escenario. La victoria ya no mide «sin desenfoque»:
   // su panel no lleva backdrop-filter desde la tarea 450 (css/victoria.css)
   const PARTES = Object.freeze({
@@ -126,4 +126,3 @@ const PP_BANCO_REGLAS = (() => {
   }
   return Object.freeze({ PARTES, EQUIPOS, ESCENARIOS, TIEMPOS, UMBRAL, UMBRAL_ARRANQUE, ARRANQUE, PAUSA_MS, variantes, plan, duracion, resumen, tanda, lectura, empeora, pasoArranque, arranque, empeoraArranque });
 })();
-if (typeof module !== 'undefined') module.exports = PP_BANCO_REGLAS;

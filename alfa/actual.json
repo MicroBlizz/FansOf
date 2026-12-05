@@ -1,8 +1,8 @@
 {
- "build": 1755,
- "hash": "11cd933",
- "fecha": "2026-12-05T19:45:58Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-4dlxyd",
+ "build": 1756,
+ "hash": "218059e",
+ "fecha": "2026-12-05T23:14:37Z",
+ "mensaje": "Pruebas: tests de Node con 25 min provisionales mientras Yoshi está caído (devolver a 10 al volver)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

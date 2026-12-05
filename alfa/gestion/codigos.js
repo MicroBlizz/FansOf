@@ -1,5 +1,5 @@
 // Fans Of · /gestion: la pestaña CÓDIGOS DE ROUFLAGE. Crear, cambiar, activar y desactivar los códigos regalo que se dan en redes (Daniel, 25-10-2026).
-// Cada jugador canjea cada código una vez (en el juego: OPCIONES › CÓDIGO REGALO, games/rouflage/js/codigos.js). Premio: Gotas, Acciones y piezas
+// Cada jugador canjea cada código una vez (en el juego: OPCIONES › CÓDIGO REGALO, games/rouflage/js/comun/tienda/codigos.js). Premio: Gotas, Acciones y piezas
 // (ropa del armario y paquetes de pegatinas, 'categoria:id'); la lista de piezas válidas la da el propio servidor.
 // Datos: gestion_codigos(token), gestion_codigo_guardar(token, codigo, premio, max_usos, caduca, nota) y gestion_codigo_activo(token, codigo, activo),
 // servidor/94-rouflage-codigos.sql. Usa lo de gestion/index.html: rpc(), leerToken(), esc(), fecha(), textoError() y $().

@@ -1,5 +1,5 @@
-/* Fans of Rouflage · EL CHAT: el botón y el panel de frases rápidas en partida (js/chat-partida.js), los mensajes de arriba a la izquierda,
-   el consejo de la primera vez (js/chat-frases.js) y el panel CHAT DE LA SALA de la sala de espera del PvP (js/chat-sala.js). */
+/* Fans of Rouflage · EL CHAT: el botón y el panel de frases rápidas en partida (js/comun/chat/chat-partida.js), los mensajes de arriba a la izquierda,
+   el consejo de la primera vez (js/comun/chat/chat-frases.js) y el panel CHAT DE LA SALA de la sala de espera del PvP (js/comun/salas/chat-sala.js). */
 
 /* ---------- el botón: abajo a la izquierda, en la franja de la pista (que se aparta un poco) ---------- */
 .chat-boton { position: absolute; left: calc(var(--izq) + 10px); bottom: calc(var(--inf) + 106px); width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center;

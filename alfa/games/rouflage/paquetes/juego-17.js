@@ -1,4 +1,4 @@
-// Fans Of · paquete games/rouflage/paquetes/juego-17.js (construir, ADR 276): 5 archivos; la tabla de líneas va en games/rouflage/paquetes/juego-17.js.lineas.json
+// Fans Of · paquete games/rouflage/paquetes/juego-17.js (construir, ADR 276): 6 archivos; la tabla de líneas va en games/rouflage/paquetes/juego-17.js.lineas.json
 // Fans of Rouflage · MI ESCENARIO EN EL TÍTULO (pedido por Daniel el 25-10-2026: «Mi escenario es bastante importante ahora»). Una tarjeta ancha
 // debajo de EN LÍNEA con una foto pequeña de TU escenario de verdad (el suelo, la pintura, las pegatinas y los muebles, como en el editor) y que
 // abre el editor. Antes solo se llegaba desde el PERFIL. La foto se rehace al volver al título solo si el escenario ha cambiado.
@@ -12,7 +12,7 @@ function titEscPrepara() {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'tit-esc'; b.id = 'b-tit-esc';
   b.innerHTML = '<canvas width="208" height="132"></canvas><span class="tit-esc-txt"><b class="ol"></b><span></span></span><i data-icono="flecha"></i>';
   ponIcono(b.querySelector('i'), 'flecha');
-  b.onclick = () => { play('select'); abreEscenario(); };
+  b.onclick = () => { play('select'); fire('rf-abre-escenario'); };
   const pvp = document.querySelector('#p-titulo .tit-pvp-caja'); if (pvp) pvp.after(b);
 }
 // la foto: el trozo con más muebles (o la entrada, si aún no hay), del tamaño justo para que se vea bien
@@ -181,24 +181,6 @@ const GUIAS = [
     { en: 'p-tienda', a: '#b-gacha', t: 'Toca aquí para abrir el <b>GACHAPÓN</b>.', hecho: () => visible('p-gacha') },
     { en: 'p-gacha', a: '#b-gacha-1', t: 'Toca para sacar una cápsula con <b>Gotas</b>. Traen ropa y cosas para tu escenario. Cada día hay tiradas gratis.', seg: 10 },
   ] },
-  // EL LIENZO de Mi escenario (escenario-obra.js): la primera vez que tienes uno, paso a paso por CONSTRUIR (pedido por Daniel el 25-10-2026).
-  // Cada paso sigue solo al hacerlo, y además lleva VALE (seg) para que nunca te quedes atascado (Daniel, 25-10-2026: «nos quedamos bloqueados»)
-  { id: 'construir', desde: 0, si: () => typeof MIESC !== 'undefined' && MIESC.abierto && escBase(escenarioSala().id) === 'lienzo', pasos: [
-    { en: 'p-escenario', a: '#esc-pest-obra', t: '<b>CONSTRUIR</b>: aquí haces tu escenario a tu gusto, con suelos, paredes y puertas.', hecho: () => MIESC.modo === 'obra' },
-    { en: 'p-escenario', a: '#obra-b-baldosa', t: '<b>SUELO</b>: elige uno en la lista de abajo y luego arrastra el dedo por el escenario, arriba, para ponerlo.', hecho: () => !!OBRA.uso.suelo, seg: 40 },
-    { en: 'p-escenario', a: '#obra-b-ladrillo', t: '<b>PARED</b>: arrastra el dedo para levantar paredes y hacer salas.', hecho: () => !!OBRA.uso.pared, seg: 40 },
-    { en: 'p-escenario', a: '#obra-b-puerta', t: '<b>PUERTA</b>: pasa el dedo por una pared para abrir un paso entre salas.', hecho: () => !!OBRA.uso.puerta, seg: 40 },
-    { en: 'p-escenario', a: '#obra-b-diana', t: '<b>BECARIOS</b>: toca la sala donde esperan los cazadores al empezar la partida. Se pone en azul.', hecho: () => !!OBRA.uso.becarios, seg: 40 },
-    { en: 'p-escenario', a: '#obra-b-pincel', t: '<b>COLADOS</b>: toca la sala donde empiezan los colados. La de los becarios se cierra hasta que empieza la caza.', hecho: () => !!OBRA.uso.colados, seg: 40 },
-    { en: 'p-escenario', a: '#obra-b-comprobar', t: '<b>COMPROBAR</b> te dice si se puede jugar. Lo que falla sale en rojo.', hecho: () => !!OBRA.uso.comprobar, seg: 40 },
-    { en: 'p-escenario', a: '#obra-b-jugar', t: '<b>PROBAR</b>: juega una partida contra bots en tu escenario. Luego, invita a tus amigos.', seg: 12 },
-  ] },
-  // más cosas de Mi escenario, cuando ya conoces lo básico
-  { id: 'decorar', desde: 0, si: () => guiaHechas().includes('escenario') && typeof MIESC !== 'undefined' && MIESC.abierto, pasos: [
-    { en: 'p-escenario', a: '#esc-pest-pegar', t: '<b>PEGATINAS</b>: pega tus pegatinas en el suelo y en las paredes.', seg: 8 },
-    { en: 'p-escenario', a: '#esc-pest-pintar', t: '<b>PINTAR</b>: pinta el suelo y las paredes con el pincel, como cuando te escondes.', seg: 8 },
-    { en: 'p-escenario', a: '#b-esc-pasear', t: '<b>PASEAR</b>: camina por tu escenario. Desde ahí lo puedes <b>PROBAR</b> en una partida contra bots.', seg: 9 },
-  ] },
   { id: 'visitar', desde: 0, si: () => !!document.querySelector('#vis-semana:not([hidden]), #p-amigoslista .vis-ver'), pasos: [
     { en: 'p-amigoslista', a: '#vis-semana:not([hidden]), #p-amigoslista .vis-ver', t: '<b>VISITA</b> los escenarios de tus amigos: pasea por ellos y dales <b>ME GUSTA</b>.', seg: 10 },
   ] },
@@ -287,6 +269,33 @@ function preparaGuia() {
   const repite = E('b-tuto-repite').onclick;
   E('b-tuto-repite').onclick = ev => { SAVE.guia = { hechas: [] }; repite(ev); };
 }
+
+;
+// Fans of Rouflage · LA GUÍA DEL EDITOR: los pasos de la guía del título (comun/pantallas/guia.js) que enseñan Mi escenario: CONSTRUIR el
+// lienzo, la primera vez que tienes uno, y luego pegatinas, pintar y pasear. Son del editor porque miran su estado (MIESC.modo, OBRA.uso);
+// se añaden a GUIAS al cargarse, después de guia.js, en el mismo orden en que estaban.
+'use strict';
+
+GUIAS.push(
+  // EL LIENZO de Mi escenario (escenario-obra.js): la primera vez que tienes uno, paso a paso por CONSTRUIR (pedido por Daniel el 25-10-2026).
+  // Cada paso sigue solo al hacerlo, y además lleva VALE (seg) para que nunca te quedes atascado (Daniel, 25-10-2026: «nos quedamos bloqueados»)
+  { id: 'construir', desde: 0, si: () => typeof MIESC !== 'undefined' && MIESC.abierto && escBase(escenarioSala().id) === 'lienzo', pasos: [
+    { en: 'p-escenario', a: '#esc-pest-obra', t: '<b>CONSTRUIR</b>: aquí haces tu escenario a tu gusto, con suelos, paredes y puertas.', hecho: () => MIESC.modo === 'obra' },
+    { en: 'p-escenario', a: '#obra-b-baldosa', t: '<b>SUELO</b>: elige uno en la lista de abajo y luego arrastra el dedo por el escenario, arriba, para ponerlo.', hecho: () => !!OBRA.uso.suelo, seg: 40 },
+    { en: 'p-escenario', a: '#obra-b-ladrillo', t: '<b>PARED</b>: arrastra el dedo para levantar paredes y hacer salas.', hecho: () => !!OBRA.uso.pared, seg: 40 },
+    { en: 'p-escenario', a: '#obra-b-puerta', t: '<b>PUERTA</b>: pasa el dedo por una pared para abrir un paso entre salas.', hecho: () => !!OBRA.uso.puerta, seg: 40 },
+    { en: 'p-escenario', a: '#obra-b-diana', t: '<b>BECARIOS</b>: toca la sala donde esperan los cazadores al empezar la partida. Se pone en azul.', hecho: () => !!OBRA.uso.becarios, seg: 40 },
+    { en: 'p-escenario', a: '#obra-b-pincel', t: '<b>COLADOS</b>: toca la sala donde empiezan los colados. La de los becarios se cierra hasta que empieza la caza.', hecho: () => !!OBRA.uso.colados, seg: 40 },
+    { en: 'p-escenario', a: '#obra-b-comprobar', t: '<b>COMPROBAR</b> te dice si se puede jugar. Lo que falla sale en rojo.', hecho: () => !!OBRA.uso.comprobar, seg: 40 },
+    { en: 'p-escenario', a: '#obra-b-jugar', t: '<b>PROBAR</b>: juega una partida contra bots en tu escenario. Luego, invita a tus amigos.', seg: 12 },
+  ] },
+  // más cosas de Mi escenario, cuando ya conoces lo básico
+  { id: 'decorar', desde: 0, si: () => guiaHechas().includes('escenario') && typeof MIESC !== 'undefined' && MIESC.abierto, pasos: [
+    { en: 'p-escenario', a: '#esc-pest-pegar', t: '<b>PEGATINAS</b>: pega tus pegatinas en el suelo y en las paredes.', seg: 8 },
+    { en: 'p-escenario', a: '#esc-pest-pintar', t: '<b>PINTAR</b>: pinta el suelo y las paredes con el pincel, como cuando te escondes.', seg: 8 },
+    { en: 'p-escenario', a: '#b-esc-pasear', t: '<b>PASEAR</b>: camina por tu escenario. Desde ahí lo puedes <b>PROBAR</b> en una partida contra bots.', seg: 9 },
+  ] },
+);
 
 ;
 // Fans of Rouflage · LA LISTA DE AMIGOS (boceto 7, pedida por Daniel el 23-10-2026: «invitarles directamente a jugar si están en línea»). Botón AMIGOS del título.

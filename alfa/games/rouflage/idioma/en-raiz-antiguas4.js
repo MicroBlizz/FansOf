@@ -1,4 +1,4 @@
-// Fans of Rouflage · Inglés de las novedades ANTIGUAS 0.2.45 a 0.2.26 (js/novedades-antiguas2.js), que salieron de idioma/en-raiz.js el 27-10-2026.
+// Fans of Rouflage · Inglés de las novedades ANTIGUAS 0.2.45 a 0.2.26 (js/comun/pantallas/novedades-antiguas2.js), que salieron de idioma/en-raiz.js el 27-10-2026.
 // Archivo de la historia: no lo carga nadie.
 'use strict';
 IDIOMA.add({

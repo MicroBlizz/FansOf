@@ -1,6 +1,6 @@
 /* Fans of Rouflage · LA PINTURA DE LOS MENÚS (Daniel, 5-11-2026, boceto E: «más vivaz, más Rouflage», sin damero, sin cartulina, sin neón y
    con brochazos de verdad). Las imágenes (--pm-brocha-*, --pm-pest-*, --pm-manchon-*, --pm-pared, --pm-suelo, --pm-fondo-*) las pinta el juego
-   al arrancar (js/pintura-menus.js); aquí solo se colocan. Vale para todos los menús con flecha (.pantalla.con-barra): fondo azul pizarra con
+   al arrancar (js/comun/pantallas/pintura-menus.js); aquí solo se colocan. Vale para todos los menús con flecha (.pantalla.con-barra): fondo azul pizarra con
    brochazos grandes, el panel un poco más claro, el título sobre un brochazo (cada menú con su color), las pestañas como brochazos cortos y
    las casillas con un manchón pintado del color de su rareza. Se carga la última: pisa lo de antes. */
 

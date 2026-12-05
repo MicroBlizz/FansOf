@@ -1,4 +1,4 @@
-// Fans of Rouflage · Portugués (Brasil) de ME GUSTA, NO ME GUSTA y REPORTAR el escenario en la sala con amigos (js/sala-votos.js y su HTML en js/pantallas-html.js). Lo carga NUCLEO.juego({ idioma }) de index.html.
+// Fans of Rouflage · Portugués (Brasil) de ME GUSTA, NO ME GUSTA y REPORTAR el escenario en la sala con amigos (js/comun/salas/sala-votos.js y su HTML en js/comun/pantallas/pantallas-html.js). Lo carga NUCLEO.juego({ idioma }) de index.html.
 'use strict';
 IDIOMA.add({
   "ME GUSTA": "CURTI",

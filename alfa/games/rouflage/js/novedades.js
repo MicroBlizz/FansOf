@@ -1,6 +1,6 @@
 // Fans of Rouflage · Novedades: lo publicado de esta demo, la versión más nueva primero. La Biblioteca de la raíz lo enseña en su tarjeta
 // y en la ventana NOVEDADES (solo la primera entrada). Al publicar un cambio que se note, añade arriba una entrada con su versión (y su inglés en idioma/en-novedades.js).
-// Aquí quedan las 12 más nuevas; las de antes, tal cual se publicaron, en js/novedades-antiguas2.js (0.2.45 a 0.2.26) y js/novedades-antiguas.js (las anteriores):
+// Aquí quedan las 12 más nuevas; las de antes, tal cual se publicaron, en js/comun/pantallas/novedades-antiguas2.js (0.2.45 a 0.2.26) y js/comun/pantallas/novedades-antiguas.js (las anteriores):
 // archivos que no carga nadie. Al pasar de ~25 KB, se mueven las del final a un archivo de antiguas nuevo (ninguno por encima de 25 KB).
 'use strict';
 const NEWS = [

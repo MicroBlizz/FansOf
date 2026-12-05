@@ -268,9 +268,9 @@
 .amg-anadir input { width: 100%; box-sizing: border-box; }
 .amg-anadir label, .amg-anadir input { min-width: 0; }
 .amg-anadir input { width: 100%; box-sizing: border-box; }
-/* la red de seguridad (js/escala.js): por debajo de 360 px de ancho, los menús se reducen enteros en la misma proporción en vez de salirse */
+/* la red de seguridad (js/comun/partida/escala.js): por debajo de 360 px de ancho, los menús se reducen enteros en la misma proporción en vez de salirse */
 .pantalla > * { zoom: var(--escala-menu, 1); }
-/* el caos primordial, dentro del botón EN LÍNEA, a la derecha (js/titulo.js, titEnergiaSitio) */
+/* el caos primordial, dentro del botón EN LÍNEA, a la derecha (js/comun/pantallas/titulo.js, titEnergiaSitio) */
 .tit-pvp-caja { position: relative; width: 100%; }
 .tit-pvp-caos { position: absolute; top: 50%; right: 10px; transform: translateY(-50%); z-index: 2; }
 .tit-pvp-caos:empty { display: none; }

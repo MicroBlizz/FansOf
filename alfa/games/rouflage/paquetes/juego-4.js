@@ -1983,7 +1983,7 @@ function bocadilloColoca(el) {
   BOC.caja.classList.toggle('abajo', !arriba); BOC.caja.style.setProperty('--flecha', limita(b.x + b.width / 2 - x, 22, r.width - 22) + 'px');
   BOC.caja.classList.remove('centro');
 }
-// cada fotograma (desde principal.js): coloca el bocadillo, mira si el paso está hecho y pasa al siguiente
+// cada fotograma (desde comun/partida/bucle.js): coloca el bocadillo, mira si el paso está hecho y pasa al siguiente
 function bocadilloAvanza(dt) {
   if (!BOC.lista || !BOC.caja) return;
   if (bocadilloFueraDeJuego()) return;
@@ -3116,7 +3116,7 @@ function accionPausa() {
 }
 
 ;
-// Fans of Rouflage · LOS ICONOS de la interfaz (dibujados, sin emojis): trazos SVG de 24 × 24 que pinta ponIcono() de js/interfaz.js. Estaban en
+// Fans of Rouflage · LOS ICONOS de la interfaz (dibujados, sin emojis): trazos SVG de 24 × 24 que pinta ponIcono() de js/comun/partida/interfaz.js. Estaban en
 // interfaz.js (que pasaba de 25 KB); otros archivos añaden los suyos con Object.assign(ICONOS, {…}). Va justo antes de interfaz.js.
 'use strict';
 
@@ -3164,7 +3164,7 @@ const ICONOS = {
 'use strict';
 
 const E = id => document.getElementById(id);
-// (los iconos, ICONOS, están en js/iconos.js, que va justo antes)
+// (los iconos, ICONOS, están en js/comun/partida/iconos.js, que va justo antes)
 const ESTRELLA = '<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>';
 function ponIcono(el, nombre) { el.dataset.icono = nombre; el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONOS[nombre] + '</svg>'; }
 function ponIconos() { for (const el of document.querySelectorAll('i[data-icono]')) ponIcono(el, el.dataset.icono); }
@@ -3313,7 +3313,7 @@ let _trasAyuda = null;
 function irTitulo() { escenaTitulo(); pantalla('p-titulo'); refrescaHud(true); refrescaSonido(); diarioAlTitulo(); misionBoton(); if (typeof refrescaTitulo === 'function') refrescaTitulo(); }
 function muestraAyuda(luego, modo) { _trasAyuda = luego || null; if (typeof ayudaPinta === 'function') ayudaPinta(modo); pantalla('p-ayuda'); misionEvento('ayuda'); }      // ayuda.js: las tarjetas
 function muestraPausa(si) {
-  E('b-reiniciar').hidden = J.pvp; J.avisoRetiro = false; E('b-salir').textContent = J.pvp ? tr('Rendirse') : typeof ESC_PRUEBA !== 'undefined' && ESC_PRUEBA.activa ? tr('VOLVER A MI ESCENARIO') : tr('Salir al menú');      // por internet no se reinicia: solo se sigue o se rinde uno
+  E('b-reiniciar').hidden = J.pvp; J.avisoRetiro = false; E('b-salir').textContent = J.pvp ? tr('Rendirse') : fire('rf-texto-volver') || tr('Salir al menú');      // por internet no se reinicia: solo se sigue o se rinde uno
   pantalla(si ? 'p-pausa' : null); refrescaSonido();
 }
 // al elegir papel: la primera vez se enseña antes cómo se juega
@@ -3398,13 +3398,13 @@ function preparaInterfaz() {
   E('b-salir').onclick = () => {
     // en PvP, irse estando en juego deja a los tuyos con un jugador menos: el primer toque avisa y el segundo se va (más adelante, con penalización si se repite)
     if (J.pvp && J.fase === 'caza' && J.yo && !sinJuego(J.yo) && !J.avisoRetiro) { play('deny'); J.avisoRetiro = true; E('b-salir').textContent = tr('¿SEGURO? PIERDES PUNTOS Y DEJAS A TU EQUIPO SIN TI'); return; }
-    play('select'); if (J.pvp) rfpRendirse(!(J.yo && sinJuego(J.yo))); if (escPruebaVuelve()) return; irTitulo();      // (la partida de prueba de Mi escenario vuelve al editor)
+    play('select'); if (J.pvp) rfpRendirse(!(J.yo && sinJuego(J.yo))); if (fire('rf-vuelve')) return; irTitulo();      // (la partida de prueba de Mi escenario vuelve al editor)
   };      // por internet, salir en plena partida es rendirse
   E('b-otra').onclick = () => { play('select'); if (J.pvp) { pvpBuscar(RFP.soloBots ? { crear: true, soloBots: true } : undefined); return; }      // contra bots: otra sala tuya con el menú, no BUSCAR PARTIDA
    pantalla(null); empiezaPartida(J.modo); };
   E('b-foto').onclick = fotoComparte;
   E('b-cambia').onclick = () => { play('select'); pantalla(null); empiezaPartida(J.modo === 'camaleon' ? 'cazador' : 'camaleon'); };
-  E('b-menu').onclick = () => { play('select'); if (J.pvp) rfpSale(); if (escPruebaVuelve()) return; irTitulo(); };
+  E('b-menu').onclick = () => { play('select'); if (J.pvp) rfpSale(); if (fire('rf-vuelve')) return; irTitulo(); };
   botonAccion(E('b-pintar'), accionPintar); botonAccion(E('b-congelar'), accionCongelar); E('t-senuelo').onclick = () => tallerHerramienta('senuelo'); botonAccion(E('b-silbar'), accionSilbar); botonAccion(E('b-granada'), accionGranada); botonAccion(E('b-poder'), accionPoder); botonAccion(E('b-chivato'), accionChivato); E('b-retiro').onclick = () => { play('select'); if (J.pvp) rfpRendirse(false); irTitulo(); }; botonAccion(E('b-listo'), accionListo);
   E('t-gota').onclick = () => tallerHerramienta('gota');
   for (const b of document.querySelectorAll('.t-radio')) b.onclick = () => tallerRadio(+b.dataset.radio);

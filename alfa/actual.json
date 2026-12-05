@@ -1,8 +1,8 @@
 {
- "build": 1740,
- "hash": "62a4303",
- "fecha": "2026-12-05T07:25:12Z",
- "mensaje": "Core: rellena Object.hasOwn en navegadores antiguos (WebView de Android sin actualizar, ADR 308)",
+ "build": 1741,
+ "hash": "b59f994",
+ "fecha": "2026-12-05T07:48:22Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-3lbr68",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

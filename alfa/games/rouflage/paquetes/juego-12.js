@@ -1,4 +1,4 @@
-// Fans Of · paquete games/rouflage/paquetes/juego-12.js (construir, ADR 276): 5 archivos; la tabla de líneas va en games/rouflage/paquetes/juego-12.js.lineas.json
+// Fans Of · paquete games/rouflage/paquetes/juego-12.js (construir, ADR 276): 6 archivos; la tabla de líneas va en games/rouflage/paquetes/juego-12.js.lineas.json
 // Fans of Rouflage · MI ESCENARIO (el pincel): pintar el suelo y las paredes de tu escenario. Herramientas: pincel, goma, cubo (rellena lo
 // del mismo color en ese suelo o esa pared, sin pasar a otro) y cuentagotas; cuatro grosores; deshacer y borrar todo (con ventana de «¿seguro?»).
 // Las de Paint (píxel, espray, formas, estampar, espejo, rehacer) están en escenario-pincel2.js; seleccionar y el panel, en escenario-pincel3.js. Colores: los de la
@@ -517,19 +517,14 @@ function escPincelColores() {
 }
 
 ;
-// Fans of Rouflage · MI ESCENARIO, EL LIENZO (boceto aprobado por Daniel el 25-10-2026): un escenario más, «Lienzo en blanco», cuya forma la dibuja
-// el jugador por casillas de 2 × 2 (40 px), como las letras de los planos de escenario-formas.js. En la pestaña CONSTRUIR del editor: SUELO (pinta
-// casillas con un suelo), PARED (levanta muro; la pared de frente que se ve encima del suelo de abajo lleva el papel elegido) y PUERTA (un paso),
-// además de DESHACER y COMPROBAR (¿vale para jugar?). Los suelos y papeles que se pueden usar son los de los escenarios que tienes (comprar un
-// escenario te da sus suelos y sus paredes), más los azulejos blancos para pintarlos a tu gusto, que son de todos. El tamaño (LIENZO.TAM) se ampliará
-// con Acciones; de momento, en la alfa y en localhost se prueban todos. Datos: SAVE.escenario.lz (texto: «t|letras|rejilla en tiradas») y, en los
-// datos que viajan a la sala (salaADatos), d.lz. Cada lienzo es un mundo con id 'lienzo~…' (escMundo → lzMundo); el tuyo, mientras lo editas, 'lienzo~mio'.
+// Fans of Rouflage · EL LIENZO COMO DATOS: la forma de un escenario «Lienzo en blanco» que dibuja el jugador por casillas de 2 × 2 (40 px),
+// cómo se guarda en texto («t|letras|rejilla en tiradas», SAVE.escenario.lz y d.lz de la sala), cómo se lee y el mundo que sale de él
+// (escMundo → lzMundo). Lo usan la partida, la sala y el editor; construirlo a dedo está en modos/editor/escenario-obra.js.
 'use strict';
 
 const LIENZO = { W: 42, H: 30, TAM: [[12, 10], [18, 14], [28, 20], [38, 26]], NOMBRE: ['PEQUEÑO', 'MEDIANO', 'GRANDE', 'ENORME'], PUERTA: ['umbral', 'marco'], DEF: ['azulejoBlanco', 'rayas'],
   LETRAS: 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ' };
 const ESC_LZ = {};      // id del mundo → { t, g: [carácter por casilla], L: { letra: [suelo, pared] } }
-const OBRA = { herr: 'suelo', suelo: 'azulejoBlanco', pared: 'rayas', pasos: [], pintando: false, ultimo: null, uso: {} };      // uso: lo que ya has probado (para el tutorial)
 const escBase = id => (typeof id === 'string' && id.startsWith('lienzo') ? 'lienzo' : id);
 
 // el suelo de azulejos blancos: para pintarlo entero con PINTAR (de todos, desde el principio)
@@ -632,6 +627,19 @@ function lzLetra(lz, suelo, pared) {
   const k = [...LIENZO.LETRAS].find(x => !lz.L[x]); if (!k) return null;
   lz.L[k] = [suelo, pared]; return k;
 }
+
+;
+// Fans of Rouflage · MI ESCENARIO, EL LIENZO (boceto aprobado por Daniel el 25-10-2026): un escenario más, «Lienzo en blanco», cuya forma la dibuja
+// el jugador por casillas de 2 × 2 (40 px), como las letras de los planos de escenario-formas.js. En la pestaña CONSTRUIR del editor: SUELO (pinta
+// casillas con un suelo), PARED (levanta muro; la pared de frente que se ve encima del suelo de abajo lleva el papel elegido) y PUERTA (un paso),
+// además de DESHACER y COMPROBAR (¿vale para jugar?). Los suelos y papeles que se pueden usar son los de los escenarios que tienes (comprar un
+// escenario te da sus suelos y sus paredes), más los azulejos blancos para pintarlos a tu gusto, que son de todos. El tamaño (LIENZO.TAM) se ampliará
+// con Acciones; de momento, en la alfa y en localhost se prueban todos. Datos: SAVE.escenario.lz (texto: «t|letras|rejilla en tiradas») y, en los
+// datos que viajan a la sala (salaADatos), d.lz. Cada lienzo es un mundo con id 'lienzo~…' (escMundo → lzMundo); el tuyo, mientras lo editas, 'lienzo~mio'.
+// Aquí, construir a dedo y COMPROBAR; los datos del lienzo (guardarlo, leerlo, su mundo) están en comun/escenarios/escenario-lienzo.js.
+'use strict';
+
+const OBRA = { herr: 'suelo', suelo: 'azulejoBlanco', pared: 'rayas', pasos: [], pintando: false, ultimo: null, uso: {} };      // uso: lo que ya has probado (para el tutorial)
 
 /* ---------- lo que se puede usar: los suelos y papeles de tus escenarios ---------- */
 function lzMateriales() {
@@ -850,7 +858,7 @@ function obraRefresca() {
 ;
 // Fans of Rouflage · MI ESCENARIO, EL LIENZO (2 de 2): EMPEZAR UN LIENZO (en blanco, desde una plantilla —los escenarios de siempre que tienes— o
 // seguir con el tuyo), PROBAR (una partida contra bots en tu escenario, sin salir del editor) y el lienzo en la lista de escenarios. Lo demás del
-// lienzo (los datos, CONSTRUIR, COMPROBAR y BECARIOS) está en escenario-obra.js, que va antes.
+// lienzo (CONSTRUIR, COMPROBAR y BECARIOS) está en escenario-obra.js, que va antes; sus datos, en comun/escenarios/escenario-lienzo.js.
 'use strict';
 
 /* ---------- EMPEZAR UN LIENZO: en blanco, desde una plantilla (los escenarios de siempre que tienes) o seguir con el tuyo ---------- */
@@ -927,6 +935,9 @@ function escPruebaVuelve() {
   limpiaPartida(); J.fase = 'titulo'; refrescaHud(true);
   abreEscenario(); return true;
 }
+// la partida (común) no conoce el editor: le pregunta qué pone en el botón de salir y le avisa al salir; el editor contesta solo si es su prueba
+hook('rf-texto-volver', () => (ESC_PRUEBA.activa ? tr('VOLVER A MI ESCENARIO') : ''));
+hook('rf-vuelve', () => (escPruebaVuelve() ? 'editor' : ''));
 function preparaProbar() {
   if (E('b-esc-probar')) return;
   const b = document.createElement('button'); b.type = 'button'; b.className = 'boton esc-probar'; b.id = 'b-esc-probar';

@@ -1,4 +1,4 @@
-/* Fans of Rouflage · CÓMO SE JUEGA en tarjetas (js/ayuda.js) y la tarjeta MI ESCENARIO del título (js/titulo-escenario.js). */
+/* Fans of Rouflage · CÓMO SE JUEGA en tarjetas (js/comun/pantallas/ayuda.js) y la tarjeta MI ESCENARIO del título (js/comun/escenarios/titulo-escenario.js). */
 .ay-nueva { display: flex; flex-direction: column; gap: 10px; }
 .ay-pest { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .ay-tab { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 6px 6px; border-radius: 14px; border: 3px solid var(--outline); box-shadow: 0 4px 0 var(--outline); background: #18223a; color: var(--ink-dim); font: 400 18px var(--font-display); cursor: pointer; }

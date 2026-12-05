@@ -74,6 +74,12 @@
       <div class="aviso" id="rend-aviso" role="alert"></div>
       <div id="rend-tabla"></div>
     </div>
+    <div id="pan-monitor" hidden>
+      <details class="caja ayuda"><summary>Qué es esto: Monitorización</summary> Cómo les va a los jugadores, juego a juego (últimos 14 días, de lo que mandan los juegos sin cuenta ni nombre). Cada juego lleva dos pastillas: <b>Fallos</b> (errores que suben con la versión nueva y cosas raras) y <b>Dificultad</b> (el peor de sus tramos: si casi nadie gana a la primera, si se abandona mucho, si es demasiado fácil o si aquí se deja de jugar). Pulsa un juego para ver sus tramos. En ámbar o rojo, <b>Mandar a refinar</b> crea la tarea en «En refinamiento» del tablero, o te lleva a la que ya existe. Gris: aún pocos intentos para opinar. Reglas: ADR 289.</details>
+      <div class="aviso" id="mo-aviso" role="alert"></div>
+      <div id="mo-lista"></div>
+      <style id="mo-estilo"></style>
+    </div>
     <div id="pan-juego" hidden></div>
     <div id="pan-portada" hidden></div>
     <style id="estilo-portada"></style>
@@ -301,6 +307,7 @@ volverDeGoogle().then(hecho => { if (!hecho) entrarSola(); });
 <script src="cola-medida.js"></script>
 <script src="cola-lotes.js"></script>
 <script src="cola-control.js"></script>
+<script src="cola-registro.js"></script>
 <script src="cola-formato.js"></script>
 <script src="cola-semaforo.js"></script>
 <script src="cola-semaforo-vista.js"></script>
@@ -319,6 +326,7 @@ volverDeGoogle().then(hecho => { if (!hecho) entrarSola(); });
 <script src="cola-datos.js"></script>
 <script src="cola-almacen.js"></script>
 <script src="cola-variables.js"></script>
+<script src="cola-variables-mandos.js"></script>
 <script src="cola-config.js"></script>
 <script src="cola-estilo.js"></script>
 <script src="cola.js"></script>
@@ -385,10 +393,24 @@ volverDeGoogle().then(hecho => { if (!hecho) entrarSola(); });
 <script src="tablero/adaptadores/control-reacciones.js"></script>
 <script src="tablero/adaptadores/controlador.js"></script>
 <script src="tablero/principal.js"></script>
+<script src="monitor/monitor.js"></script>
+<script src="monitor/dominio/reglas.js"></script>
+<script src="monitor/dominio/dificultad.js"></script>
+<script src="monitor/dominio/orden.js"></script>
+<script src="monitor/dominio/caida.js"></script>
+<script src="monitor/dominio/fallos.js"></script>
+<script src="monitor/dominio/resumen.js"></script>
+<script src="monitor/dominio/tarea.js"></script>
+<script src="monitor/aplicacion/casos.js"></script>
+<script src="monitor/adaptadores/repositorio.js"></script>
+<script src="monitor/adaptadores/vista.js"></script>
+<script src="monitor/principal.js"></script>
 <script src="flujo/dominio/flujo.js"></script>
 <script src="flujo/dominio/personas.js"></script>
+<script src="flujo/dominio/grandes.js"></script>
 <script src="flujo/adaptadores/vista-flujo.js"></script>
 <script src="flujo/adaptadores/vista-personas.js"></script>
+<script src="flujo/adaptadores/vista-grandes.js"></script>
 <script src="flujo/principal.js"></script>
 <script>GESTION_NAV.arranca();</script>
 </body>

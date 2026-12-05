@@ -2,9 +2,9 @@
 // del color de Yoshi, con manitas de guante blanco. Se mueve solo (respira, se balancea, saluda, se estira), mira hacia donde tocas o mueves el ratón,
 // parpadea (duerme si Yoshi está apagado) y reacciona distinto según dónde le tocas (cola-mascota-reacciones.js). Suelta frases (cola-mascota-frases.js):
 // al cambiar de color, al tocarlo, cada rato, al entrar en otra pestaña (su consejo) y al abrir una tarea del Tablero (lo que ve en ella).
-// Cada 5 min mira el tablero y avisa de tareas nuevas o que cambian de columna; las que llegan a Hecho, con confeti (cola-mascota-confeti.js).
+// Con el tablero que ya lee Inicio (sin llamadas propias al servidor) avisa de tareas nuevas o que cambian de columna; las que llegan a Hecho, con confeti (cola-mascota-confeti.js).
 // Secretos: las luces verde, ámbar y rojo en orden (discoteca), el dedo apretado (voltereta) y los de la tarea 590 (cola-mascota-secretos.js: gestos, fechas, él solo), con su voz (cola-mascota-voz.js). La X lo esconde hasta el día siguiente; Ajustes > Semaforín lo vuelve a sacar (mascota-ajustes.js). Lo pinta la pastilla (cola-semaforo-pastilla.js) en cada refresco de la Cola; el dibujo es cola-mascota-dibujo.js.
-// Usa de index.html rpc() y leerToken() para saber quién mira y sus tareas paradas del tablero.
+// No llama al servidor: quién mira y sus tareas paradas salen del tablero que ya lee Inicio (evento «gestion-tablero» de inicio/principal.js).
 'use strict';
 const COLA_MASCOTA = (() => {
   const D = COLA_MASCOTA_DIBUJO, R = COLA_MASCOTA_REACCIONES, S = COLA_MASCOTA_SECRETOS, X = COLA_MASCOTA_EXTRAS, VOZ = COLA_MASCOTA_VOZ;
@@ -12,7 +12,7 @@ const COLA_MASCOTA = (() => {
   const CINTA = 'fansof.gestion.mascota.cinta';     // localStorage: '1' si lleva la cinta en la boca (callado hasta que se la quiten)
   const CADA_MS = 2 * 60e3, DURA_MS = 15e3, REACCION_MS = 4e3;   // una frase cada 2 min, a la vista 15 s (las de tocarle, 4 s)
   const GESTO_MS = 4e3, VOLTERETA_MS = 800, GIRA_MS = 900;                             // cada cuánto puede hacer algo él solo (más un poco al azar)
-  const TABLERO_MS = 5 * 60e3;                      // el tablero se vuelve a leer cada 5 min: tareas paradas y avisos de cambios
+  const FINDE_GAFAS_MS = 8e3;                       // cuánto lleva las gafas de finde al saludar                      // el tablero se vuelve a leer cada 5 min: tareas paradas y avisos de cambios
   // por encima del detalle de una tarea del Tablero (.tb-panel, z-index 40, a pantalla completa): ahí también comenta y celebra
   const CSS = `.mc{position:fixed;right:8px;bottom:12px;z-index:41;display:flex;align-items:flex-end;gap:2px;pointer-events:none}
     @media (max-width:700px){.mc{bottom:calc(88px + env(safe-area-inset-bottom))}}
@@ -37,7 +37,10 @@ const COLA_MASCOTA = (() => {
     catch (e) { console.warn('Semáforo con ojos: este navegador no deja guardar; la cinta dura hasta recargar.', e); }
   }
 
-  let caja = null, listo = null, foto = null, dibujado = null, estado = null, vars = {}, plantilla = '', quita = 0, ultima = 0, contexto = { yo: null, paradas: [], revision: 0 }, donde = '';
+  let yaTablero = () => {};
+  // el saludo espera al tablero de Inicio para decir el nombre, como mucho 2,5 s
+  const listo = new Promise(r => { yaTablero = r; setTimeout(r, 2500); });
+  let caja = null, foto = null, dibujado = null, estado = null, vars = {}, plantilla = '', quita = 0, ultima = 0, contexto = { yo: null, paradas: [], revision: 0 }, donde = '';
   // lo que se anima: la cara y el gesto del momento (hasta cuándo), la mirada, el parpadeo, el salto, el temblor, los toques recientes y las manos
   const vivo = { cinta: leeCinta(), efectos: {}, luces: [], ultimoToque: 0, aburrido: false, sudorDesde: 0, cuenta: null, ropa: S.disfraz(new Date()), cara: 'normal', pose: 'reposo', hasta: 0, gira: -1e9, apreta: 0, estadoTarea: '', celebradas: new Set(), mira: { x: 0, y: 0 }, miraA: { x: 0, y: 0 }, puntero: 0, parpado: 0, parpadea: 0, gesto: 0, salto: -1e9, tiembla: 0, toques: [], mano: { i: { x: 50, y: 132 }, d: { x: 170, y: 132 } }, antes: 0, bucle: 0, tarea: 0 };
   function monta() {
@@ -54,13 +57,12 @@ const COLA_MASCOTA = (() => {
     document.addEventListener('pointermove', mira);
     COLA_MASCOTA_GESTOS.instala({ caja, svg, dispara, mueve: () => clearTimeout(vivo.apreta) });
     document.getElementById('salir').addEventListener('click', () => esconde(false));
-    document.addEventListener('gestion-abierta', () => { listo = leeTablero(); });
+    // el tablero no lo pide él (Pepins, 05-12: nada de gasto en Supabase): usa el que ya lee Inicio al entrar (evento «gestion-tablero»)
+    document.addEventListener('gestion-tablero', ev => recibeTablero(ev.detail));
     document.addEventListener('gestion-seccion', ev => aconseja(ev.detail));
     document.addEventListener('gestion-tarea', ev => comenta(ev.detail));
     document.addEventListener('visibilitychange', arranca);
-    if (!document.getElementById('vista-panel').hidden) listo = leeTablero();
     setInterval(() => { if (!caja.hidden && !document.hidden && Date.now() - ultima >= CADA_MS) habla(); }, 15e3);
-    setInterval(() => { if (!caja.hidden && !document.hidden) leeTablero(); }, TABLERO_MS);   // las tareas paradas cambian durante el día
     setInterval(reloj, 250);   // los secretos de la fecha y la hora (a 250 ms para no saltarse un segundo de la cuenta atrás)
     return caja;
   }
@@ -195,16 +197,14 @@ const COLA_MASCOTA = (() => {
   }
 
   // ----- hablar -----
-  async function leeTablero() {
-    try {
-      const [l, r] = await Promise.all([rpc('gestion_tareas', { p_token: leerToken() }), rpc('gestion_tarea_reacciones', { p_token: leerToken() })]);
-      const yo = (r && r.quien) || null;
-      const tareas = (l && l.tareas) || [];
-      contexto = { yo, paradas: COLA_MASCOTA_FRASES.paradas(tareas, yo, Date.now()), revision: COLA_MASCOTA_FRASES.enRevision(tareas, yo) };
-      const aviso = R.cambios(foto, tareas), hechas = R.aHecho(foto, tareas); foto = tareas;
-      if (aviso && caja && !caja.hidden) { di(aviso); ponGesto({ cara: 'sorpresa', pose: 'susto', ms: 1500 }, performance.now()); arranca(); }
-      if (hechas.length && caja) setTimeout(() => celebra(hechas[0]), aviso ? 1800 : 0);
-    } catch (e) { contexto = { yo: null, paradas: [], revision: 0 }; console.warn('Semáforo con ojos: sin tablero (' + e.message + '); solo dirá frases del color.'); }
+  // El tablero que ya ha leído Inicio (inicio/principal.js): quién mira, sus tareas paradas y los cambios desde la vez anterior. Sin llamadas propias.
+  function recibeTablero(d) {
+    const yo = (d && d.yo) || null, tareas = (d && d.tareas) || [];
+    contexto = { yo, paradas: COLA_MASCOTA_FRASES.paradas(tareas, yo, Date.now()), revision: COLA_MASCOTA_FRASES.enRevision(tareas, yo) };
+    const aviso = R.cambios(foto, tareas), hechas = R.aHecho(foto, tareas); foto = tareas;
+    yaTablero();
+    if (aviso && caja && !caja.hidden) { di(aviso); ponGesto({ cara: 'sorpresa', pose: 'susto', ms: 1500 }, performance.now()); arranca(); }
+    if (hechas.length && caja) setTimeout(() => celebra(hechas[0]), aviso ? 1800 : 0);
   }
   function habla() {
     const r = COLA_MASCOTA_FRASES.elige(estado, { ...contexto, deFecha: S.frasesDeFecha(new Date()) }, vars, Math.random, plantilla);
@@ -241,9 +241,12 @@ const COLA_MASCOTA = (() => {
 
   // Buenos días, buenas tardes o buenas noches (Pepins, 04-12), con el nombre de quien mira cuando el tablero ya lo ha dicho
   function saluda() {
-    (listo || Promise.resolve()).then(() => {
+    listo.then(() => {
       di(COLA_MASCOTA_FRASES.saludo(new Date().getHours(), contexto.yo));
-      ponGesto({ cara: 'feliz', pose: 'saluda', ms: 2000 }, performance.now()); arranca();
+      const ahora = performance.now();
+      ponGesto({ cara: 'feliz', pose: 'saluda', ms: 2000 }, ahora);
+      if (S.disfraz(new Date()).finde) vivo.efectos.gafas = { ini: ahora, hasta: ahora + FINDE_GAFAS_MS };   // el finde, gafas de sol solo un rato al saludar (Pepins, 05-12)
+      arranca();
     });
   }
 

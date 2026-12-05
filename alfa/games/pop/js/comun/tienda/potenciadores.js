@@ -115,7 +115,7 @@ function ppNimDeshacer(trasPerder) {
   if (!ppPagaDeshacer(T, trasPerder)) return;
   fotos.length = k + 1;
   ppNimVuelveA(T, destino);
-  if (trasPerder) { ppCierra(); ppSumaVida(1); ppFxCura(1); ppMarcaDentro(true); }
+  if (trasPerder) { ppCierra(); PP_TRAMOS_PARTIDA.sigue(T); ppSumaVida(1); ppFxCura(1); ppMarcaDentro(true); }
   ppFlota(tr('¡Deshecho!'), 270, 240, '#4fc964'); play('ppCura');
   if (trasPerder) ppNimMarcaGanadora(T);
   ppNimBoton(); ppBarraAyudas();

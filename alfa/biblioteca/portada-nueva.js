@@ -1,12 +1,12 @@
-// Fans Of · LA PORTADA NUEVA («Arcade nocturno», tarea #69): las piezas del rediseño que solo tiene la portada, tras el flag «portada-nueva» (servidor/143: abierto solo en la alfa).
-// La clase «portada-nueva» de <html> la pone estilo/estilo-nuevo.js y el logo y la barra de abajo los monta menu.js, para todas las páginas (ADR 135). Aquí se añade:
+// Fans Of · LA PORTADA NUEVA («Arcade nocturno», tarea #69): las piezas del rediseño que solo tiene la portada (ADR 128 y 303).
+// El logo y la barra de abajo los monta menu.js, para todas las páginas (ADR 135); su estilo, en estilo/web.css y biblioteca/portada-nueva.css. Aquí se añade:
 //   · el titular «Microblizz lo ha comprado todo» en la cabecera (sin CrazyBunny: Pepins lo quitó el 21-11-2026),
 //   · el bloque «Tú decides cuál terminamos» alrededor de LOS MÁS PEDIDOS (agrupar.js lo crea cuando contesta el servidor), con su botón IR A VOTAR,
 //   · la franja «Apóyanos» bajo la biblioteca, que lleva a la página de donaciones apoyanos/ (tarea #291),
 //   · el número de novedades sin ver en «Novedades» del menú y de la barra, en vez de la tira amarilla del titular,
 //   · y lo que la barra de abajo hace distinto en la portada («Votar» y «Novedades»).
-// Las piezas llevan la clase «pn»: sin el flag no se ven (estilo/web.css), así que cerrarlo devuelve la portada de siempre sin recargar.
-// Usa lo que ya hay en la página: t(), esc(), ESTILO_NUEVO, NUCLEO.alCambiarFlags y abrirNovedades() (novedades/ventana.js).
+// Las piezas llevan la clase «pn» (solo un nombre).
+// Usa lo que ya hay en la página: t(), esc() y abrirNovedades() (novedades/ventana.js).
 'use strict';
 (() => {
   // a dónde lleva «Votar»: al bloque de los más pedidos si ya ha llegado; si no, al catálogo de todos los juegos (portada-catalogo.js, tarea #277)
@@ -65,10 +65,9 @@
 
   let montada = false;
   function aplicar() {
-    if (!ESTILO_NUEVO.activo() || montada) return;
+    if (montada) return;
     montada = true;
     titular(); barra(); esperarVotar(); franjaApoyo(); insignias();
   }
   aplicar();
-  NUCLEO.alCambiarFlags(aplicar);   // los flags de la base llegan de fondo (y cada 5 minutos): abrir o cerrar se nota sin recargar
 })();

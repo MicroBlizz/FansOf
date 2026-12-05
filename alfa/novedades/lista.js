@@ -6,6 +6,8 @@
 //     js/novedades.js (NEWS); una demo nueva sin él se puede apuntar aquí, en `otros`, con una frase corta.
 // Cuando publiques un juego o una demo nueva, o cambies una demo sin NEWS: pon arriba un boletín nuevo con `id` nuevo
 // (la fecha basta). Solo se enseña el primero. Frases cortas: el detalle ya está en la tarjeta de cada juego.
+//   · MEJORAS DE LA WEB (`mejoras`, opcional): una frase por mejora de core que se ve, contada una sola vez para todos los juegos (ADR 298):
+//     cuando solo cambia core, los juegos salen sin versión ni nota propia. Lo que no se ve no se cuenta.
 // Cada frase nueva lleva su inglés en novedades/en.js.
 'use strict';
 const NOVEDADES_WEB = [

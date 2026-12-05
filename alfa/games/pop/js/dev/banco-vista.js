@@ -34,6 +34,15 @@ const PP_BANCO_VISTA = (() => {
     lectura.forEach(l => t.append(filaLectura(l, esc, vars)));
     return t;
   }
+  // el arranque, aparte de los escenarios: «Arranque: portada a 2,1 s (lista a 1,8 s, 64 archivos)»
+  const seg = ms => { const t = String(Math.round(ms / 100) / 10); return NUCLEO.idioma === 'es' ? t.replace('.', ',') : t; };
+  function textoArranque(tanda) {
+    const a = PP_BANCO_REGLAS.arranque(tanda), p = document.createElement('p');
+    p.style.cssText = 'font:12px/1.5 sans-serif;margin:8px 0 0';
+    p.textContent = !a ? tr('Arranque: sin medir')
+      : tr('Arranque: portada a') + ` ${seg(a.portada)} s (` + tr('lista a') + ` ${seg(a.lista)} s` + (a.recursos == null ? '' : `, ${a.recursos} ` + tr('archivos')) + ')';
+    return p;
+  }
   function textoEmpeora(peores) {
     const esc = ESCENARIOS(), vars = VARIANTES(), p = document.createElement('p');
     p.style.cssText = 'font:12px/1.5 sans-serif;margin:8px 0 0';
@@ -65,7 +74,7 @@ const PP_BANCO_VISTA = (() => {
   function muestra(tanda, anterior) {
     const peores = comparaCon(anterior, tanda);
     estado.textContent = tr('Envío al servidor: no se ha intentado'); estado.style.cssText = 'font:12px/1.5 sans-serif;margin:8px 0 0;opacity:.85';
-    return capaCon(tabla(PP_BANCO_REGLAS.lectura(tanda)), textoEmpeora(peores), estado);
+    return capaCon(tabla(PP_BANCO_REGLAS.lectura(tanda)), textoArranque(tanda), textoEmpeora(peores), estado);
   }
   // la prueba se rompió entera: el aviso con el motivo (corto) para poder contarlo
   function muestraFallo(motivo) {

@@ -3,7 +3,7 @@
 'use strict';
 // ---------- la ventana NOVEDADES ----------
 // Nunca se abre sola (ADR 101): si hay algo nuevo desde la última visita en este navegador (un boletín nuevo o la versión nueva de algún juego)
-// sale una tira discreta («Novedades · N nuevas») que la abre al pulsar. Desde la pestaña Novedades del menú se abre siempre, con todo.
+// el menú y la barra de abajo llevan un número («N nuevas») que la abre al pulsar. Desde la pestaña Novedades del menú se abre siempre, con todo.
 // JUEGOS NUEVOS sale de novedades/lista.js (escrito a mano) y ACTUALIZACIONES, de novedades/resumen.json (el js/novedades.js de cada juego de la portada): la nota entera de su
 // última versión. Si ya habías venido, solo los juegos que han cambiado (y un botón para ver los demás).
 // tr() llega con el idioma, que se carga aparte: hasta entonces el texto va tal cual (y la página lo traduce sola al pintarlo)
@@ -22,8 +22,14 @@ function pintarNuevos(b) {
     return `<div class="nov-nuevo"${color ? ` style="--wc: ${esc(color)}"` : ''}><div><b class="ol">${esc(t(j.nombre))}</b><span>${esc(t(j.texto))}</span></div>`
       + botonJugar(j.enlace) + '</div>';
   }).join('') : '';
+  caja.innerHTML += mejorasHtml(b);
   // las demos sin informe propio; las que ya tienen js/novedades.js salen solas en su línea
   for (const o of (b && b.otros) || []) if (!JUEGOS.some(j => j[0] === o.tarjeta)) fila(o.tarjeta, o.nombre, '', t(o.texto));
+}
+// MEJORAS DE LA WEB: las mejoras de core que se ven, escritas a mano en el boletín (`mejoras`), una sola vez para todos los juegos (ADR 298)
+function mejorasHtml(b) {
+  const m = (b && b.mejoras) || [];
+  return m.length ? `<h3 class="ol">${esc(t('MEJORAS DE LA WEB'))}</h3>` + m.map(x => `<p class="nov-mejora">${esc(t(x))}</p>`).join('') : '';
 }
 // ACTUALIZACIONES: una línea por juego, que se rellena cuando llega su informe; los juegos que salen como nuevos no se repiten
 const nuevos = () => new Set(((NOV_BOLETIN && NOV_BOLETIN.nuevos) || []).map(j => j.tarjeta));
@@ -52,7 +58,7 @@ function parche(id, ver, entries, nombre) {
   fila(id, nombre, ver, '', newsLista(n.real) + newsLista(n.joke, 'joke'));
 }
 function abrirNovedades(desde, soloCambios) {
-  if (nov.pendiente) nov.pendiente();   // abrirla por donde sea (la tira, el menú, la barra) da lo nuevo por visto
+  if (nov.pendiente) nov.pendiente();   // abrirla por donde sea (el menú, la barra) da lo nuevo por visto
   filtrar(soloCambios || null);
   nov.volver = desde || null; nov.fondo.hidden = false; document.body.style.overflow = 'hidden';
   document.getElementById('nov-cuerpo').scrollTop = 0; document.getElementById('nov-ok').focus({ preventScroll: true });
@@ -149,24 +155,18 @@ function filtrar(cambios) {
   document.getElementById('nov-todas').hidden = !solo;
   document.getElementById('nov-desde').hidden = !solo;
 }
-// la tira: contar lo nuevo y abrir la ventana con solo eso; abrirla o cerrar la tira da lo nuevo por visto
+// lo nuevo desde la última visita: el número lo pone biblioteca/portada-nueva.js en «Novedades» del menú y de la barra (aviso 'novedades:nuevas'); abrir la ventana lo da por visto
 function mostrarAviso(cambios, guardar) {
-  const aviso = document.getElementById('nov-aviso'), boton = document.getElementById('nov-aviso-abrir');
-  boton.textContent = cambios.length === 1 ? t('Novedades · 1 nueva') : t('Novedades · {n} nuevas', { n: cambios.length });
-  // con el estilo nuevo la tira no se ve (portada-nueva.css): el número lo pone portada-nueva.js en «Novedades» del menú y de la barra, con este aviso
   const nuevas = n => { document.documentElement.dataset.novedadesNuevas = String(n); document.dispatchEvent(new CustomEvent('novedades:nuevas', { detail: { n } })); };
-  const visto = () => { aviso.hidden = true; nov.pendiente = null; guardar(); nuevas(0); };
-  nov.pendiente = visto; nuevas(cambios.length);
-  boton.onclick = () => { visto(); abrirNovedades(boton, cambios); };
-  document.getElementById('nov-aviso-x').onclick = visto;
-  aviso.hidden = false;
+  nov.pendiente = () => { nov.pendiente = null; guardar(); nuevas(0); };
+  nuevas(cambios.length);
 }
 Promise.allSettled([INFORMES, BOLETIN, cargada])
   .then(() => new Promise(r => setTimeout(r, 50)))   // que se pinten las filas
   .then(() => {
     const antes = leerVisto(), ahora = { b: NOV_BOLETIN ? NOV_BOLETIN.id : '', v: {} };
     for (const [id] of JUEGOS) if (ENTRADAS[id] && ENTRADAS[id].propias && ENTRADAS[id].ver) ahora.v[id] = ENTRADAS[id].ver;
-    const guardar = () => { try { localStorage.setItem(VISTO, JSON.stringify(ahora)); } catch (e) { /* sin almacenamiento: el aviso sale siempre */ } };
+    const guardar = () => { try { localStorage.setItem(VISTO, JSON.stringify(ahora)); } catch (e) { /* sin almacenamiento: el número sale siempre */ } };
     const cambios = LO_NUEVO.cambios(antes, ahora);
     if (location.hash === '#novedades') { guardar(); abrirNovedades(); return; }   // desde el menú de otra página (…/#novedades): todas
     if (!cambios || !cambios.length) { guardar(); return; }   // primera visita (o sin memoria) o nada nuevo: la portada no se interrumpe (ADR 101)

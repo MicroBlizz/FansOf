@@ -3,6 +3,7 @@
 // (el servidor rechaza la tanda entera por un solo dato fuera de rango) y elige origen. Sin DOM, reloj ni red: la plataforma y alfa se las da js/dev/banco-envio.js.
 'use strict';
 const PP_BANCO_ENVIO_DATOS = (() => {
+  const ORIGENES = Object.freeze(['guion', 'panel', 'app']);   // quién lanzó la tanda: el guion de Chrome, el botón del panel DEV o la app de Android
   const MAX_PASOS = 30000;   // caracteres de los pasos como texto (lo que admite el servidor)
   const enRango = (v, min, max) => (typeof v === 'number' && isFinite(v) && v >= min && v <= max ? v : null);
   const cabe = lista => JSON.stringify(lista).length <= MAX_PASOS;
@@ -23,7 +24,7 @@ const PP_BANCO_ENVIO_DATOS = (() => {
     const a = tanda.aparato || {}, pasos = recorta(tanda.pasos);
     if (!pasos.length) return null;
     return {
-      juego: 'pop', version: String(a.version == null ? '' : a.version).slice(0, 24), alfa: !!alfa, origen: a.origen === 'guion' ? 'guion' : 'panel',
+      juego: 'pop', version: String(a.version == null ? '' : a.version).slice(0, 24), alfa: !!alfa, origen: ORIGENES.includes(a.origen) ? a.origen : 'panel',
       corta: !!a.corta, plataforma: plataforma === 'movil' ? 'movil' : 'pc',
       ancho: entero(a.ancho, 100, 10000), alto: entero(a.alto, 100, 10000), dpr: enRango(a.dpr, 0.5, 10),
       nucleos: entero(a.nucleos, 1, 256), memoria: enRango(a.memoria, 0, 999.99), cpu_frenada: entero(a.cpu, 1, 20), pasos,

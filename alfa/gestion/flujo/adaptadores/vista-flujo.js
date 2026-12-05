@@ -100,8 +100,9 @@ FLUJO.vista = (() => {
 
   // Toda la pestaña. `r` = FLUJO.resumen(...), `juegos` = FLUJO.juegos(...), `clave` el juego elegido ('' = todos)
   // `personas` = FLUJO.personas.resumen(...) para la tarjeta «Lo que hizo cada uno» (null mientras carga; adaptadores/vista-personas.js)
-  function html({ r, juegos, clave, cuando, esc, enlace, personas = null }) {
-    return `<div class="fl-pagina">${cabecera(juegos, clave, cuando, esc)}${FLUJO.vistaPersonas.html(personas, esc)}`
+  // `grandes` = FLUJO.grandes.resumen(...) para «Las tareas más grandes», justo debajo (null mientras carga; adaptadores/vista-grandes.js)
+  function html({ r, juegos, clave, cuando, esc, enlace, personas = null, grandes = null }) {
+    return `<div class="fl-pagina">${cabecera(juegos, clave, cuando, esc)}${FLUJO.vistaPersonas.html(personas, esc)}${FLUJO.vistaGrandes.html(grandes, esc, enlace)}`
       + `<div class="fl-aviso" role="status">${SEMAFORO}<span>${esc(r.aviso)}</span></div>${cifras(r)}<div class="fl-fila">${dona(r.columnas, r.total, esc)}${semanas(r)}</div>${listas(r, esc, enlace)}</div>`;   // «Lo que hizo cada uno», lo primero (Pepins)
   }
   // Pinta en `cont` y rehace las barras con el ancho que tienen de verdad

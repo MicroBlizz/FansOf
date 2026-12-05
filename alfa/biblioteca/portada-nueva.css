@@ -1,73 +1,68 @@
 /* Fans Of · LA PORTADA NUEVA («Arcade nocturno», tarea #69): azul noche, botones naranja y amarillo, y un color por juego.
-   La paleta de la noche, el menú con su logo y la barra de abajo del móvil viven en estilo/web.css (ADR 135). Todo cuelga de html.portada-nueva, que pone estilo/estilo-nuevo.js solo con el flag «portada-nueva» (abierto en la alfa): sin él, la portada de siempre.
-   Las piezas nuevas llevan la clase .pn y no se ven sin el flag. Letras de la casa (core): Luckiest Guy para los títulos y Baloo 2 para el resto. */
-
-html.portada-nueva main > section:nth-of-type(odd) { --banda: #0f1f40; --sub-a: #0c1a36; --sub-b: #12244a; }
-html.portada-nueva main > section:nth-of-type(even) { --banda: #0b1730; --sub-a: #09132a; --sub-b: #0f1f40; }
+   La paleta de la noche, el menú con su logo y la barra de abajo del móvil viven en estilo/web.css (ADR 135). ADR 128 y 303.
+   Las piezas llevan la clase .pn (solo un nombre). Letras de la casa (core): Luckiest Guy para los títulos y Baloo 2 para el resto. */
 
 /* ---------- la cabecera: el titular en vez del FANS OF gigante ---------- */
-html.portada-nueva section.hero h1, html.portada-nueva section.hero p.sub:first-of-type { display: none; }
-html.portada-nueva section.hero { padding-top: 76px; }
-html.portada-nueva .pn-titular { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; text-align: left; }
-html.portada-nueva .pn-textos { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-html.portada-nueva .pn-grito { font-family: var(--font-display); font-size: 40px; line-height: 1; margin: 0; color: var(--ink); text-wrap: balance; }
-html.portada-nueva .pn-grito span { color: var(--player); }
-html.portada-nueva .pn-lema { font-weight: 800; font-size: 18px; color: var(--gold); margin: 0; }
-html.portada-nueva section.hero p.sub { max-width: 560px; }
+section.hero h1, section.hero p.sub:first-of-type { display: none; }
+.pn-titular { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; text-align: left; }
+.pn-textos { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.pn-grito { font-family: var(--font-display); font-size: 40px; line-height: 1; margin: 0; color: var(--ink); text-wrap: balance; }
+.pn-grito span { color: var(--player); }
+.pn-lema { font-weight: 800; font-size: 18px; color: var(--gold); margin: 0; }
+section.hero p.sub { max-width: 560px; }
 @media (max-width: 700px) {
-  html.portada-nueva section.hero p.sub { display: none; }
-  html.portada-nueva .pn-grito { font-size: 34px; }
+  section.hero p.sub { display: none; }
+  .pn-grito { font-size: 34px; }
 }
 @media (min-width: 701px) {
-  html.portada-nueva .pn-grito { font-size: 60px; }
-  html.portada-nueva .pn-titular { max-width: 820px; gap: 28px; }
+  .pn-grito { font-size: 60px; }
+  .pn-titular { max-width: 820px; gap: 28px; }
 }
-/* NOVEDADES: sin la tira del titular; lo nuevo es un número naranja en «Novedades» del menú y de la barra del móvil (portada-nueva.js, Arkioner 23-11-2026) */
-html.portada-nueva #nov-aviso { display: none !important; }
-html.portada-nueva .pn-insignia { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 5px; box-sizing: border-box;
+/* NOVEDADES: lo nuevo es un número naranja en «Novedades» del menú y de la barra del móvil (portada-nueva.js, Arkioner 23-11-2026) */
+.pn-insignia { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 5px; box-sizing: border-box;
   border-radius: 9px; border: 2px solid var(--outline); background: var(--player); color: #fff; font: 800 11px/1 var(--font-ui); vertical-align: middle; text-shadow: none; }
-html.portada-nueva .pn-barra a[data-pn="novedades"] { position: relative; }
-html.portada-nueva .pn-barra .pn-insignia { position: absolute; top: 6px; left: calc(50% + 6px); margin: 0; }
+.pn-barra a[data-pn="novedades"] { position: relative; }
+.pn-barra .pn-insignia { position: absolute; top: 6px; left: calc(50% + 6px); margin: 0; }
 
 /* ---------- los botones: JUGAR en naranja y late ---------- */
-html.portada-nueva .dest .botones a.boton { animation: pn-latir 1.4s ease-in-out infinite; }
+.dest .botones a.boton { animation: pn-latir 1.4s ease-in-out infinite; }
 
 /* ---------- las tarjetas: cada juego con su color, no solo una pizca ---------- */
-html.portada-nueva .game { background: linear-gradient(175deg, var(--wc) 0%, color-mix(in srgb, var(--wc) 62%, #000) 100%); }
-html.portada-nueva .game .etiq span, html.portada-nueva .dest .etiq span { background: rgba(7, 16, 31, 0.6); color: #fff; }
-html.portada-nueva .game .ver { color: #fff; }
+.game { background: linear-gradient(175deg, var(--wc) 0%, color-mix(in srgb, var(--wc) 62%, #000) 100%); }
+.game .etiq span, .dest .etiq span { background: rgba(7, 16, 31, 0.6); color: #fff; }
+.game .ver { color: #fff; }
 
 /* ---------- TÚ DECIDES CUÁL TERMINAMOS: LOS MÁS PEDIDOS en un panel oscuro con borde dorado e IR A VOTAR ----------
    Era amarilla entera y deslumbraba de noche: Arkioner eligió el panel oscuro el 23-11-2026 (ADR 188). */
-html.portada-nueva #mas-pedidos { background: var(--tray); box-shadow: 0 6px 0 var(--outline); clip-path: none; border: 4px solid var(--gold); border-radius: 24px;
+#mas-pedidos { background: var(--tray); box-shadow: 0 6px 0 var(--outline); clip-path: none; border: 4px solid var(--gold); border-radius: 24px;
   margin: 26px 0; padding: 20px 14px 22px; color: var(--ink); display: flex; flex-direction: column; gap: 12px; }
-html.portada-nueva #mas-pedidos > h3.grupo { color: var(--gold); font-size: 18px; margin: 0; text-align: left; text-shadow: none; }
-html.portada-nueva #mas-pedidos > p.note.grupo { display: none; }
+#mas-pedidos > h3.grupo { color: var(--gold); font-size: 18px; margin: 0; text-align: left; text-shadow: none; }
+#mas-pedidos > p.note.grupo { display: none; }
 /* el aviso que ocupa su sitio mientras llegan los votos (agrupar.js): el mismo panel, sin tarjetas */
-html.portada-nueva #pedidos-espera { background: var(--tray); border: 4px solid var(--gold); border-radius: 24px; box-shadow: 0 6px 0 var(--outline); clip-path: none;
+#pedidos-espera { background: var(--tray); border: 4px solid var(--gold); border-radius: 24px; box-shadow: 0 6px 0 var(--outline); clip-path: none;
   margin: 26px 0; padding: 20px 14px 22px; }
-html.portada-nueva .pn-votar { text-align: left; display: flex; flex-direction: column; gap: 6px; }
-html.portada-nueva .pn-votar-t { font-family: var(--font-display); font-size: 32px; line-height: 1.02; margin: 0; color: var(--gold); text-wrap: balance; }
-html.portada-nueva .pn-votar-p { font-weight: 800; font-size: 16px; line-height: 1.35; margin: 0; color: var(--ink-dim); max-width: 560px; }
-html.portada-nueva .pn-ir-votar { align-self: stretch; text-align: center; text-decoration: none; font-family: var(--font-display); font-size: 24px; color: #fff;
+.pn-votar { text-align: left; display: flex; flex-direction: column; gap: 6px; }
+.pn-votar-t { font-family: var(--font-display); font-size: 32px; line-height: 1.02; margin: 0; color: var(--gold); text-wrap: balance; }
+.pn-votar-p { font-weight: 800; font-size: 16px; line-height: 1.35; margin: 0; color: var(--ink-dim); max-width: 560px; }
+.pn-ir-votar { align-self: stretch; text-align: center; text-decoration: none; font-family: var(--font-display); font-size: 24px; color: #fff;
   background: var(--pn-votar); border: 3px solid var(--outline); border-radius: 16px; padding: 14px 20px 10px; box-shadow: 0 5px 0 var(--pn-votar-sombra);
   animation: pn-latir 1.4s ease-in-out infinite; }
-html.portada-nueva .pn-ir-votar:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
-@media (min-width: 701px) { html.portada-nueva .pn-ir-votar { align-self: center; min-width: 320px; } }
+.pn-ir-votar:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+@media (min-width: 701px) { .pn-ir-votar { align-self: center; min-width: 320px; } }
 
 /* ---------- APÓYANOS: la franja que lleva a la página de donaciones (tarea #291) ---------- */
-html.portada-nueva .pn-apoyanos { display: flex; flex-direction: column; align-items: center; gap: 8px; align-self: stretch; margin: 26px 16px; padding: 20px 16px 22px; text-align: center;
+.pn-apoyanos { display: flex; flex-direction: column; align-items: center; gap: 8px; align-self: stretch; margin: 26px 16px; padding: 20px 16px 22px; text-align: center;
   text-decoration: none; background: linear-gradient(175deg, var(--player), #d9541a); border: 4px solid var(--outline); border-radius: 24px; box-shadow: 0 6px 0 var(--outline); }
-html.portada-nueva .pn-apoyanos-t { font-family: var(--font-display); font-size: 34px; line-height: 1; color: #fff; }
-html.portada-nueva .pn-apoyanos-p { font-weight: 800; font-size: 17px; line-height: 1.3; color: #fff; }
-html.portada-nueva .pn-apoyanos-b { margin-top: 6px; padding: 12px 28px 8px; font-family: var(--font-display); font-size: 22px; color: var(--outline); background: var(--gold); border: 3px solid var(--outline); border-radius: 16px;
+.pn-apoyanos-t { font-family: var(--font-display); font-size: 34px; line-height: 1; color: #fff; }
+.pn-apoyanos-p { font-weight: 800; font-size: 17px; line-height: 1.3; color: #fff; }
+.pn-apoyanos-b { margin-top: 6px; padding: 12px 28px 8px; font-family: var(--font-display); font-size: 22px; color: var(--outline); background: var(--gold); border: 3px solid var(--outline); border-radius: 16px;
   box-shadow: 0 5px 0 var(--outline); }
-html.portada-nueva .pn-apoyanos:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
-@media (min-width: 701px) { html.portada-nueva .pn-apoyanos { align-self: center; width: 100%; max-width: 620px; box-sizing: border-box; } }
+.pn-apoyanos:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+@media (min-width: 701px) { .pn-apoyanos { align-self: center; width: 100%; max-width: 620px; box-sizing: border-box; } }
 
 /* ---------- el movimiento ---------- */
 @keyframes pn-latir { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
 @media (prefers-reduced-motion: reduce) {
-  html.portada-nueva .pn-ir-votar, html.portada-nueva .dest .botones a.boton { animation: none; }
+  .pn-ir-votar, .dest .botones a.boton { animation: none; }
 }
 

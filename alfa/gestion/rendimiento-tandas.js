@@ -8,9 +8,17 @@ const GESTION_TANDAS = (() => {
   const variante = g => (g ? `${esc(g.variante)} (+${fps(g.gana)} fps)` : '—');
   const filaEscenario = l => [esc(l.escenario), l.todo ? fps(l.todo.fps) : '—', l.todo ? fps(l.todo.p1) : '—', l.todo ? (l.bien ? 'sí' : 'no') : 'sin medir', variante(l.ganan[0])];
   const filaPeor = p => [esc(p.escenario), esc(p.variante), fps(p.antes), fps(p.ahora), `−${fps(p.baja)} %`];
+  const seg = ms => fps(Math.round(ms / 100) / 10);
+  // el arranque, aparte de los escenarios: «Arranque: portada a 2,1 s (lista a 1,8 s, 64 archivos)», y si la portada tarda más de un 15 % que en la anterior comparable, cuánto
+  function arranque(r) {
+    const a = r.arranque;
+    if (!a) return '<div class="ayuda">Arranque: sin medir.</div>';
+    const peor = r.empeora, aviso = peor ? ` <b>Empeora: portada de ${seg(peor.antes)} s a ${seg(peor.ahora)} s (+${fps(peor.sube)} %).</b>` : '';
+    return `<div class="ayuda">Arranque: portada a ${seg(a.portada)} s (lista a ${seg(a.lista)} s${a.recursos == null ? '' : `, ${a.recursos} archivos`}).${aviso}</div>`;
+  }
   function detalle(lista, t) {
     const r = T.leer(lista, t);
-    return M.tabla(['Escenario', 'fps medio', 'fps 1 % peor', 'Va bien', 'Variante que más gana'], r.lectura.map(filaEscenario))
+    return M.tabla(['Escenario', 'fps medio', 'fps 1 % peor', 'Va bien', 'Variante que más gana'], r.lectura.map(filaEscenario)) + arranque(T.leerArranque(lista, t))
       + (r.anterior ? (r.empeora.length ? '<div class="ayuda">Empeora frente a la tanda anterior comparable:</div>' + M.tabla(['Escenario', 'Variante', 'Antes', 'Ahora', 'Baja'], r.empeora.map(filaPeor)) : '<div class="ayuda">Nada empeora frente a la tanda anterior comparable.</div>')
         : '<div class="ayuda">No hay una tanda anterior comparable (mismo origen, plataforma y CPU frenada).</div>');
   }

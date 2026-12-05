@@ -6,12 +6,12 @@
   "crear_app": {"valor": {"nombre": "Fans Of: Rouflage", "idioma": "es-ES", "tipo": "juego", "gratis": true}, "hecho": "2026-10-24"},
   "firma_play": {"valor": "Firma de apps de Play con clave generada por Google", "hecho": "2026-10-24"},
   "primer_aab": {"valor": "Subir el primer .aab a la prueba interna", "hecho": "2026-10-24"},
-  "privacidad": {"valor": "https://microblizz.github.io/FansOf/privacidad/", "hecho": null},
-  "acceso": {"valor": "Todas las funciones disponibles sin acceso especial", "hecho": null},
-  "anuncios": {"valor": false, "hecho": null},
-  "edades": {"valor": {"violencia": "fantástica o caricaturesca leve", "lenguaje": "sin lenguaje soez", "juego_de_azar_con_dinero": false, "chat_libre": false, "ubicacion": false, "compras": true}, "hecho": null},
-  "publico": {"valor": ["13-15", "16-17", "18+"], "hecho": null},
-  "categoria": {"valor": "Puzles", "hecho": null},
+  "privacidad": {"valor": "https://fansof.games/privacidad/", "hecho": "2026-10-24"},
+  "acceso": {"valor": "Todas las funciones están disponibles sin acceso especial", "hecho": "2026-10-24"},
+  "anuncios": {"valor": false, "hecho": "2026-10-24"},
+  "edades": {"valor": {"violencia": "fantástica o caricaturesca leve", "lenguaje": "sin lenguaje soez", "juego_de_azar_con_dinero": false, "chat_libre": false, "ubicacion": false, "compras": true}, "hecho": "2026-10-30"},
+  "publico": {"valor": ["13-15", "16-17", "18+"], "hecho": "2026-10-24"},
+  "categoria": {"valor": {"tipo": "Juego", "categoria": "Casuales", "etiquetas": ["Acción", "Arcade", "Casuales", "Estrategia"]}, "hecho": "2026-10-24"},
   "paises": {"valor": "todos", "hecho": null}
  }
 }

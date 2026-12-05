@@ -4762,7 +4762,7 @@ if (typeof module !== 'undefined') module.exports = PP_ESCENARIOS_R;
 ;
 // Fans of Pop · PRUEBA DE RENDIMIENTO, las reglas (dominio puro, tarea 404): qué escenarios juega sola la prueba, qué variantes mide
 // en cada uno (todo, con ahorro y quitando una parte del dibujo cada vez), el plan de pasos, el resumen de fps de un paso y cómo se leen
-// dos tandas: qué parte cuesta más en cada escenario y qué ha empeorado de una tanda a otra. Un escenario ruidoso (el duelo) repite
+// dos tandas (y el paso de arranque, que va aparte: no son fps): qué parte cuesta más en cada escenario y qué ha empeorado de una tanda a otra. Un escenario ruidoso (el duelo) repite
 // sus variantes y se queda con la mediana; los fotogramas de más de 1 s son pausas (pantalla apagada, cambio de app) y se cuentan aparte. Sin reloj, azar, DOM ni partida:
 // lo mueve js/dev/banco-juego.js y lo usa también el guion de Chrome (herramientas/pruebas/pop/banco.mjs).
 'use strict';
@@ -4794,6 +4794,8 @@ const PP_BANCO_REGLAS = (() => {
   const EQUIPOS = ER.EQUIPOS;
   const TIEMPOS = Object.freeze({ calienta: 800, mide: 3000 });   // ms de cada paso: se deja asentar y luego se mide
   const UMBRAL = Object.freeze({ fps: 50, p1: 30, peor: 0.1 });   // «va bien» desde 50 fps de media y 30 en el 1 % peor; «empeora» si baja más de un 10 %
+  const ARRANQUE = 'arranque';   // el paso de lo que tarda en abrirse el juego: no es un escenario de fps, no entra en lectura ni empeora
+  const UMBRAL_ARRANQUE = 0.15;   // el arranque «empeora» si la portada tarda más de un 15 % que en la tanda anterior comparable
   const PAUSA_MS = 1000;   // un fotograma más largo no es un tirón: el navegador ha dejado de pintar (pantalla apagada, otra app)
 
   // las variantes de un escenario: todo pintado, con ahorro, y sin cada una de sus partes (la corta, solo todo y ahorro)
@@ -4845,12 +4847,29 @@ const PP_BANCO_REGLAS = (() => {
     });
     return { v: 1, pasos: [...grupos.values()].map(g => Object.assign({ escenario: g.escenario, variante: g.variante }, junta(g.medidas))) };
   }
-  const medidos = t => t.pasos.filter(p => !p.fallo);
+  const medidos = t => t.pasos.filter(p => !p.fallo && p.escenario !== ARRANQUE);
+  const esMs = x => typeof x === 'number' && isFinite(x) && x >= 0;
+  // el paso de arranque, de los ms (desde el inicio de la navegación) de cada marca y de cuántos recursos se pidieron hasta la lista: enteros;
+  // sin la marca de la lista o de la portada, lleva `fallo: 'sin marca'`. `dom` y `recursos` que falten quedan en null
+  function pasoArranque({ lista, portada, dom, recursos } = {}) {
+    const base = { escenario: ARRANQUE, variante: 'todo' };
+    if (!esMs(lista) || !esMs(portada)) return Object.assign(base, { fallo: 'sin marca' });
+    const ent = x => (esMs(x) ? Math.round(x) : null);
+    return Object.assign(base, { lista: ent(lista), portada: ent(portada), dom: ent(dom), recursos: ent(recursos) });
+  }
+  // el paso de arranque medido de una tanda, o null (tandas de antes, o sin marca)
+  const arranque = t => t.pasos.find(p => p.escenario === ARRANQUE && !p.fallo && esMs(p.portada)) || null;
+  // si el arranque ha empeorado de `antes` a `ahora`: la portada tarda más de `umbral` más. { antes, ahora, sube } (ms y % de subida) o null
+  function empeoraArranque(antes, ahora, umbral = UMBRAL_ARRANQUE) {
+    const a = arranque(antes), n = arranque(ahora);
+    if (!a || !n || !(a.portada > 0) || n.portada <= a.portada * (1 + umbral)) return null;
+    return { antes: a.portada, ahora: n.portada, sube: r1((n.portada / a.portada - 1) * 100) };
+  }
   const de = (t, escenario, variante) => medidos(t).find(p => p.escenario === escenario && p.variante === variante) || null;
   const vaBien = p => p.fps >= UMBRAL.fps && p.p1 >= UMBRAL.p1;
   // cómo se lee una tanda: por escenario, cómo va con todo pintado y cuántos fps se ganan con cada variante, de más a menos
   function lectura(t) {
-    const ids = [...new Set(t.pasos.map(p => p.escenario))];
+    const ids = [...new Set(t.pasos.filter(p => p.escenario !== ARRANQUE).map(p => p.escenario))];
     return ids.map(id => {
       const todo = de(t, id, 'todo');
       const ganan = !todo ? [] : medidos(t).filter(p => p.escenario === id && p.variante !== 'todo')
@@ -4867,7 +4886,7 @@ const PP_BANCO_REGLAS = (() => {
     }
     return peores.sort((x, y) => y.baja - x.baja);
   }
-  return Object.freeze({ PARTES, EQUIPOS, ESCENARIOS, TIEMPOS, UMBRAL, PAUSA_MS, variantes, plan, duracion, resumen, tanda, lectura, empeora });
+  return Object.freeze({ PARTES, EQUIPOS, ESCENARIOS, TIEMPOS, UMBRAL, UMBRAL_ARRANQUE, ARRANQUE, PAUSA_MS, variantes, plan, duracion, resumen, tanda, lectura, empeora, pasoArranque, arranque, empeoraArranque });
 })();
 if (typeof module !== 'undefined') module.exports = PP_BANCO_REGLAS;
 
@@ -5297,7 +5316,7 @@ const PP_BANCO = (() => {
   }
   const aparato = corta => ({
     ancho: innerWidth, alto: innerHeight, dpr: window.devicePixelRatio || 1, nucleos: navigator.hardwareConcurrency || 0,
-    memoria: navigator.deviceMemory || 0, version: typeof VERSION !== 'undefined' ? String(VERSION) : '0', corta: !!corta, origen: P.origen, cpu: P.cpu,
+    memoria: navigator.deviceMemory || 0, version: typeof VERSION !== 'undefined' ? String(VERSION) : '0', corta: !!corta, origen: typeof NUCLEO !== 'undefined' && NUCLEO.nativa ? 'app' : P.origen, cpu: P.cpu,
   });
   // guarda la tanda; devuelve null si cabe o, si no, el motivo
   function guarda(tanda) {
@@ -5314,6 +5333,16 @@ const PP_BANCO = (() => {
       return kb(claves.reduce((s, c) => s + c[1], 0)) + ' (' + claves.slice(0, 3).map(c => c[0] + ' ' + kb(c[1])).join(', ') + ')';
     } catch (e) { return 'sin leer el almacén'; }
   }
+  // el arranque de ESTA página (?banco=1 la arranca entera desde la copia guardada: una segunda visita): las marcas que pone js/principal.js
+  // (pp-lista, pp-portada) y lo que cuenta el navegador (DOMContentLoaded, recursos pedidos hasta la portada). Las cuentas, en PP_BANCO_REGLAS.pasoArranque
+  function arranque() {
+    try {
+      const marca = n => { const m = performance.getEntriesByName(n, 'mark')[0]; return m ? m.startTime : null; };
+      const nav = performance.getEntriesByType('navigation')[0], lista = marca('pp-lista');
+      const recursos = lista == null ? null : performance.getEntriesByType('resource').filter(r => r.startTime <= lista).length;
+      return PP_BANCO_REGLAS.pasoArranque({ lista, portada: marca('pp-portada'), dom: nav ? nav.domContentLoadedEventEnd : null, recursos });
+    } catch (e) { console.error('banco: no se pudo leer el arranque', e); return PP_BANCO_REGLAS.pasoArranque({}); }
+  }
   const restauraAhorro = () => { try { AHORRO.poner(ahorroInicial); } catch (e) { console.error('banco: no se pudo devolver el ahorro', e); } };
 
   async function ejecuta() {
@@ -5324,6 +5353,7 @@ const PP_BANCO = (() => {
     for (let i = 0; i < pasos.length; i++) { pintaRotulo(i + 1, pasos.length); medidas.push(await medida(pasos[i])); }
     limpia(); restauraAhorro();
     const tanda = Object.assign(PP_BANCO_REGLAS.tanda(pasos, medidas), { aparato: aparato(P.corta), fecha: Date.now() });
+    tanda.pasos.unshift(arranque());   // aparte de los escenarios (no son fps, js/dev/banco-reglas.js); el primero, para que el recorte del envío no lo quite
     const noGuarda = guarda(tanda);
     if (noGuarda) apuntaFallo('no se pudo guardar el resultado: ' + noGuarda);
     location.replace(PP_BANCO_URL.urlNormal(location.href));
@@ -5334,7 +5364,7 @@ const PP_BANCO = (() => {
   function vuelve(e) { console.error('banco: la prueba ha fallado', e); apuntaFallo((e && (e.stack || e.message)) || e); restauraAhorro(); location.replace(PP_BANCO_URL.urlNormal(location.href)); }
   // lo llama js/principal.js al arrancar: en modo banco, empieza cuando la portada ya se ve; si no, enseña el resultado pendiente
   function arranca() {
-    if (!P.activo || !ppEsPruebas()) { PP_BANCO_VISTA.alLlegar(); return; }   // en la release, ?banco=1 no hace nada (solo alfa y desarrollo, como el resto de lo nuevo de Pop)
+    if (!P.activo || !ppBancoPuede()) { PP_BANCO_VISTA.alLlegar(); return; }   // en la release, ?banco=1 no hace nada (solo alfa, desarrollo y la app: ppBancoPuede)
     const mira = () => { if (PP_ESCENARIO.style.visibility === '') ejecuta().catch(vuelve); else setTimeout(mira, 200); };
     mira();
   }
@@ -5378,6 +5408,15 @@ const PP_BANCO_VISTA = (() => {
     lectura.forEach(l => t.append(filaLectura(l, esc, vars)));
     return t;
   }
+  // el arranque, aparte de los escenarios: «Arranque: portada a 2,1 s (lista a 1,8 s, 64 archivos)»
+  const seg = ms => { const t = String(Math.round(ms / 100) / 10); return NUCLEO.idioma === 'es' ? t.replace('.', ',') : t; };
+  function textoArranque(tanda) {
+    const a = PP_BANCO_REGLAS.arranque(tanda), p = document.createElement('p');
+    p.style.cssText = 'font:12px/1.5 sans-serif;margin:8px 0 0';
+    p.textContent = !a ? tr('Arranque: sin medir')
+      : tr('Arranque: portada a') + ` ${seg(a.portada)} s (` + tr('lista a') + ` ${seg(a.lista)} s` + (a.recursos == null ? '' : `, ${a.recursos} ` + tr('archivos')) + ')';
+    return p;
+  }
   function textoEmpeora(peores) {
     const esc = ESCENARIOS(), vars = VARIANTES(), p = document.createElement('p');
     p.style.cssText = 'font:12px/1.5 sans-serif;margin:8px 0 0';
@@ -5409,7 +5448,7 @@ const PP_BANCO_VISTA = (() => {
   function muestra(tanda, anterior) {
     const peores = comparaCon(anterior, tanda);
     estado.textContent = tr('Envío al servidor: no se ha intentado'); estado.style.cssText = 'font:12px/1.5 sans-serif;margin:8px 0 0;opacity:.85';
-    return capaCon(tabla(PP_BANCO_REGLAS.lectura(tanda)), textoEmpeora(peores), estado);
+    return capaCon(tabla(PP_BANCO_REGLAS.lectura(tanda)), textoArranque(tanda), textoEmpeora(peores), estado);
   }
   // la prueba se rompió entera: el aviso con el motivo (corto) para poder contarlo
   function muestraFallo(motivo) {
@@ -5453,6 +5492,7 @@ const PP_BANCO_VISTA = (() => {
 // (el servidor rechaza la tanda entera por un solo dato fuera de rango) y elige origen. Sin DOM, reloj ni red: la plataforma y alfa se las da js/dev/banco-envio.js.
 'use strict';
 const PP_BANCO_ENVIO_DATOS = (() => {
+  const ORIGENES = Object.freeze(['guion', 'panel', 'app']);   // quién lanzó la tanda: el guion de Chrome, el botón del panel DEV o la app de Android
   const MAX_PASOS = 30000;   // caracteres de los pasos como texto (lo que admite el servidor)
   const enRango = (v, min, max) => (typeof v === 'number' && isFinite(v) && v >= min && v <= max ? v : null);
   const cabe = lista => JSON.stringify(lista).length <= MAX_PASOS;
@@ -5473,7 +5513,7 @@ const PP_BANCO_ENVIO_DATOS = (() => {
     const a = tanda.aparato || {}, pasos = recorta(tanda.pasos);
     if (!pasos.length) return null;
     return {
-      juego: 'pop', version: String(a.version == null ? '' : a.version).slice(0, 24), alfa: !!alfa, origen: a.origen === 'guion' ? 'guion' : 'panel',
+      juego: 'pop', version: String(a.version == null ? '' : a.version).slice(0, 24), alfa: !!alfa, origen: ORIGENES.includes(a.origen) ? a.origen : 'panel',
       corta: !!a.corta, plataforma: plataforma === 'movil' ? 'movil' : 'pc',
       ancho: entero(a.ancho, 100, 10000), alto: entero(a.alto, 100, 10000), dpr: enRango(a.dpr, 0.5, 10),
       nucleos: entero(a.nucleos, 1, 256), memoria: enRango(a.memoria, 0, 999.99), cpu_frenada: entero(a.cpu, 1, 20), pasos,
@@ -5486,7 +5526,7 @@ if (typeof module !== 'undefined') module.exports = PP_BANCO_ENVIO_DATOS;
 ;
 // Fans of Pop · PRUEBA DE RENDIMIENTO, el envío al servidor (tarea 404; adaptador): cuando js/dev/banco-vista.js avisa con hook('pop-banco'), manda la
 // tanda a enviar_rendimiento_tanda por el mismo camino que core usa para el rendimiento normal (CUENTA.rpc, core/js/sistema/rendimiento.js).
-// Solo en alfa y desarrollo (como el resto de lo nuevo de Pop, ppEsPruebas) y solo con «Datos de partida anónimos» encendido (DATOS.activo()).
+// Solo en alfa, desarrollo y la app de Android (ppBancoPuede) y solo con «Datos de partida anónimos» encendido (DATOS.activo()).
 // Las del guion de Chrome (origen 'guion') no se mandan: el guion corta la red y guarda en local (docs/guia/herramientas/pop-banco.md).
 // Sin conexión, la tanda sigue pendiente y se reintenta al volver a abrir el juego; con cualquier otro final, no. Lo que pase (enviada, o por qué no) se cuenta en la ventana de la tanda y, si falla, se apunta en ERRORES. Lo que se monta está en js/dev/banco-envio-datos.js.
 'use strict';
@@ -5495,7 +5535,7 @@ const PP_BANCO_ENVIO = (() => {
   const plataforma = () => (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 'movil' : 'pc');
   // por qué no se envía (null: se puede). Cada motivo es una frase entera para que lleve su inglés.
   function impide(tanda) {
-    if (!ppEsPruebas()) return tr('no, solo en la alfa');
+    if (!ppBancoPuede()) return tr('no, solo en la alfa');
     if (typeof CUENTA === 'undefined' || !CUENTA.activa) return tr('no, sin cuenta en esta dirección');
     if (typeof DATOS === 'undefined' || !DATOS.activo()) return tr('no, «Datos de partida anónimos» está apagado');
     if (tanda && tanda.aparato && tanda.aparato.origen === 'guion') return tr('no, las del guion se guardan en local');
@@ -5850,6 +5890,8 @@ function ppArranque() {
   imagenes.then(faltan => {
     PP_ESCENARIO.style.visibility = ''; const carga = $pp('#carga'); if (carga) carga.remove();
     if (!faltan.length) NUCLEO.listo();
+    performance.mark('pp-lista');   // el arranque que mide la prueba de rendimiento (js/dev/banco-juego.js): la portada ya se ve…
+    requestAnimationFrame(() => performance.mark('pp-portada'));   // …y su primer fotograma pintado (se pide tras el de ppFotograma, que ya está pedido)
     if (salio) ppVentanaSalioAMedias();   // y se dice por qué falta un corazón (tarea #185)
     else if (faltan.length && typeof SPLASH !== 'undefined') SPLASH.falla('pop/img-liso/' + faltan[0] + '.png');
   });

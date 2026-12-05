@@ -29,6 +29,8 @@
     const pan = document.getElementById(PAN);
     if (!ultimas.length) pan.innerHTML = '<div class="caja ayuda">Cargando…</div>';
     const d = await datos();
+    // Semaforín (cola-mascota.js) usa este mismo tablero en vez de pedirlo él: cero llamadas de más (Pepins, 05-12)
+    if (d.tareas) document.dispatchEvent(new CustomEvent('gestion-tablero', { detail: { tareas: d.tareas, yo: d.yo } }));
     ultimas = GESTION_INICIO_RESUMEN.tarjetas(d, j => GESTION_NAV.nombreDe(j));
     pan.innerHTML = html(ultimas, d.yo);
   }

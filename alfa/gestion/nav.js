@@ -27,7 +27,7 @@ const GESTION_NAV = (() => {
     ajustes: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   };
   const GRUPOS = [['inicio', 'Inicio'], ['tablero', 'Tablero'], ['juegos', 'Juegos'], ['produccion', 'Producción'], ['jugadores', 'Jugadores'], ['ajustes', 'Ajustes']];
-  const GRUPO_DE = { tablero: 'tablero', flujo: 'tablero', cola: 'produccion', sql: 'produccion', recursos: 'produccion', cuentas: 'jugadores', metricas: 'jugadores', votos: 'jugadores', roles: 'jugadores', rend: 'jugadores' };
+  const GRUPO_DE = { monitor: 'jugadores', tablero: 'tablero', flujo: 'tablero', cola: 'produccion', sql: 'produccion', recursos: 'produccion', cuentas: 'jugadores', metricas: 'jugadores', votos: 'jugadores', roles: 'jugadores', rend: 'jugadores' };
   // Ajustes no va en la barra de abajo: tiene su botón en la cabecera (tarea 551, ADR 291)
   const EN_BARRA = GRUPOS.filter(([g]) => g !== 'ajustes');
   const S = [], el = id => document.getElementById(id);

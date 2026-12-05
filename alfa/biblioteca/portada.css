@@ -1,13 +1,13 @@
 /* Fans Of · LA PORTADA (index.html): la entrada de la web, una tarjeta por juego, con los colores y las letras de core.
-   El menú y la paleta comunes, en estilo/web.css; la tienda, en biblioteca/tienda.css; el estilo nuevo de la portada, en biblioteca/portada-nueva.css. */
+   El menú y la paleta comunes, en estilo/web.css; la tienda, en biblioteca/tienda.css; las piezas de la portada de la noche, en biblioteca/portada-nueva.css y portada-catalogo.css. */
 body { overflow: auto; touch-action: auto; align-items: flex-start; background-repeat: no-repeat; background-attachment: fixed; }
 html { scroll-behavior: smooth; }
 main { width: 100%; max-width: 640px; box-sizing: border-box; padding: 0 20px 0; display: flex; flex-direction: column; align-items: center; gap: 0; text-align: center; }
-/* Bandas a todo el ancho, de lila oscuro y lila claro, una por sección (y el pie del color del menú). La sombra y el recorte las sacan a los lados sin tocar la maquetación. */
-/* Las bandas alternan solas (impar: lila claro, par: lila oscuro) sin importar cuántas secciones haya ni cuál es la última. El pie lleva su propio color, casi negro, más oscuro que los dos lilas. */
+/* Bandas a todo el ancho, de azul noche claro y oscuro, una por sección (y el pie del color del menú). La sombra y el recorte las sacan a los lados sin tocar la maquetación. */
+/* Las bandas alternan solas (impar: azul claro, par: azul oscuro) sin importar cuántas secciones haya ni cuál es la última. El pie lleva su propio color, casi negro, más oscuro que los dos azules. */
 main > section.hero, main > section.sec { background: var(--banda); box-shadow: 0 0 0 100vmax var(--banda); clip-path: inset(0 -100vmax); box-sizing: border-box; }
-main > section:nth-of-type(odd) { --banda: #251538; --sub-a: #1f112f; --sub-b: #2d1a44; }
-main > section:nth-of-type(even) { --banda: #170b26; --sub-a: #120920; --sub-b: #200f35; }
+main > section:nth-of-type(odd) { --banda: #0f1f40; --sub-a: #0c1a36; --sub-b: #12244a; }
+main > section:nth-of-type(even) { --banda: #0b1730; --sub-a: #09132a; --sub-b: #0f1f40; }
 main > section.sec { padding: 28px 0 34px; }
 /* La Biblioteca es UNA sección con subsecciones (Nuestros favoritos, Prototipos y Archivo): cada lista con su fondo, alternando dos subtonos del color de la propia Biblioteca */
 #biblioteca { padding-bottom: 0; gap: 0; }
@@ -16,7 +16,7 @@ main > section.sec { padding: 28px 0 34px; }
 .subsec:nth-of-type(even) { background: var(--sub-b); box-shadow: 0 0 0 100vmax var(--sub-b); }
 /* el menú (estilo/web.css) va fijo arriba en la portada */
 nav.menu { position: fixed; left: 0; right: 0; }
-section.hero { padding: 96px 0 14px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+section.hero { padding: 76px 0 14px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 section.hero a.play { text-decoration: none; font-family: var(--font-display); font-size: 22px; padding: 10px 26px 6px; border-radius: 14px; border: 3px solid var(--outline); background: linear-gradient(to bottom, var(--player-lite), var(--player)); color: var(--ink); margin-top: 6px; }
 /* COMUNIDAD: botones de redes (X y Discord) al final de la portada: contorno grueso de Fans Of, el color de cada marca y su logo */
 .redes { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 4px 0 6px; width: 100%; }
@@ -34,7 +34,5 @@ section.sec { width: 100%; display: flex; flex-direction: column; align-items: c
 .partes a b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 20px; color: var(--gold); }
 .partes a span { font-size: 14px; font-weight: 600; color: var(--ink-dim); }
 h1 { font-family: var(--font-display); font-weight: 400; line-height: 0.9; margin: 0; }
-h1 .l1 { display: block; font-size: 42px; letter-spacing: 2px; }
-h1 .l2 { display: block; font-size: 96px; color: var(--player); transform: rotate(-4deg); margin: 10px 0 6px; }
 p.sub { font-weight: 800; font-size: 18px; color: var(--ink-dim); margin: 0 0 6px; }
 p.note { font-size: 13px; font-weight: 600; color: var(--ink-dim); margin: 0; max-width: 460px; }

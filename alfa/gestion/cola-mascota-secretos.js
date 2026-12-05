@@ -95,7 +95,7 @@ const COLA_MASCOTA_SECRETOS = (() => {
   const dia = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
   const esNavidad = d => (d.getMonth() === 11 && d.getDate() >= 20) || (d.getMonth() === 0 && d.getDate() <= 6);
   const esFinde = d => (d.getDay() === 5 && d.getHours() >= 18) || d.getDay() === 6 || d.getDay() === 0;
-  /** Lo que lleva puesto o cambia por la fecha `d`: { gorro (Navidad), inocentes (28-12, luces al revés), nochevieja (31-12), finde (gafas) }. */
+  /** Lo que lleva puesto o cambia por la fecha `d`: { gorro (Navidad), inocentes (28-12, luces al revés), nochevieja (31-12), finde (gafas un rato al saludar: Pepins 05-12) }. */
   const disfraz = d => ({ gorro: esNavidad(d), inocentes: d.getMonth() === 11 && d.getDate() === 28, nochevieja: d.getMonth() === 11 && d.getDate() === 31, finde: esFinde(d) });
   const FRASES_FECHA = {
     gorro: ['¡Jo, jo, jo! Este año he sido un semáforo muy bueno.', 'Para Reyes quiero un Yoshi con el doble de memoria.', 'Si veis a un señor de rojo con renos, dejadle pasar: tiene prioridad.'],

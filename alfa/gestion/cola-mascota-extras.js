@@ -30,10 +30,9 @@ const COLA_MASCOTA_EXTRAS = (() => {
     }).join('') + '</g>';
   }
   const DIBUJO = { gafas, paracaidas, pajaro, sudor, lagrimas, trompeta, malabares };
-  /** Lo que va encima del cuerpo con los efectos `activos` (nombres de COLA_MASCOTA_SECRETOS) y la ropa de la fecha (`ropa`: { gorro, finde }). */
+  /** Lo que va encima del cuerpo con los efectos `activos` (nombres de COLA_MASCOTA_SECRETOS) y la ropa de la fecha (`ropa`: { gorro }). */
   function encima(activos, ropa, t) {
     const lleva = new Set(activos.filter(n => Object.hasOwn(DIBUJO, n)));
-    if (ropa.finde) lleva.add('gafas');
     if (activos.includes('vuela')) lleva.add('paracaidas');
     return (ropa.gorro && !lleva.has('pajaro') ? gorro() : '') + [...lleva].map(n => DIBUJO[n] ? DIBUJO[n](t) : '').join('');
   }

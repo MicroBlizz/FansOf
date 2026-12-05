@@ -1,8 +1,8 @@
 {
- "build": 1726,
- "hash": "d3d8498",
- "fecha": "2026-12-05T01:11:46Z",
- "mensaje": "gestion: arreglos de la revisión de los secretos de Semaforín y sus tests (tarea 590)",
+ "build": 1738,
+ "hash": "f9331e8",
+ "fecha": "2026-12-05T06:39:40Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-a22jw1",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

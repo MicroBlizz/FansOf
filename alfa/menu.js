@@ -4,7 +4,7 @@
 // Pinta, de forma síncrona (lo que venga después ya lo encuentra):
 //   · el <nav class="menu"> de arriba, con «Entrar» / «Mi cuenta» (con tu cara de la cuenta o tu foto de Google) y los idiomas. En la portada la cuenta la llevan
 //     biblioteca/cuenta-web.js y votos.js; en las demás se lee la sesión guardada ('fansof-cuenta') solo para pintar el botón, y al pulsarlo se va a la portada (#cuenta);
-//   · las piezas del estilo nuevo (clase «pn»: solo se ven con html.portada-nueva, ADR 128 y 135): el logo del menú, el enlace «Apóyanos» (tarea #291) y la barra de abajo del móvil;
+//   · las piezas de «Arcade nocturno» (clase «pn», ADR 128 y 135): el logo del menú, el enlace «Apóyanos» (tarea #291) y la barra de abajo del móvil;
 //   · «Tablero» (tarea #300): el atajo a gestion/?seccion=tablero, SOLO con el rol admin (CUENTA.roles, que en la portada se carga después de este archivo:
 //     se mira al terminar de leer la página y cada vez que cambian los roles). Va en el menú de arriba y en la barra de abajo del móvil. Sin la cuenta de core
 //     (las páginas que no la cargan), sin sesión, sin rol o sin red no sale nada.

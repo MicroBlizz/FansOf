@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-3.js (construir, ADR 276): 69 archivos; la tabla de líneas va en games/pop/paquetes/juego-3.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-3.js (construir, ADR 276): 71 archivos; la tabla de líneas va en games/pop/paquetes/juego-3.js.lineas.json
 // Fans of Pop · JEFES DISFRAZADOS DE CADA MUNDO (tarea 152, nodo A10; diseño en docs/pop/tarea-152/region-2-diseno.md): desde la región 2, cada mundo
 // tiene su jefe (un villano de Microblizz o de Phony disfrazado del mundo) en vez del CEO de siempre. Aquí está la lista y cómo se consulta;
 // los datos de cada región van en su archivo (js/comun/mundos/regiones/r02-jefes.js). Un jefe es un rival más: ppSlimeDe lo encuentra aquí
@@ -1751,7 +1751,7 @@ function ppOfreceSeguir(T) {
   // con racha, una línea suave con lo que te da (sin avisar de pérdidas, tarea #186): js/comun/victoria/victoria-panel.js
   const racha = (SAVE.racha || 0) > 0 ? ppVicAvisoRacha() : '';
   const t = ppAbre(`<h2>${tr('¡Sin toques!')}</h2><p class="pp-sub">${ppTextoQuedan(quedan)}</p>${racha}<p class="pp-sub">${tr('Tienes:')} ${ppPerlasHtml(SAVE.perlas || 0, 26)}</p>`);
-  const sigue = n => { ppCierra(); T.limite += n; T.parado = false; ppFlota(tr('+{n} toques', { n }), 270, 240, '#3a8ee6'); play('ppPremio'); };
+  const sigue = n => { ppCierra(); PP_TRAMOS_PARTIDA.siguio(T); T.limite += n; T.parado = false; ppFlota(tr('+{n} toques', { n }), 270, 240, '#3a8ee6'); play('ppPremio'); };
   t.appendChild(ppBotonPerlas(tr('+{n} TOQUES', { n: PP_CFG.perlas.toquesSeguir }), precio, 'pp-btn', () => sigue(PP_CFG.perlas.toquesSeguir), () => ppOfreceSeguir(T), 'seguir'));
   ppBotonPackSinToques(t, T, sigue);   // tarea #187: Martillo + Bomba + 3 toques por euros (js/comun/tienda/tienda-venta.js)
   if (ppHayAnuncios() && !T.anuncio) t.appendChild(ppBoton(tr('VER ANUNCIO: +{n} TOQUES', { n: PP_CFG.anuncio.toques }), 'pp-btn2 pp-verde', () => { T.anuncio = true; ppVerAnuncio('pop-toques', () => sigue(PP_CFG.anuncio.toques), () => ppOfreceSeguir(T)); }));
@@ -2326,7 +2326,7 @@ function ppNimDeshacer(trasPerder) {
   if (!ppPagaDeshacer(T, trasPerder)) return;
   fotos.length = k + 1;
   ppNimVuelveA(T, destino);
-  if (trasPerder) { ppCierra(); ppSumaVida(1); ppFxCura(1); ppMarcaDentro(true); }
+  if (trasPerder) { ppCierra(); PP_TRAMOS_PARTIDA.sigue(T); ppSumaVida(1); ppFxCura(1); ppMarcaDentro(true); }
   ppFlota(tr('¡Deshecho!'), 270, 240, '#4fc964'); play('ppCura');
   if (trasPerder) ppNimMarcaGanadora(T);
   ppNimBoton(); ppBarraAyudas();
@@ -5003,3 +5003,96 @@ function ppPulsarAyuda(id, T) {
   const e = ppPulsarDe(id), fx = ppFxDe(id);
   return { ...PP_PULSAR.ayuda(e, fx, Math.max(PP_CFG.cofrePops.toque, PP_CFG.cofrePops.vida - (fx.premioAntes || 0))), hace: e ? PP_PULSAR.hace(e.tipo, fx) : null };
 }
+
+;
+// Fans of Pop · TRAMOS, las reglas (dominio puro, tarea 545, ADR 289): qué tramo es un nivel del camino, cuánto margen quedó al ganarlo, qué medidas
+// se mandan y cuándo algo es «raro». Sin SAVE, reloj, azar, flag ni DOM: lo que devuelve lo manda js/comun/partida/tramos-juego.js a TRAMOS (core/js/sistema/tramos.js).
+// El tramo es el número del nivel como lo ve el jugador (desde 1): `n<N>` normal, `d<N>` difícil y `p<N>` pesadilla (SAVE.mejor usa las mismas letras, pero desde 0).
+'use strict';
+const PP_TRAMOS_R = Object.freeze((() => {
+  const finito = n => typeof n === 'number' && isFinite(n);
+  const PREFIJO = Object.freeze(['n', 'd', 'p']);   // por dificultad: 0 normal, 1 difícil, 2 pesadilla
+  // el tramo de un nivel `d`, o null si no es del camino (el duelo sorpresa `esc`, la práctica de combos `practica` o un nivel sin número)
+  function tramoDe(d) {
+    if (!d || d.esc || d.practica || !Number.isInteger(d.g) || d.g < 0) return null;
+    return PREFIJO[d.dif || 0] + (d.g + 1);   // contado desde 1, como lo ve el jugador (en SAVE.mejor la clave va desde 0)
+  }
+  // la clave del nivel en SAVE.mejor: el número desde 0, con 'd' delante en difícil y 'p' en pesadilla (la normal va sin letra)
+  const claveMejor = d => ['', 'd', 'p'][d.dif || 0] + d.g;
+  // si el nivel ya estaba ganado antes de empezar este intento
+  const yaGanado = (d, mejor) => !!d && !!mejor && typeof mejor === 'object' && claveMejor(d) in mejor;
+  // los toques que sobraron entre los del nivel (0..1, con tres decimales); null si no hay cuenta que hacer (duelos por turnos: sin límite de toques)
+  function margen(limite, toques) {
+    if (!finito(limite) || !finito(toques) || limite <= 0) return null;
+    const m = (limite - toques) / limite;
+    return Math.round(Math.max(0, Math.min(1, m)) * 1000) / 1000;
+  }
+  // las medidas de un intento ganado: solo lo que vale y con nombres del contrato (`^[a-z_]{1,24}$`, números)
+  function medidas(dato) {
+    const o = dato || {}, m = {};
+    if (finito(o.estrellas) && o.estrellas >= 0) m.estrellas = o.estrellas;
+    if (o.saltoJefe) m.salto_jefe = 1;
+    if (o.siguio) m.siguio = 1;
+    if (o.repite) m.repite = 1;   // el nivel ya estaba ganado: el intento no cuenta como primero
+    return m;
+  }
+  // lo que nunca debería pasar al ganar: más toques gastados que los del nivel (el nombre que se manda, o null)
+  const raroAlGanar = (limite, toques) => (finito(limite) && finito(toques) && toques > limite ? 'toques_pasados' : null);
+  return { tramoDe, claveMejor, yaGanado, margen, medidas, raroAlGanar };
+})());
+
+;
+// Fans of Pop · TRAMOS, el enganche (aplicación, tarea 545, ADR 289; flag `pop-tramos`): manda a TRAMOS (core/js/sistema/tramos.js) cómo acaba cada intento de
+// un nivel del camino, para el tablero de monitorización. Las reglas (qué tramo, qué margen, qué medidas) son de js/comun/partida/tramos-reglas.js.
+// Lo llaman partida.js (ppEntraEn: empieza; ppSalaHecha: gana; ppTrasToque, ppSinToques y ppSalNivel: pierde y abandona), nimnivel.js (ppNimFin: pierde)
+// y potenciadores.js (ppNimDeshacer: sigue). Con el flag cerrado no hace nada. Un intento se manda UNA sola vez: lo que llega después de su fin se ignora.
+// «Seguir» (anuncio o perlas al quedarte sin toques) no cierra el intento: sigue abierto y, si ganas, se manda ganado con `siguio: 1`; perdido solo sale cuando
+// de verdad terminas (Rendirse, sin corazones). Excepción: en un duelo por turnos perder es inmediato y DESHACER Y SEGUIR abre un intento nuevo (con `siguio: 1`).
+// Si un intento queda abierto y entras en otro nivel por un camino que no avisó (panel DEV, atrás del navegador), el viejo se manda como abandonado.
+'use strict';
+const PP_TRAMOS_PARTIDA = (() => {
+  const FLAG = 'pop-tramos', DESCRIPCION = 'Mandar cómo acaba cada nivel para el tablero de monitorización';
+  let configurado = false, abierto = null;   // abierto: el intento de la partida en curso, si aún no ha acabado
+  const activo = () => typeof NUCLEO !== 'undefined' && NUCLEO.flag(FLAG, 'Pop: ' + DESCRIPCION, false);
+  function prepara() {
+    if (!configurado) { TRAMOS.configurar({ juego: 'pop', flag: FLAG, descripcion: 'Pop: ' + DESCRIPCION }); configurado = true; }
+  }
+  function abre(T, tramo, siguio, repite) {
+    prepara();
+    const intento = { tramo, h: TRAMOS.empieza(tramo), fin: false, siguio: siguio ? 1 : 0, repite: repite ? 1 : 0 };
+    T.tramo = abierto = intento;
+  }
+  // el cierre único: manda `resultado` si el intento sigue abierto; devuelve si lo mandó
+  function cierra(T, resultado, margen, extra) {
+    const i = T && T.tramo;
+    if (!i || i.fin) return false;
+    i.fin = true; if (abierto === i) abierto = null;
+    TRAMOS.fin(i.h, resultado, { margen, medidas: PP_TRAMOS_R.medidas(Object.assign({ siguio: i.siguio, repite: i.repite }, extra)) });
+    return true;
+  }
+  // al entrar en un nivel (ppEntraEn, js/comun/partida/partida.js): abre el intento de su tramo (null si no es del camino o el flag está cerrado)
+  function empieza(T) {
+    if (abierto && !abierto.fin) cierra({ tramo: abierto }, 'abandonado', null);   // el anterior se dejó sin avisar
+    const tramo = activo() ? PP_TRAMOS_R.tramoDe(T.d) : null;
+    T.tramo = null;
+    if (tramo) abre(T, tramo, false, typeof SAVE !== 'undefined' && PP_TRAMOS_R.yaGanado(T.d, SAVE.mejor));   // repite: el nivel ya estaba ganado, no es un primer intento
+  }
+  // nivel limpiado (ppSalaHecha): ganado con el margen que sobró; `saltado`: era un jefe pendiente que se había saltado con perlas
+  function gana(T, saltado) {
+    const i = T.tramo; if (!i || i.fin) return;
+    const raro = PP_TRAMOS_R.raroAlGanar(T.limite, T.toques);
+    if (raro) TRAMOS.raro(raro, 'tramo ' + i.tramo + ': ' + T.toques + ' de ' + T.limite);
+    cierra(T, 'ganado', T.nim ? null : PP_TRAMOS_R.margen(T.limite, T.toques), { estrellas: T.estrellas, saltoJefe: saltado });
+  }
+  const pierde = T => cierra(T, 'perdido', null);     // sin toques de verdad, sin corazones o duelo perdido
+  const abandona = T => cierra(T, 'abandonado', null);   // salir a medias
+  // el intento se cierra sin mandar nada ni subir el contador (el jugador no llegó a tocar nada)
+  function descarta(T) { const i = T && T.tramo; if (i && !i.fin) { i.fin = true; if (abierto === i) abierto = null; TRAMOS.descarta(i.h); } }
+  // salir del nivel (ppSalNivel): abandonado solo si el jugador estaba dentro (SAVE.dentro); si no tocó nada, el intento se descarta
+  const sal = T => (typeof SAVE !== 'undefined' && SAVE.dentro ? abandona(T) : descarta(T));
+  // seguir tras perder en un duelo por turnos (DESHACER Y SEGUIR): un intento nuevo del mismo tramo
+  function sigue(T) { if (T && T.tramo && T.tramo.fin) abre(T, T.tramo.tramo, true, T.tramo.repite); }
+  // el intento ha pedido seguir con toques de más (anuncio o perlas): sigue abierto y se apunta
+  function siguio(T) { if (T && T.tramo && !T.tramo.fin) T.tramo.siguio = 1; }
+  return Object.freeze({ empieza, gana, pierde, abandona, descarta, sal, sigue, siguio });
+})();

@@ -35,6 +35,9 @@
   const LIM_DEFECTO = 1250000;   // límite semanal de referencia por defecto, en tokens (la web no puede leer el de Claude); vaciar el campo lo quita
   const limite = () => Math.max(0, Number(leerAjuste(LIM, LIM_DEFECTO)) || 0);
   const token = () => { try { return localStorage.getItem(CLAVE) || ''; } catch (e) { return ''; } };
+  // Botones de las variables de runner (cola-variables-mandos.js): rastro de cada cambio y formulario para pasar a GitHub.
+  const mandosVar = COLA_VARIABLES_MANDOS.crear({ token, conMandos, pinta, variables: () => variables, fijaVariables: v => { variables = v; } });
+  pan.oninput = mandosVar.escribe;
   const { fmt, hora, ktok, tam, fecha } = COLA_FORMATO;   // cola-formato.js
   const eur = usd => (usd / CAMBIO).toFixed(2).replace('.', ',') + ' €';
 
@@ -154,7 +157,7 @@
         + `<span class="cl-refr">${barraAvance()}<button type="button" id="cl-ref">Refrescar</button></span></div>`
         + (snap.aviso ? `<p class="aviso">${esc(snap.aviso)}</p>` : '')
         + (vista === 'cfg' ? '' : COLA_CONTROL.htmlPausa({ pausa, ocupado, esc, fallo: falloControl, sinMandos }))
-        + (vista === 'cfg' ? COLA_CONFIG.html({ variables, variablesFallo, ocupado, sinMandos, limite: limite(), snap, claves, claveNueva, revocando, confirmaBorrar, fecha }) : (vista === 'f' || vista === 'x' ? COLA_CONTROL.htmlLista(vista, snap, { ocupado, fecha, esc, sinMandos }) : '<div class="lista">' + (vista === 'a' ? vistaA(F, ahora) : vista === 'b' ? vistaB(F, ahora) : vistaC(F, ahora)) + '</div>' + pieRecursos())
+        + (vista === 'cfg' ? COLA_CONFIG.html({ pide: mandosVar.pide(), variables, variablesFallo, ocupado, sinMandos, limite: limite(), snap, claves, claveNueva, revocando, confirmaBorrar, fecha }) : (vista === 'f' || vista === 'x' ? COLA_CONTROL.htmlLista(vista, snap, { ocupado, fecha, esc, sinMandos }) : '<div class="lista">' + (vista === 'a' ? vistaA(F, ahora) : vista === 'b' ? vistaB(F, ahora) : vistaC(F, ahora)) + '</div>' + pieRecursos())
         + `<div class="meta">Datos de <b>${fecha(snap.actualizado)}</b> (hace ${fmt(Math.max(0, (ahora - snap.actualizado) / 1000))})${cargando ? ' · leyendo GitHub…' : ''}${snap.pendientes > 0 ? ' · calculando medias (' + snap.pendientes + ' pendientes)' : ''}`
         + `${snap.guardados ? ' · ' + snap.guardados + ' runs terminados guardados' + (snap.historialCompleto ? '' : ' (bajando el historial)') : ''}${snap.compartido ? ' · historial compartido' : ''}</div>`);
     } else if (t) cuerpo = `<div class="vacio"><b>${cargando ? 'Leyendo la cola…' : 'Sin datos todavía'}</b>${cargando ? `<span class="cl-refr">${barraAvance()}</span>` : ''}<div class="cl-bar"><button type="button" id="cl-olvida">Olvidar token</button></div></div>`;
@@ -206,7 +209,9 @@
     else if (b.dataset.copia) { navigator.clipboard.writeText(b.dataset.copia).then(() => { b.textContent = 'Copiado'; }, () => { $('cl-aviso').textContent = 'No pude copiar: selecciónalo y cópialo a mano.'; }); }
     else if (b.id === 'cl-olvida') { try { localStorage.removeItem(CLAVE); } catch (e) { /* nada */ } snap = null; pinta(); }
     else if (b.id === 'cl-pausa') conMandos(() => COLA_CONTROL.fijarPausa(fetch, token(), pausa !== true), 'No pude cambiar la pausa');
-    else if (b.dataset.var) conMandos(async () => { await COLA_CONTROL.fijarVariable(fetch, token(), b.dataset.var, b.dataset.valor); variables = await COLA_CONTROL.leerVariables(fetch, token()); }, 'No pude cambiar la variable');
+    else if (b.dataset.var) mandosVar.cambia(b.dataset.var, b.dataset.valor);
+    else if (b.dataset.pasa) mandosVar.pasa();
+    else if (b.dataset.pasaNo) mandosVar.cancela();
     else if (b.dataset.cancela) conMandos(async () => { await COLA_CONTROL.cancelar(fetch, token(), b.dataset.cancela); ultimo = 0; await cargar(true); }, 'No pude cancelar');
     else if (b.dataset.reinicia) conMandos(async () => { await COLA_CONTROL.reiniciar(fetch, token(), b.dataset.reinicia); ultimo = 0; await cargar(true); }, 'No pude reiniciar');
     else if (b.id === 'cl-reinicia-todas') conMandos(async () => { const r = await COLA_CONTROL.reiniciarTodas(fetch, token(), vista === 'x' ? snap.caducadas : snap.fallidas); ultimo = 0; await cargar(true); return r.mensaje; }, 'No pude reiniciar todas');

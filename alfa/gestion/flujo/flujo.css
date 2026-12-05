@@ -90,3 +90,12 @@
   #pan-flujo .fl-tit { grid-column: 2 / 4; white-space: normal; }
   #pan-flujo .fl-termo { grid-column: 1 / 3; }
 }
+/* «Las tareas más grandes» (tarea 593): totales por persona y una barra por tarea, tan larga como sus pasos */
+#pan-flujo .fl-grandes-totales { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+#pan-flujo .fl-grande-total { border-radius: 14px; padding: 10px 12px; font-weight: 700; font-size: 13px; }
+#pan-flujo .fl-grande-total b { display: block; font: 800 26px/1.1 var(--fl-titulo); font-variant-numeric: tabular-nums; }
+#pan-flujo a.fl-grande { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 2px 8px; align-items: center; color: inherit; text-decoration: none; padding: 2px 0; }
+#pan-flujo a.fl-grande:hover .fl-tit { text-decoration: underline; }
+#pan-flujo .fl-puesto { grid-row: span 2; text-align: center; font: 800 17px var(--fl-titulo); color: var(--fl-suave); }
+#pan-flujo .fl-grande .fl-tit { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pan-flujo .fl-grande-barra { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 120px; height: 24px; padding: 0 9px; border-radius: 8px; color: var(--fl-panel); font-weight: 800; font-size: 13px; box-sizing: border-box; }

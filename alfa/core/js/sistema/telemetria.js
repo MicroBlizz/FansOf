@@ -9,7 +9,10 @@
 'use strict';
 const TELEMETRIA = (() => {
   const VIEJA = 'fansof-tel', LOTE = 4, TOPE_PENDIENTE = 40, ESPERA = 20000;   // VIEJA: la cola común de antes del ADR 219
-  let cfg = null, clave = '', pend = {}, temporizador = 0, enviando = false, callado = 0;   // pend: id → { datos, eventos: [], fin }
+  const instancias = [];   // todas las colas creadas: al ocultarse la página cada una manda lo suyo
+  // una cola con su estado propio y su clave en el navegador; la de siempre (configurar/nueva/estado/evento) es la instancia por defecto y TELEMETRIA.cola({...}) crea otras
+  function crea() {
+  let cfg = null, clave = '', pend = {}, temporizador = 0, enviando = false, callado = 0, sucio = false;   // pend: id → { datos, eventos: [], fin }; sucio: algo cambió mientras se enviaba
   const lee = () => { try { return JSON.parse(localStorage.getItem(clave) || '{}') || {}; } catch (e) { return {}; } };
   const guarda = () => { if (!clave) return; try { if (Object.keys(pend).length) localStorage.setItem(clave, JSON.stringify(pend)); else localStorage.removeItem(clave); } catch (e) { /* sin almacenamiento */ } };
   const activa = () => !!cfg && typeof CUENTA !== 'undefined' && CUENTA.activa && (typeof DATOS === 'undefined' || DATOS.activo()) && (!cfg.flag || NUCLEO.flag(cfg.flag, cfg.descripcion || 'Mandar datos anónimos de partida', false));
@@ -19,41 +22,62 @@ const TELEMETRIA = (() => {
     if (temporizador) clearTimeout(temporizador);
     temporizador = setTimeout(() => { temporizador = 0; manda(); }, ya ? 0 : ESPERA);
   }
+  const apagadoPorJugador = () => Object.keys(pend).length > 0 && typeof DATOS !== 'undefined' && !DATOS.activo();
+  // manda lo de una partida; devuelve 'corta' si el servidor no quiere más, 'sigue' si hay que seguir con la siguiente
+  async function mandaUna(id) {
+    const c = pend[id], lote = c.eventos.slice(0, 60), v0 = c.v || 0;   // v: cuántas veces cambió mientras se enviaba
+    if (!Object.keys(c.datos).length && !lote.length) { delete pend[id]; return 'sigue'; }
+    const r = await CUENTA.rpc(cfg.rpc, { p_datos: Object.assign({ run: id }, c.datos, { eventos: lote }) });
+    if (r && r.ok === false && (r.motivo === 'cerrado' || r.motivo === 'tope')) { pend = {}; callado = Date.now() + 3600000; return 'corta'; }   // el servidor no quiere más: se descarta y se espera
+    if (r && r.ok === false) { delete pend[id]; return 'sigue'; }   // datos que el servidor no admite: no se reintentan
+    c.eventos = c.eventos.slice(lote.length);
+    if (!c.eventos.length && c.fin && (c.v || 0) === v0) delete pend[id];   // si cambió durante el envío (llegó el fin o datos nuevos), se queda y sale en el siguiente
+    return 'sigue';
+  }
   async function manda() {
     if (enviando || !cfg) return;
-    if (!activa()) { if (Object.keys(pend).length && (typeof DATOS !== 'undefined' && !DATOS.activo())) { pend = {}; guarda(); } return; }   // apagado por el jugador: se borra sin mandar
+    if (!activa()) { if (apagadoPorJugador()) { pend = {}; guarda(); } return; }   // apagado por el jugador: se borra sin mandar
     if (Date.now() < callado) return;
-    enviando = true;
+    enviando = true; sucio = false;
+    let fallo = false;
     try {
-      for (const id of Object.keys(pend)) {
-        const c = pend[id], lote = c.eventos.slice(0, 60);
-        if (!Object.keys(c.datos).length && !lote.length) { delete pend[id]; continue; }
-        const r = await CUENTA.rpc(cfg.rpc, { p_datos: Object.assign({ run: id }, c.datos, { eventos: lote }) });
-        if (r && r.ok === false && (r.motivo === 'cerrado' || r.motivo === 'tope')) { pend = {}; callado = Date.now() + 3600000; break; }   // el servidor no quiere más: se descarta y se espera
-        if (r && r.ok === false) { delete pend[id]; continue; }   // datos que el servidor no admite: no se reintentan
-        c.eventos = c.eventos.slice(lote.length);
-        if (!c.eventos.length && c.fin) delete pend[id];
-      }
-    } catch (e) { /* sin red o sin la función en el servidor: queda pendiente */ }
+      for (const id of Object.keys(pend)) if (await mandaUna(id) === 'corta') break;
+    } catch (e) { fallo = true; /* sin red o sin la función en el servidor: queda pendiente */ }
     enviando = false; guarda();
+    // lo que llegó mientras se enviaba (un fin, datos nuevos) no se queda esperando: si falló la red, con la espera normal; si no, ya
     if (Object.values(pend).some(c => c.eventos.length >= LOTE)) programa(true);
+    else if (sucio && Object.keys(pend).length) programa(!fallo);
   }
   function recorta() { const ids = Object.keys(pend); while (ids.length > TOPE_PENDIENTE) delete pend[ids.shift()]; }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) manda(); });
-  return {
+  const api = {
     // la cola de este juego; la común de antes se tira (no se sabe de qué juego era cada partida y mandarla a otra función la perdía igual)
     configurar: c => {
       cfg = c; clave = 'fansof-tel:' + c.rpc; pend = lee();
       try { localStorage.removeItem(VIEJA); } catch (e) { /* sin almacenamiento */ }
       if (Object.keys(pend).length) programa(false);
     },
+    // lo mismo sin tirar la cola común vieja (ya la tira la instancia por defecto)
+    _abre: c => { cfg = c; clave = 'fansof-tel:' + c.rpc; pend = lee(); if (Object.keys(pend).length) programa(false); },
+    _manda: () => manda(),
     nueva: () => uuid(),
     // lo último que se sabe de la partida (se manda con el siguiente lote); fin = true cuando ya no habrá más
     estado(id, datos, fin) {
       if (!cfg || !id) return; const c = caja(id); Object.assign(c.datos, datos); if (fin) c.fin = true;
+      if (enviando) { sucio = true; c.v = (c.v || 0) + 1; }
       recorta(); guarda(); fin || c.eventos.length >= LOTE ? programa(true) : programa(false);
     },
-    evento(id, e) { if (!cfg || !id) return; caja(id).eventos.push(e); recorta(); guarda(); },
+    evento(id, e) { if (!cfg || !id) return; const c = caja(id); c.eventos.push(e); if (enviando) { sucio = true; c.v = (c.v || 0) + 1; } recorta(); guarda(); },
     get activa() { return activa(); },
   };
+  instancias.push(api);
+  return api;
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) instancias.forEach(i => i._manda()); });
+  const defecto = crea();
+  const publica = i => ({ nueva: i.nueva, estado: i.estado, evento: i.evento, get activa() { return i.activa; } });
+  return Object.assign(publica(defecto), {
+    configurar: defecto.configurar,
+    // una cola independiente ({ rpc, flag, descripcion }) con la misma API, para quien no puede compartir la configuración de la de siempre (p. ej. TRAMOS)
+    cola(c) { const i = crea(); i._abre(c); return publica(i); },
+  });
 })();

@@ -1,6 +1,6 @@
 // Fans of Pop · PRUEBA DE RENDIMIENTO, las reglas (dominio puro, tarea 404): qué escenarios juega sola la prueba, qué variantes mide
 // en cada uno (todo, con ahorro y quitando una parte del dibujo cada vez), el plan de pasos, el resumen de fps de un paso y cómo se leen
-// dos tandas: qué parte cuesta más en cada escenario y qué ha empeorado de una tanda a otra. Un escenario ruidoso (el duelo) repite
+// dos tandas (y el paso de arranque, que va aparte: no son fps): qué parte cuesta más en cada escenario y qué ha empeorado de una tanda a otra. Un escenario ruidoso (el duelo) repite
 // sus variantes y se queda con la mediana; los fotogramas de más de 1 s son pausas (pantalla apagada, cambio de app) y se cuentan aparte. Sin reloj, azar, DOM ni partida:
 // lo mueve js/dev/banco-juego.js y lo usa también el guion de Chrome (herramientas/pruebas/pop/banco.mjs).
 'use strict';
@@ -32,6 +32,8 @@ const PP_BANCO_REGLAS = (() => {
   const EQUIPOS = ER.EQUIPOS;
   const TIEMPOS = Object.freeze({ calienta: 800, mide: 3000 });   // ms de cada paso: se deja asentar y luego se mide
   const UMBRAL = Object.freeze({ fps: 50, p1: 30, peor: 0.1 });   // «va bien» desde 50 fps de media y 30 en el 1 % peor; «empeora» si baja más de un 10 %
+  const ARRANQUE = 'arranque';   // el paso de lo que tarda en abrirse el juego: no es un escenario de fps, no entra en lectura ni empeora
+  const UMBRAL_ARRANQUE = 0.15;   // el arranque «empeora» si la portada tarda más de un 15 % que en la tanda anterior comparable
   const PAUSA_MS = 1000;   // un fotograma más largo no es un tirón: el navegador ha dejado de pintar (pantalla apagada, otra app)
 
   // las variantes de un escenario: todo pintado, con ahorro, y sin cada una de sus partes (la corta, solo todo y ahorro)
@@ -83,12 +85,29 @@ const PP_BANCO_REGLAS = (() => {
     });
     return { v: 1, pasos: [...grupos.values()].map(g => Object.assign({ escenario: g.escenario, variante: g.variante }, junta(g.medidas))) };
   }
-  const medidos = t => t.pasos.filter(p => !p.fallo);
+  const medidos = t => t.pasos.filter(p => !p.fallo && p.escenario !== ARRANQUE);
+  const esMs = x => typeof x === 'number' && isFinite(x) && x >= 0;
+  // el paso de arranque, de los ms (desde el inicio de la navegación) de cada marca y de cuántos recursos se pidieron hasta la lista: enteros;
+  // sin la marca de la lista o de la portada, lleva `fallo: 'sin marca'`. `dom` y `recursos` que falten quedan en null
+  function pasoArranque({ lista, portada, dom, recursos } = {}) {
+    const base = { escenario: ARRANQUE, variante: 'todo' };
+    if (!esMs(lista) || !esMs(portada)) return Object.assign(base, { fallo: 'sin marca' });
+    const ent = x => (esMs(x) ? Math.round(x) : null);
+    return Object.assign(base, { lista: ent(lista), portada: ent(portada), dom: ent(dom), recursos: ent(recursos) });
+  }
+  // el paso de arranque medido de una tanda, o null (tandas de antes, o sin marca)
+  const arranque = t => t.pasos.find(p => p.escenario === ARRANQUE && !p.fallo && esMs(p.portada)) || null;
+  // si el arranque ha empeorado de `antes` a `ahora`: la portada tarda más de `umbral` más. { antes, ahora, sube } (ms y % de subida) o null
+  function empeoraArranque(antes, ahora, umbral = UMBRAL_ARRANQUE) {
+    const a = arranque(antes), n = arranque(ahora);
+    if (!a || !n || !(a.portada > 0) || n.portada <= a.portada * (1 + umbral)) return null;
+    return { antes: a.portada, ahora: n.portada, sube: r1((n.portada / a.portada - 1) * 100) };
+  }
   const de = (t, escenario, variante) => medidos(t).find(p => p.escenario === escenario && p.variante === variante) || null;
   const vaBien = p => p.fps >= UMBRAL.fps && p.p1 >= UMBRAL.p1;
   // cómo se lee una tanda: por escenario, cómo va con todo pintado y cuántos fps se ganan con cada variante, de más a menos
   function lectura(t) {
-    const ids = [...new Set(t.pasos.map(p => p.escenario))];
+    const ids = [...new Set(t.pasos.filter(p => p.escenario !== ARRANQUE).map(p => p.escenario))];
     return ids.map(id => {
       const todo = de(t, id, 'todo');
       const ganan = !todo ? [] : medidos(t).filter(p => p.escenario === id && p.variante !== 'todo')
@@ -105,6 +124,6 @@ const PP_BANCO_REGLAS = (() => {
     }
     return peores.sort((x, y) => y.baja - x.baja);
   }
-  return Object.freeze({ PARTES, EQUIPOS, ESCENARIOS, TIEMPOS, UMBRAL, PAUSA_MS, variantes, plan, duracion, resumen, tanda, lectura, empeora });
+  return Object.freeze({ PARTES, EQUIPOS, ESCENARIOS, TIEMPOS, UMBRAL, UMBRAL_ARRANQUE, ARRANQUE, PAUSA_MS, variantes, plan, duracion, resumen, tanda, lectura, empeora, pasoArranque, arranque, empeoraArranque });
 })();
 if (typeof module !== 'undefined') module.exports = PP_BANCO_REGLAS;

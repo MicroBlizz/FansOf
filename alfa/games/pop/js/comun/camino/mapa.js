@@ -151,7 +151,7 @@ function ppPintaMapa(c, t) {
   // las flechas, a los lados del título (la esquina derecha queda libre: el camino ya no tiene pausa, tarea #272)
   if (m < actual) { ppFlecha(c, 414, 66, 1); PP_BOTONES_MAPA.push({ x: 414, y: 66, r: 36, f: () => PP_CARGA.cuando(PP_CARGA.deMundo(m + 1), () => ppMapaVer(m + 1, false)) }); }
   ppAvisoFlechas(c, m, t);   // un «!» en la flecha que lleva a un jefe pendiente
-  if (ppRegionesActivo()) { ppBotonRegiones(c, 62, 66); PP_BOTONES_MAPA.push({ x: 62, y: 66, r: 28, f: () => ppVentanaRegiones() }); }   // el selector de las 10 regiones (js/comun/pantallas/pantalla-regiones.js, tarea #152)
+  ppBotonRegiones(c, 62, 66); PP_BOTONES_MAPA.push({ x: 62, y: 66, r: 28, f: () => ppVentanaRegiones() });   // el selector de las 10 regiones (js/comun/pantallas/pantalla-regiones.js, tarea #152)
   PP_AGENDA.botonMapa(c, 482, 66);   // la agenda de Lola, arriba a la derecha (js/comun/agenda/agenda-juego.js, tarea 588, con su flag)
   // el selector FÁCIL · DIFÍCIL · PESADILLA (Daniel, 31-10-2026): cada modo sale cuando se abre; el que está cerrado, con candado gris
   if (ppDifAbierto(m)) {

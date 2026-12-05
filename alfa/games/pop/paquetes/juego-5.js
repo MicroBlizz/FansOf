@@ -4523,7 +4523,7 @@ function ppPintaMapa(c, t) {
   // las flechas, a los lados del título (la esquina derecha queda libre: el camino ya no tiene pausa, tarea #272)
   if (m < actual) { ppFlecha(c, 414, 66, 1); PP_BOTONES_MAPA.push({ x: 414, y: 66, r: 36, f: () => PP_CARGA.cuando(PP_CARGA.deMundo(m + 1), () => ppMapaVer(m + 1, false)) }); }
   ppAvisoFlechas(c, m, t);   // un «!» en la flecha que lleva a un jefe pendiente
-  if (ppRegionesActivo()) { ppBotonRegiones(c, 62, 66); PP_BOTONES_MAPA.push({ x: 62, y: 66, r: 28, f: () => ppVentanaRegiones() }); }   // el selector de las 10 regiones (js/comun/pantallas/pantalla-regiones.js, tarea #152)
+  ppBotonRegiones(c, 62, 66); PP_BOTONES_MAPA.push({ x: 62, y: 66, r: 28, f: () => ppVentanaRegiones() });   // el selector de las 10 regiones (js/comun/pantallas/pantalla-regiones.js, tarea #152)
   PP_AGENDA.botonMapa(c, 482, 66);   // la agenda de Lola, arriba a la derecha (js/comun/agenda/agenda-juego.js, tarea 588, con su flag)
   // el selector FÁCIL · DIFÍCIL · PESADILLA (Daniel, 31-10-2026): cada modo sale cuando se abre; el que está cerrado, con candado gris
   if (ppDifAbierto(m)) {
@@ -6909,9 +6909,9 @@ if (typeof module !== 'undefined') module.exports = PP_PRESENTA;
 // Lo guardado: SAVE.mundos (los ya presentados).
 'use strict';
 const ppPresentaVistos = () => PP_PRESENTA.vistos(SAVE.mundos, ppMundoActual());
-// «Vas por el mundo 3 de 10». Con el selector de regiones (alfa): «Región 2 · mundo 3 de 10» y, en el primer mundo de una región con truco, el truco
+// «Vas por el mundo 3 de 10». Con el selector de regiones: «Región 2 · mundo 3 de 10» y, en el primer mundo de una región con truco, el truco
 function ppPresentaVa(m) {
-  const k = ppRegionesActivo() ? PP_SELECTOR.cartel(PP_REGIONES, m) : null;
+  const k = PP_SELECTOR.cartel(PP_REGIONES, m);
   if (!k) return tr('Vas por el mundo {n} de {total}', { n: m + 1, total: PP_MUNDOS.length });
   const truco = k.truco && PP_TRUCOS[k.truco] ? `<br><span class="pp-pre-truco">${tr('Truco de la región: {truco}', { truco: tr(PP_TRUCOS[k.truco].nombre) })}</span>` : '';
   return tr('Región {r} · mundo {n} de {total}', { r: k.region, n: k.indice, total: k.de }) + truco;
@@ -6929,7 +6929,7 @@ function ppPresentaJefe(m) {
 function ppPresentaTira(m) {
   const pend = (PP_P && PP_P.pendientes) || [];
   const fila = PP_PRESENTA.tira(m, PP_MUNDOS.length, pend);
-  return (ppRegionesActivo() ? PP_SELECTOR.deRegion(fila, m) : fila).map(e => `<span class="pp-pre-${e}"></span>`).join('');
+  return PP_SELECTOR.deRegion(fila, m).map(e => `<span class="pp-pre-${e}"></span>`).join('');
 }
 function ppPresentaHtml(m) {
   const M = PP_MUNDOS[m], nuevo = ppPresentaNuevo(m), fondo = PP_IMG[M.fondo], vineta = ppHistoriaVineta(m);
@@ -8433,11 +8433,10 @@ const PP_COMP_CANDADO = '<svg viewBox="0 0 24 24" width="30" height="30" aria-hi
 // Fans of Pop · PANTALLA DE REGIONES: el selector de mundos (tarea #152, nodo A8; opción A del boceto aprobado por Pepins, 02-12-2026).
 // Una ventana con la fila de pestañas de las 10 regiones (y la 101 «Próximamente»), deslizable, y debajo los 10 mundos de la región
 // que miras: tocar uno abierto te lleva a su camino; uno cerrado o de una región sin datos se explica. Se abre desde el botón de
-// cuadrícula del camino (js/comun/camino/mapa.js) y solo sale en la alfa y en el modo desarrollo (hasta que Pepins diga que se abre a todos).
+// cuadrícula del camino (js/comun/camino/mapa.js) para todos desde el 05-12-2026 (tarea 624).
 // Las reglas (qué pestaña, qué mundo está abierto) son de js/comun/mundos/regiones/selector.js; aquí solo se pinta y se pregunta.
 'use strict';
 const PP_REG = { vista: 1, aviso: '' };
-const ppRegionesActivo = () => typeof NUCLEO !== 'undefined' && !!(NUCLEO.alfa || NUCLEO.desarrollo);
 // las estrellas ganadas en un mundo: la suma de las de sus niveles en los tres modos (como el contador del camino, PP_P.estrellas)
 function ppRegEstrellasMundo(m) {
   const ini = ppInicioMundo(m);

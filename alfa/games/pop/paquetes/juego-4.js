@@ -4,21 +4,19 @@
 // los datos de cada región van en su archivo (js/comun/mundos/regiones/r02-jefes.js). Un jefe es un rival más: ppSlimeDe lo encuentra aquí
 // (js/comun/coleccion/coleccion-juego.js), su dibujo es img-liso/sl-<id>.png y baja con los dibujos de su mundo (js/comun/partida/carga-dibujos.js).
 // Cada jefe: { id, nombre, mundo (el nombre de su fondo sin «fondo-»), color y color2 (el dibujo de repuesto), frase y titulo (su panel del VS) }.
-// `activa` (opcional): se pregunta en cada consulta y, si dice que no, la tanda no existe (null), como un flag (región 1, tarea 624).
 'use strict';
 const PP_JEFES = (() => {
-  const porId = new Map(), porMundo = new Map(), activaDe = new Map();
-  function registra(lista, activa = () => true) {
+  const porId = new Map(), porMundo = new Map();
+  function registra(lista) {
     for (const j of lista) {
       if (porId.has(j.id) || porMundo.has(j.mundo)) throw new Error('PP_JEFES: el jefe «' + j.id + '» o su mundo «' + j.mundo + '» ya están');
       const d = Object.freeze({ ...j, rival: true, pinta: '', pasiva: '', texto: '', fx: Object.freeze({}) });
-      porId.set(j.id, d); porMundo.set(j.mundo, d); activaDe.set(d, activa);
+      porId.set(j.id, d); porMundo.set(j.mundo, d);
     }
   }
-  const siActivo = d => (d && activaDe.get(d)() ? d : null);
-  const de = id => siActivo(porId.get(id));
+  const de = id => porId.get(id) || null;
   // el jefe de un mundo por su fondo ('fondo-prado' → el de StarBot), o null si ese mundo no tiene jefe propio
-  const delFondo = fondo => siActivo(porMundo.get(String(fondo).replace('fondo-', '')));
+  const delFondo = fondo => porMundo.get(String(fondo).replace('fondo-', '')) || null;
   return Object.freeze({ registra, de, delFondo });
 })();
 if (typeof module !== 'undefined') module.exports = PP_JEFES;
@@ -360,14 +358,14 @@ ppRegistraRegion(1, [
 ;
 // Fans of Pop · REGIÓN 2, «Valle Arcoíris» (mundos 11 a 20; tarea #152, nodo B2; diseño en docs/pop/tarea-152/region-2-diseno.md). Su truco es el ASPA
 // (PP_TRUCOS.aspa, regiones/trucos.js): cada mundo estrena una pieza o una mezcla y sube el tablero, de 7x7 a 10x10 (con zoom de dedos desde 8x8).
-// SOLO SE REGISTRA EN LA ALFA Y EN DESARROLLO: la release sigue con los 10 mundos de la región 1 hasta que se abra a todos (al abrirla, se quita la condición).
+// Abierta para todos desde el 05-12-2026 (Pepins, tarea 624): antes solo se registraba en la alfa y en desarrollo.
 // Mismas claves que la región 1 (r01-dulce-hogar.js) y dos más de esta: `lado`, `esp` (parte de cada tipo de burbuja especial, al empezar y al acabar
 // el mundo) y `aspas`: los tipos de aspa que lleva el mundo, en la lista [{ tipo, doble }] (tipo: aspa, hielo, grande, larga o camaleon; `doble`: con 2 golpes);
 // sin `aspas`, aspas normales. Cuántas salen, en ppAspasCuantas. La camaleona no se mezcla con los cohetes (regiones/camaleon.js).
 // Las formas de cada mundo, en PP_FORMAS_MUNDO (js/comun/dibujo/formas.js, índices 10 a 19). El rival de los duelos, el de su puesto en la región (PP_RIVALES).
 // `amigos: [7]`: el compañero de rescate de cada mundo está en su nivel 7 (como en la región 1); quién es, en PP_RESCATES (js/comun/partida/tablero.js, puestos 10 a 19).
 'use strict';
-if (typeof NUCLEO !== 'undefined' && (NUCLEO.alfa || NUCLEO.desarrollo)) ppRegistraRegion(2, [
+ppRegistraRegion(2, [
   { nombre: 'Prado de las Mariposas', art: 'el', fondo: 'fondo-prado', niveles: 20, amigos: [7], lado: [7, 7], esp: {} },   // mundo 11: el aspa
   { nombre: 'Colina de los Molinos', art: 'la', fondo: 'fondo-molinos', niveles: 20, amigos: [7], lado: [7, 7], esp: { doble: [0.08, 0.15] }, aspas: [{ tipo: 'aspa', doble: true }] },   // 12: aspa doble
   { nombre: 'Lago de los Nenúfares', art: 'el', fondo: 'fondo-lago', niveles: 20, amigos: [7], lado: [8, 8], esp: { doble: [0.08, 0.15] }, aspas: [{ tipo: 'hielo' }] },   // 13: aspa de hielo
@@ -384,9 +382,9 @@ if (typeof NUCLEO !== 'undefined' && (NUCLEO.alfa || NUCLEO.desarrollo)) ppRegis
 // Fans of Pop · LOS 10 JEFES DE LA REGIÓN 2 «Valle Arcoíris» (tarea 152, nodo A10): villanos de Microblizz y Phony disfrazados de su mundo (elegido por
 // Pepins el 03-12-2026; dibujos de Yoshi preparados con herramientas/comfyui/pop/preparar_jefes_region2.py). El del mundo 20 es el jefazo: el CEO de
 // rey del arcoíris. `mania`: la manía con la que pelea en su duelo (calendario de la página que eligió Pepins el 19-11-2026; el jefe del
-// mundo 11, ninguna); el jefazo, `manias`, una por asalto (js/comun/nim/duelo-manias-nivel.js). Solo se registran donde existe la región (la alfa y el desarrollo, como js/comun/mundos/regiones/r02-valle-arcoiris.js).
+// mundo 11, ninguna); el jefazo, `manias`, una por asalto (js/comun/nim/duelo-manias-nivel.js). Para todos desde el 05-12-2026, como la región (tarea 624).
 'use strict';
-if (typeof NUCLEO !== 'undefined' && (NUCLEO.alfa || NUCLEO.desarrollo)) PP_JEFES.registra([
+PP_JEFES.registra([
   { id: 'starbotmariposa', mundo: 'prado', nombre: 'StarBot', color: '#7cc4f4', color2: '#3a86c8', frase: 'Mis alas cuestan 4,99.', titulo: 'Mariposa de pago' },
   { id: 'soportebotmolinero', mundo: 'molinos', mania: 'tope3', nombre: 'SoporteBot', color: '#9fd0f0', color2: '#4a8ab8', frase: 'Tu queja da vueltas y vueltas.', titulo: 'Molinero de soporte' },
   { id: 'descargarana', mundo: 'lago', mania: 'minimo2', nombre: 'Descarga99', color: '#9ad27a', color2: '#4f8f3a', frase: 'Croac... descargando al 99 %.', titulo: 'Rana del 99 %' },
@@ -406,10 +404,8 @@ if (typeof NUCLEO !== 'undefined' && (NUCLEO.alfa || NUCLEO.desarrollo)) PP_JEFE
 // El Espacio (mundo 10) sigue con el CEO espacial (el jefazo de la región, js/comun/mundos/regiones/regiones.js). `mania`: del mundo 4 al 9,
 // una manía suave cada uno (Pepins, 05-12-2026: los 3 primeros sin manía, para quien empieza; sin «rebrote» ni «al revés»), como en
 // js/comun/nim/duelo-manias-nivel.js. `lola`: la frase con la que Lola presenta al guardián del piso en la Torre del CEO, detrás de su
-// capítulo (js/comun/mundos/historia-juego.js; Pepins, 05-12-2026). Salen en desarrollo y donde esté abierto el flag 'jefes-region1' (alfa y
-// app Android, tarea 624, SQL 251); en el resto, el CEO de siempre. El flag se pregunta en cada consulta (PP_JEFES), no al cargar.
+// capítulo (js/comun/mundos/historia-juego.js; Pepins, 05-12-2026). Para todos desde el 05-12-2026 (Pepins, tarea 624).
 'use strict';
-const ppJefesRegion1Activos = () => typeof NUCLEO !== 'undefined' && !!(NUCLEO.desarrollo || NUCLEO.flag('jefes-region1', 'Pop: los 9 jefes disfrazados de los mundos 1 a 9 (tareas 561 y 624)', false));
 PP_JEFES.registra([
   { id: 'descargacaracol', mundo: 'jardin', nombre: 'Descarga99', color: '#b8d98a', color2: '#6f9a4a', frase: 'Cargando... al 99 % desde ayer.', titulo: 'Caracol del 99 %', lola: 'Este piso lo guarda Descarga99. Lleva cargando desde ayer.' },
   { id: 'cajabotintarta', mundo: 'pasteleria', nombre: 'CajaBotín', color: '#f7a8c4', color2: '#c25a7e', frase: 'Abre la tarta por 2,99.', titulo: 'Tarta sorpresa', lola: 'Ojo con CajaBotín: es una tarta, pero sorpresa de pago.' },
@@ -420,7 +416,7 @@ PP_JEFES.registra([
   { id: 'parchehada', mundo: 'bosque', mania: 'candado', nombre: 'Parche Día 1', color: '#b8c8d8', color2: '#8a5a3a', frase: 'Mi magia sale en la versión 2.0.', titulo: 'Hada beta', lola: 'Parche Día 1 es un hada a medio hacer. Su magia llega en un parche.' },
   { id: 'licenciapulpo', mundo: 'mar', mania: 'dosfilas', nombre: 'LicenciaBot', color: '#f7a8c4', color2: '#c25a7e', frase: 'Ocho brazos, ocho licencias.', titulo: 'Pulpo legal', lola: 'LicenciaBot tiene ocho brazos y ocho contratos.' },
   { id: 'soportesamurai', mundo: 'sakura', mania: 'duras', nombre: 'SoporteBot', color: '#9fd0f0', color2: '#4a8ab8', frase: 'Tu flor está en la cola.', titulo: 'Samurái de soporte', lola: 'SoporteBot guarda la puerta. Coge número y espera.' },
-], ppJefesRegion1Activos);
+]);
 
 ;
 // Fans of Pop · LAS ELECCIONES PRECALCULADAS de la región 2 (tarea 152, rendimiento). ppNivel (js/comun/mundos/niveles.js) elige entre varios intentos
@@ -3314,7 +3310,7 @@ const PP_DIAS_SEGUIDOS = Object.freeze((() => {
 // Fans of Pop · REGALO DIARIO (tarea #262, Pepins 20-11-2026: «se ve pobre y desfasado»; boceto B: el regalo de hoy grande). El día de la
 // semana decide el regalo; el domingo, el más gordo. La ventana enseña la caja y lo que toca hoy, y el calendario de los 7 días (mezcla de los bocetos A y B).
 // Se abre desde el botón lateral (js/comun/tienda/ofertas.js) y sola al llegar al camino (ppAlLlegarAlCamino, js/comun/pase/pase.js). Estilo: css/regalo.css.
-// DÍAS SEGUIDOS (tarea #383, ADR 221; solo en pruebas: alfa y desarrollo): el regalo no va por día de la semana, sino por tu día del
+// DÍAS SEGUIDOS (tarea #383, ADR 221; para todos desde el 05-12-2026, tarea 624): el regalo no va por día de la semana, sino por tu día del
 // camino de 7, con un día de perdón, y debajo un contador con metas (3, 7, 14 y 30 días). Las reglas, en js/comun/pase/dias-seguidos.js; aquí solo
 // se guarda (SAVE.diasSeguidos), se dan los premios y se pinta.
 'use strict';
@@ -3334,7 +3330,7 @@ function ppRegaloIcono(p, px) {
 }
 // la cifra de un día bajo su icono: lo que da (el domingo, varias cosas: «+»)
 function ppRegaloCifra(p) { return p.infinitas ? tr('Todo') : p.monedas || p.perlas || `x${Object.values(p.ayudas)[0]}`; }
-const ppDiasSeguidosActivo = () => typeof NUCLEO !== 'undefined' && !!(NUCLEO.alfa || NUCLEO.desarrollo);
+const ppDiasSeguidosActivo = () => typeof NUCLEO !== 'undefined' && NUCLEO.flag('dias-seguidos', 'Pop: regalo por días seguidos (tareas 383 y 624)', true);   // abierto para todos desde el 05-12-2026; el flag lo cierra de golpe
 // el día de hoy para los días seguidos: día de España con el reloj de confianza (HORA), no el del aparato, para que cambiar la fecha no dé regalos
 const ppRegaloDia = () => new Date(typeof HORA !== 'undefined' ? HORA.ahora() : Date.now()).toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
 const ppRegaloMira = () => PP_DIAS_SEGUIDOS.mira(SAVE.diasSeguidos, ppRegaloDia());
@@ -3708,7 +3704,7 @@ const PP_RETOS_DATOS = (() => {
 // SAVE.retos = { p: { mundo: [avance de cada reto] }, sellos: { mundo: true }, nuevo: mundo del último sello aún sin enseñar o null }.
 // Solo en la alfa y en desarrollo, como las regiones, hasta que Pepins diga que se abre a todos. La vista, en js/comun/retos/retos-vista.js.
 'use strict';
-const ppRetosActivo = () => typeof NUCLEO !== 'undefined' && !!(NUCLEO.alfa || NUCLEO.desarrollo);
+const ppRetosActivo = () => typeof NUCLEO !== 'undefined' && NUCLEO.flag('retos-mundo', 'Pop: retos de cada mundo y pasaporte (tareas 570 y 624)', true);   // abierto para todos desde el 05-12-2026; el flag lo cierra de golpe
 function ppRetosSave() {
   if (!SAVE.retos || typeof SAVE.retos !== 'object') SAVE.retos = { p: {}, sellos: {}, nuevo: null };
   return SAVE.retos;

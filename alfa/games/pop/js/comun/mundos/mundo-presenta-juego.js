@@ -8,9 +8,9 @@
 // Lo guardado: SAVE.mundos (los ya presentados).
 'use strict';
 const ppPresentaVistos = () => PP_PRESENTA.vistos(SAVE.mundos, ppMundoActual());
-// «Vas por el mundo 3 de 10». Con el selector de regiones (alfa): «Región 2 · mundo 3 de 10» y, en el primer mundo de una región con truco, el truco
+// «Vas por el mundo 3 de 10». Con el selector de regiones: «Región 2 · mundo 3 de 10» y, en el primer mundo de una región con truco, el truco
 function ppPresentaVa(m) {
-  const k = ppRegionesActivo() ? PP_SELECTOR.cartel(PP_REGIONES, m) : null;
+  const k = PP_SELECTOR.cartel(PP_REGIONES, m);
   if (!k) return tr('Vas por el mundo {n} de {total}', { n: m + 1, total: PP_MUNDOS.length });
   const truco = k.truco && PP_TRUCOS[k.truco] ? `<br><span class="pp-pre-truco">${tr('Truco de la región: {truco}', { truco: tr(PP_TRUCOS[k.truco].nombre) })}</span>` : '';
   return tr('Región {r} · mundo {n} de {total}', { r: k.region, n: k.indice, total: k.de }) + truco;
@@ -28,7 +28,7 @@ function ppPresentaJefe(m) {
 function ppPresentaTira(m) {
   const pend = (PP_P && PP_P.pendientes) || [];
   const fila = PP_PRESENTA.tira(m, PP_MUNDOS.length, pend);
-  return (ppRegionesActivo() ? PP_SELECTOR.deRegion(fila, m) : fila).map(e => `<span class="pp-pre-${e}"></span>`).join('');
+  return PP_SELECTOR.deRegion(fila, m).map(e => `<span class="pp-pre-${e}"></span>`).join('');
 }
 function ppPresentaHtml(m) {
   const M = PP_MUNDOS[m], nuevo = ppPresentaNuevo(m), fondo = PP_IMG[M.fondo], vineta = ppHistoriaVineta(m);

@@ -4,7 +4,7 @@
 // SAVE.retos = { p: { mundo: [avance de cada reto] }, sellos: { mundo: true }, nuevo: mundo del último sello aún sin enseñar o null }.
 // Solo en la alfa y en desarrollo, como las regiones, hasta que Pepins diga que se abre a todos. La vista, en js/comun/retos/retos-vista.js.
 'use strict';
-const ppRetosActivo = () => typeof NUCLEO !== 'undefined' && !!(NUCLEO.alfa || NUCLEO.desarrollo);
+const ppRetosActivo = () => typeof NUCLEO !== 'undefined' && NUCLEO.flag('retos-mundo', 'Pop: retos de cada mundo y pasaporte (tareas 570 y 624)', true);   // abierto para todos desde el 05-12-2026; el flag lo cierra de golpe
 function ppRetosSave() {
   if (!SAVE.retos || typeof SAVE.retos !== 'object') SAVE.retos = { p: {}, sellos: {}, nuevo: null };
   return SAVE.retos;

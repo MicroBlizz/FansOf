@@ -1,18 +1,16 @@
 // Fans of Pop · CARRERA DE GLOBOS (ventana; tarea 125, ADR 309, boceto B elegido por Pepins el 05-12-2026): el botón del lateral del
 // camino y la ventana: arriba el cielo con tu globo y tus 4 vecinos en grande; debajo la clasificación de los 10; pegatinas de ánimo,
 // ¡A JUGAR! y Lola narrando. Al acabar, el podio de galletas y la cesta de picnic con el premio. Estilo: css/carrera.css.
+// Dibujos de Yoshi (img-liso/ca-*, elegidos por Pepins el 05-12-2026; herramientas/comfyui/pop/pedidos_carrera.py); los globos son los de la Feria.
 'use strict';
 const PP_CARRERA_VISTA = (() => {
   const J = () => PP_CARRERA_JUEGO, R = PP_CARRERA;
   const COLORES = ['celeste', 'amarillo', 'menta', 'naranja', 'rosa'];
-  // las pegatinas de ánimo, dibujadas en SVG (sin emojis)
-  const PEGATINAS = Object.freeze({
-    corazon: '<path d="M24 41 8 25a9 9 0 0 1 16-11 9 9 0 0 1 16 11z" fill="#ff5fae"/>',
-    estrella: '<path d="m24 6 5.5 11.5 12.5 1.8-9 8.8 2.1 12.5L24 34.7 12.9 40.6 15 28.1l-9-8.8 12.5-1.8z" fill="#ffc83a"/>',
-    risa: '<circle cx="24" cy="24" r="17" fill="#ffd64a"/><circle cx="18" cy="20" r="2.6" fill="#7a2f6b"/><circle cx="30" cy="20" r="2.6" fill="#7a2f6b"/><path d="M16 27q8 9 16 0" stroke="#7a2f6b" stroke-width="3" fill="none" stroke-linecap="round"/>',
-    flor: '<g fill="#9fd8ff"><circle cx="24" cy="13" r="7"/><circle cx="35" cy="22" r="7"/><circle cx="31" cy="35" r="7"/><circle cx="17" cy="35" r="7"/><circle cx="13" cy="22" r="7"/></g><circle cx="24" cy="25" r="6" fill="#ffd64a"/>',
-  });
-  const pegatina = (k, px) => `<svg viewBox="0 0 48 48" width="${px}" height="${px}" aria-hidden="true">${PEGATINAS[k]}</svg>`;
+  // un dibujo de Yoshi de la carrera (img-liso/ca-<k>.png)
+  const dibujoCa = (k, clase, px) => `<img class="${clase}" src="img-liso/ca-${k}.png" alt=""${px ? ` style="width:${px}px"` : ''}>`;
+  // las pegatinas de ánimo
+  const PEGATINAS = Object.freeze(['corazon', 'estrella', 'risa', 'flor']);
+  const pegatina = (k, px) => dibujoCa('peg-' + k, 'pp-carrera-peg', px);
 
   const nombre = id => (id === 'tu' ? tr('Tú') : tr((J().empleado(id) || { nombre: id }).nombre));
   const dibujo = id => (id === 'tu' ? 'sl-' + ((PP_P && PP_P.equipo && PP_P.equipo[0]) || 'bunny') : 'sl-' + ((J().empleado(id) || { dibujo: 'becario' }).dibujo));
@@ -24,7 +22,7 @@ const PP_CARRERA_VISTA = (() => {
     const el = document.createElement('div');
     el.className = 'pp-carrera-globo' + (fila.id === 'tu' ? ' pp-tu' : '');
     el.style.left = (3 + k * 19.5) + '%';
-    el.style.bottom = (2 + (fila.puntos / R.REGLAS.meta) * 38) + '%';
+    el.style.bottom = (1 + (fila.puntos / R.REGLAS.meta) * 35) + '%';
     el.innerHTML = ppFeriaGloboHtml(color(C, fila.id));
     el.appendChild(ppMiniatura(dibujo(fila.id), fila.id === 'tu' ? 64 : 52));
     el.insertAdjacentHTML('beforeend', `<span class="pp-carrera-nombre">${nombre(fila.id)}</span>`);
@@ -33,7 +31,7 @@ const PP_CARRERA_VISTA = (() => {
   }
   function cielo(C, clasif) {
     const caja = document.createElement('div'); caja.className = 'pp-carrera-cielo';
-    caja.innerHTML = `<div class="pp-carrera-nube"><span class="pp-carrera-tarta"></span>${tr('¡Merienda en la nube!')} · ${R.REGLAS.meta}</div>`;
+    caja.innerHTML = `<div class="pp-carrera-nube">${dibujoCa('nube', 'pp-carrera-nube-img')}<span>${tr('¡Merienda en la nube!')} · ${R.REGLAS.meta}</span></div>`;
     const ver = R.vecinos(clasif);
     ver.forEach((id, k) => caja.appendChild(globo(C, clasif.find(x => x.id === id), k)));
     return caja;
@@ -67,7 +65,7 @@ const PP_CARRERA_VISTA = (() => {
   function animo(t, C, clasif) {
     const caja = document.createElement('div'); caja.className = 'pp-carrera-animo';
     caja.innerHTML = `<span>${tr('Ánimo:')}</span>`;
-    for (const k of Object.keys(PEGATINAS)) {
+    for (const k of PEGATINAS) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'pp-carrera-pegatina'; b.innerHTML = pegatina(k, 30);
       b.setAttribute('aria-label', tr('Mandar ánimo'));
       b.onclick = () => manda(t, k);
@@ -85,24 +83,24 @@ const PP_CARRERA_VISTA = (() => {
     const txt = t.querySelector('.pp-carrera-lola p');
     if (txt) txt.textContent = tr('¡A {nombre} le ha encantado!', { nombre: nombre(g.dataset.id) });
   }
-  // el final: podio de galletas con los 3 primeros de la clasificación y la cesta de picnic con tu premio
+  // el final: el podio de galletas de Yoshi con los 3 primeros de la clasificación encima de su montón (el 1.º en medio)
   function podio(clasif) {
     const caja = document.createElement('div'); caja.className = 'pp-carrera-podio';
-    const tres = clasif.slice(0, 3).map(x => x.id), orden = [1, 0, 2];
-    for (const k of orden) {
-      if (!tres[k]) continue;
+    caja.innerHTML = dibujoCa('podio', 'pp-carrera-podio-img');
+    clasif.slice(0, 3).forEach((x, k) => {
       const g = document.createElement('div'); g.className = 'pp-carrera-galleta pp-p' + (k + 1);
-      g.appendChild(ppMiniatura(dibujo(tres[k]), k ? 52 : 64));
-      g.insertAdjacentHTML('beforeend', `<span class="pp-carrera-galleta-base">${k + 1}</span><span class="pp-carrera-nombre">${nombre(tres[k])}</span>`);
+      g.appendChild(ppMiniatura(dibujo(x.id), k ? 50 : 62));
+      g.insertAdjacentHTML('beforeend', `<span class="pp-carrera-nombre">${tr('{p}.º', { p: k + 1 })} ${nombre(x.id)}</span>`);
       caja.appendChild(g);
-    }
+    });
     return caja;
   }
+  // la cesta de picnic de Yoshi con tu premio dentro
   function cesta(p) {
     const caja = document.createElement('div'); caja.className = 'pp-carrera-cesta';
     const cosas = [p.monedas ? ppMonedasHtml(p.monedas, 26) : ''];
     for (const k in p.ayudas) cosas.push(`<span class="pp-precio">${ppIconoAyuda(k, 26)}${p.ayudas[k]}</span>`);
-    caja.innerHTML = `<div class="pp-carrera-cesta-dentro">${cosas.join(' ')}</div><span class="pp-carrera-asa"></span><span class="pp-carrera-mimbre"></span>`;
+    caja.innerHTML = `${dibujoCa('cesta', 'pp-carrera-cesta-img')}<div class="pp-carrera-cesta-dentro">${cosas.join(' ')}</div>`;
     return caja;
   }
   function final(t, C, clasif) {

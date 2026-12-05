@@ -7,15 +7,16 @@
 .pp-lado-carrera i.pp-globo { height: 50px; }
 
 /* la ventana: cielo de merienda */
-.pp-tarjeta.pp-ventana-carrera { background: linear-gradient(180deg, #9fd8ff 0%, #d8f0ff 45%, #ffe3f1 100%); padding-bottom: 12px; }
+.pp-tarjeta.pp-ventana-carrera { background: url(../img-liso/ca-fondo.png) center top / cover no-repeat, linear-gradient(180deg, #9fd8ff 0%, #d8f0ff 45%, #ffe3f1 100%); padding-bottom: 12px; }
 .pp-carrera-info { display: inline-block; margin: 2px auto 6px; background: #fff; color: #e2711d; border-radius: 14px; padding: 3px 12px; font-weight: 800; font-size: 15px; }
 
 /* el cielo: la nube de la meta arriba y tú con tus 4 vecinos, más arriba cuanto más llevas */
 .pp-carrera-cielo, .pp-carrera-lista, .pp-carrera-podio, .pp-carrera-lola { width: 100%; box-sizing: border-box; align-self: stretch; }
-.pp-carrera-cielo { position: relative; height: 280px; margin: 4px 0 8px; }
-.pp-carrera-nube { position: absolute; left: 8%; right: 8%; top: 0; padding: 6px 0 8px; background: #fff; border-radius: 40px; box-shadow: 0 0 0 7px rgba(255, 255, 255, 0.55);
-  color: #d0408f; font-weight: 800; font-size: 15px; z-index: 1; }
-.pp-carrera-tarta { display: block; width: 46%; height: 18px; margin: 0 auto 3px; border-radius: 8px; background: repeating-linear-gradient(45deg, #ff9fcd 0 10px, #fff 10px 20px); box-shadow: inset 0 0 0 2px #ff9fcd; }
+.pp-ventana-carrera > * { flex: none; }   /* la tarjeta es una columna flex: sin esto, el cielo y el podio se encogen al no caber */
+.pp-carrera-cielo { position: relative; height: 360px; margin: 4px 0 8px; }
+.pp-carrera-nube { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; align-items: center; z-index: 1; pointer-events: none; }
+.pp-carrera-nube-img { width: 130px; height: auto; }
+.pp-carrera-nube span { margin-top: -6px; background: #fff; border-radius: 12px; padding: 1px 10px; color: #d0408f; font-weight: 800; font-size: 14px; }
 .pp-carrera-globo { position: absolute; width: 17%; height: 112px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; transition: bottom 0.8s ease-out; z-index: 2; }
 .pp-carrera-globo .pp-globo { top: 0; width: 44px; transform: translate(-50%, 0); animation: pp-carrera-flota 3.4s ease-in-out infinite; }
 .pp-carrera-globo:nth-child(2n) .pp-globo { animation-duration: 3.9s; animation-delay: -1.3s; }
@@ -47,30 +48,28 @@
 .pp-carrera-fila.pp-tu .pp-carrera-barra i { background: #ff5fae; }
 
 /* pegatinas de ánimo, el botón y Lola */
+.pp-carrera-peg { display: block; height: auto; pointer-events: none; }
 .pp-carrera-animo { display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 800; color: #7a2f6b; margin-bottom: 10px; }
-.pp-carrera-pegatina { width: 48px; height: 48px; border-radius: 50%; border: 3px solid #ffb3d6; background: #fff; padding: 0; display: grid; place-items: center; cursor: pointer; }
+.pp-carrera-pegatina { width: 52px; height: 52px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.7); padding: 0; display: grid; place-items: center; cursor: pointer; }
 .pp-carrera-pegatina:active { transform: scale(0.9); }
 .pp-btn.pp-carrera-jugar { display: block; margin: 0 auto 10px; }
 .pp-carrera-lola { display: flex; align-items: center; gap: 6px; text-align: left; }
 .pp-carrera-lola canvas { flex: none; }
 .pp-carrera-lola p { flex: 1; margin: 0; background: #fff; border: 3px solid #ff7fbf; border-radius: 14px; padding: 6px 10px; font-size: 15px; font-weight: 700; color: #7a2f6b; }
 
-/* el final: podio de galletas y cesta de picnic */
-.pp-carrera-podio { display: flex; justify-content: center; align-items: flex-end; gap: 6px; height: 190px; margin: 6px 0; }
-.pp-carrera-galleta { display: flex; flex-direction: column; align-items: center; width: 30%; }
-.pp-carrera-galleta-base { display: grid; place-items: center; width: 100%; border-radius: 50% 50% 18px 18px / 30% 30% 18px 18px; color: #fff; font-size: 26px; font-weight: 900;
-  background: radial-gradient(circle at 25% 35%, #6b3a1e 0 4px, transparent 5px), radial-gradient(circle at 70% 55%, #6b3a1e 0 4px, transparent 5px), radial-gradient(circle at 45% 75%, #6b3a1e 0 3px, transparent 4px), #e0a060;
-  box-shadow: inset 0 -6px 0 #b9773b; text-shadow: 0 2px 0 #8a4f22; }
-.pp-carrera-galleta.pp-p1 .pp-carrera-galleta-base { height: 86px; }
-.pp-carrera-galleta.pp-p2 .pp-carrera-galleta-base { height: 62px; }
-.pp-carrera-galleta.pp-p3 .pp-carrera-galleta-base { height: 44px; }
-.pp-carrera-galleta .pp-carrera-nombre { margin-top: 3px; }
-.pp-carrera-cesta { position: relative; width: 220px; height: 110px; margin: 30px auto 10px; }
-.pp-carrera-mimbre { position: absolute; left: 0; right: 0; bottom: 0; height: 62px; border-radius: 10px 10px 26px 26px; z-index: 1;
-  background: repeating-linear-gradient(90deg, #d79a4e 0 12px, #c3843a 12px 14px), #d79a4e; box-shadow: inset 0 6px 0 #ff9fcd, inset 0 10px 0 #fff; }
-.pp-carrera-asa { position: absolute; left: 22%; right: 22%; top: -26px; height: 70px; border: 8px solid #c3843a; border-bottom: 0; border-radius: 60px 60px 0 0; }
-.pp-carrera-cesta-dentro { position: absolute; left: 0; right: 0; bottom: 54px; display: flex; justify-content: center; gap: 6px; z-index: 0; font-weight: 800; }
-.pp-carrera-cesta-dentro .pp-precio { background: #fff; border-radius: 12px; padding: 2px 6px; }
+/* el final: el podio de galletas y la cesta de Yoshi; los 3 primeros de pie encima de su montón (el dibujo mide 320x205) */
+.pp-carrera-podio { position: relative; width: 300px; max-width: 100%; margin: 80px auto 30px; }
+.pp-carrera-podio-img { display: block; width: 100%; height: auto; }
+.pp-carrera-galleta { position: absolute; display: flex; flex-direction: column-reverse; align-items: center; transform: translateX(-50%); width: 120px; }
+.pp-carrera-galleta canvas { margin-bottom: -4px; }
+.pp-carrera-galleta .pp-carrera-nombre { margin-bottom: 2px; }
+.pp-carrera-galleta.pp-p1 { left: 50%; bottom: 100%; }
+.pp-carrera-galleta.pp-p2 { left: 18%; bottom: 58%; }
+.pp-carrera-galleta.pp-p3 { left: 82%; bottom: 49%; }
+.pp-carrera-cesta { position: relative; width: 180px; margin: 6px auto 10px; }
+.pp-carrera-cesta-img { display: block; width: 100%; height: auto; }
+.pp-carrera-cesta-dentro { position: absolute; left: 0; right: 0; top: 52%; display: flex; justify-content: center; gap: 4px; font-weight: 800; }
+.pp-carrera-cesta-dentro .pp-precio { background: #fff; border-radius: 12px; padding: 2px 6px; box-shadow: 0 2px 0 rgba(122, 47, 107, 0.2); }
 
 /* la línea de la victoria */
 .pp-gana-carrera { margin-top: 4px; font-weight: 800; color: #d0408f; }

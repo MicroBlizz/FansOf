@@ -1,8 +1,8 @@
 {
- "build": 1746,
- "hash": "e7b8971",
- "fecha": "2026-12-05T11:53:39Z",
- "mensaje": "Pop: cada mundo del 1 al 9 tiene su jefe disfrazado en vez del CEO (tarea 561)",
+ "build": 1747,
+ "hash": "9339a98",
+ "fecha": "2026-12-05T12:08:48Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-esehog",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

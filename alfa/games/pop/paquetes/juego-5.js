@@ -3786,7 +3786,16 @@ const PP_ADORNOS = Object.freeze((() => {
     const k = Math.min(1, Math.max(0, a));
     return Object.freeze((ENTRADAS[tipo] || ENTRADAS.normal)(k));
   }
-  return { PAUSA, lanzar, recibir, efectoDe, entrada };
+  // dónde cae una pegatina (reporte 88, tarea 632: antes caían siempre en el mismo sitio): al azar en el lado del rival. La tuya
+  // (lado -1) cae arriba, donde está tu rival; la suya (lado 1) cae abajo, en tu lado. `u` y `v` son dos números de 0 a 1 que pone
+  // quien llama (el azar no entra aquí); `alto` es el alto del lienzo (540 de ancho). Deja sitio para la pegatina grande (180 px).
+  const CAIDA = Object.freeze({ x0: 110, x1: 430, arriba: [0.2, 0.38], abajo: [0.56, 0.74] });
+  const entre = (a, b, k) => a + (b - a) * Math.min(1, Math.max(0, Number(k) || 0));
+  function destino(lado, u, v, alto) {
+    const [y0, y1] = lado < 0 ? CAIDA.arriba : CAIDA.abajo;
+    return Object.freeze({ x: Math.round(entre(CAIDA.x0, CAIDA.x1, u)), y: Math.round(alto * entre(y0, y1, v)) });
+  }
+  return { PAUSA, lanzar, recibir, efectoDe, entrada, destino };
 })());
 
 ;
@@ -6680,7 +6689,8 @@ const PP_BARRA_ICONOS = Object.freeze({
   opciones: '<circle cx="24" cy="24" r="14" fill="none" stroke-width="9" stroke-dasharray="5.5 5.5" class="pp-dientes"/><circle cx="24" cy="24" r="12"/><circle cx="24" cy="24" r="4.5" class="pp-ojo"/>',
 });
 // los dibujos pintados por Yoshi (tarea #357, Pepins 25-11-2026): img-liso/bi-<clave>.png, tras el flag (preguntado en el momento)
-const PP_BARRA_PINTADOS = Object.freeze(['amigos', 'companeros', 'duelo', 'inicio', 'opciones', 'perfil', 'tienda']);
+// la tienda no: Pepins prefiere el estuche de perlas de siempre a la bolsa de Yoshi (reporte 57, tarea 632, 05-12-2026)
+const PP_BARRA_PINTADOS = Object.freeze(['amigos', 'companeros', 'duelo', 'inicio', 'opciones', 'perfil']);
 const ppBarraPintada = () => NUCLEO.flag('iconos-barra', 'Pop: iconos de la barra pintados por Yoshi (tarea #357)', false);
 // el dibujo de código de un botón (el de siempre, y el respaldo del pintado): SVG o, la tienda, la imagen de perlas
 function ppBarraRespaldo(clave) {
@@ -8442,8 +8452,8 @@ const PP_COMP_MOMENTO = Object.freeze({
 const ppCompMomento = (momento, px) => PP_COMP_MOMENTO[momento] ? `<svg class="pp-cm-momento" viewBox="0 0 24 24" width="${px}" height="${px}" aria-hidden="true">${PP_COMP_MOMENTO[momento]}</svg>` : '';
 // la estrella dibujada (SVG): llena en oro o vacía en crema
 const ppCompEstrella = (llena, px) => `<svg class="pp-cm-est" viewBox="0 0 24 24" width="${px}" height="${px}" aria-hidden="true"><path d="M12 2 L14.9 8.6 L22 9.3 L16.6 14 L18.2 21 L12 17.3 L5.8 21 L7.4 14 L2 9.3 L9.1 8.6Z" fill="${llena ? '#ffcf3f' : '#f3e2d4'}" stroke="#4a2c2a" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
-// el candado de una casilla cerrada (SVG)
-const PP_COMP_CANDADO = '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3" fill="#ffcf3f" stroke="#4a2c2a" stroke-width="2"/><path d="M8 10 V7 a4 4 0 0 1 8 0 V10" fill="none" stroke="#4a2c2a" stroke-width="2"/></svg>';
+// el candado de una casilla cerrada: el kawaii de todo Pop (img-liso/candado.svg; reporte 116, tarea 632)
+const PP_COMP_CANDADO = '<img src="img-liso/candado.svg" width="30" height="30" alt="">';
 
 ;
 // Fans of Pop · PANTALLA DE REGIONES: el selector de mundos (tarea #152, nodo A8; opción A del boceto aprobado por Pepins, 02-12-2026).

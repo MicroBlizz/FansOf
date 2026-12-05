@@ -38,5 +38,14 @@ const PP_ADORNOS = Object.freeze((() => {
     const k = Math.min(1, Math.max(0, a));
     return Object.freeze((ENTRADAS[tipo] || ENTRADAS.normal)(k));
   }
-  return { PAUSA, lanzar, recibir, efectoDe, entrada };
+  // dónde cae una pegatina (reporte 88, tarea 632: antes caían siempre en el mismo sitio): al azar en el lado del rival. La tuya
+  // (lado -1) cae arriba, donde está tu rival; la suya (lado 1) cae abajo, en tu lado. `u` y `v` son dos números de 0 a 1 que pone
+  // quien llama (el azar no entra aquí); `alto` es el alto del lienzo (540 de ancho). Deja sitio para la pegatina grande (180 px).
+  const CAIDA = Object.freeze({ x0: 110, x1: 430, arriba: [0.2, 0.38], abajo: [0.56, 0.74] });
+  const entre = (a, b, k) => a + (b - a) * Math.min(1, Math.max(0, Number(k) || 0));
+  function destino(lado, u, v, alto) {
+    const [y0, y1] = lado < 0 ? CAIDA.arriba : CAIDA.abajo;
+    return Object.freeze({ x: Math.round(entre(CAIDA.x0, CAIDA.x1, u)), y: Math.round(alto * entre(y0, y1, v)) });
+  }
+  return { PAUSA, lanzar, recibir, efectoDe, entrada, destino };
 })());

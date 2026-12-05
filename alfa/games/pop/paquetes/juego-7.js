@@ -432,7 +432,11 @@ function ppAdnRecibe(m) {
   if (!r.ok) return;
   PP_ADN.ultimoRival = PP_ADN.reloj; ppAdnVuela(r.id, 1); ppBoing(0.4);
 }
-function ppAdnVuela(id, lado) { const d = PP_MI.dato('pegatina', id); if (d) PP_ADN.vuelan.push({ d, lado, t: 0 }); }
+// cada pegatina cae en un sitio al azar del lado del rival (PP_ADORNOS.destino; reporte 88)
+function ppAdnVuela(id, lado) {
+  const d = PP_MI.dato('pegatina', id); if (!d) return;
+  PP_ADN.vuelan.push({ d, lado, t: 0, a: PP_ADORNOS.destino(lado, Math.random(), Math.random(), PP_V.H) });
+}
 /* ---------- el efecto de pop ---------- */
 // `quien` revienta la burbuja `i`: 'yo', 'rival' (persona) o 'ceo'. Con el efecto normal no se añade nada (las gotitas de siempre)
 function ppAdnPop(T, i, quien) {
@@ -453,10 +457,10 @@ function ppAdnAvanza(dt) {
   for (const p of PP_ADN.cositas) { p.t += dt; p.vy += 420 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
   PP_ADN.cositas = PP_ADN.cositas.filter(p => p.t < p.vida);
 }
-// la pegatina sale de su lado (la tuya desde tu fila, la del rival desde su cara), llega al centro grande, tiembla un poco y se va
+// la pegatina sale de su lado (la tuya desde tu fila, la del rival desde su cara), llega a su sitio (v.a) grande, tiembla un poco y se va
 function ppAdnPintaVuelo(c, v) {
   const k = Math.min(1, v.t / 0.35), fuera = Math.max(0, (v.t - 1.4) / 0.4), H = PP_V.H;
-  const x0 = v.lado < 0 ? 270 : 400, y0 = v.lado < 0 ? H - 70 : 88, x1 = v.lado < 0 ? 200 : 340, y1 = H * 0.36;
+  const x0 = v.lado < 0 ? 270 : 400, y0 = v.lado < 0 ? H - 70 : 88, x1 = v.a.x, y1 = v.a.y;
   c.save(); c.globalAlpha = 1 - fuera;
   c.translate(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * 70);
   c.rotate(v.lado * 0.2 * (1 - k) + Math.sin(v.t * 9) * 0.06 * (1 - fuera));

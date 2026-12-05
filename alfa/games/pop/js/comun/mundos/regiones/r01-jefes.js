@@ -1,0 +1,17 @@
+// Fans of Pop · LOS 9 JEFES DE LA REGIÓN 1 «Dulce Hogar» (tarea 561): en vez del CEO de siempre, cada mundo del 1 al 9 tiene su villano de
+// Microblizz o Phony disfrazado de su mundo, como la región 2 (r02-jefes.js). Lista y versiones elegidas por Pepins el 05-12-2026
+// (/mnt/project-files/tarea-561/elegidas.json); dibujos de Yoshi preparados con herramientas/comfyui/pop/preparar_jefes_region1.py.
+// El Espacio (mundo 10) sigue con el CEO espacial (el jefazo de la región, js/comun/mundos/regiones/regiones.js). Sin manías: los duelos
+// se juegan igual que con el CEO, solo cambia quién sale. De momento solo en la alfa y el desarrollo, como los de la región 2.
+'use strict';
+if (typeof NUCLEO !== 'undefined' && (NUCLEO.alfa || NUCLEO.desarrollo)) PP_JEFES.registra([
+  { id: 'descargacaracol', mundo: 'jardin', nombre: 'Descarga99', color: '#b8d98a', color2: '#6f9a4a', frase: 'Cargando... al 99 % desde ayer.', titulo: 'Caracol del 99 %' },
+  { id: 'cajabotintarta', mundo: 'pasteleria', nombre: 'CajaBotín', color: '#f7a8c4', color2: '#c25a7e', frase: 'Abre la tarta por 2,99.', titulo: 'Tarta sorpresa' },
+  { id: 'payplusheladero', mundo: 'heladeria', nombre: 'PayPlus', color: '#ffe066', color2: '#e0a800', frase: 'Cada bola, 0,99.', titulo: 'Heladero Plus' },
+  { id: 'servidorsocorrista', mundo: 'playa', nombre: 'Servidor Caído', color: '#f4f4f8', color2: '#d04040', frase: 'Playa en mantenimiento.', titulo: 'Socorrista caído' },
+  { id: 'cobradlctaquillero', mundo: 'feria', nombre: 'CobraDLC', color: '#c8d0d8', color2: '#d04040', frase: 'Cada vuelta, un DLC.', titulo: 'Taquillero DLC' },
+  { id: 'starbotangelito', mundo: 'nubes', nombre: 'StarBot', color: '#7cc4f4', color2: '#3a86c8', frase: 'Este cielo tiene cuotas.', titulo: 'Angelito de pago' },
+  { id: 'parchehada', mundo: 'bosque', nombre: 'Parche Día 1', color: '#b8c8d8', color2: '#8a5a3a', frase: 'Mi magia sale en la versión 2.0.', titulo: 'Hada beta' },
+  { id: 'licenciapulpo', mundo: 'mar', nombre: 'LicenciaBot', color: '#f7a8c4', color2: '#c25a7e', frase: 'Ocho brazos, ocho licencias.', titulo: 'Pulpo legal' },
+  { id: 'soportesamurai', mundo: 'sakura', nombre: 'SoporteBot', color: '#9fd0f0', color2: '#4a8ab8', frase: 'Tu flor está en la cola.', titulo: 'Samurái de soporte' },
+]);

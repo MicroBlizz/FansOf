@@ -23,13 +23,13 @@ const PP_CARGA = (() => {
       propias: R.propiasDe(fondos, piezasDe, PP_LISTA_IMG) };
     return ctx;
   }
-  // los dibujos de un mundo de la región 2 por su fondo: su fondo y su camino, sus cositas que flotan (js/comun/dibujo/yoshi-nuevo.js) y su
-  // jefe (js/comun/mundos/regiones/jefes.js); [] para los demás. Sin PP_YOSHI (los tests de la carga sola), ninguno
+  // los dibujos propios de un mundo por su fondo: su jefe disfrazado si lo tiene (js/comun/mundos/regiones/jefes.js; regiones 1 y 2) y, en
+  // la región 2, también su fondo y su camino y sus cositas que flotan (js/comun/dibujo/yoshi-nuevo.js). Sin PP_YOSHI (los tests de la carga sola), ninguno
   function piezasDe(fondo) {
     if (typeof PP_YOSHI === 'undefined') return [];
-    const w = String(fondo).replace('fondo-', ''), jefe = PP_JEFES.delFondo(fondo);
-    if (!PP_YOSHI.nuevos.includes(w)) return [];
-    return [...PP_YOSHI.piezasDe(w), ...PP_YOSHI.flotasDe(fondo), ...(jefe ? ['sl-' + jefe.id] : [])];
+    const w = String(fondo).replace('fondo-', ''), jefe = PP_JEFES.delFondo(fondo), suyo = jefe ? ['sl-' + jefe.id] : [];
+    if (!PP_YOSHI.nuevos.includes(w)) return suyo;
+    return [...PP_YOSHI.piezasDe(w), ...PP_YOSHI.flotasDe(fondo), ...suyo];
   }
   // la lista entera que se reparte: la de siempre (PP_LISTA_IMG) más los fondos y los dibujos propios de los mundos de la región 2 que haya
   let entera = null;

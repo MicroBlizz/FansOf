@@ -1,8 +1,8 @@
 {
- "build": 1750,
- "hash": "c7c96f7",
- "fecha": "2026-12-05T14:17:26Z",
- "mensaje": "ADR 311 aceptada por Pepins (tarea 624)",
+ "build": 1751,
+ "hash": "e02a912",
+ "fecha": "2026-12-05T15:16:13Z",
+ "mensaje": "Pop: ventanas de la tienda vuelven a la victoria y la ficha del compañero no se abre al ganar (tarea 628)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

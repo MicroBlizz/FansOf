@@ -1801,6 +1801,8 @@ function ppBotonesSinCorazones(t, mas, alLlenar, vuelta = null) {
 // OFERTAS (pack de bienvenida, la de atasco, la hucha y el pase) · PERLAS (los paquetes con euros) · AYUDAS (con perlas, sueltas o
 // de 3 en 3 más baratas) · BANDEJAS (las bonitas, con monedas). `vuelta`: la ventana a la que vuelve VOLVER (null: solo se cierra).
 let PP_TIENDA_VUELTA = null, PP_TIENDA_PESTANA = 'ofertas';
+// la `vuelta` de las ventanas que se abren desde la tienda (Hucha, Pase, packs): la tienda otra vez, con su pestaña y su VOLVER de antes
+const ppTiendaDeNuevo = () => ppTienda();
 function ppTienda(vuelta, pestana) {
   if (ppEdadDecide() === 'pregunta') { const sigue = () => ppTienda(vuelta, pestana); ppEdadPide(sigue, sigue); return; }   // la primera vez, la edad (tarea #254)
   const bajada = PP_TIENDA_BAJADA = ppTiendaBajada(vuelta, pestana, PP_TIENDA_PESTANA, ppTiendaBajadaAhora());   // antes de cambiar nada (reporte 31)
@@ -1871,8 +1873,8 @@ function ppCintaPack(p, mejor) {
 // el pack con reloj que esté abierto (bienvenida antes que el del mundo 2) o null. La bienvenida, solo tras su estreno en una partida
 // nueva (como en el lado del camino): si no, su reloj empezaría a contar antes de presentarla
 function ppParaTiPack() {
-  if (ppBienvenidaVisible() && ppPrimerosVe('oferta')) return { k: 'bienvenida', nombre: tr('Pack de bienvenida'), abre: ppVentanaBienvenidaPack };
-  if (ppPackMundo2Visible()) return { k: 'mundo2', nombre: tr('Pack del mundo 2'), abre: ppVentanaPackMundo2 };
+  if (ppBienvenidaVisible() && ppPrimerosVe('oferta')) return { k: 'bienvenida', nombre: tr('Pack de bienvenida'), abre: () => ppVentanaBienvenidaPack(ppTiendaDeNuevo) };
+  if (ppPackMundo2Visible()) return { k: 'mundo2', nombre: tr('Pack del mundo 2'), abre: () => ppVentanaPackMundo2(ppTiendaDeNuevo) };
   return null;
 }
 // la tarjeta ancha de arriba: su cinta, el nombre, lo que trae, lo que vale y su precio
@@ -1934,9 +1936,9 @@ const ppBarraHtml = (n, max) => `<span class="pp-tienda-barra"><span style="widt
 function ppTiendaAMedias(tarjeta, caja) {
   ppTiendaSeccion(caja, tr('Lo que llevas a medias'));
   const H = PP_CFG.hucha, n = SAVE.hucha || 0;
-  tarjeta(`${ppIcono('i-hucha', 50, '#ffd1ec')}<span>${tr('Hucha')}: ${n}</span>${ppBarraHtml(n, H.max)}<b>${H.precio}</b>`, ppVentanaHucha, 'pp-medio');
+  tarjeta(`${ppIcono('i-hucha', 50, '#ffd1ec')}<span>${tr('Hucha')}: ${n}</span>${ppBarraHtml(n, H.max)}<b>${H.precio}</b>`, () => ppVentanaHucha(ppTiendaDeNuevo), 'pp-medio');
   const P = ppPaseAlDia(), e = ppEscalon(), total = PP_PASE_R.CFG.escalones;
-  tarjeta(`${ppIcono('i-pase', 50, '#ffd64a')}<span>${tr('Pase · escalón {e}', { e })}</span>${ppBarraHtml(e, total)}<b>${P.premium ? tr('¡Tuyo!') : PP_CFG.pase.precio}</b>`, ppVentanaPase, 'pp-medio');
+  tarjeta(`${ppIcono('i-pase', 50, '#ffd64a')}<span>${tr('Pase · escalón {e}', { e })}</span>${ppBarraHtml(e, total)}<b>${P.premium ? tr('¡Tuyo!') : PP_CFG.pase.precio}</b>`, () => ppVentanaPase(false, ppTiendaDeNuevo), 'pp-medio');
 }
 // la pestaña entera (`tarjeta` y `caja` los pone ppTienda, js/comun/tienda/tienda.js)
 function ppTiendaPerlas(tarjeta, caja) {
@@ -1977,11 +1979,11 @@ function ppTiendaOfertas(tarjeta) {
   ppTiendaInfinitas(tarjeta);
 }
 function ppTiendaOfertasEuros(tarjeta) {
-  if (ppBienvenidaVisible()) tarjeta(`${ppValorEtiqueta(PP_CFG.ofertas.bienvenida)}${ppIcono('i-perlas', 60, '#ffd1ec')}<span>${tr('Pack de bienvenida')}</span><b>${PP_CFG.ofertas.bienvenida.precio}</b>`, ppVentanaBienvenidaPack, 'pp-ancho');
-  if (ppPackMundo2Visible()) tarjeta(`${ppValorEtiqueta(PP_CFG.ofertas.mundo2)}${ppIcono('i-regalo', 60, '#ffd1ec')}<span>${tr('Pack del mundo 2')}</span><b>${PP_CFG.ofertas.mundo2.precio}</b>`, ppVentanaPackMundo2, 'pp-ancho');
-  tarjeta(`${ppIcono('i-martillo', 60, '#ffd1ec')}<span>${tr('Pack para desatascarte')}</span><b>${PP_CFG.ofertas.atasco.precio}</b>`, ppVentanaAtasco, 'pp-ancho');   // siempre, sin reloj (tarea #186)
-  tarjeta(`${ppIcono('i-pase', 56, '#ffd64a')}<span>${tr('Pase de Pop')}</span><b>${ppPaseAlDia().premium ? tr('¡Tuyo!') : PP_CFG.pase.precio}</b>`, ppVentanaPase);
-  tarjeta(`${ppIcono('i-hucha', 56, '#ffd1ec')}<span>${tr('Hucha')}: ${SAVE.hucha || 0}</span><b>${PP_CFG.hucha.precio}</b>`, ppVentanaHucha);
+  if (ppBienvenidaVisible()) tarjeta(`${ppValorEtiqueta(PP_CFG.ofertas.bienvenida)}${ppIcono('i-perlas', 60, '#ffd1ec')}<span>${tr('Pack de bienvenida')}</span><b>${PP_CFG.ofertas.bienvenida.precio}</b>`, () => ppVentanaBienvenidaPack(ppTiendaDeNuevo), 'pp-ancho');
+  if (ppPackMundo2Visible()) tarjeta(`${ppValorEtiqueta(PP_CFG.ofertas.mundo2)}${ppIcono('i-regalo', 60, '#ffd1ec')}<span>${tr('Pack del mundo 2')}</span><b>${PP_CFG.ofertas.mundo2.precio}</b>`, () => ppVentanaPackMundo2(ppTiendaDeNuevo), 'pp-ancho');
+  tarjeta(`${ppIcono('i-martillo', 60, '#ffd1ec')}<span>${tr('Pack para desatascarte')}</span><b>${PP_CFG.ofertas.atasco.precio}</b>`, () => ppVentanaAtasco(ppTiendaDeNuevo), 'pp-ancho');   // siempre, sin reloj (tarea #186)
+  tarjeta(`${ppIcono('i-pase', 56, '#ffd64a')}<span>${tr('Pase de Pop')}</span><b>${ppPaseAlDia().premium ? tr('¡Tuyo!') : PP_CFG.pase.precio}</b>`, () => ppVentanaPase(false, ppTiendaDeNuevo));
+  tarjeta(`${ppIcono('i-hucha', 56, '#ffd1ec')}<span>${tr('Hucha')}: ${SAVE.hucha || 0}</span><b>${PP_CFG.hucha.precio}</b>`, () => ppVentanaHucha(ppTiendaDeNuevo));
 }
 function ppTiendaInfinitas(tarjeta) {
   for (const o of PP_CFG.infinitas) {
@@ -2015,7 +2017,7 @@ function ppTarjetaBandeja(tarjeta, B) {
   if (B.temporada && !tiene) return;   // las de temporada del pase solo salen si ya la tienes (tarea #165)
   if (ppEsBandejaLujo(B) && !tiene && ppVentaCerrada()) return;   // se paga con euros (tarea #254)
   if (ppEsBandejaLujo(B) && !tiene) { tarjeta(ppTarjetaBandejaLujoHtml(B), () => ppCompraBandejaLujo(B, () => ppTienda()), 'pp-pack-destaca'); return; }
-  if (B.precio === null && !tiene) { tarjeta(`${ppBandejaMuestra(B.id, 56)}<span>${tr(B.nombre)}</span><small>${tr('Solo con el pase')}</small>`, ppVentanaPase); return; }
+  if (B.precio === null && !tiene) { tarjeta(`${ppBandejaMuestra(B.id, 56)}<span>${tr(B.nombre)}</span><small>${tr('Solo con el pase')}</small>`, () => ppVentanaPase(false, ppTiendaDeNuevo)); return; }
   tarjeta(`${ppBandejaMuestra(B.id, 56)}<span>${tr(B.nombre)}</span><b>${puesta ? tr('Puesta') : tiene ? tr('Ponerla') : ''}</b>${!tiene ? ppMonedasHtml(B.precio, 24) : ''}`, () => {
     if (!tiene) { if (!ppCobra(B.precio)) { ppFlota(tr('Te faltan monedas'), 270, 300, '#ff6ec7'); return; } SAVE.bandejas = Object.assign(SAVE.bandejas || {}, { [B.id]: true }); play('ppPremio'); }
     SAVE.bandeja = B.id; ppGuarda(); ppTienda();
@@ -2606,33 +2608,35 @@ const ppOfertaReloj = k => { const q = ppOfertaQueda(k); return q === Infinity ?
 const ppBienvenidaVisible = () => PP_OFERTAS_R.visible(ppOfertaEstado('bienvenida'));
 // el segundo pack: cuando el camino llega al mundo 2 (la tienda pone su tarjeta si esto dice que sí)
 const ppPackMundo2Visible = () => Boolean(PP_P) && PP_OFERTAS_R.visibleMundo(Object.assign(ppOfertaEstado('mundo2'), { mundo: ppMundoActual() }));
-// «Se acaba en …» en la ventana abierta; al caducar se cierra y el botón del lado desaparece
-function ppOfertaTic(k) {
+// «Se acaba en …» en la ventana abierta; al caducar se cierra (y se abre `vuelta`, si la hay) y el botón del lado desaparece
+function ppOfertaTic(k, vuelta = null) {
   // atado a SU texto: si la ventana se cierra (ppCierra solo la esconde) o la sustituye otra, el reloj se para y no toca la nueva
   const el = $pp('#pp-reloj-pack'), modal = $pp('#pp-modal');
   const pinta = () => {
     if (!el || !el.isConnected || (modal && modal.hidden)) { clearInterval(tic); return; }
     const q = ppOfertaQueda(k);
-    if (q <= 0) { clearInterval(tic); ppCierra(); ppPintaLateral(); return; }
+    if (q <= 0) { clearInterval(tic); ppCierra(); ppPintaLateral(); if (vuelta) vuelta(); return; }
     el.textContent = q === Infinity ? '' : tr('Se acaba en {t}', { t: ppReloj(q) });
   };
   const tic = setInterval(pinta, 1000); pinta();
   return tic;
 }
-// la ventana de un pack con reloj: `k` en PP_CFG.ofertas, su título, la frase de debajo y el nombre de la compra
-function ppVentanaPackReloj(k, titulo, sub, nombre) {
+// la ventana de un pack con reloj: `k` en PP_CFG.ofertas, su título, la frase de debajo y el nombre de la compra. `vuelta`: la ventana
+// de la que se viene (la tienda), que se vuelve a abrir al comprar, decir «Ahora no» o caducar; sin ella, solo se cierra
+function ppVentanaPackReloj(k, titulo, sub, nombre, vuelta = null) {
   ppOfertaArranca(k);
   const o = PP_CFG.ofertas[k], premio = { perlas: o.perlas, ayudas: o.ayudas, infinitas: o.infinitas };
   const t = ppAbre(`<h2>${titulo}</h2><p class="pp-sub">${sub}</p><p class="pp-sub" id="pp-reloj-pack"></p>${ppPremioCandyHtml(premio, 40)}
     ${ppValorHtml(o)}`, true);
-  const tic = ppOfertaTic(k);
+  const tic = ppOfertaTic(k, vuelta);
+  const sale = () => { clearInterval(tic); ppCierra(); ppPintaLateral(); if (vuelta) vuelta(); };   // también tras una compra de verdad (la entrega el servidor)
   t.appendChild(ppBoton(tr('¡LO QUIERO!'), 'pp-btn', () => ppCompraEuros(nombre, ppPremioCandyHtml(premio, 30), o.id, () => {
-    clearInterval(tic); ppDaPremio(premio); SAVE.compras = Object.assign(SAVE.compras || {}, { [k]: true }); ppGuarda(); ppCierra(); ppPintaLateral();
-  })));
-  t.appendChild(ppBoton(tr('Ahora no'), 'pp-btn2 pp-azul', () => { clearInterval(tic); ppCierra(); }));
+    ppDaPremio(premio); SAVE.compras = Object.assign(SAVE.compras || {}, { [k]: true }); ppGuarda(); sale();
+  }, sale)));
+  t.appendChild(ppBoton(tr('Ahora no'), 'pp-btn2 pp-azul', sale));
 }
 /* ---------- pack de bienvenida ---------- */
-const ppVentanaBienvenidaPack = () => ppVentanaPackReloj('bienvenida', tr('¡Pack de bienvenida!'), tr('Solo una vez, para empezar a lo grande:'), tr('Pack de bienvenida'));
+const ppVentanaBienvenidaPack = (vuelta = null) => ppVentanaPackReloj('bienvenida', tr('¡Pack de bienvenida!'), tr('Solo una vez, para empezar a lo grande:'), tr('Pack de bienvenida'), vuelta);
 // sale sola una vez, al volver al camino desde el nivel en que toca
 function ppMiraBienvenida() {
   if (!PP_P || !ppBienvenidaVisible() || !ppPrimerosVe('oferta') || SAVE.vistoBienvenida || PP_P.nivel < PP_CFG.ofertas.bienvenida.desdeNivel) return false;
@@ -2640,7 +2644,7 @@ function ppMiraBienvenida() {
   SAVE.vistoBienvenida = true; ppGuarda(); ppAntesDeVender(ppVentanaBienvenidaPack, ppPintaLateral); return true;
 }
 /* ---------- segundo pack, al llegar al mundo 2 ---------- */
-const ppVentanaPackMundo2 = () => ppVentanaPackReloj('mundo2', tr('¡Pack del mundo 2!'), tr('Oferta para el nuevo mundo, solo una vez:'), tr('Pack del mundo 2'));
+const ppVentanaPackMundo2 = (vuelta = null) => ppVentanaPackReloj('mundo2', tr('¡Pack del mundo 2!'), tr('Oferta para el nuevo mundo, solo una vez:'), tr('Pack del mundo 2'), vuelta);
 // sale sola una vez, al volver al camino cuando ya se ha llegado al mundo 2
 function ppMiraPackMundo2() {
   if (!ppPackMundo2Visible() || SAVE.vistoMundo2) return false;
@@ -2689,7 +2693,8 @@ function ppHuchaValor(n) {
   const v = PP_PRECIOS.valorPerlas(n, PP_CFG.packs);
   return v === null || v <= 0 ? '' : ` ${tr('Las {n} perlas de dentro valen {e} en la tienda.', { n, e: PP_PRECIOS.formato(v) })}`;
 }
-function ppVentanaHucha() {
+// `vuelta`: la ventana de la que se viene (la tienda), que se vuelve a abrir al cerrar o al romperla; sin ella, solo se cierra
+function ppVentanaHucha(vuelta = null) {
   ppTutorial('hucha');
   const H = PP_CFG.hucha, n = SAVE.hucha || 0, puede = n >= H.minimo;
   const t = ppAbre(`<h2>${tr('Hucha de perlas')}</h2><p class="pp-sub">${tr('Tienes:')} ${ppTienesHtml('perlas', 'i-perla', '#ffd1ec', SAVE.perlas || 0)}</p>
@@ -2698,12 +2703,13 @@ function ppVentanaHucha() {
     <p class="pp-sub">${tr('Cada nivel nuevo que pasas mete perlas en la hucha. Rómpela y quédatelas todas.')}</p>
     <p class="pp-sub"><b>${tr('Se abre pagando {p}.', { p: H.precio })}</b>${ppHuchaValor(n)}</p>
     ${puede ? '' : `<p class="pp-sub">${tr('Se puede romper desde {n} perlas.', { n: H.minimo })}</p>`}`);
+  const sale = () => { ppCierra(); ppPintaLateral(); if (vuelta) vuelta(); };   // también tras una compra de verdad (la entrega el servidor)
   if (puede) t.appendChild(ppBoton(tr('ROMPER LA HUCHA · {p}', { p: H.precio }), 'pp-btn', () => ppCompraEuros(tr('Hucha de perlas'), `<p>${tr('{n} perlas por {p}.', { n, p: H.precio })}</p>`, H.id, () => {
     const dentro = SAVE.hucha || 0, antes = SAVE.perlas || 0;
     ppPerlas(dentro); SAVE.hucha = 0; ppGuarda();
-    ppHuchaRompe(t, dentro, antes, () => { ppCierra(); ppPintaLateral(); });   // el martillazo y las perlas volando (js/comun/tienda/tienda-vuelo.js, tarea #270)
-  })));
-  ppBotonVolver(t, ppCierra, { tema: 'ofertas' });
+    ppHuchaRompe(t, dentro, antes, () => { ppTiendaOlvida(); sale(); });   // el martillazo y las perlas volando (js/comun/tienda/tienda-vuelo.js, tarea #270); ya han volado: la tienda no las repite
+  }, sale)));
+  ppBotonVolver(t, sale, { tema: 'ofertas' });
 }
 /* ---------- los botones del lado del camino ---------- */
 // el botón de un pack con reloj: salir en el lado ya es salir, así que aquí empieza a contar
@@ -3564,7 +3570,7 @@ function ppPaseCompra(plus) {
     const P = ppPaseAlDia();
     if (P.premium && (P.plus || !plus)) return;   // ya lo tenía (dos ventanas de compra a la vez): no salta otra vez
     P.premium = true; P.plus = !!plus;
-    ppPaseSuma(PP_PASE_R.deCompra(plus)); ppGuarda(); ppVentanaPase(); ppPintaLateral();
+    ppPaseSuma(PP_PASE_R.deCompra(plus)); ppGuarda(); ppVentanaPaseOtraVez(); ppPintaLateral();
   });
 }
 // la línea del pase en la ventana de victoria
@@ -3923,8 +3929,12 @@ function ppPasePie() {
   pie.append(todo);   // volver va arriba a la izquierda, como en todas (tarea 346)
   return pie;
 }
-function ppVentanaPase(repinta = false) {
-  if (!repinta) ppTutorial('pase');
+// `vuelta`: la ventana de la que se viene (la tienda), que VOLVER abre otra vez; al repintar (`repinta`) se mantiene la de antes
+let PP_PASE_VUELTA = null;
+// la ventana otra vez, con la misma vuelta (tras comprar el pase: js/comun/pase/pase-nuevo.js)
+const ppVentanaPaseOtraVez = () => ppVentanaPase(false, PP_PASE_VUELTA);
+function ppVentanaPase(repinta = false, vuelta = null) {
+  if (!repinta) { ppTutorial('pase'); PP_PASE_VUELTA = vuelta; }
   const P = ppPaseAlDia(), e = ppEscalon(), pts = ppPasePuntos(), tema = ppPaseTema();
   const t = ppAbre('', true);
   t.classList.add('pp-pase-ventana', 'pp-pase-nuevo');
@@ -3933,7 +3943,7 @@ function ppVentanaPase(repinta = false) {
   const cobrar = PP_PASE_CAJON.porCobrar([PP_PASE_MIS.lista('d'), PP_COMBO.logros()]);
   const cajon = PP_PASE_CAJON.crea(t, repinta, [ppPaseMisiones(), ppComboLogros()], cobrar, ppPasePie());   // logros de combo: js/comun/combos/combos-vista.js
   t.append(ppPaseEscaparate(P, tema), ppPaseEje(e, pts), ppPaseCarril(P, e, pts), cajon);
-  ppBotonVolver(t, ppCierra, { titulo: tr('Pase de Pop'), tema: 'pase' });
+  ppBotonVolver(t, () => { const v = PP_PASE_VUELTA; PP_PASE_VUELTA = null; ppCierra(); if (v) v(); }, { titulo: tr('Pase de Pop'), tema: 'pase' });
   if (!repinta) setTimeout(ppPaseCentraCarril, 0);
 }
 // el botón del lado del camino: escalón, anillo con lo que falta y cuántos premios esperan (js/comun/tienda/ofertas.js, ppPintaLateral)

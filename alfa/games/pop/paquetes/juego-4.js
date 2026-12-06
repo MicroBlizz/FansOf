@@ -2281,7 +2281,6 @@ function ppBarraAyudas() {
     const n = ppTengo(k), bt = document.createElement('button');
     bt.type = 'button'; bt.className = 'pp-ayuda' + (PP_AYUDA.modo === k ? ' pp-activa' : '');
     const gratis = duelo && ppAyudaGratis(k, T.nim);   // la lupa de Lola o los compañeros de duelo
-    if (ppEscSoloGratis(T) && !gratis) continue;   // en el duelo por un compañero escondido no vale ninguna comprada (js/comun/coleccion/escondidos-duelo.js)
     const nombre = `<i>${tr(PP_CFG.ayudas[k].nombre)}</i>`;   // con su nombre debajo (tarea #269; en los duelos también, tarea 343)
     // en la partida, nunca un precio: su número, GRATIS o, a 0, un «+» que abre la ventanita de compra (tarea 437, js/comun/tienda/ayuda-boton.js)
     const m = PP_AYUDA_BOTON.marca({ gratis, tengo: n });
@@ -2375,7 +2374,6 @@ function ppNimVuelveA(T, destino) {
 // pagar el deshacer: gratis una vez por duelo (dos a 5 estrellas) con Otra vez del equipo de Duelos (en tu turno, no tras perder: js/comun/nim/habilidades-duelo.js)
 function ppPagaDeshacer(T, trasPerder) {
   if (!trasPerder && ppHabDDeshazGratis(T.nim)) { T.nim.deshacesGratis = (T.nim.deshacesGratis || 0) + 1; return true; }
-  if (ppEscSoloGratis(T)) return false;
   if (!trasPerder && !ppTengo('deshacer')) { ppVentanaComprarAyuda('deshacer'); return false; }   // en el duelo, a 0: la ventanita (tarea 437)
   return ppGastaAyuda('deshacer', trasPerder ? () => ppNimFin(T, false, true) : null);
 }
@@ -2408,7 +2406,7 @@ function ppNimGanadora(filas) {
 // N.pistasGratis: las gratis que ya se han gastado en este duelo
 const ppPistaGratis = N => PP_HAB.queda(Math.max(ppEnEquipo('lola') ? 1 : 0, ppHabDUsos('dPista')), N.pistasGratis);
 const ppAyudaGratis = (k, N) => (k === 'pista' ? ppPistaGratis(N) : k === 'deshacer' && ppHabDDeshazGratis(N));
-function ppPagaPista(N) { if (ppPistaGratis(N)) { N.pistasGratis = (N.pistasGratis || 0) + 1; return true; } if (ppEscSoloGratis(PP_P.T)) return false; if (!ppTengo('pista')) { ppVentanaComprarAyuda('pista'); return false; } return ppGastaAyuda('pista'); }   // a 0: la ventanita (tarea 437)
+function ppPagaPista(N) { if (ppPistaGratis(N)) { N.pistasGratis = (N.pistasGratis || 0) + 1; return true; } if (!ppTengo('pista')) { ppVentanaComprarAyuda('pista'); return false; } return ppGastaAyuda('pista'); }   // a 0: la ventanita (tarea 437)
 function ppNimPista() {
   const T = PP_P && PP_P.T, N = T && T.nim; if (!N || N.turno !== 'yo' || N.fin) return;
   if (N.motor) { ppDcPista(T); return; }   // los duelos nuevos (js/comun/nim/duelo-cruz.js)

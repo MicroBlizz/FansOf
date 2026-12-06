@@ -1101,6 +1101,7 @@ IDIOMA.add({
   "Duelo": "Duel", "Fácil": "Easy", "Muy difícil": "Very hard",
   "Gana a {n} en un duelo y será tuyo.": "Beat {n} in a duel and it's yours.",
   "Si pierdes, te cuesta 1 corazón. Este nivel se deja sin gastar nada.": "If you lose, it costs 1 heart. This level is dropped at no cost.",
+  "Lola: «En este duelo valen tus ayudas y tu equipo de Duelos.»": "Lola: \"You can use your boosters and your Duels team in this duel.\"",
   "¡A LUCHAR!": "FIGHT!", "AHORA NO": "NOT NOW",
   "¡Duelo sorpresa!": "Surprise duel!",
   "¡A que no me pillas!": "Bet you can't catch me!", "Compañero escondido": "Hidden buddy",

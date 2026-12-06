@@ -124,8 +124,9 @@ const PP_RAID_PANTALLA = (() => {
   function mira() {
     const cerca = R.cam.z >= PP_RAID_CERCA.Z_BURBUJAS;
     if (cerca) PP_RAID_CAMINO.consejo('raidCerca');   // la primera vez que te acercas, Lola (js/comun/pantallas/lola.js); luego no hace nada
-    const ids = cerca ? CAM.trozos(CAM.visibles(R.cam, vista(), R.zona)) : R.trozosZona;
-    const k = PP_RAID_CONSEJOS.toca({ reglas: R.sinc.reglas(), trozos: cerca ? ids : null, zonas: R.sinc.zonas(), vistos: SAVE.tuto || {}, saltados: R.saltados, sorpresa: PP_RAID_SUCESOS.hayGanadas(R) && !PP_RAID_SORPRESA_VISTA.ocupada() });
+    const vis = CAM.visibles(R.cam, vista(), R.zona), ids = cerca ? CAM.trozos(vis) : R.trozosZona;
+    const pops = cerca && R.sinc.reglas() >= 3 ? () => PP_RAID_CONSEJOS.popsVisibles(vis, R.sinc.popEn, R.sinc.viva) : null;   // reglas 3 (tarea 656): los pops vivos a la vista
+    const k = PP_RAID_CONSEJOS.toca({ reglas: R.sinc.reglas(), trozos: cerca ? ids : null, zonas: R.sinc.zonas(), vistos: SAVE.tuto || {}, saltados: R.saltados, sorpresa: PP_RAID_SUCESOS.hayGanadas(R) && !PP_RAID_SORPRESA_VISTA.ocupada(), pops });
     if (k) PP_RAID_CAMINO.consejo(k, R.saltados);   // reglas 2 (tarea 626): el depósito de 100 y, de cerca, cada tipo nuevo la primera vez que se ve
     const clave = ids.join();
     if (clave === R.mirando) return;
@@ -325,7 +326,7 @@ const PP_RAID_PANTALLA = (() => {
     caja('#fff', 6, 0, 24);
   }
   // la variante del dibujo de cerca de la casilla viva (x, y): su tipo de trozo, los pops que le quedan y si es sorpresa (cerca-tipos.js)
-  const aspecto = (x, y) => PP_RAID_CERCA_TIPOS.variante(R.sinc.tipoEn(x, y), R.sinc.aguante(x, y), R.sinc.sorpresaEn(x, y) !== undefined);
+  const aspecto = (x, y) => PP_RAID_CERCA_TIPOS.variante(R.sinc.tipoEn(x, y), R.sinc.aguante(x, y), R.sinc.sorpresaEn(x, y) !== undefined, R.sinc.popEn(x, y) || 0);
   function tablero(c, v, dt) {
     const cerca = R.cam.z >= PP_RAID_CERCA.Z_BURBUJAS, b = bandeja(v);
     marco(c, b);

@@ -28,9 +28,11 @@
 //    avisadas; premio = índice de PP_CFG.raid.reglas2.sorpresa.premios) y 'error' (el motivo).
 //  · REGLAS (tarea 626): el estado trae `reglas` (1 si falta). Con 2 hay trozos caramelo, pinchos y cristal (PP_RAID_TIPOS; el toque en pinchos gasta 2, «+3 toques» mete 10)
 //    y burbujas sorpresa. Se exponen reglas(), zonas(), tipoEn(x, y), sorpresaEn(x, y) (el premio o undefined) y sorpresas() ([[x, y, premio], ...]) para pintarlas.
+//    Con 3 (tarea 656): hielo (el toque no revienta sus vecinas, TP.cruz) y pops salpicados (PP_RAID_POPS): su cadena se aplica al momento (al reponer lo pendiente,
+//    también la que entra desde fuera de los trozos nuevos: R.cadenaDesde); el toque de la concha llega con el depósito del servidor, y popEn(x, y) da el código del pop (o undefined) para pintarlo.
 // Puertos (nada de Date.now ni setTimeout aquí): red (PP_RAID_RED), reloj() en ms, programa(fn, ms) → una función que lo cancela (o un objeto con
 // cancel()), visible(). `raid` null = la de esta semana (se fija en la primera respuesta). `cfg` = PP_CFG.raid (red, deposito, faseFinal, objetos, dobles, pelea). `pelea()` dice si el flag 'raid-jefe' está abierto (se pregunta en el momento; por defecto cerrado).
-// Depende de PP_RAID_TABLERO, PP_RAID_DEPOSITO, PP_RAID_DOBLES, PP_RAID_TIPOS, PP_RAID_SORPRESA, PP_RAID_SINCRONIA_REGLAS, PP_RAID_SINCRONIA_TANDA, PP_RAID_SINCRONIA_ESTADO, PP_RAID_OBJETOS y PP_RAID_PELEA (se cargan antes).
+// Depende de PP_RAID_TABLERO, PP_RAID_DEPOSITO, PP_RAID_DOBLES, PP_RAID_TIPOS, PP_RAID_SORPRESA, PP_RAID_POPS, PP_RAID_SINCRONIA_REGLAS, PP_RAID_SINCRONIA_TANDA, PP_RAID_SINCRONIA_ESTADO, PP_RAID_OBJETOS y PP_RAID_PELEA (se cargan antes).
 'use strict';
 const PP_RAID_SINCRONIA = (() => {
   const T = PP_RAID_TABLERO;
@@ -56,13 +58,13 @@ const PP_RAID_SINCRONIA = (() => {
     // lote: lo hecho en el tablero y aún sin enviar { k: 'toque' | 'bomba' | 'martillo', x, y, celdas } (celdas = las [x, y] que reventó de verdad
     // en local); sueltos: los objetos sin casilla aún sin enviar (toques3 y martillazos al jefe)
     const e = {
-      id: raid, s: null, dep: null, cfgDep: cfg.deposito, desfase: 0, semilla: null, zonas: DOB.sinZonas(), reglas: 1, sorp: R.sorpresasDe(null, 1, raid, cfg), sorpAvisadas: new Set(),
+      id: raid, s: null, dep: null, cfgDep: cfg.deposito, desfase: 0, semilla: null, zonas: DOB.sinZonas(), reglas: 1, sorp: R.sorpresasDe(null, 1, raid, cfg), pops: R.popsDe(null, 1, raid, cfg), sorpAvisadas: new Set(),
       vista: new Set(), forzar: new Set(),
       lote: [], pendG: 0, debiles: [], sueltos: O.cero(), dudosos: O.cero(), enviando: null, vuelo: false, promesa: Promise.resolve(), quiereEnviar: false, sondeoPend: false, ultimoError: null,
       timerTanda: null, timerSondeo: null, corre: false, gen: 0, acabada: false, anunciosVistos: O.cero(),
     };
     const ahoraSrv = () => reloj() + e.desfase;
-    const forma = q => O.golpes(q, cfg.objetos);   // los pops de cada acción (la superbomba, dos en cada casilla)
+    const forma = q => (q.k === 'toque' ? TP.cruz(e.zonas, q.x, q.y) : O.golpes(q, cfg.objetos));   // los pops de cada acción (la cruz sin las vecinas de hielo; la superbomba, dos en cada casilla)
     const pendB = () => e.lote.reduce((a, t) => a + t.celdas.length, 0);
     const pendToques = () => e.lote.reduce((a, q) => a + (q.k === 'toque' ? q.coste : 0), 0);   // los toques del depósito que cuestan (los pinchos, 2)
     const pendMazazos = () => e.sueltos.martillo * cfg.objetos.martilloJefe + e.sueltos.superbomba * cfg.objetos.superbombaJefe;
@@ -74,26 +76,22 @@ const PP_RAID_SINCRONIA = (() => {
     const jefeActivo = () => !e.acabada && !e.s.vaciada && e.s.jefe.golpes < e.s.jefe.vida && T.faseFinal(e.s.vivas, e.s.total, cfg.faseFinal);
     const paraSondeo = () => { cancela(e.timerSondeo); e.timerSondeo = null; };
 
-    function resumen() {
-      if (!e.s) return null;
-      const ahora = ahoraSrv();
-      const deposito = { toques: D.toquesAhora(e.dep, ahora, e.cfgDep), capacidad: e.cfgDep.capacidad, cadaMs: e.cfgDep.cadaMs, faltaMs: D.faltaMs(e.dep, ahora, e.cfgDep) };
-      return {
-        id: e.id, ahora, inicio: e.s.inicio, fin: e.s.fin, semilla: e.s.semilla, total: e.s.total, vivas: e.s.vivas, vaciada: e.s.vaciada, acabada: e.acabada,
-        jefe: { activo: jefeActivo(), vida: e.s.jefe.vida, golpes: e.s.jefe.golpes, ...(e.s.jefe.equipo ? { equipo: { ...e.s.jefe.equipo } } : {}) }, deposito, yo: { ...e.s.yo, objetos: { ...e.s.yo.objetos }, anuncios: { ...e.s.yo.anuncios } },
-      };
-    }
+    const resumen = () => (e.s ? ES.resumenDe(e, ahoraSrv(), jefeActivo()) : null);   // el estado como lo ve la pantalla (cuentas en sincronia-estado.js)
 
     // ---- lo que llega del servidor ----
     // vuelve a hacer en local lo aún sin enviar, sobre los trozos que acaban de llegar: cada acción da otra vez sus pops ahí, así que lo que otro
     // ya había reventado (el servidor ya lo descuenta de sus vivas y no será nuestro) no se cuenta dos veces
     // los pops de una acción sobre el tablero local: los del toque y los de un objeto van por separado (el cristal solo aguanta objetos)
-    const pops = (q, celdas) => (q.k === 'toque' ? TP.aplica(tablero, tocadas, grietas, e.zonas, celdas, []) : TP.aplica(tablero, tocadas, grietas, e.zonas, [], celdas));
+    // `aqui` (opcional) limita la cadena de los pops salpicados a esas casillas; `cadena`, pops de cadena que vienen de fuera (cuentan como de toque)
+    const pops = (q, celdas, aqui, cadena = []) => {
+      const sal = R.salDe(e.pops, aqui), toque = q.k === 'toque';
+      return TP.aplica(tablero, tocadas, grietas, e.zonas, toque ? [...celdas, ...cadena] : cadena, toque ? [] : celdas, sal);
+    };
     function reponPendiente(puestos) {
       const aqui = ([x, y]) => puestos.has(T.trozoDe(x, y));
       for (const q of e.lote) {
         const fuera = q.celdas.filter(c => !aqui(c));
-        q.celdas = [...fuera, ...pops(q, forma(q).filter(aqui)).reventadas];
+        q.celdas = [...fuera, ...pops(q, forma(q).filter(aqui), aqui, R.cadenaDesde(e.pops, e.zonas, fuera, aqui)).reventadas];
       }
     }
     // pone un trozo del servidor (vivas y tocadas); devuelve las burbujas que han reventado otros (nada en la primera carga), o null si no vale
@@ -133,6 +131,7 @@ const PP_RAID_SINCRONIA = (() => {
         e.reglas = reglas;
         e.zonas = TP.zonas(r.semilla, reglas, cfg);
         e.sorp = R.sorpresasDe(r.semilla, reglas, e.id, cfg);
+        e.pops = R.popsDe(r.semilla, reglas, e.id, cfg);
       }
       const ajenas = aplicaTrozos(r.trozos || []);
       e.cfgDep = r.deposito;
@@ -242,7 +241,7 @@ const PP_RAID_SINCRONIA = (() => {
     }
     // vuelve a pedir el estado de los trozos de esas acciones (forzado, con versión 0)
     function fuerza(acciones) {
-      for (const q of acciones) for (const [x, y] of forma(q)) e.forzar.add(T.trozoDe(x, y));
+      for (const q of acciones) for (const [x, y] of [...forma(q), ...q.celdas]) e.forzar.add(T.trozoDe(x, y));
       e.sondeoPend = true;
     }
     // qué hacer con la respuesta de una tanda: si falla, por el motivo que sea, no se reenvía; se vuelve a pedir lo que tocaba. Sus objetos
@@ -390,6 +389,7 @@ const PP_RAID_SINCRONIA = (() => {
       estado: resumen, tablero: () => tablero, viva: (x, y) => T.viva(tablero, x, y), version: n => versiones[n],
       aguante: (x, y) => TP.aguante(tablero, tocadas, grietas, e.zonas, x, y),
       reglas: () => e.reglas, zonas: () => e.zonas, tipoEn: (x, y) => TP.tipoEn(e.zonas, x, y),
+      popEn: (x, y) => PP_RAID_POPS.enCasilla(e.pops.indice, x, y, e.pops.lado),
       sorpresaEn: (x, y) => PP_RAID_SORPRESA.enCasilla(e.sorp.indice, x, y, e.sorp.lado),
       sorpresas: () => [...e.sorp.indice].map(([k, premio]) => [k % e.sorp.lado, Math.floor(k / e.sorp.lado), premio]),
     });

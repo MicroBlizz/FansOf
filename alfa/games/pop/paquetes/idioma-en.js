@@ -720,6 +720,12 @@ IDIOMA.add({
   "El caramelo es duro: necesita 3 pops.": "Caramel is tough: it needs 3 pops.",
   "¡Pinchos! Con el dedo cuestan 2 toques. Con una ayuda, nada.": "Spikes! With your finger they cost 2 taps. With a power-up, nothing.",
   "El cristal no se rompe con ayudas. Solo con tu dedo.": "Glass won't break with power-ups. Only with your finger.",
+  "El hielo solo se rompe si lo tocas a él.": "Ice only breaks if you tap it directly.",
+  "¡Perlas del mar! Hacen pop en todo su alrededor.": "Sea pearls! They pop everything around them.",
+  "¡Un pétalo! Hace pop hacia arriba y hacia abajo.": "A petal! It pops up and down.",
+  "¡Un molinillo! Hace pop en diagonal.": "A pinwheel! It pops diagonally.",
+  "¡Un cohete! Despega hacia los lados.": "A rocket! It blasts off to the sides.",
+  "¡Una concha! Tiene una perlita: te da 1 toque.": "A shell! It has a little pearl: you get 1 tap.",
   "¡Una burbuja sorpresa! Siempre trae un regalito.": "A surprise bubble! It always brings a little gift.",
 });
 
@@ -806,6 +812,12 @@ IDIOMA.add({
   "Burbuja de caramelo": "Caramel bubble",
   "Burbuja de pinchos": "Spiky bubble",
   "Burbuja de cristal": "Glass bubble",
+  "Burbuja de hielo": "Ice bubble",
+  "Perlas del mar": "Sea pearls",
+  "Pétalo de la raid": "Raid petal",
+  "Molinillo": "Pinwheel",
+  "Cohete de la raid": "Raid rocket",
+  "Concha con perlita": "Shell with a pearl",
   "Burbuja sorpresa": "Surprise bubble",
 });
 

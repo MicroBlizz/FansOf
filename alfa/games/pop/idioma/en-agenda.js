@@ -80,5 +80,11 @@ IDIOMA.add({
   "Burbuja de caramelo": "Caramel bubble",
   "Burbuja de pinchos": "Spiky bubble",
   "Burbuja de cristal": "Glass bubble",
+  "Burbuja de hielo": "Ice bubble",
+  "Perlas del mar": "Sea pearls",
+  "Pétalo de la raid": "Raid petal",
+  "Molinillo": "Pinwheel",
+  "Cohete de la raid": "Raid rocket",
+  "Concha con perlita": "Shell with a pearl",
   "Burbuja sorpresa": "Surprise bubble",
 });

@@ -1,8 +1,8 @@
 {
- "build": 1761,
- "hash": "f38c079",
- "fecha": "2026-12-06T02:17:07Z",
- "mensaje": "Pop: las cositas del fondo se mueven como en agua al inclinar el móvil (tarea 655, ADR 320)",
+ "build": 1762,
+ "hash": "28cfad8",
+ "fecha": "2026-12-06T03:12:52Z",
+ "mensaje": "Pop raid reglas 3: arreglos de la revisión (concha solo del servidor, cadena al reponer, Lola y caché de iconos)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

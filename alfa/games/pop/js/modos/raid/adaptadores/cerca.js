@@ -73,7 +73,7 @@ const PP_RAID_CERCA = (() => {
       if (k === HUNDIDA) hundida(c, tam);
       else if (propia) TP.pinta(c, tam, aspecto, suCara, sombra);
       else viva(c, tam, nata || imagen(k), colores[k], suCara, !!nata);
-      cache.set(clave, s);
+      if (!propia || TP.guardable(aspecto)) cache.set(clave, s);   // un pop salpicado sin su icono cargado aún no se guarda (tarea 656)
       return s;
     }
     // el trozo del lienzo de 512x512 `origen` que cae en la ventana, estirado a su sitio

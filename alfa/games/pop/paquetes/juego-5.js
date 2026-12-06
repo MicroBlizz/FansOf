@@ -7124,6 +7124,12 @@ const PP_TUTO = {
   raidPinchos: [{ t: '¡Pinchos! Con el dedo cuestan 2 toques. Con una ayuda, nada.' }],
   raidCristal: [{ t: 'El cristal no se rompe con ayudas. Solo con tu dedo.' }],
   raidSorpresa: [{ t: '¡Una burbuja sorpresa! Siempre trae un regalito.' }],     // al cerrar la ventana de su premio
+  raidHielo: [{ t: 'El hielo solo se rompe si lo tocas a él.' }],                // reglas 3 (tarea 656): la primera vez que se ve cada cosa
+  raidBurbujeante: [{ t: '¡Perlas del mar! Hacen pop en todo su alrededor.' }],
+  raidPetalo: [{ t: '¡Un pétalo! Hace pop hacia arriba y hacia abajo.' }],
+  raidMolinillo: [{ t: '¡Un molinillo! Hace pop en diagonal.' }],
+  raidCohete: [{ t: '¡Un cohete! Despega hacia los lados.' }],
+  raidConcha: [{ t: '¡Una concha! Tiene una perlita: te da 1 toque.' }],
   // la carrera de globos (tarea 125; Pepins: «Lola lo explica todo»), al abrir su ventana la primera vez (js/comun/carrera/carrera-vista.js); lo demás lo narra dentro (carrera-narra.js)
   carrera: [{ t: '¡Carrera de globos! Gana niveles: los 5 primeros ganan premio.', encima: true }],
 };
@@ -8732,6 +8738,8 @@ const PP_AGENDA_DATOS = (() => {
       p('raidSinToques', 'Sin toques en la raid', 'pg-susto'), p('raidJefe', 'El jefe de la raid', 'sl-ceo-pelea'),
       p('raidDeposito', 'Los 100 toques de la raid', 'i-mano'), p('raidCaramelo', 'Burbuja de caramelo', 'f-caramelo'), p('raidPinchos', 'Burbuja de pinchos', 'sl-erizo'),
       p('raidCristal', 'Burbuja de cristal', 'f-cristal'), p('raidSorpresa', 'Burbuja sorpresa', 'i-regalo'),
+      p('raidHielo', 'Burbuja de hielo', 'i-copo'), p('raidBurbujeante', 'Perlas del mar', 'i-burbujas'), p('raidPetalo', 'Pétalo de la raid', 'i-petalo'),
+      p('raidMolinillo', 'Molinillo', 'i-estrella'), p('raidCohete', 'Cohete de la raid', 'i-cohete'), p('raidConcha', 'Concha con perlita', 'i-concha'),
       p('carrera', 'La carrera de globos', 'fe-globo-rosa'),
     ]),
     cap('retos', 'Retos y pasaporte', 'i-estrella', '#b9f5a0', [

@@ -3,6 +3,7 @@
 // azar, SAVE ni DOM. Depende de PP_RAID_DEPOSITO y PP_RAID_OBJETOS (se cargan antes).
 // · depositoDe(r, extra, pend): `r` = la respuesta del servidor; `extra` = los toques de los «+3 toques» aún sin enviar; `pend` = los toques y golpes sin enviar.
 // · anunciosDe(r, vistos): los anuncios del servidor sin bajar de los que ya apuntó la sincronía (una respuesta anterior no quita el hueco).
+// · resumenDe(e, ahora, activo): el resumen del estado para la pantalla (con el depósito a esa hora).
 // · estadoDe(r, { pb, golpes, objetos }): `pb` = burbujas reventadas aún sin enviar, `golpes` = vida del jefe ya quitada en local, `objetos` = los objetos sin enviar.
 'use strict';
 const PP_RAID_SINCRONIA_ESTADO = (() => {
@@ -27,6 +28,14 @@ const PP_RAID_SINCRONIA_ESTADO = (() => {
       yo: { burbujas: r.yo.burbujas + pb, golpes: r.yo.golpes + Math.min(golpes, Math.max(0, r.jefe.vida - r.jefe.golpes)), cobrado: r.yo.cobrado, objetos: O.suma({ ...O.cero(), ...r.yo.objetos }, objetos), anuncios: anunciosDe(r, vistos) },
     };
   }
-  return Object.freeze({ depositoDe, anunciosDe, estadoDe });
+  // el resumen que ve la pantalla: `e` = el estado de la sincronía (id, s, dep, cfgDep, acabada), `ahora` = la hora del servidor estimada, `activo` = si el jefe está fuera
+  function resumenDe(e, ahora, activo) {
+    const deposito = { toques: D.toquesAhora(e.dep, ahora, e.cfgDep), capacidad: e.cfgDep.capacidad, cadaMs: e.cfgDep.cadaMs, faltaMs: D.faltaMs(e.dep, ahora, e.cfgDep) };
+    return {
+      id: e.id, ahora, inicio: e.s.inicio, fin: e.s.fin, semilla: e.s.semilla, total: e.s.total, vivas: e.s.vivas, vaciada: e.s.vaciada, acabada: e.acabada,
+      jefe: { activo, vida: e.s.jefe.vida, golpes: e.s.jefe.golpes, ...(e.s.jefe.equipo ? { equipo: { ...e.s.jefe.equipo } } : {}) }, deposito, yo: { ...e.s.yo, objetos: { ...e.s.yo.objetos }, anuncios: { ...e.s.yo.anuncios } },
+    };
+  }
+  return Object.freeze({ depositoDe, anunciosDe, estadoDe, resumenDe });
 })();
 if (typeof module !== 'undefined') module.exports = PP_RAID_SINCRONIA_ESTADO;

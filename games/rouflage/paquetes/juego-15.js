@@ -131,7 +131,7 @@ function chatColocaFeed() {
   f.style.top = Math.round(top) + 'px';
 }
 
-// ---------- cada fotograma (principal.js) ----------
+// ---------- cada fotograma (comun/partida/bucle.js) ----------
 function chatAvanza(dt) {
   if (!J.yo) { if (CHAT.btn && !CHAT.btn.hidden) { CHAT.btn.hidden = true; chatAbre(false); } CHAT.yo = null; return; }
   chatPrepara();

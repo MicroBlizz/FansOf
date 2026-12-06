@@ -90,6 +90,7 @@ const PP_CFG = {
   ],
   // ver un anuncio (siempre porque tú quieres, nunca en mitad del juego sin pedirlo)
   anuncio: { toques: 3, vidasDia: 3 },   // +3 toques una vez por intento al quedarte sin toques · +1 corazón, hasta 3 veces al día
+  ayudasDia: { anuncios: 3, monedas: 1, monedasPorPerla: 50 },   // ventanita de comprar ayuda (tarea 648): 3 anuncios al día entre todas y 1 de cada al día con monedas, a perlas x50
   // el DUELO contra el CEO (js/modos/duelo/duelo.js): pop-it de verdad por turnos, pierde quien revienta la última
   duelo: { premio: 15, premiosDia: 5, fallo: [0.45, 0.08], paso: 0.06 },   // monedas por victoria (con premio las 5 primeras del día) · cuánto se equivoca el CEO (del 45 % baja hasta el 8 % según ganas)
   // el ritmo del rival en los niveles con duelo (js/comun/nim/nimnivel.js), en ms: `espera` hasta su primera burbuja y `paso` entre una y otra.
@@ -226,6 +227,19 @@ const PP_CFG = {
     // (por su índice en la semilla) da una; otra al llegar a cada cifra de `escalones` (burbujas + golpes) y otra en cada racha de `rachas`; una vez por raid
     superbomba: { cadaCofres: 8, escalones: [1000, 5000], rachas: [50, 100] },
     dobles: { cada: 3 },                         // BURBUJAS DOBLES (2 pops): uno de cada 3 trozos de 32x32, según la semilla de la raid
+    // REGLAS 2 de la raid (tarea 626, Pepins 05-12-2026; docs/pop/tarea-626/diseno.md; js/modos/raid/dominio/tipos.js y sorpresa.js): depósito de 100, +3 toques mete 10,
+    // un trozo de cada 9 (de los que no son nata) es caramelo, otro pinchos y otro cristal, y 262 burbujas sorpresa con premio (milésimas, suman 1000)
+    reglas2: {
+      deposito: { capacidad: 100, cadaMs: 36000 },
+      objetos: { toques3: 10 },
+      tipos: { cada: 9, caramelo: 3 },
+      sorpresa: { cantidad: 262, lado: 512, premios: [
+        { mil: 415, tipo: 'monedas', n: 15 }, { mil: 200, tipo: 'monedas', n: 30 }, { mil: 150, tipo: 'toques', n: 3 },
+        { mil: 100, tipo: 'bomba', n: 1 }, { mil: 60, tipo: 'martillo', n: 1 }, { mil: 40, tipo: 'monedas', n: 100 },
+        { mil: 15, tipo: 'superbomba', n: 1 }, { mil: 15, tipo: 'perlas', n: 1 }, { mil: 4, tipo: 'perlas', n: 5 },
+        { mil: 1, tipo: 'pegatina', n: 1, id: 'arcoiris-raid' }] },
+      prueba: { sorpresa: { cantidad: 46, lado: 512, zona: { x: 232, y: 232, lado: 48 } } },
+    },
     jefe: { vida: 6000, vidaPrueba: 2000 },        // la vida del jefe CEO en la raid de la semana (el doble que al principio) y en la de prueba (SQL 220: con 200 moría de un golpe de equipo)
     // la pelea contra el jefe (tarea 488, Pepins 30-11-2026; cifras de ejemplo para calibrar en la alfa; las de `debil` y `equipo` se copian en el servidor)
     pelea: {

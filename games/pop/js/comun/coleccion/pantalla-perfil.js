@@ -56,7 +56,7 @@ function ppPfEstado(tipo, id) {
   if (PP_MI.loTengo(tipo, id)) return `<b class="pp-pf-tuyo">${tr(tipo === 'pegatina' ? 'Añadir' : 'Ponerlo')}</b>`;
   if (PP_MI.dato(tipo, id).pasaporte) return `<b class="pp-pf-tuyo">${tr('Pasaporte')}</b>`;   // premio del pasaporte de una región (tarea #152, js/comun/retos/)
   if (PP_MI.dato(tipo, id).logro) return `<b class="pp-pf-tuyo">${tr('Con un logro')}</b>`;   // no se vende (tarea 396)
-  if (PP_MI.dato(tipo, id).pref) return `<b class="pp-pf-tuyo">${tr('En la raid')}</b>`;   // tampoco: premio de la raid (tarea 448)
+  if (PP_MI.dato(tipo, id).pref || PP_MI.dato(tipo, id).premio) return `<b class="pp-pf-tuyo">${tr('En la raid')}</b>`;   // tampoco: premio de la raid (tareas 448 y 626)
   return ppPerlasPrecioHtml(PP_MI.precio(tipo, id), 22);
 }
 function ppPfCosa(tipo, d) {
@@ -74,6 +74,7 @@ function ppPerfilToca(tipo, id) {
   if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).pasaporte) { PP_PF.aviso = tr('Es el premio del pasaporte: consigue los 10 sellos de su región.'); ppVentanaPerfil(); return; }
   if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).logro) { PP_PF.aviso = tr('Se consigue con un logro de combo: míralos en el Pase.'); ppVentanaPerfil(); return; }
   if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).pref) { PP_PF.aviso = tr('Es el premio de la raid: haz {n} pops en una semana y es tuyo.', { n: PP_BARRA_REGLAS.cifra((PP_CFG.raid.escalones.find(e => e.marco) || { desde: 0 }).desde) }); ppVentanaPerfil(); return; }
+  if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).premio) { PP_PF.aviso = tr('Sale en las burbujas sorpresa de la raid. ¡Muy pocas veces!'); ppVentanaPerfil(); return; }   // tarea 626
   if (!PP_MI.loTengo(tipo, id)) { ppPerfilConfirma(tipo, id); return; }
   if (tipo !== 'pegatina' && PP_MI.puesto(tipo, id)) return;
   PP_PF.ocupado = true;
@@ -100,8 +101,8 @@ function ppVentanaPerfil(tab) {
   }
   t.appendChild(tabs);
   const lista = ppPfEl('div', 'pp-pf-lista' + (PP_PF.tab === 'frase' || PP_PF.tab === 'titulo' ? ' pp-pf-ancha' : ''));
-  // los del álbum, solo si los tienes (tarea #142); los de logro de combo, siempre (tarea 396)
-  const sale = d => !d.coleccion || PP_MI.loTengo(PP_PF.tab, d.id);
+  // los del álbum, solo si los tienes (tarea #142); los de logro de combo, siempre (tarea 396); los aún solo de la alfa, en la alfa o si ya los tienes (perfil.js visible)
+  const sale = d => PP_PERFIL.visible(d, PP_MI.loTengo(PP_PF.tab, d.id), PP_PERFIL_PASAPORTE);
   for (const d of PP_MI.cat[PP_PF.tab]) if (sale(d)) lista.appendChild(ppPfCosa(PP_PF.tab, d));
   t.appendChild(lista);
   if (PP_PF.tab === 'pegatina') t.appendChild(ppPfEl('p', 'pp-sub', `<small>${tr('Llevas {n} de {t} pegatinas para lanzar en el duelo.', { n: PP_MI.perfil().pegatinas.length, t: PP_PERFIL.PEGATINAS })}</small>`));

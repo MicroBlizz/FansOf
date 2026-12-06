@@ -6,6 +6,7 @@ const PP_NUEVA = () => ({ v: 1, record: 0, victorias: 0, partidas: 0, vistos: {}
   vidas: 5, vidaT: 0, monedas: 0, huecos: 0, huecosV: 2, mejor: {}, cofres: 0, dentro: false,
   cofreDia: '', cofreHoy: 0,   // los corazones de hoy de la Caja de botín (js/comun/tienda/monedero.js, tarea #236)
   perlas: 0, anuncioDia: '', anunciosHoy: 0,                                                    // fase 3: la moneda de pago y los anuncios del día (js/comun/tienda/tienda.js)
+  ayudasDia: null,  // ayudas sin perlas de hoy en la ventanita de comprar (js/comun/tienda/ayudas-dia-reglas.js, tarea 648): { dia, anuncios, monedas: { ayuda: n } }
   duelo: { gan: 0, per: 0, fallo: 0.45, dia: '', hoy: 0 },                                    // el duelo contra el CEO (js/modos/duelo/duelo.js)
   memoria: { record: 0, partidas: 0, dia: '', hoy: 0, records: {}, mundo: 0, dif: 'normal' },   // records: Fácil y Difícil; mundo y dif: lo último elegido (tarea #141)
   reto: null,        // el reto del día de hoy (js/modos/memoria/reto-dia.js, tarea 367): { dia, jugados, mejor, subido, cobradas }; null = sin jugar nunca
@@ -15,6 +16,7 @@ const PP_NUEVA = () => ({ v: 1, record: 0, victorias: 0, partidas: 0, vistos: {}
   raid: null,      // la raid entre todos (js/modos/raid/adaptadores/sucesos.js, tarea 448): { firma de la raid, cofres ya cobrados en ella }
   raidCuentas: {},   // por firma de raid (las 4 últimas): objetos ya descontados del inventario, escalón ya pagado en el Pase y premio final ya cobrado (js/modos/raid/adaptadores/sucesos.js)
   raidAnterior: '',  // el lunes de la raid pasada cuyo premio ya está mirado (cobrado o sin nada que cobrar): no se vuelve a preguntar (js/modos/raid/adaptadores/premio.js)
+  carrera: null,     // la carrera de globos (js/comun/carrera/carrera-juego.js): { estado, rivales, tope, fin, ultimos, visto }
   feria: null,       // la Feria del finde (js/comun/feria/feria-pantalla.js): { estado (de PP_FERIA), bienvenida: id del finde ya saludado, entregados: premios dados solos aún sin contar }
   primeros: 'nueva', estrenos: {},   // primeros pasos (js/comun/pantallas/primeros-pasos-juego.js, tarea #140): 'nueva' desde que existen; lo ya estrenado
   edad: '',          // 'menor' o 'adulto' (nunca el año): la pregunta de js/comun/pantallas/edad-juego.js, tarea #254; '' = aún no se sabe

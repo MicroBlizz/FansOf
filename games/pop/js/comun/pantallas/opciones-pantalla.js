@@ -20,12 +20,16 @@ const PP_OPC_FILAS = {
   vibracion: () => OPCIONES.interruptor(tr('Vibración'), tr('El móvil tiembla un poco al hacer pop.'), () => !SAVE.sinVibrar, v => { SAVE.sinVibrar = !v; ppGuarda(); }),
   idioma: () => OPCIONES.idioma(),
   ahorro: () => AHORRO.fila(),
+  inclinar: () => (typeof INCLINACION !== 'undefined' ? INCLINACION.fila() : null),   // las cositas del fondo como en agua (tarea 655)
   consejos: () => OPCIONES.interruptor(tr('Consejos de Lola'), tr('Lola te explica lo nuevo cuando sale.'), () => !SAVE.sinConsejos, v => { SAVE.sinConsejos = !v; ppGuarda(); }),
   cuenta: ppOpcCuenta,
-  ayuda: () => ppOpcBotones(ppOpcBoton(tr('CÓMO SE JUEGA'), () => ppAyuda(ppOpciones)), ppOpcBoton(tr('NOVEDADES'), ppOpcNovedades)),
+  ayuda: () => ppOpcBotones(ppOpcComoSeJuega(), ppOpcBoton(tr('NOVEDADES'), ppOpcNovedades)),
   legal: () => ppOpcBotones(ppOpcBoton(tr('PRIVACIDAD'), () => ppOpcWeb('privacidad')), ppOpcBoton(tr('CONDICIONES'), () => ppOpcWeb('condiciones')), ppOpcBoton(tr('CRÉDITOS'), ppOpcCreditos)),
   empezar: () => ppOpcBotones(ppOpcBoton(tr('EMPEZAR DE NUEVO'), ppConfirmaDeNuevo, 'pp-op-azul')),
 };
+// con la agenda de Lola abierta (tarea 588, Pepins 05-12-2026), la agenda ocupa el sitio de «Cómo se juega» y al cerrarla se vuelve aquí
+const ppOpcComoSeJuega = () => (PP_AGENDA.activa() ? ppOpcBoton(tr('AGENDA DE LOLA'), () => PP_AGENDA_VISTA.abre(null, ppOpciones))
+  : ppOpcBoton(tr('CÓMO SE JUEGA'), () => ppAyuda(ppOpciones)));
 function ppOpciones() {
   const t = ppAbre(`<h2>${tr('Opciones')}</h2>`);
   const caja = document.createElement('div'); caja.className = 'pp-op'; t.appendChild(caja);

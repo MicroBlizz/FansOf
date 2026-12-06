@@ -869,7 +869,7 @@ const TRACKS = (() => {
 // Fans of Rally · MÚSICA: canciones reaprovechadas de otros juegos del repo (las pidió así Pepins, 20-11-2026), copiadas aquí con otro
 // nombre para que Rally no dependa de los archivos de esos juegos. Están escritas como partituras para el motor de la serie
 // (core/js/serie/canciones.js explica el formato). De dónde sale cada una:
-//   raTitulo   = rfTitulo de Rouflage (games/rouflage/js/musica.js): el menú
+//   raTitulo   = rfTitulo de Rouflage (games/rouflage/js/comun/sonido/musica.js): el menú
 //   raDesierto = rfRecta de Rouflage: el tramo del desierto
 //   raMontana  = nvMision de Nova (games/nova/js/musica.js): el tramo de montaña
 //   raGana / raPierde = win / lose de core, pero al acabar vuelven a raTitulo (los de core vuelven a «menu» y miran SAVE, que aquí no hay)

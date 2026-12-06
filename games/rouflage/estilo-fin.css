@@ -1,4 +1,4 @@
-/* Fans of Rouflage · EL PASE EN EL FINAL (js/fin-pase.js): la caja con el tubo de cristal que se llena de pintura, las Gotas que cuentan y el cartel
+/* Fans of Rouflage · EL PASE EN EL FINAL (js/comun/tienda/fin-pase.js): la caja con el tubo de cristal que se llena de pintura, las Gotas que cuentan y el cartel
    «¡NIVEL N!» con su premio. El lienzo sobresale por arriba y por abajo (márgenes negativos) para que las chispas no se corten. */
 .fin-pase { position: relative; display: grid; gap: 2px; padding: 8px 12px 8px; border-radius: 14px; background: rgba(8, 11, 20, 0.5); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.06); }
 .fin-pase[hidden] { display: none; }

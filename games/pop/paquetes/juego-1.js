@@ -312,6 +312,7 @@ const PP_NUEVA = () => ({ v: 1, record: 0, victorias: 0, partidas: 0, vistos: {}
   vidas: 5, vidaT: 0, monedas: 0, huecos: 0, huecosV: 2, mejor: {}, cofres: 0, dentro: false,
   cofreDia: '', cofreHoy: 0,   // los corazones de hoy de la Caja de botín (js/comun/tienda/monedero.js, tarea #236)
   perlas: 0, anuncioDia: '', anunciosHoy: 0,                                                    // fase 3: la moneda de pago y los anuncios del día (js/comun/tienda/tienda.js)
+  ayudasDia: null,  // ayudas sin perlas de hoy en la ventanita de comprar (js/comun/tienda/ayudas-dia-reglas.js, tarea 648): { dia, anuncios, monedas: { ayuda: n } }
   duelo: { gan: 0, per: 0, fallo: 0.45, dia: '', hoy: 0 },                                    // el duelo contra el CEO (js/modos/duelo/duelo.js)
   memoria: { record: 0, partidas: 0, dia: '', hoy: 0, records: {}, mundo: 0, dif: 'normal' },   // records: Fácil y Difícil; mundo y dif: lo último elegido (tarea #141)
   reto: null,        // el reto del día de hoy (js/modos/memoria/reto-dia.js, tarea 367): { dia, jugados, mejor, subido, cobradas }; null = sin jugar nunca
@@ -321,6 +322,7 @@ const PP_NUEVA = () => ({ v: 1, record: 0, victorias: 0, partidas: 0, vistos: {}
   raid: null,      // la raid entre todos (js/modos/raid/adaptadores/sucesos.js, tarea 448): { firma de la raid, cofres ya cobrados en ella }
   raidCuentas: {},   // por firma de raid (las 4 últimas): objetos ya descontados del inventario, escalón ya pagado en el Pase y premio final ya cobrado (js/modos/raid/adaptadores/sucesos.js)
   raidAnterior: '',  // el lunes de la raid pasada cuyo premio ya está mirado (cobrado o sin nada que cobrar): no se vuelve a preguntar (js/modos/raid/adaptadores/premio.js)
+  carrera: null,     // la carrera de globos (js/comun/carrera/carrera-juego.js): { estado, rivales, tope, fin, ultimos, visto }
   feria: null,       // la Feria del finde (js/comun/feria/feria-pantalla.js): { estado (de PP_FERIA), bienvenida: id del finde ya saludado, entregados: premios dados solos aún sin contar }
   primeros: 'nueva', estrenos: {},   // primeros pasos (js/comun/pantallas/primeros-pasos-juego.js, tarea #140): 'nueva' desde que existen; lo ya estrenado
   edad: '',          // 'menor' o 'adulto' (nunca el año): la pregunta de js/comun/pantallas/edad-juego.js, tarea #254; '' = aún no se sabe
@@ -497,7 +499,7 @@ const PP_COMP_R2 = (() => {
 // Fans of Pop · COMPAÑEROS PARA COLECCIONAR (datos; tarea #142, ADR 157): las páginas del álbum, la ficha de cada compañero (rareza,
 // modo en el que ayuda, habilidad y cómo se consigue), las 28 habilidades y los precios. Los 13 de siempre siguen en PP_SLIMES
 // (js/comun/partida/ajustes.js) con su dibujo y su fx de hoy; los 20 Animales nuevos van en PP_COMP.NUEVOS para que
-// no se mezclen con los de siempre; los 20 de la región 2 (alfa y desarrollo) se suman desde js/comun/coleccion/companeros-region2.js. Las reglas están en js/comun/coleccion/coleccion.js.
+// no se mezclen con los de siempre; los 20 de la región 2 se suman desde js/comun/coleccion/companeros-region2.js. Las reglas están en js/comun/coleccion/coleccion.js.
 'use strict';
 const PP_COMP = (() => {
   const f = o => Object.freeze(o);
@@ -597,9 +599,9 @@ const PP_COMP = (() => {
     mechavaca: i('l', 'animales', 'salida', { t: 'jefe' }),
   });
   // los nuevos con el nombre y el texto de su habilidad, como los de PP_SLIMES (pasiva y texto), para las fichas de siempre
-  // la región 2 (js/comun/coleccion/companeros-region2.js: 20 compañeros más y la página «Valle Arcoíris») solo existe donde existe la región (la alfa y
-  // el desarrollo, como js/comun/mundos/regiones/r02-valle-arcoiris.js): en la release, todo esto queda tal cual estaba. `R2` lista sus ids visibles (vacía si no)
-  const R2 = typeof NUCLEO !== 'undefined' && (NUCLEO.alfa || NUCLEO.desarrollo) ? PP_COMP_R2 : null;
+  // la región 2 (js/comun/coleccion/companeros-region2.js: 20 compañeros más y la página «Valle Arcoíris»), para todos desde el 05-12-2026 (tarea 624).
+  // `R2` lista sus ids (vacía si ese archivo no está cargado)
+  const R2 = typeof PP_COMP_R2 !== 'undefined' ? PP_COMP_R2 : null;
   const sumaR2 = (base, clave) => (R2 ? f({ ...base, ...R2[clave] }) : base);
   const HAB_T = sumaR2(HAB, 'HAB'), DIBUJOS_T = sumaR2(DIBUJOS, 'DIBUJOS'), INFO_T = sumaR2(INFO, 'INFO');
   const NUEVOS = f(Object.fromEntries(Object.entries(DIBUJOS_T).map(([id, d]) => [id, f({ ...d, pasiva: HAB_T[INFO_T[id].hab].nombre, texto: HAB_T[INFO_T[id].hab].texto })])));
@@ -2184,7 +2186,7 @@ const PP_RESETEO = Object.freeze((() => {
   const QUE = Object.freeze(['recursos', 'progreso', 'todo']);
   const RECURSOS = Object.freeze(['monedas', 'vidas', 'vidaT', 'huecos', 'ayudas', 'bandejas', 'bandeja', 'hucha', 'infinitas', 'compras']);
   const PROGRESO = Object.freeze(['record', 'victorias', 'partidas', 'vistos', 'estrellas', 'tuto', 'run', 'mejor', 'cofres', 'dentro', 'memoria', 'fallos', 'racha', 'pase', 'primeros', 'estrenos', 'cole', 'mundos']);
-  const QUITA_PROGRESO = Object.freeze(['marcasSubidas', 'amigosFoto']);   // las marcas del ranking ya subidas (el servidor las ha puesto a cero) y la foto de por dónde iban tus amigos (tarea 384)
+  const QUITA_PROGRESO = Object.freeze(['marcasSubidas', 'amigosFoto', 'agenda']);   // las marcas del ranking ya subidas (el servidor las ha puesto a cero), la foto de por dónde iban tus amigos (tarea 384) y las páginas nuevas de la agenda de Lola (tarea 588)
   // `nueva`: una partida recién creada (PP_NUEVA()); `partida`: la de ahora (solo se lee). Devuelve qué campos poner y cuáles quitar
   function cambios(que, nueva, partida) {
     if (!QUE.includes(que) || !nueva || typeof nueva !== 'object') return Object.freeze({ ok: false, error: 'que' });
@@ -2208,8 +2210,7 @@ if (typeof module !== 'undefined') module.exports = PP_RESETEO;
 // `img` de una entrada es lo que acompaña al panel al llegar (en-*). Los efectos de pop siguen por código: esperan a la tarea #110.
 'use strict';
 // los premios del pasaporte (tarea #152, A12; js/comun/retos/retos-datos.js): `logro` es el de la región entera y `pasaporte` dice de dónde
-// sale; solo en la alfa y en desarrollo, como los retos. Su marco lleva en las esquinas un sello de su región
-const PP_PERFIL_PASAPORTE = typeof NUCLEO !== 'undefined' && (NUCLEO.alfa || NUCLEO.desarrollo);
+// sale; para todos desde el 05-12-2026 (tarea 624), como los retos. Su marco lleva en las esquinas un sello de su región
 const PP_PERFIL_CAT = Object.freeze({
   marco: [
     { id: 'sencillo', nombre: 'Sencillo', colores: ['#ffffff', '#ffd1ec'], serie: true },
@@ -2221,10 +2222,8 @@ const PP_PERFIL_CAT = Object.freeze({
     { id: 'perlas', nombre: 'Perlas', colores: ['#fff8fc', '#e8c9ff'], adorno: 'perla', img: 'pf-perla' },
     // el de la raid (tarea 448): no se vende; es tuyo al cobrar una raid con 1.000 pops o más. El servidor lo apunta como 'raid-<semana>'
     // (`pref`: todos los que empiezan así son este) y en sus esquinas va el jefe CEO, el dibujo del juego
-    ...(PP_PERFIL_PASAPORTE ? [
-      { id: 'dulce-hogar', nombre: 'Dulce Hogar', colores: ['#ffe3f1', '#ff8cc6', '#ffd166'], adorno: 'corazon', img: 'f-mariposa', logro: 'pasaporte-r1', pasaporte: 1 },
-      { id: 'valle', nombre: 'Valle Arcoíris', colores: ['#ff8a8a', '#ffd166', '#7be0a0', '#7ec8ff', '#ff9ad5'], adorno: 'arcoiris', img: 'cm-prado-adorno-1', logro: 'pasaporte-r2', pasaporte: 2 },
-    ] : []),
+    { id: 'dulce-hogar', nombre: 'Dulce Hogar', colores: ['#ffe3f1', '#ff8cc6', '#ffd166'], adorno: 'corazon', img: 'f-mariposa', logro: 'pasaporte-r1', pasaporte: 1 },
+    { id: 'valle', nombre: 'Valle Arcoíris', colores: ['#ff8a8a', '#ffd166', '#7be0a0', '#7ec8ff', '#ff9ad5'], adorno: 'arcoiris', img: 'cm-prado-adorno-1', logro: 'pasaporte-r2', pasaporte: 2 },
     { id: 'raid', pref: 'raid-', nombre: 'Raid', colores: ['#fff3a0', '#ffc22e', '#ff8a2a'], adorno: 'estrella', img: 'sl-ceo' },
   ],
   frase: [
@@ -2255,6 +2254,10 @@ const PP_PERFIL_CAT = Object.freeze({
     // las 6 de gestos de duelo (Pepins, 19-11-2026; en el servidor desde el SQL 165)
     { id: 'guay', img: 'pg-guay' }, { id: 'burla', img: 'pg-burla' }, { id: 'llanto', img: 'pg-llanto' },
     { id: 'risa', img: 'pg-risa' }, { id: 'susto', img: 'pg-susto' }, { id: 'campeona', img: 'pg-campeona' },
+    // la de la burbuja sorpresa de la raid (tarea 626): `premio` = no se vende; es tuya cuando el servidor apunta su reclamo al ganarla (servidor/253).
+    // `alfa`: ninguna raid de la release tiene sorpresas aún, así que en la lista del perfil solo sale en la alfa y en desarrollo, o si ya la tienes (perfil.js visible)
+    // Hasta que Yoshi la pinte, `repuesto`: una burbuja arcoíris con brillitos dibujada por código (ppPfPegatina, js/comun/coleccion/pintar-perfil.js)
+    { id: 'arcoiris-raid', nombre: 'Arcoíris de la raid', premio: true, repuesto: 'arcoiris', alfa: true },
   ],
   efecto: [
     { id: 'normal', nombre: 'Normal', serie: true },
@@ -2269,11 +2272,9 @@ const PP_PERFIL_CAT = Object.freeze({
     { id: 'feria', img: 'fondo-feria' }, { id: 'nubes', img: 'fondo-nubes' }, { id: 'bosque', img: 'fondo-bosque' },
     { id: 'mar', img: 'fondo-mar' }, { id: 'sakura', img: 'fondo-sakura' }, { id: 'espacio', img: 'fondo-espacio' },
     // las postales del pasaporte (Pepins, 04-12-2026): la del Valle es el fondo de la Cascada Arcoíris; la de Dulce Hogar, la casita de
-    // tarta que pintó Yoshi para ella (tarea 562; img-liso/postal-dulce-hogar.png, sale en la primera tanda, solo en la alfa)
-    ...(PP_PERFIL_PASAPORTE ? [
-      { id: 'postal-dulce-hogar', nombre: 'Postal de Dulce Hogar', img: 'postal-dulce-hogar', logro: 'pasaporte-r1', pasaporte: 1 },
-      { id: 'postal-valle', nombre: 'Postal del Valle Arcoíris', img: 'fondo-cascada', logro: 'pasaporte-r2', pasaporte: 2 },
-    ] : []),
+    // tarta que pintó Yoshi para ella (tarea 562; img-liso/postal-dulce-hogar.png, sale en la primera tanda)
+    { id: 'postal-dulce-hogar', nombre: 'Postal de Dulce Hogar', img: 'postal-dulce-hogar', logro: 'pasaporte-r1', pasaporte: 1 },
+    { id: 'postal-valle', nombre: 'Postal del Valle Arcoíris', img: 'fondo-cascada', logro: 'pasaporte-r2', pasaporte: 2 },
   ],
   entrada: [
     { id: 'normal', nombre: 'Normal', serie: true },
@@ -2316,7 +2317,7 @@ const PP_PERFIL = Object.freeze((() => {
     if (!busca(cat, tipo, id)) return error('no_existe');
     if (gratis(cat, tipo, id, yo)) return error('gratis');
     if (busca(cat, tipo, id).logro) return error('de_logro');   // no se vende: se gana con su logro
-    if (busca(cat, tipo, id).pref) return error('de_premio');   // tampoco: se gana jugando (el marco de la raid)
+    if (busca(cat, tipo, id).pref || busca(cat, tipo, id).premio) return error('de_premio');   // tampoco: se gana jugando (el marco y la pegatina de la raid)
     if (loTiene(cat, tipo, id, yo)) return error('ya_lo_tienes');
     if ((yo.perlas || 0) < precios[tipo]) return error('faltan_perlas');
     return ok({ perlas: precios[tipo], articulo: articulo(tipo, id) });
@@ -2366,7 +2367,9 @@ const PP_PERFIL = Object.freeze((() => {
     const e = Array.isArray(lista) ? lista.find(x => x && x.orden === orden) : null;
     return limpia(e && e.perfil, cat, null);
   }
-  return { TIPOS, PEGATINAS, busca, articulo, reclamo, gratis, loTiene, precio, comprar, inicial, poner, limpia, publico, deRival, deSala };
+  // ¿sale en la lista del perfil? Los del álbum (`coleccion`) solo si los tienes; los `alfa` (aún sin salir en la release), en la alfa y en desarrollo o si ya los tienes
+  const visible = (d, tengo, alfa) => (!d.coleccion || tengo) && (!d.alfa || !!alfa || tengo);
+  return { TIPOS, PEGATINAS, visible, busca, articulo, reclamo, gratis, loTiene, precio, comprar, inicial, poner, limpia, publico, deRival, deSala };
 })());
 
 ;

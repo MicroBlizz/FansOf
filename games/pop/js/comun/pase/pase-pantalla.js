@@ -125,8 +125,12 @@ function ppPasePie() {
   pie.append(todo);   // volver va arriba a la izquierda, como en todas (tarea 346)
   return pie;
 }
-function ppVentanaPase(repinta = false) {
-  if (!repinta) ppTutorial('pase');
+// `vuelta`: la ventana de la que se viene (la tienda), que VOLVER abre otra vez; al repintar (`repinta`) se mantiene la de antes
+let PP_PASE_VUELTA = null;
+// la ventana otra vez, con la misma vuelta (tras comprar el pase: js/comun/pase/pase-nuevo.js)
+const ppVentanaPaseOtraVez = () => ppVentanaPase(false, PP_PASE_VUELTA);
+function ppVentanaPase(repinta = false, vuelta = null) {
+  if (!repinta) { ppTutorial('pase'); PP_PASE_VUELTA = vuelta; }
   const P = ppPaseAlDia(), e = ppEscalon(), pts = ppPasePuntos(), tema = ppPaseTema();
   const t = ppAbre('', true);
   t.classList.add('pp-pase-ventana', 'pp-pase-nuevo');
@@ -135,7 +139,7 @@ function ppVentanaPase(repinta = false) {
   const cobrar = PP_PASE_CAJON.porCobrar([PP_PASE_MIS.lista('d'), PP_COMBO.logros()]);
   const cajon = PP_PASE_CAJON.crea(t, repinta, [ppPaseMisiones(), ppComboLogros()], cobrar, ppPasePie());   // logros de combo: js/comun/combos/combos-vista.js
   t.append(ppPaseEscaparate(P, tema), ppPaseEje(e, pts), ppPaseCarril(P, e, pts), cajon);
-  ppBotonVolver(t, ppCierra, { titulo: tr('Pase de Pop'), tema: 'pase' });
+  ppBotonVolver(t, () => { const v = PP_PASE_VUELTA; PP_PASE_VUELTA = null; ppCierra(); if (v) v(); }, { titulo: tr('Pase de Pop'), tema: 'pase' });
   if (!repinta) setTimeout(ppPaseCentraCarril, 0);
 }
 // el botón del lado del camino: escalón, anillo con lo que falta y cuántos premios esperan (js/comun/tienda/ofertas.js, ppPintaLateral)

@@ -1,7 +1,7 @@
 // Fans of Pop · RAID, el ANUNCIO para usar más objetos (adaptador de pantalla, tarea 495, Pepins, 01-12-2026): quien llega al tope de la semana
 // de un objeto (PP_CFG.raid.objetos: topes y anuncios, 2 por objeto) y aún tiene alguno en la mochila ve una ventana «Ya has usado las/los N» con
 // VER ANUNCIO: +N HUECOS. Visto entero, el servidor apunta el anuncio (servidor/223) y el tope de ese objeto sube (3; la superbomba, 1): el
-// objeto sale de su mochila, no se regala. Sin anuncios en este móvil (ppHayAnuncios: hoy solo alfa y desarrollo) o sin anuncios que
+// objeto sale de su mochila, no se regala. Sin anuncios en este móvil (ppHayAnuncios: alfa, desarrollo o flag `anuncios` de core abierto) o sin anuncios que
 // queden, el aviso de siempre (lo decide quien llama con ofrece).
 // · REGALO (tarea 532, Pepins 03-12-2026): el anuncio del +3 toques, la bomba y el martillo da además 1 objeto de ese tipo
 //   (PP_CFG.raid.objetos.regalo) y se ofrece siempre, aunque no tengas ninguno ni hayas llegado al tope: la barra lo enseña con una marca en

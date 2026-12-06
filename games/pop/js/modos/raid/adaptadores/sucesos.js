@@ -48,6 +48,9 @@ const PP_RAID_SUCESOS = (() => {
     if (!SAVE.raid || SAVE.raid.firma !== r.firma) SAVE.raid = { firma: r.firma, cofres: [] };
     return SAVE.raid.cofres;
   }
+  // la libreta de sorpresas cobradas de esta raid (tarea 626, adaptadores/sorpresa-cobro.js): en su cuenta por firma, que no se borra al cambiar de raid
+  const libretaSorpresas = r => { const c = cuenta(r); return c.sorpresas || (c.sorpresas = []); };
+  const hayGanadas = r => !!r.firma && libretaSorpresas(r).length > 0;   // ¿has ganado alguna sorpresa en esta raid?
   const claveCofre = (x, y) => y * 512 + x;
   const esCofre = (r, x, y) => !!r.cofres && PP_RAID_COFRES.hayCofre(r.cofres, x, y, 512) && !libreta(r).includes(claveCofre(x, y));
   // el servidor confirma que la burbuja del cofre fue tuya: se paga y llueven monedas
@@ -70,6 +73,9 @@ const PP_RAID_SUCESOS = (() => {
   }
   // se paga por lo que confirma el servidor, esté o no el cofre aún bailando en pantalla (la respuesta puede tardar)
   function propias(r, lista) { for (const [x, y] of lista) { r.fx.cofreQuita(x, y); pagaCofre(r, x, y); } }
+
+  // el servidor confirma las sorpresas que ganaste: se cobran una vez (adaptadores/sorpresa-cobro.js)
+  function sorpresas(r, lista) { if (r.firma) PP_RAID_SORPRESA_COBRO.cobra(lista, libretaSorpresas(r)); }
 
   /* ---------- tus toques ---------- */
   const hayViva = (r, x, y) => CRUZ.some(([dx, dy]) => r.sinc.viva(x + dx, y + dy));
@@ -108,8 +114,9 @@ const PP_RAID_SUCESOS = (() => {
   function toque(r, x, y, px, py) {
     if (!hayViva(r, x, y)) { ppBoing(0.75); return; }
     const res = r.sinc.tocar(x, y);
-    if (res.ok) revienta(r, res.reventadas, px, py, res.tocadas);
-    else if (res.motivo === 'sin_toques') sinToques(r);
+    if (!res.ok) { if (res.motivo === 'sin_toques') sinToques(r); return; }
+    revienta(r, res.reventadas, px, py, res.tocadas);
+    if (res.coste > 1) r.fx.flota('-' + res.coste, px, py - 70, '#ff8f8a', 34);   // los pinchos (tarea 626): este toque ha costado más
   }
   // un toque al CEO: si ha bajado a pelear, un golpe (gasta un toque); si no, se queja
   function tocaCeo(r, px, py) {
@@ -206,9 +213,9 @@ const PP_RAID_SUCESOS = (() => {
     r.avisoRed = motivo === 'sin_red';
     r.hud.aviso(tr(ERRORES[motivo]));
   }
-  const MANEJA = Object.freeze({ estado, ajenas, propias, error, yo });
+  const MANEJA = Object.freeze({ estado, ajenas, propias, error, yo, sorpresas });
   const recibe = (r, nombre, datos) => { if (MANEJA[nombre]) MANEJA[nombre](r, datos); };
 
-  return Object.freeze({ recibe, toque, tocaCeo, revienta, cuenta, cuentaDe, cobrada });
+  return Object.freeze({ recibe, toque, tocaCeo, revienta, cuenta, cuentaDe, cobrada, hayGanadas });
 })();
 if (typeof module !== 'undefined') module.exports = PP_RAID_SUCESOS;

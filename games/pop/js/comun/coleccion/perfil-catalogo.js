@@ -7,8 +7,7 @@
 // `img` de una entrada es lo que acompaña al panel al llegar (en-*). Los efectos de pop siguen por código: esperan a la tarea #110.
 'use strict';
 // los premios del pasaporte (tarea #152, A12; js/comun/retos/retos-datos.js): `logro` es el de la región entera y `pasaporte` dice de dónde
-// sale; solo en la alfa y en desarrollo, como los retos. Su marco lleva en las esquinas un sello de su región
-const PP_PERFIL_PASAPORTE = typeof NUCLEO !== 'undefined' && (NUCLEO.alfa || NUCLEO.desarrollo);
+// sale; para todos desde el 05-12-2026 (tarea 624), como los retos. Su marco lleva en las esquinas un sello de su región
 const PP_PERFIL_CAT = Object.freeze({
   marco: [
     { id: 'sencillo', nombre: 'Sencillo', colores: ['#ffffff', '#ffd1ec'], serie: true },
@@ -20,10 +19,8 @@ const PP_PERFIL_CAT = Object.freeze({
     { id: 'perlas', nombre: 'Perlas', colores: ['#fff8fc', '#e8c9ff'], adorno: 'perla', img: 'pf-perla' },
     // el de la raid (tarea 448): no se vende; es tuyo al cobrar una raid con 1.000 pops o más. El servidor lo apunta como 'raid-<semana>'
     // (`pref`: todos los que empiezan así son este) y en sus esquinas va el jefe CEO, el dibujo del juego
-    ...(PP_PERFIL_PASAPORTE ? [
-      { id: 'dulce-hogar', nombre: 'Dulce Hogar', colores: ['#ffe3f1', '#ff8cc6', '#ffd166'], adorno: 'corazon', img: 'f-mariposa', logro: 'pasaporte-r1', pasaporte: 1 },
-      { id: 'valle', nombre: 'Valle Arcoíris', colores: ['#ff8a8a', '#ffd166', '#7be0a0', '#7ec8ff', '#ff9ad5'], adorno: 'arcoiris', img: 'cm-prado-adorno-1', logro: 'pasaporte-r2', pasaporte: 2 },
-    ] : []),
+    { id: 'dulce-hogar', nombre: 'Dulce Hogar', colores: ['#ffe3f1', '#ff8cc6', '#ffd166'], adorno: 'corazon', img: 'f-mariposa', logro: 'pasaporte-r1', pasaporte: 1 },
+    { id: 'valle', nombre: 'Valle Arcoíris', colores: ['#ff8a8a', '#ffd166', '#7be0a0', '#7ec8ff', '#ff9ad5'], adorno: 'arcoiris', img: 'cm-prado-adorno-1', logro: 'pasaporte-r2', pasaporte: 2 },
     { id: 'raid', pref: 'raid-', nombre: 'Raid', colores: ['#fff3a0', '#ffc22e', '#ff8a2a'], adorno: 'estrella', img: 'sl-ceo' },
   ],
   frase: [
@@ -54,6 +51,10 @@ const PP_PERFIL_CAT = Object.freeze({
     // las 6 de gestos de duelo (Pepins, 19-11-2026; en el servidor desde el SQL 165)
     { id: 'guay', img: 'pg-guay' }, { id: 'burla', img: 'pg-burla' }, { id: 'llanto', img: 'pg-llanto' },
     { id: 'risa', img: 'pg-risa' }, { id: 'susto', img: 'pg-susto' }, { id: 'campeona', img: 'pg-campeona' },
+    // la de la burbuja sorpresa de la raid (tarea 626): `premio` = no se vende; es tuya cuando el servidor apunta su reclamo al ganarla (servidor/253).
+    // `alfa`: ninguna raid de la release tiene sorpresas aún, así que en la lista del perfil solo sale en la alfa y en desarrollo, o si ya la tienes (perfil.js visible)
+    // Hasta que Yoshi la pinte, `repuesto`: una burbuja arcoíris con brillitos dibujada por código (ppPfPegatina, js/comun/coleccion/pintar-perfil.js)
+    { id: 'arcoiris-raid', nombre: 'Arcoíris de la raid', premio: true, repuesto: 'arcoiris', alfa: true },
   ],
   efecto: [
     { id: 'normal', nombre: 'Normal', serie: true },
@@ -68,11 +69,9 @@ const PP_PERFIL_CAT = Object.freeze({
     { id: 'feria', img: 'fondo-feria' }, { id: 'nubes', img: 'fondo-nubes' }, { id: 'bosque', img: 'fondo-bosque' },
     { id: 'mar', img: 'fondo-mar' }, { id: 'sakura', img: 'fondo-sakura' }, { id: 'espacio', img: 'fondo-espacio' },
     // las postales del pasaporte (Pepins, 04-12-2026): la del Valle es el fondo de la Cascada Arcoíris; la de Dulce Hogar, la casita de
-    // tarta que pintó Yoshi para ella (tarea 562; img-liso/postal-dulce-hogar.png, sale en la primera tanda, solo en la alfa)
-    ...(PP_PERFIL_PASAPORTE ? [
-      { id: 'postal-dulce-hogar', nombre: 'Postal de Dulce Hogar', img: 'postal-dulce-hogar', logro: 'pasaporte-r1', pasaporte: 1 },
-      { id: 'postal-valle', nombre: 'Postal del Valle Arcoíris', img: 'fondo-cascada', logro: 'pasaporte-r2', pasaporte: 2 },
-    ] : []),
+    // tarta que pintó Yoshi para ella (tarea 562; img-liso/postal-dulce-hogar.png, sale en la primera tanda)
+    { id: 'postal-dulce-hogar', nombre: 'Postal de Dulce Hogar', img: 'postal-dulce-hogar', logro: 'pasaporte-r1', pasaporte: 1 },
+    { id: 'postal-valle', nombre: 'Postal del Valle Arcoíris', img: 'fondo-cascada', logro: 'pasaporte-r2', pasaporte: 2 },
   ],
   entrada: [
     { id: 'normal', nombre: 'Normal', serie: true },

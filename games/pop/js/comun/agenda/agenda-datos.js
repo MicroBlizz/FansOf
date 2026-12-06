@@ -1,0 +1,56 @@
+// Fans of Pop · LA AGENDA DE LOLA, sus capítulos y páginas (solo datos; tarea 588, estilo «diario de tela» elegido por Pepins el 05-12-2026).
+// Cada página es un consejo de Lola: `k` es su clave en PP_TUTO (js/comun/pantallas/lola.js) y la frase que se lee es la de allí, así que
+// no se escribe dos veces. `tambien`: otras claves que cuentan como la misma página (la frase corta del combo y la larga, por ejemplo).
+// `titulo` va en español y pasa por tr() al pintarse (su inglés, idioma/en-agenda.js). `icono`: un dibujo de img-liso/. `color`: la pestaña.
+// Qué está destapado y qué es nuevo lo decide js/comun/agenda/agenda-reglas.js.
+'use strict';
+const PP_AGENDA_DATOS = (() => {
+  const f = Object.freeze;
+  const p = (k, titulo, icono, tambien = []) => f({ k, titulo, icono, tambien: f(tambien) });
+  const cap = (id, titulo, icono, color, paginas) => f({ id, titulo, icono, color, paginas: f(paginas) });
+  return f([
+    cap('jugar', 'Cómo se juega', 'pg-corazon', '#ffe36e', [
+      p('w1n1', 'Hacer pop', 'i-mano'), p('w1n2', 'Caen las de al lado', 'i-burbujas'), p('w1n3', 'Tus toques', 'i-toques3'),
+      p('combos', 'Combos', 'i-estrella', ['combo']), p('ayudas', 'Ayudas', 'i-martillo'), p('monedas', 'Monedas', 'i-moneda'),
+      p('racha', 'Racha', 'i-racha'), p('dificil', 'Niveles difíciles', 'i-bomba'), p('jefe', 'Nivel jefe', 'sl-ceo'),
+    ]),
+    cap('burbujas', 'Burbujas raras', 'i-cereza', '#ff9cc8', [
+      p('w2n1', 'La nata', 'f-cupcake'), p('w3n1', 'La helada', 'i-copo'), p('w4n1', 'La concha', 'i-concha'),
+      p('w5n1', 'La cereza', 'i-cereza'), p('w6n1', 'Todo mezclado', 'i-burbujas'), p('w7n1', 'El cohete', 'i-cohete'),
+      p('w8n1', 'La burbujeante', 'f-gota'), p('w9n1', 'El pétalo', 'i-petalo'), p('w10n1', 'El Espacio', 'sl-ceoespacial'),
+    ]),
+    cap('companeros', 'Compañeros', 'pg-gatito', '#8eeee4', [
+      p('amigo', 'Tu amigo', 'sl-osito'), p('arcoiris', 'La burbuja arcoíris', 'pg-arcoiris'), p('escondidos', 'Compañeros escondidos', 'sl-bunny'),
+      p('equipoToca', 'Tu equipo', 'bi-companeros'), p('equipoLleno', 'Equipo lleno', 'sl-panda'),
+    ]),
+    cap('jefes', 'Jefes y manías', 'sl-ceo', '#a6d0ff', [
+      p('nimNivel', 'Duelo por turnos', 'bi-duelo', ['duelo']), p('trucoNim', 'Un truco para el duelo', 'i-pista'),
+      p('ayudasDuelo', 'Ayudas del duelo', 'i-deshacer'), p('dueloTramo', 'El jefe que desliza', 'sl-ceo-pelea'),
+      p('dueloCruz', 'El jefe final', 'sl-ceo-sinchaqueta'), p('dueloBarra', 'La barra de estrellas', 'i-estrella'),
+      p('diagonal', 'En diagonal', 'sl-ceoarcoiris'),
+      p('mania_tope3', 'Manía: como mucho 3', 'jefe-maletin'), p('mania_minimo2', 'Manía: 2 o más', 'jefe-factura'),
+      p('mania_candado', 'Manía: la línea prohibida', 'jefe-maletin'), p('mania_dorada', 'Manía: la dorada', 'jefe-factura'),
+      p('mania_dosfilas', 'Manía: dos líneas', 'jefe-maletin'), p('mania_duras', 'Manía: nata dura', 'jefe-factura'),
+      p('mania_rebrote', 'Manía: la que brota', 'jefe-maletin'), p('mania_alreves', 'Manía: al revés', 'jefe-factura'),
+    ]),
+    cap('modos', 'Modos de juego', 'i-feria', '#ffc48a', [
+      p('modoDificil', 'Modo difícil', 'i-superbomba'), p('modoPesadilla', 'Pesadilla', 'sl-zombifresa'),
+      p('despedidos', 'Solo en pesadilla', 'pg-llanto'), p('memoria', 'Memoria', 'sl-relojeterno'),
+      p('memoriaDificil', 'Memoria difícil', 'sl-hada'), p('raid', 'La raid', 'sl-ceo-ko'), p('raidCerca', 'Toques de la raid', 'i-mano'),
+      p('raidSinToques', 'Sin toques en la raid', 'pg-susto'), p('raidJefe', 'El jefe de la raid', 'sl-ceo-pelea'),
+      p('raidDeposito', 'Los 100 toques de la raid', 'i-mano'), p('raidCaramelo', 'Burbuja de caramelo', 'f-caramelo'), p('raidPinchos', 'Burbuja de pinchos', 'sl-erizo'),
+      p('raidCristal', 'Burbuja de cristal', 'f-cristal'), p('raidSorpresa', 'Burbuja sorpresa', 'i-regalo'),
+      p('raidHielo', 'Burbuja de hielo', 'i-copo'), p('raidBurbujeante', 'Perlas del mar', 'i-burbujas'), p('raidPetalo', 'Pétalo de la raid', 'i-petalo'),
+      p('raidMolinillo', 'Molinillo', 'i-estrella'), p('raidCohete', 'Cohete de la raid', 'i-cohete'), p('raidConcha', 'Concha con perlita', 'i-concha'),
+      p('carrera', 'La carrera de globos', 'fe-globo-rosa'),
+    ]),
+    cap('retos', 'Retos y pasaporte', 'i-estrella', '#b9f5a0', [
+      p('retosMapa', 'Retos del mundo', 'i-estrella'), p('retos', 'Premios de los retos', 'i-cofre'), p('pasaporte', 'El pasaporte', 'postal-dulce-hogar'),
+    ]),
+    cap('tienda', 'Tienda y regalos', 'i-regalo', '#ffb3da', [
+      p('regaloSeguidos', 'Regalo diario', 'i-regalo', ['regalo']), p('sinCorazones', 'Corazones', 'i-vida'), p('pase', 'El pase', 'i-pase'),
+      p('hucha', 'La hucha', 'i-hucha'), p('tienda', 'Las perlas', 'i-perlas'),
+    ]),
+  ]);
+})();
+if (typeof module !== 'undefined') module.exports = PP_AGENDA_DATOS;

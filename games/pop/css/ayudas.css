@@ -24,10 +24,21 @@
 #pp-cort-jugar[hidden] { display: none; }
 /* a 0, un «+» en la pastilla en vez del precio (tarea 437) */
 .pp-ayuda b.pp-ayuda-mas { font-size: 26px; line-height: 1; padding: 0 10px 3px; }
-/* la ventanita de comprar una ayuda en la partida (js/comun/tienda/ayuda-compra.js): 1 y x3 lado a lado; bajan de línea antes que salirse */
-.pp-compra-ayuda-op { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; justify-content: center; }
-#pp-ui .pp-compra-ayuda-op > button { flex: 1 1 90px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
-#pp-ui .pp-compra-ayuda-op .pp-compra-n { font-size: 34px; }
+/* la ventanita de comprar una ayuda en la partida (js/comun/tienda/ayuda-compra.js): 1, x3 y x10 en TARJETAS en fila, como la tienda (tarea 648, Pepins) */
+.pp-compra-ayuda-op { display: flex; gap: 8px; width: 100%; justify-content: center; }
+#pp-ui .pp-compra-ayuda-op > button { flex: 1 1 0; min-width: 0; min-height: 0; border-radius: 18px; padding: 10px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+#pp-ui .pp-compra-ayuda-op .pp-compra-n { font-size: 24px; }
+#pp-ui .pp-compra-ayuda-op .pp-precio { font-size: 22px; }
+/* la x10 (el lote más grande): esmeralda con aro de oro que reluce (Pepins, tarea 648) */
+#pp-ui .pp-btn2.pp-compra-gordo { --borde: #0b7a52; background: linear-gradient(180deg, #5ff0b0, #14b77a); box-shadow: 0 0 0 3px #ffd54a, 0 0 16px #ffd54a, inset 0 0 0 4px var(--borde); }
+/* sin perlas (tarea 648): el anuncio y las monedas, con su tope del día debajo, en letra pequeña */
+.pp-compra-dos { display: flex; flex-direction: column; align-items: center; width: 100%; line-height: 1.1; }
+#pp-ui .pp-compra-dos > small { font-size: 0.6em; opacity: 0.95; }
+/* VER ANUNCIO: un arcoíris que se mueve y llama a pulsarlo (Pepins: «como un arcoíris que te llame») */
+#pp-ui .pp-btn2.pp-compra-anuncio { --borde: #e0458f; background: linear-gradient(100deg, #ff5fa8, #ff9b3d, #ffd93d, #4fd39a, #4aa8ff, #ff5fa8) 0 0 / 300% 100%; animation: pp-arco-corre 3s linear infinite, pp-arco-late 1.6s ease-in-out infinite; }
+@keyframes pp-arco-corre { to { background-position: 150% 0; } }
+@keyframes pp-arco-late { 50% { transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { #pp-ui .pp-btn2.pp-compra-anuncio { animation: none; } }
 /* el MONTONCITO (js/comun/dibujo/monton.js, tarea 532): el dibujo repetido según la cantidad, medido con --m (el lado de un dibujo): 2 lado a lado, 3 en
    pirámide y 5 apilados (3 abajo y 2 encima) */
 .pp-monton { position: relative; display: inline-block; vertical-align: middle; width: var(--m); height: var(--m); }
@@ -39,5 +50,5 @@
 .pp-monton-5 > span:nth-child(-n+3) { top: calc(var(--m) * 0.65); } .pp-monton-5 > span:nth-child(2) { left: calc(var(--m) * 0.8); } .pp-monton-5 > span:nth-child(3) { left: calc(var(--m) * 1.6); }
 .pp-monton-5 > span:nth-child(4) { left: calc(var(--m) * 0.4); top: calc(var(--m) * 0.06); } .pp-monton-5 > span:nth-child(5) { left: calc(var(--m) * 1.2); top: calc(var(--m) * 0.06); }
 #pp-ui .pp-compra-ayuda-op .pp-monton { display: block; }
-#pp-ui .pp-compra-ayuda-op .pp-euros { font-size: 21px; }
-#pp-ui .pp-compra-ayuda-op small:not(.pp-euros) { font-size: 18px; white-space: nowrap; opacity: 0.9; }
+#pp-ui .pp-compra-ayuda-op .pp-euros { font-size: 15px; }
+#pp-ui .pp-compra-ayuda-op small:not(.pp-euros) { font-size: 13px; opacity: 0.9; }

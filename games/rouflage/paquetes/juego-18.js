@@ -1,4 +1,4 @@
-// Fans Of · paquete games/rouflage/paquetes/juego-18.js (construir, ADR 276): 6 archivos; la tabla de líneas va en games/rouflage/paquetes/juego-18.js.lineas.json
+// Fans Of · paquete games/rouflage/paquetes/juego-18.js (construir, ADR 276): 7 archivos; la tabla de líneas va en games/rouflage/paquetes/juego-18.js.lineas.json
 // Fans of Rouflage · TRAE A UN COLADO (referidos, boceto 4 aprobado por Daniel el 23-10-2026). Cada cuenta tiene su código; el enlace ?inv=CODIGO
 // lo apunta en quien llega nuevo (rouflage_ref_apuntar, servidor/80-rouflage-referidos.sql). Cuando el nuevo juega su SEGUNDA partida (rouflage_ref_partida,
 // al acabar cada una), ganan los dos: él 300 Gotas y quien le invitó 200, y quien invita se lleva premios del armario al traer 1, 3, 5 y 10 amigos
@@ -442,8 +442,8 @@ function midePartida() {
 }
 
 ;
-// Fans of Rouflage (prototipo) · ARRANQUE: espera a las letras (el mapa lleva carteles), construye el mapa, ajusta el lienzo a la
-// pantalla y pone en marcha el bucle: avanzar la partida, mover la cámara, dibujar y refrescar el marcador.
+// Fans of Rouflage · EL BUCLE: el reloj de la partida (RELOJ), ajustar el lienzo a la pantalla (ajusta) y cada fotograma: avanzar la partida,
+// mover la cámara, dibujar y refrescar el marcador. Lo pone en marcha principal.js al arrancar.
 'use strict';
 
 function ajusta() {
@@ -465,6 +465,12 @@ function fotograma(ahora) {
   avanzaCamara(dt); if (!escenarioAbierto()) dibuja(RELOJ); refrescaHud(false); chatAvanza(dt); vigilaMusica();      // en MI ESCENARIO (escenario.js) no se ve el mapa: no se pinta
   requestAnimationFrame(fotograma);
 }
+
+;
+// Fans of Rouflage (prototipo) · ARRANQUE: espera a las letras (el mapa lleva carteles), construye el mapa, ajusta el lienzo a la
+// pantalla y pone en marcha el bucle (comun/partida/bucle.js): solo compone el juego.
+'use strict';
+
 async function arranca() {
   traducePagina(); ponIconos();
   // las letras de la serie: se esperan un poco, porque los carteles del mapa se pintan una sola vez

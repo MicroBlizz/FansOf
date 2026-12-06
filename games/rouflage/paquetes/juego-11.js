@@ -1,32 +1,12 @@
-// Fans Of · paquete games/rouflage/paquetes/juego-11.js (construir, ADR 276): 4 archivos; la tabla de líneas va en games/rouflage/paquetes/juego-11.js.lineas.json
-// Fans of Rouflage · MI ESCENARIO (el editor): tu escenario es un mapa grande como los del juego (escenario-mundo.js), donde paseas con tu
-// galleta vestida con lo del armario (la cámara te sigue), lo decoras con tus muebles y lo pintas. Abajo, la BANDEJA (escenario-bandeja.js):
-// Muebles, Plantas, Decoración (tocas una tarjeta y el mueble sale donde miras, o la arrastras al suelo), Escenario (el escenario base: el
-// estilo y la forma del mapa) y Pintar (escenario-pincel.js). Al tocar un mueble puesto sale su burbuja (mover, voltear, color, quitar).
-// El ARMARIO está en tu escenario para cambiarte de ropa. La cámara (arrastrar, zoom con dos dedos o la rueda) está en escenario-camara.js.
-// Se guarda solo en SAVE.escenario ({ v: 2, id, m: [[mueble, x, y, variante, volteado]], p: la pintura en texto, yo: [x, y] }); la nube ya sube SAVE.
+// Fans Of · paquete games/rouflage/paquetes/juego-11.js (construir, ADR 276): 5 archivos; la tabla de líneas va en games/rouflage/paquetes/juego-11.js.lineas.json
+// Fans of Rouflage · TU ESCENARIO: el estado de Mi escenario (MIESC), cuál es el tuyo, lo que tiene dentro (escenarioSala, hecho de
+// SAVE.escenario) y cómo se guarda (escGuarda: { v: 2, id, m: [[mueble, x, y, variante, volteado]], p o pz: la pintura, lz, g, yo }). Lo usan
+// el editor (modos/editor/escenario.js), la tienda, el armario, la guía y la sala; el editor es quien lo abre y lo cambia.
 'use strict';
+
 const MIESC = { abierto: false, modo: 'decorar', tab: 'muebles', sala: null, sel: null, poner: null, drag: null, sucio: true, vista: { ox: 0, oy: 0, k: 1, dpr: 1 },
   cam: { x: 0, y: 0, z: 1, sigue: true }, yo: null, camino: null, teclas: new Set(), ropa: null, t: 0, ult: 0, puntero: null, avisoT: 0, pops: [], chispas: [], cerca: false, alArmario: false };
-Object.assign(ICONOS, {
-  mueble: '<path d="M7 3.5h10v8H7z"/><path d="M5 11.5h14v3H5zM6.5 14.5V21M17.5 14.5V21"/>',
-  planta: '<path d="M12 21v-8"/><path d="M12 13c-5 0-7-3-7-8 4 0 7 2 7 8zM12 11c0-4 2-7 7-7 0 5-3 7-7 7z" fill="currentColor"/><path d="M8 21h8"/>',
-  deco: '<path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.4l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"/>',
-  goma: '<path d="M14.5 4.5l5 5-9 9H6l-2.5-2.5z"/><path d="M9.5 9.5l5 5" /><path d="M10.5 18.5H20"/>',
-  voltear: '<path d="M12 3v18" stroke-dasharray="2 2.6"/><path d="M9 7 3.5 17H9zM15 7l5.5 10H15z" fill="currentColor"/>',
-  quitar: '<path d="M4.5 6.5h15M9.5 6.5V4h5v2.5"/><path d="M6.5 6.5l1 13.5h9l1-13.5M10 10v6.5M14 10v6.5"/>',
-  paleta: '<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 1.8-1 1.4-2-.5-1.3.3-2.5 1.7-2.5h2.2a3.2 3.2 0 0 0 3.2-3.2C20.5 7.6 16.7 3.5 12 3.5z"/><circle cx="8" cy="10" r="1.3" fill="currentColor"/><circle cx="12" cy="7.5" r="1.3" fill="currentColor"/><circle cx="16" cy="10" r="1.3" fill="currentColor"/>',
-  escoba: '<path d="M19 3l-7 8"/><path d="M12.5 10.5l3 3-2 6.5c-3.5.3-7.5-1.4-10-4.5l5-4z"/><path d="M8 15.5l-2 2.5M11 17l-1.5 2.5"/>',
-  bolsa: '<path d="M5 8h14l-1.2 12.5H6.2z"/><path d="M9 10.5V7a3 3 0 0 1 6 0v3.5"/>',
-  sala: '<path d="M3.5 20.5V9l8.5-5.5L20.5 9v11.5z"/><path d="M9.5 20.5v-6h5v6"/>',
-  hecho: '<path d="M5 12.5l4.5 4.5L19 7.5" stroke-width="3.2"/>',
-  mas: '<path d="M12 5v14M5 12h14" stroke-width="3.2"/>',
-  menos: '<path d="M5 12h14" stroke-width="3.2"/>',
-  centrar: '<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>',
-  armario: '<path d="M5 3.5h14v17H5z"/><path d="M12 3.5v17M10 11h.01M14 11h.01" stroke-width="2.6"/><path d="M5 20.5v1M19 20.5v1"/>',
-});
 
-/* ---------- el escenario del jugador ---------- */
 const escTiene = (cat, id) => { const it = arItem(cat, id); return !!it && arTiene(cat, it); };
 function escenarioActual() { const s = SAVE.escenario; return s && ESCENARIOS[s.id] && escTiene('escenarios', s.id) ? s.id : 'oficina'; }
 // lo de dentro (para dibujar y editar), hecho de SAVE.escenario; lo que ya no es tuyo no sale. Lo de la sala pequeña de antes se pasa al mapa grande
@@ -34,7 +14,7 @@ function escenarioSala() {
   if (MIESC.sala) return MIESC.sala;
   const s = SAVE.escenario || {}, viejo = s.v !== 2 && ((s.m && s.m.length) || s.p);
   const d = salaDeDatos({ v: s.v, e: escenarioActual(), m: s.m || [], p: s.p, pz: s.pz, lz: s.lz, g: s.g }) || { id: 'oficina', muebles: [], pint: null, ver: 0 };
-  if (escBase(d.id) === 'lienzo') d.id = lzMio();      // el lienzo propio se edita como 'lienzo~mio' (escenario-obra.js)
+  if (escBase(d.id) === 'lienzo') d.id = lzMio();      // el lienzo propio se edita como 'lienzo~mio' (escenario-lienzo.js)
   d.muebles = d.muebles.filter(m => escTiene('muebles', m.id));
   d.pint = !d.pint ? pinturaNueva() : d.pint.r === SALA.PR ? d.pint : pinturaRemuestra(d.pint, SALA.PR);
   MIESC.sala = d;
@@ -56,6 +36,34 @@ function escGuarda() {
 }
 // algo de los muebles ha cambiado: el camino y lo que se enseña se recalculan
 function escCambio() { const s = escenarioSala(); s.ver = (s.ver || 0) + 1; s._centro = null; MIESC.sucio = true; }
+const escenarioAbierto = () => MIESC.abierto;
+
+;
+// Fans of Rouflage · MI ESCENARIO (el editor): tu escenario es un mapa grande como los del juego (escenario-mundo.js), donde paseas con tu
+// galleta vestida con lo del armario (la cámara te sigue), lo decoras con tus muebles y lo pintas. Abajo, la BANDEJA (escenario-bandeja.js):
+// Muebles, Plantas, Decoración (tocas una tarjeta y el mueble sale donde miras, o la arrastras al suelo), Escenario (el escenario base: el
+// estilo y la forma del mapa) y Pintar (escenario-pincel.js). Al tocar un mueble puesto sale su burbuja (mover, voltear, color, quitar).
+// El ARMARIO está en tu escenario para cambiarte de ropa. La cámara (arrastrar, zoom con dos dedos o la rueda) está en escenario-camara.js.
+// Se guarda solo en SAVE.escenario ({ v: 2, id, m: [[mueble, x, y, variante, volteado]], p: la pintura en texto, yo: [x, y] }); la nube ya sube SAVE.
+// El estado (MIESC), cuál es tu escenario y cómo se guarda están en comun/escenarios/escenario-sala.js.
+'use strict';
+Object.assign(ICONOS, {
+  mueble: '<path d="M7 3.5h10v8H7z"/><path d="M5 11.5h14v3H5zM6.5 14.5V21M17.5 14.5V21"/>',
+  planta: '<path d="M12 21v-8"/><path d="M12 13c-5 0-7-3-7-8 4 0 7 2 7 8zM12 11c0-4 2-7 7-7 0 5-3 7-7 7z" fill="currentColor"/><path d="M8 21h8"/>',
+  deco: '<path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.4l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"/>',
+  goma: '<path d="M14.5 4.5l5 5-9 9H6l-2.5-2.5z"/><path d="M9.5 9.5l5 5" /><path d="M10.5 18.5H20"/>',
+  voltear: '<path d="M12 3v18" stroke-dasharray="2 2.6"/><path d="M9 7 3.5 17H9zM15 7l5.5 10H15z" fill="currentColor"/>',
+  quitar: '<path d="M4.5 6.5h15M9.5 6.5V4h5v2.5"/><path d="M6.5 6.5l1 13.5h9l1-13.5M10 10v6.5M14 10v6.5"/>',
+  paleta: '<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 1.8-1 1.4-2-.5-1.3.3-2.5 1.7-2.5h2.2a3.2 3.2 0 0 0 3.2-3.2C20.5 7.6 16.7 3.5 12 3.5z"/><circle cx="8" cy="10" r="1.3" fill="currentColor"/><circle cx="12" cy="7.5" r="1.3" fill="currentColor"/><circle cx="16" cy="10" r="1.3" fill="currentColor"/>',
+  escoba: '<path d="M19 3l-7 8"/><path d="M12.5 10.5l3 3-2 6.5c-3.5.3-7.5-1.4-10-4.5l5-4z"/><path d="M8 15.5l-2 2.5M11 17l-1.5 2.5"/>',
+  bolsa: '<path d="M5 8h14l-1.2 12.5H6.2z"/><path d="M9 10.5V7a3 3 0 0 1 6 0v3.5"/>',
+  sala: '<path d="M3.5 20.5V9l8.5-5.5L20.5 9v11.5z"/><path d="M9.5 20.5v-6h5v6"/>',
+  hecho: '<path d="M5 12.5l4.5 4.5L19 7.5" stroke-width="3.2"/>',
+  mas: '<path d="M12 5v14M5 12h14" stroke-width="3.2"/>',
+  menos: '<path d="M5 12h14" stroke-width="3.2"/>',
+  centrar: '<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>',
+  armario: '<path d="M5 3.5h14v17H5z"/><path d="M12 3.5v17M10 11h.01M14 11h.01" stroke-width="2.6"/><path d="M5 20.5v1M19 20.5v1"/>',
+});
 
 /* ---------- abrir, cerrar y el bucle ---------- */
 function abreEscenario(conMueble) {
@@ -74,9 +82,11 @@ function abreEscenario(conMueble) {
 }
 function cierraEscenario() { if (SEL_ESC.s) escSelSuelta(); if (MIESC.yo) escGuarda(); if (typeof escPublica === 'function') escPublica();      // tus amigos lo verán así (visita.js)
   MIESC.abierto = false; cancelAnimationFrame(MIESC.raf); E('esc-burbuja').hidden = true; play('select'); irTitulo(); }
-const escenarioAbierto = () => MIESC.abierto;
 // salir de Mi escenario hacia otro menú (armario, tienda…): se guarda, se publica para los amigos y se para su bucle
 function escDeja() { escGuarda(); if (typeof escPublica === 'function') escPublica(); MIESC.abierto = false; cancelAnimationFrame(MIESC.raf); E('esc-burbuja').hidden = true; }
+// común (la tienda, el armario, el gachapón, la tarjeta del título) no conoce el editor: avisa y el editor se abre o se cierra (ADR 285)
+hook('rf-abre-escenario', conMueble => { abreEscenario(conMueble); });
+hook('rf-deja-escenario', () => { escDeja(); });
 function escAbreArmario() { if (!MIESC.abierto) return; play('select'); escDeja(); abreArmario(null, 'escenario'); }
 function escBucle(ahora) {
   if (!MIESC.abierto) return;
@@ -200,7 +210,7 @@ function escSuelta() {
 // cambiar el escenario base: el estilo y la forma del mapa; lo que no quepa en la forma nueva se va al hueco más cercano
 function escCambiaBase(id) {
   const sala = escenarioSala(); if (escBase(sala.id) === id) return;
-  if (id === 'lienzo') id = lzMio();      // tu lienzo, como lo dejaste (escenario-obra.js)
+  if (id === 'lienzo') id = lzMio();      // tu lienzo, como lo dejaste (escenario-lienzo.js)
   sala.id = id; const M = escMundo(id), n = escRecoloca(sala); escCambio(); escTilesFuera(sala);
   const yo = MIESC.yo; if (yo && !escLibre(sala, M, yo.x, yo.y)) { [yo.x, yo.y] = M.salida; Object.assign(MIESC.cam, { x: yo.x, y: yo.y - 30 }); }
   if (yo) yo.mundo = M.id; MIESC.camino = null;
@@ -373,7 +383,7 @@ function escAbajo(e) {
   if (e.button === 1 || e.button === 2) { t.pan = true; t.movido = true; return; }      // la rueda o el botón derecho: siempre mueven la vista
   if (MIESC.modo === 'pintar') { t.pinta = true; escPincelAbajo(p); return; }
   if (MIESC.modo === 'obra') { t.obra = true; obraAbajo(p); return; }      // CONSTRUIR (escenario-obra.js)
-  if (MIESC.modo === 'pegar') { t.pan = true; t.pegar = true; return; }      // PEGATINAS: al soltar sin arrastrar se pega (escenario-pegatinas.js)
+  if (MIESC.modo === 'pegar') { t.pan = true; t.pegar = true; return; }      // PEGATINAS: al soltar sin arrastrar se pega (escenario-pegar.js)
   if (MIESC.modo === 'decorar') { const m = escMuebleEn(p); if (m) { escEmpiezaArrastre(m, p); if (e.pointerType !== 'mouse') MIESC.drag.levanta = 34 / (MIESC.cam.z || 1); t.mueble = true; play('tick'); return; } }
   if (MIESC.modo === 'pasear') { t.palanca = true; return; }      // PASEAR: arrastrar lleva la galleta (escenario-palanca.js)
   t.pan = true;

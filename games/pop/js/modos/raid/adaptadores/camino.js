@@ -53,7 +53,7 @@ const PP_RAID_CAMINO = (() => {
   const ayuda = () => (activa() && ppPrimerosVe('raid') ? `<p class="pp-sub">${tr('La RAID: un tablero enorme que vaciamos entre todos en una semana. Gasta tus toques (se recargan solos), abre cofres, usa tus ayudas y vence al jefe CEO. Cuantas más burbujas hagas pop, mejor premio.')}</p>` : '');
   // un consejo de Lola de la raid (js/comun/pantallas/lola.js), solo si Lola está libre: si no, se deja para otra vez (sin apuntarlo como visto) en vez de
   // ponerlo en su cola, que solo se vacía al empezar un nivel y lo soltaría allí, fuera de sitio
-  const consejo = k => { if (!PP_LOLA.actual && !PP_LOLA.cola.length) ppTutorial(k); };
+  const consejo = (k, saltados) => { if (!PP_LOLA.actual && !PP_LOLA.cola.length) { ppTutorial(k); if (saltados && SAVE.sinConsejos) saltados.add(k); } };   // `saltados` (opcional): apunta los que Lola calla por tener los consejos apagados
   return Object.freeze({ activa, disponible, lunes, boton, entra, enlaceArranca, comparte, ayuda, consejo });
 })();
 if (typeof module !== 'undefined') module.exports = PP_RAID_CAMINO;

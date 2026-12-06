@@ -45,9 +45,9 @@
 #pp-ui .pp-pase-carril .pp-pase-premio.pp-premium { border-color: var(--pp-pago2); background: linear-gradient(#fff8d8, #ffe58a); }
 .pp-pase-carril .pp-pase-premio .pp-premios { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .pp-pase-carril .pp-pase-premio .pp-precio { display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
-/* el dorado sin comprar: además de las rayas doradas, un candado dibujado */
+/* el dorado sin comprar: además de las rayas doradas, el candado de todo Pop */
 .pp-pase-carril .pp-pase-premio s::after { content: ''; position: absolute; right: -2px; top: -4px; width: 26px; height: 26px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M6 9V6a4 4 0 0 1 8 0v3' stroke='%238a4a00' stroke-width='2.4' fill='none'/%3E%3Crect x='3.5' y='9' width='13' height='9' rx='2.5' fill='%23ffb800' stroke='%238a4a00' stroke-width='2'/%3E%3C/svg%3E") center / contain no-repeat; }
+  background: url(../img-liso/candado.svg) center / contain no-repeat; }   /* el candado kawaii de todo Pop (tarea 632) */
 .pp-pase-etiquetas { position: sticky; left: -2px; z-index: 3; flex-basis: 40px; background: var(--pp-crema); border-radius: 0 14px 14px 0; box-shadow: 6px 0 8px -4px rgba(160, 60, 120, 0.25); }
 .pp-pase-etiquetas::before { display: none; }
 .pp-pase-etiquetas b { writing-mode: vertical-rl; transform: rotate(180deg); align-self: stretch; justify-self: center; display: flex; align-items: center; justify-content: center;

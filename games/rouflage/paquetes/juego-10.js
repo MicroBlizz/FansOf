@@ -40,7 +40,7 @@ function abreTienda(desde, op = {}) {
   tiendaPinta(); pantalla('p-tienda'); play('select');
   E('tienda-lista').scrollTop = 0;
 }
-const TIENDA_VUELTA = { armario: () => abreArmario(ARMARIO.cat, ARMARIO.desde), pase: () => abrePase(), gacha: () => abreGacha(), escenario: () => abreEscenario() };
+const TIENDA_VUELTA = { armario: () => abreArmario(ARMARIO.cat, ARMARIO.desde), pase: () => abrePase(), gacha: () => abreGacha(), escenario: () => fire('rf-abre-escenario') };
 function cierraTienda() {
   play('select'); TIENDA.pendiente = null;
   (TIENDA_VUELTA[TIENDA.desde] || irTitulo)();
@@ -791,7 +791,7 @@ const pctRF = v => (IDIOMA_RF === 'en' ? String(Math.round(v * 100) / 100) : Str
 
 let _gachaReloj = 0;
 function abreGacha(maq, desde) { GACHA_UI.maq = maq === 'casa' ? 'casa' : 'ropa'; GACHA_UI.desde = desde || 'titulo'; gachaEstado(); if (RFS.activo()) RFS.relojes(); GACHA_UI.ocupado = false; E('gacha-result').hidden = true; E('gacha-res').innerHTML = ''; gachaPinta(); pantalla('p-gacha'); if (!_gachaRAF) _gachaRAF = requestAnimationFrame(gachaDibuja); gachaPintaGratis(); play('select'); clearInterval(_gachaReloj); _gachaReloj = setInterval(gachaPintaGratis, 1000); }
-function cierraGacha() { if (GACHA_UI.ocupado) return; play('select'); clearInterval(_gachaReloj); if (GACHA_UI.desde === 'escenario' && typeof abreEscenario === 'function') abreEscenario(); else irTitulo(); }
+function cierraGacha() { if (GACHA_UI.ocupado) return; play('select'); clearInterval(_gachaReloj); if (GACHA_UI.desde === 'escenario') fire('rf-abre-escenario'); else irTitulo(); }
 // cambiar de máquina con las pestañas ROPA y CASA
 function gachaMaquina(maq) { if (GACHA_UI.ocupado || maq === GACHA_UI.maq) return; play('select'); GACHA_UI.maq = maq; E('gacha-result').hidden = true; gachaPinta(); gachaPintaGratis(); }
 
@@ -975,7 +975,7 @@ function gpBotones() {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'boton gp-accion';
   if (arCat(x.cat).sala) {      // un mueble o un escenario: a tu sala (escenario.js)
     b.textContent = tr('A MI ESCENARIO');
-    b.onclick = () => { play('select'); clearInterval(_gachaReloj); E('gacha-result').hidden = true; if (x.cat === 'escenarios') { SAVE.escenario = Object.assign({}, SAVE.escenario || {}, { id: x.it.id }); guardaPartida(); abreEscenario(); } else abreEscenario(x.it.id); };
+    b.onclick = () => { play('select'); clearInterval(_gachaReloj); E('gacha-result').hidden = true; if (x.cat === 'escenarios') { SAVE.escenario = Object.assign({}, SAVE.escenario || {}, { id: x.it.id }); guardaPartida(); fire('rf-abre-escenario'); } else fire('rf-abre-escenario', x.it.id); };
   } else {
     const puesto = armarioEstado().puesto[x.cat] === x.it.id;
     b.textContent = tr(puesto ? 'Puesto' : 'Ponérmelo'); b.disabled = puesto;
@@ -1368,7 +1368,7 @@ function arCompraAlaTienda(seccion) {
   const pendiente = { cat: AR_COMPRA.cat, it: AR_COMPRA.it };
   arCompraCierra(true);
   if (!E('p-tienda').hidden) { play('select'); TIENDA.pendiente = pendiente; TIENDA.pestana = 'acc'; tiendaPinta(); }
-  else { const desde = typeof MIESC !== 'undefined' && MIESC.abierto ? 'escenario' : 'titulo'; if (desde === 'escenario') escDeja(); abreTienda(desde, { pestana: 'acc', pendiente }); }
+  else { const desde = typeof MIESC !== 'undefined' && MIESC.abierto ? 'escenario' : 'titulo'; if (desde === 'escenario') fire('rf-deja-escenario'); abreTienda(desde, { pestana: 'acc', pendiente }); }
   const s = E(seccion); if (seccion === 'tienda-gotas') E('tienda-lista').scrollTop = 0; else if (s && s.previousElementSibling) s.previousElementSibling.scrollIntoView({ block: 'start' });      // el cambio va arriba, con el aviso de lo que falta
 }
 async function arCompraConfirma() {
@@ -1611,7 +1611,7 @@ const FORMAS_ESC = {
 const ESC_MUNDO = { TILE: 256, MAX_PX: 11e6, PRESUPUESTO: 7 };
 const _escMundos = {};
 function escMundo(id) {
-  if (typeof id === 'string' && id.startsWith('lienzo')) return _escMundos[id] || (_escMundos[id] = lzMundo(id));      // el LIENZO: la forma la dibuja el jugador (escenario-obra.js)
+  if (typeof id === 'string' && id.startsWith('lienzo')) return _escMundos[id] || (_escMundos[id] = lzMundo(id));      // el LIENZO: la forma la dibuja el jugador (escenario-lienzo.js)
   id = ESCENARIOS[id] ? id : 'oficina';
   if (_escMundos[id]) return _escMundos[id];
   const E0 = ESCENARIOS[id], F = FORMAS_ESC[E0.forma] || FORMAS_ESC.oficina, b = E0.b || [E0.suelo, E0.pared], cc = E0.c || b;
@@ -2001,7 +2001,7 @@ function salaZumbido(c, sala, R, t) {
 function salaDeDatos(d) {
   if (!d || typeof d !== 'object') return null;
   let id = ESCENARIOS[d.e] ? d.e : ESCENARIOS[d.id] ? d.id : 'oficina';
-  if (id === 'lienzo') id = lzDeDatos(d.lz);      // un lienzo: su forma viene en d.lz (escenario-obra.js)
+  if (id === 'lienzo') id = lzDeDatos(d.lz);      // un lienzo: su forma viene en d.lz (escenario-lienzo.js)
   const M = escMundo(id), viejo = d.v !== 2;
   const dx = viejo ? M.origen[0] - SALA.X0 : 0, dy = viejo ? M.origen[1] - SALA.PY : 0, muebles = [];
   for (const q of Array.isArray(d.m) ? d.m.slice(0, SALA.MAX_MUEBLES) : []) {

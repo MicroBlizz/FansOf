@@ -1,6 +1,16 @@
 /* Fans of Pop · LA PORTADA (tarea #143, ADR 176): JUGAR grande, una fila con MEMORIA y RANKING y, abajo y fija, la barra de iconos
-   (TIENDA en dorado, el resto en turquesa; COMPAÑEROS y PERFIL solo con su flag). Todo en la capa #pp-ui de 540 de ancho:
-   70 aquí son 48 px de verdad en un móvil de 375 (pop.css). Nada de lila ni de gris. */
+   (TIENDA en dorado; COMPAÑEROS y PERFIL solo con su flag). Todo en la capa #pp-ui de 540 de ancho:
+   70 aquí son 48 px de verdad en un móvil de 375 (pop.css). Nada de lila ni de gris.
+   Cada botón con su color (Pepins, 06-12-2026, tarea 653, ADR 319: «todos verde es horrible»); los colores, en :root de abajo. */
+:root { --pp-azul1: #a6d8ff; --pp-azul2: #3f9af0; --pp-azul-b: #1d5fb0; --pp-nar1: #ffc58a; --pp-nar2: #ff8a2a; --pp-nar-b: #c2560a;
+  --pp-fresa1: #ffadc6; --pp-fresa2: #ff5c8f; --pp-fresa-b: #c22a5e; --pp-verde1: #b4f2a0; --pp-verde2: #4fc25a; --pp-verde-b: #2a8a34;
+  --pp-rojo1: #ffab9a; --pp-rojo2: #f2504a; --pp-rojo-b: #b0221e; --pp-cielo1: #bfe9ff; --pp-cielo2: #5cc0f5; --pp-cielo-b: #2380bd; }
+#pp-ui #pp-memoria { --c1: var(--pp-azul1); --c2: var(--pp-azul2); --borde: var(--pp-azul-b); }
+#pp-ui #pp-ranking { --c1: var(--pp-nar1); --c2: var(--pp-nar2); --borde: var(--pp-nar-b); }
+#pp-ui #pp-amigos { --c1: var(--pp-fresa1); --c2: var(--pp-fresa2); --borde: var(--pp-fresa-b); }
+#pp-ui #pp-companeros, #pp-ui #pp-camino-equipo { --c1: var(--pp-verde1); --c2: var(--pp-verde2); --borde: var(--pp-verde-b); }
+#pp-ui #pp-duelo { --c1: var(--pp-rojo1); --c2: var(--pp-rojo2); --borde: var(--pp-rojo-b); }
+#pp-ui #pp-opciones { --c1: var(--pp-cielo1); --c2: var(--pp-cielo2); --borde: var(--pp-cielo-b); }
 #pp-titulo { padding: 0 14px 28px; }
 #pp-titulo > .pp-fila { width: 100%; }
 #pp-titulo > .pp-fila > .pp-btn2 { flex: 1 1 0; max-width: 230px; }

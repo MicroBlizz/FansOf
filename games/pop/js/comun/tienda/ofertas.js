@@ -69,33 +69,35 @@ const ppOfertaReloj = k => { const q = ppOfertaQueda(k); return q === Infinity ?
 const ppBienvenidaVisible = () => PP_OFERTAS_R.visible(ppOfertaEstado('bienvenida'));
 // el segundo pack: cuando el camino llega al mundo 2 (la tienda pone su tarjeta si esto dice que sí)
 const ppPackMundo2Visible = () => Boolean(PP_P) && PP_OFERTAS_R.visibleMundo(Object.assign(ppOfertaEstado('mundo2'), { mundo: ppMundoActual() }));
-// «Se acaba en …» en la ventana abierta; al caducar se cierra y el botón del lado desaparece
-function ppOfertaTic(k) {
+// «Se acaba en …» en la ventana abierta; al caducar se cierra (y se abre `vuelta`, si la hay) y el botón del lado desaparece
+function ppOfertaTic(k, vuelta = null) {
   // atado a SU texto: si la ventana se cierra (ppCierra solo la esconde) o la sustituye otra, el reloj se para y no toca la nueva
   const el = $pp('#pp-reloj-pack'), modal = $pp('#pp-modal');
   const pinta = () => {
     if (!el || !el.isConnected || (modal && modal.hidden)) { clearInterval(tic); return; }
     const q = ppOfertaQueda(k);
-    if (q <= 0) { clearInterval(tic); ppCierra(); ppPintaLateral(); return; }
+    if (q <= 0) { clearInterval(tic); ppCierra(); ppPintaLateral(); if (vuelta) vuelta(); return; }
     el.textContent = q === Infinity ? '' : tr('Se acaba en {t}', { t: ppReloj(q) });
   };
   const tic = setInterval(pinta, 1000); pinta();
   return tic;
 }
-// la ventana de un pack con reloj: `k` en PP_CFG.ofertas, su título, la frase de debajo y el nombre de la compra
-function ppVentanaPackReloj(k, titulo, sub, nombre) {
+// la ventana de un pack con reloj: `k` en PP_CFG.ofertas, su título, la frase de debajo y el nombre de la compra. `vuelta`: la ventana
+// de la que se viene (la tienda), que se vuelve a abrir al comprar, decir «Ahora no» o caducar; sin ella, solo se cierra
+function ppVentanaPackReloj(k, titulo, sub, nombre, vuelta = null) {
   ppOfertaArranca(k);
   const o = PP_CFG.ofertas[k], premio = { perlas: o.perlas, ayudas: o.ayudas, infinitas: o.infinitas };
   const t = ppAbre(`<h2>${titulo}</h2><p class="pp-sub">${sub}</p><p class="pp-sub" id="pp-reloj-pack"></p>${ppPremioCandyHtml(premio, 40)}
     ${ppValorHtml(o)}`, true);
-  const tic = ppOfertaTic(k);
+  const tic = ppOfertaTic(k, vuelta);
+  const sale = () => { clearInterval(tic); ppCierra(); ppPintaLateral(); if (vuelta) vuelta(); };   // también tras una compra de verdad (la entrega el servidor)
   t.appendChild(ppBoton(tr('¡LO QUIERO!'), 'pp-btn', () => ppCompraEuros(nombre, ppPremioCandyHtml(premio, 30), o.id, () => {
-    clearInterval(tic); ppDaPremio(premio); SAVE.compras = Object.assign(SAVE.compras || {}, { [k]: true }); ppGuarda(); ppCierra(); ppPintaLateral();
-  })));
-  t.appendChild(ppBoton(tr('Ahora no'), 'pp-btn2 pp-azul', () => { clearInterval(tic); ppCierra(); }));
+    ppDaPremio(premio); SAVE.compras = Object.assign(SAVE.compras || {}, { [k]: true }); ppGuarda(); sale();
+  }, sale)));
+  t.appendChild(ppBoton(tr('Ahora no'), 'pp-btn2 pp-azul', sale));
 }
 /* ---------- pack de bienvenida ---------- */
-const ppVentanaBienvenidaPack = () => ppVentanaPackReloj('bienvenida', tr('¡Pack de bienvenida!'), tr('Solo una vez, para empezar a lo grande:'), tr('Pack de bienvenida'));
+const ppVentanaBienvenidaPack = (vuelta = null) => ppVentanaPackReloj('bienvenida', tr('¡Pack de bienvenida!'), tr('Solo una vez, para empezar a lo grande:'), tr('Pack de bienvenida'), vuelta);
 // sale sola una vez, al volver al camino desde el nivel en que toca
 function ppMiraBienvenida() {
   if (!PP_P || !ppBienvenidaVisible() || !ppPrimerosVe('oferta') || SAVE.vistoBienvenida || PP_P.nivel < PP_CFG.ofertas.bienvenida.desdeNivel) return false;
@@ -103,7 +105,7 @@ function ppMiraBienvenida() {
   SAVE.vistoBienvenida = true; ppGuarda(); ppAntesDeVender(ppVentanaBienvenidaPack, ppPintaLateral); return true;
 }
 /* ---------- segundo pack, al llegar al mundo 2 ---------- */
-const ppVentanaPackMundo2 = () => ppVentanaPackReloj('mundo2', tr('¡Pack del mundo 2!'), tr('Oferta para el nuevo mundo, solo una vez:'), tr('Pack del mundo 2'));
+const ppVentanaPackMundo2 = (vuelta = null) => ppVentanaPackReloj('mundo2', tr('¡Pack del mundo 2!'), tr('Oferta para el nuevo mundo, solo una vez:'), tr('Pack del mundo 2'), vuelta);
 // sale sola una vez, al volver al camino cuando ya se ha llegado al mundo 2
 function ppMiraPackMundo2() {
   if (!ppPackMundo2Visible() || SAVE.vistoMundo2) return false;
@@ -152,7 +154,8 @@ function ppHuchaValor(n) {
   const v = PP_PRECIOS.valorPerlas(n, PP_CFG.packs);
   return v === null || v <= 0 ? '' : ` ${tr('Las {n} perlas de dentro valen {e} en la tienda.', { n, e: PP_PRECIOS.formato(v) })}`;
 }
-function ppVentanaHucha() {
+// `vuelta`: la ventana de la que se viene (la tienda), que se vuelve a abrir al cerrar o al romperla; sin ella, solo se cierra
+function ppVentanaHucha(vuelta = null) {
   ppTutorial('hucha');
   const H = PP_CFG.hucha, n = SAVE.hucha || 0, puede = n >= H.minimo;
   const t = ppAbre(`<h2>${tr('Hucha de perlas')}</h2><p class="pp-sub">${tr('Tienes:')} ${ppTienesHtml('perlas', 'i-perla', '#ffd1ec', SAVE.perlas || 0)}</p>
@@ -161,12 +164,13 @@ function ppVentanaHucha() {
     <p class="pp-sub">${tr('Cada nivel nuevo que pasas mete perlas en la hucha. Rómpela y quédatelas todas.')}</p>
     <p class="pp-sub"><b>${tr('Se abre pagando {p}.', { p: H.precio })}</b>${ppHuchaValor(n)}</p>
     ${puede ? '' : `<p class="pp-sub">${tr('Se puede romper desde {n} perlas.', { n: H.minimo })}</p>`}`);
+  const sale = () => { ppCierra(); ppPintaLateral(); if (vuelta) vuelta(); };   // también tras una compra de verdad (la entrega el servidor)
   if (puede) t.appendChild(ppBoton(tr('ROMPER LA HUCHA · {p}', { p: H.precio }), 'pp-btn', () => ppCompraEuros(tr('Hucha de perlas'), `<p>${tr('{n} perlas por {p}.', { n, p: H.precio })}</p>`, H.id, () => {
     const dentro = SAVE.hucha || 0, antes = SAVE.perlas || 0;
     ppPerlas(dentro); SAVE.hucha = 0; ppGuarda();
-    ppHuchaRompe(t, dentro, antes, () => { ppCierra(); ppPintaLateral(); });   // el martillazo y las perlas volando (js/comun/tienda/tienda-vuelo.js, tarea #270)
-  })));
-  ppBotonVolver(t, ppCierra, { tema: 'ofertas' });
+    ppHuchaRompe(t, dentro, antes, () => { ppTiendaOlvida(); sale(); });   // el martillazo y las perlas volando (js/comun/tienda/tienda-vuelo.js, tarea #270); ya han volado: la tienda no las repite
+  }, sale)));
+  ppBotonVolver(t, sale, { tema: 'ofertas' });
 }
 /* ---------- los botones del lado del camino ---------- */
 // el botón de un pack con reloj: salir en el lado ya es salir, así que aquí empieza a contar
@@ -190,6 +194,7 @@ function ppPintaLateral() {
   ppFeriaBotonLateral(L);   // la Feria del finde, con su reloj (js/comun/feria/feria-pantalla.js)
   ppPrimerosLado(L.lastChild, 'feria');
   PP_MODOS.pide('raid', 'botonLateral', L);   // la raid entre todos, con el flag 'raid' (js/modos/raid/adaptadores/camino.js, tarea 448)
+  PP_CARRERA_VISTA.botonLateral(L);   // la carrera de globos, en desarrollo (js/comun/carrera/carrera-vista.js, tarea 125)
   if (ppVentaCerrada()) { if (ppInfinitas()) boton('i-infinito', '#ff4a6a', ppReloj(ppInfinitasQueda()), PP_INFINITAS.ventana, false); return; }   // menor: ni hucha ni ofertas con euros (tarea #254)
   ppPrimerosLado(boton('i-hucha', '#ffd1ec', String(SAVE.hucha || 0), ppVentanaHucha, (SAVE.hucha || 0) >= PP_CFG.hucha.minimo && ppPrimerosVe('hucha')), 'hucha');
   if (ppBienvenidaVisible() && ppPrimerosVe('oferta')) ppBotonPackReloj(boton, 'bienvenida', 'i-perlas', ppVentanaBienvenidaPack);

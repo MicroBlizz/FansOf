@@ -1561,7 +1561,7 @@ IDIOMA.add({
 });
 
 ;
-// Fans of Rouflage · Portugués (Brasil) de ME GUSTA, NO ME GUSTA y REPORTAR el escenario en la sala con amigos (js/sala-votos.js y su HTML en js/pantallas-html.js). Lo carga NUCLEO.juego({ idioma }) de index.html.
+// Fans of Rouflage · Portugués (Brasil) de ME GUSTA, NO ME GUSTA y REPORTAR el escenario en la sala con amigos (js/comun/salas/sala-votos.js y su HTML en js/comun/pantallas/pantallas-html.js). Lo carga NUCLEO.juego({ idioma }) de index.html.
 'use strict';
 IDIOMA.add({
   "ME GUSTA": "CURTI",
@@ -1756,8 +1756,8 @@ IDIOMA.add({
 });
 
 ;
-// Fans of Rouflage · Portugués (Brasil) del CHAT: frases rápidas en partida (js/chat-frases.js, chat-partida.js, chat-bots.js) y el chat de la sala de espera
-// (js/chat-sala.js, chat-sala-red.js). Lo carga NUCLEO.juego({ idioma }) de index.html.
+// Fans of Rouflage · Portugués (Brasil) del CHAT: frases rápidas en partida (js/comun/chat/chat-frases.js, chat-partida.js, chat-bots.js) y el chat de la sala de espera
+// (js/comun/salas/chat-sala.js, chat-sala-red.js). Lo carga NUCLEO.juego({ idioma }) de index.html.
 'use strict';
 IDIOMA.add({
   // becarios

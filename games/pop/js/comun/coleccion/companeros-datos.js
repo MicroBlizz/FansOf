@@ -1,7 +1,7 @@
 // Fans of Pop · COMPAÑEROS PARA COLECCIONAR (datos; tarea #142, ADR 157): las páginas del álbum, la ficha de cada compañero (rareza,
 // modo en el que ayuda, habilidad y cómo se consigue), las 28 habilidades y los precios. Los 13 de siempre siguen en PP_SLIMES
 // (js/comun/partida/ajustes.js) con su dibujo y su fx de hoy; los 20 Animales nuevos van en PP_COMP.NUEVOS para que
-// no se mezclen con los de siempre; los 20 de la región 2 (alfa y desarrollo) se suman desde js/comun/coleccion/companeros-region2.js. Las reglas están en js/comun/coleccion/coleccion.js.
+// no se mezclen con los de siempre; los 20 de la región 2 se suman desde js/comun/coleccion/companeros-region2.js. Las reglas están en js/comun/coleccion/coleccion.js.
 'use strict';
 const PP_COMP = (() => {
   const f = o => Object.freeze(o);
@@ -101,9 +101,9 @@ const PP_COMP = (() => {
     mechavaca: i('l', 'animales', 'salida', { t: 'jefe' }),
   });
   // los nuevos con el nombre y el texto de su habilidad, como los de PP_SLIMES (pasiva y texto), para las fichas de siempre
-  // la región 2 (js/comun/coleccion/companeros-region2.js: 20 compañeros más y la página «Valle Arcoíris») solo existe donde existe la región (la alfa y
-  // el desarrollo, como js/comun/mundos/regiones/r02-valle-arcoiris.js): en la release, todo esto queda tal cual estaba. `R2` lista sus ids visibles (vacía si no)
-  const R2 = typeof NUCLEO !== 'undefined' && (NUCLEO.alfa || NUCLEO.desarrollo) ? PP_COMP_R2 : null;
+  // la región 2 (js/comun/coleccion/companeros-region2.js: 20 compañeros más y la página «Valle Arcoíris»), para todos desde el 05-12-2026 (tarea 624).
+  // `R2` lista sus ids (vacía si ese archivo no está cargado)
+  const R2 = typeof PP_COMP_R2 !== 'undefined' ? PP_COMP_R2 : null;
   const sumaR2 = (base, clave) => (R2 ? f({ ...base, ...R2[clave] }) : base);
   const HAB_T = sumaR2(HAB, 'HAB'), DIBUJOS_T = sumaR2(DIBUJOS, 'DIBUJOS'), INFO_T = sumaR2(INFO, 'INFO');
   const NUEVOS = f(Object.fromEntries(Object.entries(DIBUJOS_T).map(([id, d]) => [id, f({ ...d, pasiva: HAB_T[INFO_T[id].hab].nombre, texto: HAB_T[INFO_T[id].hab].texto })])));

@@ -8,6 +8,9 @@
 // PP_RAID_PELEA.valeDebil a esa hora, si no 1) y el GOLPE DE EQUIPO (PP_RAID_PELEA.equipo sobre los golpes físicos admitidos; al estallar quita
 // cfg.pelea.equipo.dano más al jefe, sin sumarse a nadie); pop_raid_jugar y pop_raid_tocar pasan por la misma lógica con 0 débiles; la foto lleva
 // jefe.equipo { carga, desde, veces, umbral, ventana }.
+// REGLAS 3 (tarea 656): la de prueba nace con reglas 3 (hielo, pops salpicados y conchas; `reglasPrueba` = 1 o 2 la deja como antes); su semilla trae hielo entre sus cuatro tipos.
+// REGLAS 2 (tarea 626, servidor-local-reglas.js): cada raid lleva `reglas` (la de prueba, 2 con sus sorpresas en el bloque; la semanal, 1 salvo `reglasSemanal`); la foto
+// manda `reglas`, los trozos `grietas` y, con reglas 2, `yo.sorpresas`; la tanda manda `sorpresas` (las ganadas en ella), cuesta 2 el toque en pinchos y «+3 toques» mete 10. Con reglas 3 la cadena va en `reventadas` y el toque de las conchas, en el depósito.
 // Si el SQL cambia de contrato, este archivo cambia con él.
 // · crea({ reloj, cfg, semilla, alfa, jefeVida }) → { rpc, llama, exporta, importa }. reloj() en ms; cfg = PP_CFG.raid; semilla de los cofres y de
 //   las zonas dobles; alfa(usuario) dice quién tiene rol alfa (todos, por defecto); jefeVida (por defecto cfg.jefe.vida, como el SQL).
@@ -16,14 +19,15 @@
 //   ({ objeto, motivo }) y el resto de la tanda vale.
 //   Además, solo aquí, pop_raid_dev_jefe (rol alfa): la raid de prueba con casi todo reventado y el jefe ya fuera (botón DEV «Ver el jefe final», tarea 487).
 //   `llama` es lo mismo pero síncrono (lo usa servidor-local-pestanas.js). exporta()/importa(obj): el estado como JSON.
-// Depende de PP_RAID_TABLERO, PP_RAID_DEPOSITO, PP_RAID_PREMIOS, PP_RAID_SEMANA, PP_RAID_COFRES, PP_RAID_DOBLES, PP_RAID_OBJETOS, PP_RAID_PELEA y PP_RAID_RANKING.
+// Depende de PP_RAID_TABLERO, PP_RAID_DEPOSITO, PP_RAID_PREMIOS, PP_RAID_SEMANA, PP_RAID_COFRES, PP_RAID_DOBLES, PP_RAID_OBJETOS, PP_RAID_PELEA, PP_RAID_RANKING, PP_RAID_TIPOS, PP_RAID_SORPRESA, PP_RAID_POPS y PP_RAID_SERVIDOR_LOCAL_REGLAS.
 'use strict';
 const PP_RAID_SERVIDOR_LOCAL = (() => {
   const T = PP_RAID_TABLERO;
   const D = PP_RAID_DEPOSITO;
-  const DOB = PP_RAID_DOBLES;
+  const DOB = PP_RAID_DOBLES, TIPOS = PP_RAID_TIPOS;
   const O = PP_RAID_OBJETOS;
   const P = PP_RAID_PELEA;
+  const RG = PP_RAID_SERVIDOR_LOCAL_REGLAS;
   const DIA_MS = 86400000;
   const falla = motivo => { throw new Error(motivo); };
   const suma = a => a.reduce((x, y) => x + y, 0);
@@ -40,7 +44,7 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
 
   const sinEquipo = () => ({ carga: 0, desdeMs: null, veces: 0 });
 
-  function crea({ reloj, cfg, semilla = 1, alfa = () => true, jefeVida = cfg.jefe.vida }) {
+  function crea({ reloj, cfg, semilla = 1, alfa = () => true, jefeVida = cfg.jefe.vida, reglasSemanal = 1, reglasPrueba = 3 }) {
     let estado = { version: 0, raids: {} };
 
     const sigVersion = () => ++estado.version;
@@ -53,18 +57,22 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
       }
       const v = sigVersion();
       return {
-        id, inicio: o.inicio, fin: o.fin, semilla: o.semilla, total: T.contarVivas(tab), capacidad: o.capacidad, cadaMs: o.cadaMs, jefeVida: o.jefeVida,
+        id, inicio: o.inicio, fin: o.fin, semilla: o.semilla, ...RG.nueva(cfg, o.reglas || 1, id, o.semilla), total: T.contarVivas(tab), capacidad: o.capacidad, cadaMs: o.cadaMs, jefeVida: o.jefeVida,
         jefeGolpes: 0, equipo: sinEquipo(), vaciada: null, creada: ahora, tablero: tab, tocadas: DOB.crear(), vivas: T.vivasPorTrozo(tab),
         versiones: new Array(T.TROZOS).fill(v), jugadores: {},
       };
     }
     function creaSemanal(id) {
       const inicio = Date.parse(id + 'T00:00:00Z');
-      return nuevaRaid(id, reloj(), { inicio, fin: inicio + 7 * DIA_MS, semilla, capacidad: cfg.deposito.capacidad, cadaMs: cfg.deposito.cadaMs, jefeVida });
+      const dep = reglasSemanal >= 2 ? cfg.reglas2.deposito : cfg.deposito;   // con reglas 2, el depósito de 100 (la semanal aún nace con reglas 1)
+      return nuevaRaid(id, reloj(), { inicio, fin: inicio + 7 * DIA_MS, semilla, capacidad: dep.capacidad, cadaMs: dep.cadaMs, jefeVida, reglas: reglasSemanal });
     }
-    // la primera semilla, desde la dada, que deja en esos trozos alguna zona doble y alguna normal (para probar las dos cosas)
+    // la primera semilla, desde la dada, que deja en esos trozos lo que se quiere probar. Con reglas 2 y 4 trozos: uno de cada tipo especial (nata, caramelo,
+    // pinchos y cristal; como _pop_raid_prueba del SQL 253); con reglas 3, cuatro tipos especiales distintos que incluyen el hielo. Si no: alguna zona doble y alguna normal
     function semillaMixta(trozos) {
+      const exacta = reglasPrueba >= 2 && trozos.length === 4;
       for (let s = semilla; ; s++) {
+        if (exacta) { if (TIPOS.unoDeCada(TIPOS.zonas(s, reglasPrueba, cfg), trozos, reglasPrueba)) return s; continue; }
         const z = DOB.zonas(s, cfg.dobles.cada), n = trozos.filter(t => z[t]).length;
         if (n > 0 && n < trozos.length) return s;
       }
@@ -74,7 +82,7 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
       const z = cfg.prueba?.cofres?.zona || { x: 232, y: 232, lado: 48 };
       const trozos = trozosDeZona(z);
       const s = trozos.length > 1 && cfg.dobles.cada > 1 ? semillaMixta(trozos) : semilla;
-      return nuevaRaid('prueba', reloj(), { inicio: reloj(), fin: reloj() + 3 * DIA_MS, semilla: s, capacidad: 200, cadaMs: 2000, jefeVida: cfg.jefe.vidaPrueba, zona: z });
+      return nuevaRaid('prueba', reloj(), { inicio: reloj(), fin: reloj() + 3 * DIA_MS, semilla: s, capacidad: 200, cadaMs: 2000, jefeVida: cfg.jefe.vidaPrueba, zona: z, reglas: reglasPrueba });
     }
     function de(usuario, pRaid) {
       if (!usuario) falla('sin_sesion');
@@ -85,7 +93,7 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
       return estado.raids[id] || falla('raid_no_existe');
     }
     function jugador(r, u) {
-      if (!r.jugadores[u]) r.jugadores[u] = { burbujas: 0, golpes: 0, toques: r.capacidad, desde: reloj(), cobrado: null, objetos: O.cero(), anuncios: O.cero() };
+      if (!r.jugadores[u]) r.jugadores[u] = { usuario: u, burbujas: 0, golpes: 0, toques: r.capacidad, desde: reloj(), cobrado: null, objetos: O.cero(), anuncios: O.cero() };
       return r.jugadores[u];
     }
     const depCfg = r => ({ capacidad: r.capacidad, cadaMs: r.cadaMs });
@@ -94,10 +102,10 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
     const jefeActivo = (r, vivas) => r.vaciada === null && reloj() < r.fin && T.faseFinal(vivas, r.total, cfg.faseFinal) && r.jefeGolpes < r.jefeVida;
     const toquesDe = (j, r) => D.toquesAhora({ toques: j.toques, desde: j.desde }, reloj(), depCfg(r));
 
-    // un trozo como viaja: sus vivas y, solo si alguna burbuja doble ya recibió su primer pop, sus tocadas
+    // un trozo como viaja: sus vivas y, solo si alguna burbuja ya recibió un pop, sus tocadas y sus grietas
     function trozoPara(r, t) {
       const tocadas = T.bytesTrozo(r.tocadas, t.n);
-      return { n: t.n, v: t.v, bits: T.trozoABase64(r.tablero, t.n), ...(tocadas.some(b => b) ? { tocadas: T.aBase64(tocadas) } : {}) };
+      return { n: t.n, v: t.v, bits: T.trozoABase64(r.tablero, t.n), ...(tocadas.some(b => b) ? { tocadas: T.aBase64(tocadas) } : {}), ...RG.grietasDe(r, t.n) };
     }
     // los trozos pedidos cuya versión no es la del móvil (ordenados; ninguno si la raid ya está vaciada)
     function trozosNuevos(r, ids, vers) {
@@ -112,11 +120,11 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
       const vivas = vivasDe(r);
       const trozos = trozosNuevos(r, ids, vers);
       return {
-        id: r.id, inicio: r.inicio, fin: r.fin, ahora: reloj(), semilla: r.semilla, total: r.total, vivas,
+        id: r.id, reglas: r.reglas, inicio: r.inicio, fin: r.fin, ahora: reloj(), semilla: r.semilla, total: r.total, vivas,
         deposito: { capacidad: r.capacidad, cadaMs: r.cadaMs },
         jefe: { activo: jefeActivo(r, vivas), vida: r.jefeVida, golpes: r.jefeGolpes, equipo: equipoDe(r) },
         vaciada: r.vaciada !== null, acabada: acabada(r),
-        yo: { burbujas: j.burbujas, golpes: j.golpes, toques: toquesDe(j, r), desde: j.desde, cobrado: j.cobrado !== null, objetos: { ...j.objetos }, anuncios: { ...O.cero(), ...j.anuncios } }, trozos,
+        yo: { burbujas: j.burbujas, golpes: j.golpes, toques: toquesDe(j, r), desde: j.desde, cobrado: j.cobrado !== null, objetos: { ...j.objetos }, anuncios: { ...O.cero(), ...j.anuncios }, ...(r.reglas >= 2 ? { sorpresas: RG.deJugador(r, j.usuario) } : {}) }, trozos,
       };
     }
     const lista = v => (v === undefined || v === null ? [] : v);
@@ -137,19 +145,21 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
       if (pedidos > toquesDe(j, r) + extra) falla('sin_toques');
     }
     // el depósito tras meter `extra` toques y gastar `gastados` (como el SQL: aunque no gaste, deja apuntado lo que llevaba recargado)
-    function depositoTras(j, r, extra, gastados) {
+    function depositoTras(j, r, extra, gastados, despues = 0) {
       const c = depCfg(r), ahora = reloj();
       const hay = toquesDe(j, r);
       let dep = { toques: hay, desde: hay >= r.capacidad ? ahora : j.desde + (hay - j.toques) * r.cadaMs };
       if (extra > 0) dep = D.meter(dep, extra, ahora, c).estado;
-      return gastados > 0 ? D.gastar(dep, gastados, ahora, c).estado : dep;
+      if (gastados > 0) dep = D.gastar(dep, gastados, ahora, c).estado;
+      return despues > 0 ? D.meter(dep, despues, ahora, c).estado : dep;   // los toques de una sorpresa entran tras gastar los de la tanda
     }
     // un pop en cada casilla de la lista; los trozos que cambian (reventadas o tocadas) toman la versión nueva. Devuelve las reventadas de verdad.
-    function revienta(r, celdas) {
+    // (con reglas 3, también las de la cadena de los pops salpicados) Devuelve { reventadas, conchas? }
+    function revienta(r, deToques, deObjetos) {
       const v = sigVersion();
-      const res = DOB.aplica(r.tablero, r.tocadas, DOB.zonas(r.semilla, cfg.dobles.cada), celdas);
+      const res = RG.pops(r, deToques, deObjetos);
       for (const n of new Set([...res.reventadas, ...res.tocadas].map(([x, y]) => T.trozoDe(x, y)))) { r.versiones[n] = v; r.vivas[n] = T.contarTrozo(r.tablero, n); }
-      return res.reventadas;
+      return res;
     }
     // el jefe, YA con los pops de la tanda hechos (un toque que lo hace bajar y un martillazo en la misma tanda valen): los objetos contra él que
     // entren en el tope (cada uno quita su vida, O.danoJefe), luego los golpes (1 cada uno) y luego los débiles (lo que vale el punto débil a esta
@@ -180,18 +190,20 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
       validaTanda(r, a.p_toques, golpes, debiles, objetos);
       const j = jugador(r, u);
       const tab = O.admite(j.objetos, objetos.filter(o => !O.alJefe(o)), O.topes(cfg.objetos, j.anuncios));
-      const usa = O.cuenta(tab.si.map(o => o[0])), extra = usa.toques3 * cfg.objetos.toques3;
-      cabenToques(j, r, extra, a.p_toques.length + golpes + debiles);
-      const acciones = [...a.p_toques.map(([x, y]) => ({ k: 'toque', x, y })), ...tab.si.filter(o => o.length === 3).map(([k, x, y]) => ({ k, x, y }))];
-      const rotas = revienta(r, acciones.flatMap(q => O.golpes(q, cfg.objetos)));   // la superbomba da dos pops en cada casilla
+      const usa = O.cuenta(tab.si.map(o => o[0])), extra = usa.toques3 * PP_RAID_SINCRONIA_REGLAS.toques3(r.reglas, cfg);
+      const gasto = RG.coste(r, a.p_toques);   // el toque sobre pinchos cuesta 2
+      cabenToques(j, r, extra, gasto + golpes + debiles);
+      const forma = q => O.golpes(q, cfg.objetos);   // la superbomba da dos pops en cada casilla
+      const { reventadas: rotas, conchas } = revienta(r, a.p_toques.flatMap(([x, y]) => RG.cruz(r, x, y)), tab.si.filter(o => o.length === 3).flatMap(([k, x, y]) => forma({ k, x, y })));
+      const ganadas = RG.gana(r, u, rotas, reloj());
       const jefe = alJefe(r, O.suma(j.objetos, usa), objetos.filter(O.alJefe), golpes, debiles, j.anuncios);
       const danno = jefe.ng + jefe.danoD + jefe.mazazos;
-      const dep = depositoTras(j, r, extra, a.p_toques.length + jefe.ng + jefe.nd);
+      const dep = depositoTras(j, r, extra, gasto + jefe.ng + jefe.nd, RG.toquesDe(cfg, ganadas, conchas));
       r.jefeGolpes += danno + (conEquipo ? equipoTras(r, jefe.ng + jefe.nd, danno) : 0);
       if (danno > 0 && r.jefeGolpes >= r.jefeVida) r.vaciada = reloj();
       Object.assign(j, dep, { burbujas: j.burbujas + rotas.length, golpes: j.golpes + danno, objetos: O.suma(O.suma(j.objetos, usa), jefe.usa) });
       const no = [...tab.no, ...jefe.no].map(([objeto, motivo]) => ({ objeto, motivo }));
-      return { ...foto(r, j, lista(a.p_trozos), lista(a.p_versiones)), reventadas: rotas, golpes: danno, ...(no.length ? { rechazados: no } : {}) };
+      return { ...foto(r, j, lista(a.p_trozos), lista(a.p_versiones)), reventadas: rotas, golpes: danno, ...(r.reglas >= 2 ? { sorpresas: ganadas } : {}), ...(no.length ? { rechazados: no } : {}) };
     }
     const jugarRpc = (u, a) => peleaRpc(u, { ...a, p_debiles: 0 }, false);   // la de antes de la pelea: la misma, sin débiles ni barra de equipo
     const tocarRpc = (u, a) => jugarRpc(u, { ...a, p_objetos: [] });   // la de antes de los objetos: la misma, sin ellos
@@ -268,14 +280,14 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
     // ---- guardar y recuperar el estado (para compartirlo entre pestañas) ----
     function exporta() {
       const raids = {};
-      for (const [id, r] of Object.entries(estado.raids)) raids[id] = { ...r, tablero: T.aBase64(r.tablero), tocadas: T.aBase64(r.tocadas) };
+      for (const [id, r] of Object.entries(estado.raids)) raids[id] = { ...r, tablero: T.aBase64(r.tablero), tocadas: T.aBase64(r.tocadas), zonas: undefined, ...RG.exporta(r) };
       return { version: estado.version, raids };
     }
     // una raid guardada, de vuelta a la memoria (lo guardado antes de las dobles y los objetos no los trae: nacen vacíos)
     function raidDe(r) {
       const jugadores = {};
-      for (const [u, j] of Object.entries(r.jugadores)) jugadores[u] = { ...j, objetos: O.suma(O.cero(), j.objetos || {}), anuncios: O.suma(O.cero(), j.anuncios || {}) };
-      return { ...r, equipo: r.equipo || sinEquipo(), tablero: T.deBase64(r.tablero), tocadas: r.tocadas ? T.deBase64(r.tocadas) : DOB.crear(), jugadores };
+      for (const [u, j] of Object.entries(r.jugadores)) jugadores[u] = { ...j, usuario: u, objetos: O.suma(O.cero(), j.objetos || {}), anuncios: O.suma(O.cero(), j.anuncios || {}) };
+      return { ...r, ...RG.importa(cfg, r), equipo: r.equipo || sinEquipo(), tablero: T.deBase64(r.tablero), tocadas: r.tocadas ? T.deBase64(r.tocadas) : DOB.crear(), jugadores };
     }
     function importa(obj) {
       const raids = {};

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/rouflage/paquetes/juego-13.js (construir, ADR 276): 4 archivos; la tabla de líneas va en games/rouflage/paquetes/juego-13.js.lineas.json
+// Fans Of · paquete games/rouflage/paquetes/juego-13.js (construir, ADR 276): 5 archivos; la tabla de líneas va en games/rouflage/paquetes/juego-13.js.lineas.json
 // Fans of Rouflage · CONSTRUIR, parte 3: DÓNDE EMPIEZAN LOS COLADOS (pedido por Daniel el 25-10-2026). Con la herramienta COLADOS tocas la sala
 // donde aparecen los colados al empezar (lz.c, una casilla; sin marca, salen lo más lejos de los becarios, escenario-obra.js). No puede ser la
 // sala de los becarios: esa se cierra con barreras hasta la caza (barreras.js), así que nadie se puede esconder ahí. Se ve en verde en CONSTRUIR.
@@ -173,6 +173,7 @@ function obraEmpiezaSeguro(lz) {
 // se pegan en el suelo y en las paredes de Mi escenario, como calcomanías: no estorban al andar ni a los muebles. Pestaña PEGATINAS del editor: eliges
 // una y tocas donde va; con QUITAR, tocas una para despegarla. Como mucho ESC_PEG.MAX. Se guardan en SAVE.escenario.g y viajan con el escenario
 // (salaADatos: d.g = [[número, x, y, giro]]); se dibujan en el editor (escDibuja), en la sala con amigos y en la partida (pintaMundoEsc, mapa-escenario.js).
+// Aquí, las pegatinas como datos y su dibujo; pegarlas a dedo es del editor (modos/editor/escenario-pegar.js).
 'use strict';
 
 const ESC_PEG = { MAX: 24, LADO: 62, sel: 0, quitar: false };
@@ -188,7 +189,12 @@ function pegPintaSala(c, sala, R) {
 const pegDeDatos = g => (Array.isArray(g) ? g.slice(0, ESC_PEG.MAX).filter(q => Array.isArray(q) && PEG_CHAT[q[0]]).map(q => ({ n: q[0] | 0, x: +q[1] || 0, y: +q[2] || 0, r: Math.max(-0.5, Math.min(0.5, +q[3] || 0)) })) : []);
 const pegADatos = peg => (peg || []).slice(0, ESC_PEG.MAX).map(p => [p.n, Math.round(p.x), Math.round(p.y), Math.round((p.r || 0) * 100) / 100]);
 
-/* ---------- en el editor ---------- */
+;
+// Fans of Rouflage · PEGAR EN MI ESCENARIO: la pestaña PEGATINAS del editor. Eliges una pegatina abajo y tocas el suelo o una pared para
+// pegarla; con QUITAR, tocas una para despegarla. Las pegatinas como datos (ESC_PEG, cómo se guardan y se dibujan) están en
+// comun/escenarios/escenario-pegatinas.js.
+'use strict';
+
 function pegToca(p) {
   const sala = escenarioSala(); sala.peg = sala.peg || [];
   const cerca = sala.peg.map((q, i) => [i, Math.hypot(q.x - p.x, q.y - p.y)]).filter(q => q[1] < ESC_PEG.LADO * 0.6).sort((a, b) => a[1] - b[1])[0];

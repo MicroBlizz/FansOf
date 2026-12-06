@@ -65,6 +65,7 @@ const UTILIDADES_JUEGO = [{ titulo: 'Dinero y vidas', resumen: () => `${tr('Perl
         [[(SAVE.devCopiaCamino ? '● ' : '') + tr('Ponerme en el jefe del Jardín'), ppDevAlJefe], ['Devolver mi partida', ppDevDevuelve]],
         [['Burbuja arcoíris: compañero nuevo', () => ppDevBurbuja(true)], ['Burbuja arcoíris: repetido', () => ppDevBurbuja(false)]],   // tarea #329: para probar el duelo por un escondido
         [['Todos los compañeros al máximo', ppDevAcc.companeros]],
+        [[(PP_YOSHI.probando() ? '● ' : '') + tr('Ver el camino en píxeles (prueba)'), ppDevCaminoPixel]],   // tarea 584: la región 3 «Mundo Píxel»
       ], () => pinta());
     };
     pinta();
@@ -134,4 +135,11 @@ function ppDevDevuelve() {
   SAVE.run = SAVE.devCopiaCamino; SAVE.devCopiaCamino = null;
   PP_P = null; ppSigueCamino();
   return tr('Partida devuelta');
+}
+// pinta el camino que estés viendo con el arte en píxeles de un mundo de la región 3 (js/comun/dibujo/yoshi-nuevo.js); cada toque pasa
+// al siguiente mundo píxel y, tras el último, vuelve al camino de siempre
+function ppDevCaminoPixel() {
+  const lista = PP_YOSHI.pixeles, i = lista.indexOf(PP_YOSHI.probando());
+  PP_YOSHI.probar(i + 1 < lista.length ? lista[i + 1] : null);
+  return PP_YOSHI.probando() ? tr('Ve al camino: sale con el arte en píxeles') : tr('Camino de siempre');
 }

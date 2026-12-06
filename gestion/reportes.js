@@ -1,7 +1,7 @@
 // Fans Of · /gestion: la pestaña REPORTES DE ROUFLAGE. Los jugadores reportan el escenario pintado a mano que vieron en una sala con amigos
-// (games/rouflage/js/sala-votos.js); aquí se ve la COPIA EXACTA de lo que vieron, dibujada (una vista sencilla: la sala, la pintura tal cual y
+// (games/rouflage/js/comun/salas/sala-votos.js); aquí se ve la COPIA EXACTA de lo que vieron, dibujada (una vista sencilla: la sala, la pintura tal cual y
 // los muebles como marcas con su nombre), y se decide: Descartar, Banear 7 días, Banear para siempre o Borrar escenario (retira ese dibujo).
-// También los mensajes del CHAT DE LA SALA (games/rouflage/js/chat-sala.js, motivo 'chat', servidor/66-rouflage-chat.sql): el mensaje tal como se vio,
+// También los mensajes del CHAT DE LA SALA (games/rouflage/js/comun/salas/chat-sala.js, motivo 'chat', servidor/66-rouflage-chat.sql): el mensaje tal como se vio,
 // lo que escribió de verdad (sin tapar) y los mensajes de alrededor. Se descarta o se banea (un baneado tampoco puede escribir en el chat).
 // Datos: gestion_reportes(token, estado, días), gestion_reporte_resolver(token, id, acción, días) y gestion_desbanear(token, usuario), servidor/60-rouflage-votos.sql.
 // Usa lo de gestion/index.html: rpc(), leerToken(), esc(), fmt(), fecha(), textoError() y $().
@@ -9,7 +9,7 @@
 (() => {
   let D = null;
   const MOTIVO = { dibujo: 'Dibujo inapropiado', nombre: 'Nombre ofensivo', otro: 'Otra cosa', chat: 'Mensaje del chat de la sala' };
-  // las frases rápidas de la sala (games/rouflage/js/chat-frases.js: CHAT_FRASES.s), por si lo reportado es una de ellas
+  // las frases rápidas de la sala (games/rouflage/js/comun/chat/chat-frases.js: CHAT_FRASES.s), por si lo reportado es una de ellas
   const FRASES_SALA = ['¡Hola!', '¡Listo!', '¡Suerte!', 'Un momento', 'Jajaja', '¿Empezamos?', '¡Buena partida!', 'Me voy'];
   const textoChat = m => m.frase != null ? '[frase rápida] ' + (FRASES_SALA[m.frase] || m.frase) : (m.texto || '');
   // el mensaje reportado y los de alrededor: lo que se vio y, si el filtro tapó algo, lo que escribió de verdad
@@ -21,7 +21,7 @@
       <details open><summary>La conversación de alrededor</summary>${ctx.map(fila).join('')}</details>`;
   }
   const ESTADO = { pendiente: 'pendiente', descartado: 'descartado', baneado: 'baneado', borrado: 'escenario borrado' };
-  // el color de la pared y del suelo de cada escenario (games/rouflage/js/escenario-datos.js), solo para orientarse
+  // el color de la pared y del suelo de cada escenario (games/rouflage/js/comun/escenarios/escenario-datos.js), solo para orientarse
   const COLORES = { oficina: ['#6d7fa8', '#4b5878'], cafeteria: ['#cfd8dc', '#9aa4a8'], rrhh: ['#8a6a4a', '#b9a07a'], almacen: ['#7a7f88', '#8d8a82'], parking: ['#595d6a', '#3a3c44'],
     terraza: ['#8a6a5a', '#b88f6a'], jardin: ['#4f8a3e', '#5aa04a'], caseta: ['#9a7a4a', '#7a5a3a'], nube: ['#3a4a6a', '#5a6a8a'], hotel: ['#7a4a3a', '#6a2a3a'],
     cloacas: ['#5a3a30', '#4a4038'], vestibulo: ['#6a4a2a', '#d8d0c0'], cumple: ['#e8a0c0', '#f0e080'], bombas: ['#5a5a50', '#3a3a38'], archivo: ['#7a7a70', '#a09a8a'], backrooms: ['#d8c870', '#c8b860'] };

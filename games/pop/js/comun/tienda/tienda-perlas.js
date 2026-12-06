@@ -24,8 +24,8 @@ function ppCintaPack(p, mejor) {
 // el pack con reloj que esté abierto (bienvenida antes que el del mundo 2) o null. La bienvenida, solo tras su estreno en una partida
 // nueva (como en el lado del camino): si no, su reloj empezaría a contar antes de presentarla
 function ppParaTiPack() {
-  if (ppBienvenidaVisible() && ppPrimerosVe('oferta')) return { k: 'bienvenida', nombre: tr('Pack de bienvenida'), abre: ppVentanaBienvenidaPack };
-  if (ppPackMundo2Visible()) return { k: 'mundo2', nombre: tr('Pack del mundo 2'), abre: ppVentanaPackMundo2 };
+  if (ppBienvenidaVisible() && ppPrimerosVe('oferta')) return { k: 'bienvenida', nombre: tr('Pack de bienvenida'), abre: () => ppVentanaBienvenidaPack(ppTiendaDeNuevo) };
+  if (ppPackMundo2Visible()) return { k: 'mundo2', nombre: tr('Pack del mundo 2'), abre: () => ppVentanaPackMundo2(ppTiendaDeNuevo) };
   return null;
 }
 // la tarjeta ancha de arriba: su cinta, el nombre, lo que trae, lo que vale y su precio
@@ -87,9 +87,9 @@ const ppBarraHtml = (n, max) => `<span class="pp-tienda-barra"><span style="widt
 function ppTiendaAMedias(tarjeta, caja) {
   ppTiendaSeccion(caja, tr('Lo que llevas a medias'));
   const H = PP_CFG.hucha, n = SAVE.hucha || 0;
-  tarjeta(`${ppIcono('i-hucha', 50, '#ffd1ec')}<span>${tr('Hucha')}: ${n}</span>${ppBarraHtml(n, H.max)}<b>${H.precio}</b>`, ppVentanaHucha, 'pp-medio');
+  tarjeta(`${ppIcono('i-hucha', 50, '#ffd1ec')}<span>${tr('Hucha')}: ${n}</span>${ppBarraHtml(n, H.max)}<b>${H.precio}</b>`, () => ppVentanaHucha(ppTiendaDeNuevo), 'pp-medio');
   const P = ppPaseAlDia(), e = ppEscalon(), total = PP_PASE_R.CFG.escalones;
-  tarjeta(`${ppIcono('i-pase', 50, '#ffd64a')}<span>${tr('Pase · escalón {e}', { e })}</span>${ppBarraHtml(e, total)}<b>${P.premium ? tr('¡Tuyo!') : PP_CFG.pase.precio}</b>`, ppVentanaPase, 'pp-medio');
+  tarjeta(`${ppIcono('i-pase', 50, '#ffd64a')}<span>${tr('Pase · escalón {e}', { e })}</span>${ppBarraHtml(e, total)}<b>${P.premium ? tr('¡Tuyo!') : PP_CFG.pase.precio}</b>`, () => ppVentanaPase(false, ppTiendaDeNuevo), 'pp-medio');
 }
 // la pestaña entera (`tarjeta` y `caja` los pone ppTienda, js/comun/tienda/tienda.js)
 function ppTiendaPerlas(tarjeta, caja) {

@@ -1,4 +1,4 @@
-/* Fans of Rouflage · ME GUSTA, NO ME GUSTA y REPORTAR el escenario del anfitrión en la sala con amigos (js/sala-votos.js, HTML en js/pantallas-html.js) */
+/* Fans of Rouflage · ME GUSTA, NO ME GUSTA y REPORTAR el escenario del anfitrión en la sala con amigos (js/comun/salas/sala-votos.js, HTML en js/comun/pantallas/pantallas-html.js) */
 .esc-votos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: -2px 0 4px; }
 .ev-b { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 4px 8px; border: 3px solid var(--outline); border-radius: 14px; box-shadow: 0 3px 0 var(--outline);
   background: linear-gradient(to bottom, #3d4f6e, var(--tray-hi)); color: var(--ink); font: 800 12.5px/1 var(--font-ui); letter-spacing: .02em; cursor: pointer; transition: transform .08s; }

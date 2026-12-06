@@ -904,7 +904,7 @@ function abreArmario(cat, desde) {
   E('b-ar-volver').textContent = ARMARIO.desde === 'escenario' ? tr('MI ESCENARIO') : tr('VOLVER');
   pantalla('p-armario'); arPintaPestanas(); arPintaTodo();
 }
-function cierraArmario() { play('select'); if (ARMARIO.desde === 'escenario') abreEscenario(); else irTitulo(); }
+function cierraArmario() { play('select'); if (ARMARIO.desde === 'escenario') fire('rf-abre-escenario'); else irTitulo(); }
 function arPintaTodo() { arPintaVista(); arPintaInfo(); arPintaRejilla(); const [t, n] = arCuenta(); E('ar-cuenta').textContent = tr('{t} de {n}', { t, n }); }
 function arPintaPestanas() {
   const fila = E('ar-pestanas'); fila.innerHTML = '';

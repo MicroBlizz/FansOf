@@ -17,8 +17,9 @@ const PP_EXPLICA = Object.freeze({
   },
 });
 const PP_EXP = { k: -1, reloj: null };
-// ¿se puede tocar el panel ahora? En un nivel, en pesadilla o en un duelo del camino (tarea 343), con el panel a la vista
-const ppExplicaVale = () => PP_PANT.actual === 'sala' && !!PP_P && !!PP_P.T;
+// ¿se puede tocar el panel ahora? En un nivel, en pesadilla o en un duelo del camino (tarea 343), con el panel a la vista y sin ganar aún:
+// ganado, el cartel de «¡Toques extra!» tapa los toques y el bocadillo no se podría cerrar (reporte de Pepins, 05-12-2026)
+const ppExplicaVale = () => PP_PANT.actual === 'sala' && !!PP_P && !!PP_P.T && !PP_P.T.hecho;
 // el hueco del equipo que hay en (lx, ly) del lienzo lógico, o -1
 function ppExplicaHuecoEn(lx, ly) {
   const T = PP_P.T, eq = ppEquipoNivel(T.d), m = 48 * ppEscalaEquipo();

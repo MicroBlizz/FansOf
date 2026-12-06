@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 34 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 36 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
 // Fans of Pop · Inglés: los textos de esta demo (los comunes de la serie están en core/idioma).
 'use strict';
 IDIOMA.add({
@@ -457,6 +457,9 @@ IDIOMA.add({
   "Compañeros al máximo": "Companions at max",
   "+1000 perlas": "+1000 pearls",
   "Llenar corazones": "Fill hearts",
+  "Ver el camino en píxeles (prueba)": "See the pixel path (test)",
+  "Ve al camino: sale con el arte en píxeles": "Go to the path: it shows the pixel art",
+  "Camino de siempre": "Usual path",
 });
 
 ;
@@ -566,7 +569,9 @@ IDIOMA.add({
   "+{n}": "+{n}",
   "RECOGER": "COLLECT",
   "Tienes los corazones llenos": "Your hearts are full",
-  "Te quedan {n} en el buzón: recógelos cuando gastes corazones.": "You have {n} left in the mailbox: collect them when you spend hearts."
+  "Te quedan {n} en el buzón: recógelos cuando gastes corazones.": "You have {n} left in the mailbox: collect them when you spend hearts.",
+  "Arcoíris de la raid": "Raid Rainbow",
+  "Sale en las burbujas sorpresa de la raid. ¡Muy pocas veces!": "It comes out of the raid surprise bubbles. Very rarely!",
 });
 
 ;
@@ -711,6 +716,109 @@ IDIOMA.add({
   "IR": "GO",
   "VER": "VIEW",
   "¡Listo! {n} ya está en tu equipo.": "Done! {n} is on your team now.",
+  "Caben 100 toques y se llenan en una hora. ¡Juega sin prisa!": "100 taps fit now and they refill in an hour. No rush!",
+  "El caramelo es duro: necesita 3 pops.": "Caramel is tough: it needs 3 pops.",
+  "¡Pinchos! Con el dedo cuestan 2 toques. Con una ayuda, nada.": "Spikes! With your finger they cost 2 taps. With a power-up, nothing.",
+  "El cristal no se rompe con ayudas. Solo con tu dedo.": "Glass won't break with power-ups. Only with your finger.",
+  "El hielo solo se rompe si lo tocas a él.": "Ice only breaks if you tap it directly.",
+  "¡Perlas del mar! Hacen pop en todo su alrededor.": "Sea pearls! They pop everything around them.",
+  "¡Un pétalo! Hace pop hacia arriba y hacia abajo.": "A petal! It pops up and down.",
+  "¡Un molinillo! Hace pop en diagonal.": "A pinwheel! It pops diagonally.",
+  "¡Un cohete! Despega hacia los lados.": "A rocket! It blasts off to the sides.",
+  "¡Una concha! Tiene una perlita: te da 1 toque.": "A shell! It has a little pearl: you get 1 tap.",
+  "¡Una burbuja sorpresa! Siempre trae un regalito.": "A surprise bubble! It always brings a little gift.",
+});
+
+;
+// Fans of Pop · Inglés: la agenda de Lola (js/comun/agenda/, tarea 588): la ventana, los capítulos y los títulos de cada página.
+// Las frases de cada página son las de Lola, que ya están en idioma/en-lola.js.
+'use strict';
+IDIOMA.add({
+  "Agenda": "Diary",
+  "AGENDA DE LOLA": "LOLA'S DIARY",
+  "La agenda de Lola": "Lola's diary",
+  "Todo lo que te he enseñado": "Everything I've taught you",
+  "Has descubierto {n} de {t} páginas": "You've found {n} of {t} pages",
+  "tapado": "hidden",
+  "página {n} de {t}": "page {n} of {t}",
+  "ÍNDICE": "CONTENTS",
+  "Anterior": "Previous",
+  "Siguiente": "Next",
+  "¡NUEVA!": "NEW!",
+  "Página secreta": "Secret page",
+  "Sigue jugando para descubrirla.": "Keep playing to find it.",
+  "¡Aún no te lo he contado!": "I haven't told you yet!",
+  "Cómo se juega": "How to play",
+  "Burbujas raras": "Odd bubbles",
+  "Jefes y manías": "Bosses and quirks",
+  "Modos de juego": "Game modes",
+  "Retos y pasaporte": "Challenges and passport",
+  "Tienda y regalos": "Shop and gifts",
+  "Hacer pop": "Popping",
+  "Caen las de al lado": "The ones next to it go too",
+  "Tus toques": "Your taps",
+  "Combos": "Combos",
+  "Ayudas": "Boosters",
+  "Monedas": "Coins",
+  "Racha": "Streak",
+  "Niveles difíciles": "Hard levels",
+  "Nivel jefe": "Boss level",
+  "La nata": "Cream",
+  "La helada": "Frozen",
+  "La concha": "Shell",
+  "La cereza": "Cherry",
+  "Todo mezclado": "All mixed up",
+  "El cohete": "Rocket",
+  "La burbujeante": "Fizzy",
+  "El pétalo": "Petal",
+  "El Espacio": "Space",
+  "Tu amigo": "Your buddy",
+  "La burbuja arcoíris": "The rainbow bubble",
+  "Compañeros escondidos": "Hidden buddies",
+  "Tu equipo": "Your team",
+  "Duelo por turnos": "Turn-based duel",
+  "Un truco para el duelo": "A duel trick",
+  "Ayudas del duelo": "Duel helpers",
+  "El jefe que desliza": "The swiping boss",
+  "El jefe final": "The final boss",
+  "La barra de estrellas": "The star bar",
+  "En diagonal": "Diagonals",
+  "Manía: como mucho 3": "Quirk: 3 at most",
+  "Manía: 2 o más": "Quirk: 2 or more",
+  "Manía: la línea prohibida": "Quirk: the banned line",
+  "Manía: la dorada": "Quirk: the golden one",
+  "Manía: dos líneas": "Quirk: two lines",
+  "Manía: nata dura": "Quirk: tough cream",
+  "Manía: la que brota": "Quirk: the sprouting one",
+  "Manía: al revés": "Quirk: upside down",
+  "Modo difícil": "Hard mode",
+  "Pesadilla": "Nightmare",
+  "Solo en pesadilla": "Alone in Nightmare",
+  "Memoria": "Memory",
+  "Memoria difícil": "Hard Memory",
+  "La raid": "The raid",
+  "Toques de la raid": "Raid taps",
+  "Sin toques en la raid": "Out of raid taps",
+  "El jefe de la raid": "The raid boss",
+  "Retos del mundo": "World challenges",
+  "Premios de los retos": "Challenge prizes",
+  "El pasaporte": "The passport",
+  "Regalo diario": "Daily gift",
+  "Corazones": "Hearts",
+  "El pase": "The pass",
+  "La hucha": "Piggy bank",
+  "Las perlas": "Pearls",
+  "Los 100 toques de la raid": "The 100 raid taps",
+  "Burbuja de caramelo": "Caramel bubble",
+  "Burbuja de pinchos": "Spiky bubble",
+  "Burbuja de cristal": "Glass bubble",
+  "Burbuja de hielo": "Ice bubble",
+  "Perlas del mar": "Sea pearls",
+  "Pétalo de la raid": "Raid petal",
+  "Molinillo": "Pinwheel",
+  "Cohete de la raid": "Raid rocket",
+  "Concha con perlita": "Shell with a pearl",
+  "Burbuja sorpresa": "Surprise bubble",
 });
 
 ;
@@ -1235,6 +1343,10 @@ IDIOMA.add({
   "Solo en la raid: hace pop en un círculo enorme, unas 300 burbujas. No gasta toque.": "Raid only: pops a huge circle, about 300 bubbles. Uses no tap.",
   "Solo raid": "Raid only",
   "Máximo {n} por semana en la raid.": "Up to {n} per week in the raid.",
+  "VER ANUNCIO: +1 GRATIS": "WATCH AD: +1 FREE",
+  "Te queda 1 hoy": "1 left today",
+  "Te quedan {n} hoy": "{n} left today",
+  "1 con monedas:": "1 with coins:",
 });
 
 ;
@@ -1912,11 +2024,22 @@ IDIOMA.add({
   "¡No es justo! ¡Me voy a quejar a recursos humanos!": "Not fair! I'm going to complain to HR!",
   "¡Snif! ¡Mis burbujitas!": "Sniff! My little bubbles!",
   "¡Llamad a mi mamá! ¡Y a mi abogado!": "Call my mom! And my lawyer!",
+  "{n} monedas": "{n} coins",
+  "1 bomba": "1 bomb",
+  "{n} bombas": "{n} bombs",
+  "1 martillo": "1 hammer",
+  "{n} martillos": "{n} hammers",
+  "1 superbomba": "1 super bomb",
+  "{n} superbombas": "{n} super bombs",
+  "1 perla": "1 pearl",
+  "Pegatina «Arcoíris de la raid»": "\"Raid Rainbow\" sticker",
+  "¡Te ha tocado!": "You got it!",
+  "¡Rebota!": "It bounces!",
 });
 
 ;
 // Fans of Pop · Inglés: el selector de regiones (tarea #152, js/comun/pantallas/pantalla-regiones.js), el cartel de un mundo con su región y los jefes
-// disfrazados de la región 2 (js/comun/mundos/regiones/r02-jefes.js).
+// disfrazados de las regiones 1 y 2 (js/comun/mundos/regiones/r01-jefes.js y r02-jefes.js).
 'use strict';
 IDIOMA.add({
   "Mundos": "Worlds",
@@ -1969,7 +2092,27 @@ IDIOMA.add({
   "Para cruzar, espera en la cola.": "To cross, wait in the queue.", "Troll del puente": "Bridge Troll",
   "El globo ya vendrá en un parche.": "The balloon comes in a patch.", "Piloto sin terminar": "Unfinished Pilot",
   "Este campo tiene licencia.": "This field is licensed.", "Espantapájaros legal": "Legal Scarecrow",
-  "Hasta el arcoíris es mío.": "Even the rainbow is mine.", "Rey del arcoíris": "Rainbow King"
+  "Hasta el arcoíris es mío.": "Even the rainbow is mine.", "Rey del arcoíris": "Rainbow King",
+  // jefes de la región 1 (tarea 561)
+  "Cargando... al 99 % desde ayer.": "Loading... 99% since yesterday.", "Caracol del 99 %": "99% Snail",
+  "Abre la tarta por 2,99.": "Open the cake for 2.99.", "Tarta sorpresa": "Surprise Cake",
+  "Cada bola, 0,99.": "Every scoop, 0.99.", "Heladero Plus": "Ice Cream Plus",
+  "Playa en mantenimiento.": "Beach under maintenance.", "Socorrista caído": "Downed Lifeguard",
+  "Cada vuelta, un DLC.": "Every ride, a DLC.", "Taquillero DLC": "DLC Ticket Seller",
+  "Este cielo tiene cuotas.": "This sky has fees.", "Angelito de pago": "Paid Little Angel",
+  "Mi magia sale en la versión 2.0.": "My magic ships in version 2.0.", "Hada beta": "Beta Fairy",
+  "Ocho brazos, ocho licencias.": "Eight arms, eight licenses.", "Pulpo legal": "Legal Octopus",
+  "Tu flor está en la cola.": "Your flower is in the queue.", "Samurái de soporte": "Support Samurai",
+  // lo que dice Lola de cada guardián de la región 1 en la Torre (tarea 561)
+  "Este piso lo guarda Descarga99. Lleva cargando desde ayer.": "Descarga99 guards this floor. It has been loading since yesterday.",
+  "Ojo con CajaBotín: es una tarta, pero sorpresa de pago.": "Watch out for CajaBotín: it is a cake, but a paid surprise.",
+  "PayPlus vende helados. Cada bola, 0,99.": "PayPlus sells ice cream. Every scoop, 0.99.",
+  "El socorrista es Servidor Caído. Nunca está cuando lo necesitas.": "The lifeguard is Servidor Caído. Never there when you need it.",
+  "CobraDLC vende los tickets. Hasta la noria es un DLC.": "CobraDLC sells the tickets. Even the Ferris wheel is a DLC.",
+  "StarBot se ha disfrazado de angelito. De angelito nada.": "StarBot is dressed as a little angel. Angel, my foot.",
+  "Parche Día 1 es un hada a medio hacer. Su magia llega en un parche.": "Parche Día 1 is a half-made fairy. Its magic comes in a patch.",
+  "LicenciaBot tiene ocho brazos y ocho contratos.": "LicenciaBot has eight arms and eight contracts.",
+  "SoporteBot guarda la puerta. Coge número y espera.": "SoporteBot guards the door. Take a number and wait.",
 });
 
 ;
@@ -2060,4 +2203,61 @@ IDIOMA.add({
   "Postal de Dulce Hogar": "Sweet Home postcard",
   "Postal del Valle Arcoíris": "Rainbow Valley postcard",
   "Es el premio del pasaporte: consigue los 10 sellos de su región.": "It's the passport prize: get all 10 stamps in its region.",
+});
+
+;
+// Fans of Pop · Inglés: la carrera de globos (tarea 125): la ventana, el botón del lateral, los empleados del CEO y sus excusas,
+// lo que narra Lola, su explicación y su página de la agenda (js/comun/carrera/ y js/comun/pantallas/lola.js).
+'use strict';
+IDIOMA.add({
+  "¡Carrera de globos! Gana niveles: los 5 primeros ganan premio.": "Balloon race! Win levels: the first 5 win a prize.",
+  "La carrera de globos": "The balloon race",
+  "Slimebote": "Slimebot",
+  "Capi del Café": "Coffee Capy",
+  "Sra. Grapas": "Mrs. Staples",
+  "Excelito": "Little Excel",
+  "Don Fax": "Mr. Fax",
+  "Zorro de Ventas": "Sales Fox",
+  "Osito de RRHH": "HR Bear",
+  "Medusa Becaria": "Intern Jelly",
+  "Castor Contable": "Beaver Accountant",
+  "Suri de Recepción": "Front Desk Meerkat",
+  "Erizo Informático": "IT Hedgehog",
+  "¡Se me escapa el café!": "My coffee is getting away!",
+  "Tengo reunión. Otra vez.": "I have a meeting. Again.",
+  "Estoy haciendo una foto.": "I'm taking a photo.",
+  "Se ha atascado la impresora.": "The printer is jammed.",
+  "Contestando un correo del CEO.": "Answering an email from the CEO.",
+  "He perdido la grapadora.": "I lost my stapler.",
+  "Pausa para el bocadillo.": "Sandwich break.",
+  "Reiniciando el ordenador.": "Restarting my computer.",
+  "Firmando papeles.": "Signing papers.",
+  "Buscando mis gafas.": "Looking for my glasses.",
+  "Me he dormido en la silla.": "I fell asleep in my chair.",
+  "Atendiendo el teléfono.": "Answering the phone.",
+  "¡Cinco globos ya meriendan! Empieza otra carrera.": "Five balloons are already snacking! Another race begins.",
+  "¡Llegaste {p}.º! Hoy ya no quedan premios, pero ¡qué carrerón!": "You came #{p}! No prizes left today, but what a race!",
+  "¡Llegaste {p}.º! Toma tu cesta de merienda.": "You came #{p}! Here's your picnic basket.",
+  "¡{nombre} ya está merendando!": "{nombre} is already snacking!",
+  "{nombre}: «{excusa}»": "{nombre}: \"{excusa}\"",
+  "¡Gana niveles y tu globo sube! Difíciles y jefes, el doble.": "Win levels and your balloon rises! Hard ones and bosses, double.",
+  "¡Vas primero! Que no te alcancen.": "You're first! Don't let them catch you.",
+  "¡{nombre} va como un cohete!": "{nombre} is flying like a rocket!",
+  "Vas {p}.º. ¡Estás en premio!": "You're #{p}. You're in the prizes!",
+  "Vas {p}.º. ¡Los 5 primeros ganan premio!": "You're #{p}. The first 5 win a prize!",
+  "¡Tu globo ha llegado a la merienda!": "Your balloon made it to the picnic!",
+  "¡Carrera acabada! Recoge tu cesta en el globo del lateral.": "Race over! Collect your basket from the balloon on the side.",
+  "+{n} en la carrera de globos · vas {p}.º": "+{n} in the balloon race · you're #{p}",
+  "CEO": "CEO",
+  "¡Merienda en la nube!": "Picnic on the cloud!",
+  "Ánimo:": "Cheer:",
+  "Mandar ánimo": "Send a cheer",
+  "¡A {nombre} le ha encantado!": "{nombre} loved it!",
+  "¡RECOGER!": "COLLECT!",
+  "¡OTRA CARRERA!": "ANOTHER RACE!",
+  "¡Carrera de globos!": "Balloon race!",
+  "Carrera {n} · premio a los 5 primeros": "Race {n} · prizes for the top 5",
+  "premios hoy {c}/{t}": "prizes today {c}/{t}",
+  "¡Meta!": "Finish!",
+  "{p}.º": "#{p}",
 });

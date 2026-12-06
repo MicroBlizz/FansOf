@@ -84,7 +84,7 @@ function ppPaseCompra(plus) {
     const P = ppPaseAlDia();
     if (P.premium && (P.plus || !plus)) return;   // ya lo tenía (dos ventanas de compra a la vez): no salta otra vez
     P.premium = true; P.plus = !!plus;
-    ppPaseSuma(PP_PASE_R.deCompra(plus)); ppGuarda(); ppVentanaPase(); ppPintaLateral();
+    ppPaseSuma(PP_PASE_R.deCompra(plus)); ppGuarda(); ppVentanaPaseOtraVez(); ppPintaLateral();
   });
 }
 // la línea del pase en la ventana de victoria

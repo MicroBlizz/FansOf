@@ -172,3 +172,14 @@
 .pp-raid-num { background: #fff; box-shadow: 0 0 0 2px #ffb3d9; color: #c43a84; }
 .pp-raid-mini { display: block; height: 10px; margin-top: 4px; border-radius: 999px; background: #fff; overflow: hidden; box-shadow: 0 0 0 2px #ffb3d9; }
 .pp-raid-mini i { display: block; height: 100%; background: linear-gradient(180deg, #ffe98a, #ffc21a); }
+/* LA VENTANA DEL PREMIO de la burbuja sorpresa (tarea 626, js/modos/raid/adaptadores/sorpresa-vista.js; boceto de Pepins): marco arcoíris, la
+   burbuja arriba, la ruleta que pasa por los premios y el premio en grande */
+.pp-tarjeta.pp-raid-sorpresa { max-width: 320px; gap: 6px; border: 7px solid transparent;
+  background: linear-gradient(var(--pp-crema), var(--pp-crema)) padding-box, conic-gradient(#ff5d8f, #ffb84d, #ffe14d, #6fdc8c, #5ec8ff, #ff8fe0, #ff5d8f) border-box;
+  box-shadow: inset 0 0 0 4px #fff, 0 10px 0 rgba(196, 58, 132, 0.3); }
+.pp-raid-sorpresa-dib canvas { display: block; animation: pp-raid-sorpresa-bota 0.6s ease-in-out infinite alternate; }
+.pp-raid-sorpresa-ruleta { min-height: 30px; font-weight: 800; font-size: 22px; color: #e8590c; }
+.pp-raid-sorpresa-premio { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 30px; font-weight: 900; line-height: 1.1; color: #d6336c; text-wrap: balance; }
+.pp-raid-sorpresa-premio:empty { visibility: hidden; }
+@keyframes pp-raid-sorpresa-bota { from { transform: translateY(0); } to { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .pp-raid-sorpresa-dib canvas { animation: none; } }

@@ -1,11 +1,10 @@
 // Fans of Pop · PANTALLA DE REGIONES: el selector de mundos (tarea #152, nodo A8; opción A del boceto aprobado por Pepins, 02-12-2026).
 // Una ventana con la fila de pestañas de las 10 regiones (y la 101 «Próximamente»), deslizable, y debajo los 10 mundos de la región
 // que miras: tocar uno abierto te lleva a su camino; uno cerrado o de una región sin datos se explica. Se abre desde el botón de
-// cuadrícula del camino (js/comun/camino/mapa.js) y solo sale en la alfa y en el modo desarrollo (hasta que Pepins diga que se abre a todos).
+// cuadrícula del camino (js/comun/camino/mapa.js) para todos desde el 05-12-2026 (tarea 624).
 // Las reglas (qué pestaña, qué mundo está abierto) son de js/comun/mundos/regiones/selector.js; aquí solo se pinta y se pregunta.
 'use strict';
 const PP_REG = { vista: 1, aviso: '' };
-const ppRegionesActivo = () => typeof NUCLEO !== 'undefined' && !!(NUCLEO.alfa || NUCLEO.desarrollo);
 // las estrellas ganadas en un mundo: la suma de las de sus niveles en los tres modos (como el contador del camino, PP_P.estrellas)
 function ppRegEstrellasMundo(m) {
   const ini = ppInicioMundo(m);

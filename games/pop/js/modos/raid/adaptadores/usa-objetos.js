@@ -9,6 +9,7 @@
 //   con alguno en la mochila, la ventana del anuncio para más huecos (PP_RAID_ANUNCIO, tarea 495) en vez del aviso.
 // · El anuncio que regala 1 objeto (+3 toques, bomba y martillo; tarea 532): su marca va en el botón (lista: anuncio) y la ventana sale al tocarla,
 //   y también al tocar un objeto que ya llegó al tope (anuncio(r, k)).
+// · Las burbujas de CRISTAL (reglas 2, tarea 626) no se rompen con objetos: rebotan (aro y «¡Rebota!»); si solo hay cristal donde cae, ni se gasta.
 // · Sin ninguno en la mochila y sin llegar al tope (tarea 532, Pepins 03-12-2026): «Te has quedado sin bombas», la ventanita de comprar de los
 //   niveles (ppVentanaComprarAyuda, js/comun/tienda/ayuda-compra.js) sin salir de la raid, con el botón del anuncio encima si aún regala.
 // Lee de Pop: SAVE, ppVentanaComprarAyuda, ppTengo, ppGuarda, ppBoing, ppPlop, ppArpegio, ppVibra, play, tr. Depende de PP_RAID_OBJETOS, PP_RAID_SUCESOS y PP_RAID_ANUNCIO.
@@ -109,15 +110,26 @@ const PP_RAID_USA = (() => {
     r.fx.estallido(sitio[0], sitio[1]);
     return sitio;
   }
+  // las burbujas de cristal que ha tocado un objeto (tarea 626: las ayudas no las rompen): rebotan con un aro, como un pop que no entra, y el
+  // letrero «¡Rebota!» junto al dedo (px, py)
+  function rebota(r, celdas, px, py) {
+    if (!celdas.length) return;
+    for (const [a, b] of celdas) r.fx.pop(a, b, false, true);
+    r.fx.flota(tr('¡Rebota!'), px, py - 50, '#5ec8ff', 30);
+    ppBoing(1.3);
+  }
   // un toque en la burbuja (x, y) con un objeto elegido; true si se lo ha quedado el objeto (ya no es un toque normal)
   function enTablero(r, x, y, px, py) {
     const k = r.elegido;
     if (!k) return false;
     if (quedan(r, k) < 1) { suelta(r); sinNinguno(r, k); return true; }   // ya no quedan: se dice, y el toque no se gasta como uno normal
-    const alcanza = PP_RAID_OBJETOS.celdas({ k, x, y }, cifras());
-    if (!alcanza.some(([a, b]) => r.sinc.viva(a, b))) { ppBoing(0.75); return true; }   // ahí no queda nada: no se gasta y sigue elegido
+    const vivas = PP_RAID_OBJETOS.celdas({ k, x, y }, cifras()).filter(([a, b]) => r.sinc.viva(a, b));
+    const cristal = vivas.filter(([a, b]) => r.sinc.tipoEn(a, b) === PP_RAID_TIPOS.CRISTAL);
+    if (!vivas.length) { ppBoing(0.75); return true; }   // ahí no queda nada: no se gasta y sigue elegido
+    if (cristal.length === vivas.length) { rebota(r, cristal, px, py); return true; }   // solo cristal (tarea 626): rebota, no se gasta y sigue elegido
     const res = r.sinc.usar(k, x, y);
     suelta(r);
+    if (res.ok) rebota(r, cristal, px, py);
     if (!res.ok) { rechazo(r, res.motivo, k); return true; }
     const [qx, qy] = k === 'superbomba' ? superbomba(r, x, y) : [px, py];
     PP_RAID_SUCESOS.revienta(r, res.reventadas, qx, qy, res.tocadas);

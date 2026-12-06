@@ -32,7 +32,7 @@ function ppNimGana(filas) {
 function ppNimEmpieza(T) {
   const d = T.d;
   T.nim = { rival: d.nim.rival, fallo: ppHabDFallo(d.nim.fallo), turno: 'yo', fila: null, esta: [], errores: 0, fin: null, fotos: [], pistaNim: null };
-  ppDcEmpieza(T);   // con el flag 'duelos-cruz': su regla, su motor y la barra de estrellas (js/comun/nim/duelo-cruz.js)
+  ppDcEmpieza(T);   // con la escalera de duelos: su regla, su motor y la barra de estrellas (js/comun/nim/duelo-cruz.js)
   if (ppHabDPrevia()) T.nim.turno = 'espera';   // Pellizco y Saque del equipo de Duelos, al empezar el nivel (ppEmpiezaNivel, js/comun/nim/habilidades-duelo.js)
   else if (!ppNimGanaT(T)) { T.nim.turno = 'rival'; setTimeout(() => ppNimRival(T), 1300); }
   else ppNimFoto(T);   // la foto de cada turno tuyo, para DESHACER (js/comun/tienda/potenciadores.js)

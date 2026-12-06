@@ -96,8 +96,8 @@ const PP_CFG = {
   // el ritmo del rival en los niveles con duelo (js/comun/nim/nimnivel.js), en ms: `espera` hasta su primera burbuja y `paso` entre una y otra.
   // Si abre él la partida, sale «¡Empieza …!» y va más despacio para que se vea qué quita (tarea #180)
   rivalNim: { normal: { espera: 380, paso: 380 }, abre: { espera: 1100, paso: 650 } },
-  // el equipo típico de cada mundo (de 1 a 10), con el que el generador pone los toques de la lista desde el mundo 2 con la nueva dificultad (flag
-  // `nueva-dificultad`, js/comun/partida/dificultad.js; tarea 494, ADR 269; datos fijos). Sale de `eligeEquipo` del robot de dificultad (herramientas/pruebas/balance/pop/
+  // el equipo típico de cada mundo (de 1 a 10), con el que el generador pone los toques de la lista desde el mundo 2 con la nueva dificultad
+  // (js/comun/partida/dificultad.js; tarea 494, ADR 269; datos fijos). Sale de `eligeEquipo` del robot de dificultad (herramientas/pruebas/balance/pop/
   // equipo.mjs): los 3 compañeros de mundos ya pasados que más toques ahorran a la lista, con los compañeros ya debilitados. Al tocar a los compañeros
   // se vuelve a sacar (lo vigila tests/herramientas/balance/pop-equipo.test.mjs)
   equipoTipico: [[],

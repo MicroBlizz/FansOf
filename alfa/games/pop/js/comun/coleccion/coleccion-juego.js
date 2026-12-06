@@ -13,15 +13,12 @@ function ppCole() {
 }
 function ppColeGuarda(e) { SAVE.cole = e; ppGuarda(); }
 // el dibujo y los datos de un compañero (los 13 de siempre en PP_SLIMES; los nuevos en PP_COMP.NUEVOS) o de un jefe disfrazado (PP_JEFES), con las
-// cifras y el texto de la nueva dificultad si su flag está abierto (js/comun/partida/dificultad.js)
-const ppSlimeDe = id => {
-  const d = PP_SLIMES[id] || PP_COMP.NUEVOS[id] || PP_JEFES.de(id);
-  return ppNuevaDificultad() ? PP_DIFICIL.datosDe(id, d) : d;
-};
+// cifras y el texto de la nueva dificultad (js/comun/partida/dificultad.js)
+const ppSlimeDe = id => PP_DIFICIL.datosDe(id, PP_SLIMES[id] || PP_COMP.NUEVOS[id] || PP_JEFES.de(id));
 // la habilidad de un compañero (PP_COMP.HAB) con su texto de ahora
 const ppHabDe = id => {
   const clave = PP_COMP.INFO[id].hab, h = PP_COMP.HAB[clave];
-  return ppNuevaDificultad() ? PP_DIFICIL.habilidad(clave, h) : h;
+  return PP_DIFICIL.habilidad(clave, h);
 };
 // el modo en el que se juega un nivel: Pesadilla (d.lo), Duelos (d.nim: difíciles y jefes con duelo) o Niveles
 const ppModoDeNivel = d => (d && d.lo ? 'P' : d && d.nim ? 'D' : 'N');
@@ -36,7 +33,7 @@ function ppEquipoMapa(dif) {
 }
 // lo que hace un compañero ahora (con sus estrellas)
 function ppFxDe(id) {
-  const r = PP_COLE.fxDe(ppCole(), id, ppNuevaDificultad() ? PP_DIFICIL.fxDe(id) : undefined);
+  const r = PP_COLE.fxDe(ppCole(), id, PP_DIFICIL.fxDe(id));
   return r.ok ? r.fx : {};
 }
 // conseguir un compañero (`rescate`: solo la primera vez). Devuelve el resultado de la regla; un repetido que sobra da sus monedas

@@ -1,5 +1,5 @@
 // Fans of Pop · RAID, la PELEA contra el jefe CEO a pantalla completa (adaptador de pantalla, tarea 488, nodo n4; opción C del boceto que
-// eligió Pepins el 30-11-2026). Tras el flag 'raid-jefe': cuando el CEO baja a pelear, el tablero se oscurece y el CEO ocupa casi toda la
+// eligió Pepins el 30-11-2026). Cuando el CEO baja a pelear, el tablero se oscurece y el CEO ocupa casi toda la
 // ventana; entra cayendo con foco, temblor y el rótulo «¡EL CEO BAJA EN PERSONA!»; cambia en sus 3 fases (PP_RAID_PELEA.fase), cada golpe
 // saca un número grande y monedas, los golpes de los demás jugadores llegan desde los lados y al vencerle cae K.O. con lluvia de monedas.
 // · enPelea(r): ¿se pinta la pelea? · sitio(r, v) → { x, y, tam } del CEO grande (o null) · pinta(c, r, v, dt, imagen)
@@ -17,8 +17,7 @@ const PP_RAID_PELEA_VISTA = (() => {
   const estados = new WeakMap();   // por raid abierta: { t, ko, vistos, mios }
   const poses = {};
 
-  const activa = () => NUCLEO.flag('raid-jefe', 'Pop: pelea contra el jefe CEO de la raid a pantalla completa, con ataques, punto débil y golpe de equipo (tarea 488)', false);
-  const enPelea = r => !!r && (r.humor === 'pelea' || r.humor === 'vencido') && activa();
+  const enPelea = r => !!r && (r.humor === 'pelea' || r.humor === 'vencido');
   function cargaPoses() {
     for (const k of POSES) {
       if (k in poses) continue;
@@ -210,6 +209,6 @@ const PP_RAID_PELEA_VISTA = (() => {
     destello(c, v, s);
   }
 
-  return Object.freeze({ enPelea, sitio, pinta, golpe, toca, tuyo, activa, sinPelea });
+  return Object.freeze({ enPelea, sitio, pinta, golpe, toca, tuyo, sinPelea });
 })();
 if (typeof module !== 'undefined') module.exports = PP_RAID_PELEA_VISTA;

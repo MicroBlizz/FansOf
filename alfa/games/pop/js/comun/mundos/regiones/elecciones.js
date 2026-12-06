@@ -1,7 +1,7 @@
 // Fans of Pop · LAS ELECCIONES PRECALCULADAS de la región 2 (tarea 152, rendimiento). ppNivel (js/comun/mundos/niveles.js) elige entre varios intentos
 // de ppConstruye y, para no repetir tablero en el mundo, genera antes TODOS los niveles anteriores del mundo (ppHuellasAntes): en el nivel 16 de un 10x10
 // en frío son varios segundos. Aquí se guarda qué eligió ya para cada nivel de pop-it de los mundos 11 a 20, en fácil y en difícil y con las dos variantes
-// del flag `nueva-dificultad`; con la tabla, ppNivel construye solo ese candidato. Sin entrada, ppNivel se comporta como siempre (la región 1 no tiene).
+// de la nueva dificultad; con la tabla, ppNivel construye solo ese candidato. Sin entrada, ppNivel se comporta como siempre (la región 1 no tiene).
 // La tabla es r02-elecciones.js, que escribe `node herramientas/pruebas/pop/elecciones.mjs`: si cambias el generador, regenérala (el test la compara).
 // Una elección es un carácter: una cifra k = ppConstruye con el intento k; una letra (a = 0…) = ppConstruye con la forma k de ppFormasNuevo; «-» = duelo.
 // Lógica pura: sin azar, reloj ni guardado.

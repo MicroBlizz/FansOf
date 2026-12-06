@@ -1,5 +1,4 @@
 // Fans of Pop · «TE HA ADELANTADO UN AMIGO», el cartel del camino (adaptador; tarea 384, ADR 224; forma A elegida por Pepins).
-// · ppAdelantoActivo(): abierto para todos desde el 05-12-2026 (Pepins, tarea 624); el flag 'amigos-adelanta' lo cierra de golpe si hace falta.
 // · ppAdelantoRevisa(latido): lo llama ppAmigosLatido con cada latido bueno. Compara con la foto guardada (SAVE.amigosFoto) usando las reglas
 //   (js/comun/amigos/amigos-adelanta.js). Sin adelanto, guarda la foto nueva. Con uno, lo deja esperando hasta que se vea en el camino; desde ese momento y
 //   hasta cerrar Pop la foto ya no cambia, así que los adelantos de después salen la próxima vez que se abra (uno por sesión).
@@ -9,10 +8,9 @@
 const PP_ADELANTO_CFG = Object.freeze({ dura: 6, baja: 0.35, x: 20, y: 18, w: 500, h: 96, cara: 64 });
 // pendiente: { amigo, foto } esperando al camino; visto: ya salió en esta sesión; desde: t del primer fotograma en pantalla
 const PP_ADELANTO = { pendiente: null, visto: false, desde: null, cerrado: false };
-const ppAdelantoActivo = () => typeof NUCLEO !== 'undefined' && NUCLEO.flag('amigos-adelanta', 'Pop: cartel «te ha adelantado un amigo» (tareas 384 y 624)', true);
 function ppAdelantoRevisa(latido) {
   const A = PP_ADELANTO;
-  if (!latido || !latido.ok || A.pendiente || A.visto || !ppAdelantoActivo()) return;
+  if (!latido || !latido.ok || A.pendiente || A.visto) return;
   const r = PP_ADELANTA.revisa(SAVE.amigosFoto, latido.amigos, ppAmigosPosicion());
   if (r.adelanto) { A.pendiente = { amigo: r.adelanto, foto: r.foto }; return; }
   if (r.foto && JSON.stringify(r.foto) !== JSON.stringify(SAVE.amigosFoto || null)) { SAVE.amigosFoto = r.foto; ppGuarda(); }
@@ -48,11 +46,11 @@ function ppAdelantoDev() {
   const a = (l && l.amigos && l.amigos[0]) || { codigo: 'DEVPRUEB', nombre: 'Ana', perfil: null };
   const fin = yo.nivel + 1 >= PP_MUNDOS[yo.mundo].niveles, pos = fin ? { mundo: yo.mundo + 1, nivel: 0 } : { mundo: yo.mundo, nivel: yo.nivel + 1 };
   Object.assign(PP_ADELANTO, { pendiente: { amigo: { ...a, ...pos }, foto: SAVE.amigosFoto || null }, visto: false, desde: null, cerrado: false });
-  return ppAdelantoActivo() ? 'Vuelve al camino' : 'Cerrado con el flag amigos-adelanta';
+  return 'Vuelve al camino';
 }
 function ppPintaAdelanto(c, t) {
   const A = PP_ADELANTO, K = PP_ADELANTO_CFG;
-  if (!A.pendiente || A.cerrado || PP_MAPA.dif || !ppAdelantoActivo()) return;
+  if (!A.pendiente || A.cerrado || PP_MAPA.dif) return;
   // con una ventana encima (Amigos, tienda, presentación del mundo) espera: si no, se gastaría sin verse
   if (!A.visto && (!$pp('#pp-modal').hidden || ppPresentaAbierta())) return;
   if (!A.visto) ppAdelantoVisto(t);

@@ -20,7 +20,7 @@ const PP_HAB = Object.freeze((() => {
   // ¿le queda alguna? (`usadas`: las que ya ha gastado)
   const queda = (n, usadas) => (Number(usadas) || 0) < (Number(n) || 0);
   // Premio doble: lo que da un toque de `pops` (`umbral`: { toque, vida }, PP_CFG.cofrePops) con `antes` pops de menos para el corazón:
-  // 'vida' (si aún puede darlo), 'toque' o null. Con `sinToques` (flag `nueva-dificultad`: Pepins, 01-12-2026, tarea 494, ADR 269) ya no da toques:
+  // 'vida' (si aún puede darlo), 'toque' o null. Con `sinToques` (nueva dificultad: Pepins, 01-12-2026, tarea 494, ADR 269) ya no da toques:
   // solo 'vida' o null, y `toque` queda de suelo del adelanto de estrellas
   function premio(pops, umbral, antes, sinToques = false) {
     const vida = pops >= Math.max(umbral.toque, umbral.vida - (Number(antes) || 0));

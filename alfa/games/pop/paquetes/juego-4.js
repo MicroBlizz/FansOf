@@ -422,7 +422,7 @@ PP_JEFES.registra([
 // Fans of Pop · LAS ELECCIONES PRECALCULADAS de la región 2 (tarea 152, rendimiento). ppNivel (js/comun/mundos/niveles.js) elige entre varios intentos
 // de ppConstruye y, para no repetir tablero en el mundo, genera antes TODOS los niveles anteriores del mundo (ppHuellasAntes): en el nivel 16 de un 10x10
 // en frío son varios segundos. Aquí se guarda qué eligió ya para cada nivel de pop-it de los mundos 11 a 20, en fácil y en difícil y con las dos variantes
-// del flag `nueva-dificultad`; con la tabla, ppNivel construye solo ese candidato. Sin entrada, ppNivel se comporta como siempre (la región 1 no tiene).
+// de la nueva dificultad; con la tabla, ppNivel construye solo ese candidato. Sin entrada, ppNivel se comporta como siempre (la región 1 no tiene).
 // La tabla es r02-elecciones.js, que escribe `node herramientas/pruebas/pop/elecciones.mjs`: si cambias el generador, regenérala (el test la compara).
 // Una elección es un carácter: una cifra k = ppConstruye con el intento k; una letra (a = 0…) = ppConstruye con la forma k de ppFormasNuevo; «-» = duelo.
 // Lógica pura: sin azar, reloj ni guardado.
@@ -1030,7 +1030,7 @@ function ppConstruye(g, intento, dif = false, forzada = null, conEquipo = false)
   const opt = ppOptimo(n, mk, need, 80000, espArg, m >= PP_MUNDOS_POR_REGION);   // desde la región 2, óptimo exacto también en los tableros grandes
   // el límite: el que deja pasar a quien juega normal con la probabilidad más cercana a la curva (PP_CFG.generador.tiradas partidas
   // simuladas; tarea #196: antes 40 y el primero que llegaba a la curva, y regalaba niveles)…
-  // Desde el mundo 2 mide la lista (ppQuienMide, tarea #353): sus partidas, `G.tiradasLista`. Con `conEquipo` (flag `nueva-dificultad`, js/comun/partida/dificultad.js)
+  // Desde el mundo 2 mide la lista (ppQuienMide, tarea #353): sus partidas, `G.tiradasLista`. Con `conEquipo` (la nueva dificultad, js/comun/partida/dificultad.js)
   // y salvo en los dos de entrada, con el equipo típico del mundo y la racha al máximo (tarea 494, ADR 269, `G.tiradasEquipo` partidas): cada
   // tirada son sus toques netos, los pagados menos los de más que dan racha y equipo
   const G = PP_CFG.generador, tiradas = [], lista = ppQuienMide(g) === 'lista', tuto = l <= 2 && !dif;
@@ -1070,7 +1070,7 @@ function ppRivalJefe(m) { const j = PP_JEFES.delFondo(PP_MUNDOS[m].fondo), r = p
 function ppNivelNim(g, dif) {
   const [m, l] = ppMundoDe(g), M = PP_MUNDOS[m], az = ppAzar(7000 * (m + 1) + l * 53 + (dif ? 900001 * dif : 0)), jefe = ppEsJefe(g);
   const lado = Math.min(6, Math.max(4, M.lado[1] - (jefe ? 0 : 1) + (dif ? 1 : 0)));   // el difícil, un poco más pequeño que el jefe
-  const f = (ppFormasMundo(m, lado) || PP_FORMAS[lado]), regla = ppDcRegla(m, jefe);   // con el flag 'duelos-cruz' (js/comun/nim/duelo-cruz.js)
+  const f = (ppFormasMundo(m, lado) || PP_FORMAS[lado]), regla = ppDcRegla(m, jefe);   // la regla del duelo (js/comun/nim/duelo-cruz.js)
   const mask = regla && regla !== 'filas' ? ppDcForma(m, az) : jefe ? f[0] : f[Math.floor(az() * f.length)];
   const n = mask.length, N = n * n, mk = new Uint8Array(N), need = new Array(N).fill(0);
   mask.forEach((fila, y) => [...fila].forEach((ch, x) => { if (ch === '#') { mk[y * n + x] = 1; need[y * n + x] = 1; } }));
@@ -1081,7 +1081,7 @@ function ppNivelNim(g, dif) {
   return ppDmNivel({ g, dif, mundo: m, l, lado: n, mask: mk, need, esp: null, opt: [], limite: 99, pasa: 1, amigos: 0, jefe, dificil: !jefe, tutorial: false,
     nim: ppNimDe(jefe ? ppRivalJefe(m) : PP_RIVALES[m % PP_MUNDOS_POR_REGION], fallo, regla, m, dif) }, m, az);   // la manía del jefe (js/comun/nim/duelo-manias-nivel.js)
 }
-// lo del duelo: el rival y su `fallo`; con los duelos nuevos, además su regla y cuántas jugadas ve (`vista`)
+// lo del duelo: el rival y su `fallo`; con regla (la escalera de duelos), además esa regla y cuántas jugadas ve (`vista`)
 function ppNimDe(rival, fallo, regla, m, dif) {
   return regla ? { rival, fallo, regla, vista: ppDcVista(rival, m, dif) } : { rival, fallo };
 }
@@ -1142,10 +1142,9 @@ function ppNivelNuevo(g, dif, vistas, conEquipo) {
   for (let k = 0; k < formas.length; k++) { const d = ppConstruye(g, k, dif, formas[k], conEquipo); if (!vistas.has(ppHuella(d))) return d; }
   return null;
 }
-// Con la nueva dificultad (flag `nueva-dificultad`, js/comun/partida/dificultad.js) el generador mide con equipo y racha: sus niveles son otros y van en la caché
-// aparte (clave con `e`), para que abrir o cerrar el flag no mezcle los de un modo con los del otro
+// Con la nueva dificultad (js/comun/partida/dificultad.js) el generador mide con equipo y racha (`conEquipo`, siempre cierto aquí; ppConstruye aún guarda el camino viejo)
 function ppNivel(g, dif = false) {
-  const conEquipo = ppNuevaDificultad(), clave = (conEquipo ? 'e' : '') + ppPrefijo(dif) + g + (ppEsNim(g) && ppDcActivo() ? 'x' : '');   // los duelos nuevos, aparte: el flag cambia sin recargar
+  const conEquipo = true, clave = ppPrefijo(dif) + g;
   if (PP_CACHE_NIVEL[clave]) return PP_CACHE_NIVEL[clave];
   if (ppEsNim(g)) return (PP_CACHE_NIVEL[clave] = ppNivelNim(g, dif));
   if (dif === 2) return (PP_CACHE_NIVEL[clave] = ppNivelPesadilla(g));
@@ -2789,7 +2788,7 @@ function ppPintaLateral() {
   ppPrimerosLado(ppPaseLado(boton('i-pase', '#ffd64a', tr('Pase'), ppVentanaPase, ppPaseHayPremio() && ppPrimerosVe('pase'))), 'pase');   // anillo y escalón (js/comun/pase/pase-pantalla.js)
   ppFeriaBotonLateral(L);   // la Feria del finde, con su reloj (js/comun/feria/feria-pantalla.js)
   ppPrimerosLado(L.lastChild, 'feria');
-  PP_MODOS.pide('raid', 'botonLateral', L);   // la raid entre todos, con el flag 'raid' (js/modos/raid/adaptadores/camino.js, tarea 448)
+  PP_MODOS.pide('raid', 'botonLateral', L);   // la raid entre todos (js/modos/raid/adaptadores/camino.js, tarea 448)
   PP_CARRERA_VISTA.botonLateral(L);   // la carrera de globos, en desarrollo (js/comun/carrera/carrera-vista.js, tarea 125)
   if (ppVentaCerrada()) { if (ppInfinitas()) boton('i-infinito', '#ff4a6a', ppReloj(ppInfinitasQueda()), PP_INFINITAS.ventana, false); return; }   // menor: ni hucha ni ofertas con euros (tarea #254)
   ppPrimerosLado(boton('i-hucha', '#ffd1ec', String(SAVE.hucha || 0), ppVentanaHucha, (SAVE.hucha || 0) >= PP_CFG.hucha.minimo && ppPrimerosVe('hucha')), 'hucha');
@@ -3368,8 +3367,8 @@ const PP_DIAS_SEGUIDOS = Object.freeze((() => {
 })());
 
 ;
-// Fans of Pop · REGALO DIARIO (tarea #262, Pepins 20-11-2026: «se ve pobre y desfasado»; boceto B: el regalo de hoy grande). El día de la
-// semana decide el regalo; el domingo, el más gordo. La ventana enseña la caja y lo que toca hoy, y el calendario de los 7 días (mezcla de los bocetos A y B).
+// Fans of Pop · REGALO DIARIO (tarea #262, Pepins 20-11-2026: «se ve pobre y desfasado»; boceto B: el regalo de hoy grande). El día 7, el más gordo.
+// La ventana enseña la caja y lo que toca hoy, y el calendario de los 7 días (mezcla de los bocetos A y B).
 // Se abre desde el botón lateral (js/comun/tienda/ofertas.js) y sola al llegar al camino (ppAlLlegarAlCamino, js/comun/pase/pase.js). Estilo: css/regalo.css.
 // DÍAS SEGUIDOS (tarea #383, ADR 221; para todos desde el 05-12-2026, tarea 624): el regalo no va por día de la semana, sino por tu día del
 // camino de 7, con un día de perdón, y debajo un contador con metas (3, 7, 14 y 30 días). Las reglas, en js/comun/pase/dias-seguidos.js; aquí solo
@@ -3379,19 +3378,17 @@ const PP_REGALOS = [{ monedas: 30 }, { ayudas: { martillo: 1 } }, { monedas: 50 
   { perlas: 5, ayudas: { martillo: 1, bomba: 1 }, infinitas: 30 }];
 // los premios de las metas de días seguidos, en el orden de PP_DIAS_SEGUIDOS.METAS (3, 7, 14 y 30 días; «Moderados», Pepins 25-11-2026)
 const PP_METAS_SEGUIDOS = [{ monedas: 50 }, { perlas: 3 }, { perlas: 5, ayudas: { martillo: 1, bomba: 1, toques3: 1 } }, { perlas: 10, infinitas: 30 }];
-const ppDiaSemana = () => (new Date().getDay() + 6) % 7;
 // cómo está cada día respecto a hoy: 'pasado', 'hoy' o 'futuro' (el regalo no se reinicia al faltar: un día pasado solo ya pasó)
 function ppRegaloEstados(hoy) { return PP_REGALOS.map((_, k) => (k < hoy ? 'pasado' : k === hoy ? 'hoy' : 'futuro')); }
-// el icono pequeño de un día: el cofre el domingo; si no, perlas, monedas o la primera ayuda
+// el icono pequeño de un día: el cofre el día 7; si no, perlas, monedas o la primera ayuda
 function ppRegaloIcono(p, px) {
   if (p.infinitas) return ppIcono('i-cofre', px + 8, '#ff9ccf');
   if (p.perlas) return ppIcono('i-perla', px, '#bfeaff');
   if (p.monedas) return ppIcono('i-moneda', px);
   return ppIcono('i-' + Object.keys(p.ayudas)[0], px, '#ffd1ec');
 }
-// la cifra de un día bajo su icono: lo que da (el domingo, varias cosas: «+»)
+// la cifra de un día bajo su icono: lo que da (el día 7, varias cosas: «+»)
 function ppRegaloCifra(p) { return p.infinitas ? tr('Todo') : p.monedas || p.perlas || `x${Object.values(p.ayudas)[0]}`; }
-const ppDiasSeguidosActivo = () => typeof NUCLEO !== 'undefined' && NUCLEO.flag('dias-seguidos', 'Pop: regalo por días seguidos (tareas 383 y 624)', true);   // abierto para todos desde el 05-12-2026; el flag lo cierra de golpe
 // el día de hoy para los días seguidos: día de España con el reloj de confianza (HORA), no el del aparato, para que cambiar la fecha no dé regalos
 const ppRegaloDia = () => new Date(typeof HORA !== 'undefined' ? HORA.ahora() : Date.now()).toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
 const ppRegaloMira = () => PP_DIAS_SEGUIDOS.mira(SAVE.diasSeguidos, ppRegaloDia());
@@ -3399,7 +3396,7 @@ const ppRegaloMira = () => PP_DIAS_SEGUIDOS.mira(SAVE.diasSeguidos, ppRegaloDia(
 // (al estrenar los días seguidos, quien ya abrió hoy el regalo de antes no abre otro)
 function ppRegaloCogido() {
   const viejo = SAVE.regaloDia === ppHoy();
-  return ppDiasSeguidosActivo() ? ppRegaloMira().abierto || (!SAVE.diasSeguidos && viejo) : viejo;
+  return ppRegaloMira().abierto || (!SAVE.diasSeguidos && viejo);
 }
 // cuántos días seguidos llevas: con el de hoy ya abierto, los que llevas; sin abrir, los que harás al abrirlo
 function ppRegaloLlevas(m) {
@@ -3419,18 +3416,18 @@ function ppRegaloContador(m) {
   return `<div class="pp-rg-cuenta"><div class="pp-rg-barra"><i style="width:${Math.round(c.progreso * 100)}%"></i></div>
     <div class="pp-rg-meta"><span>${ppRegaloMetaTexto(c, m.abierto)}</span>${ppPremioCandyHtml(PP_METAS_SEGUIDOS[c.meta], 24)}</div></div>`;
 }
-function ppRegaloTira(hoy, seguidos) {
-  const dias = seguidos ? PP_REGALOS.map((_, k) => tr('Día {n}', { n: k + 1 })) : [tr('Lun'), tr('Mar'), tr('Mié'), tr('Jue'), tr('Vie'), tr('Sáb'), tr('Dom')], est = ppRegaloEstados(hoy);
+function ppRegaloTira(hoy) {
+  const dias = PP_REGALOS.map((_, k) => tr('Día {n}', { n: k + 1 })), est = ppRegaloEstados(hoy);
   return `<div class="pp-rg-tira">${PP_REGALOS.map((p, k) => `<div class="pp-rg-dia pp-rg-${est[k]}${k === 6 ? ' pp-rg-gordo' : ''}"><span>${ppRegaloIcono(p, k === 6 ? 46 : 40)}</span><em>${ppRegaloCifra(p)}</em><b>${dias[k]}</b></div>`).join('')}</div>`;
 }
 function ppVentanaRegalo() {
-  ppTutorial(ppDiasSeguidosActivo() ? 'regaloSeguidos' : 'regalo');
-  const m = ppDiasSeguidosActivo() ? ppRegaloMira() : null, hoy = m ? m.paso : ppDiaSemana(), cogido = ppRegaloCogido();
-  const sub = cogido ? tr('Ya has abierto el de hoy. ¡Vuelve mañana!') : m ? tr('Día {n} de 7: el día 7, el más gordo', { n: hoy + 1 }) : tr('Día {n} de 7: el domingo, el más gordo', { n: hoy + 1 });
-  const seguidos = m ? `<p class="pp-rg-seguidos"><b>${ppRegaloSeguidosTexto(m).join('</b><span>')}</span></p>` : '';
+  ppTutorial('regaloSeguidos');
+  const m = ppRegaloMira(), hoy = m.paso, cogido = ppRegaloCogido();
+  const sub = cogido ? tr('Ya has abierto el de hoy. ¡Vuelve mañana!') : tr('Día {n} de 7: el día 7, el más gordo', { n: hoy + 1 });
+  const seguidos = `<p class="pp-rg-seguidos"><b>${ppRegaloSeguidosTexto(m).join('</b><span>')}</span></p>`;
   const t = ppAbre(`<h2>${tr('Regalo diario')}</h2><p class="pp-sub">${sub}</p>
     <div class="pp-rg-halo${cogido ? ' pp-rg-quieto' : ''}">${ppIcono('i-regalo', 130, '#9cf0a0')}</div>
-    <div class="pp-rg-premio">${ppPremioCandyHtml(PP_REGALOS[hoy], 40)}</div>${seguidos}${ppRegaloTira(hoy, !!m)}${m ? ppRegaloContador(m) : ''}`, true);
+    <div class="pp-rg-premio">${ppPremioCandyHtml(PP_REGALOS[hoy], 40)}</div>${seguidos}${ppRegaloTira(hoy)}${ppRegaloContador(m)}`, true);
   if (!cogido) t.appendChild(ppBoton(tr('¡ABRIR!'), 'pp-btn', () => ppRegaloAbre(hoy)));
   ppBotonVolver(t, ppCierra, { tema: 'regalo' });
 }
@@ -3466,19 +3463,15 @@ function ppRegaloMetaCobra(a) {
 }
 // abrir el de hoy: se da el premio, se guarda el día y sale lo que ha tocado (con los días seguidos, con su animación: js/comun/pase/regalo-anima.js)
 function ppRegaloAbre(hoy) {
-  const a = ppDiasSeguidosActivo() ? ppRegaloApunta() : { paso: hoy, clave: ppHoy(), frase: '', meta: -1 };
+  const a = ppRegaloApunta();
   if (!a) { ppVentanaRegalo(); return; }
   hoy = a.paso;
   const antes = { monedas: SAVE.monedas, perlas: SAVE.perlas || 0 };
   ppDaPremio(PP_REGALOS[hoy], { motivo: 'regalo', clave: 'regalo:' + a.clave }); SAVE.regaloDia = ppHoy(); ppGuarda();
   const frase = a.frase ? `<p class="pp-rg-seguidos"><b>${a.frase}</b></p>` : '';
   const logro = ppRegaloMetaCobra(a);   // la meta de hoy, si la hay, se cobra aquí y se enseña bajo el regalo
-  // con los días seguidos, la caja estalla y sale el premio, grande y sin caja (js/comun/pase/regalo-anima.js)
-  if (ppDiasSeguidosActivo()) { ppRegaloAnimaAbre(ppRegaloTomaHtml(ppPremioCandyHtml(PP_REGALOS[hoy], 64), frase + logro), antes); return; }
-  const html = `<h2>${tr('¡Toma!')}</h2><div class="pp-rg-halo">${ppIcono('i-regalo', 130, '#9cf0a0')}</div><div class="pp-rg-premio">${ppPremioCandyHtml(PP_REGALOS[hoy], 48)}</div>${frase}${logro}`;
-  play('ppVictoria'); ppVibra([20, 30, 20]);
-  const t = ppAbre(html);
-  t.appendChild(ppBoton(tr('¡GENIAL!'), 'pp-btn', ppCierra)); ppPintaLateral();
+  // la caja estalla y sale el premio, grande y sin caja (js/comun/pase/regalo-anima.js)
+  ppRegaloAnimaAbre(ppRegaloTomaHtml(ppPremioCandyHtml(PP_REGALOS[hoy], 64), frase + logro), antes);
 }
 
 ;
@@ -3486,8 +3479,7 @@ function ppRegaloAbre(hoy) {
 // de la caja»): al pulsar ¡ABRIR! la caja tiembla, estalla y desaparece; de donde estaba sale lo que ha tocado, grande, con chispas y
 // rayos de luz (y debajo el premio de la meta de días seguidos, si la hay) y, al pulsar ¡GENIAL!, sus iconos vuelan a la barra de
 // arriba (corazones, monedas y perlas), cuyas cifras cuentan hacia arriba. El vuelo es el del pase (ppPaseVuela, js/comun/pase/pase.js) y la
-// barra, la de la victoria (ppVicBarra, js/comun/victoria/victoria-panel.js). Solo en pruebas, junto con los días seguidos (ppDiasSeguidosActivo,
-// js/comun/pase/regalo.js). Con «reducir movimiento» en el móvil no tiembla ni vuela: sale el premio y se cierra. Estilo: css/regalo.css.
+// barra, la de la victoria (ppVicBarra, js/comun/victoria/victoria-panel.js). Es la de los días seguidos (js/comun/pase/regalo.js). Con «reducir movimiento» en el móvil no tiembla ni vuela: sale el premio y se cierra. Estilo: css/regalo.css.
 'use strict';
 // cuánto dura cada parte (ms; `mira`, lo que se queda abierta al llegar el último icono, para ver la cifra ya contada), cuántas copias
 // de cada moneda o perla salen volando (un chorro, como en el boceto) y las chispas del estallido (cuántas y sus colores)
@@ -3763,9 +3755,8 @@ const PP_RETOS_DATOS = (() => {
 // corazones perdidos, victorias y ayudas), los pasa a las reglas (js/comun/retos/retos-reglas.js) con los 3 retos de su mundo
 // (js/comun/retos/retos-datos.js), paga lo cumplido y, al cumplir los 3, pone el sello en el pasaporte. Lo guardado:
 // SAVE.retos = { p: { mundo: [avance de cada reto] }, sellos: { mundo: true }, nuevo: mundo del último sello aún sin enseñar o null }.
-// Solo en la alfa y en desarrollo, como las regiones, hasta que Pepins diga que se abre a todos. La vista, en js/comun/retos/retos-vista.js.
+// Abiertos para todos desde el 05-12-2026 (tarea 624). La vista, en js/comun/retos/retos-vista.js.
 'use strict';
-const ppRetosActivo = () => typeof NUCLEO !== 'undefined' && NUCLEO.flag('retos-mundo', 'Pop: retos de cada mundo y pasaporte (tareas 570 y 624)', true);   // abierto para todos desde el 05-12-2026; el flag lo cierra de golpe
 function ppRetosSave() {
   if (!SAVE.retos || typeof SAVE.retos !== 'object') SAVE.retos = { p: {}, sellos: {}, nuevo: null };
   return SAVE.retos;
@@ -3778,7 +3769,7 @@ const ppRetoTexto = r => tr(r.txt, { n: r.cifra || r.n });
 // un suceso para el mundo m: cuenta, paga lo cumplido y mira el sello. `guarda` = false cuando quien llama guarda al final (varios mundos)
 function ppRetosSuceso(m, e, guarda = true) {
   const D = ppRetosDe(m);
-  if (!ppRetosActivo() || !D) return;
+  if (!D) return;
   const S = ppRetosSave(), r = PP_RETOS_R.aplica(D.retos, ppRetosAvance(m), e);
   S.p[m] = r.avance;
   r.cumplidos.forEach(() => ppRetoPaga());
@@ -3822,7 +3813,7 @@ function ppRetosAviso(texto, img) {
 // un toque (ppTrasToque, js/comun/partida/partida.js): los tipos especiales reventados y los golpes a nata o cereza (las burbujas sin tipo
 // especial que se resquebrajan: hielo, conchas y aspas dobles no cuentan); los tipos se apuntan en el nivel
 function ppRetosToque(T, r) {
-  if (!ppRetosActivo() || !T.d || T.d.mundo === undefined) return;
+  if (!T.d || T.d.mundo === undefined) return;
   const tipo = j => (T.esp && T.esp[j]) || 0, tipos = r.pops.map(tipo).filter(Boolean), grietas = r.grietas.filter(j => !tipo(j));
   T.retosTipos = T.retosTipos || new Set();
   tipos.forEach(t => T.retosTipos.add(t));
@@ -3842,7 +3833,6 @@ function ppRetosCombo3() { if (PP_P && PP_P.T && PP_P.T.d) ppRetosSuceso(PP_P.T.
 function ppRetosAyuda() { if (PP_P && PP_P.T) PP_P.T.retosAyuda = true; }
 // un corazón perdido (js/comun/tienda/monedero.js): corta las rachas de todos los mundos
 function ppRetosPierde() {
-  if (!ppRetosActivo()) return;
   for (const m of Object.keys(ppRetosSave().p)) ppRetosSuceso(Number(m), { k: 'pierde' }, false);
   ppGuarda();
 }
@@ -3853,7 +3843,6 @@ const ppRetosPasaporte = n => PP_RETOS_R.pasaporte(ppRetosMundosRegion(n), ppRet
 // los logros del pasaporte para el perfil (js/comun/coleccion/perfil-juego.js): { 'pasaporte-r1': true } con la región entera
 function ppRetosLogros() {
   const out = {};
-  if (!ppRetosActivo()) return out;
   for (const n of Object.keys(PP_RETOS_DATOS.PREMIOS)) if (PP_REGIONES[n - 1] && PP_REGIONES[n - 1].mundos.length && ppRetosPasaporte(Number(n)).completo) out[PP_RETOS_DATOS.PREMIOS[n].logro] = true;
   return out;
 }
@@ -5056,7 +5045,7 @@ if (typeof module !== 'undefined') module.exports = PP_CARRERA_NARRA;
 // Fans of Pop · CARRERA DE GLOBOS (aplicación; tarea 125, ADR 309): guarda la carrera en SAVE.carrera, la avanza al ganar un nivel, empieza
 // la siguiente al recoger y cobra el premio con el tope del día. Aquí entran el reloj (el día), el azar y SAVE; las reglas son de
 // carrera-reglas.js y los empleados del CEO, de carrera-rivales.js. Sin servidor: los rivales son siempre empleados del CEO (la 586 trae gente).
-// Abierta para todos (web, alfa y app) tras el flag «carrera», que la cierra de golpe (ADR 315), desde el nivel NIVEL ganado.
+// Abierta para todos (web, alfa y app) desde el nivel NIVEL ganado.
 // SAVE.carrera: { estado, rivales, tope, fin: { puesto, premio } al acabar, ultimos: lo que pasó en la última vuelta, visto }.
 'use strict';
 const PP_CARRERA_JUEGO = (() => {
@@ -5064,8 +5053,7 @@ const PP_CARRERA_JUEGO = (() => {
   const NIVEL = 12;   // se abre al ganar el nivel 12 (la Feria del finde se abre en el 11)
   const pad = n => String(n).padStart(2, '0');
   const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-  const activa = () => typeof NUCLEO !== 'undefined' && NUCLEO.flag('carrera', 'Pop: carrera de globos contra empleados del CEO (tareas 125 y 642)', true);   // abierta para todos desde el 05-12-2026
-  const abierta = () => activa() && !!PP_P && PP_P.nivel >= NIVEL;
+  const abierta = () => !!PP_P && PP_P.nivel >= NIVEL;
 
   // una carrera nueva con 9 empleados del CEO al azar
   function empieza(numero) {
@@ -5135,7 +5123,7 @@ const PP_CARRERA_JUEGO = (() => {
     return `<div class="pp-gana-carrera">${txt}</div>`;
   }
   const cobradasHoy = () => { const C = alDia(); return C.tope.dia === hoy() ? C.tope.cobradas : 0; };
-  return Object.freeze({ NIVEL, activa, abierta, alDia, fin, gana, recoge, vio, empleado, cobradasHoy, linea });
+  return Object.freeze({ NIVEL, abierta, alDia, fin, gana, recoge, vio, empleado, cobradasHoy, linea });
 })();
 
 ;
@@ -5281,7 +5269,7 @@ const PP_SALTOS = Object.freeze({
 
 ;
 // Fans of Pop · COMPAÑEROS QUE SE ACTIVAN AL TOCARLOS (dominio, tarea 494 del tablero; Pepins, opción A del boceto de compañeros):
-// con el flag `nueva-dificultad` los amigos ya no actúan solos, se tocan. Cada uno tiene un estado: 'carga' (su barra se llena),
+// con la nueva dificultad los amigos ya no actúan solos, se tocan. Cada uno tiene un estado: 'carga' (su barra se llena),
 // 'listo' (brilla en dorado y espera tu toque), 'armado' (el Cofre, tras tocarlo, espera tu siguiente toque grande) o 'usado' (ya no
 // le queda nada en este nivel). Funciones puras: sin SAVE, reloj, azar ni dibujo; js/comun/partida/pulsar.js guarda lo que devuelven.
 'use strict';
@@ -5358,13 +5346,13 @@ const PP_PULSAR = Object.freeze({
 });
 
 ;
-// Fans of Pop · COMPAÑEROS QUE SE ACTIVAN AL TOCARLOS (aplicación, tarea 494 del tablero; flag `nueva-dificultad`, js/comun/partida/dificultad.js): guarda el estado de
+// Fans of Pop · COMPAÑEROS QUE SE ACTIVAN AL TOCARLOS (aplicación, tarea 494 del tablero; la nueva dificultad, js/comun/partida/dificultad.js): guarda el estado de
 // cada amigo en el nivel (PP_P.pulsar), lo carga con los pops y los combos, y hace lo suyo al tocar su hueco de «Tu equipo». Las reglas
 // son de js/comun/partida/pulsar-reglas.js; lo llaman partida.js (ppTrasToque, ppCombosEquipo, ppPremioGordo, ppMiraSinToques), marcador.js (el hueco)
-// y equipo-explica.js (el toque del hueco). Con el flag cerrado, o en pesadilla y duelos, nada de esto actúa y todo queda como siempre.
+// y equipo-explica.js (el toque del hueco). En pesadilla y duelos nada de esto actúa y todo queda como siempre.
 'use strict';
 // ¿actúan así en el nivel `d`? Niveles normales y difíciles de pop-it; no en pesadilla, duelos ni la práctica de combos
-const ppPulsarActivo = d => ppNuevaDificultad() && !!d && !d.nim && !d.lo && !d.practica;
+const ppPulsarActivo = d => !!d && !d.nim && !d.lo && !d.practica;
 // el estado de un amigo ahora (si no se ha movido, el de partida de su clase); null si no se activa al tocarlo
 const ppPulsarDe = id => (PP_P && PP_P.pulsar && PP_P.pulsar[id]) || PP_PULSAR.nuevo(ppFxDe(id));
 function ppPulsarPon(id, e) { PP_P.pulsar = PP_P.pulsar || {}; PP_P.pulsar[id] = e; }

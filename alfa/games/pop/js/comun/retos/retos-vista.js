@@ -10,7 +10,7 @@ const ppRetosCumplidos = m => { const D = ppRetosDe(m), p = ppRetosAvance(m); re
 /* ---------- en el camino (js/comun/camino/mapa.js) ---------- */
 // el aviso bajo el nombre del mundo, centrado en (270, y); se toca para abrir la ventana de retos
 function ppRetosChipMapa(c, m, y) {
-  if (!ppRetosActivo() || !ppRetosDe(m)) return;
+  if (!ppRetosDe(m)) return;
   const n = ppRetosCumplidos(m), sello = !!ppRetosSave().sellos[m], w = 190, h = 44, x0 = 270 - w / 2;
   c.save();
   c.fillStyle = sello ? '#e9fbf3' : '#fff'; c.strokeStyle = sello ? '#22b487' : '#ffc22e'; c.lineWidth = 4;
@@ -25,7 +25,6 @@ function ppRetosChipMapa(c, m, y) {
 }
 // al llegar al camino (js/comun/pase/pase.js): un sello recién ganado se estampa en el pasaporte; si no, Lola presenta los retos la primera vez
 function ppRetosAlLlegar() {
-  if (!ppRetosActivo()) return false;
   const S = ppRetosSave();
   if (S.nuevo !== null && S.nuevo !== undefined && ppRetosDe(S.nuevo)) { const m = S.nuevo; S.nuevo = null; ppGuarda(); ppVentanaPasaporte(ppNumeroDeRegion(m), m); return true; }
   if (ppRetosDe(PP_MAPA.m === null ? ppMundoActual() : PP_MAPA.m)) ppTutorial('retosMapa');

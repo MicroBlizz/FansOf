@@ -1,7 +1,7 @@
 // Fans of Pop · EL MARCO DEL PANEL DE VICTORIA DE CADA MUNDO (tarea #168, Pepins, 19-11-2026: «este marquito blanco lo quiero
 // personalizado por mundo, así es muy soso»). De momento va por código, como el boceto que vio (sin la costura de puntos, que le
 // parecía muy fea): el borde, las casillas y las cajitas del color del mundo, un remate en el borde (hojitas, glaseado, olas…)
-// y tres de las cositas que flotan en ese mundo en las esquinas. Con el flag 'marcos-victoria', encima va el marco que pintó Yoshi para
+// y tres de las cositas que flotan en ese mundo en las esquinas. Encima va el marco que pintó Yoshi para
 // ese mundo (img-liso/vm-<mundo>.png, Pepins los dio por buenos el 22-11-2026), montado en un lienzo con los lados en vaivén (tarea 475,
 // js/comun/victoria/victoria-marco-montaje.js): si la imagen no carga, se queda el de código. El dibujo, en css/victoria-marco.css; el panel, en js/comun/victoria/pantalla-victoria.js.
 'use strict';
@@ -29,8 +29,6 @@ function ppVicMarcoDe(T) {
   const M = T && T.d && PP_MUNDOS[T.d.mundo];
   return (M && PP_VIC_MARCOS[M.fondo]) || null;
 }
-// flag 'marcos-victoria' (tarea #168): el marco pintado por Yoshi. Se pregunta en el momento, para que abrirlo llegue sin recargar
-const ppVicMarcosPintados = () => NUCLEO.flag('marcos-victoria', 'Pop: marcos de victoria pintados por mundo (tarea #168)', false);
 // la imagen del marco pintado del nivel `T` (null si no es de un mundo): el del Jardín es img-liso/vm-jardin.png
 function ppVicMarcoImg(T) {
   const M = T && T.d && PP_MUNDOS[T.d.mundo];
@@ -99,7 +97,7 @@ function ppVicMarcoSigue(panel, lienzo, im) {
 }
 // el marco pintado sobre el panel, cuando la imagen ya ha cargado (si falla, se queda el de código, que ya está puesto)
 function ppVicMarcoPinta(panel, T) {
-  const src = ppVicMarcosPintados() ? ppVicMarcoImg(T) : null;
+  const src = ppVicMarcoImg(T);
   if (!src) return;
   const im = new Image();
   im.onload = () => {

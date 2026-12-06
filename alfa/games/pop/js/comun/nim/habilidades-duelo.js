@@ -80,7 +80,7 @@ const PP_HAB_D2 = (() => {
   /* ---------- los compañeros de la región 2: Escudo, Turbo, Prohibido el paso, Regalito y Cañonazo (niveles con duelo; N = T.nim) ---------- */
   // su estado en el duelo: usadas de cada una, la que se está eligiendo, el Turbo armado, la fila cerrada al rival y el Escudo ya gastado
   const estado = N => (N.habD = N.habD || { usadas: {}, modo: null, turbo: false, cerrado: null, escudoGastado: false });
-  // las que cambian las filas solo valen por filas (con el flag 'duelos-cruz', en el difícil de cada mundo; no en los jefes de tramo o cruz)
+  // las que cambian las filas solo valen por filas (con la escalera de duelos, en el difícil de cada mundo; no en los jefes de tramo o cruz)
   const porFilas = N => !N.regla || N.regla === 'filas';
   const MESA = Object.freeze({ dCierra: true, dRegalo: true, dCanon: true });
   // ¿le queda una vez a esta? (con la forma del duelo y su turno)
@@ -172,7 +172,7 @@ const PP_HAB_D2 = (() => {
   function corta(T, N, i, id) {
     const r = PP_DUELO_MESA.parte(T.mask, T.up, N.grupo || PP_DUELO_MESA.base(T.n, T.mask), i);
     if (!r.ok) { ppFlota(r.error === 'sin_resto' ? tr('Ahí no se puede cortar: tiene que quedar algo a cada lado') : tr('Toca una burbuja que esté arriba'), 270, 240, '#ff6ec7'); return; }
-    if (!N.grupo) { N.motorBase = N.motor; N.motor = null; }   // el motor del flag 'duelos-cruz' no conoce las filas partidas: se juega con la cuenta del Nim por grupos
+    if (!N.grupo) { N.motorBase = N.motor; N.motor = null; }   // el motor de la escalera de duelos no conoce las filas partidas: se juega con la cuenta del Nim por grupos
     N.grupo = r.grupo; gasta(N, 'dCanon'); luce(id, i, tr('¡Fila partida en dos!'));
   }
   function cierra(T, N, i, id) {

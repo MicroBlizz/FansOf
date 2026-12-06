@@ -31,7 +31,7 @@
 .pp-vic-remate-estrellas::after { inset: 0; border-radius: 26px; opacity: 0.55;
   background: radial-gradient(circle, #fff 1.5px, transparent 2.5px) 0 0 / 34px 30px, radial-gradient(circle, #ffe36e 1.5px, transparent 2.5px) 17px 15px / 34px 30px; }
 
-/* el marco que pintó Yoshi para el mundo (flag 'marcos-victoria'): un lienzo que js/comun/victoria/victoria-marco.js pinta con img-liso/vm-<mundo>.png,
+/* el marco que pintó Yoshi para el mundo: un lienzo que js/comun/victoria/victoria-marco.js pinta con img-liso/vm-<mundo>.png,
    las esquinas con sus muñequitos tal cual (a 112 px) y los lados «en vaivén» (se avanza por el trozo y se vuelve en espejo), que
    ni se estiran ni dejan unión a la vista en ningún tamaño de panel (tarea 475, Pepins 30-11-2026; las cuentas, en
    js/comun/victoria/victoria-marco-montaje.js). El centro no se pinta. Sale 20 px por fuera del panel (PP_VIC_MARCO_FUERA), por debajo de lo que

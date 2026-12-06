@@ -1110,7 +1110,7 @@ IDIOMA.add({
   "{n} sigue aquí. Si te vas al camino, se va.": "{n} is still here. If you go back to the path, it leaves.",
   "REINTENTAR": "TRY AGAIN", "CONSEGUIR CORAZONES": "GET HEARTS", "Dejarlo ir": "Let it go", "Volver": "Back",
   "Si sales, pierdes un corazón y al compañero.": "If you leave, you lose a heart and the buddy.",
-  // los compañeros que se activan al tocarlos (flag `nueva-dificultad`, js/comun/partida/pulsar.js y js/comun/partida/pulsar-reglas.js; tarea 494)
+  // los compañeros que se activan al tocarlos (nueva dificultad, js/comun/partida/pulsar.js y js/comun/partida/pulsar-reglas.js; tarea 494)
   "¡TÓCAME!": "TAP ME!", "¡ARMADO!": "ARMED!", "¡Premio armado!": "Prize armed!",
   "Armado: tu siguiente toque de {n} pops o más da +1 corazón.": "Armed: your next tap of {n} pops or more gives +1 heart.",
   "¡Listo! Tócalo para que actúe.": "Ready! Tap it to make it act.",

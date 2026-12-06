@@ -633,15 +633,11 @@ const PP_COMP = (() => {
 })();
 
 ;
-// Fans of Pop · LA NUEVA DIFICULTAD (tarea 494 del tablero, ADR 269; flag `nueva-dificultad`): lo que cambia con el flag abierto y el único lugar que
-// lo lee. Con el flag cerrado Pop es el de siempre (PP_SLIMES, PP_COMP y el generador de niveles, tal cual); con él abierto, los toques de los niveles
+// Fans of Pop · LA NUEVA DIFICULTAD (tarea 494 del tablero, ADR 269): los toques de los niveles
 // cuentan el equipo y la racha (js/comun/coleccion/lista-equipo.js), los compañeros son más flojos (las cifras y textos de aquí, que pisan a los de siempre),
 // el Cofre ya no da toques y los compañeros se activan al tocarlos (js/comun/partida/pulsar.js).
-// PP_DIFICIL es dominio: datos y funciones puras, sin flag ni reloj. `ppNuevaDificultad` es lo único que pregunta al flag; lo usan ppSlimeDe y ppHabDe
-// (js/comun/coleccion/coleccion-juego.js), ppNivel y ppConstruye (js/comun/mundos/niveles.js: la caché de niveles separa los dos modos), ppPremioGordo (js/comun/partida/partida.js) y js/comun/partida/pulsar.js.
+// PP_DIFICIL es dominio: datos y funciones puras, sin reloj. Lo usan ppSlimeDe, ppHabDe y ppFxDe (js/comun/coleccion/coleccion-juego.js) y ppNivel (js/comun/mundos/niveles.js).
 'use strict';
-const ppNuevaDificultad = () => NUCLEO.flag('nueva-dificultad', 'Pop: nueva dificultad (tarea 494): los toques cuentan el equipo y la racha, compañeros más flojos que se activan al tocarlos', false);
-
 const PP_DIFICIL = Object.freeze((() => {
   const f = Object.freeze;
   // lo que pisa a un compañero (su id de PP_SLIMES o PP_COMP.NUEVOS): su `fx` entero y, si cambia lo que dice, su `texto`.
@@ -1427,15 +1423,12 @@ function ppCole() {
 }
 function ppColeGuarda(e) { SAVE.cole = e; ppGuarda(); }
 // el dibujo y los datos de un compañero (los 13 de siempre en PP_SLIMES; los nuevos en PP_COMP.NUEVOS) o de un jefe disfrazado (PP_JEFES), con las
-// cifras y el texto de la nueva dificultad si su flag está abierto (js/comun/partida/dificultad.js)
-const ppSlimeDe = id => {
-  const d = PP_SLIMES[id] || PP_COMP.NUEVOS[id] || PP_JEFES.de(id);
-  return ppNuevaDificultad() ? PP_DIFICIL.datosDe(id, d) : d;
-};
+// cifras y el texto de la nueva dificultad (js/comun/partida/dificultad.js)
+const ppSlimeDe = id => PP_DIFICIL.datosDe(id, PP_SLIMES[id] || PP_COMP.NUEVOS[id] || PP_JEFES.de(id));
 // la habilidad de un compañero (PP_COMP.HAB) con su texto de ahora
 const ppHabDe = id => {
   const clave = PP_COMP.INFO[id].hab, h = PP_COMP.HAB[clave];
-  return ppNuevaDificultad() ? PP_DIFICIL.habilidad(clave, h) : h;
+  return PP_DIFICIL.habilidad(clave, h);
 };
 // el modo en el que se juega un nivel: Pesadilla (d.lo), Duelos (d.nim: difíciles y jefes con duelo) o Niveles
 const ppModoDeNivel = d => (d && d.lo ? 'P' : d && d.nim ? 'D' : 'N');
@@ -1450,7 +1443,7 @@ function ppEquipoMapa(dif) {
 }
 // lo que hace un compañero ahora (con sus estrellas)
 function ppFxDe(id) {
-  const r = PP_COLE.fxDe(ppCole(), id, ppNuevaDificultad() ? PP_DIFICIL.fxDe(id) : undefined);
+  const r = PP_COLE.fxDe(ppCole(), id, PP_DIFICIL.fxDe(id));
   return r.ok ? r.fx : {};
 }
 // conseguir un compañero (`rescate`: solo la primera vez). Devuelve el resultado de la regla; un repetido que sobra da sus monedas
@@ -1581,7 +1574,7 @@ const PP_HAB = Object.freeze((() => {
   // ¿le queda alguna? (`usadas`: las que ya ha gastado)
   const queda = (n, usadas) => (Number(usadas) || 0) < (Number(n) || 0);
   // Premio doble: lo que da un toque de `pops` (`umbral`: { toque, vida }, PP_CFG.cofrePops) con `antes` pops de menos para el corazón:
-  // 'vida' (si aún puede darlo), 'toque' o null. Con `sinToques` (flag `nueva-dificultad`: Pepins, 01-12-2026, tarea 494, ADR 269) ya no da toques:
+  // 'vida' (si aún puede darlo), 'toque' o null. Con `sinToques` (nueva dificultad: Pepins, 01-12-2026, tarea 494, ADR 269) ya no da toques:
   // solo 'vida' o null, y `toque` queda de suelo del adelanto de estrellas
   function premio(pops, umbral, antes, sinToques = false) {
     const vida = pops >= Math.max(umbral.toque, umbral.vida - (Number(antes) || 0));

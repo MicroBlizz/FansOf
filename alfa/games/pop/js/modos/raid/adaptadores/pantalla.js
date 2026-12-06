@@ -146,7 +146,7 @@ const PP_RAID_PANTALLA = (() => {
   // en medio del tablero
   const ceoGrande = () => PP_RAID_PELEA_VISTA.enPelea(R) || R.humor === 'pelea' || R.humor === 'vencido';
   function sitioCeo() {
-    const v = vista(), pelea = PP_RAID_PELEA_VISTA.sitio(R, v);   // con el flag 'raid-jefe', a pantalla completa (tarea 488)
+    const v = vista(), pelea = PP_RAID_PELEA_VISTA.sitio(R, v);   // a pantalla completa (tarea 488)
     return pelea || { x: 270, y: v.y + 190, tam: 230 };
   }
   // el CEO de la cabecera: tocarlo le hace quejarse (sin jefe fuera no es un golpe)
@@ -205,7 +205,7 @@ const PP_RAID_PANTALLA = (() => {
     const programa = (fn, ms) => { const h = setTimeout(fn, ms); return () => clearTimeout(h); };
     const r = {
       id, zona, hud, dibujo, trozosZona: CAM.trozosDeZona(zona), antes: PP_PANT.actual,
-      sinc: PP_RAID_SINCRONIA.crea({ red, raid: id, cfg: PP_CFG.raid, reloj: Date.now, programa, pelea: PP_RAID_PELEA_VISTA.activa, visible: () => R === r && PP_PANT.actual === 'raid' && !document.hidden }),
+      sinc: PP_RAID_SINCRONIA.crea({ red, raid: id, cfg: PP_CFG.raid, reloj: Date.now, programa, pelea: () => true, visible: () => R === r && PP_PANT.actual === 'raid' && !document.hidden }),
       lejos: PP_RAID_LEJOS.crea({ lienzo: creaLienzo(CAM.LADO, CAM.LADO), dibujo: dibujo.pixeles, colores, zona }),
       // los botones del primer mundo de Pop (bm-boton; si no están, la burbuja de siempre), cada uno con una de sus caritas variadas
       cerca: PP_RAID_CERCA.crea({
@@ -225,7 +225,6 @@ const PP_RAID_PANTALLA = (() => {
   // por qué no se puede abrir ahora (texto), o '' si se puede
   function pega() {
     if (R || abriendo || cerrando) return 'La raid ya está abierta';
-    if (!PP_RAID_CAMINO.activa() && !ppEsPruebas()) return 'La raid aún no está abierta';   // el flag 'raid' (camino.js) o, para el panel DEV, alfa y localhost
     if (PP_PANT.actual !== 'titulo' && PP_PANT.actual !== 'mapa') return 'Abre la raid desde la portada o desde el camino';
     return '';
   }

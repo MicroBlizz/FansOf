@@ -19,6 +19,12 @@
 .cb-oscuro { position: absolute; inset: 0; background: rgba(4, 10, 24, .55); opacity: 0; transition: opacity .45s; }
 .cb-abierto .cb-oscuro { opacity: 1; pointer-events: auto; }
 .cb-abierto.cb-guiando .cb-oscuro { opacity: .35; pointer-events: none; }
+/* En la esquina: pequeño abajo a la derecha, sin oscurecer la web, y habla con un bocadillo (como Semaforín) */
+.cb-abierto.cb-esquina .cb-oscuro { opacity: 0; pointer-events: none; }
+.cb-bocadillo { position: absolute; max-width: min(230px, 60vw); margin: 0; padding: 8px 12px; box-sizing: border-box; border: 2px solid var(--cb-h); border-radius: 14px 14px 4px 14px;
+  background: rgba(6, 22, 40, .92); color: #fff; font: 600 14px/1.3 "Baloo 2", system-ui, sans-serif; box-shadow: 0 0 12px rgba(var(--cb-hs), .5);
+  opacity: 0; transform: scale(.6); transform-origin: 100% 100%; transition: opacity .25s, transform .25s; pointer-events: none; }
+.cb-bocadillo.cb-on { opacity: 1; transform: none; }
 /* el grupo que vuela: dron arriba, haz y CrazyBunny debajo. Mide 200 x 300 y se mueve con --x, --y y --s */
 .cb-vuelo { position: absolute; left: 0; top: 0; width: 200px; height: 300px; transform-origin: 0 0; transform: translate(var(--x, 0), var(--y, 0)) scale(var(--s, 1));
   transition: transform 1s cubic-bezier(.5, 0, .3, 1); visibility: hidden; }
@@ -37,15 +43,14 @@
 .cb-base::after { content: ""; position: absolute; inset: 4px 30px; border-radius: 50%; border: 2px solid rgba(var(--cb-hs), .8); animation: cb-anillo 1.6s ease-out infinite; }
 @keyframes cb-anillo { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.3); opacity: 0; } }
 .cb-proyecta .cb-base { opacity: 1; }
-/* CrazyBunny: un cuadro de 220 px con el cuerpo y las piezas de la cara; sale de abajo arriba */
+/* CrazyBunny: un cuadro de 220 px con el dibujo en píxeles y las piezas de la cara; sale de abajo arriba */
 .cb-holo { position: absolute; left: -10px; bottom: -26px; width: 220px; height: 220px; clip-path: inset(100% 0 0 0); transition: clip-path .9s ease-out .35s; }
 .cb-proyecta .cb-holo { clip-path: inset(0 0 0 0); }
 .cb-conejo { position: absolute; inset: 0; pointer-events: auto; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none;
   animation: cb-flota 2.2s ease-in-out infinite, cb-parpadeo 5s steps(1) infinite; opacity: .93;
   filter: drop-shadow(0 0 3px var(--cb-h)) drop-shadow(0 0 12px rgba(var(--cb-hs), .55)) drop-shadow(2px 0 0 rgba(255, 60, 120, .35)) drop-shadow(-2px 0 0 rgba(60, 200, 255, .35));
   -webkit-mask-image: repeating-linear-gradient(#000 0 2px, rgba(0, 0, 0, .55) 2px 3px); mask-image: repeating-linear-gradient(#000 0 2px, rgba(0, 0, 0, .55) 2px 3px); }
-.cb-conejo img { position: absolute; display: block; pointer-events: none; }
-.cb-cuerpo { inset: 0; width: 100%; height: 100%; }
+.cb-cuerpo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .cb-pieza { display: none !important; }
 .cb-conejo[data-ojos=loco] [data-ojos=loco], .cb-conejo[data-ojos=cerrados] [data-ojos=cerrados], .cb-conejo[data-ojos=cachorrito] [data-ojos=cachorrito],
 .cb-conejo[data-ojos=triste] [data-ojos=triste], .cb-conejo[data-ojos=bostezo] [data-ojos=bostezo],

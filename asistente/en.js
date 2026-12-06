@@ -42,7 +42,7 @@ IDIOMA.add({
   "Ahora mismo hay {n} juegos en la biblioteca.": "Right now there are {n} games in the library.",
   "Lo que votáis decide en qué juegos nos centramos.": "What you vote for decides which games we focus on.",
   "Fans Of lo hacen Arkioner y Pepins.": "Fans Of is made by Arkioner and Pepins.",
-  "Este holograma mío sale de Fans of Pets, la mascota virtual de la serie.": "This hologram of mine comes from Fans of Pets, the series' virtual pet.",
+  "Mi holograma es el rey conejo de Fans of Pop pasado a píxeles, dibujado con código.": "My hologram is the bunny king from Fans of Pop turned into pixels, drawn with code.",
   "¡Eh, que soy un holograma, no un botón!": "Hey, I'm a hologram, not a button!",
   "¡Cosquillas no!": "No tickling!",
   "¿Me tocas o me pruebas?": "Are you poking me or testing me?",
@@ -145,4 +145,7 @@ IDIOMA.add({
   "Aquí te cuento quién es quién y por qué Microblizz nos quiere cerrar.": "Here I tell you who's who and why Microblizz wants to shut us down.",
   "Cambiar el idioma": "Change the language",
   "Aquí cambias el idioma. Auto usa el de tu dispositivo.": "Change the language here. Auto uses your device's language.",
+  "A LA ESQUINA": "TO THE CORNER",
+  "Me quedo en esta esquina. Si me necesitas, tócame.": "I'll stay in this corner. Tap me if you need me.",
+  "Sigo aquí, en mi esquina. Tócame si me necesitas.": "Still here in my corner. Tap me if you need me.",
 });

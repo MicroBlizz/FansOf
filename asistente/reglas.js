@@ -30,7 +30,7 @@ const ASISTENTE_REGLAS = (() => {
     return {
       secretos: lista(o.secretos, TOTAL), dias: lista(o.dias, 10), guias: lista(o.guias, GUIAS),
       hoy: typeof o.hoy === 'string' ? o.hoy : '', vecesHoy: Number.isInteger(o.vecesHoy) && o.vecesHoy > 0 ? o.vecesHoy : 0,
-      voz: o.voz !== false,
+      voz: o.voz !== false, esquina: o.esquina === true,
     };
   }
 

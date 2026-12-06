@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0e1320">
+<title>Fans of Armada · Táctica espacial por turnos</title>
+<meta name="description" content="Combate táctico de naves por turnos simultáneos: planifica el rumbo, confirma y cada torre dispara sola según su arco.">
+<link rel="icon" type="image/png" href="../../core/img/icon-192.png">
+<script type="application/json" id="fansof-huellas">{"#paquetes":{"paquetes/juego.js":["js/ar.js","js/textos.js","js/dominio/geometria.js","js/dominio/defensas.js","js/dominio/maniobra.js","js/dominio/rumbo.js","js/dominio/nave.js","js/dominio/choques.js","js/dominio/turno.js","js/dominio/ia.js","js/dominio/combate.js","js/aplicacion/casos.js","js/adaptadores/puntero.js","js/adaptadores/pintar.js","js/adaptadores/pantalla.js","js/adaptadores/animacion.js","js/principal.js"]},"css/armada.css":"33f8cfec","idioma/en-armada.js":"7b44f9c0","idioma/en-novedades.js":"63a0945d","js/adaptadores/animacion.js":"395de388","js/adaptadores/pantalla.js":"e83c87a4","js/adaptadores/pintar.js":"683f491a","js/adaptadores/puntero.js":"57f8049c","js/ajustes.js":"5bcacc06","js/aplicacion/casos.js":"3f8b0728","js/ar.js":"9177f9a7","js/dominio/choques.js":"af83766c","js/dominio/combate.js":"c81262cc","js/dominio/defensas.js":"a9c064fb","js/dominio/geometria.js":"898b05c0","js/dominio/ia.js":"3ba8a4f6","js/dominio/maniobra.js":"846ca80c","js/dominio/nave.js":"f5eb787d","js/dominio/rumbo.js":"792eb739","js/dominio/turno.js":"ffe0ac1f","js/novedades.js":"c0101aeb","js/principal.js":"a107dd57","js/textos.js":"4e7355b0","paquetes/juego.js":"49b4b551"}</script>
+<script src="../../core/js/nucleo.js?v=0.0.2"></script>
+<script>NUCLEO.fuentes('../../core/fuentes/baloo-2.css', '../../core/fuentes/luckiest-guy.css')</script>
+<!-- ?v= es la versión del prototipo: súbela al cambiarlo -->
+<script>NUCLEO.estilos('../../core/css/base.css', 'css/armada.css')</script>
+<link rel="canonical" href="https://fansof.games/games/armada/">
+<meta property="og:site_name" content="Fans Of">
+<meta property="og:locale" content="es_ES">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://fansof.games/games/armada/">
+<meta property="og:title" content="Fans of Armada · Táctica espacial por turnos">
+<meta property="og:description" content="Combate táctico de naves por turnos simultáneos: planifica el rumbo, confirma y cada torre dispara sola según su arco.">
+<meta property="og:image" content="https://fansof.games/core/img/og/armada.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Fans of Armada · Táctica espacial por turnos">
+<meta name="twitter:description" content="Combate táctico de naves por turnos simultáneos: planifica el rumbo, confirma y cada torre dispara sola según su arco.">
+<meta name="twitter:image" content="https://fansof.games/core/img/og/armada.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Fans of Armada","description":"Combate táctico de naves por turnos simultáneos: planifica el rumbo, confirma y cada torre dispara sola según su arco.","url":"https://fansof.games/games/armada/","image":"https://fansof.games/core/img/og/armada.jpg","genre":["Táctico","Espacial"],"inLanguage":"es","gamePlatform":"Web browser","applicationCategory":"Game","isAccessibleForFree":true,"publisher":{"@type":"Organization","name":"Fans Of Games","alternateName":["MicroBlizz","FansOfGames","FansOf"],"url":"https://fansof.games/","sameAs":["https://x.com/Fans_Of_","https://discord.gg/PztHQhm9c"]}}</script>
+<meta name="robots" content="noindex">
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv" width="1600" height="900" aria-label="Fans of Armada"></canvas>
+  <div id="ar-ui"></div>
+</div>
+<div id="carga">…</div>
+<script>
+NUCLEO.juego({
+  esperaListo: true,   // la splash de core espera también a NUCLEO.listo(), que js/principal.js llama al tener su pantalla
+  ligero: true,        // solo la cuenta, el idioma y el sonido de core: el juguete lleva su propia partida y sus pantallas
+  antes: ['js/ajustes.js'],
+  idioma: { en: ['idioma/en-armada.js'] },
+  despues: [
+    // el juego, por capas (docs/calidad/ARQUITECTURA.md): el objeto AR, los textos, el dominio, los casos de uso, los adaptadores y la composición
+    'js/ar.js', 'js/textos.js',
+    'js/dominio/geometria.js', 'js/dominio/defensas.js', 'js/dominio/maniobra.js', 'js/dominio/rumbo.js', 'js/dominio/nave.js', 'js/dominio/choques.js', 'js/dominio/turno.js', 'js/dominio/ia.js', 'js/dominio/combate.js',
+    'js/aplicacion/casos.js',
+    'js/adaptadores/puntero.js', 'js/adaptadores/pintar.js', 'js/adaptadores/pantalla.js', 'js/adaptadores/animacion.js',
+    'js/principal.js'],
+});
+</script>
+</body>
+</html>

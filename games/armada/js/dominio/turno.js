@@ -1,0 +1,69 @@
+// Fans of Armada · dominio · TURNO: la ejecución de un turno. Con las órdenes ya puestas, avanza el tiempo en pasos fijos: todas las naves
+// se mueven, después se decide quién dispara con las posiciones de ese instante y por último se aplican los impactos (así el orden de
+// las naves no da ventaja). Sin azar ni reloj: el mismo plan da siempre el mismo turno. Devuelve los cuadros y los sucesos para animarlo.
+'use strict';
+AR.turno = {
+  // el blanco prioritario de una nave, si sigue vivo y es enemigo; si no, null
+  prioritario(nave, naves) {
+    return naves.find(n => n.viva && n.bando !== nave.bando && n.id === nave.blanco) || null;
+  },
+  // el blanco de una nave: su blanco prioritario si sigue vivo y es enemigo; si no, el enemigo vivo más cercano
+  blanco(nave, naves) {
+    const prioritario = AR.turno.prioritario(nave, naves);
+    if (prioritario) return prioritario;
+    const enemigos = naves.filter(n => n.viva && n.bando !== nave.bando);
+    enemigos.sort((a, b) => AR.geo.dist(nave, a) - AR.geo.dist(nave, b));
+    return enemigos[0] || null;
+  },
+  // los disparos que salen de una nave en este instante (sus torres empiezan a recargar), sin aplicar todavía
+  disparosDe(nave, naves, t) {
+    const blanco = AR.turno.blanco(nave, naves);
+    if (!blanco) return [];
+    return nave.torresATiro(blanco).map(i => {
+      const arma = nave.dispara(i).valor;
+      return { t, de: nave.id, a: blanco.id, torre: i, tipo: arma.tipo, dano: arma.dano, desde: { x: nave.x, y: nave.y } };
+    });
+  },
+  // aplica los disparos y devuelve los sucesos: cada impacto con su sector y lo que quitó, y las naves que caen
+  impactos(naves, disparos) {
+    const sucesos = [];
+    for (const d of disparos) {
+      const blanco = naves.find(n => n.id === d.a);
+      const antes = blanco.viva;
+      const r = blanco.recibe(d.dano, d.tipo, d.desde);
+      sucesos.push({ suceso: 'impacto', t: d.t, de: d.de, a: d.a, torre: d.torre, tipo: d.tipo, sector: r.valor.sector, quitado: r.valor.quitado });
+      if (antes && !blanco.viva) sucesos.push({ suceso: 'destruida', t: d.t, nave: blanco.id });
+    }
+    return sucesos;
+  },
+  // un paso del turno: seguir al blanco, mover, chocar, disparar y aplicar. Devuelve los sucesos de ese instante
+  paso(naves, reglas, t) {
+    const turno = reglas.turno;
+    const vivas = naves.filter(n => n.viva);
+    for (const n of vivas) n.sigue(AR.turno.prioritario(n, naves));   // todas miran a la misma foto, sin ventaja por el orden
+    for (const n of vivas) {
+      n.mueve(turno.paso, reglas.movimiento);
+      n.enfria(turno.paso);
+    }
+    const choques = AR.choques.resuelve(vivas, reglas.choques, t);
+    const disparan = vivas.filter(n => n.viva);   // una nave que cae en un choque ya no dispara
+    return [...choques, ...AR.turno.impactos(naves, disparan.flatMap(n => AR.turno.disparosDe(n, naves, t)))];
+  },
+  // ejecuta el turno entero sobre las naves (las cambia) y devuelve { cuadros, sucesos }; al acabar, los escudos se regeneran y las
+  // órdenes que siguen a un blanco se quedan mirando a donde acabó.
+  // reglas = { turno, movimiento, choques } de las cifras
+  ejecuta(naves, reglas) {
+    const turno = reglas.turno;
+    const cuadros = [];
+    const sucesos = [];
+    for (let i = 0; i < AR.rumbo.pasos(turno); i++) {
+      sucesos.push(...AR.turno.paso(naves, reglas, i * turno.paso));
+      cuadros.push(naves.map(n => n.foto()));
+    }
+    for (const n of naves.filter(x => x.viva)) {
+      n.regenera(turno.regenEscudo);
+      n.sigue(AR.turno.prioritario(n, naves));   // la orden que sigue a un blanco queda mirando adonde acabó
+    }
+    return { cuadros, sucesos };
+  },
+};

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 36 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 37 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
 // Fans of Pop · Inglés: los textos de esta demo (los comunes de la serie están en core/idioma).
 'use strict';
 IDIOMA.add({
@@ -473,6 +473,7 @@ IDIOMA.add({
   "Vuelves al nivel 1, sin camino ni equipo. Guardas monedas, perlas y ayudas.": "You go back to level 1, with no path or team. You keep coins, pearls and boosters.",
   // el letrero cuando el rival abre un nivel con duelo (tarea #180, js/comun/nim/nimnivel.js)
   "¡Empieza {n}!": "{n} goes first!",
+  "¡Empieza el CEO!": "The CEO goes first!",
   // el aviso de Lola de un modo recién abierto y su marca en el mapa (tarea #350, js/comun/camino/modo-nuevo.js)
   "¡Difícil abierto!": "Hard mode unlocked!",
   "¡Pesadilla abierta!": "Nightmare unlocked!",
@@ -822,6 +823,80 @@ IDIOMA.add({
 });
 
 ;
+// Fans of Pop · Inglés: las pistas de las páginas tapadas de la agenda de Lola (js/comun/agenda/agenda-pistas.js, tarea 652).
+'use strict';
+IDIOMA.add({
+  "Pista:": "Tip:",
+  "Juega el nivel 1 del Jardín.": "Play level 1 of the Garden.",
+  "Juega el nivel 2 del Jardín.": "Play level 2 of the Garden.",
+  "Juega el nivel 3 del Jardín.": "Play level 3 of the Garden.",
+  "Haz pop en muchas de un toque, varias veces seguidas.": "Pop lots in one tap, several times in a row.",
+  "Llega al nivel 4 y mira abajo.": "Reach level 4 and look down.",
+  "Gana un nivel nuevo y juega otro.": "Win a new level and play another.",
+  "Gana un nivel que aún no hayas pasado.": "Win a level you haven't beaten yet.",
+  "Cada 5 niveles hay uno más duro. ¡Llega a uno!": "Every 5 levels there's a harder one. Reach one!",
+  "Llega al último nivel de un mundo.": "Reach the last level of a world.",
+  "Llega a la Pastelería.": "Reach the Bakery.",
+  "Llega a la Heladería.": "Reach the Ice Cream Parlor.",
+  "Llega a la Playa.": "Reach the Beach.",
+  "Llega a la Feria.": "Reach the Funfair.",
+  "Llega al Reino de las nubes.": "Reach the Cloud Kingdom.",
+  "Llega al Bosque de hadas.": "Reach the Fairy Forest.",
+  "Llega al Fondo del mar.": "Reach Under the Sea.",
+  "Llega al Jardín de cerezos.": "Reach the Cherry Blossom Garden.",
+  "Llega al Espacio.": "Reach Space.",
+  "Pasa el nivel 3 y juega con tu equipo.": "Beat level 3 and play with your team.",
+  "A veces una burbuja brilla. ¡Mira bien!": "Sometimes a bubble shines. Look closely!",
+  "Rescata a tu primer compañero.": "Rescue your first buddy.",
+  "Juega un nivel con amigos en tu equipo.": "Play a level with buddies on your team.",
+  "Rescata a uno más con el equipo lleno.": "Rescue one more with a full team.",
+  "Llega al nivel 5. ¡Hay un duelo!": "Reach level 5. There's a duel!",
+  "Juega un duelo desde el nivel 15.": "Play a duel from level 15 on.",
+  "Juega un duelo desde el nivel 10.": "Play a duel from level 10 on.",
+  "Pelea con el jefe del final de un mundo.": "Fight the boss at the end of a world.",
+  "Pelea con el jefe del Espacio.": "Fight the Space boss.",
+  "Pelea con cualquier jefe.": "Fight any boss.",
+  "Pelea con un jefe del Valle Arcoíris.": "Fight a Rainbow Valley boss.",
+  "Pelea con el jefe de la Playa.": "Fight the Beach boss.",
+  "Pelea con el jefe del Reino de las nubes.": "Fight the Cloud Kingdom boss.",
+  "Pelea con el jefe del Bosque de hadas.": "Fight the Fairy Forest boss.",
+  "Pelea con el jefe de la Feria.": "Fight the Funfair boss.",
+  "Pelea con el jefe del Fondo del mar.": "Fight the Under the Sea boss.",
+  "Pelea con el jefe del Jardín de cerezos.": "Fight the Cherry Blossom Garden boss.",
+  "Pelea con el jefe del Mirador de los Globos.": "Fight the Balloon Lookout boss.",
+  "Pelea con el jefe del Campo de Lavanda.": "Fight the Lavender Field boss.",
+  "Acaba un mundo y juégalo de noche.": "Finish a world and play it at night.",
+  "Acaba un mundo de noche, en difícil.": "Finish a world at night, on hard.",
+  "Juega la Pesadilla con tu equipo.": "Play Nightmare with your team.",
+  "Pasa el nivel 8 y juega a Memoria.": "Beat level 8 and play Memory.",
+  "Juega a Memoria en difícil.": "Play Memory on hard.",
+  "Pasa el nivel 13 y entra en la raid.": "Beat level 13 and join the raid.",
+  "En la raid, acércate a las burbujas.": "In the raid, zoom in on the bubbles.",
+  "En la raid, gasta todos tus toques.": "In the raid, use up all your taps.",
+  "Juega la raid cuando baje el jefe.": "Play the raid when the boss comes down.",
+  "Entra en la raid de esta semana.": "Join this week's raid.",
+  "Busca en la raid una burbuja muy dura.": "Find a very tough bubble in the raid.",
+  "Busca en la raid una burbuja que pincha.": "Find a prickly bubble in the raid.",
+  "Busca en la raid una burbuja que brilla mucho.": "Find a very shiny bubble in the raid.",
+  "Busca en la raid una burbuja con regalo.": "Find a bubble with a gift in the raid.",
+  "Busca en la raid una burbuja helada.": "Find a frozen bubble in the raid.",
+  "Busca en la raid una burbuja con perlas.": "Find a bubble with pearls in the raid.",
+  "Busca en la raid una burbuja con flor.": "Find a bubble with a flower in the raid.",
+  "Busca en la raid una burbuja que da vueltas.": "Find a spinning bubble in the raid.",
+  "Busca en la raid una burbuja que sale volando.": "Find a bubble that flies off in the raid.",
+  "Busca en la raid una burbuja del mar.": "Find a sea bubble in the raid.",
+  "Pasa el nivel 12 y entra en la carrera.": "Beat level 12 and join the race.",
+  "Mira arriba en el camino.": "Look up on the path.",
+  "Abre los retos de un mundo.": "Open a world's challenges.",
+  "Cumple los 3 retos de un mundo.": "Complete a world's 3 challenges.",
+  "Pasa el nivel 3 y abre tu regalo.": "Beat level 3 and open your gift.",
+  "Te lo cuento si te quedas sin corazones.": "I'll tell you if you run out of hearts.",
+  "Pasa el nivel 9 y abre el pase.": "Beat level 9 and open the pass.",
+  "Pasa el nivel 6 y abre la hucha.": "Beat level 6 and open the piggy bank.",
+  "Abre la tienda.": "Open the shop.",
+});
+
+;
 // Fans of Pop · Inglés: los duelos nuevos en fila o columna y la barra de estrellas (tarea 486, js/comun/nim/duelo-cruz.js y js/comun/nim/duelo-cruz-pinta.js).
 'use strict';
 IDIOMA.add({
@@ -1027,6 +1102,7 @@ IDIOMA.add({
   "Duelo": "Duel", "Fácil": "Easy", "Muy difícil": "Very hard",
   "Gana a {n} en un duelo y será tuyo.": "Beat {n} in a duel and it's yours.",
   "Si pierdes, te cuesta 1 corazón. Este nivel se deja sin gastar nada.": "If you lose, it costs 1 heart. This level is dropped at no cost.",
+  "Lola: «En este duelo valen tus ayudas y tu equipo de Duelos.»": "Lola: \"You can use your boosters and your Duels team in this duel.\"",
   "¡A LUCHAR!": "FIGHT!", "AHORA NO": "NOT NOW",
   "¡Duelo sorpresa!": "Surprise duel!",
   "¡A que no me pillas!": "Bet you can't catch me!", "Compañero escondido": "Hidden buddy",
@@ -1236,6 +1312,7 @@ IDIOMA.add({
   "¡Pase completo! Sigue jugando: escalones extra": "Pass complete! Keep playing: bonus steps",
   "{n} puntos para el escalón {e}": "{n} points to step {e}",
   "quedan {d} días": "{d} days left",
+  "queda 1 día": "1 day left",
   "¡Tienes el Pase dorado!": "You have the Golden Pass!",
   "Todos los premios dorados son tuyos.": "All the golden rewards are yours.",
   "PASE DORADO": "GOLDEN PASS",

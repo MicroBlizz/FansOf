@@ -6,7 +6,7 @@ const ASISTENTE_ESCENA = (() => {
   const D = ASISTENTE_DIBUJO, ANCHO = 200, ALTO = 300, MANTENER_MS = 1800;
   const t = (s, d) => (typeof IDIOMA !== 'undefined' && IDIOMA.tr ? IDIOMA.tr(s, d) : s.replace(/\{(\w+)\}/g, (m, k) => (d && k in d ? d[k] : m)));
   const espera = ms => new Promise(r => setTimeout(r, ms));
-  let el = {}, avisos = {}, escribiendo = null, acaba = null, bocaQuieta = 'risa';
+  let el = {}, avisos = {}, escribiendo = null, acaba = null, bocaQuieta = 'risa', bocadilloFuera = null;
 
   // un toque corto o largo (mantener el dedo) sobre un elemento: corto(ev) o largo(ev)
   function toques(nodo, corto, largo) {
@@ -29,13 +29,13 @@ const ASISTENTE_ESCENA = (() => {
     el.capa = document.createElement('div'); el.capa.className = 'cb-capa';
     el.capa.innerHTML = '<div class="cb-oscuro"></div><div class="cb-aro"></div><div class="cb-laser"></div>'
       + `<div class="cb-vuelo"><div class="cb-haz"><div class="cb-rayo"></div><div class="cb-base"></div><div class="cb-holo">${D.conejo(base)}</div></div>`
-      + `<div class="cb-vuelo-dron" role="button" tabindex="-1" aria-hidden="true">${D.dron()}</div></div>`
+      + `<div class="cb-vuelo-dron" role="button" tabindex="-1" aria-hidden="true">${D.dron()}</div></div><p class="cb-bocadillo" aria-live="polite"></p>`
       + `<div class="cb-panel" role="dialog" aria-label="CrazyBunny"><div class="cb-quien">CRAZYBUNNY <small></small></div><p class="cb-dice" aria-live="polite"></p><div class="cb-botones"></div>`
       + `<button type="button" class="cb-redondo cb-voz"></button><button type="button" class="cb-redondo cb-cerrar" aria-label="${t('Cerrar')}">${ICONO_X}</button></div>`;
     document.body.appendChild(el.capa);
     const q = s => el.capa.querySelector(s);
     Object.assign(el, { vuelo: q('.cb-vuelo'), conejo: q('.cb-conejo'), dron: q('.cb-vuelo-dron'), panel: q('.cb-panel'), dice: q('.cb-dice'),
-      botones: q('.cb-botones'), contador: q('.cb-quien small'), aro: q('.cb-aro'), laser: q('.cb-laser'), voz: q('.cb-voz') });
+      botones: q('.cb-botones'), contador: q('.cb-quien small'), bocadillo: q('.cb-bocadillo'), aro: q('.cb-aro'), laser: q('.cb-laser'), voz: q('.cb-voz') });
     q('.cb-oscuro').addEventListener('click', () => avisos.cerrar());
     q('.cb-cerrar').addEventListener('click', () => avisos.cerrar());
     el.voz.addEventListener('click', () => avisos.voz());
@@ -69,6 +69,24 @@ const ASISTENTE_ESCENA = (() => {
     const x = Math.min(innerWidth - ancho - 6, Math.max(6, r.left + r.width / 2 - ancho / 2));
     return [x, y, s];
   }
+  /** El sitio de la esquina: abajo a la derecha, pequeño, encima de la barra de abajo del móvil (como Semaforín en /gestion). */
+  function enEsquina() {
+    const s = 0.42, abajo = innerWidth <= 700 ? 84 : 16;
+    return [innerWidth - ANCHO * s - 6, innerHeight - abajo - ALTO * s, s];
+  }
+  const esquina = on => el.capa.classList.toggle('cb-esquina', on);
+  const enLaEsquina = () => el.capa.classList.contains('cb-esquina');
+  /** El bocadillo de la esquina: escribe la frase moviendo la boca y se va solo a los `ms`. */
+  function bocadillo(texto, ms = 7000) {
+    clearTimeout(bocadilloFuera);
+    const r = el.conejo.getBoundingClientRect();
+    Object.assign(el.bocadillo.style, { right: Math.max(8, innerWidth - r.left - 14) + 'px', bottom: Math.max(8, innerHeight - r.top - r.height * 0.55) + 'px' });
+    el.bocadillo.classList.add('cb-on');
+    const fin = di(texto, el.bocadillo);
+    bocadilloFuera = setTimeout(() => el.bocadillo.classList.remove('cb-on'), ms);
+    return fin;
+  }
+  const callaBocadillo = () => { clearTimeout(bocadilloFuera); el.bocadillo.classList.remove('cb-on'); };
   async function despega() {
     el.vuelo.style.transition = 'none'; pon(...enHangar()); void el.vuelo.offsetWidth; el.vuelo.style.transition = '';
     el.hangar.classList.add('cb-fuera'); el.capa.classList.add('cb-volando', 'cb-abierto');
@@ -84,14 +102,14 @@ const ASISTENTE_ESCENA = (() => {
   const panel = on => el.capa.classList.toggle('cb-con-panel', on);
   /** Dice el texto letra a letra moviendo la boca. Devuelve una promesa que acaba al terminar de escribir. */
   //  Si otra frase la corta, la cortada acaba igual (con lo que se había escrito): quien la esperaba sigue y nada se queda colgado.
-  function di(texto) {
+  function di(texto, donde = el.dice) {
     clearInterval(escribiendo); if (acaba) acaba();
-    el.dice.textContent = '';
+    donde.textContent = '';
     return new Promise(fin => {
       let i = 0;
       acaba = () => { acaba = null; clearInterval(escribiendo); el.conejo.dataset.boca = bocaQuieta; fin(); };
       escribiendo = setInterval(() => {
-        el.dice.textContent = texto.slice(0, ++i);
+        donde.textContent = texto.slice(0, ++i);
         if (i % 3 === 0) el.conejo.dataset.boca = el.conejo.dataset.boca === 'masca' ? 'risa' : 'masca';
         if (i >= texto.length) acaba();
       }, 26);
@@ -157,5 +175,5 @@ const ASISTENTE_ESCENA = (() => {
   const dorado = on => { el.hangar.classList.toggle('cb-dorado', on); el.dron.classList.toggle('cb-dorado', on); };
 
   return { monta, despega, vuela, proyecta, aterriza, enMedio, junto, panel, di, botones, contador, voz, cara, clase, lluvia, grito, flash, escaner, chispas,
-    gigante, nota, senala, guiando, abierto, dorado };
+    gigante, nota, senala, guiando, abierto, dorado, enEsquina, esquina, enLaEsquina, bocadillo, callaBocadillo };
 })();

@@ -36,7 +36,7 @@ const ASISTENTE_FRASES = (() => {
     { t: 'Ahora mismo hay {n} juegos en la biblioteca.', n: true },
     'Lo que votáis decide en qué juegos nos centramos.',
     'Fans Of lo hacen Arkioner y Pepins.',
-    'Este holograma mío sale de Fans of Pets, la mascota virtual de la serie.',
+    'Mi holograma es el rey conejo de Fans of Pop pasado a píxeles, dibujado con código.',
   ];
 
   const TOQUES = ['¡Eh, que soy un holograma, no un botón!', '¡Cosquillas no!', '¿Me tocas o me pruebas?', 'Cuidado, que se me mueve la señal.',
@@ -83,9 +83,13 @@ const ASISTENTE_FRASES = (() => {
     { id: 'maestro', nombre: 'Maestro del caos', frase: 'Lo has encontrado todo. Microblizz tiembla.' },
   ];
 
-  const BOTONES = { algo: 'CUÉNTAME ALGO', juego: '¿A QUÉ JUEGO?', ayuda: 'AYÚDAME', jugar: 'JUGAR', volver: 'VOLVER', siguiente: 'SIGUIENTE', fin: 'ENTENDIDO' };
+  const BOTONES = { algo: 'CUÉNTAME ALGO', juego: '¿A QUÉ JUEGO?', ayuda: 'AYÚDAME', jugar: 'JUGAR', volver: 'VOLVER', siguiente: 'SIGUIENTE', fin: 'ENTENDIDO', esquina: 'A LA ESQUINA' };
   const ROTULOS = { abrir: 'Ayuda de nuestro asistente', cerrar: 'Cerrar', vozSi: 'Quitar la voz', vozNo: 'Poner la voz', contador: 'Secretos: {n} de {total}' };
 
-  return { SALUDOS, VUELVES, PRESENTA, CURIOSIDADES, TOQUES, DESPEDIDAS, JUEGO, SIN_JUEGOS, AYUDA, NO_ESTA, NAM, SECRETO, SECRETOS, BOTONES, ROTULOS };
+  // En la esquina: lo que dice al irse allí y al despertar de nuevo en la página
+  const ESQUINA = 'Me quedo en esta esquina. Si me necesitas, tócame.';
+  const ESQUINA_HOLA = 'Sigo aquí, en mi esquina. Tócame si me necesitas.';
+
+  return { ESQUINA, ESQUINA_HOLA, SALUDOS, VUELVES, PRESENTA, CURIOSIDADES, TOQUES, DESPEDIDAS, JUEGO, SIN_JUEGOS, AYUDA, NO_ESTA, NAM, SECRETO, SECRETOS, BOTONES, ROTULOS };
 })();
 if (typeof module !== 'undefined') module.exports = ASISTENTE_FRASES;

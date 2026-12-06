@@ -182,6 +182,9 @@ IDIOMA.add({
   "Fans of Rumble con el arte pintado a mano, como unos dibujos animados en 3D. Las mismas reglas y las mismas cartas: lo que cambia es el dibujo. Ya están pintados los Animales Locos, Microblizz y su campo de batalla; el resto llega personaje a personaje.": "Fans of Rumble with hand-painted art, like a 3D cartoon. Same rules, same cards: only the artwork changes. The Crazy Animals, Microblizz and their battlefield are already painted; the rest arrives character by character.",
   "Fans of Rumble como era antes del arte pintado: los mismos Animales Locos contra Microblizz, con sus dibujos de siempre y su propia partida guardada.": "Fans of Rumble as it was before the painted art: the same Crazy Animals against Microblizz, with their original drawings and its own saved game.",
   "Guardado como recuerdo: es Fans of Rumble con los dibujos de siempre, de antes del arte pintado. Se juega tal cual está.": "Kept as a keepsake: it's Fans of Rumble with its original drawings, from before the painted art. You can play it as it is.",
+  // Fans of Armada (tarjeta de index.html)
+  "Táctico": "Tactical",
+  "Combate táctico de naves por turnos simultáneos. Marcas adónde va tu nave, confirmas y los dos bandos se mueven a la vez durante seis segundos: cada torre dispara sola si tiene al enemigo en su arco. Energía contra escudos, cinética contra blindaje y explosiva contra casco. De momento, escaramuzas de hasta 4 naves por bando.": "Tactical ship combat with simultaneous turns. Mark where your ship should go, confirm, and both sides move at once for six seconds: each turret fires on its own when the enemy is inside its arc. Energy against shields, kinetic against armor and explosive against hull. For now, skirmishes of up to 4 ships per side.",
   // Fans of Pets (tarjeta de index.html)
   "Mascota virtual": "Virtual pet",
   "Cuidados": "Care",

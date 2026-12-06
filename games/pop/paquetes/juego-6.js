@@ -389,11 +389,11 @@ function ppEscSalto(c, b, r, t) {
 // empezado (sin gastar corazón ni toques) y abre un duelo Nim contra él, con las reglas y la cortinilla de los niveles duelo
 // (js/comun/nim/nimnivel.js): si ganas, es tuyo; si pierdes, cuesta 1 corazón y se puede REINTENTAR mientras haya corazones (esperándolos,
 // con anuncio, monedas o comprándolos). AHORA NO, salir al camino o cerrar el juego en medio es perder la oportunidad. En este duelo
-// no vale ninguna ayuda comprada: solo las gratis del equipo de Duelos. Las reglas puras (dificultad por rareza y tablero) están en
+// valen las ayudas (lupa y deshacer, las tuyas o compradas) y el equipo de Duelos, como en los duelos del camino (tarea 412). Las reglas puras (dificultad por rareza y tablero) están en
 // js/comun/coleccion/escondidos.js; aquí van el azar, la partida guardada y las ventanas.
 'use strict';
-// ¿este tablero es el duelo por un compañero escondido? (ahí no se compran ayudas: js/comun/tienda/potenciadores.js)
-const ppEscSoloGratis = T => !!(T && T.d && T.d.esc);
+// ¿este tablero es el duelo por un compañero escondido? (salir de él cuesta además el compañero: js/comun/pantallas/pantallas.js)
+const ppEsDueloEscondido = T => !!(T && T.d && T.d.esc);
 // lo difícil del duelo, en una palabra, por rareza
 const PP_ESC_DIFICULTAD = Object.freeze({ c: 'Fácil', r: 'Normal', e: 'Difícil', l: 'Muy difícil' });
 
@@ -406,7 +406,8 @@ function ppEscVentanaLucha(T, b) {
   const fila = document.createElement('div'); fila.className = 'pp-fila-slimes';
   fila.appendChild(ppFichaSlime(b.id, b.nuevo)); t.appendChild(fila);
   t.insertAdjacentHTML('beforeend', (b.nuevo ? `<p class="pp-sub">${tr('Gana a {n} en un duelo y será tuyo.', { n })}</p>` : ppEscProgresoHtml(b.id))
-    + `<p class="pp-sub">${ppIcono('i-vida', 30, '#ff4a6a')} ${tr('Si pierdes, te cuesta 1 corazón. Este nivel se deja sin gastar nada.')}</p>`);
+    + `<p class="pp-sub">${ppIcono('i-vida', 30, '#ff4a6a')} ${tr('Si pierdes, te cuesta 1 corazón. Este nivel se deja sin gastar nada.')}</p>`
+    + `<p class="pp-sub">${tr('Lola: «En este duelo valen tus ayudas y tu equipo de Duelos.»')}</p>`);
   t.appendChild(ppBoton(tr('¡A LUCHAR!'), 'pp-btn', () => { ppCierra(); ppEscGasta(T); PP_ESC_DATOS.estado(b.dato, 'duelo'); ppEscDueloEntra(b.id, T.d, !b.nuevo, b.dato); }));
   if (!b.nuevo) t.appendChild(ppEscBotonRed(T, b));
   t.appendChild(ppBoton(tr('AHORA NO'), 'pp-btn2 pp-volver', () => { ppCierra(); ppEscGasta(T); ppEscSeVa(b); PP_ESC_DATOS.estado(b.dato, 'ahora-no'); }));

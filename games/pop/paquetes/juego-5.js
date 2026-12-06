@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 98 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 99 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · PARTIDA: el camino por los MUNDOS (js/comun/mundos/niveles.js), nivel a nivel, y el MODO DIFÍCIL de cada mundo ya ganado.
 // Los amigos (slimes) y lo que hacen (saltos al tablero, combos, premios), las estrellas de cada nivel, el paso de un mundo al
 // siguiente y el guardado del camino para seguir otro día. Los corazones, las monedas y los cofres están en js/comun/tienda/monedero.js.
@@ -5061,7 +5061,12 @@ function ppDueloEmpieza() {
   ppTutorial('duelo'); ppTutorial('trucoNim');
   if (!PP_LOLA.actual && PP_LOLA.cola.length) ppLolaSiguiente();
   if (ppHabDPrevia()) ppHabCeoPrevia(PP_DUELO);   // Pellizco y Saque del equipo de Duelos (más abajo, con js/comun/nim/habilidades-duelo.js)
-  else if (PP_DUELO.turno === 'ceo') setTimeout(ppTurnoCeo, 1100);
+  else { ppDueloDiceQuien(PP_DUELO); if (PP_DUELO.turno === 'ceo') setTimeout(ppTurnoCeo, 1100); }
+}
+// quién empieza, como en los niveles con duelo y contra gente (tarea 511): «¡Empiezas tú!» o «¡Empieza el CEO!»
+function ppDueloDiceQuien(D) {
+  if (D.turno === 'yo') ppFlota(tr('¡Empiezas tú!'), 270, 240, '#ffd64a');
+  else if (D.turno === 'ceo') ppFlota(tr('¡Empieza el CEO!'), 270, 240, '#ff8a2a');
 }
 // revienta UNA burbuja del duelo (de quien sea); devuelve true si era la última (y quien la revienta pierde)
 // `quien`: 'yo', 'rival' (persona) o 'ceo', para su efecto de pop (js/modos/duelo/duelo-adornos.js, tarea #41)
@@ -5196,7 +5201,7 @@ function ppHabCeoPrevia(D) {
 function ppHabCeoTurno(D, quien) {
   D.previa = null;
   if (PP_DUELO !== D || D.fin) return;
-  D.turno = quien === 'rival' ? 'ceo' : 'yo'; ppDueloBoton();
+  D.turno = quien === 'rival' ? 'ceo' : 'yo'; ppDueloBoton(); ppDueloDiceQuien(D);
   if (D.turno === 'ceo') setTimeout(ppTurnoCeo, 1100);
 }
 // el puerto del modo duelo (js/comun/pantallas/modos.js): su tablero y cómo va, para el medidor de fps y los ataques; su botón de salir de la
@@ -6493,12 +6498,12 @@ function ppConfirmaDeNuevo() {
    al menú principal (el camino queda guardado y la portada ofrece SEGUIR). En el camino: seguir o menú principal. Y el sonido. */
 // el aviso de salir a medias (ppSalNivel, js/comun/partida/partida.js): con corazones infinitos no se pierde ninguno, y se dice (Pepins, tarea 250)
 function ppPausaAviso(T) {
-  const companero = ppEscSoloGratis(T);
+  const companero = ppEsDueloEscondido(T);
   if (ppInfinitas()) return companero ? tr('Tienes corazones infinitos: si sales, solo pierdes al compañero.') : tr('Tienes corazones infinitos: si sales, no pierdes ninguno.');
   return companero ? tr('Si sales, pierdes un corazón y al compañero.') : tr('Si sales ahora pierdes un corazón.');
 }
 // ¿salir del nivel T cuesta algo? Ya has tocado (SAVE.dentro: los niveles gratis no lo marcan) y pierdes un corazón o al compañero
-const ppSalirCuesta = T => !!T && !!SAVE.dentro && (!ppInfinitas() || !!ppEscSoloGratis(T));
+const ppSalirCuesta = T => !!T && !!SAVE.dentro && (!ppInfinitas() || !!ppEsDueloEscondido(T));
 // doble confirmación al salir (Pepins, tarea 250): si cuesta algo, se pregunta con el aviso; si es gratis, se sale directo
 function ppConfirmaSalir(T, salir) {
   if (!ppSalirCuesta(T)) { salir(); return; }
@@ -8754,6 +8759,89 @@ const PP_AGENDA_DATOS = (() => {
 if (typeof module !== 'undefined') module.exports = PP_AGENDA_DATOS;
 
 ;
+// Fans of Pop · LA AGENDA DE LOLA, las pistas de las páginas tapadas (solo datos; tarea 652, idea de Pepins del 06-12-2026): en una página
+// que aún no has descubierto, Lola te dice cómo conseguirla. La clave es la de la página (agenda-datos.js) y el texto va en español: pasa por
+// tr() al pintarse (su inglés, idioma/en-agenda-pistas.js). Frases cortas y fáciles, como habla Lola. Dónde sale cada consejo: ppTutorial().
+'use strict';
+const PP_AGENDA_PISTAS = Object.freeze({
+  // Cómo se juega
+  w1n1: 'Juega el nivel 1 del Jardín.',
+  w1n2: 'Juega el nivel 2 del Jardín.',
+  w1n3: 'Juega el nivel 3 del Jardín.',
+  combos: 'Haz pop en muchas de un toque, varias veces seguidas.',
+  ayudas: 'Llega al nivel 4 y mira abajo.',
+  monedas: 'Gana un nivel nuevo y juega otro.',
+  racha: 'Gana un nivel que aún no hayas pasado.',
+  dificil: 'Cada 5 niveles hay uno más duro. ¡Llega a uno!',
+  jefe: 'Llega al último nivel de un mundo.',
+  // Burbujas raras: el nivel 1 de cada mundo
+  w2n1: 'Llega a la Pastelería.',
+  w3n1: 'Llega a la Heladería.',
+  w4n1: 'Llega a la Playa.',
+  w5n1: 'Llega a la Feria.',
+  w6n1: 'Llega al Reino de las nubes.',
+  w7n1: 'Llega al Bosque de hadas.',
+  w8n1: 'Llega al Fondo del mar.',
+  w9n1: 'Llega al Jardín de cerezos.',
+  w10n1: 'Llega al Espacio.',
+  // Compañeros
+  amigo: 'Pasa el nivel 3 y juega con tu equipo.',
+  arcoiris: 'A veces una burbuja brilla. ¡Mira bien!',
+  escondidos: 'Rescata a tu primer compañero.',
+  equipoToca: 'Juega un nivel con amigos en tu equipo.',
+  equipoLleno: 'Rescata a uno más con el equipo lleno.',
+  // Jefes y manías
+  nimNivel: 'Llega al nivel 5. ¡Hay un duelo!',
+  trucoNim: 'Juega un duelo desde el nivel 15.',
+  ayudasDuelo: 'Juega un duelo desde el nivel 10.',
+  dueloTramo: 'Pelea con el jefe del final de un mundo.',
+  dueloCruz: 'Pelea con el jefe del Espacio.',
+  dueloBarra: 'Pelea con cualquier jefe.',
+  diagonal: 'Pelea con un jefe del Valle Arcoíris.',
+  mania_tope3: 'Pelea con el jefe de la Playa.',
+  mania_minimo2: 'Pelea con el jefe del Reino de las nubes.',
+  mania_candado: 'Pelea con el jefe del Bosque de hadas.',
+  mania_dorada: 'Pelea con el jefe de la Feria.',
+  mania_dosfilas: 'Pelea con el jefe del Fondo del mar.',
+  mania_duras: 'Pelea con el jefe del Jardín de cerezos.',
+  mania_rebrote: 'Pelea con el jefe del Mirador de los Globos.',
+  mania_alreves: 'Pelea con el jefe del Campo de Lavanda.',
+  // Modos de juego
+  modoDificil: 'Acaba un mundo y juégalo de noche.',
+  modoPesadilla: 'Acaba un mundo de noche, en difícil.',
+  despedidos: 'Juega la Pesadilla con tu equipo.',
+  memoria: 'Pasa el nivel 8 y juega a Memoria.',
+  memoriaDificil: 'Juega a Memoria en difícil.',
+  raid: 'Pasa el nivel 13 y entra en la raid.',
+  raidCerca: 'En la raid, acércate a las burbujas.',
+  raidSinToques: 'En la raid, gasta todos tus toques.',
+  raidJefe: 'Juega la raid cuando baje el jefe.',
+  raidDeposito: 'Entra en la raid de esta semana.',
+  raidCaramelo: 'Busca en la raid una burbuja muy dura.',
+  raidPinchos: 'Busca en la raid una burbuja que pincha.',
+  raidCristal: 'Busca en la raid una burbuja que brilla mucho.',
+  raidSorpresa: 'Busca en la raid una burbuja con regalo.',
+  raidHielo: 'Busca en la raid una burbuja helada.',
+  raidBurbujeante: 'Busca en la raid una burbuja con perlas.',
+  raidPetalo: 'Busca en la raid una burbuja con flor.',
+  raidMolinillo: 'Busca en la raid una burbuja que da vueltas.',
+  raidCohete: 'Busca en la raid una burbuja que sale volando.',
+  raidConcha: 'Busca en la raid una burbuja del mar.',
+  carrera: 'Pasa el nivel 12 y entra en la carrera.',
+  // Retos y pasaporte
+  retosMapa: 'Mira arriba en el camino.',
+  retos: 'Abre los retos de un mundo.',
+  pasaporte: 'Cumple los 3 retos de un mundo.',
+  // Tienda y regalos
+  regaloSeguidos: 'Pasa el nivel 3 y abre tu regalo.',
+  sinCorazones: 'Te lo cuento si te quedas sin corazones.',
+  pase: 'Pasa el nivel 9 y abre el pase.',
+  hucha: 'Pasa el nivel 6 y abre la hucha.',
+  tienda: 'Abre la tienda.',
+});
+if (typeof module !== 'undefined') module.exports = PP_AGENDA_PISTAS;
+
+;
 // Fans of Pop · LA AGENDA DE LOLA (dominio puro; tarea 588): qué páginas están destapadas y cuáles son nuevas. Sin SAVE, reloj, azar ni DOM.
 // El estado guardado es { saltadas, leidas }: `saltadas[k]` = Lola habría explicado k pero el jugador tenía los consejos apagados;
 // `leidas[k]` = esa página nueva ya se abrió. Lo que Lola ya dijo (SAVE.tuto, los `vistos`) está sabido pero no es «nuevo».
@@ -8869,6 +8957,7 @@ const PP_AGENDA_VISTA = (() => {
   const img = (k, clase) => `<img class="${clase}" src="${PP_LISO ? 'img-liso' : 'img'}/${k}.png" alt="">`;
   const lola = texto => `<div class="pp-ag-lola">${img('sl-lola', 'pp-ag-lola-cara')}<p class="pp-ag-bocadillo">${texto}</p></div>`;
   const frase = k => tr(PP_TUTO[k][0].t);
+  const pista = k => (PP_AGENDA_PISTAS[k] ? `<b>${tr('Pista:')}</b> ${tr(PP_AGENDA_PISTAS[k])}` : tr('¡Aún no te lo he contado!'));   // la pista de una página tapada (tarea 652)
 
   function indice(V) {
     const fila = (c, n) => {
@@ -8885,7 +8974,7 @@ const PP_AGENDA_VISTA = (() => {
     if (!p.sabida) {
       return `${cabeza}<div class="pp-ag-pagtit">¿¿¿ ??? ???</div>
         <div class="pp-ag-sobre"><span class="pp-ag-solapa"></span>${img('pg-corazon', 'pp-ag-sello')}<b>${tr('Página secreta')}</b></div>
-        <p class="pp-ag-pista">${tr('Sigue jugando para descubrirla.')}</p>${lola(tr('¡Aún no te lo he contado!'))}`;
+        <p class="pp-ag-pista">${tr('Sigue jugando para descubrirla.')}</p>${lola(pista(p.k))}`;
     }
     return `${cabeza}<div class="pp-ag-pagtit">${tr(p.titulo)}${p.nueva ? `<span class="pp-ag-nuevo">${tr('¡NUEVA!')}</span>` : ''}</div>
       <div class="pp-ag-dibujo">${img(p.icono, 'pp-ag-pegatina')}</div>${lola(frase(p.k))}`;

@@ -31,7 +31,7 @@ const ASISTENTE_REGLAS = (() => {
     return {
       secretos: lista(o.secretos, TOTAL), dias: lista(o.dias, 10), guias: lista(o.guias, GUIAS),
       hoy: typeof o.hoy === 'string' ? o.hoy : '', vecesHoy: Number.isInteger(o.vecesHoy) && o.vecesHoy > 0 ? o.vecesHoy : 0,
-      voz: o.voz !== false,
+      voz: o.voz !== false, esquina: o.esquina === true,
     };
   }
 
@@ -145,7 +145,7 @@ const ASISTENTE_FRASES = (() => {
     { t: 'Ahora mismo hay {n} juegos en la biblioteca.', n: true },
     'Lo que votáis decide en qué juegos nos centramos.',
     'Fans Of lo hacen Arkioner y Pepins.',
-    'Este holograma mío sale de Fans of Pets, la mascota virtual de la serie.',
+    'Mi holograma es el rey conejo de Fans of Pop pasado a píxeles, dibujado con código.',
   ];
 
   const TOQUES = ['¡Eh, que soy un holograma, no un botón!', '¡Cosquillas no!', '¿Me tocas o me pruebas?', 'Cuidado, que se me mueve la señal.',
@@ -192,10 +192,14 @@ const ASISTENTE_FRASES = (() => {
     { id: 'maestro', nombre: 'Maestro del caos', frase: 'Lo has encontrado todo. Microblizz tiembla.' },
   ];
 
-  const BOTONES = { algo: 'CUÉNTAME ALGO', juego: '¿A QUÉ JUEGO?', ayuda: 'AYÚDAME', jugar: 'JUGAR', volver: 'VOLVER', siguiente: 'SIGUIENTE', fin: 'ENTENDIDO' };
+  const BOTONES = { algo: 'CUÉNTAME ALGO', juego: '¿A QUÉ JUEGO?', ayuda: 'AYÚDAME', jugar: 'JUGAR', volver: 'VOLVER', siguiente: 'SIGUIENTE', fin: 'ENTENDIDO', esquina: 'A LA ESQUINA' };
   const ROTULOS = { abrir: 'Ayuda de nuestro asistente', cerrar: 'Cerrar', vozSi: 'Quitar la voz', vozNo: 'Poner la voz', contador: 'Secretos: {n} de {total}' };
 
-  return { SALUDOS, VUELVES, PRESENTA, CURIOSIDADES, TOQUES, DESPEDIDAS, JUEGO, SIN_JUEGOS, AYUDA, NO_ESTA, NAM, SECRETO, SECRETOS, BOTONES, ROTULOS };
+  // En la esquina: lo que dice al irse allí y al despertar de nuevo en la página
+  const ESQUINA = 'Me quedo en esta esquina. Si me necesitas, tócame.';
+  const ESQUINA_HOLA = 'Sigo aquí, en mi esquina. Tócame si me necesitas.';
+
+  return { ESQUINA, ESQUINA_HOLA, SALUDOS, VUELVES, PRESENTA, CURIOSIDADES, TOQUES, DESPEDIDAS, JUEGO, SIN_JUEGOS, AYUDA, NO_ESTA, NAM, SECRETO, SECRETOS, BOTONES, ROTULOS };
 })();
 if (typeof module !== 'undefined') module.exports = ASISTENTE_FRASES;
 
@@ -239,7 +243,7 @@ if (typeof module !== 'undefined') module.exports = ASISTENTE_GUIAS;
 
 ;
 // Fans Of · web · el DIBUJO del asistente (tarea 659): CrazyBunny en holograma y el dron que lo proyecta.
-// CrazyBunny es el kawaii de Fans of Pets con su cara por piezas (ojos y boca cambian). Los adornos, la zanahoria y el dron, en SVG con código. El dron copia el aspecto del dron de las mascotas de Rouflage (mascotas-vivas4.js) y lleva debajo
+// CrazyBunny es el rey conejo de Fans of Pop en pixel art, dibujado con código, con su cara por piezas (ojos y boca cambian). Los adornos, la zanahoria y el dron, en SVG con código. El dron copia el aspecto del dron de las mascotas de Rouflage (mascotas-vivas4.js) y lleva debajo
 // la lente que enciende el haz. Solo devuelve texto HTML y SVG: la pantalla (asistente.js) lo mete en la página y lo mueve con CSS.
 'use strict';
 const ASISTENTE_DIBUJO = (() => {
@@ -251,44 +255,118 @@ const ASISTENTE_DIBUJO = (() => {
     + camino('M-6.5 -26 Q0 -30 6.5 -26 L1.3 2 Q0 4 -1.3 2 Z', '#ff8a1f')
     + '<path d="M-4.5 -18 L-1 -17.2 M1 -11 L3.4 -11.6 M-3 -5 L-0.6 -4.6" stroke="#c45a12" stroke-width="1.2"/>';
 
-  // CrazyBunny es el kawaii de Fans of Pets (dibujo de Yoshi, games/pets/img): el cuerpo con la cara vacía y encima los ojos y la boca,
-  // copiados en asistente/img/. Cada pieza es [x, y, ancho, alto] en distancias entre ojos desde el punto medio de los ojos,
-  // como las fichas de games/pets/js/caras.js; en el dibujo de 640 px ese punto está en (318.5, 263) y los ojos a 127.5 px.
-  const LIENZO = 640, CX = 318.5, CY = 263, D = 127.5;
-  const PIEZAS = {
-    ojos: { loco: [-0.842, -0.3183, 1.6984, 0.6872], cerrados: [-0.7812, -0.1492, 1.5364, 0.2538], cachorrito: [-0.8361, -0.5607, 1.653, 0.878],
-      triste: [-0.8224, -0.4922, 1.605, 0.7682], bostezo: [-0.7675, -0.2178, 1.5159, 0.3087] },
-    boca: { risa: [-0.5497, 0.2978, 1.1138, 0.6083], masca: [-0.3148, 0.0634, 0.6379, 0.6448], bostezo: [-0.4657, 0.0909, 0.9328, 0.7476],
-      triste: [-0.2051, 0.2486, 0.4253, 0.1921], base: [-0.1845, 0.2486, 0.3704, 0.1509] },
+  // CrazyBunny en pixel art: el rey conejo de Fans of Pop (games/pop/img-liso/sl-reyconejo.png) pasado a píxeles en tonos de holograma
+  // y puesto de frente: la mitad izquierda repetida en espejo, con la zanahoria del original a la derecha (Daniel, 06-12). Cada letra es un píxel: # línea oscura, m tono medio, c claro, W blanco; el punto es vacío. La cara va aparte, por piezas.
+  const COLOR = { '#': '#083a48', m: '#2fa9bf', c: '#6fdcef', W: '#b4fbff' };
+  const PIXELES = [
+    '............####..............####............',
+    '...........######............######...........',
+    '..........##cccc##..........##cccc##..........',
+    '.........##cWWWWc##........##cWWWWc##.........',
+    '........##mWWWWWWm##......##mWWWWWWm##........',
+    '........##cWWcccWW##..##..##WWcccWWc##........',
+    '........##WWWcccWWm#.####.#mWWcccWWW##........',
+    '........##cWWccccm####mm####mccccWWc##........',
+    '........##mWWcccc#c########c#ccccWWm##........',
+    '.........##WWcccc#m###mm###m#ccccWW##.........',
+    '.........##cWccccc#cmmccmmc#cccccWc##.........',
+    '.........##mWccccWmccccccccmWccccWm##.........',
+    '..........##WWccccmmccccccmmccccWW##..........',
+    '..........##cWccccc########cccccWc##..........',
+    '...........##cWcWWWccccccccWWWcWc##...........',
+    '...........##mWWWWWWWWWWWWWWWWWWm##...........',
+    '...........##cWWWWWWWWWWWWWWWWWWc##...........',
+    '..........##cWWWWWWWWWWWWWWWWWWWWc##..........',
+    '.........##cWWWWWWWWWWWWWWWWWWWWWWc##.........',
+    '.........##WWWWWWWWWWWWWWWWWWWWWWWW##.........',
+    '........##cWWWWWWWWWWWWWWWWWWWWWWWWc##....#...',
+    '........##WWWWWWWWWWWWWWWWWWWWWWWWWW##.#####..',
+    '........#mWWWWWWWWWWWWWWWWWWWWWWWWWWm##m#mmm#.',
+    '.......##cWWWWWWWWWWWWWWWWWWWWWWWWWWc##mmm###.',
+    '.......##cWWWWWWWWWWWWWWWWWWWWWWWWWWc#m##mmm##',
+    '.......##cWWWWWWWWWWWWWWWWWWWWWWWWWWc#mmm####.',
+    '.......##mWWWWcccWWWWWWWWWWWWcccWWWWm#cccm##..',
+    '........##WWWWccccWWWWWWWWWWccccWWWW##mccmm#..',
+    '........##cWWWccccWWWWWWWWWWccccWWWc##mcmmm#..',
+    '.........##WWWWcccWWWWWWWWWWcccWWWW##.ccmm##..',
+    '.........##mWWWWWWWWWWWWWWWWWWWWWWm##.ccmm#...',
+    '.........####mccWWWWWWWWWWWWWWccm####.cmmm#...',
+    '........#########mccWWWWWWccm#########mm##....',
+    '........##############################m##.....',
+    '........######m################m#########.....',
+    '.......#####cWWWc##mm####mm##cWWWc#####.......',
+    '......#####mWWWWW############WWWWWm#####......',
+    '.....#######WWWWW##mmmmmmmm##WWWWW#######.....',
+    '....######c#mWWWc#cWWWWWWWWc#cWWWm#c######....',
+    '..####m###cm##m####mcWWWWcm####m##mc###m####..',
+    '.####m####cWcmm##mcm#mWWm#mcm##mmcWc####m####.',
+    '###mmm#####WWWm#cWcWc#mm#cWcWc#mWWW#####mmm###',
+    '###mm######cWW##cccccm##mccccc##WWc######mm###',
+    '.###########WW#mWcccWc##cWcccWm#WW###########.',
+    '..###########c#mWcccWm##mWcccWm#c###########..',
+    '...##....#######ccccc####ccccc#######....##...',
+    '.............####ccc######ccc####.............',
+    '...............################...............',
+    '.................###......###.................'
+  ];
+  const ANCHO = PIXELES[0].length, ALTO = PIXELES.length, MARGEN = (ALTO - ANCHO) / 2;   // el cuadro es cuadrado: margen a los lados
+  // Las piezas de la cara: [columna, fila, filas de píxeles]. Los ojos van en (17, 22) y (25, 22); la nariz en (22, 25); la boca en (19, 26).
+  const espejo = filas => filas.map(f => [...f].reverse().join(''));
+  const OJOS = {
+    loco: ['.##.', '#W##', '####', '.##.'],
+    cerrados: ['....', '....', '#..#', '.##.'],
+    cachorrito: ['.###.', '#WW##', '#W###', '####W', '.###.'],
+    triste: ['#...', '.##.', '####', '.##.'],
+    bostezo: ['....', '....', '####', '....'],
   };
-  const pc = v => (v / LIENZO * 100).toFixed(3) + '%';
-  /** El estilo (left, top, width, height en %) de una pieza de la cara dentro del cuadro de CrazyBunny. */
-  function sitio(zona, nombre) {
-    const [x, y, w, h] = PIEZAS[zona][nombre];
-    return `left:${pc(CX + x * D)};top:${pc(CY + y * D)};width:${pc(w * D)};height:${pc(h * D)}`;
+  const BOCAS = {
+    risa: ['.######.', '.#mmmm#.', '..####..'],
+    masca: ['..####..', '..#mm#..', '...##...'],
+    bostezo: ['...##...', '..#mm#..', '..#mm#..', '...##...'],
+    triste: ['..####..', '.#....#.'],
+    base: ['.#....#.', '..####..'],
+  };
+  /** Los píxeles de unas filas como un camino SVG por color, juntando los seguidos de cada fila. */
+  function caminos(filas, x0 = 0, y0 = 0) {
+    const d = {};
+    filas.forEach((fila, y) => {
+      for (let x = 0; x < fila.length;) {
+        const c = fila[x]; let n = 1;
+        while (fila[x + n] === c) n++;
+        if (COLOR[c]) d[c] = (d[c] || '') + `M${x0 + x} ${y0 + y}h${n}v1h-${n}z`;
+        x += n;
+      }
+    });
+    return Object.keys(d).map(c => `<path d="${d[c]}" fill="${COLOR[c]}"/>`).join('');
   }
-  /** CrazyBunny: el cuerpo y una imagen por cada ojo y boca posibles (el CSS enseña solo la de data-ojos y data-boca). `base`: la carpeta asistente/. */
-  function conejo(base) {
-    const img = (zona, n) => `<img class="cb-pieza" data-${zona}="${n}" src="${base}img/${zona}-${n}.webp" style="${sitio(zona, n)}" alt="" draggable="false">`;
-    return `<div class="cb-conejo" data-ojos="loco" data-boca="risa"><img class="cb-cuerpo" src="${base}img/cuerpo.webp" alt="" draggable="false">`
-      + Object.keys(PIEZAS.boca).map(n => img('boca', n)).join('') + Object.keys(PIEZAS.ojos).map(n => img('ojos', n)).join('')
-      + `<svg class="cb-extra" viewBox="0 0 640 640" aria-hidden="true">${gorro()}${calabaza()}</svg>`
+  const pieza = (zona, nombre, dentro) => `<g class="cb-pieza" data-${zona}="${nombre}">${dentro}</g>`;
+  function ojos(nombre) {
+    const f = OJOS[nombre], gordo = f[0].length > 4 ? 1 : 0;   // los de cachorrito son un píxel más grandes
+    return pieza('ojos', nombre, caminos(f, 17 - gordo, 22 - gordo) + caminos(espejo(f), 25, 22 - gordo));
+  }
+  /** CrazyBunny: el cuerpo en píxeles y todas las caras posibles (el CSS enseña solo la de data-ojos y data-boca). */
+  function conejo() {
+    return `<div class="cb-conejo" data-ojos="loco" data-boca="risa"><svg class="cb-cuerpo" viewBox="${-MARGEN} 0 ${ALTO} ${ALTO}" shape-rendering="crispEdges" aria-hidden="true">`
+      + caminos(PIXELES) + caminos(['##'], 22, 25)
+      + Object.keys(BOCAS).map(n => pieza('boca', n, caminos(BOCAS[n], 19, 26))).join('') + Object.keys(OJOS).map(ojos).join('')
+      + `</svg><svg class="cb-extra" viewBox="0 0 640 640" aria-hidden="true">${gorro()}${calabaza()}</svg>`
       + '<div class="cb-zetas"><b>z</b><b>Z</b></div></div>';
   }
   /** Qué parte de CrazyBunny hay en el punto (x, y) del cuadro, en tantos por uno: corona, oreja, zanahoria, barriga o cabeza (null fuera). */
   function parte(x, y) {
-    const px = x * LIENZO, py = y * LIENZO;
-    if (py >= 90 && py <= 170 && px >= 265 && px <= 365) return 'corona';
-    if (py >= 50 && py <= 195 && ((px >= 170 && px <= 268) || (px >= 370 && px <= 470))) return 'oreja';
-    if (px >= 120 && px <= 230 && py >= 320 && py <= 495) return 'zanahoria';
-    if (px >= 235 && px <= 420 && py >= 380 && py <= 530) return 'barriga';
-    if (px >= 160 && px <= 480 && py >= 150 && py <= 600) return 'cabeza';
+    const col = x * ALTO - MARGEN, fila = y * ALTO;
+    const entre = (v, a, b) => v >= a && v <= b;
+    if (entre(fila, 5, 13) && entre(col, 17, 28)) return 'corona';
+    if (entre(fila, 0, 14) && (entre(col, 8, 19) || entre(col, 26, 37))) return 'oreja';
+    if (entre(col, 38, 46) && entre(fila, 19, 35)) return 'zanahoria';
+    if (entre(col, 12, 33) && entre(fila, 35, 46)) return 'barriga';
+    if (entre(col, 7, 38) && entre(fila, 14, 34)) return 'cabeza';
     return null;
   }
   // los adornos de las fiestas, dibujados con código encima de la corona (en el lienzo de 640)
-  const gorro = () => `<g class="cb-gorro"><path d="M240 150 Q300 20 420 60 Q380 90 372 150 Z" fill="#e8343c" stroke="${OL}" stroke-width="8" stroke-linejoin="round"/>`
+  const gorro = () => `<g class="cb-gorro" transform="translate(5 10)"><path d="M240 150 Q300 20 420 60 Q380 90 372 150 Z" fill="#e8343c" stroke="${OL}" stroke-width="8" stroke-linejoin="round"/>`
     + `<rect x="226" y="140" width="164" height="34" rx="17" fill="#fff" stroke="${OL}" stroke-width="8"/><circle cx="426" cy="62" r="22" fill="#fff" stroke="${OL}" stroke-width="8"/></g>`;
-  const calabaza = () => `<g class="cb-calabaza"><path d="M318 62 q-6 -26 14 -36" fill="none" stroke="#3f8f2a" stroke-width="10" stroke-linecap="round"/>`
+  const calabaza = () => `<g class="cb-calabaza" transform="translate(5 10)"><path d="M318 62 q-6 -26 14 -36" fill="none" stroke="#3f8f2a" stroke-width="10" stroke-linecap="round"/>`
     + `<ellipse cx="318" cy="118" rx="78" ry="56" fill="#ff8a1f" stroke="${OL}" stroke-width="8"/><path d="M318 64 V172 M276 70 Q260 118 278 168 M360 70 Q376 118 358 168" fill="none" stroke="#c45a12" stroke-width="6"/>`
     + `<path d="M288 110 l14 -16 l14 16 Z M322 110 l14 -16 l14 16 Z M292 136 q26 18 52 0" fill="${OL}"/></g>`;
 
@@ -312,7 +390,7 @@ const ASISTENTE_DIBUJO = (() => {
   /** Una zanahoria suelta para la lluvia del secreto «¡CAOS!». */
   const zanahoria = () => `<svg viewBox="-9 -42 18 46" aria-hidden="true">${zanahoriaPiezas()}</svg>`;
 
-  return { conejo, parte, sitio, dron, zanahoria, corazon };
+  return { conejo, parte, dron, zanahoria, corazon };
 })();
 if (typeof module !== 'undefined') module.exports = ASISTENTE_DIBUJO;
 
@@ -325,7 +403,7 @@ const ASISTENTE_ESCENA = (() => {
   const D = ASISTENTE_DIBUJO, ANCHO = 200, ALTO = 300, MANTENER_MS = 1800;
   const t = (s, d) => (typeof IDIOMA !== 'undefined' && IDIOMA.tr ? IDIOMA.tr(s, d) : s.replace(/\{(\w+)\}/g, (m, k) => (d && k in d ? d[k] : m)));
   const espera = ms => new Promise(r => setTimeout(r, ms));
-  let el = {}, avisos = {}, escribiendo = null, acaba = null, bocaQuieta = 'risa';
+  let el = {}, avisos = {}, escribiendo = null, acaba = null, bocaQuieta = 'risa', bocadilloFuera = null;
 
   // un toque corto o largo (mantener el dedo) sobre un elemento: corto(ev) o largo(ev)
   function toques(nodo, corto, largo) {
@@ -348,13 +426,13 @@ const ASISTENTE_ESCENA = (() => {
     el.capa = document.createElement('div'); el.capa.className = 'cb-capa';
     el.capa.innerHTML = '<div class="cb-oscuro"></div><div class="cb-aro"></div><div class="cb-laser"></div>'
       + `<div class="cb-vuelo"><div class="cb-haz"><div class="cb-rayo"></div><div class="cb-base"></div><div class="cb-holo">${D.conejo(base)}</div></div>`
-      + `<div class="cb-vuelo-dron" role="button" tabindex="-1" aria-hidden="true">${D.dron()}</div></div>`
+      + `<div class="cb-vuelo-dron" role="button" tabindex="-1" aria-hidden="true">${D.dron()}</div></div><p class="cb-bocadillo" aria-live="polite"></p>`
       + `<div class="cb-panel" role="dialog" aria-label="CrazyBunny"><div class="cb-quien">CRAZYBUNNY <small></small></div><p class="cb-dice" aria-live="polite"></p><div class="cb-botones"></div>`
       + `<button type="button" class="cb-redondo cb-voz"></button><button type="button" class="cb-redondo cb-cerrar" aria-label="${t('Cerrar')}">${ICONO_X}</button></div>`;
     document.body.appendChild(el.capa);
     const q = s => el.capa.querySelector(s);
     Object.assign(el, { vuelo: q('.cb-vuelo'), conejo: q('.cb-conejo'), dron: q('.cb-vuelo-dron'), panel: q('.cb-panel'), dice: q('.cb-dice'),
-      botones: q('.cb-botones'), contador: q('.cb-quien small'), aro: q('.cb-aro'), laser: q('.cb-laser'), voz: q('.cb-voz') });
+      botones: q('.cb-botones'), contador: q('.cb-quien small'), bocadillo: q('.cb-bocadillo'), aro: q('.cb-aro'), laser: q('.cb-laser'), voz: q('.cb-voz') });
     q('.cb-oscuro').addEventListener('click', () => avisos.cerrar());
     q('.cb-cerrar').addEventListener('click', () => avisos.cerrar());
     el.voz.addEventListener('click', () => avisos.voz());
@@ -388,6 +466,24 @@ const ASISTENTE_ESCENA = (() => {
     const x = Math.min(innerWidth - ancho - 6, Math.max(6, r.left + r.width / 2 - ancho / 2));
     return [x, y, s];
   }
+  /** El sitio de la esquina: abajo a la derecha, pequeño, encima de la barra de abajo del móvil (como Semaforín en /gestion). */
+  function enEsquina() {
+    const s = 0.42, abajo = innerWidth <= 700 ? 84 : 16;
+    return [innerWidth - ANCHO * s - 6, innerHeight - abajo - ALTO * s, s];
+  }
+  const esquina = on => el.capa.classList.toggle('cb-esquina', on);
+  const enLaEsquina = () => el.capa.classList.contains('cb-esquina');
+  /** El bocadillo de la esquina: escribe la frase moviendo la boca y se va solo a los `ms`. */
+  function bocadillo(texto, ms = 7000) {
+    clearTimeout(bocadilloFuera);
+    const r = el.conejo.getBoundingClientRect();
+    Object.assign(el.bocadillo.style, { right: Math.max(8, innerWidth - r.left - 14) + 'px', bottom: Math.max(8, innerHeight - r.top - r.height * 0.55) + 'px' });
+    el.bocadillo.classList.add('cb-on');
+    const fin = di(texto, el.bocadillo);
+    bocadilloFuera = setTimeout(() => el.bocadillo.classList.remove('cb-on'), ms);
+    return fin;
+  }
+  const callaBocadillo = () => { clearTimeout(bocadilloFuera); el.bocadillo.classList.remove('cb-on'); };
   async function despega() {
     el.vuelo.style.transition = 'none'; pon(...enHangar()); void el.vuelo.offsetWidth; el.vuelo.style.transition = '';
     el.hangar.classList.add('cb-fuera'); el.capa.classList.add('cb-volando', 'cb-abierto');
@@ -403,14 +499,14 @@ const ASISTENTE_ESCENA = (() => {
   const panel = on => el.capa.classList.toggle('cb-con-panel', on);
   /** Dice el texto letra a letra moviendo la boca. Devuelve una promesa que acaba al terminar de escribir. */
   //  Si otra frase la corta, la cortada acaba igual (con lo que se había escrito): quien la esperaba sigue y nada se queda colgado.
-  function di(texto) {
+  function di(texto, donde = el.dice) {
     clearInterval(escribiendo); if (acaba) acaba();
-    el.dice.textContent = '';
+    donde.textContent = '';
     return new Promise(fin => {
       let i = 0;
       acaba = () => { acaba = null; clearInterval(escribiendo); el.conejo.dataset.boca = bocaQuieta; fin(); };
       escribiendo = setInterval(() => {
-        el.dice.textContent = texto.slice(0, ++i);
+        donde.textContent = texto.slice(0, ++i);
         if (i % 3 === 0) el.conejo.dataset.boca = el.conejo.dataset.boca === 'masca' ? 'risa' : 'masca';
         if (i >= texto.length) acaba();
       }, 26);
@@ -476,24 +572,24 @@ const ASISTENTE_ESCENA = (() => {
   const dorado = on => { el.hangar.classList.toggle('cb-dorado', on); el.dron.classList.toggle('cb-dorado', on); };
 
   return { monta, despega, vuela, proyecta, aterriza, enMedio, junto, panel, di, botones, contador, voz, cara, clase, lluvia, grito, flash, escaner, chispas,
-    gigante, nota, senala, guiando, abierto, dorado };
+    gigante, nota, senala, guiando, abierto, dorado, enEsquina, esquina, enLaEsquina, bocadillo, callaBocadillo };
 })();
 
 ;
 // Fans Of · web · el ASISTENTE CrazyBunny de la portada (tarea 659): el dron aparcado junto a ENTRAR; al tocarlo baja, enciende el haz
 // y CrazyBunny (holograma) saluda según la hora, cuenta curiosidades ciertas, recomienda un juego, te guía por la web y esconde 30 secretos.
 // Cero servidor: lo suyo se guarda en este navegador (localStorage 'fansof-asistente'). Voz del dispositivo (speechSynthesis) que se puede apagar.
-// A medias: solo sale en modo desarrollo (NUCLEO.desarrollo: localhost o la alfa con ?dev=1). Reglas: reglas.js · pantalla: escena.js · textos: frases.js.
+// Sale para todos en la portada (Daniel, 06-12). Reglas: reglas.js · pantalla: escena.js · textos: frases.js.
 'use strict';
 const ASISTENTE = (() => {
   const R = ASISTENTE_REGLAS, F = ASISTENTE_FRASES, E = ASISTENTE_ESCENA, G = ASISTENTE_GUIAS;
-  const GUARDADO = 'fansof-asistente', BILINGUE = 'fansof-asistente-bilingue', DORMIR_MS = 30000;
+  const GUARDADO = 'fansof-asistente', BILINGUE = 'fansof-asistente-bilingue', DORMIR_MS = 30000, CHARLA_MS = 45000;
   const t = (s, d) => (typeof IDIOMA !== 'undefined' && IDIOMA.tr ? IDIOMA.tr(s, d) : s.replace(/\{(\w+)\}/g, (m, k) => (d && k in d ? d[k] : m)));
   const azar = lista => lista[Math.floor(Math.random() * lista.length)];
   const espera = ms => new Promise(r => setTimeout(r, ms));
   const ingles = () => typeof NUCLEO !== 'undefined' && NUCLEO.idioma === 'en';
   let estado = R.limpia(null), vistas = [], sabidas = 0, juegosSeguidos = 0, tiempos = [], toquesDron = [], teclas = [], bocados = 0;
-  let abiertoEn = 0, plantones = 0, dormido = false, relojSueño = null, ocupado = false, vez = 0;   // vez: cuántas veces se ha abierto (una guía de otra vez se para)
+  let abiertoEn = 0, plantones = 0, dormido = false, relojSueño = null, relojCharla = null, ocupado = false, vez = 0;   // vez: cuántas veces se ha abierto (una guía de otra vez se para)
 
   // ---------- guardar (solo este navegador) ----------
   function lee() { try { estado = R.limpia(JSON.parse(localStorage.getItem(GUARDADO) || 'null')); } catch (e) { estado = R.limpia(null); } }
@@ -514,7 +610,7 @@ const ASISTENTE = (() => {
   }
   function cambiaVoz() { estado.voz = !estado.voz; guarda(); E.voz(estado.voz); if (!estado.voz && hayVoz()) speechSynthesis.cancel(); }
   /** Lo dice en el panel (y en voz alta): el texto ya traducido. */
-  function di(texto) { despierta(); habla(texto); return E.di(texto); }
+  function di(texto) { despierta(); habla(texto); return E.enLaEsquina() ? E.bocadillo(texto) : E.di(texto); }
 
   // ---------- los juegos de la página (para contar y recomendar) ----------
   // las mismas que cuenta la biblioteca (biblioteca/portada-catalogo.js, leerJuegos): sin las del Archivo ni las escondidas
@@ -572,7 +668,8 @@ const ASISTENTE = (() => {
   };
   async function cierra() {
     if (ocupado || !E.abierto()) return;
-    ocupado = true; clearTimeout(relojSueño); E.senala(null); E.guiando(false);
+    ocupado = true; clearTimeout(relojSueño); clearTimeout(relojCharla); E.senala(null); E.guiando(false); E.callaBocadillo(); E.esquina(false);
+    if (estado.esquina) { estado.esquina = false; guarda(); }   // cerrado del todo: la próxima vez no vuelve solo a la esquina
     const c = R.cierre(plantones, Date.now() - abiertoEn); plantones = c.plantones;
     if (c.secreto) { E.cara('triste', 'triste'); await cuentaSecreto(c.secreto); await espera(1600); }
     else { const adios = t(azar(F.DESPEDIDAS)); habla(adios); E.di(adios); await espera(700); }
@@ -582,11 +679,17 @@ const ASISTENTE = (() => {
 
   // ---------- el menú y lo que pide ----------
   function menu() {
-    E.botones([{ texto: t(F.BOTONES.algo), fn: curiosidad }, { texto: t(F.BOTONES.juego), fn: recomienda }, { texto: t(F.BOTONES.ayuda), clase: 'cb-azul', fn: ayudas }]);
+    E.botones([{ texto: t(F.BOTONES.algo), fn: curiosidad }, { texto: t(F.BOTONES.juego), fn: recomienda }, { texto: t(F.BOTONES.ayuda), clase: 'cb-azul', fn: ayudas },
+      { texto: t(F.BOTONES.esquina), clase: 'cb-verde', fn: aEsquina }]);
+  }
+  function unaCuriosidad() {
+    const r = R.siguiente(F.CURIOSIDADES.length, vistas, Math.random()); vistas = r.vistos;
+    const c = F.CURIOSIDADES[r.i];
+    return typeof c === 'string' ? t(c) : t(c.t, { n: juegos().length });
   }
   function curiosidad() {
-    const r = R.siguiente(F.CURIOSIDADES.length, vistas, Math.random()); vistas = r.vistos; juegosSeguidos = 0;
-    const c = F.CURIOSIDADES[r.i], texto = typeof c === 'string' ? t(c) : t(c.t, { n: juegos().length });
+    juegosSeguidos = 0;
+    const texto = unaCuriosidad();
     if (++sabidas === 10) return di(texto).then(() => espera(900)).then(() => cuentaSecreto('sabio'));
     return di(texto);
   }
@@ -644,7 +747,32 @@ const ASISTENTE = (() => {
     corona: () => cuentaSecreto('corona'),
     oreja: () => { E.clase('cb-meneo', 1000); return cuentaSecreto('oreja'); },
   };
+  // ---------- la esquina: pequeño abajo a la derecha, cuenta algo de vez en cuando; al tocarle vuelve el menú ----------
+  async function aEsquina() {
+    if (ocupado) return;
+    ocupado = true; E.panel(false); E.esquina(true); await E.vuela(E.enEsquina(), 900);
+    estado.esquina = true; guarda(); ocupado = false;
+    di(t(F.ESQUINA)); charla();
+  }
+  /** Al entrar en la página, si lo dejaste en la esquina, vuelve directo allí. */
+  async function vuelveAEsquina() {
+    if (ocupado || E.abierto()) return;
+    ocupado = true; E.cara('loco', 'risa'); E.voz(estado.voz); contador(); E.esquina(true);
+    await E.despega(); await E.vuela(E.enEsquina(), 1050); await E.proyecta(true);
+    ocupado = false; di(t(F.ESQUINA_HOLA)); charla();
+  }
+  async function salEsquina() {
+    if (ocupado) return;
+    ocupado = true; clearTimeout(relojCharla); E.callaBocadillo(); E.esquina(false);
+    estado.esquina = false; guarda(); E.panel(true); await E.vuela(E.enMedio(), 900);
+    ocupado = false; menu(); di(t(F.AYUDA));
+  }
+  function charla() {
+    clearTimeout(relojCharla);
+    relojCharla = setTimeout(() => { if (!E.enLaEsquina()) return; if (!ocupado) di(unaCuriosidad()); charla(); }, CHARLA_MS);
+  }
   function tocaConejo(parte, largo) {
+    if (E.enLaEsquina()) return largo ? null : salEsquina();
     if (dormido) { despierta(); return cuentaSecreto('dormido'); }
     despierta();
     if (largo) return parte === 'barriga' ? cosquillas() : null;
@@ -670,7 +798,7 @@ const ASISTENTE = (() => {
   function despierta() {
     if (dormido) { dormido = false; E.clase('cb-duerme', 0); E.cara('loco', 'risa'); }
     clearTimeout(relojSueño);
-    relojSueño = setTimeout(() => { if (!E.abierto() || ocupado) return; dormido = true; E.clase('cb-duerme'); E.cara('cerrados', 'base'); E.di(t('Zzz…')); }, DORMIR_MS);
+    relojSueño = setTimeout(() => { if (!E.abierto() || ocupado || E.enLaEsquina()) return; dormido = true; E.clase('cb-duerme'); E.cara('cerrados', 'base'); E.di(t('Zzz…')); }, DORMIR_MS);
   }
   let ultimaSacudida = 0;
   function alAgitar(ev) {
@@ -706,9 +834,8 @@ const ASISTENTE = (() => {
     E.nota(t(ingles() ? s.fraseEn : s.frase) + (nuevo ? ' ' + nuevo : ''));
   }
 
-  /** Arranca en la portada (solo en modo desarrollo mientras está a medias). base: la carpeta asistente/ ('asistente/'). */
+  /** Arranca en la portada. base: la carpeta asistente/ ('asistente/'). */
   function arranca(base = 'asistente/') {
-    if (typeof NUCLEO === 'undefined' || !NUCLEO.desarrollo) return false;
     lee();
     if (!E.monta(base, { hangar: abre, cerrar: cierra, voz: cambiaVoz, conejo: tocaConejo, dron: tocaDron })) return false;
     if (estado.secretos.includes('coleccionista')) E.dorado(true);
@@ -719,6 +846,8 @@ const ASISTENTE = (() => {
     document.addEventListener('click', alIdioma, true);
     addEventListener('keydown', ev => { if (ev.key === 'Escape') cierra(); });
     setTimeout(vieneDeOtroIdioma, 1200);
+    if (estado.esquina) setTimeout(vuelveAEsquina, 1500);
+    addEventListener('resize', () => { if (E.enLaEsquina() && !ocupado) E.vuela(E.enEsquina(), 0); });
     return true;
   }
   return { arranca, abre, cierra };

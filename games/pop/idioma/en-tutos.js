@@ -8,6 +8,7 @@ IDIOMA.add({
   "Vuelves al nivel 1, sin camino ni equipo. Guardas monedas, perlas y ayudas.": "You go back to level 1, with no path or team. You keep coins, pearls and boosters.",
   // el letrero cuando el rival abre un nivel con duelo (tarea #180, js/comun/nim/nimnivel.js)
   "¡Empieza {n}!": "{n} goes first!",
+  "¡Empieza el CEO!": "The CEO goes first!",
   // el aviso de Lola de un modo recién abierto y su marca en el mapa (tarea #350, js/comun/camino/modo-nuevo.js)
   "¡Difícil abierto!": "Hard mode unlocked!",
   "¡Pesadilla abierta!": "Nightmare unlocked!",

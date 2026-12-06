@@ -1310,6 +1310,7 @@ IDIOMA.add({
   "¡Pase completo! Sigue jugando: escalones extra": "Pass complete! Keep playing: bonus steps",
   "{n} puntos para el escalón {e}": "{n} points to step {e}",
   "quedan {d} días": "{d} days left",
+  "queda 1 día": "1 day left",
   "¡Tienes el Pase dorado!": "You have the Golden Pass!",
   "Todos los premios dorados son tuyos.": "All the golden rewards are yours.",
   "PASE DORADO": "GOLDEN PASS",

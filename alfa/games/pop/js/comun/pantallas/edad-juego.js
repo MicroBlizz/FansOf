@@ -28,6 +28,13 @@ function ppEdadPide(siAdulto, alNo) {
     <p class="pp-sub"><small>${tr('Así te enseñamos lo que toca. No guardamos tu año, solo si eres menor.')}</small></p>`);
   const i = $pp('#pp-edad-anio');
   t.appendChild(ppBoton(tr('ACEPTAR'), 'pp-btn', () => ppEdadRespuesta(i.value, siAdulto, alNo)));
-  t.appendChild(ppBoton(tr('Ahora no'), 'pp-btn2 pp-azul', () => { PP_EDAD_SALTADA = true; ppCierra(); if (alNo) alNo(); }));
+  const ahoraNo = () => { PP_EDAD_SALTADA = true; ppCierra(); if (alNo) alNo(); };
+  t.appendChild(ppBoton(tr('Ahora no'), 'pp-btn2 pp-azul', ahoraNo));
   i.onkeydown = e => { if (e.key === 'Enter') ppEdadRespuesta(i.value, siAdulto, alNo); };
+  // Esc es «Ahora no» (tarea 481: no la cerraba), toque donde toque; se quita sola en cuanto la ventana deja de estar
+  const esc = e => {
+    if (!i.isConnected || $pp('#pp-modal').hidden) { document.removeEventListener('keydown', esc, true); return; }
+    if (e.key === 'Escape') { e.stopPropagation(); document.removeEventListener('keydown', esc, true); ahoraNo(); }
+  };
+  document.addEventListener('keydown', esc, true);
 }

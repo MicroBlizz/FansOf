@@ -1726,8 +1726,15 @@ function ppEdadPide(siAdulto, alNo) {
     <p class="pp-sub"><small>${tr('Así te enseñamos lo que toca. No guardamos tu año, solo si eres menor.')}</small></p>`);
   const i = $pp('#pp-edad-anio');
   t.appendChild(ppBoton(tr('ACEPTAR'), 'pp-btn', () => ppEdadRespuesta(i.value, siAdulto, alNo)));
-  t.appendChild(ppBoton(tr('Ahora no'), 'pp-btn2 pp-azul', () => { PP_EDAD_SALTADA = true; ppCierra(); if (alNo) alNo(); }));
+  const ahoraNo = () => { PP_EDAD_SALTADA = true; ppCierra(); if (alNo) alNo(); };
+  t.appendChild(ppBoton(tr('Ahora no'), 'pp-btn2 pp-azul', ahoraNo));
   i.onkeydown = e => { if (e.key === 'Enter') ppEdadRespuesta(i.value, siAdulto, alNo); };
+  // Esc es «Ahora no» (tarea 481: no la cerraba), toque donde toque; se quita sola en cuanto la ventana deja de estar
+  const esc = e => {
+    if (!i.isConnected || $pp('#pp-modal').hidden) { document.removeEventListener('keydown', esc, true); return; }
+    if (e.key === 'Escape') { e.stopPropagation(); document.removeEventListener('keydown', esc, true); ahoraNo(); }
+  };
+  document.addEventListener('keydown', esc, true);
 }
 
 ;
@@ -3865,6 +3872,8 @@ const ppPaseDias = () => {
   const finMes = new Date(); finMes.setMonth(finMes.getMonth() + 1, 1); finMes.setHours(0, 0, 0, 0);
   return Math.ceil((finMes - Date.now()) / 86400000);
 };
+// «queda 1 día» o «quedan N días» (tarea 481: decía «quedan 1 días»)
+const ppPaseDiasTexto = d => (d === 1 ? tr('queda 1 día') : tr('quedan {d} días', { d }));
 const ppPaseAvance = pts => Math.round(100 * (PP_PASE_R.CFG.porEscalon - PP_PASE_R.falta(pts)) / PP_PASE_R.CFG.porEscalon);
 // los escalones con premio dorado que solo sale este mes (el compañero del 60 y la bandeja del 40), del más gordo al más pequeño
 const ppPaseExclusivos = () => Array.from({ length: PP_PASE_R.CFG.escalones }, (_, i) => i + 1).filter(k => PP_PASE_R.exclusivo(k, true)).reverse();
@@ -3879,7 +3888,7 @@ function ppPaseEscaparate(P, tema) {
   // un solo «SOLO ESTE MES» bajo las dos cajas, que van a la misma altura y no caben dos letreros (tarea 484)
   const vitrinas = ppPaseExclusivos().map(vitrina).join('');
   d.innerHTML = `<div class="pp-pase-hero-txt"><p class="pp-pase-tema">${tr('Pase de Pop')}</p><h2>${tr(tema.nombre)}</h2>
-    <span class="pp-pase-dias">${tr('quedan {d} días', { d: ppPaseDias() })}</span></div>
+    <span class="pp-pase-dias">${ppPaseDiasTexto(ppPaseDias())}</span></div>
     <div class="pp-pase-vitrinas">${vitrinas}${vitrinas ? ppPaseSoloHtml() : ''}</div>`;
   d.appendChild(ppPaseCompraZona(P));
   return d;

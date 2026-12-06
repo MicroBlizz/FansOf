@@ -9,6 +9,8 @@ const ppPaseDias = () => {
   const finMes = new Date(); finMes.setMonth(finMes.getMonth() + 1, 1); finMes.setHours(0, 0, 0, 0);
   return Math.ceil((finMes - Date.now()) / 86400000);
 };
+// «queda 1 día» o «quedan N días» (tarea 481: decía «quedan 1 días»)
+const ppPaseDiasTexto = d => (d === 1 ? tr('queda 1 día') : tr('quedan {d} días', { d }));
 const ppPaseAvance = pts => Math.round(100 * (PP_PASE_R.CFG.porEscalon - PP_PASE_R.falta(pts)) / PP_PASE_R.CFG.porEscalon);
 // los escalones con premio dorado que solo sale este mes (el compañero del 60 y la bandeja del 40), del más gordo al más pequeño
 const ppPaseExclusivos = () => Array.from({ length: PP_PASE_R.CFG.escalones }, (_, i) => i + 1).filter(k => PP_PASE_R.exclusivo(k, true)).reverse();
@@ -23,7 +25,7 @@ function ppPaseEscaparate(P, tema) {
   // un solo «SOLO ESTE MES» bajo las dos cajas, que van a la misma altura y no caben dos letreros (tarea 484)
   const vitrinas = ppPaseExclusivos().map(vitrina).join('');
   d.innerHTML = `<div class="pp-pase-hero-txt"><p class="pp-pase-tema">${tr('Pase de Pop')}</p><h2>${tr(tema.nombre)}</h2>
-    <span class="pp-pase-dias">${tr('quedan {d} días', { d: ppPaseDias() })}</span></div>
+    <span class="pp-pase-dias">${ppPaseDiasTexto(ppPaseDias())}</span></div>
     <div class="pp-pase-vitrinas">${vitrinas}${vitrinas ? ppPaseSoloHtml() : ''}</div>`;
   d.appendChild(ppPaseCompraZona(P));
   return d;

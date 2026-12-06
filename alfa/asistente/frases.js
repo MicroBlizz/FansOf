@@ -38,6 +38,11 @@ const ASISTENTE_FRASES = (() => {
     'Fans Of lo hacen Arkioner y Pepins.',
     'Mi holograma es el rey conejo de Fans of Pop pasado a píxeles, dibujado con código.',
   ];
+  // Solo en la copia de pruebas (alfa): juegos que aún no salen en la web de verdad (Daniel, 06-12). Al publicar uno, su frase pasa a CURIOSIDADES.
+  const CURIOSIDADES_ALFA = [
+    '¡Psst! Hay juego nuevo solo para probadores: Fans of Armada. Naves por turnos, y los dos bandos se mueven a la vez.',
+    'En Fans of Armada cada torre dispara sola si tiene al enemigo en su arco. Energía contra escudos, cinética contra blindaje y explosiva contra casco.',
+  ];
 
   const TOQUES = ['¡Eh, que soy un holograma, no un botón!', '¡Cosquillas no!', '¿Me tocas o me pruebas?', 'Cuidado, que se me mueve la señal.',
     '¡CAOS! Perdón, me sale solo.', 'Esta zanahoria no se comparte.', 'Si Microblizz me ve, me despide.', 'Toca otra vez y verás…'];
@@ -90,6 +95,6 @@ const ASISTENTE_FRASES = (() => {
   const ESQUINA = 'Me quedo en esta esquina. Si me necesitas, tócame.';
   const ESQUINA_HOLA = 'Sigo aquí, en mi esquina. Tócame si me necesitas.';
 
-  return { ESQUINA, ESQUINA_HOLA, SALUDOS, VUELVES, PRESENTA, CURIOSIDADES, TOQUES, DESPEDIDAS, JUEGO, SIN_JUEGOS, AYUDA, NO_ESTA, NAM, SECRETO, SECRETOS, BOTONES, ROTULOS };
+  return { ESQUINA, ESQUINA_HOLA, SALUDOS, VUELVES, PRESENTA, CURIOSIDADES, CURIOSIDADES_ALFA, TOQUES, DESPEDIDAS, JUEGO, SIN_JUEGOS, AYUDA, NO_ESTA, NAM, SECRETO, SECRETOS, BOTONES, ROTULOS };
 })();
 if (typeof module !== 'undefined') module.exports = ASISTENTE_FRASES;

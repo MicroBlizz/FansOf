@@ -1543,6 +1543,8 @@ IDIOMA.add({
   "Lo que votáis decide en qué juegos nos centramos.": "What you vote for decides which games we focus on.",
   "Fans Of lo hacen Arkioner y Pepins.": "Fans Of is made by Arkioner and Pepins.",
   "Mi holograma es el rey conejo de Fans of Pop pasado a píxeles, dibujado con código.": "My hologram is the bunny king from Fans of Pop turned into pixels, drawn with code.",
+  "¡Psst! Hay juego nuevo solo para probadores: Fans of Armada. Naves por turnos, y los dos bandos se mueven a la vez.": "Psst! There's a new game just for testers: Fans of Armada. Turn-based ships, and both sides move at the same time.",
+  "En Fans of Armada cada torre dispara sola si tiene al enemigo en su arco. Energía contra escudos, cinética contra blindaje y explosiva contra casco.": "In Fans of Armada every turret fires on its own if the enemy is in its arc. Energy against shields, kinetic against armour and explosive against hull.",
   "¡Eh, que soy un holograma, no un botón!": "Hey, I'm a hologram, not a button!",
   "¡Cosquillas no!": "No tickling!",
   "¿Me tocas o me pruebas?": "Are you poking me or testing me?",

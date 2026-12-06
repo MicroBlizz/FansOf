@@ -42,6 +42,11 @@ const COLA_MASCOTA_FRASES = (() => {
     '¿Sabías que Yoshi ya tiene cientos de compañeros dibujados? Muchos aún no salen en ningún juego.',
     'Truco: un reporte de prueba arreglado se apunta en el Tablero en revisión, para que se vea lo hecho.',
     'Truco: en el Tablero, la tarea de arriba de Pendiente es la siguiente que toca.',
+    // Fans of Armada (tarea 661, de Arkioner): prototipo que solo ven las cuentas alfa. Solo lo que dicen su ficha y sus novedades.
+    '¡Hay juego nuevo! Fans of Armada: combate de naves por turnos, los dos bandos a la vez. De momento solo lo ven las cuentas alfa.',
+    'En Armada cada torre dispara sola si tiene al enemigo en su arco. Energía contra escudos, cinética contra blindaje y explosiva contra casco.',
+    'En Armada Phony preguntó dónde se pone el agua. Son naves espaciales, Phony.',
+    'Armada es cosa de Arkioner. Si pruebas sus naves y ves algo raro, mándale un reporte de prueba.',
   ];
   // Consejos de cada pestaña de /gestion (Pepins, 04-12): los dice al entrar en ella. La clave es el id de la pestaña (nav.js); «juegos», la lista de juegos.
   const CONSEJOS = {

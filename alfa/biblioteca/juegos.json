@@ -150,6 +150,17 @@
    "favorito": false
   },
   {
+   "id": "armada",
+   "nombre": "FANS OF ARMADA",
+   "capturas": [
+    "armada-1.jpg",
+    "armada-2.jpg"
+   ],
+   "cartel": false,
+   "estado": "alfa",
+   "favorito": false
+  },
+  {
    "id": "shelter",
    "nombre": "FANS OF SHELTER",
    "capturas": [

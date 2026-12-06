@@ -1,0 +1,223 @@
+// Fans of Armada · adaptador · PINTAR: dibuja el mapa en el lienzo con formas planas (el juguete valida reglas, no gráficos): el fondo,
+// las naves con sus torres, el escudo por sectores, las barras de blindaje y casco, los arcos de tiro, la orden con su ruta y los
+// fantasmas de cada turno, y los disparos.
+// Recibe una vista ya montada (las fotos de las naves) y no sabe nada de la partida.
+'use strict';
+AR.pintar = (() => {
+  const COLOR = { jugador: '#5cd4f0', enemigo: '#f2b84b', energia: '#7ad7ff', cinetica: '#f4f1e8', explosiva: '#ff8a3c', fondo: '#0e1320', linea: '#1c2644', panel: '#18203a', tinta: '#e6eaf5', blindaje: '#9aa6c8' };
+  const RAD = Math.PI / 180;
+  const VUELTA = Math.PI * 2;
+  // dónde empieza el arco de cada sector, en grados respecto a la proa
+  const SECTOR = { proa: -45, estribor: 45, popa: 135, babor: -135 };
+
+  function circulo(c, x, y, r) {
+    c.beginPath();
+    c.arc(x, y, r, 0, VUELTA);
+  }
+  function rejilla(c, mapa) {
+    c.beginPath();
+    for (let x = 0; x <= mapa.ancho; x += 100) {
+      c.moveTo(x, 0);
+      c.lineTo(x, mapa.alto);
+    }
+    for (let y = 0; y <= mapa.alto; y += 100) {
+      c.moveTo(0, y);
+      c.lineTo(mapa.ancho, y);
+    }
+    c.stroke();
+  }
+  function fondo(c, mapa) {
+    c.fillStyle = COLOR.fondo;
+    c.fillRect(0, 0, mapa.ancho, mapa.alto);
+    c.strokeStyle = COLOR.linea;
+    c.lineWidth = 1;
+    rejilla(c, mapa);
+    c.fillStyle = COLOR.panel;
+    circulo(c, mapa.ancho - 190, 150, 90);
+    c.fill();
+    circulo(c, mapa.ancho - 60, 270, 20);
+    c.fill();
+  }
+
+  // un punto por torre: delante las de proa, detrás las de popa; más tenue mientras recarga y más pequeño si es un arma secundaria
+  function torres(c, n, color) {
+    const cuenta = { proa: 0, popa: 0 };
+    c.fillStyle = color;
+    for (const t of n.torres) {
+      const lado = t.montaje === 180 ? 'popa' : 'proa';
+      const x = (lado === 'proa' ? 1 : -1) * n.largo * (0.12 + 0.14 * cuenta[lado]);
+      cuenta[lado] += 1;
+      c.globalAlpha = t.espera > 0 ? 0.35 : 1;
+      circulo(c, x, 0, t.arco >= 180 ? 3 : 5);
+      c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+  // el casco: una cuña con la proa a la derecha. El fantasma (dónde acabará el turno) va a trazos y sin torres
+  function casco(c, n, color, fantasma) {
+    const l = n.largo;
+    const a = l * 0.32;
+    c.save();
+    c.translate(n.x, n.y);
+    c.rotate(n.orientacion * RAD);
+    c.globalAlpha = fantasma ? 0.45 : 1;
+    c.setLineDash(fantasma ? [6, 6] : []);
+    c.lineWidth = 3;
+    c.strokeStyle = color;
+    c.fillStyle = COLOR.panel;
+    c.beginPath();
+    c.moveTo(l / 2, 0);
+    c.lineTo(l / 6, -a);
+    c.lineTo(-l / 2, -a * 0.8);
+    c.lineTo(-l / 2, a * 0.8);
+    c.lineTo(l / 6, a);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    if (!fantasma) torres(c, n, color);
+    c.restore();
+  }
+
+  // el escudo: un arco por sector, más tenue cuanto menos queda
+  function escudo(c, n, color) {
+    const max = n.defensas.max.escudo;
+    c.lineWidth = 5;
+    c.strokeStyle = color;
+    for (const s of Object.keys(SECTOR)) {
+      const f = max ? n.defensas.escudo[s] / max : 0;
+      if (f <= 0.01) continue;
+      const inicio = (n.orientacion + SECTOR[s] + 4) * RAD;
+      c.globalAlpha = 0.15 + 0.7 * f;
+      c.beginPath();
+      c.arc(n.x, n.y, n.largo * 0.75, inicio, inicio + 82 * RAD);
+      c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+  function barra(c, x, y, ancho, fraccion, color) {
+    c.fillStyle = COLOR.panel;
+    c.fillRect(x, y, ancho, 6);
+    c.fillStyle = color;
+    c.fillRect(x, y, ancho * Math.max(0, fraccion), 6);
+  }
+  // encima de la nave: su nombre, el blindaje y el casco
+  function barras(c, n, color) {
+    const d = n.defensas;
+    const ancho = 90;
+    const x = n.x - ancho / 2;
+    const y = n.y - n.largo * 0.75 - 40;
+    c.fillStyle = COLOR.tinta;
+    c.font = '700 16px sans-serif';
+    c.textAlign = 'center';
+    c.fillText(tr(n.nombre), n.x, y - 6);
+    barra(c, x, y, ancho, d.max.blindaje ? d.blindaje / d.max.blindaje : 0, COLOR.blindaje);
+    barra(c, x, y + 9, ancho, d.casco / d.max.casco, color);
+  }
+
+  // los arcos de las torres principales de una nave, hasta su alcance
+  function arcos(c, n, color) {
+    c.fillStyle = color;
+    c.globalAlpha = 0.07;
+    for (const t of n.torres.filter(x => x.arco < 180)) {
+      const medio = (n.orientacion + t.montaje) * RAD;
+      c.beginPath();
+      c.moveTo(n.x, n.y);
+      c.arc(n.x, n.y, t.arma.alcance, medio - t.arco * RAD, medio + t.arco * RAD);
+      c.closePath();
+      c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+  // la ruta prevista, a trazos
+  function ruta(c, puntos, color) {
+    c.strokeStyle = color;
+    c.lineWidth = 2.5;
+    c.setLineDash([10, 8]);
+    c.beginPath();
+    puntos.forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)));
+    c.stroke();
+    c.setLineDash([]);
+  }
+  // la orden, con sus dos asas: el aro del sitio (se arrastra para mover) y la punta hacia donde mirará la nave (se arrastra para girar)
+  function orden(c, o, color) {
+    const punta = AR.puntero.punta(o);
+    c.strokeStyle = color;
+    c.lineWidth = 3;
+    circulo(c, o.x, o.y, 12);
+    c.stroke();
+    c.beginPath();
+    c.moveTo(o.x, o.y);
+    c.lineTo(punta.x, punta.y);
+    c.stroke();
+    c.fillStyle = color;
+    circulo(c, punta.x, punta.y, 8);
+    c.fill();
+  }
+  // la prioridad de fuego: una mira sobre el enemigo marcado y una línea fina desde la nave del jugador
+  function mira(c, v, color) {
+    const blanco = v.naves.find(n => n.id === v.blanco && n.viva);
+    const nave = v.naves.find(n => n.bando === 'jugador');
+    if (!blanco || !nave) return;
+    const r = blanco.largo * 0.95;
+    c.strokeStyle = color;
+    c.lineWidth = 2;
+    c.setLineDash([3, 7]);
+    c.beginPath();
+    c.moveTo(nave.x, nave.y);
+    c.lineTo(blanco.x, blanco.y);
+    c.stroke();
+    c.setLineDash([14, 10]);
+    circulo(c, blanco.x, blanco.y, r);
+    c.stroke();
+    c.setLineDash([]);
+  }
+  // los fantasmas: cómo estará la nave al final de cada turno, con su número
+  function fantasmas(c, nave, lista, color) {
+    c.font = '700 15px sans-serif';
+    c.textAlign = 'center';
+    for (const f of lista) {
+      casco(c, { ...nave, x: f.x, y: f.y, orientacion: f.orientacion }, color, true);
+      c.fillStyle = color;
+      c.fillText(String(f.turno), f.x, f.y - nave.largo * 0.5);
+    }
+  }
+  // todo lo de la planificación del jugador: la ruta, los fantasmas y la orden
+  function plan(c, v, color) {
+    if (!v.orden) return;
+    const nave = v.naves.find(n => n.bando === 'jugador');
+    ruta(c, v.prevision.ruta, color);
+    fantasmas(c, nave, v.prevision.fantasmas, color);
+    orden(c, v.orden, color);
+  }
+  // los disparos recientes: una línea del color de su tipo de daño y un aro que crece en el impacto
+  function trazas(c, lista) {
+    c.lineWidth = 3;
+    for (const t of lista) {
+      c.globalAlpha = Math.max(0, 1 - t.edad);
+      c.strokeStyle = COLOR[t.tipo];
+      c.beginPath();
+      c.moveTo(t.de.x, t.de.y);
+      c.lineTo(t.a.x, t.a.y);
+      c.stroke();
+      circulo(c, t.a.x, t.a.y, 6 + 14 * t.edad);
+      c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+
+  // pinta una vista entera: { mapa, naves, arcos, orden, prevision, blanco, trazas }
+  function dibuja(c, v) {
+    const vivas = v.naves.filter(n => n.viva);
+    fondo(c, v.mapa);
+    if (v.arcos) vivas.filter(n => n.bando === 'jugador').forEach(n => arcos(c, n, COLOR[n.bando]));
+    plan(c, v, COLOR.jugador);
+    mira(c, v, COLOR.cinetica);
+    for (const n of vivas) {
+      escudo(c, n, COLOR[n.bando]);
+      casco(c, n, COLOR[n.bando], false);
+      barras(c, n, COLOR[n.bando]);
+    }
+    trazas(c, v.trazas || []);
+  }
+  return { dibuja, COLOR };
+})();

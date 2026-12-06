@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0e1320">
+<title>Fans of Armada</title>
+<meta name="description" content="Fans of Armada: combate táctico de naves por turnos simultáneos. Prototipo en desarrollo.">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="../../core/img/icon-192.png">
+<script type="application/json" id="fansof-huellas">{"#paquetes":{"paquetes/juego.js":["js/ar.js","js/textos.js","js/dominio/geometria.js","js/dominio/defensas.js","js/dominio/maniobra.js","js/dominio/rumbo.js","js/dominio/nave.js","js/dominio/turno.js","js/dominio/ia.js","js/dominio/duelo.js","js/aplicacion/casos.js","js/adaptadores/puntero.js","js/adaptadores/pintar.js","js/adaptadores/pantalla.js","js/adaptadores/animacion.js","js/principal.js"]},"css/armada.css":"99d2b982","idioma/en-armada.js":"1b5c84ae","idioma/en-novedades.js":"15028ae7","js/adaptadores/animacion.js":"297513ee","js/adaptadores/pantalla.js":"9d3ab0bd","js/adaptadores/pintar.js":"79f3728e","js/adaptadores/puntero.js":"400cb30e","js/ajustes.js":"f5f47ba0","js/aplicacion/casos.js":"29664616","js/ar.js":"9177f9a7","js/dominio/defensas.js":"a9c064fb","js/dominio/duelo.js":"cc912dc0","js/dominio/geometria.js":"f8122211","js/dominio/ia.js":"3ba8a4f6","js/dominio/maniobra.js":"846ca80c","js/dominio/nave.js":"bd025a4f","js/dominio/rumbo.js":"ac8fb6d1","js/dominio/turno.js":"d42e1d15","js/novedades.js":"4638a2b0","js/principal.js":"cabd9e1c","js/textos.js":"4b3976da","paquetes/juego.js":"fb14e02f"}</script>
+<script src="../../core/js/nucleo.js?v=0.0.1-a1768.8abfa82"></script>
+<script>NUCLEO.fuentes('../../core/fuentes/baloo-2.css', '../../core/fuentes/luckiest-guy.css')</script>
+<!-- ?v= es la versión del prototipo: súbela al cambiarlo -->
+<script>NUCLEO.estilos('../../core/css/base.css', 'css/armada.css')</script>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv" width="1600" height="900" aria-label="Fans of Armada"></canvas>
+  <div id="ar-ui"></div>
+</div>
+<div id="carga">…</div>
+<script>
+NUCLEO.juego({
+  esperaListo: true,   // la splash de core espera también a NUCLEO.listo(), que js/principal.js llama al tener su pantalla
+  ligero: true,        // solo la cuenta, el idioma y el sonido de core: el juguete lleva su propia partida y sus pantallas
+  antes: ['js/ajustes.js'],
+  idioma: { en: ['idioma/en-armada.js'] },
+  despues: [
+    // el juego, por capas (docs/calidad/ARQUITECTURA.md): el objeto AR, los textos, el dominio, los casos de uso, los adaptadores y la composición
+    'js/ar.js', 'js/textos.js',
+    'js/dominio/geometria.js', 'js/dominio/defensas.js', 'js/dominio/maniobra.js', 'js/dominio/rumbo.js', 'js/dominio/nave.js', 'js/dominio/turno.js', 'js/dominio/ia.js', 'js/dominio/duelo.js',
+    'js/aplicacion/casos.js',
+    'js/adaptadores/puntero.js', 'js/adaptadores/pintar.js', 'js/adaptadores/pantalla.js', 'js/adaptadores/animacion.js',
+    'js/principal.js'],
+});
+</script>
+</body>
+</html>

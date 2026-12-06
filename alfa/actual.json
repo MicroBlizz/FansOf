@@ -1,10 +1,11 @@
 {
- "build": 1767,
- "hash": "3242d33",
- "fecha": "2026-12-06T10:22:20Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-248o23",
+ "build": 1768,
+ "hash": "8abfa82",
+ "fecha": "2026-12-06T10:43:01Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/armada-prototipo",
  "juegos": {
   "air": "0.3.0",
+  "armada": "0.0.1",
   "asalto": "0.7.8",
   "basement": "0.13.12",
   "boom": "0.4.29",

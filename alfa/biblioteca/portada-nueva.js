@@ -1,6 +1,5 @@
 // Fans Of · LA PORTADA NUEVA («Arcade nocturno», tarea #69): las piezas del rediseño que solo tiene la portada (ADR 128 y 303).
 // El logo y la barra de abajo los monta menu.js, para todas las páginas (ADR 135); su estilo, en estilo/web.css y biblioteca/portada-nueva.css. Aquí se añade:
-//   · el titular «Microblizz lo ha comprado todo» en la cabecera (sin CrazyBunny: Pepins lo quitó el 21-11-2026),
 //   · el bloque «Tú decides cuál terminamos» alrededor de LOS MÁS PEDIDOS (agrupar.js lo crea cuando contesta el servidor), con su botón IR A VOTAR,
 //   · la franja «Apóyanos» bajo la biblioteca, que lleva a la página de donaciones apoyanos/ (tarea #291),
 //   · el número de novedades sin ver en «Novedades» del menú y de la barra, en vez de la tira amarilla del titular,
@@ -12,13 +11,6 @@
   // a dónde lleva «Votar»: al bloque de los más pedidos si ya ha llegado; si no, al catálogo de todos los juegos (portada-catalogo.js, tarea #277)
   const sitioVotar = () => (document.getElementById('mas-pedidos') ? '#mas-pedidos' : '#catalogo');
 
-  function titular() {
-    const hero = document.getElementById('inicio');
-    if (!hero || hero.querySelector('.pn-titular')) return;
-    hero.querySelector('h1').insertAdjacentHTML('afterend', `<div class="pn pn-titular">
-      <div class="pn-textos"><p class="pn-grito ol" role="heading" aria-level="1">${esc(t('MICROBLIZZ LO HA'))} <span>${esc(t('COMPRADO TODO.'))}</span></p>
-      <p class="pn-lema">${esc(t('Elige cómo pararle los pies.'))}</p></div></div>`);
-  }
   // la barra de abajo la monta menu.js para todas las páginas; aquí, lo que solo sabe la portada: a dónde lleva «Votar» y la ventana de novedades
   function barra() {
     const b = document.querySelector('.pn-barra'); if (!b) return;
@@ -67,7 +59,7 @@
   function aplicar() {
     if (montada) return;
     montada = true;
-    titular(); barra(); esperarVotar(); franjaApoyo(); insignias();
+    barra(); esperarVotar(); franjaApoyo(); insignias();
   }
   aplicar();
 })();

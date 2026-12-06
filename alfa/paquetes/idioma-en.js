@@ -16,7 +16,6 @@ IDIOMA.add({
   "BIBLIOTECA": "LIBRARY",
   "Privacidad y condiciones": "Privacy and terms",
   "VER LOS JUEGOS": "SEE THE GAMES",
-  "Microblizz ha comprado tus juegos favoritos para cerrarlos. Elige cómo pararle los pies.": "Microblizz has bought your favourite games to shut them down. Pick how to stop them.",
   "Fans Of es una serie de juegos de humor para el navegador y el móvil: estrategia, cartas, carreras y escondite contra Microblizz, la empresa que lo ha comprado todo.": "Fans Of is a series of comedy games for your browser and phone: strategy, cards, racing and hide-and-seek against Microblizz, the company that bought everything.",
   "Cada juego es independiente: tiene su propia partida guardada y su propia versión.": "Each game is independent: it has its own save and its own version.",
   "LO COMÚN": "COMMON",
@@ -85,10 +84,6 @@ IDIOMA.add({
   "Cerrar": "Close",
   "versión %1": "version %1",
   "Mejoras por dentro": "Behind-the-scenes improvements",
-  "Novedades · 1 nueva": "News · 1 new",
-  "Novedades · {n} nuevas": "News · {n} new",
-  "VER TODAS LAS ACTUALIZACIONES": "SEE ALL UPDATES",
-  "Lo que ha cambiado desde tu última visita.": "What has changed since your last visit.",
   // el boletín del 11-10-2026 (Fans of Recruit)
   "Ya es un juego: PvP en salas de 10, granadas y señuelos para esconderte mejor.": "Now it is a game: PvP in rooms of 10, grenades and decoys to hide better.",
   "Corre y dispara como en las recreativas: CrazyBunny, la MechaVaca y SurvivalBot en pixel art.": "Run and gun like in the arcades: CrazyBunny, the MechaVaca and SurvivalBot in pixel art.",

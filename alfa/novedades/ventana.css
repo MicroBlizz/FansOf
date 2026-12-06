@@ -30,9 +30,6 @@
 .nov-det ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; font-weight: 600; line-height: 1.35; }
 .nov-det li { margin: 2px 0; } .nov-det li b { color: var(--player-lite); font-family: inherit; font-size: inherit; }
 .nov-det ul.joke { color: var(--ink-dim); font-style: italic; }
-.nov-fila[hidden], #nov-nuevos[hidden] { display: none; }
-.nov-todas { display: block; margin: 10px auto 0; cursor: pointer; font: 800 14px var(--font-ui); color: var(--ink); padding: 7px 14px; border-radius: 10px; border: 3px solid var(--outline); background: var(--tray-hi); }
-.nov-todas[hidden] { display: none; }
 .nov-fila:hover b { color: var(--player-lite); }
 .nov-pie { padding: 10px 18px 14px; border-top: 3px solid var(--outline); display: flex; justify-content: center; }
 .nov-pie button { font-family: var(--font-display); font-size: 20px; padding: 9px 26px 5px; border-radius: 14px; border: 3px solid var(--outline); cursor: pointer;

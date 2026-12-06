@@ -9,6 +9,7 @@ const PP_AGENDA_VISTA = (() => {
   const img = (k, clase) => `<img class="${clase}" src="${PP_LISO ? 'img-liso' : 'img'}/${k}.png" alt="">`;
   const lola = texto => `<div class="pp-ag-lola">${img('sl-lola', 'pp-ag-lola-cara')}<p class="pp-ag-bocadillo">${texto}</p></div>`;
   const frase = k => tr(PP_TUTO[k][0].t);
+  const pista = k => (PP_AGENDA_PISTAS[k] ? `<b>${tr('Pista:')}</b> ${tr(PP_AGENDA_PISTAS[k])}` : tr('¡Aún no te lo he contado!'));   // la pista de una página tapada (tarea 652)
 
   function indice(V) {
     const fila = (c, n) => {
@@ -25,7 +26,7 @@ const PP_AGENDA_VISTA = (() => {
     if (!p.sabida) {
       return `${cabeza}<div class="pp-ag-pagtit">¿¿¿ ??? ???</div>
         <div class="pp-ag-sobre"><span class="pp-ag-solapa"></span>${img('pg-corazon', 'pp-ag-sello')}<b>${tr('Página secreta')}</b></div>
-        <p class="pp-ag-pista">${tr('Sigue jugando para descubrirla.')}</p>${lola(tr('¡Aún no te lo he contado!'))}`;
+        <p class="pp-ag-pista">${tr('Sigue jugando para descubrirla.')}</p>${lola(pista(p.k))}`;
     }
     return `${cabeza}<div class="pp-ag-pagtit">${tr(p.titulo)}${p.nueva ? `<span class="pp-ag-nuevo">${tr('¡NUEVA!')}</span>` : ''}</div>
       <div class="pp-ag-dibujo">${img(p.icono, 'pp-ag-pegatina')}</div>${lola(frase(p.k))}`;

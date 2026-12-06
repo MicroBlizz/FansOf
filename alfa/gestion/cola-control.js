@@ -12,8 +12,10 @@ const COLA_CONTROL = (() => {
   const ENTRE_TRABAJOS_MS = 3 * 60e3;   // lo que tarda un runner efímero en darse de baja y registrarse otra vez (con margen por si se actualiza)
 
   const cabeceras = (token, cuerpo) => ({ Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(cuerpo ? { 'Content-Type': 'application/json' } : {}) });
+  // cache 'no-store': GitHub responde con «max-age=60» y el navegador daría hasta un minuto la lectura vieja; leer el registro de runners así justo después de
+  // otro cambio lo reescribía sin la fila anterior (6-12-2026: de 6 cambios seguidos solo quedó 1).
   async function llamar(f, token, metodo, ruta, cuerpo) {
-    const r = await f(API + ruta, { method: metodo, headers: cabeceras(token, cuerpo), body: cuerpo ? JSON.stringify(cuerpo) : undefined });
+    const r = await f(API + ruta, { method: metodo, headers: cabeceras(token, cuerpo), body: cuerpo ? JSON.stringify(cuerpo) : undefined, cache: 'no-store' });
     if (!r.ok) { const e = new Error(metodo + ' ' + ruta + ' → ' + r.status); e.status = r.status; throw e; }
     return r.status === 204 ? null : r.json().catch(() => null);
   }

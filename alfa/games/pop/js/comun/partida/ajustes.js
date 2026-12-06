@@ -136,9 +136,9 @@ const PP_CFG = {
   // la EDAD (tarea #254, js/comun/pantallas/edad.js): a quien no llega a esta edad no se le enseñan ofertas con euros. Se pregunta solo el año, así que ante la duda es menor
   edad: { mayor: 18 },
   hucha: { porNivel: 2, porJefe: 6, minimo: 40, max: 150, id: 'pop_hucha', precio: '2,99 €' },
-  // el PASE de temporada (un mes): puntos al ganar niveles (1, y 1 más con 3 estrellas); cada `puntos` puntos, un escalón con su
-  // premio gratis y su premio premium (el premium se compra una vez por temporada)
-  pase: { id: 'pop_pase', precio: '4,99 €', escalones: 30, puntos: 3,
+  // el PASE de temporada (un mes): aquí solo lo que se compra (producto y precio); escalones, puntos y premios están en
+  // js/comun/pase/pase-reglas.js (PP_PASE_R.CFG). Los escalones (30) y puntos (3) del pase viejo se quitaron (tarea 502)
+  pase: { id: 'pop_pase', precio: '4,99 €',
     plus: { id: 'pop_pase_plus', precio: '9,99 €' } },   // Dorado+ (tarea #165): el mismo pase y salta 10 escalones
   racha: { max: 1 },         // RACHA: ganar un nivel nuevo sin perder un corazón da +1 toque al empezar los siguientes (hasta 1; antes 3: tarea #353, ADR 214)
   // MEMORIA (js/modos/memoria/memoria.js, fase 4): el «Simón dice» del pop-it. Tablero de 3x3; cada burbuja de la melodía dura `paso` segundos en

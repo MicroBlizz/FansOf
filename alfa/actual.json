@@ -1,8 +1,8 @@
 {
- "build": 1781,
- "hash": "eb27566",
- "fecha": "2026-12-06T15:40:15Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-qa3h7p",
+ "build": 1782,
+ "hash": "5aacba6",
+ "fecha": "2026-12-06T21:20:26Z",
+ "mensaje": "Pop duelo: el candado de la manía se vuelve a pedir si no llega (revisión, tarea 673)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.3",

@@ -1425,7 +1425,7 @@ const PP_DM = (() => {
 })();
 
 ;
-// Fans of Pop · LAS MANÍAS EN EL DUELO (dibujo; tarea 152, nodo A10b): la línea cerrada del candado (rayada y con su candado), la burbuja dorada
+// Fans of Pop · LAS MANÍAS EN EL DUELO (dibujo; tarea 152, nodo A10b): la línea cerrada del candado (velo rosa y su candado), la burbuja dorada
 // que brilla, la nata de las duras que aún aguantan un pop y la manía en la cabecera. Todo por código; lo llaman ppPintaFilaNim y ppMarcadorNim
 // (js/comun/nim/nimnivel.js). La lógica, js/comun/nim/duelo-manias-juego.js.
 'use strict';
@@ -1443,17 +1443,22 @@ function ppDmCeldasLinea(n, nombre) {
   }
   return out;
 }
-// un candado pequeño dibujado: arco y cuerpo
+// el candado de la línea cerrada: el kawaii de todo Pop (img-liso/candado.svg; Daniel eligió la opción B el 06-12-2026, tarea 673). Se pide
+// la primera vez que hace falta y se pinta en cuanto llega (el lienzo se repinta cada fotograma); sin navegador (los tests), nada
+const PP_DM_CANDADO = { im: null };
 function ppDmCandado(c, x, y, s) {
-  c.save(); c.lineWidth = s * 0.16; c.strokeStyle = '#7a4a8a'; c.fillStyle = '#ffd64a';
-  c.beginPath(); c.arc(x, y - s * 0.15, s * 0.28, Math.PI, 0); c.stroke();
-  c.beginPath(); c.roundRect(x - s * 0.42, y - s * 0.15, s * 0.84, s * 0.62, s * 0.12); c.fill(); c.lineWidth = s * 0.08; c.stroke();
-  c.restore();
+  if (!PP_DM_CANDADO.im && typeof Image !== 'undefined') {
+    const im = PP_DM_CANDADO.im = new Image();
+    im.onerror = () => setTimeout(() => { PP_DM_CANDADO.im = null; }, 1000);   // si falla (la red del móvil), se vuelve a pedir al cabo de 1 s
+    im.src = ppRuta('img-liso/candado.svg');
+  }
+  const im = PP_DM_CANDADO.im, k = s * 1.5;
+  if (im && im.complete && im.naturalWidth) c.drawImage(im, x - k / 2, y - k / 2, k, k);
 }
 function ppDmPintaCandado(c, T, g) {
   const cand = T.nim.dm.e.cand; if (!cand) return;
   const celdas = ppDmCeldasLinea(T.n, cand).filter(i => T.mask[i]);
-  c.save(); c.fillStyle = 'rgba(122,74,138,0.28)';
+  c.save(); c.fillStyle = 'rgba(255,110,181,0.30)';   // velo rosa, nada de lila (tarea 673)
   for (const i of celdas) { const [x, y] = ppCentro(g, i); c.beginPath(); c.arc(x, y, g.celda * 0.46, 0, Math.PI * 2); c.fill(); }
   c.restore();
   const [x, y] = ppCentro(g, celdas[0]); ppDmCandado(c, x - g.celda * 0.36, y - g.celda * 0.32, g.celda * 0.42);

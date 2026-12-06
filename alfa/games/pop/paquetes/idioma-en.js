@@ -1331,6 +1331,10 @@ IDIOMA.add({
   "Solo en la raid: hace pop en un círculo enorme, unas 300 burbujas. No gasta toque.": "Raid only: pops a huge circle, about 300 bubbles. Uses no tap.",
   "Solo raid": "Raid only",
   "Máximo {n} por semana en la raid.": "Up to {n} per week in the raid.",
+  "VER ANUNCIO: +1 GRATIS": "WATCH AD: +1 FREE",
+  "Te queda 1 hoy": "1 left today",
+  "Te quedan {n} hoy": "{n} left today",
+  "1 con monedas:": "1 with coins:",
 });
 
 ;

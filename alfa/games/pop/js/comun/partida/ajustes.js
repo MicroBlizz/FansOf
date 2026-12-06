@@ -90,6 +90,7 @@ const PP_CFG = {
   ],
   // ver un anuncio (siempre porque tú quieres, nunca en mitad del juego sin pedirlo)
   anuncio: { toques: 3, vidasDia: 3 },   // +3 toques una vez por intento al quedarte sin toques · +1 corazón, hasta 3 veces al día
+  ayudasDia: { anuncios: 3, monedas: 1, monedasPorPerla: 50 },   // ventanita de comprar ayuda (tarea 648): 3 anuncios al día entre todas y 1 de cada al día con monedas, a perlas x50
   // el DUELO contra el CEO (js/modos/duelo/duelo.js): pop-it de verdad por turnos, pierde quien revienta la última
   duelo: { premio: 15, premiosDia: 5, fallo: [0.45, 0.08], paso: 0.06 },   // monedas por victoria (con premio las 5 primeras del día) · cuánto se equivoca el CEO (del 45 % baja hasta el 8 % según ganas)
   // el ritmo del rival en los niveles con duelo (js/comun/nim/nimnivel.js), en ms: `espera` hasta su primera burbuja y `paso` entre una y otra.

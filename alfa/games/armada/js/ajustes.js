@@ -16,8 +16,9 @@ const ARMADA = {
   // segundo) y mirando adonde debe (`angulo`, grados). `previstos`: cuántos turnos se prevén al planificar; `inmediato`: a partir de
   // cuántos se avisa de que la orden tarda. `ayudaLateral`: qué parte de la propulsión lateral ayuda al giroscopio a girar la nave.
   // `margenGiro`: con cuánta holgura empieza el giro final (1 = justo a tiempo). `comparados`: hasta cuántos turnos se simula cada forma de
-  // viajar para quedarse con la que llega antes
-  movimiento: { llegada: 12, parada: 6, angulo: 3, previstos: 6, inmediato: 2, ayudaLateral: 0.3, margenGiro: 1.2, comparados: 12 },
+  // viajar para quedarse con la que llega antes. `iman`: en modo blanco, a menos de cuántos grados de la proa, un costado o la popa el
+  // lado elegido se queda justo en ese lado
+  movimiento: { llegada: 12, parada: 6, angulo: 3, previstos: 6, inmediato: 2, ayudaLateral: 0.3, margenGiro: 1.2, comparados: 12, iman: 15 },
   // el ciclo de daño: cada tipo es fuerte contra una capa, débil contra otra y normal contra la tercera. Nunca cero
   multiplicadores: {
     energia: { escudo: 1.5, blindaje: 0.5, casco: 1 },
@@ -58,9 +59,14 @@ const ARMADA = {
         { montaje: 180, arco: 135, arma: 'canonPesado' }, { montaje: 180, arco: 135, arma: 'proyector' }],
     },
   },
-  // el duelo del juguete: dónde sale cada bando y qué casco lleva el enemigo. Salen a unas 600 unidades, casi a tiro: en el primer
-  // turno ya hay disparos
-  duelo: { jugador: { x: 520, y: 560, orientacion: -20 }, enemigo: { x: 1080, y: 340, orientacion: 160, casco: 'fragata' } },
+  // el combate del juguete: cuántas naves puede llevar cada bando (`maxNaves`) y dónde sale cada uno. Las naves de un bando salen en línea de
+  // frente centrada en su punto, separadas `separacion` unidades en perpendicular a su orientación. El enemigo saca los mismos cascos que el
+  // jugador. Los bandos salen a unas 600 unidades, casi a tiro: en el primer turno ya hay disparos
+  combate: { maxNaves: 4, separacion: 150, jugador: { x: 520, y: 560, orientacion: -20 }, enemigo: { x: 1080, y: 340, orientacion: 160 } },
+  // los choques entre naves (de cualquier bando). Se tocan a menos de (largo de una + largo de la otra) × `radio`. `rebote`: cuánto de la
+  // velocidad con que se acercan conservan al separarse (0, se quedan pegadas; 1, rebote perfecto). El daño total es la energía que se
+  // pierde en el choque × `dano`, y se reparte al revés del blindaje que le queda a cada una (contando al menos `blindajeMinimo`)
+  choques: { radio: 0.5, rebote: 0.3, dano: 0.003, blindajeMinimo: 10 },
   // la IA busca esta fracción de su mayor alcance y rodea al blanco este ángulo por turno
   ia: { distancia: 0.7, rodeo: 35 },
 };

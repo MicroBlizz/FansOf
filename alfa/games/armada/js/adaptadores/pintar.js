@@ -100,8 +100,9 @@ AR.pintar = (() => {
     c.fillStyle = color;
     c.fillRect(x, y, ancho * Math.max(0, fraccion), 6);
   }
-  // encima de la nave: su nombre, el blindaje y el casco
+  // encima de la nave: su nombre (en las propias, con su número de la lista de la escuadra: el de su id), el blindaje y el casco
   function barras(c, n, color) {
+    const nombre = n.bando === 'jugador' ? `${n.id.slice(n.id.lastIndexOf('-') + 1)} · ${tr(n.nombre)}` : tr(n.nombre);
     const d = n.defensas;
     const ancho = 90;
     const x = n.x - ancho / 2;
@@ -109,7 +110,7 @@ AR.pintar = (() => {
     c.fillStyle = COLOR.tinta;
     c.font = '700 16px sans-serif';
     c.textAlign = 'center';
-    c.fillText(tr(n.nombre), n.x, y - 6);
+    c.fillText(nombre, n.x, y - 6);
     barra(c, x, y, ancho, d.max.blindaje ? d.blindaje / d.max.blindaje : 0, COLOR.blindaje);
     barra(c, x, y + 9, ancho, d.casco / d.max.casco, color);
   }
@@ -138,9 +139,20 @@ AR.pintar = (() => {
     c.stroke();
     c.setLineDash([]);
   }
-  // la orden, con sus dos asas: el aro del sitio (se arrastra para mover) y la punta hacia donde mirará la nave (se arrastra para girar)
+  // la orden, con sus dos asas: el aro del sitio (se arrastra para mover) y la punta hacia donde mirará la nave (se arrastra para girar).
+  // Si mira a un blanco, una línea de puntos del sitio al blanco enseña desde dónde se mide el lado
   function orden(c, o, color) {
     const punta = AR.puntero.punta(o);
+    if (o.mira) {
+      c.strokeStyle = color;
+      c.lineWidth = 1.5;
+      c.setLineDash([2, 6]);
+      c.beginPath();
+      c.moveTo(o.x, o.y);
+      c.lineTo(o.mira.x, o.mira.y);
+      c.stroke();
+      c.setLineDash([]);
+    }
     c.strokeStyle = color;
     c.lineWidth = 3;
     circulo(c, o.x, o.y, 12);
@@ -153,10 +165,10 @@ AR.pintar = (() => {
     circulo(c, punta.x, punta.y, 8);
     c.fill();
   }
-  // la prioridad de fuego: una mira sobre el enemigo marcado y una línea fina desde la nave del jugador
+  // la prioridad de fuego de la nave seleccionada: una mira sobre el enemigo marcado y una línea fina desde ella
   function mira(c, v, color) {
     const blanco = v.naves.find(n => n.id === v.blanco && n.viva);
-    const nave = v.naves.find(n => n.bando === 'jugador');
+    const nave = v.naves.find(n => n.id === v.seleccionada);
     if (!blanco || !nave) return;
     const r = blanco.largo * 0.95;
     c.strokeStyle = color;
@@ -181,10 +193,31 @@ AR.pintar = (() => {
       c.fillText(String(f.turno), f.x, f.y - nave.largo * 0.5);
     }
   }
-  // todo lo de la planificación del jugador: la ruta, los fantasmas y la orden
+  // las demás naves propias con orden: su ruta y su orden en tenue, sin fantasmas
+  function otras(c, lista, color) {
+    c.globalAlpha = 0.35;
+    for (const o of lista) {
+      ruta(c, o.ruta, color);
+      orden(c, o.orden, color);
+    }
+    c.globalAlpha = 1;
+  }
+  // la nave seleccionada: un aro de puntos alrededor
+  function seleccion(c, nave, color) {
+    c.strokeStyle = color;
+    c.lineWidth = 2;
+    c.setLineDash([4, 6]);
+    circulo(c, nave.x, nave.y, nave.largo * 0.95);
+    c.stroke();
+    c.setLineDash([]);
+  }
+  // todo lo de la planificación del jugador: las otras naves en tenue y, de la seleccionada, su aro, la ruta, los fantasmas y la orden
   function plan(c, v, color) {
+    const nave = v.naves.find(n => n.id === v.seleccionada && n.viva);
+    if (!nave) return;
+    otras(c, v.otras || [], color);
+    seleccion(c, nave, COLOR.tinta);
     if (!v.orden) return;
-    const nave = v.naves.find(n => n.bando === 'jugador');
     ruta(c, v.prevision.ruta, color);
     fantasmas(c, nave, v.prevision.fantasmas, color);
     orden(c, v.orden, color);
@@ -205,11 +238,12 @@ AR.pintar = (() => {
     c.globalAlpha = 1;
   }
 
-  // pinta una vista entera: { mapa, naves, arcos, orden, prevision, blanco, trazas }
+  // pinta una vista entera: { mapa, naves, arcos, seleccionada, orden, prevision, otras, blanco, trazas } (al planificar, los arcos son
+  // solo los de la seleccionada)
   function dibuja(c, v) {
     const vivas = v.naves.filter(n => n.viva);
     fondo(c, v.mapa);
-    if (v.arcos) vivas.filter(n => n.bando === 'jugador').forEach(n => arcos(c, n, COLOR[n.bando]));
+    if (v.arcos) vivas.filter(n => n.id === v.seleccionada).forEach(n => arcos(c, n, COLOR[n.bando]));
     plan(c, v, COLOR.jugador);
     mira(c, v, COLOR.cinetica);
     for (const n of vivas) {

@@ -1,4 +1,4 @@
-/* Fans of Armada · estilos del juguete: el lienzo apaisado de 1600x900 que se estira a la ventana y, encima, la cabecera, la leyenda y
+/* Fans of Armada · estilos del juguete: el lienzo apaisado de 1600x900 que se estira a la ventana y, encima, la cabecera, la lista de la escuadra, la leyenda y
    los carteles. Colores y letras de core (core/css/base.css). */
 body { display: grid; place-items: center; min-height: 100vh; }
 #stage { width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9; background: #0e1320; }
@@ -23,3 +23,11 @@ body { display: grid; place-items: center; min-height: 100vh; }
 .ar-panel h2 { margin: 0 0 10px; font-family: var(--font-display); font-size: clamp(20px, 3vw, 34px); color: var(--gold); }
 .ar-panel p { margin: 0 0 18px; font-size: clamp(13px, 1.5vw, 18px); line-height: 1.35; }
 .ar-fila { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.ar-escuadra { position: absolute; left: 1.2%; top: 12%; display: flex; flex-direction: column; gap: 8px; width: clamp(110px, 13%, 190px); }
+.ar-escuadra .ar-nave { display: flex; flex-direction: column; align-items: flex-start; min-height: 40px; padding: 4px 10px; background: var(--panel);
+  color: var(--ink); text-align: left; font-size: clamp(11px, 1.2vw, 15px); }
+.ar-escuadra .ar-nave small { font-weight: 700; font-size: 0.8em; color: var(--ink-dim); }
+.ar-escuadra .ar-nueva small { color: var(--gold); }
+.ar-escuadra .ar-elegida { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+.ar-escuadra .ar-caida { text-decoration: line-through; }
+.ar-lista { min-height: 1.4em; font-weight: 700; color: var(--gold); }

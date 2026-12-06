@@ -4,11 +4,15 @@
 AR.animacion = (() => {
   const VIDA_TRAZA = 0.5;   // segundos de turno que se ve un disparo
 
-  // los disparos recientes en el instante t, con los puntos entre los que van en ese cuadro
+  // los disparos recientes en el instante t, con los puntos entre los que van en ese cuadro; los choques, como un aro en su punto
   function trazas(sucesos, cuadro, t) {
     const donde = id => cuadro.find(n => n.id === id);
-    const recientes = sucesos.filter(s => s.suceso === 'impacto' && s.t <= t && t - s.t < VIDA_TRAZA);
-    return recientes.map(s => ({ de: donde(s.de), a: donde(s.a), tipo: s.tipo, edad: (t - s.t) / VIDA_TRAZA }));
+    const recientes = sucesos.filter(s => (s.suceso === 'impacto' || s.suceso === 'choque') && s.t <= t && t - s.t < VIDA_TRAZA);
+    return recientes.map(s => {
+      const edad = (t - s.t) / VIDA_TRAZA;
+      if (s.suceso === 'choque') return { de: s.punto, a: s.punto, tipo: 'explosiva', edad };
+      return { de: donde(s.de), a: donde(s.a), tipo: s.tipo, edad };
+    });
   }
   // lo que se pinta cuando el turno va por la fracción f (de 0 a 1), con ese avance para la barra de progreso
   function vistaEn(resultado, turno, mapa, f) {

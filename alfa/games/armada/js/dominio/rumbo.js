@@ -3,7 +3,9 @@
 // atrás acelera menos y además viaja más despacio. Para llegar
 // cuanto antes hay dos formas de viajar: girando (mira hacia donde va, con el motor principal, y deja el giro hacia el ángulo
 // ordenado para el final) o de frente (no gira: se desplaza marcha atrás o de lado manteniendo el ángulo ordenado). Una orden en modo
-// rápido se queda con la que llegue antes; en modo frente, siempre la segunda. Funciones puras sobre una cinemática suelta
+// rápido se queda con la que llegue antes; en modo frente, siempre la segunda. En modo blanco la orden lleva además el punto al que
+// mirar (`mira`, la posición del blanco) y el lado que se le enseña (`lado`: el ángulo de la proa respecto al rumbo al blanco): la nave viaja sin girar hacia donde va y
+// conserva ese lado hacia el blanco todo el camino. Funciones puras sobre una cinemática suelta
 // ({ x, y, orientacion, vx, vy, velocidad, empuje, giro }): sirven igual para mover la nave que para prever los turnos siguientes.
 'use strict';
 AR.rumbo = {
@@ -21,11 +23,18 @@ AR.rumbo = {
     const modulo = Math.min(AR.rumbo.crucero(e, orientacion, viaje), Math.sqrt(2 * AR.maniobra.freno(e.empuje) * d));
     return AR.geo.avanza({ x: 0, y: 0 }, viaje, modulo);
   },
-  // hacia dónde debe mirar ahora. Viajando de frente, siempre al ángulo ordenado. Girando: hacia donde viaja mientras le sobre tiempo,
+  // el ángulo que pide la orden desde donde está la nave: el ordenado o, si mira a un blanco, el que le enseña el lado elegido. Con el
+  // blanco casi encima (a `llegada` o menos) no hay rumbo hacia él que valga: la nave se queda como está
+  mirada(e, orden, mov) {
+    if (!orden.mira) return orden.orientacion;
+    if (AR.geo.dist(e, orden.mira) <= mov.llegada) return e.orientacion;
+    return AR.geo.norm(AR.geo.rumbo(e, orden.mira) + orden.lado);
+  },
+  // hacia dónde debe mirar ahora. Viajando de frente, siempre al ángulo que pide la orden (el fijo o el que sigue al blanco). Girando: hacia donde viaja mientras le sobre tiempo,
   // y hacia el ángulo ordenado cuando lo que le queda de viaje es ya lo que tarda en hacer ese giro (con su margen) o ya está en el sitio
   encara(e, orden, mov) {
     const d = AR.geo.dist(e, orden);
-    if (orden.viaje === 'frente' || d <= mov.llegada) return orden.orientacion;
+    if (orden.viaje === 'frente' || d <= mov.llegada) return AR.rumbo.mirada(e, orden, mov);
     const viaje = AR.geo.rumbo(e, orden);
     const queda = Math.sqrt(2 * d / AR.maniobra.freno(e.empuje));
     const giro = Math.abs(AR.geo.dif(viaje, orden.orientacion)) / e.giro * mov.margenGiro;
@@ -50,7 +59,7 @@ AR.rumbo = {
   // si la nave ya cumple su orden: en el sitio, casi parada y mirando adonde debe
   llegado(e, orden, mov) {
     const quieta = Math.hypot(e.vx, e.vy) <= mov.parada;
-    const encarada = Math.abs(AR.geo.dif(e.orientacion, orden.orientacion)) <= mov.angulo;
+    const encarada = Math.abs(AR.geo.dif(e.orientacion, AR.rumbo.mirada(e, orden, mov))) <= mov.angulo;
     return quieta && encarada && AR.geo.dist(e, orden) <= mov.llegada;
   },
   // cuántos pasos tarda en cumplir la orden, mirando como mucho `comparados` turnos (Infinity si no llega)
@@ -63,10 +72,10 @@ AR.rumbo = {
     }
     return Infinity;
   },
-  // la forma de viajar de una orden: 'frente' si se pide mantener el frente; en modo rápido, la que llegue antes (a igualdad, de
+  // la forma de viajar de una orden: 'frente' si se pide mantener el frente o el ángulo con el blanco; en modo rápido, la que llegue antes (a igualdad, de
   // frente, que no obliga a girar)
   viaje(e, pose, modo, turno, mov) {
-    if (modo === 'frente') return 'frente';
+    if (modo !== 'rapido') return 'frente';
     const tarda = viaje => AR.rumbo.tarda(e, { ...pose, viaje }, turno, mov);
     return tarda('frente') <= tarda('gira') ? 'frente' : 'gira';
   },

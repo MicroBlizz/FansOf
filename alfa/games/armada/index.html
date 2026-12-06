@@ -8,8 +8,8 @@
 <meta name="description" content="Fans of Armada: combate táctico de naves por turnos simultáneos. Prototipo en desarrollo.">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" href="../../core/img/icon-192.png">
-<script type="application/json" id="fansof-huellas">{"#paquetes":{"paquetes/juego.js":["js/ar.js","js/textos.js","js/dominio/geometria.js","js/dominio/defensas.js","js/dominio/maniobra.js","js/dominio/rumbo.js","js/dominio/nave.js","js/dominio/turno.js","js/dominio/ia.js","js/dominio/duelo.js","js/aplicacion/casos.js","js/adaptadores/puntero.js","js/adaptadores/pintar.js","js/adaptadores/pantalla.js","js/adaptadores/animacion.js","js/principal.js"]},"css/armada.css":"99d2b982","idioma/en-armada.js":"1b5c84ae","idioma/en-novedades.js":"15028ae7","js/adaptadores/animacion.js":"297513ee","js/adaptadores/pantalla.js":"9d3ab0bd","js/adaptadores/pintar.js":"79f3728e","js/adaptadores/puntero.js":"400cb30e","js/ajustes.js":"f5f47ba0","js/aplicacion/casos.js":"29664616","js/ar.js":"9177f9a7","js/dominio/defensas.js":"a9c064fb","js/dominio/duelo.js":"cc912dc0","js/dominio/geometria.js":"f8122211","js/dominio/ia.js":"3ba8a4f6","js/dominio/maniobra.js":"846ca80c","js/dominio/nave.js":"bd025a4f","js/dominio/rumbo.js":"ac8fb6d1","js/dominio/turno.js":"d42e1d15","js/novedades.js":"4638a2b0","js/principal.js":"cabd9e1c","js/textos.js":"4b3976da","paquetes/juego.js":"fb14e02f"}</script>
-<script src="../../core/js/nucleo.js?v=0.0.1-a1768.8abfa82"></script>
+<script type="application/json" id="fansof-huellas">{"#paquetes":{"paquetes/juego.js":["js/ar.js","js/textos.js","js/dominio/geometria.js","js/dominio/defensas.js","js/dominio/maniobra.js","js/dominio/rumbo.js","js/dominio/nave.js","js/dominio/choques.js","js/dominio/turno.js","js/dominio/ia.js","js/dominio/combate.js","js/aplicacion/casos.js","js/adaptadores/puntero.js","js/adaptadores/pintar.js","js/adaptadores/pantalla.js","js/adaptadores/animacion.js","js/principal.js"]},"css/armada.css":"33f8cfec","idioma/en-armada.js":"7b44f9c0","idioma/en-novedades.js":"63a0945d","js/adaptadores/animacion.js":"395de388","js/adaptadores/pantalla.js":"e83c87a4","js/adaptadores/pintar.js":"683f491a","js/adaptadores/puntero.js":"57f8049c","js/ajustes.js":"5bcacc06","js/aplicacion/casos.js":"3f8b0728","js/ar.js":"9177f9a7","js/dominio/choques.js":"af83766c","js/dominio/combate.js":"c81262cc","js/dominio/defensas.js":"a9c064fb","js/dominio/geometria.js":"898b05c0","js/dominio/ia.js":"3ba8a4f6","js/dominio/maniobra.js":"846ca80c","js/dominio/nave.js":"f5eb787d","js/dominio/rumbo.js":"792eb739","js/dominio/turno.js":"ffe0ac1f","js/novedades.js":"c0101aeb","js/principal.js":"a107dd57","js/textos.js":"4e7355b0","paquetes/juego.js":"49b4b551"}</script>
+<script src="../../core/js/nucleo.js?v=0.0.2-a1769.6b71399"></script>
 <script>NUCLEO.fuentes('../../core/fuentes/baloo-2.css', '../../core/fuentes/luckiest-guy.css')</script>
 <!-- ?v= es la versión del prototipo: súbela al cambiarlo -->
 <script>NUCLEO.estilos('../../core/css/base.css', 'css/armada.css')</script>
@@ -29,7 +29,7 @@ NUCLEO.juego({
   despues: [
     // el juego, por capas (docs/calidad/ARQUITECTURA.md): el objeto AR, los textos, el dominio, los casos de uso, los adaptadores y la composición
     'js/ar.js', 'js/textos.js',
-    'js/dominio/geometria.js', 'js/dominio/defensas.js', 'js/dominio/maniobra.js', 'js/dominio/rumbo.js', 'js/dominio/nave.js', 'js/dominio/turno.js', 'js/dominio/ia.js', 'js/dominio/duelo.js',
+    'js/dominio/geometria.js', 'js/dominio/defensas.js', 'js/dominio/maniobra.js', 'js/dominio/rumbo.js', 'js/dominio/nave.js', 'js/dominio/choques.js', 'js/dominio/turno.js', 'js/dominio/ia.js', 'js/dominio/combate.js',
     'js/aplicacion/casos.js',
     'js/adaptadores/puntero.js', 'js/adaptadores/pintar.js', 'js/adaptadores/pantalla.js', 'js/adaptadores/animacion.js',
     'js/principal.js'],

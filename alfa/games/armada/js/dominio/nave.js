@@ -42,6 +42,9 @@ AR.Nave = class Nave {
   // el id de la nave a la que da prioridad de fuego, o null si dispara a la más cercana
   get blanco() { return this.#blanco; }
   get viva() { return !this.#defensas.destruida; }
+  get masa() { return this.#ficha.masa; }
+  get largo() { return this.#ficha.largo; }
+  get blindaje() { return this.#defensas.estado().blindaje; }
   get alcanceMaximo() { return Math.max(...this.#torres.map(t => t.arma.alcance)); }
   cinematica() {
     const f = this.#ficha;
@@ -52,16 +55,45 @@ AR.Nave = class Nave {
     return { ...this.#ficha, ...this.#sitio, ...this.#vel, blanco: this.#blanco, viva: this.viva, defensas: this.#defensas.estado(), torres: this.#torres.map(t => ({ ...t })) };
   }
 
-  // la orden es una pose { x, y, orientacion } con su modo ('rapido' o 'frente') y la forma de viajar ya resuelta (`viaje`: 'gira' o
-  // 'frente'; sin ella, girando), o null para frenar y quedarse
+  // la orden es una pose { x, y, orientacion } con su modo ('rapido', 'frente' o 'blanco') y la forma de viajar ya resuelta (`viaje`:
+  // 'gira' o 'frente'; sin ella, girando), o null para frenar y quedarse. En modo blanco lleva además `mira` (dónde está el blanco) y
+  // `lado` (el ángulo de la proa respecto al rumbo al blanco: 0, la proa hacia él; 180, la popa)
   fijaOrden(o) {
-    this.#orden = o ? { x: o.x, y: o.y, orientacion: AR.geo.norm(o.orientacion), modo: o.modo || 'rapido', viaje: o.viaje || 'gira' } : null;
+    if (!o) {
+      this.#orden = null;
+      return;
+    }
+    const base = { x: o.x, y: o.y, orientacion: AR.geo.norm(o.orientacion), modo: o.modo || 'rapido', viaje: o.viaje || 'gira' };
+    this.#orden = o.mira ? { ...base, mira: { x: o.mira.x, y: o.mira.y }, lado: AR.geo.norm(o.lado) } : base;
+  }
+  // sigue al blanco de una orden en modo blanco: le pasa dónde está ahora (y la punta de la orden gira con él). Si el blanco ya no
+  // está (null, porque cayó), la orden conserva el último ángulo de la nave y pasa a mantener el frente. Sin orden de ese modo no hace nada
+  sigue(blanco) {
+    const o = this.#orden;
+    if (!o || !o.mira) return;
+    if (!blanco) {
+      this.dejaDeMirar(this.orientacion);
+      return;
+    }
+    this.#orden = { ...o, mira: { x: blanco.x, y: blanco.y }, orientacion: AR.geo.norm(AR.geo.rumbo(o, blanco) + o.lado) };
+  }
+  // una orden en modo blanco deja de mirar al blanco: se queda en su sitio con ese ángulo y pasa a mantener el frente. Sin orden de ese
+  // modo no hace nada
+  dejaDeMirar(orientacion) {
+    const o = this.#orden;
+    if (!o || !o.mira) return;
+    this.#orden = { x: o.x, y: o.y, orientacion: AR.geo.norm(orientacion), modo: 'frente', viaje: 'frente' };
   }
   fijaBlanco(id) { this.#blanco = id || null; }
   mueve(dt, mov) {
     const e = AR.rumbo.paso(this.cinematica(), this.#orden, dt, mov);
     this.#sitio = { x: e.x, y: e.y, orientacion: e.orientacion };
     this.#vel = { vx: e.vx, vy: e.vy };
+  }
+  // un choque: cambia su velocidad en dv y la aparta en `aparta` (para que no se quede metida en la otra nave)
+  choca(dv, aparta) {
+    this.#vel = { vx: this.#vel.vx + dv.x, vy: this.#vel.vy + dv.y };
+    this.#sitio = { ...this.#sitio, x: this.#sitio.x + aparta.x, y: this.#sitio.y + aparta.y };
   }
   enfria(dt) {
     for (const t of this.#torres) t.espera = Math.max(0, t.espera - dt);

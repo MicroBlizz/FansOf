@@ -32,6 +32,12 @@ AR.geo = {
     if (Math.abs(rel) >= 135) return 'popa';
     return rel > 0 ? 'estribor' : 'babor';
   },
+  // el imán de los lados: un ángulo relativo a menos de `tolerancia` grados de la proa, un costado o la popa (0, 90, 180, -90) se queda
+  // justo en ese lado; si no, tal cual
+  iman(relativo, tolerancia) {
+    const lado = AR.geo.norm(Math.round(relativo / 90) * 90);
+    return Math.abs(AR.geo.dif(relativo, lado)) < tolerancia ? lado : AR.geo.norm(relativo);
+  },
   // mete un punto dentro de un rectángulo con margen
   dentro(p, mapa) {
     const m = mapa.margen || 0;

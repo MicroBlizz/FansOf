@@ -184,7 +184,7 @@ IDIOMA.add({
   "Guardado como recuerdo: es Fans of Rumble con los dibujos de siempre, de antes del arte pintado. Se juega tal cual está.": "Kept as a keepsake: it's Fans of Rumble with its original drawings, from before the painted art. You can play it as it is.",
   // Fans of Armada (tarjeta de index.html)
   "Táctico": "Tactical",
-  "Combate táctico de naves por turnos simultáneos. Marcas adónde va tu nave, confirmas y los dos bandos se mueven a la vez durante seis segundos: cada torre dispara sola si tiene al enemigo en su arco. Energía contra escudos, cinética contra blindaje y explosiva contra casco. De momento, un duelo de una nave contra otra.": "Tactical ship combat with simultaneous turns. Mark where your ship should go, confirm, and both sides move at once for six seconds: each turret fires on its own when the enemy is inside its arc. Energy against shields, kinetic against armor and explosive against hull. For now, a one-on-one ship duel.",
+  "Combate táctico de naves por turnos simultáneos. Marcas adónde va tu nave, confirmas y los dos bandos se mueven a la vez durante seis segundos: cada torre dispara sola si tiene al enemigo en su arco. Energía contra escudos, cinética contra blindaje y explosiva contra casco. De momento, escaramuzas de hasta 4 naves por bando.": "Tactical ship combat with simultaneous turns. Mark where your ship should go, confirm, and both sides move at once for six seconds: each turret fires on its own when the enemy is inside its arc. Energy against shields, kinetic against armor and explosive against hull. For now, skirmishes of up to 4 ships per side.",
   // Fans of Pets (tarjeta de index.html)
   "Mascota virtual": "Virtual pet",
   "Cuidados": "Care",

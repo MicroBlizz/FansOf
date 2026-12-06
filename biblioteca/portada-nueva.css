@@ -2,8 +2,7 @@
    La paleta de la noche, el menú con su logo y la barra de abajo del móvil viven en estilo/web.css (ADR 135). ADR 128 y 303.
    Las piezas llevan la clase .pn (solo un nombre). Letras de la casa (core): Luckiest Guy para los títulos y Baloo 2 para el resto. */
 
-/* ---------- la cabecera: el titular en vez del FANS OF gigante ---------- */
-section.hero h1, section.hero p.sub:first-of-type { display: none; }
+/* ---------- la cabecera: el titular (el h1 de index.html) y su lema ---------- */
 .pn-titular { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; text-align: left; }
 .pn-textos { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .pn-grito { font-family: var(--font-display); font-size: 40px; line-height: 1; margin: 0; color: var(--ink); text-wrap: balance; }

@@ -1,12 +1,13 @@
 // Fans of Armada · aplicación · CASOS DE USO: lo que hace el jugador en el juguete. Reciben las cifras (ARMADA) al crearse, así se prueban
 // con otras: empezar un combate con una escuadra de 1 a 4 cascos, elegir qué nave propia se manda (la seleccionada), darle la orden (el
-// sitio, hacia dónde mirar y cómo viajar), darle prioridad de fuego sobre un enemigo, ver cómo quedará en los turnos siguientes y confirmar
+// sitio, hacia dónde mirar y cómo viajar, con hasta 3 pasos por los que pasa sin pararse: añadir, quitar, mover o girar cada uno), frenarla,
+// soltarla a la deriva, apagarle el fuego, darle prioridad de fuego sobre un enemigo, ver cómo quedará en los turnos siguientes y confirmar
 // el turno (la IA pone la orden de cada nave enemiga y se ejecuta). Los fallos de reglas salen como resultados con nombre.
 'use strict';
 AR.creaCasos = cfg => {
   let combate = null;
   let seleccionada = null;   // el id de la nave propia que se manda
-  const reglas = { mapa: cfg.mapa, turno: cfg.turno, movimiento: cfg.movimiento, choques: cfg.choques };
+  const reglas = { mapa: cfg.mapa, turno: cfg.turno, movimiento: cfg.movimiento, choques: cfg.choques, ruta: cfg.ruta };
   const sinPartida = () => AR.error('sin-partida');
   const SIN_PREVISION = Object.freeze({ ruta: [], fantasmas: [], turnos: 0 });
   const nave = () => combate.jugadores.find(n => n.id === seleccionada);
@@ -36,6 +37,24 @@ AR.creaCasos = cfg => {
     if (elModo === 'blanco' && anterior && anterior.mira) return { pose: { ...pose, lado: anterior.lado }, modo: elModo };
     return { pose: { ...pose, orientacion: n.orientacion }, modo: elModo };
   }
+  // la orden como lista de pasos: el primero y los que siguen, cada uno { x, y, orientacion }
+  const pasosDe = o => [{ x: o.x, y: o.y, orientacion: o.orientacion }, ...o.siguientes];
+  // rehace la orden de la seleccionada con esa lista de pasos y el mismo modo (o el dado). En modo blanco, `conLado` deja el primer paso
+  // con el mismo lado hacia el blanco; si no, con su ángulo (y combate calcula el lado)
+  function rehace(o, pasos, conLado, modo = o.modo) {
+    const [primero, ...siguientes] = pasos;
+    const base = o.mira && conLado ? { x: primero.x, y: primero.y, lado: o.lado } : primero;
+    return combate.planifica(seleccionada, { ...base, siguientes }, modo, reglas);
+  }
+  // los pasos de la orden de la seleccionada con el paso `indice` cambiado por `cambio`, o el error si no hay orden o ese paso
+  function cambiando(indice, cambio) {
+    const o = nave().orden;
+    if (!o) return AR.error('sin-orden');
+    const pasos = pasosDe(o);
+    if (!pasos[indice]) return AR.error('paso-desconocido', { indice });
+    pasos[indice] = { ...pasos[indice], ...cambio };
+    return AR.ok({ o, pasos });
+  }
   // la orden de cada nave enemiga viva: la IA la manda hacia la nave del jugador viva más cercana
   function ordenesEnemigas() {
     const poses = {};
@@ -45,10 +64,15 @@ AR.creaCasos = cfg => {
     return poses;
   }
   // el resumen de una nave propia para la lista de la escuadra
-  const resumen = (n, i) => ({ id: n.id, numero: i + 1, nombre: n.foto().nombre, viva: n.viva, marca: combate.marca(n.id) });
-  // la ruta prevista de cada nave propia viva con orden, menos la seleccionada
-  const otras = () => combate.jugadores.filter(n => n.id !== seleccionada && n.viva && n.orden)
-    .map(n => ({ id: n.id, orden: n.orden, ruta: AR.rumbo.preve(n.cinematica(), n.orden, cfg.turno, cfg.movimiento).ruta }));
+  const resumen = (n, i) => ({ id: n.id, numero: i + 1, nombre: n.foto().nombre, viva: n.viva, marca: combate.marca(n.id), fuego: n.fuego });
+  // la previsión de una nave propia: la de su orden, la de su deriva si va suelta o ninguna
+  function preve(n) {
+    if (n.orden) return AR.rumbo.preve(n.cinematica(), n.orden, cfg.turno, cfg.movimiento);
+    return n.suelta ? AR.rumbo.preveDeriva(n.cinematica(), cfg.turno, cfg.movimiento, cfg.mapa) : SIN_PREVISION;
+  }
+  // la ruta prevista de cada nave propia viva con orden o suelta (con orden null), menos la seleccionada
+  const otras = () => combate.jugadores.filter(n => n.id !== seleccionada && n.viva && (n.orden || n.suelta))
+    .map(n => ({ id: n.id, orden: n.orden, ruta: preve(n).ruta }));
   return {
     // cascos = de 1 a cfg.combate.maxNaves nombres de casco (el enemigo saca los mismos); queda seleccionada la primera nave propia.
     // Resultado: las fotos de todas las naves (las propias primero), o 'escuadra-invalida' / 'casco-desconocido'
@@ -78,18 +102,19 @@ AR.creaCasos = cfg => {
       return AR.ok(n.id);
     },
     // lo que la pantalla pinta mientras se planifica: turno, ganador, las fotos de todas las naves (sin marca: la marca va en la escuadra),
-    // la escuadra propia en orden ({ id, numero, nombre, viva, marca }, con la marca 'nueva', 'anterior' o 'sin'), la nave seleccionada y, de ella,
-    // la orden, su previsión (la ruta, el fantasma de cada turno y cuántos turnos tarda; `tarda` dice si pasa de lo que se considera
-    // inmediato o no llega en los previstos) y su blanco; `otras` trae la orden y la ruta de las demás naves propias vivas con orden
+    // la escuadra propia en orden ({ id, numero, nombre, viva, marca, fuego }, con la marca 'nueva', 'anterior' o 'sin'), la nave seleccionada y,
+    // de ella, la orden (con sus pasos en `siguientes`), su previsión (la ruta, el fantasma de cada turno y cuántos turnos tarda; `tarda`
+    // dice si pasa de lo que se considera inmediato o no llega en los previstos; si va suelta, la de su deriva y `suelta` es true) y su
+    // blanco; `otras` trae la orden y la ruta de las demás naves propias vivas con orden o sueltas (orden null)
     vista() {
       if (!combate) return sinPartida();
       const n = nave();
       const orden = n.orden;
-      const prevision = orden ? AR.rumbo.preve(n.cinematica(), orden, cfg.turno, cfg.movimiento) : SIN_PREVISION;
-      const tarda = prevision.turnos === null || prevision.turnos > cfg.movimiento.inmediato;
+      const prevision = preve(n);
+      const tarda = !n.suelta && (prevision.turnos === null || prevision.turnos > cfg.movimiento.inmediato);
       return AR.ok({
         turno: combate.turno, ganador: combate.ganador, naves: combate.fotos(), seleccionada, escuadra: combate.jugadores.map(resumen),
-        orden, prevision, tarda, blanco: n.blanco, otras: otras(),
+        orden, prevision, tarda, suelta: n.suelta, blanco: n.blanco, otras: otras(),
       });
     },
     // solo la orden de la seleccionada (o null), sin prever nada: lo que necesita un arrastre. Resultado: la orden, o 'sin-partida'
@@ -105,22 +130,68 @@ AR.creaCasos = cfg => {
       const r = completa(punto, orientacion, modo);
       return combate.planifica(seleccionada, r.pose, r.modo, reglas);
     },
-    // lleva la orden de la seleccionada a otro sitio sin cambiar su ángulo (en modo blanco, sin cambiar el lado que enseña al blanco).
-    // Resultado: la orden, o 'sin-partida' / 'sin-orden' / 'partida-acabada' / 'nave-caida' / 'sobre-el-blanco'
-    mueve(punto) {
+    // lleva un paso de la orden de la seleccionada (`indice`, 0 el primero) a otro sitio sin cambiar su ángulo (en modo blanco, el primero
+    // sin cambiar el lado que enseña al blanco).
+    // Resultado: la orden, o 'sin-partida' / 'sin-orden' / 'paso-desconocido' / 'partida-acabada' / 'nave-caida' / 'sobre-el-blanco'
+    mueve(punto, indice = 0) {
+      if (!combate) return sinPartida();
+      const c = cambiando(indice, { x: punto.x, y: punto.y });
+      return c.ok ? rehace(c.valor.o, c.valor.pasos, true) : c;
+    },
+    // gira un paso de la orden de la seleccionada (`indice`) hacia ese ángulo sin moverlo (el primero en modo blanco: combate calcula el
+    // lado que le sale; los demás, en modo blanco, no se giran: enseñan al blanco el lado del primero). Resultado: como mueve, o
+    // 'paso-sin-giro'
+    gira(indice, angulo) {
+      if (!combate) return sinPartida();
+      const o = nave().orden;
+      if (o && o.mira && indice > 0) return AR.error('paso-sin-giro', { indice });
+      const c = cambiando(indice, { orientacion: angulo });
+      return c.ok ? rehace(c.valor.o, c.valor.pasos, indice !== 0) : c;
+    },
+    // añade un paso a la orden de la seleccionada: `cfg.ruta.nuevo` unidades más allá del último, en la dirección del penúltimo punto (la
+    // nave, si solo hay un paso) al último (si están juntos, hacia donde mira el último) y con su ángulo.
+    // Resultado: la orden, o 'sin-partida' / 'sin-orden' / 'demasiados-pasos' / 'partida-acabada' / 'nave-caida' / 'sobre-el-blanco'
+    anadePaso() {
       if (!combate) return sinPartida();
       const o = nave().orden;
       if (!o) return AR.error('sin-orden');
-      const pose = o.mira ? { x: punto.x, y: punto.y, lado: o.lado } : { x: punto.x, y: punto.y, orientacion: o.orientacion };
-      return combate.planifica(seleccionada, pose, o.modo, reglas);
+      const pasos = pasosDe(o);
+      if (pasos.length >= cfg.ruta.pasos) return AR.error('demasiados-pasos', { maximo: cfg.ruta.pasos });
+      const ultimo = pasos[pasos.length - 1];
+      const antes = pasos.length > 1 ? pasos[pasos.length - 2] : nave();
+      // con el último paso encima del anterior (una orden para girar en el sitio) no hay dirección: vale la del último paso
+      const junto = AR.geo.dist(antes, ultimo) <= cfg.movimiento.llegada;
+      const punto = AR.geo.avanza(ultimo, junto ? ultimo.orientacion : AR.geo.rumbo(antes, ultimo), cfg.ruta.nuevo);
+      return rehace(o, [...pasos, { x: punto.x, y: punto.y, orientacion: ultimo.orientacion }], true);
     },
-    // cambia solo el modo de viaje de la orden de la seleccionada. Resultado: la orden, o 'sin-partida' / 'sin-orden' / 'modo-desconocido'
-    // / 'sin-blanco'
+    // quita el último paso de la orden de la seleccionada. Resultado: la orden, o 'sin-partida' / 'sin-orden' / 'un-solo-paso' /
+    // 'partida-acabada' / 'nave-caida' / 'sobre-el-blanco'
+    quitaPaso() {
+      if (!combate) return sinPartida();
+      const o = nave().orden;
+      if (!o) return AR.error('sin-orden');
+      if (!o.siguientes.length) return AR.error('un-solo-paso');
+      return rehace(o, pasosDe(o).slice(0, -1), true);
+    },
+    // cambia solo el modo de viaje de la orden de la seleccionada (conserva todos sus pasos). Resultado: la orden, o 'sin-partida' /
+    // 'sin-orden' / 'modo-desconocido' / 'sin-blanco'
     viaja(modo) {
       if (!combate) return sinPartida();
       const orden = nave().orden;
-      if (!orden) return AR.error('sin-orden');
-      return combate.planifica(seleccionada, { x: orden.x, y: orden.y, orientacion: orden.orientacion }, modo, reglas);
+      return orden ? rehace(orden, pasosDe(orden), false, modo) : AR.error('sin-orden');
+    },
+    // frena la seleccionada: se quita su orden y frena hasta pararse. Resultado: null, o 'sin-partida' / 'partida-acabada' / 'nave-caida'
+    frena() {
+      return combate ? combate.frena(seleccionada) : sinPartida();
+    },
+    // suelta la seleccionada: se quita su orden y sigue con su inercia, sin empujar ni girar, hasta la siguiente orden. Resultado: como frena
+    suelta() {
+      return combate ? combate.suelta(seleccionada) : sinPartida();
+    },
+    // enciende (true) o apaga (false) el fuego de la seleccionada; se conserva entre turnos. Resultado: el estado, o 'sin-partida' /
+    // 'partida-acabada' / 'nave-caida'
+    fuego(activo) {
+      return combate ? combate.fuego(seleccionada, activo) : sinPartida();
     },
     // prioridad de fuego de la seleccionada sobre un enemigo (su id), o null para volver al más cercano. Una orden en modo blanco pasa a
     // mirar al nuevo blanco o, si se quita, se queda con el ángulo que tenía la orden y pasa a mantener el frente.

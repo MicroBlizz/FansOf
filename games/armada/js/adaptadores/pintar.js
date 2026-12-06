@@ -1,5 +1,5 @@
 // Fans of Armada · adaptador · PINTAR: dibuja el mapa en el lienzo con formas planas (el juguete valida reglas, no gráficos): el fondo,
-// las naves con sus torres, el escudo por sectores, las barras de blindaje y casco, los arcos de tiro, la orden con su ruta y los
+// las naves con sus torres, el escudo por sectores, las barras de blindaje y casco, los arcos de tiro, la orden con sus pasos, su ruta y los
 // fantasmas de cada turno, y los disparos.
 // Recibe una vista ya montada (las fotos de las naves) y no sabe nada de la partida.
 'use strict';
@@ -139,31 +139,73 @@ AR.pintar = (() => {
     c.stroke();
     c.setLineDash([]);
   }
-  // la orden, con sus dos asas: el aro del sitio (se arrastra para mover) y la punta hacia donde mirará la nave (se arrastra para girar).
-  // Si mira a un blanco, una línea de puntos del sitio al blanco enseña desde dónde se mide el lado
-  function orden(c, o, color) {
-    const punta = AR.puntero.punta(o);
-    if (o.mira) {
-      c.strokeStyle = color;
-      c.lineWidth = 1.5;
-      c.setLineDash([2, 6]);
-      c.beginPath();
-      c.moveTo(o.x, o.y);
-      c.lineTo(o.mira.x, o.mira.y);
-      c.stroke();
-      c.setLineDash([]);
-    }
+  // un paso de la orden con sus dos asas: el aro del sitio (se arrastra para mover) y la punta hacia donde mirará la nave (se arrastra para girar)
+  function paso(c, p, color) {
+    const punta = AR.puntero.punta(p);
     c.strokeStyle = color;
     c.lineWidth = 3;
-    circulo(c, o.x, o.y, 12);
+    circulo(c, p.x, p.y, 12);
     c.stroke();
+    const borde = AR.geo.avanza(p, p.orientacion, 12);   // la línea sale del aro: dentro va el número del paso
     c.beginPath();
-    c.moveTo(o.x, o.y);
+    c.moveTo(borde.x, borde.y);
     c.lineTo(punta.x, punta.y);
     c.stroke();
     c.fillStyle = color;
     circulo(c, punta.x, punta.y, 8);
     c.fill();
+  }
+  // una línea fina de puntos entre dos puntos
+  function puntos(c, a, b, color) {
+    c.strokeStyle = color;
+    c.lineWidth = 1.5;
+    c.setLineDash([2, 6]);
+    c.beginPath();
+    c.moveTo(a.x, a.y);
+    c.lineTo(b.x, b.y);
+    c.stroke();
+    c.setLineDash([]);
+  }
+  // la orden: cada paso con sus asas y, si hay varios, su número dentro del aro y una línea de puntos que los une. Si mira a un blanco, otra línea de
+  // puntos del primer paso al blanco enseña desde dónde se mide el lado
+  function orden(c, o, color) {
+    const lista = AR.puntero.pasos(o);
+    if (o.mira) puntos(c, o, o.mira, color);
+    lista.slice(1).forEach((p, i) => puntos(c, lista[i], p, color));
+    c.save();
+    c.font = '800 13px sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    lista.forEach((p, i) => {
+      paso(c, p, color);
+      if (lista.length > 1) c.fillText(String(i + 1), p.x, p.y + 1);   // dentro del aro: los números de fuera son los de los fantasmas
+    });
+    c.restore();
+  }
+  // el «+» y la «✕» junto al último paso: un círculo con su signo
+  function botones(c, o, max, color) {
+    const b = AR.puntero.botones(o, max);
+    const r = AR.puntero.ASA.boton;
+    c.lineWidth = 3;
+    for (const k of ['mas', 'quita']) {
+      if (!b[k]) continue;
+      c.fillStyle = COLOR.panel;
+      c.strokeStyle = color;
+      circulo(c, b[k].x, b[k].y, r);
+      c.fill();
+      c.stroke();
+      const a = r * 0.5;
+      c.save();
+      c.translate(b[k].x, b[k].y);
+      if (k === 'quita') c.rotate(Math.PI / 4);
+      c.beginPath();
+      c.moveTo(-a, 0);
+      c.lineTo(a, 0);
+      c.moveTo(0, -a);
+      c.lineTo(0, a);
+      c.stroke();
+      c.restore();
+    }
   }
   // la prioridad de fuego de la nave seleccionada: una mira sobre el enemigo marcado y una línea fina desde ella
   function mira(c, v, color) {
@@ -193,12 +235,12 @@ AR.pintar = (() => {
       c.fillText(String(f.turno), f.x, f.y - nave.largo * 0.5);
     }
   }
-  // las demás naves propias con orden: su ruta y su orden en tenue, sin fantasmas
+  // las demás naves propias con orden (o a la deriva): su ruta y su orden en tenue, sin fantasmas
   function otras(c, lista, color) {
     c.globalAlpha = 0.35;
     for (const o of lista) {
       ruta(c, o.ruta, color);
-      orden(c, o.orden, color);
+      if (o.orden) orden(c, o.orden, color);
     }
     c.globalAlpha = 1;
   }
@@ -212,15 +254,18 @@ AR.pintar = (() => {
     c.setLineDash([]);
   }
   // todo lo de la planificación del jugador: las otras naves en tenue y, de la seleccionada, su aro, la ruta, los fantasmas y la orden
+  // con sus botones (a la deriva, solo la ruta y los fantasmas)
   function plan(c, v, color) {
     const nave = v.naves.find(n => n.id === v.seleccionada && n.viva);
     if (!nave) return;
     otras(c, v.otras || [], color);
     seleccion(c, nave, COLOR.tinta);
-    if (!v.orden) return;
+    if (!v.orden && !v.suelta) return;
     ruta(c, v.prevision.ruta, color);
     fantasmas(c, nave, v.prevision.fantasmas, color);
+    if (!v.orden) return;
     orden(c, v.orden, color);
+    botones(c, v.orden, v.maxPasos, color);
   }
   // los disparos recientes: una línea del color de su tipo de daño y un aro que crece en el impacto
   function trazas(c, lista) {
@@ -238,7 +283,7 @@ AR.pintar = (() => {
     c.globalAlpha = 1;
   }
 
-  // pinta una vista entera: { mapa, naves, arcos, seleccionada, orden, prevision, otras, blanco, trazas } (al planificar, los arcos son
+  // pinta una vista entera: { mapa, naves, arcos, seleccionada, orden, prevision, suelta, maxPasos, otras, blanco, trazas } (al planificar, los arcos son
   // solo los de la seleccionada)
   function dibuja(c, v) {
     const vivas = v.naves.filter(n => n.viva);

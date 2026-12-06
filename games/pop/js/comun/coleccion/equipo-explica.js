@@ -34,7 +34,7 @@ function ppExplicaToque(lx, ly) {
   if (!ppExplicaVale()) { ppExplicaCierra(); return false; }
   const k = ppExplicaHuecoEn(lx, ly);
   if (k < 0) { ppExplicaCierra(); return false; }
-  if (ppPulsarToca(ppEquipoNivel(PP_P.T.d)[k], k)) { ppExplicaCierra(); play('select'); return true; }   // flag `nueva-dificultad`: uno listo se activa
+  if (ppPulsarToca(ppEquipoNivel(PP_P.T.d)[k], k)) { ppExplicaCierra(); play('select'); return true; }   // nueva dificultad: uno listo se activa
   if (k === PP_EXP.k) ppExplicaCierra(); else ppExplicaAbre(k);
   play('select');
   return true;

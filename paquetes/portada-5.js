@@ -80,6 +80,8 @@ const ASISTENTE_REGLAS = (() => {
     const i = de[Math.min(de.length - 1, Math.floor(azar * de.length))];
     return { i, vistos: libres.length ? [...vistos, i] : [i] };
   }
+  /** Las curiosidades que puede contar: las de siempre y, solo en la copia de pruebas (`enAlfa`), también las de los juegos que aún no se han publicado. */
+  const curiosidades = (normales, deAlfa, enAlfa) => (enAlfa ? [...normales, ...deAlfa] : normales);
 
   /** Apunta una guía hecha; con las 8, el secreto «alumno». */
   function guiaHecha(estado, id) {
@@ -102,7 +104,7 @@ const ASISTENTE_REGLAS = (() => {
     return n >= PLANTONES ? { plantones: 0, secreto: 'planton' } : { plantones: n, secreto: null };
   }
 
-  return { TOTAL, COLECCIONISTA, GUIAS, alAbrir, cierre, franja, fiesta, limpia, descubre, abre, toque, secretoDeToques, tecla, siguiente, guiaHecha };
+  return { TOTAL, COLECCIONISTA, GUIAS, alAbrir, cierre, franja, fiesta, limpia, descubre, abre, toque, secretoDeToques, tecla, siguiente, curiosidades, guiaHecha };
 })();
 if (typeof module !== 'undefined') module.exports = ASISTENTE_REGLAS;
 
@@ -146,6 +148,11 @@ const ASISTENTE_FRASES = (() => {
     'Lo que votáis decide en qué juegos nos centramos.',
     'Fans Of lo hacen Arkioner y Pepins.',
     'Mi holograma es el rey conejo de Fans of Pop pasado a píxeles, dibujado con código.',
+  ];
+  // Solo en la copia de pruebas (alfa): juegos que aún no salen en la web de verdad (Daniel, 06-12). Al publicar uno, su frase pasa a CURIOSIDADES.
+  const CURIOSIDADES_ALFA = [
+    '¡Psst! Hay juego nuevo solo para probadores: Fans of Armada. Naves por turnos, y los dos bandos se mueven a la vez.',
+    'En Fans of Armada cada torre dispara sola si tiene al enemigo en su arco. Energía contra escudos, cinética contra blindaje y explosiva contra casco.',
   ];
 
   const TOQUES = ['¡Eh, que soy un holograma, no un botón!', '¡Cosquillas no!', '¿Me tocas o me pruebas?', 'Cuidado, que se me mueve la señal.',
@@ -199,7 +206,7 @@ const ASISTENTE_FRASES = (() => {
   const ESQUINA = 'Me quedo en esta esquina. Si me necesitas, tócame.';
   const ESQUINA_HOLA = 'Sigo aquí, en mi esquina. Tócame si me necesitas.';
 
-  return { ESQUINA, ESQUINA_HOLA, SALUDOS, VUELVES, PRESENTA, CURIOSIDADES, TOQUES, DESPEDIDAS, JUEGO, SIN_JUEGOS, AYUDA, NO_ESTA, NAM, SECRETO, SECRETOS, BOTONES, ROTULOS };
+  return { ESQUINA, ESQUINA_HOLA, SALUDOS, VUELVES, PRESENTA, CURIOSIDADES, CURIOSIDADES_ALFA, TOQUES, DESPEDIDAS, JUEGO, SIN_JUEGOS, AYUDA, NO_ESTA, NAM, SECRETO, SECRETOS, BOTONES, ROTULOS };
 })();
 if (typeof module !== 'undefined') module.exports = ASISTENTE_FRASES;
 
@@ -683,8 +690,9 @@ const ASISTENTE = (() => {
       { texto: t(F.BOTONES.esquina), clase: 'cb-verde', fn: aEsquina }]);
   }
   function unaCuriosidad() {
-    const r = R.siguiente(F.CURIOSIDADES.length, vistas, Math.random()); vistas = r.vistos;
-    const c = F.CURIOSIDADES[r.i];
+    const lista = R.curiosidades(F.CURIOSIDADES, F.CURIOSIDADES_ALFA, typeof NUCLEO !== 'undefined' && NUCLEO.alfa);
+    const r = R.siguiente(lista.length, vistas, Math.random()); vistas = r.vistos;
+    const c = lista[r.i];
     return typeof c === 'string' ? t(c) : t(c.t, { n: juegos().length });
   }
   function curiosidad() {

@@ -19,7 +19,7 @@
 //  · SI UNA TANDA FALLA (sin_toques, sin_red, raid_acabada...) NO se reenvía a ciegas (el servidor pudo aplicarla y se cobraría dos veces): se pide de nuevo
 //    el estado de los trozos que tocaba (forzado, con versión 0) y del depósito, y lo local se corrige con lo que diga el servidor.
 //  · PELEA (tarea 488): golpeDebil() es un golpe al punto débil del jefe CEO. Se apunta aparte (viaja como `debiles`) y en local quita 5 de vida si
-//    PP_RAID_PELEA.valeDebil a la hora del servidor estimada, si no 1. Solo con el flag (`pelea()`, por parámetro) va por pop_raid_pelear; sin él es un
+//    PP_RAID_PELEA.valeDebil a la hora del servidor estimada, si no 1. Con `pelea()` (por parámetro) va por pop_raid_pelear; sin él es un
 //    golpe() más y todo sigue por las funciones de antes. El estado del jefe lleva `equipo` (la barra del golpe de equipo) si el servidor la manda.
 //  · AVISOS: escucha(fn) con fn(nombre, datos): 'estado' (resumen: vivas, jefe, depósito, acabada, 'ahora' = la hora del servidor...), 'ajenas' (lista [[x, y], ...] de burbujas que
 //    llegan reventadas en un trozo del servidor y que aquí seguían vivas: la pantalla las hace explotar), 'propias' (lista de las que el servidor
@@ -31,7 +31,7 @@
 //    Con 3 (tarea 656): hielo (el toque no revienta sus vecinas, TP.cruz) y pops salpicados (PP_RAID_POPS): su cadena se aplica al momento (al reponer lo pendiente,
 //    también la que entra desde fuera de los trozos nuevos: R.cadenaDesde); el toque de la concha llega con el depósito del servidor, y popEn(x, y) da el código del pop (o undefined) para pintarlo.
 // Puertos (nada de Date.now ni setTimeout aquí): red (PP_RAID_RED), reloj() en ms, programa(fn, ms) → una función que lo cancela (o un objeto con
-// cancel()), visible(). `raid` null = la de esta semana (se fija en la primera respuesta). `cfg` = PP_CFG.raid (red, deposito, faseFinal, objetos, dobles, pelea). `pelea()` dice si el flag 'raid-jefe' está abierto (se pregunta en el momento; por defecto cerrado).
+// cancel()), visible(). `raid` null = la de esta semana (se fija en la primera respuesta). `cfg` = PP_CFG.raid (red, deposito, faseFinal, objetos, dobles, pelea). `pelea()` dice si se pelea contra el jefe a la manera nueva (la pantalla pasa siempre `() => true`; por defecto, la manera de antes).
 // Depende de PP_RAID_TABLERO, PP_RAID_DEPOSITO, PP_RAID_DOBLES, PP_RAID_TIPOS, PP_RAID_SORPRESA, PP_RAID_POPS, PP_RAID_SINCRONIA_REGLAS, PP_RAID_SINCRONIA_TANDA, PP_RAID_SINCRONIA_ESTADO, PP_RAID_OBJETOS y PP_RAID_PELEA (se cargan antes).
 'use strict';
 const PP_RAID_SINCRONIA = (() => {

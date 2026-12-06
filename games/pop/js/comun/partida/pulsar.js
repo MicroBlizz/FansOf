@@ -1,10 +1,10 @@
-// Fans of Pop · COMPAÑEROS QUE SE ACTIVAN AL TOCARLOS (aplicación, tarea 494 del tablero; flag `nueva-dificultad`, js/comun/partida/dificultad.js): guarda el estado de
+// Fans of Pop · COMPAÑEROS QUE SE ACTIVAN AL TOCARLOS (aplicación, tarea 494 del tablero; la nueva dificultad, js/comun/partida/dificultad.js): guarda el estado de
 // cada amigo en el nivel (PP_P.pulsar), lo carga con los pops y los combos, y hace lo suyo al tocar su hueco de «Tu equipo». Las reglas
 // son de js/comun/partida/pulsar-reglas.js; lo llaman partida.js (ppTrasToque, ppCombosEquipo, ppPremioGordo, ppMiraSinToques), marcador.js (el hueco)
-// y equipo-explica.js (el toque del hueco). Con el flag cerrado, o en pesadilla y duelos, nada de esto actúa y todo queda como siempre.
+// y equipo-explica.js (el toque del hueco). En pesadilla y duelos nada de esto actúa y todo queda como siempre.
 'use strict';
 // ¿actúan así en el nivel `d`? Niveles normales y difíciles de pop-it; no en pesadilla, duelos ni la práctica de combos
-const ppPulsarActivo = d => ppNuevaDificultad() && !!d && !d.nim && !d.lo && !d.practica;
+const ppPulsarActivo = d => !!d && !d.nim && !d.lo && !d.practica;
 // el estado de un amigo ahora (si no se ha movido, el de partida de su clase); null si no se activa al tocarlo
 const ppPulsarDe = id => (PP_P && PP_P.pulsar && PP_P.pulsar[id]) || PP_PULSAR.nuevo(ppFxDe(id));
 function ppPulsarPon(id, e) { PP_P.pulsar = PP_P.pulsar || {}; PP_P.pulsar[id] = e; }

@@ -135,9 +135,9 @@ function ppPintaMarcador(c, t) {
   const eq = ppEquipoNivel(P.T && P.T.d);   // el equipo del modo del nivel
   for (let k = 0; k < ppHuecosNivel(); k++) ppPintaHuecoEquipo(c, P, eq[k], ppHuecoEquipo(k, n), t, panel);
 }
-// un hueco de «Tu equipo»: la caja con su slime y, debajo, su pasiva y su barra (o su rótulo si está listo, flag `nueva-dificultad`)
+// un hueco de «Tu equipo»: la caja con su slime y, debajo, su pasiva y su barra (o su rótulo si está listo, nueva dificultad)
 function ppPintaHuecoEquipo(c, P, id, [x, y], t, panel) {
-  const esc = ppEscalaEquipo(), bril = id ? PP_FX.brilla[id] || 0 : 0, lat = id ? ppPulsarLatido(id, t) : 0, br = Math.max(bril, lat);   // `lat`: el listo de `nueva-dificultad`, dorado y botando (js/comun/partida/pulsar.js)
+  const esc = ppEscalaEquipo(), bril = id ? PP_FX.brilla[id] || 0 : 0, lat = id ? ppPulsarLatido(id, t) : 0, br = Math.max(bril, lat);   // `lat`: el listo de la nueva dificultad, dorado y botando (js/comun/partida/pulsar.js)
   c.save(); c.translate(x, y - lat * 8 * esc); c.scale(esc * (1 + br * 0.25), esc * (1 + br * 0.25));
   c.beginPath(); c.roundRect(-44, -44, 88, 88, 18); c.fillStyle = br ? `rgba(255,214,74,${0.3 + br * 0.5})` : id ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.35)'; c.fill(); c.lineWidth = 3; c.strokeStyle = ppBordeHueco(!!id, panel); c.stroke();
   const fuera = id && P.T && P.T.lo && ppHabDescansan();   // en pesadilla los amigos no ayudan: en gris y con el sello de DESPEDIDO encima

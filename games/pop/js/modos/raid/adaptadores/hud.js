@@ -107,10 +107,9 @@ const PP_RAID_HUD = (() => {
       if (p.horas) return tr('Quedan {h} h {m} min', { h: p.horas, m: p.minutos });
       return tr('Quedan {t}', { t: p.minutos + ':' + dos(p.segundos) });
     }
-    // con la pelea a pantalla completa (flag 'raid-jefe', tarea 488) la barra dice también en qué fase está
+    // con la pelea a pantalla completa (tarea 488) la barra dice también en qué fase está
     function vidaJefe(j) {
       const d = { a: miles(j.vida - j.golpes), b: miles(j.vida) };
-      if (!PP_RAID_PELEA_VISTA.activa()) return tr('Jefe CEO: {a} de {b}', d);
       return tr('Jefe CEO · fase {f}: {a} de {b}', { ...d, f: PP_RAID_PELEA.fase(j.vida, j.golpes, PP_CFG.raid.pelea) });
     }
     function vida(s) {

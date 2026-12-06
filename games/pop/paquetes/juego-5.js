@@ -36,7 +36,7 @@ const ppEquipoNivel = d => (d && d.practica ? [] : ppEquipoDe(ppModoDeNivel(d)))
 // lo del equipo que cuenta al crear el tablero del nivel `d` (`equipo`: los del camino, que no salen atrapados)
 function ppFx(d) {
   const fx = { pista: 0, equipo: ppEquipoNivel(d) };
-  if (!ppPulsarActivo(d)) for (const id of ppEquipoNivel(d)) if (ppFxDe(id).pista) fx.pista += ppFxDe(id).pista;   // con `nueva-dificultad`, Lola marca al tocarla
+  if (!ppPulsarActivo(d)) for (const id of ppEquipoNivel(d)) if (ppFxDe(id).pista) fx.pista += ppFxDe(id).pista;   // con la nueva dificultad, Lola marca al tocarla
   // atrapados: los de rescate que aún no tienes (tarea #142); en el hueco de copia, uno que ya tienes (PP_RESCATES)
   fx.atrapables = PP_COLE.atrapables(ppCole());
   fx.copia = PP_COLE.deCofre(ppCole(), ppAzar(7919 + d.g)) || null;
@@ -64,7 +64,7 @@ function ppEntraEn(d, titulo) {
   ppCortCancela();
   PP_P.tipo = d.jefe ? 'jefe' : 'sala';
   PP_P.carga = PP_SALTOS.alEmpezar();   // la barra rosa de los amigos que saltan empieza vacía en cada nivel (tarea 494)
-  PP_P.pulsar = PP_PULSAR.alEmpezar();   // flag `nueva-dificultad`: el estado de cada amigo en este nivel (js/comun/partida/pulsar.js)
+  PP_P.pulsar = PP_PULSAR.alEmpezar();   // nueva dificultad: el estado de cada amigo en este nivel (js/comun/partida/pulsar.js)
   // en PESADILLA los amigos descansan (Daniel, 31-10-2026: «con los ayudantes es muy fácil»): ni pista de Lola, ni saltos, ni toques extra
   const T = PP_P.T = ppNuevoTablero(d, d.lo ? { pista: 0, equipo: ppEquipoNivel(d) } : ppFx(d));
   T.titulo = titulo;
@@ -74,7 +74,7 @@ function ppEntraEn(d, titulo) {
   if (d.nim) ppNimEmpieza(T);   // nivel difícil o jefe: duelo por turnos contra el rival del mundo (js/comun/nim/nimnivel.js)
   else ppMargenAlEmpezar(T, d);
   ppHabEntraNivel(T, d);   // lo que hacen al empezar los compañeros de Niveles y de Pesadilla (js/habilidades-*.js)
-  if (ppPulsarActivo(d)) T.marcas = null;   // con el flag `nueva-dificultad`, Lola no marca sola ni de más: marca al tocarla
+  if (ppPulsarActivo(d)) T.marcas = null;   // con la nueva dificultad, Lola no marca sola ni de más: marca al tocarla
   PP_AYUDA.modo = null;
   const manita = !dif && !d.nim && d.mundo === 0 && d.l <= 2;   // en los dos primeros niveles la manita señala qué tocar
   if (manita) { T.mano = true; T.pista = [...T.sol][0]; }
@@ -91,7 +91,7 @@ const ppTituloNivel = (d, g, dif) => (d.jefe ? tr('¡Nivel jefe!') : tr('Nivel {
 // la racha, nunca por encima del tope de hoy (una partida vieja puede guardar 3 de cuando el tope era 3: tarea #353)
 const ppRachaToques = () => Math.min(SAVE.racha || 0, PP_CFG.racha.max);
 function ppMargenAlEmpezar(T, d) {
-  const extra = ppRachaToques() + (ppEnEquipo('nubecita') && !ppPulsarActivo(d) ? ppFxDe('nubecita').extra : 0);   // con `nueva-dificultad`, Nubecita se toca
+  const extra = ppRachaToques() + (ppEnEquipo('nubecita') && !ppPulsarActivo(d) ? ppFxDe('nubecita').extra : 0);   // con la nueva dificultad, Nubecita se toca
   if (extra && !d.tutorial && !d.lo) { T.limite += extra; T.extra = extra; }
 }
 // un nivel con duelo abre con su cortinilla (ADR 098): el nivel espera a que se pulse su botón ¡A JUGAR! (ADR 100)
@@ -167,7 +167,7 @@ function ppMiraSinToques(T) {
 }
 // la manita de los primeros niveles pasa a la siguiente de la solución
 function ppManitaSigue(T) { if (T.mano) { const s = [...T.sol]; T.pista = s.length ? s[0] : null; } }
-// los combos: Horas extra (el siguiente toque gratis) y el Chivatazo de Lola (una de la solución); con `nueva-dificultad`, solo los dejan listos
+// los combos: Horas extra (el siguiente toque gratis) y el Chivatazo de Lola (una de la solución); con la nueva dificultad, solo los dejan listos
 function ppCombosEquipo(T) {
   if (ppPulsarActivo(T.d)) { ppPulsarCombo(T); return; }
   const becario = ppFxDe('becario'), lola = ppFxDe('lola');
@@ -189,7 +189,7 @@ const ppTutoCombo = T => ppTutorial(ppComboExplica(T.d) ? 'combos' : 'combo');
 // el premio gordo de la Caja de botín: un toque de 4 da +1 toque; uno de 5, +1 corazón (si falta alguno y hoy no ha dado ya 3: tarea #236)
 // (con estrellas, el corazón desde 4 pops y uno más al día: js/comun/coleccion/coleccion.js, tarea #294). Con la nueva dificultad (js/comun/partida/dificultad.js) ya no da toques
 function ppPremioGordo(T, r) {
-  const fx = ppFxDe('cofre'), sinToques = ppNuevaDificultad(), da = PP_HAB.premio(r.pops.length, PP_CFG.cofrePops, fx.premioAntes, sinToques);
+  const fx = ppFxDe('cofre'), sinToques = true, da = PP_HAB.premio(r.pops.length, PP_CFG.cofrePops, fx.premioAntes, sinToques);
   if (!ppEnEquipo('cofre') || !da || T.lo) return;
   const vida = da === 'vida' && ppCofreDaVida(PP_HAB.extra(fx.premio));
   if (sinToques && !vida) return;   // sin corazón que dar (llenos o tope de hoy), el Cofre armado no se gasta
@@ -216,7 +216,7 @@ function ppTrasToque(T, i, r) {
   const pulsa = ppPulsarActivo(T.d);
   ppEquipoNivel(T.d).forEach((id, k) => {
     const fx = ppFxDe(id); if (!fx.salta) return;
-    if (pulsa) { ppPulsarCarga(id, r.pops.length, fx); return; }   // flag `nueva-dificultad`: se llena y queda listo, no salta solo
+    if (pulsa) { ppPulsarCarga(id, r.pops.length, fx); return; }   // nueva dificultad: se llena y queda listo, no salta solo
     const s = PP_SALTOS.suma(PP_P.carga[id], r.pops.length, fx.salta);   // js/comun/partida/saltos-reglas.js
     PP_P.carga[id] = s.carga;
     if (s.salta) ppSaltaSlime(id, k, fx.golpes);
@@ -821,7 +821,7 @@ const PP_HAB_D2 = (() => {
   /* ---------- los compañeros de la región 2: Escudo, Turbo, Prohibido el paso, Regalito y Cañonazo (niveles con duelo; N = T.nim) ---------- */
   // su estado en el duelo: usadas de cada una, la que se está eligiendo, el Turbo armado, la fila cerrada al rival y el Escudo ya gastado
   const estado = N => (N.habD = N.habD || { usadas: {}, modo: null, turbo: false, cerrado: null, escudoGastado: false });
-  // las que cambian las filas solo valen por filas (con el flag 'duelos-cruz', en el difícil de cada mundo; no en los jefes de tramo o cruz)
+  // las que cambian las filas solo valen por filas (con la escalera de duelos, en el difícil de cada mundo; no en los jefes de tramo o cruz)
   const porFilas = N => !N.regla || N.regla === 'filas';
   const MESA = Object.freeze({ dCierra: true, dRegalo: true, dCanon: true });
   // ¿le queda una vez a esta? (con la forma del duelo y su turno)
@@ -913,7 +913,7 @@ const PP_HAB_D2 = (() => {
   function corta(T, N, i, id) {
     const r = PP_DUELO_MESA.parte(T.mask, T.up, N.grupo || PP_DUELO_MESA.base(T.n, T.mask), i);
     if (!r.ok) { ppFlota(r.error === 'sin_resto' ? tr('Ahí no se puede cortar: tiene que quedar algo a cada lado') : tr('Toca una burbuja que esté arriba'), 270, 240, '#ff6ec7'); return; }
-    if (!N.grupo) { N.motorBase = N.motor; N.motor = null; }   // el motor del flag 'duelos-cruz' no conoce las filas partidas: se juega con la cuenta del Nim por grupos
+    if (!N.grupo) { N.motorBase = N.motor; N.motor = null; }   // el motor de la escalera de duelos no conoce las filas partidas: se juega con la cuenta del Nim por grupos
     N.grupo = r.grupo; gasta(N, 'dCanon'); luce(id, i, tr('¡Fila partida en dos!'));
   }
   function cierra(T, N, i, id) {
@@ -984,7 +984,7 @@ function ppNimGana(filas) {
 function ppNimEmpieza(T) {
   const d = T.d;
   T.nim = { rival: d.nim.rival, fallo: ppHabDFallo(d.nim.fallo), turno: 'yo', fila: null, esta: [], errores: 0, fin: null, fotos: [], pistaNim: null };
-  ppDcEmpieza(T);   // con el flag 'duelos-cruz': su regla, su motor y la barra de estrellas (js/comun/nim/duelo-cruz.js)
+  ppDcEmpieza(T);   // con la escalera de duelos: su regla, su motor y la barra de estrellas (js/comun/nim/duelo-cruz.js)
   if (ppHabDPrevia()) T.nim.turno = 'espera';   // Pellizco y Saque del equipo de Duelos, al empezar el nivel (ppEmpiezaNivel, js/comun/nim/habilidades-duelo.js)
   else if (!ppNimGanaT(T)) { T.nim.turno = 'rival'; setTimeout(() => ppNimRival(T), 1300); }
   else ppNimFoto(T);   // la foto de cada turno tuyo, para DESHACER (js/comun/tienda/potenciadores.js)
@@ -1124,8 +1124,8 @@ function ppPintaFilaNim(c, T, t) {
 }
 
 ;
-// Fans of Pop · DUELOS NUEVOS (aplicación; tarea 486, ADR 266): la escalera de reglas de los duelos contra la máquina, tras el flag
-// 'duelos-cruz'. El difícil de cada mundo sigue por filas; el jefe de cada mundo juega fila o columna deslizando por burbujas seguidas
+// Fans of Pop · DUELOS NUEVOS (aplicación; tarea 486, ADR 266): la escalera de reglas de los duelos contra la máquina.
+// El difícil de cada mundo sigue por filas; el jefe de cada mundo juega fila o columna deslizando por burbujas seguidas
 // ('tramo'); el jefe final de región, fila o columna tocando las que quieras ('cruz'). Los jefes van en tableros de hasta 16 burbujas
 // para que el rival, la Pista y el Deshacer sigan siendo exactos. El rival ya no falla al azar: ve más o menos jugadas (su `vista`).
 // Las estrellas van en una barra que se vacía solo en tu turno; un error le quita un trozo; ganando nunca bajas de 1.
@@ -3542,9 +3542,9 @@ function ppPintaMarcador(c, t) {
   const eq = ppEquipoNivel(P.T && P.T.d);   // el equipo del modo del nivel
   for (let k = 0; k < ppHuecosNivel(); k++) ppPintaHuecoEquipo(c, P, eq[k], ppHuecoEquipo(k, n), t, panel);
 }
-// un hueco de «Tu equipo»: la caja con su slime y, debajo, su pasiva y su barra (o su rótulo si está listo, flag `nueva-dificultad`)
+// un hueco de «Tu equipo»: la caja con su slime y, debajo, su pasiva y su barra (o su rótulo si está listo, nueva dificultad)
 function ppPintaHuecoEquipo(c, P, id, [x, y], t, panel) {
-  const esc = ppEscalaEquipo(), bril = id ? PP_FX.brilla[id] || 0 : 0, lat = id ? ppPulsarLatido(id, t) : 0, br = Math.max(bril, lat);   // `lat`: el listo de `nueva-dificultad`, dorado y botando (js/comun/partida/pulsar.js)
+  const esc = ppEscalaEquipo(), bril = id ? PP_FX.brilla[id] || 0 : 0, lat = id ? ppPulsarLatido(id, t) : 0, br = Math.max(bril, lat);   // `lat`: el listo de la nueva dificultad, dorado y botando (js/comun/partida/pulsar.js)
   c.save(); c.translate(x, y - lat * 8 * esc); c.scale(esc * (1 + br * 0.25), esc * (1 + br * 0.25));
   c.beginPath(); c.roundRect(-44, -44, 88, 88, 18); c.fillStyle = br ? `rgba(255,214,74,${0.3 + br * 0.5})` : id ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.35)'; c.fill(); c.lineWidth = 3; c.strokeStyle = ppBordeHueco(!!id, panel); c.stroke();
   const fuera = id && P.T && P.T.lo && ppHabDescansan();   // en pesadilla los amigos no ayudan: en gris y con el sello de DESPEDIDO encima
@@ -6582,9 +6582,8 @@ const PP_OPC_FILAS = {
   legal: () => ppOpcBotones(ppOpcBoton(tr('PRIVACIDAD'), () => ppOpcWeb('privacidad')), ppOpcBoton(tr('CONDICIONES'), () => ppOpcWeb('condiciones')), ppOpcBoton(tr('CRÉDITOS'), ppOpcCreditos)),
   empezar: () => ppOpcBotones(ppOpcBoton(tr('EMPEZAR DE NUEVO'), ppConfirmaDeNuevo, 'pp-op-azul')),
 };
-// con la agenda de Lola abierta (tarea 588, Pepins 05-12-2026), la agenda ocupa el sitio de «Cómo se juega» y al cerrarla se vuelve aquí
-const ppOpcComoSeJuega = () => (PP_AGENDA.activa() ? ppOpcBoton(tr('AGENDA DE LOLA'), () => PP_AGENDA_VISTA.abre(null, ppOpciones))
-  : ppOpcBoton(tr('CÓMO SE JUEGA'), () => ppAyuda(ppOpciones)));
+// la agenda de Lola (tarea 588, Pepins 05-12-2026) ocupa el sitio de «Cómo se juega» y al cerrarla se vuelve aquí
+const ppOpcComoSeJuega = () => ppOpcBoton(tr('AGENDA DE LOLA'), () => PP_AGENDA_VISTA.abre(null, ppOpciones));
 function ppOpciones() {
   const t = ppAbre(`<h2>${tr('Opciones')}</h2>`);
   const caja = document.createElement('div'); caja.className = 'pp-op'; t.appendChild(caja);
@@ -6742,7 +6741,7 @@ else PP_HAY_MAS_VISTA.empieza();
 
 ;
 // Fans of Pop · LA BARRA DE LA PORTADA (tarea #143, ADR 176; Pepins, 20-11-2026: «barra abajo con iconos»): cada botón de la barra
-// lleva su dibujo (hecho con código, contorno grueso, sin emojis; o, tras el flag iconos-barra, el que pintó Yoshi) y su nombre debajo. Los botones siguen siendo los de index.html
+// lleva su dibujo (el que pintó Yoshi o, si no carga, uno hecho con código, contorno grueso, sin emojis) y su nombre debajo. Los botones siguen siendo los de index.html
 // (#pp-tienda, #pp-amigos, #pp-companeros, #pp-perfil, #pp-duelo, #pp-opciones); aquí solo se les pone el dibujo y el texto en su idioma.
 'use strict';
 // los dibujos, en un cuadro de 48: relleno blanco y contorno del color del botón (currentColor, que pone css/portada.css)
@@ -6755,18 +6754,17 @@ const PP_BARRA_ICONOS = Object.freeze({
   duelo: '<path d="M27 4 11 27h11l-4 17 19-25H26z"/>',
   opciones: '<circle cx="24" cy="24" r="14" fill="none" stroke-width="9" stroke-dasharray="5.5 5.5" class="pp-dientes"/><circle cx="24" cy="24" r="12"/><circle cx="24" cy="24" r="4.5" class="pp-ojo"/>',
 });
-// los dibujos pintados por Yoshi (tarea #357, Pepins 25-11-2026): img-liso/bi-<clave>.png, tras el flag (preguntado en el momento)
+// los dibujos pintados por Yoshi (tarea #357, Pepins 25-11-2026): img-liso/bi-<clave>.png
 // la tienda no: Pepins prefiere el estuche de perlas de siempre a la bolsa de Yoshi (reporte 57, tarea 632, 05-12-2026)
 const PP_BARRA_PINTADOS = Object.freeze(['amigos', 'companeros', 'duelo', 'inicio', 'opciones', 'perfil']);
-const ppBarraPintada = () => NUCLEO.flag('iconos-barra', 'Pop: iconos de la barra pintados por Yoshi (tarea #357)', false);
 // el dibujo de código de un botón (el de siempre, y el respaldo del pintado): SVG o, la tienda, la imagen de perlas
 function ppBarraRespaldo(clave) {
   if (clave === 'tienda') return `<img class="pp-barra-ico" src="${PP_LISO ? 'img-liso' : 'img'}/i-perlas.png" alt=""${PP_LISO ? ' style="image-rendering:auto"' : ''}>`;
   return `<svg class="pp-barra-ico" viewBox="0 0 48 48" aria-hidden="true">${PP_BARRA_ICONOS[clave] || ''}</svg>`;
 }
-// el dibujo de un botón: con el flag, el pintado (marcado con data-respaldo para volver al de código si no carga)
+// el dibujo de un botón: el pintado (marcado con data-respaldo para volver al de código si no carga)
 function ppBarraIcono(clave) {
-  if (!ppBarraPintada() || !PP_BARRA_PINTADOS.includes(clave)) return ppBarraRespaldo(clave);
+  if (!PP_BARRA_PINTADOS.includes(clave)) return ppBarraRespaldo(clave);
   return `<img class="pp-barra-ico" src="img-liso/bi-${clave}.png" alt="" data-respaldo="${clave}" style="image-rendering:auto">`;
 }
 // pone dibujo y nombre a un botón de la barra (el candado de primeros pasos se añade después, en ppPrimerosPortada); si el dibujo
@@ -6814,7 +6812,7 @@ if (typeof module !== 'undefined') module.exports = PP_CAMINO;
 // · a la izquierda, la columna de AYUDAS (#pp-camino-ayudas) con cuántas tienes de cada una o, si no te queda, su precio en perlas;
 //   tocar una abre la tienda en «Ayudas». Qué se enseña lo dice js/comun/camino/camino-ayudas.js.
 // · abajo y fija, la barra (#pp-camino-barra) como la de la portada y con sus mismos dibujos (ppBarraIcono, js/comun/pantallas/portada-barra.js,
-//   también los de Yoshi tras el flag iconos-barra): INICIO (azul, a la portada), EQUIPO (turquesa, solo con el flag
+//   también los de Yoshi): INICIO (azul, a la portada), EQUIPO (turquesa, solo con el flag
 //   de compañeros) y TIENDA (dorada). La barra de corazones y monedas del lienzo va justo encima (ppPintaMapa).
 // La pinta ppIrA al cambiar de pantalla; la columna se repasa cada segundo con el lateral (js/principal.js) por si cambian tus ayudas.
 'use strict';
@@ -7234,7 +7232,7 @@ function ppExplicaToque(lx, ly) {
   if (!ppExplicaVale()) { ppExplicaCierra(); return false; }
   const k = ppExplicaHuecoEn(lx, ly);
   if (k < 0) { ppExplicaCierra(); return false; }
-  if (ppPulsarToca(ppEquipoNivel(PP_P.T.d)[k], k)) { ppExplicaCierra(); play('select'); return true; }   // flag `nueva-dificultad`: uno listo se activa
+  if (ppPulsarToca(ppEquipoNivel(PP_P.T.d)[k], k)) { ppExplicaCierra(); play('select'); return true; }   // nueva dificultad: uno listo se activa
   if (k === PP_EXP.k) ppExplicaCierra(); else ppExplicaAbre(k);
   play('select');
   return true;
@@ -7337,7 +7335,7 @@ const PP_VICTORIA = Object.freeze({
   // El fondo de la pantalla: al azar entre los colores de su nota (Pepins, 19-11-2026: «al azar, pero distinto por nota»; nada de
   // naranja ni lila). `azar` es un número de 0 a 1 que pone la pantalla; aquí no se tira ningún dado. `mundo`: el fondo del mundo del
   // nivel (PP_MUNDOS[m].fondo); si tiene fondo propio (PP_VIC_FONDO_MUNDO) y se ha ganado, ese. Sin toques, siempre los fríos.
-  // `pintados`: si se ven los marcos pintados (flag 'marcos-victoria'); los fondos claros (con tinta) se hicieron para ellos y sin ellos no salen.
+  // `pintados`: si se ven los marcos pintados (siempre en el juego); los fondos claros (con tinta) se hicieron para ellos y sin ellos no salen.
   fondo(estrellas, azar, mundo, pintados = true) {
     const n = Math.max(0, Math.min(3, Math.floor(Number(estrellas) || 0))), lista = PP_VIC_FONDOS[n];
     const propio = n > 0 && Object.hasOwn(PP_VIC_FONDO_MUNDO, mundo) ? PP_VIC_FONDO_MUNDO[mundo] : null;
@@ -7740,7 +7738,7 @@ const PP_VIC_VUELO = Object.freeze({ monedas: 8, dura: 650, cada: 70, espera: 15
 /* ---------- el fondo ---------- */
 // el velo toma los colores de un fondo de la nota, al azar (PP_VICTORIA.fondo); sin toques, tonos fríos
 // `mundo`: el fondo del mundo del nivel (PP_MUNDOS[m].fondo), para el que tiene uno propio (el Espacio, tarea 467)
-function ppVicFondo(estrellas, mundo) { return ppVicFondoPon(PP_VICTORIA.fondo(estrellas, Math.random(), mundo, ppVicMarcosPintados())); }   // los fondos claros de mundo, solo con los marcos pintados (js/comun/victoria/victoria-marco.js)
+function ppVicFondo(estrellas, mundo) { return ppVicFondoPon(PP_VICTORIA.fondo(estrellas, Math.random(), mundo)); }   // los fondos claros de mundo se hicieron para los marcos pintados (js/comun/victoria/victoria-marco.js)
 function ppVicFondoPon(f) {
   const m = $pp('#pp-modal');
   if (!f) return f;
@@ -7905,7 +7903,7 @@ const PP_VIC_MONTAJE = (() => {
 // Fans of Pop · EL MARCO DEL PANEL DE VICTORIA DE CADA MUNDO (tarea #168, Pepins, 19-11-2026: «este marquito blanco lo quiero
 // personalizado por mundo, así es muy soso»). De momento va por código, como el boceto que vio (sin la costura de puntos, que le
 // parecía muy fea): el borde, las casillas y las cajitas del color del mundo, un remate en el borde (hojitas, glaseado, olas…)
-// y tres de las cositas que flotan en ese mundo en las esquinas. Con el flag 'marcos-victoria', encima va el marco que pintó Yoshi para
+// y tres de las cositas que flotan en ese mundo en las esquinas. Encima va el marco que pintó Yoshi para
 // ese mundo (img-liso/vm-<mundo>.png, Pepins los dio por buenos el 22-11-2026), montado en un lienzo con los lados en vaivén (tarea 475,
 // js/comun/victoria/victoria-marco-montaje.js): si la imagen no carga, se queda el de código. El dibujo, en css/victoria-marco.css; el panel, en js/comun/victoria/pantalla-victoria.js.
 'use strict';
@@ -7933,8 +7931,6 @@ function ppVicMarcoDe(T) {
   const M = T && T.d && PP_MUNDOS[T.d.mundo];
   return (M && PP_VIC_MARCOS[M.fondo]) || null;
 }
-// flag 'marcos-victoria' (tarea #168): el marco pintado por Yoshi. Se pregunta en el momento, para que abrirlo llegue sin recargar
-const ppVicMarcosPintados = () => NUCLEO.flag('marcos-victoria', 'Pop: marcos de victoria pintados por mundo (tarea #168)', false);
 // la imagen del marco pintado del nivel `T` (null si no es de un mundo): el del Jardín es img-liso/vm-jardin.png
 function ppVicMarcoImg(T) {
   const M = T && T.d && PP_MUNDOS[T.d.mundo];
@@ -8003,7 +7999,7 @@ function ppVicMarcoSigue(panel, lienzo, im) {
 }
 // el marco pintado sobre el panel, cuando la imagen ya ha cargado (si falla, se queda el de código, que ya está puesto)
 function ppVicMarcoPinta(panel, T) {
-  const src = ppVicMarcosPintados() ? ppVicMarcoImg(T) : null;
+  const src = ppVicMarcoImg(T);
   if (!src) return;
   const im = new Image();
   im.onload = () => {
@@ -8398,6 +8394,9 @@ function ppPerfilToca(tipo, id) {
   });
 }
 /* ---------- la ventana ---------- */
+// ¿se enseña lo que aún es solo de la alfa? En la alfa y en desarrollo (antes PP_PERFIL_PASAPORTE, que se borró con la tarea 624 y dejaba
+// la ventana sin lista ni X: tarea 481)
+const ppPfVeAlfa = () => typeof NUCLEO !== 'undefined' && !!(NUCLEO.alfa || NUCLEO.desarrollo);
 function ppVentanaPerfil(tab) {
   if (PP_CARGA.espera(['fondos'], () => ppVentanaPerfil(tab))) return;   // el panel lleva un fondo de cualquier mundo (js/comun/partida/carga-dibujos.js)
   if (tab) { PP_PF.tab = tab; PP_PF.aviso = ''; }
@@ -8415,7 +8414,7 @@ function ppVentanaPerfil(tab) {
   t.appendChild(tabs);
   const lista = ppPfEl('div', 'pp-pf-lista' + (PP_PF.tab === 'frase' || PP_PF.tab === 'titulo' ? ' pp-pf-ancha' : ''));
   // los del álbum, solo si los tienes (tarea #142); los de logro de combo, siempre (tarea 396); los aún solo de la alfa, en la alfa o si ya los tienes (perfil.js visible)
-  const sale = d => PP_PERFIL.visible(d, PP_MI.loTengo(PP_PF.tab, d.id), PP_PERFIL_PASAPORTE);
+  const sale = d => PP_PERFIL.visible(d, PP_MI.loTengo(PP_PF.tab, d.id), ppPfVeAlfa());
   for (const d of PP_MI.cat[PP_PF.tab]) if (sale(d)) lista.appendChild(ppPfCosa(PP_PF.tab, d));
   t.appendChild(lista);
   if (PP_PF.tab === 'pegatina') t.appendChild(ppPfEl('p', 'pp-sub', `<small>${tr('Llevas {n} de {t} pegatinas para lanzar en el duelo.', { n: PP_MI.perfil().pegatinas.length, t: PP_PERFIL.PEGATINAS })}</small>`));
@@ -8626,7 +8625,7 @@ const ppRetosCumplidos = m => { const D = ppRetosDe(m), p = ppRetosAvance(m); re
 /* ---------- en el camino (js/comun/camino/mapa.js) ---------- */
 // el aviso bajo el nombre del mundo, centrado en (270, y); se toca para abrir la ventana de retos
 function ppRetosChipMapa(c, m, y) {
-  if (!ppRetosActivo() || !ppRetosDe(m)) return;
+  if (!ppRetosDe(m)) return;
   const n = ppRetosCumplidos(m), sello = !!ppRetosSave().sellos[m], w = 190, h = 44, x0 = 270 - w / 2;
   c.save();
   c.fillStyle = sello ? '#e9fbf3' : '#fff'; c.strokeStyle = sello ? '#22b487' : '#ffc22e'; c.lineWidth = 4;
@@ -8641,7 +8640,6 @@ function ppRetosChipMapa(c, m, y) {
 }
 // al llegar al camino (js/comun/pase/pase.js): un sello recién ganado se estampa en el pasaporte; si no, Lola presenta los retos la primera vez
 function ppRetosAlLlegar() {
-  if (!ppRetosActivo()) return false;
   const S = ppRetosSave();
   if (S.nuevo !== null && S.nuevo !== undefined && ppRetosDe(S.nuevo)) { const m = S.nuevo; S.nuevo = null; ppGuarda(); ppVentanaPasaporte(ppNumeroDeRegion(m), m); return true; }
   if (ppRetosDe(PP_MAPA.m === null ? ppMundoActual() : PP_MAPA.m)) ppTutorial('retosMapa');
@@ -8895,19 +8893,18 @@ const PP_AGENDA_R = (() => {
 if (typeof module !== 'undefined') module.exports = PP_AGENDA_R;
 
 ;
-// Fans of Pop · LA AGENDA DE LOLA en el juego (aplicación; tarea 588, Pepins 05-12-2026): el interruptor 'agenda-lola', lo guardado en
+// Fans of Pop · LA AGENDA DE LOLA en el juego (aplicación; tarea 588, Pepins 05-12-2026): lo guardado en
 // SAVE.agenda ({ saltadas, leidas }: js/comun/agenda/agenda-reglas.js), el librito de arriba a la derecha del camino con su punto rojo,
 // y qué pasa cuando Lola se calla porque el jugador apagó sus consejos (el aviso 'pp-lola-callada' de js/comun/pantallas/lola.js):
 // esa página se destapa igual y queda como NUEVA hasta que se abre. La ventana del diario es de js/comun/agenda/agenda-vista.js.
-// · activa() · vista() · hayNueva() · lee(k) · botonMapa(c, x, y): lo pinta y apunta su toque en PP_BOTONES_MAPA (js/comun/camino/mapa.js).
+// · vista() · hayNueva() · lee(k) · botonMapa(c, x, y): lo pinta y apunta su toque en PP_BOTONES_MAPA (js/comun/camino/mapa.js).
 'use strict';
 const PP_AGENDA = (() => {
   const R = PP_AGENDA_R;
-  const activa = () => NUCLEO.flag('agenda-lola', 'Pop: agenda de Lola, el diario con todo lo que Lola explica (tarea 588)', false);
   const estado = () => R.normaliza(SAVE.agenda);
   const vista = () => R.vista(PP_AGENDA_DATOS, SAVE.tuto, estado());
   const algunaNueva = () => R.nuevas(PP_AGENDA_DATOS, SAVE.tuto, estado()).length > 0;
-  const hayNueva = () => activa() && algunaNueva();
+  const hayNueva = algunaNueva;
   const guarda = e => { SAVE.agenda = { saltadas: { ...e.saltadas }, leidas: { ...e.leidas } }; ppGuarda(); };
   // abrir una página nueva la apaga
   function lee(k) {
@@ -8917,7 +8914,7 @@ const PP_AGENDA = (() => {
   // Lola iba a explicar `k` con los consejos apagados: si la página no estaba sabida, se apunta como nueva
   function alCallarLola(k) {
     const pag = PP_AGENDA_DATOS.flatMap(c => c.paginas).find(p => p.k === k || p.tambien.includes(k));
-    if (!activa() || !pag || R.sabida(pag, SAVE.tuto, estado())) return;
+    if (!pag || R.sabida(pag, SAVE.tuto, estado())) return;
     guarda(R.apuntaSaltada(estado(), pag.k));
   }
   hook('pp-lola-callada', alCallarLola);
@@ -8935,14 +8932,13 @@ const PP_AGENDA = (() => {
     c.restore();
   }
   function botonMapa(c, x, y) {
-    if (!activa()) return;
     const t = performance.now();
     pintaLibro(c, x, y, t);
     if (algunaNueva()) { c.fillStyle = '#ff3b3b'; c.beginPath(); c.arc(x + 20, y - 26, 9, 0, Math.PI * 2); c.fill(); c.lineWidth = 3; c.strokeStyle = '#fff'; c.stroke(); }
     ppTexto(c, tr('Agenda'), x, y + 38, 16, '#b8236a', 'center', '#fff');
     PP_BOTONES_MAPA.push({ x, y, r: 28, f: () => PP_AGENDA_VISTA.abre() });
   }
-  return Object.freeze({ activa, vista, hayNueva, lee, alCallarLola, botonMapa });
+  return Object.freeze({ vista, hayNueva, lee, alCallarLola, botonMapa });
 })();
 
 ;

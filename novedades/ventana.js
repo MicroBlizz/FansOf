@@ -5,7 +5,7 @@
 // Nunca se abre sola (ADR 101): si hay algo nuevo desde la última visita en este navegador (un boletín nuevo o la versión nueva de algún juego)
 // el menú y la barra de abajo llevan un número («N nuevas») que la abre al pulsar. Desde la pestaña Novedades del menú se abre siempre, con todo.
 // JUEGOS NUEVOS sale de novedades/lista.js (escrito a mano) y ACTUALIZACIONES, de novedades/resumen.json (el js/novedades.js de cada juego de la portada): la nota entera de su
-// última versión. Si ya habías venido, solo los juegos que han cambiado (y un botón para ver los demás).
+// última versión. Siempre enseña todos los juegos.
 // tr() llega con el idioma, que se carga aparte: hasta entonces el texto va tal cual (y la página lo traduce sola al pintarlo)
 const t = (s, datos) => (typeof tr === 'function' ? tr(s, datos) : s);
 const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -57,9 +57,8 @@ function parche(id, ver, entries, nombre) {
   if (!n) { fila(id, nombre, ver, t('No se han podido leer las novedades.')); return; }
   fila(id, nombre, ver, '', newsLista(n.real) + newsLista(n.joke, 'joke'));
 }
-function abrirNovedades(desde, soloCambios) {
+function abrirNovedades(desde) {
   if (nov.pendiente) nov.pendiente();   // abrirla por donde sea (el menú, la barra) da lo nuevo por visto
-  filtrar(soloCambios || null);
   nov.volver = desde || null; nov.fondo.hidden = false; document.body.style.overflow = 'hidden';
   document.getElementById('nov-cuerpo').scrollTop = 0; document.getElementById('nov-ok').focus({ preventScroll: true });
 }
@@ -70,7 +69,6 @@ function cerrarNovedades() {
   if (nov.volver) nov.volver.focus({ preventScroll: true });
 }
 document.getElementById('abrir-novedades').onclick = e => { e.preventDefault(); abrirNovedades(e.currentTarget); };
-document.getElementById('nov-todas').onclick = () => filtrar(null);
 document.getElementById('nov-ok').onclick = cerrarNovedades;
 document.getElementById('nov-x').onclick = cerrarNovedades;
 nov.fondo.addEventListener('click', e => {
@@ -144,17 +142,9 @@ Promise.all([BOLETIN, cargada]).then(([src]) => { NOV_BOLETINES = grab(src, 'NOV
   .catch(() => { pintarNuevos(null); pintarDestacado(); });
 
 // ---------- ¿hay algo nuevo desde la última visita? ----------
-// Se recuerda en este navegador qué boletín y qué versión de cada juego viste. La ventana sale sola si cambió algo (o si es la primera vez).
+// Se recuerda en este navegador qué boletín y qué versión de cada juego viste. Si cambió algo, sale un número en «Novedades» (la ventana nunca se abre sola, ADR 101).
 const VISTO = 'fansof-novedades-visto';
 const leerVisto = () => { try { const v = JSON.parse(localStorage.getItem(VISTO) || 'null'); return v && typeof v === 'object' ? v : null; } catch (e) { return null; } };
-// con `cambios` (lista de ids) se enseñan solo esos juegos y el botón VER TODAS; sin él, todo
-function filtrar(cambios) {
-  const solo = cambios ? new Set(cambios) : null;
-  for (const f of document.querySelectorAll('#nov-act .nov-fila')) f.hidden = !!solo && !solo.has(f.id.slice(4));
-  document.getElementById('nov-nuevos').hidden = !!solo && !solo.has('boletin');
-  document.getElementById('nov-todas').hidden = !solo;
-  document.getElementById('nov-desde').hidden = !solo;
-}
 // lo nuevo desde la última visita: el número lo pone biblioteca/portada-nueva.js en «Novedades» del menú y de la barra (aviso 'novedades:nuevas'); abrir la ventana lo da por visto
 function mostrarAviso(cambios, guardar) {
   const nuevas = n => { document.documentElement.dataset.novedadesNuevas = String(n); document.dispatchEvent(new CustomEvent('novedades:nuevas', { detail: { n } })); };

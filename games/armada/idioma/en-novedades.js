@@ -1,6 +1,9 @@
 // Fans Of · Inglés de las notas de novedades de armada (las carga la portada al abrir su ficha o Todas las novedades, ADR 261).
 'use strict';
 IDIOMA.add({
+  // 0.0.3
+  "<b>RUTAS Y BARRA DE LA NAVE</b>: una orden puede llevar hasta 3 pasos (el «+» añade uno y la «✕» lo quita) y la nave pasa por ellos sin pararse. Abajo, una barra para frenar, borrar la orden y seguir a la deriva, o dejar de disparar.": "<b>ROUTES AND SHIP BAR</b>: an order can carry up to 3 steps (the «+» adds one and the «✕» removes it) and the ship passes through them without stopping. At the bottom, a bar to brake, clear the order and drift on, or hold fire.",
+  "Phony ha probado lo de dejar de disparar y dice que es la primera vez que una nave le hace caso.": "Phony tried the hold-fire button and says it is the first time a ship has ever listened to him.",
   // 0.0.2
   "<b>ESCUADRAS</b>: hasta 4 naves por bando, con la lista de la escuadra para elegir a cuál mandas (también con el tabulador). Y un modo de viaje nuevo: mantener hacia el blanco el lado que elijas.": "<b>SQUADRONS</b>: up to 4 ships per side, with the squadron list to choose which one you command (also with Tab). And a new travel mode: keep the side you choose facing the target.",
   "Phony ha pedido una nave para cada uno de sus cuatro primos y Microblizz le ha dado cuatro corbetas y un manual de aparcamiento.": "Phony asked for a ship for each of his four cousins and Microblizz gave him four corvettes and a parking manual.",

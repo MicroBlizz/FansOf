@@ -2,9 +2,8 @@
 // corazones perdidos, victorias y ayudas), los pasa a las reglas (js/comun/retos/retos-reglas.js) con los 3 retos de su mundo
 // (js/comun/retos/retos-datos.js), paga lo cumplido y, al cumplir los 3, pone el sello en el pasaporte. Lo guardado:
 // SAVE.retos = { p: { mundo: [avance de cada reto] }, sellos: { mundo: true }, nuevo: mundo del último sello aún sin enseñar o null }.
-// Solo en la alfa y en desarrollo, como las regiones, hasta que Pepins diga que se abre a todos. La vista, en js/comun/retos/retos-vista.js.
+// Abiertos para todos desde el 05-12-2026 (tarea 624). La vista, en js/comun/retos/retos-vista.js.
 'use strict';
-const ppRetosActivo = () => typeof NUCLEO !== 'undefined' && NUCLEO.flag('retos-mundo', 'Pop: retos de cada mundo y pasaporte (tareas 570 y 624)', true);   // abierto para todos desde el 05-12-2026; el flag lo cierra de golpe
 function ppRetosSave() {
   if (!SAVE.retos || typeof SAVE.retos !== 'object') SAVE.retos = { p: {}, sellos: {}, nuevo: null };
   return SAVE.retos;
@@ -17,7 +16,7 @@ const ppRetoTexto = r => tr(r.txt, { n: r.cifra || r.n });
 // un suceso para el mundo m: cuenta, paga lo cumplido y mira el sello. `guarda` = false cuando quien llama guarda al final (varios mundos)
 function ppRetosSuceso(m, e, guarda = true) {
   const D = ppRetosDe(m);
-  if (!ppRetosActivo() || !D) return;
+  if (!D) return;
   const S = ppRetosSave(), r = PP_RETOS_R.aplica(D.retos, ppRetosAvance(m), e);
   S.p[m] = r.avance;
   r.cumplidos.forEach(() => ppRetoPaga());
@@ -61,7 +60,7 @@ function ppRetosAviso(texto, img) {
 // un toque (ppTrasToque, js/comun/partida/partida.js): los tipos especiales reventados y los golpes a nata o cereza (las burbujas sin tipo
 // especial que se resquebrajan: hielo, conchas y aspas dobles no cuentan); los tipos se apuntan en el nivel
 function ppRetosToque(T, r) {
-  if (!ppRetosActivo() || !T.d || T.d.mundo === undefined) return;
+  if (!T.d || T.d.mundo === undefined) return;
   const tipo = j => (T.esp && T.esp[j]) || 0, tipos = r.pops.map(tipo).filter(Boolean), grietas = r.grietas.filter(j => !tipo(j));
   T.retosTipos = T.retosTipos || new Set();
   tipos.forEach(t => T.retosTipos.add(t));
@@ -81,7 +80,6 @@ function ppRetosCombo3() { if (PP_P && PP_P.T && PP_P.T.d) ppRetosSuceso(PP_P.T.
 function ppRetosAyuda() { if (PP_P && PP_P.T) PP_P.T.retosAyuda = true; }
 // un corazón perdido (js/comun/tienda/monedero.js): corta las rachas de todos los mundos
 function ppRetosPierde() {
-  if (!ppRetosActivo()) return;
   for (const m of Object.keys(ppRetosSave().p)) ppRetosSuceso(Number(m), { k: 'pierde' }, false);
   ppGuarda();
 }
@@ -92,7 +90,6 @@ const ppRetosPasaporte = n => PP_RETOS_R.pasaporte(ppRetosMundosRegion(n), ppRet
 // los logros del pasaporte para el perfil (js/comun/coleccion/perfil-juego.js): { 'pasaporte-r1': true } con la región entera
 function ppRetosLogros() {
   const out = {};
-  if (!ppRetosActivo()) return out;
   for (const n of Object.keys(PP_RETOS_DATOS.PREMIOS)) if (PP_REGIONES[n - 1] && PP_REGIONES[n - 1].mundos.length && ppRetosPasaporte(Number(n)).completo) out[PP_RETOS_DATOS.PREMIOS[n].logro] = true;
   return out;
 }

@@ -173,7 +173,7 @@ const NOVEDADES_RESUMEN = (() => {
 // Nunca se abre sola (ADR 101): si hay algo nuevo desde la última visita en este navegador (un boletín nuevo o la versión nueva de algún juego)
 // el menú y la barra de abajo llevan un número («N nuevas») que la abre al pulsar. Desde la pestaña Novedades del menú se abre siempre, con todo.
 // JUEGOS NUEVOS sale de novedades/lista.js (escrito a mano) y ACTUALIZACIONES, de novedades/resumen.json (el js/novedades.js de cada juego de la portada): la nota entera de su
-// última versión. Si ya habías venido, solo los juegos que han cambiado (y un botón para ver los demás).
+// última versión. Siempre enseña todos los juegos.
 // tr() llega con el idioma, que se carga aparte: hasta entonces el texto va tal cual (y la página lo traduce sola al pintarlo)
 const t = (s, datos) => (typeof tr === 'function' ? tr(s, datos) : s);
 const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -225,9 +225,8 @@ function parche(id, ver, entries, nombre) {
   if (!n) { fila(id, nombre, ver, t('No se han podido leer las novedades.')); return; }
   fila(id, nombre, ver, '', newsLista(n.real) + newsLista(n.joke, 'joke'));
 }
-function abrirNovedades(desde, soloCambios) {
+function abrirNovedades(desde) {
   if (nov.pendiente) nov.pendiente();   // abrirla por donde sea (el menú, la barra) da lo nuevo por visto
-  filtrar(soloCambios || null);
   nov.volver = desde || null; nov.fondo.hidden = false; document.body.style.overflow = 'hidden';
   document.getElementById('nov-cuerpo').scrollTop = 0; document.getElementById('nov-ok').focus({ preventScroll: true });
 }
@@ -238,7 +237,6 @@ function cerrarNovedades() {
   if (nov.volver) nov.volver.focus({ preventScroll: true });
 }
 document.getElementById('abrir-novedades').onclick = e => { e.preventDefault(); abrirNovedades(e.currentTarget); };
-document.getElementById('nov-todas').onclick = () => filtrar(null);
 document.getElementById('nov-ok').onclick = cerrarNovedades;
 document.getElementById('nov-x').onclick = cerrarNovedades;
 nov.fondo.addEventListener('click', e => {
@@ -312,17 +310,9 @@ Promise.all([BOLETIN, cargada]).then(([src]) => { NOV_BOLETINES = grab(src, 'NOV
   .catch(() => { pintarNuevos(null); pintarDestacado(); });
 
 // ---------- ¿hay algo nuevo desde la última visita? ----------
-// Se recuerda en este navegador qué boletín y qué versión de cada juego viste. La ventana sale sola si cambió algo (o si es la primera vez).
+// Se recuerda en este navegador qué boletín y qué versión de cada juego viste. Si cambió algo, sale un número en «Novedades» (la ventana nunca se abre sola, ADR 101).
 const VISTO = 'fansof-novedades-visto';
 const leerVisto = () => { try { const v = JSON.parse(localStorage.getItem(VISTO) || 'null'); return v && typeof v === 'object' ? v : null; } catch (e) { return null; } };
-// con `cambios` (lista de ids) se enseñan solo esos juegos y el botón VER TODAS; sin él, todo
-function filtrar(cambios) {
-  const solo = cambios ? new Set(cambios) : null;
-  for (const f of document.querySelectorAll('#nov-act .nov-fila')) f.hidden = !!solo && !solo.has(f.id.slice(4));
-  document.getElementById('nov-nuevos').hidden = !!solo && !solo.has('boletin');
-  document.getElementById('nov-todas').hidden = !solo;
-  document.getElementById('nov-desde').hidden = !solo;
-}
 // lo nuevo desde la última visita: el número lo pone biblioteca/portada-nueva.js en «Novedades» del menú y de la barra (aviso 'novedades:nuevas'); abrir la ventana lo da por visto
 function mostrarAviso(cambios, guardar) {
   const nuevas = n => { document.documentElement.dataset.novedadesNuevas = String(n); document.dispatchEvent(new CustomEvent('novedades:nuevas', { detail: { n } })); };
@@ -1621,7 +1611,6 @@ const CUENTA_WEB = (() => {
 ;
 // Fans Of · LA PORTADA NUEVA («Arcade nocturno», tarea #69): las piezas del rediseño que solo tiene la portada (ADR 128 y 303).
 // El logo y la barra de abajo los monta menu.js, para todas las páginas (ADR 135); su estilo, en estilo/web.css y biblioteca/portada-nueva.css. Aquí se añade:
-//   · el titular «Microblizz lo ha comprado todo» en la cabecera (sin CrazyBunny: Pepins lo quitó el 21-11-2026),
 //   · el bloque «Tú decides cuál terminamos» alrededor de LOS MÁS PEDIDOS (agrupar.js lo crea cuando contesta el servidor), con su botón IR A VOTAR,
 //   · la franja «Apóyanos» bajo la biblioteca, que lleva a la página de donaciones apoyanos/ (tarea #291),
 //   · el número de novedades sin ver en «Novedades» del menú y de la barra, en vez de la tira amarilla del titular,
@@ -1633,13 +1622,6 @@ const CUENTA_WEB = (() => {
   // a dónde lleva «Votar»: al bloque de los más pedidos si ya ha llegado; si no, al catálogo de todos los juegos (portada-catalogo.js, tarea #277)
   const sitioVotar = () => (document.getElementById('mas-pedidos') ? '#mas-pedidos' : '#catalogo');
 
-  function titular() {
-    const hero = document.getElementById('inicio');
-    if (!hero || hero.querySelector('.pn-titular')) return;
-    hero.querySelector('h1').insertAdjacentHTML('afterend', `<div class="pn pn-titular">
-      <div class="pn-textos"><p class="pn-grito ol" role="heading" aria-level="1">${esc(t('MICROBLIZZ LO HA'))} <span>${esc(t('COMPRADO TODO.'))}</span></p>
-      <p class="pn-lema">${esc(t('Elige cómo pararle los pies.'))}</p></div></div>`);
-  }
   // la barra de abajo la monta menu.js para todas las páginas; aquí, lo que solo sabe la portada: a dónde lleva «Votar» y la ventana de novedades
   function barra() {
     const b = document.querySelector('.pn-barra'); if (!b) return;
@@ -1688,7 +1670,7 @@ const CUENTA_WEB = (() => {
   function aplicar() {
     if (montada) return;
     montada = true;
-    titular(); barra(); esperarVotar(); franjaApoyo(); insignias();
+    barra(); esperarVotar(); franjaApoyo(); insignias();
   }
   aplicar();
 })();

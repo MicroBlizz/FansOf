@@ -1,7 +1,8 @@
 // Fans Of · TELEMETRIA: manda el progreso ANÓNIMO de una partida (un UUID al azar por partida, sin cuenta ni nombre) para equilibrar los juegos con datos reales.
 // El juego lo configura una vez (TELEMETRIA.configurar({ rpc, flag, descripcion }); `flag` es opcional: sin él no se pregunta ninguno, para lo que ya es definitivo) y luego: nueva() al empezar una partida, estado(id, resumen) para lo que cambia
 // y evento(id, e) para cada cosa que pasa (una reunión, un café…); el servidor ve todo por id y los eventos repetidos se ignoran (servidor/68-decks-telemetria.sql, por ahora el de Decks).
-// Solo manda si TODO esto es cierto: el flag del juego (si lo tiene) está abierto, el jugador no ha apagado «Datos de partida anónimos» (DATOS.activo(), datos-partida.js) y hay cuenta (CUENTA.activa).
+// Solo manda si TODO esto es cierto: el flag del juego (si lo tiene) está abierto, el jugador no ha apagado «Datos de partida anónimos» (DATOS.activo(), datos-partida.js), hay cuenta (CUENTA.activa)
+// y el navegador no es automático (navigator.webdriver: los tests y bots no cuentan como jugadores, como en presencia.js).
 // Si el jugador lo apaga, lo pendiente se borra sin mandarse. Los envíos van en lotes y lo que no sale (sin red) se guarda en el navegador y se reintenta; el servidor cerrado o con tope descarta.
 // Lo usan Decks, Jump y Pop (games/<juego>/js/telemetria.js o escondidos-datos.js); la forma de los datos es del juego, esto solo se ocupa de cuándo y cómo se manda.
 // Lo pendiente se guarda aparte por función del servidor ('fansof-tel:<rpc>', ADR 219): todos los juegos comparten origen web y, con una sola cola,
@@ -15,7 +16,8 @@ const TELEMETRIA = (() => {
   let cfg = null, clave = '', pend = {}, temporizador = 0, enviando = false, callado = 0, sucio = false;   // pend: id → { datos, eventos: [], fin }; sucio: algo cambió mientras se enviaba
   const lee = () => { try { return JSON.parse(localStorage.getItem(clave) || '{}') || {}; } catch (e) { return {}; } };
   const guarda = () => { if (!clave) return; try { if (Object.keys(pend).length) localStorage.setItem(clave, JSON.stringify(pend)); else localStorage.removeItem(clave); } catch (e) { /* sin almacenamiento */ } };
-  const activa = () => !!cfg && typeof CUENTA !== 'undefined' && CUENTA.activa && (typeof DATOS === 'undefined' || DATOS.activo()) && (!cfg.flag || NUCLEO.flag(cfg.flag, cfg.descripcion || 'Mandar datos anónimos de partida', false));
+  const automatico = () => typeof navigator !== 'undefined' && !!navigator.webdriver;
+  const activa = () => !!cfg && !automatico() && typeof CUENTA !== 'undefined' && CUENTA.activa && (typeof DATOS === 'undefined' || DATOS.activo()) && (!cfg.flag || NUCLEO.flag(cfg.flag, cfg.descripcion || 'Mandar datos anónimos de partida', false));
   const uuid = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
   const caja = id => pend[id] || (pend[id] = { datos: {}, eventos: [], fin: false });
   function programa(ya) {
@@ -62,11 +64,11 @@ const TELEMETRIA = (() => {
     nueva: () => uuid(),
     // lo último que se sabe de la partida (se manda con el siguiente lote); fin = true cuando ya no habrá más
     estado(id, datos, fin) {
-      if (!cfg || !id) return; const c = caja(id); Object.assign(c.datos, datos); if (fin) c.fin = true;
+      if (!cfg || !id || automatico()) return; const c = caja(id); Object.assign(c.datos, datos); if (fin) c.fin = true;
       if (enviando) { sucio = true; c.v = (c.v || 0) + 1; }
       recorta(); guarda(); fin || c.eventos.length >= LOTE ? programa(true) : programa(false);
     },
-    evento(id, e) { if (!cfg || !id) return; const c = caja(id); c.eventos.push(e); if (enviando) { sucio = true; c.v = (c.v || 0) + 1; } recorta(); guarda(); },
+    evento(id, e) { if (!cfg || !id || automatico()) return; const c = caja(id); c.eventos.push(e); if (enviando) { sucio = true; c.v = (c.v || 0) + 1; } recorta(); guarda(); },
     get activa() { return activa(); },
   };
   instancias.push(api);

@@ -79,6 +79,8 @@ const ASISTENTE_REGLAS = (() => {
     const i = de[Math.min(de.length - 1, Math.floor(azar * de.length))];
     return { i, vistos: libres.length ? [...vistos, i] : [i] };
   }
+  /** Las curiosidades que puede contar: las de siempre y, solo en la copia de pruebas (`enAlfa`), también las de los juegos que aún no se han publicado. */
+  const curiosidades = (normales, deAlfa, enAlfa) => (enAlfa ? [...normales, ...deAlfa] : normales);
 
   /** Apunta una guía hecha; con las 8, el secreto «alumno». */
   function guiaHecha(estado, id) {
@@ -101,6 +103,6 @@ const ASISTENTE_REGLAS = (() => {
     return n >= PLANTONES ? { plantones: 0, secreto: 'planton' } : { plantones: n, secreto: null };
   }
 
-  return { TOTAL, COLECCIONISTA, GUIAS, alAbrir, cierre, franja, fiesta, limpia, descubre, abre, toque, secretoDeToques, tecla, siguiente, guiaHecha };
+  return { TOTAL, COLECCIONISTA, GUIAS, alAbrir, cierre, franja, fiesta, limpia, descubre, abre, toque, secretoDeToques, tecla, siguiente, curiosidades, guiaHecha };
 })();
 if (typeof module !== 'undefined') module.exports = ASISTENTE_REGLAS;

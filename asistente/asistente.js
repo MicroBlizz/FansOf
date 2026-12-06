@@ -105,8 +105,9 @@ const ASISTENTE = (() => {
       { texto: t(F.BOTONES.esquina), clase: 'cb-verde', fn: aEsquina }]);
   }
   function unaCuriosidad() {
-    const r = R.siguiente(F.CURIOSIDADES.length, vistas, Math.random()); vistas = r.vistos;
-    const c = F.CURIOSIDADES[r.i];
+    const lista = R.curiosidades(F.CURIOSIDADES, F.CURIOSIDADES_ALFA, typeof NUCLEO !== 'undefined' && NUCLEO.alfa);
+    const r = R.siguiente(lista.length, vistas, Math.random()); vistas = r.vistos;
+    const c = lista[r.i];
     return typeof c === 'string' ? t(c) : t(c.t, { n: juegos().length });
   }
   function curiosidad() {

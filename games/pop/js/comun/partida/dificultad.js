@@ -1,12 +1,8 @@
-// Fans of Pop · LA NUEVA DIFICULTAD (tarea 494 del tablero, ADR 269; flag `nueva-dificultad`): lo que cambia con el flag abierto y el único lugar que
-// lo lee. Con el flag cerrado Pop es el de siempre (PP_SLIMES, PP_COMP y el generador de niveles, tal cual); con él abierto, los toques de los niveles
+// Fans of Pop · LA NUEVA DIFICULTAD (tarea 494 del tablero, ADR 269): los toques de los niveles
 // cuentan el equipo y la racha (js/comun/coleccion/lista-equipo.js), los compañeros son más flojos (las cifras y textos de aquí, que pisan a los de siempre),
 // el Cofre ya no da toques y los compañeros se activan al tocarlos (js/comun/partida/pulsar.js).
-// PP_DIFICIL es dominio: datos y funciones puras, sin flag ni reloj. `ppNuevaDificultad` es lo único que pregunta al flag; lo usan ppSlimeDe y ppHabDe
-// (js/comun/coleccion/coleccion-juego.js), ppNivel y ppConstruye (js/comun/mundos/niveles.js: la caché de niveles separa los dos modos), ppPremioGordo (js/comun/partida/partida.js) y js/comun/partida/pulsar.js.
+// PP_DIFICIL es dominio: datos y funciones puras, sin reloj. Lo usan ppSlimeDe, ppHabDe y ppFxDe (js/comun/coleccion/coleccion-juego.js) y ppNivel (js/comun/mundos/niveles.js).
 'use strict';
-const ppNuevaDificultad = () => NUCLEO.flag('nueva-dificultad', 'Pop: nueva dificultad (tarea 494): los toques cuentan el equipo y la racha, compañeros más flojos que se activan al tocarlos', false);
-
 const PP_DIFICIL = Object.freeze((() => {
   const f = Object.freeze;
   // lo que pisa a un compañero (su id de PP_SLIMES o PP_COMP.NUEVOS): su `fx` entero y, si cambia lo que dice, su `texto`.

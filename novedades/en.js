@@ -45,10 +45,6 @@ IDIOMA.add({
   "Cerrar": "Close",
   "versión %1": "version %1",
   "Mejoras por dentro": "Behind-the-scenes improvements",
-  "Novedades · 1 nueva": "News · 1 new",
-  "Novedades · {n} nuevas": "News · {n} new",
-  "VER TODAS LAS ACTUALIZACIONES": "SEE ALL UPDATES",
-  "Lo que ha cambiado desde tu última visita.": "What has changed since your last visit.",
   // el boletín del 11-10-2026 (Fans of Recruit)
   "Ya es un juego: PvP en salas de 10, granadas y señuelos para esconderte mejor.": "Now it is a game: PvP in rooms of 10, grenades and decoys to hide better.",
   "Corre y dispara como en las recreativas: CrazyBunny, la MechaVaca y SurvivalBot en pixel art.": "Run and gun like in the arcades: CrazyBunny, the MechaVaca and SurvivalBot in pixel art.",

@@ -96,8 +96,8 @@ const PP_CFG = {
   // el ritmo del rival en los niveles con duelo (js/comun/nim/nimnivel.js), en ms: `espera` hasta su primera burbuja y `paso` entre una y otra.
   // Si abre él la partida, sale «¡Empieza …!» y va más despacio para que se vea qué quita (tarea #180)
   rivalNim: { normal: { espera: 380, paso: 380 }, abre: { espera: 1100, paso: 650 } },
-  // el equipo típico de cada mundo (de 1 a 10), con el que el generador pone los toques de la lista desde el mundo 2 con la nueva dificultad (flag
-  // `nueva-dificultad`, js/comun/partida/dificultad.js; tarea 494, ADR 269; datos fijos). Sale de `eligeEquipo` del robot de dificultad (herramientas/pruebas/balance/pop/
+  // el equipo típico de cada mundo (de 1 a 10), con el que el generador pone los toques de la lista desde el mundo 2 con la nueva dificultad
+  // (js/comun/partida/dificultad.js; tarea 494, ADR 269; datos fijos). Sale de `eligeEquipo` del robot de dificultad (herramientas/pruebas/balance/pop/
   // equipo.mjs): los 3 compañeros de mundos ya pasados que más toques ahorran a la lista, con los compañeros ya debilitados. Al tocar a los compañeros
   // se vuelve a sacar (lo vigila tests/herramientas/balance/pop-equipo.test.mjs)
   equipoTipico: [[],
@@ -136,9 +136,9 @@ const PP_CFG = {
   // la EDAD (tarea #254, js/comun/pantallas/edad.js): a quien no llega a esta edad no se le enseñan ofertas con euros. Se pregunta solo el año, así que ante la duda es menor
   edad: { mayor: 18 },
   hucha: { porNivel: 2, porJefe: 6, minimo: 40, max: 150, id: 'pop_hucha', precio: '2,99 €' },
-  // el PASE de temporada (un mes): puntos al ganar niveles (1, y 1 más con 3 estrellas); cada `puntos` puntos, un escalón con su
-  // premio gratis y su premio premium (el premium se compra una vez por temporada)
-  pase: { id: 'pop_pase', precio: '4,99 €', escalones: 30, puntos: 3,
+  // el PASE de temporada (un mes): aquí solo lo que se compra (producto y precio); escalones, puntos y premios están en
+  // js/comun/pase/pase-reglas.js (PP_PASE_R.CFG). Los escalones (30) y puntos (3) del pase viejo se quitaron (tarea 502)
+  pase: { id: 'pop_pase', precio: '4,99 €',
     plus: { id: 'pop_pase_plus', precio: '9,99 €' } },   // Dorado+ (tarea #165): el mismo pase y salta 10 escalones
   racha: { max: 1 },         // RACHA: ganar un nivel nuevo sin perder un corazón da +1 toque al empezar los siguientes (hasta 1; antes 3: tarea #353, ADR 214)
   // MEMORIA (js/modos/memoria/memoria.js, fase 4): el «Simón dice» del pop-it. Tablero de 3x3; cada burbuja de la melodía dura `paso` segundos en

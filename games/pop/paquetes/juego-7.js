@@ -48,7 +48,6 @@ function ppAmFichaAbre(a) {
 
 ;
 // Fans of Pop · «TE HA ADELANTADO UN AMIGO», el cartel del camino (adaptador; tarea 384, ADR 224; forma A elegida por Pepins).
-// · ppAdelantoActivo(): abierto para todos desde el 05-12-2026 (Pepins, tarea 624); el flag 'amigos-adelanta' lo cierra de golpe si hace falta.
 // · ppAdelantoRevisa(latido): lo llama ppAmigosLatido con cada latido bueno. Compara con la foto guardada (SAVE.amigosFoto) usando las reglas
 //   (js/comun/amigos/amigos-adelanta.js). Sin adelanto, guarda la foto nueva. Con uno, lo deja esperando hasta que se vea en el camino; desde ese momento y
 //   hasta cerrar Pop la foto ya no cambia, así que los adelantos de después salen la próxima vez que se abra (uno por sesión).
@@ -58,10 +57,9 @@ function ppAmFichaAbre(a) {
 const PP_ADELANTO_CFG = Object.freeze({ dura: 6, baja: 0.35, x: 20, y: 18, w: 500, h: 96, cara: 64 });
 // pendiente: { amigo, foto } esperando al camino; visto: ya salió en esta sesión; desde: t del primer fotograma en pantalla
 const PP_ADELANTO = { pendiente: null, visto: false, desde: null, cerrado: false };
-const ppAdelantoActivo = () => typeof NUCLEO !== 'undefined' && NUCLEO.flag('amigos-adelanta', 'Pop: cartel «te ha adelantado un amigo» (tareas 384 y 624)', true);
 function ppAdelantoRevisa(latido) {
   const A = PP_ADELANTO;
-  if (!latido || !latido.ok || A.pendiente || A.visto || !ppAdelantoActivo()) return;
+  if (!latido || !latido.ok || A.pendiente || A.visto) return;
   const r = PP_ADELANTA.revisa(SAVE.amigosFoto, latido.amigos, ppAmigosPosicion());
   if (r.adelanto) { A.pendiente = { amigo: r.adelanto, foto: r.foto }; return; }
   if (r.foto && JSON.stringify(r.foto) !== JSON.stringify(SAVE.amigosFoto || null)) { SAVE.amigosFoto = r.foto; ppGuarda(); }
@@ -97,11 +95,11 @@ function ppAdelantoDev() {
   const a = (l && l.amigos && l.amigos[0]) || { codigo: 'DEVPRUEB', nombre: 'Ana', perfil: null };
   const fin = yo.nivel + 1 >= PP_MUNDOS[yo.mundo].niveles, pos = fin ? { mundo: yo.mundo + 1, nivel: 0 } : { mundo: yo.mundo, nivel: yo.nivel + 1 };
   Object.assign(PP_ADELANTO, { pendiente: { amigo: { ...a, ...pos }, foto: SAVE.amigosFoto || null }, visto: false, desde: null, cerrado: false });
-  return ppAdelantoActivo() ? 'Vuelve al camino' : 'Cerrado con el flag amigos-adelanta';
+  return 'Vuelve al camino';
 }
 function ppPintaAdelanto(c, t) {
   const A = PP_ADELANTO, K = PP_ADELANTO_CFG;
-  if (!A.pendiente || A.cerrado || PP_MAPA.dif || !ppAdelantoActivo()) return;
+  if (!A.pendiente || A.cerrado || PP_MAPA.dif) return;
   // con una ventana encima (Amigos, tienda, presentación del mundo) espera: si no, se gastaría sin verse
   if (!A.visto && (!$pp('#pp-modal').hidden || ppPresentaAbierta())) return;
   if (!A.visto) ppAdelantoVisto(t);
@@ -326,16 +324,15 @@ function ppPrimerosMasUno(r, ayuda) {
 
 ;
 // Fans of Pop · INVITAR A CREAR CUENTA en el juego (composición; tarea #155): junta las reglas (js/comun/amigos/cuenta-invitacion.js) con la partida, Lola y la
-// ventana de cuenta de core (window.pedirCuenta). Todo va tras el flag 'cuenta-en-pop' (abierto solo en la alfa).
+// ventana de cuenta de core (window.pedirCuenta). Solo con cuenta de core activa (CUENTA.activa).
 // · ppCuentaAlEstrenar(): al llegar al camino tras un estreno de Lola, espera a que Lola acabe y, si toca, enseña la invitación.
 // · ppCuentaAlLlegar(): al llegar al camino sin estreno, enseña la invitación si toca.
 // · hook 'compra-exige-cuenta' (core, MONEDAS.compraReal): un invitado no compra hasta tener cuenta. Al volver de Google o del email se retoma.
 'use strict';
-const ppCuentaActiva = () => NUCLEO.flag('cuenta-en-pop', 'Pop: invitar a crear cuenta en el nivel 5 y pedirla para comprar (tarea #155)', false);
 // la situación para las reglas
 function ppCuenta() {
   const hay = typeof CUENTA !== 'undefined';
-  return { activo: ppCuentaActiva() && hay && !!CUENTA.activa, invitado: hay && !!CUENTA.invitado, nivel: ppPrimeros().nivel, visto: SAVE.cuentaInv || 0 };
+  return { activo: hay && !!CUENTA.activa, invitado: hay && !!CUENTA.invitado, nivel: ppPrimeros().nivel, visto: SAVE.cuentaInv || 0 };
 }
 const PP_CUENTA_TEXTO = {
   primera: '¡Ya llevas 5 niveles! Crea una cuenta y no pierdas nada.',
@@ -2311,7 +2308,7 @@ if (typeof module !== 'undefined') module.exports = PP_RAID_SINCRONIA_ESTADO;
 //  · SI UNA TANDA FALLA (sin_toques, sin_red, raid_acabada...) NO se reenvía a ciegas (el servidor pudo aplicarla y se cobraría dos veces): se pide de nuevo
 //    el estado de los trozos que tocaba (forzado, con versión 0) y del depósito, y lo local se corrige con lo que diga el servidor.
 //  · PELEA (tarea 488): golpeDebil() es un golpe al punto débil del jefe CEO. Se apunta aparte (viaja como `debiles`) y en local quita 5 de vida si
-//    PP_RAID_PELEA.valeDebil a la hora del servidor estimada, si no 1. Solo con el flag (`pelea()`, por parámetro) va por pop_raid_pelear; sin él es un
+//    PP_RAID_PELEA.valeDebil a la hora del servidor estimada, si no 1. Con `pelea()` (por parámetro) va por pop_raid_pelear; sin él es un
 //    golpe() más y todo sigue por las funciones de antes. El estado del jefe lleva `equipo` (la barra del golpe de equipo) si el servidor la manda.
 //  · AVISOS: escucha(fn) con fn(nombre, datos): 'estado' (resumen: vivas, jefe, depósito, acabada, 'ahora' = la hora del servidor...), 'ajenas' (lista [[x, y], ...] de burbujas que
 //    llegan reventadas en un trozo del servidor y que aquí seguían vivas: la pantalla las hace explotar), 'propias' (lista de las que el servidor
@@ -2323,7 +2320,7 @@ if (typeof module !== 'undefined') module.exports = PP_RAID_SINCRONIA_ESTADO;
 //    Con 3 (tarea 656): hielo (el toque no revienta sus vecinas, TP.cruz) y pops salpicados (PP_RAID_POPS): su cadena se aplica al momento (al reponer lo pendiente,
 //    también la que entra desde fuera de los trozos nuevos: R.cadenaDesde); el toque de la concha llega con el depósito del servidor, y popEn(x, y) da el código del pop (o undefined) para pintarlo.
 // Puertos (nada de Date.now ni setTimeout aquí): red (PP_RAID_RED), reloj() en ms, programa(fn, ms) → una función que lo cancela (o un objeto con
-// cancel()), visible(). `raid` null = la de esta semana (se fija en la primera respuesta). `cfg` = PP_CFG.raid (red, deposito, faseFinal, objetos, dobles, pelea). `pelea()` dice si el flag 'raid-jefe' está abierto (se pregunta en el momento; por defecto cerrado).
+// cancel()), visible(). `raid` null = la de esta semana (se fija en la primera respuesta). `cfg` = PP_CFG.raid (red, deposito, faseFinal, objetos, dobles, pelea). `pelea()` dice si se pelea contra el jefe a la manera nueva (la pantalla pasa siempre `() => true`; por defecto, la manera de antes).
 // Depende de PP_RAID_TABLERO, PP_RAID_DEPOSITO, PP_RAID_DOBLES, PP_RAID_TIPOS, PP_RAID_SORPRESA, PP_RAID_POPS, PP_RAID_SINCRONIA_REGLAS, PP_RAID_SINCRONIA_TANDA, PP_RAID_SINCRONIA_ESTADO, PP_RAID_OBJETOS y PP_RAID_PELEA (se cargan antes).
 'use strict';
 const PP_RAID_SINCRONIA = (() => {

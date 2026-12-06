@@ -1,16 +1,15 @@
-// Fans of Pop · LA AGENDA DE LOLA en el juego (aplicación; tarea 588, Pepins 05-12-2026): el interruptor 'agenda-lola', lo guardado en
+// Fans of Pop · LA AGENDA DE LOLA en el juego (aplicación; tarea 588, Pepins 05-12-2026): lo guardado en
 // SAVE.agenda ({ saltadas, leidas }: js/comun/agenda/agenda-reglas.js), el librito de arriba a la derecha del camino con su punto rojo,
 // y qué pasa cuando Lola se calla porque el jugador apagó sus consejos (el aviso 'pp-lola-callada' de js/comun/pantallas/lola.js):
 // esa página se destapa igual y queda como NUEVA hasta que se abre. La ventana del diario es de js/comun/agenda/agenda-vista.js.
-// · activa() · vista() · hayNueva() · lee(k) · botonMapa(c, x, y): lo pinta y apunta su toque en PP_BOTONES_MAPA (js/comun/camino/mapa.js).
+// · vista() · hayNueva() · lee(k) · botonMapa(c, x, y): lo pinta y apunta su toque en PP_BOTONES_MAPA (js/comun/camino/mapa.js).
 'use strict';
 const PP_AGENDA = (() => {
   const R = PP_AGENDA_R;
-  const activa = () => NUCLEO.flag('agenda-lola', 'Pop: agenda de Lola, el diario con todo lo que Lola explica (tarea 588)', false);
   const estado = () => R.normaliza(SAVE.agenda);
   const vista = () => R.vista(PP_AGENDA_DATOS, SAVE.tuto, estado());
   const algunaNueva = () => R.nuevas(PP_AGENDA_DATOS, SAVE.tuto, estado()).length > 0;
-  const hayNueva = () => activa() && algunaNueva();
+  const hayNueva = algunaNueva;
   const guarda = e => { SAVE.agenda = { saltadas: { ...e.saltadas }, leidas: { ...e.leidas } }; ppGuarda(); };
   // abrir una página nueva la apaga
   function lee(k) {
@@ -20,7 +19,7 @@ const PP_AGENDA = (() => {
   // Lola iba a explicar `k` con los consejos apagados: si la página no estaba sabida, se apunta como nueva
   function alCallarLola(k) {
     const pag = PP_AGENDA_DATOS.flatMap(c => c.paginas).find(p => p.k === k || p.tambien.includes(k));
-    if (!activa() || !pag || R.sabida(pag, SAVE.tuto, estado())) return;
+    if (!pag || R.sabida(pag, SAVE.tuto, estado())) return;
     guarda(R.apuntaSaltada(estado(), pag.k));
   }
   hook('pp-lola-callada', alCallarLola);
@@ -38,12 +37,11 @@ const PP_AGENDA = (() => {
     c.restore();
   }
   function botonMapa(c, x, y) {
-    if (!activa()) return;
     const t = performance.now();
     pintaLibro(c, x, y, t);
     if (algunaNueva()) { c.fillStyle = '#ff3b3b'; c.beginPath(); c.arc(x + 20, y - 26, 9, 0, Math.PI * 2); c.fill(); c.lineWidth = 3; c.strokeStyle = '#fff'; c.stroke(); }
     ppTexto(c, tr('Agenda'), x, y + 38, 16, '#b8236a', 'center', '#fff');
     PP_BOTONES_MAPA.push({ x, y, r: 28, f: () => PP_AGENDA_VISTA.abre() });
   }
-  return Object.freeze({ activa, vista, hayNueva, lee, alCallarLola, botonMapa });
+  return Object.freeze({ vista, hayNueva, lee, alCallarLola, botonMapa });
 })();

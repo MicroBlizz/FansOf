@@ -1,5 +1,6 @@
 // Fans of Armada · adaptador · PANTALLA: lo que va encima del lienzo en HTML: la cabecera con el turno y la fase, el botón de confirmar,
-// el del modo de viaje de la orden, la lista de la escuadra (con la marca de orden de cada nave, para seleccionarla), la leyenda de los
+// el del modo de viaje de la orden, la lista de la escuadra (con la marca de orden de cada nave, para seleccionarla), la barra de la nave
+// seleccionada (frenar, borrar la orden, no disparar), la leyenda de los
 // tres tipos de daño, la elección de la escuadra al empezar y el cartel del final. No decide nada: avisa por las funciones
 // que le pasa principal.js. Los textos salen de AR.TEXTOS y pasan por tr().
 'use strict';
@@ -29,7 +30,8 @@ AR.pantalla = (() => {
     return p;
   }
 
-  function monta(contenedor, alConfirmar, alViajar) {
+  // alBarra = { frena, suelta, fuego }: lo que hace cada botón de la barra de la nave
+  function monta(contenedor, alConfirmar, alViajar, alBarra) {
     const cabeza = el('header', 'ar-cabeza');
     piezas.turno = el('span', 'ar-turno');
     piezas.fase = el('span', 'ar-fase');
@@ -39,9 +41,16 @@ AR.pantalla = (() => {
     piezas.progreso = el('i', 'ar-progreso');
     cabeza.append(el('b', 'ar-titulo', T.titulo), piezas.turno, piezas.fase, piezas.viaje, piezas.confirmar, piezas.progreso);
     piezas.escuadra = el('aside', 'ar-escuadra');
+    piezas.barra = el('nav', 'ar-barra');
+    piezas.frena = boton(T.barra.frena, alBarra.frena);
+    piezas.suelta = boton(T.barra.suelta, alBarra.suelta);
+    piezas.fuego = boton(T.barra.noDisparar, alBarra.fuego);
+    piezas.barra.append(piezas.frena, piezas.suelta, piezas.fuego);
+    piezas.barra.querySelectorAll('button').forEach(b => b.classList.add('ar-secundario'));
+    piezas.barra.hidden = true;
     piezas.panel = el('section', 'ar-panel');
     piezas.panel.hidden = true;
-    contenedor.append(cabeza, piezas.escuadra, leyenda(), piezas.panel);
+    contenedor.append(cabeza, piezas.escuadra, leyenda(), piezas.barra, piezas.panel);
   }
 
   // la lista de la escuadra: una fila por nave propia con su nombre y su marca de orden ('nueva', 'anterior', 'sin'; o caída). La
@@ -53,11 +62,23 @@ AR.pantalla = (() => {
       b.classList.toggle('ar-elegida', n.id === seleccionada);
       b.disabled = !n.viva;
       b.append(el('small', '', n.viva ? T.marca[n.marca] : T.caida));
+      if (n.viva && !n.fuego) b.append(el('small', 'ar-callada', T.noDispara));
       return b;
     });
     piezas.escuadra.replaceChildren(...filas);
   }
 
+  // la barra de la nave seleccionada: nave = { orden, suelta, fuego } (orden: si tiene orden; suelta: si va a la deriva; fuego: si
+  // dispara), o null para esconderla. Frenar y borrar la orden se apagan si ya no hay nada que quitar; «no disparar» queda pulsado
+  // mientras la nave no dispara
+  function barra(nave) {
+    piezas.barra.hidden = !nave;
+    if (!nave) return;
+    piezas.frena.disabled = !nave.orden && !nave.suelta;
+    piezas.suelta.disabled = !nave.orden;
+    piezas.fuego.setAttribute('aria-pressed', String(!nave.fuego));
+    piezas.fuego.classList.toggle('ar-pulsado', !nave.fuego);
+  }
   // la cabecera: el número de turno, la frase de la fase (con sus datos, si los lleva) y si se puede confirmar
   function estado(n, fase, datos, puedeConfirmar) {
     piezas.turno.textContent = tr(T.turno, { n });
@@ -65,6 +86,7 @@ AR.pantalla = (() => {
     piezas.confirmar.disabled = !puedeConfirmar;
     progreso(0);
     viaje(null);
+    barra(null);
   }
   // el botón del modo de viaje: dice el de la orden que hay ('rapido', 'frente' o 'blanco'), o queda apagado si no hay orden que cambiar (null)
   function viaje(modo) {
@@ -126,5 +148,5 @@ AR.pantalla = (() => {
     viaje(null);
     cartel(T.titulo, T.soloDesarrollo, []);
   }
-  return { monta, estado, viaje, escuadra, progreso, elige, fin, cerrado };
+  return { monta, estado, viaje, escuadra, barra, progreso, elige, fin, cerrado };
 })();

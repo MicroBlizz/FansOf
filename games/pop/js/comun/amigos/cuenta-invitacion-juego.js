@@ -1,14 +1,13 @@
 // Fans of Pop · INVITAR A CREAR CUENTA en el juego (composición; tarea #155): junta las reglas (js/comun/amigos/cuenta-invitacion.js) con la partida, Lola y la
-// ventana de cuenta de core (window.pedirCuenta). Todo va tras el flag 'cuenta-en-pop' (abierto solo en la alfa).
+// ventana de cuenta de core (window.pedirCuenta). Solo con cuenta de core activa (CUENTA.activa).
 // · ppCuentaAlEstrenar(): al llegar al camino tras un estreno de Lola, espera a que Lola acabe y, si toca, enseña la invitación.
 // · ppCuentaAlLlegar(): al llegar al camino sin estreno, enseña la invitación si toca.
 // · hook 'compra-exige-cuenta' (core, MONEDAS.compraReal): un invitado no compra hasta tener cuenta. Al volver de Google o del email se retoma.
 'use strict';
-const ppCuentaActiva = () => NUCLEO.flag('cuenta-en-pop', 'Pop: invitar a crear cuenta en el nivel 5 y pedirla para comprar (tarea #155)', false);
 // la situación para las reglas
 function ppCuenta() {
   const hay = typeof CUENTA !== 'undefined';
-  return { activo: ppCuentaActiva() && hay && !!CUENTA.activa, invitado: hay && !!CUENTA.invitado, nivel: ppPrimeros().nivel, visto: SAVE.cuentaInv || 0 };
+  return { activo: hay && !!CUENTA.activa, invitado: hay && !!CUENTA.invitado, nivel: ppPrimeros().nivel, visto: SAVE.cuentaInv || 0 };
 }
 const PP_CUENTA_TEXTO = {
   primera: '¡Ya llevas 5 niveles! Crea una cuenta y no pierdas nada.',

@@ -1,0 +1,134 @@
+// Fans of Armada · aplicación · BANCO de aspecto: la escena que comparten las tres técnicas (3D sencillo, lonchas y cubos). Dos naves
+// (las de AR.piezas) recorren un ocho, sus torres giran hacia la otra sin salirse del arco y disparan, y los motores sueltan su
+// propulsión (la auxiliar, al girar). Aquí solo hay estado y reglas de escena: cómo se pinta lo hace cada adaptador de adaptadores/banco/.
+// El reloj (dt) y el azar (rng) llegan de fuera.
+'use strict';
+AR.creaBanco = (piezas, cifras, rng) => {
+  const TAU = Math.PI * 2;
+  // lo que se va poniendo en un hueco al pulsarlo, en este orden (null = vacío)
+  const CICLO = { torre: ['canon', 'laser', 'misil', null], modulo: ['escudo', 'radar', 'blindaje', 'propulsor', 'hangar', null] };
+  const efectos = AR.efectos.nuevo();
+  let tiempo = 0;
+
+  // un punto del ocho de una nave en un instante
+  function sitio(rec, t) {
+    const a = rec.fase + t * rec.vel * TAU;
+    return { x: rec.rx * Math.sin(a), y: rec.ry * Math.sin(2 * a) };
+  }
+  function coloca(n, t, dt) {
+    const p = sitio(n.recorrido, t);
+    const rumbo = AR.geo.rumbo(p, sitio(n.recorrido, t + 0.05));
+    n.giroVel = dt > 0 ? AR.geo.dif(n.rumbo, rumbo) / dt : 0;
+    n.pos = p;
+    n.rumbo = rumbo;
+  }
+  // de la nave al mundo (la z no cambia)
+  const aMundo = (n, v) => AR.formas.aNave({ origen: [n.pos.x, n.pos.y, 0], orient: 'arriba', escala: 1, giro: n.rumbo }, v);
+  // la instancia de una torre ya girada (su mira más lo que ha girado)
+  const instTorre = tr => ({ ...tr.inst, giro: tr.mira + tr.giro });
+  const centro = n => [n.pos.x, n.pos.y, 5];
+
+  function monta(n) {
+    const r = AR.montaje.monta(n.casco, piezas.catalogo, n.eleccion);
+    if (!r.ok) return r;
+    const antes = n.torres || [];
+    n.montada = r.valor;
+    n.torres = r.valor.torres.map(tr => {
+      const vieja = antes.find(a => a.hueco === tr.hueco);
+      return { ...tr, giro: vieja ? vieja.giro : 0, espera: cifras.recarga[tr.familia] * rng(), salva: [] };
+    });
+    n.version++;
+    return r;
+  }
+  function nueva(id) {
+    const n = { id, casco: piezas.cascos[id], eleccion: { ...piezas.inicial[id] }, recorrido: cifras.recorridos[id], pos: { x: 0, y: 0 }, rumbo: 0, giroVel: 0, version: 0, acum: { prop: 0, aux: 0 } };
+    monta(n);
+    coloca(n, 0, 0);
+    return n;
+  }
+  const naves = Object.keys(piezas.cascos).map(nueva);
+  const nave = id => naves.find(n => n.id === id);
+
+  // pone en el hueco la pieza siguiente de su lista
+  function cambia(naveId, huecoId) {
+    const n = nave(naveId);
+    if (!n) return AR.error('nave_no_existe', { nave: naveId });
+    const hueco = n.casco.huecos.find(h => h.id === huecoId);
+    if (!hueco) return AR.error('hueco_no_existe', { hueco: huecoId });
+    const lista = CICLO[hueco.tipo];
+    n.eleccion[huecoId] = lista[(lista.indexOf(n.eleccion[huecoId] || null) + 1) % lista.length];
+    efectos.haces = efectos.haces.filter(h => h.torre !== `${naveId}.${huecoId}`);   // el haz no salta a la pieza nueva
+    return monta(n);
+  }
+
+  // dónde está, en el mundo, la boca `i` de una torre (o su pivote si no tiene bocas)
+  function boca(n, tr, i) {
+    return aMundo(n, AR.formas.aNave(instTorre(tr), tr.bocas[i] || [0, 0, 0]));
+  }
+  // por id «nave.hueco»: lo usan los adaptadores para el haz del láser
+  function bocaDeTorre(id) {
+    const [naveId, hueco] = id.split('.');
+    const n = nave(naveId);
+    const tr = n && n.torres.find(x => x.hueco === hueco);
+    return tr ? boca(n, tr, 0) : null;
+  }
+  // los disparos de una salva salen uno tras otro (los misiles) o a la vez (cañón y láser)
+  function preparaSalva(tr) {
+    const escalonada = tr.familia === 'misil';
+    const bocas = tr.familia === 'laser' ? [0] : tr.bocas.map((b, i) => i);
+    tr.salva = bocas.map((i, k) => ({ boca: i, en: escalonada ? k * cifras.salva : 0 }));
+  }
+  function disparaSalva(n, tr, blanco, dt) {
+    for (const s of tr.salva) s.en -= dt;
+    for (const s of tr.salva.filter(x => x.en <= 0)) {
+      AR.efectos.dispara(efectos, { familia: tr.familia, desde: boca(n, tr, s.boca), hacia: centro(blanco), blanco: blanco.id, torre: `${n.id}.${tr.hueco}` }, rng);
+    }
+    tr.salva = tr.salva.filter(x => x.en > 0);
+  }
+  function mueveTorre(n, tr, blanco, dt) {
+    const base = n.rumbo + tr.mira;
+    const pivote = aMundo(n, tr.inst.origen);
+    const rumboBlanco = AR.geo.rumbo({ x: pivote[0], y: pivote[1] }, blanco.pos);
+    tr.giro = AR.torretas.apunta(base, tr.giro, rumboBlanco, tr.arco, cifras.giroTorre * dt);
+    tr.espera -= dt;
+    const alineada = Math.abs(AR.geo.dif(base + tr.giro, rumboBlanco)) <= cifras.alineado;
+    if (tr.espera <= 0 && alineada && AR.torretas.enArco(base, rumboBlanco, tr.arco)) {
+      tr.espera = cifras.recarga[tr.familia];
+      preparaSalva(tr);
+    }
+    disparaSalva(n, tr, blanco, dt);
+  }
+
+  // un chorro de partículas por motor, hacia atrás (o hacia fuera, los auxiliares) en el mundo
+  function chorro(n, tipo, motores, dir, vel) {
+    for (const m of motores) {
+      const d = aMundo({ ...n, pos: { x: 0, y: 0 } }, dir(m));
+      AR.efectos.emite(efectos, tipo, aMundo(n, m.c), [d[0] * vel, d[1] * vel, 0], rng);
+    }
+  }
+  // los auxiliares que empujan hacia el giro: los de proa soplan hacia fuera del giro y los de popa hacia dentro
+  function auxiliaresDelGiro(n) {
+    const s = Math.sign(n.giroVel);
+    return n.montada.motores.auxiliares.filter(m => m.dir[1] === (m.c[0] > 0 ? -s : s));
+  }
+  function motores(n, dt) {
+    const p = cifras.propulsion, a = cifras.auxiliar;
+    for (n.acum.prop += dt; n.acum.prop >= p.cada; n.acum.prop -= p.cada) chorro(n, 'propulsion', n.montada.motores.principal, () => [-1, 0, 0], p.vel);
+    if (Math.abs(n.giroVel) < a.umbral) return;
+    for (n.acum.aux += dt; n.acum.aux >= a.cada; n.acum.aux -= a.cada) chorro(n, 'auxiliar', auxiliaresDelGiro(n), m => m.dir, a.vel);
+  }
+
+  function paso(dt) {
+    tiempo += dt;
+    efectos.impactos.length = 0;
+    for (const n of naves) coloca(n, tiempo, dt);
+    for (const n of naves) {
+      const blanco = naves.find(o => o !== n);
+      for (const tr of n.torres) mueveTorre(n, tr, blanco, dt);
+      motores(n, dt);
+    }
+    AR.efectos.paso(efectos, dt, rng, Object.fromEntries(naves.map(n => [n.id, centro(n)])));
+  }
+
+  return { naves, nave, efectos, cambia, paso, bocaDeTorre, aMundo, instTorre, CICLO, tiempo: () => tiempo };
+};

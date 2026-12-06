@@ -1,4 +1,4 @@
-/* Fans of Armada · estilos del juguete: el lienzo apaisado de 1600x900 que se estira a la ventana y, encima, la cabecera, la lista de la escuadra, la leyenda y
+/* Fans of Armada · estilos del juguete: el lienzo apaisado de 1600x900 que se estira a la ventana y, encima, la cabecera, la lista de la escuadra, la barra de la nave, la leyenda y
    los carteles. Colores y letras de core (core/css/base.css). */
 body { display: grid; place-items: center; min-height: 100vh; }
 #stage { width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9; background: #0e1320; }
@@ -30,4 +30,7 @@ body { display: grid; place-items: center; min-height: 100vh; }
 .ar-escuadra .ar-nueva small { color: var(--gold); }
 .ar-escuadra .ar-elegida { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
 .ar-escuadra .ar-caida { text-decoration: line-through; }
+.ar-escuadra .ar-callada { color: var(--ink-dim); font-style: italic; }
+.ar-barra { position: absolute; left: 50%; bottom: 5.5%; transform: translateX(-50%); display: flex; gap: 10px; }
+.ar-barra .ar-pulsado { background: var(--gold); color: var(--outline); }
 .ar-lista { min-height: 1.4em; font-weight: 700; color: var(--gold); }

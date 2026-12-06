@@ -5061,7 +5061,12 @@ function ppDueloEmpieza() {
   ppTutorial('duelo'); ppTutorial('trucoNim');
   if (!PP_LOLA.actual && PP_LOLA.cola.length) ppLolaSiguiente();
   if (ppHabDPrevia()) ppHabCeoPrevia(PP_DUELO);   // Pellizco y Saque del equipo de Duelos (más abajo, con js/comun/nim/habilidades-duelo.js)
-  else if (PP_DUELO.turno === 'ceo') setTimeout(ppTurnoCeo, 1100);
+  else { ppDueloDiceQuien(PP_DUELO); if (PP_DUELO.turno === 'ceo') setTimeout(ppTurnoCeo, 1100); }
+}
+// quién empieza, como en los niveles con duelo y contra gente (tarea 511): «¡Empiezas tú!» o «¡Empieza el CEO!»
+function ppDueloDiceQuien(D) {
+  if (D.turno === 'yo') ppFlota(tr('¡Empiezas tú!'), 270, 240, '#ffd64a');
+  else if (D.turno === 'ceo') ppFlota(tr('¡Empieza el CEO!'), 270, 240, '#ff8a2a');
 }
 // revienta UNA burbuja del duelo (de quien sea); devuelve true si era la última (y quien la revienta pierde)
 // `quien`: 'yo', 'rival' (persona) o 'ceo', para su efecto de pop (js/modos/duelo/duelo-adornos.js, tarea #41)
@@ -5196,7 +5201,7 @@ function ppHabCeoPrevia(D) {
 function ppHabCeoTurno(D, quien) {
   D.previa = null;
   if (PP_DUELO !== D || D.fin) return;
-  D.turno = quien === 'rival' ? 'ceo' : 'yo'; ppDueloBoton();
+  D.turno = quien === 'rival' ? 'ceo' : 'yo'; ppDueloBoton(); ppDueloDiceQuien(D);
   if (D.turno === 'ceo') setTimeout(ppTurnoCeo, 1100);
 }
 // el puerto del modo duelo (js/comun/pantallas/modos.js): su tablero y cómo va, para el medidor de fps y los ataques; su botón de salir de la

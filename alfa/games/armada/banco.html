@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0e1320">
+<title>Fans of Armada · banco de aspecto</title>
+<meta name="description" content="Fans of Armada: banco para comparar cómo se ven las naves, sus módulos y sus torres. Prototipo en desarrollo.">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="../../core/img/icon-192.png">
+<script src="../../core/js/nucleo.js?v=0.0.1-a1774.50e54c9"></script>
+<script>NUCLEO.fuentes('../../core/fuentes/baloo-2.css', '../../core/fuentes/luckiest-guy.css')</script>
+<!-- ?v= es la versión del prototipo: súbela al cambiarlo -->
+<script>NUCLEO.estilos('../../core/css/base.css', 'css/banco.css')</script>
+</head>
+<body>
+<div id="banco"></div>
+<div id="carga">…</div>
+<script>
+NUCLEO.juego({
+  esperaListo: true,   // la splash de core espera también a NUCLEO.listo(), que js/principal-banco.js llama al tener su pantalla
+  ligero: true,
+  antes: ['js/ajustes.js'],
+  idioma: { en: ['idioma/en-armada.js'] },
+  despues: [
+    'js/three.min.js', '../../core/js/sistema/lonchas.js',
+    'js/ar.js', 'js/textos-banco.js',
+    'js/dominio/geometria.js', 'js/dominio/banco/formas.js', 'js/dominio/banco/montaje.js', 'js/dominio/banco/torretas.js', 'js/dominio/banco/voxeles.js', 'js/dominio/banco/efectos.js', 'js/dominio/banco/piezas.js',
+    'js/aplicacion/banco.js',
+    'js/adaptadores/banco/colores.js', 'js/adaptadores/banco/tres-efectos.js', 'js/adaptadores/banco/tres.js', 'js/adaptadores/banco/lonchas.js', 'js/adaptadores/banco/mandos.js',
+    'js/principal-banco.js'],
+});
+</script>
+</body>
+</html>

@@ -69,4 +69,19 @@ const ARMADA = {
   choques: { radio: 0.5, rebote: 0.3, dano: 0.003, blindajeMinimo: 10 },
   // la IA busca esta fracción de su mayor alcance y rodea al blanco este ángulo por turno
   ia: { distancia: 0.7, rodeo: 35 },
+  // el banco de aspecto (banco.html): solo para ver las naves; nada de esto es equilibrio. Cada nave recorre un ocho (semiejes en
+  // vóxeles y vueltas por segundo), las torres giran `giroTorre` grados/s y disparan cada `recarga` segundos si tienen el blanco en su arco
+  banco: {
+    vista: { ancho: 240, alto: 160, cerca: 2.6 },
+    recorridos: {
+      acorazado: { rx: 60, ry: 26, vel: 0.05, fase: 0 },
+      corbeta: { rx: 95, ry: 52, vel: 0.075, fase: 2.2 },
+    },
+    giroTorre: 70,
+    recarga: { canon: 2.6, laser: 3.4, misil: 4.5 },
+    alineado: 6,
+    salva: 0.14,
+    propulsion: { cada: 0.035, vel: 45 },
+    auxiliar: { umbral: 9, cada: 0.05, vel: 30 },
+  },
 };

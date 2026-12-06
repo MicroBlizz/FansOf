@@ -1,5 +1,5 @@
 /* Fans Of · LA PORTADA NUEVA · el catálogo con buscador y orden, la fila de NOVEDADES y LOS MÁS PEDIDOS en fila (tarea #277, ADR 188).
-   Lo pinta biblioteca/portada-catalogo.js (ADR 303).
+   Lo pinta biblioteca/portada-catalogo.js (ADR 324).
    Los grupos de siempre (Nuestros favoritos y Prototipos) se esconden: sus juegos salen todos en la rejilla del catálogo y los favoritos, además, en su fila. El Archivo sigue igual. */
 
 #lista-favoritos, #lista-prototipos { display: none; }

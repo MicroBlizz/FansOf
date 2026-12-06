@@ -17,8 +17,12 @@ const ARMADA = {
   // cuántos se avisa de que la orden tarda. `ayudaLateral`: qué parte de la propulsión lateral ayuda al giroscopio a girar la nave.
   // `margenGiro`: con cuánta holgura empieza el giro final (1 = justo a tiempo). `comparados`: hasta cuántos turnos se simula cada forma de
   // viajar para quedarse con la que llega antes. `iman`: en modo blanco, a menos de cuántos grados de la proa, un costado o la popa el
-  // lado elegido se queda justo en ese lado
-  movimiento: { llegada: 12, parada: 6, angulo: 3, previstos: 6, inmediato: 2, ayudaLateral: 0.3, margenGiro: 1.2, comparados: 12, iman: 15 },
+  // lado elegido se queda justo en ese lado. `pasa`: a menos de cuántas unidades de un paso intermedio de la ruta se da por pasado (la
+  // nave no se para en él y sigue hacia el siguiente)
+  movimiento: { llegada: 12, parada: 6, angulo: 3, previstos: 6, inmediato: 2, ayudaLateral: 0.3, margenGiro: 1.2, comparados: 12, iman: 15, pasa: 30 },
+  // la ruta de una orden: `pasos` es el máximo de pasos por orden (el primero y los que siguen) y `nuevo`, a cuántas unidades más allá del
+  // último pone el «+» el paso siguiente
+  ruta: { pasos: 3, nuevo: 150 },
   // el ciclo de daño: cada tipo es fuerte contra una capa, débil contra otra y normal contra la tercera. Nunca cero
   multiplicadores: {
     energia: { escudo: 1.5, blindaje: 0.5, casco: 1 },

@@ -1,7 +1,7 @@
 // Fans of Armada · dominio · COMBATE: la raíz de la partida del juguete, una escuadra de hasta 4 naves del jugador contra otra del enemigo.
 // Lleva el número de turno, quién ha ganado y en qué turno recibió cada nave del jugador su última orden (la marca nueva / anterior / sin);
-// desde fuera solo se le pide dar la orden a una nave del jugador (una pose), darle prioridad de fuego y ejecutar el turno con las
-// órdenes del enemigo.
+// desde fuera solo se le pide dar la orden a una nave del jugador (una pose con hasta 3 pasos), frenarla, soltarla a la deriva,
+// apagarle o encenderle el fuego, darle prioridad de fuego y ejecutar el turno con las órdenes del enemigo.
 'use strict';
 AR.Combate = class Combate {
   #jugadores;
@@ -55,10 +55,10 @@ AR.Combate = class Combate {
   }
   fotos() { return [...this.#jugadores, ...this.#enemigos].map(n => n.foto()); }
   // la marca de orden de una nave del jugador: 'nueva' si la recibió en este turno, 'anterior' si conserva una de un turno pasado,
-  // 'sin' si no tiene orden
+  // 'sin' si no tiene orden. Una nave suelta (a la deriva) cuenta como con orden
   marca(id) {
     const nave = this.#jugadores.find(n => n.id === id);
-    if (!nave || !nave.orden) return 'sin';
+    if (!nave || (!nave.orden && !nave.suelta)) return 'sin';
     return this.#ordenadas.get(id) === this.#turno ? 'nueva' : 'anterior';
   }
   // una nave del jugador. Resultado: la nave, o 'nave-desconocida' / 'nave-caida'
@@ -67,24 +67,54 @@ AR.Combate = class Combate {
     if (!nave) return AR.error('nave-desconocida', { id });
     return nave.viva ? AR.ok(nave) : AR.error('nave-caida', { id });
   }
+  // una nave del jugador a la que se le puede dar una orden ahora. Resultado: la nave, o 'partida-acabada' / 'nave-desconocida' / 'nave-caida'
+  #activa(id) {
+    return this.ganador ? AR.error('partida-acabada') : this.#delJugador(id);
+  }
+  // frena a una nave del jugador: sin orden, frena hasta pararse y se queda. Resultado: null, o los errores de planifica
+  frena(id) {
+    const nave = this.#activa(id);
+    if (!nave.ok) return nave;
+    nave.valor.fijaOrden(null);
+    this.#ordenadas.set(id, this.#turno);
+    return AR.ok(null);
+  }
+  // suelta a una nave del jugador: sin orden, sigue con su inercia sin empujar ni girar hasta la siguiente orden. Resultado: null, o
+  // los errores de planifica
+  suelta(id) {
+    const nave = this.#activa(id);
+    if (!nave.ok) return nave;
+    nave.valor.deriva();
+    this.#ordenadas.set(id, this.#turno);
+    return AR.ok(null);
+  }
+  // enciende o apaga el fuego de una nave del jugador (se conserva de un turno a otro). Resultado: el estado, o los errores de planifica
+  fuego(id, activo) {
+    const nave = this.#activa(id);
+    if (!nave.ok) return nave;
+    nave.valor.fijaFuego(activo);
+    return AR.ok(Boolean(activo));
+  }
 
   // da a una nave su orden: mete el sitio en el mapa y resuelve la forma de viajar según el modo. En modo blanco, el lado que se le
   // enseña al blanco sale del ángulo dado (o se da tal cual en `pose.lado`) y pasa por el imán de los lados
   #ordena(nave, pose, modo, reglas, blanco) {
     const punto = AR.geo.dentro(pose, reglas.mapa);
-    const sitio = blanco ? AR.Combate.haciaBlanco(punto, pose, blanco, reglas.movimiento.iman) : { ...punto, orientacion: pose.orientacion };
+    const primero = blanco ? AR.Combate.haciaBlanco(punto, pose, blanco, reglas.movimiento.iman) : { ...punto, orientacion: pose.orientacion };
+    const siguientes = (pose.siguientes || []).map(s => AR.Combate.pasoDentro(s, primero, reglas.mapa));
+    const sitio = { ...primero, siguientes };
     const viaje = AR.rumbo.viaje(nave.cinematica(), sitio, modo, reglas.turno, reglas.movimiento);
     nave.fijaOrden({ ...sitio, modo, viaje });
   }
-  // pose = { x, y, orientacion } (en modo blanco vale también { x, y, lado }); modo = 'rapido' (la forma de viajar que llegue antes),
-  // 'frente' (sin girar en todo el viaje) o 'blanco' (conservando un lado hacia el blanco prioritario); reglas = { mapa, turno, movimiento }.
-  // Resultado: la orden de esa nave con la posición ya metida en el mapa, o 'partida-acabada' / 'nave-desconocida' / 'nave-caida' /
-  // 'pose-invalida' / 'modo-desconocido' / 'sin-blanco' / 'sobre-el-blanco'
+  // pose = { x, y, orientacion } (en modo blanco vale también { x, y, lado }) y, si lleva más pasos, `siguientes` = [{ x, y, orientacion }]
+  // (como mucho reglas.ruta.pasos contando el primero); modo = 'rapido' (la forma de viajar que llegue antes),
+  // 'frente' (sin girar en todo el viaje) o 'blanco' (conservando un lado hacia el blanco prioritario); reglas = { mapa, turno, movimiento, ruta }.
+  // Resultado: la orden de esa nave con las posiciones ya metidas en el mapa, o 'partida-acabada' / 'nave-desconocida' / 'nave-caida' /
+  // 'pose-invalida' / 'demasiados-pasos' / 'modo-desconocido' / 'sin-blanco' / 'sobre-el-blanco'
   planifica(id, pose, modo, reglas) {
-    if (this.ganador) return AR.error('partida-acabada');
-    const nave = this.#delJugador(id);
+    const nave = this.#activa(id);
     if (!nave.ok) return nave;
-    const fallo = AR.Combate.pideMal(pose, modo);
+    const fallo = AR.Combate.pideMal(pose, modo, reglas.ruta && reglas.ruta.pasos);
     if (fallo) return fallo;
     const blanco = modo === 'blanco' ? this.#blancoPara(nave.valor, pose, reglas) : AR.ok(null);
     if (!blanco.ok) return blanco;
@@ -92,19 +122,19 @@ AR.Combate = class Combate {
     this.#ordenadas.set(id, this.#turno);
     return AR.ok(nave.valor.orden);
   }
-  // el blanco al que mira una orden en modo blanco: el prioritario de la nave, que tiene que estar vivo y no encima del sitio (desde
-  // ahí no hay rumbo hacia él). Resultado: el blanco, o 'sin-blanco' / 'sobre-el-blanco'
+  // el blanco al que mira una orden en modo blanco: el prioritario de la nave, que tiene que estar vivo y no encima de ninguno de sus
+  // pasos (desde ahí no hay rumbo hacia él; el error dice cuál, 0 el primero). Resultado: el blanco, o 'sin-blanco' / 'sobre-el-blanco'
   #blancoPara(nave, pose, reglas) {
     const blanco = AR.turno.prioritario(nave, this.#enemigos);
     if (!blanco) return AR.error('sin-blanco');
-    if (AR.geo.dist(AR.geo.dentro(pose, reglas.mapa), blanco) <= reglas.movimiento.llegada) return AR.error('sobre-el-blanco');
-    return AR.ok(blanco);
+    const pasos = [pose, ...(pose.siguientes || [])];
+    const encima = pasos.findIndex(p => AR.geo.dist(AR.geo.dentro(p, reglas.mapa), blanco) <= reglas.movimiento.llegada);
+    return encima < 0 ? AR.ok(blanco) : AR.error('sobre-el-blanco', { paso: encima });
   }
   // da prioridad de fuego a una nave del jugador sobre un enemigo vivo, o la quita con null.
   // Resultado: el id del blanco (o null), o 'partida-acabada' / 'nave-desconocida' / 'nave-caida' / 'blanco-desconocido'
   apunta(id, blancoId) {
-    if (this.ganador) return AR.error('partida-acabada');
-    const nave = this.#delJugador(id);
+    const nave = this.#activa(id);
     if (!nave.ok) return nave;
     if (blancoId !== null && !this.#enemigos.some(n => n.viva && n.id === blancoId)) return AR.error('blanco-desconocido', { id: blancoId });
     const antes = nave.valor.orden;
@@ -131,10 +161,20 @@ AR.Combate = class Combate {
 // los modos de viaje que puede pedir el jugador
 AR.Combate.MODOS = ['rapido', 'frente', 'blanco'];
 // el error de una petición de orden mal hecha ('modo-desconocido' o 'pose-invalida'), o null si vale
-AR.Combate.pideMal = (pose, modo) => {
+// ('demasiados-pasos' si con el primero pasa de `maximo`)
+AR.Combate.pideMal = (pose, modo, maximo = Infinity) => {
   if (!AR.Combate.MODOS.includes(modo)) return AR.error('modo-desconocido', { modo });
   const angulo = modo === 'blanco' && pose.orientacion === undefined ? pose.lado : pose.orientacion;
-  return [pose.x, pose.y, angulo].every(Number.isFinite) ? null : AR.error('pose-invalida', pose);
+  const siguientes = pose.siguientes || [];
+  const bien = [pose.x, pose.y, angulo].every(Number.isFinite) && siguientes.every(s => [s.x, s.y, s.orientacion].every(Number.isFinite));
+  if (!bien) return AR.error('pose-invalida', pose);
+  return 1 + siguientes.length > maximo ? AR.error('demasiados-pasos', { maximo }) : null;
+};
+// un paso que no es el primero, ya dentro del mapa; en modo blanco (el primero lleva `mira` y `lado`) mira al blanco con ese mismo lado
+AR.Combate.pasoDentro = (paso, primero, mapa) => {
+  const punto = AR.geo.dentro(paso, mapa);
+  const orientacion = primero.mira ? AR.geo.norm(AR.geo.rumbo(punto, primero.mira) + primero.lado) : paso.orientacion;
+  return { ...punto, orientacion };
 };
 // el sitio de una orden en modo blanco: el lado que se enseña (el `lado` de la pose o, si trae ángulo, el que forma con el rumbo al
 // blanco desde el sitio), con el imán de los lados, y el ángulo absoluto que da ese lado desde allí

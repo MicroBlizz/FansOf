@@ -7,6 +7,8 @@ AR.Nave = class Nave {
   #sitio;
   #vel = { vx: 0, vy: 0 };
   #orden = null;
+  #suelta = false;   // a la deriva: sin orden y sin empujar, con la velocidad que lleva
+  #fuego = true;   // si dispara (el jugador puede apagarlo en sus naves)
   #blanco = null;
   #defensas;
   #torres;
@@ -39,6 +41,8 @@ AR.Nave = class Nave {
   get y() { return this.#sitio.y; }
   get orientacion() { return this.#sitio.orientacion; }
   get orden() { return this.#orden; }
+  get suelta() { return this.#suelta; }
+  get fuego() { return this.#fuego; }
   // el id de la nave a la que da prioridad de fuego, o null si dispara a la más cercana
   get blanco() { return this.#blanco; }
   get viva() { return !this.#defensas.destruida; }
@@ -52,18 +56,21 @@ AR.Nave = class Nave {
   }
   // lo que la pantalla pinta: la ficha, el sitio, las defensas y una copia de las torres
   foto() {
-    return { ...this.#ficha, ...this.#sitio, ...this.#vel, blanco: this.#blanco, viva: this.viva, defensas: this.#defensas.estado(), torres: this.#torres.map(t => ({ ...t })) };
+    return { ...this.#ficha, ...this.#sitio, ...this.#vel, blanco: this.#blanco, fuego: this.#fuego, viva: this.viva, defensas: this.#defensas.estado(), torres: this.#torres.map(t => ({ ...t })) };
   }
 
   // la orden es una pose { x, y, orientacion } con su modo ('rapido', 'frente' o 'blanco') y la forma de viajar ya resuelta (`viaje`:
   // 'gira' o 'frente'; sin ella, girando), o null para frenar y quedarse. En modo blanco lleva además `mira` (dónde está el blanco) y
-  // `lado` (el ángulo de la proa respecto al rumbo al blanco: 0, la proa hacia él; 180, la popa)
+  // `lado` (el ángulo de la proa respecto al rumbo al blanco: 0, la proa hacia él; 180, la popa). `siguientes` son los pasos que van
+  // después del primero ({ x, y, orientacion }; ninguno si no viene). Fijar la orden, sea cual sea, saca a la nave de la deriva
   fijaOrden(o) {
+    this.#suelta = false;
     if (!o) {
       this.#orden = null;
       return;
     }
-    const base = { x: o.x, y: o.y, orientacion: AR.geo.norm(o.orientacion), modo: o.modo || 'rapido', viaje: o.viaje || 'gira' };
+    const siguientes = (o.siguientes || []).map(s => ({ x: s.x, y: s.y, orientacion: AR.geo.norm(s.orientacion) }));
+    const base = { x: o.x, y: o.y, orientacion: AR.geo.norm(o.orientacion), modo: o.modo || 'rapido', viaje: o.viaje || 'gira', siguientes };
     this.#orden = o.mira ? { ...base, mira: { x: o.mira.x, y: o.mira.y }, lado: AR.geo.norm(o.lado) } : base;
   }
   // sigue al blanco de una orden en modo blanco: le pasa dónde está ahora (y la punta de la orden gira con él). Si el blanco ya no
@@ -75,18 +82,33 @@ AR.Nave = class Nave {
       this.dejaDeMirar(this.orientacion);
       return;
     }
-    this.#orden = { ...o, mira: { x: blanco.x, y: blanco.y }, orientacion: AR.geo.norm(AR.geo.rumbo(o, blanco) + o.lado) };
+    const hacia = p => AR.geo.norm(AR.geo.rumbo(p, blanco) + o.lado);   // cada paso, con el mismo lado hacia el blanco
+    this.#orden = { ...o, mira: { x: blanco.x, y: blanco.y }, orientacion: hacia(o), siguientes: o.siguientes.map(s => ({ ...s, orientacion: hacia(s) })) };
   }
   // una orden en modo blanco deja de mirar al blanco: se queda en su sitio con ese ángulo y pasa a mantener el frente. Sin orden de ese
   // modo no hace nada
   dejaDeMirar(orientacion) {
     const o = this.#orden;
     if (!o || !o.mira) return;
-    this.#orden = { x: o.x, y: o.y, orientacion: AR.geo.norm(orientacion), modo: 'frente', viaje: 'frente' };
+    this.#orden = { x: o.x, y: o.y, orientacion: AR.geo.norm(orientacion), modo: 'frente', viaje: 'frente', siguientes: o.siguientes };
+  }
+  // deja la nave a la deriva: sin orden, sigue con su velocidad sin empujar ni girar hasta que reciba otra orden
+  deriva() {
+    this.#orden = null;
+    this.#suelta = true;
   }
   fijaBlanco(id) { this.#blanco = id || null; }
-  mueve(dt, mov) {
-    const e = AR.rumbo.paso(this.cinematica(), this.#orden, dt, mov);
+  fijaFuego(activo) { this.#fuego = Boolean(activo); }
+  // un paso de movimiento: sigue su orden (y la avanza si pasa por un paso intermedio) o, suelta, deriva
+  mueve(dt, mov, mapa) {
+    let e;
+    if (this.#suelta) {
+      e = AR.rumbo.deriva(this.cinematica(), dt, mapa);
+    } else {
+      const r = AR.rumbo.sigue(this.cinematica(), this.#orden, dt, mov);
+      e = r.e;
+      this.#orden = r.orden;
+    }
     this.#sitio = { x: e.x, y: e.y, orientacion: e.orientacion };
     this.#vel = { vx: e.vx, vy: e.vy };
   }

@@ -1,6 +1,6 @@
 // Fans of Armada · PRINCIPAL: la composición. Crea los casos de uso con las cifras y los une con el lienzo, el puntero, el teclado y la
-// pantalla. Lleva las fases del juguete: elegir la escuadra, planificar (seleccionar nave, dar la orden, arrastrarla por sus asas y
-// marcar el blanco), ver la ejecución animada y vuelta a planificar o final.
+// pantalla. Lleva las fases del juguete: elegir la escuadra, planificar (seleccionar nave, dar la orden, arrastrar sus pasos por sus asas,
+// añadir o quitar pasos, la barra de la nave y marcar el blanco), ver la ejecución animada y vuelta a planificar o final.
 'use strict';
 NUCLEO.alCargar(() => {
   const lienzo = document.getElementById('cv');
@@ -9,7 +9,7 @@ NUCLEO.alCargar(() => {
   const REPRODUCCION = 4000;   // lo que dura en pantalla la ejecución de un turno, en milisegundos
   const ARRASTRE = 25;         // a partir de cuántas unidades de mapa un arrastre elige el ángulo
   let fase = 'elige';
-  let agarre = null;           // lo que se está arrastrando: { tipo: 'giro' | 'sitio' | 'mapa', ancla } (ancla: dónde se pulsó)
+  let agarre = null;           // lo que se está arrastrando: { tipo: 'giro' | 'sitio' | 'mapa', indice, ancla } (indice: el paso; ancla: dónde se pulsó)
 
   function quitaCarga() {
     const carga = document.getElementById('carga');
@@ -19,6 +19,7 @@ NUCLEO.alCargar(() => {
   // qué frase toca mientras se planifica, según lo que tarde la orden en cumplirse
   function frasePlan(v) {
     const p = v.prevision;
+    if (v.suelta) return { fase: 'deriva' };
     if (!v.orden || p.turnos === 0) return { fase: 'plan' };
     if (p.turnos === null) return { fase: 'muyLejos', datos: { t: ARMADA.movimiento.previstos } };
     if (p.turnos === 1) return { fase: 'ya' };
@@ -28,9 +29,11 @@ NUCLEO.alCargar(() => {
     const v = casos.vista().valor;
     const frase = frasePlan(v);
     AR.pintar.dibuja(c, { mapa: ARMADA.mapa, naves: v.naves, arcos: true, seleccionada: v.seleccionada, orden: v.orden, prevision: v.prevision,
-      otras: v.otras, blanco: v.blanco });
+      otras: v.otras, blanco: v.blanco, suelta: v.suelta, maxPasos: ARMADA.ruta.pasos });
     AR.pantalla.estado(v.turno, frase.fase, frase.datos, true);
     AR.pantalla.viaje(v.orden ? v.orden.modo : null);
+    const nave = v.escuadra.find(n => n.id === v.seleccionada);
+    AR.pantalla.barra({ orden: !!v.orden, suelta: v.suelta, fuego: nave.fuego });
     AR.pantalla.escuadra(v.escuadra, v.seleccionada, selecciona);
   }
   // elegir la nave que se manda: pulsándola, en la lista o con el tabulador
@@ -43,6 +46,18 @@ NUCLEO.alCargar(() => {
     ev.preventDefault();
     if (casos.siguiente().ok) pintaPlan();
   }
+  // la barra de la nave seleccionada: frenar, borrar la orden (a la deriva) y no disparar (o volver a disparar)
+  function enPlan(hacer) {
+    if (fase === 'plan' && hacer().ok) pintaPlan();
+  }
+  const BARRA = {
+    frena: () => enPlan(() => casos.frena()),
+    suelta: () => enPlan(() => casos.suelta()),
+    fuego: () => enPlan(() => {
+      const v = casos.vista().valor;
+      return casos.fuego(!v.escuadra.find(n => n.id === v.seleccionada).fuego);
+    }),
+  };
   // el botón de viaje: rápido, mantener frente y, si hay un blanco marcado, mantener el ángulo con él; y vuelta a empezar
   function cambiaViaje() {
     const v = fase === 'plan' ? casos.vista().valor : null;
@@ -80,24 +95,26 @@ NUCLEO.alCargar(() => {
     const r = lienzo.getBoundingClientRect();
     return { x: (ev.clientX - r.left) * lienzo.width / r.width, y: (ev.clientY - r.top) * lienzo.height / r.height };
   }
-  // pulsar: sobre un asa de la orden se agarra; sobre un enemigo, la seleccionada le da prioridad de fuego (o se la quita si ya la
+  // pulsar: sobre el «+» o la «✕» se añade o quita un paso; sobre un asa de un paso se agarra; sobre un enemigo, la seleccionada le da prioridad de fuego (o se la quita si ya la
   // tenía); sobre una nave propia, se selecciona; en el
   // mapa, una orden nueva en ese sitio (la nave conserva el ángulo que tiene ahora)
   function pulsa(ev) {
     if (fase !== 'plan') return;
     const p = alMapa(ev);
     const v = casos.vista().valor;
-    const que = AR.puntero.queAgarra(p, v);
+    const que = AR.puntero.queAgarra(p, { ...v, maxPasos: ARMADA.ruta.pasos });
     if (que.tipo === 'nave') return selecciona(que.id);
+    if (que.tipo === 'mas') return enPlan(() => casos.anadePaso());
+    if (que.tipo === 'quita') return enPlan(() => casos.quitaPaso());
     if (que.tipo === 'enemigo') casos.apunta(v.blanco === que.id ? null : que.id);
-    else agarre = { tipo: que.tipo, ancla: p };
+    else agarre = { tipo: que.tipo, indice: que.indice, ancla: p };
     if (que.tipo === 'mapa') casos.planifica(p);
     pintaPlan();
   }
-  // lo que hace cada arrastre con la orden, según lo agarrado
+  // lo que hace cada arrastre con la orden, según lo agarrado (el giro y el sitio, del paso agarrado)
   const ARRASTRES = {
-    giro: (p, orden) => casos.planifica(orden, AR.geo.rumbo(orden, p)),
-    sitio: p => casos.mueve(p),
+    giro: (p, orden) => casos.gira(agarre.indice, AR.geo.rumbo(AR.puntero.pasos(orden)[agarre.indice], p)),
+    sitio: p => casos.mueve(p, agarre.indice),
     mapa: (p, orden) => (AR.geo.dist(agarre.ancla, p) < ARRASTRE ? AR.ok(orden) : casos.planifica(agarre.ancla, AR.geo.rumbo(agarre.ancla, p))),
   };
   function arrastra(ev) {
@@ -120,7 +137,7 @@ NUCLEO.alCargar(() => {
     });
   }
 
-  AR.pantalla.monta(document.getElementById('ar-ui'), confirma, cambiaViaje);
+  AR.pantalla.monta(document.getElementById('ar-ui'), confirma, cambiaViaje, BARRA);
   c.fillStyle = AR.pintar.COLOR.fondo;
   c.fillRect(0, 0, lienzo.width, lienzo.height);
   // prototipo: fuera del modo desarrollo (localhost o ?dev=1) solo sale el aviso

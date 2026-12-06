@@ -42,11 +42,11 @@ AR.turno = {
     const vivas = naves.filter(n => n.viva);
     for (const n of vivas) n.sigue(AR.turno.prioritario(n, naves));   // todas miran a la misma foto, sin ventaja por el orden
     for (const n of vivas) {
-      n.mueve(turno.paso, reglas.movimiento);
+      n.mueve(turno.paso, reglas.movimiento, reglas.mapa);
       n.enfria(turno.paso);
     }
     const choques = AR.choques.resuelve(vivas, reglas.choques, t);
-    const disparan = vivas.filter(n => n.viva);   // una nave que cae en un choque ya no dispara
+    const disparan = vivas.filter(n => n.viva && n.fuego);   // una nave que cae en un choque ya no dispara, ni la que tiene el fuego apagado
     return [...choques, ...AR.turno.impactos(naves, disparan.flatMap(n => AR.turno.disparosDe(n, naves, t)))];
   },
   // ejecuta el turno entero sobre las naves (las cambia) y devuelve { cuadros, sucesos }; al acabar, los escudos se regeneran y las

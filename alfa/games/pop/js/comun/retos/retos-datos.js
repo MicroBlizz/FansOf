@@ -22,7 +22,7 @@ const PP_RETOS_DATOS = (() => {
   const ASPAS = [6, 7, 8, 9, 10, 11];
   const MUNDOS = f([
     // región 1, Dulce Hogar
-    { sello: 'f-mariposa', color: '#f2a41f', retos: [est(5), combos(2), dif(2)] },
+    { sello: 'f-mariposa-y', color: '#f2a41f', retos: [est(5), combos(2), dif(2)] },
     { sello: 'f-cupcake', color: '#ef6f9a', retos: [seg(4), r('nata', 20, 'Quita la nata a {n} burbujas'), jefe3()] },
     { sello: 'f-helado', color: '#45a9f0', retos: [sobra(2), pop(15, [1], 'Haz pop en {n} burbujas de hielo'), difN(10)] },
     { sello: 'f-estrellamar', color: '#ff9f45', retos: [sinA(4), pop(15, [2], 'Haz pop en {n} conchas'), pes(2)] },

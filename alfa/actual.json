@@ -1,8 +1,8 @@
 {
- "build": 1758,
- "hash": "ed353fb",
- "fecha": "2026-12-06T00:35:25Z",
- "mensaje": "ADR: índice en orden tras traer main",
+ "build": 1759,
+ "hash": "4bc15de",
+ "fecha": "2026-12-06T00:46:15Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-57b6e0",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

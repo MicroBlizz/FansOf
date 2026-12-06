@@ -1,8 +1,8 @@
 {
- "build": 1780,
- "hash": "edcf502",
- "fecha": "2026-12-06T15:24:43Z",
- "mensaje": "Pop: Mi perfil vuelve a abrirse con su lista y su X (tarea 481)",
+ "build": 1781,
+ "hash": "eb27566",
+ "fecha": "2026-12-06T15:40:15Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-qa3h7p",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.3",

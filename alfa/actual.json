@@ -1,8 +1,8 @@
 {
- "build": 1769,
- "hash": "6b71399",
- "fecha": "2026-12-06T11:13:45Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/armada-escuadra",
+ "build": 1770,
+ "hash": "a71f1c7",
+ "fecha": "2026-12-06T11:18:29Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-zqaziy",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.2",

@@ -1,17 +1,17 @@
 // Fans Of · web · el ASISTENTE CrazyBunny de la portada (tarea 659): el dron aparcado junto a ENTRAR; al tocarlo baja, enciende el haz
 // y CrazyBunny (holograma) saluda según la hora, cuenta curiosidades ciertas, recomienda un juego, te guía por la web y esconde 30 secretos.
 // Cero servidor: lo suyo se guarda en este navegador (localStorage 'fansof-asistente'). Voz del dispositivo (speechSynthesis) que se puede apagar.
-// A medias: solo sale en modo desarrollo (NUCLEO.desarrollo: localhost o la alfa con ?dev=1). Reglas: reglas.js · pantalla: escena.js · textos: frases.js.
+// Sale para todos en la portada (Daniel, 06-12). Reglas: reglas.js · pantalla: escena.js · textos: frases.js.
 'use strict';
 const ASISTENTE = (() => {
   const R = ASISTENTE_REGLAS, F = ASISTENTE_FRASES, E = ASISTENTE_ESCENA, G = ASISTENTE_GUIAS;
-  const GUARDADO = 'fansof-asistente', BILINGUE = 'fansof-asistente-bilingue', DORMIR_MS = 30000;
+  const GUARDADO = 'fansof-asistente', BILINGUE = 'fansof-asistente-bilingue', DORMIR_MS = 30000, CHARLA_MS = 45000;
   const t = (s, d) => (typeof IDIOMA !== 'undefined' && IDIOMA.tr ? IDIOMA.tr(s, d) : s.replace(/\{(\w+)\}/g, (m, k) => (d && k in d ? d[k] : m)));
   const azar = lista => lista[Math.floor(Math.random() * lista.length)];
   const espera = ms => new Promise(r => setTimeout(r, ms));
   const ingles = () => typeof NUCLEO !== 'undefined' && NUCLEO.idioma === 'en';
   let estado = R.limpia(null), vistas = [], sabidas = 0, juegosSeguidos = 0, tiempos = [], toquesDron = [], teclas = [], bocados = 0;
-  let abiertoEn = 0, plantones = 0, dormido = false, relojSueño = null, ocupado = false, vez = 0;   // vez: cuántas veces se ha abierto (una guía de otra vez se para)
+  let abiertoEn = 0, plantones = 0, dormido = false, relojSueño = null, relojCharla = null, ocupado = false, vez = 0;   // vez: cuántas veces se ha abierto (una guía de otra vez se para)
 
   // ---------- guardar (solo este navegador) ----------
   function lee() { try { estado = R.limpia(JSON.parse(localStorage.getItem(GUARDADO) || 'null')); } catch (e) { estado = R.limpia(null); } }
@@ -32,7 +32,7 @@ const ASISTENTE = (() => {
   }
   function cambiaVoz() { estado.voz = !estado.voz; guarda(); E.voz(estado.voz); if (!estado.voz && hayVoz()) speechSynthesis.cancel(); }
   /** Lo dice en el panel (y en voz alta): el texto ya traducido. */
-  function di(texto) { despierta(); habla(texto); return E.di(texto); }
+  function di(texto) { despierta(); habla(texto); return E.enLaEsquina() ? E.bocadillo(texto) : E.di(texto); }
 
   // ---------- los juegos de la página (para contar y recomendar) ----------
   // las mismas que cuenta la biblioteca (biblioteca/portada-catalogo.js, leerJuegos): sin las del Archivo ni las escondidas
@@ -90,7 +90,8 @@ const ASISTENTE = (() => {
   };
   async function cierra() {
     if (ocupado || !E.abierto()) return;
-    ocupado = true; clearTimeout(relojSueño); E.senala(null); E.guiando(false);
+    ocupado = true; clearTimeout(relojSueño); clearTimeout(relojCharla); E.senala(null); E.guiando(false); E.callaBocadillo(); E.esquina(false);
+    if (estado.esquina) { estado.esquina = false; guarda(); }   // cerrado del todo: la próxima vez no vuelve solo a la esquina
     const c = R.cierre(plantones, Date.now() - abiertoEn); plantones = c.plantones;
     if (c.secreto) { E.cara('triste', 'triste'); await cuentaSecreto(c.secreto); await espera(1600); }
     else { const adios = t(azar(F.DESPEDIDAS)); habla(adios); E.di(adios); await espera(700); }
@@ -100,11 +101,17 @@ const ASISTENTE = (() => {
 
   // ---------- el menú y lo que pide ----------
   function menu() {
-    E.botones([{ texto: t(F.BOTONES.algo), fn: curiosidad }, { texto: t(F.BOTONES.juego), fn: recomienda }, { texto: t(F.BOTONES.ayuda), clase: 'cb-azul', fn: ayudas }]);
+    E.botones([{ texto: t(F.BOTONES.algo), fn: curiosidad }, { texto: t(F.BOTONES.juego), fn: recomienda }, { texto: t(F.BOTONES.ayuda), clase: 'cb-azul', fn: ayudas },
+      { texto: t(F.BOTONES.esquina), clase: 'cb-verde', fn: aEsquina }]);
+  }
+  function unaCuriosidad() {
+    const r = R.siguiente(F.CURIOSIDADES.length, vistas, Math.random()); vistas = r.vistos;
+    const c = F.CURIOSIDADES[r.i];
+    return typeof c === 'string' ? t(c) : t(c.t, { n: juegos().length });
   }
   function curiosidad() {
-    const r = R.siguiente(F.CURIOSIDADES.length, vistas, Math.random()); vistas = r.vistos; juegosSeguidos = 0;
-    const c = F.CURIOSIDADES[r.i], texto = typeof c === 'string' ? t(c) : t(c.t, { n: juegos().length });
+    juegosSeguidos = 0;
+    const texto = unaCuriosidad();
     if (++sabidas === 10) return di(texto).then(() => espera(900)).then(() => cuentaSecreto('sabio'));
     return di(texto);
   }
@@ -162,7 +169,32 @@ const ASISTENTE = (() => {
     corona: () => cuentaSecreto('corona'),
     oreja: () => { E.clase('cb-meneo', 1000); return cuentaSecreto('oreja'); },
   };
+  // ---------- la esquina: pequeño abajo a la derecha, cuenta algo de vez en cuando; al tocarle vuelve el menú ----------
+  async function aEsquina() {
+    if (ocupado) return;
+    ocupado = true; E.panel(false); E.esquina(true); await E.vuela(E.enEsquina(), 900);
+    estado.esquina = true; guarda(); ocupado = false;
+    di(t(F.ESQUINA)); charla();
+  }
+  /** Al entrar en la página, si lo dejaste en la esquina, vuelve directo allí. */
+  async function vuelveAEsquina() {
+    if (ocupado || E.abierto()) return;
+    ocupado = true; E.cara('loco', 'risa'); E.voz(estado.voz); contador(); E.esquina(true);
+    await E.despega(); await E.vuela(E.enEsquina(), 1050); await E.proyecta(true);
+    ocupado = false; di(t(F.ESQUINA_HOLA)); charla();
+  }
+  async function salEsquina() {
+    if (ocupado) return;
+    ocupado = true; clearTimeout(relojCharla); E.callaBocadillo(); E.esquina(false);
+    estado.esquina = false; guarda(); E.panel(true); await E.vuela(E.enMedio(), 900);
+    ocupado = false; menu(); di(t(F.AYUDA));
+  }
+  function charla() {
+    clearTimeout(relojCharla);
+    relojCharla = setTimeout(() => { if (!E.enLaEsquina()) return; if (!ocupado) di(unaCuriosidad()); charla(); }, CHARLA_MS);
+  }
   function tocaConejo(parte, largo) {
+    if (E.enLaEsquina()) return largo ? null : salEsquina();
     if (dormido) { despierta(); return cuentaSecreto('dormido'); }
     despierta();
     if (largo) return parte === 'barriga' ? cosquillas() : null;
@@ -188,7 +220,7 @@ const ASISTENTE = (() => {
   function despierta() {
     if (dormido) { dormido = false; E.clase('cb-duerme', 0); E.cara('loco', 'risa'); }
     clearTimeout(relojSueño);
-    relojSueño = setTimeout(() => { if (!E.abierto() || ocupado) return; dormido = true; E.clase('cb-duerme'); E.cara('cerrados', 'base'); E.di(t('Zzz…')); }, DORMIR_MS);
+    relojSueño = setTimeout(() => { if (!E.abierto() || ocupado || E.enLaEsquina()) return; dormido = true; E.clase('cb-duerme'); E.cara('cerrados', 'base'); E.di(t('Zzz…')); }, DORMIR_MS);
   }
   let ultimaSacudida = 0;
   function alAgitar(ev) {
@@ -224,9 +256,8 @@ const ASISTENTE = (() => {
     E.nota(t(ingles() ? s.fraseEn : s.frase) + (nuevo ? ' ' + nuevo : ''));
   }
 
-  /** Arranca en la portada (solo en modo desarrollo mientras está a medias). base: la carpeta asistente/ ('asistente/'). */
+  /** Arranca en la portada. base: la carpeta asistente/ ('asistente/'). */
   function arranca(base = 'asistente/') {
-    if (typeof NUCLEO === 'undefined' || !NUCLEO.desarrollo) return false;
     lee();
     if (!E.monta(base, { hangar: abre, cerrar: cierra, voz: cambiaVoz, conejo: tocaConejo, dron: tocaDron })) return false;
     if (estado.secretos.includes('coleccionista')) E.dorado(true);
@@ -237,6 +268,8 @@ const ASISTENTE = (() => {
     document.addEventListener('click', alIdioma, true);
     addEventListener('keydown', ev => { if (ev.key === 'Escape') cierra(); });
     setTimeout(vieneDeOtroIdioma, 1200);
+    if (estado.esquina) setTimeout(vuelveAEsquina, 1500);
+    addEventListener('resize', () => { if (E.enLaEsquina() && !ocupado) E.vuela(E.enEsquina(), 0); });
     return true;
   }
   return { arranca, abre, cierra };

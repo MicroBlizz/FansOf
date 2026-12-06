@@ -1,0 +1,127 @@
+/* Fans Of · web · el asistente CrazyBunny (tarea 659): el dron aparcado en el menú, el dron que vuela, el haz, el holograma y el panel que habla.
+   Todo con el prefijo cb-. El holograma: sus colores con un brillo cian, rayas de pantalla y algún parpadeo (Daniel, 06-12: «Todo como recomiendo»). */
+:root { --cb-h: #5ff4ff; --cb-hs: 95, 244, 255; --cb-tinta: #20102c; }
+/* el hangar: el dron aparcado dentro del menú de arriba, a la izquierda de ENTRAR */
+.cb-hangar { flex: none; width: 46px; height: 32px; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; position: relative; }
+.cb-hangar:focus-visible { outline: 3px solid var(--gold, #ffd24a); outline-offset: 2px; border-radius: 8px; }
+.cb-hangar .cb-dron-svg, .cb-vuelo .cb-dron-svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 3px rgba(var(--cb-hs), .9)) drop-shadow(0 0 8px rgba(var(--cb-hs), .45)); }
+.cb-hangar .cb-dron-svg { animation: cb-mece 1.6s ease-in-out infinite; }
+.cb-hangar.cb-fuera .cb-dron-svg { visibility: hidden; }
+@keyframes cb-mece { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-3px) rotate(2deg); } }
+.cb-helice { animation: cb-helice .12s linear infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes cb-helice { 50% { transform: scaleX(.2); } }
+.cb-dron-ojo { animation: cb-ojo 2.4s steps(1) infinite; }
+@keyframes cb-ojo { 0%, 90% { opacity: 1; } 92% { opacity: .2; } 94%, 100% { opacity: 1; } }
+.cb-lente { opacity: .25; transition: opacity .3s; }
+.cb-dorado .cb-dron-cuerpo { fill: #e8b21f; } .cb-dorado .cb-dron-tapa { fill: #ffd95a; }
+/* la capa de todo lo que sale encima de la página */
+.cb-capa { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+.cb-oscuro { position: absolute; inset: 0; background: rgba(4, 10, 24, .55); opacity: 0; transition: opacity .45s; }
+.cb-abierto .cb-oscuro { opacity: 1; pointer-events: auto; }
+.cb-abierto.cb-guiando .cb-oscuro { opacity: .35; pointer-events: none; }
+/* el grupo que vuela: dron arriba, haz y CrazyBunny debajo. Mide 200 x 300 y se mueve con --x, --y y --s */
+.cb-vuelo { position: absolute; left: 0; top: 0; width: 200px; height: 300px; transform-origin: 0 0; transform: translate(var(--x, 0), var(--y, 0)) scale(var(--s, 1));
+  transition: transform 1s cubic-bezier(.5, 0, .3, 1); visibility: hidden; }
+.cb-volando .cb-vuelo { visibility: visible; }
+.cb-vuelo-dron { position: absolute; left: 50px; top: 0; width: 100px; height: 68px; pointer-events: auto; cursor: pointer; z-index: 2; }
+.cb-vuelo-dron .cb-dron-svg { animation: cb-mece 1.6s ease-in-out infinite; }
+.cb-proyecta .cb-lente { opacity: 1; filter: drop-shadow(0 0 2px #fff); }
+.cb-haz { position: absolute; left: 0; top: 60px; width: 200px; height: 240px; }
+.cb-rayo { position: absolute; inset: 0; clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); transform-origin: 50% 0; transform: scaleY(0); transition: transform .5s ease-out;
+  background: linear-gradient(rgba(var(--cb-hs), .55), rgba(var(--cb-hs), .1)), repeating-linear-gradient(rgba(255, 255, 255, .16) 0 2px, transparent 2px 9px);
+  animation: cb-rayas 1.2s linear infinite; }
+@keyframes cb-rayas { to { background-position: 0 0, 0 18px; } }
+.cb-proyecta .cb-rayo { transform: scaleY(1); }
+.cb-base { position: absolute; left: 14px; right: 14px; bottom: -12px; height: 26px; border-radius: 50%; opacity: 0; transition: opacity .4s .3s;
+  background: radial-gradient(rgba(var(--cb-hs), .9), rgba(var(--cb-hs), 0) 70%); }
+.cb-base::after { content: ""; position: absolute; inset: 4px 30px; border-radius: 50%; border: 2px solid rgba(var(--cb-hs), .8); animation: cb-anillo 1.6s ease-out infinite; }
+@keyframes cb-anillo { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.3); opacity: 0; } }
+.cb-proyecta .cb-base { opacity: 1; }
+/* CrazyBunny: un cuadro de 220 px con el cuerpo y las piezas de la cara; sale de abajo arriba */
+.cb-holo { position: absolute; left: -10px; bottom: -26px; width: 220px; height: 220px; clip-path: inset(100% 0 0 0); transition: clip-path .9s ease-out .35s; }
+.cb-proyecta .cb-holo { clip-path: inset(0 0 0 0); }
+.cb-conejo { position: absolute; inset: 0; pointer-events: auto; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none;
+  animation: cb-flota 2.2s ease-in-out infinite, cb-parpadeo 5s steps(1) infinite; opacity: .93;
+  filter: drop-shadow(0 0 3px var(--cb-h)) drop-shadow(0 0 12px rgba(var(--cb-hs), .55)) drop-shadow(2px 0 0 rgba(255, 60, 120, .35)) drop-shadow(-2px 0 0 rgba(60, 200, 255, .35));
+  -webkit-mask-image: repeating-linear-gradient(#000 0 2px, rgba(0, 0, 0, .55) 2px 3px); mask-image: repeating-linear-gradient(#000 0 2px, rgba(0, 0, 0, .55) 2px 3px); }
+.cb-conejo img { position: absolute; display: block; pointer-events: none; }
+.cb-cuerpo { inset: 0; width: 100%; height: 100%; }
+.cb-pieza { display: none !important; }
+.cb-conejo[data-ojos=loco] [data-ojos=loco], .cb-conejo[data-ojos=cerrados] [data-ojos=cerrados], .cb-conejo[data-ojos=cachorrito] [data-ojos=cachorrito],
+.cb-conejo[data-ojos=triste] [data-ojos=triste], .cb-conejo[data-ojos=bostezo] [data-ojos=bostezo],
+.cb-conejo[data-boca=risa] [data-boca=risa], .cb-conejo[data-boca=masca] [data-boca=masca], .cb-conejo[data-boca=bostezo] [data-boca=bostezo],
+.cb-conejo[data-boca=triste] [data-boca=triste], .cb-conejo[data-boca=base] [data-boca=base] { display: block !important; }
+@keyframes cb-flota { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes cb-parpadeo { 0%, 95% { opacity: .93; } 96% { opacity: .5; } 97% { opacity: .93; } 98% { opacity: .65; } }
+.cb-extra { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.cb-gorro, .cb-calabaza { display: none; }
+.cb-fiesta-navidad .cb-gorro, .cb-fiesta-halloween .cb-calabaza { display: inline; }
+.cb-zetas { display: none; position: absolute; right: 22%; top: 10%; color: var(--cb-h); font: 22px "Luckiest Guy", Impact, sans-serif; }
+.cb-zetas b { display: inline-block; animation: cb-zeta 2s ease-in-out infinite; } .cb-zetas b + b { font-size: 30px; animation-delay: .6s; }
+@keyframes cb-zeta { 0% { transform: translate(0, 8px); opacity: 0; } 50% { opacity: 1; } 100% { transform: translate(10px, -14px); opacity: 0; } }
+/* lo que hace: saltito, mareo, risa, sacudida, interferencias, rabia, modo retro */
+.cb-salta .cb-conejo { animation: cb-salta .45s ease-out; }
+@keyframes cb-salta { 40% { transform: translateY(-18px) scale(1.04, .96); } }
+.cb-mareo .cb-conejo { animation: cb-mareo .6s ease-in-out infinite; }
+@keyframes cb-mareo { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
+.cb-risa .cb-conejo { animation: cb-risa .12s linear infinite; }
+@keyframes cb-risa { 50% { transform: translate(2px, -2px) rotate(2deg); } }
+.cb-meneo .cb-conejo { animation: cb-meneo .5s ease-in-out 2; }
+@keyframes cb-meneo { 25% { transform: scale(1.08, .92); } 75% { transform: scale(.94, 1.06); } }
+.cb-duerme .cb-zetas { display: block; }
+.cb-duerme .cb-conejo { animation: cb-flota 4s ease-in-out infinite; }
+.cb-fallo .cb-conejo { animation: cb-fallo .25s steps(2) infinite; }
+@keyframes cb-fallo { 0% { transform: translateX(-6px) skewX(8deg); clip-path: inset(0 0 40% 0); } 50% { transform: translateX(5px); clip-path: inset(30% 0 0 0); } 100% { transform: none; } }
+.cb-rabia .cb-conejo { filter: drop-shadow(0 0 4px #ff3b4f) drop-shadow(0 0 16px rgba(255, 59, 79, .8)) sepia(1) saturate(4) hue-rotate(-40deg); animation: cb-risa .1s linear infinite; }
+.cb-retro .cb-conejo { filter: grayscale(1) sepia(1) hue-rotate(60deg) saturate(5) drop-shadow(0 0 6px #5dff9a); image-rendering: pixelated;
+  -webkit-mask-image: repeating-linear-gradient(#000 0 4px, rgba(0, 0, 0, .3) 4px 6px); mask-image: repeating-linear-gradient(#000 0 4px, rgba(0, 0, 0, .3) 4px 6px); }
+.cb-maestro .cb-conejo { filter: drop-shadow(0 0 4px #ffd24a) drop-shadow(0 0 14px rgba(255, 210, 74, .8)); }
+.cb-gigante { position: absolute; left: 4%; top: 22%; width: 30%; height: 78%; transform-origin: 50% 100%; animation: cb-crece 2.6s ease-out forwards; }
+@keyframes cb-crece { 0% { transform: scale(.2); } 30%, 80% { transform: scale(1.6) rotate(-8deg); } 100% { transform: scale(0); } }
+.cb-chispa { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px #ffd24a, 0 0 4px #fff; animation: cb-chispa .8s ease-out forwards; }
+@keyframes cb-chispa { to { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
+.cb-flash { position: absolute; inset: 0; background: #fff; animation: cb-flash .5s ease-out forwards; }
+@keyframes cb-flash { from { opacity: .85; } to { opacity: 0; } }
+.cb-escaner { position: absolute; left: 0; right: 0; height: 6px; background: linear-gradient(transparent, rgba(255, 59, 79, .8), transparent); box-shadow: 0 0 18px #ff3b4f;
+  animation: cb-escanea 1.6s ease-in-out 2 alternate forwards; }
+@keyframes cb-escanea { from { top: 0; } to { top: 100%; } }
+.cb-cae { position: absolute; top: -70px; width: 24px; height: 60px; animation: cb-cae 1.7s linear forwards; }
+@keyframes cb-cae { to { transform: translateY(calc(100vh + 120px)) rotate(540deg); } }
+.cb-grito { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font: 52px "Luckiest Guy", Impact, sans-serif; color: #ffd24a;
+  -webkit-text-stroke: 2px var(--cb-tinta); text-shadow: 0 4px 0 var(--cb-tinta); animation: cb-grito 1.8s ease-out forwards; }
+@keyframes cb-grito { 0% { transform: scale(.3); opacity: 0; } 15% { transform: scale(1.1); opacity: 1; } 80% { opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+/* lo que enseña una guía: un aro de luz y un rayito rojo desde el dron */
+.cb-aro { position: absolute; border: 3px solid var(--cb-h); border-radius: 12px; box-shadow: 0 0 12px var(--cb-h), inset 0 0 8px var(--cb-h); opacity: 0; transition: opacity .3s;
+  animation: cb-late 1s ease-in-out infinite; }
+.cb-aro.cb-on { opacity: 1; }
+@keyframes cb-late { 50% { transform: scale(1.06); } }
+.cb-laser { position: absolute; width: 3px; transform-origin: 50% 0; background: linear-gradient(#ff3b4f, rgba(255, 59, 79, .15)); opacity: 0; transition: opacity .3s; }
+.cb-laser.cb-on { opacity: .9; }
+/* el bocadillo pequeño junto al dron aparcado (secretos de la página) */
+.cb-nota { position: absolute; max-width: 230px; padding: 8px 10px; border-radius: 12px; background: rgba(6, 30, 48, .92); border: 2px solid var(--cb-h); color: #fff;
+  font: 600 14px/1.25 "Baloo 2", system-ui, sans-serif; box-shadow: 0 0 12px rgba(var(--cb-hs), .5); animation: cb-nota 4.5s ease-out forwards; }
+@keyframes cb-nota { 0% { opacity: 0; transform: translateY(-6px); } 10%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+/* el panel que habla: encima de la barra de abajo en el móvil; abajo y centrado en el ordenador */
+.cb-panel { position: absolute; left: 50%; bottom: 20px; width: min(440px, calc(100% - 24px)); box-sizing: border-box; transform: translateX(-50%) scaleY(0); transform-origin: 50% 100%;
+  transition: transform .3s; pointer-events: auto; padding: 12px 14px; border-radius: 16px; color: #fff; font-family: "Baloo 2", system-ui, sans-serif;
+  background: rgba(6, 30, 48, .92); border: 2px solid var(--cb-h); box-shadow: 0 0 14px rgba(var(--cb-hs), .55), inset 0 0 18px rgba(var(--cb-hs), .16); }
+@media (max-width: 700px) { .cb-panel { bottom: calc(76px + env(safe-area-inset-bottom)); } }
+.cb-con-panel .cb-panel { transform: translateX(-50%) scaleY(1); }
+.cb-quien { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-right: 52px; font: 15px "Luckiest Guy", Impact, sans-serif; color: var(--cb-h); letter-spacing: .5px; }
+.cb-quien small { font: 700 12px "Baloo 2", system-ui, sans-serif; color: #ffd24a; letter-spacing: 0; }
+.cb-dice { margin: 4px 0 10px; min-height: 42px; font-size: 17px; line-height: 1.25; font-weight: 600; }
+.cb-botones { display: flex; flex-wrap: wrap; gap: 7px; }
+.cb-boton { font: 14px "Luckiest Guy", Impact, sans-serif; padding: 8px 11px 6px; border-radius: 10px; cursor: pointer; color: var(--cb-tinta); text-decoration: none;
+  background: linear-gradient(#ffb03a, #ff7a1a); border: 2px solid var(--cb-tinta); box-shadow: 0 3px 0 var(--cb-tinta); }
+.cb-boton:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--cb-tinta); }
+.cb-boton.cb-azul { background: linear-gradient(#5fe3ff, #1aa8ff); }
+.cb-boton.cb-verde { background: linear-gradient(#7cf08a, #2fbf4a); }
+.cb-boton:focus-visible, .cb-redondo:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.cb-redondo { position: absolute; top: -13px; width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 2px solid var(--cb-tinta); cursor: pointer; display: grid; place-items: center; }
+.cb-redondo svg { width: 18px; height: 18px; }
+.cb-cerrar { right: -8px; background: #ff4b5c; }
+.cb-voz { right: 30px; background: #ffd24a; }
+@media (prefers-reduced-motion: reduce) {
+  .cb-vuelo, .cb-rayo, .cb-holo { transition-duration: .01s; }
+  .cb-conejo, .cb-hangar .cb-dron-svg, .cb-vuelo-dron .cb-dron-svg, .cb-rayo, .cb-aro { animation: none; }
+}

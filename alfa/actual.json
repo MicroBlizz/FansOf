@@ -1,8 +1,8 @@
 {
- "build": 1762,
- "hash": "28cfad8",
- "fecha": "2026-12-06T03:12:52Z",
- "mensaje": "Pop raid reglas 3: arreglos de la revisión (concha solo del servidor, cadena al reponer, Lola y caché de iconos)",
+ "build": 1763,
+ "hash": "79804f1",
+ "fecha": "2026-12-06T03:54:14Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-zqaziy",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

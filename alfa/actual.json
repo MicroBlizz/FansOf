@@ -1,8 +1,8 @@
 {
- "build": 1760,
- "hash": "1502be3",
- "fecha": "2026-12-06T01:08:47Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-595xbp",
+ "build": 1761,
+ "hash": "f38c079",
+ "fecha": "2026-12-06T02:17:07Z",
+ "mensaje": "Pop: las cositas del fondo se mueven como en agua al inclinar el móvil (tarea 655, ADR 320)",
  "juegos": {
   "air": "0.3.0",
   "asalto": "0.7.8",

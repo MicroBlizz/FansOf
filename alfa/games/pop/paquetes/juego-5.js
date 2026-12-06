@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 96 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 98 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · PARTIDA: el camino por los MUNDOS (js/comun/mundos/niveles.js), nivel a nivel, y el MODO DIFÍCIL de cada mundo ya ganado.
 // Los amigos (slimes) y lo que hacen (saltos al tablero, combos, premios), las estrellas de cada nivel, el paso de un mundo al
 // siguiente y el guardado del camino para seguir otro día. Los corazones, las monedas y los cofres están en js/comun/tienda/monedero.js.
@@ -3036,6 +3036,97 @@ const PP_ZOOM = (() => {
 })();
 
 ;
+// Fans of Pop · LAS COSITAS EN AGUA, las reglas (dominio: sin reloj, azar, SAVE ni dibujo; tarea 655, ADR 320). Lo que flota por el fondo
+// de los mundos se mueve como en el juego de agua con aros: al inclinar el móvil se desliza hacia el lado que baja, se balancea y vuelve
+// solo a su sitio. Cada cosita es un muelle en agua: la inclinación la empuja (más a las pesadas), el muelle la devuelve y el agua la frena.
+// Las burbujitas pesan «al revés»: suben hacia el lado contrario, como el aire. Lo pinta js/comun/dibujo/fondo.js.
+'use strict';
+const PP_AGUA_REGLAS = (() => {
+  // el agua que eligió Pepins (06-12-2026): empuje con el móvil a tope (px/s² del lienzo de 540), fuerza del muelle y freno del agua
+  const AGUA = Object.freeze({ empuje: 600, muelle: 6, freno: 3.5 });
+  const DT_MAX = 0.05, PASOS = 4;   // un fotograma lento no hace saltar nada: como mucho 50 ms, en 4 pasitos
+  const QUIETA = Object.freeze({ dx: 0, dy: 0, vx: 0, vy: 0 });
+  /** El peso de la cosita `i` de las que flotan (tres tamaños: la grande pesa más) y de las burbujitas (negativo: suben). */
+  const pesoFigura = i => 0.8 + (i % 3) * 0.25;
+  const PESO_BURBUJITA = -0.7;
+  /** Unas cositas quietas en su sitio. */
+  const quietas = n => Object.freeze(Array.from({ length: n }, () => QUIETA));
+  function pasito(o, peso, inc, h, a) {
+    const ax = a.empuje * peso * inc.x - a.muelle * o.dx - a.freno * o.vx;
+    const ay = -a.empuje * peso * inc.y - a.muelle * o.dy - a.freno * o.vy;   // bajar la parte de arriba (y > 0) las lleva hacia arriba de la pantalla
+    const vx = o.vx + ax * h, vy = o.vy + ay * h;
+    return { dx: o.dx + vx * h, dy: o.dy + vy * h, vx, vy };
+  }
+  /** Avanza `dt` segundos: cositas de antes, sus pesos (función del índice), la inclinación { x, y } de -1 a 1 → cositas nuevas. */
+  function avanza(cositas, peso, inc, dt, a = AGUA) {
+    const h = Math.min(DT_MAX, Math.max(0, dt || 0)) / PASOS;
+    return Object.freeze(cositas.map((o, i) => {
+      let r = o;
+      for (let k = 0; k < PASOS; k++) r = pasito(r, peso(i), inc, h, a);
+      return Object.freeze(r);
+    }));
+  }
+  return Object.freeze({ AGUA, quietas, avanza, pesoFigura, PESO_BURBUJITA });
+})();
+
+;
+// Fans of Pop · EL FONDO de los mundos (antes en pintar.js): el dibujo de Yoshi a pantalla entera, de noche o en rojo según la dificultad,
+// y lo que flota por delante (figuras y burbujitas). Desde la tarea 655 (ADR 320) lo que flota se mueve como en agua al inclinar el móvil
+// (INCLINACION de core y las reglas de js/comun/dibujo/agua-reglas.js); el dibujo de fondo no se mueve nunca (Pepins: «me marea»).
+// Con «Ahorro de batería» no hay figuras ni burbujitas, y entonces tampoco se lee el sensor.
+'use strict';
+// el agua de las cositas que flotan: un solo estado para todas las pantallas que pintan un fondo (camino, nivel, portada, duelos…),
+// que avanza cada vez que se pinta un fondo con la inclinación de ahora (cero si core no la trae o está apagada)
+const PP_FONDO_AGUA = (() => {
+  const R = PP_AGUA_REGLAS;
+  const e = { figuras: R.quietas(12), burbujitas: R.quietas(10), t: null };
+  function avanza(t) {
+    const inc = typeof INCLINACION !== 'undefined' ? INCLINACION.valor() : { x: 0, y: 0 };
+    const dt = e.t === null ? 0 : t - e.t; e.t = t;
+    e.figuras = R.avanza(e.figuras, R.pesoFigura, inc, dt);
+    e.burbujitas = R.avanza(e.burbujitas, () => R.PESO_BURBUJITA, inc, dt);
+    return { figuras: e.figuras, burbujitas: e.burbujitas };
+  }
+  const reinicia = () => { e.figuras = R.quietas(12); e.burbujitas = R.quietas(10); e.t = null; };
+  return Object.freeze({ avanza, reinicia, ultimoT: () => e.t });
+})();
+// `noche`: el modo difícil (el mismo fondo, oscurecido: ppNoche en mapa.js)
+function ppPintaFondo(c, k, t, noche = false) {
+  PP_YOSHI.pide(k);   // y, si es de la región 2, sus dibujos
+  const pesImg = noche === 2 && PP_IMG[k + '-pesadilla'];   // la Pesadilla pintada por Yoshi (js/comun/dibujo/yoshi-nuevo.js)
+  const im = pesImg || PP_IMG[k];
+  if (im) { c.imageSmoothingEnabled = PP_LISO && !PP_YOSHI.esPixel(k); c.drawImage(im, 0, 0, 540, PP_V.H); }   // un mundo píxel, sin suavizado
+  else {
+    const gr = c.createLinearGradient(0, 0, 0, PP_V.H); gr.addColorStop(0, k === 'fondo-jefe' ? '#ffe3a8' : '#ffd1ec'); gr.addColorStop(1, k === 'fondo-jefe' ? '#ffb8d0' : '#c8f0ff');
+    c.fillStyle = gr; c.fillRect(0, 0, 540, PP_V.H);
+  }
+  if (noche === 2) { if (!pesImg) ppRojo(c, t); } else if (noche) ppNoche(c, t);   // difícil: de noche · pesadilla: en rojo
+  if (!PP_AHORRO.flotantes()) return;   // «Ahorro de batería»: el fondo, solo con su dibujo (js/comun/partida/ahorro-juego.js)
+  ppPintaFlotantes(c, k, t, PP_FONDO_AGUA.avanza(t));
+}
+// lo que flota por el fondo: unicornios, arcoíris, capibaras, animalitos y chuches (Yoshi) subiendo despacio y balanceándose,
+// y burbujitas entre medias. Cada uno con su velocidad, tamaño y vaivén, que salen de t; el agua (`a`) les suma lo que las mueve el móvil.
+function ppPintaFlotantes(c, k, t, a) {
+  const suyas = (PP_FLOTA_MUNDO[k] || PP_YOSHI.flotasDe(k)).filter(k2 => PP_IMG[k2]);   // las del mundo (js/comun/dibujo/sprites.js); si aún no hay, la mezcla
+  const hay = suyas.length >= 3 ? suyas : PP_FLOTANTES.filter(k2 => PP_IMG[k2]);
+  for (let k2 = 0; k2 < 12; k2++) {
+    const o = a.figuras[k2], vel = 14 + (k2 * 7) % 17, alto = PP_V.H + 160, y = alto - 80 - ((t * vel + k2 * 211) % alto) + o.dy;
+    const x = ((k2 * 131) % 500) + 20 + Math.sin(t * 0.6 + k2 * 1.7) * 26 + o.dx;
+    if (hay.length) {
+      const sp = PP_YOSHI.flotante(hay[k2 % hay.length], PP_IMG), tam = 64 + (k2 % 3) * 22;
+      c.save(); c.globalAlpha = 0.85; c.translate(x, y); c.rotate(Math.sin(t * 0.9 + k2) * 0.18 + o.vx * 0.0015);   // se ladea un poco al deslizarse
+      ppDibujaEn(c, sp, 0, 0, tam, true); c.restore();
+    } else { c.save(); c.globalAlpha = 0.5; c.beginPath(); c.arc(x, y, 8 + (k2 % 4) * 5, 0, Math.PI * 2); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); c.restore(); }
+  }
+  c.save(); c.globalAlpha = 0.55;
+  for (let k2 = 0; k2 < 10; k2++) {
+    const o = a.burbujitas[k2], y = (PP_V.H + 40 - ((t * (24 + k2 * 5) + k2 * 173) % (PP_V.H + 80))) + o.dy, x = ((k2 * 97 + Math.sin(t + k2) * 20) % 540) + o.dx;
+    c.beginPath(); c.arc(x, y, 5 + (k2 % 4) * 3, 0, Math.PI * 2); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke();
+  }
+  c.restore();
+}
+
+;
 // Fans of Pop · PINTAR: todo lo que va en el lienzo (540 de ancho, PP_V.H de alto). La bandeja de silicona y sus burbujas
 // (dibujos de Yoshi: img/tablero.png y img/b-<color>-arriba|abajo.png, que aquí se aplastan y estiran), los slimes dentro, el marcador de arriba (corazones, toques y equipo),
 // y la portada (el mapa está en js/comun/camino/mapa.js). Los dibujos de Yoshi se usan si están (sprites.js); si no, el repuesto pintado.
@@ -3075,36 +3166,6 @@ function ppTexto(c, s, x, y, tam, col = '#fff', alinea = 'center', borde = '#7a3
   c.fillStyle = col; c.fillText(s, x, y);
 }
 function ppTitulo(c, s, x, y, tam) { c.save(); ppTexto(c, s, x + 4, y + 6, tam, '#c84a9a', 'center', '#c84a9a'); ppTexto(c, s, x, y, tam, '#ffd64a', 'center', '#7a4a8a'); c.restore(); }
-/* ---------- fondo ---------- */
-// `noche`: el modo difícil (el mismo fondo, oscurecido: ppNoche en mapa.js)
-function ppPintaFondo(c, k, t, noche = false) {
-  PP_YOSHI.pide(k);   // y, si es de la región 2, sus dibujos
-  const pesImg = noche === 2 && PP_IMG[k + '-pesadilla'];   // la Pesadilla pintada por Yoshi (js/comun/dibujo/yoshi-nuevo.js)
-  const im = pesImg || PP_IMG[k];
-  if (im) { c.imageSmoothingEnabled = PP_LISO && !PP_YOSHI.esPixel(k); c.drawImage(im, 0, 0, 540, PP_V.H); }   // un mundo píxel, sin suavizado
-  else {
-    const gr = c.createLinearGradient(0, 0, 0, PP_V.H); gr.addColorStop(0, k === 'fondo-jefe' ? '#ffe3a8' : '#ffd1ec'); gr.addColorStop(1, k === 'fondo-jefe' ? '#ffb8d0' : '#c8f0ff');
-    c.fillStyle = gr; c.fillRect(0, 0, 540, PP_V.H);
-  }
-  if (noche === 2) { if (!pesImg) ppRojo(c, t); } else if (noche) ppNoche(c, t);   // difícil: de noche · pesadilla: en rojo
-  // lo que flota por el fondo: unicornios, arcoíris, capibaras, animalitos y chuches (Yoshi) subiendo despacio y balanceándose,
-  // y burbujitas entre medias. Cada uno con su velocidad, tamaño y vaivén; todo sale de t, sin estado.
-  if (!PP_AHORRO.flotantes()) return;   // «Ahorro de batería»: el fondo, solo con su dibujo (js/comun/partida/ahorro-juego.js)
-  const suyas = (PP_FLOTA_MUNDO[k] || PP_YOSHI.flotasDe(k)).filter(k2 => PP_IMG[k2]);   // las del mundo (js/comun/dibujo/sprites.js); si aún no hay, la mezcla
-  const hay = suyas.length >= 3 ? suyas : PP_FLOTANTES.filter(k2 => PP_IMG[k2]);
-  for (let k2 = 0; k2 < 12; k2++) {
-    const vel = 14 + (k2 * 7) % 17, alto = PP_V.H + 160, y = alto - 80 - ((t * vel + k2 * 211) % alto);
-    const x = ((k2 * 131) % 500) + 20 + Math.sin(t * 0.6 + k2 * 1.7) * 26;
-    if (hay.length) {
-      const sp = PP_YOSHI.flotante(hay[k2 % hay.length], PP_IMG), tam = 64 + (k2 % 3) * 22;
-      c.save(); c.globalAlpha = 0.85; c.translate(x, y); c.rotate(Math.sin(t * 0.9 + k2) * 0.18);
-      ppDibujaEn(c, sp, 0, 0, tam, true); c.restore();
-    } else { c.save(); c.globalAlpha = 0.5; c.beginPath(); c.arc(x, y, 8 + (k2 % 4) * 5, 0, Math.PI * 2); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); c.restore(); }
-  }
-  c.save(); c.globalAlpha = 0.55;
-  for (let k2 = 0; k2 < 10; k2++) { const y = (PP_V.H + 40 - ((t * (24 + k2 * 5) + k2 * 173) % (PP_V.H + 80))), x = (k2 * 97 + Math.sin(t + k2) * 20) % 540; c.beginPath(); c.arc(x, y, 5 + (k2 % 4) * 3, 0, Math.PI * 2); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); }
-  c.restore();
-}
 /* ---------- una burbuja ---------- */
 function ppBurbuja(c, cx, cy, r, i, n, up, slime, pista, trampa, t, estilo = null) {
   const [sx, sy, h] = ppAnim(i, up), arriba = ppSpriteConEstilo(estilo, i, n, up || 1), abajo = ppSpriteConEstilo(estilo, i, n, 0);
@@ -6474,7 +6535,7 @@ function ppQuitaPausa() { ppCierra(); }   // cerrar la ventana ya acaba con la p
 const PP_OPC_BLOQUES = (() => {
   const BLOQUES = Object.freeze([
     { titulo: 'SONIDO', filas: ['sonido', 'vibracion'] },
-    { titulo: 'JUEGO', filas: ['idioma', 'ahorro', 'consejos'] },
+    { titulo: 'JUEGO', filas: ['idioma', 'ahorro', 'inclinar', 'consejos'] },
     { titulo: 'CUENTA', filas: ['cuenta'] },
     { titulo: 'AYUDA Y MÁS', filas: ['ayuda', 'legal', 'empezar'] },
   ]);
@@ -6509,6 +6570,7 @@ const PP_OPC_FILAS = {
   vibracion: () => OPCIONES.interruptor(tr('Vibración'), tr('El móvil tiembla un poco al hacer pop.'), () => !SAVE.sinVibrar, v => { SAVE.sinVibrar = !v; ppGuarda(); }),
   idioma: () => OPCIONES.idioma(),
   ahorro: () => AHORRO.fila(),
+  inclinar: () => (typeof INCLINACION !== 'undefined' ? INCLINACION.fila() : null),   // las cositas del fondo como en agua (tarea 655)
   consejos: () => OPCIONES.interruptor(tr('Consejos de Lola'), tr('Lola te explica lo nuevo cuando sale.'), () => !SAVE.sinConsejos, v => { SAVE.sinConsejos = !v; ppGuarda(); }),
   cuenta: ppOpcCuenta,
   ayuda: () => ppOpcBotones(ppOpcComoSeJuega(), ppOpcBoton(tr('NOVEDADES'), ppOpcNovedades)),

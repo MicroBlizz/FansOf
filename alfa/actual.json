@@ -1,8 +1,8 @@
 {
- "build": 1777,
- "hash": "df5bbfe",
- "fecha": "2026-12-06T13:22:40Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/armada-pasos",
+ "build": 1778,
+ "hash": "f7101ca",
+ "fecha": "2026-12-06T13:42:04Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/tramos-sin-bots",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.3",

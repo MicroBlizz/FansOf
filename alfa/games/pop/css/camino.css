@@ -1,5 +1,5 @@
 /* Fans of Pop · LOS BOTONES HTML DEL CAMINO (tarea #267, js/comun/camino/camino-barra.js): la columna de ayudas a la izquierda y la barra fija de
-   abajo (INICIO azul, EQUIPO turquesa, TIENDA dorada; ADR 176). En la capa #pp-ui de 540: 70 aquí son 48 px de verdad en un móvil de 375.
+   abajo (INICIO azul, EQUIPO verde como COMPAÑEROS en css/portada.css, TIENDA dorada; ADR 176 y 319). En la capa #pp-ui de 540: 70 aquí son 48 px de verdad en un móvil de 375.
    Nada de lila ni de gris. */
 #pp-camino-barra { position: absolute; left: 12px; right: 12px; bottom: 10px; width: auto; margin: 0; z-index: 20; pointer-events: auto; }
 #pp-camino-barra[hidden], #pp-camino-ayudas[hidden] { display: none; }

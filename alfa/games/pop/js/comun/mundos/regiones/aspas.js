@@ -32,7 +32,7 @@ const ppEsHielo = e => e === PP_ESP.hielo || e === PP_ESP.aspaHielo;
 function ppEsSuya(e, pref, falta = 0) {
   if (Array.isArray(pref)) return pref.some(p => ppEsSuya(e, p, falta));
   if (pref === 'especial') return e > 0;
-  if (pref === 'aspaDoble') return e >= PP_ESP.aspa && falta >= 2;
+  if (pref === 'aspaDoble') return e >= PP_ESP.aspa && e <= PP_ESP.camaleonCruz && falta >= 2;
   return e === pref || (pref === PP_ESP.hielo && ppEsHielo(e));
 }
 // las casillas a las que salta de preferencia un compañero con ese `fx`: las que siguen arriba (`falta[i] > 0`: golpes que quedan) y son de su tipo. Con `fx.miel`

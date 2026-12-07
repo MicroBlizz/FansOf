@@ -53,6 +53,17 @@ const PP_TUTO = {
   w8n1: [{ t: 'Las burbujeantes hacen pop en todo su alrededor.' }],
   w9n1: [{ t: 'Un pétalo hace pop en toda su columna.' }],
   w10n1: [{ t: '¡El Espacio! Al final te espera el CEO espacial.' }],
+  // el Mundo Píxel (región 3, tarea 614; frases de docs/pop/region-3/reglas.md): el túnel y la moneda, la primera vez de cada mundo
+  w21n1: [{ t: 'Esta fila no tiene bordes: sale y entra por el otro lado.' }],
+  w22n1: [{ t: 'Ahora todas las filas dan la vuelta.' }],
+  w23n1: [{ t: 'Lo de arriba sale por abajo.' }],
+  w24n1: [{ t: '¡Ningún borde! Todo da la vuelta.' }],
+  w25n1: [{ t: '¡Moneda! Te regala un toque.' }],
+  w26n1: [{ t: 'El tesoro sale al segundo golpe.' }],
+  w27n1: [{ t: 'El aspa también cruza el borde.' }],
+  w28n1: [{ t: 'Los viejos amigos vuelven: cohetes y pétalos.' }],
+  w29n1: [{ t: '¡Todo a la vez! Piensa cada toque.' }],
+  w30n1: [{ t: '¡El rey te espera al final!' }],
   ayudas: [{ t: 'Abajo tienes ayudas. ¡No gastan toques!' }],
   ayudasDuelo: [{ t: 'Deshacer vuelve atrás. La lupa te da la jugada buena.' }],
   arcoiris: [{ t: '¡Hay un amigo en la burbuja arcoíris! Tócala antes que las demás.' }],   // tarea #354: dice que lleva un compañero dentro; tarea 420: «antes que las demás»

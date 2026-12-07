@@ -1,8 +1,8 @@
 {
- "build": 1815,
- "hash": "7054e72",
- "fecha": "2026-12-07T14:00:00Z",
- "mensaje": "Pop: la victoria corta se decide con si la victoria hizo avanzar el camino, sin tocar partida.js (tarea 684)",
+ "build": 1816,
+ "hash": "6879218",
+ "fecha": "2026-12-07T14:59:58Z",
+ "mensaje": "Pop región 3: la prueba del 13x13 en frío cuenta llamadas en vez de mirar el reloj (tarea 614)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

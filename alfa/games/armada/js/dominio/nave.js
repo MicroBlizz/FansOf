@@ -69,6 +69,8 @@ AR.Nave = class Nave {
 
   get id() { return this.#ficha.id; }
   get bando() { return this.#ficha.bando; }
+  // el nombre de su casco en ARMADA.cascos
+  get casco() { return this.#ficha.casco; }
   get x() { return this.#sitio.x; }
   get y() { return this.#sitio.y; }
   get orientacion() { return this.#sitio.orientacion; }

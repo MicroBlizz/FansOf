@@ -37,8 +37,9 @@ NUCLEO.alCargar(() => {
     const v = casos.vista().valor;
     const frase = frasePlan(v);
     dibuja({ mapa: ARMADA.mapa, naves: v.naves, arcos: true, seleccionada: v.seleccionada, orden: v.orden, prevision: v.prevision,
-      otras: v.otras, blanco: v.blanco, suelta: v.suelta, maxPasos: ARMADA.ruta.pasos, proyectiles: v.proyectiles, avisan: v.avisan });
+      otras: v.otras, blanco: v.blanco, suelta: v.suelta, maxPasos: ARMADA.ruta.pasos, proyectiles: v.proyectiles, avisan: v.avisan, chatarra: v.chatarra.piezas });
     AR.pantalla.estado(v.turno, frase.fase, frase.datos, true);
+    AR.pantalla.chatarra(v.chatarra.recogida);
     AR.pantalla.viaje(v.orden ? v.orden.modo : null);
     const nave = v.escuadra.find(n => n.id === v.seleccionada);
     AR.pantalla.barra({ orden: !!v.orden, suelta: v.suelta, fuego: nave.fuego, refuerzo: nave.refuerzo, capitan: nave.capitan, formacion: nave.formacion });
@@ -103,6 +104,7 @@ NUCLEO.alCargar(() => {
   }
   function pintaEjecucion(vista) {
     dibuja(vista);
+    AR.pantalla.chatarra(vista.recogida);
     AR.pantalla.progreso(vista.avance);
   }
   function confirma() {

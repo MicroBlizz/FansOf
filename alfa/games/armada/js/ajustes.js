@@ -90,6 +90,9 @@ const ARMADA = {
   // mira hacia ese sector o, si no hay, el que más vida tiene); cada módulo tiene `vida` y a cero se rompe hasta el final del combate. Un
   // EMP deja sin funcionar `emp` segundos el módulo del sector donde da. Un módulo apagado pierde sus mejoras y conserva sus costes
   averias: { parte: 0.3, vida: 30, emp: 6 },
+  // la chatarra (ADR 344): cada nave que cae deja en su sitio la de su casco (`valor`) y se la queda la nave del jugador que pase
+  // a menos de `radio` unidades (`radios`: el de un casco que recoge de más lejos)
+  chatarra: { valor: { corbeta: 10, fragata: 20, acorazado: 40 }, radio: 60, radios: { corbeta: 90 } },
   // los proyectiles: caducan al recorrer (alcance de su arma × `caduca`) unidades sin dar con nada
   proyectiles: { caduca: 1.2 },
   // velocidad máxima en unidades por segundo. La maniobra sale de la masa y de la propulsión: cada motor da su empuje entre la masa

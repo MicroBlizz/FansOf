@@ -477,7 +477,26 @@ AR.pintar = (() => {
     c.globalAlpha = 1;
   }
 
-  // pinta una vista entera: { mapa, naves, proyectiles, avisan, arcos, seleccionada, orden, prevision, suelta, maxPasos, otras, blanco, trazas } (al planificar, los arcos son
+  // la chatarra en el mapa: unos trozos grises alrededor de su sitio, más cuanto más vale
+  function chatarra(c, piezas) {
+    c.fillStyle = COLOR.blindaje;
+    c.strokeStyle = COLOR.tinta;
+    c.lineWidth = 1.5;
+    for (const p of piezas) {
+      const n = Math.min(8, 2 + Math.round(p.valor / 10));
+      for (let i = 0; i < n; i++) {
+        const a = i * 2.4;
+        const r = 6 + (i % 3) * 8;
+        c.save();
+        c.translate(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r);
+        c.rotate(a);
+        c.fillRect(-6, -3.5, 12, 7);
+        c.strokeRect(-6, -3.5, 12, 7);
+        c.restore();
+      }
+    }
+  }
+  // pinta una vista entera: { mapa, naves, proyectiles, avisan, arcos, seleccionada, orden, prevision, suelta, maxPasos, otras, blanco, trazas, chatarra } (al planificar, los arcos son
   // solo los de la seleccionada). `modelos` = { puestas } (opcional, de AR.modelosMapa): entonces el fondo y los modelos van en sus propios
   // lienzos, debajo de este, así que aquí no se pinta el fondo, y las naves de `puestas` (id -> { anclajes }) no llevan casco plano
   function dibuja(c, v) {
@@ -486,6 +505,7 @@ AR.pintar = (() => {
     else fondo(c, v.mapa);
     if (v.arcos) vivas.filter(n => n.id === v.seleccionada).forEach(n => arcos(c, n, COLOR[n.bando]));
     plan(c, v, COLOR.jugador);
+    chatarra(c, v.chatarra || []);
     trayectorias(c, v.proyectiles || []);
     avisos(c, v.naves, v.avisan || []);
     mira(c, v, COLOR.cinetica);

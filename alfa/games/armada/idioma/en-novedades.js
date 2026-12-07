@@ -1,6 +1,9 @@
 // Fans Of · Inglés de las notas de novedades de armada (las carga la portada al abrir su ficha o Todas las novedades, ADR 261).
 'use strict';
 IDIOMA.add({
+  // 0.0.11
+  "<b>CHATARRA</b>: cada nave que cae deja chatarra en su sitio (más cuanto más grande era) y tus naves la recogen al pasar cerca; la corbeta, desde más lejos. Lo que llevas sale arriba, junto al turno. Pronto se gastará en el astillero.": "<b>SCRAP</b>: every ship that falls leaves scrap where it was (more the bigger it was) and your ships pick it up when they pass close by; the corvette from further away. What you carry shows at the top, next to the turn. Soon you will spend it at the shipyard.",
+  "Phony ha recogido la chatarra de su propia fragata y dice que así no cuenta como derrota.": "Phony picked up the scrap of his own frigate and says that way it doesn't count as a defeat.",
   // 0.0.10
   "<b>AVERÍAS</b>: lo que llega al casco daña también el módulo que mira hacia ese lado. Un módulo roto pierde su mejora (pero no su coste) y sale tachado bajo la nave, y un misil EMP apaga un turno el módulo del lado donde da.": "<b>DAMAGE</b>: hits that reach the hull also damage the module facing that side. A broken module loses its bonus (but not its cost) and is shown crossed out under the ship, and an EMP missile shuts down the module on the side it hits for a turn.",
   "Phony ha puesto los propulsores a popa y se ha pasado la batalla huyendo. Ahora no tiene propulsores.": "Phony put the thrusters at the stern and spent the whole battle running away. Now he has no thrusters.",

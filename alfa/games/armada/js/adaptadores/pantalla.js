@@ -1,4 +1,4 @@
-// Fans of Armada · adaptador · PANTALLA: lo que va encima del lienzo en HTML: la cabecera con el turno y la fase, el botón de confirmar,
+// Fans of Armada · adaptador · PANTALLA: lo que va encima del lienzo en HTML: la cabecera con el turno, la chatarra y la fase, el botón de confirmar,
 // el del modo de viaje de la orden, la lista de la escuadra (con la marca de orden de cada nave, para seleccionarla), la barra de la nave
 // seleccionada (frenar, borrar la orden, no disparar), la leyenda de los
 // tres tipos de daño, la elección de la escuadra al empezar y el cartel del final. No decide nada: avisa por las funciones
@@ -35,11 +35,12 @@ AR.pantalla = (() => {
     const cabeza = el('header', 'ar-cabeza');
     piezas.turno = el('span', 'ar-turno');
     piezas.fase = el('span', 'ar-fase');
+    piezas.chatarra = el('span', 'ar-chatarra');
     piezas.confirmar = boton(T.confirmar, alConfirmar);
     piezas.viaje = boton(T.viaje.rapido, alViajar);
     piezas.viaje.classList.add('ar-secundario');
     piezas.progreso = el('i', 'ar-progreso');
-    cabeza.append(el('b', 'ar-titulo', T.titulo), piezas.turno, piezas.fase, piezas.viaje, piezas.confirmar, piezas.progreso);
+    cabeza.append(el('b', 'ar-titulo', T.titulo), piezas.turno, piezas.chatarra, piezas.fase, piezas.viaje, piezas.confirmar, piezas.progreso);
     piezas.escuadra = el('aside', 'ar-escuadra');
     piezas.barra = el('nav', 'ar-barra');
     piezas.frena = boton(T.barra.frena, alBarra.frena);
@@ -109,6 +110,10 @@ AR.pantalla = (() => {
   function viaje(modo) {
     piezas.viaje.textContent = tr(T.viaje[modo || 'rapido']);
     piezas.viaje.disabled = !modo;
+  }
+  // la chatarra recogida en el marcador de la cabecera
+  function chatarra(n) {
+    piezas.chatarra.textContent = tr(T.chatarra, { n: Math.round(n) });
   }
   // la barra que avanza bajo la cabecera mientras se ejecuta el turno (f de 0 a 1)
   function progreso(f) {
@@ -201,5 +206,5 @@ AR.pantalla = (() => {
     viaje(null);
     cartel(T.titulo, T.soloDesarrollo, []);
   }
-  return { monta, estado, viaje, escuadra, barra, progreso, elige, fin, cerrado };
+  return { monta, estado, viaje, escuadra, barra, progreso, chatarra, elige, fin, cerrado };
 })();

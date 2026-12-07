@@ -72,6 +72,11 @@ AR.animacion = (() => {
     const recientes = sucesos.filter(s => PARADOS.includes(s.suceso) && s.t <= t && t - s.t < VIDA_TRAZA);
     return [...recientes.map(s => traza(s, (t - s.t) / VIDA_TRAZA, donde)), ...haces(sucesos, donde, t)];
   }
+  // la chatarra que lleva el jugador en el instante t: la del final del turno menos la que aún no ha recogido
+  function recogidaEn(resultado, t) {
+    const falta = (resultado.sucesos || []).filter(s => s.suceso === 'chatarra' && s.t > t).reduce((a, s) => a + s.valor, 0);
+    return (resultado.recogida ?? 0) - falta;
+  }
   // lo que se pinta cuando el turno va por la fracción f (de 0 a 1), con ese avance para la barra de progreso y los proyectiles que vuelan
   // en ese cuadro
   function vistaEn(resultado, turno, mapa, f) {
@@ -79,7 +84,9 @@ AR.animacion = (() => {
     const i = Math.max(0, Math.min(ultimo, Math.floor(f * resultado.cuadros.length)));
     const cuadro = resultado.cuadros[i];
     const vuelos = resultado.vuelos || [];
-    return { mapa, naves: cuadro, proyectiles: vuelos[Math.min(i, vuelos.length - 1)] || [], trazas: trazas(resultado.sucesos, cuadro, i * turno.paso), avance: f };
+    const restos = resultado.restos || [];
+    return { mapa, naves: cuadro, proyectiles: vuelos[Math.min(i, vuelos.length - 1)] || [], chatarra: restos[Math.min(i, restos.length - 1)] || [],
+      trazas: trazas(resultado.sucesos, cuadro, i * turno.paso), recogida: recogidaEn(resultado, i * turno.paso), avance: f };
   }
   // reproduce el turno durante `duracion` milisegundos pintando con pinta(vista), y avisa al acabar. El reloj empieza en el primer
   // fotograma: la hora que da el navegador a un fotograma puede ser anterior al instante en que se pidió

@@ -2,6 +2,7 @@
 'use strict';
 IDIOMA.add({
   "Turno {n}": "Turn {n}",
+  "Chatarra: {n}": "Scrap: {n}",
   "CONFIRMAR ÓRDENES": "CONFIRM ORDERS",
   "VIAJE: RÁPIDO": "TRAVEL: FAST",
   "VIAJE: MANTENER FRENTE": "TRAVEL: HOLD FACING",

@@ -3,6 +3,7 @@
 AR.TEXTOS = {
   titulo: 'FANS OF ARMADA',
   turno: 'Turno {n}',
+  chatarra: 'Chatarra: {n}',
   confirmar: 'CONFIRMAR ÓRDENES',
   viaje: { rapido: 'VIAJE: RÁPIDO', frente: 'VIAJE: MANTENER FRENTE', blanco: 'VIAJE: ÁNGULO CON EL BLANCO' },
   fases: {

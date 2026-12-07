@@ -823,7 +823,26 @@ AR.pintar = (() => {
     c.globalAlpha = 1;
   }
 
-  // pinta una vista entera: { mapa, naves, proyectiles, avisan, arcos, seleccionada, orden, prevision, suelta, maxPasos, otras, blanco, trazas } (al planificar, los arcos son
+  // la chatarra en el mapa: unos trozos grises alrededor de su sitio, más cuanto más vale
+  function chatarra(c, piezas) {
+    c.fillStyle = COLOR.blindaje;
+    c.strokeStyle = COLOR.tinta;
+    c.lineWidth = 1.5;
+    for (const p of piezas) {
+      const n = Math.min(8, 2 + Math.round(p.valor / 10));
+      for (let i = 0; i < n; i++) {
+        const a = i * 2.4;
+        const r = 6 + (i % 3) * 8;
+        c.save();
+        c.translate(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r);
+        c.rotate(a);
+        c.fillRect(-6, -3.5, 12, 7);
+        c.strokeRect(-6, -3.5, 12, 7);
+        c.restore();
+      }
+    }
+  }
+  // pinta una vista entera: { mapa, naves, proyectiles, avisan, arcos, seleccionada, orden, prevision, suelta, maxPasos, otras, blanco, trazas, chatarra } (al planificar, los arcos son
   // solo los de la seleccionada). `modelos` = { puestas } (opcional, de AR.modelosMapa): entonces el fondo y los modelos van en sus propios
   // lienzos, debajo de este, así que aquí no se pinta el fondo, y las naves de `puestas` (id -> { anclajes }) no llevan casco plano
   function dibuja(c, v) {
@@ -832,6 +851,7 @@ AR.pintar = (() => {
     else fondo(c, v.mapa);
     if (v.arcos) vivas.filter(n => n.id === v.seleccionada).forEach(n => arcos(c, n, COLOR[n.bando]));
     plan(c, v, COLOR.jugador);
+    chatarra(c, v.chatarra || []);
     trayectorias(c, v.proyectiles || []);
     avisos(c, v.naves, v.avisan || []);
     mira(c, v, COLOR.cinetica);
@@ -847,7 +867,7 @@ AR.pintar = (() => {
 })();
 
 ;
-// Fans of Armada · adaptador · PANTALLA: lo que va encima del lienzo en HTML: la cabecera con el turno y la fase, el botón de confirmar,
+// Fans of Armada · adaptador · PANTALLA: lo que va encima del lienzo en HTML: la cabecera con el turno, la chatarra y la fase, el botón de confirmar,
 // el del modo de viaje de la orden, la lista de la escuadra (con la marca de orden de cada nave, para seleccionarla), la barra de la nave
 // seleccionada (frenar, borrar la orden, no disparar), la leyenda de los
 // tres tipos de daño, la elección de la escuadra al empezar y el cartel del final. No decide nada: avisa por las funciones
@@ -884,11 +904,12 @@ AR.pantalla = (() => {
     const cabeza = el('header', 'ar-cabeza');
     piezas.turno = el('span', 'ar-turno');
     piezas.fase = el('span', 'ar-fase');
+    piezas.chatarra = el('span', 'ar-chatarra');
     piezas.confirmar = boton(T.confirmar, alConfirmar);
     piezas.viaje = boton(T.viaje.rapido, alViajar);
     piezas.viaje.classList.add('ar-secundario');
     piezas.progreso = el('i', 'ar-progreso');
-    cabeza.append(el('b', 'ar-titulo', T.titulo), piezas.turno, piezas.fase, piezas.viaje, piezas.confirmar, piezas.progreso);
+    cabeza.append(el('b', 'ar-titulo', T.titulo), piezas.turno, piezas.chatarra, piezas.fase, piezas.viaje, piezas.confirmar, piezas.progreso);
     piezas.escuadra = el('aside', 'ar-escuadra');
     piezas.barra = el('nav', 'ar-barra');
     piezas.frena = boton(T.barra.frena, alBarra.frena);
@@ -958,6 +979,10 @@ AR.pantalla = (() => {
   function viaje(modo) {
     piezas.viaje.textContent = tr(T.viaje[modo || 'rapido']);
     piezas.viaje.disabled = !modo;
+  }
+  // la chatarra recogida en el marcador de la cabecera
+  function chatarra(n) {
+    piezas.chatarra.textContent = tr(T.chatarra, { n: Math.round(n) });
   }
   // la barra que avanza bajo la cabecera mientras se ejecuta el turno (f de 0 a 1)
   function progreso(f) {
@@ -1050,7 +1075,7 @@ AR.pantalla = (() => {
     viaje(null);
     cartel(T.titulo, T.soloDesarrollo, []);
   }
-  return { monta, estado, viaje, escuadra, barra, progreso, elige, fin, cerrado };
+  return { monta, estado, viaje, escuadra, barra, progreso, chatarra, elige, fin, cerrado };
 })();
 
 ;
@@ -1128,6 +1153,11 @@ AR.animacion = (() => {
     const recientes = sucesos.filter(s => PARADOS.includes(s.suceso) && s.t <= t && t - s.t < VIDA_TRAZA);
     return [...recientes.map(s => traza(s, (t - s.t) / VIDA_TRAZA, donde)), ...haces(sucesos, donde, t)];
   }
+  // la chatarra que lleva el jugador en el instante t: la del final del turno menos la que aún no ha recogido
+  function recogidaEn(resultado, t) {
+    const falta = (resultado.sucesos || []).filter(s => s.suceso === 'chatarra' && s.t > t).reduce((a, s) => a + s.valor, 0);
+    return (resultado.recogida ?? 0) - falta;
+  }
   // lo que se pinta cuando el turno va por la fracción f (de 0 a 1), con ese avance para la barra de progreso y los proyectiles que vuelan
   // en ese cuadro
   function vistaEn(resultado, turno, mapa, f) {
@@ -1135,7 +1165,9 @@ AR.animacion = (() => {
     const i = Math.max(0, Math.min(ultimo, Math.floor(f * resultado.cuadros.length)));
     const cuadro = resultado.cuadros[i];
     const vuelos = resultado.vuelos || [];
-    return { mapa, naves: cuadro, proyectiles: vuelos[Math.min(i, vuelos.length - 1)] || [], trazas: trazas(resultado.sucesos, cuadro, i * turno.paso), avance: f };
+    const restos = resultado.restos || [];
+    return { mapa, naves: cuadro, proyectiles: vuelos[Math.min(i, vuelos.length - 1)] || [], chatarra: restos[Math.min(i, restos.length - 1)] || [],
+      trazas: trazas(resultado.sucesos, cuadro, i * turno.paso), recogida: recogidaEn(resultado, i * turno.paso), avance: f };
   }
   // reproduce el turno durante `duracion` milisegundos pintando con pinta(vista), y avisa al acabar. El reloj empieza en el primer
   // fotograma: la hora que da el navegador a un fotograma puede ser anterior al instante en que se pidió
@@ -1193,8 +1225,9 @@ NUCLEO.alCargar(() => {
     const v = casos.vista().valor;
     const frase = frasePlan(v);
     dibuja({ mapa: ARMADA.mapa, naves: v.naves, arcos: true, seleccionada: v.seleccionada, orden: v.orden, prevision: v.prevision,
-      otras: v.otras, blanco: v.blanco, suelta: v.suelta, maxPasos: ARMADA.ruta.pasos, proyectiles: v.proyectiles, avisan: v.avisan });
+      otras: v.otras, blanco: v.blanco, suelta: v.suelta, maxPasos: ARMADA.ruta.pasos, proyectiles: v.proyectiles, avisan: v.avisan, chatarra: v.chatarra.piezas });
     AR.pantalla.estado(v.turno, frase.fase, frase.datos, true);
+    AR.pantalla.chatarra(v.chatarra.recogida);
     AR.pantalla.viaje(v.orden ? v.orden.modo : null);
     const nave = v.escuadra.find(n => n.id === v.seleccionada);
     AR.pantalla.barra({ orden: !!v.orden, suelta: v.suelta, fuego: nave.fuego, refuerzo: nave.refuerzo, capitan: nave.capitan, formacion: nave.formacion });
@@ -1259,6 +1292,7 @@ NUCLEO.alCargar(() => {
   }
   function pintaEjecucion(vista) {
     dibuja(vista);
+    AR.pantalla.chatarra(vista.recogida);
     AR.pantalla.progreso(vista.avance);
   }
   function confirma() {

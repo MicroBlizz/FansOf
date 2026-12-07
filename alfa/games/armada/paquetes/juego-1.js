@@ -1,4 +1,4 @@
-// Fans Of · paquete games/armada/paquetes/juego-1.js (construir, ADR 276): 19 archivos; la tabla de líneas va en games/armada/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/armada/paquetes/juego-1.js (construir, ADR 276): 20 archivos; la tabla de líneas va en games/armada/paquetes/juego-1.js.lineas.json
 // Fans of Armada · AR: el único objeto global del juego. Cada archivo cuelga de él sus piezas (AR.geo, AR.Nave, AR.Partida…) y
 // principal.js las compone al arrancar. Capas (docs/calidad/ARQUITECTURA.md): dominio/ (las reglas, puras), aplicacion/ (la partida) y
 // adaptadores/ (lienzo, puntero y pantalla).
@@ -14,6 +14,7 @@ AR.error = (error, datos) => ({ ok: false, error, datos });
 AR.TEXTOS = {
   titulo: 'FANS OF ARMADA',
   turno: 'Turno {n}',
+  chatarra: 'Chatarra: {n}',
   confirmar: 'CONFIRMAR ÓRDENES',
   viaje: { rapido: 'VIAJE: RÁPIDO', frente: 'VIAJE: MANTENER FRENTE', blanco: 'VIAJE: ÁNGULO CON EL BLANCO' },
   fases: {
@@ -1056,6 +1057,8 @@ AR.Nave = class Nave {
 
   get id() { return this.#ficha.id; }
   get bando() { return this.#ficha.bando; }
+  // el nombre de su casco en ARMADA.cascos
+  get casco() { return this.#ficha.casco; }
   get x() { return this.#sitio.x; }
   get y() { return this.#sitio.y; }
   get orientacion() { return this.#sitio.orientacion; }
@@ -1304,6 +1307,66 @@ AR.choques = {
 };
 
 ;
+// Fans of Armada · dominio · CHATARRA: lo que dejan las naves que caen y lo que se ha recogido (ADR 344). Cada nave que cae,
+// de cualquier bando, deja una pieza en su sitio con la chatarra de su casco; se la queda la nave viva del jugador que pase a su alcance
+// (el de su casco o el general), la más cercana si hay varias. Sin azar: las piezas se miran por orden de id.
+'use strict';
+AR.Chatarra = class Chatarra {
+  #reglas;
+  #piezas = [];   // [{ id, x, y, valor }] en el mapa, sin recoger
+  #recogida = 0;
+  static #cmp = (a, b) => (a > b) - (a < b);   // para ordenar por id sin depender de AR.turno, que carga después
+
+  constructor(reglas) {
+    this.#reglas = reglas;
+  }
+
+  // reglas = ARMADA.chatarra ({ valor: { casco: chatarra }, radio, radios: { casco: radio } }), o null para un combate sin chatarra.
+  // Resultado: la chatarra, o 'chatarra-invalida' (un valor negativo, o un radio que no sea positivo)
+  static nueva(reglas) {
+    if (!reglas) return AR.ok(new Chatarra(null));
+    const valores = Object.values(reglas.valor || {});
+    const radios = [reglas.radio, ...Object.values(reglas.radios || {})];
+    if (!valores.every(v => Number.isFinite(v) && v >= 0) || !radios.every(r => Number.isFinite(r) && r > 0)) return AR.error('chatarra-invalida', { ...reglas });
+    return AR.ok(new Chatarra(reglas));
+  }
+
+  // lo recogido por el jugador en este combate
+  get recogida() { return this.#recogida; }
+  // las piezas que quedan en el mapa (copias para pintar)
+  get piezas() { return this.#piezas.map(p => ({ ...p })); }
+
+  // una nave cae: deja una pieza en su sitio con la chatarra de su casco (ninguna sin reglas o si su casco no deja). Resultado: la pieza o null
+  deja(nave) {
+    const valor = this.#reglas?.valor?.[nave.casco] ?? 0;
+    if (!(valor > 0)) return null;
+    const pieza = { id: `chatarra-${nave.id}`, x: nave.x, y: nave.y, valor };
+    this.#piezas.push(pieza);
+    return { ...pieza };
+  }
+
+  // hasta dónde recoge una nave: el radio de su casco o el general
+  #radio(nave) { return this.#reglas.radios?.[nave.casco] ?? this.#reglas.radio; }
+
+  // las naves vivas del jugador recogen las piezas a su alcance. Devuelve un suceso por pieza recogida
+  // ({ suceso: 'chatarra', t, nave, pieza, valor, punto })
+  recoge(naves, t) {
+    if (!this.#piezas.length) return [];
+    const propias = naves.filter(n => n.viva && n.bando === 'jugador');
+    const sucesos = [];
+    for (const p of [...this.#piezas].sort((a, b) => Chatarra.#cmp(a.id, b.id))) {
+      const cerca = propias.filter(n => AR.geo.dist(n, p) <= this.#radio(n));
+      cerca.sort((a, b) => AR.geo.dist(a, p) - AR.geo.dist(b, p) || Chatarra.#cmp(a.id, b.id));
+      if (!cerca.length) continue;
+      this.#piezas = this.#piezas.filter(x => x !== p);
+      this.#recogida += p.valor;
+      sucesos.push({ suceso: 'chatarra', t, nave: cerca[0].id, pieza: p.id, valor: p.valor, punto: { x: p.x, y: p.y } });
+    }
+    return sucesos;
+  }
+};
+
+;
 // Fans of Armada · dominio · TURNO: la ejecución de un turno. Con las órdenes ya puestas, avanza el tiempo en pasos fijos: todas las naves
 // se mueven, vuelan los proyectiles que había (la defensa puntual derriba los que puede y el resto llega a los escudos o se pierde), siguen
 // los haces y las ráfagas en curso, salen los disparos nuevos y por último se aplican todos los golpes (así el orden de las naves no da
@@ -1461,15 +1524,22 @@ AR.turno = {
     const salen = AR.turno.salen([...enCurso, ...nuevos]);
     return { sucesos: [...choques, ...aire.sucesos, ...AR.turno.aplica(naves, [...aire.golpes, ...salen.golpes])], vuelo: [...aire.vuelo, ...salen.nuevos] };
   },
+  // la chatarra de un paso: cada nave que ha caído deja su pieza y las naves del jugador recogen las que tienen a su alcance. Devuelve los
+  // sucesos de lo recogido
+  chatarra(naves, chatarra, sucesos, t) {
+    for (const s of sucesos.filter(x => x.suceso === 'destruida')) chatarra.deja(naves.find(n => n.id === s.nave));
+    return chatarra.recoge(naves, t);
+  },
   // ejecuta el turno entero sobre las naves (las cambia) con los proyectiles que ya estaban en el aire (al empezar actúa lo que el capitán
   // hace de golpe y al acabar su habilidad empieza a contar la espera), y devuelve { cuadros, sucesos,
-  // vuelos, proyectiles }: una foto de las naves y otra de los proyectiles por paso, y los que siguen en el aire al acabar; al acabar, las
-  // órdenes que siguen a un blanco se quedan mirando a donde acabó.
-  // reglas = { turno, movimiento, choques, escudo, proyectiles } de las cifras
-  ejecuta(naves, reglas, proyectiles = []) {
+  // vuelos, restos, proyectiles }: una foto de las naves, otra de los proyectiles y otra de la chatarra en el mapa por paso, y los
+  // proyectiles que siguen en el aire al acabar; al acabar, las órdenes que siguen a un blanco se quedan mirando a donde acabó.
+  // reglas = { turno, movimiento, choques, escudo, proyectiles } de las cifras; chatarra = AR.Chatarra del combate (o nada)
+  ejecuta(naves, reglas, proyectiles = [], chatarra = null) {
     const turno = reglas.turno;
     const cuadros = [];
     const vuelos = [];
+    const restos = [];
     const sucesos = [];
     let vuelo = proyectiles;
     for (const n of naves.filter(x => x.viva)) n.empiezaTurno();   // lo que hace el capitán al empezar (rellenar el escudo)
@@ -1477,14 +1547,16 @@ AR.turno = {
       const r = AR.turno.paso(naves, reglas, i * turno.paso, vuelo);
       vuelo = r.vuelo;
       sucesos.push(...r.sucesos);
+      if (chatarra) sucesos.push(...AR.turno.chatarra(naves, chatarra, r.sucesos, i * turno.paso));
       cuadros.push(naves.map(n => n.foto()));
       vuelos.push(vuelo.map(p => ({ ...p })));
+      restos.push(chatarra ? chatarra.piezas : []);
     }
     for (const n of naves.filter(x => x.viva)) {
       n.sigue(AR.turno.prioritario(n, naves));   // la orden que sigue a un blanco queda mirando adonde acabó
     }
     for (const n of naves) n.acabaTurno();   // la habilidad que se usó empieza su espera
-    return { cuadros, sucesos, vuelos, proyectiles: vuelo };
+    return { cuadros, sucesos, vuelos, restos, proyectiles: vuelo };
   },
 };
 
@@ -1545,10 +1617,12 @@ AR.Combate = class Combate {
   #ordenadas = new Map();   // id de nave del jugador -> turno en que recibió su última orden
   #vuelo = [];   // los proyectiles que siguen en el aire
   #formacion = new AR.Formacion();   // las naves del jugador que van en formación
+  #chatarra;   // la que dejan las naves que caen y la que recoge el jugador (AR.Chatarra)
 
-  constructor(jugadores, enemigos) {
+  constructor(jugadores, enemigos, chatarra = AR.Chatarra.nueva(null).valor) {
     this.#jugadores = jugadores;
     this.#enemigos = enemigos;
+    this.#chatarra = chatarra;
   }
 
   // las naves de un bando en línea de frente: centradas en `punto`, separadas `separacion` en perpendicular a su orientación y todas
@@ -1588,14 +1662,16 @@ AR.Combate = class Combate {
   }
 
   // cfg = las cifras (ARMADA); propias y enemigas = de 1 a cfg.combate.maxNaves naves (ver #escuadra); sin enemigas, el enemigo saca las
-  // mismas que el jugador. Resultado: el combate, o 'escuadra-invalida' / 'casco-desconocido' / 'capitan-desconocido' (o el error de una nave o de sus módulos)
+  // mismas que el jugador. Resultado: el combate, o 'escuadra-invalida' / 'casco-desconocido' / 'capitan-desconocido' / 'chatarra-invalida'
+  // (o el error de una nave o de sus módulos)
   static nuevo(cfg, propias, enemigas = propias) {
     const bandos = [Combate.#escuadra(cfg, propias), Combate.#escuadra(cfg, enemigas)];
     const mala = bandos.find(b => !b.ok);
     if (mala) return mala;
     const [jugadores, enemigos] = ['jugador', 'enemigo'].map((bando, i) => Combate.#linea(cfg, bando, bandos[i].valor));
-    const fallo = [jugadores, enemigos].find(b => !b.ok);
-    return fallo || AR.ok(new Combate(jugadores.valor, enemigos.valor));
+    const chatarra = AR.Chatarra.nueva(cfg.chatarra ?? null);
+    const fallo = [jugadores, enemigos, chatarra].find(b => !b.ok);
+    return fallo || AR.ok(new Combate(jugadores.valor, enemigos.valor, chatarra.valor));
   }
 
   get turno() { return this.#turno; }
@@ -1610,6 +1686,8 @@ AR.Combate = class Combate {
     if (!j && !e) return 'empate';
     return j ? 'jugador' : 'enemigo';
   }
+  // la chatarra: las piezas que quedan en el mapa y lo que ha recogido el jugador
+  get chatarra() { return { piezas: this.#chatarra.piezas, recogida: this.#chatarra.recogida }; }
   // los proyectiles en el aire ahora mismo (copias para pintar)
   get proyectiles() { return this.#vuelo.map(p => ({ ...p })); }
   fotos() { return [...this.#jugadores, ...this.#enemigos].map(n => n.foto()); }
@@ -1794,17 +1872,18 @@ AR.Combate = class Combate {
   // ejecuta el turno con las órdenes del enemigo: poses = { [id de nave enemiga]: pose } (la pose puede traer `refuerzo`: el sector del
   // escudo que refuerza, o null; y `habilidad`: true para usar la del capitán). Las naves enemigas caídas no reciben orden y una viva sin
   // pose conserva la que tenía. Las órdenes del jugador se mantienen de un turno a otro hasta que las cambie.
-  // reglas = { mapa, turno, movimiento, choques, escudo, proyectiles }. Resultado: { cuadros, sucesos, vuelos, ganador } (vuelos: los
-  // proyectiles en el aire tras cada paso; los del último quedan guardados para el turno siguiente), o 'partida-acabada'
+  // reglas = { mapa, turno, movimiento, choques, escudo, proyectiles }. Resultado: { cuadros, sucesos, vuelos, restos, recogida, ganador }
+  // (vuelos: los proyectiles en el aire tras cada paso, los del último quedan guardados para el turno siguiente; restos: la chatarra en el
+  // mapa tras cada paso; recogida: la del jugador al acabar), o 'partida-acabada'
   ejecuta(poses, reglas) {
     if (this.ganador) return AR.error('partida-acabada');
     for (const n of this.#enemigos) {
       if (n.viva && poses[n.id]) this.#ordenaEnemiga(n, poses[n.id], reglas);
     }
-    const r = AR.turno.ejecuta([...this.#jugadores, ...this.#enemigos], reglas, this.#vuelo);
+    const r = AR.turno.ejecuta([...this.#jugadores, ...this.#enemigos], reglas, this.#vuelo, this.#chatarra);
     this.#vuelo = r.proyectiles;
     this.#turno += 1;
-    return AR.ok({ cuadros: r.cuadros, sucesos: r.sucesos, vuelos: r.vuelos, ganador: this.ganador });
+    return AR.ok({ cuadros: r.cuadros, sucesos: r.sucesos, vuelos: r.vuelos, restos: r.restos, recogida: this.#chatarra.recogida, ganador: this.ganador });
   }
 };
 // los modos de viaje que puede pedir el jugador
@@ -1955,7 +2034,7 @@ AR.creaCasos = cfg => {
     // dice si pasa de lo que se considera inmediato o no llega en los previstos; si va suelta, la de su deriva y `suelta` es true) y su
     // blanco; `otras` trae la orden y la ruta de las demás naves propias vivas con orden o sueltas (orden null); `proyectiles` los que
     // siguen en el aire (con su `prevision` de puntos e `impacta`, la nave a la que darían) y `avisan` los ids de las naves propias a las
-    // que apunta alguno enemigo
+    // que apunta alguno enemigo; `chatarra`, las piezas en el mapa y lo recogido
     vista() {
       if (!combate) return sinPartida();
       const n = nave();
@@ -1967,7 +2046,7 @@ AR.creaCasos = cfg => {
       const avisan = proyectiles.filter(p => p.bando !== 'jugador' && naves.some(n => n.id === p.impacta && n.bando === 'jugador')).map(p => p.impacta);
       return AR.ok({
         turno: combate.turno, ganador: combate.ganador, naves, proyectiles, avisan: [...new Set(avisan)], seleccionada, escuadra: combate.jugadores.map(resumen),
-        orden, prevision, tarda, suelta: n.suelta, blanco: n.blanco, otras: otras(),
+        orden, prevision, tarda, suelta: n.suelta, blanco: n.blanco, otras: otras(), chatarra: combate.chatarra,
       });
     },
     // solo la orden de la seleccionada (o null), sin prever nada: lo que necesita un arrastre. Resultado: la orden, o 'sin-partida'

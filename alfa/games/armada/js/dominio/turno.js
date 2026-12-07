@@ -155,15 +155,22 @@ AR.turno = {
     const salen = AR.turno.salen([...enCurso, ...nuevos]);
     return { sucesos: [...choques, ...aire.sucesos, ...AR.turno.aplica(naves, [...aire.golpes, ...salen.golpes])], vuelo: [...aire.vuelo, ...salen.nuevos] };
   },
+  // la chatarra de un paso: cada nave que ha caído deja su pieza y las naves del jugador recogen las que tienen a su alcance. Devuelve los
+  // sucesos de lo recogido
+  chatarra(naves, chatarra, sucesos, t) {
+    for (const s of sucesos.filter(x => x.suceso === 'destruida')) chatarra.deja(naves.find(n => n.id === s.nave));
+    return chatarra.recoge(naves, t);
+  },
   // ejecuta el turno entero sobre las naves (las cambia) con los proyectiles que ya estaban en el aire (al empezar actúa lo que el capitán
   // hace de golpe y al acabar su habilidad empieza a contar la espera), y devuelve { cuadros, sucesos,
-  // vuelos, proyectiles }: una foto de las naves y otra de los proyectiles por paso, y los que siguen en el aire al acabar; al acabar, las
-  // órdenes que siguen a un blanco se quedan mirando a donde acabó.
-  // reglas = { turno, movimiento, choques, escudo, proyectiles } de las cifras
-  ejecuta(naves, reglas, proyectiles = []) {
+  // vuelos, restos, proyectiles }: una foto de las naves, otra de los proyectiles y otra de la chatarra en el mapa por paso, y los
+  // proyectiles que siguen en el aire al acabar; al acabar, las órdenes que siguen a un blanco se quedan mirando a donde acabó.
+  // reglas = { turno, movimiento, choques, escudo, proyectiles } de las cifras; chatarra = AR.Chatarra del combate (o nada)
+  ejecuta(naves, reglas, proyectiles = [], chatarra = null) {
     const turno = reglas.turno;
     const cuadros = [];
     const vuelos = [];
+    const restos = [];
     const sucesos = [];
     let vuelo = proyectiles;
     for (const n of naves.filter(x => x.viva)) n.empiezaTurno();   // lo que hace el capitán al empezar (rellenar el escudo)
@@ -171,13 +178,15 @@ AR.turno = {
       const r = AR.turno.paso(naves, reglas, i * turno.paso, vuelo);
       vuelo = r.vuelo;
       sucesos.push(...r.sucesos);
+      if (chatarra) sucesos.push(...AR.turno.chatarra(naves, chatarra, r.sucesos, i * turno.paso));
       cuadros.push(naves.map(n => n.foto()));
       vuelos.push(vuelo.map(p => ({ ...p })));
+      restos.push(chatarra ? chatarra.piezas : []);
     }
     for (const n of naves.filter(x => x.viva)) {
       n.sigue(AR.turno.prioritario(n, naves));   // la orden que sigue a un blanco queda mirando adonde acabó
     }
     for (const n of naves) n.acabaTurno();   // la habilidad que se usó empieza su espera
-    return { cuadros, sucesos, vuelos, proyectiles: vuelo };
+    return { cuadros, sucesos, vuelos, restos, proyectiles: vuelo };
   },
 };

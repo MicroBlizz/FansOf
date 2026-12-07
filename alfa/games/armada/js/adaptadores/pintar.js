@@ -5,7 +5,8 @@
 'use strict';
 AR.pintar = (() => {
   const COLOR = { jugador: '#5cd4f0', enemigo: '#f2b84b', energia: '#7ad7ff', cinetica: '#f4f1e8', explosiva: '#ff8a3c', fondo: '#0e1320', linea: '#1c2644', panel: '#18203a', tinta: '#e6eaf5', blindaje: '#9aa6c8',
-    pulso: '#bfe9ff', humo: '#8a93ad', emp: '#b36bff', haz: '#e8fbff', aviso: '#ff5a5a' };
+    pulso: '#bfe9ff', humo: '#8a93ad', emp: '#b36bff', haz: '#e8fbff', aviso: '#ff5a5a',
+    oro: '#ffcf4a', roca: '#4a4f63' };
   const RAD = Math.PI / 180;
   const VUELTA = Math.PI * 2;
   // dónde empieza el arco de cada sector, en grados respecto a la proa
@@ -477,6 +478,42 @@ AR.pintar = (() => {
     c.globalAlpha = 1;
   }
 
+  // la misión de un escenario: el aro dorado del pecio (con un trozo por cada turno que pide, lleno si ya lo lleva), el pecio en su centro
+  // y los asteroides, roca gris
+  function mision(c, m) {
+    const o = m.objetivo;
+    c.strokeStyle = COLOR.oro;
+    c.lineWidth = 3;
+    c.setLineDash([14, 10]);
+    circulo(c, o.x, o.y, o.radio);
+    c.stroke();
+    c.setLineDash([]);
+    for (let i = 0; i < o.turnos; i++) {
+      c.fillStyle = i < o.llevados ? COLOR.oro : COLOR.panel;
+      c.fillRect(o.x - o.turnos * 9 + i * 18, o.y + o.radio + 10, 14, 8);
+    }
+    c.save();
+    c.translate(o.x, o.y);
+    c.rotate(0.5);
+    c.fillStyle = COLOR.humo;
+    c.fillRect(-34, -10, 54, 20);
+    c.fillRect(26, -6, 12, 12);
+    c.strokeStyle = COLOR.oro;
+    c.lineWidth = 2;
+    c.strokeRect(-34, -10, 54, 20);
+    c.restore();
+    for (const a of m.asteroides) {
+      c.fillStyle = COLOR.roca;
+      c.strokeStyle = COLOR.humo;
+      c.lineWidth = 2;
+      circulo(c, a.x, a.y, a.r);
+      c.fill();
+      c.stroke();
+      c.fillStyle = COLOR.fondo;
+      circulo(c, a.x - a.r * 0.3, a.y - a.r * 0.2, a.r * 0.22);
+      c.fill();
+    }
+  }
   // la chatarra en el mapa: unos trozos grises alrededor de su sitio, más cuanto más vale
   function chatarra(c, piezas) {
     c.fillStyle = COLOR.blindaje;
@@ -496,13 +533,14 @@ AR.pintar = (() => {
       }
     }
   }
-  // pinta una vista entera: { mapa, naves, proyectiles, avisan, arcos, seleccionada, orden, prevision, suelta, maxPasos, otras, blanco, trazas, chatarra } (al planificar, los arcos son
+  // pinta una vista entera: { mapa, naves, proyectiles, avisan, arcos, seleccionada, orden, prevision, suelta, maxPasos, otras, blanco, trazas, chatarra, mision } (al planificar, los arcos son
   // solo los de la seleccionada). `modelos` = { puestas } (opcional, de AR.modelosMapa): entonces el fondo y los modelos van en sus propios
   // lienzos, debajo de este, así que aquí no se pinta el fondo, y las naves de `puestas` (id -> { anclajes }) no llevan casco plano
   function dibuja(c, v) {
     const vivas = v.naves.filter(n => n.viva);
     if (v.modelos) c.clearRect(0, 0, v.mapa.ancho, v.mapa.alto);
     else fondo(c, v.mapa);
+    if (v.mision) mision(c, v.mision);   // debajo del plan: la ruta y sus asas se ven encima de las rocas
     if (v.arcos) vivas.filter(n => n.id === v.seleccionada).forEach(n => arcos(c, n, COLOR[n.bando]));
     plan(c, v, COLOR.jugador);
     chatarra(c, v.chatarra || []);

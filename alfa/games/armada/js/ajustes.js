@@ -93,6 +93,21 @@ const ARMADA = {
   // la chatarra (ADR 344): cada nave que cae deja en su sitio la de su casco (`valor`) y se la queda la nave del jugador que pase
   // a menos de `radio` unidades (`radios`: el de un casco que recoge de más lejos)
   chatarra: { valor: { corbeta: 10, fragata: 20, acorazado: 40 }, radio: 60, radios: { corbeta: 90 } },
+  // la campaña (docs/armada/PLAN.md, ADR 345): cada escenario con su nombre, las naves de cada bando, dónde salen (`salida`, como
+  // en `combate`), su objetivo (llevar una nave propia a menos de `radio` del punto y quedarse allí `turnos` turnos seguidos), los
+  // refuerzos del enemigo (entran al empezar su `turno`, en línea en su `sitio`) y los asteroides ({ x, y, r }: tapan la línea de tiro)
+  campana: {
+    pecio: {
+      nombre: 'Pecio en el cinturón',
+      propias: ['fragata', 'corbeta'],
+      enemigas: ['fragata'],
+      salida: { jugador: { x: 260, y: 700, orientacion: -30 }, enemigo: { x: 1180, y: 330, orientacion: 180 } },
+      objetivo: { x: 1300, y: 270, radio: 100, turnos: 3 },
+      refuerzos: [{ turno: 4, naves: ['corbeta', 'corbeta'], sitio: { x: 1500, y: 500, orientacion: 200 } }],
+      asteroides: [{ x: 640, y: 470, r: 60 }, { x: 760, y: 350, r: 42 }, { x: 560, y: 600, r: 38 }, { x: 880, y: 560, r: 55 },
+        { x: 980, y: 300, r: 40 }, { x: 820, y: 180, r: 34 }, { x: 1050, y: 660, r: 36 }],
+    },
+  },
   // los proyectiles: caducan al recorrer (alcance de su arma × `caduca`) unidades sin dar con nada
   proyectiles: { caduca: 1.2 },
   // velocidad máxima en unidades por segundo. La maniobra sale de la masa y de la propulsión: cada motor da su empuje entre la masa

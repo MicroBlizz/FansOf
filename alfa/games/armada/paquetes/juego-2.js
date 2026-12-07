@@ -351,7 +351,8 @@ AR.puntero = (() => {
 'use strict';
 AR.pintar = (() => {
   const COLOR = { jugador: '#5cd4f0', enemigo: '#f2b84b', energia: '#7ad7ff', cinetica: '#f4f1e8', explosiva: '#ff8a3c', fondo: '#0e1320', linea: '#1c2644', panel: '#18203a', tinta: '#e6eaf5', blindaje: '#9aa6c8',
-    pulso: '#bfe9ff', humo: '#8a93ad', emp: '#b36bff', haz: '#e8fbff', aviso: '#ff5a5a' };
+    pulso: '#bfe9ff', humo: '#8a93ad', emp: '#b36bff', haz: '#e8fbff', aviso: '#ff5a5a',
+    oro: '#ffcf4a', roca: '#4a4f63' };
   const RAD = Math.PI / 180;
   const VUELTA = Math.PI * 2;
   // dónde empieza el arco de cada sector, en grados respecto a la proa
@@ -823,6 +824,42 @@ AR.pintar = (() => {
     c.globalAlpha = 1;
   }
 
+  // la misión de un escenario: el aro dorado del pecio (con un trozo por cada turno que pide, lleno si ya lo lleva), el pecio en su centro
+  // y los asteroides, roca gris
+  function mision(c, m) {
+    const o = m.objetivo;
+    c.strokeStyle = COLOR.oro;
+    c.lineWidth = 3;
+    c.setLineDash([14, 10]);
+    circulo(c, o.x, o.y, o.radio);
+    c.stroke();
+    c.setLineDash([]);
+    for (let i = 0; i < o.turnos; i++) {
+      c.fillStyle = i < o.llevados ? COLOR.oro : COLOR.panel;
+      c.fillRect(o.x - o.turnos * 9 + i * 18, o.y + o.radio + 10, 14, 8);
+    }
+    c.save();
+    c.translate(o.x, o.y);
+    c.rotate(0.5);
+    c.fillStyle = COLOR.humo;
+    c.fillRect(-34, -10, 54, 20);
+    c.fillRect(26, -6, 12, 12);
+    c.strokeStyle = COLOR.oro;
+    c.lineWidth = 2;
+    c.strokeRect(-34, -10, 54, 20);
+    c.restore();
+    for (const a of m.asteroides) {
+      c.fillStyle = COLOR.roca;
+      c.strokeStyle = COLOR.humo;
+      c.lineWidth = 2;
+      circulo(c, a.x, a.y, a.r);
+      c.fill();
+      c.stroke();
+      c.fillStyle = COLOR.fondo;
+      circulo(c, a.x - a.r * 0.3, a.y - a.r * 0.2, a.r * 0.22);
+      c.fill();
+    }
+  }
   // la chatarra en el mapa: unos trozos grises alrededor de su sitio, más cuanto más vale
   function chatarra(c, piezas) {
     c.fillStyle = COLOR.blindaje;
@@ -842,13 +879,14 @@ AR.pintar = (() => {
       }
     }
   }
-  // pinta una vista entera: { mapa, naves, proyectiles, avisan, arcos, seleccionada, orden, prevision, suelta, maxPasos, otras, blanco, trazas, chatarra } (al planificar, los arcos son
+  // pinta una vista entera: { mapa, naves, proyectiles, avisan, arcos, seleccionada, orden, prevision, suelta, maxPasos, otras, blanco, trazas, chatarra, mision } (al planificar, los arcos son
   // solo los de la seleccionada). `modelos` = { puestas } (opcional, de AR.modelosMapa): entonces el fondo y los modelos van en sus propios
   // lienzos, debajo de este, así que aquí no se pinta el fondo, y las naves de `puestas` (id -> { anclajes }) no llevan casco plano
   function dibuja(c, v) {
     const vivas = v.naves.filter(n => n.viva);
     if (v.modelos) c.clearRect(0, 0, v.mapa.ancho, v.mapa.alto);
     else fondo(c, v.mapa);
+    if (v.mision) mision(c, v.mision);   // debajo del plan: la ruta y sus asas se ven encima de las rocas
     if (v.arcos) vivas.filter(n => n.id === v.seleccionada).forEach(n => arcos(c, n, COLOR[n.bando]));
     plan(c, v, COLOR.jugador);
     chatarra(c, v.chatarra || []);
@@ -867,7 +905,7 @@ AR.pintar = (() => {
 })();
 
 ;
-// Fans of Armada · adaptador · PANTALLA: lo que va encima del lienzo en HTML: la cabecera con el turno, la chatarra y la fase, el botón de confirmar,
+// Fans of Armada · adaptador · PANTALLA: lo que va encima del lienzo en HTML: la cabecera con el turno, la chatarra, el objetivo y la fase, el botón de confirmar,
 // el del modo de viaje de la orden, la lista de la escuadra (con la marca de orden de cada nave, para seleccionarla), la barra de la nave
 // seleccionada (frenar, borrar la orden, no disparar), la leyenda de los
 // tres tipos de daño, la elección de la escuadra al empezar y el cartel del final. No decide nada: avisa por las funciones
@@ -905,11 +943,12 @@ AR.pantalla = (() => {
     piezas.turno = el('span', 'ar-turno');
     piezas.fase = el('span', 'ar-fase');
     piezas.chatarra = el('span', 'ar-chatarra');
+    piezas.objetivo = el('span', 'ar-objetivo');
     piezas.confirmar = boton(T.confirmar, alConfirmar);
     piezas.viaje = boton(T.viaje.rapido, alViajar);
     piezas.viaje.classList.add('ar-secundario');
     piezas.progreso = el('i', 'ar-progreso');
-    cabeza.append(el('b', 'ar-titulo', T.titulo), piezas.turno, piezas.chatarra, piezas.fase, piezas.viaje, piezas.confirmar, piezas.progreso);
+    cabeza.append(el('b', 'ar-titulo', T.titulo), piezas.turno, piezas.chatarra, piezas.objetivo, piezas.fase, piezas.viaje, piezas.confirmar, piezas.progreso);
     piezas.escuadra = el('aside', 'ar-escuadra');
     piezas.barra = el('nav', 'ar-barra');
     piezas.frena = boton(T.barra.frena, alBarra.frena);
@@ -979,6 +1018,10 @@ AR.pantalla = (() => {
   function viaje(modo) {
     piezas.viaje.textContent = tr(T.viaje[modo || 'rapido']);
     piezas.viaje.disabled = !modo;
+  }
+  // el objetivo de la misión en la cabecera (los turnos que lleva junto al pecio de los que pide), o nada en la escaramuza (null)
+  function objetivo(o) {
+    piezas.objetivo.textContent = o ? tr(T.objetivo, { n: o.llevados, t: o.turnos }) : '';
   }
   // la chatarra recogida en el marcador de la cabecera
   function chatarra(n) {
@@ -1066,8 +1109,18 @@ AR.pantalla = (() => {
     cambia(() => {});
     piezas.panel.hidden = false;
   }
-  function fin(ganador, alRepetir) {
-    cartel(T.final[ganador].titulo, T.final[ganador].texto, [{ texto: T.repetir, pulsa: alRepetir }]);
+  // el cartel del final: el de la escaramuza o, con `escenario` (su id en T.campana), el suyo; datos = { c: chatarra recogida }
+  function fin(ganador, alRepetir, escenario = null, datos = {}) {
+    const f = escenario ? T.campana[escenario][ganador] ?? T.final[ganador] : T.final[ganador];
+    cartel(f.titulo, f.texto, [{ texto: escenario ? T.volver : T.repetir, pulsa: alRepetir }], datos);
+  }
+  // la pantalla de inicio: ESCARAMUZA o CAMPAÑA
+  function inicio(alEscaramuza, alCampana) {
+    cartel(T.titulo, T.inicio.texto, [{ texto: T.inicio.escaramuza, pulsa: alEscaramuza }, { texto: T.inicio.campana, pulsa: alCampana }]);
+  }
+  // el cartel de un escenario de campaña antes de empezar (su id en T.campana; datos = los huecos de su texto)
+  function escenario(id, datos, alEmpezar) {
+    cartel(T.campana[id].titulo, T.campana[id].texto, [{ texto: T.elige.empezar, pulsa: alEmpezar }], datos);
   }
   // el prototipo cerrado fuera del modo desarrollo: solo el aviso
   function cerrado() {
@@ -1075,7 +1128,7 @@ AR.pantalla = (() => {
     viaje(null);
     cartel(T.titulo, T.soloDesarrollo, []);
   }
-  return { monta, estado, viaje, escuadra, barra, progreso, chatarra, elige, fin, cerrado };
+  return { monta, estado, viaje, escuadra, barra, progreso, chatarra, objetivo, elige, inicio, escenario, fin, cerrado };
 })();
 
 ;
@@ -1197,6 +1250,7 @@ NUCLEO.alCargar(() => {
   const REPRODUCCION = 4000;   // lo que dura en pantalla la ejecución de un turno, en milisegundos
   const ARRASTRE = 25;         // a partir de cuántas unidades de mapa un arrastre elige el ángulo
   let fase = 'elige';
+  let escenario = null;   // el id del escenario de campaña que se juega (en ARMADA.campana), o null en la escaramuza
   // los cascos en 3D con su modelo (AR.modelosMapa), salvo con ?vista=plano o sin WebGL. Se crea al pintar la primera vez (fuera del modo
   // desarrollo no se pinta nada) y, al llegar un modelo, se repinta el plan si se está planificando (la ejecución ya pinta a cada cuadro)
   const PLANO = new URLSearchParams(location.search).get('vista') === 'plano';
@@ -1225,9 +1279,11 @@ NUCLEO.alCargar(() => {
     const v = casos.vista().valor;
     const frase = frasePlan(v);
     dibuja({ mapa: ARMADA.mapa, naves: v.naves, arcos: true, seleccionada: v.seleccionada, orden: v.orden, prevision: v.prevision,
-      otras: v.otras, blanco: v.blanco, suelta: v.suelta, maxPasos: ARMADA.ruta.pasos, proyectiles: v.proyectiles, avisan: v.avisan, chatarra: v.chatarra.piezas });
+      otras: v.otras, blanco: v.blanco, suelta: v.suelta, maxPasos: ARMADA.ruta.pasos, proyectiles: v.proyectiles, avisan: v.avisan, chatarra: v.chatarra.piezas,
+      mision: v.mision });
     AR.pantalla.estado(v.turno, frase.fase, frase.datos, true);
     AR.pantalla.chatarra(v.chatarra.recogida);
+    AR.pantalla.objetivo(v.mision && v.mision.objetivo);
     AR.pantalla.viaje(v.orden ? v.orden.modo : null);
     const nave = v.escuadra.find(n => n.id === v.seleccionada);
     AR.pantalla.barra({ orden: !!v.orden, suelta: v.suelta, fuego: nave.fuego, refuerzo: nave.refuerzo, capitan: nave.capitan, formacion: nave.formacion });
@@ -1287,17 +1343,21 @@ NUCLEO.alCargar(() => {
       return;
     }
     fase = 'fin';
-    AR.pantalla.estado(casos.vista().valor.turno - 1, fase);
-    AR.pantalla.fin(ganador, empieza);
+    const v = casos.vista().valor;
+    AR.pantalla.estado(v.turno - 1, fase);
+    AR.pantalla.objetivo(v.mision && v.mision.objetivo);
+    AR.pantalla.fin(ganador, escenario ? inicio : empieza, escenario, { c: v.chatarra.recogida });
   }
+  let misionEnCurso = null;   // la misión que se pinta mientras se anima el turno
   function pintaEjecucion(vista) {
-    dibuja(vista);
+    dibuja({ ...vista, mision: misionEnCurso });
     AR.pantalla.chatarra(vista.recogida);
     AR.pantalla.progreso(vista.avance);
   }
   function confirma() {
     if (fase !== 'plan') return;
     const conOrden = casos.vista().valor.escuadra.some(n => n.viva && n.marca !== 'sin');
+    misionEnCurso = casos.vista().valor.mision;
     const r = casos.confirma();
     if (!r.ok) return;
     fase = 'anima';
@@ -1341,8 +1401,34 @@ NUCLEO.alCargar(() => {
     agarre = null;
   }
 
+  // la pantalla de inicio: escaramuza o campaña
+  function inicio() {
+    fase = 'elige';
+    escenario = null;
+    AR.pantalla.estado(1, fase);
+    AR.pantalla.escuadra(null);
+    AR.pantalla.chatarra(0);
+    AR.pantalla.objetivo(null);
+    AR.pantalla.inicio(empieza, campana);
+  }
+  // el primer escenario de la campaña: su cartel y, al pulsar EMPEZAR, su combate
+  function campana() {
+    const id = 'pecio';
+    const e = ARMADA.campana[id];
+    AR.pantalla.escenario(id, { t: e.objetivo.turnos, r: e.refuerzos[0]?.turno }, () => {
+      if (!casos.empieza(e.propias, e.enemigas, e).ok) {
+        inicio();
+        return;
+      }
+      escenario = id;
+      fase = 'plan';
+      pintaPlan();
+    });
+  }
+  // la escaramuza: elegir las dos escuadras
   function empieza() {
     fase = 'elige';
+    escenario = null;
     AR.pantalla.estado(1, fase);
     AR.pantalla.escuadra(null);
     AR.pantalla.elige(ARMADA.cascos, ARMADA.capitanes, ARMADA.modulos, ARMADA.turno.duracion, ARMADA.combate.maxNaves, (propias, enemigas) => {
@@ -1366,6 +1452,6 @@ NUCLEO.alCargar(() => {
   lienzo.addEventListener('pointerup', suelta);
   lienzo.addEventListener('pointercancel', suelta);
   document.addEventListener('keydown', tecla);
-  empieza();
+  inicio();
   quitaCarga();
 });

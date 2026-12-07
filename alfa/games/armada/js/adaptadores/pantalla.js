@@ -1,4 +1,4 @@
-// Fans of Armada · adaptador · PANTALLA: lo que va encima del lienzo en HTML: la cabecera con el turno, la chatarra y la fase, el botón de confirmar,
+// Fans of Armada · adaptador · PANTALLA: lo que va encima del lienzo en HTML: la cabecera con el turno, la chatarra, el objetivo y la fase, el botón de confirmar,
 // el del modo de viaje de la orden, la lista de la escuadra (con la marca de orden de cada nave, para seleccionarla), la barra de la nave
 // seleccionada (frenar, borrar la orden, no disparar), la leyenda de los
 // tres tipos de daño, la elección de la escuadra al empezar y el cartel del final. No decide nada: avisa por las funciones
@@ -36,11 +36,12 @@ AR.pantalla = (() => {
     piezas.turno = el('span', 'ar-turno');
     piezas.fase = el('span', 'ar-fase');
     piezas.chatarra = el('span', 'ar-chatarra');
+    piezas.objetivo = el('span', 'ar-objetivo');
     piezas.confirmar = boton(T.confirmar, alConfirmar);
     piezas.viaje = boton(T.viaje.rapido, alViajar);
     piezas.viaje.classList.add('ar-secundario');
     piezas.progreso = el('i', 'ar-progreso');
-    cabeza.append(el('b', 'ar-titulo', T.titulo), piezas.turno, piezas.chatarra, piezas.fase, piezas.viaje, piezas.confirmar, piezas.progreso);
+    cabeza.append(el('b', 'ar-titulo', T.titulo), piezas.turno, piezas.chatarra, piezas.objetivo, piezas.fase, piezas.viaje, piezas.confirmar, piezas.progreso);
     piezas.escuadra = el('aside', 'ar-escuadra');
     piezas.barra = el('nav', 'ar-barra');
     piezas.frena = boton(T.barra.frena, alBarra.frena);
@@ -110,6 +111,10 @@ AR.pantalla = (() => {
   function viaje(modo) {
     piezas.viaje.textContent = tr(T.viaje[modo || 'rapido']);
     piezas.viaje.disabled = !modo;
+  }
+  // el objetivo de la misión en la cabecera (los turnos que lleva junto al pecio de los que pide), o nada en la escaramuza (null)
+  function objetivo(o) {
+    piezas.objetivo.textContent = o ? tr(T.objetivo, { n: o.llevados, t: o.turnos }) : '';
   }
   // la chatarra recogida en el marcador de la cabecera
   function chatarra(n) {
@@ -197,8 +202,18 @@ AR.pantalla = (() => {
     cambia(() => {});
     piezas.panel.hidden = false;
   }
-  function fin(ganador, alRepetir) {
-    cartel(T.final[ganador].titulo, T.final[ganador].texto, [{ texto: T.repetir, pulsa: alRepetir }]);
+  // el cartel del final: el de la escaramuza o, con `escenario` (su id en T.campana), el suyo; datos = { c: chatarra recogida }
+  function fin(ganador, alRepetir, escenario = null, datos = {}) {
+    const f = escenario ? T.campana[escenario][ganador] ?? T.final[ganador] : T.final[ganador];
+    cartel(f.titulo, f.texto, [{ texto: escenario ? T.volver : T.repetir, pulsa: alRepetir }], datos);
+  }
+  // la pantalla de inicio: ESCARAMUZA o CAMPAÑA
+  function inicio(alEscaramuza, alCampana) {
+    cartel(T.titulo, T.inicio.texto, [{ texto: T.inicio.escaramuza, pulsa: alEscaramuza }, { texto: T.inicio.campana, pulsa: alCampana }]);
+  }
+  // el cartel de un escenario de campaña antes de empezar (su id en T.campana; datos = los huecos de su texto)
+  function escenario(id, datos, alEmpezar) {
+    cartel(T.campana[id].titulo, T.campana[id].texto, [{ texto: T.elige.empezar, pulsa: alEmpezar }], datos);
   }
   // el prototipo cerrado fuera del modo desarrollo: solo el aviso
   function cerrado() {
@@ -206,5 +221,5 @@ AR.pantalla = (() => {
     viaje(null);
     cartel(T.titulo, T.soloDesarrollo, []);
   }
-  return { monta, estado, viaje, escuadra, barra, progreso, chatarra, elige, fin, cerrado };
+  return { monta, estado, viaje, escuadra, barra, progreso, chatarra, objetivo, elige, inicio, escenario, fin, cerrado };
 })();

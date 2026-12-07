@@ -1,8 +1,8 @@
 {
- "build": 1803,
- "hash": "1a55280",
- "fecha": "2026-12-07T09:26:50Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-8md5hc",
+ "build": 1804,
+ "hash": "8d13e94",
+ "fecha": "2026-12-07T09:39:28Z",
+ "mensaje": "Armada: primer escenario de campaña, «Pecio en el cinturón» (tarea 681, ADR 345)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

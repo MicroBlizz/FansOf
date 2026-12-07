@@ -1,6 +1,9 @@
 // Fans Of · Inglés de las notas de novedades de armada (las carga la portada al abrir su ficha o Todas las novedades, ADR 261).
 'use strict';
 IDIOMA.add({
+  // 0.0.12
+  "<b>CAMPAÑA</b>: al entrar eliges escaramuza o campaña. El primer escenario es «Pecio en el cinturón»: lleva una nave junto al pecio y aguanta allí 3 turnos mientras llegan refuerzos enemigos. Los asteroides del cinturón tapan los disparos de los dos bandos.": "<b>CAMPAIGN</b>: when you start you choose skirmish or campaign. The first scenario is «Wreck in the belt»: bring a ship next to the wreck and hold there for 3 turns while enemy reinforcements arrive. The belt's asteroids block both sides' shots.",
+  "Phony se ha escondido detrás de un asteroide para no recibir disparos. Ha funcionado; tampoco ha recuperado el pecio.": "Phony hid behind an asteroid so he wouldn't get shot. It worked; he didn't recover the wreck either.",
   // 0.0.11
   "<b>CHATARRA</b>: cada nave que cae deja chatarra en su sitio (más cuanto más grande era) y tus naves la recogen al pasar cerca; la corbeta, desde más lejos. Lo que llevas sale arriba, junto al turno. Pronto se gastará en el astillero.": "<b>SCRAP</b>: every ship that falls leaves scrap where it was (more the bigger it was) and your ships pick it up when they pass close by; the corvette from further away. What you carry shows at the top, next to the turn. Soon you will spend it at the shipyard.",
   "Phony ha recogido la chatarra de su propia fragata y dice que así no cuenta como derrota.": "Phony picked up the scrap of his own frigate and says that way it doesn't count as a defeat.",

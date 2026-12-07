@@ -54,5 +54,17 @@ AR.TEXTOS = {
     empate: { titulo: 'EMPATE', texto: 'Las dos escuadras han caído a la vez.' },
   },
   repetir: 'OTRA PARTIDA',
+  // la pantalla de inicio y la campaña (un escenario por id de ARMADA.campana: su cartel de inicio y sus finales)
+  inicio: { texto: 'Elige cómo quieres jugar: una escaramuza con las naves que quieras o el primer escenario de la campaña.', escaramuza: 'ESCARAMUZA', campana: 'CAMPAÑA' },
+  campana: {
+    pecio: {
+      titulo: 'PECIO EN EL CINTURÓN',
+      texto: 'Un carguero se quedó a la deriva en el cinturón de asteroides. Lleva una de tus naves junto al pecio (el aro dorado) y aguanta allí {t} turnos seguidos. Los asteroides tapan los disparos de los dos bandos. En el turno {r} llegan refuerzos enemigos.',
+      jugador: { titulo: 'PECIO RECUPERADO', texto: 'Has recuperado el pecio. Chatarra recogida: {c}.' },
+      enemigo: { titulo: 'DERROTA', texto: 'Han destruido tu escuadra antes de recuperar el pecio.' },
+    },
+  },
+  objetivo: 'Pecio: {n}/{t}',
+  volver: 'VOLVER AL INICIO',
   soloDesarrollo: 'Prototipo en desarrollo: todavía no está abierto.',
 };

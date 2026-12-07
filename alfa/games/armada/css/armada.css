@@ -14,9 +14,12 @@ body { display: grid; place-items: center; min-height: 100vh; }
 .ar-cabeza { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 2%; padding: 1% 2%;
   background: rgba(14, 19, 32, 0.8); border-bottom: 3px solid var(--outline); }
 .ar-titulo { font-family: var(--font-display); font-size: clamp(14px, 2.2vw, 28px); letter-spacing: 1px; color: var(--gold); }
-.ar-turno { font-weight: 800; font-size: clamp(12px, 1.6vw, 20px); }
-.ar-chatarra { font-weight: 700; font-size: clamp(11px, 1.4vw, 18px); color: #9aa6c8; }
-.ar-fase { flex: 1; font-size: clamp(11px, 1.4vw, 18px); color: var(--ink-dim); }
+.ar-turno { font-weight: 800; font-size: clamp(12px, 1.6vw, 20px); white-space: nowrap; }
+.ar-chatarra { font-weight: 700; font-size: clamp(11px, 1.4vw, 18px); color: #9aa6c8; white-space: nowrap; }
+.ar-objetivo { font-weight: 700; font-size: clamp(11px, 1.4vw, 18px); color: var(--gold); white-space: nowrap; }
+.ar-objetivo:empty { display: none; }
+.ar-fase { flex: 1; min-width: 8em; font-size: clamp(11px, 1.4vw, 18px); color: var(--ink-dim);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .ar-boton { min-height: 44px; padding: 0 18px; border: 3px solid var(--outline); border-radius: 12px; background: var(--gold); color: var(--outline);
   font: 800 clamp(12px, 1.4vw, 18px) var(--font-ui); cursor: pointer; }
 .ar-boton:disabled { opacity: 0.4; cursor: default; }

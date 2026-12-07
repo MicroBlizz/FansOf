@@ -9,6 +9,7 @@ NUCLEO.alCargar(() => {
   const REPRODUCCION = 4000;   // lo que dura en pantalla la ejecución de un turno, en milisegundos
   const ARRASTRE = 25;         // a partir de cuántas unidades de mapa un arrastre elige el ángulo
   let fase = 'elige';
+  let escenario = null;   // el id del escenario de campaña que se juega (en ARMADA.campana), o null en la escaramuza
   // los cascos en 3D con su modelo (AR.modelosMapa), salvo con ?vista=plano o sin WebGL. Se crea al pintar la primera vez (fuera del modo
   // desarrollo no se pinta nada) y, al llegar un modelo, se repinta el plan si se está planificando (la ejecución ya pinta a cada cuadro)
   const PLANO = new URLSearchParams(location.search).get('vista') === 'plano';
@@ -37,9 +38,11 @@ NUCLEO.alCargar(() => {
     const v = casos.vista().valor;
     const frase = frasePlan(v);
     dibuja({ mapa: ARMADA.mapa, naves: v.naves, arcos: true, seleccionada: v.seleccionada, orden: v.orden, prevision: v.prevision,
-      otras: v.otras, blanco: v.blanco, suelta: v.suelta, maxPasos: ARMADA.ruta.pasos, proyectiles: v.proyectiles, avisan: v.avisan, chatarra: v.chatarra.piezas });
+      otras: v.otras, blanco: v.blanco, suelta: v.suelta, maxPasos: ARMADA.ruta.pasos, proyectiles: v.proyectiles, avisan: v.avisan, chatarra: v.chatarra.piezas,
+      mision: v.mision });
     AR.pantalla.estado(v.turno, frase.fase, frase.datos, true);
     AR.pantalla.chatarra(v.chatarra.recogida);
+    AR.pantalla.objetivo(v.mision && v.mision.objetivo);
     AR.pantalla.viaje(v.orden ? v.orden.modo : null);
     const nave = v.escuadra.find(n => n.id === v.seleccionada);
     AR.pantalla.barra({ orden: !!v.orden, suelta: v.suelta, fuego: nave.fuego, refuerzo: nave.refuerzo, capitan: nave.capitan, formacion: nave.formacion });
@@ -99,17 +102,21 @@ NUCLEO.alCargar(() => {
       return;
     }
     fase = 'fin';
-    AR.pantalla.estado(casos.vista().valor.turno - 1, fase);
-    AR.pantalla.fin(ganador, empieza);
+    const v = casos.vista().valor;
+    AR.pantalla.estado(v.turno - 1, fase);
+    AR.pantalla.objetivo(v.mision && v.mision.objetivo);
+    AR.pantalla.fin(ganador, escenario ? inicio : empieza, escenario, { c: v.chatarra.recogida });
   }
+  let misionEnCurso = null;   // la misión que se pinta mientras se anima el turno
   function pintaEjecucion(vista) {
-    dibuja(vista);
+    dibuja({ ...vista, mision: misionEnCurso });
     AR.pantalla.chatarra(vista.recogida);
     AR.pantalla.progreso(vista.avance);
   }
   function confirma() {
     if (fase !== 'plan') return;
     const conOrden = casos.vista().valor.escuadra.some(n => n.viva && n.marca !== 'sin');
+    misionEnCurso = casos.vista().valor.mision;
     const r = casos.confirma();
     if (!r.ok) return;
     fase = 'anima';
@@ -153,8 +160,34 @@ NUCLEO.alCargar(() => {
     agarre = null;
   }
 
+  // la pantalla de inicio: escaramuza o campaña
+  function inicio() {
+    fase = 'elige';
+    escenario = null;
+    AR.pantalla.estado(1, fase);
+    AR.pantalla.escuadra(null);
+    AR.pantalla.chatarra(0);
+    AR.pantalla.objetivo(null);
+    AR.pantalla.inicio(empieza, campana);
+  }
+  // el primer escenario de la campaña: su cartel y, al pulsar EMPEZAR, su combate
+  function campana() {
+    const id = 'pecio';
+    const e = ARMADA.campana[id];
+    AR.pantalla.escenario(id, { t: e.objetivo.turnos, r: e.refuerzos[0]?.turno }, () => {
+      if (!casos.empieza(e.propias, e.enemigas, e).ok) {
+        inicio();
+        return;
+      }
+      escenario = id;
+      fase = 'plan';
+      pintaPlan();
+    });
+  }
+  // la escaramuza: elegir las dos escuadras
   function empieza() {
     fase = 'elige';
+    escenario = null;
     AR.pantalla.estado(1, fase);
     AR.pantalla.escuadra(null);
     AR.pantalla.elige(ARMADA.cascos, ARMADA.capitanes, ARMADA.modulos, ARMADA.turno.duracion, ARMADA.combate.maxNaves, (propias, enemigas) => {
@@ -178,6 +211,6 @@ NUCLEO.alCargar(() => {
   lienzo.addEventListener('pointerup', suelta);
   lienzo.addEventListener('pointercancel', suelta);
   document.addEventListener('keydown', tecla);
-  empieza();
+  inicio();
   quitaCarga();
 });

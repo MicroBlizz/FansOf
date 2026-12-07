@@ -9,11 +9,12 @@ AR.turno = {
   prioritario(nave, naves) {
     return naves.find(n => n.viva && n.bando !== nave.bando && n.id === nave.blanco) || null;
   },
-  // el blanco de una nave: su blanco prioritario si sigue vivo y es enemigo; si no, el enemigo vivo más cercano
-  blanco(nave, naves) {
+  // el blanco de una nave: su blanco prioritario si sigue vivo y es enemigo; si no, el enemigo vivo más cercano que no tapen los
+  // asteroides ({ x, y, r })
+  blanco(nave, naves, asteroides = []) {
     const prioritario = AR.turno.prioritario(nave, naves);
     if (prioritario) return prioritario;
-    const enemigos = naves.filter(n => n.viva && n.bando !== nave.bando);
+    const enemigos = naves.filter(n => n.viva && n.bando !== nave.bando && !AR.geo.tapa(nave, n, asteroides));
     enemigos.sort((a, b) => AR.geo.dist(nave, a) - AR.geo.dist(nave, b));
     return enemigos[0] || null;
   },
@@ -26,19 +27,20 @@ AR.turno = {
     return { t, id: `${nave.id}:${torre}:${numero}`, de: nave.id, bando: nave.bando, a: blanco.id, torre, arma, desde: { x: nave.x, y: nave.y }, mira: blanco.cinematica() };
   },
   // los disparos que empiezan en este instante (sus torres empiezan a recargar), sin aplicar todavía. El haz que se enciende no hace daño
-  // hasta el paso siguiente: no sale en la lista
-  disparosDe(nave, naves, t) {
-    const blanco = AR.turno.blanco(nave, naves);
-    if (!blanco) return [];
+  // hasta el paso siguiente: no sale en la lista. Con un asteroide en medio no dispara
+  disparosDe(nave, naves, t, asteroides = []) {
+    const blanco = AR.turno.blanco(nave, naves, asteroides);
+    if (!blanco || AR.geo.tapa(nave, blanco, asteroides)) return [];
     return nave.torresATiro(blanco).map(i => {
       const arma = nave.dispara(i).valor;
       return AR.turno.tiro(nave, blanco, i, arma, nave.salidos(i), t);
     }).filter(d => !d.arma.sostenido);
   },
   // lo que suelta una nave de sus disparos en curso en este paso: los pulsos de una ráfaga (disparos) y lo que quema un haz encendido
-  // (disparo con `haz`: los segundos quemados)
-  enCursoDe(nave, naves, t, dt) {
-    const blanco = nave.fuego ? AR.turno.blanco(nave, naves) : null;
+  // (disparo con `haz`: los segundos quemados). Un asteroide en medio corta el haz y la ráfaga
+  enCursoDe(nave, naves, t, dt, asteroides = []) {
+    const visto = nave.fuego ? AR.turno.blanco(nave, naves, asteroides) : null;
+    const blanco = visto && !AR.geo.tapa(nave, visto, asteroides) ? visto : null;
     return nave.sostiene(blanco, dt).flatMap(e => {
       const base = n => AR.turno.tiro(nave, blanco, e.torre, e.arma, n, t);
       return e.haz > 0 ? [{ ...base(0), haz: e.haz }] : e.pulsos.map(base);
@@ -84,19 +86,29 @@ AR.turno = {
     cerca.sort((a, b) => AR.geo.dist(nave, a.ahora) - AR.geo.dist(nave, b.ahora) || AR.turno.cmp(a.antes.id, b.antes.id));
     return cerca[0];
   },
-  // los proyectiles que quedan tras la defensa puntual: los que entran en un escudo se vuelven golpes; los que han recorrido demasiado se
-  // pierden; el resto sigue en el aire
+  // los proyectiles que quedan tras la defensa puntual: los que dan en un asteroide o han recorrido demasiado se pierden; los que entran en
+  // un escudo se vuelven golpes; el resto sigue en el aire
   llegan(vivas, volando, reglas, t) {
     const golpes = [];
     const sucesos = [];
     const vuelo = [];
     for (const { antes, ahora } of volando) {
       const choque = AR.proyectiles.golpea(antes, ahora, vivas, reglas.escudo.radio);
-      if (choque) golpes.push({ suceso: 'impacto', t, id: ahora.id, de: ahora.de, a: choque.nave.id, torre: ahora.torre, tipo: ahora.tipo, dano: ahora.dano, desde: choque.punto, atraviesa: undefined, emp: ahora.emp });
+      const roca = AR.turno.enRoca(antes, ahora, choque, reglas.asteroides || []);
+      if (roca) sucesos.push({ suceso: 'perdido', t, de: ahora.de, a: ahora.a, torre: ahora.torre, tipo: ahora.tipo, proyectil: ahora.id, punto: roca });
+      else if (choque) golpes.push({ suceso: 'impacto', t, id: ahora.id, de: ahora.de, a: choque.nave.id, torre: ahora.torre, tipo: ahora.tipo, dano: ahora.dano, desde: choque.punto, atraviesa: undefined, emp: ahora.emp });
       else if (AR.proyectiles.caducado(ahora, reglas.proyectiles.caduca)) sucesos.push({ suceso: 'perdido', t, de: ahora.de, a: ahora.a, torre: ahora.torre, tipo: ahora.tipo, proyectil: ahora.id, punto: { x: ahora.x, y: ahora.y } });
       else vuelo.push(ahora);
     }
     return { golpes, sucesos, vuelo };
+  },
+  // dónde da en un asteroide un proyectil que va de `antes` a `ahora`, si da en uno antes que en el escudo de `choque` (o null)
+  enRoca(antes, ahora, choque, asteroides) {
+    const s = AR.geo.roca(antes, ahora, asteroides);
+    if (s === null) return null;
+    const largo = AR.geo.dist(antes, ahora);
+    if (choque && largo > 0 && AR.geo.dist(antes, choque.punto) / largo <= s) return null;
+    return { x: antes.x + (ahora.x - antes.x) * s, y: antes.y + (ahora.y - antes.y) * s };
   },
   // mueve los proyectiles un paso (los guiados siguen a su blanco si vive) y resuelve qué pasa con cada uno. Devuelve los sucesos de
   // derribos y pérdidas, los golpes que llegan y los proyectiles que siguen en el aire
@@ -150,8 +162,9 @@ AR.turno = {
     }
     const choques = AR.choques.resuelve(vivas, reglas.choques, t);
     const aire = AR.turno.vuela(naves, vuelo, reglas, t);
-    const enCurso = naves.filter(n => n.viva).flatMap(n => AR.turno.enCursoDe(n, naves, t, turno.paso));
-    const nuevos = naves.filter(n => n.viva && n.fuego).flatMap(n => AR.turno.disparosDe(n, naves, t));   // una nave que cae en un choque ya no dispara, ni la que tiene el fuego apagado
+    const rocas = reglas.asteroides || [];
+    const enCurso = naves.filter(n => n.viva).flatMap(n => AR.turno.enCursoDe(n, naves, t, turno.paso, rocas));
+    const nuevos = naves.filter(n => n.viva && n.fuego).flatMap(n => AR.turno.disparosDe(n, naves, t, rocas));   // una nave que cae en un choque ya no dispara, ni la que tiene el fuego apagado
     const salen = AR.turno.salen([...enCurso, ...nuevos]);
     return { sucesos: [...choques, ...aire.sucesos, ...AR.turno.aplica(naves, [...aire.golpes, ...salen.golpes])], vuelo: [...aire.vuelo, ...salen.nuevos] };
   },

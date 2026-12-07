@@ -38,6 +38,18 @@ AR.geo = {
     const lado = AR.geo.norm(Math.round(relativo / 90) * 90);
     return Math.abs(AR.geo.dif(relativo, lado)) < tolerancia ? lado : AR.geo.norm(relativo);
   },
+  // si el segmento de a a b pasa por alguno de los círculos ({ x, y, r }; los asteroides): corta la línea de tiro. Un círculo que tiene
+  // dentro a uno de los dos extremos no tapa (una nave metida en un asteroide ve y se la ve)
+  tapa(a, b, circulos) {
+    return AR.geo.roca(a, b, circulos) !== null;
+  },
+  // la primera fracción (de 0 a 1) del segmento de a a b en que entra en uno de los círculos que no tienen dentro a ninguno de los dos
+  // extremos, o null si no entra en ninguno
+  roca(a, b, circulos) {
+    const fuera = circulos.filter(c => AR.geo.dist(a, c) > c.r && AR.geo.dist(b, c) > c.r);
+    const s = fuera.map(c => AR.geo.entrada(a, b, c, c.r)).filter(x => x !== null);
+    return s.length ? Math.min(...s) : null;
+  },
   // en qué fracción (de 0 a 1) del tramo de `a` a `b` entra en el círculo de centro `c` y radio `r`: 0 si ya está dentro al empezar,
   // null si el tramo no llega a tocarlo
   entrada(a, b, c, r) {

@@ -1,8 +1,8 @@
 {
- "build": 1816,
- "hash": "6879218",
- "fecha": "2026-12-07T14:59:58Z",
- "mensaje": "Pop región 3: la prueba del 13x13 en frío cuenta llamadas en vez de mirar el reloj (tarea 614)",
+ "build": 1817,
+ "hash": "ed8a4e1",
+ "fecha": "2026-12-07T15:14:17Z",
+ "mensaje": "Trae main y pasa el ADR de las clases de pantalla al 355 (tarea 693)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

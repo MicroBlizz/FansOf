@@ -3,7 +3,7 @@
    lo cerrado, aclarado con candado (como en css/primeros.css). Nada de gris ni lila. */
 /* a pantalla completa (Pepins, 25-11-2026): la ventana ocupa todo; los mundos se deslizan en el centro y la dificultad, JUGAR y VOLVER
    se quedan abajo, al alcance del pulgar */
-.pp-modal:has(.pp-mem-pantalla) { padding: 0; }
+.pp-modal.pp-m-memoria { padding: 0; }
 .pp-tarjeta.pp-mem-pantalla { --pp-rell-a: 22px; --pp-rell-l: 18px; max-width: none; height: 100%; max-height: none; overflow: hidden; border-radius: 0; padding: 22px 18px 20px; }
 .pp-mem-pantalla .pp-cab { border-radius: 0; }   /* a pantalla completa: la franja sin esquinas ni marco (tarea 386) */
 .pp-mem-pantalla .pp-cab::before { display: none; }

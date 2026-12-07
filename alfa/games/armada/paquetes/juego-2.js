@@ -345,7 +345,7 @@ AR.puntero = (() => {
 
 ;
 // Fans of Armada · adaptador · PINTAR: dibuja el mapa en el lienzo con formas planas (el juguete valida reglas, no gráficos): el fondo,
-// las naves con sus torres, el escudo por sectores, las barras de blindaje y casco, los arcos de tiro, la orden con sus pasos, su ruta y los
+// las naves con sus torres, el escudo por sectores, las barras de blindaje y casco con sus módulos, los arcos de tiro, la orden con sus pasos, su ruta y los
 // fantasmas de cada turno, los proyectiles en el aire con su trayectoria y los fines de disparo.
 // Recibe una vista ya montada (las fotos de las naves) y no sabe nada de la partida.
 'use strict';
@@ -477,6 +477,26 @@ AR.pintar = (() => {
     barra(c, x, y, ancho, d.max.blindaje ? d.blindaje / d.max.blindaje : 0, COLOR.blindaje);
     barra(c, x, y + 9, ancho, d.casco / d.max.casco, color);
     antimisiles(c, n, x + ancho + 8, y);
+    huecos(c, n, x, y + 18);
+  }
+  // los módulos bajo las barras, un cuadro por hueco: lleno si funciona, morado si un EMP lo ha apagado y tachado si está roto
+  function huecos(c, n, x, y) {
+    c.lineWidth = 1.5;
+    (n.averias || []).forEach((h, i) => {
+      const hx = x + i * 12;
+      c.strokeStyle = h.roto ? COLOR.aviso : COLOR.blindaje;
+      c.fillStyle = h.aturdido > 0 ? COLOR.emp : COLOR.blindaje;
+      if (!h.roto) c.fillRect(hx, y, 8 * Math.max(0.25, h.vida / h.max), 8);
+      c.strokeRect(hx, y, 8, 8);
+      if (h.roto) {
+        c.beginPath();
+        c.moveTo(hx, y);
+        c.lineTo(hx + 8, y + 8);
+        c.moveTo(hx + 8, y);
+        c.lineTo(hx, y + 8);
+        c.stroke();
+      }
+    });
   }
   // las cargas de la defensa puntual: un punto por carga, lleno si está lista
   function antimisiles(c, n, x, y) {

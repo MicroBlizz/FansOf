@@ -43,6 +43,16 @@ AR.Antimisiles = class Antimisiles {
     while (this.#cargas > 0) this.derriba();
   }
 
+  // cambia el número de cargas (un módulo de antimisiles que se apaga o vuelve): las listas no pasan del máximo nuevo y, si falta alguna
+  // y no estaba recargando, empieza a recargar ahora. Resultado: el máximo, o 'antimisiles-invalidos'
+  ajusta(max) {
+    if (!Number.isInteger(max) || max < 0) return AR.error('antimisiles-invalidos', { cargas: max });
+    if (this.#cargas >= this.#max && max > this.#cargas) this.#espera = this.#recarga;
+    this.#max = max;
+    this.#cargas = Math.min(this.#cargas, max);
+    return AR.ok(max);
+  }
+
   // pasan dt segundos: si falta alguna carga, se acerca la siguiente; al llegar vuelve una y empieza la otra (con un dt largo pueden
   // volver varias)
   recarga(dt) {

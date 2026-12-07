@@ -74,8 +74,8 @@ const ARMADA = {
     escudos: { nombre: 'Escudos de emergencia', espera: 3, llena: true },
     andanada: { nombre: 'Andanada', espera: 4, recarga: 1.5, escudo: 0 },
   },
-  // los módulos que se montan en los huecos de un casco (`huecos`; los que trae de serie, en `modulos`). Cada uno mejora una cifra y empeora
-  // otra (ADR 342): `blindaje`, `escudo`, `casco`, `velocidad` y `propulsion` (los cuatro motores) multiplican la del casco; `cargas` suma
+  // los módulos que se montan en los huecos de un casco (`huecos`; los que trae de serie, en `modulos`; hacia qué sector mira cada hueco, en
+  // `sectores`, para el daño por módulo). Cada uno mejora una cifra y empeora otra (ADR 342): `blindaje`, `escudo`, `casco`, `velocidad` y `propulsion` (los cuatro motores) multiplican la del casco; `cargas` suma
   // cargas a su defensa puntual; `cadencia` multiplica lo deprisa que recargan sus torres; `recargaEscudo` multiplica lo que recarga su
   // escudo por segundo y `esperaEscudo` suma segundos antes de que empiece a recargar; `esquiva` suma la parte del daño de los proyectiles
   // que esquiva (se junta con la del capitán). Repetir un módulo suma su efecto. Cifras medidas con armada_planes.mjs (escenarios 8 y 9)
@@ -86,6 +86,10 @@ const ARMADA = {
     propulsores: { nombre: 'Propulsores', corto: 'Propulsores', propulsion: 1.2, esquiva: 0.08, casco: 0.9 },
     cargador: { nombre: 'Cargador', corto: 'Cargador', cadencia: 1.1, recargaEscudo: 0.6, casco: 0.95 },
   },
+  // el daño por módulo (ADR del daño por módulo): cuando un impacto quita casco, `parte` de lo quitado cae sobre un módulo (el del hueco que
+  // mira hacia ese sector o, si no hay, el que más vida tiene); cada módulo tiene `vida` y a cero se rompe hasta el final del combate. Un
+  // EMP deja sin funcionar `emp` segundos el módulo del sector donde da. Un módulo apagado pierde sus mejoras y conserva sus costes
+  averias: { parte: 0.3, vida: 30, emp: 6 },
   // los proyectiles: caducan al recorrer (alcance de su arma × `caduca`) unidades sin dar con nada
   proyectiles: { caduca: 1.2 },
   // velocidad máxima en unidades por segundo. La maniobra sale de la masa y de la propulsión: cada motor da su empuje entre la masa
@@ -103,14 +107,14 @@ const ARMADA = {
       nombre: 'Corbeta', largo: 46, velocidad: 70, masa: 10,
       propulsion: { principal: 300, retro: 120, lateral: 150, giroscopio: 355 },
       escudo: 20, blindaje: 20, casco: 90, antimisiles: { cargas: 1, recarga: 5, radio: 120 }, capitan: 'motores',
-      huecos: 2, modulos: ['generador', 'propulsores'],
+      huecos: 2, modulos: ['generador', 'propulsores'], sectores: ['proa', 'popa'],
       torres: [{ montaje: 0, arco: 135, arma: 'canon' }, { montaje: 0, arco: 180, arma: 'gatling' }],
     },
     fragata: {
       nombre: 'Fragata', largo: 64, velocidad: 50, masa: 25,
       propulsion: { principal: 450, retro: 180, lateral: 225, giroscopio: 560 },
       escudo: 35, blindaje: 60, casco: 140, antimisiles: { cargas: 1, recarga: 4, radio: 120 }, capitan: 'escudos',
-      huecos: 3, modulos: ['generador', 'antimisiles', 'cargador'],
+      huecos: 3, modulos: ['generador', 'antimisiles', 'cargador'], sectores: ['popa', 'estribor', 'babor'],
       torres: [{ montaje: 0, arco: 135, arma: 'canon', anclaje: 'A', pos: [0.229, 0.001] },
         { montaje: 180, arco: 135, arma: 'pulsos', anclaje: 'B', pos: [-0.2, -0.001] },
         { montaje: 0, arco: 180, arma: 'misil', anclaje: 'M', pos: [0.029, 0.203] }],
@@ -119,7 +123,7 @@ const ARMADA = {
       nombre: 'Acorazado', largo: 92, velocidad: 32, masa: 60,
       propulsion: { principal: 540, retro: 216, lateral: 270, giroscopio: 760 },
       escudo: 45, blindaje: 120, casco: 220, antimisiles: { cargas: 2, recarga: 4, radio: 120 }, capitan: 'andanada',
-      huecos: 4, modulos: ['blindaje', 'antimisiles', 'cargador', 'cargador'],
+      huecos: 4, modulos: ['blindaje', 'antimisiles', 'cargador', 'cargador'], sectores: ['proa', 'estribor', 'babor', 'popa'],
       torres: [{ montaje: 0, arco: 135, arma: 'artilleria', anclaje: 'A', pos: [0.193, -0.043] },
         { montaje: 0, arco: 135, arma: 'haz', anclaje: 'B', pos: [0.179, 0.1] },
         { montaje: 180, arco: 135, arma: 'gatling', anclaje: 'C', pos: [0.021, 0] },

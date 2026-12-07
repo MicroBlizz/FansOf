@@ -123,12 +123,15 @@ AR.turno = {
     const parte = g.instantaneo ? 0 : blanco.esquiva;
     return parte > 0 ? { ...g, dano: g.dano * (1 - parte) } : g;
   },
-  // un golpe sobre una nave: su suceso (con el EMP, si lo lleva, aplicado al sector tocado) y el de su caída si cae
+  // un golpe sobre una nave: su suceso (con el EMP, si lo lleva, aplicado al sector tocado), el de un módulo que se rompe o se aturde
+  // ('averia', con su hueco y `roto` o `aturdido`) y el de su caída si cae
   recibe(blanco, g) {
     const antes = blanco.viva;
     const r = blanco.recibe(g.dano, g.tipo, g.desde, g.atraviesa).valor;
-    if (g.emp > 0) blanco.aturde(r.sector, g.emp);
+    const aturdido = g.emp > 0 && blanco.viva ? blanco.aturde(r.sector, g.emp) : -1;
     const sucesos = [{ suceso: g.suceso, t: g.t, de: g.de, a: g.a, torre: g.torre, proyectil: g.id, tipo: g.tipo, sector: r.sector, quitado: r.quitado, emp: g.emp, ...(g.instantaneo && { instantaneo: true }) }];
+    if (r.averia && r.averia.roto) sucesos.push({ suceso: 'averia', t: g.t, nave: blanco.id, hueco: r.averia.hueco, roto: true });
+    if (aturdido >= 0) sucesos.push({ suceso: 'averia', t: g.t, nave: blanco.id, hueco: aturdido, aturdido: true });
     if (antes && !blanco.viva) sucesos.push({ suceso: 'destruida', t: g.t, nave: blanco.id });
     return sucesos;
   },

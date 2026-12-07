@@ -1,6 +1,9 @@
 // Fans Of · Inglés de las notas de novedades de armada (las carga la portada al abrir su ficha o Todas las novedades, ADR 261).
 'use strict';
 IDIOMA.add({
+  // 0.0.10
+  "<b>AVERÍAS</b>: lo que llega al casco daña también el módulo que mira hacia ese lado. Un módulo roto pierde su mejora (pero no su coste) y sale tachado bajo la nave, y un misil EMP apaga un turno el módulo del lado donde da.": "<b>DAMAGE</b>: hits that reach the hull also damage the module facing that side. A broken module loses its bonus (but not its cost) and is shown crossed out under the ship, and an EMP missile shuts down the module on the side it hits for a turn.",
+  "Phony ha puesto los propulsores a popa y se ha pasado la batalla huyendo. Ahora no tiene propulsores.": "Phony put the thrusters at the stern and spent the whole battle running away. Now he has no thrusters.",
   // 0.0.9
   "<b>MÓDULOS</b>: cada nave tiene huecos (2 la corbeta, 3 la fragata y 4 el acorazado) y en la escaramuza eliges qué lleva en cada uno: blindaje extra, generador de escudo, antimisiles, propulsores o cargador. Cada módulo mejora algo y empeora otra cosa. Además, el acorazado pega más fuerte con su artillería y vuelve a ganar a las fragatas.": "<b>MODULES</b>: every ship has slots (2 on the corvette, 3 on the frigate and 4 on the battleship) and in skirmish you choose what goes in each one: extra armour, shield generator, point defence, thrusters or autoloader. Each module improves one thing and worsens another. And the battleship hits harder with its artillery and beats frigates again.",
   "Phony ha llenado los cuatro huecos de su acorazado con cargadores y ahora dispara tan deprisa que el escudo ya no le da para nada. Dice que es una estrategia.": "Phony filled all four slots of his battleship with autoloaders and now it fires so fast its shield can't keep up with anything. He says it's a strategy.",

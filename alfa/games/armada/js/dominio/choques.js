@@ -31,7 +31,7 @@ AR.choques = {
     return { a: parte('a', -1), b: parte('b', 1) };
   },
   // choca dos naves en contacto: les aplica el rebote, las separa y les hace el daño. Devuelve sus sucesos: el choque (con el punto y lo
-  // que quitó a cada una) y las que caen
+  // que quitó a cada una), los módulos que se rompen y las que caen
   choca(na, nb, c, cfg, t) {
     const r = AR.choques.calcula(AR.choques.cuerpo(na), AR.choques.cuerpo(nb), c, cfg);
     const punto = { x: (na.x + nb.x) / 2, y: (na.y + nb.y) / 2 };
@@ -40,7 +40,9 @@ AR.choques = {
     for (const [nave, otra, parte] of [[na, nb, r.a], [nb, na, r.b]]) {
       nave.choca(parte.dv, parte.aparta);
       const antes = nave.viva;
-      quitado[nave.id] = parte.dano > 0 ? nave.recibe(parte.dano, 'cinetica', otra).valor.quitado : null;
+      const golpe = parte.dano > 0 ? nave.recibe(parte.dano, 'cinetica', otra).valor : null;
+      quitado[nave.id] = golpe && golpe.quitado;
+      if (golpe && golpe.averia && golpe.averia.roto) sucesos.push({ suceso: 'averia', t, nave: nave.id, hueco: golpe.averia.hueco, roto: true });
       if (antes && !nave.viva) sucesos.push({ suceso: 'destruida', t, nave: nave.id });
     }
     return [{ suceso: 'choque', t, naves: [na.id, nb.id], punto, quitado }, ...sucesos];

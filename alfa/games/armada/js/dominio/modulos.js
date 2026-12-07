@@ -1,10 +1,13 @@
 // Fans of Armada · dominio · MÓDULOS: monta en un casco los módulos de sus huecos y devuelve el casco con sus cifras ya cambiadas, más su
 // `ritmo` (cadencia de las torres, recarga y espera del escudo, esquiva), que la nave usa al enfriar, al recargar y al recibir (ADR 342). Puro: no toca el
-// casco que recibe.
+// casco que recibe. Un módulo apagado (roto o aturdido por un EMP; AR.Averias) pierde sus mejoras y conserva sus costes (el aturdido,
+// también su blindaje y su casco): `conAverias`.
 'use strict';
 AR.modulos = (() => {
   const MULTIPLICAN = ['blindaje', 'escudo', 'casco', 'velocidad', 'propulsion', 'cadencia', 'recargaEscudo'];
   const SUMAN = ['cargas', 'esperaEscudo', 'esquiva'];
+  const SUMAR_ES_COSTE = ['esperaEscudo'];   // las sumas que empeoran la nave (las demás la mejoran)
+  const ESTRUCTURA = ['blindaje', 'casco'];   // lo que un módulo aturdido por un EMP conserva: no funciona con energía
   const numero = v => typeof v === 'number' && Number.isFinite(v);
   // un módulo del catálogo con cifras que valen: multiplicadores mayores que cero, cargas enteras, espera de cero o más y esquiva de 0 a 1
   function valido(m) {
@@ -42,7 +45,32 @@ AR.modulos = (() => {
       propulsion: def.propulsion && escala(def.propulsion, e.propulsion),   // sin motores, que lo diga AR.maniobra al crear la nave
       ...(def.antimisiles && { antimisiles: { ...def.antimisiles, cargas: def.antimisiles.cargas + e.cargas } }),
       ritmo: { cadencia: e.cadencia, recargaEscudo: e.recargaEscudo, esperaEscudo: e.esperaEscudo, esquiva: e.esquiva },
+      base: def,   // el casco sin montar, para rehacerlo cuando un módulo se apague (conAverias)
     });
   }
-  return { monta, valido };
+  // lo que sigue haciendo un módulo apagado: sus costes (los multiplicadores por debajo de 1 y las sumas que empeoran) y, si solo está
+  // aturdido, también su blindaje y su casco
+  function costes(m, aturdido) {
+    const quedan = MULTIPLICAN.filter(k => m[k] !== undefined && (m[k] < 1 || (aturdido && ESTRUCTURA.includes(k))))
+      .concat(SUMAR_ES_COSTE.filter(k => m[k] !== undefined));
+    return Object.fromEntries(quedan.map(k => [k, m[k]]));
+  }
+  // el casco montado con los huecos de `rotos` y `aturdidos` (sus índices en la lista) sin funcionar: sus módulos siguen en la lista, pero
+  // solo con lo que les queda (costes). Resultado: como monta
+  function conAverias(def, lista, rotos, catalogo, aturdidos = []) {
+    if (!Array.isArray(lista) || !(rotos.length || aturdidos.length)) return monta(def, lista, catalogo);
+    const valido = monta(def, lista, catalogo);
+    if (!valido.ok) return valido;
+    const cat = { ...catalogo };
+    const ids = lista.map((id, i) => {
+      const aturdido = aturdidos.includes(i);
+      if (!aturdido && !rotos.includes(i)) return id;
+      const clave = `${id}:${aturdido ? 'aturdido' : 'roto'}`;   // dos iguales, uno roto y otro aturdido, no comparten entrada
+      cat[clave] = costes(catalogo[id], aturdido);
+      return clave;
+    });
+    const r = monta(def, ids, cat);
+    return r.ok ? AR.ok({ ...r.valor, modulos: [...lista] }) : r;
+  }
+  return { monta, valido, conAverias };
 })();

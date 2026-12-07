@@ -29,7 +29,8 @@ AR.Combate = class Combate {
       const montado = AR.modulos.monta({ ...cfg.cascos[casco], capitan }, modulos, cfg.modulos);
       if (!montado.ok) return montado;
       const nave = AR.Nave.nueva(montado.valor, cfg.armas, cfg.multiplicadores,
-        { id: `${bando}-${i + 1}`, bando, casco, x: punto.x, y: punto.y, orientacion: sitio.orientacion }, cfg.movimiento, cfg.capitanes);
+        { id: `${bando}-${i + 1}`, bando, casco, x: punto.x, y: punto.y, orientacion: sitio.orientacion }, cfg.movimiento, cfg.capitanes,
+        { catalogo: cfg.modulos, reglas: cfg.averias });
       if (!nave.ok) return nave;
       hechas.push(nave.valor);
     }

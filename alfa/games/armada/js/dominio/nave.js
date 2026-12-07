@@ -2,7 +2,8 @@
 // recarga de cada torre, su defensa puntual y su blanco prioritario, y solo cambia por sus métodos: fijar la orden o el blanco, moverse,
 // enfriar las torres, recargar escudo y antimisiles, disparar una torre, sostener un haz o una ráfaga, derribar un proyectil, recibir un
 // impacto, quedar bajo un EMP y pedir la habilidad de su capitán (AR.Capitan), que cambia su empuje, su velocidad o su recarga mientras actúa.
-// foto() da lo que la pantalla necesita.
+// Sus módulos se averían (AR.Averias): cuando uno se apaga o vuelve, la nave rehace sus cifras con AR.modulos.conAverias. foto() da lo que la
+// pantalla necesita.
 'use strict';
 const SIN_MODULOS = Object.freeze({ cadencia: 1, recargaEscudo: 1, esperaEscudo: 0, esquiva: 0 });   // el ritmo de un casco sin módulos (AR.modulos)
 AR.Nave = class Nave {
@@ -17,9 +18,13 @@ AR.Nave = class Nave {
   #antimisiles;
   #torres;
   #capitan;
+  #averias;
+  #montaje;   // { base, catalogo, mov }: para rehacer las cifras cuando un módulo se apaga o vuelve (null si no lleva módulos que se averíen)
 
-  constructor(ficha, sitio, defensas, antimisiles, torres, capitan) {
+  constructor(ficha, sitio, defensas, antimisiles, torres, capitan, averias, montaje) {
     this.#ficha = ficha;
+    this.#averias = averias;
+    this.#montaje = montaje;
     this.#sitio = sitio;
     this.#defensas = defensas;
     this.#antimisiles = antimisiles;
@@ -28,10 +33,12 @@ AR.Nave = class Nave {
   }
 
   // def = un casco de ARMADA.cascos (montado con AR.modulos.monta, si lleva módulos); armas = ARMADA.armas; sitio = { id, bando, casco (su nombre en ARMADA.cascos, para su modelo 3D), x, y,
-  // orientacion }; mov = ARMADA.movimiento; capitanes = ARMADA.capitanes (sin él, la nave no tiene habilidad aunque su casco la nombre).
+  // orientacion }; mov = ARMADA.movimiento; capitanes = ARMADA.capitanes (sin él, la nave no tiene habilidad aunque su casco la nombre);
+  // averias = { catalogo: ARMADA.modulos, reglas: ARMADA.averias } para que sus módulos se averíen (hace falta el def montado, con su `base`
+  // y los `sectores` de sus huecos), o nada.
   // Resultado: la nave, o 'sin-torres' / 'arma-desconocida' / 'defensas-invalidas' / 'antimisiles-invalidos' / 'maniobra-invalida' /
-  // 'habilidad-desconocida' / 'habilidad-invalida'
-  static nueva(def, armas, mult, sitio, mov, capitanes = null) {
+  // 'habilidad-desconocida' / 'habilidad-invalida' / 'averias-invalidas' / 'sectores-invalidos'
+  static nueva(def, armas, mult, sitio, mov, capitanes = null, averias = null) {
     if (!def.torres || !def.torres.length) return AR.error('sin-torres');
     const sinArma = def.torres.find(t => !armas[t.arma]);
     if (sinArma) return AR.error('arma-desconocida', { arma: sinArma.arma });
@@ -43,10 +50,21 @@ AR.Nave = class Nave {
     if (!maniobra.ok) return maniobra;
     const capitan = AR.Capitan.nuevo(capitanes && def.capitan, capitanes);
     if (!capitan.ok) return capitan;
+    const rotas = Nave.#averiasDe(def, averias, mov);
+    if (!rotas.ok) return rotas;
     const ficha = Object.freeze({ id: sitio.id, bando: sitio.bando, casco: sitio.casco, nombre: def.nombre, largo: def.largo, masa: def.masa, velocidad: def.velocidad, ...maniobra.valor,
       modulos: Object.freeze([...(def.modulos || [])]), ritmo: Object.freeze({ ...SIN_MODULOS, ...def.ritmo }) });
     const torres = def.torres.map(t => new AR.Torre(t, armas[t.arma]));
-    return AR.ok(new Nave(ficha, { x: sitio.x, y: sitio.y, orientacion: sitio.orientacion }, defensas.valor, antimisiles.valor, torres, capitan.valor));
+    return AR.ok(new Nave(ficha, { x: sitio.x, y: sitio.y, orientacion: sitio.orientacion }, defensas.valor, antimisiles.valor, torres, capitan.valor,
+      rotas.valor.averias, rotas.valor.montaje));
+  }
+
+  // las averías de un casco montado (con su `base` y algún módulo) y lo que hace falta para rehacerlo; sin eso, una nave sin módulos que
+  // se averíen. Resultado: { averias, montaje }, o los errores de AR.Averias.nuevas
+  static #averiasDe(def, averias, mov) {
+    const si = Boolean(averias && def.base && def.modulos && def.modulos.length);
+    const r = AR.Averias.nuevas(def.modulos || [], def.sectores, si ? averias.reglas : null);
+    return r.ok ? AR.ok({ averias: r.valor, montaje: si ? { base: def.base, catalogo: averias.catalogo, mov } : null }) : r;
   }
 
   get id() { return this.#ficha.id; }
@@ -79,7 +97,7 @@ AR.Nave = class Nave {
   // lo que la pantalla pinta: la ficha, el sitio, las defensas, la defensa puntual y una copia de las torres
   foto() {
     return { ...this.#ficha, ...this.#sitio, ...this.#vel, blanco: this.#blanco, fuego: this.#fuego, viva: this.viva, defensas: this.#defensas.estado(),
-      antimisiles: this.#antimisiles.estado(), capitan: this.#capitan.estado(), torres: this.#torres.map(t => t.foto()) };
+      antimisiles: this.#antimisiles.estado(), capitan: this.#capitan.estado(), torres: this.#torres.map(t => t.foto()), averias: this.#averias.estado() };
   }
 
   // la orden es una pose { x, y, orientacion } con su modo ('rapido', 'frente' o 'blanco') y la forma de viajar ya resuelta (`viaje`:
@@ -185,23 +203,43 @@ AR.Nave = class Nave {
       .filter(e => e.haz > 0 || e.pulsos.length > 0);
   }
   // un impacto que llega desde un punto: entra por el sector que mira hacia allí. `atraviesa` (opcional, de 0 a 1) sustituye al del tipo de
-  // daño. Resultado: el sector y lo quitado a cada capa
+  // daño. Si quita casco, una parte cae sobre un módulo (AR.Averias). Resultado: el sector, lo quitado a cada capa y la avería ({ hueco,
+  // quitado, roto }, o null)
   recibe(dano, tipo, desde, atraviesa) {
     const sector = AR.geo.sector(this.orientacion, AR.geo.rumbo(this, desde));
     const r = this.#defensas.recibe(dano, tipo, sector, atraviesa);
-    return r.ok ? AR.ok({ sector, quitado: r.valor }) : r;
+    if (!r.ok) return r;
+    const averia = r.valor.casco > 0 && this.viva ? this.#averias.golpea(sector, r.valor.casco) : null;
+    if (averia && averia.roto) this.#remonta();
+    return AR.ok({ sector, quitado: r.valor, averia });
+  }
+  // rehace las cifras de la nave con los módulos que funcionan ahora: maniobra, velocidad, ritmo, máximos de las defensas y cargas de la
+  // defensa puntual. El montaje ya se validó al crear la nave: aquí no puede fallar
+  #remonta() {
+    const m = this.#montaje;
+    if (!m) return;
+    const def = AR.modulos.conAverias(m.base, this.#ficha.modulos, this.#averias.rotos, m.catalogo, this.#averias.aturdidos).valor;
+    const maniobra = AR.maniobra.de(def, m.mov).valor;
+    this.#ficha = Object.freeze({ ...this.#ficha, velocidad: def.velocidad, ...maniobra, ritmo: Object.freeze({ ...SIN_MODULOS, ...def.ritmo }) });
+    this.#defensas.ajusta({ escudo: def.escudo, blindaje: def.blindaje, casco: def.casco });
+    if (def.antimisiles) this.#antimisiles.ajusta(def.antimisiles.cargas);
   }
   // refuerza un sector del escudo (o ninguno, con null); reparto = ARMADA.escudo.refuerzo. Resultado: como Defensas.refuerza
   refuerza(sector, reparto) { return this.#defensas.refuerza(sector, reparto); }
   // el sector reforzado, o null
   get refuerzo() { return this.#defensas.refuerzo; }
-  // un EMP le da en un sector: ese sector no recarga en `segundos` y su defensa puntual pierde las cargas listas
+  // un EMP le da en un sector: ese sector no recarga en `segundos`, su defensa puntual pierde las cargas listas y el módulo que mira hacia
+  // allí deja de funcionar un rato (AR.Averias). Resultado: el hueco aturdido, o -1
   aturde(sector, segundos) {
     this.#defensas.bloquea(sector, segundos);
+    const hueco = this.#averias.aturde(sector);
+    if (hueco >= 0) this.#remonta();
     this.#antimisiles.vacia();
+    return hueco;
   }
   // pasan dt segundos para el escudo (cfg = ARMADA.escudo; con el capitán y el ritmo de sus módulos) y para la defensa puntual
   recarga(dt, cfg) {
+    if (this.#averias.pasa(dt)) this.#remonta();   // un módulo aturdido vuelve a funcionar
     const r = this.#ficha.ritmo;
     const k = this.#capitan.factor('escudo') * r.recargaEscudo;
     const propia = k === 1 && r.esperaEscudo === 0 ? cfg

@@ -97,6 +97,23 @@ AR.Defensas = class Defensas {
     return quitado;
   }
 
+  // cambian los máximos de la nave (un módulo que se apaga o vuelve; max = { escudo, blindaje, casco }): el tope de cada sector cambia en la
+  // misma proporción y conserva su fracción de carga (y el reparto del refuerzo); el blindaje y el casco que quedan no pasan del máximo nuevo
+  // ni crecen si sube. Resultado: los máximos, o 'defensas-invalidas'
+  ajusta(max) {
+    const validas = AR.CAPAS.every(c => Number.isFinite(max[c]) && max[c] >= 0);
+    if (!validas || !(max.casco > 0)) return AR.error('defensas-invalidas', { ...max });
+    for (const s of AR.SECTORES) {
+      const f = this.#max.escudo > 0 ? this.#tope[s] / this.#max.escudo : 1;
+      const antes = this.#tope[s];
+      this.#tope[s] = max.escudo * f;
+      this.#escudo[s] = antes > 0 ? this.#escudo[s] * this.#tope[s] / antes : 0;
+    }
+    this.#max = { escudo: max.escudo, blindaje: max.blindaje, casco: max.casco };
+    this.#resto = { blindaje: Math.min(this.#resto.blindaje, max.blindaje), casco: Math.min(this.#resto.casco, max.casco) };
+    return AR.ok({ ...this.#max });
+  }
+
   // rellena todos los sectores hasta su tope (los escudos de emergencia del capitán), también los bloqueados por un EMP
   llena() {
     for (const s of AR.SECTORES) this.#escudo[s] = this.#tope[s];

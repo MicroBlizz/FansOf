@@ -13,8 +13,9 @@ const ARMADA = {
   // un turno: se planifica sin límite (el temporizador llega con el cooperativo) y se ejecutan 6 segundos en pasos de una décima
   turno: { duracion: 6, paso: 0.1 },
   // la recarga del escudo, por sector y a cada paso: tras `espera` segundos sin golpes en ese sector recupera `recarga` de su máximo por
-  // segundo, sin pasarse; un sector que se ha quedado a cero espera `reinicio` segundos en vez de `espera`
-  escudo: { recarga: 0.08, espera: 2, reinicio: 4 },
+  // segundo, sin pasarse; un sector que se ha quedado a cero espera `reinicio` segundos en vez de `espera`. `radio`: el escudo envuelve la
+  // nave a (largo × radio) unidades de su centro: ahí chocan los proyectiles
+  escudo: { recarga: 0.08, espera: 2, reinicio: 4, radio: 0.75 },
   // el movimiento, con inercia. Una nave ha llegado a su orden cuando está a menos de `llegada`, casi parada (`parada`, unidades por
   // segundo) y mirando adonde debe (`angulo`, grados). `previstos`: cuántos turnos se prevén al planificar; `inmediato`: a partir de
   // cuántos se avisa de que la orden tarda. `ayudaLateral`: qué parte de la propulsión lateral ayuda al giroscopio a girar la nave.
@@ -28,45 +29,67 @@ const ARMADA = {
   ruta: { pasos: 3, nuevo: 150 },
   // el daño por tipo: cuánto rinde contra cada capa (nunca cero) y qué parte `atraviesa` un escudo que aún tiene carga sin gastarlo. La
   // energía (láser) se queda entera en el escudo y es lo que más carga le gasta; lo cinético pasa frenado (×0,4) al blindaje y al casco;
-  // lo explosivo (misiles y obuses) revienta contra el escudo y, sin él, es lo que más rompe el casco
+  // lo explosivo (misiles y torpedos) revienta contra el escudo y, sin él, es lo que más rompe el casco
   multiplicadores: {
     energia: { escudo: 1.5, blindaje: 0.5, casco: 1, atraviesa: 0 },
     cinetica: { escudo: 1, blindaje: 1.5, casco: 0.5, atraviesa: 0.4 },
     explosiva: { escudo: 1, blindaje: 1, casco: 1.5, atraviesa: 0 },
   },
-  // daño por disparo, segundos de recarga y alcance en unidades del mapa. `misil`: lo puede derribar la defensa puntual del blanco
+  // el catálogo de armas (docs/armada/ARMAS.md). Cada una: tipo de daño, `dano` por disparo (el haz usa `dps`: daño por segundo mientras
+  // está encendido), `recarga` en segundos, `alcance` (y `minimo`: por debajo no dispara) en unidades del mapa y `velocidad` del proyectil
+  // en unidades por segundo (sin ella es instantáneo). `giro`: grados por segundo con que el proyectil sigue a su blanco (sin él, sin guía).
+  // `derribable`: lo puede derribar una defensa puntual. `emp`: segundos que el sector tocado no recarga (y la defensa puntual del blanco
+  // pierde sus cargas listas). `atraviesa`: la parte del daño que pasa un escudo con carga, en vez de la de su tipo. `sostenido`: segundos
+  // que el haz está encendido (la recarga empieza al apagarse). `rafaga`: disparos por salva, uno cada `entre` segundos (la recarga empieza
+  // con el último). `perfil`: alcance, golpe, cadencia y velocidad de 1 a 4 y `especial` de -2 a +2 (lo que cuesta si ayuda, lo que da si
+  // estorba); los cinco suman siempre 10. `forma`: cómo se dibuja su proyectil en pantalla
   armas: {
-    canon: { nombre: 'Cañón', tipo: 'cinetica', dano: 22, recarga: 3, alcance: 480 },
-    canonPesado: { nombre: 'Cañón pesado', tipo: 'cinetica', dano: 40, recarga: 6, alcance: 560 },
-    proyector: { nombre: 'Proyector', tipo: 'energia', dano: 16, recarga: 2, alcance: 400 },
-    obus: { nombre: 'Obús', tipo: 'explosiva', dano: 30, recarga: 4, alcance: 440 },
-    lanzador: { nombre: 'Lanzador de misiles', tipo: 'explosiva', dano: 10, recarga: 2.5, alcance: 260, misil: true },
+    gatling: { nombre: 'Gatling', forma: 'gatling', tipo: 'cinetica', dano: 4, recarga: 0.4, alcance: 300, velocidad: 900,
+      perfil: { alcance: 2, golpe: 1, cadencia: 4, velocidad: 3, especial: 0 } },
+    canon: { nombre: 'Cañón', forma: 'canon', tipo: 'cinetica', dano: 22, recarga: 3, alcance: 480, velocidad: 700,
+      perfil: { alcance: 3, golpe: 2, cadencia: 2, velocidad: 3, especial: 0 } },
+    artilleria: { nombre: 'Artillería', forma: 'artilleria', tipo: 'cinetica', dano: 60, recarga: 8, alcance: 900, minimo: 350, velocidad: 220,
+      perfil: { alcance: 4, golpe: 4, cadencia: 1, velocidad: 1, especial: 0 } },
+    railgun: { nombre: 'Railgun', forma: 'railgun', tipo: 'cinetica', dano: 60, recarga: 9, alcance: 850, atraviesa: 0.7,
+      perfil: { alcance: 4, golpe: 3, cadencia: 1, velocidad: 4, especial: -2 } },
+    haz: { nombre: 'Láser de haz', forma: 'haz', tipo: 'energia', dps: 18, sostenido: 2, recarga: 4, alcance: 600,
+      perfil: { alcance: 3, golpe: 1, cadencia: 4, velocidad: 4, especial: -2 } },
+    pulsos: { nombre: 'Repetidor de pulsos', forma: 'pulsos', tipo: 'energia', dano: 18, rafaga: 3, entre: 0.2, recarga: 4, alcance: 350, velocidad: 1200,
+      perfil: { alcance: 2, golpe: 3, cadencia: 2, velocidad: 3, especial: 0 } },
+    misil: { nombre: 'Misil', forma: 'misil', tipo: 'explosiva', dano: 18, recarga: 2.5, alcance: 600, velocidad: 260, giro: 120, derribable: true,
+      perfil: { alcance: 3, golpe: 2, cadencia: 3, velocidad: 2, especial: 0 } },
+    emp: { nombre: 'Misil EMP', forma: 'emp', tipo: 'explosiva', dano: 8, rafaga: 2, entre: 0.3, recarga: 5, alcance: 600, velocidad: 260, giro: 120, derribable: true, emp: 6,
+      perfil: { alcance: 3, golpe: 1, cadencia: 2, velocidad: 2, especial: 2 } },
+    torpedo: { nombre: 'Torpedo', forma: 'torpedo', tipo: 'explosiva', dano: 100, rafaga: 2, entre: 0.8, recarga: 9, alcance: 700, velocidad: 110, giro: 40, derribable: true,
+      perfil: { alcance: 2, golpe: 4, cadencia: 1, velocidad: 1, especial: 2 } },
   },
+  // los proyectiles: caducan al recorrer (alcance de su arma × `caduca`) unidades sin dar con nada
+  proyectiles: { caduca: 1.2 },
   // velocidad máxima en unidades por segundo. La maniobra sale de la masa y de la propulsión: cada motor da su empuje entre la masa
   // como aceleración (principal: hacia delante; retro: hacia atrás, la que frena; lateral: de lado), y el giro en grados por segundo es
   // (giroscopio + ayudaLateral × lateral) entre la masa. Cuanto más pesa una nave, peor maniobra; mejorar un motor es subir su cifra.
-  // El escudo es por sector (proa, estribor, popa, babor). `antimisiles`: la defensa puntual, con sus cargas (cada una derriba un misil
-  // que llega) y los segundos que tarda en volver cada carga gastada, de una en una.
+  // El escudo es por sector (proa, estribor, popa, babor). `antimisiles`: la defensa puntual, con sus cargas (cada una derriba un proyectil
+  // derribable que entra en su `radio`) y los segundos que tarda en volver cada carga gastada, de una en una.
   // Cada torre: hacia dónde mira montada (0 = proa, 180 = popa), medio arco en grados y su arma
   cascos: {
     corbeta: {
       nombre: 'Corbeta', largo: 46, velocidad: 70, masa: 10,
       propulsion: { principal: 300, retro: 120, lateral: 150, giroscopio: 355 },
-      escudo: 20, blindaje: 20, casco: 90, antimisiles: { cargas: 1, recarga: 3 },
-      torres: [{ montaje: 0, arco: 135, arma: 'canon' }, { montaje: 0, arco: 180, arma: 'lanzador' }],
+      escudo: 20, blindaje: 20, casco: 90, antimisiles: { cargas: 1, recarga: 5, radio: 120 },
+      torres: [{ montaje: 0, arco: 135, arma: 'canon' }, { montaje: 0, arco: 180, arma: 'misil' }],
     },
     fragata: {
       nombre: 'Fragata', largo: 64, velocidad: 50, masa: 25,
       propulsion: { principal: 450, retro: 180, lateral: 225, giroscopio: 560 },
-      escudo: 35, blindaje: 60, casco: 140, antimisiles: { cargas: 2, recarga: 3 },
-      torres: [{ montaje: 0, arco: 135, arma: 'canon' }, { montaje: 180, arco: 135, arma: 'proyector' }, { montaje: 0, arco: 180, arma: 'lanzador' }],
+      escudo: 35, blindaje: 60, casco: 140, antimisiles: { cargas: 1, recarga: 4, radio: 120 },
+      torres: [{ montaje: 0, arco: 135, arma: 'canon' }, { montaje: 180, arco: 135, arma: 'pulsos' }, { montaje: 0, arco: 180, arma: 'misil' }],
     },
     acorazado: {
       nombre: 'Acorazado', largo: 92, velocidad: 32, masa: 60,
       propulsion: { principal: 540, retro: 216, lateral: 270, giroscopio: 760 },
-      escudo: 45, blindaje: 160, casco: 220, antimisiles: { cargas: 2, recarga: 3 },
-      torres: [{ montaje: 0, arco: 135, arma: 'canonPesado' }, { montaje: 0, arco: 135, arma: 'obus' },
-        { montaje: 180, arco: 135, arma: 'canonPesado' }, { montaje: 180, arco: 135, arma: 'proyector' }],
+      escudo: 45, blindaje: 120, casco: 220, antimisiles: { cargas: 2, recarga: 4, radio: 120 },
+      torres: [{ montaje: 0, arco: 135, arma: 'artilleria' }, { montaje: 0, arco: 135, arma: 'haz' },
+        { montaje: 180, arco: 135, arma: 'gatling' }, { montaje: 180, arco: 180, arma: 'torpedo' }],
     },
   },
   // el combate del juguete: cuántas naves puede llevar cada bando (`maxNaves`) y dónde sale cada uno. Las naves de un bando salen en línea de

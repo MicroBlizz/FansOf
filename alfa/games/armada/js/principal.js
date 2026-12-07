@@ -29,7 +29,7 @@ NUCLEO.alCargar(() => {
     const v = casos.vista().valor;
     const frase = frasePlan(v);
     AR.pintar.dibuja(c, { mapa: ARMADA.mapa, naves: v.naves, arcos: true, seleccionada: v.seleccionada, orden: v.orden, prevision: v.prevision,
-      otras: v.otras, blanco: v.blanco, suelta: v.suelta, maxPasos: ARMADA.ruta.pasos });
+      otras: v.otras, blanco: v.blanco, suelta: v.suelta, maxPasos: ARMADA.ruta.pasos, proyectiles: v.proyectiles, avisan: v.avisan });
     AR.pantalla.estado(v.turno, frase.fase, frase.datos, true);
     AR.pantalla.viaje(v.orden ? v.orden.modo : null);
     const nave = v.escuadra.find(n => n.id === v.seleccionada);

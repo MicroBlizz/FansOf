@@ -7,7 +7,7 @@
 AR.creaCasos = cfg => {
   let combate = null;
   let seleccionada = null;   // el id de la nave propia que se manda
-  const reglas = { mapa: cfg.mapa, turno: cfg.turno, movimiento: cfg.movimiento, choques: cfg.choques, escudo: cfg.escudo, ruta: cfg.ruta };
+  const reglas = { mapa: cfg.mapa, turno: cfg.turno, movimiento: cfg.movimiento, choques: cfg.choques, escudo: cfg.escudo, proyectiles: cfg.proyectiles, ruta: cfg.ruta };
   const sinPartida = () => AR.error('sin-partida');
   const SIN_PREVISION = Object.freeze({ ruta: [], fantasmas: [], turnos: 0 });
   const nave = () => combate.jugadores.find(n => n.id === seleccionada);
@@ -73,6 +73,16 @@ AR.creaCasos = cfg => {
   // la ruta prevista de cada nave propia viva con orden o suelta (con orden null), menos la seleccionada
   const otras = () => combate.jugadores.filter(n => n.id !== seleccionada && n.viva && (n.orden || n.suelta))
     .map(n => ({ id: n.id, orden: n.orden, ruta: preve(n).ruta }));
+  // los pasos que le quedan de vida a un proyectil (caduca al recorrer su alcance × `caduca`), para trazar hasta dónde llegaría
+  const pasosDeVida = p => Math.min(300, Math.ceil(Math.max(0, p.alcance * cfg.proyectiles.caduca - p.recorrido) / p.velocidad / cfg.turno.paso) + 1);
+  // los proyectiles que siguen en el aire con su trayectoria prevista (suponiendo las naves quietas) y la nave a la que darían, si alguna
+  function enElAire(naves) {
+    return combate.proyectiles.map(p => {
+      const prevision = AR.proyectiles.prevision(p, naves, pasosDeVida(p), reglas);
+      const fin = prevision[prevision.length - 1];
+      return { ...p, prevision, impacta: fin.fin === 'impacto' ? fin.nave : null };
+    });
+  }
   return {
     // cascos = de 1 a cfg.combate.maxNaves nombres de casco (el enemigo saca los mismos); queda seleccionada la primera nave propia.
     // Resultado: las fotos de todas las naves (las propias primero), o 'escuadra-invalida' / 'casco-desconocido'
@@ -105,15 +115,20 @@ AR.creaCasos = cfg => {
     // la escuadra propia en orden ({ id, numero, nombre, viva, marca, fuego }, con la marca 'nueva', 'anterior' o 'sin'), la nave seleccionada y,
     // de ella, la orden (con sus pasos en `siguientes`), su previsión (la ruta, el fantasma de cada turno y cuántos turnos tarda; `tarda`
     // dice si pasa de lo que se considera inmediato o no llega en los previstos; si va suelta, la de su deriva y `suelta` es true) y su
-    // blanco; `otras` trae la orden y la ruta de las demás naves propias vivas con orden o sueltas (orden null)
+    // blanco; `otras` trae la orden y la ruta de las demás naves propias vivas con orden o sueltas (orden null); `proyectiles` los que
+    // siguen en el aire (con su `prevision` de puntos e `impacta`, la nave a la que darían) y `avisan` los ids de las naves propias a las
+    // que apunta alguno enemigo
     vista() {
       if (!combate) return sinPartida();
       const n = nave();
       const orden = n.orden;
       const prevision = preve(n);
       const tarda = !n.suelta && (prevision.turnos === null || prevision.turnos > cfg.movimiento.inmediato);
+      const naves = combate.fotos();
+      const proyectiles = enElAire(naves);
+      const avisan = proyectiles.filter(p => p.bando !== 'jugador' && naves.some(n => n.id === p.impacta && n.bando === 'jugador')).map(p => p.impacta);
       return AR.ok({
-        turno: combate.turno, ganador: combate.ganador, naves: combate.fotos(), seleccionada, escuadra: combate.jugadores.map(resumen),
+        turno: combate.turno, ganador: combate.ganador, naves, proyectiles, avisan: [...new Set(avisan)], seleccionada, escuadra: combate.jugadores.map(resumen),
         orden, prevision, tarda, suelta: n.suelta, blanco: n.blanco, otras: otras(),
       });
     },
@@ -200,7 +215,7 @@ AR.creaCasos = cfg => {
       return combate ? combate.apunta(seleccionada, id) : sinPartida();
     },
     // ejecuta el turno; si la seleccionada cae, la selección pasa a la siguiente viva.
-    // Resultado: { cuadros, sucesos, ganador } del turno ejecutado, o 'partida-acabada' / 'sin-partida'
+    // Resultado: { cuadros, sucesos, vuelos, ganador } del turno ejecutado, o 'partida-acabada' / 'sin-partida'
     confirma() {
       if (!combate) return sinPartida();
       if (combate.ganador) return AR.error('partida-acabada');

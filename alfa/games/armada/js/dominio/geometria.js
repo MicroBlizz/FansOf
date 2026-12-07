@@ -38,6 +38,20 @@ AR.geo = {
     const lado = AR.geo.norm(Math.round(relativo / 90) * 90);
     return Math.abs(AR.geo.dif(relativo, lado)) < tolerancia ? lado : AR.geo.norm(relativo);
   },
+  // en qué fracción (de 0 a 1) del tramo de `a` a `b` entra en el círculo de centro `c` y radio `r`: 0 si ya está dentro al empezar,
+  // null si el tramo no llega a tocarlo
+  entrada(a, b, c, r) {
+    const d = { x: b.x - a.x, y: b.y - a.y };
+    const f = { x: a.x - c.x, y: a.y - c.y };
+    const k = f.x * f.x + f.y * f.y - r * r;
+    if (k <= 0) return 0;
+    const q = d.x * d.x + d.y * d.y;
+    const m = f.x * d.x + f.y * d.y;
+    const disc = m * m - q * k;
+    if (q === 0 || disc < 0) return null;
+    const s = (-m - Math.sqrt(disc)) / q;
+    return s >= 0 && s <= 1 ? s : null;
+  },
   // mete un punto dentro de un rectángulo con margen
   dentro(p, mapa) {
     const m = mapa.margen || 0;

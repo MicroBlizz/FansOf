@@ -1,12 +1,14 @@
 // Fans of Armada · dominio · DEFENSAS: las tres capas de una nave. El escudo va por sectores, se gasta con los golpes y se recarga solo con
 // el tiempo; el blindaje y el casco son de toda la nave y no se recuperan en combate. Un impacto atraviesa las capas en orden (escudo,
 // blindaje, casco) y en cada una rinde según el multiplicador de su tipo de daño; lo que una capa no para sigue hacia la siguiente en la
-// misma proporción. Un escudo con carga deja pasar de largo, sin gastarse, solo la parte `atraviesa` de su tipo (lo cinético, frenado).
+// misma proporción. Un escudo con carga deja pasar de largo, sin gastarse, solo la parte `atraviesa` de su tipo (lo cinético, frenado) o,
+// si el golpe la trae (el railgun), la suya. Un sector se puede bloquear unos segundos (EMP): mientras tanto no recarga.
 'use strict';
 AR.CAPAS = ['escudo', 'blindaje', 'casco'];
 AR.Defensas = class Defensas {
   #escudo;
   #calma;   // segundos desde el último golpe en cada sector
+  #bloqueo = { proa: 0, estribor: 0, popa: 0, babor: 0 };   // segundos que le quedan a cada sector sin poder recargar
   #resto;
   #max;
   #mult;
@@ -42,15 +44,21 @@ AR.Defensas = class Defensas {
     else this.#resto[capa] -= n;
   }
 
-  // Resultado: cuánto ha quitado el impacto a cada capa, o 'tipo-desconocido' / 'sector-desconocido' / 'dano-invalido'
-  recibe(dano, tipo, sector) {
+  // Resultado: cuánto ha quitado el impacto a cada capa, o 'tipo-desconocido' / 'sector-desconocido' / 'dano-invalido' /
+  // 'atraviesa-invalido'. `atraviesa` (de 0 a 1) sustituye al de su tipo si viene
+  recibe(dano, tipo, sector, atraviesa) {
     const mult = this.#mult[tipo];
     if (!mult) return AR.error('tipo-desconocido', { tipo });
     if (!Object.hasOwn(this.#escudo, sector)) return AR.error('sector-desconocido', { sector });
     if (!(dano > 0)) return AR.error('dano-invalido', { dano });
+    if (atraviesa !== undefined && !(atraviesa >= 0 && atraviesa <= 1)) return AR.error('atraviesa-invalido', { atraviesa });
     this.#calma[sector] = 0;
+    return AR.ok(this.#reparte(dano, mult, sector, atraviesa ?? mult.atraviesa));
+  }
+  // reparte el daño por las capas y devuelve lo que quitó a cada una
+  #reparte(dano, mult, sector, atraviesa) {
     const quitado = { escudo: 0, blindaje: 0, casco: 0 };
-    const pasa = this.#escudo[sector] > 0 ? dano * mult.atraviesa : 0;   // lo que atraviesa el escudo sin tocarlo
+    const pasa = this.#escudo[sector] > 0 ? dano * atraviesa : 0;   // lo que atraviesa el escudo sin tocarlo
     let resto = dano - pasa;
     for (const capa of AR.CAPAS) {
       if (capa === 'blindaje') resto += pasa;
@@ -62,17 +70,28 @@ AR.Defensas = class Defensas {
       quitado[capa] = n;
       resto *= 1 - n / efectivo;
     }
-    return AR.ok(quitado);
+    return quitado;
+  }
+
+  // bloquea la recarga de un sector `segundos` (el EMP): si ya estaba bloqueado se queda el bloqueo más largo.
+  // Resultado: los segundos que le quedan, o 'sector-desconocido' / 'bloqueo-invalido'
+  bloquea(sector, segundos) {
+    if (!Object.hasOwn(this.#bloqueo, sector)) return AR.error('sector-desconocido', { sector });
+    if (!(segundos > 0)) return AR.error('bloqueo-invalido', { segundos });
+    this.#bloqueo[sector] = Math.max(this.#bloqueo[sector], segundos);
+    return AR.ok(this.#bloqueo[sector]);
   }
 
   // pasa dt segundos: cada sector que lleva `espera` segundos sin golpes (`reinicio` si está a cero) recupera `recarga` de su máximo por
-  // segundo, sin pasarse. cfg = ARMADA.escudo
+  // segundo, sin pasarse, y solo el tiempo en que no está bloqueado. cfg = ARMADA.escudo
   recarga(dt, cfg) {
     for (const s of Object.keys(this.#escudo)) {
       this.#calma[s] += dt;
+      const libre = Math.max(0, dt - this.#bloqueo[s]);
+      this.#bloqueo[s] = Math.max(0, this.#bloqueo[s] - dt);
       const espera = this.#escudo[s] <= 0 ? cfg.reinicio : cfg.espera;
       if (this.#calma[s] < espera) continue;
-      this.#escudo[s] = Math.min(this.#max.escudo, this.#escudo[s] + this.#max.escudo * cfg.recarga * dt);
+      this.#escudo[s] = Math.min(this.#max.escudo, this.#escudo[s] + this.#max.escudo * cfg.recarga * libre);
     }
   }
 };

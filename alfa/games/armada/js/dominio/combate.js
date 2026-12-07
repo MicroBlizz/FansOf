@@ -1,13 +1,15 @@
 // Fans of Armada · dominio · COMBATE: la raíz de la partida del juguete, una escuadra de hasta 4 naves del jugador contra otra del enemigo.
 // Lleva el número de turno, quién ha ganado y en qué turno recibió cada nave del jugador su última orden (la marca nueva / anterior / sin);
 // desde fuera solo se le pide dar la orden a una nave del jugador (una pose con hasta 3 pasos), frenarla, soltarla a la deriva,
-// apagarle o encenderle el fuego, darle prioridad de fuego y ejecutar el turno con las órdenes del enemigo.
+// apagarle o encenderle el fuego, darle prioridad de fuego y ejecutar el turno con las órdenes del enemigo. Guarda también los
+// proyectiles que siguen en el aire al acabar cada turno, para el siguiente.
 'use strict';
 AR.Combate = class Combate {
   #jugadores;
   #enemigos;
   #turno = 1;
   #ordenadas = new Map();   // id de nave del jugador -> turno en que recibió su última orden
+  #vuelo = [];   // los proyectiles que siguen en el aire
 
   constructor(jugadores, enemigos) {
     this.#jugadores = jugadores;
@@ -53,6 +55,8 @@ AR.Combate = class Combate {
     if (!j && !e) return 'empate';
     return j ? 'jugador' : 'enemigo';
   }
+  // los proyectiles en el aire ahora mismo (copias para pintar)
+  get proyectiles() { return this.#vuelo.map(p => ({ ...p })); }
   fotos() { return [...this.#jugadores, ...this.#enemigos].map(n => n.foto()); }
   // la marca de orden de una nave del jugador: 'nueva' si la recibió en este turno, 'anterior' si conserva una de un turno pasado,
   // 'sin' si no tiene orden. Una nave suelta (a la deriva) cuenta como con orden
@@ -147,15 +151,17 @@ AR.Combate = class Combate {
   }
   // ejecuta el turno con las órdenes del enemigo: poses = { [id de nave enemiga]: pose }. Las naves enemigas caídas no reciben orden y
   // una viva sin pose conserva la que tenía. Las órdenes del jugador se mantienen de un turno a otro hasta que las cambie.
-  // reglas = { mapa, turno, movimiento, choques, escudo }. Resultado: { cuadros, sucesos, ganador }, o 'partida-acabada'
+  // reglas = { mapa, turno, movimiento, choques, escudo, proyectiles }. Resultado: { cuadros, sucesos, vuelos, ganador } (vuelos: los
+  // proyectiles en el aire tras cada paso; los del último quedan guardados para el turno siguiente), o 'partida-acabada'
   ejecuta(poses, reglas) {
     if (this.ganador) return AR.error('partida-acabada');
     for (const n of this.#enemigos) {
       if (n.viva && poses[n.id]) this.#ordena(n, poses[n.id], 'rapido', reglas);
     }
-    const r = AR.turno.ejecuta([...this.#jugadores, ...this.#enemigos], reglas);
+    const r = AR.turno.ejecuta([...this.#jugadores, ...this.#enemigos], reglas, this.#vuelo);
+    this.#vuelo = r.proyectiles;
     this.#turno += 1;
-    return AR.ok({ cuadros: r.cuadros, sucesos: r.sucesos, ganador: this.ganador });
+    return AR.ok({ cuadros: r.cuadros, sucesos: r.sucesos, vuelos: r.vuelos, ganador: this.ganador });
   }
 };
 // los modos de viaje que puede pedir el jugador

@@ -1,6 +1,7 @@
 // Fans of Armada · dominio · NAVE: una nave en el mapa. Guarda su sitio, su velocidad, su orden (la pose a la que va), sus defensas, la
 // recarga de cada torre, su defensa puntual y su blanco prioritario, y solo cambia por sus métodos: fijar la orden o el blanco, moverse,
-// enfriar las torres, recargar escudo y antimisiles, disparar una torre, derribar un misil y recibir un impacto.
+// enfriar las torres, recargar escudo y antimisiles, disparar una torre, sostener un haz o una ráfaga, derribar un proyectil, recibir un
+// impacto y quedar bajo un EMP.
 // foto() da lo que la pantalla necesita.
 'use strict';
 AR.Nave = class Nave {
@@ -36,7 +37,7 @@ AR.Nave = class Nave {
     const maniobra = AR.maniobra.de(def, mov);
     if (!maniobra.ok) return maniobra;
     const ficha = Object.freeze({ id: sitio.id, bando: sitio.bando, nombre: def.nombre, largo: def.largo, masa: def.masa, velocidad: def.velocidad, ...maniobra.valor });
-    const torres = def.torres.map(t => ({ montaje: t.montaje, arco: t.arco, arma: armas[t.arma], espera: 0 }));
+    const torres = def.torres.map(t => new AR.Torre(t, armas[t.arma]));
     return AR.ok(new Nave(ficha, { x: sitio.x, y: sitio.y, orientacion: sitio.orientacion }, defensas.valor, antimisiles.valor, torres));
   }
 
@@ -55,6 +56,10 @@ AR.Nave = class Nave {
   get largo() { return this.#ficha.largo; }
   get blindaje() { return this.#defensas.estado().blindaje; }
   get alcanceMaximo() { return Math.max(...this.#torres.map(t => t.arma.alcance)); }
+  // hasta dónde llega su defensa puntual (0 si no tiene)
+  get radioDefensa() { return this.#antimisiles.radio; }
+  // cuántos disparos ha hecho una torre (da el número del siguiente proyectil)
+  salidos(i) { return this.#torres[i].salidos; }
   cinematica() {
     const f = this.#ficha;
     return { ...this.#sitio, ...this.#vel, velocidad: f.velocidad, empuje: f.empuje, giro: f.giro };
@@ -62,7 +67,7 @@ AR.Nave = class Nave {
   // lo que la pantalla pinta: la ficha, el sitio, las defensas, la defensa puntual y una copia de las torres
   foto() {
     return { ...this.#ficha, ...this.#sitio, ...this.#vel, blanco: this.#blanco, fuego: this.#fuego, viva: this.viva, defensas: this.#defensas.estado(),
-      antimisiles: this.#antimisiles.estado(), torres: this.#torres.map(t => ({ ...t })) };
+      antimisiles: this.#antimisiles.estado(), torres: this.#torres.map(t => t.foto()) };
   }
 
   // la orden es una pose { x, y, orientacion } con su modo ('rapido', 'frente' o 'blanco') y la forma de viajar ya resuelta (`viaje`:
@@ -124,37 +129,49 @@ AR.Nave = class Nave {
     this.#sitio = { ...this.#sitio, x: this.#sitio.x + aparta.x, y: this.#sitio.y + aparta.y };
   }
   enfria(dt) {
-    for (const t of this.#torres) t.espera = Math.max(0, t.espera - dt);
+    for (const t of this.#torres) t.enfria(dt);
   }
-  #aTiro(torre, rumbo, distancia) {
-    if (torre.espera > 0 || distancia > torre.arma.alcance) return false;
-    return AR.geo.enArco(this.orientacion, torre.montaje, torre.arco, rumbo);
-  }
-  // los índices de las torres que pueden disparar ya a ese punto: recargadas, a su alcance y dentro de su arco
+  // los índices de las torres que pueden disparar ya a ese punto: libres, a su alcance (ni más lejos ni por debajo de su mínimo) y dentro
+  // de su arco
   torresATiro(blanco) {
     const rumbo = AR.geo.rumbo(this, blanco);
     const distancia = AR.geo.dist(this, blanco);
-    return this.#torres.map((t, i) => i).filter(i => this.#aTiro(this.#torres[i], rumbo, distancia));
+    return this.#torres.map((t, i) => i).filter(i => this.#torres[i].aTiro(this.orientacion, rumbo, distancia));
   }
-  // dispara una torre: empieza su recarga y devuelve el arma. Resultado: el arma, o 'torre-desconocida' / 'torre-recargando'
+  // dispara una torre: empieza su recarga (la de un haz o una ráfaga, al acabar) y devuelve el arma.
+  // Resultado: el arma, o 'torre-desconocida' / 'torre-recargando'
   dispara(i) {
     const torre = this.#torres[i];
     if (!torre) return AR.error('torre-desconocida', { torre: i });
-    if (torre.espera > 0) return AR.error('torre-recargando', { torre: i });
-    torre.espera = torre.arma.recarga;
-    return AR.ok(torre.arma);
+    const arma = torre.dispara();
+    return arma ? AR.ok(arma) : AR.error('torre-recargando', { torre: i });
   }
-  // un impacto que llega desde un punto: entra por el sector que mira hacia allí. Resultado: el sector y lo quitado a cada capa
-  recibe(dano, tipo, desde) {
+  // pasan dt segundos de los disparos en curso (haces encendidos y ráfagas): el blanco (o null si no hay) decide si siguen. Devuelve lo que
+  // suelta cada torre que algo soltó: [{ torre, arma, haz, pulsos }] (haz: segundos quemados; pulsos: los números de los pulsos que salen)
+  sostiene(blanco, dt) {
+    const rumbo = blanco ? AR.geo.rumbo(this, blanco) : 0;
+    const distancia = blanco ? AR.geo.dist(this, blanco) : Infinity;
+    return this.#torres
+      .map((t, i) => ({ torre: i, arma: t.arma, ...t.avanza(dt, Boolean(blanco) && t.alcanza(this.orientacion, rumbo, distancia)) }))
+      .filter(e => e.haz > 0 || e.pulsos.length > 0);
+  }
+  // un impacto que llega desde un punto: entra por el sector que mira hacia allí. `atraviesa` (opcional, de 0 a 1) sustituye al del tipo de
+  // daño. Resultado: el sector y lo quitado a cada capa
+  recibe(dano, tipo, desde, atraviesa) {
     const sector = AR.geo.sector(this.orientacion, AR.geo.rumbo(this, desde));
-    const r = this.#defensas.recibe(dano, tipo, sector);
+    const r = this.#defensas.recibe(dano, tipo, sector, atraviesa);
     return r.ok ? AR.ok({ sector, quitado: r.valor }) : r;
+  }
+  // un EMP le da en un sector: ese sector no recarga en `segundos` y su defensa puntual pierde las cargas listas
+  aturde(sector, segundos) {
+    this.#defensas.bloquea(sector, segundos);
+    this.#antimisiles.vacia();
   }
   // pasan dt segundos para el escudo (cfg = ARMADA.escudo) y para la defensa puntual
   recarga(dt, cfg) {
     this.#defensas.recarga(dt, cfg);
     this.#antimisiles.recarga(dt);
   }
-  // le llega un misil: la defensa puntual lo derriba si le queda carga. Resultado: true si lo ha derribado
+  // le llega un proyectil derribable: la defensa puntual lo derriba si le queda carga. Resultado: true si lo ha derribado
   derriba() { return this.#antimisiles.derriba(); }
 };

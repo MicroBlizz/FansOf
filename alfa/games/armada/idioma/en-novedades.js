@@ -1,6 +1,9 @@
 // Fans Of · Inglés de las notas de novedades de armada (las carga la portada al abrir su ficha o Todas las novedades, ADR 261).
 'use strict';
 IDIOMA.add({
+  // 0.0.5
+  "<b>ARMAS NUEVAS</b>: gatling, cañón, artillería que dispara muy lejos, railgun, láser de haz, repetidor de pulsos, misiles, misiles EMP y torpedos. Los proyectiles vuelan de verdad: se pueden esquivar, la defensa puntual derriba misiles y torpedos de las naves vecinas y lo que sigue en el aire al acabar el turno se ve al planificar.": "<b>NEW WEAPONS</b>: gatling, cannon, long-range artillery, railgun, beam laser, pulse repeater, missiles, EMP missiles and torpedoes. Projectiles really fly: they can be dodged, point defense shoots down missiles and torpedoes heading for nearby ships, and whatever is still in the air when the turn ends shows up while planning.",
+  "Phony ha dejado un torpedo en el aire entre dos turnos y se ha ido a por un café. Al volver seguía allí, y él también.": "Phony left a torpedo in the air between two turns and went for a coffee. When he came back it was still there, and so was he.",
   // 0.0.4
   "<b>ESCUDOS Y ANTIMISILES</b>: el escudo de cada lado se gasta con los golpes y se recarga solo si lo dejan respirar. El láser se queda en el escudo, el cañón lo atraviesa frenado y los misiles revientan en él, si la defensa puntual no los derriba antes.": "<b>SHIELDS AND POINT DEFENSE</b>: each side's shield drains with every hit and recharges on its own if left to breathe. Lasers stop at the shield, cannons get through slowed down and missiles burst on it, unless point defense shoots them down first.",
   "Phony ha pintado una diana en su escudo de proa para que los misiles no se pierdan. La defensa puntual no se lo ha agradecido.": "Phony painted a bullseye on his bow shield so the missiles would not get lost. Point defense was not grateful.",

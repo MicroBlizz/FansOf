@@ -1,11 +1,11 @@
 {
- "build": 1788,
- "hash": "b5816e0",
- "fecha": "2026-12-07T04:44:39Z",
- "mensaje": "Armada banco: anclajes de torres, módulos y antimisiles del modelo 3D (formato del juguete), botón ARCOS y modelos por facción listos para cargar (tarea 662)",
+ "build": 1789,
+ "hash": "2651d04",
+ "fecha": "2026-12-07T05:13:34Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-2h4wy6",
  "juegos": {
   "air": "0.3.0",
-  "armada": "0.0.4",
+  "armada": "0.0.5",
   "asalto": "0.7.8",
   "basement": "0.13.12",
   "boom": "0.4.29",

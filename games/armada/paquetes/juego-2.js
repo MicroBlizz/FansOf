@@ -1,0 +1,1257 @@
+// Fans Of · paquete games/armada/paquetes/juego-2.js (construir, ADR 276): 8 archivos; la tabla de líneas va en games/armada/paquetes/juego-2.js.lineas.json
+// Fans of Armada · dominio · FICHAS DE LOS MODELOS 3D de Yoshi: qué .glb lleva cada casco (y, cuando los haya, cada casco de una facción:
+// clave «casco-facción»), con qué largo de proa a popa se pone y sus ANCLAJES: dónde va cada torre, módulo o defensa puntual sobre ese
+// modelo y hacia dónde dispara. Las posiciones son de nave (x a proa, y a estribor, z arriba, quilla en z = 0) y salen de mirar el modelo
+// desde arriba y de lado con una rejilla. `montaje` (0 = proa, 180 = popa) y `arco` (medio arco, en grados) son los mismos que las torres
+// del juguete (ARMADA.cascos[..].torres), para que el juguete pueda leer `pos` sin cambiar nada más.
+'use strict';
+AR.fichasModelo = (() => {
+  const ANCLAJES_ACORAZADO = [
+    { id: 'A', tipo: 'torre', pos: [13.5, -3, 14], montaje: 0, arco: 135 },
+    { id: 'B', tipo: 'torre', pos: [12.5, 7, 14], montaje: 0, arco: 135 },
+    { id: 'C', tipo: 'torre', pos: [1.5, 0, 22], montaje: 180, arco: 150 },
+    { id: 'm1e', tipo: 'modulo', pos: [2, 9.5, 9], orient: 'estribor' },
+    { id: 'm1b', tipo: 'modulo', pos: [2, -9.5, 9], orient: 'babor' },
+    { id: 'm2e', tipo: 'modulo', pos: [-14, 10, 9], orient: 'estribor' },
+    { id: 'm2b', tipo: 'modulo', pos: [-14, -10, 9], orient: 'babor' },
+    { id: 'n1', tipo: 'modulo', pos: [23, 4, 13], orient: 'arriba' },
+    { id: 'd1', tipo: 'defensa', pos: [7.7, -7.1, 14], orient: 'arriba' },
+    { id: 'd2', tipo: 'defensa', pos: [6.9, 8, 14], orient: 'arriba' },
+  ];
+  // los acorazados de cada facción (Yoshi, runs 4897-4905, rebajados a 2 500 caras): Trellis los deja con la proa hacia donde quiera, así
+  // que `giro` (grados sobre el eje vertical del .glb) la vuelve a +Z. `pos`: dónde cae cada anclaje del acorazado base en ese modelo (la
+  // misma x; la y a la misma altura relativa de su ancho; la z sobre su cubierta, y los módulos de costado en su borde). Salen de medir
+  // cada modelo en Blender y se afinan a ojo con el botón ARCOS
+  const FACCIONES = {
+    animales: { giro: 180, pos: {
+      A: [13.5, -12.6, 17.1], B: [12.5, 19.4, 17.1], C: [1.5, 0.6, 32.7],
+      m1e: [2, 32.3, 15.3], m1b: [2, -32.4, 15.3], m2e: [-14, 11.9, 15.1], m2b: [-14, -12.2, 15.1],
+      n1: [23, 0.4, 17.1], d1: [7.7, -22.9, 17.5], d2: [6.9, 24, 16.3],
+    } },
+    nomuertos: { giro: 0, pos: {
+      A: [13.5, -4.6, 20.6], B: [12.5, 7.3, 12.1], C: [1.5, 0.3, 31.2],
+      m1e: [2, 18.4, 19.7], m1b: [2, -18.7, 19.7], m2e: [-14, 21.6, 15.8], m2b: [-14, -21.6, 15.8],
+      n1: [23, 0.5, 20.6], d1: [7.7, -8.7, 14], d2: [6.9, 8.9, 15.6],
+    } },
+    streamers: { giro: 90, pos: {
+      A: [13.5, -4.6, 19.2], B: [12.5, 7.4, 15.7], C: [1.5, 0.5, 27.5],
+      m1e: [2, 22.4, 18], m1b: [2, -22.5, 18], m2e: [-14, 19.9, 17.4], m2b: [-14, -19.6, 17.4],
+      n1: [23, 0.6, 16.5], d1: [7.7, -14.3, 19.2], d2: [6.9, 15.7, 19.2],
+    } },
+    heroes: { giro: 0, pos: {
+      A: [13.5, -5.7, 26.6], B: [12.5, 14.9, 26.6], C: [1.5, 0.5, 42.5],
+      m1e: [2, 25.3, 24.1], m1b: [2, -25.4, 24.1], m2e: [-14, 25.5, 23.6], m2b: [-14, -25.5, 23.6],
+      n1: [23, 0.1, 26.6], d1: [7.7, -17, 23.6], d2: [6.9, 18.2, 24.1],
+    } },
+    ciber: { giro: -47, pos: {
+      A: [13.5, -3.3, 15.7], B: [12.5, 9.7, 14.5], C: [1.5, -0.6, 33.1],
+      m1e: [2, 12.5, 21.4], m1b: [2, -14.1, 21.4], m2e: [-14, 12.7, 16], m2b: [-14, -11.3, 16],
+      n1: [23, -0.4, 14.7], d1: [7.7, -9.7, 15.6], d2: [6.9, 10.7, 22.6],
+    } },
+    memes: { giro: 180, pos: {
+      A: [13.5, -4.8, 19.4], B: [12.5, 7.6, 20.7], C: [1.5, 0.7, 34.2],
+      m1e: [2, 29.3, 18.1], m1b: [2, -29, 18.1], m2e: [-14, 23.7, 11], m2b: [-14, -22.9, 11],
+      n1: [23, 0.9, 18.6], d1: [7.7, -15.6, 18.6], d2: [6.9, 16.8, 20.8],
+    } },
+    gamer: { giro: 180, pos: {
+      A: [13.5, -13, 13.4], B: [12.5, 20.9, 17], C: [1.5, 0.7, 35.7],
+      m1e: [2, 34.8, 15.3], m1b: [2, -34.9, 15.3], m2e: [-14, 12.8, 16.5], m2b: [-14, -13.3, 16.5],
+      n1: [23, 0.4, 15.8], d1: [7.7, -24, 16.1], d2: [6.9, 25.7, 17.2],
+    } },
+    olvidados: { giro: -46, pos: {
+      A: [13.5, -4.1, 16.3], B: [12.5, 6.4, 13.9], C: [1.5, 0.3, 27.1],
+      m1e: [2, 12, 18.1], m1b: [2, -11.9, 18.1], m2e: [-14, 12.4, 14], m2b: [-14, -12.4, 14],
+      n1: [23, 0, 13.2], d1: [7.7, -8.1, 14.9], d2: [6.9, 8.9, 15.4],
+    } },
+    pop: { giro: 180, pos: {
+      A: [13.5, -4.3, 18.5], B: [12.5, 6.8, 16.4], C: [1.5, 0.4, 29.5],
+      m1e: [2, 23.1, 19.2], m1b: [2, -23.1, 19.2], m2e: [-14, 21.1, 10.9], m2b: [-14, -21.6, 10.9],
+      n1: [23, 0.5, 4.9], d1: [7.7, -14, 18.5], d2: [6.9, 14.7, 18.5],
+    } },
+  };
+  const fichas = { acorazado: { archivo: 'modelos/acorazado.glb', largo: 70, giro: 0, anclajes: ANCLAJES_ACORAZADO } };
+  for (const [faccion, f] of Object.entries(FACCIONES)) {
+    const anclajes = ANCLAJES_ACORAZADO.map(a => ({ ...a, pos: [...f.pos[a.id]] }));
+    fichas[`acorazado-${faccion}`] = { archivo: `modelos/acorazado-${faccion}.glb`, largo: 70, giro: f.giro, anclajes };
+  }
+  return { fichas };
+})();
+Object.assign(AR.fichasModelo, {
+  // la ficha de un casco de una facción, o la del casco si esa facción no tiene la suya; null si no hay modelo
+  de(casco, faccion) {
+    const f = AR.fichasModelo.fichas;
+    return (faccion && f[`${casco}-${faccion}`]) || f[casco] || null;
+  },
+  // las torres de una ficha con el formato del juguete: { montaje, arco, pos } (el arma la pone el juguete)
+  torresDelJuguete: ficha => ficha.anclajes.filter(a => a.tipo === 'torre').map(a => ({ montaje: a.montaje, arco: a.arco, pos: [...a.pos] })),
+  // los errores de una ficha: ids repetidos, arcos fuera de 0..180, anclajes fuera del largo o de lado sin orientación
+  errores(ficha) {
+    const vistos = new Set(), errores = [];
+    for (const a of ficha.anclajes) {
+      if (vistos.has(a.id)) errores.push(`${a.id}: repetido`);
+      vistos.add(a.id);
+      if (a.tipo === 'torre' && !(a.arco > 0 && a.arco <= 180)) errores.push(`${a.id}: arco`);
+      if (Math.abs(a.pos[0]) > ficha.largo / 2) errores.push(`${a.id}: fuera del largo`);
+      if (a.tipo !== 'torre' && !['arriba', 'estribor', 'babor'].includes(a.orient)) errores.push(`${a.id}: orientación`);
+    }
+    if (!Number.isFinite(ficha.giro)) errores.push('giro');
+    return errores;
+  },
+});
+
+;
+// Fans of Armada · adaptador · los MODELOS 3D de Yoshi en el banco (técnica «Modelo 3D»): carga con GLTFLoader, cuando una nave lo pide, el .glb de su ficha
+// (AR.fichasModelo) y da una copia ya puesta en los ejes de la nave: el .glb viene con Y arriba y la proa hacia +Z; aquí X a proa, Y a
+// estribor y Z arriba, con el largo de su ficha y la quilla en z = 0. Mientras no ha cargado, `de` da null y la vista pinta el casco de
+// piezas. Un casco de una facción sin modelo propio usa el de su casco.
+'use strict';
+AR.tresModelos = (alCargar = null) => {   // alCargar(archivo): avisa al llegar cada modelo
+  const listos = new Map();   // archivo -> THREE.Object3D ya colocado
+  const EJES = new THREE.Matrix4().set(0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1);
+  // el material del .glb es PBR con metal y sin mapa de entorno: las partes metálicas salían negras (las facciones oscuras, casi enteras).
+  // Se cambia por uno Lambert con la misma textura, más barato en el móvil, y la textura brilla un poco por sí sola (`BRILLO`) para que un
+  // casco oscuro se lea sobre el fondo sin luces nuevas
+  const BRILLO = new THREE.Color(0.4, 0.4, 0.4);
+  function aLambert(glb) {
+    glb.traverse(o => {
+      if (!o.isMesh) return;
+      const cambia = viejo => {
+        viejo.dispose();
+        return new THREE.MeshLambertMaterial({ map: viejo.map, emissive: BRILLO, emissiveMap: viejo.map });
+      };
+      o.material = Array.isArray(o.material) ? o.material.map(cambia) : cambia(o.material);
+    });
+  }
+  // gira el .glb `giro` grados sobre su vertical (para dejar su proa en +Z), lo escala a `largo` y lo pasa a los ejes de la nave
+  function coloca(glb, largo, giro) {
+    aLambert(glb);
+    glb.rotation.y = giro * Math.PI / 180;
+    const escena = new THREE.Group();
+    escena.add(glb);
+    escena.updateMatrixWorld(true);
+    const caja = new THREE.Box3().setFromObject(escena);
+    const k = largo / Math.max(0.001, caja.max.z - caja.min.z);
+    const centro = caja.getCenter(new THREE.Vector3());
+    escena.position.set(-centro.x * k, -caja.min.y * k, -centro.z * k);
+    escena.scale.setScalar(k);
+    const pieza = new THREE.Group();
+    pieza.matrixAutoUpdate = false;
+    pieza.matrix.copy(EJES);
+    pieza.add(escena);
+    return pieza;
+  }
+  // cada .glb se pide la primera vez que una nave lo necesita: el banco sin flota no descarga los de las facciones
+  const cargador = new THREE.GLTFLoader();
+  const pedidos = new Set();
+  function pide(f) {
+    if (pedidos.has(f.archivo)) return;
+    pedidos.add(f.archivo);
+    cargador.load(f.archivo, g => {
+      listos.set(f.archivo, coloca(g.scene, f.largo, f.giro || 0));
+      if (alCargar) alCargar(f.archivo);
+    }, undefined, e => { throw e; });   // un fallo sale sin capturar: a la caja negra
+  }
+  const ficha = (casco, faccion) => AR.fichasModelo.de(casco, faccion);
+  const listo = (casco, faccion) => {
+    const f = ficha(casco, faccion);
+    if (f) pide(f);
+    return Boolean(f) && listos.has(f.archivo);
+  };
+  return {
+    listo,
+    ficha,
+    de: (casco, faccion) => (listo(casco, faccion) ? listos.get(ficha(casco, faccion).archivo).clone() : null),
+  };
+};
+
+;
+// Fans of Armada · adaptador · MODELOS EN EL MAPA: pinta en un lienzo WebGL los cascos que tienen modelo 3D de Yoshi (AR.fichasModelo,
+// cargados con AR.tresModelos), vistos desde arriba con la misma escala que el mapa. Va en capas, una encima de otra y del mismo tamaño:
+// el fondo (2D, se pinta una vez), los modelos (este lienzo) y el lienzo del juguete, transparente, donde AR.pintar sigue dibujando lo
+// demás (escudos, torres, barras, órdenes, proyectiles); el casco plano solo lo salta en las naves que salen aquí. Copiar el lienzo 3D al
+// 2D cada cuadro obligaba a leerlo de la GPU (50 ms por cuadro en la CPU de un móvil de gama media). Sin WebGL (o con ?vista=plano) no
+// se crea y el juguete se ve como siempre.
+'use strict';
+AR.modelosMapa = (() => {
+  const RAD = Math.PI / 180;
+  // la facción de cada nave para elegir su modelo: la del bando, y en una lista se reparte por orden entre las naves de ese bando
+  function faccion(aspecto, n, indice) {
+    const f = aspecto[n.bando];
+    return Array.isArray(f) ? f[indice % f.length] : f || null;
+  }
+  // dónde y cómo va el modelo de una nave en el mundo 3D: el mapa tiene la y hacia abajo y el mundo hacia arriba, así que la y cambia de
+  // signo, el rumbo gira al revés y el modelo se refleja en su eje y (estribor queda a la derecha de la proa, como en el mapa)
+  function colocacion(n, largoModelo) {
+    return { x: n.x, y: -n.y, giro: -n.orientacion * RAD, escala: n.largo / largoModelo };
+  }
+
+  // las torres de una ficha en fracción del largo del modelo, por anclaje (como `pos` en ARMADA.cascos: x a proa, y a estribor)
+  const anclajes = ficha => Object.fromEntries(ficha.anclajes.map(a => [a.id, [a.pos[0] / ficha.largo, a.pos[1] / ficha.largo]]));
+
+  function capa(mapa, delante) {
+    const l = document.createElement('canvas');
+    l.width = mapa.ancho;
+    l.height = mapa.alto;
+    l.className = 'ar-capa';
+    delante.parentNode.insertBefore(l, delante);
+    return l;
+  }
+  // mapa = { ancho, alto }; aspecto = ARMADA.aspecto; lienzo = el del juguete (las capas van debajo de él, en un contenedor .ar-capas);
+  // alCargar: avisa cuando llega un modelo (para volver a pintar). null si no hay WebGL
+  function crea(mapa, aspecto, lienzo, alCargar) {
+    const prueba = document.createElement('canvas');
+    if (!prueba.getContext('webgl')) return null;   // sin WebGL: el juguete sigue con el dibujo plano
+    const capas = document.createElement('div');
+    capas.className = 'ar-capas';
+    lienzo.parentNode.insertBefore(capas, lienzo);
+    capas.appendChild(lienzo);
+    const fondo = capa(mapa, lienzo);
+    AR.pintar.fondo(fondo.getContext('2d'), mapa);
+    const render = new THREE.WebGLRenderer({ canvas: capa(mapa, lienzo), alpha: true, antialias: true });
+    render.setClearColor(0x000000, 0);
+    const escena = new THREE.Scene();
+    escena.add(new THREE.HemisphereLight(0xe4ecff, 0x2a3242, 0.7));
+    const sol = new THREE.DirectionalLight(0xffffff, 0.8);
+    sol.position.set(-0.4, 0.5, 1);
+    escena.add(sol);
+    const camara = new THREE.OrthographicCamera(0, mapa.ancho, 0, -mapa.alto, -500, 500);
+    camara.position.set(0, 0, 200);
+    const modelos = AR.tresModelos(alCargar);
+    const puestas = new Map();   // id de nave -> { archivo, grupo }
+
+    function pon(n, ficha) {
+      let p = puestas.get(n.id);
+      if (!p || p.archivo !== ficha.archivo) {
+        if (p) escena.remove(p.grupo);
+        const grupo = new THREE.Group();
+        const espejo = new THREE.Group();
+        espejo.scale.set(1, -1, 1);
+        espejo.add(modelos.de(n.casco, n.faccion));
+        grupo.add(espejo);
+        escena.add(grupo);
+        p = { archivo: ficha.archivo, grupo };
+        puestas.set(n.id, p);
+      }
+      const k = colocacion(n, ficha.largo);
+      p.grupo.position.set(k.x, k.y, 0);
+      p.grupo.rotation.z = k.giro;
+      p.grupo.scale.setScalar(k.escala);
+      p.grupo.visible = true;
+      return n.id;
+    }
+    // naves: las fotos de AR.pintar ({ id, bando, casco, x, y, orientacion, largo, viva }). Devuelve las pintadas con modelo: id ->
+    // { anclajes } (sus torres en el modelo, para que AR.pintar ponga ahí los puntos)
+    function dibuja(naves) {
+      const cuenta = {};
+      const puestas = new Map();
+      for (const p of puestas.values()) p.grupo.visible = false;
+      for (const n of naves) {
+        const indice = cuenta[n.bando] = (cuenta[n.bando] ?? -1) + 1;
+        const conFaccion = { ...n, faccion: faccion(aspecto, n, indice) };
+        if (!n.viva || !modelos.listo(n.casco, conFaccion.faccion)) continue;
+        const ficha = modelos.ficha(n.casco, conFaccion.faccion);
+        puestas.set(pon(conFaccion, ficha), { anclajes: anclajes(ficha) });
+      }
+      render.render(escena, camara);
+      return puestas;
+    }
+    return { dibuja };
+  }
+  return { crea, colocacion, faccion, anclajes };
+})();
+
+;
+// Fans of Armada · adaptador · PUNTERO: qué se agarra al pulsar en el mapa mientras se planifica. Cada paso de la orden tiene dos asas: la
+// punta (para girarlo) y el aro del sitio (para moverlo); junto al último paso salen el «+» (añade un paso) y la «✕» (quita el último);
+// un enemigo vivo se pulsa para darle prioridad de fuego; una nave propia viva, para seleccionarla (la ya seleccionada cuenta como mapa);
+// lo demás es mapa (una orden nueva). Es pura: recibe el punto y la vista, y no toca el DOM.
+'use strict';
+AR.puntero = (() => {
+  // el asa de giro está a `largo` del sitio; `punta` y `aro` son los radios en los que se agarra cada asa, y `boton` el del «+» y la
+  // «✕», que salen a `lejos` del último paso, por detrás de su punta y abiertos `abre` grados a cada lado (en unidades del mapa)
+  const ASA = { largo: 46, punta: 18, aro: 26, boton: 16, lejos: 50, abre: 40 };
+
+  // dónde está la punta de un paso
+  function punta(paso) {
+    return AR.geo.avanza(paso, paso.orientacion, ASA.largo);
+  }
+  // los pasos de una orden, en orden: el primero es la orden misma
+  const pasos = orden => (orden ? [orden, ...(orden.siguientes || [])] : []);
+  // dónde van el «+» y la «✕» de una orden: junto a su último paso. Sin `max` (cuántos pasos caben), no hay botones
+  function botones(orden, max) {
+    const lista = pasos(orden);
+    if (!lista.length || !max) return {};
+    const ultimo = lista[lista.length - 1];
+    const detras = ultimo.orientacion + 180;
+    return {
+      mas: lista.length < max ? AR.geo.avanza(ultimo, detras - ASA.abre, ASA.lejos) : null,
+      quita: lista.length > 1 ? AR.geo.avanza(ultimo, detras + ASA.abre, ASA.lejos) : null,
+    };
+  }
+  function botonEn(p, orden, max) {
+    const b = botones(orden, max);
+    return ['mas', 'quita'].find(k => b[k] && AR.geo.dist(p, b[k]) <= ASA.boton) || null;
+  }
+  // el asa de algún paso bajo el punto (los últimos ganan: van encima), o null. En modo blanco solo el primero se gira: los demás
+  // enseñan al blanco el mismo lado
+  function asaDe(p, orden) {
+    const lista = pasos(orden);
+    for (let i = lista.length - 1; i >= 0; i--) {
+      const giraPaso = i === 0 || !orden.mira;
+      if (giraPaso && AR.geo.dist(p, punta(lista[i])) <= ASA.punta) return { tipo: 'giro', indice: i };
+      if (AR.geo.dist(p, lista[i]) <= ASA.aro) return { tipo: 'sitio', indice: i };
+    }
+    return null;
+  }
+  // { tipo: 'mas' | 'quita' | 'giro' | 'sitio' | 'enemigo' | 'nave' | 'mapa', indice?, id? }. Las asas ganan a lo que tengan debajo,
+  // un enemigo a una nave propia, y las naves a los botones. vista.maxPasos: cuántos pasos caben en una orden
+  function queAgarra(p, vista) {
+    const asa = asaDe(p, vista.orden);
+    if (asa) return asa;
+    const debajo = bando => vista.naves.find(n => n.viva && (n.bando === 'jugador') === bando && AR.geo.dist(p, n) <= n.largo * 0.75);
+    const enemigo = debajo(false);
+    if (enemigo) return { tipo: 'enemigo', id: enemigo.id };
+    const propia = debajo(true);   // la seleccionada no: pulsar sobre ella da una orden en su sitio (para girar sin moverse)
+    if (propia && propia.id !== vista.seleccionada) return { tipo: 'nave', id: propia.id };
+    const boton = botonEn(p, vista.orden, vista.maxPasos);
+    return boton ? { tipo: boton } : { tipo: 'mapa' };
+  }
+  return { ASA, punta, pasos, botones, queAgarra };
+})();
+
+;
+// Fans of Armada · adaptador · PINTAR: dibuja el mapa en el lienzo con formas planas (el juguete valida reglas, no gráficos): el fondo,
+// las naves con sus torres, el escudo por sectores, las barras de blindaje y casco, los arcos de tiro, la orden con sus pasos, su ruta y los
+// fantasmas de cada turno, los proyectiles en el aire con su trayectoria y los fines de disparo.
+// Recibe una vista ya montada (las fotos de las naves) y no sabe nada de la partida.
+'use strict';
+AR.pintar = (() => {
+  const COLOR = { jugador: '#5cd4f0', enemigo: '#f2b84b', energia: '#7ad7ff', cinetica: '#f4f1e8', explosiva: '#ff8a3c', fondo: '#0e1320', linea: '#1c2644', panel: '#18203a', tinta: '#e6eaf5', blindaje: '#9aa6c8',
+    pulso: '#bfe9ff', humo: '#8a93ad', emp: '#b36bff', haz: '#e8fbff', aviso: '#ff5a5a' };
+  const RAD = Math.PI / 180;
+  const VUELTA = Math.PI * 2;
+  // dónde empieza el arco de cada sector, en grados respecto a la proa
+  const SECTOR = { proa: -45, estribor: 45, popa: 135, babor: -135 };
+
+  function circulo(c, x, y, r) {
+    c.beginPath();
+    c.arc(x, y, r, 0, VUELTA);
+  }
+  function rejilla(c, mapa) {
+    c.beginPath();
+    for (let x = 0; x <= mapa.ancho; x += 100) {
+      c.moveTo(x, 0);
+      c.lineTo(x, mapa.alto);
+    }
+    for (let y = 0; y <= mapa.alto; y += 100) {
+      c.moveTo(0, y);
+      c.lineTo(mapa.ancho, y);
+    }
+    c.stroke();
+  }
+  function fondo(c, mapa) {
+    c.fillStyle = COLOR.fondo;
+    c.fillRect(0, 0, mapa.ancho, mapa.alto);
+    c.strokeStyle = COLOR.linea;
+    c.lineWidth = 1;
+    rejilla(c, mapa);
+    c.fillStyle = COLOR.panel;
+    circulo(c, mapa.ancho - 190, 150, 90);
+    c.fill();
+    circulo(c, mapa.ancho - 60, 270, 20);
+    c.fill();
+  }
+
+  // un punto por torre: en su anclaje del modelo 3D si lo tiene (`pos`) y, si no, delante las de proa y detrás las de popa; más tenue
+  // mientras recarga y más pequeño si es un arma secundaria
+  function torres(c, n, color, anclajes = null) {
+    const cuenta = { proa: 0, popa: 0 };
+    c.fillStyle = color;
+    for (const t of n.torres) {
+      const lado = t.montaje === 180 ? 'popa' : 'proa';
+      const pos = (anclajes && t.anclaje && anclajes[t.anclaje]) || t.pos;   // con modelo de facción, su propio anclaje
+      const x = pos ? pos[0] * n.largo : (lado === 'proa' ? 1 : -1) * n.largo * (0.12 + 0.14 * cuenta[lado]);
+      const y = pos ? pos[1] * n.largo : 0;
+      cuenta[lado] += 1;
+      c.globalAlpha = t.espera > 0 ? 0.35 : 1;
+      circulo(c, x, y, t.arco >= 180 ? 3 : 5);
+      c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+  function cuna(c, l) {
+    const a = l * 0.32;
+    c.beginPath();
+    c.moveTo(l / 2, 0);
+    c.lineTo(l / 6, -a);
+    c.lineTo(-l / 2, -a * 0.8);
+    c.lineTo(-l / 2, a * 0.8);
+    c.lineTo(l / 6, a);
+    c.closePath();
+  }
+  // el casco: una cuña con la proa a la derecha. El fantasma (dónde acabará el turno) va a trazos y sin torres. `modelo` (de
+  // AR.modelosMapa: { anclajes }) si el casco ya lo pinta su modelo 3D: entonces solo un contorno tenue del color del bando y sus torres
+  function casco(c, n, color, fantasma, modelo = null) {
+    c.save();
+    c.translate(n.x, n.y);
+    c.rotate(n.orientacion * RAD);
+    c.strokeStyle = color;
+    cuna(c, n.largo);
+    if (modelo) {
+      c.globalAlpha = 0.35;
+      c.lineWidth = 2;
+      c.stroke();
+      c.globalAlpha = 1;
+      torres(c, n, color, modelo.anclajes);
+      c.restore();
+      return;
+    }
+    c.globalAlpha = fantasma ? 0.45 : 1;
+    c.setLineDash(fantasma ? [6, 6] : []);
+    c.lineWidth = 3;
+    c.fillStyle = COLOR.panel;
+    c.fill();
+    c.stroke();
+    if (!fantasma) torres(c, n, color);
+    c.restore();
+  }
+
+  // el escudo: un arco por sector, más tenue cuanto menos queda y más grueso cuanto más tope tiene (el reforzado, el doble que el de enfrente)
+  function escudo(c, n, color) {
+    const max = n.defensas.max.escudo;
+    c.strokeStyle = color;
+    for (const s of Object.keys(SECTOR)) {
+      const tope = n.defensas.tope[s];
+      const f = tope ? n.defensas.escudo[s] / tope : 0;
+      if (f <= 0.01) continue;
+      c.lineWidth = 5 * tope / max;
+      const inicio = (n.orientacion + SECTOR[s] + 4) * RAD;
+      c.globalAlpha = 0.15 + 0.7 * f;
+      c.beginPath();
+      c.arc(n.x, n.y, AR.animacion.radioEscudo(n), inicio, inicio + 82 * RAD);
+      c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+  function barra(c, x, y, ancho, fraccion, color) {
+    c.fillStyle = COLOR.panel;
+    c.fillRect(x, y, ancho, 6);
+    c.fillStyle = color;
+    c.fillRect(x, y, ancho * Math.max(0, fraccion), 6);
+  }
+  // encima de la nave: su nombre (en las propias, con su número de la lista de la escuadra: el de su id), el blindaje y el casco
+  function barras(c, n, color) {
+    const nombre = n.bando === 'jugador' ? `${n.id.slice(n.id.lastIndexOf('-') + 1)} · ${tr(n.nombre)}` : tr(n.nombre);
+    const d = n.defensas;
+    const ancho = 90;
+    const x = n.x - ancho / 2;
+    const y = n.y - n.largo * 0.75 - 40;
+    c.fillStyle = COLOR.tinta;
+    c.font = '700 16px sans-serif';
+    c.textAlign = 'center';
+    c.fillText(nombre, n.x, y - 6);
+    barra(c, x, y, ancho, d.max.blindaje ? d.blindaje / d.max.blindaje : 0, COLOR.blindaje);
+    barra(c, x, y + 9, ancho, d.casco / d.max.casco, color);
+    antimisiles(c, n, x + ancho + 8, y);
+  }
+  // las cargas de la defensa puntual: un punto por carga, lleno si está lista
+  function antimisiles(c, n, x, y) {
+    const a = n.antimisiles;
+    if (!a) return;
+    c.strokeStyle = COLOR.tinta;
+    c.fillStyle = COLOR.tinta;
+    c.lineWidth = 1.5;
+    for (let i = 0; i < a.max; i++) {
+      circulo(c, x, y + 3 + i * 9, 3);
+      if (i < a.cargas) c.fill();
+      c.stroke();
+    }
+  }
+
+  // los arcos de las torres principales de una nave, hasta su alcance
+  function arcos(c, n, color) {
+    c.fillStyle = color;
+    c.globalAlpha = 0.07;
+    for (const t of n.torres.filter(x => x.arco < 180)) {
+      const medio = (n.orientacion + t.montaje) * RAD;
+      c.beginPath();
+      c.moveTo(n.x, n.y);
+      c.arc(n.x, n.y, t.arma.alcance, medio - t.arco * RAD, medio + t.arco * RAD);
+      c.closePath();
+      c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+  // la ruta prevista, a trazos
+  function ruta(c, puntos, color) {
+    c.strokeStyle = color;
+    c.lineWidth = 2.5;
+    c.setLineDash([10, 8]);
+    c.beginPath();
+    puntos.forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)));
+    c.stroke();
+    c.setLineDash([]);
+  }
+  // un paso de la orden con sus dos asas: el aro del sitio (se arrastra para mover) y la punta hacia donde mirará la nave (se arrastra para girar)
+  function paso(c, p, color) {
+    const punta = AR.puntero.punta(p);
+    c.strokeStyle = color;
+    c.lineWidth = 3;
+    circulo(c, p.x, p.y, 12);
+    c.stroke();
+    const borde = AR.geo.avanza(p, p.orientacion, 12);   // la línea sale del aro: dentro va el número del paso
+    c.beginPath();
+    c.moveTo(borde.x, borde.y);
+    c.lineTo(punta.x, punta.y);
+    c.stroke();
+    c.fillStyle = color;
+    circulo(c, punta.x, punta.y, 8);
+    c.fill();
+  }
+  // una línea fina de puntos entre dos puntos
+  function puntos(c, a, b, color) {
+    c.strokeStyle = color;
+    c.lineWidth = 1.5;
+    c.setLineDash([2, 6]);
+    c.beginPath();
+    c.moveTo(a.x, a.y);
+    c.lineTo(b.x, b.y);
+    c.stroke();
+    c.setLineDash([]);
+  }
+  // la orden: cada paso con sus asas y, si hay varios, su número dentro del aro y una línea de puntos que los une. Si mira a un blanco, otra línea de
+  // puntos del primer paso al blanco enseña desde dónde se mide el lado
+  function orden(c, o, color) {
+    const lista = AR.puntero.pasos(o);
+    if (o.mira) puntos(c, o, o.mira, color);
+    lista.slice(1).forEach((p, i) => puntos(c, lista[i], p, color));
+    c.save();
+    c.font = '800 13px sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    lista.forEach((p, i) => {
+      paso(c, p, color);
+      if (lista.length > 1) c.fillText(String(i + 1), p.x, p.y + 1);   // dentro del aro: los números de fuera son los de los fantasmas
+    });
+    c.restore();
+  }
+  // el «+» y la «✕» junto al último paso: un círculo con su signo
+  function botones(c, o, max, color) {
+    const b = AR.puntero.botones(o, max);
+    const r = AR.puntero.ASA.boton;
+    c.lineWidth = 3;
+    for (const k of ['mas', 'quita']) {
+      if (!b[k]) continue;
+      c.fillStyle = COLOR.panel;
+      c.strokeStyle = color;
+      circulo(c, b[k].x, b[k].y, r);
+      c.fill();
+      c.stroke();
+      const a = r * 0.5;
+      c.save();
+      c.translate(b[k].x, b[k].y);
+      if (k === 'quita') c.rotate(Math.PI / 4);
+      c.beginPath();
+      c.moveTo(-a, 0);
+      c.lineTo(a, 0);
+      c.moveTo(0, -a);
+      c.lineTo(0, a);
+      c.stroke();
+      c.restore();
+    }
+  }
+  // la prioridad de fuego de la nave seleccionada: una mira sobre el enemigo marcado y una línea fina desde ella
+  function mira(c, v, color) {
+    const blanco = v.naves.find(n => n.id === v.blanco && n.viva);
+    const nave = v.naves.find(n => n.id === v.seleccionada);
+    if (!blanco || !nave) return;
+    const r = blanco.largo * 0.95;
+    c.strokeStyle = color;
+    c.lineWidth = 2;
+    c.setLineDash([3, 7]);
+    c.beginPath();
+    c.moveTo(nave.x, nave.y);
+    c.lineTo(blanco.x, blanco.y);
+    c.stroke();
+    c.setLineDash([14, 10]);
+    circulo(c, blanco.x, blanco.y, r);
+    c.stroke();
+    c.setLineDash([]);
+  }
+  // los fantasmas: cómo estará la nave al final de cada turno, con su número
+  function fantasmas(c, nave, lista, color) {
+    c.font = '700 15px sans-serif';
+    c.textAlign = 'center';
+    for (const f of lista) {
+      casco(c, { ...nave, x: f.x, y: f.y, orientacion: f.orientacion }, color, true);
+      c.fillStyle = color;
+      c.fillText(String(f.turno), f.x, f.y - nave.largo * 0.5);
+    }
+  }
+  // las demás naves propias con orden (o a la deriva): su ruta y su orden en tenue, sin fantasmas
+  function otras(c, lista, color) {
+    c.globalAlpha = 0.35;
+    for (const o of lista) {
+      ruta(c, o.ruta, color);
+      if (o.orden) orden(c, o.orden, color);
+    }
+    c.globalAlpha = 1;
+  }
+  // la nave seleccionada: un aro de puntos alrededor
+  function seleccion(c, nave, color) {
+    c.strokeStyle = color;
+    c.lineWidth = 2;
+    c.setLineDash([4, 6]);
+    circulo(c, nave.x, nave.y, nave.largo * 0.95);
+    c.stroke();
+    c.setLineDash([]);
+  }
+  // todo lo de la planificación del jugador: las otras naves en tenue y, de la seleccionada, su aro, la ruta, los fantasmas y la orden
+  // con sus botones (a la deriva, solo la ruta y los fantasmas)
+  function plan(c, v, color) {
+    const nave = v.naves.find(n => n.id === v.seleccionada && n.viva);
+    if (!nave) return;
+    otras(c, v.otras || [], color);
+    seleccion(c, nave, COLOR.tinta);
+    if (!v.orden && !v.suelta) return;
+    ruta(c, v.prevision.ruta, color);
+    fantasmas(c, nave, v.prevision.fantasmas, color);
+    if (!v.orden) return;
+    orden(c, v.orden, color);
+    botones(c, v.orden, v.maxPasos, color);
+  }
+  // la familia de un proyectil, para su forma: la del arma que lo disparó (`forma`, en ARMADA.armas)
+  const familia = p => p.forma;
+  // una estela de bolitas detrás de un proyectil que se apagan y se encogen; `paso` es la separación y `n` cuántas
+  function estela(c, p, color, n, paso, radio) {
+    const rumbo = Math.atan2(p.vy, p.vx);
+    c.fillStyle = color;
+    for (let k = 1; k <= n; k++) {
+      c.globalAlpha = 0.5 * (1 - k / (n + 1));
+      circulo(c, p.x - Math.cos(rumbo) * k * paso, p.y - Math.sin(rumbo) * k * paso, radio * (1 - 0.6 * k / n));
+      c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+  // un trazo corto de largo `l` que acaba en el proyectil, con su grosor y su color
+  function trazo(c, p, l, grosor, color) {
+    const rumbo = Math.atan2(p.vy, p.vx);
+    c.lineCap = 'round';
+    c.lineWidth = grosor;
+    c.strokeStyle = color;
+    c.beginPath();
+    c.moveTo(p.x - Math.cos(rumbo) * l, p.y - Math.sin(rumbo) * l);
+    c.lineTo(p.x, p.y);
+    c.stroke();
+    c.lineCap = 'butt';
+  }
+  // la punta de un misil o un torpedo: un triángulo apuntando hacia donde va, de largo `l` y ancho `w`
+  function punta(c, p, l, w, color) {
+    c.save();
+    c.translate(p.x, p.y);
+    c.rotate(Math.atan2(p.vy, p.vx));
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(l, 0);
+    c.lineTo(-l * 0.5, -w);
+    c.lineTo(-l * 0.5, w);
+    c.closePath();
+    c.fill();
+    c.restore();
+  }
+  // lo que dibuja cada familia: una forma distinta para reconocerla de un vistazo
+  const FORMA = {
+    gatling: (c, p) => trazo(c, p, 16, 1.5, COLOR.cinetica),
+    canon: (c, p) => {
+      trazo(c, p, 9, 2.5, COLOR.cinetica);
+      c.fillStyle = COLOR.tinta;
+      circulo(c, p.x, p.y, 3.5);
+      c.fill();
+    },
+    artilleria: (c, p) => {
+      c.globalAlpha = 0.35;
+      c.fillStyle = '#000';
+      circulo(c, p.x + 5, p.y + 8, 8);   // la sombra: está alto y va lento
+      c.fill();
+      c.globalAlpha = 1;
+      c.fillStyle = COLOR.blindaje;
+      c.strokeStyle = COLOR.tinta;
+      c.lineWidth = 2;
+      circulo(c, p.x, p.y, 7);
+      c.fill();
+      c.stroke();
+    },
+    pulsos: (c, p) => {
+      trazo(c, p, 12, 5, COLOR.energia);
+      trazo(c, p, 12, 2, COLOR.pulso);
+    },
+    misil: (c, p) => {
+      estela(c, p, COLOR.humo, 6, 8, 5);
+      punta(c, p, 9, 4, COLOR.explosiva);
+    },
+    emp: (c, p) => {
+      estela(c, p, COLOR.humo, 6, 8, 5);
+      c.strokeStyle = COLOR.emp;
+      c.lineWidth = 2;
+      c.globalAlpha = 0.8;
+      circulo(c, p.x, p.y, 13);
+      c.stroke();
+      c.globalAlpha = 1;
+      punta(c, p, 9, 4, COLOR.emp);
+    },
+    torpedo: (c, p) => {
+      estela(c, p, COLOR.humo, 14, 9, 7);
+      punta(c, p, 16, 7, COLOR.explosiva);
+      c.fillStyle = COLOR.tinta;
+      circulo(c, p.x, p.y, 3);
+      c.fill();
+    },
+  };
+  // los proyectiles en el aire, cada uno con la forma de su familia (una forma que no se conoce sale como la bala del cañón)
+  function proyectiles(c, lista) {
+    for (const p of lista) (FORMA[familia(p)] || FORMA.canon)(c, p);
+  }
+  // la trayectoria prevista de los proyectiles en el aire: una línea discontinua tenue del color de su daño
+  function trayectorias(c, lista) {
+    c.lineWidth = 1.5;
+    c.setLineDash([5, 7]);
+    c.globalAlpha = 0.4;
+    for (const p of lista.filter(x => x.prevision)) {
+      c.strokeStyle = COLOR[p.tipo];
+      c.beginPath();
+      p.prevision.forEach((q, i) => (i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y)));
+      c.stroke();
+    }
+    c.setLineDash([]);
+    c.globalAlpha = 1;
+  }
+  // el aviso sobre una nave propia a la que va un proyectil: un aro rojo alrededor
+  function avisos(c, naves, ids) {
+    c.strokeStyle = COLOR.aviso;
+    c.lineWidth = 3;
+    c.setLineDash([8, 6]);
+    for (const n of naves.filter(x => ids.includes(x.id) && x.viva)) {
+      circulo(c, n.x, n.y, n.largo * 1.1);
+      c.stroke();
+    }
+    c.setLineDash([]);
+  }
+  // una línea de un disparo instantáneo de un punto a otro
+  function linea(c, t, grosor, color) {
+    c.lineWidth = grosor;
+    c.strokeStyle = color;
+    c.beginPath();
+    c.moveTo(t.de.x, t.de.y);
+    c.lineTo(t.a.x, t.a.y);
+    c.stroke();
+  }
+  // lo que lleva línea: el haz (gruesa, con brillo), el railgun (fina, con una onda en el blanco) y la trazadora de la defensa puntual
+  function lineaDe(c, t) {
+    if (t.haz) {
+      linea(c, t, 8, COLOR.energia);
+      linea(c, t, 3, COLOR.haz);
+    } else if (t.railgun) {
+      linea(c, t, 2, COLOR[t.tipo]);
+    } else if (t.antimisil) {
+      linea(c, t, 1.5, COLOR.tinta);
+    }
+  }
+  // el color y el radio del aro donde acaba un disparo: en la nave un aro que crece, en el escudo un destello, un derribo el estallido
+  // blanco (más grande), un proyectil perdido un apagado pequeño y el haz sin aro
+  function aro(t) {
+    if (t.haz) return { color: COLOR.haz, radio: 6 };
+    if (t.fin === 'derribado') return { color: COLOR.tinta, radio: 6 + 26 * t.edad };
+    if (t.fin === 'perdido') return { color: COLOR.humo, radio: 3 + 8 * t.edad };
+    if (t.fin === 'escudo') return { color: COLOR.energia, radio: 4 + 22 * t.edad };
+    return { color: COLOR[t.tipo], radio: t.railgun ? 6 + 30 * t.edad : 6 + 14 * t.edad };
+  }
+  // los fines de disparo recientes: la línea de lo instantáneo (haz, railgun, trazadora antimisil) y, donde acaba, su aro o estallido
+  function trazas(c, lista) {
+    for (const t of lista) {
+      c.globalAlpha = Math.max(0, 1 - t.edad);
+      lineaDe(c, t);
+      const r = aro(t);
+      c.lineWidth = 3;
+      c.strokeStyle = r.color;
+      circulo(c, t.a.x, t.a.y, r.radio);
+      c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+
+  // pinta una vista entera: { mapa, naves, proyectiles, avisan, arcos, seleccionada, orden, prevision, suelta, maxPasos, otras, blanco, trazas } (al planificar, los arcos son
+  // solo los de la seleccionada). `modelos` = { puestas } (opcional, de AR.modelosMapa): entonces el fondo y los modelos van en sus propios
+  // lienzos, debajo de este, así que aquí no se pinta el fondo, y las naves de `puestas` (id -> { anclajes }) no llevan casco plano
+  function dibuja(c, v) {
+    const vivas = v.naves.filter(n => n.viva);
+    if (v.modelos) c.clearRect(0, 0, v.mapa.ancho, v.mapa.alto);
+    else fondo(c, v.mapa);
+    if (v.arcos) vivas.filter(n => n.id === v.seleccionada).forEach(n => arcos(c, n, COLOR[n.bando]));
+    plan(c, v, COLOR.jugador);
+    trayectorias(c, v.proyectiles || []);
+    avisos(c, v.naves, v.avisan || []);
+    mira(c, v, COLOR.cinetica);
+    for (const n of vivas) {
+      escudo(c, n, COLOR[n.bando]);
+      casco(c, n, COLOR[n.bando], false, v.modelos ? v.modelos.puestas.get(n.id) : null);
+      barras(c, n, COLOR[n.bando]);
+    }
+    proyectiles(c, v.proyectiles || []);
+    trazas(c, v.trazas || []);
+  }
+  return { dibuja, fondo, COLOR };
+})();
+
+;
+// Fans of Armada · adaptador · PANTALLA: lo que va encima del lienzo en HTML: la cabecera con el turno y la fase, el botón de confirmar,
+// el del modo de viaje de la orden, la lista de la escuadra (con la marca de orden de cada nave, para seleccionarla), la barra de la nave
+// seleccionada (frenar, borrar la orden, no disparar), la leyenda de los
+// tres tipos de daño, la elección de la escuadra al empezar y el cartel del final. No decide nada: avisa por las funciones
+// que le pasa principal.js. Los textos salen de AR.TEXTOS y pasan por tr().
+'use strict';
+AR.pantalla = (() => {
+  const T = AR.TEXTOS;
+  const piezas = {};
+
+  function el(etiqueta, clase, texto, datos) {
+    const e = document.createElement(etiqueta);
+    if (clase) e.className = clase;
+    if (texto) e.textContent = tr(texto, datos);
+    return e;
+  }
+  function boton(texto, alPulsar) {
+    const b = el('button', 'ar-boton', texto);
+    b.type = 'button';
+    b.addEventListener('click', alPulsar);
+    return b;
+  }
+  function leyenda() {
+    const p = el('p', 'ar-leyenda');
+    for (const tipo of Object.keys(T.leyenda)) {
+      const s = el('span', '', T.leyenda[tipo]);
+      s.style.color = AR.pintar.COLOR[tipo];
+      p.append(s);
+    }
+    return p;
+  }
+
+  // alBarra = { frena, suelta, fuego, escudo, capitan, formacion }: lo que hace cada botón de la barra de la nave
+  function monta(contenedor, alConfirmar, alViajar, alBarra) {
+    const cabeza = el('header', 'ar-cabeza');
+    piezas.turno = el('span', 'ar-turno');
+    piezas.fase = el('span', 'ar-fase');
+    piezas.confirmar = boton(T.confirmar, alConfirmar);
+    piezas.viaje = boton(T.viaje.rapido, alViajar);
+    piezas.viaje.classList.add('ar-secundario');
+    piezas.progreso = el('i', 'ar-progreso');
+    cabeza.append(el('b', 'ar-titulo', T.titulo), piezas.turno, piezas.fase, piezas.viaje, piezas.confirmar, piezas.progreso);
+    piezas.escuadra = el('aside', 'ar-escuadra');
+    piezas.barra = el('nav', 'ar-barra');
+    piezas.frena = boton(T.barra.frena, alBarra.frena);
+    piezas.suelta = boton(T.barra.suelta, alBarra.suelta);
+    piezas.fuego = boton(T.barra.noDisparar, alBarra.fuego);
+    piezas.escudo = boton(T.barra.escudo.ninguno, alBarra.escudo);
+    piezas.capitan = boton('', alBarra.capitan);
+    piezas.formacion = boton(T.barra.formacion, alBarra.formacion);
+    piezas.barra.append(piezas.frena, piezas.suelta, piezas.fuego, piezas.escudo, piezas.capitan, piezas.formacion);
+    piezas.barra.querySelectorAll('button').forEach(b => b.classList.add('ar-secundario'));
+    piezas.barra.hidden = true;
+    piezas.panel = el('section', 'ar-panel');
+    piezas.panel.hidden = true;
+    contenedor.append(cabeza, piezas.escuadra, leyenda(), piezas.barra, piezas.panel);
+  }
+
+  // la lista de la escuadra: una fila por nave propia con su nombre y su marca de orden ('nueva', 'anterior', 'sin'; o caída). La
+  // seleccionada va resaltada; pulsar otra viva avisa con su id. Sin lista (null), se vacía
+  function escuadra(lista, seleccionada, alSeleccionar) {
+    const filas = (lista || []).map(n => {
+      const b = boton(`${n.numero} · ${tr(n.nombre)}`, () => alSeleccionar(n.id));
+      b.classList.add('ar-nave', n.viva ? `ar-${n.marca}` : 'ar-caida');
+      b.classList.toggle('ar-elegida', n.id === seleccionada);
+      b.disabled = !n.viva;
+      b.append(el('small', '', n.viva ? T.marca[n.marca] : T.caida));
+      if (n.viva && !n.fuego) b.append(el('small', 'ar-callada', T.noDispara));
+      if (n.viva && n.capitan.pedida) b.append(el('small', 'ar-capitan', T.habilidad));
+      if (n.viva && n.formacion) b.append(el('small', 'ar-formacion', T.enFormacion));
+      return b;
+    });
+    piezas.escuadra.replaceChildren(...filas);
+  }
+
+  // la barra de la nave seleccionada: nave = { orden, suelta, fuego, refuerzo, capitan, formacion } (orden: si tiene orden; suelta: si va a
+  // la deriva; fuego: si dispara; refuerzo: el sector reforzado o null; capitan: su estado, como AR.Capitan; formacion: si va en formación),
+  // o null para esconderla; «formación» queda pulsado mientras va en formación. Frenar y borrar
+  // la orden se apagan si ya no hay nada que quitar; «no disparar» queda pulsado mientras la nave no dispara, el escudo dice qué sector
+  // refuerza y el capitán queda pulsado si usa su habilidad este turno (apagado, con los turnos que le faltan, si recarga)
+  function barra(nave) {
+    piezas.barra.hidden = !nave;
+    if (!nave) return;
+    piezas.frena.disabled = !nave.orden && !nave.suelta;
+    piezas.suelta.disabled = !nave.orden;
+    piezas.fuego.setAttribute('aria-pressed', String(!nave.fuego));
+    piezas.fuego.classList.toggle('ar-pulsado', !nave.fuego);
+    piezas.escudo.textContent = tr(T.barra.escudo[nave.refuerzo || 'ninguno']);
+    piezas.escudo.classList.toggle('ar-pulsado', Boolean(nave.refuerzo));
+    const c = nave.capitan;
+    piezas.capitan.hidden = !c.habilidad;
+    piezas.capitan.textContent = tr(c.espera ? T.barra.capitanEspera : T.barra.capitan, { h: tr(c.nombre).toUpperCase(), n: c.espera });
+    piezas.capitan.disabled = c.espera > 0;
+    piezas.capitan.setAttribute('aria-pressed', String(c.pedida));
+    piezas.capitan.classList.toggle('ar-pulsado', c.pedida);
+    piezas.formacion.setAttribute('aria-pressed', String(nave.formacion));
+    piezas.formacion.classList.toggle('ar-pulsado', nave.formacion);
+  }
+  // la cabecera: el número de turno, la frase de la fase (con sus datos, si los lleva) y si se puede confirmar
+  function estado(n, fase, datos, puedeConfirmar) {
+    piezas.turno.textContent = tr(T.turno, { n });
+    piezas.fase.textContent = tr(T.fases[fase], datos);
+    piezas.confirmar.disabled = !puedeConfirmar;
+    progreso(0);
+    viaje(null);
+    barra(null);
+  }
+  // el botón del modo de viaje: dice el de la orden que hay ('rapido', 'frente' o 'blanco'), o queda apagado si no hay orden que cambiar (null)
+  function viaje(modo) {
+    piezas.viaje.textContent = tr(T.viaje[modo || 'rapido']);
+    piezas.viaje.disabled = !modo;
+  }
+  // la barra que avanza bajo la cabecera mientras se ejecuta el turno (f de 0 a 1)
+  function progreso(f) {
+    piezas.progreso.style.width = `${Math.round(f * 100)}%`;
+  }
+
+  // un cartel con título, texto (con sus datos, si lleva huecos) y botones [{ texto, pulsa }]; se cierra al pulsar uno
+  function cartel(titulo, texto, botones, datos) {
+    const fila = el('div', 'ar-fila');
+    for (const b of botones) {
+      fila.append(boton(b.texto, () => {
+        piezas.panel.hidden = true;
+        b.pulsa();
+      }));
+    }
+    piezas.panel.replaceChildren(el('h2', '', titulo), el('p', '', texto, datos), fila);
+    piezas.panel.hidden = false;
+  }
+  // al empezar: la escuadra, de 1 a `max` cascos que se van añadiendo (y quitando la última); `segundos` es lo que dura la ejecución
+  // de un turno. Al pulsar EMPEZAR avisa con la lista de cascos
+  function elige(cascos, segundos, max, alEmpezar) {
+    const elegidos = [];
+    const lista = el('p', 'ar-lista');
+    const anadir = Object.keys(cascos).map(id => boton(cascos[id].nombre.toUpperCase(), () => cambia(() => elegidos.push(id))));
+    const quitar = boton(T.elige.quitar, () => cambia(() => elegidos.pop()));
+    quitar.classList.add('ar-secundario');
+    const empezar = boton(T.elige.empezar, () => {
+      piezas.panel.hidden = true;
+      alEmpezar(elegidos.slice());
+    });
+    function cambia(hacer) {
+      hacer();
+      lista.textContent = elegidos.length ? elegidos.map(id => tr(cascos[id].nombre)).join(' · ') : tr(T.elige.vacia, { n: max });
+      anadir.forEach(b => { b.disabled = elegidos.length >= max; });
+      quitar.disabled = !elegidos.length;
+      empezar.disabled = !elegidos.length;
+    }
+    const fila = (...botones) => {
+      const f = el('div', 'ar-fila');
+      f.append(...botones);
+      return f;
+    };
+    piezas.panel.replaceChildren(el('h2', '', T.elige.titulo), el('p', '', T.elige.texto, { s: segundos, n: max }), fila(...anadir), lista,
+      fila(quitar, empezar));
+    cambia(() => {});
+    piezas.panel.hidden = false;
+  }
+  function fin(ganador, alRepetir) {
+    cartel(T.final[ganador].titulo, T.final[ganador].texto, [{ texto: T.repetir, pulsa: alRepetir }]);
+  }
+  // el prototipo cerrado fuera del modo desarrollo: solo el aviso
+  function cerrado() {
+    piezas.confirmar.disabled = true;
+    viaje(null);
+    cartel(T.titulo, T.soloDesarrollo, []);
+  }
+  return { monta, estado, viaje, escuadra, barra, progreso, elige, fin, cerrado };
+})();
+
+;
+// Fans of Armada · adaptador · ANIMACIÓN: reproduce en pantalla la ejecución de un turno ya calculado (sus cuadros y sucesos). Es el único
+// sitio con reloj de verdad: el dominio no lo necesita. La parte que elige qué pintar en cada instante es pura y recibe el avance.
+'use strict';
+AR.animacion = (() => {
+  const VIDA_TRAZA = 0.5;   // segundos de turno que se ve un disparo
+  const VIDA_HAZ = 0.25;    // lo que tarda en apagarse un haz tras su último suceso: mientras llegan sucesos de haz, la línea se sostiene
+  const DERRIBO = 0.65;
+  // el radio del escudo de una nave en pantalla (los arcos del escudo y donde acaba un disparo que para): el que traiga su foto o, si no,
+  // 0,75 de su largo
+  const radioEscudo = n => n.radioEscudo || n.largo * 0.75;
+  const PARADOS = ['impacto', 'choque', 'derribado', 'perdido'];
+  // de dónde sale el disparo de una torre: su anclaje sobre la nave (`pos`, en fracción del largo, girado con la nave) o, sin él, el centro
+  function boca(nave, torre) {
+    const t = nave && nave.torres && nave.torres[torre];
+    if (!t || !t.pos) return nave;
+    const r = nave.orientacion * Math.PI / 180;
+    const x = t.pos[0] * nave.largo;
+    const y = t.pos[1] * nave.largo;
+    return { x: nave.x + x * Math.cos(r) - y * Math.sin(r), y: nave.y + x * Math.sin(r) + y * Math.cos(r) };
+  }
+
+  // el punto donde acaba un disparo: uno que el escudo para entero, en el borde del escudo (del lado del que dispara); el resto, en la
+  // nave. Un misil derribado sin punto en su suceso, a media distancia
+  function finDe(s, de, a) {
+    if (s.suceso === 'derribado') return s.punto || { x: de.x + (a.x - de.x) * DERRIBO, y: de.y + (a.y - de.y) * DERRIBO };
+    const q = s.quitado;
+    if (!q || !(q.escudo > 0) || q.blindaje + q.casco > 0) return a;
+    const d = Math.hypot(de.x - a.x, de.y - a.y) || 1;
+    const r = radioEscudo(a);
+    return { x: a.x + (de.x - a.x) * r / d, y: a.y + (de.y - a.y) * r / d };
+  }
+  // un derribo con su punto y la nave que lo hizo: el estallido en el punto y una trazadora corta desde esa nave; sin ellos, como antes
+  function derribo(s, edad, donde) {
+    const por = donde(s.por);
+    if (s.punto && por) return { de: por, a: s.punto, tipo: s.tipo, edad, fin: 'derribado', antimisil: true };
+    const de = donde(s.de);
+    return { de, a: finDe(s, de, donde(s.a)), tipo: s.tipo, edad, fin: 'derribado' };
+  }
+  // una traza de un disparo que acaba: en la nave o en su escudo (la línea solo la lleva el impacto instantáneo: el railgun)
+  function golpe(s, edad, donde) {
+    const de = s.instantaneo ? boca(donde(s.de), s.torre) : donde(s.de);
+    const blanco = donde(s.a);
+    const a = finDe(s, de, blanco);
+    const t = { de, a, tipo: s.tipo, edad, fin: a === blanco ? 'nave' : 'escudo' };
+    if (s.instantaneo) t.railgun = true;
+    return t;
+  }
+  function traza(s, edad, donde) {
+    if (s.suceso === 'choque') return { de: s.punto, a: s.punto, tipo: 'explosiva', edad };
+    if (s.suceso === 'derribado') return derribo(s, edad, donde);
+    if (s.suceso === 'perdido') return { de: s.punto, a: s.punto, tipo: s.tipo, edad, fin: 'perdido' };
+    return golpe(s, edad, donde);
+  }
+  // los haces encendidos en el instante t: uno por torre (la que tiene un suceso de haz en los últimos VIDA_HAZ segundos), de su torre al
+  // blanco o al borde de su escudo si solo quitó escudo
+  function haces(sucesos, donde, t) {
+    const vivos = new Map();
+    for (const s of sucesos) {
+      if (s.suceso === 'haz' && s.t <= t && t - s.t < VIDA_HAZ) vivos.set(`${s.de}:${s.torre}`, s);
+    }
+    return [...vivos.values()].map(s => {
+      const de = boca(donde(s.de), s.torre);
+      const blanco = donde(s.a);
+      const a = finDe(s, de, blanco);
+      return { de, a, tipo: s.tipo, edad: (t - s.t) / VIDA_HAZ, fin: a === blanco ? 'nave' : 'escudo', haz: true };
+    });
+  }
+  // los disparos recientes en el instante t, con los puntos entre los que van en ese cuadro y cómo acaban (`fin`: 'nave', 'escudo',
+  // 'derribado' o 'perdido'); `haz` y `railgun` marcan lo que lleva línea; los choques, como un aro en su punto
+  function trazas(sucesos, cuadro, t) {
+    const donde = id => cuadro.find(n => n.id === id);
+    const recientes = sucesos.filter(s => PARADOS.includes(s.suceso) && s.t <= t && t - s.t < VIDA_TRAZA);
+    return [...recientes.map(s => traza(s, (t - s.t) / VIDA_TRAZA, donde)), ...haces(sucesos, donde, t)];
+  }
+  // lo que se pinta cuando el turno va por la fracción f (de 0 a 1), con ese avance para la barra de progreso y los proyectiles que vuelan
+  // en ese cuadro
+  function vistaEn(resultado, turno, mapa, f) {
+    const ultimo = resultado.cuadros.length - 1;
+    const i = Math.max(0, Math.min(ultimo, Math.floor(f * resultado.cuadros.length)));
+    const cuadro = resultado.cuadros[i];
+    const vuelos = resultado.vuelos || [];
+    return { mapa, naves: cuadro, proyectiles: vuelos[Math.min(i, vuelos.length - 1)] || [], trazas: trazas(resultado.sucesos, cuadro, i * turno.paso), avance: f };
+  }
+  // reproduce el turno durante `duracion` milisegundos pintando con pinta(vista), y avisa al acabar. El reloj empieza en el primer
+  // fotograma: la hora que da el navegador a un fotograma puede ser anterior al instante en que se pidió
+  function reproduce(resultado, cfg, duracion, pinta, alAcabar) {
+    let inicio = null;
+    const paso = ahora => {
+      if (inicio === null) inicio = ahora;
+      const f = Math.min(1, Math.max(0, (ahora - inicio) / duracion));
+      pinta(vistaEn(resultado, cfg.turno, cfg.mapa, f));
+      if (f < 1) requestAnimationFrame(paso);
+      else alAcabar();
+    };
+    requestAnimationFrame(paso);
+  }
+  return { reproduce, vistaEn, radioEscudo, boca };
+})();
+
+;
+// Fans of Armada · PRINCIPAL: la composición. Crea los casos de uso con las cifras y los une con el lienzo, el puntero, el teclado y la
+// pantalla. Lleva las fases del juguete: elegir la escuadra, planificar (seleccionar nave, dar la orden, arrastrar sus pasos por sus asas,
+// añadir o quitar pasos, la barra de la nave y marcar el blanco), ver la ejecución animada y vuelta a planificar o final.
+'use strict';
+NUCLEO.alCargar(() => {
+  const lienzo = document.getElementById('cv');
+  const c = lienzo.getContext('2d');
+  const casos = AR.creaCasos(ARMADA);
+  const REPRODUCCION = 4000;   // lo que dura en pantalla la ejecución de un turno, en milisegundos
+  const ARRASTRE = 25;         // a partir de cuántas unidades de mapa un arrastre elige el ángulo
+  let fase = 'elige';
+  // los cascos en 3D con su modelo (AR.modelosMapa), salvo con ?vista=plano o sin WebGL. Se crea al pintar la primera vez (fuera del modo
+  // desarrollo no se pinta nada) y, al llegar un modelo, se repinta el plan si se está planificando (la ejecución ya pinta a cada cuadro)
+  const PLANO = new URLSearchParams(location.search).get('vista') === 'plano';
+  let modelos;
+  function dibuja(vista) {
+    if (modelos === undefined) modelos = PLANO ? null : AR.modelosMapa.crea(ARMADA.mapa, ARMADA.aspecto, lienzo, () => { if (fase === 'plan') pintaPlan(); });
+    AR.pintar.dibuja(c, modelos ? { ...vista, modelos: { puestas: modelos.dibuja(vista.naves) } } : vista);
+  }
+  let agarre = null;           // lo que se está arrastrando: { tipo: 'giro' | 'sitio' | 'mapa', indice, ancla } (indice: el paso; ancla: dónde se pulsó)
+
+  function quitaCarga() {
+    const carga = document.getElementById('carga');
+    if (carga) carga.remove();
+    NUCLEO.listo();   // la splash de core espera a esto para irse
+  }
+  // qué frase toca mientras se planifica, según lo que tarde la orden en cumplirse
+  function frasePlan(v) {
+    const p = v.prevision;
+    if (v.suelta) return { fase: 'deriva' };
+    if (!v.orden || p.turnos === 0) return { fase: 'plan' };
+    if (p.turnos === null) return { fase: 'muyLejos', datos: { t: ARMADA.movimiento.previstos } };
+    if (p.turnos === 1) return { fase: 'ya' };
+    return { fase: v.tarda ? 'lejos' : 'cerca', datos: { t: p.turnos } };
+  }
+  function pintaPlan() {
+    const v = casos.vista().valor;
+    const frase = frasePlan(v);
+    dibuja({ mapa: ARMADA.mapa, naves: v.naves, arcos: true, seleccionada: v.seleccionada, orden: v.orden, prevision: v.prevision,
+      otras: v.otras, blanco: v.blanco, suelta: v.suelta, maxPasos: ARMADA.ruta.pasos, proyectiles: v.proyectiles, avisan: v.avisan });
+    AR.pantalla.estado(v.turno, frase.fase, frase.datos, true);
+    AR.pantalla.viaje(v.orden ? v.orden.modo : null);
+    const nave = v.escuadra.find(n => n.id === v.seleccionada);
+    AR.pantalla.barra({ orden: !!v.orden, suelta: v.suelta, fuego: nave.fuego, refuerzo: nave.refuerzo, capitan: nave.capitan, formacion: nave.formacion });
+    AR.pantalla.escuadra(v.escuadra, v.seleccionada, selecciona);
+  }
+  // elegir la nave que se manda: pulsándola, en la lista o con el tabulador
+  function selecciona(id) {
+    if (fase === 'plan' && casos.selecciona(id).ok) pintaPlan();
+  }
+  // el tabulador salta de nave mientras se planifica, salvo con un botón enfocado: así se sigue llegando a ellos con el teclado
+  function tecla(ev) {
+    if (ev.key !== 'Tab' || fase !== 'plan' || ev.target.closest('button')) return;
+    ev.preventDefault();
+    if (casos.siguiente().ok) pintaPlan();
+  }
+  // la barra de la nave seleccionada: frenar, borrar la orden (a la deriva) y no disparar (o volver a disparar)
+  function enPlan(hacer) {
+    if (fase === 'plan' && hacer().ok) pintaPlan();
+  }
+  const BARRA = {
+    frena: () => enPlan(() => casos.frena()),
+    suelta: () => enPlan(() => casos.suelta()),
+    fuego: () => enPlan(() => {
+      const v = casos.vista().valor;
+      return casos.fuego(!v.escuadra.find(n => n.id === v.seleccionada).fuego);
+    }),
+    // la nave entra en la formación o sale de ella
+    formacion: () => enPlan(() => {
+      const v = casos.vista().valor;
+      return casos.forma(!v.escuadra.find(n => n.id === v.seleccionada).formacion);
+    }),
+    // la habilidad del capitán se pide o se retira para este turno
+    capitan: () => enPlan(() => {
+      const v = casos.vista().valor;
+      return casos.habilidad(!v.escuadra.find(n => n.id === v.seleccionada).capitan.pedida);
+    }),
+    // el refuerzo del escudo pasa por ninguno, proa, estribor, popa y babor, y vuelta a empezar
+    escudo: () => enPlan(() => {
+      const v = casos.vista().valor;
+      const vueltas = [null, ...AR.SECTORES];
+      const ahora = v.escuadra.find(n => n.id === v.seleccionada).refuerzo;
+      return casos.refuerza(vueltas[(vueltas.indexOf(ahora) + 1) % vueltas.length]);
+    }),
+  };
+  // el botón de viaje: rápido, mantener frente y, si hay un blanco marcado, mantener el ángulo con él; y vuelta a empezar
+  function cambiaViaje() {
+    const v = fase === 'plan' ? casos.vista().valor : null;
+    if (!v || !v.orden) return;
+    const modos = v.blanco ? ['rapido', 'frente', 'blanco'] : ['rapido', 'frente'];
+    const siguiente = modos[(modos.indexOf(v.orden.modo) + 1) % modos.length];
+    if (casos.viaja(siguiente).ok) pintaPlan();
+  }
+  function trasElTurno(ganador) {
+    if (!ganador) {
+      fase = 'plan';
+      pintaPlan();
+      return;
+    }
+    fase = 'fin';
+    AR.pantalla.estado(casos.vista().valor.turno - 1, fase);
+    AR.pantalla.fin(ganador, empieza);
+  }
+  function pintaEjecucion(vista) {
+    dibuja(vista);
+    AR.pantalla.progreso(vista.avance);
+  }
+  function confirma() {
+    if (fase !== 'plan') return;
+    const conOrden = casos.vista().valor.escuadra.some(n => n.viva && n.marca !== 'sin');
+    const r = casos.confirma();
+    if (!r.ok) return;
+    fase = 'anima';
+    AR.pantalla.estado(casos.vista().valor.turno - 1, conOrden ? 'anima' : 'quieta');
+    AR.animacion.reproduce(r.valor, ARMADA, REPRODUCCION, pintaEjecucion, () => trasElTurno(r.valor.ganador));
+  }
+
+  // del puntero al mapa: el lienzo se estira con CSS, así que se deshace la escala
+  function alMapa(ev) {
+    const r = lienzo.getBoundingClientRect();
+    return { x: (ev.clientX - r.left) * lienzo.width / r.width, y: (ev.clientY - r.top) * lienzo.height / r.height };
+  }
+  // pulsar: sobre el «+» o la «✕» se añade o quita un paso; sobre un asa de un paso se agarra; sobre un enemigo, la seleccionada le da prioridad de fuego (o se la quita si ya la
+  // tenía); sobre una nave propia, se selecciona; en el
+  // mapa, una orden nueva en ese sitio (la nave conserva el ángulo que tiene ahora)
+  function pulsa(ev) {
+    if (fase !== 'plan') return;
+    const p = alMapa(ev);
+    const v = casos.vista().valor;
+    const que = AR.puntero.queAgarra(p, { ...v, maxPasos: ARMADA.ruta.pasos });
+    if (que.tipo === 'nave') return selecciona(que.id);
+    if (que.tipo === 'mas') return enPlan(() => casos.anadePaso());
+    if (que.tipo === 'quita') return enPlan(() => casos.quitaPaso());
+    if (que.tipo === 'enemigo') casos.apunta(v.blanco === que.id ? null : que.id);
+    else agarre = { tipo: que.tipo, indice: que.indice, ancla: p };
+    if (que.tipo === 'mapa') casos.planifica(p);
+    pintaPlan();
+  }
+  // lo que hace cada arrastre con la orden, según lo agarrado (el giro y el sitio, del paso agarrado)
+  const ARRASTRES = {
+    giro: (p, orden) => casos.gira(agarre.indice, AR.geo.rumbo(AR.puntero.pasos(orden)[agarre.indice], p)),
+    sitio: p => casos.mueve(p, agarre.indice),
+    mapa: (p, orden) => (AR.geo.dist(agarre.ancla, p) < ARRASTRE ? AR.ok(orden) : casos.planifica(agarre.ancla, AR.geo.rumbo(agarre.ancla, p))),
+  };
+  function arrastra(ev) {
+    if (fase !== 'plan' || !agarre || !ev.buttons) return;
+    const orden = casos.orden().valor;
+    if (orden && ARRASTRES[agarre.tipo](alMapa(ev), orden).ok) pintaPlan();
+  }
+  function suelta() {
+    agarre = null;
+  }
+
+  function empieza() {
+    fase = 'elige';
+    AR.pantalla.estado(1, fase);
+    AR.pantalla.escuadra(null);
+    AR.pantalla.elige(ARMADA.cascos, ARMADA.turno.duracion, ARMADA.combate.maxNaves, cascos => {
+      if (!casos.empieza(cascos).ok) return;
+      fase = 'plan';
+      pintaPlan();
+    });
+  }
+
+  AR.pantalla.monta(document.getElementById('ar-ui'), confirma, cambiaViaje, BARRA);
+  c.fillStyle = AR.pintar.COLOR.fondo;
+  c.fillRect(0, 0, lienzo.width, lienzo.height);
+  // prototipo: fuera del modo desarrollo (localhost o ?dev=1) solo sale el aviso
+  if (!NUCLEO.desarrollo) {
+    AR.pantalla.cerrado();
+    quitaCarga();
+    return;
+  }
+  lienzo.addEventListener('pointerdown', pulsa);
+  lienzo.addEventListener('pointermove', arrastra);
+  lienzo.addEventListener('pointerup', suelta);
+  lienzo.addEventListener('pointercancel', suelta);
+  document.addEventListener('keydown', tecla);
+  empieza();
+  quitaCarga();
+});

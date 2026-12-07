@@ -9,6 +9,14 @@ NUCLEO.alCargar(() => {
   const REPRODUCCION = 4000;   // lo que dura en pantalla la ejecución de un turno, en milisegundos
   const ARRASTRE = 25;         // a partir de cuántas unidades de mapa un arrastre elige el ángulo
   let fase = 'elige';
+  // los cascos en 3D con su modelo (AR.modelosMapa), salvo con ?vista=plano o sin WebGL. Se crea al pintar la primera vez (fuera del modo
+  // desarrollo no se pinta nada) y, al llegar un modelo, se repinta el plan si se está planificando (la ejecución ya pinta a cada cuadro)
+  const PLANO = new URLSearchParams(location.search).get('vista') === 'plano';
+  let modelos;
+  function dibuja(vista) {
+    if (modelos === undefined) modelos = PLANO ? null : AR.modelosMapa.crea(ARMADA.mapa, ARMADA.aspecto, lienzo, () => { if (fase === 'plan') pintaPlan(); });
+    AR.pintar.dibuja(c, modelos ? { ...vista, modelos: { puestas: modelos.dibuja(vista.naves) } } : vista);
+  }
   let agarre = null;           // lo que se está arrastrando: { tipo: 'giro' | 'sitio' | 'mapa', indice, ancla } (indice: el paso; ancla: dónde se pulsó)
 
   function quitaCarga() {
@@ -28,12 +36,12 @@ NUCLEO.alCargar(() => {
   function pintaPlan() {
     const v = casos.vista().valor;
     const frase = frasePlan(v);
-    AR.pintar.dibuja(c, { mapa: ARMADA.mapa, naves: v.naves, arcos: true, seleccionada: v.seleccionada, orden: v.orden, prevision: v.prevision,
-      otras: v.otras, blanco: v.blanco, suelta: v.suelta, maxPasos: ARMADA.ruta.pasos });
+    dibuja({ mapa: ARMADA.mapa, naves: v.naves, arcos: true, seleccionada: v.seleccionada, orden: v.orden, prevision: v.prevision,
+      otras: v.otras, blanco: v.blanco, suelta: v.suelta, maxPasos: ARMADA.ruta.pasos, proyectiles: v.proyectiles, avisan: v.avisan });
     AR.pantalla.estado(v.turno, frase.fase, frase.datos, true);
     AR.pantalla.viaje(v.orden ? v.orden.modo : null);
     const nave = v.escuadra.find(n => n.id === v.seleccionada);
-    AR.pantalla.barra({ orden: !!v.orden, suelta: v.suelta, fuego: nave.fuego });
+    AR.pantalla.barra({ orden: !!v.orden, suelta: v.suelta, fuego: nave.fuego, refuerzo: nave.refuerzo, capitan: nave.capitan, formacion: nave.formacion });
     AR.pantalla.escuadra(v.escuadra, v.seleccionada, selecciona);
   }
   // elegir la nave que se manda: pulsándola, en la lista o con el tabulador
@@ -57,6 +65,23 @@ NUCLEO.alCargar(() => {
       const v = casos.vista().valor;
       return casos.fuego(!v.escuadra.find(n => n.id === v.seleccionada).fuego);
     }),
+    // la nave entra en la formación o sale de ella
+    formacion: () => enPlan(() => {
+      const v = casos.vista().valor;
+      return casos.forma(!v.escuadra.find(n => n.id === v.seleccionada).formacion);
+    }),
+    // la habilidad del capitán se pide o se retira para este turno
+    capitan: () => enPlan(() => {
+      const v = casos.vista().valor;
+      return casos.habilidad(!v.escuadra.find(n => n.id === v.seleccionada).capitan.pedida);
+    }),
+    // el refuerzo del escudo pasa por ninguno, proa, estribor, popa y babor, y vuelta a empezar
+    escudo: () => enPlan(() => {
+      const v = casos.vista().valor;
+      const vueltas = [null, ...AR.SECTORES];
+      const ahora = v.escuadra.find(n => n.id === v.seleccionada).refuerzo;
+      return casos.refuerza(vueltas[(vueltas.indexOf(ahora) + 1) % vueltas.length]);
+    }),
   };
   // el botón de viaje: rápido, mantener frente y, si hay un blanco marcado, mantener el ángulo con él; y vuelta a empezar
   function cambiaViaje() {
@@ -77,7 +102,7 @@ NUCLEO.alCargar(() => {
     AR.pantalla.fin(ganador, empieza);
   }
   function pintaEjecucion(vista) {
-    AR.pintar.dibuja(c, vista);
+    dibuja(vista);
     AR.pantalla.progreso(vista.avance);
   }
   function confirma() {

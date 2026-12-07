@@ -1,0 +1,1806 @@
+// Fans Of · paquete games/armada/paquetes/juego-1.js (construir, ADR 276): 17 archivos; la tabla de líneas va en games/armada/paquetes/juego-1.js.lineas.json
+// Fans of Armada · AR: el único objeto global del juego. Cada archivo cuelga de él sus piezas (AR.geo, AR.Nave, AR.Partida…) y
+// principal.js las compone al arrancar. Capas (docs/calidad/ARQUITECTURA.md): dominio/ (las reglas, puras), aplicacion/ (la partida) y
+// adaptadores/ (lienzo, puntero y pantalla).
+'use strict';
+const AR = {};
+// un resultado de dominio: lo que ha salido bien, o un error con nombre (nunca una excepción por una regla incumplida)
+AR.ok = valor => ({ ok: true, valor });
+AR.error = (error, datos) => ({ ok: false, error, datos });
+
+;
+// Fans of Armada · TEXTOS (datos): las frases de la pantalla del juguete. Todo en español; el inglés, en idioma/en-armada.js.
+'use strict';
+AR.TEXTOS = {
+  titulo: 'FANS OF ARMADA',
+  turno: 'Turno {n}',
+  confirmar: 'CONFIRMAR ÓRDENES',
+  viaje: { rapido: 'VIAJE: RÁPIDO', frente: 'VIAJE: MANTENER FRENTE', blanco: 'VIAJE: ÁNGULO CON EL BLANCO' },
+  fases: {
+    elige: 'Elige tu escuadra',
+    plan: 'Planificación: pulsa en el mapa para el sitio y arrastra para el ángulo',
+    ya: 'Planificación: llegas en este turno',
+    cerca: 'Planificación: llegas en {t} turnos',
+    lejos: 'Planificación: tardarás {t} turnos en llegar, no es inmediato',
+    muyLejos: 'Planificación: no llegas en {t} turnos, no es inmediato',
+    deriva: 'Planificación: sin orden, la nave sigue a la deriva',
+    anima: 'Ejecución',
+    quieta: 'Ejecución: tus naves sin orden frenan y se quedan donde están',
+    fin: 'Fin de la partida',
+  },
+  leyenda: { energia: 'Energía: fuerte contra escudo', cinetica: 'Cinética: fuerte contra blindaje', explosiva: 'Explosiva: fuerte contra casco' },
+  elige: {
+    titulo: 'ELIGE TU ESCUADRA',
+    texto: 'Elige de 1 a {n} naves: el enemigo sacará las mismas. Pulsa una nave tuya, o su fila en la lista, para mandarla; el tabulador salta a la siguiente. Pulsa en el mapa para decir adónde va y arrastra para elegir hacia dónde mira. Después puedes arrastrar la orden por el aro para moverla o por la punta para girarla, y pulsar sobre un enemigo para darle prioridad de fuego. Con el botón de viaje eliges entre llegar cuanto antes, no girar por el camino o, si has marcado un blanco, enseñarle siempre el mismo lado: lo eliges girando la punta. Con el «+» junto al último paso añades otro más allá, hasta 3: la nave pasa por ellos sin pararse; la «✕» quita el último. En la barra de abajo puedes frenar, borrar la orden para que siga a la deriva, dejar de disparar, reforzar un lado del escudo (el de enfrente se debilita), usar la habilidad del capitán o meter la nave en formación: la orden que des a una nave en formación vale para todas. Verás cómo quedará la nave seleccionada al final de cada turno, y las órdenes se mantienen hasta que las cambies. Al confirmar, los dos bandos se mueven a la vez durante {s} segundos y cada torre dispara sola si tiene un enemigo en su arco.',
+    quitar: 'QUITAR LA ÚLTIMA',
+    empezar: 'EMPEZAR',
+    vacia: 'Añade de 1 a {n} naves',
+  },
+  // la marca de orden de cada nave en la lista de la escuadra
+  marca: { nueva: 'orden nueva', anterior: 'orden anterior', sin: 'sin orden' },
+  caida: 'caída',
+  noDispara: 'no dispara',
+  habilidad: 'capitán',
+  enFormacion: 'en formación',
+  // la barra de la nave seleccionada
+  barra: {
+    frena: 'FRENAR', suelta: 'BORRAR ORDEN', noDisparar: 'NO DISPARAR',
+    // el refuerzo del escudo: qué sector se refuerza (el de enfrente se debilita)
+    escudo: { ninguno: 'ESCUDO: REPARTIDO', proa: 'ESCUDO: PROA', estribor: 'ESCUDO: ESTRIBOR', popa: 'ESCUDO: POPA', babor: 'ESCUDO: BABOR' },
+    // la habilidad del capitán: su nombre y, si está recargando, los turnos que le faltan
+    capitan: 'CAPITÁN: {h}', capitanEspera: 'CAPITÁN: {h} ({n})',
+    formacion: 'EN FORMACIÓN',
+  },
+  final: {
+    jugador: { titulo: 'VICTORIA', texto: 'Has destruido la escuadra enemiga.' },
+    enemigo: { titulo: 'DERROTA', texto: 'Han destruido tu escuadra.' },
+    empate: { titulo: 'EMPATE', texto: 'Las dos escuadras han caído a la vez.' },
+  },
+  repetir: 'OTRA PARTIDA',
+  soloDesarrollo: 'Prototipo en desarrollo: todavía no está abierto.',
+};
+
+;
+// Fans of Armada · dominio · GEOMETRÍA: ángulos, rumbos, arcos de tiro y sectores. Todo en grados, con 0 hacia la derecha y positivo en el
+// sentido de las agujas del reloj (el eje Y del mapa crece hacia abajo): estribor queda en positivo y babor en negativo. Funciones puras.
+'use strict';
+AR.geo = {
+  SECTORES: ['proa', 'estribor', 'popa', 'babor'],
+  // deja un ángulo entre -180 (sin incluir) y 180
+  norm(a) {
+    const r = ((a % 360) + 360) % 360;
+    return r > 180 ? r - 360 : r;
+  },
+  dist: (a, b) => Math.hypot(b.x - a.x, b.y - a.y),
+  // el rumbo para ir de un punto a otro
+  rumbo: (desde, hasta) => Math.atan2(hasta.y - desde.y, hasta.x - desde.x) * 180 / Math.PI,
+  // cuánto hay que girar (con signo) para pasar de un ángulo a otro por el camino corto
+  dif(de, a) { return AR.geo.norm(a - de); },
+  // gira hacia el objetivo sin pasarse del máximo
+  giraHacia(actual, objetivo, maximo) {
+    const d = AR.geo.dif(actual, objetivo);
+    if (Math.abs(d) <= maximo) return AR.geo.norm(objetivo);
+    return AR.geo.norm(actual + Math.sign(d) * maximo);
+  },
+  // un punto a cierta distancia en un rumbo
+  avanza: (p, rumbo, d) => ({ x: p.x + Math.cos(rumbo * Math.PI / 180) * d, y: p.y + Math.sin(rumbo * Math.PI / 180) * d }),
+  // si una torre montada mirando a `montaje` (respecto a la proa) con medio arco `arco` alcanza a ver ese rumbo
+  enArco(orientacion, montaje, arco, rumboAlBlanco) {
+    return Math.abs(AR.geo.dif(orientacion + montaje, rumboAlBlanco)) <= arco;
+  },
+  // por qué sector de la nave entra un impacto que llega desde ese rumbo (visto desde la nave que lo recibe)
+  sector(orientacion, rumboAlAtacante) {
+    const rel = AR.geo.dif(orientacion, rumboAlAtacante);
+    if (Math.abs(rel) <= 45) return 'proa';
+    if (Math.abs(rel) >= 135) return 'popa';
+    return rel > 0 ? 'estribor' : 'babor';
+  },
+  // el imán de los lados: un ángulo relativo a menos de `tolerancia` grados de la proa, un costado o la popa (0, 90, 180, -90) se queda
+  // justo en ese lado; si no, tal cual
+  iman(relativo, tolerancia) {
+    const lado = AR.geo.norm(Math.round(relativo / 90) * 90);
+    return Math.abs(AR.geo.dif(relativo, lado)) < tolerancia ? lado : AR.geo.norm(relativo);
+  },
+  // en qué fracción (de 0 a 1) del tramo de `a` a `b` entra en el círculo de centro `c` y radio `r`: 0 si ya está dentro al empezar,
+  // null si el tramo no llega a tocarlo
+  entrada(a, b, c, r) {
+    const d = { x: b.x - a.x, y: b.y - a.y };
+    const f = { x: a.x - c.x, y: a.y - c.y };
+    const k = f.x * f.x + f.y * f.y - r * r;
+    if (k <= 0) return 0;
+    const q = d.x * d.x + d.y * d.y;
+    const m = f.x * d.x + f.y * d.y;
+    const disc = m * m - q * k;
+    if (q === 0 || disc < 0) return null;
+    const s = (-m - Math.sqrt(disc)) / q;
+    return s >= 0 && s <= 1 ? s : null;
+  },
+  // mete un punto dentro de un rectángulo con margen
+  dentro(p, mapa) {
+    const m = mapa.margen || 0;
+    return { x: Math.min(mapa.ancho - m, Math.max(m, p.x)), y: Math.min(mapa.alto - m, Math.max(m, p.y)) };
+  },
+};
+
+;
+// Fans of Armada · dominio · DEFENSAS: las tres capas de una nave. El escudo va por sectores, se gasta con los golpes y se recarga solo con
+// el tiempo; el blindaje y el casco son de toda la nave y no se recuperan en combate. Un impacto atraviesa las capas en orden (escudo,
+// blindaje, casco) y en cada una rinde según el multiplicador de su tipo de daño; lo que una capa no para sigue hacia la siguiente en la
+// misma proporción. Un escudo con carga deja pasar de largo, sin gastarse, solo la parte `atraviesa` de su tipo (lo cinético, frenado) o,
+// si el golpe la trae (el railgun), la suya. Un sector se puede bloquear unos segundos (EMP): mientras tanto no recarga. Al planificar se
+// puede reforzar un sector: su tope sube y el del sector de enfrente baja en la misma medida (un reparto, no un regalo; ADR del refuerzo).
+'use strict';
+AR.CAPAS = ['escudo', 'blindaje', 'casco'];
+AR.SECTORES = ['proa', 'estribor', 'popa', 'babor'];
+AR.OPUESTO = { proa: 'popa', popa: 'proa', estribor: 'babor', babor: 'estribor' };
+AR.Defensas = class Defensas {
+  #escudo;
+  #calma;   // segundos desde el último golpe en cada sector
+  #bloqueo = { proa: 0, estribor: 0, popa: 0, babor: 0 };   // segundos que le quedan a cada sector sin poder recargar
+  #resto;
+  #max;
+  #tope;   // el máximo de cada sector: el de la nave, salvo el reforzado y el de enfrente
+  #refuerzo = null;   // el sector reforzado, o null
+  #mult;
+
+  constructor(max, mult) {
+    this.#max = { ...max };
+    this.#escudo = { proa: max.escudo, estribor: max.escudo, popa: max.escudo, babor: max.escudo };
+    this.#tope = { proa: max.escudo, estribor: max.escudo, popa: max.escudo, babor: max.escudo };
+    this.#calma = { proa: Infinity, estribor: Infinity, popa: Infinity, babor: Infinity };
+    this.#resto = { blindaje: max.blindaje, casco: max.casco };
+    this.#mult = mult;
+  }
+
+  // Resultado: las defensas enteras, o 'defensas-invalidas' (una capa que no sea un número de cero para arriba, o un casco a cero) /
+  // 'multiplicadores-invalidos' (un `atraviesa` que no esté entre 0 y 1)
+  static nueva(def, mult) {
+    const max = { escudo: def.escudo, blindaje: def.blindaje, casco: def.casco };
+    const validas = AR.CAPAS.every(c => Number.isFinite(max[c]) && max[c] >= 0);
+    if (!validas || !(max.casco > 0)) return AR.error('defensas-invalidas', max);
+    const mal = Object.keys(mult).find(t => !(mult[t].atraviesa >= 0 && mult[t].atraviesa <= 1));
+    if (mal !== undefined) return AR.error('multiplicadores-invalidos', { tipo: mal });
+    return AR.ok(new Defensas(max, mult));
+  }
+
+  get destruida() { return this.#resto.casco <= 0; }
+  get refuerzo() { return this.#refuerzo; }
+  // una foto para pintar: lo que queda, los máximos de la nave, el tope de cada sector y el sector reforzado
+  estado() {
+    return { escudo: { ...this.#escudo }, blindaje: this.#resto.blindaje, casco: this.#resto.casco, max: { ...this.#max }, tope: { ...this.#tope }, refuerzo: this.#refuerzo };
+  }
+
+  // refuerza un sector (o ninguno, con null): su tope pasa a (máximo × reparto.sube) y el del sector de enfrente a (máximo × reparto.baja);
+  // los costados vuelven al máximo. Cada sector conserva la fracción de carga que tenía: cambiar de sector ni regala ni gasta escudo, y
+  // probar varios antes de confirmar no lo vacía.
+  // Resultado: el sector reforzado (o null), o 'sector-desconocido' / 'reparto-invalido' (sube por debajo de 1 o baja fuera de 0 a 1)
+  refuerza(sector, reparto) {
+    if (sector !== null && !Object.hasOwn(this.#escudo, sector)) return AR.error('sector-desconocido', { sector });
+    if (!(reparto.sube >= 1 && reparto.baja >= 0 && reparto.baja <= 1)) return AR.error('reparto-invalido', reparto);
+    for (const s of AR.SECTORES) {
+      const f = s === sector ? reparto.sube : sector !== null && s === AR.OPUESTO[sector] ? reparto.baja : 1;
+      const antes = this.#tope[s];
+      this.#tope[s] = this.#max.escudo * f;
+      this.#escudo[s] = antes > 0 ? this.#escudo[s] * this.#tope[s] / antes : this.#tope[s];
+    }
+    this.#refuerzo = sector;
+    return AR.ok(sector);
+  }
+
+  #queda(capa, sector) { return capa === 'escudo' ? this.#escudo[sector] : this.#resto[capa]; }
+  #quita(capa, sector, n) {
+    if (capa === 'escudo') this.#escudo[sector] -= n;
+    else this.#resto[capa] -= n;
+  }
+
+  // Resultado: cuánto ha quitado el impacto a cada capa, o 'tipo-desconocido' / 'sector-desconocido' / 'dano-invalido' /
+  // 'atraviesa-invalido'. `atraviesa` (de 0 a 1) sustituye al de su tipo si viene
+  recibe(dano, tipo, sector, atraviesa) {
+    const mult = this.#mult[tipo];
+    if (!mult) return AR.error('tipo-desconocido', { tipo });
+    if (!Object.hasOwn(this.#escudo, sector)) return AR.error('sector-desconocido', { sector });
+    if (!(dano > 0)) return AR.error('dano-invalido', { dano });
+    if (atraviesa !== undefined && !(atraviesa >= 0 && atraviesa <= 1)) return AR.error('atraviesa-invalido', { atraviesa });
+    this.#calma[sector] = 0;
+    return AR.ok(this.#reparte(dano, mult, sector, atraviesa ?? mult.atraviesa));
+  }
+  // reparte el daño por las capas y devuelve lo que quitó a cada una
+  #reparte(dano, mult, sector, atraviesa) {
+    const quitado = { escudo: 0, blindaje: 0, casco: 0 };
+    const pasa = this.#escudo[sector] > 0 ? dano * atraviesa : 0;   // lo que atraviesa el escudo sin tocarlo
+    let resto = dano - pasa;
+    for (const capa of AR.CAPAS) {
+      if (capa === 'blindaje') resto += pasa;
+      const queda = this.#queda(capa, sector);
+      if (resto <= 0 || queda <= 0) continue;
+      const efectivo = resto * mult[capa];
+      const n = Math.min(queda, efectivo);
+      this.#quita(capa, sector, n);
+      quitado[capa] = n;
+      resto *= 1 - n / efectivo;
+    }
+    return quitado;
+  }
+
+  // rellena todos los sectores hasta su tope (los escudos de emergencia del capitán), también los bloqueados por un EMP
+  llena() {
+    for (const s of AR.SECTORES) this.#escudo[s] = this.#tope[s];
+  }
+
+  // bloquea la recarga de un sector `segundos` (el EMP): si ya estaba bloqueado se queda el bloqueo más largo.
+  // Resultado: los segundos que le quedan, o 'sector-desconocido' / 'bloqueo-invalido'
+  bloquea(sector, segundos) {
+    if (!Object.hasOwn(this.#bloqueo, sector)) return AR.error('sector-desconocido', { sector });
+    if (!(segundos > 0)) return AR.error('bloqueo-invalido', { segundos });
+    this.#bloqueo[sector] = Math.max(this.#bloqueo[sector], segundos);
+    return AR.ok(this.#bloqueo[sector]);
+  }
+
+  // pasa dt segundos: cada sector que lleva `espera` segundos sin golpes (`reinicio` si está a cero) recupera `recarga` de su tope por
+  // segundo, sin pasarse, y solo el tiempo en que no está bloqueado. cfg = ARMADA.escudo
+  recarga(dt, cfg) {
+    for (const s of Object.keys(this.#escudo)) {
+      this.#calma[s] += dt;
+      const libre = Math.max(0, dt - this.#bloqueo[s]);
+      this.#bloqueo[s] = Math.max(0, this.#bloqueo[s] - dt);
+      const espera = this.#escudo[s] <= 0 ? cfg.reinicio : cfg.espera;
+      if (this.#calma[s] < espera) continue;
+      this.#escudo[s] = Math.min(this.#tope[s], this.#escudo[s] + this.#tope[s] * cfg.recarga * libre);
+    }
+  }
+};
+
+;
+// Fans of Armada · dominio · ANTIMISILES: la defensa puntual de una nave. Tiene unas cargas y un radio; cada proyectil derribable
+// enemigo que entra en él puede gastar una carga y salir derribado antes de tocar el escudo. Las cargas gastadas vuelven de una en una,
+// cada `recarga` segundos. Sin reloj: el tiempo entra como dt desde el turno.
+'use strict';
+AR.Antimisiles = class Antimisiles {
+  #max;
+  #recarga;
+  #radio;
+  #cargas;
+  #espera = 0;   // segundos que faltan para que vuelva la siguiente carga
+
+  constructor(max, recarga, radio) {
+    this.#max = max;
+    this.#recarga = recarga;
+    this.#radio = radio;
+    this.#cargas = max;
+  }
+
+  // def = el `antimisiles` de un casco ({ cargas, recarga, radio }; sin radio, cero), o nada para una nave sin defensa puntual.
+  // Resultado: la defensa, o 'antimisiles-invalidos' (cargas que no sean un entero de cero para arriba, una recarga que no sea positiva o
+  // un radio que no sea un número de cero para arriba)
+  static nueva(def) {
+    if (!def) return AR.ok(new Antimisiles(0, 1, 0));
+    const radio = def.radio ?? 0;
+    if (!Number.isInteger(def.cargas) || def.cargas < 0 || !(def.recarga > 0) || !(radio >= 0)) return AR.error('antimisiles-invalidos', { ...def });
+    return AR.ok(new Antimisiles(def.cargas, def.recarga, radio));
+  }
+
+  // una foto para pintar: cargas listas, máximo y radio
+  estado() { return { cargas: this.#cargas, max: this.#max, radio: this.#radio }; }
+  get radio() { return this.#radio; }
+
+  // derriba un proyectil: si queda una carga la gasta. Resultado: true si lo ha derribado
+  derriba() {
+    if (this.#cargas <= 0) return false;
+    if (this.#cargas === this.#max) this.#espera = this.#recarga;
+    this.#cargas -= 1;
+    return true;
+  }
+
+  // el EMP: pierde las cargas listas. La recarga sigue como si las hubiera gastado (si estaban todas, empieza a contar ahora)
+  vacia() {
+    while (this.#cargas > 0) this.derriba();
+  }
+
+  // pasan dt segundos: si falta alguna carga, se acerca la siguiente; al llegar vuelve una y empieza la otra (con un dt largo pueden
+  // volver varias)
+  recarga(dt) {
+    if (this.#cargas >= this.#max) return;
+    this.#espera -= dt;
+    while (this.#cargas < this.#max && this.#espera <= 1e-9) {
+      this.#cargas += 1;
+      this.#espera += this.#recarga;
+    }
+  }
+};
+
+;
+// Fans of Armada · dominio · MANIOBRA: lo que una nave puede hacer con sus motores. De la masa y la propulsión de su casco salen la
+// aceleración en cada dirección (principal hacia delante, lateral de lado, retro hacia atrás) y el giro (el giroscopio con la ayuda de
+// la propulsión lateral). Cuanto más pesa la nave, menos acelera y menos gira. Funciones puras.
+'use strict';
+AR.maniobra = {
+  MOTORES: ['principal', 'retro', 'lateral', 'giroscopio'],
+  // Resultado: { empuje: { delante, lado, atras }, giro } del casco, o 'maniobra-invalida' (masa o algún motor que no sea mayor que cero)
+  de(def, mov) {
+    const p = def.propulsion || {};
+    const cifras = [def.masa, ...AR.maniobra.MOTORES.map(m => p[m])];
+    if (!cifras.every(n => Number.isFinite(n) && n > 0)) return AR.error('maniobra-invalida', { masa: def.masa, propulsion: p });
+    const empuje = Object.freeze({ delante: p.principal / def.masa, lado: p.lateral / def.masa, atras: p.retro / def.masa });
+    return AR.ok(Object.freeze({ empuje, giro: (p.giroscopio + mov.ayudaLateral * p.lateral) / def.masa }));
+  },
+  // la aceleración que rinde la nave al empujar en una dirección que forma ese ángulo con la proa: la de delante, la de lado o la de
+  // atrás, repartidas de forma continua entre medias
+  hacia(relativo, empuje) {
+    const a = Math.abs(relativo);
+    if (a <= 90) return empuje.delante + (empuje.lado - empuje.delante) * a / 90;
+    return empuje.lado + (empuje.atras - empuje.lado) * (a - 90) / 90;
+  },
+  // con cuánta aceleración se puede contar para frenar venga como venga la nave: la peor entre la lateral y la de atrás
+  freno: empuje => Math.min(empuje.lado, empuje.atras),
+};
+
+;
+// Fans of Armada · dominio · RUMBO: cómo se mueve una nave espacial hacia su orden (una pose: posición y hacia dónde mirar). Hay inercia:
+// la nave lleva su velocidad y la cambia empujando, en cualquier dirección, con lo que rinda cada motor (AR.maniobra); de lado y hacia
+// atrás acelera menos y además viaja más despacio. Para llegar
+// cuanto antes hay dos formas de viajar: girando (mira hacia donde va, con el motor principal, y deja el giro hacia el ángulo
+// ordenado para el final) o de frente (no gira: se desplaza marcha atrás o de lado manteniendo el ángulo ordenado). Una orden en modo
+// rápido se queda con la que llegue antes; en modo frente, siempre la segunda. En modo blanco la orden lleva además el punto al que
+// mirar (`mira`, la posición del blanco) y el lado que se le enseña (`lado`: el ángulo de la proa respecto al rumbo al blanco): la nave viaja sin girar hacia donde va y
+// conserva ese lado hacia el blanco todo el camino. Una orden puede tener hasta 3 pasos (`siguientes`: los que van después del primero):
+// la nave pasa por los intermedios sin pararse (a menos de `pasa` ya los da por pasados) y solo se para en el último. Una nave suelta
+// deriva: sigue con su velocidad, sin empujar ni girar. Funciones puras sobre una cinemática suelta
+// ({ x, y, orientacion, vx, vy, velocidad, empuje, giro }): sirven igual para mover la nave que para prever los turnos siguientes.
+'use strict';
+AR.rumbo = {
+  // la velocidad de crucero en una dirección: la máxima de la nave si va de frente, y en proporción a lo que rinden sus motores si se
+  // desplaza de lado o hacia atrás
+  crucero(e, orientacion, viaje) {
+    return e.velocidad * AR.maniobra.hacia(AR.geo.dif(orientacion, viaje), e.empuje) / e.empuje.delante;
+  },
+  // si a la orden le quedan pasos después del actual (la nave pasa por el actual sin pararse)
+  quedan: orden => Boolean(orden && orden.siguientes && orden.siguientes.length),
+  // la velocidad que conviene llevar ahora, mirando hacia `orientacion`: hacia la orden, a la de crucero de esa dirección y sin pasarse
+  // de largo (para frenar se cuenta con el peor empuje). Con pasos por delante no frena: va a crucero hacia el paso
+  deseada(e, orden, orientacion, mov) {
+    const d = orden ? AR.geo.dist(e, orden) : 0;
+    const sigue = AR.rumbo.quedan(orden);
+    if (d <= mov.llegada && !sigue) return { x: 0, y: 0 };
+    const viaje = AR.geo.rumbo(e, orden);
+    const crucero = AR.rumbo.crucero(e, orientacion, viaje);
+    const modulo = sigue ? crucero : Math.min(crucero, Math.sqrt(2 * AR.maniobra.freno(e.empuje) * d));
+    return AR.geo.avanza({ x: 0, y: 0 }, viaje, modulo);
+  },
+  // el ángulo que pide la orden desde donde está la nave: el ordenado o, si mira a un blanco, el que le enseña el lado elegido. Con el
+  // blanco casi encima (a `llegada` o menos) no hay rumbo hacia él que valga: la nave se queda como está
+  mirada(e, orden, mov) {
+    if (!orden.mira) return orden.orientacion;
+    if (AR.geo.dist(e, orden.mira) <= mov.llegada) return e.orientacion;
+    return AR.geo.norm(AR.geo.rumbo(e, orden.mira) + orden.lado);
+  },
+  // hacia dónde debe mirar ahora. Viajando de frente, siempre al ángulo que pide la orden (el fijo o el que sigue al blanco). Girando: hacia donde viaja mientras le sobre tiempo,
+  // y hacia el ángulo ordenado cuando lo que le queda de viaje es ya lo que tarda en hacer ese giro (con su margen) o ya está en el sitio.
+  // Con pasos por delante y girando, mira siempre hacia donde viaja
+  encara(e, orden, mov) {
+    const d = AR.geo.dist(e, orden);
+    const sigue = AR.rumbo.quedan(orden);
+    if (orden.viaje === 'frente' || (d <= mov.llegada && !sigue)) return AR.rumbo.mirada(e, orden, mov);
+    const viaje = AR.geo.rumbo(e, orden);
+    if (sigue) return viaje;
+    const queda = Math.sqrt(2 * d / AR.maniobra.freno(e.empuje));
+    const giro = Math.abs(AR.geo.dif(viaje, orden.orientacion)) / e.giro * mov.margenGiro;
+    return queda > giro ? viaje : orden.orientacion;
+  },
+  // empuja para acercar la velocidad a la deseada, hasta donde llega la aceleración en esa dirección durante dt
+  empuja(e, deseada, orientacion, dt) {
+    const falta = { x: deseada.x - e.vx, y: deseada.y - e.vy };
+    const cuanto = Math.hypot(falta.x, falta.y);
+    if (cuanto === 0) return { vx: e.vx, vy: e.vy };
+    const hacia = AR.geo.rumbo({ x: 0, y: 0 }, falta);
+    const maximo = AR.maniobra.hacia(AR.geo.dif(orientacion, hacia), e.empuje) * dt;
+    const k = Math.min(1, maximo / cuanto);
+    return { vx: e.vx + falta.x * k, vy: e.vy + falta.y * k };
+  },
+  // un paso de movimiento. Sin orden, la nave frena hasta pararse y no gira
+  paso(e, orden, dt, mov) {
+    const orientacion = orden ? AR.geo.giraHacia(e.orientacion, AR.rumbo.encara(e, orden, mov), e.giro * dt) : e.orientacion;
+    const v = AR.rumbo.empuja(e, AR.rumbo.deseada(e, orden, orientacion, mov), orientacion, dt);
+    return { ...e, x: e.x + v.vx * dt, y: e.y + v.vy * dt, orientacion, vx: v.vx, vy: v.vy };
+  },
+  // si la nave ha pasado por el paso actual de su orden y le quedan más, la orden pasa a ser la del paso siguiente (con el resto de pasos
+  // por delante, y en modo blanco con su `mira` y su `lado`); si no, es la misma
+  pasa(e, orden, mov) {
+    if (!AR.rumbo.quedan(orden) || AR.geo.dist(e, orden) > mov.pasa) return orden;
+    const [siguiente, ...resto] = orden.siguientes;
+    return { ...orden, x: siguiente.x, y: siguiente.y, orientacion: siguiente.orientacion, siguientes: resto };
+  },
+  // un paso de movimiento con la orden ya avanzada si toca: { e, orden }
+  sigue(e, orden, dt, mov) {
+    const actual = AR.rumbo.pasa(e, orden, mov);
+    return { e: AR.rumbo.paso(e, actual, dt, mov), orden: actual };
+  },
+  // la deriva: un paso sin empujar ni girar, con la velocidad que lleva. No sale del mapa: en el borde se queda y pierde la velocidad
+  // que la sacaba
+  deriva(e, dt, mapa) {
+    const libre = { x: e.x + e.vx * dt, y: e.y + e.vy * dt };
+    const p = AR.geo.dentro(libre, mapa);
+    return { ...e, x: p.x, y: p.y, vx: p.x === libre.x ? e.vx : 0, vy: p.y === libre.y ? e.vy : 0 };
+  },
+  // si la nave ya cumple su orden: en el último paso, casi parada y mirando adonde debe
+  llegado(e, orden, mov) {
+    if (AR.rumbo.quedan(orden)) return false;
+    const quieta = Math.hypot(e.vx, e.vy) <= mov.parada;
+    const encarada = Math.abs(AR.geo.dif(e.orientacion, AR.rumbo.mirada(e, orden, mov))) <= mov.angulo;
+    return quieta && encarada && AR.geo.dist(e, orden) <= mov.llegada;
+  },
+  // cuántos pasos tarda en cumplir la orden, mirando como mucho `comparados` turnos (Infinity si no llega)
+  tarda(e, orden, turno, mov) {
+    const tope = AR.rumbo.pasos(turno) * mov.comparados;
+    let actual = e;
+    let o = orden;
+    for (let i = 1; i <= tope; i++) {
+      ({ e: actual, orden: o } = AR.rumbo.sigue(actual, o, turno.paso, mov));
+      if (AR.rumbo.llegado(actual, o, mov)) return i;
+    }
+    return Infinity;
+  },
+  // la forma de viajar de una orden: 'frente' si se pide mantener el frente o el ángulo con el blanco; en modo rápido, la que llegue antes (a igualdad, de
+  // frente, que no obliga a girar)
+  viaje(e, pose, modo, turno, mov) {
+    if (modo !== 'rapido') return 'frente';
+    const tarda = viaje => AR.rumbo.tarda(e, { ...pose, viaje }, turno, mov);
+    return tarda('frente') <= tarda('gira') ? 'frente' : 'gira';
+  },
+  // cuántos pasos tiene un turno (la cuenta en enteros evita que los decimales sumen un paso de más)
+  pasos: turno => Math.round(turno.duracion / turno.paso),
+  // un turno entero de movimiento: devuelve la cinemática final, los puntos por los que pasa y la orden con la que acaba (ya sin los
+  // pasos que haya pasado)
+  turno(e, orden, turno, mov) {
+    const puntos = [];
+    let actual = e;
+    let o = orden;
+    for (let i = 0; i < AR.rumbo.pasos(turno); i++) {
+      ({ e: actual, orden: o } = AR.rumbo.sigue(actual, o, turno.paso, mov));
+      puntos.push({ x: actual.x, y: actual.y });
+    }
+    return { fin: actual, puntos, orden: o };
+  },
+  // prevé los turnos siguientes con esa orden: la ruta entera, el fantasma (la pose) al final de cada turno y cuántos turnos tarda en
+  // cumplirla (0 si ya está cumplida; null si no llega en los previstos)
+  preve(e, orden, turno, mov) {
+    const ruta = [];
+    const fantasmas = [];
+    if (AR.rumbo.llegado(e, orden, mov)) return { ruta, fantasmas, turnos: 0 };
+    let actual = e;
+    let o = orden;
+    for (let n = 1; n <= mov.previstos; n++) {
+      const t = AR.rumbo.turno(actual, o, turno, mov);
+      actual = t.fin;
+      o = t.orden;
+      ruta.push(...t.puntos);
+      fantasmas.push({ turno: n, x: actual.x, y: actual.y, orientacion: actual.orientacion });
+      if (AR.rumbo.llegado(actual, o, mov)) return { ruta, fantasmas, turnos: n };
+    }
+    return { ruta, fantasmas, turnos: null };
+  },
+  // prevé la deriva de una nave suelta (sin orden, con la velocidad que lleva): la ruta entera y el fantasma al final de cada turno
+  // previsto. `turnos` es null: no hay nada que cumplir
+  preveDeriva(e, turno, mov, mapa) {
+    const ruta = [];
+    const fantasmas = [];
+    let actual = e;
+    for (let n = 1; n <= mov.previstos; n++) {
+      for (let i = 0; i < AR.rumbo.pasos(turno); i++) {
+        actual = AR.rumbo.deriva(actual, turno.paso, mapa);
+        ruta.push({ x: actual.x, y: actual.y });
+      }
+      fantasmas.push({ turno: n, x: actual.x, y: actual.y, orientacion: actual.orientacion });
+    }
+    return { ruta, fantasmas, turnos: null };
+  },
+};
+
+;
+// Fans of Armada · dominio · TORRES: una torre de una nave. Guarda hacia dónde mira montada y su arma, y el estado de su disparo: la
+// recarga, la ráfaga en curso (pulsos que faltan) y el haz encendido (segundos que le quedan). Un arma normal recarga al disparar; una
+// ráfaga empieza a recargar con su último disparo; un haz, al apagarse. Sin reloj: el tiempo entra como dt desde la nave.
+'use strict';
+AR.Torre = class Torre {
+  #montaje;
+  #arco;
+  #arma;
+  #pos;   // dónde se dibuja sobre la nave (fracción del largo), o null: la pantalla la coloca sola
+  #espera = 0;   // segundos de recarga que le faltan
+  #rafaga = 0;   // pulsos de la ráfaga que faltan por salir
+  #entre = 0;   // segundos hasta el siguiente pulso
+  #haz = 0;   // segundos que le quedan encendido al haz
+  #salidos = 0;   // disparos que ha hecho en toda la partida (da el id de cada proyectil)
+
+  // def = una torre de un casco ({ montaje, arco }); arma = su arma de ARMADA.armas
+  constructor(def, arma) {
+    this.#montaje = def.montaje;
+    this.#arco = def.arco;
+    this.#arma = arma;
+    this.#pos = def.pos ? [...def.pos] : null;
+  }
+
+  get arma() { return this.#arma; }
+  get salidos() { return this.#salidos; }
+  // si está recargando, en plena ráfaga o con el haz encendido: no puede empezar otro disparo
+  get ocupada() { return this.#espera > 0 || this.#rafaga > 0 || this.#haz > 0; }
+  // una foto para pintar
+  foto() { return { montaje: this.#montaje, arco: this.#arco, pos: this.#pos && [...this.#pos], arma: this.#arma, espera: this.#espera, rafaga: this.#rafaga, haz: this.#haz }; }
+
+  // pasan dt segundos de recarga
+  enfria(dt) {
+    const queda = this.#espera - dt;
+    this.#espera = queda <= 1e-9 ? 0 : queda;
+  }
+  // si un blanco a ese rumbo y distancia queda dentro de su arco, de su alcance y por encima de su alcance mínimo
+  alcanza(orientacion, rumbo, distancia) {
+    const a = this.#arma;
+    return distancia <= a.alcance && distancia >= (a.minimo || 0) && AR.geo.enArco(orientacion, this.#montaje, this.#arco, rumbo);
+  }
+  // si puede empezar un disparo ya sobre ese blanco
+  aTiro(orientacion, rumbo, distancia) {
+    return !this.ocupada && this.alcanza(orientacion, rumbo, distancia);
+  }
+
+  // empieza un disparo. Devuelve el arma, o null si está ocupada
+  dispara() {
+    if (this.ocupada) return null;
+    const a = this.#arma;
+    this.#salidos += 1;
+    if (a.sostenido) this.#haz = a.sostenido;
+    else if (a.rafaga > 1) this.#empiezaRafaga(a);
+    else this.#espera = a.recarga;
+    return a;
+  }
+  #empiezaRafaga(a) {
+    this.#rafaga = a.rafaga - 1;
+    this.#entre = a.entre;
+  }
+  // se apaga el haz o se corta la ráfaga, y empieza la recarga
+  #acaba() {
+    this.#haz = 0;
+    this.#rafaga = 0;
+    this.#espera = this.#arma.recarga;
+  }
+
+  // pasan dt segundos de un disparo en curso. `enTiro`: si el blanco sigue a su alcance y en su arco (si no, el haz se apaga o la ráfaga
+  // se corta). Devuelve lo que suelta en ese tiempo: { haz: segundos de haz que han quemado, pulsos: los números de los pulsos que salen }
+  avanza(dt, enTiro) {
+    const nada = { haz: 0, pulsos: [] };
+    if (this.#haz <= 0 && this.#rafaga <= 0) return nada;
+    if (!enTiro) {
+      this.#acaba();
+      return nada;
+    }
+    return this.#haz > 0 ? this.#quemaHaz(dt) : this.#sueltaPulsos(dt);
+  }
+  #quemaHaz(dt) {
+    const s = Math.min(dt, this.#haz);
+    this.#haz -= s;
+    if (this.#haz <= 1e-9) this.#acaba();
+    return { haz: s, pulsos: [] };
+  }
+  #sueltaPulsos(dt) {
+    const pulsos = [];
+    this.#entre -= dt;
+    while (this.#rafaga > 0 && this.#entre <= 1e-9) {
+      this.#rafaga -= 1;
+      this.#entre += this.#arma.entre;
+      this.#salidos += 1;
+      pulsos.push(this.#salidos);
+    }
+    if (this.#rafaga === 0) this.#acaba();
+    return { haz: 0, pulsos };
+  }
+};
+
+;
+// Fans of Armada · dominio · PROYECTILES: lo que sale de un arma que no es instantánea y vuela hasta dar con una nave enemiga, ser
+// derribado o perderse. Un proyectil es un objeto plano (se copia para pintar) que se mueve con el mismo paso que las naves. Sin guía va
+// recto hacia donde estará el blanco si sigue como va; con guía (`giro`) gira hacia él, como mucho giro × dt por paso. Choca al entrar en
+// el círculo del escudo (largo × radio) de una nave de otro bando. Funciones puras: no cambian nada, devuelven proyectiles nuevos.
+'use strict';
+AR.proyectiles = {
+  // el menor tiempo positivo en que a·t² + b·t + c = 0, o null si no hay
+  tiempo(a, b, c) {
+    if (Math.abs(a) < 1e-9) return b < 0 ? -c / b : null;
+    const disc = b * b - 4 * a * c;
+    if (disc < 0) return null;
+    const raiz = Math.sqrt(disc);
+    const validos = [(-b - raiz) / (2 * a), (-b + raiz) / (2 * a)].filter(t => t > 0);
+    return validos.length ? Math.min(...validos) : null;
+  },
+  // el rumbo al que disparar desde un punto, a esa velocidad, para dar con un blanco ({ x, y, vx, vy }) que sigue como va. Sin solución
+  // (el blanco es más rápido que el proyectil y se aleja), directo hacia donde está
+  intercepcion(desde, blanco, velocidad) {
+    const dx = blanco.x - desde.x;
+    const dy = blanco.y - desde.y;
+    const t = AR.proyectiles.tiempo(blanco.vx ** 2 + blanco.vy ** 2 - velocidad ** 2, 2 * (dx * blanco.vx + dy * blanco.vy), dx * dx + dy * dy);
+    if (t === null) return AR.geo.rumbo(desde, blanco);
+    return AR.geo.rumbo(desde, { x: blanco.x + blanco.vx * t, y: blanco.y + blanco.vy * t });
+  },
+
+  // el proyectil que sale de un disparo. tiro = { id, de, bando, a, torre, arma, desde: { x, y } }; mira = el blanco en ese instante
+  // ({ x, y, vx, vy }). Un proyectil: { id, de, bando, a, torre, tipo, dano, x, y, vx, vy, velocidad, giro (0: sin guía), recorrido,
+  // alcance, derribable, emp (segundos; 0: nada) }
+  nuevo(tiro, mira) {
+    const arma = tiro.arma;
+    const v = AR.geo.avanza({ x: 0, y: 0 }, AR.proyectiles.intercepcion(tiro.desde, mira, arma.velocidad), arma.velocidad);
+    return {
+      id: tiro.id, de: tiro.de, bando: tiro.bando, a: tiro.a, torre: tiro.torre, forma: arma.forma, tipo: arma.tipo, dano: arma.dano,
+      x: tiro.desde.x, y: tiro.desde.y, vx: v.x, vy: v.y, velocidad: arma.velocidad, giro: arma.giro || 0, recorrido: 0,
+      alcance: arma.alcance, derribable: Boolean(arma.derribable), emp: arma.emp || 0,
+    };
+  },
+  // el proyectil dt segundos después. blanco = el blanco vivo ({ x, y }) o null si ya no está (cayó): sin él, o sin guía, sigue recto
+  avanza(p, blanco, dt) {
+    let { vx, vy } = p;
+    if (blanco && p.giro > 0) {
+      const rumbo = AR.geo.giraHacia(Math.atan2(vy, vx) * 180 / Math.PI, AR.geo.rumbo(p, blanco), p.giro * dt);
+      ({ x: vx, y: vy } = AR.geo.avanza({ x: 0, y: 0 }, rumbo, p.velocidad));
+    }
+    return { ...p, x: p.x + vx * dt, y: p.y + vy * dt, vx, vy, recorrido: p.recorrido + p.velocidad * dt };
+  },
+  // si se ha perdido: ha recorrido más que su alcance × `margen`
+  caducado: (p, margen) => p.recorrido > p.alcance * margen,
+  // con qué nave de otro bando (de las vivas dadas: id, bando, x, y, largo) choca al ir de `antes` a `despues`, entrando en su escudo
+  // (largo × radio): la primera que toca por el camino (con las dos a la vez, la de id menor). Devuelve { nave, punto } o null
+  golpea(antes, despues, naves, radio) {
+    const toques = naves.filter(n => n.bando !== antes.bando)
+      .map(n => ({ nave: n, s: AR.geo.entrada(antes, despues, n, n.largo * radio) }))
+      .filter(c => c.s !== null)
+      .sort((a, b) => a.s - b.s || a.nave.id.localeCompare(b.nave.id));
+    if (!toques.length) return null;
+    const { nave, s } = toques[0];
+    return { nave, punto: { x: antes.x + (despues.x - antes.x) * s, y: antes.y + (despues.y - antes.y) * s } };
+  },
+  // la trayectoria prevista de un proyectil en `pasos` pasos suponiendo las naves quietas donde están: [{ x, y }] desde donde está. Si acaba
+  // dando con una nave, el último punto lleva fin: 'impacto' y nave; si se pierde, fin: 'perdido'. reglas = { turno, escudo, proyectiles }
+  prevision(p, naves, pasos, reglas) {
+    const vivas = naves.filter(n => n.viva);
+    const puntos = [{ x: p.x, y: p.y }];
+    let actual = p;
+    for (let i = 0; i < pasos; i++) {
+      const siguiente = AR.proyectiles.avanza(actual, vivas.find(n => n.id === actual.a) || null, reglas.turno.paso);
+      const choque = AR.proyectiles.golpea(actual, siguiente, vivas, reglas.escudo.radio);
+      if (choque) return [...puntos, { ...choque.punto, fin: 'impacto', nave: choque.nave.id }];
+      if (AR.proyectiles.caducado(siguiente, reglas.proyectiles.caduca)) return [...puntos, { x: siguiente.x, y: siguiente.y, fin: 'perdido' }];
+      puntos.push({ x: siguiente.x, y: siguiente.y });
+      actual = siguiente;
+    }
+    return puntos;
+  },
+};
+
+;
+// Fans of Armada · dominio · CAPITÁN: la habilidad del capitán de una nave. Se pide al planificar, actúa durante el turno que se ejecuta y
+// después la nave pasa unos turnos sin poder usarla. Cada habilidad cambia una sola cosa: el empuje y la velocidad (motores), la recarga
+// de las torres (andanada) o rellena el escudo al empezar el turno (escudos). Sin reloj: los turnos los cuenta el turno.
+'use strict';
+AR.Capitan = class Capitan {
+  #id;
+  #habilidad;
+  #espera = 0;   // turnos que le faltan para poder usarla otra vez
+  #pedida = false;   // si se usa en el turno que se está planificando (o ejecutando)
+
+  constructor(id, habilidad) {
+    this.#id = id;
+    this.#habilidad = habilidad;
+  }
+
+  // id = el nombre de la habilidad (o nada: una nave sin capitán con habilidad); catalogo = ARMADA.capitanes.
+  // Resultado: el capitán, o 'habilidad-desconocida' / 'habilidad-invalida' (sin `espera` entera de 1 para arriba o con un factor que no
+  // sea mayor que cero)
+  static nuevo(id, catalogo) {
+    if (!id) return AR.ok(new Capitan(null, null));
+    const h = catalogo && catalogo[id];
+    if (!h) return AR.error('habilidad-desconocida', { habilidad: id });
+    const factores = ['empuje', 'velocidad', 'recarga'].filter(k => h[k] !== undefined);
+    if (!(Number.isInteger(h.espera) && h.espera >= 1) || !factores.every(k => h[k] > 0)) return AR.error('habilidad-invalida', { habilidad: id });
+    return AR.ok(new Capitan(id, h));
+  }
+
+  get id() { return this.#id; }
+  get lista() { return Boolean(this.#habilidad) && this.#espera === 0; }
+  get pedida() { return this.#pedida; }
+  // una foto para pintar: qué habilidad, si se usa este turno y cuántos turnos le faltan
+  estado() { return { habilidad: this.#id, nombre: this.#habilidad ? this.#habilidad.nombre : '', pedida: this.#pedida, espera: this.#espera }; }
+
+  // pide (true) o retira (false) la habilidad para el turno que se planifica. Resultado: si queda pedida, o 'sin-habilidad' /
+  // 'habilidad-recargando'
+  pide(si) {
+    if (!si) {
+      this.#pedida = false;
+      return AR.ok(false);
+    }
+    if (!this.#habilidad) return AR.error('sin-habilidad');
+    if (this.#espera > 0) return AR.error('habilidad-recargando', { turnos: this.#espera });
+    this.#pedida = true;
+    return AR.ok(true);
+  }
+  // el factor que aplica a una cifra ('empuje', 'velocidad', 'recarga') mientras actúa: 1 si no actúa o no la toca
+  factor(cifra) {
+    return this.#pedida && this.#habilidad[cifra] !== undefined ? this.#habilidad[cifra] : 1;
+  }
+  // si rellena el escudo al empezar el turno
+  get llena() { return this.#pedida && Boolean(this.#habilidad.llena); }
+  // acaba un turno: si se usó, la nave pasa `espera` turnos sin ella; si no, le falta uno menos
+  acaba() {
+    if (this.#pedida) {
+      this.#pedida = false;
+      this.#espera = this.#habilidad.espera;
+    } else if (this.#espera > 0) {
+      this.#espera -= 1;
+    }
+  }
+};
+
+;
+// Fans of Armada · dominio · FORMACIÓN: las naves del jugador que van juntas. Cada una guarda su sitio dentro de la formación (cuánto
+// delante y cuánto a estribor de un punto de referencia, medido en el marco de la formación) desde que entra; la orden que se da a una se
+// traduce a las demás con ese sitio, girado hacia donde mira cada paso de la orden, y todas viajan a la velocidad de la más lenta para no
+// deshacerla. Valor inmutable: entrar o salir da una formación nueva. Sin azar ni reloj.
+'use strict';
+AR.Formacion = class Formacion {
+  #marco;   // { x, y, orientacion }: el punto de referencia y hacia dónde mira la formación, o null si está vacía
+  #sitios;   // id de nave -> { delante, estribor }
+
+  constructor(marco = null, sitios = new Map()) {
+    this.#marco = marco;
+    this.#sitios = sitios;
+  }
+
+  get ids() { return [...this.#sitios.keys()]; }
+  tiene(id) { return this.#sitios.has(id); }
+  // el sitio de una nave en la formación, o undefined si no está
+  sitio(id) { return this.#sitios.get(id); }
+
+  // entra una nave (con su id, x, y y orientacion): la primera fija el marco (su posición y su orientación); cada una guarda dónde
+  // queda respecto a él. Si ya estaba, no cambia nada
+  entra(nave) {
+    if (this.#sitios.has(nave.id)) return this;
+    const marco = this.#marco || { x: nave.x, y: nave.y, orientacion: nave.orientacion };
+    const sitios = new Map(this.#sitios);
+    sitios.set(nave.id, AR.Formacion.relativo(marco, nave));
+    return new Formacion(marco, sitios);
+  }
+  // sale una nave; si no queda ninguna, el marco se olvida
+  sale(id) {
+    const sitios = new Map(this.#sitios);
+    sitios.delete(id);
+    return new Formacion(sitios.size ? this.#marco : null, sitios);
+  }
+
+  // los pasos de una orden para otra nave de la formación: `pasos` son los de la nave `id` ({ x, y, orientacion }); para la nave `otra`,
+  // cada paso se lleva por la diferencia entre sus sitios, girada hacia donde mira ese paso
+  traduce(pasos, id, otra) {
+    const a = this.#sitios.get(id);
+    const b = this.#sitios.get(otra);
+    return pasos.map(p => ({ ...AR.Formacion.lleva(p, p.orientacion, b.delante - a.delante, b.estribor - a.estribor), orientacion: p.orientacion }));
+  }
+};
+// dónde queda un punto respecto a un marco: cuánto delante (hacia su orientación) y cuánto a estribor
+AR.Formacion.relativo = (marco, p) => {
+  const r = marco.orientacion * Math.PI / 180;
+  const dx = p.x - marco.x;
+  const dy = p.y - marco.y;
+  return { delante: dx * Math.cos(r) + dy * Math.sin(r), estribor: -dx * Math.sin(r) + dy * Math.cos(r) };
+};
+// un punto llevado `delante` hacia una orientación y `estribor` a su derecha
+AR.Formacion.lleva = (p, orientacion, delante, estribor) => {
+  const r = orientacion * Math.PI / 180;
+  return { x: p.x + delante * Math.cos(r) - estribor * Math.sin(r), y: p.y + delante * Math.sin(r) + estribor * Math.cos(r) };
+};
+
+;
+// Fans of Armada · dominio · NAVE: una nave en el mapa. Guarda su sitio, su velocidad, su orden (la pose a la que va), sus defensas, la
+// recarga de cada torre, su defensa puntual y su blanco prioritario, y solo cambia por sus métodos: fijar la orden o el blanco, moverse,
+// enfriar las torres, recargar escudo y antimisiles, disparar una torre, sostener un haz o una ráfaga, derribar un proyectil, recibir un
+// impacto, quedar bajo un EMP y pedir la habilidad de su capitán (AR.Capitan), que cambia su empuje, su velocidad o su recarga mientras actúa.
+// foto() da lo que la pantalla necesita.
+'use strict';
+AR.Nave = class Nave {
+  #ficha;
+  #sitio;
+  #vel = { vx: 0, vy: 0 };
+  #orden = null;
+  #suelta = false;   // a la deriva: sin orden y sin empujar, con la velocidad que lleva
+  #fuego = true;   // si dispara (el jugador puede apagarlo en sus naves)
+  #blanco = null;
+  #defensas;
+  #antimisiles;
+  #torres;
+  #capitan;
+
+  constructor(ficha, sitio, defensas, antimisiles, torres, capitan) {
+    this.#ficha = ficha;
+    this.#sitio = sitio;
+    this.#defensas = defensas;
+    this.#antimisiles = antimisiles;
+    this.#torres = torres;
+    this.#capitan = capitan;
+  }
+
+  // def = un casco de ARMADA.cascos; armas = ARMADA.armas; sitio = { id, bando, casco (su nombre en ARMADA.cascos, para su modelo 3D), x, y,
+  // orientacion }; mov = ARMADA.movimiento; capitanes = ARMADA.capitanes (sin él, la nave no tiene habilidad aunque su casco la nombre).
+  // Resultado: la nave, o 'sin-torres' / 'arma-desconocida' / 'defensas-invalidas' / 'antimisiles-invalidos' / 'maniobra-invalida' /
+  // 'habilidad-desconocida' / 'habilidad-invalida'
+  static nueva(def, armas, mult, sitio, mov, capitanes = null) {
+    if (!def.torres || !def.torres.length) return AR.error('sin-torres');
+    const sinArma = def.torres.find(t => !armas[t.arma]);
+    if (sinArma) return AR.error('arma-desconocida', { arma: sinArma.arma });
+    const defensas = AR.Defensas.nueva(def, mult);
+    if (!defensas.ok) return defensas;
+    const antimisiles = AR.Antimisiles.nueva(def.antimisiles);
+    if (!antimisiles.ok) return antimisiles;
+    const maniobra = AR.maniobra.de(def, mov);
+    if (!maniobra.ok) return maniobra;
+    const capitan = AR.Capitan.nuevo(capitanes && def.capitan, capitanes);
+    if (!capitan.ok) return capitan;
+    const ficha = Object.freeze({ id: sitio.id, bando: sitio.bando, casco: sitio.casco, nombre: def.nombre, largo: def.largo, masa: def.masa, velocidad: def.velocidad, ...maniobra.valor });
+    const torres = def.torres.map(t => new AR.Torre(t, armas[t.arma]));
+    return AR.ok(new Nave(ficha, { x: sitio.x, y: sitio.y, orientacion: sitio.orientacion }, defensas.valor, antimisiles.valor, torres, capitan.valor));
+  }
+
+  get id() { return this.#ficha.id; }
+  get bando() { return this.#ficha.bando; }
+  get x() { return this.#sitio.x; }
+  get y() { return this.#sitio.y; }
+  get orientacion() { return this.#sitio.orientacion; }
+  get orden() { return this.#orden; }
+  get suelta() { return this.#suelta; }
+  get fuego() { return this.#fuego; }
+  // el id de la nave a la que da prioridad de fuego, o null si dispara a la más cercana
+  get blanco() { return this.#blanco; }
+  get viva() { return !this.#defensas.destruida; }
+  get masa() { return this.#ficha.masa; }
+  get largo() { return this.#ficha.largo; }
+  get blindaje() { return this.#defensas.estado().blindaje; }
+  get alcanceMaximo() { return Math.max(...this.#torres.map(t => t.arma.alcance)); }
+  // hasta dónde llega su defensa puntual (0 si no tiene)
+  get radioDefensa() { return this.#antimisiles.radio; }
+  // cuántos disparos ha hecho una torre (da el número del siguiente proyectil)
+  salidos(i) { return this.#torres[i].salidos; }
+  // con los motores del capitán actuando, más empuje (y giro) y más velocidad; con una orden con `tope` (la de su formación), sin pasar de él
+  cinematica() {
+    const f = this.#ficha;
+    const k = this.#capitan.factor('empuje');
+    const empuje = k === 1 ? f.empuje : { delante: f.empuje.delante * k, lado: f.empuje.lado * k, atras: f.empuje.atras * k };
+    const velocidad = Math.min(f.velocidad * this.#capitan.factor('velocidad'), this.#orden?.tope ?? Infinity);
+    return { ...this.#sitio, ...this.#vel, velocidad, empuje, giro: f.giro * k };
+  }
+  // lo que la pantalla pinta: la ficha, el sitio, las defensas, la defensa puntual y una copia de las torres
+  foto() {
+    return { ...this.#ficha, ...this.#sitio, ...this.#vel, blanco: this.#blanco, fuego: this.#fuego, viva: this.viva, defensas: this.#defensas.estado(),
+      antimisiles: this.#antimisiles.estado(), capitan: this.#capitan.estado(), torres: this.#torres.map(t => t.foto()) };
+  }
+
+  // la orden es una pose { x, y, orientacion } con su modo ('rapido', 'frente' o 'blanco') y la forma de viajar ya resuelta (`viaje`:
+  // 'gira' o 'frente'; sin ella, girando), o null para frenar y quedarse. En modo blanco lleva además `mira` (dónde está el blanco) y
+  // `lado` (el ángulo de la proa respecto al rumbo al blanco: 0, la proa hacia él; 180, la popa). `siguientes` son los pasos que van
+  // después del primero ({ x, y, orientacion }; ninguno si no viene) y `tope`, la velocidad máxima de su formación (si va en una). Fijar la
+  // orden, sea cual sea, saca a la nave de la deriva
+  fijaOrden(o) {
+    this.#suelta = false;
+    if (!o) {
+      this.#orden = null;
+      return;
+    }
+    const siguientes = (o.siguientes || []).map(s => ({ x: s.x, y: s.y, orientacion: AR.geo.norm(s.orientacion) }));
+    const base = { x: o.x, y: o.y, orientacion: AR.geo.norm(o.orientacion), modo: o.modo || 'rapido', viaje: o.viaje || 'gira', siguientes, ...(o.tope > 0 && { tope: o.tope }) };
+    this.#orden = o.mira ? { ...base, mira: { x: o.mira.x, y: o.mira.y }, lado: AR.geo.norm(o.lado) } : base;
+  }
+  // sigue al blanco de una orden en modo blanco: le pasa dónde está ahora (y la punta de la orden gira con él). Si el blanco ya no
+  // está (null, porque cayó), la orden conserva el último ángulo de la nave y pasa a mantener el frente. Sin orden de ese modo no hace nada
+  sigue(blanco) {
+    const o = this.#orden;
+    if (!o || !o.mira) return;
+    if (!blanco) {
+      this.dejaDeMirar(this.orientacion);
+      return;
+    }
+    const hacia = p => AR.geo.norm(AR.geo.rumbo(p, blanco) + o.lado);   // cada paso, con el mismo lado hacia el blanco
+    this.#orden = { ...o, mira: { x: blanco.x, y: blanco.y }, orientacion: hacia(o), siguientes: o.siguientes.map(s => ({ ...s, orientacion: hacia(s) })) };
+  }
+  // una orden en modo blanco deja de mirar al blanco: se queda en su sitio con ese ángulo y pasa a mantener el frente. Sin orden de ese
+  // modo no hace nada
+  dejaDeMirar(orientacion) {
+    const o = this.#orden;
+    if (!o || !o.mira) return;
+    this.#orden = { x: o.x, y: o.y, orientacion: AR.geo.norm(orientacion), modo: 'frente', viaje: 'frente', siguientes: o.siguientes };
+  }
+  // deja la nave a la deriva: sin orden, sigue con su velocidad sin empujar ni girar hasta que reciba otra orden
+  deriva() {
+    this.#orden = null;
+    this.#suelta = true;
+  }
+  fijaBlanco(id) { this.#blanco = id || null; }
+  fijaFuego(activo) { this.#fuego = Boolean(activo); }
+  // un paso de movimiento: sigue su orden (y la avanza si pasa por un paso intermedio) o, suelta, deriva
+  mueve(dt, mov, mapa) {
+    let e;
+    if (this.#suelta) {
+      e = AR.rumbo.deriva(this.cinematica(), dt, mapa);
+    } else {
+      const r = AR.rumbo.sigue(this.cinematica(), this.#orden, dt, mov);
+      e = r.e;
+      this.#orden = r.orden;
+    }
+    this.#sitio = { x: e.x, y: e.y, orientacion: e.orientacion };
+    this.#vel = { vx: e.vx, vy: e.vy };
+  }
+  // un choque: cambia su velocidad en dv y la aparta en `aparta` (para que no se quede metida en la otra nave)
+  choca(dv, aparta) {
+    this.#vel = { vx: this.#vel.vx + dv.x, vy: this.#vel.vy + dv.y };
+    this.#sitio = { ...this.#sitio, x: this.#sitio.x + aparta.x, y: this.#sitio.y + aparta.y };
+  }
+  // con la andanada del capitán, las torres recargan más deprisa
+  enfria(dt) {
+    const k = this.#capitan.factor('recarga');
+    for (const t of this.#torres) t.enfria(dt * k);
+  }
+  // la habilidad del capitán: pedirla o retirarla para el turno que se planifica (resultado como AR.Capitan.pide), si está lista y su id
+  pideHabilidad(si) { return this.#capitan.pide(si); }
+  get capitan() { return this.#capitan.estado(); }
+  get habilidadLista() { return this.#capitan.lista; }
+  // la velocidad máxima de la nave por sí misma (con los motores del capitán si los usa), sin el tope de su formación
+  get velocidadPropia() { return this.#ficha.velocidad * this.#capitan.factor('velocidad'); }
+  // empieza el turno: los escudos de emergencia rellenan el escudo
+  empiezaTurno() {
+    if (this.#capitan.llena) this.#defensas.llena();
+  }
+  // acaba el turno: la habilidad usada empieza su espera
+  acabaTurno() { this.#capitan.acaba(); }
+  // los índices de las torres que pueden disparar ya a ese punto: libres, a su alcance (ni más lejos ni por debajo de su mínimo) y dentro
+  // de su arco
+  torresATiro(blanco) {
+    const rumbo = AR.geo.rumbo(this, blanco);
+    const distancia = AR.geo.dist(this, blanco);
+    return this.#torres.map((t, i) => i).filter(i => this.#torres[i].aTiro(this.orientacion, rumbo, distancia));
+  }
+  // dispara una torre: empieza su recarga (la de un haz o una ráfaga, al acabar) y devuelve el arma.
+  // Resultado: el arma, o 'torre-desconocida' / 'torre-recargando'
+  dispara(i) {
+    const torre = this.#torres[i];
+    if (!torre) return AR.error('torre-desconocida', { torre: i });
+    const arma = torre.dispara();
+    return arma ? AR.ok(arma) : AR.error('torre-recargando', { torre: i });
+  }
+  // pasan dt segundos de los disparos en curso (haces encendidos y ráfagas): el blanco (o null si no hay) decide si siguen. Devuelve lo que
+  // suelta cada torre que algo soltó: [{ torre, arma, haz, pulsos }] (haz: segundos quemados; pulsos: los números de los pulsos que salen)
+  sostiene(blanco, dt) {
+    const rumbo = blanco ? AR.geo.rumbo(this, blanco) : 0;
+    const distancia = blanco ? AR.geo.dist(this, blanco) : Infinity;
+    return this.#torres
+      .map((t, i) => ({ torre: i, arma: t.arma, ...t.avanza(dt, Boolean(blanco) && t.alcanza(this.orientacion, rumbo, distancia)) }))
+      .filter(e => e.haz > 0 || e.pulsos.length > 0);
+  }
+  // un impacto que llega desde un punto: entra por el sector que mira hacia allí. `atraviesa` (opcional, de 0 a 1) sustituye al del tipo de
+  // daño. Resultado: el sector y lo quitado a cada capa
+  recibe(dano, tipo, desde, atraviesa) {
+    const sector = AR.geo.sector(this.orientacion, AR.geo.rumbo(this, desde));
+    const r = this.#defensas.recibe(dano, tipo, sector, atraviesa);
+    return r.ok ? AR.ok({ sector, quitado: r.valor }) : r;
+  }
+  // refuerza un sector del escudo (o ninguno, con null); reparto = ARMADA.escudo.refuerzo. Resultado: como Defensas.refuerza
+  refuerza(sector, reparto) { return this.#defensas.refuerza(sector, reparto); }
+  // el sector reforzado, o null
+  get refuerzo() { return this.#defensas.refuerzo; }
+  // un EMP le da en un sector: ese sector no recarga en `segundos` y su defensa puntual pierde las cargas listas
+  aturde(sector, segundos) {
+    this.#defensas.bloquea(sector, segundos);
+    this.#antimisiles.vacia();
+  }
+  // pasan dt segundos para el escudo (cfg = ARMADA.escudo) y para la defensa puntual
+  recarga(dt, cfg) {
+    this.#defensas.recarga(dt, cfg);
+    this.#antimisiles.recarga(dt);
+  }
+  // le llega un proyectil derribable: la defensa puntual lo derriba si le queda carga. Resultado: true si lo ha derribado
+  derriba() { return this.#antimisiles.derriba(); }
+};
+
+;
+// Fans of Armada · dominio · CHOQUES: dos naves que se tocan y se acercan chocan, sean del bando que sean. Rebotan como cuerpos con masa
+// (la ligera sale más despedida), se separan para no quedarse metidas una en otra y se hacen daño: el que sale de la energía del choque
+// (la masa y la velocidad con que se acercan), repartido entre las dos al revés de su blindaje, así que la que tiene menos sale peor
+// parada. El daño entra como cinético por el sector que mira a la otra nave. Funciones puras salvo `choca` y `resuelve`, que cambian las naves.
+'use strict';
+AR.choques = {
+  // lo que cuenta de una nave para chocar: dónde está, cómo se mueve, su masa, su tamaño y el blindaje que le queda
+  cuerpo: n => ({ ...n.cinematica(), masa: n.masa, largo: n.largo, blindaje: n.blindaje }),
+  // si dos cuerpos se tocan y se acercan: la normal (de a hacia b), cuánto se meten uno en otro y la velocidad con que se acercan; si
+  // no, null. Se tocan a menos de (largo de a + largo de b) × radio
+  contacto(a, b, cfg) {
+    const d = AR.geo.dist(a, b);
+    const alcance = (a.largo + b.largo) * cfg.radio;
+    if (d >= alcance) return null;
+    const n = d > 0 ? { x: (b.x - a.x) / d, y: (b.y - a.y) / d } : { x: 1, y: 0 };
+    const acerca = (a.vx - b.vx) * n.x + (a.vy - b.vy) * n.y;
+    return acerca > 0 ? { n, mete: alcance - d, acerca } : null;
+  },
+  // el choque entre dos cuerpos en contacto: para cada uno, el cambio de velocidad, cuánto se aparta y el daño que recibe
+  calcula(a, b, c, cfg) {
+    const inversa = { a: 1 / a.masa, b: 1 / b.masa };
+    const suma = inversa.a + inversa.b;
+    const impulso = (1 + cfg.rebote) * c.acerca / suma;
+    const energia = 0.5 * c.acerca * c.acerca * (1 - cfg.rebote * cfg.rebote) / suma;
+    const fragil = { a: 1 / Math.max(cfg.blindajeMinimo, a.blindaje), b: 1 / Math.max(cfg.blindajeMinimo, b.blindaje) };
+    const parte = (quien, signo) => ({
+      dv: { x: signo * impulso * inversa[quien] * c.n.x, y: signo * impulso * inversa[quien] * c.n.y },
+      aparta: { x: signo * c.mete * inversa[quien] / suma * c.n.x, y: signo * c.mete * inversa[quien] / suma * c.n.y },
+      dano: energia * cfg.dano * fragil[quien] / (fragil.a + fragil.b),
+    });
+    return { a: parte('a', -1), b: parte('b', 1) };
+  },
+  // choca dos naves en contacto: les aplica el rebote, las separa y les hace el daño. Devuelve sus sucesos: el choque (con el punto y lo
+  // que quitó a cada una) y las que caen
+  choca(na, nb, c, cfg, t) {
+    const r = AR.choques.calcula(AR.choques.cuerpo(na), AR.choques.cuerpo(nb), c, cfg);
+    const punto = { x: (na.x + nb.x) / 2, y: (na.y + nb.y) / 2 };
+    const quitado = {};
+    const sucesos = [];
+    for (const [nave, otra, parte] of [[na, nb, r.a], [nb, na, r.b]]) {
+      nave.choca(parte.dv, parte.aparta);
+      const antes = nave.viva;
+      quitado[nave.id] = parte.dano > 0 ? nave.recibe(parte.dano, 'cinetica', otra).valor.quitado : null;
+      if (antes && !nave.viva) sucesos.push({ suceso: 'destruida', t, nave: nave.id });
+    }
+    return [{ suceso: 'choque', t, naves: [na.id, nb.id], punto, quitado }, ...sucesos];
+  },
+  // todos los choques de un instante entre las naves vivas, cada pareja una vez. Cambia las naves y devuelve los sucesos
+  resuelve(naves, cfg, t) {
+    const vivas = naves.filter(n => n.viva);
+    const sucesos = [];
+    for (let i = 0; i < vivas.length; i++) {
+      for (let j = i + 1; j < vivas.length; j++) {
+        if (!vivas[i].viva || !vivas[j].viva) continue;   // la que ha caído en un choque anterior de este instante ya no choca
+        const c = AR.choques.contacto(AR.choques.cuerpo(vivas[i]), AR.choques.cuerpo(vivas[j]), cfg);
+        if (c) sucesos.push(...AR.choques.choca(vivas[i], vivas[j], c, cfg, t));
+      }
+    }
+    return sucesos;
+  },
+};
+
+;
+// Fans of Armada · dominio · TURNO: la ejecución de un turno. Con las órdenes ya puestas, avanza el tiempo en pasos fijos: todas las naves
+// se mueven, vuelan los proyectiles que había (la defensa puntual derriba los que puede y el resto llega a los escudos o se pierde), siguen
+// los haces y las ráfagas en curso, salen los disparos nuevos y por último se aplican todos los golpes (así el orden de las naves no da
+// ventaja). Un arma instantánea (railgun, haz) golpea en el acto; una de proyectil crea uno que sigue en el aire entre turnos. Sin azar
+// ni reloj: el mismo plan da siempre el mismo turno. Devuelve los cuadros, los proyectiles de cada paso y los sucesos para animarlo.
+'use strict';
+AR.turno = {
+  // el blanco prioritario de una nave, si sigue vivo y es enemigo; si no, null
+  prioritario(nave, naves) {
+    return naves.find(n => n.viva && n.bando !== nave.bando && n.id === nave.blanco) || null;
+  },
+  // el blanco de una nave: su blanco prioritario si sigue vivo y es enemigo; si no, el enemigo vivo más cercano
+  blanco(nave, naves) {
+    const prioritario = AR.turno.prioritario(nave, naves);
+    if (prioritario) return prioritario;
+    const enemigos = naves.filter(n => n.viva && n.bando !== nave.bando);
+    enemigos.sort((a, b) => AR.geo.dist(nave, a) - AR.geo.dist(nave, b));
+    return enemigos[0] || null;
+  },
+  // compara dos textos o números para ordenar (-1, 0 o 1)
+  cmp: (a, b) => (a > b) - (a < b),
+
+  // un disparo de una torre de una nave sobre un blanco en el instante t: `numero` es el que lleva esa torre (da el id) y `mira` el blanco
+  // en ese instante
+  tiro(nave, blanco, torre, arma, numero, t) {
+    return { t, id: `${nave.id}:${torre}:${numero}`, de: nave.id, bando: nave.bando, a: blanco.id, torre, arma, desde: { x: nave.x, y: nave.y }, mira: blanco.cinematica() };
+  },
+  // los disparos que empiezan en este instante (sus torres empiezan a recargar), sin aplicar todavía. El haz que se enciende no hace daño
+  // hasta el paso siguiente: no sale en la lista
+  disparosDe(nave, naves, t) {
+    const blanco = AR.turno.blanco(nave, naves);
+    if (!blanco) return [];
+    return nave.torresATiro(blanco).map(i => {
+      const arma = nave.dispara(i).valor;
+      return AR.turno.tiro(nave, blanco, i, arma, nave.salidos(i), t);
+    }).filter(d => !d.arma.sostenido);
+  },
+  // lo que suelta una nave de sus disparos en curso en este paso: los pulsos de una ráfaga (disparos) y lo que quema un haz encendido
+  // (disparo con `haz`: los segundos quemados)
+  enCursoDe(nave, naves, t, dt) {
+    const blanco = nave.fuego ? AR.turno.blanco(nave, naves) : null;
+    return nave.sostiene(blanco, dt).flatMap(e => {
+      const base = n => AR.turno.tiro(nave, blanco, e.torre, e.arma, n, t);
+      return e.haz > 0 ? [{ ...base(0), haz: e.haz }] : e.pulsos.map(base);
+    });
+  },
+  // reparte los disparos que salen: los instantáneos y los haces, en golpes que se aplican ya; el resto, en proyectiles nuevos
+  salen(tiros) {
+    const golpes = [];
+    const nuevos = [];
+    for (const d of tiros) {
+      const arma = d.arma;
+      if (d.haz !== undefined) golpes.push(AR.turno.golpe(d, 'haz', arma.dps * d.haz));
+      else if (arma.velocidad) nuevos.push(AR.proyectiles.nuevo(d, d.mira));
+      else golpes.push(AR.turno.golpe(d, 'impacto', arma.dano));
+    }
+    return { golpes, nuevos };
+  },
+  // un golpe por aplicar: lo que pega, desde dónde (el sector por el que entra sale de ahí), su suceso, el `atraviesa` de su arma si lo
+  // trae y su EMP (los instantáneos no llevan)
+  golpe(d, suceso, dano) {
+    return { suceso, t: d.t, id: d.id, de: d.de, a: d.a, torre: d.torre, tipo: d.arma.tipo, dano, desde: d.desde, atraviesa: d.arma.atraviesa, emp: 0, instantaneo: true };
+  },
+
+  // la defensa puntual de cada nave viva derriba, con cada carga, el proyectil derribable enemigo más cercano dentro de su radio. Va por
+  // el id de la nave y no por el orden del array. volando = [{ antes, ahora }]. Devuelve los sucesos y los que quedan
+  derriba(vivas, volando, t) {
+    const sucesos = [];
+    let quedan = volando;
+    for (const d of [...vivas].sort((a, b) => AR.turno.cmp(a.id, b.id))) {
+      let objetivo = AR.turno.masCercano(d, quedan);
+      while (objetivo && d.derriba()) {
+        const p = objetivo.ahora;
+        sucesos.push({ suceso: 'derribado', t, de: p.de, a: p.a, por: d.id, torre: p.torre, tipo: p.tipo, proyectil: p.id, punto: { x: p.x, y: p.y } });
+        quedan = quedan.filter(v => v !== objetivo);
+        objetivo = AR.turno.masCercano(d, quedan);
+      }
+    }
+    return { sucesos, quedan };
+  },
+  // el proyectil derribable enemigo más cercano dentro del radio de la defensa puntual de una nave (el de id menor si empatan), o undefined
+  masCercano(nave, volando) {
+    const cerca = volando.filter(v => v.ahora.derribable && v.ahora.bando !== nave.bando && AR.geo.dist(nave, v.ahora) <= nave.radioDefensa);
+    cerca.sort((a, b) => AR.geo.dist(nave, a.ahora) - AR.geo.dist(nave, b.ahora) || AR.turno.cmp(a.antes.id, b.antes.id));
+    return cerca[0];
+  },
+  // los proyectiles que quedan tras la defensa puntual: los que entran en un escudo se vuelven golpes; los que han recorrido demasiado se
+  // pierden; el resto sigue en el aire
+  llegan(vivas, volando, reglas, t) {
+    const golpes = [];
+    const sucesos = [];
+    const vuelo = [];
+    for (const { antes, ahora } of volando) {
+      const choque = AR.proyectiles.golpea(antes, ahora, vivas, reglas.escudo.radio);
+      if (choque) golpes.push({ suceso: 'impacto', t, id: ahora.id, de: ahora.de, a: choque.nave.id, torre: ahora.torre, tipo: ahora.tipo, dano: ahora.dano, desde: choque.punto, atraviesa: undefined, emp: ahora.emp });
+      else if (AR.proyectiles.caducado(ahora, reglas.proyectiles.caduca)) sucesos.push({ suceso: 'perdido', t, de: ahora.de, a: ahora.a, torre: ahora.torre, tipo: ahora.tipo, proyectil: ahora.id, punto: { x: ahora.x, y: ahora.y } });
+      else vuelo.push(ahora);
+    }
+    return { golpes, sucesos, vuelo };
+  },
+  // mueve los proyectiles un paso (los guiados siguen a su blanco si vive) y resuelve qué pasa con cada uno. Devuelve los sucesos de
+  // derribos y pérdidas, los golpes que llegan y los proyectiles que siguen en el aire
+  vuela(naves, vuelo, reglas, t) {
+    const vivas = naves.filter(n => n.viva);
+    const volando = [...vuelo].sort((a, b) => AR.turno.cmp(a.id, b.id))
+      .map(p => ({ antes: p, ahora: AR.proyectiles.avanza(p, vivas.find(n => n.id === p.a) || null, reglas.turno.paso) }));
+    const derribos = AR.turno.derriba(vivas, volando, t);
+    const llegan = AR.turno.llegan(vivas, derribos.quedan, reglas, t);
+    return { sucesos: [...derribos.sucesos, ...llegan.sucesos], golpes: llegan.golpes, vuelo: llegan.vuelo };
+  },
+
+  // aplica los golpes y devuelve los sucesos: cada impacto o haz con su sector y lo que quitó, y las naves que caen. Se aplican por quién
+  // dispara, con qué torre y con qué disparo, no por el orden de las naves
+  aplica(naves, golpes) {
+    const orden = [...golpes].sort((a, b) => AR.turno.cmp(a.de, b.de) || AR.turno.cmp(a.torre, b.torre) || AR.turno.cmp(a.id, b.id));
+    return orden.flatMap(g => AR.turno.recibe(naves.find(n => n.id === g.a), g));
+  },
+  // un golpe sobre una nave: su suceso (con el EMP, si lo lleva, aplicado al sector tocado) y el de su caída si cae
+  recibe(blanco, g) {
+    const antes = blanco.viva;
+    const r = blanco.recibe(g.dano, g.tipo, g.desde, g.atraviesa).valor;
+    if (g.emp > 0) blanco.aturde(r.sector, g.emp);
+    const sucesos = [{ suceso: g.suceso, t: g.t, de: g.de, a: g.a, torre: g.torre, proyectil: g.id, tipo: g.tipo, sector: r.sector, quitado: r.quitado, emp: g.emp, ...(g.instantaneo && { instantaneo: true }) }];
+    if (antes && !blanco.viva) sucesos.push({ suceso: 'destruida', t: g.t, nave: blanco.id });
+    return sucesos;
+  },
+
+  // un paso del turno: seguir al blanco, mover, recargar torres, escudo y antimisiles, chocar, volar los proyectiles, sostener haces y
+  // ráfagas, disparar y aplicar. `vuelo` = los proyectiles en el aire al empezar el paso. Devuelve { sucesos, vuelo } con los de ese
+  // instante y los proyectiles en el aire al acabar
+  paso(naves, reglas, t, vuelo = []) {
+    const turno = reglas.turno;
+    const vivas = naves.filter(n => n.viva);
+    for (const n of vivas) n.sigue(AR.turno.prioritario(n, naves));   // todas miran a la misma foto, sin ventaja por el orden
+    for (const n of vivas) {
+      n.mueve(turno.paso, reglas.movimiento, reglas.mapa);
+      n.enfria(turno.paso);
+      n.recarga(turno.paso, reglas.escudo);
+    }
+    const choques = AR.choques.resuelve(vivas, reglas.choques, t);
+    const aire = AR.turno.vuela(naves, vuelo, reglas, t);
+    const enCurso = naves.filter(n => n.viva).flatMap(n => AR.turno.enCursoDe(n, naves, t, turno.paso));
+    const nuevos = naves.filter(n => n.viva && n.fuego).flatMap(n => AR.turno.disparosDe(n, naves, t));   // una nave que cae en un choque ya no dispara, ni la que tiene el fuego apagado
+    const salen = AR.turno.salen([...enCurso, ...nuevos]);
+    return { sucesos: [...choques, ...aire.sucesos, ...AR.turno.aplica(naves, [...aire.golpes, ...salen.golpes])], vuelo: [...aire.vuelo, ...salen.nuevos] };
+  },
+  // ejecuta el turno entero sobre las naves (las cambia) con los proyectiles que ya estaban en el aire (al empezar actúa lo que el capitán
+  // hace de golpe y al acabar su habilidad empieza a contar la espera), y devuelve { cuadros, sucesos,
+  // vuelos, proyectiles }: una foto de las naves y otra de los proyectiles por paso, y los que siguen en el aire al acabar; al acabar, las
+  // órdenes que siguen a un blanco se quedan mirando a donde acabó.
+  // reglas = { turno, movimiento, choques, escudo, proyectiles } de las cifras
+  ejecuta(naves, reglas, proyectiles = []) {
+    const turno = reglas.turno;
+    const cuadros = [];
+    const vuelos = [];
+    const sucesos = [];
+    let vuelo = proyectiles;
+    for (const n of naves.filter(x => x.viva)) n.empiezaTurno();   // lo que hace el capitán al empezar (rellenar el escudo)
+    for (let i = 0; i < AR.rumbo.pasos(turno); i++) {
+      const r = AR.turno.paso(naves, reglas, i * turno.paso, vuelo);
+      vuelo = r.vuelo;
+      sucesos.push(...r.sucesos);
+      cuadros.push(naves.map(n => n.foto()));
+      vuelos.push(vuelo.map(p => ({ ...p })));
+    }
+    for (const n of naves.filter(x => x.viva)) {
+      n.sigue(AR.turno.prioritario(n, naves));   // la orden que sigue a un blanco queda mirando adonde acabó
+    }
+    for (const n of naves) n.acabaTurno();   // la habilidad que se usó empieza su espera
+    return { cuadros, sucesos, vuelos, proyectiles: vuelo };
+  },
+};
+
+;
+// Fans of Armada · dominio · IA: la orden del enemigo para un turno. Busca quedarse a una fracción de su mayor alcance, va rodeando al
+// blanco y se pone de costado a él (donde disparan todas sus torres). Sin azar: el mismo tablero da la misma orden.
+'use strict';
+AR.ia = {
+  // de los dos costados posibles hacia el blanco, el que menos obliga a girar
+  deCostado(nave, punto, blanco) {
+    const alBlanco = AR.geo.rumbo(punto, blanco);
+    const opciones = [alBlanco + 90, alBlanco - 90];
+    opciones.sort((a, b) => Math.abs(AR.geo.dif(nave.orientacion, a)) - Math.abs(AR.geo.dif(nave.orientacion, b)));
+    return AR.geo.norm(opciones[0]);
+  },
+  // la pose a la que quiere ir la nave este turno, dentro del mapa
+  orden(nave, blanco, cfg, mapa) {
+    const desdeBlanco = AR.geo.rumbo(blanco, nave);
+    const punto = AR.geo.dentro(AR.geo.avanza(blanco, desdeBlanco + cfg.rodeo, nave.alcanceMaximo * cfg.distancia), mapa);
+    return { x: punto.x, y: punto.y, orientacion: AR.ia.deCostado(nave, punto, blanco) };
+  },
+  // el sector del escudo que refuerza: el que enseñará al blanco cuando llegue a su pose
+  refuerzo(pose, blanco) {
+    return AR.geo.sector(pose.orientacion, AR.geo.rumbo(pose, blanco));
+  },
+  // si usa la habilidad de su capitán este turno: lista y útil (motores para acercarse, andanada a tiro, escudos si le queda poco)
+  habilidad(nave, blanco, cfg) {
+    if (!nave.habilidadLista) return false;
+    const d = AR.geo.dist(nave, blanco);
+    const h = cfg.habilidad;
+    const e = nave.foto().defensas;
+    const util = {
+      motores: () => d > nave.alcanceMaximo * h.lejos,
+      andanada: () => d < nave.alcanceMaximo * h.cerca,
+      escudos: () => AR.SECTORES.reduce((t, s) => t + e.escudo[s], 0) < h.escudo * AR.SECTORES.reduce((t, s) => t + e.tope[s], 0),
+    }[nave.capitan.habilidad];
+    return Boolean(util && util());
+  },
+  // el plan entero de una nave para un turno: su pose, el sector que refuerza y si usa la habilidad del capitán
+  plan(nave, blanco, cfg, mapa) {
+    const pose = AR.ia.orden(nave, blanco, cfg, mapa);
+    return { ...pose, refuerzo: AR.ia.refuerzo(pose, blanco), habilidad: AR.ia.habilidad(nave, blanco, cfg) };
+  },
+};
+
+;
+// Fans of Armada · dominio · COMBATE: la raíz de la partida del juguete, una escuadra de hasta 4 naves del jugador contra otra del enemigo.
+// Lleva el número de turno, quién ha ganado y en qué turno recibió cada nave del jugador su última orden (la marca nueva / anterior / sin);
+// desde fuera solo se le pide dar la orden a una nave del jugador (una pose con hasta 3 pasos), meterla en formación, frenarla, soltarla a la deriva,
+// apagarle o encenderle el fuego, darle prioridad de fuego y ejecutar el turno con las órdenes del enemigo. Guarda también los
+// proyectiles que siguen en el aire al acabar cada turno, para el siguiente.
+'use strict';
+AR.Combate = class Combate {
+  #jugadores;
+  #enemigos;
+  #turno = 1;
+  #ordenadas = new Map();   // id de nave del jugador -> turno en que recibió su última orden
+  #vuelo = [];   // los proyectiles que siguen en el aire
+  #formacion = new AR.Formacion();   // las naves del jugador que van en formación
+
+  constructor(jugadores, enemigos) {
+    this.#jugadores = jugadores;
+    this.#enemigos = enemigos;
+  }
+
+  // las naves de un bando en línea de frente: centradas en `punto`, separadas `separacion` en perpendicular a su orientación y todas
+  // con esa orientación. Resultado: las naves en orden, o el error de la primera que no valga
+  static #linea(cfg, bando, cascos) {
+    const sitio = cfg.combate[bando];
+    const naves = [];
+    for (let i = 0; i < cascos.length; i++) {
+      const centro = i - (cascos.length - 1) / 2;
+      const punto = AR.geo.avanza(sitio, sitio.orientacion + 90, centro * cfg.combate.separacion);
+      const nave = AR.Nave.nueva(cfg.cascos[cascos[i]], cfg.armas, cfg.multiplicadores,
+        { id: `${bando}-${i + 1}`, bando, casco: cascos[i], x: punto.x, y: punto.y, orientacion: sitio.orientacion }, cfg.movimiento, cfg.capitanes);
+      if (!nave.ok) return nave;
+      naves.push(nave.valor);
+    }
+    return AR.ok(naves);
+  }
+
+  // cfg = las cifras (ARMADA); cascos = de 1 a cfg.combate.maxNaves nombres de casco: el enemigo saca los mismos.
+  // Resultado: el combate, o 'escuadra-invalida' / 'casco-desconocido' (o el error de una nave)
+  static nuevo(cfg, cascos) {
+    if (!Array.isArray(cascos) || cascos.length < 1 || cascos.length > cfg.combate.maxNaves) return AR.error('escuadra-invalida');
+    const desconocido = cascos.find(c => !Object.hasOwn(cfg.cascos, c));
+    if (desconocido !== undefined) return AR.error('casco-desconocido', { casco: desconocido });
+    const [jugadores, enemigos] = ['jugador', 'enemigo'].map(bando => Combate.#linea(cfg, bando, cascos));
+    const fallo = [jugadores, enemigos].find(b => !b.ok);
+    return fallo || AR.ok(new Combate(jugadores.valor, enemigos.valor));
+  }
+
+  get turno() { return this.#turno; }
+  // las naves de cada bando, en el orden en que salieron (los ids siguen ese orden)
+  get jugadores() { return this.#jugadores; }
+  get enemigos() { return this.#enemigos; }
+  // 'jugador' o 'enemigo' si ya hay ganador (caen todas las naves del otro), 'empate' si caen todas a la vez, '' si sigue
+  get ganador() {
+    const j = this.#jugadores.some(n => n.viva);
+    const e = this.#enemigos.some(n => n.viva);
+    if (j && e) return '';
+    if (!j && !e) return 'empate';
+    return j ? 'jugador' : 'enemigo';
+  }
+  // los proyectiles en el aire ahora mismo (copias para pintar)
+  get proyectiles() { return this.#vuelo.map(p => ({ ...p })); }
+  fotos() { return [...this.#jugadores, ...this.#enemigos].map(n => n.foto()); }
+  // la marca de orden de una nave del jugador: 'nueva' si la recibió en este turno, 'anterior' si conserva una de un turno pasado,
+  // 'sin' si no tiene orden. Una nave suelta (a la deriva) cuenta como con orden
+  marca(id) {
+    const nave = this.#jugadores.find(n => n.id === id);
+    if (!nave || (!nave.orden && !nave.suelta)) return 'sin';
+    return this.#ordenadas.get(id) === this.#turno ? 'nueva' : 'anterior';
+  }
+  // una nave del jugador. Resultado: la nave, o 'nave-desconocida' / 'nave-caida'
+  #delJugador(id) {
+    const nave = this.#jugadores.find(n => n.id === id);
+    if (!nave) return AR.error('nave-desconocida', { id });
+    return nave.viva ? AR.ok(nave) : AR.error('nave-caida', { id });
+  }
+  // una nave del jugador a la que se le puede dar una orden ahora. Resultado: la nave, o 'partida-acabada' / 'nave-desconocida' / 'nave-caida'
+  #activa(id) {
+    return this.ganador ? AR.error('partida-acabada') : this.#delJugador(id);
+  }
+  // la nave y, si va en formación, las demás vivas de su formación (la nave primero)
+  #conSuFormacion(nave) {
+    if (!this.#formacion.tiene(nave.id)) return [nave];
+    return [nave, ...this.#jugadores.filter(n => n.viva && n !== nave && this.#formacion.tiene(n.id))];
+  }
+  // la velocidad de la formación: la propia de la más lenta de sus naves vivas
+  #velocidadFormacion() {
+    const vivas = this.#jugadores.filter(n => n.viva && this.#formacion.tiene(n.id));
+    return Math.min(...vivas.map(n => n.velocidadPropia));
+  }
+  // rehace la forma de viajar de la orden que ya tiene una nave con otro tope (o sin él): su velocidad ha cambiado (entra o sale de la
+  // formación, o pide o retira los motores) y la forma de viajar que llega antes puede ser otra
+  #reajusta(nave, tope, reglas) {
+    const o = nave.orden;
+    if (!o) return;
+    nave.fijaOrden({ ...o, tope: undefined });
+    const e = nave.cinematica();
+    const viaje = AR.rumbo.viaje({ ...e, velocidad: Math.min(e.velocidad, tope ?? Infinity) }, o, o.modo, reglas.turno, reglas.movimiento);
+    nave.fijaOrden({ ...o, viaje, tope });
+  }
+  // las órdenes de la formación (y la de la nave que sale) vuelven a su velocidad: la de la formación, o la suya si va sola
+  #reajustaFormacion(fuera, reglas) {
+    const miembros = this.#jugadores.filter(n => n.viva && this.#formacion.tiene(n.id));
+    const tope = miembros.length ? this.#velocidadFormacion() : undefined;
+    for (const n of miembros) this.#reajusta(n, tope, reglas);
+    if (fuera) this.#reajusta(fuera, undefined, reglas);
+  }
+  // las naves del jugador en formación (ids)
+  get formacion() { return this.#formacion.ids; }
+  // mete (true) o saca (false) de la formación a una nave del jugador: guarda dónde queda respecto a las demás, y las órdenes que ya tienen
+  // pasan a la velocidad de la formación (la que sale, a la suya). Las órdenes que se dan a una nave en formación (y frenar o soltarla)
+  // valen para todas. reglas = { turno, movimiento }. Resultado: si queda en formación, o los errores de planifica
+  forma(id, si, reglas) {
+    const nave = this.#activa(id);
+    if (!nave.ok) return nave;
+    this.#formacion = si ? this.#formacion.entra(nave.valor) : this.#formacion.sale(id);
+    this.#reajustaFormacion(si ? null : nave.valor, reglas);
+    return AR.ok(Boolean(si));
+  }
+
+  // frena a una nave del jugador: sin orden, frena hasta pararse y se queda (y con ella su formación). Resultado: null, o los errores de planifica
+  frena(id) {
+    const nave = this.#activa(id);
+    if (!nave.ok) return nave;
+    for (const n of this.#conSuFormacion(nave.valor)) {
+      n.fijaOrden(null);
+      this.#ordenadas.set(n.id, this.#turno);
+    }
+    return AR.ok(null);
+  }
+  // suelta a una nave del jugador (y su formación): sin orden, sigue con su inercia sin empujar ni girar hasta la siguiente orden. Resultado: null, o
+  // los errores de planifica
+  suelta(id) {
+    const nave = this.#activa(id);
+    if (!nave.ok) return nave;
+    for (const n of this.#conSuFormacion(nave.valor)) {
+      n.deriva();
+      this.#ordenadas.set(n.id, this.#turno);
+    }
+    return AR.ok(null);
+  }
+  // enciende o apaga el fuego de una nave del jugador (se conserva de un turno a otro). Resultado: el estado, o los errores de planifica
+  fuego(id, activo) {
+    const nave = this.#activa(id);
+    if (!nave.ok) return nave;
+    nave.valor.fijaFuego(activo);
+    return AR.ok(Boolean(activo));
+  }
+
+  // refuerza un sector del escudo de una nave del jugador (o ninguno, con null); se conserva de un turno a otro.
+  // reglas = { escudo }. Resultado: el sector, o los errores de planifica / 'sector-desconocido'
+  refuerza(id, sector, reglas) {
+    const nave = this.#activa(id);
+    return nave.ok ? nave.valor.refuerza(sector, reglas.escudo.refuerzo) : nave;
+  }
+
+  // pide (true) o retira (false) la habilidad del capitán de una nave del jugador para este turno.
+  // Resultado: si queda pedida, o los errores de planifica / 'sin-habilidad' / 'habilidad-recargando'
+  // reglas = { turno, movimiento }: con los motores cambia la velocidad, y la orden que ya tiene rehace su forma de viajar
+  habilidad(id, si, reglas) {
+    const nave = this.#activa(id);
+    if (!nave.ok) return nave;
+    const r = nave.valor.pideHabilidad(si);
+    if (!r.ok) return r;
+    if (this.#formacion.tiene(id)) this.#reajustaFormacion(null, reglas);
+    else this.#reajusta(nave.valor, undefined, reglas);
+    return r;
+  }
+
+  // da a una nave su orden: mete el sitio en el mapa y resuelve la forma de viajar según el modo. En modo blanco, el lado que se le
+  // enseña al blanco sale del ángulo dado (o se da tal cual en `pose.lado`) y pasa por el imán de los lados
+  // `tope`: la velocidad máxima de la orden (la de su formación), o nada
+  #ordena(nave, pose, modo, reglas, blanco, tope) {
+    const punto = AR.geo.dentro(pose, reglas.mapa);
+    const primero = blanco ? AR.Combate.haciaBlanco(punto, pose, blanco, reglas.movimiento.iman) : { ...punto, orientacion: pose.orientacion };
+    const siguientes = (pose.siguientes || []).map(s => AR.Combate.pasoDentro(s, primero, reglas.mapa));
+    const sitio = { ...primero, siguientes };
+    const e = nave.cinematica();
+    const viaje = AR.rumbo.viaje({ ...e, velocidad: Math.min(e.velocidad, tope ?? Infinity) }, sitio, modo, reglas.turno, reglas.movimiento);
+    nave.fijaOrden({ ...sitio, modo, viaje, tope });
+  }
+  // el plan de una nave enemiga: la habilidad del capitán (antes que la orden: los motores cambian cómo viaja), su orden y su refuerzo. La
+  // IA solo pide la habilidad lista y da sectores que existen; si no, se queda como estaba (sin habilidad, con el refuerzo de antes)
+  #ordenaEnemiga(nave, plan, reglas) {
+    if (plan.habilidad) nave.pideHabilidad(true);
+    this.#ordena(nave, plan, 'rapido', reglas);
+    if (plan.refuerzo !== undefined) nave.refuerza(plan.refuerzo, reglas.escudo.refuerzo);
+  }
+  // pose = { x, y, orientacion } (en modo blanco vale también { x, y, lado }) y, si lleva más pasos, `siguientes` = [{ x, y, orientacion }]
+  // (como mucho reglas.ruta.pasos contando el primero); modo = 'rapido' (la forma de viajar que llegue antes),
+  // 'frente' (sin girar en todo el viaje) o 'blanco' (conservando un lado hacia el blanco prioritario); reglas = { mapa, turno, movimiento, ruta }.
+  // Resultado: la orden de esa nave con las posiciones ya metidas en el mapa, o 'partida-acabada' / 'nave-desconocida' / 'nave-caida' /
+  // 'pose-invalida' / 'demasiados-pasos' / 'modo-desconocido' / 'sin-blanco' / 'sobre-el-blanco'
+  planifica(id, pose, modo, reglas) {
+    const nave = this.#activa(id);
+    if (!nave.ok) return nave;
+    const fallo = AR.Combate.pideMal(pose, modo, reglas.ruta && reglas.ruta.pasos);
+    if (fallo) return fallo;
+    const blanco = modo === 'blanco' ? this.#blancoPara(nave.valor, pose, reglas) : AR.ok(null);
+    if (!blanco.ok) return blanco;
+    const enFormacion = this.#formacion.tiene(id);
+    const tope = enFormacion ? this.#velocidadFormacion() : undefined;
+    this.#ordena(nave.valor, pose, modo, reglas, blanco.valor, tope);
+    this.#ordenadas.set(id, this.#turno);
+    if (enFormacion) this.#ordenaFormacion(nave.valor, modo, reglas, tope);
+    return AR.ok(nave.valor.orden);
+  }
+  // las demás naves de la formación reciben la orden de `nave` llevada a su sitio, con el mismo modo (el modo blanco, que depende del
+  // blanco de cada una, pasa a mantener el frente con los ángulos que salieron) y la misma velocidad
+  #ordenaFormacion(nave, modo, reglas, tope) {
+    const o = nave.orden;
+    const pasos = [{ x: o.x, y: o.y, orientacion: o.orientacion }, ...o.siguientes];
+    for (const n of this.#conSuFormacion(nave).slice(1)) {
+      const [primero, ...siguientes] = this.#formacion.traduce(pasos, nave.id, n.id);
+      this.#ordena(n, { ...primero, siguientes }, modo === 'blanco' ? 'frente' : modo, reglas, null, tope);
+      this.#ordenadas.set(n.id, this.#turno);
+    }
+  }
+  // el blanco al que mira una orden en modo blanco: el prioritario de la nave, que tiene que estar vivo y no encima de ninguno de sus
+  // pasos (desde ahí no hay rumbo hacia él; el error dice cuál, 0 el primero). Resultado: el blanco, o 'sin-blanco' / 'sobre-el-blanco'
+  #blancoPara(nave, pose, reglas) {
+    const blanco = AR.turno.prioritario(nave, this.#enemigos);
+    if (!blanco) return AR.error('sin-blanco');
+    const pasos = [pose, ...(pose.siguientes || [])];
+    const encima = pasos.findIndex(p => AR.geo.dist(AR.geo.dentro(p, reglas.mapa), blanco) <= reglas.movimiento.llegada);
+    return encima < 0 ? AR.ok(blanco) : AR.error('sobre-el-blanco', { paso: encima });
+  }
+  // da prioridad de fuego a una nave del jugador sobre un enemigo vivo, o la quita con null.
+  // Resultado: el id del blanco (o null), o 'partida-acabada' / 'nave-desconocida' / 'nave-caida' / 'blanco-desconocido'
+  apunta(id, blancoId) {
+    const nave = this.#activa(id);
+    if (!nave.ok) return nave;
+    if (blancoId !== null && !this.#enemigos.some(n => n.viva && n.id === blancoId)) return AR.error('blanco-desconocido', { id: blancoId });
+    const antes = nave.valor.orden;
+    nave.valor.fijaBlanco(blancoId);
+    const blanco = AR.turno.prioritario(nave.valor, this.#enemigos);
+    if (blanco) nave.valor.sigue(blanco);
+    else nave.valor.dejaDeMirar(antes && antes.orientacion);
+    if (JSON.stringify(nave.valor.orden) !== JSON.stringify(antes)) this.#ordenadas.set(id, this.#turno);   // si la orden cambió, es nueva
+    return AR.ok(nave.valor.blanco);
+  }
+  // ejecuta el turno con las órdenes del enemigo: poses = { [id de nave enemiga]: pose } (la pose puede traer `refuerzo`: el sector del
+  // escudo que refuerza, o null; y `habilidad`: true para usar la del capitán). Las naves enemigas caídas no reciben orden y una viva sin
+  // pose conserva la que tenía. Las órdenes del jugador se mantienen de un turno a otro hasta que las cambie.
+  // reglas = { mapa, turno, movimiento, choques, escudo, proyectiles }. Resultado: { cuadros, sucesos, vuelos, ganador } (vuelos: los
+  // proyectiles en el aire tras cada paso; los del último quedan guardados para el turno siguiente), o 'partida-acabada'
+  ejecuta(poses, reglas) {
+    if (this.ganador) return AR.error('partida-acabada');
+    for (const n of this.#enemigos) {
+      if (n.viva && poses[n.id]) this.#ordenaEnemiga(n, poses[n.id], reglas);
+    }
+    const r = AR.turno.ejecuta([...this.#jugadores, ...this.#enemigos], reglas, this.#vuelo);
+    this.#vuelo = r.proyectiles;
+    this.#turno += 1;
+    return AR.ok({ cuadros: r.cuadros, sucesos: r.sucesos, vuelos: r.vuelos, ganador: this.ganador });
+  }
+};
+// los modos de viaje que puede pedir el jugador
+AR.Combate.MODOS = ['rapido', 'frente', 'blanco'];
+// el error de una petición de orden mal hecha ('modo-desconocido' o 'pose-invalida'), o null si vale
+// ('demasiados-pasos' si con el primero pasa de `maximo`)
+AR.Combate.pideMal = (pose, modo, maximo = Infinity) => {
+  if (!AR.Combate.MODOS.includes(modo)) return AR.error('modo-desconocido', { modo });
+  const angulo = modo === 'blanco' && pose.orientacion === undefined ? pose.lado : pose.orientacion;
+  const siguientes = pose.siguientes || [];
+  const bien = [pose.x, pose.y, angulo].every(Number.isFinite) && siguientes.every(s => [s.x, s.y, s.orientacion].every(Number.isFinite));
+  if (!bien) return AR.error('pose-invalida', pose);
+  return 1 + siguientes.length > maximo ? AR.error('demasiados-pasos', { maximo }) : null;
+};
+// un paso que no es el primero, ya dentro del mapa; en modo blanco (el primero lleva `mira` y `lado`) mira al blanco con ese mismo lado
+AR.Combate.pasoDentro = (paso, primero, mapa) => {
+  const punto = AR.geo.dentro(paso, mapa);
+  const orientacion = primero.mira ? AR.geo.norm(AR.geo.rumbo(punto, primero.mira) + primero.lado) : paso.orientacion;
+  return { ...punto, orientacion };
+};
+// el sitio de una orden en modo blanco: el lado que se enseña (el `lado` de la pose o, si trae ángulo, el que forma con el rumbo al
+// blanco desde el sitio), con el imán de los lados, y el ángulo absoluto que da ese lado desde allí
+AR.Combate.haciaBlanco = (punto, pose, blanco, iman) => {
+  const alBlanco = AR.geo.rumbo(punto, blanco);
+  const pedido = pose.orientacion === undefined ? pose.lado : AR.geo.dif(alBlanco, pose.orientacion);
+  const lado = AR.geo.iman(pedido, iman);
+  return { ...punto, orientacion: AR.geo.norm(alBlanco + lado), mira: { x: blanco.x, y: blanco.y }, lado };
+};
+
+;
+// Fans of Armada · aplicación · CASOS DE USO: lo que hace el jugador en el juguete. Reciben las cifras (ARMADA) al crearse, así se prueban
+// con otras: empezar un combate con una escuadra de 1 a 4 cascos, elegir qué nave propia se manda (la seleccionada), darle la orden (el
+// sitio, hacia dónde mirar y cómo viajar, con hasta 3 pasos por los que pasa sin pararse: añadir, quitar, mover o girar cada uno), frenarla,
+// soltarla a la deriva, apagarle el fuego, reforzar un sector de su escudo, usar la habilidad de su capitán, meterla en formación con otras, darle prioridad de fuego sobre un enemigo, ver cómo quedará en los turnos siguientes y confirmar
+// el turno (la IA pone la orden de cada nave enemiga y se ejecuta). Los fallos de reglas salen como resultados con nombre.
+'use strict';
+AR.creaCasos = cfg => {
+  let combate = null;
+  let seleccionada = null;   // el id de la nave propia que se manda
+  const reglas = { mapa: cfg.mapa, turno: cfg.turno, movimiento: cfg.movimiento, choques: cfg.choques, escudo: cfg.escudo, proyectiles: cfg.proyectiles, ruta: cfg.ruta };
+  const sinPartida = () => AR.error('sin-partida');
+  const SIN_PREVISION = Object.freeze({ ruta: [], fantasmas: [], turnos: 0 });
+  const nave = () => combate.jugadores.find(n => n.id === seleccionada);
+  // la siguiente nave propia viva después de la de ese id, en orden y dando la vuelta (la misma si es la única viva); null si no queda
+  function viva(despuesDe) {
+    const lista = combate.jugadores;
+    const desde = lista.findIndex(n => n.id === despuesDe);
+    for (let k = 1; k <= lista.length; k++) {
+      const n = lista[(desde + k) % lista.length];
+      if (n.viva) return n;
+    }
+    return null;
+  }
+  // si la seleccionada ha caído, la selección pasa a la siguiente viva (si ya no queda ninguna, se queda como está)
+  function recoloca() {
+    const otra = nave().viva ? null : viva(seleccionada);
+    if (otra) seleccionada = otra.id;
+  }
+  // lo que no se dice al dar la orden se conserva: el modo de viaje, el de la orden anterior; el ángulo, el de la nave como está ahora o,
+  // si se sigue mirando a un blanco, el lado que la orden anterior le enseñaba
+  function completa(punto, orientacion, modo) {
+    const n = nave();
+    const anterior = n.orden;
+    const elModo = modo || (anterior ? anterior.modo : 'rapido');
+    const pose = { x: punto.x, y: punto.y };
+    if (orientacion !== undefined) return { pose: { ...pose, orientacion }, modo: elModo };
+    if (elModo === 'blanco' && anterior && anterior.mira) return { pose: { ...pose, lado: anterior.lado }, modo: elModo };
+    return { pose: { ...pose, orientacion: n.orientacion }, modo: elModo };
+  }
+  // la orden como lista de pasos: el primero y los que siguen, cada uno { x, y, orientacion }
+  const pasosDe = o => [{ x: o.x, y: o.y, orientacion: o.orientacion }, ...o.siguientes];
+  // rehace la orden de la seleccionada con esa lista de pasos y el mismo modo (o el dado). En modo blanco, `conLado` deja el primer paso
+  // con el mismo lado hacia el blanco; si no, con su ángulo (y combate calcula el lado)
+  function rehace(o, pasos, conLado, modo = o.modo) {
+    const [primero, ...siguientes] = pasos;
+    const base = o.mira && conLado ? { x: primero.x, y: primero.y, lado: o.lado } : primero;
+    return combate.planifica(seleccionada, { ...base, siguientes }, modo, reglas);
+  }
+  // los pasos de la orden de la seleccionada con el paso `indice` cambiado por `cambio`, o el error si no hay orden o ese paso
+  function cambiando(indice, cambio) {
+    const o = nave().orden;
+    if (!o) return AR.error('sin-orden');
+    const pasos = pasosDe(o);
+    if (!pasos[indice]) return AR.error('paso-desconocido', { indice });
+    pasos[indice] = { ...pasos[indice], ...cambio };
+    return AR.ok({ o, pasos });
+  }
+  // la orden de cada nave enemiga viva: la IA la manda hacia la nave del jugador viva más cercana
+  function ordenesEnemigas() {
+    const poses = {};
+    for (const e of combate.enemigos.filter(n => n.viva)) {
+      poses[e.id] = AR.ia.plan(e, AR.turno.blanco(e, combate.jugadores), cfg.ia, cfg.mapa);
+    }
+    return poses;
+  }
+  // el resumen de una nave propia para la lista de la escuadra
+  const resumen = (n, i) => ({ id: n.id, numero: i + 1, nombre: n.foto().nombre, viva: n.viva, marca: combate.marca(n.id), fuego: n.fuego, refuerzo: n.refuerzo, capitan: n.capitan, formacion: combate.formacion.includes(n.id) });
+  // la previsión de una nave propia: la de su orden, la de su deriva si va suelta o ninguna
+  function preve(n) {
+    if (n.orden) return AR.rumbo.preve(n.cinematica(), n.orden, cfg.turno, cfg.movimiento);
+    return n.suelta ? AR.rumbo.preveDeriva(n.cinematica(), cfg.turno, cfg.movimiento, cfg.mapa) : SIN_PREVISION;
+  }
+  // la ruta prevista de cada nave propia viva con orden o suelta (con orden null), menos la seleccionada
+  const otras = () => combate.jugadores.filter(n => n.id !== seleccionada && n.viva && (n.orden || n.suelta))
+    .map(n => ({ id: n.id, orden: n.orden, ruta: preve(n).ruta }));
+  // los pasos que le quedan de vida a un proyectil (caduca al recorrer su alcance × `caduca`), para trazar hasta dónde llegaría
+  const pasosDeVida = p => Math.min(300, Math.ceil(Math.max(0, p.alcance * cfg.proyectiles.caduca - p.recorrido) / p.velocidad / cfg.turno.paso) + 1);
+  // los proyectiles que siguen en el aire con su trayectoria prevista (suponiendo las naves quietas) y la nave a la que darían, si alguna
+  function enElAire(naves) {
+    return combate.proyectiles.map(p => {
+      const prevision = AR.proyectiles.prevision(p, naves, pasosDeVida(p), reglas);
+      const fin = prevision[prevision.length - 1];
+      return { ...p, prevision, impacta: fin.fin === 'impacto' ? fin.nave : null };
+    });
+  }
+  return {
+    // cascos = de 1 a cfg.combate.maxNaves nombres de casco (el enemigo saca los mismos); queda seleccionada la primera nave propia.
+    // Resultado: las fotos de todas las naves (las propias primero), o 'escuadra-invalida' / 'casco-desconocido'
+    empieza(cascos) {
+      const r = AR.Combate.nuevo(cfg, cascos);
+      if (!r.ok) return r;
+      combate = r.valor;
+      seleccionada = combate.jugadores[0].id;
+      return AR.ok(combate.fotos());
+    },
+    // elige la nave propia que se manda. Resultado: su id, o 'sin-partida' / 'nave-desconocida' / 'nave-caida'
+    selecciona(id) {
+      if (!combate) return sinPartida();
+      const n = combate.jugadores.find(x => x.id === id);
+      if (!n) return AR.error('nave-desconocida', { id });
+      if (!n.viva) return AR.error('nave-caida', { id });
+      seleccionada = id;
+      return AR.ok(id);
+    },
+    // pasa a la siguiente nave propia viva, en orden y dando la vuelta (el tabulador). Resultado: su id, o 'sin-partida' / 'partida-acabada'
+    // (si ya no queda ninguna viva)
+    siguiente() {
+      if (!combate) return sinPartida();
+      const n = viva(seleccionada);
+      if (!n) return AR.error('partida-acabada');
+      seleccionada = n.id;
+      return AR.ok(n.id);
+    },
+    // lo que la pantalla pinta mientras se planifica: turno, ganador, las fotos de todas las naves (sin marca: la marca va en la escuadra),
+    // la escuadra propia en orden ({ id, numero, nombre, viva, marca, fuego }, con la marca 'nueva', 'anterior' o 'sin'), la nave seleccionada y,
+    // de ella, la orden (con sus pasos en `siguientes`), su previsión (la ruta, el fantasma de cada turno y cuántos turnos tarda; `tarda`
+    // dice si pasa de lo que se considera inmediato o no llega en los previstos; si va suelta, la de su deriva y `suelta` es true) y su
+    // blanco; `otras` trae la orden y la ruta de las demás naves propias vivas con orden o sueltas (orden null); `proyectiles` los que
+    // siguen en el aire (con su `prevision` de puntos e `impacta`, la nave a la que darían) y `avisan` los ids de las naves propias a las
+    // que apunta alguno enemigo
+    vista() {
+      if (!combate) return sinPartida();
+      const n = nave();
+      const orden = n.orden;
+      const prevision = preve(n);
+      const tarda = !n.suelta && (prevision.turnos === null || prevision.turnos > cfg.movimiento.inmediato);
+      const naves = combate.fotos();
+      const proyectiles = enElAire(naves);
+      const avisan = proyectiles.filter(p => p.bando !== 'jugador' && naves.some(n => n.id === p.impacta && n.bando === 'jugador')).map(p => p.impacta);
+      return AR.ok({
+        turno: combate.turno, ganador: combate.ganador, naves, proyectiles, avisan: [...new Set(avisan)], seleccionada, escuadra: combate.jugadores.map(resumen),
+        orden, prevision, tarda, suelta: n.suelta, blanco: n.blanco, otras: otras(),
+      });
+    },
+    // solo la orden de la seleccionada (o null), sin prever nada: lo que necesita un arrastre. Resultado: la orden, o 'sin-partida'
+    orden() {
+      return combate ? AR.ok(nave().orden) : sinPartida();
+    },
+    // la orden de la seleccionada: el sitio y, si se dan, hacia dónde mirar al llegar (si no, como está la nave, o el mismo lado hacia el
+    // blanco) y el modo de viaje ('rapido', 'frente' o 'blanco'; si no, el que tuviera).
+    // Resultado: la orden, o 'sin-partida' / 'partida-acabada' / 'nave-caida' / 'pose-invalida' / 'modo-desconocido' / 'sin-blanco' /
+    // 'sobre-el-blanco'
+    planifica(punto, orientacion, modo) {
+      if (!combate) return sinPartida();
+      const r = completa(punto, orientacion, modo);
+      return combate.planifica(seleccionada, r.pose, r.modo, reglas);
+    },
+    // lleva un paso de la orden de la seleccionada (`indice`, 0 el primero) a otro sitio sin cambiar su ángulo (en modo blanco, el primero
+    // sin cambiar el lado que enseña al blanco).
+    // Resultado: la orden, o 'sin-partida' / 'sin-orden' / 'paso-desconocido' / 'partida-acabada' / 'nave-caida' / 'sobre-el-blanco'
+    mueve(punto, indice = 0) {
+      if (!combate) return sinPartida();
+      const c = cambiando(indice, { x: punto.x, y: punto.y });
+      return c.ok ? rehace(c.valor.o, c.valor.pasos, true) : c;
+    },
+    // gira un paso de la orden de la seleccionada (`indice`) hacia ese ángulo sin moverlo (el primero en modo blanco: combate calcula el
+    // lado que le sale; los demás, en modo blanco, no se giran: enseñan al blanco el lado del primero). Resultado: como mueve, o
+    // 'paso-sin-giro'
+    gira(indice, angulo) {
+      if (!combate) return sinPartida();
+      const o = nave().orden;
+      if (o && o.mira && indice > 0) return AR.error('paso-sin-giro', { indice });
+      const c = cambiando(indice, { orientacion: angulo });
+      return c.ok ? rehace(c.valor.o, c.valor.pasos, indice !== 0) : c;
+    },
+    // añade un paso a la orden de la seleccionada: `cfg.ruta.nuevo` unidades más allá del último, en la dirección del penúltimo punto (la
+    // nave, si solo hay un paso) al último (si están juntos, hacia donde mira el último) y con su ángulo.
+    // Resultado: la orden, o 'sin-partida' / 'sin-orden' / 'demasiados-pasos' / 'partida-acabada' / 'nave-caida' / 'sobre-el-blanco'
+    anadePaso() {
+      if (!combate) return sinPartida();
+      const o = nave().orden;
+      if (!o) return AR.error('sin-orden');
+      const pasos = pasosDe(o);
+      if (pasos.length >= cfg.ruta.pasos) return AR.error('demasiados-pasos', { maximo: cfg.ruta.pasos });
+      const ultimo = pasos[pasos.length - 1];
+      const antes = pasos.length > 1 ? pasos[pasos.length - 2] : nave();
+      // con el último paso encima del anterior (una orden para girar en el sitio) no hay dirección: vale la del último paso
+      const junto = AR.geo.dist(antes, ultimo) <= cfg.movimiento.llegada;
+      const punto = AR.geo.avanza(ultimo, junto ? ultimo.orientacion : AR.geo.rumbo(antes, ultimo), cfg.ruta.nuevo);
+      return rehace(o, [...pasos, { x: punto.x, y: punto.y, orientacion: ultimo.orientacion }], true);
+    },
+    // quita el último paso de la orden de la seleccionada. Resultado: la orden, o 'sin-partida' / 'sin-orden' / 'un-solo-paso' /
+    // 'partida-acabada' / 'nave-caida' / 'sobre-el-blanco'
+    quitaPaso() {
+      if (!combate) return sinPartida();
+      const o = nave().orden;
+      if (!o) return AR.error('sin-orden');
+      if (!o.siguientes.length) return AR.error('un-solo-paso');
+      return rehace(o, pasosDe(o).slice(0, -1), true);
+    },
+    // cambia solo el modo de viaje de la orden de la seleccionada (conserva todos sus pasos). Resultado: la orden, o 'sin-partida' /
+    // 'sin-orden' / 'modo-desconocido' / 'sin-blanco'
+    viaja(modo) {
+      if (!combate) return sinPartida();
+      const orden = nave().orden;
+      return orden ? rehace(orden, pasosDe(orden), false, modo) : AR.error('sin-orden');
+    },
+    // frena la seleccionada: se quita su orden y frena hasta pararse. Resultado: null, o 'sin-partida' / 'partida-acabada' / 'nave-caida'
+    frena() {
+      return combate ? combate.frena(seleccionada) : sinPartida();
+    },
+    // suelta la seleccionada: se quita su orden y sigue con su inercia, sin empujar ni girar, hasta la siguiente orden. Resultado: como frena
+    suelta() {
+      return combate ? combate.suelta(seleccionada) : sinPartida();
+    },
+    // enciende (true) o apaga (false) el fuego de la seleccionada; se conserva entre turnos. Resultado: el estado, o 'sin-partida' /
+    // 'partida-acabada' / 'nave-caida'
+    fuego(activo) {
+      return combate ? combate.fuego(seleccionada, activo) : sinPartida();
+    },
+    // refuerza un sector del escudo de la seleccionada ('proa', 'estribor', 'popa', 'babor'), o ninguno con null; se conserva entre turnos.
+    // Resultado: el sector, o 'sin-partida' / 'partida-acabada' / 'nave-caida' / 'sector-desconocido'
+    refuerza(sector) {
+      return combate ? combate.refuerza(seleccionada, sector, reglas) : sinPartida();
+    },
+    // mete (true) o saca (false) de la formación a la seleccionada: las órdenes que se den a una nave en formación valen para todas.
+    // Resultado: si queda en formación, o 'sin-partida' / 'partida-acabada' / 'nave-caida'
+    forma(si) {
+      return combate ? combate.forma(seleccionada, si, reglas) : sinPartida();
+    },
+    // pide (true) o retira (false) la habilidad del capitán de la seleccionada para este turno.
+    // Resultado: si queda pedida, o 'sin-partida' / 'partida-acabada' / 'nave-caida' / 'sin-habilidad' / 'habilidad-recargando'
+    habilidad(si) {
+      return combate ? combate.habilidad(seleccionada, si, reglas) : sinPartida();
+    },
+    // prioridad de fuego de la seleccionada sobre un enemigo (su id), o null para volver al más cercano. Una orden en modo blanco pasa a
+    // mirar al nuevo blanco o, si se quita, se queda con el ángulo que tenía la orden y pasa a mantener el frente.
+    // Resultado: el blanco, o 'sin-partida' / 'partida-acabada' / 'nave-caida' / 'blanco-desconocido'
+    apunta(id) {
+      return combate ? combate.apunta(seleccionada, id) : sinPartida();
+    },
+    // ejecuta el turno; si la seleccionada cae, la selección pasa a la siguiente viva.
+    // Resultado: { cuadros, sucesos, vuelos, ganador } del turno ejecutado, o 'partida-acabada' / 'sin-partida'
+    confirma() {
+      if (!combate) return sinPartida();
+      if (combate.ganador) return AR.error('partida-acabada');
+      const r = combate.ejecuta(ordenesEnemigas(), reglas);
+      recoloca();
+      return r;
+    },
+  };
+};

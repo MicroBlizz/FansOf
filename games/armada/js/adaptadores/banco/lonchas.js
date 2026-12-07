@@ -50,10 +50,20 @@ AR.vistaLonchas = lienzo => {
     return { hojas, sombra, an, la };
   }
   const local = inst => ({ ...inst, origen: [0, 0, 0], giro: 0 });
+  // las pilas de una nave; se comparten entre naves con el mismo diseño (casco y elección), y las de una torre, entre torres iguales
+  const disenos = new Map();   // clave -> pila
+  function compartida(clave, instancias) {
+    if (!disenos.has(clave)) disenos.set(clave, pila(instancias));
+    return disenos.get(clave);
+  }
   function de(n) {
     const v = pilas.get(n.id);
     if (v && v.version === n.version) return v;
-    const nueva = { version: n.version, casco: pila(n.montada.fijas), torres: new Map(n.torres.map(tr => [tr.hueco, pila([local(tr.inst)])])) };
+    const nueva = {
+      version: n.version,
+      casco: compartida(`${n.casco.id}|${JSON.stringify(n.eleccion)}`, n.montada.fijas),
+      torres: new Map(n.torres.map(tr => [tr.hueco, compartida(`${tr.pieza}|${tr.inst.escala}|${tr.inst.orient}`, [local(tr.inst)])])),
+    };
     pilas.set(n.id, nueva);
     return nueva;
   }
@@ -77,17 +87,66 @@ AR.vistaLonchas = lienzo => {
     b.arc(x, y, t / 2, 0, Math.PI * 2);
     b.fill();
   }
+  // ---- escudos: el contorno del elipsoide a la altura de su centro (la pompa, tenue siempre; los sectores, solo el tramo golpeado) y una
+  // onda que crece donde para cada golpe. Se dibuja en el espacio de la nave: trasladar, aplastar y por K y girar por el rumbo.
+  function anillo(bar, desde, hasta, alfa, grueso) {
+    const [x, y] = px(bar.c);
+    b.save();
+    b.translate(x + 0.5, y + 0.5);
+    b.scale(1, K);
+    b.rotate(bar.rumbo * Math.PI / 180);
+    b.beginPath();
+    b.ellipse(0, 0, bar.semi[0], bar.semi[1], 0, desde, hasta);
+    b.restore();   // el trazo ya está transformado; el color y el grosor, después de restore, que también los repone
+    b.strokeStyle = rgba([...COL.ESCUDO, alfa]);
+    b.lineWidth = grueso;
+    b.stroke();
+  }
+  function pintaGolpe(bar, g) {
+    const vivo = g.vida / g.max, f = g.fuerza;
+    const a = Math.atan2(g.local[1], g.local[0]), ancho = bar.tipo === 'sectores' ? Math.PI / 4 : Math.PI / 6 + (1 - vivo) * Math.PI / 3;
+    if (bar.tipo === 'sectores') anillo(bar, a - ancho, a + ancho, 0.5 * vivo * f + 0.15, 1);
+    anillo(bar, a - ancho * 0.5, a + ancho * 0.5, vivo * f, 1);
+    const [x, y] = px(g.punto), r = 1 + (1 - vivo) * 7 * Math.sqrt(f);
+    b.strokeStyle = rgba([...COL.ESCUDO, vivo * f * 0.8]);
+    b.lineWidth = 1;
+    b.beginPath(); b.ellipse(x + 0.5, y + 0.5, r, r * K, 0, 0, Math.PI * 2); b.stroke();
+  }
+  const SECTORES = ['proa', 'estribor', 'popa', 'babor'];   // en el orden del ángulo local, de 90 en 90 grados desde proa
+  function pintaEscudos(banco) {
+    for (const n of banco.naves) {
+      const bar = banco.barrera(n);
+      if (!bar) continue;
+      const golpes = banco.efectos.golpes.filter(g => g.nave === n.id);
+      const brillo = golpes.reduce((m, g) => Math.max(m, g.vida / g.max * g.fuerza), 0);
+      // la pompa, por sectores: cada uno con la carga que le queda (uno caído no se ve)
+      if (bar.tipo === 'pompa') {
+        SECTORES.forEach((s, i) => {
+          const c = bar.carga ? bar.carga[s] : 1;
+          if (c > 0) anillo(bar, (i - 0.5) * Math.PI / 2, (i + 0.5) * Math.PI / 2, (0.12 + brillo * 0.25) * (0.35 + 0.65 * c), 1);
+        });
+      }
+      for (const g of golpes) pintaGolpe(bar, g);
+    }
+  }
   function pintaEfectos(banco) {
     const ef = banco.efectos;
     for (const p of ef.particulas) if (!COL.EFECTOS[p.tipo].aditiva) punto([p.x, p.y, p.z], rgba(COL.deParticula(p)), p.tam);
     b.globalCompositeOperation = 'lighter';
     for (const p of ef.particulas) if (COL.EFECTOS[p.tipo].aditiva) punto([p.x, p.y, p.z], rgba(COL.deParticula(p)), p.tam);
     for (const q of ef.proyectiles) punto(q.pos, rgba([...COL.PROYECTILES[q.tipo].rgb, 1]), COL.PROYECTILES[q.tipo].tam);
+    pintaEscudos(banco);
     for (const h of ef.haces) {
-      const desde = banco.bocaDeTorre(h.torre), blanco = banco.nave(h.blanco);
-      if (!desde || !blanco) continue;
-      const [x0, y0] = px(desde), [x1, y1] = px([blanco.pos.x, blanco.pos.y, 5]);
-      b.strokeStyle = rgba([...COL.HAZ.rgb, h.vida / h.max]);
+      const desde = banco.bocaDeTorre(h.torre), fin = banco.finDeHaz(h);
+      if (!desde || !fin) continue;
+      const [x0, y0] = px(desde), [x1, y1] = px(fin);
+      b.strokeStyle = rgba([...(COL.HAZ[h.tipo] || COL.HAZ.laser).rgb, h.vida / h.max]);
+      b.lineWidth = 1;
+      b.beginPath(); b.moveTo(x0 + 0.5, y0 + 0.5); b.lineTo(x1 + 0.5, y1 + 0.5); b.stroke();
+    }
+    for (const t of ef.trazas) {   // la defensa puntual: trazadora blanca
+      const [x0, y0] = px(t.desde), [x1, y1] = px(t.hasta);
+      b.strokeStyle = rgba([...COL.TRAZA, t.vida / t.max]);
       b.lineWidth = 1;
       b.beginPath(); b.moveTo(x0 + 0.5, y0 + 0.5); b.lineTo(x1 + 0.5, y1 + 0.5); b.stroke();
     }

@@ -1,10 +1,11 @@
 // Fans of Armada · adaptador · PINTAR: dibuja el mapa en el lienzo con formas planas (el juguete valida reglas, no gráficos): el fondo,
 // las naves con sus torres, el escudo por sectores, las barras de blindaje y casco, los arcos de tiro, la orden con sus pasos, su ruta y los
-// fantasmas de cada turno, y los disparos.
+// fantasmas de cada turno, los proyectiles en el aire con su trayectoria y los fines de disparo.
 // Recibe una vista ya montada (las fotos de las naves) y no sabe nada de la partida.
 'use strict';
 AR.pintar = (() => {
-  const COLOR = { jugador: '#5cd4f0', enemigo: '#f2b84b', energia: '#7ad7ff', cinetica: '#f4f1e8', explosiva: '#ff8a3c', fondo: '#0e1320', linea: '#1c2644', panel: '#18203a', tinta: '#e6eaf5', blindaje: '#9aa6c8' };
+  const COLOR = { jugador: '#5cd4f0', enemigo: '#f2b84b', energia: '#7ad7ff', cinetica: '#f4f1e8', explosiva: '#ff8a3c', fondo: '#0e1320', linea: '#1c2644', panel: '#18203a', tinta: '#e6eaf5', blindaje: '#9aa6c8',
+    pulso: '#bfe9ff', humo: '#8a93ad', emp: '#b36bff', haz: '#e8fbff', aviso: '#ff5a5a' };
   const RAD = Math.PI / 180;
   const VUELTA = Math.PI * 2;
   // dónde empieza el arco de cada sector, en grados respecto a la proa
@@ -39,32 +40,25 @@ AR.pintar = (() => {
     c.fill();
   }
 
-  // un punto por torre: delante las de proa, detrás las de popa; más tenue mientras recarga y más pequeño si es un arma secundaria
-  function torres(c, n, color) {
+  // un punto por torre: en su anclaje del modelo 3D si lo tiene (`pos`) y, si no, delante las de proa y detrás las de popa; más tenue
+  // mientras recarga y más pequeño si es un arma secundaria
+  function torres(c, n, color, anclajes = null) {
     const cuenta = { proa: 0, popa: 0 };
     c.fillStyle = color;
     for (const t of n.torres) {
       const lado = t.montaje === 180 ? 'popa' : 'proa';
-      const x = (lado === 'proa' ? 1 : -1) * n.largo * (0.12 + 0.14 * cuenta[lado]);
+      const pos = (anclajes && t.anclaje && anclajes[t.anclaje]) || t.pos;   // con modelo de facción, su propio anclaje
+      const x = pos ? pos[0] * n.largo : (lado === 'proa' ? 1 : -1) * n.largo * (0.12 + 0.14 * cuenta[lado]);
+      const y = pos ? pos[1] * n.largo : 0;
       cuenta[lado] += 1;
       c.globalAlpha = t.espera > 0 ? 0.35 : 1;
-      circulo(c, x, 0, t.arco >= 180 ? 3 : 5);
+      circulo(c, x, y, t.arco >= 180 ? 3 : 5);
       c.fill();
     }
     c.globalAlpha = 1;
   }
-  // el casco: una cuña con la proa a la derecha. El fantasma (dónde acabará el turno) va a trazos y sin torres
-  function casco(c, n, color, fantasma) {
-    const l = n.largo;
+  function cuna(c, l) {
     const a = l * 0.32;
-    c.save();
-    c.translate(n.x, n.y);
-    c.rotate(n.orientacion * RAD);
-    c.globalAlpha = fantasma ? 0.45 : 1;
-    c.setLineDash(fantasma ? [6, 6] : []);
-    c.lineWidth = 3;
-    c.strokeStyle = color;
-    c.fillStyle = COLOR.panel;
     c.beginPath();
     c.moveTo(l / 2, 0);
     c.lineTo(l / 6, -a);
@@ -72,24 +66,47 @@ AR.pintar = (() => {
     c.lineTo(-l / 2, a * 0.8);
     c.lineTo(l / 6, a);
     c.closePath();
+  }
+  // el casco: una cuña con la proa a la derecha. El fantasma (dónde acabará el turno) va a trazos y sin torres. `modelo` (de
+  // AR.modelosMapa: { anclajes }) si el casco ya lo pinta su modelo 3D: entonces solo un contorno tenue del color del bando y sus torres
+  function casco(c, n, color, fantasma, modelo = null) {
+    c.save();
+    c.translate(n.x, n.y);
+    c.rotate(n.orientacion * RAD);
+    c.strokeStyle = color;
+    cuna(c, n.largo);
+    if (modelo) {
+      c.globalAlpha = 0.35;
+      c.lineWidth = 2;
+      c.stroke();
+      c.globalAlpha = 1;
+      torres(c, n, color, modelo.anclajes);
+      c.restore();
+      return;
+    }
+    c.globalAlpha = fantasma ? 0.45 : 1;
+    c.setLineDash(fantasma ? [6, 6] : []);
+    c.lineWidth = 3;
+    c.fillStyle = COLOR.panel;
     c.fill();
     c.stroke();
     if (!fantasma) torres(c, n, color);
     c.restore();
   }
 
-  // el escudo: un arco por sector, más tenue cuanto menos queda
+  // el escudo: un arco por sector, más tenue cuanto menos queda y más grueso cuanto más tope tiene (el reforzado, el doble que el de enfrente)
   function escudo(c, n, color) {
     const max = n.defensas.max.escudo;
-    c.lineWidth = 5;
     c.strokeStyle = color;
     for (const s of Object.keys(SECTOR)) {
-      const f = max ? n.defensas.escudo[s] / max : 0;
+      const tope = n.defensas.tope[s];
+      const f = tope ? n.defensas.escudo[s] / tope : 0;
       if (f <= 0.01) continue;
+      c.lineWidth = 5 * tope / max;
       const inicio = (n.orientacion + SECTOR[s] + 4) * RAD;
       c.globalAlpha = 0.15 + 0.7 * f;
       c.beginPath();
-      c.arc(n.x, n.y, n.largo * 0.75, inicio, inicio + 82 * RAD);
+      c.arc(n.x, n.y, AR.animacion.radioEscudo(n), inicio, inicio + 82 * RAD);
       c.stroke();
     }
     c.globalAlpha = 1;
@@ -113,6 +130,20 @@ AR.pintar = (() => {
     c.fillText(nombre, n.x, y - 6);
     barra(c, x, y, ancho, d.max.blindaje ? d.blindaje / d.max.blindaje : 0, COLOR.blindaje);
     barra(c, x, y + 9, ancho, d.casco / d.max.casco, color);
+    antimisiles(c, n, x + ancho + 8, y);
+  }
+  // las cargas de la defensa puntual: un punto por carga, lleno si está lista
+  function antimisiles(c, n, x, y) {
+    const a = n.antimisiles;
+    if (!a) return;
+    c.strokeStyle = COLOR.tinta;
+    c.fillStyle = COLOR.tinta;
+    c.lineWidth = 1.5;
+    for (let i = 0; i < a.max; i++) {
+      circulo(c, x, y + 3 + i * 9, 3);
+      if (i < a.cargas) c.fill();
+      c.stroke();
+    }
   }
 
   // los arcos de las torres principales de una nave, hasta su alcance
@@ -267,36 +298,184 @@ AR.pintar = (() => {
     orden(c, v.orden, color);
     botones(c, v.orden, v.maxPasos, color);
   }
-  // los disparos recientes: una línea del color de su tipo de daño y un aro que crece en el impacto
-  function trazas(c, lista) {
+  // la familia de un proyectil, para su forma: la del arma que lo disparó (`forma`, en ARMADA.armas)
+  const familia = p => p.forma;
+  // una estela de bolitas detrás de un proyectil que se apagan y se encogen; `paso` es la separación y `n` cuántas
+  function estela(c, p, color, n, paso, radio) {
+    const rumbo = Math.atan2(p.vy, p.vx);
+    c.fillStyle = color;
+    for (let k = 1; k <= n; k++) {
+      c.globalAlpha = 0.5 * (1 - k / (n + 1));
+      circulo(c, p.x - Math.cos(rumbo) * k * paso, p.y - Math.sin(rumbo) * k * paso, radio * (1 - 0.6 * k / n));
+      c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+  // un trazo corto de largo `l` que acaba en el proyectil, con su grosor y su color
+  function trazo(c, p, l, grosor, color) {
+    const rumbo = Math.atan2(p.vy, p.vx);
+    c.lineCap = 'round';
+    c.lineWidth = grosor;
+    c.strokeStyle = color;
+    c.beginPath();
+    c.moveTo(p.x - Math.cos(rumbo) * l, p.y - Math.sin(rumbo) * l);
+    c.lineTo(p.x, p.y);
+    c.stroke();
+    c.lineCap = 'butt';
+  }
+  // la punta de un misil o un torpedo: un triángulo apuntando hacia donde va, de largo `l` y ancho `w`
+  function punta(c, p, l, w, color) {
+    c.save();
+    c.translate(p.x, p.y);
+    c.rotate(Math.atan2(p.vy, p.vx));
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(l, 0);
+    c.lineTo(-l * 0.5, -w);
+    c.lineTo(-l * 0.5, w);
+    c.closePath();
+    c.fill();
+    c.restore();
+  }
+  // lo que dibuja cada familia: una forma distinta para reconocerla de un vistazo
+  const FORMA = {
+    gatling: (c, p) => trazo(c, p, 16, 1.5, COLOR.cinetica),
+    canon: (c, p) => {
+      trazo(c, p, 9, 2.5, COLOR.cinetica);
+      c.fillStyle = COLOR.tinta;
+      circulo(c, p.x, p.y, 3.5);
+      c.fill();
+    },
+    artilleria: (c, p) => {
+      c.globalAlpha = 0.35;
+      c.fillStyle = '#000';
+      circulo(c, p.x + 5, p.y + 8, 8);   // la sombra: está alto y va lento
+      c.fill();
+      c.globalAlpha = 1;
+      c.fillStyle = COLOR.blindaje;
+      c.strokeStyle = COLOR.tinta;
+      c.lineWidth = 2;
+      circulo(c, p.x, p.y, 7);
+      c.fill();
+      c.stroke();
+    },
+    pulsos: (c, p) => {
+      trazo(c, p, 12, 5, COLOR.energia);
+      trazo(c, p, 12, 2, COLOR.pulso);
+    },
+    misil: (c, p) => {
+      estela(c, p, COLOR.humo, 6, 8, 5);
+      punta(c, p, 9, 4, COLOR.explosiva);
+    },
+    emp: (c, p) => {
+      estela(c, p, COLOR.humo, 6, 8, 5);
+      c.strokeStyle = COLOR.emp;
+      c.lineWidth = 2;
+      c.globalAlpha = 0.8;
+      circulo(c, p.x, p.y, 13);
+      c.stroke();
+      c.globalAlpha = 1;
+      punta(c, p, 9, 4, COLOR.emp);
+    },
+    torpedo: (c, p) => {
+      estela(c, p, COLOR.humo, 14, 9, 7);
+      punta(c, p, 16, 7, COLOR.explosiva);
+      c.fillStyle = COLOR.tinta;
+      circulo(c, p.x, p.y, 3);
+      c.fill();
+    },
+  };
+  // los proyectiles en el aire, cada uno con la forma de su familia (una forma que no se conoce sale como la bala del cañón)
+  function proyectiles(c, lista) {
+    for (const p of lista) (FORMA[familia(p)] || FORMA.canon)(c, p);
+  }
+  // la trayectoria prevista de los proyectiles en el aire: una línea discontinua tenue del color de su daño
+  function trayectorias(c, lista) {
+    c.lineWidth = 1.5;
+    c.setLineDash([5, 7]);
+    c.globalAlpha = 0.4;
+    for (const p of lista.filter(x => x.prevision)) {
+      c.strokeStyle = COLOR[p.tipo];
+      c.beginPath();
+      p.prevision.forEach((q, i) => (i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y)));
+      c.stroke();
+    }
+    c.setLineDash([]);
+    c.globalAlpha = 1;
+  }
+  // el aviso sobre una nave propia a la que va un proyectil: un aro rojo alrededor
+  function avisos(c, naves, ids) {
+    c.strokeStyle = COLOR.aviso;
     c.lineWidth = 3;
+    c.setLineDash([8, 6]);
+    for (const n of naves.filter(x => ids.includes(x.id) && x.viva)) {
+      circulo(c, n.x, n.y, n.largo * 1.1);
+      c.stroke();
+    }
+    c.setLineDash([]);
+  }
+  // una línea de un disparo instantáneo de un punto a otro
+  function linea(c, t, grosor, color) {
+    c.lineWidth = grosor;
+    c.strokeStyle = color;
+    c.beginPath();
+    c.moveTo(t.de.x, t.de.y);
+    c.lineTo(t.a.x, t.a.y);
+    c.stroke();
+  }
+  // lo que lleva línea: el haz (gruesa, con brillo), el railgun (fina, con una onda en el blanco) y la trazadora de la defensa puntual
+  function lineaDe(c, t) {
+    if (t.haz) {
+      linea(c, t, 8, COLOR.energia);
+      linea(c, t, 3, COLOR.haz);
+    } else if (t.railgun) {
+      linea(c, t, 2, COLOR[t.tipo]);
+    } else if (t.antimisil) {
+      linea(c, t, 1.5, COLOR.tinta);
+    }
+  }
+  // el color y el radio del aro donde acaba un disparo: en la nave un aro que crece, en el escudo un destello, un derribo el estallido
+  // blanco (más grande), un proyectil perdido un apagado pequeño y el haz sin aro
+  function aro(t) {
+    if (t.haz) return { color: COLOR.haz, radio: 6 };
+    if (t.fin === 'derribado') return { color: COLOR.tinta, radio: 6 + 26 * t.edad };
+    if (t.fin === 'perdido') return { color: COLOR.humo, radio: 3 + 8 * t.edad };
+    if (t.fin === 'escudo') return { color: COLOR.energia, radio: 4 + 22 * t.edad };
+    return { color: COLOR[t.tipo], radio: t.railgun ? 6 + 30 * t.edad : 6 + 14 * t.edad };
+  }
+  // los fines de disparo recientes: la línea de lo instantáneo (haz, railgun, trazadora antimisil) y, donde acaba, su aro o estallido
+  function trazas(c, lista) {
     for (const t of lista) {
       c.globalAlpha = Math.max(0, 1 - t.edad);
-      c.strokeStyle = COLOR[t.tipo];
-      c.beginPath();
-      c.moveTo(t.de.x, t.de.y);
-      c.lineTo(t.a.x, t.a.y);
-      c.stroke();
-      circulo(c, t.a.x, t.a.y, 6 + 14 * t.edad);
+      lineaDe(c, t);
+      const r = aro(t);
+      c.lineWidth = 3;
+      c.strokeStyle = r.color;
+      circulo(c, t.a.x, t.a.y, r.radio);
       c.stroke();
     }
     c.globalAlpha = 1;
   }
 
-  // pinta una vista entera: { mapa, naves, arcos, seleccionada, orden, prevision, suelta, maxPasos, otras, blanco, trazas } (al planificar, los arcos son
-  // solo los de la seleccionada)
+  // pinta una vista entera: { mapa, naves, proyectiles, avisan, arcos, seleccionada, orden, prevision, suelta, maxPasos, otras, blanco, trazas } (al planificar, los arcos son
+  // solo los de la seleccionada). `modelos` = { puestas } (opcional, de AR.modelosMapa): entonces el fondo y los modelos van en sus propios
+  // lienzos, debajo de este, así que aquí no se pinta el fondo, y las naves de `puestas` (id -> { anclajes }) no llevan casco plano
   function dibuja(c, v) {
     const vivas = v.naves.filter(n => n.viva);
-    fondo(c, v.mapa);
+    if (v.modelos) c.clearRect(0, 0, v.mapa.ancho, v.mapa.alto);
+    else fondo(c, v.mapa);
     if (v.arcos) vivas.filter(n => n.id === v.seleccionada).forEach(n => arcos(c, n, COLOR[n.bando]));
     plan(c, v, COLOR.jugador);
+    trayectorias(c, v.proyectiles || []);
+    avisos(c, v.naves, v.avisan || []);
     mira(c, v, COLOR.cinetica);
     for (const n of vivas) {
       escudo(c, n, COLOR[n.bando]);
-      casco(c, n, COLOR[n.bando], false);
+      casco(c, n, COLOR[n.bando], false, v.modelos ? v.modelos.puestas.get(n.id) : null);
       barras(c, n, COLOR[n.bando]);
     }
+    proyectiles(c, v.proyectiles || []);
     trazas(c, v.trazas || []);
   }
-  return { dibuja, COLOR };
+  return { dibuja, fondo, COLOR };
 })();

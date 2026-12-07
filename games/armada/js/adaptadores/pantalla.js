@@ -30,7 +30,7 @@ AR.pantalla = (() => {
     return p;
   }
 
-  // alBarra = { frena, suelta, fuego }: lo que hace cada botón de la barra de la nave
+  // alBarra = { frena, suelta, fuego, escudo, capitan, formacion }: lo que hace cada botón de la barra de la nave
   function monta(contenedor, alConfirmar, alViajar, alBarra) {
     const cabeza = el('header', 'ar-cabeza');
     piezas.turno = el('span', 'ar-turno');
@@ -45,7 +45,10 @@ AR.pantalla = (() => {
     piezas.frena = boton(T.barra.frena, alBarra.frena);
     piezas.suelta = boton(T.barra.suelta, alBarra.suelta);
     piezas.fuego = boton(T.barra.noDisparar, alBarra.fuego);
-    piezas.barra.append(piezas.frena, piezas.suelta, piezas.fuego);
+    piezas.escudo = boton(T.barra.escudo.ninguno, alBarra.escudo);
+    piezas.capitan = boton('', alBarra.capitan);
+    piezas.formacion = boton(T.barra.formacion, alBarra.formacion);
+    piezas.barra.append(piezas.frena, piezas.suelta, piezas.fuego, piezas.escudo, piezas.capitan, piezas.formacion);
     piezas.barra.querySelectorAll('button').forEach(b => b.classList.add('ar-secundario'));
     piezas.barra.hidden = true;
     piezas.panel = el('section', 'ar-panel');
@@ -63,14 +66,18 @@ AR.pantalla = (() => {
       b.disabled = !n.viva;
       b.append(el('small', '', n.viva ? T.marca[n.marca] : T.caida));
       if (n.viva && !n.fuego) b.append(el('small', 'ar-callada', T.noDispara));
+      if (n.viva && n.capitan.pedida) b.append(el('small', 'ar-capitan', T.habilidad));
+      if (n.viva && n.formacion) b.append(el('small', 'ar-formacion', T.enFormacion));
       return b;
     });
     piezas.escuadra.replaceChildren(...filas);
   }
 
-  // la barra de la nave seleccionada: nave = { orden, suelta, fuego } (orden: si tiene orden; suelta: si va a la deriva; fuego: si
-  // dispara), o null para esconderla. Frenar y borrar la orden se apagan si ya no hay nada que quitar; «no disparar» queda pulsado
-  // mientras la nave no dispara
+  // la barra de la nave seleccionada: nave = { orden, suelta, fuego, refuerzo, capitan, formacion } (orden: si tiene orden; suelta: si va a
+  // la deriva; fuego: si dispara; refuerzo: el sector reforzado o null; capitan: su estado, como AR.Capitan; formacion: si va en formación),
+  // o null para esconderla; «formación» queda pulsado mientras va en formación. Frenar y borrar
+  // la orden se apagan si ya no hay nada que quitar; «no disparar» queda pulsado mientras la nave no dispara, el escudo dice qué sector
+  // refuerza y el capitán queda pulsado si usa su habilidad este turno (apagado, con los turnos que le faltan, si recarga)
   function barra(nave) {
     piezas.barra.hidden = !nave;
     if (!nave) return;
@@ -78,6 +85,16 @@ AR.pantalla = (() => {
     piezas.suelta.disabled = !nave.orden;
     piezas.fuego.setAttribute('aria-pressed', String(!nave.fuego));
     piezas.fuego.classList.toggle('ar-pulsado', !nave.fuego);
+    piezas.escudo.textContent = tr(T.barra.escudo[nave.refuerzo || 'ninguno']);
+    piezas.escudo.classList.toggle('ar-pulsado', Boolean(nave.refuerzo));
+    const c = nave.capitan;
+    piezas.capitan.hidden = !c.habilidad;
+    piezas.capitan.textContent = tr(c.espera ? T.barra.capitanEspera : T.barra.capitan, { h: tr(c.nombre).toUpperCase(), n: c.espera });
+    piezas.capitan.disabled = c.espera > 0;
+    piezas.capitan.setAttribute('aria-pressed', String(c.pedida));
+    piezas.capitan.classList.toggle('ar-pulsado', c.pedida);
+    piezas.formacion.setAttribute('aria-pressed', String(nave.formacion));
+    piezas.formacion.classList.toggle('ar-pulsado', nave.formacion);
   }
   // la cabecera: el número de turno, la frase de la fase (con sus datos, si los lleva) y si se puede confirmar
   function estado(n, fase, datos, puedeConfirmar) {

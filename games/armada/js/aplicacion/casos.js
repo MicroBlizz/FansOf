@@ -1,13 +1,13 @@
 // Fans of Armada · aplicación · CASOS DE USO: lo que hace el jugador en el juguete. Reciben las cifras (ARMADA) al crearse, así se prueban
 // con otras: empezar un combate con una escuadra de 1 a 4 cascos, elegir qué nave propia se manda (la seleccionada), darle la orden (el
 // sitio, hacia dónde mirar y cómo viajar, con hasta 3 pasos por los que pasa sin pararse: añadir, quitar, mover o girar cada uno), frenarla,
-// soltarla a la deriva, apagarle el fuego, darle prioridad de fuego sobre un enemigo, ver cómo quedará en los turnos siguientes y confirmar
+// soltarla a la deriva, apagarle el fuego, reforzar un sector de su escudo, usar la habilidad de su capitán, meterla en formación con otras, darle prioridad de fuego sobre un enemigo, ver cómo quedará en los turnos siguientes y confirmar
 // el turno (la IA pone la orden de cada nave enemiga y se ejecuta). Los fallos de reglas salen como resultados con nombre.
 'use strict';
 AR.creaCasos = cfg => {
   let combate = null;
   let seleccionada = null;   // el id de la nave propia que se manda
-  const reglas = { mapa: cfg.mapa, turno: cfg.turno, movimiento: cfg.movimiento, choques: cfg.choques, ruta: cfg.ruta };
+  const reglas = { mapa: cfg.mapa, turno: cfg.turno, movimiento: cfg.movimiento, choques: cfg.choques, escudo: cfg.escudo, proyectiles: cfg.proyectiles, ruta: cfg.ruta };
   const sinPartida = () => AR.error('sin-partida');
   const SIN_PREVISION = Object.freeze({ ruta: [], fantasmas: [], turnos: 0 });
   const nave = () => combate.jugadores.find(n => n.id === seleccionada);
@@ -59,12 +59,12 @@ AR.creaCasos = cfg => {
   function ordenesEnemigas() {
     const poses = {};
     for (const e of combate.enemigos.filter(n => n.viva)) {
-      poses[e.id] = AR.ia.orden(e, AR.turno.blanco(e, combate.jugadores), cfg.ia, cfg.mapa);
+      poses[e.id] = AR.ia.plan(e, AR.turno.blanco(e, combate.jugadores), cfg.ia, cfg.mapa);
     }
     return poses;
   }
   // el resumen de una nave propia para la lista de la escuadra
-  const resumen = (n, i) => ({ id: n.id, numero: i + 1, nombre: n.foto().nombre, viva: n.viva, marca: combate.marca(n.id), fuego: n.fuego });
+  const resumen = (n, i) => ({ id: n.id, numero: i + 1, nombre: n.foto().nombre, viva: n.viva, marca: combate.marca(n.id), fuego: n.fuego, refuerzo: n.refuerzo, capitan: n.capitan, formacion: combate.formacion.includes(n.id) });
   // la previsión de una nave propia: la de su orden, la de su deriva si va suelta o ninguna
   function preve(n) {
     if (n.orden) return AR.rumbo.preve(n.cinematica(), n.orden, cfg.turno, cfg.movimiento);
@@ -73,6 +73,16 @@ AR.creaCasos = cfg => {
   // la ruta prevista de cada nave propia viva con orden o suelta (con orden null), menos la seleccionada
   const otras = () => combate.jugadores.filter(n => n.id !== seleccionada && n.viva && (n.orden || n.suelta))
     .map(n => ({ id: n.id, orden: n.orden, ruta: preve(n).ruta }));
+  // los pasos que le quedan de vida a un proyectil (caduca al recorrer su alcance × `caduca`), para trazar hasta dónde llegaría
+  const pasosDeVida = p => Math.min(300, Math.ceil(Math.max(0, p.alcance * cfg.proyectiles.caduca - p.recorrido) / p.velocidad / cfg.turno.paso) + 1);
+  // los proyectiles que siguen en el aire con su trayectoria prevista (suponiendo las naves quietas) y la nave a la que darían, si alguna
+  function enElAire(naves) {
+    return combate.proyectiles.map(p => {
+      const prevision = AR.proyectiles.prevision(p, naves, pasosDeVida(p), reglas);
+      const fin = prevision[prevision.length - 1];
+      return { ...p, prevision, impacta: fin.fin === 'impacto' ? fin.nave : null };
+    });
+  }
   return {
     // cascos = de 1 a cfg.combate.maxNaves nombres de casco (el enemigo saca los mismos); queda seleccionada la primera nave propia.
     // Resultado: las fotos de todas las naves (las propias primero), o 'escuadra-invalida' / 'casco-desconocido'
@@ -105,15 +115,20 @@ AR.creaCasos = cfg => {
     // la escuadra propia en orden ({ id, numero, nombre, viva, marca, fuego }, con la marca 'nueva', 'anterior' o 'sin'), la nave seleccionada y,
     // de ella, la orden (con sus pasos en `siguientes`), su previsión (la ruta, el fantasma de cada turno y cuántos turnos tarda; `tarda`
     // dice si pasa de lo que se considera inmediato o no llega en los previstos; si va suelta, la de su deriva y `suelta` es true) y su
-    // blanco; `otras` trae la orden y la ruta de las demás naves propias vivas con orden o sueltas (orden null)
+    // blanco; `otras` trae la orden y la ruta de las demás naves propias vivas con orden o sueltas (orden null); `proyectiles` los que
+    // siguen en el aire (con su `prevision` de puntos e `impacta`, la nave a la que darían) y `avisan` los ids de las naves propias a las
+    // que apunta alguno enemigo
     vista() {
       if (!combate) return sinPartida();
       const n = nave();
       const orden = n.orden;
       const prevision = preve(n);
       const tarda = !n.suelta && (prevision.turnos === null || prevision.turnos > cfg.movimiento.inmediato);
+      const naves = combate.fotos();
+      const proyectiles = enElAire(naves);
+      const avisan = proyectiles.filter(p => p.bando !== 'jugador' && naves.some(n => n.id === p.impacta && n.bando === 'jugador')).map(p => p.impacta);
       return AR.ok({
-        turno: combate.turno, ganador: combate.ganador, naves: combate.fotos(), seleccionada, escuadra: combate.jugadores.map(resumen),
+        turno: combate.turno, ganador: combate.ganador, naves, proyectiles, avisan: [...new Set(avisan)], seleccionada, escuadra: combate.jugadores.map(resumen),
         orden, prevision, tarda, suelta: n.suelta, blanco: n.blanco, otras: otras(),
       });
     },
@@ -193,6 +208,21 @@ AR.creaCasos = cfg => {
     fuego(activo) {
       return combate ? combate.fuego(seleccionada, activo) : sinPartida();
     },
+    // refuerza un sector del escudo de la seleccionada ('proa', 'estribor', 'popa', 'babor'), o ninguno con null; se conserva entre turnos.
+    // Resultado: el sector, o 'sin-partida' / 'partida-acabada' / 'nave-caida' / 'sector-desconocido'
+    refuerza(sector) {
+      return combate ? combate.refuerza(seleccionada, sector, reglas) : sinPartida();
+    },
+    // mete (true) o saca (false) de la formación a la seleccionada: las órdenes que se den a una nave en formación valen para todas.
+    // Resultado: si queda en formación, o 'sin-partida' / 'partida-acabada' / 'nave-caida'
+    forma(si) {
+      return combate ? combate.forma(seleccionada, si, reglas) : sinPartida();
+    },
+    // pide (true) o retira (false) la habilidad del capitán de la seleccionada para este turno.
+    // Resultado: si queda pedida, o 'sin-partida' / 'partida-acabada' / 'nave-caida' / 'sin-habilidad' / 'habilidad-recargando'
+    habilidad(si) {
+      return combate ? combate.habilidad(seleccionada, si, reglas) : sinPartida();
+    },
     // prioridad de fuego de la seleccionada sobre un enemigo (su id), o null para volver al más cercano. Una orden en modo blanco pasa a
     // mirar al nuevo blanco o, si se quita, se queda con el ángulo que tenía la orden y pasa a mantener el frente.
     // Resultado: el blanco, o 'sin-partida' / 'partida-acabada' / 'nave-caida' / 'blanco-desconocido'
@@ -200,7 +230,7 @@ AR.creaCasos = cfg => {
       return combate ? combate.apunta(seleccionada, id) : sinPartida();
     },
     // ejecuta el turno; si la seleccionada cae, la selección pasa a la siguiente viva.
-    // Resultado: { cuadros, sucesos, ganador } del turno ejecutado, o 'partida-acabada' / 'sin-partida'
+    // Resultado: { cuadros, sucesos, vuelos, ganador } del turno ejecutado, o 'partida-acabada' / 'sin-partida'
     confirma() {
       if (!combate) return sinPartida();
       if (combate.ganador) return AR.error('partida-acabada');

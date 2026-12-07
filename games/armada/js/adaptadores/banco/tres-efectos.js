@@ -1,5 +1,5 @@
 // Fans of Armada · adaptador · los EFECTOS del banco en Three.js: partículas (humo, estela, fogonazo, chispas, propulsión, explosión),
-// proyectiles y haces de láser, leídos del estado de AR.efectos. Dos nubes de puntos: la que tapa (humo y estela) y la que brilla (lo
+// proyectiles, haces de láser y trazadoras de la defensa puntual, leídos del estado de AR.efectos. Dos nubes de puntos: la que tapa (humo y estela) y la que brilla (lo
 // demás, sumado). El tamaño va en píxeles de pantalla para que coincida con el de las lonchas.
 'use strict';
 AR.tresEfectos = (raiz, escena) => {
@@ -44,27 +44,33 @@ AR.tresEfectos = (raiz, escena) => {
   // raíz espejada, con la que lookAt no se entiende): sus puntos pasan a Y hacia arriba a mano
   const HAZ_GEO = new THREE.CylinderGeometry(1, 1, 1, 6);
   HAZ_GEO.rotateX(Math.PI / 2);
-  const hazMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(...COL.HAZ.rgb), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  const hazMat = new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
   const haces = [];
   const fin = new THREE.Vector3();
-  function haz(i, desde, hasta, fuerza) {
+  // estilo: { color, ancho }, uno por tipo de haz (COL.HAZ) y el de la trazadora de la defensa puntual
+  const ESTILOS = Object.fromEntries(Object.entries(COL.HAZ).map(([k, v]) => [k, { color: new THREE.Color(...v.rgb), ancho: v.ancho }]));
+  const TRAZADORA = { color: new THREE.Color(...COL.TRAZA), ancho: COL.HAZ.laser.ancho * 0.5 };
+  function haz(i, desde, hasta, fuerza, estilo) {
     if (!haces[i]) { haces[i] = new THREE.Mesh(HAZ_GEO, hazMat.clone()); haces[i].renderOrder = 4; escena.add(haces[i]); }
     const m = haces[i];
     m.visible = true;
     m.position.set((desde[0] + hasta[0]) / 2, -(desde[1] + hasta[1]) / 2, (desde[2] + hasta[2]) / 2);
     m.lookAt(fin.set(hasta[0], -hasta[1], hasta[2]));
     const largo = Math.hypot(hasta[0] - desde[0], hasta[1] - desde[1], hasta[2] - desde[2]);
-    m.scale.set(COL.HAZ.ancho * fuerza, COL.HAZ.ancho * fuerza, largo);
+    const ancho = estilo.ancho * fuerza;
+    m.scale.set(ancho, ancho, largo);
+    m.material.color.copy(estilo.color);
     m.material.opacity = 0.35 + 0.65 * fuerza;
   }
   function pintaHaces(banco) {
     let i = 0;
     for (const h of banco.efectos.haces) {
       const desde = banco.bocaDeTorre(h.torre);
-      const blanco = banco.nave(h.blanco);
-      if (!desde || !blanco) continue;
-      haz(i++, desde, [blanco.pos.x, blanco.pos.y, 5], h.vida / h.max);
+      const hasta = banco.finDeHaz(h);
+      if (!desde || !hasta) continue;
+      haz(i++, desde, hasta, h.vida / h.max, ESTILOS[h.tipo] || ESTILOS.laser);
     }
+    for (const t of banco.efectos.trazas) haz(i++, t.desde, t.hasta, t.vida / t.max, TRAZADORA);   // la defensa puntual
     for (; i < haces.length; i++) haces[i].visible = false;
   }
 

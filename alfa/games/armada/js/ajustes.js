@@ -14,8 +14,9 @@ const ARMADA = {
   turno: { duracion: 6, paso: 0.1 },
   // la recarga del escudo, por sector y a cada paso: tras `espera` segundos sin golpes en ese sector recupera `recarga` de su máximo por
   // segundo, sin pasarse; un sector que se ha quedado a cero espera `reinicio` segundos en vez de `espera`. `radio`: el escudo envuelve la
-  // nave a (largo × radio) unidades de su centro: ahí chocan los proyectiles
-  escudo: { recarga: 0.08, espera: 2, reinicio: 4, radio: 0.75 },
+  // nave a (largo × radio) unidades de su centro: ahí chocan los proyectiles. `refuerzo`: al reforzar un sector, su tope es el máximo × `sube`
+  // y el del sector de enfrente, el máximo × `baja` (los costados no cambian)
+  escudo: { recarga: 0.08, espera: 2, reinicio: 4, radio: 0.75, refuerzo: { sube: 1.3, baja: 0.7 } },
   // el movimiento, con inercia. Una nave ha llegado a su orden cuando está a menos de `llegada`, casi parada (`parada`, unidades por
   // segundo) y mirando adonde debe (`angulo`, grados). `previstos`: cuántos turnos se prevén al planificar; `inmediato`: a partir de
   // cuántos se avisa de que la orden tarda. `ayudaLateral`: qué parte de la propulsión lateral ayuda al giroscopio a girar la nave.
@@ -56,12 +57,20 @@ const ARMADA = {
       perfil: { alcance: 3, golpe: 1, cadencia: 4, velocidad: 4, especial: -2 } },
     pulsos: { nombre: 'Repetidor de pulsos', forma: 'pulsos', tipo: 'energia', dano: 18, rafaga: 3, entre: 0.2, recarga: 6.5, alcance: 350, velocidad: 1200,
       perfil: { alcance: 2, golpe: 3, cadencia: 2, velocidad: 3, especial: 0 } },
-    misil: { nombre: 'Misil', forma: 'misil', tipo: 'explosiva', dano: 18, recarga: 2.5, alcance: 600, velocidad: 260, giro: 120, derribable: true,
+    misil: { nombre: 'Misil', forma: 'misil', tipo: 'explosiva', dano: 21, recarga: 2.5, alcance: 600, velocidad: 260, giro: 120, derribable: true,
       perfil: { alcance: 3, golpe: 2, cadencia: 3, velocidad: 2, especial: 0 } },
     emp: { nombre: 'Misil EMP', forma: 'emp', tipo: 'explosiva', dano: 8, rafaga: 2, entre: 0.3, recarga: 5, alcance: 600, velocidad: 260, giro: 120, derribable: true, emp: 6,
       perfil: { alcance: 3, golpe: 1, cadencia: 2, velocidad: 2, especial: 2 } },
     torpedo: { nombre: 'Torpedo', forma: 'torpedo', tipo: 'explosiva', dano: 100, rafaga: 2, entre: 0.8, recarga: 18, alcance: 700, velocidad: 110, giro: 40, derribable: true,
       perfil: { alcance: 2, golpe: 4, cadencia: 1, velocidad: 1, especial: 2 } },
+  },
+  // las habilidades del capitán (ADR del capitán): se piden al planificar y actúan durante el turno que se ejecuta; después la nave pasa
+  // `espera` turnos sin poder usarla. `empuje` y `velocidad` multiplican los de los motores (y el giro, con el empuje); `recarga`, lo deprisa
+  // que recargan las torres; `llena`, rellena todos los sectores del escudo al empezar el turno. Cada casco trae la suya en `capitan`
+  capitanes: {
+    motores: { nombre: 'Motores a tope', espera: 3, empuje: 2, velocidad: 2 },
+    escudos: { nombre: 'Escudos de emergencia', espera: 3, llena: true },
+    andanada: { nombre: 'Andanada', espera: 3, recarga: 1.5 },
   },
   // los proyectiles: caducan al recorrer (alcance de su arma × `caduca`) unidades sin dar con nada
   proyectiles: { caduca: 1.2 },
@@ -79,19 +88,19 @@ const ARMADA = {
     corbeta: {
       nombre: 'Corbeta', largo: 46, velocidad: 70, masa: 10,
       propulsion: { principal: 300, retro: 120, lateral: 150, giroscopio: 355 },
-      escudo: 20, blindaje: 20, casco: 90, antimisiles: { cargas: 1, recarga: 5, radio: 120 },
+      escudo: 20, blindaje: 20, casco: 90, antimisiles: { cargas: 1, recarga: 5, radio: 120 }, capitan: 'motores',
       torres: [{ montaje: 0, arco: 135, arma: 'canon' }, { montaje: 0, arco: 180, arma: 'gatling' }],
     },
     fragata: {
       nombre: 'Fragata', largo: 64, velocidad: 50, masa: 25,
       propulsion: { principal: 450, retro: 180, lateral: 225, giroscopio: 560 },
-      escudo: 35, blindaje: 60, casco: 140, antimisiles: { cargas: 1, recarga: 4, radio: 120 },
+      escudo: 35, blindaje: 60, casco: 140, antimisiles: { cargas: 1, recarga: 4, radio: 120 }, capitan: 'escudos',
       torres: [{ montaje: 0, arco: 135, arma: 'canon' }, { montaje: 180, arco: 135, arma: 'pulsos' }, { montaje: 0, arco: 180, arma: 'misil' }],
     },
     acorazado: {
       nombre: 'Acorazado', largo: 92, velocidad: 32, masa: 60,
       propulsion: { principal: 540, retro: 216, lateral: 270, giroscopio: 760 },
-      escudo: 45, blindaje: 120, casco: 220, antimisiles: { cargas: 2, recarga: 4, radio: 120 },
+      escudo: 45, blindaje: 120, casco: 220, antimisiles: { cargas: 2, recarga: 4, radio: 120 }, capitan: 'andanada',
       torres: [{ montaje: 0, arco: 135, arma: 'artilleria', anclaje: 'A', pos: [0.193, -0.043] },
         { montaje: 0, arco: 135, arma: 'haz', anclaje: 'B', pos: [0.179, 0.1] },
         { montaje: 180, arco: 135, arma: 'gatling', anclaje: 'C', pos: [0.021, 0] },
@@ -109,8 +118,10 @@ const ARMADA = {
   // velocidad con que se acercan conservan al separarse (0, se quedan pegadas; 1, rebote perfecto). El daño total es la energía que se
   // pierde en el choque × `dano`, y se reparte al revés del blindaje que le queda a cada una (contando al menos `blindajeMinimo`)
   choques: { radio: 0.5, rebote: 0.3, dano: 0.003, blindajeMinimo: 10 },
-  // la IA busca esta fracción de su mayor alcance y rodea al blanco este ángulo por turno
-  ia: { distancia: 0.7, rodeo: 35 },
+  // la IA busca esta fracción de su mayor alcance y rodea al blanco este ángulo por turno. Usa la habilidad del capitán en cuanto está
+  // lista y le sirve: los motores si su blanco está más allá de (su mayor alcance × `lejos`), la andanada si está más cerca de (su mayor
+  // alcance × `cerca`) y los escudos si le queda menos de `escudo` de la carga total de su escudo
+  ia: { distancia: 0.7, rodeo: 35, habilidad: { lejos: 1.3, cerca: 1.1, escudo: 0.6 } },
   // el banco de aspecto (banco.html): solo para ver las naves; nada de esto es equilibrio. Cada nave recorre un ocho (semiejes en
   // vóxeles y vueltas por segundo), las torres giran `giroTorre` grados/s y disparan cada `recarga` segundos si tienen el blanco en su arco
   banco: {

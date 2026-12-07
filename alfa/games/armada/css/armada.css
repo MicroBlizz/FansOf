@@ -35,6 +35,7 @@ body { display: grid; place-items: center; min-height: 100vh; }
 .ar-escuadra .ar-elegida { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
 .ar-escuadra .ar-caida { text-decoration: line-through; }
 .ar-escuadra .ar-callada { color: var(--ink-dim); font-style: italic; }
+.ar-escuadra .ar-capitan, .ar-escuadra .ar-formacion { color: var(--gold); }
 .ar-barra { position: absolute; left: 50%; bottom: 5.5%; transform: translateX(-50%); display: flex; gap: 10px; }
 .ar-barra .ar-pulsado { background: var(--gold); color: var(--outline); }
 .ar-lista { min-height: 1.4em; font-weight: 700; color: var(--gold); }

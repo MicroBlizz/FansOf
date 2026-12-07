@@ -41,7 +41,7 @@ NUCLEO.alCargar(() => {
     AR.pantalla.estado(v.turno, frase.fase, frase.datos, true);
     AR.pantalla.viaje(v.orden ? v.orden.modo : null);
     const nave = v.escuadra.find(n => n.id === v.seleccionada);
-    AR.pantalla.barra({ orden: !!v.orden, suelta: v.suelta, fuego: nave.fuego });
+    AR.pantalla.barra({ orden: !!v.orden, suelta: v.suelta, fuego: nave.fuego, refuerzo: nave.refuerzo, capitan: nave.capitan, formacion: nave.formacion });
     AR.pantalla.escuadra(v.escuadra, v.seleccionada, selecciona);
   }
   // elegir la nave que se manda: pulsándola, en la lista o con el tabulador
@@ -64,6 +64,23 @@ NUCLEO.alCargar(() => {
     fuego: () => enPlan(() => {
       const v = casos.vista().valor;
       return casos.fuego(!v.escuadra.find(n => n.id === v.seleccionada).fuego);
+    }),
+    // la nave entra en la formación o sale de ella
+    formacion: () => enPlan(() => {
+      const v = casos.vista().valor;
+      return casos.forma(!v.escuadra.find(n => n.id === v.seleccionada).formacion);
+    }),
+    // la habilidad del capitán se pide o se retira para este turno
+    capitan: () => enPlan(() => {
+      const v = casos.vista().valor;
+      return casos.habilidad(!v.escuadra.find(n => n.id === v.seleccionada).capitan.pedida);
+    }),
+    // el refuerzo del escudo pasa por ninguno, proa, estribor, popa y babor, y vuelta a empezar
+    escudo: () => enPlan(() => {
+      const v = casos.vista().valor;
+      const vueltas = [null, ...AR.SECTORES];
+      const ahora = v.escuadra.find(n => n.id === v.seleccionada).refuerzo;
+      return casos.refuerza(vueltas[(vueltas.indexOf(ahora) + 1) % vueltas.length]);
     }),
   };
   // el botón de viaje: rápido, mantener frente y, si hay un blanco marcado, mantener el ángulo con él; y vuelta a empezar

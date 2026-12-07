@@ -1,7 +1,7 @@
 // Fans of Armada · aplicación · CASOS DE USO: lo que hace el jugador en el juguete. Reciben las cifras (ARMADA) al crearse, así se prueban
 // con otras: empezar un combate con una escuadra de 1 a 4 cascos, elegir qué nave propia se manda (la seleccionada), darle la orden (el
 // sitio, hacia dónde mirar y cómo viajar, con hasta 3 pasos por los que pasa sin pararse: añadir, quitar, mover o girar cada uno), frenarla,
-// soltarla a la deriva, apagarle el fuego, darle prioridad de fuego sobre un enemigo, ver cómo quedará en los turnos siguientes y confirmar
+// soltarla a la deriva, apagarle el fuego, reforzar un sector de su escudo, usar la habilidad de su capitán, meterla en formación con otras, darle prioridad de fuego sobre un enemigo, ver cómo quedará en los turnos siguientes y confirmar
 // el turno (la IA pone la orden de cada nave enemiga y se ejecuta). Los fallos de reglas salen como resultados con nombre.
 'use strict';
 AR.creaCasos = cfg => {
@@ -59,12 +59,12 @@ AR.creaCasos = cfg => {
   function ordenesEnemigas() {
     const poses = {};
     for (const e of combate.enemigos.filter(n => n.viva)) {
-      poses[e.id] = AR.ia.orden(e, AR.turno.blanco(e, combate.jugadores), cfg.ia, cfg.mapa);
+      poses[e.id] = AR.ia.plan(e, AR.turno.blanco(e, combate.jugadores), cfg.ia, cfg.mapa);
     }
     return poses;
   }
   // el resumen de una nave propia para la lista de la escuadra
-  const resumen = (n, i) => ({ id: n.id, numero: i + 1, nombre: n.foto().nombre, viva: n.viva, marca: combate.marca(n.id), fuego: n.fuego });
+  const resumen = (n, i) => ({ id: n.id, numero: i + 1, nombre: n.foto().nombre, viva: n.viva, marca: combate.marca(n.id), fuego: n.fuego, refuerzo: n.refuerzo, capitan: n.capitan, formacion: combate.formacion.includes(n.id) });
   // la previsión de una nave propia: la de su orden, la de su deriva si va suelta o ninguna
   function preve(n) {
     if (n.orden) return AR.rumbo.preve(n.cinematica(), n.orden, cfg.turno, cfg.movimiento);
@@ -207,6 +207,21 @@ AR.creaCasos = cfg => {
     // 'partida-acabada' / 'nave-caida'
     fuego(activo) {
       return combate ? combate.fuego(seleccionada, activo) : sinPartida();
+    },
+    // refuerza un sector del escudo de la seleccionada ('proa', 'estribor', 'popa', 'babor'), o ninguno con null; se conserva entre turnos.
+    // Resultado: el sector, o 'sin-partida' / 'partida-acabada' / 'nave-caida' / 'sector-desconocido'
+    refuerza(sector) {
+      return combate ? combate.refuerza(seleccionada, sector, reglas) : sinPartida();
+    },
+    // mete (true) o saca (false) de la formación a la seleccionada: las órdenes que se den a una nave en formación valen para todas.
+    // Resultado: si queda en formación, o 'sin-partida' / 'partida-acabada' / 'nave-caida'
+    forma(si) {
+      return combate ? combate.forma(seleccionada, si, reglas) : sinPartida();
+    },
+    // pide (true) o retira (false) la habilidad del capitán de la seleccionada para este turno.
+    // Resultado: si queda pedida, o 'sin-partida' / 'partida-acabada' / 'nave-caida' / 'sin-habilidad' / 'habilidad-recargando'
+    habilidad(si) {
+      return combate ? combate.habilidad(seleccionada, si, reglas) : sinPartida();
     },
     // prioridad de fuego de la seleccionada sobre un enemigo (su id), o null para volver al más cercano. Una orden en modo blanco pasa a
     // mirar al nuevo blanco o, si se quita, se queda con el ángulo que tenía la orden y pasa a mantener el frente.

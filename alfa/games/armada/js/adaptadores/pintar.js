@@ -94,14 +94,15 @@ AR.pintar = (() => {
     c.restore();
   }
 
-  // el escudo: un arco por sector, más tenue cuanto menos queda
+  // el escudo: un arco por sector, más tenue cuanto menos queda y más grueso cuanto más tope tiene (el reforzado, el doble que el de enfrente)
   function escudo(c, n, color) {
     const max = n.defensas.max.escudo;
-    c.lineWidth = 5;
     c.strokeStyle = color;
     for (const s of Object.keys(SECTOR)) {
-      const f = max ? n.defensas.escudo[s] / max : 0;
+      const tope = n.defensas.tope[s];
+      const f = tope ? n.defensas.escudo[s] / tope : 0;
       if (f <= 0.01) continue;
+      c.lineWidth = 5 * tope / max;
       const inicio = (n.orientacion + SECTOR[s] + 4) * RAD;
       c.globalAlpha = 0.15 + 0.7 * f;
       c.beginPath();

@@ -144,7 +144,8 @@ AR.turno = {
     const salen = AR.turno.salen([...enCurso, ...nuevos]);
     return { sucesos: [...choques, ...aire.sucesos, ...AR.turno.aplica(naves, [...aire.golpes, ...salen.golpes])], vuelo: [...aire.vuelo, ...salen.nuevos] };
   },
-  // ejecuta el turno entero sobre las naves (las cambia) con los proyectiles que ya estaban en el aire, y devuelve { cuadros, sucesos,
+  // ejecuta el turno entero sobre las naves (las cambia) con los proyectiles que ya estaban en el aire (al empezar actúa lo que el capitán
+  // hace de golpe y al acabar su habilidad empieza a contar la espera), y devuelve { cuadros, sucesos,
   // vuelos, proyectiles }: una foto de las naves y otra de los proyectiles por paso, y los que siguen en el aire al acabar; al acabar, las
   // órdenes que siguen a un blanco se quedan mirando a donde acabó.
   // reglas = { turno, movimiento, choques, escudo, proyectiles } de las cifras
@@ -154,6 +155,7 @@ AR.turno = {
     const vuelos = [];
     const sucesos = [];
     let vuelo = proyectiles;
+    for (const n of naves.filter(x => x.viva)) n.empiezaTurno();   // lo que hace el capitán al empezar (rellenar el escudo)
     for (let i = 0; i < AR.rumbo.pasos(turno); i++) {
       const r = AR.turno.paso(naves, reglas, i * turno.paso, vuelo);
       vuelo = r.vuelo;
@@ -164,6 +166,7 @@ AR.turno = {
     for (const n of naves.filter(x => x.viva)) {
       n.sigue(AR.turno.prioritario(n, naves));   // la orden que sigue a un blanco queda mirando adonde acabó
     }
+    for (const n of naves) n.acabaTurno();   // la habilidad que se usó empieza su espera
     return { cuadros, sucesos, vuelos, proyectiles: vuelo };
   },
 };

@@ -1,12 +1,17 @@
-// Fans of Armada · adaptador · los MODELOS 3D de Yoshi en el banco (técnica «Modelo 3D»): carga con GLTFLoader cada .glb de las fichas
+// Fans of Armada · adaptador · los MODELOS 3D de Yoshi en el banco (técnica «Modelo 3D»): carga con GLTFLoader, cuando una nave lo pide, el .glb de su ficha
 // (AR.fichasModelo) y da una copia ya puesta en los ejes de la nave: el .glb viene con Y arriba y la proa hacia +Z; aquí X a proa, Y a
 // estribor y Z arriba, con el largo de su ficha y la quilla en z = 0. Mientras no ha cargado, `de` da null y la vista pinta el casco de
 // piezas. Un casco de una facción sin modelo propio usa el de su casco.
 'use strict';
-AR.tresModelos = fichas => {
+AR.tresModelos = () => {
   const listos = new Map();   // archivo -> THREE.Object3D ya colocado
   const EJES = new THREE.Matrix4().set(0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1);
-  function coloca(escena, largo) {
+  // gira el .glb `giro` grados sobre su vertical (para dejar su proa en +Z), lo escala a `largo` y lo pasa a los ejes de la nave
+  function coloca(glb, largo, giro) {
+    glb.rotation.y = giro * Math.PI / 180;
+    const escena = new THREE.Group();
+    escena.add(glb);
+    escena.updateMatrixWorld(true);
     const caja = new THREE.Box3().setFromObject(escena);
     const k = largo / Math.max(0.001, caja.max.z - caja.min.z);
     const centro = caja.getCenter(new THREE.Vector3());
@@ -18,12 +23,20 @@ AR.tresModelos = fichas => {
     pieza.add(escena);
     return pieza;
   }
+  // cada .glb se pide la primera vez que una nave lo necesita: el banco sin flota no descarga los de las facciones
   const cargador = new THREE.GLTFLoader();
-  for (const f of Object.values(fichas)) {
-    cargador.load(f.archivo, g => listos.set(f.archivo, coloca(g.scene, f.largo)), undefined, e => { throw e; });   // un fallo sale sin capturar: a la caja negra
+  const pedidos = new Set();
+  function pide(f) {
+    if (pedidos.has(f.archivo)) return;
+    pedidos.add(f.archivo);
+    cargador.load(f.archivo, g => listos.set(f.archivo, coloca(g.scene, f.largo, f.giro || 0)), undefined, e => { throw e; });   // un fallo sale sin capturar: a la caja negra
   }
   const ficha = (casco, faccion) => AR.fichasModelo.de(casco, faccion);
-  const listo = (casco, faccion) => { const f = ficha(casco, faccion); return Boolean(f) && listos.has(f.archivo); };
+  const listo = (casco, faccion) => {
+    const f = ficha(casco, faccion);
+    if (f) pide(f);
+    return Boolean(f) && listos.has(f.archivo);
+  };
   return {
     listo,
     ficha,

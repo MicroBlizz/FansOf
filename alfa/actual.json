@@ -1,8 +1,8 @@
 {
- "build": 1790,
- "hash": "8c70f15",
- "fecha": "2026-12-07T05:49:33Z",
- "mensaje": "Armada: las armas del juguete en el banco de aspecto (tarea 662)",
+ "build": 1791,
+ "hash": "3fab73d",
+ "fecha": "2026-12-07T06:01:15Z",
+ "mensaje": "Armada: un acorazado 3D por facción en el banco de aspecto (tarea 662)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.5",

@@ -36,7 +36,7 @@ NUCLEO.alCargar(() => {
     mandos.huecosAlDia(banco.nave(estado.nave));
   }
   // los modelos 3D de Yoshi de las fichas (de momento, el acorazado)
-  const modelos = AR.tresModelos(AR.fichasModelo.fichas);
+  const modelos = AR.tresModelos();
   const FABRICA = {
     liso: l => AR.vistaTres(l, 'liso'),
     lonchas: l => AR.vistaLonchas(l),

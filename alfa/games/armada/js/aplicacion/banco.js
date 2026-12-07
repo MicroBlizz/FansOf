@@ -65,7 +65,7 @@ AR.creaBanco = (piezas, cifras, rng, opciones = {}) => {
       const cx = (bando ? 1 : -1) * (F.hueco + (j % columnas) * F.separacion[0]);
       const cy = (Math.floor(j / columnas) - (filas - 1) / 2) * F.separacion[1];
       const n = nueva(casco, id, { ...F.recorrido, fase: rng() * TAU, cx, cy }, bando);
-      n.faccion = F.facciones[j % F.facciones.length];   // para el modelo 3D de su facción, si lo hay
+      n.faccion = F.facciones[(cuenta[casco] - 1) % F.facciones.length];   // para el modelo 3D de su facción: van rotando en cada casco
       return n;
     });
   }

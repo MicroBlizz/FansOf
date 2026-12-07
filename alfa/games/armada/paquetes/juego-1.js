@@ -1,4 +1,4 @@
-// Fans Of · paquete games/armada/paquetes/juego-1.js (construir, ADR 276): 21 archivos; la tabla de líneas va en games/armada/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/armada/paquetes/juego-1.js (construir, ADR 276): 22 archivos; la tabla de líneas va en games/armada/paquetes/juego-1.js.lineas.json
 // Fans of Armada · AR: el único objeto global del juego. Cada archivo cuelga de él sus piezas (AR.geo, AR.Nave, AR.Partida…) y
 // principal.js las compone al arrancar. Capas (docs/calidad/ARQUITECTURA.md): dominio/ (las reglas, puras), aplicacion/ (la partida) y
 // adaptadores/ (lienzo, puntero y pantalla).
@@ -76,7 +76,12 @@ AR.TEXTOS = {
     },
   },
   objetivo: 'Pecio: {n}/{t}',
-  volver: 'VOLVER AL INICIO',
+  // el astillero tras un escenario de campaña
+  astillero: {
+    titulo: 'ASTILLERO', ir: 'ASTILLERO', salir: 'GUARDAR Y SALIR',
+    texto: 'Repara tus naves con chatarra (1 por punto) y monta módulos de la oferta: pulsa antes el hueco donde va. Lo que no gastes se guarda para el siguiente escenario.',
+    casco: 'REPARAR CASCO ({n})', blindaje: 'REPARAR BLINDAJE ({n})', entera: 'Sin daños', oferta: 'OFERTA', modulo: '{m} · {p}', vendido: '{m} · VENDIDO',
+  },
   soloDesarrollo: 'Prototipo en desarrollo: todavía no está abierto.',
 };
 
@@ -269,6 +274,14 @@ AR.Defensas = class Defensas {
     this.#max = { escudo: max.escudo, blindaje: max.blindaje, casco: max.casco };
     this.#resto = { blindaje: Math.min(this.#resto.blindaje, max.blindaje), casco: Math.min(this.#resto.casco, max.casco) };
     return AR.ok({ ...this.#max });
+  }
+
+  // empieza un combate con el daño que trae de antes (danos = { blindaje, casco }: los puntos que le faltan), sin dejar el casco a cero.
+  // Resultado: lo que queda, o 'danos-invalidos'
+  desgasta(danos) {
+    if (!['blindaje', 'casco'].every(k => Number.isFinite(danos[k]) && danos[k] >= 0)) return AR.error('danos-invalidos', { ...danos });
+    this.#resto = { blindaje: Math.max(0, this.#max.blindaje - danos.blindaje), casco: Math.max(1, this.#max.casco - danos.casco) };
+    return AR.ok({ ...this.#resto });
   }
 
   // rellena todos los sectores hasta su tope (los escudos de emergencia del capitán), también los bloqueados por un EMP
@@ -1238,6 +1251,8 @@ AR.Nave = class Nave {
     this.#defensas.ajusta({ escudo: def.escudo, blindaje: def.blindaje, casco: def.casco });
     if (def.antimisiles) this.#antimisiles.ajusta(def.antimisiles.cargas);
   }
+  // empieza el combate con el daño que trae de antes ({ blindaje, casco }: lo que le falta). Resultado: como Defensas.desgasta
+  desgasta(danos) { return this.#defensas.desgasta(danos); }
   // refuerza un sector del escudo (o ninguno, con null); reparto = ARMADA.escudo.refuerzo. Resultado: como Defensas.refuerza
   refuerza(sector, reparto) { return this.#defensas.refuerza(sector, reparto); }
   // el sector reforzado, o null
@@ -1701,20 +1716,24 @@ AR.Combate = class Combate {
   static #linea(cfg, bando, naves, sitio = cfg.combate[bando], desde = 0) {
     const hechas = [];
     for (let i = 0; i < naves.length; i++) {
-      const { casco, capitan, modulos } = naves[i];
+      const { casco, capitan, modulos, sectores, danos } = naves[i];
       const centro = i - (naves.length - 1) / 2;
       const punto = AR.geo.avanza(sitio, sitio.orientacion + 90, centro * cfg.combate.separacion);
-      const montado = AR.modulos.monta({ ...cfg.cascos[casco], capitan }, modulos, cfg.modulos);
+      const montado = AR.modulos.monta({ ...cfg.cascos[casco], capitan, ...(sectores && { sectores }) }, modulos, cfg.modulos);
       if (!montado.ok) return montado;
       const nave = AR.Nave.nueva(montado.valor, cfg.armas, cfg.multiplicadores,
         { id: `${bando}-${desde + i + 1}`, bando, casco, x: punto.x, y: punto.y, orientacion: sitio.orientacion }, cfg.movimiento, cfg.capitanes,
         { catalogo: cfg.modulos, reglas: cfg.averias });
       if (!nave.ok) return nave;
+      const desgaste = danos ? nave.valor.desgasta(danos) : AR.ok(null);
+      if (!desgaste.ok) return desgaste;
       hechas.push(nave.valor);
     }
     return AR.ok(hechas);
   }
-  // una escuadra pedida: cada nave es el nombre de un casco (con el capitán y los módulos de serie de su casco) o { casco, capitan, modulos }
+  // una escuadra pedida: cada nave es el nombre de un casco (con el capitán y los módulos de serie de su casco) o { casco, capitan, modulos, danos }
+  // (danos, opcional: lo que le falta de blindaje y casco al empezar, en la campaña; sectores, opcional: hacia dónde mira cada módulo, si no
+  // son los huecos del casco por orden)
   // (capitan: una habilidad de cfg.capitanes, null sin habilidad, o sin la clave para el de su casco; modulos: ids de cfg.modulos, [] sin
   // ninguno, o sin la clave para los de serie). Resultado: [{ casco, capitan, modulos }], o 'escuadra-invalida' / 'casco-desconocido' /
   // 'capitan-desconocido'; los módulos los comprueba AR.modulos.monta al montar cada nave
@@ -1724,7 +1743,7 @@ AR.Combate = class Combate {
     const delCasco = c => (Object.hasOwn(cfg.cascos, c) ? cfg.cascos[c].capitan ?? null : null);
     const deSerie = c => (Object.hasOwn(cfg.cascos, c) ? cfg.cascos[c].modulos ?? [] : []);
     const naves = pedida.map(n => (typeof n === 'string' ? { casco: n, capitan: delCasco(n), modulos: deSerie(n) }
-      : { casco: n.casco, capitan: n.capitan === undefined ? delCasco(n.casco) : n.capitan, modulos: n.modulos === undefined ? deSerie(n.casco) : n.modulos }));
+      : { casco: n.casco, capitan: n.capitan === undefined ? delCasco(n.casco) : n.capitan, modulos: n.modulos === undefined ? deSerie(n.casco) : n.modulos, sectores: n.sectores, danos: n.danos }));
     const sinCasco = naves.find(n => !Object.hasOwn(cfg.cascos, n.casco));
     if (sinCasco) return AR.error('casco-desconocido', { casco: sinCasco.casco });
     const sinCapitan = naves.find(n => n.capitan !== null && n.capitan !== undefined && !Object.hasOwn(cfg.capitanes || {}, n.capitan));
@@ -2050,6 +2069,109 @@ AR.Combate.haciaBlanco = (punto, pose, blanco, iman) => {
   const lado = AR.geo.iman(pedido, iman);
   return { ...punto, orientacion: AR.geo.norm(alBlanco + lado), mira: { x: blanco.x, y: blanco.y }, lado };
 };
+
+;
+// Fans of Armada · dominio · ASTILLERO: la flota de la campaña entre escenarios y lo que se hace con ella en el astillero (ADR 346). La flota
+// es { v, chatarra, naves: [{ casco, capitan, modulos, danos: { blindaje, casco } }] } (danos: los puntos que le faltan a cada capa) y es lo
+// único que se guarda. Al acabar un escenario las naves que siguen vivas vuelven con su daño y sin los módulos rotos (el hueco queda
+// vacío), las caídas se pierden y la chatarra recogida se suma. En el astillero se repara (1 de chatarra por punto) y se montan módulos de
+// una oferta fija. Funciones puras: cada una devuelve una flota nueva.
+'use strict';
+AR.astillero = (() => {
+  const CAPAS = ['blindaje', 'casco'];
+  const entera = v => Number.isInteger(v) && v >= 0;
+  const copia = f => ({ v: 1, chatarra: f.chatarra, naves: f.naves.map(n => ({ ...n, modulos: [...n.modulos], danos: { ...n.danos } })) });
+
+  // la flota de partida de un escenario: sus naves con el capitán y los módulos de serie de su casco, sin daño. cfg = ARMADA
+  function nueva(escenario, cfg, chatarra = 0) {
+    const cascos = cfg.cascos;
+    const naves = escenario.propias.map(c => ({ casco: c, capitan: cascos[c].capitan ?? null, modulos: [...(cascos[c].modulos ?? [])], danos: { blindaje: 0, casco: 0 } }));
+    return { v: 1, chatarra, naves };
+  }
+
+  // si una flota leída de la partida guardada vale: cascos, capitanes y módulos que existen, y daños y chatarra enteros.
+  // Resultado: la flota (copia), o 'flota-invalida'
+  function valida(f, cfg) {
+    const { cascos, capitanes, modulos } = cfg;
+    const capitan = c => c === null || Object.hasOwn(capitanes, c);
+    const huecos = n => Array.isArray(n.modulos) && n.modulos.length <= (cascos[n.casco].huecos ?? 0) && n.modulos.every(m => m === null || Object.hasOwn(modulos, m));
+    const nave = n => n && Object.hasOwn(cascos, n.casco) && capitan(n.capitan) && huecos(n) && n.danos && CAPAS.every(k => entera(n.danos[k]));
+    const bien = f && f.v === 1 && entera(f.chatarra) && Array.isArray(f.naves) && f.naves.length > 0 && f.naves.every(nave);
+    return bien ? AR.ok(copia(f)) : AR.error('flota-invalida');
+  }
+
+  // las naves que pide el combate ({ casco, capitan, modulos, sectores, danos }): los huecos vacíos no van, y cada módulo lleva el sector
+  // de su hueco (sectores, en el mismo orden que modulos)
+  function pedidas(f, cfg) {
+    return f.naves.map(n => {
+      const llenos = n.modulos.map((m, h) => h).filter(h => n.modulos[h]);
+      const lados = cfg.cascos[n.casco].sectores ?? [];
+      return { casco: n.casco, capitan: n.capitan, modulos: llenos.map(h => n.modulos[h]), sectores: llenos.map(h => lados[h] ?? null), danos: { ...n.danos } };
+    });
+  }
+  // los daños de una nave sin pasar de los máximos de su casco con sus módulos de ahora (al cambiar un módulo pueden bajar)
+  function acota(n, cfg) {
+    const def = AR.modulos.monta(cfg.cascos[n.casco], n.modulos.filter(Boolean), cfg.modulos).valor;
+    return { ...n, danos: { blindaje: Math.min(n.danos.blindaje, Math.round(def.blindaje)), casco: Math.min(n.danos.casco, Math.round(def.casco) - 1) } };
+  }
+
+  // la flota tras un escenario: fotos = las de las naves del jugador al acabar, en el orden de la flota (las de AR.Combate.fotos);
+  // recogida = la chatarra del combate. Una nave caída se pierde; una viva vuelve con lo que le falta de cada capa y sin los módulos
+  // rotos. Si no queda ninguna, la flota vuelve a ser la de partida (con la chatarra que ya tenía y la recogida)
+  function trasCombate(f, fotos, recogida, escenario, cfg) {
+    const chatarra = f.chatarra + Math.round(recogida);
+    const vivas = f.naves.map((n, i) => ({ n, foto: fotos[i] })).filter(x => x.foto && x.foto.viva);
+    if (!vivas.length) return nueva(escenario, cfg, chatarra);
+    const naves = vivas.map(({ n, foto }) => {
+      const d = foto.defensas;
+      const rotos = new Set((foto.averias || []).flatMap((h, i) => (h.roto ? [i] : [])));
+      let montado = -1;   // los módulos del combate son los no vacíos de la flota, en orden: se emparejan así con sus huecos
+      const modulos = n.modulos.map(m => {
+        if (m === null) return null;
+        montado += 1;
+        return rotos.has(montado) ? null : m;
+      });
+      return acota({ ...n, modulos, danos: { blindaje: Math.round(d.max.blindaje - d.blindaje), casco: Math.round(d.max.casco - d.casco) } }, cfg);
+    });
+    return { v: 1, chatarra, naves };
+  }
+
+  // repara una capa ('blindaje' o 'casco') de una nave: tantos puntos como chatarra haya, hasta dejarla entera.
+  // Resultado: la flota, o 'nave-desconocida' / 'capa-desconocida' / 'nada-que-reparar' / 'sin-chatarra'
+  function repara(f, i, capa) {
+    if (!f.naves[i]) return AR.error('nave-desconocida', { nave: i });
+    if (!CAPAS.includes(capa)) return AR.error('capa-desconocida', { capa });
+    const falta = f.naves[i].danos[capa];
+    if (!(falta > 0)) return AR.error('nada-que-reparar');
+    if (f.chatarra <= 0) return AR.error('sin-chatarra');
+    const puntos = Math.min(falta, f.chatarra);
+    const nueva = copia(f);
+    nueva.chatarra -= puntos;
+    nueva.naves[i].danos[capa] -= puntos;
+    return AR.ok(nueva);
+  }
+
+  // monta en un hueco de una nave un módulo de la oferta, pagando su precio; el que hubiera se pierde. oferta = { modulos, precio };
+  // vendidos = los de la oferta que ya se han montado en esta visita (cada uno, una vez). Si el cambio baja un máximo, el daño no pasa de
+  // él. Resultado: { flota, vendidos }, o 'nave-desconocida' / 'hueco-desconocido' / 'fuera-de-oferta' / 'ya-vendido' / 'sin-chatarra'
+  function monta(f, i, hueco, modulo, oferta, vendidos, cfg) {
+    const cascos = cfg.cascos;
+    const n = f.naves[i];
+    if (!n) return AR.error('nave-desconocida', { nave: i });
+    if (!(Number.isInteger(hueco) && hueco >= 0 && hueco < (cascos[n.casco].huecos ?? 0))) return AR.error('hueco-desconocido', { hueco });
+    if (!oferta.modulos.includes(modulo)) return AR.error('fuera-de-oferta', { modulo });
+    if (vendidos.includes(modulo)) return AR.error('ya-vendido', { modulo });
+    if (f.chatarra < oferta.precio) return AR.error('sin-chatarra');
+    const nueva = copia(f);
+    nueva.chatarra -= oferta.precio;
+    const modulos = Array.from({ length: cascos[n.casco].huecos ?? 0 }, (_, k) => n.modulos[k] ?? null);
+    modulos[hueco] = modulo;
+    nueva.naves[i] = acota({ ...nueva.naves[i], modulos }, cfg);
+    return AR.ok({ flota: nueva, vendidos: [...vendidos, modulo] });
+  }
+
+  return { nueva, valida, pedidas, trasCombate, repara, monta };
+})();
 
 ;
 // Fans of Armada · aplicación · CASOS DE USO: lo que hace el jugador en el juguete. Reciben las cifras (ARMADA) al crearse, así se prueban

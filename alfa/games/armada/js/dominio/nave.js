@@ -226,6 +226,8 @@ AR.Nave = class Nave {
     this.#defensas.ajusta({ escudo: def.escudo, blindaje: def.blindaje, casco: def.casco });
     if (def.antimisiles) this.#antimisiles.ajusta(def.antimisiles.cargas);
   }
+  // empieza el combate con el daño que trae de antes ({ blindaje, casco }: lo que le falta). Resultado: como Defensas.desgasta
+  desgasta(danos) { return this.#defensas.desgasta(danos); }
   // refuerza un sector del escudo (o ninguno, con null); reparto = ARMADA.escudo.refuerzo. Resultado: como Defensas.refuerza
   refuerza(sector, reparto) { return this.#defensas.refuerza(sector, reparto); }
   // el sector reforzado, o null

@@ -28,20 +28,24 @@ AR.Combate = class Combate {
   static #linea(cfg, bando, naves, sitio = cfg.combate[bando], desde = 0) {
     const hechas = [];
     for (let i = 0; i < naves.length; i++) {
-      const { casco, capitan, modulos } = naves[i];
+      const { casco, capitan, modulos, sectores, danos } = naves[i];
       const centro = i - (naves.length - 1) / 2;
       const punto = AR.geo.avanza(sitio, sitio.orientacion + 90, centro * cfg.combate.separacion);
-      const montado = AR.modulos.monta({ ...cfg.cascos[casco], capitan }, modulos, cfg.modulos);
+      const montado = AR.modulos.monta({ ...cfg.cascos[casco], capitan, ...(sectores && { sectores }) }, modulos, cfg.modulos);
       if (!montado.ok) return montado;
       const nave = AR.Nave.nueva(montado.valor, cfg.armas, cfg.multiplicadores,
         { id: `${bando}-${desde + i + 1}`, bando, casco, x: punto.x, y: punto.y, orientacion: sitio.orientacion }, cfg.movimiento, cfg.capitanes,
         { catalogo: cfg.modulos, reglas: cfg.averias });
       if (!nave.ok) return nave;
+      const desgaste = danos ? nave.valor.desgasta(danos) : AR.ok(null);
+      if (!desgaste.ok) return desgaste;
       hechas.push(nave.valor);
     }
     return AR.ok(hechas);
   }
-  // una escuadra pedida: cada nave es el nombre de un casco (con el capitán y los módulos de serie de su casco) o { casco, capitan, modulos }
+  // una escuadra pedida: cada nave es el nombre de un casco (con el capitán y los módulos de serie de su casco) o { casco, capitan, modulos, danos }
+  // (danos, opcional: lo que le falta de blindaje y casco al empezar, en la campaña; sectores, opcional: hacia dónde mira cada módulo, si no
+  // son los huecos del casco por orden)
   // (capitan: una habilidad de cfg.capitanes, null sin habilidad, o sin la clave para el de su casco; modulos: ids de cfg.modulos, [] sin
   // ninguno, o sin la clave para los de serie). Resultado: [{ casco, capitan, modulos }], o 'escuadra-invalida' / 'casco-desconocido' /
   // 'capitan-desconocido'; los módulos los comprueba AR.modulos.monta al montar cada nave
@@ -51,7 +55,7 @@ AR.Combate = class Combate {
     const delCasco = c => (Object.hasOwn(cfg.cascos, c) ? cfg.cascos[c].capitan ?? null : null);
     const deSerie = c => (Object.hasOwn(cfg.cascos, c) ? cfg.cascos[c].modulos ?? [] : []);
     const naves = pedida.map(n => (typeof n === 'string' ? { casco: n, capitan: delCasco(n), modulos: deSerie(n) }
-      : { casco: n.casco, capitan: n.capitan === undefined ? delCasco(n.casco) : n.capitan, modulos: n.modulos === undefined ? deSerie(n.casco) : n.modulos }));
+      : { casco: n.casco, capitan: n.capitan === undefined ? delCasco(n.casco) : n.capitan, modulos: n.modulos === undefined ? deSerie(n.casco) : n.modulos, sectores: n.sectores, danos: n.danos }));
     const sinCasco = naves.find(n => !Object.hasOwn(cfg.cascos, n.casco));
     if (sinCasco) return AR.error('casco-desconocido', { casco: sinCasco.casco });
     const sinCapitan = naves.find(n => n.capitan !== null && n.capitan !== undefined && !Object.hasOwn(cfg.capitanes || {}, n.capitan));

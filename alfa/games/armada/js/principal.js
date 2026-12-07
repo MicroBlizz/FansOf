@@ -10,6 +10,7 @@ NUCLEO.alCargar(() => {
   const ARRASTRE = 25;         // a partir de cuántas unidades de mapa un arrastre elige el ángulo
   let fase = 'elige';
   let escenario = null;   // el id del escenario de campaña que se juega (en ARMADA.campana), o null en la escaramuza
+  let flota = null;   // la flota de la campaña (AR.astillero), la de la partida guardada o la de partida del escenario
   // los cascos en 3D con su modelo (AR.modelosMapa), salvo con ?vista=plano o sin WebGL. Se crea al pintar la primera vez (fuera del modo
   // desarrollo no se pinta nada) y, al llegar un modelo, se repinta el plan si se está planificando (la ejecución ya pinta a cada cuadro)
   const PLANO = new URLSearchParams(location.search).get('vista') === 'plano';
@@ -105,7 +106,14 @@ NUCLEO.alCargar(() => {
     const v = casos.vista().valor;
     AR.pantalla.estado(v.turno - 1, fase);
     AR.pantalla.objetivo(v.mision && v.mision.objetivo);
-    AR.pantalla.fin(ganador, escenario ? inicio : empieza, escenario, { c: v.chatarra.recogida });
+    if (escenario) {
+      const e = ARMADA.campana[escenario];
+      flota = AR.astillero.trasCombate(flota, v.naves.filter(n => n.bando === 'jugador'), v.chatarra.recogida, e, ARMADA);
+      AR.almacen.guarda(flota);   // si el navegador no deja guardar, se sigue con la flota de memoria
+      AR.pantalla.fin(ganador, () => astillero(e.oferta), escenario, { c: v.chatarra.recogida });
+      return;
+    }
+    AR.pantalla.fin(ganador, empieza, null, { c: v.chatarra.recogida });
   }
   let misionEnCurso = null;   // la misión que se pinta mientras se anima el turno
   function pintaEjecucion(vista) {
@@ -170,12 +178,48 @@ NUCLEO.alCargar(() => {
     AR.pantalla.objetivo(null);
     AR.pantalla.inicio(empieza, campana);
   }
-  // el primer escenario de la campaña: su cartel y, al pulsar EMPEZAR, su combate
+  // la flota guardada si vale; si no (no hay, o está mal), la de partida del escenario
+  function flotaDe(e) {
+    const leida = AR.almacen.lee();
+    const valida = leida.ok && leida.valor ? AR.astillero.valida(leida.valor, ARMADA) : null;
+    return valida && valida.ok ? valida.valor : AR.astillero.nueva(e, ARMADA);
+  }
+  // el astillero tras el escenario: cada acción rehace la flota (y la guarda al salir); oferta = la del escenario
+  function astillero(oferta) {
+    let vendidos = [];
+    let elegido = null;
+    const pinta = () => AR.pantalla.astillero({ flota, cascos: ARMADA.cascos, modulos: ARMADA.modulos, oferta, vendidos, elegido }, acciones);
+    const acciones = {
+      repara(i, capa) {
+        const r = AR.astillero.repara(flota, i, capa);
+        if (r.ok) flota = r.valor;
+        pinta();
+      },
+      elige(i, hueco) {
+        elegido = { nave: i, hueco };
+        pinta();
+      },
+      monta(modulo) {
+        const r = elegido ? AR.astillero.monta(flota, elegido.nave, elegido.hueco, modulo, oferta, vendidos, ARMADA) : null;
+        if (r && r.ok) ({ flota, vendidos } = r.valor);
+        pinta();
+      },
+      salir() {
+        AR.almacen.guarda(flota);
+        inicio();
+      },
+    };
+    pinta();
+  }
+  // el primer escenario de la campaña, con la flota guardada: su cartel y, al pulsar EMPEZAR, su combate
   function campana() {
     const id = 'pecio';
     const e = ARMADA.campana[id];
+    flota = flotaDe(e);
     AR.pantalla.escenario(id, { t: e.objetivo.turnos, r: e.refuerzos[0]?.turno }, () => {
-      if (!casos.empieza(e.propias, e.enemigas, e).ok) {
+      if (!casos.empieza(AR.astillero.pedidas(flota, ARMADA), e.enemigas, e).ok) {   // una flota que no sirve: se vuelve a la de partida
+        flota = AR.astillero.nueva(e, ARMADA);
+        AR.almacen.guarda(flota);
         inicio();
         return;
       }

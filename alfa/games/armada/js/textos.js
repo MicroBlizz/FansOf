@@ -65,6 +65,11 @@ AR.TEXTOS = {
     },
   },
   objetivo: 'Pecio: {n}/{t}',
-  volver: 'VOLVER AL INICIO',
+  // el astillero tras un escenario de campaña
+  astillero: {
+    titulo: 'ASTILLERO', ir: 'ASTILLERO', salir: 'GUARDAR Y SALIR',
+    texto: 'Repara tus naves con chatarra (1 por punto) y monta módulos de la oferta: pulsa antes el hueco donde va. Lo que no gastes se guarda para el siguiente escenario.',
+    casco: 'REPARAR CASCO ({n})', blindaje: 'REPARAR BLINDAJE ({n})', entera: 'Sin daños', oferta: 'OFERTA', modulo: '{m} · {p}', vendido: '{m} · VENDIDO',
+  },
   soloDesarrollo: 'Prototipo en desarrollo: todavía no está abierto.',
 };

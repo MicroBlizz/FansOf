@@ -114,6 +114,14 @@ AR.Defensas = class Defensas {
     return AR.ok({ ...this.#max });
   }
 
+  // empieza un combate con el daño que trae de antes (danos = { blindaje, casco }: los puntos que le faltan), sin dejar el casco a cero.
+  // Resultado: lo que queda, o 'danos-invalidos'
+  desgasta(danos) {
+    if (!['blindaje', 'casco'].every(k => Number.isFinite(danos[k]) && danos[k] >= 0)) return AR.error('danos-invalidos', { ...danos });
+    this.#resto = { blindaje: Math.max(0, this.#max.blindaje - danos.blindaje), casco: Math.max(1, this.#max.casco - danos.casco) };
+    return AR.ok({ ...this.#resto });
+  }
+
   // rellena todos los sectores hasta su tope (los escudos de emergencia del capitán), también los bloqueados por un EMP
   llena() {
     for (const s of AR.SECTORES) this.#escudo[s] = this.#tope[s];

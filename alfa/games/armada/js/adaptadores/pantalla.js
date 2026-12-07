@@ -14,8 +14,8 @@ AR.pantalla = (() => {
     if (texto) e.textContent = tr(texto, datos);
     return e;
   }
-  function boton(texto, alPulsar) {
-    const b = el('button', 'ar-boton', texto);
+  function boton(texto, alPulsar, datos) {
+    const b = el('button', 'ar-boton', texto, datos);
     b.type = 'button';
     b.addEventListener('click', alPulsar);
     return b;
@@ -202,10 +202,46 @@ AR.pantalla = (() => {
     cambia(() => {});
     piezas.panel.hidden = false;
   }
-  // el cartel del final: el de la escaramuza o, con `escenario` (su id en T.campana), el suyo; datos = { c: chatarra recogida }
+  // el cartel del final: el de la escaramuza o, con `escenario` (su id en T.campana), el suyo, que lleva al astillero; datos = { c: chatarra
+  // recogida }
   function fin(ganador, alRepetir, escenario = null, datos = {}) {
     const f = escenario ? T.campana[escenario][ganador] ?? T.final[ganador] : T.final[ganador];
-    cartel(f.titulo, f.texto, [{ texto: escenario ? T.volver : T.repetir, pulsa: alRepetir }], datos);
+    cartel(f.titulo, f.texto, [{ texto: escenario ? T.astillero.ir : T.repetir, pulsa: alRepetir }], datos);
+  }
+  // el astillero: v = { flota, cascos, modulos, oferta, vendidos, elegido ({ nave, hueco } o null) }; al = { repara(nave, capa),
+  // elige(nave, hueco), monta(modulo), salir() }. Se vuelve a pintar entero tras cada acción
+  function astillero(v, al) {
+    const lista = v.flota.naves.map((n, i) => {
+      const f = el('div', 'ar-fila ar-nave-elegida');
+      const nombre = el('b', '', `${i + 1} · ${tr(v.cascos[n.casco].nombre)}`);
+      const reparar = ['casco', 'blindaje'].filter(k => n.danos[k] > 0)
+        .map(k => boton(T.astillero[k], () => al.repara(i, k), { n: n.danos[k] }));
+      reparar.forEach(b => { b.disabled = v.flota.chatarra <= 0; });
+      const huecos = Array.from({ length: v.cascos[n.casco].huecos ?? 0 }, (_, h) => {
+        const m = n.modulos[h];
+        const b = boton(m ? v.modulos[m].corto : T.elige.hueco, () => al.elige(i, h));
+        b.classList.add('ar-secundario', 'ar-hueco');
+        b.classList.toggle('ar-pulsado', Boolean(v.elegido && v.elegido.nave === i && v.elegido.hueco === h));
+        return b;
+      });
+      f.append(nombre, ...(reparar.length ? reparar : [el('span', '', T.astillero.entera)]), ...huecos);
+      return f;
+    });
+    const oferta = v.oferta.modulos.map(m => {
+      const vendido = v.vendidos.includes(m);
+      const b = boton(vendido ? T.astillero.vendido : T.astillero.modulo, () => al.monta(m), { m: tr(v.modulos[m].corto), p: v.oferta.precio });
+      b.disabled = vendido || !v.elegido || v.flota.chatarra < v.oferta.precio;
+      return b;
+    });
+    const fila = (...nodos) => {
+      const f = el('div', 'ar-fila');
+      f.append(...nodos);
+      return f;
+    };
+    const salir = boton(T.astillero.salir, al.salir);
+    piezas.panel.replaceChildren(el('h2', '', T.astillero.titulo), el('p', '', T.astillero.texto), el('h3', '', T.chatarra, { n: v.flota.chatarra }),
+      ...lista, el('h3', '', T.astillero.oferta), fila(...oferta), fila(salir));
+    piezas.panel.hidden = false;
   }
   // la pantalla de inicio: ESCARAMUZA o CAMPAÑA
   function inicio(alEscaramuza, alCampana) {
@@ -221,5 +257,5 @@ AR.pantalla = (() => {
     viaje(null);
     cartel(T.titulo, T.soloDesarrollo, []);
   }
-  return { monta, estado, viaje, escuadra, barra, progreso, chatarra, objetivo, elige, inicio, escenario, fin, cerrado };
+  return { monta, estado, viaje, escuadra, barra, progreso, chatarra, objetivo, elige, inicio, escenario, fin, astillero, cerrado };
 })();

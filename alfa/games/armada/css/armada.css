@@ -18,6 +18,7 @@ body { display: grid; place-items: center; min-height: 100vh; }
 .ar-chatarra { font-weight: 700; font-size: clamp(11px, 1.4vw, 18px); color: #9aa6c8; white-space: nowrap; }
 .ar-objetivo { font-weight: 700; font-size: clamp(11px, 1.4vw, 18px); color: var(--gold); white-space: nowrap; }
 .ar-objetivo:empty { display: none; }
+.ar-pulsado.ar-hueco { outline: 3px solid var(--gold); }
 .ar-fase { flex: 1; min-width: 8em; font-size: clamp(11px, 1.4vw, 18px); color: var(--ink-dim);
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .ar-boton { min-height: 44px; padding: 0 18px; border: 3px solid var(--outline); border-radius: 12px; background: var(--gold); color: var(--outline);

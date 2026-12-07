@@ -1,8 +1,8 @@
 {
- "build": 1804,
- "hash": "8d13e94",
- "fecha": "2026-12-07T09:39:28Z",
- "mensaje": "Armada: primer escenario de campaña, «Pecio en el cinturón» (tarea 681, ADR 345)",
+ "build": 1805,
+ "hash": "1cf7c1d",
+ "fecha": "2026-12-07T10:09:25Z",
+ "mensaje": "Armada: astillero mínimo y partida guardada de la campaña (tarea 681, ADR 346)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

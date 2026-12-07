@@ -104,6 +104,8 @@ const ARMADA = {
       salida: { jugador: { x: 260, y: 700, orientacion: -30 }, enemigo: { x: 1180, y: 330, orientacion: 180 } },
       objetivo: { x: 1300, y: 270, radio: 100, turnos: 3 },
       refuerzos: [{ turno: 4, naves: ['corbeta', 'corbeta'], sitio: { x: 1500, y: 500, orientacion: 200 } }],
+      // el astillero tras el escenario: los módulos que ofrece (cada uno se puede montar una vez por visita) y lo que cuesta cada uno
+      oferta: { modulos: ['blindaje', 'propulsores', 'generador'], precio: 15 },
       asteroides: [{ x: 640, y: 470, r: 60 }, { x: 760, y: 350, r: 42 }, { x: 560, y: 600, r: 38 }, { x: 880, y: 560, r: 55 },
         { x: 980, y: 300, r: 40 }, { x: 820, y: 180, r: 34 }, { x: 1050, y: 660, r: 36 }],
     },

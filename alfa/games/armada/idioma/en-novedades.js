@@ -1,6 +1,9 @@
 // Fans Of · Inglés de las notas de novedades de armada (las carga la portada al abrir su ficha o Todas las novedades, ADR 261).
 'use strict';
 IDIOMA.add({
+  // 0.0.13
+  "<b>ASTILLERO</b>: al acabar «Pecio en el cinturón» entras en el astillero. Repara el casco y el blindaje con chatarra, monta módulos de una oferta de 3 en el hueco que elijas o guárdala. Tu flota se guarda con su daño, sus módulos y su chatarra, y la próxima vez juegas con ella.": "<b>SHIPYARD</b>: after «Wreck in the belt» you enter the shipyard. Repair hull and armour with scrap, fit modules from an offer of 3 in the slot you choose, or keep it. Your fleet is saved with its damage, its modules and its scrap, and next time you play with it.",
+  "Phony se ha gastado toda la chatarra en propulsores y ahora llega al pecio antes que nadie, sin blindaje y sin casco.": "Phony spent all his scrap on thrusters and now reaches the wreck before anyone else, with no armour and no hull.",
   // 0.0.12
   "<b>CAMPAÑA</b>: al entrar eliges escaramuza o campaña. El primer escenario es «Pecio en el cinturón»: lleva una nave junto al pecio y aguanta allí 3 turnos mientras llegan refuerzos enemigos. Los asteroides del cinturón tapan los disparos de los dos bandos.": "<b>CAMPAIGN</b>: when you start you choose skirmish or campaign. The first scenario is «Wreck in the belt»: bring a ship next to the wreck and hold there for 3 turns while enemy reinforcements arrive. The belt's asteroids block both sides' shots.",
   "Phony se ha escondido detrás de un asteroide para no recibir disparos. Ha funcionado; tampoco ha recuperado el pecio.": "Phony hid behind an asteroid so he wouldn't get shot. It worked; he didn't recover the wreck either.",

@@ -49,7 +49,7 @@ const ARMADA = {
       perfil: { alcance: 2, golpe: 1, cadencia: 4, velocidad: 3, especial: 0 } },
     canon: { nombre: 'Cañón', forma: 'canon', tipo: 'cinetica', dano: 22, recarga: 3, alcance: 480, velocidad: 700,
       perfil: { alcance: 3, golpe: 2, cadencia: 2, velocidad: 3, especial: 0 } },
-    artilleria: { nombre: 'Artillería', forma: 'artilleria', tipo: 'cinetica', dano: 60, recarga: 8, alcance: 900, minimo: 350, velocidad: 220,
+    artilleria: { nombre: 'Artillería', forma: 'artilleria', tipo: 'cinetica', dano: 78, recarga: 8, alcance: 900, minimo: 350, velocidad: 220,
       perfil: { alcance: 4, golpe: 4, cadencia: 1, velocidad: 1, especial: 0 } },
     railgun: { nombre: 'Railgun', forma: 'railgun', tipo: 'cinetica', dano: 60, recarga: 9, alcance: 850, atraviesa: 0.7,
       perfil: { alcance: 4, golpe: 3, cadencia: 1, velocidad: 4, especial: -2 } },

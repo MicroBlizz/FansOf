@@ -1,8 +1,8 @@
 {
- "build": 1797,
- "hash": "7b5ee27",
- "fecha": "2026-12-07T07:53:59Z",
- "mensaje": "Pruebas: la raid de Pop comprueba la espera conservada sin depender del reloj entre sentencias",
+ "build": 1798,
+ "hash": "2b15629",
+ "fecha": "2026-12-07T08:02:57Z",
+ "mensaje": "Armada: la artillería pega 78 (antes 60) y el acorazado solo vuelve al ciclo a igual coste (tarea 681)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

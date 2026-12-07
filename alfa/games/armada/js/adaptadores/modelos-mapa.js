@@ -76,17 +76,17 @@ AR.modelosMapa = (() => {
     // { anclajes } (sus torres en el modelo, para que AR.pintar ponga ahí los puntos)
     function dibuja(naves) {
       const cuenta = {};
-      const puestas = new Map();
-      for (const p of puestas.values()) p.grupo.visible = false;
+      const pintadas = new Map();
+      for (const p of puestas.values()) p.grupo.visible = false;   // la que no salga ahora (hundida) no se ve
       for (const n of naves) {
         const indice = cuenta[n.bando] = (cuenta[n.bando] ?? -1) + 1;
         const conFaccion = { ...n, faccion: faccion(aspecto, n, indice) };
         if (!n.viva || !modelos.listo(n.casco, conFaccion.faccion)) continue;
         const ficha = modelos.ficha(n.casco, conFaccion.faccion);
-        puestas.set(pon(conFaccion, ficha), { anclajes: anclajes(ficha) });
+        pintadas.set(pon(conFaccion, ficha), { anclajes: anclajes(ficha) });
       }
       render.render(escena, camara);
-      return puestas;
+      return pintadas;
     }
     return { dibuja };
   }

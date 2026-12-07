@@ -1,8 +1,8 @@
 {
- "build": 1798,
- "hash": "2b15629",
- "fecha": "2026-12-07T08:02:57Z",
- "mensaje": "Armada: la artillería pega 78 (antes 60) y el acorazado solo vuelve al ciclo a igual coste (tarea 681)",
+ "build": 1799,
+ "hash": "20b13e6",
+ "fecha": "2026-12-07T08:15:01Z",
+ "mensaje": "Armada: una fragata 3D por facción en el juguete (tarea 662)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

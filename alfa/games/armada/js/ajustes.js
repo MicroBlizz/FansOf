@@ -97,7 +97,9 @@ const ARMADA = {
       nombre: 'Fragata', largo: 64, velocidad: 50, masa: 25,
       propulsion: { principal: 450, retro: 180, lateral: 225, giroscopio: 560 },
       escudo: 35, blindaje: 60, casco: 140, antimisiles: { cargas: 1, recarga: 4, radio: 120 }, capitan: 'escudos',
-      torres: [{ montaje: 0, arco: 135, arma: 'canon' }, { montaje: 180, arco: 135, arma: 'pulsos' }, { montaje: 0, arco: 180, arma: 'misil' }],
+      torres: [{ montaje: 0, arco: 135, arma: 'canon', anclaje: 'A', pos: [0.229, 0.001] },
+        { montaje: 180, arco: 135, arma: 'pulsos', anclaje: 'B', pos: [-0.2, -0.001] },
+        { montaje: 0, arco: 180, arma: 'misil', anclaje: 'M', pos: [0.029, 0.203] }],
     },
     acorazado: {
       nombre: 'Acorazado', largo: 92, velocidad: 32, masa: 60,

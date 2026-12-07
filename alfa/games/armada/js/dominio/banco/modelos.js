@@ -68,11 +68,35 @@ AR.fichasModelo = (() => {
       n1: [23, 0.5, 4.9], d1: [7.7, -14, 18.5], d2: [6.9, 14.7, 18.5],
     } },
   };
+  // las fragatas de cada facción (Yoshi, runs 4915-4923, rebajadas a 2 500 caras). Sus anclajes se pensaron sobre la de ciber, que es
+  // también la fragata sin facción: A, la torre de proa; B, la de popa; M, el lanzador de costado; m1e/m1b, módulos de borde; d1, la
+  // defensa. En las demás, cada anclaje cae a la misma x y a la misma altura relativa de su ancho, sobre su cubierta (como los acorazados)
+  const ANCLAJES_FRAGATA = [
+    { id: 'A', tipo: 'torre', montaje: 0, arco: 135 },
+    { id: 'B', tipo: 'torre', montaje: 180, arco: 135 },
+    { id: 'M', tipo: 'torre', montaje: 0, arco: 180 },
+    { id: 'm1e', tipo: 'modulo', orient: 'estribor' },
+    { id: 'm1b', tipo: 'modulo', orient: 'babor' },
+    { id: 'd1', tipo: 'defensa', orient: 'arriba' },
+  ];
+  const FRAGATAS = {
+    animales: { giro: 180, pos: { A: [16, -0.1, 17.3], B: [-14, -0.1, 17.3], M: [2, 13.7, 13.1], m1e: [-4, 30.4, 12.2], m1b: [-4, -30.3, 12.2], d1: [6, -13.7, 13] } },
+    nomuertos: { giro: 0, pos: { A: [16, 0.2, 20.6], B: [-14, 0, 17.1], M: [2, 14.7, 17.9], m1e: [-4, 32.7, 17.9], m1b: [-4, -32.7, 17.9], d1: [6, -14.5, 17.9] } },
+    streamers: { giro: 0, pos: { A: [16, -0.2, 15.5], B: [-14, 0, 25.2], M: [2, 13.2, 15.2], m1e: [-4, 30.4, 15], m1b: [-4, -30.3, 15], d1: [6, -12.8, 11.3] } },
+    heroes: { giro: 0, pos: { A: [16, 0, 24], B: [-14, 0.2, 40.7], M: [2, 14.8, 17.3], m1e: [-4, 34.1, 16.5], m1b: [-4, -34.1, 16.5], d1: [6, -7.6, 21.6] } },
+    ciber: { giro: 0, pos: { A: [16, 0.1, 16.2], B: [-14, -0.1, 18.9], M: [2, 14.2, 10.1], m1e: [-4, 29.8, 17.9], m1b: [-4, -29.8, 17.9], d1: [6, -14, 12.9] } },
+    memes: { giro: 0, pos: { A: [16, -0.1, 19.5], B: [-14, -0.1, 19.5], M: [2, 14.1, 16.9], m1e: [-4, 32.3, 16.4], m1b: [-4, -32.1, 16.4], d1: [6, -14.7, 16.2] } },
+    gamer: { giro: 0, pos: { A: [16, -0.4, 13.5], B: [-14, -0.2, 13.8], M: [2, 12.9, 12.1], m1e: [-4, 28.6, 8], m1b: [-4, -28.6, 8], d1: [6, -12.7, 13.8] } },
+    olvidados: { giro: 0, pos: { A: [16, 0, 19.9], B: [-14, 0.2, 19.9], M: [2, 12.6, 16.1], m1e: [-4, 27.9, 21.1], m1b: [-4, -27.8, 21.1], d1: [6, -12.6, 16.2] } },
+    pop: { giro: 0, pos: { A: [16, -0.1, 17.3], B: [-14, -0.1, 31.3], M: [2, 11.9, 12.7], m1e: [-4, 26.4, 20], m1b: [-4, -26.5, 20], d1: [6, -11.8, 11.3] } },
+  };
   const fichas = { acorazado: { archivo: 'modelos/acorazado.glb', largo: 70, giro: 0, anclajes: ANCLAJES_ACORAZADO } };
-  for (const [faccion, f] of Object.entries(FACCIONES)) {
-    const anclajes = ANCLAJES_ACORAZADO.map(a => ({ ...a, pos: [...f.pos[a.id]] }));
-    fichas[`acorazado-${faccion}`] = { archivo: `modelos/acorazado-${faccion}.glb`, largo: 70, giro: f.giro, anclajes };
-  }
+  const porFaccion = (casco, base, faccion, f) => {
+    fichas[`${casco}-${faccion}`] = { archivo: `modelos/${casco}-${faccion}.glb`, largo: 70, giro: f.giro, anclajes: base.map(a => ({ ...a, pos: [...f.pos[a.id]] })) };
+  };
+  for (const [faccion, f] of Object.entries(FACCIONES)) porFaccion('acorazado', ANCLAJES_ACORAZADO, faccion, f);
+  for (const [faccion, f] of Object.entries(FRAGATAS)) porFaccion('fragata', ANCLAJES_FRAGATA, faccion, f);
+  fichas.fragata = { ...fichas['fragata-ciber'], anclajes: fichas['fragata-ciber'].anclajes.map(a => ({ ...a, pos: [...a.pos] })) };
   return { fichas };
 })();
 Object.assign(AR.fichasModelo, {

@@ -44,7 +44,7 @@ const ARMADA = {
   // con el último). `perfil`: alcance, golpe, cadencia y velocidad de 1 a 4 y `especial` de -2 a +2 (lo que cuesta si ayuda, lo que da si
   // estorba); los cinco suman siempre 10. `forma`: cómo se dibuja su proyectil en pantalla
   armas: {
-    gatling: { nombre: 'Gatling', forma: 'gatling', tipo: 'cinetica', dano: 4, recarga: 0.4, alcance: 300, velocidad: 900,
+    gatling: { nombre: 'Gatling', forma: 'gatling', tipo: 'cinetica', dano: 3.6, recarga: 0.4, alcance: 300, velocidad: 900,
       perfil: { alcance: 2, golpe: 1, cadencia: 4, velocidad: 3, especial: 0 } },
     canon: { nombre: 'Cañón', forma: 'canon', tipo: 'cinetica', dano: 22, recarga: 3, alcance: 480, velocidad: 700,
       perfil: { alcance: 3, golpe: 2, cadencia: 2, velocidad: 3, especial: 0 } },
@@ -54,13 +54,13 @@ const ARMADA = {
       perfil: { alcance: 4, golpe: 3, cadencia: 1, velocidad: 4, especial: -2 } },
     haz: { nombre: 'Láser de haz', forma: 'haz', tipo: 'energia', dps: 18, sostenido: 2, recarga: 4, alcance: 600,
       perfil: { alcance: 3, golpe: 1, cadencia: 4, velocidad: 4, especial: -2 } },
-    pulsos: { nombre: 'Repetidor de pulsos', forma: 'pulsos', tipo: 'energia', dano: 18, rafaga: 3, entre: 0.2, recarga: 4, alcance: 350, velocidad: 1200,
+    pulsos: { nombre: 'Repetidor de pulsos', forma: 'pulsos', tipo: 'energia', dano: 18, rafaga: 3, entre: 0.2, recarga: 6.5, alcance: 350, velocidad: 1200,
       perfil: { alcance: 2, golpe: 3, cadencia: 2, velocidad: 3, especial: 0 } },
     misil: { nombre: 'Misil', forma: 'misil', tipo: 'explosiva', dano: 18, recarga: 2.5, alcance: 600, velocidad: 260, giro: 120, derribable: true,
       perfil: { alcance: 3, golpe: 2, cadencia: 3, velocidad: 2, especial: 0 } },
     emp: { nombre: 'Misil EMP', forma: 'emp', tipo: 'explosiva', dano: 8, rafaga: 2, entre: 0.3, recarga: 5, alcance: 600, velocidad: 260, giro: 120, derribable: true, emp: 6,
       perfil: { alcance: 3, golpe: 1, cadencia: 2, velocidad: 2, especial: 2 } },
-    torpedo: { nombre: 'Torpedo', forma: 'torpedo', tipo: 'explosiva', dano: 100, rafaga: 2, entre: 0.8, recarga: 9, alcance: 700, velocidad: 110, giro: 40, derribable: true,
+    torpedo: { nombre: 'Torpedo', forma: 'torpedo', tipo: 'explosiva', dano: 100, rafaga: 2, entre: 0.8, recarga: 18, alcance: 700, velocidad: 110, giro: 40, derribable: true,
       perfil: { alcance: 2, golpe: 4, cadencia: 1, velocidad: 1, especial: 2 } },
   },
   // los proyectiles: caducan al recorrer (alcance de su arma × `caduca`) unidades sin dar con nada
@@ -70,13 +70,17 @@ const ARMADA = {
   // (giroscopio + ayudaLateral × lateral) entre la masa. Cuanto más pesa una nave, peor maniobra; mejorar un motor es subir su cifra.
   // El escudo es por sector (proa, estribor, popa, babor). `antimisiles`: la defensa puntual, con sus cargas (cada una derriba un proyectil
   // derribable que entra en su `radio`) y los segundos que tarda en volver cada carga gastada, de una en una.
-  // Cada torre: hacia dónde mira montada (0 = proa, 180 = popa), medio arco en grados y su arma
+  // Cada torre: hacia dónde mira montada (0 = proa, 180 = popa), medio arco en grados y su arma. Con modelo 3D, también `anclaje` (su id
+  // en la ficha del modelo, dominio/banco/modelos.js) y `pos`: dónde se dibuja sobre la nave, en fracción del largo (x a proa, y a
+  // estribor), la del anclaje entre el largo del modelo (la ficha manda; un test comprueba que coinciden). Solo es dibujo: el arco y el
+  // alcance se miden desde el centro de la nave y siguen siendo los del juguete. El modelo tiene 3 torres: el torpedo va en el hueco de
+  // módulo m2b hasta que haya un modelo con cuatro (ADR 336)
   cascos: {
     corbeta: {
       nombre: 'Corbeta', largo: 46, velocidad: 70, masa: 10,
       propulsion: { principal: 300, retro: 120, lateral: 150, giroscopio: 355 },
       escudo: 20, blindaje: 20, casco: 90, antimisiles: { cargas: 1, recarga: 5, radio: 120 },
-      torres: [{ montaje: 0, arco: 135, arma: 'canon' }, { montaje: 0, arco: 180, arma: 'misil' }],
+      torres: [{ montaje: 0, arco: 135, arma: 'canon' }, { montaje: 0, arco: 180, arma: 'gatling' }],
     },
     fragata: {
       nombre: 'Fragata', largo: 64, velocidad: 50, masa: 25,
@@ -88,8 +92,10 @@ const ARMADA = {
       nombre: 'Acorazado', largo: 92, velocidad: 32, masa: 60,
       propulsion: { principal: 540, retro: 216, lateral: 270, giroscopio: 760 },
       escudo: 45, blindaje: 120, casco: 220, antimisiles: { cargas: 2, recarga: 4, radio: 120 },
-      torres: [{ montaje: 0, arco: 135, arma: 'artilleria' }, { montaje: 0, arco: 135, arma: 'haz' },
-        { montaje: 180, arco: 135, arma: 'gatling' }, { montaje: 180, arco: 180, arma: 'torpedo' }],
+      torres: [{ montaje: 0, arco: 135, arma: 'artilleria', anclaje: 'A', pos: [0.193, -0.043] },
+        { montaje: 0, arco: 135, arma: 'haz', anclaje: 'B', pos: [0.179, 0.1] },
+        { montaje: 180, arco: 135, arma: 'gatling', anclaje: 'C', pos: [0.021, 0] },
+        { montaje: 180, arco: 180, arma: 'torpedo', anclaje: 'm2b', pos: [-0.2, -0.143] }],
     },
   },
   // el combate del juguete: cuántas naves puede llevar cada bando (`maxNaves`) y dónde sale cada uno. Las naves de un bando salen en línea de

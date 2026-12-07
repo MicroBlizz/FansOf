@@ -466,6 +466,7 @@ AR.Torre = class Torre {
   #montaje;
   #arco;
   #arma;
+  #pos;   // dónde se dibuja sobre la nave (fracción del largo), o null: la pantalla la coloca sola
   #espera = 0;   // segundos de recarga que le faltan
   #rafaga = 0;   // pulsos de la ráfaga que faltan por salir
   #entre = 0;   // segundos hasta el siguiente pulso
@@ -477,6 +478,7 @@ AR.Torre = class Torre {
     this.#montaje = def.montaje;
     this.#arco = def.arco;
     this.#arma = arma;
+    this.#pos = def.pos ? [...def.pos] : null;
   }
 
   get arma() { return this.#arma; }
@@ -484,7 +486,7 @@ AR.Torre = class Torre {
   // si está recargando, en plena ráfaga o con el haz encendido: no puede empezar otro disparo
   get ocupada() { return this.#espera > 0 || this.#rafaga > 0 || this.#haz > 0; }
   // una foto para pintar
-  foto() { return { montaje: this.#montaje, arco: this.#arco, arma: this.#arma, espera: this.#espera, rafaga: this.#rafaga, haz: this.#haz }; }
+  foto() { return { montaje: this.#montaje, arco: this.#arco, pos: this.#pos && [...this.#pos], arma: this.#arma, espera: this.#espera, rafaga: this.#rafaga, haz: this.#haz }; }
 
   // pasan dt segundos de recarga
   enfria(dt) {
@@ -1589,16 +1591,18 @@ AR.pintar = (() => {
     c.fill();
   }
 
-  // un punto por torre: delante las de proa, detrás las de popa; más tenue mientras recarga y más pequeño si es un arma secundaria
+  // un punto por torre: en su anclaje del modelo 3D si lo tiene (`pos`) y, si no, delante las de proa y detrás las de popa; más tenue
+  // mientras recarga y más pequeño si es un arma secundaria
   function torres(c, n, color) {
     const cuenta = { proa: 0, popa: 0 };
     c.fillStyle = color;
     for (const t of n.torres) {
       const lado = t.montaje === 180 ? 'popa' : 'proa';
-      const x = (lado === 'proa' ? 1 : -1) * n.largo * (0.12 + 0.14 * cuenta[lado]);
+      const x = t.pos ? t.pos[0] * n.largo : (lado === 'proa' ? 1 : -1) * n.largo * (0.12 + 0.14 * cuenta[lado]);
+      const y = t.pos ? t.pos[1] * n.largo : 0;
       cuenta[lado] += 1;
       c.globalAlpha = t.espera > 0 ? 0.35 : 1;
-      circulo(c, x, 0, t.arco >= 180 ? 3 : 5);
+      circulo(c, x, y, t.arco >= 180 ? 3 : 5);
       c.fill();
     }
     c.globalAlpha = 1;
@@ -2177,6 +2181,15 @@ AR.animacion = (() => {
   // 0,75 de su largo
   const radioEscudo = n => n.radioEscudo || n.largo * 0.75;
   const PARADOS = ['impacto', 'choque', 'derribado', 'perdido'];
+  // de dónde sale el disparo de una torre: su anclaje sobre la nave (`pos`, en fracción del largo, girado con la nave) o, sin él, el centro
+  function boca(nave, torre) {
+    const t = nave && nave.torres && nave.torres[torre];
+    if (!t || !t.pos) return nave;
+    const r = nave.orientacion * Math.PI / 180;
+    const x = t.pos[0] * nave.largo;
+    const y = t.pos[1] * nave.largo;
+    return { x: nave.x + x * Math.cos(r) - y * Math.sin(r), y: nave.y + x * Math.sin(r) + y * Math.cos(r) };
+  }
 
   // el punto donde acaba un disparo: uno que el escudo para entero, en el borde del escudo (del lado del que dispara); el resto, en la
   // nave. Un misil derribado sin punto en su suceso, a media distancia
@@ -2197,7 +2210,7 @@ AR.animacion = (() => {
   }
   // una traza de un disparo que acaba: en la nave o en su escudo (la línea solo la lleva el impacto instantáneo: el railgun)
   function golpe(s, edad, donde) {
-    const de = donde(s.de);
+    const de = s.instantaneo ? boca(donde(s.de), s.torre) : donde(s.de);
     const blanco = donde(s.a);
     const a = finDe(s, de, blanco);
     const t = { de, a, tipo: s.tipo, edad, fin: a === blanco ? 'nave' : 'escudo' };
@@ -2210,7 +2223,7 @@ AR.animacion = (() => {
     if (s.suceso === 'perdido') return { de: s.punto, a: s.punto, tipo: s.tipo, edad, fin: 'perdido' };
     return golpe(s, edad, donde);
   }
-  // los haces encendidos en el instante t: uno por torre (la que tiene un suceso de haz en los últimos VIDA_HAZ segundos), de la nave al
+  // los haces encendidos en el instante t: uno por torre (la que tiene un suceso de haz en los últimos VIDA_HAZ segundos), de su torre al
   // blanco o al borde de su escudo si solo quitó escudo
   function haces(sucesos, donde, t) {
     const vivos = new Map();
@@ -2218,7 +2231,7 @@ AR.animacion = (() => {
       if (s.suceso === 'haz' && s.t <= t && t - s.t < VIDA_HAZ) vivos.set(`${s.de}:${s.torre}`, s);
     }
     return [...vivos.values()].map(s => {
-      const de = donde(s.de);
+      const de = boca(donde(s.de), s.torre);
       const blanco = donde(s.a);
       const a = finDe(s, de, blanco);
       return { de, a, tipo: s.tipo, edad: (t - s.t) / VIDA_HAZ, fin: a === blanco ? 'nave' : 'escudo', haz: true };
@@ -2253,7 +2266,7 @@ AR.animacion = (() => {
     };
     requestAnimationFrame(paso);
   }
-  return { reproduce, vistaEn, radioEscudo };
+  return { reproduce, vistaEn, radioEscudo, boca };
 })();
 
 ;

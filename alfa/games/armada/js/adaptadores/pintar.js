@@ -40,16 +40,18 @@ AR.pintar = (() => {
     c.fill();
   }
 
-  // un punto por torre: delante las de proa, detrás las de popa; más tenue mientras recarga y más pequeño si es un arma secundaria
+  // un punto por torre: en su anclaje del modelo 3D si lo tiene (`pos`) y, si no, delante las de proa y detrás las de popa; más tenue
+  // mientras recarga y más pequeño si es un arma secundaria
   function torres(c, n, color) {
     const cuenta = { proa: 0, popa: 0 };
     c.fillStyle = color;
     for (const t of n.torres) {
       const lado = t.montaje === 180 ? 'popa' : 'proa';
-      const x = (lado === 'proa' ? 1 : -1) * n.largo * (0.12 + 0.14 * cuenta[lado]);
+      const x = t.pos ? t.pos[0] * n.largo : (lado === 'proa' ? 1 : -1) * n.largo * (0.12 + 0.14 * cuenta[lado]);
+      const y = t.pos ? t.pos[1] * n.largo : 0;
       cuenta[lado] += 1;
       c.globalAlpha = t.espera > 0 ? 0.35 : 1;
-      circulo(c, x, 0, t.arco >= 180 ? 3 : 5);
+      circulo(c, x, y, t.arco >= 180 ? 3 : 5);
       c.fill();
     }
     c.globalAlpha = 1;

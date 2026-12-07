@@ -6,6 +6,7 @@ AR.Torre = class Torre {
   #montaje;
   #arco;
   #arma;
+  #pos;   // dónde se dibuja sobre la nave (fracción del largo), o null: la pantalla la coloca sola
   #espera = 0;   // segundos de recarga que le faltan
   #rafaga = 0;   // pulsos de la ráfaga que faltan por salir
   #entre = 0;   // segundos hasta el siguiente pulso
@@ -17,6 +18,7 @@ AR.Torre = class Torre {
     this.#montaje = def.montaje;
     this.#arco = def.arco;
     this.#arma = arma;
+    this.#pos = def.pos ? [...def.pos] : null;
   }
 
   get arma() { return this.#arma; }
@@ -24,7 +26,7 @@ AR.Torre = class Torre {
   // si está recargando, en plena ráfaga o con el haz encendido: no puede empezar otro disparo
   get ocupada() { return this.#espera > 0 || this.#rafaga > 0 || this.#haz > 0; }
   // una foto para pintar
-  foto() { return { montaje: this.#montaje, arco: this.#arco, arma: this.#arma, espera: this.#espera, rafaga: this.#rafaga, haz: this.#haz }; }
+  foto() { return { montaje: this.#montaje, arco: this.#arco, pos: this.#pos && [...this.#pos], arma: this.#arma, espera: this.#espera, rafaga: this.#rafaga, haz: this.#haz }; }
 
   // pasan dt segundos de recarga
   enfria(dt) {

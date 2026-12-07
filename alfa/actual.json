@@ -1,11 +1,11 @@
 {
- "build": 1792,
- "hash": "96f36df",
- "fecha": "2026-12-07T06:09:52Z",
- "mensaje": "Armada: anclajes propios y luz legible en los acorazados de facción (tarea 662)",
+ "build": 1793,
+ "hash": "dff95a5",
+ "fecha": "2026-12-07T06:23:44Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-uhqu9e",
  "juegos": {
   "air": "0.3.0",
-  "armada": "0.0.5",
+  "armada": "0.0.6",
   "asalto": "0.7.8",
   "basement": "0.13.12",
   "boom": "0.4.29",

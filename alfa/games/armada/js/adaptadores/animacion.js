@@ -9,6 +9,15 @@ AR.animacion = (() => {
   // 0,75 de su largo
   const radioEscudo = n => n.radioEscudo || n.largo * 0.75;
   const PARADOS = ['impacto', 'choque', 'derribado', 'perdido'];
+  // de dónde sale el disparo de una torre: su anclaje sobre la nave (`pos`, en fracción del largo, girado con la nave) o, sin él, el centro
+  function boca(nave, torre) {
+    const t = nave && nave.torres && nave.torres[torre];
+    if (!t || !t.pos) return nave;
+    const r = nave.orientacion * Math.PI / 180;
+    const x = t.pos[0] * nave.largo;
+    const y = t.pos[1] * nave.largo;
+    return { x: nave.x + x * Math.cos(r) - y * Math.sin(r), y: nave.y + x * Math.sin(r) + y * Math.cos(r) };
+  }
 
   // el punto donde acaba un disparo: uno que el escudo para entero, en el borde del escudo (del lado del que dispara); el resto, en la
   // nave. Un misil derribado sin punto en su suceso, a media distancia
@@ -29,7 +38,7 @@ AR.animacion = (() => {
   }
   // una traza de un disparo que acaba: en la nave o en su escudo (la línea solo la lleva el impacto instantáneo: el railgun)
   function golpe(s, edad, donde) {
-    const de = donde(s.de);
+    const de = s.instantaneo ? boca(donde(s.de), s.torre) : donde(s.de);
     const blanco = donde(s.a);
     const a = finDe(s, de, blanco);
     const t = { de, a, tipo: s.tipo, edad, fin: a === blanco ? 'nave' : 'escudo' };
@@ -42,7 +51,7 @@ AR.animacion = (() => {
     if (s.suceso === 'perdido') return { de: s.punto, a: s.punto, tipo: s.tipo, edad, fin: 'perdido' };
     return golpe(s, edad, donde);
   }
-  // los haces encendidos en el instante t: uno por torre (la que tiene un suceso de haz en los últimos VIDA_HAZ segundos), de la nave al
+  // los haces encendidos en el instante t: uno por torre (la que tiene un suceso de haz en los últimos VIDA_HAZ segundos), de su torre al
   // blanco o al borde de su escudo si solo quitó escudo
   function haces(sucesos, donde, t) {
     const vivos = new Map();
@@ -50,7 +59,7 @@ AR.animacion = (() => {
       if (s.suceso === 'haz' && s.t <= t && t - s.t < VIDA_HAZ) vivos.set(`${s.de}:${s.torre}`, s);
     }
     return [...vivos.values()].map(s => {
-      const de = donde(s.de);
+      const de = boca(donde(s.de), s.torre);
       const blanco = donde(s.a);
       const a = finDe(s, de, blanco);
       return { de, a, tipo: s.tipo, edad: (t - s.t) / VIDA_HAZ, fin: a === blanco ? 'nave' : 'escudo', haz: true };
@@ -85,5 +94,5 @@ AR.animacion = (() => {
     };
     requestAnimationFrame(paso);
   }
-  return { reproduce, vistaEn, radioEscudo };
+  return { reproduce, vistaEn, radioEscudo, boca };
 })();

@@ -1,8 +1,8 @@
 {
- "build": 1799,
- "hash": "20b13e6",
- "fecha": "2026-12-07T08:15:01Z",
- "mensaje": "Armada: una fragata 3D por facción en el juguete (tarea 662)",
+ "build": 1800,
+ "hash": "2674318",
+ "fecha": "2026-12-07T08:29:40Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-v3xnpz",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

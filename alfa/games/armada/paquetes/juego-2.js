@@ -960,29 +960,44 @@ AR.pantalla = (() => {
   // con el capitán de su casco, y pulsarla en la lista pasa al siguiente de `capitanes` (y a «sin capitán»). Si el enemigo se deja vacío,
   // saca las mismas naves que tú. `segundos` es lo que dura la ejecución de un turno. Al pulsar EMPEZAR avisa con las dos listas de
   // { casco, capitan } (la enemiga vacía si no se eligió)
-  function elige(cascos, capitanes, segundos, max, alEmpezar) {
+  function elige(cascos, capitanes, modulos, segundos, max, alEmpezar) {
     const bandos = { propias: [], enemigas: [] };
     const vueltas = [...Object.keys(capitanes), null];
+    const piezasDe = [...Object.keys(modulos), null];   // lo que pasa por un hueco al pulsarlo: cada módulo y vacío
+    const siguiente = (lista, v) => lista[(lista.indexOf(v) + 1) % lista.length];
     const empezar = boton(T.elige.empezar, () => {
       piezas.panel.hidden = true;
-      alEmpezar(bandos.propias.map(n => ({ ...n })), bandos.enemigas.map(n => ({ ...n })));
+      const pedida = n => ({ casco: n.casco, capitan: n.capitan, modulos: n.huecos.filter(Boolean) });
+      alEmpezar(bandos.propias.map(pedida), bandos.enemigas.map(pedida));
     });
     const fila = (...botones) => {
       const f = el('div', 'ar-fila');
       f.append(...botones);
       return f;
     };
-    // una escuadra: su título, una fila para añadir cada casco y quitar la última, y la lista con el capitán de cada nave
+    // una escuadra: su título, una fila para añadir cada casco y quitar la última, y la lista con el capitán y los huecos de cada nave
+    // una nave nueva de la lista: su casco con el capitán de serie y sus huecos con los módulos de serie (vacíos los que sobran)
+    const nueva = id => {
+      const serie = cascos[id].modulos ?? [];
+      return { casco: id, capitan: cascos[id].capitan ?? null, huecos: Array.from({ length: cascos[id].huecos ?? 0 }, (_, i) => serie[i] ?? null) };
+    };
     function escuadraDe(bando, titulo) {
       const lista = el('div', 'ar-fila ar-lista');
-      const anadir = Object.keys(cascos).map(id => boton(cascos[id].nombre.toUpperCase(), () => cambia(() => bandos[bando].push({ casco: id, capitan: cascos[id].capitan ?? null }))));
+      const anadir = Object.keys(cascos).map(id => boton(cascos[id].nombre.toUpperCase(), () => cambia(() => bandos[bando].push(nueva(id)))));
       const quitar = boton(T.elige.quitar, () => cambia(() => bandos[bando].pop()));
       quitar.classList.add('ar-secundario');
       function pinta() {
         const naves = bandos[bando];
         const etiqueta = n => `${tr(cascos[n.casco].nombre)} · ${n.capitan ? tr(capitanes[n.capitan].nombre) : tr(T.elige.sinCapitan)}`;
-        const filas = naves.map(n => boton(etiqueta(n), () => cambia(() => { n.capitan = vueltas[(vueltas.indexOf(n.capitan) + 1) % vueltas.length]; })));
-        filas.forEach(f => f.classList.add('ar-secundario'));
+        const filas = naves.map(n => {
+          const capitan = boton(etiqueta(n), () => cambia(() => { n.capitan = siguiente(vueltas, n.capitan); }));
+          const huecos = n.huecos.map((m, i) => boton(m ? tr(modulos[m].corto) : tr(T.elige.hueco), () => cambia(() => { n.huecos[i] = siguiente(piezasDe, m); })));
+          [capitan, ...huecos].forEach(b => b.classList.add('ar-secundario'));
+          huecos.forEach(b => b.classList.add('ar-hueco'));
+          const f = el('div', 'ar-fila ar-nave-elegida');
+          f.append(capitan, ...huecos);
+          return f;
+        });
         const vacia = bando === 'enemigas' ? T.elige.igual : T.elige.vacia;
         lista.replaceChildren(...(filas.length ? filas : [el('span', '', vacia, { n: max })]));
         anadir.forEach(b => { b.disabled = naves.length >= max; });
@@ -1276,7 +1291,7 @@ NUCLEO.alCargar(() => {
     fase = 'elige';
     AR.pantalla.estado(1, fase);
     AR.pantalla.escuadra(null);
-    AR.pantalla.elige(ARMADA.cascos, ARMADA.capitanes, ARMADA.turno.duracion, ARMADA.combate.maxNaves, (propias, enemigas) => {
+    AR.pantalla.elige(ARMADA.cascos, ARMADA.capitanes, ARMADA.modulos, ARMADA.turno.duracion, ARMADA.combate.maxNaves, (propias, enemigas) => {
       if (!casos.empieza(propias, enemigas.length ? enemigas : propias).ok) return;
       fase = 'plan';
       pintaPlan();

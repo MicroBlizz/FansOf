@@ -155,7 +155,7 @@ NUCLEO.alCargar(() => {
     fase = 'elige';
     AR.pantalla.estado(1, fase);
     AR.pantalla.escuadra(null);
-    AR.pantalla.elige(ARMADA.cascos, ARMADA.capitanes, ARMADA.turno.duracion, ARMADA.combate.maxNaves, (propias, enemigas) => {
+    AR.pantalla.elige(ARMADA.cascos, ARMADA.capitanes, ARMADA.modulos, ARMADA.turno.duracion, ARMADA.combate.maxNaves, (propias, enemigas) => {
       if (!casos.empieza(propias, enemigas.length ? enemigas : propias).ok) return;
       fase = 'plan';
       pintaPlan();

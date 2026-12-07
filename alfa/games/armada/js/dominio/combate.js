@@ -23,23 +23,29 @@ AR.Combate = class Combate {
     const sitio = cfg.combate[bando];
     const hechas = [];
     for (let i = 0; i < naves.length; i++) {
-      const { casco, capitan } = naves[i];
+      const { casco, capitan, modulos } = naves[i];
       const centro = i - (naves.length - 1) / 2;
       const punto = AR.geo.avanza(sitio, sitio.orientacion + 90, centro * cfg.combate.separacion);
-      const nave = AR.Nave.nueva({ ...cfg.cascos[casco], capitan }, cfg.armas, cfg.multiplicadores,
+      const montado = AR.modulos.monta({ ...cfg.cascos[casco], capitan }, modulos, cfg.modulos);
+      if (!montado.ok) return montado;
+      const nave = AR.Nave.nueva(montado.valor, cfg.armas, cfg.multiplicadores,
         { id: `${bando}-${i + 1}`, bando, casco, x: punto.x, y: punto.y, orientacion: sitio.orientacion }, cfg.movimiento, cfg.capitanes);
       if (!nave.ok) return nave;
       hechas.push(nave.valor);
     }
     return AR.ok(hechas);
   }
-  // una escuadra pedida: cada nave es el nombre de un casco (con el capitán de su casco) o { casco, capitan } (capitan: una habilidad de
-  // cfg.capitanes, null sin habilidad, o sin la clave para el de su casco). Resultado: [{ casco, capitan }], o 'escuadra-invalida' / 'casco-desconocido' / 'capitan-desconocido'
+  // una escuadra pedida: cada nave es el nombre de un casco (con el capitán y los módulos de serie de su casco) o { casco, capitan, modulos }
+  // (capitan: una habilidad de cfg.capitanes, null sin habilidad, o sin la clave para el de su casco; modulos: ids de cfg.modulos, [] sin
+  // ninguno, o sin la clave para los de serie). Resultado: [{ casco, capitan, modulos }], o 'escuadra-invalida' / 'casco-desconocido' /
+  // 'capitan-desconocido'; los módulos los comprueba AR.modulos.monta al montar cada nave
   static #escuadra(cfg, pedida) {
     if (!Array.isArray(pedida) || pedida.length < 1 || pedida.length > cfg.combate.maxNaves) return AR.error('escuadra-invalida');
     if (!pedida.every(n => typeof n === 'string' || (n !== null && typeof n === 'object'))) return AR.error('escuadra-invalida');
     const delCasco = c => (Object.hasOwn(cfg.cascos, c) ? cfg.cascos[c].capitan ?? null : null);
-    const naves = pedida.map(n => (typeof n === 'string' ? { casco: n, capitan: delCasco(n) } : { casco: n.casco, capitan: n.capitan === undefined ? delCasco(n.casco) : n.capitan }));
+    const deSerie = c => (Object.hasOwn(cfg.cascos, c) ? cfg.cascos[c].modulos ?? [] : []);
+    const naves = pedida.map(n => (typeof n === 'string' ? { casco: n, capitan: delCasco(n), modulos: deSerie(n) }
+      : { casco: n.casco, capitan: n.capitan === undefined ? delCasco(n.casco) : n.capitan, modulos: n.modulos === undefined ? deSerie(n.casco) : n.modulos }));
     const sinCasco = naves.find(n => !Object.hasOwn(cfg.cascos, n.casco));
     if (sinCasco) return AR.error('casco-desconocido', { casco: sinCasco.casco });
     const sinCapitan = naves.find(n => n.capitan !== null && n.capitan !== undefined && !Object.hasOwn(cfg.capitanes || {}, n.capitan));
@@ -47,7 +53,7 @@ AR.Combate = class Combate {
   }
 
   // cfg = las cifras (ARMADA); propias y enemigas = de 1 a cfg.combate.maxNaves naves (ver #escuadra); sin enemigas, el enemigo saca las
-  // mismas que el jugador. Resultado: el combate, o 'escuadra-invalida' / 'casco-desconocido' / 'capitan-desconocido' (o el error de una nave)
+  // mismas que el jugador. Resultado: el combate, o 'escuadra-invalida' / 'casco-desconocido' / 'capitan-desconocido' (o el error de una nave o de sus módulos)
   static nuevo(cfg, propias, enemigas = propias) {
     const bandos = [Combate.#escuadra(cfg, propias), Combate.#escuadra(cfg, enemigas)];
     const mala = bandos.find(b => !b.ok);

@@ -43,3 +43,7 @@ body { display: grid; place-items: center; min-height: 100vh; }
 .ar-barra { position: absolute; left: 50%; bottom: 5.5%; transform: translateX(-50%); display: flex; gap: 10px; }
 .ar-barra .ar-pulsado { background: var(--gold); color: var(--outline); }
 .ar-lista { min-height: 1.4em; font-weight: 700; color: var(--gold); }
+/* cada nave elegida: su capitán y, al lado, sus huecos de módulo, más pequeños */
+.ar-lista { flex-direction: column; align-items: center; gap: 6px; }
+.ar-nave-elegida { gap: 6px; }
+.ar-hueco { font-size: 0.8em; padding: 4px 8px; }

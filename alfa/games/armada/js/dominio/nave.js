@@ -4,6 +4,7 @@
 // impacto, quedar bajo un EMP y pedir la habilidad de su capitán (AR.Capitan), que cambia su empuje, su velocidad o su recarga mientras actúa.
 // foto() da lo que la pantalla necesita.
 'use strict';
+const SIN_MODULOS = Object.freeze({ cadencia: 1, recargaEscudo: 1, esperaEscudo: 0, esquiva: 0 });   // el ritmo de un casco sin módulos (AR.modulos)
 AR.Nave = class Nave {
   #ficha;
   #sitio;
@@ -26,7 +27,7 @@ AR.Nave = class Nave {
     this.#capitan = capitan;
   }
 
-  // def = un casco de ARMADA.cascos; armas = ARMADA.armas; sitio = { id, bando, casco (su nombre en ARMADA.cascos, para su modelo 3D), x, y,
+  // def = un casco de ARMADA.cascos (montado con AR.modulos.monta, si lleva módulos); armas = ARMADA.armas; sitio = { id, bando, casco (su nombre en ARMADA.cascos, para su modelo 3D), x, y,
   // orientacion }; mov = ARMADA.movimiento; capitanes = ARMADA.capitanes (sin él, la nave no tiene habilidad aunque su casco la nombre).
   // Resultado: la nave, o 'sin-torres' / 'arma-desconocida' / 'defensas-invalidas' / 'antimisiles-invalidos' / 'maniobra-invalida' /
   // 'habilidad-desconocida' / 'habilidad-invalida'
@@ -42,7 +43,8 @@ AR.Nave = class Nave {
     if (!maniobra.ok) return maniobra;
     const capitan = AR.Capitan.nuevo(capitanes && def.capitan, capitanes);
     if (!capitan.ok) return capitan;
-    const ficha = Object.freeze({ id: sitio.id, bando: sitio.bando, casco: sitio.casco, nombre: def.nombre, largo: def.largo, masa: def.masa, velocidad: def.velocidad, ...maniobra.valor });
+    const ficha = Object.freeze({ id: sitio.id, bando: sitio.bando, casco: sitio.casco, nombre: def.nombre, largo: def.largo, masa: def.masa, velocidad: def.velocidad, ...maniobra.valor,
+      modulos: Object.freeze([...(def.modulos || [])]), ritmo: Object.freeze({ ...SIN_MODULOS, ...def.ritmo }) });
     const torres = def.torres.map(t => new AR.Torre(t, armas[t.arma]));
     return AR.ok(new Nave(ficha, { x: sitio.x, y: sitio.y, orientacion: sitio.orientacion }, defensas.valor, antimisiles.valor, torres, capitan.valor));
   }
@@ -139,17 +141,17 @@ AR.Nave = class Nave {
     this.#vel = { vx: this.#vel.vx + dv.x, vy: this.#vel.vy + dv.y };
     this.#sitio = { ...this.#sitio, x: this.#sitio.x + aparta.x, y: this.#sitio.y + aparta.y };
   }
-  // con la andanada del capitán, las torres recargan más deprisa
+  // con la andanada del capitán, y con su cadencia de módulos, las torres recargan más deprisa
   enfria(dt) {
-    const k = this.#capitan.factor('recarga');
+    const k = this.#capitan.factor('recarga') * this.#ficha.ritmo.cadencia;
     for (const t of this.#torres) t.enfria(dt * k);
   }
   // la habilidad del capitán: pedirla o retirarla para el turno que se planifica (resultado como AR.Capitan.pide), si está lista y su id
   pideHabilidad(si) { return this.#capitan.pide(si); }
   get capitan() { return this.#capitan.estado(); }
   get habilidadLista() { return this.#capitan.lista; }
-  // la parte del daño de los proyectiles que esquiva por el capitán (motores a tope), o 0
-  get esquiva() { return this.#capitan.esquiva; }
+  // la parte del daño de los proyectiles que esquiva por el capitán (motores a tope) y por sus módulos (propulsores), o 0
+  get esquiva() { return 1 - (1 - this.#capitan.esquiva) * (1 - this.#ficha.ritmo.esquiva); }
   // la velocidad máxima de la nave por sí misma (con los motores del capitán si los usa), sin el tope de su formación
   get velocidadPropia() { return this.#ficha.velocidad * this.#capitan.factor('velocidad'); }
   // empieza el turno: los escudos de emergencia rellenan el escudo
@@ -198,10 +200,13 @@ AR.Nave = class Nave {
     this.#defensas.bloquea(sector, segundos);
     this.#antimisiles.vacia();
   }
-  // pasan dt segundos para el escudo (cfg = ARMADA.escudo) y para la defensa puntual
+  // pasan dt segundos para el escudo (cfg = ARMADA.escudo; con el capitán y el ritmo de sus módulos) y para la defensa puntual
   recarga(dt, cfg) {
-    const k = this.#capitan.factor('escudo');
-    this.#defensas.recarga(dt, k === 1 ? cfg : { ...cfg, recarga: cfg.recarga * k });
+    const r = this.#ficha.ritmo;
+    const k = this.#capitan.factor('escudo') * r.recargaEscudo;
+    const propia = k === 1 && r.esperaEscudo === 0 ? cfg
+      : { ...cfg, recarga: cfg.recarga * k, espera: cfg.espera + r.esperaEscudo, reinicio: cfg.reinicio + r.esperaEscudo };
+    this.#defensas.recarga(dt, propia);
     this.#antimisiles.recarga(dt);
   }
   // le llega un proyectil derribable: la defensa puntual lo derriba si le queda carga. Resultado: true si lo ha derribado

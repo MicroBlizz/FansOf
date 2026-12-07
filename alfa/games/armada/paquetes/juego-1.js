@@ -1,4 +1,4 @@
-// Fans Of · paquete games/armada/paquetes/juego-1.js (construir, ADR 276): 17 archivos; la tabla de líneas va en games/armada/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/armada/paquetes/juego-1.js (construir, ADR 276): 18 archivos; la tabla de líneas va en games/armada/paquetes/juego-1.js.lineas.json
 // Fans of Armada · AR: el único objeto global del juego. Cada archivo cuelga de él sus piezas (AR.geo, AR.Nave, AR.Partida…) y
 // principal.js las compone al arrancar. Capas (docs/calidad/ARQUITECTURA.md): dominio/ (las reglas, puras), aplicacion/ (la partida) y
 // adaptadores/ (lienzo, puntero y pantalla).
@@ -31,14 +31,15 @@ AR.TEXTOS = {
   leyenda: { energia: 'Energía: fuerte contra escudo', cinetica: 'Cinética: fuerte contra blindaje', explosiva: 'Explosiva: fuerte contra casco' },
   elige: {
     titulo: 'ESCARAMUZA',
-    texto: 'Elige de 1 a {n} naves para ti y para el enemigo, y pulsa cada nave de la lista para cambiar su capitán; si no eliges las del enemigo, sacará las mismas que tú. Pulsa una nave tuya, o su fila en la lista, para mandarla; el tabulador salta a la siguiente. Pulsa en el mapa para decir adónde va y arrastra para elegir hacia dónde mira. Después puedes arrastrar la orden por el aro para moverla o por la punta para girarla, y pulsar sobre un enemigo para darle prioridad de fuego. Con el botón de viaje eliges entre llegar cuanto antes, no girar por el camino o, si has marcado un blanco, enseñarle siempre el mismo lado: lo eliges girando la punta. Con el «+» junto al último paso añades otro más allá, hasta 3: la nave pasa por ellos sin pararse; la «✕» quita el último. En la barra de abajo puedes frenar, borrar la orden para que siga a la deriva, dejar de disparar, reforzar un lado del escudo (el de enfrente se debilita), usar la habilidad del capitán o meter la nave en formación: la orden que des a una nave en formación vale para todas. Verás cómo quedará la nave seleccionada al final de cada turno, y las órdenes se mantienen hasta que las cambies. Al confirmar, los dos bandos se mueven a la vez durante {s} segundos y cada torre dispara sola si tiene un enemigo en su arco.',
-    corto: 'Elige de 1 a {n} naves para ti y para el enemigo. Pulsa una nave de la lista para cambiar su capitán.',
+    texto: 'Elige de 1 a {n} naves para ti y para el enemigo, y pulsa cada nave de la lista para cambiar su capitán y cada hueco para cambiar su módulo; si no eliges las del enemigo, sacará las mismas que tú. Pulsa una nave tuya, o su fila en la lista, para mandarla; el tabulador salta a la siguiente. Pulsa en el mapa para decir adónde va y arrastra para elegir hacia dónde mira. Después puedes arrastrar la orden por el aro para moverla o por la punta para girarla, y pulsar sobre un enemigo para darle prioridad de fuego. Con el botón de viaje eliges entre llegar cuanto antes, no girar por el camino o, si has marcado un blanco, enseñarle siempre el mismo lado: lo eliges girando la punta. Con el «+» junto al último paso añades otro más allá, hasta 3: la nave pasa por ellos sin pararse; la «✕» quita el último. En la barra de abajo puedes frenar, borrar la orden para que siga a la deriva, dejar de disparar, reforzar un lado del escudo (el de enfrente se debilita), usar la habilidad del capitán o meter la nave en formación: la orden que des a una nave en formación vale para todas. Verás cómo quedará la nave seleccionada al final de cada turno, y las órdenes se mantienen hasta que las cambies. Al confirmar, los dos bandos se mueven a la vez durante {s} segundos y cada torre dispara sola si tiene un enemigo en su arco.',
+    corto: 'Elige de 1 a {n} naves para ti y para el enemigo. Pulsa una nave de la lista para cambiar su capitán, y sus huecos para cambiar sus módulos.',
     ayuda: 'CÓMO SE JUEGA',
     quitar: 'QUITAR LA ÚLTIMA',
     tuya: 'TU ESCUADRA',
     enemiga: 'EL ENEMIGO',
     igual: 'Si no eliges, saca las mismas que tú',
     sinCapitan: 'sin capitán',
+    hueco: 'vacío',
     empezar: 'EMPEZAR',
     vacia: 'Añade de 1 a {n} naves',
   },
@@ -802,12 +803,63 @@ AR.Formacion.lleva = (p, orientacion, delante, estribor) => {
 };
 
 ;
+// Fans of Armada · dominio · MÓDULOS: monta en un casco los módulos de sus huecos y devuelve el casco con sus cifras ya cambiadas, más su
+// `ritmo` (cadencia de las torres, recarga y espera del escudo, esquiva), que la nave usa al enfriar, al recargar y al recibir (ADR 342). Puro: no toca el
+// casco que recibe.
+'use strict';
+AR.modulos = (() => {
+  const MULTIPLICAN = ['blindaje', 'escudo', 'casco', 'velocidad', 'propulsion', 'cadencia', 'recargaEscudo'];
+  const SUMAN = ['cargas', 'esperaEscudo', 'esquiva'];
+  const numero = v => typeof v === 'number' && Number.isFinite(v);
+  // un módulo del catálogo con cifras que valen: multiplicadores mayores que cero, cargas enteras, espera de cero o más y esquiva de 0 a 1
+  function valido(m) {
+    if (!m || typeof m !== 'object') return false;
+    if (MULTIPLICAN.some(k => m[k] !== undefined && !(numero(m[k]) && m[k] > 0))) return false;
+    if (m.cargas !== undefined && !(Number.isInteger(m.cargas) && m.cargas >= 0)) return false;
+    if (m.esquiva !== undefined && !(numero(m.esquiva) && m.esquiva >= 0 && m.esquiva < 1)) return false;
+    return m.esperaEscudo === undefined || (numero(m.esperaEscudo) && m.esperaEscudo >= 0);
+  }
+  // el efecto de una lista de módulos: los multiplicadores se multiplican y las sumas se suman
+  function efecto(lista, catalogo) {
+    const total = Object.fromEntries([...MULTIPLICAN.map(k => [k, 1]), ...SUMAN.map(k => [k, 0])]);
+    for (const id of lista) {
+      for (const k of MULTIPLICAN) total[k] *= catalogo[id][k] ?? 1;
+      for (const k of SUMAN) total[k] += catalogo[id][k] ?? 0;
+    }
+    return total;
+  }
+  const escala = (motores, k) => Object.fromEntries(Object.entries(motores).map(([m, v]) => [m, v * k]));
+  // def = un casco de ARMADA.cascos; lista = ids de ARMADA.modulos (como mucho def.huecos; un id puede repetirse); catalogo = ARMADA.modulos.
+  // Resultado: el casco montado, o 'modulos-invalidos' / 'modulo-desconocido' / 'modulo-invalido' / 'sin-antimisiles' (un módulo con cargas
+  // en un casco sin defensa puntual)
+  function monta(def, lista, catalogo) {
+    if (!Array.isArray(lista) || lista.length > (def.huecos ?? 0)) return AR.error('modulos-invalidos', { huecos: def.huecos ?? 0 });
+    const desconocido = lista.find(id => typeof id !== 'string' || !catalogo || !Object.hasOwn(catalogo, id));
+    if (desconocido !== undefined) return AR.error('modulo-desconocido', { modulo: desconocido });
+    const malo = lista.find(id => !valido(catalogo[id]));
+    if (malo !== undefined) return AR.error('modulo-invalido', { modulo: malo });
+    const e = efecto(lista, catalogo);
+    if (e.cargas > 0 && !def.antimisiles) return AR.error('sin-antimisiles');
+    if (e.esquiva >= 1) return AR.error('modulo-invalido', { modulo: lista.find(id => catalogo[id].esquiva) });
+    return AR.ok({
+      ...def, modulos: [...lista],
+      blindaje: def.blindaje * e.blindaje, escudo: def.escudo * e.escudo, casco: def.casco * e.casco, velocidad: def.velocidad * e.velocidad,
+      propulsion: def.propulsion && escala(def.propulsion, e.propulsion),   // sin motores, que lo diga AR.maniobra al crear la nave
+      ...(def.antimisiles && { antimisiles: { ...def.antimisiles, cargas: def.antimisiles.cargas + e.cargas } }),
+      ritmo: { cadencia: e.cadencia, recargaEscudo: e.recargaEscudo, esperaEscudo: e.esperaEscudo, esquiva: e.esquiva },
+    });
+  }
+  return { monta, valido };
+})();
+
+;
 // Fans of Armada · dominio · NAVE: una nave en el mapa. Guarda su sitio, su velocidad, su orden (la pose a la que va), sus defensas, la
 // recarga de cada torre, su defensa puntual y su blanco prioritario, y solo cambia por sus métodos: fijar la orden o el blanco, moverse,
 // enfriar las torres, recargar escudo y antimisiles, disparar una torre, sostener un haz o una ráfaga, derribar un proyectil, recibir un
 // impacto, quedar bajo un EMP y pedir la habilidad de su capitán (AR.Capitan), que cambia su empuje, su velocidad o su recarga mientras actúa.
 // foto() da lo que la pantalla necesita.
 'use strict';
+const SIN_MODULOS = Object.freeze({ cadencia: 1, recargaEscudo: 1, esperaEscudo: 0, esquiva: 0 });   // el ritmo de un casco sin módulos (AR.modulos)
 AR.Nave = class Nave {
   #ficha;
   #sitio;
@@ -830,7 +882,7 @@ AR.Nave = class Nave {
     this.#capitan = capitan;
   }
 
-  // def = un casco de ARMADA.cascos; armas = ARMADA.armas; sitio = { id, bando, casco (su nombre en ARMADA.cascos, para su modelo 3D), x, y,
+  // def = un casco de ARMADA.cascos (montado con AR.modulos.monta, si lleva módulos); armas = ARMADA.armas; sitio = { id, bando, casco (su nombre en ARMADA.cascos, para su modelo 3D), x, y,
   // orientacion }; mov = ARMADA.movimiento; capitanes = ARMADA.capitanes (sin él, la nave no tiene habilidad aunque su casco la nombre).
   // Resultado: la nave, o 'sin-torres' / 'arma-desconocida' / 'defensas-invalidas' / 'antimisiles-invalidos' / 'maniobra-invalida' /
   // 'habilidad-desconocida' / 'habilidad-invalida'
@@ -846,7 +898,8 @@ AR.Nave = class Nave {
     if (!maniobra.ok) return maniobra;
     const capitan = AR.Capitan.nuevo(capitanes && def.capitan, capitanes);
     if (!capitan.ok) return capitan;
-    const ficha = Object.freeze({ id: sitio.id, bando: sitio.bando, casco: sitio.casco, nombre: def.nombre, largo: def.largo, masa: def.masa, velocidad: def.velocidad, ...maniobra.valor });
+    const ficha = Object.freeze({ id: sitio.id, bando: sitio.bando, casco: sitio.casco, nombre: def.nombre, largo: def.largo, masa: def.masa, velocidad: def.velocidad, ...maniobra.valor,
+      modulos: Object.freeze([...(def.modulos || [])]), ritmo: Object.freeze({ ...SIN_MODULOS, ...def.ritmo }) });
     const torres = def.torres.map(t => new AR.Torre(t, armas[t.arma]));
     return AR.ok(new Nave(ficha, { x: sitio.x, y: sitio.y, orientacion: sitio.orientacion }, defensas.valor, antimisiles.valor, torres, capitan.valor));
   }
@@ -943,17 +996,17 @@ AR.Nave = class Nave {
     this.#vel = { vx: this.#vel.vx + dv.x, vy: this.#vel.vy + dv.y };
     this.#sitio = { ...this.#sitio, x: this.#sitio.x + aparta.x, y: this.#sitio.y + aparta.y };
   }
-  // con la andanada del capitán, las torres recargan más deprisa
+  // con la andanada del capitán, y con su cadencia de módulos, las torres recargan más deprisa
   enfria(dt) {
-    const k = this.#capitan.factor('recarga');
+    const k = this.#capitan.factor('recarga') * this.#ficha.ritmo.cadencia;
     for (const t of this.#torres) t.enfria(dt * k);
   }
   // la habilidad del capitán: pedirla o retirarla para el turno que se planifica (resultado como AR.Capitan.pide), si está lista y su id
   pideHabilidad(si) { return this.#capitan.pide(si); }
   get capitan() { return this.#capitan.estado(); }
   get habilidadLista() { return this.#capitan.lista; }
-  // la parte del daño de los proyectiles que esquiva por el capitán (motores a tope), o 0
-  get esquiva() { return this.#capitan.esquiva; }
+  // la parte del daño de los proyectiles que esquiva por el capitán (motores a tope) y por sus módulos (propulsores), o 0
+  get esquiva() { return 1 - (1 - this.#capitan.esquiva) * (1 - this.#ficha.ritmo.esquiva); }
   // la velocidad máxima de la nave por sí misma (con los motores del capitán si los usa), sin el tope de su formación
   get velocidadPropia() { return this.#ficha.velocidad * this.#capitan.factor('velocidad'); }
   // empieza el turno: los escudos de emergencia rellenan el escudo
@@ -1002,10 +1055,13 @@ AR.Nave = class Nave {
     this.#defensas.bloquea(sector, segundos);
     this.#antimisiles.vacia();
   }
-  // pasan dt segundos para el escudo (cfg = ARMADA.escudo) y para la defensa puntual
+  // pasan dt segundos para el escudo (cfg = ARMADA.escudo; con el capitán y el ritmo de sus módulos) y para la defensa puntual
   recarga(dt, cfg) {
-    const k = this.#capitan.factor('escudo');
-    this.#defensas.recarga(dt, k === 1 ? cfg : { ...cfg, recarga: cfg.recarga * k });
+    const r = this.#ficha.ritmo;
+    const k = this.#capitan.factor('escudo') * r.recargaEscudo;
+    const propia = k === 1 && r.esperaEscudo === 0 ? cfg
+      : { ...cfg, recarga: cfg.recarga * k, espera: cfg.espera + r.esperaEscudo, reinicio: cfg.reinicio + r.esperaEscudo };
+    this.#defensas.recarga(dt, propia);
     this.#antimisiles.recarga(dt);
   }
   // le llega un proyectil derribable: la defensa puntual lo derriba si le queda carga. Resultado: true si lo ha derribado
@@ -1326,23 +1382,29 @@ AR.Combate = class Combate {
     const sitio = cfg.combate[bando];
     const hechas = [];
     for (let i = 0; i < naves.length; i++) {
-      const { casco, capitan } = naves[i];
+      const { casco, capitan, modulos } = naves[i];
       const centro = i - (naves.length - 1) / 2;
       const punto = AR.geo.avanza(sitio, sitio.orientacion + 90, centro * cfg.combate.separacion);
-      const nave = AR.Nave.nueva({ ...cfg.cascos[casco], capitan }, cfg.armas, cfg.multiplicadores,
+      const montado = AR.modulos.monta({ ...cfg.cascos[casco], capitan }, modulos, cfg.modulos);
+      if (!montado.ok) return montado;
+      const nave = AR.Nave.nueva(montado.valor, cfg.armas, cfg.multiplicadores,
         { id: `${bando}-${i + 1}`, bando, casco, x: punto.x, y: punto.y, orientacion: sitio.orientacion }, cfg.movimiento, cfg.capitanes);
       if (!nave.ok) return nave;
       hechas.push(nave.valor);
     }
     return AR.ok(hechas);
   }
-  // una escuadra pedida: cada nave es el nombre de un casco (con el capitán de su casco) o { casco, capitan } (capitan: una habilidad de
-  // cfg.capitanes, null sin habilidad, o sin la clave para el de su casco). Resultado: [{ casco, capitan }], o 'escuadra-invalida' / 'casco-desconocido' / 'capitan-desconocido'
+  // una escuadra pedida: cada nave es el nombre de un casco (con el capitán y los módulos de serie de su casco) o { casco, capitan, modulos }
+  // (capitan: una habilidad de cfg.capitanes, null sin habilidad, o sin la clave para el de su casco; modulos: ids de cfg.modulos, [] sin
+  // ninguno, o sin la clave para los de serie). Resultado: [{ casco, capitan, modulos }], o 'escuadra-invalida' / 'casco-desconocido' /
+  // 'capitan-desconocido'; los módulos los comprueba AR.modulos.monta al montar cada nave
   static #escuadra(cfg, pedida) {
     if (!Array.isArray(pedida) || pedida.length < 1 || pedida.length > cfg.combate.maxNaves) return AR.error('escuadra-invalida');
     if (!pedida.every(n => typeof n === 'string' || (n !== null && typeof n === 'object'))) return AR.error('escuadra-invalida');
     const delCasco = c => (Object.hasOwn(cfg.cascos, c) ? cfg.cascos[c].capitan ?? null : null);
-    const naves = pedida.map(n => (typeof n === 'string' ? { casco: n, capitan: delCasco(n) } : { casco: n.casco, capitan: n.capitan === undefined ? delCasco(n.casco) : n.capitan }));
+    const deSerie = c => (Object.hasOwn(cfg.cascos, c) ? cfg.cascos[c].modulos ?? [] : []);
+    const naves = pedida.map(n => (typeof n === 'string' ? { casco: n, capitan: delCasco(n), modulos: deSerie(n) }
+      : { casco: n.casco, capitan: n.capitan === undefined ? delCasco(n.casco) : n.capitan, modulos: n.modulos === undefined ? deSerie(n.casco) : n.modulos }));
     const sinCasco = naves.find(n => !Object.hasOwn(cfg.cascos, n.casco));
     if (sinCasco) return AR.error('casco-desconocido', { casco: sinCasco.casco });
     const sinCapitan = naves.find(n => n.capitan !== null && n.capitan !== undefined && !Object.hasOwn(cfg.capitanes || {}, n.capitan));
@@ -1350,7 +1412,7 @@ AR.Combate = class Combate {
   }
 
   // cfg = las cifras (ARMADA); propias y enemigas = de 1 a cfg.combate.maxNaves naves (ver #escuadra); sin enemigas, el enemigo saca las
-  // mismas que el jugador. Resultado: el combate, o 'escuadra-invalida' / 'casco-desconocido' / 'capitan-desconocido' (o el error de una nave)
+  // mismas que el jugador. Resultado: el combate, o 'escuadra-invalida' / 'casco-desconocido' / 'capitan-desconocido' (o el error de una nave o de sus módulos)
   static nuevo(cfg, propias, enemigas = propias) {
     const bandos = [Combate.#escuadra(cfg, propias), Combate.#escuadra(cfg, enemigas)];
     const mala = bandos.find(b => !b.ok);

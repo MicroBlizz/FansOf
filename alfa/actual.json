@@ -1,8 +1,8 @@
 {
- "build": 1817,
- "hash": "ed8a4e1",
- "fecha": "2026-12-07T15:14:17Z",
- "mensaje": "Trae main y pasa el ADR de las clases de pantalla al 355 (tarea 693)",
+ "build": 1818,
+ "hash": "5e0a601",
+ "fecha": "2026-12-07T19:03:22Z",
+ "mensaje": "Armada: el modelo 3D se escala por su clase y queda siempre dentro del escudo (tarea 662)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

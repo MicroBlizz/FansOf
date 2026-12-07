@@ -14,12 +14,18 @@ AR.modelosMapa = (() => {
   }
   // dónde y cómo va el modelo de una nave en el mundo 3D: el mapa tiene la y hacia abajo y el mundo hacia arriba, así que la y cambia de
   // signo, el rumbo gira al revés y el modelo se refleja en su eje y (estribor queda a la derecha de la proa, como en el mapa)
-  function colocacion(n, largoModelo) {
-    return { x: n.x, y: -n.y, giro: -n.orientacion * RAD, escala: n.largo / largoModelo };
+  // `ajuste` agranda o encoge el modelo sobre el largo de la nave
+  function colocacion(n, largoModelo, ajuste = 1) {
+    return { x: n.x, y: -n.y, giro: -n.orientacion * RAD, escala: n.largo / largoModelo * ajuste };
   }
+  // cuánto se escala un modelo (largo y ancho en sus unidades) para que su caja vista desde arriba llegue, del centro a la esquina, a
+  // `relleno` × el largo de la nave: así el tamaño sale de la clase (un modelo ancho no parece mayor que uno largo de la misma clase) y,
+  // con `relleno` menor que el radio del escudo, el casco siempre queda dentro de su escudo
+  const ajuste = (largo, ancho, relleno) => 2 * relleno * largo / Math.hypot(largo, ancho);
 
-  // las torres de una ficha en fracción del largo del modelo, por anclaje (como `pos` en ARMADA.cascos: x a proa, y a estribor)
-  const anclajes = ficha => Object.fromEntries(ficha.anclajes.map(a => [a.id, [a.pos[0] / ficha.largo, a.pos[1] / ficha.largo]]));
+  // las torres de una ficha en fracción del largo de la nave, por anclaje (como `pos` en ARMADA.cascos: x a proa, y a estribor), con el
+  // modelo escalado por `k`
+  const anclajes = (ficha, k = 1) => Object.fromEntries(ficha.anclajes.map(a => [a.id, [a.pos[0] / ficha.largo * k, a.pos[1] / ficha.largo * k]]));
 
   function capa(mapa, delante) {
     const l = document.createElement('canvas');
@@ -59,21 +65,22 @@ AR.modelosMapa = (() => {
         const grupo = new THREE.Group();
         const espejo = new THREE.Group();
         espejo.scale.set(1, -1, 1);
-        espejo.add(modelos.de(n.casco, n.faccion));
+        const modelo = modelos.de(n.casco, n.faccion);
+        espejo.add(modelo);
         grupo.add(espejo);
         escena.add(grupo);
-        p = { archivo: ficha.archivo, grupo };
+        p = { archivo: ficha.archivo, grupo, ajuste: ajuste(ficha.largo, modelo.userData.ancho, aspecto.relleno) };
         puestas.set(n.id, p);
       }
-      const k = colocacion(n, ficha.largo);
+      const k = colocacion(n, ficha.largo, p.ajuste);
       p.grupo.position.set(k.x, k.y, 0);
       p.grupo.rotation.z = k.giro;
       p.grupo.scale.setScalar(k.escala);
       p.grupo.visible = true;
-      return n.id;
+      return p.ajuste;
     }
     // naves: las fotos de AR.pintar ({ id, bando, casco, x, y, orientacion, largo, viva }). Devuelve las pintadas con modelo: id ->
-    // { anclajes } (sus torres en el modelo, para que AR.pintar ponga ahí los puntos)
+    // { anclajes, ajuste } (sus torres en el modelo y su escala sobre el largo, para que AR.pintar ponga ahí los puntos y el contorno)
     function dibuja(naves) {
       const cuenta = {};
       const pintadas = new Map();
@@ -83,12 +90,13 @@ AR.modelosMapa = (() => {
         const conFaccion = { ...n, faccion: faccion(aspecto, n, indice) };
         if (!n.viva || !modelos.listo(n.casco, conFaccion.faccion)) continue;
         const ficha = modelos.ficha(n.casco, conFaccion.faccion);
-        pintadas.set(pon(conFaccion, ficha), { anclajes: anclajes(ficha) });
+        const k = pon(conFaccion, ficha);
+        pintadas.set(n.id, { anclajes: anclajes(ficha, k), ajuste: k });
       }
       render.render(escena, camara);
       return pintadas;
     }
     return { dibuja };
   }
-  return { crea, colocacion, faccion, anclajes };
+  return { crea, colocacion, faccion, anclajes, ajuste };
 })();

@@ -77,7 +77,7 @@ AR.pintar = (() => {
     c.translate(n.x, n.y);
     c.rotate(n.orientacion * RAD);
     c.strokeStyle = color;
-    cuna(c, n.largo);
+    cuna(c, n.largo * (modelo ? modelo.ajuste : 1));
     if (modelo) {
       c.globalAlpha = 0.35;
       c.lineWidth = 2;

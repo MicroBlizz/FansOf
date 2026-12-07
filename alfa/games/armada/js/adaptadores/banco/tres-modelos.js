@@ -36,6 +36,7 @@ AR.tresModelos = (alCargar = null) => {   // alCargar(archivo): avisa al llegar 
     pieza.matrixAutoUpdate = false;
     pieza.matrix.copy(EJES);
     pieza.add(escena);
+    pieza.userData.ancho = (caja.max.x - caja.min.x) * k;   // de babor a estribor, en las mismas unidades que `largo`
     return pieza;
   }
   // cada .glb se pide la primera vez que una nave lo necesita: el banco sin flota no descarga los de las facciones

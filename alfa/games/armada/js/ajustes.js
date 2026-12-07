@@ -229,8 +229,10 @@ const ARMADA = {
     },
   },
   // el aspecto en 3D (AR.modelosMapa): de qué facción es el modelo de cada bando (null: el del casco). Una lista se reparte por orden entre
-  // las naves del bando. Un casco sin modelo se dibuja plano
-  aspecto: { jugador: null, enemigo: ['nomuertos', 'ciber', 'olvidados', 'memes'] },
+  // las naves del bando. Un casco sin modelo se dibuja plano. `relleno`: cada modelo se escala para que su caja, del centro a la esquina,
+  // mida relleno × el largo de su nave (el tamaño lo da la clase, no lo ancho del modelo); menor que escudo.radio, para que el casco
+  // quede siempre dentro de su escudo
+  aspecto: { jugador: null, enemigo: ['nomuertos', 'ciber', 'olvidados', 'memes'], relleno: 0.6 },
   // el combate del juguete: cuántas naves puede llevar cada bando (`maxNaves`), cuántos huecos de módulo puede tener como mucho una nave
   // con los de más de la campaña (`maxHuecos`) y dónde sale cada uno. Las naves de un bando salen en línea de
   // frente centrada en su punto, separadas `separacion` unidades en perpendicular a su orientación. El enemigo saca los mismos cascos que el

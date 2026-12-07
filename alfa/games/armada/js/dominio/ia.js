@@ -52,12 +52,12 @@ AR.ia = {
     const pose = (nave.reparacion && AR.ia.junto(nave, blanco, aliadas, cfg, mapa, destinos)) || AR.ia.orden(nave, blanco, cfg, mapa);
     return { ...pose, refuerzo: AR.ia.refuerzo(pose, blanco), habilidad: AR.ia.habilidad(nave, blanco, cfg) };
   },
-  // los planes de las naves vivas de un bando (id -> plan): las taller las últimas, para ir adonde van sus aliadas este turno.
-  // blancoDe(nave) da el blanco de cada una
+  // los planes de las naves vivas de un bando (id -> plan): las taller las últimas, para ir adonde van sus aliadas este turno; las fijas
+  // (la estación) no llevan plan. blancoDe(nave) da el blanco de cada una
   planes(naves, blancoDe, cfg, mapa) {
     const vivas = naves.filter(n => n.viva);
     const poses = {};
-    for (const n of AR.ia.enOrden(naves)) poses[n.id] = AR.ia.plan(n, blancoDe(n), cfg, mapa, vivas, poses);
+    for (const n of AR.ia.enOrden(naves).filter(x => !x.fija)) poses[n.id] = AR.ia.plan(n, blancoDe(n), cfg, mapa, vivas, poses);
     return poses;
   },
   // el orden en que planifican las naves vivas de un bando: las taller al final

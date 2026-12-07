@@ -81,6 +81,11 @@ AR.animacion = (() => {
     }
     return [...vivas.values()].map(s => ({ de: donde(s.de), a: donde(s.a) })).filter(r => r.de && r.a);
   }
+  // los bombardeos del fuego de apoyo en el instante t (ADR 351): un aro rojo que crece hasta el radio de su zona en VIDA_TRAZA segundos
+  function bombardeos(sucesos, t) {
+    return sucesos.filter(s => s.suceso === 'bombardeo' && s.t <= t && t - s.t < VIDA_TRAZA)
+      .map(s => ({ punto: s.punto, radio: s.radio, edad: (t - s.t) / VIDA_TRAZA }));
+  }
   // la chatarra que lleva el jugador en el instante t: la del final del turno menos la que aún no ha recogido
   function recogidaEn(resultado, t) {
     const falta = (resultado.sucesos || []).filter(s => s.suceso === 'chatarra' && s.t > t).reduce((a, s) => a + s.valor, 0);
@@ -95,7 +100,7 @@ AR.animacion = (() => {
     const vuelos = resultado.vuelos || [];
     const restos = resultado.restos || [];
     return { mapa, naves: cuadro, proyectiles: vuelos[Math.min(i, vuelos.length - 1)] || [], chatarra: restos[Math.min(i, restos.length - 1)] || [],
-      trazas: trazas(resultado.sucesos, cuadro, i * turno.paso), reparaciones: reparaciones(resultado.sucesos, cuadro, i * turno.paso), recogida: recogidaEn(resultado, i * turno.paso), avance: f };
+      trazas: trazas(resultado.sucesos, cuadro, i * turno.paso), reparaciones: reparaciones(resultado.sucesos, cuadro, i * turno.paso), bombardeos: bombardeos(resultado.sucesos, i * turno.paso), recogida: recogidaEn(resultado, i * turno.paso), avance: f };
   }
   // reproduce el turno durante `duracion` milisegundos pintando con pinta(vista), y avisa al acabar. El reloj empieza en el primer
   // fotograma: la hora que da el navegador a un fotograma puede ser anterior al instante en que se pidió
@@ -110,5 +115,5 @@ AR.animacion = (() => {
     };
     requestAnimationFrame(paso);
   }
-  return { reproduce, vistaEn, radioEscudo, boca, reparaciones };
+  return { reproduce, vistaEn, radioEscudo, boca, reparaciones, bombardeos };
 })();

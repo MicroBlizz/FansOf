@@ -480,10 +480,16 @@ AR.pintar = (() => {
     c.globalAlpha = 1;
   }
 
-  // la misión de un escenario: el aro dorado del pecio (con un trozo por cada turno que pide, lleno si ya lo lleva), el pecio en su centro
-  // y los asteroides, roca gris
-  function mision(c, m) {
+  // la misión de un escenario: los asteroides, la zona del fuego de apoyo si la hay y el objetivo: el aro dorado de la zona (con un trozo
+  // por cada turno que pide, lleno si ya lo lleva) y el pecio en su centro, o el aro alrededor del jefe que hay que hundir
+  function mision(c, m, naves) {
     const o = m.objetivo;
+    rocas(c, m.asteroides);
+    if (m.apoyo) zona(c, m.apoyo);
+    if (o.destruir !== undefined) {
+      jefe(c, o, naves);
+      return;
+    }
     c.strokeStyle = COLOR.oro;
     c.lineWidth = 3;
     c.setLineDash([14, 10]);
@@ -504,7 +510,10 @@ AR.pintar = (() => {
     c.lineWidth = 2;
     c.strokeRect(-34, -10, 54, 20);
     c.restore();
-    for (const a of m.asteroides) {
+  }
+  // los asteroides, roca gris
+  function rocas(c, asteroides) {
+    for (const a of asteroides) {
       c.fillStyle = COLOR.roca;
       c.strokeStyle = COLOR.humo;
       c.lineWidth = 2;
@@ -515,6 +524,47 @@ AR.pintar = (() => {
       circulo(c, a.x - a.r * 0.3, a.y - a.r * 0.2, a.r * 0.22);
       c.fill();
     }
+  }
+  // el objetivo de destruir: un aro dorado a trazos alrededor de cada nave viva del casco que hay que hundir
+  function jefe(c, o, naves) {
+    c.strokeStyle = COLOR.oro;
+    c.lineWidth = 3;
+    c.setLineDash([14, 10]);
+    for (const n of naves.filter(x => x.viva && x.bando === 'enemigo' && x.casco === o.destruir)) {
+      circulo(c, n.x, n.y, n.largo * 0.95);
+      c.stroke();
+    }
+    c.setLineDash([]);
+  }
+  // la zona que marca el fuego de apoyo para este turno: un círculo rojo a trazos con una cruz en el centro
+  function zona(c, z) {
+    c.strokeStyle = COLOR.aviso;
+    c.fillStyle = COLOR.aviso;
+    c.lineWidth = 3;
+    c.setLineDash([10, 8]);
+    circulo(c, z.x, z.y, z.radio);
+    c.stroke();
+    c.setLineDash([]);
+    c.globalAlpha = 0.12;
+    c.fill();
+    c.globalAlpha = 1;
+    c.beginPath();
+    c.moveTo(z.x - 14, z.y);
+    c.lineTo(z.x + 14, z.y);
+    c.moveTo(z.x, z.y - 14);
+    c.lineTo(z.x, z.y + 14);
+    c.stroke();
+  }
+  // los bombardeos del fuego de apoyo mientras se ejecuta el turno: un aro rojo que crece y se apaga
+  function bombardeos(c, lista) {
+    c.strokeStyle = COLOR.aviso;
+    c.lineWidth = 5;
+    for (const b of lista) {
+      c.globalAlpha = Math.max(0, 1 - b.edad);
+      circulo(c, b.punto.x, b.punto.y, b.radio * (0.3 + 0.7 * b.edad));
+      c.stroke();
+    }
+    c.globalAlpha = 1;
   }
   // la ruta que le queda al convoy: a trazos, del color del convoy, de paso en paso
   function rutaConvoy(c, rutas, naves) {
@@ -555,14 +605,14 @@ AR.pintar = (() => {
       }
     }
   }
-  // pinta una vista entera: { mapa, naves, proyectiles, avisan, arcos, seleccionada, orden, prevision, suelta, maxPasos, otras, blanco, trazas, reparaciones, chatarra, mision } (al planificar, los arcos son
+  // pinta una vista entera: { mapa, naves, proyectiles, avisan, arcos, seleccionada, orden, prevision, suelta, maxPasos, otras, blanco, trazas, reparaciones, bombardeos, chatarra, mision } (al planificar, los arcos son
   // solo los de la seleccionada). `modelos` = { puestas } (opcional, de AR.modelosMapa): entonces el fondo y los modelos van en sus propios
   // lienzos, debajo de este, así que aquí no se pinta el fondo, y las naves de `puestas` (id -> { anclajes }) no llevan casco plano
   function dibuja(c, v) {
     const vivas = v.naves.filter(n => n.viva);
     if (v.modelos) c.clearRect(0, 0, v.mapa.ancho, v.mapa.alto);
     else fondo(c, v.mapa);
-    if (v.mision) mision(c, v.mision);   // debajo del plan: la ruta y sus asas se ven encima de las rocas
+    if (v.mision) mision(c, v.mision, v.naves);   // debajo del plan: la ruta y sus asas se ven encima de las rocas
     if (v.mision && v.mision.convoy) rutaConvoy(c, v.mision.convoy, v.naves);
     if (v.arcos) vivas.filter(n => n.id === v.seleccionada).forEach(n => arcos(c, n, colorDe(n)));
     plan(c, v, COLOR.jugador);
@@ -576,6 +626,7 @@ AR.pintar = (() => {
       barras(c, n, colorDe(n));
     }
     reparaciones(c, v.reparaciones || []);
+    bombardeos(c, v.bombardeos || []);
     proyectiles(c, v.proyectiles || []);
     trazas(c, v.trazas || []);
   }

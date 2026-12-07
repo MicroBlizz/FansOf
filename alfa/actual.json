@@ -1,8 +1,8 @@
 {
- "build": 1812,
- "hash": "77e778b",
- "fecha": "2026-12-07T11:48:03Z",
- "mensaje": "Índice de ADR al día tras traer main (tarea 692)",
+ "build": 1813,
+ "hash": "b1ef2ed",
+ "fecha": "2026-12-07T12:09:51Z",
+ "mensaje": "Armada: arreglos de la revisión del jefe (tarea 692)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

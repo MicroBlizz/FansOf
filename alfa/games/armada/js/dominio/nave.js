@@ -34,7 +34,7 @@ AR.Nave = class Nave {
   }
 
   // def = un casco de ARMADA.cascos (montado con AR.modulos.monta, si lleva módulos; con `reparacion` = { radio, ritmo }, es una nave
-  // taller); armas = ARMADA.armas; sitio = { id, bando, casco (su nombre en ARMADA.cascos, para su modelo 3D), x, y,
+  // taller; con `fija`, no se mueve nunca: la estación del jefe); armas = ARMADA.armas; sitio = { id, bando, casco (su nombre en ARMADA.cascos, para su modelo 3D), x, y,
   // orientacion, escolta (opcional: una nave escoltada, el convoy, que no manda el jugador) }; mov = ARMADA.movimiento; capitanes = ARMADA.capitanes (sin él, la nave no tiene habilidad aunque su casco la nombre);
   // averias = { catalogo: ARMADA.modulos, reglas: ARMADA.averias } para que sus módulos se averíen (hace falta el def montado, con su `base`
   // y los `sectores` de sus huecos), o nada.
@@ -56,7 +56,7 @@ AR.Nave = class Nave {
     if (!capitan.ok) return capitan;
     const rotas = Nave.#averiasDe(def, averias, mov);
     if (!rotas.ok) return rotas;
-    const ficha = Object.freeze({ id: sitio.id, bando: sitio.bando, casco: sitio.casco, escolta: Boolean(sitio.escolta), reparacion: rep.valor, nombre: def.nombre, largo: def.largo, masa: def.masa, velocidad: def.velocidad, ...maniobra.valor,
+    const ficha = Object.freeze({ id: sitio.id, bando: sitio.bando, casco: sitio.casco, escolta: Boolean(sitio.escolta), fija: Boolean(def.fija), reparacion: rep.valor, nombre: def.nombre, largo: def.largo, masa: def.masa, velocidad: def.velocidad, ...maniobra.valor,
       modulos: Object.freeze([...(def.modulos || [])]), ritmo: Object.freeze({ ...SIN_MODULOS, ...def.ritmo }) });
     const torres = def.torres.map(t => new AR.Torre(t, armas[t.arma]));
     return AR.ok(new Nave(ficha, { x: sitio.x, y: sitio.y, orientacion: sitio.orientacion }, defensas.valor, antimisiles.valor, torres, capitan.valor,
@@ -81,6 +81,8 @@ AR.Nave = class Nave {
   get bando() { return this.#ficha.bando; }
   // si es una nave escoltada (el convoy de una misión): del bando del jugador, pero sin sus órdenes
   get escolta() { return this.#ficha.escolta; }
+  // si no se mueve nunca (la estación del jefe, ADR 351): ni con órdenes ni con choques
+  get fija() { return this.#ficha.fija; }
   // lo que repara si es una nave taller ({ radio, ritmo }: a qué distancia y cuánto blindaje por segundo), o null
   get reparacion() { return this.#ficha.reparacion; }
   // el nombre de su casco en ARMADA.cascos
@@ -157,8 +159,9 @@ AR.Nave = class Nave {
   }
   fijaBlanco(id) { this.#blanco = id || null; }
   fijaFuego(activo) { this.#fuego = Boolean(activo); }
-  // un paso de movimiento: sigue su orden (y la avanza si pasa por un paso intermedio) o, suelta, deriva
+  // un paso de movimiento: sigue su orden (y la avanza si pasa por un paso intermedio) o, suelta, deriva; una fija se queda donde está
   mueve(dt, mov, mapa) {
+    if (this.#ficha.fija) return;
     let e;
     if (this.#suelta) {
       e = AR.rumbo.deriva(this.cinematica(), dt, mapa);
@@ -170,8 +173,9 @@ AR.Nave = class Nave {
     this.#sitio = { x: e.x, y: e.y, orientacion: e.orientacion };
     this.#vel = { vx: e.vx, vy: e.vy };
   }
-  // un choque: cambia su velocidad en dv y la aparta en `aparta` (para que no se quede metida en la otra nave)
+  // un choque: cambia su velocidad en dv y la aparta en `aparta` (para que no se quede metida en la otra nave); una fija no se mueve
   choca(dv, aparta) {
+    if (this.#ficha.fija) return;
     this.#vel = { vx: this.#vel.vx + dv.x, vy: this.#vel.vy + dv.y };
     this.#sitio = { ...this.#sitio, x: this.#sitio.x + aparta.x, y: this.#sitio.y + aparta.y };
   }

@@ -78,14 +78,24 @@ AR.TEXTOS = {
       enemigo: { titulo: 'DERROTA', texto: 'Han destruido el convoy o tu escuadra antes de llegar.' },
       objetivo: 'Convoy: {n}/{t}',
     },
+    estacion: {
+      titulo: 'ESTACIÓN DE LA ÓRBITA',
+      texto: 'El jefe del sistema: una estación que no se mueve, con mucho casco y torres hacia todos lados. Húndela antes de que acabe el turno {l}. Cada {a} turnos su fuego de apoyo marca una zona roja sobre tu nave más cercana a ella: a mitad del turno golpea a todo lo que siga dentro. Sus escoltas van entrando.',
+      jugador: { titulo: 'ESTACIÓN HUNDIDA', texto: 'Has hundido la estación de la órbita. En el astillero puedes darle un hueco de más a una de tus naves. Chatarra recogida: {c}.' },
+      enemigo: { titulo: 'DERROTA', texto: 'La estación sigue en pie: han destruido tu escuadra o se ha acabado el tiempo.' },
+      objetivo: 'Estación: {n}/{t}',
+    },
   },
   objetivo: 'Objetivo: {n}/{t}',
+  quedan: 'quedan {n} turnos', queda: 'queda 1 turno',
   // el mapa del primer sistema solar de la campaña (ARMADA.sistema)
   sistema: {
     titulo: 'PRIMER SISTEMA',
     texto: 'Cada escenario que ganes suma una nave a tu flota, hasta 4. La campaña empieza con una sola fragata.',
     espera: 'El siguiente escenario aún no está listo. Puedes empezar una campaña nueva.',
     acabado: 'Has superado el sistema entero.',
+    // el cartel al acabar el sistema (tras el astillero del jefe)
+    final: { titulo: 'SISTEMA SUPERADO', texto: 'Has reclutado tu flota y hundido la estación de la órbita: el primer sistema es tuyo. Los siguientes sistemas llegarán más adelante: tu flota, con sus huecos de más, queda guardada para ellos. CAMPAÑA NUEVA la cambia por la de partida.' },
     flota: 'Naves en tu flota: {n} · Chatarra: {c}',
     nodos: { pecio: 'Pecio en el cinturón', anillo: 'Emboscada en el anillo', convoy: 'Escolta del convoy', estacion: 'Estación de la órbita' },
     estado: { superado: 'Superado', siguiente: 'Siguiente', cerrado: 'Cerrado' },
@@ -96,6 +106,7 @@ AR.TEXTOS = {
   astillero: {
     titulo: 'ASTILLERO', ir: 'ASTILLERO', salir: 'GUARDAR Y SALIR',
     texto: 'Repara tus naves con chatarra (1 por punto) y monta módulos de la oferta: pulsa antes el hueco donde va. Lo que no gastes se guarda para el siguiente escenario.',
+    amplia: 'AMPLIAR (+1 HUECO)', premio: 'Premio del jefe: puedes darle {n} huecos de más a tus naves. Pulsa AMPLIAR en la que quieras.', premioUno: 'Premio del jefe: puedes darle un hueco de más a una nave. Pulsa AMPLIAR en la que quieras.',
     casco: 'REPARAR CASCO ({n})', blindaje: 'REPARAR BLINDAJE ({n})', entera: 'Sin daños', oferta: 'OFERTA', modulo: '{m} · {p}', vendido: '{m} · VENDIDO',
   },
   soloDesarrollo: 'Prototipo en desarrollo: todavía no está abierto.',

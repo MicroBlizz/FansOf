@@ -43,7 +43,7 @@ NUCLEO.alCargar(() => {
       mision: v.mision });
     AR.pantalla.estado(v.turno, frase.fase, frase.datos, true);
     AR.pantalla.chatarra(v.chatarra.recogida);
-    AR.pantalla.objetivo(v.mision && v.mision.objetivo, escenario);
+    AR.pantalla.objetivo(v.mision && v.mision.objetivo, escenario, v.mision && v.mision.quedan);
     AR.pantalla.viaje(v.orden ? v.orden.modo : null);
     const nave = v.escuadra.find(n => n.id === v.seleccionada);
     AR.pantalla.barra({ orden: !!v.orden, suelta: v.suelta, fuego: nave.fuego, refuerzo: nave.refuerzo, capitan: nave.capitan, formacion: nave.formacion });
@@ -211,9 +211,18 @@ NUCLEO.alCargar(() => {
         if (r && r.ok) ({ flota, vendidos } = r.valor);
         pinta();
       },
+      // da a esa nave uno de los huecos de más del premio del jefe
+      amplia(i) {
+        const r = AR.astillero.amplia(flota, i);
+        if (r.ok) flota = r.valor;
+        pinta();
+      },
+      // al salir se guarda; con el sistema acabado sale su final: VOLVER al mapa con la flota guardada (sus huecos de más, para el
+      // siguiente sistema) o CAMPAÑA NUEVA
       salir() {
         AR.almacen.guarda(flota);
-        mapa();
+        if (AR.sistema.acabado(flota, ARMADA)) AR.pantalla.finSistema(mapa, nueva);
+        else mapa();
       },
     };
     pinta();
@@ -223,6 +232,12 @@ NUCLEO.alCargar(() => {
     flota = flota ?? flotaGuardada();
     mapa();
   }
+  // una campaña nueva: la flota de partida, guardada, y al mapa
+  function nueva() {
+    flota = AR.astillero.nueva(ARMADA);
+    AR.almacen.guarda(flota);
+    mapa();
+  }
   // el mapa del sistema: jugar el nodo que toca, empezar una campaña nueva o volver al inicio
   function mapa() {
     fase = 'elige';
@@ -230,18 +245,14 @@ NUCLEO.alCargar(() => {
     cabeceraLimpia();
     AR.pantalla.mapa({ nodos: AR.sistema.nodos(flota, ARMADA), naves: flota.naves.length, chatarra: flota.chatarra, actual: AR.sistema.actual(flota, ARMADA), acabado: AR.sistema.acabado(flota, ARMADA) }, {
       juega,
-      nueva() {
-        flota = AR.astillero.nueva(ARMADA);
-        AR.almacen.guarda(flota);
-        mapa();
-      },
+      nueva,
       volver: inicio,
     });
   }
   // un escenario de la campaña: su cartel y, al pulsar EMPEZAR, su combate con la flota
   function juega(id) {
     const e = ARMADA.campana[id];
-    AR.pantalla.escenario(id, { t: e.objetivo.turnos, r: e.refuerzos[0]?.turno }, () => {
+    AR.pantalla.escenario(id, { t: e.objetivo.turnos, r: e.refuerzos[0]?.turno, l: e.limite, a: e.apoyo?.cada }, () => {
       if (!casos.empieza(AR.astillero.pedidas(flota, ARMADA), e.enemigas, e).ok) {   // una flota que no sirve: se vuelve a la de partida
         flota = AR.astillero.nueva(ARMADA);
         AR.almacen.guarda(flota);

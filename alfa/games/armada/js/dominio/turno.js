@@ -148,6 +148,16 @@ AR.turno = {
     return sucesos;
   },
 
+  // el fuego de apoyo de la estación (ADR 351) en el instante t: si cae en este paso (el de reglas.apoyo.instante) y la estación sigue viva, un golpe a cada nave viva
+  // de otro bando dentro de su zona, desde la estación, y el suceso del bombardeo para animarlo. Devuelve { golpes, sucesos }
+  apoyo(naves, apoyo, t, paso) {
+    const de = apoyo && naves.find(n => n.id === apoyo.de);
+    if (!de || !de.viva || Math.round(t / paso) !== Math.round(apoyo.instante / paso)) return { golpes: [], sucesos: [] };   // sin estación no hay apoyo
+    const dentro = naves.filter(n => n.viva && n.bando !== apoyo.bando && AR.geo.dist(n, apoyo.zona) <= apoyo.zona.radio);
+    const golpes = dentro.map(n => ({ suceso: 'apoyo', t, id: `${apoyo.de}:apoyo`, de: apoyo.de, a: n.id, torre: -1, tipo: apoyo.tipo, dano: apoyo.dano,
+      desde: { x: de.x, y: de.y }, atraviesa: undefined, emp: 0, instantaneo: true }));
+    return { golpes, sucesos: [{ suceso: 'bombardeo', t, de: apoyo.de, punto: { x: apoyo.zona.x, y: apoyo.zona.y }, radio: apoyo.zona.radio }] };
+  },
   // un paso del turno: seguir al blanco, mover, recargar torres, escudo y antimisiles, reparar (la nave taller), chocar, volar los proyectiles, sostener haces y
   // ráfagas, disparar y aplicar. `vuelo` = los proyectiles en el aire al empezar el paso. Devuelve { sucesos, vuelo } con los de ese
   // instante y los proyectiles en el aire al acabar
@@ -167,7 +177,9 @@ AR.turno = {
     const enCurso = naves.filter(n => n.viva).flatMap(n => AR.turno.enCursoDe(n, naves, t, turno.paso, rocas));
     const nuevos = naves.filter(n => n.viva && n.fuego).flatMap(n => AR.turno.disparosDe(n, naves, t, rocas));   // una nave que cae en un choque ya no dispara, ni la que tiene el fuego apagado
     const salen = AR.turno.salen([...enCurso, ...nuevos]);
-    return { sucesos: [...reparaciones, ...choques, ...aire.sucesos, ...AR.turno.aplica(naves, [...aire.golpes, ...salen.golpes])], vuelo: [...aire.vuelo, ...salen.nuevos] };
+    const apoyo = AR.turno.apoyo(naves, reglas.apoyo, t, turno.paso);
+    const golpes = AR.turno.aplica(naves, [...aire.golpes, ...salen.golpes, ...apoyo.golpes]);
+    return { sucesos: [...reparaciones, ...choques, ...aire.sucesos, ...apoyo.sucesos, ...golpes], vuelo: [...aire.vuelo, ...salen.nuevos] };
   },
   // la chatarra de un paso: cada nave que ha caído deja su pieza y las naves del jugador recogen las que tienen a su alcance. Devuelve los
   // sucesos de lo recogido

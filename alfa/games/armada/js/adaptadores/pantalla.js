@@ -113,10 +113,11 @@ AR.pantalla = (() => {
     piezas.viaje.disabled = !modo;
   }
   // el objetivo de la misión en la cabecera (los turnos que lleva en él de los que pide), con el nombre del de `escenario` (su id en
-  // T.campana); nada en la escaramuza (null)
-  function objetivo(o, escenario = null) {
+  // T.campana) y, si tiene límite, los turnos que quedan (`quedan`); nada en la escaramuza (null)
+  function objetivo(o, escenario = null, quedan = null) {
     const texto = (escenario && T.campana[escenario]?.objetivo) || T.objetivo;
-    piezas.objetivo.textContent = o ? tr(texto, { n: o.llevados, t: o.turnos }) : '';
+    const limite = quedan === null ? '' : ` · ${quedan === 1 ? tr(T.queda) : tr(T.quedan, { n: quedan })}`;
+    piezas.objetivo.textContent = o ? tr(texto, { n: o.llevados, t: o.turnos }) + limite : '';
   }
   // la chatarra recogida en el marcador de la cabecera
   function chatarra(n) {
@@ -211,7 +212,8 @@ AR.pantalla = (() => {
     cartel(f.titulo, f.texto, [{ texto: escenario ? T.astillero.ir : T.repetir, pulsa: alRepetir }], datos);
   }
   // el astillero: v = { flota, cascos, modulos, oferta, vendidos, elegido ({ nave, hueco } o null) }; al = { repara(nave, capa),
-  // elige(nave, hueco), monta(modulo), salir() }. Se vuelve a pintar entero tras cada acción
+  // elige(nave, hueco), monta(modulo), amplia(nave), salir() }. Si la flota tiene huecos de más por dar (el premio del jefe), cada nave
+  // lleva su botón de AMPLIAR. Se vuelve a pintar entero tras cada acción
   function astillero(v, al) {
     const lista = v.flota.naves.map((n, i) => {
       const f = el('div', 'ar-fila ar-nave-elegida');
@@ -219,14 +221,15 @@ AR.pantalla = (() => {
       const reparar = ['casco', 'blindaje'].filter(k => n.danos[k] > 0)
         .map(k => boton(T.astillero[k], () => al.repara(i, k), { n: n.danos[k] }));
       reparar.forEach(b => { b.disabled = v.flota.chatarra <= 0; });
-      const huecos = Array.from({ length: v.cascos[n.casco].huecos ?? 0 }, (_, h) => {
+      const amplia = v.flota.ampliar > 0 ? [boton(T.astillero.amplia, () => al.amplia(i))] : [];
+      const huecos = Array.from({ length: AR.astillero.huecosDe(n, v.cascos) }, (_, h) => {
         const m = n.modulos[h];
         const b = boton(m ? v.modulos[m].corto : T.elige.hueco, () => al.elige(i, h));
         b.classList.add('ar-secundario', 'ar-hueco');
         b.classList.toggle('ar-pulsado', Boolean(v.elegido && v.elegido.nave === i && v.elegido.hueco === h));
         return b;
       });
-      f.append(nombre, ...(reparar.length ? reparar : [el('span', '', T.astillero.entera)]), ...huecos);
+      f.append(nombre, ...(reparar.length ? reparar : [el('span', '', T.astillero.entera)]), ...huecos, ...amplia);
       return f;
     });
     const oferta = v.oferta.modulos.map(m => {
@@ -241,7 +244,8 @@ AR.pantalla = (() => {
       return f;
     };
     const salir = boton(T.astillero.salir, al.salir);
-    piezas.panel.replaceChildren(el('h2', '', T.astillero.titulo), el('p', '', T.astillero.texto), el('h3', '', T.chatarra, { n: v.flota.chatarra }),
+    const premio = v.flota.ampliar > 0 ? [el('p', '', v.flota.ampliar === 1 ? T.astillero.premioUno : T.astillero.premio, { n: v.flota.ampliar })] : [];
+    piezas.panel.replaceChildren(el('h2', '', T.astillero.titulo), el('p', '', T.astillero.texto), ...premio, el('h3', '', T.chatarra, { n: v.flota.chatarra }),
       ...lista, el('h3', '', T.astillero.oferta), fila(...oferta), fila(salir));
     piezas.panel.hidden = false;
   }
@@ -273,11 +277,15 @@ AR.pantalla = (() => {
   function escenario(id, datos, alEmpezar) {
     cartel(T.campana[id].titulo, T.campana[id].texto, [{ texto: T.elige.empezar, pulsa: alEmpezar }], datos);
   }
+  // el final del sistema solar: su cartel, VOLVER (la flota sigue guardada) y CAMPAÑA NUEVA
+  function finSistema(alVolver, alNueva) {
+    cartel(T.sistema.final.titulo, T.sistema.final.texto, [{ texto: T.sistema.volver, pulsa: alVolver }, { texto: T.sistema.nueva, pulsa: alNueva }]);
+  }
   // el prototipo cerrado fuera del modo desarrollo: solo el aviso
   function cerrado() {
     piezas.confirmar.disabled = true;
     viaje(null);
     cartel(T.titulo, T.soloDesarrollo, []);
   }
-  return { monta, estado, viaje, escuadra, barra, progreso, chatarra, objetivo, elige, inicio, mapa, escenario, fin, astillero, cerrado };
+  return { monta, estado, viaje, escuadra, barra, progreso, chatarra, objetivo, elige, inicio, mapa, escenario, fin, astillero, finSistema, cerrado };
 })();

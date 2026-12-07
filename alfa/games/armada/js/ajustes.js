@@ -92,7 +92,7 @@ const ARMADA = {
   averias: { parte: 0.3, vida: 30, emp: 6 },
   // la chatarra (ADR 344): cada nave que cae deja en su sitio la de su casco (`valor`) y se la queda la nave del jugador que pase
   // a menos de `radio` unidades (`radios`: el de un casco que recoge de más lejos)
-  chatarra: { valor: { corbeta: 10, fragata: 20, acorazado: 40, taller: 20, carguero: 30 }, radio: 60, radios: { corbeta: 90 } },
+  chatarra: { valor: { corbeta: 10, fragata: 20, acorazado: 40, taller: 20, carguero: 30, estacion: 80 }, radio: 60, radios: { corbeta: 90 } },
   // la campaña (docs/armada/PLAN.md, ADR 345): cada escenario con su nombre, las naves de cada bando, dónde salen (`salida`, como
   // en `combate`), su objetivo (llevar una nave propia a menos de `radio` del punto y quedarse allí `turnos` turnos seguidos), los
   // refuerzos del enemigo (entran al empezar su `turno`, en línea en su `sitio`) y los asteroides ({ x, y, r }: tapan la línea de tiro)
@@ -142,6 +142,24 @@ const ARMADA = {
       refuerzos: [{ turno: 3, naves: ['corbeta'], sitio: { x: 900, y: 60, orientacion: 100 } }],
       oferta: { modulos: ['generador', 'propulsores', 'antimisiles'], precio: 15 },
       asteroides: [{ x: 420, y: 330, r: 50 }, { x: 760, y: 220, r: 40 }, { x: 820, y: 760, r: 45 }, { x: 1250, y: 620, r: 50 }],
+    },
+    // el jefe (ADR 351): una estación inmóvil en la órbita de un planeta con escoltas que van entrando. `objetivo.destruir`: se gana al
+    // hundir las naves de ese casco. `apoyo`: el fuego de apoyo de la órbita; cada `cada` turnos marca al planificar una zona de `radio`
+    // sobre tu nave más cercana a la estación y en el segundo `instante` del turno golpea con `dano` a las que sigan dentro. `premio`:
+    // los huecos de más que puedes dar en el astillero (cada uno, a una nave). `limite`: el último turno para hundirla. Al ganar se acaba
+    // el sistema
+    estacion: {
+      nombre: 'Estación de la órbita',
+      enemigas: ['estacion', 'corbeta'],
+      salida: { jugador: { x: 240, y: 450, orientacion: 0 }, enemigo: { x: 1280, y: 450, orientacion: 180 } },
+      objetivo: { destruir: 'estacion' },
+      apoyo: { desde: 'estacion', cada: 2, instante: 4, radio: 90, dano: 80, tipo: 'explosiva' },
+      limite: 14,
+      premio: { huecos: 1 },
+      refuerzos: [{ turno: 3, naves: ['corbeta'], sitio: { x: 1400, y: 90, orientacion: 150 } },
+        { turno: 5, naves: ['corbeta'], sitio: { x: 1350, y: 830, orientacion: 210 } }],
+      oferta: { modulos: ['blindaje', 'generador', 'cargador'], precio: 15 },
+      asteroides: [{ x: 700, y: 250, r: 45 }, { x: 650, y: 680, r: 50 }, { x: 900, y: 470, r: 35 }],
     },
   },
   // los proyectiles: caducan al recorrer (alcance de su arma × `caduca`) unidades sin dar con nada
@@ -201,14 +219,23 @@ const ARMADA = {
       huecos: 0, modulos: [],
       torres: [{ montaje: 0, arco: 180, arma: 'gatling' }],
     },
+    // la estación del jefe (ADR 351): solo en la campaña, `fija` (no se mueve nunca), mucho casco y torres hacia los cuatro lados
+    estacion: {
+      nombre: 'Estación', largo: 150, velocidad: 1, masa: 5000, escaramuza: false, fija: true,
+      propulsion: { principal: 1, retro: 1, lateral: 1, giroscopio: 1 },
+      escudo: 80, blindaje: 150, casco: 500, antimisiles: { cargas: 3, recarga: 3, radio: 160 },
+      huecos: 0, modulos: [],
+      torres: [{ montaje: 0, arco: 180, arma: 'canon' }, { montaje: 90, arco: 180, arma: 'misil' }, { montaje: 270, arco: 180, arma: 'gatling' }],
+    },
   },
   // el aspecto en 3D (AR.modelosMapa): de qué facción es el modelo de cada bando (null: el del casco). Una lista se reparte por orden entre
   // las naves del bando. Un casco sin modelo se dibuja plano
   aspecto: { jugador: null, enemigo: ['nomuertos', 'ciber', 'olvidados', 'memes'] },
-  // el combate del juguete: cuántas naves puede llevar cada bando (`maxNaves`) y dónde sale cada uno. Las naves de un bando salen en línea de
+  // el combate del juguete: cuántas naves puede llevar cada bando (`maxNaves`), cuántos huecos de módulo puede tener como mucho una nave
+  // con los de más de la campaña (`maxHuecos`) y dónde sale cada uno. Las naves de un bando salen en línea de
   // frente centrada en su punto, separadas `separacion` unidades en perpendicular a su orientación. El enemigo saca los mismos cascos que el
   // jugador. Los bandos salen a unas 600 unidades, casi a tiro: en el primer turno ya hay disparos
-  combate: { maxNaves: 4, separacion: 150, jugador: { x: 520, y: 560, orientacion: -20 }, enemigo: { x: 1080, y: 340, orientacion: 160 } },
+  combate: { maxNaves: 4, maxHuecos: 6, separacion: 150, jugador: { x: 520, y: 560, orientacion: -20 }, enemigo: { x: 1080, y: 340, orientacion: 160 } },
   // los choques entre naves (de cualquier bando). Se tocan a menos de (largo de una + largo de la otra) × `radio`. `rebote`: cuánto de la
   // velocidad con que se acercan conservan al separarse (0, se quedan pegadas; 1, rebote perfecto). El daño total es la energía que se
   // pierde en el choque × `dano`, y se reparte al revés del blindaje que le queda a cada una (contando al menos `blindajeMinimo`)

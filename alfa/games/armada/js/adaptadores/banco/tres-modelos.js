@@ -6,8 +6,23 @@
 AR.tresModelos = () => {
   const listos = new Map();   // archivo -> THREE.Object3D ya colocado
   const EJES = new THREE.Matrix4().set(0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1);
+  // el material del .glb es PBR con metal y sin mapa de entorno: las partes metálicas salían negras (las facciones oscuras, casi enteras).
+  // Se cambia por uno Lambert con la misma textura, más barato en el móvil, y la textura brilla un poco por sí sola (`BRILLO`) para que un
+  // casco oscuro se lea sobre el fondo sin luces nuevas
+  const BRILLO = new THREE.Color(0.4, 0.4, 0.4);
+  function aLambert(glb) {
+    glb.traverse(o => {
+      if (!o.isMesh) return;
+      const cambia = viejo => {
+        viejo.dispose();
+        return new THREE.MeshLambertMaterial({ map: viejo.map, emissive: BRILLO, emissiveMap: viejo.map });
+      };
+      o.material = Array.isArray(o.material) ? o.material.map(cambia) : cambia(o.material);
+    });
+  }
   // gira el .glb `giro` grados sobre su vertical (para dejar su proa en +Z), lo escala a `largo` y lo pasa a los ejes de la nave
   function coloca(glb, largo, giro) {
+    aLambert(glb);
     glb.rotation.y = giro * Math.PI / 180;
     const escena = new THREE.Group();
     escena.add(glb);

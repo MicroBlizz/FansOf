@@ -1,8 +1,8 @@
 {
- "build": 1791,
- "hash": "3fab73d",
- "fecha": "2026-12-07T06:01:15Z",
- "mensaje": "Armada: un acorazado 3D por facción en el banco de aspecto (tarea 662)",
+ "build": 1792,
+ "hash": "96f36df",
+ "fecha": "2026-12-07T06:09:52Z",
+ "mensaje": "Armada: anclajes propios y luz legible en los acorazados de facción (tarea 662)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.5",

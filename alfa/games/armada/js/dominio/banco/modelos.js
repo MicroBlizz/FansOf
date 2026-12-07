@@ -18,11 +18,60 @@ AR.fichasModelo = (() => {
     { id: 'd2', tipo: 'defensa', pos: [6.9, 8, 14], orient: 'arriba' },
   ];
   // los acorazados de cada facción (Yoshi, runs 4897-4905, rebajados a 2 500 caras): Trellis los deja con la proa hacia donde quiera, así
-  // que `giro` (grados sobre el eje vertical del .glb) la vuelve a +Z. De momento llevan los anclajes del acorazado base, por afinar a ojo
-  const GIROS = { animales: 180, nomuertos: 0, streamers: 90, heroes: 0, ciber: -47, memes: 180, gamer: 180, olvidados: -46, pop: 180 };
+  // que `giro` (grados sobre el eje vertical del .glb) la vuelve a +Z. `pos`: dónde cae cada anclaje del acorazado base en ese modelo (la
+  // misma x; la y a la misma altura relativa de su ancho; la z sobre su cubierta, y los módulos de costado en su borde). Salen de medir
+  // cada modelo en Blender y se afinan a ojo con el botón ARCOS
+  const FACCIONES = {
+    animales: { giro: 180, pos: {
+      A: [13.5, -12.6, 17.1], B: [12.5, 19.4, 17.1], C: [1.5, 0.6, 32.7],
+      m1e: [2, 32.3, 15.3], m1b: [2, -32.4, 15.3], m2e: [-14, 11.9, 15.1], m2b: [-14, -12.2, 15.1],
+      n1: [23, 0.4, 17.1], d1: [7.7, -22.9, 17.5], d2: [6.9, 24, 16.3],
+    } },
+    nomuertos: { giro: 0, pos: {
+      A: [13.5, -4.6, 20.6], B: [12.5, 7.3, 12.1], C: [1.5, 0.3, 31.2],
+      m1e: [2, 18.4, 19.7], m1b: [2, -18.7, 19.7], m2e: [-14, 21.6, 15.8], m2b: [-14, -21.6, 15.8],
+      n1: [23, 0.5, 20.6], d1: [7.7, -8.7, 14], d2: [6.9, 8.9, 15.6],
+    } },
+    streamers: { giro: 90, pos: {
+      A: [13.5, -4.6, 19.2], B: [12.5, 7.4, 15.7], C: [1.5, 0.5, 27.5],
+      m1e: [2, 22.4, 18], m1b: [2, -22.5, 18], m2e: [-14, 19.9, 17.4], m2b: [-14, -19.6, 17.4],
+      n1: [23, 0.6, 16.5], d1: [7.7, -14.3, 19.2], d2: [6.9, 15.7, 19.2],
+    } },
+    heroes: { giro: 0, pos: {
+      A: [13.5, -5.7, 26.6], B: [12.5, 14.9, 26.6], C: [1.5, 0.5, 42.5],
+      m1e: [2, 25.3, 24.1], m1b: [2, -25.4, 24.1], m2e: [-14, 25.5, 23.6], m2b: [-14, -25.5, 23.6],
+      n1: [23, 0.1, 26.6], d1: [7.7, -17, 23.6], d2: [6.9, 18.2, 24.1],
+    } },
+    ciber: { giro: -47, pos: {
+      A: [13.5, -3.3, 15.7], B: [12.5, 9.7, 14.5], C: [1.5, -0.6, 33.1],
+      m1e: [2, 12.5, 21.4], m1b: [2, -14.1, 21.4], m2e: [-14, 12.7, 16], m2b: [-14, -11.3, 16],
+      n1: [23, -0.4, 14.7], d1: [7.7, -9.7, 15.6], d2: [6.9, 10.7, 22.6],
+    } },
+    memes: { giro: 180, pos: {
+      A: [13.5, -4.8, 19.4], B: [12.5, 7.6, 20.7], C: [1.5, 0.7, 34.2],
+      m1e: [2, 29.3, 18.1], m1b: [2, -29, 18.1], m2e: [-14, 23.7, 11], m2b: [-14, -22.9, 11],
+      n1: [23, 0.9, 18.6], d1: [7.7, -15.6, 18.6], d2: [6.9, 16.8, 20.8],
+    } },
+    gamer: { giro: 180, pos: {
+      A: [13.5, -13, 13.4], B: [12.5, 20.9, 17], C: [1.5, 0.7, 35.7],
+      m1e: [2, 34.8, 15.3], m1b: [2, -34.9, 15.3], m2e: [-14, 12.8, 16.5], m2b: [-14, -13.3, 16.5],
+      n1: [23, 0.4, 15.8], d1: [7.7, -24, 16.1], d2: [6.9, 25.7, 17.2],
+    } },
+    olvidados: { giro: -46, pos: {
+      A: [13.5, -4.1, 16.3], B: [12.5, 6.4, 13.9], C: [1.5, 0.3, 27.1],
+      m1e: [2, 12, 18.1], m1b: [2, -11.9, 18.1], m2e: [-14, 12.4, 14], m2b: [-14, -12.4, 14],
+      n1: [23, 0, 13.2], d1: [7.7, -8.1, 14.9], d2: [6.9, 8.9, 15.4],
+    } },
+    pop: { giro: 180, pos: {
+      A: [13.5, -4.3, 18.5], B: [12.5, 6.8, 16.4], C: [1.5, 0.4, 29.5],
+      m1e: [2, 23.1, 19.2], m1b: [2, -23.1, 19.2], m2e: [-14, 21.1, 10.9], m2b: [-14, -21.6, 10.9],
+      n1: [23, 0.5, 4.9], d1: [7.7, -14, 18.5], d2: [6.9, 14.7, 18.5],
+    } },
+  };
   const fichas = { acorazado: { archivo: 'modelos/acorazado.glb', largo: 70, giro: 0, anclajes: ANCLAJES_ACORAZADO } };
-  for (const [faccion, giro] of Object.entries(GIROS)) {
-    fichas[`acorazado-${faccion}`] = { archivo: `modelos/acorazado-${faccion}.glb`, largo: 70, giro, anclajes: ANCLAJES_ACORAZADO.map(a => ({ ...a, pos: [...a.pos] })) };
+  for (const [faccion, f] of Object.entries(FACCIONES)) {
+    const anclajes = ANCLAJES_ACORAZADO.map(a => ({ ...a, pos: [...f.pos[a.id]] }));
+    fichas[`acorazado-${faccion}`] = { archivo: `modelos/acorazado-${faccion}.glb`, largo: 70, giro: f.giro, anclajes };
   }
   return { fichas };
 })();

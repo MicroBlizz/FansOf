@@ -1,5 +1,5 @@
 // Fans of Armada · dominio · DEFENSAS: las tres capas de una nave. El escudo va por sectores, se gasta con los golpes y se recarga solo con
-// el tiempo; el blindaje y el casco son de toda la nave y no se recuperan en combate. Un impacto atraviesa las capas en orden (escudo,
+// el tiempo; el blindaje y el casco son de toda la nave y no se recuperan solos (el blindaje lo repara en combate una nave taller). Un impacto atraviesa las capas en orden (escudo,
 // blindaje, casco) y en cada una rinde según el multiplicador de su tipo de daño; lo que una capa no para sigue hacia la siguiente en la
 // misma proporción. Un escudo con carga deja pasar de largo, sin gastarse, solo la parte `atraviesa` de su tipo (lo cinético, frenado) o,
 // si el golpe la trae (el railgun), la suya. Un sector se puede bloquear unos segundos (EMP): mientras tanto no recarga. Al planificar se
@@ -120,6 +120,15 @@ AR.Defensas = class Defensas {
     if (!['blindaje', 'casco'].every(k => Number.isFinite(danos[k]) && danos[k] >= 0)) return AR.error('danos-invalidos', { ...danos });
     this.#resto = { blindaje: Math.max(0, this.#max.blindaje - danos.blindaje), casco: Math.max(1, this.#max.casco - danos.casco) };
     return AR.ok({ ...this.#resto });
+  }
+
+  // repara el blindaje (la nave taller): suma hasta `puntos` sin pasar del máximo; una nave caída no se repara. Devuelve lo reparado
+  repara(puntos) {
+    if (this.destruida || !(puntos > 0)) return 0;
+    const sube = Math.min(puntos, this.#max.blindaje - this.#resto.blindaje);
+    if (sube <= 0) return 0;
+    this.#resto = { ...this.#resto, blindaje: this.#resto.blindaje + sube };
+    return sube;
   }
 
   // rellena todos los sectores hasta su tope (los escudos de emergencia del capitán), también los bloqueados por un EMP

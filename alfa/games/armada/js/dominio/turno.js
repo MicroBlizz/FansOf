@@ -148,7 +148,7 @@ AR.turno = {
     return sucesos;
   },
 
-  // un paso del turno: seguir al blanco, mover, recargar torres, escudo y antimisiles, chocar, volar los proyectiles, sostener haces y
+  // un paso del turno: seguir al blanco, mover, recargar torres, escudo y antimisiles, reparar (la nave taller), chocar, volar los proyectiles, sostener haces y
   // ráfagas, disparar y aplicar. `vuelo` = los proyectiles en el aire al empezar el paso. Devuelve { sucesos, vuelo } con los de ese
   // instante y los proyectiles en el aire al acabar
   paso(naves, reglas, t, vuelo = []) {
@@ -160,13 +160,14 @@ AR.turno = {
       n.enfria(turno.paso);
       n.recarga(turno.paso, reglas.escudo);
     }
+    const reparaciones = AR.taller.repara(vivas, turno.paso, t);   // antes de los golpes: lo reparado ya cuenta en este paso
     const choques = AR.choques.resuelve(vivas, reglas.choques, t);
     const aire = AR.turno.vuela(naves, vuelo, reglas, t);
     const rocas = reglas.asteroides || [];
     const enCurso = naves.filter(n => n.viva).flatMap(n => AR.turno.enCursoDe(n, naves, t, turno.paso, rocas));
     const nuevos = naves.filter(n => n.viva && n.fuego).flatMap(n => AR.turno.disparosDe(n, naves, t, rocas));   // una nave que cae en un choque ya no dispara, ni la que tiene el fuego apagado
     const salen = AR.turno.salen([...enCurso, ...nuevos]);
-    return { sucesos: [...choques, ...aire.sucesos, ...AR.turno.aplica(naves, [...aire.golpes, ...salen.golpes])], vuelo: [...aire.vuelo, ...salen.nuevos] };
+    return { sucesos: [...reparaciones, ...choques, ...aire.sucesos, ...AR.turno.aplica(naves, [...aire.golpes, ...salen.golpes])], vuelo: [...aire.vuelo, ...salen.nuevos] };
   },
   // la chatarra de un paso: cada nave que ha caído deja su pieza y las naves del jugador recogen las que tienen a su alcance. Devuelve los
   // sucesos de lo recogido

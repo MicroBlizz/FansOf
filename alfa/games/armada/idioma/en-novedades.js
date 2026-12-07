@@ -1,6 +1,9 @@
 // Fans Of · Inglés de las notas de novedades de armada (las carga la portada al abrir su ficha o Todas las novedades, ADR 261).
 'use strict';
 IDIOMA.add({
+  // 0.0.16
+  "<b>ESCOLTA DEL CONVOY</b>: el tercer escenario del primer sistema. Un carguero aliado cruza el mapa por su ruta y no te hace caso: llévalo vivo hasta la estación de salto. Si llega, se une a tu flota la nave taller, que repara el blindaje de tus naves cercanas mientras se ejecuta el turno. También puedes llevarla en la escaramuza.": "<b>CONVOY ESCORT</b>: the third scenario of the first system. An allied freighter crosses the map along its route and ignores you: get it alive to the jump station. If it arrives, the repair ship joins your fleet; it repairs the armour of your nearby ships while the turn plays out. You can also take it into skirmish.",
+  "Phony ha intentado darle órdenes al carguero. El carguero ha seguido su ruta, igual que todos los que conocen a Phony.": "Phony tried to give orders to the freighter. The freighter kept to its route, like everyone who knows Phony.",
   // 0.0.15
   "<b>EMBOSCADA EN EL ANILLO</b>: el segundo escenario del primer sistema. Cruza el anillo de asteroides de una luna hasta la salida y aguanta allí 2 turnos: te esperan delante y llegan más por detrás. Si lo consigues, un acorazado averiado se une a tu flota.": "<b>AMBUSH IN THE RING</b>: the second scenario of the first system. Cross a moon's asteroid ring to the exit and hold there for 2 turns: they are waiting ahead and more arrive from behind. If you make it, a damaged battleship joins your fleet.",
   "Phony ha cruzado el anillo por el pasillo más estrecho para hacerlo más emocionante. Lo ha sido, sobre todo para su corbeta.": "Phony crossed the ring through the narrowest gap to make it more exciting. It was, especially for his corvette.",

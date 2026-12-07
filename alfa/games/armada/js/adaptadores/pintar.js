@@ -6,7 +6,9 @@
 AR.pintar = (() => {
   const COLOR = { jugador: '#5cd4f0', enemigo: '#f2b84b', energia: '#7ad7ff', cinetica: '#f4f1e8', explosiva: '#ff8a3c', fondo: '#0e1320', linea: '#1c2644', panel: '#18203a', tinta: '#e6eaf5', blindaje: '#9aa6c8',
     pulso: '#bfe9ff', humo: '#8a93ad', emp: '#b36bff', haz: '#e8fbff', aviso: '#ff5a5a',
-    oro: '#ffcf4a', roca: '#4a4f63' };
+    oro: '#ffcf4a', roca: '#4a4f63', escolta: '#8ef0a8', reparacion: '#8ef0a8' };
+  // el color de una nave: el de su bando, o el del convoy si es una nave escoltada
+  const colorDe = n => (n.escolta ? COLOR.escolta : COLOR[n.bando]);
   const RAD = Math.PI / 180;
   const VUELTA = Math.PI * 2;
   // dónde empieza el arco de cada sector, en grados respecto a la proa
@@ -120,7 +122,7 @@ AR.pintar = (() => {
   }
   // encima de la nave: su nombre (en las propias, con su número de la lista de la escuadra: el de su id), el blindaje y el casco
   function barras(c, n, color) {
-    const nombre = n.bando === 'jugador' ? `${n.id.slice(n.id.lastIndexOf('-') + 1)} · ${tr(n.nombre)}` : tr(n.nombre);
+    const nombre = n.bando === 'jugador' && !n.escolta ? `${n.id.slice(n.id.lastIndexOf('-') + 1)} · ${tr(n.nombre)}` : tr(n.nombre);
     const d = n.defensas;
     const ancho = 90;
     const x = n.x - ancho / 2;
@@ -514,6 +516,26 @@ AR.pintar = (() => {
       c.fill();
     }
   }
+  // la ruta que le queda al convoy: a trazos, del color del convoy, de paso en paso
+  function rutaConvoy(c, rutas, naves) {
+    c.strokeStyle = COLOR.escolta;
+    c.lineWidth = 2;
+    c.setLineDash([4, 10]);
+    for (const r of rutas) {
+      const n = naves.find(x => x.id === r.id);
+      c.beginPath();
+      c.moveTo(n ? n.x : r.pasos[0].x, n ? n.y : r.pasos[0].y);
+      for (const p of r.pasos) c.lineTo(p.x, p.y);
+      c.stroke();
+    }
+    c.setLineDash([]);
+  }
+  // la nave taller reparando: una línea fina verde de la taller a cada nave que repara
+  function reparaciones(c, lista) {
+    c.globalAlpha = 0.7;
+    for (const r of lista) linea(c, r, 2, COLOR.reparacion);
+    c.globalAlpha = 1;
+  }
   // la chatarra en el mapa: unos trozos grises alrededor de su sitio, más cuanto más vale
   function chatarra(c, piezas) {
     c.fillStyle = COLOR.blindaje;
@@ -533,7 +555,7 @@ AR.pintar = (() => {
       }
     }
   }
-  // pinta una vista entera: { mapa, naves, proyectiles, avisan, arcos, seleccionada, orden, prevision, suelta, maxPasos, otras, blanco, trazas, chatarra, mision } (al planificar, los arcos son
+  // pinta una vista entera: { mapa, naves, proyectiles, avisan, arcos, seleccionada, orden, prevision, suelta, maxPasos, otras, blanco, trazas, reparaciones, chatarra, mision } (al planificar, los arcos son
   // solo los de la seleccionada). `modelos` = { puestas } (opcional, de AR.modelosMapa): entonces el fondo y los modelos van en sus propios
   // lienzos, debajo de este, así que aquí no se pinta el fondo, y las naves de `puestas` (id -> { anclajes }) no llevan casco plano
   function dibuja(c, v) {
@@ -541,17 +563,19 @@ AR.pintar = (() => {
     if (v.modelos) c.clearRect(0, 0, v.mapa.ancho, v.mapa.alto);
     else fondo(c, v.mapa);
     if (v.mision) mision(c, v.mision);   // debajo del plan: la ruta y sus asas se ven encima de las rocas
-    if (v.arcos) vivas.filter(n => n.id === v.seleccionada).forEach(n => arcos(c, n, COLOR[n.bando]));
+    if (v.mision && v.mision.convoy) rutaConvoy(c, v.mision.convoy, v.naves);
+    if (v.arcos) vivas.filter(n => n.id === v.seleccionada).forEach(n => arcos(c, n, colorDe(n)));
     plan(c, v, COLOR.jugador);
     chatarra(c, v.chatarra || []);
     trayectorias(c, v.proyectiles || []);
     avisos(c, v.naves, v.avisan || []);
     mira(c, v, COLOR.cinetica);
     for (const n of vivas) {
-      escudo(c, n, COLOR[n.bando]);
-      casco(c, n, COLOR[n.bando], false, v.modelos ? v.modelos.puestas.get(n.id) : null);
-      barras(c, n, COLOR[n.bando]);
+      escudo(c, n, colorDe(n));
+      casco(c, n, colorDe(n), false, v.modelos ? v.modelos.puestas.get(n.id) : null);
+      barras(c, n, colorDe(n));
     }
+    reparaciones(c, v.reparaciones || []);
     proyectiles(c, v.proyectiles || []);
     trazas(c, v.trazas || []);
   }

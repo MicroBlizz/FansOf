@@ -39,11 +39,11 @@ AR.Chatarra = class Chatarra {
   // hasta dónde recoge una nave: el radio de su casco o el general
   #radio(nave) { return this.#reglas.radios?.[nave.casco] ?? this.#reglas.radio; }
 
-  // las naves vivas del jugador recogen las piezas a su alcance. Devuelve un suceso por pieza recogida
+  // las naves vivas del jugador (no las escoltadas) recogen las piezas a su alcance. Devuelve un suceso por pieza recogida
   // ({ suceso: 'chatarra', t, nave, pieza, valor, punto })
   recoge(naves, t) {
     if (!this.#piezas.length) return [];
-    const propias = naves.filter(n => n.viva && n.bando === 'jugador');
+    const propias = naves.filter(n => n.viva && n.bando === 'jugador' && !n.escolta);   // el convoy no recoge
     const sucesos = [];
     for (const p of [...this.#piezas].sort((a, b) => Chatarra.#cmp(a.id, b.id))) {
       const cerca = propias.filter(n => AR.geo.dist(n, p) <= this.#radio(n));

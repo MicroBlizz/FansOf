@@ -71,6 +71,13 @@ AR.TEXTOS = {
       enemigo: { titulo: 'DERROTA', texto: 'Han destruido tu escuadra antes de cruzar el anillo.' },
       objetivo: 'Salida: {n}/{t}',
     },
+    convoy: {
+      titulo: 'ESCOLTA DEL CONVOY',
+      texto: 'Un carguero aliado (en verde) cruza el sistema por su ruta y no recibe tus órdenes. Escóltalo hasta la estación de salto (el aro dorado): tarda unos 6 turnos y tiene que llegar vivo. En el turno {r} llegan más enemigos por arriba. Al llegar, la nave taller que lleva se une a tu flota.',
+      jugador: { titulo: 'CONVOY A SALVO', texto: 'El carguero ha llegado: su nave taller se une a tu flota y reparará el blindaje de tus naves cercanas en combate. Chatarra recogida: {c}.' },
+      enemigo: { titulo: 'DERROTA', texto: 'Han destruido el convoy o tu escuadra antes de llegar.' },
+      objetivo: 'Convoy: {n}/{t}',
+    },
   },
   objetivo: 'Objetivo: {n}/{t}',
   // el mapa del primer sistema solar de la campaña (ARMADA.sistema)

@@ -1,7 +1,8 @@
 // Fans of Armada · dominio · NAVE: una nave en el mapa. Guarda su sitio, su velocidad, su orden (la pose a la que va), sus defensas, la
 // recarga de cada torre, su defensa puntual y su blanco prioritario, y solo cambia por sus métodos: fijar la orden o el blanco, moverse,
 // enfriar las torres, recargar escudo y antimisiles, disparar una torre, sostener un haz o una ráfaga, derribar un proyectil, recibir un
-// impacto, quedar bajo un EMP y pedir la habilidad de su capitán (AR.Capitan), que cambia su empuje, su velocidad o su recarga mientras actúa.
+// impacto, quedar bajo un EMP, reparar su blindaje (lo hace la nave taller, AR.taller) y pedir la habilidad de su capitán (AR.Capitan),
+// que cambia su empuje, su velocidad o su recarga mientras actúa.
 // Sus módulos se averían (AR.Averias): cuando uno se apaga o vuelve, la nave rehace sus cifras con AR.modulos.conAverias. foto() da lo que la
 // pantalla necesita.
 'use strict';
@@ -32,16 +33,19 @@ AR.Nave = class Nave {
     this.#capitan = capitan;
   }
 
-  // def = un casco de ARMADA.cascos (montado con AR.modulos.monta, si lleva módulos); armas = ARMADA.armas; sitio = { id, bando, casco (su nombre en ARMADA.cascos, para su modelo 3D), x, y,
-  // orientacion }; mov = ARMADA.movimiento; capitanes = ARMADA.capitanes (sin él, la nave no tiene habilidad aunque su casco la nombre);
+  // def = un casco de ARMADA.cascos (montado con AR.modulos.monta, si lleva módulos; con `reparacion` = { radio, ritmo }, es una nave
+  // taller); armas = ARMADA.armas; sitio = { id, bando, casco (su nombre en ARMADA.cascos, para su modelo 3D), x, y,
+  // orientacion, escolta (opcional: una nave escoltada, el convoy, que no manda el jugador) }; mov = ARMADA.movimiento; capitanes = ARMADA.capitanes (sin él, la nave no tiene habilidad aunque su casco la nombre);
   // averias = { catalogo: ARMADA.modulos, reglas: ARMADA.averias } para que sus módulos se averíen (hace falta el def montado, con su `base`
   // y los `sectores` de sus huecos), o nada.
   // Resultado: la nave, o 'sin-torres' / 'arma-desconocida' / 'defensas-invalidas' / 'antimisiles-invalidos' / 'maniobra-invalida' /
-  // 'habilidad-desconocida' / 'habilidad-invalida' / 'averias-invalidas' / 'sectores-invalidos'
+  // 'habilidad-desconocida' / 'habilidad-invalida' / 'averias-invalidas' / 'sectores-invalidos' / 'reparacion-invalida'
   static nueva(def, armas, mult, sitio, mov, capitanes = null, averias = null) {
     if (!def.torres || !def.torres.length) return AR.error('sin-torres');
     const sinArma = def.torres.find(t => !armas[t.arma]);
     if (sinArma) return AR.error('arma-desconocida', { arma: sinArma.arma });
+    const rep = Nave.#reparacionDe(def.reparacion);
+    if (!rep.ok) return rep;
     const defensas = AR.Defensas.nueva(def, mult);
     if (!defensas.ok) return defensas;
     const antimisiles = AR.Antimisiles.nueva(def.antimisiles);
@@ -52,13 +56,19 @@ AR.Nave = class Nave {
     if (!capitan.ok) return capitan;
     const rotas = Nave.#averiasDe(def, averias, mov);
     if (!rotas.ok) return rotas;
-    const ficha = Object.freeze({ id: sitio.id, bando: sitio.bando, casco: sitio.casco, nombre: def.nombre, largo: def.largo, masa: def.masa, velocidad: def.velocidad, ...maniobra.valor,
+    const ficha = Object.freeze({ id: sitio.id, bando: sitio.bando, casco: sitio.casco, escolta: Boolean(sitio.escolta), reparacion: rep.valor, nombre: def.nombre, largo: def.largo, masa: def.masa, velocidad: def.velocidad, ...maniobra.valor,
       modulos: Object.freeze([...(def.modulos || [])]), ritmo: Object.freeze({ ...SIN_MODULOS, ...def.ritmo }) });
     const torres = def.torres.map(t => new AR.Torre(t, armas[t.arma]));
     return AR.ok(new Nave(ficha, { x: sitio.x, y: sitio.y, orientacion: sitio.orientacion }, defensas.valor, antimisiles.valor, torres, capitan.valor,
       rotas.valor.averias, rotas.valor.montaje));
   }
 
+  // lo que repara una nave taller ({ radio, ritmo }, congelado), o null si el casco no lo trae. Resultado: eso, o 'reparacion-invalida'
+  static #reparacionDe(rep) {
+    if (rep === undefined) return AR.ok(null);
+    const bien = Boolean(rep) && rep.radio > 0 && rep.ritmo > 0;
+    return bien ? AR.ok(Object.freeze({ radio: rep.radio, ritmo: rep.ritmo })) : AR.error('reparacion-invalida', { ...rep });
+  }
   // las averías de un casco montado (con su `base` y algún módulo) y lo que hace falta para rehacerlo; sin eso, una nave sin módulos que
   // se averíen. Resultado: { averias, montaje }, o los errores de AR.Averias.nuevas
   static #averiasDe(def, averias, mov) {
@@ -69,6 +79,10 @@ AR.Nave = class Nave {
 
   get id() { return this.#ficha.id; }
   get bando() { return this.#ficha.bando; }
+  // si es una nave escoltada (el convoy de una misión): del bando del jugador, pero sin sus órdenes
+  get escolta() { return this.#ficha.escolta; }
+  // lo que repara si es una nave taller ({ radio, ritmo }: a qué distancia y cuánto blindaje por segundo), o null
+  get reparacion() { return this.#ficha.reparacion; }
   // el nombre de su casco en ARMADA.cascos
   get casco() { return this.#ficha.casco; }
   get x() { return this.#sitio.x; }
@@ -226,6 +240,8 @@ AR.Nave = class Nave {
     this.#defensas.ajusta({ escudo: def.escudo, blindaje: def.blindaje, casco: def.casco });
     if (def.antimisiles) this.#antimisiles.ajusta(def.antimisiles.cargas);
   }
+  // le reparan el blindaje (una nave taller): hasta `puntos`, sin pasar del máximo. Devuelve lo reparado
+  repara(puntos) { return this.#defensas.repara(puntos); }
   // empieza el combate con el daño que trae de antes ({ blindaje, casco }: lo que le falta). Resultado: como Defensas.desgasta
   desgasta(danos) { return this.#defensas.desgasta(danos); }
   // refuerza un sector del escudo (o ninguno, con null); reparto = ARMADA.escudo.refuerzo. Resultado: como Defensas.refuerza

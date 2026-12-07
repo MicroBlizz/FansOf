@@ -362,7 +362,7 @@ AR.puntero = (() => {
   function queAgarra(p, vista) {
     const asa = asaDe(p, vista.orden);
     if (asa) return asa;
-    const debajo = bando => vista.naves.find(n => n.viva && (n.bando === 'jugador') === bando && AR.geo.dist(p, n) <= n.largo * 0.75);
+    const debajo = bando => vista.naves.find(n => n.viva && !n.escolta && (n.bando === 'jugador') === bando && AR.geo.dist(p, n) <= n.largo * 0.75);
     const enemigo = debajo(false);
     if (enemigo) return { tipo: 'enemigo', id: enemigo.id };
     const propia = debajo(true);   // la seleccionada no: pulsar sobre ella da una orden en su sitio (para girar sin moverse)
@@ -382,7 +382,9 @@ AR.puntero = (() => {
 AR.pintar = (() => {
   const COLOR = { jugador: '#5cd4f0', enemigo: '#f2b84b', energia: '#7ad7ff', cinetica: '#f4f1e8', explosiva: '#ff8a3c', fondo: '#0e1320', linea: '#1c2644', panel: '#18203a', tinta: '#e6eaf5', blindaje: '#9aa6c8',
     pulso: '#bfe9ff', humo: '#8a93ad', emp: '#b36bff', haz: '#e8fbff', aviso: '#ff5a5a',
-    oro: '#ffcf4a', roca: '#4a4f63' };
+    oro: '#ffcf4a', roca: '#4a4f63', escolta: '#8ef0a8', reparacion: '#8ef0a8' };
+  // el color de una nave: el de su bando, o el del convoy si es una nave escoltada
+  const colorDe = n => (n.escolta ? COLOR.escolta : COLOR[n.bando]);
   const RAD = Math.PI / 180;
   const VUELTA = Math.PI * 2;
   // dónde empieza el arco de cada sector, en grados respecto a la proa
@@ -496,7 +498,7 @@ AR.pintar = (() => {
   }
   // encima de la nave: su nombre (en las propias, con su número de la lista de la escuadra: el de su id), el blindaje y el casco
   function barras(c, n, color) {
-    const nombre = n.bando === 'jugador' ? `${n.id.slice(n.id.lastIndexOf('-') + 1)} · ${tr(n.nombre)}` : tr(n.nombre);
+    const nombre = n.bando === 'jugador' && !n.escolta ? `${n.id.slice(n.id.lastIndexOf('-') + 1)} · ${tr(n.nombre)}` : tr(n.nombre);
     const d = n.defensas;
     const ancho = 90;
     const x = n.x - ancho / 2;
@@ -890,6 +892,26 @@ AR.pintar = (() => {
       c.fill();
     }
   }
+  // la ruta que le queda al convoy: a trazos, del color del convoy, de paso en paso
+  function rutaConvoy(c, rutas, naves) {
+    c.strokeStyle = COLOR.escolta;
+    c.lineWidth = 2;
+    c.setLineDash([4, 10]);
+    for (const r of rutas) {
+      const n = naves.find(x => x.id === r.id);
+      c.beginPath();
+      c.moveTo(n ? n.x : r.pasos[0].x, n ? n.y : r.pasos[0].y);
+      for (const p of r.pasos) c.lineTo(p.x, p.y);
+      c.stroke();
+    }
+    c.setLineDash([]);
+  }
+  // la nave taller reparando: una línea fina verde de la taller a cada nave que repara
+  function reparaciones(c, lista) {
+    c.globalAlpha = 0.7;
+    for (const r of lista) linea(c, r, 2, COLOR.reparacion);
+    c.globalAlpha = 1;
+  }
   // la chatarra en el mapa: unos trozos grises alrededor de su sitio, más cuanto más vale
   function chatarra(c, piezas) {
     c.fillStyle = COLOR.blindaje;
@@ -909,7 +931,7 @@ AR.pintar = (() => {
       }
     }
   }
-  // pinta una vista entera: { mapa, naves, proyectiles, avisan, arcos, seleccionada, orden, prevision, suelta, maxPasos, otras, blanco, trazas, chatarra, mision } (al planificar, los arcos son
+  // pinta una vista entera: { mapa, naves, proyectiles, avisan, arcos, seleccionada, orden, prevision, suelta, maxPasos, otras, blanco, trazas, reparaciones, chatarra, mision } (al planificar, los arcos son
   // solo los de la seleccionada). `modelos` = { puestas } (opcional, de AR.modelosMapa): entonces el fondo y los modelos van en sus propios
   // lienzos, debajo de este, así que aquí no se pinta el fondo, y las naves de `puestas` (id -> { anclajes }) no llevan casco plano
   function dibuja(c, v) {
@@ -917,17 +939,19 @@ AR.pintar = (() => {
     if (v.modelos) c.clearRect(0, 0, v.mapa.ancho, v.mapa.alto);
     else fondo(c, v.mapa);
     if (v.mision) mision(c, v.mision);   // debajo del plan: la ruta y sus asas se ven encima de las rocas
-    if (v.arcos) vivas.filter(n => n.id === v.seleccionada).forEach(n => arcos(c, n, COLOR[n.bando]));
+    if (v.mision && v.mision.convoy) rutaConvoy(c, v.mision.convoy, v.naves);
+    if (v.arcos) vivas.filter(n => n.id === v.seleccionada).forEach(n => arcos(c, n, colorDe(n)));
     plan(c, v, COLOR.jugador);
     chatarra(c, v.chatarra || []);
     trayectorias(c, v.proyectiles || []);
     avisos(c, v.naves, v.avisan || []);
     mira(c, v, COLOR.cinetica);
     for (const n of vivas) {
-      escudo(c, n, COLOR[n.bando]);
-      casco(c, n, COLOR[n.bando], false, v.modelos ? v.modelos.puestas.get(n.id) : null);
-      barras(c, n, COLOR[n.bando]);
+      escudo(c, n, colorDe(n));
+      casco(c, n, colorDe(n), false, v.modelos ? v.modelos.puestas.get(n.id) : null);
+      barras(c, n, colorDe(n));
     }
+    reparaciones(c, v.reparaciones || []);
     proyectiles(c, v.proyectiles || []);
     trazas(c, v.trazas || []);
   }
@@ -1103,7 +1127,7 @@ AR.pantalla = (() => {
     };
     function escuadraDe(bando, titulo) {
       const lista = el('div', 'ar-fila ar-lista');
-      const anadir = Object.keys(cascos).map(id => boton(cascos[id].nombre.toUpperCase(), () => cambia(() => bandos[bando].push(nueva(id)))));
+      const anadir = Object.keys(cascos).filter(id => cascos[id].escaramuza !== false).map(id => boton(cascos[id].nombre.toUpperCase(), () => cambia(() => bandos[bando].push(nueva(id)))));
       const quitar = boton(T.elige.quitar, () => cambia(() => bandos[bando].pop()));
       quitar.classList.add('ar-secundario');
       function pinta() {
@@ -1294,6 +1318,15 @@ AR.animacion = (() => {
     const recientes = sucesos.filter(s => PARADOS.includes(s.suceso) && s.t <= t && t - s.t < VIDA_TRAZA);
     return [...recientes.map(s => traza(s, (t - s.t) / VIDA_TRAZA, donde)), ...haces(sucesos, donde, t)];
   }
+  // las reparaciones de la nave taller en el instante t: una línea de la taller a cada nave que repara en los últimos VIDA_HAZ segundos
+  function reparaciones(sucesos, cuadro, t) {
+    const donde = id => cuadro.find(n => n.id === id);
+    const vivas = new Map();
+    for (const s of sucesos) {
+      if (s.suceso === 'reparacion' && s.t <= t && t - s.t < VIDA_HAZ) vivas.set(`${s.de}:${s.a}`, s);
+    }
+    return [...vivas.values()].map(s => ({ de: donde(s.de), a: donde(s.a) })).filter(r => r.de && r.a);
+  }
   // la chatarra que lleva el jugador en el instante t: la del final del turno menos la que aún no ha recogido
   function recogidaEn(resultado, t) {
     const falta = (resultado.sucesos || []).filter(s => s.suceso === 'chatarra' && s.t > t).reduce((a, s) => a + s.valor, 0);
@@ -1308,7 +1341,7 @@ AR.animacion = (() => {
     const vuelos = resultado.vuelos || [];
     const restos = resultado.restos || [];
     return { mapa, naves: cuadro, proyectiles: vuelos[Math.min(i, vuelos.length - 1)] || [], chatarra: restos[Math.min(i, restos.length - 1)] || [],
-      trazas: trazas(resultado.sucesos, cuadro, i * turno.paso), recogida: recogidaEn(resultado, i * turno.paso), avance: f };
+      trazas: trazas(resultado.sucesos, cuadro, i * turno.paso), reparaciones: reparaciones(resultado.sucesos, cuadro, i * turno.paso), recogida: recogidaEn(resultado, i * turno.paso), avance: f };
   }
   // reproduce el turno durante `duracion` milisegundos pintando con pinta(vista), y avisa al acabar. El reloj empieza en el primer
   // fotograma: la hora que da el navegador a un fotograma puede ser anterior al instante en que se pidió
@@ -1323,7 +1356,7 @@ AR.animacion = (() => {
     };
     requestAnimationFrame(paso);
   }
-  return { reproduce, vistaEn, radioEscudo, boca };
+  return { reproduce, vistaEn, radioEscudo, boca, reparaciones };
 })();
 
 ;
@@ -1469,8 +1502,9 @@ NUCLEO.alCargar(() => {
     AR.pantalla.objetivo(v.mision && v.mision.objetivo, escenario);
     if (escenario) {
       const e = ARMADA.campana[escenario];
-      flota = AR.astillero.trasCombate(flota, v.naves.filter(n => n.bando === 'jugador'), v.chatarra.recogida, ARMADA);
-      const viva = v.naves.some(n => n.bando === 'jugador' && n.viva);   // sin ninguna, la campaña ya ha vuelto a empezar
+      const propias = v.naves.filter(n => n.bando === 'jugador' && !n.escolta);   // el convoy no es de la flota
+      flota = AR.astillero.trasCombate(flota, propias, v.chatarra.recogida, ARMADA);
+      const viva = propias.some(n => n.viva);   // sin ninguna, la campaña ya ha vuelto a empezar
       if (ganador === 'jugador' && viva) flota = AR.astillero.gana(flota, e, ARMADA);
       AR.almacen.guarda(flota);   // si el navegador no deja guardar, se sigue con la flota de memoria
       AR.pantalla.fin(ganador, () => astillero(e.oferta), escenario, { c: v.chatarra.recogida });

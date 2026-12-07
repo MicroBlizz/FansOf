@@ -1,4 +1,4 @@
-// Fans Of · paquete games/armada/paquetes/juego-1.js (construir, ADR 276): 23 archivos; la tabla de líneas va en games/armada/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/armada/paquetes/juego-1.js (construir, ADR 276): 26 archivos; la tabla de líneas va en games/armada/paquetes/juego-1.js.lineas.json
 // Fans of Armada · AR: el único objeto global del juego. Cada archivo cuelga de él sus piezas (AR.geo, AR.Nave, AR.Partida…) y
 // principal.js las compone al arrancar. Capas (docs/calidad/ARQUITECTURA.md): dominio/ (las reglas, puras), aplicacion/ (la partida) y
 // adaptadores/ (lienzo, puntero y pantalla).
@@ -81,6 +81,13 @@ AR.TEXTOS = {
       jugador: { titulo: 'ANILLO CRUZADO', texto: 'Has llegado a la salida: el acorazado se une a tu flota. Chatarra recogida: {c}.' },
       enemigo: { titulo: 'DERROTA', texto: 'Han destruido tu escuadra antes de cruzar el anillo.' },
       objetivo: 'Salida: {n}/{t}',
+    },
+    convoy: {
+      titulo: 'ESCOLTA DEL CONVOY',
+      texto: 'Un carguero aliado (en verde) cruza el sistema por su ruta y no recibe tus órdenes. Escóltalo hasta la estación de salto (el aro dorado): tarda unos 6 turnos y tiene que llegar vivo. En el turno {r} llegan más enemigos por arriba. Al llegar, la nave taller que lleva se une a tu flota.',
+      jugador: { titulo: 'CONVOY A SALVO', texto: 'El carguero ha llegado: su nave taller se une a tu flota y reparará el blindaje de tus naves cercanas en combate. Chatarra recogida: {c}.' },
+      enemigo: { titulo: 'DERROTA', texto: 'Han destruido el convoy o tu escuadra antes de llegar.' },
+      objetivo: 'Convoy: {n}/{t}',
     },
   },
   objetivo: 'Objetivo: {n}/{t}',
@@ -181,7 +188,7 @@ AR.geo = {
 
 ;
 // Fans of Armada · dominio · DEFENSAS: las tres capas de una nave. El escudo va por sectores, se gasta con los golpes y se recarga solo con
-// el tiempo; el blindaje y el casco son de toda la nave y no se recuperan en combate. Un impacto atraviesa las capas en orden (escudo,
+// el tiempo; el blindaje y el casco son de toda la nave y no se recuperan solos (el blindaje lo repara en combate una nave taller). Un impacto atraviesa las capas en orden (escudo,
 // blindaje, casco) y en cada una rinde según el multiplicador de su tipo de daño; lo que una capa no para sigue hacia la siguiente en la
 // misma proporción. Un escudo con carga deja pasar de largo, sin gastarse, solo la parte `atraviesa` de su tipo (lo cinético, frenado) o,
 // si el golpe la trae (el railgun), la suya. Un sector se puede bloquear unos segundos (EMP): mientras tanto no recarga. Al planificar se
@@ -302,6 +309,15 @@ AR.Defensas = class Defensas {
     if (!['blindaje', 'casco'].every(k => Number.isFinite(danos[k]) && danos[k] >= 0)) return AR.error('danos-invalidos', { ...danos });
     this.#resto = { blindaje: Math.max(0, this.#max.blindaje - danos.blindaje), casco: Math.max(1, this.#max.casco - danos.casco) };
     return AR.ok({ ...this.#resto });
+  }
+
+  // repara el blindaje (la nave taller): suma hasta `puntos` sin pasar del máximo; una nave caída no se repara. Devuelve lo reparado
+  repara(puntos) {
+    if (this.destruida || !(puntos > 0)) return 0;
+    const sube = Math.min(puntos, this.#max.blindaje - this.#resto.blindaje);
+    if (sube <= 0) return 0;
+    this.#resto = { ...this.#resto, blindaje: this.#resto.blindaje + sube };
+    return sube;
   }
 
   // rellena todos los sectores hasta su tope (los escudos de emergencia del capitán), también los bloqueados por un EMP
@@ -1046,7 +1062,8 @@ AR.Averias = class Averias {
 // Fans of Armada · dominio · NAVE: una nave en el mapa. Guarda su sitio, su velocidad, su orden (la pose a la que va), sus defensas, la
 // recarga de cada torre, su defensa puntual y su blanco prioritario, y solo cambia por sus métodos: fijar la orden o el blanco, moverse,
 // enfriar las torres, recargar escudo y antimisiles, disparar una torre, sostener un haz o una ráfaga, derribar un proyectil, recibir un
-// impacto, quedar bajo un EMP y pedir la habilidad de su capitán (AR.Capitan), que cambia su empuje, su velocidad o su recarga mientras actúa.
+// impacto, quedar bajo un EMP, reparar su blindaje (lo hace la nave taller, AR.taller) y pedir la habilidad de su capitán (AR.Capitan),
+// que cambia su empuje, su velocidad o su recarga mientras actúa.
 // Sus módulos se averían (AR.Averias): cuando uno se apaga o vuelve, la nave rehace sus cifras con AR.modulos.conAverias. foto() da lo que la
 // pantalla necesita.
 'use strict';
@@ -1077,16 +1094,19 @@ AR.Nave = class Nave {
     this.#capitan = capitan;
   }
 
-  // def = un casco de ARMADA.cascos (montado con AR.modulos.monta, si lleva módulos); armas = ARMADA.armas; sitio = { id, bando, casco (su nombre en ARMADA.cascos, para su modelo 3D), x, y,
-  // orientacion }; mov = ARMADA.movimiento; capitanes = ARMADA.capitanes (sin él, la nave no tiene habilidad aunque su casco la nombre);
+  // def = un casco de ARMADA.cascos (montado con AR.modulos.monta, si lleva módulos; con `reparacion` = { radio, ritmo }, es una nave
+  // taller); armas = ARMADA.armas; sitio = { id, bando, casco (su nombre en ARMADA.cascos, para su modelo 3D), x, y,
+  // orientacion, escolta (opcional: una nave escoltada, el convoy, que no manda el jugador) }; mov = ARMADA.movimiento; capitanes = ARMADA.capitanes (sin él, la nave no tiene habilidad aunque su casco la nombre);
   // averias = { catalogo: ARMADA.modulos, reglas: ARMADA.averias } para que sus módulos se averíen (hace falta el def montado, con su `base`
   // y los `sectores` de sus huecos), o nada.
   // Resultado: la nave, o 'sin-torres' / 'arma-desconocida' / 'defensas-invalidas' / 'antimisiles-invalidos' / 'maniobra-invalida' /
-  // 'habilidad-desconocida' / 'habilidad-invalida' / 'averias-invalidas' / 'sectores-invalidos'
+  // 'habilidad-desconocida' / 'habilidad-invalida' / 'averias-invalidas' / 'sectores-invalidos' / 'reparacion-invalida'
   static nueva(def, armas, mult, sitio, mov, capitanes = null, averias = null) {
     if (!def.torres || !def.torres.length) return AR.error('sin-torres');
     const sinArma = def.torres.find(t => !armas[t.arma]);
     if (sinArma) return AR.error('arma-desconocida', { arma: sinArma.arma });
+    const rep = Nave.#reparacionDe(def.reparacion);
+    if (!rep.ok) return rep;
     const defensas = AR.Defensas.nueva(def, mult);
     if (!defensas.ok) return defensas;
     const antimisiles = AR.Antimisiles.nueva(def.antimisiles);
@@ -1097,13 +1117,19 @@ AR.Nave = class Nave {
     if (!capitan.ok) return capitan;
     const rotas = Nave.#averiasDe(def, averias, mov);
     if (!rotas.ok) return rotas;
-    const ficha = Object.freeze({ id: sitio.id, bando: sitio.bando, casco: sitio.casco, nombre: def.nombre, largo: def.largo, masa: def.masa, velocidad: def.velocidad, ...maniobra.valor,
+    const ficha = Object.freeze({ id: sitio.id, bando: sitio.bando, casco: sitio.casco, escolta: Boolean(sitio.escolta), reparacion: rep.valor, nombre: def.nombre, largo: def.largo, masa: def.masa, velocidad: def.velocidad, ...maniobra.valor,
       modulos: Object.freeze([...(def.modulos || [])]), ritmo: Object.freeze({ ...SIN_MODULOS, ...def.ritmo }) });
     const torres = def.torres.map(t => new AR.Torre(t, armas[t.arma]));
     return AR.ok(new Nave(ficha, { x: sitio.x, y: sitio.y, orientacion: sitio.orientacion }, defensas.valor, antimisiles.valor, torres, capitan.valor,
       rotas.valor.averias, rotas.valor.montaje));
   }
 
+  // lo que repara una nave taller ({ radio, ritmo }, congelado), o null si el casco no lo trae. Resultado: eso, o 'reparacion-invalida'
+  static #reparacionDe(rep) {
+    if (rep === undefined) return AR.ok(null);
+    const bien = Boolean(rep) && rep.radio > 0 && rep.ritmo > 0;
+    return bien ? AR.ok(Object.freeze({ radio: rep.radio, ritmo: rep.ritmo })) : AR.error('reparacion-invalida', { ...rep });
+  }
   // las averías de un casco montado (con su `base` y algún módulo) y lo que hace falta para rehacerlo; sin eso, una nave sin módulos que
   // se averíen. Resultado: { averias, montaje }, o los errores de AR.Averias.nuevas
   static #averiasDe(def, averias, mov) {
@@ -1114,6 +1140,10 @@ AR.Nave = class Nave {
 
   get id() { return this.#ficha.id; }
   get bando() { return this.#ficha.bando; }
+  // si es una nave escoltada (el convoy de una misión): del bando del jugador, pero sin sus órdenes
+  get escolta() { return this.#ficha.escolta; }
+  // lo que repara si es una nave taller ({ radio, ritmo }: a qué distancia y cuánto blindaje por segundo), o null
+  get reparacion() { return this.#ficha.reparacion; }
   // el nombre de su casco en ARMADA.cascos
   get casco() { return this.#ficha.casco; }
   get x() { return this.#sitio.x; }
@@ -1271,6 +1301,8 @@ AR.Nave = class Nave {
     this.#defensas.ajusta({ escudo: def.escudo, blindaje: def.blindaje, casco: def.casco });
     if (def.antimisiles) this.#antimisiles.ajusta(def.antimisiles.cargas);
   }
+  // le reparan el blindaje (una nave taller): hasta `puntos`, sin pasar del máximo. Devuelve lo reparado
+  repara(puntos) { return this.#defensas.repara(puntos); }
   // empieza el combate con el daño que trae de antes ({ blindaje, casco }: lo que le falta). Resultado: como Defensas.desgasta
   desgasta(danos) { return this.#defensas.desgasta(danos); }
   // refuerza un sector del escudo (o ninguno, con null); reparto = ARMADA.escudo.refuerzo. Resultado: como Defensas.refuerza
@@ -1407,11 +1439,11 @@ AR.Chatarra = class Chatarra {
   // hasta dónde recoge una nave: el radio de su casco o el general
   #radio(nave) { return this.#reglas.radios?.[nave.casco] ?? this.#reglas.radio; }
 
-  // las naves vivas del jugador recogen las piezas a su alcance. Devuelve un suceso por pieza recogida
+  // las naves vivas del jugador (no las escoltadas) recogen las piezas a su alcance. Devuelve un suceso por pieza recogida
   // ({ suceso: 'chatarra', t, nave, pieza, valor, punto })
   recoge(naves, t) {
     if (!this.#piezas.length) return [];
-    const propias = naves.filter(n => n.viva && n.bando === 'jugador');
+    const propias = naves.filter(n => n.viva && n.bando === 'jugador' && !n.escolta);   // el convoy no recoge
     const sucesos = [];
     for (const p of [...this.#piezas].sort((a, b) => Chatarra.#cmp(a.id, b.id))) {
       const cerca = propias.filter(n => AR.geo.dist(n, p) <= this.#radio(n));
@@ -1423,6 +1455,29 @@ AR.Chatarra = class Chatarra {
     }
     return sucesos;
   }
+};
+
+;
+// Fans of Armada · dominio · TALLER: la nave taller (ADR 350) repara durante la ejecución el blindaje de las naves de su bando que tiene
+// cerca: a cada paso, a cada una viva a menos de su radio (ella no se repara a sí misma), su ritmo por segundo, sin pasar del máximo.
+// No toca el escudo (se recarga solo) ni el casco (solo en el astillero). Sin azar: va por el id de las naves, no por su orden.
+'use strict';
+AR.taller = {
+  // un paso de reparación de todas las naves taller vivas. Devuelve un suceso por nave reparada en este paso
+  // ({ suceso: 'reparacion', t, de, a, puntos })
+  repara(naves, dt, t) {
+    const vivas = naves.filter(n => n.viva).sort((a, b) => (a.id > b.id) - (a.id < b.id));
+    const sucesos = [];
+    for (const taller of vivas.filter(n => n.reparacion)) {
+      const r = taller.reparacion;
+      for (const n of vivas) {
+        if (n === taller || n.bando !== taller.bando || AR.geo.dist(taller, n) > r.radio) continue;
+        const puntos = n.repara(r.ritmo * dt);
+        if (puntos > 0) sucesos.push({ suceso: 'reparacion', t, de: taller.id, a: n.id, puntos });
+      }
+    }
+    return sucesos;
+  },
 };
 
 ;
@@ -1606,7 +1661,7 @@ AR.turno = {
     return sucesos;
   },
 
-  // un paso del turno: seguir al blanco, mover, recargar torres, escudo y antimisiles, chocar, volar los proyectiles, sostener haces y
+  // un paso del turno: seguir al blanco, mover, recargar torres, escudo y antimisiles, reparar (la nave taller), chocar, volar los proyectiles, sostener haces y
   // ráfagas, disparar y aplicar. `vuelo` = los proyectiles en el aire al empezar el paso. Devuelve { sucesos, vuelo } con los de ese
   // instante y los proyectiles en el aire al acabar
   paso(naves, reglas, t, vuelo = []) {
@@ -1618,13 +1673,14 @@ AR.turno = {
       n.enfria(turno.paso);
       n.recarga(turno.paso, reglas.escudo);
     }
+    const reparaciones = AR.taller.repara(vivas, turno.paso, t);   // antes de los golpes: lo reparado ya cuenta en este paso
     const choques = AR.choques.resuelve(vivas, reglas.choques, t);
     const aire = AR.turno.vuela(naves, vuelo, reglas, t);
     const rocas = reglas.asteroides || [];
     const enCurso = naves.filter(n => n.viva).flatMap(n => AR.turno.enCursoDe(n, naves, t, turno.paso, rocas));
     const nuevos = naves.filter(n => n.viva && n.fuego).flatMap(n => AR.turno.disparosDe(n, naves, t, rocas));   // una nave que cae en un choque ya no dispara, ni la que tiene el fuego apagado
     const salen = AR.turno.salen([...enCurso, ...nuevos]);
-    return { sucesos: [...choques, ...aire.sucesos, ...AR.turno.aplica(naves, [...aire.golpes, ...salen.golpes])], vuelo: [...aire.vuelo, ...salen.nuevos] };
+    return { sucesos: [...reparaciones, ...choques, ...aire.sucesos, ...AR.turno.aplica(naves, [...aire.golpes, ...salen.golpes])], vuelo: [...aire.vuelo, ...salen.nuevos] };
   },
   // la chatarra de un paso: cada nave que ha caído deja su pieza y las naves del jugador recogen las que tienen a su alcance. Devuelve los
   // sucesos de lo recogido
@@ -1698,10 +1754,164 @@ AR.ia = {
     }[nave.capitan.habilidad];
     return Boolean(util && util());
   },
-  // el plan entero de una nave para un turno: su pose, el sector que refuerza y si usa la habilidad del capitán
-  plan(nave, blanco, cfg, mapa) {
-    const pose = AR.ia.orden(nave, blanco, cfg, mapa);
+  // la pose de una nave taller (ADR 350): junto a la aliada viva a la que más blindaje le falta (la más cercana si ninguna tiene daño), a
+  // (su radio de reparación × cfg.taller.cerca) de adonde va (su pose en `destinos`, id -> pose de este turno; sin ella, de donde está),
+  // del lado contrario al blanco y de costado a él.
+  // Sin aliadas, null
+  junto(nave, blanco, aliadas, cfg, mapa, destinos) {
+    const otras = aliadas.filter(n => n.viva && n.id !== nave.id);
+    if (!otras.length) return null;
+    const falta = n => n.foto().defensas.max.blindaje - n.blindaje;
+    otras.sort((a, b) => falta(b) - falta(a) || AR.geo.dist(nave, a) - AR.geo.dist(nave, b) || (a.id > b.id) - (a.id < b.id));
+    const a = destinos[otras[0].id] || otras[0];
+    const punto = AR.geo.dentro(AR.geo.avanza(a, AR.geo.rumbo(blanco, a), nave.reparacion.radio * cfg.taller.cerca), mapa);
+    return { x: punto.x, y: punto.y, orientacion: AR.ia.deCostado(nave, punto, blanco) };
+  },
+  // el plan entero de una nave para un turno: su pose (la de una nave taller, junto a sus `aliadas`, adonde van según `destinos`), el
+  // sector que refuerza y si usa la habilidad del capitán
+  plan(nave, blanco, cfg, mapa, aliadas = [], destinos = {}) {
+    const pose = (nave.reparacion && AR.ia.junto(nave, blanco, aliadas, cfg, mapa, destinos)) || AR.ia.orden(nave, blanco, cfg, mapa);
     return { ...pose, refuerzo: AR.ia.refuerzo(pose, blanco), habilidad: AR.ia.habilidad(nave, blanco, cfg) };
+  },
+  // los planes de las naves vivas de un bando (id -> plan): las taller las últimas, para ir adonde van sus aliadas este turno.
+  // blancoDe(nave) da el blanco de cada una
+  planes(naves, blancoDe, cfg, mapa) {
+    const vivas = naves.filter(n => n.viva);
+    const poses = {};
+    for (const n of AR.ia.enOrden(naves)) poses[n.id] = AR.ia.plan(n, blancoDe(n), cfg, mapa, vivas, poses);
+    return poses;
+  },
+  // el orden en que planifican las naves vivas de un bando: las taller al final
+  enOrden(naves) {
+    const vivas = naves.filter(n => n.viva);
+    return [...vivas.filter(x => !x.reparacion), ...vivas.filter(x => x.reparacion)];
+  },
+};
+
+;
+// Fans of Armada · dominio · ESCUADRAS: cómo se piden y cómo salen al mapa las naves de un bando. Una escuadra pedida se valida
+// (cascos, capitanes) y sale en línea de frente centrada en su punto de salida, con cada nave montada con sus módulos y su daño de antes.
+// Lo usan el combate (los dos bandos), los refuerzos y el convoy de una misión (AR.mision).
+'use strict';
+AR.escuadras = {
+  // un sitio de salida que vale: { x, y, orientacion } con números
+  pose(p) { return Boolean(p) && [p.x, p.y, p.orientacion].every(Number.isFinite); },
+
+  // una escuadra pedida: cada nave es el nombre de un casco (con el capitán y los módulos de serie de su casco) o { casco, capitan, modulos, danos }
+  // (danos, opcional: lo que le falta de blindaje y casco al empezar, en la campaña; sectores, opcional: hacia dónde mira cada módulo, si no
+  // son los huecos del casco por orden)
+  // (capitan: una habilidad de cfg.capitanes, null sin habilidad, o sin la clave para el de su casco; modulos: ids de cfg.modulos, [] sin
+  // ninguno, o sin la clave para los de serie). Resultado: [{ casco, capitan, modulos }], o 'escuadra-invalida' / 'casco-desconocido' /
+  // 'capitan-desconocido'; los módulos los comprueba AR.modulos.monta al montar cada nave
+  pide(cfg, pedida) {
+    if (!Array.isArray(pedida) || pedida.length < 1 || pedida.length > cfg.combate.maxNaves) return AR.error('escuadra-invalida');
+    if (!pedida.every(n => typeof n === 'string' || (n !== null && typeof n === 'object'))) return AR.error('escuadra-invalida');
+    const delCasco = c => (Object.hasOwn(cfg.cascos, c) ? cfg.cascos[c].capitan ?? null : null);
+    const deSerie = c => (Object.hasOwn(cfg.cascos, c) ? cfg.cascos[c].modulos ?? [] : []);
+    const naves = pedida.map(n => (typeof n === 'string' ? { casco: n, capitan: delCasco(n), modulos: deSerie(n) }
+      : { casco: n.casco, capitan: n.capitan === undefined ? delCasco(n.casco) : n.capitan, modulos: n.modulos === undefined ? deSerie(n.casco) : n.modulos, sectores: n.sectores, danos: n.danos }));
+    const sinCasco = naves.find(n => !Object.hasOwn(cfg.cascos, n.casco));
+    if (sinCasco) return AR.error('casco-desconocido', { casco: sinCasco.casco });
+    const sinCapitan = naves.find(n => n.capitan !== null && n.capitan !== undefined && !Object.hasOwn(cfg.capitanes || {}, n.capitan));
+    return sinCapitan ? AR.error('capitan-desconocido', { capitan: sinCapitan.capitan }) : AR.ok(naves);
+  },
+
+  // las naves de un bando en línea de frente: centradas en `sitio` (el del bando en cfg.combate, si no se da), separadas `separacion` en
+  // perpendicular a su orientación y todas con esa orientación. naves = las de pide. como = { desde, prefijo, escolta }: sus ids son
+  // `${prefijo}-${desde + 1}` y siguientes (prefijo: el bando, si no se da) y `escolta` las marca como naves escoltadas (del bando, pero
+  // sin órdenes del jugador). Resultado: las naves en orden, o el error de la primera que no valga
+  linea(cfg, bando, naves, sitio = cfg.combate[bando], como = {}) {
+    const { desde = 0, prefijo = bando, escolta = false } = como;
+    const hechas = [];
+    for (let i = 0; i < naves.length; i++) {
+      const nave = AR.escuadras.monta(cfg, naves[i], { id: `${prefijo}-${desde + i + 1}`, bando, escolta },
+        AR.geo.avanza(sitio, sitio.orientacion + 90, (i - (naves.length - 1) / 2) * cfg.combate.separacion), sitio.orientacion);
+      if (!nave.ok) return nave;
+      hechas.push(nave.valor);
+    }
+    return AR.ok(hechas);
+  },
+  // una nave pedida, montada con sus módulos y con su daño de antes, en un punto. Resultado: la nave, o el error de sus módulos o de la nave
+  monta(cfg, pedida, quien, punto, orientacion) {
+    const { casco, capitan, modulos, sectores, danos } = pedida;
+    const montado = AR.modulos.monta({ ...cfg.cascos[casco], capitan, ...(sectores && { sectores }) }, modulos, cfg.modulos);
+    if (!montado.ok) return montado;
+    const nave = AR.Nave.nueva(montado.valor, cfg.armas, cfg.multiplicadores,
+      { ...quien, casco, x: punto.x, y: punto.y, orientacion }, cfg.movimiento, cfg.capitanes, { catalogo: cfg.modulos, reglas: cfg.averias });
+    if (!nave.ok) return nave;
+    const desgaste = danos ? nave.valor.desgasta(danos) : AR.ok(null);
+    return desgaste.ok ? nave : desgaste;
+  },
+};
+
+;
+// Fans of Armada · dominio · MISIÓN: lo que trae un escenario de campaña al combate (ADR 345, 348 y 350): su objetivo, los refuerzos del
+// enemigo, los asteroides y, si lo lleva, el convoy: una nave del bando del jugador que no recibe sus órdenes, sigue una ruta fija desde
+// el principio y tiene que llegar viva al objetivo. Se gana al cumplir el objetivo (aunque queden enemigos) y se pierde si caen todas las
+// naves del jugador o el convoy.
+'use strict';
+AR.mision = {
+  // la misión de un escenario: escenario = { objetivo: { x, y, radio, turnos }, refuerzos: [{ turno, naves, sitio }], asteroides: [{ x, y, r }],
+  // convoy: { casco, salida, ruta } }. Las naves de los refuerzos se hacen ya (con ids que siguen a las `enemigas` del principio) y entran
+  // al empezar su turno. Resultado: { objetivo, refuerzos: [{ turno, naves }], asteroides, escoltadas }, o 'objetivo-invalido' /
+  // 'asteroides-invalidos' / 'refuerzos-invalidos' (un turno que no sea entero mayor que 1, o un sitio sin x, y u orientación) /
+  // 'convoy-invalido' (o el error de una nave)
+  de(cfg, escenario, enemigas) {
+    const objetivo = AR.Objetivo.nuevo(escenario.objetivo);
+    if (!objetivo.ok) return objetivo;
+    const asteroides = escenario.asteroides ?? [];
+    const roca = a => a && Number.isFinite(a.x) && Number.isFinite(a.y) && a.r > 0;
+    if (!Array.isArray(asteroides) || !asteroides.every(roca)) return AR.error('asteroides-invalidos');
+    const refuerzos = AR.mision.refuerzos(cfg, escenario.refuerzos ?? [], enemigas);
+    if (!refuerzos.ok) return refuerzos;
+    const convoy = escenario.convoy ? AR.mision.convoy(cfg, escenario.convoy) : AR.ok([]);
+    if (!convoy.ok) return convoy;
+    return AR.ok({ objetivo: objetivo.valor, refuerzos: refuerzos.valor, asteroides: asteroides.map(a => ({ x: a.x, y: a.y, r: a.r })), escoltadas: convoy.valor });
+  },
+  // las naves de los refuerzos de un escenario, ya hechas, con ids a partir de `desde`. Resultado: [{ turno, naves }], o
+  // 'refuerzos-invalidos' (o el error de una nave)
+  refuerzos(cfg, lista, desde) {
+    if (!Array.isArray(lista)) return AR.error('refuerzos-invalidos');
+    const hechos = [];
+    let id = desde;
+    for (const r of lista) {
+      if (!(r && Number.isInteger(r.turno) && r.turno > 1 && AR.escuadras.pose(r.sitio))) return AR.error('refuerzos-invalidos', { turno: r && r.turno });
+      const pedidas = AR.escuadras.pide(cfg, r.naves);
+      const naves = pedidas.ok ? AR.escuadras.linea(cfg, 'enemigo', pedidas.valor, r.sitio, { desde: id }) : pedidas;
+      if (!naves.ok) return naves;
+      hechos.push({ turno: r.turno, naves: naves.valor });
+      id += naves.valor.length;
+    }
+    return AR.ok(hechos);
+  },
+  // el convoy: c = { casco, salida: { x, y, orientacion }, ruta: [{ x, y, orientacion }] }. Una nave escoltada (id 'convoy-1') que sale ya
+  // con la orden de recorrer la ruta entera (metida en el mapa, como cualquier orden), sin parar en los pasos intermedios. Resultado: [la nave], o 'convoy-invalido' (o el error de
+  // la nave)
+  convoy(cfg, c) {
+    const bien = c && Object.hasOwn(cfg.cascos, c.casco) && AR.escuadras.pose(c.salida) && Array.isArray(c.ruta) && c.ruta.length > 0 && c.ruta.every(AR.escuadras.pose);
+    if (!bien) return AR.error('convoy-invalido');
+    const pedida = AR.escuadras.pide(cfg, [c.casco]);
+    const naves = pedida.ok ? AR.escuadras.linea(cfg, 'jugador', pedida.valor, c.salida, { prefijo: 'convoy', escolta: true }) : pedida;
+    if (!naves.ok) return naves;
+    const nave = naves.valor[0];
+    const [primero, ...siguientes] = c.ruta.map(p => ({ ...AR.geo.dentro(p, cfg.mapa), orientacion: p.orientacion }));
+    const sitio = { ...primero, siguientes };
+    nave.fijaOrden({ ...sitio, modo: 'rapido', viaje: AR.rumbo.viaje(nave.cinematica(), sitio, 'rapido', cfg.turno, cfg.movimiento) });
+    return AR.ok([nave]);
+  },
+  // quién gana con esta misión: 'enemigo' si caen todas las naves del jugador o alguna escoltada, 'jugador' si se cumple el objetivo, '' si sigue
+  ganador(jugadores, m) {
+    if (!jugadores.some(n => n.viva) || m.escoltadas.some(n => !n.viva)) return 'enemigo';
+    return m.objetivo.cumplido ? 'jugador' : '';
+  },
+  // acaba un turno: con convoy, el objetivo cuenta sus naves; sin él, las del jugador
+  cuenta(m, jugadores) {
+    m.objetivo.cuenta(m.escoltadas.length ? m.escoltadas : jugadores);
+  },
+  // lo que pinta la pantalla: el objetivo, los asteroides, el turno de los refuerzos que faltan y la ruta que le queda al convoy
+  estado(m) {
+    const ruta = m.escoltadas.filter(n => n.viva && n.orden).map(n => ({ id: n.id, pasos: [{ x: n.orden.x, y: n.orden.y }, ...n.orden.siguientes.map(s => ({ x: s.x, y: s.y }))] }));
+    return { objetivo: m.objetivo.estado(), asteroides: m.asteroides.map(a => ({ ...a })), refuerzos: m.refuerzos.map(r => ({ turno: r.turno, naves: r.naves.length })), convoy: ruta };
   },
 };
 
@@ -1720,7 +1930,7 @@ AR.Combate = class Combate {
   #vuelo = [];   // los proyectiles que siguen en el aire
   #formacion = new AR.Formacion();   // las naves del jugador que van en formación
   #chatarra;   // la que dejan las naves que caen y la que recoge el jugador (AR.Chatarra)
-  #mision;   // la de un escenario de campaña: { objetivo (AR.Objetivo), refuerzos: [{ turno, naves }], asteroides }; null en la escaramuza
+  #mision;   // la de un escenario de campaña (AR.mision.de): { objetivo (AR.Objetivo), refuerzos: [{ turno, naves }], asteroides, escoltadas }; null en la escaramuza
   #llegados = [];   // los sucesos de los refuerzos que ya han entrado este turno, para darlos al ejecutarlo
 
   constructor(jugadores, enemigos, chatarra = AR.Chatarra.nueva(null).valor, mision = null) {
@@ -1730,105 +1940,33 @@ AR.Combate = class Combate {
     this.#mision = mision;
   }
 
-  // las naves de un bando en línea de frente: centradas en `sitio` (el del bando en cfg.combate, si no se da), separadas `separacion` en
-  // perpendicular a su orientación y todas con esa orientación; sus ids siguen a partir de `desde`. naves = [{ casco, capitan }] ya
-  // validadas. Resultado: las naves en orden, o el error de la primera que no valga
-  static #linea(cfg, bando, naves, sitio = cfg.combate[bando], desde = 0) {
-    const hechas = [];
-    for (let i = 0; i < naves.length; i++) {
-      const { casco, capitan, modulos, sectores, danos } = naves[i];
-      const centro = i - (naves.length - 1) / 2;
-      const punto = AR.geo.avanza(sitio, sitio.orientacion + 90, centro * cfg.combate.separacion);
-      const montado = AR.modulos.monta({ ...cfg.cascos[casco], capitan, ...(sectores && { sectores }) }, modulos, cfg.modulos);
-      if (!montado.ok) return montado;
-      const nave = AR.Nave.nueva(montado.valor, cfg.armas, cfg.multiplicadores,
-        { id: `${bando}-${desde + i + 1}`, bando, casco, x: punto.x, y: punto.y, orientacion: sitio.orientacion }, cfg.movimiento, cfg.capitanes,
-        { catalogo: cfg.modulos, reglas: cfg.averias });
-      if (!nave.ok) return nave;
-      const desgaste = danos ? nave.valor.desgasta(danos) : AR.ok(null);
-      if (!desgaste.ok) return desgaste;
-      hechas.push(nave.valor);
-    }
-    return AR.ok(hechas);
-  }
-  // una escuadra pedida: cada nave es el nombre de un casco (con el capitán y los módulos de serie de su casco) o { casco, capitan, modulos, danos }
-  // (danos, opcional: lo que le falta de blindaje y casco al empezar, en la campaña; sectores, opcional: hacia dónde mira cada módulo, si no
-  // son los huecos del casco por orden)
-  // (capitan: una habilidad de cfg.capitanes, null sin habilidad, o sin la clave para el de su casco; modulos: ids de cfg.modulos, [] sin
-  // ninguno, o sin la clave para los de serie). Resultado: [{ casco, capitan, modulos }], o 'escuadra-invalida' / 'casco-desconocido' /
-  // 'capitan-desconocido'; los módulos los comprueba AR.modulos.monta al montar cada nave
-  static #escuadra(cfg, pedida) {
-    if (!Array.isArray(pedida) || pedida.length < 1 || pedida.length > cfg.combate.maxNaves) return AR.error('escuadra-invalida');
-    if (!pedida.every(n => typeof n === 'string' || (n !== null && typeof n === 'object'))) return AR.error('escuadra-invalida');
-    const delCasco = c => (Object.hasOwn(cfg.cascos, c) ? cfg.cascos[c].capitan ?? null : null);
-    const deSerie = c => (Object.hasOwn(cfg.cascos, c) ? cfg.cascos[c].modulos ?? [] : []);
-    const naves = pedida.map(n => (typeof n === 'string' ? { casco: n, capitan: delCasco(n), modulos: deSerie(n) }
-      : { casco: n.casco, capitan: n.capitan === undefined ? delCasco(n.casco) : n.capitan, modulos: n.modulos === undefined ? deSerie(n.casco) : n.modulos, sectores: n.sectores, danos: n.danos }));
-    const sinCasco = naves.find(n => !Object.hasOwn(cfg.cascos, n.casco));
-    if (sinCasco) return AR.error('casco-desconocido', { casco: sinCasco.casco });
-    const sinCapitan = naves.find(n => n.capitan !== null && n.capitan !== undefined && !Object.hasOwn(cfg.capitanes || {}, n.capitan));
-    return sinCapitan ? AR.error('capitan-desconocido', { capitan: sinCapitan.capitan }) : AR.ok(naves);
-  }
-
-  // cfg = las cifras (ARMADA); propias y enemigas = de 1 a cfg.combate.maxNaves naves (ver #escuadra); sin enemigas, el enemigo saca las
+  // cfg = las cifras (ARMADA); propias y enemigas = de 1 a cfg.combate.maxNaves naves (ver AR.escuadras.pide); sin enemigas, el enemigo saca las
   // mismas que el jugador. Resultado: el combate, o 'escuadra-invalida' / 'casco-desconocido' / 'capitan-desconocido' / 'chatarra-invalida' /
   // 'salida-invalida'
   // (o el error de una nave o de sus módulos)
   // escenario = el de un escenario de campaña (cfg.campana), o nada en la escaramuza: sus salidas, su objetivo, sus refuerzos y sus asteroides
-  // (ver #misionDe)
+  // (ver AR.mision.de)
   static nuevo(cfg, propias, enemigas = propias, escenario = null) {
-    const bandos = [Combate.#escuadra(cfg, propias), Combate.#escuadra(cfg, enemigas)];
+    const bandos = [AR.escuadras.pide(cfg, propias), AR.escuadras.pide(cfg, enemigas)];
     const mala = bandos.find(b => !b.ok);
     if (mala) return mala;
     const salida = bando => escenario?.salida?.[bando] ?? cfg.combate[bando];
-    if (escenario && !['jugador', 'enemigo'].every(b => Combate.#pose(salida(b)))) return AR.error('salida-invalida');
-    const [jugadores, enemigos] = ['jugador', 'enemigo'].map((bando, i) => Combate.#linea(cfg, bando, bandos[i].valor, salida(bando)));
+    if (escenario && !['jugador', 'enemigo'].every(b => AR.escuadras.pose(salida(b)))) return AR.error('salida-invalida');
+    const [jugadores, enemigos] = ['jugador', 'enemigo'].map((bando, i) => AR.escuadras.linea(cfg, bando, bandos[i].valor, salida(bando)));
     const chatarra = AR.Chatarra.nueva(cfg.chatarra ?? null);
     const fallo = [jugadores, enemigos, chatarra].find(b => !b.ok);
     if (fallo) return fallo;
-    const mision = escenario ? Combate.#misionDe(cfg, escenario, enemigas.length) : AR.ok(null);
+    const mision = escenario ? AR.mision.de(cfg, escenario, enemigas.length) : AR.ok(null);
     return mision.ok ? AR.ok(new Combate(jugadores.valor, enemigos.valor, chatarra.valor, mision.valor)) : mision;
   }
-  // la misión de un escenario: escenario = { objetivo: { x, y, radio, turnos }, refuerzos: [{ turno, naves, sitio }], asteroides: [{ x, y, r }] }.
-  // Las naves de los refuerzos se hacen ya (con ids que siguen a las `enemigas` del principio) y entran al empezar su turno.
-  // Resultado: { objetivo, refuerzos: [{ turno, naves }], asteroides }, o 'objetivo-invalido' / 'asteroides-invalidos' / 'refuerzos-invalidos'
-  // (un turno que no sea entero mayor que 1, o un sitio sin x, y u orientación)
-  // (o el error de una nave)
-  static #misionDe(cfg, escenario, enemigas) {
-    const objetivo = AR.Objetivo.nuevo(escenario.objetivo);
-    if (!objetivo.ok) return objetivo;
-    const asteroides = escenario.asteroides ?? [];
-    const roca = a => a && Number.isFinite(a.x) && Number.isFinite(a.y) && a.r > 0;
-    if (!Array.isArray(asteroides) || !asteroides.every(roca)) return AR.error('asteroides-invalidos');
-    const refuerzos = Combate.#refuerzosDe(cfg, escenario.refuerzos ?? [], enemigas);
-    if (!refuerzos.ok) return refuerzos;
-    return AR.ok({ objetivo: objetivo.valor, refuerzos: refuerzos.valor, asteroides: asteroides.map(a => ({ x: a.x, y: a.y, r: a.r })) });
-  }
-  // las naves de los refuerzos de un escenario, ya hechas, con ids a partir de `desde`. Resultado: [{ turno, naves }], o
-  // 'refuerzos-invalidos' (o el error de una nave)
-  static #refuerzosDe(cfg, lista, desde) {
-    if (!Array.isArray(lista)) return AR.error('refuerzos-invalidos');
-    const refuerzos = [];
-    let id = desde;
-    for (const r of lista) {
-      if (!(r && Number.isInteger(r.turno) && r.turno > 1 && Combate.#pose(r.sitio))) return AR.error('refuerzos-invalidos', { turno: r && r.turno });
-      const pedidas = Combate.#escuadra(cfg, r.naves);
-      const naves = pedidas.ok ? Combate.#linea(cfg, 'enemigo', pedidas.valor, r.sitio, id) : pedidas;
-      if (!naves.ok) return naves;
-      refuerzos.push({ turno: r.turno, naves: naves.valor });
-      id += naves.valor.length;
-    }
-    return AR.ok(refuerzos);
-  }
-
   get turno() { return this.#turno; }
   // las naves de cada bando, en el orden en que salieron (los ids siguen ese orden)
   get jugadores() { return this.#jugadores; }
   get enemigos() { return this.#enemigos; }
   // 'jugador' o 'enemigo' si ya hay ganador (caen todas las naves del otro), 'empate' si caen todas a la vez, '' si sigue. En un escenario
-  // de campaña gana el jugador al cumplir el objetivo (aunque queden enemigos) y pierde si caen todas sus naves
+  // de campaña gana el jugador al cumplir el objetivo (aunque queden enemigos) y pierde si caen todas sus naves o su convoy (AR.mision)
   get ganador() {
-    if (this.#mision) return Combate.#ganadorMision(this.#jugadores, this.#mision);
+    if (this.#mision) return AR.mision.ganador(this.#jugadores, this.#mision);
     const j = this.#jugadores.some(n => n.viva);
     const e = this.#enemigos.some(n => n.viva);
     if (j && e) return '';
@@ -1837,17 +1975,10 @@ AR.Combate = class Combate {
   }
   // la chatarra: las piezas que quedan en el mapa y lo que ha recogido el jugador
   get chatarra() { return { piezas: this.#chatarra.piezas, recogida: this.#chatarra.recogida }; }
-  // un sitio de salida que vale: { x, y, orientacion } con números
-  static #pose(p) { return Boolean(p) && [p.x, p.y, p.orientacion].every(Number.isFinite); }
-  static #ganadorMision(jugadores, mision) {
-    if (!jugadores.some(n => n.viva)) return 'enemigo';
-    return mision.objetivo.cumplido ? 'jugador' : '';
-  }
-  // lo que pinta la pantalla de la misión: el objetivo, los asteroides y el turno de los refuerzos que faltan; null en la escaramuza
-  get mision() {
-    const m = this.#mision;
-    return m && { objetivo: m.objetivo.estado(), asteroides: m.asteroides.map(a => ({ ...a })), refuerzos: m.refuerzos.map(r => ({ turno: r.turno, naves: r.naves.length })) };
-  }
+  // lo que pinta la pantalla de la misión (AR.mision.estado); null en la escaramuza
+  get mision() { return this.#mision && AR.mision.estado(this.#mision); }
+  // las naves escoltadas de la misión (el convoy): del bando del jugador, pero sin sus órdenes ni en su escuadra
+  get escoltadas() { return this.#mision ? this.#mision.escoltadas : []; }
   // las reglas del turno con el terreno de la misión (sus asteroides)
   #conTerreno(reglas) { return this.#mision ? { ...reglas, asteroides: this.#mision.asteroides } : reglas; }
   // entran los refuerzos de este turno: pasan a las naves del enemigo, que ya pueden recibir órdenes. Se llama antes de dar las órdenes del
@@ -1863,7 +1994,7 @@ AR.Combate = class Combate {
   }
   // los proyectiles en el aire ahora mismo (copias para pintar)
   get proyectiles() { return this.#vuelo.map(p => ({ ...p })); }
-  fotos() { return [...this.#jugadores, ...this.#enemigos].map(n => n.foto()); }
+  fotos() { return [...this.#jugadores, ...this.escoltadas, ...this.#enemigos].map(n => n.foto()); }
   // la marca de orden de una nave del jugador: 'nueva' si la recibió en este turno, 'anterior' si conserva una de un turno pasado,
   // 'sin' si no tiene orden. Una nave suelta (a la deriva) cuenta como con orden
   marca(id) {
@@ -2056,9 +2187,9 @@ AR.Combate = class Combate {
     for (const n of this.#enemigos) {
       if (n.viva && poses[n.id]) this.#ordenaEnemiga(n, poses[n.id], reglas);
     }
-    const r = AR.turno.ejecuta([...this.#jugadores, ...this.#enemigos], this.#conTerreno(reglas), this.#vuelo, this.#chatarra);
+    const r = AR.turno.ejecuta([...this.#jugadores, ...this.escoltadas, ...this.#enemigos], this.#conTerreno(reglas), this.#vuelo, this.#chatarra);
     this.#vuelo = r.proyectiles;
-    if (this.#mision) this.#mision.objetivo.cuenta(this.#jugadores);
+    if (this.#mision) AR.mision.cuenta(this.#mision, this.#jugadores);
     this.#turno += 1;
     return AR.ok({ cuadros: r.cuadros, sucesos: [...entran, ...r.sucesos], vuelos: r.vuelos, restos: r.restos, recogida: this.#chatarra.recogida, ganador: this.ganador });
   }
@@ -2295,13 +2426,10 @@ AR.creaCasos = cfg => {
     pasos[indice] = { ...pasos[indice], ...cambio };
     return AR.ok({ o, pasos });
   }
-  // la orden de cada nave enemiga viva: la IA la manda hacia la nave del jugador viva más cercana
+  // la orden de cada nave enemiga viva: la IA la manda hacia la nave del jugador (o del convoy que escolta) viva más cercana
   function ordenesEnemigas() {
-    const poses = {};
-    for (const e of combate.enemigos.filter(n => n.viva)) {
-      poses[e.id] = AR.ia.plan(e, AR.turno.blanco(e, combate.jugadores), cfg.ia, cfg.mapa);
-    }
-    return poses;
+    const blancos = [...combate.jugadores, ...combate.escoltadas];
+    return AR.ia.planes(combate.enemigos, e => AR.turno.blanco(e, blancos), cfg.ia, cfg.mapa);
   }
   // el resumen de una nave propia para la lista de la escuadra
   const resumen = (n, i) => ({ id: n.id, numero: i + 1, nombre: n.foto().nombre, viva: n.viva, marca: combate.marca(n.id), fuego: n.fuego, refuerzo: n.refuerzo, capitan: n.capitan, formacion: combate.formacion.includes(n.id) });

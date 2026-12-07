@@ -55,13 +55,10 @@ AR.creaCasos = cfg => {
     pasos[indice] = { ...pasos[indice], ...cambio };
     return AR.ok({ o, pasos });
   }
-  // la orden de cada nave enemiga viva: la IA la manda hacia la nave del jugador viva más cercana
+  // la orden de cada nave enemiga viva: la IA la manda hacia la nave del jugador (o del convoy que escolta) viva más cercana
   function ordenesEnemigas() {
-    const poses = {};
-    for (const e of combate.enemigos.filter(n => n.viva)) {
-      poses[e.id] = AR.ia.plan(e, AR.turno.blanco(e, combate.jugadores), cfg.ia, cfg.mapa);
-    }
-    return poses;
+    const blancos = [...combate.jugadores, ...combate.escoltadas];
+    return AR.ia.planes(combate.enemigos, e => AR.turno.blanco(e, blancos), cfg.ia, cfg.mapa);
   }
   // el resumen de una nave propia para la lista de la escuadra
   const resumen = (n, i) => ({ id: n.id, numero: i + 1, nombre: n.foto().nombre, viva: n.viva, marca: combate.marca(n.id), fuego: n.fuego, refuerzo: n.refuerzo, capitan: n.capitan, formacion: combate.formacion.includes(n.id) });

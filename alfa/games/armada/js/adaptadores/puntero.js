@@ -45,7 +45,7 @@ AR.puntero = (() => {
   function queAgarra(p, vista) {
     const asa = asaDe(p, vista.orden);
     if (asa) return asa;
-    const debajo = bando => vista.naves.find(n => n.viva && (n.bando === 'jugador') === bando && AR.geo.dist(p, n) <= n.largo * 0.75);
+    const debajo = bando => vista.naves.find(n => n.viva && !n.escolta && (n.bando === 'jugador') === bando && AR.geo.dist(p, n) <= n.largo * 0.75);
     const enemigo = debajo(false);
     if (enemigo) return { tipo: 'enemigo', id: enemigo.id };
     const propia = debajo(true);   // la seleccionada no: pulsar sobre ella da una orden en su sitio (para girar sin moverse)

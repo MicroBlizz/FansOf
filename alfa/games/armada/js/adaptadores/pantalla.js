@@ -166,7 +166,7 @@ AR.pantalla = (() => {
     };
     function escuadraDe(bando, titulo) {
       const lista = el('div', 'ar-fila ar-lista');
-      const anadir = Object.keys(cascos).map(id => boton(cascos[id].nombre.toUpperCase(), () => cambia(() => bandos[bando].push(nueva(id)))));
+      const anadir = Object.keys(cascos).filter(id => cascos[id].escaramuza !== false).map(id => boton(cascos[id].nombre.toUpperCase(), () => cambia(() => bandos[bando].push(nueva(id)))));
       const quitar = boton(T.elige.quitar, () => cambia(() => bandos[bando].pop()));
       quitar.classList.add('ar-secundario');
       function pinta() {

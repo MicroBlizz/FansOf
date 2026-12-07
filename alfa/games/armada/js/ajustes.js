@@ -92,7 +92,7 @@ const ARMADA = {
   averias: { parte: 0.3, vida: 30, emp: 6 },
   // la chatarra (ADR 344): cada nave que cae deja en su sitio la de su casco (`valor`) y se la queda la nave del jugador que pase
   // a menos de `radio` unidades (`radios`: el de un casco que recoge de más lejos)
-  chatarra: { valor: { corbeta: 10, fragata: 20, acorazado: 40 }, radio: 60, radios: { corbeta: 90 } },
+  chatarra: { valor: { corbeta: 10, fragata: 20, acorazado: 40, taller: 20, carguero: 30 }, radio: 60, radios: { corbeta: 90 } },
   // la campaña (docs/armada/PLAN.md, ADR 345): cada escenario con su nombre, las naves de cada bando, dónde salen (`salida`, como
   // en `combate`), su objetivo (llevar una nave propia a menos de `radio` del punto y quedarse allí `turnos` turnos seguidos), los
   // refuerzos del enemigo (entran al empezar su `turno`, en línea en su `sitio`) y los asteroides ({ x, y, r }: tapan la línea de tiro)
@@ -128,6 +128,20 @@ const ARMADA = {
       asteroides: [{ x: 761, y: 60, r: 40 }, { x: 764, y: 135, r: 40 }, { x: 784, y: 330, r: 40 },
         { x: 793, y: 400, r: 40 }, { x: 803, y: 470, r: 40 }, { x: 812, y: 540, r: 40 }, { x: 832, y: 710, r: 40 },
         { x: 837, y: 785, r: 40 }, { x: 840, y: 860, r: 40 }],
+    },
+    // un carguero aliado cruza el mapa por una ruta fija (`convoy`, ADR 350) y tiene que llegar vivo al objetivo; los enemigos le salen
+    // al paso y llegan más por arriba
+    convoy: {
+      nombre: 'Escolta del convoy',
+      enemigas: ['corbeta', 'corbeta', 'fragata'],
+      recluta: { casco: 'taller', danos: { blindaje: 20, casco: 50 } },
+      salida: { jugador: { x: 220, y: 560, orientacion: -15 }, enemigo: { x: 1050, y: 560, orientacion: 200 } },
+      convoy: { casco: 'carguero', salida: { x: 120, y: 760, orientacion: -15 },
+        ruta: [{ x: 600, y: 600, orientacion: -15 }, { x: 1050, y: 420, orientacion: -25 }, { x: 1330, y: 300, orientacion: -25 }] },
+      objetivo: { x: 1330, y: 300, radio: 110, turnos: 1 },
+      refuerzos: [{ turno: 3, naves: ['corbeta'], sitio: { x: 900, y: 60, orientacion: 100 } }],
+      oferta: { modulos: ['generador', 'propulsores', 'antimisiles'], precio: 15 },
+      asteroides: [{ x: 420, y: 330, r: 50 }, { x: 760, y: 220, r: 40 }, { x: 820, y: 760, r: 45 }, { x: 1250, y: 620, r: 50 }],
     },
   },
   // los proyectiles: caducan al recorrer (alcance de su arma × `caduca`) unidades sin dar con nada
@@ -170,6 +184,23 @@ const ARMADA = {
         { montaje: 180, arco: 135, arma: 'gatling', anclaje: 'C', pos: [0.021, 0.001] },
         { montaje: 180, arco: 180, arma: 'torpedo', anclaje: 'D', pos: [0.271, 0.009] }],
     },
+    // la nave taller (ADR 350): poco armada, repara el blindaje de las naves de su bando a menos de `reparacion.radio`, `ritmo` por segundo
+    taller: {
+      nombre: 'Taller', largo: 70, velocidad: 55, masa: 30,
+      propulsion: { principal: 500, retro: 200, lateral: 250, giroscopio: 640 },
+      escudo: 40, blindaje: 50, casco: 150, antimisiles: { cargas: 2, recarga: 4, radio: 140 }, capitan: 'escudos',
+      huecos: 2, modulos: ['generador', 'blindaje'], sectores: ['proa', 'popa'],
+      reparacion: { radio: 300, ritmo: 10 },
+      torres: [{ montaje: 0, arco: 180, arma: 'gatling' }],
+    },
+    // el carguero del convoy (ADR 350): solo sale como nave escoltada en la campaña (`escaramuza: false`), sin habilidad ni módulos
+    carguero: {
+      nombre: 'Carguero', largo: 80, velocidad: 38, masa: 40, escaramuza: false,
+      propulsion: { principal: 520, retro: 200, lateral: 240, giroscopio: 600 },
+      escudo: 30, blindaje: 60, casco: 260, antimisiles: { cargas: 1, recarga: 5, radio: 120 },
+      huecos: 0, modulos: [],
+      torres: [{ montaje: 0, arco: 180, arma: 'gatling' }],
+    },
   },
   // el aspecto en 3D (AR.modelosMapa): de qué facción es el modelo de cada bando (null: el del casco). Una lista se reparte por orden entre
   // las naves del bando. Un casco sin modelo se dibuja plano
@@ -184,8 +215,9 @@ const ARMADA = {
   choques: { radio: 0.5, rebote: 0.3, dano: 0.003, blindajeMinimo: 10 },
   // la IA busca esta fracción de su mayor alcance y rodea al blanco este ángulo por turno. Usa la habilidad del capitán en cuanto está
   // lista y le sirve: los motores siempre (para esquivar), la andanada si su blanco está más cerca de (su mayor alcance × `cerca`) y los
-  // escudos si le queda menos de `escudo` de la carga total de su escudo
-  ia: { distancia: 0.7, rodeo: 35, habilidad: { cerca: 1.1, escudo: 0.8 } },
+  // escudos si le queda menos de `escudo` de la carga total de su escudo. La nave taller se queda junto a la aliada más dañada, a su radio
+  // de reparación × `taller.cerca` de adonde va
+  ia: { distancia: 0.7, rodeo: 35, habilidad: { cerca: 1.1, escudo: 0.8 }, taller: { cerca: 0.5 } },
   // el banco de aspecto (banco.html): solo para ver las naves; nada de esto es equilibrio. Cada nave recorre un ocho (semiejes en
   // vóxeles y vueltas por segundo), las torres giran `giroTorre` grados/s y disparan cada `recarga` segundos si tienen el blanco en su arco
   banco: {

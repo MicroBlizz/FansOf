@@ -7,6 +7,7 @@ AR.TEXTOS_BANCO = {
   camara: { tactica: 'CÁMARA: TÁCTICA', cerca: 'CÁMARA: DE CERCA' },
   pausa: 'PAUSA',
   sigue: 'SEGUIR',
+  escudo: { pompa: 'ESCUDO: POMPA', sectores: 'ESCUDO: SECTORES', apagado: 'ESCUDO: APAGADO' },
   soloDesarrollo: 'Prototipo en desarrollo: todavía no está abierto.',
   ayuda: 'Pulsa un hueco para cambiar lo que lleva montado.',
   piezas: { canon: 'Cañón', laser: 'Láser', misil: 'Misiles', escudo: 'Escudo', radar: 'Radar', blindaje: 'Blindaje', propulsor: 'Propulsor', hangar: 'Hangar', vacio: 'Vacío' },

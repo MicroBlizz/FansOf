@@ -62,16 +62,45 @@ AR.piezas = (() => {
   // semianchura del cuerpo en cuña a una x (para poner los huecos de costado pegados al casco)
   const semi = (x, cx, mx, my, punta) => my * (1 + (punta - 1) * (x - cx + mx) / (2 * mx));
 
+  // un prisma de casco: c, m, color y { punta, proa, bisel, quilla } (AR.formas._TIPOS.prisma)
+  const prisma = (c, m, color, o = {}) => ({ forma: 'prisma', c, m, color, ...o });
+  // placas a lo largo de los dos costados (greebles): una caja por x, pegada al casco a esa x
+  const placas = (xs, ancho, z, m, color, cx, mx, my, punta) =>
+    xs.flatMap(x => [1, -1].map(l => caja([x, l * (semi(x, cx, mx, my, punta) + m[1] * 0.4), z], m, color)));
+  // una góndola de motor: cuerpo, dos aros, tobera y una aleta encima
+  const gondola = (x, y, z, r, largo) => [
+    cil([x, y, z], [largo, r, r], 'motor', 'x'), cil([x + largo * 0.45, y, z], [0.5, r * 1.12, r * 1.12], 'casco2', 'x'),
+    cil([x - largo * 0.35, y, z], [0.5, r * 1.12, r * 1.12], 'casco2', 'x'), cil([x - largo - 0.4, y, z], [0.4, r * 0.75, r * 0.75], 'tobera', 'x'),
+    cuna([x - largo * 0.2, y, z + r + 0.9], [largo * 0.6, 0.3, 0.9], 'casco2', 0.4),
+  ];
+  const H_ACORAZADO = { punta: 0.3, proa: 0.45, bisel: 0.35, quilla: 0.5 };
+
   const acorazado = {
     id: 'acorazado', nombre: 'Acorazado',
     formas: [
-      cuna([2, 0, 5], [32, 11, 5], 'casco', 0.3), cuna([2, 0, 1.5], [32.2, 11.2, 1.5], 'casco2', 0.3), cuna([2, 0, 7.6], [32.3, 11.3, 0.6], 'acento', 0.3),
-      caja([-3, 0, 10.4], [21, 2.6, 0.5], 'casco2'),
+      // casco: cuerpo, franja de color y cinturón blindado bajo la línea de cubierta
+      prisma([2, 0, 5], [32, 11, 5], 'casco', H_ACORAZADO),
+      prisma([0, 0, 3.4], [30, 11.4, 1.2], 'casco2', { punta: 0.35, proa: 0.6, bisel: 0.2, quilla: 0.8 }),
+      prisma([2, 0, 7.4], [32.2, 11.15, 0.45], 'acento', { punta: 0.3, bisel: 0.3 }),
+      // espolón bajo la proa y quilla
+      cuna([30, 0, 2.2], [6, 1.6, 1.4], 'casco2', 0.2), caja([-4, 0, 0.3], [22, 1, 0.4], 'oscuro'),
+      // lomo central escalonado con líneas de panel
+      prisma([-2, 0, 10.6], [22, 5, 0.8], 'casco2', { punta: 0.55, bisel: 0.6 }),
+      ...[-16, -6, 4, 14].map(x => caja([x, 0, 11.45], [0.25, 4, 0.08], 'oscuro')),
       cil([14, 0, 11], [3.8, 3.8, 1], 'casco2'), cil([-20, 0, 11], [3.8, 3.8, 1], 'casco2'),
-      caja([-9, 0, 13], [5, 5, 3], 'casco'), caja([-10, 0, 16.6], [3.4, 4, 1.6], 'casco2'), caja([-6.8, 0, 16.6], [0.5, 3.4, 0.7], 'cristal'),
-      cil([-12, 0, 20], [0.5, 0.5, 2.6], 'oscuro'), caja([-12, 0, 22.4], [0.5, 0.5, 0.4], 'acento'),
-      cil([-31, -5, 5], [3.5, 3, 3], 'motor', 'x'), cil([-31, 5, 5], [3.5, 3, 3], 'motor', 'x'),
-      cil([-34.8, -5, 5], [0.4, 2.2, 2.2], 'tobera', 'x'), cil([-34.8, 5, 5], [0.4, 2.2, 2.2], 'tobera', 'x'),
+      // puente en tres pisos, con ventanal y mástil de antenas
+      prisma([-9, 0, 12.8], [6.5, 5.6, 1.6], 'casco', { punta: 0.7, bisel: 0.4 }),
+      prisma([-10, 0, 15.6], [4.6, 4.2, 1.2], 'casco2', { punta: 0.6, bisel: 0.5 }),
+      caja([-6, 0, 15.8], [0.6, 2.8, 0.45], 'cristal'),
+      prisma([-11, 0, 17.6], [2.6, 2.6, 0.8], 'casco', { punta: 0.6, bisel: 0.5 }),
+      cil([-12, 0, 20.5], [0.45, 0.45, 2.6], 'oscuro'), caja([-12, 0, 21.4], [0.3, 2.6, 0.2], 'oscuro'), caja([-12, 0, 23.3], [0.5, 0.5, 0.4], 'acento'),
+      // chimeneas de calor a popa
+      ...[-3.4, 3.4].map(y => cuna([-27, y, 11.2], [3, 0.5, 1.8], 'casco2', 0.5)),
+      // placas de blindaje en los costados
+      ...placas([-27, -18, -6, 6, 17], 2, 8.8, [2.4, 0.5, 0.8], 'casco2', 2, 32, 11, 0.3),
+      // motores
+      prisma([-30.5, 0, 5], [2.5, 9, 3.6], 'casco2', { bisel: 0.4, quilla: 0.6 }),
+      ...gondola(-31, -5, 5, 3, 3.5), ...gondola(-31, 5, 5, 3, 3.5),
     ],
     huecos: [
       { id: 'A', tipo: 'torre', c: [24, 0, 10], orient: 'arriba', escala: 1, mira: 0, arco: [-150, 150] },
@@ -91,11 +120,19 @@ AR.piezas = (() => {
   const corbeta = {
     id: 'corbeta', nombre: 'Corbeta',
     formas: [
-      cuna([2, 0, 3], [18, 6, 3], 'casco', 0.2), cuna([2, 0, 0.9], [18.2, 6.2, 0.9], 'casco2', 0.2), cuna([2, 0, 4.5], [18.3, 6.3, 0.4], 'acento', 0.2),
-      caja([-10, -7.5, 3], [3, 2, 0.5], 'casco2'), caja([-10, 7.5, 3], [3, 2, 0.5], 'casco2'),
-      elip([-2, 0, 6.2], [5, 3, 2], 'casco2'), elip([1.6, 0, 6.6], [1.6, 2, 1], 'cristal'),
-      cil([-17, -3, 3], [2.5, 2, 2], 'motor', 'x'), cil([-17, 3, 3], [2.5, 2, 2], 'motor', 'x'),
-      cil([-19.6, -3, 3], [0.3, 1.5, 1.5], 'tobera', 'x'), cil([-19.6, 3, 3], [0.3, 1.5, 1.5], 'tobera', 'x'),
+      prisma([2, 0, 3], [18, 6, 3], 'casco', { punta: 0.2, proa: 0.3, bisel: 0.45, quilla: 0.4 }),
+      prisma([2, 0, 4.4], [18.1, 6.1, 0.35], 'acento', { punta: 0.2, bisel: 0.3 }),
+      prisma([-1, 0, 1.6], [14, 6.3, 0.8], 'casco2', { punta: 0.3, proa: 0.5, bisel: 0.2, quilla: 0.7 }),
+      // alas en flecha con su punta de color
+      ...[1, -1].flatMap(l => [cuna([-9, l * 8, 3], [4, 2.6, 0.45], 'casco2', 0.5), caja([-11.5, l * 10.4, 3.2], [1.2, 0.3, 0.8], 'acento')]),
+      // cabina y lomo
+      prisma([-3, 0, 6.6], [6, 3, 1.2], 'casco2', { punta: 0.5, bisel: 0.6 }),
+      elip([1.4, 0, 7], [2, 1.8, 1], 'cristal'),
+      caja([-8, 0, 7.4], [0.25, 0.25, 1.4], 'oscuro'),
+      ...[-6, 4].map(x => caja([x, 0, 6.05], [0.2, 3.6, 0.06], 'oscuro')),
+      // aleta dorsal y motores
+      cuna([-14, 0, 6.4], [3.2, 0.35, 2.2], 'casco2', 0.4),
+      ...gondola(-17, -3, 3, 2, 2.5), ...gondola(-17, 3, 3, 2, 2.5),
     ],
     huecos: [
       { id: 'A', tipo: 'torre', c: [9, 0, 6], orient: 'arriba', escala: 0.65, mira: 0, arco: [-150, 150] },
@@ -111,7 +148,7 @@ AR.piezas = (() => {
   // lo que lleva cada casco al abrir el banco
   const inicial = {
     acorazado: { A: 'canon', B: 'canon', C: 'laser', D: 'misil', m1e: 'propulsor', m1b: 'propulsor', m2e: 'hangar', m2b: 'blindaje', m3e: 'escudo', m3b: 'escudo', m4e: 'blindaje', m4b: 'hangar', m5e: 'radar', m5b: 'radar', n1: 'radar', n2: 'escudo' },
-    corbeta: { A: 'misil', m1e: 'propulsor', m1b: 'propulsor', m2e: 'blindaje', m2b: 'blindaje', n1: 'radar' },
+    corbeta: { A: 'misil', m1e: 'propulsor', m1b: 'propulsor', m2e: 'escudo', m2b: 'blindaje', n1: 'radar' },
   };
 
   return { cascos: { acorazado, corbeta }, catalogo: { ...torres, ...modulos }, inicial };

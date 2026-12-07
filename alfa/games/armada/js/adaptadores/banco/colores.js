@@ -16,7 +16,9 @@ AR.coloresBanco = (() => {
     propulsion: { rgb: [0.5, 0.85, 1], alfa: 0.9, aditiva: true },
     auxiliar: { rgb: [0.9, 0.97, 1], alfa: 0.8, aditiva: true },
     explosion: { rgb: [1, 0.58, 0.2], alfa: 1, aditiva: true },
+    chispa_escudo: { rgb: [0.55, 0.95, 1], alfa: 1, aditiva: true },
   };
+  const ESCUDO = [0.35, 0.85, 1];
   const PROYECTILES = { obus: { rgb: [1, 0.95, 0.6], tam: 2 }, misil: { rgb: [1, 1, 1], tam: 2.5 } };
   const HAZ = { rgb: [0.45, 1, 1], ancho: 1.2 };
   // [r, g, b, a] de una partícula según lo que le queda de vida
@@ -29,5 +31,5 @@ AR.coloresBanco = (() => {
     const c = [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * f)));
     return `#${c.map(n => n.toString(16).padStart(2, '0')).join('')}`;
   }
-  return { PIEZAS, FONDO, CONTORNO, EFECTOS, PROYECTILES, HAZ, deParticula, tono };
+  return { PIEZAS, FONDO, CONTORNO, EFECTOS, PROYECTILES, HAZ, ESCUDO, deParticula, tono };
 })();

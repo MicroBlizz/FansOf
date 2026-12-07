@@ -87,5 +87,7 @@ const ARMADA = {
     salva: 0.14,
     propulsion: { cada: 0.035, vel: 45 },
     auxiliar: { umbral: 9, cada: 0.05, vel: 30 },
+    // el escudo envuelve la caja del casco con este margen; el láser que lo toca deja un golpe cada `cadaHaz` s con fuerza `fuerzaHaz`
+    escudo: { margen: 1.3, cadaHaz: 0.09, fuerzaHaz: 0.6 },
   },
 };

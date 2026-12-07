@@ -1,4 +1,4 @@
-// Fans of Armada · adaptador · los MANDOS del banco de aspecto (DOM): la barra (nave, cámara y pausa), los tres paneles con su lienzo y
+// Fans of Armada · adaptador · los MANDOS del banco de aspecto (DOM): la barra (nave, cámara, escudo y pausa), los tres paneles con su lienzo y
 // su rótulo, y la lista de huecos de la nave elegida, que cambian de pieza al pulsarlos. No sabe de reglas: avisa con las funciones que
 // le pasa principal-banco.js.
 'use strict';
@@ -23,14 +23,15 @@ AR.mandosBanco = (() => {
     const donde = h.orient === 'arriba' ? 'cubierta' : h.orient;
     return tr(T.huecos[donde]).replace('{n}', n);
   }
-  // monta la página en `raiz`. al = { nave(id), camara(), pausa(), hueco(id) }. Devuelve los lienzos y cómo refrescar la barra y los huecos
+  // monta la página en `raiz`. al = { nave(id), camara(), escudo(), pausa(), hueco(id) }. Devuelve los lienzos y cómo refrescar la barra y los huecos
   function monta(raiz, naves, al) {
     const barra = elemento('div', 'bn-barra');
     barra.append(elemento('span', 'bn-titulo', tr(T.titulo)));
     const botonesNave = naves.map(n => boton(tr(n.casco.nombre), () => al.nave(n.id)));
     const camara = boton('', al.camara);
+    const escudo = boton('', al.escudo);
     const pausa = boton('', al.pausa);
-    barra.append(...botonesNave, camara, pausa);
+    barra.append(...botonesNave, camara, escudo, pausa);
     const tecnicas = elemento('div', 'bn-tecnicas');
     const lienzos = {}, ms = {};
     for (const id of ['liso', 'lonchas', 'cubos']) {
@@ -46,6 +47,7 @@ AR.mandosBanco = (() => {
     function barraAlDia(estado) {
       naves.forEach((n, i) => botonesNave[i].classList.toggle('bn-activo', n.id === estado.nave));
       camara.textContent = tr(estado.cerca ? T.camara.cerca : T.camara.tactica);
+      escudo.textContent = tr(T.escudo[estado.escudo || 'apagado']);
       pausa.textContent = tr(estado.pausa ? T.sigue : T.pausa);
     }
     function huecosAlDia(nave) {

@@ -1,6 +1,7 @@
 // Fans of Armada · aplicación · BANCO de aspecto: la escena que comparten las tres técnicas (3D sencillo, lonchas y cubos). Dos naves
 // (las de AR.piezas) recorren un ocho, sus torres giran hacia la otra sin salirse del arco y disparan, y los motores sueltan su
-// propulsión (la auxiliar, al girar). Aquí solo hay estado y reglas de escena: cómo se pinta lo hace cada adaptador de adaptadores/banco/.
+// propulsión (la auxiliar, al girar). El escudo (en pompa, por sectores o apagado) para los disparos y el láser antes del casco.
+// Aquí solo hay estado y reglas de escena: cómo se pinta lo hace cada adaptador de adaptadores/banco/.
 // El reloj (dt) y el azar (rng) llegan de fuera.
 'use strict';
 AR.creaBanco = (piezas, cifras, rng) => {
@@ -8,7 +9,10 @@ AR.creaBanco = (piezas, cifras, rng) => {
   // lo que se va poniendo en un hueco al pulsarlo, en este orden (null = vacío)
   const CICLO = { torre: ['canon', 'laser', 'misil', null], modulo: ['escudo', 'radar', 'blindaje', 'propulsor', 'hangar', null] };
   const efectos = AR.efectos.nuevo();
+  const ESCUDOS = ['pompa', 'sectores', null];
   let tiempo = 0;
+  let escudo = 'pompa';
+  const golpeHaz = new WeakMap();   // haz -> segundos desde su último golpe en el escudo
 
   // un punto del ocho de una nave en un instante
   function sitio(rec, t) {
@@ -49,6 +53,26 @@ AR.creaBanco = (piezas, cifras, rng) => {
   const naves = Object.keys(piezas.cascos).map(nueva);
   const nave = id => naves.find(n => n.id === id);
 
+  // ---- el escudo: un elipsoide que envuelve la caja del casco (con sus módulos) con un margen
+  const cajas = new WeakMap();   // montada -> { centro, semi } en ejes de nave
+  function forma(n) {
+    if (!cajas.has(n.montada)) {
+      const { min, max } = AR.formas.caja(n.montada.fijas);
+      cajas.set(n.montada, { centro: min.map((v, k) => (v + max[k]) / 2), semi: min.map((v, k) => (max[k] - v) / 2 * cifras.escudo.margen) });
+    }
+    return cajas.get(n.montada);
+  }
+  // la barrera de una nave tal como está ahora, o null con el escudo apagado o sin módulo de escudo montado
+  function barrera(n) {
+    if (!escudo || !Object.values(n.eleccion).includes('escudo')) return null;
+    const f = forma(n);
+    return { c: aMundo(n, f.centro), rumbo: n.rumbo, semi: f.semi, tipo: escudo };
+  }
+  function cambiaEscudo() {
+    escudo = ESCUDOS[(ESCUDOS.indexOf(escudo) + 1) % ESCUDOS.length];
+    return escudo;
+  }
+
   // pone en el hueco la pieza siguiente de su lista
   function cambia(naveId, huecoId) {
     const n = nave(naveId);
@@ -64,6 +88,27 @@ AR.creaBanco = (piezas, cifras, rng) => {
   // dónde está, en el mundo, la boca `i` de una torre (o su pivote si no tiene bocas)
   function boca(n, tr, i) {
     return aMundo(n, AR.formas.aNave(instTorre(tr), tr.bocas[i] || [0, 0, 0]));
+  }
+  // dónde acaba un haz: en el escudo del blanco si lo toca, si no en su centro
+  function corteDeHaz(h) {
+    const desde = bocaDeTorre(h.torre);
+    const blanco = nave(h.blanco);
+    const b = blanco && barrera(blanco);
+    return desde && b ? AR.escudos.corta(b, desde, centro(blanco)) : null;
+  }
+  function finDeHaz(h) {
+    const corte = corteDeHaz(h);
+    const blanco = nave(h.blanco);
+    return corte ? corte.punto : blanco && centro(blanco);
+  }
+  // el láser que da en un escudo deja golpes más flojos mientras dura
+  function golpesDeHaces(dt) {
+    for (const h of efectos.haces) {
+      const t = (golpeHaz.has(h) ? golpeHaz.get(h) : cifras.escudo.cadaHaz) + dt;
+      const corte = t >= cifras.escudo.cadaHaz ? corteDeHaz(h) : null;
+      if (corte) AR.efectos.golpeEscudo(efectos, h.blanco, corte, rng, cifras.escudo.fuerzaHaz * h.vida / h.max);
+      golpeHaz.set(h, corte ? 0 : t);
+    }
   }
   // por id «nave.hueco»: lo usan los adaptadores para el haz del láser
   function bocaDeTorre(id) {
@@ -127,8 +172,13 @@ AR.creaBanco = (piezas, cifras, rng) => {
       for (const tr of n.torres) mueveTorre(n, tr, blanco, dt);
       motores(n, dt);
     }
-    AR.efectos.paso(efectos, dt, rng, Object.fromEntries(naves.map(n => [n.id, centro(n)])));
+    golpesDeHaces(dt);
+    const barreras = escudo ? Object.fromEntries(naves.map(n => [n.id, barrera(n)])) : {};
+    AR.efectos.paso(efectos, dt, rng, Object.fromEntries(naves.map(n => [n.id, centro(n)])), barreras);
   }
 
-  return { naves, nave, efectos, cambia, paso, bocaDeTorre, aMundo, instTorre, CICLO, tiempo: () => tiempo };
+  return {
+    naves, nave, efectos, cambia, paso, bocaDeTorre, finDeHaz, aMundo, instTorre, CICLO,
+    barrera, cambiaEscudo, escudo: () => escudo, tiempo: () => tiempo,
+  };
 };

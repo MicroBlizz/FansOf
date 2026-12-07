@@ -61,9 +61,9 @@ AR.tresEfectos = (raiz, escena) => {
     let i = 0;
     for (const h of banco.efectos.haces) {
       const desde = banco.bocaDeTorre(h.torre);
-      const blanco = banco.nave(h.blanco);
-      if (!desde || !blanco) continue;
-      haz(i++, desde, [blanco.pos.x, blanco.pos.y, 5], h.vida / h.max);
+      const hasta = banco.finDeHaz(h);
+      if (!desde || !hasta) continue;
+      haz(i++, desde, hasta, h.vida / h.max);
     }
     for (; i < haces.length; i++) haces[i].visible = false;
   }

@@ -3,10 +3,12 @@
 'use strict';
 AR.efectos = {
   TOPE: 4000,
-  VIDA: { humo: 1.6, fogonazo: 0.12, chispa: 0.4, propulsion: 0.35, auxiliar: 0.25, estela: 1.2, explosion: 0.6 },
-  TAM: { humo: 3, fogonazo: 4, chispa: 1, propulsion: 2, auxiliar: 1.5, estela: 2, explosion: 5 },
+  VIDA: { humo: 1.6, fogonazo: 0.12, chispa: 0.4, propulsion: 0.35, auxiliar: 0.25, estela: 1.2, explosion: 0.6, chispa_escudo: 0.35 },
+  TAM: { humo: 3, fogonazo: 4, chispa: 1, propulsion: 2, auxiliar: 1.5, estela: 2, explosion: 5, chispa_escudo: 1.5 },
   DISTANCIA_IMPACTO: 8,
-  nuevo: () => ({ particulas: [], proyectiles: [], haces: [], impactos: [] }),
+  TOPE_GOLPES: 64,
+  FRENO_ESCUDO: 0.4,   // el cañón que atraviesa el escudo sigue con esta parte de su velocidad
+  nuevo: () => ({ particulas: [], proyectiles: [], haces: [], impactos: [], golpes: [] }),
   _recorta(estado) {
     const sobra = estado.particulas.length - AR.efectos.TOPE;
     if (sobra > 0) estado.particulas.splice(0, sobra);
@@ -90,13 +92,20 @@ AR.efectos = {
       AR.efectos.emite(estado, 'estela', q.pos, [0, 0, 0], rng, 1);
     }
   },
-  // avanza un proyectil: 'impacta', 'caduca' (se apaga sin explotar) o null si sigue volando
-  _proyectil(estado, q, dt, rng, blancos) {
+  // avanza un proyectil: 'escudo' (choca con la barrera del blanco; deja el corte en q.corte), 'impacta', 'caduca' (se apaga sin explotar) o
+  // null si sigue volando
+  _proyectil(estado, q, dt, rng, blancos, barreras) {
     const objetivo = blancos[q.blanco];
     if (q.tipo === 'misil') AR.efectos._guia(estado, q, dt, rng, objetivo);
     const antes = q.pos;
     q.pos = q.pos.map((n, i) => n + q.vel[i] * dt);
     q.edad += dt;
+    const corte = barreras[q.blanco] && !q.frenado ? AR.escudos.corta(barreras[q.blanco], antes, q.pos) : null;
+    if (corte) {
+      q.pos = corte.punto;
+      q.corte = corte;
+      return 'escudo';
+    }
     if (objetivo && AR.efectos._distSegmento(objetivo, antes, q.pos) < AR.efectos.DISTANCIA_IMPACTO) return 'impacta';
     return q.edad >= (q.tipo === 'misil' ? 4 : 3) ? 'caduca' : null;
   },
@@ -106,15 +115,39 @@ AR.efectos = {
     AR.efectos.emite(estado, 'humo', q.pos, [0, 0, 0], rng, 3);
     estado.impactos.push({ pos: [...q.pos], tipo: q.tipo });
   },
-  // avanza dt segundos; blancos = { id: [x,y,z] }
-  paso(estado, dt, rng, blancos) {
+  // un golpe en el escudo de una nave (corte, de AR.escudos.corta): lo apunta para dibujar la onda y lanza chispas hacia fuera
+  golpeEscudo(estado, nave, corte, rng, fuerza = 1) {
+    const e = AR.efectos;
+    estado.golpes.push({ nave, punto: [...corte.punto], local: [...corte.local], sector: corte.sector, vida: 0.9, max: 0.9, fuerza });
+    const sobra = estado.golpes.length - e.TOPE_GOLPES;
+    if (sobra > 0) estado.golpes.splice(0, sobra);
+    e.emite(estado, 'chispa_escudo', corte.punto, corte.fuera.map(n => n * 40), rng, 6);
+  },
+  // lo que hace el escudo con cada familia (Arkioner, 7-12-2026): el misil revienta contra él y el cañón lo atraviesa frenado. Dice si sigue
+  _enEscudo(estado, q, rng) {
+    AR.efectos.golpeEscudo(estado, q.blanco, q.corte, rng);
+    if (q.tipo === 'misil') {
+      AR.efectos._impacto(estado, q, rng);
+      return false;
+    }
+    q.vel = q.vel.map(n => n * AR.efectos.FRENO_ESCUDO);
+    q.frenado = true;
+    return true;
+  },
+  // resuelve el fin de un proyectil y dice si se queda en el aire
+  _resuelve(estado, q, dt, rng, blancos, barreras) {
+    const fin = AR.efectos._proyectil(estado, q, dt, rng, blancos, barreras);
+    if (fin === 'impacta') AR.efectos._impacto(estado, q, rng);
+    if (fin === 'escudo') return AR.efectos._enEscudo(estado, q, rng);
+    return !fin;
+  },
+  // avanza dt segundos; blancos = { id: [x,y,z] }, barreras = { id: barrera de AR.escudos }
+  paso(estado, dt, rng, blancos, barreras = {}) {
     estado.particulas.forEach(p => AR.efectos._particula(p, dt));
     estado.particulas = estado.particulas.filter(p => p.vida > 0);
-    estado.proyectiles = estado.proyectiles.filter(q => {
-      const fin = AR.efectos._proyectil(estado, q, dt, rng, blancos);
-      if (fin === 'impacta') AR.efectos._impacto(estado, q, rng);
-      return !fin;
-    });
+    estado.proyectiles = estado.proyectiles.filter(q => AR.efectos._resuelve(estado, q, dt, rng, blancos, barreras));
+    estado.golpes.forEach(g => { g.vida -= dt; });
+    estado.golpes = estado.golpes.filter(g => g.vida > 0);
     estado.haces.forEach(h => { h.vida -= dt; });
     estado.haces = estado.haces.filter(h => h.vida > 0);
   },

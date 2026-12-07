@@ -16,10 +16,11 @@ NUCLEO.alCargar(() => {
     return;
   }
   const banco = AR.creaBanco(AR.piezas, C, Math.random);
-  const estado = { nave: 'acorazado', cerca: false, pausa: false };
+  const estado = { nave: 'acorazado', cerca: false, pausa: false, escudo: banco.escudo() };
   const mandos = AR.mandosBanco.monta(raiz, banco.naves, {
     nave: id => { estado.nave = id; alDia(); },
     camara: () => { estado.cerca = !estado.cerca; alDia(); },
+    escudo: () => { estado.escudo = banco.cambiaEscudo(); alDia(); },
     pausa: () => { estado.pausa = !estado.pausa; alDia(); },
     hueco: id => { if (banco.cambia(estado.nave, id).ok) alDia(); },
   });

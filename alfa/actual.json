@@ -1,8 +1,8 @@
 {
- "build": 1782,
- "hash": "5aacba6",
- "fecha": "2026-12-06T21:20:26Z",
- "mensaje": "Pop duelo: el candado de la manía se vuelve a pedir si no llega (revisión, tarea 673)",
+ "build": 1783,
+ "hash": "8939be7",
+ "fecha": "2026-12-07T03:52:26Z",
+ "mensaje": "Armada banco: escudos en pompa y por sectores, qué hace el escudo con cada arma (ADR 333) y cascos con más detalle (tarea 662)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.3",

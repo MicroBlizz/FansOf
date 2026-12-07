@@ -1,4 +1,4 @@
-// Fans of Armada · dominio · FORMAS del banco de aspecto: primitivas (caja, elipsoide, cilindro, cuña) con color, instancias colocadas en
+// Fans of Armada · dominio · FORMAS del banco de aspecto: primitivas (caja, elipsoide, cilindro, cuña y prisma de casco) con color, instancias colocadas en
 // la nave (origen, orientación, escala y giro) y las preguntas de «qué color hay en este punto» y «qué caja las envuelve». Funciones puras.
 // Ejes de la nave: x a proa, y a estribor (abajo en pantalla), z arriba. Unidades en vóxeles; ángulos en grados.
 'use strict';
@@ -41,6 +41,16 @@ AR.formas = {
       const [a, b] = [0, 1, 2].filter(i => i !== e);
       return Math.abs(d[e]) <= f.m[e] && (d[a] / f.m[a]) ** 2 + (d[b] / f.m[b]) ** 2 <= 1;
     },
+    // casco: cuña con las aristas de cubierta biseladas, la quilla en V y el fondo que sube hacia proa (la cubierta queda plana)
+    prisma(f, d) {
+      const t = (d[0] + f.m[0]) / (2 * f.m[0]);
+      const semi = f.m[1] * (1 + (AR.formas._p(f, 'punta') - 1) * t);
+      const fondo = f.m[2] * (1 + (AR.formas._p(f, 'proa') - 1) * t);
+      const u = Math.abs(d[1]) / semi;
+      const v = d[2] >= 0 ? d[2] / f.m[2] : d[2] / fondo;
+      if (Math.abs(d[0]) > f.m[0] || u > 1 || Math.abs(v) > 1) return false;
+      return v >= 0 ? u + v <= 2 - AR.formas._p(f, 'bisel') : u <= 1 + (1 - AR.formas._p(f, 'quilla')) * v;
+    },
     cuna(f, d) {
       const t = f.m[0] > 0 ? (d[0] + f.m[0]) / (2 * f.m[0]) : 0.5;
       const punta = f.punta === undefined ? 0.25 : f.punta;
@@ -48,6 +58,9 @@ AR.formas = {
       return Math.abs(d[0]) <= f.m[0] && Math.abs(d[1]) <= semi && Math.abs(d[2]) <= f.m[2];
     },
   },
+  // los parámetros del prisma, con su valor por omisión
+  _POR_OMISION: { punta: 1, proa: 1, bisel: 0, quilla: 1 },
+  _p: (f, clave) => (f[clave] === undefined ? AR.formas._POR_OMISION[clave] : f[clave]),
   // si el punto (en el sistema de la forma) cae dentro de la forma
   dentro(f, x, y, z) {
     return AR.formas._TIPOS[f.forma](f, [x - f.c[0], y - f.c[1], z - f.c[2]]);

@@ -128,7 +128,8 @@ const ARMADA = {
       propulsion: { principal: 300, retro: 120, lateral: 150, giroscopio: 355 },
       escudo: 20, blindaje: 20, casco: 90, antimisiles: { cargas: 1, recarga: 5, radio: 120 }, capitan: 'motores',
       huecos: 2, modulos: ['generador', 'propulsores'], sectores: ['proa', 'popa'],
-      torres: [{ montaje: 0, arco: 135, arma: 'canon' }, { montaje: 0, arco: 180, arma: 'gatling' }],
+      torres: [{ montaje: 0, arco: 135, arma: 'canon', anclaje: 'A', pos: [0.2, -0.009] },
+        { montaje: 0, arco: 180, arma: 'gatling', anclaje: 'G', pos: [-0.057, 0] }],
     },
     fragata: {
       nombre: 'Fragata', largo: 64, velocidad: 50, masa: 25,

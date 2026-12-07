@@ -1,8 +1,8 @@
 {
- "build": 1805,
- "hash": "1cf7c1d",
- "fecha": "2026-12-07T10:09:25Z",
- "mensaje": "Armada: astillero mínimo y partida guardada de la campaña (tarea 681, ADR 346)",
+ "build": 1806,
+ "hash": "e5e0c2d",
+ "fecha": "2026-12-07T10:23:38Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-dem26f",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

@@ -26,53 +26,7 @@ AR.vistaTres = (lienzo, modo, modelos = null) => {
   // ---- materiales y geometrías unidad, compartidos
   const ARISTA = new THREE.LineBasicMaterial({ color: COL.CONTORNO });
   const FUNDIDO = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 6, specular: 0x202020 });
-  const geometrias = new Map();
-  function cunaUnidad(punta) {
-    const g = new THREE.BoxGeometry(2, 2, 2);
-    const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) if (p.getX(i) > 0) p.setY(i, p.getY(i) * punta);
-    g.computeVertexNormals();
-    return g;
-  }
-  // el prisma de casco (AR.formas._TIPOS.prisma) en unidad: la misma sección de 8 lados en popa (x = -1) y proa (x = 1)
-  function prismaUnidad(f) {
-    const P = k => AR.formas._p(f, k);
-    const b = P('bisel'), q = P('quilla');
-    const seccion = [[-(1 - b), 1], [1 - b, 1], [1, 1 - b], [1, 0], [q, -1], [-q, -1], [-1, 0], [-1, 1 - b]];
-    const punto = (x, [y, z]) => (x > 0 ? [x, y * P('punta'), z < 0 ? z * P('proa') : z] : [x, y, z]);
-    const popa = seccion.map(s => punto(-1, s)), proa = seccion.map(s => punto(1, s));
-    const tri = [];
-    for (let i = 0; i < 8; i++) {
-      const j = (i + 1) % 8;
-      tri.push(popa[i], proa[i], proa[j], popa[i], proa[j], popa[j]);
-      if (i > 0 && i < 7) tri.push(popa[0], popa[i], popa[j], proa[0], proa[j], proa[i]);
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(tri.flat(), 3));
-    g.computeVertexNormals();
-    return g;
-  }
-  function cilindroUnidad(eje) {
-    const g = new THREE.CylinderGeometry(1, 1, 2, 16);
-    if (eje === 'z') g.rotateX(Math.PI / 2);
-    if (eje === 'x') g.rotateZ(-Math.PI / 2);
-    return g;
-  }
-  const FABRICA = {
-    caja: () => new THREE.BoxGeometry(2, 2, 2),
-    elipsoide: () => new THREE.SphereGeometry(1, 14, 10),
-    cilindro: f => cilindroUnidad(f.eje || 'z'),
-    cuna: f => cunaUnidad(f.punta === undefined ? 0.25 : f.punta),
-    prisma: prismaUnidad,
-  };
-  function geometria(f) {
-    const clave = [f.forma, f.eje, f.punta, f.proa, f.bisel, f.quilla].map(v => (v === undefined ? '' : v)).join('|');
-    if (!geometrias.has(clave)) {
-      const g = FABRICA[f.forma](f);
-      geometrias.set(clave, { g, aristas: new THREE.EdgesGeometry(g, 28) });
-    }
-    return geometrias.get(clave);
-  }
+  const geometria = AR.tresGeometrias.geometria;
 
   // las formas de unas instancias fundidas en una malla y unas aristas; la geometría se comparte entre naves con el mismo diseño
   const fundidas = new Map();   // clave de diseño -> { malla, aristas }
@@ -107,13 +61,26 @@ AR.vistaTres = (lienzo, modo, modelos = null) => {
   // «modelo»: el casco es el .glb de Yoshi (con sus torres ya puestas: las de piezas.js solo giran, sin verse) mientras exista
   const conModelo = n => modo === 'modelo' && Boolean(modelos) && modelos.listo(n.casco.id, n.faccion);
   let verArcos = false;
+  // el modelo, en el centro de la caja del casco de piezas y a la escala que lo deja dentro del escudo que la envuelve (ARMADA.banco.escudo)
+  function enEscudo(n, modelo) {
+    const { min, max } = AR.formas.caja(n.montada.fijas);
+    const margen = ARMADA.banco.escudo.margen;
+    const semi = [0, 1].map(k => (max[k] - min[k]) / 2 * margen);
+    const k = AR.fichasModelo.encaje(semi, modelos.ficha(n.casco.id, n.faccion).largo, modelo.userData.ancho, ARMADA.aspecto.relleno / ARMADA.escudo.radio);
+    const g = new THREE.Group();
+    g.position.set((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, 0);
+    g.scale.setScalar(k);
+    g.add(modelo);
+    return g;
+  }
   function construye(n) {
     const grupo = new THREE.Group();
     const clave = `${n.casco.id}|${JSON.stringify(n.eleccion)}`;
     const torres = new Map();
     if (conModelo(n)) {
-      grupo.add(modelos.de(n.casco.id, n.faccion));
-      if (verArcos) grupo.add(AR.tresArcos.grupo(n, modelos.ficha(n.casco.id, n.faccion)));
+      const modelo = enEscudo(n, modelos.de(n.casco.id, n.faccion));
+      if (verArcos) modelo.add(AR.tresArcos.grupo(n, modelos.ficha(n.casco.id, n.faccion)));   // los arcos, en sus anclajes del modelo
+      grupo.add(modelo);
       for (const tr of n.torres) torres.set(tr.hueco, new THREE.Group());
       return { version: n.version, modelo: true, arcos: verArcos, grupo, torres };
     }

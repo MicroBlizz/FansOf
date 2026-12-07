@@ -1,7 +1,8 @@
 // Fans of Armada · PRINCIPAL del banco de aspecto (banco.html): la composición. Crea la escena con las piezas y las cifras de
 // ARMADA.banco, los mandos y las tres vistas (3D sencillo, lonchas y cubos), y las pinta en cada fotograma con la misma cámara.
-// Solo en modo desarrollo (localhost o ?dev=1). Prueba de rendimiento: ?flota=40 (naves en dos bandos) y ?solo=liso|lonchas|cubos|modelo
-// (una técnica sola, a todo el ancho); cada panel dice lo que tarda en pintar y los fotogramas por segundo de la página.
+// Solo en modo desarrollo (localhost o ?dev=1). Se ve una técnica cada vez, a todo el ancho, elegida en la lista «Técnica» (o todas a
+// la vez); solo se pinta la que se ve, así sus fps son los suyos. Prueba de rendimiento: ?flota=40 (naves en dos bandos);
+// ?solo=liso|lonchas|cubos|modelo deja solo esa. Cada panel dice lo que tarda en pintar y los fotogramas por segundo de la página.
 'use strict';
 NUCLEO.alCargar(() => {
   const raiz = document.getElementById('banco');
@@ -21,19 +22,20 @@ NUCLEO.alCargar(() => {
   const TECNICAS = ['liso', 'lonchas', 'cubos', 'modelo'];
   const tecnicas = TECNICAS.includes(pide.get('solo')) ? [pide.get('solo')] : TECNICAS;
   const banco = AR.creaBanco(AR.piezas, C, Math.random, { flota });
-  const estado = { nave: 'acorazado', cerca: false, pausa: false, arcos: false, escudo: banco.escudo() };
+  const estado = { nave: 'acorazado', tecnica: tecnicas.includes('modelo') ? 'modelo' : tecnicas[0], cerca: false, pausa: false, arcos: false, escudo: banco.escudo() };
   const elegibles = banco.naves.filter(n => n.id === n.casco.id);
   const mandos = AR.mandosBanco.monta(raiz, elegibles, tecnicas, {
     nave: id => { estado.nave = id; alDia(); },
-    camara: () => { estado.cerca = !estado.cerca; alDia(); },
-    escudo: () => { estado.escudo = banco.cambiaEscudo(); alDia(); },
-    arcos: () => { estado.arcos = !estado.arcos; for (const v of Object.values(vistas)) if (v.arcos) v.arcos(estado.arcos); alDia(); },
+    tecnica: id => { estado.tecnica = id; alDia(); },
+    camara: id => { estado.cerca = id === 'cerca'; alDia(); },
+    escudo: id => { if (banco.ponEscudo(id === 'apagado' ? null : id).ok) estado.escudo = banco.escudo(); alDia(); },
+    arcos: id => { estado.arcos = id === 'si'; for (const v of Object.values(vistas)) if (v.arcos) v.arcos(estado.arcos); alDia(); },
     pausa: () => { estado.pausa = !estado.pausa; alDia(); },
-    hueco: id => { if (banco.cambia(estado.nave, id).ok) alDia(); },
-  });
+    hueco: (id, pieza) => { if (banco.cambia(estado.nave, id, pieza).ok) alDia(); },
+  }, { pieza: AR.tresMiniaturas(AR.piezas.catalogo).de });
   function alDia() {
     mandos.barraAlDia(estado);
-    mandos.huecosAlDia(banco.nave(estado.nave));
+    mandos.huecosAlDia(banco.nave(estado.nave), banco.CICLO);
   }
   // los modelos 3D de Yoshi de las fichas (de momento, el acorazado)
   const modelos = AR.tresModelos();
@@ -61,7 +63,7 @@ NUCLEO.alCargar(() => {
     if (ahora - medida.desde < 1000) return;
     medida.fps = Math.round(medida.cuadros * 1000 / (ahora - medida.desde));
     medida.ultimo = Object.fromEntries(Object.entries(medida.ms).map(([id, t]) => [id, +(t / medida.cuadros).toFixed(2)]));
-    for (const id of Object.keys(vistas)) mandos.ms[id].textContent = `${medida.ultimo[id]} ms · escena ${medida.ultimo.escena} ms · ${medida.fps} fps`;
+    for (const id of Object.keys(medida.ultimo).filter(id => vistas[id])) mandos.ms[id].textContent = `${medida.ultimo[id]} ms · escena ${medida.ultimo.escena} ms · ${medida.fps} fps`;
     Object.assign(medida, { cuadros: 0, desde: ahora, ms: {} });
   }
   let antes = performance.now();
@@ -71,7 +73,7 @@ NUCLEO.alCargar(() => {
     const t = performance.now();
     if (!estado.pausa) banco.paso(dt);
     medida.ms.escena = (medida.ms.escena || 0) + performance.now() - t;
-    for (const id of Object.keys(vistas)) {
+    for (const id of Object.keys(vistas).filter(id => AR.mandosBanco.seVe(estado.tecnica, id))) {
       const t0 = performance.now();
       vistas[id].pinta(banco, camara(mandos.lienzos[id]));
       medida.ms[id] = (medida.ms[id] || 0) + performance.now() - t0;

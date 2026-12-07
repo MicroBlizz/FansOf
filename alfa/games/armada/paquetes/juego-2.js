@@ -136,6 +136,9 @@ Object.assign(AR.fichasModelo, {
     const f = AR.fichasModelo.fichas;
     return (faccion && f[`${casco}-${faccion}`]) || f[casco] || null;
   },
+  // cuánto se escala un modelo (largo y ancho vistos desde arriba) para que, del centro a la esquina, llegue a `relleno` de un escudo
+  // elíptico de semiejes `semi` ([a proa, a estribor]): con relleno < 1 el casco queda siempre dentro de su escudo
+  encaje: (semi, largo, ancho, relleno) => relleno / Math.hypot(largo / 2 / semi[0], ancho / 2 / semi[1]),
   // las torres de una ficha con el formato del juguete: { montaje, arco, pos } (el arma la pone el juguete)
   torresDelJuguete: ficha => ficha.anclajes.filter(a => a.tipo === 'torre').map(a => ({ montaje: a.montaje, arco: a.arco, pos: [...a.pos] })),
   // los errores de una ficha: ids repetidos, arcos fuera de 0..180, anclajes fuera del largo o de lado sin orientación
@@ -177,13 +180,24 @@ AR.tresModelos = (alCargar = null) => {   // alCargar(archivo): avisa al llegar 
     });
   }
   // gira el .glb `giro` grados sobre su vertical (para dejar su proa en +Z), lo escala a `largo` y lo pasa a los ejes de la nave
+  // la caja del modelo ya girado, vértice a vértice: la de three (Box3.setFromObject) gira la caja de cada malla y, con el modelo en
+  // diagonal (giro de 45°), sale mucho mayor que el casco, y el modelo quedaba pequeño y con un ancho falso
+  function cajaExacta(objeto) {
+    const caja = new THREE.Box3(), v = new THREE.Vector3();
+    objeto.traverse(o => {
+      const pos = o.isMesh && o.geometry.attributes.position;
+      if (!pos) return;
+      for (let i = 0; i < pos.count; i++) caja.expandByPoint(v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld));
+    });
+    return caja;
+  }
   function coloca(glb, largo, giro) {
     aLambert(glb);
     glb.rotation.y = giro * Math.PI / 180;
     const escena = new THREE.Group();
     escena.add(glb);
     escena.updateMatrixWorld(true);
-    const caja = new THREE.Box3().setFromObject(escena);
+    const caja = cajaExacta(escena);
     const k = largo / Math.max(0.001, caja.max.z - caja.min.z);
     const centro = caja.getCenter(new THREE.Vector3());
     escena.position.set(-centro.x * k, -caja.min.y * k, -centro.z * k);

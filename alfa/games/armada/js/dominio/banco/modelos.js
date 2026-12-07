@@ -135,6 +135,9 @@ Object.assign(AR.fichasModelo, {
     const f = AR.fichasModelo.fichas;
     return (faccion && f[`${casco}-${faccion}`]) || f[casco] || null;
   },
+  // cuánto se escala un modelo (largo y ancho vistos desde arriba) para que, del centro a la esquina, llegue a `relleno` de un escudo
+  // elíptico de semiejes `semi` ([a proa, a estribor]): con relleno < 1 el casco queda siempre dentro de su escudo
+  encaje: (semi, largo, ancho, relleno) => relleno / Math.hypot(largo / 2 / semi[0], ancho / 2 / semi[1]),
   // las torres de una ficha con el formato del juguete: { montaje, arco, pos } (el arma la pone el juguete)
   torresDelJuguete: ficha => ficha.anclajes.filter(a => a.tipo === 'torre').map(a => ({ montaje: a.montaje, arco: a.arco, pos: [...a.pos] })),
   // los errores de una ficha: ids repetidos, arcos fuera de 0..180, anclajes fuera del largo o de lado sin orientación

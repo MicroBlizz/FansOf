@@ -96,19 +96,22 @@ AR.creaBanco = (piezas, cifras, rng, opciones = {}) => {
     const f = forma(n);
     return { c: aMundo(n, f.centro), rumbo: n.rumbo, semi: f.semi, tipo: escudo, carga: AR.cargaEscudo.cargas(n.escudo) };
   }
-  function cambiaEscudo() {
-    escudo = ESCUDOS[(ESCUDOS.indexOf(escudo) + 1) % ESCUDOS.length];
-    return escudo;
+  // pone un escudo concreto (null: apagado)
+  function ponEscudo(tipo) {
+    if (!ESCUDOS.includes(tipo)) return AR.error('escudo_no_existe', { escudo: tipo });
+    escudo = tipo;
+    return AR.ok(escudo);
   }
 
-  // pone en el hueco la pieza siguiente de su lista
-  function cambia(naveId, huecoId) {
+  // pone en el hueco la pieza `pieza` de su lista (null: vacío), o la siguiente si no se dice cuál
+  function cambia(naveId, huecoId, pieza) {
     const n = nave(naveId);
     if (!n) return AR.error('nave_no_existe', { nave: naveId });
     const hueco = n.casco.huecos.find(h => h.id === huecoId);
     if (!hueco) return AR.error('hueco_no_existe', { hueco: huecoId });
     const lista = CICLO[hueco.tipo];
-    n.eleccion[huecoId] = lista[(lista.indexOf(n.eleccion[huecoId] || null) + 1) % lista.length];
+    if (pieza !== undefined && !lista.includes(pieza)) return AR.error('pieza_no_va', { hueco: huecoId, pieza });
+    n.eleccion[huecoId] = pieza !== undefined ? pieza : lista[(lista.indexOf(n.eleccion[huecoId] || null) + 1) % lista.length];
     efectos.haces = efectos.haces.filter(h => h.torre !== `${naveId}.${huecoId}`);   // el haz no salta a la pieza nueva
     return monta(n);
   }
@@ -254,6 +257,6 @@ AR.creaBanco = (piezas, cifras, rng, opciones = {}) => {
 
   return {
     naves, nave, efectos, cambia, paso, bocaDeTorre, finDeHaz, aMundo, instTorre, CICLO,
-    barrera, cambiaEscudo, escudo: () => escudo, tiempo: () => tiempo,
+    barrera, ponEscudo, ESCUDOS, escudo: () => escudo, tiempo: () => tiempo,
   };
 };

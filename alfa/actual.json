@@ -1,8 +1,8 @@
 {
- "build": 1818,
- "hash": "5e0a601",
- "fecha": "2026-12-07T19:03:22Z",
- "mensaje": "Armada: el modelo 3D se escala por su clase y queda siempre dentro del escudo (tarea 662)",
+ "build": 1819,
+ "hash": "871d80a",
+ "fecha": "2026-12-07T19:53:09Z",
+ "mensaje": "Armada: el banco enseña una técnica cada vez y se maneja con listas con miniatura (tarea 662)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

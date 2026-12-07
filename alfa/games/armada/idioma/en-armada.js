@@ -57,6 +57,8 @@ IDIOMA.add({
   "SEGUIR": "RESUME",
   "ESCUDO: POMPA": "SHIELD: BUBBLE",
   "Antimisiles": "Point defence",
+  "ARCOS: SÍ": "ARCS: ON",
+  "ARCOS: NO": "ARCS: OFF",
   "Modelo 3D": "3D model",
   "ESCUDO: SECTORES": "SHIELD: SECTORS",
   "ESCUDO: APAGADO": "SHIELD: OFF",

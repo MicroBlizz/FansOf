@@ -23,15 +23,16 @@ AR.mandosBanco = (() => {
     const donde = h.orient === 'arriba' ? 'cubierta' : h.orient;
     return tr(T.huecos[donde]).replace('{n}', n);
   }
-  // monta la página en `raiz` con un panel por técnica de `tecnicas`. al = { nave(id), camara(), escudo(), pausa(), hueco(id) }. Devuelve los lienzos y cómo refrescar la barra y los huecos
+  // monta la página en `raiz` con un panel por técnica de `tecnicas`. al = { nave(id), camara(), escudo(), arcos(), pausa(), hueco(id) }. Devuelve los lienzos y cómo refrescar la barra y los huecos
   function monta(raiz, naves, tecnicas, al) {
     const barra = elemento('div', 'bn-barra');
     barra.append(elemento('span', 'bn-titulo', tr(T.titulo)));
     const botonesNave = naves.map(n => boton(tr(n.casco.nombre), () => al.nave(n.id)));
     const camara = boton('', al.camara);
     const escudo = boton('', al.escudo);
+    const arcos = boton('', al.arcos);
     const pausa = boton('', al.pausa);
-    barra.append(...botonesNave, camara, escudo, pausa);
+    barra.append(...botonesNave, camara, escudo, arcos, pausa);
     const paneles = elemento('div', tecnicas.length === 1 ? 'bn-tecnicas bn-solo' : 'bn-tecnicas');
     const lienzos = {}, ms = {};
     for (const id of tecnicas) {
@@ -48,6 +49,7 @@ AR.mandosBanco = (() => {
       naves.forEach((n, i) => botonesNave[i].classList.toggle('bn-activo', n.id === estado.nave));
       camara.textContent = tr(estado.cerca ? T.camara.cerca : T.camara.tactica);
       escudo.textContent = tr(T.escudo[estado.escudo || 'apagado']);
+      arcos.textContent = tr(estado.arcos ? T.arcos.si : T.arcos.no);
       pausa.textContent = tr(estado.pausa ? T.sigue : T.pausa);
     }
     function huecosAlDia(nave) {

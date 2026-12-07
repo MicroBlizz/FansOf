@@ -105,16 +105,19 @@ AR.vistaTres = (lienzo, modo, modelos = null) => {
   }
   const local = inst => ({ ...inst, origen: [0, 0, 0], giro: 0, orient: 'arriba', escala: 1 });
   // «modelo»: el casco es el .glb de Yoshi (con sus torres ya puestas: las de piezas.js solo giran, sin verse) mientras exista
-  const conModelo = n => modo === 'modelo' && Boolean(modelos) && modelos.listo(n.casco.id);
+  const conModelo = n => modo === 'modelo' && Boolean(modelos) && modelos.listo(n.casco.id, n.faccion);
+  let verArcos = false;
   function construye(n) {
     const grupo = new THREE.Group();
     const clave = `${n.casco.id}|${JSON.stringify(n.eleccion)}`;
     const torres = new Map();
     if (conModelo(n)) {
-      grupo.add(modelos.de(n.casco.id));
+      grupo.add(modelos.de(n.casco.id, n.faccion));
+      if (verArcos) grupo.add(AR.tresArcos.grupo(n, modelos.ficha(n.casco.id, n.faccion)));
       for (const tr of n.torres) torres.set(tr.hueco, new THREE.Group());
-      return { version: n.version, modelo: true, grupo, torres };
+      return { version: n.version, modelo: true, arcos: verArcos, grupo, torres };
     }
+    if (verArcos) grupo.add(AR.tresArcos.grupo(n, null));
     grupo.add(modo === 'cubos' ? mallaCubos(clave, n.montada.fijas) : mallaLisa(clave, n.montada.fijas));
     for (const tr of n.torres) {
       const sola = [{ ...local(tr.inst), escala: tr.inst.escala }];
@@ -126,7 +129,7 @@ AR.vistaTres = (lienzo, modo, modelos = null) => {
       grupo.add(g);
       torres.set(tr.hueco, g);
     }
-    return { version: n.version, modelo: false, grupo, torres };
+    return { version: n.version, modelo: false, arcos: verArcos, grupo, torres };
   }
   // quita una nave vieja de la escena y suelta lo que solo era suyo (las mallas de cubos y su material); lo compartido se queda
   function libera(grupo) {
@@ -135,7 +138,7 @@ AR.vistaTres = (lienzo, modo, modelos = null) => {
   }
   function nave(n) {
     let v = naves.get(n.id);
-    if (v && v.version === n.version && v.modelo === conModelo(n)) return v;
+    if (v && v.version === n.version && v.modelo === conModelo(n) && v.arcos === verArcos) return v;
     if (v) libera(v.grupo);
     v = construye(n);
     raiz.add(v.grupo);
@@ -168,5 +171,7 @@ AR.vistaTres = (lienzo, modo, modelos = null) => {
     escudos.pinta(banco);
     render.render(escena, camara);
   }
-  return { pinta };
+  // enseña u oculta los anclajes (arcos de las torres y sitios de los módulos); las naves se rehacen en el siguiente fotograma
+  const arcos = si => { verArcos = si; };
+  return { pinta, arcos };
 };

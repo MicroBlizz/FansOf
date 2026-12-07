@@ -64,7 +64,9 @@ AR.creaBanco = (piezas, cifras, rng, opciones = {}) => {
       const id = cuenta[casco] === 1 ? casco : `${casco}-${cuenta[casco]}`;
       const cx = (bando ? 1 : -1) * (F.hueco + (j % columnas) * F.separacion[0]);
       const cy = (Math.floor(j / columnas) - (filas - 1) / 2) * F.separacion[1];
-      return nueva(casco, id, { ...F.recorrido, fase: rng() * TAU, cx, cy }, bando);
+      const n = nueva(casco, id, { ...F.recorrido, fase: rng() * TAU, cx, cy }, bando);
+      n.faccion = F.facciones[j % F.facciones.length];   // para el modelo 3D de su facción, si lo hay
+      return n;
     });
   }
   const naves = opciones.flota ? flota(opciones.flota) : Object.keys(piezas.cascos).map((c, i) => nueva(c, c, cifras.recorridos[c], i));

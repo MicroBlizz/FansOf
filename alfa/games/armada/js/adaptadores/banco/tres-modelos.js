@@ -1,9 +1,10 @@
-// Fans of Armada · adaptador · los MODELOS 3D de Yoshi en el banco (técnica «Modelo 3D»): carga un .glb por casco con GLTFLoader y da
-// una copia ya puesta en los ejes de la nave: el .glb viene con Y arriba y la proa hacia +Z; aquí X a proa, Y a estribor y Z arriba, con
-// el largo del casco de piezas.js y la quilla en z = 0. Mientras no ha cargado, `de` da null y la vista pinta el casco de piezas.
+// Fans of Armada · adaptador · los MODELOS 3D de Yoshi en el banco (técnica «Modelo 3D»): carga con GLTFLoader cada .glb de las fichas
+// (AR.fichasModelo) y da una copia ya puesta en los ejes de la nave: el .glb viene con Y arriba y la proa hacia +Z; aquí X a proa, Y a
+// estribor y Z arriba, con el largo de su ficha y la quilla en z = 0. Mientras no ha cargado, `de` da null y la vista pinta el casco de
+// piezas. Un casco de una facción sin modelo propio usa el de su casco.
 'use strict';
-AR.tresModelos = (urls, largos) => {
-  const listos = new Map();   // casco -> THREE.Object3D ya colocado
+AR.tresModelos = fichas => {
+  const listos = new Map();   // archivo -> THREE.Object3D ya colocado
   const EJES = new THREE.Matrix4().set(0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1);
   function coloca(escena, largo) {
     const caja = new THREE.Box3().setFromObject(escena);
@@ -18,11 +19,14 @@ AR.tresModelos = (urls, largos) => {
     return pieza;
   }
   const cargador = new THREE.GLTFLoader();
-  for (const [casco, url] of Object.entries(urls)) {
-    cargador.load(url, g => listos.set(casco, coloca(g.scene, largos[casco])), undefined, e => { throw e; });   // un fallo de carga sale como error sin capturar: lo recoge la caja negra
+  for (const f of Object.values(fichas)) {
+    cargador.load(f.archivo, g => listos.set(f.archivo, coloca(g.scene, f.largo)), undefined, e => { throw e; });   // un fallo sale sin capturar: a la caja negra
   }
+  const ficha = (casco, faccion) => AR.fichasModelo.de(casco, faccion);
+  const listo = (casco, faccion) => { const f = ficha(casco, faccion); return Boolean(f) && listos.has(f.archivo); };
   return {
-    de: casco => (listos.has(casco) ? listos.get(casco).clone() : null),
-    listo: casco => listos.has(casco),
+    listo,
+    ficha,
+    de: (casco, faccion) => (listo(casco, faccion) ? listos.get(ficha(casco, faccion).archivo).clone() : null),
   };
 };

@@ -21,12 +21,13 @@ NUCLEO.alCargar(() => {
   const TECNICAS = ['liso', 'lonchas', 'cubos', 'modelo'];
   const tecnicas = TECNICAS.includes(pide.get('solo')) ? [pide.get('solo')] : TECNICAS;
   const banco = AR.creaBanco(AR.piezas, C, Math.random, { flota });
-  const estado = { nave: 'acorazado', cerca: false, pausa: false, escudo: banco.escudo() };
+  const estado = { nave: 'acorazado', cerca: false, pausa: false, arcos: false, escudo: banco.escudo() };
   const elegibles = banco.naves.filter(n => n.id === n.casco.id);
   const mandos = AR.mandosBanco.monta(raiz, elegibles, tecnicas, {
     nave: id => { estado.nave = id; alDia(); },
     camara: () => { estado.cerca = !estado.cerca; alDia(); },
     escudo: () => { estado.escudo = banco.cambiaEscudo(); alDia(); },
+    arcos: () => { estado.arcos = !estado.arcos; for (const v of Object.values(vistas)) if (v.arcos) v.arcos(estado.arcos); alDia(); },
     pausa: () => { estado.pausa = !estado.pausa; alDia(); },
     hueco: id => { if (banco.cambia(estado.nave, id).ok) alDia(); },
   });
@@ -34,8 +35,8 @@ NUCLEO.alCargar(() => {
     mandos.barraAlDia(estado);
     mandos.huecosAlDia(banco.nave(estado.nave));
   }
-  // los modelos 3D de Yoshi que hay (de momento, el acorazado), con el largo de su casco de piezas
-  const modelos = AR.tresModelos(C.modelos, Object.fromEntries(Object.keys(C.modelos).map(c => [c, C.largos[c]])));
+  // los modelos 3D de Yoshi de las fichas (de momento, el acorazado)
+  const modelos = AR.tresModelos(AR.fichasModelo.fichas);
   const FABRICA = {
     liso: l => AR.vistaTres(l, 'liso'),
     lonchas: l => AR.vistaLonchas(l),

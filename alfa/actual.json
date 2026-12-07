@@ -1,8 +1,8 @@
 {
- "build": 1787,
- "hash": "bc74b98",
- "fecha": "2026-12-07T04:19:40Z",
- "mensaje": "Armada banco: cuarta técnica «Modelo 3D» con el acorazado de Yoshi (Trellis2, rebajado a 2 500 caras) y GLTFLoader de three r128 (tarea 662)",
+ "build": 1788,
+ "hash": "b5816e0",
+ "fecha": "2026-12-07T04:44:39Z",
+ "mensaje": "Armada banco: anclajes de torres, módulos y antimisiles del modelo 3D (formato del juguete), botón ARCOS y modelos por facción listos para cargar (tarea 662)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.4",

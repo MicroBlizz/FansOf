@@ -1,8 +1,8 @@
 {
- "build": 1796,
- "hash": "a500b7f",
- "fecha": "2026-12-07T07:05:34Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-v3xnpz",
+ "build": 1797,
+ "hash": "7b5ee27",
+ "fecha": "2026-12-07T07:53:59Z",
+ "mensaje": "Pruebas: la raid de Pop comprueba la espera conservada sin depender del reloj entre sentencias",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

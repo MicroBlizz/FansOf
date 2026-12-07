@@ -84,10 +84,11 @@ AR.creaCasos = cfg => {
     });
   }
   return {
-    // cascos = de 1 a cfg.combate.maxNaves nombres de casco (el enemigo saca los mismos); queda seleccionada la primera nave propia.
-    // Resultado: las fotos de todas las naves (las propias primero), o 'escuadra-invalida' / 'casco-desconocido'
-    empieza(cascos) {
-      const r = AR.Combate.nuevo(cfg, cascos);
+    // la escaramuza: cascos y enemigos = de 1 a cfg.combate.maxNaves naves, cada una el nombre de su casco (con el capitán del casco) o
+    // { casco, capitan } (null: sin habilidad); sin enemigos, el enemigo saca las mismas. Queda seleccionada la primera nave propia.
+    // Resultado: las fotos de todas las naves (las propias primero), o 'escuadra-invalida' / 'casco-desconocido' / 'capitan-desconocido'
+    empieza(cascos, enemigos = cascos) {
+      const r = AR.Combate.nuevo(cfg, cascos, enemigos);
       if (!r.ok) return r;
       combate = r.valor;
       seleccionada = combate.jugadores[0].id;

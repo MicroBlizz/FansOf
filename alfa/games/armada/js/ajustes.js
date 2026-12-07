@@ -65,12 +65,14 @@ const ARMADA = {
       perfil: { alcance: 2, golpe: 4, cadencia: 1, velocidad: 1, especial: 2 } },
   },
   // las habilidades del capitán (ADR del capitán): se piden al planificar y actúan durante el turno que se ejecuta; después la nave pasa
-  // `espera` turnos sin poder usarla. `empuje` y `velocidad` multiplican los de los motores (y el giro, con el empuje); `recarga`, lo deprisa
-  // que recargan las torres; `llena`, rellena todos los sectores del escudo al empezar el turno. Cada casco trae la suya en `capitan`
+  // `espera` turnos sin poder usarla. `empuje` y `velocidad` multiplican los de los motores (y el giro, con el empuje); `esquiva`, la parte
+  // del daño de los proyectiles que no le llega (el haz y el railgun no se esquivan); `recarga`, lo deprisa que recargan las torres;
+  // `escudo`, lo que recarga el escudo mientras tanto (0: la energía va a las armas); `llena`, rellena todos los sectores del escudo al
+  // empezar el turno. Se contrarrestan en ciclo: motores > escudos > andanada > motores (ADR 341). Cada casco trae la suya en `capitan`
   capitanes: {
-    motores: { nombre: 'Motores a tope', espera: 3, empuje: 2, velocidad: 2 },
+    motores: { nombre: 'Motores a tope', espera: 3, empuje: 1.5, velocidad: 1.3, esquiva: 0.4 },
     escudos: { nombre: 'Escudos de emergencia', espera: 3, llena: true },
-    andanada: { nombre: 'Andanada', espera: 3, recarga: 1.5 },
+    andanada: { nombre: 'Andanada', espera: 4, recarga: 1.5, escudo: 0 },
   },
   // los proyectiles: caducan al recorrer (alcance de su arma × `caduca`) unidades sin dar con nada
   proyectiles: { caduca: 1.2 },
@@ -119,9 +121,9 @@ const ARMADA = {
   // pierde en el choque × `dano`, y se reparte al revés del blindaje que le queda a cada una (contando al menos `blindajeMinimo`)
   choques: { radio: 0.5, rebote: 0.3, dano: 0.003, blindajeMinimo: 10 },
   // la IA busca esta fracción de su mayor alcance y rodea al blanco este ángulo por turno. Usa la habilidad del capitán en cuanto está
-  // lista y le sirve: los motores si su blanco está más allá de (su mayor alcance × `lejos`), la andanada si está más cerca de (su mayor
-  // alcance × `cerca`) y los escudos si le queda menos de `escudo` de la carga total de su escudo
-  ia: { distancia: 0.7, rodeo: 35, habilidad: { lejos: 1.3, cerca: 1.1, escudo: 0.6 } },
+  // lista y le sirve: los motores siempre (para esquivar), la andanada si su blanco está más cerca de (su mayor alcance × `cerca`) y los
+  // escudos si le queda menos de `escudo` de la carga total de su escudo
+  ia: { distancia: 0.7, rodeo: 35, habilidad: { cerca: 1.1, escudo: 0.8 } },
   // el banco de aspecto (banco.html): solo para ver las naves; nada de esto es equilibrio. Cada nave recorre un ocho (semiejes en
   // vóxeles y vueltas por segundo), las torres giran `giroTorre` grados/s y disparan cada `recarga` segundos si tienen el blanco en su arco
   banco: {

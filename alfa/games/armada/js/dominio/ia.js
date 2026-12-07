@@ -19,14 +19,15 @@ AR.ia = {
   refuerzo(pose, blanco) {
     return AR.geo.sector(pose.orientacion, AR.geo.rumbo(pose, blanco));
   },
-  // si usa la habilidad de su capitán este turno: lista y útil (motores para acercarse, andanada a tiro, escudos si le queda poco)
+  // si usa la habilidad de su capitán este turno: lista y útil (los motores siempre, para esquivar; la andanada a tiro; los escudos si le
+  // queda poco)
   habilidad(nave, blanco, cfg) {
     if (!nave.habilidadLista) return false;
     const d = AR.geo.dist(nave, blanco);
     const h = cfg.habilidad;
     const e = nave.foto().defensas;
     const util = {
-      motores: () => d > nave.alcanceMaximo * h.lejos,
+      motores: () => true,
       andanada: () => d < nave.alcanceMaximo * h.cerca,
       escudos: () => AR.SECTORES.reduce((t, s) => t + e.escudo[s], 0) < h.escudo * AR.SECTORES.reduce((t, s) => t + e.tope[s], 0),
     }[nave.capitan.habilidad];

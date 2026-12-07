@@ -148,6 +148,8 @@ AR.Nave = class Nave {
   pideHabilidad(si) { return this.#capitan.pide(si); }
   get capitan() { return this.#capitan.estado(); }
   get habilidadLista() { return this.#capitan.lista; }
+  // la parte del daño de los proyectiles que esquiva por el capitán (motores a tope), o 0
+  get esquiva() { return this.#capitan.esquiva; }
   // la velocidad máxima de la nave por sí misma (con los motores del capitán si los usa), sin el tope de su formación
   get velocidadPropia() { return this.#ficha.velocidad * this.#capitan.factor('velocidad'); }
   // empieza el turno: los escudos de emergencia rellenan el escudo
@@ -198,7 +200,8 @@ AR.Nave = class Nave {
   }
   // pasan dt segundos para el escudo (cfg = ARMADA.escudo) y para la defensa puntual
   recarga(dt, cfg) {
-    this.#defensas.recarga(dt, cfg);
+    const k = this.#capitan.factor('escudo');
+    this.#defensas.recarga(dt, k === 1 ? cfg : { ...cfg, recarga: cfg.recarga * k });
     this.#antimisiles.recarga(dt);
   }
   // le llega un proyectil derribable: la defensa puntual lo derriba si le queda carga. Resultado: true si lo ha derribado

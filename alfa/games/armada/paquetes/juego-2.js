@@ -932,32 +932,53 @@ AR.pantalla = (() => {
     piezas.panel.replaceChildren(el('h2', '', titulo), el('p', '', texto, datos), fila);
     piezas.panel.hidden = false;
   }
-  // al empezar: la escuadra, de 1 a `max` cascos que se van añadiendo (y quitando la última); `segundos` es lo que dura la ejecución
-  // de un turno. Al pulsar EMPEZAR avisa con la lista de cascos
-  function elige(cascos, segundos, max, alEmpezar) {
-    const elegidos = [];
-    const lista = el('p', 'ar-lista');
-    const anadir = Object.keys(cascos).map(id => boton(cascos[id].nombre.toUpperCase(), () => cambia(() => elegidos.push(id))));
-    const quitar = boton(T.elige.quitar, () => cambia(() => elegidos.pop()));
-    quitar.classList.add('ar-secundario');
+  // al empezar, la escaramuza: las dos escuadras, de 1 a `max` naves cada una, que se van añadiendo (y quitando la última). Cada nave sale
+  // con el capitán de su casco, y pulsarla en la lista pasa al siguiente de `capitanes` (y a «sin capitán»). Si el enemigo se deja vacío,
+  // saca las mismas naves que tú. `segundos` es lo que dura la ejecución de un turno. Al pulsar EMPEZAR avisa con las dos listas de
+  // { casco, capitan } (la enemiga vacía si no se eligió)
+  function elige(cascos, capitanes, segundos, max, alEmpezar) {
+    const bandos = { propias: [], enemigas: [] };
+    const vueltas = [...Object.keys(capitanes), null];
     const empezar = boton(T.elige.empezar, () => {
       piezas.panel.hidden = true;
-      alEmpezar(elegidos.slice());
+      alEmpezar(bandos.propias.map(n => ({ ...n })), bandos.enemigas.map(n => ({ ...n })));
     });
-    function cambia(hacer) {
-      hacer();
-      lista.textContent = elegidos.length ? elegidos.map(id => tr(cascos[id].nombre)).join(' · ') : tr(T.elige.vacia, { n: max });
-      anadir.forEach(b => { b.disabled = elegidos.length >= max; });
-      quitar.disabled = !elegidos.length;
-      empezar.disabled = !elegidos.length;
-    }
     const fila = (...botones) => {
       const f = el('div', 'ar-fila');
       f.append(...botones);
       return f;
     };
-    piezas.panel.replaceChildren(el('h2', '', T.elige.titulo), el('p', '', T.elige.texto, { s: segundos, n: max }), fila(...anadir), lista,
-      fila(quitar, empezar));
+    // una escuadra: su título, una fila para añadir cada casco y quitar la última, y la lista con el capitán de cada nave
+    function escuadraDe(bando, titulo) {
+      const lista = el('div', 'ar-fila ar-lista');
+      const anadir = Object.keys(cascos).map(id => boton(cascos[id].nombre.toUpperCase(), () => cambia(() => bandos[bando].push({ casco: id, capitan: cascos[id].capitan ?? null }))));
+      const quitar = boton(T.elige.quitar, () => cambia(() => bandos[bando].pop()));
+      quitar.classList.add('ar-secundario');
+      function pinta() {
+        const naves = bandos[bando];
+        const etiqueta = n => `${tr(cascos[n.casco].nombre)} · ${n.capitan ? tr(capitanes[n.capitan].nombre) : tr(T.elige.sinCapitan)}`;
+        const filas = naves.map(n => boton(etiqueta(n), () => cambia(() => { n.capitan = vueltas[(vueltas.indexOf(n.capitan) + 1) % vueltas.length]; })));
+        filas.forEach(f => f.classList.add('ar-secundario'));
+        const vacia = bando === 'enemigas' ? T.elige.igual : T.elige.vacia;
+        lista.replaceChildren(...(filas.length ? filas : [el('span', '', vacia, { n: max })]));
+        anadir.forEach(b => { b.disabled = naves.length >= max; });
+        quitar.disabled = !naves.length;
+      }
+      return { nodos: [el('h3', '', titulo), fila(...anadir, quitar), lista], pinta };
+    }
+    const propias = escuadraDe('propias', T.elige.tuya);
+    const enemigas = escuadraDe('enemigas', T.elige.enemiga);
+    function cambia(hacer) {
+      hacer();
+      propias.pinta();
+      enemigas.pinta();
+      empezar.disabled = !bandos.propias.length;
+    }
+    // la ayuda larga, plegada: si no, en una pantalla baja empuja las listas y EMPEZAR fuera de la vista
+    const ayuda = el('details', 'ar-ayuda');
+    ayuda.append(el('summary', '', T.elige.ayuda), el('p', '', T.elige.texto, { s: segundos, n: max }));
+    piezas.panel.replaceChildren(el('h2', '', T.elige.titulo), el('p', '', T.elige.corto, { n: max }), ayuda, ...propias.nodos,
+      ...enemigas.nodos, fila(empezar));
     cambia(() => {});
     piezas.panel.hidden = false;
   }
@@ -1231,8 +1252,8 @@ NUCLEO.alCargar(() => {
     fase = 'elige';
     AR.pantalla.estado(1, fase);
     AR.pantalla.escuadra(null);
-    AR.pantalla.elige(ARMADA.cascos, ARMADA.turno.duracion, ARMADA.combate.maxNaves, cascos => {
-      if (!casos.empieza(cascos).ok) return;
+    AR.pantalla.elige(ARMADA.cascos, ARMADA.capitanes, ARMADA.turno.duracion, ARMADA.combate.maxNaves, (propias, enemigas) => {
+      if (!casos.empieza(propias, enemigas.length ? enemigas : propias).ok) return;
       fase = 'plan';
       pintaPlan();
     });

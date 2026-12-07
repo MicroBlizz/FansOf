@@ -18,28 +18,41 @@ AR.Combate = class Combate {
   }
 
   // las naves de un bando en línea de frente: centradas en `punto`, separadas `separacion` en perpendicular a su orientación y todas
-  // con esa orientación. Resultado: las naves en orden, o el error de la primera que no valga
-  static #linea(cfg, bando, cascos) {
+  // con esa orientación. naves = [{ casco, capitan }] ya validadas. Resultado: las naves en orden, o el error de la primera que no valga
+  static #linea(cfg, bando, naves) {
     const sitio = cfg.combate[bando];
-    const naves = [];
-    for (let i = 0; i < cascos.length; i++) {
-      const centro = i - (cascos.length - 1) / 2;
+    const hechas = [];
+    for (let i = 0; i < naves.length; i++) {
+      const { casco, capitan } = naves[i];
+      const centro = i - (naves.length - 1) / 2;
       const punto = AR.geo.avanza(sitio, sitio.orientacion + 90, centro * cfg.combate.separacion);
-      const nave = AR.Nave.nueva(cfg.cascos[cascos[i]], cfg.armas, cfg.multiplicadores,
-        { id: `${bando}-${i + 1}`, bando, casco: cascos[i], x: punto.x, y: punto.y, orientacion: sitio.orientacion }, cfg.movimiento, cfg.capitanes);
+      const nave = AR.Nave.nueva({ ...cfg.cascos[casco], capitan }, cfg.armas, cfg.multiplicadores,
+        { id: `${bando}-${i + 1}`, bando, casco, x: punto.x, y: punto.y, orientacion: sitio.orientacion }, cfg.movimiento, cfg.capitanes);
       if (!nave.ok) return nave;
-      naves.push(nave.valor);
+      hechas.push(nave.valor);
     }
-    return AR.ok(naves);
+    return AR.ok(hechas);
+  }
+  // una escuadra pedida: cada nave es el nombre de un casco (con el capitán de su casco) o { casco, capitan } (capitan: una habilidad de
+  // cfg.capitanes, null sin habilidad, o sin la clave para el de su casco). Resultado: [{ casco, capitan }], o 'escuadra-invalida' / 'casco-desconocido' / 'capitan-desconocido'
+  static #escuadra(cfg, pedida) {
+    if (!Array.isArray(pedida) || pedida.length < 1 || pedida.length > cfg.combate.maxNaves) return AR.error('escuadra-invalida');
+    if (!pedida.every(n => typeof n === 'string' || (n !== null && typeof n === 'object'))) return AR.error('escuadra-invalida');
+    const delCasco = c => (Object.hasOwn(cfg.cascos, c) ? cfg.cascos[c].capitan ?? null : null);
+    const naves = pedida.map(n => (typeof n === 'string' ? { casco: n, capitan: delCasco(n) } : { casco: n.casco, capitan: n.capitan === undefined ? delCasco(n.casco) : n.capitan }));
+    const sinCasco = naves.find(n => !Object.hasOwn(cfg.cascos, n.casco));
+    if (sinCasco) return AR.error('casco-desconocido', { casco: sinCasco.casco });
+    const sinCapitan = naves.find(n => n.capitan !== null && n.capitan !== undefined && !Object.hasOwn(cfg.capitanes || {}, n.capitan));
+    return sinCapitan ? AR.error('capitan-desconocido', { capitan: sinCapitan.capitan }) : AR.ok(naves);
   }
 
-  // cfg = las cifras (ARMADA); cascos = de 1 a cfg.combate.maxNaves nombres de casco: el enemigo saca los mismos.
-  // Resultado: el combate, o 'escuadra-invalida' / 'casco-desconocido' (o el error de una nave)
-  static nuevo(cfg, cascos) {
-    if (!Array.isArray(cascos) || cascos.length < 1 || cascos.length > cfg.combate.maxNaves) return AR.error('escuadra-invalida');
-    const desconocido = cascos.find(c => !Object.hasOwn(cfg.cascos, c));
-    if (desconocido !== undefined) return AR.error('casco-desconocido', { casco: desconocido });
-    const [jugadores, enemigos] = ['jugador', 'enemigo'].map(bando => Combate.#linea(cfg, bando, cascos));
+  // cfg = las cifras (ARMADA); propias y enemigas = de 1 a cfg.combate.maxNaves naves (ver #escuadra); sin enemigas, el enemigo saca las
+  // mismas que el jugador. Resultado: el combate, o 'escuadra-invalida' / 'casco-desconocido' / 'capitan-desconocido' (o el error de una nave)
+  static nuevo(cfg, propias, enemigas = propias) {
+    const bandos = [Combate.#escuadra(cfg, propias), Combate.#escuadra(cfg, enemigas)];
+    const mala = bandos.find(b => !b.ok);
+    if (mala) return mala;
+    const [jugadores, enemigos] = ['jugador', 'enemigo'].map((bando, i) => Combate.#linea(cfg, bando, bandos[i].valor));
     const fallo = [jugadores, enemigos].find(b => !b.ok);
     return fallo || AR.ok(new Combate(jugadores.valor, enemigos.valor));
   }

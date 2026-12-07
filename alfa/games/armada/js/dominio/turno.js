@@ -113,7 +113,15 @@ AR.turno = {
   // dispara, con qué torre y con qué disparo, no por el orden de las naves
   aplica(naves, golpes) {
     const orden = [...golpes].sort((a, b) => AR.turno.cmp(a.de, b.de) || AR.turno.cmp(a.torre, b.torre) || AR.turno.cmp(a.id, b.id));
-    return orden.flatMap(g => AR.turno.recibe(naves.find(n => n.id === g.a), g));
+    return orden.flatMap(g => {
+      const blanco = naves.find(n => n.id === g.a);
+      return AR.turno.recibe(blanco, AR.turno.esquivado(blanco, g));
+    });
+  },
+  // el golpe de un proyectil contra una nave que esquiva (motores a tope) pierde esa parte de su daño; los instantáneos no se esquivan
+  esquivado(blanco, g) {
+    const parte = g.instantaneo ? 0 : blanco.esquiva;
+    return parte > 0 ? { ...g, dano: g.dano * (1 - parte) } : g;
   },
   // un golpe sobre una nave: su suceso (con el EMP, si lo lleva, aplicado al sector tocado) y el de su caída si cae
   recibe(blanco, g) {

@@ -37,6 +37,13 @@ AR.piezas = (() => {
   // ---- módulos: lo que se monta en un hueco y cambia la silueta
   const modulos = {
     escudo: { id: 'escudo', tipo: 'modulo', formas: [cil([0, 0, 0.8], [2.6, 2.6, 0.8], 'casco2'), elip([0, 0, 1.6], [2, 2, 2], 'cristal')] },
+    // defensa puntual antimisiles: cúpula pequeña con dos cañoncitos
+    defensa: {
+      id: 'defensa', tipo: 'modulo',
+      formas: [cil([0, 0, 0.4], [1.9, 1.9, 0.4], 'casco2'), elip([0, 0, 1.4], [1.5, 1.5, 1.1], 'casco'),
+        cil([1.6, -0.5, 1.6], [1.4, 0.22, 0.22], 'oscuro', 'x'), cil([1.6, 0.5, 1.6], [1.4, 0.22, 0.22], 'oscuro', 'x'),
+        caja([-0.7, 0, 2.4], [0.4, 0.9, 0.2], 'acento')],
+    },
     radar: {
       id: 'radar', tipo: 'modulo',
       formas: [cil([0, 0, 0.5], [1.6, 1.6, 0.5], 'casco2'), cil([0, 0, 1.8], [0.5, 0.5, 1.3], 'oscuro'),
@@ -147,8 +154,8 @@ AR.piezas = (() => {
 
   // lo que lleva cada casco al abrir el banco
   const inicial = {
-    acorazado: { A: 'canon', B: 'canon', C: 'laser', D: 'misil', m1e: 'propulsor', m1b: 'propulsor', m2e: 'hangar', m2b: 'blindaje', m3e: 'escudo', m3b: 'escudo', m4e: 'blindaje', m4b: 'hangar', m5e: 'radar', m5b: 'radar', n1: 'radar', n2: 'escudo' },
-    corbeta: { A: 'misil', m1e: 'propulsor', m1b: 'propulsor', m2e: 'escudo', m2b: 'blindaje', n1: 'radar' },
+    acorazado: { A: 'canon', B: 'canon', C: 'laser', D: 'misil', m1e: 'propulsor', m1b: 'propulsor', m2e: 'hangar', m2b: 'blindaje', m3e: 'escudo', m3b: 'escudo', m4e: 'blindaje', m4b: 'hangar', m5e: 'radar', m5b: 'radar', n1: 'defensa', n2: 'escudo' },
+    corbeta: { A: 'misil', m1e: 'propulsor', m1b: 'propulsor', m2e: 'escudo', m2b: 'blindaje', n1: 'defensa' },
   };
 
   return { cascos: { acorazado, corbeta }, catalogo: { ...torres, ...modulos }, inicial };

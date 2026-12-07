@@ -13,13 +13,17 @@ AR.tresEscudos = raiz => {
         vBorde = 1.0 - abs(n.z);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
-    fragmentShader: `uniform vec4 golpes[${MAX}]; uniform float edades[${MAX}]; uniform float sectores; uniform vec3 color;
+    fragmentShader: `uniform vec4 golpes[${MAX}]; uniform float edades[${MAX}]; uniform float sectores; uniform vec3 color; uniform vec4 carga;
       varying vec3 vL; varying float vBorde;
       float angulo(vec2 a, vec2 b) { return abs(atan(a.x * b.y - a.y * b.x, dot(a, b))); }
       void main() {
         vec3 p = normalize(vL);
         float celdas = 0.65 + 0.35 * step(0.25, abs(sin(p.x * 26.0) * sin(p.y * 26.0) * sin(p.z * 26.0 + 1.3)));
-        float a = (1.0 - sectores) * (0.06 + 0.25 * pow(vBorde, 3.0)) * celdas;   // la pompa se intuye siempre, tenue
+        // la carga del sector de este punto (proa, estribor, popa, babor): un sector caído no se ve
+        float ang = degrees(atan(p.y, p.x));
+        float c = abs(ang) <= 45.0 ? carga.x : abs(ang) >= 135.0 ? carga.z : ang > 0.0 ? carga.y : carga.w;
+        if (c <= 0.0) discard;
+        float a = (1.0 - sectores) * (0.06 + 0.25 * pow(vBorde, 3.0)) * celdas * (0.35 + 0.65 * c);   // la pompa se intuye siempre, tenue
         for (int i = 0; i < ${MAX}; i++) {
           float f = golpes[i].w;
           if (f <= 0.0) continue;
@@ -44,6 +48,7 @@ AR.tresEscudos = raiz => {
       edades: { value: new Array(MAX).fill(0) },
       sectores: { value: 0 },
       color: { value: new THREE.Color(...COLOR) },
+      carga: { value: new THREE.Vector4(1, 1, 1, 1) },
     };
     const m = new THREE.Mesh(GEO, new THREE.ShaderMaterial({ ...SOMBREADO, uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
     m.renderOrder = 5;
@@ -70,6 +75,8 @@ AR.tresEscudos = raiz => {
       m.rotation.set(0, 0, b.rumbo * Math.PI / 180);
       m.scale.set(...b.semi);
       m.material.uniforms.sectores.value = b.tipo === 'sectores' ? 1 : 0;
+      const c = b.carga || { proa: 1, estribor: 1, popa: 1, babor: 1 };
+      m.material.uniforms.carga.value.set(c.proa, c.estribor, c.popa, c.babor);
       cargaGolpes(m.material.uniforms, banco.efectos.golpes.filter(g => g.nave === n.id));
     }
   }

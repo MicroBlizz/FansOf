@@ -1,6 +1,6 @@
 // Fans of Armada · dominio · ESCUDOS: la «barrera» de una nave es un elipsoide (pompa de una pieza o sectores) alrededor de su centro.
 // Aquí solo la geometría: pasar un punto al espacio local de la nave y hallar por dónde entra un segmento. El tipo no cambia el corte, solo
-// lo usan los adaptadores para dibujar. barrera = { c:[x,y,z], rumbo (grados), semi:[rx,ry,rz] (ejes de nave), tipo:'pompa'|'sectores' }.
+// lo usan los adaptadores para dibujar. barrera = { c:[x,y,z], rumbo (grados), semi:[rx,ry,rz] (ejes de nave), tipo:'pompa'|'sectores', carga?: { sector: 0..1 } }.
 'use strict';
 AR.escudos = {
   // p en el espacio de la esfera unidad: p - c girado por -rumbo alrededor de z y dividido por los semiejes
@@ -37,6 +37,8 @@ AR.escudos = {
     const dz = punto[2] - barrera.c[2];
     const l = Math.hypot(dx, dy, dz);
     const fuera = [dx / l, dy / l, dz / l];
-    return { t, punto, local, sector: AR.geo.sector(barrera.rumbo, Math.atan2(dy, dx) * 180 / Math.PI), fuera };
+    const sector = AR.geo.sector(barrera.rumbo, Math.atan2(dy, dx) * 180 / Math.PI);
+    if (barrera.carga && !(barrera.carga[sector] > 0)) return null;   // ese sector está caído: no para
+    return { t, punto, local, sector, fuera };
   },
 };

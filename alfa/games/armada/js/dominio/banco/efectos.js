@@ -8,7 +8,7 @@ AR.efectos = {
   DISTANCIA_IMPACTO: 8,
   TOPE_GOLPES: 64,
   FRENO_ESCUDO: 0.4,   // el cañón que atraviesa el escudo sigue con esta parte de su velocidad
-  nuevo: () => ({ particulas: [], proyectiles: [], haces: [], impactos: [], golpes: [] }),
+  nuevo: () => ({ particulas: [], proyectiles: [], haces: [], impactos: [], golpes: [], trazas: [], cuenta: 0 }),
   _recorta(estado) {
     const sobra = estado.particulas.length - AR.efectos.TOPE;
     if (sobra > 0) estado.particulas.splice(0, sobra);
@@ -116,16 +116,17 @@ AR.efectos = {
     estado.impactos.push({ pos: [...q.pos], tipo: q.tipo });
   },
   // un golpe en el escudo de una nave (corte, de AR.escudos.corta): lo apunta para dibujar la onda y lanza chispas hacia fuera
-  golpeEscudo(estado, nave, corte, rng, fuerza = 1) {
+  golpeEscudo(estado, nave, corte, rng, fuerza = 1, tipo = 'canon') {
     const e = AR.efectos;
-    estado.golpes.push({ nave, punto: [...corte.punto], local: [...corte.local], sector: corte.sector, vida: 0.9, max: 0.9, fuerza });
+    estado.cuenta += 1;
+    estado.golpes.push({ n: estado.cuenta, tipo, nave, punto: [...corte.punto], local: [...corte.local], sector: corte.sector, vida: 0.9, max: 0.9, fuerza });
     const sobra = estado.golpes.length - e.TOPE_GOLPES;
     if (sobra > 0) estado.golpes.splice(0, sobra);
     e.emite(estado, 'chispa_escudo', corte.punto, corte.fuera.map(n => n * 40), rng, 6);
   },
   // lo que hace el escudo con cada familia (Arkioner, 7-12-2026): el misil revienta contra él y el cañón lo atraviesa frenado. Dice si sigue
   _enEscudo(estado, q, rng) {
-    AR.efectos.golpeEscudo(estado, q.blanco, q.corte, rng);
+    AR.efectos.golpeEscudo(estado, q.blanco, q.corte, rng, 1, q.tipo);
     if (q.tipo === 'misil') {
       AR.efectos._impacto(estado, q, rng);
       return false;
@@ -133,6 +134,13 @@ AR.efectos = {
     q.vel = q.vel.map(n => n * AR.efectos.FRENO_ESCUDO);
     q.frenado = true;
     return true;
+  },
+  // la defensa puntual derriba un misil: una trazadora desde `desde` y un estallido pequeño donde estaba; el misil desaparece
+  derriba(estado, q, desde, rng) {
+    estado.proyectiles = estado.proyectiles.filter(p => p !== q);
+    estado.trazas.push({ desde: [...desde], hasta: [...q.pos], vida: 0.25, max: 0.25 });
+    AR.efectos.emite(estado, 'chispa', q.pos, [0, 0, 0], rng, 8);
+    AR.efectos.emite(estado, 'fogonazo', q.pos, [0, 0, 0], rng, 1);
   },
   // resuelve el fin de un proyectil y dice si se queda en el aire
   _resuelve(estado, q, dt, rng, blancos, barreras) {
@@ -148,6 +156,8 @@ AR.efectos = {
     estado.proyectiles = estado.proyectiles.filter(q => AR.efectos._resuelve(estado, q, dt, rng, blancos, barreras));
     estado.golpes.forEach(g => { g.vida -= dt; });
     estado.golpes = estado.golpes.filter(g => g.vida > 0);
+    estado.trazas.forEach(t => { t.vida -= dt; });
+    estado.trazas = estado.trazas.filter(t => t.vida > 0);
     estado.haces.forEach(h => { h.vida -= dt; });
     estado.haces = estado.haces.filter(h => h.vida > 0);
   },

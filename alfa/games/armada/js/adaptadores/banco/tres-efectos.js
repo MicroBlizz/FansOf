@@ -1,5 +1,5 @@
 // Fans of Armada · adaptador · los EFECTOS del banco en Three.js: partículas (humo, estela, fogonazo, chispas, propulsión, explosión),
-// proyectiles y haces de láser, leídos del estado de AR.efectos. Dos nubes de puntos: la que tapa (humo y estela) y la que brilla (lo
+// proyectiles, haces de láser y trazadoras de la defensa puntual, leídos del estado de AR.efectos. Dos nubes de puntos: la que tapa (humo y estela) y la que brilla (lo
 // demás, sumado). El tamaño va en píxeles de pantalla para que coincida con el de las lonchas.
 'use strict';
 AR.tresEfectos = (raiz, escena) => {
@@ -47,14 +47,17 @@ AR.tresEfectos = (raiz, escena) => {
   const hazMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(...COL.HAZ.rgb), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
   const haces = [];
   const fin = new THREE.Vector3();
-  function haz(i, desde, hasta, fuerza) {
+  const COLOR_HAZ = new THREE.Color(...COL.HAZ.rgb), COLOR_TRAZA = new THREE.Color(...COL.TRAZA);
+  function haz(i, desde, hasta, fuerza, traza = false) {
     if (!haces[i]) { haces[i] = new THREE.Mesh(HAZ_GEO, hazMat.clone()); haces[i].renderOrder = 4; escena.add(haces[i]); }
     const m = haces[i];
     m.visible = true;
     m.position.set((desde[0] + hasta[0]) / 2, -(desde[1] + hasta[1]) / 2, (desde[2] + hasta[2]) / 2);
     m.lookAt(fin.set(hasta[0], -hasta[1], hasta[2]));
     const largo = Math.hypot(hasta[0] - desde[0], hasta[1] - desde[1], hasta[2] - desde[2]);
-    m.scale.set(COL.HAZ.ancho * fuerza, COL.HAZ.ancho * fuerza, largo);
+    const ancho = COL.HAZ.ancho * fuerza * (traza ? 0.5 : 1);
+    m.scale.set(ancho, ancho, largo);
+    m.material.color.copy(traza ? COLOR_TRAZA : COLOR_HAZ);
     m.material.opacity = 0.35 + 0.65 * fuerza;
   }
   function pintaHaces(banco) {
@@ -65,6 +68,7 @@ AR.tresEfectos = (raiz, escena) => {
       if (!desde || !hasta) continue;
       haz(i++, desde, hasta, h.vida / h.max);
     }
+    for (const t of banco.efectos.trazas) haz(i++, t.desde, t.hasta, t.vida / t.max, true);   // la defensa puntual
     for (; i < haces.length; i++) haces[i].visible = false;
   }
 

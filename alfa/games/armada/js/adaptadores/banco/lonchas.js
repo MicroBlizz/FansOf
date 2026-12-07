@@ -112,13 +112,20 @@ AR.vistaLonchas = lienzo => {
     b.lineWidth = 1;
     b.beginPath(); b.ellipse(x + 0.5, y + 0.5, r, r * K, 0, 0, Math.PI * 2); b.stroke();
   }
+  const SECTORES = ['proa', 'estribor', 'popa', 'babor'];   // en el orden del ángulo local, de 90 en 90 grados desde proa
   function pintaEscudos(banco) {
     for (const n of banco.naves) {
       const bar = banco.barrera(n);
       if (!bar) continue;
       const golpes = banco.efectos.golpes.filter(g => g.nave === n.id);
       const brillo = golpes.reduce((m, g) => Math.max(m, g.vida / g.max * g.fuerza), 0);
-      if (bar.tipo === 'pompa') anillo(bar, 0, Math.PI * 2, 0.12 + brillo * 0.25, 1);
+      // la pompa, por sectores: cada uno con la carga que le queda (uno caído no se ve)
+      if (bar.tipo === 'pompa') {
+        SECTORES.forEach((s, i) => {
+          const c = bar.carga ? bar.carga[s] : 1;
+          if (c > 0) anillo(bar, (i - 0.5) * Math.PI / 2, (i + 0.5) * Math.PI / 2, (0.12 + brillo * 0.25) * (0.35 + 0.65 * c), 1);
+        });
+      }
       for (const g of golpes) pintaGolpe(bar, g);
     }
   }
@@ -134,6 +141,12 @@ AR.vistaLonchas = lienzo => {
       if (!desde || !fin) continue;
       const [x0, y0] = px(desde), [x1, y1] = px(fin);
       b.strokeStyle = rgba([...COL.HAZ.rgb, h.vida / h.max]);
+      b.lineWidth = 1;
+      b.beginPath(); b.moveTo(x0 + 0.5, y0 + 0.5); b.lineTo(x1 + 0.5, y1 + 0.5); b.stroke();
+    }
+    for (const t of ef.trazas) {   // la defensa puntual: trazadora blanca
+      const [x0, y0] = px(t.desde), [x1, y1] = px(t.hasta);
+      b.strokeStyle = rgba([...COL.TRAZA, t.vida / t.max]);
       b.lineWidth = 1;
       b.beginPath(); b.moveTo(x0 + 0.5, y0 + 0.5); b.lineTo(x1 + 0.5, y1 + 0.5); b.stroke();
     }

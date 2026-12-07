@@ -42,4 +42,4 @@ const PP_ATRAS = (() => {
   }
   return Object.freeze({ foto, pulsa, CLASE });
 })();
-hook('atras', () => { PP_ATRAS.pulsa(); });
+hook('atras', () => PP_ATRAS.pulsa());   // devuelve lo que hizo: lo oye el chivato del panel DEV en la app (core ATRAS.alPulsar, tarea 682)

@@ -21,14 +21,21 @@ AR.turno = {
     if (!blanco) return [];
     return nave.torresATiro(blanco).map(i => {
       const arma = nave.dispara(i).valor;
-      return { t, de: nave.id, a: blanco.id, torre: i, tipo: arma.tipo, dano: arma.dano, desde: { x: nave.x, y: nave.y } };
+      return { t, de: nave.id, a: blanco.id, torre: i, tipo: arma.tipo, dano: arma.dano, misil: Boolean(arma.misil), desde: { x: nave.x, y: nave.y } };
     });
   },
-  // aplica los disparos y devuelve los sucesos: cada impacto con su sector y lo que quitó, y las naves que caen
+  // aplica los disparos y devuelve los sucesos: cada misil que derriba la defensa puntual del blanco, cada impacto con su sector y lo
+  // que quitó, y las naves que caen. Se aplican por quién dispara y con qué torre, no por el orden de las naves: si a un blanco le llegan
+  // más misiles que cargas, la regla de cuál derriba no depende de cómo estén guardadas
   impactos(naves, disparos) {
     const sucesos = [];
-    for (const d of disparos) {
+    const orden = [...disparos].sort((a, b) => (a.de < b.de ? -1 : a.de > b.de ? 1 : a.torre - b.torre));
+    for (const d of orden) {
       const blanco = naves.find(n => n.id === d.a);
+      if (d.misil && blanco.derriba()) {
+        sucesos.push({ suceso: 'derribado', t: d.t, de: d.de, a: d.a, torre: d.torre, tipo: d.tipo });
+        continue;
+      }
       const antes = blanco.viva;
       const r = blanco.recibe(d.dano, d.tipo, d.desde);
       sucesos.push({ suceso: 'impacto', t: d.t, de: d.de, a: d.a, torre: d.torre, tipo: d.tipo, sector: r.valor.sector, quitado: r.valor.quitado });
@@ -36,7 +43,8 @@ AR.turno = {
     }
     return sucesos;
   },
-  // un paso del turno: seguir al blanco, mover, chocar, disparar y aplicar. Devuelve los sucesos de ese instante
+  // un paso del turno: seguir al blanco, mover, recargar torres, escudo y antimisiles, chocar, disparar y aplicar. Devuelve los sucesos de
+  // ese instante
   paso(naves, reglas, t) {
     const turno = reglas.turno;
     const vivas = naves.filter(n => n.viva);
@@ -44,14 +52,15 @@ AR.turno = {
     for (const n of vivas) {
       n.mueve(turno.paso, reglas.movimiento, reglas.mapa);
       n.enfria(turno.paso);
+      n.recarga(turno.paso, reglas.escudo);
     }
     const choques = AR.choques.resuelve(vivas, reglas.choques, t);
     const disparan = vivas.filter(n => n.viva && n.fuego);   // una nave que cae en un choque ya no dispara, ni la que tiene el fuego apagado
     return [...choques, ...AR.turno.impactos(naves, disparan.flatMap(n => AR.turno.disparosDe(n, naves, t)))];
   },
-  // ejecuta el turno entero sobre las naves (las cambia) y devuelve { cuadros, sucesos }; al acabar, los escudos se regeneran y las
-  // órdenes que siguen a un blanco se quedan mirando a donde acabó.
-  // reglas = { turno, movimiento, choques } de las cifras
+  // ejecuta el turno entero sobre las naves (las cambia) y devuelve { cuadros, sucesos }; al acabar, las órdenes que siguen a un blanco
+  // se quedan mirando a donde acabó.
+  // reglas = { turno, movimiento, choques, escudo } de las cifras
   ejecuta(naves, reglas) {
     const turno = reglas.turno;
     const cuadros = [];
@@ -61,7 +70,6 @@ AR.turno = {
       cuadros.push(naves.map(n => n.foto()));
     }
     for (const n of naves.filter(x => x.viva)) {
-      n.regenera(turno.regenEscudo);
       n.sigue(AR.turno.prioritario(n, naves));   // la orden que sigue a un blanco queda mirando adonde acabó
     }
     return { cuadros, sucesos };

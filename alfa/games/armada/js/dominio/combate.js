@@ -147,7 +147,7 @@ AR.Combate = class Combate {
   }
   // ejecuta el turno con las órdenes del enemigo: poses = { [id de nave enemiga]: pose }. Las naves enemigas caídas no reciben orden y
   // una viva sin pose conserva la que tenía. Las órdenes del jugador se mantienen de un turno a otro hasta que las cambie.
-  // reglas = { mapa, turno, movimiento }. Resultado: { cuadros, sucesos, ganador }, o 'partida-acabada'
+  // reglas = { mapa, turno, movimiento, choques, escudo }. Resultado: { cuadros, sucesos, ganador }, o 'partida-acabada'
   ejecuta(poses, reglas) {
     if (this.ganador) return AR.error('partida-acabada');
     for (const n of this.#enemigos) {

@@ -11,7 +11,10 @@ const AJUSTES = {
 const ARMADA = {
   mapa: { ancho: 1600, alto: 900, margen: 40 },
   // un turno: se planifica sin límite (el temporizador llega con el cooperativo) y se ejecutan 6 segundos en pasos de una décima
-  turno: { duracion: 6, paso: 0.1, regenEscudo: 0.15 },
+  turno: { duracion: 6, paso: 0.1 },
+  // la recarga del escudo, por sector y a cada paso: tras `espera` segundos sin golpes en ese sector recupera `recarga` de su máximo por
+  // segundo, sin pasarse; un sector que se ha quedado a cero espera `reinicio` segundos en vez de `espera`
+  escudo: { recarga: 0.08, espera: 2, reinicio: 4 },
   // el movimiento, con inercia. Una nave ha llegado a su orden cuando está a menos de `llegada`, casi parada (`parada`, unidades por
   // segundo) y mirando adonde debe (`angulo`, grados). `previstos`: cuántos turnos se prevén al planificar; `inmediato`: a partir de
   // cuántos se avisa de que la orden tarda. `ayudaLateral`: qué parte de la propulsión lateral ayuda al giroscopio a girar la nave.
@@ -23,42 +26,45 @@ const ARMADA = {
   // la ruta de una orden: `pasos` es el máximo de pasos por orden (el primero y los que siguen) y `nuevo`, a cuántas unidades más allá del
   // último pone el «+» el paso siguiente
   ruta: { pasos: 3, nuevo: 150 },
-  // el ciclo de daño: cada tipo es fuerte contra una capa, débil contra otra y normal contra la tercera. Nunca cero
+  // el daño por tipo: cuánto rinde contra cada capa (nunca cero) y qué parte `atraviesa` un escudo que aún tiene carga sin gastarlo. La
+  // energía (láser) se queda entera en el escudo y es lo que más carga le gasta; lo cinético pasa frenado (×0,4) al blindaje y al casco;
+  // lo explosivo (misiles y obuses) revienta contra el escudo y, sin él, es lo que más rompe el casco
   multiplicadores: {
-    energia: { escudo: 1.5, blindaje: 0.5, casco: 1 },
-    cinetica: { escudo: 1, blindaje: 1.5, casco: 0.5 },
-    explosiva: { escudo: 0.5, blindaje: 1, casco: 1.5 },
+    energia: { escudo: 1.5, blindaje: 0.5, casco: 1, atraviesa: 0 },
+    cinetica: { escudo: 1, blindaje: 1.5, casco: 0.5, atraviesa: 0.4 },
+    explosiva: { escudo: 1, blindaje: 1, casco: 1.5, atraviesa: 0 },
   },
-  // daño por disparo, segundos de recarga y alcance en unidades del mapa
+  // daño por disparo, segundos de recarga y alcance en unidades del mapa. `misil`: lo puede derribar la defensa puntual del blanco
   armas: {
     canon: { nombre: 'Cañón', tipo: 'cinetica', dano: 22, recarga: 3, alcance: 480 },
     canonPesado: { nombre: 'Cañón pesado', tipo: 'cinetica', dano: 40, recarga: 6, alcance: 560 },
     proyector: { nombre: 'Proyector', tipo: 'energia', dano: 16, recarga: 2, alcance: 400 },
     obus: { nombre: 'Obús', tipo: 'explosiva', dano: 30, recarga: 4, alcance: 440 },
-    lanzador: { nombre: 'Lanzador ligero', tipo: 'explosiva', dano: 10, recarga: 2.5, alcance: 260 },
+    lanzador: { nombre: 'Lanzador de misiles', tipo: 'explosiva', dano: 10, recarga: 2.5, alcance: 260, misil: true },
   },
   // velocidad máxima en unidades por segundo. La maniobra sale de la masa y de la propulsión: cada motor da su empuje entre la masa
   // como aceleración (principal: hacia delante; retro: hacia atrás, la que frena; lateral: de lado), y el giro en grados por segundo es
   // (giroscopio + ayudaLateral × lateral) entre la masa. Cuanto más pesa una nave, peor maniobra; mejorar un motor es subir su cifra.
-  // El escudo es por sector (proa, estribor, popa, babor).
+  // El escudo es por sector (proa, estribor, popa, babor). `antimisiles`: la defensa puntual, con sus cargas (cada una derriba un misil
+  // que llega) y los segundos que tarda en volver cada carga gastada, de una en una.
   // Cada torre: hacia dónde mira montada (0 = proa, 180 = popa), medio arco en grados y su arma
   cascos: {
     corbeta: {
       nombre: 'Corbeta', largo: 46, velocidad: 70, masa: 10,
       propulsion: { principal: 300, retro: 120, lateral: 150, giroscopio: 355 },
-      escudo: 20, blindaje: 20, casco: 90,
+      escudo: 20, blindaje: 20, casco: 90, antimisiles: { cargas: 1, recarga: 3 },
       torres: [{ montaje: 0, arco: 135, arma: 'canon' }, { montaje: 0, arco: 180, arma: 'lanzador' }],
     },
     fragata: {
       nombre: 'Fragata', largo: 64, velocidad: 50, masa: 25,
       propulsion: { principal: 450, retro: 180, lateral: 225, giroscopio: 560 },
-      escudo: 35, blindaje: 60, casco: 140,
+      escudo: 35, blindaje: 60, casco: 140, antimisiles: { cargas: 2, recarga: 3 },
       torres: [{ montaje: 0, arco: 135, arma: 'canon' }, { montaje: 180, arco: 135, arma: 'proyector' }, { montaje: 0, arco: 180, arma: 'lanzador' }],
     },
     acorazado: {
       nombre: 'Acorazado', largo: 92, velocidad: 32, masa: 60,
       propulsion: { principal: 540, retro: 216, lateral: 270, giroscopio: 760 },
-      escudo: 45, blindaje: 160, casco: 220,
+      escudo: 45, blindaje: 160, casco: 220, antimisiles: { cargas: 2, recarga: 3 },
       torres: [{ montaje: 0, arco: 135, arma: 'canonPesado' }, { montaje: 0, arco: 135, arma: 'obus' },
         { montaje: 180, arco: 135, arma: 'canonPesado' }, { montaje: 180, arco: 135, arma: 'proyector' }],
     },

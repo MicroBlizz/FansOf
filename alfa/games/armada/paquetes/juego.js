@@ -1,4 +1,4 @@
-// Fans Of · paquete games/armada/paquetes/juego.js (construir, ADR 276): 17 archivos; la tabla de líneas va en games/armada/paquetes/juego.js.lineas.json
+// Fans Of · paquete games/armada/paquetes/juego.js (construir, ADR 276): 18 archivos; la tabla de líneas va en games/armada/paquetes/juego.js.lineas.json
 // Fans of Armada · AR: el único objeto global del juego. Cada archivo cuelga de él sus piezas (AR.geo, AR.Nave, AR.Partida…) y
 // principal.js las compone al arrancar. Capas (docs/calidad/ARQUITECTURA.md): dominio/ (las reglas, puras), aplicacion/ (la partida) y
 // adaptadores/ (lienzo, puntero y pantalla).
@@ -100,13 +100,15 @@ AR.geo = {
 };
 
 ;
-// Fans of Armada · dominio · DEFENSAS: las tres capas de una nave. El escudo va por sectores y se regenera; el blindaje y el casco son de
-// toda la nave y no se recuperan en combate. Un impacto atraviesa las capas en orden (escudo, blindaje, casco) y en cada una rinde según
-// el multiplicador de su tipo de daño; lo que una capa no para sigue hacia la siguiente en la misma proporción.
+// Fans of Armada · dominio · DEFENSAS: las tres capas de una nave. El escudo va por sectores, se gasta con los golpes y se recarga solo con
+// el tiempo; el blindaje y el casco son de toda la nave y no se recuperan en combate. Un impacto atraviesa las capas en orden (escudo,
+// blindaje, casco) y en cada una rinde según el multiplicador de su tipo de daño; lo que una capa no para sigue hacia la siguiente en la
+// misma proporción. Un escudo con carga deja pasar de largo, sin gastarse, solo la parte `atraviesa` de su tipo (lo cinético, frenado).
 'use strict';
 AR.CAPAS = ['escudo', 'blindaje', 'casco'];
 AR.Defensas = class Defensas {
   #escudo;
+  #calma;   // segundos desde el último golpe en cada sector
   #resto;
   #max;
   #mult;
@@ -114,15 +116,19 @@ AR.Defensas = class Defensas {
   constructor(max, mult) {
     this.#max = { ...max };
     this.#escudo = { proa: max.escudo, estribor: max.escudo, popa: max.escudo, babor: max.escudo };
+    this.#calma = { proa: Infinity, estribor: Infinity, popa: Infinity, babor: Infinity };
     this.#resto = { blindaje: max.blindaje, casco: max.casco };
     this.#mult = mult;
   }
 
-  // Resultado: las defensas enteras, o 'defensas-invalidas' (una capa que no sea un número de cero para arriba, o un casco a cero)
+  // Resultado: las defensas enteras, o 'defensas-invalidas' (una capa que no sea un número de cero para arriba, o un casco a cero) /
+  // 'multiplicadores-invalidos' (un `atraviesa` que no esté entre 0 y 1)
   static nueva(def, mult) {
     const max = { escudo: def.escudo, blindaje: def.blindaje, casco: def.casco };
     const validas = AR.CAPAS.every(c => Number.isFinite(max[c]) && max[c] >= 0);
     if (!validas || !(max.casco > 0)) return AR.error('defensas-invalidas', max);
+    const mal = Object.keys(mult).find(t => !(mult[t].atraviesa >= 0 && mult[t].atraviesa <= 1));
+    if (mal !== undefined) return AR.error('multiplicadores-invalidos', { tipo: mal });
     return AR.ok(new Defensas(max, mult));
   }
 
@@ -144,9 +150,12 @@ AR.Defensas = class Defensas {
     if (!mult) return AR.error('tipo-desconocido', { tipo });
     if (!Object.hasOwn(this.#escudo, sector)) return AR.error('sector-desconocido', { sector });
     if (!(dano > 0)) return AR.error('dano-invalido', { dano });
+    this.#calma[sector] = 0;
     const quitado = { escudo: 0, blindaje: 0, casco: 0 };
-    let resto = dano;
+    const pasa = this.#escudo[sector] > 0 ? dano * mult.atraviesa : 0;   // lo que atraviesa el escudo sin tocarlo
+    let resto = dano - pasa;
     for (const capa of AR.CAPAS) {
+      if (capa === 'blindaje') resto += pasa;
       const queda = this.#queda(capa, sector);
       if (resto <= 0 || queda <= 0) continue;
       const efectivo = resto * mult[capa];
@@ -158,10 +167,62 @@ AR.Defensas = class Defensas {
     return AR.ok(quitado);
   }
 
-  // al acabar el turno cada sector recupera una fracción de su máximo, sin pasarse
-  regenera(fraccion) {
+  // pasa dt segundos: cada sector que lleva `espera` segundos sin golpes (`reinicio` si está a cero) recupera `recarga` de su máximo por
+  // segundo, sin pasarse. cfg = ARMADA.escudo
+  recarga(dt, cfg) {
     for (const s of Object.keys(this.#escudo)) {
-      this.#escudo[s] = Math.min(this.#max.escudo, this.#escudo[s] + this.#max.escudo * fraccion);
+      this.#calma[s] += dt;
+      const espera = this.#escudo[s] <= 0 ? cfg.reinicio : cfg.espera;
+      if (this.#calma[s] < espera) continue;
+      this.#escudo[s] = Math.min(this.#max.escudo, this.#escudo[s] + this.#max.escudo * cfg.recarga * dt);
+    }
+  }
+};
+
+;
+// Fans of Armada · dominio · ANTIMISILES: la defensa puntual de una nave. Tiene unas cargas; cada misil que le llega gasta una y sale
+// derribado antes de tocar el escudo. Las cargas gastadas vuelven de una en una, cada `recarga` segundos. Sin reloj: el tiempo entra
+// como dt desde el turno.
+'use strict';
+AR.Antimisiles = class Antimisiles {
+  #max;
+  #recarga;
+  #cargas;
+  #espera = 0;   // segundos que faltan para que vuelva la siguiente carga
+
+  constructor(max, recarga) {
+    this.#max = max;
+    this.#recarga = recarga;
+    this.#cargas = max;
+  }
+
+  // def = el `antimisiles` de un casco ({ cargas, recarga }), o nada para una nave sin defensa puntual (cero cargas).
+  // Resultado: la defensa, o 'antimisiles-invalidos' (cargas que no sean un entero de cero para arriba o una recarga que no sea positiva)
+  static nueva(def) {
+    if (!def) return AR.ok(new Antimisiles(0, 1));
+    if (!Number.isInteger(def.cargas) || def.cargas < 0 || !(def.recarga > 0)) return AR.error('antimisiles-invalidos', { ...def });
+    return AR.ok(new Antimisiles(def.cargas, def.recarga));
+  }
+
+  // una foto para pintar: cargas listas y máximo
+  estado() { return { cargas: this.#cargas, max: this.#max }; }
+
+  // le llega un misil: si queda una carga la gasta y lo derriba. Resultado: true si lo ha derribado
+  derriba() {
+    if (this.#cargas <= 0) return false;
+    if (this.#cargas === this.#max) this.#espera = this.#recarga;
+    this.#cargas -= 1;
+    return true;
+  }
+
+  // pasan dt segundos: si falta alguna carga, se acerca la siguiente; al llegar vuelve una y empieza la otra (con un dt largo pueden
+  // volver varias)
+  recarga(dt) {
+    if (this.#cargas >= this.#max) return;
+    this.#espera -= dt;
+    while (this.#cargas < this.#max && this.#espera <= 1e-9) {
+      this.#cargas += 1;
+      this.#espera += this.#recarga;
     }
   }
 };
@@ -355,7 +416,8 @@ AR.rumbo = {
 
 ;
 // Fans of Armada · dominio · NAVE: una nave en el mapa. Guarda su sitio, su velocidad, su orden (la pose a la que va), sus defensas, la
-// recarga de cada torre y su blanco prioritario, y solo cambia por sus métodos: fijar la orden o el blanco, moverse, enfriar, disparar una torre y recibir un impacto.
+// recarga de cada torre, su defensa puntual y su blanco prioritario, y solo cambia por sus métodos: fijar la orden o el blanco, moverse,
+// enfriar las torres, recargar escudo y antimisiles, disparar una torre, derribar un misil y recibir un impacto.
 // foto() da lo que la pantalla necesita.
 'use strict';
 AR.Nave = class Nave {
@@ -367,28 +429,32 @@ AR.Nave = class Nave {
   #fuego = true;   // si dispara (el jugador puede apagarlo en sus naves)
   #blanco = null;
   #defensas;
+  #antimisiles;
   #torres;
 
-  constructor(ficha, sitio, defensas, torres) {
+  constructor(ficha, sitio, defensas, antimisiles, torres) {
     this.#ficha = ficha;
     this.#sitio = sitio;
     this.#defensas = defensas;
+    this.#antimisiles = antimisiles;
     this.#torres = torres;
   }
 
   // def = un casco de ARMADA.cascos; armas = ARMADA.armas; sitio = { id, bando, x, y, orientacion }; mov = ARMADA.movimiento.
-  // Resultado: la nave, o 'sin-torres' / 'arma-desconocida' / 'defensas-invalidas' / 'maniobra-invalida'
+  // Resultado: la nave, o 'sin-torres' / 'arma-desconocida' / 'defensas-invalidas' / 'antimisiles-invalidos' / 'maniobra-invalida'
   static nueva(def, armas, mult, sitio, mov) {
     if (!def.torres || !def.torres.length) return AR.error('sin-torres');
     const sinArma = def.torres.find(t => !armas[t.arma]);
     if (sinArma) return AR.error('arma-desconocida', { arma: sinArma.arma });
     const defensas = AR.Defensas.nueva(def, mult);
     if (!defensas.ok) return defensas;
+    const antimisiles = AR.Antimisiles.nueva(def.antimisiles);
+    if (!antimisiles.ok) return antimisiles;
     const maniobra = AR.maniobra.de(def, mov);
     if (!maniobra.ok) return maniobra;
     const ficha = Object.freeze({ id: sitio.id, bando: sitio.bando, nombre: def.nombre, largo: def.largo, masa: def.masa, velocidad: def.velocidad, ...maniobra.valor });
     const torres = def.torres.map(t => ({ montaje: t.montaje, arco: t.arco, arma: armas[t.arma], espera: 0 }));
-    return AR.ok(new Nave(ficha, { x: sitio.x, y: sitio.y, orientacion: sitio.orientacion }, defensas.valor, torres));
+    return AR.ok(new Nave(ficha, { x: sitio.x, y: sitio.y, orientacion: sitio.orientacion }, defensas.valor, antimisiles.valor, torres));
   }
 
   get id() { return this.#ficha.id; }
@@ -410,9 +476,10 @@ AR.Nave = class Nave {
     const f = this.#ficha;
     return { ...this.#sitio, ...this.#vel, velocidad: f.velocidad, empuje: f.empuje, giro: f.giro };
   }
-  // lo que la pantalla pinta: la ficha, el sitio, las defensas y una copia de las torres
+  // lo que la pantalla pinta: la ficha, el sitio, las defensas, la defensa puntual y una copia de las torres
   foto() {
-    return { ...this.#ficha, ...this.#sitio, ...this.#vel, blanco: this.#blanco, fuego: this.#fuego, viva: this.viva, defensas: this.#defensas.estado(), torres: this.#torres.map(t => ({ ...t })) };
+    return { ...this.#ficha, ...this.#sitio, ...this.#vel, blanco: this.#blanco, fuego: this.#fuego, viva: this.viva, defensas: this.#defensas.estado(),
+      antimisiles: this.#antimisiles.estado(), torres: this.#torres.map(t => ({ ...t })) };
   }
 
   // la orden es una pose { x, y, orientacion } con su modo ('rapido', 'frente' o 'blanco') y la forma de viajar ya resuelta (`viaje`:
@@ -500,7 +567,13 @@ AR.Nave = class Nave {
     const r = this.#defensas.recibe(dano, tipo, sector);
     return r.ok ? AR.ok({ sector, quitado: r.valor }) : r;
   }
-  regenera(fraccion) { this.#defensas.regenera(fraccion); }
+  // pasan dt segundos para el escudo (cfg = ARMADA.escudo) y para la defensa puntual
+  recarga(dt, cfg) {
+    this.#defensas.recarga(dt, cfg);
+    this.#antimisiles.recarga(dt);
+  }
+  // le llega un misil: la defensa puntual lo derriba si le queda carga. Resultado: true si lo ha derribado
+  derriba() { return this.#antimisiles.derriba(); }
 };
 
 ;
@@ -590,14 +663,21 @@ AR.turno = {
     if (!blanco) return [];
     return nave.torresATiro(blanco).map(i => {
       const arma = nave.dispara(i).valor;
-      return { t, de: nave.id, a: blanco.id, torre: i, tipo: arma.tipo, dano: arma.dano, desde: { x: nave.x, y: nave.y } };
+      return { t, de: nave.id, a: blanco.id, torre: i, tipo: arma.tipo, dano: arma.dano, misil: Boolean(arma.misil), desde: { x: nave.x, y: nave.y } };
     });
   },
-  // aplica los disparos y devuelve los sucesos: cada impacto con su sector y lo que quitó, y las naves que caen
+  // aplica los disparos y devuelve los sucesos: cada misil que derriba la defensa puntual del blanco, cada impacto con su sector y lo
+  // que quitó, y las naves que caen. Se aplican por quién dispara y con qué torre, no por el orden de las naves: si a un blanco le llegan
+  // más misiles que cargas, la regla de cuál derriba no depende de cómo estén guardadas
   impactos(naves, disparos) {
     const sucesos = [];
-    for (const d of disparos) {
+    const orden = [...disparos].sort((a, b) => (a.de < b.de ? -1 : a.de > b.de ? 1 : a.torre - b.torre));
+    for (const d of orden) {
       const blanco = naves.find(n => n.id === d.a);
+      if (d.misil && blanco.derriba()) {
+        sucesos.push({ suceso: 'derribado', t: d.t, de: d.de, a: d.a, torre: d.torre, tipo: d.tipo });
+        continue;
+      }
       const antes = blanco.viva;
       const r = blanco.recibe(d.dano, d.tipo, d.desde);
       sucesos.push({ suceso: 'impacto', t: d.t, de: d.de, a: d.a, torre: d.torre, tipo: d.tipo, sector: r.valor.sector, quitado: r.valor.quitado });
@@ -605,7 +685,8 @@ AR.turno = {
     }
     return sucesos;
   },
-  // un paso del turno: seguir al blanco, mover, chocar, disparar y aplicar. Devuelve los sucesos de ese instante
+  // un paso del turno: seguir al blanco, mover, recargar torres, escudo y antimisiles, chocar, disparar y aplicar. Devuelve los sucesos de
+  // ese instante
   paso(naves, reglas, t) {
     const turno = reglas.turno;
     const vivas = naves.filter(n => n.viva);
@@ -613,14 +694,15 @@ AR.turno = {
     for (const n of vivas) {
       n.mueve(turno.paso, reglas.movimiento, reglas.mapa);
       n.enfria(turno.paso);
+      n.recarga(turno.paso, reglas.escudo);
     }
     const choques = AR.choques.resuelve(vivas, reglas.choques, t);
     const disparan = vivas.filter(n => n.viva && n.fuego);   // una nave que cae en un choque ya no dispara, ni la que tiene el fuego apagado
     return [...choques, ...AR.turno.impactos(naves, disparan.flatMap(n => AR.turno.disparosDe(n, naves, t)))];
   },
-  // ejecuta el turno entero sobre las naves (las cambia) y devuelve { cuadros, sucesos }; al acabar, los escudos se regeneran y las
-  // órdenes que siguen a un blanco se quedan mirando a donde acabó.
-  // reglas = { turno, movimiento, choques } de las cifras
+  // ejecuta el turno entero sobre las naves (las cambia) y devuelve { cuadros, sucesos }; al acabar, las órdenes que siguen a un blanco
+  // se quedan mirando a donde acabó.
+  // reglas = { turno, movimiento, choques, escudo } de las cifras
   ejecuta(naves, reglas) {
     const turno = reglas.turno;
     const cuadros = [];
@@ -630,7 +712,6 @@ AR.turno = {
       cuadros.push(naves.map(n => n.foto()));
     }
     for (const n of naves.filter(x => x.viva)) {
-      n.regenera(turno.regenEscudo);
       n.sigue(AR.turno.prioritario(n, naves));   // la orden que sigue a un blanco queda mirando adonde acabó
     }
     return { cuadros, sucesos };
@@ -807,7 +888,7 @@ AR.Combate = class Combate {
   }
   // ejecuta el turno con las órdenes del enemigo: poses = { [id de nave enemiga]: pose }. Las naves enemigas caídas no reciben orden y
   // una viva sin pose conserva la que tenía. Las órdenes del jugador se mantienen de un turno a otro hasta que las cambie.
-  // reglas = { mapa, turno, movimiento }. Resultado: { cuadros, sucesos, ganador }, o 'partida-acabada'
+  // reglas = { mapa, turno, movimiento, choques, escudo }. Resultado: { cuadros, sucesos, ganador }, o 'partida-acabada'
   ejecuta(poses, reglas) {
     if (this.ganador) return AR.error('partida-acabada');
     for (const n of this.#enemigos) {
@@ -855,7 +936,7 @@ AR.Combate.haciaBlanco = (punto, pose, blanco, iman) => {
 AR.creaCasos = cfg => {
   let combate = null;
   let seleccionada = null;   // el id de la nave propia que se manda
-  const reglas = { mapa: cfg.mapa, turno: cfg.turno, movimiento: cfg.movimiento, choques: cfg.choques, ruta: cfg.ruta };
+  const reglas = { mapa: cfg.mapa, turno: cfg.turno, movimiento: cfg.movimiento, choques: cfg.choques, escudo: cfg.escudo, ruta: cfg.ruta };
   const sinPartida = () => AR.error('sin-partida');
   const SIN_PREVISION = Object.freeze({ ruta: [], fantasmas: [], turnos: 0 });
   const nave = () => combate.jugadores.find(n => n.id === seleccionada);
@@ -1210,7 +1291,7 @@ AR.pintar = (() => {
       const inicio = (n.orientacion + SECTOR[s] + 4) * RAD;
       c.globalAlpha = 0.15 + 0.7 * f;
       c.beginPath();
-      c.arc(n.x, n.y, n.largo * 0.75, inicio, inicio + 82 * RAD);
+      c.arc(n.x, n.y, AR.animacion.radioEscudo(n), inicio, inicio + 82 * RAD);
       c.stroke();
     }
     c.globalAlpha = 1;
@@ -1234,6 +1315,20 @@ AR.pintar = (() => {
     c.fillText(nombre, n.x, y - 6);
     barra(c, x, y, ancho, d.max.blindaje ? d.blindaje / d.max.blindaje : 0, COLOR.blindaje);
     barra(c, x, y + 9, ancho, d.casco / d.max.casco, color);
+    antimisiles(c, n, x + ancho + 8, y);
+  }
+  // las cargas de la defensa puntual: un punto por carga, lleno si está lista
+  function antimisiles(c, n, x, y) {
+    const a = n.antimisiles;
+    if (!a) return;
+    c.strokeStyle = COLOR.tinta;
+    c.fillStyle = COLOR.tinta;
+    c.lineWidth = 1.5;
+    for (let i = 0; i < a.max; i++) {
+      circulo(c, x, y + 3 + i * 9, 3);
+      if (i < a.cargas) c.fill();
+      c.stroke();
+    }
   }
 
   // los arcos de las torres principales de una nave, hasta su alcance
@@ -1388,7 +1483,8 @@ AR.pintar = (() => {
     orden(c, v.orden, color);
     botones(c, v.orden, v.maxPasos, color);
   }
-  // los disparos recientes: una línea del color de su tipo de daño y un aro que crece en el impacto
+  // los disparos recientes: una línea del color de su tipo de daño y, donde acaba, un aro que crece (en la nave), un destello del escudo
+  // o el estallido blanco de un misil derribado por la defensa puntual
   function trazas(c, lista) {
     c.lineWidth = 3;
     for (const t of lista) {
@@ -1398,7 +1494,9 @@ AR.pintar = (() => {
       c.moveTo(t.de.x, t.de.y);
       c.lineTo(t.a.x, t.a.y);
       c.stroke();
-      circulo(c, t.a.x, t.a.y, 6 + 14 * t.edad);
+      if (t.fin === 'derribado') c.strokeStyle = COLOR.tinta;
+      if (t.fin === 'escudo') c.strokeStyle = COLOR.energia;
+      circulo(c, t.a.x, t.a.y, t.fin === 'nave' || !t.fin ? 6 + 14 * t.edad : 4 + 22 * t.edad);
       c.stroke();
     }
     c.globalAlpha = 1;
@@ -1583,14 +1681,33 @@ AR.pantalla = (() => {
 AR.animacion = (() => {
   const VIDA_TRAZA = 0.5;   // segundos de turno que se ve un disparo
 
-  // los disparos recientes en el instante t, con los puntos entre los que van en ese cuadro; los choques, como un aro en su punto
+  const DERRIBO = 0.65;
+  // el radio del escudo de una nave en pantalla (los arcos del escudo y donde acaba un disparo que para)
+  const radioEscudo = n => n.largo * 0.75;   // a qué parte del camino derriba la defensa puntual un misil
+  const PARADOS = ['impacto', 'choque', 'derribado'];
+
+  // el punto donde acaba un disparo: un misil derribado, a media distancia; uno que el escudo para entero, en el borde del escudo (del
+  // lado del que dispara); el resto, en la nave
+  function finDe(s, de, a) {
+    if (s.suceso === 'derribado') return { x: de.x + (a.x - de.x) * DERRIBO, y: de.y + (a.y - de.y) * DERRIBO };
+    const q = s.quitado;
+    if (!q || !(q.escudo > 0) || q.blindaje + q.casco > 0) return a;
+    const d = Math.hypot(de.x - a.x, de.y - a.y) || 1;
+    const r = radioEscudo(a);
+    return { x: a.x + (de.x - a.x) * r / d, y: a.y + (de.y - a.y) * r / d };
+  }
+  // los disparos recientes en el instante t, con los puntos entre los que van en ese cuadro y cómo acaban (`fin`: 'nave', 'escudo' o
+  // 'derribado'); los choques, como un aro en su punto
   function trazas(sucesos, cuadro, t) {
     const donde = id => cuadro.find(n => n.id === id);
-    const recientes = sucesos.filter(s => (s.suceso === 'impacto' || s.suceso === 'choque') && s.t <= t && t - s.t < VIDA_TRAZA);
+    const recientes = sucesos.filter(s => PARADOS.includes(s.suceso) && s.t <= t && t - s.t < VIDA_TRAZA);
     return recientes.map(s => {
       const edad = (t - s.t) / VIDA_TRAZA;
       if (s.suceso === 'choque') return { de: s.punto, a: s.punto, tipo: 'explosiva', edad };
-      return { de: donde(s.de), a: donde(s.a), tipo: s.tipo, edad };
+      const de = donde(s.de);
+      const a = finDe(s, de, donde(s.a));
+      const fin = s.suceso === 'derribado' ? 'derribado' : (a === donde(s.a) ? 'nave' : 'escudo');
+      return { de, a, tipo: s.tipo, edad, fin };
     });
   }
   // lo que se pinta cuando el turno va por la fracción f (de 0 a 1), con ese avance para la barra de progreso
@@ -1613,7 +1730,7 @@ AR.animacion = (() => {
     };
     requestAnimationFrame(paso);
   }
-  return { reproduce, vistaEn };
+  return { reproduce, vistaEn, radioEscudo };
 })();
 
 ;

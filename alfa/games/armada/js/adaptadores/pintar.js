@@ -89,7 +89,7 @@ AR.pintar = (() => {
       const inicio = (n.orientacion + SECTOR[s] + 4) * RAD;
       c.globalAlpha = 0.15 + 0.7 * f;
       c.beginPath();
-      c.arc(n.x, n.y, n.largo * 0.75, inicio, inicio + 82 * RAD);
+      c.arc(n.x, n.y, AR.animacion.radioEscudo(n), inicio, inicio + 82 * RAD);
       c.stroke();
     }
     c.globalAlpha = 1;
@@ -113,6 +113,20 @@ AR.pintar = (() => {
     c.fillText(nombre, n.x, y - 6);
     barra(c, x, y, ancho, d.max.blindaje ? d.blindaje / d.max.blindaje : 0, COLOR.blindaje);
     barra(c, x, y + 9, ancho, d.casco / d.max.casco, color);
+    antimisiles(c, n, x + ancho + 8, y);
+  }
+  // las cargas de la defensa puntual: un punto por carga, lleno si está lista
+  function antimisiles(c, n, x, y) {
+    const a = n.antimisiles;
+    if (!a) return;
+    c.strokeStyle = COLOR.tinta;
+    c.fillStyle = COLOR.tinta;
+    c.lineWidth = 1.5;
+    for (let i = 0; i < a.max; i++) {
+      circulo(c, x, y + 3 + i * 9, 3);
+      if (i < a.cargas) c.fill();
+      c.stroke();
+    }
   }
 
   // los arcos de las torres principales de una nave, hasta su alcance
@@ -267,7 +281,8 @@ AR.pintar = (() => {
     orden(c, v.orden, color);
     botones(c, v.orden, v.maxPasos, color);
   }
-  // los disparos recientes: una línea del color de su tipo de daño y un aro que crece en el impacto
+  // los disparos recientes: una línea del color de su tipo de daño y, donde acaba, un aro que crece (en la nave), un destello del escudo
+  // o el estallido blanco de un misil derribado por la defensa puntual
   function trazas(c, lista) {
     c.lineWidth = 3;
     for (const t of lista) {
@@ -277,7 +292,9 @@ AR.pintar = (() => {
       c.moveTo(t.de.x, t.de.y);
       c.lineTo(t.a.x, t.a.y);
       c.stroke();
-      circulo(c, t.a.x, t.a.y, 6 + 14 * t.edad);
+      if (t.fin === 'derribado') c.strokeStyle = COLOR.tinta;
+      if (t.fin === 'escudo') c.strokeStyle = COLOR.energia;
+      circulo(c, t.a.x, t.a.y, t.fin === 'nave' || !t.fin ? 6 + 14 * t.edad : 4 + 22 * t.edad);
       c.stroke();
     }
     c.globalAlpha = 1;

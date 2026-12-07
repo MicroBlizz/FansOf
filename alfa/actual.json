@@ -1,11 +1,11 @@
 {
- "build": 1784,
- "hash": "84390bc",
- "fecha": "2026-12-07T03:59:27Z",
- "mensaje": "Armada banco: prueba de rendimiento con ?flota=40 y ?solo=, 3D fundido en una malla por pieza y pilas compartidas por diseño (tarea 662)",
+ "build": 1785,
+ "hash": "1973edc",
+ "fecha": "2026-12-07T04:05:01Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-2h4wy6",
  "juegos": {
   "air": "0.3.0",
-  "armada": "0.0.3",
+  "armada": "0.0.4",
   "asalto": "0.7.8",
   "basement": "0.13.12",
   "boom": "0.4.29",

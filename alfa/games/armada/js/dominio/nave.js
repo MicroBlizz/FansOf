@@ -1,5 +1,6 @@
 // Fans of Armada · dominio · NAVE: una nave en el mapa. Guarda su sitio, su velocidad, su orden (la pose a la que va), sus defensas, la
-// recarga de cada torre y su blanco prioritario, y solo cambia por sus métodos: fijar la orden o el blanco, moverse, enfriar, disparar una torre y recibir un impacto.
+// recarga de cada torre, su defensa puntual y su blanco prioritario, y solo cambia por sus métodos: fijar la orden o el blanco, moverse,
+// enfriar las torres, recargar escudo y antimisiles, disparar una torre, derribar un misil y recibir un impacto.
 // foto() da lo que la pantalla necesita.
 'use strict';
 AR.Nave = class Nave {
@@ -11,28 +12,32 @@ AR.Nave = class Nave {
   #fuego = true;   // si dispara (el jugador puede apagarlo en sus naves)
   #blanco = null;
   #defensas;
+  #antimisiles;
   #torres;
 
-  constructor(ficha, sitio, defensas, torres) {
+  constructor(ficha, sitio, defensas, antimisiles, torres) {
     this.#ficha = ficha;
     this.#sitio = sitio;
     this.#defensas = defensas;
+    this.#antimisiles = antimisiles;
     this.#torres = torres;
   }
 
   // def = un casco de ARMADA.cascos; armas = ARMADA.armas; sitio = { id, bando, x, y, orientacion }; mov = ARMADA.movimiento.
-  // Resultado: la nave, o 'sin-torres' / 'arma-desconocida' / 'defensas-invalidas' / 'maniobra-invalida'
+  // Resultado: la nave, o 'sin-torres' / 'arma-desconocida' / 'defensas-invalidas' / 'antimisiles-invalidos' / 'maniobra-invalida'
   static nueva(def, armas, mult, sitio, mov) {
     if (!def.torres || !def.torres.length) return AR.error('sin-torres');
     const sinArma = def.torres.find(t => !armas[t.arma]);
     if (sinArma) return AR.error('arma-desconocida', { arma: sinArma.arma });
     const defensas = AR.Defensas.nueva(def, mult);
     if (!defensas.ok) return defensas;
+    const antimisiles = AR.Antimisiles.nueva(def.antimisiles);
+    if (!antimisiles.ok) return antimisiles;
     const maniobra = AR.maniobra.de(def, mov);
     if (!maniobra.ok) return maniobra;
     const ficha = Object.freeze({ id: sitio.id, bando: sitio.bando, nombre: def.nombre, largo: def.largo, masa: def.masa, velocidad: def.velocidad, ...maniobra.valor });
     const torres = def.torres.map(t => ({ montaje: t.montaje, arco: t.arco, arma: armas[t.arma], espera: 0 }));
-    return AR.ok(new Nave(ficha, { x: sitio.x, y: sitio.y, orientacion: sitio.orientacion }, defensas.valor, torres));
+    return AR.ok(new Nave(ficha, { x: sitio.x, y: sitio.y, orientacion: sitio.orientacion }, defensas.valor, antimisiles.valor, torres));
   }
 
   get id() { return this.#ficha.id; }
@@ -54,9 +59,10 @@ AR.Nave = class Nave {
     const f = this.#ficha;
     return { ...this.#sitio, ...this.#vel, velocidad: f.velocidad, empuje: f.empuje, giro: f.giro };
   }
-  // lo que la pantalla pinta: la ficha, el sitio, las defensas y una copia de las torres
+  // lo que la pantalla pinta: la ficha, el sitio, las defensas, la defensa puntual y una copia de las torres
   foto() {
-    return { ...this.#ficha, ...this.#sitio, ...this.#vel, blanco: this.#blanco, fuego: this.#fuego, viva: this.viva, defensas: this.#defensas.estado(), torres: this.#torres.map(t => ({ ...t })) };
+    return { ...this.#ficha, ...this.#sitio, ...this.#vel, blanco: this.#blanco, fuego: this.#fuego, viva: this.viva, defensas: this.#defensas.estado(),
+      antimisiles: this.#antimisiles.estado(), torres: this.#torres.map(t => ({ ...t })) };
   }
 
   // la orden es una pose { x, y, orientacion } con su modo ('rapido', 'frente' o 'blanco') y la forma de viajar ya resuelta (`viaje`:
@@ -144,5 +150,11 @@ AR.Nave = class Nave {
     const r = this.#defensas.recibe(dano, tipo, sector);
     return r.ok ? AR.ok({ sector, quitado: r.valor }) : r;
   }
-  regenera(fraccion) { this.#defensas.regenera(fraccion); }
+  // pasan dt segundos para el escudo (cfg = ARMADA.escudo) y para la defensa puntual
+  recarga(dt, cfg) {
+    this.#defensas.recarga(dt, cfg);
+    this.#antimisiles.recarga(dt);
+  }
+  // le llega un misil: la defensa puntual lo derriba si le queda carga. Resultado: true si lo ha derribado
+  derriba() { return this.#antimisiles.derriba(); }
 };

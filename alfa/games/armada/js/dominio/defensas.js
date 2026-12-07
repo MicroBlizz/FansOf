@@ -1,10 +1,12 @@
-// Fans of Armada · dominio · DEFENSAS: las tres capas de una nave. El escudo va por sectores y se regenera; el blindaje y el casco son de
-// toda la nave y no se recuperan en combate. Un impacto atraviesa las capas en orden (escudo, blindaje, casco) y en cada una rinde según
-// el multiplicador de su tipo de daño; lo que una capa no para sigue hacia la siguiente en la misma proporción.
+// Fans of Armada · dominio · DEFENSAS: las tres capas de una nave. El escudo va por sectores, se gasta con los golpes y se recarga solo con
+// el tiempo; el blindaje y el casco son de toda la nave y no se recuperan en combate. Un impacto atraviesa las capas en orden (escudo,
+// blindaje, casco) y en cada una rinde según el multiplicador de su tipo de daño; lo que una capa no para sigue hacia la siguiente en la
+// misma proporción. Un escudo con carga deja pasar de largo, sin gastarse, solo la parte `atraviesa` de su tipo (lo cinético, frenado).
 'use strict';
 AR.CAPAS = ['escudo', 'blindaje', 'casco'];
 AR.Defensas = class Defensas {
   #escudo;
+  #calma;   // segundos desde el último golpe en cada sector
   #resto;
   #max;
   #mult;
@@ -12,15 +14,19 @@ AR.Defensas = class Defensas {
   constructor(max, mult) {
     this.#max = { ...max };
     this.#escudo = { proa: max.escudo, estribor: max.escudo, popa: max.escudo, babor: max.escudo };
+    this.#calma = { proa: Infinity, estribor: Infinity, popa: Infinity, babor: Infinity };
     this.#resto = { blindaje: max.blindaje, casco: max.casco };
     this.#mult = mult;
   }
 
-  // Resultado: las defensas enteras, o 'defensas-invalidas' (una capa que no sea un número de cero para arriba, o un casco a cero)
+  // Resultado: las defensas enteras, o 'defensas-invalidas' (una capa que no sea un número de cero para arriba, o un casco a cero) /
+  // 'multiplicadores-invalidos' (un `atraviesa` que no esté entre 0 y 1)
   static nueva(def, mult) {
     const max = { escudo: def.escudo, blindaje: def.blindaje, casco: def.casco };
     const validas = AR.CAPAS.every(c => Number.isFinite(max[c]) && max[c] >= 0);
     if (!validas || !(max.casco > 0)) return AR.error('defensas-invalidas', max);
+    const mal = Object.keys(mult).find(t => !(mult[t].atraviesa >= 0 && mult[t].atraviesa <= 1));
+    if (mal !== undefined) return AR.error('multiplicadores-invalidos', { tipo: mal });
     return AR.ok(new Defensas(max, mult));
   }
 
@@ -42,9 +48,12 @@ AR.Defensas = class Defensas {
     if (!mult) return AR.error('tipo-desconocido', { tipo });
     if (!Object.hasOwn(this.#escudo, sector)) return AR.error('sector-desconocido', { sector });
     if (!(dano > 0)) return AR.error('dano-invalido', { dano });
+    this.#calma[sector] = 0;
     const quitado = { escudo: 0, blindaje: 0, casco: 0 };
-    let resto = dano;
+    const pasa = this.#escudo[sector] > 0 ? dano * mult.atraviesa : 0;   // lo que atraviesa el escudo sin tocarlo
+    let resto = dano - pasa;
     for (const capa of AR.CAPAS) {
+      if (capa === 'blindaje') resto += pasa;
       const queda = this.#queda(capa, sector);
       if (resto <= 0 || queda <= 0) continue;
       const efectivo = resto * mult[capa];
@@ -56,10 +65,14 @@ AR.Defensas = class Defensas {
     return AR.ok(quitado);
   }
 
-  // al acabar el turno cada sector recupera una fracción de su máximo, sin pasarse
-  regenera(fraccion) {
+  // pasa dt segundos: cada sector que lleva `espera` segundos sin golpes (`reinicio` si está a cero) recupera `recarga` de su máximo por
+  // segundo, sin pasarse. cfg = ARMADA.escudo
+  recarga(dt, cfg) {
     for (const s of Object.keys(this.#escudo)) {
-      this.#escudo[s] = Math.min(this.#max.escudo, this.#escudo[s] + this.#max.escudo * fraccion);
+      this.#calma[s] += dt;
+      const espera = this.#escudo[s] <= 0 ? cfg.reinicio : cfg.espera;
+      if (this.#calma[s] < espera) continue;
+      this.#escudo[s] = Math.min(this.#max.escudo, this.#escudo[s] + this.#max.escudo * cfg.recarga * dt);
     }
   }
 };

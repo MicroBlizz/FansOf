@@ -1,6 +1,9 @@
 // Fans Of · Inglés de las notas de novedades de armada (las carga la portada al abrir su ficha o Todas las novedades, ADR 261).
 'use strict';
 IDIOMA.add({
+  // 0.0.4
+  "<b>ESCUDOS Y ANTIMISILES</b>: el escudo de cada lado se gasta con los golpes y se recarga solo si lo dejan respirar. El láser se queda en el escudo, el cañón lo atraviesa frenado y los misiles revientan en él, si la defensa puntual no los derriba antes.": "<b>SHIELDS AND POINT DEFENSE</b>: each side's shield drains with every hit and recharges on its own if left to breathe. Lasers stop at the shield, cannons get through slowed down and missiles burst on it, unless point defense shoots them down first.",
+  "Phony ha pintado una diana en su escudo de proa para que los misiles no se pierdan. La defensa puntual no se lo ha agradecido.": "Phony painted a bullseye on his bow shield so the missiles would not get lost. Point defense was not grateful.",
   // 0.0.3
   "<b>RUTAS Y BARRA DE LA NAVE</b>: una orden puede llevar hasta 3 pasos (el «+» añade uno y la «✕» lo quita) y la nave pasa por ellos sin pararse. Abajo, una barra para frenar, borrar la orden y seguir a la deriva, o dejar de disparar.": "<b>ROUTES AND SHIP BAR</b>: an order can carry up to 3 steps (the «+» adds one and the «✕» removes it) and the ship passes through them without stopping. At the bottom, a bar to brake, clear the order and drift on, or hold fire.",
   "Phony ha probado lo de dejar de disparar y dice que es la primera vez que una nave le hace caso.": "Phony tried the hold-fire button and says it is the first time a ship has ever listened to him.",

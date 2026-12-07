@@ -25,7 +25,7 @@ AR.Combate = class Combate {
       const centro = i - (cascos.length - 1) / 2;
       const punto = AR.geo.avanza(sitio, sitio.orientacion + 90, centro * cfg.combate.separacion);
       const nave = AR.Nave.nueva(cfg.cascos[cascos[i]], cfg.armas, cfg.multiplicadores,
-        { id: `${bando}-${i + 1}`, bando, x: punto.x, y: punto.y, orientacion: sitio.orientacion }, cfg.movimiento);
+        { id: `${bando}-${i + 1}`, bando, casco: cascos[i], x: punto.x, y: punto.y, orientacion: sitio.orientacion }, cfg.movimiento);
       if (!nave.ok) return nave;
       naves.push(nave.valor);
     }

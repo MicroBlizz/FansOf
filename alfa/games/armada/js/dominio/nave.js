@@ -24,7 +24,7 @@ AR.Nave = class Nave {
     this.#torres = torres;
   }
 
-  // def = un casco de ARMADA.cascos; armas = ARMADA.armas; sitio = { id, bando, x, y, orientacion }; mov = ARMADA.movimiento.
+  // def = un casco de ARMADA.cascos; armas = ARMADA.armas; sitio = { id, bando, casco (su nombre en ARMADA.cascos, para su modelo 3D), x, y, orientacion }; mov = ARMADA.movimiento.
   // Resultado: la nave, o 'sin-torres' / 'arma-desconocida' / 'defensas-invalidas' / 'antimisiles-invalidos' / 'maniobra-invalida'
   static nueva(def, armas, mult, sitio, mov) {
     if (!def.torres || !def.torres.length) return AR.error('sin-torres');
@@ -36,7 +36,7 @@ AR.Nave = class Nave {
     if (!antimisiles.ok) return antimisiles;
     const maniobra = AR.maniobra.de(def, mov);
     if (!maniobra.ok) return maniobra;
-    const ficha = Object.freeze({ id: sitio.id, bando: sitio.bando, nombre: def.nombre, largo: def.largo, masa: def.masa, velocidad: def.velocidad, ...maniobra.valor });
+    const ficha = Object.freeze({ id: sitio.id, bando: sitio.bando, casco: sitio.casco, nombre: def.nombre, largo: def.largo, masa: def.masa, velocidad: def.velocidad, ...maniobra.valor });
     const torres = def.torres.map(t => new AR.Torre(t, armas[t.arma]));
     return AR.ok(new Nave(ficha, { x: sitio.x, y: sitio.y, orientacion: sitio.orientacion }, defensas.valor, antimisiles.valor, torres));
   }

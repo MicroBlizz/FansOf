@@ -1,8 +1,8 @@
 {
- "build": 1793,
- "hash": "dff95a5",
- "fecha": "2026-12-07T06:23:44Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-uhqu9e",
+ "build": 1794,
+ "hash": "9a04cd1",
+ "fecha": "2026-12-07T06:29:20Z",
+ "mensaje": "Armada: el juguete pinta los cascos en 3D con los modelos de Yoshi (ADR 337, tarea 662)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

@@ -42,13 +42,14 @@ AR.pintar = (() => {
 
   // un punto por torre: en su anclaje del modelo 3D si lo tiene (`pos`) y, si no, delante las de proa y detrás las de popa; más tenue
   // mientras recarga y más pequeño si es un arma secundaria
-  function torres(c, n, color) {
+  function torres(c, n, color, anclajes = null) {
     const cuenta = { proa: 0, popa: 0 };
     c.fillStyle = color;
     for (const t of n.torres) {
       const lado = t.montaje === 180 ? 'popa' : 'proa';
-      const x = t.pos ? t.pos[0] * n.largo : (lado === 'proa' ? 1 : -1) * n.largo * (0.12 + 0.14 * cuenta[lado]);
-      const y = t.pos ? t.pos[1] * n.largo : 0;
+      const pos = (anclajes && t.anclaje && anclajes[t.anclaje]) || t.pos;   // con modelo de facción, su propio anclaje
+      const x = pos ? pos[0] * n.largo : (lado === 'proa' ? 1 : -1) * n.largo * (0.12 + 0.14 * cuenta[lado]);
+      const y = pos ? pos[1] * n.largo : 0;
       cuenta[lado] += 1;
       c.globalAlpha = t.espera > 0 ? 0.35 : 1;
       circulo(c, x, y, t.arco >= 180 ? 3 : 5);
@@ -56,18 +57,8 @@ AR.pintar = (() => {
     }
     c.globalAlpha = 1;
   }
-  // el casco: una cuña con la proa a la derecha. El fantasma (dónde acabará el turno) va a trazos y sin torres
-  function casco(c, n, color, fantasma) {
-    const l = n.largo;
+  function cuna(c, l) {
     const a = l * 0.32;
-    c.save();
-    c.translate(n.x, n.y);
-    c.rotate(n.orientacion * RAD);
-    c.globalAlpha = fantasma ? 0.45 : 1;
-    c.setLineDash(fantasma ? [6, 6] : []);
-    c.lineWidth = 3;
-    c.strokeStyle = color;
-    c.fillStyle = COLOR.panel;
     c.beginPath();
     c.moveTo(l / 2, 0);
     c.lineTo(l / 6, -a);
@@ -75,6 +66,28 @@ AR.pintar = (() => {
     c.lineTo(-l / 2, a * 0.8);
     c.lineTo(l / 6, a);
     c.closePath();
+  }
+  // el casco: una cuña con la proa a la derecha. El fantasma (dónde acabará el turno) va a trazos y sin torres. `modelo` (de
+  // AR.modelosMapa: { anclajes }) si el casco ya lo pinta su modelo 3D: entonces solo un contorno tenue del color del bando y sus torres
+  function casco(c, n, color, fantasma, modelo = null) {
+    c.save();
+    c.translate(n.x, n.y);
+    c.rotate(n.orientacion * RAD);
+    c.strokeStyle = color;
+    cuna(c, n.largo);
+    if (modelo) {
+      c.globalAlpha = 0.35;
+      c.lineWidth = 2;
+      c.stroke();
+      c.globalAlpha = 1;
+      torres(c, n, color, modelo.anclajes);
+      c.restore();
+      return;
+    }
+    c.globalAlpha = fantasma ? 0.45 : 1;
+    c.setLineDash(fantasma ? [6, 6] : []);
+    c.lineWidth = 3;
+    c.fillStyle = COLOR.panel;
     c.fill();
     c.stroke();
     if (!fantasma) torres(c, n, color);
@@ -444,10 +457,12 @@ AR.pintar = (() => {
   }
 
   // pinta una vista entera: { mapa, naves, proyectiles, avisan, arcos, seleccionada, orden, prevision, suelta, maxPasos, otras, blanco, trazas } (al planificar, los arcos son
-  // solo los de la seleccionada)
+  // solo los de la seleccionada). `modelos` = { lienzo, puestas } (opcional, de AR.modelosMapa): el lienzo 3D va encima del fondo y las naves
+  // de `puestas` (id -> { anclajes }) no llevan casco plano
   function dibuja(c, v) {
     const vivas = v.naves.filter(n => n.viva);
     fondo(c, v.mapa);
+    if (v.modelos) c.drawImage(v.modelos.lienzo, 0, 0, v.mapa.ancho, v.mapa.alto);
     if (v.arcos) vivas.filter(n => n.id === v.seleccionada).forEach(n => arcos(c, n, COLOR[n.bando]));
     plan(c, v, COLOR.jugador);
     trayectorias(c, v.proyectiles || []);
@@ -455,7 +470,7 @@ AR.pintar = (() => {
     mira(c, v, COLOR.cinetica);
     for (const n of vivas) {
       escudo(c, n, COLOR[n.bando]);
-      casco(c, n, COLOR[n.bando], false);
+      casco(c, n, COLOR[n.bando], false, v.modelos ? v.modelos.puestas.get(n.id) : null);
       barras(c, n, COLOR[n.bando]);
     }
     proyectiles(c, v.proyectiles || []);

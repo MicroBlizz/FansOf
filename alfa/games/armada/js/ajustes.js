@@ -98,6 +98,9 @@ const ARMADA = {
         { montaje: 180, arco: 180, arma: 'torpedo', anclaje: 'm2b', pos: [-0.2, -0.143] }],
     },
   },
+  // el aspecto en 3D (AR.modelosMapa): de qué facción es el modelo de cada bando (null: el del casco). Una lista se reparte por orden entre
+  // las naves del bando. Un casco sin modelo se dibuja plano
+  aspecto: { jugador: null, enemigo: ['nomuertos', 'ciber', 'olvidados', 'memes'] },
   // el combate del juguete: cuántas naves puede llevar cada bando (`maxNaves`) y dónde sale cada uno. Las naves de un bando salen en línea de
   // frente centrada en su punto, separadas `separacion` unidades en perpendicular a su orientación. El enemigo saca los mismos cascos que el
   // jugador. Los bandos salen a unas 600 unidades, casi a tiro: en el primer turno ya hay disparos

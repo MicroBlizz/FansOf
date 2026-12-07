@@ -3,7 +3,7 @@
 // estribor y Z arriba, con el largo de su ficha y la quilla en z = 0. Mientras no ha cargado, `de` da null y la vista pinta el casco de
 // piezas. Un casco de una facción sin modelo propio usa el de su casco.
 'use strict';
-AR.tresModelos = () => {
+AR.tresModelos = (alCargar = null) => {   // alCargar(archivo): avisa al llegar cada modelo
   const listos = new Map();   // archivo -> THREE.Object3D ya colocado
   const EJES = new THREE.Matrix4().set(0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1);
   // el material del .glb es PBR con metal y sin mapa de entorno: las partes metálicas salían negras (las facciones oscuras, casi enteras).
@@ -44,7 +44,10 @@ AR.tresModelos = () => {
   function pide(f) {
     if (pedidos.has(f.archivo)) return;
     pedidos.add(f.archivo);
-    cargador.load(f.archivo, g => listos.set(f.archivo, coloca(g.scene, f.largo, f.giro || 0)), undefined, e => { throw e; });   // un fallo sale sin capturar: a la caja negra
+    cargador.load(f.archivo, g => {
+      listos.set(f.archivo, coloca(g.scene, f.largo, f.giro || 0));
+      if (alCargar) alCargar(f.archivo);
+    }, undefined, e => { throw e; });   // un fallo sale sin capturar: a la caja negra
   }
   const ficha = (casco, faccion) => AR.fichasModelo.de(casco, faccion);
   const listo = (casco, faccion) => {

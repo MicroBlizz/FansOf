@@ -6,17 +6,20 @@
 // del juguete (ARMADA.cascos[..].torres), para que el juguete pueda leer `pos` sin cambiar nada más.
 'use strict';
 AR.fichasModelo = (() => {
+  // el acorazado base (Yoshi, run 4943: el de antes con una cuarta torre, el lanzador de proa D, ADR 336), rebajado a 2 500 caras y con
+  // `giro` 136: sus anclajes son los del acorazado de antes llevados a su cubierta, y D, el lanzador
   const ANCLAJES_ACORAZADO = [
-    { id: 'A', tipo: 'torre', pos: [13.5, -3, 14], montaje: 0, arco: 135 },
-    { id: 'B', tipo: 'torre', pos: [12.5, 7, 14], montaje: 0, arco: 135 },
-    { id: 'C', tipo: 'torre', pos: [1.5, 0, 22], montaje: 180, arco: 150 },
-    { id: 'm1e', tipo: 'modulo', pos: [2, 9.5, 9], orient: 'estribor' },
-    { id: 'm1b', tipo: 'modulo', pos: [2, -9.5, 9], orient: 'babor' },
-    { id: 'm2e', tipo: 'modulo', pos: [-14, 10, 9], orient: 'estribor' },
-    { id: 'm2b', tipo: 'modulo', pos: [-14, -10, 9], orient: 'babor' },
-    { id: 'n1', tipo: 'modulo', pos: [23, 4, 13], orient: 'arriba' },
-    { id: 'd1', tipo: 'defensa', pos: [7.7, -7.1, 14], orient: 'arriba' },
-    { id: 'd2', tipo: 'defensa', pos: [6.9, 8, 14], orient: 'arriba' },
+    { id: 'A', tipo: 'torre', pos: [13.5, -2.4, 21.5], montaje: 0, arco: 135 },
+    { id: 'B', tipo: 'torre', pos: [12.5, 5.2, 17.5], montaje: 0, arco: 135 },
+    { id: 'C', tipo: 'torre', pos: [1.5, 0.1, 18.5], montaje: 180, arco: 150 },
+    { id: 'D', tipo: 'torre', pos: [19, 0.6, 23.8], montaje: 180, arco: 180 },
+    { id: 'm1e', tipo: 'modulo', pos: [2, 9.2, 6.4], orient: 'estribor' },
+    { id: 'm1b', tipo: 'modulo', pos: [2, -9.3, 6.4], orient: 'babor' },
+    { id: 'm2e', tipo: 'modulo', pos: [-14, 8.2, 12.9], orient: 'estribor' },
+    { id: 'm2b', tipo: 'modulo', pos: [-14, -8.6, 12.9], orient: 'babor' },
+    { id: 'n1', tipo: 'modulo', pos: [23, 0.9, 21.6], orient: 'arriba' },
+    { id: 'd1', tipo: 'defensa', pos: [7.7, -5.8, 20.2], orient: 'arriba' },
+    { id: 'd2', tipo: 'defensa', pos: [6.9, 6.3, 13.4], orient: 'arriba' },
   ];
   // los acorazados de cada facción (Yoshi, runs 4897-4905, rebajados a 2 500 caras): Trellis los deja con la proa hacia donde quiera, así
   // que `giro` (grados sobre el eje vertical del .glb) la vuelve a +Z. `pos`: dónde cae cada anclaje del acorazado base en ese modelo (la
@@ -111,9 +114,12 @@ AR.fichasModelo = (() => {
     olvidados: { giro: 0, pos: { A: [14, -0.3, 16], G: [-4, 0.2, 18.5], m1e: [-8, 26, 10], m1b: [-8, -26, 10], d1: [5, 5.4, 14.3] } },
     pop: { giro: 0, pos: { A: [14, 0.1, 16.9], G: [-4, -0.1, 13.9], m1e: [-8, 26.5, 9.8], m1b: [-8, -26.5, 9.8], d1: [5, 6.9, 15.1] } },
   };
-  const fichas = { acorazado: { archivo: 'modelos/acorazado.glb', largo: 70, giro: 0, anclajes: ANCLAJES_ACORAZADO } };
+  const fichas = { acorazado: { archivo: 'modelos/acorazado.glb', largo: 70, giro: 136, anclajes: ANCLAJES_ACORAZADO } };
+  // los acorazados de facción aún no tienen la cuarta torre en su modelo: su D cae en el hueco de módulo m2b, donde iba antes el torpedo
+  const HUECO = { D: 'm2b' };
   const porFaccion = (casco, base, faccion, f) => {
-    fichas[`${casco}-${faccion}`] = { archivo: `modelos/${casco}-${faccion}.glb`, largo: 70, giro: f.giro, anclajes: base.map(a => ({ ...a, pos: [...f.pos[a.id]] })) };
+    const pos = a => [...(f.pos[a.id] || f.pos[HUECO[a.id]])];
+    fichas[`${casco}-${faccion}`] = { archivo: `modelos/${casco}-${faccion}.glb`, largo: 70, giro: f.giro, anclajes: base.map(a => ({ ...a, pos: pos(a) })) };
   };
   for (const [faccion, f] of Object.entries(FACCIONES)) porFaccion('acorazado', ANCLAJES_ACORAZADO, faccion, f);
   for (const [faccion, f] of Object.entries(FRAGATAS)) porFaccion('fragata', ANCLAJES_FRAGATA, faccion, f);

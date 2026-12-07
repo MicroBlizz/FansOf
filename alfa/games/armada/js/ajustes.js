@@ -140,8 +140,8 @@ const ARMADA = {
   // Cada torre: hacia dónde mira montada (0 = proa, 180 = popa), medio arco en grados y su arma. Con modelo 3D, también `anclaje` (su id
   // en la ficha del modelo, dominio/banco/modelos.js) y `pos`: dónde se dibuja sobre la nave, en fracción del largo (x a proa, y a
   // estribor), la del anclaje entre el largo del modelo (la ficha manda; un test comprueba que coinciden). Solo es dibujo: el arco y el
-  // alcance se miden desde el centro de la nave y siguen siendo los del juguete. El modelo tiene 3 torres: el torpedo va en el hueco de
-  // módulo m2b hasta que haya un modelo con cuatro (ADR 336)
+  // alcance se miden desde el centro de la nave y siguen siendo los del juguete. El acorazado base lleva el torpedo en su
+  // cuarta torre, el lanzador de proa D (ADR 336); en los de facción, D cae aún en el hueco de módulo m2b
   cascos: {
     corbeta: {
       nombre: 'Corbeta', largo: 46, velocidad: 70, masa: 10,
@@ -165,10 +165,10 @@ const ARMADA = {
       propulsion: { principal: 540, retro: 216, lateral: 270, giroscopio: 760 },
       escudo: 45, blindaje: 120, casco: 220, antimisiles: { cargas: 2, recarga: 4, radio: 120 }, capitan: 'andanada',
       huecos: 4, modulos: ['blindaje', 'antimisiles', 'cargador', 'cargador'], sectores: ['proa', 'estribor', 'babor', 'popa'],
-      torres: [{ montaje: 0, arco: 135, arma: 'artilleria', anclaje: 'A', pos: [0.193, -0.043] },
-        { montaje: 0, arco: 135, arma: 'haz', anclaje: 'B', pos: [0.179, 0.1] },
-        { montaje: 180, arco: 135, arma: 'gatling', anclaje: 'C', pos: [0.021, 0] },
-        { montaje: 180, arco: 180, arma: 'torpedo', anclaje: 'm2b', pos: [-0.2, -0.143] }],
+      torres: [{ montaje: 0, arco: 135, arma: 'artilleria', anclaje: 'A', pos: [0.193, -0.034] },
+        { montaje: 0, arco: 135, arma: 'haz', anclaje: 'B', pos: [0.179, 0.074] },
+        { montaje: 180, arco: 135, arma: 'gatling', anclaje: 'C', pos: [0.021, 0.001] },
+        { montaje: 180, arco: 180, arma: 'torpedo', anclaje: 'D', pos: [0.271, 0.009] }],
     },
   },
   // el aspecto en 3D (AR.modelosMapa): de qué facción es el modelo de cada bando (null: el del casco). Una lista se reparte por orden entre

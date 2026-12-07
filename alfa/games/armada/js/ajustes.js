@@ -116,6 +116,19 @@ const ARMADA = {
       asteroides: [{ x: 640, y: 470, r: 60 }, { x: 760, y: 350, r: 42 }, { x: 560, y: 600, r: 38 }, { x: 880, y: 560, r: 55 },
         { x: 980, y: 300, r: 40 }, { x: 820, y: 180, r: 34 }, { x: 1050, y: 660, r: 36 }],
     },
+    // el anillo de una luna cruza el mapa de arriba abajo con dos pasillos; la salida está al otro lado y el enemigo llega por los dos
+    anillo: {
+      nombre: 'Emboscada en el anillo',
+      enemigas: ['corbeta', 'corbeta'],
+      recluta: { casco: 'acorazado', danos: { blindaje: 40, casco: 80 } },
+      salida: { jugador: { x: 220, y: 450, orientacion: 0 }, enemigo: { x: 1200, y: 450, orientacion: 180 } },
+      objetivo: { x: 1400, y: 450, radio: 110, turnos: 2 },
+      refuerzos: [{ turno: 3, naves: ['corbeta'], sitio: { x: 80, y: 450, orientacion: 0 } }],
+      oferta: { modulos: ['antimisiles', 'cargador', 'blindaje'], precio: 15 },
+      asteroides: [{ x: 761, y: 60, r: 40 }, { x: 764, y: 135, r: 40 }, { x: 784, y: 330, r: 40 },
+        { x: 793, y: 400, r: 40 }, { x: 803, y: 470, r: 40 }, { x: 812, y: 540, r: 40 }, { x: 832, y: 710, r: 40 },
+        { x: 837, y: 785, r: 40 }, { x: 840, y: 860, r: 40 }],
+    },
   },
   // los proyectiles: caducan al recorrer (alcance de su arma × `caduca`) unidades sin dar con nada
   proyectiles: { caduca: 1.2 },

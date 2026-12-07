@@ -112,9 +112,11 @@ AR.pantalla = (() => {
     piezas.viaje.textContent = tr(T.viaje[modo || 'rapido']);
     piezas.viaje.disabled = !modo;
   }
-  // el objetivo de la misión en la cabecera (los turnos que lleva junto al pecio de los que pide), o nada en la escaramuza (null)
-  function objetivo(o) {
-    piezas.objetivo.textContent = o ? tr(T.objetivo, { n: o.llevados, t: o.turnos }) : '';
+  // el objetivo de la misión en la cabecera (los turnos que lleva en él de los que pide), con el nombre del de `escenario` (su id en
+  // T.campana); nada en la escaramuza (null)
+  function objetivo(o, escenario = null) {
+    const texto = (escenario && T.campana[escenario]?.objetivo) || T.objetivo;
+    piezas.objetivo.textContent = o ? tr(texto, { n: o.llevados, t: o.turnos }) : '';
   }
   // la chatarra recogida en el marcador de la cabecera
   function chatarra(n) {

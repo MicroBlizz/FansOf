@@ -1,6 +1,9 @@
 // Fans Of · Inglés de las notas de novedades de armada (las carga la portada al abrir su ficha o Todas las novedades, ADR 261).
 'use strict';
 IDIOMA.add({
+  // 0.0.15
+  "<b>EMBOSCADA EN EL ANILLO</b>: el segundo escenario del primer sistema. Cruza el anillo de asteroides de una luna hasta la salida y aguanta allí 2 turnos: te esperan delante y llegan más por detrás. Si lo consigues, un acorazado averiado se une a tu flota.": "<b>AMBUSH IN THE RING</b>: the second scenario of the first system. Cross a moon's asteroid ring to the exit and hold there for 2 turns: they are waiting ahead and more arrive from behind. If you make it, a damaged battleship joins your fleet.",
+  "Phony ha cruzado el anillo por el pasillo más estrecho para hacerlo más emocionante. Lo ha sido, sobre todo para su corbeta.": "Phony crossed the ring through the narrowest gap to make it more exciting. It was, especially for his corvette.",
   // 0.0.14
   "<b>PRIMER SISTEMA</b>: la campaña empieza ahora con una sola fragata y un mapa del sistema con 4 escenarios. En «Pecio en el cinturón» el pecio es una corbeta: recupérala y se une a tu flota. Cada escenario que ganes sumará una nave, hasta 4. Los siguientes escenarios llegan pronto.": "<b>FIRST SYSTEM</b>: the campaign now starts with a single frigate and a map of the system with 4 scenarios. In «Wreck in the belt» the wreck is a corvette: recover it and it joins your fleet. Every scenario you win will add a ship, up to 4. The next scenarios are coming soon.",
   "Phony ha recuperado la corbeta y la ha puesto delante de su fragata como escudo. La corbeta ha pedido el traslado.": "Phony recovered the corvette and put it in front of his frigate as a shield. The corvette has asked for a transfer.",

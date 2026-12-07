@@ -43,7 +43,7 @@ NUCLEO.alCargar(() => {
       mision: v.mision });
     AR.pantalla.estado(v.turno, frase.fase, frase.datos, true);
     AR.pantalla.chatarra(v.chatarra.recogida);
-    AR.pantalla.objetivo(v.mision && v.mision.objetivo);
+    AR.pantalla.objetivo(v.mision && v.mision.objetivo, escenario);
     AR.pantalla.viaje(v.orden ? v.orden.modo : null);
     const nave = v.escuadra.find(n => n.id === v.seleccionada);
     AR.pantalla.barra({ orden: !!v.orden, suelta: v.suelta, fuego: nave.fuego, refuerzo: nave.refuerzo, capitan: nave.capitan, formacion: nave.formacion });
@@ -105,7 +105,7 @@ NUCLEO.alCargar(() => {
     fase = 'fin';
     const v = casos.vista().valor;
     AR.pantalla.estado(v.turno - 1, fase);
-    AR.pantalla.objetivo(v.mision && v.mision.objetivo);
+    AR.pantalla.objetivo(v.mision && v.mision.objetivo, escenario);
     if (escenario) {
       const e = ARMADA.campana[escenario];
       flota = AR.astillero.trasCombate(flota, v.naves.filter(n => n.bando === 'jugador'), v.chatarra.recogida, ARMADA);

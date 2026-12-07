@@ -73,9 +73,17 @@ AR.TEXTOS = {
       texto: 'Una corbeta se quedó a la deriva en el cinturón de asteroides. Lleva tu nave junto al pecio (el aro dorado) y aguanta allí {t} turnos seguidos. Los asteroides tapan los disparos de los dos bandos. En el turno {r} llegan refuerzos enemigos.',
       jugador: { titulo: 'PECIO RECUPERADO', texto: 'Has recuperado la corbeta: se une a tu flota. Chatarra recogida: {c}.' },
       enemigo: { titulo: 'DERROTA', texto: 'Han destruido tu escuadra antes de recuperar el pecio.' },
+      objetivo: 'Pecio: {n}/{t}',
+    },
+    anillo: {
+      titulo: 'EMBOSCADA EN EL ANILLO',
+      texto: 'Un acorazado averiado te espera al otro lado del anillo de la luna. Cruza el anillo, llega a la salida (el aro dorado) y aguanta allí {t} turnos seguidos. Te esperan delante, y en el turno {r} llegan más por detrás.',
+      jugador: { titulo: 'ANILLO CRUZADO', texto: 'Has llegado a la salida: el acorazado se une a tu flota. Chatarra recogida: {c}.' },
+      enemigo: { titulo: 'DERROTA', texto: 'Han destruido tu escuadra antes de cruzar el anillo.' },
+      objetivo: 'Salida: {n}/{t}',
     },
   },
-  objetivo: 'Pecio: {n}/{t}',
+  objetivo: 'Objetivo: {n}/{t}',
   // el mapa del primer sistema solar de la campaña (ARMADA.sistema)
   sistema: {
     titulo: 'PRIMER SISTEMA',

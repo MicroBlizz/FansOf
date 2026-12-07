@@ -1043,9 +1043,11 @@ AR.pantalla = (() => {
     piezas.viaje.textContent = tr(T.viaje[modo || 'rapido']);
     piezas.viaje.disabled = !modo;
   }
-  // el objetivo de la misión en la cabecera (los turnos que lleva junto al pecio de los que pide), o nada en la escaramuza (null)
-  function objetivo(o) {
-    piezas.objetivo.textContent = o ? tr(T.objetivo, { n: o.llevados, t: o.turnos }) : '';
+  // el objetivo de la misión en la cabecera (los turnos que lleva en él de los que pide), con el nombre del de `escenario` (su id en
+  // T.campana); nada en la escaramuza (null)
+  function objetivo(o, escenario = null) {
+    const texto = (escenario && T.campana[escenario]?.objetivo) || T.objetivo;
+    piezas.objetivo.textContent = o ? tr(texto, { n: o.llevados, t: o.turnos }) : '';
   }
   // la chatarra recogida en el marcador de la cabecera
   function chatarra(n) {
@@ -1396,7 +1398,7 @@ NUCLEO.alCargar(() => {
       mision: v.mision });
     AR.pantalla.estado(v.turno, frase.fase, frase.datos, true);
     AR.pantalla.chatarra(v.chatarra.recogida);
-    AR.pantalla.objetivo(v.mision && v.mision.objetivo);
+    AR.pantalla.objetivo(v.mision && v.mision.objetivo, escenario);
     AR.pantalla.viaje(v.orden ? v.orden.modo : null);
     const nave = v.escuadra.find(n => n.id === v.seleccionada);
     AR.pantalla.barra({ orden: !!v.orden, suelta: v.suelta, fuego: nave.fuego, refuerzo: nave.refuerzo, capitan: nave.capitan, formacion: nave.formacion });
@@ -1458,7 +1460,7 @@ NUCLEO.alCargar(() => {
     fase = 'fin';
     const v = casos.vista().valor;
     AR.pantalla.estado(v.turno - 1, fase);
-    AR.pantalla.objetivo(v.mision && v.mision.objetivo);
+    AR.pantalla.objetivo(v.mision && v.mision.objetivo, escenario);
     if (escenario) {
       const e = ARMADA.campana[escenario];
       flota = AR.astillero.trasCombate(flota, v.naves.filter(n => n.bando === 'jugador'), v.chatarra.recogida, ARMADA);

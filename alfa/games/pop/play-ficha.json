@@ -1,0 +1,26 @@
+{
+ "provisional": "Ficha provisional de Claude para Arkioner (07-12-2026, tarea 243) para abrir la prueba cerrada; Pepins la sustituye con la suya (tarea 245).",
+ "detalles": {
+  "contactWebsite": "https://fansof.games"
+ },
+ "idiomas": {
+  "es-ES": {
+   "title": "Fans Of: Pop",
+   "short": "Revienta burbujas kawaii, rescata a tus amigos y llena tu equipo.",
+   "full": "Revienta burbujas, libera a los amigos atrapados y súbelos a tu equipo. En Fans Of Pop cada nivel es un tablero de burbujas de colores con pocos toques: piensa cuál reventar primero y saca las tres estrellas.\n\nLos amigos que rescatas no se quedan mirando: cada uno tiene su ayuda y juntos forman tu equipo para los niveles más difíciles.\n\nQUÉ TE ESPERA\n• Niveles de burbujas con mundos nuevos, cada uno con su burbuja y sus formas.\n• Amigos de gelatina para rescatar, coleccionar y llevar en tu equipo.\n• Duelos por turnos contra el CEO y contra otras personas.\n• Modo Memoria con su reto del día.\n• Rankings, corazones entre amigos y cofres con premios.\n• En español y en inglés.\n\nBurbujas, dulces y mucho humor. Fans Of Pop forma parte de la serie Fans Of, de Microblizz."
+  },
+  "en-US": {
+   "title": "Fans Of: Pop",
+   "short": "Pop kawaii bubbles, rescue your friends and build your team.",
+   "full": "Pop bubbles, free your trapped friends and bring them onto your team. In Fans Of Pop every level is a board of colorful bubbles and only a few taps: think about which one to pop first and get all three stars.\n\nThe friends you rescue don't just watch: each one has its own power, and together they form your team for the hardest levels.\n\nWHAT AWAITS YOU\n• Bubble levels across new worlds, each with its own bubble and shapes.\n• Jelly friends to rescue, collect and take on your team.\n• Turn-based duels against the CEO and against other people.\n• Memory mode with its daily challenge.\n• Rankings, hearts between friends and chests with rewards.\n• In Spanish and English.\n\nBubbles, sweets and lots of humor. Fans Of Pop is part of the Fans Of series by Microblizz."
+  }
+ },
+ "imagenes": {
+  "icono": "games/pop/img/icono-512.png",
+  "grafico": "biblioteca/anuncios/pop.jpg",
+  "capturas": [
+   "biblioteca/capturas/pop-1.jpg",
+   "biblioteca/capturas/pop-2.jpg"
+  ]
+ }
+}

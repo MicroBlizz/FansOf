@@ -1,5 +1,5 @@
-// Fans of Armada · adaptador · el banco en THREE.JS: las técnicas «3D sencillo» (cada forma, una malla de sombreado plano con sus aristas
-// en oscuro) y «cubos» (las mismas formas pasadas a vóxeles). Cámara ortográfica a la altura de las lonchas: el suelo se aplasta a 0,72
+// Fans of Armada · adaptador · el banco en THREE.JS: las técnicas «3D sencillo» (las formas de cada pieza, fundidas en una malla de sombreado
+// plano con sus aristas en oscuro, tres-funde.js) y «cubos» (las mismas formas pasadas a vóxeles). Cámara ortográfica a la altura de las lonchas: el suelo se aplasta a 0,72
 // y la altura a 0,694, así las tres técnicas encuadran igual. El mundo del banco tiene Y hacia abajo: todo cuelga de una raíz espejada.
 // Los efectos los pinta AR.tresEfectos (tres-efectos.js) en la misma escena.
 'use strict';
@@ -23,12 +23,8 @@ AR.vistaTres = (lienzo, modo) => {
   const naves = new Map();   // id -> { version, grupo, torres: Map(hueco -> grupo) }
 
   // ---- materiales y geometrías unidad, compartidos
-  const materiales = new Map();
-  const material = clave => {
-    if (!materiales.has(clave)) materiales.set(clave, new THREE.MeshPhongMaterial({ color: COL.PIEZAS[clave] || '#ff00ff', flatShading: true, shininess: 6, specular: 0x202020 }));
-    return materiales.get(clave);
-  };
   const ARISTA = new THREE.LineBasicMaterial({ color: COL.CONTORNO });
+  const FUNDIDO = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 6, specular: 0x202020 });
   const geometrias = new Map();
   function cunaUnidad(punta) {
     const g = new THREE.BoxGeometry(2, 2, 2);
@@ -77,32 +73,24 @@ AR.vistaTres = (lienzo, modo) => {
     return geometrias.get(clave);
   }
 
-  // ---- una instancia (casco, módulo o torre) con la misma colocación que AR.formas.aNave: escala, orientación y giro
-  const GIRO_ORIENT = { arriba: 0, estribor: -Math.PI / 2, babor: Math.PI / 2 };
-  function coloca(grupo, inst) {
-    grupo.position.set(...inst.origen);
-    grupo.rotation.order = 'ZYX';
-    grupo.rotation.set(GIRO_ORIENT[inst.orient], 0, (inst.giro || 0) * Math.PI / 180);
-    grupo.scale.setScalar(inst.escala || 1);
-    return grupo;
-  }
-  function mallasLisas(inst) {
-    const grupo = new THREE.Group();
-    for (const f of inst.formas) {
-      const { g, aristas } = geometria(f);
-      const malla = new THREE.Mesh(g, material(f.color));
-      malla.position.set(...f.c);
-      malla.scale.set(...f.m);
-      malla.add(new THREE.LineSegments(aristas, ARISTA));
-      grupo.add(malla);
-    }
-    return grupo;
+  // las formas de unas instancias fundidas en una malla y unas aristas; la geometría se comparte entre naves con el mismo diseño
+  const fundidas = new Map();   // clave de diseño -> { malla, aristas }
+  function mallaLisa(clave, instancias) {
+    if (!fundidas.has(clave)) fundidas.set(clave, AR.tresFunde.funde(instancias, geometria, c => COL.PIEZAS[c] || '#ff00ff'));
+    const f = fundidas.get(clave);
+    const malla = new THREE.Mesh(f.malla, FUNDIDO);
+    malla.add(new THREE.LineSegments(f.aristas, ARISTA));
+    return malla;
   }
   // los vóxeles de unas instancias, en una sola malla instanciada (solo los de fuera)
   const CUBO = new THREE.BoxGeometry(PASO_CUBO, PASO_CUBO, PASO_CUBO);
-  function mallaCubos(instancias) {
-    const vox = AR.voxeles.voxeliza(instancias, PASO_CUBO);
-    const celdas = AR.voxeles.superficie(vox);
+  const voxelizadas = new Map();   // clave de diseño -> { vox, celdas }
+  function mallaCubos(clave, instancias) {
+    if (!voxelizadas.has(clave)) {
+      const v = AR.voxeles.voxeliza(instancias, PASO_CUBO);
+      voxelizadas.set(clave, { vox: v, celdas: AR.voxeles.superficie(v) });
+    }
+    const { vox, celdas } = voxelizadas.get(clave);
     const malla = new THREE.InstancedMesh(CUBO, new THREE.MeshLambertMaterial(), Math.max(1, celdas.length));
     const m = new THREE.Matrix4();
     const color = new THREE.Color();
@@ -117,15 +105,16 @@ AR.vistaTres = (lienzo, modo) => {
   const local = inst => ({ ...inst, origen: [0, 0, 0], giro: 0, orient: 'arriba', escala: 1 });
   function construye(n) {
     const grupo = new THREE.Group();
-    if (modo === 'cubos') grupo.add(mallaCubos(n.montada.fijas));
-    else for (const inst of n.montada.fijas) grupo.add(coloca(mallasLisas(inst), inst));
+    const clave = `${n.casco.id}|${JSON.stringify(n.eleccion)}`;
+    grupo.add(modo === 'cubos' ? mallaCubos(clave, n.montada.fijas) : mallaLisa(clave, n.montada.fijas));
     const torres = new Map();
     for (const tr of n.torres) {
-      const pieza = modo === 'cubos' ? mallaCubos([{ ...local(tr.inst), escala: tr.inst.escala }]) : mallasLisas(tr.inst);
+      const sola = [{ ...local(tr.inst), escala: tr.inst.escala }];
+      const claveTorre = `${tr.pieza}|${tr.inst.escala}|${tr.inst.orient}`;
+      const pieza = modo === 'cubos' ? mallaCubos(claveTorre, sola) : mallaLisa(claveTorre, sola);
       const g = new THREE.Group();
       g.add(pieza);
       g.position.set(...tr.inst.origen);
-      if (modo !== 'cubos') pieza.scale.setScalar(tr.inst.escala || 1);
       grupo.add(g);
       torres.set(tr.hueco, g);
     }

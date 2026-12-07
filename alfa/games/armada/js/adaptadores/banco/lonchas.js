@@ -50,10 +50,20 @@ AR.vistaLonchas = lienzo => {
     return { hojas, sombra, an, la };
   }
   const local = inst => ({ ...inst, origen: [0, 0, 0], giro: 0 });
+  // las pilas de una nave; se comparten entre naves con el mismo diseño (casco y elección), y las de una torre, entre torres iguales
+  const disenos = new Map();   // clave -> pila
+  function compartida(clave, instancias) {
+    if (!disenos.has(clave)) disenos.set(clave, pila(instancias));
+    return disenos.get(clave);
+  }
   function de(n) {
     const v = pilas.get(n.id);
     if (v && v.version === n.version) return v;
-    const nueva = { version: n.version, casco: pila(n.montada.fijas), torres: new Map(n.torres.map(tr => [tr.hueco, pila([local(tr.inst)])])) };
+    const nueva = {
+      version: n.version,
+      casco: compartida(`${n.casco.id}|${JSON.stringify(n.eleccion)}`, n.montada.fijas),
+      torres: new Map(n.torres.map(tr => [tr.hueco, compartida(`${tr.pieza}|${tr.inst.escala}|${tr.inst.orient}`, [local(tr.inst)])])),
+    };
     pilas.set(n.id, nueva);
     return nueva;
   }

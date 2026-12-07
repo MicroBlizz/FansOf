@@ -1,10 +1,10 @@
 // Fans of Armada · aplicación · BANCO de aspecto: la escena que comparten las tres técnicas (3D sencillo, lonchas y cubos). Dos naves
-// (las de AR.piezas) recorren un ocho, sus torres giran hacia la otra sin salirse del arco y disparan, y los motores sueltan su
+// (las de AR.piezas; o, en la prueba de rendimiento, una flota en dos bandos) recorren un ocho, sus torres giran hacia la otra sin salirse del arco y disparan, y los motores sueltan su
 // propulsión (la auxiliar, al girar). El escudo (en pompa, por sectores o apagado) para los disparos y el láser antes del casco.
 // Aquí solo hay estado y reglas de escena: cómo se pinta lo hace cada adaptador de adaptadores/banco/.
 // El reloj (dt) y el azar (rng) llegan de fuera.
 'use strict';
-AR.creaBanco = (piezas, cifras, rng) => {
+AR.creaBanco = (piezas, cifras, rng, opciones = {}) => {
   const TAU = Math.PI * 2;
   // lo que se va poniendo en un hueco al pulsarlo, en este orden (null = vacío)
   const CICLO = { torre: ['canon', 'laser', 'misil', null], modulo: ['escudo', 'radar', 'blindaje', 'propulsor', 'hangar', null] };
@@ -17,7 +17,7 @@ AR.creaBanco = (piezas, cifras, rng) => {
   // un punto del ocho de una nave en un instante
   function sitio(rec, t) {
     const a = rec.fase + t * rec.vel * TAU;
-    return { x: rec.rx * Math.sin(a), y: rec.ry * Math.sin(2 * a) };
+    return { x: (rec.cx || 0) + rec.rx * Math.sin(a), y: (rec.cy || 0) + rec.ry * Math.sin(2 * a) };
   }
   function coloca(n, t, dt) {
     const p = sitio(n.recorrido, t);
@@ -44,13 +44,39 @@ AR.creaBanco = (piezas, cifras, rng) => {
     n.version++;
     return r;
   }
-  function nueva(id) {
-    const n = { id, casco: piezas.cascos[id], eleccion: { ...piezas.inicial[id] }, recorrido: cifras.recorridos[id], pos: { x: 0, y: 0 }, rumbo: 0, giroVel: 0, version: 0, acum: { prop: 0, aux: 0 } };
+  function nueva(casco, id, recorrido, bando) {
+    const n = { id, bando, casco: piezas.cascos[casco], eleccion: { ...piezas.inicial[casco] }, recorrido, pos: { x: 0, y: 0 }, rumbo: 0, giroVel: 0, version: 0, acum: { prop: 0, aux: 0 } };
     monta(n);
     coloca(n, 0, 0);
     return n;
   }
-  const naves = Object.keys(piezas.cascos).map(nueva);
+  // la prueba de rendimiento: `total` naves en dos bandos enfrentados, cada una dando su ocho pequeño en su sitio de la rejilla.
+  // Un acorazado por cada dos corbetas; la primera de cada casco se llama como él (la que eligen los mandos)
+  function flota(total) {
+    const F = cifras.flota;
+    const columnas = Math.ceil(Math.sqrt(total / 2));
+    const filas = Math.ceil(total / 2 / columnas);
+    const cuenta = {};
+    return Array.from({ length: total }, (_, k) => {
+      const bando = k % 2, j = Math.floor(k / 2);
+      const casco = j % 3 === 0 ? 'acorazado' : 'corbeta';
+      cuenta[casco] = (cuenta[casco] || 0) + 1;
+      const id = cuenta[casco] === 1 ? casco : `${casco}-${cuenta[casco]}`;
+      const cx = (bando ? 1 : -1) * (F.hueco + (j % columnas) * F.separacion[0]);
+      const cy = (Math.floor(j / columnas) - (filas - 1) / 2) * F.separacion[1];
+      return nueva(casco, id, { ...F.recorrido, fase: rng() * TAU, cx, cy }, bando);
+    });
+  }
+  const naves = opciones.flota ? flota(opciones.flota) : Object.keys(piezas.cascos).map((c, i) => nueva(c, c, cifras.recorridos[c], i));
+  // el enemigo más cercano
+  function enemigo(n) {
+    let mejor = null, d = Infinity;
+    for (const o of naves) {
+      const e = o.bando === n.bando ? Infinity : Math.hypot(o.pos.x - n.pos.x, o.pos.y - n.pos.y);
+      if (e < d) { d = e; mejor = o; }
+    }
+    return mejor;
+  }
   const nave = id => naves.find(n => n.id === id);
 
   // ---- el escudo: un elipsoide que envuelve la caja del casco (con sus módulos) con un margen
@@ -168,8 +194,8 @@ AR.creaBanco = (piezas, cifras, rng) => {
     efectos.impactos.length = 0;
     for (const n of naves) coloca(n, tiempo, dt);
     for (const n of naves) {
-      const blanco = naves.find(o => o !== n);
-      for (const tr of n.torres) mueveTorre(n, tr, blanco, dt);
+      const blanco = enemigo(n);
+      if (blanco) for (const tr of n.torres) mueveTorre(n, tr, blanco, dt);
       motores(n, dt);
     }
     golpesDeHaces(dt);

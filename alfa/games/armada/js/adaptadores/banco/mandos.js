@@ -23,8 +23,8 @@ AR.mandosBanco = (() => {
     const donde = h.orient === 'arriba' ? 'cubierta' : h.orient;
     return tr(T.huecos[donde]).replace('{n}', n);
   }
-  // monta la página en `raiz`. al = { nave(id), camara(), escudo(), pausa(), hueco(id) }. Devuelve los lienzos y cómo refrescar la barra y los huecos
-  function monta(raiz, naves, al) {
+  // monta la página en `raiz` con un panel por técnica de `tecnicas`. al = { nave(id), camara(), escudo(), pausa(), hueco(id) }. Devuelve los lienzos y cómo refrescar la barra y los huecos
+  function monta(raiz, naves, tecnicas, al) {
     const barra = elemento('div', 'bn-barra');
     barra.append(elemento('span', 'bn-titulo', tr(T.titulo)));
     const botonesNave = naves.map(n => boton(tr(n.casco.nombre), () => al.nave(n.id)));
@@ -32,17 +32,17 @@ AR.mandosBanco = (() => {
     const escudo = boton('', al.escudo);
     const pausa = boton('', al.pausa);
     barra.append(...botonesNave, camara, escudo, pausa);
-    const tecnicas = elemento('div', 'bn-tecnicas');
+    const paneles = elemento('div', tecnicas.length === 1 ? 'bn-tecnicas bn-solo' : 'bn-tecnicas');
     const lienzos = {}, ms = {};
-    for (const id of ['liso', 'lonchas', 'cubos']) {
+    for (const id of tecnicas) {
       const caja = elemento('div', 'bn-tecnica');
       lienzos[id] = elemento('canvas');
       ms[id] = elemento('span', 'bn-ms');
       caja.append(lienzos[id], elemento('span', 'bn-rotulo', tr(T.tecnicas[id])), ms[id]);
-      tecnicas.append(caja);
+      paneles.append(caja);
     }
     const huecos = elemento('div', 'bn-huecos');
-    raiz.append(barra, tecnicas, huecos);
+    raiz.append(barra, paneles, huecos);
 
     function barraAlDia(estado) {
       naves.forEach((n, i) => botonesNave[i].classList.toggle('bn-activo', n.id === estado.nave));

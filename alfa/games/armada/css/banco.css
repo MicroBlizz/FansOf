@@ -8,6 +8,8 @@ body { display: block; min-height: 0; margin: 0; background: #0e1320; color: var
   font: 800 clamp(12px, 1.4vw, 16px) var(--font-ui); cursor: pointer; }
 .bn-boton.bn-activo { background: var(--gold); color: var(--outline); }
 .bn-tecnicas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 8px; }
+.bn-tecnicas.bn-solo { grid-template-columns: 1fr; }
+.bn-tecnicas.bn-solo .bn-tecnica { aspect-ratio: auto; height: calc(100vh - 140px); }
 .bn-tecnica { position: relative; border: 3px solid var(--outline); border-radius: 12px; overflow: hidden; aspect-ratio: 3 / 2; }
 .bn-tecnica canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 .bn-rotulo { position: absolute; left: 8px; top: 6px; font-weight: 800; font-size: clamp(12px, 1.4vw, 16px); color: var(--gold); pointer-events: none; }

@@ -1,8 +1,8 @@
 {
- "build": 1813,
- "hash": "b1ef2ed",
- "fecha": "2026-12-07T12:09:51Z",
- "mensaje": "Armada: arreglos de la revisión del jefe (tarea 692)",
+ "build": 1814,
+ "hash": "080f2a1",
+ "fecha": "2026-12-07T13:21:56Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-jzr6nk",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

@@ -28,8 +28,8 @@ const ppVaPor = (m, dif) => (dif === 2 ? (PP_P.pes || {})[m] || 0 : dif ? PP_P.d
 // la PESADILLA de un mundo se abre al ganar su difícil entero (js/comun/mundos/niveles.js, ppNivelPesadilla)
 const ppPesAbierta = m => (PP_P.dif[m] || 0) >= PP_MUNDOS[m].niveles;
 const ppEstDe = dif => (dif === 2 ? (PP_P.estP = PP_P.estP || {}) : dif ? PP_P.estD : PP_P.est);   // el récord de estrellas de ese modo
-// el mundo en el que está el camino ahora
-const ppMundoActual = () => ppMundoDe(Math.min(PP_P.nivel, PP_TOTAL_NIVELES - 1))[0];
+// el mundo del camino ahora; sin partida abierta, el guardado o el primero
+const ppMundoActual = () => ppMundoDe(Math.min(PP_P ? PP_P.nivel : (SAVE.run && SAVE.run.nivel) || 0, PP_TOTAL_NIVELES - 1))[0];
 // el equipo que ayuda en el nivel `d`: el de su modo (js/comun/coleccion/coleccion-juego.js, tarea #142)
 // (en la práctica de combos, nadie: ni premios, ni habilidades, ni carga de saltos; js/comun/combos/combo-guia.js)
 const ppEquipoNivel = d => (d && d.practica ? [] : ppEquipoDe(ppModoDeNivel(d)));
@@ -6304,7 +6304,10 @@ function ppIrA(p) {
   if (p === 'mapa') { PP_FICHA.alCamino(); setTimeout(ppAlLlegarAlCamino, 400); }   // el camino vuelve a tu nivel (js/comun/mundos/ficha-nivel.js, tarea 447); luego, regalo diario, pack de bienvenida…
   if (p === 'titulo') {
     const hay = !!(SAVE.run && SAVE.run.nivel > 0);
-    $pp('#pp-record').textContent = hay ? tr('Vas por el nivel {n}', { n: SAVE.run.nivel + 1 }) : SAVE.estrellas ? tr('Récord: {n} estrellas', { n: SAVE.estrellas }) : tr('Haz pop, rescata amigos');
+    // el lema va bajo el logo (js/comun/dibujo/pintar.js); la cajita solo dice por dónde vas, si ya has jugado (tarea 689)
+    const rec = $pp('#pp-record');
+    rec.textContent = hay ? tr('Vas por el nivel {n}', { n: SAVE.run.nivel + 1 }) : SAVE.estrellas ? tr('Récord: {n} estrellas', { n: SAVE.estrellas }) : '';
+    rec.hidden = !rec.textContent;
     $pp('#pp-seguir').hidden = !hay;
     $pp('#pp-jugar').hidden = hay;   // con partida empezada solo sale SEGUIR; EMPEZAR DE NUEVO está en Opciones (Daniel, 02-11-2026)
     $pp('#pp-jugar').textContent = tr('JUGAR');

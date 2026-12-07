@@ -70,4 +70,5 @@ IDIOMA.add({
   "¡Un cohete! Despega hacia los lados.": "A rocket! It blasts off to the sides.",
   "¡Una concha! Tiene una perlita: te da 1 toque.": "A shell! It has a little pearl: you get 1 tap.",
   "¡Una burbuja sorpresa! Siempre trae un regalito.": "A surprise bubble! It always brings a little gift.",
+  "No puedo guardar tu partida: el móvil se ha quedado sin espacio. Libera un poco para no perder lo que avances.": "I can't save your game: your phone is out of space. Free up a little so you don't lose your progress.",
 });

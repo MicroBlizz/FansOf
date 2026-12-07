@@ -111,7 +111,6 @@ IDIOMA.add({
  "JUGAR OTRA VEZ": "PLAY AGAIN",
  "Nivel {n}": "Level {n}",
  "No pasa nada: sigues en el nivel {n} con {c} corazones.": "No worries: you keep going on level {n} with {c} hearts.",
- "Haz pop, rescata amigos": "Pop bubbles, rescue friends",
  "Récord: {n} estrellas": "Best: {n} stars",
  "Vas por el nivel {n}": "You're on level {n}",
  "¡Amigo!": "Friend!",

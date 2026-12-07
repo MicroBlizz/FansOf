@@ -36,7 +36,12 @@ const SAVE = (() => {
   for (const k in n) if (s[k] === undefined) s[k] = n[k];
   return PP_VOL.migra(s);
 })();
-function ppGuarda() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) { /* sin almacenamiento: se juega igual */ } if (typeof CUENTA !== 'undefined') CUENTA.cambio(); }
+// si el móvil no deja guardar (sin espacio, o sin almacenamiento), se juega igual, pero Lola lo avisa una vez por sesión (tarea 688)
+const ppAvisaSinGuardar = (() => {
+  let dado = false;
+  return () => { if (dado || typeof ppLolaDice !== 'function') return; dado = true; ppLolaDice(tr('No puedo guardar tu partida: el móvil se ha quedado sin espacio. Libera un poco para no perder lo que avances.')); };
+})();
+function ppGuarda() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) { ppAvisaSinGuardar(); } if (typeof CUENTA !== 'undefined') CUENTA.cambio(); }
 // lo que pide el motor de sonido de core
 function sonidoApagado() { return PP_VOL.apagado(SAVE); }
 function volGeneral() { return PP_VOL.general(SAVE); }

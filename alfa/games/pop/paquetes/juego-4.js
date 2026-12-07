@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 78 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 79 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
 // Fans of Pop · JEFES DISFRAZADOS DE CADA MUNDO (tarea 152, nodo A10; diseño en docs/pop/tarea-152/region-2-diseno.md): desde la región 2, cada mundo
 // tiene su jefe (un villano de Microblizz o de Phony disfrazado del mundo) en vez del CEO de siempre. Aquí está la lista y cómo se consulta;
 // los datos de cada región van en su archivo (js/comun/mundos/regiones/r02-jefes.js). Un jefe es un rival más: ppSlimeDe lo encuentra aquí
@@ -1005,12 +1005,12 @@ const PP_CACHE_NIVEL = {};
 function ppConstruye(g, intento, dif = false, forzada = null, conEquipo = false) {   // `forzada`: una forma concreta (ver ppNivel); `conEquipo`: mide con equipo y racha (nueva dificultad)
   const [m, l] = ppMundoDe(g), M = PP_MUNDOS[m], az = ppAzar(1000 * (m + 1) + l * 37 + 11 + intento * 7919 + (dif ? 500009 : 0));
   // el tamaño crece a lo largo del mundo, de M.lado[0] a M.lado[1] (en difícil, el grande casi desde el principio)
-  const lado = ppLadoDe(M, l, dif);   // (js/comun/mundos/regiones/elecciones.js)
+  const entrada = !dif && m === 0 ? PP_CFG.primeros.formas[l - 1] : null;   // niveles 1 a 3 del Jardín: su forma fija, de 3, 4 y 4 toques (tarea 684)
+  const lado = entrada ? entrada.length : ppLadoDe(M, l, dif);   // (js/comun/mundos/regiones/elecciones.js)
   let mask;
-  if (forzada && forzada.length === lado) mask = forzada;
+  if (entrada) mask = entrada;
+  else if (forzada && forzada.length === lado) mask = forzada;
   else if (dif) { const f = ppEsJefe(g) ? [PP_FORMAS[lado][lado === 5 ? (m === 0 ? 3 : 5) : 5]] : PP_FORMAS[lado]; mask = f[Math.floor(az() * f.length)]; }   // jefe difícil: estrella o marco
-  else if (m === 0 && l === 1) mask = PP_FORMAS[3][1];                         // la cruz: se revienta entera de un toque
-  else if (m === 0 && l === 2) mask = PP_FORMAS[3][0];
   else if (ppEsJefe(g)) mask = (ppFormasMundo(m, lado) || PP_FORMAS[lado])[0];   // jefe: la forma estrella del mundo
   else if (ppFormasMundo(m, lado) && az() < 0.7) { const f = ppFormasMundo(m, lado); mask = f[Math.floor(az() * f.length)]; }   // las formas del mundo (conchas y peces en la Playa…)
   else { const f = PP_FORMAS[lado]; mask = f[Math.floor(az() * f.length)]; }
@@ -1054,6 +1054,7 @@ function ppConstruye(g, intento, dif = false, forzada = null, conEquipo = false)
   let mejor = equipo ? Math.min(...tiradas) : Infinity;
   if (!equipo) for (let k2 = 0; k2 < G.listas; k2++) mejor = Math.min(mejor, ppVoraz(n, mk, need, az, 0, espArg).toques.length);
   limite = Math.max(limite, mejor, 1);   // con equipo, los toques netos pueden salir a 0 en un tablero muy pequeño: nunca menos de 1
+  if (entrada) limite = opt.length + PP_CFG.primeros.sobra;   // los de entrada, con toques de sobra: no se pueden perder (tarea 684)
   const pasa = pasaCon(limite);
   return { g, dif, mundo: m, l, lado: n, mask: mk, need, esp: espArg, opt, limite, pasa, amigos: !dif && M.amigos.includes(l) ? 1 : 0,
     equipo, jefe: ppEsJefe(g), dificil: ppEsDificil(g), tutorial: !dif && ((m === 0 && l <= 2) || (m > 0 && l === 1)) };
@@ -1125,23 +1126,7 @@ function ppResuelveLO(n, mask, up) {
   piv.forEach((c, r) => { if (filas[r][V]) sol.push(vars[c]); });
   return sol;
 }
-// la huella de un tablero: dos niveles con la misma se ven y se juegan igual
-const ppHuella = d => d.lado + '|' + d.mask.join('') + '|' + d.need.join('') + '|' + (d.esp ? d.esp.join('') : '');
-// las huellas de los niveles de pop-it anteriores del mismo mundo y modo (los duelos y la pesadilla van aparte)
-function ppHuellasAntes(g, dif) {
-  const [m] = ppMundoDe(g), vistas = new Set();
-  for (let k = ppInicioMundo(m); k < g; k++) if (!ppEsNim(k)) vistas.add(ppHuella(ppNivel(k, dif)));
-  return vistas;
-}
-// De los intentos se queda el que más se acerca a la curva, pero NUNCA un tablero que ya ha salido antes en ese mundo (Daniel,
-// 17-11-2026: en el Jardín, sin burbujas especiales, el 1 era igual al 3 y el 2 al 4). Si todos los intentos están repetidos,
-// va probando una a una las formas del mundo, las de siempre y las de reserva (PP_FORMAS_EXTRA) hasta dar con una nueva.
-function ppNivelNuevo(g, dif, vistas, conEquipo) {
-  const [m] = ppMundoDe(g), lado = ppConstruye(g, 0, dif, null, conEquipo).lado;
-  const formas = ppFormasNuevo(m, lado);
-  for (let k = 0; k < formas.length; k++) { const d = ppConstruye(g, k, dif, formas[k], conEquipo); if (!vistas.has(ppHuella(d))) return d; }
-  return null;
-}
+// (ppHuella, ppHuellasAntes, ppDescarta y ppNivelNuevo, lo de no repetir tableros: js/comun/mundos/niveles-sin-repetir.js)
 // Con la nueva dificultad (js/comun/partida/dificultad.js) el generador mide con equipo y racha (`conEquipo`, siempre cierto aquí; ppConstruye aún guarda el camino viejo)
 function ppNivel(g, dif = false) {
   const conEquipo = true, clave = ppPrefijo(dif) + g;
@@ -1154,13 +1139,38 @@ function ppNivel(g, dif = false) {
   let mejor = null, repetido = null;
   for (let k = 0; k < intentos; k++) {
     const d = ppConstruye(g, k, dif, null, conEquipo);
-    if (vistas.has(ppHuella(d))) { repetido = repetido || d; continue; }
+    if (ppDescarta(d, vistas)) { repetido = repetido || d; continue; }
     if (!mejor || Math.abs(d.pasa - obj) < Math.abs(mejor.pasa - obj)) mejor = d;
   }
   return (PP_CACHE_NIVEL[clave] = mejor || ppNivelNuevo(g, dif, vistas, conEquipo) || repetido);
 }
 // el primer nivel global de un mundo
 function ppInicioMundo(m) { let g = 0; for (let k = 0; k < m; k++) g += PP_MUNDOS[k].niveles; return g; }
+
+;
+// Fans of Pop · NIVELES SIN REPETIR: la huella de un tablero, las de los niveles anteriores de su mundo y cómo se busca uno nuevo cuando todos
+// los intentos del generador (js/comun/mundos/niveles.js, ppNivel) salen repetidos. Funciones que usa ppNivel al pedir un nivel.
+'use strict';
+// la huella de un tablero: dos niveles con la misma se ven y se juegan igual
+const ppHuella = d => d.lado + '|' + d.mask.join('') + '|' + d.need.join('') + '|' + (d.esp ? d.esp.join('') : '');
+// ¿se descarta este tablero si hay otro? Uno que ya ha salido en el mundo, o uno que se gana de UN toque (tarea 684: la cruz del antiguo nivel 1 quedó libre
+// al cambiar los niveles de entrada y volvía en el nivel 4)
+const ppDescarta = (d, vistas) => vistas.has(ppHuella(d)) || d.opt.length < 2;
+// las huellas de los niveles de pop-it anteriores del mismo mundo y modo (los duelos y la pesadilla van aparte)
+function ppHuellasAntes(g, dif) {
+  const [m] = ppMundoDe(g), vistas = new Set();
+  for (let k = ppInicioMundo(m); k < g; k++) if (!ppEsNim(k)) vistas.add(ppHuella(ppNivel(k, dif)));
+  return vistas;
+}
+// De los intentos se queda el que más se acerca a la curva, pero NUNCA un tablero que ya ha salido antes en ese mundo (Daniel,
+// 17-11-2026: en el Jardín, sin burbujas especiales, el 1 era igual al 3 y el 2 al 4). Si todos los intentos están repetidos,
+// va probando una a una las formas del mundo, las de siempre y las de reserva (PP_FORMAS_EXTRA) hasta dar con una nueva.
+function ppNivelNuevo(g, dif, vistas, conEquipo) {
+  const [m] = ppMundoDe(g), lado = ppConstruye(g, 0, dif, null, conEquipo).lado;
+  const formas = ppFormasNuevo(m, lado);
+  for (let k = 0; k < formas.length; k++) { const d = ppConstruye(g, k, dif, formas[k], conEquipo); if (!ppDescarta(d, vistas)) return d; }
+  return null;
+}
 
 ;
 // Fans of Pop · ESTILO POR MUNDO (dominio): qué burbujas y qué bandeja tiene cada mundo (tarea #110). La muestra es la Pastelería:
@@ -5180,7 +5190,7 @@ if (typeof module !== 'undefined') module.exports = PP_SALTO;
 ;
 // Fans of Pop · PRIMEROS PASOS (dominio; tarea #140): los primeros minutos de una partida NUEVA. Cada cosa (Duelos, Memoria, el Pase,
 // la hucha…) se abre al GANAR su nivel y Lola la estrena una sola vez; los niveles 1 a 3 van seguidos y sin perder corazones (la primera vez); la
-// barra de ayudas sale desde el 4 y algunas explicaciones de Lola esperan a su nivel. Una partida VIEJA (de antes de esto) lo ve todo
+// barra de ayudas sale desde el 4 y algunas explicaciones de Lola esperan a su nivel. En los niveles 1 y 2, la victoria corta (tarea 684). Una partida VIEJA (de antes de esto) lo ve todo
 // como siempre. Funciones puras y datos congelados: sin reloj, azar, SAVE, red ni dibujo. La tabla está en PP_CFG.primeros (js/comun/partida/ajustes.js).
 // `p` es la situación de la partida: { nueva: si va con los primeros pasos, nivel: cuántos niveles del camino lleva ganados (PP_P.nivel) }.
 // Los niveles de la tabla cuentan desde 1 («se abre al ganar el nivel 3»); `g` es el nivel global desde 0, como en js/comun/mundos/niveles.js.
@@ -5220,7 +5230,12 @@ const PP_PRIMEROS = Object.freeze((() => {
   const verAyudas = (cfg, p, g, nim) => !camino(p, g, 0) || !!nim || g + 1 >= cfg.ayudasDesde;
   // ¿la explicación `k` de Lola espera a un nivel más adelante? (fuera de un nivel del camino, nunca)
   const tutoEspera = (cfg, p, k, g) => camino(p, g, 0) && natural(cfg.tutos[k]) && g + 1 < cfg.tutos[k];
-  return { nivelDe, abierto, estreno, regalito, directo, seguido, sinCorazon, verAyudas, tutoEspera };
+  // ¿el consejo `k` de Lola espera a que lleves más niveles ganados? (tarea 684: un solo globo por nivel en los niveles 1 a 3)
+  const despues = (cfg, p, k) => conPasos(p) && natural(cfg.despues[k]) && ganados(p) < cfg.despues[k];
+  // ¿la victoria del nivel g es la corta (estrellas, monedas y SIGUIENTE)? En los primeros y solo la primera vez (`nuevo`: esta victoria
+  // ha hecho avanzar el camino); repetir uno ya ganado da la completa, con su «A por 3 estrellas» (tarea 684)
+  const victoriaCorta = (cfg, p, g, dif, nuevo) => camino(p, g, dif) && g < cfg.victoriaCorta && !!nuevo;
+  return { nivelDe, abierto, estreno, regalito, directo, seguido, sinCorazon, verAyudas, tutoEspera, despues, victoriaCorta };
 })());
 if (typeof module !== 'undefined') module.exports = PP_PRIMEROS;
 

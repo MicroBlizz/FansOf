@@ -1,8 +1,8 @@
 {
- "build": 1814,
- "hash": "080f2a1",
- "fecha": "2026-12-07T13:21:56Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-jzr6nk",
+ "build": 1815,
+ "hash": "7054e72",
+ "fecha": "2026-12-07T14:00:00Z",
+ "mensaje": "Pop: la victoria corta se decide con si la victoria hizo avanzar el camino, sin tocar partida.js (tarea 684)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

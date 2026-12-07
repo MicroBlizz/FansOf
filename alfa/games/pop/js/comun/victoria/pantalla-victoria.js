@@ -35,11 +35,12 @@ function ppVictoriaDatos(r) {
 }
 // las monedas del nivel (suben contando) con el compañero celebrando al lado y el hueco del botón de doblarlas; debajo, de dónde
 // salen (nivel y toques de sobra); y, si toca, el cofre de siempre (2.ª vuelta, tarea #157)
-function ppVictoriaPremio(T) {
+// `corta`: sin el desglose (tarea 684)
+function ppVictoriaPremio(T, corta = false) {
   const p = T.premio;
   if (!p) return '';
   const monedas = p.monedas ? `<div class="pp-vic-premio-fila">${ppVicSlimeHtml(T, true)}<p class="pp-premio pp-vic-premio">+<span class="pp-precio">${ppIcono('i-moneda', 40)}<span class="pp-vic-cuenta" data-total="${p.monedas}">0</span></span></p><span class="pp-vic-doble-hueco"></span></div>`
-    + `<div class="pp-vic-premio-fila pp-vic-fila-baja">${ppVicDesglose(p)}</div>` : '';
+    + (corta ? '' : `<div class="pp-vic-premio-fila pp-vic-fila-baja">${ppVicDesglose(p)}</div>`) : '';
   return monedas + ppPremioHtml({ monedas: 0, cofre: p.cofre, perlas: p.perlas });
 }
 // la parte de arriba: rayos, destellos, estrellas, el nivel y la palabra grande
@@ -48,11 +49,15 @@ function ppVictoriaCabeza(clase, estrellas, nivel, palabra) {
     + `<p class="pp-vic-nivel">${nivel || ''}</p><h2>${palabra}</h2></div>`;
 }
 // La ventana entera de victoria. `titulo`: si no se pasa, la nota según las estrellas.
+// En los niveles 1 y 2 de una partida nueva, la CORTA (tarea 684): estrellas, datos y monedas, sin vídeo, racha, pase, compartir ni tienda.
 function ppVictoriaHtml(T, titulo) {
-  const r = ppVictoriaResumen(T), nota = PP_VICTORIA.nota(T.estrellas);
-  return ppVictoriaCabeza(nota, T.estrellas, T.titulo, titulo || tr(PP_VIC_NOTA[nota]))
+  const r = ppVictoriaResumen(T), nota = PP_VICTORIA.nota(T.estrellas), cabeza = ppVictoriaCabeza(nota, T.estrellas, T.titulo, titulo || tr(PP_VIC_NOTA[nota]));
+  if (ppVictoriaEsCorta(T)) return cabeza + `<div class="pp-vic-panel">${ppVictoriaDatos(r)}${ppVictoriaPremio(T, true)}</div>`;
+  return cabeza
     + `<div class="pp-vic-panel">${ppVictoriaDatos(r)}<p class="pp-vic-frase">${ppVictoriaFrase(r)}</p>${ppVictoriaPremio(T)}${ppVicExtras(T)}${ppFeriaLinea(T)}${PP_CARRERA_JUEGO.linea(T)}${ppPaseLinea(T)}${ppComboLinea(T)}</div>`;
 }
+// ¿victoria corta? (ppPrimerosCorta, js/comun/pantallas/primeros-pasos-juego.js; las reglas, en primeros-pasos.js)
+const ppVictoriaEsCorta = T => ppPrimerosCorta(T);
 // un número que sube de `desde` a `hasta` en `seg` segundos, esperando `retraso` ms; frena al final
 function ppVicCuenta(el, desde, hasta, seg = PP_VIC_CUENTA, retraso = 500) {
   if (!el) return;

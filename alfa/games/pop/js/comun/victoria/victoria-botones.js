@@ -63,6 +63,7 @@ function ppVictoriaOtraVez(t, T, opc) {
   frase.insertAdjacentElement('afterend', ppBoton(tr('A por 3 estrellas') + ' ›', 'pp-vic-otra', ppOtraVez));
 }
 function ppVictoriaBotones(t, T, opc) {
+  if (ppVictoriaEsCorta(T)) return;   // la corta, solo con SIGUIENTE (tarea 684)
   ppVictoriaDoble(t, T);
   ppVictoriaOtraVez(t, T, opc);
   ppVictoriaPie(t, T, opc);

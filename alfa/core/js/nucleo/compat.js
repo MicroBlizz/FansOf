@@ -1,4 +1,4 @@
-// Fans Of · NÚCLEO · compatibilidad (ADR 308 y 347): rellena lo que falta en un navegador antiguo antes de cargar nada más. La app de Android usa el
+// Fans Of · NÚCLEO · compatibilidad (ADR 308 y 349): rellena lo que falta en un navegador antiguo antes de cargar nada más. La app de Android usa el
 // WebView del sistema, que en algunos móviles no se actualiza aunque Chrome sí: sin esto, Pop, Rouflage, Pets y Asalto fallan al usar Object.hasOwn
 // (Chrome 93) y casi todos los juegos se pintan rotos al usar roundRect del lienzo (Chrome 99).
 // Solo rellena lo que no existe, con el comportamiento del estándar; en un navegador al día no cambia nada. Devuelve la lista de lo rellenado.

@@ -457,12 +457,12 @@ AR.pintar = (() => {
   }
 
   // pinta una vista entera: { mapa, naves, proyectiles, avisan, arcos, seleccionada, orden, prevision, suelta, maxPasos, otras, blanco, trazas } (al planificar, los arcos son
-  // solo los de la seleccionada). `modelos` = { lienzo, puestas } (opcional, de AR.modelosMapa): el lienzo 3D va encima del fondo y las naves
-  // de `puestas` (id -> { anclajes }) no llevan casco plano
+  // solo los de la seleccionada). `modelos` = { puestas } (opcional, de AR.modelosMapa): entonces el fondo y los modelos van en sus propios
+  // lienzos, debajo de este, así que aquí no se pinta el fondo, y las naves de `puestas` (id -> { anclajes }) no llevan casco plano
   function dibuja(c, v) {
     const vivas = v.naves.filter(n => n.viva);
-    fondo(c, v.mapa);
-    if (v.modelos) c.drawImage(v.modelos.lienzo, 0, 0, v.mapa.ancho, v.mapa.alto);
+    if (v.modelos) c.clearRect(0, 0, v.mapa.ancho, v.mapa.alto);
+    else fondo(c, v.mapa);
     if (v.arcos) vivas.filter(n => n.id === v.seleccionada).forEach(n => arcos(c, n, COLOR[n.bando]));
     plan(c, v, COLOR.jugador);
     trayectorias(c, v.proyectiles || []);
@@ -476,5 +476,5 @@ AR.pintar = (() => {
     proyectiles(c, v.proyectiles || []);
     trazas(c, v.trazas || []);
   }
-  return { dibuja, COLOR };
+  return { dibuja, fondo, COLOR };
 })();

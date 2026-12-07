@@ -3,6 +3,10 @@
 body { display: grid; place-items: center; min-height: 100vh; }
 #stage { width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9; background: #0e1320; }
 #cv { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+/* con los modelos 3D (AR.modelosMapa): el fondo, los modelos y el lienzo del juguete, uno encima de otro */
+.ar-capas { position: relative; width: 100%; height: 100%; }
+.ar-capas > .ar-capa { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ar-capas > #cv { position: relative; }
 #ar-ui { position: absolute; inset: 0; pointer-events: none; color: var(--ink); font-family: var(--font-ui); }
 #ar-ui button { pointer-events: auto; }
 #carga { position: fixed; inset: 0; display: grid; place-items: center; font: 800 28px var(--font-ui); color: var(--ink-dim); }

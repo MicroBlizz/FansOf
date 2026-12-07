@@ -14,8 +14,8 @@ NUCLEO.alCargar(() => {
   const PLANO = new URLSearchParams(location.search).get('vista') === 'plano';
   let modelos;
   function dibuja(vista) {
-    if (modelos === undefined) modelos = PLANO ? null : AR.modelosMapa.crea(ARMADA.mapa, ARMADA.aspecto, () => { if (fase === 'plan') pintaPlan(); });
-    AR.pintar.dibuja(c, modelos ? { ...vista, modelos: { lienzo: modelos.lienzo, puestas: modelos.dibuja(vista.naves) } } : vista);
+    if (modelos === undefined) modelos = PLANO ? null : AR.modelosMapa.crea(ARMADA.mapa, ARMADA.aspecto, lienzo, () => { if (fase === 'plan') pintaPlan(); });
+    AR.pintar.dibuja(c, modelos ? { ...vista, modelos: { puestas: modelos.dibuja(vista.naves) } } : vista);
   }
   let agarre = null;           // lo que se está arrastrando: { tipo: 'giro' | 'sitio' | 'mapa', indice, ancla } (indice: el paso; ancla: dónde se pulsó)
 

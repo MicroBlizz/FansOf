@@ -1,7 +1,9 @@
-// Fans of Armada · adaptador · MODELOS EN EL MAPA: pinta en un lienzo WebGL aparte (fuera del DOM) los cascos que tienen modelo 3D de Yoshi
-// (AR.fichasModelo, cargados con AR.tresModelos), vistos desde arriba con la misma escala que el mapa. AR.pintar copia ese lienzo justo
-// encima del fondo y sigue dibujando lo demás (escudos, torres, barras, órdenes, proyectiles); el casco plano solo lo salta en las naves que
-// salen aquí. Sin WebGL (o con ?vista=plano) no se crea y el juguete se ve como siempre.
+// Fans of Armada · adaptador · MODELOS EN EL MAPA: pinta en un lienzo WebGL los cascos que tienen modelo 3D de Yoshi (AR.fichasModelo,
+// cargados con AR.tresModelos), vistos desde arriba con la misma escala que el mapa. Va en capas, una encima de otra y del mismo tamaño:
+// el fondo (2D, se pinta una vez), los modelos (este lienzo) y el lienzo del juguete, transparente, donde AR.pintar sigue dibujando lo
+// demás (escudos, torres, barras, órdenes, proyectiles); el casco plano solo lo salta en las naves que salen aquí. Copiar el lienzo 3D al
+// 2D cada cuadro obligaba a leerlo de la GPU (50 ms por cuadro en la CPU de un móvil de gama media). Sin WebGL (o con ?vista=plano) no
+// se crea y el juguete se ve como siempre.
 'use strict';
 AR.modelosMapa = (() => {
   const RAD = Math.PI / 180;
@@ -19,13 +21,26 @@ AR.modelosMapa = (() => {
   // las torres de una ficha en fracción del largo del modelo, por anclaje (como `pos` en ARMADA.cascos: x a proa, y a estribor)
   const anclajes = ficha => Object.fromEntries(ficha.anclajes.map(a => [a.id, [a.pos[0] / ficha.largo, a.pos[1] / ficha.largo]]));
 
-  // mapa = { ancho, alto }; aspecto = ARMADA.aspecto; alCargar: avisa cuando llega un modelo (para volver a pintar). null si no hay WebGL
-  function crea(mapa, aspecto, alCargar) {
-    const lienzo = document.createElement('canvas');
-    lienzo.width = mapa.ancho;
-    lienzo.height = mapa.alto;
-    if (!lienzo.getContext('webgl')) return null;   // sin WebGL: el juguete sigue con el dibujo plano
-    const render = new THREE.WebGLRenderer({ canvas: lienzo, alpha: true, antialias: true });
+  function capa(mapa, delante) {
+    const l = document.createElement('canvas');
+    l.width = mapa.ancho;
+    l.height = mapa.alto;
+    l.className = 'ar-capa';
+    delante.parentNode.insertBefore(l, delante);
+    return l;
+  }
+  // mapa = { ancho, alto }; aspecto = ARMADA.aspecto; lienzo = el del juguete (las capas van debajo de él, en un contenedor .ar-capas);
+  // alCargar: avisa cuando llega un modelo (para volver a pintar). null si no hay WebGL
+  function crea(mapa, aspecto, lienzo, alCargar) {
+    const prueba = document.createElement('canvas');
+    if (!prueba.getContext('webgl')) return null;   // sin WebGL: el juguete sigue con el dibujo plano
+    const capas = document.createElement('div');
+    capas.className = 'ar-capas';
+    lienzo.parentNode.insertBefore(capas, lienzo);
+    capas.appendChild(lienzo);
+    const fondo = capa(mapa, lienzo);
+    AR.pintar.fondo(fondo.getContext('2d'), mapa);
+    const render = new THREE.WebGLRenderer({ canvas: capa(mapa, lienzo), alpha: true, antialias: true });
     render.setClearColor(0x000000, 0);
     const escena = new THREE.Scene();
     escena.add(new THREE.HemisphereLight(0xe4ecff, 0x2a3242, 0.7));
@@ -73,7 +88,7 @@ AR.modelosMapa = (() => {
       render.render(escena, camara);
       return puestas;
     }
-    return { lienzo, dibuja };
+    return { dibuja };
   }
   return { crea, colocacion, faccion, anclajes };
 })();

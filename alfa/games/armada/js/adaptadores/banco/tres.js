@@ -1,9 +1,10 @@
 // Fans of Armada · adaptador · el banco en THREE.JS: las técnicas «3D sencillo» (las formas de cada pieza, fundidas en una malla de sombreado
 // plano con sus aristas en oscuro, tres-funde.js) y «cubos» (las mismas formas pasadas a vóxeles). Cámara ortográfica a la altura de las lonchas: el suelo se aplasta a 0,72
 // y la altura a 0,694, así las tres técnicas encuadran igual. El mundo del banco tiene Y hacia abajo: todo cuelga de una raíz espejada.
+// «modelo» pinta con el .glb de Yoshi de AR.tresModelos el casco que lo tenga.
 // Los efectos los pinta AR.tresEfectos (tres-efectos.js) en la misma escena.
 'use strict';
-AR.vistaTres = (lienzo, modo) => {
+AR.vistaTres = (lienzo, modo, modelos = null) => {
   const COL = AR.coloresBanco;
   const ELEVACION = Math.asin(0.72);
   const PASO_CUBO = 1.5;
@@ -103,11 +104,18 @@ AR.vistaTres = (lienzo, modo) => {
     return malla;
   }
   const local = inst => ({ ...inst, origen: [0, 0, 0], giro: 0, orient: 'arriba', escala: 1 });
+  // «modelo»: el casco es el .glb de Yoshi (con sus torres ya puestas: las de piezas.js solo giran, sin verse) mientras exista
+  const conModelo = n => modo === 'modelo' && Boolean(modelos) && modelos.listo(n.casco.id);
   function construye(n) {
     const grupo = new THREE.Group();
     const clave = `${n.casco.id}|${JSON.stringify(n.eleccion)}`;
-    grupo.add(modo === 'cubos' ? mallaCubos(clave, n.montada.fijas) : mallaLisa(clave, n.montada.fijas));
     const torres = new Map();
+    if (conModelo(n)) {
+      grupo.add(modelos.de(n.casco.id));
+      for (const tr of n.torres) torres.set(tr.hueco, new THREE.Group());
+      return { version: n.version, modelo: true, grupo, torres };
+    }
+    grupo.add(modo === 'cubos' ? mallaCubos(clave, n.montada.fijas) : mallaLisa(clave, n.montada.fijas));
     for (const tr of n.torres) {
       const sola = [{ ...local(tr.inst), escala: tr.inst.escala }];
       const claveTorre = `${tr.pieza}|${tr.inst.escala}|${tr.inst.orient}`;
@@ -118,7 +126,7 @@ AR.vistaTres = (lienzo, modo) => {
       grupo.add(g);
       torres.set(tr.hueco, g);
     }
-    return { version: n.version, grupo, torres };
+    return { version: n.version, modelo: false, grupo, torres };
   }
   // quita una nave vieja de la escena y suelta lo que solo era suyo (las mallas de cubos y su material); lo compartido se queda
   function libera(grupo) {
@@ -127,7 +135,7 @@ AR.vistaTres = (lienzo, modo) => {
   }
   function nave(n) {
     let v = naves.get(n.id);
-    if (v && v.version === n.version) return v;
+    if (v && v.version === n.version && v.modelo === conModelo(n)) return v;
     if (v) libera(v.grupo);
     v = construye(n);
     raiz.add(v.grupo);

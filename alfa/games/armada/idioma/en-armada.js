@@ -57,6 +57,7 @@ IDIOMA.add({
   "SEGUIR": "RESUME",
   "ESCUDO: POMPA": "SHIELD: BUBBLE",
   "Antimisiles": "Point defence",
+  "Modelo 3D": "3D model",
   "ESCUDO: SECTORES": "SHIELD: SECTORS",
   "ESCUDO: APAGADO": "SHIELD: OFF",
   "Pulsa un hueco para cambiar lo que lleva montado.": "Tap a socket to change what is mounted on it.",

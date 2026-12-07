@@ -7,7 +7,7 @@ body { display: block; min-height: 0; margin: 0; background: #0e1320; color: var
 .bn-boton { min-height: 40px; padding: 0 14px; border: 3px solid var(--outline); border-radius: 12px; background: var(--panel); color: var(--ink);
   font: 800 clamp(12px, 1.4vw, 16px) var(--font-ui); cursor: pointer; }
 .bn-boton.bn-activo { background: var(--gold); color: var(--outline); }
-.bn-tecnicas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 8px; }
+.bn-tecnicas { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 8px; }
 .bn-tecnicas.bn-solo { grid-template-columns: 1fr; }
 .bn-tecnicas.bn-solo .bn-tecnica { aspect-ratio: auto; height: calc(100vh - 140px); }
 .bn-tecnica { position: relative; border: 3px solid var(--outline); border-radius: 12px; overflow: hidden; aspect-ratio: 3 / 2; }

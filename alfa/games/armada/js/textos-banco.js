@@ -3,7 +3,7 @@
 'use strict';
 AR.TEXTOS_BANCO = {
   titulo: 'BANCO DE ASPECTO',
-  tecnicas: { liso: '3D sencillo', lonchas: 'Lonchas', cubos: 'Cubos' },
+  tecnicas: { liso: '3D sencillo', lonchas: 'Lonchas', cubos: 'Cubos', modelo: 'Modelo 3D' },
   camara: { tactica: 'CÁMARA: TÁCTICA', cerca: 'CÁMARA: DE CERCA' },
   pausa: 'PAUSA',
   sigue: 'SEGUIR',

@@ -87,6 +87,9 @@ const ARMADA = {
       acorazado: { rx: 60, ry: 26, vel: 0.05, fase: 0 },
       corbeta: { rx: 95, ry: 52, vel: 0.075, fase: 2.2 },
     },
+    // los modelos 3D de Yoshi (técnica «Modelo 3D») y el largo de proa a popa con que se ponen
+    modelos: { acorazado: 'modelos/acorazado.glb' },
+    largos: { acorazado: 70, corbeta: 40 },
     // la prueba de rendimiento (banco.html?flota=40): rejilla por bando, a `hueco` del centro, y un ocho pequeño por nave
     flota: { hueco: 60, separacion: [85, 50], recorrido: { rx: 22, ry: 10, vel: 0.05 }, ancho: 900 },
     giroTorre: 70,

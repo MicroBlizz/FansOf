@@ -1,6 +1,6 @@
 // Fans of Armada · PRINCIPAL del banco de aspecto (banco.html): la composición. Crea la escena con las piezas y las cifras de
 // ARMADA.banco, los mandos y las tres vistas (3D sencillo, lonchas y cubos), y las pinta en cada fotograma con la misma cámara.
-// Solo en modo desarrollo (localhost o ?dev=1). Prueba de rendimiento: ?flota=40 (naves en dos bandos) y ?solo=liso|lonchas|cubos
+// Solo en modo desarrollo (localhost o ?dev=1). Prueba de rendimiento: ?flota=40 (naves en dos bandos) y ?solo=liso|lonchas|cubos|modelo
 // (una técnica sola, a todo el ancho); cada panel dice lo que tarda en pintar y los fotogramas por segundo de la página.
 'use strict';
 NUCLEO.alCargar(() => {
@@ -18,7 +18,7 @@ NUCLEO.alCargar(() => {
   }
   const pide = new URLSearchParams(location.search);
   const flota = Math.max(0, Math.min(80, parseInt(pide.get('flota'), 10) || 0));
-  const TECNICAS = ['liso', 'lonchas', 'cubos'];
+  const TECNICAS = ['liso', 'lonchas', 'cubos', 'modelo'];
   const tecnicas = TECNICAS.includes(pide.get('solo')) ? [pide.get('solo')] : TECNICAS;
   const banco = AR.creaBanco(AR.piezas, C, Math.random, { flota });
   const estado = { nave: 'acorazado', cerca: false, pausa: false, escudo: banco.escudo() };
@@ -34,10 +34,13 @@ NUCLEO.alCargar(() => {
     mandos.barraAlDia(estado);
     mandos.huecosAlDia(banco.nave(estado.nave));
   }
+  // los modelos 3D de Yoshi que hay (de momento, el acorazado), con el largo de su casco de piezas
+  const modelos = AR.tresModelos(C.modelos, Object.fromEntries(Object.keys(C.modelos).map(c => [c, C.largos[c]])));
   const FABRICA = {
     liso: l => AR.vistaTres(l, 'liso'),
     lonchas: l => AR.vistaLonchas(l),
     cubos: l => AR.vistaTres(l, 'cubos'),
+    modelo: l => AR.vistaTres(l, 'modelo', modelos),
   };
   const vistas = Object.fromEntries(tecnicas.map(id => [id, FABRICA[id](mandos.lienzos[id])]));
   // la cámara de un panel: un número entero de píxeles por unidad (lo pide la nitidez de las lonchas) y el mismo encuadre en las tres

@@ -78,6 +78,8 @@ NUCLEO.alCargar(() => {
       vistas[id].pinta(banco, camara(mandos.lienzos[id]));
       medida.ms[id] = (medida.ms[id] || 0) + performance.now() - t0;
     }
+    // con el «Modelo 3D» a la vista, propulsión y disparos salen de las toberas y torres del modelo; si no, de las del casco de piezas
+    for (const n of banco.naves) banco.usaModelo(n.id, estado.tecnica === 'modelo' && vistas.modelo ? vistas.modelo.anclas(n) : null);
     mide(ahora);
     requestAnimationFrame(fotograma);
   }

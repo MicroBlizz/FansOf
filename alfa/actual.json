@@ -1,8 +1,8 @@
 {
- "build": 1819,
- "hash": "871d80a",
- "fecha": "2026-12-07T19:53:09Z",
- "mensaje": "Armada: el banco enseña una técnica cada vez y se maneja con listas con miniatura (tarea 662)",
+ "build": 1820,
+ "hash": "d4f20b5",
+ "fecha": "2026-12-07T21:06:56Z",
+ "mensaje": "Armada: con el Modelo 3D, la propulsión y los disparos salen de las toberas y torres del modelo (tarea 662)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

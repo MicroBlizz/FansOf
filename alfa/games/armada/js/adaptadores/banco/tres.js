@@ -67,22 +67,23 @@ AR.vistaTres = (lienzo, modo, modelos = null) => {
     const margen = ARMADA.banco.escudo.margen;
     const semi = [0, 1].map(k => (max[k] - min[k]) / 2 * margen);
     const k = AR.fichasModelo.encaje(semi, modelos.ficha(n.casco.id, n.faccion).largo, modelo.userData.ancho, ARMADA.aspecto.relleno / ARMADA.escudo.radio);
+    const centro = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2];
     const g = new THREE.Group();
-    g.position.set((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, 0);
+    g.position.set(centro[0], centro[1], 0);
     g.scale.setScalar(k);
     g.add(modelo);
-    return g;
+    return { grupo: g, anclas: AR.fichasModelo.enNave(modelos.ficha(n.casco.id, n.faccion), centro, k) };
   }
   function construye(n) {
     const grupo = new THREE.Group();
     const clave = `${n.casco.id}|${JSON.stringify(n.eleccion)}`;
     const torres = new Map();
     if (conModelo(n)) {
-      const modelo = enEscudo(n, modelos.de(n.casco.id, n.faccion));
+      const { grupo: modelo, anclas } = enEscudo(n, modelos.de(n.casco.id, n.faccion));
       if (verArcos) modelo.add(AR.tresArcos.grupo(n, modelos.ficha(n.casco.id, n.faccion)));   // los arcos, en sus anclajes del modelo
       grupo.add(modelo);
       for (const tr of n.torres) torres.set(tr.hueco, new THREE.Group());
-      return { version: n.version, modelo: true, arcos: verArcos, grupo, torres };
+      return { version: n.version, modelo: true, arcos: verArcos, grupo, torres, anclas };
     }
     if (verArcos) grupo.add(AR.tresArcos.grupo(n, null));
     grupo.add(modo === 'cubos' ? mallaCubos(clave, n.montada.fijas) : mallaLisa(clave, n.montada.fijas));
@@ -140,5 +141,7 @@ AR.vistaTres = (lienzo, modo, modelos = null) => {
   }
   // enseña u oculta los anclajes (arcos de las torres y sitios de los módulos); las naves se rehacen en el siguiente fotograma
   const arcos = si => { verArcos = si; };
-  return { pinta, arcos };
+  // dónde caen, en la nave, las toberas y las torres del modelo con que se pinta `n` (null si va con piezas o aún no se ha pintado)
+  const anclas = n => { const v = naves.get(n.id); return (v && v.anclas) || null; };
+  return { pinta, arcos, anclas };
 };

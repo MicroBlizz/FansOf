@@ -114,16 +114,35 @@ AR.fichasModelo = (() => {
     olvidados: { giro: 0, pos: { A: [14, -0.3, 16], G: [-4, 0.2, 18.5], m1e: [-8, 26, 10], m1b: [-8, -26, 10], d1: [5, 5.4, 14.3] } },
     pop: { giro: 0, pos: { A: [14, 0.1, 16.9], G: [-4, -0.1, 13.9], m1e: [-8, 26.5, 9.8], m1b: [-8, -26.5, 9.8], d1: [5, 6.9, 15.1] } },
   };
-  const fichas = { acorazado: { archivo: 'modelos/acorazado.glb', largo: 70, giro: 136, anclajes: ANCLAJES_ACORAZADO } };
+  // las TOBERAS de cada modelo, para que la propulsión salga de su sitio (Arkioner, 7-12-2026: motores y armas como piezas con su sitio).
+  // El acorazado base y la corbeta de ciber (la corbeta sin facción), mirados de popa con una rejilla: sus toberas principales y unos
+  // impulsores de giro a proa y a popa (`dir`: hacia dónde soplan). Los modelos de facción, de momento, una sola tobera en el centro de
+  // su popa (buscarlas una a una no compensa: se rehacen con motores sueltos cuando lleguen los cascos limpios)
+  const auxiliares = (proa, popa, z) => [
+    { pos: [proa[0], -proa[1], z], dir: [0, -1, 0] }, { pos: [proa[0], proa[1], z], dir: [0, 1, 0] },
+    { pos: [popa[0], -popa[1], z], dir: [0, -1, 0] }, { pos: [popa[0], popa[1], z], dir: [0, 1, 0] },
+  ];
+  const MOTORES_ACORAZADO = {
+    principal: [{ pos: [-26, 3.6, 18], r: 2.7 }, { pos: [-26, -3.4, 18], r: 2.7 }],
+    auxiliares: auxiliares([24, 4], [-20, 8], 10),
+  };
+  const MOTORES_CORBETA = {
+    principal: [{ pos: [-31, -0.5, 11], r: 4.5 }, { pos: [-28, 21.5, 12], r: 1.5 }, { pos: [-28, -21.5, 12], r: 1.5 }],
+    auxiliares: auxiliares([18, 10], [-24, 24], 12),
+  };
+  const MOTORES_POPA = { principal: [{ pos: [-33, 0, 12], r: 3 }], auxiliares: [] };
+  const fichas = { acorazado: { archivo: 'modelos/acorazado.glb', largo: 70, giro: 136, anclajes: ANCLAJES_ACORAZADO, motores: MOTORES_ACORAZADO } };
   // los acorazados de facción aún no tienen la cuarta torre en su modelo: su D cae en el hueco de módulo m2b, donde iba antes el torpedo
   const HUECO = { D: 'm2b' };
   const porFaccion = (casco, base, faccion, f) => {
     const pos = a => [...(f.pos[a.id] || f.pos[HUECO[a.id]])];
-    fichas[`${casco}-${faccion}`] = { archivo: `modelos/${casco}-${faccion}.glb`, largo: 70, giro: f.giro, anclajes: base.map(a => ({ ...a, pos: pos(a) })) };
+    fichas[`${casco}-${faccion}`] = { archivo: `modelos/${casco}-${faccion}.glb`, largo: 70, giro: f.giro, anclajes: base.map(a => ({ ...a, pos: pos(a) })),
+      motores: MOTORES_POPA };
   };
   for (const [faccion, f] of Object.entries(FACCIONES)) porFaccion('acorazado', ANCLAJES_ACORAZADO, faccion, f);
   for (const [faccion, f] of Object.entries(FRAGATAS)) porFaccion('fragata', ANCLAJES_FRAGATA, faccion, f);
   for (const [faccion, f] of Object.entries(CORBETAS)) porFaccion('corbeta', ANCLAJES_CORBETA, faccion, f);
+  fichas['corbeta-ciber'].motores = MOTORES_CORBETA;
   for (const casco of ['fragata', 'corbeta']) {
     const ciber = fichas[`${casco}-ciber`];
     fichas[casco] = { ...ciber, anclajes: ciber.anclajes.map(a => ({ ...a, pos: [...a.pos] })) };
@@ -139,6 +158,16 @@ Object.assign(AR.fichasModelo, {
   // cuánto se escala un modelo (largo y ancho vistos desde arriba) para que, del centro a la esquina, llegue a `relleno` de un escudo
   // elíptico de semiejes `semi` ([a proa, a estribor]): con relleno < 1 el casco queda siempre dentro de su escudo
   encaje: (semi, largo, ancho, relleno) => relleno / Math.hypot(largo / 2 / semi[0], ancho / 2 / semi[1]),
+  // las toberas y las torres de una ficha llevadas a la nave de piezas, con el modelo centrado en `centro` ([x, y]) y escalado por `k`:
+  // { motores: { principal: [{ c, r }], auxiliares: [{ c, dir }] }, torres: { id: [x, y, z] } }, como los motores de AR.piezas
+  enNave(ficha, centro, k) {
+    const aNave = p => [centro[0] + p[0] * k, centro[1] + p[1] * k, p[2] * k];
+    const m = ficha.motores || { principal: [], auxiliares: [] };
+    return {
+      motores: { principal: m.principal.map(t => ({ c: aNave(t.pos), r: t.r * k })), auxiliares: m.auxiliares.map(t => ({ c: aNave(t.pos), dir: [...t.dir] })) },
+      torres: Object.fromEntries(ficha.anclajes.filter(a => a.tipo === 'torre').map(a => [a.id, aNave(a.pos)])),
+    };
+  },
   // las torres de una ficha con el formato del juguete: { montaje, arco, pos } (el arma la pone el juguete)
   torresDelJuguete: ficha => ficha.anclajes.filter(a => a.tipo === 'torre').map(a => ({ montaje: a.montaje, arco: a.arco, pos: [...a.pos] })),
   // los errores de una ficha: ids repetidos, arcos fuera de 0..180, anclajes fuera del largo o de lado sin orientación

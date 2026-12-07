@@ -44,20 +44,22 @@ AR.tresEfectos = (raiz, escena) => {
   // raíz espejada, con la que lookAt no se entiende): sus puntos pasan a Y hacia arriba a mano
   const HAZ_GEO = new THREE.CylinderGeometry(1, 1, 1, 6);
   HAZ_GEO.rotateX(Math.PI / 2);
-  const hazMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(...COL.HAZ.rgb), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  const hazMat = new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
   const haces = [];
   const fin = new THREE.Vector3();
-  const COLOR_HAZ = new THREE.Color(...COL.HAZ.rgb), COLOR_TRAZA = new THREE.Color(...COL.TRAZA);
-  function haz(i, desde, hasta, fuerza, traza = false) {
+  // estilo: { color, ancho }, uno por tipo de haz (COL.HAZ) y el de la trazadora de la defensa puntual
+  const ESTILOS = Object.fromEntries(Object.entries(COL.HAZ).map(([k, v]) => [k, { color: new THREE.Color(...v.rgb), ancho: v.ancho }]));
+  const TRAZADORA = { color: new THREE.Color(...COL.TRAZA), ancho: COL.HAZ.laser.ancho * 0.5 };
+  function haz(i, desde, hasta, fuerza, estilo) {
     if (!haces[i]) { haces[i] = new THREE.Mesh(HAZ_GEO, hazMat.clone()); haces[i].renderOrder = 4; escena.add(haces[i]); }
     const m = haces[i];
     m.visible = true;
     m.position.set((desde[0] + hasta[0]) / 2, -(desde[1] + hasta[1]) / 2, (desde[2] + hasta[2]) / 2);
     m.lookAt(fin.set(hasta[0], -hasta[1], hasta[2]));
     const largo = Math.hypot(hasta[0] - desde[0], hasta[1] - desde[1], hasta[2] - desde[2]);
-    const ancho = COL.HAZ.ancho * fuerza * (traza ? 0.5 : 1);
+    const ancho = estilo.ancho * fuerza;
     m.scale.set(ancho, ancho, largo);
-    m.material.color.copy(traza ? COLOR_TRAZA : COLOR_HAZ);
+    m.material.color.copy(estilo.color);
     m.material.opacity = 0.35 + 0.65 * fuerza;
   }
   function pintaHaces(banco) {
@@ -66,9 +68,9 @@ AR.tresEfectos = (raiz, escena) => {
       const desde = banco.bocaDeTorre(h.torre);
       const hasta = banco.finDeHaz(h);
       if (!desde || !hasta) continue;
-      haz(i++, desde, hasta, h.vida / h.max);
+      haz(i++, desde, hasta, h.vida / h.max, ESTILOS[h.tipo] || ESTILOS.laser);
     }
-    for (const t of banco.efectos.trazas) haz(i++, t.desde, t.hasta, t.vida / t.max, true);   // la defensa puntual
+    for (const t of banco.efectos.trazas) haz(i++, t.desde, t.hasta, t.vida / t.max, TRAZADORA);   // la defensa puntual
     for (; i < haces.length; i++) haces[i].visible = false;
   }
 

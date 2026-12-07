@@ -116,16 +116,19 @@ const ARMADA = {
       facciones: ['animales', 'nomuertos', 'streamers', 'heroes', 'ciber', 'memes', 'gamer', 'olvidados', 'pop'],
     },
     giroTorre: 70,
-    recarga: { canon: 2.6, laser: 3.4, misil: 4.5 },
+    // por familia (las del juguete; el láser del banco es su «haz»), más rápidas que en armas para verlas disparar. `salva`: entre
+    // misil y misil de una torre de misiles; `rafaga`: disparos y segundos entre ellos de las que tiran en ráfaga, los mismos que en armas
+    recarga: { canon: 2.6, laser: 3.4, misil: 4.5, gatling: 0.5, artilleria: 6, railgun: 6, pulsos: 3, emp: 5, torpedo: 7 },
     alineado: 6,
     salva: 0.14,
+    rafaga: { pulsos: [3, 0.2], emp: [2, 0.3], torpedo: [2, 0.8] },
     propulsion: { cada: 0.035, vel: 45 },
     auxiliar: { umbral: 9, cada: 0.05, vel: 30 },
     // el escudo envuelve la caja del casco con este margen; el láser que lo toca deja un golpe cada `cadaHaz` s con fuerza `fuerzaHaz`
     escudo: {
       margen: 1.3, cadaHaz: 0.09, fuerzaHaz: 0.6,
       // lo que gasta un golpe de cada familia (por su fuerza) y la recarga, como el juguete: 8 % por segundo tras 2 s sin golpes (4 s si cae)
-      gasto: { laser: 0.18, obus: 0.12, misil: 0.15 },
+      gasto: { laser: 0.18, rail: 0.25, bala: 0.03, obus: 0.12, granada: 0.2, pulso: 0.1, misil: 0.15, emp: 0.3, torpedo: 0.4 },
       recarga: { ritmo: 0.08, espera: 2, esperaCaido: 4 },
     },
     // defensa puntual: cargas por casco, segundos para recargar cada una y a qué distancia del centro derriba el misil

@@ -11,7 +11,7 @@ AR.piezas = (() => {
   const cuna = (c, m, color, punta) => ({ forma: 'cuna', c, m, color, punta });
   const base = r => cil([0, 0, 0.6], [r, r, 0.6], 'casco2');
 
-  // ---- torres (familias: canon, laser, misil; el railgun y la gatling llegan en la segunda vuelta)
+  // ---- torres, una por familia del juguete (armas en ajustes.js; el «laser» del banco es su láser de haz)
   const torres = {
     canon: {
       id: 'canon', tipo: 'torre', familia: 'canon',
@@ -31,6 +31,55 @@ AR.piezas = (() => {
         cil([3.1, -1.4, 3.6], [0.3, 0.7, 0.7], 'oscuro', 'x'), cil([3.1, 1.4, 3.6], [0.3, 0.7, 0.7], 'oscuro', 'x'),
         cil([3.1, -1.4, 2], [0.3, 0.7, 0.7], 'oscuro', 'x'), cil([3.1, 1.4, 2], [0.3, 0.7, 0.7], 'oscuro', 'x')],
       bocas: [[3.6, -1.4, 3.6], [3.6, 1.4, 3.6], [3.6, -1.4, 2], [3.6, 1.4, 2]],
+    },
+    // gatling: torreta baja con un haz de cañones finos
+    gatling: {
+      id: 'gatling', tipo: 'torre', familia: 'gatling',
+      formas: [base(2.6), elip([0, 0, 1.8], [2.4, 2.2, 1.6], 'casco'), cil([2.6, 0, 2.2], [0.5, 1, 1], 'casco2', 'x'),
+        cil([5, -0.4, 2.2], [2.4, 0.22, 0.22], 'oscuro', 'x'), cil([5, 0.4, 2.2], [2.4, 0.22, 0.22], 'oscuro', 'x'),
+        cil([5, 0, 2.6], [2.4, 0.22, 0.22], 'oscuro', 'x'), cil([5, 0, 1.8], [2.4, 0.22, 0.22], 'oscuro', 'x')],
+      bocas: [[7.4, -0.4, 2.2], [7.4, 0.4, 2.2]],
+    },
+    // artillería: casamata alta con un tubo largo y grueso
+    artilleria: {
+      id: 'artilleria', tipo: 'torre', familia: 'artilleria',
+      formas: [base(3.8), cuna([0, 0, 2.8], [4, 3.4, 2.2], 'casco', 0.6), caja([-2.4, 0, 4.4], [1, 2.4, 0.5], 'acento'),
+        cil([4.2, 0, 3.4], [1.2, 1.3, 1.3], 'casco2', 'x'), cil([8.4, 0, 3.4], [4.2, 0.75, 0.75], 'oscuro', 'x'),
+        cil([12.4, 0, 3.4], [0.5, 0.95, 0.95], 'oscuro', 'x')],
+      bocas: [[13, 0, 3.4]],
+    },
+    // railgun: dos raíles planos con el núcleo cargado entre ellos
+    railgun: {
+      id: 'railgun', tipo: 'torre', familia: 'railgun',
+      formas: [base(3.2), caja([-0.4, 0, 2.4], [2.6, 2.4, 1.4], 'casco'), caja([6, -0.8, 2.6], [5.6, 0.3, 0.7], 'oscuro'),
+        caja([6, 0.8, 2.6], [5.6, 0.3, 0.7], 'oscuro'), caja([5.4, 0, 2.6], [4.8, 0.35, 0.18], 'cristal'),
+        caja([-2.4, 0, 4], [0.5, 1.4, 0.3], 'acento')],
+      bocas: [[11.6, 0, 2.6]],
+    },
+    // repetidor de pulsos: cúpula con tres cañones cortos y anillos de energía
+    pulsos: {
+      id: 'pulsos', tipo: 'torre', familia: 'pulsos',
+      formas: [base(3), elip([0, 0, 2.2], [2.8, 2.8, 1.9], 'casco'),
+        cil([4, -1.1, 2.4], [1.8, 0.35, 0.35], 'oscuro', 'x'), cil([4, 1.1, 2.4], [1.8, 0.35, 0.35], 'oscuro', 'x'),
+        cil([4.4, 0, 3.2], [2.2, 0.35, 0.35], 'oscuro', 'x'),
+        cil([5.4, -1.1, 2.4], [0.25, 0.6, 0.6], 'cristal', 'x'), cil([5.4, 1.1, 2.4], [0.25, 0.6, 0.6], 'cristal', 'x'),
+        cil([6.2, 0, 3.2], [0.25, 0.6, 0.6], 'cristal', 'x')],
+      bocas: [[5.8, -1.1, 2.4], [6.6, 0, 3.2], [5.8, 1.1, 2.4]],
+    },
+    // misil EMP: lanzador de dos tubos con bobinas de energía encima
+    emp: {
+      id: 'emp', tipo: 'torre', familia: 'emp',
+      formas: [base(3.2), caja([0, 0, 2.6], [3, 3, 1.7], 'casco'),
+        cil([3, -1, 2.6], [0.4, 0.85, 0.85], 'oscuro', 'x'), cil([3, 1, 2.6], [0.4, 0.85, 0.85], 'oscuro', 'x'),
+        cil([-0.6, -1, 4.6], [1.6, 0.4, 0.4], 'cristal', 'x'), cil([-0.6, 1, 4.6], [1.6, 0.4, 0.4], 'cristal', 'x')],
+      bocas: [[3.5, -1, 2.6], [3.5, 1, 2.6]],
+    },
+    // torpedo: lanzador largo con dos tubos gruesos
+    torpedo: {
+      id: 'torpedo', tipo: 'torre', familia: 'torpedo',
+      formas: [base(3.4), caja([0.6, 0, 2.6], [4.4, 3.4, 1.8], 'casco'), caja([-2.6, 0, 4.6], [1.2, 2.6, 0.3], 'acento'),
+        cil([5.2, -1.4, 2.6], [0.5, 1.2, 1.2], 'oscuro', 'x'), cil([5.2, 1.4, 2.6], [0.5, 1.2, 1.2], 'oscuro', 'x')],
+      bocas: [[5.8, -1.4, 2.6], [5.8, 1.4, 2.6]],
     },
   };
 

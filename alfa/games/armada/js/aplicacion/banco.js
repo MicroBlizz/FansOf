@@ -7,7 +7,7 @@
 AR.creaBanco = (piezas, cifras, rng, opciones = {}) => {
   const TAU = Math.PI * 2;
   // lo que se va poniendo en un hueco al pulsarlo, en este orden (null = vacío)
-  const CICLO = { torre: ['canon', 'laser', 'misil', null], modulo: ['escudo', 'defensa', 'radar', 'blindaje', 'propulsor', 'hangar', null] };
+  const CICLO = { torre: ['canon', 'laser', 'misil', 'gatling', 'artilleria', 'railgun', 'pulsos', 'emp', 'torpedo', null], modulo: ['escudo', 'defensa', 'radar', 'blindaje', 'propulsor', 'hangar', null] };
   const efectos = AR.efectos.nuevo();
   const ESCUDOS = ['pompa', 'sectores', null];
   let tiempo = 0;
@@ -117,7 +117,7 @@ AR.creaBanco = (piezas, cifras, rng, opciones = {}) => {
   function boca(n, tr, i) {
     return aMundo(n, AR.formas.aNave(instTorre(tr), tr.bocas[i] || [0, 0, 0]));
   }
-  // dónde acaba un haz: en el escudo del blanco si lo toca, si no en su centro
+  // dónde acaba un haz: el láser, en el escudo del blanco si lo toca; el railgun lo atraviesa y llega siempre a su centro
   function corteDeHaz(h) {
     const desde = bocaDeTorre(h.torre);
     const blanco = nave(h.blanco);
@@ -125,13 +125,24 @@ AR.creaBanco = (piezas, cifras, rng, opciones = {}) => {
     return desde && b ? AR.escudos.corta(b, desde, centro(blanco)) : null;
   }
   function finDeHaz(h) {
-    const corte = corteDeHaz(h);
+    const corte = h.tipo === 'rail' ? null : corteDeHaz(h);
     const blanco = nave(h.blanco);
     return corte ? corte.punto : blanco && centro(blanco);
+  }
+  // el railgun deja un solo golpe en el escudo (lo atraviesa) y chispas en el casco
+  function golpeDeRail(h) {
+    const corte = corteDeHaz(h), blanco = nave(h.blanco);
+    if (corte) AR.efectos.golpeEscudo(efectos, h.blanco, corte, rng, 1, 'rail');
+    if (blanco) AR.efectos.emite(efectos, 'chispa', centro(blanco), [0, 0, 0], rng, 6);
+    golpeHaz.set(h, 0);
   }
   // el láser que da en un escudo deja golpes más flojos mientras dura
   function golpesDeHaces(dt) {
     for (const h of efectos.haces) {
+      if (h.tipo === 'rail') {
+        if (!golpeHaz.has(h)) golpeDeRail(h);
+        continue;
+      }
       const t = (golpeHaz.has(h) ? golpeHaz.get(h) : cifras.escudo.cadaHaz) + dt;
       const corte = t >= cifras.escudo.cadaHaz ? corteDeHaz(h) : null;
       if (corte) AR.efectos.golpeEscudo(efectos, h.blanco, corte, rng, cifras.escudo.fuerzaHaz * h.vida / h.max, 'laser');
@@ -145,10 +156,16 @@ AR.creaBanco = (piezas, cifras, rng, opciones = {}) => {
     const tr = n && n.torres.find(x => x.hueco === hueco);
     return tr ? boca(n, tr, 0) : null;
   }
-  // los disparos de una salva salen uno tras otro (los misiles) o a la vez (cañón y láser)
+  // los disparos de una salva: en ráfaga (pulsos, emp, torpedo: uno cada `entre` s, alternando bocas), uno por boca tras otro (los
+  // misiles), por una sola boca (los haces) o por todas a la vez (el resto)
   function preparaSalva(tr) {
+    const rafaga = cifras.rafaga[tr.familia];
+    if (rafaga) {
+      tr.salva = Array.from({ length: rafaga[0] }, (_, k) => ({ boca: k % tr.bocas.length, en: k * rafaga[1] }));
+      return;
+    }
     const escalonada = tr.familia === 'misil';
-    const bocas = tr.familia === 'laser' ? [0] : tr.bocas.map((b, i) => i);
+    const bocas = tr.familia === 'laser' || tr.familia === 'railgun' ? [0] : tr.bocas.map((b, i) => i);
     tr.salva = bocas.map((i, k) => ({ boca: i, en: escalonada ? k * cifras.salva : 0 }));
   }
   function disparaSalva(n, tr, blanco, dt) {
@@ -201,7 +218,8 @@ AR.creaBanco = (piezas, cifras, rng, opciones = {}) => {
     visto = efectos.cuenta;
     for (const n of naves) AR.cargaEscudo.recarga(n.escudo, dt, cifras.escudo.recarga);
   }
-  // ---- defensa puntual: con un módulo «defensa», la nave tiene sus cargas (según el casco); cada una derriba un misil que se acerca y
+  // ---- defensa puntual: con un módulo «defensa», la nave tiene sus cargas (según el casco); cada una derriba un guiado (misil, emp o
+  // torpedo) que se acerca y
   // vuelve a estar lista a los `recarga` segundos
   const puestosDefensa = n => n.casco.huecos.filter(h => n.eleccion[h.id] === 'defensa');
   function defiende(n, dt) {
@@ -209,7 +227,7 @@ AR.creaBanco = (piezas, cifras, rng, opciones = {}) => {
     d.recargas = d.recargas.map(t => t - dt).filter(t => t > 0);
     d.listas = Math.max(0, tope - d.recargas.length);
     const c = centro(n);
-    for (const q of efectos.proyectiles.filter(p => p.tipo === 'misil' && p.blanco === n.id)) {
+    for (const q of efectos.proyectiles.filter(p => AR.efectos.GUIADOS[p.tipo] && p.blanco === n.id)) {
       if (d.listas === 0) return;
       if (Math.hypot(q.pos[0] - c[0], q.pos[1] - c[1], q.pos[2] - c[2]) > cifras.defensa.alcance) continue;
       const puesto = puestos[d.recargas.length % puestos.length];

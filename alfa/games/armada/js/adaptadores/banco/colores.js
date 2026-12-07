@@ -20,8 +20,14 @@ AR.coloresBanco = (() => {
   };
   const ESCUDO = [0.35, 0.85, 1];
   const TRAZA = [1, 0.97, 0.85];   // la trazadora de la defensa puntual
-  const PROYECTILES = { obus: { rgb: [1, 0.95, 0.6], tam: 2 }, misil: { rgb: [1, 1, 1], tam: 2.5 } };
-  const HAZ = { rgb: [0.45, 1, 1], ancho: 1.2 };
+  // por tipo de proyectil (dominio/banco/efectos.js CLASE): la energía en cian, lo cinético en amarillo y lo guiado según su carga
+  const PROYECTILES = {
+    bala: { rgb: [1, 0.9, 0.55], tam: 1 }, obus: { rgb: [1, 0.95, 0.6], tam: 2 }, granada: { rgb: [1, 0.7, 0.35], tam: 3 },
+    pulso: { rgb: [0.45, 1, 1], tam: 2 }, misil: { rgb: [1, 1, 1], tam: 2.5 }, emp: { rgb: [0.75, 0.5, 1], tam: 2.5 },
+    torpedo: { rgb: [1, 0.45, 0.35], tam: 4 },
+  };
+  // el haz del láser, ancho y cian; el del railgun, un trazo blanco y fino
+  const HAZ = { laser: { rgb: [0.45, 1, 1], ancho: 1.2 }, rail: { rgb: [0.95, 0.97, 1], ancho: 0.5 } };
   // [r, g, b, a] de una partícula según lo que le queda de vida
   function deParticula(p) {
     const e = EFECTOS[p.tipo];

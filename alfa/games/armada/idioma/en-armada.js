@@ -73,6 +73,8 @@ IDIOMA.add({
   "Misil EMP": "EMP missile",
   "Torpedo": "Torpedo",
   "Láser": "Laser",
+  "Pulsos": "Pulses",
+  "Torpedos": "Torpedoes",
   "Misiles": "Missiles",
   "Escudo": "Shield",
   "Radar": "Radar",

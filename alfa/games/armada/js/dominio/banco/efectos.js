@@ -1,5 +1,5 @@
-// Fans of Armada · dominio · EFECTOS: partículas (humo, fogonazos, chispas, estelas, explosiones), proyectiles (obús y misil) y haces de
-// láser. Sin reloj ni azar propios: el tiempo (dt) y el azar (rng, que da [0,1)) llegan de fuera. Posiciones y velocidades son [x,y,z].
+// Fans of Armada · dominio · EFECTOS: partículas (humo, fogonazos, chispas, estelas, explosiones), proyectiles (balas, obuses, granadas,
+// pulsos, misiles, EMP y torpedos) y haces (láser y railgun). Sin reloj ni azar propios: el tiempo (dt) y el azar (rng, que da [0,1)) llegan de fuera. Posiciones y velocidades son [x,y,z].
 'use strict';
 AR.efectos = {
   TOPE: 4000,
@@ -33,26 +33,54 @@ AR.efectos = {
     return l > 0 ? v.map(n => n / l) : [1, 0, 0];
   },
   _resta: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
-  _canon(estado, d, rng) {
-    const dir = AR.efectos._unit(AR.efectos._resta(d.hacia, d.desde));
-    estado.proyectiles.push({ tipo: 'obus', pos: [...d.desde], vel: dir.map(n => n * 420), blanco: d.blanco, edad: 0 });
-    AR.efectos.emite(estado, 'fogonazo', d.desde, dir.map(n => n * 20), rng, 1);
-    AR.efectos.emite(estado, 'humo', d.desde, dir.map(n => n * 15), rng, 4);
+  // ---- las familias de arma (las del juguete, ajustes.js ARMADA.armas): de tiro recto, de artillería (cae en parábola), guiadas y de haz.
+  // Son cifras de aspecto (cómo se ven volar en el banco), no las del juguete: el equilibrio vive en ARMADA.armas
+  // tipo de proyectil -> clase de daño: qué hace el escudo con él (energía: se para; cinética: pasa frenada; explosiva: revienta)
+  CLASE: { bala: 'cinetica', obus: 'cinetica', granada: 'cinetica', pulso: 'energia', misil: 'explosiva', emp: 'explosiva', torpedo: 'explosiva' },
+  RECTOS: { gatling: { tipo: 'bala', vel: 900, humo: 0 }, canon: { tipo: 'obus', vel: 420, humo: 4 }, pulsos: { tipo: 'pulso', vel: 1200, humo: 0 } },
+  // los guiados (los derriba la defensa puntual): rapidez máxima, aceleración, giro en grados/s, vida en s y el empujón con que salen
+  GUIADOS: {
+    misil: { vmax: 260, acel: 300, giro: 240, vida: 4, sale: 80 },
+    emp: { vmax: 260, acel: 300, giro: 240, vida: 4, sale: 80 },
+    torpedo: { vmax: 110, acel: 60, giro: 40, vida: 9, sale: 40 },
   },
-  _misil(estado, d, rng) {
+  ARTILLERIA: { vel: 220, gravedad: 60 },
+  _recto(estado, d, rng) {
+    const r = AR.efectos.RECTOS[d.familia];
     const dir = AR.efectos._unit(AR.efectos._resta(d.hacia, d.desde));
-    const vel = dir.map(n => n * 80);
+    estado.proyectiles.push({ tipo: r.tipo, pos: [...d.desde], vel: dir.map(n => n * r.vel), blanco: d.blanco, edad: 0 });
+    AR.efectos.emite(estado, 'fogonazo', d.desde, dir.map(n => n * 20), rng, 1);
+    if (r.humo) AR.efectos.emite(estado, 'humo', d.desde, dir.map(n => n * 15), rng, r.humo);
+  },
+  // la granada sube y cae: sale con la vertical justa para llegar al blanco en el tiempo que tarda a ARTILLERIA.vel
+  _artilleria(estado, d, rng) {
+    const A = AR.efectos.ARTILLERIA, delta = AR.efectos._resta(d.hacia, d.desde);
+    const t = Math.max(0.2, Math.hypot(delta[0], delta[1]) / A.vel);
+    const vel = [delta[0] / t, delta[1] / t, delta[2] / t + A.gravedad * t / 2];
+    estado.proyectiles.push({ tipo: 'granada', pos: [...d.desde], vel, blanco: d.blanco, edad: 0, gravedad: A.gravedad, vida: t + 1 });
+    AR.efectos.emite(estado, 'fogonazo', d.desde, [0, 0, 0], rng, 1);
+    AR.efectos.emite(estado, 'humo', d.desde, [0, 0, 10], rng, 6);
+  },
+  _guiado(estado, d, rng) {
+    const g = AR.efectos.GUIADOS[d.familia];
+    const dir = AR.efectos._unit(AR.efectos._resta(d.hacia, d.desde));
+    const vel = dir.map(n => n * g.sale);
     vel[2] += 30;
-    estado.proyectiles.push({ tipo: 'misil', pos: [...d.desde], vel, blanco: d.blanco, edad: 0, estela: 0 });
+    estado.proyectiles.push({ tipo: d.familia, pos: [...d.desde], vel, blanco: d.blanco, edad: 0, estela: 0, vida: g.vida });
     AR.efectos.emite(estado, 'humo', d.desde, dir.map(n => n * 15), rng, 2);
   },
-  _laser(estado, d, rng) {
-    estado.haces.push({ torre: d.torre, blanco: d.blanco, vida: 0.7, max: 0.7 });
-    AR.efectos.emite(estado, 'fogonazo', d.desde, [0, 0, 0], rng, 1);
+  // el láser de haz se sostiene; el railgun es un instante y atraviesa el escudo
+  _haz(estado, d, rng) {
+    const rail = d.familia === 'railgun';
+    estado.haces.push({ tipo: rail ? 'rail' : 'laser', torre: d.torre, blanco: d.blanco, vida: rail ? 0.3 : 0.7, max: rail ? 0.3 : 0.7 });
+    AR.efectos.emite(estado, 'fogonazo', d.desde, [0, 0, 0], rng, rail ? 2 : 1);
   },
   dispara(estado, d, rng) {
-    const f = { canon: AR.efectos._canon, misil: AR.efectos._misil, laser: AR.efectos._laser }[d.familia];
-    if (f) f(estado, d, rng);
+    const e = AR.efectos;
+    if (e.RECTOS[d.familia]) e._recto(estado, d, rng);
+    else if (e.GUIADOS[d.familia]) e._guiado(estado, d, rng);
+    else if (d.familia === 'artilleria') e._artilleria(estado, d, rng);
+    else if (d.familia === 'laser' || d.familia === 'railgun') e._haz(estado, d, rng);
   },
   _particula(p, dt) {
     p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
@@ -80,11 +108,12 @@ AR.efectos = {
     const f = maximo / ang;
     return AR.efectos._unit(dir.map((n, i) => n * (1 - f) + deseada[i] * f));
   },
-  // el misil acelera, gira hacia su blanco y deja estela
+  // el guiado acelera, gira hacia su blanco y deja estela
   _guia(estado, q, dt, rng, objetivo) {
+    const g = AR.efectos.GUIADOS[q.tipo];
     const dir = AR.efectos._unit(q.vel);
-    const rapidez = Math.min(260, Math.hypot(q.vel[0], q.vel[1], q.vel[2]) + 300 * dt);
-    const nueva = objetivo ? AR.efectos._giraVector(dir, AR.efectos._unit(AR.efectos._resta(objetivo, q.pos)), 240 * dt) : dir;
+    const rapidez = Math.min(g.vmax, Math.hypot(q.vel[0], q.vel[1], q.vel[2]) + g.acel * dt);
+    const nueva = objetivo ? AR.efectos._giraVector(dir, AR.efectos._unit(AR.efectos._resta(objetivo, q.pos)), g.giro * dt) : dir;
     q.vel = nueva.map(n => n * rapidez);
     q.estela += dt;
     while (q.estela >= 0.03) {
@@ -92,11 +121,13 @@ AR.efectos = {
       AR.efectos.emite(estado, 'estela', q.pos, [0, 0, 0], rng, 1);
     }
   },
-  // avanza un proyectil: 'escudo' (choca con la barrera del blanco; deja el corte en q.corte), 'impacta', 'caduca' (se apaga sin explotar) o
+  // avanza un proyectil (caduca a los q.vida s, o a los 3): 'escudo' (choca con la barrera del blanco; deja el corte en q.corte), 'impacta', 'caduca' (se apaga sin explotar) o
   // null si sigue volando
   _proyectil(estado, q, dt, rng, blancos, barreras) {
     const objetivo = blancos[q.blanco];
-    if (q.tipo === 'misil') AR.efectos._guia(estado, q, dt, rng, objetivo);
+    const guiado = AR.efectos.GUIADOS[q.tipo];
+    if (guiado) AR.efectos._guia(estado, q, dt, rng, objetivo);
+    if (q.gravedad) q.vel[2] -= q.gravedad * dt;
     const antes = q.pos;
     q.pos = q.pos.map((n, i) => n + q.vel[i] * dt);
     q.edad += dt;
@@ -107,7 +138,7 @@ AR.efectos = {
       return 'escudo';
     }
     if (objetivo && AR.efectos._distSegmento(objetivo, antes, q.pos) < AR.efectos.DISTANCIA_IMPACTO) return 'impacta';
-    return q.edad >= (q.tipo === 'misil' ? 4 : 3) ? 'caduca' : null;
+    return q.edad >= (q.vida || 3) ? 'caduca' : null;
   },
   _impacto(estado, q, rng) {
     AR.efectos.emite(estado, 'explosion', q.pos, [0, 0, 0], rng, 1);
@@ -116,7 +147,7 @@ AR.efectos = {
     estado.impactos.push({ pos: [...q.pos], tipo: q.tipo });
   },
   // un golpe en el escudo de una nave (corte, de AR.escudos.corta): lo apunta para dibujar la onda y lanza chispas hacia fuera
-  golpeEscudo(estado, nave, corte, rng, fuerza = 1, tipo = 'canon') {
+  golpeEscudo(estado, nave, corte, rng, fuerza = 1, tipo = 'obus') {
     const e = AR.efectos;
     estado.cuenta += 1;
     estado.golpes.push({ n: estado.cuenta, tipo, nave, punto: [...corte.punto], local: [...corte.local], sector: corte.sector, vida: 0.9, max: 0.9, fuerza });
@@ -124,14 +155,20 @@ AR.efectos = {
     if (sobra > 0) estado.golpes.splice(0, sobra);
     e.emite(estado, 'chispa_escudo', corte.punto, corte.fuera.map(n => n * 40), rng, 6);
   },
-  // lo que hace el escudo con cada familia (Arkioner, 7-12-2026): el misil revienta contra él y el cañón lo atraviesa frenado. Dice si sigue
-  _enEscudo(estado, q, rng) {
+  // lo que hace el escudo con cada clase (Arkioner, 7-12-2026, ADR 333): lo explosivo revienta contra él, la energía se queda en él y lo
+  // cinético lo atraviesa frenado (la granada deja de caer y sigue recta hacia el blanco, o su parábola ya no llegaría). Dice si sigue volando
+  _enEscudo(estado, q, rng, objetivo) {
     AR.efectos.golpeEscudo(estado, q.blanco, q.corte, rng, 1, q.tipo);
-    if (q.tipo === 'misil') {
+    const clase = AR.efectos.CLASE[q.tipo];
+    if (clase === 'explosiva') {
       AR.efectos._impacto(estado, q, rng);
       return false;
     }
-    q.vel = q.vel.map(n => n * AR.efectos.FRENO_ESCUDO);
+    if (clase === 'energia') return false;
+    const rapidez = Math.hypot(q.vel[0], q.vel[1], q.vel[2]) * AR.efectos.FRENO_ESCUDO;
+    const dir = q.gravedad && objetivo ? AR.efectos._unit(AR.efectos._resta(objetivo, q.pos)) : AR.efectos._unit(q.vel);
+    q.vel = dir.map(n => n * rapidez);
+    q.gravedad = 0;
     q.frenado = true;
     return true;
   },
@@ -146,7 +183,7 @@ AR.efectos = {
   _resuelve(estado, q, dt, rng, blancos, barreras) {
     const fin = AR.efectos._proyectil(estado, q, dt, rng, blancos, barreras);
     if (fin === 'impacta') AR.efectos._impacto(estado, q, rng);
-    if (fin === 'escudo') return AR.efectos._enEscudo(estado, q, rng);
+    if (fin === 'escudo') return AR.efectos._enEscudo(estado, q, rng, blancos[q.blanco]);
     return !fin;
   },
   // avanza dt segundos; blancos = { id: [x,y,z] }, barreras = { id: barrera de AR.escudos }

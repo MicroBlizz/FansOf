@@ -140,7 +140,7 @@ AR.vistaLonchas = lienzo => {
       const desde = banco.bocaDeTorre(h.torre), fin = banco.finDeHaz(h);
       if (!desde || !fin) continue;
       const [x0, y0] = px(desde), [x1, y1] = px(fin);
-      b.strokeStyle = rgba([...COL.HAZ.rgb, h.vida / h.max]);
+      b.strokeStyle = rgba([...(COL.HAZ[h.tipo] || COL.HAZ.laser).rgb, h.vida / h.max]);
       b.lineWidth = 1;
       b.beginPath(); b.moveTo(x0 + 0.5, y0 + 0.5); b.lineTo(x1 + 0.5, y1 + 0.5); b.stroke();
     }

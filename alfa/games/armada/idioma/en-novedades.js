@@ -1,6 +1,9 @@
 // Fans Of · Inglés de las notas de novedades de armada (las carga la portada al abrir su ficha o Todas las novedades, ADR 261).
 'use strict';
 IDIOMA.add({
+  // 0.0.14
+  "<b>PRIMER SISTEMA</b>: la campaña empieza ahora con una sola fragata y un mapa del sistema con 4 escenarios. En «Pecio en el cinturón» el pecio es una corbeta: recupérala y se une a tu flota. Cada escenario que ganes sumará una nave, hasta 4. Los siguientes escenarios llegan pronto.": "<b>FIRST SYSTEM</b>: the campaign now starts with a single frigate and a map of the system with 4 scenarios. In «Wreck in the belt» the wreck is a corvette: recover it and it joins your fleet. Every scenario you win will add a ship, up to 4. The next scenarios are coming soon.",
+  "Phony ha recuperado la corbeta y la ha puesto delante de su fragata como escudo. La corbeta ha pedido el traslado.": "Phony recovered the corvette and put it in front of his frigate as a shield. The corvette has asked for a transfer.",
   // 0.0.13
   "<b>ASTILLERO</b>: al acabar «Pecio en el cinturón» entras en el astillero. Repara el casco y el blindaje con chatarra, monta módulos de una oferta de 3 en el hueco que elijas o guárdala. Tu flota se guarda con su daño, sus módulos y su chatarra, y la próxima vez juegas con ella.": "<b>SHIPYARD</b>: after «Wreck in the belt» you enter the shipyard. Repair hull and armour with scrap, fit modules from an offer of 3 in the slot you choose, or keep it. Your fleet is saved with its damage, its modules and its scrap, and next time you play with it.",
   "Phony se ha gastado toda la chatarra en propulsores y ahora llega al pecio antes que nadie, sin blindaje y sin casco.": "Phony spent all his scrap on thrusters and now reaches the wreck before anyone else, with no armour and no hull.",

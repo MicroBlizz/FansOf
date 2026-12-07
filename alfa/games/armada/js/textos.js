@@ -55,16 +55,28 @@ AR.TEXTOS = {
   },
   repetir: 'OTRA PARTIDA',
   // la pantalla de inicio y la campaña (un escenario por id de ARMADA.campana: su cartel de inicio y sus finales)
-  inicio: { texto: 'Elige cómo quieres jugar: una escaramuza con las naves que quieras o el primer escenario de la campaña.', escaramuza: 'ESCARAMUZA', campana: 'CAMPAÑA' },
+  inicio: { texto: 'Elige cómo quieres jugar: una escaramuza con las naves que quieras o la campaña, que empieza con una sola nave.', escaramuza: 'ESCARAMUZA', campana: 'CAMPAÑA' },
   campana: {
     pecio: {
       titulo: 'PECIO EN EL CINTURÓN',
-      texto: 'Un carguero se quedó a la deriva en el cinturón de asteroides. Lleva una de tus naves junto al pecio (el aro dorado) y aguanta allí {t} turnos seguidos. Los asteroides tapan los disparos de los dos bandos. En el turno {r} llegan refuerzos enemigos.',
-      jugador: { titulo: 'PECIO RECUPERADO', texto: 'Has recuperado el pecio. Chatarra recogida: {c}.' },
+      texto: 'Una corbeta se quedó a la deriva en el cinturón de asteroides. Lleva tu nave junto al pecio (el aro dorado) y aguanta allí {t} turnos seguidos. Los asteroides tapan los disparos de los dos bandos. En el turno {r} llegan refuerzos enemigos.',
+      jugador: { titulo: 'PECIO RECUPERADO', texto: 'Has recuperado la corbeta: se une a tu flota. Chatarra recogida: {c}.' },
       enemigo: { titulo: 'DERROTA', texto: 'Han destruido tu escuadra antes de recuperar el pecio.' },
     },
   },
   objetivo: 'Pecio: {n}/{t}',
+  // el mapa del primer sistema solar de la campaña (ARMADA.sistema)
+  sistema: {
+    titulo: 'PRIMER SISTEMA',
+    texto: 'Cada escenario que ganes suma una nave a tu flota, hasta 4. La campaña empieza con una sola fragata.',
+    espera: 'El siguiente escenario aún no está listo. Puedes empezar una campaña nueva.',
+    acabado: 'Has superado el sistema entero.',
+    flota: 'Naves en tu flota: {n} · Chatarra: {c}',
+    nodos: { pecio: 'Pecio en el cinturón', anillo: 'Emboscada en el anillo', convoy: 'Escolta del convoy', estacion: 'Estación de la órbita' },
+    estado: { superado: 'Superado', siguiente: 'Siguiente', cerrado: 'Cerrado' },
+    pronto: 'Próximamente',
+    jugar: 'JUGAR', nueva: 'CAMPAÑA NUEVA', volver: 'VOLVER',
+  },
   // el astillero tras un escenario de campaña
   astillero: {
     titulo: 'ASTILLERO', ir: 'ASTILLERO', salir: 'GUARDAR Y SALIR',

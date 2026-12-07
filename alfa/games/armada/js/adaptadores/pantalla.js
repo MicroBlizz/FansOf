@@ -1,7 +1,7 @@
 // Fans of Armada · adaptador · PANTALLA: lo que va encima del lienzo en HTML: la cabecera con el turno, la chatarra, el objetivo y la fase, el botón de confirmar,
 // el del modo de viaje de la orden, la lista de la escuadra (con la marca de orden de cada nave, para seleccionarla), la barra de la nave
 // seleccionada (frenar, borrar la orden, no disparar), la leyenda de los
-// tres tipos de daño, la elección de la escuadra al empezar y el cartel del final. No decide nada: avisa por las funciones
+// tres tipos de daño, la elección de la escuadra al empezar, el mapa del sistema de la campaña, el astillero y el cartel del final. No decide nada: avisa por las funciones
 // que le pasa principal.js. Los textos salen de AR.TEXTOS y pasan por tr().
 'use strict';
 AR.pantalla = (() => {
@@ -243,6 +243,26 @@ AR.pantalla = (() => {
       ...lista, el('h3', '', T.astillero.oferta), fila(...oferta), fila(salir));
     piezas.panel.hidden = false;
   }
+  // el mapa del sistema de la campaña: v = { nodos: [{ id, estado ('superado' | 'siguiente' | 'cerrado'), jugable }], naves, chatarra,
+  // actual (id del escenario que toca, o null), acabado }; al = { juega(id), nueva(), volver() }
+  function mapa(v, al) {
+    const S = T.sistema;
+    const nodos = v.nodos.map((n, i) => {
+      const f = el('div', `ar-fila ar-nodo ar-nodo-${n.estado}`);
+      f.append(el('b', '', `${i + 1} · ${tr(S.nodos[n.id])}`), el('span', '', n.jugable || n.estado === 'superado' ? S.estado[n.estado] : S.pronto));
+      return f;
+    });
+    const botones = el('div', 'ar-fila');
+    if (v.actual) botones.append(boton(S.jugar, () => al.juega(v.actual)));
+    const nueva = boton(S.nueva, al.nueva);
+    nueva.classList.add('ar-secundario');
+    botones.append(nueva, boton(S.volver, al.volver));
+    let texto = S.espera;
+    if (v.acabado) texto = S.acabado;
+    else if (v.actual) texto = S.texto;
+    piezas.panel.replaceChildren(el('h2', '', S.titulo), el('p', '', texto), el('h3', '', S.flota, { n: v.naves, c: v.chatarra }), ...nodos, botones);
+    piezas.panel.hidden = false;
+  }
   // la pantalla de inicio: ESCARAMUZA o CAMPAÑA
   function inicio(alEscaramuza, alCampana) {
     cartel(T.titulo, T.inicio.texto, [{ texto: T.inicio.escaramuza, pulsa: alEscaramuza }, { texto: T.inicio.campana, pulsa: alCampana }]);
@@ -257,5 +277,5 @@ AR.pantalla = (() => {
     viaje(null);
     cartel(T.titulo, T.soloDesarrollo, []);
   }
-  return { monta, estado, viaje, escuadra, barra, progreso, chatarra, objetivo, elige, inicio, escenario, fin, astillero, cerrado };
+  return { monta, estado, viaje, escuadra, barra, progreso, chatarra, objetivo, elige, inicio, mapa, escenario, fin, astillero, cerrado };
 })();

@@ -96,14 +96,21 @@ const ARMADA = {
   // la campaña (docs/armada/PLAN.md, ADR 345): cada escenario con su nombre, las naves de cada bando, dónde salen (`salida`, como
   // en `combate`), su objetivo (llevar una nave propia a menos de `radio` del punto y quedarse allí `turnos` turnos seguidos), los
   // refuerzos del enemigo (entran al empezar su `turno`, en línea en su `sitio`) y los asteroides ({ x, y, r }: tapan la línea de tiro)
+  // el primer sistema solar de la campaña (ADR 347): se empieza con las naves de `inicio` y se juegan sus nodos en orden; un nodo sin
+  // escenario en `campana` sale en el mapa como «próximamente». Al ganar un escenario se recluta su nave (`recluta`), si cabe en la flota
+  sistema: {
+    inicio: ['fragata'],
+    nodos: ['pecio', 'anillo', 'convoy', 'estacion'],
+  },
   campana: {
     pecio: {
       nombre: 'Pecio en el cinturón',
-      propias: ['fragata', 'corbeta'],
       enemigas: ['fragata'],
+      // la nave que se une a la flota al ganar, con los puntos que le faltan de cada capa
+      recluta: { casco: 'corbeta', danos: { blindaje: 10, casco: 30 } },
       salida: { jugador: { x: 260, y: 700, orientacion: -30 }, enemigo: { x: 1180, y: 330, orientacion: 180 } },
       objetivo: { x: 1300, y: 270, radio: 100, turnos: 3 },
-      refuerzos: [{ turno: 4, naves: ['corbeta', 'corbeta'], sitio: { x: 1500, y: 500, orientacion: 200 } }],
+      refuerzos: [{ turno: 4, naves: ['corbeta'], sitio: { x: 1500, y: 500, orientacion: 200 } }],
       // el astillero tras el escenario: los módulos que ofrece (cada uno se puede montar una vez por visita) y lo que cuesta cada uno
       oferta: { modulos: ['blindaje', 'propulsores', 'generador'], precio: 15 },
       asteroides: [{ x: 640, y: 470, r: 60 }, { x: 760, y: 350, r: 42 }, { x: 560, y: 600, r: 38 }, { x: 880, y: 560, r: 55 },

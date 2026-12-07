@@ -1,4 +1,4 @@
-// Fans Of · paquete games/armada/paquetes/juego-1.js (construir, ADR 276): 22 archivos; la tabla de líneas va en games/armada/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/armada/paquetes/juego-1.js (construir, ADR 276): 23 archivos; la tabla de líneas va en games/armada/paquetes/juego-1.js.lineas.json
 // Fans of Armada · AR: el único objeto global del juego. Cada archivo cuelga de él sus piezas (AR.geo, AR.Nave, AR.Partida…) y
 // principal.js las compone al arrancar. Capas (docs/calidad/ARQUITECTURA.md): dominio/ (las reglas, puras), aplicacion/ (la partida) y
 // adaptadores/ (lienzo, puntero y pantalla).
@@ -66,16 +66,28 @@ AR.TEXTOS = {
   },
   repetir: 'OTRA PARTIDA',
   // la pantalla de inicio y la campaña (un escenario por id de ARMADA.campana: su cartel de inicio y sus finales)
-  inicio: { texto: 'Elige cómo quieres jugar: una escaramuza con las naves que quieras o el primer escenario de la campaña.', escaramuza: 'ESCARAMUZA', campana: 'CAMPAÑA' },
+  inicio: { texto: 'Elige cómo quieres jugar: una escaramuza con las naves que quieras o la campaña, que empieza con una sola nave.', escaramuza: 'ESCARAMUZA', campana: 'CAMPAÑA' },
   campana: {
     pecio: {
       titulo: 'PECIO EN EL CINTURÓN',
-      texto: 'Un carguero se quedó a la deriva en el cinturón de asteroides. Lleva una de tus naves junto al pecio (el aro dorado) y aguanta allí {t} turnos seguidos. Los asteroides tapan los disparos de los dos bandos. En el turno {r} llegan refuerzos enemigos.',
-      jugador: { titulo: 'PECIO RECUPERADO', texto: 'Has recuperado el pecio. Chatarra recogida: {c}.' },
+      texto: 'Una corbeta se quedó a la deriva en el cinturón de asteroides. Lleva tu nave junto al pecio (el aro dorado) y aguanta allí {t} turnos seguidos. Los asteroides tapan los disparos de los dos bandos. En el turno {r} llegan refuerzos enemigos.',
+      jugador: { titulo: 'PECIO RECUPERADO', texto: 'Has recuperado la corbeta: se une a tu flota. Chatarra recogida: {c}.' },
       enemigo: { titulo: 'DERROTA', texto: 'Han destruido tu escuadra antes de recuperar el pecio.' },
     },
   },
   objetivo: 'Pecio: {n}/{t}',
+  // el mapa del primer sistema solar de la campaña (ARMADA.sistema)
+  sistema: {
+    titulo: 'PRIMER SISTEMA',
+    texto: 'Cada escenario que ganes suma una nave a tu flota, hasta 4. La campaña empieza con una sola fragata.',
+    espera: 'El siguiente escenario aún no está listo. Puedes empezar una campaña nueva.',
+    acabado: 'Has superado el sistema entero.',
+    flota: 'Naves en tu flota: {n} · Chatarra: {c}',
+    nodos: { pecio: 'Pecio en el cinturón', anillo: 'Emboscada en el anillo', convoy: 'Escolta del convoy', estacion: 'Estación de la órbita' },
+    estado: { superado: 'Superado', siguiente: 'Siguiente', cerrado: 'Cerrado' },
+    pronto: 'Próximamente',
+    jugar: 'JUGAR', nueva: 'CAMPAÑA NUEVA', volver: 'VOLVER',
+  },
   // el astillero tras un escenario de campaña
   astillero: {
     titulo: 'ASTILLERO', ir: 'ASTILLERO', salir: 'GUARDAR Y SALIR',
@@ -2071,33 +2083,43 @@ AR.Combate.haciaBlanco = (punto, pose, blanco, iman) => {
 };
 
 ;
-// Fans of Armada · dominio · ASTILLERO: la flota de la campaña entre escenarios y lo que se hace con ella en el astillero (ADR 346). La flota
-// es { v, chatarra, naves: [{ casco, capitan, modulos, danos: { blindaje, casco } }] } (danos: los puntos que le faltan a cada capa) y es lo
-// único que se guarda. Al acabar un escenario las naves que siguen vivas vuelven con su daño y sin los módulos rotos (el hueco queda
-// vacío), las caídas se pierden y la chatarra recogida se suma. En el astillero se repara (1 de chatarra por punto) y se montan módulos de
-// una oferta fija. Funciones puras: cada una devuelve una flota nueva.
+// Fans of Armada · dominio · ASTILLERO: la flota de la campaña entre escenarios y lo que se hace con ella en el astillero (ADR 346 y 347).
+// La flota es { v: 2, chatarra, nodo, naves: [{ casco, capitan, modulos, danos: { blindaje, casco } }] } (nodo: el que toca jugar en el
+// sistema, ARMADA.sistema.nodos; danos: los puntos que le faltan a cada capa) y es lo único que se guarda. Al acabar un escenario las
+// naves que siguen vivas vuelven con su daño y sin los módulos rotos (el hueco queda vacío), las caídas se pierden y la chatarra recogida
+// se suma; si se ganó, se pasa al nodo siguiente y se recluta la nave del escenario. En el astillero se repara (1 de chatarra por punto) y
+// se montan módulos de una oferta fija. Funciones puras: cada una devuelve una flota nueva.
 'use strict';
 AR.astillero = (() => {
   const CAPAS = ['blindaje', 'casco'];
   const entera = v => Number.isInteger(v) && v >= 0;
-  const copia = f => ({ v: 1, chatarra: f.chatarra, naves: f.naves.map(n => ({ ...n, modulos: [...n.modulos], danos: { ...n.danos } })) });
+  const copia = f => ({ v: 2, chatarra: f.chatarra, nodo: f.nodo, naves: f.naves.map(n => ({ ...n, modulos: [...n.modulos], danos: { ...n.danos } })) });
+  // una nave de serie de un casco: su capitán y sus módulos de serie, sin daño
+  const deSerie = (c, cascos) => ({ casco: c, capitan: cascos[c].capitan ?? null, modulos: [...(cascos[c].modulos ?? [])], danos: { blindaje: 0, casco: 0 } });
 
-  // la flota de partida de un escenario: sus naves con el capitán y los módulos de serie de su casco, sin daño. cfg = ARMADA
-  function nueva(escenario, cfg, chatarra = 0) {
-    const cascos = cfg.cascos;
-    const naves = escenario.propias.map(c => ({ casco: c, capitan: cascos[c].capitan ?? null, modulos: [...(cascos[c].modulos ?? [])], danos: { blindaje: 0, casco: 0 } }));
-    return { v: 1, chatarra, naves };
+  // la flota de partida de la campaña: las naves de cfg.sistema.inicio, de serie, en el primer nodo. cfg = ARMADA
+  function nueva(cfg, chatarra = 0) {
+    return { v: 2, chatarra, nodo: 0, naves: cfg.sistema.inicio.map(c => deSerie(c, cfg.cascos)) };
   }
 
-  // si una flota leída de la partida guardada vale: cascos, capitanes y módulos que existen, y daños y chatarra enteros.
-  // Resultado: la flota (copia), o 'flota-invalida'
-  function valida(f, cfg) {
-    const { cascos, capitanes, modulos } = cfg;
-    const capitan = c => c === null || Object.hasOwn(capitanes, c);
-    const huecos = n => Array.isArray(n.modulos) && n.modulos.length <= (cascos[n.casco].huecos ?? 0) && n.modulos.every(m => m === null || Object.hasOwn(modulos, m));
-    const nave = n => n && Object.hasOwn(cascos, n.casco) && capitan(n.capitan) && huecos(n) && n.danos && CAPAS.every(k => entera(n.danos[k]));
-    const bien = f && f.v === 1 && entera(f.chatarra) && Array.isArray(f.naves) && f.naves.length > 0 && f.naves.every(nave);
+  // si una flota leída de la partida guardada vale: cascos, capitanes y módulos que existen, daños y chatarra enteros, nodo del sistema y
+  // no más naves que las de un combate. Una de la versión 1 (antes del sistema, ADR 346) se pasa a la 2 en el primer nodo, con sus naves:
+  // no dice si ganó el pecio. Resultado: la flota (copia), o 'flota-invalida'
+  function valida(guardada, cfg) {
+    const f = guardada && guardada.v === 1 ? { ...guardada, v: 2, nodo: 0 } : guardada;
+    const bien = Boolean(f) && f.v === 2 && entera(f.chatarra) && entera(f.nodo) && f.nodo <= cfg.sistema.nodos.length && navesBien(f.naves, cfg);
     return bien ? AR.ok(copia(f)) : AR.error('flota-invalida');
+  }
+  // de 1 a las de un combate, y cada una válida
+  function navesBien(naves, cfg) {
+    return Array.isArray(naves) && naves.length > 0 && naves.length <= cfg.combate.maxNaves && naves.every(n => naveBien(n, cfg));
+  }
+  // si una nave guardada vale: casco, capitán y módulos que existen, no más módulos que huecos y daños enteros
+  function naveBien(n, cfg) {
+    const { cascos, capitanes, modulos } = cfg;
+    if (!n || !Object.hasOwn(cascos, n.casco) || !(n.capitan === null || Object.hasOwn(capitanes, n.capitan))) return false;
+    const huecos = Array.isArray(n.modulos) && n.modulos.length <= (cascos[n.casco].huecos ?? 0) && n.modulos.every(m => m === null || Object.hasOwn(modulos, m));
+    return huecos && Boolean(n.danos) && CAPAS.every(k => entera(n.danos[k]));
   }
 
   // las naves que pide el combate ({ casco, capitan, modulos, sectores, danos }): los huecos vacíos no van, y cada módulo lleva el sector
@@ -2117,11 +2139,11 @@ AR.astillero = (() => {
 
   // la flota tras un escenario: fotos = las de las naves del jugador al acabar, en el orden de la flota (las de AR.Combate.fotos);
   // recogida = la chatarra del combate. Una nave caída se pierde; una viva vuelve con lo que le falta de cada capa y sin los módulos
-  // rotos. Si no queda ninguna, la flota vuelve a ser la de partida (con la chatarra que ya tenía y la recogida)
-  function trasCombate(f, fotos, recogida, escenario, cfg) {
+  // rotos. Si no queda ninguna, la campaña vuelve a empezar (con la chatarra que ya tenía y la recogida)
+  function trasCombate(f, fotos, recogida, cfg) {
     const chatarra = f.chatarra + Math.round(recogida);
     const vivas = f.naves.map((n, i) => ({ n, foto: fotos[i] })).filter(x => x.foto && x.foto.viva);
-    if (!vivas.length) return nueva(escenario, cfg, chatarra);
+    if (!vivas.length) return nueva(cfg, chatarra);
     const naves = vivas.map(({ n, foto }) => {
       const d = foto.defensas;
       const rotos = new Set((foto.averias || []).flatMap((h, i) => (h.roto ? [i] : [])));
@@ -2133,7 +2155,17 @@ AR.astillero = (() => {
       });
       return acota({ ...n, modulos, danos: { blindaje: Math.round(d.max.blindaje - d.blindaje), casco: Math.round(d.max.casco - d.casco) } }, cfg);
     });
-    return { v: 1, chatarra, naves };
+    return { v: 2, chatarra, nodo: f.nodo, naves };
+  }
+
+  // tras ganar un escenario: la flota pasa al nodo siguiente y se le une la nave que recluta el escenario (de serie, con sus daños), si
+  // cabe en un combate. Con el sistema ya acabado no cambia nada
+  function gana(f, escenario, cfg) {
+    if (f.nodo >= cfg.sistema.nodos.length) return copia(f);
+    const sigue = { ...copia(f), nodo: f.nodo + 1 };
+    const r = escenario.recluta;
+    if (r && sigue.naves.length < cfg.combate.maxNaves) sigue.naves.push(acota({ ...deSerie(r.casco, cfg.cascos), danos: { ...r.danos } }, cfg));
+    return sigue;
   }
 
   // repara una capa ('blindaje' o 'casco') de una nave: tantos puntos como chatarra haya, hasta dejarla entera.
@@ -2170,8 +2202,32 @@ AR.astillero = (() => {
     return AR.ok({ flota: nueva, vendidos: [...vendidos, modulo] });
   }
 
-  return { nueva, valida, pedidas, trasCombate, repara, monta };
+  return { nueva, valida, pedidas, trasCombate, gana, repara, monta };
 })();
+
+;
+// Fans of Armada · dominio · SISTEMA: el mapa del primer sistema solar de la campaña (ADR 347). Sus nodos (ARMADA.sistema.nodos) se
+// juegan en orden; el que toca es el `nodo` de la flota (AR.astillero). Un nodo sin escenario en ARMADA.campana todavía no se puede jugar.
+'use strict';
+AR.sistema = {
+  // los nodos con su estado: 'superado', 'siguiente' (el que toca) o 'cerrado'; jugable = tiene escenario
+  nodos(f, cfg) {
+    return cfg.sistema.nodos.map((id, i) => ({ id, estado: AR.sistema.estadoDe(i, f.nodo), jugable: Object.hasOwn(cfg.campana, id) }));
+  },
+  estadoDe(i, nodo) {
+    if (i < nodo) return 'superado';
+    return i === nodo ? 'siguiente' : 'cerrado';
+  },
+  // el id del escenario que toca jugar, o null si el sistema está acabado o el nodo aún no tiene escenario
+  actual(f, cfg) {
+    const id = cfg.sistema.nodos[f.nodo];
+    return id && Object.hasOwn(cfg.campana, id) ? id : null;
+  },
+  // si ya se han superado todos los nodos
+  acabado(f, cfg) {
+    return f.nodo >= cfg.sistema.nodos.length;
+  },
+};
 
 ;
 // Fans of Armada · aplicación · CASOS DE USO: lo que hace el jugador en el juguete. Reciben las cifras (ARMADA) al crearse, así se prueban

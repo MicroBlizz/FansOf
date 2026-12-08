@@ -98,8 +98,12 @@ const ARMADA = {
   // refuerzos del enemigo (entran al empezar su `turno`, en línea en su `sitio`) y los asteroides ({ x, y, r }: tapan la línea de tiro)
   // el primer sistema solar de la campaña (ADR 347): se empieza con las naves de `inicio` y se juegan sus nodos en orden; un nodo sin
   // escenario en `campana` sale en el mapa como «próximamente». Al ganar un escenario se recluta su nave (`recluta`), si cabe en la flota
+  // Ninguna nave se pierde (ADR 361): una caída vuelve al siguiente con `hundida` de cada capa por reparar, y al ganar un escenario las
+  // vivas se curan gratis `cura` de cada capa (fracciones del máximo)
   sistema: {
     inicio: ['fragata'],
+    hundida: 0.5,
+    cura: 0.5,
     nodos: ['pecio', 'anillo', 'convoy', 'estacion'],
   },
   campana: {

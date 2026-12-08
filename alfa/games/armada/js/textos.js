@@ -87,6 +87,7 @@ AR.TEXTOS = {
     },
   },
   objetivo: 'Objetivo: {n}/{t}',
+  repite: 'No pierdes la campaña: repites este escenario con tu flota, y las naves caídas vuelven a media vida. La chatarra de este combate no cuenta.',
   quedan: 'quedan {n} turnos', queda: 'queda 1 turno',
   // el mapa del primer sistema solar de la campaña (ARMADA.sistema)
   sistema: {

@@ -210,6 +210,7 @@ AR.pantalla = (() => {
   function fin(ganador, alRepetir, escenario = null, datos = {}) {
     const f = escenario ? T.campana[escenario][ganador] ?? T.final[ganador] : T.final[ganador];
     cartel(f.titulo, f.texto, [{ texto: escenario ? T.astillero.ir : T.repetir, pulsa: alRepetir }], datos);
+    if (escenario && ganador === 'enemigo') piezas.panel.insertBefore(el('p', '', T.repite), piezas.panel.lastChild);   // ADR 361
   }
   // el astillero: v = { flota, cascos, modulos, oferta, vendidos, elegido ({ nave, hueco } o null) }; al = { repara(nave, capa),
   // elige(nave, hueco), monta(modulo), amplia(nave), salir() }. Si la flota tiene huecos de más por dar (el premio del jefe), cada nave

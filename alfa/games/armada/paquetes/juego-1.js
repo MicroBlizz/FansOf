@@ -98,6 +98,7 @@ AR.TEXTOS = {
     },
   },
   objetivo: 'Objetivo: {n}/{t}',
+  repite: 'No pierdes la campaña: repites este escenario con tu flota, y las naves caídas vuelven a media vida. La chatarra de este combate no cuenta.',
   quedan: 'quedan {n} turnos', queda: 'queda 1 turno',
   // el mapa del primer sistema solar de la campaña (ARMADA.sistema)
   sistema: {
@@ -2331,9 +2332,10 @@ AR.Combate.haciaBlanco = (punto, pose, blanco, iman) => {
 // Fans of Armada · dominio · ASTILLERO: la flota de la campaña entre escenarios y lo que se hace con ella en el astillero (ADR 346 y 347).
 // La flota es { v: 2, chatarra, nodo, ampliar, naves: [{ casco, capitan, modulos, danos: { blindaje, casco }, extra }] } (nodo: el que
 // toca jugar en el sistema, ARMADA.sistema.nodos; danos: los puntos que le faltan a cada capa; extra: huecos de más de esa nave; ampliar:
-// los huecos de más que ha ganado y aún no ha dado a ninguna nave, ADR 351; los dos, 0 si no vienen) y es lo único que se guarda. Al acabar un escenario las
-// naves que siguen vivas vuelven con su daño y sin los módulos rotos (el hueco queda vacío), las caídas se pierden y la chatarra recogida
-// se suma; si se ganó, se pasa al nodo siguiente y se recluta la nave del escenario. En el astillero se repara (1 de chatarra por punto) y
+// los huecos de más que ha ganado y aún no ha dado a ninguna nave, ADR 351; los dos, 0 si no vienen) y es lo único que se guarda. Al acabar un escenario
+// ninguna nave se pierde (ADR 361): todas vuelven sin los módulos rotos (el hueco queda vacío) y como mucho a media vida (la caída, justo
+// a media vida); si se ganó, las vivas se curan gratis la mitad, se suma la chatarra recogida, se pasa al nodo siguiente y se recluta la
+// nave del escenario; si se perdió, no se suma la chatarra y se repite el escenario. En el astillero se repara (1 de chatarra por punto) y
 // se montan módulos de una oferta fija. Funciones puras: cada una devuelve una flota nueva.
 'use strict';
 AR.astillero = (() => {
@@ -2388,14 +2390,33 @@ AR.astillero = (() => {
     return { ...n, danos: { blindaje: Math.min(n.danos.blindaje, Math.round(def.blindaje)), casco: Math.min(n.danos.casco, Math.round(def.casco) - 1) } };
   }
 
+  // lo que le falta a cada capa tras el escenario: d = las defensas de su foto; max = los máximos de la nave con los módulos que le quedan
+  // (sin contar los aturdidos ni los rotos en el combate); hundida y cura, las fracciones de cfg.sistema. Nunca le falta más de `hundida`
+  // (así caer no sale mejor que acabar casi hundida) y, si se ganó, a la viva se le cura además `cura`
+  function danosTras(d, max, viva, ganado, { hundida, cura }) {
+    const capa = k => {
+      const tope = max[k] * hundida;
+      if (!viva) return Math.round(tope);
+      const falta = Math.min(tope, Math.max(0, max[k] - d[k]));
+      return Math.round(Math.max(0, ganado ? falta - max[k] * cura : falta));
+    };
+    return { blindaje: capa('blindaje'), casco: capa('casco') };
+  }
+  // los máximos de blindaje y casco de una nave de la flota con sus módulos
+  function maximos(n, cfg) {
+    const def = AR.modulos.monta({ ...cfg.cascos[n.casco], huecos: huecosDe(n, cfg.cascos) }, n.modulos.filter(Boolean), cfg.modulos).valor;
+    return { blindaje: def.blindaje, casco: def.casco };
+  }
   // la flota tras un escenario: fotos = las de las naves del jugador al acabar, en el orden de la flota (las de AR.Combate.fotos);
-  // recogida = la chatarra del combate. Una nave caída se pierde; una viva vuelve con lo que le falta de cada capa y sin los módulos
-  // rotos. Si no queda ninguna, la campaña vuelve a empezar (con la chatarra que ya tenía y la recogida)
-  function trasCombate(f, fotos, recogida, cfg) {
-    const chatarra = f.chatarra + Math.round(recogida);
-    const vivas = f.naves.map((n, i) => ({ n, foto: fotos[i] })).filter(x => x.foto && x.foto.viva);
-    if (!vivas.length) return nueva(cfg, chatarra);
-    const naves = vivas.map(({ n, foto }) => {
+  // recogida = la chatarra del combate (solo se suma si se ha ganado: perder a propósito no da chatarra); ganado = si se ha superado el
+  // escenario. Ninguna nave se pierde (ADR 361): una caída vuelve con la fracción `cfg.sistema.hundida` de cada capa por reparar; una viva,
+  // con lo que le falta (como mucho esa misma fracción), y si se ha ganado se le cura gratis la fracción `cfg.sistema.cura` de cada capa.
+  // Todas vuelven sin los módulos rotos. Una nave sin foto (no ha combatido) no cambia
+  function trasCombate(f, fotos, recogida, cfg, ganado = false) {
+    const chatarra = f.chatarra + (ganado ? Math.round(recogida) : 0);
+    const naves = f.naves.map((n, i) => {
+      const foto = fotos[i];
+      if (!foto) return { ...n, modulos: [...n.modulos], danos: { ...n.danos } };
       const d = foto.defensas;
       const rotos = new Set((foto.averias || []).flatMap((h, i) => (h.roto ? [i] : [])));
       let montado = -1;   // los módulos del combate son los no vacíos de la flota, en orden: se emparejan así con sus huecos
@@ -2404,7 +2425,7 @@ AR.astillero = (() => {
         montado += 1;
         return rotos.has(montado) ? null : m;
       });
-      return acota({ ...n, modulos, danos: { blindaje: Math.round(d.max.blindaje - d.blindaje), casco: Math.round(d.max.casco - d.casco) } }, cfg);
+      return acota({ ...n, modulos, danos: danosTras(d, maximos({ ...n, modulos }, cfg), foto.viva, ganado, cfg.sistema) }, cfg);
     });
     return { v: 2, chatarra, nodo: f.nodo, ampliar: f.ampliar ?? 0, naves };
   }

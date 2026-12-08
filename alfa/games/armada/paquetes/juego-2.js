@@ -1324,6 +1324,7 @@ AR.pantalla = (() => {
   function fin(ganador, alRepetir, escenario = null, datos = {}) {
     const f = escenario ? T.campana[escenario][ganador] ?? T.final[ganador] : T.final[ganador];
     cartel(f.titulo, f.texto, [{ texto: escenario ? T.astillero.ir : T.repetir, pulsa: alRepetir }], datos);
+    if (escenario && ganador === 'enemigo') piezas.panel.insertBefore(el('p', '', T.repite), piezas.panel.lastChild);   // ADR 361
   }
   // el astillero: v = { flota, cascos, modulos, oferta, vendidos, elegido ({ nave, hueco } o null) }; al = { repara(nave, capa),
   // elige(nave, hueco), monta(modulo), amplia(nave), salir() }. Si la flota tiene huecos de más por dar (el premio del jefe), cada nave
@@ -1669,9 +1670,8 @@ NUCLEO.alCargar(() => {
     if (escenario) {
       const e = ARMADA.campana[escenario];
       const propias = v.naves.filter(n => n.bando === 'jugador' && !n.escolta);   // el convoy no es de la flota
-      flota = AR.astillero.trasCombate(flota, propias, v.chatarra.recogida, ARMADA);
-      const viva = propias.some(n => n.viva);   // sin ninguna, la campaña ya ha vuelto a empezar
-      if (ganador === 'jugador' && viva) flota = AR.astillero.gana(flota, e, ARMADA);
+      flota = AR.astillero.trasCombate(flota, propias, v.chatarra.recogida, ARMADA, ganador === 'jugador');   // ninguna se pierde (ADR 361)
+      if (ganador === 'jugador') flota = AR.astillero.gana(flota, e, ARMADA);
       AR.almacen.guarda(flota);   // si el navegador no deja guardar, se sigue con la flota de memoria
       AR.pantalla.fin(ganador, () => astillero(e.oferta), escenario, { c: v.chatarra.recogida });
       return;

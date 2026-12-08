@@ -39,6 +39,7 @@ IDIOMA.add({
   "La estación sigue en pie: han destruido tu escuadra o se ha acabado el tiempo.": "The station still stands: your squadron was destroyed or time ran out.",
   "Estación: {n}/{t}": "Station: {n}/{t}",
   "quedan {n} turnos": "{n} turns left",
+  "No pierdes la campaña: repites este escenario con tu flota, y las naves caídas vuelven a media vida. La chatarra de este combate no cuenta.": "You don't lose the campaign: you replay this scenario with your fleet, and fallen ships come back at half health. The scrap from this fight doesn't count.",
   "queda 1 turno": "1 turn left",
   "SISTEMA SUPERADO": "SYSTEM CLEARED",
   "Has reclutado tu flota y hundido la estación de la órbita: el primer sistema es tuyo. Los siguientes sistemas llegarán más adelante: tu flota, con sus huecos de más, queda guardada para ellos. CAMPAÑA NUEVA la cambia por la de partida.": "You recruited your fleet and sank the orbital station: the first system is yours. The next systems will come later: your fleet, with its extra slots, is saved for them. NEW CAMPAIGN swaps it for the starting one.",

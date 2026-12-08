@@ -1,6 +1,9 @@
 // Fans Of · Inglés de las notas de novedades de armada (las carga la portada al abrir su ficha o Todas las novedades, ADR 261).
 'use strict';
 IDIOMA.add({
+  // 0.0.19
+  "<b>NINGUNA NAVE SE PIERDE</b>: en la campaña, una nave que cae vuelve al siguiente escenario a media vida, y al ganar un escenario tus naves recuperan gratis la mitad de su blindaje y su casco. Si pierdes, repites el escenario con tu flota en vez de empezar la campaña de nuevo.": "<b>NO SHIP IS LOST</b>: in the campaign, a ship that goes down comes back for the next scenario at half health, and when you win a scenario your ships recover half of their armour and hull for free. If you lose, you replay the scenario with your fleet instead of starting the campaign over.",
+  "Phony ha perdido la fragata tres veces seguidas y dice que ahora tiene una fragata con experiencia.": "Phony lost his frigate three times in a row and says he now has an experienced frigate.",
   // 0.0.18
   "<b>CABE EN EL MÓVIL</b>: en el móvil el juego se pone en horizontal y a pantalla completa con el primer toque, y toda la interfaz (cabecera, lista de naves, barra y carteles) se encoge para caber entera en la pantalla. Con el móvil de pie sale el aviso de girarlo.": "<b>FITS YOUR PHONE</b>: on a phone the game turns landscape and full screen on the first tap, and the whole interface (header, ship list, bar and panels) shrinks to fit entirely on screen. Holding the phone upright shows a reminder to turn it.",
   "Phony jugaba con el móvil de pie y decía que el enemigo venía de arriba. Venía de la derecha, como siempre.": "Phony played with his phone upright and said the enemy came from above. It came from the right, as always.",

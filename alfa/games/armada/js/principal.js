@@ -109,9 +109,8 @@ NUCLEO.alCargar(() => {
     if (escenario) {
       const e = ARMADA.campana[escenario];
       const propias = v.naves.filter(n => n.bando === 'jugador' && !n.escolta);   // el convoy no es de la flota
-      flota = AR.astillero.trasCombate(flota, propias, v.chatarra.recogida, ARMADA);
-      const viva = propias.some(n => n.viva);   // sin ninguna, la campaña ya ha vuelto a empezar
-      if (ganador === 'jugador' && viva) flota = AR.astillero.gana(flota, e, ARMADA);
+      flota = AR.astillero.trasCombate(flota, propias, v.chatarra.recogida, ARMADA, ganador === 'jugador');   // ninguna se pierde (ADR 361)
+      if (ganador === 'jugador') flota = AR.astillero.gana(flota, e, ARMADA);
       AR.almacen.guarda(flota);   // si el navegador no deja guardar, se sigue con la flota de memoria
       AR.pantalla.fin(ganador, () => astillero(e.oferta), escenario, { c: v.chatarra.recogida });
       return;

@@ -1,8 +1,8 @@
 {
- "build": 1833,
- "hash": "a53ec5c",
- "fecha": "2026-12-08T17:15:50Z",
- "mensaje": "/gestion › Cola: se ve claro cuando Yoshi está en uso (tarea 714)",
+ "build": 1834,
+ "hash": "208b512",
+ "fecha": "2026-12-08T17:37:07Z",
+ "mensaje": "Armada: arreglos de la revisión de las naves caídas (ADR 361)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

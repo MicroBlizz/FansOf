@@ -5669,19 +5669,26 @@ function ppPulsarAyuda(id, T) {
 // Fans of Pop · TRAMOS, las reglas (dominio puro, tarea 545, ADR 289): qué tramo es un nivel del camino, cuánto margen quedó al ganarlo, qué medidas
 // se mandan y cuándo algo es «raro». Sin SAVE, reloj, azar, flag ni DOM: lo que devuelve lo manda js/comun/partida/tramos-juego.js a TRAMOS (core/js/sistema/tramos.js).
 // El tramo es el número del nivel como lo ve el jugador (desde 1): `n<N>` normal, `d<N>` difícil y `p<N>` pesadilla (SAVE.mejor usa las mismas letras, pero desde 0).
+// El duelo por un compañero escondido va aparte, por la rareza del compañero (que es lo que fija su dificultad): `ayudante-comun`, `-raro`, `-epico`, `-legendario`,
+// con el nivel donde salió como medida `nivel` (Arkioner, 8-12: «hay que ver los niveles de ayudantes separados de su nivel»).
 'use strict';
 const PP_TRAMOS_R = Object.freeze((() => {
   const finito = n => typeof n === 'number' && isFinite(n);
   const PREFIJO = Object.freeze(['n', 'd', 'p']);   // por dificultad: 0 normal, 1 difícil, 2 pesadilla
-  // el tramo de un nivel `d`, o null si no es del camino (el duelo sorpresa `esc`, la práctica de combos `practica` o un nivel sin número)
+  const RAREZA = Object.freeze({ c: 'comun', r: 'raro', e: 'epico', l: 'legendario' });   // las de PP_COMP.RAREZAS, sin tildes (el tramo es ^[a-z0-9_.-]+$)
+  const delCamino = d => Number.isInteger(d.g) && d.g >= 0;
+  // el tramo de un nivel `d`, o null si no cuenta (la práctica de combos `practica`, un nivel sin número o un duelo sorpresa sin rareza conocida)
   function tramoDe(d) {
-    if (!d || d.esc || d.practica || !Number.isInteger(d.g) || d.g < 0) return null;
+    if (!d || d.practica || !delCamino(d)) return null;
+    if (d.esc) return RAREZA[d.esc.rar] ? 'ayudante-' + RAREZA[d.esc.rar] : null;   // el duelo sorpresa: aparte de su nivel
     return PREFIJO[d.dif || 0] + (d.g + 1);   // contado desde 1, como lo ve el jugador (en SAVE.mejor la clave va desde 0)
   }
+  // lo que un duelo sorpresa manda además: el nivel donde salió y si era por un repetido
+  const extraDe = d => (d && d.esc && delCamino(d) ? { nivel: d.g + 1, repetido: d.esc.repetido ? 1 : 0 } : {});
   // la clave del nivel en SAVE.mejor: el número desde 0, con 'd' delante en difícil y 'p' en pesadilla (la normal va sin letra)
   const claveMejor = d => ['', 'd', 'p'][d.dif || 0] + d.g;
-  // si el nivel ya estaba ganado antes de empezar este intento
-  const yaGanado = (d, mejor) => !!d && !!mejor && typeof mejor === 'object' && claveMejor(d) in mejor;
+  // si el nivel ya estaba ganado antes de empezar este intento (un duelo sorpresa nunca: es otro tramo)
+  const yaGanado = (d, mejor) => !!d && !d.esc && !!mejor && typeof mejor === 'object' && claveMejor(d) in mejor;
   // los toques que sobraron entre los del nivel (0..1, con tres decimales); null si no hay cuenta que hacer (duelos por turnos: sin límite de toques)
   function margen(limite, toques) {
     if (!finito(limite) || !finito(toques) || limite <= 0) return null;
@@ -5695,18 +5702,20 @@ const PP_TRAMOS_R = Object.freeze((() => {
     if (o.saltoJefe) m.salto_jefe = 1;
     if (o.siguio) m.siguio = 1;
     if (o.repite) m.repite = 1;   // el nivel ya estaba ganado: el intento no cuenta como primero
+    if (Number.isInteger(o.nivel) && o.nivel > 0) m.nivel = o.nivel;   // duelo sorpresa: el nivel donde salió
+    if (o.repetido) m.repetido = 1;
     return m;
   }
   // lo que nunca debería pasar al ganar: más toques gastados que los del nivel (el nombre que se manda, o null)
   const raroAlGanar = (limite, toques) => (finito(limite) && finito(toques) && toques > limite ? 'toques_pasados' : null);
-  return { tramoDe, claveMejor, yaGanado, margen, medidas, raroAlGanar };
+  return { tramoDe, extraDe, claveMejor, yaGanado, margen, medidas, raroAlGanar };
 })());
 
 ;
 // Fans of Pop · TRAMOS, el enganche (aplicación, tarea 545, ADR 289; flag `pop-tramos`): manda a TRAMOS (core/js/sistema/tramos.js) cómo acaba cada intento de
 // un nivel del camino, para el tablero de monitorización. Las reglas (qué tramo, qué margen, qué medidas) son de js/comun/partida/tramos-reglas.js.
 // Lo llaman partida.js (ppEntraEn: empieza; ppSalaHecha: gana; ppTrasToque, ppSinToques y ppSalNivel: pierde y abandona), nimnivel.js (ppNimFin: pierde)
-// y potenciadores.js (ppNimDeshacer: sigue). Con el flag cerrado no hace nada. Un intento se manda UNA sola vez: lo que llega después de su fin se ignora.
+// potenciadores.js (ppNimDeshacer: sigue) y escondidos-duelo.js (el duelo sorpresa: descarta el nivel al ir al duelo; gana y pierde el duelo, su propio tramo). Con el flag cerrado no hace nada. Un intento se manda UNA sola vez: lo que llega después de su fin se ignora.
 // «Seguir» (anuncio o perlas al quedarte sin toques) no cierra el intento: sigue abierto y, si ganas, se manda ganado con `siguio: 1`; perdido solo sale cuando
 // de verdad terminas (Rendirse, sin corazones). Excepción: en un duelo por turnos perder es inmediato y DESHACER Y SEGUIR abre un intento nuevo (con `siguio: 1`).
 // Si un intento queda abierto y entras en otro nivel por un camino que no avisó (panel DEV, atrás del navegador), el viejo se manda como abandonado.
@@ -5720,7 +5729,7 @@ const PP_TRAMOS_PARTIDA = (() => {
   }
   function abre(T, tramo, siguio, repite) {
     prepara();
-    const intento = { tramo, h: TRAMOS.empieza(tramo), fin: false, siguio: siguio ? 1 : 0, repite: repite ? 1 : 0 };
+    const intento = { tramo, h: TRAMOS.empieza(tramo), fin: false, siguio: siguio ? 1 : 0, repite: repite ? 1 : 0, extra: (T.d && PP_TRAMOS_R.extraDe(T.d)) || {} };
     T.tramo = abierto = intento;
   }
   // el cierre único: manda `resultado` si el intento sigue abierto; devuelve si lo mandó
@@ -5728,7 +5737,7 @@ const PP_TRAMOS_PARTIDA = (() => {
     const i = T && T.tramo;
     if (!i || i.fin) return false;
     i.fin = true; if (abierto === i) abierto = null;
-    TRAMOS.fin(i.h, resultado, { margen, medidas: PP_TRAMOS_R.medidas(Object.assign({ siguio: i.siguio, repite: i.repite }, extra)) });
+    TRAMOS.fin(i.h, resultado, { margen, medidas: PP_TRAMOS_R.medidas(Object.assign({ siguio: i.siguio, repite: i.repite }, i.extra, extra)) });
     return true;
   }
   // al entrar en un nivel (ppEntraEn, js/comun/partida/partida.js): abre el intento de su tramo (null si no es del camino o el flag está cerrado)

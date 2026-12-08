@@ -1,8 +1,8 @@
 {
- "build": 1822,
- "hash": "0dc60ee",
- "fecha": "2026-12-08T11:55:14Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-84l8oc",
+ "build": 1823,
+ "hash": "c433af8",
+ "fecha": "2026-12-08T12:22:12Z",
+ "mensaje": "Pop: el duelo por un ayudante va en su propio tramo y no cuenta como intento del nivel (tarea 545)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

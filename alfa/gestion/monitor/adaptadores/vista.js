@@ -21,10 +21,10 @@ MONITOR.vista = (() => {
     return `<button type="button" class="mo-boton fuerte" data-refinar="${esc(juego)}|${esc(tramo)}"${ocupado ? ' disabled' : ''}>Mandar a refinar</button>`;
   }
 
-  // Un tramo en la lista: nombre, intentos, % que gana a la primera, % que abandona, su color con el motivo y el botón; los grises, atenuados
+  // Un tramo en la lista: nombre, intentos, victorias / derrotas (los abandonos van aparte, en %), % que gana a la primera, % que abandona, su color con el motivo y el botón; los grises, atenuados
   function tramo(juego, t, tareas, esc, ocupado) {
     return `<li class="mo-tramo mo-fila-${esc(t.color)}"><b class="mo-tn">${esc(t.tramo)}</b>`
-      + `<span class="mo-cifra"><i>Intentos</i>${num(t.intentos)}</span><span class="mo-cifra"><i>Gana a la primera</i>${pct(t.medidas)}</span>`
+      + `<span class="mo-cifra"><i>Intentos</i>${num(t.intentos)}</span><span class="mo-cifra"><i>Gana / pierde</i>${num(t.ganados)} / ${num(t.perdidos)}</span><span class="mo-cifra"><i>Gana a la primera</i>${pct(t.medidas)}</span>`
       + `<span class="mo-cifra"><i>Abandona</i>${pctAband(t.medidas)}</span>`
       + `<span class="mo-motivo">${pastilla('', t, esc)}</span>${boton(juego, t.tramo, t, tareas, esc, ocupado)}</li>`;
   }

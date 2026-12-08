@@ -1,6 +1,9 @@
 // Fans Of · Inglés de las notas de novedades de armada (las carga la portada al abrir su ficha o Todas las novedades, ADR 261).
 'use strict';
 IDIOMA.add({
+  // 0.0.18
+  "<b>CABE EN EL MÓVIL</b>: en el móvil el juego se pone en horizontal y a pantalla completa con el primer toque, y toda la interfaz (cabecera, lista de naves, barra y carteles) se encoge para caber entera en la pantalla. Con el móvil de pie sale el aviso de girarlo.": "<b>FITS YOUR PHONE</b>: on a phone the game turns landscape and full screen on the first tap, and the whole interface (header, ship list, bar and panels) shrinks to fit entirely on screen. Holding the phone upright shows a reminder to turn it.",
+  "Phony jugaba con el móvil de pie y decía que el enemigo venía de arriba. Venía de la derecha, como siempre.": "Phony played with his phone upright and said the enemy came from above. It came from the right, as always.",
   // 0.0.17
   "<b>ESTACIÓN DE LA ÓRBITA</b>: el jefe del primer sistema. Una estación que no se mueve, con torres hacia todos lados y escoltas que van entrando; cada 2 turnos su fuego de apoyo marca una zona roja sobre tu nave más cercana y la bombardea a mitad del turno. Húndela antes del turno 14 y, en el astillero, dale un hueco de más a una de tus naves. Con eso el primer sistema queda superado.": "<b>ORBITAL STATION</b>: the boss of the first system. A station that never moves, with turrets facing every way and escorts that keep arriving; every 2 turns its support fire marks a red zone on your closest ship and bombs it halfway through the turn. Sink it before turn 14 and, at the shipyard, give one of your ships an extra slot. With that, the first system is cleared.",
   "Phony ha aparcado sus cuatro naves dentro de la zona roja para que el bombardeo no se sienta solo. No se ha sentido solo.": "Phony parked his four ships inside the red zone so the bombardment wouldn't feel lonely. It didn't.",

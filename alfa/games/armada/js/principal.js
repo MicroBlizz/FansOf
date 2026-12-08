@@ -277,6 +277,8 @@ NUCLEO.alCargar(() => {
     });
   }
 
+  AR.encaje.monta({ caja: document.getElementById('stage'), capa: document.getElementById('ar-ui'), aviso: document.getElementById('ar-gira'),
+    tactil: !!(window.matchMedia && matchMedia('(pointer: coarse)').matches) });
   AR.pantalla.monta(document.getElementById('ar-ui'), confirma, cambiaViaje, BARRA);
   c.fillStyle = AR.pintar.COLOR.fondo;
   c.fillRect(0, 0, lienzo.width, lienzo.height);

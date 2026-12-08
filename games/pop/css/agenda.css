@@ -1,6 +1,6 @@
 /* Fans of Pop · LA AGENDA DE LOLA (tarea 588, estilo A «diario de tela» de Pepins, 05-12-2026): un diario rosa acolchado a pantalla completa,
    hojas de cuadritos, cinta washi, pestañas de colores por capítulo, pegatinas y el sobre cerrado de las páginas secretas. La ventana: js/comun/agenda/agenda-vista.js */
-.pp-modal:has(.pp-agenda) { padding: 0; background: rgba(255, 156, 200, 0.6); }
+.pp-modal.pp-m-agenda { padding: 0; background: rgba(255, 156, 200, 0.6); }
 .pp-tarjeta.pp-agenda { position: relative; display: block; max-width: none; width: 100%; height: 100%; max-height: none; overflow: hidden; border-radius: 0; padding: 0;
   background: radial-gradient(circle at 30% 18%, #ffe0ef, #ff9cc8 75%); box-shadow: none; }
 /* la franja de siempre se queda solo en la burbuja de cerrar, arriba a la derecha y por encima del libro */

@@ -1,6 +1,7 @@
 // Fans Of · la ETIQUETA «PROTOTIPO» dentro de cada juego (ADR 106): pequeña, de serie en el borde izquierdo, encima de la pestaña de comentarios, y solo
 // fuera de partida. En la alfa y en local se arrastra a cualquier borde (FLOTANTES, ADR 217). No se cierra ni avisa de nada: dice lo que es y, al tocarla, abre la ficha del juego en la biblioteca, que es donde se vota.
 // Es la misma en todos los juegos (core no sabe el tipo de cada uno ni lleva un `if` por juego). Tiene su propio estilo, como la pestaña de comentarios.
+// En la app de Android no sale (tarea 689, ADR 106): quien llega de Google Play no puede votar y «prototipo» le resta confianza.
 'use strict';
 const ETIQUETA_PROTOTIPO = (() => {
   // la ficha vive en la biblioteca, dos carpetas por encima del juego (también en /alfa/); en la app de Android, en la web de verdad
@@ -10,7 +11,8 @@ const ETIQUETA_PROTOTIPO = (() => {
   // La usa también la pestaña de comentarios (feedback.js), para ir las dos juntas (tarea #185)
   const FUERA = 30 + 20;   // el ancho de la pestaña de comentarios, la más ancha, y el marco con un poco de aire
   const borde = x => (x >= FUERA ? Math.round(x - FUERA) : 0);
-  if (typeof document === 'undefined') return { enlace, borde };
+  const sale = nativa => !nativa;   // solo en la web: en la app no hay ficha donde votar
+  if (typeof document === 'undefined') return { enlace, borde, sale };
   // lo de más hacia dentro en cada borde (lo que pide FLOTANTES): en los lados, fuera del marco del juego si hay sitio; arriba y abajo, nada
   const fuera = b => {
     const st = document.getElementById('stage'); if (!st || (b !== 'izq' && b !== 'der')) return 0;
@@ -38,12 +40,13 @@ const ETIQUETA_PROTOTIPO = (() => {
     const st = document.getElementById('stage'); a.style.left = borde(st ? st.getBoundingClientRect().left : 0) + 'px';
   };
   const iniciar = () => {
+    if (!sale(typeof NUCLEO !== 'undefined' && NUCLEO.nativa)) return;
     a.href = enlace(typeof AJUSTES !== 'undefined' ? AJUSTES.id : '', typeof NUCLEO !== 'undefined' && NUCLEO.nativa);
     document.head.appendChild(css); document.body.append(a);
     sitio = FLOTANTES.movible(a, { id: 'prototipo', borde: 'izq', a: 0.7, d: -97, hueco: 0, fuera }); pinta();   // de serie, justo encima de la pestaña de comentarios
     window.addEventListener('resize', pinta); setInterval(pinta, 1500);
   };
   if (document.body) iniciar(); else window.addEventListener('DOMContentLoaded', iniciar);
-  return { enlace, borde, fuera };
+  return { enlace, borde, sale, fuera };
 })();
 if (typeof module !== 'undefined') module.exports = ETIQUETA_PROTOTIPO;

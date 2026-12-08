@@ -1,4 +1,4 @@
-// Fans Of · paquete games/armada/paquetes/juego-2.js (construir, ADR 276): 8 archivos; la tabla de líneas va en games/armada/paquetes/juego-2.js.lineas.json
+// Fans Of · paquete games/armada/paquetes/juego-2.js (construir, ADR 276): 9 archivos; la tabla de líneas va en games/armada/paquetes/juego-2.js.lineas.json
 // Fans of Armada · dominio · FICHAS DE LOS MODELOS 3D de Yoshi: qué .glb lleva cada casco (y, cuando los haya, cada casco de una facción:
 // clave «casco-facción»), con qué largo de proa a popa se pone y sus ANCLAJES: dónde va cada torre, módulo o defensa puntual sobre ese
 // modelo y hacia dónde dispara. Las posiciones son de nave (x a proa, y a estribor, z arriba, quilla en z = 0) y salen de mirar el modelo
@@ -6,17 +6,20 @@
 // del juguete (ARMADA.cascos[..].torres), para que el juguete pueda leer `pos` sin cambiar nada más.
 'use strict';
 AR.fichasModelo = (() => {
+  // el acorazado base (Yoshi, run 4943: el de antes con una cuarta torre, el lanzador de proa D, ADR 336), rebajado a 2 500 caras y con
+  // `giro` 136: sus anclajes son los del acorazado de antes llevados a su cubierta, y D, el lanzador
   const ANCLAJES_ACORAZADO = [
-    { id: 'A', tipo: 'torre', pos: [13.5, -3, 14], montaje: 0, arco: 135 },
-    { id: 'B', tipo: 'torre', pos: [12.5, 7, 14], montaje: 0, arco: 135 },
-    { id: 'C', tipo: 'torre', pos: [1.5, 0, 22], montaje: 180, arco: 150 },
-    { id: 'm1e', tipo: 'modulo', pos: [2, 9.5, 9], orient: 'estribor' },
-    { id: 'm1b', tipo: 'modulo', pos: [2, -9.5, 9], orient: 'babor' },
-    { id: 'm2e', tipo: 'modulo', pos: [-14, 10, 9], orient: 'estribor' },
-    { id: 'm2b', tipo: 'modulo', pos: [-14, -10, 9], orient: 'babor' },
-    { id: 'n1', tipo: 'modulo', pos: [23, 4, 13], orient: 'arriba' },
-    { id: 'd1', tipo: 'defensa', pos: [7.7, -7.1, 14], orient: 'arriba' },
-    { id: 'd2', tipo: 'defensa', pos: [6.9, 8, 14], orient: 'arriba' },
+    { id: 'A', tipo: 'torre', pos: [13.5, -2.4, 21.5], montaje: 0, arco: 135 },
+    { id: 'B', tipo: 'torre', pos: [12.5, 5.2, 17.5], montaje: 0, arco: 135 },
+    { id: 'C', tipo: 'torre', pos: [1.5, 0.1, 18.5], montaje: 180, arco: 150 },
+    { id: 'D', tipo: 'torre', pos: [19, 0.6, 23.8], montaje: 180, arco: 180 },
+    { id: 'm1e', tipo: 'modulo', pos: [2, 9.2, 6.4], orient: 'estribor' },
+    { id: 'm1b', tipo: 'modulo', pos: [2, -9.3, 6.4], orient: 'babor' },
+    { id: 'm2e', tipo: 'modulo', pos: [-14, 8.2, 12.9], orient: 'estribor' },
+    { id: 'm2b', tipo: 'modulo', pos: [-14, -8.6, 12.9], orient: 'babor' },
+    { id: 'n1', tipo: 'modulo', pos: [23, 0.9, 21.6], orient: 'arriba' },
+    { id: 'd1', tipo: 'defensa', pos: [7.7, -5.8, 20.2], orient: 'arriba' },
+    { id: 'd2', tipo: 'defensa', pos: [6.9, 6.3, 13.4], orient: 'arriba' },
   ];
   // los acorazados de cada facción (Yoshi, runs 4897-4905, rebajados a 2 500 caras): Trellis los deja con la proa hacia donde quiera, así
   // que `giro` (grados sobre el eje vertical del .glb) la vuelve a +Z. `pos`: dónde cae cada anclaje del acorazado base en ese modelo (la
@@ -69,10 +72,80 @@ AR.fichasModelo = (() => {
       n1: [23, 0.5, 4.9], d1: [7.7, -14, 18.5], d2: [6.9, 14.7, 18.5],
     } },
   };
-  const fichas = { acorazado: { archivo: 'modelos/acorazado.glb', largo: 70, giro: 0, anclajes: ANCLAJES_ACORAZADO } };
-  for (const [faccion, f] of Object.entries(FACCIONES)) {
-    const anclajes = ANCLAJES_ACORAZADO.map(a => ({ ...a, pos: [...f.pos[a.id]] }));
-    fichas[`acorazado-${faccion}`] = { archivo: `modelos/acorazado-${faccion}.glb`, largo: 70, giro: f.giro, anclajes };
+  // las fragatas de cada facción (Yoshi, runs 4915-4923, rebajadas a 2 500 caras). Sus anclajes se pensaron sobre la de ciber, que es
+  // también la fragata sin facción: A, la torre de proa; B, la de popa; M, el lanzador de costado; m1e/m1b, módulos de borde; d1, la
+  // defensa. En las demás, cada anclaje cae a la misma x y a la misma altura relativa de su ancho, sobre su cubierta (como los acorazados)
+  const ANCLAJES_FRAGATA = [
+    { id: 'A', tipo: 'torre', montaje: 0, arco: 135 },
+    { id: 'B', tipo: 'torre', montaje: 180, arco: 135 },
+    { id: 'M', tipo: 'torre', montaje: 0, arco: 180 },
+    { id: 'm1e', tipo: 'modulo', orient: 'estribor' },
+    { id: 'm1b', tipo: 'modulo', orient: 'babor' },
+    { id: 'd1', tipo: 'defensa', orient: 'arriba' },
+  ];
+  const FRAGATAS = {
+    animales: { giro: 180, pos: { A: [16, -0.1, 17.3], B: [-14, -0.1, 17.3], M: [2, 13.7, 13.1], m1e: [-4, 30.4, 12.2], m1b: [-4, -30.3, 12.2], d1: [6, -13.7, 13] } },
+    nomuertos: { giro: 0, pos: { A: [16, 0.2, 20.6], B: [-14, 0, 17.1], M: [2, 14.7, 17.9], m1e: [-4, 32.7, 17.9], m1b: [-4, -32.7, 17.9], d1: [6, -14.5, 17.9] } },
+    streamers: { giro: 0, pos: { A: [16, -0.2, 15.5], B: [-14, 0, 25.2], M: [2, 13.2, 15.2], m1e: [-4, 30.4, 15], m1b: [-4, -30.3, 15], d1: [6, -12.8, 11.3] } },
+    heroes: { giro: 0, pos: { A: [16, 0, 24], B: [-14, 0.2, 40.7], M: [2, 14.8, 17.3], m1e: [-4, 34.1, 16.5], m1b: [-4, -34.1, 16.5], d1: [6, -7.6, 21.6] } },
+    ciber: { giro: 0, pos: { A: [16, 0.1, 16.2], B: [-14, -0.1, 18.9], M: [2, 14.2, 10.1], m1e: [-4, 29.8, 17.9], m1b: [-4, -29.8, 17.9], d1: [6, -14, 12.9] } },
+    memes: { giro: 0, pos: { A: [16, -0.1, 19.5], B: [-14, -0.1, 19.5], M: [2, 14.1, 16.9], m1e: [-4, 32.3, 16.4], m1b: [-4, -32.1, 16.4], d1: [6, -14.7, 16.2] } },
+    gamer: { giro: 0, pos: { A: [16, -0.4, 13.5], B: [-14, -0.2, 13.8], M: [2, 12.9, 12.1], m1e: [-4, 28.6, 8], m1b: [-4, -28.6, 8], d1: [6, -12.7, 13.8] } },
+    olvidados: { giro: 0, pos: { A: [16, 0, 19.9], B: [-14, 0.2, 19.9], M: [2, 12.6, 16.1], m1e: [-4, 27.9, 21.1], m1b: [-4, -27.8, 21.1], d1: [6, -12.6, 16.2] } },
+    pop: { giro: 0, pos: { A: [16, -0.1, 17.3], B: [-14, -0.1, 31.3], M: [2, 11.9, 12.7], m1e: [-4, 26.4, 20], m1b: [-4, -26.5, 20], d1: [6, -11.8, 11.3] } },
+  };
+  // las corbetas de cada facción (Yoshi, runs 4934-4942), igual que las fragatas: anclajes pensados sobre la de ciber, que es también la
+  // corbeta sin facción (A, la torre de proa; G, la de en medio; m1e/m1b, módulos de borde; d1, la defensa)
+  const ANCLAJES_CORBETA = [
+    { id: 'A', tipo: 'torre', montaje: 0, arco: 135 },
+    { id: 'G', tipo: 'torre', montaje: 0, arco: 180 },
+    { id: 'm1e', tipo: 'modulo', orient: 'estribor' },
+    { id: 'm1b', tipo: 'modulo', orient: 'babor' },
+    { id: 'd1', tipo: 'defensa', orient: 'arriba' },
+  ];
+  const CORBETAS = {
+    animales: { giro: -90, pos: { A: [14, 0, 17.2], G: [-4, 0, 20.5], m1e: [-8, 33.2, 14.1], m1b: [-8, -33.2, 14.1], d1: [5, 6.1, 15.7] } },
+    nomuertos: { giro: 0, pos: { A: [14, -0.2, 15], G: [-4, -0.2, 17.4], m1e: [-8, 31.1, 8.1], m1b: [-8, -31.1, 8.1], d1: [5, 5.2, 13] } },
+    streamers: { giro: 0, pos: { A: [14, 0.3, 17.9], G: [-4, 0, 21.9], m1e: [-8, 34.1, 12.3], m1b: [-8, -34.1, 12.3], d1: [5, 13.5, 13.5] } },
+    heroes: { giro: -90, pos: { A: [14, 0.1, 16.5], G: [-4, -0.1, 17.6], m1e: [-8, 29.8, 8.8], m1b: [-8, -29.7, 8.8], d1: [5, 12.3, 16.3] } },
+    ciber: { giro: 180, pos: { A: [14, -0.6, 16], G: [-4, 0, 16.3], m1e: [-8, 27.9, 12.1], m1b: [-8, -27.8, 12.1], d1: [5, 11.4, 13.5] } },
+    memes: { giro: 0, pos: { A: [14, 0, 21.9], G: [-4, -0.1, 17.7], m1e: [-8, 30.8, 14.1], m1b: [-8, -30.9, 14.1], d1: [5, 12.9, 18.6] } },
+    gamer: { giro: 0, pos: { A: [14, 0, 12.1], G: [-4, 0, 16.8], m1e: [-8, 31.4, 9.4], m1b: [-8, -31.4, 9.4], d1: [5, 7.6, 12.3] } },
+    olvidados: { giro: 0, pos: { A: [14, -0.3, 16], G: [-4, 0.2, 18.5], m1e: [-8, 26, 10], m1b: [-8, -26, 10], d1: [5, 5.4, 14.3] } },
+    pop: { giro: 0, pos: { A: [14, 0.1, 16.9], G: [-4, -0.1, 13.9], m1e: [-8, 26.5, 9.8], m1b: [-8, -26.5, 9.8], d1: [5, 6.9, 15.1] } },
+  };
+  // las TOBERAS de cada modelo, para que la propulsión salga de su sitio (Arkioner, 7-12-2026: motores y armas como piezas con su sitio).
+  // El acorazado base y la corbeta de ciber (la corbeta sin facción), mirados de popa con una rejilla: sus toberas principales y unos
+  // impulsores de giro a proa y a popa (`dir`: hacia dónde soplan). Los modelos de facción, de momento, una sola tobera en el centro de
+  // su popa (buscarlas una a una no compensa: se rehacen con motores sueltos cuando lleguen los cascos limpios)
+  const auxiliares = (proa, popa, z) => [
+    { pos: [proa[0], -proa[1], z], dir: [0, -1, 0] }, { pos: [proa[0], proa[1], z], dir: [0, 1, 0] },
+    { pos: [popa[0], -popa[1], z], dir: [0, -1, 0] }, { pos: [popa[0], popa[1], z], dir: [0, 1, 0] },
+  ];
+  const MOTORES_ACORAZADO = {
+    principal: [{ pos: [-26, 3.6, 18], r: 2.7 }, { pos: [-26, -3.4, 18], r: 2.7 }],
+    auxiliares: auxiliares([24, 4], [-20, 8], 10),
+  };
+  const MOTORES_CORBETA = {
+    principal: [{ pos: [-31, -0.5, 11], r: 4.5 }, { pos: [-28, 21.5, 12], r: 1.5 }, { pos: [-28, -21.5, 12], r: 1.5 }],
+    auxiliares: auxiliares([18, 10], [-24, 24], 12),
+  };
+  const MOTORES_POPA = { principal: [{ pos: [-33, 0, 12], r: 3 }], auxiliares: [] };
+  const fichas = { acorazado: { archivo: 'modelos/acorazado.glb', largo: 70, giro: 136, anclajes: ANCLAJES_ACORAZADO, motores: MOTORES_ACORAZADO } };
+  // los acorazados de facción aún no tienen la cuarta torre en su modelo: su D cae en el hueco de módulo m2b, donde iba antes el torpedo
+  const HUECO = { D: 'm2b' };
+  const porFaccion = (casco, base, faccion, f) => {
+    const pos = a => [...(f.pos[a.id] || f.pos[HUECO[a.id]])];
+    fichas[`${casco}-${faccion}`] = { archivo: `modelos/${casco}-${faccion}.glb`, largo: 70, giro: f.giro, anclajes: base.map(a => ({ ...a, pos: pos(a) })),
+      motores: MOTORES_POPA };
+  };
+  for (const [faccion, f] of Object.entries(FACCIONES)) porFaccion('acorazado', ANCLAJES_ACORAZADO, faccion, f);
+  for (const [faccion, f] of Object.entries(FRAGATAS)) porFaccion('fragata', ANCLAJES_FRAGATA, faccion, f);
+  for (const [faccion, f] of Object.entries(CORBETAS)) porFaccion('corbeta', ANCLAJES_CORBETA, faccion, f);
+  fichas['corbeta-ciber'].motores = MOTORES_CORBETA;
+  for (const casco of ['fragata', 'corbeta']) {
+    const ciber = fichas[`${casco}-ciber`];
+    fichas[casco] = { ...ciber, anclajes: ciber.anclajes.map(a => ({ ...a, pos: [...a.pos] })) };
   }
   return { fichas };
 })();
@@ -81,6 +154,19 @@ Object.assign(AR.fichasModelo, {
   de(casco, faccion) {
     const f = AR.fichasModelo.fichas;
     return (faccion && f[`${casco}-${faccion}`]) || f[casco] || null;
+  },
+  // cuánto se escala un modelo (largo y ancho vistos desde arriba) para que, del centro a la esquina, llegue a `relleno` de un escudo
+  // elíptico de semiejes `semi` ([a proa, a estribor]): con relleno < 1 el casco queda siempre dentro de su escudo
+  encaje: (semi, largo, ancho, relleno) => relleno / Math.hypot(largo / 2 / semi[0], ancho / 2 / semi[1]),
+  // las toberas y las torres de una ficha llevadas a la nave de piezas, con el modelo centrado en `centro` ([x, y]) y escalado por `k`:
+  // { motores: { principal: [{ c, r }], auxiliares: [{ c, dir }] }, torres: { id: [x, y, z] } }, como los motores de AR.piezas
+  enNave(ficha, centro, k) {
+    const aNave = p => [centro[0] + p[0] * k, centro[1] + p[1] * k, p[2] * k];
+    const m = ficha.motores || { principal: [], auxiliares: [] };
+    return {
+      motores: { principal: m.principal.map(t => ({ c: aNave(t.pos), r: t.r * k })), auxiliares: m.auxiliares.map(t => ({ c: aNave(t.pos), dir: [...t.dir] })) },
+      torres: Object.fromEntries(ficha.anclajes.filter(a => a.tipo === 'torre').map(a => [a.id, aNave(a.pos)])),
+    };
   },
   // las torres de una ficha con el formato del juguete: { montaje, arco, pos } (el arma la pone el juguete)
   torresDelJuguete: ficha => ficha.anclajes.filter(a => a.tipo === 'torre').map(a => ({ montaje: a.montaje, arco: a.arco, pos: [...a.pos] })),
@@ -123,13 +209,24 @@ AR.tresModelos = (alCargar = null) => {   // alCargar(archivo): avisa al llegar 
     });
   }
   // gira el .glb `giro` grados sobre su vertical (para dejar su proa en +Z), lo escala a `largo` y lo pasa a los ejes de la nave
+  // la caja del modelo ya girado, vértice a vértice: la de three (Box3.setFromObject) gira la caja de cada malla y, con el modelo en
+  // diagonal (giro de 45°), sale mucho mayor que el casco, y el modelo quedaba pequeño y con un ancho falso
+  function cajaExacta(objeto) {
+    const caja = new THREE.Box3(), v = new THREE.Vector3();
+    objeto.traverse(o => {
+      const pos = o.isMesh && o.geometry.attributes.position;
+      if (!pos) return;
+      for (let i = 0; i < pos.count; i++) caja.expandByPoint(v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld));
+    });
+    return caja;
+  }
   function coloca(glb, largo, giro) {
     aLambert(glb);
     glb.rotation.y = giro * Math.PI / 180;
     const escena = new THREE.Group();
     escena.add(glb);
     escena.updateMatrixWorld(true);
-    const caja = new THREE.Box3().setFromObject(escena);
+    const caja = cajaExacta(escena);
     const k = largo / Math.max(0.001, caja.max.z - caja.min.z);
     const centro = caja.getCenter(new THREE.Vector3());
     escena.position.set(-centro.x * k, -caja.min.y * k, -centro.z * k);
@@ -138,6 +235,7 @@ AR.tresModelos = (alCargar = null) => {   // alCargar(archivo): avisa al llegar 
     pieza.matrixAutoUpdate = false;
     pieza.matrix.copy(EJES);
     pieza.add(escena);
+    pieza.userData.ancho = (caja.max.x - caja.min.x) * k;   // de babor a estribor, en las mismas unidades que `largo`
     return pieza;
   }
   // cada .glb se pide la primera vez que una nave lo necesita: el banco sin flota no descarga los de las facciones
@@ -181,12 +279,18 @@ AR.modelosMapa = (() => {
   }
   // dónde y cómo va el modelo de una nave en el mundo 3D: el mapa tiene la y hacia abajo y el mundo hacia arriba, así que la y cambia de
   // signo, el rumbo gira al revés y el modelo se refleja en su eje y (estribor queda a la derecha de la proa, como en el mapa)
-  function colocacion(n, largoModelo) {
-    return { x: n.x, y: -n.y, giro: -n.orientacion * RAD, escala: n.largo / largoModelo };
+  // `ajuste` agranda o encoge el modelo sobre el largo de la nave
+  function colocacion(n, largoModelo, ajuste = 1) {
+    return { x: n.x, y: -n.y, giro: -n.orientacion * RAD, escala: n.largo / largoModelo * ajuste };
   }
+  // cuánto se escala un modelo (largo y ancho en sus unidades) para que su caja vista desde arriba llegue, del centro a la esquina, a
+  // `relleno` × el largo de la nave: así el tamaño sale de la clase (un modelo ancho no parece mayor que uno largo de la misma clase) y,
+  // con `relleno` menor que el radio del escudo, el casco siempre queda dentro de su escudo
+  const ajuste = (largo, ancho, relleno) => 2 * relleno * largo / Math.hypot(largo, ancho);
 
-  // las torres de una ficha en fracción del largo del modelo, por anclaje (como `pos` en ARMADA.cascos: x a proa, y a estribor)
-  const anclajes = ficha => Object.fromEntries(ficha.anclajes.map(a => [a.id, [a.pos[0] / ficha.largo, a.pos[1] / ficha.largo]]));
+  // las torres de una ficha en fracción del largo de la nave, por anclaje (como `pos` en ARMADA.cascos: x a proa, y a estribor), con el
+  // modelo escalado por `k`
+  const anclajes = (ficha, k = 1) => Object.fromEntries(ficha.anclajes.map(a => [a.id, [a.pos[0] / ficha.largo * k, a.pos[1] / ficha.largo * k]]));
 
   function capa(mapa, delante) {
     const l = document.createElement('canvas');
@@ -226,38 +330,40 @@ AR.modelosMapa = (() => {
         const grupo = new THREE.Group();
         const espejo = new THREE.Group();
         espejo.scale.set(1, -1, 1);
-        espejo.add(modelos.de(n.casco, n.faccion));
+        const modelo = modelos.de(n.casco, n.faccion);
+        espejo.add(modelo);
         grupo.add(espejo);
         escena.add(grupo);
-        p = { archivo: ficha.archivo, grupo };
+        p = { archivo: ficha.archivo, grupo, ajuste: ajuste(ficha.largo, modelo.userData.ancho, aspecto.relleno) };
         puestas.set(n.id, p);
       }
-      const k = colocacion(n, ficha.largo);
+      const k = colocacion(n, ficha.largo, p.ajuste);
       p.grupo.position.set(k.x, k.y, 0);
       p.grupo.rotation.z = k.giro;
       p.grupo.scale.setScalar(k.escala);
       p.grupo.visible = true;
-      return n.id;
+      return p.ajuste;
     }
     // naves: las fotos de AR.pintar ({ id, bando, casco, x, y, orientacion, largo, viva }). Devuelve las pintadas con modelo: id ->
-    // { anclajes } (sus torres en el modelo, para que AR.pintar ponga ahí los puntos)
+    // { anclajes, ajuste } (sus torres en el modelo y su escala sobre el largo, para que AR.pintar ponga ahí los puntos y el contorno)
     function dibuja(naves) {
       const cuenta = {};
-      const puestas = new Map();
-      for (const p of puestas.values()) p.grupo.visible = false;
+      const pintadas = new Map();
+      for (const p of puestas.values()) p.grupo.visible = false;   // la que no salga ahora (hundida) no se ve
       for (const n of naves) {
         const indice = cuenta[n.bando] = (cuenta[n.bando] ?? -1) + 1;
         const conFaccion = { ...n, faccion: faccion(aspecto, n, indice) };
         if (!n.viva || !modelos.listo(n.casco, conFaccion.faccion)) continue;
         const ficha = modelos.ficha(n.casco, conFaccion.faccion);
-        puestas.set(pon(conFaccion, ficha), { anclajes: anclajes(ficha) });
+        const k = pon(conFaccion, ficha);
+        pintadas.set(n.id, { anclajes: anclajes(ficha, k), ajuste: k });
       }
       render.render(escena, camara);
-      return puestas;
+      return pintadas;
     }
     return { dibuja };
   }
-  return { crea, colocacion, faccion, anclajes };
+  return { crea, colocacion, faccion, anclajes, ajuste };
 })();
 
 ;
@@ -308,7 +414,7 @@ AR.puntero = (() => {
   function queAgarra(p, vista) {
     const asa = asaDe(p, vista.orden);
     if (asa) return asa;
-    const debajo = bando => vista.naves.find(n => n.viva && (n.bando === 'jugador') === bando && AR.geo.dist(p, n) <= n.largo * 0.75);
+    const debajo = bando => vista.naves.find(n => n.viva && !n.escolta && (n.bando === 'jugador') === bando && AR.geo.dist(p, n) <= n.largo * 0.75);
     const enemigo = debajo(false);
     if (enemigo) return { tipo: 'enemigo', id: enemigo.id };
     const propia = debajo(true);   // la seleccionada no: pulsar sobre ella da una orden en su sitio (para girar sin moverse)
@@ -321,13 +427,16 @@ AR.puntero = (() => {
 
 ;
 // Fans of Armada · adaptador · PINTAR: dibuja el mapa en el lienzo con formas planas (el juguete valida reglas, no gráficos): el fondo,
-// las naves con sus torres, el escudo por sectores, las barras de blindaje y casco, los arcos de tiro, la orden con sus pasos, su ruta y los
+// las naves con sus torres, el escudo por sectores, las barras de blindaje y casco con sus módulos, los arcos de tiro, la orden con sus pasos, su ruta y los
 // fantasmas de cada turno, los proyectiles en el aire con su trayectoria y los fines de disparo.
 // Recibe una vista ya montada (las fotos de las naves) y no sabe nada de la partida.
 'use strict';
 AR.pintar = (() => {
   const COLOR = { jugador: '#5cd4f0', enemigo: '#f2b84b', energia: '#7ad7ff', cinetica: '#f4f1e8', explosiva: '#ff8a3c', fondo: '#0e1320', linea: '#1c2644', panel: '#18203a', tinta: '#e6eaf5', blindaje: '#9aa6c8',
-    pulso: '#bfe9ff', humo: '#8a93ad', emp: '#b36bff', haz: '#e8fbff', aviso: '#ff5a5a' };
+    pulso: '#bfe9ff', humo: '#8a93ad', emp: '#b36bff', haz: '#e8fbff', aviso: '#ff5a5a',
+    oro: '#ffcf4a', roca: '#4a4f63', escolta: '#8ef0a8', reparacion: '#8ef0a8' };
+  // el color de una nave: el de su bando, o el del convoy si es una nave escoltada
+  const colorDe = n => (n.escolta ? COLOR.escolta : COLOR[n.bando]);
   const RAD = Math.PI / 180;
   const VUELTA = Math.PI * 2;
   // dónde empieza el arco de cada sector, en grados respecto a la proa
@@ -396,7 +505,7 @@ AR.pintar = (() => {
     c.translate(n.x, n.y);
     c.rotate(n.orientacion * RAD);
     c.strokeStyle = color;
-    cuna(c, n.largo);
+    cuna(c, n.largo * (modelo ? modelo.ajuste : 1));
     if (modelo) {
       c.globalAlpha = 0.35;
       c.lineWidth = 2;
@@ -441,7 +550,7 @@ AR.pintar = (() => {
   }
   // encima de la nave: su nombre (en las propias, con su número de la lista de la escuadra: el de su id), el blindaje y el casco
   function barras(c, n, color) {
-    const nombre = n.bando === 'jugador' ? `${n.id.slice(n.id.lastIndexOf('-') + 1)} · ${tr(n.nombre)}` : tr(n.nombre);
+    const nombre = n.bando === 'jugador' && !n.escolta ? `${n.id.slice(n.id.lastIndexOf('-') + 1)} · ${tr(n.nombre)}` : tr(n.nombre);
     const d = n.defensas;
     const ancho = 90;
     const x = n.x - ancho / 2;
@@ -453,6 +562,26 @@ AR.pintar = (() => {
     barra(c, x, y, ancho, d.max.blindaje ? d.blindaje / d.max.blindaje : 0, COLOR.blindaje);
     barra(c, x, y + 9, ancho, d.casco / d.max.casco, color);
     antimisiles(c, n, x + ancho + 8, y);
+    huecos(c, n, x, y + 18);
+  }
+  // los módulos bajo las barras, un cuadro por hueco: lleno si funciona, morado si un EMP lo ha apagado y tachado si está roto
+  function huecos(c, n, x, y) {
+    c.lineWidth = 1.5;
+    (n.averias || []).forEach((h, i) => {
+      const hx = x + i * 12;
+      c.strokeStyle = h.roto ? COLOR.aviso : COLOR.blindaje;
+      c.fillStyle = h.aturdido > 0 ? COLOR.emp : COLOR.blindaje;
+      if (!h.roto) c.fillRect(hx, y, 8 * Math.max(0.25, h.vida / h.max), 8);
+      c.strokeRect(hx, y, 8, 8);
+      if (h.roto) {
+        c.beginPath();
+        c.moveTo(hx, y);
+        c.lineTo(hx + 8, y + 8);
+        c.moveTo(hx + 8, y);
+        c.lineTo(hx, y + 8);
+        c.stroke();
+      }
+    });
   }
   // las cargas de la defensa puntual: un punto por carga, lleno si está lista
   function antimisiles(c, n, x, y) {
@@ -779,23 +908,153 @@ AR.pintar = (() => {
     c.globalAlpha = 1;
   }
 
-  // pinta una vista entera: { mapa, naves, proyectiles, avisan, arcos, seleccionada, orden, prevision, suelta, maxPasos, otras, blanco, trazas } (al planificar, los arcos son
+  // la misión de un escenario: los asteroides, la zona del fuego de apoyo si la hay y el objetivo: el aro dorado de la zona (con un trozo
+  // por cada turno que pide, lleno si ya lo lleva) y el pecio en su centro, o el aro alrededor del jefe que hay que hundir
+  function mision(c, m, naves) {
+    const o = m.objetivo;
+    rocas(c, m.asteroides);
+    if (m.apoyo) zona(c, m.apoyo);
+    if (o.destruir !== undefined) {
+      jefe(c, o, naves);
+      return;
+    }
+    c.strokeStyle = COLOR.oro;
+    c.lineWidth = 3;
+    c.setLineDash([14, 10]);
+    circulo(c, o.x, o.y, o.radio);
+    c.stroke();
+    c.setLineDash([]);
+    for (let i = 0; i < o.turnos; i++) {
+      c.fillStyle = i < o.llevados ? COLOR.oro : COLOR.panel;
+      c.fillRect(o.x - o.turnos * 9 + i * 18, o.y + o.radio + 10, 14, 8);
+    }
+    c.save();
+    c.translate(o.x, o.y);
+    c.rotate(0.5);
+    c.fillStyle = COLOR.humo;
+    c.fillRect(-34, -10, 54, 20);
+    c.fillRect(26, -6, 12, 12);
+    c.strokeStyle = COLOR.oro;
+    c.lineWidth = 2;
+    c.strokeRect(-34, -10, 54, 20);
+    c.restore();
+  }
+  // los asteroides, roca gris
+  function rocas(c, asteroides) {
+    for (const a of asteroides) {
+      c.fillStyle = COLOR.roca;
+      c.strokeStyle = COLOR.humo;
+      c.lineWidth = 2;
+      circulo(c, a.x, a.y, a.r);
+      c.fill();
+      c.stroke();
+      c.fillStyle = COLOR.fondo;
+      circulo(c, a.x - a.r * 0.3, a.y - a.r * 0.2, a.r * 0.22);
+      c.fill();
+    }
+  }
+  // el objetivo de destruir: un aro dorado a trazos alrededor de cada nave viva del casco que hay que hundir
+  function jefe(c, o, naves) {
+    c.strokeStyle = COLOR.oro;
+    c.lineWidth = 3;
+    c.setLineDash([14, 10]);
+    for (const n of naves.filter(x => x.viva && x.bando === 'enemigo' && x.casco === o.destruir)) {
+      circulo(c, n.x, n.y, n.largo * 0.95);
+      c.stroke();
+    }
+    c.setLineDash([]);
+  }
+  // la zona que marca el fuego de apoyo para este turno: un círculo rojo a trazos con una cruz en el centro
+  function zona(c, z) {
+    c.strokeStyle = COLOR.aviso;
+    c.fillStyle = COLOR.aviso;
+    c.lineWidth = 3;
+    c.setLineDash([10, 8]);
+    circulo(c, z.x, z.y, z.radio);
+    c.stroke();
+    c.setLineDash([]);
+    c.globalAlpha = 0.12;
+    c.fill();
+    c.globalAlpha = 1;
+    c.beginPath();
+    c.moveTo(z.x - 14, z.y);
+    c.lineTo(z.x + 14, z.y);
+    c.moveTo(z.x, z.y - 14);
+    c.lineTo(z.x, z.y + 14);
+    c.stroke();
+  }
+  // los bombardeos del fuego de apoyo mientras se ejecuta el turno: un aro rojo que crece y se apaga
+  function bombardeos(c, lista) {
+    c.strokeStyle = COLOR.aviso;
+    c.lineWidth = 5;
+    for (const b of lista) {
+      c.globalAlpha = Math.max(0, 1 - b.edad);
+      circulo(c, b.punto.x, b.punto.y, b.radio * (0.3 + 0.7 * b.edad));
+      c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+  // la ruta que le queda al convoy: a trazos, del color del convoy, de paso en paso
+  function rutaConvoy(c, rutas, naves) {
+    c.strokeStyle = COLOR.escolta;
+    c.lineWidth = 2;
+    c.setLineDash([4, 10]);
+    for (const r of rutas) {
+      const n = naves.find(x => x.id === r.id);
+      c.beginPath();
+      c.moveTo(n ? n.x : r.pasos[0].x, n ? n.y : r.pasos[0].y);
+      for (const p of r.pasos) c.lineTo(p.x, p.y);
+      c.stroke();
+    }
+    c.setLineDash([]);
+  }
+  // la nave taller reparando: una línea fina verde de la taller a cada nave que repara
+  function reparaciones(c, lista) {
+    c.globalAlpha = 0.7;
+    for (const r of lista) linea(c, r, 2, COLOR.reparacion);
+    c.globalAlpha = 1;
+  }
+  // la chatarra en el mapa: unos trozos grises alrededor de su sitio, más cuanto más vale
+  function chatarra(c, piezas) {
+    c.fillStyle = COLOR.blindaje;
+    c.strokeStyle = COLOR.tinta;
+    c.lineWidth = 1.5;
+    for (const p of piezas) {
+      const n = Math.min(8, 2 + Math.round(p.valor / 10));
+      for (let i = 0; i < n; i++) {
+        const a = i * 2.4;
+        const r = 6 + (i % 3) * 8;
+        c.save();
+        c.translate(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r);
+        c.rotate(a);
+        c.fillRect(-6, -3.5, 12, 7);
+        c.strokeRect(-6, -3.5, 12, 7);
+        c.restore();
+      }
+    }
+  }
+  // pinta una vista entera: { mapa, naves, proyectiles, avisan, arcos, seleccionada, orden, prevision, suelta, maxPasos, otras, blanco, trazas, reparaciones, bombardeos, chatarra, mision } (al planificar, los arcos son
   // solo los de la seleccionada). `modelos` = { puestas } (opcional, de AR.modelosMapa): entonces el fondo y los modelos van en sus propios
   // lienzos, debajo de este, así que aquí no se pinta el fondo, y las naves de `puestas` (id -> { anclajes }) no llevan casco plano
   function dibuja(c, v) {
     const vivas = v.naves.filter(n => n.viva);
     if (v.modelos) c.clearRect(0, 0, v.mapa.ancho, v.mapa.alto);
     else fondo(c, v.mapa);
-    if (v.arcos) vivas.filter(n => n.id === v.seleccionada).forEach(n => arcos(c, n, COLOR[n.bando]));
+    if (v.mision) mision(c, v.mision, v.naves);   // debajo del plan: la ruta y sus asas se ven encima de las rocas
+    if (v.mision && v.mision.convoy) rutaConvoy(c, v.mision.convoy, v.naves);
+    if (v.arcos) vivas.filter(n => n.id === v.seleccionada).forEach(n => arcos(c, n, colorDe(n)));
     plan(c, v, COLOR.jugador);
+    chatarra(c, v.chatarra || []);
     trayectorias(c, v.proyectiles || []);
     avisos(c, v.naves, v.avisan || []);
     mira(c, v, COLOR.cinetica);
     for (const n of vivas) {
-      escudo(c, n, COLOR[n.bando]);
-      casco(c, n, COLOR[n.bando], false, v.modelos ? v.modelos.puestas.get(n.id) : null);
-      barras(c, n, COLOR[n.bando]);
+      escudo(c, n, colorDe(n));
+      casco(c, n, colorDe(n), false, v.modelos ? v.modelos.puestas.get(n.id) : null);
+      barras(c, n, colorDe(n));
     }
+    reparaciones(c, v.reparaciones || []);
+    bombardeos(c, v.bombardeos || []);
     proyectiles(c, v.proyectiles || []);
     trazas(c, v.trazas || []);
   }
@@ -803,10 +1062,10 @@ AR.pintar = (() => {
 })();
 
 ;
-// Fans of Armada · adaptador · PANTALLA: lo que va encima del lienzo en HTML: la cabecera con el turno y la fase, el botón de confirmar,
+// Fans of Armada · adaptador · PANTALLA: lo que va encima del lienzo en HTML: la cabecera con el turno, la chatarra, el objetivo y la fase, el botón de confirmar,
 // el del modo de viaje de la orden, la lista de la escuadra (con la marca de orden de cada nave, para seleccionarla), la barra de la nave
 // seleccionada (frenar, borrar la orden, no disparar), la leyenda de los
-// tres tipos de daño, la elección de la escuadra al empezar y el cartel del final. No decide nada: avisa por las funciones
+// tres tipos de daño, la elección de la escuadra al empezar, el mapa del sistema de la campaña, el astillero y el cartel del final. No decide nada: avisa por las funciones
 // que le pasa principal.js. Los textos salen de AR.TEXTOS y pasan por tr().
 'use strict';
 AR.pantalla = (() => {
@@ -819,8 +1078,8 @@ AR.pantalla = (() => {
     if (texto) e.textContent = tr(texto, datos);
     return e;
   }
-  function boton(texto, alPulsar) {
-    const b = el('button', 'ar-boton', texto);
+  function boton(texto, alPulsar, datos) {
+    const b = el('button', 'ar-boton', texto, datos);
     b.type = 'button';
     b.addEventListener('click', alPulsar);
     return b;
@@ -840,11 +1099,13 @@ AR.pantalla = (() => {
     const cabeza = el('header', 'ar-cabeza');
     piezas.turno = el('span', 'ar-turno');
     piezas.fase = el('span', 'ar-fase');
+    piezas.chatarra = el('span', 'ar-chatarra');
+    piezas.objetivo = el('span', 'ar-objetivo');
     piezas.confirmar = boton(T.confirmar, alConfirmar);
     piezas.viaje = boton(T.viaje.rapido, alViajar);
     piezas.viaje.classList.add('ar-secundario');
     piezas.progreso = el('i', 'ar-progreso');
-    cabeza.append(el('b', 'ar-titulo', T.titulo), piezas.turno, piezas.fase, piezas.viaje, piezas.confirmar, piezas.progreso);
+    cabeza.append(el('b', 'ar-titulo', T.titulo), piezas.turno, piezas.chatarra, piezas.objetivo, piezas.fase, piezas.viaje, piezas.confirmar, piezas.progreso);
     piezas.escuadra = el('aside', 'ar-escuadra');
     piezas.barra = el('nav', 'ar-barra');
     piezas.frena = boton(T.barra.frena, alBarra.frena);
@@ -915,6 +1176,17 @@ AR.pantalla = (() => {
     piezas.viaje.textContent = tr(T.viaje[modo || 'rapido']);
     piezas.viaje.disabled = !modo;
   }
+  // el objetivo de la misión en la cabecera (los turnos que lleva en él de los que pide), con el nombre del de `escenario` (su id en
+  // T.campana) y, si tiene límite, los turnos que quedan (`quedan`); nada en la escaramuza (null)
+  function objetivo(o, escenario = null, quedan = null) {
+    const texto = (escenario && T.campana[escenario]?.objetivo) || T.objetivo;
+    const limite = quedan === null ? '' : ` · ${quedan === 1 ? tr(T.queda) : tr(T.quedan, { n: quedan })}`;
+    piezas.objetivo.textContent = o ? tr(texto, { n: o.llevados, t: o.turnos }) + limite : '';
+  }
+  // la chatarra recogida en el marcador de la cabecera
+  function chatarra(n) {
+    piezas.chatarra.textContent = tr(T.chatarra, { n: Math.round(n) });
+  }
   // la barra que avanza bajo la cabecera mientras se ejecuta el turno (f de 0 a 1)
   function progreso(f) {
     piezas.progreso.style.width = `${Math.round(f * 100)}%`;
@@ -932,37 +1204,146 @@ AR.pantalla = (() => {
     piezas.panel.replaceChildren(el('h2', '', titulo), el('p', '', texto, datos), fila);
     piezas.panel.hidden = false;
   }
-  // al empezar: la escuadra, de 1 a `max` cascos que se van añadiendo (y quitando la última); `segundos` es lo que dura la ejecución
-  // de un turno. Al pulsar EMPEZAR avisa con la lista de cascos
-  function elige(cascos, segundos, max, alEmpezar) {
-    const elegidos = [];
-    const lista = el('p', 'ar-lista');
-    const anadir = Object.keys(cascos).map(id => boton(cascos[id].nombre.toUpperCase(), () => cambia(() => elegidos.push(id))));
-    const quitar = boton(T.elige.quitar, () => cambia(() => elegidos.pop()));
-    quitar.classList.add('ar-secundario');
+  // al empezar, la escaramuza: las dos escuadras, de 1 a `max` naves cada una, que se van añadiendo (y quitando la última). Cada nave sale
+  // con el capitán de su casco, y pulsarla en la lista pasa al siguiente de `capitanes` (y a «sin capitán»). Si el enemigo se deja vacío,
+  // saca las mismas naves que tú. `segundos` es lo que dura la ejecución de un turno. Al pulsar EMPEZAR avisa con las dos listas de
+  // { casco, capitan } (la enemiga vacía si no se eligió)
+  function elige(cascos, capitanes, modulos, segundos, max, alEmpezar) {
+    const bandos = { propias: [], enemigas: [] };
+    const vueltas = [...Object.keys(capitanes), null];
+    const piezasDe = [...Object.keys(modulos), null];   // lo que pasa por un hueco al pulsarlo: cada módulo y vacío
+    const siguiente = (lista, v) => lista[(lista.indexOf(v) + 1) % lista.length];
     const empezar = boton(T.elige.empezar, () => {
       piezas.panel.hidden = true;
-      alEmpezar(elegidos.slice());
+      const pedida = n => ({ casco: n.casco, capitan: n.capitan, modulos: n.huecos.filter(Boolean) });
+      alEmpezar(bandos.propias.map(pedida), bandos.enemigas.map(pedida));
     });
-    function cambia(hacer) {
-      hacer();
-      lista.textContent = elegidos.length ? elegidos.map(id => tr(cascos[id].nombre)).join(' · ') : tr(T.elige.vacia, { n: max });
-      anadir.forEach(b => { b.disabled = elegidos.length >= max; });
-      quitar.disabled = !elegidos.length;
-      empezar.disabled = !elegidos.length;
-    }
     const fila = (...botones) => {
       const f = el('div', 'ar-fila');
       f.append(...botones);
       return f;
     };
-    piezas.panel.replaceChildren(el('h2', '', T.elige.titulo), el('p', '', T.elige.texto, { s: segundos, n: max }), fila(...anadir), lista,
-      fila(quitar, empezar));
+    // una escuadra: su título, una fila para añadir cada casco y quitar la última, y la lista con el capitán y los huecos de cada nave
+    // una nave nueva de la lista: su casco con el capitán de serie y sus huecos con los módulos de serie (vacíos los que sobran)
+    const nueva = id => {
+      const serie = cascos[id].modulos ?? [];
+      return { casco: id, capitan: cascos[id].capitan ?? null, huecos: Array.from({ length: cascos[id].huecos ?? 0 }, (_, i) => serie[i] ?? null) };
+    };
+    function escuadraDe(bando, titulo) {
+      const lista = el('div', 'ar-fila ar-lista');
+      const anadir = Object.keys(cascos).filter(id => cascos[id].escaramuza !== false).map(id => boton(cascos[id].nombre.toUpperCase(), () => cambia(() => bandos[bando].push(nueva(id)))));
+      const quitar = boton(T.elige.quitar, () => cambia(() => bandos[bando].pop()));
+      quitar.classList.add('ar-secundario');
+      function pinta() {
+        const naves = bandos[bando];
+        const etiqueta = n => `${tr(cascos[n.casco].nombre)} · ${n.capitan ? tr(capitanes[n.capitan].nombre) : tr(T.elige.sinCapitan)}`;
+        const filas = naves.map(n => {
+          const capitan = boton(etiqueta(n), () => cambia(() => { n.capitan = siguiente(vueltas, n.capitan); }));
+          const huecos = n.huecos.map((m, i) => boton(m ? tr(modulos[m].corto) : tr(T.elige.hueco), () => cambia(() => { n.huecos[i] = siguiente(piezasDe, m); })));
+          [capitan, ...huecos].forEach(b => b.classList.add('ar-secundario'));
+          huecos.forEach(b => b.classList.add('ar-hueco'));
+          const f = el('div', 'ar-fila ar-nave-elegida');
+          f.append(capitan, ...huecos);
+          return f;
+        });
+        const vacia = bando === 'enemigas' ? T.elige.igual : T.elige.vacia;
+        lista.replaceChildren(...(filas.length ? filas : [el('span', '', vacia, { n: max })]));
+        anadir.forEach(b => { b.disabled = naves.length >= max; });
+        quitar.disabled = !naves.length;
+      }
+      return { nodos: [el('h3', '', titulo), fila(...anadir, quitar), lista], pinta };
+    }
+    const propias = escuadraDe('propias', T.elige.tuya);
+    const enemigas = escuadraDe('enemigas', T.elige.enemiga);
+    function cambia(hacer) {
+      hacer();
+      propias.pinta();
+      enemigas.pinta();
+      empezar.disabled = !bandos.propias.length;
+    }
+    // la ayuda larga, plegada: si no, en una pantalla baja empuja las listas y EMPEZAR fuera de la vista
+    const ayuda = el('details', 'ar-ayuda');
+    ayuda.append(el('summary', '', T.elige.ayuda), el('p', '', T.elige.texto, { s: segundos, n: max }));
+    piezas.panel.replaceChildren(el('h2', '', T.elige.titulo), el('p', '', T.elige.corto, { n: max }), ayuda, ...propias.nodos,
+      ...enemigas.nodos, fila(empezar));
     cambia(() => {});
     piezas.panel.hidden = false;
   }
-  function fin(ganador, alRepetir) {
-    cartel(T.final[ganador].titulo, T.final[ganador].texto, [{ texto: T.repetir, pulsa: alRepetir }]);
+  // el cartel del final: el de la escaramuza o, con `escenario` (su id en T.campana), el suyo, que lleva al astillero; datos = { c: chatarra
+  // recogida }
+  function fin(ganador, alRepetir, escenario = null, datos = {}) {
+    const f = escenario ? T.campana[escenario][ganador] ?? T.final[ganador] : T.final[ganador];
+    cartel(f.titulo, f.texto, [{ texto: escenario ? T.astillero.ir : T.repetir, pulsa: alRepetir }], datos);
+  }
+  // el astillero: v = { flota, cascos, modulos, oferta, vendidos, elegido ({ nave, hueco } o null) }; al = { repara(nave, capa),
+  // elige(nave, hueco), monta(modulo), amplia(nave), salir() }. Si la flota tiene huecos de más por dar (el premio del jefe), cada nave
+  // lleva su botón de AMPLIAR. Se vuelve a pintar entero tras cada acción
+  function astillero(v, al) {
+    const lista = v.flota.naves.map((n, i) => {
+      const f = el('div', 'ar-fila ar-nave-elegida');
+      const nombre = el('b', '', `${i + 1} · ${tr(v.cascos[n.casco].nombre)}`);
+      const reparar = ['casco', 'blindaje'].filter(k => n.danos[k] > 0)
+        .map(k => boton(T.astillero[k], () => al.repara(i, k), { n: n.danos[k] }));
+      reparar.forEach(b => { b.disabled = v.flota.chatarra <= 0; });
+      const amplia = v.flota.ampliar > 0 ? [boton(T.astillero.amplia, () => al.amplia(i))] : [];
+      const huecos = Array.from({ length: AR.astillero.huecosDe(n, v.cascos) }, (_, h) => {
+        const m = n.modulos[h];
+        const b = boton(m ? v.modulos[m].corto : T.elige.hueco, () => al.elige(i, h));
+        b.classList.add('ar-secundario', 'ar-hueco');
+        b.classList.toggle('ar-pulsado', Boolean(v.elegido && v.elegido.nave === i && v.elegido.hueco === h));
+        return b;
+      });
+      f.append(nombre, ...(reparar.length ? reparar : [el('span', '', T.astillero.entera)]), ...huecos, ...amplia);
+      return f;
+    });
+    const oferta = v.oferta.modulos.map(m => {
+      const vendido = v.vendidos.includes(m);
+      const b = boton(vendido ? T.astillero.vendido : T.astillero.modulo, () => al.monta(m), { m: tr(v.modulos[m].corto), p: v.oferta.precio });
+      b.disabled = vendido || !v.elegido || v.flota.chatarra < v.oferta.precio;
+      return b;
+    });
+    const fila = (...nodos) => {
+      const f = el('div', 'ar-fila');
+      f.append(...nodos);
+      return f;
+    };
+    const salir = boton(T.astillero.salir, al.salir);
+    const premio = v.flota.ampliar > 0 ? [el('p', '', v.flota.ampliar === 1 ? T.astillero.premioUno : T.astillero.premio, { n: v.flota.ampliar })] : [];
+    piezas.panel.replaceChildren(el('h2', '', T.astillero.titulo), el('p', '', T.astillero.texto), ...premio, el('h3', '', T.chatarra, { n: v.flota.chatarra }),
+      ...lista, el('h3', '', T.astillero.oferta), fila(...oferta), fila(salir));
+    piezas.panel.hidden = false;
+  }
+  // el mapa del sistema de la campaña: v = { nodos: [{ id, estado ('superado' | 'siguiente' | 'cerrado'), jugable }], naves, chatarra,
+  // actual (id del escenario que toca, o null), acabado }; al = { juega(id), nueva(), volver() }
+  function mapa(v, al) {
+    const S = T.sistema;
+    const nodos = v.nodos.map((n, i) => {
+      const f = el('div', `ar-fila ar-nodo ar-nodo-${n.estado}`);
+      f.append(el('b', '', `${i + 1} · ${tr(S.nodos[n.id])}`), el('span', '', n.jugable || n.estado === 'superado' ? S.estado[n.estado] : S.pronto));
+      return f;
+    });
+    const botones = el('div', 'ar-fila');
+    if (v.actual) botones.append(boton(S.jugar, () => al.juega(v.actual)));
+    const nueva = boton(S.nueva, al.nueva);
+    nueva.classList.add('ar-secundario');
+    botones.append(nueva, boton(S.volver, al.volver));
+    let texto = S.espera;
+    if (v.acabado) texto = S.acabado;
+    else if (v.actual) texto = S.texto;
+    piezas.panel.replaceChildren(el('h2', '', S.titulo), el('p', '', texto), el('h3', '', S.flota, { n: v.naves, c: v.chatarra }), ...nodos, botones);
+    piezas.panel.hidden = false;
+  }
+  // la pantalla de inicio: ESCARAMUZA o CAMPAÑA
+  function inicio(alEscaramuza, alCampana) {
+    cartel(T.titulo, T.inicio.texto, [{ texto: T.inicio.escaramuza, pulsa: alEscaramuza }, { texto: T.inicio.campana, pulsa: alCampana }]);
+  }
+  // el cartel de un escenario de campaña antes de empezar (su id en T.campana; datos = los huecos de su texto)
+  function escenario(id, datos, alEmpezar) {
+    cartel(T.campana[id].titulo, T.campana[id].texto, [{ texto: T.elige.empezar, pulsa: alEmpezar }], datos);
+  }
+  // el final del sistema solar: su cartel, VOLVER (la flota sigue guardada) y CAMPAÑA NUEVA
+  function finSistema(alVolver, alNueva) {
+    cartel(T.sistema.final.titulo, T.sistema.final.texto, [{ texto: T.sistema.volver, pulsa: alVolver }, { texto: T.sistema.nueva, pulsa: alNueva }]);
   }
   // el prototipo cerrado fuera del modo desarrollo: solo el aviso
   function cerrado() {
@@ -970,7 +1351,7 @@ AR.pantalla = (() => {
     viaje(null);
     cartel(T.titulo, T.soloDesarrollo, []);
   }
-  return { monta, estado, viaje, escuadra, barra, progreso, elige, fin, cerrado };
+  return { monta, estado, viaje, escuadra, barra, progreso, chatarra, objetivo, elige, inicio, mapa, escenario, fin, astillero, finSistema, cerrado };
 })();
 
 ;
@@ -1048,6 +1429,25 @@ AR.animacion = (() => {
     const recientes = sucesos.filter(s => PARADOS.includes(s.suceso) && s.t <= t && t - s.t < VIDA_TRAZA);
     return [...recientes.map(s => traza(s, (t - s.t) / VIDA_TRAZA, donde)), ...haces(sucesos, donde, t)];
   }
+  // las reparaciones de la nave taller en el instante t: una línea de la taller a cada nave que repara en los últimos VIDA_HAZ segundos
+  function reparaciones(sucesos, cuadro, t) {
+    const donde = id => cuadro.find(n => n.id === id);
+    const vivas = new Map();
+    for (const s of sucesos) {
+      if (s.suceso === 'reparacion' && s.t <= t && t - s.t < VIDA_HAZ) vivas.set(`${s.de}:${s.a}`, s);
+    }
+    return [...vivas.values()].map(s => ({ de: donde(s.de), a: donde(s.a) })).filter(r => r.de && r.a);
+  }
+  // los bombardeos del fuego de apoyo en el instante t (ADR 351): un aro rojo que crece hasta el radio de su zona en VIDA_TRAZA segundos
+  function bombardeos(sucesos, t) {
+    return sucesos.filter(s => s.suceso === 'bombardeo' && s.t <= t && t - s.t < VIDA_TRAZA)
+      .map(s => ({ punto: s.punto, radio: s.radio, edad: (t - s.t) / VIDA_TRAZA }));
+  }
+  // la chatarra que lleva el jugador en el instante t: la del final del turno menos la que aún no ha recogido
+  function recogidaEn(resultado, t) {
+    const falta = (resultado.sucesos || []).filter(s => s.suceso === 'chatarra' && s.t > t).reduce((a, s) => a + s.valor, 0);
+    return (resultado.recogida ?? 0) - falta;
+  }
   // lo que se pinta cuando el turno va por la fracción f (de 0 a 1), con ese avance para la barra de progreso y los proyectiles que vuelan
   // en ese cuadro
   function vistaEn(resultado, turno, mapa, f) {
@@ -1055,7 +1455,9 @@ AR.animacion = (() => {
     const i = Math.max(0, Math.min(ultimo, Math.floor(f * resultado.cuadros.length)));
     const cuadro = resultado.cuadros[i];
     const vuelos = resultado.vuelos || [];
-    return { mapa, naves: cuadro, proyectiles: vuelos[Math.min(i, vuelos.length - 1)] || [], trazas: trazas(resultado.sucesos, cuadro, i * turno.paso), avance: f };
+    const restos = resultado.restos || [];
+    return { mapa, naves: cuadro, proyectiles: vuelos[Math.min(i, vuelos.length - 1)] || [], chatarra: restos[Math.min(i, restos.length - 1)] || [],
+      trazas: trazas(resultado.sucesos, cuadro, i * turno.paso), reparaciones: reparaciones(resultado.sucesos, cuadro, i * turno.paso), bombardeos: bombardeos(resultado.sucesos, i * turno.paso), recogida: recogidaEn(resultado, i * turno.paso), avance: f };
   }
   // reproduce el turno durante `duracion` milisegundos pintando con pinta(vista), y avisa al acabar. El reloj empieza en el primer
   // fotograma: la hora que da el navegador a un fotograma puede ser anterior al instante en que se pidió
@@ -1070,8 +1472,40 @@ AR.animacion = (() => {
     };
     requestAnimationFrame(paso);
   }
-  return { reproduce, vistaEn, radioEscudo, boca };
+  return { reproduce, vistaEn, radioEscudo, boca, reparaciones, bombardeos };
 })();
+
+;
+// Fans of Armada · adaptador · ALMACÉN: la partida guardada de Armada en este navegador (ADR 346): solo la flota de la campaña, con una
+// clave propia (la de AJUSTES.guardado con «-campana», que la cuenta de core no toca), nada compartido con otros juegos y sin datos personales.
+'use strict';
+AR.almacen = {
+  CLAVE: `${AJUSTES.guardado}-campana`,
+  // la flota guardada, o null si no hay. Resultado: AR.ok(flota | null), o 'almacen-ilegible' si lo guardado no es JSON
+  lee() {
+    let texto = null;
+    try {
+      texto = localStorage.getItem(AR.almacen.CLAVE);
+    } catch (e) {
+      return AR.error('almacen-ilegible', { motivo: String(e) });
+    }
+    if (!texto) return AR.ok(null);
+    try {
+      return AR.ok(JSON.parse(texto));
+    } catch (e) {
+      return AR.error('almacen-ilegible', { motivo: String(e) });
+    }
+  },
+  // guarda la flota. Resultado: AR.ok(flota), o 'almacen-lleno' si el navegador no deja (se sigue jugando con la de memoria)
+  guarda(flota) {
+    try {
+      localStorage.setItem(AR.almacen.CLAVE, JSON.stringify(flota));
+      return AR.ok(flota);
+    } catch (e) {
+      return AR.error('almacen-lleno', { motivo: String(e) });
+    }
+  },
+};
 
 ;
 // Fans of Armada · PRINCIPAL: la composición. Crea los casos de uso con las cifras y los une con el lienzo, el puntero, el teclado y la
@@ -1085,6 +1519,8 @@ NUCLEO.alCargar(() => {
   const REPRODUCCION = 4000;   // lo que dura en pantalla la ejecución de un turno, en milisegundos
   const ARRASTRE = 25;         // a partir de cuántas unidades de mapa un arrastre elige el ángulo
   let fase = 'elige';
+  let escenario = null;   // el id del escenario de campaña que se juega (en ARMADA.campana), o null en la escaramuza
+  let flota = null;   // la flota de la campaña (AR.astillero), la de la partida guardada o la de partida del escenario
   // los cascos en 3D con su modelo (AR.modelosMapa), salvo con ?vista=plano o sin WebGL. Se crea al pintar la primera vez (fuera del modo
   // desarrollo no se pinta nada) y, al llegar un modelo, se repinta el plan si se está planificando (la ejecución ya pinta a cada cuadro)
   const PLANO = new URLSearchParams(location.search).get('vista') === 'plano';
@@ -1113,8 +1549,11 @@ NUCLEO.alCargar(() => {
     const v = casos.vista().valor;
     const frase = frasePlan(v);
     dibuja({ mapa: ARMADA.mapa, naves: v.naves, arcos: true, seleccionada: v.seleccionada, orden: v.orden, prevision: v.prevision,
-      otras: v.otras, blanco: v.blanco, suelta: v.suelta, maxPasos: ARMADA.ruta.pasos, proyectiles: v.proyectiles, avisan: v.avisan });
+      otras: v.otras, blanco: v.blanco, suelta: v.suelta, maxPasos: ARMADA.ruta.pasos, proyectiles: v.proyectiles, avisan: v.avisan, chatarra: v.chatarra.piezas,
+      mision: v.mision });
     AR.pantalla.estado(v.turno, frase.fase, frase.datos, true);
+    AR.pantalla.chatarra(v.chatarra.recogida);
+    AR.pantalla.objetivo(v.mision && v.mision.objetivo, escenario, v.mision && v.mision.quedan);
     AR.pantalla.viaje(v.orden ? v.orden.modo : null);
     const nave = v.escuadra.find(n => n.id === v.seleccionada);
     AR.pantalla.barra({ orden: !!v.orden, suelta: v.suelta, fuego: nave.fuego, refuerzo: nave.refuerzo, capitan: nave.capitan, formacion: nave.formacion });
@@ -1174,16 +1613,31 @@ NUCLEO.alCargar(() => {
       return;
     }
     fase = 'fin';
-    AR.pantalla.estado(casos.vista().valor.turno - 1, fase);
-    AR.pantalla.fin(ganador, empieza);
+    const v = casos.vista().valor;
+    AR.pantalla.estado(v.turno - 1, fase);
+    AR.pantalla.objetivo(v.mision && v.mision.objetivo, escenario);
+    if (escenario) {
+      const e = ARMADA.campana[escenario];
+      const propias = v.naves.filter(n => n.bando === 'jugador' && !n.escolta);   // el convoy no es de la flota
+      flota = AR.astillero.trasCombate(flota, propias, v.chatarra.recogida, ARMADA);
+      const viva = propias.some(n => n.viva);   // sin ninguna, la campaña ya ha vuelto a empezar
+      if (ganador === 'jugador' && viva) flota = AR.astillero.gana(flota, e, ARMADA);
+      AR.almacen.guarda(flota);   // si el navegador no deja guardar, se sigue con la flota de memoria
+      AR.pantalla.fin(ganador, () => astillero(e.oferta), escenario, { c: v.chatarra.recogida });
+      return;
+    }
+    AR.pantalla.fin(ganador, empieza, null, { c: v.chatarra.recogida });
   }
+  let misionEnCurso = null;   // la misión que se pinta mientras se anima el turno
   function pintaEjecucion(vista) {
-    dibuja(vista);
+    dibuja({ ...vista, mision: misionEnCurso });
+    AR.pantalla.chatarra(vista.recogida);
     AR.pantalla.progreso(vista.avance);
   }
   function confirma() {
     if (fase !== 'plan') return;
     const conOrden = casos.vista().valor.escuadra.some(n => n.viva && n.marca !== 'sin');
+    misionEnCurso = casos.vista().valor.mision;
     const r = casos.confirma();
     if (!r.ok) return;
     fase = 'anima';
@@ -1227,12 +1681,107 @@ NUCLEO.alCargar(() => {
     agarre = null;
   }
 
-  function empieza() {
-    fase = 'elige';
+  // la cabecera sin escuadra, chatarra ni objetivo, para las pantallas fuera del combate
+  function cabeceraLimpia() {
     AR.pantalla.estado(1, fase);
     AR.pantalla.escuadra(null);
-    AR.pantalla.elige(ARMADA.cascos, ARMADA.turno.duracion, ARMADA.combate.maxNaves, cascos => {
-      if (!casos.empieza(cascos).ok) return;
+    AR.pantalla.chatarra(0);
+    AR.pantalla.objetivo(null);
+  }
+  // la pantalla de inicio: escaramuza o campaña
+  function inicio() {
+    fase = 'elige';
+    escenario = null;
+    cabeceraLimpia();
+    AR.pantalla.inicio(empieza, campana);
+  }
+  // la flota guardada si vale; si no (no hay, o está mal), la de partida de la campaña
+  function flotaGuardada() {
+    const leida = AR.almacen.lee();
+    const valida = leida.ok && leida.valor ? AR.astillero.valida(leida.valor, ARMADA) : null;
+    return valida && valida.ok ? valida.valor : AR.astillero.nueva(ARMADA);
+  }
+  // el astillero tras el escenario: cada acción rehace la flota (y la guarda al salir); oferta = la del escenario
+  function astillero(oferta) {
+    let vendidos = [];
+    let elegido = null;
+    const pinta = () => AR.pantalla.astillero({ flota, cascos: ARMADA.cascos, modulos: ARMADA.modulos, oferta, vendidos, elegido }, acciones);
+    const acciones = {
+      repara(i, capa) {
+        const r = AR.astillero.repara(flota, i, capa);
+        if (r.ok) flota = r.valor;
+        pinta();
+      },
+      elige(i, hueco) {
+        elegido = { nave: i, hueco };
+        pinta();
+      },
+      monta(modulo) {
+        const r = elegido ? AR.astillero.monta(flota, elegido.nave, elegido.hueco, modulo, oferta, vendidos, ARMADA) : null;
+        if (r && r.ok) ({ flota, vendidos } = r.valor);
+        pinta();
+      },
+      // da a esa nave uno de los huecos de más del premio del jefe
+      amplia(i) {
+        const r = AR.astillero.amplia(flota, i);
+        if (r.ok) flota = r.valor;
+        pinta();
+      },
+      // al salir se guarda; con el sistema acabado sale su final: VOLVER al mapa con la flota guardada (sus huecos de más, para el
+      // siguiente sistema) o CAMPAÑA NUEVA
+      salir() {
+        AR.almacen.guarda(flota);
+        if (AR.sistema.acabado(flota, ARMADA)) AR.pantalla.finSistema(mapa, nueva);
+        else mapa();
+      },
+    };
+    pinta();
+  }
+  // la campaña: el mapa del sistema, con la flota de memoria o, la primera vez, la guardada (si no se pudo guardar, no se pierde lo jugado)
+  function campana() {
+    flota = flota ?? flotaGuardada();
+    mapa();
+  }
+  // una campaña nueva: la flota de partida, guardada, y al mapa
+  function nueva() {
+    flota = AR.astillero.nueva(ARMADA);
+    AR.almacen.guarda(flota);
+    mapa();
+  }
+  // el mapa del sistema: jugar el nodo que toca, empezar una campaña nueva o volver al inicio
+  function mapa() {
+    fase = 'elige';
+    escenario = null;
+    cabeceraLimpia();
+    AR.pantalla.mapa({ nodos: AR.sistema.nodos(flota, ARMADA), naves: flota.naves.length, chatarra: flota.chatarra, actual: AR.sistema.actual(flota, ARMADA), acabado: AR.sistema.acabado(flota, ARMADA) }, {
+      juega,
+      nueva,
+      volver: inicio,
+    });
+  }
+  // un escenario de la campaña: su cartel y, al pulsar EMPEZAR, su combate con la flota
+  function juega(id) {
+    const e = ARMADA.campana[id];
+    AR.pantalla.escenario(id, { t: e.objetivo.turnos, r: e.refuerzos[0]?.turno, l: e.limite, a: e.apoyo?.cada }, () => {
+      if (!casos.empieza(AR.astillero.pedidas(flota, ARMADA), e.enemigas, e).ok) {   // una flota que no sirve: se vuelve a la de partida
+        flota = AR.astillero.nueva(ARMADA);
+        AR.almacen.guarda(flota);
+        mapa();
+        return;
+      }
+      escenario = id;
+      fase = 'plan';
+      pintaPlan();
+    });
+  }
+  // la escaramuza: elegir las dos escuadras
+  function empieza() {
+    fase = 'elige';
+    escenario = null;
+    AR.pantalla.estado(1, fase);
+    AR.pantalla.escuadra(null);
+    AR.pantalla.elige(ARMADA.cascos, ARMADA.capitanes, ARMADA.modulos, ARMADA.turno.duracion, ARMADA.combate.maxNaves, (propias, enemigas) => {
+      if (!casos.empieza(propias, enemigas.length ? enemigas : propias).ok) return;
       fase = 'plan';
       pintaPlan();
     });
@@ -1252,6 +1801,6 @@ NUCLEO.alCargar(() => {
   lienzo.addEventListener('pointerup', suelta);
   lienzo.addEventListener('pointercancel', suelta);
   document.addEventListener('keydown', tecla);
-  empieza();
+  inicio();
   quitaCarga();
 });

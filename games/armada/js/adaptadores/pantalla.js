@@ -1,7 +1,7 @@
-// Fans of Armada · adaptador · PANTALLA: lo que va encima del lienzo en HTML: la cabecera con el turno y la fase, el botón de confirmar,
+// Fans of Armada · adaptador · PANTALLA: lo que va encima del lienzo en HTML: la cabecera con el turno, la chatarra, el objetivo y la fase, el botón de confirmar,
 // el del modo de viaje de la orden, la lista de la escuadra (con la marca de orden de cada nave, para seleccionarla), la barra de la nave
 // seleccionada (frenar, borrar la orden, no disparar), la leyenda de los
-// tres tipos de daño, la elección de la escuadra al empezar y el cartel del final. No decide nada: avisa por las funciones
+// tres tipos de daño, la elección de la escuadra al empezar, el mapa del sistema de la campaña, el astillero y el cartel del final. No decide nada: avisa por las funciones
 // que le pasa principal.js. Los textos salen de AR.TEXTOS y pasan por tr().
 'use strict';
 AR.pantalla = (() => {
@@ -14,8 +14,8 @@ AR.pantalla = (() => {
     if (texto) e.textContent = tr(texto, datos);
     return e;
   }
-  function boton(texto, alPulsar) {
-    const b = el('button', 'ar-boton', texto);
+  function boton(texto, alPulsar, datos) {
+    const b = el('button', 'ar-boton', texto, datos);
     b.type = 'button';
     b.addEventListener('click', alPulsar);
     return b;
@@ -35,11 +35,13 @@ AR.pantalla = (() => {
     const cabeza = el('header', 'ar-cabeza');
     piezas.turno = el('span', 'ar-turno');
     piezas.fase = el('span', 'ar-fase');
+    piezas.chatarra = el('span', 'ar-chatarra');
+    piezas.objetivo = el('span', 'ar-objetivo');
     piezas.confirmar = boton(T.confirmar, alConfirmar);
     piezas.viaje = boton(T.viaje.rapido, alViajar);
     piezas.viaje.classList.add('ar-secundario');
     piezas.progreso = el('i', 'ar-progreso');
-    cabeza.append(el('b', 'ar-titulo', T.titulo), piezas.turno, piezas.fase, piezas.viaje, piezas.confirmar, piezas.progreso);
+    cabeza.append(el('b', 'ar-titulo', T.titulo), piezas.turno, piezas.chatarra, piezas.objetivo, piezas.fase, piezas.viaje, piezas.confirmar, piezas.progreso);
     piezas.escuadra = el('aside', 'ar-escuadra');
     piezas.barra = el('nav', 'ar-barra');
     piezas.frena = boton(T.barra.frena, alBarra.frena);
@@ -110,6 +112,17 @@ AR.pantalla = (() => {
     piezas.viaje.textContent = tr(T.viaje[modo || 'rapido']);
     piezas.viaje.disabled = !modo;
   }
+  // el objetivo de la misión en la cabecera (los turnos que lleva en él de los que pide), con el nombre del de `escenario` (su id en
+  // T.campana) y, si tiene límite, los turnos que quedan (`quedan`); nada en la escaramuza (null)
+  function objetivo(o, escenario = null, quedan = null) {
+    const texto = (escenario && T.campana[escenario]?.objetivo) || T.objetivo;
+    const limite = quedan === null ? '' : ` · ${quedan === 1 ? tr(T.queda) : tr(T.quedan, { n: quedan })}`;
+    piezas.objetivo.textContent = o ? tr(texto, { n: o.llevados, t: o.turnos }) + limite : '';
+  }
+  // la chatarra recogida en el marcador de la cabecera
+  function chatarra(n) {
+    piezas.chatarra.textContent = tr(T.chatarra, { n: Math.round(n) });
+  }
   // la barra que avanza bajo la cabecera mientras se ejecuta el turno (f de 0 a 1)
   function progreso(f) {
     piezas.progreso.style.width = `${Math.round(f * 100)}%`;
@@ -127,37 +140,146 @@ AR.pantalla = (() => {
     piezas.panel.replaceChildren(el('h2', '', titulo), el('p', '', texto, datos), fila);
     piezas.panel.hidden = false;
   }
-  // al empezar: la escuadra, de 1 a `max` cascos que se van añadiendo (y quitando la última); `segundos` es lo que dura la ejecución
-  // de un turno. Al pulsar EMPEZAR avisa con la lista de cascos
-  function elige(cascos, segundos, max, alEmpezar) {
-    const elegidos = [];
-    const lista = el('p', 'ar-lista');
-    const anadir = Object.keys(cascos).map(id => boton(cascos[id].nombre.toUpperCase(), () => cambia(() => elegidos.push(id))));
-    const quitar = boton(T.elige.quitar, () => cambia(() => elegidos.pop()));
-    quitar.classList.add('ar-secundario');
+  // al empezar, la escaramuza: las dos escuadras, de 1 a `max` naves cada una, que se van añadiendo (y quitando la última). Cada nave sale
+  // con el capitán de su casco, y pulsarla en la lista pasa al siguiente de `capitanes` (y a «sin capitán»). Si el enemigo se deja vacío,
+  // saca las mismas naves que tú. `segundos` es lo que dura la ejecución de un turno. Al pulsar EMPEZAR avisa con las dos listas de
+  // { casco, capitan } (la enemiga vacía si no se eligió)
+  function elige(cascos, capitanes, modulos, segundos, max, alEmpezar) {
+    const bandos = { propias: [], enemigas: [] };
+    const vueltas = [...Object.keys(capitanes), null];
+    const piezasDe = [...Object.keys(modulos), null];   // lo que pasa por un hueco al pulsarlo: cada módulo y vacío
+    const siguiente = (lista, v) => lista[(lista.indexOf(v) + 1) % lista.length];
     const empezar = boton(T.elige.empezar, () => {
       piezas.panel.hidden = true;
-      alEmpezar(elegidos.slice());
+      const pedida = n => ({ casco: n.casco, capitan: n.capitan, modulos: n.huecos.filter(Boolean) });
+      alEmpezar(bandos.propias.map(pedida), bandos.enemigas.map(pedida));
     });
-    function cambia(hacer) {
-      hacer();
-      lista.textContent = elegidos.length ? elegidos.map(id => tr(cascos[id].nombre)).join(' · ') : tr(T.elige.vacia, { n: max });
-      anadir.forEach(b => { b.disabled = elegidos.length >= max; });
-      quitar.disabled = !elegidos.length;
-      empezar.disabled = !elegidos.length;
-    }
     const fila = (...botones) => {
       const f = el('div', 'ar-fila');
       f.append(...botones);
       return f;
     };
-    piezas.panel.replaceChildren(el('h2', '', T.elige.titulo), el('p', '', T.elige.texto, { s: segundos, n: max }), fila(...anadir), lista,
-      fila(quitar, empezar));
+    // una escuadra: su título, una fila para añadir cada casco y quitar la última, y la lista con el capitán y los huecos de cada nave
+    // una nave nueva de la lista: su casco con el capitán de serie y sus huecos con los módulos de serie (vacíos los que sobran)
+    const nueva = id => {
+      const serie = cascos[id].modulos ?? [];
+      return { casco: id, capitan: cascos[id].capitan ?? null, huecos: Array.from({ length: cascos[id].huecos ?? 0 }, (_, i) => serie[i] ?? null) };
+    };
+    function escuadraDe(bando, titulo) {
+      const lista = el('div', 'ar-fila ar-lista');
+      const anadir = Object.keys(cascos).filter(id => cascos[id].escaramuza !== false).map(id => boton(cascos[id].nombre.toUpperCase(), () => cambia(() => bandos[bando].push(nueva(id)))));
+      const quitar = boton(T.elige.quitar, () => cambia(() => bandos[bando].pop()));
+      quitar.classList.add('ar-secundario');
+      function pinta() {
+        const naves = bandos[bando];
+        const etiqueta = n => `${tr(cascos[n.casco].nombre)} · ${n.capitan ? tr(capitanes[n.capitan].nombre) : tr(T.elige.sinCapitan)}`;
+        const filas = naves.map(n => {
+          const capitan = boton(etiqueta(n), () => cambia(() => { n.capitan = siguiente(vueltas, n.capitan); }));
+          const huecos = n.huecos.map((m, i) => boton(m ? tr(modulos[m].corto) : tr(T.elige.hueco), () => cambia(() => { n.huecos[i] = siguiente(piezasDe, m); })));
+          [capitan, ...huecos].forEach(b => b.classList.add('ar-secundario'));
+          huecos.forEach(b => b.classList.add('ar-hueco'));
+          const f = el('div', 'ar-fila ar-nave-elegida');
+          f.append(capitan, ...huecos);
+          return f;
+        });
+        const vacia = bando === 'enemigas' ? T.elige.igual : T.elige.vacia;
+        lista.replaceChildren(...(filas.length ? filas : [el('span', '', vacia, { n: max })]));
+        anadir.forEach(b => { b.disabled = naves.length >= max; });
+        quitar.disabled = !naves.length;
+      }
+      return { nodos: [el('h3', '', titulo), fila(...anadir, quitar), lista], pinta };
+    }
+    const propias = escuadraDe('propias', T.elige.tuya);
+    const enemigas = escuadraDe('enemigas', T.elige.enemiga);
+    function cambia(hacer) {
+      hacer();
+      propias.pinta();
+      enemigas.pinta();
+      empezar.disabled = !bandos.propias.length;
+    }
+    // la ayuda larga, plegada: si no, en una pantalla baja empuja las listas y EMPEZAR fuera de la vista
+    const ayuda = el('details', 'ar-ayuda');
+    ayuda.append(el('summary', '', T.elige.ayuda), el('p', '', T.elige.texto, { s: segundos, n: max }));
+    piezas.panel.replaceChildren(el('h2', '', T.elige.titulo), el('p', '', T.elige.corto, { n: max }), ayuda, ...propias.nodos,
+      ...enemigas.nodos, fila(empezar));
     cambia(() => {});
     piezas.panel.hidden = false;
   }
-  function fin(ganador, alRepetir) {
-    cartel(T.final[ganador].titulo, T.final[ganador].texto, [{ texto: T.repetir, pulsa: alRepetir }]);
+  // el cartel del final: el de la escaramuza o, con `escenario` (su id en T.campana), el suyo, que lleva al astillero; datos = { c: chatarra
+  // recogida }
+  function fin(ganador, alRepetir, escenario = null, datos = {}) {
+    const f = escenario ? T.campana[escenario][ganador] ?? T.final[ganador] : T.final[ganador];
+    cartel(f.titulo, f.texto, [{ texto: escenario ? T.astillero.ir : T.repetir, pulsa: alRepetir }], datos);
+  }
+  // el astillero: v = { flota, cascos, modulos, oferta, vendidos, elegido ({ nave, hueco } o null) }; al = { repara(nave, capa),
+  // elige(nave, hueco), monta(modulo), amplia(nave), salir() }. Si la flota tiene huecos de más por dar (el premio del jefe), cada nave
+  // lleva su botón de AMPLIAR. Se vuelve a pintar entero tras cada acción
+  function astillero(v, al) {
+    const lista = v.flota.naves.map((n, i) => {
+      const f = el('div', 'ar-fila ar-nave-elegida');
+      const nombre = el('b', '', `${i + 1} · ${tr(v.cascos[n.casco].nombre)}`);
+      const reparar = ['casco', 'blindaje'].filter(k => n.danos[k] > 0)
+        .map(k => boton(T.astillero[k], () => al.repara(i, k), { n: n.danos[k] }));
+      reparar.forEach(b => { b.disabled = v.flota.chatarra <= 0; });
+      const amplia = v.flota.ampliar > 0 ? [boton(T.astillero.amplia, () => al.amplia(i))] : [];
+      const huecos = Array.from({ length: AR.astillero.huecosDe(n, v.cascos) }, (_, h) => {
+        const m = n.modulos[h];
+        const b = boton(m ? v.modulos[m].corto : T.elige.hueco, () => al.elige(i, h));
+        b.classList.add('ar-secundario', 'ar-hueco');
+        b.classList.toggle('ar-pulsado', Boolean(v.elegido && v.elegido.nave === i && v.elegido.hueco === h));
+        return b;
+      });
+      f.append(nombre, ...(reparar.length ? reparar : [el('span', '', T.astillero.entera)]), ...huecos, ...amplia);
+      return f;
+    });
+    const oferta = v.oferta.modulos.map(m => {
+      const vendido = v.vendidos.includes(m);
+      const b = boton(vendido ? T.astillero.vendido : T.astillero.modulo, () => al.monta(m), { m: tr(v.modulos[m].corto), p: v.oferta.precio });
+      b.disabled = vendido || !v.elegido || v.flota.chatarra < v.oferta.precio;
+      return b;
+    });
+    const fila = (...nodos) => {
+      const f = el('div', 'ar-fila');
+      f.append(...nodos);
+      return f;
+    };
+    const salir = boton(T.astillero.salir, al.salir);
+    const premio = v.flota.ampliar > 0 ? [el('p', '', v.flota.ampliar === 1 ? T.astillero.premioUno : T.astillero.premio, { n: v.flota.ampliar })] : [];
+    piezas.panel.replaceChildren(el('h2', '', T.astillero.titulo), el('p', '', T.astillero.texto), ...premio, el('h3', '', T.chatarra, { n: v.flota.chatarra }),
+      ...lista, el('h3', '', T.astillero.oferta), fila(...oferta), fila(salir));
+    piezas.panel.hidden = false;
+  }
+  // el mapa del sistema de la campaña: v = { nodos: [{ id, estado ('superado' | 'siguiente' | 'cerrado'), jugable }], naves, chatarra,
+  // actual (id del escenario que toca, o null), acabado }; al = { juega(id), nueva(), volver() }
+  function mapa(v, al) {
+    const S = T.sistema;
+    const nodos = v.nodos.map((n, i) => {
+      const f = el('div', `ar-fila ar-nodo ar-nodo-${n.estado}`);
+      f.append(el('b', '', `${i + 1} · ${tr(S.nodos[n.id])}`), el('span', '', n.jugable || n.estado === 'superado' ? S.estado[n.estado] : S.pronto));
+      return f;
+    });
+    const botones = el('div', 'ar-fila');
+    if (v.actual) botones.append(boton(S.jugar, () => al.juega(v.actual)));
+    const nueva = boton(S.nueva, al.nueva);
+    nueva.classList.add('ar-secundario');
+    botones.append(nueva, boton(S.volver, al.volver));
+    let texto = S.espera;
+    if (v.acabado) texto = S.acabado;
+    else if (v.actual) texto = S.texto;
+    piezas.panel.replaceChildren(el('h2', '', S.titulo), el('p', '', texto), el('h3', '', S.flota, { n: v.naves, c: v.chatarra }), ...nodos, botones);
+    piezas.panel.hidden = false;
+  }
+  // la pantalla de inicio: ESCARAMUZA o CAMPAÑA
+  function inicio(alEscaramuza, alCampana) {
+    cartel(T.titulo, T.inicio.texto, [{ texto: T.inicio.escaramuza, pulsa: alEscaramuza }, { texto: T.inicio.campana, pulsa: alCampana }]);
+  }
+  // el cartel de un escenario de campaña antes de empezar (su id en T.campana; datos = los huecos de su texto)
+  function escenario(id, datos, alEmpezar) {
+    cartel(T.campana[id].titulo, T.campana[id].texto, [{ texto: T.elige.empezar, pulsa: alEmpezar }], datos);
+  }
+  // el final del sistema solar: su cartel, VOLVER (la flota sigue guardada) y CAMPAÑA NUEVA
+  function finSistema(alVolver, alNueva) {
+    cartel(T.sistema.final.titulo, T.sistema.final.texto, [{ texto: T.sistema.volver, pulsa: alVolver }, { texto: T.sistema.nueva, pulsa: alNueva }]);
   }
   // el prototipo cerrado fuera del modo desarrollo: solo el aviso
   function cerrado() {
@@ -165,5 +287,5 @@ AR.pantalla = (() => {
     viaje(null);
     cartel(T.titulo, T.soloDesarrollo, []);
   }
-  return { monta, estado, viaje, escuadra, barra, progreso, elige, fin, cerrado };
+  return { monta, estado, viaje, escuadra, barra, progreso, chatarra, objetivo, elige, inicio, mapa, escenario, fin, astillero, finSistema, cerrado };
 })();

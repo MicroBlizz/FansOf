@@ -218,6 +218,7 @@ hook('cuenta', () => { ENERGIA.cargar(); });
 // Fans Of · la ETIQUETA «PROTOTIPO» dentro de cada juego (ADR 106): pequeña, de serie en el borde izquierdo, encima de la pestaña de comentarios, y solo
 // fuera de partida. En la alfa y en local se arrastra a cualquier borde (FLOTANTES, ADR 217). No se cierra ni avisa de nada: dice lo que es y, al tocarla, abre la ficha del juego en la biblioteca, que es donde se vota.
 // Es la misma en todos los juegos (core no sabe el tipo de cada uno ni lleva un `if` por juego). Tiene su propio estilo, como la pestaña de comentarios.
+// En la app de Android no sale (tarea 689, ADR 106): quien llega de Google Play no puede votar y «prototipo» le resta confianza.
 'use strict';
 const ETIQUETA_PROTOTIPO = (() => {
   // la ficha vive en la biblioteca, dos carpetas por encima del juego (también en /alfa/); en la app de Android, en la web de verdad
@@ -227,7 +228,8 @@ const ETIQUETA_PROTOTIPO = (() => {
   // La usa también la pestaña de comentarios (feedback.js), para ir las dos juntas (tarea #185)
   const FUERA = 30 + 20;   // el ancho de la pestaña de comentarios, la más ancha, y el marco con un poco de aire
   const borde = x => (x >= FUERA ? Math.round(x - FUERA) : 0);
-  if (typeof document === 'undefined') return { enlace, borde };
+  const sale = nativa => !nativa;   // solo en la web: en la app no hay ficha donde votar
+  if (typeof document === 'undefined') return { enlace, borde, sale };
   // lo de más hacia dentro en cada borde (lo que pide FLOTANTES): en los lados, fuera del marco del juego si hay sitio; arriba y abajo, nada
   const fuera = b => {
     const st = document.getElementById('stage'); if (!st || (b !== 'izq' && b !== 'der')) return 0;
@@ -255,13 +257,14 @@ const ETIQUETA_PROTOTIPO = (() => {
     const st = document.getElementById('stage'); a.style.left = borde(st ? st.getBoundingClientRect().left : 0) + 'px';
   };
   const iniciar = () => {
+    if (!sale(typeof NUCLEO !== 'undefined' && NUCLEO.nativa)) return;
     a.href = enlace(typeof AJUSTES !== 'undefined' ? AJUSTES.id : '', typeof NUCLEO !== 'undefined' && NUCLEO.nativa);
     document.head.appendChild(css); document.body.append(a);
     sitio = FLOTANTES.movible(a, { id: 'prototipo', borde: 'izq', a: 0.7, d: -97, hueco: 0, fuera }); pinta();   // de serie, justo encima de la pestaña de comentarios
     window.addEventListener('resize', pinta); setInterval(pinta, 1500);
   };
   if (document.body) iniciar(); else window.addEventListener('DOMContentLoaded', iniciar);
-  return { enlace, borde, fuera };
+  return { enlace, borde, sale, fuera };
 })();
 if (typeof module !== 'undefined') module.exports = ETIQUETA_PROTOTIPO;
 
@@ -631,7 +634,9 @@ if (typeof module !== 'undefined') module.exports = PRESENCIA;
 // preguntar si salir) y, si la persona quiere salir de verdad, el juego llama a ATRAS.sal(). Un juego que no se engancha sigue igual que antes.
 // Con una ventana común de core abierta (la confirmación, la pregunta para adultos, los comentarios) atrás no hace nada: no se acepta nada por ti.
 // En el navegador: tras un toque se pone una entrada de más en el historial (sin un toque, el navegador se la salta); atrás la gasta, se
-// avisa al juego y se vuelve a poner. En la app de Android: se escucha el backButton de Capacitor desde que carga, y salir cierra la app.
+// avisa al juego y se vuelve a poner. En la app de Android: se escucha el backButton de Capacitor en cuanto ha corrido todo el código (el juego ya
+// está enganchado; con el load solo, no lo estaba y atrás no hacía nada hasta el primer toque: tarea 682), y salir cierra la app.
+// El juego puede devolver en su hook un nombre corto de lo que hizo; ATRAS.alPulsar(fn) lo oye (el chivato del panel DEV en la app, tarea 682).
 // ATRAS.crear(d) es la lógica sin página (para los tests); el final de este archivo la conecta con la página.
 'use strict';
 const ATRAS = (() => {
@@ -640,7 +645,15 @@ const ATRAS = (() => {
   //      escuchaApp(fn) → backButton, ponEntrada(marca), largo() → entradas del historial, retrocede(n), cierraApp(), irA(url), raiz() → portada de la web }
   function crear(d) {
     let armado = false, saliendo = false;
-    const pide = () => { if (!saliendo && !d.comun()) d.avisa(); };
+    const oyentes = [];
+    // qué pasó con este atrás: lo que diga el juego, o por qué no se le preguntó
+    function resultado() {
+      if (saliendo) return 'saliendo';
+      if (d.comun()) return 'ventana de core';
+      return d.avisa() || 'sin respuesta';
+    }
+    const pide = () => { const que = resultado(); for (const fn of oyentes) fn(que); };
+    const alPulsar = fn => { oyentes.push(fn); };
     // armar: en la app, en cuanto carga; en el navegador, con un toque (sin él, el navegador se salta la entrada nueva al ir atrás)
     function arma() {
       if (armado || !d.hay()) return false;
@@ -666,7 +679,7 @@ const ATRAS = (() => {
     }
     // la página vuelve de la caché del navegador (adelante tras salir): todo como al cargar, y el siguiente toque la arma de nuevo
     function vuelve() { saliendo = false; if (!d.nativa()) armado = false; }
-    return { arma, alVolver, sal, vuelve, armado: () => armado };
+    return { arma, alVolver, sal, vuelve, alPulsar, armado: () => armado };
   }
   // la portada de la web (o de la alfa) para una dirección de un juego: lo que va antes de /games/
   const raizDe = ruta => { const i = ruta.indexOf('/games/'); return i < 0 ? '/' : ruta.slice(0, i + 1); };
@@ -691,10 +704,13 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
     });
     // pointerup y keydown cuentan como gesto también con el dedo (pointerdown solo con ratón)
     for (const ev of ['pointerup', 'keydown']) window.addEventListener(ev, a.arma, true);
-    window.addEventListener('load', () => { if (app()) a.arma(); });
+    // en la app, en cuanto ha corrido todo el código (el juego ya está enganchado); sin la puerta de carga, al load
+    const armaEnApp = () => { if (app()) a.arma(); };
+    if (typeof PUERTA_CARGA !== 'undefined') PUERTA_CARGA.alCodigo(armaEnApp); else window.addEventListener('load', armaEnApp);
     window.addEventListener('popstate', a.alVolver);
     window.addEventListener('pageshow', e => { if (e.persisted) a.vuelve(); });
     ATRAS.sal = a.sal;
+    ATRAS.alPulsar = a.alPulsar;
   })();
 }
 if (typeof module !== 'undefined') module.exports = ATRAS;

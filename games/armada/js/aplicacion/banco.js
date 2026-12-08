@@ -45,7 +45,7 @@ AR.creaBanco = (piezas, cifras, rng, opciones = {}) => {
     return r;
   }
   function nueva(casco, id, recorrido, bando) {
-    const n = { id, bando, casco: piezas.cascos[casco], eleccion: { ...piezas.inicial[casco] }, recorrido, escudo: AR.cargaEscudo.nueva(), defensa: { listas: 0, recargas: [] }, pos: { x: 0, y: 0 }, rumbo: 0, giroVel: 0, version: 0, acum: { prop: 0, aux: 0 } };
+    const n = { id, bando, casco: piezas.cascos[casco], eleccion: { ...piezas.inicial[casco] }, recorrido, modelo: null, escudo: AR.cargaEscudo.nueva(), defensa: { listas: 0, recargas: [] }, pos: { x: 0, y: 0 }, rumbo: 0, giroVel: 0, version: 0, acum: { prop: 0, aux: 0 } };
     monta(n);
     coloca(n, 0, 0);
     return n;
@@ -96,26 +96,39 @@ AR.creaBanco = (piezas, cifras, rng, opciones = {}) => {
     const f = forma(n);
     return { c: aMundo(n, f.centro), rumbo: n.rumbo, semi: f.semi, tipo: escudo, carga: AR.cargaEscudo.cargas(n.escudo) };
   }
-  function cambiaEscudo() {
-    escudo = ESCUDOS[(ESCUDOS.indexOf(escudo) + 1) % ESCUDOS.length];
-    return escudo;
+  // pone un escudo concreto (null: apagado)
+  function ponEscudo(tipo) {
+    if (!ESCUDOS.includes(tipo)) return AR.error('escudo_no_existe', { escudo: tipo });
+    escudo = tipo;
+    return AR.ok(escudo);
   }
 
-  // pone en el hueco la pieza siguiente de su lista
-  function cambia(naveId, huecoId) {
+  // pone en el hueco la pieza `pieza` de su lista (null: vacío), o la siguiente si no se dice cuál
+  function cambia(naveId, huecoId, pieza) {
     const n = nave(naveId);
     if (!n) return AR.error('nave_no_existe', { nave: naveId });
     const hueco = n.casco.huecos.find(h => h.id === huecoId);
     if (!hueco) return AR.error('hueco_no_existe', { hueco: huecoId });
     const lista = CICLO[hueco.tipo];
-    n.eleccion[huecoId] = lista[(lista.indexOf(n.eleccion[huecoId] || null) + 1) % lista.length];
+    if (pieza !== undefined && !lista.includes(pieza)) return AR.error('pieza_no_va', { hueco: huecoId, pieza });
+    n.eleccion[huecoId] = pieza !== undefined ? pieza : lista[(lista.indexOf(n.eleccion[huecoId] || null) + 1) % lista.length];
     efectos.haces = efectos.haces.filter(h => h.torre !== `${naveId}.${huecoId}`);   // el haz no salta a la pieza nueva
     return monta(n);
   }
 
   // dónde está, en el mundo, la boca `i` de una torre (o su pivote si no tiene bocas)
+  // (con modelo 3D, la torre gira sobre su anclaje del modelo)
   function boca(n, tr, i) {
-    return aMundo(n, AR.formas.aNave(instTorre(tr), tr.bocas[i] || [0, 0, 0]));
+    const sitio = n.modelo && n.modelo.torres[tr.hueco];
+    const inst = sitio ? { ...instTorre(tr), origen: sitio } : instTorre(tr);
+    return aMundo(n, AR.formas.aNave(inst, tr.bocas[i] || [0, 0, 0]));
+  }
+  // la nave se ve con un modelo 3D: sus toberas y torres (AR.fichasModelo.enNave), o null para volver a las del casco de piezas
+  function usaModelo(naveId, anclas) {
+    const n = nave(naveId);
+    if (!n) return AR.error('nave_no_existe', { nave: naveId });
+    n.modelo = anclas;
+    return AR.ok(n);
   }
   // dónde acaba un haz: el láser, en el escudo del blanco si lo toca; el railgun lo atraviesa y llega siempre a su centro
   function corteDeHaz(h) {
@@ -196,14 +209,16 @@ AR.creaBanco = (piezas, cifras, rng, opciones = {}) => {
       AR.efectos.emite(efectos, tipo, aMundo(n, m.c), [d[0] * vel, d[1] * vel, 0], rng);
     }
   }
+  // los motores de la nave: los del modelo 3D con que se ve, si lo hay (usaModelo), o los de su casco de piezas
+  const susMotores = n => (n.modelo ? n.modelo.motores : n.montada.motores);
   // los auxiliares que empujan hacia el giro: los de proa soplan hacia fuera del giro y los de popa hacia dentro
   function auxiliaresDelGiro(n) {
     const s = Math.sign(n.giroVel);
-    return n.montada.motores.auxiliares.filter(m => m.dir[1] === (m.c[0] > 0 ? -s : s));
+    return susMotores(n).auxiliares.filter(m => m.dir[1] === (m.c[0] > 0 ? -s : s));
   }
   function motores(n, dt) {
     const p = cifras.propulsion, a = cifras.auxiliar;
-    for (n.acum.prop += dt; n.acum.prop >= p.cada; n.acum.prop -= p.cada) chorro(n, 'propulsion', n.montada.motores.principal, () => [-1, 0, 0], p.vel);
+    for (n.acum.prop += dt; n.acum.prop >= p.cada; n.acum.prop -= p.cada) chorro(n, 'propulsion', susMotores(n).principal, () => [-1, 0, 0], p.vel);
     if (Math.abs(n.giroVel) < a.umbral) return;
     for (n.acum.aux += dt; n.acum.aux >= a.cada; n.acum.aux -= a.cada) chorro(n, 'auxiliar', auxiliaresDelGiro(n), m => m.dir, a.vel);
   }
@@ -253,7 +268,7 @@ AR.creaBanco = (piezas, cifras, rng, opciones = {}) => {
   }
 
   return {
-    naves, nave, efectos, cambia, paso, bocaDeTorre, finDeHaz, aMundo, instTorre, CICLO,
-    barrera, cambiaEscudo, escudo: () => escudo, tiempo: () => tiempo,
+    naves, nave, efectos, cambia, usaModelo, paso, bocaDeTorre, finDeHaz, aMundo, instTorre, CICLO,
+    barrera, ponEscudo, ESCUDOS, escudo: () => escudo, tiempo: () => tiempo,
   };
 };

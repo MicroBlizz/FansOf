@@ -23,6 +23,17 @@ const PP_AGENDA_PISTAS = Object.freeze({
   w8n1: 'Llega al Fondo del mar.',
   w9n1: 'Llega al Jardín de cerezos.',
   w10n1: 'Llega al Espacio.',
+  // Mundo Píxel
+  w21n1: 'Llega a la Cueva de Cristales.',
+  w22n1: 'Llega a la Selva de los Tucanes.',
+  w23n1: 'Llega al Oasis del Desierto.',
+  w24n1: 'Llega al Volcán de Gominola.',
+  w25n1: 'Llega a la Montaña de la Aurora.',
+  w26n1: 'Llega a la Isla del Tesoro.',
+  w27n1: 'Llega a la Fábrica de Juguetes.',
+  w28n1: 'Llega a la Biblioteca Mágica.',
+  w29n1: 'Llega al Salón Recreativo.',
+  w30n1: 'Llega al Castillo Píxel.',
   // Compañeros
   amigo: 'Pasa el nivel 3 y juega con tu equipo.',
   arcoiris: 'A veces una burbuja brilla. ¡Mira bien!',

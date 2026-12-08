@@ -7,7 +7,7 @@
 const PP_AGENDA_DATOS = (() => {
   const f = Object.freeze;
   const p = (k, titulo, icono, tambien = []) => f({ k, titulo, icono, tambien: f(tambien) });
-  const cap = (id, titulo, icono, color, paginas) => f({ id, titulo, icono, color, paginas: f(paginas) });
+  const cap = (id, titulo, icono, color, paginas, soloPruebas = false) => f({ id, titulo, icono, color, paginas: f(paginas), soloPruebas });   // soloPruebas: el capítulo solo sale en la alfa y en desarrollo (agenda-juego.js)
   return f([
     cap('jugar', 'Cómo se juega', 'pg-corazon', '#ffe36e', [
       p('w1n1', 'Hacer pop', 'i-mano'), p('w1n2', 'Caen las de al lado', 'i-burbujas'), p('w1n3', 'Tus toques', 'i-toques3'),
@@ -19,6 +19,13 @@ const PP_AGENDA_DATOS = (() => {
       p('w5n1', 'La cereza', 'i-cereza'), p('w6n1', 'Todo mezclado', 'i-burbujas'), p('w7n1', 'El cohete', 'i-cohete'),
       p('w8n1', 'La burbujeante', 'f-gota'), p('w9n1', 'El pétalo', 'i-petalo'), p('w10n1', 'El Espacio', 'sl-ceoespacial'),
     ]),
+    // el Mundo Píxel (región 3, tarea 614): solo en pruebas hasta que la región se abra a todos (tarea 621)
+    cap('pixel', 'Mundo Píxel', 'i-moneda', '#9fe8b0', [
+      p('w21n1', 'El túnel', 'i-burbujas'), p('w22n1', 'Todas las filas', 'i-burbujas'), p('w23n1', 'Arriba y abajo', 'i-petalo'),
+      p('w24n1', 'Sin bordes', 'i-estrella'), p('w25n1', 'La moneda píxel', 'i-moneda'), p('w26n1', 'El tesoro escondido', 'i-cofre'),
+      p('w27n1', 'El aspa con túnel', 'i-estrella'), p('w28n1', 'Viejos amigos', 'i-cohete'), p('w29n1', 'Todo a la vez', 'i-burbujas'),
+      p('w30n1', 'El rey píxel', 'sl-ceo'),
+    ], true),
     cap('companeros', 'Compañeros', 'pg-gatito', '#8eeee4', [
       p('amigo', 'Tu amigo', 'sl-osito'), p('arcoiris', 'La burbuja arcoíris', 'pg-arcoiris'), p('escondidos', 'Compañeros escondidos', 'sl-bunny'),
       p('equipoToca', 'Tu equipo', 'bi-companeros'), p('equipoLleno', 'Equipo lleno', 'sl-panda'),

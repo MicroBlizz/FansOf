@@ -90,4 +90,5 @@ IDIOMA.add({
   "Avanzado": "Advanced",
   "Desarrollo": "Development",
   "CERRAR": "CLOSE",
+  "Atrás: {que}": "Back: {que}",
 });

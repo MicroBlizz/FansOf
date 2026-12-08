@@ -1,7 +1,7 @@
 /* Fans of Pop · el bocadillo de Lola (js/comun/pantallas/lola.js): abajo, con su cara a la izquierda. De alto a medida del texto, con ¡VALE! grande en el
    mismo sitio y «Saltar» pequeño a la izquierda (Pepins, 19-11-2026, tarea #140). Con una ventana abierta sale arriba para no tapar sus botones. */
 #pp-lola { position: absolute; left: 14px; right: 14px; bottom: 26px; display: flex; align-items: flex-end; gap: 6px; pointer-events: auto; z-index: 40; }
-#pp-ui:has(#pp-lola.pp-bloquea:not([hidden]))::before { content: ''; position: absolute; inset: 0; z-index: 39; pointer-events: auto; background: rgba(60, 20, 60, 0.32); }   /* tapa y oscurece todo hasta pulsar ¡VALE! */
+#pp-ui.pp-lola-tapa::before { content: ''; position: absolute; inset: 0; z-index: 39; pointer-events: auto; background: rgba(60, 20, 60, 0.32); }   /* tapa y oscurece todo hasta pulsar ¡VALE! */
 #pp-lola.pp-entra { animation: pp-lola 0.35s cubic-bezier(.3, 1.6, .5, 1) both; }
 @keyframes pp-lola { from { transform: translateY(140px); } to { transform: translateY(0); } }
 #pp-lola-cara { flex: none; width: 96px; height: 96px; animation: pp-bota 0.9s ease-in-out infinite; }
@@ -19,6 +19,6 @@
 #pp-lola-vale.pp-sacude { animation: pp-vale-salta 0.45s ease-out; }
 @keyframes pp-vale-salta { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.18) rotate(-4deg); } 60% { transform: scale(0.95) rotate(3deg); } }
 /* con una ventana abierta (pausa, nivel superado…) Lola espera escondida y vuelve al cerrarla; las que explican la ventana salen arriba */
-#pp-ui:has(#pp-modal:not([hidden])) #pp-lola { visibility: hidden; }
-#pp-ui:has(#pp-modal:not([hidden])) #pp-lola.pp-encima { visibility: visible; top: 22px; bottom: auto; align-items: flex-start; }
-#pp-ui:has(#pp-modal:not([hidden])) #pp-lola.pp-encima .pp-bocadillo::before { bottom: auto; top: 30px; }
+#pp-ui.pp-con-ventana #pp-lola { visibility: hidden; }
+#pp-ui.pp-con-ventana #pp-lola.pp-encima { visibility: visible; top: 22px; bottom: auto; align-items: flex-start; }
+#pp-ui.pp-con-ventana #pp-lola.pp-encima .pp-bocadillo::before { bottom: auto; top: 30px; }

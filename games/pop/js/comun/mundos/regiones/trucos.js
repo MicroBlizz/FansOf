@@ -8,6 +8,7 @@
 // del nivel); `null` = truco aún sin programar (el generador no hace nada)
 const PP_TRUCOS = {
   aspa: { nombre: 'Aspa', aplica: t => ppPonAspas(t) },
+  tunel: { nombre: 'Túnel', aplica: t => { ppPonTunel(t); if (t.aspas) ppPonAspas(t); } },   // región 3 (js/comun/mundos/regiones/tunel.js)
   setos: { nombre: 'Setos', aplica: null },
   gemelas: { nombre: 'Gemelas', aplica: null },
   gigante: { nombre: 'Gigante 2x2', aplica: null },
@@ -24,6 +25,7 @@ function ppAspa(n, mask, t) {
   for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
     const x = x0 + dx, y = y0 + dy;
     if (x >= 0 && y >= 0 && x < n && y < n && mask[y * n + x]) v.push(y * n + x);
+    else { const j = ppEsquinaTunel(n, mask, x, y, dx, dy); if (j >= 0 && !v.includes(j)) v.push(j); }   // la esquina que se sale da la vuelta por el túnel (regiones/tunel.js)
   }
   return v;
 }

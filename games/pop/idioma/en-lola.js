@@ -70,4 +70,17 @@ IDIOMA.add({
   "¡Un cohete! Despega hacia los lados.": "A rocket! It blasts off to the sides.",
   "¡Una concha! Tiene una perlita: te da 1 toque.": "A shell! It has a little pearl: you get 1 tap.",
   "¡Una burbuja sorpresa! Siempre trae un regalito.": "A surprise bubble! It always brings a little gift.",
+  // el Mundo Píxel (región 3, tarea 614)
+  "Esta fila no tiene bordes: sale y entra por el otro lado.": "This row has no edges: out one side, in the other.",
+  "Ahora todas las filas dan la vuelta.": "Now every row wraps around.",
+  "Lo de arriba sale por abajo.": "What leaves the top comes in at the bottom.",
+  "¡Ningún borde! Todo da la vuelta.": "No edges! Everything wraps around.",
+  "¡Moneda! Te regala un toque.": "A coin! It gives you a tap.",
+  "El tesoro sale al segundo golpe.": "The treasure pops out on the second hit.",
+  "El aspa también cruza el borde.": "The X-Pop crosses the edge too.",
+  "Los viejos amigos vuelven: cohetes y pétalos.": "Old friends are back: rockets and petals.",
+  "¡Todo a la vez! Piensa cada toque.": "Everything at once! Think each tap.",
+  "¡El rey te espera al final!": "The king awaits at the end!",
+  "+1 toque": "+1 tap",
+  "No puedo guardar tu partida: el móvil se ha quedado sin espacio. Libera un poco para no perder lo que avances.": "I can't save your game: your phone is out of space. Free up a little so you don't lose your progress.",
 });

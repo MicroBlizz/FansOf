@@ -11,54 +11,82 @@ AR.Combate = class Combate {
   #ordenadas = new Map();   // id de nave del jugador -> turno en que recibió su última orden
   #vuelo = [];   // los proyectiles que siguen en el aire
   #formacion = new AR.Formacion();   // las naves del jugador que van en formación
+  #chatarra;   // la que dejan las naves que caen y la que recoge el jugador (AR.Chatarra)
+  #mision;   // la de un escenario de campaña (AR.mision.de): { objetivo (AR.Objetivo), refuerzos: [{ turno, naves }], asteroides, escoltadas }; null en la escaramuza
+  #llegados = [];   // los sucesos de los refuerzos que ya han entrado este turno, para darlos al ejecutarlo
 
-  constructor(jugadores, enemigos) {
+  constructor(jugadores, enemigos, chatarra = AR.Chatarra.nueva(null).valor, mision = null) {
     this.#jugadores = jugadores;
     this.#enemigos = enemigos;
+    this.#chatarra = chatarra;
+    this.#mision = mision;
   }
 
-  // las naves de un bando en línea de frente: centradas en `punto`, separadas `separacion` en perpendicular a su orientación y todas
-  // con esa orientación. Resultado: las naves en orden, o el error de la primera que no valga
-  static #linea(cfg, bando, cascos) {
-    const sitio = cfg.combate[bando];
-    const naves = [];
-    for (let i = 0; i < cascos.length; i++) {
-      const centro = i - (cascos.length - 1) / 2;
-      const punto = AR.geo.avanza(sitio, sitio.orientacion + 90, centro * cfg.combate.separacion);
-      const nave = AR.Nave.nueva(cfg.cascos[cascos[i]], cfg.armas, cfg.multiplicadores,
-        { id: `${bando}-${i + 1}`, bando, casco: cascos[i], x: punto.x, y: punto.y, orientacion: sitio.orientacion }, cfg.movimiento, cfg.capitanes);
-      if (!nave.ok) return nave;
-      naves.push(nave.valor);
-    }
-    return AR.ok(naves);
+  // cfg = las cifras (ARMADA); propias y enemigas = de 1 a cfg.combate.maxNaves naves (ver AR.escuadras.pide); sin enemigas, el enemigo saca las
+  // mismas que el jugador. Resultado: el combate, o 'escuadra-invalida' / 'casco-desconocido' / 'capitan-desconocido' / 'chatarra-invalida' /
+  // 'salida-invalida'
+  // (o el error de una nave o de sus módulos)
+  // escenario = el de un escenario de campaña (cfg.campana), o nada en la escaramuza: sus salidas, su objetivo, sus refuerzos y sus asteroides
+  // (ver AR.mision.de)
+  static nuevo(cfg, propias, enemigas = propias, escenario = null) {
+    const bandos = [AR.escuadras.pide(cfg, propias), AR.escuadras.pide(cfg, enemigas)];
+    const mala = bandos.find(b => !b.ok);
+    if (mala) return mala;
+    const salida = bando => escenario?.salida?.[bando] ?? cfg.combate[bando];
+    if (escenario && !['jugador', 'enemigo'].every(b => AR.escuadras.pose(salida(b)))) return AR.error('salida-invalida');
+    const [jugadores, enemigos] = ['jugador', 'enemigo'].map((bando, i) => AR.escuadras.linea(cfg, bando, bandos[i].valor, salida(bando)));
+    const chatarra = AR.Chatarra.nueva(cfg.chatarra ?? null);
+    const fallo = [jugadores, enemigos, chatarra].find(b => !b.ok);
+    if (fallo) return fallo;
+    const mision = escenario ? AR.mision.de(cfg, escenario, enemigas.length) : AR.ok(null);
+    if (!mision.ok) return mision;
+    const combate = new Combate(jugadores.valor, enemigos.valor, chatarra.valor, mision.valor);
+    combate.#apunta();
+    return AR.ok(combate);
   }
-
-  // cfg = las cifras (ARMADA); cascos = de 1 a cfg.combate.maxNaves nombres de casco: el enemigo saca los mismos.
-  // Resultado: el combate, o 'escuadra-invalida' / 'casco-desconocido' (o el error de una nave)
-  static nuevo(cfg, cascos) {
-    if (!Array.isArray(cascos) || cascos.length < 1 || cascos.length > cfg.combate.maxNaves) return AR.error('escuadra-invalida');
-    const desconocido = cascos.find(c => !Object.hasOwn(cfg.cascos, c));
-    if (desconocido !== undefined) return AR.error('casco-desconocido', { casco: desconocido });
-    const [jugadores, enemigos] = ['jugador', 'enemigo'].map(bando => Combate.#linea(cfg, bando, cascos));
-    const fallo = [jugadores, enemigos].find(b => !b.ok);
-    return fallo || AR.ok(new Combate(jugadores.valor, enemigos.valor));
-  }
-
   get turno() { return this.#turno; }
   // las naves de cada bando, en el orden en que salieron (los ids siguen ese orden)
   get jugadores() { return this.#jugadores; }
   get enemigos() { return this.#enemigos; }
-  // 'jugador' o 'enemigo' si ya hay ganador (caen todas las naves del otro), 'empate' si caen todas a la vez, '' si sigue
+  // 'jugador' o 'enemigo' si ya hay ganador (caen todas las naves del otro), 'empate' si caen todas a la vez, '' si sigue. En un escenario
+  // de campaña gana el jugador al cumplir el objetivo (aunque queden enemigos) y pierde si caen todas sus naves o su convoy (AR.mision)
   get ganador() {
+    if (this.#mision) return AR.mision.ganador(this.#jugadores, this.#mision, this.#turno);
     const j = this.#jugadores.some(n => n.viva);
     const e = this.#enemigos.some(n => n.viva);
     if (j && e) return '';
     if (!j && !e) return 'empate';
     return j ? 'jugador' : 'enemigo';
   }
+  // la chatarra: las piezas que quedan en el mapa y lo que ha recogido el jugador
+  get chatarra() { return { piezas: this.#chatarra.piezas, recogida: this.#chatarra.recogida }; }
+  // lo que pinta la pantalla de la misión (AR.mision.estado); null en la escaramuza
+  get mision() { return this.#mision && AR.mision.estado(this.#mision, this.#turno); }
+  // las naves escoltadas de la misión (el convoy): del bando del jugador, pero sin sus órdenes ni en su escuadra
+  get escoltadas() { return this.#mision ? this.#mision.escoltadas : []; }
+  // las reglas del turno con el terreno de la misión: sus asteroides y, si toca, el fuego de apoyo
+  #conTerreno(reglas) {
+    const m = this.#mision;
+    return m ? { ...reglas, asteroides: m.asteroides, apoyo: AR.mision.reglasApoyo(m, this.#enemigos) } : reglas;
+  }
+  // al empezar a planificar un turno, la zona del fuego de apoyo de la misión, si toca (AR.mision.apunta)
+  #apunta() {
+    if (this.#mision) AR.mision.apunta(this.#mision, [...this.#jugadores, ...this.escoltadas], this.#enemigos, this.#turno);
+  }
+  // entran los refuerzos de este turno: pasan a las naves del enemigo, que ya pueden recibir órdenes. Se llama antes de dar las órdenes del
+  // enemigo (y ejecuta lo hace por si no): una segunda vez no hace nada. Devuelve las naves que han entrado
+  entran() {
+    const m = this.#mision;
+    if (!m) return [];
+    const llegan = m.refuerzos.filter(r => r.turno <= this.#turno);
+    m.refuerzos = m.refuerzos.filter(r => r.turno > this.#turno);
+    for (const r of llegan) this.#enemigos = [...this.#enemigos, ...r.naves];
+    this.#llegados.push(...llegan.map(r => ({ suceso: 'refuerzo', t: 0, naves: r.naves.map(n => n.id) })));
+    return llegan.flatMap(r => r.naves);
+  }
   // los proyectiles en el aire ahora mismo (copias para pintar)
   get proyectiles() { return this.#vuelo.map(p => ({ ...p })); }
-  fotos() { return [...this.#jugadores, ...this.#enemigos].map(n => n.foto()); }
+  fotos() { return [...this.#jugadores, ...this.escoltadas, ...this.#enemigos].map(n => n.foto()); }
   // la marca de orden de una nave del jugador: 'nueva' si la recibió en este turno, 'anterior' si conserva una de un turno pasado,
   // 'sin' si no tiene orden. Una nave suelta (a la deriva) cuenta como con orden
   marca(id) {
@@ -240,17 +268,23 @@ AR.Combate = class Combate {
   // ejecuta el turno con las órdenes del enemigo: poses = { [id de nave enemiga]: pose } (la pose puede traer `refuerzo`: el sector del
   // escudo que refuerza, o null; y `habilidad`: true para usar la del capitán). Las naves enemigas caídas no reciben orden y una viva sin
   // pose conserva la que tenía. Las órdenes del jugador se mantienen de un turno a otro hasta que las cambie.
-  // reglas = { mapa, turno, movimiento, choques, escudo, proyectiles }. Resultado: { cuadros, sucesos, vuelos, ganador } (vuelos: los
-  // proyectiles en el aire tras cada paso; los del último quedan guardados para el turno siguiente), o 'partida-acabada'
+  // reglas = { mapa, turno, movimiento, choques, escudo, proyectiles }. Resultado: { cuadros, sucesos, vuelos, restos, recogida, ganador }
+  // (vuelos: los proyectiles en el aire tras cada paso, los del último quedan guardados para el turno siguiente; restos: la chatarra en el
+  // mapa tras cada paso; recogida: la del jugador al acabar), o 'partida-acabada'
   ejecuta(poses, reglas) {
     if (this.ganador) return AR.error('partida-acabada');
+    this.entran();
+    const entran = this.#llegados;
+    this.#llegados = [];
     for (const n of this.#enemigos) {
       if (n.viva && poses[n.id]) this.#ordenaEnemiga(n, poses[n.id], reglas);
     }
-    const r = AR.turno.ejecuta([...this.#jugadores, ...this.#enemigos], reglas, this.#vuelo);
+    const r = AR.turno.ejecuta([...this.#jugadores, ...this.escoltadas, ...this.#enemigos], this.#conTerreno(reglas), this.#vuelo, this.#chatarra);
     this.#vuelo = r.proyectiles;
+    if (this.#mision) AR.mision.cuenta(this.#mision, this.#jugadores, this.#enemigos);
     this.#turno += 1;
-    return AR.ok({ cuadros: r.cuadros, sucesos: r.sucesos, vuelos: r.vuelos, ganador: this.ganador });
+    this.#apunta();
+    return AR.ok({ cuadros: r.cuadros, sucesos: [...entran, ...r.sucesos], vuelos: r.vuelos, restos: r.restos, recogida: this.#chatarra.recogida, ganador: this.ganador });
   }
 };
 // los modos de viaje que puede pedir el jugador

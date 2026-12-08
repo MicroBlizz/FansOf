@@ -13,6 +13,7 @@ function ppFxEntraSala(T) {
 }
 function ppFxToque(T, i, r) {
   const n = T.n;
+  PP_TUNEL_DIBUJO.toque(T, r);   // región 3: el «+1» de la moneda y la flechita del pop que no se ve
   for (const j of r.pops) { PP_FX.celdas[j] = { t: 0, dir: 'pop', demora: j === i ? 0 : 0.05 }; }
   for (const j of r.subes) { PP_FX.celdas[j] = { t: 0, dir: 'sube', demora: j === i ? 0 : 0.05 }; }
   // las dobles que pierden la nata: rebotan (como al subir) y sueltan nata y virutas

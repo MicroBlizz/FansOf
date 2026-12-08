@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 78 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 84 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
 // Fans of Pop · JEFES DISFRAZADOS DE CADA MUNDO (tarea 152, nodo A10; diseño en docs/pop/tarea-152/region-2-diseno.md): desde la región 2, cada mundo
 // tiene su jefe (un villano de Microblizz o de Phony disfrazado del mundo) en vez del CEO de siempre. Aquí está la lista y cómo se consulta;
 // los datos de cada región van en su archivo (js/comun/mundos/regiones/r02-jefes.js). Un jefe es un rival más: ppSlimeDe lo encuentra aquí
@@ -56,6 +56,7 @@ const ppBaseTope = (m, opt, tiradas, lista) => (lista && m >= PP_MUNDOS_POR_REGI
 // del nivel); `null` = truco aún sin programar (el generador no hace nada)
 const PP_TRUCOS = {
   aspa: { nombre: 'Aspa', aplica: t => ppPonAspas(t) },
+  tunel: { nombre: 'Túnel', aplica: t => { ppPonTunel(t); if (t.aspas) ppPonAspas(t); } },   // región 3 (js/comun/mundos/regiones/tunel.js)
   setos: { nombre: 'Setos', aplica: null },
   gemelas: { nombre: 'Gemelas', aplica: null },
   gigante: { nombre: 'Gigante 2x2', aplica: null },
@@ -72,6 +73,7 @@ function ppAspa(n, mask, t) {
   for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
     const x = x0 + dx, y = y0 + dy;
     if (x >= 0 && y >= 0 && x < n && y < n && mask[y * n + x]) v.push(y * n + x);
+    else { const j = ppEsquinaTunel(n, mask, x, y, dx, dy); if (j >= 0 && !v.includes(j)) v.push(j); }   // la esquina que se sale da la vuelta por el túnel (regiones/tunel.js)
   }
   return v;
 }
@@ -146,7 +148,7 @@ const ppEsHielo = e => e === PP_ESP.hielo || e === PP_ESP.aspaHielo;
 function ppEsSuya(e, pref, falta = 0) {
   if (Array.isArray(pref)) return pref.some(p => ppEsSuya(e, p, falta));
   if (pref === 'especial') return e > 0;
-  if (pref === 'aspaDoble') return e >= PP_ESP.aspa && falta >= 2;
+  if (pref === 'aspaDoble') return e >= PP_ESP.aspa && e <= PP_ESP.camaleonCruz && falta >= 2;
   return e === pref || (pref === PP_ESP.hielo && ppEsHielo(e));
 }
 // las casillas a las que salta de preferencia un compañero con ese `fx`: las que siguen arriba (`falta[i] > 0`: golpes que quedan) y son de su tipo. Con `fx.miel`
@@ -161,6 +163,103 @@ function ppSuyasDe(esp, falta, fx, miel) {
 }
 // los destinos de un salto de `golpes` entre las suyas ya barajadas: las primeras o, con `mismo` (Zorro Guadaña), todos los golpes sobre la primera
 const ppDestinosSalto = (suyas, golpes, mismo) => (mismo ? (suyas.length ? Array(golpes).fill(suyas[0]) : []) : suyas.slice(0, golpes));
+
+;
+// Fans of Pop · el TÚNEL de la región 3 «Mundo Píxel» (tarea 614; reglas: docs/pop/region-3/reglas.md, ADR 310). Lo que sale por un borde entra por
+// el otro: la primera y la última burbuja de una fila (o columna) con túnel se alcanzan entre sí, aunque la forma no toque el borde del cuadrado.
+// El túnel viaja DENTRO de la máscara como bits (mask[i] sigue siendo verdadero si hay burbuja, así que todo el código que solo mira
+// «¿hay burbuja?» no cambia): bit 1 = burbuja, bit 2 = «la fila de esta casilla tiene túnel», bit 4 = «su columna tiene túnel».
+// Lo usan ppCruz (js/comun/mundos/niveles.js) y ppAspa (js/comun/mundos/regiones/trucos.js). Lógica pura: sin reloj ni guardado; el azar lo pone el nivel.
+'use strict';
+const PP_TUNEL = Object.freeze({ fila: 2, columna: 4 });
+// la primera y la última burbuja de la fila `k` (o de la columna `k`), como índices de casilla; null si no hay ninguna
+function ppExtremos(n, mask, k, porFila) {
+  let a = -1, b = -1;
+  for (let c = 0; c < n; c++) {
+    const i = porFila ? k * n + c : c * n + k;
+    if (mask[i]) { if (a < 0) a = i; b = i; }
+  }
+  return a < 0 ? null : [a, b];
+}
+// ¿son vecinas de las de siempre (pegadas en su línea)?
+const ppPegadas = (n, a, b, porFila) => Math.abs(a - b) === (porFila ? 1 : n);
+// el otro extremo de la línea de i si i es uno de sus extremos y no son vecinas (si no, -1)
+function ppOtroExtremo(n, mask, i, k, porFila) {
+  const e = ppExtremos(n, mask, k, porFila);
+  if (!e || e[0] === e[1]) return -1;
+  const otro = e[0] === i ? e[1] : e[1] === i ? e[0] : -1;
+  return otro < 0 || ppPegadas(n, i, otro, porFila) ? -1 : otro;
+}
+// las casillas EXTRA que alcanza i por túnel (sin duplicados): vacío si su fila y su columna no tienen túnel, si i no es un extremo o si ya son vecinas
+function ppVecinasTunel(n, mask, i) {
+  const x = i % n, y = (i - x) / n, v = [];
+  if (mask[i] & PP_TUNEL.fila) { const o = ppOtroExtremo(n, mask, i, y, true); if (o >= 0) v.push(o); }
+  if (mask[i] & PP_TUNEL.columna) { const o = ppOtroExtremo(n, mask, i, x, false); if (o >= 0 && !v.includes(o)) v.push(o); }
+  return v;
+}
+// la esquina (x, y) de un aspa que se sale de la forma, ¿dónde cae por túnel? `dx`, `dy`: hacia dónde iba. Si se sale del tramo de su fila (y la
+// fila tiene túnel) cae en el otro extremo de esa fila; si no, igual con su columna. -1 si no cae en ninguna
+function ppEsquinaTunel(n, mask, x, y, dx, dy) {
+  if (y >= 0 && y < n) {
+    const e = ppExtremos(n, mask, y, true);
+    if (e && e[0] !== e[1] && (mask[e[0]] & PP_TUNEL.fila) && (x < e[0] % n || x > e[1] % n)) return dx < 0 ? e[1] : e[0];
+  }
+  if (x >= 0 && x < n) {
+    const e = ppExtremos(n, mask, x, false);
+    if (e && e[0] !== e[1] && (mask[e[0]] & PP_TUNEL.columna) && (y < (e[0] - x) / n || y > (e[1] - x) / n)) return dy < 0 ? e[1] : e[0];
+  }
+  return -1;
+}
+// las líneas (filas o columnas) con 2 o más burbujas no vecinas: sus índices de línea
+function ppLineasTunel(n, mask, porFila) {
+  const v = [];
+  for (let k = 0; k < n; k++) { const e = ppExtremos(n, mask, k, porFila); if (e && !ppPegadas(n, e[0], e[1], porFila) && e[0] !== e[1]) v.push(k); }
+  return v;
+}
+// cuántas filas con túnel lleva el nivel `l` de `niveles` cuando son «algunas»: 1 en el primero, hasta la mitad de las válidas en el último, creciendo
+function ppTunelCuantas(validas, l, niveles) {
+  const tope = Math.max(1, Math.floor(validas / 2)), prog = niveles > 1 ? (l - 1) / (niveles - 1) : 0;
+  return Math.min(validas, Math.round(1 + (tope - 1) * prog));
+}
+// baraja (Fisher-Yates) una copia de la lista con el azar del nivel
+function ppBarajaTunel(lista, az) {
+  const v = lista.slice();
+  for (let i = v.length - 1; i > 0; i--) { const j = Math.floor(az() * (i + 1)); [v[i], v[j]] = [v[j], v[i]]; }
+  return v;
+}
+// pone el bit de túnel en todas las burbujas de la línea k
+function ppMarcaLinea(n, mk, k, porFila) {
+  for (let c = 0; c < n; c++) { const i = porFila ? k * n + c : c * n + k; if (mk[i]) mk[i] |= porFila ? PP_TUNEL.fila : PP_TUNEL.columna; }
+}
+// el truco del mundo: `tunel` = { filas: 'algunas'|'todas'|null, columnas: 'todas'|null } (dato del mundo). Pone los bits en `mk` (en el sitio)
+function ppPonTunel({ n, mk, tunel, az, l, niveles }) {
+  if (!tunel) return;
+  const filas = ppLineasTunel(n, mk, true), cols = ppLineasTunel(n, mk, false);   // se miden antes de poner ningún bit
+  // «algunas»: las filas más anchas primero (donde el túnel más se nota; a igual ancho, al azar del nivel)
+  const ancho = k => { const e = ppExtremos(n, mk, k, true); return e[1] - e[0]; };
+  const dellas = tunel.filas === 'algunas' ? ppBarajaTunel(filas, az).sort((a, b) => ancho(b) - ancho(a)).slice(0, ppTunelCuantas(filas.length, l, niveles)) : tunel.filas === 'todas' ? filas : [];
+  for (const k of dellas) ppMarcaLinea(n, mk, k, true);
+  if (tunel.columnas === 'todas') for (const k of cols) ppMarcaLinea(n, mk, k, false);
+}
+
+;
+// Fans of Pop · la MONEDA PÍXEL de la región 3 (tarea 614; reglas: docs/pop/region-3/reglas.md): al reventarla del todo regala un toque (T.limite += 1,
+// ppToca en js/comun/partida/tablero.js). Aquí, el cálculo del límite del generador con monedas: una tirada ya no vale su longitud sino el PRESUPUESTO
+// inicial que necesita (ppConstruye, js/comun/mundos/niveles.js). El mínimo de toques de las 3 estrellas no cambia. Lógica pura: sin azar, reloj ni guardado.
+'use strict';
+// el presupuesto de toques que pide una tirada `toques` (lista de casillas): el menor B tal que para cada toque k (1 a len) se cumple
+// k <= B + monedas reventadas en los toques 1 a k-1. Rejuega los toques con ppEfecto sobre una copia de `need` (no cuenta cohetes ni camaleones)
+function ppPresupuesto(n, mask, need, esp, toques) {
+  const falta = Array.from(need);
+  let monedas = 0, B = 0;
+  toques.forEach((t, k) => {
+    B = Math.max(B, k + 1 - monedas);
+    for (const j of ppEfecto(n, mask, esp, t)) if (falta[j] > 0 && --falta[j] === 0 && esp && esp[j] === PP_ESP.moneda) monedas++;
+  });
+  return B;
+}
+// cuántas monedas lleva el tablero
+const ppContarMonedas = esp => (esp ? Array.from(esp).filter(v => v === PP_ESP.moneda).length : 0);
 
 ;
 // Fans of Pop · EL ASPA CAMALEÓN de la región 2 (tarea #152, nodo B2). Empieza con cara de ASPA (sus 4 esquinas) y CADA TOQUE DEL JUGADOR
@@ -379,6 +478,31 @@ ppRegistraRegion(2, [
 ]);
 
 ;
+// Fans of Pop · REGIÓN 3, «Mundo Píxel» (mundos 21 a 30; tarea 614). Su truco es el TÚNEL (PP_TRUCOS.tunel, regiones/tunel.js): lo que sale
+// por un borde entra por el otro. Reglas, tamaños y formas en docs/pop/region-3/reglas.md (ADR 310 y 314); las formas de cada mundo, en
+// js/comun/dibujo/formas-region3.js (PP_FORMAS_MUNDO 20 a 29).
+// SOLO EN PRUEBAS (alfa y desarrollo) hasta la tarea 621, que la abre a todos cuando estén su arte (615), compañeros (616), jefes (617),
+// efectos (618), presentación de Lola (619) y música (620). Hasta entonces: sin compañero de rescate (`amigos: []`) y con el fondo de siempre.
+// Mismas claves que la región 2 (r02-valle-arcoiris.js) y una más: `tunel`, qué da la vuelta en ese mundo: { filas: 'algunas' | 'todas' | null,
+// columnas: 'todas' | null }. La moneda píxel es el tipo 'moneda' de `esp` (y 'monedaDoble', escondida en una burbuja doble).
+'use strict';
+if (ppEsPruebas()) (() => {
+  const FILAS = { filas: 'todas', columnas: null }, COLUMNAS = { filas: null, columnas: 'todas' }, TODO = { filas: 'todas', columnas: 'todas' };
+  ppRegistraRegion(3, [
+    { nombre: 'Cueva de Cristales', art: 'la', fondo: 'fondo-cueva', niveles: 20, amigos: [], lado: [11, 11], tunel: { filas: 'algunas', columnas: null }, esp: { doble: [0.04, 0.1] } },   // 21: túnel en algunas filas
+    { nombre: 'Selva de los Tucanes', art: 'la', fondo: 'fondo-selva', niveles: 20, amigos: [], lado: [11, 11], tunel: FILAS, esp: { doble: [0.06, 0.12] } },   // 22: todas las filas
+    { nombre: 'Oasis del Desierto', art: 'el', fondo: 'fondo-desierto', niveles: 20, amigos: [], lado: [11, 12], tunel: COLUMNAS, esp: { doble: [0.06, 0.12], hielo: [0.03, 0.06] } },   // 23: columnas
+    { nombre: 'Volcán de Gominola', art: 'el', fondo: 'fondo-volcan', niveles: 20, amigos: [], lado: [12, 12], tunel: TODO, esp: { doble: [0.06, 0.12], triple: [0.02, 0.05] } },   // 24: sin bordes
+    { nombre: 'Montaña de la Aurora', art: 'la', fondo: 'fondo-aurora', niveles: 20, amigos: [], lado: [12, 12], tunel: FILAS, nueva: 'moneda', esp: { moneda: [0.02, 0.04], doble: [0.06, 0.12] } },   // 25: moneda píxel
+    { nombre: 'Isla del Tesoro', art: 'la', fondo: 'fondo-tesoro', niveles: 20, amigos: [], lado: [12, 12], tunel: COLUMNAS, nueva: 'monedaDoble', esp: { monedaDoble: [0.02, 0.04], doble: [0.06, 0.12], hielo: [0.02, 0.05] } },   // 26: monedas escondidas
+    { nombre: 'Fábrica de Juguetes', art: 'la', fondo: 'fondo-juguetes', niveles: 20, amigos: [], lado: [12, 13], tunel: TODO, esp: { moneda: [0.02, 0.03], doble: [0.06, 0.1] }, aspas: [{ tipo: 'aspa' }] },   // 27: aspas con túnel
+    { nombre: 'Biblioteca Mágica', art: 'la', fondo: 'fondo-biblioteca', niveles: 20, amigos: [], lado: [13, 13], tunel: TODO, esp: { cohete: [0.03, 0.06], petalo: [0.03, 0.06], moneda: [0.02, 0.03], doble: [0.06, 0.1] } },   // 28: cohetes y pétalos
+    { nombre: 'Salón Recreativo', art: 'el', fondo: 'fondo-arcade', niveles: 20, amigos: [], lado: [13, 13], tunel: TODO, esp: { cohete: [0.03, 0.05], petalo: [0.03, 0.05], monedaDoble: [0.02, 0.03], doble: [0.06, 0.1], hielo: [0.03, 0.05] }, aspas: [{ tipo: 'aspa' }, { tipo: 'hielo' }] },   // 29: todo mezclado
+    { nombre: 'Castillo Píxel', art: 'el', fondo: 'fondo-castillo', niveles: 20, amigos: [], lado: [13, 13], tunel: TODO, esp: { cohete: [0.04, 0.06], petalo: [0.03, 0.05], doble: [0.08, 0.12], hielo: [0.03, 0.06] }, aspas: [{ tipo: 'aspa', doble: true }, { tipo: 'grande' }] },   // 30: el jefazo, el CEO rey
+  ]);
+})();
+
+;
 // Fans of Pop · LOS 10 JEFES DE LA REGIÓN 2 «Valle Arcoíris» (tarea 152, nodo A10): villanos de Microblizz y Phony disfrazados de su mundo (elegido por
 // Pepins el 03-12-2026; dibujos de Yoshi preparados con herramientas/comfyui/pop/preparar_jefes_region2.py). El del mundo 20 es el jefazo: el CEO de
 // rey del arcoíris. `mania`: la manía con la que pelea en su duelo (calendario de la página que eligió Pepins el 19-11-2026; el jefe del
@@ -425,9 +549,11 @@ PP_JEFES.registra([
 // de la nueva dificultad; con la tabla, ppNivel construye solo ese candidato. Sin entrada, ppNivel se comporta como siempre (la región 1 no tiene).
 // La tabla es r02-elecciones.js, que escribe `node herramientas/pruebas/pop/elecciones.mjs`: si cambias el generador, regenérala (el test la compara).
 // Una elección es un carácter: una cifra k = ppConstruye con el intento k; una letra (a = 0…) = ppConstruye con la forma k de ppFormasNuevo; «-» = duelo.
+// La región 3 (tarea 614) tiene además MEDIDAS (r03-medidas.js, PP_ELECCIONES.r3, que escribe herramientas/pruebas/pop/medidas-r3.mjs): por cada nivel de pop-it, en fácil y en difícil,
+// la elección y lo que costó medir (el mínimo de toques, el límite y el % que lo pasa); ppMedida las lee y ppNivelMedido (regiones/limite.js) arma solo ese tablero.
 // Lógica pura: sin azar, reloj ni guardado.
 'use strict';
-const PP_ELECCIONES = { r2: {} };   // clave dif*2 + conEquipo → una cadena de 20 caracteres por mundo (11 a 20)
+const PP_ELECCIONES = { r2: {}, r3: {} };   // clave dif*2 + conEquipo → una cadena de 20 caracteres por mundo (11 a 20)
 // el tamaño del tablero del nivel l (1…) de un mundo M (los datos de PP_MUNDOS): crece de lado[0] a lado[1]; en difícil, el grande casi desde el principio
 function ppLadoDe(M, l, dif) {
   const [l0, l1] = M.lado;
@@ -446,6 +572,14 @@ function ppNivelElegido(g, dif, conEquipo, { k, forma }) {
   if (!forma) return ppConstruye(g, k, dif, null, conEquipo);
   const [m, l] = ppMundoDe(g);
   return ppConstruye(g, k, dif, ppFormasNuevo(m, ppLadoDe(PP_MUNDOS[m], l, dif))[k], conEquipo);
+}
+// la medida guardada del nivel g de la región 3 (modo `dif` 0 o 1; siempre con equipo) como { k, forma, minimo, limite, pasa }, o null (otra región, duelo o tabla sin generar).
+// Cada nivel de la tabla es «<elección><mínimo>/<límite>/<% que lo pasa>» y van separados por un espacio: ver r03-medidas.js
+function ppMedida(g, dif) {
+  const [m, l] = ppMundoDe(g), t = PP_ELECCIONES.r3[dif ? 1 : 0], s = t && t[m - 2 * PP_MUNDOS_POR_REGION], c = s && s.split(' ')[l - 1];
+  if (!c || c === '-') return null;
+  const [minimo, limite, pasa] = c.slice(1).split('/').map(Number);
+  return { k: c < 'a' ? Number(c[0]) : c.charCodeAt(0) - 97, forma: c >= 'a', minimo, limite, pasa: pasa / 100 };
 }
 
 ;
@@ -501,6 +635,38 @@ PP_ELECCIONES.r2 = {
     '1130-3151-0032-3440-',
     '3155-0002-0141-1311-',
   ],   // difícil con equipo
+};
+
+;
+// Fans of Pop · TABLA DE MEDIDAS de la región 3 (la escribe herramientas/pruebas/pop/medidas-r3.mjs: NO se edita a mano; ver js/comun/mundos/regiones/elecciones.js, ppMedida).
+// Clave 0 fácil y 1 difícil; una cadena por mundo (21 a 30) con sus 20 niveles separados por un espacio: «<elección><mínimo>/<límite>/<% que lo pasa>» (elección: cifra = intento
+// de ppConstruye, letra = forma de ppFormasNuevo) o «-» si es un duelo. Siempre con equipo (la nueva dificultad). ppNivelMedido (regiones/limite.js) arma solo ese tablero.
+'use strict';
+PP_ELECCIONES.r3 = {
+  0: [
+    '019/25/100 021/26/100 016/20/80 014/17/80 - 321/24/78 219/22/85 015/17/80 020/24/80 - 416/19/83 122/26/78 121/24/80 021/24/80 - 022/26/83 315/17/78 517/20/78 017/21/78 -',
+    '018/21/100 030/40/100 015/18/78 216/19/78 - 116/18/90 116/18/80 420/24/80 320/24/78 - 59/10/80 026/30/73 118/21/80 126/30/80 - 421/25/88 29/10/75 020/24/78 416/19/75 -',
+    '020/26/100 016/20/100 016/18/73 515/18/78 - 023/27/85 119/22/75 026/31/75 018/21/70 - 027/33/85 222/27/73 534/40/73 323/26/75 - 132/38/78 018/20/75 022/26/70 423/24/73 -',
+    '032/40/100 020/26/100 019/22/68 420/24/73 - 320/23/80 324/28/75 521/25/73 224/28/73 - 222/26/75 226/28/70 319/22/68 518/21/73 - 424/28/80 225/29/73 430/35/70 422/25/68 -',
+    '021/25/100 017/19/100 126/30/68 317/18/70 - 320/21/75 216/17/70 323/25/68 516/16/73 - 426/29/78 116/16/68 523/25/68 321/22/63 - 220/21/80 020/21/68 320/21/65 116/15/65 -',
+    '016/18/100 030/36/100 228/31/63 324/26/63 - 121/23/80 319/19/68 429/31/68 019/19/70 - 221/23/78 320/20/68 232/34/73 522/24/60 - 025/26/75 419/21/65 129/29/73 323/23/65 -',
+    '021/26/100 020/24/100 325/28/65 121/23/63 - 021/23/73 329/30/65 415/16/65 427/29/63 - 531/34/73 427/28/63 127/29/68 332/35/65 - 227/29/73 333/35/65 433/35/63 027/29/63 -',
+    '033/38/100 024/28/100 137/47/60 028/41/63 - 128/34/73 240/47/63 532/42/57 326/32/68 - 033/48/75 035/48/65 020/29/53 133/43/60 - 227/35/70 034/43/63 141/46/63 140/59/60 -',
+    '029/34/100 026/39/100 427/32/60 234/45/60 - 135/48/73 525/38/60 533/45/63 132/29/60 - 546/57/70 337/36/60 134/33/57 439/43/60 - 046/54/68 337/46/57 152/62/57 036/42/60 -',
+    '035/51/100 040/49/100 423/29/57 044/61/55 - 426/34/65 239/54/55 330/36/55 534/39/57 - 230/38/65 131/39/57 528/38/55 326/34/55 - 222/29/63 233/41/57 122/25/55 428/31/55 -',
+  ],   // fácil
+  1: [
+    '223/26/63 320/23/55 529/34/55 228/33/57 - 023/27/60 118/21/53 018/21/57 419/22/60 - 128/33/60 527/31/50 119/21/57 518/20/57 - 419/22/60 020/22/53 318/21/53 026/30/53 -',
+    '318/21/55 128/33/55 316/17/57 028/33/53 - 029/34/60 229/32/48 416/19/57 435/41/53 - 028/33/60 017/20/50 436/42/50 428/33/50 - 136/43/57 125/29/53 324/27/55 028/33/55 -',
+    '221/24/57 232/36/45 221/22/53 125/29/55 - 421/23/65 542/47/53 427/30/48 024/27/48 - 436/41/60 142/47/53 126/30/57 239/45/48 - 023/26/60 442/46/53 229/33/50 041/45/53 -',
+    '220/23/57 434/37/48 022/25/50 222/25/50 - 132/36/63 243/48/48 437/41/50 342/47/45 - 226/30/60 548/52/43 427/29/50 538/42/48 - 033/37/50 549/53/50 140/45/53 028/31/45 -',
+    '227/20/60 126/20/50 527/21/50 519/13/53 - 434/26/60 032/24/50 135/25/50 132/24/48 - 224/18/53 125/17/48 219/13/50 526/19/53 - 136/27/55 424/16/50 523/17/48 121/15/48 -',
+    '543/35/53 044/36/50 134/28/48 034/27/45 - 536/28/50 345/35/48 129/22/45 442/34/38 - 146/37/55 536/28/50 431/23/43 431/24/48 - 549/37/55 038/30/45 136/28/45 533/24/48 -',
+    '423/17/53 522/15/45 134/24/48 229/20/45 - 218/13/50 441/31/45 431/21/45 234/24/45 - 232/23/55 123/16/45 431/21/40 141/28/43 - 236/26/50 037/25/43 235/24/45 423/16/45 -',
+    '024/29/50 128/37/43 030/32/43 025/35/45 - 030/50/50 336/60/43 226/30/43 026/28/43 - 136/36/50 236/50/40 136/72/43 243/70/43 - 033/58/53 140/46/43 134/37/43 439/58/43 -',
+    '030/33/50 144/61/43 234/38/43 046/64/43 - 147/51/50 253/66/43 245/43/43 358/70/40 - 437/38/48 350/79/40 254/73/43 054/70/40 - 154/68/50 252/74/40 158/72/43 242/52/40 -',
+    '237/83/45 145/85/40 546/69/38 348/64/40 - 131/47/43 347/76/40 240/64/38 338/58/38 - 150/83/50 029/44/40 144/64/40 055/89/38 - 158/93/45 048/76/40 554/79/40 443/63/38 -',
+  ],   // difícil
 };
 
 ;
@@ -855,6 +1021,84 @@ function ppOptimoGrande(n, mask, need, efecto, semillas = [], tope = PP_GRANDE_N
 }
 
 ;
+// Fans of Pop · MEDIR un tablero armado (tarea 614, nodo N7): el óptimo, las partidas simuladas y el límite de toques. Es la segunda mitad del generador:
+// la primera (ppArma, js/comun/mundos/niveles.js) pone la forma, las burbujas especiales y el truco; esta mide ese tablero. Se separaron para que la región 3
+// pueda saltarse esta parte (la lenta) con su tabla de medidas (regiones/r03-medidas.js): ppNivelMedido arma el tablero elegido y pone el mínimo y el límite ya medidos.
+// Lógica pura: el azar (`t.az`) y los datos del tablero llegan en `t`; no lee reloj, guardado ni pantalla.
+'use strict';
+// de los límites posibles (los toques de cada partida simulada), el que deja pasar a quien juega normal con la probabilidad más
+// cercana a la curva `obj`; en un empate, el más generoso
+function ppLimiteCercano(tiradas, obj, pasaCon) {
+  let mejor = tiradas[0];
+  for (const lim of new Set(tiradas)) {
+    const d = Math.abs(pasaCon(lim) - obj), dm = Math.abs(pasaCon(mejor) - obj);
+    if (d < dm || (d === dm && lim > mejor)) mejor = lim;
+  }
+  return mejor;
+}
+// quién mide el nivel (la lista desde el mundo 2) y con qué equipo: con `conEquipo` (la nueva dificultad, js/comun/partida/dificultad.js), salvo en los dos de entrada,
+// el equipo típico del mundo y la racha al máximo (tarea 494, ADR 269)
+function ppQuienEs(t, conEquipo) {
+  const lista = ppQuienMide(t.g) === 'lista', tuto = t.l <= 2 && !t.dif;
+  return { lista, tuto, equipo: conEquipo && lista && !tuto ? PP_CFG.equipoTipico[t.m] : null };
+}
+// las partidas simuladas de quien juega normal: sus toques (con equipo, los netos: los pagados menos los de más que dan racha y equipo, y una moneda resta un toque)
+function ppTiradas(t, q, costo, monedas) {
+  const { n, mk, need, esp, az } = t, G = PP_CFG.generador, tiradas = [];
+  if (q.equipo) for (let k = 0; k < G.tiradasEquipo; k++) tiradas.push(PP_LISTA_EQUIPO.toquesNetos(n, mk, need, esp, q.equipo, PP_CFG.racha.max, az) - monedas);
+  else if (q.lista) for (let k = 0; k < G.tiradasLista; k++) tiradas.push(costo(ppVorazLista(n, mk, need, az, esp).toques));
+  else for (let k = 0; k < G.tiradas; k++) tiradas.push(costo(ppVoraz(n, mk, need, az, 0.25, esp).toques));
+  return tiradas;
+}
+// quien no se despista nunca tiene que poder: tantos toques como su mejor partida (tarea #196); con equipo, la mejor de las partidas de la lista con equipo
+function ppMejorPartida(t, q, tiradas, costo) {
+  let mejor = q.equipo ? Math.min(...tiradas) : Infinity;
+  if (!q.equipo) for (let k = 0; k < PP_CFG.generador.listas; k++) mejor = Math.min(mejor, costo(ppVoraz(t.n, t.mk, t.need, t.az, 0, t.esp).toques));
+  return mejor;
+}
+// el límite: el que deja pasar a quien juega normal con la probabilidad más cercana a la curva (tarea #196)…
+function ppLimiteDe(t, q, tiradas, costo, optL) {
+  const { g, dif, m } = t, lista = q.lista, tuto = q.tuto;
+  const base = ppBaseTope(m, optL, tiradas, lista && !q.equipo);   // desde dónde se cuenta el tope (js/comun/mundos/regiones/curva.js)
+  const pasaCon = lim => tiradas.filter(x => x <= lim).length / tiradas.length;
+  let limite = ppLimiteCercano(tiradas, ppObjetivo(g, dif), pasaCon);
+  // …y nunca con más margen sobre el mínimo del que marca ppMargen, salvo en los dos de entrada de cada mundo, que son de bienvenida. Con equipo el límite
+  // puede bajar del mínimo perfecto pero no de la mejor partida de la lista con equipo
+  if (!tuto) limite = Math.min(limite, base + ppMargen(g, dif));
+  if (!q.equipo) limite = Math.max(limite, optL + (tuto ? 2 : 0));
+  // pero sin muros: si casi nadie lo pasaría, un toque más hasta llegar al suelo (más bajo en los difíciles y los jefes; la lista, sin muros por debajo del 35 %)…
+  const suelo = lista ? 0.35 : ppEsDificil(g) || ppEsJefe(g) || dif ? 0.15 : 0.25;
+  while (pasaCon(limite) < suelo && limite < base + 4) limite++;
+  limite = Math.max(limite, ppMejorPartida(t, q, tiradas, costo), 1);   // con equipo, los toques netos pueden salir a 0 en un tablero muy pequeño: nunca menos de 1
+  if (t.entrada) limite = optL + PP_CFG.primeros.sobra;   // los de entrada, con toques de sobra: no se pueden perder (tarea 684)
+  return { limite, pasa: pasaCon(limite) };
+}
+// la ficha de un nivel de pop-it (lo que devuelve ppNivel)
+function ppFicha(t, opt, limite, pasa, equipo) {
+  const { g, dif, m, l } = t;
+  return { g, dif, mundo: m, l, lado: t.n, mask: t.mk, need: t.need, esp: t.esp, opt, limite, pasa, amigos: !dif && PP_MUNDOS[m].amigos.includes(l) ? 1 : 0,
+    equipo, jefe: ppEsJefe(g), dificil: ppEsDificil(g), tutorial: !dif && ((m === 0 && l <= 2) || (m > 0 && l === 1)) };
+}
+// mide el tablero armado `t` (ppArma): el óptimo (exacto desde la región 2), las tiradas y el límite
+function ppMide(t, conEquipo) {
+  const { n, mk, need, esp } = t;
+  const opt = ppOptimo(n, mk, need, 80000, esp, t.m >= PP_MUNDOS_POR_REGION);
+  // con monedas (región 3) una tirada vale su presupuesto inicial, no su longitud (regiones/moneda.js); sin ellas, su longitud
+  const monedas = ppContarMonedas(esp), costo = monedas ? x => ppPresupuesto(n, mk, need, esp, x) : x => x.length;
+  const q = ppQuienEs(t, conEquipo), tiradas = ppTiradas(t, q, costo, monedas);
+  const { limite, pasa } = ppLimiteDe(t, q, tiradas, costo, costo(opt));
+  return ppFicha(t, opt, limite, pasa, q.equipo);
+}
+// el nivel que dice la tabla de medidas (regiones/elecciones.js, ppMedida): el tablero elegido, sin medir. La solución `opt` es la del calculador rápido (sin
+// búsqueda exacta): solo sirve a la pista y la manita; el mínimo de las estrellas (`minimo`), el límite y `pasa` son los de la tabla
+function ppNivelMedido(g, dif, conEquipo, med) {
+  const [m, l] = ppMundoDe(g), forma = med.forma ? ppFormasNuevo(m, ppLadoDe(PP_MUNDOS[m], l, dif))[med.k] : null;
+  const t = ppArma(g, med.k, dif, forma), d = ppFicha(t, ppOptimo(t.n, t.mk, t.need, 80000, t.esp), med.limite, med.pasa, ppQuienEs(t, conEquipo).equipo);
+  d.minimo = med.minimo;
+  return d;
+}
+
+;
 // Fans of Pop · NIVELES: los MUNDOS (fase 1 de la propuesta, 30-10-2026) y el GENERADOR de sus niveles. Cada nivel sale siempre
 // igual (semilla = mundo y nivel), con una forma de tablero kawaii, sus burbujas dobles (mundo 2) y su límite de toques, que
 // se calcula SOLO: se juega el nivel por dentro muchas veces como lo haría quien juega normal y se deja el margen justo
@@ -876,18 +1120,23 @@ const PP_MUNDOS = ppCierraRegiones();
 // una CONCHA (al tocarla solo se revienta ella). `esp`: 0 normal, 1 hielo, 2 concha (sin `esp`, el pop-it puro de siempre)
 // 3 cohete (su cruz, como una normal; al reventar levanta su fila: js/comun/dibujo/cohetes.js, tarea 349), 4 burbujeante (un cuadrado de 3x3) y
 // 5 pétalo (su columna entera), mundos 7 a 10. Las de hielo solo las revienta un toque suyo, también con estos.
-const PP_ESP = { hielo: 1, concha: 2, cohete: 3, burbujas: 4, petalo: 5, aspa: 6, aspaHielo: 7, aspaGrande: 8, aspaLarga: 9, camaleon: 10, camaleonCruz: 11 };   // 6 a 11, las aspas de la región 2: qué revienta cada una, ppAspa (regiones/trucos.js) y ppEfectoAspa (regiones/aspas.js)
+const PP_ESP = { hielo: 1, concha: 2, cohete: 3, burbujas: 4, petalo: 5, aspa: 6, aspaHielo: 7, aspaGrande: 8, aspaLarga: 9, camaleon: 10, camaleonCruz: 11, moneda: 12 };   // 6 a 11, las aspas de la región 2: qué revienta cada una, ppAspa (regiones/trucos.js) y ppEfectoAspa (regiones/aspas.js)
+// el pétalo (5: su columna entera) y el burbujeante (4: un cuadrado de 3x3) de los mundos 7 a 10
+function ppEfectoPetalo(n, mask, t, e) {
+  const x0 = t % n, y0 = (t - x0) / n, v = [];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const dentro = e === 5 ? x === x0 : Math.abs(x - x0) <= 1 && Math.abs(y - y0) <= 1;
+    if (dentro && mask[y * n + x]) v.push(y * n + x);
+  }
+  return v;
+}
 function ppEfecto(n, mask, esp, t) {
-  if (esp && esp[t] === 2) return [t];
+  const e = esp ? esp[t] : 0;
+  if (e === 2) return [t];
   let v;
-  if (esp && esp[t] >= PP_ESP.aspa) v = ppEfectoAspa(n, mask, esp, t);   // antes del `>= 4`: las aspas son de 6 en adelante y esa rama es de pétalo y burbujeante
-  else if (esp && esp[t] >= 4) {
-    const x0 = t % n, y0 = (t - x0) / n, e = esp[t]; v = [];
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-      const dentro = e === 5 ? x === x0 : Math.abs(x - x0) <= 1 && Math.abs(y - y0) <= 1;
-      if (dentro && mask[y * n + x]) v.push(y * n + x);
-    }
-  } else v = ppCruz(n, mask, t);
+  if (e >= PP_ESP.aspa && e <= PP_ESP.camaleonCruz) v = ppEfectoAspa(n, mask, esp, t);   // las aspas son de 6 a 11 (la moneda, 12, revienta como una normal)
+  else if (e >= 4 && e < PP_ESP.aspa) v = ppEfectoPetalo(n, mask, t, e);
+  else v = ppCruz(n, mask, t);
   return esp ? v.filter(j => j === t || !ppEsHielo(esp[j])) : v;
 }
 const PP_TOTAL_NIVELES = PP_MUNDOS.reduce((a, m) => a + m.niveles, 0);
@@ -904,7 +1153,9 @@ function ppAzar(semilla) { let s = semilla >>> 0; return () => { s = (s + 0x6D2B
 function ppCruz(n, mask, i) {
   const x = i % n, y = (i - x) / n, v = [i];
   if (x > 0) v.push(i - 1); if (x < n - 1) v.push(i + 1); if (y > 0) v.push(i - n); if (y < n - 1) v.push(i + n);
-  return v.filter(j => mask[j]);
+  const w = v.filter(j => mask[j]);
+  if (mask[i] & (PP_TUNEL.fila | PP_TUNEL.columna)) for (const j of ppVecinasTunel(n, mask, i)) if (!w.includes(j)) w.push(j);   // el túnel de la región 3 (regiones/tunel.js)
+  return w;
 }
 // el mínimo de toques para dejar a 0 todas las burbujas (`need` = cuántos golpes le faltan a cada una). Búsqueda en profundidad
 // creciente: se elige la burbuja con menos formas de alcanzarla y se prueba cada toque que la alcanza. Devuelve la lista de toques.
@@ -991,73 +1242,42 @@ function ppVorazLista(n, mask, need, azar, esp = null) {
 // (la curva, ppQuienMide, ppObjetivo y ppMargen: js/comun/mundos/regiones/objetivo.js)
 // --- el nivel g: forma, burbujas especiales, óptimo y límite de toques ---
 // Se prueban varias formas y repartos de dobles (6, salvo en el tutorial) y se queda la que más se acerca a la curva.
-// de los límites posibles (los toques de cada partida simulada), el que deja pasar a quien juega normal con la probabilidad más
-// cercana a la curva `obj`; en un empate, el más generoso
-function ppLimiteCercano(tiradas, obj, pasaCon) {
-  let mejor = tiradas[0];
-  for (const lim of new Set(tiradas)) {
-    const d = Math.abs(pasaCon(lim) - obj), dm = Math.abs(pasaCon(mejor) - obj);
-    if (d < dm || (d === dm && lim > mejor)) mejor = lim;
-  }
-  return mejor;
-}
+// (medir el tablero armado: ppMide, ppLimiteDe…, js/comun/mundos/regiones/limite.js)
 const PP_CACHE_NIVEL = {};
-function ppConstruye(g, intento, dif = false, forzada = null, conEquipo = false) {   // `forzada`: una forma concreta (ver ppNivel); `conEquipo`: mide con equipo y racha (nueva dificultad)
-  const [m, l] = ppMundoDe(g), M = PP_MUNDOS[m], az = ppAzar(1000 * (m + 1) + l * 37 + 11 + intento * 7919 + (dif ? 500009 : 0));
-  // el tamaño crece a lo largo del mundo, de M.lado[0] a M.lado[1] (en difícil, el grande casi desde el principio)
-  const lado = ppLadoDe(M, l, dif);   // (js/comun/mundos/regiones/elecciones.js)
+// la forma (máscara) del nivel: la forzada, o la que toca por el modo, el mundo y el nivel
+function ppMascara(g, m, l, lado, dif, forzada, az, entrada) {
   let mask;
-  if (forzada && forzada.length === lado) mask = forzada;
+  if (entrada) mask = entrada;
+  else if (forzada && forzada.length === lado) mask = forzada;
   else if (dif) { const f = ppEsJefe(g) ? [PP_FORMAS[lado][lado === 5 ? (m === 0 ? 3 : 5) : 5]] : PP_FORMAS[lado]; mask = f[Math.floor(az() * f.length)]; }   // jefe difícil: estrella o marco
-  else if (m === 0 && l === 1) mask = PP_FORMAS[3][1];                         // la cruz: se revienta entera de un toque
-  else if (m === 0 && l === 2) mask = PP_FORMAS[3][0];
   else if (ppEsJefe(g)) mask = (ppFormasMundo(m, lado) || PP_FORMAS[lado])[0];   // jefe: la forma estrella del mundo
   else if (ppFormasMundo(m, lado) && az() < 0.7) { const f = ppFormasMundo(m, lado); mask = f[Math.floor(az() * f.length)]; }   // las formas del mundo (conchas y peces en la Playa…)
   else { const f = PP_FORMAS[lado]; mask = f[Math.floor(az() * f.length)]; }
+  return mask;
+}
+// arma el tablero del nivel g (forma, especiales y truco de la región) sin medirlo; devuelve lo que ppMide necesita, con el azar `az` por donde iba
+function ppArma(g, intento, dif = false, forzada = null) {   // `forzada`: una forma concreta (ver ppNivel)
+  const [m, l] = ppMundoDe(g), M = PP_MUNDOS[m], az = ppAzar(1000 * (m + 1) + l * 37 + 11 + intento * 7919 + (dif ? 500009 : 0));
+  // el tamaño crece a lo largo del mundo, de M.lado[0] a M.lado[1] (en difícil, el grande casi desde el principio)
+  const entrada = !dif && m === 0 ? PP_CFG.primeros.formas[l - 1] : null;   // niveles 1 a 3 del Jardín: su forma fija, de 3, 4 y 4 toques (tarea 684)
+  const lado = entrada ? entrada.length : ppLadoDe(M, l, dif);   // (js/comun/mundos/regiones/elecciones.js)
+  const mask = ppMascara(g, m, l, lado, dif, forzada, az, entrada);
   const n = lado, N = n * n, mk = new Uint8Array(N), need = new Array(N).fill(0), esp = new Uint8Array(N);
   mask.forEach((fila, y) => [...fila].forEach((ch, x) => { if (ch === '#') { mk[y * n + x] = 1; need[y * n + x] = 1; } }));
   // las burbujas especiales del mundo: cada vez más a lo largo del mundo. En el primer nivel del mundo solo dos de la NUEVA, para aprender
-  const total = mk.reduce((a, b) => a + b, 0), sitios = [...Array(N).keys()].filter(i => mk[i]).sort(() => az() - 0.5);
+  const total = mk.reduce((a, b) => a + (b ? 1 : 0), 0), sitios = [...Array(N).keys()].filter(i => mk[i]).sort(() => az() - 0.5);
   let k = 0;
-  const pon = (tipo, cuantas) => { for (let c = 0; c < cuantas && k < sitios.length; c++, k++) { const i = sitios[k]; if (tipo === 'doble') need[i] = 2; else if (tipo === 'triple') need[i] = 3; else esp[i] = PP_ESP[tipo]; } };
+  const pon = (tipo, cuantas) => { for (let c = 0; c < cuantas && k < sitios.length; c++, k++) { const i = sitios[k]; if (tipo === 'doble') need[i] = 2; else if (tipo === 'monedaDoble') { esp[i] = PP_ESP.moneda; need[i] = 2; } else if (tipo === 'triple') need[i] = 3; else esp[i] = PP_ESP[tipo]; } };
   const extra = dif ? 0.1 : 0;
   if (l === 1 && !dif && M.nueva) pon(M.nueva, 2);
   else if (l === 1 && !dif && m === 1) pon('doble', 2);
   else for (const [tipo, [d0, d1]] of Object.entries(M.esp)) pon(tipo, Math.round(total * (d0 + extra + (d1 - d0) * (l / M.niveles))));
-  ppAplicaTruco(ppTrucoDeMundo(m), { n, mk, need, esp, mr: ppMundoEnRegion(m), l, niveles: M.niveles, az, aspas: M.aspas });   // el truco de la región (js/comun/mundos/regiones/trucos.js; los sin programar no hacen nada)
+  ppAplicaTruco(ppTrucoDeMundo(m), { n, mk, need, esp, mr: ppMundoEnRegion(m), l, niveles: M.niveles, az, aspas: M.aspas, tunel: M.tunel });   // el truco de la región (js/comun/mundos/regiones/trucos.js; los sin programar no hacen nada)
   const hayEsp = esp.some(v => v);
   const espArg = hayEsp ? esp : null;
-  const opt = ppOptimo(n, mk, need, 80000, espArg, m >= PP_MUNDOS_POR_REGION);   // desde la región 2, óptimo exacto también en los tableros grandes
-  // el límite: el que deja pasar a quien juega normal con la probabilidad más cercana a la curva (PP_CFG.generador.tiradas partidas
-  // simuladas; tarea #196: antes 40 y el primero que llegaba a la curva, y regalaba niveles)…
-  // Desde el mundo 2 mide la lista (ppQuienMide, tarea #353): sus partidas, `G.tiradasLista`. Con `conEquipo` (la nueva dificultad, js/comun/partida/dificultad.js)
-  // y salvo en los dos de entrada, con el equipo típico del mundo y la racha al máximo (tarea 494, ADR 269, `G.tiradasEquipo` partidas): cada
-  // tirada son sus toques netos, los pagados menos los de más que dan racha y equipo
-  const G = PP_CFG.generador, tiradas = [], lista = ppQuienMide(g) === 'lista', tuto = l <= 2 && !dif;
-  const equipo = conEquipo && lista && !tuto ? PP_CFG.equipoTipico[m] : null;
-  if (equipo) for (let k2 = 0; k2 < G.tiradasEquipo; k2++) tiradas.push(PP_LISTA_EQUIPO.toquesNetos(n, mk, need, espArg, equipo, PP_CFG.racha.max, az));
-  else if (lista) for (let k2 = 0; k2 < G.tiradasLista; k2++) tiradas.push(ppVorazLista(n, mk, need, az, espArg).toques.length);
-  else for (let k2 = 0; k2 < G.tiradas; k2++) tiradas.push(ppVoraz(n, mk, need, az, 0.25, espArg).toques.length);
-  const base = ppBaseTope(m, opt.length, tiradas, lista && !equipo);   // desde dónde se cuenta el tope (js/comun/mundos/regiones/curva.js)
-  const obj = ppObjetivo(g, dif), pasaCon = lim => tiradas.filter(t => t <= lim).length / tiradas.length;
-  let limite = ppLimiteCercano(tiradas, obj, pasaCon);
-  // …y nunca con más margen sobre el mínimo del que marca ppMargen, salvo en los dos de entrada de cada mundo, que son de bienvenida
-  // (tarea #196: la curva les pide el 100 % y antes solo se libraban los del Jardín). Con equipo el límite puede bajar del mínimo perfecto
-  // (el equipo y la racha dan toques de más) pero no de la mejor partida de la lista con equipo
-  if (!tuto) limite = Math.min(limite, base + ppMargen(g, dif));
-  if (!equipo) limite = Math.max(limite, opt.length + (tuto ? 2 : 0));
-  // pero sin muros: si casi nadie lo pasaría, un toque más hasta llegar al suelo (más bajo en los difíciles y los jefes)…
-  const suelo = lista ? 0.35 : ppEsDificil(g) || ppEsJefe(g) || dif ? 0.15 : 0.25;   // la lista, sin muros por debajo del 35 %
-  while (pasaCon(limite) < suelo && limite < base + 4) limite++;
-  // …y quien no se despista nunca tiene que poder: tantos toques como su mejor partida (tarea #196: el Difícil 1-04 y el 7-02 no
-  // los pasaba ni el perfil listo del robot de dificultad); con equipo, la mejor de las partidas de la lista con equipo
-  let mejor = equipo ? Math.min(...tiradas) : Infinity;
-  if (!equipo) for (let k2 = 0; k2 < G.listas; k2++) mejor = Math.min(mejor, ppVoraz(n, mk, need, az, 0, espArg).toques.length);
-  limite = Math.max(limite, mejor, 1);   // con equipo, los toques netos pueden salir a 0 en un tablero muy pequeño: nunca menos de 1
-  const pasa = pasaCon(limite);
-  return { g, dif, mundo: m, l, lado: n, mask: mk, need, esp: espArg, opt, limite, pasa, amigos: !dif && M.amigos.includes(l) ? 1 : 0,
-    equipo, jefe: ppEsJefe(g), dificil: ppEsDificil(g), tutorial: !dif && ((m === 0 && l <= 2) || (m > 0 && l === 1)) };
+  return { g, dif, m, l, n, mk, need, esp: espArg, az, entrada: !!entrada };
 }
+function ppConstruye(g, intento, dif = false, forzada = null, conEquipo = false) { return ppMide(ppArma(g, intento, dif, forzada), conEquipo); }   // `conEquipo`: mide con equipo y racha (nueva dificultad)
 // NIVELES DUELO (Daniel, 30-10-2026: «es demasiado fácil incluso en difícil», y eligió la mezcla): los niveles difíciles (uno de
 // cada cinco) y los jefes son un DUELO NIM contra el rival del mundo, en la forma de tablero del nivel: por turnos, cada uno
 // revienta las que quiera de UNA fila y pierde quien revienta la última (js/comun/nim/nimnivel.js). El rival juega perfecto salvo cuando
@@ -1125,8 +1345,38 @@ function ppResuelveLO(n, mask, up) {
   piv.forEach((c, r) => { if (filas[r][V]) sol.push(vars[c]); });
   return sol;
 }
+// (ppHuella, ppHuellasAntes, ppDescarta y ppNivelNuevo, lo de no repetir tableros: js/comun/mundos/niveles-sin-repetir.js)
+// Con la nueva dificultad (js/comun/partida/dificultad.js) el generador mide con equipo y racha (`conEquipo`, siempre cierto aquí; ppConstruye aún guarda el camino viejo)
+function ppNivel(g, dif = false) {
+  const conEquipo = true, clave = ppPrefijo(dif) + g;
+  if (PP_CACHE_NIVEL[clave]) return PP_CACHE_NIVEL[clave];
+  if (ppEsNim(g)) return (PP_CACHE_NIVEL[clave] = ppNivelNim(g, dif));
+  if (dif === 2) return (PP_CACHE_NIVEL[clave] = ppNivelPesadilla(g));
+  const med = ppMedida(g, dif);   // región 3: el tablero elegido y su mínimo y límite ya medidos (regiones/elecciones.js y r03-medidas.js)
+  if (med) return (PP_CACHE_NIVEL[clave] = ppNivelMedido(g, dif, conEquipo, med));
+  const el = ppEleccion(g, dif, conEquipo);   // región 2: la elección ya guardada (regiones/elecciones.js): solo se construye ese candidato
+  if (el) return (PP_CACHE_NIVEL[clave] = ppNivelElegido(g, dif, conEquipo, el));
+  const obj = ppObjetivo(g, dif), intentos = obj >= 1 ? 1 : 6, vistas = ppHuellasAntes(g, dif);
+  let mejor = null, repetido = null;
+  for (let k = 0; k < intentos; k++) {
+    const d = ppConstruye(g, k, dif, null, conEquipo);
+    if (ppDescarta(d, vistas)) { repetido = repetido || d; continue; }
+    if (!mejor || Math.abs(d.pasa - obj) < Math.abs(mejor.pasa - obj)) mejor = d;
+  }
+  return (PP_CACHE_NIVEL[clave] = mejor || ppNivelNuevo(g, dif, vistas, conEquipo) || repetido);
+}
+// el primer nivel global de un mundo
+function ppInicioMundo(m) { let g = 0; for (let k = 0; k < m; k++) g += PP_MUNDOS[k].niveles; return g; }
+
+;
+// Fans of Pop · NIVELES SIN REPETIR: la huella de un tablero, las de los niveles anteriores de su mundo y cómo se busca uno nuevo cuando todos
+// los intentos del generador (js/comun/mundos/niveles.js, ppNivel) salen repetidos. Funciones que usa ppNivel al pedir un nivel.
+'use strict';
 // la huella de un tablero: dos niveles con la misma se ven y se juegan igual
 const ppHuella = d => d.lado + '|' + d.mask.join('') + '|' + d.need.join('') + '|' + (d.esp ? d.esp.join('') : '');
+// ¿se descarta este tablero si hay otro? Uno que ya ha salido en el mundo, o uno que se gana de UN toque (tarea 684: la cruz del antiguo nivel 1 quedó libre
+// al cambiar los niveles de entrada y volvía en el nivel 4)
+const ppDescarta = (d, vistas) => vistas.has(ppHuella(d)) || d.opt.length < 2;
 // las huellas de los niveles de pop-it anteriores del mismo mundo y modo (los duelos y la pesadilla van aparte)
 function ppHuellasAntes(g, dif) {
   const [m] = ppMundoDe(g), vistas = new Set();
@@ -1139,28 +1389,9 @@ function ppHuellasAntes(g, dif) {
 function ppNivelNuevo(g, dif, vistas, conEquipo) {
   const [m] = ppMundoDe(g), lado = ppConstruye(g, 0, dif, null, conEquipo).lado;
   const formas = ppFormasNuevo(m, lado);
-  for (let k = 0; k < formas.length; k++) { const d = ppConstruye(g, k, dif, formas[k], conEquipo); if (!vistas.has(ppHuella(d))) return d; }
+  for (let k = 0; k < formas.length; k++) { const d = ppConstruye(g, k, dif, formas[k], conEquipo); if (!ppDescarta(d, vistas)) return d; }
   return null;
 }
-// Con la nueva dificultad (js/comun/partida/dificultad.js) el generador mide con equipo y racha (`conEquipo`, siempre cierto aquí; ppConstruye aún guarda el camino viejo)
-function ppNivel(g, dif = false) {
-  const conEquipo = true, clave = ppPrefijo(dif) + g;
-  if (PP_CACHE_NIVEL[clave]) return PP_CACHE_NIVEL[clave];
-  if (ppEsNim(g)) return (PP_CACHE_NIVEL[clave] = ppNivelNim(g, dif));
-  if (dif === 2) return (PP_CACHE_NIVEL[clave] = ppNivelPesadilla(g));
-  const el = ppEleccion(g, dif, conEquipo);   // región 2: la elección ya guardada (regiones/elecciones.js): solo se construye ese candidato
-  if (el) return (PP_CACHE_NIVEL[clave] = ppNivelElegido(g, dif, conEquipo, el));
-  const obj = ppObjetivo(g, dif), intentos = obj >= 1 ? 1 : 6, vistas = ppHuellasAntes(g, dif);
-  let mejor = null, repetido = null;
-  for (let k = 0; k < intentos; k++) {
-    const d = ppConstruye(g, k, dif, null, conEquipo);
-    if (vistas.has(ppHuella(d))) { repetido = repetido || d; continue; }
-    if (!mejor || Math.abs(d.pasa - obj) < Math.abs(mejor.pasa - obj)) mejor = d;
-  }
-  return (PP_CACHE_NIVEL[clave] = mejor || ppNivelNuevo(g, dif, vistas, conEquipo) || repetido);
-}
-// el primer nivel global de un mundo
-function ppInicioMundo(m) { let g = 0; for (let k = 0; k < m; k++) g += PP_MUNDOS[k].niveles; return g; }
 
 ;
 // Fans of Pop · ESTILO POR MUNDO (dominio): qué burbujas y qué bandeja tiene cada mundo (tarea #110). La muestra es la Pastelería:
@@ -1449,7 +1680,7 @@ function ppAtrapado(d, fx, libres) {
 function ppNuevoTablero(d, fx) {
   const n = d.lado;
   const T = { d, tipo: d.jefe ? 'jefe' : 'sala', n, mask: d.mask, esp: PP_CAMALEON.copia(d.esp || null), nim: null, lo: !!d.lo, up: Uint8Array.from(d.need), sol: new Set(d.opt), slimes: {}, trampas: new Set(), miel: new Set(),
-    toques: 0, pops: 0, pista: null, combo: 0, gratis: 0, mano: false, hecho: false, minimo: d.opt.length, limite: d.limite };
+    toques: 0, pops: 0, pista: null, combo: 0, gratis: 0, mano: false, hecho: false, minimo: d.minimo ?? d.opt.length, limite: d.limite };   // `d.minimo`: el de la tabla de medidas de la región 3 (js/comun/mundos/regiones/limite.js)
   // el amigo atrapado vive en una burbuja levantada (se ve dentro); siempre el mismo sitio para el mismo nivel
   if (d.amigos) {
     // `fx.atrapables`: los de rescate que aún no tienes en la colección (js/comun/coleccion/coleccion.js)
@@ -1481,6 +1712,8 @@ function ppToca(T, i, slime = false) {
   let libre = slime;
   if (!slime) { PP_CAMALEON.tras(T.n, T.mask, T.esp, null, T.miel); if (T.gratis > 0) { T.gratis--; libre = true; } else T.toques++; }   // cada toque del jugador da la vuelta a las aspas camaleón
   T.pops += pops.length;
+  const monedas = pops.filter(j => T.esp && T.esp[j] === PP_ESP.moneda).length;   // las monedas píxel que revientan del todo regalan un toque (regiones/moneda.js)
+  T.limite += monedas;
   const golpes = pops.length + grietas.length;
   if (!slime) T.combo = golpes >= 3 ? T.combo + 1 : 0;
   T.hecho = ppResuelto(T);
@@ -1488,7 +1721,7 @@ function ppToca(T, i, slime = false) {
   T.sol = new Set(T.hecho ? [] : ppOptimo(T.n, T.mask, Array.from(T.up), 80000, T.esp));
   if (T.pista !== null && (!T.sol.has(T.pista) || (ppSolEnOrden(T) && T.pista !== [...T.sol][0]))) T.pista = null;
   const sinToques = !T.hecho && T.toques >= T.limite && T.gratis === 0;
-  return { pops, grietas, subes, castigo: 0, hecho: T.hecho, libre, slime, golpes, sinToques };
+  return { pops, grietas, subes, castigo: 0, hecho: T.hecho, libre, slime, golpes, sinToques, monedas };
 }
 // MODO PESADILLA («Lights Out», el primer boceto): tocar le da la vuelta a la burbuja y a sus vecinas; las hundidas vuelven a subir.
 // La solución que queda se lleva al día como en el prototipo: tocar una de la solución la quita; tocar otra, la añade.
@@ -5180,7 +5413,7 @@ if (typeof module !== 'undefined') module.exports = PP_SALTO;
 ;
 // Fans of Pop · PRIMEROS PASOS (dominio; tarea #140): los primeros minutos de una partida NUEVA. Cada cosa (Duelos, Memoria, el Pase,
 // la hucha…) se abre al GANAR su nivel y Lola la estrena una sola vez; los niveles 1 a 3 van seguidos y sin perder corazones (la primera vez); la
-// barra de ayudas sale desde el 4 y algunas explicaciones de Lola esperan a su nivel. Una partida VIEJA (de antes de esto) lo ve todo
+// barra de ayudas sale desde el 4 y algunas explicaciones de Lola esperan a su nivel. En los niveles 1 y 2, la victoria corta (tarea 684). Una partida VIEJA (de antes de esto) lo ve todo
 // como siempre. Funciones puras y datos congelados: sin reloj, azar, SAVE, red ni dibujo. La tabla está en PP_CFG.primeros (js/comun/partida/ajustes.js).
 // `p` es la situación de la partida: { nueva: si va con los primeros pasos, nivel: cuántos niveles del camino lleva ganados (PP_P.nivel) }.
 // Los niveles de la tabla cuentan desde 1 («se abre al ganar el nivel 3»); `g` es el nivel global desde 0, como en js/comun/mundos/niveles.js.
@@ -5220,7 +5453,12 @@ const PP_PRIMEROS = Object.freeze((() => {
   const verAyudas = (cfg, p, g, nim) => !camino(p, g, 0) || !!nim || g + 1 >= cfg.ayudasDesde;
   // ¿la explicación `k` de Lola espera a un nivel más adelante? (fuera de un nivel del camino, nunca)
   const tutoEspera = (cfg, p, k, g) => camino(p, g, 0) && natural(cfg.tutos[k]) && g + 1 < cfg.tutos[k];
-  return { nivelDe, abierto, estreno, regalito, directo, seguido, sinCorazon, verAyudas, tutoEspera };
+  // ¿el consejo `k` de Lola espera a que lleves más niveles ganados? (tarea 684: un solo globo por nivel en los niveles 1 a 3)
+  const despues = (cfg, p, k) => conPasos(p) && natural(cfg.despues[k]) && ganados(p) < cfg.despues[k];
+  // ¿la victoria del nivel g es la corta (estrellas, monedas y SIGUIENTE)? En los primeros y solo la primera vez (`nuevo`: esta victoria
+  // ha hecho avanzar el camino); repetir uno ya ganado da la completa, con su «A por 3 estrellas» (tarea 684)
+  const victoriaCorta = (cfg, p, g, dif, nuevo) => camino(p, g, dif) && g < cfg.victoriaCorta && !!nuevo;
+  return { nivelDe, abierto, estreno, regalito, directo, seguido, sinCorazon, verAyudas, tutoEspera, despues, victoriaCorta };
 })());
 if (typeof module !== 'undefined') module.exports = PP_PRIMEROS;
 

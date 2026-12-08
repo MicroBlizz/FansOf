@@ -19,6 +19,10 @@ const ppPrimerosGratis = () => { const d = PP_P && PP_P.T && PP_P.T.d; return !!
 const ppPrimerosAyudas = T => !T.d || PP_PRIMEROS.verAyudas(PP_CFG.primeros, ppPrimeros(), T.d.dif ? null : T.d.g, !!T.nim);
 // ¿la explicación k de Lola espera a un nivel más adelante?
 const ppPrimerosEspera = k => PP_PRIMEROS.tutoEspera(PP_CFG.primeros, ppPrimeros(), k, ppPrimerosG());
+// ¿el consejo k espera a que lleves más niveles ganados? (tarea 684: un globo por nivel en los niveles 1 a 3)
+const ppPrimerosDespues = k => PP_PRIMEROS.despues(PP_CFG.primeros, ppPrimeros(), k);
+// ¿la victoria del nivel T es la corta? (tarea 684; T.antes.nuevo lo apunta ppSalaHecha: si esta victoria hizo avanzar el camino)
+const ppPrimerosCorta = T => !!(T && T.d && T.antes) && PP_PRIMEROS.victoriaCorta(PP_CFG.primeros, ppPrimeros(), T.d.g, T.d.dif, T.antes.nuevo);
 // sin toques en los niveles gratis: se repite sin perder corazón (lo llama ppSinToques)
 function ppVentanaSinToquesGratis() {
   const t = ppAbreDerrota(tr('¡Tranquilidad! En los primeros niveles no pierdes corazones.'));   // js/comun/victoria/pantalla-victoria.js

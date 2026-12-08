@@ -68,6 +68,13 @@ const PP_CFG = {
     sinCorazon: 3,     // niveles 1 a 3, la primera vez: quedarte sin toques o salir no cuesta corazón (repetirlos ya ganados sí, tarea 406)
     ayudasDesde: 4,    // la barra de ayudas de los niveles normales sale desde el nivel 4
     tutos: { ayudasDuelo: 10, trucoNim: 15 },   // Lola espera a ese nivel para explicarlo (el primer duelo es el 5: solo cómo se juega)
+    // EL PRIMER MINUTO (tarea 684; Pepins, 07-12-2026: «más juego que ventanas»). Las formas de los niveles 1 a 3 del Jardín (3, 4 y 4 toques)
+    // y sus toques de sobra; la victoria corta (estrellas, monedas y SIGUIENTE) en los `victoriaCorta` primeros; y los consejos de Lola
+    // que no salen hasta que lleves N niveles ganados, para que en los niveles 1 a 3 salga un solo globo por nivel (js/comun/pantallas/primeros-pasos.js)
+    formas: [['###', '###', '###'], ['.##.', '####', '####', '.##.'], ['..#..', '.###.', '#####', '.###.', '..#..']],
+    sobra: 3,
+    victoriaCorta: 2,
+    despues: { combo: 3, monedas: 3, racha: 5, escondidos: 4, retosMapa: 4 },
   },
   // los paquetes de perlas con euros. PRECIOS FINALES (Pepins, 24-11-2026, tarea #245, ADR 213): `id` = el producto en Play Console y
   // en servidor/90 cuando se den de alta; cambiar uno después obliga a cambiarlo también en Play. Hasta entonces, la ventana de core dice

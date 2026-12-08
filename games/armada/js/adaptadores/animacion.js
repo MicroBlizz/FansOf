@@ -72,6 +72,25 @@ AR.animacion = (() => {
     const recientes = sucesos.filter(s => PARADOS.includes(s.suceso) && s.t <= t && t - s.t < VIDA_TRAZA);
     return [...recientes.map(s => traza(s, (t - s.t) / VIDA_TRAZA, donde)), ...haces(sucesos, donde, t)];
   }
+  // las reparaciones de la nave taller en el instante t: una línea de la taller a cada nave que repara en los últimos VIDA_HAZ segundos
+  function reparaciones(sucesos, cuadro, t) {
+    const donde = id => cuadro.find(n => n.id === id);
+    const vivas = new Map();
+    for (const s of sucesos) {
+      if (s.suceso === 'reparacion' && s.t <= t && t - s.t < VIDA_HAZ) vivas.set(`${s.de}:${s.a}`, s);
+    }
+    return [...vivas.values()].map(s => ({ de: donde(s.de), a: donde(s.a) })).filter(r => r.de && r.a);
+  }
+  // los bombardeos del fuego de apoyo en el instante t (ADR 351): un aro rojo que crece hasta el radio de su zona en VIDA_TRAZA segundos
+  function bombardeos(sucesos, t) {
+    return sucesos.filter(s => s.suceso === 'bombardeo' && s.t <= t && t - s.t < VIDA_TRAZA)
+      .map(s => ({ punto: s.punto, radio: s.radio, edad: (t - s.t) / VIDA_TRAZA }));
+  }
+  // la chatarra que lleva el jugador en el instante t: la del final del turno menos la que aún no ha recogido
+  function recogidaEn(resultado, t) {
+    const falta = (resultado.sucesos || []).filter(s => s.suceso === 'chatarra' && s.t > t).reduce((a, s) => a + s.valor, 0);
+    return (resultado.recogida ?? 0) - falta;
+  }
   // lo que se pinta cuando el turno va por la fracción f (de 0 a 1), con ese avance para la barra de progreso y los proyectiles que vuelan
   // en ese cuadro
   function vistaEn(resultado, turno, mapa, f) {
@@ -79,7 +98,9 @@ AR.animacion = (() => {
     const i = Math.max(0, Math.min(ultimo, Math.floor(f * resultado.cuadros.length)));
     const cuadro = resultado.cuadros[i];
     const vuelos = resultado.vuelos || [];
-    return { mapa, naves: cuadro, proyectiles: vuelos[Math.min(i, vuelos.length - 1)] || [], trazas: trazas(resultado.sucesos, cuadro, i * turno.paso), avance: f };
+    const restos = resultado.restos || [];
+    return { mapa, naves: cuadro, proyectiles: vuelos[Math.min(i, vuelos.length - 1)] || [], chatarra: restos[Math.min(i, restos.length - 1)] || [],
+      trazas: trazas(resultado.sucesos, cuadro, i * turno.paso), reparaciones: reparaciones(resultado.sucesos, cuadro, i * turno.paso), bombardeos: bombardeos(resultado.sucesos, i * turno.paso), recogida: recogidaEn(resultado, i * turno.paso), avance: f };
   }
   // reproduce el turno durante `duracion` milisegundos pintando con pinta(vista), y avisa al acabar. El reloj empieza en el primer
   // fotograma: la hora que da el navegador a un fotograma puede ser anterior al instante en que se pidió
@@ -94,5 +115,5 @@ AR.animacion = (() => {
     };
     requestAnimationFrame(paso);
   }
-  return { reproduce, vistaEn, radioEscudo, boca };
+  return { reproduce, vistaEn, radioEscudo, boca, reparaciones, bombardeos };
 })();

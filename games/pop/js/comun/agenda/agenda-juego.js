@@ -7,8 +7,9 @@
 const PP_AGENDA = (() => {
   const R = PP_AGENDA_R;
   const estado = () => R.normaliza(SAVE.agenda);
-  const vista = () => R.vista(PP_AGENDA_DATOS, SAVE.tuto, estado());
-  const algunaNueva = () => R.nuevas(PP_AGENDA_DATOS, SAVE.tuto, estado()).length > 0;
+  const datos = () => PP_AGENDA_DATOS.filter(c => !c.soloPruebas || ppEsPruebas());   // el Mundo Píxel, solo en pruebas hasta que se abra (tarea 621)
+  const vista = () => R.vista(datos(), SAVE.tuto, estado());
+  const algunaNueva = () => R.nuevas(datos(), SAVE.tuto, estado()).length > 0;
   const hayNueva = algunaNueva;
   const guarda = e => { SAVE.agenda = { saltadas: { ...e.saltadas }, leidas: { ...e.leidas } }; ppGuarda(); };
   // abrir una página nueva la apaga

@@ -1,11 +1,14 @@
 // Fans of Armada · adaptador · PINTAR: dibuja el mapa en el lienzo con formas planas (el juguete valida reglas, no gráficos): el fondo,
-// las naves con sus torres, el escudo por sectores, las barras de blindaje y casco, los arcos de tiro, la orden con sus pasos, su ruta y los
+// las naves con sus torres, el escudo por sectores, las barras de blindaje y casco con sus módulos, los arcos de tiro, la orden con sus pasos, su ruta y los
 // fantasmas de cada turno, los proyectiles en el aire con su trayectoria y los fines de disparo.
 // Recibe una vista ya montada (las fotos de las naves) y no sabe nada de la partida.
 'use strict';
 AR.pintar = (() => {
   const COLOR = { jugador: '#5cd4f0', enemigo: '#f2b84b', energia: '#7ad7ff', cinetica: '#f4f1e8', explosiva: '#ff8a3c', fondo: '#0e1320', linea: '#1c2644', panel: '#18203a', tinta: '#e6eaf5', blindaje: '#9aa6c8',
-    pulso: '#bfe9ff', humo: '#8a93ad', emp: '#b36bff', haz: '#e8fbff', aviso: '#ff5a5a' };
+    pulso: '#bfe9ff', humo: '#8a93ad', emp: '#b36bff', haz: '#e8fbff', aviso: '#ff5a5a',
+    oro: '#ffcf4a', roca: '#4a4f63', escolta: '#8ef0a8', reparacion: '#8ef0a8' };
+  // el color de una nave: el de su bando, o el del convoy si es una nave escoltada
+  const colorDe = n => (n.escolta ? COLOR.escolta : COLOR[n.bando]);
   const RAD = Math.PI / 180;
   const VUELTA = Math.PI * 2;
   // dónde empieza el arco de cada sector, en grados respecto a la proa
@@ -74,7 +77,7 @@ AR.pintar = (() => {
     c.translate(n.x, n.y);
     c.rotate(n.orientacion * RAD);
     c.strokeStyle = color;
-    cuna(c, n.largo);
+    cuna(c, n.largo * (modelo ? modelo.ajuste : 1));
     if (modelo) {
       c.globalAlpha = 0.35;
       c.lineWidth = 2;
@@ -119,7 +122,7 @@ AR.pintar = (() => {
   }
   // encima de la nave: su nombre (en las propias, con su número de la lista de la escuadra: el de su id), el blindaje y el casco
   function barras(c, n, color) {
-    const nombre = n.bando === 'jugador' ? `${n.id.slice(n.id.lastIndexOf('-') + 1)} · ${tr(n.nombre)}` : tr(n.nombre);
+    const nombre = n.bando === 'jugador' && !n.escolta ? `${n.id.slice(n.id.lastIndexOf('-') + 1)} · ${tr(n.nombre)}` : tr(n.nombre);
     const d = n.defensas;
     const ancho = 90;
     const x = n.x - ancho / 2;
@@ -131,6 +134,26 @@ AR.pintar = (() => {
     barra(c, x, y, ancho, d.max.blindaje ? d.blindaje / d.max.blindaje : 0, COLOR.blindaje);
     barra(c, x, y + 9, ancho, d.casco / d.max.casco, color);
     antimisiles(c, n, x + ancho + 8, y);
+    huecos(c, n, x, y + 18);
+  }
+  // los módulos bajo las barras, un cuadro por hueco: lleno si funciona, morado si un EMP lo ha apagado y tachado si está roto
+  function huecos(c, n, x, y) {
+    c.lineWidth = 1.5;
+    (n.averias || []).forEach((h, i) => {
+      const hx = x + i * 12;
+      c.strokeStyle = h.roto ? COLOR.aviso : COLOR.blindaje;
+      c.fillStyle = h.aturdido > 0 ? COLOR.emp : COLOR.blindaje;
+      if (!h.roto) c.fillRect(hx, y, 8 * Math.max(0.25, h.vida / h.max), 8);
+      c.strokeRect(hx, y, 8, 8);
+      if (h.roto) {
+        c.beginPath();
+        c.moveTo(hx, y);
+        c.lineTo(hx + 8, y + 8);
+        c.moveTo(hx + 8, y);
+        c.lineTo(hx, y + 8);
+        c.stroke();
+      }
+    });
   }
   // las cargas de la defensa puntual: un punto por carga, lleno si está lista
   function antimisiles(c, n, x, y) {
@@ -457,23 +480,153 @@ AR.pintar = (() => {
     c.globalAlpha = 1;
   }
 
-  // pinta una vista entera: { mapa, naves, proyectiles, avisan, arcos, seleccionada, orden, prevision, suelta, maxPasos, otras, blanco, trazas } (al planificar, los arcos son
+  // la misión de un escenario: los asteroides, la zona del fuego de apoyo si la hay y el objetivo: el aro dorado de la zona (con un trozo
+  // por cada turno que pide, lleno si ya lo lleva) y el pecio en su centro, o el aro alrededor del jefe que hay que hundir
+  function mision(c, m, naves) {
+    const o = m.objetivo;
+    rocas(c, m.asteroides);
+    if (m.apoyo) zona(c, m.apoyo);
+    if (o.destruir !== undefined) {
+      jefe(c, o, naves);
+      return;
+    }
+    c.strokeStyle = COLOR.oro;
+    c.lineWidth = 3;
+    c.setLineDash([14, 10]);
+    circulo(c, o.x, o.y, o.radio);
+    c.stroke();
+    c.setLineDash([]);
+    for (let i = 0; i < o.turnos; i++) {
+      c.fillStyle = i < o.llevados ? COLOR.oro : COLOR.panel;
+      c.fillRect(o.x - o.turnos * 9 + i * 18, o.y + o.radio + 10, 14, 8);
+    }
+    c.save();
+    c.translate(o.x, o.y);
+    c.rotate(0.5);
+    c.fillStyle = COLOR.humo;
+    c.fillRect(-34, -10, 54, 20);
+    c.fillRect(26, -6, 12, 12);
+    c.strokeStyle = COLOR.oro;
+    c.lineWidth = 2;
+    c.strokeRect(-34, -10, 54, 20);
+    c.restore();
+  }
+  // los asteroides, roca gris
+  function rocas(c, asteroides) {
+    for (const a of asteroides) {
+      c.fillStyle = COLOR.roca;
+      c.strokeStyle = COLOR.humo;
+      c.lineWidth = 2;
+      circulo(c, a.x, a.y, a.r);
+      c.fill();
+      c.stroke();
+      c.fillStyle = COLOR.fondo;
+      circulo(c, a.x - a.r * 0.3, a.y - a.r * 0.2, a.r * 0.22);
+      c.fill();
+    }
+  }
+  // el objetivo de destruir: un aro dorado a trazos alrededor de cada nave viva del casco que hay que hundir
+  function jefe(c, o, naves) {
+    c.strokeStyle = COLOR.oro;
+    c.lineWidth = 3;
+    c.setLineDash([14, 10]);
+    for (const n of naves.filter(x => x.viva && x.bando === 'enemigo' && x.casco === o.destruir)) {
+      circulo(c, n.x, n.y, n.largo * 0.95);
+      c.stroke();
+    }
+    c.setLineDash([]);
+  }
+  // la zona que marca el fuego de apoyo para este turno: un círculo rojo a trazos con una cruz en el centro
+  function zona(c, z) {
+    c.strokeStyle = COLOR.aviso;
+    c.fillStyle = COLOR.aviso;
+    c.lineWidth = 3;
+    c.setLineDash([10, 8]);
+    circulo(c, z.x, z.y, z.radio);
+    c.stroke();
+    c.setLineDash([]);
+    c.globalAlpha = 0.12;
+    c.fill();
+    c.globalAlpha = 1;
+    c.beginPath();
+    c.moveTo(z.x - 14, z.y);
+    c.lineTo(z.x + 14, z.y);
+    c.moveTo(z.x, z.y - 14);
+    c.lineTo(z.x, z.y + 14);
+    c.stroke();
+  }
+  // los bombardeos del fuego de apoyo mientras se ejecuta el turno: un aro rojo que crece y se apaga
+  function bombardeos(c, lista) {
+    c.strokeStyle = COLOR.aviso;
+    c.lineWidth = 5;
+    for (const b of lista) {
+      c.globalAlpha = Math.max(0, 1 - b.edad);
+      circulo(c, b.punto.x, b.punto.y, b.radio * (0.3 + 0.7 * b.edad));
+      c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+  // la ruta que le queda al convoy: a trazos, del color del convoy, de paso en paso
+  function rutaConvoy(c, rutas, naves) {
+    c.strokeStyle = COLOR.escolta;
+    c.lineWidth = 2;
+    c.setLineDash([4, 10]);
+    for (const r of rutas) {
+      const n = naves.find(x => x.id === r.id);
+      c.beginPath();
+      c.moveTo(n ? n.x : r.pasos[0].x, n ? n.y : r.pasos[0].y);
+      for (const p of r.pasos) c.lineTo(p.x, p.y);
+      c.stroke();
+    }
+    c.setLineDash([]);
+  }
+  // la nave taller reparando: una línea fina verde de la taller a cada nave que repara
+  function reparaciones(c, lista) {
+    c.globalAlpha = 0.7;
+    for (const r of lista) linea(c, r, 2, COLOR.reparacion);
+    c.globalAlpha = 1;
+  }
+  // la chatarra en el mapa: unos trozos grises alrededor de su sitio, más cuanto más vale
+  function chatarra(c, piezas) {
+    c.fillStyle = COLOR.blindaje;
+    c.strokeStyle = COLOR.tinta;
+    c.lineWidth = 1.5;
+    for (const p of piezas) {
+      const n = Math.min(8, 2 + Math.round(p.valor / 10));
+      for (let i = 0; i < n; i++) {
+        const a = i * 2.4;
+        const r = 6 + (i % 3) * 8;
+        c.save();
+        c.translate(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r);
+        c.rotate(a);
+        c.fillRect(-6, -3.5, 12, 7);
+        c.strokeRect(-6, -3.5, 12, 7);
+        c.restore();
+      }
+    }
+  }
+  // pinta una vista entera: { mapa, naves, proyectiles, avisan, arcos, seleccionada, orden, prevision, suelta, maxPasos, otras, blanco, trazas, reparaciones, bombardeos, chatarra, mision } (al planificar, los arcos son
   // solo los de la seleccionada). `modelos` = { puestas } (opcional, de AR.modelosMapa): entonces el fondo y los modelos van en sus propios
   // lienzos, debajo de este, así que aquí no se pinta el fondo, y las naves de `puestas` (id -> { anclajes }) no llevan casco plano
   function dibuja(c, v) {
     const vivas = v.naves.filter(n => n.viva);
     if (v.modelos) c.clearRect(0, 0, v.mapa.ancho, v.mapa.alto);
     else fondo(c, v.mapa);
-    if (v.arcos) vivas.filter(n => n.id === v.seleccionada).forEach(n => arcos(c, n, COLOR[n.bando]));
+    if (v.mision) mision(c, v.mision, v.naves);   // debajo del plan: la ruta y sus asas se ven encima de las rocas
+    if (v.mision && v.mision.convoy) rutaConvoy(c, v.mision.convoy, v.naves);
+    if (v.arcos) vivas.filter(n => n.id === v.seleccionada).forEach(n => arcos(c, n, colorDe(n)));
     plan(c, v, COLOR.jugador);
+    chatarra(c, v.chatarra || []);
     trayectorias(c, v.proyectiles || []);
     avisos(c, v.naves, v.avisan || []);
     mira(c, v, COLOR.cinetica);
     for (const n of vivas) {
-      escudo(c, n, COLOR[n.bando]);
-      casco(c, n, COLOR[n.bando], false, v.modelos ? v.modelos.puestas.get(n.id) : null);
-      barras(c, n, COLOR[n.bando]);
+      escudo(c, n, colorDe(n));
+      casco(c, n, colorDe(n), false, v.modelos ? v.modelos.puestas.get(n.id) : null);
+      barras(c, n, colorDe(n));
     }
+    reparaciones(c, v.reparaciones || []);
+    bombardeos(c, v.bombardeos || []);
     proyectiles(c, v.proyectiles || []);
     trazas(c, v.trazas || []);
   }

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 99 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 102 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · PARTIDA: el camino por los MUNDOS (js/comun/mundos/niveles.js), nivel a nivel, y el MODO DIFÍCIL de cada mundo ya ganado.
 // Los amigos (slimes) y lo que hacen (saltos al tablero, combos, premios), las estrellas de cada nivel, el paso de un mundo al
 // siguiente y el guardado del camino para seguir otro día. Los corazones, las monedas y los cofres están en js/comun/tienda/monedero.js.
@@ -28,8 +28,8 @@ const ppVaPor = (m, dif) => (dif === 2 ? (PP_P.pes || {})[m] || 0 : dif ? PP_P.d
 // la PESADILLA de un mundo se abre al ganar su difícil entero (js/comun/mundos/niveles.js, ppNivelPesadilla)
 const ppPesAbierta = m => (PP_P.dif[m] || 0) >= PP_MUNDOS[m].niveles;
 const ppEstDe = dif => (dif === 2 ? (PP_P.estP = PP_P.estP || {}) : dif ? PP_P.estD : PP_P.est);   // el récord de estrellas de ese modo
-// el mundo en el que está el camino ahora
-const ppMundoActual = () => ppMundoDe(Math.min(PP_P.nivel, PP_TOTAL_NIVELES - 1))[0];
+// el mundo del camino ahora; sin partida abierta, el guardado o el primero
+const ppMundoActual = () => ppMundoDe(Math.min(PP_P ? PP_P.nivel : (SAVE.run && SAVE.run.nivel) || 0, PP_TOTAL_NIVELES - 1))[0];
 // el equipo que ayuda en el nivel `d`: el de su modo (js/comun/coleccion/coleccion-juego.js, tarea #142)
 // (en la práctica de combos, nadie: ni premios, ni habilidades, ni carga de saltos; js/comun/combos/combo-guia.js)
 const ppEquipoNivel = d => (d && d.practica ? [] : ppEquipoDe(ppModoDeNivel(d)));
@@ -1425,7 +1425,7 @@ const PP_DM = (() => {
 })();
 
 ;
-// Fans of Pop · LAS MANÍAS EN EL DUELO (dibujo; tarea 152, nodo A10b): la línea cerrada del candado (rayada y con su candado), la burbuja dorada
+// Fans of Pop · LAS MANÍAS EN EL DUELO (dibujo; tarea 152, nodo A10b): la línea cerrada del candado (velo rosa y su candado), la burbuja dorada
 // que brilla, la nata de las duras que aún aguantan un pop y la manía en la cabecera. Todo por código; lo llaman ppPintaFilaNim y ppMarcadorNim
 // (js/comun/nim/nimnivel.js). La lógica, js/comun/nim/duelo-manias-juego.js.
 'use strict';
@@ -1443,17 +1443,22 @@ function ppDmCeldasLinea(n, nombre) {
   }
   return out;
 }
-// un candado pequeño dibujado: arco y cuerpo
+// el candado de la línea cerrada: el kawaii de todo Pop (img-liso/candado.svg; Daniel eligió la opción B el 06-12-2026, tarea 673). Se pide
+// la primera vez que hace falta y se pinta en cuanto llega (el lienzo se repinta cada fotograma); sin navegador (los tests), nada
+const PP_DM_CANDADO = { im: null };
 function ppDmCandado(c, x, y, s) {
-  c.save(); c.lineWidth = s * 0.16; c.strokeStyle = '#7a4a8a'; c.fillStyle = '#ffd64a';
-  c.beginPath(); c.arc(x, y - s * 0.15, s * 0.28, Math.PI, 0); c.stroke();
-  c.beginPath(); c.roundRect(x - s * 0.42, y - s * 0.15, s * 0.84, s * 0.62, s * 0.12); c.fill(); c.lineWidth = s * 0.08; c.stroke();
-  c.restore();
+  if (!PP_DM_CANDADO.im && typeof Image !== 'undefined') {
+    const im = PP_DM_CANDADO.im = new Image();
+    im.onerror = () => setTimeout(() => { PP_DM_CANDADO.im = null; }, 1000);   // si falla (la red del móvil), se vuelve a pedir al cabo de 1 s
+    im.src = ppRuta('img-liso/candado.svg');
+  }
+  const im = PP_DM_CANDADO.im, k = s * 1.5;
+  if (im && im.complete && im.naturalWidth) c.drawImage(im, x - k / 2, y - k / 2, k, k);
 }
 function ppDmPintaCandado(c, T, g) {
   const cand = T.nim.dm.e.cand; if (!cand) return;
   const celdas = ppDmCeldasLinea(T.n, cand).filter(i => T.mask[i]);
-  c.save(); c.fillStyle = 'rgba(122,74,138,0.28)';
+  c.save(); c.fillStyle = 'rgba(255,110,181,0.30)';   // velo rosa, nada de lila (tarea 673)
   for (const i of celdas) { const [x, y] = ppCentro(g, i); c.beginPath(); c.arc(x, y, g.celda * 0.46, 0, Math.PI * 2); c.fill(); }
   c.restore();
   const [x, y] = ppCentro(g, celdas[0]); ppDmCandado(c, x - g.celda * 0.36, y - g.celda * 0.32, g.celda * 0.42);
@@ -2452,6 +2457,7 @@ function ppFxEntraSala(T) {
 }
 function ppFxToque(T, i, r) {
   const n = T.n;
+  PP_TUNEL_DIBUJO.toque(T, r);   // región 3: el «+1» de la moneda y la flechita del pop que no se ve
   for (const j of r.pops) { PP_FX.celdas[j] = { t: 0, dir: 'pop', demora: j === i ? 0 : 0.05 }; }
   for (const j of r.subes) { PP_FX.celdas[j] = { t: 0, dir: 'sube', demora: j === i ? 0 : 0.05 }; }
   // las dobles que pierden la nata: rebotan (como al subir) y sueltan nata y virutas
@@ -3258,6 +3264,7 @@ function ppPintaTablero(c, T, t) {
   M.marca('arcoiris');
   if (T.mano && T.pista !== null) { const [mx, my] = ppCentro(g, T.pista); ppMano(c, mx, my, t); }
   c.restore();
+  PP_TUNEL_DIBUJO.marcas(c, T, g, r);   // región 3: la marquita de cada fila o columna con túnel, por fuera del recorte del zoom (js/comun/dibujo/tunel-dibujo.js)
 }
 /* ---------- estrellas ---------- */
 function ppEstrella(c, x, y, s, llena) {
@@ -3325,6 +3332,7 @@ function ppPintaSala(c, t) {
   if (M.pinta('fondo')) ppPintaFondo(c, P.tipo === 'jefe' ? 'fondo-jefe' : T.d ? PP_MUNDOS[T.d.mundo].fondo : 'fondo-jardin', t, T.d ? T.d.dif || 0 : 0);
   M.marca('fondo'); c.save(); c.translate(0, ppFxBote()); ppPintaTablero(c, T, t); ppPesPinta(c, T, t); c.restore();   // (ppPesPinta: los compañeros de Pesadilla de la región 2, js/comun/mundos/pesadilla-pinta.js) el botecito de la bandeja al tocar (tarea #110)
   if (T.nim) ppPintaFilaNim(c, T, t);
+  PP_TUNEL_DIBUJO.avisos(c, t);   // región 3, con zoom: la flechita del pop que no se ve
   PP_ZOOM.pintaMini(c);   // de cerca, qué parte del tablero se ve
   if (M.pinta('marcador')) ppPintaMarcador(c, t);
   M.marca('marcador');   // con la fila del duelo del nivel
@@ -4172,6 +4180,83 @@ function ppDibujaAspas(c, x, y, r, e, miel) {
 }
 
 ;
+// Fans of Pop · el DIBUJO del truco TÚNEL y de la MONEDA PÍXEL de la región 3 (tarea 614), por código y a cuadritos, hasta que llegue el arte
+// en píxeles (tarea 615). Tres cosas: la MARQUITA en cada extremo de una fila o columna con túnel, la MONEDA encima de su burbuja y los AVISOS
+// de cada toque: el «+1» de la moneda y, con zoom, la
+// FLECHITA en el borde de la ventana cuando revienta una burbuja que no se ve. Las reglas del túnel, en js/comun/mundos/regiones/tunel.js.
+// Lo llaman ppPintaTablero (js/comun/dibujo/pintar.js), ppEspecial (bandeja.js) y ppFxToque (efectos.js).
+'use strict';
+const PP_TUNEL_DIBUJO = (() => {
+  const est = { avisos: [] };   // avisos: { x, y, dx, dy, t0 } la flechita del borde
+  const OSCURO = '#17456b', VIDA = 0.9;
+  const cuadro = (c, x, y, s, col) => { c.fillStyle = col; c.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), Math.ceil(s), Math.ceil(s)); };
+  // una flechita a cuadritos que mira hacia (dx, dy): tres escalones
+  function flecha(c, x, y, dx, dy, s, col) {
+    for (let k = 0; k < 3; k++) for (let j = -k; j <= k; j++) cuadro(c, x - dx * (k - 1) * s + dy * j * s, y - dy * (k - 1) * s + dx * j * s, s, col);
+  }
+  // la marquita (Pepins eligió la tubería el 07-12-2026): la boca de una tubería verde a cuadritos, pegada al borde
+  function tubo(c, x, y, dx, r) {
+    const a = r * 1.3, g = r * 0.42, w = dx ? g : a, h = dx ? a : g;
+    c.fillStyle = OSCURO; c.fillRect(x - w / 2 - 2, y - h / 2 - 2, w + 4, h + 4);
+    c.fillStyle = '#3fd66b'; c.fillRect(x - w / 2, y - h / 2, w, h);
+    c.fillStyle = '#b8ffcf'; c.fillRect(x - w / 2, y - h / 2, dx ? w * 0.3 : w, dx ? h : h * 0.3);
+  }
+  // las marquitas: una fuera de cada extremo de cada fila (bit PP_TUNEL.fila) o columna (PP_TUNEL.columna) con túnel
+  function linea(c, T, g, r, k, porFila) {
+    const ex = ppExtremos(T.n, T.mask, k, porFila);
+    if (!ex || !(T.mask[ex[0]] & (porFila ? PP_TUNEL.fila : PP_TUNEL.columna))) return;
+    const d = g.celda * 0.68 - r * 0.15, b = ppGeomBase(T.n), m = g.celda * 0.8;
+    ex.forEach((i, lado) => {
+      const [cx, cy] = ppCentro(g, i), s = lado ? 1 : -1, x = cx + (porFila ? s * d : 0), y = cy + (porFila ? 0 : s * d);
+      if (x < b.x - m || y < b.y - m || x > b.x + b.lado + m || y > b.y + b.lado + m) return;   // con zoom, la marquita de lo que no se ve no se pinta
+      tubo(c, x, y, porFila ? s : 0, Math.max(r, 12));
+    });
+  }
+  function marcas(c, T, g, r) {
+    if (!T.mask || T.nim || !T.mask.some(v => v > 1)) return;
+    c.save(); c.imageSmoothingEnabled = false;
+    for (let k = 0; k < T.n; k++) { linea(c, T, g, r, k, true); linea(c, T, g, r, k, false); }
+    c.restore();
+  }
+  // la moneda píxel: un disco dorado a cuadritos con su brillo, que late
+  const MONEDA = ['.####.', '######', '##oo##', '##oo##', '######', '.####.'];
+  function moneda(c, x, y, r, t) {
+    const s = r * 0.22 * (1 + Math.sin(t * 4) * 0.05), x0 = x - s * 2.5, y0 = y - s * 2.5;
+    c.save(); c.imageSmoothingEnabled = false;
+    cuadro(c, x, y, s * 6.9, '#7a4a12');
+    MONEDA.forEach((fila, j) => [...fila].forEach((ch, i) => { if (ch !== '.') cuadro(c, x0 + i * s, y0 + j * s, s * 1.04, ch === 'o' ? '#fff3a8' : '#ffc928'); }));
+    c.restore();
+  }
+  // tras un toque: el «+1» de cada moneda y, con zoom, una flechita en el borde por cada pop que queda fuera de la ventana
+  function toque(T, r) {
+    const g = ppGeom(T.n);
+    for (const j of r.pops) if (T.esp && T.esp[j] === PP_ESP.moneda) { const [x, y] = ppCentro(g, j); ppFlota(tr('+1 toque'), x, y - 20, '#e09a00'); }
+    if (!PP_ZOOM.activo(T.n)) return;
+    const b = ppGeomBase(T.n), vistos = new Set();
+    for (const j of r.pops) {
+      const [x, y] = ppCentro(g, j), dx = x < b.x ? -1 : x > b.x + b.lado ? 1 : 0, dy = y < b.y ? -1 : y > b.y + b.lado ? 1 : 0;
+      if ((!dx && !dy) || vistos.has(dx + ',' + dy)) continue;
+      vistos.add(dx + ',' + dy);
+      est.avisos.push({ x: Math.min(b.x + b.lado - 14, Math.max(b.x + 14, x)), y: Math.min(b.y + b.lado - 14, Math.max(b.y + 14, y)), dx, dy, t0: null });
+    }
+  }
+  // las flechitas del borde (fuera del recorte del zoom): salen, laten y se van
+  function avisos(c, t) {
+    for (const a of est.avisos) if (a.t0 === null) a.t0 = t;
+    est.avisos = est.avisos.filter(a => t - a.t0 < VIDA);
+    c.save(); c.imageSmoothingEnabled = false;
+    for (const a of est.avisos) {
+      const k = (t - a.t0) / VIDA, sale = Math.sin(k * Math.PI * 3) * 4;
+      c.globalAlpha = k < 0.75 ? 1 : (1 - k) * 4;
+      flecha(c, a.x + a.dx * sale, a.y + a.dy * sale, a.dx, a.dy, 7.5, OSCURO);
+      flecha(c, a.x + a.dx * sale, a.y + a.dy * sale, a.dx, a.dy, 6, '#ffd400');
+    }
+    c.restore();
+  }
+  return Object.freeze({ marcas, moneda, toque, avisos });
+})();
+
+;
 // Fans of Pop · BANDEJA: la silicona de los tableros con forma (Daniel, 30-10-2026): en vez
 // de la bandeja cuadrada de Yoshi, el borde sigue la forma del tablero (concha, corazón, cucurucho…) y cada fila lleva su franja
 // de color pastel, como el juguete de verdad. Se dibuja por código una vez por tablero y se guarda en un lienzo aparte.
@@ -4317,6 +4402,7 @@ function ppEspecial(c, cx, cy, r, i, T, t) {
   else if (e === 3) ppIconoEsp(c, 'i-cohete', cx, y, r * 1.15, '#ff9ccf');     // cohete: su fila
   else if (e === 4) ppIconoEsp(c, 'i-burbujas', cx, y, r * 1.15, '#bfe9ff');   // burbujeante: un 3x3
   else if (e === 5) ppIconoEsp(c, 'i-petalo', cx, y, r * 1.15, '#ffc4e6');     // pétalo: su columna
+  else if (e === PP_ESP.moneda) PP_TUNEL_DIBUJO.moneda(c, cx, y, r, t);   // la moneda píxel de la región 3 (js/comun/dibujo/tunel-dibujo.js)
   else if (e >= 6) ppDibujaAspas(c, cx, y, r, e, !!(T.miel && T.miel.has(i)));                              // aspas (región 2): dibujadas por código (js/comun/dibujo/aspas-dibujo.js)
   if (T.up[i] === 3) ppIconoEsp(c, 'i-cereza', cx, y - r * 0.55, r * 0.75, '#ff4a6a');
   c.restore();
@@ -6299,7 +6385,10 @@ function ppIrA(p) {
   if (p === 'mapa') { PP_FICHA.alCamino(); setTimeout(ppAlLlegarAlCamino, 400); }   // el camino vuelve a tu nivel (js/comun/mundos/ficha-nivel.js, tarea 447); luego, regalo diario, pack de bienvenida…
   if (p === 'titulo') {
     const hay = !!(SAVE.run && SAVE.run.nivel > 0);
-    $pp('#pp-record').textContent = hay ? tr('Vas por el nivel {n}', { n: SAVE.run.nivel + 1 }) : SAVE.estrellas ? tr('Récord: {n} estrellas', { n: SAVE.estrellas }) : tr('Haz pop, rescata amigos');
+    // el lema va bajo el logo (js/comun/dibujo/pintar.js); la cajita solo dice por dónde vas, si ya has jugado (tarea 689)
+    const rec = $pp('#pp-record');
+    rec.textContent = hay ? tr('Vas por el nivel {n}', { n: SAVE.run.nivel + 1 }) : SAVE.estrellas ? tr('Récord: {n} estrellas', { n: SAVE.estrellas }) : '';
+    rec.hidden = !rec.textContent;
     $pp('#pp-seguir').hidden = !hay;
     $pp('#pp-jugar').hidden = hay;   // con partida empezada solo sale SEGUIR; EMPEZAR DE NUEVO está en Opciones (Daniel, 02-11-2026)
     $pp('#pp-jugar').textContent = tr('JUGAR');
@@ -6740,6 +6829,88 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else PP_HAY_MAS_VISTA.empieza();
 
 ;
+// Fans of Pop · qué clases de estilo lleva la pantalla según lo que hay en ella (tarea 693, ADR 355). Los estilos preguntaban con
+// :has() («la ventana que lleva dentro la victoria», «la pantalla con una ventana abierta»), y un navegador anterior a Chrome 105
+// tira esas reglas enteras: la victoria salía sin su fondo y Lola tapaba los botones. Ahora la pregunta la contesta el código y el
+// estilo solo mira una clase. Aquí van las cuentas, sin DOM; quien mira la pantalla y pone las clases: js/comun/pantallas/clases-pantalla.js.
+'use strict';
+const PP_CLASES_PANTALLA = {
+  // lo que lleva dentro la ventana (#pp-modal) → las clases que se le ponen a ella. pp-m-barra: enseña la barra de monedas de arriba
+  DENTRO: {
+    'pp-gana': ['pp-m-gana', 'pp-m-barra'],
+    'pp-pase-ventana': ['pp-m-barra'],
+    'pp-rg-toma': ['pp-m-barra'],
+    'pp-tienda': ['pp-m-tienda'],
+    'pp-agenda': ['pp-m-agenda'],
+    'pp-mem-pantalla': ['pp-m-memoria'],
+  },
+  VENTANA: ['pp-m-gana', 'pp-m-barra', 'pp-m-tienda', 'pp-m-agenda', 'pp-m-memoria'],
+  // las de la pantalla entera (#pp-ui): hay una ventana abierta, está el cartel de «¡Toques extra!», Lola tapa todo hasta ¡VALE!
+  UI: ['pp-con-ventana', 'pp-con-fiesta', 'pp-lola-tapa'],
+  BARRA_LLENA: 6,     // botones a la vista con los que la barra de abajo encoge letras y dibujos
+  AYUDAS_MUCHAS: 4,   // botones de ayuda con los que la barra de ayudas se aprieta (Pesadilla: hasta 5)
+  // marcas: las claves de DENTRO que hay ahora dentro de la ventana
+  ventana(marcas) {
+    return this.VENTANA.filter(c => marcas.some(m => (this.DENTRO[m] || []).includes(c)));
+  },
+  // foto: { ventana, fiesta, lolaTapa }, cada uno verdadero o falso
+  ui(foto) {
+    const si = { 'pp-con-ventana': foto.ventana, 'pp-con-fiesta': foto.fiesta, 'pp-lola-tapa': foto.lolaTapa };
+    return this.UI.filter(c => !!si[c]);
+  },
+  barraLlena(visibles) { return visibles >= this.BARRA_LLENA; },
+  ayudasMuchas(botones) { return botones >= this.AYUDAS_MUCHAS; },
+  // de las clases `propias`, cuáles hay que poner y cuáles quitar para pasar de `tiene` a `debe` (las demás clases no se tocan)
+  cambios(propias, tiene, debe) {
+    return {
+      pon: propias.filter(c => debe.includes(c) && !tiene.includes(c)),
+      quita: propias.filter(c => !debe.includes(c) && tiene.includes(c)),
+    };
+  },
+};
+
+;
+// Fans of Pop · pone en la pantalla las clases de estilo que dicen qué hay en ella (tarea 693, ADR 355): ventana abierta, qué
+// ventana es, Lola tapando, barra de abajo con seis botones y barra de ayudas con cuatro o más. Mira la pantalla cada vez que
+// cambia (como el aviso de «hay más abajo», js/comun/pantallas/hay-mas.js) y antes de que se pinte, así que ninguna pantalla tiene
+// que acordarse de avisar. Qué clase toca en cada caso: PP_CLASES_PANTALLA (js/comun/pantallas/clases-pantalla-regla.js).
+// Los estilos que las usan: css/victoria.css, victoria-panel.css, lola.css, pop.css, agenda.css, memoria.css, amigos.css, ayudas.css y companeros.css.
+'use strict';
+const PP_CLASES_PANTALLA_VISTA = {
+  // deja en `el`, de las clases `propias`, justo las de `debe`; si ya está bien no escribe nada (escribir despertaría otra vez al vigilante)
+  deja(el, propias, debe) {
+    const c = PP_CLASES_PANTALLA.cambios(propias, Array.from(el.classList), debe);
+    if (c.pon.length) el.classList.add(...c.pon);
+    if (c.quita.length) el.classList.remove(...c.quita);
+  },
+  mira() {
+    const R = PP_CLASES_PANTALLA, ui = document.querySelector('#pp-ui'), m = document.querySelector('#pp-modal');
+    if (!ui || !m) return;
+    this.deja(m, R.VENTANA, R.ventana(Object.keys(R.DENTRO).filter(k => m.querySelector('.' + k))));
+    this.deja(ui, R.UI, R.ui({
+      ventana: !m.hidden,
+      fiesta: !!ui.querySelector('.pp-fiesta-toques'),
+      lolaTapa: !!ui.querySelector('#pp-lola.pp-bloquea:not([hidden])'),
+    }));
+    for (const b of ui.querySelectorAll('.pp-barra')) {
+      const visibles = Array.from(b.children).filter(h => !h.hidden).length;
+      this.deja(b, ['pp-barra-llena'], R.barraLlena(visibles) ? ['pp-barra-llena'] : []);
+    }
+    const a = ui.querySelector('#pp-ayudas');
+    if (a) this.deja(a, ['pp-ayudas-muchas'], R.ayudasMuchas(a.children.length) ? ['pp-ayudas-muchas'] : []);
+  },
+  empieza() {
+    const ui = document.querySelector('#pp-ui');
+    if (!ui) return;
+    // lo que entra y sale, lo que se esconde (hidden) y las clases; el aviso llega antes de pintar, con todos los cambios juntos
+    new MutationObserver(() => this.mira()).observe(ui, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+    this.mira();
+  },
+};
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => PP_CLASES_PANTALLA_VISTA.empieza());
+else PP_CLASES_PANTALLA_VISTA.empieza();
+
+;
 // Fans of Pop · LA BARRA DE LA PORTADA (tarea #143, ADR 176; Pepins, 20-11-2026: «barra abajo con iconos»): cada botón de la barra
 // lleva su dibujo (el que pintó Yoshi o, si no carga, uno hecho con código, contorno grueso, sin emojis) y su nombre debajo. Los botones siguen siendo los de index.html
 // (#pp-tienda, #pp-amigos, #pp-companeros, #pp-perfil, #pp-duelo, #pp-opciones); aquí solo se les pone el dibujo y el texto en su idioma.
@@ -7102,6 +7273,17 @@ const PP_TUTO = {
   w8n1: [{ t: 'Las burbujeantes hacen pop en todo su alrededor.' }],
   w9n1: [{ t: 'Un pétalo hace pop en toda su columna.' }],
   w10n1: [{ t: '¡El Espacio! Al final te espera el CEO espacial.' }],
+  // el Mundo Píxel (región 3, tarea 614; frases de docs/pop/region-3/reglas.md): el túnel y la moneda, la primera vez de cada mundo
+  w21n1: [{ t: 'Esta fila no tiene bordes: sale y entra por el otro lado.' }],
+  w22n1: [{ t: 'Ahora todas las filas dan la vuelta.' }],
+  w23n1: [{ t: 'Lo de arriba sale por abajo.' }],
+  w24n1: [{ t: '¡Ningún borde! Todo da la vuelta.' }],
+  w25n1: [{ t: '¡Moneda! Te regala un toque.' }],
+  w26n1: [{ t: 'El tesoro sale al segundo golpe.' }],
+  w27n1: [{ t: 'El aspa también cruza el borde.' }],
+  w28n1: [{ t: 'Los viejos amigos vuelven: cohetes y pétalos.' }],
+  w29n1: [{ t: '¡Todo a la vez! Piensa cada toque.' }],
+  w30n1: [{ t: '¡El rey te espera al final!' }],
   ayudas: [{ t: 'Abajo tienes ayudas. ¡No gastan toques!' }],
   ayudasDuelo: [{ t: 'Deshacer vuelve atrás. La lupa te da la jugada buena.' }],
   arcoiris: [{ t: '¡Hay un amigo en la burbuja arcoíris! Tócala antes que las demás.' }],   // tarea #354: dice que lleva un compañero dentro; tarea 420: «antes que las demás»
@@ -7152,7 +7334,9 @@ const PP_LOLA = { cola: [], actual: null, espera: [] };
 // ¿se está jugando un nivel ya empezado? (desde el primer toque hasta que acaba)
 const ppLolaEnJuego = () => !!(PP_P && PP_P.T && !PP_P.T.hecho && PP_P.T.tocado && (PP_PANT.actual === 'sala' || PP_PANT.actual === 'duelo'));
 function ppTutorial(k) {
-  if (!PP_TUTO[k] || SAVE.tuto[k] || ppPrimerosEspera(k)) return;   // ppPrimerosEspera: tarea #140
+  // ppPrimerosEspera: tarea #140. ppPrimerosDespues (tarea 684): en los niveles 1 a 3 de una partida nueva, un globo por nivel; lo demás no
+  // se dice ni se guarda: lo vuelve a pedir su motivo más adelante (cada victoria, cada nivel, cada vez que se abre el camino)
+  if (!PP_TUTO[k] || SAVE.tuto[k] || ppPrimerosEspera(k) || ppPrimerosDespues(k)) return;
   if (SAVE.sinConsejos) { fire('pp-lola-callada', k); return; }   // con los consejos apagados, la agenda de Lola lo apunta como página nueva (js/comun/agenda/agenda-juego.js, tarea 588)
   // un globo por momento. Los `encima` explican la ventana que se acaba de abrir: si Lola está ocupada, salen la próxima vez que se abra
   const ventana = !!PP_TUTO[k][0].encima, ocupada = !!PP_LOLA.actual || PP_LOLA.cola.length > 0;
@@ -7395,11 +7579,12 @@ function ppVictoriaDatos(r) {
 }
 // las monedas del nivel (suben contando) con el compañero celebrando al lado y el hueco del botón de doblarlas; debajo, de dónde
 // salen (nivel y toques de sobra); y, si toca, el cofre de siempre (2.ª vuelta, tarea #157)
-function ppVictoriaPremio(T) {
+// `corta`: sin el desglose (tarea 684)
+function ppVictoriaPremio(T, corta = false) {
   const p = T.premio;
   if (!p) return '';
   const monedas = p.monedas ? `<div class="pp-vic-premio-fila">${ppVicSlimeHtml(T, true)}<p class="pp-premio pp-vic-premio">+<span class="pp-precio">${ppIcono('i-moneda', 40)}<span class="pp-vic-cuenta" data-total="${p.monedas}">0</span></span></p><span class="pp-vic-doble-hueco"></span></div>`
-    + `<div class="pp-vic-premio-fila pp-vic-fila-baja">${ppVicDesglose(p)}</div>` : '';
+    + (corta ? '' : `<div class="pp-vic-premio-fila pp-vic-fila-baja">${ppVicDesglose(p)}</div>`) : '';
   return monedas + ppPremioHtml({ monedas: 0, cofre: p.cofre, perlas: p.perlas });
 }
 // la parte de arriba: rayos, destellos, estrellas, el nivel y la palabra grande
@@ -7408,11 +7593,15 @@ function ppVictoriaCabeza(clase, estrellas, nivel, palabra) {
     + `<p class="pp-vic-nivel">${nivel || ''}</p><h2>${palabra}</h2></div>`;
 }
 // La ventana entera de victoria. `titulo`: si no se pasa, la nota según las estrellas.
+// En los niveles 1 y 2 de una partida nueva, la CORTA (tarea 684): estrellas, datos y monedas, sin vídeo, racha, pase, compartir ni tienda.
 function ppVictoriaHtml(T, titulo) {
-  const r = ppVictoriaResumen(T), nota = PP_VICTORIA.nota(T.estrellas);
-  return ppVictoriaCabeza(nota, T.estrellas, T.titulo, titulo || tr(PP_VIC_NOTA[nota]))
+  const r = ppVictoriaResumen(T), nota = PP_VICTORIA.nota(T.estrellas), cabeza = ppVictoriaCabeza(nota, T.estrellas, T.titulo, titulo || tr(PP_VIC_NOTA[nota]));
+  if (ppVictoriaEsCorta(T)) return cabeza + `<div class="pp-vic-panel">${ppVictoriaDatos(r)}${ppVictoriaPremio(T, true)}</div>`;
+  return cabeza
     + `<div class="pp-vic-panel">${ppVictoriaDatos(r)}<p class="pp-vic-frase">${ppVictoriaFrase(r)}</p>${ppVictoriaPremio(T)}${ppVicExtras(T)}${ppFeriaLinea(T)}${PP_CARRERA_JUEGO.linea(T)}${ppPaseLinea(T)}${ppComboLinea(T)}</div>`;
 }
+// ¿victoria corta? (ppPrimerosCorta, js/comun/pantallas/primeros-pasos-juego.js; las reglas, en primeros-pasos.js)
+const ppVictoriaEsCorta = T => ppPrimerosCorta(T);
 // un número que sube de `desde` a `hasta` en `seg` segundos, esperando `retraso` ms; frena al final
 function ppVicCuenta(el, desde, hasta, seg = PP_VIC_CUENTA, retraso = 500) {
   if (!el) return;
@@ -7690,6 +7879,7 @@ function ppVictoriaOtraVez(t, T, opc) {
   frase.insertAdjacentElement('afterend', ppBoton(tr('A por 3 estrellas') + ' ›', 'pp-vic-otra', ppOtraVez));
 }
 function ppVictoriaBotones(t, T, opc) {
+  if (ppVictoriaEsCorta(T)) return;   // la corta, solo con SIGUIENTE (tarea 684)
   ppVictoriaDoble(t, T);
   ppVictoriaOtraVez(t, T, opc);
   ppVictoriaPie(t, T, opc);
@@ -8708,7 +8898,7 @@ function ppLolaDiceSello() { if (!SAVE.tuto.pasaporte) ppTutorial('pasaporte'); 
 const PP_AGENDA_DATOS = (() => {
   const f = Object.freeze;
   const p = (k, titulo, icono, tambien = []) => f({ k, titulo, icono, tambien: f(tambien) });
-  const cap = (id, titulo, icono, color, paginas) => f({ id, titulo, icono, color, paginas: f(paginas) });
+  const cap = (id, titulo, icono, color, paginas, soloPruebas = false) => f({ id, titulo, icono, color, paginas: f(paginas), soloPruebas });   // soloPruebas: el capítulo solo sale en la alfa y en desarrollo (agenda-juego.js)
   return f([
     cap('jugar', 'Cómo se juega', 'pg-corazon', '#ffe36e', [
       p('w1n1', 'Hacer pop', 'i-mano'), p('w1n2', 'Caen las de al lado', 'i-burbujas'), p('w1n3', 'Tus toques', 'i-toques3'),
@@ -8720,6 +8910,13 @@ const PP_AGENDA_DATOS = (() => {
       p('w5n1', 'La cereza', 'i-cereza'), p('w6n1', 'Todo mezclado', 'i-burbujas'), p('w7n1', 'El cohete', 'i-cohete'),
       p('w8n1', 'La burbujeante', 'f-gota'), p('w9n1', 'El pétalo', 'i-petalo'), p('w10n1', 'El Espacio', 'sl-ceoespacial'),
     ]),
+    // el Mundo Píxel (región 3, tarea 614): solo en pruebas hasta que la región se abra a todos (tarea 621)
+    cap('pixel', 'Mundo Píxel', 'i-moneda', '#9fe8b0', [
+      p('w21n1', 'El túnel', 'i-burbujas'), p('w22n1', 'Todas las filas', 'i-burbujas'), p('w23n1', 'Arriba y abajo', 'i-petalo'),
+      p('w24n1', 'Sin bordes', 'i-estrella'), p('w25n1', 'La moneda píxel', 'i-moneda'), p('w26n1', 'El tesoro escondido', 'i-cofre'),
+      p('w27n1', 'El aspa con túnel', 'i-estrella'), p('w28n1', 'Viejos amigos', 'i-cohete'), p('w29n1', 'Todo a la vez', 'i-burbujas'),
+      p('w30n1', 'El rey píxel', 'sl-ceo'),
+    ], true),
     cap('companeros', 'Compañeros', 'pg-gatito', '#8eeee4', [
       p('amigo', 'Tu amigo', 'sl-osito'), p('arcoiris', 'La burbuja arcoíris', 'pg-arcoiris'), p('escondidos', 'Compañeros escondidos', 'sl-bunny'),
       p('equipoToca', 'Tu equipo', 'bi-companeros'), p('equipoLleno', 'Equipo lleno', 'sl-panda'),
@@ -8782,6 +8979,17 @@ const PP_AGENDA_PISTAS = Object.freeze({
   w8n1: 'Llega al Fondo del mar.',
   w9n1: 'Llega al Jardín de cerezos.',
   w10n1: 'Llega al Espacio.',
+  // Mundo Píxel
+  w21n1: 'Llega a la Cueva de Cristales.',
+  w22n1: 'Llega a la Selva de los Tucanes.',
+  w23n1: 'Llega al Oasis del Desierto.',
+  w24n1: 'Llega al Volcán de Gominola.',
+  w25n1: 'Llega a la Montaña de la Aurora.',
+  w26n1: 'Llega a la Isla del Tesoro.',
+  w27n1: 'Llega a la Fábrica de Juguetes.',
+  w28n1: 'Llega a la Biblioteca Mágica.',
+  w29n1: 'Llega al Salón Recreativo.',
+  w30n1: 'Llega al Castillo Píxel.',
   // Compañeros
   amigo: 'Pasa el nivel 3 y juega con tu equipo.',
   arcoiris: 'A veces una burbuja brilla. ¡Mira bien!',
@@ -8902,8 +9110,9 @@ if (typeof module !== 'undefined') module.exports = PP_AGENDA_R;
 const PP_AGENDA = (() => {
   const R = PP_AGENDA_R;
   const estado = () => R.normaliza(SAVE.agenda);
-  const vista = () => R.vista(PP_AGENDA_DATOS, SAVE.tuto, estado());
-  const algunaNueva = () => R.nuevas(PP_AGENDA_DATOS, SAVE.tuto, estado()).length > 0;
+  const datos = () => PP_AGENDA_DATOS.filter(c => !c.soloPruebas || ppEsPruebas());   // el Mundo Píxel, solo en pruebas hasta que se abra (tarea 621)
+  const vista = () => R.vista(datos(), SAVE.tuto, estado());
+  const algunaNueva = () => R.nuevas(datos(), SAVE.tuto, estado()).length > 0;
   const hayNueva = algunaNueva;
   const guarda = e => { SAVE.agenda = { saltadas: { ...e.saltadas }, leidas: { ...e.leidas } }; ppGuarda(); };
   // abrir una página nueva la apaga

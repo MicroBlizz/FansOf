@@ -21,7 +21,9 @@ AR.Capitan = class Capitan {
     const h = catalogo && catalogo[id];
     if (!h) return AR.error('habilidad-desconocida', { habilidad: id });
     const factores = ['empuje', 'velocidad', 'recarga'].filter(k => h[k] !== undefined);
-    if (!(Number.isInteger(h.espera) && h.espera >= 1) || !factores.every(k => h[k] > 0)) return AR.error('habilidad-invalida', { habilidad: id });
+    const numero = v => typeof v === 'number' && Number.isFinite(v);
+    const extras = (h.escudo === undefined || (numero(h.escudo) && h.escudo >= 0)) && (h.esquiva === undefined || (numero(h.esquiva) && h.esquiva >= 0 && h.esquiva < 1));
+    if (!(Number.isInteger(h.espera) && h.espera >= 1) || !factores.every(k => numero(h[k]) && h[k] > 0) || !extras) return AR.error('habilidad-invalida', { habilidad: id });
     return AR.ok(new Capitan(id, h));
   }
 
@@ -43,10 +45,12 @@ AR.Capitan = class Capitan {
     this.#pedida = true;
     return AR.ok(true);
   }
-  // el factor que aplica a una cifra ('empuje', 'velocidad', 'recarga') mientras actúa: 1 si no actúa o no la toca
+  // el factor que aplica a una cifra ('empuje', 'velocidad', 'recarga' de las torres, 'escudo': lo que recarga el escudo) mientras actúa: 1 si no actúa o no la toca
   factor(cifra) {
     return this.#pedida && this.#habilidad[cifra] !== undefined ? this.#habilidad[cifra] : 1;
   }
+  // la parte del daño de los proyectiles que esquiva mientras actúa (a toda máquina cuesta acertarle; no vale contra haz ni railgun), o 0
+  get esquiva() { return this.#pedida ? this.#habilidad.esquiva || 0 : 0; }
   // si rellena el escudo al empezar el turno
   get llena() { return this.#pedida && Boolean(this.#habilidad.llena); }
   // acaba un turno: si se usó, la nave pasa `espera` turnos sin ella; si no, le falta uno menos

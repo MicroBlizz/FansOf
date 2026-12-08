@@ -55,13 +55,10 @@ AR.creaCasos = cfg => {
     pasos[indice] = { ...pasos[indice], ...cambio };
     return AR.ok({ o, pasos });
   }
-  // la orden de cada nave enemiga viva: la IA la manda hacia la nave del jugador viva más cercana
+  // la orden de cada nave enemiga viva: la IA la manda hacia la nave del jugador (o del convoy que escolta) viva más cercana
   function ordenesEnemigas() {
-    const poses = {};
-    for (const e of combate.enemigos.filter(n => n.viva)) {
-      poses[e.id] = AR.ia.plan(e, AR.turno.blanco(e, combate.jugadores), cfg.ia, cfg.mapa);
-    }
-    return poses;
+    const blancos = [...combate.jugadores, ...combate.escoltadas];
+    return AR.ia.planes(combate.enemigos, e => AR.turno.blanco(e, blancos), cfg.ia, cfg.mapa);
   }
   // el resumen de una nave propia para la lista de la escuadra
   const resumen = (n, i) => ({ id: n.id, numero: i + 1, nombre: n.foto().nombre, viva: n.viva, marca: combate.marca(n.id), fuego: n.fuego, refuerzo: n.refuerzo, capitan: n.capitan, formacion: combate.formacion.includes(n.id) });
@@ -84,10 +81,13 @@ AR.creaCasos = cfg => {
     });
   }
   return {
-    // cascos = de 1 a cfg.combate.maxNaves nombres de casco (el enemigo saca los mismos); queda seleccionada la primera nave propia.
-    // Resultado: las fotos de todas las naves (las propias primero), o 'escuadra-invalida' / 'casco-desconocido'
-    empieza(cascos) {
-      const r = AR.Combate.nuevo(cfg, cascos);
+    // la escaramuza: cascos y enemigos = de 1 a cfg.combate.maxNaves naves, cada una el nombre de su casco (con el capitán del casco) o
+    // { casco, capitan } (null: sin habilidad); sin enemigos, el enemigo saca las mismas. Queda seleccionada la primera nave propia.
+    // Con `escenario` (uno de cfg.campana), su combate: sus salidas, su objetivo, sus refuerzos y sus asteroides.
+    // Resultado: las fotos de todas las naves (las propias primero), o 'escuadra-invalida' / 'casco-desconocido' / 'capitan-desconocido'
+    // (o los errores de la misión, como AR.Combate.nuevo)
+    empieza(cascos, enemigos = cascos, escenario = null) {
+      const r = AR.Combate.nuevo(cfg, cascos, enemigos, escenario);
       if (!r.ok) return r;
       combate = r.valor;
       seleccionada = combate.jugadores[0].id;
@@ -117,7 +117,8 @@ AR.creaCasos = cfg => {
     // dice si pasa de lo que se considera inmediato o no llega en los previstos; si va suelta, la de su deriva y `suelta` es true) y su
     // blanco; `otras` trae la orden y la ruta de las demás naves propias vivas con orden o sueltas (orden null); `proyectiles` los que
     // siguen en el aire (con su `prevision` de puntos e `impacta`, la nave a la que darían) y `avisan` los ids de las naves propias a las
-    // que apunta alguno enemigo
+    // que apunta alguno enemigo; `chatarra`, las piezas en el mapa y lo recogido; `mision`, la del escenario (objetivo, asteroides y
+    // refuerzos que faltan), o null
     vista() {
       if (!combate) return sinPartida();
       const n = nave();
@@ -129,7 +130,7 @@ AR.creaCasos = cfg => {
       const avisan = proyectiles.filter(p => p.bando !== 'jugador' && naves.some(n => n.id === p.impacta && n.bando === 'jugador')).map(p => p.impacta);
       return AR.ok({
         turno: combate.turno, ganador: combate.ganador, naves, proyectiles, avisan: [...new Set(avisan)], seleccionada, escuadra: combate.jugadores.map(resumen),
-        orden, prevision, tarda, suelta: n.suelta, blanco: n.blanco, otras: otras(),
+        orden, prevision, tarda, suelta: n.suelta, blanco: n.blanco, otras: otras(), chatarra: combate.chatarra, mision: combate.mision,
       });
     },
     // solo la orden de la seleccionada (o null), sin prever nada: lo que necesita un arrastre. Resultado: la orden, o 'sin-partida'
@@ -234,6 +235,7 @@ AR.creaCasos = cfg => {
     confirma() {
       if (!combate) return sinPartida();
       if (combate.ganador) return AR.error('partida-acabada');
+      combate.entran();   // los refuerzos de este turno reciben ya su orden
       const r = combate.ejecuta(ordenesEnemigas(), reglas);
       recoloca();
       return r;

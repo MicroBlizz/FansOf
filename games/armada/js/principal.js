@@ -9,6 +9,8 @@ NUCLEO.alCargar(() => {
   const REPRODUCCION = 4000;   // lo que dura en pantalla la ejecución de un turno, en milisegundos
   const ARRASTRE = 25;         // a partir de cuántas unidades de mapa un arrastre elige el ángulo
   let fase = 'elige';
+  let escenario = null;   // el id del escenario de campaña que se juega (en ARMADA.campana), o null en la escaramuza
+  let flota = null;   // la flota de la campaña (AR.astillero), la de la partida guardada o la de partida del escenario
   // los cascos en 3D con su modelo (AR.modelosMapa), salvo con ?vista=plano o sin WebGL. Se crea al pintar la primera vez (fuera del modo
   // desarrollo no se pinta nada) y, al llegar un modelo, se repinta el plan si se está planificando (la ejecución ya pinta a cada cuadro)
   const PLANO = new URLSearchParams(location.search).get('vista') === 'plano';
@@ -37,8 +39,11 @@ NUCLEO.alCargar(() => {
     const v = casos.vista().valor;
     const frase = frasePlan(v);
     dibuja({ mapa: ARMADA.mapa, naves: v.naves, arcos: true, seleccionada: v.seleccionada, orden: v.orden, prevision: v.prevision,
-      otras: v.otras, blanco: v.blanco, suelta: v.suelta, maxPasos: ARMADA.ruta.pasos, proyectiles: v.proyectiles, avisan: v.avisan });
+      otras: v.otras, blanco: v.blanco, suelta: v.suelta, maxPasos: ARMADA.ruta.pasos, proyectiles: v.proyectiles, avisan: v.avisan, chatarra: v.chatarra.piezas,
+      mision: v.mision });
     AR.pantalla.estado(v.turno, frase.fase, frase.datos, true);
+    AR.pantalla.chatarra(v.chatarra.recogida);
+    AR.pantalla.objetivo(v.mision && v.mision.objetivo, escenario, v.mision && v.mision.quedan);
     AR.pantalla.viaje(v.orden ? v.orden.modo : null);
     const nave = v.escuadra.find(n => n.id === v.seleccionada);
     AR.pantalla.barra({ orden: !!v.orden, suelta: v.suelta, fuego: nave.fuego, refuerzo: nave.refuerzo, capitan: nave.capitan, formacion: nave.formacion });
@@ -98,16 +103,31 @@ NUCLEO.alCargar(() => {
       return;
     }
     fase = 'fin';
-    AR.pantalla.estado(casos.vista().valor.turno - 1, fase);
-    AR.pantalla.fin(ganador, empieza);
+    const v = casos.vista().valor;
+    AR.pantalla.estado(v.turno - 1, fase);
+    AR.pantalla.objetivo(v.mision && v.mision.objetivo, escenario);
+    if (escenario) {
+      const e = ARMADA.campana[escenario];
+      const propias = v.naves.filter(n => n.bando === 'jugador' && !n.escolta);   // el convoy no es de la flota
+      flota = AR.astillero.trasCombate(flota, propias, v.chatarra.recogida, ARMADA);
+      const viva = propias.some(n => n.viva);   // sin ninguna, la campaña ya ha vuelto a empezar
+      if (ganador === 'jugador' && viva) flota = AR.astillero.gana(flota, e, ARMADA);
+      AR.almacen.guarda(flota);   // si el navegador no deja guardar, se sigue con la flota de memoria
+      AR.pantalla.fin(ganador, () => astillero(e.oferta), escenario, { c: v.chatarra.recogida });
+      return;
+    }
+    AR.pantalla.fin(ganador, empieza, null, { c: v.chatarra.recogida });
   }
+  let misionEnCurso = null;   // la misión que se pinta mientras se anima el turno
   function pintaEjecucion(vista) {
-    dibuja(vista);
+    dibuja({ ...vista, mision: misionEnCurso });
+    AR.pantalla.chatarra(vista.recogida);
     AR.pantalla.progreso(vista.avance);
   }
   function confirma() {
     if (fase !== 'plan') return;
     const conOrden = casos.vista().valor.escuadra.some(n => n.viva && n.marca !== 'sin');
+    misionEnCurso = casos.vista().valor.mision;
     const r = casos.confirma();
     if (!r.ok) return;
     fase = 'anima';
@@ -151,12 +171,107 @@ NUCLEO.alCargar(() => {
     agarre = null;
   }
 
-  function empieza() {
-    fase = 'elige';
+  // la cabecera sin escuadra, chatarra ni objetivo, para las pantallas fuera del combate
+  function cabeceraLimpia() {
     AR.pantalla.estado(1, fase);
     AR.pantalla.escuadra(null);
-    AR.pantalla.elige(ARMADA.cascos, ARMADA.turno.duracion, ARMADA.combate.maxNaves, cascos => {
-      if (!casos.empieza(cascos).ok) return;
+    AR.pantalla.chatarra(0);
+    AR.pantalla.objetivo(null);
+  }
+  // la pantalla de inicio: escaramuza o campaña
+  function inicio() {
+    fase = 'elige';
+    escenario = null;
+    cabeceraLimpia();
+    AR.pantalla.inicio(empieza, campana);
+  }
+  // la flota guardada si vale; si no (no hay, o está mal), la de partida de la campaña
+  function flotaGuardada() {
+    const leida = AR.almacen.lee();
+    const valida = leida.ok && leida.valor ? AR.astillero.valida(leida.valor, ARMADA) : null;
+    return valida && valida.ok ? valida.valor : AR.astillero.nueva(ARMADA);
+  }
+  // el astillero tras el escenario: cada acción rehace la flota (y la guarda al salir); oferta = la del escenario
+  function astillero(oferta) {
+    let vendidos = [];
+    let elegido = null;
+    const pinta = () => AR.pantalla.astillero({ flota, cascos: ARMADA.cascos, modulos: ARMADA.modulos, oferta, vendidos, elegido }, acciones);
+    const acciones = {
+      repara(i, capa) {
+        const r = AR.astillero.repara(flota, i, capa);
+        if (r.ok) flota = r.valor;
+        pinta();
+      },
+      elige(i, hueco) {
+        elegido = { nave: i, hueco };
+        pinta();
+      },
+      monta(modulo) {
+        const r = elegido ? AR.astillero.monta(flota, elegido.nave, elegido.hueco, modulo, oferta, vendidos, ARMADA) : null;
+        if (r && r.ok) ({ flota, vendidos } = r.valor);
+        pinta();
+      },
+      // da a esa nave uno de los huecos de más del premio del jefe
+      amplia(i) {
+        const r = AR.astillero.amplia(flota, i);
+        if (r.ok) flota = r.valor;
+        pinta();
+      },
+      // al salir se guarda; con el sistema acabado sale su final: VOLVER al mapa con la flota guardada (sus huecos de más, para el
+      // siguiente sistema) o CAMPAÑA NUEVA
+      salir() {
+        AR.almacen.guarda(flota);
+        if (AR.sistema.acabado(flota, ARMADA)) AR.pantalla.finSistema(mapa, nueva);
+        else mapa();
+      },
+    };
+    pinta();
+  }
+  // la campaña: el mapa del sistema, con la flota de memoria o, la primera vez, la guardada (si no se pudo guardar, no se pierde lo jugado)
+  function campana() {
+    flota = flota ?? flotaGuardada();
+    mapa();
+  }
+  // una campaña nueva: la flota de partida, guardada, y al mapa
+  function nueva() {
+    flota = AR.astillero.nueva(ARMADA);
+    AR.almacen.guarda(flota);
+    mapa();
+  }
+  // el mapa del sistema: jugar el nodo que toca, empezar una campaña nueva o volver al inicio
+  function mapa() {
+    fase = 'elige';
+    escenario = null;
+    cabeceraLimpia();
+    AR.pantalla.mapa({ nodos: AR.sistema.nodos(flota, ARMADA), naves: flota.naves.length, chatarra: flota.chatarra, actual: AR.sistema.actual(flota, ARMADA), acabado: AR.sistema.acabado(flota, ARMADA) }, {
+      juega,
+      nueva,
+      volver: inicio,
+    });
+  }
+  // un escenario de la campaña: su cartel y, al pulsar EMPEZAR, su combate con la flota
+  function juega(id) {
+    const e = ARMADA.campana[id];
+    AR.pantalla.escenario(id, { t: e.objetivo.turnos, r: e.refuerzos[0]?.turno, l: e.limite, a: e.apoyo?.cada }, () => {
+      if (!casos.empieza(AR.astillero.pedidas(flota, ARMADA), e.enemigas, e).ok) {   // una flota que no sirve: se vuelve a la de partida
+        flota = AR.astillero.nueva(ARMADA);
+        AR.almacen.guarda(flota);
+        mapa();
+        return;
+      }
+      escenario = id;
+      fase = 'plan';
+      pintaPlan();
+    });
+  }
+  // la escaramuza: elegir las dos escuadras
+  function empieza() {
+    fase = 'elige';
+    escenario = null;
+    AR.pantalla.estado(1, fase);
+    AR.pantalla.escuadra(null);
+    AR.pantalla.elige(ARMADA.cascos, ARMADA.capitanes, ARMADA.modulos, ARMADA.turno.duracion, ARMADA.combate.maxNaves, (propias, enemigas) => {
+      if (!casos.empieza(propias, enemigas.length ? enemigas : propias).ok) return;
       fase = 'plan';
       pintaPlan();
     });
@@ -176,6 +291,6 @@ NUCLEO.alCargar(() => {
   lienzo.addEventListener('pointerup', suelta);
   lienzo.addEventListener('pointercancel', suelta);
   document.addEventListener('keydown', tecla);
-  empieza();
+  inicio();
   quitaCarga();
 });

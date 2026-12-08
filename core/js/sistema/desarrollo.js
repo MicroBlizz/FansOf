@@ -197,6 +197,8 @@
   // con el rol «alfa» en la web publicada (sin modo desarrollo ni alfa) se quitan las que solo actúan en el modo desarrollo; en la app (que solo
   // abre el panel a un probador) salen como en la alfa, menos las que allí no actúan (ADR 316)
   const enApp = !!NUCLEO.nativa, enRelease = !NUCLEO.desarrollo && !NUCLEO.alfa && !enApp;
+  // chivato del botón atrás en la app (tarea 682): un aviso corto de qué hizo cada atrás, para cazar fallos en un móvil de verdad. Se quita al darlo por bueno.
+  if (enApp && typeof ATRAS !== 'undefined' && ATRAS.alPulsar && typeof toast === 'function') ATRAS.alPulsar(que => toast(tr('Atrás: {que}', { que })));
   const CLAVE_PESTANA = 'fansof-dev-pestana';
   const grupos = reparte(UTILIDADES, enRelease, enApp), tabs = el('div', { className: 'pestanas' }), cuerpos = {};
   const recuerda = () => { try { return localStorage.getItem(CLAVE_PESTANA); } catch (e) { return null; } };

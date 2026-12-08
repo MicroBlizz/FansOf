@@ -21,13 +21,24 @@ AR.tresModelos = (alCargar = null) => {   // alCargar(archivo): avisa al llegar 
     });
   }
   // gira el .glb `giro` grados sobre su vertical (para dejar su proa en +Z), lo escala a `largo` y lo pasa a los ejes de la nave
+  // la caja del modelo ya girado, vértice a vértice: la de three (Box3.setFromObject) gira la caja de cada malla y, con el modelo en
+  // diagonal (giro de 45°), sale mucho mayor que el casco, y el modelo quedaba pequeño y con un ancho falso
+  function cajaExacta(objeto) {
+    const caja = new THREE.Box3(), v = new THREE.Vector3();
+    objeto.traverse(o => {
+      const pos = o.isMesh && o.geometry.attributes.position;
+      if (!pos) return;
+      for (let i = 0; i < pos.count; i++) caja.expandByPoint(v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld));
+    });
+    return caja;
+  }
   function coloca(glb, largo, giro) {
     aLambert(glb);
     glb.rotation.y = giro * Math.PI / 180;
     const escena = new THREE.Group();
     escena.add(glb);
     escena.updateMatrixWorld(true);
-    const caja = new THREE.Box3().setFromObject(escena);
+    const caja = cajaExacta(escena);
     const k = largo / Math.max(0.001, caja.max.z - caja.min.z);
     const centro = caja.getCenter(new THREE.Vector3());
     escena.position.set(-centro.x * k, -caja.min.y * k, -centro.z * k);
@@ -36,6 +47,7 @@ AR.tresModelos = (alCargar = null) => {   // alCargar(archivo): avisa al llegar 
     pieza.matrixAutoUpdate = false;
     pieza.matrix.copy(EJES);
     pieza.add(escena);
+    pieza.userData.ancho = (caja.max.x - caja.min.x) * k;   // de babor a estribor, en las mismas unidades que `largo`
     return pieza;
   }
   // cada .glb se pide la primera vez que una nave lo necesita: el banco sin flota no descarga los de las facciones

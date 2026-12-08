@@ -1,5 +1,5 @@
 // Fans of Armada · dominio · DEFENSAS: las tres capas de una nave. El escudo va por sectores, se gasta con los golpes y se recarga solo con
-// el tiempo; el blindaje y el casco son de toda la nave y no se recuperan en combate. Un impacto atraviesa las capas en orden (escudo,
+// el tiempo; el blindaje y el casco son de toda la nave y no se recuperan solos (el blindaje lo repara en combate una nave taller). Un impacto atraviesa las capas en orden (escudo,
 // blindaje, casco) y en cada una rinde según el multiplicador de su tipo de daño; lo que una capa no para sigue hacia la siguiente en la
 // misma proporción. Un escudo con carga deja pasar de largo, sin gastarse, solo la parte `atraviesa` de su tipo (lo cinético, frenado) o,
 // si el golpe la trae (el railgun), la suya. Un sector se puede bloquear unos segundos (EMP): mientras tanto no recarga. Al planificar se
@@ -95,6 +95,40 @@ AR.Defensas = class Defensas {
       resto *= 1 - n / efectivo;
     }
     return quitado;
+  }
+
+  // cambian los máximos de la nave (un módulo que se apaga o vuelve; max = { escudo, blindaje, casco }): el tope de cada sector cambia en la
+  // misma proporción y conserva su fracción de carga (y el reparto del refuerzo); el blindaje y el casco que quedan no pasan del máximo nuevo
+  // ni crecen si sube. Resultado: los máximos, o 'defensas-invalidas'
+  ajusta(max) {
+    const validas = AR.CAPAS.every(c => Number.isFinite(max[c]) && max[c] >= 0);
+    if (!validas || !(max.casco > 0)) return AR.error('defensas-invalidas', { ...max });
+    for (const s of AR.SECTORES) {
+      const f = this.#max.escudo > 0 ? this.#tope[s] / this.#max.escudo : 1;
+      const antes = this.#tope[s];
+      this.#tope[s] = max.escudo * f;
+      this.#escudo[s] = antes > 0 ? this.#escudo[s] * this.#tope[s] / antes : 0;
+    }
+    this.#max = { escudo: max.escudo, blindaje: max.blindaje, casco: max.casco };
+    this.#resto = { blindaje: Math.min(this.#resto.blindaje, max.blindaje), casco: Math.min(this.#resto.casco, max.casco) };
+    return AR.ok({ ...this.#max });
+  }
+
+  // empieza un combate con el daño que trae de antes (danos = { blindaje, casco }: los puntos que le faltan), sin dejar el casco a cero.
+  // Resultado: lo que queda, o 'danos-invalidos'
+  desgasta(danos) {
+    if (!['blindaje', 'casco'].every(k => Number.isFinite(danos[k]) && danos[k] >= 0)) return AR.error('danos-invalidos', { ...danos });
+    this.#resto = { blindaje: Math.max(0, this.#max.blindaje - danos.blindaje), casco: Math.max(1, this.#max.casco - danos.casco) };
+    return AR.ok({ ...this.#resto });
+  }
+
+  // repara el blindaje (la nave taller): suma hasta `puntos` sin pasar del máximo; una nave caída no se repara. Devuelve lo reparado
+  repara(puntos) {
+    if (this.destruida || !(puntos > 0)) return 0;
+    const sube = Math.min(puntos, this.#max.blindaje - this.#resto.blindaje);
+    if (sube <= 0) return 0;
+    this.#resto = { ...this.#resto, blindaje: this.#resto.blindaje + sube };
+    return sube;
   }
 
   // rellena todos los sectores hasta su tope (los escudos de emergencia del capitán), también los bloqueados por un EMP

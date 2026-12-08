@@ -5,8 +5,14 @@
 // botecito y al acabar el nivel llueve confeti: las cuentas están en js/comun/dibujo/chispas.js (PP_CHISPAS).
 'use strict';
 const PP_FX = { celdas: {}, pulsada: -1, parts: [], temblor: 0, dano: 0, saltos: [], textos: [], entrada: 0, pista: 0, vuelos: [], brilla: {}, combo: null, comboCola: [], ondas: [], bote: Infinity };
+// si el tablero `T` es de un mundo píxel (región 3): su fondo se pinta en píxeles (js/comun/dibujo/yoshi-nuevo.js)
+function ppFxEsPixel(T) {
+  const M = T && T.d && PP_MUNDOS[T.d.mundo];
+  return !!M && PP_YOSHI.esPixel(M.fondo);
+}
 function ppFxEntraSala(T) {
   PP_FX.celdas = {}; PP_FX.parts = []; PP_FX.saltos = []; PP_FX.textos = []; PP_FX.vuelos = []; PP_FX.ondas = []; PP_FX.combo = null; PP_FX.comboCola = []; PP_FX.pulsada = -1; PP_FX.entrada = 1; PP_FX.temblor = 0; PP_FX.bote = Infinity;
+  PP_FX.pixel = ppFxEsPixel(T);   // en un mundo píxel, las chispas, el confeti y las ondas van en cuadraditos (tarea 618)
   PP_ATAQUE_FX.limpia();   // la estela y los golpes de los ataques de los compañeros (js/comun/ataques/ataques-fx.js)
   for (let i = 0; i < T.up.length; i++) PP_FX.celdas[i] = { t: 9, dir: T.up[i] ? 'sube' : 'pop', demora: (i % T.n + Math.floor(i / T.n)) * 0.045 };
   if (T.pista !== null) { PP_FX.pista = 0.6; play('ppPista'); }

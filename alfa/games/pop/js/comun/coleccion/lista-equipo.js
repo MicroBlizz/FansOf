@@ -87,7 +87,7 @@ const PP_LISTA_EQUIPO = (() => {
 
   function salta(S, fx) {
     S.saltos++;
-    const suyas = ppSuyasDe(S.esp, S.falta, fx, S.miel);
+    const suyas = ppSuyasDe(S.esp, S.falta, fx, S.miel, S.mask, S.n);
     if (fx.miel && suyas.length) { S.miel.add(baraja(suyas, S.az)[0]); return; }   // Copita de Ambrosía: pega miel a una camaleona (no revienta nada)
     const donde = destinos(S, suyas, fx);
     let sube = false;

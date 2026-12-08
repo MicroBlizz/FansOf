@@ -38,5 +38,20 @@ const PP_CHISPAS = (() => {
     return parts.length > tope ? parts.slice(parts.length - tope) : parts;
   }
 
-  return Object.freeze({ COLORES, VIDA, TOPE, BOTE_DUR, BOTE_PX, chispas, confeti, bote, recorta });
+  // en un mundo píxel (región 3, tarea 618, Pepins eligió «cuadraditos» el 08-12-2026) cada partícula es un cuadrado de la rejilla de
+  // PIXEL px que encoge a saltos: dónde va y cuánto mide
+  const PIXEL = 4;
+  const enRejilla = (v, u) => Math.round(v / u) * u;
+  function cuadro(p, u = PIXEL) {
+    const f = Math.max(0, 1 - p.t / p.vida), lado = Math.max(u, Math.ceil(p.r * 2 * f / u) * u);
+    return { x: enRejilla(p.x - lado / 2, u), y: enRejilla(p.y - lado / 2, u), lado };
+  }
+  // la onda de un golpe en un mundo píxel: un anillo de cuadrados de 2 píxeles de lado, de radio `r`; a partir de 2/3 de su vida (`k`), a media luz
+  function anillo(x, y, r, k, u = PIXEL) {
+    const radio = enRejilla(r, u), n = Math.max(16, Math.floor(radio / 2)), puntos = [];
+    for (let i = 0; i < n; i++) { const a = i * VUELTA / n; puntos.push({ x: enRejilla(x + Math.cos(a) * radio, u), y: enRejilla(y + Math.sin(a) * radio, u) }); }
+    return { lado: 2 * u, luz: k < 2 / 3 ? 1 : 0.5, puntos };
+  }
+
+  return Object.freeze({ COLORES, VIDA, TOPE, BOTE_DUR, BOTE_PX, PIXEL, chispas, confeti, bote, recorta, cuadro, anillo });
 })();

@@ -1,6 +1,6 @@
 // Fans Of · INSTRUMENTOS hechos por código (ADR 299): cada uno es una lista de parciales [múltiplo de la nota, volumen, duración (s), onda]
 // con su `ataque`, `desliza` (la nota empieza un poco fuera de tono y cae a la suya: el golpe del tambor, el pellizco del koto), `vib`
-// (vaivén en Hz) y `filtro` (Hz, quita agudos). Solo ondas suaves. Los usa la melodía de una canción (`lead.inst` en musicStep,
+// (vaivén en Hz) y `filtro` (Hz, quita agudos). Solo ondas suaves, salvo el chip (cuadrada mezclada con triangular y muy filtrada, ADR 364). Los usa la melodía de una canción (`lead.inst` en musicStep,
 // core/js/sistema/sonido.js) y cualquier juego que quiera tocar notas sueltas. Nacieron en el modo memoria de Fans of Pop (tarea #141)
 // y en las canciones de sus mundos (tarea 429). No va en COMUN: lo carga el juego que lo usa, junto con el resto de musica-mundos/.
 'use strict';
@@ -43,4 +43,6 @@ const INSTRUMENTOS = Object.freeze({
   celesta: Object.freeze({ nombre: 'Celesta', ataque: 0.003, parciales: [[1, 1, 0.65, 'sine'], [4, 0.15, 0.18, 'sine']] }),
   // Campo de Lavanda: acordeón de pueblo francés (dos lengüetas un pelín desafinadas)
   acordeon: Object.freeze({ nombre: 'Acordeón', ataque: 0.03, vib: 5.5, filtro: 2400, parciales: [[1, 0.7, 0.42, 'triangle'], [1.004, 0.55, 0.42, 'triangle'], [2, 0.25, 0.36, 'sine']] }),
+  // Mundo Píxel de Pop (región 3, tarea 620; ADR 364): chip suave, una cuadrada de videojuego antiguo redondeada con una triangular y filtrada
+  chip: Object.freeze({ nombre: 'Chip suave', ataque: 0.006, filtro: 2200, parciales: [[1, 0.5, 0.26, 'square'], [1, 0.5, 0.3, 'triangle']] }),
 });

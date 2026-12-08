@@ -18,6 +18,17 @@ const PP_VIC_MARCOS = Object.freeze({
   'fondo-mar': pvMarco('#4fb8f0', '#1f74c8', 'olas', ['f-pezglobo', 'f-caballitomar', 'f-conchita']),
   'fondo-sakura': pvMarco('#ffb0cf', '#e06a9a', 'petalos', ['f-farolillo', 'f-sakura', 'f-dango']),
   'fondo-espacio': pvMarco('#6f7cf0', '#3a44b8', 'estrellas', ['f-planeta', 'f-cohetito', 'f-luna']),
+  // región 3 «Mundo Píxel» (tarea 615): marcos en píxeles de Yoshi que Pepins eligió el 08-12-2026; el de código queda por si no cargan
+  'fondo-cueva': pvMarco('#8fd8f5', '#3a8fc8', 'estrellas', ['f-gema', 'f-murcielago', 'f-vagoneta']),
+  'fondo-selva': pvMarco('#7be07a', '#2f9e3a', 'hojas', ['f-tucan', 'f-monito', 'f-platano']),
+  'fondo-desierto': pvMarco('#f5df8a', '#c9a23c', 'luces', ['f-cactus', 'f-camellito', 'f-palmerita']),
+  'fondo-volcan': pvMarco('#b6ec7c', '#5fa83a', 'luces', ['f-dino', 'f-huevodino', 'f-llamita']),
+  'fondo-aurora': pvMarco('#bfe4ff', '#5a9fe0', 'nubes', ['f-muneco', 'f-foca', 'f-trineo']),
+  'fondo-tesoro': pvMarco('#a8e86a', '#4f9a2a', 'olas', ['f-loro', 'f-ancla', 'f-monedita']),
+  'fondo-juguetes': pvMarco('#9fe07a', '#e07aa0', 'luces', ['f-ositojuguete', 'f-peonza', 'f-robotin']),
+  'fondo-biblioteca': pvMarco('#8fe09a', '#3fa85a', 'estrellas', ['f-buho', 'f-libro', 'f-pocion']),
+  'fondo-arcade': pvMarco('#4fd1e8', '#1f9fbf', 'luces', ['f-mando', 'f-joystick', 'f-ficha']),
+  'fondo-castillo': pvMarco('#8fdc6a', '#4c9f2f', 'estrellas', ['f-dragoncito', 'f-escudo', 'f-llave']),
 });
 // el fondo del mundo del nivel `T` (PP_MUNDOS[m].fondo; null si no es un nivel de un mundo): con él se elige el fondo de la victoria
 function ppVicMundoFondo(T) {

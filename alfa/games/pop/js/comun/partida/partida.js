@@ -230,7 +230,7 @@ function ppPegaMiel(T, id, k, i) {
 function ppSaltaSlime(id, k, golpes) {
   const T = PP_P.T, fx = ppFxDe(id);
   // Copito, Medusita y los de la región 2 van antes a las piezas de su tipo que sigan arriba (ppSuyasDe, js/comun/mundos/regiones/aspas.js); los demás, a burbujas de la solución
-  const suyas = ppSuyasDe(T.esp, T.up, fx, T.miel);
+  const suyas = ppSuyasDe(T.esp, T.up, fx, T.miel, T.mask, T.n);
   if (fx.miel && suyas.length) return ppPegaMiel(T, id, k, suyas[Math.floor(Math.random() * suyas.length)]);
   // con cohetes, los de la solución en su orden (el primero no levanta nada; js/comun/dibujo/cohetes.js); si no, al azar
   const objetivos = suyas.length ? ppDestinosSalto(suyas.sort(() => Math.random() - 0.5), golpes, fx.mismo) : (ppSolEnOrden(T) ? [...T.sol] : [...T.sol].sort(() => Math.random() - 0.5)).slice(0, golpes);

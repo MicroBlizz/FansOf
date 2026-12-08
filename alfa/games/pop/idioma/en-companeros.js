@@ -266,8 +266,8 @@ IDIOMA.add({
   "Minerito Linterna": "Lantern Miner", "Tucán Pico Loco": "Crazy Beak Toucan", "Cactus Pinchudo": "Prickly Cactus", "Dinosaurito Gominola": "Gummy Dino",
   "Bolita de Nieve": "Little Snowball", "Pirata Pequeñín": "Tiny Pirate", "Juguete de Cuerda": "Wind-up Toy", "Aprendiz de Mago": "Wizard Apprentice",
   "Gamer Joystick": "Joystick Gamer", "Caballerito del Castillo": "Little Castle Knight",
-  "Pico": "Pickaxe", "Salta antes a los hielos.": "Jumps to ice first.", "Picotazo": "Peck", "Salta antes a las conchas.": "Jumps to shells first.",
-  "Pinchito": "Prickle", "Gominola": "Gummy", "Salta antes a los cohetes.": "Jumps to rockets first.",
+  "Fontanero": "Plumber", "Salta a una burbuja pegada a una tubería: revienta también la del otro lado.": "Jumps to a bubble next to a pipe: it pops the one on the other side too.", "Picotazo": "Peck", "Salta antes a las conchas.": "Jumps to shells first.",
+  "Pinchito": "Prickle", "Salta antes a los pétalos.": "Jumps to petals first.", "Gominola": "Gummy", "Salta antes a los cohetes.": "Jumps to rockets first.",
   "Bola de nieve": "Snowball", "Botín": "Loot", "Salta antes a las monedas píxel.": "Jumps to pixel coins first.",
   "Dale cuerda": "Wind it up", "Hechizo": "Spell", "Comodín": "Wildcard", "Lluvia píxel": "Pixel rain",
   "Mundo Píxel": "Pixel World"

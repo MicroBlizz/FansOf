@@ -6,8 +6,10 @@
 'use strict';
 const PP_VIC_MONTAJE = (() => {
   // dónde se corta cada dibujo (px de la imagen: arriba, derecha, abajo, izquierda). El de Sakura lleva flores junto a las esquinas
-  // y las corta más grandes para que entren enteras (reporte 102)
-  const CORTES = Object.freeze({ '': Object.freeze([164, 164, 164, 164]), sakura: Object.freeze([190, 170, 164, 280]) });
+  // y las corta más grandes para que entren enteras (reporte 102). El de Aurora lleva la cabaña y la montaña en el centro de arriba:
+  // su corte izquierdo llega hasta pasada la montaña para que no se repitan en el vaivén (tarea 615)
+  const CORTES = Object.freeze({ '': Object.freeze([164, 164, 164, 164]), sakura: Object.freeze([190, 170, 164, 280]),
+    aurora: Object.freeze([164, 150, 164, 312]) });
   const ESCALA = 112 / 164;   // de px de la imagen a px de pantalla: la esquina de 164 se ve a 112
   const cortes = nombre => CORTES[nombre] || CORTES[''];
   const tramo = (de, a, espejo) => Object.freeze({ de, a, espejo });

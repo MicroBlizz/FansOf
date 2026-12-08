@@ -505,14 +505,15 @@ const PP_COMP_R2 = (() => {
 // y su página del álbum. Nombres y habilidades elegidos por Pepins el 08-12-2026 (tarjeta); dibujos de Yoshi, versión A salvo el Salón Recreativo (B), preparados
 // con herramientas/comfyui/pop/preparar_companeros_region3.py. Como la región, SOLO EN PRUEBAS (alfa y desarrollo) hasta la tarea 621: fuera de ellas
 // PP_COMP_R3 es null y js/comun/coleccion/companeros-datos.js no suma nada. Mismo formato que la región 2 (companeros-region2.js): `prefiere` es un tipo de
-// PP_ESP (hielo 1, concha 2, cohete 3, burbujeante 4, aspa grande 8, moneda 12), una lista o 'especial'; sin `prefiere`, a burbujas buenas.
+// PP_ESP (cohete 3, pétalo 5, aspas 6 a 9, aspa grande 8, moneda 12), una lista, 'especial' o 'tubo' (las pegadas a una tubería: js/comun/mundos/regiones/aspas.js); sin `prefiere`, a burbujas buenas.
+// Todos saltan a piezas que salen en la región 3 (Pepins, 08-12-2026: «Que ayuden en los mundos píxel»).
 'use strict';
 const PP_COMP_R3 = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? (() => {
   const f = Object.freeze;
   const HAB = f({
-    pico: f({ modo: 'N', nombre: 'Pico', texto: 'Salta antes a los hielos.' }),
-    picotazo: f({ modo: 'N', nombre: 'Picotazo', texto: 'Salta antes a las conchas.' }),
-    pinchito: f({ modo: 'N', nombre: 'Pinchito', texto: 'Salta antes a las burbujeantes.' }),
+    fontanero: f({ modo: 'N', nombre: 'Fontanero', texto: 'Salta a una burbuja pegada a una tubería: revienta también la del otro lado.' }),
+    picotazo: f({ modo: 'N', nombre: 'Picotazo', texto: 'Salta antes a las aspas.' }),
+    pinchito: f({ modo: 'N', nombre: 'Pinchito', texto: 'Salta antes a los pétalos.' }),
     gominola: f({ modo: 'N', nombre: 'Gominola', texto: 'Salta antes a los cohetes.' }),
     bolanieve: f({ modo: 'N', nombre: 'Bola de nieve', texto: 'Salta antes a las monedas píxel.' }),
     botin: f({ modo: 'N', nombre: 'Botín', texto: 'Salta antes a las monedas píxel.' }),
@@ -524,9 +525,9 @@ const PP_COMP_R3 = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? (() =>
   // dibujo de repuesto por código (color, color2 y pinta) hasta que cargue el de Yoshi, y su fx (cifras de salida, como la región 2)
   const a = (nombre, color, color2, pinta, fx) => f({ nombre, color, color2, pinta, fx: f(fx) });
   const DIBUJOS = f({
-    minerito: a('Minerito Linterna', '#a8f0d0', '#e0b020', '', { salta: 12, golpes: 1, prefiere: 1 }),
-    tucanloco: a('Tucán Pico Loco', '#f0a050', '#3a8a3a', '', { salta: 12, golpes: 1, prefiere: 2 }),
-    cactuspinchudo: a('Cactus Pinchudo', '#b0e090', '#4a8a3a', '', { salta: 12, golpes: 1, prefiere: 4 }),
+    minerito: a('Minerito Linterna', '#a8f0d0', '#e0b020', '', { salta: 12, golpes: 1, prefiere: 'tubo' }),
+    tucanloco: a('Tucán Pico Loco', '#f0a050', '#3a8a3a', '', { salta: 12, golpes: 1, prefiere: f([6, 7, 8, 9]) }),
+    cactuspinchudo: a('Cactus Pinchudo', '#b0e090', '#4a8a3a', '', { salta: 12, golpes: 1, prefiere: 5 }),
     dinogominola: a('Dinosaurito Gominola', '#90d870', '#e07a30', '', { salta: 13, golpes: 1, prefiere: 3 }),
     bolitanieve: a('Bolita de Nieve', '#f4f6fa', '#e07aa0', '', { salta: 13, golpes: 1, prefiere: 12 }),
     piratapeque: a('Pirata Pequeñín', '#90b8f0', '#3a3a5a', '', { salta: 13, golpes: 1, prefiere: 12 }),
@@ -537,7 +538,7 @@ const PP_COMP_R3 = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? (() =>
   });
   const i = (rar, hab) => f({ rar, pag: 'pixel', hab, via: f({ t: 'rescate' }) });
   const INFO = f({
-    minerito: i('c', 'pico'), tucanloco: i('c', 'picotazo'), cactuspinchudo: i('c', 'pinchito'), dinogominola: i('r', 'gominola'),
+    minerito: i('c', 'fontanero'), tucanloco: i('c', 'picotazo'), cactuspinchudo: i('c', 'pinchito'), dinogominola: i('r', 'gominola'),
     bolitanieve: i('r', 'bolanieve'), piratapeque: i('r', 'botin'), juguetecuerda: i('r', 'cuerda'), aprendizmago: i('e', 'hechizo'),
     gamerjoystick: i('e', 'comodin'), caballerito: i('l', 'lluviapixel'),
   });

@@ -1,8 +1,8 @@
 {
- "build": 1837,
- "hash": "39d4a40",
- "fecha": "2026-12-08T23:05:08Z",
- "mensaje": "Tarea 716: la regla de ajustes-<modo>.js queda en el ADR 363, no en CLAUDE.md (tope de 15 KB)",
+ "build": 1838,
+ "hash": "654cc39",
+ "fecha": "2026-12-08T23:41:25Z",
+ "mensaje": "Pop región 3: el diseño apunta a lo que ya está en el juego",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

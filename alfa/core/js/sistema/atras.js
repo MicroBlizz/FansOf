@@ -5,7 +5,7 @@
 // En el navegador: tras un toque se pone una entrada de más en el historial (sin un toque, el navegador se la salta); atrás la gasta, se
 // avisa al juego y se vuelve a poner. En la app de Android: se escucha el backButton de Capacitor en cuanto ha corrido todo el código (el juego ya
 // está enganchado; con el load solo, no lo estaba y atrás no hacía nada hasta el primer toque: tarea 682), y salir cierra la app.
-// El juego puede devolver en su hook un nombre corto de lo que hizo; ATRAS.alPulsar(fn) lo oye (el chivato del panel DEV en la app, tarea 682).
+// El juego puede devolver en su hook un nombre corto de lo que hizo; ATRAS.alPulsar(fn) lo oye (lo usó el chivato del panel DEV en la app, tarea 682, quitado el 08-12-2026 al darlo por bueno).
 // ATRAS.crear(d) es la lógica sin página (para los tests); el final de este archivo la conecta con la página.
 'use strict';
 const ATRAS = (() => {

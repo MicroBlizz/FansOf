@@ -105,7 +105,8 @@ const COLA_CONTROL = (() => {
   function htmlPausa(e) {
     if (e.sinMandos) return '';   // token de solo lectura (sin permiso de Variables): el panel funciona, sin el mando de pausa
     const pausado = e.pausa === true;
-    const estado = e.pausa === null ? 'Estado desconocido' : pausado ? 'En pausa' : 'En marcha';
+    // «sin pausa manual» y no «en marcha»: el vigía puede tenerla en pausa por la GPU aunque este botón no (lo dice la caja de debajo, tarea 714)
+    const estado = e.pausa === null ? 'Estado desconocido' : pausado ? 'En pausa' : 'Sin pausa manual';
     return `<section class="caja cl-control"><div class="cl-bar"><b>Runners de generar recursos: ${estado}</b>`
       + `<button type="button" id="cl-pausa"${e.ocupado || e.pausa === null ? ' disabled' : ''}>${pausado ? 'Reanudar' : 'Pausar'}</button></div>`
       + `<p class="meta">En pausa, el pedido en marcha termina y no entra ninguno más hasta reanudar (esperan en la cola de GitHub, hasta 24 h). Tarda hasta ~15 s en notarse. No afecta a los demás runners.</p>`

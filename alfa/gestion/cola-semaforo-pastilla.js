@@ -22,7 +22,8 @@ const COLA_SEMAFORO_PASTILLA = (() => {
     if (s.estado === 'libre') return [' libre', hace];
     if (s.estado === 'ocupado') return [' ocupado', s.finSeg ? 'hasta ' + h.hora(ahora + s.finSeg * 1000) : hace];
     if (s.estado === 'apagado') return [' apagado', hace ? '~' + hace : ''];
-    return [' en pausa', ''];
+    if (s.estado === 'sin-runner') return [' sin runner', ''];
+    return s.causa === 'gpu' ? [': Yoshi en uso', hace] : [' en pausa', ''];
   }
 
   const deCuando = (t, ahora, h) => { const d = new Date(t); return ahora - t > 12 * 3600e3 ? 'datos del ' + String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') : 'datos de las ' + h.hora(t); };

@@ -32,15 +32,18 @@ const COLA_YOSHI_ESTADO = (() => {
     catch (e) { return { yoshi: null, fallo: 'No pude leer el estado de Yoshi en la base: ' + e.message + '.' }; }
   }
 
-  /** La línea de debajo de la barra de la pausa. `h`: { fmt(seg) }; `esc` escapa el texto. */
+  /** Lo de debajo de la barra de la pausa: una línea gris o, si alguien está usando Yoshi (pausa por GPU, o la que viene al acabar el pedido),
+   *  una caja de color que se ve a la primera (tarea 714). `h`: { fmt(seg) }; `esc` escapa el texto. */
   function html(yoshi, fallo, ahora, h, esc) {
     if (fallo) return `<p class="meta">${esc(fallo)}</p>`;
     if (!yoshi) return '';
     const hace = ms => h.fmt(Math.max(1, Math.round(ms / 60e3)) * 60);
     if (!yoshi.vigente) return `<p class="meta">Yoshi no da señales desde hace <b>${hace(yoshi.latidoHace)}</b>: está apagado o sin el servicio svc-estado-yoshi.</p>`;
-    const pendiente = yoshi.pendiente ? ' Al acabar el pedido entrará en pausa: se está usando la GPU.' : '';
-    return `<p class="meta">Yoshi dice: generar recursos está <b>${TEXTO[yoshi.estado]}</b> desde hace ${hace(ahora - yoshi.desde)}.${pendiente}</p>`;
+    if (yoshi.estado === 'pausa-gpu') return enUso(`La generación de arte y sonido está en pausa desde hace <b>${hace(ahora - yoshi.desde)}</b> porque se está usando su GPU (un juego, el navegador…). Se reanuda sola cuando quede libre: no hay que tocar nada.`);
+    if (yoshi.pendiente) return enUso('Acaba el pedido que tiene en marcha y luego la generación de arte y sonido se pondrá en pausa hasta que su GPU quede libre.');
+    return `<p class="meta">Yoshi dice: generar recursos está <b>${TEXTO[yoshi.estado]}</b> desde hace ${hace(ahora - yoshi.desde)}.</p>`;
   }
+  const enUso = texto => `<div class="cy-uso" role="status"><b class="cy-tit">Yoshi está en uso</b>${texto}</div>`;
 
   return { CARRIL, LATIDO_MAX_MS, deRespuesta, leer, html };
 })();

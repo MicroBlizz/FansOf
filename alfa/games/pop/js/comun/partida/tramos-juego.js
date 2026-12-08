@@ -38,9 +38,10 @@ const PP_TRAMOS_PARTIDA = (() => {
     const i = T.tramo; if (!i || i.fin) return;
     const raro = PP_TRAMOS_R.raroAlGanar(T.limite, T.toques);
     if (raro) TRAMOS.raro(raro, 'tramo ' + i.tramo + ': ' + T.toques + ' de ' + T.limite);
-    cierra(T, 'ganado', T.nim ? null : PP_TRAMOS_R.margen(T.limite, T.toques), { estrellas: T.estrellas, saltoJefe: saltado });
+    cierra(T, 'ganado', T.nim ? null : PP_TRAMOS_R.margen(T.limite, T.toques), { estrellas: T.estrellas, saltoJefe: saltado, sobran: T.nim ? null : PP_TRAMOS_R.sobran(T.limite, T.toques) });
   }
-  const pierde = T => cierra(T, 'perdido', null);     // sin toques de verdad, sin corazones o duelo perdido
+  // sin toques de verdad, sin corazones o duelo perdido; con las burbujas que quedaban por reventar (no en un duelo por turnos)
+  const pierde = T => cierra(T, 'perdido', null, { quedan: T && !T.nim ? PP_TRAMOS_R.quedan(T.up, T.mask) : null });
   const abandona = T => cierra(T, 'abandonado', null);   // salir a medias
   // el intento se cierra sin mandar nada ni subir el contador (el jugador no llegó a tocar nada)
   function descarta(T) { const i = T && T.tramo; if (i && !i.fin) { i.fin = true; if (abierto === i) abierto = null; TRAMOS.descarta(i.h); } }

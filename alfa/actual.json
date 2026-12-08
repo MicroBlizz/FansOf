@@ -1,8 +1,8 @@
 {
- "build": 1829,
- "hash": "b7aec13",
- "fecha": "2026-12-08T13:25:03Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-00jwtd",
+ "build": 1830,
+ "hash": "f0d4f25",
+ "fecha": "2026-12-08T13:43:31Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/tramos-sobran-quedan",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

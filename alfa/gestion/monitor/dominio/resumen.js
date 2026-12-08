@@ -14,6 +14,8 @@
     for (const c of CONTADORES) t[c] = filas.reduce((s, f) => s + f[c], 0);
     t.segundos_media = media(filas, 'segundos_media', 'intentos');
     t.margen_media = media(filas, 'margen_media', 'ganados');
+    t.sobran_media = media(filas, 'sobran_media', 'sobran_n');    // toques que sobran al ganar (SQL 265; pesa por los intentos que lo mandaron)
+    t.quedan_media = media(filas, 'quedan_media', 'quedan_n');    // burbujas que quedan al perder (SQL 265)
     t.ultimo = filas.map(f => f.ultimo).filter(Boolean).sort().pop() || null;
     return t;
   };

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-1.js (construir, ADR 276): 27 archivos; la tabla de líneas va en games/pop/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-1.js (construir, ADR 276): 28 archivos; la tabla de líneas va en games/pop/paquetes/juego-1.js.lineas.json
 // Fans Of · La serie: las canciones. Están escritas como partituras (no hay archivos de sonido): el motor de música las toca nota a nota.
 // Una por facción, la del menú, una por jefe y las dos del final de la partida. Un juego puede añadir las suyas con Object.assign(TRACKS, {…}).
 'use strict';
@@ -501,6 +501,54 @@ const PP_COMP_R2 = (() => {
 })();
 
 ;
+// Fans of Pop · COMPAÑEROS DE LA REGIÓN 3 «Mundo Píxel» (datos; tarea 616): 10 de rescate (nivel 7 de cada mundo 21 a 30, modo Niveles), con sus 10 habilidades
+// y su página del álbum. Nombres y habilidades elegidos por Pepins el 08-12-2026 (tarjeta); dibujos de Yoshi, versión A salvo el Salón Recreativo (B), preparados
+// con herramientas/comfyui/pop/preparar_companeros_region3.py. Como la región, SOLO EN PRUEBAS (alfa y desarrollo) hasta la tarea 621: fuera de ellas
+// PP_COMP_R3 es null y js/comun/coleccion/companeros-datos.js no suma nada. Mismo formato que la región 2 (companeros-region2.js): `prefiere` es un tipo de
+// PP_ESP (hielo 1, concha 2, cohete 3, burbujeante 4, aspa grande 8, moneda 12), una lista o 'especial'; sin `prefiere`, a burbujas buenas.
+'use strict';
+const PP_COMP_R3 = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? (() => {
+  const f = Object.freeze;
+  const HAB = f({
+    pico: f({ modo: 'N', nombre: 'Pico', texto: 'Salta antes a los hielos.' }),
+    picotazo: f({ modo: 'N', nombre: 'Picotazo', texto: 'Salta antes a las conchas.' }),
+    pinchito: f({ modo: 'N', nombre: 'Pinchito', texto: 'Salta antes a las burbujeantes.' }),
+    gominola: f({ modo: 'N', nombre: 'Gominola', texto: 'Salta antes a los cohetes.' }),
+    bolanieve: f({ modo: 'N', nombre: 'Bola de nieve', texto: 'Salta antes a las monedas píxel.' }),
+    botin: f({ modo: 'N', nombre: 'Botín', texto: 'Salta antes a las monedas píxel.' }),
+    cuerda: f({ modo: 'N', nombre: 'Dale cuerda', texto: 'Salta antes a las aspas grandes.' }),
+    hechizo: f({ modo: 'N', nombre: 'Hechizo', texto: 'Salta a los cohetes y a los pétalos y los apaga: hacen pop sin más.' }),
+    comodin: f({ modo: 'N', nombre: 'Comodín', texto: 'Salta a cualquier pieza especial.' }),
+    lluviapixel: f({ modo: 'N', nombre: 'Lluvia píxel', texto: 'Cada muchos pops hace pop en cinco burbujas buenas.' }),
+  });
+  // dibujo de repuesto por código (color, color2 y pinta) hasta que cargue el de Yoshi, y su fx (cifras de salida, como la región 2)
+  const a = (nombre, color, color2, pinta, fx) => f({ nombre, color, color2, pinta, fx: f(fx) });
+  const DIBUJOS = f({
+    minerito: a('Minerito Linterna', '#a8f0d0', '#e0b020', '', { salta: 12, golpes: 1, prefiere: 1 }),
+    tucanloco: a('Tucán Pico Loco', '#f0a050', '#3a8a3a', '', { salta: 12, golpes: 1, prefiere: 2 }),
+    cactuspinchudo: a('Cactus Pinchudo', '#b0e090', '#4a8a3a', '', { salta: 12, golpes: 1, prefiere: 4 }),
+    dinogominola: a('Dinosaurito Gominola', '#90d870', '#e07a30', '', { salta: 13, golpes: 1, prefiere: 3 }),
+    bolitanieve: a('Bolita de Nieve', '#f4f6fa', '#e07aa0', '', { salta: 13, golpes: 1, prefiere: 12 }),
+    piratapeque: a('Pirata Pequeñín', '#90b8f0', '#3a3a5a', '', { salta: 13, golpes: 1, prefiere: 12 }),
+    juguetecuerda: a('Juguete de Cuerda', '#ffe066', '#c08a20', '', { salta: 13, golpes: 1, prefiere: 8 }),
+    aprendizmago: a('Aprendiz de Mago', '#a8d8f0', '#5a3a8a', '', { salta: 14, golpes: 1, prefiere: f([3, 5]) }),
+    gamerjoystick: a('Gamer Joystick', '#90e8f0', '#d0404a', '', { salta: 13, golpes: 1, prefiere: 'especial' }),
+    caballerito: a('Caballerito del Castillo', '#f0b0c8', '#a0a8b8', '', { salta: 20, golpes: 5 }),
+  });
+  const i = (rar, hab) => f({ rar, pag: 'pixel', hab, via: f({ t: 'rescate' }) });
+  const INFO = f({
+    minerito: i('c', 'pico'), tucanloco: i('c', 'picotazo'), cactuspinchudo: i('c', 'pinchito'), dinogominola: i('r', 'gominola'),
+    bolitanieve: i('r', 'bolanieve'), piratapeque: i('r', 'botin'), juguetecuerda: i('r', 'cuerda'), aprendizmago: i('e', 'hechizo'),
+    gamerjoystick: i('e', 'comodin'), caballerito: i('l', 'lluviapixel'),
+  });
+  // la página del álbum: el premio de siempre (300 monedas y 1 perla)
+  const PAGINA = f({ id: 'pixel', nombre: 'Mundo Píxel', premio: f({ monedas: 300, perlas: 1 }) });
+  // los de rescate de los mundos 21 a 30, en orden (PP_RESCATES, js/comun/partida/tablero.js, puestos 20 a 29)
+  const RESCATES = f(['minerito', 'tucanloco', 'cactuspinchudo', 'dinogominola', 'bolitanieve', 'piratapeque', 'juguetecuerda', 'aprendizmago', 'gamerjoystick', 'caballerito']);
+  return f({ HAB, DIBUJOS, INFO, PAGINA, RESCATES });
+})() : null;
+
+;
 // Fans of Pop · COMPAÑEROS PARA COLECCIONAR (datos; tarea #142, ADR 157): las páginas del álbum, la ficha de cada compañero (rareza,
 // modo en el que ayuda, habilidad y cómo se consigue), las 28 habilidades y los precios. Los 13 de siempre siguen en PP_SLIMES
 // (js/comun/partida/ajustes.js) con su dibujo y su fx de hoy; los 20 Animales nuevos van en PP_COMP.NUEVOS para que
@@ -606,16 +654,18 @@ const PP_COMP = (() => {
   // los nuevos con el nombre y el texto de su habilidad, como los de PP_SLIMES (pasiva y texto), para las fichas de siempre
   // la región 2 (js/comun/coleccion/companeros-region2.js: 20 compañeros más y la página «Valle Arcoíris»), para todos desde el 05-12-2026 (tarea 624).
   // `R2` lista sus ids (vacía si ese archivo no está cargado)
+  // y la región 3 (companeros-region3.js: 10 de rescate y la página «Mundo Píxel»), solo en pruebas hasta la tarea 621 (PP_COMP_R3 es null fuera). `R3` lista sus ids
   const R2 = typeof PP_COMP_R2 !== 'undefined' ? PP_COMP_R2 : null;
-  const sumaR2 = (base, clave) => (R2 ? f({ ...base, ...R2[clave] }) : base);
-  const HAB_T = sumaR2(HAB, 'HAB'), DIBUJOS_T = sumaR2(DIBUJOS, 'DIBUJOS'), INFO_T = sumaR2(INFO, 'INFO');
+  const R3 = typeof PP_COMP_R3 !== 'undefined' ? PP_COMP_R3 : null;
+  const suma = (base, clave) => f(Object.assign({}, base, ...[R2, R3].filter(Boolean).map(R => R[clave])));
+  const HAB_T = suma(HAB, 'HAB'), DIBUJOS_T = suma(DIBUJOS, 'DIBUJOS'), INFO_T = suma(INFO, 'INFO');
   const NUEVOS = f(Object.fromEntries(Object.entries(DIBUJOS_T).map(([id, d]) => [id, f({ ...d, pasiva: HAB_T[INFO_T[id].hab].nombre, texto: HAB_T[INFO_T[id].hab].texto })])));
   // el álbum: solo las páginas que ya han salido (la siguiente facción, otra tanda)
   const PAGINAS_BASE = f([
     f({ id: 'siempre', nombre: 'Los de siempre', premio: f({ marco: 'gelatina', monedas: 300, perlas: 1 }) }),
     f({ id: 'animales', nombre: 'Animales', premio: f({ marco: 'huellas', monedas: 300, perlas: 1, companero: 'panda' }) }),
   ]);
-  const PAGINAS = R2 ? f([...PAGINAS_BASE, R2.PAGINA]) : PAGINAS_BASE;
+  const PAGINAS = f([...PAGINAS_BASE, ...[R2, R3].filter(Boolean).map(R => R.PAGINA)]);
   const RAREZAS = f({ c: 'Común', r: 'Raro', e: 'Épico', l: 'Legendario' });
   // Pepins, 19-11-2026: casillas de cada equipo (en monedas, mucho más caras desde el 21-11-2026: «con las monedas gratuitas es un
   // regalo»; unos 50 niveles la primera y 100 más la segunda, para que no se abran de un día para otro) (de serie, tope y lo que cuesta cada una de las siguientes), estrellas y repetidos
@@ -634,7 +684,7 @@ const PP_COMP = (() => {
     pase: f({ gratis: f({ 15: 'suricata' }), premium: f({ 15: 'luciernaga', 30: 'caballito' }) }),
     feria: f({ 4: 'mariquita', 9: 'mariposa' }),
   });
-  return f({ HAB: HAB_T, NUEVOS, INFO: INFO_T, PAGINAS, RAREZAS, PRECIOS, VIAS, IDS: f(Object.keys(INFO_T)), R2: f(R2 ? Object.keys(R2.DIBUJOS) : []) });
+  return f({ HAB: HAB_T, NUEVOS, INFO: INFO_T, PAGINAS, RAREZAS, PRECIOS, VIAS, IDS: f(Object.keys(INFO_T)), R2: f(R2 ? Object.keys(R2.DIBUJOS) : []), R3: f(R3 ? Object.keys(R3.DIBUJOS) : []) });
 })();
 
 ;

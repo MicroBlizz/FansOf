@@ -32,22 +32,26 @@ const PP_YOSHI = (() => {
     puente: ['barquito', 'koi', 'piedrita', 'farolillo', 'hojanenufar'], mirador: ['globo', 'nube', 'cometa', 'aerostatico', 'estrellita'],
     lavanda: ['lavanda', 'vela', 'luna', 'polilla', 'sombrerito'], cascada: ['arcoiris', 'gota', 'cristal', 'estrellita', 'unicornio'],
   });
-  // LA REGIÓN 3 «MUNDO PÍXEL» EN PRUEBAS (tarea 584; Pepins, 05-12-2026): el panel DEV pinta el camino que estés viendo con el arte en
-  // píxeles de verdad de un mundo de la región 3 (herramientas/comfyui/pop/preparar_pixel.py), para ver en el móvil si se ve nítido.
-  // Sus dibujos se pintan sin suavizado (esPixel). Aún no hay mundos 21 a 30 de verdad: esto solo cambia el dibujo del camino.
-  const pixeles = Object.freeze(['cueva']);   // mundo 21, Cueva de Cristales
-  const flotasPixel = Object.freeze({ cueva: ['gema', 'murcielago', 'pico', 'vagoneta'] });
+  // LA REGIÓN 3 «MUNDO PÍXEL» (tareas 584 y 615): fondo, camino y cositas en píxeles de verdad de los mundos 21 a 30
+  // (herramientas/comfyui/pop/preparar_pixel.py), pintados sin suavizado (esPixel). La región solo existe en pruebas hasta la 621
+  // (js/comun/mundos/regiones/r03-mundo-pixel.js). El botón del panel DEV pone uno de estos caminos en el mundo que estés viendo.
+  const pixeles = Object.freeze(['cueva', 'selva', 'desierto', 'volcan', 'aurora', 'tesoro', 'juguetes', 'biblioteca', 'arcade', 'castillo']);   // mundos 21 a 30
+  const flotasPixel = Object.freeze({
+    cueva: ['gema', 'murcielago', 'pico', 'vagoneta'], selva: ['tucan', 'monito', 'platano', 'coco'], desierto: ['cactus', 'camellito', 'lagartija', 'palmerita'],
+    volcan: ['dino', 'huevodino', 'gominola', 'llamita'], aurora: ['muneco', 'foca', 'trineo', 'gorrito'], tesoro: ['ancla', 'loro', 'mapa', 'monedita'], juguetes: ['cubos', 'ositojuguete', 'peonza', 'robotin'], biblioteca: ['buho', 'libro', 'pluma', 'pocion'], arcade: ['cartucho', 'ficha', 'joystick', 'mando'], castillo: ['dragoncito', 'escudo', 'llave', 'bandera'],
+  });
+  const mundos = Object.freeze([...nuevos, ...pixeles]);   // todos los que traen camino propio: región 2 y región 3
   const prueba = { w: null };
   const mundoDe = fondo => String(fondo).replace('fondo-', '');
-  // las cositas que flotan de un fondo de la región 2 ('fondo-prado' → ['f-mariposa', ...]), o [] si no es de la región 2
-  const flotasDe = fondo => (flotas[mundoDe(fondo)] || (mundoDe(fondo) === prueba.w && flotasPixel[prueba.w]) || []).map(n => 'f-' + n);
+  // las cositas que flotan de un fondo de la región 2 o 3 ('fondo-prado' → ['f-mariposa', ...]), o [] si no es de ellas
+  const flotasDe = fondo => (flotas[mundoDe(fondo)] || flotasPixel[mundoDe(fondo)] || []).map(n => 'f-' + n);
   const piezasDe = w => ['fondo-' + w, ...['suelo', 'adorno-1', 'adorno-2', 'adorno-3', 'nivel', 'vs'].map(s => 'cm-' + w + '-' + s)];
   const pedidos = new Set();
   // pide lo de siempre una vez y, si el fondo es de un mundo de la región 2, sus dibujos (también una sola vez por mundo)
   const pide = (fondo = null) => {
     if (!pedido) { pedido = true; imagenes.forEach(carga); }
     const w = fondo && mundoDe(fondo);
-    if (!w || !(nuevos.includes(w) || w === prueba.w) || pedidos.has(w)) return;
+    if (!w || !mundos.includes(w) || pedidos.has(w)) return;
     pedidos.add(w);
     [...piezasDe(w), ...flotasDe(fondo)].forEach(carga);
     const jefe = typeof PP_JEFES !== 'undefined' && PP_JEFES.delFondo(fondo);   // su jefe disfrazado (js/comun/mundos/regiones/jefes.js; sin él en los tests de esto)
@@ -58,16 +62,18 @@ const PP_YOSHI = (() => {
     pasteleria: '#de8a1f', heladeria: '#e08a1c', playa: '#de951f', feria: '#df5c3b', nubes: '#7fa8d8', bosque: '#718532', mar: '#d99a22', sakura: '#8b6a5f', espacio: '#4982cd',
     prado: '#637d2e', molinos: '#c07a20', lago: '#2fa0b0', huerto: '#7e683d', girasoles: '#d38717', colmena: '#e0a800',
     puente: '#757263', mirador: '#ad8658', lavanda: '#9278c0', cascada: '#646d8a', cueva: '#797369',
+    selva: '#573f1e', desierto: '#919750', volcan: '#834f37', aurora: '#798e8e', tesoro: '#603b21', juguetes: '#6f7056', biblioteca: '#6d211b', arcade: '#5f615e', castillo: '#696969',
   });
   // el camino de un mundo por su fondo ('fondo-feria' → 'feria'), o null si no tiene
-  const camino = fondo => { const w = mundoDe(fondo); return caminos.includes(w) || nuevos.includes(w) || (w === prueba.w && w !== null) ? w : null; };
+  const camino = fondo => { const w = mundoDe(fondo); return caminos.includes(w) || mundos.includes(w) ? w : null; };
   // pone (o quita, con null) un mundo píxel en pruebas; false si no es uno de ellos
   const probar = w => { if (w !== null && !pixeles.includes(w)) return false; prueba.w = w; return true; };
   const probando = () => prueba.w;
   // el fondo que pinta el camino: el del mundo, o el del mundo píxel en pruebas
   const fondoMapa = fondo => (prueba.w ? 'fondo-' + prueba.w : fondo);
   // si un dibujo es de un mundo píxel: se pinta sin suavizado, cada píxel un cuadradito
-  const esPixel = k => pixeles.some(w => piezasDe(w).includes(k) || (flotasPixel[w] || []).some(n => 'f-' + n === k));
+  const DE_PIXEL = new Set(pixeles.flatMap(w => [...piezasDe(w), ...flotasPixel[w].map(n => 'f-' + n)]));   // se mira en cada dibujo de cada fotograma
+  const esPixel = k => DE_PIXEL.has(k);
   const filo = fondo => { const w = camino(fondo); return (w && filos[w]) || null; };
   // la clave del dibujo de un flotante: la versión sin cara si toca y ya llegó
   const flotante = (k, img) => (bichos.includes(k.slice(2)) && img[k + '-y'] ? k + '-y' : k);
@@ -76,7 +82,7 @@ const PP_YOSHI = (() => {
     if (i % 5 !== 1 && i % 5 !== 3) return null;
     return { n: 1 + (Math.floor(i / 5) * 2 + (i % 5 === 3 ? 1 : 0)) % 3, aparte: 170 + (i % 3) * 12, lado: 78 + (i * 7) % 20, gira: i % 2 === 1 };
   };
-  return Object.freeze({ caminos, nuevos, bichos, cara, imagenes, pide, camino, filo, flotasDe, flotante, adorno, piezasDe, pixeles, probar, probando, fondoMapa, esPixel });
+  return Object.freeze({ caminos, nuevos, mundos, bichos, cara, imagenes, pide, camino, filo, flotasDe, flotante, adorno, piezasDe, pixeles, probar, probando, fondoMapa, esPixel });
 })();
 
 ;

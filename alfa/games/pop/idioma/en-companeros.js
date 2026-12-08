@@ -261,5 +261,14 @@ IDIOMA.add({
   "Repetición": "Replay",
   "Al reintentar el nivel te enseña tu mejor intento.": "When you retry the level it shows you your best attempt.",
   "Vista previa": "Preview",
-  "Dejando el dedo ves qué cambiaría, sin gastar toque.": "Hold your finger down to see what would change, without spending a tap."
+  "Dejando el dedo ves qué cambiaría, sin gastar toque.": "Hold your finger down to see what would change, without spending a tap.",
+  // la región 3 «Mundo Píxel» (tarea 616; js/comun/coleccion/companeros-region3.js)
+  "Minerito Linterna": "Lantern Miner", "Tucán Pico Loco": "Crazy Beak Toucan", "Cactus Pinchudo": "Prickly Cactus", "Dinosaurito Gominola": "Gummy Dino",
+  "Bolita de Nieve": "Little Snowball", "Pirata Pequeñín": "Tiny Pirate", "Juguete de Cuerda": "Wind-up Toy", "Aprendiz de Mago": "Wizard Apprentice",
+  "Gamer Joystick": "Joystick Gamer", "Caballerito del Castillo": "Little Castle Knight",
+  "Pico": "Pickaxe", "Salta antes a los hielos.": "Jumps to ice first.", "Picotazo": "Peck", "Salta antes a las conchas.": "Jumps to shells first.",
+  "Pinchito": "Prickle", "Gominola": "Gummy", "Salta antes a los cohetes.": "Jumps to rockets first.",
+  "Bola de nieve": "Snowball", "Botín": "Loot", "Salta antes a las monedas píxel.": "Jumps to pixel coins first.",
+  "Dale cuerda": "Wind it up", "Hechizo": "Spell", "Comodín": "Wildcard", "Lluvia píxel": "Pixel rain",
+  "Mundo Píxel": "Pixel World"
 });

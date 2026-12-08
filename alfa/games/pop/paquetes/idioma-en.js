@@ -1212,7 +1212,16 @@ IDIOMA.add({
   "Repetición": "Replay",
   "Al reintentar el nivel te enseña tu mejor intento.": "When you retry the level it shows you your best attempt.",
   "Vista previa": "Preview",
-  "Dejando el dedo ves qué cambiaría, sin gastar toque.": "Hold your finger down to see what would change, without spending a tap."
+  "Dejando el dedo ves qué cambiaría, sin gastar toque.": "Hold your finger down to see what would change, without spending a tap.",
+  // la región 3 «Mundo Píxel» (tarea 616; js/comun/coleccion/companeros-region3.js)
+  "Minerito Linterna": "Lantern Miner", "Tucán Pico Loco": "Crazy Beak Toucan", "Cactus Pinchudo": "Prickly Cactus", "Dinosaurito Gominola": "Gummy Dino",
+  "Bolita de Nieve": "Little Snowball", "Pirata Pequeñín": "Tiny Pirate", "Juguete de Cuerda": "Wind-up Toy", "Aprendiz de Mago": "Wizard Apprentice",
+  "Gamer Joystick": "Joystick Gamer", "Caballerito del Castillo": "Little Castle Knight",
+  "Pico": "Pickaxe", "Salta antes a los hielos.": "Jumps to ice first.", "Picotazo": "Peck", "Salta antes a las conchas.": "Jumps to shells first.",
+  "Pinchito": "Prickle", "Gominola": "Gummy", "Salta antes a los cohetes.": "Jumps to rockets first.",
+  "Bola de nieve": "Snowball", "Botín": "Loot", "Salta antes a las monedas píxel.": "Jumps to pixel coins first.",
+  "Dale cuerda": "Wind it up", "Hechizo": "Spell", "Comodín": "Wildcard", "Lluvia píxel": "Pixel rain",
+  "Mundo Píxel": "Pixel World"
 });
 
 ;
@@ -2234,6 +2243,17 @@ IDIOMA.add({
   "Parche Día 1 es un hada a medio hacer. Su magia llega en un parche.": "Parche Día 1 is a half-made fairy. Its magic comes in a patch.",
   "LicenciaBot tiene ocho brazos y ocho contratos.": "LicenciaBot has eight arms and eight contracts.",
   "SoporteBot guarda la puerta. Coge número y espera.": "SoporteBot guards the door. Take a number and wait.",
+  // los jefes de la región 3 (tarea 617; r03-jefes.js)
+  "Todo lo mío es remasterizado.": "Everything I own is remastered.", "Minero remasterizado": "Remastered Miner",
+  "Plátano o nada.": "Banana or nothing.", "Mono troll": "Troll Monkey",
+  "Aquí solo sobrevive el mejor.": "Only the best survive here.", "Explorador del desierto": "Desert Explorer",
+  "Esto arde de verdad.": "This is really burning.", "Explorador del volcán": "Volcano Explorer",
+  "Qué frío es tu juego.": "Your game is so cold.", "Muñeco de nieve gruñón": "Grumpy Snowman",
+  "Este tesoro te va a sorprender.": "This treasure will surprise you.", "Capitán pirata": "Pirate Captain",
+  "Estás baneado de la fábrica.": "You're banned from the factory.", "Soldadito de juguete": "Toy Soldier",
+  "Y al final gana... el último pop.": "And in the end, the last pop wins.", "Mago bibliotecario": "Librarian Wizard",
+  "¡Me voy! ...pero primero tú.": "I quit! ...but you go first.", "Campeón del recreativo": "Arcade Champion",
+  "El CEO rey píxel": "Pixel King CEO", "Este castillo es mi remaster.": "This castle is my remaster.", "Rey del Castillo Píxel": "King of Pixel Castle"
 });
 
 ;

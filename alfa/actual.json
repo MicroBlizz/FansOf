@@ -1,8 +1,8 @@
 {
- "build": 1834,
- "hash": "208b512",
- "fecha": "2026-12-08T17:37:07Z",
- "mensaje": "Armada: arreglos de la revisión de las naves caídas (ADR 361)",
+ "build": 1835,
+ "hash": "59ac4d0",
+ "fecha": "2026-12-08T19:29:12Z",
+ "mensaje": "Pop: prueba cerrada con el grupo de probadores y todos los países (tarea 243)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

@@ -6,7 +6,7 @@
 // Se va al llegar al final y no sale en lo que no se desliza. Las cuentas: PP_HAY_MAS (js/comun/pantallas/hay-mas-regla.js). El dibujo: css/hay-mas.css.
 'use strict';
 const PP_HAY_MAS_VISTA = {
-  // las listas con desplazamiento propio dentro de una ventana (las de overflow auto de css/pop.css y css/memoria.css)
+  // las listas con desplazamiento propio dentro de una ventana (las de overflow auto de css/pop.css, tienda.css, pase.css, duelo.css, perfil.css, amigos.css y memoria.css)
   LISTAS: '.pp-packs, .pp-pase, .pp-ranking, .pp-pf-lista, .pp-cz-lista, .pp-mem-mundos',
   // los pies de algunas ventanas (Amigos, pase): si están pegados abajo (sticky), el aviso va justo encima de ellos
   PIES: ['.pp-am-pie', '.pp-pase-pie', '.pp-pase-cajon'].map(s => ':scope > ' + s).join(', '),

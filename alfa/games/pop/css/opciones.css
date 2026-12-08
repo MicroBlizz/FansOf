@@ -1,6 +1,6 @@
 /* Fans of Pop · OPCIONES POR BLOQUES (tarea 430, boceto B; js/comun/pantallas/opciones-pantalla.js): los títulos de cada bloque, los botones de las filas de core
    (interruptores, Cuenta, banderas) vestidos de Pop y las filas de botones, que se reparten el ancho y bajan de línea antes que salirse de la ventana.
-   Las filas y las barras de volumen ya las viste pop.css (#pp-ui .opt-row). Sin lila ni gris (Pepins). */
+   Las filas y las barras de volumen las viste el final de este archivo (#pp-ui .opt-row, venían de pop.css). Sin lila ni gris (Pepins). */
 .pp-op { display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 0; }
 #pp-ui .pp-op .opt-row { flex-wrap: wrap; gap: 6px 10px; min-width: 0; font-size: 18px; line-height: 1.25; }
 #pp-ui .pp-op .opt-row > span { flex: 1 1 150px; min-width: 0; overflow-wrap: anywhere; font-size: 15px; font-weight: 500; color: #9a3d6e; }   /* la frase que explica: más pequeña y suave que el título */
@@ -31,3 +31,13 @@
 .pp-op-texto li { margin: 4px 0; }
 .pp-op-creditos { text-align: center; }
 .pp-op-creditos p { margin: 6px 0; }
+/* (viene de pop.css, tarea 716) */
+/* las barras de volumen de core (OPCIONES.sonido) vestidas de Pop: tarjeta clara, nombre que se lee y barra rosa, ni negro ni lila */
+#pp-ui .opt-list { gap: 8px; max-width: none; }
+#pp-ui .opt-row { border: 3px solid #ffb8dc; border-radius: 18px; background: #fff; color: #c43a84; font-size: 20px; padding: 8px 14px; }
+#pp-ui .opt-row input[type="range"] { -webkit-appearance: none; appearance: none; flex: 1; max-width: 250px; height: 34px; margin: 0; background: transparent; cursor: pointer; }
+#pp-ui .opt-row input[type="range"]::-webkit-slider-runnable-track { height: 14px; border-radius: 999px; background: #ffd9ec; box-shadow: inset 0 0 0 3px #ff9ccf; }
+#pp-ui .opt-row input[type="range"]::-moz-range-track { height: 14px; border-radius: 999px; background: #ffd9ec; box-shadow: inset 0 0 0 3px #ff9ccf; }
+#pp-ui .opt-row input[type="range"]::-moz-range-progress { height: 14px; border-radius: 999px; background: #ff6eb5; }
+#pp-ui .opt-row input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; margin-top: -9px; border-radius: 50%; border: 4px solid #c43a84; background: linear-gradient(180deg, #ffb3da, #ff6eb5); box-shadow: 0 3px 0 #c43a84; }
+#pp-ui .opt-row input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; border: 4px solid #c43a84; background: linear-gradient(180deg, #ffb3da, #ff6eb5); box-shadow: 0 3px 0 #c43a84; }

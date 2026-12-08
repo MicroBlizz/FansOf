@@ -9,6 +9,7 @@ MONITOR.vista = (() => {
   const num = n => Number(n || 0).toLocaleString('es-ES');
   const pct = m => (m ? `${MONITOR.pct(m.tasa)} %` : '—');
   const pctAband = m => (m ? `${MONITOR.pct(m.abandono)} %` : '—');
+  const pctPagando = m => (m && m.pagando != null ? `${MONITOR.pct(m.pagando)} %` : '—');
   const porJugador = m => (m && m.porJugador != null ? m.porJugador.toLocaleString('es-ES', { maximumFractionDigits: 1 }) : '—');
   const decimal = n => (n == null ? '—' : Number(n).toLocaleString('es-ES', { maximumFractionDigits: 1 }));   // las medias de sobran y quedan (null: aún sin datos)
   const pastilla = (etiqueta, v, esc) => `<span class="mo-past mo-${esc(v.color)}"><b>${esc(etiqueta)}</b> ${esc(ETIQUETA[v.color])}: ${esc(v.motivo)}</span>`;
@@ -23,10 +24,10 @@ MONITOR.vista = (() => {
     return `<button type="button" class="mo-boton fuerte" data-refinar="${esc(juego)}|${esc(tramo)}"${ocupado ? ' disabled' : ''}>Mandar a refinar</button>`;
   }
 
-  // Un tramo en la lista: nombre, intentos, victorias / derrotas (los abandonos van aparte, en %), % que gana a la primera, % que abandona, toques que sobran al ganar y pops que quedan al perder (medias), su color con el motivo y el botón; los grises, atenuados
+  // Un tramo en la lista: nombre, intentos, victorias / derrotas (los abandonos van aparte, en %), % que gana a la primera, % de victorias pagando toques, % que abandona, toques que sobran al ganar y pops que quedan al perder (medias), su color con el motivo y el botón; los grises, atenuados
   function tramo(juego, t, tareas, esc, ocupado) {
     return `<li class="mo-tramo mo-fila-${esc(t.color)}"><b class="mo-tn">${esc(t.tramo)}</b>`
-      + `<span class="mo-cifra"><i>Intentos</i>${num(t.intentos)}</span><span class="mo-cifra"><i>Gana / pierde</i>${num(t.ganados)} / ${num(t.perdidos)}</span><span class="mo-cifra"><i>Gana a la primera</i>${pct(t.medidas)}</span>`
+      + `<span class="mo-cifra"><i>Intentos</i>${num(t.intentos)}</span><span class="mo-cifra"><i>Gana / pierde</i>${num(t.ganados)} / ${num(t.perdidos)}</span><span class="mo-cifra"><i>Gana a la primera</i>${pct(t.medidas)}</span><span class="mo-cifra"><i>Gana pagando</i>${pctPagando(t.medidas)}</span>`
       + `<span class="mo-cifra"><i>Abandona</i>${pctAband(t.medidas)}</span>`
       + `<span class="mo-cifra"><i>Intentos por jugador</i>${porJugador(t.medidas)}</span>`
       + `<span class="mo-cifra"><i>Toques que sobran al ganar</i>${decimal(t.sobran_media)}</span><span class="mo-cifra"><i>Pops que quedan al perder</i>${decimal(t.quedan_media)}</span>`

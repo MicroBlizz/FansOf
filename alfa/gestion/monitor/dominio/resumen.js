@@ -6,12 +6,13 @@
     const pesos = filas.reduce((s, f) => s + (f[campo] == null ? 0 : f[peso]), 0);
     return pesos ? filas.reduce((s, f) => s + (f[campo] == null ? 0 : f[campo] * f[peso]), 0) / pesos : null;
   };
-  const CONTADORES = ['intentos', 'ganados', 'perdidos', 'abandonados', 'primeros', 'primeros_ganados'];
+  const CONTADORES = ['intentos', 'ganados', 'perdidos', 'abandonados', 'primeros', 'primeros_ganados', 'sobran_n', 'quedan_n'];
 
   // Varias filas del mismo tramo → una
   MONITOR.juntarTramo = filas => {
     const t = { juego: filas[0].juego, tramo: filas[0].tramo };
-    for (const c of CONTADORES) t[c] = filas.reduce((s, f) => s + f[c], 0);
+    for (const c of CONTADORES) t[c] = filas.reduce((s, f) => s + (f[c] || 0), 0);
+    t.pagados = filas.some(f => f.pagados != null) ? filas.reduce((s, f) => s + (f.pagados || 0), 0) : null;   // null: el servidor aún no lo manda (antes del SQL 266)
     t.segundos_media = media(filas, 'segundos_media', 'intentos');
     t.margen_media = media(filas, 'margen_media', 'ganados');
     t.sobran_media = media(filas, 'sobran_media', 'sobran_n');    // toques que sobran al ganar (SQL 265; pesa por los intentos que lo mandaron)

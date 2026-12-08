@@ -1,8 +1,8 @@
 {
- "build": 1830,
- "hash": "f0d4f25",
- "fecha": "2026-12-08T13:43:31Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/tramos-sobran-quedan",
+ "build": 1831,
+ "hash": "2783e18",
+ "fecha": "2026-12-08T13:59:06Z",
+ "mensaje": "Monitorización: gana pagando y el «casi» de los pops que quedan en el semáforo (tarea 545, SQL 266)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

@@ -14,6 +14,7 @@
       cifra('Intentos', fila.intentos), cifra('Ganados', fila.ganados), cifra('Perdidos', fila.perdidos), cifra('Abandonados', fila.abandonados),
       cifra('Primeros intentos', fila.primeros), cifra('Primeros ganados', fila.primeros_ganados),
       m && cifra('Gana a la primera', `${MONITOR.pct(m.tasa)} %`), m && cifra('Lo deja a medias', `${MONITOR.pct(m.abandono)} %`),
+      m && m.pagando != null && cifra('Gana pagando toques', `${MONITOR.pct(m.pagando)} %`),
       m && cifra('Margen medio al ganar', m.margen), cifra('Segundos de media', fila.segundos_media && Math.round(fila.segundos_media)),
       cifra('Toques que sobran al ganar (media)', fila.sobran_media), cifra('Pops que quedan al perder (media)', fila.quedan_media),
     ].filter(Boolean);

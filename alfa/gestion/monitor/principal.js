@@ -3,7 +3,7 @@
 'use strict';
 (() => {
   const casos = MONITOR.casos({ repositorio: MONITOR.repositorio({ rpc, leerToken }), tablero: TABLERO.repositorioServidor({ rpc, leerToken }), ahora: () => new Date() });
-  const est = { filas: [], datos: {}, tareas: [], abierto: null, ocupado: false };
+  const est = { filas: [], datos: {}, tareas: [], abierto: null, ocupado: false, serie: {}, tramo: null };   // serie: la pestaña de cada juego; tramo: el cuadrito elegido
   const aviso = texto => { $('mo-aviso').textContent = texto || ''; };
   const pinta = () => { $('mo-lista').innerHTML = MONITOR.vista.lista(est.filas, { ...est, nombre: GESTION_NAV.nombreDe }, esc); };
 
@@ -30,9 +30,11 @@
     pinta();
   }
   $('mo-lista').addEventListener('click', ev => {
-    const j = ev.target.closest('[data-juego]'), b = ev.target.closest('[data-refinar]');
+    const j = ev.target.closest('[data-juego]'), b = ev.target.closest('[data-refinar]'), s = ev.target.closest('[data-serie]'), t = ev.target.closest('[data-tramo]');
     if (b) refinar(b.dataset.refinar);
-    else if (j) { est.abierto = est.abierto === j.dataset.juego ? null : j.dataset.juego; pinta(); }
+    else if (s) { const [juego, serie] = s.dataset.serie.split('|'); est.serie = { ...est.serie, [juego]: serie }; est.tramo = null; pinta(); }
+    else if (t) { est.tramo = est.tramo === t.dataset.tramo ? null : t.dataset.tramo; pinta(); }
+    else if (j) { est.abierto = est.abierto === j.dataset.juego ? null : j.dataset.juego; est.tramo = null; pinta(); }
   });
   $('mo-estilo').textContent = MONITOR.vista.ESTILO;
   GESTION_NAV.seccion({ id: 'monitor', pan: 'pan-monitor', etiqueta: 'Monitorización', orden: 4.5, cargar });

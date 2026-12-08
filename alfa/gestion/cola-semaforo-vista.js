@@ -30,7 +30,7 @@ const COLA_SEMAFORO_VISTA = (() => {
   function apagado(s, h) {
     if (s.estado === 'sin-datos') return ['El token de GitHub necesita el permiso Administration en lectura para ver si está encendido (pestaña Configuración).'];
     const espera = s.trabajos ? 'Al encenderse tiene ' + (s.esperaSeg ? '~' + h.fmt(s.esperaSeg) + ' de trabajo esperando (' + trabajos(s.trabajos) + ').' : trabajos(s.trabajos) + ' esperando.') : 'No tiene nada esperando.';
-    if (s.estado === 'pausa') return ['La generación de arte y sonido está pausada: se reanuda con el botón Reanudar.', s.trabajos ? esperan(s.trabajos) + ' a que se reanude.' : 'No tiene nada esperando.'];
+    if (s.estado === 'pausa') return [s.causa === 'gpu' ? 'La generación de arte y sonido está pausada porque se está usando la GPU de Yoshi: se reanuda sola cuando quede libre.' : 'La generación de arte y sonido está pausada: se reanuda con el botón Reanudar.', s.trabajos ? esperan(s.trabajos) + ' a que se reanude.' : 'No tiene nada esperando.'];
     return [espera, s.suele === null ? 'No se sabe cuándo se encenderá.' : 'Suele encenderse sobre las <b>' + reloj(s.suele) + '</b>.'];
   }
 
@@ -46,8 +46,8 @@ const COLA_SEMAFORO_VISTA = (() => {
       + `<div><div class="sm-tit">${TITULO[s.estado]}</div><div class="sm-lin">${CUAL[m]}</div>${lineas.map(l => `<div class="sm-lin">${l}</div>`).join('')}</div></section>`;
   }
 
-  /** Los dos semáforos (generar recursos y pruebas) de la foto `snap` con las filas `F` de calcular() y la `pausa` leída, uno al lado del otro. */
-  const deFoto = (snap, F, pausa, ahora, h) => `<div class="sm-dos">${['generar', 'pruebas'].map(m => html(COLA_SEMAFORO.deFoto(snap, F, pausa, m), ahora, h, m)).join('')}</div>`;
+  /** Los dos semáforos (generar recursos y pruebas) de la foto `snap` con las filas `F` de calcular(), la `pausa` leída y el estado de la base `yoshi`, uno al lado del otro. */
+  const deFoto = (snap, F, pausa, ahora, h, yoshi = null) => `<div class="sm-dos">${['generar', 'pruebas'].map(m => html(COLA_SEMAFORO.deFoto(snap, F, pausa, m, yoshi), ahora, h, m)).join('')}</div>`;
 
   return { html, deFoto, reloj };
 })();

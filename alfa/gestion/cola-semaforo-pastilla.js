@@ -50,10 +50,10 @@ const COLA_SEMAFORO_PASTILLA = (() => {
     return caja;
   }
 
-  /** Pinta las pastillas con la foto `snap`, las filas `F` de calcular() y la `pausa`; `abrir()` lleva a Cola › B · Carriles. Fuera de la sesión, vacías. */
-  function pinta(snap, F, pausa, ahora, h, abrir) {
+  /** Pinta las pastillas con la foto `snap`, las filas `F` de calcular(), la `pausa` y el estado de la base `yoshi`; `abrir()` lleva a Cola › B · Carriles. Fuera de la sesión, vacías. */
+  function pinta(snap, F, pausa, ahora, h, abrir, yoshi = null) {
     const c = monta(abrir), dentro = !document.getElementById('vista-panel').hidden;
-    const de = m => dentro && snap ? COLA_SEMAFORO.deFoto(snap, F, pausa, m) : null, g = de('generar');
+    const de = m => dentro && snap ? COLA_SEMAFORO.deFoto(snap, F, pausa, m, yoshi) : null, g = de('generar');
     c.innerHTML = html(g, snap && snap.actualizado, ahora, h, 'generar') + html(de('pruebas'), snap && snap.actualizado, ahora, h, 'pruebas');
     // el semáforo con ojos (cola-mascota.js) va con la pastilla: mismos datos, mismo momento
     COLA_MASCOTA.pinta(g, g ? huecos(g, ahora, h, !!snap.actualizado && ahora - snap.actualizado > VIEJA_MS) : {});

@@ -15,6 +15,7 @@
   try { ['fansof.gestion.cola.duraciones', 'fansof.gestion.cola.precision'].forEach(k => localStorage.removeItem(k)); } catch (e) { /* lo de antes de la cadencia (-2) y la casilla de precisión, ya quitada */ }
   let snap = null, vista = 'a', hasta = 0, cargando = false, ultimo = 0, confirmaBorrar = false;
   let pausa = null, ocupado = false, falloControl = '', sinMandos = false;   // mandos (cola-control.js): estado de la pausa de los runners de generar recursos
+  let yoshi = { yoshi: null, fallo: '' };   // lo que Yoshi apunta en la base: también la pausa por GPU (cola-yoshi-estado.js)
   let variables = null, variablesFallo = '';   // variables de Actions (vista Configuración, cola-variables.js); null = sin leer
   let claves = null, claveNueva = '', revocando = null;   // claves del mod (vista Configuración)
   // Avance del refresco, para la barra de encima de «Refrescar»: llamadas a GitHub hechas frente a las previstas (el plan; cada parte se fija al saberse y hasta entonces vale la del refresco anterior).
@@ -93,10 +94,10 @@
       + (snap.extra ? `<div class="meta">Y ${snap.extra} trabajos más en cola que no se calculan aquí.</div>` : '');
   }
   function vistaB(F, ahora) {
-    return COLA_SEMAFORO_VISTA.deFoto(snap, F, pausa, ahora, { fmt, hora }) + snap.carriles.map(c => {
+    return COLA_SEMAFORO_VISTA.deFoto(snap, F, pausa, ahora, { fmt, hora }, yoshi.yoshi) + snap.carriles.map(c => {
       const js = F.filter(f => f.t.carril === c.id), tot = js.reduce((a, f) => a + (f.resta || 0), 0), off = c.encendido === false;
       const bloques = js.length ? js.map(f => `<div class="cl-b${f.t.enCurso && !off ? ' run' : ''}" style="flex:${Math.max(1, f.resta || 1)} 1 ${f.t.enCurso ? 70 : 52}px" title="${esc(f.t.nombre)}">${esc(f.t.nombre)}<small>${f.resta === null ? '—' : fmt(f.resta)}</small></div>`).join('') : '<div class="cl-b"><small>libre</small></div>';
-      return `<section class="cl-lane"><div class="cab"><b>${esc(c.etiqueta)}</b><span class="estado ${off ? 'si' : ''}">${off ? (pausa === true && c.id === COLA_CONTROL.CARRIL ? 'en pausa' : 'apagado') + ' · reloj detenido' : 'encendido'}</span><span class="meta">${fmt(tot)} de trabajo</span></div>
+      return `<section class="cl-lane"><div class="cab"><b>${esc(c.etiqueta)}</b><span class="estado ${off ? 'si' : ''}">${off ? (COLA_SEMAFORO.pausaDe(pausa, yoshi.yoshi).pausa && c.id === COLA_CONTROL.CARRIL ? 'en pausa' : 'apagado') + ' · reloj detenido' : 'encendido'}</span><span class="meta">${fmt(tot)} de trabajo</span></div>
         <div class="cl-strip${off ? ' off' : ''}">${bloques}</div><div class="meta">${off ? 'al encender → +' + fmt(tot) : 'ahora → termina ' + hora(ahora + tot * 1000)}</div></section>`;
     }).join('');
   }
@@ -156,13 +157,13 @@
       cuerpo = `<div class="cl-bar">` + [['a', 'A · Lista'], ['b', 'B · Carriles'], ['c', 'C · Resumen'], ...COLA_CONTROL.pestanas(snap), ['cfg', 'Configuración']].map(([v, n]) => `<button type="button" data-v="${v}" class="${vista === v ? 'on' : ''}">${n}</button>`).join('')
         + `<span class="cl-refr">${barraAvance()}<button type="button" id="cl-ref">Refrescar</button></span></div>`
         + (snap.aviso ? `<p class="aviso">${esc(snap.aviso)}</p>` : '')
-        + (vista === 'cfg' ? '' : COLA_CONTROL.htmlPausa({ pausa, ocupado, esc, fallo: falloControl, sinMandos }))
+        + (vista === 'cfg' ? '' : COLA_CONTROL.htmlPausa({ pausa, ocupado, esc, fallo: falloControl, sinMandos }) + COLA_YOSHI_ESTADO.html(yoshi.yoshi, yoshi.fallo, ahora, { fmt }, esc))
         + (vista === 'cfg' ? COLA_CONFIG.html({ pide: mandosVar.pide(), variables, variablesFallo, ocupado, sinMandos, limite: limite(), snap, claves, claveNueva, revocando, confirmaBorrar, fecha }) : (vista === 'f' || vista === 'x' ? COLA_CONTROL.htmlLista(vista, snap, { ocupado, fecha, esc, sinMandos }) : '<div class="lista">' + (vista === 'a' ? vistaA(F, ahora) : vista === 'b' ? vistaB(F, ahora) : vistaC(F, ahora)) + '</div>' + pieRecursos())
         + `<div class="meta">Datos de <b>${fecha(snap.actualizado)}</b> (hace ${fmt(Math.max(0, (ahora - snap.actualizado) / 1000))})${cargando ? ' · leyendo GitHub…' : ''}${snap.pendientes > 0 ? ' · calculando medias (' + snap.pendientes + ' pendientes)' : ''}`
         + `${snap.guardados ? ' · ' + snap.guardados + ' runs terminados guardados' + (snap.historialCompleto ? '' : ' (bajando el historial)') : ''}${snap.compartido ? ' · historial compartido' : ''}</div>`);
     } else if (t) cuerpo = `<div class="vacio"><b>${cargando ? 'Leyendo la cola…' : 'Sin datos todavía'}</b>${cargando ? `<span class="cl-refr">${barraAvance()}</span>` : ''}<div class="cl-bar"><button type="button" id="cl-olvida">Olvidar token</button></div></div>`;
     pan.innerHTML = cab + clave + `<div class="aviso" id="cl-aviso" role="alert"></div>` + cuerpo;
-    COLA_SEMAFORO_PASTILLA.pinta(t ? snap : null, F, pausa, ahora, { fmt, hora }, irB);   // la pastilla de Yoshi de la cabecera
+    COLA_SEMAFORO_PASTILLA.pinta(t ? snap : null, F, pausa, ahora, { fmt, hora }, irB, yoshi.yoshi);   // la pastilla de Yoshi de la cabecera
     pintaAvance();
   }
   // Claves para el mod de Claude (vista Configuración, cola-config.js): el mod no tiene sesión de /gestion (caduca a las 8 h), así que usa una clave larga que se crea aquí.
@@ -178,6 +179,7 @@
   // Mandos: pausa de los runners de generar recursos y reinicio de ejecuciones fallidas (cola-control.js). El token necesita Variables y Actions con escritura.
   const permiso = e => /→ (401|403)/.test(e.message) ? ' El token no tiene el permiso necesario (Variables y Actions, lectura y escritura).' : '';
   async function leerEstadoPausa() {
+    yoshi = await COLA_YOSHI_ESTADO.leer(rpc, leerToken(), Date.now());   // la pausa por GPU solo la sabe la base
     try { pausa = await COLA_CONTROL.leerPausa(fetch, token()); falloControl = ''; sinMandos = false; }
     catch (e) {
       pausa = null;

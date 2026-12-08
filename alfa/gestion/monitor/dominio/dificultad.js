@@ -20,8 +20,8 @@ MONITOR.medidas = t => ({ tasa: MONITOR.tasaPrimero(t), abandono: MONITOR.abando
   ];
   // Color + motivo de una fila de `tramos` del servidor (más sus medidas)
   MONITOR.dificultad = t => {
-    if (t.intentos < R.MUESTRA_MINIMA) return { color: 'gris', motivo: `Pocos datos: ${t.intentos} de ${R.MUESTRA_MINIMA} intentos`, medidas: null };
-    const m = MONITOR.medidas(t);
+    const m = t.intentos > 0 ? MONITOR.medidas(t) : null;   // con pocos datos las cifras se enseñan igual, pero no dan color (Arkioner, 8-12-2026)
+    if (t.intentos < R.MUESTRA_MINIMA) return { color: 'gris', motivo: `Pocos datos: ${t.intentos} de ${R.MUESTRA_MINIMA} intentos`, medidas: m };
     const regla = REGLAS_TRAMO.find(r => r[1](m));
     return regla ? { color: regla[0], motivo: regla[2](m), medidas: m } : { color: 'verde', motivo: 'La dificultad está en su sitio', medidas: m };
   };

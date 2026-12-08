@@ -1,8 +1,8 @@
 {
- "build": 1824,
- "hash": "b930329",
- "fecha": "2026-12-08T12:46:38Z",
- "mensaje": "/gestion Monitorización: arriba lo que va mal y un mapa de cuadritos por series (tarea 545)",
+ "build": 1825,
+ "hash": "7279009",
+ "fecha": "2026-12-08T12:54:42Z",
+ "mensaje": "/gestion Monitorización: con pocos datos se ven igual las cifras (gana a la primera, abandona) (tarea 545)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

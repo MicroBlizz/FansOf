@@ -9,6 +9,7 @@ MONITOR.vista = (() => {
   const num = n => Number(n || 0).toLocaleString('es-ES');
   const pct = m => (m ? `${MONITOR.pct(m.tasa)} %` : '—');
   const pctAband = m => (m ? `${MONITOR.pct(m.abandono)} %` : '—');
+  const porJugador = m => (m && m.porJugador != null ? m.porJugador.toLocaleString('es-ES', { maximumFractionDigits: 1 }) : '—');
   const pastilla = (etiqueta, v, esc) => `<span class="mo-past mo-${esc(v.color)}"><b>${esc(etiqueta)}</b> ${esc(ETIQUETA[v.color])}: ${esc(v.motivo)}</span>`;
   const pideAyuda = v => v.color === 'ambar' || v.color === 'rojo';
   const TOPE_ARRIBA = 5;   // los peores que se ven arriba; el resto, en el mapa
@@ -26,6 +27,7 @@ MONITOR.vista = (() => {
     return `<li class="mo-tramo mo-fila-${esc(t.color)}"><b class="mo-tn">${esc(t.tramo)}</b>`
       + `<span class="mo-cifra"><i>Intentos</i>${num(t.intentos)}</span><span class="mo-cifra"><i>Gana / pierde</i>${num(t.ganados)} / ${num(t.perdidos)}</span><span class="mo-cifra"><i>Gana a la primera</i>${pct(t.medidas)}</span>`
       + `<span class="mo-cifra"><i>Abandona</i>${pctAband(t.medidas)}</span>`
+      + `<span class="mo-cifra"><i>Intentos por jugador</i>${porJugador(t.medidas)}</span>`
       + `<span class="mo-motivo">${pastilla('', t, esc)}</span>${boton(juego, t.tramo, t, tareas, esc, ocupado)}</li>`;
   }
 

@@ -4,7 +4,9 @@
 MONITOR.tasaPrimero = t => (t.primeros < MONITOR.REGLAS.PRIMEROS_MINIMOS ? t.ganados / t.intentos : t.primeros_ganados / t.primeros);
 MONITOR.abandono = t => t.abandonados / t.intentos;
 // Las cifras ya calculadas de un tramo, para el veredicto y para la pantalla
-MONITOR.medidas = t => ({ tasa: MONITOR.tasaPrimero(t), abandono: MONITOR.abandono(t), margen: t.margen_media ?? 0 });
+// porJugador: intentos de media por cada jugador que empezó el tramo (los reintentos seguidos; Arkioner, 8-12-2026); null si nadie lo empezó aún en el periodo
+MONITOR.porJugador = t => (t.primeros > 0 ? t.intentos / t.primeros : null);
+MONITOR.medidas = t => ({ tasa: MONITOR.tasaPrimero(t), abandono: MONITOR.abandono(t), margen: t.margen_media ?? 0, porJugador: MONITOR.porJugador(t) });
 {
   const R = MONITOR.REGLAS;
   const pocos = m => `Solo el ${MONITOR.pct(m.tasa)} % gana a la primera`;

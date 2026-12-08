@@ -1,8 +1,8 @@
 {
- "build": 1826,
- "hash": "dd1967f",
- "fecha": "2026-12-08T13:05:25Z",
- "mensaje": "/gestion Monitorización: victorias y derrotas en cada tramo (tarea 545)",
+ "build": 1827,
+ "hash": "9050bdc",
+ "fecha": "2026-12-08T13:09:03Z",
+ "mensaje": "/gestion Monitorización: intentos por jugador en cada tramo (tarea 545)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

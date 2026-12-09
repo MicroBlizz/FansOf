@@ -207,7 +207,7 @@ function ppTrasToque(T, i, r) {
   if (r.castigo) {
     for (let k = 0; k < r.castigo; k++) ppPierdeVida();
     play('ppDano'); ppVibra([30, 40, 30]); ppFxDano();
-    if (SAVE.vidas <= 0) { T.hecho = true; PP_TRAMOS_PARTIDA.pierde(T); ppMarcaDentro(false); setTimeout(() => ppSinCorazones(), 500); return; }
+    if (!ppHayCorazon()) { T.hecho = true; PP_TRAMOS_PARTIDA.pierde(T); ppMarcaDentro(false); setTimeout(() => ppSinCorazones(), 500); return; }
   }
   if (r.hecho && PP_COMBO_GUIA.resuelto(T)) return;   // la práctica de combos no se gana: pasa al nivel
   if (r.hecho) { PP_P.salas++; ppMarcaDentro(false); ppFxConfeti(T); setTimeout(() => { if (PP_P && PP_P.T === T) ppFiestaToques(T, ppSalaHecha); }, 520); return; }   // los toques sobrantes, antes de la victoria (victoria/victoria-fiesta.js)
@@ -305,7 +305,7 @@ function ppSinToques() {
   if (ppPrimerosGratis()) { ppMarcaDentro(false); play('ppDano'); ppVentanaSinToquesGratis(); return; }   // niveles 1 a 3 de una partida nueva (tarea #140)
   PP_P.T.rachaAntes = SAVE.racha || 0;   // para decir en «¡Casi!» si se ha perdido la racha (js/comun/victoria/pantalla-victoria.js)
   ppMarcaDentro(false); ppPierdeVida(ppHabSalvaRacha()); ppApuntaFallo(PP_P.T.d); play('ppDano'); ppVibra([30, 40, 30]); ppFxDano(); ppGuardaCamino();   // ppHabSalvaRacha: Racha a salvo (js/comun/mundos/habilidades-niveles.js)
-  if (SAVE.vidas <= 0) { setTimeout(() => ppSinCorazones(), 400); return; }
+  if (!ppHayCorazon()) { setTimeout(() => ppSinCorazones(), 400); return; }
   ppVentanaSinToques();
 }
 // sin corazones: el camino no se pierde; se espera a que vuelvan o se llenan con monedas
@@ -1371,7 +1371,7 @@ function ppNimFin(T, gano, soloVentana = false) {
   }
   setTimeout(() => {
     if (!PP_P || PP_P.T !== T || N.fin !== 'pierde') return;
-    const t = ppAbre(`<h2>${tr('¡{n} te ha ganado!', { n: tr(ppSlimeDe(N.rival).nombre) })}</h2><p class="pp-sub">${ppInfinitas() ? `${tr('Te ha tocado la última burbuja.')} ${PP_INFINITAS.frase()}` : tr('Te ha tocado la última burbuja. Pierdes un corazón; te quedan {n}.', { n: ppVidas() })}</p>`);
+    const t = ppAbre(`<h2>${tr('¡{n} te ha ganado!', { n: tr(ppSlimeDe(N.rival).nombre) })}</h2><p class="pp-sub">${ppInfinitas() ? `${tr('Te ha tocado la última burbuja.')} ${PP_INFINITAS.frase()}` : `${tr('Te ha tocado la última burbuja.')} ${ppQuedanTexto()}`}</p>`);
     // como el +5 movimientos de Candy Crush: deshacer tu última jugada y recuperar el corazón
     const n = ppTengo('deshacer'), b = ppBoton('', 'pp-btn', () => ppNimDeshacer(true));
     b.innerHTML = `${tr('DESHACER Y SEGUIR')} · ${n ? tr('tienes {n}', { n }) : ppPerlasPrecioHtml(PP_CFG.ayudas.deshacer.perlas, 26)}`;
@@ -4242,7 +4242,26 @@ function ppBarraRecursos(c, pantalla, cx, cy, opc = {}) {
   c.restore();
   const S = ppBarraSitios(L, x0, y0);
   if (S.reloj) Object.assign(S.reloj, ppBarraReloj(c, S.reloj.x, S.reloj.y, L.esc, S.reloj.tipo));
+  ppBarraBote(c, L, S, x0, y0);
   return S;
+}
+// el bote de corazones de amigos (tarea 756, js/comun/amigos/bote-reglas.js): una etiqueta dorada colgada bajo los corazones, a la derecha
+// del reloj, solo si hay algo dentro y con su interruptor (ppAmigosBote)
+function ppBarraBote(c, L, S, x0, y0) {
+  const cor = L.piezas.find(p => p.tipo === 'corazones'), n = ppBote(), e = L.esc;
+  if (!cor || n <= 0 || !ppAmigosBote()) return;
+  const x = S.reloj ? S.reloj.x + S.reloj.w + 6 * e : x0 + (cor.x - 4) * e, y = y0 + (L.alto + 4) * e;
+  const txt = tr('Bote {n}', { n }), tam = Math.round(17 * e), ico = 22 * e, h = 26 * e;
+  c.save();
+  c.font = `700 ${tam}px ${PP_FUENTE}`;
+  const w = c.measureText(txt).width + 18 * e + ico;
+  c.beginPath(); c.roundRect(x, y - h / 2 + 3 * e, w, h, h / 2); c.fillStyle = '#c48a00'; c.fill();
+  c.beginPath(); c.roundRect(x, y - h / 2, w, h, h / 2); c.fillStyle = '#ffc21a'; c.fill(); c.lineWidth = 3 * e; c.strokeStyle = '#fff'; c.stroke();
+  ppCorazon(c, x + 6 * e + ico / 2, y, ico, true);
+  c.fillStyle = '#5a2a00'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, x + (w + ico) / 2, y + 1);
+  c.restore();
+  S.bote = { x, y, w, h };
+  if (!S.reloj) S.abajo += 18 * e;
 }
 // dónde quedó cada pieza (para los toques y para lo que vuela hasta la barra) y, si falta algún corazón, dónde cuelga el reloj
 function ppBarraSitios(L, x0, y0) {
@@ -7310,7 +7329,7 @@ function ppVentanaMundoNuevo(dif, saltado = false) {
 // `vuelta`: adónde se va al llenarlos o al salir (el camino; en el duelo por un compañero escondido, su ventana de reintentar)
 function ppVentanaSinCorazones(vuelta = null) {
   const sal = () => { clearInterval(tic); (vuelta || ppAlCamino)(); };
-  const soloAmarillo = ppVidas() > 0;   // quedan rojos pero no amarillos: faltan corazones para jugar (tarea 699)
+  const soloAmarillo = ppHayCorazon();   // quedan rojos (o bote de amigos, tarea 756) pero no amarillos: faltan corazones para jugar (tarea 699)
   const t = ppAbre(`<h2>${soloAmarillo ? tr('¡Uy! Sin corazones para jugar') : tr('¡Uy! Sin corazones')}</h2><div class="pp-cofre">${soloAmarillo ? '<i class="pp-amarillo-solo"></i>' : ppIcono('i-vida', 84, '#ff4a6a')}</div><p class="pp-sub" id="pp-reloj"></p><p class="pp-sub">${tr('Tienes:')} ${ppMonedasHtml(SAVE.monedas, 26)}</p>`);
   ppTutorial(soloAmarillo ? 'sinAmarillos' : 'sinCorazones');
   const reloj = () => { const el = $pp('#pp-reloj'); if (!el) { clearInterval(tic); return; } const cuenta = ppReloj(ppFaltaParaJugar());
@@ -8155,6 +8174,8 @@ const PP_TUTO = {
   despedidos: [{ t: 'En pesadilla tus amigos no ayudan. ¡Solo tú!' }],
   tienda: [{ t: 'Las perlas cuestan dinero de verdad. Si eres menor, pide permiso.', encima: true, bloquea: true }],   // precios honestos (tarea #177): este sí se lee antes de tocar
   sinCorazones: [{ t: 'Vuelve un corazón cada 30 minutos. ¡O llénalos aquí!', encima: true }],
+  bote: [{ t: 'Los corazones de amigos van al bote, para cuando te quedes sin.', encima: true }],   // tarea 756
+  invitar: [{ t: '¡Trae a tus amigos! En el nivel 10, premio para los dos.', encima: true }],   // tarea 756
   sinAmarillos: [{ t: 'Los amarillos vuelven cada 10 minutos. ¡O llénalos aquí!', encima: true }],   // tarea 699
   saltosGrande: [{ t: 'Tablero grande: tus amigos tardan más en saltar.' }],   // tarea 699
   amarillos: [{ t: 'Cada nivel gasta un amarillo. ¡Te regalo 2 horas infinitas!' }],   // tarea 699
@@ -9819,7 +9840,7 @@ function ppLolaDiceSello() { if (!SAVE.tuto.pasaporte) ppTutorial('pasaporte'); 
 const PP_AGENDA_DATOS = (() => {
   const f = Object.freeze;
   const p = (k, titulo, icono, tambien = []) => f({ k, titulo, icono, tambien: f(tambien) });
-  const cap = (id, titulo, icono, color, paginas, soloPruebas = false) => f({ id, titulo, icono, color, paginas: f(paginas), soloPruebas });   // soloPruebas: el capítulo solo sale en la alfa y en desarrollo (agenda-juego.js)
+  const cap = (id, titulo, icono, color, paginas, solo = null) => f({ id, titulo, icono, color, paginas: f(paginas), solo });   // solo: el interruptor sin el que el capítulo no sale ('pixel', 'bote'; agenda-juego.js)
   return f([
     cap('jugar', 'Cómo se juega', 'pg-corazon', '#ffe36e', [
       p('w1n1', 'Hacer pop', 'i-mano'), p('w1n2', 'Caen las de al lado', 'i-burbujas'), p('w1n3', 'Tus toques', 'i-toques3'),
@@ -9849,7 +9870,7 @@ const PP_AGENDA_DATOS = (() => {
       // las piezas de los compañeros antes de su mundo (tarea 730)
       p('pocas_aspa', 'Las aspas', 'i-estrella'), p('pocas_petalo', 'Vuelven los pétalos', 'i-petalo'), p('pocas_cohete', 'Vuelven los cohetes', 'i-cohete'),
       p('pocas_aspaGrande', 'El aspa grande', 'i-estrella'),
-    ], true),
+    ], 'pixel'),
     cap('companeros', 'Compañeros', 'pg-gatito', '#8eeee4', [
       p('amigo', 'Tu amigo', 'sl-osito'), p('saltosGrande', 'Tableros grandes', 'sl-bunny'), p('arcoiris', 'La burbuja arcoíris', 'pg-arcoiris'), p('escondidos', 'Compañeros escondidos', 'sl-bunny'),
       p('equipoToca', 'Tu equipo', 'bi-companeros'), p('equipoLleno', 'Equipo lleno', 'sl-panda'), p('companeroAnima', 'Tu compañero te anima', 'sl-becario'),
@@ -9878,6 +9899,9 @@ const PP_AGENDA_DATOS = (() => {
     cap('retos', 'Retos y pasaporte', 'i-estrella', '#b9f5a0', [
       p('retosMapa', 'Retos del mundo', 'i-estrella'), p('retos', 'Premios de los retos', 'i-cofre'), p('pasaporte', 'El pasaporte', 'postal-dulce-hogar'),
     ]),
+    cap('amigos', 'Amigos', 'i-vida', '#ffd36e', [
+      p('bote', 'El bote de corazones', 'i-vida'), p('invitar', 'Invitar amigos', 'i-regalo'),
+    ], 'bote'),
     cap('tienda', 'Tienda y regalos', 'i-regalo', '#ffb3da', [
       p('regaloSeguidos', 'Regalo diario', 'i-regalo', ['regalo']), p('sinCorazones', 'Corazones', 'i-vida'), p('llenarDia', 'Llenar con monedas', 'i-vida'), p('amarillos', 'Corazones para jugar', 'i-vida'), p('sinAmarillos', 'Sin amarillos', 'i-vida'), p('pase', 'El pase', 'i-pase'),
       p('hucha', 'La hucha', 'i-hucha'), p('tienda', 'Las perlas', 'i-perlas'),
@@ -9991,6 +10015,8 @@ const PP_AGENDA_PISTAS = Object.freeze({
   // Tienda y regalos
   regaloSeguidos: 'Pasa el nivel 3 y abre tu regalo.',
   sinCorazones: 'Te lo cuento si te quedas sin corazones.',
+  bote: 'Recoge los corazones que te manden tus amigos.',
+  invitar: 'Abre Amigos y toca INVITAR.',
   amarillos: 'Juega un nivel con tus corazones amarillos.',
   sinAmarillos: 'Gasta todos tus corazones amarillos.',
   llenarDia: 'Llena con monedas y vuelve a quedarte sin corazones.',
@@ -10063,7 +10089,9 @@ if (typeof module !== 'undefined') module.exports = PP_AGENDA_R;
 const PP_AGENDA = (() => {
   const R = PP_AGENDA_R;
   const estado = () => R.normaliza(SAVE.agenda);
-  const datos = () => PP_AGENDA_DATOS.filter(c => !c.soloPruebas || ppRegionPixel());   // el Mundo Píxel, solo en pruebas y con su flag (entorno.js) hasta que se abra (tarea 621)
+  // los capítulos que van tras un interruptor (entorno.js): el Mundo Píxel hasta la tarea 621, y Amigos (bote e invitar) hasta que se abra la tarea 756
+  const ABIERTO = Object.freeze({ pixel: () => ppRegionPixel(), bote: () => ppAmigosBote() });
+  const datos = () => PP_AGENDA_DATOS.filter(c => !c.solo || (ABIERTO[c.solo] ? ABIERTO[c.solo]() : false));
   const vista = () => R.vista(datos(), SAVE.tuto, estado());
   const algunaNueva = () => R.nuevas(datos(), SAVE.tuto, estado()).length > 0;
   const hayNueva = algunaNueva;

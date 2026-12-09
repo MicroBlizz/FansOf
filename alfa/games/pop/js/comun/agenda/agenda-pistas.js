@@ -102,6 +102,8 @@ const PP_AGENDA_PISTAS = Object.freeze({
   // Tienda y regalos
   regaloSeguidos: 'Pasa el nivel 3 y abre tu regalo.',
   sinCorazones: 'Te lo cuento si te quedas sin corazones.',
+  bote: 'Recoge los corazones que te manden tus amigos.',
+  invitar: 'Abre Amigos y toca INVITAR.',
   amarillos: 'Juega un nivel con tus corazones amarillos.',
   sinAmarillos: 'Gasta todos tus corazones amarillos.',
   llenarDia: 'Llena con monedas y vuelve a quedarte sin corazones.',

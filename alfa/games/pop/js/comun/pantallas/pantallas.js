@@ -172,7 +172,7 @@ function ppVentanaMundoNuevo(dif, saltado = false) {
 // `vuelta`: adónde se va al llenarlos o al salir (el camino; en el duelo por un compañero escondido, su ventana de reintentar)
 function ppVentanaSinCorazones(vuelta = null) {
   const sal = () => { clearInterval(tic); (vuelta || ppAlCamino)(); };
-  const soloAmarillo = ppVidas() > 0;   // quedan rojos pero no amarillos: faltan corazones para jugar (tarea 699)
+  const soloAmarillo = ppHayCorazon();   // quedan rojos (o bote de amigos, tarea 756) pero no amarillos: faltan corazones para jugar (tarea 699)
   const t = ppAbre(`<h2>${soloAmarillo ? tr('¡Uy! Sin corazones para jugar') : tr('¡Uy! Sin corazones')}</h2><div class="pp-cofre">${soloAmarillo ? '<i class="pp-amarillo-solo"></i>' : ppIcono('i-vida', 84, '#ff4a6a')}</div><p class="pp-sub" id="pp-reloj"></p><p class="pp-sub">${tr('Tienes:')} ${ppMonedasHtml(SAVE.monedas, 26)}</p>`);
   ppTutorial(soloAmarillo ? 'sinAmarillos' : 'sinCorazones');
   const reloj = () => { const el = $pp('#pp-reloj'); if (!el) { clearInterval(tic); return; } const cuenta = ppReloj(ppFaltaParaJugar());

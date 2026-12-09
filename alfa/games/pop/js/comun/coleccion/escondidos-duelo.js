@@ -66,7 +66,7 @@ function ppEscNivelDuelo(id, base, repetido, dato) {
 // `repetido`: el duelo es por un repetido (da 2 copias); `dato`, la ficha del encuentro (PP_ESC_DATOS, js/comun/coleccion/escondidos-datos.js). La ventana de perder
 // los lleva a cada reintento
 function ppEscDueloEntra(id, base, repetido = false, dato = null) {
-  if (ppVidas() <= 0) { ppVentanaSinCorazones(() => ppEscVentanaPerdido(id, base, repetido, dato)); return; }
+  if (!ppHayCorazon()) { ppVentanaSinCorazones(() => ppEscVentanaPerdido(id, base, repetido, dato)); return; }
   PP_ESC_DATOS.jugado(dato);
   PP_AYUDA.modo = null;
   ppEntraEn(ppEscNivelDuelo(id, base, repetido, dato), tr('¡Duelo sorpresa!'));
@@ -103,10 +103,10 @@ function ppEscVentanaGanado(id, repetido) {
 }
 // perdido: el compañero espera mientras sigas aquí. Reintentar cuesta lo mismo (1 corazón si pierdes); irse al camino es adiós
 function ppEscVentanaPerdido(id, base, repetido, dato) {
-  const n = tr(ppSlimeDe(id).nombre), quedan = ppVidas();
+  const n = tr(ppSlimeDe(id).nombre), quedan = ppHayCorazon();   // los tuyos, infinitos o el bote de amigos (tarea 756)
   const t = ppAbre(`<h2>${tr('¡{n} te ha ganado!', { n })}</h2><p class="pp-sub">${PP_INFINITAS.frase()}</p>`
     + `<p class="pp-sub">${tr('{n} sigue aquí. Si te vas al camino, se va.', { n })}</p>`);
-  const b = ppBoton(quedan > 0 ? tr('REINTENTAR') : tr('CONSEGUIR CORAZONES'), 'pp-btn', () => { ppCierra(); ppEscDueloEntra(id, base, repetido, dato); });
+  const b = ppBoton(quedan ? tr('REINTENTAR') : tr('CONSEGUIR CORAZONES'), 'pp-btn', () => { ppCierra(); ppEscDueloEntra(id, base, repetido, dato); });
   t.appendChild(b);
   t.appendChild(ppBoton(tr('Dejarlo ir'), 'pp-btn2 pp-volver', () => { PP_ESC_DATOS.estado(dato, 'dejada'); ppAlCamino(); }));
 }

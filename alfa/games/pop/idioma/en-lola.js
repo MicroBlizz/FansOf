@@ -115,4 +115,6 @@ IDIOMA.add({
   "¡Ya tengo la versión nueva! Toca para estrenarla.": "I've got the new version! Tap to try it out.",
   "¡Estrenar!": "Try it!",
   "Luego": "Later",
+  "Los corazones de amigos van al bote, para cuando te quedes sin.": "Hearts from friends go in your jar, for when you run out.",
+  "¡Trae a tus amigos! En el nivel 10, premio para los dos.": "Bring your friends! At level 10, you both get a prize.",
 });

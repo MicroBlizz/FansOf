@@ -2263,7 +2263,7 @@ function ppEmpieza(seguir) {
   ppCargaSonidos(); play('select');
   PP_PORTADA.T = null; PP_FX.celdas = {}; PP_FX.parts = []; PP_FX.saltos = []; PP_FX.textos = []; PP_MAPA.m = null;
   if (!(seguir && ppSigueCamino())) ppNuevaRuta();
-  if (PP_PRIMEROS.directo(ppPrimeros()) && ppVidas() > 0) { ppEntra(); return; }   // partida nueva: JUGAR entra directo en el nivel 1 (tarea #140)
+  if (PP_PRIMEROS.directo(ppPrimeros()) && ppHayCorazon()) { ppEntra(); return; }   // partida nueva: JUGAR entra directo en el nivel 1 (tarea #140)
   ppIrA('mapa');
 }
 

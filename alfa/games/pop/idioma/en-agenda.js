@@ -104,4 +104,6 @@ IDIOMA.add({
   "Las aspas": "The X-Pops", "Vuelven los pétalos": "Petals are back", "Vuelven los cohetes": "Rockets are back", "El aspa grande": "The big X-Pop",
   "Todo a la vez": "Everything at once",
   "El rey píxel": "The pixel king",
+  "El bote de corazones": "The heart jar",
+  "Invitar amigos": "Invite friends",
 });

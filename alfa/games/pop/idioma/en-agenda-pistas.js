@@ -95,4 +95,6 @@ IDIOMA.add({
   "Burbuja arcoíris de noche en la Isla del Tesoro.": "Rainbow bubble in Treasure Island at night.",
   "Burbuja arcoíris de noche en la Biblioteca Mágica.": "Rainbow bubble in the Magic Library at night.",
   "Burbuja arcoíris de noche en el Castillo Píxel.": "Rainbow bubble in the Pixel Castle at night.",
+  "Recoge los corazones que te manden tus amigos.": "Collect the hearts your friends send you.",
+  "Abre Amigos y toca INVITAR.": "Open Friends and tap INVITE.",
 });

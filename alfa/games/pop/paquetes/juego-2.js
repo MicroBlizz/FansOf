@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-2.js (construir, ADR 276): 13 archivos; la tabla de líneas va en games/pop/paquetes/juego-2.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-2.js (construir, ADR 276): 16 archivos; la tabla de líneas va en games/pop/paquetes/juego-2.js.lineas.json
 // Fans of Pop · COMPAÑEROS DE LA TIENDA (aplicación; tarea #142, ADR 157): comprar con perlas, a precio fijo, los compañeros que el
 // álbum vende (los de `via.t === 'tienda'` en js/comun/coleccion/companeros-datos.js). Lo cobra el servidor con comprar_fijo ('companero:<id>', datos de
 // Pop versión 5, servidor/168), igual que el perfil (js/comun/tienda/perlas-servidor.js), y lo comprado vuelve a la colección aunque cambies de móvil.
@@ -191,6 +191,107 @@ const PP_CORAZONES_VISTA = Object.freeze((() => {
   return { enlace, buzon, nuevaEnPop };
 })());
 if (typeof module !== 'undefined') module.exports = PP_CORAZONES_VISTA;
+
+;
+// Fans of Pop · EL BOTE DE CORAZONES DE AMIGOS (dominio; tarea 756, ADR 377, opción A de Pepins): los corazones que te mandan tus amigos no
+// tienen que caber en tus 5: van a un bote aparte de hasta 20 que se guarda en la partida. Mientras te queden corazones propios juegas con
+// ellos (y su reloj de +1 cada 30 min sigue igual); cuando se te acaban, cada nivel perdido gasta uno del bote.
+// Funciones puras: sin reloj, azar, SAVE, red ni dibujo. Lo que entra mal (no número, negativo, decimales) se lee como 0 o se recorta.
+'use strict';
+const PP_BOTE = Object.freeze((() => {
+  const MAX = 20;
+  const entero = n => (typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.trunc(n)) : 0);
+  // lo que hay en el bote, siempre entre 0 y MAX
+  const limpio = n => Math.min(MAX, entero(n));
+  // cuántos caben aún
+  const caben = bote => MAX - limpio(bote);
+  // mete n corazones; los que no caben se quedan fuera. { bote, entran }
+  function mete(bote, n) {
+    const b = limpio(bote), entran = Math.min(entero(n), MAX - b);
+    return Object.freeze({ bote: b + entran, entran });
+  }
+  // ¿se puede jugar un nivel? Con infinitos, con algún corazón propio o con algo en el bote
+  const hayCorazon = (vidas, bote, infinitas) => infinitas === true || entero(vidas) > 0 || limpio(bote) > 0;
+  // perder un corazón: primero de los propios; sin propios, del bote; sin nada, nada. { vidas, bote, de: 'propios' | 'bote' | null }
+  function pierde(vidas, bote) {
+    const v = entero(vidas), b = limpio(bote);
+    if (v > 0) return Object.freeze({ vidas: v - 1, bote: b, de: 'propios' });
+    if (b > 0) return Object.freeze({ vidas: 0, bote: b - 1, de: 'bote' });
+    return Object.freeze({ vidas: 0, bote: 0, de: null });
+  }
+  return { MAX, limpio, caben, mete, hayCorazon, pierde };
+})());
+if (typeof module !== 'undefined') module.exports = PP_BOTE;
+
+;
+// Fans of Pop · INVITAR A AMIGOS CON PREMIO (dominio; tarea 756, ADR 377): quien entra por tu enlace de amigo y aún no ha ganado el nivel 10 queda
+// apuntado como tu invitado (servidor/281). Cuando gana el nivel 10, los dos os lleváis 3 corazones para el bote y 50 monedas; como mucho 10 invitados
+// con premio. Aquí: si alguien puede apuntarse, la respuesta del servidor ya limpia, el rótulo de cada invitado y cuánto suma cobrar n premios.
+// Funciones puras: sin reloj, azar, SAVE, red ni dibujo. Lo que llega mal se lee como vacío o 0.
+'use strict';
+const PP_INVITAR = Object.freeze((() => {
+  const NIVEL = 10, MAX = 10;
+  const PREMIO = Object.freeze({ corazones: 3, monedas: 50 });
+  const NOMBRE_MAX = 14;
+  const entero = n => (typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.trunc(n)) : 0);
+  const objeto = x => (x && typeof x === 'object' ? x : {});
+  // solo se apunta quien aún no ha ganado el nivel 10 (el servidor lo vuelve a mirar)
+  const puedeApuntarse = ganados => entero(ganados) < NIVEL;
+  const nombre = n => {
+    const t = typeof n === 'string' ? Array.from(n.trim()).slice(0, NOMBRE_MAX).join('') : '';
+    return t || null;
+  };
+  const invitado = x => {
+    const i = objeto(x);
+    return Object.freeze({ nombre: nombre(i.nombre), perfil: i.perfil && typeof i.perfil === 'object' ? i.perfil : null,
+      nivel: Math.min(NIVEL, entero(i.nivel)), premiado: i.premiado === true });
+  };
+  // la respuesta de pop_invita_estado, limpia: { invitados, cobrar, premiados }; ante un fallo o basura, vacía
+  function estado(respuesta) {
+    const r = objeto(respuesta), bien = r.ok === true;
+    const lista = bien && Array.isArray(r.invitados) ? r.invitados.map(invitado) : [];
+    return Object.freeze({ invitados: Object.freeze(lista), cobrar: bien ? entero(r.cobrar) : 0, premiados: bien ? Math.min(MAX, entero(r.premiados)) : 0 });
+  }
+  // qué pone al lado de un invitado: 'premio' (ya dio el premio) o 'nivel' con por dónde va (de 0 a 10)
+  const rotulo = i => (i.premiado ? Object.freeze({ tipo: 'premio' }) : Object.freeze({ tipo: 'nivel', nivel: i.nivel, de: NIVEL }));
+  // lo que suman n premios cobrados
+  const cobro = n => Object.freeze({ corazones: entero(n) * PREMIO.corazones, monedas: entero(n) * PREMIO.monedas });
+  return { NIVEL, MAX, PREMIO, puedeApuntarse, estado, rotulo, cobro };
+})());
+if (typeof module !== 'undefined') module.exports = PP_INVITAR;
+
+;
+// Fans of Pop · INVITAR EN EL SERVIDOR (aplicación; tarea 756, ADR 377): los casos de uso que hablan con pop_invita_apunta y pop_invita_estado (servidor/281).
+// · apunta(codigo, ganados): me apunto como invitado de quien tiene ese código de amigo (solo si aún no he ganado el nivel 10; si no, ni se llama).
+// · estado(ganados): mis invitados, ya limpios por las reglas (js/comun/amigos/invitar-reglas.js), y los premios que me toca cobrar (el servidor los da
+//   por cobrados al contestar: quien llama los suma a la partida y la guarda en seguida).
+// Sin cuenta no se llama al servidor. Sin globales ni DOM: todo entra por puertos: cuenta (como CUENTA, o null), enLinea() y reglas (PP_INVITAR).
+// Los fallos son resultados con nombre { ok:false, motivo }: sin_sesion, sin_red, servidor, veterano y los del servidor (cerrado, no_amigo…).
+'use strict';
+const PP_INVITAR_SRV = {};
+PP_INVITAR_SRV.crea = ({ cuenta, enLinea = () => true, reglas }) => {
+  const no = motivo => Object.freeze({ ok: false, motivo });
+  const definitivo = e => { const n = e && e.estado; return n >= 400 && n < 500 && n !== 401 && n !== 408 && n !== 429; };
+  async function llama(nombre, cuerpo) {
+    if (!cuenta || !cuenta.activa || !cuenta.usuario) return no('sin_sesion');
+    if (!enLinea()) return no('sin_red');
+    try {
+      const r = await cuenta.rpc(nombre, cuerpo);
+      return r && typeof r === 'object' && typeof r.ok === 'boolean' ? r : no('servidor');
+    } catch (e) { return no(definitivo(e) ? 'servidor' : 'sin_red'); }
+  }
+  async function apunta(codigo, ganados) {
+    if (!reglas.puedeApuntarse(ganados)) return no('veterano');
+    const r = await llama('pop_invita_apunta', { p_codigo: String(codigo || ''), p_nivel: ganados });
+    return r.ok ? Object.freeze({ ok: true, apuntado: r.apuntado === true }) : r;
+  }
+  async function estado(ganados) {
+    const r = await llama('pop_invita_estado', { p_nivel: ganados });
+    return r.ok ? Object.freeze({ ok: true, ...reglas.estado(r) }) : r;
+  }
+  return Object.freeze({ apunta, estado });
+};
+if (typeof module !== 'undefined') module.exports = PP_INVITAR_SRV;
 
 ;
 // Fans Of · LISTA DE AMIGOS común a todos los juegos (tarea #145, ADR 189): código de amigo de 8 letras, enlace ?amigo=CODIGO, lista, sugeridos y avisos.

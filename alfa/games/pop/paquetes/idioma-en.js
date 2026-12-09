@@ -776,6 +776,8 @@ IDIOMA.add({
   "¡Ya tengo la versión nueva! Toca para estrenarla.": "I've got the new version! Tap to try it out.",
   "¡Estrenar!": "Try it!",
   "Luego": "Later",
+  "Los corazones de amigos van al bote, para cuando te quedes sin.": "Hearts from friends go in your jar, for when you run out.",
+  "¡Trae a tus amigos! En el nivel 10, premio para los dos.": "Bring your friends! At level 10, you both get a prize.",
 });
 
 ;
@@ -885,6 +887,8 @@ IDIOMA.add({
   "Las aspas": "The X-Pops", "Vuelven los pétalos": "Petals are back", "Vuelven los cohetes": "Rockets are back", "El aspa grande": "The big X-Pop",
   "Todo a la vez": "Everything at once",
   "El rey píxel": "The pixel king",
+  "El bote de corazones": "The heart jar",
+  "Invitar amigos": "Invite friends",
 });
 
 ;
@@ -985,6 +989,8 @@ IDIOMA.add({
   "Burbuja arcoíris de noche en la Isla del Tesoro.": "Rainbow bubble in Treasure Island at night.",
   "Burbuja arcoíris de noche en la Biblioteca Mágica.": "Rainbow bubble in the Magic Library at night.",
   "Burbuja arcoíris de noche en el Castillo Píxel.": "Rainbow bubble in the Pixel Castle at night.",
+  "Recoge los corazones que te manden tus amigos.": "Collect the hearts your friends send you.",
+  "Abre Amigos y toca INVITAR.": "Open Friends and tap INVITE.",
 });
 
 ;
@@ -1771,6 +1777,32 @@ IDIOMA.add({
   "{t} {n} / {total}": "{t} {n} / {total}",
   "{n} estrellas": "{n} stars",
   "{n} días seguidos": "{n} days in a row",
+  "Hoy ya tiene sus {n}": "Already got their {n} today",
+  "Tu bote está lleno": "Your jar is full",
+  "Tu bote está lleno: vuelve cuando gastes uno.": "Your jar is full: come back when you use one.",
+  "Te quedan {n} en el buzón: recógelos cuando gastes del bote.": "{n} left in your mailbox: collect them when you use some from your jar.",
+  "¡Juega conmigo a Fans of Pop! Si llegas al nivel 10, los dos ganamos un premio:": "Play Fans of Pop with me! If you reach level 10, we both win a prize:",
+  "Bote {n}": "Jar {n}",
+  "Tu bote": "Your jar",
+  "Te quedan 0 de los tuyos: juegas con el bote.": "You have 0 of your own left: you're playing with your jar.",
+  "Tienes {n} de {max} guardados.": "You have {n} of {max} saved.",
+  "¡Tus amigos te mandan corazones! Se guardan en tu bote. Si te quedas sin, juegas con ellos.": "Your friends send you hearts! They go in your jar. If you run out, you play with them.",
+  "¡Premio por invitar!": "Invite prize!",
+  "+{n} corazones al bote": "+{n} hearts in your jar",
+  "Tu bote ya estaba casi lleno.": "Your jar was almost full.",
+  "¡Premio dado!": "Prize given!",
+  "Nivel {n} de {de}": "Level {n} of {de}",
+  "Tus invitados": "Your invited friends",
+  "Aún no has invitado a nadie.": "You haven't invited anyone yet.",
+  "Premio hasta {n} invitados": "Prize for up to {n} friends",
+  "¡Código copiado: {c}!": "Code copied: {c}!",
+  "Invita a tus amigos": "Invite your friends",
+  "Cuando tu amigo gane el nivel {n}, los dos ganáis {c} corazones para el bote y {m} monedas.": "When your friend beats level {n}, you both win {c} hearts for your jar and {m} coins.",
+  "COMPARTIR MI ENLACE": "SHARE MY LINK",
+  "COPIAR CÓDIGO": "COPY CODE",
+  "¡Trae a tus amigos! Cuando lleguen al nivel 10, premio para los dos.": "Bring your friends! When they reach level 10, you both get a prize.",
+  "Invitar": "Invite",
+  "Pierdes un corazón del bote; te quedan {n}.": "You lose a heart from your jar; {n} left.",
 });
 
 ;

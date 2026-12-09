@@ -69,7 +69,26 @@ function ppBarraRecursos(c, pantalla, cx, cy, opc = {}) {
   c.restore();
   const S = ppBarraSitios(L, x0, y0);
   if (S.reloj) Object.assign(S.reloj, ppBarraReloj(c, S.reloj.x, S.reloj.y, L.esc, S.reloj.tipo));
+  ppBarraBote(c, L, S, x0, y0);
   return S;
+}
+// el bote de corazones de amigos (tarea 756, js/comun/amigos/bote-reglas.js): una etiqueta dorada colgada bajo los corazones, a la derecha
+// del reloj, solo si hay algo dentro y con su interruptor (ppAmigosBote)
+function ppBarraBote(c, L, S, x0, y0) {
+  const cor = L.piezas.find(p => p.tipo === 'corazones'), n = ppBote(), e = L.esc;
+  if (!cor || n <= 0 || !ppAmigosBote()) return;
+  const x = S.reloj ? S.reloj.x + S.reloj.w + 6 * e : x0 + (cor.x - 4) * e, y = y0 + (L.alto + 4) * e;
+  const txt = tr('Bote {n}', { n }), tam = Math.round(17 * e), ico = 22 * e, h = 26 * e;
+  c.save();
+  c.font = `700 ${tam}px ${PP_FUENTE}`;
+  const w = c.measureText(txt).width + 18 * e + ico;
+  c.beginPath(); c.roundRect(x, y - h / 2 + 3 * e, w, h, h / 2); c.fillStyle = '#c48a00'; c.fill();
+  c.beginPath(); c.roundRect(x, y - h / 2, w, h, h / 2); c.fillStyle = '#ffc21a'; c.fill(); c.lineWidth = 3 * e; c.strokeStyle = '#fff'; c.stroke();
+  ppCorazon(c, x + 6 * e + ico / 2, y, ico, true);
+  c.fillStyle = '#5a2a00'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, x + (w + ico) / 2, y + 1);
+  c.restore();
+  S.bote = { x, y, w, h };
+  if (!S.reloj) S.abajo += 18 * e;
 }
 // dónde quedó cada pieza (para los toques y para lo que vuela hasta la barra) y, si falta algún corazón, dónde cuelga el reloj
 function ppBarraSitios(L, x0, y0) {

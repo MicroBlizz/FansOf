@@ -66,7 +66,7 @@ function ppAmFila(a) {
   const fila = ppAmEl('div', 'pp-am-fila' + (PP_AM.hoja === a.codigo ? ' pp-am-tocada' : ''));
   const toca = ppBoton('', 'pp-am-quien', () => { PP_AM.hoja = a.codigo; PP_AM.quitar = false; ppVentanaAmigos(); });
   const nom = ppAmEl('span', 'pp-am-nom');
-  nom.append(ppAmEl('b', '', ppAmNombre(a)), ppAmEl('small', '', a.lleno ? tr('Hoy ya tiene sus 5') : ppAmRotulo(a)));
+  nom.append(ppAmEl('b', '', ppAmNombre(a)), ppAmEl('small', '', a.lleno ? tr('Hoy ya tiene sus {n}', { n: PP_AM.latido.tope }) : ppAmRotulo(a)));
   toca.append(ppAmCara(a.perfil, 70), nom);
   fila.append(toca, ppAmBotonCorazon(a));
   return fila;
@@ -123,7 +123,7 @@ function ppAmGraciasVistas() {
 }
 /* ---------- lo de abajo: los dos botones fijos o la hoja del amigo tocado ---------- */
 function ppAmPieFijo(pie) {
-  const invitar = ppBoton(tr('INVITAR'), 'pp-btn pp-am-invitar', () => ppAmInvita(invitar));
+  const invitar = ppBoton(tr('INVITAR'), 'pp-btn pp-am-invitar', () => (ppAmigosBote() ? ppInvitarAbre() : ppAmInvita(invitar)));   // con el bote, la pantalla Invitar (tarea 756)
   const todos = ppBoton('', 'pp-btn2 pp-am-todos', ppAmCorazonATodos);
   todos.innerHTML = `${ppAmIco('corazon')}${tr('A TODOS')}`;
   todos.setAttribute('aria-label', tr('CORAZÓN A TODOS'));
@@ -180,6 +180,7 @@ function ppVentanaAmigos() {
   const vidas = ppAmCabeza();
   const gracias = ppAmGraciasVistas(), sugeridos = ppAmSugeridos();
   if (gracias) t.appendChild(gracias);
+  if (ppAmigosBote()) t.appendChild(ppBoteTarjeta());   // el bote y su tarro (tarea 756)
   t.append(ppAmRegalos(), ppAmAmigos());
   if (sugeridos) t.appendChild(sugeridos);
   t.appendChild(ppAmPie());
@@ -192,4 +193,5 @@ function ppAmigosAbre() {
   ppVentanaAmigos();
   ppAmigosLatido(true);
   ppAmEnlacePrepara();
+  if (ppAmigosBote()) { ppInvitarPide(); ppTutorial('invitar'); }   // los premios de invitar por cobrar y Lola lo explica (js/comun/amigos/pantalla-invitar.js)
 }

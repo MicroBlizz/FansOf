@@ -17,10 +17,10 @@ const ppFaltaAmarillo = () => (ppInfinitas() ? 0 : PP_AMARILLOS.falta(ppAmarillo
 function ppSumaAmarillos(k) { ppAmarillosPropios(); ppAmarilloGuarda(PP_AMARILLOS.suma(ppAmarilloEstado(), k)); }
 function ppLlenaAmarillos() { ppAmarilloGuarda(PP_AMARILLOS.llena(ppAmarilloEstado(), Date.now())); }
 // ¿no se puede entrar a jugar? Falta un rojo o falta un amarillo (con infinitos, nunca)
-const ppFaltanCorazones = () => ppVidas() <= 0 || ppAmarillos() <= 0;
+const ppFaltanCorazones = () => !ppHayCorazon() || ppAmarillos() <= 0;   // rojos: los tuyos o el bote de amigos (js/comun/tienda/monedero.js, tarea 756)
 // los ms hasta poder jugar otra vez: el del corazón que falta (con los dos a cero, el que llegue antes)
 function ppFaltaParaJugar() {
-  const r = ppVidas() <= 0 ? ppFaltaVida() : Infinity, a = ppAmarillos() <= 0 ? ppFaltaAmarillo() : Infinity;
+  const r = !ppHayCorazon() ? ppFaltaVida() : Infinity, a = ppAmarillos() <= 0 ? ppFaltaAmarillo() : Infinity;
   return Math.min(r, a);
 }
 // el anuncio de «+1 corazón»: un amarillo si solo faltan amarillos; si no, un rojo como siempre

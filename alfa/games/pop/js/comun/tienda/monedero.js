@@ -29,12 +29,22 @@ function ppPierdeVida(guardaRacha = false) {
   if (!guardaRacha) SAVE.racha = PP_PRESION.bajaRacha(SAVE.racha);   // perder un corazón baja la racha un escalón (js/comun/partida/presion.js, tarea #186)
   if (ppInfinitas()) { ppGuarda(); return; }
   ppRetosPierde();   // corta la racha de los retos «sin perder corazón» (js/comun/retos/retos-juego.js); con infinitos no se pierde ninguno
-  const lleno = ppVidas() >= PP_CFG.vida;
-  SAVE.vidas = Math.max(0, SAVE.vidas - 1);
+  const lleno = ppVidas() >= PP_CFG.vida, r = PP_BOTE.pierde(SAVE.vidas, ppBote());   // sin corazones propios, del bote de amigos (tarea 756)
+  SAVE.vidas = r.vidas;
+  if (r.de === 'bote') SAVE.bote = r.bote;
   if (lleno) SAVE.vidaT = Date.now();   // el reloj de la recarga empieza al perder el primero
   ppGuarda();
 }
 function ppSumaVida(n) { ppVidasPropias(); SAVE.vidas = Math.min(PP_CFG.vida, SAVE.vidas + n); ppGuarda(); }
+// --- el bote de corazones de amigos (js/comun/amigos/bote-reglas.js, tarea 756): hasta 20, aparte de los 5; se gasta al no quedar propios ---
+// con su interruptor cerrado (ppAmigosBote, js/comun/partida/entorno.js) no cuenta: ni deja jugar ni se gasta, aunque la partida lo guarde
+const ppBote = () => (ppAmigosBote() ? PP_BOTE.limpio(SAVE.bote) : 0);
+// ¿se puede jugar un nivel? Con corazones propios, infinitos o algo en el bote
+const ppHayCorazon = () => PP_BOTE.hayCorazon(ppVidas(), ppBote(), ppInfinitas());
+// mete n en el bote y dice cuántos han entrado (los que no caben se quedan fuera)
+// lo que dicen las ventanas de perder: cuántos te quedan de los tuyos o, si ya no tienes, del bote
+const ppQuedanTexto = () => (ppVidas() > 0 || ppBote() <= 0 ? tr('Pierdes un corazón; te quedan {n}.', { n: ppVidas() }) : tr('Pierdes un corazón del bote; te quedan {n}.', { n: ppBote() }));
+function ppSumaBote(n) { const r = PP_BOTE.mete(SAVE.bote, n); SAVE.bote = r.bote; ppGuarda(); return r.entran; }
 // los corazones que ya ha dado hoy la Caja de botín (tarea #236): solo da PP_CFG.cofreVidasDia al día; el contador se pone a cero cada día
 function ppCofreVidasHoy() { if (SAVE.cofreDia !== ppHoy()) { SAVE.cofreDia = ppHoy(); SAVE.cofreHoy = 0; } return SAVE.cofreHoy; }
 // `extra`: corazones de más al día (el Premio doble a 5 estrellas da uno más, tarea #294)

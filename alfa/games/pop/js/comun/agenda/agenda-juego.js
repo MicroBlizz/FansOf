@@ -7,7 +7,9 @@
 const PP_AGENDA = (() => {
   const R = PP_AGENDA_R;
   const estado = () => R.normaliza(SAVE.agenda);
-  const datos = () => PP_AGENDA_DATOS.filter(c => !c.soloPruebas || ppRegionPixel());   // el Mundo Píxel, solo en pruebas y con su flag (entorno.js) hasta que se abra (tarea 621)
+  // los capítulos que van tras un interruptor (entorno.js): el Mundo Píxel hasta la tarea 621, y Amigos (bote e invitar) hasta que se abra la tarea 756
+  const ABIERTO = Object.freeze({ pixel: () => ppRegionPixel(), bote: () => ppAmigosBote() });
+  const datos = () => PP_AGENDA_DATOS.filter(c => !c.solo || (ABIERTO[c.solo] ? ABIERTO[c.solo]() : false));
   const vista = () => R.vista(datos(), SAVE.tuto, estado());
   const algunaNueva = () => R.nuevas(datos(), SAVE.tuto, estado()).length > 0;
   const hayNueva = algunaNueva;

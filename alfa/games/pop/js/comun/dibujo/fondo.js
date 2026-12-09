@@ -32,7 +32,7 @@ function ppPintaFondo(c, k, t, noche = false) {
   if (!PP_AHORRO.flotantes()) return;   // «Ahorro de batería»: el fondo, solo con su dibujo (js/comun/partida/ahorro-juego.js)
   ppPintaFlotantes(c, k, t, PP_FONDO_AGUA.avanza(t));
 }
-// dónde está la figura `k2` a la hora `t` y su tamaño (`o`: lo que la mueve el agua); también lo usa el toque de js/comun/dibujo/pixel-vida.js
+// dónde está la figura `k2` a la hora `t` y su tamaño (`o`: lo que la mueve el agua); también lo usa el toque de js/comun/dibujo/tablero-vida.js
 function ppFlotantePos(k2, t, o) {
   const vel = 14 + (k2 * 7) % 17, alto = PP_V.H + 160, y = alto - 80 - ((t * vel + k2 * 211) % alto) + o.dy;
   const x = ((k2 * 131) % 500) + 20 + Math.sin(t * 0.6 + k2 * 1.7) * 26 + o.dx;
@@ -45,7 +45,7 @@ function ppPintaFlotantes(c, k, t, a) {
   const hay = suyas.length >= 3 ? suyas : PP_FLOTANTES.filter(k2 => PP_IMG[k2]);
   for (let k2 = 0; k2 < 12; k2++) {
     const o = a.figuras[k2], { x, y, tam } = ppFlotantePos(k2, t, o);
-    if (!PP_PIXEL_VIDA.seVe(k2, t)) continue;   // en un mundo píxel, la que acabas de reventar tarda un poco en volver (tarea 724)
+    if (!PP_TABLERO_VIDA.seVe(k2, t)) continue;   // la que acabas de reventar tarda un poco en volver (tarea 724)
     if (hay.length) {
       const sp = PP_YOSHI.flotante(hay[k2 % hay.length], PP_IMG);
       c.save(); c.globalAlpha = 0.85; c.translate(x, y); c.rotate(Math.sin(t * 0.9 + k2) * 0.18 + o.vx * 0.0015);   // se ladea un poco al deslizarse

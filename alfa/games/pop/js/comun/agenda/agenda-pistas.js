@@ -25,7 +25,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   w10n1: 'Llega al Espacio.',
   // Mundo Píxel
   w21n1: 'Llega a la Cueva de Cristales.',
-  pixelCositas: 'Juega un nivel del Mundo Píxel.', pixelTubo: 'Juega un nivel del Mundo Píxel.', pixelComp: 'Rescata al compañero de un mundo píxel.',
+  pixelTubo: 'Juega un nivel del Mundo Píxel.', cositas: 'Juega un nivel.', companeroAnima: 'Rescata al compañero de un mundo.',
   w22n1: 'Llega a la Selva de los Tucanes.',
   w23n1: 'Llega al Oasis del Desierto.',
   w24n1: 'Llega al Volcán de Gominola.',

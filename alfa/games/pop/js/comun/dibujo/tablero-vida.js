@@ -1,27 +1,29 @@
-// Fans of Pop · MÁS COSAS QUE TOCAR alrededor del tablero de los mundos píxel (adaptador; tarea 724, ideas 1 a 3 que eligió Pepins el
-// 09-12-2026): 1) las cositas que flotan por el fondo se tocan, revientan en cuadraditos y a veces sueltan 1 moneda (tope al día);
-// 2) las bocas de la tubería del túnel brillan cuando un pop pasa por él y tiemblan al tocarlas; 3) el compañero de rescate del mundo, si
+// Fans of Pop · MÁS COSAS QUE TOCAR alrededor del tablero (adaptador; tarea 724, ideas 1 a 3 que eligió Pepins el 09-12-2026, y en todos
+// los mundos desde ese mismo día): 1) las cositas que flotan por el fondo se tocan, hacen pop (en cuadraditos en los mundos píxel) y a veces
+// sueltan 1 moneda (tope al día); 2) en los mundos píxel, las bocas de la tubería del túnel brillan cuando un pop pasa por él y tiemblan al
+// tocarlas; 3) el compañero de rescate del mundo, si
 // ya lo tienes, se asoma encima del tablero, salta con los combos y dice una frase al tocarlo. Nada tapa las burbujas ni gasta toques, y con
-// «Ahorro de batería» no sale. Las reglas, en js/comun/dibujo/pixel-vida-reglas.js. Lo llaman js/principal.js (el toque),
+// «Ahorro de batería» no sale. Las reglas, en js/comun/dibujo/tablero-vida-reglas.js. Lo llaman js/principal.js (el toque),
 // tunel-dibujo.js (la tubería), fondo.js (qué cosita se ve) y pintar.js (el compañero; la primera vez, empieza el tablero).
 'use strict';
-const PP_PIXEL_VIDA = (() => {
-  const R = PP_PIXEL_VIDA_R, LUZ = 0.6, TIEMBLA = 0.35, SALTO = 0.6, LADO = 76;
+const PP_TABLERO_VIDA = (() => {
+  const R = PP_TABLERO_VIDA_R, LUZ = 0.6, TIEMBLA = 0.35, SALTO = 0.6, LADO = 76;
   const est = { T: null, ocultas: {}, bocas: [], comp: null, combo: 0, salto: -Infinity, frase: 0 };
   const ahora = () => PP_FONDO_AGUA.ultimoT() || 0;
-  // ¿hay vida píxel en el tablero T? Solo en la sala de un mundo píxel, fuera de los duelos y sin «Ahorro de batería»
-  const enPixel = T => !!T && !T.nim && !!PP_FX.pixel && PP_AHORRO.flotantes();
-  const activo = T => enPixel(T) && T === est.T && PP_PANT.actual === 'sala' && !!PP_P && PP_P.T === T;
+  // ¿hay vida en el tablero T? En un nivel del camino (no en la portada ni en los duelos) y sin «Ahorro de batería»
+  const enNivel = T => !!T && !!T.d && !T.nim && PP_AHORRO.flotantes();
+  const activo = T => enNivel(T) && T === est.T && PP_PANT.actual === 'sala' && !!PP_P && PP_P.T === T;
   // la primera vez que se pinta un tablero nuevo (pinta): todo de cero, el compañero del mundo si ya es tuyo y Lola lo explica (una vez cada cosa)
   function empieza(T) {
     Object.assign(est, { T, ocultas: {}, bocas: [], comp: null, combo: 0, salto: -Infinity });
-    if (!enPixel(T) || !T.d) return;
+    if (!enNivel(T)) return;
     const id = (PP_RESCATES[T.d.mundo] || [])[0];
     if (id && ppCole().tiene[id]) est.comp = id;
-    ppTutorial('pixelCositas'); ppTutorial('pixelTubo');
-    if (est.comp) ppTutorial('pixelComp');
+    ppTutorial('cositas');
+    if (PP_FX.pixel) ppTutorial('pixelTubo');
+    if (est.comp) ppTutorial('companeroAnima');
   }
-  // cuadraditos de colores que saltan desde (x, y) (los pinta ppPintaEfectos: en un mundo píxel, cuadrados)
+  // chispas de colores que saltan desde (x, y) (las pinta ppPintaEfectos: en un mundo píxel, cuadraditos)
   function cuadraditos(x, y, n) {
     const cols = ['#ff5ca8', '#ffd04d', '#4fd1ff', '#7dff9a', '#ffffff'];
     for (let k = 0; k < n; k++) {
@@ -60,12 +62,12 @@ const PP_PIXEL_VIDA = (() => {
     }
     return { luz, tiembla };
   }
-  // una cosita del fondo revienta: cuadraditos, pop y, a veces, una moneda (SAVE.pixelMonedas lleva la cuenta de hoy)
+  // una cosita del fondo revienta: cuadraditos, pop y, a veces, una moneda (SAVE.cositasMonedas lleva la cuenta de hoy)
   function revientaCosita(k, x, y, t) {
     est.ocultas = R.revienta(est.ocultas, k, t);
     cuadraditos(x, y, 12); play('ppPop', k);
-    const m = R.moneda(SAVE.pixelMonedas, ppHoy(), Math.random());
-    SAVE.pixelMonedas = m.est;
+    const m = R.moneda(SAVE.cositasMonedas, ppHoy(), Math.random());
+    SAVE.cositasMonedas = m.est;
     if (m.da) { SAVE.monedas += 1; ppFlota(tr('+1 moneda'), x, y - 30, '#e09a00'); }
     ppGuarda();
   }
@@ -90,7 +92,7 @@ const PP_PIXEL_VIDA = (() => {
     return tocaCosita(T, x, y, t);
   }
   // en el fondo (fondo.js): ¿se pinta la figura k? La reventada no, hasta que vuelve
-  const seVe = (k, t) => !est.T || !PP_FX.pixel || R.seVe(est.ocultas, k, t);
+  const seVe = (k, t) => !est.T || R.seVe(est.ocultas, k, t);
   // el compañero (desde ppPintaSala): salta cuando sube el combo
   function pinta(c, T, t) {
     if (T !== est.T) empieza(T);

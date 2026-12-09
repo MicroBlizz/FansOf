@@ -64,10 +64,10 @@ const PP_TUTO = {
   w28n1: [{ t: 'Los viejos amigos vuelven: cohetes y pétalos.' }],
   w29n1: [{ t: '¡Todo a la vez! Piensa cada toque.' }],
   w30n1: [{ t: '¡El rey te espera al final!' }],
-  // alrededor del tablero de los mundos píxel (tarea 724, js/comun/dibujo/pixel-vida.js)
-  pixelCositas: [{ t: '¡Toca las cositas del fondo! A veces dan monedas.' }],
+  // alrededor del tablero (tarea 724, js/comun/dibujo/tablero-vida.js): las cositas y el compañero en todos los mundos; la tubería, en los píxel
+  cositas: [{ t: '¡Toca las cositas del fondo! A veces dan monedas.' }],
   pixelTubo: [{ t: 'Mira las tuberías: lo que entra por una, sale por la otra.' }],
-  pixelComp: [{ t: 'Tu compañero te anima. ¡Tócalo!' }],
+  companeroAnima: [{ t: 'Tu compañero te anima. ¡Tócalo!' }],
   ayudas: [{ t: 'Abajo tienes ayudas. ¡No gastan toques!' }],
   ayudasDuelo: [{ t: 'Deshacer vuelve atrás. La lupa te da la jugada buena.' }],
   arcoiris: [{ t: '¡Hay un amigo en la burbuja arcoíris! Tócala antes que las demás.' }],   // tarea #354: dice que lleva un compañero dentro; tarea 420: «antes que las demás»

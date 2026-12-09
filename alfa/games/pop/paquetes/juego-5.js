@@ -3097,12 +3097,12 @@ const PP_AGUA_REGLAS = (() => {
 })();
 
 ;
-// Fans of Pop · REGLAS de lo que se toca alrededor del tablero de los mundos píxel (dominio; tarea 724): qué cosita del fondo hay bajo el
+// Fans of Pop · REGLAS de lo que se toca alrededor del tablero (dominio; tarea 724): qué cosita del fondo hay bajo el
 // dedo, cuándo suelta una moneda (con tope al día, compartido con las cositas del camino de la tarea 718), cuándo vuelve a salir, qué
 // tuberías del túnel se encienden tras un toque y qué frase dice el compañero. Funciones puras: sin SAVE, reloj, azar, DOM ni dibujo
-// (el día, la hora y el número al azar llegan de fuera). Lo usa js/comun/dibujo/pixel-vida.js. Nada de esto cambia los toques del nivel.
+// (el día, la hora y el número al azar llegan de fuera). Lo usa js/comun/dibujo/tablero-vida.js. Nada de esto cambia los toques del nivel.
 'use strict';
-const PP_PIXEL_VIDA_R = Object.freeze((() => {
+const PP_TABLERO_VIDA_R = Object.freeze((() => {
   const TOPE_DIA = 3, PROB = 0.35, VUELVE = 4;   // monedas al día · probabilidad de moneda por cosita · segundos hasta que la cosita vuelve
   const FRASES = Object.freeze(['¡Ese combo mola!', '¡Vamos, que tú puedes!', '¡Pop, pop, pop!', '¡Me encantan los píxeles!']);
   // la cuenta de monedas de hoy: { dia, n }; otro día empieza de cero
@@ -3136,33 +3136,35 @@ const PP_PIXEL_VIDA_R = Object.freeze((() => {
   const salta = (antes, ahora) => ahora >= 2 && ahora > antes;
   return { TOPE_DIA, PROB, VUELVE, FRASES, cuentaHoy, moneda, cositaEn, seVe, revienta, cruces, porFila, frase, salta };
 })());
-if (typeof module !== 'undefined') module.exports = PP_PIXEL_VIDA_R;
+if (typeof module !== 'undefined') module.exports = PP_TABLERO_VIDA_R;
 
 ;
-// Fans of Pop · MÁS COSAS QUE TOCAR alrededor del tablero de los mundos píxel (adaptador; tarea 724, ideas 1 a 3 que eligió Pepins el
-// 09-12-2026): 1) las cositas que flotan por el fondo se tocan, revientan en cuadraditos y a veces sueltan 1 moneda (tope al día);
-// 2) las bocas de la tubería del túnel brillan cuando un pop pasa por él y tiemblan al tocarlas; 3) el compañero de rescate del mundo, si
+// Fans of Pop · MÁS COSAS QUE TOCAR alrededor del tablero (adaptador; tarea 724, ideas 1 a 3 que eligió Pepins el 09-12-2026, y en todos
+// los mundos desde ese mismo día): 1) las cositas que flotan por el fondo se tocan, hacen pop (en cuadraditos en los mundos píxel) y a veces
+// sueltan 1 moneda (tope al día); 2) en los mundos píxel, las bocas de la tubería del túnel brillan cuando un pop pasa por él y tiemblan al
+// tocarlas; 3) el compañero de rescate del mundo, si
 // ya lo tienes, se asoma encima del tablero, salta con los combos y dice una frase al tocarlo. Nada tapa las burbujas ni gasta toques, y con
-// «Ahorro de batería» no sale. Las reglas, en js/comun/dibujo/pixel-vida-reglas.js. Lo llaman js/principal.js (el toque),
+// «Ahorro de batería» no sale. Las reglas, en js/comun/dibujo/tablero-vida-reglas.js. Lo llaman js/principal.js (el toque),
 // tunel-dibujo.js (la tubería), fondo.js (qué cosita se ve) y pintar.js (el compañero; la primera vez, empieza el tablero).
 'use strict';
-const PP_PIXEL_VIDA = (() => {
-  const R = PP_PIXEL_VIDA_R, LUZ = 0.6, TIEMBLA = 0.35, SALTO = 0.6, LADO = 76;
+const PP_TABLERO_VIDA = (() => {
+  const R = PP_TABLERO_VIDA_R, LUZ = 0.6, TIEMBLA = 0.35, SALTO = 0.6, LADO = 76;
   const est = { T: null, ocultas: {}, bocas: [], comp: null, combo: 0, salto: -Infinity, frase: 0 };
   const ahora = () => PP_FONDO_AGUA.ultimoT() || 0;
-  // ¿hay vida píxel en el tablero T? Solo en la sala de un mundo píxel, fuera de los duelos y sin «Ahorro de batería»
-  const enPixel = T => !!T && !T.nim && !!PP_FX.pixel && PP_AHORRO.flotantes();
-  const activo = T => enPixel(T) && T === est.T && PP_PANT.actual === 'sala' && !!PP_P && PP_P.T === T;
+  // ¿hay vida en el tablero T? En un nivel del camino (no en la portada ni en los duelos) y sin «Ahorro de batería»
+  const enNivel = T => !!T && !!T.d && !T.nim && PP_AHORRO.flotantes();
+  const activo = T => enNivel(T) && T === est.T && PP_PANT.actual === 'sala' && !!PP_P && PP_P.T === T;
   // la primera vez que se pinta un tablero nuevo (pinta): todo de cero, el compañero del mundo si ya es tuyo y Lola lo explica (una vez cada cosa)
   function empieza(T) {
     Object.assign(est, { T, ocultas: {}, bocas: [], comp: null, combo: 0, salto: -Infinity });
-    if (!enPixel(T) || !T.d) return;
+    if (!enNivel(T)) return;
     const id = (PP_RESCATES[T.d.mundo] || [])[0];
     if (id && ppCole().tiene[id]) est.comp = id;
-    ppTutorial('pixelCositas'); ppTutorial('pixelTubo');
-    if (est.comp) ppTutorial('pixelComp');
+    ppTutorial('cositas');
+    if (PP_FX.pixel) ppTutorial('pixelTubo');
+    if (est.comp) ppTutorial('companeroAnima');
   }
-  // cuadraditos de colores que saltan desde (x, y) (los pinta ppPintaEfectos: en un mundo píxel, cuadrados)
+  // chispas de colores que saltan desde (x, y) (las pinta ppPintaEfectos: en un mundo píxel, cuadraditos)
   function cuadraditos(x, y, n) {
     const cols = ['#ff5ca8', '#ffd04d', '#4fd1ff', '#7dff9a', '#ffffff'];
     for (let k = 0; k < n; k++) {
@@ -3201,12 +3203,12 @@ const PP_PIXEL_VIDA = (() => {
     }
     return { luz, tiembla };
   }
-  // una cosita del fondo revienta: cuadraditos, pop y, a veces, una moneda (SAVE.pixelMonedas lleva la cuenta de hoy)
+  // una cosita del fondo revienta: cuadraditos, pop y, a veces, una moneda (SAVE.cositasMonedas lleva la cuenta de hoy)
   function revientaCosita(k, x, y, t) {
     est.ocultas = R.revienta(est.ocultas, k, t);
     cuadraditos(x, y, 12); play('ppPop', k);
-    const m = R.moneda(SAVE.pixelMonedas, ppHoy(), Math.random());
-    SAVE.pixelMonedas = m.est;
+    const m = R.moneda(SAVE.cositasMonedas, ppHoy(), Math.random());
+    SAVE.cositasMonedas = m.est;
     if (m.da) { SAVE.monedas += 1; ppFlota(tr('+1 moneda'), x, y - 30, '#e09a00'); }
     ppGuarda();
   }
@@ -3231,7 +3233,7 @@ const PP_PIXEL_VIDA = (() => {
     return tocaCosita(T, x, y, t);
   }
   // en el fondo (fondo.js): ¿se pinta la figura k? La reventada no, hasta que vuelve
-  const seVe = (k, t) => !est.T || !PP_FX.pixel || R.seVe(est.ocultas, k, t);
+  const seVe = (k, t) => !est.T || R.seVe(est.ocultas, k, t);
   // el compañero (desde ppPintaSala): salta cuando sube el combo
   function pinta(c, T, t) {
     if (T !== est.T) empieza(T);
@@ -3283,7 +3285,7 @@ function ppPintaFondo(c, k, t, noche = false) {
   if (!PP_AHORRO.flotantes()) return;   // «Ahorro de batería»: el fondo, solo con su dibujo (js/comun/partida/ahorro-juego.js)
   ppPintaFlotantes(c, k, t, PP_FONDO_AGUA.avanza(t));
 }
-// dónde está la figura `k2` a la hora `t` y su tamaño (`o`: lo que la mueve el agua); también lo usa el toque de js/comun/dibujo/pixel-vida.js
+// dónde está la figura `k2` a la hora `t` y su tamaño (`o`: lo que la mueve el agua); también lo usa el toque de js/comun/dibujo/tablero-vida.js
 function ppFlotantePos(k2, t, o) {
   const vel = 14 + (k2 * 7) % 17, alto = PP_V.H + 160, y = alto - 80 - ((t * vel + k2 * 211) % alto) + o.dy;
   const x = ((k2 * 131) % 500) + 20 + Math.sin(t * 0.6 + k2 * 1.7) * 26 + o.dx;
@@ -3296,7 +3298,7 @@ function ppPintaFlotantes(c, k, t, a) {
   const hay = suyas.length >= 3 ? suyas : PP_FLOTANTES.filter(k2 => PP_IMG[k2]);
   for (let k2 = 0; k2 < 12; k2++) {
     const o = a.figuras[k2], { x, y, tam } = ppFlotantePos(k2, t, o);
-    if (!PP_PIXEL_VIDA.seVe(k2, t)) continue;   // en un mundo píxel, la que acabas de reventar tarda un poco en volver (tarea 724)
+    if (!PP_TABLERO_VIDA.seVe(k2, t)) continue;   // la que acabas de reventar tarda un poco en volver (tarea 724)
     if (hay.length) {
       const sp = PP_YOSHI.flotante(hay[k2 % hay.length], PP_IMG);
       c.save(); c.globalAlpha = 0.85; c.translate(x, y); c.rotate(Math.sin(t * 0.9 + k2) * 0.18 + o.vx * 0.0015);   // se ladea un poco al deslizarse
@@ -3523,7 +3525,7 @@ function ppPintaSala(c, t) {
   M.marca('fondo'); c.save(); c.translate(0, ppFxBote()); ppPintaTablero(c, T, t); ppPesPinta(c, T, t); c.restore();   // (ppPesPinta: los compañeros de Pesadilla de la región 2, js/comun/mundos/pesadilla-pinta.js) el botecito de la bandeja al tocar (tarea #110)
   if (T.nim) ppPintaFilaNim(c, T, t);
   PP_TUNEL_DIBUJO.avisos(c, t);   // región 3, con zoom: la flechita del pop que no se ve
-  PP_PIXEL_VIDA.pinta(c, T, t);   // región 3: el compañero que anima y lo que se toca alrededor del tablero (js/comun/dibujo/pixel-vida.js)
+  PP_TABLERO_VIDA.pinta(c, T, t);   // región 3: el compañero que anima y lo que se toca alrededor del tablero (js/comun/dibujo/tablero-vida.js)
   PP_ZOOM.pintaMini(c);   // de cerca, qué parte del tablero se ve
   if (M.pinta('marcador')) ppPintaMarcador(c, t);
   M.marca('marcador');   // con la fila del duelo del nivel
@@ -4405,7 +4407,7 @@ const PP_TUNEL_DIBUJO = (() => {
       fuera.push({ i, porFila, lado, x, y, dx: porFila ? s : 0, r: Math.max(r, 12) });
     });
   }
-  // todas las bocas a la vista del tablero T (también para tocarlas, js/comun/dibujo/pixel-vida.js)
+  // todas las bocas a la vista del tablero T (también para tocarlas, js/comun/dibujo/tablero-vida.js)
   function bocas(T) {
     if (!T || !T.mask || T.nim || !T.mask.some(v => v > 1)) return [];
     const g = ppGeom(T.n), r = g.celda * 0.4, v = [];
@@ -4413,14 +4415,14 @@ const PP_TUNEL_DIBUJO = (() => {
     return v;
   }
   // las marquitas: una fuera de cada extremo de cada fila (bit PP_TUNEL.fila) o columna (PP_TUNEL.columna) con túnel; las que acaban de
-  // usarse brillan y tiemblan (PP_PIXEL_VIDA)
+  // usarse brillan y tiemblan (PP_TABLERO_VIDA)
   function marcas(c, T, g, r, t) {
     if (!T.mask || T.nim || !T.mask.some(v => v > 1)) return;
     c.save(); c.imageSmoothingEnabled = false;
     const v = [];
     for (let k = 0; k < T.n; k++) { bocasLinea(T, g, r, k, true, v); bocasLinea(T, g, r, k, false, v); }
     for (const o of v) {
-      const e = PP_PIXEL_VIDA.boca(o.i, o.porFila, t), mueve = e.tiembla ? Math.round(Math.sin(t * 60) * 3) : 0;
+      const e = PP_TABLERO_VIDA.boca(o.i, o.porFila, t), mueve = e.tiembla ? Math.round(Math.sin(t * 60) * 3) : 0;
       tubo(c, o.x + (o.porFila ? 0 : mueve), o.y + (o.porFila ? mueve : 0), o.dx, o.r, e.luz);
     }
     c.restore();
@@ -4437,7 +4439,7 @@ const PP_TUNEL_DIBUJO = (() => {
   // tras un toque: el «+1» de cada moneda y, con zoom, una flechita en el borde por cada pop que queda fuera de la ventana
   function toque(T, i, r) {
     const g = ppGeom(T.n);
-    PP_PIXEL_VIDA.tunel(T, i, r);   // la tubería por la que ha pasado el pop brilla (tarea 724)
+    PP_TABLERO_VIDA.tunel(T, i, r);   // la tubería por la que ha pasado el pop brilla (tarea 724)
     for (const j of r.pops) if (T.esp && T.esp[j] === PP_ESP.moneda) { const [x, y] = ppCentro(g, j); ppFlota(tr('+1 toque'), x, y - 20, '#e09a00'); }
     if (!PP_ZOOM.activo(T.n)) return;
     const b = ppGeomBase(T.n), vistos = new Set();
@@ -7492,10 +7494,10 @@ const PP_TUTO = {
   w28n1: [{ t: 'Los viejos amigos vuelven: cohetes y pétalos.' }],
   w29n1: [{ t: '¡Todo a la vez! Piensa cada toque.' }],
   w30n1: [{ t: '¡El rey te espera al final!' }],
-  // alrededor del tablero de los mundos píxel (tarea 724, js/comun/dibujo/pixel-vida.js)
-  pixelCositas: [{ t: '¡Toca las cositas del fondo! A veces dan monedas.' }],
+  // alrededor del tablero (tarea 724, js/comun/dibujo/tablero-vida.js): las cositas y el compañero en todos los mundos; la tubería, en los píxel
+  cositas: [{ t: '¡Toca las cositas del fondo! A veces dan monedas.' }],
   pixelTubo: [{ t: 'Mira las tuberías: lo que entra por una, sale por la otra.' }],
-  pixelComp: [{ t: 'Tu compañero te anima. ¡Tócalo!' }],
+  companeroAnima: [{ t: 'Tu compañero te anima. ¡Tócalo!' }],
   ayudas: [{ t: 'Abajo tienes ayudas. ¡No gastan toques!' }],
   ayudasDuelo: [{ t: 'Deshacer vuelve atrás. La lupa te da la jugada buena.' }],
   arcoiris: [{ t: '¡Hay un amigo en la burbuja arcoíris! Tócala antes que las demás.' }],   // tarea #354: dice que lleva un compañero dentro; tarea 420: «antes que las demás»
@@ -9129,6 +9131,7 @@ const PP_AGENDA_DATOS = (() => {
       p('w1n1', 'Hacer pop', 'i-mano'), p('w1n2', 'Caen las de al lado', 'i-burbujas'), p('w1n3', 'Tus toques', 'i-toques3'),
       p('combos', 'Combos', 'i-estrella', ['combo']), p('ayudas', 'Ayudas', 'i-martillo'), p('monedas', 'Monedas', 'i-moneda'),
       p('racha', 'Racha', 'i-racha'), p('dificil', 'Niveles difíciles', 'i-bomba'), p('jefe', 'Nivel jefe', 'sl-ceo'),
+      p('cositas', 'Cositas que hacen pop', 'i-moneda'),
     ]),
     cap('burbujas', 'Burbujas raras', 'i-cereza', '#ff9cc8', [
       p('w2n1', 'La nata', 'f-cupcake'), p('w3n1', 'La helada', 'i-copo'), p('w4n1', 'La concha', 'i-concha'),
@@ -9141,11 +9144,11 @@ const PP_AGENDA_DATOS = (() => {
       p('w24n1', 'Sin bordes', 'i-estrella'), p('w25n1', 'La moneda píxel', 'i-moneda'), p('w26n1', 'El tesoro escondido', 'i-cofre'),
       p('w27n1', 'El aspa con túnel', 'i-estrella'), p('w28n1', 'Viejos amigos', 'i-cohete'), p('w29n1', 'Todo a la vez', 'i-burbujas'),
       p('w30n1', 'El rey píxel', 'sl-ceo'),
-      p('pixelCositas', 'Cositas que hacen pop', 'i-moneda'), p('pixelTubo', 'Las tuberías', 'i-burbujas'), p('pixelComp', 'Tu compañero te anima', 'sl-minerito'),
+      p('pixelTubo', 'Las tuberías', 'i-burbujas'),
     ], true),
     cap('companeros', 'Compañeros', 'pg-gatito', '#8eeee4', [
       p('amigo', 'Tu amigo', 'sl-osito'), p('arcoiris', 'La burbuja arcoíris', 'pg-arcoiris'), p('escondidos', 'Compañeros escondidos', 'sl-bunny'),
-      p('equipoToca', 'Tu equipo', 'bi-companeros'), p('equipoLleno', 'Equipo lleno', 'sl-panda'),
+      p('equipoToca', 'Tu equipo', 'bi-companeros'), p('equipoLleno', 'Equipo lleno', 'sl-panda'), p('companeroAnima', 'Tu compañero te anima', 'sl-becario'),
     ]),
     cap('jefes', 'Jefes y manías', 'sl-ceo', '#a6d0ff', [
       p('nimNivel', 'Duelo por turnos', 'bi-duelo', ['duelo']), p('trucoNim', 'Un truco para el duelo', 'i-pista'),
@@ -9207,7 +9210,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   w10n1: 'Llega al Espacio.',
   // Mundo Píxel
   w21n1: 'Llega a la Cueva de Cristales.',
-  pixelCositas: 'Juega un nivel del Mundo Píxel.', pixelTubo: 'Juega un nivel del Mundo Píxel.', pixelComp: 'Rescata al compañero de un mundo píxel.',
+  pixelTubo: 'Juega un nivel del Mundo Píxel.', cositas: 'Juega un nivel.', companeroAnima: 'Rescata al compañero de un mundo.',
   w22n1: 'Llega a la Selva de los Tucanes.',
   w23n1: 'Llega al Oasis del Desierto.',
   w24n1: 'Llega al Volcán de Gominola.',

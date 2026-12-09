@@ -1,9 +1,9 @@
-// Fans of Pop · REGLAS de lo que se toca alrededor del tablero de los mundos píxel (dominio; tarea 724): qué cosita del fondo hay bajo el
+// Fans of Pop · REGLAS de lo que se toca alrededor del tablero (dominio; tarea 724): qué cosita del fondo hay bajo el
 // dedo, cuándo suelta una moneda (con tope al día, compartido con las cositas del camino de la tarea 718), cuándo vuelve a salir, qué
 // tuberías del túnel se encienden tras un toque y qué frase dice el compañero. Funciones puras: sin SAVE, reloj, azar, DOM ni dibujo
-// (el día, la hora y el número al azar llegan de fuera). Lo usa js/comun/dibujo/pixel-vida.js. Nada de esto cambia los toques del nivel.
+// (el día, la hora y el número al azar llegan de fuera). Lo usa js/comun/dibujo/tablero-vida.js. Nada de esto cambia los toques del nivel.
 'use strict';
-const PP_PIXEL_VIDA_R = Object.freeze((() => {
+const PP_TABLERO_VIDA_R = Object.freeze((() => {
   const TOPE_DIA = 3, PROB = 0.35, VUELVE = 4;   // monedas al día · probabilidad de moneda por cosita · segundos hasta que la cosita vuelve
   const FRASES = Object.freeze(['¡Ese combo mola!', '¡Vamos, que tú puedes!', '¡Pop, pop, pop!', '¡Me encantan los píxeles!']);
   // la cuenta de monedas de hoy: { dia, n }; otro día empieza de cero
@@ -37,4 +37,4 @@ const PP_PIXEL_VIDA_R = Object.freeze((() => {
   const salta = (antes, ahora) => ahora >= 2 && ahora > antes;
   return { TOPE_DIA, PROB, VUELVE, FRASES, cuentaHoy, moneda, cositaEn, seVe, revienta, cruces, porFila, frase, salta };
 })());
-if (typeof module !== 'undefined') module.exports = PP_PIXEL_VIDA_R;
+if (typeof module !== 'undefined') module.exports = PP_TABLERO_VIDA_R;

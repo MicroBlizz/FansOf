@@ -32,7 +32,7 @@ const PP_TUNEL_DIBUJO = (() => {
       fuera.push({ i, porFila, lado, x, y, dx: porFila ? s : 0, r: Math.max(r, 12) });
     });
   }
-  // todas las bocas a la vista del tablero T (también para tocarlas, js/comun/dibujo/pixel-vida.js)
+  // todas las bocas a la vista del tablero T (también para tocarlas, js/comun/dibujo/tablero-vida.js)
   function bocas(T) {
     if (!T || !T.mask || T.nim || !T.mask.some(v => v > 1)) return [];
     const g = ppGeom(T.n), r = g.celda * 0.4, v = [];
@@ -40,14 +40,14 @@ const PP_TUNEL_DIBUJO = (() => {
     return v;
   }
   // las marquitas: una fuera de cada extremo de cada fila (bit PP_TUNEL.fila) o columna (PP_TUNEL.columna) con túnel; las que acaban de
-  // usarse brillan y tiemblan (PP_PIXEL_VIDA)
+  // usarse brillan y tiemblan (PP_TABLERO_VIDA)
   function marcas(c, T, g, r, t) {
     if (!T.mask || T.nim || !T.mask.some(v => v > 1)) return;
     c.save(); c.imageSmoothingEnabled = false;
     const v = [];
     for (let k = 0; k < T.n; k++) { bocasLinea(T, g, r, k, true, v); bocasLinea(T, g, r, k, false, v); }
     for (const o of v) {
-      const e = PP_PIXEL_VIDA.boca(o.i, o.porFila, t), mueve = e.tiembla ? Math.round(Math.sin(t * 60) * 3) : 0;
+      const e = PP_TABLERO_VIDA.boca(o.i, o.porFila, t), mueve = e.tiembla ? Math.round(Math.sin(t * 60) * 3) : 0;
       tubo(c, o.x + (o.porFila ? 0 : mueve), o.y + (o.porFila ? mueve : 0), o.dx, o.r, e.luz);
     }
     c.restore();
@@ -64,7 +64,7 @@ const PP_TUNEL_DIBUJO = (() => {
   // tras un toque: el «+1» de cada moneda y, con zoom, una flechita en el borde por cada pop que queda fuera de la ventana
   function toque(T, i, r) {
     const g = ppGeom(T.n);
-    PP_PIXEL_VIDA.tunel(T, i, r);   // la tubería por la que ha pasado el pop brilla (tarea 724)
+    PP_TABLERO_VIDA.tunel(T, i, r);   // la tubería por la que ha pasado el pop brilla (tarea 724)
     for (const j of r.pops) if (T.esp && T.esp[j] === PP_ESP.moneda) { const [x, y] = ppCentro(g, j); ppFlota(tr('+1 toque'), x, y - 20, '#e09a00'); }
     if (!PP_ZOOM.activo(T.n)) return;
     const b = ppGeomBase(T.n), vistos = new Set();

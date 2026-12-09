@@ -69,6 +69,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   equipoToca: 'Juega un nivel con amigos en tu equipo.',
   equipoLleno: 'Rescata a uno más con el equipo lleno.',
   // Jefes y manías
+  zoom: 'Llega al Prado de las Mariposas.',
   nimNivel: 'Llega al nivel 5. ¡Hay un duelo!',
   trucoNim: 'Juega un duelo desde el nivel 15.',
   ayudasDuelo: 'Juega un duelo desde el nivel 10.',

@@ -116,4 +116,5 @@ IDIOMA.add({
   "El CEO del espacio": "The space CEO",
   "El bote de corazones": "The heart jar",
   "Invitar amigos": "Invite friends",
+  "Tableros grandes: zoom": "Big boards: zoom",
 });

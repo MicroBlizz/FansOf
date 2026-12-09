@@ -13,7 +13,7 @@ const PP_AGENDA_DATOS = (() => {
       p('w1n1', 'Hacer pop', 'i-mano'), p('w1n2', 'Caen las de al lado', 'i-burbujas'), p('w1n3', 'Tus toques', 'i-toques3'),
       p('combos', 'Combos', 'i-estrella', ['combo']), p('ayudas', 'Ayudas', 'i-martillo'), p('monedas', 'Monedas', 'i-moneda'),
       p('racha', 'Racha', 'i-racha'), p('dificil', 'Niveles difíciles', 'i-bomba'), p('jefe', 'Nivel jefe', 'sl-ceo'),
-      p('cositas', 'Cositas que hacen pop', 'i-moneda'),
+      p('cositas', 'Cositas que hacen pop', 'i-moneda'), p('zoom', 'Tableros grandes: zoom', 'i-mano'),
     ]),
     cap('burbujas', 'Burbujas raras', 'i-cereza', '#ff9cc8', [
       p('w2n1', 'La nata', 'f-cupcake'), p('w3n1', 'La helada', 'i-copo'), p('w4n1', 'La concha', 'i-concha'),

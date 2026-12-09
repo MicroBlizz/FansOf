@@ -69,7 +69,7 @@ function ppEntraEn(d, titulo) {
   const T = PP_P.T = ppNuevoTablero(d, d.lo ? { pista: 0, equipo: ppEquipoNivel(d) } : ppFx(d));
   T.titulo = titulo;
   PP_TRAMOS_PARTIDA.empieza(T);   // el intento de este nivel del camino, para la monitorización (js/comun/partida/tramos-juego.js)
-  PP_ZOOM.empieza(T);   // 8x8 o más: el tablero entero y el zoom con los dedos (js/comun/zoom/zoom-tablero.js)
+  PP_ZOOM.empieza(T);   // 7x7 o más: el tablero entero y el zoom con los dedos (js/comun/zoom/zoom-tablero.js)
   ppEscEntra(T, d);   // a veces una burbuja brilla y trae un compañero escondido (js/comun/coleccion/escondidos-juego.js)
   if (d.nim) ppNimEmpieza(T);   // nivel difícil o jefe: duelo por turnos contra el rival del mundo (js/comun/nim/nimnivel.js)
   else ppMargenAlEmpezar(T, d);
@@ -132,6 +132,7 @@ function ppTutorialesNivel(d) {
   if (ppComboExplica(d)) ppTutorial('combos');   // tarea 396
   ppExplicaTutorial(d); ppTutorialesEquipoR3(d);   // el equipo (coleccion/equipo-explica.js) y los escondidos r3 (mundos/habilidades-niveles.js)
   if (SAVE.monedas > 0) ppTutorial('monedas');
+  if (PP_P && PP_P.T && PP_ZOOM.activo(PP_P.T.n)) ppTutorial('zoom');   // tarea 571: el zoom con los dedos de los tableros de 7x7 o más
 }
 // un toque del jugador en la burbuja i del nivel abierto
 function ppToque(i) {
@@ -3267,7 +3268,7 @@ if (typeof module !== 'undefined') module.exports = PP_GESTOS;
 
 ;
 // Fans of Pop · el ZOOM del tablero normal, sus reglas (dominio puro; tarea 152, nodo A15, boceto aprobado por Pepins el 03-12-2026:
-// https://claude.ai/artifact/AKSZxnp1SShFrMV2x6MVLm). Los tableros de 8x8 o más (región 2) se miran por la ventana de siempre con zoom:
+// https://claude.ai/artifact/AKSZxnp1SShFrMV2x6MVLm). Los tableros de 7x7 o más (región 2) se miran por la ventana de siempre con zoom:
 // al empezar se ven enteros, dos dedos acercan, uno arrastrando se mueve y un toque sin arrastrar hace pop. De cerca, cada burbuja
 // mide como mucho CELDA_CERCA píxeles de pantalla. Las cuentas de la cámara son las de PP_CAMARA (js/comun/zoom/camara.js).
 // · base = la geometría del tablero sin zoom ({ n, x, y, lado, celda }, ppGeomBase de js/comun/dibujo/pintar.js).
@@ -3275,7 +3276,7 @@ if (typeof module !== 'undefined') module.exports = PP_GESTOS;
 'use strict';
 const PP_ZOOM_REGLAS = (() => {
   const CAM = PP_CAMARA;   // js/comun/zoom/camara.js, cargado antes (en Node, con cargar-js)
-  const LADO_MIN = 8;          // desde 8x8 hay zoom; los de 7x7 o menos se ven siempre enteros
+  const LADO_MIN = 7;          // desde 7x7 hay zoom (tarea 571); los de 6x6 o menos se ven siempre enteros
   const CELDA_CERCA = 64;      // de cerca, la burbuja mide unos 64 píxeles de pantalla, como en el boceto
   const MINI = 84, MARGEN = 10;   // el cuadrito que dice qué parte se ve: abajo a la derecha de la ventana
   const BORDE = 34;            // lo que asoma la bandeja alrededor de las burbujas (ppPintaTablero la pinta 34 más ancha)
@@ -3645,8 +3646,9 @@ const PP_LETRA = 0.74;   // Fredoka es más ancha que la letra pixelada de antes
 // el lado del tablero en el lienzo (de 540 de ancho): el de siempre, y algo más grande con 7x7 (regiones nuevas) para que cada burbuja se toque cómoda
 // en el móvil: con 470, una celda de 67 mide 44 px o más en una pantalla de 360 px de ancho (tarea #152, nodo A6)
 const ppLadoTablero = n => (n >= 7 ? 470 : 440);
-function ppGeomBase(n) { const lado = ppLadoTablero(n), x = (540 - lado) / 2, y = Math.round(PP_V.H / 2 - lado / 2 - 40); return { n, x, y, lado, celda: lado / n }; }
-// con zoom (tableros de 8x8 o más, js/comun/zoom/zoom-tablero.js) las burbujas se mueven y crecen dentro de la ventana de ppGeomBase
+// los de 7x7 o más suben 24 para no pegarse a los botones de abajo (tarea 571)
+function ppGeomBase(n) { const lado = ppLadoTablero(n), x = (540 - lado) / 2, y = Math.round(PP_V.H / 2 - lado / 2 - 40 - (n >= 7 ? 24 : 0)); return { n, x, y, lado, celda: lado / n }; }
+// con zoom (tableros de 7x7 o más, js/comun/zoom/zoom-tablero.js) las burbujas se mueven y crecen dentro de la ventana de ppGeomBase
 const ppGeom = n => PP_ZOOM.geom(ppGeomBase(n));
 function ppCentro(g, i) { const x = i % g.n, y = (i - x) / g.n; return [g.x + (x + 0.5) * g.celda, g.y + (y + 0.5) * g.celda]; }
 function ppCeldaEn(g, lx, ly) { if (lx < g.x || ly < g.y || lx >= g.x + g.lado || ly >= g.y + g.lado) return -1; return Math.floor((ly - g.y) / g.celda) * g.n + Math.floor((lx - g.x) / g.celda); }
@@ -3740,7 +3742,7 @@ function ppSlimeRepuesto(c, id, cx, cy, r, t, alpha) {
 }
 /* ---------- el tablero de silicona ---------- */
 function ppPintaTablero(c, T, t) {
-  const g = ppGeom(T.n), r = g.celda * 0.4, estilo = ppEstiloDeTablero(T);
+  const g = ppGeom(T.n), r = g.celda * (T.n >= 7 ? 0.44 : 0.4), estilo = ppEstiloDeTablero(T);
   const ent = PP_FX.entrada, esc = 1 - Math.pow(ent, 2) * 0.6;
   c.save(); PP_ZOOM.recorta(c, T.n); c.translate(270, g.y + g.lado / 2); c.scale(esc, esc); c.translate(-270, -(g.y + g.lado / 2));
   // la base: la bandeja de silicona de Yoshi (estirada al tamaño del tablero) o, si aún no está, una pastel con borde grueso
@@ -8153,6 +8155,7 @@ const PP_TUTO = {
   jefe: [{ t: '¡Nivel jefe! El CEO casi nunca falla.' }],
   nimNivel: [{ t: 'Por turnos, pop en una fila. ¡Pierde quien haga la última!' }],
   monedas: [{ t: '¡Monedas! Las ganas al pasar niveles nuevos.' }],
+  zoom: [{ t: 'Tablero grande: dos dedos lo acercan y uno lo mueve.' }],   // tarea 571: tableros de 7x7 o más
   modoPesadilla: [{ t: '¡Pesadilla! Tocar hunde, pero también levanta.' }],
   modoDificil: [{ t: 'Modo difícil: menos toques y el doble de monedas.' }],
   duelo: [{ t: 'Por turnos, pop en una fila. ¡Pierde quien haga la última!' }],
@@ -9913,7 +9916,7 @@ const PP_AGENDA_DATOS = (() => {
       p('w1n1', 'Hacer pop', 'i-mano'), p('w1n2', 'Caen las de al lado', 'i-burbujas'), p('w1n3', 'Tus toques', 'i-toques3'),
       p('combos', 'Combos', 'i-estrella', ['combo']), p('ayudas', 'Ayudas', 'i-martillo'), p('monedas', 'Monedas', 'i-moneda'),
       p('racha', 'Racha', 'i-racha'), p('dificil', 'Niveles difíciles', 'i-bomba'), p('jefe', 'Nivel jefe', 'sl-ceo'),
-      p('cositas', 'Cositas que hacen pop', 'i-moneda'),
+      p('cositas', 'Cositas que hacen pop', 'i-moneda'), p('zoom', 'Tableros grandes: zoom', 'i-mano'),
     ]),
     cap('burbujas', 'Burbujas raras', 'i-cereza', '#ff9cc8', [
       p('w2n1', 'La nata', 'f-cupcake'), p('w3n1', 'La helada', 'i-copo'), p('w4n1', 'La concha', 'i-concha'),
@@ -10056,6 +10059,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   equipoToca: 'Juega un nivel con amigos en tu equipo.',
   equipoLleno: 'Rescata a uno más con el equipo lleno.',
   // Jefes y manías
+  zoom: 'Llega al Prado de las Mariposas.',
   nimNivel: 'Llega al nivel 5. ¡Hay un duelo!',
   trucoNim: 'Juega un duelo desde el nivel 15.',
   ayudasDuelo: 'Juega un duelo desde el nivel 10.',

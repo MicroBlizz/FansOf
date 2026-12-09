@@ -21,6 +21,7 @@ const PP_TUTO = {
   jefe: [{ t: '¡Nivel jefe! El CEO casi nunca falla.' }],
   nimNivel: [{ t: 'Por turnos, pop en una fila. ¡Pierde quien haga la última!' }],
   monedas: [{ t: '¡Monedas! Las ganas al pasar niveles nuevos.' }],
+  zoom: [{ t: 'Tablero grande: dos dedos lo acercan y uno lo mueve.' }],   // tarea 571: tableros de 7x7 o más
   modoPesadilla: [{ t: '¡Pesadilla! Tocar hunde, pero también levanta.' }],
   modoDificil: [{ t: 'Modo difícil: menos toques y el doble de monedas.' }],
   duelo: [{ t: 'Por turnos, pop en una fila. ¡Pierde quien haga la última!' }],

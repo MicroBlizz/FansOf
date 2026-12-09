@@ -1,8 +1,8 @@
 {
- "build": 1867,
- "hash": "d0c8638",
- "fecha": "2026-12-09T19:48:41Z",
- "mensaje": "Pop región 4: una canción por mundo con el cristal de estrellas (tarea 750, ADR 379)",
+ "build": 1868,
+ "hash": "91a308a",
+ "fecha": "2026-12-09T20:30:25Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-3smtsn",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

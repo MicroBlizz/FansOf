@@ -789,6 +789,7 @@ IDIOMA.add({
   "¡Ya tengo la versión nueva! Toca para estrenarla.": "I've got the new version! Tap to try it out.",
   "¡Estrenar!": "Try it!",
   "Luego": "Later",
+  "Tablero grande: dos dedos lo acercan y uno lo mueve.": "Big board: two fingers zoom in, one finger moves it.",
   "Los corazones de amigos van al bote, para cuando te quedes sin.": "Hearts from friends go in your jar, for when you run out.",
   "¡Trae a tus amigos! En el nivel 10, premio para los dos.": "Bring your friends! At level 10, you both get a prize.",
 });
@@ -912,6 +913,7 @@ IDIOMA.add({
   "El CEO del espacio": "The space CEO",
   "El bote de corazones": "The heart jar",
   "Invitar amigos": "Invite friends",
+  "Tableros grandes: zoom": "Big boards: zoom",
 });
 
 ;
@@ -1024,6 +1026,7 @@ IDIOMA.add({
   "Burbuja arcoíris de noche en el Castillo Píxel.": "Rainbow bubble in the Pixel Castle at night.",
   "Recoge los corazones que te manden tus amigos.": "Collect the hearts your friends send you.",
   "Abre Amigos y toca INVITAR.": "Open Friends and tap INVITE.",
+  "Llega al Prado de las Mariposas.": "Reach Butterfly Meadow.",
 });
 
 ;

@@ -107,4 +107,5 @@ IDIOMA.add({
   "Burbuja arcoíris de noche en el Castillo Píxel.": "Rainbow bubble in the Pixel Castle at night.",
   "Recoge los corazones que te manden tus amigos.": "Collect the hearts your friends send you.",
   "Abre Amigos y toca INVITAR.": "Open Friends and tap INVITE.",
+  "Llega al Prado de las Mariposas.": "Reach Butterfly Meadow.",
 });

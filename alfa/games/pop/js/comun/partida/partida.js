@@ -68,7 +68,7 @@ function ppEntraEn(d, titulo) {
   const T = PP_P.T = ppNuevoTablero(d, d.lo ? { pista: 0, equipo: ppEquipoNivel(d) } : ppFx(d));
   T.titulo = titulo;
   PP_TRAMOS_PARTIDA.empieza(T);   // el intento de este nivel del camino, para la monitorización (js/comun/partida/tramos-juego.js)
-  PP_ZOOM.empieza(T);   // 8x8 o más: el tablero entero y el zoom con los dedos (js/comun/zoom/zoom-tablero.js)
+  PP_ZOOM.empieza(T);   // 7x7 o más: el tablero entero y el zoom con los dedos (js/comun/zoom/zoom-tablero.js)
   ppEscEntra(T, d);   // a veces una burbuja brilla y trae un compañero escondido (js/comun/coleccion/escondidos-juego.js)
   if (d.nim) ppNimEmpieza(T);   // nivel difícil o jefe: duelo por turnos contra el rival del mundo (js/comun/nim/nimnivel.js)
   else ppMargenAlEmpezar(T, d);
@@ -131,6 +131,7 @@ function ppTutorialesNivel(d) {
   if (ppComboExplica(d)) ppTutorial('combos');   // tarea 396
   ppExplicaTutorial(d); ppTutorialesEquipoR3(d);   // el equipo (coleccion/equipo-explica.js) y los escondidos r3 (mundos/habilidades-niveles.js)
   if (SAVE.monedas > 0) ppTutorial('monedas');
+  if (PP_P && PP_P.T && PP_ZOOM.activo(PP_P.T.n)) ppTutorial('zoom');   // tarea 571: el zoom con los dedos de los tableros de 7x7 o más
 }
 // un toque del jugador en la burbuja i del nivel abierto
 function ppToque(i) {

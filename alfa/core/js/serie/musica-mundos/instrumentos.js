@@ -45,4 +45,6 @@ const INSTRUMENTOS = Object.freeze({
   acordeon: Object.freeze({ nombre: 'Acordeón', ataque: 0.03, vib: 5.5, filtro: 2400, parciales: [[1, 0.7, 0.42, 'triangle'], [1.004, 0.55, 0.42, 'triangle'], [2, 0.25, 0.36, 'sine']] }),
   // Mundo Píxel de Pop (región 3, tarea 620; ADR 364): chip suave, una cuadrada de videojuego antiguo redondeada con una triangular y filtrada
   chip: Object.freeze({ nombre: 'Chip suave', ataque: 0.006, filtro: 2200, parciales: [[1, 0.5, 0.26, 'square'], [1, 0.5, 0.3, 'triangle']] }),
+  // Espacio Profundo de Pop (región 4, tarea 750; ADR 379): cristal de estrellas, campanitas largas con dos ondas un pelín desafinadas que brillan
+  cristal: Object.freeze({ nombre: 'Cristal de estrellas', ataque: 0.01, filtro: 3000, parciales: [[1, 0.7, 0.9, 'sine'], [1.004, 0.55, 0.9, 'sine'], [2.01, 0.18, 0.5, 'sine'], [4.02, 0.05, 0.25, 'sine']] }),
 });

@@ -1,8 +1,8 @@
 {
- "build": 1866,
- "hash": "f7655bb",
- "fecha": "2026-12-09T18:23:29Z",
- "mensaje": "Junta main en la rama de la región 4 (choques de la agenda y del index resueltos)",
+ "build": 1867,
+ "hash": "d0c8638",
+ "fecha": "2026-12-09T19:48:41Z",
+ "mensaje": "Pop región 4: una canción por mundo con el cristal de estrellas (tarea 750, ADR 379)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

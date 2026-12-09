@@ -1,8 +1,8 @@
 {
- "build": 1870,
- "hash": "33af0c0",
- "fecha": "2026-12-09T21:18:00Z",
- "mensaje": "Ronda de navegadores viejos: la captura se juzga contra el ruido de cada pantalla y lo que falla por carga o captura se reintenta una vez (tarea 713)",
+ "build": 1871,
+ "hash": "011fee4",
+ "fecha": "2026-12-09T21:34:07Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-o5dnu5",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

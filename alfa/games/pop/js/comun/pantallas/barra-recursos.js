@@ -106,11 +106,13 @@ function ppBarraSitios(L, x0, y0) {
 
 // el nombre del mundo en la cabecera del camino con su chip de estrellas al lado, centrados juntos; devuelve dónde quedó la estrella
 function ppBarraNombreMundo(c, texto, y, borde, estrellas) {
-  const tam = 28, cuenta = PP_BARRA_REGLAS.cifra(estrellas);
-  c.font = `700 ${Math.round(tam * PP_LETRA)}px ${PP_FUENTE}`;
-  const anchoNombre = c.measureText(texto).width;
+  const cuenta = PP_BARRA_REGLAS.cifra(estrellas);
   c.font = `700 20px ${PP_FUENTE}`;
-  const anchoChip = 46 + c.measureText(cuenta).width, sitio = PP_BARRA_REGLAS.nombreConEstrella(anchoNombre, anchoChip, 270);
+  const anchoChip = 46 + c.measureText(cuenta).width;
+  c.font = `700 ${Math.round(28 * PP_LETRA)}px ${PP_FUENTE}`;
+  const tam = PP_BARRA_REGLAS.tamNombre(28, c.measureText(texto).width, anchoChip);   // un nombre largo encoge para no pisar los botones de los lados
+  c.font = `700 ${Math.round(tam * PP_LETRA)}px ${PP_FUENTE}`;
+  const anchoNombre = c.measureText(texto).width, sitio = PP_BARRA_REGLAS.nombreConEstrella(anchoNombre, anchoChip, 270);
   ppTexto(c, texto, sitio.xNombre, y, tam, '#fff', 'center', borde);
   c.beginPath(); c.roundRect(sitio.xChip, y - 14, anchoChip, 28, 14); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#f6d36a'; c.stroke();
   ppEstrella(c, sitio.xChip + 17, y, 26, true);

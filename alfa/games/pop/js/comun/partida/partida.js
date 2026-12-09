@@ -43,11 +43,11 @@ function ppFx(d) {
 }
 // ¿está en el equipo que ayuda en el nivel que se juega ahora?
 const ppEnEquipo = id => !!PP_P && ppEquipoNivel(PP_P.T && PP_P.T.d).includes(id);
-// entrar en un nivel (`g` global; sin nada, el siguiente del camino normal). Sin corazones no se entra.
+// entrar en un nivel (`g` global; sin nada, el siguiente del camino normal); sin corazones no se entra
 function ppEntra(g = PP_P.nivel, dif = false) {
   if (g >= PP_TOTAL_NIVELES) return;
-  if (ppVidas() <= 0) { ppVentanaSinCorazones(); return; }
   const base = ppNivel(g, dif), primera = !dif && g === PP_P.nivel;
+  if (!ppPagaEntrada(base)) return;   // tarea 699
   const d = primera || !base.amigos ? base : Object.assign({}, base, { amigos: 0 });   // repitiendo, ya no hay amigos atrapados
   const titulo = ppTituloNivel(d, g, dif);
   if (PP_COMBO_GUIA.antes(d, () => ppEntraEn(d, titulo))) return;   // una vez, la práctica de combos antes (js/comun/combos/combo-guia.js)

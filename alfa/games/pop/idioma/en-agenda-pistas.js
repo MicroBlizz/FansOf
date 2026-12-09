@@ -67,6 +67,8 @@ IDIOMA.add({
   "Pasa el nivel 3 y abre tu regalo.": "Beat level 3 and open your gift.",
   "Te lo cuento si te quedas sin corazones.": "I'll tell you if you run out of hearts.",
   "Juega un tablero grande con tu equipo.": "Play a big board with your team.",
+  "Gasta todos tus corazones amarillos.": "Use up all your yellow hearts.",
+  "Juega un nivel con tus corazones amarillos.": "Play a level with your yellow hearts.",
   "Llena con monedas y vuelve a quedarte sin corazones.": "Refill with coins and run out of hearts again.",
   "Pasa el nivel 9 y abre el pase.": "Beat level 9 and open the pass.",
   "Pasa el nivel 6 y abre la hucha.": "Beat level 6 and open the piggy bank.",

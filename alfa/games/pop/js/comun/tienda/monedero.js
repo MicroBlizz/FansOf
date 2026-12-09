@@ -45,8 +45,8 @@ function ppCobra(precio) { if (SAVE.monedas < precio) return false; SAVE.monedas
 function ppLlenarHoy() { if (SAVE.llenaDia !== ppHoy()) { SAVE.llenaDia = ppHoy(); SAVE.llenaHoy = 0; } return SAVE.llenaHoy || 0; }
 const ppLlenarQuedan = () => Math.max(0, PP_CFG.llenarMonedasDia - ppLlenarHoy());
 function ppLlenaVidas() {
-  if (ppVidas() >= PP_CFG.vida || ppLlenarQuedan() <= 0 || !ppCobra(PP_CFG.precioVidas)) return false;
-  SAVE.vidas = PP_CFG.vida; SAVE.vidaT = Date.now(); SAVE.llenaHoy++; ppGuarda(); return true;
+  if ((ppVidas() >= PP_CFG.vida && ppAmarillos() >= PP_AMARILLOS.CFG.max) || ppLlenarQuedan() <= 0 || !ppCobra(PP_CFG.precioVidas)) return false;
+  SAVE.vidas = PP_CFG.vida; SAVE.vidaT = Date.now(); SAVE.llenaHoy++; ppLlenaAmarillos(); ppGuarda(); return true;
 }
 // --- huecos del equipo: 3 de serie y hasta 3 más comprados (nunca más que amigos haya), cada uno más caro ---
 const ppHuecos = () => PP_CFG.equipo + (SAVE.huecos || 0);

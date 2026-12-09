@@ -144,6 +144,12 @@ function ppCorazon(c, x, y, s, lleno) {
   c.save(); c.translate(x, y + s * 0.1); c.beginPath(); c.moveTo(0, s * 0.4); c.bezierCurveTo(-s * 0.7, -s * 0.1, -s * 0.3, -s * 0.6, 0, -s * 0.25); c.bezierCurveTo(s * 0.3, -s * 0.6, s * 0.7, -s * 0.1, 0, s * 0.4);
   c.fillStyle = lleno ? '#ff4a6a' : '#3a2a44'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#1a1030'; c.stroke(); c.restore();
 }
+// un corazón amarillo pequeño DENTRO de uno rojo (los corazones «para jugar», tarea 699): ~0,42 del rojo (de tamaño `s`), un pelín abajo del centro
+function ppCorazonAmarillo(c, x, y, s) {
+  const r = s * 0.42;
+  c.save(); c.translate(x, y + s * 0.16); c.beginPath(); c.moveTo(0, r * 0.4); c.bezierCurveTo(-r * 0.7, -r * 0.1, -r * 0.3, -r * 0.6, 0, -r * 0.25); c.bezierCurveTo(r * 0.3, -r * 0.6, r * 0.7, -r * 0.1, 0, r * 0.4);
+  c.fillStyle = '#ffc83a'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#c98a12'; c.stroke(); c.restore();
+}
 // monedas y perlas, siempre a la vista mientras juegas (Daniel, 31-10-2026). Empieza en x; devuelve dónde acaba
 // monedas y perlas seguidas, sin montarse (cada cifra ocupa lo que mide)
 function ppPintaMonedero(c, x, y) {

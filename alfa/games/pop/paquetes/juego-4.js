@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 89 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 91 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
 // Fans of Pop · JEFES DISFRAZADOS DE CADA MUNDO (tarea 152, nodo A10; diseño en docs/pop/tarea-152/region-2-diseno.md): desde la región 2, cada mundo
 // tiene su jefe (un villano de Microblizz o de Phony disfrazado del mundo) en vez del CEO de siempre. Aquí está la lista y cómo se consulta;
 // los datos de cada región van en su archivo (js/comun/mundos/regiones/r02-jefes.js). Un jefe es un rival más: ppSlimeDe lo encuentra aquí
@@ -1801,8 +1801,8 @@ function ppCobra(precio) { if (SAVE.monedas < precio) return false; SAVE.monedas
 function ppLlenarHoy() { if (SAVE.llenaDia !== ppHoy()) { SAVE.llenaDia = ppHoy(); SAVE.llenaHoy = 0; } return SAVE.llenaHoy || 0; }
 const ppLlenarQuedan = () => Math.max(0, PP_CFG.llenarMonedasDia - ppLlenarHoy());
 function ppLlenaVidas() {
-  if (ppVidas() >= PP_CFG.vida || ppLlenarQuedan() <= 0 || !ppCobra(PP_CFG.precioVidas)) return false;
-  SAVE.vidas = PP_CFG.vida; SAVE.vidaT = Date.now(); SAVE.llenaHoy++; ppGuarda(); return true;
+  if ((ppVidas() >= PP_CFG.vida && ppAmarillos() >= PP_AMARILLOS.CFG.max) || ppLlenarQuedan() <= 0 || !ppCobra(PP_CFG.precioVidas)) return false;
+  SAVE.vidas = PP_CFG.vida; SAVE.vidaT = Date.now(); SAVE.llenaHoy++; ppLlenaAmarillos(); ppGuarda(); return true;
 }
 // --- huecos del equipo: 3 de serie y hasta 3 más comprados (nunca más que amigos haya), cada uno más caro ---
 const ppHuecos = () => PP_CFG.equipo + (SAVE.huecos || 0);
@@ -1833,6 +1833,82 @@ function ppPremioNivel(clave, estrellas, jefe, x = 1) {
 function ppMarcaDentro(si) { si = si && !ppPrimerosGratis(); if (!!SAVE.dentro === si) return; SAVE.dentro = si; ppGuarda(); }
 // al abrir el juego: true si se cerró a media partida y ha costado un corazón (entonces se avisa: tarea #185); con infinitos no cuesta
 function ppRevisaDentro() { if (!SAVE.dentro) return false; SAVE.dentro = false; const cuesta = !ppInfinitas(); ppPierdeVida(); return cuesta; }
+
+;
+// Fans of Pop · CORAZONES AMARILLOS, las reglas puras (tarea 699): los corazones «para jugar». Son 5, vuelve 1 cada 10 minutos y cada
+// nivel del camino gasta 1 al entrar, ganes o pierdas. Sin reloj, SAVE ni DOM: todo recibe el estado { n, t } y la hora, y devuelve estado nuevo.
+// El adaptador con SAVE y Date.now es js/comun/tienda/amarillos.js.
+'use strict';
+const PP_AMARILLOS = (() => {
+  const CFG = { max: 5, recarga: 10 * 60000, regaloMin: 120 };   // regaloMin: los minutos de corazones infinitos que regala Lola la primera vez
+  // pone al día según el tiempo pasado (como los rojos, ppVidasPropias en monedero.js); un reloj cambiado hacia atrás cuenta desde ahora
+  function alDia(e, ahora) {
+    if (e.n >= CFG.max) return { n: e.n, t: e.t };   // lleno: no corre la recarga (gasta pone el reloj al empezar)
+    const t = !e.t || e.t > ahora ? ahora : e.t;
+    const k = Math.floor((ahora - t) / CFG.recarga);
+    if (k <= 0) return { n: e.n, t };
+    const n = Math.min(CFG.max, e.n + k);
+    return { n, t: n >= CFG.max ? ahora : t + k * CFG.recarga };
+  }
+  // gasta uno: { ok, estado }; si estaba lleno, el reloj de la recarga empieza ahora
+  function gasta(e, ahora) {
+    const s = alDia(e, ahora);
+    if (s.n <= 0) return { ok: false, estado: s };
+    return { ok: true, estado: { n: s.n - 1, t: s.n >= CFG.max ? ahora : s.t } };
+  }
+  const suma = (e, k) => ({ n: Math.max(0, Math.min(CFG.max, e.n + k)), t: e.t });
+  const llena = (e, ahora) => ({ n: CFG.max, t: ahora });
+  // milisegundos hasta el siguiente (0 si están todos)
+  function falta(e, ahora) {
+    const s = alDia(e, ahora);
+    return s.n >= CFG.max ? 0 : Math.max(0, s.t + CFG.recarga - ahora);
+  }
+  return Object.freeze({ CFG: Object.freeze(CFG), alDia, gasta, suma, llena, falta });
+})();
+
+;
+// Fans of Pop · CORAZONES AMARILLOS en la partida (tarea 699): los «para jugar». Cada nivel del camino gasta uno al entrar (ganes o pierdas);
+// los rojos siguen igual (se pierde uno al fallar). Los corazones infinitos cubren los dos. Reglas puras: js/comun/tienda/amarillos-reglas.js.
+// Guarda en SAVE.amar (cuántos), SAVE.amarT (desde cuándo corre la recarga) y SAVE.amarRegalo (si Lola ya regaló las 2 h de infinitos).
+'use strict';
+const ppAmarilloEstado = () => ({ n: SAVE.amar, t: SAVE.amarT });
+function ppAmarilloGuarda(e) { SAVE.amar = e.n; SAVE.amarT = e.t; ppGuarda(); }
+// los amarillos de siempre, puestos al día y sin contar los infinitos
+function ppAmarillosPropios() {
+  const e = PP_AMARILLOS.alDia(ppAmarilloEstado(), Date.now());
+  if (e.n !== SAVE.amar || e.t !== SAVE.amarT) ppAmarilloGuarda(e);
+  return e.n;
+}
+// los que hay; con corazones infinitos, siempre llenos mientras duran
+const ppAmarillos = () => (ppInfinitas() ? PP_AMARILLOS.CFG.max : ppAmarillosPropios());
+// milisegundos hasta el siguiente amarillo (0 si están todos)
+const ppFaltaAmarillo = () => (ppInfinitas() ? 0 : PP_AMARILLOS.falta(ppAmarilloEstado(), Date.now()));
+function ppSumaAmarillos(k) { ppAmarillosPropios(); ppAmarilloGuarda(PP_AMARILLOS.suma(ppAmarilloEstado(), k)); }
+function ppLlenaAmarillos() { ppAmarilloGuarda(PP_AMARILLOS.llena(ppAmarilloEstado(), Date.now())); }
+// ¿no se puede entrar a jugar? Falta un rojo o falta un amarillo (con infinitos, nunca)
+const ppFaltanCorazones = () => ppVidas() <= 0 || ppAmarillos() <= 0;
+// los ms hasta poder jugar otra vez: el del corazón que falta (con los dos a cero, el que llegue antes)
+function ppFaltaParaJugar() {
+  const r = ppVidas() <= 0 ? ppFaltaVida() : Infinity, a = ppAmarillos() <= 0 ? ppFaltaAmarillo() : Infinity;
+  return Math.min(r, a);
+}
+// el anuncio de «+1 corazón»: un amarillo si solo faltan amarillos; si no, un rojo como siempre
+function ppSumaCorazonAnuncio() { if (ppVidas() > 0 && ppAmarillosPropios() <= 0) ppSumaAmarillos(1); else ppSumaVida(1); }
+// la primera vez (también de partidas que ya existían), Lola regala 2 h de corazones infinitos y explica los amarillos
+function ppRegaloAmarillos() {
+  if (SAVE.amarRegalo) return;
+  SAVE.amarRegalo = true;
+  ppDaInfinitas(PP_AMARILLOS.CFG.regaloMin);
+  ppTutorial('amarillos');
+}
+// entrar en el nivel `d` del camino: false si faltan corazones (abre su ventana); si no, gasta un amarillo (salvo con infinitos o en los niveles gratis)
+function ppPagaEntrada(d) {
+  ppRegaloAmarillos();
+  if (ppFaltanCorazones()) { ppVentanaSinCorazones(); return false; }
+  if (ppInfinitas() || PP_PRIMEROS.sinCorazon(PP_CFG.primeros, ppPrimeros(), d.g, d.dif)) return true;
+  ppAmarilloGuarda(PP_AMARILLOS.gasta(ppAmarilloEstado(), Date.now()).estado);
+  return true;
+}
 
 ;
 // Fans of Pop · PRECIOS HONESTOS (dominio puro; tarea #177, Pepins 19-11-2026). Sin SAVE, reloj, DOM ni textos: entran los packs,
@@ -2046,10 +2122,10 @@ const ppSinCorazonesPrincipal = (hayAnuncio, monedas, precio, quedan = 1) => (ha
 function ppBotonesSinCorazones(t, mas, alLlenar, vuelta = null) {
   const quedan = PP_CFG.anuncio.vidasDia - ppAnunciosHoy();
   const llenar = ppLlenarQuedan(), prin = ppSinCorazonesPrincipal(ppHayAnuncios() && quedan > 0, SAVE.monedas, PP_CFG.precioVidas, llenar);
-  if (prin === 'anuncio') t.appendChild(ppBoton(tr('VER ANUNCIO: +1 CORAZÓN ({n} hoy)', { n: quedan }), 'pp-btn', () => ppVerAnuncio('pop-vida', () => { SAVE.anunciosHoy++; ppSumaVida(1); alLlenar(); })));
+  if (prin === 'anuncio') t.appendChild(ppBoton(tr('VER ANUNCIO: +1 CORAZÓN ({n} hoy)', { n: quedan }), 'pp-btn', () => ppVerAnuncio('pop-vida', () => { SAVE.anunciosHoy++; ppSumaCorazonAnuncio(); alLlenar(); })));
   const monedas = ppBotonPrecio(tr('LLENAR'), PP_CFG.precioVidas, prin === 'monedas' ? 'pp-btn' : 'pp-btn2 pp-sec', () => { if (ppLlenaVidas()) alLlenar(); });
   if (prin === 'monedas') t.appendChild(monedas);
-  t.appendChild(ppBotonPerlas(tr('LLENAR'), PP_CFG.perlas.vidas, 'pp-btn2 pp-pago', () => { SAVE.vidas = PP_CFG.vida; SAVE.vidaT = Date.now(); ppGuarda(); alLlenar(); }, vuelta, 'vidas'));
+  t.appendChild(ppBotonPerlas(tr('LLENAR'), PP_CFG.perlas.vidas, 'pp-btn2 pp-pago', () => { SAVE.vidas = PP_CFG.vida; SAVE.vidaT = Date.now(); ppLlenaAmarillos(); alLlenar(); }, vuelta, 'vidas'));
   if (prin === 'monedas') return;
   if (llenar > 0) { mas.appendChild(monedas); return; }
   // ya se llenaron hoy con monedas (tarea 699): lo dice en «Más opciones» y Lola lo explica la primera vez

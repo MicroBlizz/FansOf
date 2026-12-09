@@ -73,6 +73,8 @@ IDIOMA.add({
   "El pasaporte": "The passport",
   "Regalo diario": "Daily gift",
   "Corazones": "Hearts",
+  "Corazones para jugar": "Hearts to play",
+  "Sin amarillos": "No yellow hearts",
   "Llenar con monedas": "Refill with coins",
   "Tableros grandes": "Big boards",
   "El pase": "The pass",

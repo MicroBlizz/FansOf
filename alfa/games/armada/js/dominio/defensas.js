@@ -2,10 +2,10 @@
 // el tiempo; el blindaje y el casco son de toda la nave y no se recuperan solos (el blindaje lo repara en combate una nave taller). Un impacto atraviesa las capas en orden (escudo,
 // blindaje, casco) y en cada una rinde según el multiplicador de su tipo de daño; lo que una capa no para sigue hacia la siguiente en la
 // misma proporción. Un escudo con carga deja pasar de largo, sin gastarse, solo la parte `atraviesa` de su tipo (lo cinético, frenado) o,
-// si el golpe la trae (el railgun), la suya. Un sector se puede bloquear unos segundos (EMP): mientras tanto no recarga. El escudo entero
-// es una reserva (4 × el máximo de un sector) repartida a partes iguales entre los sectores encendidos: al planificar se puede apagar un
-// sector, y su carga pasa a los que siguen encendidos, o encenderlo, y arranca vacío con lo que les sobra a los otros. La energía ni se
-// crea ni se pierde; siempre queda al menos uno encendido (ADR del escudo por sectores).
+// si el golpe la trae (el railgun), la suya. Un sector se puede bloquear unos segundos (EMP): mientras tanto no recarga. Al planificar
+// se puede apagar un sector: solo la parte `traspaso` (de 0 a 1) de su carga propia y de su máximo pasa, a partes iguales, a los que
+// siguen encendidos (con 1, la reserva entera se concentra; con 0,5, 1 1 1 1 → 2,5 0 0 0, y 0 1 1 1 → 1,5 0 0 0). Al encenderlo arranca vacío y recibe lo que les
+// sobra a los otros con su tope nuevo. Siempre queda al menos uno encendido (ADR del escudo por sectores).
 'use strict';
 AR.CAPAS = ['escudo', 'blindaje', 'casco'];
 AR.SECTORES = ['proa', 'estribor', 'popa', 'babor'];
@@ -50,37 +50,45 @@ AR.Defensas = class Defensas {
     return { escudo: { ...this.#escudo }, blindaje: this.#resto.blindaje, casco: this.#resto.casco, max: { ...this.#max }, tope: { ...this.#tope }, apagados: this.apagados };
   }
 
-  // enciende (si = true) o apaga un sector. Al apagarlo, su carga se reparte a partes iguales entre los que siguen encendidos; al
-  // encenderlo, arranca vacío y recibe lo que les sobra a los demás con el tope nuevo. Pedir lo que ya está no cambia nada.
-  // Resultado: los sectores apagados, o 'sector-desconocido' / 'sin-sectores' (apagar el último encendido)
-  enciende(sector, si) {
+  // enciende (si = true) o apaga un sector; traspaso = ARMADA.escudo.traspaso, la parte de la carga y del máximo de un sector apagado
+  // que pasa a los encendidos (el resto se pierde). Al apagarlo, esa parte de su carga se reparte a partes iguales entre los que siguen
+  // encendidos; al encenderlo, arranca vacío y recibe lo que les sobra a los demás con el tope nuevo. Pedir lo que ya está no cambia nada.
+  // Resultado: los sectores apagados, o 'sector-desconocido' / 'traspaso-invalido' / 'sin-sectores' (apagar el último encendido)
+  enciende(sector, si, traspaso) {
     if (!Object.hasOwn(this.#escudo, sector)) return AR.error('sector-desconocido', { sector });
+    if (!(traspaso >= 0 && traspaso <= 1)) return AR.error('traspaso-invalido', { traspaso });
     if (this.#encendido[sector] === Boolean(si)) return AR.ok(this.apagados);
     const otros = AR.SECTORES.filter(s => s !== sector && this.#encendido[s]);
     if (!si && otros.length === 0) return AR.error('sin-sectores', { sector });
     this.#encendido[sector] = Boolean(si);
-    this.#retopa();
+    this.#retopa(traspaso);
     if (si) this.#llenaDesde(sector, otros);
-    else this.#vaciaEn(sector, otros);
+    else this.#vaciaEn(sector, otros, traspaso);
     return AR.ok(this.apagados);
   }
   // pone los sectores apagados que se piden (los demás, encendidos): primero enciende y luego apaga.
   // Resultado: como enciende, o 'sectores-invalidos' (una lista que no sea de sectores, o con los cuatro)
-  apaga(lista) {
+  apaga(lista, traspaso) {
     const valida = Array.isArray(lista) && lista.every(s => AR.SECTORES.includes(s)) && AR.SECTORES.some(s => !lista.includes(s));
     if (!valida) return AR.error('sectores-invalidos', { lista });
-    for (const s of AR.SECTORES.filter(x => !lista.includes(x))) this.enciende(s, true);
-    for (const s of lista) this.enciende(s, false);
+    if (!(traspaso >= 0 && traspaso <= 1)) return AR.error('traspaso-invalido', { traspaso });
+    for (const s of AR.SECTORES.filter(x => !lista.includes(x))) this.enciende(s, true, traspaso);
+    for (const s of lista) this.enciende(s, false, traspaso);
     return AR.ok(this.apagados);
   }
-  // el tope de cada sector: la reserva entera (4 × el máximo de un sector) entre los encendidos
-  #retopa() {
+  // el tope de cada sector encendido: el máximo de un sector más la parte `traspaso` del de los apagados, repartida entre los encendidos
+  #retopa(traspaso) {
     const n = AR.SECTORES.filter(s => this.#encendido[s]).length;
-    for (const s of AR.SECTORES) this.#tope[s] = this.#encendido[s] ? this.#max.escudo * AR.SECTORES.length / n : 0;
+    const extra = traspaso * (AR.SECTORES.length - n) / n;
+    for (const s of AR.SECTORES) this.#tope[s] = this.#encendido[s] ? this.#max.escudo * (1 + extra) : 0;
   }
-  // el sector apagado reparte su carga a partes iguales entre los encendidos
-  #vaciaEn(sector, otros) {
-    const parte = this.#escudo[sector] / otros.length;
+  // el sector apagado reparte a partes iguales entre los encendidos la parte `traspaso` de su carga propia (hasta el máximo de un sector)
+  // y entera la que le habían pasado otros apagados antes (lo que pasa de ese máximo): así apagar varios da lo mismo en cualquier orden,
+  // y cada sector solo pierde una vez. El resto se pierde
+  #vaciaEn(sector, otros, traspaso) {
+    const c = this.#escudo[sector];
+    const propia = Math.min(c, this.#max.escudo);
+    const parte = (propia * traspaso + (c - propia)) / otros.length;
     this.#escudo[sector] = 0;
     for (const s of otros) this.#escudo[s] = Math.min(this.#tope[s], this.#escudo[s] + parte);
   }
@@ -135,10 +143,13 @@ AR.Defensas = class Defensas {
   ajusta(max) {
     const validas = AR.CAPAS.every(c => Number.isFinite(max[c]) && max[c] >= 0);
     if (!validas || !(max.casco > 0)) return AR.error('defensas-invalidas', { ...max });
-    const antes = { ...this.#tope };
+    for (const s of AR.SECTORES) {
+      const f = this.#max.escudo > 0 ? this.#tope[s] / this.#max.escudo : Number(this.#encendido[s]);
+      const antes = this.#tope[s];
+      this.#tope[s] = max.escudo * f;
+      this.#escudo[s] = antes > 0 ? this.#escudo[s] * this.#tope[s] / antes : 0;
+    }
     this.#max = { escudo: max.escudo, blindaje: max.blindaje, casco: max.casco };
-    this.#retopa();
-    for (const s of AR.SECTORES) this.#escudo[s] = antes[s] > 0 ? this.#escudo[s] * this.#tope[s] / antes[s] : 0;
     this.#resto = { blindaje: Math.min(this.#resto.blindaje, max.blindaje), casco: Math.min(this.#resto.casco, max.casco) };
     return AR.ok({ ...this.#max });
   }

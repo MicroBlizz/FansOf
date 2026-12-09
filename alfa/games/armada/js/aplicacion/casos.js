@@ -217,7 +217,7 @@ AR.creaCasos = cfg => {
     // con los demás y se conserva entre turnos. Resultado: los sectores apagados, o 'sin-partida' / 'partida-acabada' / 'nave-caida' /
     // 'sector-desconocido' / 'sin-sectores'
     enciende(sector, si) {
-      return combate ? combate.enciende(seleccionada, sector, si) : sinPartida();
+      return combate ? combate.enciende(seleccionada, sector, si, reglas) : sinPartida();
     },
     // mete (true) o saca (false) de la formación a la seleccionada: las órdenes que se den a una nave en formación valen para todas.
     // Resultado: si queda en formación, o 'sin-partida' / 'partida-acabada' / 'nave-caida'

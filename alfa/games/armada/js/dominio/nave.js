@@ -248,10 +248,10 @@ AR.Nave = class Nave {
   repara(puntos) { return this.#defensas.repara(puntos); }
   // empieza el combate con el daño que trae de antes ({ blindaje, casco }: lo que le falta). Resultado: como Defensas.desgasta
   desgasta(danos) { return this.#defensas.desgasta(danos); }
-  // enciende (si = true) o apaga un sector del escudo; su carga se reparte con los demás. Resultado: como Defensas.enciende
-  enciende(sector, si) { return this.#defensas.enciende(sector, si); }
+  // enciende (si = true) o apaga un sector del escudo; la parte `traspaso` de su carga pasa a los demás. Resultado: como Defensas.enciende
+  enciende(sector, si, traspaso) { return this.#defensas.enciende(sector, si, traspaso); }
   // deja apagados justo esos sectores. Resultado: como Defensas.apaga
-  apaga(lista) { return this.#defensas.apaga(lista); }
+  apaga(lista, traspaso) { return this.#defensas.apaga(lista, traspaso); }
   // los sectores del escudo apagados
   get apagados() { return this.#defensas.apagados; }
   // si el escudo tiene carga en el sector que mira hacia ese punto (para los choques de escudos)

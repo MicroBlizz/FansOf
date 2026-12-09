@@ -174,10 +174,10 @@ AR.Combate = class Combate {
   }
 
   // enciende (si = true) o apaga un sector del escudo de una nave del jugador; su carga se reparte con los demás y se conserva de un turno
-  // a otro. Resultado: los sectores apagados, o los errores de planifica / 'sector-desconocido' / 'sin-sectores'
-  enciende(id, sector, si) {
+  // a otro. reglas = { escudo }. Resultado: los sectores apagados, o los errores de planifica / 'sector-desconocido' / 'sin-sectores'
+  enciende(id, sector, si, reglas) {
     const nave = this.#activa(id);
-    return nave.ok ? nave.valor.enciende(sector, si) : nave;
+    return nave.ok ? nave.valor.enciende(sector, si, reglas.escudo.traspaso) : nave;
   }
 
   // pide (true) o retira (false) la habilidad del capitán de una nave del jugador para este turno.
@@ -211,7 +211,7 @@ AR.Combate = class Combate {
   #ordenaEnemiga(nave, plan, reglas) {
     if (plan.habilidad) nave.pideHabilidad(true);
     this.#ordena(nave, plan, 'rapido', reglas);
-    if (plan.apagados !== undefined) nave.apaga(plan.apagados);
+    if (plan.apagados !== undefined) nave.apaga(plan.apagados, reglas.escudo.traspaso);
   }
   // pose = { x, y, orientacion } (en modo blanco vale también { x, y, lado }) y, si lleva más pasos, `siguientes` = [{ x, y, orientacion }]
   // (como mucho reglas.ruta.pasos contando el primero); modo = 'rapido' (la forma de viajar que llegue antes),

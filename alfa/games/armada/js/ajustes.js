@@ -17,9 +17,10 @@ const ARMADA = {
   turno: { duracion: 6, paso: 0.1 },
   // la recarga del escudo, por sector y a cada paso: tras `espera` segundos sin golpes en ese sector recupera `recarga` de su máximo por
   // segundo, sin pasarse; un sector que se ha quedado a cero espera `reinicio` segundos en vez de `espera`. `radio`: el escudo envuelve la
-  // nave a (largo × radio) unidades de su centro: ahí chocan los proyectiles y ahí se tocan dos escudos. La reserva entera (4 × el escudo
-  // del casco) se reparte entre los sectores encendidos: con uno solo, su tope es el cuádruple y recarga el cuádruple de puntos
-  escudo: { recarga: 0.08, espera: 2, reinicio: 4, radio: 0.75 },
+  // nave a (largo × radio) unidades de su centro: ahí chocan los proyectiles y ahí se tocan dos escudos. `traspaso`: al apagar un sector,
+  // qué parte de su carga y de su máximo pasa, a partes iguales, a los que siguen encendidos (el resto se pierde): con 1 y uno solo
+  // encendido, su tope es el cuádruple; con 0,5, 2,5 veces
+  escudo: { recarga: 0.08, espera: 2, reinicio: 4, radio: 0.75, traspaso: 0.5 },
   // el movimiento, con inercia. Una nave ha llegado a su orden cuando está a menos de `llegada`, casi parada (`parada`, unidades por
   // segundo) y mirando adonde debe (`angulo`, grados). `previstos`: cuántos turnos se prevén al planificar; `inmediato`: a partir de
   // cuántos se avisa de que la orden tarda. `ayudaLateral`: qué parte de la propulsión lateral ayuda al giroscopio a girar la nave.

@@ -1,6 +1,9 @@
 // Fans Of · Inglés de las notas de novedades de armada (las carga la portada al abrir su ficha o Todas las novedades, ADR 261).
 'use strict';
 IDIOMA.add({
+  // 0.0.22
+  "<b>ESCUDO AL 50 %</b>: apagar un lado del escudo ya no pasa toda su energía a los demás, solo la mitad. Con los cuatro llenos, si apagas todos menos la proa, la proa aguanta por dos y medio.": "<b>SHIELD AT 50%</b>: switching off one side of the shield no longer moves all its energy to the others, only half. With all four full, if you switch off everything but the bow, the bow holds for two and a half.",
+  "Phony ha preguntado adónde va la otra mitad. Nadie lo sabe. Phony sospecha de la nave taller.": "Phony asked where the other half goes. Nobody knows. Phony suspects the repair ship.",
   // 0.0.21
   "<b>ESCUDO POR SECTORES</b>: el botón ESCUDO abre un menú con los cuatro lados de la nave. Toca uno para apagarlo y su energía pasa a los que siguen encendidos: con todo apagado menos la proa, la proa aguanta por cuatro. Al encenderlo vuelve vacío y se queda lo que les sobra a los demás. Y ahora, si dos escudos enemigos se tocan, chocan como las naves, pero el golpe se lo llevan los escudos.": "<b>SHIELD BY SECTORS</b>: the SHIELD button opens a menu with the four sides of the ship. Tap one to switch it off and its energy goes to the ones still on: with everything off but the bow, the bow holds for four. Switching one back on brings it back empty, and it takes what the others have left over. And now, when two enemy shields touch, they collide like the ships do, but the shields take the hit.",
   "Phony ha puesto todo el escudo delante para la foto oficial. Lo han atacado por detrás. La foto ha salido bien.": "Phony put the whole shield up front for the official photo. The attack came from behind. The photo came out great.",

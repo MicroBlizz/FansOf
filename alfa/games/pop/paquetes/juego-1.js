@@ -356,11 +356,16 @@ function musicUpdate() { /* la música la elige ppMusica (js/comun/dibujo/sonido
 
 ;
 // Fans of Pop · EL ENTORNO: en qué web corre el juego y si hay una prueba automática en marcha. Lo usa el juego publicado para decidir
-// lo que solo sale en la alfa y en localhost (ppEsPruebas), si una compra se da sin cobrar (ppCompraDePrueba: el interruptor del panel DEV,
+// lo que solo sale en la alfa y en localhost (ppEsPruebas), si sale el Mundo Píxel (ppRegionPixel), si una compra se da sin cobrar (ppCompraDePrueba: el interruptor del panel DEV,
 // SAVE.devCompras, que solo vale ahí) y si hay un escenario automático jugando (PP_AUTOMATICO: lo enciende y apaga js/dev/escenarios-juego.js;
 // mientras tanto no salen compañeros escondidos) y si la prueba de rendimiento puede correr (ppBancoPuede). Vive en común porque lo lee el juego; los botones que lo cambian están en js/dev/.
 'use strict';
 const ppEsPruebas = () => typeof NUCLEO !== 'undefined' && (NUCLEO.alfa || NUCLEO.desarrollo);
+// ¿sale el Mundo Píxel (región 3)? En la alfa y en localhost, siempre; fuera, con el flag 'pop-mundo-pixel' (abierto solo en la app de Android, SQL 267; ADR 365).
+// Lo leen AL CARGAR la región, sus jefes, sus compañeros y el capítulo de la agenda: vale el flag guardado del arranque anterior (en la app, desde la 2.ª apertura).
+// Se quita con la tarea 621, que abre la región a todos.
+const ppRegionPixel = () => ppEsPruebas() || (typeof NUCLEO !== 'undefined' && typeof NUCLEO.flag === 'function'
+  && NUCLEO.flag('pop-mundo-pixel', 'Pop: el Mundo Píxel (región 3) fuera de la alfa, en la app de pruebas', false));
 // ¿puede correr la prueba de rendimiento automática (js/dev/banco-juego.js y banco-envio.js)? La alfa y localhost (ppEsPruebas) y la app de Android:
 // allí no se puede escribir una dirección, y a ?banco=1 solo se llega desde el botón del panel DEV, que en la app solo sale con el rol «alfa».
 // En la web de la release no hace nada.
@@ -503,12 +508,12 @@ const PP_COMP_R2 = (() => {
 ;
 // Fans of Pop · COMPAÑEROS DE LA REGIÓN 3 «Mundo Píxel» (datos; tarea 616): 10 de rescate (nivel 7 de cada mundo 21 a 30, modo Niveles), con sus 10 habilidades
 // y su página del álbum. Nombres y habilidades elegidos por Pepins el 08-12-2026 (tarjeta); dibujos de Yoshi, versión A salvo el Salón Recreativo (B), preparados
-// con herramientas/comfyui/pop/preparar_companeros_region3.py. Como la región, SOLO EN PRUEBAS (alfa y desarrollo) hasta la tarea 621: fuera de ellas
+// con herramientas/comfyui/pop/preparar_companeros_region3.py. Como la región, SOLO EN PRUEBAS (alfa y desarrollo, o el flag pop-mundo-pixel: ppRegionPixel) hasta la 621: fuera de ellas
 // PP_COMP_R3 es null y js/comun/coleccion/companeros-datos.js no suma nada. Mismo formato que la región 2 (companeros-region2.js): `prefiere` es un tipo de
 // PP_ESP (cohete 3, pétalo 5, aspas 6 a 9, aspa grande 8, moneda 12), una lista, 'especial' o 'tubo' (las pegadas a una tubería: js/comun/mundos/regiones/aspas.js); sin `prefiere`, a burbujas buenas.
 // Todos saltan a piezas que salen en la región 3 (Pepins, 08-12-2026: «Que ayuden en los mundos píxel»).
 'use strict';
-const PP_COMP_R3 = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? (() => {
+const PP_COMP_R3 = (typeof ppRegionPixel === 'function' && ppRegionPixel()) ? (() => {
   const f = Object.freeze;
   const HAB = f({
     fontanero: f({ modo: 'N', nombre: 'Fontanero', texto: 'Salta a una burbuja pegada a una tubería: revienta también la del otro lado.' }),

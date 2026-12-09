@@ -1,8 +1,8 @@
 {
- "build": 1840,
- "hash": "09c12ec",
- "fecha": "2026-12-09T02:16:01Z",
- "mensaje": "Pop: cositas tocables y compañero que anima en todos los mundos (tarea 724)",
+ "build": 1841,
+ "hash": "b1d1dd5",
+ "fecha": "2026-12-09T02:31:54Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-6b7mm5",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

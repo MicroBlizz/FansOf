@@ -9138,7 +9138,7 @@ const PP_AGENDA_DATOS = (() => {
       p('w5n1', 'La cereza', 'i-cereza'), p('w6n1', 'Todo mezclado', 'i-burbujas'), p('w7n1', 'El cohete', 'i-cohete'),
       p('w8n1', 'La burbujeante', 'f-gota'), p('w9n1', 'El pétalo', 'i-petalo'), p('w10n1', 'El Espacio', 'sl-ceoespacial'),
     ]),
-    // el Mundo Píxel (región 3, tarea 614): solo en pruebas hasta que la región se abra a todos (tarea 621)
+    // el Mundo Píxel (región 3, tarea 614): solo en pruebas (o con su flag, ppRegionPixel) hasta que la región se abra a todos (tarea 621)
     cap('pixel', 'Mundo Píxel', 'i-moneda', '#9fe8b0', [
       p('w21n1', 'El túnel', 'i-burbujas'), p('w22n1', 'Todas las filas', 'i-burbujas'), p('w23n1', 'Arriba y abajo', 'i-petalo'),
       p('w24n1', 'Sin bordes', 'i-estrella'), p('w25n1', 'La moneda píxel', 'i-moneda'), p('w26n1', 'El tesoro escondido', 'i-cofre'),
@@ -9340,7 +9340,7 @@ if (typeof module !== 'undefined') module.exports = PP_AGENDA_R;
 const PP_AGENDA = (() => {
   const R = PP_AGENDA_R;
   const estado = () => R.normaliza(SAVE.agenda);
-  const datos = () => PP_AGENDA_DATOS.filter(c => !c.soloPruebas || ppEsPruebas());   // el Mundo Píxel, solo en pruebas hasta que se abra (tarea 621)
+  const datos = () => PP_AGENDA_DATOS.filter(c => !c.soloPruebas || ppRegionPixel());   // el Mundo Píxel, solo en pruebas y con su flag (entorno.js) hasta que se abra (tarea 621)
   const vista = () => R.vista(datos(), SAVE.tuto, estado());
   const algunaNueva = () => R.nuevas(datos(), SAVE.tuto, estado()).length > 0;
   const hayNueva = algunaNueva;

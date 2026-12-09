@@ -490,12 +490,12 @@ ppRegistraRegion(2, [
 // Fans of Pop · REGIÓN 3, «Mundo Píxel» (mundos 21 a 30; tarea 614). Su truco es el TÚNEL (PP_TRUCOS.tunel, regiones/tunel.js): lo que sale
 // por un borde entra por el otro. Reglas, tamaños y formas en docs/pop/region-3/reglas.md (ADR 310 y 314); las formas de cada mundo, en
 // js/comun/dibujo/formas-region3.js (PP_FORMAS_MUNDO 20 a 29).
-// SOLO EN PRUEBAS (alfa y desarrollo) hasta la tarea 621, que la abre a todos cuando estén su arte (615), compañeros (616), jefes (617),
+// SOLO EN PRUEBAS (alfa y desarrollo) y en la app con el flag pop-mundo-pixel (ppRegionPixel, partida/entorno.js) hasta la tarea 621, que la abre a todos cuando estén su arte (615), compañeros (616), jefes (617),
 // efectos (618), presentación de Lola (619) y música (620). El compañero de rescate de cada mundo, en su nivel 7 (PP_RESCATES, puestos 20 a 29; tarea 616).
 // Mismas claves que la región 2 (r02-valle-arcoiris.js) y una más: `tunel`, qué da la vuelta en ese mundo: { filas: 'algunas' | 'todas' | null,
 // columnas: 'todas' | null }. La moneda píxel es el tipo 'moneda' de `esp` (y 'monedaDoble', escondida en una burbuja doble).
 'use strict';
-if (ppEsPruebas()) (() => {
+if (ppRegionPixel()) (() => {
   const FILAS = { filas: 'todas', columnas: null }, COLUMNAS = { filas: null, columnas: 'todas' }, TODO = { filas: 'todas', columnas: 'todas' };
   ppRegistraRegion(3, [
     { nombre: 'Cueva de Cristales', art: 'la', fondo: 'fondo-cueva', niveles: 20, amigos: [7], lado: [11, 11], tunel: { filas: 'algunas', columnas: null }, esp: { doble: [0.04, 0.1] } },   // 21: túnel en algunas filas
@@ -534,9 +534,9 @@ PP_JEFES.registra([
 // Fans of Pop · LOS 10 JEFES DE LA REGIÓN 3 «Mundo Píxel» (tarea 617): un villano de Microblizz o Phony disfrazado de su mundo, como en las regiones 1 y 2
 // (r01-jefes.js y r02-jefes.js). Dibujos de la versión A que eligió Pepins (herramientas/comfyui/pop/preparar_jefes_region3.py). Manías: una distinta por mundo,
 // de menos a más difícil (Pepins, 08-12-2026, tarjeta); el del mundo 21, sin manía; el jefazo del 30 (el CEO rey píxel), una por asalto (js/comun/nim/duelo-manias-nivel.js).
-// SOLO EN PRUEBAS (alfa y desarrollo), como la región (r03-mundo-pixel.js), hasta la tarea 621.
+// SOLO EN PRUEBAS (alfa y desarrollo) y con el flag pop-mundo-pixel (ppRegionPixel), como la región (r03-mundo-pixel.js), hasta la tarea 621.
 'use strict';
-if (ppEsPruebas()) PP_JEFES.registra([
+if (ppRegionPixel()) PP_JEFES.registra([
   { id: 'remasterbotminero', mundo: 'cueva', nombre: 'RemasterBot', color: '#f2c94c', color2: '#8a6a30', frase: 'Todo lo mío es remasterizado.', titulo: 'Minero remasterizado' },
   { id: 'trollbotmono', mundo: 'selva', mania: 'candado', nombre: 'TrollBot', color: '#8b5a3c', color2: '#4f8f3a', frase: 'Plátano o nada.', titulo: 'Mono troll' },
   { id: 'survivalbotexplorador', mundo: 'desierto', mania: 'minimo2', nombre: 'SurvivalBot', color: '#c9b087', color2: '#6a5a3a', frase: 'Aquí solo sobrevive el mejor.', titulo: 'Explorador del desierto' },

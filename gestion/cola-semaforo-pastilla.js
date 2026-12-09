@@ -22,7 +22,8 @@ const COLA_SEMAFORO_PASTILLA = (() => {
     if (s.estado === 'libre') return [' libre', hace];
     if (s.estado === 'ocupado') return [' ocupado', s.finSeg ? 'hasta ' + h.hora(ahora + s.finSeg * 1000) : hace];
     if (s.estado === 'apagado') return [' apagado', hace ? '~' + hace : ''];
-    return [' en pausa', ''];
+    if (s.estado === 'sin-runner') return [' sin runner', ''];
+    return s.causa === 'gpu' ? [': Yoshi en uso', hace] : [' en pausa', ''];
   }
 
   const deCuando = (t, ahora, h) => { const d = new Date(t); return ahora - t > 12 * 3600e3 ? 'datos del ' + String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') : 'datos de las ' + h.hora(t); };
@@ -50,10 +51,10 @@ const COLA_SEMAFORO_PASTILLA = (() => {
     return caja;
   }
 
-  /** Pinta las pastillas con la foto `snap`, las filas `F` de calcular() y la `pausa`; `abrir()` lleva a Cola › B · Carriles. Fuera de la sesión, vacías. */
-  function pinta(snap, F, pausa, ahora, h, abrir) {
+  /** Pinta las pastillas con la foto `snap`, las filas `F` de calcular(), la `pausa` y el estado de la base `yoshi`; `abrir()` lleva a Cola › B · Carriles. Fuera de la sesión, vacías. */
+  function pinta(snap, F, pausa, ahora, h, abrir, yoshi = null) {
     const c = monta(abrir), dentro = !document.getElementById('vista-panel').hidden;
-    const de = m => dentro && snap ? COLA_SEMAFORO.deFoto(snap, F, pausa, m) : null, g = de('generar');
+    const de = m => dentro && snap ? COLA_SEMAFORO.deFoto(snap, F, pausa, m, yoshi) : null, g = de('generar');
     c.innerHTML = html(g, snap && snap.actualizado, ahora, h, 'generar') + html(de('pruebas'), snap && snap.actualizado, ahora, h, 'pruebas');
     // el semáforo con ojos (cola-mascota.js) va con la pastilla: mismos datos, mismo momento
     COLA_MASCOTA.pinta(g, g ? huecos(g, ahora, h, !!snap.actualizado && ahora - snap.actualizado > VIEJA_MS) : {});

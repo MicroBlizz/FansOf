@@ -19,7 +19,7 @@ const PP_MUNDOS = ppCierraRegiones();
 // una CONCHA (al tocarla solo se revienta ella). `esp`: 0 normal, 1 hielo, 2 concha (sin `esp`, el pop-it puro de siempre)
 // 3 cohete (su cruz, como una normal; al reventar levanta su fila: js/comun/dibujo/cohetes.js, tarea 349), 4 burbujeante (un cuadrado de 3x3) y
 // 5 pétalo (su columna entera), mundos 7 a 10. Las de hielo solo las revienta un toque suyo, también con estos.
-const PP_ESP = { hielo: 1, concha: 2, cohete: 3, burbujas: 4, petalo: 5, aspa: 6, aspaHielo: 7, aspaGrande: 8, aspaLarga: 9, camaleon: 10, camaleonCruz: 11, moneda: 12 };   // 6 a 11, las aspas de la región 2: qué revienta cada una, ppAspa (regiones/trucos.js) y ppEfectoAspa (regiones/aspas.js)
+const PP_ESP = { hielo: 1, concha: 2, cohete: 3, burbujas: 4, petalo: 5, aspa: 6, aspaHielo: 7, aspaGrande: 8, aspaLarga: 9, camaleon: 10, camaleonCruz: 11, moneda: 12, planeta: 13, agujeroRosa: 14, agujeroMenta: 15 };   // 6 a 11, las aspas de la región 2: qué revienta cada una, ppAspa (regiones/trucos.js) y ppEfectoAspa (regiones/aspas.js)
 // el pétalo (5: su columna entera) y el burbujeante (4: un cuadrado de 3x3) de los mundos 7 a 10
 function ppEfectoPetalo(n, mask, t, e) {
   const x0 = t % n, y0 = (t - x0) / n, v = [];
@@ -35,7 +35,8 @@ function ppEfecto(n, mask, esp, t) {
   let v;
   if (e >= PP_ESP.aspa && e <= PP_ESP.camaleonCruz) v = ppEfectoAspa(n, mask, esp, t);   // las aspas son de 6 a 11 (la moneda, 12, revienta como una normal)
   else if (e >= 4 && e < PP_ESP.aspa) v = ppEfectoPetalo(n, mask, t, e);
-  else v = ppCruz(n, mask, t);
+  else if (e === PP_ESP.planeta) v = ppEfectoPlaneta(n, mask, t);   // el planeta con anillo de la región 4 (regiones/espacio.js)
+  else v = esp ? [...new Set(ppCruz(n, mask, t).concat(ppSaltaAgujeros(n, mask, esp, t)))] : ppCruz(n, mask, t);   // y la cruz que sale por el agujero gemelo (regiones/espacio.js), sin repetir casilla si los dos agujeros están cerca
   return esp ? v.filter(j => j === t || !ppEsHielo(esp[j])) : v;
 }
 const PP_TOTAL_NIVELES = PP_MUNDOS.reduce((a, m) => a + m.niveles, 0);
@@ -63,6 +64,7 @@ function ppOptimo(n, mask, need, tope = 80000, esp = null, exacto = false) {   /
   const N = n * n, efecto = [], cruces = [];   // efecto[t]: lo que revienta tocar t · cruces[j]: los toques que alcanzan a j
   for (let i = 0; i < N; i++) { efecto[i] = mask[i] ? ppEfecto(n, mask, esp, i) : []; cruces[i] = []; }
   for (let t = 0; t < N; t++) for (const j of efecto[t]) cruces[j].push(t);
+  const bajaMax = ppHayEspacio(esp) ? Math.max(5, ...efecto.map(e => e.length)) : 5;   // lo que más baja un toque (regiones 1 a 3: siempre 5)
   const falta = need.slice(), camino = [];
   let nodos = 0;
   function busca(prof) {   // undefined = no hay solución con esa profundidad; null = búsqueda demasiado larga
@@ -70,7 +72,7 @@ function ppOptimo(n, mask, need, tope = 80000, esp = null, exacto = false) {   /
     let peor = -1, op = 99, total = 0;
     for (let i = 0; i < N; i++) if (falta[i] > 0) { total += falta[i]; if (cruces[i].length < op) { op = cruces[i].length; peor = i; } }
     if (peor < 0) return camino.slice();
-    if (prof === 0 || Math.ceil(total / 5) > prof) return undefined;   // un toque baja como mucho 5 golpes
+    if (prof === 0 || Math.ceil(total / bajaMax) > prof) return undefined;   // un toque baja como mucho 5 golpes (más con un planeta)
     for (const t of cruces[peor]) {   // los toques que alcanzan a esa burbuja son los de su propia cruz
       const bajo = [];
       for (const j of efecto[t]) if (falta[j] > 0) { falta[j]--; bajo.push(j); }
@@ -170,12 +172,18 @@ function ppArma(g, intento, dif = false, forzada = null) {   // `forzada`: una f
   const extra = dif ? 0.1 : 0;
   if (l === 1 && !dif && M.nueva) pon(M.nueva, 2);
   else if (l === 1 && !dif && m === 1) pon('doble', 2);
-  else for (const [tipo, [d0, d1]] of Object.entries(M.esp)) pon(tipo, Math.round(total * (d0 + extra + (d1 - d0) * (l / M.niveles))));
-  ppAplicaTruco(ppTrucoDeMundo(m), { n, mk, need, esp, mr: ppMundoEnRegion(m), l, niveles: M.niveles, az, aspas: M.aspas, tunel: M.tunel });   // el truco de la región (js/comun/mundos/regiones/trucos.js; los sin programar no hacen nada)
+  else {
+    for (const [tipo, [d0, d1]] of Object.entries(M.esp)) pon(tipo, Math.round(total * (d0 + extra + (d1 - d0) * (l / M.niveles))));
+    // `pocas` (región 3, tarea 730): unas pocas piezas contadas, de c0 a c1 a lo largo del mundo y las mismas en difícil, para que un compañero sirva desde su mundo
+    for (const [tipo, [c0, c1]] of Object.entries(M.pocas || {})) pon(tipo, Math.round(c0 + (c1 - c0) * (l / M.niveles)));
+  }
+  ppAplicaTruco(ppTrucoDeMundo(m), { n, mk, need, esp, mr: ppMundoEnRegion(m), l, niveles: M.niveles, az, aspas: M.aspas, tunel: M.tunel, gemelos: M.gemelos });   // el truco de la región (js/comun/mundos/regiones/trucos.js; los sin programar no hacen nada)
   const hayEsp = esp.some(v => v);
   const espArg = hayEsp ? esp : null;
   return { g, dif, m, l, n, mk, need, esp: espArg, az, entrada: !!entrada };
 }
+// los tipos de `pocas` del mundo M que están en el tablero (`esp`, o null): Lola los explica la primera vez (ppTutorialesPocas, mundos/habilidades-niveles.js)
+const ppPocasEn = (M, esp) => (esp ? Object.keys((M && M.pocas) || {}).filter(tipo => esp.includes(PP_ESP[tipo])) : []);
 function ppConstruye(g, intento, dif = false, forzada = null, conEquipo = false) { return ppMide(ppArma(g, intento, dif, forzada), conEquipo); }   // `conEquipo`: mide con equipo y racha (nueva dificultad)
 // NIVELES DUELO (Daniel, 30-10-2026: «es demasiado fácil incluso en difícil», y eligió la mezcla): los niveles difíciles (uno de
 // cada cinco) y los jefes son un DUELO NIM contra el rival del mundo, en la forma de tablero del nivel: por turnos, cada uno
@@ -251,7 +259,7 @@ function ppNivel(g, dif = false) {
   if (PP_CACHE_NIVEL[clave]) return PP_CACHE_NIVEL[clave];
   if (ppEsNim(g)) return (PP_CACHE_NIVEL[clave] = ppNivelNim(g, dif));
   if (dif === 2) return (PP_CACHE_NIVEL[clave] = ppNivelPesadilla(g));
-  const med = ppMedida(g, dif);   // región 3: el tablero elegido y su mínimo y límite ya medidos (regiones/elecciones.js y r03-medidas.js)
+  const med = ppMedida(g, dif);   // regiones 3 y 4: el tablero elegido y su mínimo y límite ya medidos (regiones/elecciones.js y r03-medidas.js, r04-medidas.js)
   if (med) return (PP_CACHE_NIVEL[clave] = ppNivelMedido(g, dif, conEquipo, med));
   const el = ppEleccion(g, dif, conEquipo);   // región 2: la elección ya guardada (regiones/elecciones.js): solo se construye ese candidato
   if (el) return (PP_CACHE_NIVEL[clave] = ppNivelElegido(g, dif, conEquipo, el));

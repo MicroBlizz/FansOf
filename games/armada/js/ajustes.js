@@ -10,13 +10,18 @@ const AJUSTES = {
 };
 const ARMADA = {
   mapa: { ancho: 1600, alto: 900, margen: 40 },
+  // la cámara del combate (AR.camara y AR.zoom, tarea 728): hasta `maximo` aumentos sobre el mapa entero; la rueda del ratón acerca
+  // e^(`rueda` × píxeles girados) por paso (una muesca de 100 px, unos ×1,16). Aleja hasta `minimo` (tarea 743): se ve un marco alrededor
+  // del mapa y se puede mover para sacar el borde de debajo de la cabecera, la lista o la barra; cada combate empieza así
+  camara: { minimo: 0.8, maximo: 5, rueda: 0.0015 },
   // un turno: se planifica sin límite (el temporizador llega con el cooperativo) y se ejecutan 6 segundos en pasos de una décima
   turno: { duracion: 6, paso: 0.1 },
   // la recarga del escudo, por sector y a cada paso: tras `espera` segundos sin golpes en ese sector recupera `recarga` de su máximo por
   // segundo, sin pasarse; un sector que se ha quedado a cero espera `reinicio` segundos en vez de `espera`. `radio`: el escudo envuelve la
-  // nave a (largo × radio) unidades de su centro: ahí chocan los proyectiles. `refuerzo`: al reforzar un sector, su tope es el máximo × `sube`
-  // y el del sector de enfrente, el máximo × `baja` (los costados no cambian)
-  escudo: { recarga: 0.08, espera: 2, reinicio: 4, radio: 0.75, refuerzo: { sube: 1.3, baja: 0.7 } },
+  // nave a (largo × radio) unidades de su centro: ahí chocan los proyectiles y ahí se tocan dos escudos. `traspaso`: al apagar un sector,
+  // qué parte de su carga y de su máximo pasa, a partes iguales, a los que siguen encendidos (el resto se pierde): con 1 y uno solo
+  // encendido, su tope es el cuádruple; con 0,5, 2,5 veces
+  escudo: { recarga: 0.08, espera: 2, reinicio: 4, radio: 0.75, traspaso: 0.5 },
   // el movimiento, con inercia. Una nave ha llegado a su orden cuando está a menos de `llegada`, casi parada (`parada`, unidades por
   // segundo) y mirando adonde debe (`angulo`, grados). `previstos`: cuántos turnos se prevén al planificar; `inmediato`: a partir de
   // cuántos se avisa de que la orden tarda. `ayudaLateral`: qué parte de la propulsión lateral ayuda al giroscopio a girar la nave.
@@ -98,8 +103,12 @@ const ARMADA = {
   // refuerzos del enemigo (entran al empezar su `turno`, en línea en su `sitio`) y los asteroides ({ x, y, r }: tapan la línea de tiro)
   // el primer sistema solar de la campaña (ADR 347): se empieza con las naves de `inicio` y se juegan sus nodos en orden; un nodo sin
   // escenario en `campana` sale en el mapa como «próximamente». Al ganar un escenario se recluta su nave (`recluta`), si cabe en la flota
+  // Ninguna nave se pierde (ADR 361): una caída vuelve al siguiente con `hundida` de cada capa por reparar, y al ganar un escenario las
+  // vivas se curan gratis `cura` de cada capa (fracciones del máximo)
   sistema: {
     inicio: ['fragata'],
+    hundida: 0.5,
+    cura: 0.5,
     nodos: ['pecio', 'anillo', 'convoy', 'estacion'],
   },
   campana: {
@@ -238,15 +247,18 @@ const ARMADA = {
   // frente centrada en su punto, separadas `separacion` unidades en perpendicular a su orientación. El enemigo saca los mismos cascos que el
   // jugador. Los bandos salen a unas 600 unidades, casi a tiro: en el primer turno ya hay disparos
   combate: { maxNaves: 4, maxHuecos: 6, separacion: 150, jugador: { x: 520, y: 560, orientacion: -20 }, enemigo: { x: 1080, y: 340, orientacion: 160 } },
-  // los choques entre naves (de cualquier bando). Se tocan a menos de (largo de una + largo de la otra) × `radio`. `rebote`: cuánto de la
+  // los choques entre naves (de cualquier bando). Cada una pone su borde a (largo × `radio`), o a (largo × escudo.radio) si el sector que
+  // mira a la otra tiene carga: entonces el golpe se queda en el escudo. Se tocan a menos de la suma de los dos bordes. `rebote`: cuánto de la
   // velocidad con que se acercan conservan al separarse (0, se quedan pegadas; 1, rebote perfecto). El daño total es la energía que se
   // pierde en el choque × `dano`, y se reparte al revés del blindaje que le queda a cada una (contando al menos `blindajeMinimo`)
   choques: { radio: 0.5, rebote: 0.3, dano: 0.003, blindajeMinimo: 10 },
-  // la IA busca esta fracción de su mayor alcance y rodea al blanco este ángulo por turno. Usa la habilidad del capitán en cuanto está
+  // la IA busca esta fracción de su mayor alcance y rodea al blanco este ángulo por turno. Flanqueo (tarea 743): prueba `flanco.puntos` sitios alrededor del blanco y elige el que menos
+  // cuesta: `flanco.escudo` si el sector del escudo del blanco que queda de cara está encendido (0 si está apagado) más lo que se aparta
+  // del rodeo de siempre (de 0 a 1 por media vuelta, × `flanco.giro`; iguales, nunca da media vuelta entera por un lado apagado). Usa la habilidad del capitán en cuanto está
   // lista y le sirve: los motores siempre (para esquivar), la andanada si su blanco está más cerca de (su mayor alcance × `cerca`) y los
   // escudos si le queda menos de `escudo` de la carga total de su escudo. La nave taller se queda junto a la aliada más dañada, a su radio
   // de reparación × `taller.cerca` de adonde va
-  ia: { distancia: 0.7, rodeo: 35, habilidad: { cerca: 1.1, escudo: 0.8 }, taller: { cerca: 0.5 } },
+  ia: { distancia: 0.7, rodeo: 35, flanco: { puntos: 8, escudo: 1, giro: 1 }, habilidad: { cerca: 1.1, escudo: 0.8 }, taller: { cerca: 0.5 } },
   // el banco de aspecto (banco.html): solo para ver las naves; nada de esto es equilibrio. Cada nave recorre un ocho (semiejes en
   // vóxeles y vueltas por segundo), las torres giran `giroTorre` grados/s y disparan cada `recarga` segundos si tienen el blanco en su arco
   banco: {

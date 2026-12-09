@@ -1,6 +1,6 @@
 // Fans of Rumble · PvP: la pestaña CONTRA JUGADORES de la Arena (liga, buscar rival), avisos durante la partida y pantalla final
 'use strict';
-const pvpDisponible = () => NUCLEO.flag('pvp-estandar', 'PvP Estándar: abierto a los jugadores como beta (para cerrarlo: fila de la tabla flags con valor false)', true);
+const pvpDisponible = () => NUCLEO.grifo('pvp-estandar', 'PvP Estándar: abierto a los jugadores como beta (para cerrarlo: /gestion → Config, grifo pvp-estandar)', true);
 const PVP_UI = { modo: 'estandar', busca: null, t0: 0, tic: null, ia: 30 };   // ia: segundos de búsqueda tras los que se avisa de que hay poca gente
 const PVP_MODOS = { estandar: ['Estándar', 'Cuentan tu mazo y el nivel y las estrellas de tus cartas. Los objetos y las habilidades no entran.'], salvaje: ['Salvaje', 'Cuenta todo lo que llevas puesto: las habilidades de tus cartas y el equipo de tu líder.'] };
 
@@ -13,7 +13,7 @@ function pvpRed() {
   return 'servidor';   // sin cuenta vinculada: la búsqueda dirá qué falta
 }
 function pvpPantalla() {
-  if (!pvpDisponible()) { const m = NUCLEO.flagMensaje('pvp-estandar'); if (m) toast(m); return; }   // si se cierra con la partida en marcha, no se toca: solo se impide empezar otra
+  if (!pvpDisponible()) { const m = NUCLEO.grifoMensaje('pvp-estandar'); if (m) toast(m); return; }   // si se cierra con la partida en marcha, no se toca: solo se impide empezar otra
   PVP_UI.modo = PVP_UI.modo || 'estandar'; PVPNET.actual = pvpRed(); pvpPara(); SAVE.arenaTab = 'pvp';
   $('#scr-pvp').classList.remove('fac-abierta'); show('scr-pvp'); pvpPinta(); pvpClasificacion(); ENERGIA.cargar();   // v0.9.109: la cuenta se pide al BUSCAR RIVAL, no al entrar
 }

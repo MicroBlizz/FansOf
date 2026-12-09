@@ -38,9 +38,10 @@ function ppRetosSello(m) {
   else SAVE.monedas += PP_RETOS_DATOS.PAGA.reto.monedas;   // sin ninguno de esa página aún: unas monedas en su lugar
   ppRetosAviso(tr('¡Sello del mundo {n}!', { n: m + 1 }) + ' · ' + tr('+{m} monedas', { m: P.monedas }), PP_RETOS_DATOS.MUNDOS[m].sello);
 }
-// los compañeros que ya tienes de la página del álbum de la región (la 1, «Los de siempre»; la 2, «Valle Arcoíris»)
+// los compañeros que ya tienes de la página del álbum de la región (la 1, «Los de siempre»; la 2, «Valle Arcoíris»; la 3, «Mundo Píxel»)
+const PP_RETOS_PAGINA = Object.freeze({ 1: 'siempre', 2: 'valle', 3: 'pixel' });
 function ppRetosRepetibles(region) {
-  const pag = region === 1 ? 'siempre' : 'valle', tiene = ppCole().tiene;
+  const pag = PP_RETOS_PAGINA[region], tiene = ppCole().tiene;
   return Object.keys(tiene).filter(id => PP_COMP.INFO[id] && PP_COMP.INFO[id].pag === pag);
 }
 // la ruta de un dibujo de img-liso/ (los sellos no van en la carga de dibujos: se piden al enseñarlos)
@@ -59,13 +60,22 @@ function ppRetosAviso(texto, img) {
 /* ---------- los sucesos de la partida ---------- */
 // un toque (ppTrasToque, js/comun/partida/partida.js): los tipos especiales reventados y los golpes a nata o cereza (las burbujas sin tipo
 // especial que se resquebrajan: hielo, conchas y aspas dobles no cuentan); los tipos se apuntan en el nivel
-function ppRetosToque(T, r) {
+function ppRetosToque(T, r, i = -1) {
   if (!T.d || T.d.mundo === undefined) return;
   const tipo = j => (T.esp && T.esp[j]) || 0, tipos = r.pops.map(tipo).filter(Boolean), grietas = r.grietas.filter(j => !tipo(j));
   T.retosTipos = T.retosTipos || new Set();
   tipos.forEach(t => T.retosTipos.add(t));
   if (r.hecho) T.retosSobra = Math.max(0, T.limite - T.toques) + (T.gratis || 0);   // antes de la fiesta de toques sobrantes, que los gasta
-  if (tipos.length || grietas.length) ppRetosSuceso(T.d.mundo, { k: 'toque', pops: tipos, grietas });
+  const tunel = ppRetosCruces(T, i, r.pops);
+  if (tipos.length || grietas.length || tunel.fila || tunel.columna) ppRetosSuceso(T.d.mundo, { k: 'toque', pops: tipos, grietas, tunel });
+}
+// región 3 (tarea 717): cuántas burbujas han hecho pop al otro lado del túnel al tocar `i`, por fila y por columna (las otras puntas del túnel
+// de i, ppVecinasTunel de js/comun/mundos/regiones/tunel.js, que están entre lo reventado)
+function ppRetosCruces(T, i, pops) {
+  const t = { fila: 0, columna: 0 };
+  if (!T.mask || !(T.mask[i] & (PP_TUNEL.fila | PP_TUNEL.columna))) return t;
+  for (const o of ppVecinasTunel(T.n, T.mask, i)) if (pops.includes(o)) t[Math.floor(o / T.n) === Math.floor(i / T.n) ? 'fila' : 'columna']++;
+  return t;
 }
 // una victoria (ppSalaHecha, js/comun/partida/partida.js); T.intento ya está puesto
 function ppRetosAlGanar(T) {

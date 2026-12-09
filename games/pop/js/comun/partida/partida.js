@@ -43,11 +43,11 @@ function ppFx(d) {
 }
 // ¿está en el equipo que ayuda en el nivel que se juega ahora?
 const ppEnEquipo = id => !!PP_P && ppEquipoNivel(PP_P.T && PP_P.T.d).includes(id);
-// entrar en un nivel (`g` global; sin nada, el siguiente del camino normal). Sin corazones no se entra.
+// entrar en un nivel (`g` global; sin nada, el siguiente del camino normal); sin corazones no se entra
 function ppEntra(g = PP_P.nivel, dif = false) {
   if (g >= PP_TOTAL_NIVELES) return;
-  if (ppVidas() <= 0) { ppVentanaSinCorazones(); return; }
   const base = ppNivel(g, dif), primera = !dif && g === PP_P.nivel;
+  if (!ppPagaEntrada(base)) return;   // tarea 699
   const d = primera || !base.amigos ? base : Object.assign({}, base, { amigos: 0 });   // repitiendo, ya no hay amigos atrapados
   const titulo = ppTituloNivel(d, g, dif);
   if (PP_COMBO_GUIA.antes(d, () => ppEntraEn(d, titulo))) return;   // una vez, la práctica de combos antes (js/comun/combos/combo-guia.js)
@@ -68,7 +68,7 @@ function ppEntraEn(d, titulo) {
   const T = PP_P.T = ppNuevoTablero(d, d.lo ? { pista: 0, equipo: ppEquipoNivel(d) } : ppFx(d));
   T.titulo = titulo;
   PP_TRAMOS_PARTIDA.empieza(T);   // el intento de este nivel del camino, para la monitorización (js/comun/partida/tramos-juego.js)
-  PP_ZOOM.empieza(T);   // 8x8 o más: el tablero entero y el zoom con los dedos (js/comun/zoom/zoom-tablero.js)
+  PP_ZOOM.empieza(T);   // 7x7 o más: el tablero entero y el zoom con los dedos (js/comun/zoom/zoom-tablero.js)
   ppEscEntra(T, d);   // a veces una burbuja brilla y trae un compañero escondido (js/comun/coleccion/escondidos-juego.js)
   if (d.nim) ppNimEmpieza(T);   // nivel difícil o jefe: duelo por turnos contra el rival del mundo (js/comun/nim/nimnivel.js)
   else ppMargenAlEmpezar(T, d);
@@ -116,9 +116,10 @@ function ppTutorialesCamino(d, dif) {
   if (dif === 2) ppTutorial('modoPesadilla'); else if (dif) ppTutorial('modoDificil');
   if (dif === 2 && ppHabDescansan()) ppTutorial('despedidos');
 }
-// y según el nivel: el primer duelo, el primer jefe, el equipo y las monedas
+// y según el nivel: primer duelo, jefe, equipo, monedas
 function ppTutorialesNivel(d) {
-  const regla = d.nim && d.nim.regla;   // los duelos nuevos (js/comun/nim/duelo-cruz.js): Lola explica su regla y la barra; el truco de las filas, solo en filas
+  ppPulsarGrande(d);   // tarea 699
+  const regla = d.nim && d.nim.regla;   // duelos nuevos (nim/duelo-cruz.js): su regla y la barra; el truco de las filas, solo en filas
   if (d.nim && d.nim.mania && d.nim.mania !== 'nada') ppTutorial('mania_' + d.nim.mania);   // la manía del jefe va primero (tarea 152)
   if (d.nim && d.nim.diagonal) ppTutorial('diagonal');
   if (regla === 'tramo') ppTutorial('dueloTramo'); else if (regla === 'cruz') ppTutorial('dueloCruz');
@@ -128,8 +129,9 @@ function ppTutorialesNivel(d) {
   if (d.jefe) ppTutorial('jefe');
   if (ppPrimerosVe('equipo') && ppEquipoNivel(d).length) ppTutorial('amigo');
   if (ppComboExplica(d)) ppTutorial('combos');   // tarea 396
-  ppExplicaTutorial(d);   // tocar el equipo explica lo que hace (js/comun/coleccion/equipo-explica.js)
+  ppExplicaTutorial(d); ppTutorialesEquipoR3(d);   // el equipo (coleccion/equipo-explica.js) y los escondidos r3 (mundos/habilidades-niveles.js)
   if (SAVE.monedas > 0) ppTutorial('monedas');
+  if (PP_P && PP_P.T && PP_ZOOM.activo(PP_P.T.n)) ppTutorial('zoom');   // tarea 571: el zoom con los dedos de los tableros de 7x7 o más
 }
 // un toque del jugador en la burbuja i del nivel abierto
 function ppToque(i) {
@@ -200,21 +202,21 @@ function ppPremioGordo(T, r) {
 }
 // lo que pasa después de cualquier toque (del jugador o de un amigo): castigos, cargar a los que saltan y acabar el nivel
 function ppTrasToque(T, i, r) {
-  ppRetosToque(T, r);   // los retos del mundo (js/comun/retos/retos-juego.js)
+  ppRetosToque(T, r, i);   // los retos del mundo (js/comun/retos/retos-juego.js)
   ppEscTrasToque(T, r);   // la primera acción decide qué pasa con la burbuja arcoíris (js/comun/coleccion/escondidos-juego.js)
   if (r.castigo) {
     for (let k = 0; k < r.castigo; k++) ppPierdeVida();
     play('ppDano'); ppVibra([30, 40, 30]); ppFxDano();
-    if (SAVE.vidas <= 0) { T.hecho = true; PP_TRAMOS_PARTIDA.pierde(T); ppMarcaDentro(false); setTimeout(() => ppSinCorazones(), 500); return; }
+    if (!ppHayCorazon()) { T.hecho = true; PP_TRAMOS_PARTIDA.pierde(T); ppMarcaDentro(false); setTimeout(() => ppSinCorazones(), 500); return; }
   }
   if (r.hecho && PP_COMBO_GUIA.resuelto(T)) return;   // la práctica de combos no se gana: pasa al nivel
-  if (r.hecho) { PP_P.salas++; ppMarcaDentro(false); ppFxConfeti(T); setTimeout(() => { if (PP_P && PP_P.T === T) ppFiestaToques(T, ppSalaHecha); }, 520); return; }   // la fiesta de toques sobrantes, antes de la victoria (js/comun/victoria/victoria-fiesta.js)
+  if (r.hecho) { PP_P.salas++; ppMarcaDentro(false); ppFxConfeti(T); setTimeout(() => { if (PP_P && PP_P.T === T) ppFiestaToques(T, ppSalaHecha); }, 520); return; }   // los toques sobrantes, antes de la victoria (victoria/victoria-fiesta.js)
   ppAvisoPocosToques(T, r);   // «¡Quedan 3 toques!» al llegar a pocos (js/comun/partida/marcador.js, tarea 443)
-  // los que saltan se cargan con cada burbuja reventada (también las que revientan otros amigos: hay reacciones en cadena)
+  // los que saltan se cargan con cada pop (también los de otros amigos: hay reacciones en cadena)
   if (T.lo) return;   // en pesadilla los amigos no saltan
   const pulsa = ppPulsarActivo(T.d);
   ppEquipoNivel(T.d).forEach((id, k) => {
-    const fx = ppFxDe(id); if (!fx.salta) return;
+    const fx = ppFxNivel(id); if (!fx.salta) return;
     if (pulsa) { ppPulsarCarga(id, r.pops.length, fx); return; }   // nueva dificultad: se llena y queda listo, no salta solo
     const s = PP_SALTOS.suma(PP_P.carga[id], r.pops.length, fx.salta);   // js/comun/partida/saltos-reglas.js
     PP_P.carga[id] = s.carga;
@@ -230,7 +232,7 @@ function ppPegaMiel(T, id, k, i) {
 function ppSaltaSlime(id, k, golpes) {
   const T = PP_P.T, fx = ppFxDe(id);
   // Copito, Medusita y los de la región 2 van antes a las piezas de su tipo que sigan arriba (ppSuyasDe, js/comun/mundos/regiones/aspas.js); los demás, a burbujas de la solución
-  const suyas = ppSuyasDe(T.esp, T.up, fx, T.miel);
+  const suyas = ppSuyasDe(T.esp, T.up, fx, T.miel, T.mask, T.n);
   if (fx.miel && suyas.length) return ppPegaMiel(T, id, k, suyas[Math.floor(Math.random() * suyas.length)]);
   // con cohetes, los de la solución en su orden (el primero no levanta nada; js/comun/dibujo/cohetes.js); si no, al azar
   const objetivos = suyas.length ? ppDestinosSalto(suyas.sort(() => Math.random() - 0.5), golpes, fx.mismo) : (ppSolEnOrden(T) ? [...T.sol] : [...T.sol].sort(() => Math.random() - 0.5)).slice(0, golpes);
@@ -303,7 +305,7 @@ function ppSinToques() {
   if (ppPrimerosGratis()) { ppMarcaDentro(false); play('ppDano'); ppVentanaSinToquesGratis(); return; }   // niveles 1 a 3 de una partida nueva (tarea #140)
   PP_P.T.rachaAntes = SAVE.racha || 0;   // para decir en «¡Casi!» si se ha perdido la racha (js/comun/victoria/pantalla-victoria.js)
   ppMarcaDentro(false); ppPierdeVida(ppHabSalvaRacha()); ppApuntaFallo(PP_P.T.d); play('ppDano'); ppVibra([30, 40, 30]); ppFxDano(); ppGuardaCamino();   // ppHabSalvaRacha: Racha a salvo (js/comun/mundos/habilidades-niveles.js)
-  if (SAVE.vidas <= 0) { setTimeout(() => ppSinCorazones(), 400); return; }
+  if (!ppHayCorazon()) { setTimeout(() => ppSinCorazones(), 400); return; }
   ppVentanaSinToques();
 }
 // sin corazones: el camino no se pierde; se espera a que vuelvan o se llenan con monedas

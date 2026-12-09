@@ -9,8 +9,9 @@ const PP_LETRA = 0.74;   // Fredoka es más ancha que la letra pixelada de antes
 // el lado del tablero en el lienzo (de 540 de ancho): el de siempre, y algo más grande con 7x7 (regiones nuevas) para que cada burbuja se toque cómoda
 // en el móvil: con 470, una celda de 67 mide 44 px o más en una pantalla de 360 px de ancho (tarea #152, nodo A6)
 const ppLadoTablero = n => (n >= 7 ? 470 : 440);
-function ppGeomBase(n) { const lado = ppLadoTablero(n), x = (540 - lado) / 2, y = Math.round(PP_V.H / 2 - lado / 2 - 40); return { n, x, y, lado, celda: lado / n }; }
-// con zoom (tableros de 8x8 o más, js/comun/zoom/zoom-tablero.js) las burbujas se mueven y crecen dentro de la ventana de ppGeomBase
+// los de 7x7 o más suben 24 para no pegarse a los botones de abajo (tarea 571)
+function ppGeomBase(n) { const lado = ppLadoTablero(n), x = (540 - lado) / 2, y = Math.round(PP_V.H / 2 - lado / 2 - 40 - (n >= 7 ? 24 : 0)); return { n, x, y, lado, celda: lado / n }; }
+// con zoom (tableros de 7x7 o más, js/comun/zoom/zoom-tablero.js) las burbujas se mueven y crecen dentro de la ventana de ppGeomBase
 const ppGeom = n => PP_ZOOM.geom(ppGeomBase(n));
 function ppCentro(g, i) { const x = i % g.n, y = (i - x) / g.n; return [g.x + (x + 0.5) * g.celda, g.y + (y + 0.5) * g.celda]; }
 function ppCeldaEn(g, lx, ly) { if (lx < g.x || ly < g.y || lx >= g.x + g.lado || ly >= g.y + g.lado) return -1; return Math.floor((ly - g.y) / g.celda) * g.n + Math.floor((lx - g.x) / g.celda); }
@@ -104,7 +105,7 @@ function ppSlimeRepuesto(c, id, cx, cy, r, t, alpha) {
 }
 /* ---------- el tablero de silicona ---------- */
 function ppPintaTablero(c, T, t) {
-  const g = ppGeom(T.n), r = g.celda * 0.4, estilo = ppEstiloDeTablero(T);
+  const g = ppGeom(T.n), r = g.celda * (T.n >= 7 ? 0.44 : 0.4), estilo = ppEstiloDeTablero(T);
   const ent = PP_FX.entrada, esc = 1 - Math.pow(ent, 2) * 0.6;
   c.save(); PP_ZOOM.recorta(c, T.n); c.translate(270, g.y + g.lado / 2); c.scale(esc, esc); c.translate(-270, -(g.y + g.lado / 2));
   // la base: la bandeja de silicona de Yoshi (estirada al tamaño del tablero) o, si aún no está, una pastel con borde grueso
@@ -120,16 +121,18 @@ function ppPintaTablero(c, T, t) {
   for (let i = 0; i < T.up.length && M.pinta('burbujas'); i++) {
     const [cx, cy] = ppCentro(g, i);
     if (T.mask && !T.mask[i]) continue;   // los huecos de la forma (corazón, flor…) no llevan burbuja
-    ppBurbuja(c, cx, cy, r, i, T.n, T.up[i], T.slimes[i] || null, T.pista === i, T.trampas.has(i), t, estilo);
-    if (estilo && estilo.burbuja) ppCaritaEnBurbuja(c, cx, cy, r, i, T, t, estilo.caritas);   // js/comun/dibujo/caritas.js
+    const up = ppDmUpVisto(T, i);   // la de nata del duelo del jefe, como la doble (js/comun/nim/duelo-manias-pinta.js)
+    ppBurbuja(c, cx, cy, r, i, T.n, up, T.slimes[i] || null, T.pista === i, T.trampas.has(i), t, estilo);
+    if (estilo && estilo.burbuja) ppCaritaEnBurbuja(c, cx, cy, r, i, T, t, estilo.caritas, up);   // js/comun/dibujo/caritas.js
     if (T.up[i] && (T.up[i] === 3 || (T.esp && T.esp[i]))) ppEspecial(c, cx, cy, r, i, T, t);
   }
+  PP_ESPACIO_DIBUJO.agujeros(c, T, g, r, t);   // región 4: los agujeros gemelos en sus casillas sin burbuja (js/comun/dibujo/espacio-dibujo.js)
   M.marca('burbujas');
   if (M.pinta('arcoiris')) ppEscPinta(c, T, g, r, t);   // la burbuja brillante: sin T.esc (sin burbuja brillante) no pinta nada (js/comun/coleccion/escondidos-juego.js)
   M.marca('arcoiris');
   if (T.mano && T.pista !== null) { const [mx, my] = ppCentro(g, T.pista); ppMano(c, mx, my, t); }
   c.restore();
-  PP_TUNEL_DIBUJO.marcas(c, T, g, r);   // región 3: la marquita de cada fila o columna con túnel, por fuera del recorte del zoom (js/comun/dibujo/tunel-dibujo.js)
+  PP_TUNEL_DIBUJO.marcas(c, T, g, r, t);   // región 3: la marquita de cada fila o columna con túnel, por fuera del recorte del zoom (js/comun/dibujo/tunel-dibujo.js)
 }
 /* ---------- estrellas ---------- */
 function ppEstrella(c, x, y, s, llena) {
@@ -144,6 +147,12 @@ function ppCorazon(c, x, y, s, lleno) {
   c.save(); c.translate(x, y + s * 0.1); c.beginPath(); c.moveTo(0, s * 0.4); c.bezierCurveTo(-s * 0.7, -s * 0.1, -s * 0.3, -s * 0.6, 0, -s * 0.25); c.bezierCurveTo(s * 0.3, -s * 0.6, s * 0.7, -s * 0.1, 0, s * 0.4);
   c.fillStyle = lleno ? '#ff4a6a' : '#3a2a44'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#1a1030'; c.stroke(); c.restore();
 }
+// un corazón amarillo pequeño DENTRO de uno rojo (los corazones «para jugar», tarea 699): ~0,42 del rojo (de tamaño `s`), un pelín abajo del centro
+function ppCorazonAmarillo(c, x, y, s) {
+  const r = s * 0.42;
+  c.save(); c.translate(x, y + s * 0.16); c.beginPath(); c.moveTo(0, r * 0.4); c.bezierCurveTo(-r * 0.7, -r * 0.1, -r * 0.3, -r * 0.6, 0, -r * 0.25); c.bezierCurveTo(r * 0.3, -r * 0.6, r * 0.7, -r * 0.1, 0, r * 0.4);
+  c.fillStyle = '#ffc83a'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#c98a12'; c.stroke(); c.restore();
+}
 // monedas y perlas, siempre a la vista mientras juegas (Daniel, 31-10-2026). Empieza en x; devuelve dónde acaba
 // monedas y perlas seguidas, sin montarse (cada cifra ocupa lo que mide)
 function ppPintaMonedero(c, x, y) {
@@ -154,10 +163,21 @@ function ppPintaMonedero(c, x, y) {
   ppPerla(c, x2 + 12, y, 26); ppTexto(c, p, x2 + 28, y + 1, 22, '#fff', 'left', '#c43a84');
 }
 /* ---------- partículas, saltos y textos flotantes ---------- */
+// la onda de un golpe en un mundo píxel: los cuadraditos que da PP_CHISPAS.anillo
+function ppPintaAnillo(c, a) {
+  c.globalAlpha = a.luz; c.fillStyle = '#ffffff';
+  for (const q of a.puntos) c.fillRect(q.x, q.y, a.lado, a.lado);
+  c.globalAlpha = 1;
+}
 function ppPintaEfectos(c, t) {
-  for (let i = 0, paso = PP_AHORRO.pasoParticulas(); i < PP_FX.parts.length; i += paso) { const p = PP_FX.parts[i]; c.beginPath(); c.arc(p.x, p.y, p.r * (1 - p.t / p.vida), 0, Math.PI * 2); c.fillStyle = p.col; c.fill(); }
+  const pixel = PP_FX.pixel;   // en un mundo píxel, en cuadraditos (js/comun/dibujo/chispas.js, tarea 618)
+  for (let i = 0, paso = PP_AHORRO.pasoParticulas(); i < PP_FX.parts.length; i += paso) {
+    const p = PP_FX.parts[i]; c.fillStyle = p.col;
+    if (pixel) { const q = PP_CHISPAS.cuadro(p); c.fillRect(q.x, q.y, q.lado, q.lado); continue; }
+    c.beginPath(); c.arc(p.x, p.y, p.r * (1 - p.t / p.vida), 0, Math.PI * 2); c.fill();
+  }
   for (const s of PP_FX.saltos) { const k = Math.min(1, s.t / 0.8), y = s.y - Math.sin(k * Math.PI) * 160 - k * 40; ppSlimeRepuestoOImagen(c, s.id, s.x, y, 34 + k * 16, t, 1); }
-  for (const o of PP_FX.ondas) { const k = o.t / 0.45; c.beginPath(); c.arc(o.x, o.y, o.r * k, 0, Math.PI * 2); c.lineWidth = 10 * (1 - k); c.strokeStyle = `rgba(255,255,255,${1 - k})`; c.stroke(); }
+  for (const o of PP_FX.ondas) { const k = o.t / 0.45; if (pixel) { ppPintaAnillo(c, PP_CHISPAS.anillo(o.x, o.y, o.r * k, k)); continue; } c.beginPath(); c.arc(o.x, o.y, o.r * k, 0, Math.PI * 2); c.lineWidth = 10 * (1 - k); c.strokeStyle = `rgba(255,255,255,${1 - k})`; c.stroke(); }
   PP_ATAQUE_FX.pinta(c);   // estela, cositas y golpes de los ataques de los compañeros (flag 'ataques-companeros')
   // el slime volando del equipo al tablero: en arco, girando y estirado en el aire
   for (const v of PP_FX.vuelos) {
@@ -198,6 +218,8 @@ function ppPintaSala(c, t) {
   M.marca('fondo'); c.save(); c.translate(0, ppFxBote()); ppPintaTablero(c, T, t); ppPesPinta(c, T, t); c.restore();   // (ppPesPinta: los compañeros de Pesadilla de la región 2, js/comun/mundos/pesadilla-pinta.js) el botecito de la bandeja al tocar (tarea #110)
   if (T.nim) ppPintaFilaNim(c, T, t);
   PP_TUNEL_DIBUJO.avisos(c, t);   // región 3, con zoom: la flechita del pop que no se ve
+  PP_ESPACIO_DIBUJO.ondas(c, T, t);   // región 4: el aro del planeta y el destello de los agujeros (js/comun/dibujo/espacio-dibujo.js)
+  PP_TABLERO_VIDA.pinta(c, T, t);   // región 3: el compañero que anima y lo que se toca alrededor del tablero (js/comun/dibujo/tablero-vida.js)
   PP_ZOOM.pintaMini(c);   // de cerca, qué parte del tablero se ve
   if (M.pinta('marcador')) ppPintaMarcador(c, t);
   M.marca('marcador');   // con la fila del duelo del nivel

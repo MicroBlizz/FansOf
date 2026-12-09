@@ -47,19 +47,23 @@ function ppOfreceSeguir(T) {
   t.appendChild(ppBoton(tr('Rendirse'), 'pp-btn2 pp-azul', () => { ppCierra(); T.hecho = true; ppSinToques(); }));
 }
 /* ---------- sin corazones (tarea #246, opción B de Pepins: primero lo gratis) ---------- */
-// qué va en el botón rosa grande: el anuncio si hay y quedan hoy; si no, llenar con monedas si llegan; si tampoco, ninguno (y lo
-// único grande es el dorado de perlas)
-const ppSinCorazonesPrincipal = (hayAnuncio, monedas, precio) => (hayAnuncio ? 'anuncio' : monedas >= precio ? 'monedas' : null);
+// qué va en el botón rosa grande: el anuncio si hay y quedan hoy; si no, llenar con monedas si llegan y aún se puede hoy (`quedan`,
+// tarea 699); si tampoco, ninguno (y lo único grande es el dorado de perlas)
+const ppSinCorazonesPrincipal = (hayAnuncio, monedas, precio, quedan = 1) => (hayAnuncio ? 'anuncio' : monedas >= precio && quedan > 0 ? 'monedas' : null);
 // en `t`: el rosa (lo gratis) y el dorado (llenar con perlas, con sus euros). En `mas` (la caja de «Más opciones»): llenar con
 // monedas cuando no es el rosa
 function ppBotonesSinCorazones(t, mas, alLlenar, vuelta = null) {
   const quedan = PP_CFG.anuncio.vidasDia - ppAnunciosHoy();
-  const prin = ppSinCorazonesPrincipal(ppHayAnuncios() && quedan > 0, SAVE.monedas, PP_CFG.precioVidas);
-  if (prin === 'anuncio') t.appendChild(ppBoton(tr('VER ANUNCIO: +1 CORAZÓN ({n} hoy)', { n: quedan }), 'pp-btn', () => ppVerAnuncio('pop-vida', () => { SAVE.anunciosHoy++; ppSumaVida(1); alLlenar(); })));
+  const llenar = ppLlenarQuedan(), prin = ppSinCorazonesPrincipal(ppHayAnuncios() && quedan > 0, SAVE.monedas, PP_CFG.precioVidas, llenar);
+  if (prin === 'anuncio') t.appendChild(ppBoton(tr('VER ANUNCIO: +1 CORAZÓN ({n} hoy)', { n: quedan }), 'pp-btn', () => ppVerAnuncio('pop-vida', () => { SAVE.anunciosHoy++; ppSumaCorazonAnuncio(); alLlenar(); })));
   const monedas = ppBotonPrecio(tr('LLENAR'), PP_CFG.precioVidas, prin === 'monedas' ? 'pp-btn' : 'pp-btn2 pp-sec', () => { if (ppLlenaVidas()) alLlenar(); });
   if (prin === 'monedas') t.appendChild(monedas);
-  t.appendChild(ppBotonPerlas(tr('LLENAR'), PP_CFG.perlas.vidas, 'pp-btn2 pp-pago', () => { SAVE.vidas = PP_CFG.vida; SAVE.vidaT = Date.now(); ppGuarda(); alLlenar(); }, vuelta, 'vidas'));
-  if (prin !== 'monedas') mas.appendChild(monedas);
+  t.appendChild(ppBotonPerlas(tr('LLENAR'), PP_CFG.perlas.vidas, 'pp-btn2 pp-pago', () => { SAVE.vidas = PP_CFG.vida; SAVE.vidaT = Date.now(); ppLlenaAmarillos(); alLlenar(); }, vuelta, 'vidas'));
+  if (prin === 'monedas') return;
+  if (llenar > 0) { mas.appendChild(monedas); return; }
+  // ya se llenaron hoy con monedas (tarea 699): lo dice en «Más opciones» y Lola lo explica la primera vez
+  mas.insertAdjacentHTML('beforeend', `<p class="pp-sub">${tr('Con monedas, una vez al día. ¡Mañana otra vez!')}</p>`);
+  if (SAVE.monedas >= PP_CFG.precioVidas) ppTutorial('llenarDia');   // solo si lo que frena es el día, no que falten monedas
 }
 /* ---------- la tienda (con pestañas, como Candy Crush) ---------- */
 // OFERTAS (pack de bienvenida, la de atasco, la hucha y el pase) · PERLAS (los paquetes con euros) · AYUDAS (con perlas, sueltas o
@@ -81,7 +85,7 @@ function ppTienda(vuelta, pestana) {
     if (k === 'perlas') b.insertAdjacentHTML('afterbegin', ppIcono('i-perla', 20, '#ffd1ec'));   // la que más se compra, en dorado (tarea #187)
     b.onclick = () => { play('select'); ppTienda(undefined, k); }; tabs.appendChild(b);
   }
-  t.appendChild(tabs); t.classList.add('pp-tienda');   // el mismo alto en todas las pestañas (css/pop.css, tarea #185)
+  t.appendChild(tabs); t.classList.add('pp-tienda');   // el mismo alto en todas las pestañas (css/tienda.css, tarea #185)
   const caja = document.createElement('div'); caja.className = 'pp-packs'; t.appendChild(caja);
   const tarjeta = (html, f, clase = '') => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pp-pack ' + clase; b.innerHTML = html; b.onclick = () => { play('select'); PP_TIENDA_BAJADA = caja.scrollTop; ppTiendaToque(b); f(); }; caja.appendChild(b); return b; };
   (PP_TIENDA_PESTANAS[PP_TIENDA_PESTANA] || ppTiendaOfertas)(tarjeta, caja);   // lo de cada pestaña: js/comun/tienda/tienda-venta.js (tarea #187) y js/comun/tienda/tienda-perlas.js (#266)

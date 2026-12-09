@@ -12,4 +12,11 @@ IDIOMA.add({
   "¡JUGAR!": "PLAY!",
   "MI NIVEL": "MY LEVEL",
   "Antes, pasa el nivel {n}": "First, beat level {n}",
+  "¡Moneda escondida {n} de 10!": "Hidden coin {n} of 10!",
+  "¡Sácame de aquí en el nivel 7!": "Get me out in level 7!",
+  "¡Gracias por sacarme!": "Thanks for saving me!",
+  "¡Este mundo mola!": "This world rocks!",
+  "¡Vamos a por el jefe!": "Let's go get the boss!",
+  // la flechita del lateral derecho del camino (tarea 739, js/comun/tienda/lateral-globo.js)
+  "Más": "More",
 });

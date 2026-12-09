@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-1.js (construir, ADR 276): 27 archivos; la tabla de líneas va en games/pop/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-1.js (construir, ADR 276): 29 archivos; la tabla de líneas va en games/pop/paquetes/juego-1.js.lineas.json
 // Fans Of · La serie: las canciones. Están escritas como partituras (no hay archivos de sonido): el motor de música las toca nota a nota.
 // Una por facción, la del menú, una por jefe y las dos del final de la partida. Un juego puede añadir las suyas con Object.assign(TRACKS, {…}).
 'use strict';
@@ -311,6 +311,9 @@ const TRACKS = (() => {
 const PP_NUEVA = () => ({ v: 1, record: 0, victorias: 0, partidas: 0, vistos: {}, estrellas: 0, vol: 1, mus: 0.5, ayuda: false, tuto: {}, run: null, pixel: false,
   vidas: 5, vidaT: 0, monedas: 0, huecos: 0, huecosV: 2, mejor: {}, cofres: 0, dentro: false,
   cofreDia: '', cofreHoy: 0,   // los corazones de hoy de la Caja de botín (js/comun/tienda/monedero.js, tarea #236)
+  bote: 0, invita: null,   // el bote de corazones de amigos (hasta 20) y, si entraste invitado, hasta qué nivel lo has dicho ({ nivel }) (js/comun/amigos/, tarea 756)
+  amar: 5, amarT: 0, amarRegalo: false,   // los corazones amarillos «para jugar» (js/comun/tienda/amarillos.js, tarea 699)
+  llenaDia: '', llenaHoy: 0,   // las veces de hoy que se han llenado los corazones con monedas (js/comun/tienda/monedero.js, tarea 699)
   perlas: 0, anuncioDia: '', anunciosHoy: 0,                                                    // fase 3: la moneda de pago y los anuncios del día (js/comun/tienda/tienda.js)
   ayudasDia: null,  // ayudas sin perlas de hoy en la ventanita de comprar (js/comun/tienda/ayudas-dia-reglas.js, tarea 648): { dia, anuncios, monedas: { ayuda: n } }
   duelo: { gan: 0, per: 0, fallo: 0.45, dia: '', hoy: 0 },                                    // el duelo contra el CEO (js/modos/duelo/duelo.js)
@@ -328,7 +331,8 @@ const PP_NUEVA = () => ({ v: 1, record: 0, victorias: 0, partidas: 0, vistos: {}
   edad: '',          // 'menor' o 'adulto' (nunca el año): la pregunta de js/comun/pantallas/edad-juego.js, tarea #254; '' = aún no se sabe
   cuentaInv: 0,      // la invitación a crear cuenta (js/comun/amigos/cuenta-invitacion-juego.js, tarea #155): 0 sin ver, 1 vista, 2 recordada
   mundos: null,      // los mundos ya presentados (js/comun/mundos/mundo-presenta-juego.js, tarea #272); null = partida de antes: solo el de ahora
-  historiaFin: false,   // el final de la Torre del CEO ya contado (js/comun/mundos/historia-juego.js, tarea 514)
+  historiaFin: false,   // el final de la Torre del CEO ya contado, de antes de los pisos por región: solo la región 1 (tarea 514)
+  historiaFines: [],    // los finales de la Torre ya contados, por número de región (js/comun/mundos/historia-juego.js, tarea 619)
   cole: null,        // la colección de compañeros (tarea #142, js/comun/coleccion/coleccion-juego.js), creada la primera vez
   amigosLola: '' });   // el último día (AAAA-MM-DD de España) en que se abrió el regalo de Lola de la pestaña Amigos (tarea #145, js/comun/amigos/pantalla-amigos.js)
 const PP_VOL = VOLUMEN.crear({ musicaBase: 0.3 });   // la mezcla de Pop: la música a la mitad suena a 0,15
@@ -356,11 +360,20 @@ function musicUpdate() { /* la música la elige ppMusica (js/comun/dibujo/sonido
 
 ;
 // Fans of Pop · EL ENTORNO: en qué web corre el juego y si hay una prueba automática en marcha. Lo usa el juego publicado para decidir
-// lo que solo sale en la alfa y en localhost (ppEsPruebas), si una compra se da sin cobrar (ppCompraDePrueba: el interruptor del panel DEV,
+// lo que solo sale en la alfa y en localhost (ppEsPruebas), si sale el Mundo Píxel (ppRegionPixel), si salen el bote de amigos e Invitar (ppAmigosBote), si una compra se da sin cobrar (ppCompraDePrueba: el interruptor del panel DEV,
 // SAVE.devCompras, que solo vale ahí) y si hay un escenario automático jugando (PP_AUTOMATICO: lo enciende y apaga js/dev/escenarios-juego.js;
 // mientras tanto no salen compañeros escondidos) y si la prueba de rendimiento puede correr (ppBancoPuede). Vive en común porque lo lee el juego; los botones que lo cambian están en js/dev/.
 'use strict';
 const ppEsPruebas = () => typeof NUCLEO !== 'undefined' && (NUCLEO.alfa || NUCLEO.desarrollo);
+// ¿sale el Mundo Píxel (región 3)? En la alfa y en localhost, siempre; fuera, con el flag 'pop-mundo-pixel' (abierto solo en la app de Android, SQL 279; ADR 365).
+// Lo leen AL CARGAR la región, sus jefes, sus compañeros y el capítulo de la agenda: vale el flag guardado del arranque anterior (en la app, desde la 2.ª apertura).
+// Se quita con la tarea 621, que abre la región a todos.
+const ppRegionPixel = () => ppEsPruebas() || (typeof NUCLEO !== 'undefined' && typeof NUCLEO.flag === 'function'
+  && NUCLEO.flag('pop-mundo-pixel', 'Pop: el Mundo Píxel (región 3) fuera de la alfa, en la app de pruebas', false));
+// ¿salen el bote de corazones de amigos y la pantalla Invitar (tarea 756, ADR 377)? En la alfa y en localhost, siempre; fuera, con el flag
+// 'pop-amigos-bote' (abierto en la app de Android de pruebas, SQL 282). Se quita cuando Pepins lo dé por bueno.
+const ppAmigosBote = () => ppEsPruebas() || (typeof NUCLEO !== 'undefined' && typeof NUCLEO.flag === 'function'
+  && NUCLEO.flag('pop-amigos-bote', 'Pop: bote de corazones de amigos e invitar con premio (tarea 756)', false));
 // ¿puede correr la prueba de rendimiento automática (js/dev/banco-juego.js y banco-envio.js)? La alfa y localhost (ppEsPruebas) y la app de Android:
 // allí no se puede escribir una dirección, y a ?banco=1 solo se llega desde el botón del panel DEV, que en la app solo sale con el rol «alfa».
 // En la web de la release no hace nada.
@@ -501,6 +514,87 @@ const PP_COMP_R2 = (() => {
 })();
 
 ;
+// Fans of Pop · COMPAÑEROS DE LA REGIÓN 3 «Mundo Píxel» (datos; tarea 616): 10 de rescate (nivel 7 de cada mundo 21 a 30, modo Niveles), con sus 10 habilidades
+// y su página del álbum. Nombres y habilidades elegidos por Pepins el 08-12-2026 (tarjeta); dibujos de Yoshi, versión A salvo el Salón Recreativo (B), preparados
+// con herramientas/comfyui/pop/preparar_companeros_region3.py. Como la región, SOLO EN PRUEBAS (alfa y desarrollo, o el flag pop-mundo-pixel: ppRegionPixel) hasta la 621: fuera de ellas
+// PP_COMP_R3 es null y js/comun/coleccion/companeros-datos.js no suma nada. Mismo formato que la región 2 (companeros-region2.js): `prefiere` es un tipo de
+// PP_ESP (cohete 3, pétalo 5, aspas 6 a 9, aspa grande 8, moneda 12), una lista, 'especial' o 'tubo' (las pegadas a una tubería: js/comun/mundos/regiones/aspas.js); sin `prefiere`, a burbujas buenas.
+// Todos saltan a piezas que salen en la región 3 (Pepins, 08-12-2026: «Que ayuden en los mundos píxel»).
+// Y 10 escondidos (tarea 723, aprobados por Pepins el 09-12-2026 tal cual la hoja): de día los de Duelos (mundos 21, 23, 25, 27 y 29) y de noche los de
+// Pesadilla (22 a 30, los pares), con 10 habilidades que no repiten ninguna. Su clave en `fx` (dTele, pFoto...) la hacen js/comun/nim/habilidades-duelo-r3.js
+// (Duelos) y js/comun/mundos/pesadilla-companeros-r3.js (Pesadilla).
+'use strict';
+const PP_COMP_R3 = (typeof ppRegionPixel === 'function' && ppRegionPixel()) ? (() => {
+  const f = Object.freeze;
+  const HAB = f({
+    fontanero: f({ modo: 'N', nombre: 'Fontanero', texto: 'Salta a una burbuja pegada a una tubería: revienta también la del otro lado.' }),
+    picotazo: f({ modo: 'N', nombre: 'Picotazo', texto: 'Salta antes a las aspas.' }),
+    pinchito: f({ modo: 'N', nombre: 'Pinchito', texto: 'Salta antes a los pétalos.' }),
+    gominola: f({ modo: 'N', nombre: 'Gominola', texto: 'Salta antes a los cohetes.' }),
+    bolanieve: f({ modo: 'N', nombre: 'Bola de nieve', texto: 'Salta antes a las monedas píxel.' }),
+    botin: f({ modo: 'N', nombre: 'Botín', texto: 'Salta antes a las monedas píxel.' }),
+    cuerda: f({ modo: 'N', nombre: 'Dale cuerda', texto: 'Salta antes a las aspas grandes.' }),
+    hechizo: f({ modo: 'N', nombre: 'Hechizo', texto: 'Salta a los cohetes y a los pétalos y los apaga: hacen pop sin más.' }),
+    comodin: f({ modo: 'N', nombre: 'Comodín', texto: 'Salta a cualquier pieza especial.' }),
+    lluviapixel: f({ modo: 'N', nombre: 'Lluvia píxel', texto: 'Cada muchos pops hace pop en cinco burbujas buenas.' }),
+    teletransporte: f({ modo: 'D', nombre: 'Teletransporte', texto: 'Pasa 1 burbuja de una fila a otra. Una vez por duelo.' }),
+    lag: f({ modo: 'D', nombre: 'Lag', texto: 'El rival tiene que hacer pop en 2 o más en su próximo turno.' }),
+    encoger: f({ modo: 'D', nombre: 'Encoger', texto: 'Una vez, todas las filas de 3 o más pierden 1 burbuja.' }),
+    doblefila: f({ modo: 'D', nombre: 'Doble fila', texto: 'Una vez, haces pop en dos filas en el mismo turno.' }),
+    pausa: f({ modo: 'D', nombre: 'Pausa', texto: 'En un turno tuyo la barra de estrellas no baja.' }),
+    fotosol: f({ modo: 'P', nombre: 'Foto de la solución', texto: 'Te enseña la solución entera 2 segundos. Una vez.' }),
+    arranque: f({ modo: 'P', nombre: 'Arranque', texto: 'Al empezar, hace gratis los toques buenos de la primera fila.' }),
+    guardar: f({ modo: 'P', nombre: 'Guardar partida', texto: 'Guardas el tablero y vuelves a ese momento cuando quieras. Una vez.' }),
+    filasverdes: f({ modo: 'P', nombre: 'Filas en verde', texto: 'Las filas que ya no necesitan más toques se ponen verdes.' }),
+    calorfrio: f({ modo: 'P', nombre: 'Caliente o frío', texto: 'Tras cada toque, su barrita sube si te acercaste y baja si no.' }),
+  });
+  // dibujo de repuesto por código (color, color2 y pinta) hasta que cargue el de Yoshi, y su fx (cifras de salida, como la región 2)
+  const a = (nombre, color, color2, pinta, fx) => f({ nombre, color, color2, pinta, fx: f(fx) });
+  const DIBUJOS = f({
+    minerito: a('Minerito Linterna', '#a8f0d0', '#e0b020', '', { salta: 12, golpes: 1, prefiere: 'tubo' }),
+    tucanloco: a('Tucán Pico Loco', '#f0a050', '#3a8a3a', '', { salta: 12, golpes: 1, prefiere: f([6, 7, 8, 9]) }),
+    cactuspinchudo: a('Cactus Pinchudo', '#b0e090', '#4a8a3a', '', { salta: 12, golpes: 1, prefiere: 5 }),
+    dinogominola: a('Dinosaurito Gominola', '#90d870', '#e07a30', '', { salta: 13, golpes: 1, prefiere: 3 }),
+    bolitanieve: a('Bolita de Nieve', '#f4f6fa', '#e07aa0', '', { salta: 13, golpes: 1, prefiere: 12 }),
+    piratapeque: a('Pirata Pequeñín', '#90b8f0', '#3a3a5a', '', { salta: 13, golpes: 1, prefiere: 12 }),
+    juguetecuerda: a('Juguete de Cuerda', '#ffe066', '#c08a20', '', { salta: 13, golpes: 1, prefiere: 8 }),
+    aprendizmago: a('Aprendiz de Mago', '#a8d8f0', '#5a3a8a', '', { salta: 14, golpes: 1, prefiere: f([3, 5]) }),
+    gamerjoystick: a('Gamer Joystick', '#90e8f0', '#d0404a', '', { salta: 13, golpes: 1, prefiere: 'especial' }),
+    caballerito: a('Caballerito del Castillo', '#f0b0c8', '#a0a8b8', '', { salta: 20, golpes: 5 }),
+    telescopito: a('Telescopito Neón', '#d8d8f8', '#30c8d8', 'antena', { dTele: 1 }),
+    lagui: a('Lagui', '#f06a5a', '#f0b040', '', { dLag: 1 }),
+    encogidin: a('Encogidín', '#8ad0f0', '#3a7ab8', '', { dEncoger: 1 }),
+    chipito: a('Chipito', '#90e090', '#c8f040', '', { dDoble: 1 }),
+    consolita: a('Consolita', '#9aa0b0', '#f0c840', 'antena', { dPausa: 1 }),
+    camaritaojo: a('Camarita Ojo', '#a8acb8', '#f0c020', '', { pFoto: 1 }),
+    teletorrecita: a('Teletorrecita', '#f8e8c8', '#c0a0e0', '', { pArranque: 1 }),
+    cartuchito: a('Cartuchito', '#f0d8f0', '#3a3a5a', '', { pGuarda: 1 }),
+    torrecitargb: a('Torrecita RGB', '#f8d8f0', '#2a2a3a', '', { pVerde: 1 }),
+    cargandito: a('Cargandito', '#2a3a7a', '#40c8e8', '', { pCalor: 1 }),
+  });
+  const i = (rar, hab, t = 'rescate') => f({ rar, pag: 'pixel', hab, via: f({ t }) });
+  const e = (rar, hab) => i(rar, hab, 'escondido');
+  const INFO = f({
+    minerito: i('c', 'fontanero'), tucanloco: i('c', 'picotazo'), cactuspinchudo: i('c', 'pinchito'), dinogominola: i('r', 'gominola'),
+    bolitanieve: i('r', 'bolanieve'), piratapeque: i('r', 'botin'), juguetecuerda: i('r', 'cuerda'), aprendizmago: i('e', 'hechizo'),
+    gamerjoystick: i('e', 'comodin'), caballerito: i('l', 'lluviapixel'),
+    telescopito: e('c', 'teletransporte'), lagui: e('c', 'lag'), encogidin: e('r', 'encoger'), chipito: e('r', 'doblefila'), consolita: e('e', 'pausa'),
+    camaritaojo: e('c', 'fotosol'), teletorrecita: e('c', 'arranque'), cartuchito: e('r', 'guardar'), torrecitargb: e('r', 'filasverdes'), cargandito: e('e', 'calorfrio'),
+  });
+  // dónde se esconden: mundo (índice en PP_MUNDOS: el mundo 21 es el 20) y momento; de día los impares (Duelos) y de noche los pares (Pesadilla)
+  const d = (mundo, momento) => f({ mundo, momento });
+  const DONDE = f({
+    telescopito: d(20, 'dia'), lagui: d(22, 'dia'), encogidin: d(24, 'dia'), chipito: d(26, 'dia'), consolita: d(28, 'dia'),
+    camaritaojo: d(21, 'noche'), teletorrecita: d(23, 'noche'), cartuchito: d(25, 'noche'), torrecitargb: d(27, 'noche'), cargandito: d(29, 'noche'),
+  });
+  // la página del álbum: el premio de siempre (300 monedas y 1 perla)
+  const PAGINA = f({ id: 'pixel', nombre: 'Mundo Píxel', premio: f({ monedas: 300, perlas: 1 }) });
+  // los de rescate de los mundos 21 a 30, en orden (PP_RESCATES, js/comun/partida/tablero.js, puestos 20 a 29)
+  const RESCATES = f(['minerito', 'tucanloco', 'cactuspinchudo', 'dinogominola', 'bolitanieve', 'piratapeque', 'juguetecuerda', 'aprendizmago', 'gamerjoystick', 'caballerito']);
+  return f({ HAB, DIBUJOS, INFO, PAGINA, DONDE, RESCATES });
+})() : null;
+
+;
 // Fans of Pop · COMPAÑEROS PARA COLECCIONAR (datos; tarea #142, ADR 157): las páginas del álbum, la ficha de cada compañero (rareza,
 // modo en el que ayuda, habilidad y cómo se consigue), las 28 habilidades y los precios. Los 13 de siempre siguen en PP_SLIMES
 // (js/comun/partida/ajustes.js) con su dibujo y su fx de hoy; los 20 Animales nuevos van en PP_COMP.NUEVOS para que
@@ -519,7 +613,7 @@ const PP_COMP = (() => {
     burbuja: f({ modo: 'N', nombre: 'Ola', texto: 'Salta antes a las burbujeantes.' }),
     horas: f({ modo: 'N', nombre: 'Horas extra', texto: 'Con un COMBO x3, el siguiente toque no cuenta.' }),
     chivato: f({ modo: 'N', nombre: 'Chivatazo', texto: 'Con un COMBO x2 te marca una burbuja buena.', estrellas: 'Con 4 estrellas, con cada COMBO; con 5, al hacer pop en la primera marca te da otra.' }),
-    gordo: f({ modo: 'N', nombre: 'Premio doble', texto: 'Con 4 pops en un toque, +1 toque. Con 5, +1 corazón (máximo 3 veces al día).', estrellas: 'Con 3 estrellas, el corazón ya con 4 pops; con 5, hasta 4 corazones al día.' }),
+    gordo: f({ modo: 'N', nombre: 'Premio doble', texto: 'Con 4 pops en un toque, +1 toque. Con 5, +1 corazón (máximo 1 vez al día).', estrellas: 'Con 3 estrellas, el corazón ya con 4 pops; con 5, hasta 2 corazones al día.' }),
     cielo: f({ modo: 'N', nombre: 'Cielo despejado', texto: '+1 toque extra al empezar el nivel.' }),
     fortuna: f({ modo: 'N', nombre: 'Fortuna', texto: 'Al ganar un nivel nuevo, la mitad de monedas más.' }),
     estrella: f({ modo: 'N', nombre: 'Imán de estrellas', texto: 'La 3.ª estrella pide un toque menos.' }),
@@ -606,16 +700,18 @@ const PP_COMP = (() => {
   // los nuevos con el nombre y el texto de su habilidad, como los de PP_SLIMES (pasiva y texto), para las fichas de siempre
   // la región 2 (js/comun/coleccion/companeros-region2.js: 20 compañeros más y la página «Valle Arcoíris»), para todos desde el 05-12-2026 (tarea 624).
   // `R2` lista sus ids (vacía si ese archivo no está cargado)
+  // y la región 3 (companeros-region3.js: 10 de rescate y la página «Mundo Píxel»), solo en pruebas hasta la tarea 621 (PP_COMP_R3 es null fuera). `R3` lista sus ids
   const R2 = typeof PP_COMP_R2 !== 'undefined' ? PP_COMP_R2 : null;
-  const sumaR2 = (base, clave) => (R2 ? f({ ...base, ...R2[clave] }) : base);
-  const HAB_T = sumaR2(HAB, 'HAB'), DIBUJOS_T = sumaR2(DIBUJOS, 'DIBUJOS'), INFO_T = sumaR2(INFO, 'INFO');
+  const R3 = typeof PP_COMP_R3 !== 'undefined' ? PP_COMP_R3 : null;
+  const suma = (base, clave) => f(Object.assign({}, base, ...[R2, R3].filter(Boolean).map(R => R[clave])));
+  const HAB_T = suma(HAB, 'HAB'), DIBUJOS_T = suma(DIBUJOS, 'DIBUJOS'), INFO_T = suma(INFO, 'INFO');
   const NUEVOS = f(Object.fromEntries(Object.entries(DIBUJOS_T).map(([id, d]) => [id, f({ ...d, pasiva: HAB_T[INFO_T[id].hab].nombre, texto: HAB_T[INFO_T[id].hab].texto })])));
   // el álbum: solo las páginas que ya han salido (la siguiente facción, otra tanda)
   const PAGINAS_BASE = f([
     f({ id: 'siempre', nombre: 'Los de siempre', premio: f({ marco: 'gelatina', monedas: 300, perlas: 1 }) }),
     f({ id: 'animales', nombre: 'Animales', premio: f({ marco: 'huellas', monedas: 300, perlas: 1, companero: 'panda' }) }),
   ]);
-  const PAGINAS = R2 ? f([...PAGINAS_BASE, R2.PAGINA]) : PAGINAS_BASE;
+  const PAGINAS = f([...PAGINAS_BASE, ...[R2, R3].filter(Boolean).map(R => R.PAGINA)]);
   const RAREZAS = f({ c: 'Común', r: 'Raro', e: 'Épico', l: 'Legendario' });
   // Pepins, 19-11-2026: casillas de cada equipo (en monedas, mucho más caras desde el 21-11-2026: «con las monedas gratuitas es un
   // regalo»; unos 50 niveles la primera y 100 más la segunda, para que no se abran de un día para otro) (de serie, tope y lo que cuesta cada una de las siguientes), estrellas y repetidos
@@ -634,7 +730,7 @@ const PP_COMP = (() => {
     pase: f({ gratis: f({ 15: 'suricata' }), premium: f({ 15: 'luciernaga', 30: 'caballito' }) }),
     feria: f({ 4: 'mariquita', 9: 'mariposa' }),
   });
-  return f({ HAB: HAB_T, NUEVOS, INFO: INFO_T, PAGINAS, RAREZAS, PRECIOS, VIAS, IDS: f(Object.keys(INFO_T)), R2: f(R2 ? Object.keys(R2.DIBUJOS) : []) });
+  return f({ HAB: HAB_T, NUEVOS, INFO: INFO_T, PAGINAS, RAREZAS, PRECIOS, VIAS, IDS: f(Object.keys(INFO_T)), R2: f(R2 ? Object.keys(R2.DIBUJOS) : []), R3: f(R3 ? Object.keys(R3.DIBUJOS) : []) });
 })();
 
 ;
@@ -651,7 +747,7 @@ const PP_DIFICIL = Object.freeze((() => {
   const slimes = f({
     bunny: f({ texto: 'Cada 14 pops, hace pop en una burbuja buena.', fx: f({ salta: 14, golpes: 1 }) }),
     becario: f({ texto: 'Con un COMBO x5, tu siguiente toque no cuenta.', fx: f({ combo: 5, gratis: 1 }) }),
-    cofre: f({ texto: 'Con 5 pops en un toque, +1 corazón (máximo 3 veces al día).', fx: f({ premio: 1 }) }),
+    cofre: f({ texto: 'Con 5 pops en un toque, +1 corazón (máximo 1 vez al día).', fx: f({ premio: 1 }) }),
     ceo: f({ texto: 'Cada 15 pops, hace pop en dos burbujas buenas.', fx: f({ salta: 15, golpes: 2 }) }),
     copito: f({ texto: 'Cada 13 pops, hace pop en un hielo.', fx: f({ salta: 13, golpes: 1, prefiere: 1 }) }),
     medusa: f({ texto: 'Cada 14 pops, hace pop en una concha.', fx: f({ salta: 14, golpes: 1, prefiere: 2 }) }),
@@ -666,7 +762,7 @@ const PP_DIFICIL = Object.freeze((() => {
   // el texto de las habilidades de PP_COMP.HAB que cambian (el álbum y el equipo)
   const habilidades = f({
     horas: 'Con un COMBO x5, el siguiente toque no cuenta.',
-    gordo: 'Con 5 pops en un toque, +1 corazón (máximo 3 veces al día).',
+    gordo: 'Con 5 pops en un toque, +1 corazón (máximo 1 vez al día).',
   });
   const hechos = new Map();   // los datos ya mezclados de cada compañero (solo se mezclan una vez)
 
@@ -1451,6 +1547,11 @@ function ppFxDe(id) {
   const r = PP_COLE.fxDe(ppCole(), id, PP_DIFICIL.fxDe(id));
   return r.ok ? r.fx : {};
 }
+// lo que hace en el nivel que se juega: el que salta pide más pops en un tablero grande (PP_SALTOS.cada, tarea 699)
+function ppFxNivel(id) {
+  const fx = ppFxDe(id), x = PP_P && PP_P.T ? PP_P.T.saltaX : 1;
+  return fx.salta ? { ...fx, salta: PP_SALTOS.cada(fx.salta, x) } : fx;
+}
 // conseguir un compañero (`rescate`: solo la primera vez). Devuelve el resultado de la regla; un repetido que sobra da sus monedas
 function ppColeGana(id, rescate = false) {
   const r = (rescate ? PP_COLE.rescata : PP_COLE.gana)(ppCole(), id);
@@ -1486,6 +1587,8 @@ const PP_ESC = (() => {
     erizo: Object.freeze({ mundo: 6, momento: 'noche' }),
     // los 10 de la región 2 (mundos 11 a 20), solo donde esa región existe (js/comun/coleccion/companeros-region2.js; PP_COMP.R2 va vacía en la release)
     ...(C.R2.length ? PP_COMP_R2.DONDE : {}),
+    // y los 10 de la región 3 (mundos 21 a 30), solo en pruebas como la región (js/comun/coleccion/companeros-region3.js; PP_COMP.R3 vacía fuera)
+    ...(C.R3.length ? PP_COMP_R3.DONDE : {}),
   });
   const CONSTANTES = Object.freeze({ frecuencia: 1 / 10, garantia: 15, rareza: Object.freeze({ c: 60, r: 28, e: 10, l: 2 }) });
   const ORDEN = Object.freeze(['c', 'r', 'e', 'l']);
@@ -1742,6 +1845,43 @@ const PP_PES = Object.freeze((() => {
   const vista = (n, mask, up, i, cruz) => (mask[i] ? cruz(n, mask, i).map(j => Object.freeze({ i: j, sube: !up[j] })) : []);
   return { TOPE_NUCLEO, nucleo, analiza, descartables, vigentes, filasHundidas, quedan, mejorIntento, netas, vista };
 })());
+
+;
+// Fans of Pop · HABILIDADES DE PESADILLA DE LA REGIÓN 3 (dominio; tarea 723): las cuentas del Arranque (los toques buenos de la primera fila), las Filas en verde
+// (las que ya no necesitan más toques) y el Caliente o frío (su barrita). La Foto de la solución y Guardar partida no llevan cuentas propias: usan la solución
+// mínima de PP_PES (js/comun/coleccion/habilidades-pesadilla.js) y la foto de PP_HAB (js/comun/coleccion/habilidades.js). Funciones puras: sin SAVE, reloj,
+// azar, red ni dibujo. `optima` es la lista de casillas de la solución mínima (las que hay que tocar una vez cada una para dejar todo hundido).
+'use strict';
+const PP_PES_R3 = Object.freeze((() => {
+  const CALOR = Object.freeze({ tope: 5, salida: 2 });   // la barrita del Caliente o frío: de 0 a 5 rayitas, empieza en 2
+  // la primera fila del tablero con alguna casilla de la forma (-1 si no hay ninguna)
+  function primeraFila(n, mask) {
+    for (let i = 0; i < mask.length; i++) if (mask[i]) return Math.floor(i / n);
+    return -1;
+  }
+  // Arranque: las casillas de la solución que están en la primera fila (sus toques serán gratis)
+  function arranque(n, mask, optima) {
+    const y = primeraFila(n, mask);
+    return optima.filter(i => mask[i] && Math.floor(i / n) === y).sort((a, b) => a - b);
+  }
+  // Filas en verde: las filas con forma en las que la solución no tiene ninguna casilla (ya no hay que tocar nada en ellas)
+  function filasVerdes(n, mask, optima) {
+    const conToque = new Set(optima.map(i => Math.floor(i / n))), filas = [];
+    for (let y = 0; y < n; y++) {
+      const tieneForma = mask.slice(y * n, y * n + n).some(Boolean);
+      if (tieneForma && !conToque.has(y)) filas.push(y);
+    }
+    return filas;
+  }
+  // Caliente o frío: tras un toque, con el mínimo de toques que faltaban antes y después; si te acercaste sube una rayita y si no, baja
+  function calor(nivel, antes, despues) {
+    const sube = despues < antes;
+    const siguiente = Math.max(0, Math.min(CALOR.tope, nivel + (sube ? 1 : -1)));
+    return Object.freeze({ nivel: siguiente, sube });
+  }
+  return { CALOR, primeraFila, arranque, filasVerdes, calor };
+})());
+if (typeof module !== 'undefined') module.exports = PP_PES_R3;
 
 ;
 // Fans of Pop · MENOS PRESIÓN AL PERDER (dominio; tarea #186, Pepins 20-11-2026): las dos reglas que quitan presión al fallar. Funciones puras:
@@ -2172,7 +2312,7 @@ if (typeof module !== 'undefined') module.exports = PP_PERLAS;
 ;
 // Fans of Pop · RESETEO DE UNA CUENTA DE PROBADOR (dominio; tarea #120, ADR 146): qué cambia en la partida de este móvil cuando la cuenta
 // se resetea en el servidor (servidor/162), para que al recargar no vuelva nada de lo de antes. Funciones puras: sin SAVE, red ni dibujo.
-// · recursos: lo que se tiene y lo comprado. Monedas, corazones, huecos, ayudas, bandejas, hucha, corazones infinitos, los packs ya
+// · recursos: lo que se tiene y lo comprado. Monedas, corazones (y el bote de amigos), huecos, ayudas, bandejas, hucha, corazones infinitos, los packs ya
 //   comprados y el pase premium. Las perlas, lo comprado del perfil y lo puesto los vacía PP_PERLAS.olvida (js/comun/tienda/perlas-servidor.js).
 // · progreso: el camino a medias, los niveles y sus estrellas, los amigos rescatados, los tutoriales vistos, Memoria, la racha, el pase, los primeros pasos y los mundos presentados (tarea #272)
 //   (la partida vuelve a ser nueva: tarea #140).
@@ -2182,9 +2322,9 @@ if (typeof module !== 'undefined') module.exports = PP_PERLAS;
 'use strict';
 const PP_RESETEO = Object.freeze((() => {
   const QUE = Object.freeze(['recursos', 'progreso', 'todo']);
-  const RECURSOS = Object.freeze(['monedas', 'vidas', 'vidaT', 'huecos', 'ayudas', 'bandejas', 'bandeja', 'hucha', 'infinitas', 'compras']);
+  const RECURSOS = Object.freeze(['monedas', 'vidas', 'vidaT', 'huecos', 'ayudas', 'bandejas', 'bandeja', 'hucha', 'infinitas', 'compras', 'bote']);
   const PROGRESO = Object.freeze(['record', 'victorias', 'partidas', 'vistos', 'estrellas', 'tuto', 'run', 'mejor', 'cofres', 'dentro', 'memoria', 'fallos', 'racha', 'pase', 'primeros', 'estrenos', 'cole', 'mundos']);
-  const QUITA_PROGRESO = Object.freeze(['marcasSubidas', 'amigosFoto', 'agenda']);   // las marcas del ranking ya subidas (el servidor las ha puesto a cero), la foto de por dónde iban tus amigos (tarea 384) y las páginas nuevas de la agenda de Lola (tarea 588)
+  const QUITA_PROGRESO = Object.freeze(['marcasSubidas', 'amigosFoto', 'agenda', 'invita']);   // las marcas del ranking ya subidas (el servidor las ha puesto a cero), la foto de por dónde iban tus amigos (tarea 384), las páginas nuevas de la agenda de Lola (tarea 588) y si entraste invitado (tarea 756: el servidor borra la invitación)
   // `nueva`: una partida recién creada (PP_NUEVA()); `partida`: la de ahora (solo se lee). Devuelve qué campos poner y cuáles quitar
   function cambios(que, nueva, partida) {
     if (!QUE.includes(que) || !nueva || typeof nueva !== 'object') return Object.freeze({ ok: false, error: 'que' });
@@ -2222,6 +2362,8 @@ const PP_PERFIL_CAT = Object.freeze({
     // (`pref`: todos los que empiezan así son este) y en sus esquinas va el jefe CEO, el dibujo del juego
     { id: 'dulce-hogar', nombre: 'Dulce Hogar', colores: ['#ffe3f1', '#ff8cc6', '#ffd166'], adorno: 'corazon', img: 'f-mariposa', logro: 'pasaporte-r1', pasaporte: 1 },
     { id: 'valle', nombre: 'Valle Arcoíris', colores: ['#ff8a8a', '#ffd166', '#7be0a0', '#7ec8ff', '#ff9ad5'], adorno: 'arcoiris', img: 'cm-prado-adorno-1', logro: 'pasaporte-r2', pasaporte: 2 },
+    // el del Mundo Píxel (tarea 717): `alfa` hasta que la región se abra a todos (tarea 621)
+    { id: 'pixel', nombre: 'Mundo Píxel', colores: ['#7ec8ff', '#3fcf98', '#ffd166'], adorno: 'estrella', logro: 'pasaporte-r3', pasaporte: 3, alfa: true },
     { id: 'raid', pref: 'raid-', nombre: 'Raid', colores: ['#fff3a0', '#ffc22e', '#ff8a2a'], adorno: 'estrella', img: 'sl-ceo' },
   ],
   frase: [
@@ -2273,6 +2415,7 @@ const PP_PERFIL_CAT = Object.freeze({
     // tarta que pintó Yoshi para ella (tarea 562; img-liso/postal-dulce-hogar.png, sale en la primera tanda)
     { id: 'postal-dulce-hogar', nombre: 'Postal de Dulce Hogar', img: 'postal-dulce-hogar', logro: 'pasaporte-r1', pasaporte: 1 },
     { id: 'postal-valle', nombre: 'Postal del Valle Arcoíris', img: 'fondo-cascada', logro: 'pasaporte-r2', pasaporte: 2 },
+    { id: 'postal-pixel', nombre: 'Postal del Mundo Píxel', img: 'fondo-castillo', logro: 'pasaporte-r3', pasaporte: 3, alfa: true },   // el Castillo Píxel (tarea 717)
   ],
   entrada: [
     { id: 'normal', nombre: 'Normal', serie: true },

@@ -26,7 +26,7 @@ const PP_LISTA_EQUIPO = (() => {
   // lo que hace cada compañero: siempre con las cifras de la nueva dificultad (js/comun/partida/dificultad.js): esta lista solo se usa con ella
   // (los 13 de siempre, PP_SLIMES, y los 10 de rescate de la región 2, PP_COMP.NUEVOS, donde existen: el álbum puede no estar cargado)
   const datosDe = id => PP_SLIMES[id] || (typeof PP_COMP === 'undefined' ? undefined : PP_COMP.NUEVOS[id]);
-  const esDeRescate = id => PP_COMP.R2.includes(id) && PP_COMP.HAB[PP_COMP.INFO[id].hab].modo === 'N';   // los 10 de rescate (modo Niveles), no los escondidos de Duelos y Pesadilla
+  const esDeRescate = id => (PP_COMP.R2.includes(id) || PP_COMP.R3.includes(id)) && PP_COMP.HAB[PP_COMP.INFO[id].hab].modo === 'N';   // los de rescate de las regiones 2 y 3 (modo Niveles), no los escondidos de Duelos y Pesadilla
   const esDeLista = id => !!PP_SLIMES[id] || (typeof PP_COMP !== 'undefined' && esDeRescate(id));
   const fxDe = id => PP_DIFICIL.fxDe(id, datosDe(id).fx);
   const hecho = S => S.falta.every(v => v <= 0);
@@ -37,7 +37,7 @@ const PP_LISTA_EQUIPO = (() => {
     const extra = d.tutorial ? 0 : Math.min(racha, PP_CFG.racha.max) + ids.reduce((a, id) => a + (fxDe(id).extra || 0), 0);
     return {
       az, d, n: d.lado, mask: d.mask, esp: PP_CAMALEON.copia(d.esp), ids, falta: d.need.slice(), toques: 0, gratis: 0, combo: 0, limite: d.limite + extra,
-      carga: PP_SALTOS.alEmpezar(), saltos: 0, lista: [], miel: new Set(),
+      carga: PP_SALTOS.alEmpezar(), saltos: 0, lista: [], miel: new Set(), saltaX: PP_SALTOS.factorDe(d),   // tablero grande, barra más larga (tarea 699)
       E: Array.from({ length: N }, (_, t) => (d.mask[t] ? ppEfecto(d.lado, d.mask, d.esp, t) : [])),
     };
   }
@@ -73,7 +73,7 @@ const PP_LISTA_EQUIPO = (() => {
     for (const id of S.ids) {
       const fx = fxDe(id);
       if (!fx.salta) continue;
-      const s = PP_SALTOS.suma(S.carga[id], res.pops.length, fx.salta);
+      const s = PP_SALTOS.suma(S.carga[id], res.pops.length, PP_SALTOS.cada(fx.salta, S.saltaX));
       S.carga[id] = s.carga;
       if (s.salta) salta(S, fx);
     }
@@ -87,7 +87,7 @@ const PP_LISTA_EQUIPO = (() => {
 
   function salta(S, fx) {
     S.saltos++;
-    const suyas = ppSuyasDe(S.esp, S.falta, fx, S.miel);
+    const suyas = ppSuyasDe(S.esp, S.falta, fx, S.miel, S.mask, S.n);
     if (fx.miel && suyas.length) { S.miel.add(baraja(suyas, S.az)[0]); return; }   // Copita de Ambrosía: pega miel a una camaleona (no revienta nada)
     const donde = destinos(S, suyas, fx);
     let sube = false;
@@ -128,8 +128,8 @@ const PP_LISTA_EQUIPO = (() => {
   // Los toques «netos» de una partida que el generador aún no ha convertido en nivel (no hay límite): los pagados menos los toques de
   // más que dan la racha y el equipo. Pasa el nivel con un límite L quien tiene neto <= L: es la tirada que ppConstruye usa para
   // poner el límite con el equipo y la racha de ese mundo (PP_CFG.equipoTipico)
-  function toquesNetos(n, mask, need, esp, equipo, racha, az) {
-    const r = juega({ lado: n, mask, need, esp, limite: 0, tutorial: false }, { equipo, racha, sigue: true }, az);
+  function toquesNetos(n, mask, need, esp, equipo, racha, az, mundo = 0) {   // `mundo` (desde 0): en las regiones 2 y 3 los que saltan piden más pops
+    const r = juega({ lado: n, mask, need, esp, mundo, limite: 0, tutorial: false }, { equipo, racha, sigue: true }, az);
     return r.toques - r.limite;
   }
 

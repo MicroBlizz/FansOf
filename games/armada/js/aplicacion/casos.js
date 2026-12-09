@@ -1,12 +1,13 @@
 // Fans of Armada · aplicación · CASOS DE USO: lo que hace el jugador en el juguete. Reciben las cifras (ARMADA) al crearse, así se prueban
 // con otras: empezar un combate con una escuadra de 1 a 4 cascos, elegir qué nave propia se manda (la seleccionada), darle la orden (el
 // sitio, hacia dónde mirar y cómo viajar, con hasta 3 pasos por los que pasa sin pararse: añadir, quitar, mover o girar cada uno), frenarla,
-// soltarla a la deriva, apagarle el fuego, reforzar un sector de su escudo, usar la habilidad de su capitán, meterla en formación con otras, darle prioridad de fuego sobre un enemigo, ver cómo quedará en los turnos siguientes y confirmar
+// soltarla a la deriva, apagarle el fuego, encender o apagar los sectores de su escudo, usar la habilidad de su capitán, meterla en formación con otras, darle prioridad de fuego sobre un enemigo, ver cómo quedará en los turnos siguientes y confirmar
 // el turno (la IA pone la orden de cada nave enemiga y se ejecuta). Los fallos de reglas salen como resultados con nombre.
 'use strict';
 AR.creaCasos = cfg => {
   let combate = null;
   let seleccionada = null;   // el id de la nave propia que se manda
+  let vistos = {};           // id -> los sectores apagados del escudo de cada nave propia o escoltada al empezar el turno: lo que ve la IA (tarea 743)
   const reglas = { mapa: cfg.mapa, turno: cfg.turno, movimiento: cfg.movimiento, choques: cfg.choques, escudo: cfg.escudo, proyectiles: cfg.proyectiles, ruta: cfg.ruta };
   const sinPartida = () => AR.error('sin-partida');
   const SIN_PREVISION = Object.freeze({ ruta: [], fantasmas: [], turnos: 0 });
@@ -58,10 +59,19 @@ AR.creaCasos = cfg => {
   // la orden de cada nave enemiga viva: la IA la manda hacia la nave del jugador (o del convoy que escolta) viva más cercana
   function ordenesEnemigas() {
     const blancos = [...combate.jugadores, ...combate.escoltadas];
-    return AR.ia.planes(combate.enemigos, e => AR.turno.blanco(e, blancos), cfg.ia, cfg.mapa);
+    return AR.ia.planes(combate.enemigos, e => AR.turno.blanco(e, blancos), cfg.ia, cfg.mapa, vistos);
   }
-  // el resumen de una nave propia para la lista de la escuadra
-  const resumen = (n, i) => ({ id: n.id, numero: i + 1, nombre: n.foto().nombre, viva: n.viva, marca: combate.marca(n.id), fuego: n.fuego, refuerzo: n.refuerzo, capitan: n.capitan, formacion: combate.formacion.includes(n.id) });
+  // apunta cómo están los escudos de las naves propias y escoltadas al empezar el turno: la IA planifica con eso y no con lo que el jugador
+  // enciende o apaga mientras planifica
+  function mira() {
+    vistos = Object.fromEntries([...combate.jugadores, ...combate.escoltadas].map(n => [n.id, n.foto().defensas.apagados]));
+  }
+  // el resumen de una nave propia para la lista de la escuadra; `escudo` = { carga, tope, apagados } por sector, para su mini menú
+  function resumen(n, i) {
+    const f = n.foto();
+    const escudo = { carga: f.defensas.escudo, tope: f.defensas.tope, apagados: f.defensas.apagados };
+    return { id: n.id, numero: i + 1, nombre: f.nombre, viva: n.viva, marca: combate.marca(n.id), fuego: n.fuego, escudo, capitan: n.capitan, formacion: combate.formacion.includes(n.id) };
+  }
   // la previsión de una nave propia: la de su orden, la de su deriva si va suelta o ninguna
   function preve(n) {
     if (n.orden) return AR.rumbo.preve(n.cinematica(), n.orden, cfg.turno, cfg.movimiento);
@@ -91,6 +101,7 @@ AR.creaCasos = cfg => {
       if (!r.ok) return r;
       combate = r.valor;
       seleccionada = combate.jugadores[0].id;
+      mira();
       return AR.ok(combate.fotos());
     },
     // elige la nave propia que se manda. Resultado: su id, o 'sin-partida' / 'nave-desconocida' / 'nave-caida'
@@ -209,10 +220,11 @@ AR.creaCasos = cfg => {
     fuego(activo) {
       return combate ? combate.fuego(seleccionada, activo) : sinPartida();
     },
-    // refuerza un sector del escudo de la seleccionada ('proa', 'estribor', 'popa', 'babor'), o ninguno con null; se conserva entre turnos.
-    // Resultado: el sector, o 'sin-partida' / 'partida-acabada' / 'nave-caida' / 'sector-desconocido'
-    refuerza(sector) {
-      return combate ? combate.refuerza(seleccionada, sector, reglas) : sinPartida();
+    // enciende (true) o apaga (false) un sector del escudo de la seleccionada ('proa', 'estribor', 'popa', 'babor'); su carga se reparte
+    // con los demás y se conserva entre turnos. Resultado: los sectores apagados, o 'sin-partida' / 'partida-acabada' / 'nave-caida' /
+    // 'sector-desconocido' / 'sin-sectores'
+    enciende(sector, si) {
+      return combate ? combate.enciende(seleccionada, sector, si, reglas) : sinPartida();
     },
     // mete (true) o saca (false) de la formación a la seleccionada: las órdenes que se den a una nave en formación valen para todas.
     // Resultado: si queda en formación, o 'sin-partida' / 'partida-acabada' / 'nave-caida'
@@ -237,6 +249,7 @@ AR.creaCasos = cfg => {
       if (combate.ganador) return AR.error('partida-acabada');
       combate.entran();   // los refuerzos de este turno reciben ya su orden
       const r = combate.ejecuta(ordenesEnemigas(), reglas);
+      mira();
       recoloca();
       return r;
     },

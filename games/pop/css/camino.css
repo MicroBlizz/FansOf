@@ -7,6 +7,8 @@
 #pp-camino-barra .pp-barra-ico { width: 46px; height: 46px; }
 #pp-ui .pp-barra-b.pp-volver { --c1: var(--pp-vol1); --c2: var(--pp-vol2); --borde: var(--pp-vol-b); }
 #pp-ui .pp-barra-b[hidden] { display: none; }
+#pp-ui .pp-barra-b.pp-torre { --c1: #ffa24a; --c2: #ff7a1a; --borde: #c2510a; }   /* la Torre del CEO, naranja (tarea 619) */
+#pp-camino-barra .pp-torre .pp-barra-ico { object-fit: contain; }
 /* la columna: espejo del lateral de la derecha (#pp-lateral, pop.css) */
 #pp-camino-ayudas { position: absolute; left: 6px; top: 21%; display: flex; flex-direction: column; gap: 8px; z-index: 20; }
 #pp-ui .pp-cam-ayuda { position: relative; width: 74px; display: flex; flex-direction: column; align-items: center; border: 0; background: none; padding: 0; color: #fff; }

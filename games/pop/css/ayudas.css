@@ -18,6 +18,12 @@
 /* en los duelos del camino (tarea 343, Pepins 25-11-2026, boceto 1): las ayudas como en los niveles, ¡LISTO! en medio de las dos (el
    hueco se guarda aunque ¡LISTO! no salga, para que nada salte de sitio) y «Tu equipo» debajo, como siempre (js/comun/partida/marcador.js) */
 #pp-ayudas.pp-duelo { gap: 232px; }
+/* los botones de los compañeros de Duelos, encima de su hueco de «Tu equipo» (tarea 723): junto a ¡LISTO! no caben. Cada uno lleva su left y top
+   (ppBarraEquipoDuelo, js/comun/tienda/potenciadores.js); el nombre ya lo pinta el hueco */
+#pp-ayudas-equipo { position: absolute; left: 0; top: 0; width: 540px; height: 0; z-index: 25; }
+#pp-ayudas-equipo[hidden] { display: none; }
+#pp-ayudas-equipo .pp-ayuda { position: absolute; }
+#pp-ayudas-equipo .pp-ayuda i { display: none; }
 #pp-listo.pp-en-fila { top: calc(var(--pp-bajo-tablero, 640px) + 26px); bottom: auto; min-width: 0; width: 192px; padding-left: 0; padding-right: 0; font-size: 34px; }
 /* el botón de la cortinilla de duelo (ADR 100): verde de Pop, por encima de todo lo del nivel, justo bajo la tarjeta «Así se gana» */
 #pp-cort-jugar { position: absolute; left: 50%; top: var(--pp-bajo-tarjeta, 850px); width: 340px; margin-left: -170px; padding-left: 0; padding-right: 0; white-space: nowrap; font-size: 40px; z-index: 45; --c1: #9cf0a0; --c2: #4fc964; --borde: #26924a; }   /* sin translate: el latido (pp-enorme) ya usa transform */

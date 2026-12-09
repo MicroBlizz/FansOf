@@ -16,7 +16,7 @@ const PP_COMP = (() => {
     burbuja: f({ modo: 'N', nombre: 'Ola', texto: 'Salta antes a las burbujeantes.' }),
     horas: f({ modo: 'N', nombre: 'Horas extra', texto: 'Con un COMBO x3, el siguiente toque no cuenta.' }),
     chivato: f({ modo: 'N', nombre: 'Chivatazo', texto: 'Con un COMBO x2 te marca una burbuja buena.', estrellas: 'Con 4 estrellas, con cada COMBO; con 5, al hacer pop en la primera marca te da otra.' }),
-    gordo: f({ modo: 'N', nombre: 'Premio doble', texto: 'Con 4 pops en un toque, +1 toque. Con 5, +1 corazón (máximo 3 veces al día).', estrellas: 'Con 3 estrellas, el corazón ya con 4 pops; con 5, hasta 4 corazones al día.' }),
+    gordo: f({ modo: 'N', nombre: 'Premio doble', texto: 'Con 4 pops en un toque, +1 toque. Con 5, +1 corazón (máximo 1 vez al día).', estrellas: 'Con 3 estrellas, el corazón ya con 4 pops; con 5, hasta 2 corazones al día.' }),
     cielo: f({ modo: 'N', nombre: 'Cielo despejado', texto: '+1 toque extra al empezar el nivel.' }),
     fortuna: f({ modo: 'N', nombre: 'Fortuna', texto: 'Al ganar un nivel nuevo, la mitad de monedas más.' }),
     estrella: f({ modo: 'N', nombre: 'Imán de estrellas', texto: 'La 3.ª estrella pide un toque menos.' }),
@@ -103,16 +103,18 @@ const PP_COMP = (() => {
   // los nuevos con el nombre y el texto de su habilidad, como los de PP_SLIMES (pasiva y texto), para las fichas de siempre
   // la región 2 (js/comun/coleccion/companeros-region2.js: 20 compañeros más y la página «Valle Arcoíris»), para todos desde el 05-12-2026 (tarea 624).
   // `R2` lista sus ids (vacía si ese archivo no está cargado)
+  // y la región 3 (companeros-region3.js: 10 de rescate y la página «Mundo Píxel»), solo en pruebas hasta la tarea 621 (PP_COMP_R3 es null fuera). `R3` lista sus ids
   const R2 = typeof PP_COMP_R2 !== 'undefined' ? PP_COMP_R2 : null;
-  const sumaR2 = (base, clave) => (R2 ? f({ ...base, ...R2[clave] }) : base);
-  const HAB_T = sumaR2(HAB, 'HAB'), DIBUJOS_T = sumaR2(DIBUJOS, 'DIBUJOS'), INFO_T = sumaR2(INFO, 'INFO');
+  const R3 = typeof PP_COMP_R3 !== 'undefined' ? PP_COMP_R3 : null;
+  const suma = (base, clave) => f(Object.assign({}, base, ...[R2, R3].filter(Boolean).map(R => R[clave])));
+  const HAB_T = suma(HAB, 'HAB'), DIBUJOS_T = suma(DIBUJOS, 'DIBUJOS'), INFO_T = suma(INFO, 'INFO');
   const NUEVOS = f(Object.fromEntries(Object.entries(DIBUJOS_T).map(([id, d]) => [id, f({ ...d, pasiva: HAB_T[INFO_T[id].hab].nombre, texto: HAB_T[INFO_T[id].hab].texto })])));
   // el álbum: solo las páginas que ya han salido (la siguiente facción, otra tanda)
   const PAGINAS_BASE = f([
     f({ id: 'siempre', nombre: 'Los de siempre', premio: f({ marco: 'gelatina', monedas: 300, perlas: 1 }) }),
     f({ id: 'animales', nombre: 'Animales', premio: f({ marco: 'huellas', monedas: 300, perlas: 1, companero: 'panda' }) }),
   ]);
-  const PAGINAS = R2 ? f([...PAGINAS_BASE, R2.PAGINA]) : PAGINAS_BASE;
+  const PAGINAS = f([...PAGINAS_BASE, ...[R2, R3].filter(Boolean).map(R => R.PAGINA)]);
   const RAREZAS = f({ c: 'Común', r: 'Raro', e: 'Épico', l: 'Legendario' });
   // Pepins, 19-11-2026: casillas de cada equipo (en monedas, mucho más caras desde el 21-11-2026: «con las monedas gratuitas es un
   // regalo»; unos 50 niveles la primera y 100 más la segunda, para que no se abran de un día para otro) (de serie, tope y lo que cuesta cada una de las siguientes), estrellas y repetidos
@@ -131,5 +133,5 @@ const PP_COMP = (() => {
     pase: f({ gratis: f({ 15: 'suricata' }), premium: f({ 15: 'luciernaga', 30: 'caballito' }) }),
     feria: f({ 4: 'mariquita', 9: 'mariposa' }),
   });
-  return f({ HAB: HAB_T, NUEVOS, INFO: INFO_T, PAGINAS, RAREZAS, PRECIOS, VIAS, IDS: f(Object.keys(INFO_T)), R2: f(R2 ? Object.keys(R2.DIBUJOS) : []) });
+  return f({ HAB: HAB_T, NUEVOS, INFO: INFO_T, PAGINAS, RAREZAS, PRECIOS, VIAS, IDS: f(Object.keys(INFO_T)), R2: f(R2 ? Object.keys(R2.DIBUJOS) : []), R3: f(R3 ? Object.keys(R3.DIBUJOS) : []) });
 })();

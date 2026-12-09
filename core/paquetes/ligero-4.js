@@ -1,4 +1,4 @@
-// Fans Of · paquete core/paquetes/ligero-4.js (construir, ADR 276): 27 archivos; la tabla de líneas va en core/paquetes/ligero-4.js.lineas.json
+// Fans Of · paquete core/paquetes/ligero-4.js (construir, ADR 276): 28 archivos; la tabla de líneas va en core/paquetes/ligero-4.js.lineas.json
 // Fans Of · AHORRO DE BATERÍA (ADR 218): el interruptor común para que los juegos vayan fluidos en móviles modestos y gasten menos.
 // Core guarda si está encendido en este aparato (vale para todos los juegos, como «Datos de partida anónimos»; viene apagado) y avisa
 // al cambiarlo con fire('ahorro', encendido). Cada juego decide qué baja: engancha hook('ahorro', fn) o pregunta AHORRO.activo() al pintar,
@@ -591,7 +591,7 @@ const RENDIMIENTO = (() => {
 ;
 // Fans Of · PRESENCIA: un pulso ANÓNIMO cada minuto mientras alguien juega, para contar cuánta gente hay conectada, cuánta jugó cada día y cuánta vuelve (/gestion → Métricas).
 // Manda { juego, versión, plataforma, alfa } y nada más: ni nombre, ni email, ni id de cuenta. El servidor lo guarda con una huella que cambia cada día y solo deja totales (servidor/111-presencia.sql, ADR 040).
-// Solo manda si TODO esto es cierto: el flag `presencia` está abierto (primero en la alfa), el jugador no ha apagado «Datos de partida anónimos» (DATOS.activo()), hay cuenta (CUENTA.activa),
+// Solo manda si TODO esto es cierto: el grifo `presencia` está abierto (primero en la alfa), el jugador no ha apagado «Datos de partida anónimos» (DATOS.activo()), hay cuenta (CUENTA.activa),
 // la pestaña se ve, el juego dice quién es (AJUSTES.id) y el navegador no es automático (navigator.webdriver: los tests y bots no cuentan como jugadores). Arranca sola al cargar el juego: un juego nuevo no tiene que hacer nada. Si el servidor falla, espera 5 minutos y sigue sin molestar.
 // PRESENCIA.crear(deps) es la lógica sin DOM ni red (para los tests); el final de este archivo la conecta con la página.
 'use strict';
@@ -618,7 +618,7 @@ if (typeof document !== 'undefined' && typeof NUCLEO !== 'undefined') {
       ahora: () => Date.now(),
       visible: () => !document.hidden,
       automatizado: () => !!navigator.webdriver,
-      permitido: () => typeof CUENTA !== 'undefined' && CUENTA.activa && (typeof DATOS === 'undefined' || DATOS.activo()) && NUCLEO.flag('presencia', 'Pulso anónimo cada minuto para contar conectados, jugadores por día y retención', false),
+      permitido: () => typeof CUENTA !== 'undefined' && CUENTA.activa && (typeof DATOS === 'undefined' || DATOS.activo()) && NUCLEO.grifo('presencia', 'Pulso anónimo cada minuto para contar conectados, jugadores por día y retención', false),
       datos: () => ({ juego: typeof AJUSTES !== 'undefined' ? AJUSTES.id : '', version: String(NUCLEO.version || '').slice(0, 24), alfa: !!NUCLEO.alfa, plataforma: /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 'movil' : 'pc' }),
       rpc: (n, a) => CUENTA.rpc(n, a),
     });
@@ -636,7 +636,7 @@ if (typeof module !== 'undefined') module.exports = PRESENCIA;
 // En el navegador: tras un toque se pone una entrada de más en el historial (sin un toque, el navegador se la salta); atrás la gasta, se
 // avisa al juego y se vuelve a poner. En la app de Android: se escucha el backButton de Capacitor en cuanto ha corrido todo el código (el juego ya
 // está enganchado; con el load solo, no lo estaba y atrás no hacía nada hasta el primer toque: tarea 682), y salir cierra la app.
-// El juego puede devolver en su hook un nombre corto de lo que hizo; ATRAS.alPulsar(fn) lo oye (el chivato del panel DEV en la app, tarea 682).
+// El juego puede devolver en su hook un nombre corto de lo que hizo; ATRAS.alPulsar(fn) lo oye (lo usó el chivato del panel DEV en la app, tarea 682, quitado el 08-12-2026 al darlo por bueno).
 // ATRAS.crear(d) es la lógica sin página (para los tests); el final de este archivo la conecta con la página.
 'use strict';
 const ATRAS = (() => {
@@ -714,6 +714,97 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
   })();
 }
 if (typeof module !== 'undefined') module.exports = ATRAS;
+
+;
+// Fans Of · ACTUALIZAR: la versión nueva de Google Play sin salir del juego (tarea 729, docs/guia/core/actualizar.md, ADR 372).
+// En la app de Android, al poco de abrir, pregunta a Google Play si hay versión nueva. Si la hay, Google enseña SU ventana («Actualizar / No, gracias»)
+// y la baja mientras se juega (In-App Updates en modo flexible). Cuando está lista, avisa al juego con fire('actualizacion-lista'): el juego lo cuenta
+// a su manera (en Pop, Lola) y llama a ACTUALIZAR.instalar(). «Luego»: el juego lo vuelve a contar la próxima vez que se abra la app.
+// Un juego que no se engancha a 'actualizacion-lista' no pregunta nada (no tendría quién avisar de que está lista).
+// Como mucho pregunta una vez cada DIAS_ENTRE días por la misma versión (no agobiar a quien dijo «No, gracias»).
+// En la web no hace nada. Necesita el plugin nativo `Actualizar` (android-app, Actualizar.java); sin él (versiones viejas de la app), nada.
+// Interruptor de seguridad: flag «aviso-actualizar», abierto si no hay fila (se cierra desde /gestion si algo falla, sin sacar versión).
+// ACTUALIZAR.crear(d) es la lógica sin página (para los tests); el final de este archivo la conecta con la app.
+'use strict';
+const ACTUALIZAR = (() => {
+  const DIAS_ENTRE = 3;
+  const ESPERA_MS = 4000;   // tras abrir: que no se pise con la intro ni con la carga
+  const DIA_MS = 24 * 60 * 60 * 1000;
+
+  // ¿qué hacer con lo que dice Google Play? 'lista' (ya bajada), 'preguntar' o 'nada'. aviso = { version, en } de la última vez que se preguntó.
+  function decide(info, aviso, ahora) {
+    if (!info) return 'nada';
+    if (info.descargada) return 'lista';
+    if (!info.hay || !info.flexible) return 'nada';
+    const reciente = aviso && aviso.version === info.version && ahora - aviso.en >= 0 && ahora - aviso.en < DIAS_ENTRE * DIA_MS;
+    return reciente ? 'nada' : 'preguntar';
+  }
+
+  // d: { plugin(), abierto(), hayJuego(), leeAviso(), guardaAviso(a), ahora(), avisaJuego() }
+  // hayJuego: algún juego se ha enganchado a 'actualizacion-lista'; avisaJuego: se lo dice (true si lo cuenta)
+  function crear(d) {
+    let lista = false, contada = false, mirando = false;
+    function marcaLista() {
+      if (lista) return;
+      lista = true;
+      contada = !!d.avisaJuego();
+    }
+    async function mira() {
+      const p = d.plugin();
+      if (!p || !d.abierto() || !d.hayJuego() || mirando || lista) return 'nada';
+      mirando = true;
+      try {
+        const info = await p.comprobar();
+        const que = decide(info, d.leeAviso(), d.ahora());
+        if (que === 'lista') marcaLista();
+        if (que === 'preguntar') { d.guardaAviso({ version: info.version, en: d.ahora() }); await p.descargar(); }
+        return que;
+      } catch (e) {
+        return 'fallo';   // sin Google Play (instalada a mano) o sin red: se vuelve a mirar la próxima vez que se abra
+      } finally { mirando = false; }
+    }
+    // la descarga falló o se canceló: se olvida que se preguntó, para volver a preguntar la próxima vez sin esperar 3 días
+    function alEstado(ev) {
+      const estado = ev && ev.estado;
+      if (estado === 'descargada') marcaLista();
+      if (estado === 'fallo' || estado === 'cancelada') d.guardaAviso(null);
+    }
+    async function instalar() { const p = d.plugin(); if (!p || !lista) return false; await p.instalar(); return true; }
+    return { mira, alEstado, instalar, lista: () => lista, contada: () => contada };
+  }
+  return { crear, decide, DIAS_ENTRE, ESPERA_MS };
+})();
+
+if (typeof document !== 'undefined' && typeof window !== 'undefined') {
+  (() => {
+    const CLAVE = 'fansof-actualizar-aviso';
+    let P = null;
+    const plugin = () => {
+      if (P !== null) return P;
+      const C = window.Capacitor;
+      P = C && typeof C.isNativePlatform === 'function' && C.isNativePlatform() && typeof C.isPluginAvailable === 'function' && C.isPluginAvailable('Actualizar') && typeof C.registerPlugin === 'function' ? C.registerPlugin('Actualizar') : false;
+      return P;
+    };
+    if (!plugin()) return;   // en la web y en las versiones de la app sin el plugin: nada
+    const a = ACTUALIZAR.crear({
+      plugin,
+      hayJuego: () => typeof HOOKS !== 'undefined' && !!(HOOKS['actualizacion-lista'] && HOOKS['actualizacion-lista'].length),
+      abierto: () => NUCLEO.flag('aviso-actualizar', 'Avisar en la app de Android de la versión nueva de Google Play (tarea 729); cerrado, no se pregunta', true),
+      leeAviso: () => { try { return JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch (e) { return null; } },
+      guardaAviso: v => { try { localStorage.setItem(CLAVE, JSON.stringify(v)); } catch (e) { /* sin guardar: preguntará otra vez al abrir */ } },
+      ahora: () => Date.now(),
+      avisaJuego: () => fire('actualizacion-lista') !== '',   // el juego que lo cuenta devuelve un texto (cualquiera) desde su hook
+    });
+    plugin().addListener('estado', a.alEstado);
+    let empezado = false;   // hasta que ha cargado el código del juego no se mira (su hook aún no está enganchado)
+    const empieza = () => setTimeout(() => { empezado = true; a.mira(); }, ACTUALIZAR.ESPERA_MS);
+    if (typeof PUERTA_CARGA !== 'undefined') PUERTA_CARGA.alCodigo(empieza); else window.addEventListener('load', empieza);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && empezado) a.mira(); });   // al volver a la app
+    ACTUALIZAR.instalar = a.instalar;
+    ACTUALIZAR.lista = a.lista;
+  })();
+}
+if (typeof module !== 'undefined') module.exports = ACTUALIZAR;
 
 ;
 // Fans Of · CAJA NEGRA: la lista de lo que ha pasado justo antes (pantallas, toques, habilidades, errores), en TODOS los juegos.
@@ -1019,7 +1110,7 @@ const REPORTE = (() => {
 
 ;
 // Fans Of · TELEMETRIA: manda el progreso ANÓNIMO de una partida (un UUID al azar por partida, sin cuenta ni nombre) para equilibrar los juegos con datos reales.
-// El juego lo configura una vez (TELEMETRIA.configurar({ rpc, flag, descripcion }); `flag` es opcional: sin él no se pregunta ninguno, para lo que ya es definitivo) y luego: nueva() al empezar una partida, estado(id, resumen) para lo que cambia
+// El juego lo configura una vez (TELEMETRIA.configurar({ rpc, flag | grifo + abiertoSinFila, descripcion }); `flag` (vida corta) o `grifo` (permanente, abierto sin fila salvo abiertoSinFila:false) son opcionales: sin ellos no se pregunta ninguno, para lo que ya es definitivo) y luego: nueva() al empezar una partida, estado(id, resumen) para lo que cambia
 // y evento(id, e) para cada cosa que pasa (una reunión, un café…); el servidor ve todo por id y los eventos repetidos se ignoran (servidor/68-decks-telemetria.sql, por ahora el de Decks).
 // Solo manda si TODO esto es cierto: el flag del juego (si lo tiene) está abierto, el jugador no ha apagado «Datos de partida anónimos» (DATOS.activo(), datos-partida.js), hay cuenta (CUENTA.activa)
 // y el navegador no es automático (navigator.webdriver: los tests y bots no cuentan como jugadores, como en presencia.js).
@@ -1037,7 +1128,13 @@ const TELEMETRIA = (() => {
   const lee = () => { try { return JSON.parse(localStorage.getItem(clave) || '{}') || {}; } catch (e) { return {}; } };
   const guarda = () => { if (!clave) return; try { if (Object.keys(pend).length) localStorage.setItem(clave, JSON.stringify(pend)); else localStorage.removeItem(clave); } catch (e) { /* sin almacenamiento */ } };
   const automatico = () => typeof navigator !== 'undefined' && !!navigator.webdriver;
-  const activa = () => !!cfg && !automatico() && typeof CUENTA !== 'undefined' && CUENTA.activa && (typeof DATOS === 'undefined' || DATOS.activo()) && (!cfg.flag || NUCLEO.flag(cfg.flag, cfg.descripcion || 'Mandar datos anónimos de partida', false));
+  // el grifo (permanente, ADR 359) o el flag (vida corta) del juego, si lo tiene; sin ninguno, abierta
+  const abierta = () => {
+    const d = cfg.descripcion || 'Mandar datos anónimos de partida';
+    if (cfg.grifo) return NUCLEO.grifo(cfg.grifo, d, cfg.abiertoSinFila !== false);
+    return !cfg.flag || NUCLEO.flag(cfg.flag, d, false);
+  };
+  const activa = () => !!cfg && !automatico() && typeof CUENTA !== 'undefined' && CUENTA.activa && (typeof DATOS === 'undefined' || DATOS.activo()) && abierta();
   const uuid = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
   const caja = id => pend[id] || (pend[id] = { datos: {}, eventos: [], fin: false });
   function programa(ya) {
@@ -1106,7 +1203,7 @@ const TELEMETRIA = (() => {
 
 ;
 // Fans Of · TRAMOS: manda cómo acaba cada intento de un tramo (un nivel, una oleada, un jefe…) y los «raros» (cosas que no deberían pasar), anónimos, para ver en /gestion dónde un juego es demasiado difícil, fácil o se abandona (ADR 289).
-// El juego lo configura una vez (TRAMOS.configurar({ juego, flag, descripcion })) y luego: empieza(tramo) al arrancar el intento (devuelve un manejador) y fin(manejador o tramo, resultado, { margen, medidas }) al acabarlo; raro(nombre, detalle) para lo raro.
+// El juego lo configura una vez (TRAMOS.configurar({ juego, flag | grifo, abiertoSinFila, descripcion })) y luego: empieza(tramo) al arrancar el intento (devuelve un manejador) y fin(manejador o tramo, resultado, { margen, medidas }) al acabarlo; raro(nombre, detalle) para lo raro.
 // Va por una cola propia de TELEMETRIA (rpc 'enviar_tramos'), así no pisa la configuración de otros usos (los escondidos de Pop). Solo manda si TELEMETRIA lo permitiría: flag abierto, DATOS.activo() y CUENTA.activa.
 // El n.º de intento se cuenta en local por juego y tramo ('fansof-tramos:<juego>'): sube con cada intento mandado y vuelve a empezar al ganar el tramo, así «intento» = intentos hasta ganarlo.
 // Lo inválido (fuera del contrato de datos) no se manda y avisa por consola solo en desarrollo. Contrato: docs del ADR 289 y servidor enviar_tramos.
@@ -1175,7 +1272,7 @@ const TRAMOS = (() => {
   function configurar(c) {
     cfg = c;
     if (!c || !RE.juego.test(c.juego || '')) { aviso('juego inválido', 'nada: la configuración'); cola = null; return; }
-    cola = TELEMETRIA.cola({ rpc: 'enviar_tramos', flag: c.flag, descripcion: c.descripcion || 'Mandar cómo acaba cada tramo' });
+    cola = TELEMETRIA.cola({ rpc: 'enviar_tramos', flag: c.flag, grifo: c.grifo, abiertoSinFila: c.abiertoSinFila, descripcion: c.descripcion || 'Mandar cómo acaba cada tramo' });
   }
   function empieza(tramo) { const h = { tramo, t0: reloj() }; inicios[tramo] = h.t0; return h; }
   // el intento se deja sin mandar ni contar (el jugador no llegó a tocar nada)

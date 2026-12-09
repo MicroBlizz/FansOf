@@ -4,10 +4,10 @@
 // · compra(pedido): un aspecto por comprar_fijo(juego, artículo, clave); el servidor cobra y apunta; aquí solo se adopta el saldo y el reclamo que contesta.
 // · listo(): ¿manda el servidor? Con cuenta activa y su monedero abierto (se abre en la primera compra con euros: sin él no hay nada comprado).
 // Sin globales ni DOM: todo entra por puertos. cuenta (como CUENTA, o null), almacenamiento (como localStorage, o null), clave (la de la copia), juego,
-// activo() (¿está abierto lo nuevo?, preguntado cada vez), flag() (¿abierta la tienda de aspectos? 'tienda-gemas'), enLinea().
+// activo() (¿está abierto lo nuevo?, preguntado cada vez), grifo() (¿abierto el grifo 'tienda-gemas' de la tienda de aspectos?), enLinea().
 // Los errores son resultados con nombre (AS.error): sin-cuenta, sin-red, otra-cuenta, tienda-cerrada, sin-coronas, ya-lo-tienes, aspecto-desconocido, servidor.
 'use strict';
-AS.creaMonederoServidor = ({ cuenta, almacenamiento, clave, juego, activo, flag = () => true, enLinea = () => true }) => {
+AS.creaMonederoServidor = ({ cuenta, almacenamiento, clave, juego, activo, grifo = () => true, enLinea = () => true }) => {
   const M = AS.monedero, oyentes = [];
   const lee = () => {
     try { return M.lee(almacenamiento && JSON.parse(almacenamiento.getItem(clave))); } catch (error) { console.warn('Asalto: copia del monedero ilegible', error); return M.vacia(); }
@@ -37,7 +37,7 @@ AS.creaMonederoServidor = ({ cuenta, almacenamiento, clave, juego, activo, flag 
   // un aspecto: el servidor cobra con la misma clave al reintentar. Si dice que no cuadra (te faltan Coronas, ya era tuyo), se pide el estado para pintar lo cierto
   async function compra(p) {
     if (!listo()) return AS.error('sin-cuenta');
-    if (!flag()) return falla('tienda-cerrada', p);
+    if (!grifo()) return falla('tienda-cerrada', p);
     if (!enLinea()) return falla('sin-red', p);
     const u = cuenta.usuario;
     pedida++;   // lo que viniera de camino ya es viejo

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-3.js (construir, ADR 276): 19 archivos; la tabla de líneas va en games/pop/paquetes/juego-3.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-3.js (construir, ADR 276): 23 archivos; la tabla de líneas va en games/pop/paquetes/juego-3.js.lineas.json
 // Fans of Pop · lo nuevo de Yoshi (Pepins, 28-11-2026; siempre activo, su flag se retiró el 01-12-2026): caminos y plataformas de 9 mundos (tarea 324; Pastelería y Playa, 05-12-2026),
 // la Pesadilla del Jardín pintada (425) y bichos sin cara (426).
 // Sus dibujos se piden la primera vez que se pintan (sin esperar en la splash) y cada pieza usa lo suyo en cuanto llega. Quien lo usa: js/comun/camino/mapa.js y js/comun/dibujo/pintar.js.
@@ -14,6 +14,11 @@ const PP_YOSHI = (() => {
     'mar-nivel': [-0.014, -0.018], 'mar-vs': [-0.011, 0.023], 'nubes-nivel': [0.025, -0.059], 'nubes-vs': [0, 0.018], 'pasteleria-nivel': [-0.014, -0.028], 'pasteleria-vs': [0.002, 0.025],
     'playa-nivel': [0.006, 0.015], 'playa-vs': [-0.003, 0.004],
     'sakura-nivel': [0.009, -0.016], 'sakura-vs': [-0.018, -0.034],
+    'nebulosa-nivel': [0.04, 0.037], 'nebulosa-vs': [-0.017, -0.056], 'anillos-nivel': [-0.003, -0.018], 'anillos-vs': [-0.006, -0.016],
+    'meteoritos-nivel': [0.066, 0.077], 'meteoritos-vs': [-0.008, -0.015], 'estacion-nivel': [0.01, 0.007], 'estacion-vs': [0.008, 0.005],
+    'cometa-nivel': [0.005, 0.013], 'cometa-vs': [-0.006, -0.012], 'asteroides-nivel': [0.002, 0.001], 'asteroides-vs': [-0.007, 0.022],
+    'agujero-nivel': [0, -0.003], 'agujero-vs': [-0.006, -0.016], 'galaxia-nivel': [-0.005, -0.016], 'galaxia-vs': [-0.008, -0.013],
+    'jardin-estrellas-nivel': [-0.011, -0.014], 'jardin-estrellas-vs': [-0.04, -0.075], 'portal-nivel': [-0.017, -0.032], 'portal-vs': [0.003, 0.03],
   });
   const imagenes = Object.freeze(['fondo-jardin-pesadilla', ...bichos.map(b => 'f-' + b + '-y'),
     ...caminos.flatMap(w => ['suelo', 'adorno-1', 'adorno-2', 'adorno-3', 'nivel', 'vs'].map(s => 'cm-' + w + '-' + s))]);
@@ -32,22 +37,39 @@ const PP_YOSHI = (() => {
     puente: ['barquito', 'koi', 'piedrita', 'farolillo', 'hojanenufar'], mirador: ['globo', 'nube', 'cometa', 'aerostatico', 'estrellita'],
     lavanda: ['lavanda', 'vela', 'luna', 'polilla', 'sombrerito'], cascada: ['arcoiris', 'gota', 'cristal', 'estrellita', 'unicornio'],
   });
-  // LA REGIÓN 3 «MUNDO PÍXEL» EN PRUEBAS (tarea 584; Pepins, 05-12-2026): el panel DEV pinta el camino que estés viendo con el arte en
-  // píxeles de verdad de un mundo de la región 3 (herramientas/comfyui/pop/preparar_pixel.py), para ver en el móvil si se ve nítido.
-  // Sus dibujos se pintan sin suavizado (esPixel). Aún no hay mundos 21 a 30 de verdad: esto solo cambia el dibujo del camino.
-  const pixeles = Object.freeze(['cueva']);   // mundo 21, Cueva de Cristales
-  const flotasPixel = Object.freeze({ cueva: ['gema', 'murcielago', 'pico', 'vagoneta'] });
+  // LA REGIÓN 3 «MUNDO PÍXEL» (tareas 584 y 615): fondo, camino y cositas en píxeles de verdad de los mundos 21 a 30
+  // (herramientas/comfyui/pop/preparar_pixel.py), pintados sin suavizado (esPixel). La región solo existe en pruebas hasta la 621
+  // (js/comun/mundos/regiones/r03-mundo-pixel.js). El botón del panel DEV pone uno de estos caminos en el mundo que estés viendo.
+  const pixeles = Object.freeze(['cueva', 'selva', 'desierto', 'volcan', 'aurora', 'tesoro', 'juguetes', 'biblioteca', 'arcade', 'castillo']);   // mundos 21 a 30
+  const flotasPixel = Object.freeze({
+    cueva: ['gema', 'murcielago', 'pico', 'vagoneta'], selva: ['tucan', 'monito', 'platano', 'coco'], desierto: ['cactus', 'camellito', 'lagartija', 'palmerita'],
+    volcan: ['dino', 'huevodino', 'gominola', 'llamita'], aurora: ['muneco', 'foca', 'trineo', 'gorrito'], tesoro: ['ancla', 'loro', 'mapa', 'monedita'], juguetes: ['cubos', 'ositojuguete', 'peonza', 'robotin'], biblioteca: ['buho', 'libro', 'pluma', 'pocion'], arcade: ['cartucho', 'ficha', 'joystick', 'mando'], castillo: ['dragoncito', 'escudo', 'llave', 'bandera'],
+  });
+  // LA REGIÓN 4 «ESPACIO PROFUNDO» (tarea 746): fondo, camino, cositas y marco de los mundos 31 a 40, los dibujos de Yoshi que eligió Pepins
+  // (herramientas/comfyui/pop/preparar_region4.py). Sus cositas se llaman f-<mundo>-<cosa>. Solo existe en pruebas hasta la tarea 755
+  // (js/comun/mundos/regiones/r04-espacio-profundo.js)
+  const profundos = Object.freeze(['nebulosa', 'anillos', 'meteoritos', 'estacion', 'cometa', 'asteroides', 'agujero', 'galaxia', 'jardin-estrellas', 'portal']);   // mundos 31 a 40
+  const flotasProf = Object.freeze({
+    nebulosa: ['cometita', 'estrellita', 'nube', 'planetita'], anillos: ['anillo', 'estrella', 'luna', 'satelite'], meteoritos: ['chispa', 'fugaz', 'meteorito', 'roca'],
+    estacion: ['antena', 'astronauta', 'capsula', 'panel'], cometa: ['cometa', 'copo', 'cristal', 'muneco'], asteroides: ['asteroide', 'cohete', 'polvo', 'roquita'],
+    agujero: ['gemelas', 'polvo', 'portal', 'remolino'], galaxia: ['cumulo', 'espiral', 'estrella', 'planeta'], 'jardin-estrellas': ['brote', 'florestrella', 'hoja', 'luciernaga'],
+    portal: ['constelacion', 'estrella', 'luna', 'portal'],
+  });
+  const mundos = Object.freeze([...nuevos, ...pixeles, ...profundos]);   // todos los que traen camino propio: regiones 2, 3 y 4
   const prueba = { w: null };
   const mundoDe = fondo => String(fondo).replace('fondo-', '');
-  // las cositas que flotan de un fondo de la región 2 ('fondo-prado' → ['f-mariposa', ...]), o [] si no es de la región 2
-  const flotasDe = fondo => (flotas[mundoDe(fondo)] || (mundoDe(fondo) === prueba.w && flotasPixel[prueba.w]) || []).map(n => 'f-' + n);
+  // las cositas que flotan de un fondo de la región 2 o 3 ('fondo-prado' → ['f-mariposa', ...]), o [] si no es de ellas
+  const flotasDe = fondo => {
+    const w = mundoDe(fondo);
+    return flotas[w] || flotasPixel[w] ? (flotas[w] || flotasPixel[w]).map(n => 'f-' + n) : (flotasProf[w] || []).map(n => 'f-' + w + '-' + n);
+  };
   const piezasDe = w => ['fondo-' + w, ...['suelo', 'adorno-1', 'adorno-2', 'adorno-3', 'nivel', 'vs'].map(s => 'cm-' + w + '-' + s)];
   const pedidos = new Set();
   // pide lo de siempre una vez y, si el fondo es de un mundo de la región 2, sus dibujos (también una sola vez por mundo)
   const pide = (fondo = null) => {
     if (!pedido) { pedido = true; imagenes.forEach(carga); }
     const w = fondo && mundoDe(fondo);
-    if (!w || !(nuevos.includes(w) || w === prueba.w) || pedidos.has(w)) return;
+    if (!w || !mundos.includes(w) || pedidos.has(w)) return;
     pedidos.add(w);
     [...piezasDe(w), ...flotasDe(fondo)].forEach(carga);
     const jefe = typeof PP_JEFES !== 'undefined' && PP_JEFES.delFondo(fondo);   // su jefe disfrazado (js/comun/mundos/regiones/jefes.js; sin él en los tests de esto)
@@ -58,16 +80,20 @@ const PP_YOSHI = (() => {
     pasteleria: '#de8a1f', heladeria: '#e08a1c', playa: '#de951f', feria: '#df5c3b', nubes: '#7fa8d8', bosque: '#718532', mar: '#d99a22', sakura: '#8b6a5f', espacio: '#4982cd',
     prado: '#637d2e', molinos: '#c07a20', lago: '#2fa0b0', huerto: '#7e683d', girasoles: '#d38717', colmena: '#e0a800',
     puente: '#757263', mirador: '#ad8658', lavanda: '#9278c0', cascada: '#646d8a', cueva: '#797369',
+    selva: '#573f1e', desierto: '#919750', volcan: '#834f37', aurora: '#798e8e', tesoro: '#603b21', juguetes: '#6f7056', biblioteca: '#6d211b', arcade: '#5f615e', castillo: '#696969',
+    nebulosa: '#938c84', anillos: '#9c9874', meteoritos: '#977d6a', estacion: '#909191', cometa: '#869297', asteroides: '#866968', agujero: '#56867d',
+    galaxia: '#988284', 'jardin-estrellas': '#547c67', portal: '#243e5f',
   });
   // el camino de un mundo por su fondo ('fondo-feria' → 'feria'), o null si no tiene
-  const camino = fondo => { const w = mundoDe(fondo); return caminos.includes(w) || nuevos.includes(w) || (w === prueba.w && w !== null) ? w : null; };
+  const camino = fondo => { const w = mundoDe(fondo); return caminos.includes(w) || mundos.includes(w) ? w : null; };
   // pone (o quita, con null) un mundo píxel en pruebas; false si no es uno de ellos
   const probar = w => { if (w !== null && !pixeles.includes(w)) return false; prueba.w = w; return true; };
   const probando = () => prueba.w;
   // el fondo que pinta el camino: el del mundo, o el del mundo píxel en pruebas
   const fondoMapa = fondo => (prueba.w ? 'fondo-' + prueba.w : fondo);
   // si un dibujo es de un mundo píxel: se pinta sin suavizado, cada píxel un cuadradito
-  const esPixel = k => pixeles.some(w => piezasDe(w).includes(k) || (flotasPixel[w] || []).some(n => 'f-' + n === k));
+  const DE_PIXEL = new Set(pixeles.flatMap(w => [...piezasDe(w), ...flotasPixel[w].map(n => 'f-' + n)]));   // se mira en cada dibujo de cada fotograma
+  const esPixel = k => DE_PIXEL.has(k);
   const filo = fondo => { const w = camino(fondo); return (w && filos[w]) || null; };
   // la clave del dibujo de un flotante: la versión sin cara si toca y ya llegó
   const flotante = (k, img) => (bichos.includes(k.slice(2)) && img[k + '-y'] ? k + '-y' : k);
@@ -76,13 +102,13 @@ const PP_YOSHI = (() => {
     if (i % 5 !== 1 && i % 5 !== 3) return null;
     return { n: 1 + (Math.floor(i / 5) * 2 + (i % 5 === 3 ? 1 : 0)) % 3, aparte: 170 + (i % 3) * 12, lado: 78 + (i * 7) % 20, gira: i % 2 === 1 };
   };
-  return Object.freeze({ caminos, nuevos, bichos, cara, imagenes, pide, camino, filo, flotasDe, flotante, adorno, piezasDe, pixeles, probar, probando, fondoMapa, esPixel });
+  return Object.freeze({ caminos, nuevos, profundos, mundos, bichos, cara, imagenes, pide, camino, filo, flotasDe, flotante, adorno, piezasDe, pixeles, probar, probando, fondoMapa, esPixel });
 })();
 
 ;
 // Fans Of · INSTRUMENTOS hechos por código (ADR 299): cada uno es una lista de parciales [múltiplo de la nota, volumen, duración (s), onda]
 // con su `ataque`, `desliza` (la nota empieza un poco fuera de tono y cae a la suya: el golpe del tambor, el pellizco del koto), `vib`
-// (vaivén en Hz) y `filtro` (Hz, quita agudos). Solo ondas suaves. Los usa la melodía de una canción (`lead.inst` en musicStep,
+// (vaivén en Hz) y `filtro` (Hz, quita agudos). Solo ondas suaves, salvo el chip (cuadrada mezclada con triangular y muy filtrada, ADR 364). Los usa la melodía de una canción (`lead.inst` en musicStep,
 // core/js/sistema/sonido.js) y cualquier juego que quiera tocar notas sueltas. Nacieron en el modo memoria de Fans of Pop (tarea #141)
 // y en las canciones de sus mundos (tarea 429). No va en COMUN: lo carga el juego que lo usa, junto con el resto de musica-mundos/.
 'use strict';
@@ -125,6 +151,10 @@ const INSTRUMENTOS = Object.freeze({
   celesta: Object.freeze({ nombre: 'Celesta', ataque: 0.003, parciales: [[1, 1, 0.65, 'sine'], [4, 0.15, 0.18, 'sine']] }),
   // Campo de Lavanda: acordeón de pueblo francés (dos lengüetas un pelín desafinadas)
   acordeon: Object.freeze({ nombre: 'Acordeón', ataque: 0.03, vib: 5.5, filtro: 2400, parciales: [[1, 0.7, 0.42, 'triangle'], [1.004, 0.55, 0.42, 'triangle'], [2, 0.25, 0.36, 'sine']] }),
+  // Mundo Píxel de Pop (región 3, tarea 620; ADR 364): chip suave, una cuadrada de videojuego antiguo redondeada con una triangular y filtrada
+  chip: Object.freeze({ nombre: 'Chip suave', ataque: 0.006, filtro: 2200, parciales: [[1, 0.5, 0.26, 'square'], [1, 0.5, 0.3, 'triangle']] }),
+  // Espacio Profundo de Pop (región 4, tarea 750; ADR 379): cristal de estrellas, campanitas largas con dos ondas un pelín desafinadas que brillan
+  cristal: Object.freeze({ nombre: 'Cristal de estrellas', ataque: 0.01, filtro: 3000, parciales: [[1, 0.7, 0.9, 'sine'], [1.004, 0.55, 0.9, 'sine'], [2.01, 0.18, 0.5, 'sine'], [4.02, 0.05, 0.25, 'sine']] }),
 });
 
 ;
@@ -401,6 +431,210 @@ function cancionSitio(clave, d) {
 })();
 
 ;
+// Fans Of · CANCIONES DE SITIOS (3; nacieron para los mundos de la región 3 de Fans of Pop, «Mundo Píxel», mundos 21 a 30, tarea 620, ADR 364): una por
+// sitio, hecha por código con el instrumento chip suave (instrumentos.js) para que suene a videojuego antiguo sin chirriar. Sin ambiente: el sonido ya
+// dice dónde estás. Quedan en TRACKS como 'mundo-<clave>' y cualquier juego las toca con musicSet. Las notas, como en core/js/serie/canciones.js.
+'use strict';
+(() => {
+  const suave = (vol = 0.13) => ({ wave: 'triangle', vol, lp: 1200, att: 0.2 });
+  // 21 CUEVA DE CRISTALES: dórica, con un arpeggio que gotea como los cristales
+  cancionSitio('cueva', { gana: 2.0, inst: 'chip', bpm: 116, tonic: 57, scale: 'dor', prog: [0, 5, 3, 4], dv: 0.4, pad: suave(),
+    bass: { wave: 'triangle', vol: 0.4, lp: 800, seq: 'r . r . f . r . r . r . f . r .' },
+    arp: { wave: 'triangle', vol: 0.045, lp: 2400, oct: 0, gate: 0.3, seq: '0 1 2 1 0 1 2 1 0 1 2 1 0 1 2 1' },
+    drums: { k: 'x.......x.......', t: '....x.......x...' },
+    lead: { vol: 0.22, oct: 7, seq: [
+      '4 . 6 . 7 . 6 4 2 - . . 4 . . .',
+      '5 . 7 . 9 . 7 5 4 - - . . . . .',
+      '7 . 6 . 4 . 2 . 4 . 6 . 7 - . .',
+      '9 . 7 . 6 4 2 . 4 - - - . . . .'] } });
+  // 22 SELVA DE LOS TUCANES: mixolidia saltarina, con tambores que van y vienen
+  cancionSitio('selva', { gana: 1.7, inst: 'chip', bpm: 128, tonic: 55, scale: 'mix', prog: [0, 6, 3, 0], dv: 0.45, pad: suave(0.11),
+    bass: { wave: 'triangle', vol: 0.42, lp: 800, seq: 'r . . r . . f . r . . r . . f .' },
+    drums: { k: 'x..x..x.x..x..x.', t: '....x.......x.x.' },
+    lead: { vol: 0.22, oct: 7, seq: [
+      '0 . 2 4 . 2 4 . 5 4 2 . 0 . . .',
+      '4 . 5 6 . 5 4 . 2 - . . 4 . . .',
+      '7 . 6 4 . 2 4 . 5 . 4 . 2 . 0 .',
+      '2 . 4 . 2 . 1 . 0 - - - . . . .'] } });
+  // 23 OASIS DEL DESIERTO: menor armónica, lenta, como una caravana
+  cancionSitio('desierto', { gana: 2.38, inst: 'chip', bpm: 100, tonic: 57, scale: 'hmin', prog: [0, 0, 5, 4], dv: 0.4, pad: suave(0.12),
+    bass: { wave: 'triangle', vol: 0.4, lp: 700, seq: 'r . . . . . r . f . . . . . . .' },
+    drums: { k: 'x.....x...x.....', t: '........x.......' },
+    lead: { vol: 0.22, oct: 7, seq: [
+      '4 - 5 . 6 . 5 4 3 - . . 4 . . .',
+      '2 . 3 4 3 . 2 1 0 - - . . . . .',
+      '4 . 6 . 7 - 6 5 4 . 3 . 4 - . .',
+      '6 . 5 4 3 . 1 . 0 - - - . . . .'] } });
+  // 24 VOLCÁN DE GOMINOLA: menor y con prisa, el bajo burbujea como la lava
+  cancionSitio('volcan', { gana: 1.5, inst: 'chip', bpm: 136, tonic: 52, scale: 'min', prog: [0, 5, 6, 4], dv: 0.5, pad: suave(0.1),
+    bass: { wave: 'triangle', vol: 0.4, lp: 900, seq: 'r r o r r r o r r r o r f f o f' },
+    drums: { k: 'x...x...x...x...', t: '....x.......x...', h: '..x...x...x...x.' },
+    lead: { vol: 0.22, oct: 7, seq: [
+      '7 . . 6 7 . 4 . . . 2 . 4 . . .',
+      '5 . . 4 5 . 2 . . . 0 . 2 . . .',
+      '7 . 9 . 7 . 6 . 4 . 6 . 7 . . .',
+      '4 . 2 . 4 . 6 . 7 - - - . . . .'] } });
+  // 25 MONTAÑA DE LA AURORA: lidia y despacio, notas largas que flotan como la aurora
+  cancionSitio('aurora', { gana: 3.1, inst: 'chip', bpm: 92, tonic: 60, scale: 'lid', prog: [0, 1, 0, 4], dv: 0.3, pad: suave(0.15),
+    bass: { wave: 'triangle', vol: 0.36, lp: 600, seq: 'r . . . . . . . f . . . . . . .' },
+    arp: { wave: 'triangle', vol: 0.05, lp: 2000, oct: 7, gate: 0.4, seq: '0 . 1 . 2 . 1 . 0 . 1 . 2 . 1 .' },
+    drums: { k: 'x...............' },
+    lead: { vol: 0.2, oct: 7, seq: [
+      '4 - - . 3 - 4 . 7 - - - . . . .',
+      '6 - - . 4 - 3 . 4 - - - . . . .',
+      '7 - . 8 9 - . 7 6 - 4 - . . . .',
+      '3 - 4 - 2 - 0 - - - - - . . . .'] } });
+  // 26 ISLA DEL TESORO: mayor y con andares de pirata (corchea con puntillo)
+  cancionSitio('tesoro', { gana: 1.9, inst: 'chip', bpm: 120, tonic: 55, scale: 'maj', prog: [0, 3, 4, 0], dv: 0.45, pad: suave(0.11),
+    bass: { wave: 'triangle', vol: 0.42, lp: 800, seq: 'r . . f . . r . r . . f . . r .' },
+    drums: { k: 'x.....x.x.....x.', t: '....x.......x...' },
+    lead: { vol: 0.22, oct: 7, seq: [
+      '0 . . 2 4 . . 4 5 . 4 . 2 . . .',
+      '4 . . 5 7 . . 7 6 . 5 . 4 . . .',
+      '7 . . 6 5 . . 4 2 . . 4 5 . 4 .',
+      '2 . . 1 0 . 2 . 0 - - . . . . .'] } });
+  // 27 FÁBRICA DE JUGUETES: mayor, alegre y mecánica, como un muñeco de cuerda
+  cancionSitio('juguetes', { gana: 1.9, inst: 'chip', bpm: 132, tonic: 60, scale: 'maj', prog: [0, 4, 5, 3], dv: 0.4, pad: suave(0.1),
+    bass: { wave: 'triangle', vol: 0.4, lp: 800, seq: 'r . f . r . f . r . f . r . f .' },
+    arp: { wave: 'triangle', vol: 0.04, lp: 2600, oct: 7, gate: 0.25, seq: '0 1 2 1 0 1 2 1 0 1 2 1 0 1 2 1' },
+    drums: { k: 'x.......x.......', t: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+    lead: { vol: 0.2, oct: 7, seq: [
+      '4 . 4 . 5 . 7 . 7 . 5 . 4 . 2 .',
+      '0 . 0 . 2 . 4 . 4 . . 2 2 - . .',
+      '4 . 4 . 5 . 7 . 7 . 5 . 4 . 2 .',
+      '0 . 0 . 2 . 4 . 2 . . 0 0 - . .'] } });
+  // 28 BIBLIOTECA MÁGICA: dórica y misteriosa, como pasar páginas de un libro de hechizos
+  cancionSitio('biblioteca', { gana: 2.65, inst: 'chip', bpm: 92, tonic: 58, scale: 'dor', prog: [0, 3, 0, 4], dv: 0.3, pad: suave(0.15),
+    bass: { wave: 'triangle', vol: 0.38, lp: 600, seq: 'r . . . r . . . f . . . r . . .' },
+    arp: { wave: 'triangle', vol: 0.045, lp: 1800, oct: 0, gate: 0.4, seq: '0 . 1 . 2 . 3 . 2 . 1 . 0 . 1 .' },
+    drums: { k: 'x.......x.......' },
+    lead: { vol: 0.2, oct: 7, seq: [
+      '2 . 4 . 5 - . 4 2 - . . . . . .',
+      '5 . 6 . 7 - . 6 4 - . . . . . .',
+      '7 . 6 . 5 . 4 . 5 . 4 . 2 - . .',
+      '4 . 2 . 1 . 2 . 0 - - - . . . .'] } });
+  // 29 SALÓN RECREATIVO: pentatónica y a toda velocidad, como una máquina con monedas
+  cancionSitio('arcade', { gana: 1.64, inst: 'chip', bpm: 144, tonic: 57, scale: 'penta', prog: [0, 3, 1, 4], dv: 0.5, pad: suave(0.09),
+    bass: { wave: 'triangle', vol: 0.4, lp: 1000, seq: 'r . o . r . o . r . o . f . o .' },
+    drums: { k: 'x...x...x...x...', t: '....x.......x...', h: '..x...x...x...x.' },
+    lead: { vol: 0.2, oct: 5, seq: [
+      '0 2 4 . 5 . 4 2 3 . 2 . 0 . . .',
+      '2 4 5 . 7 . 5 4 5 - . . . . . .',
+      '7 . 5 . 4 . 5 . 7 . 8 . 9 - . .',
+      '7 5 4 2 4 . 2 . 0 - - - . . . .'] } });
+  // 30 CASTILLO PÍXEL: mayor y solemne, una fanfarria para el rey (el jefazo de la región)
+  cancionSitio('castillo', { gana: 1.84, inst: 'chip', bpm: 112, tonic: 55, scale: 'maj', prog: [0, 3, 4, 0], dv: 0.5, pad: suave(0.13), crash: true,
+    bass: { wave: 'triangle', vol: 0.42, lp: 800, seq: 'r . . r r . . . f . . f f . . .' },
+    drums: { k: 'x.......x.......', t: '....x.......x.xx' },
+    lead: { vol: 0.22, oct: 7, seq: [
+      '0 . 0 0 4 - . . 4 . 4 4 7 - . .',
+      '5 . 4 . 2 . 4 . 5 - - . . . . .',
+      '7 . 7 7 9 - . . 7 . 5 . 4 - . .',
+      '2 . 4 . 2 . 1 . 0 - - - . . . .'] } });
+})();
+
+;
+// Fans Of · CANCIONES DE SITIOS (4; nacieron para los mundos de la región 4 de Fans of Pop, «Espacio Profundo», mundos 31 a 40, tarea 750, ADR 379): una
+// por sitio, hecha por código con el instrumento cristal de estrellas (instrumentos.js): campanitas largas que flotan. Sin ambiente: el eco del cristal
+// ya suena a espacio. Quedan en TRACKS como 'mundo-<clave>' y cualquier juego las toca con musicSet. Las notas, como en core/js/serie/canciones.js.
+'use strict';
+(() => {
+  const colchon = (vol = 0.2) => ({ wave: 'triangle', vol, lp: 900, att: 0.9 });
+  const bajo = (seq, vol = 0.4) => ({ wave: 'sine', vol, seq });
+  const brillo = (seq, vol = 0.05) => ({ wave: 'sine', vol, lp: 2200, oct: 7, gate: 0.5, seq });
+  // 31 NEBULOSA DE ALGODÓN: lidia y lenta, como flotar entre nubes de colores (la muestra que eligió Pepins)
+  cancionSitio('nebulosa', { gana: 1.72, inst: 'cristal', bpm: 92, tonic: 50, scale: 'lid', prog: [0, 1, 4, 5], dv: 0.4, pad: colchon(),
+    bass: bajo('r . . . . . . . f . . . . . . .'), arp: brillo('0 2 1 2 0 2 1 2 0 2 1 2 0 2 1 2'),
+    drums: { k: 'x...............', t: '........x.......' },
+    lead: { vol: 0.21, oct: 14, seq: [
+      '2 - - 4 . 5 - - 4 . 2 - - - . .',
+      '1 - - 2 . 4 - - 2 . 1 - 0 - . .',
+      '4 - - 5 . 7 - - 6 . 4 - - 2 . .',
+      '5 - 4 - 2 - 1 - 2 - - - - - . .'] } });
+  // 32 PLANETA DE LOS ANILLOS: mayor, que da vueltas (la melodía gira alrededor de la misma nota)
+  cancionSitio('anillos', { gana: 1.55, inst: 'cristal', bpm: 104, tonic: 53, scale: 'maj', prog: [0, 5, 3, 4], dv: 0.4, pad: colchon(0.18),
+    bass: bajo('r . . . r . . . f . . . r . . .'), arp: brillo('0 1 2 3 2 1 0 1 0 1 2 3 2 1 0 1'),
+    drums: { k: 'x.......x.......', t: '....x.......x...' },
+    lead: { vol: 0.21, oct: 14, seq: [
+      '4 . 5 . 4 . 2 . 4 - - . 7 . . .',
+      '6 . 5 . 4 . 5 . 2 - - - . . . .',
+      '4 . 5 . 7 . 9 . 7 . 5 . 4 - . .',
+      '2 . 4 . 2 . 1 . 0 - - - . . . .'] } });
+  // 33 LLUVIA DE METEORITOS: menor y con prisa, notas que caen de arriba abajo
+  cancionSitio('meteoritos', { gana: 1.32, inst: 'cristal', bpm: 124, tonic: 52, scale: 'min', prog: [0, 5, 6, 4], dv: 0.45, pad: colchon(0.16),
+    bass: bajo('r . r . f . r . r . r . f . o .', 0.38), arp: brillo('3 2 1 0 3 2 1 0 3 2 1 0 3 2 1 0', 0.045),
+    drums: { k: 'x...x...x...x...', t: '....x.......x...', h: '..x...x...x...x.' },
+    lead: { vol: 0.21, oct: 14, seq: [
+      '9 . 7 . 6 . 4 . 2 - . . 4 . . .',
+      '7 . 6 . 4 . 2 . 1 - - . . . . .',
+      '9 . 8 . 7 . 6 . 4 . 2 . 4 - . .',
+      '6 . 4 . 2 . 1 . 0 - - - . . . .'] } });
+  // 34 ESTACIÓN ORBITAL: mixolidia y ordenada, como una máquina que hace bip con calma
+  cancionSitio('estacion', { gana: 1.46, inst: 'cristal', bpm: 112, tonic: 48, scale: 'mix', prog: [0, 6, 3, 0], dv: 0.4, pad: colchon(0.17),
+    bass: bajo('r . . r . . r . f . . f . . r .'), arp: brillo('0 . 2 . 1 . 3 . 0 . 2 . 1 . 3 .'),
+    drums: { k: 'x..x....x..x....', t: '....x.......x...' },
+    lead: { vol: 0.21, oct: 14, seq: [
+      '0 . 0 . 4 . 4 . 5 . 4 . 2 - . .',
+      '1 . 1 . 2 . 4 . 2 - - . . . . .',
+      '7 . 7 . 6 . 4 . 5 . 6 . 7 - . .',
+      '4 . 2 . 1 . 2 . 0 - - - . . . .'] } });
+  // 35 COMETA HELADO: dórica fría y lenta, con notas largas como una estela
+  cancionSitio('cometa', { gana: 1.61, inst: 'cristal', bpm: 88, tonic: 57, scale: 'dor', prog: [0, 3, 5, 4], dv: 0.38, pad: colchon(0.2),
+    bass: bajo('r . . . . . . . r . . . f . . .'), arp: brillo('0 1 2 1 0 1 2 1 0 1 2 1 0 1 2 1', 0.04),
+    drums: { k: 'x...............', t: '............x...' },
+    lead: { vol: 0.21, oct: 7, seq: [
+      '7 - - - 6 - 4 - 6 - - - . . . .',
+      '5 - - - 4 - 2 - 4 - - - . . . .',
+      '7 - - - 9 - 7 - 6 - 4 - 2 - . .',
+      '3 - - - 2 - 1 - 0 - - - . . . .'] } });
+  // 36 ASTEROIDES DE GOMINOLA: mayor y saltarina, rebota como una gominola
+  cancionSitio('asteroides', { gana: 1.27, inst: 'cristal', bpm: 132, tonic: 55, scale: 'maj', prog: [0, 3, 4, 0], dv: 0.45, pad: colchon(0.15),
+    bass: bajo('r . f . r . f . r . f . r . o .', 0.38), arp: brillo('0 2 0 2 1 3 1 3 0 2 0 2 1 3 1 3', 0.045),
+    drums: { k: 'x...x...x...x...', t: '..x...x...x...x.' },
+    lead: { vol: 0.21, oct: 14, seq: [
+      '0 . 4 . 2 . 4 . 7 . 4 . 2 . . .',
+      '3 . 5 . 4 . 5 . 2 - . . . . . .',
+      '4 . 7 . 5 . 7 . 9 . 7 . 4 . . .',
+      '5 . 4 . 2 . 1 . 0 - - - . . . .'] } });
+  // 37 AGUJEROS GEMELOS: menor armónica y misteriosa; la segunda mitad responde a la primera, como los dos agujeros
+  cancionSitio('agujero', { gana: 1.59, inst: 'cristal', bpm: 96, tonic: 50, scale: 'hmin', prog: [0, 5, 0, 4], dv: 0.4, pad: colchon(0.19),
+    bass: bajo('r . . . . . r . r . . . . . f .'), arp: brillo('0 . 1 . 2 . 3 . 0 . 1 . 2 . 3 .', 0.045),
+    drums: { k: 'x.......x.......', t: '........x.......' },
+    lead: { vol: 0.21, oct: 14, seq: [
+      '4 - 3 . 4 . 6 - 4 - 3 . 4 . 6 -',
+      '2 - 1 . 2 . 4 - 2 - 1 . 0 - . .',
+      '7 - 6 . 7 . 9 - 7 - 6 . 7 . 9 -',
+      '6 - 4 . 3 . 1 - 0 - - - . . . .'] } });
+  // 38 GALAXIA DE PIRULETA: lidia dulce y con giros, como la espiral de una piruleta
+  cancionSitio('galaxia', { gana: 1.39, inst: 'cristal', bpm: 116, tonic: 53, scale: 'lid', prog: [0, 1, 5, 4], dv: 0.42, pad: colchon(0.17),
+    bass: bajo('r . . r . . f . r . . r . . f .'), arp: brillo('0 1 2 3 0 1 2 3 0 1 2 3 0 1 2 3'),
+    drums: { k: 'x..x..x.x..x..x.', t: '....x.......x...' },
+    lead: { vol: 0.21, oct: 14, seq: [
+      '0 . 2 . 4 . 3 . 4 . 6 . 7 - . .',
+      '6 . 4 . 3 . 4 . 2 - - . . . . .',
+      '7 . 9 . 7 . 6 . 4 . 3 . 4 - . .',
+      '3 . 2 . 1 . 2 . 0 - - - . . . .'] } });
+  // 39 JARDÍN DE ESTRELLAS: pentatónica tranquila, como regar flores que brillan
+  cancionSitio('jardin-estrellas', { gana: 1.48, inst: 'cristal', bpm: 100, tonic: 55, scale: 'penta', prog: [0, 3, 4, 2], dv: 0.4, pad: colchon(0.19),
+    bass: bajo('r . . . f . . . r . . . f . . .'), arp: brillo('0 2 1 3 0 2 1 3 0 2 1 3 0 2 1 3', 0.045),
+    drums: { k: 'x.......x.......', t: '....x.......x...' },
+    lead: { vol: 0.21, oct: 7, seq: [
+      '2 . 3 . 4 - 3 . 2 . 1 . 2 - . .',
+      '3 . 4 . 5 - 4 . 3 - - . . . . .',
+      '5 . 6 . 7 - 6 . 5 . 4 . 3 - . .',
+      '2 . 1 . 2 . 1 . 0 - - - . . . .'] } });
+  // 40 PORTAL DE LAS CONSTELACIONES: el final, menor y solemne, que acaba subiendo hacia el portal
+  cancionSitio('portal', { gana: 1.45, inst: 'cristal', bpm: 108, tonic: 50, scale: 'min', prog: [0, 5, 3, 4], dv: 0.45, pad: colchon(0.18),
+    bass: bajo('r . . r . . r . f . . f . . o .', 0.4), arp: brillo('0 1 2 3 2 1 0 1 0 1 2 3 2 1 0 1'),
+    drums: { k: 'x.......x..x....', t: '....x.......x...', h: '..x...x...x...x.' },
+    lead: { vol: 0.21, oct: 14, seq: [
+      '0 - . 2 . 4 - . 2 . 4 . 7 - . .',
+      '6 - . 4 . 2 - . 4 - - . . . . .',
+      '4 - . 6 . 7 - . 9 . 7 . 6 - . .',
+      '7 . 9 . 11 - - . 14 - - - . . . .'] } });
+})();
+
+;
 // Fans of Pop · MEMORIA, LOS INSTRUMENTOS (tarea #141 fase 1): cada mundo suena con el suyo, hecho por código como la caja de música
 // de siempre (js/comun/dibujo/sonidos.js): solo ondas suaves (seno y triángulo) con su envolvente, cortas y bonitas. Cada instrumento es una lista de
 // parciales (el formato, en core/js/serie/musica-mundos/instrumentos.js). Qué instrumento tiene cada mundo lo dice PP_CFG.memoria.instrumentos.
@@ -635,6 +869,22 @@ const PP_FORMAS_EXTRA = {
 // guardados una sola vez a 13x13 y encogidos a 11 y 12 tomando la casilla más cercana, y las formas sencillas (círculo, estrella…) calculadas para 11, 12 y 13.
 // Rellena PP_FORMAS_MUNDO[20..29] y PP_FORMAS[11..13] al cargar (después de formas.js). Solo datos: el generador que los usa está en js/comun/mundos/niveles.js.
 'use strict';
+// las formas SENCILLAS por fórmula (u, v de -1 a 1 en el centro de cada casilla), también para la región 4 (formas-region4.js); el orden importa:
+// el índice 5 es la estrella (jefe en difícil). ppDibujaFormula hace el dibujo n x n de una fórmula
+const PP_SENCILLAS_FORMULAS = [
+  (u, v) => u * u + v * v <= 1.05,                                                                      // círculo
+  (u, v) => { const r = u * u + v * v; return r <= 1.05 && r >= 0.2; },                                // anillo
+  (u, v) => v >= -0.95 && Math.abs(u) <= (v + 1.05) / 2,                                               // triángulo
+  (u, v) => Math.abs(u) + Math.abs(v) <= 1.08,                                                         // rombo
+  (u, v) => Math.abs(v) <= 0.92 && Math.abs(u) * 0.866 + Math.abs(v) * 0.5 <= 0.92,                    // hexágono
+  (u, v) => { const a = Math.atan2(v, u) + Math.PI / 2, r = Math.hypot(u, v); return r <= 0.5 + 0.55 * Math.pow(Math.abs(Math.cos(a * 2.5)), 3) || r <= 0.48; },   // estrella
+  (u, v) => { const x = u * 1.15, y = -v * 1.15 + 0.25; return Math.pow(x * x + y * y - 1, 3) - x * x * y * y * y <= 0; },   // corazón
+  (u, v) => Math.abs(u) <= 0.36 || Math.abs(v) <= 0.36,                                                // cruz
+  (u, v) => !(Math.abs(u) > 0.2 && Math.abs(u) < 0.75 && Math.abs(v) > 0.2 && Math.abs(v) < 0.75),     // ventana
+];
+const PP_CUADRADO_FORMULA = () => true;   // solo en el 11x11 (al final)
+const ppDibujaFormula = (f, n) => Array.from({ length: n }, (_, y) =>
+  Array.from({ length: n }, (_, x) => (f((2 * x + 1) / n - 1, (2 * y + 1) / n - 1) ? '#' : '.')).join(''));
 (function () {
   // --- los 40 dibujos a 13x13 ('#' = burbuja, '.' = hueco) ---
   const DIBUJOS = {
@@ -693,22 +943,6 @@ const PP_FORMAS_EXTRA = {
     ['castillo', 'torre', 'espada', 'dragón']
   ];
   const LADOS = [11, 12, 13];
-  // formas sencillas por fórmula (u, v de -1 a 1 en el centro de cada casilla); el orden importa: el índice 5 es la estrella (jefe en difícil)
-  const SIMPLES = [
-    (u, v) => u * u + v * v <= 1.05,                                                                      // círculo
-    (u, v) => { const r = u * u + v * v; return r <= 1.05 && r >= 0.2; },                                // anillo
-    (u, v) => v >= -0.95 && Math.abs(u) <= (v + 1.05) / 2,                                               // triángulo
-    (u, v) => Math.abs(u) + Math.abs(v) <= 1.08,                                                         // rombo
-    (u, v) => Math.abs(v) <= 0.92 && Math.abs(u) * 0.866 + Math.abs(v) * 0.5 <= 0.92,                    // hexágono
-    (u, v) => { const a = Math.atan2(v, u) + Math.PI / 2, r = Math.hypot(u, v); return r <= 0.5 + 0.55 * Math.pow(Math.abs(Math.cos(a * 2.5)), 3) || r <= 0.48; },   // estrella
-    (u, v) => { const x = u * 1.15, y = -v * 1.15 + 0.25; return Math.pow(x * x + y * y - 1, 3) - x * x * y * y * y <= 0; },   // corazón
-    (u, v) => Math.abs(u) <= 0.36 || Math.abs(v) <= 0.36,                                                // cruz
-    (u, v) => !(Math.abs(u) > 0.2 && Math.abs(u) < 0.75 && Math.abs(v) > 0.2 && Math.abs(v) < 0.75),     // ventana
-  ];
-  const CUADRADO = () => true;   // solo en el 11x11 (al final)
-
-  const dibujar = (f, n) => Array.from({ length: n }, (_, y) =>
-    Array.from({ length: n }, (_, x) => (f((2 * x + 1) / n - 1, (2 * y + 1) / n - 1) ? '#' : '.')).join(''));
   // encoge un dibujo 13x13 a n x n tomando la casilla más cercana
   const encoger = (src, n) => Array.from({ length: n }, (_, y) =>
     Array.from({ length: n }, (_, x) => src[Math.floor((y + 0.5) * src.length / n)][Math.floor((x + 0.5) * src[0].length / n)]).join(''));
@@ -721,7 +955,86 @@ const PP_FORMAS_EXTRA = {
     for (const n of LADOS) mundo[n] = nombres.map(nombre => encoger(DIBUJOS[nombre], n));
     PP_FORMAS_MUNDO[20 + i] = mundo;
   });
-  for (const n of LADOS) PP_FORMAS[n] = SIMPLES.concat(n === 11 ? [CUADRADO] : []).map(f => dibujar(f, n));
+  for (const n of LADOS) PP_FORMAS[n] = PP_SENCILLAS_FORMULAS.concat(n === 11 ? [PP_CUADRADO_FORMULA] : []).map(f => ppDibujaFormula(f, n));
+})();
+
+;
+// Fans of Pop · FORMAS de la región 4 «Espacio Profundo» (tarea 745; docs/pop/region-4/formas.md): los 40 dibujos del espacio (cuatro por mundo, la primera
+// es la del jefe), guardados una sola vez a 15x15 y encogidos a 13 y 14 tomando la casilla más cercana, y las formas sencillas de 14 y 15 (las de 13 ya las
+// pone formas-region3.js, con las mismas fórmulas PP_SENCILLAS_FORMULAS). Rellena PP_FORMAS_MUNDO[30..39] y PP_FORMAS[14..15] al cargar (después de
+// formas-region3.js). Solo datos: el generador que los usa está en js/comun/mundos/niveles.js.
+'use strict';
+(function () {
+  // --- los 40 dibujos a 15x15 ('#' = burbuja, '.' = hueco) ---
+  const DIBUJOS = {
+    'nube': ['...............', '...............', '........#......', '......#####....', '.....#######...', '...#########...', '..###########..', '.#############.', '.##############', '.##############', '.#############.', '.#############.', '...............', '...............', '...............'],
+    'nebulosa': ['...............', '.....######....', '...##########..', '...###....####.', '..#########.##.', '..##.######.###', '.######.####.##', '.########.##.##', '..##.####.##.##', '..###.######.##', '...###..###.###', '...########.##.', '.....####.####.', '.........####..', '.........##....'],
+    'algodón de azúcar': ['.......#.......', '....#######....', '...#########...', '..###########..', '..###########..', '..###########..', '...#########...', '...#########...', '...#########...', '....#######....', '......###......', '......###......', '......###......', '......###......', '......###......'],
+    'luna': ['...............', '.....##........', '...###.........', '..####.........', '..###..........', '.####..........', '.####..........', '.#####.........', '.#####.........', '.######........', '..#######...#..', '..###########..', '...#########...', '.....#####.....', '...............'],
+    'planeta con anillo': ['...............', '......###......', '....#######....', '...#########...', '..###########..', '#.###########.#', '##...........##', '###############', '.##.........##.', '..###########..', '..###########..', '...#########...', '....#######....', '......###......', '...............'],
+    'luna con cráteres': ['...............', '.....#####.....', '...#########...', '..###########..', '..##.#####.##..', '.##...########.', '.###.#########.', '.#############.', '.#######...###.', '.#######...###.', '..###.##...##..', '..###########..', '...#########...', '.....#####.....', '...............'],
+    'satélite': ['...............', '......###......', '.......#.......', '......###......', '.....#####.....', '####.#####.####', '####.#####.####', '###############', '####.#####.####', '####.#####.####', '.....#####.....', '......###......', '.......#.......', '...............', '...............'],
+    'sol': ['......###......', '......###......', '..##..###..##..', '..###..#..###..', '...#########...', '....#######....', '###.#######.###', '###############', '###.#######.###', '....#######....', '...#########...', '..###..#..###..', '..##..###..##..', '......###......', '......###......'],
+    'meteorito': ['###.##.........', '######.........', '#######........', '.#######.......', '#########......', '##########.....', '..########.....', '...##########..', '....##########.', '.....#########.', '.......#######.', '.......#######.', '.......#######.', '........#####..', '...............'],
+    'paraguas': ['.......#.......', '....#######....', '...#########...', '..###########..', '.#############.', '.#############.', '.#############.', '###############', '.......#.......', '.......#.......', '.......#.......', '.......#.......', '.....#.#.......', '.....###.......', '...............'],
+    'roca espacial': ['...............', '...............', '.....######....', '....########...', '..###########..', '..###.########.', '.###...#######.', '.####.########.', '##########.###.', '.########...##.', '.#########.###.', '..#####.######.', '..###########..', '.....######....', '...............'],
+    'estrella fugaz': ['..........#....', '.........###...', '......#########', '.......#######.', '........#####..', '.......###.###.', '......###...##.', '.....###.......', '....###..###...', '...###..###....', '..###..###.....', '.###..###......', '###..###.......', '##..###........', '#..............'],
+    'estación': ['.......#.......', '.......#.......', '.......#.......', '.......#.......', '.....#####.....', '##.#########.##', '##.#########.##', '##.#########.##', '##.#########.##', '##.#########.##', '.....#####.....', '.....#####.....', '.....#####.....', '.....#####.....', '...............'],
+    'casco de astronauta': ['...............', '.....#####.....', '....#######....', '...#########...', '..###.....###..', '..##.......##..', '..##.......##..', '..##.......##..', '..###.....###..', '...#########...', '....#######....', '...#########...', '...##.....##...', '...#########...', '...#########...'],
+    'nave': ['...............', '.......#.......', '......###......', '......###......', '.....#####.....', '....###.##.....', '....##...#.....', '....###.##.....', '....######.....', '....######.....', '....######.....', '....######.....', '...###...##....', '..####...###...', '...............'],
+    'antena': ['...........#...', '....#.....###..', '...#.....###...', '..##....###....', '.###...###.....', '.###..###......', '.###..##.......', '.####..........', '.#####.....#...', '..#########....', '...#######.....', '....#####......', '.....###.......', '...#######.....', '...#######.....'],
+    'cometa': ['...............', '..........###..', '.........#####.', '........#######', '......#########', '.....##########', '...###########.', '..###########..', '############...', '##.########....', '..########.....', '.########......', '####.###.......', '##..###........', '....##.........'],
+    'copo de nieve': ['...............', '...##.#.#.##...', '...####.####...', '..####...####..', '....###.###....', '.##..##.##..##.', '..##..###..##..', '###############', '..##..###..##..', '.##..##.##..##.', '....###.###....', '..####...####..', '...####.####...', '...##.#.#.##...', '...............'],
+    'cristal de hielo': ['...............', '......#.#......', '....###.###....', '...####.####...', '..#####.#####..', '...............', '..###########..', '..###########..', '...#########...', '....#######....', '....#######....', '.....#####.....', '......###......', '......###......', '.......#.......'],
+    'pingüino': ['.....#####.....', '....#######....', '...##.###.##...', '...#########...', '...####.####...', '..###########..', '.######.######.', '.#####...#####.', '#####.....#####', '.####.....####.', '.####.....####.', '..####...####..', '...#########...', '...###...###...', '..####...####..'],
+    'osito de gominola': ['...............', '...#########...', '...#########...', '....#######....', '....##.#.##....', '....#######....', '.....#####.....', '..###########..', '..###########..', '..###########..', '...#########...', '...#########...', '...#########...', '...#########...', '...#########...'],
+    'asteroide': ['...............', '.....######....', '....########...', '...#######.##..', '..##.#########.', '.##...########.', '.###.#########.', '.########...##.', '.########...##.', '.#####.##...##.', '#####...######.', '..####.######..', '...#########...', '....#######....', '...............'],
+    'gusanito': ['...............', '...............', '........##.....', '......#####....', '......######...', '.....#######...', '###..########..', '###.####.####..', '########..###..', '.######...####.', '.######....####', '..####.....####', '...##.......##.', '...............', '...............'],
+    'pico': ['...............', '...............', '....#########..', '..############.', '#########......', '.###..###......', '......###......', '......###......', '......####.....', '......####.....', '.......###.....', '.......###.....', '.......###.....', '.......###.....', '.......###.....'],
+    'agujeros gemelos': ['....#..........', '..#####........', '.#######.......', '.##...##.......', '###...###......', '.##...####.....', '.##########....', '..###########..', '....##########.', '.....####...##.', '......###...###', '.......##...##.', '.......#######.', '........#####..', '..........#....'],
+    'reloj de arena': ['.#############.', '.#############.', '..##########...', '...##.....##...', '....#.....#....', '.....#####.....', '......###......', '.......#.......', '......###......', '.....#####.....', '....######.....', '....#######....', '...#########...', '.#############.', '.#############.'],
+    'gafas': ['...............', '...............', '...............', '...............', '..####...####..', '.######.######.', '.#############.', '###..#####..###', '.######.######.', '.######.######.', '..####...####..', '...............', '...............', '...............', '...............'],
+    'infinito': ['...............', '...............', '...............', '.#####...#####.', '.######.######.', '###############', '###..#####..###', '##....###....##', '###..#####..###', '###############', '.######.######.', '.#####...#####.', '...............', '...............', '...............'],
+    'piruleta': ['......###......', '....##...##....', '...##.###..#...', '..##.##..##.#..', '..#.##.##.#.#..', '..#.#.####.#...', '..#.##.#.#.#...', '..##.##.#.##...', '..##..##..#.#..', '...###..###....', '....#####......', '......###......', '......###......', '......###......', '......###......'],
+    'galaxia': ['.....######....', '...#######.....', '..###.####.....', '..##.#######...', '.##.###...###..', '.#############.', '.####.#####.##.', '.####.###.####.', '.##.#####.####.', '.#############.', '..###...###.##.', '...#######.##..', '.....####.###..', '.....#######...', '....######.....'],
+    'caramelo': ['...............', '...............', '#.............#', '##...#####...##', '###.#######.###', '###.#######.###', '###############', '###############', '###############', '###.#######.###', '###.#######.###', '##...#####...##', '#.............#', '...............', '...............'],
+    'varita': ['..........#....', '.........###...', '......#########', '.......#######.', '........#####..', '.......###.###.', '.......##...##.', '......###......', '.....###.......', '....###........', '...###.........', '..###..........', '.###...........', '###............', '##.............'],
+    'flor estrella': ['.......#.......', '......###......', '..###########..', '...#########...', '....#######....', '....###.###....', '...###...###...', '......##.......', '......##.......', '..###.##.......', '.#######..###..', '..######.#####.', '....###########', '......###......', '.....#####.....'],
+    'regadera': ['...............', '......##....###', '.....####...###', '....######..###', '....##..##..##.', '...########.##.', '...##########..', '...##########..', '...#########...', '...#########...', '...#########...', '...########....', '...########....', '...########....', '...............'],
+    'maceta': ['...............', '.......#.......', '.....#####.....', '......###......', '...#..###..#...', '...###.#.###...', '.....#.#.#.....', '..###########..', '..###########..', '....#######....', '....#######....', '....#######....', '....#######....', '....#######....', '...............'],
+    'mariposa': ['.....#...#.....', '.####.###.####.', '#####.###.#####', '#####.###.#####', '##.##.###.##.##', '#####.###.#####', '.####.###.####.', '..###.###.###..', '......###......', '..###.###.###..', '.####.###.####.', '.####.###.####.', '..##..###..##..', '.......#.......', '...............'],
+    'portal': ['......###......', '....#######....', '..###########..', '..###########..', '.####.....####.', '.###...#...###.', '####...#...####', '####..###..####', '###...###...###', '###.........###', '###.........###', '###.........###', '###.........###', '###############', '###############'],
+    'corona': ['.......#.......', '......###......', '##.....#.....##', '##.....#.....##', '##....###....##', '......###......', '.#...#####...#.', '.##..#####..##.', '.#############.', '.#############.', '.#############.', '.#############.', '.#############.', '.#############.', '.#############.'],
+    'llave': ['....#..........', '..#####........', '.#######.......', '.###.###.......', '###...###......', '.###.###.......', '.#######.......', '..#######......', '....#..###.....', '........###.##.', '.........#####.', '..........###..', '.........#####.', '.........##.###', '...........###.'],
+    'telescopio': ['............##.', '..........#####', '........######.', '......######...', '....######.....', '..######.......', '#######........', '.####.##.......', '......##.......', '.....####......', '....######.....', '...###..###....', '..###....###...', '.###......###..', '###.........###'],
+  };
+  // los cuatro de cada mundo (31 a 40), en orden: la primera es la del jefe
+  const MUNDOS = [
+    ['nube', 'nebulosa', 'algodón de azúcar', 'luna'],   // 31 Nebulosa de Algodón
+    ['planeta con anillo', 'luna con cráteres', 'satélite', 'sol'],   // 32 Planeta de los Anillos
+    ['meteorito', 'paraguas', 'roca espacial', 'estrella fugaz'],   // 33 Lluvia de Meteoritos
+    ['estación', 'casco de astronauta', 'nave', 'antena'],   // 34 Estación Orbital
+    ['cometa', 'copo de nieve', 'cristal de hielo', 'pingüino'],   // 35 Cometa Helado
+    ['osito de gominola', 'asteroide', 'gusanito', 'pico'],   // 36 Asteroides de Gominola
+    ['agujeros gemelos', 'reloj de arena', 'gafas', 'infinito'],   // 37 Agujeros Gemelos
+    ['piruleta', 'galaxia', 'caramelo', 'varita'],   // 38 Galaxia de Piruleta
+    ['flor estrella', 'regadera', 'maceta', 'mariposa'],   // 39 Jardín de Estrellas
+    ['portal', 'corona', 'llave', 'telescopio'],   // 40 Portal de las Constelaciones
+  ];
+  const LADOS = [13, 14, 15];
+  // encoge un dibujo 15x15 a n x n tomando la casilla más cercana
+  const encoger = (src, n) => Array.from({ length: n }, (_, y) =>
+    Array.from({ length: n }, (_, x) => src[Math.floor((y + 0.5) * src.length / n)][Math.floor((x + 0.5) * src[0].length / n)]).join(''));
+
+  for (let m = 30; m < 40; m++) if (PP_FORMAS_MUNDO[m] !== undefined) throw new Error('formas-region4: PP_FORMAS_MUNDO[' + m + '] ya tiene formas');
+  for (const n of [14, 15]) if (PP_FORMAS[n] !== undefined) throw new Error('formas-region4: PP_FORMAS[' + n + '] ya existe');
+
+  MUNDOS.forEach((nombres, i) => {
+    const mundo = {};
+    for (const n of LADOS) mundo[n] = nombres.map(nombre => encoger(DIBUJOS[nombre], n));
+    PP_FORMAS_MUNDO[30 + i] = mundo;
+  });
+  for (const n of [14, 15]) PP_FORMAS[n] = PP_SENCILLAS_FORMULAS.map(f => ppDibujaFormula(f, n));
 })();
 
 ;
@@ -1033,6 +1346,61 @@ const PP_DUELO_MESA = Object.freeze((() => {
   return { base, cuentas, celdas, tramo, parte, revive, cierreValido, jugadas, ganaSin, jugadaRival, escudo };
 })());
 if (typeof module !== 'undefined') module.exports = PP_DUELO_MESA;
+
+;
+// Fans of Pop · LA MESA DEL DUELO, REGIÓN 3 (dominio puro; tarea 723): lo que cambian los compañeros de Duelos del Mundo Píxel en el Nim de filas contra
+// la máquina. Teletransporte (pasa una burbuja de un grupo a otro: baja una de arriba y sube un hueco de otra fila), Encoger (cada grupo con 3 o más arriba pierde
+// su última burbuja), Lag (el rival tiene que reventar al menos 2 en su turno) y Doble fila (en un turno vales en dos grupos). Un «grupo» es una fila del duelo,
+// como en js/comun/nim/duelo-mesa.js (PP_DUELO_MESA, del que se usan las jugadas con fila cerrada). Sin SAVE, reloj, azar propio ni DOM: el azar y la regla
+// del Nim (`gana(filas)`) entran por parámetro. Cada función devuelve un resultado nuevo, nunca muta lo recibido.
+'use strict';
+const PP_DUELO_R3 = Object.freeze((() => {
+  const ok = datos => Object.freeze({ ok: true, ...datos });
+  const error = e => Object.freeze({ ok: false, error: e });
+  /* ---------- Teletransporte ---------- */
+  // ¿vale `desde` como burbuja de salida? (arriba y de la forma)
+  const salidaValida = (mask, up, desde) => !!mask[desde] && !!up[desde];
+  // la burbuja `desde` (arriba) baja y el hueco `hasta` (de la forma, ya reventado y de OTRO grupo) sube: la otra fila gana la que pierde la primera
+  function teletransporta(mask, up, grupo, desde, hasta) {
+    if (!salidaValida(mask, up, desde)) return error('salida_no_valida');
+    if (!mask[hasta] || up[hasta]) return error('llegada_no_valida');
+    if (grupo[desde] === grupo[hasta]) return error('misma_fila');
+    const siguiente = Uint8Array.from(up); siguiente[desde] = 0; siguiente[hasta] = 1;
+    return ok({ up: siguiente });
+  }
+  /* ---------- Encoger ---------- */
+  // cada grupo con 3 o más burbujas arriba pierde su última (la de más a la derecha); si ninguno tiene 3, no hace nada
+  function encoge(mask, up, grupo) {
+    const ultima = new Map(), cuenta = new Map();
+    for (let i = 0; i < up.length; i++) if (mask[i] && up[i]) { cuenta.set(grupo[i], (cuenta.get(grupo[i]) || 0) + 1); ultima.set(grupo[i], i); }
+    const quitadas = [...cuenta].filter(([, n]) => n >= 3).map(([g]) => ultima.get(g)).sort((a, b) => a - b);
+    if (!quitadas.length) return error('nada_que_encoger');
+    const siguiente = Uint8Array.from(up); for (const i of quitadas) siguiente[i] = 0;
+    return ok({ up: siguiente, quitadas: Object.freeze(quitadas) });
+  }
+  /* ---------- Lag ---------- */
+  // las jugadas [grupo, cuántas] del rival con la fila `cerrado` vedada (null: ninguna) que revientan al menos `minimo`; si no queda ninguna así, todas
+  function jugadas(filas, cerrado, minimo) {
+    const todas = PP_DUELO_MESA.jugadas(filas, cerrado), largas = todas.filter(([, k]) => k >= minimo);
+    return largas.length ? largas : todas;
+  }
+  const deja = (filas, [g, k]) => filas.map((h, j) => (j === g ? h - k : h));
+  // ¿gana el rival (el que mueve) con el Lag puesto? Solo cuentan sus jugadas permitidas
+  const ganaSin = (filas, cerrado, minimo, gana) => jugadas(filas, cerrado, minimo).some(j => !gana(deja(filas, j)));
+  // la jugada del rival con el Lag (y el cierre, si lo hay): perfecta si puede y, con probabilidad `fallo`, una floja de las más cortas permitidas
+  function jugadaRival(filas, cerrado, minimo, gana, fallo, azar) {
+    const todas = jugadas(filas, cerrado, minimo), pick = l => l[Math.min(l.length - 1, Math.floor(azar() * l.length))];
+    if (azar() < fallo) { const tope = Math.min(...todas.map(([, k]) => k)) + 2; return pick(todas.filter(([, k]) => k <= tope)); }
+    const buenas = todas.filter(j => !gana(deja(filas, j)));
+    if (buenas.length) return pick(buenas);
+    return todas.reduce((a, b) => (filas[b[0]] > filas[a[0]] ? b : a));   // va perdiendo: de la fila más larga, y espera un fallo
+  }
+  /* ---------- Doble fila ---------- */
+  // ¿vale tocar en el grupo g en este turno? `usados`: los grupos ya tocados en él, en orden; con la Doble fila armada caben dos, sin ella uno
+  const filaVale = (usados, g, armada) => usados.includes(g) || usados.length < (armada ? 2 : 1);
+  return Object.freeze({ salidaValida, teletransporta, encoge, jugadas, ganaSin, jugadaRival, filaVale });
+})());
+if (typeof module !== 'undefined') module.exports = PP_DUELO_R3;
 
 ;
 // Fans of Pop · ESCALERA DE LOS DUELOS (dominio puro; tarea 486): qué regla y qué tablero lleva cada duelo y cuántas medias jugadas ve el rival.
@@ -1531,7 +1899,7 @@ const PP_REGIONES = [
   { n: 1, nombre: 'Dulce Hogar', truco: null, jefazo: 'ceoespacial', mundos: [] },
   { n: 2, nombre: 'Valle Arcoíris', truco: 'aspa', jefazo: null, diagonal: true, mundos: [] },   // diagonal: en los duelos de jefe, también en diagonal (A10b)
   { n: 3, nombre: 'Mundo Píxel', truco: 'tunel', jefazo: null, mundos: [] },   // tarea 614: ocupa el hueco de la Granja Feliz (setos), que queda como idea
-  { n: 4, nombre: 'Ciudad de Juguete', truco: 'gemelas', jefazo: null, mundos: [] },
+  { n: 4, nombre: 'Espacio Profundo', truco: 'gemelos', jefazo: null, mundos: [] },
   { n: 5, nombre: 'Isla Tropical', truco: 'gigante', jefazo: null, mundos: [] },
   { n: 6, nombre: 'País del Invierno', truco: 'dormilonas', jefazo: null, mundos: [] },
   { n: 7, nombre: 'Reino de los Cuentos', truco: 'espejo', jefazo: null, mundos: [] },

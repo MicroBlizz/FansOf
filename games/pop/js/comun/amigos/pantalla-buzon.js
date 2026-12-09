@@ -57,17 +57,28 @@ function ppBuzonLista(regalos) {
   for (const r of regalos) { const li = document.createElement('li'); li.textContent = ppBuzonNombre(r); ul.appendChild(li); }
   return ul;
 }
+/* ---------- adónde van: con el bote (tarea 756, ppAmigosBote), al bote de hasta 20; sin él, a tus 5 corazones ---------- */
+const ppBuzonHueco = () => (ppAmigosBote() ? [ppBote(), PP_BOTE.MAX, false] : [ppVidas(), PP_CFG.vida, ppInfinitas()]);
+const ppBuzonRecogeN = n => PP_CORAZON_SRV.recoger(...ppBuzonHueco(), n);
+// suma de los n recogidos los que aún caben y dice cuántos
+function ppBuzonSuma(n) {
+  const suma = PP_CORAZONES_REGLAS.aRecoger(n, ...ppBuzonHueco());
+  if (suma > 0 && ppAmigosBote()) { ppSumaBote(suma); ppTutorial('bote'); } else if (suma > 0) ppSumaVida(suma);   // Lola explica el bote la primera vez (js/comun/pantallas/lola.js)
+  return suma;
+}
+const ppBuzonQuedanTexto = n => (ppAmigosBote() ? tr('Te quedan {n} en el buzón: recógelos cuando gastes del bote.', { n })
+  : tr('Te quedan {n} en el buzón: recógelos cuando gastes corazones.', { n }));
 const ppBuzonTitulo = n => (n === 1 ? tr('Tienes 1 corazón de tus amigos') : tr('Tienes {n} corazones de tus amigos', { n }));
-// recoge lo que cabe y enseña el resultado; el servidor lo marca y el móvil lo suma (ppSumaVida). Un solo RECOGER a la vez (botón
+// recoge lo que cabe y enseña el resultado; el servidor lo marca y el móvil lo suma (ppBuzonSuma). Un solo RECOGER a la vez (botón
 // apagado mientras va), las vidas se leen justo antes del único viaje al servidor y al volver se suma solo lo que aún cabe.
 async function ppBuzonRecoge(boton) {
   if (PP_BUZON.recogiendo) return;
   PP_BUZON.recogiendo = true; boton.disabled = true;
   try {
-    const r = await PP_CORAZON_SRV.recoger(ppVidas(), PP_CFG.vida, ppInfinitas(), ppBuzonN());
+    const r = await ppBuzonRecogeN(ppBuzonN());
     if (!r.ok) { ppVentanaBuzon(ppCorazonAviso(r.motivo)); return; }
-    const suma = PP_CORAZONES_REGLAS.aRecoger(r.recogidos, ppVidas(), PP_CFG.vida, ppInfinitas());
-    if (suma > 0) { ppSumaVida(suma); play('ppPremio'); }
+    const suma = ppBuzonSuma(r.recogidos);
+    if (suma > 0) play('ppPremio');
     await ppBuzonRefresca(true);
     ppVentanaBuzonResultado(suma, r.quedan);
   } finally { PP_BUZON.recogiendo = false; }
@@ -75,11 +86,12 @@ async function ppBuzonRecoge(boton) {
 function ppVentanaBuzonResultado(suma, quedan) {
   const t = ppAbre(`<h2>${tr('Corazones de tus amigos')}</h2><div class="pp-cofre">${ppIcono('i-vida', 84, '#ff4a6a')}</div>`);
   t.insertAdjacentHTML('beforeend', `<p class="pp-premio">${tr('+{n}', { n: suma })}</p>`);
-  if (quedan > 0) t.insertAdjacentHTML('beforeend', `<p class="pp-sub">${tr('Te quedan {n} en el buzón: recógelos cuando gastes corazones.', { n: quedan })}</p>`);
+  if (quedan > 0) t.insertAdjacentHTML('beforeend', `<p class="pp-sub">${ppBuzonQuedanTexto(quedan)}</p>`);
   ppBotonVolver(t, ppCierra, { tema: 'amigos' });
 }
 function ppBotonRecoger(estado) {
-  const b = ppBoton(estado === 'lleno' ? tr('Tienes los corazones llenos') : tr('RECOGER'), 'pp-btn2 pp-verde', () => ppBuzonRecoge(b));
+  const lleno = ppAmigosBote() ? tr('Tu bote está lleno') : tr('Tienes los corazones llenos');
+  const b = ppBoton(estado === 'lleno' ? lleno : tr('RECOGER'), 'pp-btn2 pp-verde', () => ppBuzonRecoge(b));
   b.disabled = estado !== 'recoge' || PP_BUZON.recogiendo;
   return b;
 }
@@ -90,6 +102,6 @@ async function ppVentanaBuzon(aviso = '') {
   t.firstChild.textContent = n ? ppBuzonTitulo(n) : tr('Tu buzón está vacío');
   if (n) t.appendChild(ppBuzonLista(regalos));
   if (aviso) { const p = document.createElement('p'); p.className = 'pp-sub'; p.textContent = aviso; t.appendChild(p); }
-  t.appendChild(ppBotonRecoger(PP_CORAZONES_VISTA.buzon(PP_CORAZONES_REGLAS, n, ppVidas(), PP_CFG.vida, ppInfinitas())));
+  t.appendChild(ppBotonRecoger(PP_CORAZONES_VISTA.buzon(PP_CORAZONES_REGLAS, n, ...ppBuzonHueco())));
   ppBotonVolver(t, ppCierra, { tema: 'amigos' });
 }

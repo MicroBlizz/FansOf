@@ -16,3 +16,13 @@
 #ir-ajustes svg { width: 22px; height: 22px; }
 #ir-ajustes.activa { background: #fb923c; border-color: #fb923c; color: #10202b; }
 .menu [data-g=inicio], #vista-panel[data-g=inicio] { --c: #14b8a6; --g: #14b8a6; }
+/* el aviso de navegadores viejos y su detalle (tarea 713) */
+.in-navegadores { --k: #dc2626; }
+.in-modal { width: min(720px, 94vw); max-height: 90vh; max-height: 90dvh; padding: 0; color: var(--texto); background: var(--panel); border: 1px solid var(--linea); border-radius: 14px; }
+.in-modal::backdrop { background: rgba(16, 32, 43, .6); }
+.in-modal-barra { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--linea); }
+.in-modal-cuerpo { padding: 12px 14px; overflow: auto; max-height: calc(90vh - 64px); max-height: calc(90dvh - 64px); }
+.in-meta { margin: 0 0 8px; color: var(--suave); font-size: 13px; }
+.in-fallos { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.in-fallo ul { margin: 4px 0 6px; padding-left: 18px; font-size: 13px; overflow-wrap: anywhere; }
+.in-captura { display: block; max-width: 100%; height: auto; border: 1px solid var(--linea); border-radius: 8px; }

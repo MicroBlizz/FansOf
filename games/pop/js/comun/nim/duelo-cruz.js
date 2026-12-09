@@ -75,6 +75,7 @@ function ppDcRivalCeldas(T) {
 function ppDcReloj(T, dt) {
   const N = T && T.nim; if (!N || !N.barra || N.fin || N.turno !== 'yo' || N.previa) return;
   if (PP_PANT.pausa || !$pp('#pp-modal').hidden || ppCortActiva() || PP_LOLA.actual) return;
+  if (PP_HAB_D3.pausada(N)) return;   // la Pausa de la Consolita: este turno no baja (js/comun/nim/habilidades-duelo-r3.js)
   N.barra = PP_DUELO_ESTRELLAS.avanza(N.barra, dt);
 }
 function ppDcError(N) { if (N.barra) N.barra = PP_DUELO_ESTRELLAS.error(N.barra); }

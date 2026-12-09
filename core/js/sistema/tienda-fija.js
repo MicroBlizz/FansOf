@@ -1,13 +1,13 @@
 // Fans Of · TIENDA DE GEMAS: las pestañas Cosméticos, Ventajas y Escaparate de la tienda, a precio fijo en gemas y sin azar (ADR 050, docs/core/TIENDA-GEMAS.md).
 // Las reglas están en tienda-fija-reglas.js. Cobra el servidor (comprar_fijo, servidor/112-tienda-gemas.sql); aquí se pinta y se entrega lo comprado.
-// Un juego la usa poniendo AJUSTES.tiendaFija y cargando los dos archivos después de armario.js y frases.js. Tras el flag 'tienda-gemas'.
+// Un juego la usa poniendo AJUSTES.tiendaFija y cargando los dos archivos después de armario.js y frases.js. Tras el grifo 'tienda-gemas' (cerrado sin fila).
 // Lo comprado queda en SAVE.fijos (las claves de reclamos del servidor). Lo que da cada tipo de artículo está en TIENDA_FIJA.entregas[tipo]:
 // marco, titulo y frases vienen de serie; un juego añade los suyos (un aspecto, una ventaja) con TIENDA_FIJA.entregas.mio = articulo => {…}.
 'use strict';
 Object.assign(TIENDA_FIJA, (() => {
   const tr = (t, d) => (typeof IDIOMA !== 'undefined' && IDIOMA.tr ? IDIOMA.tr(t, d) : t.replace(/\{(\w+)\}/g, (m, k) => (d && k in d ? d[k] : m)));
   const T = () => (typeof AJUSTES !== 'undefined' && AJUSTES.tiendaFija) || null;
-  const activa = () => !!T() && NUCLEO.flag('tienda-gemas', 'Tienda de gemas: cosméticos, ventajas y escaparate de objetos fijos (ADR 050)', false);
+  const activa = () => !!T() && NUCLEO.grifo('tienda-gemas', 'Tienda de gemas: cosméticos, ventajas y escaparate de objetos fijos (ADR 050)', false);
   const claves = () => (Array.isArray(SAVE.fijos) ? SAVE.fijos : (SAVE.fijos = []));
   const tiene = c => claves().includes(c);
   const hoy = () => new Date(typeof HORA !== 'undefined' ? HORA.ahora() : Date.now()).toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });   // 'AAAA-MM-DD' en Madrid

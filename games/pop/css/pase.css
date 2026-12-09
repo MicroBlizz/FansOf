@@ -121,3 +121,18 @@
 .pp-cajon-abierto .pp-pase-cajon-dentro { display: flex; animation: pp-cajon-sube 0.25s ease-out; }
 @keyframes pp-cajon-sube { from { transform: translateY(40px); opacity: 0.3; } }
 @media (prefers-reduced-motion: reduce) { .pp-cajon-abierto .pp-pase-cajon-dentro { animation: none; } .pp-pase-flecha { transition: none; } }
+/* (viene de pop.css, tarea 716) */
+.pp-pase { width: 100%; max-height: 46vh; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+.pp-pase-fila { display: grid; grid-template-columns: 40px 1fr 1fr; gap: 6px; align-items: stretch; opacity: 0.8; }
+.pp-pase-fila.pp-hecho { opacity: 1; }
+.pp-pase-fila i { font-style: normal; font-weight: 700; color: #fff; background: #ff9ccf; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+#pp-ui .pp-pase-premio { position: relative; font: inherit; font-size: 16px; color: #7a3a7a; padding: 6px; border-radius: 14px; border: 3px solid #9fdcff; background: #fff; cursor: default; }
+.pp-pase-premio.pp-premium { border-color: #ffd64a; background: #fff8dc; }
+.pp-pase-premio.pp-listo { cursor: pointer; box-shadow: 0 0 0 4px #4fc964; animation: pp-late 1.4s ease-in-out infinite; }
+.pp-pase-premio.pp-cogido { opacity: 0.4; }
+.pp-pase-premio s { position: absolute; inset: 0; border-radius: 12px; background: repeating-linear-gradient(135deg, rgba(255, 190, 40, 0.34) 0 10px, rgba(255, 226, 120, 0.22) 10px 20px); }   /* premium sin comprar: rayas doradas, nada de gris (Daniel) */
+/* el pase con la barra de arriba de la victoria (corazones, monedas y perlas) y el botón RECOGER TODO (tarea #166) */
+.pp-tarjeta.pp-pase-ventana { margin-top: 74px; }
+.pp-tarjeta.pp-pase-ventana .pp-pase { max-height: 40vh; }
+.pp-pase-todo { width: 100%; animation: pp-late 1.4s ease-in-out infinite; }
+.pp-pase-todo.pp-btn2:disabled { animation: none; opacity: 0.6; }   /* apagado, pero de su color: nada de gris (Daniel) */

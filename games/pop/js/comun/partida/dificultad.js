@@ -11,7 +11,7 @@ const PP_DIFICIL = Object.freeze((() => {
   const slimes = f({
     bunny: f({ texto: 'Cada 14 pops, hace pop en una burbuja buena.', fx: f({ salta: 14, golpes: 1 }) }),
     becario: f({ texto: 'Con un COMBO x5, tu siguiente toque no cuenta.', fx: f({ combo: 5, gratis: 1 }) }),
-    cofre: f({ texto: 'Con 5 pops en un toque, +1 corazón (máximo 3 veces al día).', fx: f({ premio: 1 }) }),
+    cofre: f({ texto: 'Con 5 pops en un toque, +1 corazón (máximo 1 vez al día).', fx: f({ premio: 1 }) }),
     ceo: f({ texto: 'Cada 15 pops, hace pop en dos burbujas buenas.', fx: f({ salta: 15, golpes: 2 }) }),
     copito: f({ texto: 'Cada 13 pops, hace pop en un hielo.', fx: f({ salta: 13, golpes: 1, prefiere: 1 }) }),
     medusa: f({ texto: 'Cada 14 pops, hace pop en una concha.', fx: f({ salta: 14, golpes: 1, prefiere: 2 }) }),
@@ -26,7 +26,7 @@ const PP_DIFICIL = Object.freeze((() => {
   // el texto de las habilidades de PP_COMP.HAB que cambian (el álbum y el equipo)
   const habilidades = f({
     horas: 'Con un COMBO x5, el siguiente toque no cuenta.',
-    gordo: 'Con 5 pops en un toque, +1 corazón (máximo 3 veces al día).',
+    gordo: 'Con 5 pops en un toque, +1 corazón (máximo 1 vez al día).',
   });
   const hechos = new Map();   // los datos ya mezclados de cada compañero (solo se mezclan una vez)
 

@@ -23,7 +23,11 @@ function ppEscVentanaLucha(T, b) {
   t.insertAdjacentHTML('beforeend', (b.nuevo ? `<p class="pp-sub">${tr('Gana a {n} en un duelo y será tuyo.', { n })}</p>` : ppEscProgresoHtml(b.id))
     + `<p class="pp-sub">${ppIcono('i-vida', 30, '#ff4a6a')} ${tr('Si pierdes, te cuesta 1 corazón. Este nivel se deja sin gastar nada.')}</p>`
     + `<p class="pp-sub">${tr('Lola: «En este duelo valen tus ayudas y tu equipo de Duelos.»')}</p>`);
-  t.appendChild(ppBoton(tr('¡A LUCHAR!'), 'pp-btn', () => { ppCierra(); ppEscGasta(T); PP_ESC_DATOS.estado(b.dato, 'duelo'); ppEscDueloEntra(b.id, T.d, !b.nuevo, b.dato); }));
+  t.appendChild(ppBoton(tr('¡A LUCHAR!'), 'pp-btn', () => {
+    ppCierra(); ppEscGasta(T); PP_ESC_DATOS.estado(b.dato, 'duelo');
+    PP_TRAMOS_PARTIDA.descarta(T);   // el nivel se anula: no es un intento abandonado (js/comun/partida/tramos-juego.js)
+    ppEscDueloEntra(b.id, T.d, !b.nuevo, b.dato);
+  }));
   if (!b.nuevo) t.appendChild(ppEscBotonRed(T, b));
   t.appendChild(ppBoton(tr('AHORA NO'), 'pp-btn2 pp-volver', () => { ppCierra(); ppEscGasta(T); ppEscSeVa(b); PP_ESC_DATOS.estado(b.dato, 'ahora-no'); }));
 }
@@ -56,13 +60,13 @@ function ppEscNivelDuelo(id, base, repetido, dato) {
     for (let x = x0; x < x0 + largo; x++) { mask[y * n + x] = 1; need[y * n + x] = 1; }
   });
   return { g: base.g, dif: base.dif, mundo: base.mundo, l: base.l, lado: n, mask, need, esp: null, opt: [], limite: 99, pasa: 1, amigos: 0, jefe: false, dificil: true,
-    tutorial: false, nim: { rival: id, fallo: PP_ESC.falloDuelo(id, ppEscMomento(base)) }, esc: { id, repetido: !!repetido, dato } };
+    tutorial: false, nim: { rival: id, fallo: PP_ESC.falloDuelo(id, ppEscMomento(base)) }, esc: { id, repetido: !!repetido, dato, rar: (PP_COMP.INFO[id] || {}).rar } };   // rar: su tramo en la monitorización
 }
 // entra en el duelo (la primera vez y en cada reintento). Desde que entras, salir o cerrar el juego cuesta el corazón (SAVE.dentro)
 // `repetido`: el duelo es por un repetido (da 2 copias); `dato`, la ficha del encuentro (PP_ESC_DATOS, js/comun/coleccion/escondidos-datos.js). La ventana de perder
 // los lleva a cada reintento
 function ppEscDueloEntra(id, base, repetido = false, dato = null) {
-  if (ppVidas() <= 0) { ppVentanaSinCorazones(() => ppEscVentanaPerdido(id, base, repetido, dato)); return; }
+  if (!ppHayCorazon()) { ppVentanaSinCorazones(() => ppEscVentanaPerdido(id, base, repetido, dato)); return; }
   PP_ESC_DATOS.jugado(dato);
   PP_AYUDA.modo = null;
   ppEntraEn(ppEscNivelDuelo(id, base, repetido, dato), tr('¡Duelo sorpresa!'));
@@ -74,6 +78,7 @@ function ppEscDueloFin(T, gano) {
   N.fin = gano ? 'gana' : 'pierde'; N.pistaNim = null; T.hecho = true;
   ppNimBoton(); ppBarraAyudas(); ppMarcaDentro(false);
   const luego = f => setTimeout(() => { if (PP_P && PP_P.T === T) f(); }, 900);
+  if (gano) PP_TRAMOS_PARTIDA.gana(T); else PP_TRAMOS_PARTIDA.pierde(T);   // su tramo `ayudante-<rareza>` (js/comun/partida/tramos-juego.js)
   if (gano) { PP_ESC_DATOS.estado(dato, 'ganada'); ppEscDueloGanado(id, T.d.esc.repetido); luego(() => ppEscVentanaGanado(id, T.d.esc.repetido)); return; }
   PP_ESC_DATOS.perdido(dato);
   ppPierdeVida(); play('ppDano'); ppVibra([30, 40, 30]); ppFxDano(); ppGuardaCamino();
@@ -98,10 +103,10 @@ function ppEscVentanaGanado(id, repetido) {
 }
 // perdido: el compañero espera mientras sigas aquí. Reintentar cuesta lo mismo (1 corazón si pierdes); irse al camino es adiós
 function ppEscVentanaPerdido(id, base, repetido, dato) {
-  const n = tr(ppSlimeDe(id).nombre), quedan = ppVidas();
+  const n = tr(ppSlimeDe(id).nombre), quedan = ppHayCorazon();   // los tuyos, infinitos o el bote de amigos (tarea 756)
   const t = ppAbre(`<h2>${tr('¡{n} te ha ganado!', { n })}</h2><p class="pp-sub">${PP_INFINITAS.frase()}</p>`
     + `<p class="pp-sub">${tr('{n} sigue aquí. Si te vas al camino, se va.', { n })}</p>`);
-  const b = ppBoton(quedan > 0 ? tr('REINTENTAR') : tr('CONSEGUIR CORAZONES'), 'pp-btn', () => { ppCierra(); ppEscDueloEntra(id, base, repetido, dato); });
+  const b = ppBoton(quedan ? tr('REINTENTAR') : tr('CONSEGUIR CORAZONES'), 'pp-btn', () => { ppCierra(); ppEscDueloEntra(id, base, repetido, dato); });
   t.appendChild(b);
   t.appendChild(ppBoton(tr('Dejarlo ir'), 'pp-btn2 pp-volver', () => { PP_ESC_DATOS.estado(dato, 'dejada'); ppAlCamino(); }));
 }

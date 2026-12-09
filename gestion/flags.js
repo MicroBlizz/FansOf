@@ -19,6 +19,20 @@
     for (const f of L) { const k = f.nombre + '|' + f.juego; (m[k] = m[k] || { nombre: f.nombre, juego: f.juego, filas: {} }).filas[f.plataforma] = f; }
     return Object.values(m);
   }
+  const GRIFOS = ['presencia', 'decks-telemetria', 'jump-telemetria', 'pop-tramos', 'amigos', 'tienda-gemas', 'pvp-estandar', 'mantenimiento', 'monedas'];   // nombres que ya son grifos (ADR 359): mientras sigan aquí, deben pasar a Config
+  const DIA = 86400000, DIAS_AVISO = 30;
+  // días sin cambiar: desde la fila tocada más recientemente (null si ninguna trae fecha)
+  function diasSinCambiar(g, ahora) {
+    const t = Object.values(g.filas).map(f => Date.parse(f.actualizado)).filter(n => !isNaN(n));
+    return t.length ? Math.max(0, Math.floor((ahora - Math.max(...t)) / DIA)) : null;
+  }
+  const abiertoEnTodas = g => ['alfa', 'web', 'android'].every(p => efectivo(g, p));
+  function notaVida(g) {
+    const d = diasSinCambiar(g, Date.now()); if (d === null) return '';
+    const aviso = d > DIAS_AVISO && abiertoEnTodas(g) ? ' · <b class="aviso-vida">¿ya es para todos? Limpiarlo</b>' : '';
+    return `<div class="meta">${d === 0 ? 'Cambiado hoy' : 'Lleva ' + d + (d === 1 ? ' día' : ' días') + ' sin cambiar'}${aviso}</div>`;
+  }
+  const marcaGrifo = g => (GRIFOS.includes(g.nombre) ? '<span class="estado">pasa a grifo (Config)</span>' : '');
   const ORDEN = { nombre: { valor: x => x.g.nombre }, juego: { valor: x => x.g.juego + ' ' + x.g.nombre }, abiertos: { valor: x => ['alfa', 'web', 'android'].filter(p => efectivo(x.g, p)).length, desc: true } };
   $('fl-barra').innerHTML = GESTION_BUSCAR.barra('fl', [['nombre', 'Por nombre'], ['juego', 'Por juego'], ['abiertos', 'Más abiertos primero']], esc);
   $('fl-buscar').oninput = $('fl-orden').onchange = () => pinta();
@@ -27,7 +41,8 @@
     const solo = soloJuego ? `<div class="filtros"><span>Solo los de <b>${esc(soloJuego)}</b></span><button type="button" data-todos>Ver todos</button></div>` : '';
     $('fl-lista').innerHTML = solo + (M.length ? M.map(({ g, i }) => {
       const base = g.filas['*'], ref = base || Object.values(g.filas)[0];
-      return `<article class="cuenta"><div class="cab"><span class="codigo">${esc(g.nombre)}</span><span class="estado">${esc(g.juego)}</span>${base ? `<span class="estado">base: ${base.valor ? 'abierto' : 'cerrado'}</span>` : ''}${ref.porcentaje < 100 ? `<span class="estado">${ref.porcentaje} %</span>` : ''}</div>
+      return `<article class="cuenta"><div class="cab"><span class="codigo">${esc(g.nombre)}</span><span class="estado">${esc(g.juego)}</span>${base ? `<span class="estado">base: ${base.valor ? 'abierto' : 'cerrado'}</span>` : ''}${ref.porcentaje < 100 ? `<span class="estado">${ref.porcentaje} %</span>` : ''}${marcaGrifo(g)}</div>
+      ${notaVida(g)}
       ${ref.mensaje || ref.dato ? `<div class="meta">${ref.mensaje ? 'Mensaje: ' + esc(ref.mensaje) : ''}${ref.dato ? ' · Dato: ' + esc(ref.dato) : ''}</div>` : ''}
       <div class="accion">${['alfa', 'web', 'android'].map(p => { const v = efectivo(g, p); return `<button type="button" class="plat ${v ? 'abierto' : 'cerrado'}" data-i="${i}" data-p="${p}" title="${NOMBRE[p]}: ${v ? 'abierto (pulsa para cerrar)' : 'cerrado (pulsa para abrir)'}" aria-label="${NOMBRE[p]}: ${v ? 'abierto' : 'cerrado'}">${SVG[p]}<span>${NOMBRE[p].split(' ')[0]}<b>${v ? 'ABIERTO' : 'CERRADO'}</b></span></button>`; }).join('')}</div></article>`;
     }).join('')

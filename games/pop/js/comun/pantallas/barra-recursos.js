@@ -15,6 +15,7 @@ const ppBarraPausaBaja = pantalla => PP_BARRA_REGLAS.pausaBaja(pantalla, !!(PP_P
 function ppBarraCorazones(c, p, mid, opc) {
   const vidas = ppVidas(), llenos = ppInfinitas() ? PP_CFG.vida : vidas, dano = opc.dano || 0, paso = PP_BARRA_REGLAS.MEDIDAS.corazon;
   for (let i = 0; i < PP_CFG.vida; i++) ppCorazon(c, p.x + paso / 2 + i * paso, mid, 38 + (i === vidas && dano > 0 ? dano * 10 : 0), i < llenos);   // el dibujo trae aire: a 38 se ve del alto de la moneda, sin montarse
+  for (let i = 0, a = ppAmarillos(); i < a; i++) ppCorazonAmarillo(c, p.x + paso / 2 + i * paso, mid, 38);   // los amarillos, dentro de los primeros rojos (tarea 699)
 }
 function ppBarraCifra(c, p, mid, pinta, txt) {
   pinta(c, p.x + PP_BARRA_REGLAS.MEDIDAS.icono / 2, mid, 34);   // la moneda y la perla llenan su dibujo: a 34 miden lo que un corazón
@@ -41,7 +42,7 @@ function ppBarraPieza(c, p, mid, txt, opc) {
 // la etiqueta rosa que cuelga bajo los corazones (x: su borde izquierdo; y: su centro): el reloj del siguiente corazón o, con
 // corazones infinitos, su dibujo y el tiempo que les queda, latiendo un poco (tarea 410). Devuelve su ancho y su alto
 function ppBarraReloj(c, x, y, esc, tipo) {
-  const inf = tipo === 'infinitas', txt = inf ? ppReloj(ppInfinitasQueda()) : tr('+1 en {t}', { t: ppReloj(ppFaltaVida()) });
+  const inf = tipo === 'infinitas', txt = inf ? ppReloj(ppInfinitasQueda()) : tr('+1 en {t}', { t: ppReloj(ppVidas() > 0 && ppAmarillos() <= 0 ? ppFaltaAmarillo() : ppFaltaVida()) });
   const tam = Math.round(17 * esc), ico = inf ? 24 * esc : 0;
   c.font = `700 ${tam}px ${PP_FUENTE}`;
   const w = c.measureText(txt).width + 18 * esc + ico, h = 26 * esc, late = inf && !REDUCED ? 1 + Math.sin(Date.now() / 250) * 0.04 : 1;
@@ -68,7 +69,26 @@ function ppBarraRecursos(c, pantalla, cx, cy, opc = {}) {
   c.restore();
   const S = ppBarraSitios(L, x0, y0);
   if (S.reloj) Object.assign(S.reloj, ppBarraReloj(c, S.reloj.x, S.reloj.y, L.esc, S.reloj.tipo));
+  ppBarraBote(c, L, S, x0, y0);
   return S;
+}
+// el bote de corazones de amigos (tarea 756, js/comun/amigos/bote-reglas.js): una etiqueta dorada colgada bajo los corazones, a la derecha
+// del reloj, solo si hay algo dentro y con su interruptor (ppAmigosBote)
+function ppBarraBote(c, L, S, x0, y0) {
+  const cor = L.piezas.find(p => p.tipo === 'corazones'), n = ppBote(), e = L.esc;
+  if (!cor || n <= 0 || !ppAmigosBote()) return;
+  const x = S.reloj ? S.reloj.x + S.reloj.w + 6 * e : x0 + (cor.x - 4) * e, y = y0 + (L.alto + 4) * e;
+  const txt = tr('Bote {n}', { n }), tam = Math.round(17 * e), ico = 22 * e, h = 26 * e;
+  c.save();
+  c.font = `700 ${tam}px ${PP_FUENTE}`;
+  const w = c.measureText(txt).width + 18 * e + ico;
+  c.beginPath(); c.roundRect(x, y - h / 2 + 3 * e, w, h, h / 2); c.fillStyle = '#c48a00'; c.fill();
+  c.beginPath(); c.roundRect(x, y - h / 2, w, h, h / 2); c.fillStyle = '#ffc21a'; c.fill(); c.lineWidth = 3 * e; c.strokeStyle = '#fff'; c.stroke();
+  ppCorazon(c, x + 6 * e + ico / 2, y, ico, true);
+  c.fillStyle = '#5a2a00'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, x + (w + ico) / 2, y + 1);
+  c.restore();
+  S.bote = { x, y, w, h };
+  if (!S.reloj) S.abajo += 18 * e;
 }
 // dónde quedó cada pieza (para los toques y para lo que vuela hasta la barra) y, si falta algún corazón, dónde cuelga el reloj
 function ppBarraSitios(L, x0, y0) {
@@ -79,7 +99,7 @@ function ppBarraSitios(L, x0, y0) {
     else if (p.tipo !== 'sep') S[p.tipo] = { x: en(p.x + PP_BARRA_REGLAS.MEDIDAS.icono / 2), y: cy };
   }
   const cor = L.piezas.find(p => p.tipo === 'corazones');
-  const tipo = cor ? PP_BARRA_REGLAS.etiqueta(ppVidas(), PP_CFG.vida, ppInfinitas()) : null;
+  const tipo = cor ? PP_BARRA_REGLAS.etiqueta(ppAmarillos() <= 0 ? 0 : ppVidas(), PP_CFG.vida, ppInfinitas()) : null;   // sin amarillos también cuelga el reloj (tarea 699)
   if (tipo) { S.reloj = { x: en(cor.x - 4), y: y0 + (L.alto + 4) * e, tipo }; S.abajo += 18 * e; }
   return S;
 }
@@ -101,9 +121,9 @@ function ppBarraNombreMundo(c, texto, y, borde, estrellas) {
 /* ---------- en HTML (la victoria y el pase) ---------- */
 // las mismas piezas; conserva las clases que buscan las monedas que vuelan y las cifras que cuentan (js/comun/victoria/victoria-panel.js, js/comun/pase/pase.js)
 function ppBarraRecursosHtml(monedas) {
-  const R = PP_BARRA_REGLAS, llenos = ppInfinitas() ? PP_CFG.vida : Math.min(PP_CFG.vida, ppVidas());
+  const R = PP_BARRA_REGLAS, llenos = ppInfinitas() ? PP_CFG.vida : Math.min(PP_CFG.vida, ppVidas()), amar = ppAmarillos();
   const pieza = {
-    corazones: () => `<div class="pp-vic-vidas">${Array.from({ length: PP_CFG.vida }, (_, k) => `<span class="pp-vic-vida${k < llenos ? '' : ' pp-vacia'}">${ppIcono('i-vida', 46, '#ff6e8a')}</span>`).join('')}</div>`,
+    corazones: () => `<div class="pp-vic-vidas">${Array.from({ length: PP_CFG.vida }, (_, k) => `<span class="pp-vic-vida${k < llenos ? '' : ' pp-vacia'}">${ppIcono('i-vida', 46, '#ff6e8a')}${k < amar ? '<i class="pp-amarillo"></i>' : ''}</span>`).join('')}</div>`,
     monedas: () => `<div class="pp-vic-caja pp-vic-caja-mon">${ppIcono('i-moneda', 34)}<b class="pp-vic-mon">${R.cifra(monedas)}</b></div>`,
     perlas: () => `<div class="pp-vic-caja pp-vic-caja-per">${ppIcono('i-perla', 34, '#ffd1ec')}<b class="pp-vic-per">${R.cifra(SAVE.perlas || 0)}</b></div>`,
   };

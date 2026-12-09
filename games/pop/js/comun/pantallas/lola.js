@@ -21,6 +21,7 @@ const PP_TUTO = {
   jefe: [{ t: '¡Nivel jefe! El CEO casi nunca falla.' }],
   nimNivel: [{ t: 'Por turnos, pop en una fila. ¡Pierde quien haga la última!' }],
   monedas: [{ t: '¡Monedas! Las ganas al pasar niveles nuevos.' }],
+  zoom: [{ t: 'Tablero grande: dos dedos lo acercan y uno lo mueve.' }],   // tarea 571: tableros de 7x7 o más
   modoPesadilla: [{ t: '¡Pesadilla! Tocar hunde, pero también levanta.' }],
   modoDificil: [{ t: 'Modo difícil: menos toques y el doble de monedas.' }],
   duelo: [{ t: 'Por turnos, pop en una fila. ¡Pierde quien haga la última!' }],
@@ -42,6 +43,7 @@ const PP_TUTO = {
   retosMapa: [{ t: '¡Mira arriba! Cada mundo tiene 3 retos.' }],
   retos: [{ t: 'Cada reto da monedas. ¡Con los 3, un sello!', encima: true }],
   pasaporte: [{ t: 'Un sello por mundo. ¡Con los 10, un premio!', encima: true }],
+  retosTunel: [{ t: '¡Reto nuevo! Cuenta los pops que cruzan el túnel.', encima: true }],   // Mundo Píxel (tarea 717)
   memoria: [{ t: 'Mira en qué orden se hunden y repítelo.' }],
   memoriaDificil: [{ t: 'En difícil no se hunden. ¡Escucha la melodía y repítela!' }],   // tarea 423: solo se oye, a propósito
   w2n1: [{ t: 'Las de nata necesitan dos golpes.' }],
@@ -61,9 +63,45 @@ const PP_TUTO = {
   w25n1: [{ t: '¡Moneda! Te regala un toque.' }],
   w26n1: [{ t: 'El tesoro sale al segundo golpe.' }],
   w27n1: [{ t: 'El aspa también cruza el borde.' }],
-  w28n1: [{ t: 'Los viejos amigos vuelven: cohetes y pétalos.' }],
+  w28n1: [{ t: '¡Más cohetes y pétalos que nunca!' }],
+  // las piezas de los compañeros antes de su mundo (tarea 730, `pocas` de mundos/regiones/r03-mundo-pixel.js), la primera vez que salen
+  pocas_aspa: [{ t: '¡Aspas! Hacen pop en las esquinas.' }],
+  pocas_petalo: [{ t: '¡Vuelven los pétalos! Hacen pop en su columna.' }],
+  pocas_cohete: [{ t: '¡Vuelven los cohetes! Levantan su fila.' }],
+  pocas_aspaGrande: [{ t: '¡Aspa grande! Llega más lejos.' }],
   w29n1: [{ t: '¡Todo a la vez! Piensa cada toque.' }],
   w30n1: [{ t: '¡El rey te espera al final!' }],
+  // el Espacio Profundo (región 4, tarea 745; js/comun/mundos/regiones/espacio.js): el planeta y los agujeros gemelos, la primera vez de cada mundo
+  w31n1: [{ t: '¡Un planeta! Tócalo y su anillo hace pop.' }],
+  w32n1: [{ t: 'Más planetas. Busca dónde pillan más burbujas.' }],
+  w33n1: [{ t: 'Ojo: algunas aguantan tres golpes.' }],
+  w34n1: [{ t: '¡Agujeros gemelos! Lo que entra por uno sale por el otro.' }],
+  w35n1: [{ t: 'El hielo solo se rompe si lo tocas a él.' }],
+  w36n1: [{ t: 'Gominolas duras: tres golpes cada una.' }],
+  w37n1: [{ t: 'Solo agujeros. Piensa por dónde sale la cruz.' }],
+  w38n1: [{ t: '¡Todo mezclado! Planetas, agujeros, cohetes y pétalos.' }],
+  w39n1: [{ t: 'Cada toque cuenta. Busca los planetas primero.' }],
+  w40n1: [{ t: '¡El CEO de esta dimensión te espera al final!' }],
+  // alrededor del tablero (tarea 724, js/comun/dibujo/tablero-vida.js): las cositas y el compañero en todos los mundos; la tubería, en los píxel
+  cositas: [{ t: '¡Toca las cositas del fondo! A veces dan monedas.' }],
+  pixelTubo: [{ t: 'Mira las tuberías: lo que entra por una, sale por la otra.' }],
+  // los escondidos de Duelos y Pesadilla del Mundo Píxel (tarea 723): la primera vez que entras con uno en el equipo (ppTutorialesEquipoR3, js/comun/mundos/habilidades-niveles.js)
+  r3_teletransporte: [{ t: 'Con su botón, pasas una burbuja a otra fila.' }],
+  r3_lag: [{ t: 'Con su botón, el rival hará pop en 2 o más.' }],
+  r3_encoger: [{ t: 'Con su botón, las filas largas pierden una burbuja.' }],
+  r3_doblefila: [{ t: 'Con su botón, este turno juegas en dos filas.' }],
+  r3_pausa: [{ t: 'Con su botón, la barra de estrellas se para un turno.' }],
+  r3_fotosol: [{ t: 'Con su botón, ves la solución dos segundos.' }],
+  r3_arranque: [{ t: 'Los toques buenos de la primera fila te salen gratis.' }],
+  r3_guardar: [{ t: 'Pulsa su botón para guardar y otra vez para volver.' }],
+  r3_filasverdes: [{ t: 'Las filas verdes ya no necesitan ningún toque.' }],
+  r3_calorfrio: [{ t: 'Su barrita sube si vas bien y baja si no.' }],
+  companeroAnima: [{ t: 'Tu compañero te anima. ¡Tócalo!' }],
+  // el camino con vida del Mundo Píxel (tareas 718 a 721, js/comun/camino/camino-vida.js): al abrir un camino píxel la primera vez, al ver la moneda escondida o el compañero, y el premio de las 10 monedas
+  caminoPixel: [{ t: '¡Este camino tiene secretos! Toca lo que flota.' }],
+  caminoMoneda: [{ t: 'Cada mundo esconde una moneda. ¡Busca las 10!' }],
+  caminoComp: [{ t: 'Tu compañero te espera junto al nivel 7.' }],
+  monedasPixel: [{ t: '¡Tienes las 10 monedas escondidas! Toma 100 monedas.' }],
   ayudas: [{ t: 'Abajo tienes ayudas. ¡No gastan toques!' }],
   ayudasDuelo: [{ t: 'Deshacer vuelve atrás. La lupa te da la jugada buena.' }],
   arcoiris: [{ t: '¡Hay un amigo en la burbuja arcoíris! Tócala antes que las demás.' }],   // tarea #354: dice que lleva un compañero dentro; tarea 420: «antes que las demás»
@@ -72,6 +110,12 @@ const PP_TUTO = {
   despedidos: [{ t: 'En pesadilla tus amigos no ayudan. ¡Solo tú!' }],
   tienda: [{ t: 'Las perlas cuestan dinero de verdad. Si eres menor, pide permiso.', encima: true, bloquea: true }],   // precios honestos (tarea #177): este sí se lee antes de tocar
   sinCorazones: [{ t: 'Vuelve un corazón cada 30 minutos. ¡O llénalos aquí!', encima: true }],
+  bote: [{ t: 'Los corazones de amigos van al bote, para cuando te quedes sin.', encima: true }],   // tarea 756
+  invitar: [{ t: '¡Trae a tus amigos! En el nivel 10, premio para los dos.', encima: true }],   // tarea 756
+  sinAmarillos: [{ t: 'Los amarillos vuelven cada 10 minutos. ¡O llénalos aquí!', encima: true }],   // tarea 699
+  saltosGrande: [{ t: 'Tablero grande: tus amigos tardan más en saltar.' }],   // tarea 699
+  amarillos: [{ t: 'Cada nivel gasta un amarillo. ¡Te regalo 2 horas infinitas!' }],   // tarea 699
+  llenarDia: [{ t: 'Con monedas solo se llenan una vez al día. ¡Mañana otra vez!', encima: true }],   // tarea 699
   regalo: [{ t: '¡Un regalo cada día! El del domingo es el mejor.', encima: true }],
   regaloSeguidos: [{ t: '¡Ven cada día! El regalo del día 7 es el mejor.', encima: true }],   // días seguidos (tarea #383); el de arriba se va al quitar el regalo por día de la semana
   pase: [{ t: 'Pasa niveles nuevos y sube escalones con premio.', encima: true }],
@@ -142,8 +186,10 @@ function ppLolaSiguiente() {
   if (!f) { caja.hidden = true; return; }
   const cara = $pp('#pp-lola-cara'); cara.innerHTML = ''; cara.appendChild(ppMiniatura('sl-lola', 92));
   $pp('#pp-lola-texto').textContent = f.ya ? f.t : tr(f.t);   // ya: llega traducido (ppLolaDice)
-  $pp('#pp-lola-vale').textContent = tr('¡VALE!'); $pp('#pp-lola-vale').hidden = !!f.toque;
-  const saltar = $pp('#pp-lola-saltar'); saltar.textContent = tr('Saltar'); saltar.hidden = !!f.ya;   // los estrenos traen regalo: no se saltan
+  $pp('#pp-lola-vale').textContent = tr(f.vale || '¡VALE!'); $pp('#pp-lola-vale').hidden = !!f.toque;   // vale: otro botón (¡Estrenar!, tarea 729)
+  $pp('#pp-lola-vale').classList.toggle('pp-lola-rosa', !!f.vale);   // ese otro botón, rosa (Pepins 09-12-2026)
+  // los estrenos traen regalo: no se saltan. luego: en vez de «Saltar», un botón que solo cierra este globo (tarea 729)
+  const saltar = $pp('#pp-lola-saltar'); saltar.textContent = tr(f.luego || 'Saltar'); saltar.hidden = !!f.ya && !f.luego;
   // con ¡VALE! no se puede tocar nada más hasta pulsarlo (Pepins, 19-11-2026: así sabes que lo has leído); sale encima de las ventanas
   caja.classList.toggle('pp-encima', !!f.encima || !f.toque); caja.classList.toggle('pp-bloquea', ppLolaBloquea(f));
   caja.hidden = false; caja.classList.remove('pp-entra'); void caja.offsetWidth; caja.classList.add('pp-entra');

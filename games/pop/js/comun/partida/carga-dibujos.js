@@ -28,7 +28,7 @@ const PP_CARGA = (() => {
   function piezasDe(fondo) {
     if (typeof PP_YOSHI === 'undefined') return [];
     const w = String(fondo).replace('fondo-', ''), jefe = PP_JEFES.delFondo(fondo), suyo = jefe ? ['sl-' + jefe.id] : [];
-    if (!PP_YOSHI.nuevos.includes(w)) return suyo;
+    if (!PP_YOSHI.mundos.includes(w)) return suyo;
     return [...PP_YOSHI.piezasDe(w), ...PP_YOSHI.flotasDe(fondo), ...suyo];
   }
   // la lista entera que se reparte: la de siempre (PP_LISTA_IMG) más los fondos y los dibujos propios de los mundos de la región 2 que haya

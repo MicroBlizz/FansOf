@@ -2263,7 +2263,7 @@ function ppEmpieza(seguir) {
   ppCargaSonidos(); play('select');
   PP_PORTADA.T = null; PP_FX.celdas = {}; PP_FX.parts = []; PP_FX.saltos = []; PP_FX.textos = []; PP_MAPA.m = null;
   if (!(seguir && ppSigueCamino())) ppNuevaRuta();
-  if (PP_PRIMEROS.directo(ppPrimeros()) && ppVidas() > 0) { ppEntra(); return; }   // partida nueva: JUGAR entra directo en el nivel 1 (tarea #140)
+  if (PP_PRIMEROS.directo(ppPrimeros()) && ppHayCorazon()) { ppEntra(); return; }   // partida nueva: JUGAR entra directo en el nivel 1 (tarea #140)
   ppIrA('mapa');
 }
 
@@ -2298,6 +2298,7 @@ PP_CV.addEventListener('pointerdown', e => {
   if (PP_PANT.actual === 'memoria' && PP_MEM) { ppMemToque(ppCeldaEn(ppGeom(PP_MEM.T.n), lx, ly)); return; }
   if (!PP_P) return;
   if (PP_PANT.actual === 'sala' && PP_P.T) {
+    if (PP_TABLERO_VIDA.toca(lx, ly)) return;   // mundo píxel: las cositas del fondo, la tubería y el compañero (js/comun/dibujo/tablero-vida.js)
     if (PP_VISTA.abajo(e.pointerId, lx, ly)) return;   // Satelitín en Pesadilla: el dedo sobre una burbuja enseña qué cambiaría (js/comun/mundos/pesadilla-vista.js)
     if (PP_ZOOM.abajo(e.pointerId, lx, ly, e.timeStamp)) return;   // 8x8 o más: toca, arrastra o pellizca al soltar (js/comun/zoom/zoom-tablero.js)
     const i = ppCeldaEn(ppGeom(PP_P.T.n), lx, ly);
@@ -2377,8 +2378,8 @@ function ppArranque() {
   $pp('#pp-memoria').onclick = () => { ppCargaSonidos(); play('select'); if (!ppPrimerosToca('memoria')) return; PP_P = null; ppEligeMemoria(); };   // antes de jugar, el mundo y la dificultad (js/modos/memoria/memoria-elige.js, tarea #141)
   $pp('#pp-cort-jugar').onclick = ppCortPulsa;
   $pp('#pp-listo').onclick = () => { if (ppCortActiva()) return; play('select'); if (PP_PANT.actual === 'sala') ppNimListo(); else ppDueloListo(); };
-  $pp('#pp-lola-vale').onclick = () => { play('select'); ppLolaSiguiente(); };
-  $pp('#pp-lola-saltar').onclick = () => { play('select'); ppLolaSalta(); };   // «Saltar»: sin consejos (js/comun/pantallas/lola.js)
+  $pp('#pp-lola-vale').onclick = () => { play('select'); const f = PP_LOLA.actual; ppLolaSiguiente(); if (f && f.alVale) f.alVale(); };   // alVale: ¡Estrenar! (tarea 729)
+  $pp('#pp-lola-saltar').onclick = () => { play('select'); if (PP_LOLA.actual && PP_LOLA.actual.luego) ppLolaSiguiente(); else ppLolaSalta(); };   // «Saltar»: sin consejos (js/comun/pantallas/lola.js); «Luego»: solo cierra el globo
   PP_UI.addEventListener('pointerdown', e => { if (e.target === PP_UI) ppLolaSacude(); });   // un toque en lo oscuro (la capa de css/lola.css): ¡VALE! salta (tarea #248)
   $pp('#pp-pausa').onclick = () => { play('select'); ppPausa(); };
   $pp('#pp-tienda').onclick = () => { ppCargaSonidos(); play('select'); ppTienda(null, 'ofertas'); };
@@ -2387,7 +2388,7 @@ function ppArranque() {
   $pp('#pp-perfil').onclick = () => { ppCargaSonidos(); play('select'); if (!ppPrimerosToca('perfil')) return; PP_SRV.arranca(); ppVentanaPerfil(); };   // js/comun/coleccion/pantalla-perfil.js
   $pp('#pp-amigos').onclick = () => { ppCargaSonidos(); play('select'); ppAmigosAbre(); };   // js/comun/amigos/pantalla-amigos-ventana.js (tarea #145)
   $pp('#pp-companeros').onclick = () => { ppCargaSonidos(); play('select'); ppVentanaCompaneros('album'); };   // js/comun/coleccion/pantalla-album.js (tarea #142)
-  setTimeout(() => { ppPerfilBoton(); ppCompanerosBoton(); ppAmigosBoton(); if (PP_PANT.actual === 'titulo') ppPrimerosPortada(); PP_SRV.arranca(); }, 2500);   // con los flags ya leídos: los botones PERFIL, COMPAÑEROS y AMIGOS y el monedero de perlas del servidor (tareas #41 y #142)
+  setTimeout(() => { ppPerfilBoton(); ppCompanerosBoton(); ppAmigosBoton(); if (PP_PANT.actual === 'titulo') ppPrimerosPortada(); PP_SRV.arranca(); ppRecogeCompras(); }, 2500);   // con los flags ya leídos: los botones PERFIL, COMPAÑEROS y AMIGOS y el monedero de perlas del servidor (tareas #41 y #142) y lo comprado por recoger (ADR 362)
   setTimeout(ppSubeMarcas, 3000);   // lo que aún no esté en el ranking mundial
   if (typeof SALAS !== 'undefined' && SALAS.codigoUrl()) setTimeout(() => ppPvpEntraCodigo(SALAS.codigoUrl()), 1500);   // un enlace de reto de un amigo
   ppCorazonEnlaceArranca();   // un enlace de corazón de un amigo (?corazon=, js/comun/amigos/pantalla-corazones-enlace.js)

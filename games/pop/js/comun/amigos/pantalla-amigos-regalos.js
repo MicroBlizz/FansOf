@@ -1,7 +1,7 @@
 // Fans of Pop · PESTAÑA AMIGOS, lo que pasa al tocar (tarea #145, ADR 189): el regalo de Lola, recoger el corazón de un amigo y darle las
 // gracias con una frase ya hecha, RECOGER TODO, mandar un corazón a uno o a todos (con su ventana de resumen), añadir y quitar amigos y abrir
 // un enlace ?amigo=CODIGO al arrancar. Los corazones se recogen con el buzón de la #96 (PP_CORAZON_SRV.recoger: solo lo que cabe) y el móvil
-// suma lo que devuelve (ppSumaVida). La ventana de la lista está en js/comun/amigos/pantalla-amigos-ventana.js.
+// suma lo que devuelve (ppBuzonSuma: al bote o a tus 5). La ventana de la lista está en js/comun/amigos/pantalla-amigos-ventana.js.
 'use strict';
 // vuelve a la lista y pide otra vez el latido (lo que ha cambiado se ve al llegar)
 const ppAmVuelve = () => { ppAmigosAbre(); };
@@ -57,9 +57,9 @@ function ppAmLolaToca() {
 const ppAmEsAmigo = codigo => !!(codigo && ppAmAmigoDe(codigo));
 async function ppAmRecogeUno(boton, caja) {
   boton.disabled = true;
-  const r = await PP_CORAZON_SRV.recoger(ppVidas(), PP_CFG.vida, ppInfinitas(), 1);
-  const suma = r.ok ? PP_CORAZONES_REGLAS.aRecoger(r.recogidos, ppVidas(), PP_CFG.vida, ppInfinitas()) : 0;
-  if (suma > 0) { ppSumaVida(suma); PP_AM.sube = true; ppAmFiesta(); }
+  const r = await ppBuzonRecogeN(1);   // al bote o a tus 5 (js/comun/amigos/pantalla-buzon.js)
+  const suma = r.ok ? ppBuzonSuma(r.recogidos) : 0;
+  if (suma > 0) { PP_AM.sube = true; ppAmFiesta(); }
   ppBuzonRefresca(true);   // el globito del buzón del camino (js/comun/amigos/pantalla-buzon.js)
   ppAmigosLatido();
   if (suma > 0) { caja.className = 'pp-rg-premio'; caja.innerHTML = ppAmPremioHtml(suma, null); boton.hidden = true; return; }
@@ -70,7 +70,8 @@ async function ppAmRecogeUno(boton, caja) {
 // por qué no se ha sumado nada: sin sitio para más corazones, el buzón ya vacío o el motivo del servidor
 function ppAmRecogeAviso(r) {
   if (!r.ok) return ppCorazonAviso(r.motivo);
-  return PP_CORAZONES_REGLAS.caben(ppVidas(), PP_CFG.vida, ppInfinitas()) ? tr('Ya no queda ningún corazón por recoger.') : ppAmLlenoTexto();
+  if (PP_CORAZONES_REGLAS.caben(...ppBuzonHueco())) return tr('Ya no queda ningún corazón por recoger.');
+  return ppAmigosBote() ? tr('Tu bote está lleno: vuelve cuando gastes uno.') : ppAmLlenoTexto();
 }
 function ppAmFrases(codigo, estado) {
   const caja = ppAmEl('div', 'pp-am-frases');
@@ -117,17 +118,16 @@ function ppVentanaRegaloAmigo(g) {
 async function ppAmRecogeAmigos() {
   const n = ppAmRegalosN();
   if (!n) return { suma: 0, quedan: 0, aviso: '' };
-  const r = await PP_CORAZON_SRV.recoger(ppVidas(), PP_CFG.vida, ppInfinitas(), n);
+  const r = await ppBuzonRecogeN(n);
   if (!r.ok) return { suma: 0, quedan: n, aviso: ppCorazonAviso(r.motivo) };
-  const suma = PP_CORAZONES_REGLAS.aRecoger(r.recogidos, ppVidas(), PP_CFG.vida, ppInfinitas());
-  if (suma > 0) ppSumaVida(suma);
+  const suma = ppBuzonSuma(r.recogidos);
   return { suma, quedan: r.quedan === null ? n - suma : r.quedan, aviso: '' };
 }
 function ppAmResultadoTodo(lola, amigos) {
   const corazones = (lola.ok ? lola.corazones : 0) + amigos.suma, algo = corazones > 0 || lola.ok;
   const notas = [amigos.aviso, ppAmLolaNotaInfinitas(lola)];
   if (!lola.ok && lola.error === 'lleno') notas.push(tr('El regalo de Lola te espera: ábrelo cuando gastes un corazón.'));
-  if (amigos.quedan > 0 && !amigos.aviso) notas.push(tr('Te quedan {n} en el buzón: recógelos cuando gastes corazones.', { n: amigos.quedan }));
+  if (amigos.quedan > 0 && !amigos.aviso) notas.push(ppBuzonQuedanTexto(amigos.quedan));
   if (!algo) { ppAmAvisoEnLista([tr('Tus regalos te esperan'), ...notas.filter(Boolean)].join(' ')); return; }
   PP_AM.sube = true; ppAmFiesta();
   const t = ppAbre(`<h2>${tr('¡Recogido!')}</h2>`);
@@ -201,6 +201,7 @@ async function ppAmEnlaceAnade(codigo, aviso, botones) {
   const r = await PP_AMIGOS_SRV.anadir(codigo);
   aviso.textContent = r.ok ? tr('¡Ya sois amigos!') : ppAmAviso(r.motivo);
   if (r.ok) ppAmFiesta();
+  if (r.ok && ppAmigosBote()) ppInvitarApunta(codigo);   // entras invitado: premio para los dos en el nivel 10 (js/comun/amigos/pantalla-invitar.js)
   botones.replaceChildren(ppBoton(tr('VER AMIGOS'), 'pp-btn', ppAmigosAbre), ppBoton(tr('VOLVER'), 'pp-btn2 pp-azul', ppCierra));
   botones.hidden = false;
 }

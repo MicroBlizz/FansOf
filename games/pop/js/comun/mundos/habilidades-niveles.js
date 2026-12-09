@@ -22,16 +22,25 @@ function ppHabDescansan() {
 }
 // al entrar en un nivel: lo de Niveles aquí; lo de Pesadilla en js/comun/mundos/habilidades-pesadilla.js; lo de los duelos, al empezar el duelo
 function ppHabEntraNivel(T, d) {
-  if (d.tutorial || d.nim) return;
+  if (d.tutorial) return;
+  if (d.nim) return;
   if (d.lo) { ppHabEntraPesadilla(T, d); return; }
   T.iman = ppHabSuma(d, 'estrella');
   T.rescate = ppHabSuma(d, 'rescate');
   const lola = ppHabQuien(d, 'pista');   // el Chivatazo a 5 estrellas: una marca de más cuando ya no queda la del principio
   T.marcas = lola ? { id: lola, n: PP_HAB.extra(ppHabUsos(d, 'pista')) } : null;
 }
+// Lola explica, la primera vez, lo que hace cada escondido de la región 3 que llevas en el equipo de este nivel (Duelos o Pesadilla; PP_TUTO.r3_<habilidad>,
+// js/comun/pantallas/lola.js; tarea 723). Lo llama ppTutorialesNivel (js/comun/partida/partida.js), tras la cortinilla
+function ppTutorialesEquipoR3(d) {
+  for (const id of ppHabEquipo(d)) if (PP_COMP.R3.includes(id) && PP_COMP.INFO[id].via.t === 'escondido') ppTutorial('r3_' + PP_COMP.INFO[id].hab);
+  ppTutorialesPocas(d);
+}
+// y la primera vez que salen las piezas contadas de un mundo (su `pocas`, tarea 730: las de los compañeros antes de su mundo; PP_TUTO.pocas_<tipo>)
+function ppTutorialesPocas(d) { if (!d.nim) for (const tipo of ppPocasEn(PP_MUNDOS[d.mundo], d.esp)) ppTutorial('pocas_' + tipo); }
 // después de cada toque tuyo: Buen comienzo y las marcas de más (Chivatazo en Niveles, Linterna en Pesadilla)
 function ppHabTrasToque(T) {
-  if (T.habP) PP_PES_APP.trasToque(T);   // Pesadilla de la región 2: Tirita y mejor intento (js/comun/mundos/pesadilla-companeros.js)
+  if (T.habP) { PP_PES_APP.trasToque(T); PP_PES_R3_APP.trasToque(T); }   // Pesadilla de la región 2: Tirita y mejor intento (js/comun/mundos/pesadilla-companeros.js); de la 3, Caliente o frío
   ppHabPrimerToque(T);
   if (T.pista !== null) return;
   if (T.habP) ppHabRemarcaLO(T); else ppHabRemarca(T);
@@ -48,8 +57,9 @@ function ppHabPrimerToque(T) {
   T.habPrimero = true;
   ppHabEquipo(T.d).forEach((id, k) => { const n = ppFxDe(id).primero; if (n) ppSaltaSlime(id, k, n); });
 }
-// Al rescate: al quedarte sin toques, una vez por nivel, toques de más. true si los ha dado
+// Al rescate: al quedarte sin toques, una vez por nivel, toques de más. true si los ha dado (o si el Guardar partida te ha devuelto atrás)
 function ppHabRescata(T) {
+  if (T.habP && PP_PES_R3_APP.alSinToques(T)) return true;   // antes, el Guardar partida de la región 3 te devuelve a lo guardado (js/comun/mundos/pesadilla-companeros-r3.js)
   const n = PP_HAB.rescate(T.rescate || 0, T.rescateUsado);
   if (!n) return false;
   T.rescateUsado = true; T.limite += n;

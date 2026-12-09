@@ -60,6 +60,7 @@ function ppAmigosVigila() {
   const aqui = PP_PANT.actual === 'titulo' || PP_PANT.actual === 'mapa', llega = aqui && !PP_AM.aqui;
   PP_AM.aqui = aqui;
   if (aqui && (llega || Date.now() - PP_AM.pedido >= PP_AM_CADA)) ppAmigosLatido(true);
+  if (llega && ppAmigosBote()) ppInvitarVigila();   // si entraste invitado y has ganado niveles nuevos (js/comun/amigos/pantalla-invitar.js)
 }
 /* ---------- el regalo diario de Lola ---------- */
 // el día de hoy en España (AAAA-MM-DD) con la hora de confianza de core
@@ -108,7 +109,8 @@ function ppAmEnlacePrepara() {
   }
   return e.va;
 }
-const ppAmInvitaTexto = () => tr('¡Juega conmigo a Fans of Pop! Con este enlace nos hacemos amigos:');
+const ppAmInvitaTexto = () => (ppAmigosBote() ? tr('¡Juega conmigo a Fans of Pop! Si llegas al nivel 10, los dos ganamos un premio:')
+  : tr('¡Juega conmigo a Fans of Pop! Con este enlace nos hacemos amigos:'));
 function ppAmEstado(boton, texto) {
   const p = boton.closest('.pp-am-pie') && boton.closest('.pp-am-pie').querySelector('.pp-am-estado');
   if (p) p.textContent = texto;

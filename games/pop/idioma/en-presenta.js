@@ -3,6 +3,7 @@
 IDIOMA.add({
   "MUNDO {n}": "WORLD {n}",
   "La {mundo}": "The {mundo}",
+  "Los {mundo}": "The {mundo}",
   "El {mundo}": "The {mundo}",
   "Vas por el mundo {n} de {total}": "You're on world {n} of {total}",
   "LO NUEVO": "WHAT'S NEW",

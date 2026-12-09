@@ -122,10 +122,9 @@ const MONEDAS = (() => {
     });
     return true;
   }
-  // Puerta de adultos (tarea #178, ADR 166; core/js/sistema/puerta-adultos.js): con el flag común 'puerta-adultos', antes de toda compra que puede
-  // acabar en un pago (o en su prueba) sale una pregunta para adultos; si se falla, no se abre nada más. Donde no se puede pagar, no sale.
-  const conPuerta = () => typeof NUCLEO !== 'undefined' && typeof NUCLEO.flag === 'function' && typeof PUERTA_ADULTOS !== 'undefined'
-    && NUCLEO.flag('puerta-adultos', 'Pregunta para adultos antes de cada compra con dinero real (tarea #178, ADR 166)');
+  // Puerta de adultos (tarea #178, ADR 166; core/js/sistema/puerta-adultos.js): antes de toda compra que puede acabar en un pago (o en su prueba)
+  // sale una pregunta para adultos; si se falla, no se abre nada más. Donde no se puede pagar, no sale. Para todos desde la tarea 711 (ya sin flag).
+  const conPuerta = () => typeof PUERTA_ADULTOS !== 'undefined';
   function vaAPagar(producto) {
     if (!producto) return enDesarrollo();
     if (typeof PROBADOR !== 'undefined' && PROBADOR.puede && PROBADOR.puede()) return PROBADOR.enPruebas();

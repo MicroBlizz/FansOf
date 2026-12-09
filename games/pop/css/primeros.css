@@ -13,6 +13,8 @@
 /* la manita de Yoshi (img/i-mano.png) señala lo recién estrenado hasta que se toca */
 .pp-nuevo::before { content: ''; position: absolute; left: 50%; right: auto; top: -60px; width: 48px; height: 58px; margin-left: -18px; border-radius: 0;
   background: url(../img-liso/i-mano.png) center / contain no-repeat; animation: pp-bota 0.7s ease-in-out infinite; pointer-events: none; z-index: 2; }
+/* el compañero recién ganado (pp-slime pp-nuevo, ventana de victoria) ya se marca con su borde dorado: sin la manita, que sin su botón por padre flotaba arriba de la ventana, sobre «¡Perfecto!» (tarea 684) */
+.pp-slime.pp-nuevo::before { content: none; }
 .pp-lado.pp-nuevo::before { left: -22px; top: -6px; width: 34px; height: 42px; margin-left: 0; }
 @media (prefers-reduced-motion: reduce) { .pp-nuevo::before { animation: none; } }
 /* el «+1» de la ayuda regalada en un estreno: sale donde cae y sube despacio mientras se va */

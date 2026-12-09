@@ -33,6 +33,7 @@ function ppPesPintaBola(c, T, g) {
 }
 // lo que se pinta encima del tablero de un nivel de Pesadilla con estos compañeros (nada si no hay ninguno o aún entra el tablero)
 function ppPesPinta(c, T, t) {
+  ppPesPintaR3(c, T, t);   // los de la región 3: filas en verde, la Foto de la solución y la barrita del Caliente o frío (js/comun/mundos/pesadilla-pinta-r3.js)
   if (!T.habP || !T.habP.r2 || T.hecho || PP_FX.entrada > 0.02) return;
   const E = T.habP.r2, g = ppGeom(T.n), r = g.celda * 0.4;
   if (PP_PES_APP.quien(T, 'pBola')) ppPesPintaBola(c, T, g);

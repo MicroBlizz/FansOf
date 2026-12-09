@@ -127,7 +127,7 @@ const PP_HAB_D2 = (() => {
       const id = ppHabDQuien(k);
       if (!id || !leQueda(N, k) || (MESA[k] && !porFilas(N))) continue;
       const h = estado(N), bt = document.createElement('button');
-      bt.type = 'button'; bt.className = 'pp-ayuda' + (h.modo === k || (k === 'dTurbo' && h.turbo) ? ' pp-activa' : '');
+      bt.type = 'button'; bt.className = 'pp-ayuda' + (h.modo === k || (k === 'dTurbo' && h.turbo) ? ' pp-activa' : ''); bt.dataset.id = id;   // su hueco del equipo (ppBarraEquipoDuelo)
       bt.appendChild(ppMiniatura('sl-' + id, 52));
       const nombre = tr(PP_COMP.HAB[PP_COMP.INFO[id].hab].nombre);
       bt.insertAdjacentHTML('beforeend', `<b>${tr('GRATIS')}</b><i>${nombre}</i>`);
@@ -149,7 +149,7 @@ const PP_HAB_D2 = (() => {
     const N = T.nim, h = estado(N);
     if (N.esta.length) { ppFlota(tr('Úsalo al empezar tu turno'), 270, 240, '#ff6ec7'); return; }
     if (k === 'dCierra' && mesaFilas(T).filter(v => v > 0).length < 2) { ppFlota(tr('Solo queda una fila: no se puede cerrar'), 270, 240, '#ff6ec7'); return; }
-    h.modo = h.modo === k ? null : k; PP_AYUDA.modo = null;
+    h.modo = h.modo === k ? null : k; PP_AYUDA.modo = null; if (N.habD3) { N.habD3.modo = null; N.habD3.desde = null; }   // y el Teletransporte a medias (región 3)
     if (h.modo) ppFlota(fraseDe(k), 270, 240, '#ff8a2a');
     ppBarraAyudas();
   }

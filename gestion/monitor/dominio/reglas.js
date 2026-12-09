@@ -8,6 +8,7 @@ MONITOR.REGLAS = Object.freeze({
   DIFICIL_AMBAR: Object.freeze({ tasa: 0.45, abandono: 0.08 }),
   FACIL_ROJO: Object.freeze({ tasa: 0.95, margen: 0.5 }),
   FACIL_AMBAR: Object.freeze({ tasa: 0.90, margen: 0.4 }),
+  CASI: Object.freeze({ quedan: 3, minimo: 5 }),   // pierden por poco: de media quedan 3 pops o menos al perder (con 5 derrotas que lo midan como mínimo)
   CAIDA: 0.5,                  // el tramo siguiente tiene menos de esta fracción de intentos del anterior
   ERRORES_AMBAR: 2, ERRORES_ROJO: 3, ERRORES_MINIMOS_ROJO: 5, ERRORES_MINIMOS_AMBAR: 2, DIAS_BASE: 7,
   RAROS_DIAS: 7, RAROS_ROJO: 10,

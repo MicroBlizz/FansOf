@@ -487,11 +487,11 @@ function pintaRanking(x, y, w, h, cual = RANKING) {
 ;
 // Fans of Jump · DATOS DE PARTIDA ANÓNIMOS (core/js/sistema/telemetria.js → servidor/74-jump-telemetria.sql): para saber dónde cae la gente,
 // cuánto dura una partida y si la dificultad está bien cuando haya jugadores de verdad. Sin nombre ni cuenta: cada partida es un UUID al azar.
-// Solo manda si el flag «jump-telemetria» está abierto y el jugador no ha apagado «Datos de partida anónimos» (está en Mi cuenta).
+// Solo manda si el grifo «jump-telemetria» está abierto y el jugador no ha apagado «Datos de partida anónimos» (está en Mi cuenta).
 // Qué se manda: al empezar, la partida (reto y tutorial sí o no); en cada caída al agua o alcance de la ola, dónde y por qué; al acabar, el resumen.
 'use strict';
 
-TELEMETRIA.configurar({ rpc: 'enviar_jump', flag: 'jump-telemetria', descripcion: 'Mandar datos anónimos de cada partida de Fans of Jump (dónde cae la gente y cuánto dura) para afinar la dificultad' });
+TELEMETRIA.configurar({ rpc: 'enviar_jump', grifo: 'jump-telemetria', abiertoSinFila: false, descripcion: 'Mandar datos anónimos de cada partida de Fans of Jump (dónde cae la gente y cuánto dura) para afinar la dificultad' });
 
 function telResumen(estado) {
   const J = JUEGO;

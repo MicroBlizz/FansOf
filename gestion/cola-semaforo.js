@@ -1,5 +1,5 @@
 // Fans Of · /gestion, pestaña COLA: el semáforo de Yoshi (tarea 540). Dice de un vistazo si se le puede encargar trabajo:
-// del Yoshi de generar recursos o del resto de Yoshi (MODOS): verde libre, ámbar ocupado, rojo apagado o en pausa; desde cuándo está así y cuándo cambiará. Solo cálculo, sin reloj ni DOM:
+// del Yoshi de generar recursos o del resto de Yoshi (MODOS): verde libre, ámbar ocupado, rojo apagado, sin runner o en pausa (por la GPU: «Yoshi en uso», tarea 714); desde cuándo está así y cuándo cambiará. Solo cálculo, sin reloj ni DOM:
 // `historial` resume los runs terminados (lo llama cola-datos.js) y `estado` decide el color (lo pinta cola-semaforo-vista.js).
 'use strict';
 const COLA_SEMAFORO = (() => {
@@ -45,26 +45,37 @@ const COLA_SEMAFORO = (() => {
     return Math.round(med) % 1440;
   }
 
+  /** La pausa de generar recursos: la manual (la variable de GitHub, `pausa`) o la del vigía por uso de la GPU, que solo sabe la base (`yoshi`, de
+   *  COLA_YOSHI_ESTADO.deRespuesta; solo cuenta con latido reciente). { pausa, causa ('manual'|'gpu'|null), desde (ms, si la base lo sabe, o null) }. */
+  function pausaDe(pausa, yoshi) {
+    const y = yoshi && yoshi.vigente ? yoshi : null, gpu = !!y && y.estado === 'pausa-gpu', manual = pausa === true;
+    const causa = manual ? 'manual' : gpu ? 'gpu' : null;
+    return { pausa: !!causa, causa, desde: causa && y && y.estado === 'pausa-' + causa ? y.desde : null };
+  }
+
   /** El color del semáforo. `e`: { carriles (de la foto: id, encendido true|false|null), filas (de calcular(): t, resta), pausa (true|false|null),
-   *  ultimoFin y rachaIni (ms o 0, de historial), suele (minuto del día o null) }. Devuelve null si la foto no trae el carril de generar recursos, o
-   *  { color ('verde'|'ambar'|'rojo'|null), estado ('libre'|'ocupado'|'apagado'|'pausa'|'sin-datos'), desde (ms o null), aprox (desde es una cota),
+   *  yoshi (estado de la base o null, ver pausaDe), ultimoFin y rachaIni (ms o 0, de historial), suele (minuto del día o null) }. Devuelve null si la foto no trae el carril de generar recursos, o
+   *  { color ('verde'|'ambar'|'rojo'|null), estado ('libre'|'ocupado'|'apagado'|'sin-runner'|'pausa'|'sin-datos'), desde (ms o null), aprox (desde es una cota),
    *    finSeg (segundos hasta que se libera), esperaSeg (trabajo que espera; con un solo carril, lo mismo), trabajos (cuántos),
-   *    pausa (la de generar recursos está puesta), suele }. */
+   *    pausa (la de generar recursos está puesta), causa (de la pausa: 'manual', 'gpu' o null), suele }. */
   function estado(e) {
     const del = delModo(e.modo), cs = e.carriles.filter(c => del(c.id));
     if (!cs.length) return null;
-    const filas = e.filas.filter(f => del(f.t.carril)), suma = fs => fs.reduce((a, f) => a + (f.resta || 0), 0);
-    const base = { suele: e.suele, desde: e.ultimoFin || null, aprox: false, pausa: e.pausa === true, trabajos: filas.length, esperaSeg: suma(filas), finSeg: suma(filas) };
+    const filas = e.filas.filter(f => del(f.t.carril)), suma = fs => fs.reduce((a, f) => a + (f.resta || 0), 0), p = pausaDe(e.pausa, e.yoshi);
+    const base = { suele: e.suele, desde: e.ultimoFin || null, aprox: false, pausa: p.pausa, causa: p.causa, trabajos: filas.length, esperaSeg: suma(filas), finSeg: suma(filas) };
     if (cs.every(c => c.encendido === null)) return { ...base, color: null, estado: 'sin-datos' };
     // con algún carril encendido, lo que espera en uno apagado no lo hace estar ocupado
     const vivos = cs.filter(c => c.encendido !== false), enVivos = filas.filter(f => vivos.some(c => c.id === f.t.carril));
     // la pausa es la de generar recursos; en pausa su runner puede salir como apagado: manda la pausa, salvo que aún acabe lo que tenía en marcha
-    if (base.pausa && del(CARRIL) && !enVivos.some(f => f.t.enCurso)) return { ...base, color: 'rojo', estado: 'pausa', desde: null };
-    if (!vivos.length) return { ...base, color: 'rojo', estado: 'apagado', aprox: true };
+    if (base.pausa && del(CARRIL) && !enVivos.some(f => f.t.enCurso)) return { ...base, color: 'rojo', estado: 'pausa', desde: p.desde };
+    // sin runner que conteste pero con latido reciente de Yoshi en la base: está encendido y su runner se da de alta (arrancar-todo) o se ha caído
+    if (!vivos.length) return encendidoSinRunner(e.yoshi) ? { ...base, color: 'rojo', estado: 'sin-runner' } : { ...base, color: 'rojo', estado: 'apagado', aprox: true };
     const fin = Math.max(0, ...vivos.map(c => suma(enVivos.filter(f => f.t.carril === c.id))));
     if (enVivos.length) return { ...base, trabajos: enVivos.length, esperaSeg: suma(enVivos), finSeg: fin, color: 'ambar', estado: 'ocupado', desde: desdeOcupado(enVivos, e) };
     return { ...base, color: 'verde', estado: 'libre' };
   }
+  /** Yoshi dio latido hace poco (`yoshi`: COLA_YOSHI_ESTADO.deRespuesta o null): el PC está encendido aunque GitHub no vea sus runners. */
+  const encendidoSinRunner = yoshi => !!yoshi && yoshi.vigente === true;
   /** Desde cuándo está ocupado: el arranque del trabajo de ahora o, si empezó con otro aún en marcha o justo al acabar el anterior, el de esa tanda entera. */
   function desdeOcupado(filas, e) {
     const arranques = filas.filter(f => f.t.enCurso && f.t.arranque).map(f => f.t.arranque);
@@ -74,11 +85,11 @@ const COLA_SEMAFORO = (() => {
   }
 
   /** El estado de la foto de la Cola `snap` (con su resumen `yoshi` de cola-datos.js, uno por modo; una foto vieja no lo trae), las filas `F` de
-   *  calcular(), la `pausa` y el `modo` ('generar' o 'pruebas'). */
-  function deFoto(snap, F, pausa, modo) {
+   *  calcular(), la `pausa`, el `modo` ('generar' o 'pruebas') y el estado de la base `yoshiBase` (COLA_YOSHI_ESTADO.deRespuesta, opcional). */
+  function deFoto(snap, F, pausa, modo, yoshiBase = null) {
     const y = (snap.yoshi && snap.yoshi[modo === 'pruebas' ? 'pruebas' : 'generar']) || {};
-    return estado({ modo, carriles: snap.carriles, filas: F, pausa, ultimoFin: y.ultimoFin || 0, rachaIni: y.rachaIni || 0, suele: y.suele ?? null });
+    return estado({ modo, carriles: snap.carriles, filas: F, pausa, yoshi: yoshiBase, ultimoFin: y.ultimoFin || 0, rachaIni: y.rachaIni || 0, suele: y.suele ?? null });
   }
 
-  return { deFoto, CARRIL, MODOS, ESPERA_MS, HUECO_MS, SEGUIDO_MS, MIN_MUESTRAS, historial, sueleEncender, estado };
+  return { deFoto, pausaDe, CARRIL, MODOS, ESPERA_MS, HUECO_MS, SEGUIDO_MS, MIN_MUESTRAS, historial, sueleEncender, estado };
 })();

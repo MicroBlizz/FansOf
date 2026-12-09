@@ -3,7 +3,7 @@
 //   acierta(reto, texto) dice si lo escrito (solo cifras) es la respuesta.
 // · Pantalla: pide(seguir) la enseña en la ventana de confirmación de core, con el teclado de números, y llama a seguir() solo si se acierta.
 //   Si se falla, no sigue: avisa y la próxima compra trae otra pregunta. No se guarda nada: se pide en cada compra (Pepins, 19-11-2026).
-// La usa MONEDAS.compraReal (core/js/sistema/monedas.js) tras el flag común 'puerta-adultos'; ningún juego la llama por su cuenta.
+// La usa MONEDAS.compraReal (core/js/sistema/monedas.js) siempre (sin flag desde la tarea 711); ningún juego la llama por su cuenta.
 'use strict';
 const PUERTA_ADULTOS = (() => {
   const tr = (t, d) => (typeof IDIOMA !== 'undefined' && IDIOMA.tr ? IDIOMA.tr(t, d) : t.replace(/\{(\w+)\}/g, (m, k) => (d && k in d ? d[k] : m)));

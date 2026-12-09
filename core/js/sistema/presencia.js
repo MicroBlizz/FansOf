@@ -1,6 +1,6 @@
 // Fans Of · PRESENCIA: un pulso ANÓNIMO cada minuto mientras alguien juega, para contar cuánta gente hay conectada, cuánta jugó cada día y cuánta vuelve (/gestion → Métricas).
 // Manda { juego, versión, plataforma, alfa } y nada más: ni nombre, ni email, ni id de cuenta. El servidor lo guarda con una huella que cambia cada día y solo deja totales (servidor/111-presencia.sql, ADR 040).
-// Solo manda si TODO esto es cierto: el flag `presencia` está abierto (primero en la alfa), el jugador no ha apagado «Datos de partida anónimos» (DATOS.activo()), hay cuenta (CUENTA.activa),
+// Solo manda si TODO esto es cierto: el grifo `presencia` está abierto (primero en la alfa), el jugador no ha apagado «Datos de partida anónimos» (DATOS.activo()), hay cuenta (CUENTA.activa),
 // la pestaña se ve, el juego dice quién es (AJUSTES.id) y el navegador no es automático (navigator.webdriver: los tests y bots no cuentan como jugadores). Arranca sola al cargar el juego: un juego nuevo no tiene que hacer nada. Si el servidor falla, espera 5 minutos y sigue sin molestar.
 // PRESENCIA.crear(deps) es la lógica sin DOM ni red (para los tests); el final de este archivo la conecta con la página.
 'use strict';
@@ -27,7 +27,7 @@ if (typeof document !== 'undefined' && typeof NUCLEO !== 'undefined') {
       ahora: () => Date.now(),
       visible: () => !document.hidden,
       automatizado: () => !!navigator.webdriver,
-      permitido: () => typeof CUENTA !== 'undefined' && CUENTA.activa && (typeof DATOS === 'undefined' || DATOS.activo()) && NUCLEO.flag('presencia', 'Pulso anónimo cada minuto para contar conectados, jugadores por día y retención', false),
+      permitido: () => typeof CUENTA !== 'undefined' && CUENTA.activa && (typeof DATOS === 'undefined' || DATOS.activo()) && NUCLEO.grifo('presencia', 'Pulso anónimo cada minuto para contar conectados, jugadores por día y retención', false),
       datos: () => ({ juego: typeof AJUSTES !== 'undefined' ? AJUSTES.id : '', version: String(NUCLEO.version || '').slice(0, 24), alfa: !!NUCLEO.alfa, plataforma: /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 'movil' : 'pc' }),
       rpc: (n, a) => CUENTA.rpc(n, a),
     });

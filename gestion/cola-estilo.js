@@ -12,6 +12,7 @@ const COLA_ESTILO = (() => {
     .sm-caja{display:flex;gap:14px;align-items:center;margin-bottom:12px}.sm-luces{display:flex;flex-direction:column;gap:5px;background:#1d1d1d;border-radius:14px;padding:6px;flex:none}
     .sm-luces i{display:block;width:26px;height:26px;border-radius:50%;background:#444}.sm-luces .rojo.on{background:#e8312c;box-shadow:0 0 10px #e8312c}.sm-luces .ambar.on{background:#ffb000;box-shadow:0 0 10px #ffb000}.sm-luces .verde.on{background:#22b14c;box-shadow:0 0 10px #22b14c}
     .sm-tit{font-size:20px;font-weight:800;margin-bottom:2px}.sm-lin{font-size:13px;color:var(--suave);margin-top:2px}.sm-lin b{color:var(--texto)}.sm-dos{display:flex;flex-wrap:wrap;gap:0 12px}.sm-dos>.sm-caja{flex:1 1 300px}
+    .cy-uso{margin:8px 0 12px;padding:10px 14px;border:2px solid var(--debil);border-left-width:8px;border-radius:8px;background:var(--debil-fondo);color:var(--texto);font-size:14px}.cy-uso b.cy-tit{display:block;font-size:17px;font-weight:800;color:var(--debil);margin-bottom:2px}
     ${extra}
     .cl-prog{display:block;height:6px;border:1px solid var(--texto);border-radius:4px;overflow:hidden;background:var(--bg)}.cl-prog b{display:block;height:100%;width:0;background:var(--acento);transition:width .3s}`;
   return { css };

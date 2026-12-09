@@ -3,7 +3,11 @@
 'use strict';
 const COLA_SEMAFORO_VISTA = (() => {
   const NOMBRE = { verde: 'Verde', ambar: 'Ámbar', rojo: 'Rojo' };
-  const TITULO = { libre: 'Yoshi está LIBRE', ocupado: 'Yoshi está OCUPADO', apagado: 'Yoshi está APAGADO', pausa: 'Yoshi está EN PAUSA', 'sin-datos': 'No sé cómo está Yoshi' };
+  const TITULO = { libre: 'Yoshi está LIBRE', ocupado: 'Yoshi está OCUPADO', apagado: 'Yoshi está APAGADO', 'sin-runner': 'Yoshi está ENCENDIDO, sin runner', pausa: 'Yoshi está EN PAUSA', 'sin-datos': 'No sé cómo está Yoshi' };
+  // la pausa del vigía por uso de la GPU (tarea 714): que se vea a la primera que es porque alguien usa Yoshi, no que esté apagado
+  const titulo = s => s.estado === 'pausa' && s.causa === 'gpu' ? 'Yoshi está EN USO' : TITULO[s.estado];
+  /** Cómo se llama la pausa de generar recursos en las etiquetas cortas (carriles y trabajos de la Cola): '' sin pausa. `p`: COLA_SEMAFORO.pausaDe. */
+  const enPausa = p => !p.pausa ? '' : p.causa === 'gpu' ? 'en pausa: Yoshi en uso' : 'en pausa';
   const DIA = 864e5;
   const dosCifras = n => String(n).padStart(2, '0');
   const reloj = min => dosCifras(Math.floor(min / 60)) + ':' + dosCifras(min % 60);
@@ -28,9 +32,10 @@ const COLA_SEMAFORO_VISTA = (() => {
     return [s.finSeg ? 'Se libera sobre las <b>' + h.hora(ahora + s.finSeg * 1000) + '</b> (quedan ~' + h.fmt(s.finSeg) + ': ' + trabajos(s.trabajos) + ')' : 'Tiene ' + trabajos(s.trabajos) + ' y no sé cuánto le queda.'];
   }
   function apagado(s, h) {
+    if (s.estado === 'sin-runner') return ['Da señales, pero GitHub no ve su runner: si acaba de arrancar (arrancar-todo), se está dando de alta y vuelve en unos minutos.', s.trabajos ? esperan(s.trabajos) + ' a que vuelva.' : 'No tiene nada esperando.'];
     if (s.estado === 'sin-datos') return ['El token de GitHub necesita el permiso Administration en lectura para ver si está encendido (pestaña Configuración).'];
     const espera = s.trabajos ? 'Al encenderse tiene ' + (s.esperaSeg ? '~' + h.fmt(s.esperaSeg) + ' de trabajo esperando (' + trabajos(s.trabajos) + ').' : trabajos(s.trabajos) + ' esperando.') : 'No tiene nada esperando.';
-    if (s.estado === 'pausa') return ['La generación de arte y sonido está pausada: se reanuda con el botón Reanudar.', s.trabajos ? esperan(s.trabajos) + ' a que se reanude.' : 'No tiene nada esperando.'];
+    if (s.estado === 'pausa') return [s.causa === 'gpu' ? 'Alguien está usando Yoshi (un juego, el navegador…), así que la generación de arte y sonido está pausada: se reanuda sola cuando quede libre.' : 'La generación de arte y sonido está pausada: se reanuda con el botón Reanudar.', s.trabajos ? esperan(s.trabajos) + ' a que se reanude.' : 'No tiene nada esperando.'];
     return [espera, s.suele === null ? 'No se sabe cuándo se encenderá.' : 'Suele encenderse sobre las <b>' + reloj(s.suele) + '</b>.'];
   }
 
@@ -43,11 +48,11 @@ const COLA_SEMAFORO_VISTA = (() => {
     const luz = c => `<i class="${c}${s.color === c ? ' on' : ''}"></i>`;
     const lineas = [s.color ? desde(s, ahora, h) : '', ...prevision(s, ahora, h)].filter(Boolean);
     return `<section class="caja sm-caja" aria-label="Semáforo de Yoshi"><div class="sm-luces">${luz('rojo')}${luz('ambar')}${luz('verde')}</div>`
-      + `<div><div class="sm-tit">${TITULO[s.estado]}</div><div class="sm-lin">${CUAL[m]}</div>${lineas.map(l => `<div class="sm-lin">${l}</div>`).join('')}</div></section>`;
+      + `<div><div class="sm-tit">${titulo(s)}</div><div class="sm-lin">${CUAL[m]}</div>${lineas.map(l => `<div class="sm-lin">${l}</div>`).join('')}</div></section>`;
   }
 
-  /** Los dos semáforos (generar recursos y pruebas) de la foto `snap` con las filas `F` de calcular() y la `pausa` leída, uno al lado del otro. */
-  const deFoto = (snap, F, pausa, ahora, h) => `<div class="sm-dos">${['generar', 'pruebas'].map(m => html(COLA_SEMAFORO.deFoto(snap, F, pausa, m), ahora, h, m)).join('')}</div>`;
+  /** Los dos semáforos (generar recursos y pruebas) de la foto `snap` con las filas `F` de calcular(), la `pausa` leída y el estado de la base `yoshi`, uno al lado del otro. */
+  const deFoto = (snap, F, pausa, ahora, h, yoshi = null) => `<div class="sm-dos">${['generar', 'pruebas'].map(m => html(COLA_SEMAFORO.deFoto(snap, F, pausa, m, yoshi), ahora, h, m)).join('')}</div>`;
 
-  return { html, deFoto, reloj };
+  return { html, deFoto, reloj, enPausa };
 })();

@@ -248,10 +248,14 @@ AR.Nave = class Nave {
   repara(puntos) { return this.#defensas.repara(puntos); }
   // empieza el combate con el daño que trae de antes ({ blindaje, casco }: lo que le falta). Resultado: como Defensas.desgasta
   desgasta(danos) { return this.#defensas.desgasta(danos); }
-  // refuerza un sector del escudo (o ninguno, con null); reparto = ARMADA.escudo.refuerzo. Resultado: como Defensas.refuerza
-  refuerza(sector, reparto) { return this.#defensas.refuerza(sector, reparto); }
-  // el sector reforzado, o null
-  get refuerzo() { return this.#defensas.refuerzo; }
+  // enciende (si = true) o apaga un sector del escudo; la parte `traspaso` de su carga pasa a los demás. Resultado: como Defensas.enciende
+  enciende(sector, si, traspaso) { return this.#defensas.enciende(sector, si, traspaso); }
+  // deja apagados justo esos sectores. Resultado: como Defensas.apaga
+  apaga(lista, traspaso) { return this.#defensas.apaga(lista, traspaso); }
+  // los sectores del escudo apagados
+  get apagados() { return this.#defensas.apagados; }
+  // si el escudo tiene carga en el sector que mira hacia ese punto (para los choques de escudos)
+  escudoHacia(punto) { return this.#defensas.carga(AR.geo.sector(this.orientacion, AR.geo.rumbo(this, punto))) > 0; }
   // un EMP le da en un sector: ese sector no recarga en `segundos`, su defensa puntual pierde las cargas listas y el módulo que mira hacia
   // allí deja de funcionar un rato (AR.Averias). Resultado: el hueco aturdido, o -1
   aturde(sector, segundos) {

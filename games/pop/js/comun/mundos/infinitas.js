@@ -11,7 +11,7 @@ const PP_INFINITAS = Object.freeze((() => {
   // la frase de la ventana de perder: con infinitos no se pierde ningún corazón (js/comun/tienda/monedero.js, ppPierdeVida)
   const frase = () => (ppInfinitas()
     ? `${tr('Tienes corazones infinitos: no pierdes ninguno.')} ${chip()}`
-    : tr('Pierdes un corazón; te quedan {n}.', { n: ppVidas() }));
+    : ppQuedanTexto());   // los tuyos o, sin tuyos, el bote de amigos (js/comun/tienda/monedero.js)
   // la ventanita: qué son, cuánto queda (contando cada segundo) y ¡A JUGAR!. La cuenta para al cerrarla o al abrirse otra
   // ventana encima; si los infinitos se acaban con ella abierta, se cierra sola
   function ventana() {

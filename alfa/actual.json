@@ -1,8 +1,8 @@
 {
- "build": 1860,
- "hash": "4b0a51c",
- "fecha": "2026-12-09T15:26:37Z",
- "mensaje": "Pop: botón TORRE en el camino y en la agenda; la Torre Interdimensional con el guion del Valle (tarea 619)",
+ "build": 1861,
+ "hash": "6fc7d71",
+ "fecha": "2026-12-09T15:39:27Z",
+ "mensaje": "Pop: raid arriba del lateral del camino, flechita con globo para lo que no cabe y barra de compañeros con cartitas (tareas 739 y 737)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

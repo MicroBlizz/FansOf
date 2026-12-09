@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 110 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 111 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · PARTIDA: el camino por los MUNDOS (js/comun/mundos/niveles.js), nivel a nivel, y el MODO DIFÍCIL de cada mundo ya ganado.
 // Los amigos (slimes) y lo que hacen (saltos al tablero, combos, premios), las estrellas de cada nivel, el paso de un mundo al
 // siguiente y el guardado del camino para seguir otro día. Los corazones, las monedas y los cofres están en js/comun/tienda/monedero.js.
@@ -5061,6 +5061,48 @@ function ppCaminoPlataforma(c, fondo, jefe, x, y, lado) {
 }
 
 ;
+// Fans of Pop · LA BARRA DE COMPAÑEROS DEL CAMINO (tarea 737, opción 3 «cartitas» que eligió Pepins el 09-12-2026): bajo la barra de corazones,
+// una franja amarilla con una cartita de color por hueco del equipo (el compañero y su nombre) y un + en los huecos libres; tocar cualquiera
+// abre tu equipo. La llama ppPintaMapa (js/comun/camino/mapa.js) en cada fotograma, solo con el equipo abierto y algún compañero puesto.
+'use strict';
+const PP_CAMINO_EQUIPO = Object.freeze({ alto: 66, carta: [54, 56], paso: 70,
+  colores: ['#ff6ec7', '#38c6e0', '#ffb02e', '#7ad35a', '#ff8a2a'], fondos: ['#ffd9ee', '#d4f5fb', '#fff0c9', '#e4f8d6', '#ffe1c8'], giros: [-4, 3, -2, 4, -3] });
+// la cartita k: torcida un poco, con su marco de color; dentro, el compañero o un +
+function ppCaminoCarta(c, k, id, x, y, t) {
+  const K = PP_CAMINO_EQUIPO, [w, h] = K.carta, col = K.colores[k % 5];
+  c.save(); c.translate(x, y); c.rotate((K.giros[k % 5] * Math.PI) / 180);
+  c.fillStyle = 'rgba(0,0,0,0.12)'; c.beginPath(); c.roundRect(-w / 2 - 4, -h / 2, w + 8, h + 8, 14); c.fill();
+  if (id) { const g = c.createLinearGradient(0, -h / 2, 0, h / 2); g.addColorStop(0, '#fff'); g.addColorStop(1, K.fondos[k % 5]); c.fillStyle = g; }
+  else c.fillStyle = 'rgba(255,255,255,0.55)';
+  c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, 12); c.fill();
+  c.lineWidth = id ? 5 : 3; c.strokeStyle = id ? col : '#ffc93a'; c.stroke();
+  if (id) ppSlimeRepuestoOImagen(c, id, 0, -2, 18, t, 1);
+  else ppTexto(c, '+', 0, 1, 34, '#e09a00', 'center', '#fff');
+  c.restore();
+  if (!id) return;
+  const d = ppSlimeDe(id), nombre = tr((d && d.nombre) || id);
+  c.font = `700 ${Math.round(13 * PP_LETRA)}px ${PP_FUENTE}`;
+  const ancho = Math.min(K.paso - 2, c.measureText(nombre).width + 12);
+  c.fillStyle = col; c.beginPath(); c.roundRect(x - ancho / 2, y + h / 2 - 9, ancho, 19, 9.5); c.fill();
+  ppTextoCabe(c, nombre, x, y + h / 2 + 0.5, 13, ancho - 8, '#fff', col);
+}
+// la franja entera; arriba: donde empieza (bajo la barra de corazones). Devuelve los toques (abren tu equipo)
+function ppPintaEquipoCamino(c, eq, huecos, arriba, t) {
+  const K = PP_CAMINO_EQUIPO, y = arriba + K.alto / 2;
+  c.fillStyle = 'rgba(194,122,0,0.35)'; c.beginPath(); c.roundRect(20, arriba + 4, 500, K.alto, 22); c.fill();
+  const g = c.createLinearGradient(0, arriba, 0, arriba + K.alto); g.addColorStop(0, '#fff8dc'); g.addColorStop(1, '#ffe9a6');
+  c.fillStyle = g; c.beginPath(); c.roundRect(20, arriba, 500, K.alto, 22); c.fill();
+  c.lineWidth = 4; c.strokeStyle = '#ffc93a'; c.beginPath(); c.roundRect(22, arriba + 2, 496, K.alto - 4, 20); c.stroke();
+  const toques = [];
+  for (let k = 0; k < huecos; k++) {
+    const x = 270 + (k - (huecos - 1) / 2) * K.paso;
+    ppCaminoCarta(c, k, eq[k], x, y, t);
+    toques.push({ x, y, r: 30, f: () => { play('select'); ppVentanaCompaneros('equipo'); } });
+  }
+  return toques;
+}
+
+;
 // Fans of Pop · MAPA: el camino de un mundo (como los juegos de niveles: una carretera que serpentea con un nivel en cada
 // burbuja). Arriba, el mundo con flechas para ir a los ya abiertos y, si su jefe está ganado, el interruptor NORMAL/DIFÍCIL
 // (el difícil se pinta de noche). Abajo, los corazones con el reloj del siguiente, las estrellas, las monedas y el equipo.
@@ -5235,20 +5277,15 @@ function ppPintaMapa(c, t) {
   // abajo: la barra de corazones, monedas y perlas (tarea #373, boceto A de Pepins: una pastilla centrada, js/comun/pantallas/barra-recursos.js) y, con
   // amigos, el equipo debajo; encima de la barra fija INICIO · EQUIPO · TIENDA (js/comun/camino/camino-barra.js, tarea #267). La estrella, arriba
   const EM = ppEquipoMapa(dif), conEquipo = ppPrimerosVe('equipo') && EM.eq.length > 0, yb = PP_V.H - 126 - (conEquipo ? 136 : 84);
-  // con el equipo abierto y amigos en el del modo (js/comun/coleccion/coleccion-juego.js), su fila opaca bajo la barra, para que no se vea el camino detrás
-  if (conEquipo) { c.fillStyle = 'rgba(255,255,255,0.92)'; c.beginPath(); c.roundRect(20, yb + 84, 500, 52, 24); c.fill(); }
+  PP_LATERAL.fijaTope(yb);   // hasta dónde bajan los botones del lateral derecho (js/comun/tienda/lateral-globo.js, tarea 739)
+  // con el equipo abierto y amigos en el del modo (js/comun/coleccion/coleccion-juego.js), las cartitas bajo la barra (tarea 737, js/comun/camino/camino-equipo.js)
+  if (conEquipo) PP_BOTONES_MAPA.push(...ppPintaEquipoCamino(c, EM.eq, EM.huecos, yb + 80, t));
   const vidas = ppVidas(), S = ppBarraRecursos(c, 'camino', 270, yb + 32);
   PP_MAPA.cuentas = [PP_MAPA.estrella, S.monedas, S.perlas];   // adonde vuela el regalo de un estreno (js/comun/pantallas/primeros-pasos-juego.js: la [1], las monedas)
   if (ppPrimerosVe('amigos')) ppPintaAvisoBuzon(c, S.corazones[0].x, yb - 6);   // regalos esperando en el buzón de corazones (js/comun/amigos/pantalla-buzon.js)
   if (ppPrimerosVe('amigos')) ppBotonesPedirMapa(vidas, S.corazones[0].x, S.corazones[1].x - S.corazones[0].x, S.corazones[0].y);   // pedir a amigos tocando un corazón (js/comun/amigos/pantalla-corazones.js)
   PP_BOTONES_MAPA.push({ x: S.mas.x, y: S.mas.y, r: S.mas.r, f: () => ppTienda(null, 'perlas') });
   PP_BOTONES_MAPA.push(...PP_INFINITAS.botones(S));   // con infinitos, los corazones y su etiqueta explican qué son (js/comun/mundos/infinitas.js, tarea 410)
-  const nh = conEquipo ? EM.huecos : 0;   // el equipo de la colección (js/comun/coleccion/coleccion-juego.js), no el de la ruta vieja
-  for (let k = 0; k < nh; k++) {
-    const x = 270 + (k - (nh - 1) / 2) * 62, y = yb + 110, id = EM.eq[k];
-    c.beginPath(); c.arc(x, y, 24, 0, Math.PI * 2); c.fillStyle = id ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.35)'; c.fill(); c.lineWidth = 3; c.strokeStyle = id ? '#ff6ec7' : 'rgba(122,74,138,0.3)'; c.stroke();
-    if (id) ppSlimeRepuestoOImagen(c, id, x, y - 2, 20, t, 1);
-  }
   PP_CAMINO_VIDA.arriba(c, t, { arriba: (ppDifAbierto(m) ? 204 : 150) + 34, abajo: yb - 10 });   // el bocadillo y los «+monedas», encima de las barras; los toques, solo entre ellas
   PP_FICHA.pintaMapa(c, t, { m, inicio, va, N, abajo: yb - 10 });   // el botón MI NIVEL y el aviso de un nivel cerrado (js/comun/mundos/ficha-nivel.js, tarea 447)
   ppPintaAdelanto(c, t);   // encima de todo: el cartel de un amigo que te ha adelantado (tarea 384, js/comun/amigos/amigos-adelanta-juego.js)

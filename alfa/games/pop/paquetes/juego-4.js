@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 87 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 89 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
 // Fans of Pop · JEFES DISFRAZADOS DE CADA MUNDO (tarea 152, nodo A10; diseño en docs/pop/tarea-152/region-2-diseno.md): desde la región 2, cada mundo
 // tiene su jefe (un villano de Microblizz o de Phony disfrazado del mundo) en vez del CEO de siempre. Aquí está la lista y cómo se consulta;
 // los datos de cada región van en su archivo (js/comun/mundos/regiones/r02-jefes.js). Un jefe es un rival más: ppSlimeDe lo encuentra aquí
@@ -3049,22 +3049,27 @@ function ppBotonPackReloj(boton, k, ico, abre) {
   ppOfertaArranca(k);
   boton(ico, '#ffd1ec', ppOfertaReloj(k) || tr('Oferta'), () => ppAntesDeVender(abre, ppPintaLateral), true);   // sin saber la edad, primero se pregunta (tarea #254)
 }
-// HTML (#pp-lateral), a la derecha del camino: regalo diario, pase, hucha y las ofertas que estén abiertas
+// HTML (#pp-lateral), a la derecha del camino: la raid arriba del todo (tarea 739), regalo diario, pase, feria, carrera, hucha y las ofertas
+// que estén abiertas. Lo que no cabe sobre la barra de corazones va a la flechita y su globo (js/comun/tienda/lateral-globo.js)
 function ppPintaLateral() {
   const L = $pp('#pp-lateral'); if (!L) return;
-  L.hidden = PP_PANT.actual !== 'mapa'; if (L.hidden) return;
+  L.hidden = PP_PANT.actual !== 'mapa';
+  if (!L.hidden) ppPintaLateralBotones(L);
+  PP_LATERAL.pliega(L);
+}
+function ppPintaLateralBotones(L) {
   L.innerHTML = '';
   const boton = (ico, col, texto, f, aviso) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'pp-lado' + (aviso ? ' pp-aviso' : '');
     b.innerHTML = `${ppIcono(ico, 58, col)}<b>${texto}</b>`; b.onclick = () => { play('select'); f(); }; L.appendChild(b);
     return b;
   };
+  PP_MODOS.pide('raid', 'botonLateral', L);   // la raid entre todos, la primera (js/modos/raid/adaptadores/camino.js, tarea 448; arriba del todo, tarea 739)
   // partida nueva (tarea #140): lo que aún no toca sale apagado, con candado y su nivel (js/comun/pantallas/primeros-pasos-juego.js)
   ppPrimerosLado(boton('i-regalo', '#9cf0a0', tr('Regalo'), ppVentanaRegalo, !ppRegaloCogido() && ppPrimerosVe('regalo')), 'regalo');
   ppPrimerosLado(ppPaseLado(boton('i-pase', '#ffd64a', tr('Pase'), ppVentanaPase, ppPaseHayPremio() && ppPrimerosVe('pase'))), 'pase');   // anillo y escalón (js/comun/pase/pase-pantalla.js)
   ppFeriaBotonLateral(L);   // la Feria del finde, con su reloj (js/comun/feria/feria-pantalla.js)
   ppPrimerosLado(L.lastChild, 'feria');
-  PP_MODOS.pide('raid', 'botonLateral', L);   // la raid entre todos (js/modos/raid/adaptadores/camino.js, tarea 448)
   PP_CARRERA_VISTA.botonLateral(L);   // la carrera de globos, en desarrollo (js/comun/carrera/carrera-vista.js, tarea 125)
   if (ppVentaCerrada()) { if (ppInfinitas()) boton('i-infinito', '#ff4a6a', ppReloj(ppInfinitasQueda()), PP_INFINITAS.ventana, false); return; }   // menor: ni hucha ni ofertas con euros (tarea #254)
   ppPrimerosLado(boton('i-hucha', '#ffd1ec', String(SAVE.hucha || 0), ppVentanaHucha, (SAVE.hucha || 0) >= PP_CFG.hucha.minimo && ppPrimerosVe('hucha')), 'hucha');
@@ -3072,6 +3077,68 @@ function ppPintaLateral() {
   if (ppPackMundo2Visible()) ppBotonPackReloj(boton, 'mundo2', 'i-regalo', ppVentanaPackMundo2);
   if (ppInfinitas()) boton('i-infinito', '#ff4a6a', ppReloj(ppInfinitasQueda()), PP_INFINITAS.ventana, false);
 }
+
+;
+// Fans of Pop · CUÁNTOS BOTONES CABEN en el lateral derecho del camino (tarea 739, opción B «globo» que eligió Pepins el 09-12-2026).
+// Lo puro: con dónde acaba cada botón (de arriba abajo) y el sitio que hay hasta la barra de corazones, cuántos se quedan en la columna;
+// los demás van al globo que abre la flechita (js/comun/tienda/lateral-globo.js). Sin DOM ni SAVE.
+'use strict';
+const PP_LATERAL_R = Object.freeze({
+  // finales: el borde de abajo de cada botón, medido desde arriba de la columna; sitio: hasta dónde se puede bajar;
+  // flecha: lo que ocupa la flechita con su hueco. Devuelve cuántos botones se quedan (todos si caben; si no, al menos el primero, la raid).
+  caben(finales, sitio, flecha) {
+    const n = finales.length;
+    if (!n || !(sitio > 0) || finales[n - 1] <= sitio) return n;
+    let ver = 0;
+    while (ver < n && finales[ver] + flecha <= sitio) ver++;
+    return Math.max(1, Math.min(ver, n - 1));
+  },
+});
+
+;
+// Fans of Pop · LA FLECHITA Y EL GLOBO del lateral derecho del camino (tarea 739, opción B que eligió Pepins el 09-12-2026): si los botones
+// del lateral (#pp-lateral, ppPintaLateral en js/comun/tienda/ofertas.js) bajarían hasta la barra de corazones y la de compañeros, los que no
+// caben salen de la columna y en su sitio queda una flechita rosa con cuántos son; al tocarla, salen en un globito blanco a su izquierda, que
+// se cierra tocando fuera o al elegir uno. Cuántos caben lo dice PP_LATERAL_R (lateral-reglas.js); dónde empieza la barra lo avisa el camino
+// en cada fotograma (fijaTope, desde ppPintaMapa en js/comun/camino/mapa.js). Estilo: css/lateral.css.
+'use strict';
+const PP_LATERAL = (() => {
+  const FLECHA = 76, MARGEN = 8;   // lo que ocupa la flechita con su hueco, y el aire que queda sobre la barra de corazones
+  let abierto = false, tope = NaN;   // tope: dónde empieza la barra de corazones, en las medidas de #pp-ui (las del lienzo)
+  const quitaGlobo = () => { const g = $pp('#pp-lateral-globo'); if (g) g.remove(); };
+  function cierra() { if (!abierto) return; abierto = false; quitaGlobo(); }
+  // tocar fuera del globo y de la flechita lo cierra
+  document.addEventListener('pointerdown', e => { if (abierto && !e.target.closest('#pp-lateral-globo, .pp-lado-flecha')) cierra(); }, true);
+  function flechita(n) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pp-lado pp-lado-flecha' + (abierto ? ' pp-abierta' : '');
+    b.setAttribute('aria-label', tr('Más'));
+    b.innerHTML = `<i></i><em>+${n}</em>`;
+    b.onclick = () => { play('select'); abierto = !abierto; ppPintaLateral(); };
+    return b;
+  }
+  function globo(L, sobran, fl) {
+    const g = document.createElement('div'); g.id = 'pp-lateral-globo';
+    sobran.forEach(b => g.appendChild(b));
+    g.addEventListener('click', () => setTimeout(cierra, 0));   // elegir uno lo cierra (después de su propio toque)
+    L.parentNode.appendChild(g);
+    const abajo = L.offsetTop + fl.offsetTop + fl.offsetHeight;
+    g.style.top = Math.max(L.offsetTop, abajo - g.offsetHeight) + 'px';
+  }
+  // se llama al final de cada repintado del lateral (cada segundo en el camino)
+  function pliega(L) {
+    quitaGlobo();
+    if (L.hidden) { abierto = false; return; }
+    const hijos = [...L.children], sitio = tope - MARGEN - L.offsetTop;
+    const ver = PP_LATERAL_R.caben(hijos.map(h => h.offsetTop + h.offsetHeight), sitio, FLECHA);
+    if (ver >= hijos.length) { abierto = false; return; }
+    const sobran = hijos.slice(ver);
+    sobran.forEach(b => b.remove());
+    const fl = flechita(sobran.length); L.appendChild(fl);
+    if (abierto) globo(L, sobran, fl);
+  }
+  const fijaTope = y => { tope = y; };
+  return Object.freeze({ pliega, cierra, fijaTope });
+})();
 
 ;
 // Fans of Pop · REGLAS DEL PASE (dominio puro; tareas #166 y #165, ADR 165). Sin SAVE, reloj, azar ni DOM: el pase, los puntos y el

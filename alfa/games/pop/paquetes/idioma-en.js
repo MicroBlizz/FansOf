@@ -1603,6 +1603,8 @@ IDIOMA.add({
   "¡Gracias por sacarme!": "Thanks for saving me!",
   "¡Este mundo mola!": "This world rocks!",
   "¡Vamos a por el jefe!": "Let's go get the boss!",
+  // la flechita del lateral derecho del camino (tarea 739, js/comun/tienda/lateral-globo.js)
+  "Más": "More",
 });
 
 ;

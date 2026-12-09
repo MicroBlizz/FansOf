@@ -165,8 +165,10 @@ function ppLolaSiguiente() {
   if (!f) { caja.hidden = true; return; }
   const cara = $pp('#pp-lola-cara'); cara.innerHTML = ''; cara.appendChild(ppMiniatura('sl-lola', 92));
   $pp('#pp-lola-texto').textContent = f.ya ? f.t : tr(f.t);   // ya: llega traducido (ppLolaDice)
-  $pp('#pp-lola-vale').textContent = tr('¡VALE!'); $pp('#pp-lola-vale').hidden = !!f.toque;
-  const saltar = $pp('#pp-lola-saltar'); saltar.textContent = tr('Saltar'); saltar.hidden = !!f.ya;   // los estrenos traen regalo: no se saltan
+  $pp('#pp-lola-vale').textContent = tr(f.vale || '¡VALE!'); $pp('#pp-lola-vale').hidden = !!f.toque;   // vale: otro botón (¡Estrenar!, tarea 729)
+  $pp('#pp-lola-vale').classList.toggle('pp-lola-rosa', !!f.vale);   // ese otro botón, rosa (Pepins 09-12-2026)
+  // los estrenos traen regalo: no se saltan. luego: en vez de «Saltar», un botón que solo cierra este globo (tarea 729)
+  const saltar = $pp('#pp-lola-saltar'); saltar.textContent = tr(f.luego || 'Saltar'); saltar.hidden = !!f.ya && !f.luego;
   // con ¡VALE! no se puede tocar nada más hasta pulsarlo (Pepins, 19-11-2026: así sabes que lo has leído); sale encima de las ventanas
   caja.classList.toggle('pp-encima', !!f.encima || !f.toque); caja.classList.toggle('pp-bloquea', ppLolaBloquea(f));
   caja.hidden = false; caja.classList.remove('pp-entra'); void caja.offsetWidth; caja.classList.add('pp-entra');

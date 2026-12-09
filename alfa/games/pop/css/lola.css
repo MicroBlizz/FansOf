@@ -22,3 +22,5 @@
 #pp-ui.pp-con-ventana #pp-lola { visibility: hidden; }
 #pp-ui.pp-con-ventana #pp-lola.pp-encima { visibility: visible; top: 22px; bottom: auto; align-items: flex-start; }
 #pp-ui.pp-con-ventana #pp-lola.pp-encima .pp-bocadillo::before { bottom: auto; top: 30px; }
+/* el botón propio de un globo (¡Estrenar!, tarea 729): rosa, el color principal (Pepins 09-12-2026) */
+#pp-lola-vale.pp-lola-rosa { --c1: var(--pp-prin1); --c2: var(--pp-prin2); --borde: var(--pp-prin-b); }

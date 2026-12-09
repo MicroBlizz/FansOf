@@ -108,8 +108,8 @@ function ppArranque() {
   $pp('#pp-memoria').onclick = () => { ppCargaSonidos(); play('select'); if (!ppPrimerosToca('memoria')) return; PP_P = null; ppEligeMemoria(); };   // antes de jugar, el mundo y la dificultad (js/modos/memoria/memoria-elige.js, tarea #141)
   $pp('#pp-cort-jugar').onclick = ppCortPulsa;
   $pp('#pp-listo').onclick = () => { if (ppCortActiva()) return; play('select'); if (PP_PANT.actual === 'sala') ppNimListo(); else ppDueloListo(); };
-  $pp('#pp-lola-vale').onclick = () => { play('select'); ppLolaSiguiente(); };
-  $pp('#pp-lola-saltar').onclick = () => { play('select'); ppLolaSalta(); };   // «Saltar»: sin consejos (js/comun/pantallas/lola.js)
+  $pp('#pp-lola-vale').onclick = () => { play('select'); const f = PP_LOLA.actual; ppLolaSiguiente(); if (f && f.alVale) f.alVale(); };   // alVale: ¡Estrenar! (tarea 729)
+  $pp('#pp-lola-saltar').onclick = () => { play('select'); if (PP_LOLA.actual && PP_LOLA.actual.luego) ppLolaSiguiente(); else ppLolaSalta(); };   // «Saltar»: sin consejos (js/comun/pantallas/lola.js); «Luego»: solo cierra el globo
   PP_UI.addEventListener('pointerdown', e => { if (e.target === PP_UI) ppLolaSacude(); });   // un toque en lo oscuro (la capa de css/lola.css): ¡VALE! salta (tarea #248)
   $pp('#pp-pausa').onclick = () => { play('select'); ppPausa(); };
   $pp('#pp-tienda').onclick = () => { ppCargaSonidos(); play('select'); ppTienda(null, 'ofertas'); };

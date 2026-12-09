@@ -105,4 +105,8 @@ IDIOMA.add({
   "Pulsa su botón para guardar y otra vez para volver.": "Press its button to save and again to go back.",
   "Las filas verdes ya no necesitan ningún toque.": "Green rows don't need any more taps.",
   "Su barrita sube si vas bien y baja si no.": "Its little bar goes up if you're doing well and down if not.",
+  // la versión nueva de la app ya bajada (js/comun/pantallas/lola-actualiza.js, tarea 729)
+  "¡Ya tengo la versión nueva! Toca para estrenarla.": "I've got the new version! Tap to try it out.",
+  "¡Estrenar!": "Try it!",
+  "Luego": "Later",
 });

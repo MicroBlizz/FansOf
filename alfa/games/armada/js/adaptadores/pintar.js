@@ -4,7 +4,7 @@
 // Recibe una vista ya montada (las fotos de las naves) y no sabe nada de la partida.
 'use strict';
 AR.pintar = (() => {
-  const COLOR = { jugador: '#5cd4f0', enemigo: '#f2b84b', energia: '#7ad7ff', cinetica: '#f4f1e8', explosiva: '#ff8a3c', fondo: '#0e1320', linea: '#1c2644', panel: '#18203a', tinta: '#e6eaf5', blindaje: '#9aa6c8',
+  const COLOR = { jugador: '#5cd4f0', enemigo: '#f2b84b', energia: '#7ad7ff', cinetica: '#f4f1e8', explosiva: '#ff8a3c', fondo: '#0e1320', marco: '#06080f', linea: '#1c2644', panel: '#18203a', tinta: '#e6eaf5', blindaje: '#9aa6c8',
     pulso: '#bfe9ff', humo: '#8a93ad', emp: '#b36bff', haz: '#e8fbff', aviso: '#ff5a5a',
     oro: '#ffcf4a', roca: '#4a4f63', escolta: '#8ef0a8', reparacion: '#8ef0a8' };
   // el color de una nave: el de su bando, o el del convoy si es una nave escoltada
@@ -36,7 +36,13 @@ AR.pintar = (() => {
     }
     c.stroke();
   }
+  // el fondo del mapa; alejada la cámara (tarea 743), alrededor queda el marco, más oscuro, con el borde del mapa marcado
   function fondo(c, mapa) {
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.fillStyle = COLOR.marco;
+    c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+    c.restore();
     c.fillStyle = COLOR.fondo;
     c.fillRect(0, 0, mapa.ancho, mapa.alto);
     c.strokeStyle = COLOR.linea;
@@ -47,6 +53,9 @@ AR.pintar = (() => {
     c.fill();
     circulo(c, mapa.ancho - 60, 270, 20);
     c.fill();
+    c.strokeStyle = COLOR.blindaje;
+    c.lineWidth = 2 / aumento(c);
+    c.strokeRect(0, 0, mapa.ancho, mapa.alto);
   }
 
   // un punto por torre: en su anclaje del modelo 3D si lo tiene (`pos`) y, si no, delante las de proa y detrás las de popa; más tenue

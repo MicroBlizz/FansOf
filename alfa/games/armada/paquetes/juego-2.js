@@ -432,40 +432,58 @@ AR.encaje = (() => {
 // Fans of Armada · adaptador · CÁMARA: qué trozo del mapa se ve y a cuánto aumento (ADR del zoom, tarea 728). Es pura: cuentas con
 // números, sin DOM ni reloj. Una vista es { x, y, z }: la esquina de arriba a la izquierda del trozo visto, en unidades del mapa, y el
 // aumento (1 = el mapa entero, que es lo que ocupa el lienzo). Los puntos «del lienzo» van en píxeles del lienzo (0..mapa.ancho), ya sin
-// el estirado del CSS. Toda vista que sale de aquí está encajada: aumento entre 1 y `max`, y sin enseñar nada fuera del mapa.
+// el estirado del CSS. `lim` = { minimo, maximo } (ARMADA.camara; sin minimo, 1). Toda vista que sale de aquí está encajada: aumento entre
+// minimo y maximo y, acercada, sin enseñar nada fuera del mapa. Alejada por debajo de 1 (tarea 743) se ve un marco alrededor del mapa, y
+// el mapa se puede mover dentro de él hasta tocar el borde del lienzo: así lo pegado al borde sale de debajo de la interfaz
 'use strict';
 AR.camara = (() => {
-  const entera = () => ({ x: 0, y: 0, z: 1 });
   const limita = (v, min, max) => Math.min(max, Math.max(min, v));
-  // la vista dentro de las reglas: aumento entre 1 y max y el trozo visto dentro del mapa
-  function encaja(v, mapa, max) {
-    const z = limita(v.z, 1, max);
-    return { x: limita(v.x, 0, mapa.ancho - mapa.ancho / z), y: limita(v.y, 0, mapa.alto - mapa.alto / z), z };
+  const minimo = lim => (lim && lim.minimo) || 1;
+  // de dónde a dónde puede ir la esquina en un eje: con el trozo visto más pequeño que el mapa, dentro de él; más grande, el mapa dentro
+  // del trozo visto
+  function eje(v, largo, z) {
+    const sobra = largo - largo / z;
+    return limita(v, Math.min(0, sobra), Math.max(0, sobra));
+  }
+  // la vista dentro de las reglas
+  function encaja(v, mapa, lim) {
+    const z = limita(v.z, minimo(lim), lim.maximo);
+    return { x: eje(v.x, mapa.ancho, z), y: eje(v.y, mapa.alto, z), z };
+  }
+  // el mapa entero, sin aumento (la de antes de montar la cámara)
+  const entera = () => ({ x: 0, y: 0, z: 1 });
+  // todo: lo más alejado, con el mapa en medio del marco (VER TODO y el principio de cada combate)
+  function todo(mapa, lim) {
+    const z = minimo(lim);
+    return { x: (mapa.ancho - mapa.ancho / z) / 2, y: (mapa.alto - mapa.alto / z) / 2, z };
+  }
+  // si la vista no es la de todo: acercada o movida (más de un 1 % de aumento o de un píxel del lienzo)
+  function acercada(v, mapa, lim) {
+    const t = todo(mapa, lim);
+    return v.z > t.z * 1.01 || Math.hypot(v.x - t.x, v.y - t.y) * v.z > 1;
   }
   // el punto del mapa que cae en un punto del lienzo
   const aMapa = (v, p) => ({ x: v.x + p.x / v.z, y: v.y + p.y / v.z });
   // acercar (factor > 1) o alejar (< 1) sin que se mueva lo que hay bajo el punto `p` del lienzo (la rueda del ratón, hacia el puntero)
-  function acerca(v, factor, p, mapa, max) {
-    return pellizco(v, { centro: p, largo: 1 }, { centro: p, largo: factor }, mapa, max);
+  function acerca(v, factor, p, mapa, lim) {
+    return pellizco(v, { centro: p, largo: 1 }, { centro: p, largo: factor }, mapa, lim);
   }
   // arrastrar la vista: lo que había en un punto del lienzo pasa a estar `d` píxeles más allá
-  const mueve = (v, d, mapa, max) => encaja({ x: v.x - d.x / v.z, y: v.y - d.y / v.z, z: v.z }, mapa, max);
+  const mueve = (v, d, mapa, lim) => encaja({ x: v.x - d.x / v.z, y: v.y - d.y / v.z, z: v.z }, mapa, lim);
   // dos dedos: { centro, largo } de antes y de ahora (su punto medio en el lienzo y la distancia entre ellos). El aumento cambia lo que
   // cambia la distancia y lo que estaba bajo el centro de antes queda bajo el de ahora (pellizcar y mover a la vez)
-  function pellizco(v, antes, ahora, mapa, max) {
+  function pellizco(v, antes, ahora, mapa, lim) {
     const m = aMapa(v, antes.centro);
-    const z = limita(v.z * (antes.largo > 0 ? ahora.largo / antes.largo : 1), 1, max);
-    return encaja({ x: m.x - ahora.centro.x / z, y: m.y - ahora.centro.y / z, z }, mapa, max);
+    const z = limita(v.z * (antes.largo > 0 ? ahora.largo / antes.largo : 1), minimo(lim), lim.maximo);
+    return encaja({ x: m.x - ahora.centro.x / z, y: m.y - ahora.centro.y / z, z }, mapa, lim);
   }
   // { centro, largo } de dos puntos del lienzo
   const dedos = (a, b) => ({ centro: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, largo: Math.hypot(a.x - b.x, a.y - b.y) });
   // la matriz del lienzo 2D (setTransform) que pinta el mapa con esta vista
   const matriz = v => [v.z, 0, 0, v.z, -v.x * v.z, -v.y * v.z];
-  // el trozo de mapa visto: sus bordes en unidades del mapa (para la cámara ortográfica de los modelos 3D)
+  // el trozo de mapa visto: sus bordes en unidades del mapa (para la cámara ortográfica de los modelos 3D); alejada, más allá del mapa
   const ventana = (v, mapa) => ({ izq: v.x, der: v.x + mapa.ancho / v.z, arriba: v.y, abajo: v.y + mapa.alto / v.z });
-  // si está acercada (más de un 1 % de aumento)
-  const acercada = v => v.z > 1.01;
-  return Object.freeze({ entera, encaja, aMapa, acerca, mueve, pellizco, dedos, matriz, ventana, acercada });
+  return Object.freeze({ entera, todo, encaja, aMapa, acerca, mueve, pellizco, dedos, matriz, ventana, acercada });
 })();
 
 ;
@@ -473,7 +491,8 @@ AR.camara = (() => {
 // (AR.camara): la rueda acerca hacia el puntero; dos dedos pellizcan y mueven a la vez; los botones derecho y central del ratón, y
 // cualquier arrastre fuera de la planificación, mueven la vista; un dedo o el botón izquierdo, mientras se planifica, juegan (pulsar y
 // arrastrar la orden, en puntos del mapa ya con la cámara deshecha). Un dedo no juega hasta que se levanta o se mueve un poco: si antes
-// llega el segundo, es un pellizco y no deja ninguna orden. Con la vista acercada sale el botón VER TODO, que vuelve al mapa entero.
+// llega el segundo, es un pellizco y no deja ninguna orden. Con la vista acercada o movida sale el botón VER TODO, que vuelve a verlo
+// todo: el mapa entero con un marco alrededor (AR.camara.todo, tarea 743).
 // Fuera del combate (sin mapa que ver) la cámara no se mueve.
 //   AR.zoom.monta({ lienzo, ui, mapa, cfg, mano, alCambiar })  →  { vista(), entera() }
 //     mano = { combate() (si hay mapa que mirar), planifica() (si un dedo juega), pulsa(p), arrastra(p), suelta() };
@@ -485,7 +504,7 @@ AR.zoom = (() => {
 
   function monta({ lienzo, ui, mapa, cfg, mano, alCambiar }) {
     const C = AR.camara;
-    let vista = C.entera();
+    let vista = C.todo(mapa, cfg);
     const punteros = new Map();   // id del puntero -> su punto en el lienzo
     let modo = null;              // 'juego' | 'espera' | 'mueve' | 'dedos' | 'quieto' (queda un dedo de un pellizco) | null
     let espera = null;            // dónde se apoyó el dedo que espera
@@ -496,12 +515,12 @@ AR.zoom = (() => {
     verTodo.className = 'ar-boton ar-secundario ar-vertodo';
     verTodo.textContent = tr(AR.TEXTOS.verTodo);
     verTodo.hidden = true;
-    verTodo.addEventListener('click', () => pon(C.entera()));
+    verTodo.addEventListener('click', () => pon(C.todo(mapa, cfg)));
     ui.append(verTodo);
 
     function pon(v) {
       vista = v;
-      verTodo.hidden = !C.acercada(v);
+      verTodo.hidden = !C.acercada(v, mapa, cfg);
       alCambiar();
     }
     // del evento al lienzo: el lienzo se estira con CSS, así que se deshace la escala
@@ -543,9 +562,9 @@ AR.zoom = (() => {
       punteros.set(ev.pointerId, p);
       if (modo === 'dedos' && punteros.size === 2) {
         const ahora = C.dedos(...punteros.values());
-        if (mano.combate()) pon(C.pellizco(vista, dedos, ahora, mapa, cfg.maximo));
+        if (mano.combate()) pon(C.pellizco(vista, dedos, ahora, mapa, cfg));
         dedos = ahora;
-      } else if (modo === 'mueve' && mano.combate()) pon(C.mueve(vista, { x: p.x - antes.x, y: p.y - antes.y }, mapa, cfg.maximo));
+      } else if (modo === 'mueve' && mano.combate()) pon(C.mueve(vista, { x: p.x - antes.x, y: p.y - antes.y }, mapa, cfg));
       else if (modo === 'espera' && Math.hypot(p.x - espera.x, p.y - espera.y) > TEMBLOR) {
         juega(espera);
         mano.arrastra(alMapa(p));
@@ -563,7 +582,7 @@ AR.zoom = (() => {
       ev.preventDefault();
       if (!mano.combate()) return;
       const unidad = { 1: LINEA, 2: lienzo.height }[ev.deltaMode] || 1;
-      pon(C.acerca(vista, Math.exp(-ev.deltaY * unidad * cfg.rueda), enLienzo(ev), mapa, cfg.maximo));
+      pon(C.acerca(vista, Math.exp(-ev.deltaY * unidad * cfg.rueda), enLienzo(ev), mapa, cfg));
     }
     lienzo.addEventListener('pointerdown', baja);
     lienzo.addEventListener('pointermove', mueve);
@@ -571,7 +590,7 @@ AR.zoom = (() => {
     lienzo.addEventListener('pointercancel', sube);
     lienzo.addEventListener('wheel', rueda, { passive: false });
     lienzo.addEventListener('contextmenu', ev => ev.preventDefault());   // el botón derecho mueve la vista
-    return { vista: () => vista, entera: () => pon(C.entera()) };
+    return { vista: () => vista, entera: () => pon(C.todo(mapa, cfg)) };
   }
   return Object.freeze({ monta });
 })();
@@ -642,7 +661,7 @@ AR.puntero = (() => {
 // Recibe una vista ya montada (las fotos de las naves) y no sabe nada de la partida.
 'use strict';
 AR.pintar = (() => {
-  const COLOR = { jugador: '#5cd4f0', enemigo: '#f2b84b', energia: '#7ad7ff', cinetica: '#f4f1e8', explosiva: '#ff8a3c', fondo: '#0e1320', linea: '#1c2644', panel: '#18203a', tinta: '#e6eaf5', blindaje: '#9aa6c8',
+  const COLOR = { jugador: '#5cd4f0', enemigo: '#f2b84b', energia: '#7ad7ff', cinetica: '#f4f1e8', explosiva: '#ff8a3c', fondo: '#0e1320', marco: '#06080f', linea: '#1c2644', panel: '#18203a', tinta: '#e6eaf5', blindaje: '#9aa6c8',
     pulso: '#bfe9ff', humo: '#8a93ad', emp: '#b36bff', haz: '#e8fbff', aviso: '#ff5a5a',
     oro: '#ffcf4a', roca: '#4a4f63', escolta: '#8ef0a8', reparacion: '#8ef0a8' };
   // el color de una nave: el de su bando, o el del convoy si es una nave escoltada
@@ -674,7 +693,13 @@ AR.pintar = (() => {
     }
     c.stroke();
   }
+  // el fondo del mapa; alejada la cámara (tarea 743), alrededor queda el marco, más oscuro, con el borde del mapa marcado
   function fondo(c, mapa) {
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.fillStyle = COLOR.marco;
+    c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+    c.restore();
     c.fillStyle = COLOR.fondo;
     c.fillRect(0, 0, mapa.ancho, mapa.alto);
     c.strokeStyle = COLOR.linea;
@@ -685,6 +710,9 @@ AR.pintar = (() => {
     c.fill();
     circulo(c, mapa.ancho - 60, 270, 20);
     c.fill();
+    c.strokeStyle = COLOR.blindaje;
+    c.lineWidth = 2 / aumento(c);
+    c.strokeRect(0, 0, mapa.ancho, mapa.alto);
   }
 
   // un punto por torre: en su anclaje del modelo 3D si lo tiene (`pos`) y, si no, delante las de proa y detrás las de popa; más tenue

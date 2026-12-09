@@ -7,6 +7,7 @@
 AR.creaCasos = cfg => {
   let combate = null;
   let seleccionada = null;   // el id de la nave propia que se manda
+  let vistos = {};           // id -> los sectores apagados del escudo de cada nave propia o escoltada al empezar el turno: lo que ve la IA (tarea 743)
   const reglas = { mapa: cfg.mapa, turno: cfg.turno, movimiento: cfg.movimiento, choques: cfg.choques, escudo: cfg.escudo, proyectiles: cfg.proyectiles, ruta: cfg.ruta };
   const sinPartida = () => AR.error('sin-partida');
   const SIN_PREVISION = Object.freeze({ ruta: [], fantasmas: [], turnos: 0 });
@@ -58,7 +59,12 @@ AR.creaCasos = cfg => {
   // la orden de cada nave enemiga viva: la IA la manda hacia la nave del jugador (o del convoy que escolta) viva más cercana
   function ordenesEnemigas() {
     const blancos = [...combate.jugadores, ...combate.escoltadas];
-    return AR.ia.planes(combate.enemigos, e => AR.turno.blanco(e, blancos), cfg.ia, cfg.mapa);
+    return AR.ia.planes(combate.enemigos, e => AR.turno.blanco(e, blancos), cfg.ia, cfg.mapa, vistos);
+  }
+  // apunta cómo están los escudos de las naves propias y escoltadas al empezar el turno: la IA planifica con eso y no con lo que el jugador
+  // enciende o apaga mientras planifica
+  function mira() {
+    vistos = Object.fromEntries([...combate.jugadores, ...combate.escoltadas].map(n => [n.id, n.foto().defensas.apagados]));
   }
   // el resumen de una nave propia para la lista de la escuadra; `escudo` = { carga, tope, apagados } por sector, para su mini menú
   function resumen(n, i) {
@@ -95,6 +101,7 @@ AR.creaCasos = cfg => {
       if (!r.ok) return r;
       combate = r.valor;
       seleccionada = combate.jugadores[0].id;
+      mira();
       return AR.ok(combate.fotos());
     },
     // elige la nave propia que se manda. Resultado: su id, o 'sin-partida' / 'nave-desconocida' / 'nave-caida'
@@ -242,6 +249,7 @@ AR.creaCasos = cfg => {
       if (combate.ganador) return AR.error('partida-acabada');
       combate.entran();   // los refuerzos de este turno reciben ya su orden
       const r = combate.ejecuta(ordenesEnemigas(), reglas);
+      mira();
       recoloca();
       return r;
     },

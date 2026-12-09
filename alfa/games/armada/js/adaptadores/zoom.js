@@ -2,7 +2,8 @@
 // (AR.camara): la rueda acerca hacia el puntero; dos dedos pellizcan y mueven a la vez; los botones derecho y central del ratón, y
 // cualquier arrastre fuera de la planificación, mueven la vista; un dedo o el botón izquierdo, mientras se planifica, juegan (pulsar y
 // arrastrar la orden, en puntos del mapa ya con la cámara deshecha). Un dedo no juega hasta que se levanta o se mueve un poco: si antes
-// llega el segundo, es un pellizco y no deja ninguna orden. Con la vista acercada sale el botón VER TODO, que vuelve al mapa entero.
+// llega el segundo, es un pellizco y no deja ninguna orden. Con la vista acercada o movida sale el botón VER TODO, que vuelve a verlo
+// todo: el mapa entero con un marco alrededor (AR.camara.todo, tarea 743).
 // Fuera del combate (sin mapa que ver) la cámara no se mueve.
 //   AR.zoom.monta({ lienzo, ui, mapa, cfg, mano, alCambiar })  →  { vista(), entera() }
 //     mano = { combate() (si hay mapa que mirar), planifica() (si un dedo juega), pulsa(p), arrastra(p), suelta() };
@@ -14,7 +15,7 @@ AR.zoom = (() => {
 
   function monta({ lienzo, ui, mapa, cfg, mano, alCambiar }) {
     const C = AR.camara;
-    let vista = C.entera();
+    let vista = C.todo(mapa, cfg);
     const punteros = new Map();   // id del puntero -> su punto en el lienzo
     let modo = null;              // 'juego' | 'espera' | 'mueve' | 'dedos' | 'quieto' (queda un dedo de un pellizco) | null
     let espera = null;            // dónde se apoyó el dedo que espera
@@ -25,12 +26,12 @@ AR.zoom = (() => {
     verTodo.className = 'ar-boton ar-secundario ar-vertodo';
     verTodo.textContent = tr(AR.TEXTOS.verTodo);
     verTodo.hidden = true;
-    verTodo.addEventListener('click', () => pon(C.entera()));
+    verTodo.addEventListener('click', () => pon(C.todo(mapa, cfg)));
     ui.append(verTodo);
 
     function pon(v) {
       vista = v;
-      verTodo.hidden = !C.acercada(v);
+      verTodo.hidden = !C.acercada(v, mapa, cfg);
       alCambiar();
     }
     // del evento al lienzo: el lienzo se estira con CSS, así que se deshace la escala
@@ -72,9 +73,9 @@ AR.zoom = (() => {
       punteros.set(ev.pointerId, p);
       if (modo === 'dedos' && punteros.size === 2) {
         const ahora = C.dedos(...punteros.values());
-        if (mano.combate()) pon(C.pellizco(vista, dedos, ahora, mapa, cfg.maximo));
+        if (mano.combate()) pon(C.pellizco(vista, dedos, ahora, mapa, cfg));
         dedos = ahora;
-      } else if (modo === 'mueve' && mano.combate()) pon(C.mueve(vista, { x: p.x - antes.x, y: p.y - antes.y }, mapa, cfg.maximo));
+      } else if (modo === 'mueve' && mano.combate()) pon(C.mueve(vista, { x: p.x - antes.x, y: p.y - antes.y }, mapa, cfg));
       else if (modo === 'espera' && Math.hypot(p.x - espera.x, p.y - espera.y) > TEMBLOR) {
         juega(espera);
         mano.arrastra(alMapa(p));
@@ -92,7 +93,7 @@ AR.zoom = (() => {
       ev.preventDefault();
       if (!mano.combate()) return;
       const unidad = { 1: LINEA, 2: lienzo.height }[ev.deltaMode] || 1;
-      pon(C.acerca(vista, Math.exp(-ev.deltaY * unidad * cfg.rueda), enLienzo(ev), mapa, cfg.maximo));
+      pon(C.acerca(vista, Math.exp(-ev.deltaY * unidad * cfg.rueda), enLienzo(ev), mapa, cfg));
     }
     lienzo.addEventListener('pointerdown', baja);
     lienzo.addEventListener('pointermove', mueve);
@@ -100,7 +101,7 @@ AR.zoom = (() => {
     lienzo.addEventListener('pointercancel', sube);
     lienzo.addEventListener('wheel', rueda, { passive: false });
     lienzo.addEventListener('contextmenu', ev => ev.preventDefault());   // el botón derecho mueve la vista
-    return { vista: () => vista, entera: () => pon(C.entera()) };
+    return { vista: () => vista, entera: () => pon(C.todo(mapa, cfg)) };
   }
   return Object.freeze({ monta });
 })();

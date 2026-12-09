@@ -1,6 +1,9 @@
 // Fans Of · Inglés de las notas de novedades de armada (las carga la portada al abrir su ficha o Todas las novedades, ADR 261).
 'use strict';
 IDIOMA.add({
+  // 0.0.23
+  "<b>LA IA RODEA</b>: si apagas lados del escudo, las naves enemigas dan la vuelta para dispararte por el lado apagado, y ellas ya no apagan ninguno. Ven tu escudo como estaba al empezar el turno, no lo que cambias mientras planificas. Y alejando el mapa más allá de entero se ve un marco alrededor: arrastra para sacar el borde de debajo de la barra o la lista.": "<b>THE AI FLANKS</b>: if you switch off sides of your shield, enemy ships circle round to shoot you on the switched-off side, and they no longer switch any off. They see your shield as it was when the turn started, not what you change while planning. And zooming out past the whole map shows a frame around it: drag to bring the edge out from under the bar or the list.",
+  "Phony lo puso todo en la proa y se quedó mirando al enemigo muy serio. El enemigo se fue a verle la espalda.": "Phony put everything in the bow and stared the enemy down very seriously. The enemy went round to look at his back.",
   // 0.0.22
   "<b>ESCUDO AL 50 %</b>: apagar un lado del escudo ya no pasa toda su energía a los demás, solo la mitad. Con los cuatro llenos, si apagas todos menos la proa, la proa aguanta por dos y medio.": "<b>SHIELD AT 50%</b>: switching off one side of the shield no longer moves all its energy to the others, only half. With all four full, if you switch off everything but the bow, the bow holds for two and a half.",
   "Phony ha preguntado adónde va la otra mitad. Nadie lo sabe. Phony sospecha de la nave taller.": "Phony asked where the other half goes. Nobody knows. Phony suspects the repair ship.",

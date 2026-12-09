@@ -5360,7 +5360,7 @@ function ppPintaMapa(c, t) {
       if (abierto) PP_BOTONES_MAPA.push({ x, y, r: 56, f: () => { if (dif !== k) ppMapaVer(m, k); } });
     });
   }
-  ppRetosChipMapa(c, m, ppDifAbierto(m) ? 204 : 150);   // los retos del mundo, bajo el título y el selector de modo (js/comun/retos/retos-vista.js, tarea #152)
+  ppRetosChipMapa(c, m, ppDifAbierto(m) ? 226 : 150);   // los retos del mundo, bajo el título y el selector de modo (js/comun/retos/retos-vista.js, tarea #152)
   // abajo: la barra de corazones, monedas y perlas (tarea #373, boceto A de Pepins: una pastilla centrada, js/comun/pantallas/barra-recursos.js) y, con
   // amigos, el equipo debajo; encima de la barra fija INICIO · EQUIPO · TIENDA (js/comun/camino/camino-barra.js, tarea #267). La estrella, arriba
   const EM = ppEquipoMapa(dif), conEquipo = ppPrimerosVe('equipo') && EM.eq.length > 0, yb = PP_V.H - 126 - (conEquipo ? 136 : 84);

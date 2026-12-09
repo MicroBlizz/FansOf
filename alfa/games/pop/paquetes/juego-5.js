@@ -398,7 +398,10 @@ function ppHabEntraNivel(T, d) {
 // js/comun/pantallas/lola.js; tarea 723). Lo llama ppTutorialesNivel (js/comun/partida/partida.js), tras la cortinilla
 function ppTutorialesEquipoR3(d) {
   for (const id of ppHabEquipo(d)) if (PP_COMP.R3.includes(id) && PP_COMP.INFO[id].via.t === 'escondido') ppTutorial('r3_' + PP_COMP.INFO[id].hab);
+  ppTutorialesPocas(d);
 }
+// y la primera vez que salen las piezas contadas de un mundo (su `pocas`, tarea 730: las de los compañeros antes de su mundo; PP_TUTO.pocas_<tipo>)
+function ppTutorialesPocas(d) { if (!d.nim) for (const tipo of ppPocasEn(PP_MUNDOS[d.mundo], d.esp)) ppTutorial('pocas_' + tipo); }
 // después de cada toque tuyo: Buen comienzo y las marcas de más (Chivatazo en Niveles, Linterna en Pesadilla)
 function ppHabTrasToque(T) {
   if (T.habP) { PP_PES_APP.trasToque(T); PP_PES_R3_APP.trasToque(T); }   // Pesadilla de la región 2: Tirita y mejor intento (js/comun/mundos/pesadilla-companeros.js); de la 3, Caliente o frío
@@ -8056,7 +8059,12 @@ const PP_TUTO = {
   w25n1: [{ t: '¡Moneda! Te regala un toque.' }],
   w26n1: [{ t: 'El tesoro sale al segundo golpe.' }],
   w27n1: [{ t: 'El aspa también cruza el borde.' }],
-  w28n1: [{ t: 'Los viejos amigos vuelven: cohetes y pétalos.' }],
+  w28n1: [{ t: '¡Más cohetes y pétalos que nunca!' }],
+  // las piezas de los compañeros antes de su mundo (tarea 730, `pocas` de mundos/regiones/r03-mundo-pixel.js), la primera vez que salen
+  pocas_aspa: [{ t: '¡Aspas! Hacen pop en las esquinas.' }],
+  pocas_petalo: [{ t: '¡Vuelven los pétalos! Hacen pop en su columna.' }],
+  pocas_cohete: [{ t: '¡Vuelven los cohetes! Levantan su fila.' }],
+  pocas_aspaGrande: [{ t: '¡Aspa grande! Llega más lejos.' }],
   w29n1: [{ t: '¡Todo a la vez! Piensa cada toque.' }],
   w30n1: [{ t: '¡El rey te espera al final!' }],
   // alrededor del tablero (tarea 724, js/comun/dibujo/tablero-vida.js): las cositas y el compañero en todos los mundos; la tubería, en los píxel
@@ -9776,6 +9784,9 @@ const PP_AGENDA_DATOS = (() => {
       p('r3_doblefila', 'Doble fila', 'sl-chipito'), p('r3_pausa', 'Pausa', 'sl-consolita'), p('r3_fotosol', 'Foto de la solución', 'sl-camaritaojo'),
       p('r3_arranque', 'Arranque', 'sl-teletorrecita'), p('r3_guardar', 'Guardar partida', 'sl-cartuchito'), p('r3_filasverdes', 'Filas en verde', 'sl-torrecitargb'),
       p('r3_calorfrio', 'Caliente o frío', 'sl-cargandito'),
+      // las piezas de los compañeros antes de su mundo (tarea 730)
+      p('pocas_aspa', 'Las aspas', 'i-estrella'), p('pocas_petalo', 'Vuelven los pétalos', 'i-petalo'), p('pocas_cohete', 'Vuelven los cohetes', 'i-cohete'),
+      p('pocas_aspaGrande', 'El aspa grande', 'i-estrella'),
     ], true),
     cap('companeros', 'Compañeros', 'pg-gatito', '#8eeee4', [
       p('amigo', 'Tu amigo', 'sl-osito'), p('saltosGrande', 'Tableros grandes', 'sl-bunny'), p('arcoiris', 'La burbuja arcoíris', 'pg-arcoiris'), p('escondidos', 'Compañeros escondidos', 'sl-bunny'),
@@ -9852,6 +9863,9 @@ const PP_AGENDA_PISTAS = Object.freeze({
   w28n1: 'Llega a la Biblioteca Mágica.',
   w29n1: 'Llega al Salón Recreativo.',
   w30n1: 'Llega al Castillo Píxel.',
+  // las piezas de los compañeros antes de su mundo (tarea 730)
+  pocas_aspa: 'Llega a la Selva de los Tucanes.', pocas_petalo: 'Llega al Oasis del Desierto.', pocas_cohete: 'Llega al Volcán de Gominola.',
+  pocas_aspaGrande: 'Llega a la Fábrica de Juguetes.',
   // los escondidos de Duelos y Pesadilla del Mundo Píxel (tarea 723)
   r3_teletransporte: 'Burbuja arcoíris de día en la Cueva de Cristales.',
   r3_lag: 'Burbuja arcoíris de día en el Oasis del Desierto.',

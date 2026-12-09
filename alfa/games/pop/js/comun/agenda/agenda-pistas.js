@@ -36,6 +36,9 @@ const PP_AGENDA_PISTAS = Object.freeze({
   w28n1: 'Llega a la Biblioteca Mágica.',
   w29n1: 'Llega al Salón Recreativo.',
   w30n1: 'Llega al Castillo Píxel.',
+  // las piezas de los compañeros antes de su mundo (tarea 730)
+  pocas_aspa: 'Llega a la Selva de los Tucanes.', pocas_petalo: 'Llega al Oasis del Desierto.', pocas_cohete: 'Llega al Volcán de Gominola.',
+  pocas_aspaGrande: 'Llega a la Fábrica de Juguetes.',
   // los escondidos de Duelos y Pesadilla del Mundo Píxel (tarea 723)
   r3_teletransporte: 'Burbuja arcoíris de día en la Cueva de Cristales.',
   r3_lag: 'Burbuja arcoíris de día en el Oasis del Desierto.',

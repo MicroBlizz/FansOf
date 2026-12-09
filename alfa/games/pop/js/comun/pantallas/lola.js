@@ -62,7 +62,12 @@ const PP_TUTO = {
   w25n1: [{ t: '¡Moneda! Te regala un toque.' }],
   w26n1: [{ t: 'El tesoro sale al segundo golpe.' }],
   w27n1: [{ t: 'El aspa también cruza el borde.' }],
-  w28n1: [{ t: 'Los viejos amigos vuelven: cohetes y pétalos.' }],
+  w28n1: [{ t: '¡Más cohetes y pétalos que nunca!' }],
+  // las piezas de los compañeros antes de su mundo (tarea 730, `pocas` de mundos/regiones/r03-mundo-pixel.js), la primera vez que salen
+  pocas_aspa: [{ t: '¡Aspas! Hacen pop en las esquinas.' }],
+  pocas_petalo: [{ t: '¡Vuelven los pétalos! Hacen pop en su columna.' }],
+  pocas_cohete: [{ t: '¡Vuelven los cohetes! Levantan su fila.' }],
+  pocas_aspaGrande: [{ t: '¡Aspa grande! Llega más lejos.' }],
   w29n1: [{ t: '¡Todo a la vez! Piensa cada toque.' }],
   w30n1: [{ t: '¡El rey te espera al final!' }],
   // alrededor del tablero (tarea 724, js/comun/dibujo/tablero-vida.js): las cositas y el compañero en todos los mundos; la tubería, en los píxel

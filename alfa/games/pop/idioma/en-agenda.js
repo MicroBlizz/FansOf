@@ -99,6 +99,7 @@ IDIOMA.add({
   "El tesoro escondido": "The hidden treasure",
   "El aspa con túnel": "X-Pop with tunnel",
   "Viejos amigos": "Old friends",
+  "Las aspas": "The X-Pops", "Vuelven los pétalos": "Petals are back", "Vuelven los cohetes": "Rockets are back", "El aspa grande": "The big X-Pop",
   "Todo a la vez": "Everything at once",
   "El rey píxel": "The pixel king",
 });

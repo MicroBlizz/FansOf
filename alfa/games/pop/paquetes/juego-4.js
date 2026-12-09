@@ -494,19 +494,21 @@ ppRegistraRegion(2, [
 // efectos (618), presentación de Lola (619) y música (620). El compañero de rescate de cada mundo, en su nivel 7 (PP_RESCATES, puestos 20 a 29; tarea 616).
 // Mismas claves que la región 2 (r02-valle-arcoiris.js) y una más: `tunel`, qué da la vuelta en ese mundo: { filas: 'algunas' | 'todas' | null,
 // columnas: 'todas' | null }. La moneda píxel es el tipo 'moneda' de `esp` (y 'monedaDoble', escondida en una burbuja doble).
+// Y `pocas` (tarea 730, Pepins 09-12-2026, idea A): piezas contadas ([al empezar, al acabar el mundo], ppArma en mundos/niveles.js) para que cada compañero
+// de rescate sirva desde su mundo: aspas del Tucán (22 a 26), pétalos del Cactus (23 a 27), cohetes del Dinosaurito (24 a 27) y aspas grandes del Juguete (27 a 29).
 'use strict';
 if (ppRegionPixel()) (() => {
   const FILAS = { filas: 'todas', columnas: null }, COLUMNAS = { filas: null, columnas: 'todas' }, TODO = { filas: 'todas', columnas: 'todas' };
   ppRegistraRegion(3, [
     { nombre: 'Cueva de Cristales', art: 'la', fondo: 'fondo-cueva', niveles: 20, amigos: [7], lado: [11, 11], tunel: { filas: 'algunas', columnas: null }, esp: { doble: [0.04, 0.1] } },   // 21: túnel en algunas filas
-    { nombre: 'Selva de los Tucanes', art: 'la', fondo: 'fondo-selva', niveles: 20, amigos: [7], lado: [11, 11], tunel: FILAS, esp: { doble: [0.06, 0.12] } },   // 22: todas las filas
-    { nombre: 'Oasis del Desierto', art: 'el', fondo: 'fondo-desierto', niveles: 20, amigos: [7], lado: [11, 12], tunel: COLUMNAS, esp: { doble: [0.06, 0.12], hielo: [0.03, 0.06] } },   // 23: columnas
-    { nombre: 'Volcán de Gominola', art: 'el', fondo: 'fondo-volcan', niveles: 20, amigos: [7], lado: [12, 12], tunel: TODO, esp: { doble: [0.06, 0.12], triple: [0.02, 0.05] } },   // 24: sin bordes
-    { nombre: 'Montaña de la Aurora', art: 'la', fondo: 'fondo-aurora', niveles: 20, amigos: [7], lado: [12, 12], tunel: FILAS, nueva: 'moneda', esp: { moneda: [0.02, 0.04], doble: [0.06, 0.12] } },   // 25: moneda píxel
-    { nombre: 'Isla del Tesoro', art: 'la', fondo: 'fondo-tesoro', niveles: 20, amigos: [7], lado: [12, 12], tunel: COLUMNAS, nueva: 'monedaDoble', esp: { monedaDoble: [0.02, 0.04], doble: [0.06, 0.12], hielo: [0.02, 0.05] } },   // 26: monedas escondidas
-    { nombre: 'Fábrica de Juguetes', art: 'la', fondo: 'fondo-juguetes', niveles: 20, amigos: [7], lado: [12, 13], tunel: TODO, esp: { moneda: [0.02, 0.03], doble: [0.06, 0.1] }, aspas: [{ tipo: 'aspa' }] },   // 27: aspas con túnel
-    { nombre: 'Biblioteca Mágica', art: 'la', fondo: 'fondo-biblioteca', niveles: 20, amigos: [7], lado: [13, 13], tunel: TODO, esp: { cohete: [0.03, 0.06], petalo: [0.03, 0.06], moneda: [0.02, 0.03], doble: [0.06, 0.1] } },   // 28: cohetes y pétalos
-    { nombre: 'Salón Recreativo', art: 'el', fondo: 'fondo-arcade', niveles: 20, amigos: [7], lado: [13, 13], tunel: TODO, esp: { cohete: [0.03, 0.05], petalo: [0.03, 0.05], monedaDoble: [0.02, 0.03], doble: [0.06, 0.1], hielo: [0.03, 0.05] }, aspas: [{ tipo: 'aspa' }, { tipo: 'hielo' }] },   // 29: todo mezclado
+    { nombre: 'Selva de los Tucanes', art: 'la', fondo: 'fondo-selva', niveles: 20, amigos: [7], lado: [11, 11], tunel: FILAS, esp: { doble: [0.06, 0.12] }, pocas: { aspa: [1, 3] } },   // 22: todas las filas
+    { nombre: 'Oasis del Desierto', art: 'el', fondo: 'fondo-desierto', niveles: 20, amigos: [7], lado: [11, 12], tunel: COLUMNAS, esp: { doble: [0.06, 0.12], hielo: [0.03, 0.06] }, pocas: { aspa: [1, 2], petalo: [1, 3] } },   // 23: columnas
+    { nombre: 'Volcán de Gominola', art: 'el', fondo: 'fondo-volcan', niveles: 20, amigos: [7], lado: [12, 12], tunel: TODO, esp: { doble: [0.06, 0.12], triple: [0.02, 0.05] }, pocas: { aspa: [1, 2], petalo: [1, 2], cohete: [1, 3] } },   // 24: sin bordes
+    { nombre: 'Montaña de la Aurora', art: 'la', fondo: 'fondo-aurora', niveles: 20, amigos: [7], lado: [12, 12], tunel: FILAS, nueva: 'moneda', esp: { moneda: [0.02, 0.04], doble: [0.06, 0.12] }, pocas: { aspa: [1, 2], petalo: [1, 2], cohete: [1, 2] } },   // 25: moneda píxel
+    { nombre: 'Isla del Tesoro', art: 'la', fondo: 'fondo-tesoro', niveles: 20, amigos: [7], lado: [12, 12], tunel: COLUMNAS, nueva: 'monedaDoble', esp: { monedaDoble: [0.02, 0.04], doble: [0.06, 0.12], hielo: [0.02, 0.05] }, pocas: { aspa: [1, 2], petalo: [1, 2], cohete: [1, 2] } },   // 26: monedas escondidas
+    { nombre: 'Fábrica de Juguetes', art: 'la', fondo: 'fondo-juguetes', niveles: 20, amigos: [7], lado: [12, 13], tunel: TODO, esp: { moneda: [0.02, 0.03], doble: [0.06, 0.1] }, pocas: { petalo: [1, 2], cohete: [1, 2], aspaGrande: [1, 2] }, aspas: [{ tipo: 'aspa' }] },   // 27: aspas con túnel
+    { nombre: 'Biblioteca Mágica', art: 'la', fondo: 'fondo-biblioteca', niveles: 20, amigos: [7], lado: [13, 13], tunel: TODO, esp: { cohete: [0.03, 0.06], petalo: [0.03, 0.06], moneda: [0.02, 0.03], doble: [0.06, 0.1] }, pocas: { aspaGrande: [1, 2] } },   // 28: cohetes y pétalos
+    { nombre: 'Salón Recreativo', art: 'el', fondo: 'fondo-arcade', niveles: 20, amigos: [7], lado: [13, 13], tunel: TODO, esp: { cohete: [0.03, 0.05], petalo: [0.03, 0.05], monedaDoble: [0.02, 0.03], doble: [0.06, 0.1], hielo: [0.03, 0.05] }, pocas: { aspaGrande: [1, 2] }, aspas: [{ tipo: 'aspa' }, { tipo: 'hielo' }] },   // 29: todo mezclado
     { nombre: 'Castillo Píxel', art: 'el', fondo: 'fondo-castillo', niveles: 20, amigos: [7], lado: [13, 13], tunel: TODO, esp: { cohete: [0.04, 0.06], petalo: [0.03, 0.05], doble: [0.08, 0.12], hielo: [0.03, 0.06] }, aspas: [{ tipo: 'aspa', doble: true }, { tipo: 'grande' }] },   // 30: el jefazo, el CEO rey
   ]);
 })();
@@ -649,26 +651,26 @@ PP_ELECCIONES.r2 = {
 PP_ELECCIONES.r3 = {
   0: [
     '019/25/100 021/26/100 222/16/82 416/10/83 - 421/16/93 219/11/78 416/10/77 421/15/78 - 126/22/90 016/10/78 121/14/78 418/11/77 - 222/16/88 017/11/77 116/9/82 017/10/78 -',
-    '018/21/100 030/40/100 216/10/77 319/13/77 - 116/9/88 020/14/72 520/14/77 320/14/75 - 110/3/87 026/20/77 118/10/73 416/9/75 - 017/10/82 423/18/73 322/17/72 416/8/75 -',
-    '020/26/100 016/20/100 016/9/75 515/9/78 - 216/10/83 517/10/75 117/10/72 418/11/73 - 233/26/82 120/11/77 534/29/73 023/18/70 - 319/12/82 322/17/72 022/17/73 223/18/68 -',
-    '032/40/100 020/26/100 222/16/70 218/11/73 - 232/26/82 324/18/73 324/18/65 023/17/72 - 135/29/82 422/16/72 423/17/68 224/18/68 - 525/19/82 122/17/70 526/18/67 422/16/72 -',
-    '021/25/100 017/19/100 126/20/78 122/15/70 - 320/12/80 420/12/70 323/15/68 516/7/78 - 121/13/78 217/7/77 229/20/70 026/18/67 - 117/8/82 523/14/67 122/13/67 223/14/70 -',
-    '016/18/100 030/36/100 228/20/68 028/18/73 - 321/14/75 530/19/67 030/22/60 532/23/67 - 031/24/77 320/9/67 232/23/68 319/9/63 - 025/16/75 232/23/65 322/12/62 223/13/65 -',
-    '021/26/100 020/24/100 325/18/62 015/7/62 - 231/22/75 427/18/60 415/7/62 026/17/63 - 131/22/75 022/15/68 426/17/67 521/14/62 - 032/24/73 426/16/62 331/21/63 322/14/62 -',
-    '033/38/100 024/28/100 336/23/62 336/26/60 - 219/15/72 520/16/58 333/24/65 134/23/60 - 137/24/72 524/18/63 434/25/65 037/29/65 - 143/37/73 034/23/60 230/16/60 140/31/60 -',
-    '029/34/100 026/39/100 239/32/57 432/18/57 - 234/27/70 440/31/60 232/26/63 553/41/60 - 442/34/67 534/25/58 537/27/55 030/28/58 - 046/38/70 043/36/57 342/35/57 346/34/60 -',
+    '018/22/100 031/41/100 216/10/77 319/13/75 - 217/11/88 320/14/77 420/14/75 524/19/78 - 110/3/87 123/17/75 321/15/78 126/19/72 - 422/16/88 017/9/78 021/15/75 521/15/70 -',
+    '020/25/100 016/19/100 217/10/75 025/20/77 - 117/11/82 425/21/73 520/14/73 526/22/73 - 027/22/80 519/11/73 321/13/70 423/18/73 - 021/13/83 419/12/82 118/9/72 022/14/67 -',
+    '032/42/100 021/29/100 222/20/70 419/18/72 - 017/15/82 333/26/72 021/20/68 420/20/70 - 020/18/85 421/19/68 422/19/72 322/20/67 - 136/34/83 229/29/75 528/22/70 227/27/70 -',
+    '021/25/100 017/22/100 517/12/75 020/12/72 - 126/23/75 515/7/70 323/19/72 017/7/73 - 317/14/80 423/18/68 229/21/65 115/9/72 - 528/17/77 418/12/67 319/13/67 226/17/63 -',
+    '016/18/100 031/42/100 228/25/67 530/27/62 - 121/17/78 233/30/67 318/10/67 532/28/65 - 435/28/75 535/30/67 236/31/65 436/27/62 - 222/12/78 232/27/65 030/26/65 223/18/60 -',
+    '021/28/100 020/30/100 225/20/62 322/17/65 - 321/16/75 531/24/63 016/9/60 321/14/63 - 324/21/73 433/21/67 130/21/63 130/23/63 - 525/13/70 238/34/63 334/25/62 029/25/60 -',
+    '033/38/100 024/28/100 018/13/62 335/26/62 - 219/15/75 030/25/67 535/21/62 135/26/63 - 137/23/70 134/24/62 128/19/57 539/26/62 - 427/20/70 124/15/60 142/29/62 138/30/62 -',
+    '024/36/100 025/40/100 237/32/62 130/19/57 - 141/33/70 440/29/58 536/27/55 034/26/63 - 046/39/70 238/27/58 034/26/63 145/38/58 - 358/53/67 534/25/58 536/28/57 043/36/58 -',
     '035/51/100 040/49/100 338/33/55 044/39/58 - 031/26/72 239/39/57 330/26/58 534/27/57 - 031/27/65 342/37/65 432/26/53 425/19/55 - 222/17/63 026/18/53 529/25/58 544/44/53 -',
   ],   // fácil
   1: [
     '423/18/68 029/23/55 123/17/58 523/18/62 - 329/23/55 527/19/55 336/29/55 128/22/55 - 218/10/68 527/20/55 020/13/60 325/19/58 - 526/19/60 329/23/53 229/24/55 319/12/55 -',
-    '218/11/63 229/23/52 219/13/60 028/23/58 - 228/23/58 119/12/55 136/29/55 025/17/53 - 323/17/57 128/23/55 229/22/50 518/10/53 - 136/31/63 035/28/50 029/23/55 536/30/52 -',
-    '019/12/62 032/27/52 332/27/57 125/19/53 - 121/15/60 438/31/53 042/35/50 024/17/50 - 224/17/60 142/36/58 024/16/50 530/23/48 - 225/19/58 139/33/53 229/22/48 225/17/50 -',
-    '220/12/58 246/36/48 436/28/48 022/13/50 - 544/36/60 243/35/55 437/28/48 040/31/50 - 430/22/58 439/29/50 043/34/45 538/29/45 - 540/31/58 226/18/53 228/20/52 233/24/50 -',
-    '418/4/55 219/4/47 218/3/48 034/13/50 - 434/13/53 529/10/47 135/13/48 333/12/52 - 432/10/55 229/11/50 525/6/48 034/12/48 - 421/5/55 325/5/43 523/7/45 121/4/52 -',
-    '329/13/52 130/12/43 230/13/50 121/6/47 - 322/7/43 345/22/47 226/10/43 135/17/47 - 344/21/53 131/10/47 431/10/43 332/14/47 - 039/18/55 128/10/47 325/8/47 146/21/40 -',
-    '028/9/53 433/13/47 032/10/45 229/9/52 - 119/4/52 337/14/48 126/7/45 043/18/43 - 534/12/50 031/10/45 038/16/45 036/13/43 - 434/11/52 335/12/43 336/13/43 423/6/42 -',
-    '125/12/50 534/15/43 030/13/43 234/18/43 - 327/13/50 133/20/43 041/25/43 243/29/43 - 533/21/50 332/15/40 440/24/43 135/23/38 - 033/22/50 140/21/42 134/21/42 329/12/43 -',
-    '331/16/50 333/22/40 533/21/38 252/40/37 - 147/37/48 536/25/47 338/29/45 440/29/40 - 234/23/42 240/28/57 439/30/47 359/45/40 - 453/43/38 045/25/35 349/35/43 052/41/42 -',
+    '119/12/63 019/12/58 219/13/55 222/15/58 - 229/23/57 120/12/55 417/9/52 025/17/57 - 227/21/62 128/23/53 028/22/57 518/10/55 - 136/30/58 035/29/62 323/16/48 536/30/53 -',
+    '141/35/62 531/22/53 332/26/52 527/19/48 - 521/12/55 127/19/47 427/20/55 435/28/50 - 124/17/62 541/33/48 241/35/52 442/33/55 - 023/16/57 235/26/50 437/31/50 523/15/52 -',
+    '043/39/58 022/14/52 232/26/52 522/18/50 - 025/18/55 041/41/53 146/46/52 124/19/50 - 346/43/58 331/29/52 546/46/48 327/21/52 - 432/28/52 436/26/52 029/27/50 129/27/48 -',
+    '418/5/55 126/8/48 318/7/42 233/18/48 - 524/9/53 032/16/48 519/3/55 332/17/48 - 322/11/57 325/14/48 219/5/48 525/16/48 - 029/13/52 423/12/53 223/11/50 224/12/52 -',
+    '035/20/52 423/9/47 522/10/47 034/19/45 - 536/16/55 137/21/50 328/17/45 337/18/45 - 146/32/53 043/26/47 032/16/47 232/16/43 - 344/28/57 128/15/45 033/19/47 531/12/47 -',
+    '534/11/53 322/9/47 431/13/47 518/4/45 - 218/6/47 033/18/43 038/19/48 133/18/48 - 422/6/48 030/13/47 224/10/45 139/13/42 - 237/16/50 130/15/43 436/25/43 024/9/40 -',
+    '126/13/52 534/15/43 030/13/43 234/18/43 - 328/13/50 134/20/42 226/12/50 447/27/43 - 222/13/45 129/16/40 327/14/43 139/23/43 - 126/9/50 140/17/42 435/18/43 441/28/47 -',
+    '331/15/43 143/35/42 144/26/45 252/40/45 - 528/18/50 042/30/43 049/27/40 441/28/42 - 139/30/50 049/37/42 148/37/40 538/29/53 - 039/24/42 136/29/40 457/43/42 545/32/40 -',
     '437/31/47 051/55/37 243/36/43 236/31/40 - 537/33/45 230/30/40 240/44/38 030/26/40 - 358/62/45 445/48/38 144/38/38 251/52/42 - 032/32/52 048/51/50 242/41/38 242/44/38 -',
   ],   // difícil
 };
@@ -1275,12 +1277,18 @@ function ppArma(g, intento, dif = false, forzada = null) {   // `forzada`: una f
   const extra = dif ? 0.1 : 0;
   if (l === 1 && !dif && M.nueva) pon(M.nueva, 2);
   else if (l === 1 && !dif && m === 1) pon('doble', 2);
-  else for (const [tipo, [d0, d1]] of Object.entries(M.esp)) pon(tipo, Math.round(total * (d0 + extra + (d1 - d0) * (l / M.niveles))));
+  else {
+    for (const [tipo, [d0, d1]] of Object.entries(M.esp)) pon(tipo, Math.round(total * (d0 + extra + (d1 - d0) * (l / M.niveles))));
+    // `pocas` (región 3, tarea 730): unas pocas piezas contadas, de c0 a c1 a lo largo del mundo y las mismas en difícil, para que un compañero sirva desde su mundo
+    for (const [tipo, [c0, c1]] of Object.entries(M.pocas || {})) pon(tipo, Math.round(c0 + (c1 - c0) * (l / M.niveles)));
+  }
   ppAplicaTruco(ppTrucoDeMundo(m), { n, mk, need, esp, mr: ppMundoEnRegion(m), l, niveles: M.niveles, az, aspas: M.aspas, tunel: M.tunel });   // el truco de la región (js/comun/mundos/regiones/trucos.js; los sin programar no hacen nada)
   const hayEsp = esp.some(v => v);
   const espArg = hayEsp ? esp : null;
   return { g, dif, m, l, n, mk, need, esp: espArg, az, entrada: !!entrada };
 }
+// los tipos de `pocas` del mundo M que están en el tablero (`esp`, o null): Lola los explica la primera vez (ppTutorialesPocas, mundos/habilidades-niveles.js)
+const ppPocasEn = (M, esp) => (esp ? Object.keys((M && M.pocas) || {}).filter(tipo => esp.includes(PP_ESP[tipo])) : []);
 function ppConstruye(g, intento, dif = false, forzada = null, conEquipo = false) { return ppMide(ppArma(g, intento, dif, forzada), conEquipo); }   // `conEquipo`: mide con equipo y racha (nueva dificultad)
 // NIVELES DUELO (Daniel, 30-10-2026: «es demasiado fácil incluso en difícil», y eligió la mezcla): los niveles difíciles (uno de
 // cada cinco) y los jefes son un DUELO NIM contra el rival del mundo, en la forma de tablero del nivel: por turnos, cada uno

@@ -1,8 +1,8 @@
 {
- "build": 1863,
- "hash": "0b7bc32",
- "fecha": "2026-12-09T16:10:45Z",
- "mensaje": "Pop: agenda con pestañas de cuadritos y librito con contorno rosa y «Agenda» debajo (tarea 592)",
+ "build": 1864,
+ "hash": "8f28451",
+ "fecha": "2026-12-09T16:34:36Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-s06hdc",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

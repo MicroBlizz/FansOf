@@ -1741,7 +1741,7 @@ const PP_DM = (() => {
 
 ;
 // Fans of Pop · LAS MANÍAS EN EL DUELO (dibujo; tarea 152, nodo A10b): la línea cerrada del candado (velo rosa y su candado), la burbuja dorada
-// que brilla, la nata de las duras que aún aguantan un pop y la manía en la cabecera. Todo por código; lo llaman ppPintaFilaNim y ppMarcadorNim
+// que brilla, la nata de las duras que aún aguantan un pop (ppDmUpVisto) y la manía en la cabecera. Todo por código; lo llaman ppPintaFilaNim y ppMarcadorNim
 // (js/comun/nim/nimnivel.js). La lógica, js/comun/nim/duelo-manias-juego.js.
 'use strict';
 // lo que dice la cabecera de cada manía (la tercera línea, bajo la regla)
@@ -1785,21 +1785,14 @@ function ppDmPintaDorada(c, T, g, t) {
   c.globalAlpha = 1; c.lineWidth = 5; c.strokeStyle = '#fff3b0'; c.beginPath(); c.arc(x, y, r + 4 + Math.sin(t * 5) * 2, 0, Math.PI * 2); c.stroke();
   c.restore();
 }
-// la nata: una nube blanca encima de la burbuja, como las dobles
-function ppDmPintaNata(c, T, g) {
-  for (const i of T.nim.dm.duras) {
-    if (!T.up[i] || !PP_DM.duraEntera(T.nim, i)) continue;
-    const [x, y] = ppCentro(g, i), r = g.celda * 0.16;
-    c.save(); c.fillStyle = '#fffaf2'; c.strokeStyle = '#e8c8a8'; c.lineWidth = 2;
-    c.beginPath(); for (const dx of [-1.2, 0, 1.2]) c.arc(x + dx * r, y - g.celda * 0.18, r * (dx ? 0.9 : 1.15), 0, Math.PI * 2); c.fill(); c.stroke();
-    c.restore();
-  }
-}
+// la nata: la de nata que aún aguanta un pop se ve como la doble de los niveles (el dibujo de Yoshi con nata, 'b-<color>-doble'):
+// el tablero y las caritas la pintan con este `up` (Pepins, 09-12-2026; antes era una nube pintada por código)
+const ppDmUpVisto = (T, i) => (T.up[i] === 1 && PP_DM.activo(T.nim) && PP_DM.duraEntera(T.nim, i) ? 2 : T.up[i]);
 // lo que pinta la manía sobre el tablero (lo llama ppPintaFilaNim)
 function ppDmPinta(c, T, t) {
   if (!PP_DM.activo(T.nim)) return;
   const g = ppGeom(T.n);
-  ppDmPintaNata(c, T, g); ppDmPintaDorada(c, T, g, t); ppDmPintaCandado(c, T, g);
+  ppDmPintaDorada(c, T, g, t); ppDmPintaCandado(c, T, g);
 }
 // la tercera línea de la cabecera: la manía del jefe (o nada)
 function ppDmCabecera(c, N, y, tam) {
@@ -3006,10 +2999,11 @@ function ppCaritaSegunEstilo(c, y, r, cara, i, T, t, caritas) {
   }
   else ppPintaCarita(c, 0, y, r, cara, ppParpadeo(i, t), t, i);
 }
-// la carita de la burbuja i del tablero T, en el sitio que dice el estilo de su mundo y siguiendo su animación (ppBurbuja)
-function ppCaritaEnBurbuja(c, cx, cy, r, i, T, t, caritas = null) {
+// la carita de la burbuja i del tablero T, en el sitio que dice el estilo de su mundo y siguiendo su animación (ppBurbuja). `up`: como se ve
+// (la de nata del duelo del jefe se ve doble, ppDmUpVisto); sin él, el de T
+function ppCaritaEnBurbuja(c, cx, cy, r, i, T, t, caritas = null, up = T.up[i]) {
   if (caritas && caritas.propia) return;   // el dibujo ya trae su cara (el macaron de Yoshi): sin doble cara
-  const cara = ppCaraDe(T.up[i], !!T.slimes[i], !!(T.esp && T.esp[i]) || T.trampas.has(i));   // la trampa lleva su «!»: sin cara
+  const cara = ppCaraDe(up, !!T.slimes[i], !!(T.esp && T.esp[i]) || T.trampas.has(i));   // la trampa lleva su «!»: sin cara
   if (!cara) return;
   const [sx, sy, h] = ppAnim(i, T.up[i]), sitio = PP_CARITA_SITIO[caritas ? caritas.sitio : 'tapa'];
   c.save(); c.translate(cx, cy);
@@ -3761,8 +3755,9 @@ function ppPintaTablero(c, T, t) {
   for (let i = 0; i < T.up.length && M.pinta('burbujas'); i++) {
     const [cx, cy] = ppCentro(g, i);
     if (T.mask && !T.mask[i]) continue;   // los huecos de la forma (corazón, flor…) no llevan burbuja
-    ppBurbuja(c, cx, cy, r, i, T.n, T.up[i], T.slimes[i] || null, T.pista === i, T.trampas.has(i), t, estilo);
-    if (estilo && estilo.burbuja) ppCaritaEnBurbuja(c, cx, cy, r, i, T, t, estilo.caritas);   // js/comun/dibujo/caritas.js
+    const up = ppDmUpVisto(T, i);   // la de nata del duelo del jefe, como la doble (js/comun/nim/duelo-manias-pinta.js)
+    ppBurbuja(c, cx, cy, r, i, T.n, up, T.slimes[i] || null, T.pista === i, T.trampas.has(i), t, estilo);
+    if (estilo && estilo.burbuja) ppCaritaEnBurbuja(c, cx, cy, r, i, T, t, estilo.caritas, up);   // js/comun/dibujo/caritas.js
     if (T.up[i] && (T.up[i] === 3 || (T.esp && T.esp[i]))) ppEspecial(c, cx, cy, r, i, T, t);
   }
   M.marca('burbujas');

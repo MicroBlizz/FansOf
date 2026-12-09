@@ -4,7 +4,7 @@
 //   tocar una abre la tienda en «Ayudas». Qué se enseña lo dice js/comun/camino/camino-ayudas.js.
 // · abajo y fija, la barra (#pp-camino-barra) como la de la portada y con sus mismos dibujos (ppBarraIcono, js/comun/pantallas/portada-barra.js,
 //   también los de Yoshi): INICIO (azul, a la portada), EQUIPO (turquesa, solo con el flag
-//   de compañeros) y TIENDA (dorada). La barra de corazones y monedas del lienzo va justo encima (ppPintaMapa).
+//   de compañeros), TORRE (naranja, la Torre del CEO; tarea 619) y TIENDA (dorada). La barra de corazones y monedas del lienzo va justo encima (ppPintaMapa).
 // La pinta ppIrA al cambiar de pantalla; la columna se repasa cada segundo con el lateral (js/principal.js) por si cambian tus ayudas.
 'use strict';
 // el nombre corto de cada ayuda bajo su icono (la pista de Lola es la lupa)
@@ -40,6 +40,7 @@ function ppPintaCaminoBarra() {
   const nav = $pp('#pp-camino-barra'); if (!nav) return;
   nav.hidden = !ppEnCamino(); if (nav.hidden) return;
   ppBarraBoton('#pp-camino-inicio', 'inicio', tr('INICIO')).onclick = () => { play('select'); ppGuardaCamino(); PP_P = null; ppIrA('titulo'); };
+  ppBarraBoton('#pp-camino-torre', 'torre', tr('TORRE')).onclick = () => { play('select'); ppHistoriaTorre(); };   // la Torre del CEO, un piso por región (js/comun/mundos/historia-juego.js; Pepins, 09-12-2026, opción A)
   ppBarraBoton('#pp-camino-tienda', 'tienda', tr('TIENDA')).onclick = () => { play('select'); ppTienda(null, 'ofertas'); };
   const eq = ppBarraBoton('#pp-camino-equipo', 'companeros', tr('EQUIPO'));
   eq.hidden = false;

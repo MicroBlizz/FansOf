@@ -28,6 +28,7 @@
 #pp-ui .pp-ag-cap span { flex: 1; color: var(--pp-cafe); }
 .pp-ag-cap b { font-size: 21px; padding: 3px 12px; border-radius: 99px; background: #fff0f7; color: #b8236a; }
 .pp-ag-cap-ico { width: 52px; height: 52px; object-fit: contain; }
+#pp-ui .pp-ag-cap.pp-ag-torre { border-color: #ff8a1f; background: #fff3e6; }   /* la Torre del CEO, naranja (tarea 619) */
 .pp-ag-tapado { opacity: 0.6; }
 .pp-ag-nueva::after, .pp-ag-pest-nueva::after { content: ''; position: absolute; right: -6px; top: -6px; width: 18px; height: 18px; border-radius: 50%; background: #ff3b3b; box-shadow: 0 0 0 3px #fff; }
 .pp-ag-cuenta { margin-top: auto; font-size: 21px; font-weight: 600; color: #b8236a; }

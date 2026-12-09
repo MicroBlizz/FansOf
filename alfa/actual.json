@@ -1,8 +1,8 @@
 {
- "build": 1859,
- "hash": "7cc7f75",
- "fecha": "2026-12-09T15:11:34Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-6iioxc",
+ "build": 1860,
+ "hash": "4b0a51c",
+ "fecha": "2026-12-09T15:26:37Z",
+ "mensaje": "Pop: botón TORRE en el camino y en la agenda; la Torre Interdimensional con el guion del Valle (tarea 619)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

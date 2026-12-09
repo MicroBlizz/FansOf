@@ -17,6 +17,7 @@ const PP_BARRA_ICONOS = Object.freeze({
 const PP_BARRA_PINTADOS = Object.freeze(['amigos', 'companeros', 'duelo', 'inicio', 'opciones', 'perfil']);
 // el dibujo de código de un botón (el de siempre, y el respaldo del pintado): SVG o, la tienda, la imagen de perlas
 function ppBarraRespaldo(clave) {
+  if (clave === 'torre') return `<img class="pp-barra-ico" src="img-liso/to-torre.png" alt="" style="image-rendering:auto">`;   // la Torre del CEO de Yoshi (tarea 619)
   if (clave === 'tienda') return `<img class="pp-barra-ico" src="${PP_LISO ? 'img-liso' : 'img'}/i-perlas.png" alt=""${PP_LISO ? ' style="image-rendering:auto"' : ''}>`;
   return `<svg class="pp-barra-ico" viewBox="0 0 48 48" aria-hidden="true">${PP_BARRA_ICONOS[clave] || ''}</svg>`;
 }

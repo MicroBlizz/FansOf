@@ -7664,6 +7664,7 @@ const PP_BARRA_ICONOS = Object.freeze({
 const PP_BARRA_PINTADOS = Object.freeze(['amigos', 'companeros', 'duelo', 'inicio', 'opciones', 'perfil']);
 // el dibujo de código de un botón (el de siempre, y el respaldo del pintado): SVG o, la tienda, la imagen de perlas
 function ppBarraRespaldo(clave) {
+  if (clave === 'torre') return `<img class="pp-barra-ico" src="img-liso/to-torre.png" alt="" style="image-rendering:auto">`;   // la Torre del CEO de Yoshi (tarea 619)
   if (clave === 'tienda') return `<img class="pp-barra-ico" src="${PP_LISO ? 'img-liso' : 'img'}/i-perlas.png" alt=""${PP_LISO ? ' style="image-rendering:auto"' : ''}>`;
   return `<svg class="pp-barra-ico" viewBox="0 0 48 48" aria-hidden="true">${PP_BARRA_ICONOS[clave] || ''}</svg>`;
 }
@@ -7718,7 +7719,7 @@ if (typeof module !== 'undefined') module.exports = PP_CAMINO;
 //   tocar una abre la tienda en «Ayudas». Qué se enseña lo dice js/comun/camino/camino-ayudas.js.
 // · abajo y fija, la barra (#pp-camino-barra) como la de la portada y con sus mismos dibujos (ppBarraIcono, js/comun/pantallas/portada-barra.js,
 //   también los de Yoshi): INICIO (azul, a la portada), EQUIPO (turquesa, solo con el flag
-//   de compañeros) y TIENDA (dorada). La barra de corazones y monedas del lienzo va justo encima (ppPintaMapa).
+//   de compañeros), TORRE (naranja, la Torre del CEO; tarea 619) y TIENDA (dorada). La barra de corazones y monedas del lienzo va justo encima (ppPintaMapa).
 // La pinta ppIrA al cambiar de pantalla; la columna se repasa cada segundo con el lateral (js/principal.js) por si cambian tus ayudas.
 'use strict';
 // el nombre corto de cada ayuda bajo su icono (la pista de Lola es la lupa)
@@ -7754,6 +7755,7 @@ function ppPintaCaminoBarra() {
   const nav = $pp('#pp-camino-barra'); if (!nav) return;
   nav.hidden = !ppEnCamino(); if (nav.hidden) return;
   ppBarraBoton('#pp-camino-inicio', 'inicio', tr('INICIO')).onclick = () => { play('select'); ppGuardaCamino(); PP_P = null; ppIrA('titulo'); };
+  ppBarraBoton('#pp-camino-torre', 'torre', tr('TORRE')).onclick = () => { play('select'); ppHistoriaTorre(); };   // la Torre del CEO, un piso por región (js/comun/mundos/historia-juego.js; Pepins, 09-12-2026, opción A)
   ppBarraBoton('#pp-camino-tienda', 'tienda', tr('TIENDA')).onclick = () => { play('select'); ppTienda(null, 'ofertas'); };
   const eq = ppBarraBoton('#pp-camino-equipo', 'companeros', tr('EQUIPO'));
   eq.hidden = false;
@@ -7765,11 +7767,14 @@ function ppPintaCamino() { PP_CAMINO_VISTO = ''; ppPintaCaminoAyudas(); ppPintaC
 ;
 // Fans of Pop · LOS TEXTOS DE LA TORRE DEL CEO: un piso por región (tareas 514 y 619). En cada uno, lo que cuenta Lola al abrir cada mundo
 // de la región y el final al vencer a su último jefe. Región 1 (Dulce Hogar): guion aprobado por Pepins el 02-12-2026. Región 2 (Valle
-// Arcoíris): todavía sin historia (null). Región 3 (Mundo Píxel): guion aprobado tal cual el 08-12-2026. Solo datos: qué toca y cuándo, en
+// Arcoíris) y la entrada de la Torre Interdimensional: aprobadas el 09-12-2026. Región 3 (Mundo Píxel): guion aprobado tal cual el 08-12-2026. Solo datos: qué toca y cuándo, en
 // js/comun/mundos/historia.js.
 // El inglés de cada frase está en idioma/en-historia.js (se busca por la frase en español, como todo el juego).
 'use strict';
-const PP_HISTORIA_TEXTOS = Object.freeze({ regiones: Object.freeze([
+const PP_HISTORIA_TEXTOS = Object.freeze({
+  // lo que cuenta Lola arriba de los pisos: la Torre es interdimensional (ideas 1 y 2 de Pepins, 09-12-2026)
+  entrada: "El CEO metió todos los mundos bonitos en una fotocopiadora cuántica para venderlos como DLC. La máquina explotó y rajó el espacio. Ahora cada piso es una puerta a un mundo copiado, y en cada uno manda un CEO distinto. Vamos a cerrar las grietas, piso a piso.",
+  regiones: Object.freeze([
   Object.freeze({
     capitulos: Object.freeze([
       "Me llamo Lola y hasta ayer trabajaba en Microblizz. Me despidieron por email, con una diapositiva. Voy a subir a la Torre a pedirle cuentas al CEO, y tú me vas a ayudar a abrirme paso.",
@@ -7782,9 +7787,22 @@ const PP_HISTORIA_TEXTOS = Object.freeze({ regiones: Object.freeze([
       "Aquí abajo hunden los informes que no les gustan. Reviéntalas con cariño.",
       "Los pétalos caen como cartas de despido, pero hoy son bonitos. Ya se ve la Torre.",
       "Última parada. El CEO se fue al espacio para no oír quejas. Hoy se acaba la reunión."]),
-    final: "El CEO se queda sin diapositivas. Los amigos vuelven a casa y yo recupero mi silla, aunque ya no la quiero. Dicen que hay más Torres, más allá del Valle Arcoíris. ¿Vienes?",
+    final: "El CEO se queda sin diapositivas. Los amigos vuelven a casa y yo recupero mi silla, aunque ya no la quiero. Dicen que la Torre sigue subiendo, más allá del Valle Arcoíris. ¿Vienes?",
   }),
-  null,   // región 2, Valle Arcoíris: sin historia todavía
+  Object.freeze({
+    capitulos: Object.freeze([
+      "Subimos un piso y, ¡zas!, otro mundo. Este Valle es una copia: las mariposas parpadean como un vídeo con mala conexión.",
+      "Los molinos de la copia giran al revés. Dicen que así hay más \"engagement\".",
+      "En el lago de verdad las ranas cantaban. Aquí solo dicen \"descargando\".",
+      "Las fresas de la copia vienen en cajas sorpresa. Nunca sabes si te toca fresa o factura.",
+      "Estos girasoles miran a la pantalla, no al sol. El CEO dice que es más rentable.",
+      "Las abejas trabajan sin vacaciones. Me recuerdan a mi antiguo equipo.",
+      "La grieta está justo debajo de este puente. No mires abajo: hay un mundo cargando.",
+      "Desde aquí se ven otras copias del Valle, flotando como pestañas abiertas.",
+      "Huele tan bien que Microblizz quiso cobrar por respirar. Casi lo consigue.",
+      "Aquí espera el CEO arcoíris, otra copia del jefe. Dice que hasta el arcoíris es suyo. Vamos a devolvérselo al cielo."]),
+    final: "La grieta del Valle se cierra con un clic. El CEO arcoíris se borra como un píxel suelto. Pero la Torre sigue subiendo... y huele a 8 bits.",
+  }),
   Object.freeze({
     capitulos: Object.freeze([
       "Microblizz ha comprado el Mundo Píxel. Quiere \"remasterizarlo\": más brillos, más anuncios y menos alma. Vamos a salvarlo cuadradito a cuadradito.",
@@ -7797,7 +7815,7 @@ const PP_HISTORIA_TEXTOS = Object.freeze({ regiones: Object.freeze([
       "Estos libros mágicos se leen sin suscripción. Por eso Microblizz los quiere \"digitalizar\".",
       "Una moneda, una partida. Sin pases de temporada. Así eran las cosas antes.",
       "El CEO se ha coronado rey del Mundo Píxel. Este castillo es su remaster. Vamos a devolverle los píxeles a todo el mundo."]),
-    final: "El rey se queda sin corona y sin remaster. El Mundo Píxel sigue igual de cuadrado y de bonito. ¿Quedan más Torres? Yo diría que sí.",
+    final: "El rey se queda sin corona y sin remaster. El Mundo Píxel sigue igual de cuadrado y de bonito. ¿Quedan más pisos? Yo diría que sí.",
   }),
 ]) });
 
@@ -7868,7 +7886,7 @@ function ppHistoriaTorre(alCerrar = () => {}) {
   const regiones = Math.ceil(PP_MUNDOS.length / PP_HISTORIA.POR), vistos = ppHistoriaVistos();
   const filas = PP_HISTORIA.pisos(regiones, ppMundoActual()).map(p => ppHistoriaPiso(p, p.r === regiones - 1, vistos)).join('');
   const dibujo = ppTieneImg('to-torre') ? `<img class="pp-his-dibujo" src="${PP_IMG['to-torre'].src}" alt="">` : '';   // el de Yoshi (preparar_liso.py)
-  const t = ppAbre(`<div class="pp-his-cab">${dibujo}<h2>${tr('La Torre del CEO')}</h2></div><ul class="pp-his-lista">${filas}</ul>`, true);
+  const t = ppAbre(`<div class="pp-his-cab">${dibujo}<h2>${tr('La Torre Interdimensional')}</h2></div><p class="pp-his-entrada">${tr(PP_HISTORIA_TEXTOS.entrada)}</p><ul class="pp-his-lista">${filas}</ul>`, true);
   t.appendChild(ppBoton(tr('Seguir'), 'pp-btn', () => { ppCierra(); alCerrar(); }));
   const aqui = t.querySelector('.pp-his-aqui'); if (aqui) aqui.scrollIntoView({ block: 'center' });   // la lista se abre donde estás
 }
@@ -10053,6 +10071,9 @@ const PP_AGENDA_VISTA = (() => {
   const frase = k => tr(PP_TUTO[k][0].t);
   const pista = k => (PP_AGENDA_PISTAS[k] ? `<b>${tr('Pista:')}</b> ${tr(PP_AGENDA_PISTAS[k])}` : tr('¡Aún no te lo he contado!'));   // la pista de una página tapada (tarea 652)
 
+  // la primera fila del índice: la Torre del CEO, con un piso por región (tarea 619; Pepins, 09-12-2026)
+  const torre = () => `<button type="button" class="pp-ag-cap pp-ag-torre"><img class="pp-ag-cap-ico" src="img-liso/to-torre.png" alt="">
+        <span>${tr('La Torre Interdimensional')}</span><b>${tr('{n} pisos', { n: Math.ceil(PP_MUNDOS.length / PP_HISTORIA.POR) })}</b></button>`;
   function indice(V) {
     const fila = (c, n) => {
       const nombre = c.tapado ? '¿¿¿ ??? ???' : tr(c.titulo), cuenta = c.tapado ? tr('tapado') : `${c.sabidas}/${c.total}`;
@@ -10060,7 +10081,7 @@ const PP_AGENDA_VISTA = (() => {
         ${img(c.tapado ? 'i-cofre' : c.icono, 'pp-ag-cap-ico')}<span>${nombre}</span><b>${cuenta}</b></button>`;
     };
     return `<div class="pp-ag-titulo">${tr('La agenda de Lola')}</div><p class="pp-ag-sub">${tr('Todo lo que te he enseñado')}</p>
-      <div class="pp-ag-lista">${V.capitulos.map(fila).join('')}</div>
+      <div class="pp-ag-lista">${torre()}${V.capitulos.map(fila).join('')}</div>
       <p class="pp-ag-cuenta">${tr('Has descubierto {n} de {t} páginas', { n: V.sabidas, t: V.total })}</p>`;
   }
   function pagina(p) {
@@ -10088,6 +10109,7 @@ const PP_AGENDA_VISTA = (() => {
     t.querySelectorAll('[data-cap]').forEach(b => { b.onclick = () => ve(V.capitulos[+b.dataset.cap].primera); });
     t.querySelectorAll('[data-ir]').forEach(b => { b.onclick = () => ve((S.i + +b.dataset.ir + V.total) % V.total); });
     const ind = t.querySelector('.pp-ag-indice'); if (ind) ind.onclick = () => ve(null);
+    const tor = t.querySelector('.pp-ag-torre'); if (tor) tor.onclick = () => { play('select'); const v = S.volver; ppHistoriaTorre(() => abre(null, v)); };   // al seguir, vuelve al índice
     const libro = t.querySelector('.pp-ag-libro'); let x0 = null;   // deslizar el dedo pasa de página
     libro.onpointerdown = e => { x0 = e.clientX; };
     libro.onpointerup = e => { if (x0 === null || S.i === null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 60) ve((S.i + (dx < 0 ? 1 : -1) + V.total) % V.total); };

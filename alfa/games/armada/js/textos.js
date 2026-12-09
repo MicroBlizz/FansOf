@@ -21,7 +21,7 @@ AR.TEXTOS = {
   leyenda: { energia: 'Energía: fuerte contra escudo', cinetica: 'Cinética: fuerte contra blindaje', explosiva: 'Explosiva: fuerte contra casco' },
   elige: {
     titulo: 'ESCARAMUZA',
-    texto: 'Elige de 1 a {n} naves para ti y para el enemigo, y pulsa cada nave de la lista para cambiar su capitán y cada hueco para cambiar su módulo; si no eliges las del enemigo, sacará las mismas que tú. Pulsa una nave tuya, o su fila en la lista, para mandarla; el tabulador salta a la siguiente. Pulsa en el mapa para decir adónde va y arrastra para elegir hacia dónde mira. Después puedes arrastrar la orden por el aro para moverla o por la punta para girarla, y pulsar sobre un enemigo para darle prioridad de fuego. Con el botón de viaje eliges entre llegar cuanto antes, no girar por el camino o, si has marcado un blanco, enseñarle siempre el mismo lado: lo eliges girando la punta. Con el «+» junto al último paso añades otro más allá, hasta 3: la nave pasa por ellos sin pararse; la «✕» quita el último. En la barra de abajo puedes frenar, borrar la orden para que siga a la deriva, dejar de disparar, reforzar un lado del escudo (el de enfrente se debilita), usar la habilidad del capitán o meter la nave en formación: la orden que des a una nave en formación vale para todas. Verás cómo quedará la nave seleccionada al final de cada turno, y las órdenes se mantienen hasta que las cambies. Al confirmar, los dos bandos se mueven a la vez durante {s} segundos y cada torre dispara sola si tiene un enemigo en su arco. Lo que llega al casco avería también el módulo de ese lado: roto, pierde su mejora y sale tachado bajo la nave; un EMP lo apaga un turno.',
+    texto: 'Elige de 1 a {n} naves para ti y para el enemigo, y pulsa cada nave de la lista para cambiar su capitán y cada hueco para cambiar su módulo; si no eliges las del enemigo, sacará las mismas que tú. Pulsa una nave tuya, o su fila en la lista, para mandarla; el tabulador salta a la siguiente. Pulsa en el mapa para decir adónde va y arrastra para elegir hacia dónde mira. Después puedes arrastrar la orden por el aro para moverla o por la punta para girarla, y pulsar sobre un enemigo para darle prioridad de fuego. Con el botón de viaje eliges entre llegar cuanto antes, no girar por el camino o, si has marcado un blanco, enseñarle siempre el mismo lado: lo eliges girando la punta. Con el «+» junto al último paso añades otro más allá, hasta 3: la nave pasa por ellos sin pararse; la «✕» quita el último. En la barra de abajo puedes frenar, borrar la orden para que siga a la deriva, dejar de disparar, encender o apagar cada lado del escudo (la energía de uno apagado pasa a los demás), usar la habilidad del capitán o meter la nave en formación: la orden que des a una nave en formación vale para todas. Verás cómo quedará la nave seleccionada al final de cada turno, y las órdenes se mantienen hasta que las cambies. Al confirmar, los dos bandos se mueven a la vez durante {s} segundos y cada torre dispara sola si tiene un enemigo en su arco. Lo que llega al casco avería también el módulo de ese lado: roto, pierde su mejora y sale tachado bajo la nave; un EMP lo apaga un turno.',
     corto: 'Elige de 1 a {n} naves para ti y para el enemigo. Pulsa una nave de la lista para cambiar su capitán, y sus huecos para cambiar sus módulos.',
     ayuda: 'CÓMO SE JUEGA',
     quitar: 'QUITAR LA ÚLTIMA',
@@ -42,8 +42,10 @@ AR.TEXTOS = {
   // la barra de la nave seleccionada
   barra: {
     frena: 'FRENAR', suelta: 'BORRAR ORDEN', noDisparar: 'NO DISPARAR',
-    // el refuerzo del escudo: qué sector se refuerza (el de enfrente se debilita)
-    escudo: { ninguno: 'ESCUDO: REPARTIDO', proa: 'ESCUDO: PROA', estribor: 'ESCUDO: ESTRIBOR', popa: 'ESCUDO: POPA', babor: 'ESCUDO: BABOR' },
+    // el escudo: cuántos de sus cuatro sectores van encendidos; abre el mini menú de los sectores
+    escudo: 'ESCUDO {n}/4',
+    // el mini menú del escudo: cada sector con su carga en puntos, o apagado; en medio, la nave
+    sectores: { proa: 'PROA', estribor: 'ESTRIBOR', popa: 'POPA', babor: 'BABOR', nave: 'NAVE', encendido: '{s} {n}', apagado: '{s} APAGADO' },
     // la habilidad del capitán: su nombre y, si está recargando, los turnos que le faltan
     capitan: 'CAPITÁN: {h}', capitanEspera: 'CAPITÁN: {h} ({n})',
     formacion: 'EN FORMACIÓN',
@@ -111,4 +113,5 @@ AR.TEXTOS = {
     casco: 'REPARAR CASCO ({n})', blindaje: 'REPARAR BLINDAJE ({n})', entera: 'Sin daños', oferta: 'OFERTA', modulo: '{m} · {p}', vendido: '{m} · VENDIDO',
   },
   soloDesarrollo: 'Prototipo en desarrollo: todavía no está abierto.',
+  verTodo: 'VER TODO',   // el botón que, con la vista acercada, vuelve al mapa entero
 };

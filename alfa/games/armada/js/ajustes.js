@@ -10,13 +10,16 @@ const AJUSTES = {
 };
 const ARMADA = {
   mapa: { ancho: 1600, alto: 900, margen: 40 },
+  // la cámara del combate (AR.camara y AR.zoom, tarea 728): hasta `maximo` aumentos sobre el mapa entero; la rueda del ratón acerca
+  // e^(`rueda` × píxeles girados) por paso (una muesca de 100 px, unos ×1,16)
+  camara: { maximo: 5, rueda: 0.0015 },
   // un turno: se planifica sin límite (el temporizador llega con el cooperativo) y se ejecutan 6 segundos en pasos de una décima
   turno: { duracion: 6, paso: 0.1 },
   // la recarga del escudo, por sector y a cada paso: tras `espera` segundos sin golpes en ese sector recupera `recarga` de su máximo por
   // segundo, sin pasarse; un sector que se ha quedado a cero espera `reinicio` segundos en vez de `espera`. `radio`: el escudo envuelve la
-  // nave a (largo × radio) unidades de su centro: ahí chocan los proyectiles. `refuerzo`: al reforzar un sector, su tope es el máximo × `sube`
-  // y el del sector de enfrente, el máximo × `baja` (los costados no cambian)
-  escudo: { recarga: 0.08, espera: 2, reinicio: 4, radio: 0.75, refuerzo: { sube: 1.3, baja: 0.7 } },
+  // nave a (largo × radio) unidades de su centro: ahí chocan los proyectiles y ahí se tocan dos escudos. La reserva entera (4 × el escudo
+  // del casco) se reparte entre los sectores encendidos: con uno solo, su tope es el cuádruple y recarga el cuádruple de puntos
+  escudo: { recarga: 0.08, espera: 2, reinicio: 4, radio: 0.75 },
   // el movimiento, con inercia. Una nave ha llegado a su orden cuando está a menos de `llegada`, casi parada (`parada`, unidades por
   // segundo) y mirando adonde debe (`angulo`, grados). `previstos`: cuántos turnos se prevén al planificar; `inmediato`: a partir de
   // cuántos se avisa de que la orden tarda. `ayudaLateral`: qué parte de la propulsión lateral ayuda al giroscopio a girar la nave.
@@ -242,7 +245,8 @@ const ARMADA = {
   // frente centrada en su punto, separadas `separacion` unidades en perpendicular a su orientación. El enemigo saca los mismos cascos que el
   // jugador. Los bandos salen a unas 600 unidades, casi a tiro: en el primer turno ya hay disparos
   combate: { maxNaves: 4, maxHuecos: 6, separacion: 150, jugador: { x: 520, y: 560, orientacion: -20 }, enemigo: { x: 1080, y: 340, orientacion: 160 } },
-  // los choques entre naves (de cualquier bando). Se tocan a menos de (largo de una + largo de la otra) × `radio`. `rebote`: cuánto de la
+  // los choques entre naves (de cualquier bando). Cada una pone su borde a (largo × `radio`), o a (largo × escudo.radio) si el sector que
+  // mira a la otra tiene carga: entonces el golpe se queda en el escudo. Se tocan a menos de la suma de los dos bordes. `rebote`: cuánto de la
   // velocidad con que se acercan conservan al separarse (0, se quedan pegadas; 1, rebote perfecto). El daño total es la energía que se
   // pierde en el choque × `dano`, y se reparte al revés del blindaje que le queda a cada una (contando al menos `blindajeMinimo`)
   choques: { radio: 0.5, rebote: 0.3, dano: 0.003, blindajeMinimo: 10 },

@@ -42,6 +42,7 @@ const PP_TUTO = {
   retosMapa: [{ t: '¡Mira arriba! Cada mundo tiene 3 retos.' }],
   retos: [{ t: 'Cada reto da monedas. ¡Con los 3, un sello!', encima: true }],
   pasaporte: [{ t: 'Un sello por mundo. ¡Con los 10, un premio!', encima: true }],
+  retosTunel: [{ t: '¡Reto nuevo! Cuenta los pops que cruzan el túnel.', encima: true }],   // Mundo Píxel (tarea 717)
   memoria: [{ t: 'Mira en qué orden se hunden y repítelo.' }],
   memoriaDificil: [{ t: 'En difícil no se hunden. ¡Escucha la melodía y repítela!' }],   // tarea 423: solo se oye, a propósito
   w2n1: [{ t: 'Las de nata necesitan dos golpes.' }],
@@ -67,7 +68,23 @@ const PP_TUTO = {
   // alrededor del tablero (tarea 724, js/comun/dibujo/tablero-vida.js): las cositas y el compañero en todos los mundos; la tubería, en los píxel
   cositas: [{ t: '¡Toca las cositas del fondo! A veces dan monedas.' }],
   pixelTubo: [{ t: 'Mira las tuberías: lo que entra por una, sale por la otra.' }],
+  // los escondidos de Duelos y Pesadilla del Mundo Píxel (tarea 723): la primera vez que entras con uno en el equipo (ppTutorialesEquipoR3, js/comun/mundos/habilidades-niveles.js)
+  r3_teletransporte: [{ t: 'Con su botón, pasas una burbuja a otra fila.' }],
+  r3_lag: [{ t: 'Con su botón, el rival hará pop en 2 o más.' }],
+  r3_encoger: [{ t: 'Con su botón, las filas largas pierden una burbuja.' }],
+  r3_doblefila: [{ t: 'Con su botón, este turno juegas en dos filas.' }],
+  r3_pausa: [{ t: 'Con su botón, la barra de estrellas se para un turno.' }],
+  r3_fotosol: [{ t: 'Con su botón, ves la solución dos segundos.' }],
+  r3_arranque: [{ t: 'Los toques buenos de la primera fila te salen gratis.' }],
+  r3_guardar: [{ t: 'Pulsa su botón para guardar y otra vez para volver.' }],
+  r3_filasverdes: [{ t: 'Las filas verdes ya no necesitan ningún toque.' }],
+  r3_calorfrio: [{ t: 'Su barrita sube si vas bien y baja si no.' }],
   companeroAnima: [{ t: 'Tu compañero te anima. ¡Tócalo!' }],
+  // el camino con vida del Mundo Píxel (tareas 718 a 721, js/comun/camino/camino-vida.js): al abrir un camino píxel la primera vez, al ver la moneda escondida o el compañero, y el premio de las 10 monedas
+  caminoPixel: [{ t: '¡Este camino tiene secretos! Toca lo que flota.' }],
+  caminoMoneda: [{ t: 'Cada mundo esconde una moneda. ¡Busca las 10!' }],
+  caminoComp: [{ t: 'Tu compañero te espera junto al nivel 7.' }],
+  monedasPixel: [{ t: '¡Tienes las 10 monedas escondidas! Toma 100 monedas.' }],
   ayudas: [{ t: 'Abajo tienes ayudas. ¡No gastan toques!' }],
   ayudasDuelo: [{ t: 'Deshacer vuelve atrás. La lupa te da la jugada buena.' }],
   arcoiris: [{ t: '¡Hay un amigo en la burbuja arcoíris! Tócala antes que las demás.' }],   // tarea #354: dice que lleva un compañero dentro; tarea 420: «antes que las demás»
@@ -76,6 +93,8 @@ const PP_TUTO = {
   despedidos: [{ t: 'En pesadilla tus amigos no ayudan. ¡Solo tú!' }],
   tienda: [{ t: 'Las perlas cuestan dinero de verdad. Si eres menor, pide permiso.', encima: true, bloquea: true }],   // precios honestos (tarea #177): este sí se lee antes de tocar
   sinCorazones: [{ t: 'Vuelve un corazón cada 30 minutos. ¡O llénalos aquí!', encima: true }],
+  saltosGrande: [{ t: 'Tablero grande: tus amigos tardan más en saltar.' }],   // tarea 699
+  llenarDia: [{ t: 'Con monedas solo se llenan una vez al día. ¡Mañana otra vez!', encima: true }],   // tarea 699
   regalo: [{ t: '¡Un regalo cada día! El del domingo es el mejor.', encima: true }],
   regaloSeguidos: [{ t: '¡Ven cada día! El regalo del día 7 es el mejor.', encima: true }],   // días seguidos (tarea #383); el de arriba se va al quitar el regalo por día de la semana
   pase: [{ t: 'Pasa niveles nuevos y sube escalones con premio.', encima: true }],

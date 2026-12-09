@@ -36,6 +36,11 @@ function ppFxDe(id) {
   const r = PP_COLE.fxDe(ppCole(), id, PP_DIFICIL.fxDe(id));
   return r.ok ? r.fx : {};
 }
+// lo que hace en el nivel que se juega: el que salta pide más pops en un tablero grande (PP_SALTOS.cada, tarea 699)
+function ppFxNivel(id) {
+  const fx = ppFxDe(id), x = PP_P && PP_P.T ? PP_P.T.saltaX : 1;
+  return fx.salta ? { ...fx, salta: PP_SALTOS.cada(fx.salta, x) } : fx;
+}
 // conseguir un compañero (`rescate`: solo la primera vez). Devuelve el resultado de la regla; un repetido que sobra da sus monedas
 function ppColeGana(id, rescate = false) {
   const r = (rescate ? PP_COLE.rescata : PP_COLE.gana)(ppCole(), id);

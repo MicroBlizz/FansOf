@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 37 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 38 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
 // Fans of Pop · Inglés: los textos de esta demo (los comunes de la serie están en core/idioma).
 'use strict';
 IDIOMA.add({
@@ -75,8 +75,8 @@ IDIOMA.add({
  "Con un COMBO x3, tu siguiente toque no cuenta.": "On a COMBO x3, your next tap is free.",
  "Chivatazo": "Snitch",
  "Premio doble": "Double prize",
- "Con 5 pops en un toque, +1 corazón (máximo 3 veces al día).": "With 5 pops in one tap, +1 heart (up to 3 times a day).",
- "Con 4 pops en un toque, +1 toque. Con 5, +1 corazón (máximo 3 veces al día).": "With 4 pops in one tap, +1 tap. With 5, +1 heart (up to 3 times a day).",
+ "Con 5 pops en un toque, +1 corazón (máximo 1 vez al día).": "With 5 pops in one tap, +1 heart (once a day).",
+ "Con 4 pops en un toque, +1 toque. Con 5, +1 corazón (máximo 1 vez al día).": "With 4 pops in one tap, +1 tap. With 5, +1 heart (once a day).",
  "Recorte de plantilla": "Layoffs",
  "Cada 15 pops, hace pop en dos burbujas buenas.": "Every 15 pops, it pops two good bubbles.",
  "¡Gratis!": "Free!",
@@ -204,6 +204,7 @@ IDIOMA.add({
   "Copito": "Snowflake",
   "Corazones infinitos:": "Unlimited hearts:",
   "Más opciones": "More options",
+  "Con monedas, una vez al día. ¡Mañana otra vez!": "With coins, once a day. Again tomorrow!",
   "Cosquillas": "Tickles",
   "DESHACER Y SEGUIR": "UNDO AND CONTINUE",
   "Golpea un cuadrado de 3x3 sin gastar toque.": "Hits a 3x3 square without using a tap.",
@@ -686,6 +687,8 @@ IDIOMA.add({
   "En pesadilla tus amigos no ayudan. ¡Solo tú!": "In nightmare your buddies don't help. Just you!",
   "Las perlas cuestan dinero de verdad. Si eres menor, pide permiso.": "Pearls cost real money. If you are under age, ask for permission.",
   "Vuelve un corazón cada 30 minutos. ¡O llénalos aquí!": "A heart comes back every 30 minutes. Or refill them here!",
+  "Tablero grande: tus amigos tardan más en saltar.": "Big board: your friends take longer to jump.",
+  "Con monedas solo se llenan una vez al día. ¡Mañana otra vez!": "With coins you can refill them only once a day. Again tomorrow!",
   "¡Un regalo cada día! El del domingo es el mejor.": "A gift every day! Sunday's is the best.",
   "¡Ven cada día! El regalo del día 7 es el mejor.": "Come every day! The day 7 gift is the best.",
   "Pasa niveles nuevos y sube escalones con premio.": "Beat new levels and climb steps with prizes.",
@@ -744,7 +747,22 @@ IDIOMA.add({
   "¡Todo a la vez! Piensa cada toque.": "Everything at once! Think each tap.",
   "¡El rey te espera al final!": "The king awaits at the end!",
   "+1 toque": "+1 tap",
+  "¡Este camino tiene secretos! Toca lo que flota.": "This path has secrets! Tap what floats.",
+  "Cada mundo esconde una moneda. ¡Busca las 10!": "Every world hides a coin. Find all 10!",
+  "Tu compañero te espera junto al nivel 7.": "Your buddy is waiting by level 7.",
+  "¡Tienes las 10 monedas escondidas! Toma 100 monedas.": "You found all 10 hidden coins! Take 100 coins.",
   "No puedo guardar tu partida: el móvil se ha quedado sin espacio. Libera un poco para no perder lo que avances.": "I can't save your game: your phone is out of space. Free up a little so you don't lose your progress.",
+  // los escondidos de Duelos y Pesadilla del Mundo Píxel (tarea 723)
+  "Con su botón, pasas una burbuja a otra fila.": "With its button, you move a bubble to another row.",
+  "Con su botón, el rival hará pop en 2 o más.": "With its button, your rival will pop 2 or more.",
+  "Con su botón, las filas largas pierden una burbuja.": "With its button, long rows lose a bubble.",
+  "Con su botón, este turno juegas en dos filas.": "With its button, this turn you play on two rows.",
+  "Con su botón, la barra de estrellas se para un turno.": "With its button, the star bar stops for one turn.",
+  "Con su botón, ves la solución dos segundos.": "With its button, you see the solution for two seconds.",
+  "Los toques buenos de la primera fila te salen gratis.": "The right taps on the first row are free.",
+  "Pulsa su botón para guardar y otra vez para volver.": "Press its button to save and again to go back.",
+  "Las filas verdes ya no necesitan ningún toque.": "Green rows don't need any more taps.",
+  "Su barrita sube si vas bien y baja si no.": "Its little bar goes up if you're doing well and down if not.",
 });
 
 ;
@@ -823,6 +841,8 @@ IDIOMA.add({
   "El pasaporte": "The passport",
   "Regalo diario": "Daily gift",
   "Corazones": "Hearts",
+  "Llenar con monedas": "Refill with coins",
+  "Tableros grandes": "Big boards",
   "El pase": "The pass",
   "La hucha": "Piggy bank",
   "Las perlas": "Pearls",
@@ -838,7 +858,8 @@ IDIOMA.add({
   "Concha con perlita": "Shell with a pearl",
   "Burbuja sorpresa": "Surprise bubble",
   "El túnel": "The tunnel",
-  "Cositas que hacen pop": "Things that pop", "Las tuberías": "The pipes", "Tu compañero te anima": "Your buddy cheers you on",
+  "Cositas que hacen pop": "Things that pop", "Las tuberías": "The pipes", "Retos del túnel": "Tunnel challenges", "Tu compañero te anima": "Your buddy cheers you on",
+  "Secretos del camino": "Path secrets", "La moneda escondida": "The hidden coin", "Tu compañero te espera": "Your buddy is waiting", "Las 10 monedas": "The 10 coins",
   "Todas las filas": "Every row",
   "Arriba y abajo": "Top and bottom",
   "Sin bordes": "No edges",
@@ -919,11 +940,13 @@ IDIOMA.add({
   "Cumple los 3 retos de un mundo.": "Complete a world's 3 challenges.",
   "Pasa el nivel 3 y abre tu regalo.": "Beat level 3 and open your gift.",
   "Te lo cuento si te quedas sin corazones.": "I'll tell you if you run out of hearts.",
+  "Juega un tablero grande con tu equipo.": "Play a big board with your team.",
+  "Llena con monedas y vuelve a quedarte sin corazones.": "Refill with coins and run out of hearts again.",
   "Pasa el nivel 9 y abre el pase.": "Beat level 9 and open the pass.",
   "Pasa el nivel 6 y abre la hucha.": "Beat level 6 and open the piggy bank.",
   "Abre la tienda.": "Open the shop.",
   "Llega a la Cueva de Cristales.": "Reach the Crystal Cave.",
-  "Juega un nivel del Mundo Píxel.": "Play a Pixel World level.", "Juega un nivel.": "Play a level.", "Rescata al compañero de un mundo.": "Rescue the buddy of a world.",
+  "Juega un nivel del Mundo Píxel.": "Play a Pixel World level.", "Abre el camino de un mundo píxel.": "Open the path of a pixel world.", "Busca en el camino de un mundo píxel.": "Search the path of a pixel world.", "Sube por el camino de un mundo píxel.": "Go up the path of a pixel world.", "Busca las 10 monedas escondidas del Mundo Píxel.": "Find the 10 hidden coins of the Pixel World.", "Mira los retos de un mundo píxel.": "Check the challenges of a pixel world.", "Juega un nivel.": "Play a level.", "Rescata al compañero de un mundo.": "Rescue the buddy of a world.",
   "Llega a la Selva de los Tucanes.": "Reach the Toucan Jungle.",
   "Llega al Oasis del Desierto.": "Reach the Desert Oasis.",
   "Llega al Volcán de Gominola.": "Reach the Gummy Volcano.",
@@ -933,6 +956,17 @@ IDIOMA.add({
   "Llega a la Biblioteca Mágica.": "Reach the Magic Library.",
   "Llega al Salón Recreativo.": "Reach the Arcade Hall.",
   "Llega al Castillo Píxel.": "Reach the Pixel Castle.",
+  // los escondidos de Duelos y Pesadilla del Mundo Píxel (tarea 723)
+  "Burbuja arcoíris de día en la Cueva de Cristales.": "Rainbow bubble in the Crystal Cave by day.",
+  "Burbuja arcoíris de día en el Oasis del Desierto.": "Rainbow bubble in the Desert Oasis by day.",
+  "Burbuja arcoíris de día en la Montaña de la Aurora.": "Rainbow bubble in Aurora Mountain by day.",
+  "Burbuja arcoíris de día en la Fábrica de Juguetes.": "Rainbow bubble in the Toy Factory by day.",
+  "Burbuja arcoíris de día en el Salón Recreativo.": "Rainbow bubble in the Arcade Hall by day.",
+  "Burbuja arcoíris de noche en la Selva de los Tucanes.": "Rainbow bubble in the Toucan Jungle at night.",
+  "Burbuja arcoíris de noche en el Volcán de Gominola.": "Rainbow bubble in the Gummy Volcano at night.",
+  "Burbuja arcoíris de noche en la Isla del Tesoro.": "Rainbow bubble in Treasure Island at night.",
+  "Burbuja arcoíris de noche en la Biblioteca Mágica.": "Rainbow bubble in the Magic Library at night.",
+  "Burbuja arcoíris de noche en el Castillo Píxel.": "Rainbow bubble in the Pixel Castle at night.",
 });
 
 ;
@@ -1062,8 +1096,8 @@ IDIOMA.add({
   "Chivatazo": "Snitch",
   "Con un COMBO x2 te marca una burbuja buena.": "With a x2 COMBO it marks a good bubble.",
   "Premio doble": "Double prize",
-  "Con 5 pops en un toque, +1 corazón (máximo 3 veces al día).": "With 5 pops in one tap, +1 heart (up to 3 times a day).",
-  "Con 4 pops en un toque, +1 toque. Con 5, +1 corazón (máximo 3 veces al día).": "With 4 pops in one tap, +1 tap. With 5, +1 heart (up to 3 times a day).",
+  "Con 5 pops en un toque, +1 corazón (máximo 1 vez al día).": "With 5 pops in one tap, +1 heart (once a day).",
+  "Con 4 pops en un toque, +1 toque. Con 5, +1 corazón (máximo 1 vez al día).": "With 4 pops in one tap, +1 tap. With 5, +1 heart (once a day).",
   "+1 toque extra al empezar el nivel.": "+1 extra tap when the level starts.",
   "Fortuna": "Fortune",
   "Imán de estrellas": "Star Magnet",
@@ -1108,7 +1142,7 @@ IDIOMA.add({
   "Te ayuda una vez en cada nivel de Pesadilla.": "Helps you once in every Nightmare level.",
   "Te ayuda {n} veces en cada nivel de Pesadilla.": "Helps you {n} times in every Nightmare level.",
   "Con 4 estrellas, con cada COMBO; con 5, al hacer pop en la primera marca te da otra.": "With 4 stars, on every COMBO; with 5, once the first mark is popped she marks another.",
-  "Con 3 estrellas, el corazón ya con 4 pops; con 5, hasta 4 corazones al día.": "With 3 stars, the heart already with 4 pops; with 5, up to 4 hearts a day.",
+  "Con 3 estrellas, el corazón ya con 4 pops; con 5, hasta 2 corazones al día.": "With 3 stars, the heart already with 4 pops; with 5, up to 2 hearts a day.",
   "Con 5 estrellas, dos veces al día.": "With 5 stars, twice a day.",
   "Con 5 estrellas, al hacerle pop te marca otra.": "With 5 stars, once you pop it, it marks another.",
   "Con 5 estrellas, dos veces por nivel.": "With 5 stars, twice per level.",
@@ -1228,7 +1262,20 @@ IDIOMA.add({
   "Pinchito": "Prickle", "Salta antes a los pétalos.": "Jumps to petals first.", "Gominola": "Gummy", "Salta antes a los cohetes.": "Jumps to rockets first.",
   "Bola de nieve": "Snowball", "Botín": "Loot", "Salta antes a las monedas píxel.": "Jumps to pixel coins first.",
   "Dale cuerda": "Wind it up", "Hechizo": "Spell", "Comodín": "Wildcard", "Lluvia píxel": "Pixel rain",
-  "Mundo Píxel": "Pixel World"
+  "Mundo Píxel": "Pixel World",
+  // los 10 escondidos de Duelos y Pesadilla de la región 3 (tarea 723)
+  "Telescopito Neón": "Neon Scopey", "Lagui": "Laggy", "Encogidín": "Shrinky", "Chipito": "Chippy", "Consolita": "Consolette",
+  "Camarita Ojo": "Eye Cam", "Teletorrecita": "Tiny TV Tower", "Cartuchito": "Little Cartridge", "Torrecita RGB": "RGB Tower", "Cargandito": "Loady",
+  "Teletransporte": "Teleport", "Pasa 1 burbuja de una fila a otra. Una vez por duelo.": "Moves 1 bubble from one row to another. Once per duel.",
+  "Lag": "Lag", "El rival tiene que hacer pop en 2 o más en su próximo turno.": "Your rival must pop 2 or more on their next turn.",
+  "Encoger": "Shrink", "Una vez, todas las filas de 3 o más pierden 1 burbuja.": "Once, every row with 3 or more loses 1 bubble.",
+  "Doble fila": "Double row", "Una vez, haces pop en dos filas en el mismo turno.": "Once, you pop in two rows in the same turn.",
+  "Pausa": "Pause", "En un turno tuyo la barra de estrellas no baja.": "On one of your turns the star bar doesn't go down.",
+  "Foto de la solución": "Solution snapshot", "Te enseña la solución entera 2 segundos. Una vez.": "Shows you the whole solution for 2 seconds. Once.",
+  "Arranque": "Kickstart", "Al empezar, hace gratis los toques buenos de la primera fila.": "At the start, makes the right taps on the first row free.",
+  "Guardar partida": "Save game", "Guardas el tablero y vuelves a ese momento cuando quieras. Una vez.": "Save the board and go back to that moment whenever you want. Once.",
+  "Filas en verde": "Green rows", "Las filas que ya no necesitan más toques se ponen verdes.": "Rows that need no more taps turn green.",
+  "Caliente o frío": "Hot or cold", "Tras cada toque, su barrita sube si te acercaste y baja si no.": "After each tap, its little bar goes up if you got closer and down if not."
 });
 
 ;
@@ -1285,6 +1332,36 @@ IDIOMA.add({
   "Mínimo: {n}": "Minimum: {n}",
   "Mínimo: {n} o menos": "Minimum: {n} or fewer",
   "Tu mejor intento": "Your best try",
+});
+
+;
+// Fans of Pop · Inglés: lo que dicen en los duelos y en Pesadilla los escondidos de la región 3 (tarea 723; js/comun/nim/habilidades-duelo-r3.js y
+// js/comun/mundos/pesadilla-companeros-r3.js). Sus nombres y habilidades están en idioma/en-companeros.js; lo que explica Lola, en idioma/en-lola.js.
+'use strict';
+IDIOMA.add({
+  "Ahora toca un hueco de otra fila": "Now tap a gap in another row",
+  "Doble fila desactivada": "Double row off",
+  "Doble fila: este turno puedes usar dos filas": "Double row: this turn you can use two rows",
+  "Frío…": "Cold…",
+  "Lag desactivado": "Lag off",
+  "Lag: el rival tendrá que hacer pop en 2 o más": "Lag: your rival will have to pop 2 or more",
+  "Las filas que ya no hacen falta, en verde": "Rows you no longer need, in green",
+  "Los toques buenos de la primera fila, gratis": "Right taps on the first row, free",
+  "Ninguna fila tiene 3 o más": "No row has 3 or more",
+  "Tiene que ser otra fila": "It has to be another row",
+  "Toca la burbuja que quieras pasar a otra fila": "Tap the bubble you want to move to another row",
+  "Toca un hueco donde ya hizo pop": "Tap a gap that already popped",
+  "Tras cada toque te digo si te acercas": "After each tap I'll tell you if you're getting closer",
+  "¡Caliente!": "Hot!",
+  "¡De vuelta a tu partida guardada!": "Back to your saved game!",
+  "¡Doble fila!": "Double row!",
+  "¡Encogidas! Las filas largas pierden 1": "Shrunk! Long rows lose 1",
+  "¡Lag! El rival tiene que hacer pop en 2 o más": "Lag! Your rival has to pop 2 or more",
+  "¡Mira bien! 2 segundos": "Look closely! 2 seconds",
+  "¡Partida guardada! Pulsa otra vez para volver": "Game saved! Press again to go back",
+  "¡Pausa! La barra no baja este turno": "Pause! The bar won't go down this turn",
+  "¡Teletransporte!": "Teleport!",
+  "¡Toque gratis!": "Free tap!",
 });
 
 ;
@@ -1512,6 +1589,11 @@ IDIOMA.add({
   "¡JUGAR!": "PLAY!",
   "MI NIVEL": "MY LEVEL",
   "Antes, pasa el nivel {n}": "First, beat level {n}",
+  "¡Moneda escondida {n} de 10!": "Hidden coin {n} of 10!",
+  "¡Sácame de aquí en el nivel 7!": "Get me out in level 7!",
+  "¡Gracias por sacarme!": "Thanks for saving me!",
+  "¡Este mundo mola!": "This world rocks!",
+  "¡Vamos a por el jefe!": "Let's go get the boss!",
 });
 
 ;
@@ -1530,7 +1612,7 @@ IDIOMA.add({
 });
 
 ;
-// Fans of Pop · Inglés: la Torre del CEO, la historia que cuenta Lola (tarea 514, js/comun/mundos/historia-datos.js).
+// Fans of Pop · Inglés: la Torre del CEO, la historia que cuenta Lola (tareas 514 y 619, js/comun/mundos/historia-datos.js).
 'use strict';
 IDIOMA.add({
   "Me llamo Lola y hasta ayer trabajaba en Microblizz. Me despidieron por email, con una diapositiva. Voy a subir a la Torre a pedirle cuentas al CEO, y tú me vas a ayudar a abrirme paso.": "My name is Lola and until yesterday I worked at Microblizz. They fired me by email, with a slide. I'm going up the Tower to make the CEO answer for it, and you're going to help me fight my way through.",
@@ -1550,7 +1632,18 @@ IDIOMA.add({
   "Piso {n}": "Floor {n}",
   "Todavía cerrado": "Still locked",
   "Aquí estás": "You are here",
-  "El final de la Torre": "The end of the Tower",
+  "Fin del piso {n}: {nombre}": "End of floor {n}: {nombre}",
+  "Microblizz ha comprado el Mundo Píxel. Quiere \"remasterizarlo\": más brillos, más anuncios y menos alma. Vamos a salvarlo cuadradito a cuadradito.": "Microblizz has bought Pixel World. They want to \"remaster\" it: more shine, more ads and less soul. Let's save it one little square at a time.",
+  "Los tucanes no quieren gráficos nuevos. Dicen que con ocho colores se vive muy bien.": "The toucans don't want new graphics. They say eight colours are plenty to live on.",
+  "El CEO quiere poner aquí un oasis de pago. De momento, el agua sigue siendo gratis.": "The CEO wants to put a pay-to-drink oasis here. For now, the water is still free.",
+  "Este volcán echa gominolas, no lava. Microblizz quiere venderlas en sobres sorpresa.": "This volcano spits out gummies, not lava. Microblizz wants to sell them in mystery packs.",
+  "Estas luces del cielo van a 8 bits y son preciosas. No necesitan un parche de 40 gigas.": "These sky lights run at 8 bits and they're gorgeous. They don't need a 40-gig patch.",
+  "En este mapa no hay cofres de botín: hay monedas de verdad. Rarísimo, viniendo de esta empresa.": "There are no loot boxes on this map: just real coins. Very odd, coming from this company.",
+  "Aquí se hacían juguetes que duraban años. Microblizz los quiere con una pila que no se puede cambiar.": "Toys made here used to last for years. Microblizz wants them with a battery you can't replace.",
+  "Estos libros mágicos se leen sin suscripción. Por eso Microblizz los quiere \"digitalizar\".": "These magic books can be read without a subscription. That's why Microblizz wants to \"digitise\" them.",
+  "Una moneda, una partida. Sin pases de temporada. Así eran las cosas antes.": "One coin, one game. No season passes. That's how things used to be.",
+  "El CEO se ha coronado rey del Mundo Píxel. Este castillo es su remaster. Vamos a devolverle los píxeles a todo el mundo.": "The CEO has crowned himself king of Pixel World. This castle is his remaster. Let's give the pixels back to everyone.",
+  "El rey se queda sin corona y sin remaster. El Mundo Píxel sigue igual de cuadrado y de bonito. ¿Quedan más Torres? Yo diría que sí.": "The king is left with no crown and no remaster. Pixel World stays just as square and just as lovely. Are there more Towers? I'd say so.",
   "Seguir": "Keep going"
 });
 
@@ -2350,6 +2443,14 @@ IDIOMA.add({
   "Un sello por mundo. ¡Con los 10, un premio!": "One stamp per world. Get all 10 for a prize!",
   "Postal de Dulce Hogar": "Sweet Home postcard",
   "Postal del Valle Arcoíris": "Rainbow Valley postcard",
+  // el Mundo Píxel (tarea 717)
+  "Haz pop en {n} burbujas al otro lado del túnel": "Pop {n} bubbles on the other side of the tunnel",
+  "Haz pop en {n} burbujas por el túnel de arriba abajo": "Pop {n} bubbles through the top-to-bottom tunnel",
+  "Coge {n} monedas píxel": "Grab {n} pixel coins",
+  "Coge {n} monedas del tesoro": "Grab {n} treasure coins",
+  "Gana al CEO rey sin perder un asalto": "Beat the CEO King without losing a round",
+  "Postal del Mundo Píxel": "Pixel World postcard",
+  "¡Reto nuevo! Cuenta los pops que cruzan el túnel.": "New challenge! Pops through the tunnel count.",
   "Es el premio del pasaporte: consigue los 10 sellos de su región.": "It's the passport prize: get all 10 stamps in its region.",
 });
 

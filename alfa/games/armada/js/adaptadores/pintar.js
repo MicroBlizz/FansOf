@@ -14,6 +14,12 @@ AR.pintar = (() => {
   // dónde empieza el arco de cada sector, en grados respecto a la proa
   const SECTOR = { proa: -45, estribor: 45, popa: 135, babor: -135 };
 
+  // el aumento con el que se pinta ahora (el de la cámara, AR.camara): lo que debe medir lo mismo en la pantalla con cualquier zoom
+  // (los rótulos, las barras y los puntos de las torres) se divide por él, para no tapar el modelo al acercarse
+  function aumento(c) {
+    const t = c.getTransform();
+    return Math.hypot(t.a, t.b) || 1;
+  }
   function circulo(c, x, y, r) {
     c.beginPath();
     c.arc(x, y, r, 0, VUELTA);
@@ -34,7 +40,7 @@ AR.pintar = (() => {
     c.fillStyle = COLOR.fondo;
     c.fillRect(0, 0, mapa.ancho, mapa.alto);
     c.strokeStyle = COLOR.linea;
-    c.lineWidth = 1;
+    c.lineWidth = 1 / aumento(c);   // la rejilla, fina con cualquier zoom
     rejilla(c, mapa);
     c.fillStyle = COLOR.panel;
     circulo(c, mapa.ancho - 190, 150, 90);
@@ -47,6 +53,7 @@ AR.pintar = (() => {
   // mientras recarga y más pequeño si es un arma secundaria
   function torres(c, n, color, anclajes = null) {
     const cuenta = { proa: 0, popa: 0 };
+    const k = 1 / aumento(c);
     c.fillStyle = color;
     for (const t of n.torres) {
       const lado = t.montaje === 180 ? 'popa' : 'proa';
@@ -55,7 +62,7 @@ AR.pintar = (() => {
       const y = pos ? pos[1] * n.largo : 0;
       cuenta[lado] += 1;
       c.globalAlpha = t.espera > 0 ? 0.35 : 1;
-      circulo(c, x, y, t.arco >= 180 ? 3 : 5);
+      circulo(c, x, y, (t.arco >= 180 ? 3 : 5) * k);
       c.fill();
     }
     c.globalAlpha = 1;
@@ -97,7 +104,8 @@ AR.pintar = (() => {
     c.restore();
   }
 
-  // el escudo: un arco por sector, más tenue cuanto menos queda y más grueso cuanto más tope tiene (el reforzado, el doble que el de enfrente)
+  // el escudo: un arco por sector encendido, más tenue cuanto menos queda y más grueso cuanto más tope tiene (con menos sectores encendidos,
+  // cada uno se lleva más reserva); los apagados no se pintan
   function escudo(c, n, color) {
     const max = n.defensas.max.escudo;
     c.strokeStyle = color;
@@ -105,7 +113,7 @@ AR.pintar = (() => {
       const tope = n.defensas.tope[s];
       const f = tope ? n.defensas.escudo[s] / tope : 0;
       if (f <= 0.01) continue;
-      c.lineWidth = 5 * tope / max;
+      c.lineWidth = 5 * Math.sqrt(tope / max);
       const inicio = (n.orientacion + SECTOR[s] + 4) * RAD;
       c.globalAlpha = 0.15 + 0.7 * f;
       c.beginPath();
@@ -125,16 +133,22 @@ AR.pintar = (() => {
     const nombre = n.bando === 'jugador' && !n.escolta ? `${n.id.slice(n.id.lastIndexOf('-') + 1)} · ${tr(n.nombre)}` : tr(n.nombre);
     const d = n.defensas;
     const ancho = 90;
-    const x = n.x - ancho / 2;
-    const y = n.y - n.largo * 0.75 - 40;
+    const x = -ancho / 2;
+    const y = -40;
+    // miden lo mismo en la pantalla con cualquier zoom: se pintan desde el borde de arriba de la nave a escala 1 / aumento
+    const k = 1 / aumento(c);
+    c.save();
+    c.translate(n.x, n.y - n.largo * 0.75);
+    c.scale(k, k);
     c.fillStyle = COLOR.tinta;
     c.font = '700 16px sans-serif';
     c.textAlign = 'center';
-    c.fillText(nombre, n.x, y - 6);
+    c.fillText(nombre, 0, y - 6);
     barra(c, x, y, ancho, d.max.blindaje ? d.blindaje / d.max.blindaje : 0, COLOR.blindaje);
     barra(c, x, y + 9, ancho, d.casco / d.max.casco, color);
     antimisiles(c, n, x + ancho + 8, y);
     huecos(c, n, x, y + 18);
+    c.restore();
   }
   // los módulos bajo las barras, un cuadro por hueco: lleno si funciona, morado si un EMP lo ha apagado y tachado si está roto
   function huecos(c, n, x, y) {
@@ -605,13 +619,20 @@ AR.pintar = (() => {
       }
     }
   }
+  // el lienzo limpio (con modelos) o con el fondo, y la cámara puesta
+  function empieza(c, v) {
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    if (v.modelos) c.clearRect(0, 0, c.canvas.width, c.canvas.height);
+    if (v.matriz) c.setTransform(...v.matriz);
+    if (!v.modelos) fondo(c, v.mapa);
+  }
   // pinta una vista entera: { mapa, naves, proyectiles, avisan, arcos, seleccionada, orden, prevision, suelta, maxPasos, otras, blanco, trazas, reparaciones, bombardeos, chatarra, mision } (al planificar, los arcos son
   // solo los de la seleccionada). `modelos` = { puestas } (opcional, de AR.modelosMapa): entonces el fondo y los modelos van en sus propios
-  // lienzos, debajo de este, así que aquí no se pinta el fondo, y las naves de `puestas` (id -> { anclajes }) no llevan casco plano
+  // lienzos, debajo de este, así que aquí no se pinta el fondo, y las naves de `puestas` (id -> { anclajes }) no llevan casco plano.
+  // `matriz` (opcional, de AR.camara.matriz): la cámara con la que se pinta el mapa; sin ella, el mapa entero
   function dibuja(c, v) {
     const vivas = v.naves.filter(n => n.viva);
-    if (v.modelos) c.clearRect(0, 0, v.mapa.ancho, v.mapa.alto);
-    else fondo(c, v.mapa);
+    empieza(c, v);
     if (v.mision) mision(c, v.mision, v.naves);   // debajo del plan: la ruta y sus asas se ven encima de las rocas
     if (v.mision && v.mision.convoy) rutaConvoy(c, v.mision.convoy, v.naves);
     if (v.arcos) vivas.filter(n => n.id === v.seleccionada).forEach(n => arcos(c, n, colorDe(n)));
@@ -629,6 +650,7 @@ AR.pintar = (() => {
     bombardeos(c, v.bombardeos || []);
     proyectiles(c, v.proyectiles || []);
     trazas(c, v.trazas || []);
+    c.setTransform(1, 0, 0, 1, 0, 0);
   }
   return { dibuja, fondo, COLOR };
 })();

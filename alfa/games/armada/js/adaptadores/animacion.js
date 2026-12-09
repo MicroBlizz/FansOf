@@ -46,7 +46,7 @@ AR.animacion = (() => {
     return t;
   }
   function traza(s, edad, donde) {
-    if (s.suceso === 'choque') return { de: s.punto, a: s.punto, tipo: 'explosiva', edad };
+    if (s.suceso === 'choque') return { de: s.punto, a: s.punto, tipo: s.escudos && s.escudos.length ? 'energia' : 'explosiva', edad };   // el de escudos, del color de la energía
     if (s.suceso === 'derribado') return derribo(s, edad, donde);
     if (s.suceso === 'perdido') return { de: s.punto, a: s.punto, tipo: s.tipo, edad, fin: 'perdido' };
     return golpe(s, edad, donde);

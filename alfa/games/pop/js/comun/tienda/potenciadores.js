@@ -25,8 +25,9 @@ const ppAyudasEnNivel = T => !(T.d && T.d.tutorial && T.d.mundo === 0) && ppPrim
 // ¿hay fila bajo el tablero (y «Tu equipo» va debajo de ella)? Con ayudas o en un duelo, donde ¡LISTO! va en esa fila (tarea 343)
 const ppFilaBajoTablero = T => !!T && (!!T.nim || ppAyudasEnNivel(T));
 function ppBarraAyudas() {
-  const b = $pp('#pp-ayudas'), T = PP_P && PP_P.T;
+  const b = $pp('#pp-ayudas'), T = PP_P && PP_P.T, eq = $pp('#pp-ayudas-equipo');
   if (!b) return;
+  if (eq) eq.hidden = true;
   // con la cortinilla del duelo puesta no salen: taparían su tarjeta «Así se gana» (tarea #129); vuelven al pulsar ¡A JUGAR!
   const ver = PP_PANT.actual === 'sala' && T && !T.hecho && ppAyudasEnNivel(T) && !ppCortActiva();
   b.hidden = !ver; if (!ver) return;
@@ -48,8 +49,23 @@ function ppBarraAyudas() {
     bt.onclick = () => { play('select'); ppPulsaAyuda(k); };
     b.appendChild(bt);
   }
-  if (duelo) PP_HAB_D2.botones(b, T);   // los compañeros de Duelos con botón (js/comun/nim/habilidades-duelo.js)
+  if (duelo) ppBarraEquipoDuelo(eq || b, T);   // los compañeros de Duelos con botón, en su fila (tarea 723)
   ppHabBotones(b, T);   // los compañeros de Pesadilla con botón (js/comun/mundos/habilidades-pesadilla.js)
+}
+// en un duelo, los botones de los compañeros de Duelos (regiones 2 y 3) van en su propia fila abajo (#pp-ayudas-equipo): junto a ¡LISTO! solo caben
+// Deshacer y la Pista, y con ellos al lado se salían de la pantalla (tarea 723)
+function ppBarraEquipoDuelo(fila, T) {
+  if (fila.id === 'pp-ayudas-equipo') fila.innerHTML = '';
+  PP_HAB_D2.botones(fila, T);   // js/comun/nim/habilidades-duelo.js
+  PP_HAB_D3.botones(fila, T);   // y los de la región 3 (js/comun/nim/habilidades-duelo-r3.js)
+  if (fila.id !== 'pp-ayudas-equipo') return;
+  fila.hidden = !fila.children.length;
+  // cada uno, encima de su hueco de «Tu equipo» (ppHuecoEquipo, js/comun/partida/marcador.js)
+  const eq = ppEquipoNivel(T.d);
+  for (const bt of fila.children) {
+    const [x, y] = ppHuecoEquipo(Math.max(0, eq.indexOf(bt.dataset.id)), T.n);
+    bt.style.left = (x - 42) + 'px'; bt.style.top = (y - 48) + 'px';
+  }
 }
 function ppPulsaAyuda(k) {
   const T = PP_P && PP_P.T; if (!T || T.hecho || ppCortActiva()) return;   // con la cortinilla del jefe puesta, las ayudas esperan
@@ -125,6 +141,7 @@ function ppNimVuelveA(T, destino) {
   T.up = Uint8Array.from(destino.up); N.errores = destino.errores; N.fin = null; N.turno = 'yo'; N.fila = null; N.esta = []; N.pistaNim = null;
   N.inicio = null; N.arrastre = null; if (N.barra) N.barra = PP_DUELO_ESTRELLAS.quita(N.barra, destino.errores);   // el tiempo gastado no vuelve (js/comun/nim/duelo-cruz.js)
   PP_HAB_D2.vuelveA(N, destino);   // las filas partidas, como en la foto (js/comun/nim/habilidades-duelo.js)
+  PP_HAB_D3.vuelveA(N);   // nada a medias de la región 3 (js/comun/nim/habilidades-duelo-r3.js)
   PP_DM.vuelveA(N, destino);   // con manía, lo que guarda su motor (js/comun/nim/duelo-manias-juego.js)
   T.hecho = false;
   PP_FX.celdas = {}; for (let i = 0; i < T.up.length; i++) if (T.mask[i]) PP_FX.celdas[i] = { t: 0, dir: T.up[i] ? 'sube' : 'pop', demora: 0 };   // cada burbuja sube o baja a su sitio

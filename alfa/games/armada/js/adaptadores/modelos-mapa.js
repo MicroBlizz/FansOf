@@ -1,6 +1,6 @@
 // Fans of Armada · adaptador · MODELOS EN EL MAPA: pinta en un lienzo WebGL los cascos que tienen modelo 3D de Yoshi (AR.fichasModelo,
 // cargados con AR.tresModelos), vistos desde arriba con la misma escala que el mapa. Va en capas, una encima de otra y del mismo tamaño:
-// el fondo (2D, se pinta una vez), los modelos (este lienzo) y el lienzo del juguete, transparente, donde AR.pintar sigue dibujando lo
+// el fondo (2D, se repinta solo cuando se mueve la cámara), los modelos (este lienzo) y el lienzo del juguete, transparente, donde AR.pintar sigue dibujando lo
 // demás (escudos, torres, barras, órdenes, proyectiles); el casco plano solo lo salta en las naves que salen aquí. Copiar el lienzo 3D al
 // 2D cada cuadro obligaba a leerlo de la GPU (50 ms por cuadro en la CPU de un móvil de gama media). Sin WebGL (o con ?vista=plano) no
 // se crea y el juguete se ve como siempre.
@@ -44,8 +44,8 @@ AR.modelosMapa = (() => {
     capas.className = 'ar-capas';
     lienzo.parentNode.insertBefore(capas, lienzo);
     capas.appendChild(lienzo);
-    const fondo = capa(mapa, lienzo);
-    AR.pintar.fondo(fondo.getContext('2d'), mapa);
+    const fondo = capa(mapa, lienzo).getContext('2d');
+    let encuadrado = null;   // la clave del encuadre con que se pintó el fondo: solo se repinta si la cámara se mueve
     const render = new THREE.WebGLRenderer({ canvas: capa(mapa, lienzo), alpha: true, antialias: true });
     render.setClearColor(0x000000, 0);
     const escena = new THREE.Scene();
@@ -79,9 +79,21 @@ AR.modelosMapa = (() => {
       p.grupo.visible = true;
       return p.ajuste;
     }
-    // naves: las fotos de AR.pintar ({ id, bando, casco, x, y, orientacion, largo, viva }). Devuelve las pintadas con modelo: id ->
+    // el fondo y la cámara ortográfica con el encuadre de AR.camara ({ matriz, ventana }; sin él, el mapa entero)
+    function encuadra(encuadre) {
+      const clave = encuadre ? encuadre.matriz.join() : '';
+      if (clave === encuadrado) return;
+      encuadrado = clave;
+      fondo.setTransform(...(encuadre ? encuadre.matriz : [1, 0, 0, 1, 0, 0]));
+      AR.pintar.fondo(fondo, mapa);
+      const w = encuadre ? encuadre.ventana : { izq: 0, der: mapa.ancho, arriba: 0, abajo: mapa.alto };
+      Object.assign(camara, { left: w.izq, right: w.der, top: -w.arriba, bottom: -w.abajo });
+      camara.updateProjectionMatrix();
+    }
+    // naves: las fotos de AR.pintar ({ id, bando, casco, x, y, orientacion, largo, viva }); encuadre: el de la cámara. Devuelve las pintadas con modelo: id ->
     // { anclajes, ajuste } (sus torres en el modelo y su escala sobre el largo, para que AR.pintar ponga ahí los puntos y el contorno)
-    function dibuja(naves) {
+    function dibuja(naves, encuadre) {
+      encuadra(encuadre);
       const cuenta = {};
       const pintadas = new Map();
       for (const p of puestas.values()) p.grupo.visible = false;   // la que no salga ahora (hundida) no se ve

@@ -1,6 +1,6 @@
 // Fans of Armada · adaptador · PANTALLA: lo que va encima del lienzo en HTML: la cabecera con el turno, la chatarra, el objetivo y la fase, el botón de confirmar,
 // el del modo de viaje de la orden, la lista de la escuadra (con la marca de orden de cada nave, para seleccionarla), la barra de la nave
-// seleccionada (frenar, borrar la orden, no disparar), la leyenda de los
+// seleccionada (frenar, borrar la orden, no disparar, el escudo con su mini menú de sectores), la leyenda de los
 // tres tipos de daño, la elección de la escuadra al empezar, el mapa del sistema de la campaña, el astillero y el cartel del final. No decide nada: avisa por las funciones
 // que le pasa principal.js. Los textos salen de AR.TEXTOS y pasan por tr().
 'use strict';
@@ -30,7 +30,36 @@ AR.pantalla = (() => {
     return p;
   }
 
-  // alBarra = { frena, suelta, fuego, escudo, capitan, formacion }: lo que hace cada botón de la barra de la nave
+  // el mini menú del escudo: los cuatro sectores alrededor de la nave (la proa arriba), cada uno un botón que lo enciende o lo apaga
+  function menuEscudo(alSector) {
+    const menu = el('div', 'ar-menu-escudo');
+    menu.hidden = true;
+    piezas.sectores = {};
+    for (const s of AR.SECTORES) {
+      piezas.sectores[s] = boton('', () => alSector(s));
+      piezas.sectores[s].classList.add('ar-secundario', `ar-sector-${s}`);
+      menu.append(piezas.sectores[s]);
+    }
+    menu.append(el('span', 'ar-sector-nave', T.barra.sectores.nave));
+    return menu;
+  }
+  // pinta el mini menú: cada sector con su nombre y su carga (en puntos), pulsado si está encendido; el último encendido no se puede apagar
+  function pintaMenu(abierto, escudo) {
+    piezas.menu.hidden = !abierto;
+    if (!abierto) return;
+    const encendidos = AR.SECTORES.length - escudo.apagados.length;
+    for (const s of AR.SECTORES) {
+      const on = !escudo.apagados.includes(s);
+      const b = piezas.sectores[s];
+      b.textContent = tr(on ? T.barra.sectores.encendido : T.barra.sectores.apagado, { s: tr(T.barra.sectores[s]), n: Math.round(escudo.carga[s]) });
+      b.setAttribute('aria-pressed', String(on));
+      b.classList.toggle('ar-pulsado', on);
+      b.disabled = on && encendidos === 1;
+    }
+  }
+
+  // alBarra = { frena, suelta, fuego, escudo, sector, capitan, formacion }: lo que hace cada botón de la barra de la nave (sector(s), el de
+  // cada sector del mini menú del escudo)
   function monta(contenedor, alConfirmar, alViajar, alBarra) {
     const cabeza = el('header', 'ar-cabeza');
     piezas.turno = el('span', 'ar-turno');
@@ -47,7 +76,7 @@ AR.pantalla = (() => {
     piezas.frena = boton(T.barra.frena, alBarra.frena);
     piezas.suelta = boton(T.barra.suelta, alBarra.suelta);
     piezas.fuego = boton(T.barra.noDisparar, alBarra.fuego);
-    piezas.escudo = boton(T.barra.escudo.ninguno, alBarra.escudo);
+    piezas.escudo = boton('', alBarra.escudo);
     piezas.capitan = boton('', alBarra.capitan);
     piezas.formacion = boton(T.barra.formacion, alBarra.formacion);
     piezas.barra.append(piezas.frena, piezas.suelta, piezas.fuego, piezas.escudo, piezas.capitan, piezas.formacion);
@@ -55,7 +84,8 @@ AR.pantalla = (() => {
     piezas.barra.hidden = true;
     piezas.panel = el('section', 'ar-panel');
     piezas.panel.hidden = true;
-    contenedor.append(cabeza, piezas.escuadra, leyenda(), piezas.barra, piezas.panel);
+    piezas.menu = menuEscudo(alBarra.sector);
+    contenedor.append(cabeza, piezas.escuadra, leyenda(), piezas.menu, piezas.barra, piezas.panel);
   }
 
   // la lista de la escuadra: una fila por nave propia con su nombre y su marca de orden ('nueva', 'anterior', 'sin'; o caída). La
@@ -75,20 +105,23 @@ AR.pantalla = (() => {
     piezas.escuadra.replaceChildren(...filas);
   }
 
-  // la barra de la nave seleccionada: nave = { orden, suelta, fuego, refuerzo, capitan, formacion } (orden: si tiene orden; suelta: si va a
-  // la deriva; fuego: si dispara; refuerzo: el sector reforzado o null; capitan: su estado, como AR.Capitan; formacion: si va en formación),
-  // o null para esconderla; «formación» queda pulsado mientras va en formación. Frenar y borrar
-  // la orden se apagan si ya no hay nada que quitar; «no disparar» queda pulsado mientras la nave no dispara, el escudo dice qué sector
-  // refuerza y el capitán queda pulsado si usa su habilidad este turno (apagado, con los turnos que le faltan, si recarga)
+  // la barra de la nave seleccionada: nave = { orden, suelta, fuego, escudo, menuEscudo, capitan, formacion } (orden: si tiene orden; suelta:
+  // si va a la deriva; fuego: si dispara; escudo: { carga, tope, apagados } por sector; menuEscudo: si su mini menú está abierto; capitan:
+  // su estado, como AR.Capitan; formacion: si va en formación), o null para esconderla; «formación» queda pulsado mientras va en formación.
+  // Frenar y borrar la orden se apagan si ya no hay nada que quitar; «no disparar» queda pulsado mientras la nave no dispara, el escudo
+  // dice cuántos sectores lleva encendidos (pulsado con el menú abierto) y el capitán queda pulsado si usa su habilidad este turno
+  // (apagado, con los turnos que le faltan, si recarga)
   function barra(nave) {
     piezas.barra.hidden = !nave;
+    pintaMenu(Boolean(nave && nave.menuEscudo), nave && nave.escudo);
     if (!nave) return;
     piezas.frena.disabled = !nave.orden && !nave.suelta;
     piezas.suelta.disabled = !nave.orden;
     piezas.fuego.setAttribute('aria-pressed', String(!nave.fuego));
     piezas.fuego.classList.toggle('ar-pulsado', !nave.fuego);
-    piezas.escudo.textContent = tr(T.barra.escudo[nave.refuerzo || 'ninguno']);
-    piezas.escudo.classList.toggle('ar-pulsado', Boolean(nave.refuerzo));
+    piezas.escudo.textContent = tr(T.barra.escudo, { n: AR.SECTORES.length - nave.escudo.apagados.length });
+    piezas.escudo.setAttribute('aria-expanded', String(Boolean(nave.menuEscudo)));
+    piezas.escudo.classList.toggle('ar-pulsado', Boolean(nave.menuEscudo));
     const c = nave.capitan;
     piezas.capitan.hidden = !c.habilidad;
     piezas.capitan.textContent = tr(c.espera ? T.barra.capitanEspera : T.barra.capitan, { h: tr(c.nombre).toUpperCase(), n: c.espera });

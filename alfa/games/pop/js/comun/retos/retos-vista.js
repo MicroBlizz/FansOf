@@ -47,7 +47,8 @@ function ppVentanaRetos(m) {
   t.classList.add('pp-retos-ventana');
   t.appendChild(ppBoton(tr('PASAPORTE'), 'pp-btn', () => ppVentanaPasaporte(ppNumeroDeRegion(m))));
   ppBotonVolver(t, ppCierra, { tema: 'mundos' });
-  ppTutorial('retos');
+  // en el Mundo Píxel, la segunda vez Lola explica el reto del túnel (la primera, los retos en general)
+  ppTutorial(SAVE.tuto.retos && D.retos.some(r => r.tipo === 'tunel') ? 'retosTunel' : 'retos');
 }
 /* ---------- el pasaporte ---------- */
 function ppPasaporteSello(m, nuevo) {
@@ -74,11 +75,15 @@ function ppVentanaPasaporte(n, nuevo = null) {
   ppPasaportePestanas(t, n);
   t.insertAdjacentHTML('beforeend', `<div class="pp-pasa-libro"><p class="pp-pasa-reg">${ppEsc(tr('Región {n} · {nombre}', { n, nombre: tr(R.nombre) }))} · ${ppEsc(tr('{a} de {b} sellos', { a: P.llevas, b: P.total }))}</p>
     <div class="pp-pasa-sellos">${ppRetosMundosRegion(n).map(m => ppPasaporteSello(m, nuevo)).join('')}</div>
-    <div class="pp-pasa-premio${P.completo ? ' pp-hecho' : ''}"><img src="${ppRetosImg(ppRetosFondoPremio(premio))}" alt=""><span>${ppEsc(P.completo ? tr('¡Pasaporte completo! Ya tienes su marco y su postal en el perfil.') : tr('Con los 10 sellos: su postal y su marco para el perfil. No se venden.'))}</span></div></div>`);
+    <div class="pp-pasa-premio${P.completo ? ' pp-hecho' : ''}"><img src="${ppRetosImg(ppRetosFondoPremio(premio, n))}" alt=""><span>${ppEsc(P.completo ? tr('¡Pasaporte completo! Ya tienes su marco y su postal en el perfil.') : tr('Con los 10 sellos: su postal y su marco para el perfil. No se venden.'))}</span></div></div>`);
   ppBotonVolver(t, ppCierra, { tema: 'mundos' });
   if (nuevo !== null) { play('ppPremio'); ppLolaDiceSello(); } else ppTutorial('pasaporte');
 }
-// el fondo del premio de una región, del catálogo del perfil
-const ppRetosFondoPremio = premio => (PP_PERFIL_CAT.fondo.find(x => x.id === premio.fondo) || PP_PERFIL_CAT.fondo[0]).img;
+// el fondo del premio de la región n, del catálogo del perfil; si aún no está en él (el Mundo Píxel, hasta que el servidor lo conozca), el
+// fondo de su último mundo, como la postal del Valle
+function ppRetosFondoPremio(premio, n) {
+  const d = PP_PERFIL_CAT.fondo.find(x => x.id === premio.fondo), M = PP_REGIONES[n - 1].mundos;
+  return d ? d.img : (M.length && M[M.length - 1].fondo) || PP_PERFIL_CAT.fondo[0].img;
+}
 // Lola celebra el sello nuevo: la primera vez explica el pasaporte; después, una frase corta (sin consejos apagados, nada)
 function ppLolaDiceSello() { if (!SAVE.tuto.pasaporte) ppTutorial('pasaporte'); else if (!SAVE.sinConsejos) ppLolaDice(tr('¡Sello nuevo! Te lo has ganado tú.')); }

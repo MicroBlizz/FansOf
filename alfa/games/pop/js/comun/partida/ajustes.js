@@ -20,9 +20,10 @@ const AJUSTES = {
 const PP_CFG = {
   vida: 5,                   // corazones; se pierde uno al quedarte sin toques con burbujas sin reventar (o al salir a medias)
   recarga: 30 * 60 * 1000,   // cada cuánto vuelve un corazón (ms), también con el juego cerrado
-  cofreVidasDia: 3,          // corazones al día que puede dar el Cofre del tesoro con un toque de 5 (tarea #236, Pepins 20-11-2026); después da +1 toque
+  cofreVidasDia: 1,          // corazones al día que puede dar el Cofre del tesoro con un toque de 5 (tarea #236; 1 desde la tarea 699, Pepins 09-12-2026)
   cofrePops: { toque: 4, vida: 5 },   // el Premio doble del Cofre: un toque de 4 pops da +1 toque; uno de 5, +1 corazón (js/comun/coleccion/habilidades.js, premio)
-  precioVidas: 150,          // monedas por llenar los corazones de golpe
+  precioVidas: 300,          // monedas por llenar los corazones de golpe (150 hasta la tarea 699)
+  llenarMonedasDia: 1,       // veces al día que se pueden llenar con monedas; después, solo con perlas (tarea 699, Pepins 09-12-2026)
   pocosToques: 3,            // con estos toques o menos el contador late, y al llegar a ellos sale «¡Quedan 3 toques!» con un aviso (Pepins, tarea 443)
   equipo: 3,                 // huecos del equipo de serie (Daniel, 02-11-2026: con 4 era muy fácil; antes 4)
   huecosMax: 6,              // con los comprados (Daniel, 30-10-2026: comprar huecos con monedas, hasta 6, cada uno más caro)
@@ -103,13 +104,17 @@ const PP_CFG = {
   // el ritmo del rival en los niveles con duelo (js/comun/nim/nimnivel.js), en ms: `espera` hasta su primera burbuja y `paso` entre una y otra.
   // Si abre él la partida, sale «¡Empieza …!» y va más despacio para que se vea qué quita (tarea #180)
   rivalNim: { normal: { espera: 380, paso: 380 }, abre: { espera: 1100, paso: 650 } },
-  // el equipo típico de cada mundo (de 1 a 10), con el que el generador pone los toques de la lista desde el mundo 2 con la nueva dificultad
+  // el equipo típico de cada mundo (de 1 a 30), con el que el generador pone los toques de la lista desde el mundo 2 con la nueva dificultad
   // (js/comun/partida/dificultad.js; tarea 494, ADR 269; datos fijos). Sale de `eligeEquipo` del robot de dificultad (herramientas/pruebas/balance/pop/
   // equipo.mjs): los 3 compañeros de mundos ya pasados que más toques ahorran a la lista, con los compañeros ya debilitados. Al tocar a los compañeros
   // se vuelve a sacar (lo vigila tests/herramientas/balance/pop-equipo.test.mjs)
   equipoTipico: [[],
     ['bunny', 'becario'], ['ceo', 'bunny', 'becario'], ['ceo', 'copito', 'bunny'], ['ceo', 'copito', 'bunny'], ['algodon', 'ceo', 'copito'],
-    ['algodon', 'ceo', 'copito'], ['algodon', 'ceo', 'nubecita'], ['algodon', 'ceo', 'hada'], ['algodon', 'ceo', 'hada']],   // sacado de nuevo el 03-12-2026 (tarea 533)
+    ['algodon', 'ceo', 'copito'], ['algodon', 'ceo', 'nubecita'], ['algodon', 'ceo', 'hada'], ['algodon', 'ceo', 'hada'],   // región 1 (03-12-2026, tarea 533)
+    ['astro', 'algodon', 'ceo'], ['astro', 'algodon', 'ceo'], ['astro', 'algodon', 'ceo'], ['astro', 'algodon', 'copito'], ['astro', 'algodon', 'copito'],
+    ['astro', 'algodon', 'ceo'], ['astro', 'algodon', 'ceo'], ['algodon', 'astro', 'hada'], ['algodon', 'ceo', 'hada'], ['ceo', 'algodon', 'hada'],   // región 2
+    ['astro', 'algodon', 'becario'], ['astro', 'algodon', 'becario'], ['astro', 'algodon', 'becario'], ['astro', 'becario', 'algodon'], ['astro', 'becario', 'algodon'],
+    ['becario', 'astro', 'algodon'], ['astro', 'becario', 'algodon'], ['hada', 'algodon', 'astro'], ['hada', 'algodon', 'ceo'], ['hada', 'algodon', 'astro']],   // región 3 (las dos, 09-12-2026 con los saltos según el tablero: tarea 699)
   // el generador de niveles (js/comun/mundos/niveles.js, ppConstruye; tarea #196): cuántas partidas simula de quien juega normal para poner el límite
   // (antes 40) y cuántas de una que no se despista, para que nunca salga un nivel que ni ella pueda pasar
   generador: { tiradas: 200, listas: 20, tiradasLista: 40, tiradasEquipo: 60 },   // tiradasLista: partidas de la lista desde el mundo 2 (tarea #353, ADR 214); tiradasEquipo: las de la lista con equipo y racha (nueva dificultad)
@@ -198,7 +203,7 @@ const PP_SLIMES = {
   lola:    { nombre: 'Lola', color: '#ffb88a', color2: '#e07a3c', pinta: 'pelo',
              pasiva: 'Chivatazo', texto: 'Al empezar te marca una burbuja buena, y otra cada 2 combos. En duelos, una lupa gratis.', fx: { combo: 2, pista: 1 } },
   cofre:   { nombre: 'Cofre del tesoro', color: '#ffd64a', color2: '#c98a12', pinta: 'dientes',
-             pasiva: 'Premio doble', texto: 'Con 4 pops en un toque, +1 toque. Con 5, +1 corazón (máximo 3 veces al día).', fx: { premio: 1 } },
+             pasiva: 'Premio doble', texto: 'Con 4 pops en un toque, +1 toque. Con 5, +1 corazón (máximo 1 vez al día).', fx: { premio: 1 } },
   ceo:     { nombre: 'El CEO', color: '#8a8aa8', color2: '#4a4a66', pinta: 'corbata',
              pasiva: 'Recorte de plantilla', texto: 'Cada 15 pops, hace pop en dos burbujas buenas.', fx: { salta: 15, golpes: 2 } },
   // los amigos de los mundos 3 a 6 (30-10-2026, para que los huecos 5.º y 6.º sirvan); `prefiere`: salta antes a las de ese tipo

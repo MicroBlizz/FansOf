@@ -1,4 +1,4 @@
-// Fans of Pop · Inglés: la Torre del CEO, la historia que cuenta Lola (tarea 514, js/comun/mundos/historia-datos.js).
+// Fans of Pop · Inglés: la Torre del CEO, la historia que cuenta Lola (tareas 514 y 619, js/comun/mundos/historia-datos.js).
 'use strict';
 IDIOMA.add({
   "Me llamo Lola y hasta ayer trabajaba en Microblizz. Me despidieron por email, con una diapositiva. Voy a subir a la Torre a pedirle cuentas al CEO, y tú me vas a ayudar a abrirme paso.": "My name is Lola and until yesterday I worked at Microblizz. They fired me by email, with a slide. I'm going up the Tower to make the CEO answer for it, and you're going to help me fight my way through.",
@@ -18,6 +18,17 @@ IDIOMA.add({
   "Piso {n}": "Floor {n}",
   "Todavía cerrado": "Still locked",
   "Aquí estás": "You are here",
-  "El final de la Torre": "The end of the Tower",
+  "Fin del piso {n}: {nombre}": "End of floor {n}: {nombre}",
+  "Microblizz ha comprado el Mundo Píxel. Quiere \"remasterizarlo\": más brillos, más anuncios y menos alma. Vamos a salvarlo cuadradito a cuadradito.": "Microblizz has bought Pixel World. They want to \"remaster\" it: more shine, more ads and less soul. Let's save it one little square at a time.",
+  "Los tucanes no quieren gráficos nuevos. Dicen que con ocho colores se vive muy bien.": "The toucans don't want new graphics. They say eight colours are plenty to live on.",
+  "El CEO quiere poner aquí un oasis de pago. De momento, el agua sigue siendo gratis.": "The CEO wants to put a pay-to-drink oasis here. For now, the water is still free.",
+  "Este volcán echa gominolas, no lava. Microblizz quiere venderlas en sobres sorpresa.": "This volcano spits out gummies, not lava. Microblizz wants to sell them in mystery packs.",
+  "Estas luces del cielo van a 8 bits y son preciosas. No necesitan un parche de 40 gigas.": "These sky lights run at 8 bits and they're gorgeous. They don't need a 40-gig patch.",
+  "En este mapa no hay cofres de botín: hay monedas de verdad. Rarísimo, viniendo de esta empresa.": "There are no loot boxes on this map: just real coins. Very odd, coming from this company.",
+  "Aquí se hacían juguetes que duraban años. Microblizz los quiere con una pila que no se puede cambiar.": "Toys made here used to last for years. Microblizz wants them with a battery you can't replace.",
+  "Estos libros mágicos se leen sin suscripción. Por eso Microblizz los quiere \"digitalizar\".": "These magic books can be read without a subscription. That's why Microblizz wants to \"digitise\" them.",
+  "Una moneda, una partida. Sin pases de temporada. Así eran las cosas antes.": "One coin, one game. No season passes. That's how things used to be.",
+  "El CEO se ha coronado rey del Mundo Píxel. Este castillo es su remaster. Vamos a devolverle los píxeles a todo el mundo.": "The CEO has crowned himself king of Pixel World. This castle is his remaster. Let's give the pixels back to everyone.",
+  "El rey se queda sin corona y sin remaster. El Mundo Píxel sigue igual de cuadrado y de bonito. ¿Quedan más Torres? Yo diría que sí.": "The king is left with no crown and no remaster. Pixel World stays just as square and just as lovely. Are there more Towers? I'd say so.",
   "Seguir": "Keep going"
 });

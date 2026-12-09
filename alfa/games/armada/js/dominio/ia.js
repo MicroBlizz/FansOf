@@ -15,9 +15,10 @@ AR.ia = {
     const punto = AR.geo.dentro(AR.geo.avanza(blanco, desdeBlanco + cfg.rodeo, nave.alcanceMaximo * cfg.distancia), mapa);
     return { x: punto.x, y: punto.y, orientacion: AR.ia.deCostado(nave, punto, blanco) };
   },
-  // el sector del escudo que refuerza: el que enseñará al blanco cuando llegue a su pose
-  refuerzo(pose, blanco) {
-    return AR.geo.sector(pose.orientacion, AR.geo.rumbo(pose, blanco));
+  // los sectores del escudo que apaga: el contrario al que enseñará al blanco cuando llegue a su pose (su carga pasa a los otros tres).
+  // No lo concentra todo en uno: así le queda algo en los costados si la rodean (banco de planes, escenario 5)
+  apagados(pose, blanco) {
+    return [AR.OPUESTO[AR.geo.sector(pose.orientacion, AR.geo.rumbo(pose, blanco))]];
   },
   // si usa la habilidad de su capitán este turno: lista y útil (los motores siempre, para esquivar; la andanada a tiro; los escudos si le
   // queda poco)
@@ -47,10 +48,10 @@ AR.ia = {
     return { x: punto.x, y: punto.y, orientacion: AR.ia.deCostado(nave, punto, blanco) };
   },
   // el plan entero de una nave para un turno: su pose (la de una nave taller, junto a sus `aliadas`, adonde van según `destinos`), el
-  // sector que refuerza y si usa la habilidad del capitán
+  // sectores del escudo que apaga y si usa la habilidad del capitán
   plan(nave, blanco, cfg, mapa, aliadas = [], destinos = {}) {
     const pose = (nave.reparacion && AR.ia.junto(nave, blanco, aliadas, cfg, mapa, destinos)) || AR.ia.orden(nave, blanco, cfg, mapa);
-    return { ...pose, refuerzo: AR.ia.refuerzo(pose, blanco), habilidad: AR.ia.habilidad(nave, blanco, cfg) };
+    return { ...pose, apagados: AR.ia.apagados(pose, blanco), habilidad: AR.ia.habilidad(nave, blanco, cfg) };
   },
   // los planes de las naves vivas de un bando (id -> plan): las taller las últimas, para ir adonde van sus aliadas este turno; las fijas
   // (la estación) no llevan plan. blancoDe(nave) da el blanco de cada una

@@ -47,8 +47,22 @@ body { display: grid; place-items: center; min-height: 100vh; min-height: 100dvh
 .ar-escuadra .ar-caida { text-decoration: line-through; }
 .ar-escuadra .ar-callada { color: var(--ink-dim); font-style: italic; }
 .ar-escuadra .ar-capitan, .ar-escuadra .ar-formacion { color: var(--gold); }
+/* con la vista acercada (AR.zoom): vuelve al mapa entero */
+.ar-vertodo { position: absolute; right: 1.5%; bottom: 5.5%; }
+.ar-vertodo[hidden] { display: none; }
 .ar-barra { position: absolute; left: 50%; bottom: 5.5%; transform: translateX(-50%); display: flex; gap: 10px; }
 .ar-barra .ar-pulsado { background: var(--gold); color: var(--outline); }
+/* el mini menú del escudo, abajo a la derecha por encima de la barra: la proa arriba, la popa abajo, babor a la izquierda y estribor a la
+   derecha */
+.ar-menu-escudo { position: absolute; right: 3%; bottom: 24%; display: grid; gap: 6px; align-items: center;
+  grid-template-columns: repeat(3, auto); grid-template-areas: ". proa ." "babor nave estribor" ". popa ."; }
+.ar-menu-escudo[hidden] { display: none; }
+.ar-menu-escudo .ar-boton { min-height: 40px; padding: 0 12px; }
+.ar-menu-escudo .ar-pulsado { background: var(--gold); color: var(--outline); }
+.ar-menu-escudo .ar-pulsado:disabled { opacity: 0.75; }
+.ar-sector-proa { grid-area: proa; } .ar-sector-popa { grid-area: popa; }
+.ar-sector-babor { grid-area: babor; } .ar-sector-estribor { grid-area: estribor; }
+.ar-sector-nave { grid-area: nave; text-align: center; font-weight: 800; color: var(--ink-dim); font-size: clamp(10px, 1.2cqw, 15px); }
 .ar-lista { min-height: 1.4em; font-weight: 700; color: var(--gold); }
 /* cada nave elegida: su capitán y, al lado, sus huecos de módulo, más pequeños */
 .ar-lista { flex-direction: column; align-items: center; gap: 6px; }

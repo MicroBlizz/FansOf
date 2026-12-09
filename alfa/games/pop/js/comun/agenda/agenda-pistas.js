@@ -25,7 +25,8 @@ const PP_AGENDA_PISTAS = Object.freeze({
   w10n1: 'Llega al Espacio.',
   // Mundo Píxel
   w21n1: 'Llega a la Cueva de Cristales.',
-  pixelTubo: 'Juega un nivel del Mundo Píxel.', cositas: 'Juega un nivel.', companeroAnima: 'Rescata al compañero de un mundo.',
+  pixelTubo: 'Juega un nivel del Mundo Píxel.', retosTunel: 'Mira los retos de un mundo píxel.',
+  caminoPixel: 'Abre el camino de un mundo píxel.', caminoMoneda: 'Busca en el camino de un mundo píxel.', caminoComp: 'Sube por el camino de un mundo píxel.', monedasPixel: 'Busca las 10 monedas escondidas del Mundo Píxel.', cositas: 'Juega un nivel.', companeroAnima: 'Rescata al compañero de un mundo.',
   w22n1: 'Llega a la Selva de los Tucanes.',
   w23n1: 'Llega al Oasis del Desierto.',
   w24n1: 'Llega al Volcán de Gominola.',
@@ -35,8 +36,20 @@ const PP_AGENDA_PISTAS = Object.freeze({
   w28n1: 'Llega a la Biblioteca Mágica.',
   w29n1: 'Llega al Salón Recreativo.',
   w30n1: 'Llega al Castillo Píxel.',
+  // los escondidos de Duelos y Pesadilla del Mundo Píxel (tarea 723)
+  r3_teletransporte: 'Burbuja arcoíris de día en la Cueva de Cristales.',
+  r3_lag: 'Burbuja arcoíris de día en el Oasis del Desierto.',
+  r3_encoger: 'Burbuja arcoíris de día en la Montaña de la Aurora.',
+  r3_doblefila: 'Burbuja arcoíris de día en la Fábrica de Juguetes.',
+  r3_pausa: 'Burbuja arcoíris de día en el Salón Recreativo.',
+  r3_fotosol: 'Burbuja arcoíris de noche en la Selva de los Tucanes.',
+  r3_arranque: 'Burbuja arcoíris de noche en el Volcán de Gominola.',
+  r3_guardar: 'Burbuja arcoíris de noche en la Isla del Tesoro.',
+  r3_filasverdes: 'Burbuja arcoíris de noche en la Biblioteca Mágica.',
+  r3_calorfrio: 'Burbuja arcoíris de noche en el Castillo Píxel.',
   // Compañeros
   amigo: 'Pasa el nivel 3 y juega con tu equipo.',
+  saltosGrande: 'Juega un tablero grande con tu equipo.',
   arcoiris: 'A veces una burbuja brilla. ¡Mira bien!',
   escondidos: 'Rescata a tu primer compañero.',
   equipoToca: 'Juega un nivel con amigos en tu equipo.',
@@ -86,6 +99,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   // Tienda y regalos
   regaloSeguidos: 'Pasa el nivel 3 y abre tu regalo.',
   sinCorazones: 'Te lo cuento si te quedas sin corazones.',
+  llenarDia: 'Llena con monedas y vuelve a quedarte sin corazones.',
   pase: 'Pasa el nivel 9 y abre el pase.',
   hucha: 'Pasa el nivel 6 y abre la hucha.',
   tienda: 'Abre la tienda.',

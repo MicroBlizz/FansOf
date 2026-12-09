@@ -1,4 +1,4 @@
-// Fans Of · paquete games/armada/paquetes/juego-2.js (construir, ADR 276): 10 archivos; la tabla de líneas va en games/armada/paquetes/juego-2.js.lineas.json
+// Fans Of · paquete games/armada/paquetes/juego-2.js (construir, ADR 276): 12 archivos; la tabla de líneas va en games/armada/paquetes/juego-2.js.lineas.json
 // Fans of Armada · dominio · FICHAS DE LOS MODELOS 3D de Yoshi: qué .glb lleva cada casco (y, cuando los haya, cada casco de una facción:
 // clave «casco-facción»), con qué largo de proa a popa se pone y sus ANCLAJES: dónde va cada torre, módulo o defensa puntual sobre ese
 // modelo y hacia dónde dispara. Las posiciones son de nave (x a proa, y a estribor, z arriba, quilla en z = 0) y salen de mirar el modelo
@@ -265,7 +265,7 @@ AR.tresModelos = (alCargar = null) => {   // alCargar(archivo): avisa al llegar 
 ;
 // Fans of Armada · adaptador · MODELOS EN EL MAPA: pinta en un lienzo WebGL los cascos que tienen modelo 3D de Yoshi (AR.fichasModelo,
 // cargados con AR.tresModelos), vistos desde arriba con la misma escala que el mapa. Va en capas, una encima de otra y del mismo tamaño:
-// el fondo (2D, se pinta una vez), los modelos (este lienzo) y el lienzo del juguete, transparente, donde AR.pintar sigue dibujando lo
+// el fondo (2D, se repinta solo cuando se mueve la cámara), los modelos (este lienzo) y el lienzo del juguete, transparente, donde AR.pintar sigue dibujando lo
 // demás (escudos, torres, barras, órdenes, proyectiles); el casco plano solo lo salta en las naves que salen aquí. Copiar el lienzo 3D al
 // 2D cada cuadro obligaba a leerlo de la GPU (50 ms por cuadro en la CPU de un móvil de gama media). Sin WebGL (o con ?vista=plano) no
 // se crea y el juguete se ve como siempre.
@@ -309,8 +309,8 @@ AR.modelosMapa = (() => {
     capas.className = 'ar-capas';
     lienzo.parentNode.insertBefore(capas, lienzo);
     capas.appendChild(lienzo);
-    const fondo = capa(mapa, lienzo);
-    AR.pintar.fondo(fondo.getContext('2d'), mapa);
+    const fondo = capa(mapa, lienzo).getContext('2d');
+    let encuadrado = null;   // la clave del encuadre con que se pintó el fondo: solo se repinta si la cámara se mueve
     const render = new THREE.WebGLRenderer({ canvas: capa(mapa, lienzo), alpha: true, antialias: true });
     render.setClearColor(0x000000, 0);
     const escena = new THREE.Scene();
@@ -344,9 +344,21 @@ AR.modelosMapa = (() => {
       p.grupo.visible = true;
       return p.ajuste;
     }
-    // naves: las fotos de AR.pintar ({ id, bando, casco, x, y, orientacion, largo, viva }). Devuelve las pintadas con modelo: id ->
+    // el fondo y la cámara ortográfica con el encuadre de AR.camara ({ matriz, ventana }; sin él, el mapa entero)
+    function encuadra(encuadre) {
+      const clave = encuadre ? encuadre.matriz.join() : '';
+      if (clave === encuadrado) return;
+      encuadrado = clave;
+      fondo.setTransform(...(encuadre ? encuadre.matriz : [1, 0, 0, 1, 0, 0]));
+      AR.pintar.fondo(fondo, mapa);
+      const w = encuadre ? encuadre.ventana : { izq: 0, der: mapa.ancho, arriba: 0, abajo: mapa.alto };
+      Object.assign(camara, { left: w.izq, right: w.der, top: -w.arriba, bottom: -w.abajo });
+      camara.updateProjectionMatrix();
+    }
+    // naves: las fotos de AR.pintar ({ id, bando, casco, x, y, orientacion, largo, viva }); encuadre: el de la cámara. Devuelve las pintadas con modelo: id ->
     // { anclajes, ajuste } (sus torres en el modelo y su escala sobre el largo, para que AR.pintar ponga ahí los puntos y el contorno)
-    function dibuja(naves) {
+    function dibuja(naves, encuadre) {
+      encuadra(encuadre);
       const cuenta = {};
       const pintadas = new Map();
       for (const p of puestas.values()) p.grupo.visible = false;   // la que no salga ahora (hundida) no se ve
@@ -414,6 +426,154 @@ AR.encaje = (() => {
     }
   }
   return Object.freeze({ ALTO, escala, monta });
+})();
+
+;
+// Fans of Armada · adaptador · CÁMARA: qué trozo del mapa se ve y a cuánto aumento (ADR del zoom, tarea 728). Es pura: cuentas con
+// números, sin DOM ni reloj. Una vista es { x, y, z }: la esquina de arriba a la izquierda del trozo visto, en unidades del mapa, y el
+// aumento (1 = el mapa entero, que es lo que ocupa el lienzo). Los puntos «del lienzo» van en píxeles del lienzo (0..mapa.ancho), ya sin
+// el estirado del CSS. Toda vista que sale de aquí está encajada: aumento entre 1 y `max`, y sin enseñar nada fuera del mapa.
+'use strict';
+AR.camara = (() => {
+  const entera = () => ({ x: 0, y: 0, z: 1 });
+  const limita = (v, min, max) => Math.min(max, Math.max(min, v));
+  // la vista dentro de las reglas: aumento entre 1 y max y el trozo visto dentro del mapa
+  function encaja(v, mapa, max) {
+    const z = limita(v.z, 1, max);
+    return { x: limita(v.x, 0, mapa.ancho - mapa.ancho / z), y: limita(v.y, 0, mapa.alto - mapa.alto / z), z };
+  }
+  // el punto del mapa que cae en un punto del lienzo
+  const aMapa = (v, p) => ({ x: v.x + p.x / v.z, y: v.y + p.y / v.z });
+  // acercar (factor > 1) o alejar (< 1) sin que se mueva lo que hay bajo el punto `p` del lienzo (la rueda del ratón, hacia el puntero)
+  function acerca(v, factor, p, mapa, max) {
+    return pellizco(v, { centro: p, largo: 1 }, { centro: p, largo: factor }, mapa, max);
+  }
+  // arrastrar la vista: lo que había en un punto del lienzo pasa a estar `d` píxeles más allá
+  const mueve = (v, d, mapa, max) => encaja({ x: v.x - d.x / v.z, y: v.y - d.y / v.z, z: v.z }, mapa, max);
+  // dos dedos: { centro, largo } de antes y de ahora (su punto medio en el lienzo y la distancia entre ellos). El aumento cambia lo que
+  // cambia la distancia y lo que estaba bajo el centro de antes queda bajo el de ahora (pellizcar y mover a la vez)
+  function pellizco(v, antes, ahora, mapa, max) {
+    const m = aMapa(v, antes.centro);
+    const z = limita(v.z * (antes.largo > 0 ? ahora.largo / antes.largo : 1), 1, max);
+    return encaja({ x: m.x - ahora.centro.x / z, y: m.y - ahora.centro.y / z, z }, mapa, max);
+  }
+  // { centro, largo } de dos puntos del lienzo
+  const dedos = (a, b) => ({ centro: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, largo: Math.hypot(a.x - b.x, a.y - b.y) });
+  // la matriz del lienzo 2D (setTransform) que pinta el mapa con esta vista
+  const matriz = v => [v.z, 0, 0, v.z, -v.x * v.z, -v.y * v.z];
+  // el trozo de mapa visto: sus bordes en unidades del mapa (para la cámara ortográfica de los modelos 3D)
+  const ventana = (v, mapa) => ({ izq: v.x, der: v.x + mapa.ancho / v.z, arriba: v.y, abajo: v.y + mapa.alto / v.z });
+  // si está acercada (más de un 1 % de aumento)
+  const acercada = v => v.z > 1.01;
+  return Object.freeze({ entera, encaja, aMapa, acerca, mueve, pellizco, dedos, matriz, ventana, acercada });
+})();
+
+;
+// Fans of Armada · adaptador · ZOOM: los gestos sobre el mapa (tarea 728). Reparte lo que pasa en el lienzo entre el juego y la cámara
+// (AR.camara): la rueda acerca hacia el puntero; dos dedos pellizcan y mueven a la vez; los botones derecho y central del ratón, y
+// cualquier arrastre fuera de la planificación, mueven la vista; un dedo o el botón izquierdo, mientras se planifica, juegan (pulsar y
+// arrastrar la orden, en puntos del mapa ya con la cámara deshecha). Un dedo no juega hasta que se levanta o se mueve un poco: si antes
+// llega el segundo, es un pellizco y no deja ninguna orden. Con la vista acercada sale el botón VER TODO, que vuelve al mapa entero.
+// Fuera del combate (sin mapa que ver) la cámara no se mueve.
+//   AR.zoom.monta({ lienzo, ui, mapa, cfg, mano, alCambiar })  →  { vista(), entera() }
+//     mano = { combate() (si hay mapa que mirar), planifica() (si un dedo juega), pulsa(p), arrastra(p), suelta() };
+//     alCambiar(): la cámara se ha movido, hay que repintar
+'use strict';
+AR.zoom = (() => {
+  const TEMBLOR = 8;    // píxeles del lienzo que puede moverse un dedo sin dejar de esperar al segundo
+  const LINEA = 16;     // píxeles por línea, para las ruedas que cuentan en líneas (deltaMode 1); las de páginas (2), el alto del lienzo
+
+  function monta({ lienzo, ui, mapa, cfg, mano, alCambiar }) {
+    const C = AR.camara;
+    let vista = C.entera();
+    const punteros = new Map();   // id del puntero -> su punto en el lienzo
+    let modo = null;              // 'juego' | 'espera' | 'mueve' | 'dedos' | 'quieto' (queda un dedo de un pellizco) | null
+    let espera = null;            // dónde se apoyó el dedo que espera
+    let dedos = null;             // { centro, largo } de los dos dedos en el último movimiento
+
+    const verTodo = document.createElement('button');
+    verTodo.type = 'button';
+    verTodo.className = 'ar-boton ar-secundario ar-vertodo';
+    verTodo.textContent = tr(AR.TEXTOS.verTodo);
+    verTodo.hidden = true;
+    verTodo.addEventListener('click', () => pon(C.entera()));
+    ui.append(verTodo);
+
+    function pon(v) {
+      vista = v;
+      verTodo.hidden = !C.acercada(v);
+      alCambiar();
+    }
+    // del evento al lienzo: el lienzo se estira con CSS, así que se deshace la escala
+    function enLienzo(ev) {
+      const r = lienzo.getBoundingClientRect();
+      return { x: (ev.clientX - r.left) * lienzo.width / r.width, y: (ev.clientY - r.top) * lienzo.height / r.height };
+    }
+    const alMapa = p => C.aMapa(vista, p);
+    function juega(p) {
+      espera = null;
+      modo = 'juego';
+      mano.pulsa(alMapa(p));
+    }
+    // dos dedos (el segundo que llega, o los que quedan al levantar un tercero): lo que hacía el primero se olvida y empieza el pellizco
+    function empiezaDedos() {
+      espera = null;
+      if (modo === 'juego') mano.suelta();
+      modo = 'dedos';
+      dedos = C.dedos(...[...punteros.values()].slice(0, 2));
+    }
+    function baja(ev) {
+      if (ev.button === 1) ev.preventDefault();   // el botón central mueve la vista, no abre el desplazamiento del navegador
+      if (lienzo.setPointerCapture) lienzo.setPointerCapture(ev.pointerId);
+      const p = enLienzo(ev);
+      punteros.set(ev.pointerId, p);
+      if (punteros.size === 2) return empiezaDedos();
+      if (punteros.size > 2) return undefined;
+      if (ev.button === 1 || ev.button === 2 || !mano.planifica()) modo = 'mueve';
+      else if (ev.pointerType === 'touch') {
+        modo = 'espera';
+        espera = p;
+      } else juega(p);
+      return undefined;
+    }
+    function mueve(ev) {
+      const antes = punteros.get(ev.pointerId);
+      if (!antes) return;   // el ratón pasando por encima sin pulsar
+      const p = enLienzo(ev);
+      punteros.set(ev.pointerId, p);
+      if (modo === 'dedos' && punteros.size === 2) {
+        const ahora = C.dedos(...punteros.values());
+        if (mano.combate()) pon(C.pellizco(vista, dedos, ahora, mapa, cfg.maximo));
+        dedos = ahora;
+      } else if (modo === 'mueve' && mano.combate()) pon(C.mueve(vista, { x: p.x - antes.x, y: p.y - antes.y }, mapa, cfg.maximo));
+      else if (modo === 'espera' && Math.hypot(p.x - espera.x, p.y - espera.y) > TEMBLOR) {
+        juega(espera);
+        mano.arrastra(alMapa(p));
+      } else if (modo === 'juego') mano.arrastra(alMapa(p));
+    }
+    function sube(ev) {
+      if (!punteros.delete(ev.pointerId)) return;
+      if (modo === 'espera' && ev.type === 'pointerup') juega(espera);   // un toque sin segundo dedo: es una pulsación
+      if (modo === 'juego') mano.suelta();
+      espera = null;
+      if (punteros.size === 2) empiezaDedos();
+      else modo = punteros.size ? 'quieto' : null;
+    }
+    function rueda(ev) {
+      ev.preventDefault();
+      if (!mano.combate()) return;
+      const unidad = { 1: LINEA, 2: lienzo.height }[ev.deltaMode] || 1;
+      pon(C.acerca(vista, Math.exp(-ev.deltaY * unidad * cfg.rueda), enLienzo(ev), mapa, cfg.maximo));
+    }
+    lienzo.addEventListener('pointerdown', baja);
+    lienzo.addEventListener('pointermove', mueve);
+    lienzo.addEventListener('pointerup', sube);
+    lienzo.addEventListener('pointercancel', sube);
+    lienzo.addEventListener('wheel', rueda, { passive: false });
+    lienzo.addEventListener('contextmenu', ev => ev.preventDefault());   // el botón derecho mueve la vista
+    return { vista: () => vista, entera: () => pon(C.entera()) };
+  }
+  return Object.freeze({ monta });
 })();
 
 ;
@@ -492,6 +652,12 @@ AR.pintar = (() => {
   // dónde empieza el arco de cada sector, en grados respecto a la proa
   const SECTOR = { proa: -45, estribor: 45, popa: 135, babor: -135 };
 
+  // el aumento con el que se pinta ahora (el de la cámara, AR.camara): lo que debe medir lo mismo en la pantalla con cualquier zoom
+  // (los rótulos, las barras y los puntos de las torres) se divide por él, para no tapar el modelo al acercarse
+  function aumento(c) {
+    const t = c.getTransform();
+    return Math.hypot(t.a, t.b) || 1;
+  }
   function circulo(c, x, y, r) {
     c.beginPath();
     c.arc(x, y, r, 0, VUELTA);
@@ -512,7 +678,7 @@ AR.pintar = (() => {
     c.fillStyle = COLOR.fondo;
     c.fillRect(0, 0, mapa.ancho, mapa.alto);
     c.strokeStyle = COLOR.linea;
-    c.lineWidth = 1;
+    c.lineWidth = 1 / aumento(c);   // la rejilla, fina con cualquier zoom
     rejilla(c, mapa);
     c.fillStyle = COLOR.panel;
     circulo(c, mapa.ancho - 190, 150, 90);
@@ -525,6 +691,7 @@ AR.pintar = (() => {
   // mientras recarga y más pequeño si es un arma secundaria
   function torres(c, n, color, anclajes = null) {
     const cuenta = { proa: 0, popa: 0 };
+    const k = 1 / aumento(c);
     c.fillStyle = color;
     for (const t of n.torres) {
       const lado = t.montaje === 180 ? 'popa' : 'proa';
@@ -533,7 +700,7 @@ AR.pintar = (() => {
       const y = pos ? pos[1] * n.largo : 0;
       cuenta[lado] += 1;
       c.globalAlpha = t.espera > 0 ? 0.35 : 1;
-      circulo(c, x, y, t.arco >= 180 ? 3 : 5);
+      circulo(c, x, y, (t.arco >= 180 ? 3 : 5) * k);
       c.fill();
     }
     c.globalAlpha = 1;
@@ -575,7 +742,8 @@ AR.pintar = (() => {
     c.restore();
   }
 
-  // el escudo: un arco por sector, más tenue cuanto menos queda y más grueso cuanto más tope tiene (el reforzado, el doble que el de enfrente)
+  // el escudo: un arco por sector encendido, más tenue cuanto menos queda y más grueso cuanto más tope tiene (con menos sectores encendidos,
+  // cada uno se lleva más reserva); los apagados no se pintan
   function escudo(c, n, color) {
     const max = n.defensas.max.escudo;
     c.strokeStyle = color;
@@ -583,7 +751,7 @@ AR.pintar = (() => {
       const tope = n.defensas.tope[s];
       const f = tope ? n.defensas.escudo[s] / tope : 0;
       if (f <= 0.01) continue;
-      c.lineWidth = 5 * tope / max;
+      c.lineWidth = 5 * Math.sqrt(tope / max);
       const inicio = (n.orientacion + SECTOR[s] + 4) * RAD;
       c.globalAlpha = 0.15 + 0.7 * f;
       c.beginPath();
@@ -603,16 +771,22 @@ AR.pintar = (() => {
     const nombre = n.bando === 'jugador' && !n.escolta ? `${n.id.slice(n.id.lastIndexOf('-') + 1)} · ${tr(n.nombre)}` : tr(n.nombre);
     const d = n.defensas;
     const ancho = 90;
-    const x = n.x - ancho / 2;
-    const y = n.y - n.largo * 0.75 - 40;
+    const x = -ancho / 2;
+    const y = -40;
+    // miden lo mismo en la pantalla con cualquier zoom: se pintan desde el borde de arriba de la nave a escala 1 / aumento
+    const k = 1 / aumento(c);
+    c.save();
+    c.translate(n.x, n.y - n.largo * 0.75);
+    c.scale(k, k);
     c.fillStyle = COLOR.tinta;
     c.font = '700 16px sans-serif';
     c.textAlign = 'center';
-    c.fillText(nombre, n.x, y - 6);
+    c.fillText(nombre, 0, y - 6);
     barra(c, x, y, ancho, d.max.blindaje ? d.blindaje / d.max.blindaje : 0, COLOR.blindaje);
     barra(c, x, y + 9, ancho, d.casco / d.max.casco, color);
     antimisiles(c, n, x + ancho + 8, y);
     huecos(c, n, x, y + 18);
+    c.restore();
   }
   // los módulos bajo las barras, un cuadro por hueco: lleno si funciona, morado si un EMP lo ha apagado y tachado si está roto
   function huecos(c, n, x, y) {
@@ -1083,13 +1257,20 @@ AR.pintar = (() => {
       }
     }
   }
+  // el lienzo limpio (con modelos) o con el fondo, y la cámara puesta
+  function empieza(c, v) {
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    if (v.modelos) c.clearRect(0, 0, c.canvas.width, c.canvas.height);
+    if (v.matriz) c.setTransform(...v.matriz);
+    if (!v.modelos) fondo(c, v.mapa);
+  }
   // pinta una vista entera: { mapa, naves, proyectiles, avisan, arcos, seleccionada, orden, prevision, suelta, maxPasos, otras, blanco, trazas, reparaciones, bombardeos, chatarra, mision } (al planificar, los arcos son
   // solo los de la seleccionada). `modelos` = { puestas } (opcional, de AR.modelosMapa): entonces el fondo y los modelos van en sus propios
-  // lienzos, debajo de este, así que aquí no se pinta el fondo, y las naves de `puestas` (id -> { anclajes }) no llevan casco plano
+  // lienzos, debajo de este, así que aquí no se pinta el fondo, y las naves de `puestas` (id -> { anclajes }) no llevan casco plano.
+  // `matriz` (opcional, de AR.camara.matriz): la cámara con la que se pinta el mapa; sin ella, el mapa entero
   function dibuja(c, v) {
     const vivas = v.naves.filter(n => n.viva);
-    if (v.modelos) c.clearRect(0, 0, v.mapa.ancho, v.mapa.alto);
-    else fondo(c, v.mapa);
+    empieza(c, v);
     if (v.mision) mision(c, v.mision, v.naves);   // debajo del plan: la ruta y sus asas se ven encima de las rocas
     if (v.mision && v.mision.convoy) rutaConvoy(c, v.mision.convoy, v.naves);
     if (v.arcos) vivas.filter(n => n.id === v.seleccionada).forEach(n => arcos(c, n, colorDe(n)));
@@ -1107,6 +1288,7 @@ AR.pintar = (() => {
     bombardeos(c, v.bombardeos || []);
     proyectiles(c, v.proyectiles || []);
     trazas(c, v.trazas || []);
+    c.setTransform(1, 0, 0, 1, 0, 0);
   }
   return { dibuja, fondo, COLOR };
 })();
@@ -1114,7 +1296,7 @@ AR.pintar = (() => {
 ;
 // Fans of Armada · adaptador · PANTALLA: lo que va encima del lienzo en HTML: la cabecera con el turno, la chatarra, el objetivo y la fase, el botón de confirmar,
 // el del modo de viaje de la orden, la lista de la escuadra (con la marca de orden de cada nave, para seleccionarla), la barra de la nave
-// seleccionada (frenar, borrar la orden, no disparar), la leyenda de los
+// seleccionada (frenar, borrar la orden, no disparar, el escudo con su mini menú de sectores), la leyenda de los
 // tres tipos de daño, la elección de la escuadra al empezar, el mapa del sistema de la campaña, el astillero y el cartel del final. No decide nada: avisa por las funciones
 // que le pasa principal.js. Los textos salen de AR.TEXTOS y pasan por tr().
 'use strict';
@@ -1144,7 +1326,36 @@ AR.pantalla = (() => {
     return p;
   }
 
-  // alBarra = { frena, suelta, fuego, escudo, capitan, formacion }: lo que hace cada botón de la barra de la nave
+  // el mini menú del escudo: los cuatro sectores alrededor de la nave (la proa arriba), cada uno un botón que lo enciende o lo apaga
+  function menuEscudo(alSector) {
+    const menu = el('div', 'ar-menu-escudo');
+    menu.hidden = true;
+    piezas.sectores = {};
+    for (const s of AR.SECTORES) {
+      piezas.sectores[s] = boton('', () => alSector(s));
+      piezas.sectores[s].classList.add('ar-secundario', `ar-sector-${s}`);
+      menu.append(piezas.sectores[s]);
+    }
+    menu.append(el('span', 'ar-sector-nave', T.barra.sectores.nave));
+    return menu;
+  }
+  // pinta el mini menú: cada sector con su nombre y su carga (en puntos), pulsado si está encendido; el último encendido no se puede apagar
+  function pintaMenu(abierto, escudo) {
+    piezas.menu.hidden = !abierto;
+    if (!abierto) return;
+    const encendidos = AR.SECTORES.length - escudo.apagados.length;
+    for (const s of AR.SECTORES) {
+      const on = !escudo.apagados.includes(s);
+      const b = piezas.sectores[s];
+      b.textContent = tr(on ? T.barra.sectores.encendido : T.barra.sectores.apagado, { s: tr(T.barra.sectores[s]), n: Math.round(escudo.carga[s]) });
+      b.setAttribute('aria-pressed', String(on));
+      b.classList.toggle('ar-pulsado', on);
+      b.disabled = on && encendidos === 1;
+    }
+  }
+
+  // alBarra = { frena, suelta, fuego, escudo, sector, capitan, formacion }: lo que hace cada botón de la barra de la nave (sector(s), el de
+  // cada sector del mini menú del escudo)
   function monta(contenedor, alConfirmar, alViajar, alBarra) {
     const cabeza = el('header', 'ar-cabeza');
     piezas.turno = el('span', 'ar-turno');
@@ -1161,7 +1372,7 @@ AR.pantalla = (() => {
     piezas.frena = boton(T.barra.frena, alBarra.frena);
     piezas.suelta = boton(T.barra.suelta, alBarra.suelta);
     piezas.fuego = boton(T.barra.noDisparar, alBarra.fuego);
-    piezas.escudo = boton(T.barra.escudo.ninguno, alBarra.escudo);
+    piezas.escudo = boton('', alBarra.escudo);
     piezas.capitan = boton('', alBarra.capitan);
     piezas.formacion = boton(T.barra.formacion, alBarra.formacion);
     piezas.barra.append(piezas.frena, piezas.suelta, piezas.fuego, piezas.escudo, piezas.capitan, piezas.formacion);
@@ -1169,7 +1380,8 @@ AR.pantalla = (() => {
     piezas.barra.hidden = true;
     piezas.panel = el('section', 'ar-panel');
     piezas.panel.hidden = true;
-    contenedor.append(cabeza, piezas.escuadra, leyenda(), piezas.barra, piezas.panel);
+    piezas.menu = menuEscudo(alBarra.sector);
+    contenedor.append(cabeza, piezas.escuadra, leyenda(), piezas.menu, piezas.barra, piezas.panel);
   }
 
   // la lista de la escuadra: una fila por nave propia con su nombre y su marca de orden ('nueva', 'anterior', 'sin'; o caída). La
@@ -1189,20 +1401,23 @@ AR.pantalla = (() => {
     piezas.escuadra.replaceChildren(...filas);
   }
 
-  // la barra de la nave seleccionada: nave = { orden, suelta, fuego, refuerzo, capitan, formacion } (orden: si tiene orden; suelta: si va a
-  // la deriva; fuego: si dispara; refuerzo: el sector reforzado o null; capitan: su estado, como AR.Capitan; formacion: si va en formación),
-  // o null para esconderla; «formación» queda pulsado mientras va en formación. Frenar y borrar
-  // la orden se apagan si ya no hay nada que quitar; «no disparar» queda pulsado mientras la nave no dispara, el escudo dice qué sector
-  // refuerza y el capitán queda pulsado si usa su habilidad este turno (apagado, con los turnos que le faltan, si recarga)
+  // la barra de la nave seleccionada: nave = { orden, suelta, fuego, escudo, menuEscudo, capitan, formacion } (orden: si tiene orden; suelta:
+  // si va a la deriva; fuego: si dispara; escudo: { carga, tope, apagados } por sector; menuEscudo: si su mini menú está abierto; capitan:
+  // su estado, como AR.Capitan; formacion: si va en formación), o null para esconderla; «formación» queda pulsado mientras va en formación.
+  // Frenar y borrar la orden se apagan si ya no hay nada que quitar; «no disparar» queda pulsado mientras la nave no dispara, el escudo
+  // dice cuántos sectores lleva encendidos (pulsado con el menú abierto) y el capitán queda pulsado si usa su habilidad este turno
+  // (apagado, con los turnos que le faltan, si recarga)
   function barra(nave) {
     piezas.barra.hidden = !nave;
+    pintaMenu(Boolean(nave && nave.menuEscudo), nave && nave.escudo);
     if (!nave) return;
     piezas.frena.disabled = !nave.orden && !nave.suelta;
     piezas.suelta.disabled = !nave.orden;
     piezas.fuego.setAttribute('aria-pressed', String(!nave.fuego));
     piezas.fuego.classList.toggle('ar-pulsado', !nave.fuego);
-    piezas.escudo.textContent = tr(T.barra.escudo[nave.refuerzo || 'ninguno']);
-    piezas.escudo.classList.toggle('ar-pulsado', Boolean(nave.refuerzo));
+    piezas.escudo.textContent = tr(T.barra.escudo, { n: AR.SECTORES.length - nave.escudo.apagados.length });
+    piezas.escudo.setAttribute('aria-expanded', String(Boolean(nave.menuEscudo)));
+    piezas.escudo.classList.toggle('ar-pulsado', Boolean(nave.menuEscudo));
     const c = nave.capitan;
     piezas.capitan.hidden = !c.habilidad;
     piezas.capitan.textContent = tr(c.espera ? T.barra.capitanEspera : T.barra.capitan, { h: tr(c.nombre).toUpperCase(), n: c.espera });
@@ -1454,7 +1669,7 @@ AR.animacion = (() => {
     return t;
   }
   function traza(s, edad, donde) {
-    if (s.suceso === 'choque') return { de: s.punto, a: s.punto, tipo: 'explosiva', edad };
+    if (s.suceso === 'choque') return { de: s.punto, a: s.punto, tipo: s.escudos && s.escudos.length ? 'energia' : 'explosiva', edad };   // el de escudos, del color de la energía
     if (s.suceso === 'derribado') return derribo(s, edad, donde);
     if (s.suceso === 'perdido') return { de: s.punto, a: s.punto, tipo: s.tipo, edad, fin: 'perdido' };
     return golpe(s, edad, donde);
@@ -1568,17 +1783,24 @@ NUCLEO.alCargar(() => {
   const c = lienzo.getContext('2d');
   const casos = AR.creaCasos(ARMADA);
   const REPRODUCCION = 4000;   // lo que dura en pantalla la ejecución de un turno, en milisegundos
-  const ARRASTRE = 25;         // a partir de cuántas unidades de mapa un arrastre elige el ángulo
+  const ARRASTRE = 25;         // a partir de cuántas unidades de mapa (con el mapa entero) un arrastre elige el ángulo
   let fase = 'elige';
+  let menuEscudo = false;   // si el mini menú del escudo de la nave seleccionada está abierto
   let escenario = null;   // el id del escenario de campaña que se juega (en ARMADA.campana), o null en la escaramuza
   let flota = null;   // la flota de la campaña (AR.astillero), la de la partida guardada o la de partida del escenario
   // los cascos en 3D con su modelo (AR.modelosMapa), salvo con ?vista=plano o sin WebGL. Se crea al pintar la primera vez (fuera del modo
   // desarrollo no se pinta nada) y, al llegar un modelo, se repinta el plan si se está planificando (la ejecución ya pinta a cada cuadro)
   const PLANO = new URLSearchParams(location.search).get('vista') === 'plano';
   let modelos;
+  let zoom = null;     // los gestos de la cámara (AR.zoom): acercar, mover y VER TODO; se monta solo en modo desarrollo
+  let ultima = null;   // la última vista pintada, para repintarla cuando se mueve la cámara (también fuera de la planificación)
   function dibuja(vista) {
     if (modelos === undefined) modelos = PLANO ? null : AR.modelosMapa.crea(ARMADA.mapa, ARMADA.aspecto, lienzo, () => { if (fase === 'plan') pintaPlan(); });
-    AR.pintar.dibuja(c, modelos ? { ...vista, modelos: { puestas: modelos.dibuja(vista.naves) } } : vista);
+    ultima = vista;
+    const camara = zoom ? zoom.vista() : AR.camara.entera();
+    const conCamara = { ...vista, matriz: AR.camara.matriz(camara) };
+    const encuadre = { matriz: conCamara.matriz, ventana: AR.camara.ventana(camara, ARMADA.mapa) };
+    AR.pintar.dibuja(c, modelos ? { ...conCamara, modelos: { puestas: modelos.dibuja(vista.naves, encuadre) } } : conCamara);
   }
   let agarre = null;           // lo que se está arrastrando: { tipo: 'giro' | 'sitio' | 'mapa', indice, ancla } (indice: el paso; ancla: dónde se pulsó)
 
@@ -1607,7 +1829,7 @@ NUCLEO.alCargar(() => {
     AR.pantalla.objetivo(v.mision && v.mision.objetivo, escenario, v.mision && v.mision.quedan);
     AR.pantalla.viaje(v.orden ? v.orden.modo : null);
     const nave = v.escuadra.find(n => n.id === v.seleccionada);
-    AR.pantalla.barra({ orden: !!v.orden, suelta: v.suelta, fuego: nave.fuego, refuerzo: nave.refuerzo, capitan: nave.capitan, formacion: nave.formacion });
+    AR.pantalla.barra({ orden: !!v.orden, suelta: v.suelta, fuego: nave.fuego, escudo: nave.escudo, menuEscudo, capitan: nave.capitan, formacion: nave.formacion });
     AR.pantalla.escuadra(v.escuadra, v.seleccionada, selecciona);
   }
   // elegir la nave que se manda: pulsándola, en la lista o con el tabulador
@@ -1641,12 +1863,15 @@ NUCLEO.alCargar(() => {
       const v = casos.vista().valor;
       return casos.habilidad(!v.escuadra.find(n => n.id === v.seleccionada).capitan.pedida);
     }),
-    // el refuerzo del escudo pasa por ninguno, proa, estribor, popa y babor, y vuelta a empezar
+    // el botón del escudo abre o cierra su mini menú
     escudo: () => enPlan(() => {
+      menuEscudo = !menuEscudo;
+      return AR.ok(menuEscudo);
+    }),
+    // cada sector del mini menú se enciende o se apaga (su carga pasa a los demás)
+    sector: s => enPlan(() => {
       const v = casos.vista().valor;
-      const vueltas = [null, ...AR.SECTORES];
-      const ahora = v.escuadra.find(n => n.id === v.seleccionada).refuerzo;
-      return casos.refuerza(vueltas[(vueltas.indexOf(ahora) + 1) % vueltas.length]);
+      return casos.enciende(s, v.escuadra.find(n => n.id === v.seleccionada).escudo.apagados.includes(s));
     }),
   };
   // el botón de viaje: rápido, mantener frente y, si hay un blanco marcado, mantener el ángulo con él; y vuelta a empezar
@@ -1664,6 +1889,8 @@ NUCLEO.alCargar(() => {
       return;
     }
     fase = 'fin';
+    menuEscudo = false;
+    zoom.entera();   // el cartel del final y lo que sigue ven el mapa entero
     const v = casos.vista().valor;
     AR.pantalla.estado(v.turno - 1, fase);
     AR.pantalla.objetivo(v.mision && v.mision.objetivo, escenario);
@@ -1691,21 +1918,16 @@ NUCLEO.alCargar(() => {
     const r = casos.confirma();
     if (!r.ok) return;
     fase = 'anima';
+    menuEscudo = false;
     AR.pantalla.estado(casos.vista().valor.turno - 1, conOrden ? 'anima' : 'quieta');
     AR.animacion.reproduce(r.valor, ARMADA, REPRODUCCION, pintaEjecucion, () => trasElTurno(r.valor.ganador));
   }
 
-  // del puntero al mapa: el lienzo se estira con CSS, así que se deshace la escala
-  function alMapa(ev) {
-    const r = lienzo.getBoundingClientRect();
-    return { x: (ev.clientX - r.left) * lienzo.width / r.width, y: (ev.clientY - r.top) * lienzo.height / r.height };
-  }
-  // pulsar: sobre el «+» o la «✕» se añade o quita un paso; sobre un asa de un paso se agarra; sobre un enemigo, la seleccionada le da prioridad de fuego (o se la quita si ya la
-  // tenía); sobre una nave propia, se selecciona; en el
-  // mapa, una orden nueva en ese sitio (la nave conserva el ángulo que tiene ahora)
-  function pulsa(ev) {
+  // pulsar en el punto `p` del mapa (AR.zoom ya ha deshecho el estirado del lienzo y la cámara): sobre el «+» o la «✕» se añade o
+  // quita un paso; sobre un asa de un paso se agarra; sobre un enemigo, la seleccionada le da prioridad de fuego (o se la quita si ya la
+  // tenía); sobre una nave propia, se selecciona; en el mapa, una orden nueva en ese sitio (la nave conserva el ángulo que tiene ahora)
+  function pulsa(p) {
     if (fase !== 'plan') return;
-    const p = alMapa(ev);
     const v = casos.vista().valor;
     const que = AR.puntero.queAgarra(p, { ...v, maxPasos: ARMADA.ruta.pasos });
     if (que.tipo === 'nave') return selecciona(que.id);
@@ -1720,12 +1942,13 @@ NUCLEO.alCargar(() => {
   const ARRASTRES = {
     giro: (p, orden) => casos.gira(agarre.indice, AR.geo.rumbo(AR.puntero.pasos(orden)[agarre.indice], p)),
     sitio: p => casos.mueve(p, agarre.indice),
-    mapa: (p, orden) => (AR.geo.dist(agarre.ancla, p) < ARRASTRE ? AR.ok(orden) : casos.planifica(agarre.ancla, AR.geo.rumbo(agarre.ancla, p))),
+    // el umbral es de pantalla: con la vista acercada, en unidades de mapa es menor
+    mapa: (p, orden) => (AR.geo.dist(agarre.ancla, p) < ARRASTRE / zoom.vista().z ? AR.ok(orden) : casos.planifica(agarre.ancla, AR.geo.rumbo(agarre.ancla, p))),
   };
-  function arrastra(ev) {
-    if (fase !== 'plan' || !agarre || !ev.buttons) return;
+  function arrastra(p) {
+    if (fase !== 'plan' || !agarre) return;
     const orden = casos.orden().valor;
-    if (orden && ARRASTRES[agarre.tipo](alMapa(ev), orden).ok) pintaPlan();
+    if (orden && ARRASTRES[agarre.tipo](p, orden).ok) pintaPlan();
   }
   function suelta() {
     agarre = null;
@@ -1741,6 +1964,7 @@ NUCLEO.alCargar(() => {
   // la pantalla de inicio: escaramuza o campaña
   function inicio() {
     fase = 'elige';
+    menuEscudo = false;
     escenario = null;
     cabeceraLimpia();
     AR.pantalla.inicio(empieza, campana);
@@ -1801,6 +2025,7 @@ NUCLEO.alCargar(() => {
   // el mapa del sistema: jugar el nodo que toca, empezar una campaña nueva o volver al inicio
   function mapa() {
     fase = 'elige';
+    menuEscudo = false;
     escenario = null;
     cabeceraLimpia();
     AR.pantalla.mapa({ nodos: AR.sistema.nodos(flota, ARMADA), naves: flota.naves.length, chatarra: flota.chatarra, actual: AR.sistema.actual(flota, ARMADA), acabado: AR.sistema.acabado(flota, ARMADA) }, {
@@ -1821,18 +2046,21 @@ NUCLEO.alCargar(() => {
       }
       escenario = id;
       fase = 'plan';
+      zoom.entera();   // cada combate empieza viendo el mapa entero
       pintaPlan();
     });
   }
   // la escaramuza: elegir las dos escuadras
   function empieza() {
     fase = 'elige';
+    menuEscudo = false;
     escenario = null;
     AR.pantalla.estado(1, fase);
     AR.pantalla.escuadra(null);
     AR.pantalla.elige(ARMADA.cascos, ARMADA.capitanes, ARMADA.modulos, ARMADA.turno.duracion, ARMADA.combate.maxNaves, (propias, enemigas) => {
       if (!casos.empieza(propias, enemigas.length ? enemigas : propias).ok) return;
       fase = 'plan';
+      zoom.entera();
       pintaPlan();
     });
   }
@@ -1848,10 +2076,10 @@ NUCLEO.alCargar(() => {
     quitaCarga();
     return;
   }
-  lienzo.addEventListener('pointerdown', pulsa);
-  lienzo.addEventListener('pointermove', arrastra);
-  lienzo.addEventListener('pointerup', suelta);
-  lienzo.addEventListener('pointercancel', suelta);
+  // un dedo o el botón izquierdo juegan mientras se planifica; dos dedos, la rueda o los botones derecho y central mueven la cámara
+  zoom = AR.zoom.monta({ lienzo, ui: document.getElementById('ar-ui'), mapa: ARMADA.mapa, cfg: ARMADA.camara,
+    mano: { combate: () => fase === 'plan' || fase === 'anima', planifica: () => fase === 'plan', pulsa, arrastra, suelta },
+    alCambiar: () => { if (ultima) dibuja(ultima); } });
   document.addEventListener('keydown', tecla);
   inicio();
   quitaCarga();

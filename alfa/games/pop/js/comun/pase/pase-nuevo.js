@@ -76,16 +76,18 @@ const PP_PASE_MIS = RETOSL.crear({
 });
 const ppPaseMision = ev => PP_PASE_MIS.evento(ev, 1);
 /* ---------- comprar ---------- */
-// el Pase dorado (4,99 €) o el Dorado+ (9,99 €, salta 10 escalones). Compra de prueba en la alfa: el cobro de verdad es la tarea #167
+// el Pase dorado (4,99 €) o el Dorado+ (9,99 €, salta 10 escalones). La compra de verdad la entrega el servidor (ADR 362)
 function ppPaseCompra(plus) {
   const C = PP_CFG.pase, nombre = plus ? tr('Pase dorado+') : tr('Pase dorado');
   const html = `<p>${plus ? tr('Todos los premios dorados y 10 escalones de golpe.') : tr('Todos los premios dorados de este mes.')}</p>`;
-  ppCompraEuros(nombre, html, plus ? C.plus.id : C.id, () => {
-    const P = ppPaseAlDia();
-    if (P.premium && (P.plus || !plus)) return;   // ya lo tenía (dos ventanas de compra a la vez): no salta otra vez
-    P.premium = true; P.plus = !!plus;
-    ppPaseSuma(PP_PASE_R.deCompra(plus)); ppGuarda(); ppVentanaPaseOtraVez(); ppPintaLateral();
-  });
+  ppCompraEuros(nombre, html, plus ? C.plus.id : C.id, () => { ppPaseDaCompra(plus); ppVentanaPaseOtraVez(); ppPintaLateral(); }, () => { ppVentanaPaseOtraVez(); ppPintaLateral(); });
+}
+// lo que da el pase comprado: el de prueba aquí y el de verdad al recogerlo del servidor (js/comun/tienda/compras-juego.js, ADR 362)
+function ppPaseDaCompra(plus) {
+  const P = ppPaseAlDia();
+  if (P.premium && (P.plus || !plus)) return;   // ya lo tenía (dos ventanas de compra a la vez): no salta otra vez
+  P.premium = true; P.plus = !!plus;
+  ppPaseSuma(PP_PASE_R.deCompra(plus)); ppGuarda();
 }
 // la línea del pase en la ventana de victoria
 function ppPaseLinea(T) {

@@ -62,21 +62,31 @@ const PP_TABLERO_VIDA = (() => {
     }
     return { luz, tiembla };
   }
-  // una cosita del fondo revienta: cuadraditos, pop y, a veces, una moneda (SAVE.cositasMonedas lleva la cuenta de hoy)
+  // una cosita reventada paga: a veces 1 moneda, con el tope al día (SAVE.cositasMonedas lleva la cuenta de hoy). true si la dio.
+  // También la usa el camino del Mundo Píxel (js/comun/camino/camino-vida.js, tarea 718): el tope es el mismo para los dos
+  function cositaPaga() {
+    const m = R.moneda(SAVE.cositasMonedas, ppHoy(), Math.random());
+    SAVE.cositasMonedas = m.est;
+    if (m.da) SAVE.monedas += 1;
+    ppGuarda();
+    return m.da;
+  }
+  // la cosita del fondo bajo el dedo (x, y) a la hora t, sin contar las que están en `ocultas`, o -1 (también la usa el camino)
+  function cositaEn(x, y, t, ocultas) {
+    const lista = PP_FONDO_AGUA.figuras().map((o, k) => { const p = ppFlotantePos(k, t, o); return { k, x: p.x, y: p.y, r: p.tam * 0.5 }; })
+      .filter(o => R.seVe(ocultas, o.k, t));
+    return R.cositaEn(lista, x, y);
+  }
+  // una cosita del fondo revienta: cuadraditos, pop y, a veces, una moneda
   function revientaCosita(k, x, y, t) {
     est.ocultas = R.revienta(est.ocultas, k, t);
     cuadraditos(x, y, 12); play('ppPop', k);
-    const m = R.moneda(SAVE.cositasMonedas, ppHoy(), Math.random());
-    SAVE.cositasMonedas = m.est;
-    if (m.da) { SAVE.monedas += 1; ppFlota(tr('+1 moneda'), x, y - 30, '#e09a00'); }
-    ppGuarda();
+    if (cositaPaga()) ppFlota(tr('+1 moneda'), x, y - 30, '#e09a00');
   }
   function tocaCosita(T, x, y, t) {
     const b = ppGeomBase(T.n);
     if (x >= b.x && x <= b.x + b.lado && y >= b.y && y <= b.y + b.lado) return false;   // detrás del tablero, nada
-    const lista = PP_FONDO_AGUA.figuras().map((o, k) => { const p = ppFlotantePos(k, t, o); return { k, x: p.x, y: p.y, r: p.tam * 0.5 }; })
-      .filter(o => R.seVe(est.ocultas, o.k, t));
-    const k = R.cositaEn(lista, x, y);
+    const k = cositaEn(x, y, t, est.ocultas);
     if (k < 0) return false;
     revientaCosita(k, x, y, t);
     return true;
@@ -106,5 +116,5 @@ const PP_TABLERO_VIDA = (() => {
     if (!ppDibujaEn(c, 'sl-' + est.comp, s.x, s.y - alto, LADO)) ppSlimeRepuesto(c, est.comp, s.x, s.y - alto, LADO * 0.4, t, 1);
     c.restore();
   }
-  return Object.freeze({ empieza, toca, tunel, boca, seVe, pinta });
+  return Object.freeze({ empieza, toca, tunel, boca, seVe, pinta, cositaPaga, cositaEn });
 })();

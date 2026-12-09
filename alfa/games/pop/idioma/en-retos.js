@@ -50,5 +50,13 @@ IDIOMA.add({
   "Un sello por mundo. ¡Con los 10, un premio!": "One stamp per world. Get all 10 for a prize!",
   "Postal de Dulce Hogar": "Sweet Home postcard",
   "Postal del Valle Arcoíris": "Rainbow Valley postcard",
+  // el Mundo Píxel (tarea 717)
+  "Haz pop en {n} burbujas al otro lado del túnel": "Pop {n} bubbles on the other side of the tunnel",
+  "Haz pop en {n} burbujas por el túnel de arriba abajo": "Pop {n} bubbles through the top-to-bottom tunnel",
+  "Coge {n} monedas píxel": "Grab {n} pixel coins",
+  "Coge {n} monedas del tesoro": "Grab {n} treasure coins",
+  "Gana al CEO rey sin perder un asalto": "Beat the CEO King without losing a round",
+  "Postal del Mundo Píxel": "Pixel World postcard",
+  "¡Reto nuevo! Cuenta los pops que cruzan el túnel.": "New challenge! Pops through the tunnel count.",
   "Es el premio del pasaporte: consigue los 10 sellos de su región.": "It's the passport prize: get all 10 stamps in its region.",
 });

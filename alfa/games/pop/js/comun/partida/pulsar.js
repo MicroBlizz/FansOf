@@ -15,6 +15,10 @@ function ppPulsarCarga(id, pops, fx) {
   const antes = ppPulsarDe(id), e = PP_PULSAR.suma(antes, fx.salta, pops);
   ppPulsarPon(id, e); ppPulsarAvisa(antes, e);
 }
+// en un tablero grande los que saltan piden más pops (PP_SALTOS.cada): Lola lo explica la primera vez (tarea 699)
+function ppPulsarGrande(d) {
+  if (ppPulsarActivo(d) && PP_SALTOS.factorDe(d) >= 1.5 && ppEquipoNivel(d).some(id => ppFxDe(id).salta)) ppTutorial('saltosGrande');
+}
 // tu combo ha subido: Lola y El Becario pueden quedar listos
 function ppPulsarCombo(T) {
   for (const id of ppEquipoNivel(T.d)) {
@@ -75,6 +79,6 @@ function ppPulsarRotulo(c, id, x, y) {
 // la frase del bocadillo de equipo-explica.js con el flag: { texto, datos, barra, hace } o null si no vale en este nivel
 function ppPulsarAyuda(id, T) {
   if (!ppPulsarActivo(T.d)) return null;
-  const e = ppPulsarDe(id), fx = ppFxDe(id);
+  const e = ppPulsarDe(id), fx = ppFxNivel(id);
   return { ...PP_PULSAR.ayuda(e, fx, Math.max(PP_CFG.cofrePops.toque, PP_CFG.cofrePops.vida - (fx.premioAntes || 0))), hace: e ? PP_PULSAR.hace(e.tipo, fx) : null };
 }

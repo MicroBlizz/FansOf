@@ -45,7 +45,7 @@ function ppPintaFlotantes(c, k, t, a) {
   const hay = suyas.length >= 3 ? suyas : PP_FLOTANTES.filter(k2 => PP_IMG[k2]);
   for (let k2 = 0; k2 < 12; k2++) {
     const o = a.figuras[k2], { x, y, tam } = ppFlotantePos(k2, t, o);
-    if (!PP_TABLERO_VIDA.seVe(k2, t)) continue;   // la que acabas de reventar tarda un poco en volver (tarea 724)
+    if (!PP_TABLERO_VIDA.seVe(k2, t) || !PP_CAMINO_VIDA.seVe(k2, t)) continue;   // la que acabas de reventar tarda un poco en volver (tareas 724 y 718)
     if (hay.length) {
       const sp = PP_YOSHI.flotante(hay[k2 % hay.length], PP_IMG);
       c.save(); c.globalAlpha = 0.85; c.translate(x, y); c.rotate(Math.sin(t * 0.9 + k2) * 0.18 + o.vx * 0.0015);   // se ladea un poco al deslizarse

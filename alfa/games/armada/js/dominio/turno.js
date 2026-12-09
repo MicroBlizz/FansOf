@@ -171,7 +171,7 @@ AR.turno = {
       n.recarga(turno.paso, reglas.escudo);
     }
     const reparaciones = AR.taller.repara(vivas, turno.paso, t);   // antes de los golpes: lo reparado ya cuenta en este paso
-    const choques = AR.choques.resuelve(vivas, reglas.choques, t);
+    const choques = AR.choques.resuelve(vivas, { ...reglas.choques, radioEscudo: reglas.escudo.radio }, t);
     const aire = AR.turno.vuela(naves, vuelo, reglas, t);
     const rocas = reglas.asteroides || [];
     const enCurso = naves.filter(n => n.viva).flatMap(n => AR.turno.enCursoDe(n, naves, t, turno.paso, rocas));

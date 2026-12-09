@@ -17,6 +17,8 @@ const PP_ESC = (() => {
     erizo: Object.freeze({ mundo: 6, momento: 'noche' }),
     // los 10 de la región 2 (mundos 11 a 20), solo donde esa región existe (js/comun/coleccion/companeros-region2.js; PP_COMP.R2 va vacía en la release)
     ...(C.R2.length ? PP_COMP_R2.DONDE : {}),
+    // y los 10 de la región 3 (mundos 21 a 30), solo en pruebas como la región (js/comun/coleccion/companeros-region3.js; PP_COMP.R3 vacía fuera)
+    ...(C.R3.length ? PP_COMP_R3.DONDE : {}),
   });
   const CONSTANTES = Object.freeze({ frecuencia: 1 / 10, garantia: 15, rareza: Object.freeze({ c: 60, r: 28, e: 10, l: 2 }) });
   const ORDEN = Object.freeze(['c', 'r', 'e', 'l']);

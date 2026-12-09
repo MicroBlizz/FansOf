@@ -37,7 +37,7 @@ const PP_LISTA_EQUIPO = (() => {
     const extra = d.tutorial ? 0 : Math.min(racha, PP_CFG.racha.max) + ids.reduce((a, id) => a + (fxDe(id).extra || 0), 0);
     return {
       az, d, n: d.lado, mask: d.mask, esp: PP_CAMALEON.copia(d.esp), ids, falta: d.need.slice(), toques: 0, gratis: 0, combo: 0, limite: d.limite + extra,
-      carga: PP_SALTOS.alEmpezar(), saltos: 0, lista: [], miel: new Set(),
+      carga: PP_SALTOS.alEmpezar(), saltos: 0, lista: [], miel: new Set(), saltaX: PP_SALTOS.factorDe(d),   // tablero grande, barra más larga (tarea 699)
       E: Array.from({ length: N }, (_, t) => (d.mask[t] ? ppEfecto(d.lado, d.mask, d.esp, t) : [])),
     };
   }
@@ -73,7 +73,7 @@ const PP_LISTA_EQUIPO = (() => {
     for (const id of S.ids) {
       const fx = fxDe(id);
       if (!fx.salta) continue;
-      const s = PP_SALTOS.suma(S.carga[id], res.pops.length, fx.salta);
+      const s = PP_SALTOS.suma(S.carga[id], res.pops.length, PP_SALTOS.cada(fx.salta, S.saltaX));
       S.carga[id] = s.carga;
       if (s.salta) salta(S, fx);
     }
@@ -128,8 +128,8 @@ const PP_LISTA_EQUIPO = (() => {
   // Los toques «netos» de una partida que el generador aún no ha convertido en nivel (no hay límite): los pagados menos los toques de
   // más que dan la racha y el equipo. Pasa el nivel con un límite L quien tiene neto <= L: es la tirada que ppConstruye usa para
   // poner el límite con el equipo y la racha de ese mundo (PP_CFG.equipoTipico)
-  function toquesNetos(n, mask, need, esp, equipo, racha, az) {
-    const r = juega({ lado: n, mask, need, esp, limite: 0, tutorial: false }, { equipo, racha, sigue: true }, az);
+  function toquesNetos(n, mask, need, esp, equipo, racha, az, mundo = 0) {   // `mundo` (desde 0): en las regiones 2 y 3 los que saltan piden más pops
+    const r = juega({ lado: n, mask, need, esp, mundo, limite: 0, tutorial: false }, { equipo, racha, sigue: true }, az);
     return r.toques - r.limite;
   }
 

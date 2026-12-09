@@ -1,6 +1,6 @@
 // Fans of Pop · las BANDEJAS DE LUJO (tarea #187): tres bandejas con euros a precio fijo (las de PP_BANDEJAS con `euros`), sin
 // azar y solo estéticas. Aquí van su tarjeta de la tienda y su compra; la tienda (js/comun/tienda/tienda.js) las pinta en la pestaña Bandejas.
-// Los productos (`producto`) tienen precio final, como los packs (ADR 213), y aún no existen en Play ni en el servidor.
+// Los productos (`producto`) tienen precio final, como los packs (ADR 213), y los entrega el servidor (servidor/271, ADR 362).
 'use strict';
 const ppEsBandejaLujo = B => !!(B && B.euros && B.producto);
 // la tarjeta: la muestra, el nombre, la etiqueta «DE LUJO» y el precio en euros

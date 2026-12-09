@@ -24,3 +24,7 @@
 .pp-his-cab h2 { margin: 0; }
 .pp-his-dibujo { height: 150px; width: auto; flex: none; }
 .pp-his-lista { max-height: 520px; }
+/* un piso por región (tarea 619): cada capítulo lleva delante el nombre de su mundo, y el final de la región, ya contado, en su recuadro */
+.pp-his-piso span u { text-decoration: none; font-weight: 700; color: #c43a84; }
+.pp-his-piso span + span { margin-top: 6px; }
+.pp-his-piso .pp-his-fin { padding: 6px 10px; border: 3px solid #ff9ad0; border-radius: 14px; background: #fff7fc; }

@@ -173,11 +173,11 @@ AR.Combate = class Combate {
     return AR.ok(Boolean(activo));
   }
 
-  // refuerza un sector del escudo de una nave del jugador (o ninguno, con null); se conserva de un turno a otro.
-  // reglas = { escudo }. Resultado: el sector, o los errores de planifica / 'sector-desconocido'
-  refuerza(id, sector, reglas) {
+  // enciende (si = true) o apaga un sector del escudo de una nave del jugador; su carga se reparte con los demás y se conserva de un turno
+  // a otro. Resultado: los sectores apagados, o los errores de planifica / 'sector-desconocido' / 'sin-sectores'
+  enciende(id, sector, si) {
     const nave = this.#activa(id);
-    return nave.ok ? nave.valor.refuerza(sector, reglas.escudo.refuerzo) : nave;
+    return nave.ok ? nave.valor.enciende(sector, si) : nave;
   }
 
   // pide (true) o retira (false) la habilidad del capitán de una nave del jugador para este turno.
@@ -205,12 +205,13 @@ AR.Combate = class Combate {
     const viaje = AR.rumbo.viaje({ ...e, velocidad: Math.min(e.velocidad, tope ?? Infinity) }, sitio, modo, reglas.turno, reglas.movimiento);
     nave.fijaOrden({ ...sitio, modo, viaje, tope });
   }
-  // el plan de una nave enemiga: la habilidad del capitán (antes que la orden: los motores cambian cómo viaja), su orden y su refuerzo. La
-  // IA solo pide la habilidad lista y da sectores que existen; si no, se queda como estaba (sin habilidad, con el refuerzo de antes)
+  // el plan de una nave enemiga: la habilidad del capitán (antes que la orden: los motores cambian cómo viaja), su orden y los sectores del
+  // escudo que apaga. La IA solo pide la habilidad lista y da sectores que existen; si no, se queda como estaba (sin habilidad, con el
+  // escudo de antes)
   #ordenaEnemiga(nave, plan, reglas) {
     if (plan.habilidad) nave.pideHabilidad(true);
     this.#ordena(nave, plan, 'rapido', reglas);
-    if (plan.refuerzo !== undefined) nave.refuerza(plan.refuerzo, reglas.escudo.refuerzo);
+    if (plan.apagados !== undefined) nave.apaga(plan.apagados);
   }
   // pose = { x, y, orientacion } (en modo blanco vale también { x, y, lado }) y, si lleva más pasos, `siguientes` = [{ x, y, orientacion }]
   // (como mucho reglas.ruta.pasos contando el primero); modo = 'rapido' (la forma de viajar que llegue antes),
@@ -265,8 +266,8 @@ AR.Combate = class Combate {
     if (JSON.stringify(nave.valor.orden) !== JSON.stringify(antes)) this.#ordenadas.set(id, this.#turno);   // si la orden cambió, es nueva
     return AR.ok(nave.valor.blanco);
   }
-  // ejecuta el turno con las órdenes del enemigo: poses = { [id de nave enemiga]: pose } (la pose puede traer `refuerzo`: el sector del
-  // escudo que refuerza, o null; y `habilidad`: true para usar la del capitán). Las naves enemigas caídas no reciben orden y una viva sin
+  // ejecuta el turno con las órdenes del enemigo: poses = { [id de nave enemiga]: pose } (la pose puede traer `apagados`: los sectores del
+  // escudo que deja apagados; y `habilidad`: true para usar la del capitán). Las naves enemigas caídas no reciben orden y una viva sin
   // pose conserva la que tenía. Las órdenes del jugador se mantienen de un turno a otro hasta que las cambie.
   // reglas = { mapa, turno, movimiento, choques, escudo, proyectiles }. Resultado: { cuadros, sucesos, vuelos, restos, recogida, ganador }
   // (vuelos: los proyectiles en el aire tras cada paso, los del último quedan guardados para el turno siguiente; restos: la chatarra en el

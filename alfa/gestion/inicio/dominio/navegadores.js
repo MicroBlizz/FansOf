@@ -9,7 +9,7 @@ const GESTION_INICIO_NAVEGADORES = (() => {
   const AVISO = { id: 'navegadores', grupo: 'tuyo', ir: null };
 
   const horasDesde = (ahora, antes) => Math.floor((Date.parse(ahora) - Date.parse(antes)) / HORA);
-  const cuenta = f => f.conocido == null && !f.tambien_actual;
+  const cuenta = f => f.conocido == null && !f.tambien_actual && !f.reintento;
   const cuentan = ronda => (ronda.fallos || []).filter(cuenta);
   const plural = (n, uno, varios) => n + ' ' + (n === 1 ? uno : varios);
 
@@ -59,7 +59,9 @@ const GESTION_INICIO_NAVEGADORES = (() => {
     if (!ronda) return null;
     return { apuntada: ronda.apuntada, commit: ronda.commit || '', estado: ronda.estado, motivoRota: ronda.motivo_rota || '',
       fallos: cuentan(ronda).map(f => ({ pagina: nombrePagina(f.pagina, nom), navegador: nombreNavegador(f.navegador),
-        motivos: f.motivos || [], captura: f.captura || null })) };
+        motivos: f.motivos || [], captura: f.captura || null })),
+      // los que fallaron y salieron bien al reintentar: no cuentan, se enseñan aparte
+      reintentos: (ronda.fallos || []).filter(f => f.reintento).map(f => ({ pagina: nombrePagina(f.pagina, nom), navegador: nombreNavegador(f.navegador), motivos: f.motivos || [] })) };
   }
   return { tarjeta, detalle, resumenFallos, nombreNavegador };
 })();

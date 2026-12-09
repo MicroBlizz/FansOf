@@ -15,7 +15,7 @@ const PP_PES_APP = (() => {
   function analisis(T) {
     const E = estado(T), firma = T.up.join('');
     if (E.ana && E.firma === firma) return E.ana;
-    if (!E.base) E.base = PP_PES.nucleo(T.n, T.mask, ppCruz);
+    if (!E.base) E.base = PP_PES.nucleo(T.n, T.mask, (n, m, i) => ppAfectaLO(T.reg, n, m, i));
     E.ana = PP_PES.analiza(T.n, [...T.sol], E.base); E.firma = firma;
     if (E.marcas.length) E.marcas = PP_PES.vigentes(E.marcas, PP_PES.descartables(T.n, T.mask, T.up, [...T.sol], E.base, E.ana, T.up.length));   // una marca que ya no vale se cae
     return E.ana;

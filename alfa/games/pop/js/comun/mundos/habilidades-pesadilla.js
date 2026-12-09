@@ -83,7 +83,7 @@ function ppHabEligeVolteo(id) {
   ppBarraAyudas();
 }
 function ppHabVoltea(T, i) {
-  const id = T.habModo, r = PP_HAB.voltea(T.up, T.mask, i, up => ppResuelveLO(T.n, T.mask, up));
+  const id = T.habModo, r = PP_HAB.voltea(T.up, T.mask, i, up => ppResuelveLO(T.n, T.mask, up, T.reg));
   if (!r.ok) { if (r.error === 'sin_solucion') ppFlota(tr('Esa no: así no se podría ganar'), 270, 240, '#ff6ec7'); return; }
   T.habModo = null; T.habP.usados[id] = (T.habP.usados[id] || 0) + 1;
   T.up = r.up; T.sol = r.sol; if (!r.sube) T.pops++;

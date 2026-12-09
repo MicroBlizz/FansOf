@@ -1758,10 +1758,11 @@ const PP_HAB = Object.freeze((() => {
 const PP_PES = Object.freeze((() => {
   const TOPE_NUCLEO = 14;   // hasta 2^14 soluciones se miran todas (en 6x6 como mucho 36 casillas: unos pocos milisegundos); más allá, solo la que ya hay
   const casillas = mask => [...mask.keys()].filter(i => mask[i]);
-  // la matriz «tocar la columna j cambia la fila i» de las casillas de la forma (simétrica)
+  // la matriz «tocar la columna c cambia la fila f» de las casillas de la forma (no tiene por qué ser simétrica: el damero de la Pesadilla del mundo 16)
   function matriz(n, mask, cruz, vars) {
-    const idx = new Map(vars.map((v, k) => [v, k]));
-    return vars.map(i => { const r = new Uint8Array(vars.length); for (const j of cruz(n, mask, i)) r[idx.get(j)] = 1; return r; });
+    const idx = new Map(vars.map((v, k) => [v, k])), m = vars.map(() => new Uint8Array(vars.length));
+    vars.forEach((i, c) => { for (const j of cruz(n, mask, i)) m[idx.get(j)][c] = 1; });
+    return m;
   }
   // eliminación de Gauss en GF(2) en el sitio: deja la matriz escalonada y devuelve las columnas pivote
   function escalona(m) {

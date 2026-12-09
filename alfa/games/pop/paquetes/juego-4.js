@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 94 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 95 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
 // Fans of Pop · JEFES DISFRAZADOS DE CADA MUNDO (tarea 152, nodo A10; diseño en docs/pop/tarea-152/region-2-diseno.md): desde la región 2, cada mundo
 // tiene su jefe (un villano de Microblizz o de Phony disfrazado del mundo) en vez del CEO de siempre. Aquí está la lista y cómo se consulta;
 // los datos de cada región van en su archivo (js/comun/mundos/regiones/r02-jefes.js). Un jefe es un rival más: ppSlimeDe lo encuentra aquí
@@ -172,6 +172,41 @@ function ppSuyasDe(esp, falta, fx, miel, mask, n) {
 }
 // los destinos de un salto de `golpes` entre las suyas ya barajadas: las primeras o, con `mismo` (Zorro Guadaña), todos los golpes sobre la primera
 const ppDestinosSalto = (suyas, golpes, mismo) => (mismo ? (suyas.length ? Array(golpes).fill(suyas[0]) : []) : suyas.slice(0, golpes));
+
+;
+// Fans of Pop · LA REGLA DE LA PESADILLA DE CADA MUNDO (tarea #572, nodo A11 de la tarea #152). La Pesadilla es el «Lights Out»: tocar una burbuja le
+// da la vuelta a ella y a unas vecinas. Hasta ahora las vecinas eran siempre las 4 de la cruz; en el Valle Arcoíris (mundos 11 a 20) cada mundo tiene la
+// suya, con la forma de su aspa (Pepins, 09-12-2026, tarjeta «Una regla por mundo»). Lógica pura: sin azar, reloj ni guardado. Usa ppCruz (js/comun/mundos/
+// niveles.js), ppAspa (regiones/trucos.js) y ppDiagonales (regiones/aspas.js), ppResuelveLO y PP_PES (js/comun/coleccion/habilidades-pesadilla.js), que solo se leen al llamar.
+// Las reglas: null = la cruz de siempre; 'aspa' = ella y sus 4 esquinas; 'grande' = esquinas a 1 y 2 casillas; 'larga' = las dos diagonales enteras;
+// 'damero' = cada burbuja es aspa o cruz según su casilla (x+y par: aspa; impar: cruz), fija; 'ocho' = aspa y cruz a la vez (las 8 de alrededor).
+// El camaleón del Valle no alterna por turno aquí: en Pesadilla el orden de los toques importaría y no se podría calcular la solución (ver ADR 374).
+'use strict';
+const PP_PES_REGLA = Object.freeze({
+  // la regla de cada mundo (índice global, desde 0); los que no salen usan la cruz
+  DE_MUNDO: Object.freeze({ 10: 'aspa', 11: 'aspa', 12: 'aspa', 13: 'grande', 14: 'larga', 15: 'damero', 16: 'ocho', 17: 'ocho', 18: 'ocho', 19: 'ocho' }),
+  de(m) { return PP_PES_REGLA.DE_MUNDO[m] || null; },
+  // las casillas de la forma que dan la vuelta al tocar i con esa regla (i incluida)
+  afecta(regla, n, mask, i) {
+    if (!regla) return ppCruz(n, mask, i);
+    if (regla === 'aspa') return ppAspa(n, mask, i);
+    if (regla === 'grande') return [i, ...ppDiagonales(n, mask, i, 2)];
+    if (regla === 'larga') return [i, ...ppDiagonales(n, mask, i, n)];
+    if (regla === 'damero') return (i % n + Math.floor(i / n)) % 2 === 0 ? ppAspa(n, mask, i) : ppCruz(n, mask, i);
+    const cruz = ppCruz(n, mask, i);
+    return [...cruz, ...ppAspa(n, mask, i).filter(j => !cruz.includes(j))];   // 'ocho'
+  },
+  // los toques de verdad mínimos para dejar `up` hundido con esa regla (lista de casillas): la solución de Gauss y las que salen de sumarle el núcleo del tablero
+  // (PP_PES, js/comun/coleccion/habilidades-pesadilla.js). `sinMirar`: lo que vale si no se puede mejorar (los toques con los que se desordenó)
+  minimo(n, mask, up, regla, sinMirar) {
+    const sol = ppResuelveLO(n, mask, up, regla);
+    if (!sol) return sinMirar;
+    const optima = PP_PES.analiza(n * n, sol, PP_PES.nucleo(n, mask, (nn, m, i) => PP_PES_REGLA.afecta(regla, nn, m, i))).optima;
+    return optima.length < sinMirar.length ? optima : sinMirar;
+  },
+});
+// atajo para el resto del juego: lo que cambia al tocar i en el tablero T (o en un nivel `d`, que lleva lo mismo en `reg`)
+const ppAfectaLO = (reg, n, mask, i) => PP_PES_REGLA.afecta(reg, n, mask, i);
 
 ;
 // Fans of Pop · el TÚNEL de la región 3 «Mundo Píxel» (tarea 614; reglas: docs/pop/region-3/reglas.md, ADR 310). Lo que sale por un borde entra por
@@ -1440,23 +1475,25 @@ const ppPrefijo = dif => (dif === 2 ? 'p' : dif ? 'd' : '');
 function ppNivelPesadilla(g) {
   const [m, l] = ppMundoDe(g), M = PP_MUNDOS[m], az = ppAzar(31000 * (m + 1) + l * 101 + 7), jefe = ppEsJefe(g);
   const lado = Math.min(6, Math.max(4, M.lado[1] - (l <= 7 ? 1 : 0)));
-  const f = ppFormasMundo(m, lado) || PP_FORMAS[lado];
+  const f = ppFormasMundo(m, lado) || PP_FORMAS[lado], reg = PP_PES_REGLA.de(m);   // la regla de este mundo (regiones/pesadilla-reglas.js)
   const mask = f[Math.floor(az() * f.length)];
   const n = lado, N = n * n, mk = new Uint8Array(N), up = new Array(N).fill(0);
   mask.forEach((fila, y) => [...fila].forEach((ch, x) => { if (ch === '#') mk[y * n + x] = 1; }));
   const celdas = [...Array(N).keys()].filter(i => mk[i]).sort(() => az() - 0.5);
   const k = Math.min(Math.floor(celdas.length / 2), 3 + Math.floor(l / 3) + m);   // cuántos toques hacen falta: crece con el nivel y el mundo
-  const opt = celdas.slice(0, k);
-  for (const t of opt) for (const j of ppCruz(n, mk, t)) up[j] ^= 1;
-  if (!up.some(v => v)) { const t = celdas[k]; opt.push(t); for (const j of ppCruz(n, mk, t)) up[j] ^= 1; }
+  let opt = celdas.slice(0, k);
+  for (const t of opt) for (const j of ppAfectaLO(reg, n, mk, t)) up[j] ^= 1;
+  if (!up.some(v => v)) { const t = celdas[k]; opt.push(t); for (const j of ppAfectaLO(reg, n, mk, t)) up[j] ^= 1; }
+  if (reg) opt = PP_PES_REGLA.minimo(n, mk, up, reg, opt);   // las reglas del Valle pegan a muchas a la vez: el mínimo de verdad, no los k que se tocaron al desordenar (estrellas y límite)
   const limite = opt.length + (l % 5 === 1 ? 2 : 1);
-  return { g, dif: 2, mundo: m, l, lado: n, mask: mk, need: up, esp: null, opt, limite, pasa: 1, amigos: 0, jefe, dificil: ppEsDificil(g), tutorial: false, lo: true };
+  return { g, dif: 2, mundo: m, l, lado: n, mask: mk, need: up, esp: null, opt, limite, pasa: 1, amigos: 0, jefe, dificil: ppEsDificil(g), tutorial: false, lo: true, reg };
 }
 // la solución de un tablero «Lights Out» desde cualquier estado (para la pista y los amigos tras un martillo o una bomba): eliminación
 // de Gauss con XOR sobre las burbujas de la forma. null si ese estado ya no tiene solución.
-function ppResuelveLO(n, mask, up) {
+function ppResuelveLO(n, mask, up, reg = null) {
   const vars = [...Array(n * n).keys()].filter(i => mask[i]), idx = new Map(vars.map((v, k) => [v, k])), V = vars.length;
-  const filas = vars.map(i => { const r = new Uint8Array(V + 1); for (const t of ppCruz(n, mask, i)) r[idx.get(t)] = 1; r[V] = up[i] ? 1 : 0; return r; });
+  const filas = vars.map(i => { const r = new Uint8Array(V + 1); r[V] = up[i] ? 1 : 0; return r; });   // la fila de cada burbuja: qué toques la dan la vuelta
+  vars.forEach((t, c) => { for (const j of ppAfectaLO(reg, n, mask, t)) filas[idx.get(j)][c] = 1; });   // (no es simétrica con la regla del damero)
   let fila = 0; const piv = [];
   for (let c = 0; c < V && fila < V; c++) {
     let p = fila; while (p < V && !filas[p][c]) p++;
@@ -1805,7 +1842,7 @@ function ppAtrapado(d, fx, libres) {
 // el tablero de un nivel `d` (de ppNivel). `fx.equipo`: los amigos que ya tienes (no salen atrapados); `fx.atrapables`, si llega, manda.
 function ppNuevoTablero(d, fx) {
   const n = d.lado;
-  const T = { d, tipo: d.jefe ? 'jefe' : 'sala', n, mask: d.mask, esp: PP_CAMALEON.copia(d.esp || null), nim: null, lo: !!d.lo, up: Uint8Array.from(d.need), sol: new Set(d.opt), slimes: {}, trampas: new Set(), miel: new Set(),
+  const T = { d, tipo: d.jefe ? 'jefe' : 'sala', n, mask: d.mask, esp: PP_CAMALEON.copia(d.esp || null), nim: null, lo: !!d.lo, reg: d.reg || null, up: Uint8Array.from(d.need), sol: new Set(d.opt), slimes: {}, trampas: new Set(), miel: new Set(),
     toques: 0, pops: 0, pista: null, combo: 0, gratis: 0, mano: false, hecho: false, minimo: d.minimo ?? d.opt.length, limite: d.limite, saltaX: PP_SALTOS.factorDe(d) };   // `d.minimo`: el de la tabla de medidas de la región 3 (js/comun/mundos/regiones/limite.js)
   // el amigo atrapado vive en una burbuja levantada (se ve dentro); siempre el mismo sitio para el mismo nivel
   if (d.amigos) {
@@ -1853,7 +1890,7 @@ function ppToca(T, i, slime = false) {
 // La solución que queda se lleva al día como en el prototipo: tocar una de la solución la quita; tocar otra, la añade.
 function ppTocaLO(T, i, slime) {
   const pops = [], subes = [];
-  for (const j of ppCruz(T.n, T.mask, i)) { T.up[j] ^= 1; (T.up[j] ? subes : pops).push(j); }
+  for (const j of ppAfectaLO(T.reg, T.n, T.mask, i)) { T.up[j] ^= 1; (T.up[j] ? subes : pops).push(j); }
   let libre = slime;
   if (!slime) { if (T.gratis > 0) { T.gratis--; libre = true; } else T.toques++; }
   T.pops += pops.length;
@@ -2807,7 +2844,7 @@ function ppAplicaAyuda(i) {
   }
   T.pops += pops.length; ppMarcaDentro(true);
   T.hecho = ppResuelto(T);
-  T.sol = new Set(T.hecho ? [] : T.lo ? (ppResuelveLO(T.n, T.mask, T.up) || []) : ppOptimo(T.n, T.mask, Array.from(T.up), 80000, T.esp));
+  T.sol = new Set(T.hecho ? [] : T.lo ? (ppResuelveLO(T.n, T.mask, T.up, T.reg) || []) : ppOptimo(T.n, T.mask, Array.from(T.up), 80000, T.esp));
   const r = { pops, grietas, subes: [], hecho: T.hecho, golpes: pops.length + grietas.length };
   ppFxToque(T, i, r); play(k === 'bomba' ? 'ppSalto' : 'ppPremio');
   ppTrasToque(T, i, r);

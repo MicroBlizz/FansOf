@@ -13,7 +13,7 @@ const PP_PES_R3_APP = (() => {
     if (T.habP.r2) return PP_PES_APP.analisis(T);
     const E = estado(T), firma = T.up.join('');
     if (E.ana && E.firma === firma) return E.ana;
-    if (!E.base) E.base = PP_PES.nucleo(T.n, T.mask, ppCruz);
+    if (!E.base) E.base = PP_PES.nucleo(T.n, T.mask, (n, m, i) => ppAfectaLO(T.reg, n, m, i));
     E.ana = PP_PES.analiza(T.n, [...T.sol], E.base); E.firma = firma;
     return E.ana;
   }

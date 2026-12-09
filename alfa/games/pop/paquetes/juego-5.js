@@ -540,7 +540,7 @@ function ppHabEligeVolteo(id) {
   ppBarraAyudas();
 }
 function ppHabVoltea(T, i) {
-  const id = T.habModo, r = PP_HAB.voltea(T.up, T.mask, i, up => ppResuelveLO(T.n, T.mask, up));
+  const id = T.habModo, r = PP_HAB.voltea(T.up, T.mask, i, up => ppResuelveLO(T.n, T.mask, up, T.reg));
   if (!r.ok) { if (r.error === 'sin_solucion') ppFlota(tr('Esa no: así no se podría ganar'), 270, 240, '#ff6ec7'); return; }
   T.habModo = null; T.habP.usados[id] = (T.habP.usados[id] || 0) + 1;
   T.up = r.up; T.sol = r.sol; if (!r.sube) T.pops++;
@@ -570,7 +570,7 @@ const PP_PES_APP = (() => {
   function analisis(T) {
     const E = estado(T), firma = T.up.join('');
     if (E.ana && E.firma === firma) return E.ana;
-    if (!E.base) E.base = PP_PES.nucleo(T.n, T.mask, ppCruz);
+    if (!E.base) E.base = PP_PES.nucleo(T.n, T.mask, (n, m, i) => ppAfectaLO(T.reg, n, m, i));
     E.ana = PP_PES.analiza(T.n, [...T.sol], E.base); E.firma = firma;
     if (E.marcas.length) E.marcas = PP_PES.vigentes(E.marcas, PP_PES.descartables(T.n, T.mask, T.up, [...T.sol], E.base, E.ana, T.up.length));   // una marca que ya no vale se cae
     return E.ana;
@@ -671,7 +671,7 @@ const PP_PES_R3_APP = (() => {
     if (T.habP.r2) return PP_PES_APP.analisis(T);
     const E = estado(T), firma = T.up.join('');
     if (E.ana && E.firma === firma) return E.ana;
-    if (!E.base) E.base = PP_PES.nucleo(T.n, T.mask, ppCruz);
+    if (!E.base) E.base = PP_PES.nucleo(T.n, T.mask, (n, m, i) => ppAfectaLO(T.reg, n, m, i));
     E.ana = PP_PES.analiza(T.n, [...T.sol], E.base); E.firma = firma;
     return E.ana;
   }
@@ -812,7 +812,7 @@ const PP_VISTA = (() => {
     return true;
   }
   // las casillas que enseña ahora (con cómo cambiarían), o [] si no hay vista
-  const celdas = T => (est.ver && est.T === T ? PP_PES.vista(T.n, T.mask, T.up, est.i, ppCruz) : []);
+  const celdas = T => (est.ver && est.T === T ? PP_PES.vista(T.n, T.mask, T.up, est.i, (n, m, i) => ppAfectaLO(T.reg, n, m, i)) : []);
   return Object.freeze({ abajo, mueve, arriba, cancela: libre, celdas });
 })();
 

@@ -1,6 +1,7 @@
 // Fans of Pop · LA AGENDA DE LOLA, la ventana (adaptador de pantalla; tarea 588, estilo A «diario de tela» elegido por Pepins el 05-12-2026:
 // /mnt/project-files/tarea-588/bocetos-estilos.png). Un diario rosa a pantalla completa: el índice con los 7 capítulos y una pestaña de color por
 // capítulo en el borde; cada página, el dibujo y la frase de Lola (la misma de PP_TUTO); lo que aún no has descubierto, en un sobre cerrado.
+// Tapa, cinta washi y sobre son el arte de Yoshi (ag-*, tarea 592, herramientas/comfyui/pop/preparar_agenda.py).
 // Se pasa de página con las flechas o deslizando. Qué está destapado lo dice PP_AGENDA (js/comun/agenda/agenda-juego.js); el estilo, css/agenda.css.
 // · abre(i, volver): i = número de página (0 = la primera) o null para el índice; volver = adónde va la X (ppCierra, u Opciones).
 'use strict';
@@ -28,7 +29,7 @@ const PP_AGENDA_VISTA = (() => {
     const cabeza = `<div class="pp-ag-capnom" style="--c:${p.color}">${tr(p.capTitulo)}</div>`;
     if (!p.sabida) {
       return `${cabeza}<div class="pp-ag-pagtit">¿¿¿ ??? ???</div>
-        <div class="pp-ag-sobre"><span class="pp-ag-solapa"></span>${img('pg-corazon', 'pp-ag-sello')}<b>${tr('Página secreta')}</b></div>
+        <div class="pp-ag-sobre">${img('ag-sobre', 'pp-ag-sobre-img')}<b>${tr('Página secreta')}</b></div>
         <p class="pp-ag-pista">${tr('Sigue jugando para descubrirla.')}</p>${lola(pista(p.k))}`;
     }
     return `${cabeza}<div class="pp-ag-pagtit">${tr(p.titulo)}${p.nueva ? `<span class="pp-ag-nuevo">${tr('¡NUEVA!')}</span>` : ''}</div>
@@ -57,7 +58,7 @@ const PP_AGENDA_VISTA = (() => {
   function pinta() {
     const V = PP_AGENDA.vista(), p = S.i === null ? null : V.paginas[S.i];
     const pest = pestanas(V, p ? p.cap : null);
-    const t = ppAbre(`<div class="pp-ag-libro"><span class="pp-ag-washi"></span><span class="pp-ag-washi pp-ag-washi2"></span>${pest}
+    const t = ppAbre(`<div class="pp-ag-tapa"></div><div class="pp-ag-libro">${img('ag-washi', 'pp-ag-washi')}${img('ag-washi', 'pp-ag-washi pp-ag-washi2')}${pest}
       <div class="pp-ag-hoja">${p ? pagina(p) : indice(V)}</div></div>${S.i === null ? img('pg-unicornio', 'pp-ag-adorno pp-ag-adorno1') + img('pg-cupcake', 'pp-ag-adorno pp-ag-adorno2') : ''}${pie(V)}`);
     t.classList.add('pp-agenda');
     ppBotonVolver(t, () => { const f = S.volver || ppCierra; S.volver = null; f(); }, { tema: 'tienda', titulo: tr('La agenda de Lola') });

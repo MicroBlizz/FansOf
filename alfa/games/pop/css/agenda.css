@@ -10,13 +10,17 @@
 
 .pp-ag-libro { position: absolute; left: 34px; top: 78px; right: 46px; bottom: 132px; border-radius: 14px 30px 30px 14px; background-color: #fffaf0;
   background-image: linear-gradient(#ffe0ee 1.5px, transparent 1.5px), linear-gradient(90deg, #ffe0ee 1.5px, transparent 1.5px); background-size: 30px 30px;
-  box-shadow: -10px 0 0 #ff6eb5, -14px 0 0 #fff, -22px 0 0 #ff6eb5, 0 14px 24px rgba(120, 20, 70, 0.35); outline: 3px dashed #ffb3da; outline-offset: -14px; touch-action: pan-y; }
+  box-shadow: 0 14px 24px rgba(120, 20, 70, 0.35); outline: 3px dashed #ffb3da; outline-offset: -14px; touch-action: pan-y; }
+/* la tapa acolchada de Yoshi (ag-tapa, tarea 592) asoma detrás de las hojas */
+.pp-ag-tapa { position: absolute; left: 6px; top: 52px; right: 18px; bottom: 108px; background: url(../img-liso/ag-tapa.png) left center / 100% 100% no-repeat;
+  filter: drop-shadow(0 10px 14px rgba(120, 20, 70, 0.3)); pointer-events: none; }
 .pp-ag-hoja { position: absolute; inset: 26px 26px 18px 26px; display: flex; flex-direction: column; align-items: center; text-align: center; overflow: hidden; }
-.pp-ag-washi { position: absolute; left: -22px; top: -10px; width: 130px; height: 34px; transform: rotate(-12deg); opacity: 0.9; z-index: 2; pointer-events: none;
-  background: repeating-linear-gradient(45deg, #8eeee4 0 10px, #c8fbf5 10px 20px); }
-.pp-ag-washi2 { left: auto; right: -20px; top: 18px; transform: rotate(14deg); background: repeating-linear-gradient(45deg, #ffe36e 0 10px, #fff6c2 10px 20px); }
-.pp-ag-pest { position: absolute; right: -38px; width: 40px; height: 80px; padding: 0; border: 0; border-radius: 0 16px 16px 0; background: var(--c); cursor: pointer;
-  box-shadow: inset -4px 0 0 rgba(0, 0, 0, 0.08), 0 3px 0 rgba(120, 20, 70, 0.2); }
+.pp-ag-washi { position: absolute; left: -26px; top: -8px; width: 150px; height: auto; transform: rotate(-12deg); opacity: 0.92; z-index: 2; pointer-events: none; }
+.pp-ag-washi2 { left: auto; right: -24px; top: 18px; transform: rotate(14deg); }
+/* las pestañas: tela de cuadritos del color de su capítulo, con costura y contorno; la del capítulo abierto sale un poco más */
+.pp-ag-pest { position: absolute; right: -38px; width: 40px; height: 80px; padding: 0; border: 3px solid #2a1a22; border-left: 0; border-radius: 0 16px 16px 0; cursor: pointer;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.45) 50%, transparent 0) 0 0 / 12px 12px, linear-gradient(rgba(255, 255, 255, 0.45) 50%, transparent 0) 0 0 / 12px 12px, var(--c);
+  outline: 2px dashed rgba(255, 255, 255, 0.9); outline-offset: -7px; box-shadow: 0 3px 0 rgba(120, 20, 70, 0.2); }
 .pp-ag-pest-on { right: -44px; width: 46px; }
 
 /* el índice */
@@ -45,10 +49,10 @@
 .pp-ag-lola { display: flex; align-items: flex-end; gap: 4px; width: 100%; margin-bottom: 6px; }
 .pp-ag-lola-cara { width: 108px; flex: none; filter: drop-shadow(0 4px 3px rgba(80, 30, 60, 0.25)); }
 .pp-ag-bocadillo { position: relative; flex: 1; margin: 0 0 30px; padding: 14px 16px; border-radius: 20px; background: #fff; border: 3px dashed #ff9cc8; font-size: 27px; line-height: 1.25; text-align: left; color: var(--pp-cafe); }
-.pp-ag-sobre { position: relative; width: 300px; height: 250px; margin: 26px auto 10px; border-radius: 16px; background: #ffd1e8; box-shadow: 0 8px 0 #ff9cc8; transform: rotate(-3deg); overflow: hidden; }
-.pp-ag-solapa { position: absolute; left: 0; top: 0; width: 0; height: 0; border-left: 150px solid transparent; border-right: 150px solid transparent; border-top: 130px solid #ffb3da; }
-.pp-ag-sello { position: absolute; left: 50%; top: 84px; width: 84px; transform: translateX(-50%); }
-.pp-ag-sobre b { position: absolute; left: 0; right: 0; bottom: 22px; font-size: 28px; color: #b8236a; }
+/* el sobre cerrado de Yoshi (ag-sobre, tarea 592) */
+.pp-ag-sobre { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 22px auto 6px; }
+.pp-ag-sobre-img { width: 290px; height: auto; transform: rotate(-3deg); filter: drop-shadow(0 6px 4px rgba(80, 30, 60, 0.25)); }
+.pp-ag-sobre b { font-size: 28px; color: #b8236a; }
 .pp-ag-pista { flex: 1; margin: 6px 0 0; font-size: 24px; font-weight: 600; color: #6a2a5a; }
 
 /* abajo: las flechas y el índice */

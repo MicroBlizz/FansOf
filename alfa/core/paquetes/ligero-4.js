@@ -591,7 +591,7 @@ const RENDIMIENTO = (() => {
 ;
 // Fans Of · PRESENCIA: un pulso ANÓNIMO cada minuto mientras alguien juega, para contar cuánta gente hay conectada, cuánta jugó cada día y cuánta vuelve (/gestion → Métricas).
 // Manda { juego, versión, plataforma, alfa } y nada más: ni nombre, ni email, ni id de cuenta. El servidor lo guarda con una huella que cambia cada día y solo deja totales (servidor/111-presencia.sql, ADR 040).
-// Solo manda si TODO esto es cierto: el flag `presencia` está abierto (primero en la alfa), el jugador no ha apagado «Datos de partida anónimos» (DATOS.activo()), hay cuenta (CUENTA.activa),
+// Solo manda si TODO esto es cierto: el grifo `presencia` está abierto (primero en la alfa), el jugador no ha apagado «Datos de partida anónimos» (DATOS.activo()), hay cuenta (CUENTA.activa),
 // la pestaña se ve, el juego dice quién es (AJUSTES.id) y el navegador no es automático (navigator.webdriver: los tests y bots no cuentan como jugadores). Arranca sola al cargar el juego: un juego nuevo no tiene que hacer nada. Si el servidor falla, espera 5 minutos y sigue sin molestar.
 // PRESENCIA.crear(deps) es la lógica sin DOM ni red (para los tests); el final de este archivo la conecta con la página.
 'use strict';
@@ -618,7 +618,7 @@ if (typeof document !== 'undefined' && typeof NUCLEO !== 'undefined') {
       ahora: () => Date.now(),
       visible: () => !document.hidden,
       automatizado: () => !!navigator.webdriver,
-      permitido: () => typeof CUENTA !== 'undefined' && CUENTA.activa && (typeof DATOS === 'undefined' || DATOS.activo()) && NUCLEO.flag('presencia', 'Pulso anónimo cada minuto para contar conectados, jugadores por día y retención', false),
+      permitido: () => typeof CUENTA !== 'undefined' && CUENTA.activa && (typeof DATOS === 'undefined' || DATOS.activo()) && NUCLEO.grifo('presencia', 'Pulso anónimo cada minuto para contar conectados, jugadores por día y retención', false),
       datos: () => ({ juego: typeof AJUSTES !== 'undefined' ? AJUSTES.id : '', version: String(NUCLEO.version || '').slice(0, 24), alfa: !!NUCLEO.alfa, plataforma: /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 'movil' : 'pc' }),
       rpc: (n, a) => CUENTA.rpc(n, a),
     });
@@ -1019,7 +1019,7 @@ const REPORTE = (() => {
 
 ;
 // Fans Of · TELEMETRIA: manda el progreso ANÓNIMO de una partida (un UUID al azar por partida, sin cuenta ni nombre) para equilibrar los juegos con datos reales.
-// El juego lo configura una vez (TELEMETRIA.configurar({ rpc, flag, descripcion }); `flag` es opcional: sin él no se pregunta ninguno, para lo que ya es definitivo) y luego: nueva() al empezar una partida, estado(id, resumen) para lo que cambia
+// El juego lo configura una vez (TELEMETRIA.configurar({ rpc, flag | grifo + abiertoSinFila, descripcion }); `flag` (vida corta) o `grifo` (permanente, abierto sin fila salvo abiertoSinFila:false) son opcionales: sin ellos no se pregunta ninguno, para lo que ya es definitivo) y luego: nueva() al empezar una partida, estado(id, resumen) para lo que cambia
 // y evento(id, e) para cada cosa que pasa (una reunión, un café…); el servidor ve todo por id y los eventos repetidos se ignoran (servidor/68-decks-telemetria.sql, por ahora el de Decks).
 // Solo manda si TODO esto es cierto: el flag del juego (si lo tiene) está abierto, el jugador no ha apagado «Datos de partida anónimos» (DATOS.activo(), datos-partida.js), hay cuenta (CUENTA.activa)
 // y el navegador no es automático (navigator.webdriver: los tests y bots no cuentan como jugadores, como en presencia.js).
@@ -1037,7 +1037,13 @@ const TELEMETRIA = (() => {
   const lee = () => { try { return JSON.parse(localStorage.getItem(clave) || '{}') || {}; } catch (e) { return {}; } };
   const guarda = () => { if (!clave) return; try { if (Object.keys(pend).length) localStorage.setItem(clave, JSON.stringify(pend)); else localStorage.removeItem(clave); } catch (e) { /* sin almacenamiento */ } };
   const automatico = () => typeof navigator !== 'undefined' && !!navigator.webdriver;
-  const activa = () => !!cfg && !automatico() && typeof CUENTA !== 'undefined' && CUENTA.activa && (typeof DATOS === 'undefined' || DATOS.activo()) && (!cfg.flag || NUCLEO.flag(cfg.flag, cfg.descripcion || 'Mandar datos anónimos de partida', false));
+  // el grifo (permanente, ADR 359) o el flag (vida corta) del juego, si lo tiene; sin ninguno, abierta
+  const abierta = () => {
+    const d = cfg.descripcion || 'Mandar datos anónimos de partida';
+    if (cfg.grifo) return NUCLEO.grifo(cfg.grifo, d, cfg.abiertoSinFila !== false);
+    return !cfg.flag || NUCLEO.flag(cfg.flag, d, false);
+  };
+  const activa = () => !!cfg && !automatico() && typeof CUENTA !== 'undefined' && CUENTA.activa && (typeof DATOS === 'undefined' || DATOS.activo()) && abierta();
   const uuid = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
   const caja = id => pend[id] || (pend[id] = { datos: {}, eventos: [], fin: false });
   function programa(ya) {
@@ -1106,7 +1112,7 @@ const TELEMETRIA = (() => {
 
 ;
 // Fans Of · TRAMOS: manda cómo acaba cada intento de un tramo (un nivel, una oleada, un jefe…) y los «raros» (cosas que no deberían pasar), anónimos, para ver en /gestion dónde un juego es demasiado difícil, fácil o se abandona (ADR 289).
-// El juego lo configura una vez (TRAMOS.configurar({ juego, flag, descripcion })) y luego: empieza(tramo) al arrancar el intento (devuelve un manejador) y fin(manejador o tramo, resultado, { margen, medidas }) al acabarlo; raro(nombre, detalle) para lo raro.
+// El juego lo configura una vez (TRAMOS.configurar({ juego, flag | grifo, abiertoSinFila, descripcion })) y luego: empieza(tramo) al arrancar el intento (devuelve un manejador) y fin(manejador o tramo, resultado, { margen, medidas }) al acabarlo; raro(nombre, detalle) para lo raro.
 // Va por una cola propia de TELEMETRIA (rpc 'enviar_tramos'), así no pisa la configuración de otros usos (los escondidos de Pop). Solo manda si TELEMETRIA lo permitiría: flag abierto, DATOS.activo() y CUENTA.activa.
 // El n.º de intento se cuenta en local por juego y tramo ('fansof-tramos:<juego>'): sube con cada intento mandado y vuelve a empezar al ganar el tramo, así «intento» = intentos hasta ganarlo.
 // Lo inválido (fuera del contrato de datos) no se manda y avisa por consola solo en desarrollo. Contrato: docs del ADR 289 y servidor enviar_tramos.
@@ -1175,7 +1181,7 @@ const TRAMOS = (() => {
   function configurar(c) {
     cfg = c;
     if (!c || !RE.juego.test(c.juego || '')) { aviso('juego inválido', 'nada: la configuración'); cola = null; return; }
-    cola = TELEMETRIA.cola({ rpc: 'enviar_tramos', flag: c.flag, descripcion: c.descripcion || 'Mandar cómo acaba cada tramo' });
+    cola = TELEMETRIA.cola({ rpc: 'enviar_tramos', flag: c.flag, grifo: c.grifo, abiertoSinFila: c.abiertoSinFila, descripcion: c.descripcion || 'Mandar cómo acaba cada tramo' });
   }
   function empieza(tramo) { const h = { tramo, t0: reloj() }; inicios[tramo] = h.t0; return h; }
   // el intento se deja sin mandar ni contar (el jugador no llegó a tocar nada)

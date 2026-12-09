@@ -123,11 +123,15 @@
     { titulo: 'Flags de desarrollo', tab: 'avanzado', soloDesarrollo: true, noEnApp: true, pinta(c) {
       pintaFlags = () => {
         c.textContent = '';
-        const nombres = Object.keys(NUCLEO.flagsDev);
-        if (!nombres.length) { c.append(el('p', { textContent: tr('Ningún flag registrado todavía (se registran al usarse con NUCLEO.flag). Aquí mandan tus interruptores; en la web publicada manda la tabla flags.') })); return; }
+        const nombres = Object.keys(NUCLEO.flagsDev), grifos = Object.keys(NUCLEO.grifosDev || {});
+        if (!nombres.length && !grifos.length) { c.append(el('p', { textContent: tr('Ningún flag ni grifo registrado todavía (se registran al usarse con NUCLEO.flag o NUCLEO.grifo). Aquí mandan tus interruptores; en la web publicada mandan la tabla flags (flags) y la config del servidor (grifos).') })); return; }
         for (const n of nombres) {
           const on = NUCLEO.flag(n, NUCLEO.flagsDev[n]);
           c.append(el('div', { className: 'fila' }, boton((on ? 'ON  ' : 'OFF ') + n, () => { try { localStorage.setItem('fansof-flag-' + n, on ? '0' : '1'); } catch (e) { /* sin guardar */ } location.reload(); }), el('span', { textContent: `${NUCLEO.flagsDev[n]} · base de datos: ${NUCLEO.flagRemoto(n) ? (NUCLEO.flagRemoto(n).valor ? 'true' : 'false') + (NUCLEO.flagRemoto(n).porcentaje < 100 ? ' al ' + NUCLEO.flagRemoto(n).porcentaje + ' %' : '') : 'sin fila'}` })));
+        }
+        for (const n of grifos) {   // los grifos (ADR 359): permanentes, en la config del servidor
+          const on = NUCLEO.grifo(n, NUCLEO.grifosDev[n]), g = NUCLEO.configRemota('grifo:' + n);
+          c.append(el('div', { className: 'fila' }, boton((on ? 'ON  ' : 'OFF ') + 'grifo ' + n, () => { try { localStorage.setItem('fansof-grifo-' + n, on ? '0' : '1'); } catch (e) { /* sin guardar */ } location.reload(); }), el('span', { textContent: `${NUCLEO.grifosDev[n]} · base de datos: ${g ? (g.abierto ? 'abierto' : 'cerrado') : 'sin fila'}` })));
         }
       };
       pintaFlags();

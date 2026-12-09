@@ -9,7 +9,7 @@
   // el monedero de Asalto en el servidor (ADR 200): con cuenta, el saldo de Coronas y los aspectos comprados son suyos; este móvil guarda una copia para pintar sin red
   const servidor = AS.creaMonederoServidor({ cuenta: typeof CUENTA !== 'undefined' ? CUENTA : null, almacenamiento: (() => { try { return window.localStorage; } catch (e) { return null; } })(),
     clave: SAVE_KEY + '-monedero', juego: AJUSTES.id, activo: () => !!NUCLEO.desarrollo, enLinea: () => navigator.onLine !== false,
-    flag: () => NUCLEO.flag('tienda-gemas', 'Asalto: los aspectos se compran con Coronas en la tienda fija del servidor (comprar_fijo; ADR 050 y 200)', false) });
+    grifo: () => NUCLEO.grifo('tienda-gemas', 'Asalto: los aspectos se compran con Coronas en la tienda fija del servidor (comprar_fijo; ADR 050 y 200)', false) });
   const casos = AS.creaCasos({ datos: ASALTO, almacen: AS.almacen, azar: AS.creaAzar((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0), hoy,
     compras: { activo: () => !!NUCLEO.desarrollo, pruebas: () => !!NUCLEO.desarrollo, sinAnuncios: () => AS.derechos.tiene(MEDIDOR_ANUNCIOS.DERECHO), tienda: AJUSTES.tiendaFija, servidor } });   // lo nuevo (Coronas, aspectos, Sin anuncios; ADR 200) solo en modo desarrollo, preguntado cada vez
   AS.casos = casos;                                  // a mano para el panel DEV y las pruebas en el navegador

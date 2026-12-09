@@ -3,7 +3,7 @@
 // El servidor son las funciones amigos_* (servidor/178-amigos.sql). Un solo global, AMIGOS, en tres capas:
 // · Reglas puras: ALFABETO, TOPE, limpiaCodigo(texto), enlace(base, codigo), codigoDe(search), motivoTexto(motivo), normalizaLista(r).
 // · Casos de uso por puertos: AMIGOS.crea({ cuenta, juego, activo?, enLinea }) → { miCodigo, quien, anadir, quitar, conocido(idSala), avisar, lista }.
-//   Todos devuelven Promise de { ok:true, … } o { ok:false, motivo } y NUNCA lanzan. cuenta es CUENTA (o null), activo() el flag del juego (opcional: sin él, siempre abierto) y enLinea() la red.
+//   Todos devuelven Promise de { ok:true, … } o { ok:false, motivo } y NUNCA lanzan. cuenta es CUENTA (o null), activo() el flag del juego, o `grifo: 'nombre'` (cerrado sin fila); ambos opcionales: sin ellos, siempre abierto y enLinea() la red.
 //   Motivos propios: codigo (texto que no es un código, sin llamar al servidor), cerrado, sin_sesion, sin_red, servidor; los del servidor pasan tal cual
 //   (no_existe, propio, ya, lleno, no_amigo, tope…).
 // · Adaptador al final: quitaCodigoUrl() (lo único que toca location e history).
@@ -50,7 +50,8 @@ const AMIGOS = (() => {
     });
   }
 
-  function crea({ cuenta, juego, activo = null, enLinea = () => true }) {
+  function crea({ cuenta, juego, activo = null, grifo = '', enLinea = () => true }) {
+    if (grifo && !activo) activo = () => NUCLEO.grifo(grifo, 'Amigos y salas con código', false);   // grifo permanente (ADR 359); cerrado sin fila
     const ok = v => Object.freeze({ ok: true, ...v });
     const no = motivo => Object.freeze({ ok: false, motivo });
     // un fallo que no se arregla reintentando es del servidor; lo demás, sin red

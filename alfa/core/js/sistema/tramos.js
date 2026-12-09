@@ -1,5 +1,5 @@
 // Fans Of · TRAMOS: manda cómo acaba cada intento de un tramo (un nivel, una oleada, un jefe…) y los «raros» (cosas que no deberían pasar), anónimos, para ver en /gestion dónde un juego es demasiado difícil, fácil o se abandona (ADR 289).
-// El juego lo configura una vez (TRAMOS.configurar({ juego, flag, descripcion })) y luego: empieza(tramo) al arrancar el intento (devuelve un manejador) y fin(manejador o tramo, resultado, { margen, medidas }) al acabarlo; raro(nombre, detalle) para lo raro.
+// El juego lo configura una vez (TRAMOS.configurar({ juego, flag | grifo, abiertoSinFila, descripcion })) y luego: empieza(tramo) al arrancar el intento (devuelve un manejador) y fin(manejador o tramo, resultado, { margen, medidas }) al acabarlo; raro(nombre, detalle) para lo raro.
 // Va por una cola propia de TELEMETRIA (rpc 'enviar_tramos'), así no pisa la configuración de otros usos (los escondidos de Pop). Solo manda si TELEMETRIA lo permitiría: flag abierto, DATOS.activo() y CUENTA.activa.
 // El n.º de intento se cuenta en local por juego y tramo ('fansof-tramos:<juego>'): sube con cada intento mandado y vuelve a empezar al ganar el tramo, así «intento» = intentos hasta ganarlo.
 // Lo inválido (fuera del contrato de datos) no se manda y avisa por consola solo en desarrollo. Contrato: docs del ADR 289 y servidor enviar_tramos.
@@ -68,7 +68,7 @@ const TRAMOS = (() => {
   function configurar(c) {
     cfg = c;
     if (!c || !RE.juego.test(c.juego || '')) { aviso('juego inválido', 'nada: la configuración'); cola = null; return; }
-    cola = TELEMETRIA.cola({ rpc: 'enviar_tramos', flag: c.flag, descripcion: c.descripcion || 'Mandar cómo acaba cada tramo' });
+    cola = TELEMETRIA.cola({ rpc: 'enviar_tramos', flag: c.flag, grifo: c.grifo, abiertoSinFila: c.abiertoSinFila, descripcion: c.descripcion || 'Mandar cómo acaba cada tramo' });
   }
   function empieza(tramo) { const h = { tramo, t0: reloj() }; inicios[tramo] = h.t0; return h; }
   // el intento se deja sin mandar ni contar (el jugador no llegó a tocar nada)

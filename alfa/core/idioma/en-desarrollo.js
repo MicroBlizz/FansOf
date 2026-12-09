@@ -60,7 +60,7 @@ IDIOMA.add({
   "Borrar la caché y recargar": "Clear the cache and reload",
   "Recargar": "Reload",
   "Flags de desarrollo": "Development flags",
-  "Ningún flag registrado todavía (se registran al usarse con NUCLEO.flag). Aquí mandan tus interruptores; en la web publicada manda la tabla flags.": "No flag registered yet (they register when used with NUCLEO.flag). Your switches rule here; on the published web the flags table rules.",
+  "Ningún flag ni grifo registrado todavía (se registran al usarse con NUCLEO.flag o NUCLEO.grifo). Aquí mandan tus interruptores; en la web publicada mandan la tabla flags (flags) y la config del servidor (grifos).": "No flag or tap registered yet (they register when used with NUCLEO.flag or NUCLEO.grifo). Your switches rule here; on the published web the flags table (flags) and the server config (taps) rule.",
   "Leer la base de datos ahora": "Read the database now",
   "Contador de fps": "fps counter",
   "Muestra u oculta los fps en pantalla (el de core y el medidor de Taxi). Visible por defecto; se recuerda en este navegador.": "Shows or hides the fps on screen (core's and Taxi's meter). Visible by default; remembered in this browser.",

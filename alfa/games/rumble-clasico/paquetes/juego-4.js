@@ -1473,7 +1473,7 @@ function arenaIr(cual) {
   const pvpOk = typeof pvpDisponible === 'function' && pvpDisponible();
   cual = cual || SAVE.arenaTab || (pvpOk ? 'pvp' : 'cpu');
   if (cual === 'pvp' && !pvpOk) {
-    if ($('#scr-title').hidden) { const m = NUCLEO.flagMensaje('pvp-estandar'); toast(m || 'El PvP está cerrado ahora mismo', true); play('deny'); return; }
+    if ($('#scr-title').hidden) { const m = NUCLEO.grifoMensaje('pvp-estandar'); toast(m || 'El PvP está cerrado ahora mismo', true); play('deny'); return; }
     cual = 'cpu';
   }
   const ya = cual === 'pvp' ? !$('#scr-pvp').hidden : !$('#scr-prep').hidden && G.prep && G.prep.mode === 'arena';

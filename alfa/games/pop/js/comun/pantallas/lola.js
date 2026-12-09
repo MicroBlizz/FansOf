@@ -96,7 +96,7 @@ const PP_TUTO = {
   r3_guardar: [{ t: 'Pulsa su botón para guardar y otra vez para volver.' }],
   r3_filasverdes: [{ t: 'Las filas verdes ya no necesitan ningún toque.' }],
   r3_calorfrio: [{ t: 'Su barrita sube si vas bien y baja si no.' }],
-  companeroAnima: [{ t: 'Tu compañero te anima. ¡Tócalo!' }],
+  companeroAnima: [{ t: 'Tu compañero te da pistas. ¡Tócalo!' }],
   // el camino con vida del Mundo Píxel (tareas 718 a 721, js/comun/camino/camino-vida.js): al abrir un camino píxel la primera vez, al ver la moneda escondida o el compañero, y el premio de las 10 monedas
   caminoPixel: [{ t: '¡Este camino tiene secretos! Toca lo que flota.' }],
   caminoMoneda: [{ t: 'Cada mundo esconde una moneda. ¡Busca las 10!' }],

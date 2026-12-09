@@ -33,8 +33,17 @@ const PP_TABLERO_VIDA_R = Object.freeze((() => {
   const porFila = (n, a, b) => Math.floor(a / n) === Math.floor(b / n);
   // la frase número `k` del compañero (da la vuelta a la lista)
   const frase = k => FRASES[((k % FRASES.length) + FRASES.length) % FRASES.length];
+  const ESPERA = 8, DURA = 2.8, PISTA = '¡Toca aquí!';   // segundos sin tocar hasta que avisa · lo que dura el bocadillo · la frase de la pista
+  // la burbuja que apunta la pista: la primera de la solución que queda (`sol`: Set o lista), o -1 si no hay
+  const pista = sol => { for (const i of sol || []) return i; return -1; };
+  // ¿lleva `ultimo` (hora del último cambio del tablero) tanto rato parado como para avisar?
+  const ocioso = (t, ultimo, espera = ESPERA) => t - ultimo >= espera;
+  // lo que cambia en cuanto tocas: los toques gastados, los pops reventados y lo que queda de la solución
+  const firma = (toques, pops, queda) => toques + ':' + pops + ':' + queda;
+  // ¿se ve aún el bocadillo que salió a la hora t0?
+  const vivo = (t0, t, dura = DURA) => t >= t0 && t - t0 < dura;
   // ¿salta el compañero? cuando el combo sube y ya es de 2 o más (cuando sale el letrero)
   const salta = (antes, ahora) => ahora >= 2 && ahora > antes;
-  return { TOPE_DIA, PROB, VUELVE, FRASES, cuentaHoy, moneda, cositaEn, seVe, revienta, cruces, porFila, frase, salta };
+  return { ESPERA, DURA, PISTA, pista, ocioso, firma, vivo, TOPE_DIA, PROB, VUELVE, FRASES, cuentaHoy, moneda, cositaEn, seVe, revienta, cruces, porFila, frase, salta };
 })());
 if (typeof module !== 'undefined') module.exports = PP_TABLERO_VIDA_R;

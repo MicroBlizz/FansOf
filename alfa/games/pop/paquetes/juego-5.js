@@ -3443,9 +3443,18 @@ const PP_TABLERO_VIDA_R = Object.freeze((() => {
   const porFila = (n, a, b) => Math.floor(a / n) === Math.floor(b / n);
   // la frase número `k` del compañero (da la vuelta a la lista)
   const frase = k => FRASES[((k % FRASES.length) + FRASES.length) % FRASES.length];
+  const ESPERA = 8, DURA = 2.8, PISTA = '¡Toca aquí!';   // segundos sin tocar hasta que avisa · lo que dura el bocadillo · la frase de la pista
+  // la burbuja que apunta la pista: la primera de la solución que queda (`sol`: Set o lista), o -1 si no hay
+  const pista = sol => { for (const i of sol || []) return i; return -1; };
+  // ¿lleva `ultimo` (hora del último cambio del tablero) tanto rato parado como para avisar?
+  const ocioso = (t, ultimo, espera = ESPERA) => t - ultimo >= espera;
+  // lo que cambia en cuanto tocas: los toques gastados, los pops reventados y lo que queda de la solución
+  const firma = (toques, pops, queda) => toques + ':' + pops + ':' + queda;
+  // ¿se ve aún el bocadillo que salió a la hora t0?
+  const vivo = (t0, t, dura = DURA) => t >= t0 && t - t0 < dura;
   // ¿salta el compañero? cuando el combo sube y ya es de 2 o más (cuando sale el letrero)
   const salta = (antes, ahora) => ahora >= 2 && ahora > antes;
-  return { TOPE_DIA, PROB, VUELVE, FRASES, cuentaHoy, moneda, cositaEn, seVe, revienta, cruces, porFila, frase, salta };
+  return { ESPERA, DURA, PISTA, pista, ocioso, firma, vivo, TOPE_DIA, PROB, VUELVE, FRASES, cuentaHoy, moneda, cositaEn, seVe, revienta, cruces, porFila, frase, salta };
 })());
 if (typeof module !== 'undefined') module.exports = PP_TABLERO_VIDA_R;
 
@@ -3454,20 +3463,21 @@ if (typeof module !== 'undefined') module.exports = PP_TABLERO_VIDA_R;
 // los mundos desde ese mismo día): 1) las cositas que flotan por el fondo se tocan, hacen pop (en cuadraditos en los mundos píxel) y a veces
 // sueltan 1 moneda (tope al día); 2) en los mundos píxel, las bocas de la tubería del túnel brillan cuando un pop pasa por él y tiemblan al
 // tocarlas; 3) el compañero de rescate del mundo, si
-// ya lo tienes, se asoma encima del tablero, salta con los combos y dice una frase al tocarlo. Nada tapa las burbujas ni gasta toques, y con
+// ya lo tienes, se asoma encima del tablero (arriba a la izquierda), salta con los combos y, al tocarlo o tras un rato sin tocar, dice en un
+// bocadillo como el de Lola una pista corta con la manita sobre la burbuja que toca (tarea 764). Nada tapa las burbujas ni gasta toques, y con
 // «Ahorro de batería» no sale. Las reglas, en js/comun/dibujo/tablero-vida-reglas.js. Lo llaman js/principal.js (el toque),
 // tunel-dibujo.js (la tubería), fondo.js (qué cosita se ve) y pintar.js (el compañero; la primera vez, empieza el tablero).
 'use strict';
 const PP_TABLERO_VIDA = (() => {
   const R = PP_TABLERO_VIDA_R, LUZ = 0.6, TIEMBLA = 0.35, SALTO = 0.6, LADO = 76;
-  const est = { T: null, ocultas: {}, bocas: [], comp: null, combo: 0, salto: -Infinity, frase: 0 };
+  const est = { T: null, ocultas: {}, bocas: [], comp: null, combo: 0, salto: -Infinity, frase: 0, bocadillo: null, firma: '', cambio: 0, avisado: false };
   const ahora = () => PP_FONDO_AGUA.ultimoT() || 0;
   // ¿hay vida en el tablero T? En un nivel del camino (no en la portada ni en los duelos) y sin «Ahorro de batería»
   const enNivel = T => !!T && !!T.d && !T.nim && PP_AHORRO.flotantes();
   const activo = T => enNivel(T) && T === est.T && PP_PANT.actual === 'sala' && !!PP_P && PP_P.T === T;
   // la primera vez que se pinta un tablero nuevo (pinta): todo de cero, el compañero del mundo si ya es tuyo y Lola lo explica (una vez cada cosa)
   function empieza(T) {
-    Object.assign(est, { T, ocultas: {}, bocas: [], comp: null, combo: 0, salto: -Infinity });
+    Object.assign(est, { T, ocultas: {}, bocas: [], comp: null, combo: 0, salto: -Infinity, bocadillo: null, firma: '', cambio: ahora(), avisado: false });
     if (!enNivel(T)) return;
     const id = (PP_RESCATES[T.d.mundo] || [])[0];
     if (id && ppCole().tiene[id]) est.comp = id;
@@ -3483,12 +3493,35 @@ const PP_TABLERO_VIDA = (() => {
       PP_FX.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, r: 4 + (k % 2) * 2, t: 0, vida: 0.6, col: cols[k % cols.length] });
     }
   }
-  // dónde se asoma el compañero: encima de la esquina de arriba a la derecha del tablero
-  function compSitio(T) { const b = ppGeomBase(T.n); return { x: b.x + b.lado - LADO * 0.55, y: b.y - LADO * 0.42 }; }
+  // dónde se asoma el compañero: encima de la esquina de arriba a la izquierda del tablero (mira a la derecha, hacia las burbujas)
+  function compSitio(T) { const b = ppGeomBase(T.n); return { x: b.x + LADO * 0.55, y: b.y - LADO * 0.42 }; }
+  // el bocadillo (como el de Lola): `txt` ya dicho en el idioma de la partida, y `pista`, la burbuja a la que apunta la manita (-1: ninguna)
+  function habla(txt, pista) { est.bocadillo = { txt, pista, t0: ahora() }; est.salto = ahora(); play('ppPista'); }
+  // al tocarlo: la pista de lo que falta; si no hay, una frase de ánimo
   function dice(T) {
-    const s = compSitio(T);
-    ppFlota(tr(R.frase(est.frase++)), Math.min(s.x, 540 - 120), s.y - LADO * 0.6, '#5a2a4a');
-    est.salto = ahora(); play('ppPista');
+    const i = R.pista(T.sol);
+    if (i >= 0) habla(tr(R.PISTA), i); else habla(tr(R.frase(est.frase++)), -1);
+  }
+  // ¿hay algo más hablando o mandando en el tablero (Lola, una ayuda o una habilidad)? Entonces el compañero no avisa solo
+  const ocupado = T => !!PP_LOLA.actual || PP_LOLA.cola.length > 0 || !!PP_AYUDA.modo || !!T.habModo;
+  // sin tocar un rato, avisa solo UNA vez por nivel (si quieres más, lo tocas); cualquier cambio del tablero reinicia la espera
+  function vigila(T, t) {
+    const f = R.firma(T.toques, T.pops, T.sol.size);
+    if (f !== est.firma || ocupado(T)) { est.firma = f; est.cambio = t; est.bocadillo = null; return; }
+    if (!est.avisado && !T.hecho && R.ocioso(t, est.cambio)) { est.avisado = true; dice(T); }
+  }
+  // el bocadillo blanco de borde rosa, a la derecha del compañero con la colita hacia él, y la manita sobre la burbuja
+  function pintaBocadillo(c, T, s, t) {
+    const b = est.bocadillo;
+    if (!b || !R.vivo(b.t0, t)) { est.bocadillo = null; return; }
+    c.save();
+    c.font = `700 ${Math.round(24 * PP_LETRA)}px ${PP_FUENTE}`; c.textAlign = 'left'; c.textBaseline = 'middle';
+    const w = Math.min(380, c.measureText(b.txt).width + 36), h = 48, x = s.x + LADO * 0.5 + 12, y = s.y - h / 2;
+    c.fillStyle = '#fff'; c.strokeStyle = '#ff7ac0'; c.lineWidth = 4; c.lineJoin = 'round';
+    c.beginPath(); c.roundRect(x, y, w, h, 16); c.moveTo(x, y + h * 0.5 - 8); c.lineTo(x - 12, y + h * 0.5); c.lineTo(x, y + h * 0.5 + 8); c.fill(); c.stroke();
+    c.fillStyle = '#5a2a4a'; c.fillText(b.txt, x + 18, y + h / 2 + 1);
+    c.restore();
+    if (b.pista >= 0 && T.sol.has(b.pista)) { const [mx, my] = ppCentro(ppGeom(T.n), b.pista); ppMano(c, mx, my, t); }
   }
   // tras un toque (desde tunel-dibujo.js): las bocas de cada pop que ha cruzado el túnel brillan y escupen un cuadradito
   function tunel(T, i, r) {
@@ -3561,12 +3594,14 @@ const PP_TABLERO_VIDA = (() => {
     if (!activo(T)) return;
     est.bocas = est.bocas.filter(e => t - e.t0 < LUZ);
     if (!est.comp) return;
+    vigila(T, t);
     if (R.salta(est.combo, T.combo || 0)) est.salto = t;
     est.combo = T.combo || 0;
     const s = compSitio(T), k = (t - est.salto) / SALTO, alto = k >= 0 && k < 1 ? Math.sin(k * Math.PI) * 26 : 0;
     c.save(); c.imageSmoothingEnabled = false;
     if (!ppDibujaEn(c, 'sl-' + est.comp, s.x, s.y - alto, LADO)) ppSlimeRepuesto(c, est.comp, s.x, s.y - alto, LADO * 0.4, t, 1);
     c.restore();
+    pintaBocadillo(c, T, s, t);
   }
   return Object.freeze({ empieza, toca, tunel, boca, seVe, pinta, cositaPaga, cositaEn });
 })();
@@ -8237,7 +8272,7 @@ const PP_TUTO = {
   r3_guardar: [{ t: 'Pulsa su botón para guardar y otra vez para volver.' }],
   r3_filasverdes: [{ t: 'Las filas verdes ya no necesitan ningún toque.' }],
   r3_calorfrio: [{ t: 'Su barrita sube si vas bien y baja si no.' }],
-  companeroAnima: [{ t: 'Tu compañero te anima. ¡Tócalo!' }],
+  companeroAnima: [{ t: 'Tu compañero te da pistas. ¡Tócalo!' }],
   // el camino con vida del Mundo Píxel (tareas 718 a 721, js/comun/camino/camino-vida.js): al abrir un camino píxel la primera vez, al ver la moneda escondida o el compañero, y el premio de las 10 monedas
   caminoPixel: [{ t: '¡Este camino tiene secretos! Toca lo que flota.' }],
   caminoMoneda: [{ t: 'Cada mundo esconde una moneda. ¡Busca las 10!' }],
@@ -9968,7 +10003,7 @@ const PP_AGENDA_DATOS = (() => {
     ], 'espacio'),
     cap('companeros', 'Compañeros', 'pg-gatito', '#8eeee4', [
       p('amigo', 'Tu amigo', 'sl-osito'), p('saltosGrande', 'Tableros grandes', 'sl-bunny'), p('arcoiris', 'La burbuja arcoíris', 'pg-arcoiris'), p('escondidos', 'Compañeros escondidos', 'sl-bunny'),
-      p('equipoToca', 'Tu equipo', 'bi-companeros'), p('equipoLleno', 'Equipo lleno', 'sl-panda'), p('companeroAnima', 'Tu compañero te anima', 'sl-becario'),
+      p('equipoToca', 'Tu equipo', 'bi-companeros'), p('equipoLleno', 'Equipo lleno', 'sl-panda'), p('companeroAnima', 'Tu compañero te da pistas', 'sl-becario'),
     ]),
     cap('jefes', 'Jefes y manías', 'sl-ceo', '#a6d0ff', [
       p('nimNivel', 'Duelo por turnos', 'bi-duelo', ['duelo']), p('trucoNim', 'Un truco para el duelo', 'i-pista'),

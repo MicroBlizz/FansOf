@@ -92,7 +92,7 @@ IDIOMA.add({
   "Concha con perlita": "Shell with a pearl",
   "Burbuja sorpresa": "Surprise bubble",
   "El túnel": "The tunnel",
-  "Cositas que hacen pop": "Things that pop", "Las tuberías": "The pipes", "Retos del túnel": "Tunnel challenges", "Tu compañero te anima": "Your buddy cheers you on",
+  "Cositas que hacen pop": "Things that pop", "Las tuberías": "The pipes", "Retos del túnel": "Tunnel challenges", "Tu compañero te da pistas": "Your buddy gives you hints",
   "Secretos del camino": "Path secrets", "La moneda escondida": "The hidden coin", "Tu compañero te espera": "Your buddy is waiting", "Las 10 monedas": "The 10 coins",
   "Todas las filas": "Every row",
   "Arriba y abajo": "Top and bottom",

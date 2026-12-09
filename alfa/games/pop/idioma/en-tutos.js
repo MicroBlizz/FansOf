@@ -13,8 +13,10 @@ IDIOMA.add({
   "¡Difícil abierto!": "Hard mode unlocked!",
   "¡Pesadilla abierta!": "Nightmare unlocked!",
   "Has abierto el modo difícil de la {mundo}: niveles de noche con el doble de monedas.": "You unlocked hard mode in {mundo}: night levels with double coins.",
+  "Has abierto el modo difícil de los {mundo}: niveles de noche con el doble de monedas.": "You unlocked hard mode in {mundo}: night levels with double coins.",
   "Has abierto el modo difícil del {mundo}: niveles de noche con el doble de monedas.": "You unlocked hard mode in {mundo}: night levels with double coins.",
   "Has abierto la Pesadilla de la {mundo}: el modo más duro, con fondo rojo.": "You unlocked Nightmare in {mundo}: the toughest mode, on a red background.",
+  "Has abierto la Pesadilla de los {mundo}: el modo más duro, con fondo rojo.": "You unlocked Nightmare in {mundo}: the toughest mode, on a red background.",
   "Has abierto la Pesadilla del {mundo}: el modo más duro, con fondo rojo.": "You unlocked Nightmare in {mundo}: the toughest mode, on a red background.",
   "NUEVO": "NEW",
 });

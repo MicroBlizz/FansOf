@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 111 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 112 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · PARTIDA: el camino por los MUNDOS (js/comun/mundos/niveles.js), nivel a nivel, y el MODO DIFÍCIL de cada mundo ya ganado.
 // Los amigos (slimes) y lo que hacen (saltos al tablero, combos, premios), las estrellas de cada nivel, el paso de un mundo al
 // siguiente y el guardado del camino para seguir otro día. Los corazones, las monedas y los cofres están en js/comun/tienda/monedero.js.
@@ -2787,6 +2787,7 @@ function ppFxEntraSala(T) {
 function ppFxToque(T, i, r) {
   const n = T.n;
   PP_TUNEL_DIBUJO.toque(T, i, r);   // región 3: el «+1» de la moneda y la flechita del pop que no se ve
+  PP_ESPACIO_DIBUJO.toque(T, i, r);   // región 4: el aro del planeta y el destello de los agujeros (js/comun/dibujo/espacio-dibujo.js)
   for (const j of r.pops) { PP_FX.celdas[j] = { t: 0, dir: 'pop', demora: j === i ? 0 : 0.05 }; }
   for (const j of r.subes) { PP_FX.celdas[j] = { t: 0, dir: 'sube', demora: j === i ? 0 : 0.05 }; }
   // las dobles que pierden la nata: rebotan (como al subir) y sueltan nata y virutas
@@ -3760,6 +3761,7 @@ function ppPintaTablero(c, T, t) {
     if (estilo && estilo.burbuja) ppCaritaEnBurbuja(c, cx, cy, r, i, T, t, estilo.caritas, up);   // js/comun/dibujo/caritas.js
     if (T.up[i] && (T.up[i] === 3 || (T.esp && T.esp[i]))) ppEspecial(c, cx, cy, r, i, T, t);
   }
+  PP_ESPACIO_DIBUJO.agujeros(c, T, g, r, t);   // región 4: los agujeros gemelos en sus casillas sin burbuja (js/comun/dibujo/espacio-dibujo.js)
   M.marca('burbujas');
   if (M.pinta('arcoiris')) ppEscPinta(c, T, g, r, t);   // la burbuja brillante: sin T.esc (sin burbuja brillante) no pinta nada (js/comun/coleccion/escondidos-juego.js)
   M.marca('arcoiris');
@@ -3851,6 +3853,7 @@ function ppPintaSala(c, t) {
   M.marca('fondo'); c.save(); c.translate(0, ppFxBote()); ppPintaTablero(c, T, t); ppPesPinta(c, T, t); c.restore();   // (ppPesPinta: los compañeros de Pesadilla de la región 2, js/comun/mundos/pesadilla-pinta.js) el botecito de la bandeja al tocar (tarea #110)
   if (T.nim) ppPintaFilaNim(c, T, t);
   PP_TUNEL_DIBUJO.avisos(c, t);   // región 3, con zoom: la flechita del pop que no se ve
+  PP_ESPACIO_DIBUJO.ondas(c, T, t);   // región 4: el aro del planeta y el destello de los agujeros (js/comun/dibujo/espacio-dibujo.js)
   PP_TABLERO_VIDA.pinta(c, T, t);   // región 3: el compañero que anima y lo que se toca alrededor del tablero (js/comun/dibujo/tablero-vida.js)
   PP_ZOOM.pintaMini(c);   // de cerca, qué parte del tablero se ve
   if (M.pinta('marcador')) ppPintaMarcador(c, t);
@@ -4814,6 +4817,58 @@ const PP_TUNEL_DIBUJO = (() => {
 })();
 
 ;
+// Fans of Pop · el DIBUJO de la región 4 «Espacio Profundo» (tarea 745): los AGUJEROS NEGROS GEMELOS (dibujos de Yoshi i-agujero-rosa e i-agujero-menta,
+// elegidos por Pepins el 09-12-2026) en sus casillas sin burbuja, girando despacio; y los AVISOS de cada toque: el aro del PLANETA que se abre a dos
+// casillas y el destello de los dos agujeros cuando la cruz pasa por ellos. Las reglas, en js/comun/mundos/regiones/espacio.js.
+// Lo llaman ppPintaTablero (pintar.js: agujeros, dentro del zoom; ondas, encima) y ppFxToque (efectos.js: toque).
+'use strict';
+const PP_ESPACIO_DIBUJO = (() => {
+  const est = { ondas: [] };   // { tipo: 'aro' | 'agujero', i, t0 } — el aro del planeta en i, o el destello del agujero i
+  const VIDA = 0.55;
+  // los agujeros del tablero: el dibujo girando y latiendo un poco; si aún no ha llegado, un círculo oscuro con borde de su color
+  function agujeros(c, T, g, r, t) {
+    if (!T.esp) return;
+    for (let i = 0; i < T.esp.length; i++) {
+      if (!ppEsAgujero(T.esp[i])) continue;
+      const [x, y] = ppCentro(g, i), rosa = T.esp[i] === PP_ESP.agujeroRosa, k = rosa ? 'i-agujero-rosa' : 'i-agujero-menta';
+      c.save(); c.translate(x, y); c.rotate(Math.sin(t * 0.8 + i) * 0.12); c.scale(1 + Math.sin(t * 2.2 + i) * 0.03, 1 + Math.sin(t * 2.2 + i) * 0.03);
+      if (PP_IMG[k]) ppDibujaEn(c, k, 0, 0, r * 2.7, true);
+      else { c.beginPath(); c.arc(0, 0, r * 0.9, 0, Math.PI * 2); c.fillStyle = '#1d1840'; c.fill(); c.lineWidth = r * 0.25; c.strokeStyle = rosa ? '#ff9ccf' : '#7fe8d4'; c.stroke(); }
+      c.restore();
+    }
+  }
+  // tras el toque en i: el aro si era un planeta y el destello de los dos agujeros si la cruz ha pasado por ellos
+  function toque(T, i, r) {
+    if (!T.esp) return;
+    const e = T.esp[i];
+    if (e === PP_ESP.planeta) est.ondas.push({ tipo: 'aro', i, t0: null });
+    if (e === 2 || e === PP_ESP.planeta || (e >= 4 && e <= PP_ESP.camaleonCruz)) return;   // solo la cruz de siempre pasa por los agujeros (ppEfecto, niveles.js)
+    if (!ppSaltaAgujeros(T.n, T.mask, T.esp, i).some(j => r.pops.includes(j) || (r.subes || []).includes(j) || (r.grietas || []).includes(j))) return;
+    for (let h = 0; h < T.esp.length; h++) if (ppEsAgujero(T.esp[h])) est.ondas.push({ tipo: 'agujero', i: h, t0: null });
+  }
+  // el aro del planeta: un cuadrado redondeado a dos casillas que se abre y se apaga; el destello: un círculo blanco que crece
+  function ondas(c, T, t) {
+    for (const o of est.ondas) if (o.t0 === null) o.t0 = t;
+    est.ondas = est.ondas.filter(o => t - o.t0 < VIDA);
+    if (!est.ondas.length || !T || !T.n) return;
+    const g = ppGeom(T.n);
+    c.save();
+    for (const o of est.ondas) {
+      const k = (t - o.t0) / VIDA, [x, y] = ppCentro(g, o.i);
+      c.globalAlpha = 1 - k;
+      if (o.tipo === 'aro') {
+        const d = g.celda * (1.6 + 0.9 * k);
+        c.lineWidth = g.celda * 0.28; c.strokeStyle = '#ffb36b'; c.beginPath(); c.roundRect(x - d, y - d, 2 * d, 2 * d, g.celda * 0.7); c.stroke();
+      } else {
+        c.fillStyle = '#ffffff'; c.beginPath(); c.arc(x, y, g.celda * (0.5 + 0.7 * k), 0, Math.PI * 2); c.fill();
+      }
+    }
+    c.restore();
+  }
+  return Object.freeze({ agujeros, toque, ondas });
+})();
+
+;
 // Fans of Pop · BANDEJA: la silicona de los tableros con forma (Daniel, 30-10-2026): en vez
 // de la bandeja cuadrada de Yoshi, el borde sigue la forma del tablero (concha, corazón, cucurucho…) y cada fila lleva su franja
 // de color pastel, como el juguete de verdad. Se dibuja por código una vez por tablero y se guarda en un lienzo aparte.
@@ -4960,6 +5015,7 @@ function ppEspecial(c, cx, cy, r, i, T, t) {
   else if (e === 4) ppIconoEsp(c, 'i-burbujas', cx, y, r * 1.15, '#bfe9ff');   // burbujeante: un 3x3
   else if (e === 5) ppIconoEsp(c, 'i-petalo', cx, y, r * 1.15, '#ffc4e6');     // pétalo: su columna
   else if (e === PP_ESP.moneda) PP_TUNEL_DIBUJO.moneda(c, cx, y, r, t);   // la moneda píxel de la región 3 (js/comun/dibujo/tunel-dibujo.js)
+  else if (e === PP_ESP.planeta) ppIconoEsp(c, 'i-planeta', cx, y, r * 2.1, '#ffb36b');   // el planeta con anillo de la región 4 (regiones/espacio.js)
   else if (e >= 6) ppDibujaAspas(c, cx, y, r, e, !!(T.miel && T.miel.has(i)));                              // aspas (región 2): dibujadas por código (js/comun/dibujo/aspas-dibujo.js)
   if (T.up[i] === 3) ppIconoEsp(c, 'i-cereza', cx, y - r * 0.55, r * 0.75, '#ff4a6a');
   c.restore();
@@ -5376,8 +5432,8 @@ function ppVentanaModoNuevo({ m, k }) {
   const p = document.createElement('p');
   p.className = 'pp-sub';
   p.textContent = k === 2   // «de la Feria» / «del Jardín» (ppConArt, js/comun/camino/saltar-jefe-juego.js)
-    ? ppConArt(m, 'Has abierto la Pesadilla de la {mundo}: el modo más duro, con fondo rojo.', 'Has abierto la Pesadilla del {mundo}: el modo más duro, con fondo rojo.')
-    : ppConArt(m, 'Has abierto el modo difícil de la {mundo}: niveles de noche con el doble de monedas.', 'Has abierto el modo difícil del {mundo}: niveles de noche con el doble de monedas.');
+    ? ppConArt(m, 'Has abierto la Pesadilla de la {mundo}: el modo más duro, con fondo rojo.', 'Has abierto la Pesadilla del {mundo}: el modo más duro, con fondo rojo.', 'Has abierto la Pesadilla de los {mundo}: el modo más duro, con fondo rojo.')
+    : ppConArt(m, 'Has abierto el modo difícil de la {mundo}: niveles de noche con el doble de monedas.', 'Has abierto el modo difícil del {mundo}: niveles de noche con el doble de monedas.', 'Has abierto el modo difícil de los {mundo}: niveles de noche con el doble de monedas.');
   t.appendChild(p);
   t.appendChild(ppBoton(tr('¡A JUGAR!'), 'pp-btn', () => { ppCierra(); ppMapaVer(m, k); }));
   t.appendChild(ppBoton(tr('AHORA NO'), 'pp-btn2 pp-azul', ppCierra));
@@ -8045,7 +8101,7 @@ function ppPresentaTira(m) {
 }
 function ppPresentaHtml(m) {
   const M = PP_MUNDOS[m], nuevo = ppPresentaNuevo(m), fondo = PP_IMG[M.fondo], vineta = ppHistoriaVineta(m);
-  const nombre = tr(M.art === 'la' ? 'La {mundo}' : 'El {mundo}', { mundo: tr(M.nombre) });
+  const nombre = tr({ la: 'La {mundo}', los: 'Los {mundo}' }[M.art] || 'El {mundo}', { mundo: tr(M.nombre) });
   return `${fondo ? `<div class="pp-pre-fondo" style="background-image:url('${fondo.src}')"></div>` : ''}
     <div class="pp-pre-cab"><p class="pp-pre-n">${tr('MUNDO {n}', { n: m + 1 })}</p><h2>${nombre}</h2>
     <div class="pp-pre-tira">${ppPresentaTira(m)}</div><p class="pp-pre-va">${ppPresentaVa(m)}</p></div>
@@ -8146,6 +8202,17 @@ const PP_TUTO = {
   pocas_aspaGrande: [{ t: '¡Aspa grande! Llega más lejos.' }],
   w29n1: [{ t: '¡Todo a la vez! Piensa cada toque.' }],
   w30n1: [{ t: '¡El rey te espera al final!' }],
+  // el Espacio Profundo (región 4, tarea 745; js/comun/mundos/regiones/espacio.js): el planeta y los agujeros gemelos, la primera vez de cada mundo
+  w31n1: [{ t: '¡Un planeta! Tócalo y su anillo hace pop.' }],
+  w32n1: [{ t: 'Más planetas. Busca dónde pillan más burbujas.' }],
+  w33n1: [{ t: 'Ojo: algunas aguantan tres golpes.' }],
+  w34n1: [{ t: '¡Agujeros gemelos! Lo que entra por uno sale por el otro.' }],
+  w35n1: [{ t: 'El hielo solo se rompe si lo tocas a él.' }],
+  w36n1: [{ t: 'Gominolas duras: tres golpes cada una.' }],
+  w37n1: [{ t: 'Solo agujeros. Piensa por dónde sale la cruz.' }],
+  w38n1: [{ t: '¡Todo mezclado! Planetas, agujeros, cohetes y pétalos.' }],
+  w39n1: [{ t: 'Cada toque cuenta. Busca los planetas primero.' }],
+  w40n1: [{ t: '¡El CEO de esta dimensión te espera al final!' }],
   // alrededor del tablero (tarea 724, js/comun/dibujo/tablero-vida.js): las cositas y el compañero en todos los mundos; la tubería, en los píxel
   cositas: [{ t: '¡Toca las cositas del fondo! A veces dan monedas.' }],
   pixelTubo: [{ t: 'Mira las tuberías: lo que entra por una, sale por la otra.' }],
@@ -9234,8 +9301,8 @@ function ppFiestaAlPremio(T) {
 'use strict';
 // lo que dice la regla del jefe que se acaba de perder (los fallos ya cuentan este)
 const ppSaltoOferta = d => PP_SALTO.ofrece(PP_P.nivel, { jefe: d.jefe, dif: d.dif, g: d.g, mundo: d.mundo, fallos: (SAVE.fallos || {})[ppClaveNivel(d)] || 0, mundos: PP_MUNDOS.length }, PP_CFG.saltarJefe);
-// «la Pastelería» / «el Jardín»: cada frase con su artículo, para que se traduzca entera
-const ppConArt = (m, la, el) => tr(PP_MUNDOS[m].art === 'la' ? la : el, { mundo: tr(PP_MUNDOS[m].nombre) });
+// «la Pastelería» / «el Jardín» / «los Agujeros Gemelos»: cada frase con su artículo, para que se traduzca entera (`los`: la del plural, región 4)
+const ppConArt = (m, la, el, los = el) => tr({ la, los }[PP_MUNDOS[m].art] || el, { mundo: tr(PP_MUNDOS[m].nombre) });
 
 function ppBotonSaltarJefe(t, d) {
   const r = ppSaltoOferta(d);
@@ -9258,9 +9325,9 @@ function ppVentanaAbrirMundo(d) {
   const r = ppSaltoOferta(d);
   if (!r.ok) { ppAlCamino(); return; }
   const sig = r.siguiente, paga = PP_SALTO.paga(SAVE.perlas || 0, r.perlas);
-  const t = ppAbre(`<h2>${ppConArt(sig, '¿Abrir la {mundo}?', '¿Abrir el {mundo}?')}</h2>`);
+  const t = ppAbre(`<h2>${ppConArt(sig, '¿Abrir la {mundo}?', '¿Abrir el {mundo}?', '¿Abrir los {mundo}?')}</h2>`);
   t.appendChild(ppMiniMundo(sig));
-  const espera = ppConArt(d.mundo, 'Te espera en la {mundo}: vuelve cuando quieras.', 'Te espera en el {mundo}: vuelve cuando quieras.');
+  const espera = ppConArt(d.mundo, 'Te espera en la {mundo}: vuelve cuando quieras.', 'Te espera en el {mundo}: vuelve cuando quieras.', 'Te espera en los {mundo}: vuelve cuando quieras.');
   t.insertAdjacentHTML('beforeend', `<p class="pp-sub">${tr('Pasas al mundo {n} sin ganar a este jefe.', { n: sig + 1 })} ${espera}</p><p class="pp-sub">${tr('Su modo difícil se abre cuando le ganes.')}</p>`);
   if (paga.ok) {
     const b = ppBoton('', 'pp-btn2 pp-verde', () => ppSaltaJefe(d, r));
@@ -9840,7 +9907,7 @@ function ppLolaDiceSello() { if (!SAVE.tuto.pasaporte) ppTutorial('pasaporte'); 
 const PP_AGENDA_DATOS = (() => {
   const f = Object.freeze;
   const p = (k, titulo, icono, tambien = []) => f({ k, titulo, icono, tambien: f(tambien) });
-  const cap = (id, titulo, icono, color, paginas, solo = null) => f({ id, titulo, icono, color, paginas: f(paginas), solo });   // solo: el interruptor sin el que el capítulo no sale ('pixel', 'bote'; agenda-juego.js)
+  const cap = (id, titulo, icono, color, paginas, solo = null) => f({ id, titulo, icono, color, paginas: f(paginas), solo });   // solo: el interruptor sin el que el capítulo no sale ('pixel', 'bote', 'espacio'; agenda-juego.js)
   return f([
     cap('jugar', 'Cómo se juega', 'pg-corazon', '#ffe36e', [
       p('w1n1', 'Hacer pop', 'i-mano'), p('w1n2', 'Caen las de al lado', 'i-burbujas'), p('w1n3', 'Tus toques', 'i-toques3'),
@@ -9871,6 +9938,13 @@ const PP_AGENDA_DATOS = (() => {
       p('pocas_aspa', 'Las aspas', 'i-estrella'), p('pocas_petalo', 'Vuelven los pétalos', 'i-petalo'), p('pocas_cohete', 'Vuelven los cohetes', 'i-cohete'),
       p('pocas_aspaGrande', 'El aspa grande', 'i-estrella'),
     ], 'pixel'),
+    // el Espacio Profundo (región 4, tarea 745): solo en pruebas (ppEsPruebas) hasta que la región se abra a todos (tarea 755)
+    cap('espacio', 'Espacio Profundo', 'i-planeta', '#ffcf8a', [
+      p('w31n1', 'El planeta', 'i-planeta'), p('w32n1', 'Más anillos', 'i-planeta'), p('w33n1', 'Tres golpes', 'i-burbujas'),
+      p('w34n1', 'Agujeros gemelos', 'i-agujero-rosa'), p('w35n1', 'Hielo espacial', 'i-copo'), p('w36n1', 'Gominolas duras', 'i-burbujas'),
+      p('w37n1', 'Por dónde sale', 'i-agujero-menta'), p('w38n1', 'Todo mezclado', 'i-cohete'), p('w39n1', 'Planetas primero', 'i-planeta'),
+      p('w40n1', 'El CEO del espacio', 'sl-ceo'),
+    ], 'espacio'),
     cap('companeros', 'Compañeros', 'pg-gatito', '#8eeee4', [
       p('amigo', 'Tu amigo', 'sl-osito'), p('saltosGrande', 'Tableros grandes', 'sl-bunny'), p('arcoiris', 'La burbuja arcoíris', 'pg-arcoiris'), p('escondidos', 'Compañeros escondidos', 'sl-bunny'),
       p('equipoToca', 'Tu equipo', 'bi-companeros'), p('equipoLleno', 'Equipo lleno', 'sl-panda'), p('companeroAnima', 'Tu compañero te anima', 'sl-becario'),
@@ -9949,6 +10023,17 @@ const PP_AGENDA_PISTAS = Object.freeze({
   w28n1: 'Llega a la Biblioteca Mágica.',
   w29n1: 'Llega al Salón Recreativo.',
   w30n1: 'Llega al Castillo Píxel.',
+  // Espacio Profundo
+  w31n1: 'Llega a la Nebulosa de Algodón.',
+  w32n1: 'Llega al Planeta de los Anillos.',
+  w33n1: 'Llega a la Lluvia de Meteoritos.',
+  w34n1: 'Llega a la Estación Orbital.',
+  w35n1: 'Llega al Cometa Helado.',
+  w36n1: 'Llega a los Asteroides de Gominola.',
+  w37n1: 'Llega a los Agujeros Gemelos.',
+  w38n1: 'Llega a la Galaxia de Piruleta.',
+  w39n1: 'Llega al Jardín de Estrellas.',
+  w40n1: 'Llega al Portal de las Constelaciones.',
   // las piezas de los compañeros antes de su mundo (tarea 730)
   pocas_aspa: 'Llega a la Selva de los Tucanes.', pocas_petalo: 'Llega al Oasis del Desierto.', pocas_cohete: 'Llega al Volcán de Gominola.',
   pocas_aspaGrande: 'Llega a la Fábrica de Juguetes.',
@@ -10089,8 +10174,8 @@ if (typeof module !== 'undefined') module.exports = PP_AGENDA_R;
 const PP_AGENDA = (() => {
   const R = PP_AGENDA_R;
   const estado = () => R.normaliza(SAVE.agenda);
-  // los capítulos que van tras un interruptor (entorno.js): el Mundo Píxel hasta la tarea 621, y Amigos (bote e invitar) hasta que se abra la tarea 756
-  const ABIERTO = Object.freeze({ pixel: () => ppRegionPixel(), bote: () => ppAmigosBote() });
+  // los capítulos que van tras un interruptor (entorno.js): el Mundo Píxel hasta la tarea 621, y Amigos (bote e invitar) hasta que se abra la tarea 756, y el Espacio Profundo solo en pruebas hasta la tarea 755
+  const ABIERTO = Object.freeze({ pixel: () => ppRegionPixel(), bote: () => ppAmigosBote(), espacio: () => ppEsPruebas() });
   const datos = () => PP_AGENDA_DATOS.filter(c => !c.solo || (ABIERTO[c.solo] ? ABIERTO[c.solo]() : false));
   const vista = () => R.vista(datos(), SAVE.tuto, estado());
   const algunaNueva = () => R.nuevas(datos(), SAVE.tuto, estado()).length > 0;

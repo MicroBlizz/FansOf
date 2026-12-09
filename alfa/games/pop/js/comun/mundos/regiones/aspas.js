@@ -44,7 +44,7 @@ function ppSuyasDe(esp, falta, fx, miel, mask, n) {
   if (fx.prefiere === 'tubo') {
     // solo si al otro lado queda alguna arriba y la casilla no es un aspa (el aspa revienta su dibujo, no la cruz que cruza el túnel)
     if (mask) for (let i = 0; i < falta.length; i++) {
-      if (falta[i] > 0 && !(esp && esp[i] >= PP_ESP.aspa) && ppVecinasTunel(n, mask, i).some(o => falta[o] > 0)) v.push(i);
+      if (falta[i] > 0 && !(esp && esp[i] >= PP_ESP.aspa && esp[i] <= PP_ESP.moneda) && ppVecinasTunel(n, mask, i).some(o => falta[o] > 0)) v.push(i);
     }
     return v;
   }

@@ -1,6 +1,6 @@
 // Fans of Pop · MEDIR un tablero armado (tarea 614, nodo N7): el óptimo, las partidas simuladas y el límite de toques. Es la segunda mitad del generador:
 // la primera (ppArma, js/comun/mundos/niveles.js) pone la forma, las burbujas especiales y el truco; esta mide ese tablero. Se separaron para que la región 3
-// pueda saltarse esta parte (la lenta) con su tabla de medidas (regiones/r03-medidas.js): ppNivelMedido arma el tablero elegido y pone el mínimo y el límite ya medidos.
+// pueda saltarse esta parte (la lenta) con su tabla de medidas (regiones/r03-medidas.js y r04-medidas.js): ppNivelMedido arma el tablero elegido y pone el mínimo y el límite ya medidos.
 // Lógica pura: el azar (`t.az`) y los datos del tablero llegan en `t`; no lee reloj, guardado ni pantalla.
 'use strict';
 // de los límites posibles (los toques de cada partida simulada), el que deja pasar a quien juega normal con la probabilidad más

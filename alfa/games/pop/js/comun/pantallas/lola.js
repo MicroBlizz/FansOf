@@ -70,6 +70,17 @@ const PP_TUTO = {
   pocas_aspaGrande: [{ t: '¡Aspa grande! Llega más lejos.' }],
   w29n1: [{ t: '¡Todo a la vez! Piensa cada toque.' }],
   w30n1: [{ t: '¡El rey te espera al final!' }],
+  // el Espacio Profundo (región 4, tarea 745; js/comun/mundos/regiones/espacio.js): el planeta y los agujeros gemelos, la primera vez de cada mundo
+  w31n1: [{ t: '¡Un planeta! Tócalo y su anillo hace pop.' }],
+  w32n1: [{ t: 'Más planetas. Busca dónde pillan más burbujas.' }],
+  w33n1: [{ t: 'Ojo: algunas aguantan tres golpes.' }],
+  w34n1: [{ t: '¡Agujeros gemelos! Lo que entra por uno sale por el otro.' }],
+  w35n1: [{ t: 'El hielo solo se rompe si lo tocas a él.' }],
+  w36n1: [{ t: 'Gominolas duras: tres golpes cada una.' }],
+  w37n1: [{ t: 'Solo agujeros. Piensa por dónde sale la cruz.' }],
+  w38n1: [{ t: '¡Todo mezclado! Planetas, agujeros, cohetes y pétalos.' }],
+  w39n1: [{ t: 'Cada toque cuenta. Busca los planetas primero.' }],
+  w40n1: [{ t: '¡El CEO de esta dimensión te espera al final!' }],
   // alrededor del tablero (tarea 724, js/comun/dibujo/tablero-vida.js): las cositas y el compañero en todos los mundos; la tubería, en los píxel
   cositas: [{ t: '¡Toca las cositas del fondo! A veces dan monedas.' }],
   pixelTubo: [{ t: 'Mira las tuberías: lo que entra por una, sale por la otra.' }],

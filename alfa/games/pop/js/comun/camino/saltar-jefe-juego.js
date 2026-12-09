@@ -6,8 +6,8 @@
 'use strict';
 // lo que dice la regla del jefe que se acaba de perder (los fallos ya cuentan este)
 const ppSaltoOferta = d => PP_SALTO.ofrece(PP_P.nivel, { jefe: d.jefe, dif: d.dif, g: d.g, mundo: d.mundo, fallos: (SAVE.fallos || {})[ppClaveNivel(d)] || 0, mundos: PP_MUNDOS.length }, PP_CFG.saltarJefe);
-// «la Pastelería» / «el Jardín»: cada frase con su artículo, para que se traduzca entera
-const ppConArt = (m, la, el) => tr(PP_MUNDOS[m].art === 'la' ? la : el, { mundo: tr(PP_MUNDOS[m].nombre) });
+// «la Pastelería» / «el Jardín» / «los Agujeros Gemelos»: cada frase con su artículo, para que se traduzca entera (`los`: la del plural, región 4)
+const ppConArt = (m, la, el, los = el) => tr({ la, los }[PP_MUNDOS[m].art] || el, { mundo: tr(PP_MUNDOS[m].nombre) });
 
 function ppBotonSaltarJefe(t, d) {
   const r = ppSaltoOferta(d);
@@ -30,9 +30,9 @@ function ppVentanaAbrirMundo(d) {
   const r = ppSaltoOferta(d);
   if (!r.ok) { ppAlCamino(); return; }
   const sig = r.siguiente, paga = PP_SALTO.paga(SAVE.perlas || 0, r.perlas);
-  const t = ppAbre(`<h2>${ppConArt(sig, '¿Abrir la {mundo}?', '¿Abrir el {mundo}?')}</h2>`);
+  const t = ppAbre(`<h2>${ppConArt(sig, '¿Abrir la {mundo}?', '¿Abrir el {mundo}?', '¿Abrir los {mundo}?')}</h2>`);
   t.appendChild(ppMiniMundo(sig));
-  const espera = ppConArt(d.mundo, 'Te espera en la {mundo}: vuelve cuando quieras.', 'Te espera en el {mundo}: vuelve cuando quieras.');
+  const espera = ppConArt(d.mundo, 'Te espera en la {mundo}: vuelve cuando quieras.', 'Te espera en el {mundo}: vuelve cuando quieras.', 'Te espera en los {mundo}: vuelve cuando quieras.');
   t.insertAdjacentHTML('beforeend', `<p class="pp-sub">${tr('Pasas al mundo {n} sin ganar a este jefe.', { n: sig + 1 })} ${espera}</p><p class="pp-sub">${tr('Su modo difícil se abre cuando le ganes.')}</p>`);
   if (paga.ok) {
     const b = ppBoton('', 'pp-btn2 pp-verde', () => ppSaltaJefe(d, r));

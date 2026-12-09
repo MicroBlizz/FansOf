@@ -3,9 +3,11 @@
 IDIOMA.add({
   "ABRIR MUNDO {n}": "OPEN WORLD {n}",
   "¿Abrir la {mundo}?": "Open {mundo}?",
+  "¿Abrir los {mundo}?": "Open {mundo}?",
   "¿Abrir el {mundo}?": "Open {mundo}?",
   "Pasas al mundo {n} sin ganar a este jefe.": "You move on to world {n} without beating this boss.",
   "Te espera en la {mundo}: vuelve cuando quieras.": "It waits for you in {mundo}: come back any time.",
+  "Te espera en los {mundo}: vuelve cuando quieras.": "It waits for you in {mundo}: come back any time.",
   "Te espera en el {mundo}: vuelve cuando quieras.": "It waits for you in {mundo}: come back any time.",
   "Su modo difícil se abre cuando le ganes.": "Its hard mode opens once you beat it.",
   "ABRIR": "OPEN",

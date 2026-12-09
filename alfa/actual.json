@@ -1,8 +1,8 @@
 {
- "build": 1865,
- "hash": "0e99a4f",
- "fecha": "2026-12-09T17:27:06Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-89w5mr",
+ "build": 1866,
+ "hash": "f7655bb",
+ "fecha": "2026-12-09T18:23:29Z",
+ "mensaje": "Junta main en la rama de la región 4 (choques de la agenda y del index resueltos)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

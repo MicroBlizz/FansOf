@@ -2,6 +2,22 @@
 // guardados una sola vez a 13x13 y encogidos a 11 y 12 tomando la casilla más cercana, y las formas sencillas (círculo, estrella…) calculadas para 11, 12 y 13.
 // Rellena PP_FORMAS_MUNDO[20..29] y PP_FORMAS[11..13] al cargar (después de formas.js). Solo datos: el generador que los usa está en js/comun/mundos/niveles.js.
 'use strict';
+// las formas SENCILLAS por fórmula (u, v de -1 a 1 en el centro de cada casilla), también para la región 4 (formas-region4.js); el orden importa:
+// el índice 5 es la estrella (jefe en difícil). ppDibujaFormula hace el dibujo n x n de una fórmula
+const PP_SENCILLAS_FORMULAS = [
+  (u, v) => u * u + v * v <= 1.05,                                                                      // círculo
+  (u, v) => { const r = u * u + v * v; return r <= 1.05 && r >= 0.2; },                                // anillo
+  (u, v) => v >= -0.95 && Math.abs(u) <= (v + 1.05) / 2,                                               // triángulo
+  (u, v) => Math.abs(u) + Math.abs(v) <= 1.08,                                                         // rombo
+  (u, v) => Math.abs(v) <= 0.92 && Math.abs(u) * 0.866 + Math.abs(v) * 0.5 <= 0.92,                    // hexágono
+  (u, v) => { const a = Math.atan2(v, u) + Math.PI / 2, r = Math.hypot(u, v); return r <= 0.5 + 0.55 * Math.pow(Math.abs(Math.cos(a * 2.5)), 3) || r <= 0.48; },   // estrella
+  (u, v) => { const x = u * 1.15, y = -v * 1.15 + 0.25; return Math.pow(x * x + y * y - 1, 3) - x * x * y * y * y <= 0; },   // corazón
+  (u, v) => Math.abs(u) <= 0.36 || Math.abs(v) <= 0.36,                                                // cruz
+  (u, v) => !(Math.abs(u) > 0.2 && Math.abs(u) < 0.75 && Math.abs(v) > 0.2 && Math.abs(v) < 0.75),     // ventana
+];
+const PP_CUADRADO_FORMULA = () => true;   // solo en el 11x11 (al final)
+const ppDibujaFormula = (f, n) => Array.from({ length: n }, (_, y) =>
+  Array.from({ length: n }, (_, x) => (f((2 * x + 1) / n - 1, (2 * y + 1) / n - 1) ? '#' : '.')).join(''));
 (function () {
   // --- los 40 dibujos a 13x13 ('#' = burbuja, '.' = hueco) ---
   const DIBUJOS = {
@@ -60,22 +76,6 @@
     ['castillo', 'torre', 'espada', 'dragón']
   ];
   const LADOS = [11, 12, 13];
-  // formas sencillas por fórmula (u, v de -1 a 1 en el centro de cada casilla); el orden importa: el índice 5 es la estrella (jefe en difícil)
-  const SIMPLES = [
-    (u, v) => u * u + v * v <= 1.05,                                                                      // círculo
-    (u, v) => { const r = u * u + v * v; return r <= 1.05 && r >= 0.2; },                                // anillo
-    (u, v) => v >= -0.95 && Math.abs(u) <= (v + 1.05) / 2,                                               // triángulo
-    (u, v) => Math.abs(u) + Math.abs(v) <= 1.08,                                                         // rombo
-    (u, v) => Math.abs(v) <= 0.92 && Math.abs(u) * 0.866 + Math.abs(v) * 0.5 <= 0.92,                    // hexágono
-    (u, v) => { const a = Math.atan2(v, u) + Math.PI / 2, r = Math.hypot(u, v); return r <= 0.5 + 0.55 * Math.pow(Math.abs(Math.cos(a * 2.5)), 3) || r <= 0.48; },   // estrella
-    (u, v) => { const x = u * 1.15, y = -v * 1.15 + 0.25; return Math.pow(x * x + y * y - 1, 3) - x * x * y * y * y <= 0; },   // corazón
-    (u, v) => Math.abs(u) <= 0.36 || Math.abs(v) <= 0.36,                                                // cruz
-    (u, v) => !(Math.abs(u) > 0.2 && Math.abs(u) < 0.75 && Math.abs(v) > 0.2 && Math.abs(v) < 0.75),     // ventana
-  ];
-  const CUADRADO = () => true;   // solo en el 11x11 (al final)
-
-  const dibujar = (f, n) => Array.from({ length: n }, (_, y) =>
-    Array.from({ length: n }, (_, x) => (f((2 * x + 1) / n - 1, (2 * y + 1) / n - 1) ? '#' : '.')).join(''));
   // encoge un dibujo 13x13 a n x n tomando la casilla más cercana
   const encoger = (src, n) => Array.from({ length: n }, (_, y) =>
     Array.from({ length: n }, (_, x) => src[Math.floor((y + 0.5) * src.length / n)][Math.floor((x + 0.5) * src[0].length / n)]).join(''));
@@ -88,5 +88,5 @@
     for (const n of LADOS) mundo[n] = nombres.map(nombre => encoger(DIBUJOS[nombre], n));
     PP_FORMAS_MUNDO[20 + i] = mundo;
   });
-  for (const n of LADOS) PP_FORMAS[n] = SIMPLES.concat(n === 11 ? [CUADRADO] : []).map(f => dibujar(f, n));
+  for (const n of LADOS) PP_FORMAS[n] = PP_SENCILLAS_FORMULAS.concat(n === 11 ? [PP_CUADRADO_FORMULA] : []).map(f => ppDibujaFormula(f, n));
 })();

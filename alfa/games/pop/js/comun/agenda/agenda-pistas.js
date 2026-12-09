@@ -36,6 +36,17 @@ const PP_AGENDA_PISTAS = Object.freeze({
   w28n1: 'Llega a la Biblioteca Mágica.',
   w29n1: 'Llega al Salón Recreativo.',
   w30n1: 'Llega al Castillo Píxel.',
+  // Espacio Profundo
+  w31n1: 'Llega a la Nebulosa de Algodón.',
+  w32n1: 'Llega al Planeta de los Anillos.',
+  w33n1: 'Llega a la Lluvia de Meteoritos.',
+  w34n1: 'Llega a la Estación Orbital.',
+  w35n1: 'Llega al Cometa Helado.',
+  w36n1: 'Llega a los Asteroides de Gominola.',
+  w37n1: 'Llega a los Agujeros Gemelos.',
+  w38n1: 'Llega a la Galaxia de Piruleta.',
+  w39n1: 'Llega al Jardín de Estrellas.',
+  w40n1: 'Llega al Portal de las Constelaciones.',
   // las piezas de los compañeros antes de su mundo (tarea 730)
   pocas_aspa: 'Llega a la Selva de los Tucanes.', pocas_petalo: 'Llega al Oasis del Desierto.', pocas_cohete: 'Llega al Volcán de Gominola.',
   pocas_aspaGrande: 'Llega a la Fábrica de Juguetes.',

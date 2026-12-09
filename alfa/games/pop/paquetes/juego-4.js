@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 91 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 94 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
 // Fans of Pop · JEFES DISFRAZADOS DE CADA MUNDO (tarea 152, nodo A10; diseño en docs/pop/tarea-152/region-2-diseno.md): desde la región 2, cada mundo
 // tiene su jefe (un villano de Microblizz o de Phony disfrazado del mundo) en vez del CEO de siempre. Aquí está la lista y cómo se consulta;
 // los datos de cada región van en su archivo (js/comun/mundos/regiones/r02-jefes.js). Un jefe es un rival más: ppSlimeDe lo encuentra aquí
@@ -58,7 +58,7 @@ const PP_TRUCOS = {
   aspa: { nombre: 'Aspa', aplica: t => ppPonAspas(t) },
   tunel: { nombre: 'Túnel', aplica: t => { ppPonTunel(t); if (t.aspas) ppPonAspas(t); } },   // región 3 (js/comun/mundos/regiones/tunel.js)
   setos: { nombre: 'Setos', aplica: null },
-  gemelas: { nombre: 'Gemelas', aplica: null },
+  gemelos: { nombre: 'Agujeros gemelos', aplica: t => ppPonGemelos(t) },   // región 4 (js/comun/mundos/regiones/espacio.js)
   gigante: { nombre: 'Gigante 2x2', aplica: null },
   dormilonas: { nombre: 'Dormilonas', aplica: null },
   espejo: { nombre: 'Espejo', aplica: null },
@@ -160,7 +160,7 @@ function ppSuyasDe(esp, falta, fx, miel, mask, n) {
   if (fx.prefiere === 'tubo') {
     // solo si al otro lado queda alguna arriba y la casilla no es un aspa (el aspa revienta su dibujo, no la cruz que cruza el túnel)
     if (mask) for (let i = 0; i < falta.length; i++) {
-      if (falta[i] > 0 && !(esp && esp[i] >= PP_ESP.aspa) && ppVecinasTunel(n, mask, i).some(o => falta[o] > 0)) v.push(i);
+      if (falta[i] > 0 && !(esp && esp[i] >= PP_ESP.aspa && esp[i] <= PP_ESP.moneda) && ppVecinasTunel(n, mask, i).some(o => falta[o] > 0)) v.push(i);
     }
     return v;
   }
@@ -249,6 +249,61 @@ function ppPonTunel({ n, mk, tunel, az, l, niveles }) {
   const dellas = tunel.filas === 'algunas' ? ppBarajaTunel(filas, az).sort((a, b) => ancho(b) - ancho(a)).slice(0, ppTunelCuantas(filas.length, l, niveles)) : tunel.filas === 'todas' ? filas : [];
   for (const k of dellas) ppMarcaLinea(n, mk, k, true);
   if (tunel.columnas === 'todas') for (const k of cols) ppMarcaLinea(n, mk, k, false);
+}
+
+;
+// Fans of Pop · las reglas de la región 4 «Espacio Profundo» (mundos 31 a 40; tarea 745): el PLANETA CON ANILLO y los AGUJEROS NEGROS GEMELOS.
+// El planeta (PP_ESP.planeta) al tocarlo revienta él y su anillo: las casillas a distancia de Chebyshev exactamente 2 que tengan burbuja (hasta 16).
+// Los agujeros (PP_ESP.agujeroRosa y PP_ESP.agujeroMenta) son dos casillas SIN burbuja: la cruz de un toque que da con uno sale por su gemelo
+// y alcanza la casilla de más allá, en la misma dirección (sin más saltos). El truco `gemelos` (PP_TRUCOS, regiones/trucos.js) los pone.
+// Los usa ppEfecto (js/comun/mundos/niveles.js, que se carga después: PP_ESP solo se lee al llamar). Lógica pura: el azar lo pone el nivel.
+'use strict';
+const PP_DIRS = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+// el planeta en t: él y las burbujas de su anillo (a distancia de Chebyshev 2 exacta)
+function ppEfectoPlaneta(n, mask, t) {
+  const x0 = t % n, y0 = (t - x0) / n, v = [t];
+  for (let y = Math.max(0, y0 - 2); y <= Math.min(n - 1, y0 + 2); y++) {
+    for (let x = Math.max(0, x0 - 2); x <= Math.min(n - 1, x0 + 2); x++) {
+      if (Math.max(Math.abs(x - x0), Math.abs(y - y0)) === 2 && mask[y * n + x]) v.push(y * n + x);
+    }
+  }
+  return v;
+}
+const ppEsAgujero = e => e === PP_ESP.agujeroRosa || e === PP_ESP.agujeroMenta;
+// ¿lleva el tablero alguno de los tipos de la región 4? (ppOptimo ajusta con eso su poda)
+const ppHayEspacio = esp => !!esp && Array.prototype.some.call(esp, e => e === PP_ESP.planeta || ppEsAgujero(e));
+// la casilla gemela de un agujero (-1 si no está)
+function ppGemelo(esp, h) {
+  const otro = esp[h] === PP_ESP.agujeroRosa ? PP_ESP.agujeroMenta : PP_ESP.agujeroRosa;
+  return Array.prototype.indexOf.call(esp, otro);
+}
+// las burbujas que la cruz de t alcanza entrando por un agujero vecino y saliendo por su gemelo (máximo una por dirección)
+function ppSaltaAgujeros(n, mask, esp, t) {
+  const x0 = t % n, y0 = (t - x0) / n, v = [];
+  for (const [dx, dy] of PP_DIRS) {
+    const x = x0 + dx, y = y0 + dy;
+    if (x < 0 || y < 0 || x >= n || y >= n || !ppEsAgujero(esp[y * n + x])) continue;
+    const g = ppGemelo(esp, y * n + x);
+    if (g < 0) continue;
+    const gx = (g % n) + dx, gy = Math.floor(g / n) + dy;
+    if (gx >= 0 && gy >= 0 && gx < n && gy < n && mask[gy * n + gx]) v.push(gy * n + gx);
+  }
+  return v;
+}
+const ppVecinasCruz = (n, mk, i) => PP_DIRS.filter(([dx, dy]) => {
+  const x = (i % n) + dx, y = Math.floor(i / n) + dy;
+  return x >= 0 && y >= 0 && x < n && y < n && mk[y * n + x];
+}).length;
+const ppManhattan = (n, a, b) => Math.abs((a % n) - (b % n)) + Math.abs(Math.floor(a / n) - Math.floor(b / n));
+// el truco GEMELOS: si el mundo lo pide (`gemelos`), dos burbujas normales con 2 vecinas o más, lejos entre sí, pasan a ser la pareja de agujeros
+function ppPonGemelos({ n, mk, need, esp, az, gemelos }) {
+  if (!gemelos) return;
+  const cand = [...Array(n * n).keys()].filter(i => mk[i] && !esp[i] && need[i] === 1 && ppVecinasCruz(n, mk, i) >= 2).sort(() => az() - 0.5);
+  if (cand.length < 2 || mk.reduce((a, b) => a + (b ? 1 : 0), 0) < 3) return;
+  const a = cand[0], resto = cand.slice(1);
+  const b = resto.find(i => ppManhattan(n, a, i) >= n / 2) ?? resto.reduce((m, i) => (ppManhattan(n, a, i) > ppManhattan(n, a, m) ? i : m));
+  esp[a] = PP_ESP.agujeroRosa; esp[b] = PP_ESP.agujeroMenta;
+  for (const i of [a, b]) { mk[i] = 0; need[i] = 0; }
 }
 
 ;
@@ -514,6 +569,27 @@ if (ppRegionPixel()) (() => {
 })();
 
 ;
+// Fans of Pop · REGIÓN 4, «Espacio Profundo» (mundos 31 a 40; tarea 745). Sus reglas (regiones/espacio.js): el PLANETA CON ANILLO, tipo 'planeta' de
+// `esp`, que al tocarlo revienta su anillo a dos casillas, y los AGUJEROS NEGROS GEMELOS, truco `gemelos` (PP_TRUCOS.gemelos): la cruz que entra por
+// uno sale por el otro. Reparto elegido por Pepins (09-12-2026): planetas desde el 31, agujeros desde el 34 y del 38 al 40 todo mezclado. Tableros de
+// 13x13 a 15x15; las formas de cada mundo, en js/comun/dibujo/formas-region4.js (PP_FORMAS_MUNDO 30 a 39).
+// SOLO EN PRUEBAS (alfa y desarrollo: ppEsPruebas, partida/entorno.js) hasta la tarea 755, que la abre a todos. Sin compañero de rescate hasta la 747
+// (amigos vacío). Mismas claves que la región 3 (r03-mundo-pixel.js) y una más: `gemelos`, si el mundo lleva la pareja de agujeros.
+'use strict';
+if (ppEsPruebas()) ppRegistraRegion(4, [
+  { nombre: 'Nebulosa de Algodón', art: 'la', fondo: 'fondo-nebulosa', niveles: 20, amigos: [], lado: [13, 13], nueva: 'planeta', esp: { planeta: [0.02, 0.03], doble: [0.04, 0.1] } },   // 31: el planeta
+  { nombre: 'Planeta de los Anillos', art: 'el', fondo: 'fondo-anillos', niveles: 20, amigos: [], lado: [13, 13], esp: { planeta: [0.03, 0.05], doble: [0.06, 0.12] } },   // 32: más planetas
+  { nombre: 'Lluvia de Meteoritos', art: 'la', fondo: 'fondo-meteoritos', niveles: 20, amigos: [], lado: [13, 14], esp: { planeta: [0.03, 0.05], doble: [0.06, 0.12], triple: [0.02, 0.04] } },   // 33: planetas y triples
+  { nombre: 'Estación Orbital', art: 'la', fondo: 'fondo-estacion', niveles: 20, amigos: [], lado: [14, 14], gemelos: true, esp: { planeta: [0.02, 0.03], doble: [0.06, 0.12] } },   // 34: los agujeros gemelos
+  { nombre: 'Cometa Helado', art: 'el', fondo: 'fondo-cometa', niveles: 20, amigos: [], lado: [14, 14], gemelos: true, esp: { planeta: [0.02, 0.03], doble: [0.06, 0.12], hielo: [0.03, 0.06] } },   // 35: agujeros y hielo
+  { nombre: 'Asteroides de Gominola', art: 'los', fondo: 'fondo-asteroides', niveles: 20, amigos: [], lado: [14, 15], gemelos: true, esp: { planeta: [0.02, 0.04], doble: [0.06, 0.12], triple: [0.02, 0.05] } },   // 36: agujeros y triples
+  { nombre: 'Agujeros Gemelos', art: 'los', fondo: 'fondo-agujero', niveles: 20, amigos: [], lado: [14, 15], gemelos: true, esp: { doble: [0.08, 0.14], hielo: [0.02, 0.05] } },   // 37: solo agujeros, que se piensen
+  { nombre: 'Galaxia de Piruleta', art: 'la', fondo: 'fondo-galaxia', niveles: 20, amigos: [], lado: [15, 15], gemelos: true, esp: { planeta: [0.03, 0.05], cohete: [0.02, 0.04], petalo: [0.02, 0.04], doble: [0.06, 0.1] } },   // 38: todo mezclado
+  { nombre: 'Jardín de Estrellas', art: 'el', fondo: 'fondo-jardin-estrellas', niveles: 20, amigos: [], lado: [15, 15], gemelos: true, esp: { planeta: [0.03, 0.05], cohete: [0.02, 0.04], petalo: [0.02, 0.04], doble: [0.06, 0.1], hielo: [0.02, 0.05] } },   // 39: todo mezclado
+  { nombre: 'Portal de las Constelaciones', art: 'el', fondo: 'fondo-portal', niveles: 20, amigos: [], lado: [15, 15], gemelos: true, esp: { planeta: [0.04, 0.06], cohete: [0.03, 0.05], petalo: [0.03, 0.05], doble: [0.08, 0.12], hielo: [0.03, 0.05] } },   // 40: el jefazo
+]);
+
+;
 // Fans of Pop · LOS 10 JEFES DE LA REGIÓN 2 «Valle Arcoíris» (tarea 152, nodo A10): villanos de Microblizz y Phony disfrazados de su mundo (elegido por
 // Pepins el 03-12-2026; dibujos de Yoshi preparados con herramientas/comfyui/pop/preparar_jefes_region2.py). El del mundo 20 es el jefazo: el CEO de
 // rey del arcoíris. `mania`: la manía con la que pelea en su duelo (calendario de la página que eligió Pepins el 19-11-2026; el jefe del
@@ -579,11 +655,12 @@ PP_JEFES.registra([
 // (claves 1 y 3; tarea 699, ADR 368); con la tabla, ppNivel construye solo ese candidato. Sin entrada, ppNivel se comporta como siempre (la región 1 no tiene).
 // La tabla es r02-elecciones.js, que escribe `node herramientas/pruebas/pop/elecciones.mjs`: si cambias el generador, regenérala (el test la compara).
 // Una elección es un carácter: una cifra k = ppConstruye con el intento k; una letra (a = 0…) = ppConstruye con la forma k de ppFormasNuevo; «-» = duelo.
-// La región 3 (tarea 614) tiene además MEDIDAS (r03-medidas.js, PP_ELECCIONES.r3, que escribe herramientas/pruebas/pop/medidas-r3.mjs): por cada nivel de pop-it, en fácil y en difícil,
-// la elección y lo que costó medir (el mínimo de toques, el límite y el % que lo pasa); ppMedida las lee y ppNivelMedido (regiones/limite.js) arma solo ese tablero.
+// Las regiones 3 (tarea 614) y 4 (tarea 745) tienen además MEDIDAS (r03-medidas.js y r04-medidas.js, PP_ELECCIONES.r3 y r4, que escriben herramientas/pruebas/pop/medidas-r3.mjs y medidas-r4.mjs
+// con lo común en medidas-region.mjs): por cada nivel de pop-it, en fácil y en difícil, la elección y lo que costó medir (el mínimo de toques, el límite y el % que lo pasa);
+// ppMedida las lee (la tabla de la región del mundo) y ppNivelMedido (regiones/limite.js) arma solo ese tablero.
 // Lógica pura: sin azar, reloj ni guardado.
 'use strict';
-const PP_ELECCIONES = { r2: {}, r3: {} };   // clave dif*2 + conEquipo → una cadena de 20 caracteres por mundo (11 a 20)
+const PP_ELECCIONES = { r2: {}, r3: {}, r4: {} };   // r2 (mundos 11 a 20): clave dif*2 + conEquipo → una cadena de 20 caracteres por mundo; r3 (21 a 30) y r4 (31 a 40): clave dif → las medidas de cada nivel separadas por espacios
 // el tamaño del tablero del nivel l (1…) de un mundo M (los datos de PP_MUNDOS): crece de lado[0] a lado[1]; en difícil, el grande casi desde el principio
 function ppLadoDe(M, l, dif) {
   const [l0, l1] = M.lado;
@@ -603,10 +680,12 @@ function ppNivelElegido(g, dif, conEquipo, { k, forma }) {
   const [m, l] = ppMundoDe(g);
   return ppConstruye(g, k, dif, ppFormasNuevo(m, ppLadoDe(PP_MUNDOS[m], l, dif))[k], conEquipo);
 }
-// la medida guardada del nivel g de la región 3 (modo `dif` 0 o 1; siempre con equipo) como { k, forma, minimo, limite, pasa }, o null (otra región, duelo o tabla sin generar).
+// la medida guardada del nivel g de la región 3 o 4 (modo `dif` 0 o 1; siempre con equipo) como { k, forma, minimo, limite, pasa }, o null (otra región, duelo o tabla sin generar).
 // Cada nivel de la tabla es «<elección><mínimo>/<límite>/<% que lo pasa>» y van separados por un espacio: ver r03-medidas.js
 function ppMedida(g, dif) {
-  const [m, l] = ppMundoDe(g), t = PP_ELECCIONES.r3[dif ? 1 : 0], s = t && t[m - 2 * PP_MUNDOS_POR_REGION], c = s && s.split(' ')[l - 1];
+  const [m, l] = ppMundoDe(g), r = Math.floor(m / PP_MUNDOS_POR_REGION);
+  if (r < 2) return null;   // las regiones 1 y 2 no tienen medidas (la 2 tiene elecciones: ppEleccion)
+  const t = (PP_ELECCIONES['r' + (r + 1)] || {})[dif ? 1 : 0], s = t && t[m - r * PP_MUNDOS_POR_REGION], c = s && s.split(' ')[l - 1];
   if (!c || c === '-') return null;
   const [minimo, limite, pasa] = c.slice(1).split('/').map(Number);
   return { k: c < 'a' ? Number(c[0]) : c.charCodeAt(0) - 97, forma: c >= 'a', minimo, limite, pasa: pasa / 100 };
@@ -672,6 +751,38 @@ PP_ELECCIONES.r3 = {
     '126/13/52 534/15/43 030/13/43 234/18/43 - 328/13/50 134/20/42 226/12/50 447/27/43 - 222/13/45 129/16/40 327/14/43 139/23/43 - 126/9/50 140/17/42 435/18/43 441/28/47 -',
     '331/15/43 143/35/42 144/26/45 252/40/45 - 528/18/50 042/30/43 049/27/40 441/28/42 - 139/30/50 049/37/42 148/37/40 538/29/53 - 039/24/42 136/29/40 457/43/42 545/32/40 -',
     '437/31/47 051/55/37 243/36/43 236/31/40 - 537/33/45 230/30/40 240/44/38 030/26/40 - 358/62/45 445/48/38 144/38/38 251/52/42 - 032/32/52 048/51/50 242/41/38 242/44/38 -',
+  ],   // difícil
+};
+
+;
+// Fans of Pop · TABLA DE MEDIDAS de la región 4 (la escribe herramientas/pruebas/pop/medidas-r4.mjs: NO se edita a mano; ver js/comun/mundos/regiones/elecciones.js, ppMedida).
+// Clave 0 fácil y 1 difícil; una cadena por mundo (31 a 40) con sus 20 niveles separados por un espacio: «<elección><mínimo>/<límite>/<% que lo pasa>» (elección: cifra = intento
+// de ppConstruye, letra = forma de ppFormasNuevo) o «-» si es un duelo. Siempre con equipo (la nueva dificultad). ppNivelMedido (regiones/limite.js) arma solo ese tablero.
+'use strict';
+PP_ELECCIONES.r4 = {
+  0: [
+    '028/35/100 018/21/100 414/15/78 014/15/78 - 214/17/90 327/29/78 526/29/78 127/30/70 - 220/22/90 320/23/78 017/18/78 414/16/80 - 519/23/90 320/23/80 228/33/78 028/32/75 -',
+    '019/23/100 035/40/100 227/32/75 523/25/80 - 235/39/85 527/29/78 423/25/75 321/22/75 - 422/26/88 523/26/75 225/29/75 521/23/73 - 425/28/85 521/25/78 022/25/75 222/24/78 -',
+    '019/22/100 018/20/100 424/26/78 122/25/73 - 322/25/83 224/26/85 224/29/78 033/35/75 - 329/33/80 122/24/75 330/33/70 227/30/70 - 143/47/85 330/32/70 524/25/68 032/36/73 -',
+    '023/29/100 023/26/100 138/44/73 119/22/73 - 424/26/70 515/16/70 136/41/75 538/45/65 - 023/26/80 021/23/63 427/31/70 026/30/63 - 115/16/80 425/27/65 530/34/78 523/25/75 -',
+    '021/23/100 032/39/100 328/31/73 036/43/73 - 033/36/70 344/51/70 039/45/65 341/47/70 - 531/35/80 420/22/73 432/37/68 538/44/70 - 227/29/73 040/45/73 239/46/70 029/33/75 -',
+    '030/37/100 030/35/100 130/34/65 442/48/60 - 415/17/78 330/32/68 323/26/65 037/40/68 - 127/31/73 131/33/68 245/47/70 456/62/63 - 540/44/73 528/30/65 257/59/63 148/56/65 -',
+    '018/24/100 021/23/100 329/34/60 037/43/65 - 431/37/78 429/34/63 421/22/68 448/57/65 - 032/37/75 132/36/68 128/29/68 437/40/65 - 132/37/68 536/41/63 442/49/63 423/26/65 -',
+    '018/25/100 036/49/100 434/45/57 243/53/65 - 536/46/75 053/73/63 517/19/57 238/48/57 - 434/38/70 130/31/53 432/34/63 232/56/57 - 348/74/75 533/40/57 153/72/63 442/59/63 -',
+    '038/61/100 039/61/100 024/29/63 421/22/60 - 229/45/63 549/65/57 035/41/55 346/63/63 - 026/33/68 524/31/60 043/52/60 335/41/55 - 130/45/68 129/35/60 451/78/53 340/48/57 -',
+    '039/55/100 025/35/100 343/50/55 336/50/53 - 238/47/68 049/65/60 226/26/63 245/58/53 - 541/51/63 232/34/55 542/60/55 044/54/55 - 146/48/68 044/64/57 446/62/57 049/61/55 -',
+  ],   // fácil
+  1: [
+    '424/26/70 126/28/53 324/24/55 233/37/57 - 522/23/60 127/29/50 325/26/55 526/28/63 - 226/27/63 026/28/50 521/23/50 322/24/55 - 530/32/65 319/20/55 239/45/55 328/30/53 -',
+    '324/24/60 122/24/68 419/21/50 521/22/50 - 122/23/60 428/30/55 128/31/57 323/24/65 - 328/31/60 229/30/53 038/40/53 520/21/57 - 224/25/68 134/38/43 428/30/53 526/27/53 -',
+    '437/39/60 131/34/55 151/55/43 040/44/55 - 447/48/65 352/57/48 347/49/45 333/34/50 - 235/38/63 353/58/57 031/34/50 445/49/48 - 135/37/68 560/63/45 035/37/48 253/55/50 -',
+    '129/30/68 028/31/48 124/28/55 037/41/60 - 130/33/55 433/35/53 541/43/53 326/28/48 - 327/27/63 240/44/48 039/42/45 342/44/50 - 335/38/60 230/33/55 039/44/50 028/29/50 -',
+    '233/34/55 231/31/45 426/29/53 134/35/48 - 028/29/50 151/54/50 051/55/48 342/46/48 - 432/35/50 134/36/43 135/37/60 035/38/43 - 034/37/48 351/57/50 244/50/48 233/34/38 -',
+    '047/51/50 042/45/45 254/60/45 147/50/48 - 550/52/55 162/66/55 053/56/48 251/55/38 - 150/56/50 153/55/40 051/54/43 066/71/48 - 152/56/53 557/60/48 338/41/45 037/38/48 -',
+    '045/51/53 149/54/48 347/55/45 545/50/43 - 355/64/53 256/62/48 164/71/45 240/46/43 - 153/62/53 054/62/45 544/48/45 153/58/43 - 064/72/48 056/63/43 554/59/43 361/68/45 -',
+    '226/39/50 339/57/40 124/36/43 331/48/45 - 135/64/53 240/70/43 144/119/43 136/87/43 - 142/71/50 347/100/43 347/110/43 042/107/43 - 048/121/50 436/72/43 145/113/43 336/79/43 -',
+    '138/52/50 237/50/43 349/73/43 558/105/43 - 036/51/48 059/93/43 140/56/43 460/105/43 - 062/118/48 140/71/40 540/65/43 460/89/40 - 144/81/45 254/91/40 156/133/43 561/103/43 -',
+    '145/85/48 153/80/35 544/72/40 151/79/40 - 054/84/53 340/78/40 356/88/40 043/69/40 - 167/103/45 338/49/40 548/74/38 561/112/40 - 066/138/45 062/83/40 568/129/40 265/118/38 -',
   ],   // difícil
 };
 
@@ -1029,7 +1140,7 @@ function ppOptimoGrande(n, mask, need, efecto, semillas = [], tope = PP_GRANDE_N
 ;
 // Fans of Pop · MEDIR un tablero armado (tarea 614, nodo N7): el óptimo, las partidas simuladas y el límite de toques. Es la segunda mitad del generador:
 // la primera (ppArma, js/comun/mundos/niveles.js) pone la forma, las burbujas especiales y el truco; esta mide ese tablero. Se separaron para que la región 3
-// pueda saltarse esta parte (la lenta) con su tabla de medidas (regiones/r03-medidas.js): ppNivelMedido arma el tablero elegido y pone el mínimo y el límite ya medidos.
+// pueda saltarse esta parte (la lenta) con su tabla de medidas (regiones/r03-medidas.js y r04-medidas.js): ppNivelMedido arma el tablero elegido y pone el mínimo y el límite ya medidos.
 // Lógica pura: el azar (`t.az`) y los datos del tablero llegan en `t`; no lee reloj, guardado ni pantalla.
 'use strict';
 // de los límites posibles (los toques de cada partida simulada), el que deja pasar a quien juega normal con la probabilidad más
@@ -1126,7 +1237,7 @@ const PP_MUNDOS = ppCierraRegiones();
 // una CONCHA (al tocarla solo se revienta ella). `esp`: 0 normal, 1 hielo, 2 concha (sin `esp`, el pop-it puro de siempre)
 // 3 cohete (su cruz, como una normal; al reventar levanta su fila: js/comun/dibujo/cohetes.js, tarea 349), 4 burbujeante (un cuadrado de 3x3) y
 // 5 pétalo (su columna entera), mundos 7 a 10. Las de hielo solo las revienta un toque suyo, también con estos.
-const PP_ESP = { hielo: 1, concha: 2, cohete: 3, burbujas: 4, petalo: 5, aspa: 6, aspaHielo: 7, aspaGrande: 8, aspaLarga: 9, camaleon: 10, camaleonCruz: 11, moneda: 12 };   // 6 a 11, las aspas de la región 2: qué revienta cada una, ppAspa (regiones/trucos.js) y ppEfectoAspa (regiones/aspas.js)
+const PP_ESP = { hielo: 1, concha: 2, cohete: 3, burbujas: 4, petalo: 5, aspa: 6, aspaHielo: 7, aspaGrande: 8, aspaLarga: 9, camaleon: 10, camaleonCruz: 11, moneda: 12, planeta: 13, agujeroRosa: 14, agujeroMenta: 15 };   // 6 a 11, las aspas de la región 2: qué revienta cada una, ppAspa (regiones/trucos.js) y ppEfectoAspa (regiones/aspas.js)
 // el pétalo (5: su columna entera) y el burbujeante (4: un cuadrado de 3x3) de los mundos 7 a 10
 function ppEfectoPetalo(n, mask, t, e) {
   const x0 = t % n, y0 = (t - x0) / n, v = [];
@@ -1142,7 +1253,8 @@ function ppEfecto(n, mask, esp, t) {
   let v;
   if (e >= PP_ESP.aspa && e <= PP_ESP.camaleonCruz) v = ppEfectoAspa(n, mask, esp, t);   // las aspas son de 6 a 11 (la moneda, 12, revienta como una normal)
   else if (e >= 4 && e < PP_ESP.aspa) v = ppEfectoPetalo(n, mask, t, e);
-  else v = ppCruz(n, mask, t);
+  else if (e === PP_ESP.planeta) v = ppEfectoPlaneta(n, mask, t);   // el planeta con anillo de la región 4 (regiones/espacio.js)
+  else v = esp ? [...new Set(ppCruz(n, mask, t).concat(ppSaltaAgujeros(n, mask, esp, t)))] : ppCruz(n, mask, t);   // y la cruz que sale por el agujero gemelo (regiones/espacio.js), sin repetir casilla si los dos agujeros están cerca
   return esp ? v.filter(j => j === t || !ppEsHielo(esp[j])) : v;
 }
 const PP_TOTAL_NIVELES = PP_MUNDOS.reduce((a, m) => a + m.niveles, 0);
@@ -1170,6 +1282,7 @@ function ppOptimo(n, mask, need, tope = 80000, esp = null, exacto = false) {   /
   const N = n * n, efecto = [], cruces = [];   // efecto[t]: lo que revienta tocar t · cruces[j]: los toques que alcanzan a j
   for (let i = 0; i < N; i++) { efecto[i] = mask[i] ? ppEfecto(n, mask, esp, i) : []; cruces[i] = []; }
   for (let t = 0; t < N; t++) for (const j of efecto[t]) cruces[j].push(t);
+  const bajaMax = ppHayEspacio(esp) ? Math.max(5, ...efecto.map(e => e.length)) : 5;   // lo que más baja un toque (regiones 1 a 3: siempre 5)
   const falta = need.slice(), camino = [];
   let nodos = 0;
   function busca(prof) {   // undefined = no hay solución con esa profundidad; null = búsqueda demasiado larga
@@ -1177,7 +1290,7 @@ function ppOptimo(n, mask, need, tope = 80000, esp = null, exacto = false) {   /
     let peor = -1, op = 99, total = 0;
     for (let i = 0; i < N; i++) if (falta[i] > 0) { total += falta[i]; if (cruces[i].length < op) { op = cruces[i].length; peor = i; } }
     if (peor < 0) return camino.slice();
-    if (prof === 0 || Math.ceil(total / 5) > prof) return undefined;   // un toque baja como mucho 5 golpes
+    if (prof === 0 || Math.ceil(total / bajaMax) > prof) return undefined;   // un toque baja como mucho 5 golpes (más con un planeta)
     for (const t of cruces[peor]) {   // los toques que alcanzan a esa burbuja son los de su propia cruz
       const bajo = [];
       for (const j of efecto[t]) if (falta[j] > 0) { falta[j]--; bajo.push(j); }
@@ -1282,7 +1395,7 @@ function ppArma(g, intento, dif = false, forzada = null) {   // `forzada`: una f
     // `pocas` (región 3, tarea 730): unas pocas piezas contadas, de c0 a c1 a lo largo del mundo y las mismas en difícil, para que un compañero sirva desde su mundo
     for (const [tipo, [c0, c1]] of Object.entries(M.pocas || {})) pon(tipo, Math.round(c0 + (c1 - c0) * (l / M.niveles)));
   }
-  ppAplicaTruco(ppTrucoDeMundo(m), { n, mk, need, esp, mr: ppMundoEnRegion(m), l, niveles: M.niveles, az, aspas: M.aspas, tunel: M.tunel });   // el truco de la región (js/comun/mundos/regiones/trucos.js; los sin programar no hacen nada)
+  ppAplicaTruco(ppTrucoDeMundo(m), { n, mk, need, esp, mr: ppMundoEnRegion(m), l, niveles: M.niveles, az, aspas: M.aspas, tunel: M.tunel, gemelos: M.gemelos });   // el truco de la región (js/comun/mundos/regiones/trucos.js; los sin programar no hacen nada)
   const hayEsp = esp.some(v => v);
   const espArg = hayEsp ? esp : null;
   return { g, dif, m, l, n, mk, need, esp: espArg, az, entrada: !!entrada };
@@ -1364,7 +1477,7 @@ function ppNivel(g, dif = false) {
   if (PP_CACHE_NIVEL[clave]) return PP_CACHE_NIVEL[clave];
   if (ppEsNim(g)) return (PP_CACHE_NIVEL[clave] = ppNivelNim(g, dif));
   if (dif === 2) return (PP_CACHE_NIVEL[clave] = ppNivelPesadilla(g));
-  const med = ppMedida(g, dif);   // región 3: el tablero elegido y su mínimo y límite ya medidos (regiones/elecciones.js y r03-medidas.js)
+  const med = ppMedida(g, dif);   // regiones 3 y 4: el tablero elegido y su mínimo y límite ya medidos (regiones/elecciones.js y r03-medidas.js, r04-medidas.js)
   if (med) return (PP_CACHE_NIVEL[clave] = ppNivelMedido(g, dif, conEquipo, med));
   const el = ppEleccion(g, dif, conEquipo);   // región 2: la elección ya guardada (regiones/elecciones.js): solo se construye ese candidato
   if (el) return (PP_CACHE_NIVEL[clave] = ppNivelElegido(g, dif, conEquipo, el));

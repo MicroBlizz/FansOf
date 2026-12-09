@@ -37,8 +37,8 @@ function ppVentanaModoNuevo({ m, k }) {
   const p = document.createElement('p');
   p.className = 'pp-sub';
   p.textContent = k === 2   // «de la Feria» / «del Jardín» (ppConArt, js/comun/camino/saltar-jefe-juego.js)
-    ? ppConArt(m, 'Has abierto la Pesadilla de la {mundo}: el modo más duro, con fondo rojo.', 'Has abierto la Pesadilla del {mundo}: el modo más duro, con fondo rojo.')
-    : ppConArt(m, 'Has abierto el modo difícil de la {mundo}: niveles de noche con el doble de monedas.', 'Has abierto el modo difícil del {mundo}: niveles de noche con el doble de monedas.');
+    ? ppConArt(m, 'Has abierto la Pesadilla de la {mundo}: el modo más duro, con fondo rojo.', 'Has abierto la Pesadilla del {mundo}: el modo más duro, con fondo rojo.', 'Has abierto la Pesadilla de los {mundo}: el modo más duro, con fondo rojo.')
+    : ppConArt(m, 'Has abierto el modo difícil de la {mundo}: niveles de noche con el doble de monedas.', 'Has abierto el modo difícil del {mundo}: niveles de noche con el doble de monedas.', 'Has abierto el modo difícil de los {mundo}: niveles de noche con el doble de monedas.');
   t.appendChild(p);
   t.appendChild(ppBoton(tr('¡A JUGAR!'), 'pp-btn', () => { ppCierra(); ppMapaVer(m, k); }));
   t.appendChild(ppBoton(tr('AHORA NO'), 'pp-btn2 pp-azul', ppCierra));

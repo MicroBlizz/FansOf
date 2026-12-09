@@ -4,11 +4,12 @@
 // (claves 1 y 3; tarea 699, ADR 368); con la tabla, ppNivel construye solo ese candidato. Sin entrada, ppNivel se comporta como siempre (la región 1 no tiene).
 // La tabla es r02-elecciones.js, que escribe `node herramientas/pruebas/pop/elecciones.mjs`: si cambias el generador, regenérala (el test la compara).
 // Una elección es un carácter: una cifra k = ppConstruye con el intento k; una letra (a = 0…) = ppConstruye con la forma k de ppFormasNuevo; «-» = duelo.
-// La región 3 (tarea 614) tiene además MEDIDAS (r03-medidas.js, PP_ELECCIONES.r3, que escribe herramientas/pruebas/pop/medidas-r3.mjs): por cada nivel de pop-it, en fácil y en difícil,
-// la elección y lo que costó medir (el mínimo de toques, el límite y el % que lo pasa); ppMedida las lee y ppNivelMedido (regiones/limite.js) arma solo ese tablero.
+// Las regiones 3 (tarea 614) y 4 (tarea 745) tienen además MEDIDAS (r03-medidas.js y r04-medidas.js, PP_ELECCIONES.r3 y r4, que escriben herramientas/pruebas/pop/medidas-r3.mjs y medidas-r4.mjs
+// con lo común en medidas-region.mjs): por cada nivel de pop-it, en fácil y en difícil, la elección y lo que costó medir (el mínimo de toques, el límite y el % que lo pasa);
+// ppMedida las lee (la tabla de la región del mundo) y ppNivelMedido (regiones/limite.js) arma solo ese tablero.
 // Lógica pura: sin azar, reloj ni guardado.
 'use strict';
-const PP_ELECCIONES = { r2: {}, r3: {} };   // clave dif*2 + conEquipo → una cadena de 20 caracteres por mundo (11 a 20)
+const PP_ELECCIONES = { r2: {}, r3: {}, r4: {} };   // r2 (mundos 11 a 20): clave dif*2 + conEquipo → una cadena de 20 caracteres por mundo; r3 (21 a 30) y r4 (31 a 40): clave dif → las medidas de cada nivel separadas por espacios
 // el tamaño del tablero del nivel l (1…) de un mundo M (los datos de PP_MUNDOS): crece de lado[0] a lado[1]; en difícil, el grande casi desde el principio
 function ppLadoDe(M, l, dif) {
   const [l0, l1] = M.lado;
@@ -28,10 +29,12 @@ function ppNivelElegido(g, dif, conEquipo, { k, forma }) {
   const [m, l] = ppMundoDe(g);
   return ppConstruye(g, k, dif, ppFormasNuevo(m, ppLadoDe(PP_MUNDOS[m], l, dif))[k], conEquipo);
 }
-// la medida guardada del nivel g de la región 3 (modo `dif` 0 o 1; siempre con equipo) como { k, forma, minimo, limite, pasa }, o null (otra región, duelo o tabla sin generar).
+// la medida guardada del nivel g de la región 3 o 4 (modo `dif` 0 o 1; siempre con equipo) como { k, forma, minimo, limite, pasa }, o null (otra región, duelo o tabla sin generar).
 // Cada nivel de la tabla es «<elección><mínimo>/<límite>/<% que lo pasa>» y van separados por un espacio: ver r03-medidas.js
 function ppMedida(g, dif) {
-  const [m, l] = ppMundoDe(g), t = PP_ELECCIONES.r3[dif ? 1 : 0], s = t && t[m - 2 * PP_MUNDOS_POR_REGION], c = s && s.split(' ')[l - 1];
+  const [m, l] = ppMundoDe(g), r = Math.floor(m / PP_MUNDOS_POR_REGION);
+  if (r < 2) return null;   // las regiones 1 y 2 no tienen medidas (la 2 tiene elecciones: ppEleccion)
+  const t = (PP_ELECCIONES['r' + (r + 1)] || {})[dif ? 1 : 0], s = t && t[m - r * PP_MUNDOS_POR_REGION], c = s && s.split(' ')[l - 1];
   if (!c || c === '-') return null;
   const [minimo, limite, pasa] = c.slice(1).split('/').map(Number);
   return { k: c < 'a' ? Number(c[0]) : c.charCodeAt(0) - 97, forma: c >= 'a', minimo, limite, pasa: pasa / 100 };

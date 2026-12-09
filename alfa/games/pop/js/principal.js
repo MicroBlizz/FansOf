@@ -28,6 +28,7 @@ PP_CV.addEventListener('pointerdown', e => {
   if (PP_PANT.actual === 'memoria' && PP_MEM) { ppMemToque(ppCeldaEn(ppGeom(PP_MEM.T.n), lx, ly)); return; }
   if (!PP_P) return;
   if (PP_PANT.actual === 'sala' && PP_P.T) {
+    if (PP_PIXEL_VIDA.toca(lx, ly)) return;   // mundo píxel: las cositas del fondo, la tubería y el compañero (js/comun/dibujo/pixel-vida.js)
     if (PP_VISTA.abajo(e.pointerId, lx, ly)) return;   // Satelitín en Pesadilla: el dedo sobre una burbuja enseña qué cambiaría (js/comun/mundos/pesadilla-vista.js)
     if (PP_ZOOM.abajo(e.pointerId, lx, ly, e.timeStamp)) return;   // 8x8 o más: toca, arrastra o pellizca al soltar (js/comun/zoom/zoom-tablero.js)
     const i = ppCeldaEn(ppGeom(PP_P.T.n), lx, ly);

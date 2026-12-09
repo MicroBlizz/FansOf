@@ -25,6 +25,7 @@ const PP_AGENDA_DATOS = (() => {
       p('w24n1', 'Sin bordes', 'i-estrella'), p('w25n1', 'La moneda píxel', 'i-moneda'), p('w26n1', 'El tesoro escondido', 'i-cofre'),
       p('w27n1', 'El aspa con túnel', 'i-estrella'), p('w28n1', 'Viejos amigos', 'i-cohete'), p('w29n1', 'Todo a la vez', 'i-burbujas'),
       p('w30n1', 'El rey píxel', 'sl-ceo'),
+      p('pixelCositas', 'Cositas que hacen pop', 'i-moneda'), p('pixelTubo', 'Las tuberías', 'i-burbujas'), p('pixelComp', 'Tu compañero te anima', 'sl-minerito'),
     ], true),
     cap('companeros', 'Compañeros', 'pg-gatito', '#8eeee4', [
       p('amigo', 'Tu amigo', 'sl-osito'), p('arcoiris', 'La burbuja arcoíris', 'pg-arcoiris'), p('escondidos', 'Compañeros escondidos', 'sl-bunny'),

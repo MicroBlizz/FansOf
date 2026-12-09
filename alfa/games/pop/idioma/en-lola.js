@@ -72,6 +72,11 @@ IDIOMA.add({
   "¡Una burbuja sorpresa! Siempre trae un regalito.": "A surprise bubble! It always brings a little gift.",
   // el Mundo Píxel (región 3, tarea 614)
   "Esta fila no tiene bordes: sale y entra por el otro lado.": "This row has no edges: out one side, in the other.",
+  "¡Toca las cositas del fondo! A veces dan monedas.": "Tap the little things in the background! Sometimes they drop coins.",
+  "Mira las tuberías: lo que entra por una, sale por la otra.": "Watch the pipes: what goes in one comes out the other.",
+  "Tu compañero te anima. ¡Tócalo!": "Your buddy cheers you on. Tap it!",
+  "¡Ese combo mola!": "That combo rocks!", "¡Vamos, que tú puedes!": "Come on, you can do it!",
+  "¡Pop, pop, pop!": "Pop, pop, pop!", "¡Me encantan los píxeles!": "I love pixels!",
   "Ahora todas las filas dan la vuelta.": "Now every row wraps around.",
   "Lo de arriba sale por abajo.": "What leaves the top comes in at the bottom.",
   "¡Ningún borde! Todo da la vuelta.": "No edges! Everything wraps around.",

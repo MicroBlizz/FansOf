@@ -1,8 +1,8 @@
 {
- "build": 1838,
- "hash": "654cc39",
- "fecha": "2026-12-08T23:41:25Z",
- "mensaje": "Pop región 3: el diseño apunta a lo que ya está en el juego",
+ "build": 1839,
+ "hash": "e711d24",
+ "fecha": "2026-12-09T00:56:32Z",
+ "mensaje": "Pop región 3: la página de la agenda dice «hacer pop», no «reventar» (tarea 724)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

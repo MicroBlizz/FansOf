@@ -1,0 +1,108 @@
+// Fans of Pop · MÁS COSAS QUE TOCAR alrededor del tablero de los mundos píxel (adaptador; tarea 724, ideas 1 a 3 que eligió Pepins el
+// 09-12-2026): 1) las cositas que flotan por el fondo se tocan, revientan en cuadraditos y a veces sueltan 1 moneda (tope al día);
+// 2) las bocas de la tubería del túnel brillan cuando un pop pasa por él y tiemblan al tocarlas; 3) el compañero de rescate del mundo, si
+// ya lo tienes, se asoma encima del tablero, salta con los combos y dice una frase al tocarlo. Nada tapa las burbujas ni gasta toques, y con
+// «Ahorro de batería» no sale. Las reglas, en js/comun/dibujo/pixel-vida-reglas.js. Lo llaman js/principal.js (el toque),
+// tunel-dibujo.js (la tubería), fondo.js (qué cosita se ve) y pintar.js (el compañero; la primera vez, empieza el tablero).
+'use strict';
+const PP_PIXEL_VIDA = (() => {
+  const R = PP_PIXEL_VIDA_R, LUZ = 0.6, TIEMBLA = 0.35, SALTO = 0.6, LADO = 76;
+  const est = { T: null, ocultas: {}, bocas: [], comp: null, combo: 0, salto: -Infinity, frase: 0 };
+  const ahora = () => PP_FONDO_AGUA.ultimoT() || 0;
+  // ¿hay vida píxel en el tablero T? Solo en la sala de un mundo píxel, fuera de los duelos y sin «Ahorro de batería»
+  const enPixel = T => !!T && !T.nim && !!PP_FX.pixel && PP_AHORRO.flotantes();
+  const activo = T => enPixel(T) && T === est.T && PP_PANT.actual === 'sala' && !!PP_P && PP_P.T === T;
+  // la primera vez que se pinta un tablero nuevo (pinta): todo de cero, el compañero del mundo si ya es tuyo y Lola lo explica (una vez cada cosa)
+  function empieza(T) {
+    Object.assign(est, { T, ocultas: {}, bocas: [], comp: null, combo: 0, salto: -Infinity });
+    if (!enPixel(T) || !T.d) return;
+    const id = (PP_RESCATES[T.d.mundo] || [])[0];
+    if (id && ppCole().tiene[id]) est.comp = id;
+    ppTutorial('pixelCositas'); ppTutorial('pixelTubo');
+    if (est.comp) ppTutorial('pixelComp');
+  }
+  // cuadraditos de colores que saltan desde (x, y) (los pinta ppPintaEfectos: en un mundo píxel, cuadrados)
+  function cuadraditos(x, y, n) {
+    const cols = ['#ff5ca8', '#ffd04d', '#4fd1ff', '#7dff9a', '#ffffff'];
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2, v = 120 + (k % 3) * 50;
+      PP_FX.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, r: 4 + (k % 2) * 2, t: 0, vida: 0.6, col: cols[k % cols.length] });
+    }
+  }
+  // dónde se asoma el compañero: encima de la esquina de arriba a la derecha del tablero
+  function compSitio(T) { const b = ppGeomBase(T.n); return { x: b.x + b.lado - LADO * 0.55, y: b.y - LADO * 0.42 }; }
+  function dice(T) {
+    const s = compSitio(T);
+    ppFlota(tr(R.frase(est.frase++)), Math.min(s.x, 540 - 120), s.y - LADO * 0.6, '#5a2a4a');
+    est.salto = ahora(); play('ppPista');
+  }
+  // tras un toque (desde tunel-dibujo.js): las bocas de cada pop que ha cruzado el túnel brillan y escupen un cuadradito
+  function tunel(T, i, r) {
+    if (!activo(T) || !T.mask) return;
+    const t0 = ahora(), todas = PP_TUNEL_DIBUJO.bocas(T);
+    for (const o of R.cruces(i, ppVecinasTunel(T.n, T.mask, i), r.pops)) {
+      const porFila = R.porFila(T.n, i, o);
+      for (const j of [i, o]) {
+        est.bocas.push({ i: j, porFila, t0, tiembla: false });
+        const b = todas.find(x => x.i === j && x.porFila === porFila);
+        if (b) cuadraditos(b.x, b.y, 3);
+      }
+    }
+  }
+  // cómo pinta tunel-dibujo.js la boca de la casilla i: { luz (0 a 1), tiembla }
+  function boca(i, porFila, t) {
+    let luz = 0, tiembla = false;
+    for (const e of est.bocas) {
+      if (e.i !== i || e.porFila !== porFila) continue;
+      const pasa = t - e.t0;
+      if (pasa >= 0 && pasa < LUZ) luz = Math.max(luz, 1 - pasa / LUZ);
+      if (e.tiembla && pasa >= 0 && pasa < TIEMBLA) tiembla = true;
+    }
+    return { luz, tiembla };
+  }
+  // una cosita del fondo revienta: cuadraditos, pop y, a veces, una moneda (SAVE.pixelMonedas lleva la cuenta de hoy)
+  function revientaCosita(k, x, y, t) {
+    est.ocultas = R.revienta(est.ocultas, k, t);
+    cuadraditos(x, y, 12); play('ppPop', k);
+    const m = R.moneda(SAVE.pixelMonedas, ppHoy(), Math.random());
+    SAVE.pixelMonedas = m.est;
+    if (m.da) { SAVE.monedas += 1; ppFlota(tr('+1 moneda'), x, y - 30, '#e09a00'); }
+    ppGuarda();
+  }
+  function tocaCosita(T, x, y, t) {
+    const b = ppGeomBase(T.n);
+    if (x >= b.x && x <= b.x + b.lado && y >= b.y && y <= b.y + b.lado) return false;   // detrás del tablero, nada
+    const lista = PP_FONDO_AGUA.figuras().map((o, k) => { const p = ppFlotantePos(k, t, o); return { k, x: p.x, y: p.y, r: p.tam * 0.5 }; })
+      .filter(o => R.seVe(est.ocultas, o.k, t));
+    const k = R.cositaEn(lista, x, y);
+    if (k < 0) return false;
+    revientaCosita(k, x, y, t);
+    return true;
+  }
+  // un toque en la sala (desde js/principal.js, antes que el zoom): true si era para algo de aquí. Las burbujas van siempre primero
+  function toca(x, y) {
+    const T = PP_P && PP_P.T;
+    if (!activo(T) || T.hecho || ppCeldaEn(ppGeom(T.n), x, y) >= 0) return false;
+    const t = ahora();
+    if (est.comp) { const s = compSitio(T); if (Math.hypot(s.x - x, s.y - y) < LADO * 0.5) { dice(T); return true; } }
+    const b = PP_TUNEL_DIBUJO.bocas(T).find(o => Math.hypot(o.x - x, o.y - y) < o.r * 1.2);
+    if (b) { est.bocas.push({ i: b.i, porFila: b.porFila, t0: t, tiembla: true }); cuadraditos(b.x, b.y, 4); play('ppUnpop', b.i); return true; }
+    return tocaCosita(T, x, y, t);
+  }
+  // en el fondo (fondo.js): ¿se pinta la figura k? La reventada no, hasta que vuelve
+  const seVe = (k, t) => !est.T || !PP_FX.pixel || R.seVe(est.ocultas, k, t);
+  // el compañero (desde ppPintaSala): salta cuando sube el combo
+  function pinta(c, T, t) {
+    if (T !== est.T) empieza(T);
+    if (!activo(T)) return;
+    est.bocas = est.bocas.filter(e => t - e.t0 < LUZ);
+    if (!est.comp) return;
+    if (R.salta(est.combo, T.combo || 0)) est.salto = t;
+    est.combo = T.combo || 0;
+    const s = compSitio(T), k = (t - est.salto) / SALTO, alto = k >= 0 && k < 1 ? Math.sin(k * Math.PI) * 26 : 0;
+    c.save(); c.imageSmoothingEnabled = false;
+    if (!ppDibujaEn(c, 'sl-' + est.comp, s.x, s.y - alto, LADO)) ppSlimeRepuesto(c, est.comp, s.x, s.y - alto, LADO * 0.4, t, 1);
+    c.restore();
+  }
+  return Object.freeze({ empieza, toca, tunel, boca, seVe, pinta });
+})();

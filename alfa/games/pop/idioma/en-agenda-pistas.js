@@ -70,6 +70,7 @@ IDIOMA.add({
   "Pasa el nivel 6 y abre la hucha.": "Beat level 6 and open the piggy bank.",
   "Abre la tienda.": "Open the shop.",
   "Llega a la Cueva de Cristales.": "Reach the Crystal Cave.",
+  "Juega un nivel del Mundo Píxel.": "Play a Pixel World level.", "Rescata al compañero de un mundo píxel.": "Rescue the buddy of a pixel world.",
   "Llega a la Selva de los Tucanes.": "Reach the Toucan Jungle.",
   "Llega al Oasis del Desierto.": "Reach the Desert Oasis.",
   "Llega al Volcán de Gominola.": "Reach the Gummy Volcano.",

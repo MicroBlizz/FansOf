@@ -88,6 +88,7 @@ IDIOMA.add({
   "Concha con perlita": "Shell with a pearl",
   "Burbuja sorpresa": "Surprise bubble",
   "El túnel": "The tunnel",
+  "Cositas que hacen pop": "Things that pop", "Las tuberías": "The pipes", "Tu compañero te anima": "Your buddy cheers you on",
   "Todas las filas": "Every row",
   "Arriba y abajo": "Top and bottom",
   "Sin bordes": "No edges",

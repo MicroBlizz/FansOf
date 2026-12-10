@@ -203,9 +203,9 @@ function ppPintaLateralBotones(L) {
   ppFeriaBotonLateral(L);   // la Feria del finde, con su reloj (js/comun/feria/feria-pantalla.js)
   ppPrimerosLado(L.lastChild, 'feria');
   PP_CARRERA_VISTA.botonLateral(L);   // la carrera de globos, en desarrollo (js/comun/carrera/carrera-vista.js, tarea 125)
-  if (ppVentaCerrada()) { if (ppInfinitas()) boton('i-infinito', '#ff4a6a', ppReloj(ppInfinitasQueda()), PP_INFINITAS.ventana, false); return; }   // menor: ni hucha ni ofertas con euros (tarea #254)
+  if (ppVentaCerrada()) { if (ppInfinitas()) boton('i-infinito', '#ff4a6a', ppInfinitasReloj(), PP_INFINITAS.ventana, false); return; }   // menor: ni hucha ni ofertas con euros (tarea #254)
   ppPrimerosLado(boton('i-hucha', '#ffd1ec', String(SAVE.hucha || 0), ppVentanaHucha, (SAVE.hucha || 0) >= PP_CFG.hucha.minimo && ppPrimerosVe('hucha')), 'hucha');
   if (ppBienvenidaVisible() && ppPrimerosVe('oferta')) ppBotonPackReloj(boton, 'bienvenida', 'i-perlas', ppVentanaBienvenidaPack);
   if (ppPackMundo2Visible()) ppBotonPackReloj(boton, 'mundo2', 'i-regalo', ppVentanaPackMundo2);
-  if (ppInfinitas()) boton('i-infinito', '#ff4a6a', ppReloj(ppInfinitasQueda()), PP_INFINITAS.ventana, false);
+  if (ppInfinitas()) boton('i-infinito', '#ff4a6a', ppInfinitasReloj(), PP_INFINITAS.ventana, false);
 }

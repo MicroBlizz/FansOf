@@ -42,6 +42,6 @@ const PP_VISTA = (() => {
     return true;
   }
   // las casillas que enseña ahora (con cómo cambiarían), o [] si no hay vista
-  const celdas = T => (est.ver && est.T === T ? PP_PES.vista(T.n, T.mask, T.up, est.i, ppCruz) : []);
+  const celdas = T => (est.ver && est.T === T ? PP_PES.vista(T.n, T.mask, T.up, est.i, (n, m, i) => ppAfectaLO(T.reg, n, m, i)) : []);
   return Object.freeze({ abajo, mueve, arriba, cancela: libre, celdas });
 })();

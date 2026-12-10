@@ -1,4 +1,4 @@
-// Fans Of · paquete core/paquetes/ligero-4.js (construir, ADR 276): 28 archivos; la tabla de líneas va en core/paquetes/ligero-4.js.lineas.json
+// Fans Of · paquete core/paquetes/ligero-4.js (construir, ADR 276): 29 archivos; la tabla de líneas va en core/paquetes/ligero-4.js.lineas.json
 // Fans Of · AHORRO DE BATERÍA (ADR 218): el interruptor común para que los juegos vayan fluidos en móviles modestos y gasten menos.
 // Core guarda si está encendido en este aparato (vale para todos los juegos, como «Datos de partida anónimos»; viene apagado) y avisa
 // al cambiarlo con fire('ahorro', encendido). Cada juego decide qué baja: engancha hook('ahorro', fn) o pregunta AHORRO.activo() al pintar,
@@ -721,6 +721,9 @@ if (typeof module !== 'undefined') module.exports = ATRAS;
 // y la baja mientras se juega (In-App Updates en modo flexible). Cuando está lista, avisa al juego con fire('actualizacion-lista'): el juego lo cuenta
 // a su manera (en Pop, Lola) y llama a ACTUALIZAR.instalar(). «Luego»: el juego lo vuelve a contar la próxima vez que se abra la app.
 // Un juego que no se engancha a 'actualizacion-lista' no pregunta nada (no tendría quién avisar de que está lista).
+// VERSIÓN IMPORTANTE (tarea 777, ADR 391): si la subida a Play la marcó con prioridad 4 o 5, no hay «Luego»: se lanza el hook 'actualizacion-obligatoria'
+// y el juego pide ACTUALIZAR.actualizarYa(), que abre la actualización inmediata de Google (pantalla completa, instala y reinicia). Un juego sin ese hook
+// sigue con el aviso normal. Si Google no responde (sin Play, sin red), nunca se obliga: se juega.
 // Como mucho pregunta una vez cada DIAS_ENTRE días por la misma versión (no agobiar a quien dijo «No, gracias»).
 // En la web no hace nada. Necesita el plugin nativo `Actualizar` (android-app, Actualizar.java); sin él (versiones viejas de la app), nada.
 // Interruptor de seguridad: flag «aviso-actualizar», abierto si no hay fila (se cierra desde /gestion si algo falla, sin sacar versión).
@@ -728,22 +731,27 @@ if (typeof module !== 'undefined') module.exports = ATRAS;
 'use strict';
 const ACTUALIZAR = (() => {
   const DIAS_ENTRE = 3;
+  const PRIORIDAD_OBLIGAR = 4;   // de 0 a 5, la pone la subida a Play (herramientas/android/subir_play.py pone 5)
   const ESPERA_MS = 4000;   // tras abrir: que no se pise con la intro ni con la carga
   const DIA_MS = 24 * 60 * 60 * 1000;
 
-  // ¿qué hacer con lo que dice Google Play? 'lista' (ya bajada), 'preguntar' o 'nada'. aviso = { version, en } de la última vez que se preguntó.
-  function decide(info, aviso, ahora) {
+  // ¿qué hacer con lo que dice Google Play? 'lista' (ya bajada), 'obligar' (versión importante), 'preguntar' o 'nada'. aviso = { version, en } de la última
+  // vez que se preguntó. puedeObligar: algún juego sabe contar una versión importante; si no, se trata como una normal.
+  function decide(info, aviso, ahora, puedeObligar) {
     if (!info) return 'nada';
+    // importante: también si ya estaba bajada (se instala sin «Luego») o si se cerró la app a mitad de la inmediata (Google pide retomarla)
+    const importante = puedeObligar && info.prioridad >= PRIORIDAD_OBLIGAR;
+    if (importante && (info.descargada || info.enCurso || (info.hay && info.inmediata))) return 'obligar';
     if (info.descargada) return 'lista';
     if (!info.hay || !info.flexible) return 'nada';
     const reciente = aviso && aviso.version === info.version && ahora - aviso.en >= 0 && ahora - aviso.en < DIAS_ENTRE * DIA_MS;
     return reciente ? 'nada' : 'preguntar';
   }
 
-  // d: { plugin(), abierto(), hayJuego(), leeAviso(), guardaAviso(a), ahora(), avisaJuego() }
-  // hayJuego: algún juego se ha enganchado a 'actualizacion-lista'; avisaJuego: se lo dice (true si lo cuenta)
+  // d: { plugin(), abierto(), hayJuego(), hayObligar(), leeAviso(), guardaAviso(a), ahora(), avisaJuego(), avisaObligar() }
+  // hayJuego / hayObligar: algún juego se ha enganchado a 'actualizacion-lista' / 'actualizacion-obligatoria'; avisaJuego / avisaObligar: se lo dice (true si lo cuenta)
   function crear(d) {
-    let lista = false, contada = false, mirando = false;
+    let lista = false, contada = false, mirando = false, obligada = false, yaBajada = false;
     function marcaLista() {
       if (lista) return;
       lista = true;
@@ -751,11 +759,14 @@ const ACTUALIZAR = (() => {
     }
     async function mira() {
       const p = d.plugin();
-      if (!p || !d.abierto() || !d.hayJuego() || mirando || lista) return 'nada';
+      const obliga = !!d.hayObligar && d.hayObligar();
+      if (!p || !d.abierto() || !(d.hayJuego() || obliga) || mirando || lista || obligada) return 'nada';
       mirando = true;
       try {
         const info = await p.comprobar();
-        const que = decide(info, d.leeAviso(), d.ahora());
+        let que = decide(info, d.leeAviso(), d.ahora(), obliga);
+        if (que === 'obligar') { yaBajada = !!info.descargada; obligada = !!d.avisaObligar(); if (!obligada) que = 'nada'; }   // el juego no lo cuenta: se juega (nunca se bloquea sin avisar)
+        else if (!d.hayJuego()) que = 'nada';
         if (que === 'lista') marcaLista();
         if (que === 'preguntar') { d.guardaAviso({ version: info.version, en: d.ahora() }); await p.descargar(); }
         return que;
@@ -769,10 +780,23 @@ const ACTUALIZAR = (() => {
       if (estado === 'descargada') marcaLista();
       if (estado === 'fallo' || estado === 'cancelada') d.guardaAviso(null);
     }
+    // versión importante: Google abre su pantalla inmediata (o, si ya estaba bajada, se instala). Devuelve 'aceptada' (la app se reinicia sola),
+    // 'cerrada' (el jugador cerró la pantalla de Google: el juego lo vuelve a pedir) o 'fallo' (Google no pudo: se suelta y se juega; se vuelve a mirar
+    // al volver a la app). El plugin rechaza con su motivo (sin_play, no_hay, no_se_pudo): todos son «Google no pudo».
+    async function actualizarYa() {
+      const p = d.plugin();
+      if (!p || !obligada) return 'fallo';
+      if (yaBajada) { await p.instalar(); return 'aceptada'; }
+      let r;
+      try { r = await p.actualizarYa(); } catch (motivo) { r = { fallo: true, motivo }; }
+      if (r && r.aceptada) return 'aceptada';
+      if (r && r.fallo) { obligada = false; return 'fallo'; }
+      return 'cerrada';
+    }
     async function instalar() { const p = d.plugin(); if (!p || !lista) return false; await p.instalar(); return true; }
-    return { mira, alEstado, instalar, lista: () => lista, contada: () => contada };
+    return { mira, alEstado, instalar, actualizarYa, lista: () => lista, contada: () => contada, obligada: () => obligada };
   }
-  return { crear, decide, DIAS_ENTRE, ESPERA_MS };
+  return { crear, decide, DIAS_ENTRE, ESPERA_MS, PRIORIDAD_OBLIGAR };
 })();
 
 if (typeof document !== 'undefined' && typeof window !== 'undefined') {
@@ -793,6 +817,8 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
       leeAviso: () => { try { return JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch (e) { return null; } },
       guardaAviso: v => { try { localStorage.setItem(CLAVE, JSON.stringify(v)); } catch (e) { /* sin guardar: preguntará otra vez al abrir */ } },
       ahora: () => Date.now(),
+      hayObligar: () => typeof HOOKS !== 'undefined' && !!(HOOKS['actualizacion-obligatoria'] && HOOKS['actualizacion-obligatoria'].length),
+      avisaObligar: () => fire('actualizacion-obligatoria') !== '',
       avisaJuego: () => fire('actualizacion-lista') !== '',   // el juego que lo cuenta devuelve un texto (cualquiera) desde su hook
     });
     plugin().addListener('estado', a.alEstado);
@@ -801,6 +827,7 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
     if (typeof PUERTA_CARGA !== 'undefined') PUERTA_CARGA.alCodigo(empieza); else window.addEventListener('load', empieza);
     document.addEventListener('visibilitychange', () => { if (!document.hidden && empezado) a.mira(); });   // al volver a la app
     ACTUALIZAR.instalar = a.instalar;
+    ACTUALIZAR.actualizarYa = a.actualizarYa;
     ACTUALIZAR.lista = a.lista;
   })();
 }
@@ -1335,6 +1362,80 @@ const ERRORES = (() => {
   window.addEventListener('unhandledrejection', ev => { const r = ev && ev.reason; registrar('promesa', 'promesa', (r && r.message) || r); });
   return { registrar, servidor };
 })();
+
+;
+// Fans Of · CIERRES: apunta en Errores (tipo «cierre») cuando la app de Android se cerró sola, sin que el jugador saliera (tarea 771, ADR 387).
+// Un cierre así (Android mata el motor web por memoria, o el motor falla) no deja ningún error de JS: solo se nota al volver a abrir.
+// Cómo: mientras el juego está a la vista guarda una marca («abierta desde…, último toque…, memoria…») y la renueva cada poco; al salir o pasar a
+// segundo plano la borra. Si al abrir la marca sigue ahí, la vez anterior se cerró sin salir: se manda UNA fila a ERRORES en cuanto hay cuenta.
+// Solo en la app de Android (NUCLEO.nativa): en el navegador, cerrar la pestaña no siempre avisa y daría cierres de mentira.
+// Nada personal: minutos, megas y el id del último botón tocado (de la caja negra, que ya solo deja pasar ids).
+// CIERRES.crear(d) es la lógica sin página (para los tests); el final de este archivo la conecta con la app.
+'use strict';
+const CIERRES = (() => {
+  const CADA_MS = 15000;   // cada cuánto se renueva la marca (lo que se pierde como mucho del tiempo abierta)
+  const MIN_MS = 60000;
+
+  // el texto de la fila: corto y por tramos, para que en /gestion se agrupen los cierres parecidos
+  function texto(m) {
+    const min = Math.max(0, Math.round(((m.visto || 0) - (m.desde || 0)) / MIN_MS));
+    const partes = ['Se cerró sin salir tras ' + (min < 1 ? 'menos de 1 min' : '~' + min + ' min') + ' abierta'];
+    if (m.mem > 0) partes.push('JS ' + (Math.round(m.mem / 25) * 25) + ' MB');
+    if (m.ultimo) partes.push('último toque ' + m.ultimo);
+    return partes.join(' · ');
+  }
+
+  // d: { lee(), guarda(m), borra(), ahora(), medida() → { mem, ultimo }, puedeEnviar(), envia(donde, mensaje) }
+  function crear(d) {
+    let desde = d.ahora(), pendiente = null;
+    function marca() { const x = d.medida() || {}; d.guarda({ desde, visto: d.ahora(), mem: x.mem || 0, ultimo: x.ultimo || '' }); }
+    function abre() {
+      const previa = d.lee();
+      pendiente = previa && typeof previa.desde === 'number' ? previa : null;
+      desde = d.ahora();
+      marca();
+      return !!pendiente;
+    }
+    function sale() { d.borra(); }
+    function vuelve() { desde = d.ahora(); marca(); }
+    function intenta() {
+      if (!pendiente || !d.puedeEnviar()) return false;
+      d.envia('cierre-app', texto(pendiente));
+      pendiente = null;
+      return true;
+    }
+    return { abre, marca, sale, vuelve, intenta, pendiente: () => !!pendiente };
+  }
+  return { crear, texto, CADA_MS };
+})();
+
+if (typeof document !== 'undefined' && typeof window !== 'undefined' && typeof NUCLEO !== 'undefined' && NUCLEO.nativa) {
+  (() => {
+    const CLAVE = 'fansof-cierre-' + ((typeof AJUSTES !== 'undefined' && AJUSTES.id) || 'juego');
+    const ultimoToque = () => {
+      if (typeof CAJA === 'undefined') return '';
+      const s = CAJA.sucesos().slice().reverse().find(x => x.k === 'toque' && x.d && x.d.id);
+      return s ? s.d.id : '';
+    };
+    const c = CIERRES.crear({
+      lee: () => { try { return JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch (e) { return null; } },
+      guarda: m => { try { localStorage.setItem(CLAVE, JSON.stringify(m)); } catch (e) { /* sin sitio: este cierre no se sabrá */ } },
+      borra: () => { try { localStorage.removeItem(CLAVE); } catch (e) { /* ídem */ } },
+      ahora: () => Date.now(),
+      medida: () => ({ mem: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : 0, ultimo: ultimoToque() }),
+      puedeEnviar: () => typeof CUENTA !== 'undefined' && !!CUENTA.activa && typeof ERRORES !== 'undefined',
+      envia: (donde, mensaje) => ERRORES.registrar('cierre', donde, mensaje),
+    });
+    if (c.abre()) {   // la cuenta tarda en estar lista: se prueba cada 5 s durante 2 min
+      let veces = 0;
+      const t = setInterval(() => { if (c.intenta() || ++veces >= 24) clearInterval(t); }, 5000);
+    }
+    setInterval(() => { if (!document.hidden) c.marca(); }, CIERRES.CADA_MS);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) c.sale(); else c.vuelve(); });
+    window.addEventListener('pagehide', c.sale);
+  })();
+}
+if (typeof module !== 'undefined') module.exports = CIERRES;
 
 ;
 // Fans Of · CORE · LOS JUEGOS DE LA PORTADA Y DEL ANUNCIO · cómo sale cada juego tras aplicar los cambios de /gestion → Juegos (tabla juego_portada) sobre el catálogo del repo (ADR 203). Regla pura: sin pantalla, almacenamiento, reloj, azar ni red.

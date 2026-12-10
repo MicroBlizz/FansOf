@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 38 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 39 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
 // Fans of Pop · Inglés: los textos de esta demo (los comunes de la serie están en core/idioma).
 'use strict';
 IDIOMA.add({
@@ -716,6 +716,7 @@ IDIOMA.add({
   "Abre las conchas.": "Opens the shells.",
   "Apaga los cohetes.": "Puts out the rockets.",
   "Hace pop en las burbujeantes.": "Pops the fizzy bubbles.",
+  "Hace pop en los planetas.": "Pops the planets.", "Usa los agujeros gemelos.": "Uses the twin holes.",
   "Hace pop en burbujas por ti.": "Pops bubbles for you.",
   "Te da toques de más.": "Gives you extra taps.",
   "Te salva si te quedas sin toques.": "Saves you when you run out of taps.",
@@ -743,15 +744,21 @@ IDIOMA.add({
   "Esta fila no tiene bordes: sale y entra por el otro lado.": "This row has no edges: out one side, in the other.",
   "¡Toca las cositas del fondo! A veces dan monedas.": "Tap the little things in the background! Sometimes they drop coins.",
   "Mira las tuberías: lo que entra por una, sale por la otra.": "Watch the pipes: what goes in one comes out the other.",
-  "Tu compañero te anima. ¡Tócalo!": "Your buddy cheers you on. Tap it!",
+  "Tu compañero te da pistas. ¡Tócalo!": "Your buddy gives you hints. Tap it!",
   "¡Ese combo mola!": "That combo rocks!", "¡Vamos, que tú puedes!": "Come on, you can do it!",
-  "¡Pop, pop, pop!": "Pop, pop, pop!", "¡Me encantan los píxeles!": "I love pixels!",
+  "¡Pop, pop, pop!": "Pop, pop, pop!", "¡Toca aquí!": "Tap here!", "¡Me encantan los píxeles!": "I love pixels!",
   "Ahora todas las filas dan la vuelta.": "Now every row wraps around.",
   "Lo de arriba sale por abajo.": "What leaves the top comes in at the bottom.",
   "¡Ningún borde! Todo da la vuelta.": "No edges! Everything wraps around.",
   "¡Moneda! Te regala un toque.": "A coin! It gives you a tap.",
   "El tesoro sale al segundo golpe.": "The treasure pops out on the second hit.",
   "El aspa también cruza el borde.": "The X-Pop crosses the edge too.",
+  // la regla de la Pesadilla del Valle (tarea 574)
+  "¡Aspa! Cambian las esquinas, no los lados.": "X-Pop! The corners change, not the sides.",
+  "¡Aspa grande! Llega a 2 casillas.": "Big X-Pop! It reaches 2 squares.",
+  "¡Aspa larga! Cambia toda la diagonal.": "Long X-Pop! The whole diagonal changes.",
+  "Cada una es distinta: X es aspa, + es cruz.": "Each one is different: X is X-Pop, + is cross.",
+  "¡Aspa y cruz a la vez! Cambian las 8 de alrededor.": "X-Pop and cross together! The 8 around it change.",
   "¡Más cohetes y pétalos que nunca!": "More rockets and petals than ever!",
   "¡Aspas! Hacen pop en las esquinas.": "X-Pops! They pop the corners.",
   "¡Vuelven los pétalos! Hacen pop en su columna.": "Petals are back! They pop their column.",
@@ -767,6 +774,8 @@ IDIOMA.add({
   "Solo agujeros. Piensa por dónde sale la cruz.": "Only black holes. Think where the cross comes out.",
   "¡Todo mezclado! Planetas, agujeros, cohetes y pétalos.": "All mixed up! Planets, black holes, rockets and petals.",
   "Cada toque cuenta. Busca los planetas primero.": "Every tap counts. Look for the planets first.",
+  "¡Tu compañero salta a los planetas!": "Your buddy jumps to the planets!",
+  "¡Tu compañero salta junto a un agujero!": "Your buddy jumps next to a hole!",
   "¡El CEO de esta dimensión te espera al final!": "This dimension's CEO awaits at the end!",
   "+1 toque": "+1 tap",
   "¡Este camino tiene secretos! Toca lo que flota.": "This path has secrets! Tap what floats.",
@@ -789,6 +798,9 @@ IDIOMA.add({
   "¡Ya tengo la versión nueva! Toca para estrenarla.": "I've got the new version! Tap to try it out.",
   "¡Estrenar!": "Try it!",
   "Luego": "Later",
+  // versión importante, sin «Luego» (tarea 777, ADR 391)
+  "¡Esta versión es importante! Actualiza para seguir jugando.": "This version is important! Update to keep playing.",
+  "¡Actualizar ya!": "Update now!",
   "Tablero grande: dos dedos lo acercan y uno lo mueve.": "Big board: two fingers zoom in, one finger moves it.",
   "Los corazones de amigos van al bote, para cuando te quedes sin.": "Hearts from friends go in your jar, for when you run out.",
   "¡Trae a tus amigos! En el nivel 10, premio para los dos.": "Bring your friends! At level 10, you both get a prize.",
@@ -889,7 +901,7 @@ IDIOMA.add({
   "Concha con perlita": "Shell with a pearl",
   "Burbuja sorpresa": "Surprise bubble",
   "El túnel": "The tunnel",
-  "Cositas que hacen pop": "Things that pop", "Las tuberías": "The pipes", "Retos del túnel": "Tunnel challenges", "Tu compañero te anima": "Your buddy cheers you on",
+  "Cositas que hacen pop": "Things that pop", "Las tuberías": "The pipes", "Retos del túnel": "Tunnel challenges", "Tu compañero te da pistas": "Your buddy gives you hints",
   "Secretos del camino": "Path secrets", "La moneda escondida": "The hidden coin", "Tu compañero te espera": "Your buddy is waiting", "Las 10 monedas": "The 10 coins",
   "Todas las filas": "Every row",
   "Arriba y abajo": "Top and bottom",
@@ -899,6 +911,8 @@ IDIOMA.add({
   "El aspa con túnel": "X-Pop with tunnel",
   "Viejos amigos": "Old friends",
   "Las aspas": "The X-Pops", "Vuelven los pétalos": "Petals are back", "Vuelven los cohetes": "Rockets are back", "El aspa grande": "The big X-Pop",
+  "Pesadilla: aspa": "Nightmare: X-Pop", "Pesadilla: aspa grande": "Nightmare: big X-Pop", "Pesadilla: aspa larga": "Nightmare: long X-Pop",
+  "Pesadilla: damero": "Nightmare: checkerboard", "Pesadilla: aspa y cruz": "Nightmare: X-Pop and cross",
   "Todo a la vez": "Everything at once",
   "El rey píxel": "The pixel king",
   "El planeta": "The planet",
@@ -909,7 +923,7 @@ IDIOMA.add({
   "Gominolas duras": "Tough gummies",
   "Por dónde sale": "Where it comes out",
   "Todo mezclado": "All mixed up",
-  "Planetas primero": "Planets first",
+  "Planetas primero": "Planets first", "Compañeros de planetas": "Planet buddies", "Compañeros de agujeros": "Hole buddies",
   "El CEO del espacio": "The space CEO",
   "El bote de corazones": "The heart jar",
   "Invitar amigos": "Invite friends",
@@ -994,6 +1008,9 @@ IDIOMA.add({
   "Abre la tienda.": "Open the shop.",
   "Llega a la Cueva de Cristales.": "Reach the Crystal Cave.",
   "Juega un nivel del Mundo Píxel.": "Play a Pixel World level.", "Abre el camino de un mundo píxel.": "Open the path of a pixel world.", "Busca en el camino de un mundo píxel.": "Search the path of a pixel world.", "Sube por el camino de un mundo píxel.": "Go up the path of a pixel world.", "Busca las 10 monedas escondidas del Mundo Píxel.": "Find the 10 hidden coins of the Pixel World.", "Mira los retos de un mundo píxel.": "Check the challenges of a pixel world.", "Juega un nivel.": "Play a level.", "Rescata al compañero de un mundo.": "Rescue the buddy of a world.",
+  "Juega la Pesadilla del mundo 11.": "Play the Nightmare of world 11.", "Juega la Pesadilla del mundo 14.": "Play the Nightmare of world 14.",
+  "Juega la Pesadilla del mundo 15.": "Play the Nightmare of world 15.", "Juega la Pesadilla del mundo 16.": "Play the Nightmare of world 16.",
+  "Juega la Pesadilla del mundo 17.": "Play the Nightmare of world 17.",
   "Llega a la Selva de los Tucanes.": "Reach the Toucan Jungle.",
   "Llega al Oasis del Desierto.": "Reach the Desert Oasis.",
   "Llega al Volcán de Gominola.": "Reach the Gummy Volcano.",
@@ -1012,6 +1029,7 @@ IDIOMA.add({
   "Llega a los Agujeros Gemelos.": "Reach the Twin Black Holes.",
   "Llega a la Galaxia de Piruleta.": "Reach the Lollipop Galaxy.",
   "Llega al Jardín de Estrellas.": "Reach the Star Garden.",
+  "Rescata a Nebulín en la Nebulosa de Algodón.": "Rescue Nebulin in the Cotton Nebula.", "Rescata al Cadete en la Estación Orbital.": "Rescue the Cadet at the Orbital Station.",
   "Llega al Portal de las Constelaciones.": "Reach the Constellation Portal.",
   // los escondidos de Duelos y Pesadilla del Mundo Píxel (tarea 723)
   "Burbuja arcoíris de día en la Cueva de Cristales.": "Rainbow bubble in the Crystal Cave by day.",
@@ -1323,6 +1341,20 @@ IDIOMA.add({
   "Bola de nieve": "Snowball", "Botín": "Loot", "Salta antes a las monedas píxel.": "Jumps to pixel coins first.",
   "Dale cuerda": "Wind it up", "Hechizo": "Spell", "Comodín": "Wildcard", "Lluvia píxel": "Pixel rain",
   "Mundo Píxel": "Pixel World",
+  // la región 4 «Espacio Profundo» (tarea 747; js/comun/coleccion/companeros-region4.js)
+  "Nebulín de Algodón": "Cotton Nebulin", "Anillín Dorado": "Golden Ringlet", "Meteorín": "Meteorin", "Cadete Orbital": "Orbital Cadet", "Cometín Bufanda": "Scarf Cometin",
+  "Gominolo Casco": "Helmet Gummy", "Gemelín Espiral": "Swirl Twinlet", "Galaxín Piruleta": "Lollipop Galaxin", "Estrellín Jardinero": "Gardener Starlet", "Constelín Lunar": "Moon Constellin",
+  "Planeteo": "Planet hop", "Salta antes a los planetas: hace pop también en su anillo.": "Jumps to planets first: it pops their ring too.",
+  "Anillo de oro": "Golden ring", "Salta antes a los planetas.": "Jumps to planets first.",
+  "Doble impacto": "Double impact", "Salta a dos planetas seguidos.": "Jumps to two planets in a row.",
+  "Puerta trasera": "Back door", "Salta a una burbuja pegada a un agujero: la cruz sale por el otro.": "Jumps to a bubble next to a hole: the cross comes out of the other one.",
+  "Bufanda fría": "Cold scarf", "Salta antes a los hielos.": "Jumps to ice first.",
+  "Doble salida": "Double exit", "Salta dos veces a burbujas pegadas a un agujero.": "Jumps twice to bubbles next to a hole.",
+  "Gemelo travieso": "Naughty twin", "Salta muy a menudo a una burbuja pegada a un agujero.": "Jumps very often to a bubble next to a hole.",
+  "Espiral": "Spiral", "Salta a cualquier pieza especial.": "Jumps to any special piece.",
+  "Riego estelar": "Star watering", "Salta antes a planetas, cohetes y pétalos.": "Jumps to planets, rockets and petals first.",
+  "Lluvia estelar": "Star shower", "Cada muchos pops hace pop en cinco burbujas buenas.": "Every many pops it pops five good bubbles.",
+  "Espacio Profundo": "Deep Space",
   // los 10 escondidos de Duelos y Pesadilla de la región 3 (tarea 723)
   "Telescopito Neón": "Neon Scopey", "Lagui": "Laggy", "Encogidín": "Shrinky", "Chipito": "Chippy", "Consolita": "Consolette",
   "Camarita Ojo": "Eye Cam", "Teletorrecita": "Tiny TV Tower", "Cartuchito": "Little Cartridge", "Torrecita RGB": "RGB Tower", "Cargandito": "Loady",
@@ -1747,6 +1779,7 @@ IDIOMA.add({
   "Mandar un corazón": "Send a heart",
   "Tus amigos": "Your friends",
   "De tus duelos": "From your duels",
+  "De tu nivel": "At your level",
   "Jugasteis un duelo": "You played a duel",
   "Mundo {m} · nivel {n}": "World {m} · level {n}",
   "Hoy ya tiene sus 5": "Already has 5 today",
@@ -2107,6 +2140,26 @@ IDIOMA.add({
   "Un <b>camino de 15 niveles</b> hasta el CEO, <b>Lola te enseña a jugar</b>, amigos que te echan una mano, combos, tres estrellas por nivel y opción de <b>pixel art</b> o dibujos lisos.": "A <b>15-level path</b> to the CEO, <b>Lola teaches you how to play</b>, friends who lend a hand, combos, three stars per level and a choice of <b>pixel art</b> or smooth drawings.",
   "Microblizz quiso patentar el «pop». Phony patentó el «plop» un segundo antes.": "Microblizz tried to patent the «pop». Phony patented the «plop» one second earlier.",
 
+});
+
+;
+// Fans of Pop · Inglés: el CÓDIGO REGALO de Opciones y los corazones infinitos de probador (tarea 118; js/comun/tienda/codigos-pantalla.js, js/comun/mundos/infinitas.js).
+// Los errores del canje (Ese código no existe…) están en el inglés de core (core/idioma/en-cuenta.js).
+'use strict';
+IDIOMA.add({
+  "CÓDIGO REGALO": "GIFT CODE",
+  "Código regalo": "Gift code",
+  "Escribe aquí el código que has visto en nuestras redes.": "Type the code you saw on our social media here.",
+  "CANJEAR": "REDEEM",
+  "CREAR CUENTA": "CREATE ACCOUNT",
+  "Comprobando…": "Checking…",
+  "¡Código canjeado!": "Code redeemed!",
+  "Regalo para tu perfil": "A gift for your profile",
+  "{n} regalos para tu perfil": "{n} gifts for your profile",
+  "Ya tenías este regalo.": "You already had this gift.",
+  "Corazones infinitos hasta el lanzamiento": "Infinite hearts until launch",
+  "hasta el lanzamiento": "until launch",
+  "Gracias por probar Fans of Pop: tienes corazones infinitos hasta el lanzamiento.": "Thanks for trying Fans of Pop: you have infinite hearts until launch.",
 });
 
 ;

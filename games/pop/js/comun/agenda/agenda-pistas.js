@@ -23,6 +23,9 @@ const PP_AGENDA_PISTAS = Object.freeze({
   w8n1: 'Llega al Fondo del mar.',
   w9n1: 'Llega al Jardín de cerezos.',
   w10n1: 'Llega al Espacio.',
+  // la regla de la Pesadilla del Valle (tarea 574)
+  pes_aspa: 'Juega la Pesadilla del mundo 11.', pes_grande: 'Juega la Pesadilla del mundo 14.', pes_larga: 'Juega la Pesadilla del mundo 15.',
+  pes_damero: 'Juega la Pesadilla del mundo 16.', pes_ocho: 'Juega la Pesadilla del mundo 17.',
   // Mundo Píxel
   w21n1: 'Llega a la Cueva de Cristales.',
   pixelTubo: 'Juega un nivel del Mundo Píxel.', retosTunel: 'Mira los retos de un mundo píxel.',
@@ -47,6 +50,8 @@ const PP_AGENDA_PISTAS = Object.freeze({
   w38n1: 'Llega a la Galaxia de Piruleta.',
   w39n1: 'Llega al Jardín de Estrellas.',
   w40n1: 'Llega al Portal de las Constelaciones.',
+  // los compañeros de rescate del espacio (tarea 747)
+  r4_planeta: 'Rescata a Nebulín en la Nebulosa de Algodón.', r4_agujero: 'Rescata al Cadete en la Estación Orbital.',
   // las piezas de los compañeros antes de su mundo (tarea 730)
   pocas_aspa: 'Llega a la Selva de los Tucanes.', pocas_petalo: 'Llega al Oasis del Desierto.', pocas_cohete: 'Llega al Volcán de Gominola.',
   pocas_aspaGrande: 'Llega a la Fábrica de Juguetes.',

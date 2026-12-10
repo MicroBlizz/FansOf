@@ -222,23 +222,25 @@ const ppPrefijo = dif => (dif === 2 ? 'p' : dif ? 'd' : '');
 function ppNivelPesadilla(g) {
   const [m, l] = ppMundoDe(g), M = PP_MUNDOS[m], az = ppAzar(31000 * (m + 1) + l * 101 + 7), jefe = ppEsJefe(g);
   const lado = Math.min(6, Math.max(4, M.lado[1] - (l <= 7 ? 1 : 0)));
-  const f = ppFormasMundo(m, lado) || PP_FORMAS[lado];
+  const f = ppFormasMundo(m, lado) || PP_FORMAS[lado], reg = PP_PES_REGLA.de(m);   // la regla de este mundo (regiones/pesadilla-reglas.js)
   const mask = f[Math.floor(az() * f.length)];
   const n = lado, N = n * n, mk = new Uint8Array(N), up = new Array(N).fill(0);
   mask.forEach((fila, y) => [...fila].forEach((ch, x) => { if (ch === '#') mk[y * n + x] = 1; }));
   const celdas = [...Array(N).keys()].filter(i => mk[i]).sort(() => az() - 0.5);
   const k = Math.min(Math.floor(celdas.length / 2), 3 + Math.floor(l / 3) + m);   // cuántos toques hacen falta: crece con el nivel y el mundo
-  const opt = celdas.slice(0, k);
-  for (const t of opt) for (const j of ppCruz(n, mk, t)) up[j] ^= 1;
-  if (!up.some(v => v)) { const t = celdas[k]; opt.push(t); for (const j of ppCruz(n, mk, t)) up[j] ^= 1; }
+  let opt = celdas.slice(0, k);
+  for (const t of opt) for (const j of ppAfectaLO(reg, n, mk, t)) up[j] ^= 1;
+  if (!up.some(v => v)) { const t = celdas[k]; opt.push(t); for (const j of ppAfectaLO(reg, n, mk, t)) up[j] ^= 1; }
+  if (reg) opt = PP_PES_REGLA.minimo(n, mk, up, reg, opt);   // las reglas del Valle pegan a muchas a la vez: el mínimo de verdad, no los k que se tocaron al desordenar (estrellas y límite)
   const limite = opt.length + (l % 5 === 1 ? 2 : 1);
-  return { g, dif: 2, mundo: m, l, lado: n, mask: mk, need: up, esp: null, opt, limite, pasa: 1, amigos: 0, jefe, dificil: ppEsDificil(g), tutorial: false, lo: true };
+  return { g, dif: 2, mundo: m, l, lado: n, mask: mk, need: up, esp: null, opt, limite, pasa: 1, amigos: 0, jefe, dificil: ppEsDificil(g), tutorial: false, lo: true, reg };
 }
 // la solución de un tablero «Lights Out» desde cualquier estado (para la pista y los amigos tras un martillo o una bomba): eliminación
 // de Gauss con XOR sobre las burbujas de la forma. null si ese estado ya no tiene solución.
-function ppResuelveLO(n, mask, up) {
+function ppResuelveLO(n, mask, up, reg = null) {
   const vars = [...Array(n * n).keys()].filter(i => mask[i]), idx = new Map(vars.map((v, k) => [v, k])), V = vars.length;
-  const filas = vars.map(i => { const r = new Uint8Array(V + 1); for (const t of ppCruz(n, mask, i)) r[idx.get(t)] = 1; r[V] = up[i] ? 1 : 0; return r; });
+  const filas = vars.map(i => { const r = new Uint8Array(V + 1); r[V] = up[i] ? 1 : 0; return r; });   // la fila de cada burbuja: qué toques la dan la vuelta
+  vars.forEach((t, c) => { for (const j of ppAfectaLO(reg, n, mask, t)) filas[idx.get(j)][c] = 1; });   // (no es simétrica con la regla del damero)
   let fila = 0; const piv = [];
   for (let c = 0; c < V && fila < V; c++) {
     let p = fila; while (p < V && !filas[p][c]) p++;

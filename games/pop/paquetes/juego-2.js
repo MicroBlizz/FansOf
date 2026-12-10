@@ -453,6 +453,13 @@ const PP_AMIGOS_REGLAS = Object.freeze((() => {
     const motivo = typeof x.motivo === 'string' ? x.motivo : null;
     return Object.freeze({ codigo, nombre: nombreDe(x.nombre), perfil: perfilDe(x.perfil), motivo });
   };
+  // alguien registrado de tu nivel (tarea 762): como un sugerido, con su mundo y su nivel en vez de motivo
+  const cercano = a => {
+    const x = objeto(a);
+    const codigo = codigoDe(x.codigo);
+    if (!codigo) return null;
+    return Object.freeze({ codigo, nombre: nombreDe(x.nombre), perfil: perfilDe(x.perfil), nivel: entero(x.nivel), mundo: entero(x.mundo) });
+  };
   const regalo = g => {
     const x = objeto(g);
     return Object.freeze({ id: x.id, codigo: codigoDe(x.codigo), nombre: nombreDe(x.nombre), perfil: perfilDe(x.perfil), creado: creadoDe(x.creado) });
@@ -464,7 +471,7 @@ const PP_AMIGOS_REGLAS = Object.freeze((() => {
     return Object.freeze({ codigo, nombre: nombreDe(x.nombre), frase: x.frase });
   };
   const congela = (xs, f) => Object.freeze(lista(xs).map(f).filter(Boolean));
-  // la respuesta de pop_amigos, limpia y congelada; ante basura, todo vacío (codigo null, hoy y tope por defecto)
+  // la respuesta de pop_amigos, limpia y congelada (de_tu_nivel pasa a deTuNivel; solo llega a cuentas registradas, SQL 294); ante basura, todo vacío (codigo null, hoy y tope por defecto)
   function normaliza(respuesta) {
     const r = objeto(respuesta);
     const buena = r.ok !== false;
@@ -475,6 +482,7 @@ const PP_AMIGOS_REGLAS = Object.freeze((() => {
       tope: buena && Number.isFinite(r.tope) && r.tope > 0 ? Math.trunc(r.tope) : TOPE_DIA,
       amigos: congela(dato('amigos'), amigo),
       sugeridos: congela(dato('sugeridos'), sugerido),
+      deTuNivel: congela(dato('de_tu_nivel'), cercano),
       regalos: congela(dato('regalos'), g => (Number.isInteger(objeto(g).id) ? regalo(g) : null)),
       gracias: congela(dato('gracias'), gracia),
       avisos: congela(dato('avisos'), a => (a && typeof a === 'object' ? Object.freeze({ ...a }) : null)),
@@ -811,10 +819,10 @@ const PP_FLOTA_NUEVOS = [...new Set(Object.values(PP_FLOTA_MUNDO).flat())].filte
 // los Animales del álbum que ya tienen dibujo de Yoshi (tarea #142, Pepins 22-11-2026; herramientas/comfyui/pop/pedidos_animales.py).
 // La suricata, el pez globo, la mariposa y el caballito de mar (sin boca, 25-11-2026), con la versión repetida que se eligió: los 20.
 // Salen con los compañeros
-const PP_ANIMALES_CON_DIBUJO = Object.freeze(['ardilla', 'castor', 'capibara', 'pinguino', 'pato', 'cangrejo', 'osito', 'mariquita', 'zorro', 'suricata', 'mapache', 'pulpito', 'mariposa', 'luciernaga', 'erizo', 'huron', 'pezglobo', 'caballito', 'panda', 'mechavaca', ...(typeof PP_COMP === 'undefined' ? [] : [...PP_COMP.R2, ...PP_COMP.R3])]);   // y los de las regiones 2 y 3, solo donde existen (PP_COMP.R3 va vacía fuera de pruebas)
+const PP_ANIMALES_CON_DIBUJO = Object.freeze(['ardilla', 'castor', 'capibara', 'pinguino', 'pato', 'cangrejo', 'osito', 'mariquita', 'zorro', 'suricata', 'mapache', 'pulpito', 'mariposa', 'luciernaga', 'erizo', 'huron', 'pezglobo', 'caballito', 'panda', 'mechavaca', ...(typeof PP_COMP === 'undefined' ? [] : [...PP_COMP.R2, ...PP_COMP.R3, ...PP_COMP.R4])]);   // y los de las regiones 2, 3 y 4, solo donde existen (PP_COMP.R3 y R4 van vacías fuera de pruebas)
 // el arte del perfil de jugador: adornos de los marcos, pegatinas y entradas (tarea #41, js/comun/coleccion/perfil-catalogo.js); va en la primera tanda (js/comun/partida/carga-dibujos.js)
 const PP_IMG_PERFIL = Object.freeze(['marco', 'pegatina', 'entrada'].flatMap(t => PP_PERFIL_CAT[t].map(d => d.img).filter(Boolean)));
-const PP_LISTA_IMG = [...PP_FLOTANTES, ...PP_FLOTA_NUEVOS, ...Object.keys(PP_SLIMES).map(k => 'sl-' + k), ...PP_ANIMALES_CON_DIBUJO.map(k => 'sl-' + k), 'fondo-jardin', 'fondo-pasteleria', 'fondo-heladeria', 'fondo-playa', 'fondo-feria', 'fondo-nubes', 'fondo-bosque', 'fondo-mar', 'fondo-sakura', 'fondo-espacio', 'postal-dulce-hogar', 'i-cohete', 'i-burbujas', 'i-petalo', 'i-planeta', 'i-agujero-rosa', 'i-agujero-menta', 'fondo-jefe', 'jefe-maletin', 'jefe-factura', 'tablero', 'i-copo', 'i-concha', 'i-cereza', 'i-martillo', 'i-bomba', 'i-superbomba', 'i-feria', 'fe-fondo', 'fe-globo-rosa', 'fe-globo-menta', 'fe-globo-amarillo', 'fe-globo-celeste', 'fe-globo-naranja', 'fe-ticket', 'to-torre', 'i-toques3', 'i-deshacer', 'i-pista', 'i-red', 'i-hucha', 'i-infinito', 'i-pase', 'i-racha', 'i-regalo', 'i-vida', 'i-mano', 'i-estrella', 'i-moneda', 'i-cofre', 'i-perla', 'i-perlas', 'logo-pop',
+const PP_LISTA_IMG = [...PP_FLOTANTES, ...PP_FLOTA_NUEVOS, ...Object.keys(PP_SLIMES).map(k => 'sl-' + k), ...PP_ANIMALES_CON_DIBUJO.map(k => 'sl-' + k), 'fondo-jardin', 'fondo-pasteleria', 'fondo-heladeria', 'fondo-playa', 'fondo-feria', 'fondo-nubes', 'fondo-bosque', 'fondo-mar', 'fondo-sakura', 'fondo-espacio', 'postal-dulce-hogar', 'i-cohete', 'i-burbujas', 'i-petalo', 'i-planeta', 'i-aspa', 'i-aspa-grande', 'i-aspa-larga', 'i-agujero-rosa', 'i-agujero-menta', 'fondo-jefe', 'jefe-maletin', 'jefe-factura', 'tablero', 'i-copo', 'i-concha', 'i-cereza', 'i-martillo', 'i-bomba', 'i-superbomba', 'i-feria', 'fe-fondo', 'fe-globo-rosa', 'fe-globo-menta', 'fe-globo-amarillo', 'fe-globo-celeste', 'fe-globo-naranja', 'fe-ticket', 'to-torre', 'i-toques3', 'i-deshacer', 'i-pista', 'i-red', 'i-hucha', 'i-infinito', 'i-pase', 'i-racha', 'i-regalo', 'i-vida', 'i-mano', 'i-estrella', 'i-moneda', 'i-cofre', 'i-perla', 'i-perlas', 'logo-pop', 'ab-corazon',
   ...['rosa', 'melocoton', 'amarillo', 'menta', 'cielo', 'azul'].flatMap(k => ['b-' + k + '-arriba', 'b-' + k + '-abajo', 'b-' + k + '-doble']),
   // las burbujas de macaron de la Pastelería (tarea #110; herramientas/comfyui/pop/macaron.py)
   ...['rosa', 'melocoton', 'amarillo', 'menta', 'cielo', 'azul'].flatMap(k => ['bm-macaron-' + k + '-arriba', 'bm-macaron-' + k + '-abajo']),

@@ -93,9 +93,9 @@ function ppRescateEquipoLleno(panel, fuera) {
 // los textos y los botones. Sale aunque los consejos de Lola estén apagados: no es el tutorial. Sin flag (Arkioner, 4-12-2026). Lo llama ppVentanaSinToques (js/comun/pantallas/pantallas.js) con PP_CONSEJO_VISTA.pon(t).
 'use strict';
 const PP_CONSEJO_VISTA = (() => {
-  // lo que hace cada compañero contra lo que hay en el nivel (`motivo` de PP_CONSEJO: 1 a 4, el tipo de burbuja que prefiere; o su forma de ayudar)
+  // lo que hace cada compañero contra lo que hay en el nivel (`motivo` de PP_CONSEJO: 1 a 4 y 13, el tipo de burbuja que prefiere; o su forma de ayudar)
   const HACE = Object.freeze({
-    1: 'Rompe el hielo.', 2: 'Abre las conchas.', 3: 'Apaga los cohetes.', 4: 'Hace pop en las burbujeantes.',
+    1: 'Rompe el hielo.', 2: 'Abre las conchas.', 3: 'Apaga los cohetes.', 4: 'Hace pop en las burbujeantes.', 13: 'Hace pop en los planetas.', agujero: 'Usa los agujeros gemelos.',
     lluvia: 'Hace pop en burbujas por ti.', toques: 'Te da toques de más.', rescate: 'Te salva si te quedas sin toques.',
   });
   const nombre = id => tr(ppSlimeDe(id).nombre);
@@ -591,11 +591,11 @@ function ppPedirCorazones() {
 // Fans of Pop · CORAZONES INFINITOS QUE SE ENTIENDEN (tarea 410, boceto aprobado por Pepins el 30-11-2026, reportes 62 y 91):
 // la ventanita que explica qué son y cuánto les queda (al tocar los corazones o la etiqueta del camino, o el botón del lateral),
 // la pastilla rosa con su tiempo y la frase al perder un nivel, que con infinitos ya no dice «te quedan 5». Cuándo los hay y
-// cuánto duran lo dice js/comun/tienda/monedero.js (ppInfinitas, ppInfinitasQueda); la etiqueta de la barra, js/comun/pantallas/barra-recursos.js.
+// cuánto duran lo dice js/comun/tienda/monedero.js (ppInfinitas, ppInfinitasQueda; ppInfinitasProbador: los de un código regalo, sin cuenta atrás, «hasta el lanzamiento»); la etiqueta de la barra, js/comun/pantallas/barra-recursos.js.
 // Tests en tests/pop/comun/mundos/infinitas.test.mjs.
 'use strict';
 const PP_INFINITAS = Object.freeze((() => {
-  const queda = () => ppReloj(ppInfinitasQueda());
+  const queda = () => ppInfinitasReloj();   // el reloj de los comprados o «hasta el lanzamiento» con los de probador (monedero.js)
   // la pastilla rosa con el corazón infinito y el tiempo que queda (HTML)
   const chip = () => `<span class="pp-inf-chip">${ppIcono('i-infinito', 30, '#ff4a6a')}<b>${queda()}</b></span>`;
   // la frase de la ventana de perder: con infinitos no se pierde ningún corazón (js/comun/tienda/monedero.js, ppPierdeVida)
@@ -608,15 +608,17 @@ const PP_INFINITAS = Object.freeze((() => {
     if (!ppInfinitas()) return;
     const t = ppAbre(`<h2>${tr('Corazones infinitos')}</h2><div class="pp-cofre">${ppIcono('i-infinito', 96, '#ff4a6a')}</div>`
       + `<p class="pp-sub">${tr('Juega todo lo que quieras: si pierdes un nivel, no gastas ningún corazón.')}</p>`
-      + `<p class="pp-inf-queda">${tr('Te quedan')} ${chip()}</p>`
-      + `<p class="pp-am-tope">${tr('Cuando se acaben, vuelves a tus corazones de siempre.')}</p>`);
+      + (ppInfinitasProbador()
+        ? `<p class="pp-inf-queda">${tr('Gracias por probar Fans of Pop: tienes corazones infinitos hasta el lanzamiento.')}</p><p class="pp-inf-queda">${chip()}</p>`
+        : `<p class="pp-inf-queda">${tr('Te quedan')} ${chip()}</p>`
+          + `<p class="pp-am-tope">${tr('Cuando se acaben, vuelves a tus corazones de siempre.')}</p>`));
     t.appendChild(ppBoton(tr('¡A JUGAR!'), 'pp-btn', ppCierra));
     ppBotonVolver(t, ppCierra, { tema: 'amigos' });
-    const cifra = t.querySelector('.pp-inf-queda b');
+    const cifra = t.querySelector('.pp-inf-queda b');   // la cuenta atrás de los comprados; con los de probador no cambia
     const tic = setInterval(() => {
       if (!cifra.isConnected || $pp('#pp-modal').hidden) { clearInterval(tic); return; }
       if (!ppInfinitas()) { clearInterval(tic); ppCierra(); return; }
-      cifra.textContent = queda();
+      if (!ppInfinitasProbador()) cifra.textContent = queda();
     }, 1000);
   }
   // en el camino, con infinitos: los sitios que abren la ventanita, cada corazón y la etiqueta (S: lo que devuelve ppBarraRecursos)
@@ -961,7 +963,7 @@ function ppAmInvita(boton) {
 
 ;
 // Fans of Pop · PESTAÑA AMIGOS, la ventana (tarea #145, ADR 189; boceto B «Regalos arriba»): arriba los regalos para ti (Lola la primera) con
-// RECOGER TODO en dorado; debajo tus amigos con su personaje, por dónde van y su botón de corazón; luego los sugeridos de tus duelos con AÑADIR;
+// RECOGER TODO en dorado; debajo tus amigos con su personaje, por dónde van y su botón de corazón; luego los sugeridos de tus duelos y los de tu nivel (tarea 762) con AÑADIR;
 // y fijos abajo INVITAR (rosa) y CORAZÓN A TODOS (turquesa). Tocar a un amigo cambia lo de abajo por su hoja: CORAZÓN, RETAR (si ya existe
 // el `retar` del modo duelo, js/modos/duelo/amigos-reto.js) y QUITAR (con confirmación). Aquí solo se pinta; lo que pasa al tocar está en js/comun/amigos/pantalla-amigos-regalos.js.
 'use strict';
@@ -1051,11 +1053,12 @@ function ppAmAmigos() {
   else for (const a of l.amigos) caja.appendChild(ppAmFila(a));
   return caja;
 }
-/* ---------- de tus duelos ---------- */
-function ppAmSugerido(s) {
+/* ---------- de tus duelos y de tu nivel ---------- */
+// una fila con su cara, su nombre, la línea de debajo y AÑADIR
+function ppAmSugerido(s, linea = tr('Jugasteis un duelo')) {
   const fila = ppAmEl('div', 'pp-am-fila');
   const nom = ppAmEl('span', 'pp-am-nom');
-  nom.append(ppAmEl('b', '', ppAmNombre(s)), ppAmEl('small', '', tr('Jugasteis un duelo')));
+  nom.append(ppAmEl('b', '', ppAmNombre(s)), ppAmEl('small', '', linea));
   const quien = ppAmEl('span', 'pp-am-quien');
   quien.append(ppAmCara(s.perfil, 70), nom);
   const b = ppBoton(tr('AÑADIR'), 'pp-btn2 pp-am-mini pp-am-texto', () => ppAmAnade(s, b));
@@ -1068,6 +1071,15 @@ function ppAmSugeridos() {
   const caja = ppAmEl('section', 'pp-am-bloque');
   caja.appendChild(ppAmEl('h3', 'pp-am-sec', tr('De tus duelos')));
   for (const s of l.sugeridos) caja.appendChild(ppAmSugerido(s));
+  return caja;
+}
+// jugadores registrados que van por tu nivel (tarea 762, ADR 380), tras el flag 'pop-amigos-nivel' (ppAmigosDeTuNivel, js/comun/partida/entorno.js)
+function ppAmDeTuNivel() {
+  const l = ppAmLatidoBueno();
+  if (!ppAmigosDeTuNivel() || !l || !l.deTuNivel.length) return null;
+  const caja = ppAmEl('section', 'pp-am-bloque');
+  caja.appendChild(ppAmEl('h3', 'pp-am-sec', tr('De tu nivel')));
+  for (const s of l.deTuNivel) caja.appendChild(ppAmSugerido(s, ppAmRotulo(s)));
   return caja;
 }
 // el texto de cada frase ya hecha (PP_AMIGOS_REGLAS.FRASES), con tr('literal') para el control de idioma
@@ -1140,11 +1152,12 @@ function ppVentanaAmigos() {
   t.classList.add('pp-am', 'pp-am-lista');
   if (PP_AM.hoja) t.classList.add('pp-am-con-hoja');
   const vidas = ppAmCabeza();
-  const gracias = ppAmGraciasVistas(), sugeridos = ppAmSugeridos();
+  const gracias = ppAmGraciasVistas(), sugeridos = ppAmSugeridos(), deTuNivel = ppAmDeTuNivel();
   if (gracias) t.appendChild(gracias);
   if (ppAmigosBote()) t.appendChild(ppBoteTarjeta());   // el bote y su tarro (tarea 756)
   t.append(ppAmRegalos(), ppAmAmigos());
   if (sugeridos) t.appendChild(sugeridos);
+  if (deTuNivel) t.appendChild(deTuNivel);
   t.appendChild(ppAmPie());
   ppBotonVolver(t, () => { PP_AM.hoja = null; ppCierra(); }, { titulo: tr('Amigos'), izquierda: vidas, tema: 'amigos' });
   t.scrollTop = antes;
@@ -1431,17 +1444,25 @@ function ppInvLola(texto) {
 /* ---------- el bote ---------- */
 function ppBotePastilla() {
   const b = ppAmEl('span', 'pp-bote-pastilla');
-  b.innerHTML = ppIcono('i-vida', 26, '#ff4a6a');
+  b.innerHTML = ppBoteImg('ab-corazon', 'pp-bote-ico');
   b.appendChild(ppAmEl('b', '', `${ppBote()}/${PP_BOTE.MAX}`));
   return b;
 }
-// el tarro, dibujado aquí: tapa dorada, cristal y tantos corazones como haya en el bote (hasta 20, en filas de 4 desde abajo)
+// el tarro de Yoshi (img-liso/ab-tarro.png, vacío), un corazón del bote por cada uno que haya, amontonados desde abajo, unos delante de otros, como caramelos
+// (cada hueco con su sitio, tamaño y giro fijos: el mismo bote se ve siempre igual), y por encima la tapa, el lazo y el contorno
+// (ab-tarro-encima.png): así se ven dentro del cristal y nunca tapan el lazo (Pepins, 10-12-2026). Medidas en % del dibujo
+// (herramientas/comfyui/pop/preparar_amigos.py): [izquierda, abajo, ancho, giro en grados]
+const PP_BOTE_HUECOS = Object.freeze([
+  [12, 12, 25, -14], [35, 11, 25, 8], [58, 12, 25, -6], [30, 17, 24, 18], [52, 18, 25, -12], [10, 19, 24, 10], [70, 19, 22, 16],
+  [20, 24, 25, -8], [44, 25, 24, 12], [64, 25, 25, -16], [6, 27, 22, -20], [32, 31, 25, 6], [54, 31, 24, -10], [74, 31, 20, 18],
+  [14, 34, 25, 14], [42, 36, 23, -18], [62, 37, 25, 8], [22, 39, 24, -6], [8, 39, 20, 22], [70, 40, 20, -14]]);
+const ppBoteImg = (k, clase, estilo = '') => `<img class="${clase}" src="${ppRuta(`img-liso/${k}.png`)}" alt=""${estilo ? ` style="${estilo}"` : ''}>`;
 function ppBoteTarro(n) {
-  const cor = (x, y) => `<path d="M${x} ${y + 7}l-8-8a5 5 0 0 1 8-5.5 5 5 0 0 1 8 5.5z" fill="#ff5fa2" stroke="#7a2a5a" stroke-width="1.5"/>`;
   let dentro = '';
-  for (let i = 0; i < n; i++) dentro += cor(32 + (i % 4) * 12 + (Math.floor(i / 4) % 2) * 4, 92 - Math.floor(i / 4) * 15);
-  return `<svg class="pp-bote-tarro" viewBox="0 0 100 110" aria-hidden="true"><rect x="32" y="6" width="36" height="12" rx="5" fill="#ffc21a" stroke="#3a1a3a" stroke-width="3"/>`
-    + `<rect x="18" y="16" width="64" height="88" rx="14" fill="#e9fbff" stroke="#3a1a3a" stroke-width="4"/>${dentro}</svg>`;
+  for (const [izq, abajo, ancho, giro] of PP_BOTE_HUECOS.slice(0, Math.min(n, PP_BOTE.MAX))) {
+    dentro += ppBoteImg('ab-corazon', 'pp-bote-cor', `left:${izq}%;bottom:${abajo}%;width:${ancho}%;transform:rotate(${giro}deg)`);
+  }
+  return `<div class="pp-bote-tarro" aria-hidden="true">${ppBoteImg('ab-tarro', 'pp-bote-cristal')}${dentro}${ppBoteImg('ab-tarro-encima', 'pp-bote-encima')}</div>`;
 }
 function ppBoteTarjeta() {
   const caja = ppAmEl('section', 'pp-am-bloque pp-bote'), n = ppBote(), cab = ppAmEl('h3', 'pp-am-sec pp-bote-titulo', tr('Tu bote'));
@@ -1530,8 +1551,11 @@ function ppInvCopiaCodigo(boton) {
 }
 function ppInvCabeza() {
   const caja = ppAmEl('section', 'pp-am-bloque pp-inv-caja');
-  caja.append(ppAmEl('h3', 'pp-am-sec', tr('Invita a tus amigos')),
-    ppAmEl('p', 'pp-inv-premio', tr('Cuando tu amigo gane el nivel {n}, los dos ganáis {c} corazones para el bote y {m} monedas.',
+  caja.insertAdjacentHTML('beforeend', ppBoteImg('ab-invitar', 'pp-inv-dibujo'));
+  const premio = ppAmEl('div', 'pp-inv-premio');
+  premio.insertAdjacentHTML('beforeend', ppBoteImg('ab-premio', 'pp-inv-regalo'));
+  caja.append(ppAmEl('h3', 'pp-am-sec', tr('Invita a tus amigos')), premio);
+  premio.appendChild(ppAmEl('p', '', tr('Cuando tu amigo gane el nivel {n}, los dos ganáis {c} corazones para el bote y {m} monedas.',
       { n: PP_INVITAR.NIVEL, c: PP_INVITAR.PREMIO.corazones, m: PP_INVITAR.PREMIO.monedas })));
   const pie = ppAmEl('div', 'pp-am-pie pp-am-pie-suelto pp-am-columna');
   const comparte = ppBoton(tr('COMPARTIR MI ENLACE'), 'pp-btn2 pp-azul', () => ppAmInvita(comparte));

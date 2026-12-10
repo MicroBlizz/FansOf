@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 94 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 99 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
 // Fans of Pop · JEFES DISFRAZADOS DE CADA MUNDO (tarea 152, nodo A10; diseño en docs/pop/tarea-152/region-2-diseno.md): desde la región 2, cada mundo
 // tiene su jefe (un villano de Microblizz o de Phony disfrazado del mundo) en vez del CEO de siempre. Aquí está la lista y cómo se consulta;
 // los datos de cada región van en su archivo (js/comun/mundos/regiones/r02-jefes.js). Un jefe es un rival más: ppSlimeDe lo encuentra aquí
@@ -151,12 +151,22 @@ function ppEsSuya(e, pref, falta = 0) {
   if (pref === 'aspaDoble') return e >= PP_ESP.aspa && e <= PP_ESP.camaleonCruz && falta >= 2;
   return e === pref || (pref === PP_ESP.hielo && ppEsHielo(e));
 }
+// `prefiere: 'agujero'` (los de rescate de la región 4, tarea 747): las burbujas normales pegadas a un agujero gemelo cuya cruz sale por el otro lado
+// (ppSaltaAgujeros, js/comun/mundos/regiones/espacio.js), solo si allí queda alguna arriba. Hacen falta la máscara, el lado y `esp`
+function ppSuyasAgujero(esp, falta, mask, n) {
+  const v = [];
+  if (mask && esp) for (let i = 0; i < falta.length; i++) {
+    if (falta[i] > 0 && !esp[i] && ppSaltaAgujeros(n, mask, esp, i).some(o => falta[o] > 0)) v.push(i);
+  }
+  return v;
+}
 // las casillas a las que salta de preferencia un compañero con ese `fx`: las que siguen arriba (`falta[i] > 0`: golpes que quedan) y son de su tipo. Con `fx.miel`
 // no cuentan las que ya tienen miel (`miel`: Set de casillas, ver PP_CAMALEON). [] si no prefiere nada o el tablero no tiene piezas especiales (`esp` null).
 // `prefiere: 'tubo'` (el Minerito fontanero de la región 3; Pepins, 08-12-2026): las pegadas a una tubería, las que alcanzan otra por el túnel
 // (ppVecinasTunel, js/comun/mundos/regiones/tunel.js); tocar una revienta también la del otro lado. Para eso hacen falta la máscara y el lado (`mask`, `n`)
 function ppSuyasDe(esp, falta, fx, miel, mask, n) {
   const v = [];
+  if (fx.prefiere === 'agujero') return ppSuyasAgujero(esp, falta, mask, n);
   if (fx.prefiere === 'tubo') {
     // solo si al otro lado queda alguna arriba y la casilla no es un aspa (el aspa revienta su dibujo, no la cruz que cruza el túnel)
     if (mask) for (let i = 0; i < falta.length; i++) {
@@ -172,6 +182,41 @@ function ppSuyasDe(esp, falta, fx, miel, mask, n) {
 }
 // los destinos de un salto de `golpes` entre las suyas ya barajadas: las primeras o, con `mismo` (Zorro Guadaña), todos los golpes sobre la primera
 const ppDestinosSalto = (suyas, golpes, mismo) => (mismo ? (suyas.length ? Array(golpes).fill(suyas[0]) : []) : suyas.slice(0, golpes));
+
+;
+// Fans of Pop · LA REGLA DE LA PESADILLA DE CADA MUNDO (tarea #572, nodo A11 de la tarea #152). La Pesadilla es el «Lights Out»: tocar una burbuja le
+// da la vuelta a ella y a unas vecinas. Hasta ahora las vecinas eran siempre las 4 de la cruz; en el Valle Arcoíris (mundos 11 a 20) cada mundo tiene la
+// suya, con la forma de su aspa (Pepins, 09-12-2026, tarjeta «Una regla por mundo»). Lógica pura: sin azar, reloj ni guardado. Usa ppCruz (js/comun/mundos/
+// niveles.js), ppAspa (regiones/trucos.js) y ppDiagonales (regiones/aspas.js), ppResuelveLO y PP_PES (js/comun/coleccion/habilidades-pesadilla.js), que solo se leen al llamar.
+// Las reglas: null = la cruz de siempre; 'aspa' = ella y sus 4 esquinas; 'grande' = esquinas a 1 y 2 casillas; 'larga' = las dos diagonales enteras;
+// 'damero' = cada burbuja es aspa o cruz según su casilla (x+y par: aspa; impar: cruz), fija; 'ocho' = aspa y cruz a la vez (las 8 de alrededor).
+// El camaleón del Valle no alterna por turno aquí: en Pesadilla el orden de los toques importaría y no se podría calcular la solución (ver ADR 374).
+'use strict';
+const PP_PES_REGLA = Object.freeze({
+  // la regla de cada mundo (índice global, desde 0); los que no salen usan la cruz
+  DE_MUNDO: Object.freeze({ 10: 'aspa', 11: 'aspa', 12: 'aspa', 13: 'grande', 14: 'larga', 15: 'damero', 16: 'ocho', 17: 'ocho', 18: 'ocho', 19: 'ocho' }),
+  de(m) { return PP_PES_REGLA.DE_MUNDO[m] || null; },
+  // las casillas de la forma que dan la vuelta al tocar i con esa regla (i incluida)
+  afecta(regla, n, mask, i) {
+    if (!regla) return ppCruz(n, mask, i);
+    if (regla === 'aspa') return ppAspa(n, mask, i);
+    if (regla === 'grande') return [i, ...ppDiagonales(n, mask, i, 2)];
+    if (regla === 'larga') return [i, ...ppDiagonales(n, mask, i, n)];
+    if (regla === 'damero') return (i % n + Math.floor(i / n)) % 2 === 0 ? ppAspa(n, mask, i) : ppCruz(n, mask, i);
+    const cruz = ppCruz(n, mask, i);
+    return [...cruz, ...ppAspa(n, mask, i).filter(j => !cruz.includes(j))];   // 'ocho'
+  },
+  // los toques de verdad mínimos para dejar `up` hundido con esa regla (lista de casillas): la solución de Gauss y las que salen de sumarle el núcleo del tablero
+  // (PP_PES, js/comun/coleccion/habilidades-pesadilla.js). `sinMirar`: lo que vale si no se puede mejorar (los toques con los que se desordenó)
+  minimo(n, mask, up, regla, sinMirar) {
+    const sol = ppResuelveLO(n, mask, up, regla);
+    if (!sol) return sinMirar;
+    const optima = PP_PES.analiza(n * n, sol, PP_PES.nucleo(n, mask, (nn, m, i) => PP_PES_REGLA.afecta(regla, nn, m, i))).optima;
+    return optima.length < sinMirar.length ? optima : sinMirar;
+  },
+});
+// atajo para el resto del juego: lo que cambia al tocar i en el tablero T (o en un nivel `d`, que lleva lo mismo en `reg`)
+const ppAfectaLO = (reg, n, mask, i) => PP_PES_REGLA.afecta(reg, n, mask, i);
 
 ;
 // Fans of Pop · el TÚNEL de la región 3 «Mundo Píxel» (tarea 614; reglas: docs/pop/region-3/reglas.md, ADR 310). Lo que sale por un borde entra por
@@ -573,20 +618,20 @@ if (ppRegionPixel()) (() => {
 // `esp`, que al tocarlo revienta su anillo a dos casillas, y los AGUJEROS NEGROS GEMELOS, truco `gemelos` (PP_TRUCOS.gemelos): la cruz que entra por
 // uno sale por el otro. Reparto elegido por Pepins (09-12-2026): planetas desde el 31, agujeros desde el 34 y del 38 al 40 todo mezclado. Tableros de
 // 13x13 a 15x15; las formas de cada mundo, en js/comun/dibujo/formas-region4.js (PP_FORMAS_MUNDO 30 a 39).
-// SOLO EN PRUEBAS (alfa y desarrollo: ppEsPruebas, partida/entorno.js) hasta la tarea 755, que la abre a todos. Sin compañero de rescate hasta la 747
-// (amigos vacío). Mismas claves que la región 3 (r03-mundo-pixel.js) y una más: `gemelos`, si el mundo lleva la pareja de agujeros.
+// SOLO EN PRUEBAS (alfa y desarrollo: ppEsPruebas, partida/entorno.js) hasta la tarea 755, que la abre a todos. El compañero de rescate de cada mundo, en su nivel 7 (`amigos: [7]`;
+// PP_RESCATES, puestos 30 a 39; tarea 747). Mismas claves que la región 3 (r03-mundo-pixel.js) y una más: `gemelos`, si el mundo lleva la pareja de agujeros.
 'use strict';
 if (ppEsPruebas()) ppRegistraRegion(4, [
-  { nombre: 'Nebulosa de Algodón', art: 'la', fondo: 'fondo-nebulosa', niveles: 20, amigos: [], lado: [13, 13], nueva: 'planeta', esp: { planeta: [0.02, 0.03], doble: [0.04, 0.1] } },   // 31: el planeta
-  { nombre: 'Planeta de los Anillos', art: 'el', fondo: 'fondo-anillos', niveles: 20, amigos: [], lado: [13, 13], esp: { planeta: [0.03, 0.05], doble: [0.06, 0.12] } },   // 32: más planetas
-  { nombre: 'Lluvia de Meteoritos', art: 'la', fondo: 'fondo-meteoritos', niveles: 20, amigos: [], lado: [13, 14], esp: { planeta: [0.03, 0.05], doble: [0.06, 0.12], triple: [0.02, 0.04] } },   // 33: planetas y triples
-  { nombre: 'Estación Orbital', art: 'la', fondo: 'fondo-estacion', niveles: 20, amigos: [], lado: [14, 14], gemelos: true, esp: { planeta: [0.02, 0.03], doble: [0.06, 0.12] } },   // 34: los agujeros gemelos
-  { nombre: 'Cometa Helado', art: 'el', fondo: 'fondo-cometa', niveles: 20, amigos: [], lado: [14, 14], gemelos: true, esp: { planeta: [0.02, 0.03], doble: [0.06, 0.12], hielo: [0.03, 0.06] } },   // 35: agujeros y hielo
-  { nombre: 'Asteroides de Gominola', art: 'los', fondo: 'fondo-asteroides', niveles: 20, amigos: [], lado: [14, 15], gemelos: true, esp: { planeta: [0.02, 0.04], doble: [0.06, 0.12], triple: [0.02, 0.05] } },   // 36: agujeros y triples
-  { nombre: 'Agujeros Gemelos', art: 'los', fondo: 'fondo-agujero', niveles: 20, amigos: [], lado: [14, 15], gemelos: true, esp: { doble: [0.08, 0.14], hielo: [0.02, 0.05] } },   // 37: solo agujeros, que se piensen
-  { nombre: 'Galaxia de Piruleta', art: 'la', fondo: 'fondo-galaxia', niveles: 20, amigos: [], lado: [15, 15], gemelos: true, esp: { planeta: [0.03, 0.05], cohete: [0.02, 0.04], petalo: [0.02, 0.04], doble: [0.06, 0.1] } },   // 38: todo mezclado
-  { nombre: 'Jardín de Estrellas', art: 'el', fondo: 'fondo-jardin-estrellas', niveles: 20, amigos: [], lado: [15, 15], gemelos: true, esp: { planeta: [0.03, 0.05], cohete: [0.02, 0.04], petalo: [0.02, 0.04], doble: [0.06, 0.1], hielo: [0.02, 0.05] } },   // 39: todo mezclado
-  { nombre: 'Portal de las Constelaciones', art: 'el', fondo: 'fondo-portal', niveles: 20, amigos: [], lado: [15, 15], gemelos: true, esp: { planeta: [0.04, 0.06], cohete: [0.03, 0.05], petalo: [0.03, 0.05], doble: [0.08, 0.12], hielo: [0.03, 0.05] } },   // 40: el jefazo
+  { nombre: 'Nebulosa de Algodón', art: 'la', fondo: 'fondo-nebulosa', niveles: 20, amigos: [7], lado: [13, 13], nueva: 'planeta', esp: { planeta: [0.02, 0.03], doble: [0.04, 0.1] } },   // 31: el planeta
+  { nombre: 'Planeta de los Anillos', art: 'el', fondo: 'fondo-anillos', niveles: 20, amigos: [7], lado: [13, 13], esp: { planeta: [0.03, 0.05], doble: [0.06, 0.12] } },   // 32: más planetas
+  { nombre: 'Lluvia de Meteoritos', art: 'la', fondo: 'fondo-meteoritos', niveles: 20, amigos: [7], lado: [13, 14], esp: { planeta: [0.03, 0.05], doble: [0.06, 0.12], triple: [0.02, 0.04] } },   // 33: planetas y triples
+  { nombre: 'Estación Orbital', art: 'la', fondo: 'fondo-estacion', niveles: 20, amigos: [7], lado: [14, 14], gemelos: true, esp: { planeta: [0.02, 0.03], doble: [0.06, 0.12] } },   // 34: los agujeros gemelos
+  { nombre: 'Cometa Helado', art: 'el', fondo: 'fondo-cometa', niveles: 20, amigos: [7], lado: [14, 14], gemelos: true, esp: { planeta: [0.02, 0.03], doble: [0.06, 0.12], hielo: [0.03, 0.06] } },   // 35: agujeros y hielo
+  { nombre: 'Asteroides de Gominola', art: 'los', fondo: 'fondo-asteroides', niveles: 20, amigos: [7], lado: [14, 15], gemelos: true, esp: { planeta: [0.02, 0.04], doble: [0.06, 0.12], triple: [0.02, 0.05] } },   // 36: agujeros y triples
+  { nombre: 'Agujeros Gemelos', art: 'los', fondo: 'fondo-agujero', niveles: 20, amigos: [7], lado: [14, 15], gemelos: true, esp: { doble: [0.08, 0.14], hielo: [0.02, 0.05] } },   // 37: solo agujeros, que se piensen
+  { nombre: 'Galaxia de Piruleta', art: 'la', fondo: 'fondo-galaxia', niveles: 20, amigos: [7], lado: [15, 15], gemelos: true, esp: { planeta: [0.03, 0.05], cohete: [0.02, 0.04], petalo: [0.02, 0.04], doble: [0.06, 0.1] } },   // 38: todo mezclado
+  { nombre: 'Jardín de Estrellas', art: 'el', fondo: 'fondo-jardin-estrellas', niveles: 20, amigos: [7], lado: [15, 15], gemelos: true, esp: { planeta: [0.03, 0.05], cohete: [0.02, 0.04], petalo: [0.02, 0.04], doble: [0.06, 0.1], hielo: [0.02, 0.05] } },   // 39: todo mezclado
+  { nombre: 'Portal de las Constelaciones', art: 'el', fondo: 'fondo-portal', niveles: 20, amigos: [7], lado: [15, 15], gemelos: true, esp: { planeta: [0.04, 0.06], cohete: [0.03, 0.05], petalo: [0.03, 0.05], doble: [0.08, 0.12], hielo: [0.03, 0.05] } },   // 40: el jefazo
 ]);
 
 ;
@@ -895,7 +940,7 @@ const PP_LISTA_EQUIPO = (() => {
   // lo que hace cada compañero: siempre con las cifras de la nueva dificultad (js/comun/partida/dificultad.js): esta lista solo se usa con ella
   // (los 13 de siempre, PP_SLIMES, y los 10 de rescate de la región 2, PP_COMP.NUEVOS, donde existen: el álbum puede no estar cargado)
   const datosDe = id => PP_SLIMES[id] || (typeof PP_COMP === 'undefined' ? undefined : PP_COMP.NUEVOS[id]);
-  const esDeRescate = id => (PP_COMP.R2.includes(id) || PP_COMP.R3.includes(id)) && PP_COMP.HAB[PP_COMP.INFO[id].hab].modo === 'N';   // los de rescate de las regiones 2 y 3 (modo Niveles), no los escondidos de Duelos y Pesadilla
+  const esDeRescate = id => (PP_COMP.R2.includes(id) || PP_COMP.R3.includes(id) || PP_COMP.R4.includes(id)) && PP_COMP.HAB[PP_COMP.INFO[id].hab].modo === 'N';   // los de rescate de las regiones 2, 3 y 4 (modo Niveles), no los escondidos de Duelos y Pesadilla
   const esDeLista = id => !!PP_SLIMES[id] || (typeof PP_COMP !== 'undefined' && esDeRescate(id));
   const fxDe = id => PP_DIFICIL.fxDe(id, datosDe(id).fx);
   const hecho = S => S.falta.every(v => v <= 0);
@@ -1440,23 +1485,25 @@ const ppPrefijo = dif => (dif === 2 ? 'p' : dif ? 'd' : '');
 function ppNivelPesadilla(g) {
   const [m, l] = ppMundoDe(g), M = PP_MUNDOS[m], az = ppAzar(31000 * (m + 1) + l * 101 + 7), jefe = ppEsJefe(g);
   const lado = Math.min(6, Math.max(4, M.lado[1] - (l <= 7 ? 1 : 0)));
-  const f = ppFormasMundo(m, lado) || PP_FORMAS[lado];
+  const f = ppFormasMundo(m, lado) || PP_FORMAS[lado], reg = PP_PES_REGLA.de(m);   // la regla de este mundo (regiones/pesadilla-reglas.js)
   const mask = f[Math.floor(az() * f.length)];
   const n = lado, N = n * n, mk = new Uint8Array(N), up = new Array(N).fill(0);
   mask.forEach((fila, y) => [...fila].forEach((ch, x) => { if (ch === '#') mk[y * n + x] = 1; }));
   const celdas = [...Array(N).keys()].filter(i => mk[i]).sort(() => az() - 0.5);
   const k = Math.min(Math.floor(celdas.length / 2), 3 + Math.floor(l / 3) + m);   // cuántos toques hacen falta: crece con el nivel y el mundo
-  const opt = celdas.slice(0, k);
-  for (const t of opt) for (const j of ppCruz(n, mk, t)) up[j] ^= 1;
-  if (!up.some(v => v)) { const t = celdas[k]; opt.push(t); for (const j of ppCruz(n, mk, t)) up[j] ^= 1; }
+  let opt = celdas.slice(0, k);
+  for (const t of opt) for (const j of ppAfectaLO(reg, n, mk, t)) up[j] ^= 1;
+  if (!up.some(v => v)) { const t = celdas[k]; opt.push(t); for (const j of ppAfectaLO(reg, n, mk, t)) up[j] ^= 1; }
+  if (reg) opt = PP_PES_REGLA.minimo(n, mk, up, reg, opt);   // las reglas del Valle pegan a muchas a la vez: el mínimo de verdad, no los k que se tocaron al desordenar (estrellas y límite)
   const limite = opt.length + (l % 5 === 1 ? 2 : 1);
-  return { g, dif: 2, mundo: m, l, lado: n, mask: mk, need: up, esp: null, opt, limite, pasa: 1, amigos: 0, jefe, dificil: ppEsDificil(g), tutorial: false, lo: true };
+  return { g, dif: 2, mundo: m, l, lado: n, mask: mk, need: up, esp: null, opt, limite, pasa: 1, amigos: 0, jefe, dificil: ppEsDificil(g), tutorial: false, lo: true, reg };
 }
 // la solución de un tablero «Lights Out» desde cualquier estado (para la pista y los amigos tras un martillo o una bomba): eliminación
 // de Gauss con XOR sobre las burbujas de la forma. null si ese estado ya no tiene solución.
-function ppResuelveLO(n, mask, up) {
+function ppResuelveLO(n, mask, up, reg = null) {
   const vars = [...Array(n * n).keys()].filter(i => mask[i]), idx = new Map(vars.map((v, k) => [v, k])), V = vars.length;
-  const filas = vars.map(i => { const r = new Uint8Array(V + 1); for (const t of ppCruz(n, mask, i)) r[idx.get(t)] = 1; r[V] = up[i] ? 1 : 0; return r; });
+  const filas = vars.map(i => { const r = new Uint8Array(V + 1); r[V] = up[i] ? 1 : 0; return r; });   // la fila de cada burbuja: qué toques la dan la vuelta
+  vars.forEach((t, c) => { for (const j of ppAfectaLO(reg, n, mask, t)) filas[idx.get(j)][c] = 1; });   // (no es simétrica con la regla del damero)
   let fila = 0; const piv = [];
   for (let c = 0; c < V && fila < V; c++) {
     let p = fila; while (p < V && !filas[p][c]) p++;
@@ -1793,7 +1840,8 @@ if (typeof Image === 'function') PP_CARGA.arranca();   // en el navegador, ya: l
 // Antes el Jardín y la Pastelería sacaban al azar entre los que faltaban y se llevaban los de otros mundos (el Astronauta salía en el 2).
 const PP_RESCATES = Object.freeze([['becario', 'bunny', 'cofre'], ['copia', 'ceo'], ['copito'], ['medusa'], ['algodon'], ['nubecita'], ['hada'], ['sirena'], ['maneki'], ['astro'],
   ['pulguita'], ['zorroguadana'], ['gatitollovido'], ['zombifresa'], ['foquito'], ['ambrosia'], ['templete'], ['nubeolimpica'], ['pocioncita'], ['reyconejo'],
-  ['minerito'], ['tucanloco'], ['cactuspinchudo'], ['dinogominola'], ['bolitanieve'], ['piratapeque'], ['juguetecuerda'], ['aprendizmago'], ['gamerjoystick'], ['caballerito']]);   // del mundo 11 al 20 la región 2 y del 21 al 30 la región 3 (nivel 7 de cada uno; solo salen donde existe su región)
+  ['minerito'], ['tucanloco'], ['cactuspinchudo'], ['dinogominola'], ['bolitanieve'], ['piratapeque'], ['juguetecuerda'], ['aprendizmago'], ['gamerjoystick'], ['caballerito'],
+  ['nebulin'], ['anillin'], ['meteorin'], ['cadete'], ['cometin'], ['gominolo'], ['gemelin'], ['galaxin'], ['estrellin'], ['constelin']]);   // del mundo 11 al 20 la región 2, del 21 al 30 la 3 y del 31 al 40 la 4 (nivel 7 de cada uno; solo salen donde existe su región)
 const ppRescateFijo = d => { const k = PP_MUNDOS[d.mundo].amigos.indexOf(d.l); return k < 0 ? null : (PP_RESCATES[d.mundo] || [])[k] || null; };
 // el atrapado del nivel: el fijo si aún no lo tienes (si ya lo tienes, nadie); en el hueco `copia`, `fx.copia` (uno que ya tienes) o, sin colección, uno de los que no llevas. { id, copia } o null
 function ppAtrapado(d, fx, libres) {
@@ -1805,7 +1853,7 @@ function ppAtrapado(d, fx, libres) {
 // el tablero de un nivel `d` (de ppNivel). `fx.equipo`: los amigos que ya tienes (no salen atrapados); `fx.atrapables`, si llega, manda.
 function ppNuevoTablero(d, fx) {
   const n = d.lado;
-  const T = { d, tipo: d.jefe ? 'jefe' : 'sala', n, mask: d.mask, esp: PP_CAMALEON.copia(d.esp || null), nim: null, lo: !!d.lo, up: Uint8Array.from(d.need), sol: new Set(d.opt), slimes: {}, trampas: new Set(), miel: new Set(),
+  const T = { d, tipo: d.jefe ? 'jefe' : 'sala', n, mask: d.mask, esp: PP_CAMALEON.copia(d.esp || null), nim: null, lo: !!d.lo, reg: d.reg || null, up: Uint8Array.from(d.need), sol: new Set(d.opt), slimes: {}, trampas: new Set(), miel: new Set(),
     toques: 0, pops: 0, pista: null, combo: 0, gratis: 0, mano: false, hecho: false, minimo: d.minimo ?? d.opt.length, limite: d.limite, saltaX: PP_SALTOS.factorDe(d) };   // `d.minimo`: el de la tabla de medidas de la región 3 (js/comun/mundos/regiones/limite.js)
   // el amigo atrapado vive en una burbuja levantada (se ve dentro); siempre el mismo sitio para el mismo nivel
   if (d.amigos) {
@@ -1853,7 +1901,7 @@ function ppToca(T, i, slime = false) {
 // La solución que queda se lleva al día como en el prototipo: tocar una de la solución la quita; tocar otra, la añade.
 function ppTocaLO(T, i, slime) {
   const pops = [], subes = [];
-  for (const j of ppCruz(T.n, T.mask, i)) { T.up[j] ^= 1; (T.up[j] ? subes : pops).push(j); }
+  for (const j of ppAfectaLO(T.reg, T.n, T.mask, i)) { T.up[j] ^= 1; (T.up[j] ? subes : pops).push(j); }
   let libre = slime;
   if (!slime) { if (T.gratis > 0) { T.gratis--; libre = true; } else T.toques++; }
   T.pops += pops.length;
@@ -1865,6 +1913,59 @@ function ppTocaLO(T, i, slime) {
   const sinToques = !T.hecho && T.toques >= T.limite && T.gratis === 0;
   return { pops, grietas: [], subes, castigo: 0, hecho: T.hecho, libre, slime, golpes: pops.length, sinToques };
 }
+
+;
+// Fans of Pop · INFINITOS DE PROBADOR (dominio; tarea 118, ADR 380, decidido por Arkioner): quien canjea un código regalo con `infinitos_probador` (el que se da
+// a quienes prueban la app antes de que salga) tiene corazones infinitos MIENTRAS EL CÓDIGO ESTÉ ENCENDIDO en el servidor. Como el móvil no siempre tiene red,
+// el servidor se pregunta al arrancar y lo que contesta vale 48 horas sin conexión (SAVE.infinitasProbador = hasta cuándo, en ms). Van aparte de los infinitos
+// comprados, que NO se gastan mientras los de probador valen: al empezar se guarda lo que les quedaba (SAVE.infinitasResto, en ms) y al acabar vuelven a contar.
+// Funciones puras: sin SAVE, reloj, red ni dibujo (el ahora lo pasa quien llama). La parte con la partida: js/comun/tienda/probador-juego.js y monedero.js.
+// Tests en tests/pop/comun/tienda/probador-reglas.test.mjs.
+'use strict';
+const PP_PROBADOR = Object.freeze((() => {
+  const HORAS_SIN_RED = 48;
+  const MS_SIN_RED = HORAS_SIN_RED * 3600000;
+  const num = n => (Number.isFinite(n) && n > 0 ? n : 0);
+  // ¿alguno de los códigos vivos da infinitos de probador? Si sí, hasta cuándo valen sin red; si no, 0
+  function hasta(vivos, ahora) {
+    const hay = Array.isArray(vivos) && vivos.some(v => !!v && !!v.premio && v.premio.infinitos_probador === true);
+    return hay ? num(ahora) + MS_SIN_RED : 0;
+  }
+  const activo = (marca, ahora) => num(marca) > num(ahora);
+  // estado: { infinitas (fin de los comprados, ms), resto (comprados guardados mientras vale el probador, ms), probador (la marca) } → lo que debe quedar
+  // { infinitas, resto, cambia }. Al empezar el probador, lo que quedaba de lo comprado se guarda; al acabar, vuelve a contar desde que acabó el probador.
+  function concilia(estado, ahora) {
+    const e = estado || {}, t = num(ahora), inf = num(e.infinitas), resto = num(e.resto), marca = num(e.probador);
+    if (activo(marca, t) && inf > t) return Object.freeze({ infinitas: 0, resto: resto + (inf - t), cambia: true });
+    if (!activo(marca, t) && resto > 0) return Object.freeze({ infinitas: Math.max(marca || t, inf) + resto, resto: 0, cambia: true });
+    return Object.freeze({ infinitas: inf, resto, cambia: false });
+  }
+  // suma `min` minutos de infinitos comprados: con el probador vale, se apuntan al resto (no corren); si no, desde ahora o desde donde acaben los que ya hay
+  function suma(estado, min, ahora) {
+    const c = concilia(estado, ahora), t = num(ahora), ms = num(min) * 60000;
+    if (activo(estado && estado.probador, t)) return Object.freeze({ infinitas: c.infinitas, resto: c.resto + ms });
+    return Object.freeze({ infinitas: Math.max(t, c.infinitas) + ms, resto: c.resto });
+  }
+  // los ms de infinitos comprados que corren ahora (con el probador valiendo, ninguno: están guardados)
+  const queda = (estado, ahora) => Math.max(0, concilia(estado, ahora).infinitas - num(ahora));
+  return { HORAS_SIN_RED, MS_SIN_RED, hasta, activo, concilia, suma, queda };
+})());
+if (typeof module !== 'undefined') module.exports = PP_PROBADOR;
+
+;
+// Fans of Pop · PERLAS DE REGALO AL GANAR A UN JEFE (dominio puro; tarea 573, diseño en docs/pop/tarea-152/graph.md): cuántas perlas da el jefe
+// de un mundo la primera vez que le ganas. Los mundos de siempre dan `cfg.jefe`; en el Valle Arcoíris (mundos 11 a 20) cada jefe da 3 y el
+// jefazo, el último, 5. `mundo` cuenta desde 0 (el 11 es el 10). Sin reloj, azar, SAVE ni dibujo; las cifras están en PP_CFG.perlas (js/comun/partida/ajustes.js).
+'use strict';
+const PP_PERLAS_JEFE = Object.freeze((() => {
+  function de(mundo, cfg) {
+    const v = cfg.jefeValle;
+    if (!v || !Number.isInteger(mundo) || mundo < v.desde || mundo > v.hasta) return cfg.jefe;
+    return mundo === v.hasta ? v.jefazo : v.jefe;
+  }
+  return { de };
+})());
+if (typeof module !== 'undefined') module.exports = PP_PERLAS_JEFE;
 
 ;
 // Fans of Pop · MONEDERO (fase 2 de los mundos, 30-10-2026): los CORAZONES que se recargan solos (como Candy Crush: 5, uno
@@ -1888,11 +1989,25 @@ function ppVidasPropias() {
 // milisegundos hasta el siguiente corazón (0 si están todos)
 function ppFaltaVida() { return ppVidas() >= PP_CFG.vida ? 0 : Math.max(0, SAVE.vidaT + PP_CFG.recarga - Date.now()); }
 const ppReloj = ms => { const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-// corazones infinitos: hasta cuándo (SAVE.infinitas, ms); se compran con perlas o vienen en ofertas y en el pase
-const ppInfinitas = () => (SAVE.infinitas || 0) > Date.now();
-// los ms que les quedan (0 si no hay)
-const ppInfinitasQueda = () => Math.max(0, (SAVE.infinitas || 0) - Date.now());
-function ppDaInfinitas(min) { SAVE.infinitas = Math.max(Date.now(), SAVE.infinitas || 0) + min * 60000; ppGuarda(); }
+// corazones infinitos: los comprados (SAVE.infinitas, hasta cuándo en ms; se compran con perlas o vienen en ofertas y en el pase) y los de probador
+// (SAVE.infinitasProbador, mientras su código regalo esté encendido: js/comun/tienda/probador-juego.js). Mientras valen los de probador, los comprados no
+// corren: se guardan en SAVE.infinitasResto y vuelven a contar al acabar (reglas en js/comun/tienda/probador-reglas.js)
+// pone al día lo comprado con el estado del probador (solo toca SAVE al empezar o acabar el probador; se guarda con el siguiente ppGuarda)
+function ppInfinitasConcilia() {
+  const c = PP_PROBADOR.concilia({ infinitas: SAVE.infinitas, resto: SAVE.infinitasResto, probador: SAVE.infinitasProbador }, Date.now());
+  if (c.cambia) { SAVE.infinitas = c.infinitas; SAVE.infinitasResto = c.resto; }
+}
+// ¿valen los infinitos de probador? Sin cuenta atrás: duran lo que el código
+const ppInfinitasProbador = () => PP_PROBADOR.activo(SAVE.infinitasProbador, Date.now());
+function ppInfinitas() { ppInfinitasConcilia(); return ppInfinitasProbador() || (SAVE.infinitas || 0) > Date.now(); }
+// los ms que les quedan a los comprados (0 si no hay, y con el de probador valiendo tampoco corren)
+function ppInfinitasQueda() { ppInfinitasConcilia(); return Math.max(0, (SAVE.infinitas || 0) - Date.now()); }
+// lo que dicen la pastilla y la etiqueta de los corazones infinitos: «hasta el lanzamiento» con el de probador, y si no, el reloj de los comprados
+const ppInfinitasReloj = () => (ppInfinitasProbador() ? tr('hasta el lanzamiento') : ppReloj(ppInfinitasQueda()));
+function ppDaInfinitas(min) {
+  const s = PP_PROBADOR.suma({ infinitas: SAVE.infinitas, resto: SAVE.infinitasResto, probador: SAVE.infinitasProbador }, min, Date.now());
+  SAVE.infinitas = s.infinitas; SAVE.infinitasResto = s.resto; ppGuarda();
+}
 // `guardaRacha`: la racha sigue (Racha a salvo de los compañeros, js/comun/mundos/habilidades-niveles.js)
 function ppPierdeVida(guardaRacha = false) {
   if (!guardaRacha) SAVE.racha = PP_PRESION.bajaRacha(SAVE.racha);   // perder un corazón baja la racha un escalón (js/comun/partida/presion.js, tarea #186)
@@ -1936,7 +2051,7 @@ function ppCompraHueco() { const p = ppPrecioHueco(); if (p === null || !ppCobra
 // Monedas solo por lo NUEVO (para que repetir los primeros niveles no dé monedas sin fin): la primera vez que lo pasas y cada
 // estrella que mejora tu récord en ese nivel. Cada PP_CFG.cofreCada estrellas de récord, un cofre; cada jefe nuevo, un cofre grande.
 // `clave`: el nivel global (y 'd' delante en difícil, que da el doble: `x`).
-function ppPremioNivel(clave, estrellas, jefe, x = 1) {
+function ppPremioNivel(clave, estrellas, jefe, x = 1, mundo = -1) {
   const antes = SAVE.mejor[clave] || 0, nuevo = !(clave in SAVE.mejor);
   const p = { monedas: 0, cofre: 0 };
   if (nuevo) p.monedas += (jefe ? PP_CFG.monedas.jefe : PP_CFG.monedas.nivel) * x;
@@ -1945,7 +2060,7 @@ function ppPremioNivel(clave, estrellas, jefe, x = 1) {
   const total = Object.values(SAVE.mejor).reduce((a, b) => a + b, 0);
   // `p.cofresAbiertos`: cuántos cofres de estrellas se han abierto ahora (cada uno da un compañero: js/comun/coleccion/companeros-vias.js)
   while (Math.floor(total / PP_CFG.cofreCada) > SAVE.cofres) { SAVE.cofres++; p.cofresAbiertos = (p.cofresAbiertos || 0) + 1; p.cofre += PP_CFG.cofre[0] + Math.floor(Math.random() * (PP_CFG.cofre[1] - PP_CFG.cofre[0] + 1)); }
-  if (nuevo && jefe) { p.cofre += PP_CFG.cofreJefe * x; p.perlas = PP_CFG.perlas.jefe; ppPerlas(p.perlas, 'jefe', 'jefe:' + clave); }
+  if (nuevo && jefe) { p.cofre += PP_CFG.cofreJefe * x; p.perlas = PP_PERLAS_JEFE.de(mundo, PP_CFG.perlas); ppPerlas(p.perlas, 'jefe', 'jefe:' + clave); }
   if (p.monedas && typeof ppEnEquipo === 'function' && ppEnEquipo('maneki')) p.monedas = Math.round(p.monedas * (1 + ppFxDe('maneki').monedas));   // el Gatito de la suerte
   SAVE.monedas += p.monedas + p.cofre; ppGuarda();
   return p;
@@ -2569,7 +2684,7 @@ const ppVueloFoto = () => PP_VUELO_R.foto(SAVE, Date.now(), Object.keys(PP_CFG.a
 const ppVueloQuieto = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ppVueloIco = g => (g.tipo === 'perlas' ? 'i-perla' : g.tipo === 'monedas' ? 'i-moneda' : g.tipo === 'infinitas' ? 'i-infinito' : (PP_CFG.ayudas[g.k] && PP_CFG.ayudas[g.k].icono) || 'i-' + g.k);
 const ppVueloColor = g => (g.tipo === 'infinitas' ? '#ff4a6a' : g.tipo === 'monedas' ? '#ffd64a' : '#ffd1ec');
-const ppVueloTexto = (g, n) => (g.tipo === 'infinitas' ? ppReloj(ppInfinitasQueda()) : String(n));
+const ppVueloTexto = (g, n) => (g.tipo === 'infinitas' ? ppInfinitasReloj() : String(n));
 // el centro y el lado de un elemento en pantalla
 function ppVueloPunto(el) { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, lado: Math.max(24, Math.min(r.width, r.height)) }; }
 /* ---------- la tienda ---------- */
@@ -2807,7 +2922,7 @@ function ppAplicaAyuda(i) {
   }
   T.pops += pops.length; ppMarcaDentro(true);
   T.hecho = ppResuelto(T);
-  T.sol = new Set(T.hecho ? [] : T.lo ? (ppResuelveLO(T.n, T.mask, T.up) || []) : ppOptimo(T.n, T.mask, Array.from(T.up), 80000, T.esp));
+  T.sol = new Set(T.hecho ? [] : T.lo ? (ppResuelveLO(T.n, T.mask, T.up, T.reg) || []) : ppOptimo(T.n, T.mask, Array.from(T.up), 80000, T.esp));
   const r = { pops, grietas, subes: [], hecho: T.hecho, golpes: pops.length + grietas.length };
   ppFxToque(T, i, r); play(k === 'bomba' ? 'ppSalto' : 'ppPremio');
   ppTrasToque(T, i, r);
@@ -3270,11 +3385,11 @@ function ppPintaLateralBotones(L) {
   ppFeriaBotonLateral(L);   // la Feria del finde, con su reloj (js/comun/feria/feria-pantalla.js)
   ppPrimerosLado(L.lastChild, 'feria');
   PP_CARRERA_VISTA.botonLateral(L);   // la carrera de globos, en desarrollo (js/comun/carrera/carrera-vista.js, tarea 125)
-  if (ppVentaCerrada()) { if (ppInfinitas()) boton('i-infinito', '#ff4a6a', ppReloj(ppInfinitasQueda()), PP_INFINITAS.ventana, false); return; }   // menor: ni hucha ni ofertas con euros (tarea #254)
+  if (ppVentaCerrada()) { if (ppInfinitas()) boton('i-infinito', '#ff4a6a', ppInfinitasReloj(), PP_INFINITAS.ventana, false); return; }   // menor: ni hucha ni ofertas con euros (tarea #254)
   ppPrimerosLado(boton('i-hucha', '#ffd1ec', String(SAVE.hucha || 0), ppVentanaHucha, (SAVE.hucha || 0) >= PP_CFG.hucha.minimo && ppPrimerosVe('hucha')), 'hucha');
   if (ppBienvenidaVisible() && ppPrimerosVe('oferta')) ppBotonPackReloj(boton, 'bienvenida', 'i-perlas', ppVentanaBienvenidaPack);
   if (ppPackMundo2Visible()) ppBotonPackReloj(boton, 'mundo2', 'i-regalo', ppVentanaPackMundo2);
-  if (ppInfinitas()) boton('i-infinito', '#ff4a6a', ppReloj(ppInfinitasQueda()), PP_INFINITAS.ventana, false);
+  if (ppInfinitas()) boton('i-infinito', '#ff4a6a', ppInfinitasReloj(), PP_INFINITAS.ventana, false);
 }
 
 ;
@@ -4262,6 +4377,100 @@ function ppQuitaDevuelto(q) {
   }
 }
 if (typeof hook === 'function') hook('compra', () => { ppRecogeCompras(); });
+
+;
+// Fans of Pop · INFINITOS DE PROBADOR en la partida (aplicación; tarea 118, ADR 380): las reglas, en js/comun/tienda/probador-reglas.js (PP_PROBADOR); la lista de
+// códigos que la cuenta canjeó y siguen encendidos, de core (CODIGOS.consulta, core/js/sistema/codigos.js).
+// · ppProbadorRevisa(): pregunta al servidor y guarda SAVE.infinitasProbador (hasta cuándo valen). SOLO si el servidor contestó: sin cuenta, de invitado o sin red
+//   no se toca la marca, y así los infinitos siguen valiendo sin conexión hasta que se acaban sus 48 horas. Devuelve una promesa de true si se guardó.
+//   Se llama al arrancar el juego (js/principal.js) y tras canjear un código (js/comun/tienda/codigos-pantalla.js); una llamada mientras otra está en marcha la espera y pregunta otra vez.
+// · Si la marca cambia, se concilia lo comprado (monedero.js, ppInfinitasConcilia) y se repinta lo que muestre los corazones.
+'use strict';
+let ppProbadorEnMarcha = null, ppProbadorOtra = null;
+function ppProbadorRevisa() {
+  // con una pregunta en marcha, se espera y se pregunta otra vez: su respuesta puede ser de antes de canjear el código
+  if (ppProbadorEnMarcha) return ppProbadorOtra || (ppProbadorOtra = ppProbadorEnMarcha.then(() => { ppProbadorOtra = null; return ppProbadorRevisa(); }));
+  ppProbadorEnMarcha = CODIGOS.consulta('pop')
+    .then(r => {
+      if (!r.ok) return false;
+      SAVE.infinitasProbador = PP_PROBADOR.hasta(r.lista, Date.now());
+      ppInfinitasConcilia(); ppGuarda();
+      if (typeof ppRefrescaTodo === 'function') ppRefrescaTodo();
+      return true;
+    })
+    .catch(e => { console.warn('Pop: no se han podido revisar los infinitos de probador', e); return false; })
+    .finally(() => { ppProbadorEnMarcha = null; });
+  return ppProbadorEnMarcha;
+}
+
+;
+// Fans of Pop · CÓDIGO REGALO: la ventana (tarea 118, ADR 380). Se abre desde OPCIONES → CUENTA → CÓDIGO REGALO (js/comun/pantallas/opciones-pantalla.js).
+// El canje lo hace core (CODIGOS.canjear, core/js/sistema/codigos.js) y lo da el servidor (servidor/291 y 292); aquí solo se pinta:
+// · un campo para el código (se limpia mientras se escribe), CANJEAR y un aviso con el error en español (CODIGOS.textoError, traducido con tr());
+// · un invitado no canjea: se le explica y se le lleva a crear la cuenta con la ventana de core (window.pedirCuenta); al volver con la cuenta lista
+//   se abre otra vez esta ventana (hook 'cuenta-vuelta');
+// · al canjear bien: lo recibido con los iconos de Pop (perlas, regalo del perfil, infinitos de probador), el sonido y el texto flotante de premio de siempre,
+//   el saldo de perlas al día (PP_SRV.arranca) y, si hay infinitos de probador, su revisión (ppProbadorRevisa, js/comun/tienda/probador-juego.js).
+// (un error del servidor deja el aviso en rojo; un campo sin escribir no llama al servidor: CODIGOS.canjear contesta «vacio».)
+// Tests en tests/pop/comun/tienda/codigos-pantalla.test.mjs.
+'use strict';
+const PP_CODIGO_JUEGO = 'pop';
+// lo recibido, en HTML: `r` es el resultado de CODIGOS.canjear ({ premio, dado })
+function ppCodigoDadoHtml(r) {
+  const dado = r.dado || {}, premio = r.premio || {}, h = [];
+  if (dado.gemas > 0) h.push(`<p class="pp-premio">${ppPerlasHtml(dado.gemas, 36)}</p>`);
+  const nuevos = Array.isArray(dado.articulos) ? dado.articulos.length : 0, repetidos = Array.isArray(dado.repetidos) ? dado.repetidos.length : 0;
+  if (nuevos) h.push(`<p class="pp-sub"><b>${nuevos > 1 ? tr('{n} regalos para tu perfil', { n: nuevos }) : tr('Regalo para tu perfil')}</b></p>`);
+  if (repetidos) h.push(`<p class="pp-sub">${tr('Ya tenías este regalo.')}</p>`);
+  if (premio.infinitos_probador === true) h.push(`<div class="pp-cofre">${ppIcono('i-infinito', 72, '#ff4a6a')}</div><p class="pp-sub"><b>${tr('Corazones infinitos hasta el lanzamiento')}</b></p>`);
+  return `<div class="pp-cod-dado">${h.join('')}</div>`;
+}
+// un invitado: explicación y el camino a crear la cuenta
+function ppCodigoInvitado(t) {
+  const p = document.createElement('p'); p.className = 'pp-sub'; p.textContent = tr(CODIGOS.textoError('invitado')); t.appendChild(p);
+  t.appendChild(ppBoton(tr('CREAR CUENTA'), 'pp-btn', () => { ppCierra(); if (typeof window.pedirCuenta === 'function') window.pedirCuenta(CODIGOS.textoError('invitado'), 'pop-codigo'); }));
+}
+const ppCodigoEsInvitado = () => typeof CUENTA !== 'undefined' && !!CUENTA.activa && !!CUENTA.invitado;
+let ppCodigoOcupado = false;
+// lo que pasa al contestar el servidor: error al aviso, o lo recibido en la ventana
+function ppCodigoResultado(t, r, aviso, campo, caja) {
+  if (!r.ok) {
+    play('deny');
+    if (r.error === 'invitado') { t.innerHTML = `<h2>${tr('Código regalo')}</h2>`; ppBotonVolver(t, ppOpciones, { tema: 'opciones' }); ppCodigoInvitado(t); return; }
+    if (r.error === 'ya_usado') ppProbadorRevisa();   // por si el canje de antes sí llegó al servidor y la respuesta se perdió
+    aviso.textContent = tr(CODIGOS.textoError(r.error)); aviso.classList.add('malo'); return;
+  }
+  play('ppPremio'); ppFlota(tr('¡Código canjeado!'), 270, 300, '#4fc964');
+  campo.value = ''; aviso.textContent = ''; aviso.classList.remove('malo');
+  caja.innerHTML = ppCodigoDadoHtml(r);
+  PP_SRV.arranca();   // el saldo de perlas (y lo del perfil) al día
+  if (r.premio && r.premio.infinitos_probador === true) ppProbadorRevisa();   // enciende los infinitos y repinta los corazones
+}
+async function ppCodigoCanjea(t, campo, aviso, boton, caja) {
+  if (ppCodigoOcupado) return;
+  ppCodigoOcupado = true; boton.disabled = true; aviso.classList.remove('malo'); aviso.textContent = tr('Comprobando…'); caja.innerHTML = '';
+  try { ppCodigoResultado(t, await CODIGOS.canjear(PP_CODIGO_JUEGO, campo.value), aviso, campo, caja); }
+  finally { ppCodigoOcupado = false; boton.disabled = false; }
+}
+// abre la ventana; `texto`: un código ya escrito (al volver de crear la cuenta no hace falta)
+function ppCodigoAbre(texto = '') {
+  const t = ppAbre(`<h2>${tr('Código regalo')}</h2>`);
+  ppBotonVolver(t, ppOpciones, { tema: 'opciones' });
+  if (ppCodigoEsInvitado()) { ppCodigoInvitado(t); return t; }
+  const sub = document.createElement('p'); sub.className = 'pp-sub'; sub.textContent = tr('Escribe aquí el código que has visto en nuestras redes.'); t.appendChild(sub);
+  const campo = document.createElement('input');
+  campo.className = 'pp-entrada pp-entrada-codigo'; campo.maxLength = CODIGOS.MAX; campo.value = CODIGOS.limpio(texto);
+  campo.autocomplete = 'off'; campo.spellcheck = false; campo.setAttribute('autocapitalize', 'characters'); campo.setAttribute('aria-label', tr('Código regalo'));
+  const aviso = document.createElement('p'); aviso.className = 'pp-cod-aviso'; aviso.setAttribute('role', 'status');
+  const caja = document.createElement('div');   // lo recibido
+  const boton = ppBoton(tr('CANJEAR'), 'pp-btn', () => ppCodigoCanjea(t, campo, aviso, boton, caja));
+  campo.oninput = () => { const v = CODIGOS.limpio(campo.value); if (v !== campo.value) campo.value = v; if (aviso.classList.contains('malo')) { aviso.textContent = ''; aviso.classList.remove('malo'); } };
+  campo.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); boton.click(); } };
+  t.append(campo, aviso, caja, boton);
+  return t;
+}
+// un invitado que crea la cuenta desde aquí vuelve a esta ventana
+hook('cuenta-vuelta', d => { if (d === 'pop-codigo') setTimeout(() => ppCodigoAbre(), 1500); });
 
 ;
 // Fans of Pop · LOS RETOS DEL MUNDO (dominio puro; tarea #152, nodo A12; boceto aprobado por Pepins el 04-12-2026). Cada mundo trae 3 retos
@@ -5804,6 +6013,8 @@ const PP_SALTO = Object.freeze((() => {
   // la lista tal como se guarda: mundos (enteros desde 0), sin repetir y en orden; lo que no vale se descarta
   const limpia = lista => Object.freeze([...new Set((Array.isArray(lista) ? lista : []).filter(natural))].sort((a, b) => a - b));
   const esPendiente = (lista, mundo) => limpia(lista).includes(mundo);
+  // lo que cuesta saltar el jefe de `mundo`: el de siempre, o el propio del jefazo si `cfg.jefazos` lo trae (tarea 573: el del mundo 20, 60)
+  const precio = (mundo, cfg) => (cfg.jefazos && Number.isInteger(cfg.jefazos[mundo]) ? cfg.jefazos[mundo] : cfg.perlas);
   // ¿sale el botón? Solo en el jefe del camino normal que toca (`g` = PP_P.nivel), nunca en el último mundo, y desde `cfg.fallos` fallos
   // en ese jefe (contando el que se acaba de perder). `nivel` es PP_P.nivel; `mundos`, cuántos mundos hay.
   function ofrece(nivel, { jefe, dif, g, mundo, fallos, mundos }, cfg) {
@@ -5812,7 +6023,7 @@ const PP_SALTO = Object.freeze((() => {
     if (g !== nivel) return error('no_toca');
     if (mundo + 1 >= mundos) return error('ultimo_mundo');
     if (!(fallos >= cfg.fallos)) return error('pocos_fallos');
-    return ok({ siguiente: mundo + 1, perlas: cfg.perlas });
+    return ok({ siguiente: mundo + 1, perlas: precio(mundo, cfg) });
   }
   // ¿llegan las perlas? Si no, cuántas faltan (para «Te faltan N perlas»)
   function paga(perlas, precio) {
@@ -5836,7 +6047,7 @@ const PP_SALTO = Object.freeze((() => {
   const difAbierto = (nivel, fin, pendiente) => nivel >= fin && !pendiente;
   // por dónde va el camino normal en un mundo (de 0 a `niveles`, que es todo pasado): con el jefe pendiente, el jefe es el que toca
   const vaPor = (nivel, inicio, niveles, pendiente) => (pendiente ? niveles - 1 : Math.min(Math.max(nivel - inicio, 0), niveles));
-  return { limpia, esPendiente, ofrece, paga, salta, gana, difAbierto, vaPor };
+  return { limpia, esPendiente, precio, ofrece, paga, salta, gana, difAbierto, vaPor };
 })());
 if (typeof module !== 'undefined') module.exports = PP_SALTO;
 

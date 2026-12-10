@@ -42,7 +42,7 @@ function ppBarraPieza(c, p, mid, txt, opc) {
 // la etiqueta rosa que cuelga bajo los corazones (x: su borde izquierdo; y: su centro): el reloj del siguiente corazón o, con
 // corazones infinitos, su dibujo y el tiempo que les queda, latiendo un poco (tarea 410). Devuelve su ancho y su alto
 function ppBarraReloj(c, x, y, esc, tipo) {
-  const inf = tipo === 'infinitas', txt = inf ? ppReloj(ppInfinitasQueda()) : tr('+1 en {t}', { t: ppReloj(ppVidas() > 0 && ppAmarillos() <= 0 ? ppFaltaAmarillo() : ppFaltaVida()) });
+  const inf = tipo === 'infinitas', txt = inf ? ppInfinitasReloj() : tr('+1 en {t}', { t: ppReloj(ppVidas() > 0 && ppAmarillos() <= 0 ? ppFaltaAmarillo() : ppFaltaVida()) });
   const tam = Math.round(17 * esc), ico = inf ? 24 * esc : 0;
   c.font = `700 ${tam}px ${PP_FUENTE}`;
   const w = c.measureText(txt).width + 18 * esc + ico, h = 26 * esc, late = inf && !REDUCED ? 1 + Math.sin(Date.now() / 250) * 0.04 : 1;
@@ -84,7 +84,8 @@ function ppBarraBote(c, L, S, x0, y0) {
   const w = c.measureText(txt).width + 18 * e + ico;
   c.beginPath(); c.roundRect(x, y - h / 2 + 3 * e, w, h, h / 2); c.fillStyle = '#c48a00'; c.fill();
   c.beginPath(); c.roundRect(x, y - h / 2, w, h, h / 2); c.fillStyle = '#ffc21a'; c.fill(); c.lineWidth = 3 * e; c.strokeStyle = '#fff'; c.stroke();
-  ppCorazon(c, x + 6 * e + ico / 2, y, ico, true);
+  const im = PP_IMG['ab-corazon'];   // el corazón del bote de Yoshi (preparar_amigos.py); si no ha llegado, el de siempre
+  if (im) c.drawImage(im, x + 6 * e, y - ico * im.height / im.width / 2, ico, ico * im.height / im.width); else ppCorazon(c, x + 6 * e + ico / 2, y, ico, true);
   c.fillStyle = '#5a2a00'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, x + (w + ico) / 2, y + 1);
   c.restore();
   S.bote = { x, y, w, h };
@@ -106,11 +107,13 @@ function ppBarraSitios(L, x0, y0) {
 
 // el nombre del mundo en la cabecera del camino con su chip de estrellas al lado, centrados juntos; devuelve dónde quedó la estrella
 function ppBarraNombreMundo(c, texto, y, borde, estrellas) {
-  const tam = 28, cuenta = PP_BARRA_REGLAS.cifra(estrellas);
-  c.font = `700 ${Math.round(tam * PP_LETRA)}px ${PP_FUENTE}`;
-  const anchoNombre = c.measureText(texto).width;
+  const cuenta = PP_BARRA_REGLAS.cifra(estrellas);
   c.font = `700 20px ${PP_FUENTE}`;
-  const anchoChip = 46 + c.measureText(cuenta).width, sitio = PP_BARRA_REGLAS.nombreConEstrella(anchoNombre, anchoChip, 270);
+  const anchoChip = 46 + c.measureText(cuenta).width;
+  c.font = `700 ${Math.round(28 * PP_LETRA)}px ${PP_FUENTE}`;
+  const tam = PP_BARRA_REGLAS.tamNombre(28, c.measureText(texto).width, anchoChip);   // un nombre largo encoge para no pisar los botones de los lados
+  c.font = `700 ${Math.round(tam * PP_LETRA)}px ${PP_FUENTE}`;
+  const anchoNombre = c.measureText(texto).width, sitio = PP_BARRA_REGLAS.nombreConEstrella(anchoNombre, anchoChip, 270);
   ppTexto(c, texto, sitio.xNombre, y, tam, '#fff', 'center', borde);
   c.beginPath(); c.roundRect(sitio.xChip, y - 14, anchoChip, 28, 14); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#f6d36a'; c.stroke();
   ppEstrella(c, sitio.xChip + 17, y, 26, true);

@@ -1,19 +1,26 @@
-// Fans Of · paquete core/paquetes/ligero-3.js (construir, ADR 276): 18 archivos; la tabla de líneas va en core/paquetes/ligero-3.js.lineas.json
+// Fans Of · paquete core/paquetes/ligero-3.js (construir, ADR 276): 19 archivos; la tabla de líneas va en core/paquetes/ligero-3.js.lineas.json
 // Fans Of · CUENTA: la partida también en la nube (Supabase), sin que el jugador tenga que hacer nada. Plan: PLAN-CUENTAS.md (pasos 2 y 3).
 //
 // · La primera vez que hay conexión se crea una cuenta de invitado (sin nombre ni email) y se guarda en este navegador; vale para todos los juegos.
 // · La partida se sigue guardando primero aquí (saveGame). Cada cambio la marca como pendiente y se sube un rato después, al ocultar la página
 //   y al volver la conexión. En la nube hay una fila por juego, con un número de versión que sube en cada subida.
 // · Al abrir el juego se mira la nube: si otro aparato subió una más nueva y aquí no hay nada pendiente, se usa esa (recargando la página);
-//   si las dos cambiaron, se pregunta cuál quedarse (una vez por partida de la nube: cuenta/dominio/eleccion.js). Sin conexión no pasa nada: se juega igual y se sube al volver.
+//   si las dos cambiaron de verdad (la de aquí no está contenida en la de la nube: cuenta/dominio/sincronia.js, ADR 385), se pregunta cuál quedarse (una vez por
+//   partida de la nube: cuenta/dominio/eleccion.js). Sin conexión no pasa nada: se juega igual y se sube al volver.
+// · La nube también se mira al volver a la pestaña o a la app, y el final de la sesión se sube al ocultarse la página (con keepalive si cabe).
+// · La partida de aquí es de la cuenta que la sincronizó (la nota del aparato apunta su dueña): con OTRA cuenta no se sube ni se ofrece (cuenta/adaptadores/cuenta-duena.js).
+// · Los trozos: cuenta-almacen.js (la partida de aquí), cuenta-ventana.js (lo que ve la persona) y cuenta-duena.js (de quién es la partida).
 // · No funciona dentro de otra página (el comparador), ni en un archivo abierto a mano, ni con ?nube=0.
 'use strict';
 const CUENTA = (() => {
   const SERVIDOR = 'https://awivkedbmumwnkqlfixm.supabase.co';
   const CLAVE = 'sb_publishable_iQ9OrvJmMx87u_uUMQ_uNw_UdBz78gn';   // pública: la seguridad la ponen las reglas de la base de datos
-  const SESION = 'fansof-cuenta', APARATO = 'fansof-aparato', META = SAVE_KEY + '-nube', ESPERA = 10000;
+  const SESION = 'fansof-cuenta', APARATO = 'fansof-aparato', META = SAVE_KEY + '-nube', ESPERA_CIERRE = 5000;
   const leer = (k, d) => { try { const t = localStorage.getItem(k); return t ? JSON.parse(t) : d; } catch (e) { return d; } };
   const escribir = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } };
+  const almacen = CUENTA_ALMACEN.crea({ almacen: (() => { try { return localStorage; } catch (e) { return null; } })(), clave: SAVE_KEY });   // la partida de este aparato
+  const registra = (donde, e) => { if (typeof ERRORES !== 'undefined') ERRORES.registrar('cuenta', donde, e); };
+  const sesion = () => leer(SESION, null) || {};
 
   const activa = (() => {
     let arriba = true; try { arriba = window.self === window.top; } catch (e) { arriba = false; }
@@ -22,132 +29,94 @@ const CUENTA = (() => {
   })();
   const juego = AJUSTES.nube || AJUSTES.id;      // la partida de la nube: la del juego, o otra si el juego la separa (Rouflage en la alfa: AJUSTES.nube)
   const aparato = leer(APARATO, null) || (() => { const a = Math.random().toString(36).slice(2, 10); escribir(APARATO, a); return a; })();
-  // version: la de la nube con la que coincide lo de aquí · pendiente: hay cambios aquí sin subir. Sin datos: pendiente si ya había partida.
-  let meta = leer(META, null) || { version: 0, pendiente: (() => { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } })() };
-  let cambios = 0, ocupado = false, temporizador = null, estado = activa ? 'sin conectar' : 'apagada';
+  // la nota del aparato (CUENTA_SINCRONIA): version (la de la nube con la que coincide lo de aquí), pendiente (hay cambios aquí sin subir), base (la huella de esa
+  // partida), usuario, invitado y desechable (de quién es). Sin datos: pendiente si ya había partida. Es inmutable: se cambia con anota() o cambio().
+  let meta = Object.freeze(leer(META, null) || { version: 0, pendiente: almacen.hay() });
+  let cambios = 0, ocupado = false, temporizador = null, primero = null, estado = activa ? 'sin conectar' : 'apagada';   // primero: cuándo fue el primer cambio sin subir
+  // el punto de control: la partida guardada al cargar (y, después, la de cuando se ocultó la página), para comparar con la nube sin lo que el juego guarde en los
+  // primeros segundos (CUENTA_SINCRONIA.fiable). momento null: la página está oculta y aún no ha vuelto
+  let control = { texto: almacen.texto(), momento: Date.now() };
+  const bytes = t => { let n = 0; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); n += c < 0x80 ? 1 : c < 0x800 ? 2 : 3; } return n; };
   const guardarMeta = () => escribir(META, meta);
+  // la nota nueva: lo dado sobre lo que había, con la cuenta de ahora de dueña (solo tras alinearDuena: antes, la dueña es otra)
+  let cuentaDe = null;   // la cuenta con la que empezó la sincronización: si la sesión cambia a medias (cerrar sesión), lo que acabe no se apunta a otra
+  const anota = datos => { if (cuentaDe !== null && sesion().usuario !== cuentaDe) return; meta = CUENTA_SINCRONIA.apunta(meta, sesion(), Object.assign({ version: meta.version, pendiente: meta.pendiente, base: meta.base || '' }, datos)); guardarMeta(); };
   // el invitado de prueba del panel DEV (ADR 227): hace de invitado y no envía lo que cambiaría la cuenta de verdad
   const prueba = CUENTA_INVITADO_PRUEBA.crea({ almacen: (() => { try { return sessionStorage; } catch (e) { return null; } })(), permitido: NUCLEO.alfa || NUCLEO.desarrollo });
   const paraSiPrueba = () => { if (prueba.activo()) throw CUENTA_INVITADO_PRUEBA.parada(typeof tr === 'function' ? tr('Invitado de prueba: no se envía nada') : 'Invitado de prueba: no se envía nada'); };
 
-  // ---------- la sesión: invitado al principio; se renueva sola antes de caducar ----------
-  async function pedir(ruta, opciones = {}, token) {
-    const cab = { apikey: CLAVE, 'Content-Type': 'application/json' }; if (token) cab.Authorization = 'Bearer ' + token;
-    if (NUCLEO.alfa) cab['X-Plataforma'] = 'alfa';   // solo la copia de pruebas la declara (la release no manda nada nuevo)
-    const r = await fetch(SERVIDOR + ruta, Object.assign({ cache: 'no-store' }, opciones, { headers: cab }));
-    const cuerpo = await r.text(); const datos = cuerpo ? JSON.parse(cuerpo) : null;
-    if (!r.ok) { const e = new Error((datos && (datos.msg || datos.message || datos.error_description)) || ('HTTP ' + r.status)); e.estado = r.status; throw e; }
-    return datos;
-  }
-  const deSesion = d => ({ access: d.access_token, refresh: d.refresh_token, caduca: Date.now() + (d.expires_in || 3600) * 1000, usuario: d.user && d.user.id, invitado: !!(d.user && d.user.is_anonymous), email: (d.user && d.user.email) || '', emailPendiente: (d.user && d.user.new_email) || '', foto: (d.user && d.user.app_metadata && (d.user.app_metadata.providers || []).includes('google') && d.user.user_metadata && /^https:\/\//.test(d.user.user_metadata.avatar_url || d.user.user_metadata.picture || '') && (d.user.user_metadata.avatar_url || d.user.user_metadata.picture)) || '' });   // foto: solo la del perfil público de Google, si entraste con Google
-  let renovando = null;   // una sola renovación a la vez: con varias llamadas seguidas (PvP) la segunda reusaba el refresh_token ya gastado
-  function token() {
-    const s0 = leer(SESION, null);
-    if (s0 && s0.caduca - Date.now() > 60000) return Promise.resolve(s0.access);
-    // entre pestañas y juegos del mismo origen también una sola: con un candado del navegador (renovar() vuelve a leer la sesión al entrar, así que la segunda ya la encuentra renovada)
-    if (!renovando) renovando = (navigator.locks && navigator.locks.request ? navigator.locks.request('fansof-cuenta-renovar', renovar) : renovar()).finally(() => { renovando = null; });
-    return renovando;
-  }
-  async function renovar() {
-    let s = leer(SESION, null);
-    if (s && s.caduca - Date.now() > 60000) return s.access;
-    try {
-      if (s && s.refresh) s = deSesion(await pedir('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: JSON.stringify({ refresh_token: s.refresh }) }));
-      else s = deSesion(await pedir('/auth/v1/signup', { method: 'POST', body: JSON.stringify({ data: {} }) }));
-    } catch (e) {
-      // otra pestaña pudo renovarla a la vez: se usa la suya si ya está
-      const otra = leer(SESION, null); if (otra && otra.caduca - Date.now() > 60000) return otra.access;
-      // el servidor rechaza la renovación (token ya usado o borrado): esa sesión no vuelve a servir. Se olvida y se sigue como invitado, en vez de fallar en cada acción;
-      // con una cuenta de verdad se avisa de que hay que entrar otra vez (la partida de la nube se recupera al entrar: allí se pregunta con cuál seguir)
-      if (s && s.refresh && [400, 401, 403].includes(e.estado)) {
-        try { localStorage.removeItem(SESION); } catch (x) { /* sin almacenamiento */ }
-        if (s.invitado === false) setTimeout(() => { if (typeof toast === 'function') toast(tr('Tu sesión había caducado. Entra otra vez para recuperar tu cuenta.'), true); }, 1500);
-        return renovar();
-      }
-      throw e;
-    }
-    escribir(SESION, s); return s.access;
-  }
+  const { pedir, token, deSesion } = CUENTA_SESION.crea({ servidor: SERVIDOR, clave: CLAVE, sesion: SESION, leer, escribir });   // la sesión: invitado al principio; se renueva sola antes de caducar
 
   // ---------- subir y bajar ----------
   async function deLaNube(t) {
-    const filas = await pedir('/rest/v1/partidas?select=datos,version,cambiado&juego=eq.' + encodeURIComponent(juego), {}, t);
+    const filas = await pedir('/rest/v1/partidas?select=datos,version,cambiado,huellas&juego=eq.' + encodeURIComponent(juego), {}, t);
     return filas && filas[0] ? filas[0] : null;
   }
   // Toda subida pasa por aquí (la de sincronizar y la de «LA DE ESTE APARATO»): con la pausa puesta no sale ninguna, y la que ya está
   // saliendo queda en `subiendo` para que pausa(true) pueda esperarla
   let subiendo = null;
-  function subir(t, version) {
+  function subir(t, version, final) {
     if (pausada) return Promise.reject(new Error('pausada'));
-    const esta = subeYa(t, version);
+    const esta = subeYa(t, version, final);
     const suya = esta.catch(() => { /* el fallo lo trata quien la pidió */ }).finally(() => { if (subiendo === suya) subiendo = null; });
     subiendo = suya;
     return esta;
   }
-  async function subeYa(t, version) {
-    const antes = cambios;
-    const r = await pedir('/rest/v1/rpc/guardar_partida', { method: 'POST', body: JSON.stringify({ p_juego: juego, p_datos: SAVE, p_version_esperada: version, p_aparato: aparato }) }, t);
-    if (r && r.ok) { meta = { version: r.version, pendiente: cambios !== antes }; guardarMeta(); estado = 'al día'; return null; }
+  // final: la página se oculta; si la subida cabe en una petición que sobrevive al cierre, sale con keepalive
+  async function subeYa(t, version, final) {
+    const antes = cambios, huella = CUENTA_ELECCION.huella(SAVE);
+    const cuerpo = JSON.stringify({ p_juego: juego, p_datos: SAVE, p_version_esperada: version, p_aparato: aparato, p_huella: huella || null });
+    const r = await pedir('/rest/v1/rpc/guardar_partida', Object.assign({ method: 'POST', body: cuerpo }, final && CUENTA_SINCRONIA.cabe(bytes(cuerpo)) ? { keepalive: true } : {}), t);
+    if (r && r.ok) { anota({ version: r.version, pendiente: cambios !== antes, base: huella }); estado = 'al día'; return null; }
+    if (!r || typeof r.version !== 'number') throw new Error('respuesta rara');   // ni guardada ni choque (un proxy, una prueba que contesta vacío): como sin conexión, nunca una pregunta
     return r;   // choque: alguien subió otra antes
   }
   // Tras elegir en la ventana, se recuerda (CUENTA_ELECCION, tarea 408): no se vuelve a preguntar por esa misma partida de la nube.
-  // recargando: el texto de la partida de la nube ya escrita aquí; hasta que la página se recargue, un guardado del juego no la pisa (cambio()).
+  // recargando: { texto } de la partida que ya está escrita aquí (null si se ha borrado); hasta que la página se recargue, un guardado del juego no la pisa (cambio()).
   let eleccion = null, recargando = null;
-  function usar(nube) {   // la de la nube pasa a ser la de aquí; la página se recarga para que el juego la lea desde el principio
+  function recarga() { location.reload(); setTimeout(CUENTA_VENTANA.sinRecargar, 5000); }
+  function usar(nube, datos) {   // la de la nube pasa a ser la de aquí; la página se recarga para que el juego la lea desde el principio
     if (!nube.datos || pausada) return;
     const texto = JSON.stringify(nube.datos);
-    try { localStorage.setItem(SAVE_KEY, texto); } catch (e) { eleccion = CUENTA_ELECCION.elige('nube', nube.version); noSeUso(e); return; }
-    recargando = texto;
-    meta = { version: nube.version, pendiente: false }; guardarMeta();
-    location.reload();
-    setTimeout(sinRecargar, 5000);
+    if (!almacen.escribe(texto)) { eleccion = CUENTA_ELECCION.elige('nube', nube.version); CUENTA_VENTANA.noSeUso(almacen.ultimoError()); return; }
+    recargando = { texto };
+    anota(Object.assign({ version: nube.version, pendiente: false, base: CUENTA_ELECCION.huella(nube.datos) }, datos));
+    recarga();
   }
-  // el navegador no deja guardar (memoria llena, modo privado): se dice, se apunta para buscar la causa y se sigue con la de aquí, sin subirla
-  function noSeUso(e) {
-    if (typeof ERRORES !== 'undefined') ERRORES.registrar('cuenta', 'usar-nube', (e && (e.name || e.message)) || e);
-    if (typeof confirmBox === 'function') confirmBox(tr('NO SE HA PODIDO CAMBIAR'), tr('Este navegador no deja guardar la partida de la nube (puede que tenga la memoria llena). Sigues con la de este aparato y no se sube: la de la nube no se toca. Al volver a abrir el juego se te preguntará otra vez.'), '', null, tr('VALE'));
+  // la partida de aquí contra la que se compara la de la nube. En una mirada (al abrir o al volver) con el punto de control fiable es la que había al abrir o al
+  // ocultarse la página (lo que el juego guarde en esos segundos no es progreso que proteger); si no, la de ahora
+  function localDe(mirada) {
+    if (mirada && control.momento !== null && CUENTA_SINCRONIA.fiable(Date.now() - control.momento)) {
+      if (control.texto === null) return { hay: false, huella: '' };
+      try { return { hay: true, huella: CUENTA_ELECCION.huella(JSON.parse(control.texto)) }; } catch (e) { /* texto roto: se compara con la de ahora */ }
+    }
+    return { hay: true, huella: CUENTA_ELECCION.huella(SAVE) };
   }
-  // la página ya debería haberse ido; si a los 5 s sigue aquí, se apunta y se pide recargar (mientras, lo que guarde el juego no pisa la de la nube: cambio())
-  function sinRecargar() {
-    if (typeof ERRORES !== 'undefined') ERRORES.registrar('cuenta', 'usar-nube', 'sin recargar');
-    if (typeof confirmBox !== 'function') return;
-    confirmBox(tr('VUELVE A ABRIR EL JUEGO'), tr('Para seguir con la partida de la nube hay que volver a abrir el juego. Lo que juegues antes no se guarda.'), tr('RECARGAR'), () => location.reload());
-    const no = document.getElementById('cf-no'); if (no) no.hidden = true;
+  // la nube tiene una más nueva (al mirar, o en el choque de una subida): avance directo si lo de aquí ya está contenido en ella; si no, dos partidas de verdad
+  function avanza(nube, t, mirada) {
+    const aqui = localDe(mirada);
+    if (CUENTA_SINCRONIA.nubeNueva(meta.pendiente && aqui.hay, CUENTA_SINCRONIA.contenida(aqui.huella, meta.base, nube.huellas)) === 'usar') {
+      if (CUENTA_ELECCION.paso(eleccion, nube.version) !== 'nada') usar(nube);   // 'nada': ya se intentó con esta y el navegador no dejó guardarla; no se repite el aviso
+      return Promise.resolve();
+    }
+    return preguntar(nube, t);
   }
-  // lo que se enseña de cada partida: [qué, valor]; el que valga 0 en las dos no sale. Un juego con otra partida (los ligeros)
-  // define resumenPartida(s) con sus propias filas [[texto en español, número], …]; si no, valen las de los juegos completos (CUENTA_ELECCION.resumenComun).
-  const resumen = s => (typeof resumenPartida === 'function' ? resumenPartida(s || {}) : CUENTA_ELECCION.resumenComun(s || {}));
   // Si la partida coincide (CUENTA_ELECCION.iguales: cuenta TODO menos la hora de la visita) no se pregunta; si no, un resumen de en qué se diferencian
   // Devuelve una promesa: sincronizaYa la espera, para que el reintento de «LA DE ESTE APARATO» quede dentro de la misma sincronización
   function preguntar(nube, t) {
     if (nube.datos && CUENTA_ELECCION.iguales(nube.datos, SAVE)) {   // son la misma partida: no se pregunta, solo se apunta que ya coinciden
-      meta = { version: nube.version, pendiente: false }; guardarMeta(); estado = 'al día'; return Promise.resolve();
+      anota({ version: nube.version, pendiente: false, base: CUENTA_ELECCION.huella(nube.datos) }); estado = 'al día'; return Promise.resolve();
     }
     const paso = CUENTA_ELECCION.paso(eleccion, nube.version);
     // ya eligió la de aquí: se vuelve a subir sin preguntar; si la nube ha cambiado entretanto, eso sí se pregunta
     if (paso === 'subir') return subir(t, nube.version).then(choque => choque && (choque.datos ? preguntar(choque, t) : subir(t, 0)), () => { /* se intenta otra vez luego */ });   // sin datos: la de la nube ya no existe
-    if (paso === 'preguntar' && typeof confirmBox === 'function') ventana(nube, t);   // 'nada': ya eligió la de la nube; no se sube la de aquí encima
-    return Promise.resolve();
-  }
-  function ventana(nube, t) {
-    const n = v => (typeof fmt === 'function' ? fmt(v) : String(v)), mas = (x, y) => (x > y ? ' ▲' : '');
-    const filas = CUENTA_ELECCION.filas(resumen(SAVE), resumen(nube.datos || {})), otras = CUENTA_ELECCION.diferencias(SAVE, nube.datos);
-    const cuando = nube.cambiado ? '<br><small>' + tr('En la nube') + ': ' + new Date(nube.cambiado).toLocaleString(NUCLEO.idioma) + '</small>' : '';
-    const tabla = '<table style="width:100%;margin-top:8px;font-size:.9em"><tr><th></th><th>' + tr('En este aparato') + '</th><th>' + tr('En la nube') + '</th></tr>' +
-      filas.map(f => `<tr><td style="text-align:left">${tr(f[0])}</td><td>${n(f[1])}${mas(f[1], f[2])}</td><td>${n(f[2])}${mas(f[2], f[1])}</td></tr>`).join('') +
-      `<tr><td colspan="3"><small>${tr('Apartados de la partida que difieren: {n}', { n: otras })}</small></td></tr></table>`;
-    confirmBox(tr('¿QUÉ PARTIDA QUIERES?'), tr('Has jugado en este aparato y en otro, y las dos partidas son distintas. Elige con cuál sigues; la otra se pierde. ▲ marca dónde hay más.') + tabla + cuando,
-      tr('LA DE LA NUBE'), () => usar(nube));
-    const no = document.getElementById('cf-no');
-    if (no) {
-      no.textContent = tr('LA DE ESTE APARATO');
-      no.onclick = () => {
+    if (paso === 'preguntar' && typeof confirmBox === 'function') {   // 'nada': ya eligió la de la nube; no se sube la de aquí encima
+      CUENTA_VENTANA.pregunta(SAVE, nube, () => usar(nube), () => {
         eleccion = CUENTA_ELECCION.elige('aqui', nube.version);
-        if (typeof play === 'function') play('select');
-        (typeof cerrarConfirmBox === 'function' ? cerrarConfirmBox : () => { document.getElementById('scr-confirm').hidden = true; })();
         subir(t, nube.version).catch(() => { /* se intenta otra vez luego: ya no se pregunta por esta partida de la nube */ });
-      };
+      });
     }
+    return Promise.resolve();
   }
   // pausa(true): no se sube ni se baja la partida hasta pausa(false) o hasta recargar; los cambios se siguen apuntando como pendientes.
   // La usa el reseteo de una cuenta de probador (probador.js) para que la partida de antes no vuelva a la nube. Devuelve una promesa:
@@ -163,29 +132,47 @@ const CUENTA = (() => {
     const quieto = Promise.all([sincronizando, subiendo]).then(() => true);
     return Promise.race([quieto, new Promise(r => setTimeout(() => r(!sincronizando && !subiendo), ESPERA_PAUSA))]);
   }
-  function sincronizar(alAbrir) {
+  // mirada: sincronizar(true) mira la nube como al abrir. Una que llega con otra sincronización en marcha (que no sea mirada) espera a que acabe y entonces mira;
+  // dos juntas (visibilitychange y pageshow) son una
+  let mirando = false;
+  function sincronizar(alAbrir, final) {
     if (pausada) return Promise.resolve();
-    if (sincronizando) return sincronizando;
-    const esta = sincronizaYa(alAbrir).finally(() => { if (sincronizando === esta) sincronizando = null; });
+    if (sincronizando) return alAbrir && !mirando ? sincronizando.then(() => sincronizar(true)) : sincronizando;
+    mirando = !!alAbrir;
+    const esta = sincronizaYa(alAbrir, final).finally(() => { if (sincronizando === esta) { sincronizando = null; mirando = false; } });
     return (sincronizando = esta);
   }
-  async function sincronizaYa(alAbrir) {
+  // de quién es la partida de aquí frente a la sesión de ahora (CUENTA_DUENA). true: la página se recarga con otra partida y no hay más que hacer
+  async function alineaDuena(t) {
+    const r = await CUENTA_DUENA.alinea({ meta, ses: sesion(), almacen, nubeDe: () => deLaNube(t), registra });
+    if (r.meta !== meta || r.accion !== 'sigue') eleccion = null;   // otra dueña: lo elegido era de otra partida
+    if (r.meta !== meta) { meta = r.meta; guardarMeta(); }
+    if (r.accion === 'nube') usar(r.nube, { desechable: false });
+    if (r.accion === 'partida') { recargando = { texto: r.texto }; recarga(); }
+    return r.accion !== 'sigue';
+  }
+  // la mirada a la nube: true si ya no hay nada más que hacer (se usa la de la nube, se pregunta o ya coinciden)
+  async function mira(t, mirada) {
+    const nube = await deLaNube(t), vn = nube ? nube.version : 0;
+    if (vn > meta.version) { await avanza(nube, t, mirada); return true; }
+    if (vn < meta.version) anota({ version: vn, base: '' });   // la de la nube se borró: se vuelve a subir la de aquí
+    if (!meta.pendiente && vn) { estado = 'al día'; return true; }
+    return false;
+  }
+  async function sincronizaYa(alAbrir, final) {
     if (!activa || ocupado) return; ocupado = true;
     try {
-      const t = await token();
-      if (alAbrir || !meta.version) {
-        const nube = await deLaNube(t), vn = nube ? nube.version : 0;
-        if (vn > meta.version) { if (meta.pendiente) await preguntar(nube, t); else usar(nube); return; }
-        if (vn < meta.version) meta.version = vn;   // la de la nube se borró: se vuelve a subir la de aquí
-        if (!meta.pendiente && vn) { estado = 'al día'; return; }
-      }
+      const t = await token(); cuentaDe = sesion().usuario || '';
+      if (await alineaDuena(t)) return;
+      if ((alAbrir || !meta.version) && await mira(t, alAbrir)) return;
       if (!meta.pendiente || (eleccion && eleccion.cual === 'nube')) return;   // eligió la nube y no se pudo guardar aquí: la de aquí no se sube
-      let choque = await subir(t, meta.version);
-      if (choque && !choque.datos) { meta.version = 0; choque = await subir(t, 0); }   // la de la nube ya no existe: se sube la de aquí
-      if (choque) await preguntar(choque, t);
+      if (CUENTA_SINCRONIA.contenida(CUENTA_ELECCION.huella(SAVE), meta.base, null)) { anota({ pendiente: false }); return; }   // lo de aquí es lo de la nube: nada que subir
+      let choque = await subir(t, meta.version, final);
+      if (choque && !choque.datos) { anota({ version: 0 }); choque = await subir(t, 0, final); }   // la de la nube ya no existe: se sube la de aquí
+      if (choque) await avanza(choque, t, false);
     } catch (e) {
       estado = 'sin conexión';   // se intenta al volver la conexión, en el próximo cambio o al abrir otra vez
-    } finally { ocupado = false; }
+    } finally { ocupado = false; primero = null; }   // el tope de espera cuenta desde el primer cambio tras cada sincronización (también si acabó en choque o sin red)
   }
 
   // ---------- la cuenta de verdad: email (y Google cuando esté configurado) ----------
@@ -198,6 +185,7 @@ const CUENTA = (() => {
         const i = (e.url || '').indexOf('#');
         if (i >= 0) { location.hash = e.url.slice(i); location.reload(); }
       });
+      Capacitor.Plugins.App.addListener('pause', alOcultar);   // la app pasa a segundo plano: el final de la sesión sale ya
     } catch (err) { /* sin el plugin: el login sigue funcionando por la web */ }
   }
   // Al volver de un enlace del email, la sesión llega en la dirección (#access_token=…). Si es otra cuenta (entrar en otro aparato),
@@ -211,58 +199,54 @@ const CUENTA = (() => {
     const t = h.get('access_token'), user = await pedir('/auth/v1/user', {}, t);
     const antes = leer(SESION, null), nueva = deSesion({ access_token: t, refresh_token: h.get('refresh_token'), expires_in: +h.get('expires_in') || 3600, user });
     escribir(SESION, nueva);
-    if (!antes || antes.usuario !== nueva.usuario) { meta = { version: 0, pendiente: (() => { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } })() }; guardarMeta(); eleccion = null; }
+    // una nota de antes del ADR 385 no dice de quién es: si entra otra cuenta, su versión era de la fila de la anterior y se compara desde cero, como siempre
+    if (!meta.usuario && (!antes || antes.usuario !== nueva.usuario)) { meta = Object.freeze({ version: 0, pendiente: almacen.hay() }); guardarMeta(); eleccion = null; }
     aviso = tr('Listo: tu progreso se guarda en tu cuenta.');
   }
-  // invitado → cuenta con email: llega un enlace; al abrirlo, esta misma cuenta (con su partida) queda guardada con ese email
-  async function guardarConEmail(email) {
-    paraSiPrueba();
-    const user = await pedir('/auth/v1/user?redirect_to=' + encodeURIComponent(volver()), { method: 'PUT', body: JSON.stringify({ email }) }, await token());
-    const s = leer(SESION, null); if (s) { s.emailPendiente = user.new_email || email; escribir(SESION, s); }
-  }
-  // en otro aparato: entrar en una cuenta que ya existe (no crea ninguna)
-  async function entrarConEmail(email) {
-    paraSiPrueba();
-    await pedir('/auth/v1/otp?redirect_to=' + encodeURIComponent(volver()), { method: 'POST', body: JSON.stringify({ email, create_user: false }) });
-  }
-  // Google: solo si el servidor lo tiene activado (así el botón no sale hasta que la credencial esté puesta)
-  async function googleListo() {
-    try { const a = await pedir('/auth/v1/settings'); return !!(a && a.external && a.external.google); } catch (e) { return false; }
-  }
-  // invitado → cuenta con Google: se enlaza a esta misma cuenta (conserva la partida); hace falta «manual linking» activado en Supabase
-  async function guardarConGoogle() {
-    paraSiPrueba();
-    const r = await pedir('/auth/v1/user/identities/authorize?provider=google&skip_http_redirect=true&redirect_to=' + encodeURIComponent(volver()), {}, await token());
-    location.href = r.url;
-  }
-  // en otro aparato: entrar con la cuenta de Google que ya tienes
-  async function entrarConGoogle() { paraSiPrueba(); location.href = SERVIDOR + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(volver()); }
+  // entrar y guardar la cuenta con email o Google (CUENTA_ENTRADA): invitado → cuenta conserva la partida; en otro aparato se entra en la que ya existe
+  const { guardarConEmail, entrarConEmail, googleListo, guardarConGoogle, entrarConGoogle } = CUENTA_ENTRADA.crea({ servidor: SERVIDOR, sesion: SESION, pedir, token, volver, paraSiPrueba, leer, escribir });
   // alcance: 'local' cierra solo la sesión de este navegador; 'global', todas las de la cuenta (en todos los aparatos: si el servidor no contesta, falla y
   // no se olvida nada, para no decir que se cerró lo que sigue abierto); sin alcance, lo de siempre (lo que haga Supabase por defecto, que hoy es 'global')
   async function cerrarSesion(alcance) {
     const s = leer(SESION, null), scope = ['local', 'global'].includes(alcance) ? '?scope=' + alcance : '';
+    if (activa && s && meta.pendiente) await subirAntes();
     try { if (s) await pedir('/auth/v1/logout' + scope, { method: 'POST' }, s.access); } catch (e) { if (alcance === 'global') throw e; /* si no, da igual: se olvida aquí */ }
     try { localStorage.removeItem(SESION); } catch (e) { /* sin almacenamiento */ }
     CUENTA_ROLES.sesion.olvidar();   // los roles eran de esa cuenta (ADR 097)
-    meta = { version: 0, pendiente: true }; guardarMeta(); eleccion = null;   // la partida de este aparato sigue aquí; irá a una cuenta de invitado nueva
+    eleccion = null;   // la partida de la cuenta sigue en su cuenta: este aparato pasa a un invitado nuevo con partida nueva (alineaDuena, ADR 385)
+    if (activa) Promise.resolve(sincronizando).then(() => sincronizar(false));   // sin esperarla y tras la que estuviera en marcha (que ya no apunta nada: anota): el juego se recarga con la partida del invitado nuevo
+  }
+  // antes de cerrar sesión se intenta subir lo pendiente, sin bloquear más de unos segundos ni fallar si no hay red
+  async function subirAntes() {
+    let reloj = null;
+    try { await Promise.race([sincronizar(false), new Promise(r => { reloj = setTimeout(r, ESPERA_CIERRE); })]); } catch (e) { registra('cerrar-sesion', e); } finally { clearTimeout(reloj); }
   }
   async function borrarCuenta() {   // la cuenta y todas sus partidas en la nube; lo de este aparato no se toca
     await pedir('/rest/v1/rpc/borrar_mi_cuenta', { method: 'POST', body: '{}' }, await token());
     try { localStorage.removeItem(SESION); } catch (e) { /* sin almacenamiento */ }
     CUENTA_ROLES.sesion.olvidar();   // los roles eran de esa cuenta (ADR 097)
-    meta = { version: 0, pendiente: true }; guardarMeta(); eleccion = null;
+    meta = Object.freeze({ version: 0, pendiente: true }); guardarMeta(); eleccion = null;   // la partida de este aparato se queda sin dueña: pasa al invitado nuevo
   }
 
   // ---------- lo llama saveGame: hay algo nuevo que subir ----------
   function cambio() {
     if (!activa) return;
-    if (recargando !== null) {   // se acaba de elegir la de la nube y la página se está recargando: lo que el juego acaba de guardar era la de antes
-      try { localStorage.setItem(SAVE_KEY, recargando); } catch (e) { /* ya se escribió en usar(): si ahora falla, nada que hacer */ }
-      return;
-    }
+    if (recargando !== null) { almacen.restaura(recargando.texto); return; }   // la página se está recargando con otra partida: lo que el juego acaba de guardar era la de antes (si falla, ya estaba escrita)
     cambios++;
-    if (!meta.pendiente) { meta.pendiente = true; guardarMeta(); }
-    clearTimeout(temporizador); temporizador = setTimeout(() => sincronizar(false), ESPERA);
+    if (!meta.pendiente) { meta = Object.freeze(Object.assign({}, meta, { pendiente: true })); guardarMeta(); }
+    if (primero === null) primero = Date.now();
+    clearTimeout(temporizador); temporizador = setTimeout(() => sincronizar(false), CUENTA_SINCRONIA.espera(Date.now() - primero));   // como mucho cada TOPE aunque no se deje de guardar
+  }
+  // al ocultarse la página o pasar la app a segundo plano: se anota el punto de control y el final de la sesión sale ya (keepalive si cabe)
+  function alOcultar() {
+    control = { texto: almacen.texto(), momento: null };
+    setTimeout(() => { if (control.momento === null) control = { texto: almacen.texto(), momento: null }; }, 0);   // un juego que guarda al ocultarse lo hace después de este aviso: eso sí es progreso
+    if (meta.pendiente) { clearTimeout(temporizador); sincronizar(false, true); }
+  }
+  // al volver: se mira la nube como al abrir; el punto de control vale desde ahora (solo si antes se ocultó: si no, sigue siendo el de cuando cargó)
+  function alVolver() {
+    if (control.momento === null) control = { texto: control.texto, momento: Date.now() };
+    sincronizar(true);
   }
 
   // con la cuenta ya dentro y antes de sincronizar: si el servidor ha reseteado la cuenta entera (al quitarle el rol alfa, ADR 146), lo de
@@ -274,9 +258,10 @@ const CUENTA = (() => {
   if (activa) {
     NUCLEO.alCargar(() => setTimeout(() => deLaDireccion().catch(() => { aviso = tr('No se ha podido entrar. Prueba otra vez.'); }).then(() => { if (aviso && typeof toast === 'function') toast(aviso, true); fire('cuenta'); return alEntrar(); }), 500));
     window.addEventListener('online', () => sincronizar(false));
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && meta.pendiente) { clearTimeout(temporizador); sincronizar(false); } });
+    document.addEventListener('visibilitychange', () => (document.visibilityState === 'hidden' ? alOcultar() : alVolver()));
+    window.addEventListener('pagehide', alOcultar);
+    window.addEventListener('pageshow', e => { if (e && e.persisted) alVolver(); });   // al abrir también salta pageshow: solo cuenta la que vuelve de la caché de páginas
   }
-  const sesion = () => leer(SESION, null) || {};
   // llamada a una función de la base de datos con la sesión de aquí; cuerpo puede ser una función que se evalúa justo después de tener la sesión
   const rpc = async (nombre, cuerpo) => {
     const t = await token();
@@ -1120,7 +1105,7 @@ const OPCIONES = (() => {
     } else {
       span.innerHTML = '<b>' + tr('Cuenta') + '</b><br>' + tr('Tu progreso se guarda en tu cuenta {e}: puedes jugar en cualquier aparato.', { e: '<b>' + esc(CUENTA.email) + '</b>' });
       fila2.append(
-        boton(tr('CERRAR SESIÓN'), () => confirmBox(tr('¿CERRAR SESIÓN?'), tr('Tu progreso sigue en tu cuenta y en este aparato. Para recuperarlo en otro, usa «Ya tengo cuenta».'), tr('CERRAR SESIÓN'), () => CUENTA.cerrarSesion().then(() => { toast(tr('Sesión cerrada'), true); pintar(); }))),
+        boton(tr('CERRAR SESIÓN'), () => confirmBox(tr('¿CERRAR SESIÓN?'), tr('Tu progreso sigue en tu cuenta. Este aparato empieza una partida nueva de invitado; al volver a entrar, recuperas la tuya.'), tr('CERRAR SESIÓN'), () => CUENTA.cerrarSesion().then(() => { toast(tr('Sesión cerrada'), true); pintar(); }))),
         boton(tr('BORRAR CUENTA'), () => confirmBox(tr('¿BORRAR TU CUENTA?'), tr('Se borran tu cuenta y tus partidas en la nube, de todos los juegos. Lo que hay en este aparato se queda.') + '<small>' + tr('No se puede deshacer.') + '</small>', tr('BORRAR'), () => CUENTA.borrarCuenta().then(() => { toast(tr('Cuenta borrada'), true); pintar(); }, fallo)), true));
     }
     const leyes = document.createElement('small'); leyes.innerHTML = '<a href="' + base + 'privacidad/?idioma=' + IDIOMA.actual + '" target="_blank" rel="noopener">' + tr('Privacidad') + '</a> · <a href="' + base + 'condiciones/?idioma=' + IDIOMA.actual + '" target="_blank" rel="noopener">' + tr('Condiciones de uso') + '</a>';
@@ -1132,6 +1117,75 @@ const OPCIONES = (() => {
   // al volver del enlace del email o de Google con la cuenta ya vinculada, el juego retoma lo que iba a hacer
   hook('cuenta', () => { if (CUENTA.invitado) return; let d = ''; try { const g = (localStorage.getItem('fansof-tras-cuenta') || '').split('|'); d = Date.now() - (+g[1] || 0) < 3600000 ? g[0] : '';   /* un destino de hace más de una hora (se cerró la ventana sin crear cuenta) ya no vale */ localStorage.removeItem('fansof-tras-cuenta'); } catch (e) { /* nada */ } if (d) setTimeout(() => fire('cuenta-vuelta', d), 300); });
 })();
+
+;
+// Fans Of · CÓDIGOS REGALO COMUNES (tarea 118, ADR 380): lo que comparten todos los juegos para canjear un código que se da en las redes. El jugador lo escribe
+// en OPCIONES → CÓDIGO REGALO y el servidor (servidor/291-codigos-regalo.sql) comprueba y da el premio. Core no pinta ninguna ventana: cada juego pone la suya
+// con su estilo y le pasa a CODIGOS lo que escribe el jugador. Un solo objeto global, sin nada de ningún juego dentro.
+// · Dominio (puro, sin DOM, reloj, azar ni CUENTA): limpio(texto), valido(codigo), textoError(clave) y resultado(respuesta).
+// · Aplicación: canjear(juego, texto, puertos) → promesa de { ok:true, codigo, premio, dado, estado } o { ok:false, error }; consulta(juego, puertos) → promesa de
+//   { ok:true, lista } o { ok:false, error }; vivos(juego, puertos) → promesa de la lista ([] si no se pudo). Los puertos (rpc, activa, invitado, clave) se
+//   inyectan; por defecto usan CUENTA (core/js/sistema/cuenta.js), y así se prueba con dobles (tests/core/codigos.test.mjs).
+// · Errores con nombre: no_existe, ya_usado, caducado, agotado, espera, invitado (los del servidor), vacio (nada escrito o demasiado corto, sin llamar al
+//   servidor) y red (sin cuenta, sin conexión o el servidor no contesta). El texto de cada uno, en español, sale de textoError y se traduce al pintar con tr().
+// Guía: docs/guia/core/codigos-regalo.md.
+'use strict';
+const CODIGOS = (() => {
+  const MIN = 3, MAX = 24;
+  const TEXTOS = Object.freeze({
+    no_existe: 'Ese código no existe. Revisa que esté bien escrito.',
+    ya_usado: 'Ya has canjeado este código.',
+    caducado: 'Este código ya ha caducado.',
+    agotado: 'Este código ya se ha agotado.',
+    espera: 'Demasiados intentos. Prueba otra vez dentro de un rato.',
+    invitado: 'Para canjear códigos necesitas una cuenta.',
+    vacio: 'Escribe el código.',
+    red: 'No se ha podido comprobar el código. Revisa tu conexión y prueba otra vez.',
+  });
+  // ---------- dominio ----------
+  // mayúsculas, solo A-Z, 0-9 y guion, hasta 24 caracteres (lo mismo que acepta el servidor)
+  const limpio = texto => String(texto == null ? '' : texto).toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, MAX);
+  const valido = codigo => typeof codigo === 'string' && codigo.length >= MIN && codigo.length <= MAX && /^[A-Z0-9-]+$/.test(codigo);
+  // la frase en español de un error; una clave que no se conoce da la de fallo de red
+  const textoError = clave => (Object.prototype.hasOwnProperty.call(TEXTOS, clave) ? TEXTOS[clave] : TEXTOS.red);
+  const fallo = error => Object.freeze({ ok: false, error });
+  // lo que contesta el servidor, como resultado con nombre
+  function resultado(r) {
+    if (r && r.ok === true) return Object.freeze({ ok: true, codigo: r.codigo || '', premio: r.premio || {}, dado: r.dado || {}, estado: r.estado == null ? null : r.estado });
+    const e = r && typeof r.error === 'string' && Object.prototype.hasOwnProperty.call(TEXTOS, r.error) ? r.error : 'red';
+    return fallo(e === 'vacio' ? 'red' : e);
+  }
+  // ---------- aplicación ----------
+  const hayCuenta = () => typeof CUENTA !== 'undefined' && !!CUENTA && !!CUENTA.activa;
+  const PUERTOS = Object.freeze({
+    activa: hayCuenta,
+    invitado: () => hayCuenta() && !!CUENTA.invitado,
+    rpc: (nombre, args) => (hayCuenta() ? CUENTA.rpc(nombre, args) : Promise.reject(new Error('sin_cuenta'))),
+    clave: () => 'codigo-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
+  });
+  const con = puertos => Object.assign({}, PUERTOS, puertos || {});
+  async function canjear(juego, texto, puertos) {
+    const p = con(puertos), codigo = limpio(texto);
+    if (!valido(codigo)) return fallo('vacio');
+    if (!p.activa()) return fallo('red');
+    if (p.invitado()) return fallo('invitado');   // un invitado no canjea: el juego le pide crear la cuenta
+    try { return resultado(await p.rpc('canjear', { p_juego: juego, p_codigo: codigo, p_clave: p.clave() })); }
+    catch (e) { return fallo('red'); }   // el rpc ya apunta su error en core/js/sistema/errores.js; aquí es «sin red»
+  }
+  // los códigos que la cuenta canjeó y siguen encendidos: { ok:true, lista:[{ codigo, premio }] } o { ok:false, error } (sin cuenta, invitado o sin red)
+  async function consulta(juego, puertos) {
+    const p = con(puertos);
+    if (!p.activa()) return fallo('red');
+    if (p.invitado()) return fallo('invitado');
+    try {
+      const r = await p.rpc('codigos_vivos', { p_juego: juego });
+      return Array.isArray(r) ? Object.freeze({ ok: true, lista: r }) : fallo('red');
+    } catch (e) { return fallo('red'); }
+  }
+  const vivos = async (juego, puertos) => { const r = await consulta(juego, puertos); return r.ok ? r.lista : []; };
+  return Object.freeze({ MIN, MAX, limpio, valido, textoError, resultado, canjear, consulta, vivos });
+})();
+if (typeof module !== 'undefined') module.exports = CODIGOS;
 
 ;
 // Fans Of · DATOS DE PARTIDA: el interruptor de core para ayudar a mejorar los juegos con datos ANÓNIMOS de las partidas (rendimiento, equilibrio…).

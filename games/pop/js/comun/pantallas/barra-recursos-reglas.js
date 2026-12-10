@@ -54,5 +54,10 @@ const PP_BARRA_REGLAS = Object.freeze((() => {
     const total = anchoNombre + hueco + anchoChip, x0 = centro - total / 2;
     return Object.freeze({ xNombre: x0 + anchoNombre / 2, xChip: x0 + anchoNombre + hueco });
   }
-  return { GRUPOS, MEDIDAS, grupos, cifra, medidas, etiqueta, pausaBaja, nombreConEstrella };
+  // el tamaño de letra del nombre del mundo: el normal, o menor si con la estrella no cabe en el hueco entre los botones de los lados (360 de ancho)
+  function tamNombre(tam, anchoNombre, anchoChip, hueco = 12, disponible = 360) {
+    const sitio = disponible - hueco - anchoChip;
+    return anchoNombre <= sitio ? tam : Math.max(14, Math.floor(tam * sitio / anchoNombre));
+  }
+  return { GRUPOS, MEDIDAS, grupos, cifra, medidas, etiqueta, pausaBaja, nombreConEstrella, tamNombre };
 })());

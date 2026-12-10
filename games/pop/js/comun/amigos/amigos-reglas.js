@@ -44,6 +44,13 @@ const PP_AMIGOS_REGLAS = Object.freeze((() => {
     const motivo = typeof x.motivo === 'string' ? x.motivo : null;
     return Object.freeze({ codigo, nombre: nombreDe(x.nombre), perfil: perfilDe(x.perfil), motivo });
   };
+  // alguien registrado de tu nivel (tarea 762): como un sugerido, con su mundo y su nivel en vez de motivo
+  const cercano = a => {
+    const x = objeto(a);
+    const codigo = codigoDe(x.codigo);
+    if (!codigo) return null;
+    return Object.freeze({ codigo, nombre: nombreDe(x.nombre), perfil: perfilDe(x.perfil), nivel: entero(x.nivel), mundo: entero(x.mundo) });
+  };
   const regalo = g => {
     const x = objeto(g);
     return Object.freeze({ id: x.id, codigo: codigoDe(x.codigo), nombre: nombreDe(x.nombre), perfil: perfilDe(x.perfil), creado: creadoDe(x.creado) });
@@ -55,7 +62,7 @@ const PP_AMIGOS_REGLAS = Object.freeze((() => {
     return Object.freeze({ codigo, nombre: nombreDe(x.nombre), frase: x.frase });
   };
   const congela = (xs, f) => Object.freeze(lista(xs).map(f).filter(Boolean));
-  // la respuesta de pop_amigos, limpia y congelada; ante basura, todo vacío (codigo null, hoy y tope por defecto)
+  // la respuesta de pop_amigos, limpia y congelada (de_tu_nivel pasa a deTuNivel; solo llega a cuentas registradas, SQL 294); ante basura, todo vacío (codigo null, hoy y tope por defecto)
   function normaliza(respuesta) {
     const r = objeto(respuesta);
     const buena = r.ok !== false;
@@ -66,6 +73,7 @@ const PP_AMIGOS_REGLAS = Object.freeze((() => {
       tope: buena && Number.isFinite(r.tope) && r.tope > 0 ? Math.trunc(r.tope) : TOPE_DIA,
       amigos: congela(dato('amigos'), amigo),
       sugeridos: congela(dato('sugeridos'), sugerido),
+      deTuNivel: congela(dato('de_tu_nivel'), cercano),
       regalos: congela(dato('regalos'), g => (Number.isInteger(objeto(g).id) ? regalo(g) : null)),
       gracias: congela(dato('gracias'), gracia),
       avisos: congela(dato('avisos'), a => (a && typeof a === 'object' ? Object.freeze({ ...a }) : null)),

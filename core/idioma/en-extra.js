@@ -110,7 +110,6 @@ IDIOMA.add({
   "Tu progreso se guarda en tu cuenta {e}: puedes jugar en cualquier aparato.": "Your progress is saved to your account {e}: you can play on any device.",
   "CERRAR SESIÓN": "SIGN OUT",
   "¿CERRAR SESIÓN?": "SIGN OUT?",
-  "Tu progreso sigue en tu cuenta y en este aparato. Para recuperarlo en otro, usa «Ya tengo cuenta».": "Your progress stays in your account and on this device. To get it back on another one, use \"I have an account\".",
   "Sesión cerrada": "Signed out",
   "BORRAR CUENTA": "DELETE ACCOUNT",
   "¿BORRAR TU CUENTA?": "DELETE YOUR ACCOUNT?",

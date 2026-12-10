@@ -392,6 +392,8 @@ if (typeof module !== 'undefined') module.exports = PUERTA_CARGA;
     'js/sistema/probador-partida.js',   // qué queda de la partida de core al resetear una cuenta de probador (PROBADOR_PARTIDA) y su gancho
     'js/cuenta/invitado-prueba.js', // el interruptor «Ver como invitado» del panel DEV (ADR 227); antes de cuenta.js
     'js/cuenta/dominio/eleccion.js', // la ventana «¿QUÉ PARTIDA QUIERES?»: comparar partidas y recordar lo elegido (tarea 408); antes de cuenta.js
+    'js/cuenta/dominio/sincronia.js', // cuándo avanzar a la partida de la nube sin preguntar y de qué cuenta es la de aquí (tarea 740, ADR 385); antes de cuenta.js
+    'js/cuenta/adaptadores/cuenta-almacen.js', 'js/cuenta/adaptadores/cuenta-ventana.js', 'js/cuenta/adaptadores/cuenta-duena.js', 'js/cuenta/adaptadores/cuenta-sesion.js', 'js/cuenta/adaptadores/cuenta-entrada.js',   // los trozos de cuenta.js: la partida de aquí, sus ventanas, de quién es y la sesión
     'js/sistema/cuenta.js',       // la partida también en la nube: cuenta de invitado, subir y bajar
     'js/cuenta/dominio/roles.js', 'js/cuenta/aplicacion/roles-casos.js', 'js/cuenta/adaptadores/roles-servidor.js', 'js/cuenta/adaptadores/roles-almacen.js',   // los roles de la cuenta (ADR 097): dominio, casos de uso y adaptadores
     'js/cuenta/roles.js',         //           su composición (CUENTA.roles), ya con CUENTA cargada
@@ -419,6 +421,7 @@ if (typeof module !== 'undefined') module.exports = PUERTA_CARGA;
     'js/sistema/horizontal.js',     // los juegos con el móvil tumbado: ¿está de pie?, y pantalla completa fijada en horizontal con un toque (ADR 133)
     'js/sistema/opciones-comunes.js', // el componente de la pantalla de Opciones: filas ya hechas (volumen, interruptor, idioma, cuenta, novedades, instalar, versión)
     'js/sistema/cuenta-pantalla.js', // la fila «Cuenta» de Opciones (guardar con email, entrar, cerrar sesión, borrar)
+    'js/sistema/codigos.js',       // los códigos regalo: limpiar, canjear y los códigos vivos de la cuenta (CODIGOS, tarea 118, ADR 380); cada juego pinta su ventana
     'js/sistema/datos-partida.js', // el interruptor «Datos de partida anónimos» (DATOS.activo()): lo miran las funciones que mandan datos
     'js/sistema/ahorro.js',        // el interruptor «Ahorro de batería» (AHORRO.activo(), AHORRO.densidad(dpr); avisa con fire('ahorro')): cada juego decide qué baja (ADR 218)
     'js/sistema/inclinacion-reglas.js', 'js/sistema/inclinacion.js',   // cuánto inclinas el móvil (INCLINACION.valor(), su interruptor en Opciones; ADR 320)
@@ -436,6 +439,7 @@ if (typeof module !== 'undefined') module.exports = PUERTA_CARGA;
     'js/sistema/telemetria.js',    // el progreso anónimo de una partida, en lotes (lo configura cada juego; respeta DATOS.activo())
     'js/sistema/tramos.js',        // cómo acaba cada intento de un tramo y los «raros», por una cola propia de TELEMETRIA (ADR 289)
     'js/sistema/errores.js',       // apunta en el servidor los fallos de código y los errores del servidor, para encontrarlos después
+    'js/sistema/cierres.js',       // en la app de Android, apunta en Errores (tipo «cierre») si la vez anterior se cerró sola (tarea 771)
     'js/sistema/juegos-portada.js',  // cómo sale cada juego tras los cambios de /gestion → Juegos (regla pura, ADR 203)
     'js/sistema/juegos-portada-datos.js',  // esos cambios (tabla juego_portada), guardados en el navegador
     'js/sistema/promo-reglas.js',  // a quién enseña nuestro anuncio: todos los vivos, más a menudo los más votados (ADR 109)
@@ -458,6 +462,8 @@ if (typeof module !== 'undefined') module.exports = PUERTA_CARGA;
     'js/sistema/probador.js',      // la cuenta de probador (rol alfa, ADR 146): comprar sin pagar, sumarse moneda y resetear la cuenta (PROBADOR); antes de cuenta.js
     'js/cuenta/invitado-prueba.js', // el interruptor «Ver como invitado» del panel DEV (ADR 227); antes de cuenta.js
     'js/cuenta/dominio/eleccion.js', // la ventana «¿QUÉ PARTIDA QUIERES?»: comparar partidas y recordar lo elegido (tarea 408); antes de cuenta.js
+    'js/cuenta/dominio/sincronia.js', // cuándo avanzar a la partida de la nube sin preguntar y de qué cuenta es la de aquí (tarea 740, ADR 385); antes de cuenta.js
+    'js/cuenta/adaptadores/cuenta-almacen.js', 'js/cuenta/adaptadores/cuenta-ventana.js', 'js/cuenta/adaptadores/cuenta-duena.js', 'js/cuenta/adaptadores/cuenta-sesion.js', 'js/cuenta/adaptadores/cuenta-entrada.js',   // los trozos de cuenta.js: la partida de aquí, sus ventanas, de quién es y la sesión
     'js/sistema/cuenta.js',        // la partida en la nube
     'js/cuenta/dominio/roles.js', 'js/cuenta/aplicacion/roles-casos.js', 'js/cuenta/adaptadores/roles-servidor.js', 'js/cuenta/adaptadores/roles-almacen.js',   // los roles de la cuenta (ADR 097)
     'js/cuenta/roles.js',          //           su composición (CUENTA.roles)
@@ -472,6 +478,7 @@ if (typeof module !== 'undefined') module.exports = PUERTA_CARGA;
     'js/sistema/horizontal.js',     // los juegos con el móvil tumbado: ¿está de pie?, y pantalla completa fijada en horizontal con un toque (ADR 133)
     'js/sistema/opciones-comunes.js', // el componente de la pantalla de Opciones: filas ya hechas (volumen, interruptor, idioma, cuenta, novedades, instalar, versión)
     'js/sistema/cuenta-pantalla.js', // la fila «Cuenta» (el juego la coloca en sus Opciones: window.filaCuenta)
+    'js/sistema/codigos.js',       // los códigos regalo: limpiar, canjear y los códigos vivos de la cuenta (CODIGOS, tarea 118, ADR 380); cada juego pinta su ventana
     'js/sistema/datos-partida.js', // el interruptor «Datos de partida anónimos» (DATOS.activo(); window.filaDatos para colocarlo en Opciones)
     'js/sistema/ahorro.js',        // el interruptor «Ahorro de batería» (AHORRO.activo(), AHORRO.densidad(dpr); avisa con fire('ahorro')): cada juego decide qué baja (ADR 218)
     'js/sistema/inclinacion-reglas.js', 'js/sistema/inclinacion.js',   // cuánto inclinas el móvil (INCLINACION.valor(), su interruptor en Opciones; ADR 320)
@@ -489,6 +496,7 @@ if (typeof module !== 'undefined') module.exports = PUERTA_CARGA;
     'js/sistema/telemetria.js',    // el progreso anónimo de una partida, en lotes (lo configura cada juego; respeta DATOS.activo())
     'js/sistema/tramos.js',        // cómo acaba cada intento de un tramo y los «raros», por una cola propia de TELEMETRIA (ADR 289)
     'js/sistema/errores.js',       // apunta en el servidor los fallos de código y los errores del servidor, para encontrarlos después
+    'js/sistema/cierres.js',       // en la app de Android, apunta en Errores (tipo «cierre») si la vez anterior se cerró sola (tarea 771)
     'js/sistema/juegos-portada.js',  // cómo sale cada juego tras los cambios de /gestion → Juegos (regla pura, ADR 203)
     'js/sistema/juegos-portada-datos.js',  // esos cambios (tabla juego_portada), guardados en el navegador
     'js/sistema/promo-reglas.js',  // a quién enseña nuestro anuncio: todos los vivos, más a menudo los más votados (ADR 109)

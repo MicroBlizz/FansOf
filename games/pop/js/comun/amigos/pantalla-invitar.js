@@ -19,17 +19,25 @@ function ppInvLola(texto) {
 /* ---------- el bote ---------- */
 function ppBotePastilla() {
   const b = ppAmEl('span', 'pp-bote-pastilla');
-  b.innerHTML = ppIcono('i-vida', 26, '#ff4a6a');
+  b.innerHTML = ppBoteImg('ab-corazon', 'pp-bote-ico');
   b.appendChild(ppAmEl('b', '', `${ppBote()}/${PP_BOTE.MAX}`));
   return b;
 }
-// el tarro, dibujado aquí: tapa dorada, cristal y tantos corazones como haya en el bote (hasta 20, en filas de 4 desde abajo)
+// el tarro de Yoshi (img-liso/ab-tarro.png, vacío), un corazón del bote por cada uno que haya, amontonados desde abajo, unos delante de otros, como caramelos
+// (cada hueco con su sitio, tamaño y giro fijos: el mismo bote se ve siempre igual), y por encima la tapa, el lazo y el contorno
+// (ab-tarro-encima.png): así se ven dentro del cristal y nunca tapan el lazo (Pepins, 10-12-2026). Medidas en % del dibujo
+// (herramientas/comfyui/pop/preparar_amigos.py): [izquierda, abajo, ancho, giro en grados]
+const PP_BOTE_HUECOS = Object.freeze([
+  [12, 12, 25, -14], [35, 11, 25, 8], [58, 12, 25, -6], [30, 17, 24, 18], [52, 18, 25, -12], [10, 19, 24, 10], [70, 19, 22, 16],
+  [20, 24, 25, -8], [44, 25, 24, 12], [64, 25, 25, -16], [6, 27, 22, -20], [32, 31, 25, 6], [54, 31, 24, -10], [74, 31, 20, 18],
+  [14, 34, 25, 14], [42, 36, 23, -18], [62, 37, 25, 8], [22, 39, 24, -6], [8, 39, 20, 22], [70, 40, 20, -14]]);
+const ppBoteImg = (k, clase, estilo = '') => `<img class="${clase}" src="${ppRuta(`img-liso/${k}.png`)}" alt=""${estilo ? ` style="${estilo}"` : ''}>`;
 function ppBoteTarro(n) {
-  const cor = (x, y) => `<path d="M${x} ${y + 7}l-8-8a5 5 0 0 1 8-5.5 5 5 0 0 1 8 5.5z" fill="#ff5fa2" stroke="#7a2a5a" stroke-width="1.5"/>`;
   let dentro = '';
-  for (let i = 0; i < n; i++) dentro += cor(32 + (i % 4) * 12 + (Math.floor(i / 4) % 2) * 4, 92 - Math.floor(i / 4) * 15);
-  return `<svg class="pp-bote-tarro" viewBox="0 0 100 110" aria-hidden="true"><rect x="32" y="6" width="36" height="12" rx="5" fill="#ffc21a" stroke="#3a1a3a" stroke-width="3"/>`
-    + `<rect x="18" y="16" width="64" height="88" rx="14" fill="#e9fbff" stroke="#3a1a3a" stroke-width="4"/>${dentro}</svg>`;
+  for (const [izq, abajo, ancho, giro] of PP_BOTE_HUECOS.slice(0, Math.min(n, PP_BOTE.MAX))) {
+    dentro += ppBoteImg('ab-corazon', 'pp-bote-cor', `left:${izq}%;bottom:${abajo}%;width:${ancho}%;transform:rotate(${giro}deg)`);
+  }
+  return `<div class="pp-bote-tarro" aria-hidden="true">${ppBoteImg('ab-tarro', 'pp-bote-cristal')}${dentro}${ppBoteImg('ab-tarro-encima', 'pp-bote-encima')}</div>`;
 }
 function ppBoteTarjeta() {
   const caja = ppAmEl('section', 'pp-am-bloque pp-bote'), n = ppBote(), cab = ppAmEl('h3', 'pp-am-sec pp-bote-titulo', tr('Tu bote'));
@@ -118,8 +126,11 @@ function ppInvCopiaCodigo(boton) {
 }
 function ppInvCabeza() {
   const caja = ppAmEl('section', 'pp-am-bloque pp-inv-caja');
-  caja.append(ppAmEl('h3', 'pp-am-sec', tr('Invita a tus amigos')),
-    ppAmEl('p', 'pp-inv-premio', tr('Cuando tu amigo gane el nivel {n}, los dos ganáis {c} corazones para el bote y {m} monedas.',
+  caja.insertAdjacentHTML('beforeend', ppBoteImg('ab-invitar', 'pp-inv-dibujo'));
+  const premio = ppAmEl('div', 'pp-inv-premio');
+  premio.insertAdjacentHTML('beforeend', ppBoteImg('ab-premio', 'pp-inv-regalo'));
+  caja.append(ppAmEl('h3', 'pp-am-sec', tr('Invita a tus amigos')), premio);
+  premio.appendChild(ppAmEl('p', '', tr('Cuando tu amigo gane el nivel {n}, los dos ganáis {c} corazones para el bote y {m} monedas.',
       { n: PP_INVITAR.NIVEL, c: PP_INVITAR.PREMIO.corazones, m: PP_INVITAR.PREMIO.monedas })));
   const pie = ppAmEl('div', 'pp-am-pie pp-am-pie-suelto pp-am-columna');
   const comparte = ppBoton(tr('COMPARTIR MI ENLACE'), 'pp-btn2 pp-azul', () => ppAmInvita(comparte));

@@ -75,6 +75,9 @@ IDIOMA.add({
   "Abre la tienda.": "Open the shop.",
   "Llega a la Cueva de Cristales.": "Reach the Crystal Cave.",
   "Juega un nivel del Mundo Píxel.": "Play a Pixel World level.", "Abre el camino de un mundo píxel.": "Open the path of a pixel world.", "Busca en el camino de un mundo píxel.": "Search the path of a pixel world.", "Sube por el camino de un mundo píxel.": "Go up the path of a pixel world.", "Busca las 10 monedas escondidas del Mundo Píxel.": "Find the 10 hidden coins of the Pixel World.", "Mira los retos de un mundo píxel.": "Check the challenges of a pixel world.", "Juega un nivel.": "Play a level.", "Rescata al compañero de un mundo.": "Rescue the buddy of a world.",
+  "Juega la Pesadilla del mundo 11.": "Play the Nightmare of world 11.", "Juega la Pesadilla del mundo 14.": "Play the Nightmare of world 14.",
+  "Juega la Pesadilla del mundo 15.": "Play the Nightmare of world 15.", "Juega la Pesadilla del mundo 16.": "Play the Nightmare of world 16.",
+  "Juega la Pesadilla del mundo 17.": "Play the Nightmare of world 17.",
   "Llega a la Selva de los Tucanes.": "Reach the Toucan Jungle.",
   "Llega al Oasis del Desierto.": "Reach the Desert Oasis.",
   "Llega al Volcán de Gominola.": "Reach the Gummy Volcano.",
@@ -93,6 +96,7 @@ IDIOMA.add({
   "Llega a los Agujeros Gemelos.": "Reach the Twin Black Holes.",
   "Llega a la Galaxia de Piruleta.": "Reach the Lollipop Galaxy.",
   "Llega al Jardín de Estrellas.": "Reach the Star Garden.",
+  "Rescata a Nebulín en la Nebulosa de Algodón.": "Rescue Nebulin in the Cotton Nebula.", "Rescata al Cadete en la Estación Orbital.": "Rescue the Cadet at the Orbital Station.",
   "Llega al Portal de las Constelaciones.": "Reach the Constellation Portal.",
   // los escondidos de Duelos y Pesadilla del Mundo Píxel (tarea 723)
   "Burbuja arcoíris de día en la Cueva de Cristales.": "Rainbow bubble in the Crystal Cave by day.",

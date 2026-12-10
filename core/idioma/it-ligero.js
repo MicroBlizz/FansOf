@@ -105,7 +105,7 @@ IDIOMA.add({
   "Tu progreso se guarda en tu cuenta {e}: puedes jugar en cualquier aparato.": "I tuoi progressi si salvano nel tuo account {e}: puoi giocare su qualsiasi dispositivo.",
   "CERRAR SESIÓN": "ESCI",
   "¿CERRAR SESIÓN?": "USCIRE?",
-  "Tu progreso sigue en tu cuenta y en este aparato. Para recuperarlo en otro, usa «Ya tengo cuenta».": "I tuoi progressi restano nel tuo account e su questo dispositivo. Per recuperarli su un altro, usa «Ho già un account».",
+  "Tu progreso sigue en tu cuenta. Este aparato empieza una partida nueva de invitado; al volver a entrar, recuperas la tuya.": "I tuoi progressi restano nel tuo account. Questo dispositivo inizia una nuova partita da ospite; quando accedi di nuovo, ritrovi la tua.",
   "Sesión cerrada": "Sessione chiusa",
   "BORRAR CUENTA": "ELIMINA ACCOUNT",
   "¿BORRAR TU CUENTA?": "ELIMINARE IL TUO ACCOUNT?",

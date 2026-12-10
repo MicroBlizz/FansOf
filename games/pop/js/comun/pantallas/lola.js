@@ -81,7 +81,15 @@ const PP_TUTO = {
   w37n1: [{ t: 'Solo agujeros. Piensa por dónde sale la cruz.' }],
   w38n1: [{ t: '¡Todo mezclado! Planetas, agujeros, cohetes y pétalos.' }],
   w39n1: [{ t: 'Cada toque cuenta. Busca los planetas primero.' }],
+  r4_planeta: [{ t: '¡Tu compañero salta a los planetas!' }],   // la primera vez que llevas a uno de los de planetas (ppTutorialesCompanerosR4, js/comun/mundos/habilidades-niveles.js; tarea 747)
+  r4_agujero: [{ t: '¡Tu compañero salta junto a un agujero!' }],
   w40n1: [{ t: '¡El CEO de esta dimensión te espera al final!' }],
+  // la regla de la Pesadilla del Valle Arcoíris (tarea 574, js/comun/mundos/pesadilla-lola.js): la primera vez de cada una; la manita señala una burbuja y brillan las que cambian
+  pes_aspa: [{ t: '¡Aspa! Cambian las esquinas, no los lados.', toque: true }],
+  pes_grande: [{ t: '¡Aspa grande! Llega a 2 casillas.', toque: true }],
+  pes_larga: [{ t: '¡Aspa larga! Cambia toda la diagonal.', toque: true }],
+  pes_damero: [{ t: 'Cada una es distinta: X es aspa, + es cruz.', toque: true }],
+  pes_ocho: [{ t: '¡Aspa y cruz a la vez! Cambian las 8 de alrededor.', toque: true }],
   // alrededor del tablero (tarea 724, js/comun/dibujo/tablero-vida.js): las cositas y el compañero en todos los mundos; la tubería, en los píxel
   cositas: [{ t: '¡Toca las cositas del fondo! A veces dan monedas.' }],
   pixelTubo: [{ t: 'Mira las tuberías: lo que entra por una, sale por la otra.' }],
@@ -96,7 +104,7 @@ const PP_TUTO = {
   r3_guardar: [{ t: 'Pulsa su botón para guardar y otra vez para volver.' }],
   r3_filasverdes: [{ t: 'Las filas verdes ya no necesitan ningún toque.' }],
   r3_calorfrio: [{ t: 'Su barrita sube si vas bien y baja si no.' }],
-  companeroAnima: [{ t: 'Tu compañero te anima. ¡Tócalo!' }],
+  companeroAnima: [{ t: 'Tu compañero te da pistas. ¡Tócalo!' }],
   // el camino con vida del Mundo Píxel (tareas 718 a 721, js/comun/camino/camino-vida.js): al abrir un camino píxel la primera vez, al ver la moneda escondida o el compañero, y el premio de las 10 monedas
   caminoPixel: [{ t: '¡Este camino tiene secretos! Toca lo que flota.' }],
   caminoMoneda: [{ t: 'Cada mundo esconde una moneda. ¡Busca las 10!' }],

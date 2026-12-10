@@ -35,12 +35,22 @@ function ppEsSuya(e, pref, falta = 0) {
   if (pref === 'aspaDoble') return e >= PP_ESP.aspa && e <= PP_ESP.camaleonCruz && falta >= 2;
   return e === pref || (pref === PP_ESP.hielo && ppEsHielo(e));
 }
+// `prefiere: 'agujero'` (los de rescate de la región 4, tarea 747): las burbujas normales pegadas a un agujero gemelo cuya cruz sale por el otro lado
+// (ppSaltaAgujeros, js/comun/mundos/regiones/espacio.js), solo si allí queda alguna arriba. Hacen falta la máscara, el lado y `esp`
+function ppSuyasAgujero(esp, falta, mask, n) {
+  const v = [];
+  if (mask && esp) for (let i = 0; i < falta.length; i++) {
+    if (falta[i] > 0 && !esp[i] && ppSaltaAgujeros(n, mask, esp, i).some(o => falta[o] > 0)) v.push(i);
+  }
+  return v;
+}
 // las casillas a las que salta de preferencia un compañero con ese `fx`: las que siguen arriba (`falta[i] > 0`: golpes que quedan) y son de su tipo. Con `fx.miel`
 // no cuentan las que ya tienen miel (`miel`: Set de casillas, ver PP_CAMALEON). [] si no prefiere nada o el tablero no tiene piezas especiales (`esp` null).
 // `prefiere: 'tubo'` (el Minerito fontanero de la región 3; Pepins, 08-12-2026): las pegadas a una tubería, las que alcanzan otra por el túnel
 // (ppVecinasTunel, js/comun/mundos/regiones/tunel.js); tocar una revienta también la del otro lado. Para eso hacen falta la máscara y el lado (`mask`, `n`)
 function ppSuyasDe(esp, falta, fx, miel, mask, n) {
   const v = [];
+  if (fx.prefiere === 'agujero') return ppSuyasAgujero(esp, falta, mask, n);
   if (fx.prefiere === 'tubo') {
     // solo si al otro lado queda alguna arriba y la casilla no es un aspa (el aspa revienta su dibujo, no la cruz que cruza el túnel)
     if (mask) for (let i = 0; i < falta.length; i++) {

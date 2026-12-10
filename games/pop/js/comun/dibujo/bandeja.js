@@ -149,8 +149,9 @@ function ppEspecial(c, cx, cy, r, i, T, t) {
   if (T.up[i] === 3) ppIconoEsp(c, 'i-cereza', cx, y - r * 0.55, r * 0.75, '#ff4a6a');
   c.restore();
 }
-// el aspa (arte de repuesto por código, hasta que Yoshi la dibuje): una equis blanca con borde, con una chispa de color en cada punta
+// el aspa: el dibujo de Yoshi (i-aspa, tarea 575) y, si aún no ha llegado, el de repuesto por código: una equis blanca con borde, con una chispa de color en cada punta
 function ppDibujaAspa(c, x, y, r) {
+  if (PP_IMG['i-aspa']) { ppDibujaEn(c, 'i-aspa', x, y, r * 1.6, true); return; }
   const d = r * 0.42;
   c.lineCap = 'round';
   for (const [ancho, color] of [[r * 0.34, '#4a2b2f'], [r * 0.2, '#ffffff']]) {

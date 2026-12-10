@@ -41,3 +41,8 @@
 #pp-ui .opt-row input[type="range"]::-moz-range-progress { height: 14px; border-radius: 999px; background: #ff6eb5; }
 #pp-ui .opt-row input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; margin-top: -9px; border-radius: 50%; border: 4px solid #c43a84; background: linear-gradient(180deg, #ffb3da, #ff6eb5); box-shadow: 0 3px 0 #c43a84; }
 #pp-ui .opt-row input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; border: 4px solid #c43a84; background: linear-gradient(180deg, #ffb3da, #ff6eb5); box-shadow: 0 3px 0 #c43a84; }
+/* la ventana de CÓDIGO REGALO (js/comun/tienda/codigos-pantalla.js, tarea 118): el campo de duelo.css (.pp-entrada) más ancho y con letra más pequeña para 24 caracteres */
+#pp-ui .pp-entrada.pp-entrada-codigo { width: 100%; max-width: 360px; box-sizing: border-box; font-size: 28px; letter-spacing: 3px; }
+#pp-ui .pp-cod-aviso { min-height: 1.4em; margin: 6px 0; color: #c43a84; font-weight: 700; }
+#pp-ui .pp-cod-aviso.malo { color: #d6224f; }
+#pp-ui .pp-cod-dado { margin: 8px 0; }

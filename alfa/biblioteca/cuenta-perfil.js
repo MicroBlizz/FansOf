@@ -32,19 +32,11 @@ const CUENTA_PERFIL = (() => {
   // el nombre del personaje para el aria-label: 'pop:lola' → 'Lola'
   const nombrePersonaje = (id, caras) => { const p = caras.partes(texto(id))[1] || ''; return p.charAt(0).toUpperCase() + p.slice(1); };
 
-  // el nombre: letras, números, espacio, '_', '.' y '-', sin espacios de más, hasta 14; al menos 3
-  function limpiarNombre(v) {
-    const limpio = texto(v).replace(/[^\p{L}\p{N} _.-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14);
-    return limpio.length < 3 ? { ok: false, motivo: 'nombre_corto' } : { ok: true, valor: limpio };
-  }
-  // lo que contesta el servidor al cambiar el nombre (perfil_nombre lanza con el motivo en el mensaje) → un motivo con nombre
-  function motivoDelNombre(mensaje) {
-    const m = texto(mensaje);
-    if (/nombre_no_vale/.test(m)) return 'nombre_no_vale';
-    if (/nombre_corto/.test(m)) return 'nombre_corto';
-    if (/perfil_nombre|404|PGRST/.test(m)) return 'no_disponible';
-    return 'red';
-  }
+  // el nombre y lo que contesta el servidor al cambiarlo: las reglas de core (core/js/cuenta/dominio/nombre.js, CUENTA_NOMBRE; en node se piden)
+  const NOMBRE = typeof CUENTA_NOMBRE !== 'undefined' ? CUENTA_NOMBRE : require('../core/js/cuenta/dominio/nombre.js');
+  const limpiarNombre = v => NOMBRE.limpiar(v);
+  const motivoDelNombre = mensaje => NOMBRE.motivo(mensaje).motivo;
+  const esperaDelNombre = mensaje => NOMBRE.motivo(mensaje).desde;   // con 'nombre_espera', desde cuándo se puede (texto ISO); si no, ''
   function limpiarEmail(v, actual = '') {
     const e = texto(v).trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return { ok: false, motivo: 'email_mal' };
@@ -88,6 +80,7 @@ const CUENTA_PERFIL = (() => {
     juego_no_vale: 'Ese juego no vale. Elige otro.',
     nombre_corto: 'Tiene que tener al menos 3 letras o números.',
     nombre_no_vale: 'Ese nombre no está permitido. Prueba con otro.',
+    nombre_espera: 'Ya te cambiaste el nombre hace poco: podrás cambiarlo otra vez el {f}.',   // {f}: el día (lo pone la pantalla)
     no_disponible: 'Esto todavía no está disponible. Vuelve a probar en un rato.',
     email_mal: 'Ese email no parece bien escrito',
     email_igual: 'Ese ya es tu email.',
@@ -97,7 +90,7 @@ const CUENTA_PERFIL = (() => {
   const aviso = motivo => AVISOS[motivo] || AVISOS.red;
 
   const reglas = Object.freeze({ PESTANAS, CARA_POR_DEFECTO, PALABRA_BORRAR, AVISOS, VACIO, perfil, conCambio, pestana, caraVisible, grupoInicial, nombrePersonaje,
-    limpiarNombre, motivoDelNombre, limpiarEmail, confirmaBorrar, archivoDatos, juegosDeBiblioteca, juegoElegido, misJuegos, aviso });
+    limpiarNombre, motivoDelNombre, esperaDelNombre, limpiarEmail, confirmaBorrar, archivoDatos, juegosDeBiblioteca, juegoElegido, misJuegos, aviso });
   if (typeof module !== 'undefined') module.exports = reglas;
   return reglas;
 })();

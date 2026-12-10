@@ -2,7 +2,7 @@
 // con euros, que está preparada pero APAGADA:
 // · el regalo diario de Lola está en regalo.js: es gratis y el anuncio solo lo duplica
 // · probar una piel (pelaje, capa, tronco o estela) que no tienes durante una partida, con un anuncio
-// · los packs con euros (zanahorias, bienvenida, «Zanahoria doble» y «Sin anuncios»), tras el flag 'jump-tienda-real': no se vende nada
+// · los packs con euros (zanahorias, bienvenida, «Zanahoria doble» y «Sin anuncios»), solo en desarrollo (tiendaReal): no se vende nada
 //   hasta que Arkioner diga sí y esté Google Play Billing; mientras, comprar solo avisa de que aún no está abierta.
 'use strict';
 
@@ -44,7 +44,8 @@ function tengoPiel(campo, valor) {
 // Jump no tiene azar: las zanahorias solo compran cosas a precio fijo. Por eso aquí se venden zanahorias con euros (excepción
 // a PLAN-MONEDAS.md pedida a Arkioner en PLAN-JUMP.md, sección 6). Todo cobro pasa por MONEDAS.compraReal (core): en desarrollo es
 // una compra de prueba; en la web dice que aún no está a la venta. Nada se vende hasta el sí de Arkioner y Google Play Billing.
-const tiendaReal = () => NUCLEO.flag('jump-tienda-real', 'Fans of Jump: packs con euros en el puesto de Lola (zanahorias, bienvenida, Zanahoria doble y Sin anuncios). Apagado hasta el sí de Arkioner y Google Play Billing', false);
+// Sin flag (ADR 396): a medias, solo en desarrollo, hasta el sí de Arkioner y Google Play Billing. Los packs: zanahorias, bienvenida, Zanahoria doble y Sin anuncios.
+const tiendaReal = () => !!NUCLEO.desarrollo;
 // [clave, nombre, qué da, precio en euros, entrega]
 const PACKS = [
   ['bienvenida', 'Pack de bienvenida', 'Solo una vez: 2.000 zanahorias, 3 cascos de obra y 3 mirillas.', 1.99, () => { GUARDA.zanas += 2000; GUARDA.kit.casco = (GUARDA.kit.casco || 0) + 3; GUARDA.kit.mirilla = (GUARDA.kit.mirilla || 0) + 3; }],

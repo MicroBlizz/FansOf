@@ -25,3 +25,7 @@
 .pp-pf-puesto { background: #4fc964; } .pp-pf-tuyo { background: #4aa8f0; }
 .pp-pf-cosa .pp-precio { font-size: 20px; font-weight: 700; color: #c43a84; }
 .pp-pf-cita { margin: 0; font-size: 26px; color: #7a3a7a; background: #fff; border: 3px solid #ff9ccf; border-radius: 18px; padding: 10px 16px; }
+/* la ventana TU NOMBRE (js/comun/coleccion/pantalla-nombre.js, tarea 782): el campo de duelo.css (.pp-entrada), ancho y sin mayúsculas, y su aviso */
+#pp-ui .pp-entrada.pp-entrada-nombre { width: 100%; max-width: 360px; box-sizing: border-box; font-size: 30px; letter-spacing: 1px; text-transform: none; }
+#pp-ui .pp-pf-nombre-aviso { min-height: 1.4em; margin: 6px 0; color: #c43a84; font-weight: 700; }
+#pp-ui .pp-pf-nombre-aviso.malo { color: #d6224f; }

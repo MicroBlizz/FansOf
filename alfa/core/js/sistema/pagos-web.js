@@ -1,14 +1,14 @@
 // Fans Of · PAGOS_WEB: compras con euros en la WEB, con la ventana de pago de Paddle (docs/core/TIENDA.md §3, docs/decisiones/007-pasarela-web-paddle.md).
 // Es la pareja de PAGOS (pagos.js, Google Play en la app de Android) y sigue sus mismas reglas: aquí NUNCA se da nada. El servidor (Edge Function `pagos`,
 // servidor/funciones/pagos) crea el cobro con el precio de `productos`, lo comprueba con Paddle y entrega con las mismas funciones que la app.
-// Solo funciona si: no es la app de Android, el flag `pago-web` está abierto (primero en la alfa) y la config del servidor `paddle` trae el token público
+// Solo funciona si: no es la app de Android, el grifo `pago-web` está abierto (primero en la alfa) y la config del servidor `paddle` trae el token público
 // (`{ "token": "test_…" }` en pruebas, `live_…` el de verdad; `minimo`: los packs por debajo de ese precio no se ofrecen en la web, que la comisión fija se los come).
 'use strict';
 const PAGOS_WEB = (() => {
   const tr = (t, d) => (typeof IDIOMA !== 'undefined' && IDIOMA.tr ? IDIOMA.tr(t, d) : t);
   const app = () => { const C = window.Capacitor; return !!(C && typeof C.isNativePlatform === 'function' && C.isNativePlatform()); };
   const conf = () => { const c = typeof NUCLEO !== 'undefined' && NUCLEO.configRemota && NUCLEO.configRemota('paddle'); return c && typeof c === 'object' && /^(test|live)_[A-Za-z0-9]+$/.test(c.token || '') ? c : null; };
-  const abierto = () => typeof NUCLEO !== 'undefined' && NUCLEO.flag && NUCLEO.flag('pago-web', 'Compras con euros en la web, con Paddle (docs/core/TIENDA.md §3)', false);
+  const abierto = () => typeof NUCLEO !== 'undefined' && NUCLEO.grifo && NUCLEO.grifo('pago-web', 'Compras con euros en la web, con Paddle (docs/core/TIENDA.md §3)', false);   // grifo permanente (ADR 396); cerrado sin fila
   const disponible = () => !app() && abierto() && !!conf() && typeof CUENTA !== 'undefined' && CUENTA.activa && typeof AJUSTES !== 'undefined' && !!AJUSTES.id;
   const minimo = () => { const m = (conf() || {}).minimo; return typeof m === 'number' && m >= 0 ? m : 2; };   // en euros
 

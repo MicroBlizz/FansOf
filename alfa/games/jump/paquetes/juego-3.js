@@ -1166,7 +1166,7 @@ function pintaTienda() {
   marco('El puesto de Lola', x, y, w, h, PASTEL.melocoton);
   pastillaZanas(x + 6, y + 7);
   spriteConejo('quieto' + Math.floor(JUEGO.t * 7) % 8, x + w - 18, y + 22, 3.6);
-  if (tiendaReal()) {   // los packs con euros (anuncios.js), de momento solo con el flag
+  if (tiendaReal()) {   // los packs con euros (anuncios.js), de momento solo en desarrollo
     const on = PANEL.pestana === 'packs';
     caja(x + w - 64, y + 8, 30, 12, 4, on ? PASTEL.oro : PASTEL.fondo, OLC, 0.7); letras(tr('Packs'), x + w - 49, y + 14.4, 6.6, on ? PASTEL.texto : PASTEL.suave, { max: 26 });
     boton(x + w - 66, y + 6, 34, 16, () => { PANEL.pestana = 'packs'; PANEL.scroll = 0; SONIDO.boton(); });

@@ -578,6 +578,20 @@ IDIOMA.add({
   "Te quedan {n} en el buzón: recógelos cuando gastes corazones.": "You have {n} left in the mailbox: collect them when you spend hearts.",
   "Arcoíris de la raid": "Raid Rainbow",
   "Sale en las burbujas sorpresa de la raid. ¡Muy pocas veces!": "It comes out of the raid surprise bubbles. Very rarely!",
+  // la ventana TU NOMBRE (js/comun/coleccion/pantalla-nombre.js, tarea 782)
+  "CAMBIAR NOMBRE": "CHANGE NAME",
+  "Tu nombre": "Your name",
+  "GUARDAR": "SAVE",
+  "Comprobando…": "Checking…",
+  "Ahora te llamas {n}": "You're now called {n}",
+  "CREAR CUENTA": "CREATE ACCOUNT",
+  "Así te verán en los duelos, el ranking y tus amigos, en todos los juegos. Puedes cambiarlo gratis una vez cada {n} días.": "This is how you'll appear in duels, the ranking and to your friends, in every game. You can change it for free once every {n} days.",
+  "Tiene que tener al menos 3 letras o números.": "It needs at least 3 letters or numbers.",
+  "Ese nombre no está permitido. Prueba con otro.": "That name isn't allowed. Try another one.",
+  "Ya te cambiaste el nombre hace poco: podrás cambiarlo otra vez el {f}.": "You changed your name recently: you can change it again on {f}.",
+  "Para cambiar tu nombre hace falta una cuenta.": "You need an account to change your name.",
+  "Esto todavía no está disponible. Vuelve a probar en un rato.": "This isn't available yet. Try again in a while.",
+  "Sin conexión: prueba otra vez en un rato": "No connection: try again in a while",
 });
 
 ;

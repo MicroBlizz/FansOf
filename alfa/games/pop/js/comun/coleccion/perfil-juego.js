@@ -6,7 +6,7 @@
 //   `motivo` es el del servidor (jefe, regalo, pase, pagina, seguidos; ayuda, seguir, vidas, hueco, infinitas, mundo). Sin motivo son perlas de prueba (panel DEV).
 // · La cuenta de probador (rol alfa, tarea #120, ADR 146): los ganchos 'probador-regalo' (las perlas que suma el servidor) y
 //   'probador-reseteo' (vaciar lo de este móvil tras resetear la cuenta; las reglas, en js/comun/partida/reseteo.js).
-// · PP_MI: el catálogo entero (con los personajes), lo que tengo, lo que llevo puesto y los casos de uso de la pantalla: poner y comprar.
+// · PP_MI: el catálogo entero (con los personajes), lo que tengo, lo que llevo puesto y los casos de uso de la pantalla: poner y comprar; y el nombre de la cuenta.
 'use strict';
 const PP_SRV = PP_PERLAS.crea({
   cuenta: typeof CUENTA !== 'undefined' ? CUENTA : null, save: () => SAVE, guarda: ppGuarda, cola: COLA,
@@ -70,5 +70,8 @@ const PP_MI = (() => {
     if (nombre || typeof CUENTA === 'undefined' || !CUENTA.activa) return;
     CUENTA.perfil().then(p => { if (p && typeof p.nombre === 'string' && p.nombre) { nombre = p.nombre; if (typeof ppPerfilRepinta === 'function') ppPerfilRepinta(); } });
   }
-  return { cat, yo, perfil, dato, idDe, puesto, loTengo, precio, pon, compra, pideNombre, get nombre() { return nombre || tr('Tú'); } };
+  // el nombre recién cambiado en Pop (js/comun/coleccion/pantalla-nombre.js, tarea 782): el servidor ya dijo que sí
+  const apuntaNombre = n => { nombre = n; };
+  const nombreCuenta = () => nombre;   // el de la cuenta tal cual ('' si aún no ha llegado o no hay)
+  return { cat, yo, perfil, dato, idDe, puesto, loTengo, precio, pon, compra, pideNombre, apuntaNombre, nombreCuenta, get nombre() { return nombre || tr('Tú'); } };
 })();

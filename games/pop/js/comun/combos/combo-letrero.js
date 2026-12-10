@@ -3,7 +3,7 @@
 // (nubecita con estrellitas alrededor y, desde x5, un arcoíris detrás) y PEGATINA (chapa festoneada que gira, con una estrellita por paso y
 // confeti). Todos con carita y mofletes, y más grandes cuanto más largo es el combo. El número lleva borde blanco y otro oscuro para que se
 // lea sobre cualquier color. Sale junto a la burbuja del toque que lo hace (tuyo o del salto de un compañero), así que cambia de sitio en
-// cada paso. Las cuentas (qué dibujo, color, tamaño y sitio) están en js/comun/combos/combo-letrero-reglas.js. Lo pinta ppPintaEfectos (js/comun/dibujo/pintar.js)
+// cada paso; en los niveles, chico, al lado del dedo y subiendo como un globo (tarea 800). Las cuentas (qué dibujo, color, tamaño y sitio) están en js/comun/combos/combo-letrero-reglas.js. Lo pinta ppPintaEfectos (js/comun/dibujo/pintar.js)
 // con ppComboKawaii; con el flag cerrado sale el letrero de siempre.
 'use strict';
 const PP_TINTA_COMBO = '#6b2c4a';
@@ -98,8 +98,10 @@ function ppComboEn(c, n, t, x, y, s = 1) {
   c.restore();
 }
 // el letrero entero, junto a la burbuja del toque (combo.i) del tablero de geometría g (ppGeom, js/comun/dibujo/pintar.js)
+// (chico, al lado del dedo, subiendo y tambaleándose: PP_COMBO_LETRERO.alLado; tarea 800)
 function ppComboKawaii(c, combo, g) {
-  const { n, t, i } = combo;
+  const { n, t, i } = combo, L = PP_COMBO_LETRERO;
   const [cx, cy] = i >= 0 && i < g.n * g.n ? ppCentro(g, i) : [NaN, NaN];
-  ppComboJunto(c, n, t, cx, cy, { arriba: g.y - 22, abajo: g.y + g.lado - 90 });   // abajo: sin bajar hasta el equipo
+  const [x, y, giro] = L.alLado(cx, cy, n, t, { arriba: g.y - 22, abajo: g.y + g.lado - 90 });   // abajo: sin bajar hasta el equipo
+  c.save(); c.translate(x, y); c.rotate(giro); ppComboEn(c, n, t, 0, 0, L.CHICO); c.restore();
 }

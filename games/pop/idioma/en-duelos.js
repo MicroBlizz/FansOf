@@ -11,7 +11,7 @@ IDIOMA.add({
   "Desliza por burbujas seguidas": "Swipe across bubbles in a line",
   "Suelta y juega el rival": "Let go and your rival plays",
   "Haz pop en las que quieras de una fila o columna": "Pop any you like from one row or column",
-  "La barra baja solo en tu turno. ¡Piensa rápido, pero no falles!": "The bar drops only on your turn. Think fast, but don't slip!",
+  "La barra baja solo en tu turno. ¡Piensa rápido!": "The bar drops only on your turn. Think fast!",
   "¡Jefe! Desliza por burbujas seguidas, en fila o columna.": "Boss! Swipe across bubbles in a line, row or column.",
   "¡Jefe final! Pop en las que quieras de una fila o columna.": "Final boss! Pop any you like from one row or column.",
   "La barra de estrellas baja en tu turno. ¡No tardes!": "The star bar drops on your turn. Be quick!",

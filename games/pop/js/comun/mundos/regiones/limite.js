@@ -13,19 +13,31 @@ function ppLimiteCercano(tiradas, obj, pasaCon) {
   }
   return mejor;
 }
-// quién mide el nivel (la lista desde el mundo 2) y con qué equipo: con `conEquipo` (la nueva dificultad, js/comun/partida/dificultad.js), salvo en los dos de entrada,
-// el equipo típico del mundo y la racha al máximo (tarea 494, ADR 269)
+// quién mide el nivel (la lista desde el mundo 2) y con qué equipos: con `conEquipo` (la nueva dificultad, js/comun/partida/dificultad.js), salvo en los dos de entrada,
+// los equipos de ese mundo (PP_EQUIPOS_MUNDO, regiones/equipos-mundo.js: varios, para que haya varias maneras de pasar; tarea 780), sin racha: la racha suma encima.
+// `equipo` es el primero (el que más ayuda), el que se guarda en la ficha del nivel
 function ppQuienEs(t, conEquipo) {
   const lista = ppQuienMide(t.g) === 'lista', tuto = t.l <= 2 && !t.dif;
-  return { lista, tuto, equipo: conEquipo && lista && !tuto ? PP_CFG.equipoTipico[t.m] : null };
+  const equipos = conEquipo && lista && !tuto ? PP_EQUIPOS_MUNDO[t.m] || null : null;
+  return { lista, tuto, equipos, equipo: equipos ? equipos[0] : null };
 }
-// las partidas simuladas de quien juega normal: sus toques (con equipo, los netos: los pagados menos los de más que dan racha y equipo, y una moneda resta un toque)
+// las partidas de cada equipo del mundo: sus toques netos (los pagados menos los de más que da el equipo; una moneda resta un toque), repartidas a partes iguales
+function ppTiradasEquipos(t, equipos, monedas) {
+  const { n, mk, need, esp, az } = t, cada = Math.ceil(PP_CFG.generador.tiradasEquipo / equipos.length);
+  return equipos.map(eq => Array.from({ length: cada }, () => PP_LISTA_EQUIPO.toquesNetos(n, mk, need, esp, eq, 0, az, t.m) - monedas));
+}
+// las partidas simuladas de quien juega normal: { tiradas: sus toques, porEquipo: con equipos, las de cada uno (si no, null) }
 function ppTiradas(t, q, costo, monedas) {
   const { n, mk, need, esp, az } = t, G = PP_CFG.generador, tiradas = [];
-  if (q.equipo) for (let k = 0; k < G.tiradasEquipo; k++) tiradas.push(PP_LISTA_EQUIPO.toquesNetos(n, mk, need, esp, q.equipo, PP_CFG.racha.max, az, t.m) - monedas);
-  else if (q.lista) for (let k = 0; k < G.tiradasLista; k++) tiradas.push(costo(ppVorazLista(n, mk, need, az, esp).toques));
+  if (q.equipos) { const porEquipo = ppTiradasEquipos(t, q.equipos, monedas); return { tiradas: porEquipo.flat(), porEquipo }; }
+  if (q.lista) for (let k = 0; k < G.tiradasLista; k++) tiradas.push(costo(ppVorazLista(n, mk, need, az, esp).toques));
   else for (let k = 0; k < G.tiradas; k++) tiradas.push(costo(ppVoraz(n, mk, need, az, 0.25, esp).toques));
-  return tiradas;
+  return { tiradas, porEquipo: null };
+}
+// con equipos, lo menos que hace falta para que CADA equipo del mundo gane en `pasaCadaEquipo` de sus partidas (varias maneras de pasar; tarea 780)
+function ppLimiteEquipos(porEquipo) {
+  const p = PP_CFG.generador.pasaCadaEquipo;
+  return Math.max(...porEquipo.map(x => { const s = [...x].sort((a, b) => a - b); return s[Math.max(0, Math.ceil(p * s.length) - 1)]; }));
 }
 // quien no se despista nunca tiene que poder: tantos toques como su mejor partida (tarea #196); con equipo, la mejor de las partidas de la lista con equipo
 function ppMejorPartida(t, q, tiradas, costo) {
@@ -34,7 +46,7 @@ function ppMejorPartida(t, q, tiradas, costo) {
   return mejor;
 }
 // el límite: el que deja pasar a quien juega normal con la probabilidad más cercana a la curva (tarea #196)…
-function ppLimiteDe(t, q, tiradas, costo, optL) {
+function ppLimiteDe(t, q, { tiradas, porEquipo }, costo, optL) {
   const { g, dif, m } = t, lista = q.lista, tuto = q.tuto;
   const base = ppBaseTope(m, optL, tiradas, lista && !q.equipo);   // desde dónde se cuenta el tope (js/comun/mundos/regiones/curva.js)
   const pasaCon = lim => tiradas.filter(x => x <= lim).length / tiradas.length;
@@ -46,6 +58,8 @@ function ppLimiteDe(t, q, tiradas, costo, optL) {
   // pero sin muros: si casi nadie lo pasaría, un toque más hasta llegar al suelo (más bajo en los difíciles y los jefes; la lista, sin muros por debajo del 35 %)…
   const suelo = lista ? 0.35 : ppEsDificil(g) || ppEsJefe(g) || dif ? 0.15 : 0.25;
   while (pasaCon(limite) < suelo && limite < base + 4) limite++;
+  // con equipos: que todos puedan, y el suelo: el equipo nunca hace más de la mitad del nivel (tarea 780; el 219 salía con 2 toques y un mínimo de 10)
+  if (porEquipo) limite = Math.max(limite, ppLimiteEquipos(porEquipo), Math.ceil(optL * PP_CFG.generador.sueloEquipo));
   limite = Math.max(limite, ppMejorPartida(t, q, tiradas, costo), 1);   // con equipo, los toques netos pueden salir a 0 en un tablero muy pequeño: nunca menos de 1
   if (t.entrada) limite = optL + PP_CFG.primeros.sobra;   // los de entrada, con toques de sobra: no se pueden perder (tarea 684)
   return { limite, pasa: pasaCon(limite) };
@@ -62,8 +76,8 @@ function ppMide(t, conEquipo) {
   const opt = ppOptimo(n, mk, need, 80000, esp, t.m >= PP_MUNDOS_POR_REGION);
   // con monedas (región 3) una tirada vale su presupuesto inicial, no su longitud (regiones/moneda.js); sin ellas, su longitud
   const monedas = ppContarMonedas(esp), costo = monedas ? x => ppPresupuesto(n, mk, need, esp, x) : x => x.length;
-  const q = ppQuienEs(t, conEquipo), tiradas = ppTiradas(t, q, costo, monedas);
-  const { limite, pasa } = ppLimiteDe(t, q, tiradas, costo, costo(opt));
+  const q = ppQuienEs(t, conEquipo);
+  const { limite, pasa } = ppLimiteDe(t, q, ppTiradas(t, q, costo, monedas), costo, costo(opt));
   return ppFicha(t, opt, limite, pasa, q.equipo);
 }
 // el nivel que dice la tabla de medidas (regiones/elecciones.js, ppMedida): el tablero elegido, sin medir. La solución `opt` es la del calculador rápido (sin

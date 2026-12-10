@@ -45,6 +45,7 @@ function ppPfResumen() {
     <p class="pp-pf-linea"><b>${tr('Efecto')}</b> ${tr(d('efecto', P.efecto).nombre || '')}</p>
     <p class="pp-pf-linea"><b>${tr('Entrada')}</b> ${tr(d('entrada', P.entrada).nombre || '')}</p>`);
   if (!PP_SRV.puedeComprar()) r.insertAdjacentHTML('beforeend', `<p class="pp-pf-nota">${tr('Para comprar hace falta conexión y tu cuenta')}</p>`);
+  r.appendChild(ppBoton(tr('CAMBIAR NOMBRE'), 'pp-btn2 pp-pf-mas', ppVentanaNombre));   // js/comun/coleccion/pantalla-nombre.js (tarea 782)
   const b = ppBoton('', 'pp-btn2 pp-oro pp-pf-mas', () => ppTienda(() => ppVentanaPerfil(), 'perlas'));
   b.innerHTML = `${ppIcono('i-perlas', 26, '#ffd1ec')}${tr('MÁS PERLAS')}`;
   r.appendChild(b);
@@ -94,7 +95,7 @@ function ppVentanaPerfil(tab) {
   const antes = ppPfAbierta() && !tab && $pp('.pp-pf-lista') ? $pp('.pp-pf-lista').scrollTop : 0;
   PP_PF.compra = null; PP_MI.pideNombre();
   const t = ppAbre(`<h2>${tr('Mi perfil')}</h2>`, true);
-  t.classList.add('pp-perfil');
+  t.classList.add('pp-perfil', 'pp-pf-grande');   // grande, con su marco (tarea 797): solo la lista; comprar y el nombre siguen pequeñas
   const arriba = ppPfEl('div', 'pp-pf-arriba'); arriba.append(ppPfPanel(), ppPfResumen()); t.appendChild(arriba);
   if (PP_PF.aviso) t.appendChild(ppPfEl('p', 'pp-pf-aviso', ppEsc(PP_PF.aviso)));
   const tabs = ppPfEl('div', 'pp-tabs pp-pf-tabs');

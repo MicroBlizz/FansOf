@@ -41,15 +41,16 @@ const PP_VICTORIA = Object.freeze({
     const s = Math.max(0, Math.floor(Number(seg) || 0));
     return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   },
-  // Las casillas de datos. `r` = { duelo, toques, minimo, errores, seg, intento }. En un duelo no hay toques ni mínimo: salen los errores.
+  // Las casillas de datos. `r` = { duelo, toques, minimo, piensa, porEstrella, seg, intento }. En un duelo no hay toques ni mínimo: sale lo que has
+  // pensado en tus turnos (`piensa`, lo que ha bajado la barra de estrellas; tarea 798).
   datos(r) {
-    const propias = r.duelo ? [['errores', String(r.errores || 0)]] : [['toques', String(r.toques)], ['minimo', String(r.minimo)]];
+    const propias = r.duelo ? [['piensa', PP_VICTORIA.reloj(r.piensa)]] : [['toques', String(r.toques)], ['minimo', String(r.minimo)]];
     const todas = propias.concat([['tiempo', PP_VICTORIA.reloj(r.seg)], ['intento', String(Math.max(1, r.intento || 1))]]);
     return Object.freeze(todas.map(([clave, valor]) => Object.freeze({ clave, valor })));
   },
   // La frase de debajo de las casillas: el piropo si lo has bordado, o qué hace falta para las 3 estrellas
   frase(r) {
-    if (r.duelo) return Object.freeze({ clave: (r.errores || 0) === 0 ? 'limpio' : 'sinErrores' });
+    if (r.duelo) return Object.freeze((r.piensa || 0) < r.porEstrella ? { clave: 'rapido' } : { clave: 'enMenos', t: PP_VICTORIA.reloj(r.porEstrella) });
     return Object.freeze(r.toques <= r.minimo ? { clave: 'minimo' } : { clave: 'faltan', n: r.minimo });
   },
   // Cuánta fiesta lleva cada nota: trocitos de confeti y destellos alrededor de las estrellas (Pepins, 19-11-2026: «que sea una

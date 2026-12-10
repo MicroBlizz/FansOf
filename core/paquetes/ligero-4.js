@@ -726,7 +726,7 @@ if (typeof module !== 'undefined') module.exports = ATRAS;
 // sigue con el aviso normal. Si Google no responde (sin Play, sin red), nunca se obliga: se juega.
 // Como mucho pregunta una vez cada DIAS_ENTRE días por la misma versión (no agobiar a quien dijo «No, gracias»).
 // En la web no hace nada. Necesita el plugin nativo `Actualizar` (android-app, Actualizar.java); sin él (versiones viejas de la app), nada.
-// Interruptor de seguridad: flag «aviso-actualizar», abierto si no hay fila (se cierra desde /gestion si algo falla, sin sacar versión).
+// Interruptor de seguridad: grifo «aviso-actualizar», abierto si no hay fila (se cierra desde /gestion → Config si algo falla, sin sacar versión).
 // ACTUALIZAR.crear(d) es la lógica sin página (para los tests); el final de este archivo la conecta con la app.
 'use strict';
 const ACTUALIZAR = (() => {
@@ -813,7 +813,7 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
     const a = ACTUALIZAR.crear({
       plugin,
       hayJuego: () => typeof HOOKS !== 'undefined' && !!(HOOKS['actualizacion-lista'] && HOOKS['actualizacion-lista'].length),
-      abierto: () => NUCLEO.flag('aviso-actualizar', 'Avisar en la app de Android de la versión nueva de Google Play (tarea 729); cerrado, no se pregunta', true),
+      abierto: () => NUCLEO.grifo('aviso-actualizar', 'Avisar en la app de Android de la versión nueva de Google Play; cerrado, no se pregunta', true),   // grifo de emergencia (ADR 396); abierto sin fila
       leeAviso: () => { try { return JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch (e) { return null; } },
       guardaAviso: v => { try { localStorage.setItem(CLAVE, JSON.stringify(v)); } catch (e) { /* sin guardar: preguntará otra vez al abrir */ } },
       ahora: () => Date.now(),
@@ -1713,7 +1713,7 @@ const ANUNCIOS = (() => {
   const ESPERA_H5 = 8000;        // si la web no responde en tanto, se da por no cargado
   const GRACIA_MS = 600;         // lo que la capa del anuncio ignora los toques al salir (un doble toque no la atraviesa)
   const CLAVE_PERMISO = 'fansof-anuncios';   // 'si' | 'no': el permiso para cargar anuncios de Google en la web (nada de Google se carga sin él)
-  const abierto = () => NUCLEO.flag('anuncios', 'Anuncios de verdad (AdMob en la app, H5 Games Ads en la web); cerrado, solo el anuncio propio', false);
+  const abierto = () => NUCLEO.grifo('anuncios', 'Anuncios de verdad (AdMob en la app, H5 Games Ads en la web); cerrado, solo el anuncio propio', false);   // grifo permanente (ADR 396); cerrado sin fila
   const config = () => NUCLEO.configRemota('anuncios') || {};
   const permiso = () => { try { return localStorage.getItem(CLAVE_PERMISO) || ''; } catch (e) { return ''; } };
   const guardaPermiso = v => { try { localStorage.setItem(CLAVE_PERMISO, v); } catch (e) { /* vale para esta sesión */ } };

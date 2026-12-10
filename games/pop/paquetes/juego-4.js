@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 99 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 100 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
 // Fans of Pop · JEFES DISFRAZADOS DE CADA MUNDO (tarea 152, nodo A10; diseño en docs/pop/tarea-152/region-2-diseno.md): desde la región 2, cada mundo
 // tiene su jefe (un villano de Microblizz o de Phony disfrazado del mundo) en vez del CEO de siempre. Aquí está la lista y cómo se consulta;
 // los datos de cada región van en su archivo (js/comun/mundos/regiones/r02-jefes.js). Un jefe es un rival más: ppSlimeDe lo encuentra aquí
@@ -335,6 +335,14 @@ function ppSaltaAgujeros(n, mask, esp, t) {
   }
   return v;
 }
+// las burbujas que alcanza SOLO el salto por los agujeros al tocar t (el reto del agujero, tarea 753): sin repetir y sin las de su propia cruz.
+// Ninguna si la burbuja de t no lanza la cruz sencilla, la única que entra por un agujero en ppEfecto (js/comun/mundos/niveles.js): las conchas,
+// los burbujeantes, los pétalos, las aspas y los planetas tienen su propio efecto
+function ppSoloPorAgujero(n, mask, esp, t) {
+  const e = esp[t];
+  if (e === PP_ESP.concha || (e >= PP_ESP.burbujas && e <= PP_ESP.camaleonCruz) || e === PP_ESP.planeta) return [];
+  return [...new Set(ppSaltaAgujeros(n, mask, esp, t))].filter(j => ppManhattan(n, t, j) > 1);
+}
 const ppVecinasCruz = (n, mk, i) => PP_DIRS.filter(([dx, dy]) => {
   const x = (i % n) + dx, y = Math.floor(i / n) + dy;
   return x >= 0 && y >= 0 && x < n && y < n && mk[y * n + x];
@@ -616,22 +624,23 @@ if (ppRegionPixel()) (() => {
 ;
 // Fans of Pop · REGIÓN 4, «Espacio Profundo» (mundos 31 a 40; tarea 745). Sus reglas (regiones/espacio.js): el PLANETA CON ANILLO, tipo 'planeta' de
 // `esp`, que al tocarlo revienta su anillo a dos casillas, y los AGUJEROS NEGROS GEMELOS, truco `gemelos` (PP_TRUCOS.gemelos): la cruz que entra por
-// uno sale por el otro. Reparto elegido por Pepins (09-12-2026): planetas desde el 31, agujeros desde el 34 y del 38 al 40 todo mezclado. Tableros de
+// uno sale por el otro. Reparto elegido por Pepins (09-12-2026): planetas desde el 31, agujeros desde el 34 y del 38 al 40 todo mezclado. Tableros más llenos (tarea 801, Pepins 10-12-2026, opción B):
+// hielo y conchas desde el 31, triples desde el 33, cohetes desde el 34, pétalos del 38 al 40; los ayudan Cometín (hielo), Estrellín (cohetes y pétalos) y Galaxín (cualquier especial). Tableros de
 // 13x13 a 15x15; las formas de cada mundo, en js/comun/dibujo/formas-region4.js (PP_FORMAS_MUNDO 30 a 39).
 // SOLO EN PRUEBAS (alfa y desarrollo: ppEsPruebas, partida/entorno.js) hasta la tarea 755, que la abre a todos. El compañero de rescate de cada mundo, en su nivel 7 (`amigos: [7]`;
 // PP_RESCATES, puestos 30 a 39; tarea 747). Mismas claves que la región 3 (r03-mundo-pixel.js) y una más: `gemelos`, si el mundo lleva la pareja de agujeros.
 'use strict';
 if (ppEsPruebas()) ppRegistraRegion(4, [
-  { nombre: 'Nebulosa de Algodón', art: 'la', fondo: 'fondo-nebulosa', niveles: 20, amigos: [7], lado: [13, 13], nueva: 'planeta', esp: { planeta: [0.02, 0.03], doble: [0.04, 0.1] } },   // 31: el planeta
-  { nombre: 'Planeta de los Anillos', art: 'el', fondo: 'fondo-anillos', niveles: 20, amigos: [7], lado: [13, 13], esp: { planeta: [0.03, 0.05], doble: [0.06, 0.12] } },   // 32: más planetas
-  { nombre: 'Lluvia de Meteoritos', art: 'la', fondo: 'fondo-meteoritos', niveles: 20, amigos: [7], lado: [13, 14], esp: { planeta: [0.03, 0.05], doble: [0.06, 0.12], triple: [0.02, 0.04] } },   // 33: planetas y triples
-  { nombre: 'Estación Orbital', art: 'la', fondo: 'fondo-estacion', niveles: 20, amigos: [7], lado: [14, 14], gemelos: true, esp: { planeta: [0.02, 0.03], doble: [0.06, 0.12] } },   // 34: los agujeros gemelos
-  { nombre: 'Cometa Helado', art: 'el', fondo: 'fondo-cometa', niveles: 20, amigos: [7], lado: [14, 14], gemelos: true, esp: { planeta: [0.02, 0.03], doble: [0.06, 0.12], hielo: [0.03, 0.06] } },   // 35: agujeros y hielo
-  { nombre: 'Asteroides de Gominola', art: 'los', fondo: 'fondo-asteroides', niveles: 20, amigos: [7], lado: [14, 15], gemelos: true, esp: { planeta: [0.02, 0.04], doble: [0.06, 0.12], triple: [0.02, 0.05] } },   // 36: agujeros y triples
-  { nombre: 'Agujeros Gemelos', art: 'los', fondo: 'fondo-agujero', niveles: 20, amigos: [7], lado: [14, 15], gemelos: true, esp: { doble: [0.08, 0.14], hielo: [0.02, 0.05] } },   // 37: solo agujeros, que se piensen
-  { nombre: 'Galaxia de Piruleta', art: 'la', fondo: 'fondo-galaxia', niveles: 20, amigos: [7], lado: [15, 15], gemelos: true, esp: { planeta: [0.03, 0.05], cohete: [0.02, 0.04], petalo: [0.02, 0.04], doble: [0.06, 0.1] } },   // 38: todo mezclado
-  { nombre: 'Jardín de Estrellas', art: 'el', fondo: 'fondo-jardin-estrellas', niveles: 20, amigos: [7], lado: [15, 15], gemelos: true, esp: { planeta: [0.03, 0.05], cohete: [0.02, 0.04], petalo: [0.02, 0.04], doble: [0.06, 0.1], hielo: [0.02, 0.05] } },   // 39: todo mezclado
-  { nombre: 'Portal de las Constelaciones', art: 'el', fondo: 'fondo-portal', niveles: 20, amigos: [7], lado: [15, 15], gemelos: true, esp: { planeta: [0.04, 0.06], cohete: [0.03, 0.05], petalo: [0.03, 0.05], doble: [0.08, 0.12], hielo: [0.03, 0.05] } },   // 40: el jefazo
+  { nombre: 'Nebulosa de Algodón', art: 'la', fondo: 'fondo-nebulosa', niveles: 20, amigos: [7], lado: [13, 13], nueva: 'planeta', esp: { planeta: [0.03, 0.05], doble: [0.1, 0.16], hielo: [0.03, 0.06], concha: [0.03, 0.05] } },   // 31: el planeta
+  { nombre: 'Planeta de los Anillos', art: 'el', fondo: 'fondo-anillos', niveles: 20, amigos: [7], lado: [13, 13], esp: { planeta: [0.04, 0.06], doble: [0.12, 0.18], hielo: [0.04, 0.07], concha: [0.03, 0.05] } },   // 32: más planetas
+  { nombre: 'Lluvia de Meteoritos', art: 'la', fondo: 'fondo-meteoritos', niveles: 20, amigos: [7], lado: [13, 14], esp: { planeta: [0.04, 0.06], doble: [0.1, 0.16], triple: [0.04, 0.07], hielo: [0.04, 0.07], concha: [0.03, 0.06] } },   // 33: planetas y triples
+  { nombre: 'Estación Orbital', art: 'la', fondo: 'fondo-estacion', niveles: 20, amigos: [7], lado: [14, 14], gemelos: true, esp: { planeta: [0.03, 0.05], doble: [0.12, 0.18], hielo: [0.04, 0.07], concha: [0.03, 0.06], cohete: [0.02, 0.04] } },   // 34: los agujeros gemelos
+  { nombre: 'Cometa Helado', art: 'el', fondo: 'fondo-cometa', niveles: 20, amigos: [7], lado: [14, 14], gemelos: true, esp: { planeta: [0.03, 0.05], doble: [0.1, 0.16], hielo: [0.07, 0.11], concha: [0.03, 0.05], cohete: [0.02, 0.04] } },   // 35: agujeros y hielo
+  { nombre: 'Asteroides de Gominola', art: 'los', fondo: 'fondo-asteroides', niveles: 20, amigos: [7], lado: [14, 15], gemelos: true, esp: { planeta: [0.03, 0.05], doble: [0.1, 0.15], triple: [0.05, 0.08], hielo: [0.04, 0.07], concha: [0.03, 0.06], cohete: [0.03, 0.05] } },   // 36: agujeros y triples
+  { nombre: 'Agujeros Gemelos', art: 'los', fondo: 'fondo-agujero', niveles: 20, amigos: [7], lado: [14, 15], gemelos: true, esp: { doble: [0.13, 0.19], triple: [0.04, 0.07], hielo: [0.05, 0.08], concha: [0.04, 0.07], cohete: [0.03, 0.05] } },   // 37: solo agujeros, que se piensen
+  { nombre: 'Galaxia de Piruleta', art: 'la', fondo: 'fondo-galaxia', niveles: 20, amigos: [7], lado: [15, 15], gemelos: true, esp: { planeta: [0.04, 0.06], cohete: [0.04, 0.06], petalo: [0.03, 0.05], doble: [0.1, 0.15], triple: [0.03, 0.05], hielo: [0.04, 0.07], concha: [0.03, 0.05] } },   // 38: todo mezclado
+  { nombre: 'Jardín de Estrellas', art: 'el', fondo: 'fondo-jardin-estrellas', niveles: 20, amigos: [7], lado: [15, 15], gemelos: true, esp: { planeta: [0.04, 0.06], cohete: [0.04, 0.06], petalo: [0.03, 0.05], doble: [0.1, 0.15], triple: [0.03, 0.05], hielo: [0.05, 0.08], concha: [0.04, 0.06] } },   // 39: todo mezclado
+  { nombre: 'Portal de las Constelaciones', art: 'el', fondo: 'fondo-portal', niveles: 20, amigos: [7], lado: [15, 15], gemelos: true, esp: { planeta: [0.05, 0.07], cohete: [0.05, 0.07], petalo: [0.04, 0.06], doble: [0.12, 0.17], triple: [0.04, 0.06], hielo: [0.05, 0.08], concha: [0.04, 0.06] } },   // 40: el jefazo
 ]);
 
 ;
@@ -742,28 +751,28 @@ function ppMedida(g, dif) {
 'use strict';
 PP_ELECCIONES.r2 = {
   1: [
-    '0014-0333-0320-1440-',
-    '0054-4350-5501-3353-',
-    '0043-2335-3002-3435-',
-    '0054-0150-2333-0502-',
-    '0015-0221-0053-1423-',
-    '0042-3014-5150-1355-',
-    '0051-0354-1331-2213-',
-    '0021-4501-5251-3235-',
-    '0004-1125-0022-1054-',
-    '0040-3301-3135-1002-',
+    '0010-0341-1210-0451-',
+    '0053-1032-5555-1525-',
+    '0031-1553-1532-0543-',
+    '0024-3534-4205-2542-',
+    '0011-0235-0152-2301-',
+    '0044-3254-0442-1031-',
+    '0042-2305-2501-1553-',
+    '0044-0524-2452-5410-',
+    '0055-0553-0142-0011-',
+    '0031-5101-5123-3022-',
   ],   // fácil con equipo
   3: [
-    '0203-2020-0231-4422-',
-    '0513-4225-2052-2244-',
-    '5024-3400-0531-3244-',
-    '0435-5301-1032-1102-',
-    '1134-1121-0045-0013-',
-    '4351-4242-5540-1353-',
-    '0003-4125-5112-2052-',
-    '2003-1430-1004-1520-',
-    '0510-4505-3251-1400-',
-    '3135-5000-4100-1422-',
+    '0440-0110-2121-2553-',
+    '4235-4302-0132-0002-',
+    '0002-1415-1215-2433-',
+    '0105-1315-2001-5105-',
+    '1510-1121-0041-2212-',
+    '1010-4041-0430-1523-',
+    '1503-1502-5012-2304-',
+    '2404-5352-2400-0150-',
+    '3054-2223-2343-3440-',
+    '3045-3030-3155-4232-',
   ],   // difícil con equipo
 };
 
@@ -774,28 +783,28 @@ PP_ELECCIONES.r2 = {
 'use strict';
 PP_ELECCIONES.r3 = {
   0: [
-    '019/25/100 021/26/100 222/16/82 416/10/83 - 421/16/93 219/11/78 416/10/77 421/15/78 - 126/22/90 016/10/78 121/14/78 418/11/77 - 222/16/88 017/11/77 116/9/82 017/10/78 -',
-    '018/22/100 031/41/100 216/10/77 319/13/75 - 217/11/88 320/14/77 420/14/75 524/19/78 - 110/3/87 123/17/75 321/15/78 126/19/72 - 422/16/88 017/9/78 021/15/75 521/15/70 -',
-    '020/25/100 016/19/100 217/10/75 025/20/77 - 117/11/82 425/21/73 520/14/73 526/22/73 - 027/22/80 519/11/73 321/13/70 423/18/73 - 021/13/83 419/12/82 118/9/72 022/14/67 -',
-    '032/42/100 021/29/100 222/20/70 419/18/72 - 017/15/82 333/26/72 021/20/68 420/20/70 - 020/18/85 421/19/68 422/19/72 322/20/67 - 136/34/83 229/29/75 528/22/70 227/27/70 -',
-    '021/25/100 017/22/100 517/12/75 020/12/72 - 126/23/75 515/7/70 323/19/72 017/7/73 - 317/14/80 423/18/68 229/21/65 115/9/72 - 528/17/77 418/12/67 319/13/67 226/17/63 -',
-    '016/18/100 031/42/100 228/25/67 530/27/62 - 121/17/78 233/30/67 318/10/67 532/28/65 - 435/28/75 535/30/67 236/31/65 436/27/62 - 222/12/78 232/27/65 030/26/65 223/18/60 -',
-    '021/28/100 020/30/100 225/20/62 322/17/65 - 321/16/75 531/24/63 016/9/60 321/14/63 - 324/21/73 433/21/67 130/21/63 130/23/63 - 525/13/70 238/34/63 334/25/62 029/25/60 -',
-    '033/38/100 024/28/100 018/13/62 335/26/62 - 219/15/75 030/25/67 535/21/62 135/26/63 - 137/23/70 134/24/62 128/19/57 539/26/62 - 427/20/70 124/15/60 142/29/62 138/30/62 -',
-    '024/36/100 025/40/100 237/32/62 130/19/57 - 141/33/70 440/29/58 536/27/55 034/26/63 - 046/39/70 238/27/58 034/26/63 145/38/58 - 358/53/67 534/25/58 536/28/57 043/36/58 -',
-    '035/51/100 040/49/100 338/33/55 044/39/58 - 031/26/72 239/39/57 330/26/58 534/27/57 - 031/27/65 342/37/65 432/26/53 425/19/55 - 222/17/63 026/18/53 529/25/58 544/44/53 -',
+    '019/25/100 021/26/100 519/13/81 122/16/78 - 321/15/89 019/14/79 015/8/80 116/8/77 - 521/16/88 122/17/83 322/16/84 021/15/81 - 022/17/89 216/9/79 417/10/77 223/18/76 -',
+    '018/22/100 031/41/100 418/10/77 124/20/73 - 217/11/87 216/10/73 420/15/82 320/15/77 - 016/11/87 526/21/74 517/10/73 526/22/79 - 422/16/84 423/19/77 533/29/74 022/16/71 -',
+    '020/25/100 016/19/100 116/8/74 025/20/67 - 215/8/83 517/11/78 026/21/76 222/15/78 - 232/29/84 322/15/75 535/29/67 121/15/73 - 319/13/83 018/10/83 021/16/70 124/19/78 -',
+    '032/42/100 021/29/100 222/16/68 419/15/77 - 427/20/82 022/19/69 520/18/71 326/26/67 - 222/22/81 022/21/71 019/15/77 519/17/73 - 136/32/82 229/27/69 320/19/70 125/24/71 -',
+    '021/25/100 017/22/100 316/8/72 020/12/79 - 126/19/75 022/14/69 016/8/67 222/13/74 - 121/14/79 423/14/68 229/19/73 520/12/70 - 220/14/77 021/11/65 524/16/68 427/19/72 -',
+    '016/18/100 031/42/100 528/22/68 421/13/69 - 121/14/77 132/24/64 030/24/69 020/10/67 - 029/22/79 426/18/79 130/21/70 024/16/68 - 131/28/81 122/14/73 230/25/64 038/23/68 -',
+    '021/28/100 020/30/100 126/19/69 215/7/66 - 020/13/74 531/21/60 016/8/64 321/13/68 - 029/19/77 019/11/67 226/18/64 031/26/66 - 525/12/74 538/23/64 523/14/63 029/22/71 -',
+    '033/38/100 024/28/100 137/28/58 039/22/58 - 219/13/72 332/21/62 029/20/61 135/28/67 - 137/21/73 134/23/63 333/23/60 040/27/61 - 020/12/71 124/13/61 142/26/67 033/17/60 -',
+    '024/36/100 025/40/100 237/28/57 028/17/72 - 340/30/70 034/33/74 536/26/58 438/24/68 - 046/36/69 238/26/59 440/28/56 436/23/59 - 358/51/68 042/34/59 254/45/60 346/33/67 -',
+    '035/51/100 040/49/100 134/26/65 044/37/64 - 241/40/68 239/33/56 039/30/70 239/37/67 - 125/26/69 342/34/65 345/37/55 142/38/52 - 427/23/66 432/26/63 354/61/52 544/39/62 -',
   ],   // fácil
   1: [
-    '423/18/68 029/23/55 123/17/58 523/18/62 - 329/23/55 527/19/55 336/29/55 128/22/55 - 218/10/68 527/20/55 020/13/60 325/19/58 - 526/19/60 329/23/53 229/24/55 319/12/55 -',
-    '119/12/63 019/12/58 219/13/55 222/15/58 - 229/23/57 120/12/55 417/9/52 025/17/57 - 227/21/62 128/23/53 028/22/57 518/10/55 - 136/30/58 035/29/62 323/16/48 536/30/53 -',
-    '141/35/62 531/22/53 332/26/52 527/19/48 - 521/12/55 127/19/47 427/20/55 435/28/50 - 124/17/62 541/33/48 241/35/52 442/33/55 - 023/16/57 235/26/50 437/31/50 523/15/52 -',
-    '043/39/58 022/14/52 232/26/52 522/18/50 - 025/18/55 041/41/53 146/46/52 124/19/50 - 346/43/58 331/29/52 546/46/48 327/21/52 - 432/28/52 436/26/52 029/27/50 129/27/48 -',
-    '418/5/55 126/8/48 318/7/42 233/18/48 - 524/9/53 032/16/48 519/3/55 332/17/48 - 322/11/57 325/14/48 219/5/48 525/16/48 - 029/13/52 423/12/53 223/11/50 224/12/52 -',
-    '035/20/52 423/9/47 522/10/47 034/19/45 - 536/16/55 137/21/50 328/17/45 337/18/45 - 146/32/53 043/26/47 032/16/47 232/16/43 - 344/28/57 128/15/45 033/19/47 531/12/47 -',
-    '534/11/53 322/9/47 431/13/47 518/4/45 - 218/6/47 033/18/43 038/19/48 133/18/48 - 422/6/48 030/13/47 224/10/45 139/13/42 - 237/16/50 130/15/43 436/25/43 024/9/40 -',
-    '126/13/52 534/15/43 030/13/43 234/18/43 - 328/13/50 134/20/42 226/12/50 447/27/43 - 222/13/45 129/16/40 327/14/43 139/23/43 - 126/9/50 140/17/42 435/18/43 441/28/47 -',
-    '331/15/43 143/35/42 144/26/45 252/40/45 - 528/18/50 042/30/43 049/27/40 441/28/42 - 139/30/50 049/37/42 148/37/40 538/29/53 - 039/24/42 136/29/40 457/43/42 545/32/40 -',
-    '437/31/47 051/55/37 243/36/43 236/31/40 - 537/33/45 230/30/40 240/44/38 030/26/40 - 358/62/45 445/48/38 144/38/38 251/52/42 - 032/32/52 048/51/50 242/41/38 242/44/38 -',
+    '322/18/63 127/24/47 223/18/62 317/11/64 - 329/26/68 228/24/72 424/19/65 525/20/70 - 335/34/64 327/25/69 328/24/64 426/22/72 - 028/24/61 229/26/69 229/26/56 521/16/70 -',
+    '427/24/64 129/26/75 421/17/77 328/25/72 - 327/24/71 317/13/68 136/34/66 229/25/58 - 517/12/70 519/13/71 436/34/62 430/26/59 - 519/14/73 035/32/55 129/25/64 429/26/60 -',
+    '328/25/83 231/28/82 332/29/74 331/29/84 - 222/17/85 438/36/82 039/38/86 324/20/82 - 523/18/80 228/25/79 341/38/78 442/38/79 - 435/32/82 442/37/82 437/36/85 040/36/74 -',
+    '420/15/67 129/27/59 333/29/55 135/32/64 - 444/47/70 548/44/76 442/34/53 341/38/49 - 226/22/50 331/30/71 045/44/60 537/35/56 - 237/40/57 436/30/76 147/41/70 432/25/73 -',
+    '227/11/71 218/6/69 118/5/70 035/17/70 - 129/13/67 223/9/81 022/8/67 429/13/66 - 523/12/63 421/7/66 134/17/60 034/14/66 - 136/19/63 423/9/62 323/10/61 224/7/51 -',
+    '544/26/62 044/28/71 334/20/65 034/20/70 - 237/21/76 137/20/61 044/26/58 135/22/63 - 146/32/55 043/25/46 128/18/65 134/20/59 - 240/25/56 042/24/45 236/18/55 531/14/67 -',
+    '120/7/71 133/14/78 431/13/79 332/16/83 - 328/12/75 338/17/68 232/14/68 133/17/69 - 040/24/67 236/20/73 133/18/67 231/15/56 - 431/16/66 234/17/65 234/18/71 426/10/69 -',
+    '237/25/51 534/17/39 030/15/41 531/24/48 - 235/21/56 037/16/48 042/28/42 531/30/59 - 426/15/49 129/16/40 241/19/43 439/33/41 - 428/17/46 140/23/41 134/19/43 033/25/45 -',
+    '028/20/45 333/20/40 342/24/49 048/38/41 - 248/34/48 144/29/42 447/38/38 357/50/47 - 050/32/50 351/47/43 058/45/40 251/41/44 - 357/42/48 562/61/38 152/37/38 545/29/41 -',
+    '128/23/56 145/60/53 330/22/46 348/48/42 - 441/38/50 347/54/38 444/41/40 436/37/43 - 150/58/48 029/26/39 144/43/35 251/51/38 - 340/45/47 346/72/38 150/58/40 049/60/40 -',
   ],   // difícil
 };
 
@@ -806,28 +815,28 @@ PP_ELECCIONES.r3 = {
 'use strict';
 PP_ELECCIONES.r4 = {
   0: [
-    '028/35/100 018/21/100 414/15/78 014/15/78 - 214/17/90 327/29/78 526/29/78 127/30/70 - 220/22/90 320/23/78 017/18/78 414/16/80 - 519/23/90 320/23/80 228/33/78 028/32/75 -',
-    '019/23/100 035/40/100 227/32/75 523/25/80 - 235/39/85 527/29/78 423/25/75 321/22/75 - 422/26/88 523/26/75 225/29/75 521/23/73 - 425/28/85 521/25/78 022/25/75 222/24/78 -',
-    '019/22/100 018/20/100 424/26/78 122/25/73 - 322/25/83 224/26/85 224/29/78 033/35/75 - 329/33/80 122/24/75 330/33/70 227/30/70 - 143/47/85 330/32/70 524/25/68 032/36/73 -',
-    '023/29/100 023/26/100 138/44/73 119/22/73 - 424/26/70 515/16/70 136/41/75 538/45/65 - 023/26/80 021/23/63 427/31/70 026/30/63 - 115/16/80 425/27/65 530/34/78 523/25/75 -',
-    '021/23/100 032/39/100 328/31/73 036/43/73 - 033/36/70 344/51/70 039/45/65 341/47/70 - 531/35/80 420/22/73 432/37/68 538/44/70 - 227/29/73 040/45/73 239/46/70 029/33/75 -',
-    '030/37/100 030/35/100 130/34/65 442/48/60 - 415/17/78 330/32/68 323/26/65 037/40/68 - 127/31/73 131/33/68 245/47/70 456/62/63 - 540/44/73 528/30/65 257/59/63 148/56/65 -',
-    '018/24/100 021/23/100 329/34/60 037/43/65 - 431/37/78 429/34/63 421/22/68 448/57/65 - 032/37/75 132/36/68 128/29/68 437/40/65 - 132/37/68 536/41/63 442/49/63 423/26/65 -',
-    '018/25/100 036/49/100 434/45/57 243/53/65 - 536/46/75 053/73/63 517/19/57 238/48/57 - 434/38/70 130/31/53 432/34/63 232/56/57 - 348/74/75 533/40/57 153/72/63 442/59/63 -',
-    '038/61/100 039/61/100 024/29/63 421/22/60 - 229/45/63 549/65/57 035/41/55 346/63/63 - 026/33/68 524/31/60 043/52/60 335/41/55 - 130/45/68 129/35/60 451/78/53 340/48/57 -',
-    '039/55/100 025/35/100 343/50/55 336/50/53 - 238/47/68 049/65/60 226/26/63 245/58/53 - 541/51/63 232/34/55 542/60/55 044/54/55 - 146/48/68 044/64/57 446/62/57 049/61/55 -',
+    '028/35/100 020/23/100 015/18/83 015/17/90 - 533/37/90 029/33/70 530/32/75 524/25/80 - 123/26/83 321/24/83 535/38/75 017/18/90 - 231/34/88 222/26/83 522/24/78 527/29/78 -',
+    '022/24/100 036/43/100 126/29/78 027/30/80 - 240/45/80 030/31/78 334/39/80 233/36/75 - 340/43/85 129/33/75 132/34/75 432/35/75 - 431/33/93 034/41/75 227/29/80 125/27/75 -',
+    '024/26/100 020/22/100 232/35/75 324/26/73 - 224/27/85 130/35/78 231/35/73 348/53/75 - 447/52/80 328/28/68 234/35/73 331/34/73 - 332/35/80 533/35/73 053/61/73 036/38/73 -',
+    '025/36/100 025/28/100 038/51/68 226/32/70 - 033/37/78 428/30/73 247/57/68 035/46/65 - 227/35/83 136/40/78 132/44/68 330/35/73 - 537/53/80 218/21/70 031/45/65 228/33/68 -',
+    '022/30/100 036/50/100 444/57/65 038/53/70 - 548/58/83 459/65/68 437/50/78 138/42/65 - 435/43/80 536/46/68 436/47/68 451/57/65 - 028/33/75 332/38/65 362/81/75 233/33/65 -',
+    '044/52/100 033/48/100 337/49/68 539/42/68 - 421/23/85 228/38/68 536/37/65 140/54/68 - 355/61/75 353/64/63 432/41/65 231/33/68 - 125/30/70 226/38/73 059/70/65 334/44/65 -',
+    '023/37/100 028/36/100 034/49/60 234/48/65 - 540/53/68 237/48/63 334/54/65 149/68/65 - 250/55/63 344/70/63 247/52/63 137/48/57 - 151/72/65 340/46/65 534/46/60 249/62/63 -',
+    '020/28/100 048/52/100 452/59/63 256/70/60 - 541/51/75 552/66/57 446/65/63 134/44/63 - 551/62/68 340/50/65 060/82/65 156/69/60 - 265/111/63 024/24/60 450/68/60 141/64/55 -',
+    '046/62/100 052/72/100 146/61/57 037/50/65 - 553/69/70 038/44/65 040/49/60 240/45/60 - 262/79/70 247/69/53 254/71/57 142/70/57 - 564/88/68 235/39/57 463/73/60 058/89/60 -',
+    '044/66/100 034/42/100 447/61/55 047/52/60 - 332/40/75 351/54/60 050/76/55 331/49/63 - 237/41/68 428/32/57 553/80/53 251/58/50 - 160/74/65 337/41/55 058/90/57 460/76/57 -',
   ],   // fácil
   1: [
-    '424/26/70 126/28/53 324/24/55 233/37/57 - 522/23/60 127/29/50 325/26/55 526/28/63 - 226/27/63 026/28/50 521/23/50 322/24/55 - 530/32/65 319/20/55 239/45/55 328/30/53 -',
-    '324/24/60 122/24/68 419/21/50 521/22/50 - 122/23/60 428/30/55 128/31/57 323/24/65 - 328/31/60 229/30/53 038/40/53 520/21/57 - 224/25/68 134/38/43 428/30/53 526/27/53 -',
-    '437/39/60 131/34/55 151/55/43 040/44/55 - 447/48/65 352/57/48 347/49/45 333/34/50 - 235/38/63 353/58/57 031/34/50 445/49/48 - 135/37/68 560/63/45 035/37/48 253/55/50 -',
-    '129/30/68 028/31/48 124/28/55 037/41/60 - 130/33/55 433/35/53 541/43/53 326/28/48 - 327/27/63 240/44/48 039/42/45 342/44/50 - 335/38/60 230/33/55 039/44/50 028/29/50 -',
-    '233/34/55 231/31/45 426/29/53 134/35/48 - 028/29/50 151/54/50 051/55/48 342/46/48 - 432/35/50 134/36/43 135/37/60 035/38/43 - 034/37/48 351/57/50 244/50/48 233/34/38 -',
-    '047/51/50 042/45/45 254/60/45 147/50/48 - 550/52/55 162/66/55 053/56/48 251/55/38 - 150/56/50 153/55/40 051/54/43 066/71/48 - 152/56/53 557/60/48 338/41/45 037/38/48 -',
-    '045/51/53 149/54/48 347/55/45 545/50/43 - 355/64/53 256/62/48 164/71/45 240/46/43 - 153/62/53 054/62/45 544/48/45 153/58/43 - 064/72/48 056/63/43 554/59/43 361/68/45 -',
-    '226/39/50 339/57/40 124/36/43 331/48/45 - 135/64/53 240/70/43 144/119/43 136/87/43 - 142/71/50 347/100/43 347/110/43 042/107/43 - 048/121/50 436/72/43 145/113/43 336/79/43 -',
-    '138/52/50 237/50/43 349/73/43 558/105/43 - 036/51/48 059/93/43 140/56/43 460/105/43 - 062/118/48 140/71/40 540/65/43 460/89/40 - 144/81/45 254/91/40 156/133/43 561/103/43 -',
-    '145/85/48 153/80/35 544/72/40 151/79/40 - 054/84/53 340/78/40 356/88/40 043/69/40 - 167/103/45 338/49/40 548/74/38 561/112/40 - 066/138/45 062/83/40 568/129/40 265/118/38 -',
+    '239/40/65 224/27/53 027/28/57 126/26/55 - 125/26/55 236/40/53 336/37/57 337/39/57 - 136/39/68 450/55/57 040/44/50 239/41/55 - 538/39/68 437/39/50 345/50/57 054/57/45 -',
+    '229/30/65 532/33/53 234/36/55 037/39/57 - 325/26/55 329/30/53 438/38/43 328/30/60 - 447/51/63 031/33/50 329/31/57 231/31/43 - 145/47/60 052/58/53 440/42/57 347/52/57 -',
+    '448/53/57 046/48/43 159/64/57 056/60/50 - 350/53/55 251/54/43 060/64/50 071/77/53 - 150/52/55 043/45/53 045/48/50 161/65/50 - 569/72/63 359/61/48 452/55/53 354/56/53 -',
+    '350/72/60 242/82/50 538/49/50 537/42/53 - 046/67/55 270/118/50 364/91/50 273/104/50 - 168/90/55 057/85/50 171/102/48 368/95/50 - 358/67/57 247/63/50 268/109/50 374/96/53 -',
+    '157/74/53 450/75/50 241/55/48 142/63/48 - 457/81/57 166/93/48 441/64/48 165/82/48 - 558/82/55 459/86/48 063/82/48 169/99/50 - 275/108/55 260/85/48 160/96/48 246/67/48 -',
+    '571/85/53 066/97/48 177/121/48 165/71/48 - 182/116/55 074/126/48 261/87/48 471/97/48 - 481/121/53 484/100/45 085/123/45 090/138/45 - 079/125/55 180/113/45 091/127/45 353/74/45 -',
+    '2100/159/53 0102/161/45 082/115/45 358/82/45 - 176/104/53 090/123/45 093/145/45 366/87/45 - 292/122/53 086/143/45 1105/162/45 094/133/45 - 0104/180/50 274/115/45 3116/194/45 097/141/45 -',
+    '048/58/50 140/65/45 360/102/43 160/89/43 - 566/130/50 046/71/45 467/108/43 259/78/43 - 371/113/50 376/120/43 066/107/43 268/97/43 - 263/92/50 263/120/43 066/97/43 359/105/45 -',
+    '265/113/50 558/89/43 352/82/43 347/68/43 - 049/65/48 261/101/40 481/136/40 066/95/40 - 077/98/48 475/111/40 552/70/40 165/104/40 - 477/160/48 065/105/40 267/110/40 268/95/40 -',
+    '344/58/48 549/66/40 064/102/38 055/100/40 - 063/101/48 467/96/38 368/91/40 468/99/38 - 176/129/48 351/70/38 257/77/40 062/106/38 - 070/134/45 067/107/40 264/122/38 160/102/38 -',
   ],   // difícil
 };
 
@@ -914,7 +923,7 @@ const PP_COHETES = (() => {
 ;
 // Fans of Pop · LA LISTA CON EQUIPO Y RACHA (dominio, tarea 494 del tablero, ADR 269): juega un nivel de pop-it toque a toque, como la
 // lista de ppVorazLista (js/comun/mundos/niveles.js), pero con lo que tiene una persona de verdad: la racha (+PP_CFG.racha.max toques al empezar) y un
-// equipo de compañeros de PP_SLIMES. La usan el generador de niveles (ppConstruye: pone los toques con ella desde el mundo 2) y el robot de
+// equipo de compañeros (PP_SLIMES y los de rescate). La usan el generador de niveles (ppConstruye: pone los toques con ella desde el mundo 2, con los equipos de PP_EQUIPOS_MUNDO y sin racha; ADR 395) y el robot de
 // dificultad (herramientas/pruebas/balance/pop/equipo.mjs), para que el juego y el robot midan igual. Sin equipo y con racha 0 da EXACTAMENTE
 // los toques de ppVorazLista con la misma semilla (lo vigila tests/herramientas/balance/pop-equipo.test.mjs).
 // Reglas copiadas del juego (js/comun/partida/partida.js: ppMargenAlEmpezar, ppTrasToque, ppSaltaSlime, ppCombosEquipo; js/comun/partida/saltos-reglas.js):
@@ -1041,7 +1050,7 @@ const PP_LISTA_EQUIPO = (() => {
 
   // Los toques «netos» de una partida que el generador aún no ha convertido en nivel (no hay límite): los pagados menos los toques de
   // más que dan la racha y el equipo. Pasa el nivel con un límite L quien tiene neto <= L: es la tirada que ppConstruye usa para
-  // poner el límite con el equipo y la racha de ese mundo (PP_CFG.equipoTipico)
+  // poner el límite con cada equipo de ese mundo (PP_EQUIPOS_MUNDO, regiones/equipos-mundo.js) y sin racha (tarea 780)
   function toquesNetos(n, mask, need, esp, equipo, racha, az, mundo = 0) {   // `mundo` (desde 0): en las regiones 2 y 3 los que saltan piden más pops
     const r = juega({ lado: n, mask, need, esp, mundo, limite: 0, tutorial: false }, { equipo, racha, sigue: true }, az);
     return r.toques - r.limite;
@@ -1183,6 +1192,44 @@ function ppOptimoGrande(n, mask, need, efecto, semillas = [], tope = PP_GRANDE_N
 }
 
 ;
+// Fans of Pop · LOS EQUIPOS DE CADA MUNDO (tarea 780): para cada mundo (del 1 al 30), varios equipos de 3 compañeros de los mundos ya pasados con los que el
+// generador pone los toques (regiones/limite.js, ppQuienEs): el límite deja pasar con todos, así que cada nivel tiene varias maneras de ganarse. El primero es el que más ayuda.
+// La escribe herramientas/pruebas/balance/pop/equipos-mundo.mjs: NO se edita a mano. Datos fijos, sin lógica.
+'use strict';
+const PP_EQUIPOS_MUNDO = Object.freeze([
+  [[]],   // mundo 1
+  [['bunny', 'becario']],   // mundo 2
+  [['ceo', 'bunny', 'becario']],   // mundo 3
+  [['ceo', 'bunny', 'copito'], ['ceo', 'copito', 'becario'], ['ceo', 'bunny', 'becario'], ['bunny', 'copito', 'becario']],   // mundo 4
+  [['ceo', 'bunny', 'copito'], ['ceo', 'medusa', 'becario'], ['ceo', 'copito', 'medusa'], ['ceo', 'bunny', 'medusa'], ['ceo', 'copito', 'becario']],   // mundo 5
+  [['algodon', 'ceo', 'copito'], ['algodon', 'bunny', 'medusa'], ['ceo', 'bunny', 'becario'], ['copito', 'becario', 'medusa'], ['algodon', 'ceo', 'bunny']],   // mundo 6
+  [['algodon', 'ceo', 'copito'], ['algodon', 'bunny', 'medusa'], ['ceo', 'bunny', 'becario'], ['ceo', 'medusa', 'nubecita'], ['copito', 'medusa', 'becario']],   // mundo 7
+  [['algodon', 'ceo', 'bunny'], ['algodon', 'copito', 'becario'], ['ceo', 'copito', 'medusa'], ['algodon', 'hada', 'medusa'], ['bunny', 'copito', 'hada']],   // mundo 8
+  [['algodon', 'copito', 'ceo'], ['algodon', 'hada', 'bunny'], ['algodon', 'medusa', 'sirena'], ['ceo', 'hada', 'becario'], ['copito', 'bunny', 'becario']],   // mundo 9
+  [['algodon', 'ceo', 'copito'], ['algodon', 'hada', 'bunny'], ['algodon', 'sirena', 'medusa'], ['ceo', 'hada', 'sirena'], ['ceo', 'bunny', 'medusa']],   // mundo 10
+  [['astro', 'algodon', 'ceo'], ['astro', 'bunny', 'copito'], ['astro', 'medusa', 'sirena'], ['algodon', 'bunny', 'medusa'], ['algodon', 'copito', 'sirena']],   // mundo 11
+  [['astro', 'algodon', 'copito'], ['astro', 'ceo', 'pulguita'], ['algodon', 'ceo', 'bunny'], ['algodon', 'pulguita', 'medusa'], ['astro', 'bunny', 'medusa']],   // mundo 12
+  [['astro', 'algodon', 'zorroguadana'], ['astro', 'copito', 'ceo'], ['astro', 'pulguita', 'bunny'], ['algodon', 'copito', 'pulguita'], ['zorroguadana', 'ceo', 'pulguita']],   // mundo 13
+  [['astro', 'algodon', 'copito'], ['astro', 'zorroguadana', 'gatitollovido'], ['astro', 'ceo', 'pulguita'], ['algodon', 'zorroguadana', 'pulguita'], ['algodon', 'ceo', 'gatitollovido']],   // mundo 14
+  [['astro', 'algodon', 'zorroguadana'], ['astro', 'copito', 'ceo'], ['astro', 'gatitollovido', 'pulguita'], ['algodon', 'copito', 'gatitollovido'], ['zorroguadana', 'copito', 'pulguita']],   // mundo 15
+  [['astro', 'zorroguadana', 'algodon'], ['astro', 'gatitollovido', 'ceo'], ['astro', 'pulguita', 'bunny'], ['zorroguadana', 'gatitollovido', 'pulguita'], ['zorroguadana', 'becario', 'ceo']],   // mundo 16
+  [['astro', 'algodon', 'becario'], ['astro', 'ceo', 'gatitollovido'], ['astro', 'pulguita', 'copito'], ['algodon', 'ceo', 'pulguita'], ['algodon', 'gatitollovido', 'copito']],   // mundo 17
+  [['astro', 'algodon', 'ceo'], ['astro', 'hada', 'zorroguadana'], ['algodon', 'zorroguadana', 'pulguita'], ['algodon', 'hada', 'zombifresa'], ['zorroguadana', 'ceo', 'bunny']],   // mundo 18
+  [['algodon', 'zorroguadana', 'astro'], ['nubeolimpica', 'ceo', 'astro'], ['algodon', 'ceo', 'bunny'], ['zorroguadana', 'ceo', 'gatitollovido'], ['nubeolimpica', 'algodon', 'hada']],   // mundo 19
+  [['algodon', 'zorroguadana', 'astro'], ['nubeolimpica', 'pocioncita', 'astro'], ['nubeolimpica', 'zorroguadana', 'copito'], ['nubeolimpica', 'algodon', 'ceo'], ['zorroguadana', 'ceo', 'pocioncita']],   // mundo 20
+  [['reyconejo', 'astro', 'zorroguadana'], ['reyconejo', 'algodon', 'ceo'], ['astro', 'algodon', 'bunny'], ['reyconejo', 'bunny', 'copito'], ['zorroguadana', 'algodon', 'copito']],   // mundo 21
+  [['reyconejo', 'astro', 'zorroguadana'], ['reyconejo', 'algodon', 'becario'], ['astro', 'algodon', 'bunny'], ['reyconejo', 'bunny', 'ceo'], ['zorroguadana', 'algodon', 'ceo']],   // mundo 22
+  [['reyconejo', 'astro', 'zorroguadana'], ['reyconejo', 'algodon', 'copito'], ['astro', 'algodon', 'pocioncita'], ['reyconejo', 'pocioncita', 'bunny'], ['zorroguadana', 'algodon', 'bunny']],   // mundo 23
+  [['pocioncita', 'reyconejo', 'astro'], ['reyconejo', 'zorroguadana', 'algodon'], ['nubeolimpica', 'hada', 'reyconejo'], ['zorroguadana', 'ceo', 'astro'], ['nubeolimpica', 'astro', 'algodon']],   // mundo 24
+  [['dinogominola', 'reyconejo', 'zorroguadana'], ['nubeolimpica', 'reyconejo', 'astro'], ['zorroguadana', 'pocioncita', 'astro'], ['dinogominola', 'astro', 'algodon'], ['reyconejo', 'pocioncita', 'algodon']],   // mundo 25
+  [['dinogominola', 'reyconejo', 'astro'], ['dinogominola', 'zorroguadana', 'becario'], ['nubeolimpica', 'zorroguadana', 'reyconejo'], ['hada', 'reyconejo', 'becario'], ['zorroguadana', 'hada', 'astro']],   // mundo 26
+  [['nubeolimpica', 'reyconejo', 'astro'], ['dinogominola', 'reyconejo', 'zorroguadana'], ['reyconejo', 'hada', 'algodon'], ['dinogominola', 'astro', 'algodon'], ['hada', 'astro', 'zorroguadana']],   // mundo 27
+  [['dinogominola', 'nubeolimpica', 'reyconejo'], ['dinogominola', 'ceo', 'astro'], ['nubeolimpica', 'pocioncita', 'astro'], ['pocioncita', 'ceo', 'reyconejo'], ['algodon', 'astro', 'reyconejo']],   // mundo 28
+  [['dinogominola', 'aprendizmago', 'reyconejo'], ['nubeolimpica', 'zorroguadana', 'reyconejo'], ['dinogominola', 'nubeolimpica', 'astro'], ['aprendizmago', 'zorroguadana', 'astro'], ['dinogominola', 'zorroguadana', 'hada']],   // mundo 29
+  [['dinogominola', 'aprendizmago', 'reyconejo'], ['dinogominola', 'nubeolimpica', 'astro'], ['nubeolimpica', 'zorroguadana', 'reyconejo'], ['aprendizmago', 'zorroguadana', 'astro'], ['dinogominola', 'hada', 'zorroguadana']],   // mundo 30
+].map(equipos => Object.freeze(equipos.map(e => Object.freeze(e)))));
+
+;
 // Fans of Pop · MEDIR un tablero armado (tarea 614, nodo N7): el óptimo, las partidas simuladas y el límite de toques. Es la segunda mitad del generador:
 // la primera (ppArma, js/comun/mundos/niveles.js) pone la forma, las burbujas especiales y el truco; esta mide ese tablero. Se separaron para que la región 3
 // pueda saltarse esta parte (la lenta) con su tabla de medidas (regiones/r03-medidas.js y r04-medidas.js): ppNivelMedido arma el tablero elegido y pone el mínimo y el límite ya medidos.
@@ -1198,19 +1245,31 @@ function ppLimiteCercano(tiradas, obj, pasaCon) {
   }
   return mejor;
 }
-// quién mide el nivel (la lista desde el mundo 2) y con qué equipo: con `conEquipo` (la nueva dificultad, js/comun/partida/dificultad.js), salvo en los dos de entrada,
-// el equipo típico del mundo y la racha al máximo (tarea 494, ADR 269)
+// quién mide el nivel (la lista desde el mundo 2) y con qué equipos: con `conEquipo` (la nueva dificultad, js/comun/partida/dificultad.js), salvo en los dos de entrada,
+// los equipos de ese mundo (PP_EQUIPOS_MUNDO, regiones/equipos-mundo.js: varios, para que haya varias maneras de pasar; tarea 780), sin racha: la racha suma encima.
+// `equipo` es el primero (el que más ayuda), el que se guarda en la ficha del nivel
 function ppQuienEs(t, conEquipo) {
   const lista = ppQuienMide(t.g) === 'lista', tuto = t.l <= 2 && !t.dif;
-  return { lista, tuto, equipo: conEquipo && lista && !tuto ? PP_CFG.equipoTipico[t.m] : null };
+  const equipos = conEquipo && lista && !tuto ? PP_EQUIPOS_MUNDO[t.m] || null : null;
+  return { lista, tuto, equipos, equipo: equipos ? equipos[0] : null };
 }
-// las partidas simuladas de quien juega normal: sus toques (con equipo, los netos: los pagados menos los de más que dan racha y equipo, y una moneda resta un toque)
+// las partidas de cada equipo del mundo: sus toques netos (los pagados menos los de más que da el equipo; una moneda resta un toque), repartidas a partes iguales
+function ppTiradasEquipos(t, equipos, monedas) {
+  const { n, mk, need, esp, az } = t, cada = Math.ceil(PP_CFG.generador.tiradasEquipo / equipos.length);
+  return equipos.map(eq => Array.from({ length: cada }, () => PP_LISTA_EQUIPO.toquesNetos(n, mk, need, esp, eq, 0, az, t.m) - monedas));
+}
+// las partidas simuladas de quien juega normal: { tiradas: sus toques, porEquipo: con equipos, las de cada uno (si no, null) }
 function ppTiradas(t, q, costo, monedas) {
   const { n, mk, need, esp, az } = t, G = PP_CFG.generador, tiradas = [];
-  if (q.equipo) for (let k = 0; k < G.tiradasEquipo; k++) tiradas.push(PP_LISTA_EQUIPO.toquesNetos(n, mk, need, esp, q.equipo, PP_CFG.racha.max, az, t.m) - monedas);
-  else if (q.lista) for (let k = 0; k < G.tiradasLista; k++) tiradas.push(costo(ppVorazLista(n, mk, need, az, esp).toques));
+  if (q.equipos) { const porEquipo = ppTiradasEquipos(t, q.equipos, monedas); return { tiradas: porEquipo.flat(), porEquipo }; }
+  if (q.lista) for (let k = 0; k < G.tiradasLista; k++) tiradas.push(costo(ppVorazLista(n, mk, need, az, esp).toques));
   else for (let k = 0; k < G.tiradas; k++) tiradas.push(costo(ppVoraz(n, mk, need, az, 0.25, esp).toques));
-  return tiradas;
+  return { tiradas, porEquipo: null };
+}
+// con equipos, lo menos que hace falta para que CADA equipo del mundo gane en `pasaCadaEquipo` de sus partidas (varias maneras de pasar; tarea 780)
+function ppLimiteEquipos(porEquipo) {
+  const p = PP_CFG.generador.pasaCadaEquipo;
+  return Math.max(...porEquipo.map(x => { const s = [...x].sort((a, b) => a - b); return s[Math.max(0, Math.ceil(p * s.length) - 1)]; }));
 }
 // quien no se despista nunca tiene que poder: tantos toques como su mejor partida (tarea #196); con equipo, la mejor de las partidas de la lista con equipo
 function ppMejorPartida(t, q, tiradas, costo) {
@@ -1219,7 +1278,7 @@ function ppMejorPartida(t, q, tiradas, costo) {
   return mejor;
 }
 // el límite: el que deja pasar a quien juega normal con la probabilidad más cercana a la curva (tarea #196)…
-function ppLimiteDe(t, q, tiradas, costo, optL) {
+function ppLimiteDe(t, q, { tiradas, porEquipo }, costo, optL) {
   const { g, dif, m } = t, lista = q.lista, tuto = q.tuto;
   const base = ppBaseTope(m, optL, tiradas, lista && !q.equipo);   // desde dónde se cuenta el tope (js/comun/mundos/regiones/curva.js)
   const pasaCon = lim => tiradas.filter(x => x <= lim).length / tiradas.length;
@@ -1231,6 +1290,8 @@ function ppLimiteDe(t, q, tiradas, costo, optL) {
   // pero sin muros: si casi nadie lo pasaría, un toque más hasta llegar al suelo (más bajo en los difíciles y los jefes; la lista, sin muros por debajo del 35 %)…
   const suelo = lista ? 0.35 : ppEsDificil(g) || ppEsJefe(g) || dif ? 0.15 : 0.25;
   while (pasaCon(limite) < suelo && limite < base + 4) limite++;
+  // con equipos: que todos puedan, y el suelo: el equipo nunca hace más de la mitad del nivel (tarea 780; el 219 salía con 2 toques y un mínimo de 10)
+  if (porEquipo) limite = Math.max(limite, ppLimiteEquipos(porEquipo), Math.ceil(optL * PP_CFG.generador.sueloEquipo));
   limite = Math.max(limite, ppMejorPartida(t, q, tiradas, costo), 1);   // con equipo, los toques netos pueden salir a 0 en un tablero muy pequeño: nunca menos de 1
   if (t.entrada) limite = optL + PP_CFG.primeros.sobra;   // los de entrada, con toques de sobra: no se pueden perder (tarea 684)
   return { limite, pasa: pasaCon(limite) };
@@ -1247,8 +1308,8 @@ function ppMide(t, conEquipo) {
   const opt = ppOptimo(n, mk, need, 80000, esp, t.m >= PP_MUNDOS_POR_REGION);
   // con monedas (región 3) una tirada vale su presupuesto inicial, no su longitud (regiones/moneda.js); sin ellas, su longitud
   const monedas = ppContarMonedas(esp), costo = monedas ? x => ppPresupuesto(n, mk, need, esp, x) : x => x.length;
-  const q = ppQuienEs(t, conEquipo), tiradas = ppTiradas(t, q, costo, monedas);
-  const { limite, pasa } = ppLimiteDe(t, q, tiradas, costo, costo(opt));
+  const q = ppQuienEs(t, conEquipo);
+  const { limite, pasa } = ppLimiteDe(t, q, ppTiradas(t, q, costo, monedas), costo, costo(opt));
   return ppFicha(t, opt, limite, pasa, q.equipo);
 }
 // el nivel que dice la tabla de medidas (regiones/elecciones.js, ppMedida): el tablero elegido, sin medir. La solución `opt` es la del calculador rápido (sin
@@ -1869,8 +1930,8 @@ function ppNuevoTablero(d, fx) {
 const ppVecinas = (T, i) => ppEfecto(T.n, T.mask, T.esp, i);
 function ppResuelto(T) { for (let i = 0; i < T.up.length; i++) if (T.up[i]) return false; return true; }
 // las estrellas: 3 con el mínimo posible de toques, 2 a medio camino entre el mínimo y el límite, 1 si lo pasas justo
-// (con el Imán de estrellas, T.iman, la 3.ª pide menos: js/comun/coleccion/habilidades.js); en un nivel duelo (js/comun/nim/nimnivel.js): 3 sin ningún error,
-// 2 con uno, 1 con más
+// (con el Imán de estrellas, T.iman, la 3.ª pide menos: js/comun/coleccion/habilidades.js); en un nivel duelo (js/comun/nim/nimnivel.js): las de su barra,
+// que va por tiempo (tarea 798; sin barra, el cálculo viejo por errores)
 function ppEstrellas(T) { if (T.nim && T.nim.barra) return PP_DUELO_ESTRELLAS.estrellas(T.nim.barra); if (T.nim) return 3 - Math.min(2, T.nim.errores); return PP_HAB.estrellas(T.toques, T.minimo, T.limite, T.iman || 0); }
 // con cohetes el orden importa (js/comun/dibujo/cohetes.js): la pista es el primer toque de la solución, el que no levanta nada; sin ellos, uno al azar
 const ppSolEnOrden = T => PP_COHETES.hay(T.esp) || PP_CAMALEON.hay(T.esp);   // (y con las aspas camaleón, que cambian de cara con cada toque: regiones/camaleon.js)
@@ -2310,7 +2371,7 @@ function ppEdadPide(siAdulto, alNo) {
 // · La tienda de perlas: los paquetes con euros pasan por la ventana de compra de core (MONEDAS.compraReal: Google Play en la app,
 //   Paddle en la web cuando se abra; hasta que existan los productos, avisa de que llegarán con la app). Los anuncios los pone la
 //   capa común (ANUNCIOS.ver: AdMob, H5 o el nuestro de reserva). Salen en la alfa y en desarrollo (con el de prueba) y, en la app y en la
-//   web, cuando se abre el flag `anuncios` de core en esa plataforma: solo con anuncios de verdad que pagan (ADR 317).
+//   web, cuando se abre el grifo `anuncios` de core en esa plataforma: solo con anuncios de verdad que pagan (ADR 317).
 'use strict';
 const ppHayAnuncios = () => typeof NUCLEO !== 'undefined' && typeof ANUNCIOS !== 'undefined' && !!(NUCLEO.alfa || NUCLEO.desarrollo || ANUNCIOS.abierto());
 const ppHoy = () => new Date().toISOString().slice(0, 10);
@@ -2694,8 +2755,13 @@ function ppTiendaToque(tarjeta) { PP_VUELO_ANTES = Object.assign({ foto: ppVuelo
 function ppTiendaOlvida() { PP_VUELO_ANTES = null; }
 // una cosa de «Tienes:», con su sitio para que le lleguen los iconos
 const ppTienesHtml = (k, ico, col, n) => `<span class="pp-precio pp-tienes" data-k="${k}">${ppIcono(ico, 28, col)}<span class="pp-tienes-n">${n}</span></span>`;
-// el «Tienes:» de arriba de la tienda
-const ppTiendaTienesHtml = () => `${tr('Tienes:')} ${ppTienesHtml('perlas', 'i-perla', '#ffd1ec', SAVE.perlas || 0)} · ${ppTienesHtml('monedas', 'i-moneda', '#ffd64a', SAVE.monedas)}`;
+// el «Tienes:» de arriba de la tienda, en todas las pestañas y con TODO aunque esté a 0, para comparar y ver qué falta (Pepins
+// 10-12-2026): perlas, monedas, cada ayuda y los corazones infinitos (su reloj, o 0 si no tienes)
+function ppTiendaTienesHtml() {
+  const cosas = [{ k: 'perlas', tipo: 'perlas' }, { k: 'monedas', tipo: 'monedas' }, ...Object.keys(PP_CFG.ayudas).map(k => ({ k, tipo: 'ayuda' })), { k: 'infinitas', tipo: 'infinitas' }];
+  const n = g => (g.tipo === 'ayuda' ? (SAVE.ayudas && SAVE.ayudas[g.k]) || 0 : g.tipo === 'infinitas' ? (ppInfinitas() ? ppInfinitasReloj() : 0) : SAVE[g.k] || 0);
+  return `${tr('Tienes:')} ${cosas.map(g => ppTienesHtml(g.k, ppVueloIco(g), ppVueloColor(g), n(g))).join(' · ')}`;
+}
 // la tienda ya está pintada con la compra hecha: si hay algo ganado desde la foto, vuela
 function ppTiendaVuela(t) {
   const antes = PP_VUELO_ANTES, fila = t.querySelector('.pp-tienda-tienes');
@@ -2705,7 +2771,7 @@ function ppTiendaVuela(t) {
   if (ppVueloQuieto()) return;
   lista.forEach((g, i) => setTimeout(() => { if (fila.isConnected) ppVueloHacia(ppVueloSitio(fila, g), g, antes); }, i * PP_VUELO.tipos));
 }
-// el sitio de una cosa en «Tienes:» (perlas y monedas ya están; una ayuda o los corazones entran con un saltito)
+// el sitio de una cosa en «Tienes:» (ya están todas; si faltara alguna, entra con un saltito)
 function ppVueloSitio(fila, g) {
   const ya = fila.querySelector(`.pp-tienes[data-k="${g.k}"]`);
   if (ya) return ya;
@@ -4477,7 +4543,8 @@ hook('cuenta-vuelta', d => { if (d === 'pop-codigo') setTimeout(() => ppCodigoAb
 // (js/comun/retos/retos-datos.js); al cumplir los 3, su sello va al pasaporte. Aquí solo se cuenta: sin SAVE, reloj, azar ni DOM.
 // Un reto es { tipo, n, ... } y su avance { v, act, ls }: `v` lo logrado (cuenta o récord), `act` la racha que va, `ls` los niveles ya contados.
 // Los sucesos (los manda js/comun/retos/retos-juego.js): toque { pops, grietas, tunel } (los tipos especiales de lo reventado y lo resquebrajado;
-// `tunel` = { fila, columna }, cuántos pops han cruzado el túnel de la región 3 por una fila o por una columna),
+// `tunel` = { fila, columna }, cuántos pops han cruzado el túnel de la región 3 por una fila o por una columna; `agujero`, cuántos han salido
+// por el agujero gemelo de la región 4),
 // combo3, pierde (un corazón perdido) y gana { dif, l, jefe, estrellas, sobra, ayudas, intento, tipos }.
 'use strict';
 const PP_RETOS_R = (() => {
@@ -4504,6 +4571,7 @@ const PP_RETOS_R = (() => {
     pop: (p, e, r) => (e.k === 'toque' ? cuenta(p, deTipo(e.pops, r.esp)) : p),
     nata: (p, e) => (e.k === 'toque' ? cuenta(p, e.grietas.length) : p),
     tunel: (p, e, r) => (e.k === 'toque' && cruces(e.tunel, r.via) > 0 ? cuenta(p, cruces(e.tunel, r.via)) : p),
+    agujero: (p, e) => (e.k === 'toque' && e.agujero > 0 ? cuenta(p, e.agujero) : p),
     distintos: (p, e, r) => (e.k === 'gana' && e.tipos.length >= r.n ? f({ ...p, v: r.n }) : p),
     dificiles: (p, e) => (e.k === 'gana' && e.dif === 1 ? nivelNuevo(p, e.l) : p),
     pesadilla: (p, e) => (e.k === 'gana' && e.dif === 2 ? nivelNuevo(p, e.l) : p),
@@ -4563,7 +4631,11 @@ const PP_RETOS_DATOS = (() => {
   const jefe1 = txt => r('jefePrimera', 1, txt || 'Gana al jefe a la primera');
   // región 3: los pops que cruzan el túnel (`via`: solo los de las filas o solo los de las columnas; sin ella, todos)
   const tunel = (n, txt, via) => r('tunel', n, txt || 'Haz pop en {n} burbujas al otro lado del túnel', via ? { via } : {});
-  // los tipos de burbuja especial (PP_ESP, js/comun/mundos/niveles.js): 1 hielo, 2 concha, 3 cohete, 4 burbujeante, 5 pétalo, 6 a 11 aspas, 12 moneda
+  // región 4: los pops que salen por el otro agujero gemelo (la cruz que entra por uno y sale por el otro)
+  const agujero = n => r('agujero', n, 'Haz pop en {n} burbujas al otro lado de un agujero');
+  const planetas = n => r('pop', n, 'Haz pop en {n} planetas', { esp: f([13]) });
+  // los tipos de burbuja especial (PP_ESP, js/comun/mundos/niveles.js): 1 hielo, 2 concha, 3 cohete, 4 burbujeante, 5 pétalo, 6 a 11 aspas, 12 moneda,
+  // 13 planeta
   const ASPAS = [6, 7, 8, 9, 10, 11];
   const MUNDOS = f([
     // región 1, Dulce Hogar
@@ -4600,12 +4672,25 @@ const PP_RETOS_DATOS = (() => {
     { sello: 'f-libro', color: '#b07a4a', retos: [sinA(5), pop(12, [3, 5], 'Lanza {n} cohetes o pétalos'), jefe3()] },
     { sello: 'f-joystick', color: '#e2394f', retos: [est(12), r('distintos', 4, 'Usa {n} especiales distintos en un mismo nivel'), pes(5)] },
     { sello: 'f-dragoncito', color: '#1f86c9', retos: [seg(6), tunel(50), jefe1('Gana al CEO rey sin perder un asalto')] },
+    // región 4, Espacio Profundo (tarea 753; boceto aprobado por Pepins el 10-12-2026, «Todo como recomiendo»: retos de planetas y agujeros,
+    // sello de una cosita de su camino y marco de estrellas). Planetas desde el 31; agujeros desde el 34; del 38 al 40, todo mezclado.
+    { sello: 'f-nebulosa-planetita', color: '#ff8fc8', retos: [est(8), planetas(10), dif(3)] },
+    { sello: 'f-anillos-anillo', color: '#ffb347', retos: [seg(5), planetas(20), jefe3()] },
+    { sello: 'f-meteoritos-meteorito', color: '#e0533f', retos: [sobra(2), planetas(25), pes(3)] },
+    { sello: 'f-estacion-astronauta', color: '#45a9f0', retos: [sinA(4), agujero(15), difN(10)] },
+    { sello: 'f-cometa-cometa', color: '#7ec8ff', retos: [est(10), agujero(25), jefe1()] },
+    { sello: 'f-asteroides-asteroide', color: '#ef6f9a', retos: [combos(3), agujero(30), pes(4)] },
+    { sello: 'f-agujero-gemelas', color: '#3fcf98', retos: [sobra(3), agujero(40), difN(15)] },
+    { sello: 'f-galaxia-espiral', color: '#ff6fae', retos: [sinA(5), pop(12, [3, 5], 'Lanza {n} cohetes o pétalos'), jefe3()] },
+    { sello: 'f-jardin-estrellas-florestrella', color: '#5fbf7a', retos: [est(12), r('distintos', 4, 'Usa {n} especiales distintos en un mismo nivel'), pes(5)] },
+    { sello: 'f-portal-constelacion', color: '#f0a400', retos: [seg(6), agujero(50), jefe1('Gana al CEO del espacio sin perder un asalto')] },
   ]);
   // el premio de cada región completa: el id del logro (lo que mira el perfil) y lo que da
   const PREMIOS = f({
     1: f({ logro: 'pasaporte-r1', marco: 'dulce-hogar', fondo: 'postal-dulce-hogar' }),
     2: f({ logro: 'pasaporte-r2', marco: 'valle', fondo: 'postal-valle' }),
     3: f({ logro: 'pasaporte-r3', marco: 'pixel', fondo: 'postal-pixel' }),
+    4: f({ logro: 'pasaporte-r4', marco: 'espacio-profundo', fondo: 'postal-espacio-profundo' }),
   });
   // los premios de cada reto y del sello (página de dinero y premios, elegida por Pepins el 25-11-2026)
   const PAGA = f({ reto: f({ monedas: 30, pase: 5 }), sello: f({ monedas: 60, repetido: 1 }) });
@@ -4653,8 +4738,9 @@ function ppRetosSello(m) {
   else SAVE.monedas += PP_RETOS_DATOS.PAGA.reto.monedas;   // sin ninguno de esa página aún: unas monedas en su lugar
   ppRetosAviso(tr('¡Sello del mundo {n}!', { n: m + 1 }) + ' · ' + tr('+{m} monedas', { m: P.monedas }), PP_RETOS_DATOS.MUNDOS[m].sello);
 }
-// los compañeros que ya tienes de la página del álbum de la región (la 1, «Los de siempre»; la 2, «Valle Arcoíris»; la 3, «Mundo Píxel»)
-const PP_RETOS_PAGINA = Object.freeze({ 1: 'siempre', 2: 'valle', 3: 'pixel' });
+// los compañeros que ya tienes de la página del álbum de la región (la 1, «Los de siempre»; la 2, «Valle Arcoíris»; la 3, «Mundo Píxel»;
+// la 4, «Espacio Profundo»)
+const PP_RETOS_PAGINA = Object.freeze({ 1: 'siempre', 2: 'valle', 3: 'pixel', 4: 'espacio' });
 function ppRetosRepetibles(region) {
   const pag = PP_RETOS_PAGINA[region], tiene = ppCole().tiene;
   return Object.keys(tiene).filter(id => PP_COMP.INFO[id] && PP_COMP.INFO[id].pag === pag);
@@ -4681,8 +4767,13 @@ function ppRetosToque(T, r, i = -1) {
   T.retosTipos = T.retosTipos || new Set();
   tipos.forEach(t => T.retosTipos.add(t));
   if (r.hecho) T.retosSobra = Math.max(0, T.limite - T.toques) + (T.gratis || 0);   // antes de la fiesta de toques sobrantes, que los gasta
-  const tunel = ppRetosCruces(T, i, r.pops);
-  if (tipos.length || grietas.length || tunel.fila || tunel.columna) ppRetosSuceso(T.d.mundo, { k: 'toque', pops: tipos, grietas, tunel });
+  const tunel = ppRetosCruces(T, i, r.pops), agujero = ppRetosAgujero(T, i, r.pops);
+  if (tipos.length || grietas.length || tunel.fila || tunel.columna || agujero) ppRetosSuceso(T.d.mundo, { k: 'toque', pops: tipos, grietas, tunel, agujero });
+}
+// región 4 (tarea 753): cuántas burbujas han hecho pop al salir la cruz de `i` por el agujero gemelo (ppSoloPorAgujero, js/comun/mundos/regiones/espacio.js)
+function ppRetosAgujero(T, i, pops) {
+  if (i < 0 || !T.esp || !T.mask || typeof ppSoloPorAgujero !== 'function') return 0;
+  return ppSoloPorAgujero(T.n, T.mask, T.esp, i).filter(o => pops.includes(o)).length;
 }
 // región 3 (tarea 717): cuántas burbujas han hecho pop al otro lado del túnel al tocar `i`, por fila y por columna (las otras puntas del túnel
 // de i, ppVecinasTunel de js/comun/mundos/regiones/tunel.js, que están entre lo reventado)
@@ -4943,7 +5034,7 @@ const PP_PASE_CAJON = (() => {
 ;
 // Fans of Pop · EL LETRERO KAWAII DE LOS COMBOS, LAS CUENTAS (dominio; tarea 396, boceto elegido por Pepins el 26-11-2026). Qué dibujo
 // sale en cada paso (gomita, nube y pegatina por turnos), su color, su tamaño (crece hasta x8), cómo entra y se apaga, y DÓNDE sale: junto
-// a la burbuja del toque que lo hace, sin salirse de la pantalla. Funciones puras sobre lo que se les pasa: sin reloj, azar, SAVE ni
+// a la burbuja del toque que lo hace, sin salirse de la pantalla (en los niveles, chico y al lado del dedo: alLado). Funciones puras sobre lo que se les pasa: sin reloj, azar, SAVE ni
 // dibujo. Lo dibuja js/comun/combos/combo-letrero.js.
 'use strict';
 const PP_COMBO_LETRERO = (() => {
@@ -4982,7 +5073,20 @@ const PP_COMBO_LETRERO = (() => {
     if (!Number.isFinite(cx) || !Number.isFinite(cy)) return [ancho / 2, alto];
     return [Math.min(ancho - r, Math.max(r, cx)), Math.max(alto, Math.min(abajo, cy - 70))];
   }
-  return Object.freeze({ ESTILOS, ARCOIRIS, VISTO, VISTO_MIN, DURA, estilo, color, escala, alfa, visto, cede, sigue, bajada, sitio });
+  // AL LADO DEL DEDO (Pepins, 10-12-2026, tarea 800, opción C del boceto: el letrero tapaba el dedo): en los niveles sale a la mitad de
+  // tamaño (CHICO), al lado de la burbuja tocada, hacia el centro de la pantalla, sube despacio como un globo (SUBE px por segundo) y se
+  // tambalea (giro en radianes). No sale de la pantalla por los lados, ni sube más de lo que deja `bajada`, ni baja de `abajo`.
+  // Devuelve [x, y, giro] del centro con `t` s puesto. Sin burbuja, centrado arriba
+  const CHICO = 0.48, SUBE = 70, APARTE = 30, TAMBALEO = 0.12;
+  const giro = t => Math.sin(t * 7) * TAMBALEO;
+  function alLado(cx, cy, n, t, { arriba, abajo = Infinity, ancho = 540 }) {
+    const r = radio(n) * CHICO, alto = arriba + bajada(n) * CHICO;
+    if (!Number.isFinite(cx) || !Number.isFinite(cy)) return [ancho / 2, alto, giro(t)];
+    const lado = cx > ancho / 2 ? -1 : 1;
+    const x = Math.min(ancho - r, Math.max(r, cx + lado * (r + APARTE)));
+    return [x, Math.max(alto, Math.min(abajo, cy - 20 - SUBE * t)), giro(t)];
+  }
+  return Object.freeze({ ESTILOS, ARCOIRIS, VISTO, VISTO_MIN, DURA, CHICO, TAMBALEO, estilo, color, escala, alfa, visto, cede, sigue, bajada, sitio, alLado });
 })();
 
 ;
@@ -5042,7 +5146,7 @@ Object.assign(SFX, { ppCombo: PP_COMBO_SONIDO.suena });
 // (nubecita con estrellitas alrededor y, desde x5, un arcoíris detrás) y PEGATINA (chapa festoneada que gira, con una estrellita por paso y
 // confeti). Todos con carita y mofletes, y más grandes cuanto más largo es el combo. El número lleva borde blanco y otro oscuro para que se
 // lea sobre cualquier color. Sale junto a la burbuja del toque que lo hace (tuyo o del salto de un compañero), así que cambia de sitio en
-// cada paso. Las cuentas (qué dibujo, color, tamaño y sitio) están en js/comun/combos/combo-letrero-reglas.js. Lo pinta ppPintaEfectos (js/comun/dibujo/pintar.js)
+// cada paso; en los niveles, chico, al lado del dedo y subiendo como un globo (tarea 800). Las cuentas (qué dibujo, color, tamaño y sitio) están en js/comun/combos/combo-letrero-reglas.js. Lo pinta ppPintaEfectos (js/comun/dibujo/pintar.js)
 // con ppComboKawaii; con el flag cerrado sale el letrero de siempre.
 'use strict';
 const PP_TINTA_COMBO = '#6b2c4a';
@@ -5137,10 +5241,12 @@ function ppComboEn(c, n, t, x, y, s = 1) {
   c.restore();
 }
 // el letrero entero, junto a la burbuja del toque (combo.i) del tablero de geometría g (ppGeom, js/comun/dibujo/pintar.js)
+// (chico, al lado del dedo, subiendo y tambaleándose: PP_COMBO_LETRERO.alLado; tarea 800)
 function ppComboKawaii(c, combo, g) {
-  const { n, t, i } = combo;
+  const { n, t, i } = combo, L = PP_COMBO_LETRERO;
   const [cx, cy] = i >= 0 && i < g.n * g.n ? ppCentro(g, i) : [NaN, NaN];
-  ppComboJunto(c, n, t, cx, cy, { arriba: g.y - 22, abajo: g.y + g.lado - 90 });   // abajo: sin bajar hasta el equipo
+  const [x, y, giro] = L.alLado(cx, cy, n, t, { arriba: g.y - 22, abajo: g.y + g.lado - 90 });   // abajo: sin bajar hasta el equipo
+  c.save(); c.translate(x, y); c.rotate(giro); ppComboEn(c, n, t, 0, 0, L.CHICO); c.restore();
 }
 
 ;

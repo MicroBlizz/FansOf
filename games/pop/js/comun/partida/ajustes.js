@@ -106,20 +106,10 @@ const PP_CFG = {
   // el ritmo del rival en los niveles con duelo (js/comun/nim/nimnivel.js), en ms: `espera` hasta su primera burbuja y `paso` entre una y otra.
   // Si abre él la partida, sale «¡Empieza …!» y va más despacio para que se vea qué quita (tarea #180)
   rivalNim: { normal: { espera: 380, paso: 380 }, abre: { espera: 1100, paso: 650 } },
-  // el equipo típico de cada mundo (de 1 a 30), con el que el generador pone los toques de la lista desde el mundo 2 con la nueva dificultad
-  // (js/comun/partida/dificultad.js; tarea 494, ADR 269; datos fijos). Sale de `eligeEquipo` del robot de dificultad (herramientas/pruebas/balance/pop/
-  // equipo.mjs): los 3 compañeros de mundos ya pasados que más toques ahorran a la lista, con los compañeros ya debilitados. Al tocar a los compañeros
-  // se vuelve a sacar (lo vigila tests/herramientas/balance/pop-equipo.test.mjs)
-  equipoTipico: [[],
-    ['bunny', 'becario'], ['ceo', 'bunny', 'becario'], ['ceo', 'copito', 'bunny'], ['ceo', 'copito', 'bunny'], ['algodon', 'ceo', 'copito'],
-    ['algodon', 'ceo', 'copito'], ['algodon', 'ceo', 'nubecita'], ['algodon', 'ceo', 'hada'], ['algodon', 'ceo', 'hada'],   // región 1 (03-12-2026, tarea 533)
-    ['astro', 'algodon', 'ceo'], ['astro', 'algodon', 'ceo'], ['astro', 'algodon', 'ceo'], ['astro', 'algodon', 'copito'], ['astro', 'algodon', 'copito'],
-    ['astro', 'algodon', 'ceo'], ['astro', 'algodon', 'ceo'], ['algodon', 'astro', 'hada'], ['algodon', 'ceo', 'hada'], ['ceo', 'algodon', 'hada'],   // región 2
-    ['astro', 'algodon', 'becario'], ['astro', 'algodon', 'becario'], ['astro', 'algodon', 'becario'], ['astro', 'becario', 'algodon'], ['astro', 'becario', 'algodon'],
-    ['becario', 'astro', 'algodon'], ['astro', 'becario', 'algodon'], ['hada', 'algodon', 'astro'], ['hada', 'algodon', 'ceo'], ['hada', 'algodon', 'astro']],   // región 3 (las dos, 09-12-2026 con los saltos según el tablero: tarea 699)
   // el generador de niveles (js/comun/mundos/niveles.js, ppConstruye; tarea #196): cuántas partidas simula de quien juega normal para poner el límite
   // (antes 40) y cuántas de una que no se despista, para que nunca salga un nivel que ni ella pueda pasar
-  generador: { tiradas: 200, listas: 20, tiradasLista: 40, tiradasEquipo: 60 },   // tiradasLista: partidas de la lista desde el mundo 2 (tarea #353, ADR 214); tiradasEquipo: las de la lista con equipo y racha (nueva dificultad)
+  generador: { tiradas: 200, listas: 20, tiradasLista: 40, tiradasEquipo: 100, sueloEquipo: 0.5, pasaCadaEquipo: 0.25 },   // con equipos (tarea 780): el límite nunca baja de esa parte del mínimo sin ayudas y cada equipo del mundo gana en ese tanto de sus partidas
+  // tiradasLista: partidas de la lista desde el mundo 2 (tarea #353, ADR 214); tiradasEquipo: las de la lista con los equipos del mundo, repartidas: 20 por equipo con 5 (nueva dificultad; antes 60 con uno; los equipos, en js/comun/mundos/regiones/equipos-mundo.js)
   // «COPIARNOS DE CANDY CRUSH» (Daniel, 30-10-2026: «hay que sacar el máximo beneficio monetario»). Todo a precio FIJO: nada
   // de pagar por azar (ADR 004). Ver js/comun/tienda/potenciadores.js, js/comun/tienda/ofertas.js y js/comun/pase/pase.js; la tienda con pestañas en js/comun/tienda/tienda.js.
   // AYUDAS (potenciadores): se ganan jugando (regalo diario, pase, cofres de oferta) o se compran con perlas. `nim`: solo en duelos.

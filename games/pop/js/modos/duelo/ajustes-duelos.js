@@ -8,7 +8,9 @@ PP_CFG.dueloCruz = Object.freeze({
   // pero en los primeros mundos ve menos: como mucho topeInicial + topePorMundo × mundo (desde perfectoDesde, ya sin tope)
   topeInicial: 2, topePorMundo: 1, perfectoDesde: 8,
   dificil: 1, pesadilla: 3,   // en los modos Difícil y Pesadilla, el rival ve estas de más
-  // la barra de estrellas: segundos de TU turno que cuesta vaciar una estrella (base + porBurbuja × burbujas) y lo que quita un error
-  barra: Object.freeze({ base: 10, porBurbuja: 2.5 }),
-  trozo: 1,
+  // la barra de estrellas: segundos de TU turno que cuesta vaciar una estrella (base + porBurbuja × burbujas) y lo que quita un error.
+  // Tarea 798 (ADR 397): solo cuenta el tiempo, un minuto por estrella en todos los duelos, y un error ya no quita nada
+  barra: Object.freeze({ base: 60, porBurbuja: 0 }),
+  trozo: 0,
+  avisoSeg: 10,   // los últimos segundos de una estrella: late para avisar de que se va
 });

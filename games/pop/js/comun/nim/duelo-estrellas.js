@@ -14,9 +14,11 @@ const PP_DUELO_ESTRELLAS = Object.freeze((() => {
   const error = e => Object.freeze({ ...e, errores: e.errores + 1 });
   const valor = e => recorta(MAX - e.gastado / e.seg - e.errores * e.trozo);
   const estrellas = e => Math.min(MAX, Math.max(MIN, Math.ceil(valor(e))));
+  // segundos de tu turno que quedan antes de perder la estrella que está en juego (null con 1: esa no se pierde nunca)
+  const queda = e => { const v = valor(e); return v <= MIN ? null : (v - (Math.ceil(v) - 1)) * e.seg; };
   // para el Deshacer: vuelve a los errores de la foto
   const quita = (e, errores) => Object.freeze({ ...e, errores: Math.max(0, errores) });
   const segPorEstrella = (burbujas, cfg) => Math.max(1, cfg.base + cfg.porBurbuja * burbujas);
-  return { crea, avanza, error, valor, estrellas, quita, segPorEstrella };
+  return { crea, avanza, error, valor, estrellas, queda, quita, segPorEstrella };
 })());
 if (typeof module !== 'undefined') module.exports = PP_DUELO_ESTRELLAS;

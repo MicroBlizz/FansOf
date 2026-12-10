@@ -1,6 +1,6 @@
 // Fans of Pop · EL LETRERO KAWAII DE LOS COMBOS, LAS CUENTAS (dominio; tarea 396, boceto elegido por Pepins el 26-11-2026). Qué dibujo
 // sale en cada paso (gomita, nube y pegatina por turnos), su color, su tamaño (crece hasta x8), cómo entra y se apaga, y DÓNDE sale: junto
-// a la burbuja del toque que lo hace, sin salirse de la pantalla. Funciones puras sobre lo que se les pasa: sin reloj, azar, SAVE ni
+// a la burbuja del toque que lo hace, sin salirse de la pantalla (en los niveles, chico y al lado del dedo: alLado). Funciones puras sobre lo que se les pasa: sin reloj, azar, SAVE ni
 // dibujo. Lo dibuja js/comun/combos/combo-letrero.js.
 'use strict';
 const PP_COMBO_LETRERO = (() => {
@@ -39,5 +39,18 @@ const PP_COMBO_LETRERO = (() => {
     if (!Number.isFinite(cx) || !Number.isFinite(cy)) return [ancho / 2, alto];
     return [Math.min(ancho - r, Math.max(r, cx)), Math.max(alto, Math.min(abajo, cy - 70))];
   }
-  return Object.freeze({ ESTILOS, ARCOIRIS, VISTO, VISTO_MIN, DURA, estilo, color, escala, alfa, visto, cede, sigue, bajada, sitio });
+  // AL LADO DEL DEDO (Pepins, 10-12-2026, tarea 800, opción C del boceto: el letrero tapaba el dedo): en los niveles sale a la mitad de
+  // tamaño (CHICO), al lado de la burbuja tocada, hacia el centro de la pantalla, sube despacio como un globo (SUBE px por segundo) y se
+  // tambalea (giro en radianes). No sale de la pantalla por los lados, ni sube más de lo que deja `bajada`, ni baja de `abajo`.
+  // Devuelve [x, y, giro] del centro con `t` s puesto. Sin burbuja, centrado arriba
+  const CHICO = 0.48, SUBE = 70, APARTE = 30, TAMBALEO = 0.12;
+  const giro = t => Math.sin(t * 7) * TAMBALEO;
+  function alLado(cx, cy, n, t, { arriba, abajo = Infinity, ancho = 540 }) {
+    const r = radio(n) * CHICO, alto = arriba + bajada(n) * CHICO;
+    if (!Number.isFinite(cx) || !Number.isFinite(cy)) return [ancho / 2, alto, giro(t)];
+    const lado = cx > ancho / 2 ? -1 : 1;
+    const x = Math.min(ancho - r, Math.max(r, cx + lado * (r + APARTE)));
+    return [x, Math.max(alto, Math.min(abajo, cy - 20 - SUBE * t)), giro(t)];
+  }
+  return Object.freeze({ ESTILOS, ARCOIRIS, VISTO, VISTO_MIN, DURA, CHICO, TAMBALEO, estilo, color, escala, alfa, visto, cede, sigue, bajada, sitio, alLado });
 })();

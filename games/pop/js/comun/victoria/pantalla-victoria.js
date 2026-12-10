@@ -7,7 +7,7 @@
 // Las reglas, en js/comun/victoria/victoria.js.
 'use strict';
 const PP_VIC_NOTA = { perfecto: '¡Perfecto!', genial: '¡Genial!', superado: '¡Superado!' };
-const PP_VIC_ROTULO = { toques: 'Toques', minimo: 'Mejor marca', errores: 'Errores', tiempo: 'Tiempo', intento: 'Vez' };
+const PP_VIC_ROTULO = { toques: 'Toques', minimo: 'Mejor marca', piensa: 'Tu tiempo', tiempo: 'Tiempo', intento: 'Vez' };
 const PP_VIC_CUENTA = 0.8;   // segundos que tardan las monedas en subir
 // el reloj del nivel: solo corre mientras se puede jugar (ni con la cortinilla, ni con Lola hablando, ni con una ventana, ni en pausa)
 function ppVictoriaReloj(T, dt) {
@@ -21,13 +21,14 @@ function ppVictoriaTapa() {
 }
 // lo que la pantalla necesita saber del nivel recién ganado
 function ppVictoriaResumen(T) {
-  return { duelo: !!T.nim, toques: T.toques, minimo: T.minimo, errores: T.nim ? T.nim.errores : 0, seg: T.seg || 0, intento: T.intento || 1 };
+  const b = T.nim && T.nim.barra;   // la barra de estrellas del duelo (js/comun/nim/duelo-estrellas.js)
+  return { duelo: !!T.nim, toques: T.toques, minimo: T.minimo, piensa: b ? b.gastado : 0, porEstrella: b ? b.seg : 60, seg: T.seg || 0, intento: T.intento || 1 };
 }
 function ppVictoriaFrase(r) {
   const f = PP_VICTORIA.frase(r);
   if (f.clave === 'minimo') return tr('¡Con los toques justos!');
-  if (f.clave === 'limpio') return tr('¡Ni un solo error!');
-  if (f.clave === 'sinErrores') return tr('Las 3 estrellas: sin ningún error');
+  if (f.clave === 'rapido') return tr('¡Rapidísimo!');
+  if (f.clave === 'enMenos') return tr('Las 3 estrellas: en menos de {t}', { t: f.t });
   return f.n === 1 ? tr('Las 3 estrellas: en 1 toque') : tr('Las 3 estrellas: en {n} toques', { n: f.n });
 }
 function ppVictoriaDatos(r) {

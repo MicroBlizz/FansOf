@@ -457,7 +457,7 @@ const PP_COMP_R2 = (() => {
     olimpica: f({ modo: 'N', nombre: 'Llama olímpica', texto: 'Salta a los cohetes y a los pétalos y los apaga: hacen pop sin más.' }),
     pocion: f({ modo: 'N', nombre: 'Poción', texto: 'Salta a cualquier pieza especial.' }),
     arcoiris: f({ modo: 'N', nombre: 'Lluvia arcoíris', texto: 'Cada muchos pops hace pop en cinco burbujas buenas.' }),
-    escudo: f({ modo: 'D', nombre: 'Escudo', texto: 'Tu primer error no te quita estrella.' }),
+    escudo: f({ modo: 'D', nombre: 'Escudo', texto: 'En tu primer turno la barra de estrellas no baja.' }),
     turbo: f({ modo: 'D', nombre: 'Turbo', texto: 'Una vez por duelo juegas dos turnos seguidos.' }),
     cierra: f({ modo: 'D', nombre: 'Prohibido el paso', texto: 'Cierras una fila al rival durante un turno.' }),
     regalo: f({ modo: 'D', nombre: 'Regalito', texto: 'Añades una burbuja a la fila que elijas.' }),
@@ -2428,6 +2428,8 @@ const PP_PERFIL_CAT = Object.freeze({
     { id: 'valle', nombre: 'Valle Arcoíris', colores: ['#ff8a8a', '#ffd166', '#7be0a0', '#7ec8ff', '#ff9ad5'], adorno: 'arcoiris', img: 'cm-prado-adorno-1', logro: 'pasaporte-r2', pasaporte: 2 },
     // el del Mundo Píxel (tarea 717): `alfa` hasta que la región se abra a todos (tarea 621)
     { id: 'pixel', nombre: 'Mundo Píxel', colores: ['#7ec8ff', '#3fcf98', '#ffd166'], adorno: 'estrella', logro: 'pasaporte-r3', pasaporte: 3, alfa: true },
+    // el del Espacio Profundo (tarea 753; estrellas con los colores del espacio, elegido por Pepins): `alfa` hasta que la región se abra (755)
+    { id: 'espacio-profundo', nombre: 'Espacio Profundo', colores: ['#7ec8ff', '#ff6fae', '#3fcf98'], adorno: 'estrella', logro: 'pasaporte-r4', pasaporte: 4, alfa: true },
     { id: 'raid', pref: 'raid-', nombre: 'Raid', colores: ['#fff3a0', '#ffc22e', '#ff8a2a'], adorno: 'estrella', img: 'sl-ceo' },
   ],
   frase: [
@@ -2480,6 +2482,8 @@ const PP_PERFIL_CAT = Object.freeze({
     { id: 'postal-dulce-hogar', nombre: 'Postal de Dulce Hogar', img: 'postal-dulce-hogar', logro: 'pasaporte-r1', pasaporte: 1 },
     { id: 'postal-valle', nombre: 'Postal del Valle Arcoíris', img: 'fondo-cascada', logro: 'pasaporte-r2', pasaporte: 2 },
     { id: 'postal-pixel', nombre: 'Postal del Mundo Píxel', img: 'fondo-castillo', logro: 'pasaporte-r3', pasaporte: 3, alfa: true },   // el Castillo Píxel (tarea 717)
+    // la postal B de Yoshi (tarea 753; herramientas/comfyui/pop/preparar_region4.py), que solo se carga en pruebas (js/comun/dibujo/sprites.js)
+    { id: 'postal-espacio-profundo', nombre: 'Postal del Espacio Profundo', img: 'postal-espacio-profundo', logro: 'pasaporte-r4', pasaporte: 4, alfa: true },
   ],
   entrada: [
     { id: 'normal', nombre: 'Normal', serie: true },
@@ -2586,7 +2590,7 @@ const PP_PERFIL = Object.freeze((() => {
 //   `motivo` es el del servidor (jefe, regalo, pase, pagina, seguidos; ayuda, seguir, vidas, hueco, infinitas, mundo). Sin motivo son perlas de prueba (panel DEV).
 // · La cuenta de probador (rol alfa, tarea #120, ADR 146): los ganchos 'probador-regalo' (las perlas que suma el servidor) y
 //   'probador-reseteo' (vaciar lo de este móvil tras resetear la cuenta; las reglas, en js/comun/partida/reseteo.js).
-// · PP_MI: el catálogo entero (con los personajes), lo que tengo, lo que llevo puesto y los casos de uso de la pantalla: poner y comprar.
+// · PP_MI: el catálogo entero (con los personajes), lo que tengo, lo que llevo puesto y los casos de uso de la pantalla: poner y comprar; y el nombre de la cuenta.
 'use strict';
 const PP_SRV = PP_PERLAS.crea({
   cuenta: typeof CUENTA !== 'undefined' ? CUENTA : null, save: () => SAVE, guarda: ppGuarda, cola: COLA,
@@ -2650,5 +2654,8 @@ const PP_MI = (() => {
     if (nombre || typeof CUENTA === 'undefined' || !CUENTA.activa) return;
     CUENTA.perfil().then(p => { if (p && typeof p.nombre === 'string' && p.nombre) { nombre = p.nombre; if (typeof ppPerfilRepinta === 'function') ppPerfilRepinta(); } });
   }
-  return { cat, yo, perfil, dato, idDe, puesto, loTengo, precio, pon, compra, pideNombre, get nombre() { return nombre || tr('Tú'); } };
+  // el nombre recién cambiado en Pop (js/comun/coleccion/pantalla-nombre.js, tarea 782): el servidor ya dijo que sí
+  const apuntaNombre = n => { nombre = n; };
+  const nombreCuenta = () => nombre;   // el de la cuenta tal cual ('' si aún no ha llegado o no hay)
+  return { cat, yo, perfil, dato, idDe, puesto, loTengo, precio, pon, compra, pideNombre, apuntaNombre, nombreCuenta, get nombre() { return nombre || tr('Tú'); } };
 })();

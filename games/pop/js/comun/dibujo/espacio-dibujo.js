@@ -1,15 +1,23 @@
 // Fans of Pop · el DIBUJO de la región 4 «Espacio Profundo» (tarea 745): los AGUJEROS NEGROS GEMELOS (dibujos de Yoshi i-agujero-rosa e i-agujero-menta,
 // elegidos por Pepins el 09-12-2026) en sus casillas sin burbuja, girando despacio; y los AVISOS de cada toque: el aro del PLANETA que se abre a dos
-// casillas y el destello de los dos agujeros cuando la cruz pasa por ellos. Las reglas, en js/comun/mundos/regiones/espacio.js.
+// casillas y el destello de los dos agujeros cuando la cruz pasa por ellos. También el planeta fantasma, el de un planeta ya hundido (tarea 804). Las reglas, en js/comun/mundos/regiones/espacio.js.
 // Lo llaman ppPintaTablero (pintar.js: agujeros, dentro del zoom; ondas, encima) y ppFxToque (efectos.js: toque).
 'use strict';
 const PP_ESPACIO_DIBUJO = (() => {
   const est = { ondas: [] };   // { tipo: 'aro' | 'agujero', i, t0 } — el aro del planeta en i, o el destello del agujero i
   const VIDA = 0.55;
-  // los agujeros del tablero: el dibujo girando y latiendo un poco; si aún no ha llegado, un círculo oscuro con borde de su color
+  // el PLANETA FANTASMA (tarea 804, Pepins 10-12-2026): el hueco de un planeta hundido guarda su poder (ppEfecto mira `esp`, no si sigue arriba),
+  // así que se pinta transparente y latiendo despacio, para que se vea que tocarlo vuelve a hacer pop en su anillo
+  function fantasma(c, x, y, r, i, t) {
+    c.save(); c.globalAlpha = 0.38 + Math.sin(t * 2 + i) * 0.08;
+    ppIconoEsp(c, 'i-planeta', x, y, r * 2.1, '#ffb36b');
+    c.restore();
+  }
+  // los agujeros del tablero: el dibujo girando y latiendo un poco; si aún no ha llegado, un círculo oscuro con borde de su color. Y los planetas fantasma
   function agujeros(c, T, g, r, t) {
     if (!T.esp) return;
     for (let i = 0; i < T.esp.length; i++) {
+      if (T.esp[i] === PP_ESP.planeta && !T.up[i] && (!T.mask || T.mask[i])) { const [x, y] = ppCentro(g, i); fantasma(c, x, y, r, i, t); continue; }
       if (!ppEsAgujero(T.esp[i])) continue;
       const [x, y] = ppCentro(g, i), rosa = T.esp[i] === PP_ESP.agujeroRosa, k = rosa ? 'i-agujero-rosa' : 'i-agujero-menta';
       c.save(); c.translate(x, y); c.rotate(Math.sin(t * 0.8 + i) * 0.12); c.scale(1 + Math.sin(t * 2.2 + i) * 0.03, 1 + Math.sin(t * 2.2 + i) * 0.03);

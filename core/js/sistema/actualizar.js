@@ -8,7 +8,7 @@
 // sigue con el aviso normal. Si Google no responde (sin Play, sin red), nunca se obliga: se juega.
 // Como mucho pregunta una vez cada DIAS_ENTRE días por la misma versión (no agobiar a quien dijo «No, gracias»).
 // En la web no hace nada. Necesita el plugin nativo `Actualizar` (android-app, Actualizar.java); sin él (versiones viejas de la app), nada.
-// Interruptor de seguridad: flag «aviso-actualizar», abierto si no hay fila (se cierra desde /gestion si algo falla, sin sacar versión).
+// Interruptor de seguridad: grifo «aviso-actualizar», abierto si no hay fila (se cierra desde /gestion → Config si algo falla, sin sacar versión).
 // ACTUALIZAR.crear(d) es la lógica sin página (para los tests); el final de este archivo la conecta con la app.
 'use strict';
 const ACTUALIZAR = (() => {
@@ -95,7 +95,7 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
     const a = ACTUALIZAR.crear({
       plugin,
       hayJuego: () => typeof HOOKS !== 'undefined' && !!(HOOKS['actualizacion-lista'] && HOOKS['actualizacion-lista'].length),
-      abierto: () => NUCLEO.flag('aviso-actualizar', 'Avisar en la app de Android de la versión nueva de Google Play (tarea 729); cerrado, no se pregunta', true),
+      abierto: () => NUCLEO.grifo('aviso-actualizar', 'Avisar en la app de Android de la versión nueva de Google Play; cerrado, no se pregunta', true),   // grifo de emergencia (ADR 396); abierto sin fila
       leeAviso: () => { try { return JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch (e) { return null; } },
       guardaAviso: v => { try { localStorage.setItem(CLAVE, JSON.stringify(v)); } catch (e) { /* sin guardar: preguntará otra vez al abrir */ } },
       ahora: () => Date.now(),

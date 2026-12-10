@@ -19,7 +19,7 @@
     for (const f of L) { const k = f.nombre + '|' + f.juego; (m[k] = m[k] || { nombre: f.nombre, juego: f.juego, filas: {} }).filas[f.plataforma] = f; }
     return Object.values(m);
   }
-  const GRIFOS = ['presencia', 'decks-telemetria', 'jump-telemetria', 'pop-tramos', 'amigos', 'tienda-gemas', 'pvp-estandar', 'mantenimiento', 'monedas'];   // nombres que ya son grifos (ADR 359): mientras sigan aquí, deben pasar a Config
+  const GRIFOS = ['presencia', 'decks-telemetria', 'jump-telemetria', 'pop-tramos', 'amigos', 'tienda-gemas', 'pvp-estandar', 'mantenimiento', 'monedas', 'anuncios', 'pago-web', 'aviso-actualizar'];   // nombres que ya son grifos (ADR 359): mientras sigan aquí, deben pasar a Config
   const DIA = 86400000, DIAS_AVISO = 30;
   // días sin cambiar: desde la fila tocada más recientemente (null si ninguna trae fecha)
   function diasSinCambiar(g, ahora) {

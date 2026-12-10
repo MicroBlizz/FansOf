@@ -53,8 +53,8 @@ function tiendaSigueCompra() {
 }
 function tiendaCompra(texto, da) { MONEDAS.recomiendaCuenta(() => tiendaCompraHecha(texto, da)); }
 // lo que cuesta euros: en la app de Android, Google Play (core/js/sistema/pagos.js: el servidor entrega, servidor/91, y el estado vuelve por el gancho 'compra'
-// de servidor-economia.js); en la web con el flag pago-web, Paddle (pagos-web.js, el mismo servidor); si no, como hasta ahora, la compra de prueba del servidor o de la partida local. `producto` = el id en Play Console y en `productos`
-const pagoWeb = () => typeof PAGOS_WEB !== 'undefined' && PAGOS_WEB.disponible();   // en la web, Paddle (core/js/sistema/pagos-web.js), tras el flag pago-web
+// de servidor-economia.js); en la web con el grifo pago-web, Paddle (pagos-web.js, el mismo servidor); si no, como hasta ahora, la compra de prueba del servidor o de la partida local. `producto` = el id en Play Console y en `productos`
+const pagoWeb = () => typeof PAGOS_WEB !== 'undefined' && PAGOS_WEB.disponible();   // en la web, Paddle (core/js/sistema/pagos-web.js), tras el grifo pago-web
 // con una cuenta de probador (rol alfa, ADR 146) la compra también la lleva core: en la alfa y en localhost no cobra y la entrega el servidor
 const pagoProbador = () => typeof PROBADOR !== 'undefined' && typeof PROBADOR.puede === 'function' && PROBADOR.puede();
 function tiendaEuros(tipo, idx, texto, precio, producto, daLocal) {

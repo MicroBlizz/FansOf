@@ -34,7 +34,7 @@ const CUENTA_WEB_CASOS = (() => {
       try {
         const r = await servidor.ponerNombre(n.valor);
         actual = reglas.conCambio(actual, { nombre: (r && r.nombre) || n.valor }); return { ok: true, perfil: actual };
-      } catch (e) { const motivo = reglas.motivoDelNombre(mensaje(e)); return { ok: false, motivo, mensaje: mensaje(e) }; }
+      } catch (e) { const motivo = reglas.motivoDelNombre(mensaje(e)); return { ok: false, motivo, mensaje: mensaje(e), desde: reglas.esperaDelNombre(mensaje(e)) }; }
     }
     // el email nuevo no cambia hasta que se abre el enlace que llega a ese correo
     async function cambiarEmail(escrito, emailActual) {

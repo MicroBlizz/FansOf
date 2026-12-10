@@ -36,7 +36,7 @@ const CUENTA_WEB = (() => {
   } });
   let lista = null;   // los juegos que se pueden elegir como favorito: las tarjetas de la biblioteca (tienda.js)
   const juegos = () => lista || (lista = CUENTA_PERFIL.juegosDeBiblioteca(TARJETAS.map(s => { const d = datosDe(s); return { tarjeta: s.id, nombre: d.nombre, jugar: d.jugar }; })));
-  const aviso = r => t(CUENTA_PERFIL.aviso(r.motivo), { m: r.mensaje || '?' });
+  const aviso = r => t(CUENTA_PERFIL.aviso(r.motivo), { m: r.mensaje || '?', f: CUENTA_NOMBRE.cuando(r.desde, IDIOMA.actual) });   // f: desde cuándo, con 'nombre_espera'
 
   // ---------- la cara del menú, recordada en este navegador para las demás páginas ----------
   const CARA_GUARDADA = 'fansof-cuenta-cara';

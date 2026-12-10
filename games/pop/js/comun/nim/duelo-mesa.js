@@ -1,7 +1,7 @@
 // Fans of Pop · LA MESA DEL DUELO (dominio puro; tarea 152, B3b): lo que cambian los compañeros de Duelos de la región 2 en el Nim de filas contra la máquina.
 // Una «fila» del duelo es un GRUPO de celdas (`grupo[i]`: su número, -1 fuera de la forma); de salida, cada fila del tablero es un grupo. El Cañonazo parte un
 // grupo en dos (el trozo de la derecha toma un número nuevo), el Regalito vuelve a subir una burbuja ya reventada (así el largo de la fila nunca pasa de su forma),
-// Prohibido el paso cierra un grupo al rival por un turno y el Escudo perdona el primer error. Sin SAVE, reloj, azar propio ni DOM: el azar y la regla del Nim
+// Prohibido el paso cierra un grupo al rival por un turno (el Escudo ya no es de aquí: para la barra; tarea 798). Sin SAVE, reloj, azar propio ni DOM: el azar y la regla del Nim
 // (`gana(filas)`, ppNimGana en js/comun/nim/nimnivel.js) entran por parámetro. Cada función devuelve un resultado nuevo, nunca muta lo recibido.
 'use strict';
 const PP_DUELO_MESA = Object.freeze((() => {
@@ -61,9 +61,6 @@ const PP_DUELO_MESA = Object.freeze((() => {
     if (buenas.length) return pick(buenas);
     return todas.reduce((a, b) => (filas[b[0]] > filas[a[0]] ? b : a));   // va perdiendo: la más pequeña de la fila más larga, y espera un fallo
   }
-  /* ---------- Escudo ---------- */
-  // el primer error se perdona: `libre` (el escudo aún no se ha gastado) → { cuenta: si el error se apunta, libre: lo que queda del escudo }
-  const escudo = (libre, esError) => Object.freeze(esError && libre ? { cuenta: false, libre: false } : { cuenta: esError, libre });
-  return { base, cuentas, celdas, tramo, parte, revive, cierreValido, jugadas, ganaSin, jugadaRival, escudo };
+  return { base, cuentas, celdas, tramo, parte, revive, cierreValido, jugadas, ganaSin, jugadaRival };
 })());
 if (typeof module !== 'undefined') module.exports = PP_DUELO_MESA;

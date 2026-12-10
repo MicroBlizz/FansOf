@@ -400,7 +400,7 @@ if (typeof module !== 'undefined') module.exports = PUERTA_CARGA;
     'js/sistema/hora.js',         // la hora del servidor para los temporizadores (HORA.ahora)
     'js/sistema/cola.js',         // la cola sin conexión: lo que se manda al servidor cuando hay red (COLA.crea)
     'js/sistema/pagos.js',         // compras con dinero real dentro de la app de Android (Google Play Billing); en la web no hace nada
-    'js/sistema/pagos-web.js',     // compras con euros en la web, con Paddle (tras el flag pago-web): lo entrega el mismo servidor
+    'js/sistema/pagos-web.js',     // compras con euros en la web, con Paddle (tras el grifo pago-web): lo entrega el mismo servidor
     'js/sistema/alfa.js',         // solo en /alfa/: la franja «ALFA» y la puerta de probadores
     'js/sistema/economia-sombra.js', // modo sombra: el servidor apunta lo que se gana y se gasta, para compararlo (PLAN-CUENTAS, fase 1)
     'js/sistema/pantallas.js',     // lo que usan todas las pantallas: cambiar de una a otra, cartera, niveles, avisos
@@ -463,6 +463,7 @@ if (typeof module !== 'undefined') module.exports = PUERTA_CARGA;
     'js/cuenta/invitado-prueba.js', // el interruptor «Ver como invitado» del panel DEV (ADR 227); antes de cuenta.js
     'js/cuenta/dominio/eleccion.js', // la ventana «¿QUÉ PARTIDA QUIERES?»: comparar partidas y recordar lo elegido (tarea 408); antes de cuenta.js
     'js/cuenta/dominio/sincronia.js', // cuándo avanzar a la partida de la nube sin preguntar y de qué cuenta es la de aquí (tarea 740, ADR 385); antes de cuenta.js
+    'js/cuenta/dominio/nombre.js',   // las reglas del nombre de la cuenta y su espera de 7 días (CUENTA_NOMBRE, tarea 782): lo usa el perfil de Pop
     'js/cuenta/adaptadores/cuenta-almacen.js', 'js/cuenta/adaptadores/cuenta-ventana.js', 'js/cuenta/adaptadores/cuenta-duena.js', 'js/cuenta/adaptadores/cuenta-sesion.js', 'js/cuenta/adaptadores/cuenta-entrada.js',   // los trozos de cuenta.js: la partida de aquí, sus ventanas, de quién es y la sesión
     'js/sistema/cuenta.js',        // la partida en la nube
     'js/cuenta/dominio/roles.js', 'js/cuenta/aplicacion/roles-casos.js', 'js/cuenta/adaptadores/roles-servidor.js', 'js/cuenta/adaptadores/roles-almacen.js',   // los roles de la cuenta (ADR 097)
@@ -470,7 +471,7 @@ if (typeof module !== 'undefined') module.exports = PUERTA_CARGA;
     'js/sistema/hora.js',          // la hora del servidor para los temporizadores (HORA.ahora)
     'js/sistema/cola.js',          // la cola sin conexión: lo que se manda al servidor cuando hay red (COLA.crea)
     'js/sistema/pagos.js',         // compras con dinero real en la app de Android (Google Play Billing): lo entrega el servidor (productos.entrega = el juego)
-    'js/sistema/pagos-web.js',     // compras con euros en la web, con Paddle (tras el flag pago-web)
+    'js/sistema/pagos-web.js',     // compras con euros en la web, con Paddle (tras el grifo pago-web)
     'js/sistema/derechos.js',      // lo que la cuenta tiene comprado para siempre en un juego ligero, con copia en el navegador (DERECHOS.crea)
     'js/sistema/alfa.js',          // solo en /alfa/: la franja «ALFA» y la puerta de probadores
     'js/sistema/idioma-banderas.js', // el selector de idioma

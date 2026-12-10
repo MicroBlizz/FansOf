@@ -2,19 +2,20 @@
 // El difícil de cada mundo sigue por filas; el jefe de cada mundo juega fila o columna deslizando por burbujas seguidas
 // ('tramo'); el jefe final de región, fila o columna tocando las que quieras ('cruz'). Los jefes van en tableros de hasta 16 burbujas
 // para que el rival, la Pista y el Deshacer sigan siendo exactos. El rival ya no falla al azar: ve más o menos jugadas (su `vista`).
-// Las estrellas van en una barra que se vacía solo en tu turno; un error le quita un trozo; ganando nunca bajas de 1.
+// Las estrellas van en una barra que se vacía solo en tu turno, un minuto por estrella (tarea 798: los errores ya no quitan); ganando nunca bajas de 1.
 // Las reglas, puras: js/comun/nim/duelo-reglas.js, js/comun/nim/duelo-estrellas.js y js/comun/nim/duelo-escalera.js. Las cifras: js/modos/duelo/ajustes-duelos.js.
 // La parte del generador de niveles (regla, tablero y vista de cada duelo) está en js/comun/nim/duelo-nivel.js.
 // Con el flag cerrado nada de esto se usa: d.nim no lleva `regla` y nimnivel.js sigue como siempre.
 'use strict';
 /* ---------- empezar ---------- */
-// lo nuevo del estado del duelo (T.nim): su motor de reglas y la barra de estrellas. Sin regla (flag cerrado o duelo de un escondido), nada
+// lo nuevo del estado del duelo (T.nim): la barra de estrellas (en todos, también el de un escondido; tarea 798) y su motor de reglas.
+// Sin regla (duelo de un escondido), sin motor: sigue el Nim por filas de nimnivel.js
 function ppDcEmpieza(T) {
-  const N = T.nim, regla = T.d.nim.regla; if (!regla) return;
+  const N = T.nim, regla = T.d.nim.regla, cfg = PP_CFG.dueloCruz;
   let burbujas = 0; for (let i = 0; i < T.mask.length; i++) if (T.mask[i] && T.up[i]) burbujas++;
-  const cfg = PP_CFG.dueloCruz;
-  N.regla = regla; N.vista = T.d.nim.vista; N.motor = PP_DUELO_REGLAS.crea(regla, T.n, T.mask);
   N.barra = PP_DUELO_ESTRELLAS.crea({ seg: PP_DUELO_ESTRELLAS.segPorEstrella(burbujas, cfg.barra), trozo: cfg.trozo });
+  if (!regla) return;
+  N.regla = regla; N.vista = T.d.nim.vista; N.motor = PP_DUELO_REGLAS.crea(regla, T.n, T.mask);
   N.inicio = null; N.arrastre = null;
   PP_DM.empieza(T);   // el jefe con manía: su motor (js/comun/nim/duelo-manias-juego.js)
 }
@@ -75,9 +76,19 @@ function ppDcRivalCeldas(T) {
 function ppDcReloj(T, dt) {
   const N = T && T.nim; if (!N || !N.barra || N.fin || N.turno !== 'yo' || N.previa) return;
   if (PP_PANT.pausa || !$pp('#pp-modal').hidden || ppCortActiva() || PP_LOLA.actual) return;
-  if (PP_HAB_D3.pausada(N)) return;   // la Pausa de la Consolita: este turno no baja (js/comun/nim/habilidades-duelo-r3.js)
+  if (ppDcHabilidadPara(N)) return;
   N.barra = PP_DUELO_ESTRELLAS.avanza(N.barra, dt);
 }
+// ¿la para una habilidad este turno? La Pausa de la Consolita (js/comun/nim/habilidades-duelo-r3.js) o el Escudo del Conejo Muralla en tu primer
+// turno (js/comun/nim/habilidades-duelo.js; la primera vez lo dice)
+function ppDcHabilidadPara(N) {
+  if (PP_HAB_D3.pausada(N)) return true;
+  if (!PP_HAB_D2.escudoCubre(N)) return false;
+  PP_HAB_D2.escudoEstrena(N);
+  return true;
+}
+// ¿se ve PARADA en la barra? En el turno del rival y cuando la para una habilidad (sin efectos: solo para pintar)
+const ppDcParada = N => !N.fin && (N.turno !== 'yo' || PP_HAB_D3.pausada(N) || PP_HAB_D2.escudoCubre(N));
 function ppDcError(N) { if (N.barra) N.barra = PP_DUELO_ESTRELLAS.error(N.barra); }
 /* ---------- ayudas ---------- */
 // Pista con el motor: la jugada que gana desde aquí (o, a mitad de turno, lo que falta de ella). Devuelve las celdas, [] si ya está, o null

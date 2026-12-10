@@ -4,7 +4,7 @@
 // (dFallo, el rival se equivoca más), Saque (dSaque, eliges quién empieza), Pellizco (dQuita, quitas una burbuja antes de empezar) y
 // Hucha (dMonedas, monedas de más al ganar). A 5 estrellas (tarea #294): dos lupas, dos deshacer, dos burbujas quitadas y el Saque te
 // chiva con quién empiezas ganando. Las cuentas, en js/comun/coleccion/habilidades.js; el Pellizco y el Saque del duelo contra el CEO, en js/modos/duelo/duelo.js.
-// Los cinco de la región 2 (tarea 152, B3b; solo en los niveles con duelo, no en el del CEO): Escudo (dEscudo, el primer error no cuenta), Turbo (dTurbo, dos turnos
+// Los cinco de la región 2 (tarea 152, B3b; solo en los niveles con duelo, no en el del CEO): Escudo (dEscudo, tu primer turno la barra de estrellas no baja; tarea 798), Turbo (dTurbo, dos turnos
 // seguidos), Prohibido el paso (dCierra), Regalito (dRegalo) y Cañonazo (dCanon); las tres últimas solo en duelos por filas. Su lógica, pura, en js/comun/nim/duelo-mesa.js.
 'use strict';
 // el equipo de Duelos
@@ -78,8 +78,8 @@ function ppHabNimTurno(T, quien) {
 }
 const PP_HAB_D2 = (() => {
   /* ---------- los compañeros de la región 2: Escudo, Turbo, Prohibido el paso, Regalito y Cañonazo (niveles con duelo; N = T.nim) ---------- */
-  // su estado en el duelo: usadas de cada una, la que se está eligiendo, el Turbo armado, la fila cerrada al rival y el Escudo ya gastado
-  const estado = N => (N.habD = N.habD || { usadas: {}, modo: null, turbo: false, cerrado: null, escudoGastado: false });
+  // su estado en el duelo: usadas de cada una, la que se está eligiendo, el Turbo armado, la fila cerrada al rival y el Escudo (ya visto y ya gastado)
+  const estado = N => (N.habD = N.habD || { usadas: {}, modo: null, turbo: false, cerrado: null, escudoVisto: false, escudoGastado: false });
   // las que cambian las filas solo valen por filas (con la escalera de duelos, en el difícil de cada mundo; no en los jefes de tramo o cruz)
   const porFilas = N => !N.regla || N.regla === 'filas';
   const MESA = Object.freeze({ dCierra: true, dRegalo: true, dCanon: true });
@@ -91,14 +91,16 @@ const PP_HAB_D2 = (() => {
   const mesaFilas = T => PP_DUELO_MESA.cuentas(T.mask, T.up, T.nim.grupo || PP_DUELO_MESA.base(T.n, T.mask));
   // el grupo de la burbuja i (la fila, si no se ha partido ninguna)
   const grupoDe = (T, i) => (T.nim.grupo ? T.nim.grupo[i] : Math.floor(i / T.n));
-  // Escudo: ¿el error de este turno se perdona? Gasta el escudo si sí (lo llama ppNimListo)
-  function escudo(N) {
-    const id = ppHabDQuien('dEscudo'); if (!id) return false;
-    const h = estado(N), r = PP_DUELO_MESA.escudo(!h.escudoGastado, true);
-    h.escudoGastado = !r.libre;
-    if (!r.cuenta) { ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); ppFlota(tr('¡Escudo! Este error no cuenta'), 270, 240, '#4fc964'); play('ppPremio'); }
-    return !r.cuenta;
+  // Escudo (tarea 798): en tu primer turno de cada duelo la barra de estrellas no baja. ¿La para ahora? (sin efectos; lo mira ppDcReloj)
+  const escudoCubre = N => ppHabDTiene('dEscudo') && !estado(N).escudoGastado;
+  // la primera vez que la para, el Conejo luce y lo dice
+  function escudoEstrena(N) {
+    const h = estado(N), id = ppHabDQuien('dEscudo'); if (h.escudoVisto) return;
+    h.escudoVisto = true; if (!id) return;
+    ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); ppFlota(tr('¡Escudo! La barra no baja este turno'), 270, 240, '#4fc964'); play('ppPremio');
   }
+  // le toca al rival: si ya te cubrió un turno, se gasta (lo llama ppNimRival)
+  function escudoAcaba(N) { const h = estado(N); if (h.escudoVisto) h.escudoGastado = true; }
   // ¿hay Turbo armado y por gastar? Al acabar tu jugada, en vez de pasar al rival, vuelves a jugar (lo llama ppNimListo)
   const turboArmado = N => !!(N.habD && N.habD.turbo);
   function turboJuega(T) {
@@ -205,5 +207,5 @@ const PP_HAB_D2 = (() => {
     c.save(); c.lineWidth = 6; c.strokeStyle = '#e8504a'; c.fillStyle = 'rgba(232,80,74,0.18)'; c.globalAlpha = 0.7 + Math.sin(t * 5) * 0.2;
     c.beginPath(); c.roundRect(g.x - 6 + r.x0 * g.celda, g.y + r.fila * g.celda + 2, (r.x1 - r.x0 + 1) * g.celda + 12, g.celda - 4, g.celda / 2); c.fill(); c.stroke(); c.restore();
   }
-  return Object.freeze({ botones, turboBoton, eligeBoton, leQueda, mesaToque, escudo, turboArmado, turboJuega, ganaRival, cierreRival, grupoDe, vuelveA, fotoGrupo, pinta });
+  return Object.freeze({ botones, turboBoton, eligeBoton, leQueda, mesaToque, escudoCubre, escudoEstrena, escudoAcaba, turboArmado, turboJuega, ganaRival, cierreRival, grupoDe, vuelveA, fotoGrupo, pinta });
 })();

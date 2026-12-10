@@ -61,7 +61,9 @@ const PP_AGENDA_DATOS = (() => {
     ]),
     cap('modos', 'Modos de juego', 'i-feria', '#ffc48a', [
       p('modoDificil', 'Modo difícil', 'i-superbomba'), p('modoPesadilla', 'Pesadilla', 'sl-zombifresa'),
-      p('despedidos', 'Solo en pesadilla', 'pg-llanto'), p('memoria', 'Memoria', 'sl-relojeterno'),
+      p('despedidos', 'Solo en pesadilla', 'pg-llanto'),
+      p('pes_aspa', 'Pesadilla: aspa', 'i-estrella'), p('pes_grande', 'Pesadilla: aspa grande', 'i-estrella'), p('pes_larga', 'Pesadilla: aspa larga', 'i-estrella'),
+      p('pes_damero', 'Pesadilla: damero', 'i-burbujas'), p('pes_ocho', 'Pesadilla: aspa y cruz', 'i-estrella'), p('memoria', 'Memoria', 'sl-relojeterno'),
       p('memoriaDificil', 'Memoria difícil', 'sl-hada'), p('raid', 'La raid', 'sl-ceo-ko'), p('raidCerca', 'Toques de la raid', 'i-mano'),
       p('raidSinToques', 'Sin toques en la raid', 'pg-susto'), p('raidJefe', 'El jefe de la raid', 'sl-ceo-pelea'),
       p('raidDeposito', 'Los 100 toques de la raid', 'i-mano'), p('raidCaramelo', 'Burbuja de caramelo', 'f-caramelo'), p('raidPinchos', 'Burbuja de pinchos', 'sl-erizo'),

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 112 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 113 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · PARTIDA: el camino por los MUNDOS (js/comun/mundos/niveles.js), nivel a nivel, y el MODO DIFÍCIL de cada mundo ya ganado.
 // Los amigos (slimes) y lo que hacen (saltos al tablero, combos, premios), las estrellas de cada nivel, el paso de un mundo al
 // siguiente y el guardado del camino para seguir otro día. Los corazones, las monedas y los cofres están en js/comun/tienda/monedero.js.
@@ -115,6 +115,7 @@ function ppTutorialesCamino(d, dif) {
   if (!dif && d.mundo === 0 && d.l <= 3) ppTutorial('w1n' + d.l);
   if (!dif && d.mundo > 0 && d.l === 1) ppTutorial('w' + (d.mundo + 1) + 'n1');
   if (dif === 2) ppTutorial('modoPesadilla'); else if (dif) ppTutorial('modoDificil');
+  if (dif === 2) PP_PES_LOLA.explica(PP_P.T, d);   // la regla propia de esa Pesadilla del Valle (js/comun/mundos/pesadilla-lola.js, tarea 574)
   if (dif === 2 && ppHabDescansan()) ppTutorial('despedidos');
 }
 // y según el nivel: primer duelo, jefe, equipo, monedas
@@ -817,6 +818,64 @@ const PP_VISTA = (() => {
 })();
 
 ;
+// Fans of Pop · LOLA EXPLICA LA REGLA DE LA PESADILLA DEL VALLE (adaptador; tarea 574, sigue a la 572 y a PP_PES_REGLA, regiones/pesadilla-reglas.js).
+// La primera vez que juegas la Pesadilla de cada regla (aspa, aspa grande, larga, damero, aspa y cruz) Lola dice UNA frase corta y la manita señala una
+// burbuja con sus casillas brillando (lo que cambiaría): enseñar jugando, sin leer (Pepins, 09-12-2026, boceto A). Desaparece con el primer toque. Aparte, en
+// el mundo del damero cada burbuja lleva su marca durante todo el nivel: X = aspa, + = cruz (boceto C). Sin arte nuevo: solo trazos. Las frases están en
+// PP_TUTO (js/comun/pantallas/lola.js, claves pes_<regla>); lo llaman ppTutorialesCamino (js/comun/partida/partida.js) y ppPesPinta (pesadilla-pinta.js).
+'use strict';
+const PP_PES_LOLA = (() => {
+  const COLOR = Object.freeze({ brillo: '#ffd23f', tinta: '#1a1030', marca: '#ffffff' });
+  // la clave de la frase de una regla (null si esa Pesadilla es la de siempre y no hay nada nuevo que explicar)
+  const claveDe = reg => (reg && PP_TUTO['pes_' + reg] ? 'pes_' + reg : null);
+  // al empezar un nivel de Pesadilla: si Lola dice la frase ahora (primera vez), el tablero guarda su demostración: la burbuja de la solución y lo que cambiaría
+  function explica(T, d) {
+    const k = claveDe(d.reg); if (!T || !d.lo || !k) return;
+    const antes = !!SAVE.tuto[k]; ppTutorial(k);
+    if (antes || !SAVE.tuto[k] || !T.sol.size) return;
+    const i = [...T.sol][0];
+    T.demo = { i, celdas: ppAfectaLO(T.reg, T.n, T.mask, i) };
+  }
+  // ¿se ve ahora la demostración? Hasta el primer toque, y no mientras entra el tablero
+  const verDemo = T => !!(T.demo && !T.tocado && !T.hecho);
+  // la marca de una burbuja del damero: X (aspa) o + (cruz), con borde oscuro para verse sobre cualquier color
+  function marca(c, cx, cy, r, aspa) {
+    const k = r * 0.36; c.lineCap = 'round';
+    for (const [col, ancho] of [[COLOR.tinta, 9], [COLOR.marca, 5]]) {
+      c.lineWidth = ancho; c.strokeStyle = col; c.beginPath();
+      if (aspa) { c.moveTo(cx - k, cy - k); c.lineTo(cx + k, cy + k); c.moveTo(cx + k, cy - k); c.lineTo(cx - k, cy + k); }
+      else { c.moveTo(cx - k * 1.2, cy); c.lineTo(cx + k * 1.2, cy); c.moveTo(cx, cy - k * 1.2); c.lineTo(cx, cy + k * 1.2); }
+      c.stroke();
+    }
+  }
+  function pintaMarcas(c, T, g, r) {
+    c.save(); c.globalAlpha = 0.85;
+    for (let i = 0; i < T.up.length; i++) { if (!T.mask[i]) continue; const [cx, cy] = ppCentro(g, i); marca(c, cx, cy, r, (i % T.n + Math.floor(i / T.n)) % 2 === 0); }
+    c.restore();
+  }
+  // las casillas que cambiarían: aro amarillo que late, y en la que se toca, la manita
+  function pintaDemo(c, T, g, r, t) {
+    const pulso = 0.5 + 0.5 * Math.sin(t * 5);
+    c.save();
+    for (const i of T.demo.celdas) {
+      const [cx, cy] = ppCentro(g, i);
+      c.beginPath(); c.arc(cx, cy, r * (1.02 + 0.06 * pulso), 0, Math.PI * 2); c.fillStyle = 'rgba(255,210,63,' + (0.25 + 0.2 * pulso) + ')'; c.fill();
+      c.lineWidth = 7; c.strokeStyle = COLOR.tinta; c.stroke(); c.lineWidth = 4; c.strokeStyle = COLOR.brillo; c.stroke();
+    }
+    c.restore();
+    const [mx, my] = ppCentro(g, T.demo.i); ppMano(c, mx, my, t);
+  }
+  // lo que se pinta encima del tablero de Pesadilla (lo llama ppPesPinta)
+  function pinta(c, T, t) {
+    if (!T.lo || !T.reg || T.hecho || PP_FX.entrada > 0.02) return;
+    const g = ppGeom(T.n), r = g.celda * 0.4;
+    if (T.reg === 'damero') pintaMarcas(c, T, g, r);
+    if (verDemo(T)) pintaDemo(c, T, g, r, t);
+  }
+  return Object.freeze({ claveDe, explica, verDemo, pinta });
+})();
+
+;
 // Fans of Pop · DIBUJO DE LOS COMPAÑEROS DE PESADILLA DE LA REGIÓN 3 (adaptador; tarea 723): sobre el tablero, las Filas en verde (una banda verde en cada fila
 // que ya no necesita toques), la Foto de la solución (aros amarillos en las casillas de la solución, 2 segundos) y la barrita del Caliente o frío (5 rayitas
 // de azul a rojo encima del tablero). Sin arte nuevo: solo trazos. Lo llama ppPesPinta (js/comun/mundos/pesadilla-pinta.js); el estado, en
@@ -894,6 +953,7 @@ function ppPesPintaBola(c, T, g) {
 }
 // lo que se pinta encima del tablero de un nivel de Pesadilla con estos compañeros (nada si no hay ninguno o aún entra el tablero)
 function ppPesPinta(c, T, t) {
+  PP_PES_LOLA.pinta(c, T, t);   // la regla de la Pesadilla del Valle: la demostración de Lola y las marcas del damero (pesadilla-lola.js, tarea 574)
   ppPesPintaR3(c, T, t);   // los de la región 3: filas en verde, la Foto de la solución y la barrita del Caliente o frío (js/comun/mundos/pesadilla-pinta-r3.js)
   if (!T.habP || !T.habP.r2 || T.hecho || PP_FX.entrada > 0.02) return;
   const E = T.habP.r2, g = ppGeom(T.n), r = g.celda * 0.4;
@@ -8258,6 +8318,12 @@ const PP_TUTO = {
   w38n1: [{ t: '¡Todo mezclado! Planetas, agujeros, cohetes y pétalos.' }],
   w39n1: [{ t: 'Cada toque cuenta. Busca los planetas primero.' }],
   w40n1: [{ t: '¡El CEO de esta dimensión te espera al final!' }],
+  // la regla de la Pesadilla del Valle Arcoíris (tarea 574, js/comun/mundos/pesadilla-lola.js): la primera vez de cada una; la manita señala una burbuja y brillan las que cambian
+  pes_aspa: [{ t: '¡Aspa! Cambian las esquinas, no los lados.', toque: true }],
+  pes_grande: [{ t: '¡Aspa grande! Llega a 2 casillas.', toque: true }],
+  pes_larga: [{ t: '¡Aspa larga! Cambia toda la diagonal.', toque: true }],
+  pes_damero: [{ t: 'Cada una es distinta: X es aspa, + es cruz.', toque: true }],
+  pes_ocho: [{ t: '¡Aspa y cruz a la vez! Cambian las 8 de alrededor.', toque: true }],
   // alrededor del tablero (tarea 724, js/comun/dibujo/tablero-vida.js): las cositas y el compañero en todos los mundos; la tubería, en los píxel
   cositas: [{ t: '¡Toca las cositas del fondo! A veces dan monedas.' }],
   pixelTubo: [{ t: 'Mira las tuberías: lo que entra por una, sale por la otra.' }],
@@ -10017,7 +10083,9 @@ const PP_AGENDA_DATOS = (() => {
     ]),
     cap('modos', 'Modos de juego', 'i-feria', '#ffc48a', [
       p('modoDificil', 'Modo difícil', 'i-superbomba'), p('modoPesadilla', 'Pesadilla', 'sl-zombifresa'),
-      p('despedidos', 'Solo en pesadilla', 'pg-llanto'), p('memoria', 'Memoria', 'sl-relojeterno'),
+      p('despedidos', 'Solo en pesadilla', 'pg-llanto'),
+      p('pes_aspa', 'Pesadilla: aspa', 'i-estrella'), p('pes_grande', 'Pesadilla: aspa grande', 'i-estrella'), p('pes_larga', 'Pesadilla: aspa larga', 'i-estrella'),
+      p('pes_damero', 'Pesadilla: damero', 'i-burbujas'), p('pes_ocho', 'Pesadilla: aspa y cruz', 'i-estrella'), p('memoria', 'Memoria', 'sl-relojeterno'),
       p('memoriaDificil', 'Memoria difícil', 'sl-hada'), p('raid', 'La raid', 'sl-ceo-ko'), p('raidCerca', 'Toques de la raid', 'i-mano'),
       p('raidSinToques', 'Sin toques en la raid', 'pg-susto'), p('raidJefe', 'El jefe de la raid', 'sl-ceo-pelea'),
       p('raidDeposito', 'Los 100 toques de la raid', 'i-mano'), p('raidCaramelo', 'Burbuja de caramelo', 'f-caramelo'), p('raidPinchos', 'Burbuja de pinchos', 'sl-erizo'),
@@ -10066,6 +10134,9 @@ const PP_AGENDA_PISTAS = Object.freeze({
   w8n1: 'Llega al Fondo del mar.',
   w9n1: 'Llega al Jardín de cerezos.',
   w10n1: 'Llega al Espacio.',
+  // la regla de la Pesadilla del Valle (tarea 574)
+  pes_aspa: 'Juega la Pesadilla del mundo 11.', pes_grande: 'Juega la Pesadilla del mundo 14.', pes_larga: 'Juega la Pesadilla del mundo 15.',
+  pes_damero: 'Juega la Pesadilla del mundo 16.', pes_ocho: 'Juega la Pesadilla del mundo 17.',
   // Mundo Píxel
   w21n1: 'Llega a la Cueva de Cristales.',
   pixelTubo: 'Juega un nivel del Mundo Píxel.', retosTunel: 'Mira los retos de un mundo píxel.',

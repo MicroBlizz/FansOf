@@ -87,6 +87,12 @@ IDIOMA.add({
   "¡Moneda! Te regala un toque.": "A coin! It gives you a tap.",
   "El tesoro sale al segundo golpe.": "The treasure pops out on the second hit.",
   "El aspa también cruza el borde.": "The X-Pop crosses the edge too.",
+  // la regla de la Pesadilla del Valle (tarea 574)
+  "¡Aspa! Cambian las esquinas, no los lados.": "X-Pop! The corners change, not the sides.",
+  "¡Aspa grande! Llega a 2 casillas.": "Big X-Pop! It reaches 2 squares.",
+  "¡Aspa larga! Cambia toda la diagonal.": "Long X-Pop! The whole diagonal changes.",
+  "Cada una es distinta: X es aspa, + es cruz.": "Each one is different: X is X-Pop, + is cross.",
+  "¡Aspa y cruz a la vez! Cambian las 8 de alrededor.": "X-Pop and cross together! The 8 around it change.",
   "¡Más cohetes y pétalos que nunca!": "More rockets and petals than ever!",
   "¡Aspas! Hacen pop en las esquinas.": "X-Pops! They pop the corners.",
   "¡Vuelven los pétalos! Hacen pop en su columna.": "Petals are back! They pop their column.",

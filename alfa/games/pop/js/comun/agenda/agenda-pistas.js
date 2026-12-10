@@ -23,6 +23,9 @@ const PP_AGENDA_PISTAS = Object.freeze({
   w8n1: 'Llega al Fondo del mar.',
   w9n1: 'Llega al Jardín de cerezos.',
   w10n1: 'Llega al Espacio.',
+  // la regla de la Pesadilla del Valle (tarea 574)
+  pes_aspa: 'Juega la Pesadilla del mundo 11.', pes_grande: 'Juega la Pesadilla del mundo 14.', pes_larga: 'Juega la Pesadilla del mundo 15.',
+  pes_damero: 'Juega la Pesadilla del mundo 16.', pes_ocho: 'Juega la Pesadilla del mundo 17.',
   // Mundo Píxel
   w21n1: 'Llega a la Cueva de Cristales.',
   pixelTubo: 'Juega un nivel del Mundo Píxel.', retosTunel: 'Mira los retos de un mundo píxel.',

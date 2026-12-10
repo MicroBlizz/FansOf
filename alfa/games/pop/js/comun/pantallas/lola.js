@@ -82,6 +82,12 @@ const PP_TUTO = {
   w38n1: [{ t: '¡Todo mezclado! Planetas, agujeros, cohetes y pétalos.' }],
   w39n1: [{ t: 'Cada toque cuenta. Busca los planetas primero.' }],
   w40n1: [{ t: '¡El CEO de esta dimensión te espera al final!' }],
+  // la regla de la Pesadilla del Valle Arcoíris (tarea 574, js/comun/mundos/pesadilla-lola.js): la primera vez de cada una; la manita señala una burbuja y brillan las que cambian
+  pes_aspa: [{ t: '¡Aspa! Cambian las esquinas, no los lados.', toque: true }],
+  pes_grande: [{ t: '¡Aspa grande! Llega a 2 casillas.', toque: true }],
+  pes_larga: [{ t: '¡Aspa larga! Cambia toda la diagonal.', toque: true }],
+  pes_damero: [{ t: 'Cada una es distinta: X es aspa, + es cruz.', toque: true }],
+  pes_ocho: [{ t: '¡Aspa y cruz a la vez! Cambian las 8 de alrededor.', toque: true }],
   // alrededor del tablero (tarea 724, js/comun/dibujo/tablero-vida.js): las cositas y el compañero en todos los mundos; la tubería, en los píxel
   cositas: [{ t: '¡Toca las cositas del fondo! A veces dan monedas.' }],
   pixelTubo: [{ t: 'Mira las tuberías: lo que entra por una, sale por la otra.' }],

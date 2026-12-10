@@ -114,6 +114,7 @@ function ppTutorialesCamino(d, dif) {
   if (!dif && d.mundo === 0 && d.l <= 3) ppTutorial('w1n' + d.l);
   if (!dif && d.mundo > 0 && d.l === 1) ppTutorial('w' + (d.mundo + 1) + 'n1');
   if (dif === 2) ppTutorial('modoPesadilla'); else if (dif) ppTutorial('modoDificil');
+  if (dif === 2) PP_PES_LOLA.explica(PP_P.T, d);   // la regla propia de esa Pesadilla del Valle (js/comun/mundos/pesadilla-lola.js, tarea 574)
   if (dif === 2 && ppHabDescansan()) ppTutorial('despedidos');
 }
 // y según el nivel: primer duelo, jefe, equipo, monedas

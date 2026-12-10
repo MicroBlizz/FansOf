@@ -102,6 +102,8 @@ IDIOMA.add({
   "El aspa con túnel": "X-Pop with tunnel",
   "Viejos amigos": "Old friends",
   "Las aspas": "The X-Pops", "Vuelven los pétalos": "Petals are back", "Vuelven los cohetes": "Rockets are back", "El aspa grande": "The big X-Pop",
+  "Pesadilla: aspa": "Nightmare: X-Pop", "Pesadilla: aspa grande": "Nightmare: big X-Pop", "Pesadilla: aspa larga": "Nightmare: long X-Pop",
+  "Pesadilla: damero": "Nightmare: checkerboard", "Pesadilla: aspa y cruz": "Nightmare: X-Pop and cross",
   "Todo a la vez": "Everything at once",
   "El rey píxel": "The pixel king",
   "El planeta": "The planet",

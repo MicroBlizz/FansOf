@@ -42,9 +42,11 @@ const PP_CFG = {
     vidas: 12,               // llenar los corazones
     hueco: [20, 40, 80],     // el 4.º, el 5.º y el 6.º hueco del equipo (también se pueden pagar con monedas)
     jefe: 3,                 // perlas de regalo al ganar a un jefe por primera vez (la comprada «cae poco a poco jugando»)
+    // el Valle Arcoíris (mundos 11 a 20, tarea 573; Pepins, 03-12-2026): 1 por jefe y 5 por el jefazo; el resto de mundos siguen con `jefe` (js/comun/tienda/perlas-jefe.js)
+    jefeValle: { desde: 10, hasta: 19, jefe: 1, jefazo: 5 },
   },
   // SALTAR AL JEFE (tarea #95, ADR 152; Pepins, 18-11-2026): atascado en el jefe del camino normal, abrir el mundo siguiente con perlas
-  saltarJefe: { perlas: 40, fallos: 3 },   // precio fijo y desde el 3.er fallo en ese jefe (js/comun/camino/saltar-jefe.js)
+  saltarJefe: { perlas: 40, fallos: 3, jefazos: { 19: 60 } },   // precio fijo y desde el 3.er fallo en ese jefe (js/comun/camino/saltar-jefe.js)
   // PRIMEROS PASOS (tarea #140; Pepins, 19-11-2026): en una partida nueva cada cosa se abre al GANAR su nivel (1 = el primero) y Lola la
   // estrena con un regalito pequeño (monedas o una ayuda, nunca perlas). La tienda y las opciones, siempre. `texto`: lo que dice Lola al
   // estrenarla (sin texto, la estrena su propia ventana: el regalo diario y la oferta; el equipo, el primer rescate). Reglas: js/comun/pantallas/primeros-pasos.js

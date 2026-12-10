@@ -83,6 +83,7 @@
     'js/sistema/telemetria.js',    // el progreso anónimo de una partida, en lotes (lo configura cada juego; respeta DATOS.activo())
     'js/sistema/tramos.js',        // cómo acaba cada intento de un tramo y los «raros», por una cola propia de TELEMETRIA (ADR 289)
     'js/sistema/errores.js',       // apunta en el servidor los fallos de código y los errores del servidor, para encontrarlos después
+    'js/sistema/cierres.js',       // en la app de Android, apunta en Errores (tipo «cierre») si la vez anterior se cerró sola (tarea 771)
     'js/sistema/juegos-portada.js',  // cómo sale cada juego tras los cambios de /gestion → Juegos (regla pura, ADR 203)
     'js/sistema/juegos-portada-datos.js',  // esos cambios (tabla juego_portada), guardados en el navegador
     'js/sistema/promo-reglas.js',  // a quién enseña nuestro anuncio: todos los vivos, más a menudo los más votados (ADR 109)
@@ -139,6 +140,7 @@
     'js/sistema/telemetria.js',    // el progreso anónimo de una partida, en lotes (lo configura cada juego; respeta DATOS.activo())
     'js/sistema/tramos.js',        // cómo acaba cada intento de un tramo y los «raros», por una cola propia de TELEMETRIA (ADR 289)
     'js/sistema/errores.js',       // apunta en el servidor los fallos de código y los errores del servidor, para encontrarlos después
+    'js/sistema/cierres.js',       // en la app de Android, apunta en Errores (tipo «cierre») si la vez anterior se cerró sola (tarea 771)
     'js/sistema/juegos-portada.js',  // cómo sale cada juego tras los cambios de /gestion → Juegos (regla pura, ADR 203)
     'js/sistema/juegos-portada-datos.js',  // esos cambios (tabla juego_portada), guardados en el navegador
     'js/sistema/promo-reglas.js',  // a quién enseña nuestro anuncio: todos los vivos, más a menudo los más votados (ADR 109)

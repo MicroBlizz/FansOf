@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 98 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 99 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
 // Fans of Pop · JEFES DISFRAZADOS DE CADA MUNDO (tarea 152, nodo A10; diseño en docs/pop/tarea-152/region-2-diseno.md): desde la región 2, cada mundo
 // tiene su jefe (un villano de Microblizz o de Phony disfrazado del mundo) en vez del CEO de siempre. Aquí está la lista y cómo se consulta;
 // los datos de cada región van en su archivo (js/comun/mundos/regiones/r02-jefes.js). Un jefe es un rival más: ppSlimeDe lo encuentra aquí
@@ -1942,6 +1942,21 @@ const PP_PROBADOR = Object.freeze((() => {
 if (typeof module !== 'undefined') module.exports = PP_PROBADOR;
 
 ;
+// Fans of Pop · PERLAS DE REGALO AL GANAR A UN JEFE (dominio puro; tarea 573, diseño en docs/pop/tarea-152/graph.md): cuántas perlas da el jefe
+// de un mundo la primera vez que le ganas. Los mundos de siempre dan `cfg.jefe`; en el Valle Arcoíris (mundos 11 a 20) cada jefe da 1 y el
+// jefazo, el último, 5. `mundo` cuenta desde 0 (el 11 es el 10). Sin reloj, azar, SAVE ni dibujo; las cifras están en PP_CFG.perlas (js/comun/partida/ajustes.js).
+'use strict';
+const PP_PERLAS_JEFE = Object.freeze((() => {
+  function de(mundo, cfg) {
+    const v = cfg.jefeValle;
+    if (!v || !Number.isInteger(mundo) || mundo < v.desde || mundo > v.hasta) return cfg.jefe;
+    return mundo === v.hasta ? v.jefazo : v.jefe;
+  }
+  return { de };
+})());
+if (typeof module !== 'undefined') module.exports = PP_PERLAS_JEFE;
+
+;
 // Fans of Pop · MONEDERO (fase 2 de los mundos, 30-10-2026): los CORAZONES que se recargan solos (como Candy Crush: 5, uno
 // cada 30 minutos, se pierde uno al fallar un nivel), las MONEDAS (la moneda ganada: solo sale de jugar y nunca se vende,
 // ADR 004), los COFRES de premio y lo que se compra con monedas: llenar los corazones y los HUECOS extra del equipo.
@@ -2025,7 +2040,7 @@ function ppCompraHueco() { const p = ppPrecioHueco(); if (p === null || !ppCobra
 // Monedas solo por lo NUEVO (para que repetir los primeros niveles no dé monedas sin fin): la primera vez que lo pasas y cada
 // estrella que mejora tu récord en ese nivel. Cada PP_CFG.cofreCada estrellas de récord, un cofre; cada jefe nuevo, un cofre grande.
 // `clave`: el nivel global (y 'd' delante en difícil, que da el doble: `x`).
-function ppPremioNivel(clave, estrellas, jefe, x = 1) {
+function ppPremioNivel(clave, estrellas, jefe, x = 1, mundo = -1) {
   const antes = SAVE.mejor[clave] || 0, nuevo = !(clave in SAVE.mejor);
   const p = { monedas: 0, cofre: 0 };
   if (nuevo) p.monedas += (jefe ? PP_CFG.monedas.jefe : PP_CFG.monedas.nivel) * x;
@@ -2034,7 +2049,7 @@ function ppPremioNivel(clave, estrellas, jefe, x = 1) {
   const total = Object.values(SAVE.mejor).reduce((a, b) => a + b, 0);
   // `p.cofresAbiertos`: cuántos cofres de estrellas se han abierto ahora (cada uno da un compañero: js/comun/coleccion/companeros-vias.js)
   while (Math.floor(total / PP_CFG.cofreCada) > SAVE.cofres) { SAVE.cofres++; p.cofresAbiertos = (p.cofresAbiertos || 0) + 1; p.cofre += PP_CFG.cofre[0] + Math.floor(Math.random() * (PP_CFG.cofre[1] - PP_CFG.cofre[0] + 1)); }
-  if (nuevo && jefe) { p.cofre += PP_CFG.cofreJefe * x; p.perlas = PP_CFG.perlas.jefe; ppPerlas(p.perlas, 'jefe', 'jefe:' + clave); }
+  if (nuevo && jefe) { p.cofre += PP_CFG.cofreJefe * x; p.perlas = PP_PERLAS_JEFE.de(mundo, PP_CFG.perlas); ppPerlas(p.perlas, 'jefe', 'jefe:' + clave); }
   if (p.monedas && typeof ppEnEquipo === 'function' && ppEnEquipo('maneki')) p.monedas = Math.round(p.monedas * (1 + ppFxDe('maneki').monedas));   // el Gatito de la suerte
   SAVE.monedas += p.monedas + p.cofre; ppGuarda();
   return p;
@@ -5987,6 +6002,8 @@ const PP_SALTO = Object.freeze((() => {
   // la lista tal como se guarda: mundos (enteros desde 0), sin repetir y en orden; lo que no vale se descarta
   const limpia = lista => Object.freeze([...new Set((Array.isArray(lista) ? lista : []).filter(natural))].sort((a, b) => a - b));
   const esPendiente = (lista, mundo) => limpia(lista).includes(mundo);
+  // lo que cuesta saltar el jefe de `mundo`: el de siempre, o el propio del jefazo si `cfg.jefazos` lo trae (tarea 573: el del mundo 20, 60)
+  const precio = (mundo, cfg) => (cfg.jefazos && Number.isInteger(cfg.jefazos[mundo]) ? cfg.jefazos[mundo] : cfg.perlas);
   // ¿sale el botón? Solo en el jefe del camino normal que toca (`g` = PP_P.nivel), nunca en el último mundo, y desde `cfg.fallos` fallos
   // en ese jefe (contando el que se acaba de perder). `nivel` es PP_P.nivel; `mundos`, cuántos mundos hay.
   function ofrece(nivel, { jefe, dif, g, mundo, fallos, mundos }, cfg) {
@@ -5995,7 +6012,7 @@ const PP_SALTO = Object.freeze((() => {
     if (g !== nivel) return error('no_toca');
     if (mundo + 1 >= mundos) return error('ultimo_mundo');
     if (!(fallos >= cfg.fallos)) return error('pocos_fallos');
-    return ok({ siguiente: mundo + 1, perlas: cfg.perlas });
+    return ok({ siguiente: mundo + 1, perlas: precio(mundo, cfg) });
   }
   // ¿llegan las perlas? Si no, cuántas faltan (para «Te faltan N perlas»)
   function paga(perlas, precio) {
@@ -6019,7 +6036,7 @@ const PP_SALTO = Object.freeze((() => {
   const difAbierto = (nivel, fin, pendiente) => nivel >= fin && !pendiente;
   // por dónde va el camino normal en un mundo (de 0 a `niveles`, que es todo pasado): con el jefe pendiente, el jefe es el que toca
   const vaPor = (nivel, inicio, niveles, pendiente) => (pendiente ? niveles - 1 : Math.min(Math.max(nivel - inicio, 0), niveles));
-  return { limpia, esPendiente, ofrece, paga, salta, gana, difAbierto, vaPor };
+  return { limpia, esPendiente, precio, ofrece, paga, salta, gana, difAbierto, vaPor };
 })());
 if (typeof module !== 'undefined') module.exports = PP_SALTO;
 

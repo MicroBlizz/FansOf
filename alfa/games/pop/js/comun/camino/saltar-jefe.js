@@ -12,6 +12,8 @@ const PP_SALTO = Object.freeze((() => {
   // la lista tal como se guarda: mundos (enteros desde 0), sin repetir y en orden; lo que no vale se descarta
   const limpia = lista => Object.freeze([...new Set((Array.isArray(lista) ? lista : []).filter(natural))].sort((a, b) => a - b));
   const esPendiente = (lista, mundo) => limpia(lista).includes(mundo);
+  // lo que cuesta saltar el jefe de `mundo`: el de siempre, o el propio del jefazo si `cfg.jefazos` lo trae (tarea 573: el del mundo 20, 60)
+  const precio = (mundo, cfg) => (cfg.jefazos && Number.isInteger(cfg.jefazos[mundo]) ? cfg.jefazos[mundo] : cfg.perlas);
   // ¿sale el botón? Solo en el jefe del camino normal que toca (`g` = PP_P.nivel), nunca en el último mundo, y desde `cfg.fallos` fallos
   // en ese jefe (contando el que se acaba de perder). `nivel` es PP_P.nivel; `mundos`, cuántos mundos hay.
   function ofrece(nivel, { jefe, dif, g, mundo, fallos, mundos }, cfg) {
@@ -20,7 +22,7 @@ const PP_SALTO = Object.freeze((() => {
     if (g !== nivel) return error('no_toca');
     if (mundo + 1 >= mundos) return error('ultimo_mundo');
     if (!(fallos >= cfg.fallos)) return error('pocos_fallos');
-    return ok({ siguiente: mundo + 1, perlas: cfg.perlas });
+    return ok({ siguiente: mundo + 1, perlas: precio(mundo, cfg) });
   }
   // ¿llegan las perlas? Si no, cuántas faltan (para «Te faltan N perlas»)
   function paga(perlas, precio) {
@@ -44,6 +46,6 @@ const PP_SALTO = Object.freeze((() => {
   const difAbierto = (nivel, fin, pendiente) => nivel >= fin && !pendiente;
   // por dónde va el camino normal en un mundo (de 0 a `niveles`, que es todo pasado): con el jefe pendiente, el jefe es el que toca
   const vaPor = (nivel, inicio, niveles, pendiente) => (pendiente ? niveles - 1 : Math.min(Math.max(nivel - inicio, 0), niveles));
-  return { limpia, esPendiente, ofrece, paga, salta, gana, difAbierto, vaPor };
+  return { limpia, esPendiente, precio, ofrece, paga, salta, gana, difAbierto, vaPor };
 })());
 if (typeof module !== 'undefined') module.exports = PP_SALTO;

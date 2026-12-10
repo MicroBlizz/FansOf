@@ -394,17 +394,6 @@
    "favorito": false
   },
   {
-   "id": "pets",
-   "nombre": "FANS OF PETS",
-   "capturas": [
-    "pets-1.jpg",
-    "pets-2.jpg"
-   ],
-   "cartel": true,
-   "estado": "vivo",
-   "favorito": false
-  },
-  {
    "id": "paperwork",
    "nombre": "FANS OF PAPERWORK",
    "capturas": [
@@ -534,6 +523,17 @@
    ],
    "cartel": true,
    "estado": "vivo",
+   "favorito": false
+  },
+  {
+   "id": "pets",
+   "nombre": "FANS OF PETS",
+   "capturas": [
+    "pets-1.jpg",
+    "pets-2.jpg"
+   ],
+   "cartel": true,
+   "estado": "archivo",
    "favorito": false
   },
   {

@@ -81,7 +81,7 @@ function ppCompraHueco() { const p = ppPrecioHueco(); if (p === null || !ppCobra
 // Monedas solo por lo NUEVO (para que repetir los primeros niveles no dé monedas sin fin): la primera vez que lo pasas y cada
 // estrella que mejora tu récord en ese nivel. Cada PP_CFG.cofreCada estrellas de récord, un cofre; cada jefe nuevo, un cofre grande.
 // `clave`: el nivel global (y 'd' delante en difícil, que da el doble: `x`).
-function ppPremioNivel(clave, estrellas, jefe, x = 1) {
+function ppPremioNivel(clave, estrellas, jefe, x = 1, mundo = -1) {
   const antes = SAVE.mejor[clave] || 0, nuevo = !(clave in SAVE.mejor);
   const p = { monedas: 0, cofre: 0 };
   if (nuevo) p.monedas += (jefe ? PP_CFG.monedas.jefe : PP_CFG.monedas.nivel) * x;
@@ -90,7 +90,7 @@ function ppPremioNivel(clave, estrellas, jefe, x = 1) {
   const total = Object.values(SAVE.mejor).reduce((a, b) => a + b, 0);
   // `p.cofresAbiertos`: cuántos cofres de estrellas se han abierto ahora (cada uno da un compañero: js/comun/coleccion/companeros-vias.js)
   while (Math.floor(total / PP_CFG.cofreCada) > SAVE.cofres) { SAVE.cofres++; p.cofresAbiertos = (p.cofresAbiertos || 0) + 1; p.cofre += PP_CFG.cofre[0] + Math.floor(Math.random() * (PP_CFG.cofre[1] - PP_CFG.cofre[0] + 1)); }
-  if (nuevo && jefe) { p.cofre += PP_CFG.cofreJefe * x; p.perlas = PP_CFG.perlas.jefe; ppPerlas(p.perlas, 'jefe', 'jefe:' + clave); }
+  if (nuevo && jefe) { p.cofre += PP_CFG.cofreJefe * x; p.perlas = PP_PERLAS_JEFE.de(mundo, PP_CFG.perlas); ppPerlas(p.perlas, 'jefe', 'jefe:' + clave); }
   if (p.monedas && typeof ppEnEquipo === 'function' && ppEnEquipo('maneki')) p.monedas = Math.round(p.monedas * (1 + ppFxDe('maneki').monedas));   // el Gatito de la suerte
   SAVE.monedas += p.monedas + p.cofre; ppGuarda();
   return p;

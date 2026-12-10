@@ -1,8 +1,8 @@
 {
- "build": 1879,
- "hash": "a7564a0",
- "fecha": "2026-12-10T03:14:15Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-ppgf2s",
+ "build": 1882,
+ "hash": "d5339c9",
+ "fecha": "2026-12-10T07:30:40Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-btr6fb",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

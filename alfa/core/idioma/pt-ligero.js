@@ -105,7 +105,7 @@ IDIOMA.add({
   "Tu progreso se guarda en tu cuenta {e}: puedes jugar en cualquier aparato.": "Seu progresso fica salvo na sua conta {e}: você pode jogar em qualquer aparelho.",
   "CERRAR SESIÓN": "SAIR DA CONTA",
   "¿CERRAR SESIÓN?": "SAIR DA CONTA?",
-  "Tu progreso sigue en tu cuenta y en este aparato. Para recuperarlo en otro, usa «Ya tengo cuenta».": "Seu progresso continua na sua conta e neste aparelho. Para recuperar em outro, use «Já tenho conta».",
+  "Tu progreso sigue en tu cuenta. Este aparato empieza una partida nueva de invitado; al volver a entrar, recuperas la tuya.": "Seu progresso continua na sua conta. Este aparelho começa uma partida nova de convidado; quando você entrar de novo, recupera a sua.",
   "Sesión cerrada": "Você saiu da conta",
   "BORRAR CUENTA": "APAGAR CONTA",
   "¿BORRAR TU CUENTA?": "APAGAR SUA CONTA?",

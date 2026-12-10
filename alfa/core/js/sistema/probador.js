@@ -238,7 +238,7 @@ if (typeof window !== 'undefined' && typeof NUCLEO !== 'undefined' && typeof fir
     dispara: (...a) => fire(...a),
     pausa: async si => (await Promise.all([CUENTA.pausa(si), typeof ECO_SOMBRA !== 'undefined' ? ECO_SOMBRA.pausa(si) : true])).every(Boolean),
     olvidaPendiente: () => { if (typeof ECO_SOMBRA !== 'undefined') ECO_SOMBRA.olvidaCola(); },
-    clavesPartida: () => [SAVE_KEY, SAVE_KEY + '-nube'],
+    clavesPartida: () => [SAVE_KEY, SAVE_KEY + '-nube', SAVE_KEY + '-apartada'],   // la partida, su nota de la nube y la apartada de la cuenta (ADR 385)
     clavesCuenta: () => [SAVE_KEY + '-sombra'],
     sincronizada: () => CUENTA.version > 0,
     almacen: () => localStorage, sesion: () => sessionStorage,

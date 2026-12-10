@@ -3,6 +3,7 @@
 // con una partida de la nube que choca con la de aquí, recordando lo que la persona ya eligió (tarea 408, ADR 239: tras elegir, no se
 // vuelve a preguntar por esa misma partida de la nube; si la nube cambia, sí).
 //   CUENTA_ELECCION.iguales(a, b)              true si son la misma partida (no hace falta preguntar)
+//   CUENTA_ELECCION.huella(s)                  la huella de una partida, sin la hora de la visita ('' si no se puede calcular): la usa CUENTA_SINCRONIA (ADR 385)
 //   CUENTA_ELECCION.diferencias(a, b)          cuántos apartados de la partida difieren
 //   CUENTA_ELECCION.filas(aqui, alla)          [[texto, aquí, nube]] de dos resúmenes [[texto, número]], solo las que difieren
 //   CUENTA_ELECCION.paso(eleccion, version)    'preguntar' | 'subir' (ya eligió la de aquí: se sube sin preguntar) | 'nada' (ya eligió la nube)
@@ -17,6 +18,7 @@ const CUENTA_ELECCION = (() => {
   // idle.last es la hora de la última visita: cambia en cada apertura y no es progreso, así que no cuenta
   const sinHora = s => (s && s.idle && typeof s.idle === 'object' ? Object.assign({}, s, { idle: Object.assign({}, s.idle, { last: undefined }) }) : s);
   const iguales = (a, b) => !distintas(sinHora(a), sinHora(b));
+  const huellaDe = s => huella(sinHora(s)) || '';
   function diferencias(a, b) {
     const A = sinHora(a) || {}, B = sinHora(b) || {};
     return Object.keys(Object.assign({}, A, B)).filter(k => distintas(A[k], B[k])).length;
@@ -40,5 +42,5 @@ const CUENTA_ELECCION = (() => {
     ['Equipados', cuenta(s.abEquip) + suma(s.equip, e => cuenta(e))], ['Mazos', cuenta(s.decks)], ['Tickets', num(s.tickets)], ['Facciones desbloqueadas', lista(s.unlocked).length], ['Estrellas de los niveles', suma(s.stars, num)],
     ['Niveles de campaña pasados', cuenta(s.camp)], ['XP del pase', num(s.pass && s.pass.xp)], ['Logros', lista(s.achDone).length],
   ];
-  return Object.freeze({ iguales, diferencias, filas, paso, elige, resumenComun });
+  return Object.freeze({ iguales, huella: huellaDe, diferencias, filas, paso, elige, resumenComun });
 })();

@@ -421,6 +421,7 @@ if (typeof module !== 'undefined') module.exports = PUERTA_CARGA;
     'js/sistema/horizontal.js',     // los juegos con el móvil tumbado: ¿está de pie?, y pantalla completa fijada en horizontal con un toque (ADR 133)
     'js/sistema/opciones-comunes.js', // el componente de la pantalla de Opciones: filas ya hechas (volumen, interruptor, idioma, cuenta, novedades, instalar, versión)
     'js/sistema/cuenta-pantalla.js', // la fila «Cuenta» de Opciones (guardar con email, entrar, cerrar sesión, borrar)
+    'js/sistema/codigos.js',       // los códigos regalo: limpiar, canjear y los códigos vivos de la cuenta (CODIGOS, tarea 118, ADR 380); cada juego pinta su ventana
     'js/sistema/datos-partida.js', // el interruptor «Datos de partida anónimos» (DATOS.activo()): lo miran las funciones que mandan datos
     'js/sistema/ahorro.js',        // el interruptor «Ahorro de batería» (AHORRO.activo(), AHORRO.densidad(dpr); avisa con fire('ahorro')): cada juego decide qué baja (ADR 218)
     'js/sistema/inclinacion-reglas.js', 'js/sistema/inclinacion.js',   // cuánto inclinas el móvil (INCLINACION.valor(), su interruptor en Opciones; ADR 320)
@@ -476,6 +477,7 @@ if (typeof module !== 'undefined') module.exports = PUERTA_CARGA;
     'js/sistema/horizontal.js',     // los juegos con el móvil tumbado: ¿está de pie?, y pantalla completa fijada en horizontal con un toque (ADR 133)
     'js/sistema/opciones-comunes.js', // el componente de la pantalla de Opciones: filas ya hechas (volumen, interruptor, idioma, cuenta, novedades, instalar, versión)
     'js/sistema/cuenta-pantalla.js', // la fila «Cuenta» (el juego la coloca en sus Opciones: window.filaCuenta)
+    'js/sistema/codigos.js',       // los códigos regalo: limpiar, canjear y los códigos vivos de la cuenta (CODIGOS, tarea 118, ADR 380); cada juego pinta su ventana
     'js/sistema/datos-partida.js', // el interruptor «Datos de partida anónimos» (DATOS.activo(); window.filaDatos para colocarlo en Opciones)
     'js/sistema/ahorro.js',        // el interruptor «Ahorro de batería» (AHORRO.activo(), AHORRO.densidad(dpr); avisa con fire('ahorro')): cada juego decide qué baja (ADR 218)
     'js/sistema/inclinacion-reglas.js', 'js/sistema/inclinacion.js',   // cuánto inclinas el móvil (INCLINACION.valor(), su interruptor en Opciones; ADR 320)

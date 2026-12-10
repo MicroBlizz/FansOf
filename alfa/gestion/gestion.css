@@ -64,7 +64,7 @@ input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-v
 .cod-filas { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .cod-form { display: grid; gap: 10px; }
 .cod-form input[type=number], .cod-form input[type=date] { color: var(--texto); background: var(--bg); border: 1px solid var(--linea); border-radius: 5px; padding: 7px 9px; width: 100%; box-sizing: border-box; }
-#cd-codigo { font-family: var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+#cd-codigo, #cc-codigo { font-family: var(--mono); text-transform: uppercase; letter-spacing: .08em; }
 .cod-pieza-fila { display: flex; gap: 8px; }
 .cod-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .cod-chips button { font-family: var(--mono); font-size: 12px; padding: 2px 8px; border-radius: 99px; }
@@ -153,3 +153,4 @@ details.ayuda[open] > summary { margin-bottom: 6px; }
 .buscar { display: flex; flex-wrap: wrap; gap: 8px; }
 .buscar input[type=search] { flex: 1 1 200px; min-height: 44px; border: 2px solid var(--g, var(--acento)); border-radius: 10px; padding: 7px 12px; color: var(--texto); background: var(--bg); font: inherit; }
 .buscar select { flex: 0 1 220px; min-height: 44px; border: 2px solid var(--g, var(--acento)); border-radius: 10px; width: auto; }
+.cc-monedas { display: contents; }

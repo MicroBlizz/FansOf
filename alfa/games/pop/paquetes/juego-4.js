@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 95 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 98 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
 // Fans of Pop · JEFES DISFRAZADOS DE CADA MUNDO (tarea 152, nodo A10; diseño en docs/pop/tarea-152/region-2-diseno.md): desde la región 2, cada mundo
 // tiene su jefe (un villano de Microblizz o de Phony disfrazado del mundo) en vez del CEO de siempre. Aquí está la lista y cómo se consulta;
 // los datos de cada región van en su archivo (js/comun/mundos/regiones/r02-jefes.js). Un jefe es un rival más: ppSlimeDe lo encuentra aquí
@@ -1904,6 +1904,44 @@ function ppTocaLO(T, i, slime) {
 }
 
 ;
+// Fans of Pop · INFINITOS DE PROBADOR (dominio; tarea 118, ADR 380, decidido por Arkioner): quien canjea un código regalo con `infinitos_probador` (el que se da
+// a quienes prueban la app antes de que salga) tiene corazones infinitos MIENTRAS EL CÓDIGO ESTÉ ENCENDIDO en el servidor. Como el móvil no siempre tiene red,
+// el servidor se pregunta al arrancar y lo que contesta vale 48 horas sin conexión (SAVE.infinitasProbador = hasta cuándo, en ms). Van aparte de los infinitos
+// comprados, que NO se gastan mientras los de probador valen: al empezar se guarda lo que les quedaba (SAVE.infinitasResto, en ms) y al acabar vuelven a contar.
+// Funciones puras: sin SAVE, reloj, red ni dibujo (el ahora lo pasa quien llama). La parte con la partida: js/comun/tienda/probador-juego.js y monedero.js.
+// Tests en tests/pop/comun/tienda/probador-reglas.test.mjs.
+'use strict';
+const PP_PROBADOR = Object.freeze((() => {
+  const HORAS_SIN_RED = 48;
+  const MS_SIN_RED = HORAS_SIN_RED * 3600000;
+  const num = n => (Number.isFinite(n) && n > 0 ? n : 0);
+  // ¿alguno de los códigos vivos da infinitos de probador? Si sí, hasta cuándo valen sin red; si no, 0
+  function hasta(vivos, ahora) {
+    const hay = Array.isArray(vivos) && vivos.some(v => !!v && !!v.premio && v.premio.infinitos_probador === true);
+    return hay ? num(ahora) + MS_SIN_RED : 0;
+  }
+  const activo = (marca, ahora) => num(marca) > num(ahora);
+  // estado: { infinitas (fin de los comprados, ms), resto (comprados guardados mientras vale el probador, ms), probador (la marca) } → lo que debe quedar
+  // { infinitas, resto, cambia }. Al empezar el probador, lo que quedaba de lo comprado se guarda; al acabar, vuelve a contar desde que acabó el probador.
+  function concilia(estado, ahora) {
+    const e = estado || {}, t = num(ahora), inf = num(e.infinitas), resto = num(e.resto), marca = num(e.probador);
+    if (activo(marca, t) && inf > t) return Object.freeze({ infinitas: 0, resto: resto + (inf - t), cambia: true });
+    if (!activo(marca, t) && resto > 0) return Object.freeze({ infinitas: Math.max(marca || t, inf) + resto, resto: 0, cambia: true });
+    return Object.freeze({ infinitas: inf, resto, cambia: false });
+  }
+  // suma `min` minutos de infinitos comprados: con el probador vale, se apuntan al resto (no corren); si no, desde ahora o desde donde acaben los que ya hay
+  function suma(estado, min, ahora) {
+    const c = concilia(estado, ahora), t = num(ahora), ms = num(min) * 60000;
+    if (activo(estado && estado.probador, t)) return Object.freeze({ infinitas: c.infinitas, resto: c.resto + ms });
+    return Object.freeze({ infinitas: Math.max(t, c.infinitas) + ms, resto: c.resto });
+  }
+  // los ms de infinitos comprados que corren ahora (con el probador valiendo, ninguno: están guardados)
+  const queda = (estado, ahora) => Math.max(0, concilia(estado, ahora).infinitas - num(ahora));
+  return { HORAS_SIN_RED, MS_SIN_RED, hasta, activo, concilia, suma, queda };
+})());
+if (typeof module !== 'undefined') module.exports = PP_PROBADOR;
+
+;
 // Fans of Pop · MONEDERO (fase 2 de los mundos, 30-10-2026): los CORAZONES que se recargan solos (como Candy Crush: 5, uno
 // cada 30 minutos, se pierde uno al fallar un nivel), las MONEDAS (la moneda ganada: solo sale de jugar y nunca se vende,
 // ADR 004), los COFRES de premio y lo que se compra con monedas: llenar los corazones y los HUECOS extra del equipo.
@@ -1925,11 +1963,25 @@ function ppVidasPropias() {
 // milisegundos hasta el siguiente corazón (0 si están todos)
 function ppFaltaVida() { return ppVidas() >= PP_CFG.vida ? 0 : Math.max(0, SAVE.vidaT + PP_CFG.recarga - Date.now()); }
 const ppReloj = ms => { const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-// corazones infinitos: hasta cuándo (SAVE.infinitas, ms); se compran con perlas o vienen en ofertas y en el pase
-const ppInfinitas = () => (SAVE.infinitas || 0) > Date.now();
-// los ms que les quedan (0 si no hay)
-const ppInfinitasQueda = () => Math.max(0, (SAVE.infinitas || 0) - Date.now());
-function ppDaInfinitas(min) { SAVE.infinitas = Math.max(Date.now(), SAVE.infinitas || 0) + min * 60000; ppGuarda(); }
+// corazones infinitos: los comprados (SAVE.infinitas, hasta cuándo en ms; se compran con perlas o vienen en ofertas y en el pase) y los de probador
+// (SAVE.infinitasProbador, mientras su código regalo esté encendido: js/comun/tienda/probador-juego.js). Mientras valen los de probador, los comprados no
+// corren: se guardan en SAVE.infinitasResto y vuelven a contar al acabar (reglas en js/comun/tienda/probador-reglas.js)
+// pone al día lo comprado con el estado del probador (solo toca SAVE al empezar o acabar el probador; se guarda con el siguiente ppGuarda)
+function ppInfinitasConcilia() {
+  const c = PP_PROBADOR.concilia({ infinitas: SAVE.infinitas, resto: SAVE.infinitasResto, probador: SAVE.infinitasProbador }, Date.now());
+  if (c.cambia) { SAVE.infinitas = c.infinitas; SAVE.infinitasResto = c.resto; }
+}
+// ¿valen los infinitos de probador? Sin cuenta atrás: duran lo que el código
+const ppInfinitasProbador = () => PP_PROBADOR.activo(SAVE.infinitasProbador, Date.now());
+function ppInfinitas() { ppInfinitasConcilia(); return ppInfinitasProbador() || (SAVE.infinitas || 0) > Date.now(); }
+// los ms que les quedan a los comprados (0 si no hay, y con el de probador valiendo tampoco corren)
+function ppInfinitasQueda() { ppInfinitasConcilia(); return Math.max(0, (SAVE.infinitas || 0) - Date.now()); }
+// lo que dicen la pastilla y la etiqueta de los corazones infinitos: «hasta el lanzamiento» con el de probador, y si no, el reloj de los comprados
+const ppInfinitasReloj = () => (ppInfinitasProbador() ? tr('hasta el lanzamiento') : ppReloj(ppInfinitasQueda()));
+function ppDaInfinitas(min) {
+  const s = PP_PROBADOR.suma({ infinitas: SAVE.infinitas, resto: SAVE.infinitasResto, probador: SAVE.infinitasProbador }, min, Date.now());
+  SAVE.infinitas = s.infinitas; SAVE.infinitasResto = s.resto; ppGuarda();
+}
 // `guardaRacha`: la racha sigue (Racha a salvo de los compañeros, js/comun/mundos/habilidades-niveles.js)
 function ppPierdeVida(guardaRacha = false) {
   if (!guardaRacha) SAVE.racha = PP_PRESION.bajaRacha(SAVE.racha);   // perder un corazón baja la racha un escalón (js/comun/partida/presion.js, tarea #186)
@@ -2606,7 +2658,7 @@ const ppVueloFoto = () => PP_VUELO_R.foto(SAVE, Date.now(), Object.keys(PP_CFG.a
 const ppVueloQuieto = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ppVueloIco = g => (g.tipo === 'perlas' ? 'i-perla' : g.tipo === 'monedas' ? 'i-moneda' : g.tipo === 'infinitas' ? 'i-infinito' : (PP_CFG.ayudas[g.k] && PP_CFG.ayudas[g.k].icono) || 'i-' + g.k);
 const ppVueloColor = g => (g.tipo === 'infinitas' ? '#ff4a6a' : g.tipo === 'monedas' ? '#ffd64a' : '#ffd1ec');
-const ppVueloTexto = (g, n) => (g.tipo === 'infinitas' ? ppReloj(ppInfinitasQueda()) : String(n));
+const ppVueloTexto = (g, n) => (g.tipo === 'infinitas' ? ppInfinitasReloj() : String(n));
 // el centro y el lado de un elemento en pantalla
 function ppVueloPunto(el) { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, lado: Math.max(24, Math.min(r.width, r.height)) }; }
 /* ---------- la tienda ---------- */
@@ -3307,11 +3359,11 @@ function ppPintaLateralBotones(L) {
   ppFeriaBotonLateral(L);   // la Feria del finde, con su reloj (js/comun/feria/feria-pantalla.js)
   ppPrimerosLado(L.lastChild, 'feria');
   PP_CARRERA_VISTA.botonLateral(L);   // la carrera de globos, en desarrollo (js/comun/carrera/carrera-vista.js, tarea 125)
-  if (ppVentaCerrada()) { if (ppInfinitas()) boton('i-infinito', '#ff4a6a', ppReloj(ppInfinitasQueda()), PP_INFINITAS.ventana, false); return; }   // menor: ni hucha ni ofertas con euros (tarea #254)
+  if (ppVentaCerrada()) { if (ppInfinitas()) boton('i-infinito', '#ff4a6a', ppInfinitasReloj(), PP_INFINITAS.ventana, false); return; }   // menor: ni hucha ni ofertas con euros (tarea #254)
   ppPrimerosLado(boton('i-hucha', '#ffd1ec', String(SAVE.hucha || 0), ppVentanaHucha, (SAVE.hucha || 0) >= PP_CFG.hucha.minimo && ppPrimerosVe('hucha')), 'hucha');
   if (ppBienvenidaVisible() && ppPrimerosVe('oferta')) ppBotonPackReloj(boton, 'bienvenida', 'i-perlas', ppVentanaBienvenidaPack);
   if (ppPackMundo2Visible()) ppBotonPackReloj(boton, 'mundo2', 'i-regalo', ppVentanaPackMundo2);
-  if (ppInfinitas()) boton('i-infinito', '#ff4a6a', ppReloj(ppInfinitasQueda()), PP_INFINITAS.ventana, false);
+  if (ppInfinitas()) boton('i-infinito', '#ff4a6a', ppInfinitasReloj(), PP_INFINITAS.ventana, false);
 }
 
 ;
@@ -4299,6 +4351,100 @@ function ppQuitaDevuelto(q) {
   }
 }
 if (typeof hook === 'function') hook('compra', () => { ppRecogeCompras(); });
+
+;
+// Fans of Pop · INFINITOS DE PROBADOR en la partida (aplicación; tarea 118, ADR 380): las reglas, en js/comun/tienda/probador-reglas.js (PP_PROBADOR); la lista de
+// códigos que la cuenta canjeó y siguen encendidos, de core (CODIGOS.consulta, core/js/sistema/codigos.js).
+// · ppProbadorRevisa(): pregunta al servidor y guarda SAVE.infinitasProbador (hasta cuándo valen). SOLO si el servidor contestó: sin cuenta, de invitado o sin red
+//   no se toca la marca, y así los infinitos siguen valiendo sin conexión hasta que se acaban sus 48 horas. Devuelve una promesa de true si se guardó.
+//   Se llama al arrancar el juego (js/principal.js) y tras canjear un código (js/comun/tienda/codigos-pantalla.js); una llamada mientras otra está en marcha la espera y pregunta otra vez.
+// · Si la marca cambia, se concilia lo comprado (monedero.js, ppInfinitasConcilia) y se repinta lo que muestre los corazones.
+'use strict';
+let ppProbadorEnMarcha = null, ppProbadorOtra = null;
+function ppProbadorRevisa() {
+  // con una pregunta en marcha, se espera y se pregunta otra vez: su respuesta puede ser de antes de canjear el código
+  if (ppProbadorEnMarcha) return ppProbadorOtra || (ppProbadorOtra = ppProbadorEnMarcha.then(() => { ppProbadorOtra = null; return ppProbadorRevisa(); }));
+  ppProbadorEnMarcha = CODIGOS.consulta('pop')
+    .then(r => {
+      if (!r.ok) return false;
+      SAVE.infinitasProbador = PP_PROBADOR.hasta(r.lista, Date.now());
+      ppInfinitasConcilia(); ppGuarda();
+      if (typeof ppRefrescaTodo === 'function') ppRefrescaTodo();
+      return true;
+    })
+    .catch(e => { console.warn('Pop: no se han podido revisar los infinitos de probador', e); return false; })
+    .finally(() => { ppProbadorEnMarcha = null; });
+  return ppProbadorEnMarcha;
+}
+
+;
+// Fans of Pop · CÓDIGO REGALO: la ventana (tarea 118, ADR 380). Se abre desde OPCIONES → CUENTA → CÓDIGO REGALO (js/comun/pantallas/opciones-pantalla.js).
+// El canje lo hace core (CODIGOS.canjear, core/js/sistema/codigos.js) y lo da el servidor (servidor/291 y 292); aquí solo se pinta:
+// · un campo para el código (se limpia mientras se escribe), CANJEAR y un aviso con el error en español (CODIGOS.textoError, traducido con tr());
+// · un invitado no canjea: se le explica y se le lleva a crear la cuenta con la ventana de core (window.pedirCuenta); al volver con la cuenta lista
+//   se abre otra vez esta ventana (hook 'cuenta-vuelta');
+// · al canjear bien: lo recibido con los iconos de Pop (perlas, regalo del perfil, infinitos de probador), el sonido y el texto flotante de premio de siempre,
+//   el saldo de perlas al día (PP_SRV.arranca) y, si hay infinitos de probador, su revisión (ppProbadorRevisa, js/comun/tienda/probador-juego.js).
+// (un error del servidor deja el aviso en rojo; un campo sin escribir no llama al servidor: CODIGOS.canjear contesta «vacio».)
+// Tests en tests/pop/comun/tienda/codigos-pantalla.test.mjs.
+'use strict';
+const PP_CODIGO_JUEGO = 'pop';
+// lo recibido, en HTML: `r` es el resultado de CODIGOS.canjear ({ premio, dado })
+function ppCodigoDadoHtml(r) {
+  const dado = r.dado || {}, premio = r.premio || {}, h = [];
+  if (dado.gemas > 0) h.push(`<p class="pp-premio">${ppPerlasHtml(dado.gemas, 36)}</p>`);
+  const nuevos = Array.isArray(dado.articulos) ? dado.articulos.length : 0, repetidos = Array.isArray(dado.repetidos) ? dado.repetidos.length : 0;
+  if (nuevos) h.push(`<p class="pp-sub"><b>${nuevos > 1 ? tr('{n} regalos para tu perfil', { n: nuevos }) : tr('Regalo para tu perfil')}</b></p>`);
+  if (repetidos) h.push(`<p class="pp-sub">${tr('Ya tenías este regalo.')}</p>`);
+  if (premio.infinitos_probador === true) h.push(`<div class="pp-cofre">${ppIcono('i-infinito', 72, '#ff4a6a')}</div><p class="pp-sub"><b>${tr('Corazones infinitos hasta el lanzamiento')}</b></p>`);
+  return `<div class="pp-cod-dado">${h.join('')}</div>`;
+}
+// un invitado: explicación y el camino a crear la cuenta
+function ppCodigoInvitado(t) {
+  const p = document.createElement('p'); p.className = 'pp-sub'; p.textContent = tr(CODIGOS.textoError('invitado')); t.appendChild(p);
+  t.appendChild(ppBoton(tr('CREAR CUENTA'), 'pp-btn', () => { ppCierra(); if (typeof window.pedirCuenta === 'function') window.pedirCuenta(CODIGOS.textoError('invitado'), 'pop-codigo'); }));
+}
+const ppCodigoEsInvitado = () => typeof CUENTA !== 'undefined' && !!CUENTA.activa && !!CUENTA.invitado;
+let ppCodigoOcupado = false;
+// lo que pasa al contestar el servidor: error al aviso, o lo recibido en la ventana
+function ppCodigoResultado(t, r, aviso, campo, caja) {
+  if (!r.ok) {
+    play('deny');
+    if (r.error === 'invitado') { t.innerHTML = `<h2>${tr('Código regalo')}</h2>`; ppBotonVolver(t, ppOpciones, { tema: 'opciones' }); ppCodigoInvitado(t); return; }
+    if (r.error === 'ya_usado') ppProbadorRevisa();   // por si el canje de antes sí llegó al servidor y la respuesta se perdió
+    aviso.textContent = tr(CODIGOS.textoError(r.error)); aviso.classList.add('malo'); return;
+  }
+  play('ppPremio'); ppFlota(tr('¡Código canjeado!'), 270, 300, '#4fc964');
+  campo.value = ''; aviso.textContent = ''; aviso.classList.remove('malo');
+  caja.innerHTML = ppCodigoDadoHtml(r);
+  PP_SRV.arranca();   // el saldo de perlas (y lo del perfil) al día
+  if (r.premio && r.premio.infinitos_probador === true) ppProbadorRevisa();   // enciende los infinitos y repinta los corazones
+}
+async function ppCodigoCanjea(t, campo, aviso, boton, caja) {
+  if (ppCodigoOcupado) return;
+  ppCodigoOcupado = true; boton.disabled = true; aviso.classList.remove('malo'); aviso.textContent = tr('Comprobando…'); caja.innerHTML = '';
+  try { ppCodigoResultado(t, await CODIGOS.canjear(PP_CODIGO_JUEGO, campo.value), aviso, campo, caja); }
+  finally { ppCodigoOcupado = false; boton.disabled = false; }
+}
+// abre la ventana; `texto`: un código ya escrito (al volver de crear la cuenta no hace falta)
+function ppCodigoAbre(texto = '') {
+  const t = ppAbre(`<h2>${tr('Código regalo')}</h2>`);
+  ppBotonVolver(t, ppOpciones, { tema: 'opciones' });
+  if (ppCodigoEsInvitado()) { ppCodigoInvitado(t); return t; }
+  const sub = document.createElement('p'); sub.className = 'pp-sub'; sub.textContent = tr('Escribe aquí el código que has visto en nuestras redes.'); t.appendChild(sub);
+  const campo = document.createElement('input');
+  campo.className = 'pp-entrada pp-entrada-codigo'; campo.maxLength = CODIGOS.MAX; campo.value = CODIGOS.limpio(texto);
+  campo.autocomplete = 'off'; campo.spellcheck = false; campo.setAttribute('autocapitalize', 'characters'); campo.setAttribute('aria-label', tr('Código regalo'));
+  const aviso = document.createElement('p'); aviso.className = 'pp-cod-aviso'; aviso.setAttribute('role', 'status');
+  const caja = document.createElement('div');   // lo recibido
+  const boton = ppBoton(tr('CANJEAR'), 'pp-btn', () => ppCodigoCanjea(t, campo, aviso, boton, caja));
+  campo.oninput = () => { const v = CODIGOS.limpio(campo.value); if (v !== campo.value) campo.value = v; if (aviso.classList.contains('malo')) { aviso.textContent = ''; aviso.classList.remove('malo'); } };
+  campo.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); boton.click(); } };
+  t.append(campo, aviso, caja, boton);
+  return t;
+}
+// un invitado que crea la cuenta desde aquí vuelve a esta ventana
+hook('cuenta-vuelta', d => { if (d === 'pop-codigo') setTimeout(() => ppCodigoAbre(), 1500); });
 
 ;
 // Fans of Pop · LOS RETOS DEL MUNDO (dominio puro; tarea #152, nodo A12; boceto aprobado por Pepins el 04-12-2026). Cada mundo trae 3 retos

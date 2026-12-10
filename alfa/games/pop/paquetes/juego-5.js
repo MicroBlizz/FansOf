@@ -4320,7 +4320,7 @@ function ppBarraPieza(c, p, mid, txt, opc) {
 // la etiqueta rosa que cuelga bajo los corazones (x: su borde izquierdo; y: su centro): el reloj del siguiente corazón o, con
 // corazones infinitos, su dibujo y el tiempo que les queda, latiendo un poco (tarea 410). Devuelve su ancho y su alto
 function ppBarraReloj(c, x, y, esc, tipo) {
-  const inf = tipo === 'infinitas', txt = inf ? ppReloj(ppInfinitasQueda()) : tr('+1 en {t}', { t: ppReloj(ppVidas() > 0 && ppAmarillos() <= 0 ? ppFaltaAmarillo() : ppFaltaVida()) });
+  const inf = tipo === 'infinitas', txt = inf ? ppInfinitasReloj() : tr('+1 en {t}', { t: ppReloj(ppVidas() > 0 && ppAmarillos() <= 0 ? ppFaltaAmarillo() : ppFaltaVida()) });
   const tam = Math.round(17 * esc), ico = inf ? 24 * esc : 0;
   c.font = `700 ${tam}px ${PP_FUENTE}`;
   const w = c.measureText(txt).width + 18 * esc + ico, h = 26 * esc, late = inf && !REDUCED ? 1 + Math.sin(Date.now() / 250) * 0.04 : 1;
@@ -7580,7 +7580,7 @@ function ppQuitaPausa() { ppCierra(); }   // cerrar la ventana ya acaba con la p
 /* ---------- el tutorial de Lola: en js/comun/pantallas/lola.js ---------- */
 
 ;
-// Fans of Pop · OPCIONES POR BLOQUES (tarea 430, boceto B de Pepins): qué bloques lleva la ventana de Opciones, con qué filas y en qué orden.
+// Fans of Pop · OPCIONES POR BLOQUES (tarea 430, boceto B de Pepins; «codigo» = CÓDIGO REGALO, tarea 118): qué bloques lleva la ventana de Opciones, con qué filas y en qué orden.
 // Solo datos y reglas, sin DOM ni SAVE: la ventana la pinta js/comun/pantallas/opciones-pantalla.js. «empezar» (EMPEZAR DE NUEVO) solo sale con un camino
 // empezado, como en la columna de siempre; un bloque que se queda sin filas no sale.
 'use strict';
@@ -7588,7 +7588,7 @@ const PP_OPC_BLOQUES = (() => {
   const BLOQUES = Object.freeze([
     { titulo: 'SONIDO', filas: ['sonido', 'vibracion'] },
     { titulo: 'JUEGO', filas: ['idioma', 'ahorro', 'inclinar', 'consejos'] },
-    { titulo: 'CUENTA', filas: ['cuenta'] },
+    { titulo: 'CUENTA', filas: ['cuenta', 'codigo'] },
     { titulo: 'AYUDA Y MÁS', filas: ['ayuda', 'legal', 'empezar'] },
   ]);
   // estado: { caminoEmpezado } → [{ titulo, filas: [id…] }]
@@ -7625,6 +7625,7 @@ const PP_OPC_FILAS = {
   inclinar: () => (typeof INCLINACION !== 'undefined' ? INCLINACION.fila() : null),   // las cositas del fondo como en agua (tarea 655)
   consejos: () => OPCIONES.interruptor(tr('Consejos de Lola'), tr('Lola te explica lo nuevo cuando sale.'), () => !SAVE.sinConsejos, v => { SAVE.sinConsejos = !v; ppGuarda(); }),
   cuenta: ppOpcCuenta,
+  codigo: () => ppOpcBotones(ppOpcBoton(tr('CÓDIGO REGALO'), ppCodigoAbre)),   // la ventana de js/comun/tienda/codigos-pantalla.js (tarea 118)
   ayuda: () => ppOpcBotones(ppOpcComoSeJuega(), ppOpcBoton(tr('NOVEDADES'), ppOpcNovedades)),
   legal: () => ppOpcBotones(ppOpcBoton(tr('PRIVACIDAD'), () => ppOpcWeb('privacidad')), ppOpcBoton(tr('CONDICIONES'), () => ppOpcWeb('condiciones')), ppOpcBoton(tr('CRÉDITOS'), ppOpcCreditos)),
   empezar: () => ppOpcBotones(ppOpcBoton(tr('EMPEZAR DE NUEVO'), ppConfirmaDeNuevo, 'pp-op-azul')),

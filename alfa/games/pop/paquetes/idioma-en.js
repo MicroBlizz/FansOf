@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 38 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 39 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
 // Fans of Pop · Inglés: los textos de esta demo (los comunes de la serie están en core/idioma).
 'use strict';
 IDIOMA.add({
@@ -2118,6 +2118,26 @@ IDIOMA.add({
   "Un <b>camino de 15 niveles</b> hasta el CEO, <b>Lola te enseña a jugar</b>, amigos que te echan una mano, combos, tres estrellas por nivel y opción de <b>pixel art</b> o dibujos lisos.": "A <b>15-level path</b> to the CEO, <b>Lola teaches you how to play</b>, friends who lend a hand, combos, three stars per level and a choice of <b>pixel art</b> or smooth drawings.",
   "Microblizz quiso patentar el «pop». Phony patentó el «plop» un segundo antes.": "Microblizz tried to patent the «pop». Phony patented the «plop» one second earlier.",
 
+});
+
+;
+// Fans of Pop · Inglés: el CÓDIGO REGALO de Opciones y los corazones infinitos de probador (tarea 118; js/comun/tienda/codigos-pantalla.js, js/comun/mundos/infinitas.js).
+// Los errores del canje (Ese código no existe…) están en el inglés de core (core/idioma/en-cuenta.js).
+'use strict';
+IDIOMA.add({
+  "CÓDIGO REGALO": "GIFT CODE",
+  "Código regalo": "Gift code",
+  "Escribe aquí el código que has visto en nuestras redes.": "Type the code you saw on our social media here.",
+  "CANJEAR": "REDEEM",
+  "CREAR CUENTA": "CREATE ACCOUNT",
+  "Comprobando…": "Checking…",
+  "¡Código canjeado!": "Code redeemed!",
+  "Regalo para tu perfil": "A gift for your profile",
+  "{n} regalos para tu perfil": "{n} gifts for your profile",
+  "Ya tenías este regalo.": "You already had this gift.",
+  "Corazones infinitos hasta el lanzamiento": "Infinite hearts until launch",
+  "hasta el lanzamiento": "until launch",
+  "Gracias por probar Fans of Pop: tienes corazones infinitos hasta el lanzamiento.": "Thanks for trying Fans of Pop: you have infinite hearts until launch.",
 });
 
 ;

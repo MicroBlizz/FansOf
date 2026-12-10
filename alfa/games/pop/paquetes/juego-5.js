@@ -984,7 +984,7 @@ function ppPesPinta(c, T, t) {
 // (dFallo, el rival se equivoca más), Saque (dSaque, eliges quién empieza), Pellizco (dQuita, quitas una burbuja antes de empezar) y
 // Hucha (dMonedas, monedas de más al ganar). A 5 estrellas (tarea #294): dos lupas, dos deshacer, dos burbujas quitadas y el Saque te
 // chiva con quién empiezas ganando. Las cuentas, en js/comun/coleccion/habilidades.js; el Pellizco y el Saque del duelo contra el CEO, en js/modos/duelo/duelo.js.
-// Los cinco de la región 2 (tarea 152, B3b; solo en los niveles con duelo, no en el del CEO): Escudo (dEscudo, el primer error no cuenta), Turbo (dTurbo, dos turnos
+// Los cinco de la región 2 (tarea 152, B3b; solo en los niveles con duelo, no en el del CEO): Escudo (dEscudo, tu primer turno la barra de estrellas no baja; tarea 798), Turbo (dTurbo, dos turnos
 // seguidos), Prohibido el paso (dCierra), Regalito (dRegalo) y Cañonazo (dCanon); las tres últimas solo en duelos por filas. Su lógica, pura, en js/comun/nim/duelo-mesa.js.
 'use strict';
 // el equipo de Duelos
@@ -1058,8 +1058,8 @@ function ppHabNimTurno(T, quien) {
 }
 const PP_HAB_D2 = (() => {
   /* ---------- los compañeros de la región 2: Escudo, Turbo, Prohibido el paso, Regalito y Cañonazo (niveles con duelo; N = T.nim) ---------- */
-  // su estado en el duelo: usadas de cada una, la que se está eligiendo, el Turbo armado, la fila cerrada al rival y el Escudo ya gastado
-  const estado = N => (N.habD = N.habD || { usadas: {}, modo: null, turbo: false, cerrado: null, escudoGastado: false });
+  // su estado en el duelo: usadas de cada una, la que se está eligiendo, el Turbo armado, la fila cerrada al rival y el Escudo (ya visto y ya gastado)
+  const estado = N => (N.habD = N.habD || { usadas: {}, modo: null, turbo: false, cerrado: null, escudoVisto: false, escudoGastado: false });
   // las que cambian las filas solo valen por filas (con la escalera de duelos, en el difícil de cada mundo; no en los jefes de tramo o cruz)
   const porFilas = N => !N.regla || N.regla === 'filas';
   const MESA = Object.freeze({ dCierra: true, dRegalo: true, dCanon: true });
@@ -1071,14 +1071,16 @@ const PP_HAB_D2 = (() => {
   const mesaFilas = T => PP_DUELO_MESA.cuentas(T.mask, T.up, T.nim.grupo || PP_DUELO_MESA.base(T.n, T.mask));
   // el grupo de la burbuja i (la fila, si no se ha partido ninguna)
   const grupoDe = (T, i) => (T.nim.grupo ? T.nim.grupo[i] : Math.floor(i / T.n));
-  // Escudo: ¿el error de este turno se perdona? Gasta el escudo si sí (lo llama ppNimListo)
-  function escudo(N) {
-    const id = ppHabDQuien('dEscudo'); if (!id) return false;
-    const h = estado(N), r = PP_DUELO_MESA.escudo(!h.escudoGastado, true);
-    h.escudoGastado = !r.libre;
-    if (!r.cuenta) { ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); ppFlota(tr('¡Escudo! Este error no cuenta'), 270, 240, '#4fc964'); play('ppPremio'); }
-    return !r.cuenta;
+  // Escudo (tarea 798): en tu primer turno de cada duelo la barra de estrellas no baja. ¿La para ahora? (sin efectos; lo mira ppDcReloj)
+  const escudoCubre = N => ppHabDTiene('dEscudo') && !estado(N).escudoGastado;
+  // la primera vez que la para, el Conejo luce y lo dice
+  function escudoEstrena(N) {
+    const h = estado(N), id = ppHabDQuien('dEscudo'); if (h.escudoVisto) return;
+    h.escudoVisto = true; if (!id) return;
+    ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); ppFlota(tr('¡Escudo! La barra no baja este turno'), 270, 240, '#4fc964'); play('ppPremio');
   }
+  // le toca al rival: si ya te cubrió un turno, se gasta (lo llama ppNimRival)
+  function escudoAcaba(N) { const h = estado(N); if (h.escudoVisto) h.escudoGastado = true; }
   // ¿hay Turbo armado y por gastar? Al acabar tu jugada, en vez de pasar al rival, vuelves a jugar (lo llama ppNimListo)
   const turboArmado = N => !!(N.habD && N.habD.turbo);
   function turboJuega(T) {
@@ -1185,7 +1187,7 @@ const PP_HAB_D2 = (() => {
     c.save(); c.lineWidth = 6; c.strokeStyle = '#e8504a'; c.fillStyle = 'rgba(232,80,74,0.18)'; c.globalAlpha = 0.7 + Math.sin(t * 5) * 0.2;
     c.beginPath(); c.roundRect(g.x - 6 + r.x0 * g.celda, g.y + r.fila * g.celda + 2, (r.x1 - r.x0 + 1) * g.celda + 12, g.celda - 4, g.celda / 2); c.fill(); c.stroke(); c.restore();
   }
-  return Object.freeze({ botones, turboBoton, eligeBoton, leQueda, mesaToque, escudo, turboArmado, turboJuega, ganaRival, cierreRival, grupoDe, vuelveA, fotoGrupo, pinta });
+  return Object.freeze({ botones, turboBoton, eligeBoton, leQueda, mesaToque, escudoCubre, escudoEstrena, escudoAcaba, turboArmado, turboJuega, ganaRival, cierreRival, grupoDe, vuelveA, fotoGrupo, pinta });
 })();
 
 ;
@@ -1381,11 +1383,11 @@ function ppNimListo() {
   const T = PP_P && PP_P.T, N = T && T.nim; if (!N || N.fin || N.turno !== 'yo' || !N.esta.length) return;
   if (PP_DM.activo(N)) { PP_DM.juegaYo(T, N.esta); return; }   // con manía, la jugada entera al motor (js/comun/nim/duelo-manias-juego.js)
   // un error: empezabas ganando y le dejas al rival una posición en la que gana él
-  // (con el Turbo armado, vuelves a jugar y el error se mira al acabar la segunda; con una fila cerrada, solo cuentan las jugadas que el rival puede hacer; el Escudo perdona el primero)
+  // (con el Turbo armado, vuelves a jugar y el error se mira al acabar la segunda; con una fila cerrada, solo cuentan las jugadas que el rival puede hacer; el error ya no quita estrellas: solo avisa; tarea 798)
   const turbo = PP_HAB_D2.turboArmado(N);
   // con el Lag armado, solo cuentan las jugadas de 2 o más del rival (js/comun/nim/habilidades-duelo-r3.js)
   const conLag = PP_HAB_D3.ganaRival(T, PP_HAB_D2.cierreRival(N)), ganaRival = conLag === null ? PP_HAB_D2.ganaRival(T) : conLag;
-  if (!turbo && N.antes && ganaRival && !PP_HAB_D2.escudo(N)) { N.errores++; ppDcError(N); if (N.errores === 1) ppFlota(tr('Hmm… eso le viene bien'), 270, 240, '#ff8a2a'); }
+  if (!turbo && N.antes && ganaRival) { N.errores++; ppDcError(N); if (N.errores === 1) ppFlota(tr('Hmm… eso le viene bien'), 270, 240, '#ff8a2a'); }
   if (turbo) { PP_HAB_D3.nuevaJugada(N); PP_HAB_D2.turboJuega(T); return; }
   PP_HAB_D3.finTurno(N);   // el Lag pasa al turno del rival; la Pausa y la Doble fila se acaban
   N.turno = 'rival'; N.fila = null; N.esta = []; N.inicio = null; N.antes = null; N.pistaNim = null; ppNimBoton(); ppBarraAyudas();
@@ -1393,6 +1395,7 @@ function ppNimListo() {
 }
 function ppNimRival(T) {
   if (!PP_P || PP_P.T !== T || T.nim.fin || PP_PANT.actual !== 'sala') return;
+  PP_HAB_D2.escudoAcaba(T.nim);   // tu primer turno ya pasó: el Escudo deja de parar la barra (js/comun/nim/habilidades-duelo.js)
   if (ppCortActiva()) { setTimeout(() => ppNimRival(T), 120); return; }   // la cortinilla del jefe: el primer turno sale nada más acabar
   if (PP_PANT.pausa || !$pp('#pp-modal').hidden) { setTimeout(() => ppNimRival(T), 500); return; }
   const N = T.nim, cierre = PP_HAB_D2.cierreRival(N), libreDeLag = PP_HAB_D3.minimoRival(N) < 2;
@@ -1461,14 +1464,13 @@ function ppNimBoton() {
   b.hidden = !(N && !N.fin && N.turno === 'yo' && N.esta.length && PP_PANT.actual === 'sala');
 }
 /* ---------- dibujo ---------- */
-// arriba: los corazones y el monedero (los pinta el marcador), el rival con su nombre, las estrellas, el título, de quién es el turno
+// arriba: los corazones y el monedero (los pinta el marcador), el rival con su nombre, el título, de quién es el turno
 // y la regla en dos líneas. Todo grande (tarea #129); lo que no cabe en su sitio encoge.
 function ppMarcadorNim(c, T, t) {
   const N = T.nim, br = PP_FX.brilla.rival || 0, rival = tr(ppSlimeDe(N.rival).nombre);
   ppSlimeRepuestoOImagen(c, N.rival, 400, 58 - br * 12, 36, t, 1);   // a la izquierda del botón de pausa
   ppTextoCabe(c, rival, 400, 106, 24, 130, '#fff', '#3a3a6a');
-  if (N.barra) ppDcPintaBarra(c, N.barra, 240, 86);   // los duelos nuevos: la barra que se vacía en tu turno (js/comun/nim/duelo-cruz-pinta.js)
-  else for (let k = 0; k < 3; k++) ppEstrella(c, 262 + k * 34, 86, 30, k < ppEstrellas(T));   // entre el monedero y el rival
+  if (!N.barra) for (let k = 0; k < 3; k++) ppEstrella(c, 262 + k * 34, 86, 30, k < ppEstrellas(T));   // sin barra, entre el monedero y el rival (con barra, al lado del tablero: ppPintaFilaNim)
   ppTextoCabe(c, T.titulo || '', 145, 134, 34, 230, '#ffd64a', '#7a4a8a');
   const txt = N.fin ? (N.fin === 'gana' ? tr('¡Ganas!') : tr('¡Gana {n}!', { n: rival })) : N.turno === 'yo' ? tr('Tu turno') : tr('Piensa {n}…', { n: rival });
   ppTextoCabe(c, txt, 395, 136, 36, 220, N.turno === 'yo' ? '#ffd64a' : '#fff', '#c43a84');
@@ -1492,6 +1494,7 @@ function ppPintaSalidaTele(c, T, g, t) {
 // la fila en la que se está jugando, marcada
 function ppPintaFilaNim(c, T, t) {
   const N = T.nim, g = ppGeom(T.n);
+  if (N.barra) ppDcPintaBarra(c, T, t);   // la barra de estrellas, de pie a la derecha del tablero (js/comun/nim/duelo-cruz-pinta.js)
   // la pista de Lola: aros que laten en las burbujas que hay que reventar
   if (N.pistaNim) for (const i of N.pistaNim) {
     if (!T.up[i]) continue;
@@ -1514,19 +1517,20 @@ function ppPintaFilaNim(c, T, t) {
 // El difícil de cada mundo sigue por filas; el jefe de cada mundo juega fila o columna deslizando por burbujas seguidas
 // ('tramo'); el jefe final de región, fila o columna tocando las que quieras ('cruz'). Los jefes van en tableros de hasta 16 burbujas
 // para que el rival, la Pista y el Deshacer sigan siendo exactos. El rival ya no falla al azar: ve más o menos jugadas (su `vista`).
-// Las estrellas van en una barra que se vacía solo en tu turno; un error le quita un trozo; ganando nunca bajas de 1.
+// Las estrellas van en una barra que se vacía solo en tu turno, un minuto por estrella (tarea 798: los errores ya no quitan); ganando nunca bajas de 1.
 // Las reglas, puras: js/comun/nim/duelo-reglas.js, js/comun/nim/duelo-estrellas.js y js/comun/nim/duelo-escalera.js. Las cifras: js/modos/duelo/ajustes-duelos.js.
 // La parte del generador de niveles (regla, tablero y vista de cada duelo) está en js/comun/nim/duelo-nivel.js.
 // Con el flag cerrado nada de esto se usa: d.nim no lleva `regla` y nimnivel.js sigue como siempre.
 'use strict';
 /* ---------- empezar ---------- */
-// lo nuevo del estado del duelo (T.nim): su motor de reglas y la barra de estrellas. Sin regla (flag cerrado o duelo de un escondido), nada
+// lo nuevo del estado del duelo (T.nim): la barra de estrellas (en todos, también el de un escondido; tarea 798) y su motor de reglas.
+// Sin regla (duelo de un escondido), sin motor: sigue el Nim por filas de nimnivel.js
 function ppDcEmpieza(T) {
-  const N = T.nim, regla = T.d.nim.regla; if (!regla) return;
+  const N = T.nim, regla = T.d.nim.regla, cfg = PP_CFG.dueloCruz;
   let burbujas = 0; for (let i = 0; i < T.mask.length; i++) if (T.mask[i] && T.up[i]) burbujas++;
-  const cfg = PP_CFG.dueloCruz;
-  N.regla = regla; N.vista = T.d.nim.vista; N.motor = PP_DUELO_REGLAS.crea(regla, T.n, T.mask);
   N.barra = PP_DUELO_ESTRELLAS.crea({ seg: PP_DUELO_ESTRELLAS.segPorEstrella(burbujas, cfg.barra), trozo: cfg.trozo });
+  if (!regla) return;
+  N.regla = regla; N.vista = T.d.nim.vista; N.motor = PP_DUELO_REGLAS.crea(regla, T.n, T.mask);
   N.inicio = null; N.arrastre = null;
   PP_DM.empieza(T);   // el jefe con manía: su motor (js/comun/nim/duelo-manias-juego.js)
 }
@@ -1587,9 +1591,19 @@ function ppDcRivalCeldas(T) {
 function ppDcReloj(T, dt) {
   const N = T && T.nim; if (!N || !N.barra || N.fin || N.turno !== 'yo' || N.previa) return;
   if (PP_PANT.pausa || !$pp('#pp-modal').hidden || ppCortActiva() || PP_LOLA.actual) return;
-  if (PP_HAB_D3.pausada(N)) return;   // la Pausa de la Consolita: este turno no baja (js/comun/nim/habilidades-duelo-r3.js)
+  if (ppDcHabilidadPara(N)) return;
   N.barra = PP_DUELO_ESTRELLAS.avanza(N.barra, dt);
 }
+// ¿la para una habilidad este turno? La Pausa de la Consolita (js/comun/nim/habilidades-duelo-r3.js) o el Escudo del Conejo Muralla en tu primer
+// turno (js/comun/nim/habilidades-duelo.js; la primera vez lo dice)
+function ppDcHabilidadPara(N) {
+  if (PP_HAB_D3.pausada(N)) return true;
+  if (!PP_HAB_D2.escudoCubre(N)) return false;
+  PP_HAB_D2.escudoEstrena(N);
+  return true;
+}
+// ¿se ve PARADA en la barra? En el turno del rival y cuando la para una habilidad (sin efectos: solo para pintar)
+const ppDcParada = N => !N.fin && (N.turno !== 'yo' || PP_HAB_D3.pausada(N) || PP_HAB_D2.escudoCubre(N));
 function ppDcError(N) { if (N.barra) N.barra = PP_DUELO_ESTRELLAS.error(N.barra); }
 /* ---------- ayudas ---------- */
 // Pista con el motor: la jugada que gana desde aquí (o, a mitad de turno, lo que falta de ella). Devuelve las celdas, [] si ya está, o null
@@ -1681,16 +1695,40 @@ function ppDcPintaLinea(c, T, t) {
   if (N.esta.length === 1 && N.regla === 'cruz') { for (const l of ppDcCruzDe(T, N.esta[0])) ppDcCapsula(c, g, l, oro, t); return; }
   ppDcCapsula(c, g, N.esta, oro, t);
 }
-// la barra de estrellas: las 3 estrellas y, debajo, una cápsula que se vacía de derecha a izquierda (la primera estrella no se apaga nunca)
-function ppDcPintaBarra(c, barra, x, y) {
-  const v = PP_DUELO_ESTRELLAS.valor(barra), w = 112, h = 14, top = y + 18;
-  c.save();
-  c.fillStyle = 'rgba(110,30,70,0.45)'; c.beginPath(); c.roundRect(x, top, w, h, h / 2); c.fill();
-  c.fillStyle = v > 2 ? '#ffd64a' : v > 1 ? '#ff8a2a' : '#ff6eb5';
-  c.beginPath(); c.roundRect(x, top, Math.max(h, w * v / 3), h, h / 2); c.fill();
-  c.lineWidth = 3; c.strokeStyle = '#fff'; c.beginPath(); c.roundRect(x, top, w, h, h / 2); c.stroke();
+// la barra de estrellas (tarea 798): de pie a la derecha del tablero, en el hueco entre la bandeja y el borde (Pepins eligió la C del boceto),
+// una cápsula que se vacía de arriba abajo, partida en tres trozos con cada estrella sobre el suyo (la de abajo no se apaga nunca). La que
+// estás a punto de perder late sus últimos segundos y, cuando no corre, encima sale un redondel de pausa. Los duelos van en tableros de 4 a 6
+// (siempre 440 de lado, ppLadoTablero): el hueco es el mismo en todos
+function ppDcPintaBarra(c, T, t) {
+  const N = T.nim, B = PP_DUELO_ESTRELLAS, v = B.valor(N.barra), g = ppGeomBase(T.n), w = 14, alto = g.lado - 40;
+  const x = Math.min(540 - 14, g.x + g.lado + 36), abajo = g.y + 20 + alto, parada = ppDcParada(N);
+  c.save(); c.translate(x, abajo); c.rotate(-Math.PI / 2); ppDcPintaCapsula(c, 0, -w / 2, alto, w, Math.max(w, alto * v / 3)); c.restore();
+  c.save(); c.lineWidth = 3; c.strokeStyle = '#5a2a4a';
+  for (let k = 1; k < 3; k++) { const y = abajo - alto * k / 3; c.beginPath(); c.moveTo(x - w / 2 + 2, y); c.lineTo(x + w / 2 - 2, y); c.stroke(); }
   c.restore();
-  for (let k = 0; k < 3; k++) ppEstrella(c, x + w * (k + 0.5) / 3, y - 4, 30, v > k);
+  const q = B.queda(N.barra), late = !parada && q !== null && q <= PP_CFG.dueloCruz.avisoSeg, k0 = Math.ceil(v) - 1;
+  for (let k = 0; k < 3; k++) ppEstrella(c, x, abajo - alto * (k + 0.5) / 3, k === k0 && late ? 24 * (1.12 + Math.sin(t * 12) * 0.12) : 24, v > k);
+  if (parada) ppDcPintaParada(c, x, g.y + 2);
+}
+// la cápsula, como los medidores de Rouflage pero vaciándose: borde oscuro, fondo hundido y el relleno de color con brillo. Se pinta tumbada
+// (de pie, girada); el degradado va fijo (rosa al principio, oro al final): al vaciarse, se van los colores de las estrellas que pierdes
+function ppDcPintaCapsula(c, x, top, w, h, lleno) {
+  c.save();
+  c.fillStyle = 'rgba(60,20,50,0.55)'; c.beginPath(); c.roundRect(x, top, w, h, h / 2); c.fill();
+  const g = c.createLinearGradient(x, 0, x + w, 0);
+  g.addColorStop(0, '#ff6eb5'); g.addColorStop(0.5, '#ff8a2a'); g.addColorStop(1, '#ffd64a');
+  c.fillStyle = g; c.beginPath(); c.roundRect(x, top, lleno, h, h / 2); c.fill();
+  c.fillStyle = 'rgba(255,255,255,0.45)'; c.beginPath(); c.roundRect(x + h / 4, top + 3, Math.max(0, lleno - h / 2), h / 4, h / 8); c.fill();
+  c.lineWidth = 3; c.strokeStyle = '#5a2a4a'; c.beginPath(); c.roundRect(x, top, w, h, h / 2); c.stroke();
+  c.restore();
+}
+// el redondel azul de pausa encima de la barra: está parada (sin texto: se entiende sin leer)
+function ppDcPintaParada(c, cx, cy) {
+  c.save();
+  c.fillStyle = '#3a8ee6'; c.beginPath(); c.arc(cx, cy, 13, 0, Math.PI * 2); c.fill();
+  c.lineWidth = 3; c.strokeStyle = '#fff'; c.stroke();
+  c.fillStyle = '#fff'; c.fillRect(cx - 5, cy - 6, 4, 12); c.fillRect(cx + 1, cy - 6, 4, 12);
+  c.restore();
 }
 // la primera línea de la regla del duelo según su tipo (la segunda, «pierde quien haga pop en la última», es la de siempre: ppReglaDuelo)
 const PP_DC_REGLA = Object.freeze({ filas: 'Una sola fila por turno', tramo: 'Burbujas seguidas, en fila o en columna', cruz: 'Las que quieras, de una fila o columna' });
@@ -1752,7 +1790,7 @@ const PP_DM = (() => {
     if (!d.m.legal(antes, celdas)) { ppFlota(aviso(N, celdas), 270, 240, '#ff6ec7'); play('ppDano'); return; }
     const gano = d.m.gana(antes), r = d.m.aplica(antes, celdas);
     const malo = r.fin ? r.fin !== 'yo' : r.repite ? !d.m.gana(r.estado) : d.m.gana(r.estado);
-    if (gano && malo && !PP_HAB_D2.escudo(N)) { N.errores++; ppDcError(N); if (N.errores === 1) ppFlota(tr('Hmm… eso le viene bien'), 270, 240, '#ff8a2a'); }
+    if (gano && malo) { N.errores++; ppDcError(N); if (N.errores === 1) ppFlota(tr('Hmm… eso le viene bien'), 270, 240, '#ff8a2a'); }
     d.e = r.estado; copia(T, r.estado.up, celdas); limpiaTurno(N);
     if (r.fin) { ppNimFin(T, r.fin === 'yo'); return; }
     if (r.brote !== null && r.brote !== undefined) ppFlota(tr('¡Le ha brotado una burbuja!'), 270, 240, '#4fc964');
@@ -4771,10 +4809,9 @@ function ppDcFranja(c, y, a) {
   c.save(); c.globalAlpha = a;
   c.fillStyle = '#ffe3a8'; c.beginPath(); c.roundRect(50, y, 440, 46, 16); c.fill();
   for (let k = 0; k < 3; k++) ppEstrella(c, 78 + k * 30, y + 17, 26, true);
-  c.fillStyle = 'rgba(110,30,70,0.45)'; c.beginPath(); c.roundRect(62, y + 33, 88, 8, 4); c.fill();
-  c.fillStyle = '#ffd64a'; c.beginPath(); c.roundRect(62, y + 33, 56, 8, 4); c.fill();
+  ppDcPintaCapsula(c, 62, y + 31, 88, 12, 70);   // la misma cápsula de la barra (js/comun/nim/duelo-cruz-pinta.js)
   c.font = `600 ${Math.round(18 * PP_LETRA)}px ${PP_FUENTE}`;
-  const lineas = ppEnvuelve(c, tr('La barra baja solo en tu turno. ¡Piensa rápido, pero no falles!'), 320);
+  const lineas = ppEnvuelve(c, tr('La barra baja solo en tu turno. ¡Piensa rápido!'), 320);
   lineas.forEach((l, i) => ppTexto(c, l, 168, y + 23 + (i - (lineas.length - 1) / 2) * 19, 18, '#7a4a1a', 'left', '#fff8fc'));
   c.restore();
 }
@@ -8634,15 +8671,16 @@ const PP_VICTORIA = Object.freeze({
     const s = Math.max(0, Math.floor(Number(seg) || 0));
     return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   },
-  // Las casillas de datos. `r` = { duelo, toques, minimo, errores, seg, intento }. En un duelo no hay toques ni mínimo: salen los errores.
+  // Las casillas de datos. `r` = { duelo, toques, minimo, piensa, porEstrella, seg, intento }. En un duelo no hay toques ni mínimo: sale lo que has
+  // pensado en tus turnos (`piensa`, lo que ha bajado la barra de estrellas; tarea 798).
   datos(r) {
-    const propias = r.duelo ? [['errores', String(r.errores || 0)]] : [['toques', String(r.toques)], ['minimo', String(r.minimo)]];
+    const propias = r.duelo ? [['piensa', PP_VICTORIA.reloj(r.piensa)]] : [['toques', String(r.toques)], ['minimo', String(r.minimo)]];
     const todas = propias.concat([['tiempo', PP_VICTORIA.reloj(r.seg)], ['intento', String(Math.max(1, r.intento || 1))]]);
     return Object.freeze(todas.map(([clave, valor]) => Object.freeze({ clave, valor })));
   },
   // La frase de debajo de las casillas: el piropo si lo has bordado, o qué hace falta para las 3 estrellas
   frase(r) {
-    if (r.duelo) return Object.freeze({ clave: (r.errores || 0) === 0 ? 'limpio' : 'sinErrores' });
+    if (r.duelo) return Object.freeze((r.piensa || 0) < r.porEstrella ? { clave: 'rapido' } : { clave: 'enMenos', t: PP_VICTORIA.reloj(r.porEstrella) });
     return Object.freeze(r.toques <= r.minimo ? { clave: 'minimo' } : { clave: 'faltan', n: r.minimo });
   },
   // Cuánta fiesta lleva cada nota: trocitos de confeti y destellos alrededor de las estrellas (Pepins, 19-11-2026: «que sea una
@@ -8697,7 +8735,7 @@ const PP_VICTORIA = Object.freeze({
 // Las reglas, en js/comun/victoria/victoria.js.
 'use strict';
 const PP_VIC_NOTA = { perfecto: '¡Perfecto!', genial: '¡Genial!', superado: '¡Superado!' };
-const PP_VIC_ROTULO = { toques: 'Toques', minimo: 'Mejor marca', errores: 'Errores', tiempo: 'Tiempo', intento: 'Vez' };
+const PP_VIC_ROTULO = { toques: 'Toques', minimo: 'Mejor marca', piensa: 'Tu tiempo', tiempo: 'Tiempo', intento: 'Vez' };
 const PP_VIC_CUENTA = 0.8;   // segundos que tardan las monedas en subir
 // el reloj del nivel: solo corre mientras se puede jugar (ni con la cortinilla, ni con Lola hablando, ni con una ventana, ni en pausa)
 function ppVictoriaReloj(T, dt) {
@@ -8711,13 +8749,14 @@ function ppVictoriaTapa() {
 }
 // lo que la pantalla necesita saber del nivel recién ganado
 function ppVictoriaResumen(T) {
-  return { duelo: !!T.nim, toques: T.toques, minimo: T.minimo, errores: T.nim ? T.nim.errores : 0, seg: T.seg || 0, intento: T.intento || 1 };
+  const b = T.nim && T.nim.barra;   // la barra de estrellas del duelo (js/comun/nim/duelo-estrellas.js)
+  return { duelo: !!T.nim, toques: T.toques, minimo: T.minimo, piensa: b ? b.gastado : 0, porEstrella: b ? b.seg : 60, seg: T.seg || 0, intento: T.intento || 1 };
 }
 function ppVictoriaFrase(r) {
   const f = PP_VICTORIA.frase(r);
   if (f.clave === 'minimo') return tr('¡Con los toques justos!');
-  if (f.clave === 'limpio') return tr('¡Ni un solo error!');
-  if (f.clave === 'sinErrores') return tr('Las 3 estrellas: sin ningún error');
+  if (f.clave === 'rapido') return tr('¡Rapidísimo!');
+  if (f.clave === 'enMenos') return tr('Las 3 estrellas: en menos de {t}', { t: f.t });
   return f.n === 1 ? tr('Las 3 estrellas: en 1 toque') : tr('Las 3 estrellas: en {n} toques', { n: f.n });
 }
 function ppVictoriaDatos(r) {

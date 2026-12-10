@@ -20,7 +20,7 @@ const PP_COMP_R2 = (() => {
     olimpica: f({ modo: 'N', nombre: 'Llama olímpica', texto: 'Salta a los cohetes y a los pétalos y los apaga: hacen pop sin más.' }),
     pocion: f({ modo: 'N', nombre: 'Poción', texto: 'Salta a cualquier pieza especial.' }),
     arcoiris: f({ modo: 'N', nombre: 'Lluvia arcoíris', texto: 'Cada muchos pops hace pop en cinco burbujas buenas.' }),
-    escudo: f({ modo: 'D', nombre: 'Escudo', texto: 'Tu primer error no te quita estrella.' }),
+    escudo: f({ modo: 'D', nombre: 'Escudo', texto: 'En tu primer turno la barra de estrellas no baja.' }),
     turbo: f({ modo: 'D', nombre: 'Turbo', texto: 'Una vez por duelo juegas dos turnos seguidos.' }),
     cierra: f({ modo: 'D', nombre: 'Prohibido el paso', texto: 'Cierras una fila al rival durante un turno.' }),
     regalo: f({ modo: 'D', nombre: 'Regalito', texto: 'Añades una burbuja a la fila que elijas.' }),

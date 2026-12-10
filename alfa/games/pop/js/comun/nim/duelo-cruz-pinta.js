@@ -49,16 +49,40 @@ function ppDcPintaLinea(c, T, t) {
   if (N.esta.length === 1 && N.regla === 'cruz') { for (const l of ppDcCruzDe(T, N.esta[0])) ppDcCapsula(c, g, l, oro, t); return; }
   ppDcCapsula(c, g, N.esta, oro, t);
 }
-// la barra de estrellas: las 3 estrellas y, debajo, una cápsula que se vacía de derecha a izquierda (la primera estrella no se apaga nunca)
-function ppDcPintaBarra(c, barra, x, y) {
-  const v = PP_DUELO_ESTRELLAS.valor(barra), w = 112, h = 14, top = y + 18;
-  c.save();
-  c.fillStyle = 'rgba(110,30,70,0.45)'; c.beginPath(); c.roundRect(x, top, w, h, h / 2); c.fill();
-  c.fillStyle = v > 2 ? '#ffd64a' : v > 1 ? '#ff8a2a' : '#ff6eb5';
-  c.beginPath(); c.roundRect(x, top, Math.max(h, w * v / 3), h, h / 2); c.fill();
-  c.lineWidth = 3; c.strokeStyle = '#fff'; c.beginPath(); c.roundRect(x, top, w, h, h / 2); c.stroke();
+// la barra de estrellas (tarea 798): de pie a la derecha del tablero, en el hueco entre la bandeja y el borde (Pepins eligió la C del boceto),
+// una cápsula que se vacía de arriba abajo, partida en tres trozos con cada estrella sobre el suyo (la de abajo no se apaga nunca). La que
+// estás a punto de perder late sus últimos segundos y, cuando no corre, encima sale un redondel de pausa. Los duelos van en tableros de 4 a 6
+// (siempre 440 de lado, ppLadoTablero): el hueco es el mismo en todos
+function ppDcPintaBarra(c, T, t) {
+  const N = T.nim, B = PP_DUELO_ESTRELLAS, v = B.valor(N.barra), g = ppGeomBase(T.n), w = 14, alto = g.lado - 40;
+  const x = Math.min(540 - 14, g.x + g.lado + 36), abajo = g.y + 20 + alto, parada = ppDcParada(N);
+  c.save(); c.translate(x, abajo); c.rotate(-Math.PI / 2); ppDcPintaCapsula(c, 0, -w / 2, alto, w, Math.max(w, alto * v / 3)); c.restore();
+  c.save(); c.lineWidth = 3; c.strokeStyle = '#5a2a4a';
+  for (let k = 1; k < 3; k++) { const y = abajo - alto * k / 3; c.beginPath(); c.moveTo(x - w / 2 + 2, y); c.lineTo(x + w / 2 - 2, y); c.stroke(); }
   c.restore();
-  for (let k = 0; k < 3; k++) ppEstrella(c, x + w * (k + 0.5) / 3, y - 4, 30, v > k);
+  const q = B.queda(N.barra), late = !parada && q !== null && q <= PP_CFG.dueloCruz.avisoSeg, k0 = Math.ceil(v) - 1;
+  for (let k = 0; k < 3; k++) ppEstrella(c, x, abajo - alto * (k + 0.5) / 3, k === k0 && late ? 24 * (1.12 + Math.sin(t * 12) * 0.12) : 24, v > k);
+  if (parada) ppDcPintaParada(c, x, g.y + 2);
+}
+// la cápsula, como los medidores de Rouflage pero vaciándose: borde oscuro, fondo hundido y el relleno de color con brillo. Se pinta tumbada
+// (de pie, girada); el degradado va fijo (rosa al principio, oro al final): al vaciarse, se van los colores de las estrellas que pierdes
+function ppDcPintaCapsula(c, x, top, w, h, lleno) {
+  c.save();
+  c.fillStyle = 'rgba(60,20,50,0.55)'; c.beginPath(); c.roundRect(x, top, w, h, h / 2); c.fill();
+  const g = c.createLinearGradient(x, 0, x + w, 0);
+  g.addColorStop(0, '#ff6eb5'); g.addColorStop(0.5, '#ff8a2a'); g.addColorStop(1, '#ffd64a');
+  c.fillStyle = g; c.beginPath(); c.roundRect(x, top, lleno, h, h / 2); c.fill();
+  c.fillStyle = 'rgba(255,255,255,0.45)'; c.beginPath(); c.roundRect(x + h / 4, top + 3, Math.max(0, lleno - h / 2), h / 4, h / 8); c.fill();
+  c.lineWidth = 3; c.strokeStyle = '#5a2a4a'; c.beginPath(); c.roundRect(x, top, w, h, h / 2); c.stroke();
+  c.restore();
+}
+// el redondel azul de pausa encima de la barra: está parada (sin texto: se entiende sin leer)
+function ppDcPintaParada(c, cx, cy) {
+  c.save();
+  c.fillStyle = '#3a8ee6'; c.beginPath(); c.arc(cx, cy, 13, 0, Math.PI * 2); c.fill();
+  c.lineWidth = 3; c.strokeStyle = '#fff'; c.stroke();
+  c.fillStyle = '#fff'; c.fillRect(cx - 5, cy - 6, 4, 12); c.fillRect(cx + 1, cy - 6, 4, 12);
+  c.restore();
 }
 // la primera línea de la regla del duelo según su tipo (la segunda, «pierde quien haga pop en la última», es la de siempre: ppReglaDuelo)
 const PP_DC_REGLA = Object.freeze({ filas: 'Una sola fila por turno', tramo: 'Burbujas seguidas, en fila o en columna', cruz: 'Las que quieras, de una fila o columna' });

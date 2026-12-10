@@ -1,8 +1,8 @@
 {
- "build": 1899,
- "hash": "e83b8c9",
- "fecha": "2026-12-10T17:10:52Z",
- "mensaje": "Pop: la frase del planeta fantasma en el mismo globo de Lola (tarea 804)",
+ "build": 1900,
+ "hash": "bb75afe",
+ "fecha": "2026-12-10T17:22:48Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-cvn1n2",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

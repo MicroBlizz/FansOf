@@ -243,7 +243,7 @@ IDIOMA.add({
   "Lluvia arcoíris": "Rainbow Rain",
   "Cada muchos pops hace pop en cinco burbujas buenas.": "Every many pops it pops five good bubbles.",
   "Escudo": "Shield",
-  "Tu primer error no te quita estrella.": "Your first mistake does not cost you a star.",
+  "En tu primer turno la barra de estrellas no baja.": "On your first turn the star bar doesn't go down.",
   "Turbo": "Turbo",
   "Una vez por duelo juegas dos turnos seguidos.": "Once per duel you play two turns in a row.",
   "Prohibido el paso": "No Entry",

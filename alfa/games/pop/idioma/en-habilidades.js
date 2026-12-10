@@ -17,7 +17,7 @@ IDIOMA.add({
   "{n} te deja elegir quién empieza el duelo.": "{n} lets you choose who starts the duel.",
   "EMPIEZO YO": "I GO FIRST",
   "EMPIEZA EL RIVAL": "RIVAL GOES FIRST",
-  "¡Escudo! Este error no cuenta": "Shield! This mistake doesn't count",
+  "¡Escudo! La barra no baja este turno": "Shield! The bar won't go down this turn",
   "¡Turbo! Vuelves a jugar": "Turbo! You play again",
   "Turbo: tras tu jugada, vuelves a jugar": "Turbo: after your move, you play again",
   "Turbo desactivado": "Turbo off",

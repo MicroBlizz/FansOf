@@ -84,7 +84,8 @@ function ppBarraBote(c, L, S, x0, y0) {
   const w = c.measureText(txt).width + 18 * e + ico;
   c.beginPath(); c.roundRect(x, y - h / 2 + 3 * e, w, h, h / 2); c.fillStyle = '#c48a00'; c.fill();
   c.beginPath(); c.roundRect(x, y - h / 2, w, h, h / 2); c.fillStyle = '#ffc21a'; c.fill(); c.lineWidth = 3 * e; c.strokeStyle = '#fff'; c.stroke();
-  ppCorazon(c, x + 6 * e + ico / 2, y, ico, true);
+  const im = PP_IMG['ab-corazon'];   // el corazón del bote de Yoshi (preparar_amigos.py); si no ha llegado, el de siempre
+  if (im) c.drawImage(im, x + 6 * e, y - ico * im.height / im.width / 2, ico, ico * im.height / im.width); else ppCorazon(c, x + 6 * e + ico / 2, y, ico, true);
   c.fillStyle = '#5a2a00'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, x + (w + ico) / 2, y + 1);
   c.restore();
   S.bote = { x, y, w, h };

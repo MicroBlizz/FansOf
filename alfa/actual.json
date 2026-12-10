@@ -1,8 +1,8 @@
 {
- "build": 1885,
- "hash": "df5bbd1",
- "fecha": "2026-12-10T08:45:02Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-9nb1nq",
+ "build": 1886,
+ "hash": "f1292bd",
+ "fecha": "2026-12-10T10:09:26Z",
+ "mensaje": "Tests: los pedidos de Pop cuentan el arte del bote (tarea 756)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

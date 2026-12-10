@@ -5223,11 +5223,12 @@ function ppComboPegatina(c, n, t, col, e) {
   c.rotate(-t * 1.2); ppComboNum(c, 'x' + n, 0, -8, 65, '#fff'); ppComboCara(c, 0, 36, 29); c.restore();
 }
 const PP_COMBO_DIBUJOS = Object.freeze({ gomita: ppComboGomita, nube: ppComboNube, pegatina: ppComboPegatina });
-// el letrero del paso n (lleva t s puesto) junto al punto (cx, cy) de la pantalla, dentro de `caja` = { arriba, abajo } (PP_COMBO_LETRERO.sitio).
-// Lo usan los niveles (ppComboKawaii) y la racha de la raid entre todos (js/modos/raid/adaptadores/efectos.js, tarea 448)
+// el letrero del paso n (lleva t s puesto) junto al punto (cx, cy) de la pantalla, dentro de `caja` = { arriba, abajo }: chico, al lado
+// del dedo, subiendo y tambaleándose, como en los niveles (PP_COMBO_LETRERO.alLado; tarea 800). Lo usan los niveles (ppComboKawaii) y los
+// hitos de la racha de la raid (js/modos/raid/adaptadores/efectos.js, tarea 448)
 function ppComboJunto(c, n, t, cx, cy, caja) {
-  const [x, y] = PP_COMBO_LETRERO.sitio(cx, cy, n, caja);
-  ppComboEn(c, n, t, x, y);
+  const L = PP_COMBO_LETRERO, [x, y, giro] = L.alLado(cx, cy, n, t, caja);
+  c.save(); c.translate(x, y); c.rotate(giro); ppComboEn(c, n, t, 0, 0, L.CHICO); c.restore();
 }
 // el letrero del paso n con su centro justo en (x, y), a escala `s` (1 = el de los niveles; la racha de la raid lo pone chico en una esquina)
 function ppComboEn(c, n, t, x, y, s = 1) {
@@ -5243,10 +5244,9 @@ function ppComboEn(c, n, t, x, y, s = 1) {
 // el letrero entero, junto a la burbuja del toque (combo.i) del tablero de geometría g (ppGeom, js/comun/dibujo/pintar.js)
 // (chico, al lado del dedo, subiendo y tambaleándose: PP_COMBO_LETRERO.alLado; tarea 800)
 function ppComboKawaii(c, combo, g) {
-  const { n, t, i } = combo, L = PP_COMBO_LETRERO;
+  const { n, t, i } = combo;
   const [cx, cy] = i >= 0 && i < g.n * g.n ? ppCentro(g, i) : [NaN, NaN];
-  const [x, y, giro] = L.alLado(cx, cy, n, t, { arriba: g.y - 22, abajo: g.y + g.lado - 90 });   // abajo: sin bajar hasta el equipo
-  c.save(); c.translate(x, y); c.rotate(giro); ppComboEn(c, n, t, 0, 0, L.CHICO); c.restore();
+  ppComboJunto(c, n, t, cx, cy, { arriba: g.y - 22, abajo: g.y + g.lado - 90 });   // abajo: sin bajar hasta el equipo
 }
 
 ;

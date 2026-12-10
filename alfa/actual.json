@@ -1,8 +1,8 @@
 {
- "build": 1902,
- "hash": "f2f55a0",
- "fecha": "2026-12-10T18:54:26Z",
- "mensaje": "Pop: la pegatina de la fresa recupera el rabillo verde (se había recortado como fondo) (tarea 797 del tablero)",
+ "build": 1903,
+ "hash": "4ce2b22",
+ "fecha": "2026-12-10T19:16:22Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-r32p00",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

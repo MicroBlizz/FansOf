@@ -1,7 +1,7 @@
 // Fans of Pop · EL BOTE Y LA PANTALLA INVITAR (adaptador; tarea 756, ADR 377, boceto A de Pepins del 09-12-2026). Todo tras ppAmigosBote()
 // (js/comun/partida/entorno.js). Las reglas están en js/comun/amigos/bote-reglas.js e invitar-reglas.js; el servidor, en invitar-servidor.js.
 // · ppBoteTarjeta(): la tarjeta «Tu bote» de Amigos, con su cifra (ppBotePastilla), el tarro y Lola (js/comun/amigos/pantalla-amigos-ventana.js).
-// · ppInvitarAbre(): la pantalla Invitar (compartir el enlace, copiar el código y tus invitados con «Nivel N de 10» o «¡Premio dado!»).
+// · ppInvitarAbre(): la pantalla Invitar (compartir el enlace, copiar el código, ESCRIBIR CÓDIGO de otro y tus invitados con «Nivel N de 10» o «¡Premio dado!»).
 // · ppInvitarApunta(codigo): al haceros amigos por el enlace ?amigo=, quedas apuntado como invitado (pantalla-amigos-regalos.js).
 // · ppInvitarPide() y ppInvitarVigila(): piden cómo va y cobran los premios (3 corazones al bote y 50 monedas cada uno); el invitado solo
 //   pregunta al llegar a la portada o al camino cuando ha ganado niveles nuevos, hasta el 10 (pantalla-amigos.js).
@@ -135,9 +135,38 @@ function ppInvCabeza() {
   const pie = ppAmEl('div', 'pp-am-pie pp-am-pie-suelto pp-am-columna');
   const comparte = ppBoton(tr('COMPARTIR MI ENLACE'), 'pp-btn2 pp-azul', () => ppAmInvita(comparte));
   const copia = ppBoton(tr('COPIAR CÓDIGO'), 'pp-btn2 pp-oro', () => ppInvCopiaCodigo(copia));
-  pie.append(comparte, copia, ppAmEl('p', 'pp-am-estado'));
+  const escribe = ppBoton(tr('ESCRIBIR CÓDIGO'), 'pp-btn2 pp-sec', ppInvVentanaCodigo);   // añadir a un amigo a mano (Pepins, 10-12-2026)
+  pie.append(comparte, copia, escribe, ppAmEl('p', 'pp-am-estado'));
   caja.appendChild(pie);
   return caja;
+}
+// ESCRIBIR CÓDIGO (Pepins, 10-12-2026, tarea 756): el código de amigo de otro, a mano. Se limpia como el del enlace (AMIGOS.limpiaCodigo,
+// js/core/sistema/amigos.js), se pregunta quién es y sale la misma ventana que con el enlace ?amigo= (ppAmEnlaceVentana, pantalla-amigos-regalos.js),
+// que lo añade y te apunta como invitado
+async function ppInvBuscaCodigo(campo, aviso, boton) {
+  const c = AMIGOS.limpiaCodigo(campo.value);
+  if (!c.ok) { aviso.textContent = AMIGOS.motivoTexto('codigo'); return; }
+  boton.disabled = true; aviso.textContent = tr('Buscando…');
+  const q = await PP_AMIGOS_SRV.quien(c.codigo);
+  if (q.ok && !q.propio && !q.ya) { ppAmEnlaceVentana(c.codigo, q); return; }
+  boton.disabled = false;
+  aviso.textContent = ppInvCodigoMal(q.ok ? (q.propio ? 'propio' : 'ya') : q.motivo);
+}
+// lo que sale debajo del campo cuando no se puede añadir: los textos del enlace hablan de «enlace» y aquí se ha escrito un código
+const ppInvCodigoMal = motivo => (motivo === 'no_existe' ? tr('No hay nadie con ese código.') : motivo === 'propio' ? tr('Ese es tu propio código.') : ppAmAviso(motivo));
+function ppInvVentanaCodigo() {
+  const t = ppAbre(`<h2>${tr('Código de amigo')}</h2>`);
+  t.classList.add('pp-am');
+  ppBotonVolver(t, ppVentanaInvitar, { tema: 'amigos' });
+  const campo = document.createElement('input');
+  campo.className = 'pp-entrada pp-entrada-amigo'; campo.maxLength = 12; campo.autocomplete = 'off'; campo.spellcheck = false;
+  campo.setAttribute('aria-label', tr('Código de amigo'));
+  const aviso = ppAmEl('p', 'pp-am-estado'); aviso.setAttribute('role', 'status');
+  const boton = ppBoton(tr('BUSCAR'), 'pp-btn', () => ppInvBuscaCodigo(campo, aviso, boton));
+  campo.oninput = () => { aviso.textContent = ''; };
+  campo.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); boton.click(); } };
+  t.append(ppAmEl('p', 'pp-sub', tr('Escribe el código de tu amigo (8 letras y números).')), campo, aviso, boton);
+  setTimeout(() => campo.focus(), 50);
 }
 function ppVentanaInvitar() {
   const t = ppAbre('', true);

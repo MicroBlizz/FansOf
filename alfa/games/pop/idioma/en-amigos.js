@@ -114,4 +114,11 @@ IDIOMA.add({
   "¡Trae a tus amigos! Cuando lleguen al nivel 10, premio para los dos.": "Bring your friends! When they reach level 10, you both get a prize.",
   "Invitar": "Invite",
   "Pierdes un corazón del bote; te quedan {n}.": "You lose a heart from your jar; {n} left.",
+  "ESCRIBIR CÓDIGO": "ENTER CODE",
+  "Código de amigo": "Friend code",
+  "Buscando…": "Searching…",
+  "BUSCAR": "SEARCH",
+  "No hay nadie con ese código.": "Nobody has that code.",
+  "Ese es tu propio código.": "That's your own code.",
+  "Escribe el código de tu amigo (8 letras y números).": "Type your friend's code (8 letters and numbers).",
 });

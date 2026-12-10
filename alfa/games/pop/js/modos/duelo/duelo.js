@@ -146,7 +146,9 @@ function ppPintaCabeceraDuelo(c, D, t) {
   ppTitulo(c, tr('DUELO'), 265, 62, 44);
   ppPintaMonedero(c, 28, 32);   // arriba a la izquierda: a la derecha va el botón de pausa
   const txt = D.fin ? (D.fin === 'gana' ? tr('¡Ganas!') : D.pvp ? tr('¡Gana {n}!', { n: rival }) : tr('¡Gana el CEO!')) : D.turno === 'yo' ? tr('Tu turno') : D.pvp ? tr('Piensa {n}…', { n: rival }) : tr('Piensa el CEO…');
-  ppTextoCabe(c, txt, 265, 126, 40, 165, D.turno === 'yo' ? '#ffd64a' : '#fff', '#7a4a8a');
+  const quedan = D.pvp ? ppPvpQuedan(D) : null;   // contra gente, los últimos segundos del turno (js/modos/duelo/pvp.js, tarea 694)
+  if (quedan === null) ppTextoCabe(c, txt, 265, 126, 40, 165, D.turno === 'yo' ? '#ffd64a' : '#fff', '#7a4a8a');
+  else ppTextoCabe(c, tr('{t} · {s} s', { t: txt, s: quedan }), 265, 126, 40, 165, '#ff6e6e', '#7a4a8a');
 }
 // abajo del tablero: la fila en la que estás jugando, marcada, y la regla
 function ppPintaPieDuelo(c, D, g, t) {

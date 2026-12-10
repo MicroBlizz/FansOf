@@ -1072,6 +1072,10 @@ IDIOMA.add({
   "¡Jefe! Desliza por burbujas seguidas, en fila o columna.": "Boss! Swipe across bubbles in a line, row or column.",
   "¡Jefe final! Pop en las que quieras de una fila o columna.": "Final boss! Pop any you like from one row or column.",
   "La barra de estrellas baja en tu turno. ¡No tardes!": "The star bar drops on your turn. Be quick!",
+  "A tu rival se le acabó el tiempo": "Your rival ran out of time",
+  "¡Se acabó tu tiempo!": "You ran out of time!",
+  "Has estado fuera demasiado rato": "You were away too long",
+  "{t} · {s} s": "{t} · {s} s",
 });
 
 ;

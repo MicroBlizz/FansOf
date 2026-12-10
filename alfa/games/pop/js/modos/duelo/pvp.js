@@ -6,8 +6,16 @@
 //   PP_PVP_ESPERA segundos no aparece nadie, juegas contra el CEO y el juego lo dice claro (nunca se hace pasar por una persona).
 // El anfitrión reparte el tablero (las filas) y quién empieza; cada jugada viaja por el canal en directo de la sala. Si tu rival se
 // va a mitad, ganas. Solo cuentas vinculadas (como las salas de los demás juegos).
+// Tarea 694 (ADR 400): las jugadas van con entrega segura (core/js/sistema/salas-entrega.js: se reenvían hasta que el otro dice «visto») y las
+// reglas de tiempo y ausencia son de js/modos/duelo/pvp-reglas.js con las cifras de PP_CFG.dueloGente (js/modos/duelo/ajustes-duelos.js): cada turno
+// tiene un tope, el rival se da por ido tras un rato sin ninguna señal (latido por el canal) y quien vuelve a la app tras estar fuera demasiado pierde
+// él y se lo dice al otro, para que nunca ganen los dos. Quien gana por tiempo o ausencia también se lo dice al otro («perdiste»).
+// Cada móvil apunta en sus datos de la sala qué versión del duelo juega (PP_PVP_VERSION): contra uno de antes (sin ese dato, p. ej. la release
+// mientras la alfa ya lleva esto) se juega como antes: jugadas sueltas, sin reloj y «se ha ido» con los 20 s de la sala.
 'use strict';
-const PP_PVP = { red: null, sala: null, buscando: null, espera: null };
+const PP_PVP = { red: null, sala: null, buscando: null, espera: null, fueraDesde: null };
+const PP_PVP_VERSION = 2;
+const PP_PVP_DATOS = () => ({ pvp: PP_PVP_VERSION });   // lo que cada uno pone en sus datos de la sala
 const PP_PVP_ESPERA = 25;   // segundos buscando rival antes de jugar contra el CEO
 // el perfil del rival para el VS (js/comun/amigos/pvp-perfil.js, tarea #41): lo pide al servidor con la cuenta
 const PP_PVP_PERFIL_SRV = PP_PVP_PERFIL.crea({ rpc: (nombre, cuerpo) => CUENTA.rpc(nombre, cuerpo), cat: PP_MI.cat });
@@ -38,8 +46,8 @@ function ppPvpBuscar() {
     if (el) el.textContent = tr('Si nadie aparece en {n} s, te reta el CEO.', { n: quedan });
     if (quedan <= 0) { ppPvpLimpia(); ppCierra(); ppNuevoDuelo(); ppFlota(tr('No hay nadie, ¡te reta el CEO!'), 270, 240, '#ff8a2a'); }
   }, 500);
-  CUENTA.rpc('pop_buscar_rival', { p_datos: {} })
-    .then(s => { if (PP_PVP.red !== red) return; red.seguir(ppPvpSala); return red.unirse(s.codigo, {}); })
+  CUENTA.rpc('pop_buscar_rival', { p_datos: PP_PVP_DATOS() })
+    .then(s => { if (PP_PVP.red !== red) return; red.seguir(ppPvpSala); return red.unirse(s.codigo, PP_PVP_DATOS()); })
     .catch(e => { if (PP_PVP.red === red) { ppPvpLimpia(); ppPvpError(e); } });
 }
 /* ---------- retar a un amigo ---------- */
@@ -49,7 +57,7 @@ function ppPvpAbreSala(alCrear) {
   ppPvpLimpia();
   const red = PP_PVP.red = SALAS.red('pop');
   red.seguir(ppPvpSala);
-  red.crear(2, {}).then(s => { if (PP_PVP.red === red) alCrear(s); })
+  red.crear(2, PP_PVP_DATOS()).then(s => { if (PP_PVP.red === red) alCrear(s); })
     .catch(e => { if (PP_PVP.red === red) { ppPvpLimpia(); ppPvpError(e); } });
 }
 // pasa el código o el enlace de la sala por donde el móvil deje (compartir o portapapeles)
@@ -81,11 +89,12 @@ function ppPvpEntraCodigo(codigo) {
   const red = PP_PVP.red = SALAS.red('pop');
   red.seguir(ppPvpSala);
   ppAbre(`<h2>${tr('Entrando…')}</h2><p class="pp-codigo">${codigo}</p>`);
-  red.unirse(codigo, {}).catch(e => { if (PP_PVP.red === red) { ppPvpLimpia(); ppPvpError(e); } });
+  red.unirse(codigo, PP_PVP_DATOS()).catch(e => { if (PP_PVP.red === red) { ppPvpLimpia(); ppPvpError(e); } });
 }
 /* ---------- la sala: empezar, jugadas y abandonos ---------- */
 // cada vez que cambia la sala
 function ppPvpSala(s) {
+  if (!s) return;   // la sala ya no existe (se cerró mientras estabas fuera): el duelo lo acaban el latido o el aviso del rival
   PP_PVP.sala = s;
   const vivos = s.jugadores.filter(j => j.vivo), rival = s.jugadores.find(j => !j.yo);
   if (s.estado === 'espera' && s.anfitrion && vivos.length >= 2) {
@@ -94,9 +103,10 @@ function ppPvpSala(s) {
     PP_PVP.red.poner({ filas, empieza: ordenes[Math.floor(Math.random() * ordenes.length)] }, true).catch(() => {});
   }
   if (s.estado === 'jugando' && s.datos && s.datos.filas && !(PP_DUELO && PP_DUELO.pvp)) ppPvpEmpieza(s);
-  // tu rival se ha ido a mitad del duelo (lleva más de 20 s sin dar señales): ganas
+  // tu rival ha salido de la sala a propósito (ya no está en ella): ganas. Si solo calla (sin red, otra app), lo decide el latido (ppPvpMira);
+  // contra un móvil de antes, como antes: más de 20 s sin dar señales a la sala
   const D = PP_DUELO;
-  if (D && D.pvp && !D.fin && rival && !rival.vivo) { ppCortCancela(); ppFlota(tr('Tu rival se ha ido'), 270, 240, '#ff8a2a'); ppDueloFin('gana'); }
+  if (D && D.pvp && !D.fin && s.estado === 'jugando' && (!rival || (!D.pvp.nuevo && !rival.vivo))) ppPvpGana(tr('Tu rival se ha ido'));
 }
 function ppPvpEmpieza(s) {
   clearInterval(PP_PVP.espera);
@@ -105,9 +115,12 @@ function ppPvpEmpieza(s) {
   const n = 6, mask = new Uint8Array(n * n), need = new Array(n * n).fill(0);
   s.datos.filas.forEach((largo, y) => { const x0 = Math.floor((n - largo) / 2); for (let x = x0; x < x0 + largo; x++) { mask[y * n + x] = 1; need[y * n + x] = 1; } });
   const T = ppNuevoTablero({ g: 0, lado: n, mask, need, opt: [], limite: 99, amigos: 0, jefe: true }, { equipo: [] });
+  const ahora = Date.now();
   PP_DUELO = { T, turno: s.datos.empieza === yo.orden ? 'yo' : 'rival', fila: null, esta: [], fin: null,
-    pvp: { nombre: (rival && rival.nombre) || tr('Tu rival'), canal: null, perfil: null, espera: [] } };
-  PP_DUELO.pvp.canal = PP_PVP.red.canal(m => ppPvpMensaje(m), () => {});
+    pvp: { nombre: (rival && rival.nombre) || tr('Tu rival'), canal: null, perfil: null, espera: [], desdeTurno: ahora, ultimaSenal: ahora, tic: null,
+      nuevo: !!(rival && rival.datos && rival.datos.pvp >= PP_PVP_VERSION) } };
+  PP_DUELO.pvp.canal = SALAS_ENTREGA.canal(PP_PVP.red, m => ppPvpMensaje(m));   // los mensajes sueltos de un móvil de antes pasan tal cual
+  if (PP_DUELO.pvp.nuevo) { PP_DUELO.pvp.tic = setInterval(ppPvpMira, PP_CFG.dueloGente.latido); document.addEventListener('visibilitychange', ppPvpVisible); }
   if (typeof ppAmigosConocido === 'function') ppAmigosConocido(s);   // sugeridos de la pestaña Amigos (js/modos/duelo/amigos-reto.js)
   ppIrA('duelo'); ppFxEntraSala(T); ppDueloBoton(); ppAdnEmpieza();
   play('ppRescate');
@@ -126,27 +139,82 @@ function ppPvpArranca() {
   const D = PP_DUELO; if (!D || !D.pvp || D.fin) return;
   ppTutorial('duelo'); ppTutorial('trucoNim');
   ppFlota(D.turno === 'yo' ? tr('¡Empiezas tú!') : tr('Empieza {n}', { n: D.pvp.nombre }), 270, 240, '#ffd64a');
+  D.pvp.desdeTurno = Date.now();   // el reloj del primer turno empieza al acabar la cortinilla
   D.pvp.espera.splice(0).forEach(ppPvpMensaje);
 }
 // tu jugada, al pulsar ¡LISTO! (o al reventar la última, que pierdes)
-function ppPvpManda(celdas) { const D = PP_DUELO; if (D && D.pvp && D.pvp.canal) D.pvp.canal.enviar({ t: 'jugada', celdas }); }
+function ppPvpManda(celdas) {
+  const D = PP_DUELO; if (!D || !D.pvp || !D.pvp.canal) return;
+  const m = { t: 'jugada', celdas };
+  if (D.pvp.nuevo) D.pvp.canal.enviarSeguro(m); else D.pvp.canal.enviar(m);   // un móvil de antes no entiende la entrega segura
+  D.pvp.desdeTurno = Date.now();
+}
 // la jugada del rival: sus burbujas se revientan una a una
 function ppPvpMensaje(m) {
   const D = PP_DUELO; if (!D || !D.pvp || D.fin || !m) return;
+  D.pvp.ultimaSenal = Date.now();   // cualquier cosa que llega (también el latido) dice que tu rival sigue ahí
+  if (m.t === 'latido') return;
   if (m.t === 'pegatina') { ppAdnRecibe(m); return; }   // una pegatina que lanza tu rival (js/modos/duelo/duelo-adornos.js)
   if (ppCortActiva()) { D.pvp.espera.push(m); return; }   // mientras tú ves la cortinilla, lo del rival espera (ppPvpArranca)
-  if (m.t !== 'jugada' || !Array.isArray(m.celdas) || D.turno !== 'rival') return;
-  const T = D.T, celdas = m.celdas.filter(i => Number.isInteger(i) && i >= 0 && i < T.up.length && T.mask[i] && T.up[i]);
-  if (!celdas.length) return;
-  D.fila = Math.floor(celdas[0] / T.n);
-  celdas.forEach((i, k) => setTimeout(() => {
+  const fin = PP_PVP_REGLAS.leeFin(m);
+  if (fin === 'perdiste') { ppPvpFin('pierde', tr('¡Se acabó tu tiempo!')); return; }   // tu rival te dio por perdido (tiempo o ausencia)
+  if (fin) { ppPvpFin('gana', fin === 'tiempo' ? tr('A tu rival se le acabó el tiempo') : tr('Tu rival se ha ido')); return; }
+  if (m.t === 'jugada' && D.turno === 'rival') ppPvpJugadaRival(D, m.celdas);
+}
+// la jugada del rival, si vale (pvp-reglas.js: celdas vivas de una sola fila): sus burbujas se revientan una a una y luego te toca
+function ppPvpJugadaRival(D, celdasMsg) {
+  const r = PP_PVP_REGLAS.jugada(D.T, celdasMsg); if (!r.ok) return;
+  D.fila = r.fila;
+  r.celdas.forEach((i, k) => setTimeout(() => {
     if (PP_DUELO !== D || D.fin) return;
     if (ppDueloRevienta(i, 'rival')) { ppDueloFin('gana'); return; }
-    if (k === celdas.length - 1) setTimeout(() => { if (PP_DUELO === D && !D.fin) { D.turno = 'yo'; D.fila = null; ppDueloBoton(); play('ppPista'); } }, 400);
+    if (k === r.celdas.length - 1) setTimeout(() => { if (PP_DUELO === D && !D.fin) { D.turno = 'yo'; D.fila = null; D.pvp.desdeTurno = Date.now(); ppDueloBoton(); play('ppPista'); } }, 400);
   }, 300 * (k + 1)));
+}
+/* ---------- el reloj: latido, tope del turno, ausencia y salir de la app (tarea 694) ---------- */
+const ppPvpEstadoReloj = D => ({ turno: D.turno === 'yo' ? 'yo' : 'rival', desdeTurno: D.pvp.desdeTurno, ultimaSenal: D.pvp.ultimaSenal });
+// cada PP_CFG.dueloGente.latido ms: tu señal al rival y mirar los topes (no corre durante la cortinilla)
+function ppPvpMira() {
+  const D = PP_DUELO; if (!D || !D.pvp || D.fin) return;
+  D.pvp.canal.enviar({ t: 'latido' });
+  if (ppCortActiva()) { D.pvp.desdeTurno = Date.now(); return; }
+  const que = PP_PVP_REGLAS.reloj(ppPvpEstadoReloj(D), Date.now(), PP_CFG.dueloGente);
+  if (que === 'pierdo_tiempo') ppPvpPierde('tiempo', tr('¡Se acabó tu tiempo!'));
+  else if (que === 'rival_ido') ppPvpGana(tr('Tu rival se ha ido'));
+  else if (que === 'rival_tiempo') ppPvpGana(tr('A tu rival se le acabó el tiempo'));
+}
+// segundos que le quedan a TU turno, para la cabecera (js/modos/duelo/duelo.js); null si no hay que enseñarlos (aún no, o no es tu turno)
+function ppPvpQuedan(D) {
+  if (!D || !D.pvp || !D.pvp.nuevo || D.fin || D.turno !== 'yo' || ppCortActiva()) return null;
+  const s = PP_PVP_REGLAS.quedan(ppPvpEstadoReloj(D), Date.now(), PP_CFG.dueloGente);
+  return s <= PP_CFG.dueloGente.aviso ? s : null;
+}
+// el final que decide este móvil o que llega del otro
+function ppPvpFin(res, txt) { const D = PP_DUELO; if (!D || D.fin) return; ppCortCancela(); ppFlota(txt, 270, 240, res === 'gana' ? '#ff8a2a' : '#ff6ec7'); ppDueloFin(res); }
+// ganas por tiempo o ausencia del rival: se lo dices («perdiste») por si sigue ahí, para que no gane él también
+function ppPvpGana(txt) {
+  const D = PP_DUELO; if (!D || D.fin) return;
+  if (D.pvp.nuevo) D.pvp.canal.enviarSeguro(PP_PVP_REGLAS.mensajeFin('perdiste'));
+  ppPvpFin('gana', txt);
+}
+// pierdes tú (tiempo o fuera demasiado): se lo dices al rival con entrega segura para que gane él, y no los dos
+function ppPvpPierde(motivo, txt) {
+  const D = PP_DUELO; if (!D || D.fin) return;
+  D.pvp.canal.enviarSeguro(PP_PVP_REGLAS.mensajeFin(motivo));
+  ppPvpFin('pierde', txt);
+}
+// al volver a la app: si has estado fuera demasiado rato, pierdes tú (tu rival ya te habrá dado por ido o lo hará con tu aviso).
+// Solo escucha mientras dura un duelo contra un móvil nuevo (lo pone ppPvpEmpieza y lo quita ppPvpLimpia)
+function ppPvpVisible() {
+  const D = PP_DUELO; if (!D || !D.pvp || D.fin) { PP_PVP.fueraDesde = null; return; }
+  if (document.hidden) { PP_PVP.fueraDesde = Date.now(); return; }
+  const fuera = PP_PVP.fueraDesde === null ? 0 : Date.now() - PP_PVP.fueraDesde; PP_PVP.fueraDesde = null;
+  if (PP_PVP_REGLAS.alVolver(fuera, PP_CFG.dueloGente) === 'pierdo_fuera') ppPvpPierde('fuera', tr('Has estado fuera demasiado rato'));
 }
 function ppPvpLimpia() {
   clearInterval(PP_PVP.espera);
+  if (PP_DUELO && PP_DUELO.pvp) clearInterval(PP_DUELO.pvp.tic);
+  document.removeEventListener('visibilitychange', ppPvpVisible); PP_PVP.fueraDesde = null;
   if (PP_DUELO && PP_DUELO.pvp && PP_DUELO.pvp.canal) PP_DUELO.pvp.canal.cerrar();
   if (PP_PVP.red) PP_PVP.red.salir();
   PP_PVP.red = null; PP_PVP.sala = null;

@@ -2702,8 +2702,13 @@ function ppTiendaToque(tarjeta) { PP_VUELO_ANTES = Object.assign({ foto: ppVuelo
 function ppTiendaOlvida() { PP_VUELO_ANTES = null; }
 // una cosa de «Tienes:», con su sitio para que le lleguen los iconos
 const ppTienesHtml = (k, ico, col, n) => `<span class="pp-precio pp-tienes" data-k="${k}">${ppIcono(ico, 28, col)}<span class="pp-tienes-n">${n}</span></span>`;
-// el «Tienes:» de arriba de la tienda
-const ppTiendaTienesHtml = () => `${tr('Tienes:')} ${ppTienesHtml('perlas', 'i-perla', '#ffd1ec', SAVE.perlas || 0)} · ${ppTienesHtml('monedas', 'i-moneda', '#ffd64a', SAVE.monedas)}`;
+// el «Tienes:» de arriba de la tienda, en todas las pestañas y con TODO aunque esté a 0, para comparar y ver qué falta (Pepins
+// 10-12-2026): perlas, monedas, cada ayuda y los corazones infinitos (su reloj, o 0 si no tienes)
+function ppTiendaTienesHtml() {
+  const cosas = [{ k: 'perlas', tipo: 'perlas' }, { k: 'monedas', tipo: 'monedas' }, ...Object.keys(PP_CFG.ayudas).map(k => ({ k, tipo: 'ayuda' })), { k: 'infinitas', tipo: 'infinitas' }];
+  const n = g => (g.tipo === 'ayuda' ? (SAVE.ayudas && SAVE.ayudas[g.k]) || 0 : g.tipo === 'infinitas' ? (ppInfinitas() ? ppInfinitasReloj() : 0) : SAVE[g.k] || 0);
+  return `${tr('Tienes:')} ${cosas.map(g => ppTienesHtml(g.k, ppVueloIco(g), ppVueloColor(g), n(g))).join(' · ')}`;
+}
 // la tienda ya está pintada con la compra hecha: si hay algo ganado desde la foto, vuela
 function ppTiendaVuela(t) {
   const antes = PP_VUELO_ANTES, fila = t.querySelector('.pp-tienda-tienes');
@@ -2713,7 +2718,7 @@ function ppTiendaVuela(t) {
   if (ppVueloQuieto()) return;
   lista.forEach((g, i) => setTimeout(() => { if (fila.isConnected) ppVueloHacia(ppVueloSitio(fila, g), g, antes); }, i * PP_VUELO.tipos));
 }
-// el sitio de una cosa en «Tienes:» (perlas y monedas ya están; una ayuda o los corazones entran con un saltito)
+// el sitio de una cosa en «Tienes:» (ya están todas; si faltara alguna, entra con un saltito)
 function ppVueloSitio(fila, g) {
   const ya = fila.querySelector(`.pp-tienes[data-k="${g.k}"]`);
   if (ya) return ya;

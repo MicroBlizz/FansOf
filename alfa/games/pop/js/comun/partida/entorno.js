@@ -13,6 +13,9 @@ const ppRegionPixel = () => ppEsPruebas() || (typeof NUCLEO !== 'undefined' && t
 // 'pop-amigos-bote' (abierto en la app de Android de pruebas, SQL 282). Se quita cuando Pepins lo dé por bueno.
 const ppAmigosBote = () => ppEsPruebas() || (typeof NUCLEO !== 'undefined' && typeof NUCLEO.flag === 'function'
   && NUCLEO.flag('pop-amigos-bote', 'Pop: bote de corazones de amigos e invitar con premio (tarea 756)', false));
+// ¿se ven los amigos sugeridos «De tu nivel» (tarea 762, ADR 380)? En la alfa y en desarrollo siempre; fuera, el flag 'pop-amigos-nivel' (SQL 295)
+const ppAmigosDeTuNivel = () => ppEsPruebas() || (typeof NUCLEO !== 'undefined' && typeof NUCLEO.flag === 'function'
+  && NUCLEO.flag('pop-amigos-nivel', 'Pop: amigos sugeridos «De tu nivel» (tarea 762)', false));
 // ¿puede correr la prueba de rendimiento automática (js/dev/banco-juego.js y banco-envio.js)? La alfa y localhost (ppEsPruebas) y la app de Android:
 // allí no se puede escribir una dirección, y a ?banco=1 solo se llega desde el botón del panel DEV, que en la app solo sale con el rol «alfa».
 // En la web de la release no hace nada.

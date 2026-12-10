@@ -963,7 +963,7 @@ function ppAmInvita(boton) {
 
 ;
 // Fans of Pop · PESTAÑA AMIGOS, la ventana (tarea #145, ADR 189; boceto B «Regalos arriba»): arriba los regalos para ti (Lola la primera) con
-// RECOGER TODO en dorado; debajo tus amigos con su personaje, por dónde van y su botón de corazón; luego los sugeridos de tus duelos con AÑADIR;
+// RECOGER TODO en dorado; debajo tus amigos con su personaje, por dónde van y su botón de corazón; luego los sugeridos de tus duelos y los de tu nivel (tarea 762) con AÑADIR;
 // y fijos abajo INVITAR (rosa) y CORAZÓN A TODOS (turquesa). Tocar a un amigo cambia lo de abajo por su hoja: CORAZÓN, RETAR (si ya existe
 // el `retar` del modo duelo, js/modos/duelo/amigos-reto.js) y QUITAR (con confirmación). Aquí solo se pinta; lo que pasa al tocar está en js/comun/amigos/pantalla-amigos-regalos.js.
 'use strict';
@@ -1053,11 +1053,12 @@ function ppAmAmigos() {
   else for (const a of l.amigos) caja.appendChild(ppAmFila(a));
   return caja;
 }
-/* ---------- de tus duelos ---------- */
-function ppAmSugerido(s) {
+/* ---------- de tus duelos y de tu nivel ---------- */
+// una fila con su cara, su nombre, la línea de debajo y AÑADIR
+function ppAmSugerido(s, linea = tr('Jugasteis un duelo')) {
   const fila = ppAmEl('div', 'pp-am-fila');
   const nom = ppAmEl('span', 'pp-am-nom');
-  nom.append(ppAmEl('b', '', ppAmNombre(s)), ppAmEl('small', '', tr('Jugasteis un duelo')));
+  nom.append(ppAmEl('b', '', ppAmNombre(s)), ppAmEl('small', '', linea));
   const quien = ppAmEl('span', 'pp-am-quien');
   quien.append(ppAmCara(s.perfil, 70), nom);
   const b = ppBoton(tr('AÑADIR'), 'pp-btn2 pp-am-mini pp-am-texto', () => ppAmAnade(s, b));
@@ -1070,6 +1071,15 @@ function ppAmSugeridos() {
   const caja = ppAmEl('section', 'pp-am-bloque');
   caja.appendChild(ppAmEl('h3', 'pp-am-sec', tr('De tus duelos')));
   for (const s of l.sugeridos) caja.appendChild(ppAmSugerido(s));
+  return caja;
+}
+// jugadores registrados que van por tu nivel (tarea 762, ADR 380), tras el flag 'pop-amigos-nivel' (ppAmigosDeTuNivel, js/comun/partida/entorno.js)
+function ppAmDeTuNivel() {
+  const l = ppAmLatidoBueno();
+  if (!ppAmigosDeTuNivel() || !l || !l.deTuNivel.length) return null;
+  const caja = ppAmEl('section', 'pp-am-bloque');
+  caja.appendChild(ppAmEl('h3', 'pp-am-sec', tr('De tu nivel')));
+  for (const s of l.deTuNivel) caja.appendChild(ppAmSugerido(s, ppAmRotulo(s)));
   return caja;
 }
 // el texto de cada frase ya hecha (PP_AMIGOS_REGLAS.FRASES), con tr('literal') para el control de idioma
@@ -1142,11 +1152,12 @@ function ppVentanaAmigos() {
   t.classList.add('pp-am', 'pp-am-lista');
   if (PP_AM.hoja) t.classList.add('pp-am-con-hoja');
   const vidas = ppAmCabeza();
-  const gracias = ppAmGraciasVistas(), sugeridos = ppAmSugeridos();
+  const gracias = ppAmGraciasVistas(), sugeridos = ppAmSugeridos(), deTuNivel = ppAmDeTuNivel();
   if (gracias) t.appendChild(gracias);
   if (ppAmigosBote()) t.appendChild(ppBoteTarjeta());   // el bote y su tarro (tarea 756)
   t.append(ppAmRegalos(), ppAmAmigos());
   if (sugeridos) t.appendChild(sugeridos);
+  if (deTuNivel) t.appendChild(deTuNivel);
   t.appendChild(ppAmPie());
   ppBotonVolver(t, () => { PP_AM.hoja = null; ppCierra(); }, { titulo: tr('Amigos'), izquierda: vidas, tema: 'amigos' });
   t.scrollTop = antes;

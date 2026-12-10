@@ -20,6 +20,7 @@ IDIOMA.add({
   "Mandar un corazón": "Send a heart",
   "Tus amigos": "Your friends",
   "De tus duelos": "From your duels",
+  "De tu nivel": "At your level",
   "Jugasteis un duelo": "You played a duel",
   "Mundo {m} · nivel {n}": "World {m} · level {n}",
   "Hoy ya tiene sus 5": "Already has 5 today",

@@ -114,7 +114,7 @@ IDIOMA.add({
   "Gominolas duras": "Tough gummies",
   "Por dónde sale": "Where it comes out",
   "Todo mezclado": "All mixed up",
-  "Planetas primero": "Planets first", "Compañeros de planetas": "Planet buddies", "Compañeros de agujeros": "Hole buddies",
+  "Planetas primero": "Planets first", "Compañeros de planetas": "Planet buddies", "Compañeros de agujeros": "Hole buddies", "Retos del agujero": "Black hole challenges",
   "El CEO del espacio": "The space CEO",
   "El bote de corazones": "The heart jar",
   "Invitar amigos": "Invite friends",

@@ -36,6 +36,14 @@ function ppSaltaAgujeros(n, mask, esp, t) {
   }
   return v;
 }
+// las burbujas que alcanza SOLO el salto por los agujeros al tocar t (el reto del agujero, tarea 753): sin repetir y sin las de su propia cruz.
+// Ninguna si la burbuja de t no lanza la cruz sencilla, la única que entra por un agujero en ppEfecto (js/comun/mundos/niveles.js): las conchas,
+// los burbujeantes, los pétalos, las aspas y los planetas tienen su propio efecto
+function ppSoloPorAgujero(n, mask, esp, t) {
+  const e = esp[t];
+  if (e === PP_ESP.concha || (e >= PP_ESP.burbujas && e <= PP_ESP.camaleonCruz) || e === PP_ESP.planeta) return [];
+  return [...new Set(ppSaltaAgujeros(n, mask, esp, t))].filter(j => ppManhattan(n, t, j) > 1);
+}
 const ppVecinasCruz = (n, mk, i) => PP_DIRS.filter(([dx, dy]) => {
   const x = (i % n) + dx, y = Math.floor(i / n) + dy;
   return x >= 0 && y >= 0 && x < n && y < n && mk[y * n + x];

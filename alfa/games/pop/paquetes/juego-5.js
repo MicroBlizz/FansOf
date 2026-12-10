@@ -8296,6 +8296,7 @@ const PP_TUTO = {
   retos: [{ t: 'Cada reto da monedas. ¡Con los 3, un sello!', encima: true }],
   pasaporte: [{ t: 'Un sello por mundo. ¡Con los 10, un premio!', encima: true }],
   retosTunel: [{ t: '¡Reto nuevo! Cuenta los pops que cruzan el túnel.', encima: true }],   // Mundo Píxel (tarea 717)
+  retosAgujero: [{ t: '¡Reto nuevo! Cuenta los pops que salen por un agujero.', encima: true }],   // Espacio Profundo (tarea 753)
   memoria: [{ t: 'Mira en qué orden se hunden y repítelo.' }],
   memoriaDificil: [{ t: 'En difícil no se hunden. ¡Escucha la melodía y repítela!' }],   // tarea 423: solo se oye, a propósito
   w2n1: [{ t: 'Las de nata necesitan dos golpes.' }],
@@ -10027,9 +10028,12 @@ function ppVentanaRetos(m) {
   t.classList.add('pp-retos-ventana');
   t.appendChild(ppBoton(tr('PASAPORTE'), 'pp-btn', () => ppVentanaPasaporte(ppNumeroDeRegion(m))));
   ppBotonVolver(t, ppCierra, { tema: 'mundos' });
-  // en el Mundo Píxel, la segunda vez Lola explica el reto del túnel (la primera, los retos en general)
-  ppTutorial(SAVE.tuto.retos && D.retos.some(r => r.tipo === 'tunel') ? 'retosTunel' : 'retos');
+  // en el Mundo Píxel y en el Espacio Profundo, la segunda vez Lola explica su reto nuevo (la primera, los retos en general)
+  const nuevo = SAVE.tuto.retos && D.retos.map(r => PP_RETOS_TUTO_NUEVO[r.tipo]).find(Boolean);
+  ppTutorial(nuevo || 'retos');
 }
+// la explicación de Lola de cada tipo de reto nuevo de una región (PP_TUTO, js/comun/pantallas/lola.js)
+const PP_RETOS_TUTO_NUEVO = Object.freeze({ tunel: 'retosTunel', agujero: 'retosAgujero' });
 /* ---------- el pasaporte ---------- */
 function ppPasaporteSello(m, nuevo) {
   const D = ppRetosDe(m), si = !!ppRetosSave().sellos[m];
@@ -10116,6 +10120,7 @@ const PP_AGENDA_DATOS = (() => {
       p('w37n1', 'Por dónde sale', 'i-agujero-menta'), p('w38n1', 'Todo mezclado', 'i-cohete'), p('w39n1', 'Planetas primero', 'i-planeta'),
       p('w40n1', 'El CEO del espacio', 'sl-ceo'),
       p('r4_planeta', 'Compañeros de planetas', 'sl-nebulin'), p('r4_agujero', 'Compañeros de agujeros', 'sl-cadete'),
+      p('retosAgujero', 'Retos del agujero', 'i-agujero-rosa'),
     ], 'espacio'),
     cap('companeros', 'Compañeros', 'pg-gatito', '#8eeee4', [
       p('amigo', 'Tu amigo', 'sl-osito'), p('saltosGrande', 'Tableros grandes', 'sl-bunny'), p('arcoiris', 'La burbuja arcoíris', 'pg-arcoiris'), p('escondidos', 'Compañeros escondidos', 'sl-bunny'),
@@ -10213,6 +10218,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   w40n1: 'Llega al Portal de las Constelaciones.',
   // los compañeros de rescate del espacio (tarea 747)
   r4_planeta: 'Rescata a Nebulín en la Nebulosa de Algodón.', r4_agujero: 'Rescata al Cadete en la Estación Orbital.',
+  retosAgujero: 'Mira los retos de un mundo con agujeros.',
   // las piezas de los compañeros antes de su mundo (tarea 730)
   pocas_aspa: 'Llega a la Selva de los Tucanes.', pocas_petalo: 'Llega al Oasis del Desierto.', pocas_cohete: 'Llega al Volcán de Gominola.',
   pocas_aspaGrande: 'Llega a la Fábrica de Juguetes.',

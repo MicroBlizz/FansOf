@@ -58,5 +58,11 @@ IDIOMA.add({
   "Gana al CEO rey sin perder un asalto": "Beat the CEO King without losing a round",
   "Postal del Mundo Píxel": "Pixel World postcard",
   "¡Reto nuevo! Cuenta los pops que cruzan el túnel.": "New challenge! Pops through the tunnel count.",
+  // el Espacio Profundo (tarea 753)
+  "Haz pop en {n} planetas": "Pop {n} planets",
+  "Haz pop en {n} burbujas al otro lado de un agujero": "Pop {n} bubbles on the other side of a black hole",
+  "Gana al CEO del espacio sin perder un asalto": "Beat the Space CEO without losing a round",
+  "Postal del Espacio Profundo": "Deep Space postcard",
+  "¡Reto nuevo! Cuenta los pops que salen por un agujero.": "New challenge! Pops out of a black hole count.",
   "Es el premio del pasaporte: consigue los 10 sellos de su región.": "It's the passport prize: get all 10 stamps in its region.",
 });

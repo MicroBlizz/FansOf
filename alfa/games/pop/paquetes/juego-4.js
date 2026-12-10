@@ -335,6 +335,14 @@ function ppSaltaAgujeros(n, mask, esp, t) {
   }
   return v;
 }
+// las burbujas que alcanza SOLO el salto por los agujeros al tocar t (el reto del agujero, tarea 753): sin repetir y sin las de su propia cruz.
+// Ninguna si la burbuja de t no lanza la cruz sencilla, la única que entra por un agujero en ppEfecto (js/comun/mundos/niveles.js): las conchas,
+// los burbujeantes, los pétalos, las aspas y los planetas tienen su propio efecto
+function ppSoloPorAgujero(n, mask, esp, t) {
+  const e = esp[t];
+  if (e === PP_ESP.concha || (e >= PP_ESP.burbujas && e <= PP_ESP.camaleonCruz) || e === PP_ESP.planeta) return [];
+  return [...new Set(ppSaltaAgujeros(n, mask, esp, t))].filter(j => ppManhattan(n, t, j) > 1);
+}
 const ppVecinasCruz = (n, mk, i) => PP_DIRS.filter(([dx, dy]) => {
   const x = (i % n) + dx, y = Math.floor(i / n) + dy;
   return x >= 0 && y >= 0 && x < n && y < n && mk[y * n + x];
@@ -4477,7 +4485,8 @@ hook('cuenta-vuelta', d => { if (d === 'pop-codigo') setTimeout(() => ppCodigoAb
 // (js/comun/retos/retos-datos.js); al cumplir los 3, su sello va al pasaporte. Aquí solo se cuenta: sin SAVE, reloj, azar ni DOM.
 // Un reto es { tipo, n, ... } y su avance { v, act, ls }: `v` lo logrado (cuenta o récord), `act` la racha que va, `ls` los niveles ya contados.
 // Los sucesos (los manda js/comun/retos/retos-juego.js): toque { pops, grietas, tunel } (los tipos especiales de lo reventado y lo resquebrajado;
-// `tunel` = { fila, columna }, cuántos pops han cruzado el túnel de la región 3 por una fila o por una columna),
+// `tunel` = { fila, columna }, cuántos pops han cruzado el túnel de la región 3 por una fila o por una columna; `agujero`, cuántos han salido
+// por el agujero gemelo de la región 4),
 // combo3, pierde (un corazón perdido) y gana { dif, l, jefe, estrellas, sobra, ayudas, intento, tipos }.
 'use strict';
 const PP_RETOS_R = (() => {
@@ -4504,6 +4513,7 @@ const PP_RETOS_R = (() => {
     pop: (p, e, r) => (e.k === 'toque' ? cuenta(p, deTipo(e.pops, r.esp)) : p),
     nata: (p, e) => (e.k === 'toque' ? cuenta(p, e.grietas.length) : p),
     tunel: (p, e, r) => (e.k === 'toque' && cruces(e.tunel, r.via) > 0 ? cuenta(p, cruces(e.tunel, r.via)) : p),
+    agujero: (p, e) => (e.k === 'toque' && e.agujero > 0 ? cuenta(p, e.agujero) : p),
     distintos: (p, e, r) => (e.k === 'gana' && e.tipos.length >= r.n ? f({ ...p, v: r.n }) : p),
     dificiles: (p, e) => (e.k === 'gana' && e.dif === 1 ? nivelNuevo(p, e.l) : p),
     pesadilla: (p, e) => (e.k === 'gana' && e.dif === 2 ? nivelNuevo(p, e.l) : p),
@@ -4563,7 +4573,11 @@ const PP_RETOS_DATOS = (() => {
   const jefe1 = txt => r('jefePrimera', 1, txt || 'Gana al jefe a la primera');
   // región 3: los pops que cruzan el túnel (`via`: solo los de las filas o solo los de las columnas; sin ella, todos)
   const tunel = (n, txt, via) => r('tunel', n, txt || 'Haz pop en {n} burbujas al otro lado del túnel', via ? { via } : {});
-  // los tipos de burbuja especial (PP_ESP, js/comun/mundos/niveles.js): 1 hielo, 2 concha, 3 cohete, 4 burbujeante, 5 pétalo, 6 a 11 aspas, 12 moneda
+  // región 4: los pops que salen por el otro agujero gemelo (la cruz que entra por uno y sale por el otro)
+  const agujero = n => r('agujero', n, 'Haz pop en {n} burbujas al otro lado de un agujero');
+  const planetas = n => r('pop', n, 'Haz pop en {n} planetas', { esp: f([13]) });
+  // los tipos de burbuja especial (PP_ESP, js/comun/mundos/niveles.js): 1 hielo, 2 concha, 3 cohete, 4 burbujeante, 5 pétalo, 6 a 11 aspas, 12 moneda,
+  // 13 planeta
   const ASPAS = [6, 7, 8, 9, 10, 11];
   const MUNDOS = f([
     // región 1, Dulce Hogar
@@ -4600,12 +4614,25 @@ const PP_RETOS_DATOS = (() => {
     { sello: 'f-libro', color: '#b07a4a', retos: [sinA(5), pop(12, [3, 5], 'Lanza {n} cohetes o pétalos'), jefe3()] },
     { sello: 'f-joystick', color: '#e2394f', retos: [est(12), r('distintos', 4, 'Usa {n} especiales distintos en un mismo nivel'), pes(5)] },
     { sello: 'f-dragoncito', color: '#1f86c9', retos: [seg(6), tunel(50), jefe1('Gana al CEO rey sin perder un asalto')] },
+    // región 4, Espacio Profundo (tarea 753; boceto aprobado por Pepins el 10-12-2026, «Todo como recomiendo»: retos de planetas y agujeros,
+    // sello de una cosita de su camino y marco de estrellas). Planetas desde el 31; agujeros desde el 34; del 38 al 40, todo mezclado.
+    { sello: 'f-nebulosa-planetita', color: '#ff8fc8', retos: [est(8), planetas(10), dif(3)] },
+    { sello: 'f-anillos-anillo', color: '#ffb347', retos: [seg(5), planetas(20), jefe3()] },
+    { sello: 'f-meteoritos-meteorito', color: '#e0533f', retos: [sobra(2), planetas(25), pes(3)] },
+    { sello: 'f-estacion-astronauta', color: '#45a9f0', retos: [sinA(4), agujero(15), difN(10)] },
+    { sello: 'f-cometa-cometa', color: '#7ec8ff', retos: [est(10), agujero(25), jefe1()] },
+    { sello: 'f-asteroides-asteroide', color: '#ef6f9a', retos: [combos(3), agujero(30), pes(4)] },
+    { sello: 'f-agujero-gemelas', color: '#3fcf98', retos: [sobra(3), agujero(40), difN(15)] },
+    { sello: 'f-galaxia-espiral', color: '#ff6fae', retos: [sinA(5), pop(12, [3, 5], 'Lanza {n} cohetes o pétalos'), jefe3()] },
+    { sello: 'f-jardin-estrellas-florestrella', color: '#5fbf7a', retos: [est(12), r('distintos', 4, 'Usa {n} especiales distintos en un mismo nivel'), pes(5)] },
+    { sello: 'f-portal-constelacion', color: '#f0a400', retos: [seg(6), agujero(50), jefe1('Gana al CEO del espacio sin perder un asalto')] },
   ]);
   // el premio de cada región completa: el id del logro (lo que mira el perfil) y lo que da
   const PREMIOS = f({
     1: f({ logro: 'pasaporte-r1', marco: 'dulce-hogar', fondo: 'postal-dulce-hogar' }),
     2: f({ logro: 'pasaporte-r2', marco: 'valle', fondo: 'postal-valle' }),
     3: f({ logro: 'pasaporte-r3', marco: 'pixel', fondo: 'postal-pixel' }),
+    4: f({ logro: 'pasaporte-r4', marco: 'espacio-profundo', fondo: 'postal-espacio-profundo' }),
   });
   // los premios de cada reto y del sello (página de dinero y premios, elegida por Pepins el 25-11-2026)
   const PAGA = f({ reto: f({ monedas: 30, pase: 5 }), sello: f({ monedas: 60, repetido: 1 }) });
@@ -4653,8 +4680,9 @@ function ppRetosSello(m) {
   else SAVE.monedas += PP_RETOS_DATOS.PAGA.reto.monedas;   // sin ninguno de esa página aún: unas monedas en su lugar
   ppRetosAviso(tr('¡Sello del mundo {n}!', { n: m + 1 }) + ' · ' + tr('+{m} monedas', { m: P.monedas }), PP_RETOS_DATOS.MUNDOS[m].sello);
 }
-// los compañeros que ya tienes de la página del álbum de la región (la 1, «Los de siempre»; la 2, «Valle Arcoíris»; la 3, «Mundo Píxel»)
-const PP_RETOS_PAGINA = Object.freeze({ 1: 'siempre', 2: 'valle', 3: 'pixel' });
+// los compañeros que ya tienes de la página del álbum de la región (la 1, «Los de siempre»; la 2, «Valle Arcoíris»; la 3, «Mundo Píxel»;
+// la 4, «Espacio Profundo»)
+const PP_RETOS_PAGINA = Object.freeze({ 1: 'siempre', 2: 'valle', 3: 'pixel', 4: 'espacio' });
 function ppRetosRepetibles(region) {
   const pag = PP_RETOS_PAGINA[region], tiene = ppCole().tiene;
   return Object.keys(tiene).filter(id => PP_COMP.INFO[id] && PP_COMP.INFO[id].pag === pag);
@@ -4681,8 +4709,13 @@ function ppRetosToque(T, r, i = -1) {
   T.retosTipos = T.retosTipos || new Set();
   tipos.forEach(t => T.retosTipos.add(t));
   if (r.hecho) T.retosSobra = Math.max(0, T.limite - T.toques) + (T.gratis || 0);   // antes de la fiesta de toques sobrantes, que los gasta
-  const tunel = ppRetosCruces(T, i, r.pops);
-  if (tipos.length || grietas.length || tunel.fila || tunel.columna) ppRetosSuceso(T.d.mundo, { k: 'toque', pops: tipos, grietas, tunel });
+  const tunel = ppRetosCruces(T, i, r.pops), agujero = ppRetosAgujero(T, i, r.pops);
+  if (tipos.length || grietas.length || tunel.fila || tunel.columna || agujero) ppRetosSuceso(T.d.mundo, { k: 'toque', pops: tipos, grietas, tunel, agujero });
+}
+// región 4 (tarea 753): cuántas burbujas han hecho pop al salir la cruz de `i` por el agujero gemelo (ppSoloPorAgujero, js/comun/mundos/regiones/espacio.js)
+function ppRetosAgujero(T, i, pops) {
+  if (i < 0 || !T.esp || !T.mask || typeof ppSoloPorAgujero !== 'function') return 0;
+  return ppSoloPorAgujero(T.n, T.mask, T.esp, i).filter(o => pops.includes(o)).length;
 }
 // región 3 (tarea 717): cuántas burbujas han hecho pop al otro lado del túnel al tocar `i`, por fila y por columna (las otras puntas del túnel
 // de i, ppVecinasTunel de js/comun/mundos/regiones/tunel.js, que están entre lo reventado)

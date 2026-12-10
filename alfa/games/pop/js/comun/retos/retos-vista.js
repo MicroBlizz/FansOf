@@ -47,9 +47,12 @@ function ppVentanaRetos(m) {
   t.classList.add('pp-retos-ventana');
   t.appendChild(ppBoton(tr('PASAPORTE'), 'pp-btn', () => ppVentanaPasaporte(ppNumeroDeRegion(m))));
   ppBotonVolver(t, ppCierra, { tema: 'mundos' });
-  // en el Mundo Píxel, la segunda vez Lola explica el reto del túnel (la primera, los retos en general)
-  ppTutorial(SAVE.tuto.retos && D.retos.some(r => r.tipo === 'tunel') ? 'retosTunel' : 'retos');
+  // en el Mundo Píxel y en el Espacio Profundo, la segunda vez Lola explica su reto nuevo (la primera, los retos en general)
+  const nuevo = SAVE.tuto.retos && D.retos.map(r => PP_RETOS_TUTO_NUEVO[r.tipo]).find(Boolean);
+  ppTutorial(nuevo || 'retos');
 }
+// la explicación de Lola de cada tipo de reto nuevo de una región (PP_TUTO, js/comun/pantallas/lola.js)
+const PP_RETOS_TUTO_NUEVO = Object.freeze({ tunel: 'retosTunel', agujero: 'retosAgujero' });
 /* ---------- el pasaporte ---------- */
 function ppPasaporteSello(m, nuevo) {
   const D = ppRetosDe(m), si = !!ppRetosSave().sellos[m];

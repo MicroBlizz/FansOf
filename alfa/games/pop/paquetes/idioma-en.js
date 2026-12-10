@@ -923,7 +923,7 @@ IDIOMA.add({
   "Gominolas duras": "Tough gummies",
   "Por dónde sale": "Where it comes out",
   "Todo mezclado": "All mixed up",
-  "Planetas primero": "Planets first", "Compañeros de planetas": "Planet buddies", "Compañeros de agujeros": "Hole buddies",
+  "Planetas primero": "Planets first", "Compañeros de planetas": "Planet buddies", "Compañeros de agujeros": "Hole buddies", "Retos del agujero": "Black hole challenges",
   "El CEO del espacio": "The space CEO",
   "El bote de corazones": "The heart jar",
   "Invitar amigos": "Invite friends",
@@ -1029,7 +1029,7 @@ IDIOMA.add({
   "Llega a los Agujeros Gemelos.": "Reach the Twin Black Holes.",
   "Llega a la Galaxia de Piruleta.": "Reach the Lollipop Galaxy.",
   "Llega al Jardín de Estrellas.": "Reach the Star Garden.",
-  "Rescata a Nebulín en la Nebulosa de Algodón.": "Rescue Nebulin in the Cotton Nebula.", "Rescata al Cadete en la Estación Orbital.": "Rescue the Cadet at the Orbital Station.",
+  "Rescata a Nebulín en la Nebulosa de Algodón.": "Rescue Nebulin in the Cotton Nebula.", "Mira los retos de un mundo con agujeros.": "Check the challenges of a world with black holes.", "Rescata al Cadete en la Estación Orbital.": "Rescue the Cadet at the Orbital Station.",
   "Llega al Portal de las Constelaciones.": "Reach the Constellation Portal.",
   // los escondidos de Duelos y Pesadilla del Mundo Píxel (tarea 723)
   "Burbuja arcoíris de día en la Cueva de Cristales.": "Rainbow bubble in the Crystal Cave by day.",
@@ -2617,6 +2617,12 @@ IDIOMA.add({
   "Gana al CEO rey sin perder un asalto": "Beat the CEO King without losing a round",
   "Postal del Mundo Píxel": "Pixel World postcard",
   "¡Reto nuevo! Cuenta los pops que cruzan el túnel.": "New challenge! Pops through the tunnel count.",
+  // el Espacio Profundo (tarea 753)
+  "Haz pop en {n} planetas": "Pop {n} planets",
+  "Haz pop en {n} burbujas al otro lado de un agujero": "Pop {n} bubbles on the other side of a black hole",
+  "Gana al CEO del espacio sin perder un asalto": "Beat the Space CEO without losing a round",
+  "Postal del Espacio Profundo": "Deep Space postcard",
+  "¡Reto nuevo! Cuenta los pops que salen por un agujero.": "New challenge! Pops out of a black hole count.",
   "Es el premio del pasaporte: consigue los 10 sellos de su región.": "It's the passport prize: get all 10 stamps in its region.",
 });
 

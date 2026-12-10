@@ -73,7 +73,7 @@ const PP_TUTO = {
   w29n1: [{ t: '¡Todo a la vez! Piensa cada toque.' }],
   w30n1: [{ t: '¡El rey te espera al final!' }],
   // el Espacio Profundo (región 4, tarea 745; js/comun/mundos/regiones/espacio.js): el planeta y los agujeros gemelos, la primera vez de cada mundo
-  w31n1: [{ t: '¡Un planeta! Tócalo y su anillo hace pop.' }],
+  w31n1: [{ t: '¡Un planeta! Tócalo, o toca su hueco, y su anillo hace pop.' }],   // «su hueco»: el planeta fantasma (tarea 804)
   w32n1: [{ t: 'Más planetas. Busca dónde pillan más burbujas.' }],
   w33n1: [{ t: 'Ojo: algunas aguantan tres golpes.' }],
   w34n1: [{ t: '¡Agujeros gemelos! Lo que entra por uno sale por el otro.' }],

@@ -780,7 +780,7 @@ IDIOMA.add({
   "¡Aspa grande! Llega más lejos.": "Big X-Pop! It reaches further.",
   "¡Todo a la vez! Piensa cada toque.": "Everything at once! Think each tap.",
   "¡El rey te espera al final!": "The king awaits at the end!",
-  "¡Un planeta! Tócalo y su anillo hace pop.": "A planet! Tap it and its ring pops.",
+  "¡Un planeta! Tócalo, o toca su hueco, y su anillo hace pop.": "A planet! Tap it, or its spot, and its ring pops.",
   "Más planetas. Busca dónde pillan más burbujas.": "More planets. Find where they catch the most bubbles.",
   "Ojo: algunas aguantan tres golpes.": "Careful: some take three hits.",
   "¡Agujeros gemelos! Lo que entra por uno sale por el otro.": "Twin black holes! What goes in one comes out the other.",

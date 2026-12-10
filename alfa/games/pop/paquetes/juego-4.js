@@ -5033,7 +5033,7 @@ const PP_PASE_CAJON = (() => {
 ;
 // Fans of Pop · EL LETRERO KAWAII DE LOS COMBOS, LAS CUENTAS (dominio; tarea 396, boceto elegido por Pepins el 26-11-2026). Qué dibujo
 // sale en cada paso (gomita, nube y pegatina por turnos), su color, su tamaño (crece hasta x8), cómo entra y se apaga, y DÓNDE sale: junto
-// a la burbuja del toque que lo hace, sin salirse de la pantalla. Funciones puras sobre lo que se les pasa: sin reloj, azar, SAVE ni
+// a la burbuja del toque que lo hace, sin salirse de la pantalla (en los niveles, chico y al lado del dedo: alLado). Funciones puras sobre lo que se les pasa: sin reloj, azar, SAVE ni
 // dibujo. Lo dibuja js/comun/combos/combo-letrero.js.
 'use strict';
 const PP_COMBO_LETRERO = (() => {
@@ -5072,7 +5072,20 @@ const PP_COMBO_LETRERO = (() => {
     if (!Number.isFinite(cx) || !Number.isFinite(cy)) return [ancho / 2, alto];
     return [Math.min(ancho - r, Math.max(r, cx)), Math.max(alto, Math.min(abajo, cy - 70))];
   }
-  return Object.freeze({ ESTILOS, ARCOIRIS, VISTO, VISTO_MIN, DURA, estilo, color, escala, alfa, visto, cede, sigue, bajada, sitio });
+  // AL LADO DEL DEDO (Pepins, 10-12-2026, tarea 800, opción C del boceto: el letrero tapaba el dedo): en los niveles sale a la mitad de
+  // tamaño (CHICO), al lado de la burbuja tocada, hacia el centro de la pantalla, sube despacio como un globo (SUBE px por segundo) y se
+  // tambalea (giro en radianes). No sale de la pantalla por los lados, ni sube más de lo que deja `bajada`, ni baja de `abajo`.
+  // Devuelve [x, y, giro] del centro con `t` s puesto. Sin burbuja, centrado arriba
+  const CHICO = 0.48, SUBE = 70, APARTE = 30, TAMBALEO = 0.12;
+  const giro = t => Math.sin(t * 7) * TAMBALEO;
+  function alLado(cx, cy, n, t, { arriba, abajo = Infinity, ancho = 540 }) {
+    const r = radio(n) * CHICO, alto = arriba + bajada(n) * CHICO;
+    if (!Number.isFinite(cx) || !Number.isFinite(cy)) return [ancho / 2, alto, giro(t)];
+    const lado = cx > ancho / 2 ? -1 : 1;
+    const x = Math.min(ancho - r, Math.max(r, cx + lado * (r + APARTE)));
+    return [x, Math.max(alto, Math.min(abajo, cy - 20 - SUBE * t)), giro(t)];
+  }
+  return Object.freeze({ ESTILOS, ARCOIRIS, VISTO, VISTO_MIN, DURA, CHICO, TAMBALEO, estilo, color, escala, alfa, visto, cede, sigue, bajada, sitio, alLado });
 })();
 
 ;
@@ -5132,7 +5145,7 @@ Object.assign(SFX, { ppCombo: PP_COMBO_SONIDO.suena });
 // (nubecita con estrellitas alrededor y, desde x5, un arcoíris detrás) y PEGATINA (chapa festoneada que gira, con una estrellita por paso y
 // confeti). Todos con carita y mofletes, y más grandes cuanto más largo es el combo. El número lleva borde blanco y otro oscuro para que se
 // lea sobre cualquier color. Sale junto a la burbuja del toque que lo hace (tuyo o del salto de un compañero), así que cambia de sitio en
-// cada paso. Las cuentas (qué dibujo, color, tamaño y sitio) están en js/comun/combos/combo-letrero-reglas.js. Lo pinta ppPintaEfectos (js/comun/dibujo/pintar.js)
+// cada paso; en los niveles, chico, al lado del dedo y subiendo como un globo (tarea 800). Las cuentas (qué dibujo, color, tamaño y sitio) están en js/comun/combos/combo-letrero-reglas.js. Lo pinta ppPintaEfectos (js/comun/dibujo/pintar.js)
 // con ppComboKawaii; con el flag cerrado sale el letrero de siempre.
 'use strict';
 const PP_TINTA_COMBO = '#6b2c4a';
@@ -5227,10 +5240,12 @@ function ppComboEn(c, n, t, x, y, s = 1) {
   c.restore();
 }
 // el letrero entero, junto a la burbuja del toque (combo.i) del tablero de geometría g (ppGeom, js/comun/dibujo/pintar.js)
+// (chico, al lado del dedo, subiendo y tambaleándose: PP_COMBO_LETRERO.alLado; tarea 800)
 function ppComboKawaii(c, combo, g) {
-  const { n, t, i } = combo;
+  const { n, t, i } = combo, L = PP_COMBO_LETRERO;
   const [cx, cy] = i >= 0 && i < g.n * g.n ? ppCentro(g, i) : [NaN, NaN];
-  ppComboJunto(c, n, t, cx, cy, { arriba: g.y - 22, abajo: g.y + g.lado - 90 });   // abajo: sin bajar hasta el equipo
+  const [x, y, giro] = L.alLado(cx, cy, n, t, { arriba: g.y - 22, abajo: g.y + g.lado - 90 });   // abajo: sin bajar hasta el equipo
+  c.save(); c.translate(x, y); c.rotate(giro); ppComboEn(c, n, t, 0, 0, L.CHICO); c.restore();
 }
 
 ;

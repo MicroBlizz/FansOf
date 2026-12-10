@@ -50,6 +50,8 @@ const PP_AGENDA_PISTAS = Object.freeze({
   w38n1: 'Llega a la Galaxia de Piruleta.',
   w39n1: 'Llega al Jardín de Estrellas.',
   w40n1: 'Llega al Portal de las Constelaciones.',
+  // los compañeros de rescate del espacio (tarea 747)
+  r4_planeta: 'Rescata a Nebulín en la Nebulosa de Algodón.', r4_agujero: 'Rescata al Cadete en la Estación Orbital.',
   // las piezas de los compañeros antes de su mundo (tarea 730)
   pocas_aspa: 'Llega a la Selva de los Tucanes.', pocas_petalo: 'Llega al Oasis del Desierto.', pocas_cohete: 'Llega al Volcán de Gominola.',
   pocas_aspaGrande: 'Llega a la Fábrica de Juguetes.',

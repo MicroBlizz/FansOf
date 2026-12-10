@@ -5,17 +5,26 @@
 // el aspa de hielo cuenta como hielo): se cargan más tarde que este archivo, pero solo se leen al llamar a las funciones, nunca al cargar.
 'use strict';
 const PP_CONSEJO = (() => {
-  const TIPOS = Object.freeze([1, 2, 3, 4]);   // lo que ataca `prefiere`: 1 hielo, 2 concha, 3 cohete, 4 burbujeante
+  const TIPOS = Object.freeze([1, 2, 3, 4, 13]);   // lo que ataca `prefiere`: 1 hielo, 2 concha, 3 cohete, 4 burbujeante, 13 planeta (región 4)
+  const AGUJERO = 'agujero';   // y las burbujas pegadas a un agujero gemelo (región 4, tarea 747): no es un tipo de casilla, se cuenta aparte
+  const ORDEN = Object.freeze([...TIPOS, AGUJERO]);
   const ordenRar = Object.freeze({ c: 0, r: 1, e: 2, l: 3 });
   const f = Object.freeze;
+  // ¿tiene la casilla i un agujero gemelo a su lado (arriba, abajo, izquierda o derecha)? PP_DIRS y ppEsAgujero: js/comun/mundos/regiones/espacio.js
+  const pegadaAgujero = (esp, n, i) => PP_DIRS.some(([dx, dy]) => {
+    const x = (i % n) + dx, y = Math.floor(i / n) + dy;
+    return x >= 0 && y >= 0 && x < n && y < n && ppEsAgujero(esp[y * n + x]);
+  });
   // cuántas casillas de cada tipo (con `mask` verdadero); sin tablero, nada
   function obstaculos(esp, mask) {
     const r = {};
     if (!esp) return f(r);
+    const n = Math.round(Math.sqrt(esp.length));
     for (let i = 0; i < esp.length; i++) {
       if (!(mask && mask[i])) continue;
       const t = TIPOS.find(x => ppEsSuya(esp[i], x));
       if (t) r[t] = (r[t] || 0) + 1;
+      else if (!esp[i] && pegadaAgujero(esp, n, i)) r[AGUJERO] = (r[AGUJERO] || 0) + 1;   // una burbuja normal pegada a un agujero gemelo
     }
     return f(r);
   }
@@ -29,7 +38,7 @@ const PP_CONSEJO = (() => {
   const idsN = () => PP_COMP.IDS.filter(id => PP_COLE.modoDe(id) === 'N');
   // los tipos con 2 o más casillas, del que más hay al que menos (empate: el número menor)
   function tiposVivos(obst) {
-    return TIPOS.filter(t => (obst[t] || 0) >= 2).sort((a, b) => obst[b] - obst[a] || a - b);
+    return ORDEN.filter(t => (obst[t] || 0) >= 2).sort((a, b) => obst[b] - obst[a] || ORDEN.indexOf(a) - ORDEN.indexOf(b));
   }
   const especialistas = (tipo, fxDe) => idsN().filter(id => fxDe(id).prefiere === tipo);
   const estrellasDe = (e, id) => e.tiene[id].est;

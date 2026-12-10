@@ -26,7 +26,7 @@ const PP_LISTA_EQUIPO = (() => {
   // lo que hace cada compañero: siempre con las cifras de la nueva dificultad (js/comun/partida/dificultad.js): esta lista solo se usa con ella
   // (los 13 de siempre, PP_SLIMES, y los 10 de rescate de la región 2, PP_COMP.NUEVOS, donde existen: el álbum puede no estar cargado)
   const datosDe = id => PP_SLIMES[id] || (typeof PP_COMP === 'undefined' ? undefined : PP_COMP.NUEVOS[id]);
-  const esDeRescate = id => (PP_COMP.R2.includes(id) || PP_COMP.R3.includes(id)) && PP_COMP.HAB[PP_COMP.INFO[id].hab].modo === 'N';   // los de rescate de las regiones 2 y 3 (modo Niveles), no los escondidos de Duelos y Pesadilla
+  const esDeRescate = id => (PP_COMP.R2.includes(id) || PP_COMP.R3.includes(id) || PP_COMP.R4.includes(id)) && PP_COMP.HAB[PP_COMP.INFO[id].hab].modo === 'N';   // los de rescate de las regiones 2, 3 y 4 (modo Niveles), no los escondidos de Duelos y Pesadilla
   const esDeLista = id => !!PP_SLIMES[id] || (typeof PP_COMP !== 'undefined' && esDeRescate(id));
   const fxDe = id => PP_DIFICIL.fxDe(id, datosDe(id).fx);
   const hecho = S => S.falta.every(v => v <= 0);

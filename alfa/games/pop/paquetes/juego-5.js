@@ -400,7 +400,18 @@ function ppHabEntraNivel(T, d) {
 // js/comun/pantallas/lola.js; tarea 723). Lo llama ppTutorialesNivel (js/comun/partida/partida.js), tras la cortinilla
 function ppTutorialesEquipoR3(d) {
   for (const id of ppHabEquipo(d)) if (PP_COMP.R3.includes(id) && PP_COMP.INFO[id].via.t === 'escondido') ppTutorial('r3_' + PP_COMP.INFO[id].hab);
-  ppTutorialesPocas(d);
+  ppTutorialesPocas(d); ppTutorialesCompanerosR4(d);
+}
+// y la primera vez que llevas a un compañero de la región 4 en un nivel que tiene lo suyo: de planetas o de agujeros (PP_TUTO.r4_planeta y r4_agujero; tarea 747)
+function ppTutorialesCompanerosR4(d) {
+  if (d.nim || !d.esp) return;
+  const hay = tipos => Array.prototype.some.call(d.esp, e => tipos.includes(e));
+  for (const id of ppEquipoNivel(d)) {
+    if (!PP_COMP.R4.includes(id)) continue;
+    const p = ppFxDe(id).prefiere;
+    if (p === 'agujero' && hay([PP_ESP.agujeroRosa, PP_ESP.agujeroMenta])) ppTutorial('r4_agujero');
+    else if ((p === PP_ESP.planeta || (Array.isArray(p) && p.includes(PP_ESP.planeta))) && hay([PP_ESP.planeta])) ppTutorial('r4_planeta');
+  }
 }
 // y la primera vez que salen las piezas contadas de un mundo (su `pocas`, tarea 730: las de los compañeros antes de su mundo; PP_TUTO.pocas_<tipo>)
 function ppTutorialesPocas(d) { if (!d.nim) for (const tipo of ppPocasEn(PP_MUNDOS[d.mundo], d.esp)) ppTutorial('pocas_' + tipo); }
@@ -8321,6 +8332,8 @@ const PP_TUTO = {
   w37n1: [{ t: 'Solo agujeros. Piensa por dónde sale la cruz.' }],
   w38n1: [{ t: '¡Todo mezclado! Planetas, agujeros, cohetes y pétalos.' }],
   w39n1: [{ t: 'Cada toque cuenta. Busca los planetas primero.' }],
+  r4_planeta: [{ t: '¡Tu compañero salta a los planetas!' }],   // la primera vez que llevas a uno de los de planetas (ppTutorialesCompanerosR4, js/comun/mundos/habilidades-niveles.js; tarea 747)
+  r4_agujero: [{ t: '¡Tu compañero salta junto a un agujero!' }],
   w40n1: [{ t: '¡El CEO de esta dimensión te espera al final!' }],
   // la regla de la Pesadilla del Valle Arcoíris (tarea 574, js/comun/mundos/pesadilla-lola.js): la primera vez de cada una; la manita señala una burbuja y brillan las que cambian
   pes_aspa: [{ t: '¡Aspa! Cambian las esquinas, no los lados.', toque: true }],
@@ -10081,6 +10094,7 @@ const PP_AGENDA_DATOS = (() => {
       p('w34n1', 'Agujeros gemelos', 'i-agujero-rosa'), p('w35n1', 'Hielo espacial', 'i-copo'), p('w36n1', 'Gominolas duras', 'i-burbujas'),
       p('w37n1', 'Por dónde sale', 'i-agujero-menta'), p('w38n1', 'Todo mezclado', 'i-cohete'), p('w39n1', 'Planetas primero', 'i-planeta'),
       p('w40n1', 'El CEO del espacio', 'sl-ceo'),
+      p('r4_planeta', 'Compañeros de planetas', 'sl-nebulin'), p('r4_agujero', 'Compañeros de agujeros', 'sl-cadete'),
     ], 'espacio'),
     cap('companeros', 'Compañeros', 'pg-gatito', '#8eeee4', [
       p('amigo', 'Tu amigo', 'sl-osito'), p('saltosGrande', 'Tableros grandes', 'sl-bunny'), p('arcoiris', 'La burbuja arcoíris', 'pg-arcoiris'), p('escondidos', 'Compañeros escondidos', 'sl-bunny'),
@@ -10176,6 +10190,8 @@ const PP_AGENDA_PISTAS = Object.freeze({
   w38n1: 'Llega a la Galaxia de Piruleta.',
   w39n1: 'Llega al Jardín de Estrellas.',
   w40n1: 'Llega al Portal de las Constelaciones.',
+  // los compañeros de rescate del espacio (tarea 747)
+  r4_planeta: 'Rescata a Nebulín en la Nebulosa de Algodón.', r4_agujero: 'Rescata al Cadete en la Estación Orbital.',
   // las piezas de los compañeros antes de su mundo (tarea 730)
   pocas_aspa: 'Llega a la Selva de los Tucanes.', pocas_petalo: 'Llega al Oasis del Desierto.', pocas_cohete: 'Llega al Volcán de Gominola.',
   pocas_aspaGrande: 'Llega a la Fábrica de Juguetes.',

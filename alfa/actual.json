@@ -1,8 +1,8 @@
 {
- "build": 1882,
- "hash": "d5339c9",
- "fecha": "2026-12-10T07:30:40Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-btr6fb",
+ "build": 1883,
+ "hash": "b3d85df",
+ "fecha": "2026-12-10T08:01:29Z",
+ "mensaje": "Arreglo la mezcla con main: index.html sin marcas de conflicto",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

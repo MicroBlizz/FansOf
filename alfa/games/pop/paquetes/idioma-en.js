@@ -798,6 +798,9 @@ IDIOMA.add({
   "¡Ya tengo la versión nueva! Toca para estrenarla.": "I've got the new version! Tap to try it out.",
   "¡Estrenar!": "Try it!",
   "Luego": "Later",
+  // versión importante, sin «Luego» (tarea 777, ADR 391)
+  "¡Esta versión es importante! Actualiza para seguir jugando.": "This version is important! Update to keep playing.",
+  "¡Actualizar ya!": "Update now!",
   "Tablero grande: dos dedos lo acercan y uno lo mueve.": "Big board: two fingers zoom in, one finger moves it.",
   "Los corazones de amigos van al bote, para cuando te quedes sin.": "Hearts from friends go in your jar, for when you run out.",
   "¡Trae a tus amigos! En el nivel 10, premio para los dos.": "Bring your friends! At level 10, you both get a prize.",

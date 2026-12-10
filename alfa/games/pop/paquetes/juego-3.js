@@ -14,11 +14,11 @@ const PP_YOSHI = (() => {
     'mar-nivel': [-0.014, -0.018], 'mar-vs': [-0.011, 0.023], 'nubes-nivel': [0.025, -0.059], 'nubes-vs': [0, 0.018], 'pasteleria-nivel': [-0.014, -0.028], 'pasteleria-vs': [0.002, 0.025],
     'playa-nivel': [0.006, 0.015], 'playa-vs': [-0.003, 0.004],
     'sakura-nivel': [0.009, -0.016], 'sakura-vs': [-0.018, -0.034],
-    'nebulosa-nivel': [0.04, 0.037], 'nebulosa-vs': [-0.017, -0.056], 'anillos-nivel': [-0.003, -0.018], 'anillos-vs': [-0.006, -0.016],
-    'meteoritos-nivel': [0.066, 0.077], 'meteoritos-vs': [-0.008, -0.015], 'estacion-nivel': [0.01, 0.007], 'estacion-vs': [0.008, 0.005],
-    'cometa-nivel': [0.005, 0.013], 'cometa-vs': [-0.006, -0.012], 'asteroides-nivel': [0.002, 0.001], 'asteroides-vs': [-0.007, 0.022],
-    'agujero-nivel': [0, -0.003], 'agujero-vs': [-0.006, -0.016], 'galaxia-nivel': [-0.005, -0.016], 'galaxia-vs': [-0.008, -0.013],
-    'jardin-estrellas-nivel': [-0.011, -0.014], 'jardin-estrellas-vs': [-0.04, -0.075], 'portal-nivel': [-0.017, -0.032], 'portal-vs': [0.003, 0.03],
+    'nebulosa-nivel': [0.008, 0.013], 'nebulosa-vs': [-0.017, -0.056], 'anillos-nivel': [-0.003, -0.009], 'anillos-vs': [-0.006, -0.016],
+    'meteoritos-nivel': [-0.001, 0.003], 'meteoritos-vs': [-0.008, -0.015], 'estacion-nivel': [0.01, 0.013], 'estacion-vs': [0.008, 0.005],
+    'cometa-nivel': [0.005, 0.02], 'cometa-vs': [-0.006, -0.012], 'asteroides-nivel': [-0.01, -0.003], 'asteroides-vs': [-0.007, 0.022],
+    'agujero-nivel': [0, -0.001], 'agujero-vs': [-0.006, -0.016], 'galaxia-nivel': [-0.009, -0.015], 'galaxia-vs': [-0.008, -0.013],
+    'jardin-estrellas-nivel': [-0.012, -0.013], 'jardin-estrellas-vs': [-0.04, -0.075], 'portal-nivel': [-0.018, -0.032], 'portal-vs': [0.003, 0.03],
   });
   const imagenes = Object.freeze(['fondo-jardin-pesadilla', ...bichos.map(b => 'f-' + b + '-y'),
     ...caminos.flatMap(w => ['suelo', 'adorno-1', 'adorno-2', 'adorno-3', 'nivel', 'vs'].map(s => 'cm-' + w + '-' + s))]);

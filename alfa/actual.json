@@ -1,8 +1,8 @@
 {
- "build": 1887,
- "hash": "2cade7d",
- "fecha": "2026-12-10T10:40:58Z",
- "mensaje": "Pop app: una versión marcada importante obliga a actualizar (tarea 777, ADR 391)",
+ "build": 1888,
+ "hash": "94098be",
+ "fecha": "2026-12-10T10:50:34Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-xq4mmj",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

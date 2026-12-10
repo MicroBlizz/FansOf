@@ -1,8 +1,8 @@
 {
- "build": 1900,
- "hash": "bb75afe",
- "fecha": "2026-12-10T17:22:48Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-cvn1n2",
+ "build": 1901,
+ "hash": "c575d99",
+ "fecha": "2026-12-10T18:07:07Z",
+ "mensaje": "Pop: los textos de Lola en los duelos, en bocadillo blanco y el doble de rato (tarea 805 del tablero, ADR 398)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

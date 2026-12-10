@@ -193,15 +193,20 @@ function ppPintaEfectos(c, t) {
 }
 // un texto que flota: sube 50 y se apaga; el grande (en los duelos) se parte en líneas para caber (tarea #129)
 function ppPintaFlota(c, x) {
-  const k = x.t / x.dura, y = x.y - k * 50;
+  const k = x.t / x.dura;
   c.save(); c.globalAlpha = ppFlotaAlfa(k, x.grande);
-  if (!x.grande) ppTexto(c, x.s, x.x, y, x.tam, x.col);
-  else {
-    c.font = `700 ${Math.round(x.tam * PP_LETRA)}px ${PP_FUENTE}`;
-    const lineas = ppPartirLineas(x.s, PP_FLOTA.anchoDuelo, s => c.measureText(s).width), alto = x.tam * PP_LETRA * 1.15;
-    lineas.forEach((l, j) => ppTexto(c, l, x.x, y + (j - (lineas.length - 1) / 2) * alto, x.tam, x.col));
-  }
+  if (!x.grande) ppTexto(c, x.s, x.x, x.y - k * 50, x.tam, x.col);
+  else ppPintaBocadillo(c, x);
   c.restore();
+}
+// el bocadillo de un duelo (tarea 805): blanco, con borde y letra de color, quieto y centrado en (270, y) para que se lea entero
+function ppPintaBocadillo(c, x) {
+  const B = PP_FLOTA.bocadillo;
+  c.font = `700 ${Math.round(x.tam * PP_LETRA)}px ${PP_FUENTE}`;
+  const lineas = ppPartirLineas(x.s, PP_FLOTA.anchoDuelo, s => c.measureText(s).width), alto = x.tam * PP_LETRA * 1.2;
+  const h = lineas.length * alto + B.margen * 2, y0 = x.y - h / 2, x0 = 270 - B.ancho / 2;
+  c.fillStyle = B.fondo; c.strokeStyle = B.borde; c.lineWidth = 6; c.beginPath(); c.roundRect(x0, y0, B.ancho, h, B.radio); c.fill(); c.stroke();
+  lineas.forEach((l, j) => ppTexto(c, l, 270, y0 + B.margen + alto * (j + 0.5), x.tam, B.letra, 'center', B.fondo));
 }
 // como ppTexto, pero si no cabe en `ancho` la letra encoge (tarea #129)
 function ppTextoCabe(c, s, x, y, tam, ancho, col, borde) {

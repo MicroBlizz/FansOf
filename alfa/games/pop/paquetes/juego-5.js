@@ -331,25 +331,30 @@ function ppTermina(victoria) {
 // Fans of Pop · LETRAS DEL DUELO (tarea #129, reporte 23 de Pepins: «en el duelo se ve todo muy pequeño»). En los duelos (jefes y
 // niveles difíciles del camino, el CEO de la portada y contra gente) la cabecera, la regla y los textos que flotan (los de Lola) van
 // más grandes. Aquí, las reglas sin dibujo: el tamaño y la duración de un texto que flota y cómo se parte un texto en líneas.
+// Los de Lola en un duelo salen en un bocadillo blanco (tarea 805).
 // El dibujo está en js/comun/dibujo/pintar.js (ppPintaFlota), js/comun/nim/nimnivel.js (ppMarcadorNim) y js/modos/duelo/duelo.js (ppPintaDuelo).
 'use strict';
 // alto del panel de arriba en los duelos (antes 150): cabe la regla en dos líneas
 const PP_CABECERA_DUELO = 182;   // con 960 de alto el tablero empieza en 200: el panel acaba justo ahí
+// En un duelo el texto va en un bocadillo blanco con letra de color (tarea 805, ADR 398: Pepins, «no da tiempo a leer o sale muy pequeñito
+// en azul»), unas 10 letras por segundo: entre 3 y 7 s. `anchoDuelo`: lo que cabe de texto dentro del bocadillo; `entra`/`sale`: lo que tarda
+// en aparecer y en irse, en fracción del rato
 const PP_FLOTA = Object.freeze({
   normal: Object.freeze({ tam: 34, dura: 1, grande: false }),   // fuera de los duelos, como siempre
-  tamDuelo: 44, letrasPorSegundo: 22, durMin: 1.4, durMax: 2.8, anchoDuelo: 480,
+  tamDuelo: 40, letrasPorSegundo: 10, durMin: 3, durMax: 7, anchoDuelo: 400, sale: 0.15,
+  bocadillo: Object.freeze({ letra: '#c43a84', borde: '#ff8cc6', fondo: '#fff', ancho: 460, radio: 22, margen: 15 }),
 });
-// Un texto que flota: fuera de los duelos, el de siempre (1 s); en un duelo, más grande y más rato cuanto más largo sea (para
+// Un texto que flota: fuera de los duelos, el de siempre (1 s); en un duelo, en bocadillo y más rato cuanto más largo sea (para
 // que dé tiempo a leer los consejos de Lola)
 function ppFlotaEstilo(s, enDuelo) {
   if (!enDuelo) return PP_FLOTA.normal;
   const dura = Math.min(PP_FLOTA.durMax, Math.max(PP_FLOTA.durMin, String(s).length / PP_FLOTA.letrasPorSegundo));
   return Object.freeze({ tam: PP_FLOTA.tamDuelo, dura, grande: true });
 }
-// La opacidad con `k` de 0 (sale) a 1 (se va): el normal se apaga desde el principio; el grande se queda entero el 60 % del rato
+// La opacidad con `k` de 0 (sale) a 1 (se va): el normal se apaga desde el principio; el bocadillo se queda entero y se va al final
 function ppFlotaAlfa(k, grande) {
   const f = Math.min(1, Math.max(0, k));
-  return grande ? Math.min(1, (1 - f) / 0.4) : 1 - f;
+  return grande ? Math.min(1, (1 - f) / PP_FLOTA.sale) : 1 - f;
 }
 // Parte `s` en líneas de como mucho `ancho` (lo mide `mide`, que da el ancho de un trozo). Palabra a palabra; una palabra que no
 // cabe sola va en su propia línea.
@@ -2945,7 +2950,11 @@ function ppFxDano() { PP_FX.dano = 1; PP_FX.temblor = Math.max(PP_FX.temblor, 0.
 function ppFxCura(n) { ppFlota('+' + n, 270, 205, '#7bff7b', false); for (let k = 0; k < 12; k++) PP_FX.parts.push({ x: rand(60, 200), y: 92, vx: rand(-30, 30), vy: rand(-120, -40), r: rand(3, 5), t: 0, vida: 0.8, col: '#7bff7b' }); }
 // un texto que flota y se va; en los duelos, más grande y más rato (tarea #129, js/comun/dibujo/letras-duelo.js). `grande` false: el de siempre
 // (el -1 y el +1 de los corazones, que salen junto a la cabecera y no deben taparla)
-function ppFlota(s, x, y, col, grande = ppEnDuelo()) { PP_FX.textos.push({ s, x, y, col, t: 0, ...ppFlotaEstilo(s, grande) }); }
+// en un duelo sale en bocadillo y uno nuevo quita el anterior (si no, se pisarían: duran de 3 a 7 s; tarea 805)
+function ppFlota(s, x, y, col, grande = ppEnDuelo()) {
+  if (grande) PP_FX.textos = PP_FX.textos.filter(t => !t.grande);
+  PP_FX.textos.push({ s, x, y, col, t: 0, ...ppFlotaEstilo(s, grande) });
+}
 const ppEnDuelo = () => PP_PANT.actual === 'duelo' || !!(PP_PANT.actual === 'sala' && PP_P && PP_P.T && PP_P.T.nim);
 // un slime del equipo actúa: su hueco brilla y da un saltito
 function ppFxHabilidad(id) { PP_FX.brilla[id] = 1; fire('pp-companero', id); }   // un compañero actúa: brilla su hueco y lo cuenta el medidor de fps (js/comun/partida/rendimiento-partida.js)
@@ -3974,15 +3983,20 @@ function ppPintaEfectos(c, t) {
 }
 // un texto que flota: sube 50 y se apaga; el grande (en los duelos) se parte en líneas para caber (tarea #129)
 function ppPintaFlota(c, x) {
-  const k = x.t / x.dura, y = x.y - k * 50;
+  const k = x.t / x.dura;
   c.save(); c.globalAlpha = ppFlotaAlfa(k, x.grande);
-  if (!x.grande) ppTexto(c, x.s, x.x, y, x.tam, x.col);
-  else {
-    c.font = `700 ${Math.round(x.tam * PP_LETRA)}px ${PP_FUENTE}`;
-    const lineas = ppPartirLineas(x.s, PP_FLOTA.anchoDuelo, s => c.measureText(s).width), alto = x.tam * PP_LETRA * 1.15;
-    lineas.forEach((l, j) => ppTexto(c, l, x.x, y + (j - (lineas.length - 1) / 2) * alto, x.tam, x.col));
-  }
+  if (!x.grande) ppTexto(c, x.s, x.x, x.y - k * 50, x.tam, x.col);
+  else ppPintaBocadillo(c, x);
   c.restore();
+}
+// el bocadillo de un duelo (tarea 805): blanco, con borde y letra de color, quieto y centrado en (270, y) para que se lea entero
+function ppPintaBocadillo(c, x) {
+  const B = PP_FLOTA.bocadillo;
+  c.font = `700 ${Math.round(x.tam * PP_LETRA)}px ${PP_FUENTE}`;
+  const lineas = ppPartirLineas(x.s, PP_FLOTA.anchoDuelo, s => c.measureText(s).width), alto = x.tam * PP_LETRA * 1.2;
+  const h = lineas.length * alto + B.margen * 2, y0 = x.y - h / 2, x0 = 270 - B.ancho / 2;
+  c.fillStyle = B.fondo; c.strokeStyle = B.borde; c.lineWidth = 6; c.beginPath(); c.roundRect(x0, y0, B.ancho, h, B.radio); c.fill(); c.stroke();
+  lineas.forEach((l, j) => ppTexto(c, l, 270, y0 + B.margen + alto * (j + 0.5), x.tam, B.letra, 'center', B.fondo));
 }
 // como ppTexto, pero si no cabe en `ancho` la letra encoge (tarea #129)
 function ppTextoCabe(c, s, x, y, tam, ancho, col, borde) {

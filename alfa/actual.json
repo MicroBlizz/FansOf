@@ -1,8 +1,8 @@
 {
- "build": 1904,
- "hash": "8ab477f",
- "fecha": "2026-12-10T19:25:16Z",
- "mensaje": "Pop: Nebulín y los de planeta no saltan a planetas sin anillo, y se ve la onda y el portal al caer (tarea 747 del tablero)",
+ "build": 1905,
+ "hash": "f765885",
+ "fecha": "2026-12-10T19:39:53Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-ha30wo",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

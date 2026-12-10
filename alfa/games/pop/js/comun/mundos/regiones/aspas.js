@@ -60,9 +60,22 @@ function ppSuyasDe(esp, falta, fx, miel, mask, n) {
   }
   if (!fx.prefiere || !esp) return v;
   for (let i = 0; i < falta.length; i++) {
-    if (falta[i] > 0 && ppEsSuya(esp[i], fx.prefiere, falta[i]) && !(fx.miel && miel && miel.has(i))) v.push(i);
+    if (ppSigueArriba(esp, falta, mask, n, i) && ppEsSuya(esp[i], fx.prefiere, falta[i]) && !(fx.miel && miel && miel.has(i))) v.push(i);
   }
   return v;
+}
+// ¿le sirve aún a un compañero la casilla i? Una pieza, si sigue arriba. Un PLANETA, si a su anillo le queda alguna burbuja arriba, esté él
+// hundido o no (su hueco guarda el poder, tarea 804): así no salta a un planeta que ya no revienta nada (Pepins, 10-12-2026, tarea 747).
+// Sin máscara (llamada vieja), solo si el planeta sigue arriba
+function ppSigueArriba(esp, falta, mask, n, i) {
+  if (!(esp && esp[i] === PP_ESP.planeta && mask && n)) return falta[i] > 0;
+  return !!mask[i] && ppEfectoPlaneta(n, mask, i).some(o => o !== i && falta[o] > 0);
+}
+// ¿sigue valiendo, al llegar, la casilla j a la que voló un compañero (ppSaltaSlime, js/comun/partida/partida.js)? Si era de las suyas, si aún
+// lo es (un planeta hundido vale mientras a su anillo le queden burbujas); si no, si sigue arriba y en la solución
+function ppSaltoSirve(T, fx, suyas, j) {
+  if (suyas.includes(j)) return ppSuyasDe(T.esp, T.up, fx, T.miel, T.mask, T.n).includes(j);
+  return !!T.up[j] && T.sol.has(j);
 }
 // los destinos de un salto de `golpes` entre las suyas ya barajadas: las primeras o, con `mismo` (Zorro Guadaña), todos los golpes sobre la primera
 const ppDestinosSalto = (suyas, golpes, mismo) => (mismo ? (suyas.length ? Array(golpes).fill(suyas[0]) : []) : suyas.slice(0, golpes));

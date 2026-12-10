@@ -245,9 +245,10 @@ function ppSaltaSlime(id, k, golpes) {
     ppFxVuelo(id, k, i, T.n, dur);
     setTimeout(() => {
       if (!PP_P || PP_P.T !== T || T.hecho) return;
-      let j = i; if (!T.up[j] || (!suyas.includes(j) && !T.sol.has(j))) { const s = [...T.sol]; if (!s.length) return; j = s[0]; }   // si ya no hace falta esa, otra de la solución
+      let j = i; if (!ppSaltoSirve(T, fx, suyas, j)) { const s = [...T.sol]; if (!s.length) return; j = s[0]; }   // si ya no sirve, otra de la solución (aspas.js)
       const r = ppToca(T, j, true); if (!r) return;
       ppFxToque(T, j, r); PP_ATAQUE_FX.golpe(T, j, id);
+      PP_ESPACIO_DIBUJO.salto(T, j);   // región 4: onda y portal a la vista (tarea 747)
       ppManitaSigue(T);
       if (!comboSubido) comboSubido = ppComboAmigo(T, r, j);
       ppTrasToque(T, j, r);

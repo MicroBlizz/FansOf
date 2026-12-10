@@ -9201,9 +9201,12 @@ function ppVicEncaja(t) {
 const PP_VIC_MONTAJE = (() => {
   // dónde se corta cada dibujo (px de la imagen: arriba, derecha, abajo, izquierda). El de Sakura lleva flores junto a las esquinas
   // y las corta más grandes para que entren enteras (reporte 102). El de Aurora lleva la cabaña y la montaña en el centro de arriba:
-  // su corte izquierdo llega hasta pasada la montaña para que no se repitan en el vaivén (tarea 615)
+  // su corte izquierdo llega hasta pasada la montaña para que no se repitan en el vaivén (tarea 615). El del Mirador corta arriba
+  // por debajo de la nube del lado izquierdo (salía tres veces) y el de la Lavanda deja de lado solo el tubo liso entre el lazo y la
+  // flor (el vaivén partía flores y lazos por la mitad) (tarea 575)
   const CORTES = Object.freeze({ '': Object.freeze([164, 164, 164, 164]), sakura: Object.freeze([190, 170, 164, 280]),
-    aurora: Object.freeze([164, 150, 164, 312]) });
+    aurora: Object.freeze([164, 150, 164, 312]), mirador: Object.freeze([280, 164, 164, 164]),
+    lavanda: Object.freeze([274, 164, 212, 164]) });
   const ESCALA = 112 / 164;   // de px de la imagen a px de pantalla: la esquina de 164 se ve a 112
   const cortes = nombre => CORTES[nombre] || CORTES[''];
   const tramo = (de, a, espejo) => Object.freeze({ de, a, espejo });

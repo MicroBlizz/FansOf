@@ -1,8 +1,8 @@
 {
- "build": 1901,
- "hash": "c575d99",
- "fecha": "2026-12-10T18:07:07Z",
- "mensaje": "Pop: los textos de Lola en los duelos, en bocadillo blanco y el doble de rato (tarea 805 del tablero, ADR 398)",
+ "build": 1902,
+ "hash": "f2f55a0",
+ "fecha": "2026-12-10T18:54:26Z",
+ "mensaje": "Pop: la pegatina de la fresa recupera el rabillo verde (se había recortado como fondo) (tarea 797 del tablero)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

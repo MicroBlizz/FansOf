@@ -2457,7 +2457,7 @@ function ppTienda(vuelta, pestana) {
   if (vuelta !== undefined) { PP_TIENDA_VUELTA = vuelta; ppTiendaOlvida(); }   // sin decir nada (al cambiar de pestaña o al repintar tras comprar) se mantiene
   if (pestana) PP_TIENDA_PESTANA = pestana;
   if (ppVentaCerrada() && PP_TIENDA_PESTANA === 'perlas') PP_TIENDA_PESTANA = 'ayudas';   // un menor no ve los packs con euros
-  const t = ppAbre(`<h2>${tr('Tienda')}</h2><p class="pp-sub pp-tienda-tienes">${ppTiendaTienesHtml()}</p>`, true);   // a donde vuela lo comprado (js/comun/tienda/tienda-vuelo.js, tarea #270)
+  const t = ppAbre(`<h2>${tr('Tienda')}</h2><div class="pp-tienda-tienes" role="group">${ppTiendaTienesHtml()}</div>`, true);   // a donde vuela lo comprado (js/comun/tienda/tienda-vuelo.js, tarea #270)
   const tabs = document.createElement('div'); tabs.className = 'pp-tabs';
   for (const [k, txt] of [['ofertas', tr('Ofertas')], ['perlas', tr('Perlas')], ['ayudas', tr('Ayudas')], ['bandejas', tr('Bandejas')]].filter(([k]) => !(k === 'perlas' && ppVentaCerrada()))) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'pp-tab' + (PP_TIENDA_PESTANA === k ? ' pp-on' : '') + (k === 'perlas' ? ' pp-tab-perlas' : ''); b.textContent = txt;
@@ -2748,7 +2748,7 @@ const PP_VUELO_R = (() => {
 // Fans of Pop · LO QUE COMPRAS VUELA Y LA HUCHA SE ROMPE (tarea #270, Pepins 21-11-2026; boceto B «estallido y vuelo» y hucha 2
 // «martillazo»): al pulsar una tarjeta de la tienda se hace una foto de lo que tienes (PP_VUELO_R, js/comun/tienda/tienda-vuelo-reglas.js); cuando
 // la tienda se vuelve a pintar con la compra hecha (también la de euros, que entrega el servidor), lo ganado sale en abanico de la
-// tarjeta, flota un momento y vuela al «Tienes:» de arriba, que cuenta hacia arriba al llegar cada icono. El vuelo es el de las
+// tarjeta, flota un momento y vuela a «TU MOCHILA» de arriba, que cuenta hacia arriba al llegar cada icono. El vuelo es el de las
 // monedas de la victoria (ppVicVuelaNodo, js/comun/victoria/victoria-panel.js). Solo transform y opacity: va a 60 fps en el móvil. Con «reducir
 // movimiento» en el móvil no vuela nada: la cifra ya sale bien.
 'use strict';
@@ -2767,13 +2767,15 @@ function ppTiendaToque(tarjeta) { PP_VUELO_ANTES = Object.assign({ foto: ppVuelo
 // al cerrar la tienda o abrirla de nuevo desde fuera, la foto deja de valer
 function ppTiendaOlvida() { PP_VUELO_ANTES = null; }
 // una cosa de «Tienes:», con su sitio para que le lleguen los iconos
-const ppTienesHtml = (k, ico, col, n) => `<span class="pp-precio pp-tienes" data-k="${k}">${ppIcono(ico, 28, col)}<span class="pp-tienes-n">${n}</span></span>`;
+// (su `tipo` da el color de la pastilla en la mochila: css/tienda-vuelo.css)
+const ppTienesHtml = (k, ico, col, n, tipo = '') => `<span class="pp-precio pp-tienes${tipo ? ' pp-tienes-' + tipo : ''}" data-k="${k}">${ppIcono(ico, 28, col)}<span class="pp-tienes-n">${n}</span></span>`;
 // el «Tienes:» de arriba de la tienda, en todas las pestañas y con TODO aunque esté a 0, para comparar y ver qué falta (Pepins
-// 10-12-2026): perlas, monedas, cada ayuda y los corazones infinitos (su reloj, o 0 si no tienes)
+// 10-12-2026): perlas, monedas, cada ayuda y los corazones infinitos (su reloj, o 0 si no tienes). Va dentro de TU MOCHILA (opción B del
+// boceto de Pepins, 10-12-2026, tarea 788): un recuadro kawaii con su etiqueta y cada cosa en una pastilla
 function ppTiendaTienesHtml() {
   const cosas = [{ k: 'perlas', tipo: 'perlas' }, { k: 'monedas', tipo: 'monedas' }, ...Object.keys(PP_CFG.ayudas).map(k => ({ k, tipo: 'ayuda' })), { k: 'infinitas', tipo: 'infinitas' }];
   const n = g => (g.tipo === 'ayuda' ? (SAVE.ayudas && SAVE.ayudas[g.k]) || 0 : g.tipo === 'infinitas' ? (ppInfinitas() ? ppInfinitasReloj() : 0) : SAVE[g.k] || 0);
-  return `${tr('Tienes:')} ${cosas.map(g => ppTienesHtml(g.k, ppVueloIco(g), ppVueloColor(g), n(g))).join(' · ')}`;
+  return `<span class="pp-mochila-tit">${tr('TU MOCHILA')}</span>${cosas.map(g => ppTienesHtml(g.k, ppVueloIco(g), ppVueloColor(g), n(g), g.tipo)).join('')}`;
 }
 // la tienda ya está pintada con la compra hecha: si hay algo ganado desde la foto, vuela
 function ppTiendaVuela(t) {
@@ -2790,7 +2792,7 @@ function ppVueloSitio(fila, g) {
   if (ya) return ya;
   const h = document.createElement('span'); h.innerHTML = ppTienesHtml(g.k, ppVueloIco(g), ppVueloColor(g), '');
   const s = h.firstElementChild; s.classList.add('pp-tienes-entra');
-  fila.append(' · ', s);
+  fila.append(s);
   return s;
 }
 // los iconos de `g` salen de `o` y vuelan a `sitio`, que marca la cifra de antes y cuenta al llegar cada uno; al llegar el último, `fin`

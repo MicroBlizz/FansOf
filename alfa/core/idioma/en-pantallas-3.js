@@ -77,7 +77,7 @@ IDIOMA.add({
   "CÓMO SE JUEGA": "HOW TO PLAY",
   "Código de progreso": "Progress code",
   "Cómo se juega": "How to play",
-  "De 3 a 14 letras o números. Lo puedes cambiar cuando quieras en tu perfil.": "3 to 14 letters or numbers. You can change it any time in your profile.",
+  "De 3 a 14 letras o números. Lo puedes cambiar en tu perfil.": "3 to 14 letters or numbers. You can change it in your profile.",
   "Diarias": "Daily",
   "Dificultad": "Difficulty",
   "EJECUTIVO": "EXECUTIVE",

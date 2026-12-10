@@ -61,19 +61,40 @@ function avatarOf() { const a = SAVE.avatar; if (a && avatarList().includes(a)) 
 function openName(first) {
   $('#name-title').textContent = first ? '¿CÓMO TE LLAMAS?' : 'CAMBIAR NOMBRE';
   const N = RETOS.nombre || { primera: '<b>¡Hola! Soy Lola</b>, me despidió Microblizz. Antes de empezar, ¿cómo quieres que te llame? Será tu nombre en tu perfil y en el chat de las partidas.', cambio: 'Así te verán en tu perfil y en el chat de las partidas.' };
-  $('#name-text').innerHTML = first ? N.primera : N.cambio;
+  const dias = !first && typeof CUENTA !== 'undefined' && CUENTA.activa && !CUENTA.invitado ? ` <span>${tr('Con tu cuenta se cambia gratis una vez cada {n} días.', { n: CUENTA_NOMBRE.DIAS })}</span>` : '';
+  $('#name-text').innerHTML = first ? N.primera : N.cambio + dias;
   $('#name-cancel').hidden = first;
   const inp = $('#name-in'); inp.value = SAVE.name || ''; $('#name-err').textContent = '';
   $('#scr-name').hidden = false;
   setTimeout(() => { try { inp.focus(); } catch (e) { /* sin foco */ } }, 60);
 }
-function nameOk() {
+// con cuenta, cambiar el nombre es cambiar el de la cuenta: primero se pregunta al servidor, que lo deja una vez cada 7 días (servidor/299, tarea 787);
+// si dice que no, se enseña por qué y se queda el de antes. La primera vez con cuenta, si la cuenta ya tiene nombre, vale ese (aplicaPerfil); si no,
+// el escrito se sube (la primera vez no cuenta para los 7 días). Sin cuenta o invitado, el nombre es de esta partida, como siempre.
+let nameBusy = false;
+async function nameOk() {
   const n = cleanName($('#name-in').value);
-  if (n.length < NAME_MIN) { $('#name-err').textContent = `Tiene que tener al menos ${NAME_MIN} letras o números.`; play('deny'); return; }
-  const first = !SAVE.name;
+  if (n.length < NAME_MIN) { $('#name-err').textContent = tr(CUENTA_NOMBRE.aviso('nombre_corto')); play('deny'); return; }
+  const first = !SAVE.name, conCuenta = typeof CUENTA !== 'undefined' && CUENTA.activa && !CUENTA.invitado;
+  if (!conCuenta || n === SAVE.name) { setName(n, first, conCuenta); return; }
+  if (nameBusy) return;
+  nameBusy = true; $('#name-ok').disabled = true; $('#name-err').textContent = tr('Comprobando…');
+  let r = null, adoptado = false;
+  try {
+    if (first) { await aplicaPerfil(); adoptado = !!SAVE.name; if (!adoptado) setName(n, true, true); }   // la cuenta ya tenía nombre: ese es (aplicaPerfil cierra la ventana)
+    else r = await CUENTA_NOMBRE_CASOS.sesion.cambiar(n);
+  } finally { nameBusy = false; $('#name-ok').disabled = false; }
+  if (adoptado) { toast(`¡Encantada, ${SAVE.name}!`, true); (RETOS.trasNombre || titlePopups)(); return; }
+  if (!r) return;
+  if (r.ok) { setName(r.nombre, false, false); return; }   // aunque cerrara la ventana mientras contestaba: el servidor ya lo cambió
+  if ($('#scr-name').hidden) return;   // el «no» de una ventana que ya se cerró no se enseña
+  $('#name-err').textContent = tr(CUENTA_NOMBRE.aviso(r.motivo), { f: CUENTA_NOMBRE.cuando(r.desde, IDIOMA.actual) }); play('deny');
+}
+// apunta el nombre en la partida (y, si toca, lo sube a la cuenta sin esperar: la primera vez no cuenta para los 7 días)
+function setName(n, first, subir) {
   SAVE.name = n; if (!SAVE.since) { const d = new Date(); SAVE.since = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
   saveGame(); $('#scr-name').hidden = true; play('select');
-  if (typeof CUENTA !== 'undefined' && CUENTA.activa && !CUENTA.invitado) CUENTA.ponNombre(n).catch(() => { /* sin red o sin la función: queda el nombre de esta partida */ });
+  if (subir) CUENTA.ponNombre(n).catch(() => { /* sin red o sin la función: queda el nombre de esta partida */ });
   toast(first ? `¡Encantada, ${n}!` : `Ahora te llamas ${n}`, true);
   profileChip(); if (!$('#scr-profile').hidden) buildProfile();
   (RETOS.trasNombre || titlePopups)();
@@ -142,7 +163,7 @@ $('#btn-pass').onclick = () => { play('select'); updateWallets(); show('scr-pass
 for (const b of document.querySelectorAll('[data-mt]')) b.onclick = () => { missionTab = b.dataset.mt; play('select'); buildMissions(); };
 $('#btn-ach-all').onclick = () => achClaim(ACHF);
 $('#btn-login').onclick = claimLogin;
-$('#name-ok').onclick = nameOk;
+$('#name-ok').onclick = () => { nameOk(); };
 $('#name-in').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); nameOk(); } e.stopPropagation(); });
 $('#name-in').addEventListener('input', () => { $('#name-err').textContent = ''; });
 $('#name-dice').onclick = () => { $('#name-in').value = randomName(); $('#name-err').textContent = ''; play('roll'); };

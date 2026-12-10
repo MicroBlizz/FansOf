@@ -899,10 +899,8 @@ const CUENTA_PERFIL = (() => {
     sin_sesion: 'Entra con tu cuenta para guardarlo.',
     cara_no_vale: 'Esa cara no vale. Elige otra.',
     juego_no_vale: 'Ese juego no vale. Elige otro.',
-    nombre_corto: 'Tiene que tener al menos 3 letras o números.',
-    nombre_no_vale: 'Ese nombre no está permitido. Prueba con otro.',
-    nombre_espera: 'Ya te cambiaste el nombre hace poco: podrás cambiarlo otra vez el {f}.',   // {f}: el día (lo pone la pantalla)
-    no_disponible: 'Esto todavía no está disponible. Vuelve a probar en un rato.',
+    nombre_corto: NOMBRE.AVISOS.nombre_corto, nombre_no_vale: NOMBRE.AVISOS.nombre_no_vale,   // los del nombre, de core (tarea 787)
+    nombre_espera: NOMBRE.AVISOS.nombre_espera, no_disponible: NOMBRE.AVISOS.no_disponible,   // {f}: el día (lo pone la pantalla)
     email_mal: 'Ese email no parece bien escrito',
     email_igual: 'Ese ya es tu email.',
     sin_confirmar: 'Escribe {p} para confirmar.',   // {p}: la palabra, ya traducida (la pone la pantalla)

@@ -17,11 +17,13 @@
 .pp-ag-hoja { position: absolute; inset: 26px 26px 18px 26px; display: flex; flex-direction: column; align-items: center; text-align: center; overflow: hidden; }
 .pp-ag-washi { position: absolute; left: -26px; top: -8px; width: 150px; height: auto; transform: rotate(-12deg); opacity: 0.92; z-index: 2; pointer-events: none; }
 .pp-ag-washi2 { left: auto; right: -24px; top: 18px; transform: rotate(14deg); }
-/* las pestañas: tela de cuadritos del color de su capítulo, con costura y contorno; la del capítulo abierto sale un poco más */
-.pp-ag-pest { position: absolute; right: -38px; width: 40px; height: 80px; padding: 0; border: 3px solid #2a1a22; border-left: 0; border-radius: 0 16px 16px 0; cursor: pointer;
+/* las pestañas: tela de cuadritos del color de su capítulo, con costura y contorno; la del capítulo abierto sale un poco más.
+   Se reparten en el alto del libro (cada una encoge si no caben) y no pasan del borde de la tapa (tarea 778, opción B de Pepins, 10-12-2026) */
+.pp-ag-pests { position: absolute; top: 32px; bottom: 24px; right: -26px; width: 30px; display: flex; flex-direction: column; justify-content: center; gap: 10px; pointer-events: none; }
+.pp-ag-pest { position: relative; flex: 0 1 80px; min-height: 0; width: 26px; padding: 0; border: 3px solid #2a1a22; border-left: 0; border-radius: 0 12px 12px 0; cursor: pointer; pointer-events: auto;
   background: linear-gradient(90deg, rgba(255, 255, 255, 0.45) 50%, transparent 0) 0 0 / 12px 12px, linear-gradient(rgba(255, 255, 255, 0.45) 50%, transparent 0) 0 0 / 12px 12px, var(--c);
-  outline: 2px dashed rgba(255, 255, 255, 0.9); outline-offset: -7px; box-shadow: 0 3px 0 rgba(120, 20, 70, 0.2); }
-.pp-ag-pest-on { right: -44px; width: 46px; }
+  outline: 2px dashed rgba(255, 255, 255, 0.9); outline-offset: -6px; box-shadow: 0 3px 0 rgba(120, 20, 70, 0.2); }
+.pp-ag-pest-on { width: 30px; }
 
 /* el índice */
 .pp-ag-titulo { font-size: 46px; font-weight: 700; color: #ff4f9a; line-height: 1.05; margin-top: 18px; text-shadow: 0 3px 0 #fff; }

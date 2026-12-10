@@ -10450,8 +10450,9 @@ const PP_AGENDA_VISTA = (() => {
       <button type="button" class="pp-ag-indice">${tr('ÍNDICE')}</button></div>
       <button type="button" class="pp-ag-flecha" data-ir="1" aria-label="${tr('Siguiente')}">&gt;</button></div>`;
   }
-  const pestanas = (V, actual) => V.capitulos.map((c, n) =>
-    `<button type="button" class="pp-ag-pest${c.id === actual ? ' pp-ag-pest-on' : ''}${c.nuevas ? ' pp-ag-pest-nueva' : ''}" data-cap="${n}" style="--c:${c.color};top:${110 + n * 92}px" aria-label="${c.tapado ? '' : tr(c.titulo)}"></button>`).join('');
+  // las pestañas se reparten en el alto del libro, así caben todas aunque haya más capítulos (tarea 778: con 10 se salían por abajo)
+  const pestanas = (V, actual) => `<div class="pp-ag-pests">${V.capitulos.map((c, n) =>
+    `<button type="button" class="pp-ag-pest${c.id === actual ? ' pp-ag-pest-on' : ''}${c.nuevas ? ' pp-ag-pest-nueva' : ''}" data-cap="${n}" style="--c:${c.color}" aria-label="${c.tapado ? '' : tr(c.titulo)}"></button>`).join('')}</div>`;
 
   function ve(i) { play('select'); S.i = i; pinta(); }
   function engancha(t, V) {

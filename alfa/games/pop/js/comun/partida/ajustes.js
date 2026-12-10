@@ -42,8 +42,8 @@ const PP_CFG = {
     vidas: 12,               // llenar los corazones
     hueco: [20, 40, 80],     // el 4.º, el 5.º y el 6.º hueco del equipo (también se pueden pagar con monedas)
     jefe: 3,                 // perlas de regalo al ganar a un jefe por primera vez (la comprada «cae poco a poco jugando»)
-    // el Valle Arcoíris (mundos 11 a 20, tarea 573; Pepins, 03-12-2026): 1 por jefe y 5 por el jefazo; el resto de mundos siguen con `jefe` (js/comun/tienda/perlas-jefe.js)
-    jefeValle: { desde: 10, hasta: 19, jefe: 1, jefazo: 5 },
+    // el Valle Arcoíris (mundos 11 a 20, tarea 573; Pepins, 03-12-2026): 3 por jefe y 5 por el jefazo (Pepins, 10-12-2026; antes 1); el resto de mundos siguen con `jefe` (js/comun/tienda/perlas-jefe.js)
+    jefeValle: { desde: 10, hasta: 19, jefe: 3, jefazo: 5 },
   },
   // SALTAR AL JEFE (tarea #95, ADR 152; Pepins, 18-11-2026): atascado en el jefe del camino normal, abrir el mundo siguiente con perlas
   saltarJefe: { perlas: 40, fallos: 3, jefazos: { 19: 60 } },   // precio fijo y desde el 3.er fallo en ese jefe (js/comun/camino/saltar-jefe.js)

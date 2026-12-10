@@ -9770,7 +9770,7 @@ function ppVentanaPerfil(tab) {
   const antes = ppPfAbierta() && !tab && $pp('.pp-pf-lista') ? $pp('.pp-pf-lista').scrollTop : 0;
   PP_PF.compra = null; PP_MI.pideNombre();
   const t = ppAbre(`<h2>${tr('Mi perfil')}</h2>`, true);
-  t.classList.add('pp-perfil');
+  t.classList.add('pp-perfil', 'pp-pf-grande');   // grande, con su marco (tarea 797): solo la lista; comprar y el nombre siguen pequeñas
   const arriba = ppPfEl('div', 'pp-pf-arriba'); arriba.append(ppPfPanel(), ppPfResumen()); t.appendChild(arriba);
   if (PP_PF.aviso) t.appendChild(ppPfEl('p', 'pp-pf-aviso', ppEsc(PP_PF.aviso)));
   const tabs = ppPfEl('div', 'pp-tabs pp-pf-tabs');

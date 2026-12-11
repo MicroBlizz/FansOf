@@ -1,8 +1,8 @@
 {
- "build": 1913,
- "hash": "e487a7a",
- "fecha": "2026-12-11T05:07:10Z",
- "mensaje": "Pop: los lectores de «por dónde vas» cuentan el mundo más lejano en cualquier dificultad, tras el flag (tarea 809, nodo N5)",
+ "build": 1914,
+ "hash": "c4dce6c",
+ "fecha": "2026-12-11T10:19:24Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-v7c9hn",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

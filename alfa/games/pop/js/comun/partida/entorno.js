@@ -25,3 +25,7 @@ const PP_AUTOMATICO = (() => {
   let enCurso = false;
   return Object.freeze({ pon: si => { enCurso = !!si; }, enCurso: () => enCurso });
 })();
+// ¿el avance por dificultad (tarea 809, ADR 402) manda al guardar y apuntar victorias? Flag de vida corta, sin `ppEsPruebas()`: está a medias y no se enciende en la alfa todavía (en localhost NUCLEO.flag ya da true).
+// Se pregunta en el momento, nunca se guarda en una constante.
+const ppAvanceDificultad = () => typeof NUCLEO !== 'undefined' && typeof NUCLEO.flag === 'function'
+  && NUCLEO.flag('pop-avance-dificultad', 'Pop: el avance por dificultad (fácil, difícil y pesadilla por mundo) escribe y guarda el avance (tarea 809)', false);

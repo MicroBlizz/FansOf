@@ -7,7 +7,7 @@
 'use strict';
 let PP_P = null;
 function ppNuevaRuta() {
-  PP_P = { v: 2, equipo: [], carga: {}, estrellas: 0, est: [], nivel: 0, pendientes: [], dif: {}, estD: {}, pes: {}, estP: {}, salas: 0, T: null, tipo: null, rescatados: [], fin: null };
+  PP_P = { v: 2, equipo: [], carga: {}, estrellas: 0, est: [], nivel: 0, pendientes: [], fac: {}, abierto: 0, dif: {}, estD: {}, pes: {}, estP: {}, salas: 0, T: null, tipo: null, rescatados: [], fin: null };
   SAVE.partidas++; ppGuardaCamino();
 }
 // el camino se guarda entero (sin el tablero abierto) cada vez que cambia: al volver, se sigue en el mismo nivel
@@ -18,7 +18,7 @@ function ppGuardaCamino() {
   ppGuarda();
 }
 // los caminos de antes de los mundos (sin v: 2) no valen: se empieza de nuevo
-function ppSigueCamino() { if (!SAVE.run || SAVE.run.v !== 2) return false; PP_P = Object.assign({ T: null, dif: {}, estD: {}, pes: {}, estP: {}, pendientes: [] }, JSON.parse(JSON.stringify(SAVE.run))); return true; }
+function ppSigueCamino() { if (!SAVE.run || SAVE.run.v !== 2) return false; PP_P = Object.assign({ T: null, dif: {}, estD: {}, pes: {}, estP: {}, pendientes: [] }, JSON.parse(JSON.stringify(SAVE.run))); PP_P = PP_AVANCE.migra(PP_P, ppAvanceCfg()); return true; }   // la migración solo añade (js/comun/partida/avance-juego.js)
 // --- el jefe PENDIENTE (tarea #95, js/comun/camino/saltar-jefe.js): PP_P.pendientes = mundos cuyo jefe se saltó pagando perlas; el camino ya va por delante ---
 const ppPendiente = m => PP_SALTO.esPendiente(PP_P.pendientes, m);
 // --- el modo difícil: un mundo se abre en difícil al ganar a su jefe; PP_P.dif[m] = niveles difíciles pasados de ese mundo ---
@@ -259,6 +259,7 @@ function ppSaltaSlime(id, k, golpes) {
 // el camino solo avanza si era el siguiente nivel (repitiendo uno ya pasado, no). `saltado`: era un jefe pendiente, que se saltó con
 // perlas (tarea #95, js/comun/camino/saltar-jefe-juego.js): cuenta como nuevo, pero el camino ya iba por delante
 function ppAvanzaCamino(d, g) {
+  if (ppAvanceDificultad()) return ppAvanceGana(d, g);   // con el flag: la pieza PP_AVANCE manda (js/comun/partida/avance-juego.js)
   if (d.dif === 2) { PP_P.pes = PP_P.pes || {}; if (d.l - 1 !== (PP_P.pes[d.mundo] || 0)) return { nuevo: false }; PP_P.pes[d.mundo] = d.l; return { nuevo: true }; }
   if (d.dif) { if (d.l - 1 !== (PP_P.dif[d.mundo] || 0)) return { nuevo: false }; PP_P.dif[d.mundo] = d.l; return { nuevo: true }; }
   if (g === PP_P.nivel) { PP_P.nivel++; return { nuevo: true }; }
@@ -9856,10 +9857,11 @@ function ppVentanaAbrirMundo(d) {
 }
 // pagar y saltar: el camino pasa al nivel 1 del mundo siguiente y el jefe queda pendiente
 function ppSaltaJefe(d, r) {
-  const s = PP_SALTO.salta({ nivel: PP_P.nivel, pendientes: PP_P.pendientes }, d.mundo, ppInicioMundo(r.siguiente));
+  const av = ppAvanceDificultad(), e = av ? ppAvanceSaltaJefe(d.mundo) : null;   // con el flag, lo decide PP_AVANCE (js/comun/partida/avance-juego.js)
+  const s = av ? { ok: !!e } : PP_SALTO.salta({ nivel: PP_P.nivel, pendientes: PP_P.pendientes }, d.mundo, ppInicioMundo(r.siguiente));
   if (!s.ok) { ppAlCamino(); return; }
   if (!ppPerlas(-r.perlas, 'mundo')) { ppFaltanPerlas(r.perlas, () => ppSaltaJefe(d, r), () => ppVentanaAbrirMundo(d)); return; }   // no llegaban de verdad (lo pendiente con el servidor): a la tienda, que vuelve aquí
-  PP_P.nivel = s.nivel; PP_P.pendientes = [...s.pendientes];
+  if (av) ppAvanceAplica(e); else { PP_P.nivel = s.nivel; PP_P.pendientes = [...s.pendientes]; }
   ppGuardaCamino(); play('ppVictoria');
   ppVentanaMundoAbierto(r.siguiente);
 }

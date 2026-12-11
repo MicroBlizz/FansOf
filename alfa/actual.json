@@ -1,8 +1,8 @@
 {
- "build": 1911,
- "hash": "9598239",
- "fecha": "2026-12-11T04:21:44Z",
- "mensaje": "Pop: pieza de dominio PP_AVANCE, avance por mundo y dificultad (tarea 809, nodo N2)",
+ "build": 1912,
+ "hash": "8a963c5",
+ "fecha": "2026-12-11T04:42:54Z",
+ "mensaje": "Pop: guardado y victorias por PP_AVANCE tras el flag pop-avance-dificultad (tarea 809, nodo N3)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

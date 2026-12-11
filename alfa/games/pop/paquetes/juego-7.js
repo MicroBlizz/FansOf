@@ -24,7 +24,7 @@ function ppAmFichaPinta(t, f, a) {
   t.appendChild(ppAmEl('p', 'pp-amf-nombre', f.nombre || tr('Alguien')));
   if (!f.cifras) { t.appendChild(ppAmEl('p', 'pp-sub', tr('Todavía no ha subido sus cifras. Le saldrán cuando juegue con la última versión.'))); if (a) t.appendChild(ppAmHojaBotones(a, true)); return; }
   const chips = ppAmEl('div', 'pp-amf-chips');
-  chips.append(ppAmEl('span', 'pp-amf-chip', tr('{n} estrellas', { n: f.estrellas })), ppAmEl('span', 'pp-amf-chip', tr('{n} días seguidos', { n: f.dias })));
+  chips.append(ppAmEl('span', 'pp-amf-chip', (ppAvanceDificultad() ? tr('{n} puntos', { n: f.puntos }) : tr('{n} estrellas', { n: f.estrellas }))), ppAmEl('span', 'pp-amf-chip', tr('{n} días seguidos', { n: f.dias })));
   t.appendChild(chips);
   t.append(ppAmFichaBarra(tr('Mundos'), Math.min(PP_MUNDOS.length, f.mundo + 1), PP_MUNDOS.length),
     ppAmFichaBarra(tr('Compañeros'), f.companeros, PP_SLIME_IDS.length));

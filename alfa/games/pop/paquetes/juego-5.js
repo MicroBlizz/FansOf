@@ -6793,24 +6793,23 @@ function ppPvpLimpia() {
 // DIFÍCIL y los DUELOS ganados (contra el CEO, los rivales del camino y la gente). Se suben solas (ppSubeMarcas) al acabar algo que
 // pueda mejorarlas y al arrancar, con la cuenta de core (también la de invitado, sin pedir nada). En el ranking solo sale tu apodo.
 'use strict';
-const PP_RANK = { tab: 'estrellas', datos: {}, subiendo: false };
+const PP_RANK = { tab: 'estrellas', filtro: 'todo', datos: {}, subiendo: false };   // filtro: el de la pestaña «Estrellas» con el flag
 const ppHayRanking = () => typeof CUENTA !== 'undefined' && CUENTA.activa;
-// tus marcas de ahora: las estrellas salen de tu récord por nivel (SAVE.mejor: 'd' delante = difícil)
+// tus marcas de ahora: las estrellas salen de tu récord por nivel (SAVE.mejor: 'd' delante = difícil, 'p' = pesadilla; reglas en js/comun/amigos/ranking-reglas.js).
+// Con el flag `pop-avance-dificultad` suben también el difícil solo y la pesadilla sola (servidor/307-pop-ranking-por-dificultad.sql)
 function ppMisMarcas() {
-  let est = 0, dif = 0;
-  for (const k in SAVE.mejor || {}) { if (k[0] === 'd' || k[0] === 'p') dif += SAVE.mejor[k]; else est += SAVE.mejor[k]; }   // pesadilla cuenta en «Difícil»
-  const duelos = (SAVE.duelo ? SAVE.duelo.gan : 0) + (SAVE.pvp ? SAVE.pvp.gan : 0) + (SAVE.dueloNivel || 0);
-  return { memoria: (SAVE.memoria && SAVE.memoria.marca) || 0,   // Memoria: solo rondas sin ayudas (tarea 439)
-     estrellas: est, dificil: dif, duelos };
+  const duelos = (SAVE.duelo ? SAVE.duelo.gan : 0) + (SAVE.pvp ? SAVE.pvp.gan : 0) + (SAVE.dueloNivel || 0), memoria = (SAVE.memoria && SAVE.memoria.marca) || 0;   // Memoria: solo rondas sin ayudas (tarea 439)
+  const R = PP_RANKING_REGLAS;
+  return ppAvanceDificultad() ? R.marcasConDificultad(SAVE.mejor, duelos, memoria) : R.marcasDeHoy(SAVE.mejor, duelos, memoria);
 }
 function ppSubeMarcas() {
   if (!ppHayRanking()) return;
   PP_COMBO.sube();   // los puntos de combo de la semana van aparte (js/comun/combos/combos.js, tarea 396)
   if (PP_RANK.subiendo) return;
-  const m = ppMisMarcas(), clave = JSON.stringify(m);
-  if (clave === SAVE.marcasSubidas || !(m.memoria || m.estrellas || m.dificil || m.duelos)) return;
+  const R = PP_RANKING_REGLAS, m = ppMisMarcas(), clave = R.claveSubida(m);
+  if (clave === SAVE.marcasSubidas || !R.hayMarcas(m)) return;
   PP_RANK.subiendo = true;
-  CUENTA.rpc('pop_marca', { p_memoria: m.memoria, p_estrellas: m.estrellas, p_dificil: m.dificil, p_duelos: m.duelos })
+  CUENTA.rpc('pop_marca', R.paramsMarca(m))
     .then(() => { SAVE.marcasSubidas = clave; ppGuarda(); PP_RANK.datos = {}; })
     .catch(e => { if (/marca_imposible/.test(String(e && (e.message || e)))) { SAVE.marcasSubidas = clave; ppGuarda(); } })
     .finally(() => { PP_RANK.subiendo = false; });
@@ -6819,7 +6818,22 @@ window.addEventListener('online', () => setTimeout(ppSubeMarcas, 1500));
 // con los combos (js/comun/combos/combos.js, tarea 396), la pestaña «Combos»: los puntos de combo de esta semana. El reto del día ya no es una pestaña
 // (tarea 411: «Hoy» parecía un ranking mundial roto): tiene su propia ventana, que se abre desde su tarjeta de Memoria
 const PP_RANK_TABS = [['estrellas', 'Estrellas'], ['dificil', 'Difícil'], ['memoria', 'Memoria'], ['duelos', 'Duelos']];
-const ppRankTabs = () => [['combos', 'Combos'], ...PP_RANK_TABS];
+// con el flag `pop-avance-dificultad` (tarea 809, ADR 402) «Estrellas» es el global con un filtro dentro y «Difícil» desaparece
+const ppRankTabs = () => [['combos', 'Combos'], ...(ppAvanceDificultad() ? PP_RANK_TABS.filter(([k]) => k !== 'dificil') : PP_RANK_TABS)];
+// la tabla de pop_ranking y la unidad de la pestaña `tab`; la de «Estrellas» con el flag, la del filtro elegido
+function ppRankTabla(tab) {
+  if (tab === 'estrellas' && ppAvanceDificultad()) { const f = PP_RANKING_REGLAS.filtroDe(PP_RANK.filtro); return [f[2], tr(f[3])]; }
+  return [tab === 'combos' ? 'combos:' + PP_COMBO.lunes() : tab, { estrellas: tr('estrellas'), dificil: tr('estrellas'), memoria: tr('rondas'), combos: tr('puntos'), duelos: tr('victorias') }[tab]];   // el de la semana, con su lunes
+}
+// los botones del filtro de «Estrellas» (con el flag): Todo, Fácil, Difícil y Pesadilla, con el estilo de las pestañas
+function ppRankFiltro(t) {
+  const caja = document.createElement('div'); caja.className = 'pp-tabs pp-rank-filtro';
+  for (const [k, txt] of PP_RANKING_REGLAS.FILTROS) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pp-tab' + (PP_RANK.filtro === k ? ' pp-on' : ''); b.textContent = tr(txt);
+    b.onclick = () => { play('select'); PP_RANK.filtro = k; ppVentanaRanking(); }; caja.appendChild(b);
+  }
+  t.appendChild(caja);
+}
 function ppVentanaRanking(tab) {
   if (tab) PP_RANK.tab = tab;
   if (!ppRankTabs().some(([k]) => k === PP_RANK.tab)) PP_RANK.tab = 'estrellas';
@@ -6831,11 +6845,12 @@ function ppVentanaRanking(tab) {
     b.onclick = () => { play('select'); ppVentanaRanking(k); }; tabs.appendChild(b);
   }
   t.appendChild(tabs);
+  if (PP_RANK.tab === 'estrellas' && ppAvanceDificultad()) ppRankFiltro(t);
   const caja = document.createElement('div'); caja.className = 'pp-ranking'; t.appendChild(caja);
   ppBotonVolver(t, ppCierra, { tema: 'ranking' });
-  const unidad = { estrellas: tr('estrellas'), dificil: tr('estrellas'), memoria: tr('rondas'), combos: tr('puntos'), duelos: tr('victorias') }[PP_RANK.tab];
+  const [tabla, unidad] = ppRankTabla(PP_RANK.tab);
   const nota = PP_RANK.tab === 'combos' ? '<br>' + tr('COMBO x3 = 1 punto, x4 = 2… Se empieza de cero cada lunes.') : '';
-  ppRankLista(caja, PP_RANK.tab === 'combos' ? 'combos:' + PP_COMBO.lunes() : PP_RANK.tab, unidad, nota);   // el de la semana, con su lunes
+  ppRankLista(caja, tabla, unidad, nota);
 }
 // el ranking del RETO DEL DÍA `dia` (js/modos/memoria/reto-dia.js; tarea 411): su propia ventana, con «Volver» a `volver`
 function ppVentanaRankingReto(dia, volver) {

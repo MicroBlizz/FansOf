@@ -27,7 +27,7 @@ const PP_PRACTICA = (() => {
   }
   // la vista se apunta al empezar: si sales a medias, la de combos no vuelve y las demás cuentan una vez más (el botón «Saltar»)
   function registra(p) {
-    for (const k of [p.pagina, ...p.marcas]) SAVE.tuto[k] = true;   // la página de la agenda queda sabida, y Lola no repite lo de ese nivel
+    for (const k of [p.pagina, ...p.marcas]) if (k) SAVE.tuto[k] = true;   // la página de la agenda queda sabida (si tiene), y Lola no repite lo de ese nivel
     if (p.vistaClave) SAVE.tuto[p.vistaClave] = true;
     else SAVE.tuto.practicas = { ...(SAVE.tuto.practicas || {}), [p.id]: vistasDe(p) + 1 };
     ppGuarda();

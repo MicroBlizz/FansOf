@@ -8618,12 +8618,12 @@ function ppMiraPresentacion() {
 
 ;
 // Fans of Pop · LOLA SE VA SOLA, las reglas (tarea 813, idea de Pepins del 11-12-2026): qué globos de Lola se quitan solos, sin ¡VALE!, y
-// cuánto tiempo se quedan. El tiempo sale de lo largo de la frase: 10 letras por segundo, como los bocadillos de los duelos (ADR 398; Pepins
+// cuánto tiempo se quedan. El tiempo sale de lo largo de la frase: 17 letras por segundo, lo de Netflix para adultos: 3-4 s una frase corta (ADR 404; Pepins
 // lo eligió para que dé tiempo también a un niño que lee despacio), más un segundo para verla aparecer, entre 3 y 8 segundos.
 // Sin reloj ni página: el reloj y la barrita, en lola-sola.js.
 'use strict';
 const PP_LOLA_SOLA = (() => {
-  const LETRAS_POR_SEGUNDO = 10, VER_MS = 1000, MINIMO_MS = 3000, MAXIMO_MS = 8000;
+  const LETRAS_POR_SEGUNDO = 17, VER_MS = 1000, MINIMO_MS = 3000, MAXIMO_MS = 8000;
   // milisegundos que se queda en pantalla una frase
   const ms = texto => Math.min(MAXIMO_MS, Math.max(MINIMO_MS, Math.round(VER_MS + (String(texto || '').length / LETRAS_POR_SEGUNDO) * 1000)));
   // ¿se va sola? No: la manita (`toque`, espera a que toques la burbuja), lo que se lee antes de tocar (`bloquea`: la tienda, la versión
@@ -8817,11 +8817,16 @@ function ppTutorial(k) {
   PP_LOLA.cola.push(...PP_TUTO[k]);
   if (!ppCortActiva()) ppLolaSiguiente();   // con la cortinilla del jefe puesta, Lola espera a que acabe (ppEmpiezaNivel)
 }
-// el principio de un nivel, si Lola no ha dicho nada: UNO de los consejos que esperaban (lo llama ppEmpiezaNivel)
+// el principio de un nivel (lo llama ppEmpiezaNivel): Lola dice el ÚLTIMO consejo que esperaba, si no está hablando, y olvida los demás.
+// Un consejo espera como mucho hasta el principio del nivel siguiente (tarea 813, Pepins 11-12-2026: jugando rápido se acumulaban y
+// llegaban mundos después): el olvidado no se apunta como visto, así que vuelve cuando vuelva a pasar lo que explica, y la agenda lo
+// apunta como página nueva (el aviso 'pp-lola-callada', js/comun/agenda/agenda-juego.js).
 function ppLolaMomento() {
-  if (ppLolaEnJuego() || PP_LOLA.actual || PP_LOLA.cola.length) return;
-  const k = PP_LOLA.espera.shift();
-  if (k) ppTutorial(k);
+  const olvida = PP_LOLA.espera, k = olvida.pop(); PP_LOLA.espera = [];
+  const libre = !ppLolaEnJuego() && !PP_LOLA.actual && !PP_LOLA.cola.length;
+  if (k && !libre) olvida.push(k);
+  for (const o of olvida) fire('pp-lola-callada', o);
+  if (k && libre) ppTutorial(k);
 }
 // la cortinilla de duelo tapa la pantalla: lo que Lola estuviera diciendo se guarda para después (Pepins, 16-11-2026, tarea #71)
 function ppLolaAparca() {
@@ -8857,14 +8862,13 @@ function ppLolaSalta() {
 
 ;
 // Fans of Pop · LOLA SE VA SOLA, el reloj (tarea 813; reglas en lola-sola-reglas.js): el globo que no pide respuesta se queda su tiempo
-// con una barrita rosa que se vacía y se va solo. Tocarlo lo quita antes, y el consejo de un nivel se va en cuanto el nivel se acaba.
+// y se va solo, sin que se vea cuánto le queda (Pepins 11-12-2026: el tiempo es secreto, sin barrita). Tocarlo lo quita antes, y el consejo de un nivel se va en cuanto el nivel se acaba.
 // El tiempo solo corre mientras se ve: con una ventana encima (Lola espera escondida, css/lola.css) o con la app en segundo plano, se para.
 'use strict';
 const PP_LOLA_RELOJ = (() => {
   const PASO_MS = 100, SALIDA_MS = 250;
-  let f = null, nivel = null, queda = 0, total = 0, id = 0, antes = 0;
+  let f = null, nivel = null, queda = 0, id = 0, antes = 0;
   const caja = () => $pp('#pp-lola');
-  const barra = () => $pp('#pp-lola-barra');
   const jugando = () => (PP_P && PP_P.T && !PP_P.T.hecho ? PP_P.T : null);   // el nivel que se está jugando, si hay uno
   const seVe = c => !c.hidden && !document.hidden && getComputedStyle(c).visibility === 'visible';
   function para() { clearInterval(id); id = 0; f = null; }
@@ -8882,16 +8886,13 @@ const PP_LOLA_RELOJ = (() => {
     if (PP_LOLA_SOLA.acabaConElNivel(f, nivel)) { vete(); return; }
     if (!seVe(caja())) return;
     queda -= paso;
-    barra().firstElementChild.style.transform = `scaleX(${Math.max(0, queda / total)})`;
     if (queda <= 0) vete();
   }
-  // frase: el globo que acaba de salir; null si no se va solo (para el reloj y esconde la barrita)
+  // frase: el globo que acaba de salir; null si no se va solo (para el reloj)
   function empieza(frase) {
     para();
-    const b = barra(); b.hidden = !frase;
     if (!frase) return;
-    f = frase; nivel = jugando(); total = queda = PP_LOLA_SOLA.ms($pp('#pp-lola-texto').textContent); antes = performance.now();
-    b.firstElementChild.style.transform = 'scaleX(1)';
+    f = frase; nivel = jugando(); queda = PP_LOLA_SOLA.ms($pp('#pp-lola-texto').textContent); antes = performance.now();
     id = setInterval(tic, PASO_MS);
   }
   // tocar el globo lo quita antes (solo los que se van solos)

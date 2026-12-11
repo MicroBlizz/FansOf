@@ -178,11 +178,16 @@ function ppTutorial(k) {
   PP_LOLA.cola.push(...PP_TUTO[k]);
   if (!ppCortActiva()) ppLolaSiguiente();   // con la cortinilla del jefe puesta, Lola espera a que acabe (ppEmpiezaNivel)
 }
-// el principio de un nivel, si Lola no ha dicho nada: UNO de los consejos que esperaban (lo llama ppEmpiezaNivel)
+// el principio de un nivel (lo llama ppEmpiezaNivel): Lola dice el ÚLTIMO consejo que esperaba, si no está hablando, y olvida los demás.
+// Un consejo espera como mucho hasta el principio del nivel siguiente (tarea 813, Pepins 11-12-2026: jugando rápido se acumulaban y
+// llegaban mundos después): el olvidado no se apunta como visto, así que vuelve cuando vuelva a pasar lo que explica, y la agenda lo
+// apunta como página nueva (el aviso 'pp-lola-callada', js/comun/agenda/agenda-juego.js).
 function ppLolaMomento() {
-  if (ppLolaEnJuego() || PP_LOLA.actual || PP_LOLA.cola.length) return;
-  const k = PP_LOLA.espera.shift();
-  if (k) ppTutorial(k);
+  const olvida = PP_LOLA.espera, k = olvida.pop(); PP_LOLA.espera = [];
+  const libre = !ppLolaEnJuego() && !PP_LOLA.actual && !PP_LOLA.cola.length;
+  if (k && !libre) olvida.push(k);
+  for (const o of olvida) fire('pp-lola-callada', o);
+  if (k && libre) ppTutorial(k);
 }
 // la cortinilla de duelo tapa la pantalla: lo que Lola estuviera diciendo se guarda para después (Pepins, 16-11-2026, tarea #71)
 function ppLolaAparca() {

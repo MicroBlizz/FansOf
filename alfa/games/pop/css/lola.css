@@ -24,11 +24,8 @@
 #pp-ui.pp-con-ventana #pp-lola.pp-encima .pp-bocadillo::before { bottom: auto; top: 30px; }
 /* el botón propio de un globo (¡Estrenar!, tarea 729): rosa, el color principal (Pepins 09-12-2026) */
 #pp-lola-vale.pp-lola-rosa { --c1: var(--pp-prin1); --c2: var(--pp-prin2); --borde: var(--pp-prin-b); }
-/* se va sola (tarea 813, js/comun/pantallas/lola-sola.js): sin botones, con una barrita rosa que se vacía; tocar el globo lo quita antes */
-#pp-lola.pp-sola .pp-bocadillo { grid-template-columns: 1fr; grid-template-areas: 'nom' 'txt' 'bar'; cursor: pointer; }
-#pp-lola-barra { grid-area: bar; height: 8px; border-radius: 4px; background: #ffd3ea; overflow: hidden; }
-#pp-lola-barra[hidden] { display: none; }
-#pp-lola-barra i { display: block; height: 100%; background: #ff6fb5; transform-origin: left; transition: transform 0.1s linear; }
+/* se va sola (tarea 813, js/comun/pantallas/lola-sola.js): sin botones ni barrita (el tiempo es secreto); tocar el globo lo quita antes */
+#pp-lola.pp-sola .pp-bocadillo { grid-template-columns: 1fr; grid-template-areas: 'nom' 'txt'; cursor: pointer; }
 #pp-lola.pp-lola-sale { animation: pp-lola-sale 0.25s ease-in both; }
 @keyframes pp-lola-sale { to { transform: translateY(160px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { #pp-lola.pp-lola-sale { animation: none; } #pp-lola-barra i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #pp-lola.pp-lola-sale { animation: none; } }

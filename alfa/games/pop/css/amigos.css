@@ -80,14 +80,20 @@ svg.pp-barra-ico .pp-cor { fill: #ff6eb5; }
 .pp-am-icono-grande { color: #11807a; }
 .pp-am-icono-grande svg { width: 120px; height: 120px; }
 /* el perfil del amigo (tarea 522, js/comun/amigos/pantalla-amigos-ficha.js) */
-.pp-amf-nombre { margin: 6px 0 2px; font-size: 26px; font-weight: 800; text-align: center; }
-.pp-amf-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 6px 0 10px; }
-.pp-amf-chip { background: rgba(255, 255, 255, .16); border-radius: 20px; padding: 6px 12px; font-size: 16px; font-weight: 700; }
-.pp-amf-caja { background: rgba(255, 255, 255, .12); border-radius: 12px; padding: 8px 12px; margin: 6px 0; }
-.pp-amf-rotulo { display: block; margin-bottom: 4px; opacity: .85; }
-.pp-amf-barra { height: 12px; background: rgba(0, 0, 0, .3); border-radius: 6px; overflow: hidden; }
-.pp-amf-barra i { display: block; height: 100%; background: #ffd24a; }
-.pp-amf-caja { width: 100%; box-sizing: border-box; }
+/* la ficha del amigo en estilo «gominola» (tarea 576): pastillas con icono y barras gorditas a rayas de caramelo */
+.pp-amf-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 8px 0 10px; }
+.pp-amf-chip { display: flex; align-items: center; gap: 6px; background: #fff; color: #7a3a7a; padding: 6px 12px 6px 8px; border: 3px solid var(--c); border-radius: 24px; box-shadow: 0 4px 0 var(--c); }
+.pp-amf-chip b { font-size: 22px; font-weight: 900; }
+.pp-amf-chip small { max-width: 64px; font-size: 13px; font-weight: 800; line-height: 1.05; color: #c43a84; }
+.pp-amf-oro { --c: #ffd64a; }
+.pp-amf-naranja { --c: #ff9a4a; }
+.pp-amf-celeste { --c: #7ec8ff; --c2: #bfe4ff; }
+.pp-amf-rosa { --c: #ff8cc6; --c2: #ffd0e8; }
+.pp-amf-caja { position: relative; display: flex; align-items: center; width: 100%; box-sizing: border-box; margin: 8px 0; }
+.pp-amf-ico { position: absolute; left: -4px; z-index: 2; display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; box-sizing: border-box; background: #fff; border: 3px solid var(--c); border-radius: 50%; }
+.pp-amf-barra { position: relative; flex: 1; height: 34px; margin-left: 24px; overflow: hidden; background: #fff; border: 3px solid var(--c); border-radius: 17px; }
+.pp-amf-barra i { display: block; height: 100%; border-radius: 14px; background: repeating-linear-gradient(-45deg, var(--c) 0 12px, var(--c2) 12px 24px); box-shadow: inset 0 6px 0 rgba(255, 255, 255, .45); }
+.pp-amf-rotulo { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 900; color: #7a3a7a; text-shadow: 0 0 4px #fff, 0 0 4px #fff; }
 /* (viene de pop.css, tarea 716) */
 /* CORAZONES ENTRE AMIGOS (tarea #96; js/comun/amigos/pantalla-corazones-enlace.js y js/comun/amigos/pantalla-buzon.js): botones del enlace y lista del buzón */
 .pp-cz-botones { display: flex; flex-direction: column; gap: 10px; align-items: center; width: 100%; }

@@ -639,22 +639,6 @@ const PP_INFINITAS = Object.freeze((() => {
 //   (#pp-modal es uno solo: el reto de un amigo o el regalo diario no la pisan ni la tapan); ?corazon= se quita de la dirección al abrirla.
 // Qué aviso y qué botones toca en cada caso lo dice js/comun/amigos/corazones-vista.js; aquí solo se pinta y se pregunta.
 'use strict';
-const PP_CORAZON_ENLACE = { reloj: 0 };
-// el panel del perfil de quien pide, animado mientras la ventana está abierta (perfil limpio; sin perfil, Lola de serie)
-function ppCorazonPanel(perfil, nombre) {
-  const cv = document.createElement('canvas'), px = Math.min(2, window.devicePixelRatio || 1), W = 220, H = 290;
-  cv.className = 'pp-pf-panel'; cv.width = W * px; cv.height = H * px; cv.style.width = W + 'px'; cv.style.height = H + 'px';
-  const c = cv.getContext('2d'), turno = ++PP_CORAZON_ENLACE.reloj;
-  const P = perfil ? PP_PERFIL.limpia(perfil, PP_MI.cat, null) : PP_PERFIL.inicial(PP_MI.cat);
-  const pinta = t => {
-    if (turno !== PP_CORAZON_ENLACE.reloj || !cv.isConnected) return;   // otra ventana: este lienzo ya no se usa
-    c.setTransform(px, 0, 0, px, 0, 0); c.clearRect(0, 0, W, H);
-    ppPerfilPanel(c, P, PP_MI.cat, nombre || tr('Alguien'), 13, 13, W - 26, H - 26, t / 1000);
-    requestAnimationFrame(pinta);
-  };
-  requestAnimationFrame(() => requestAnimationFrame(pinta));
-  return cv;
-}
 const ppCorazonTitulo = (nombre, caso) => (caso === 'propio' ? tr('Tu enlace de corazón') : nombre ? tr('{nombre} te pide un corazón', { nombre }) : tr('¡Te piden un corazón!'));
 // regala el corazón; si sale bien, lo dice y deja solo seguir; si no, el caso amable del motivo
 async function ppCorazonRegala(codigo, aviso, botones, seguir) {
@@ -674,7 +658,7 @@ function ppCorazonVentanaEnlace(codigo, q) {
   if (q.ok && PP_CARGA.espera(['fondos'], () => ppCorazonVentanaEnlace(codigo, q))) return;   // su panel de perfil lleva un fondo de cualquier mundo (js/comun/partida/carga-dibujos.js)
   const t = ppAbre('<h2></h2><p class="pp-sub" id="pp-cz-aviso"></p>');
   t.firstChild.textContent = ppCorazonTitulo(nombre, caso);
-  if (q.ok) t.insertBefore(ppCorazonPanel(q.perfil, nombre), t.lastChild);
+  if (q.ok) t.insertBefore(ppPerfilLienzo(q.perfil, nombre), t.lastChild);
   const aviso = t.querySelector('#pp-cz-aviso'), botones = document.createElement('div');
   botones.className = 'pp-cz-botones';
   aviso.textContent = v.aviso ? ppCorazonAviso(v.aviso) : '';

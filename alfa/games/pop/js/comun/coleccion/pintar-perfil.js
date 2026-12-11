@@ -1,4 +1,4 @@
-// Fans of Pop · EL DIBUJO DEL PERFIL DE JUGADOR (tarea #41, ADR 130): el panel que se ve en «Mi perfil» y en el VS de los duelos (fondo,
+// Fans of Pop · EL DIBUJO DEL PERFIL DE JUGADOR (tarea #41, ADR 130): el panel que se ve en «Mi perfil», en el VS de los duelos y en la ficha de un amigo (fondo,
 // marco, personaje, frase, nombre, título y pegatinas) y las muestras pequeñas de cada cosa del catálogo para la pantalla de elegir.
 // Los adornos de los marcos y lo que acompaña a las entradas son dibujos de Yoshi (`img` en js/comun/coleccion/perfil-catalogo.js; si aún no han llegado, el
 // repuesto dibujado por código). Los efectos de pop siguen por código hasta la tarea #110.
@@ -107,6 +107,23 @@ function ppPerfilPanel(c, P, cat, nombre, x, y, w, h, t = 0) {
 /* ---------- las muestras del catálogo (un lienzo cuadrado por cosa) ---------- */
 // dónde va el dibujo de cada entrada en su muestra: [x, y, lado] en partes del lienzo (Lola está en 0.56, 0.54)
 const PP_PF_ENTRADA_MUESTRA = Object.freeze({ nube: [0.56, 0.8, 0.62], salto: [0.56, 0.8, 0.42], giro: [0.56, 0.54, 0.8] });
+// el panel del perfil de otra persona (un amigo o quien te pide un corazón) en su propio lienzo, animado mientras está en pantalla.
+// Lo que llega se limpia contra el catálogo (lo que no existe vuelve a lo de serie); sin perfil, Lola de serie. Solo se anima el último que se abrió.
+const PP_PF_LIENZO = { reloj: 0 };
+function ppPerfilLienzo(perfil, nombre) {
+  const cv = document.createElement('canvas'), px = Math.min(2, window.devicePixelRatio || 1), W = 220, H = 290;
+  cv.className = 'pp-pf-panel'; cv.width = W * px; cv.height = H * px; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  const c = cv.getContext('2d'), turno = ++PP_PF_LIENZO.reloj;
+  const P = perfil ? PP_PERFIL.limpia(perfil, PP_MI.cat, null) : PP_PERFIL.inicial(PP_MI.cat);
+  const pinta = t => {
+    if (turno !== PP_PF_LIENZO.reloj || !cv.isConnected) return;   // otra ventana: este lienzo ya no se usa
+    c.setTransform(px, 0, 0, px, 0, 0); c.clearRect(0, 0, W, H);
+    ppPerfilPanel(c, P, PP_MI.cat, nombre || tr('Alguien'), 13, 13, W - 26, H - 26, t / 1000);
+    requestAnimationFrame(pinta);
+  };
+  requestAnimationFrame(() => requestAnimationFrame(pinta));
+  return cv;
+}
 function ppPfMuestraEntrada(c, d, L) {
   const [x, y, l] = PP_PF_ENTRADA_MUESTRA[d.id] || [0.5, 0.5, 0.5];
   ppDibujaEn(c, d.img, L * x, L * y, L * l, true);

@@ -89,6 +89,7 @@ IDIOMA.add({
   "{n} estrellas": "{n} stars",
   "{n} puntos": "{n} points",
   "{n} días seguidos": "{n} days in a row",
+  "días seguidos": "days in a row",
   "Hoy ya tiene sus {n}": "Already got their {n} today",
   "Tu bote está lleno": "Your jar is full",
   "Tu bote está lleno: vuelve cuando gastes uno.": "Your jar is full: come back when you use one.",

@@ -23,7 +23,7 @@ IDIOMA.add({
   "¡En el Valle también vale en diagonal!": "In the Valley, diagonals count too!",
   "Manía del jefe: como mucho 3 por turno.": "Boss quirk: 3 at most per turn.",
   "Manía del jefe: 2 o más por turno, si quedan.": "Boss quirk: at least 2 per turn, if there are.",
-  "Manía del jefe: no vale la línea que usó el otro.": "Boss quirk: you can't use the line the other one just used.",
+  "Manía del jefe: no repitas su línea.": "Boss quirk: don't repeat their line.",
   "Quien haga pop en la dorada repite turno.": "Whoever pops the golden one goes again.",
   "Manía del jefe: puedes jugar en dos líneas.": "Boss quirk: you can play on two lines.",
   "Las de nata del jefe aguantan un pop.": "The boss's cream bubbles take one pop.",

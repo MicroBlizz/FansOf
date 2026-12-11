@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 117 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 119 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · PARTIDA: el camino por los MUNDOS (js/comun/mundos/niveles.js), nivel a nivel, y el MODO DIFÍCIL de cada mundo ya ganado.
 // Los amigos (slimes) y lo que hacen (saltos al tablero, combos, premios), las estrellas de cada nivel, el paso de un mundo al
 // siguiente y el guardado del camino para seguir otro día. Los corazones, las monedas y los cofres están en js/comun/tienda/monedero.js.
@@ -8616,42 +8616,59 @@ function ppMiraPresentacion() {
 }
 
 ;
+// Fans of Pop · LOLA SE VA SOLA, las reglas (tarea 813, idea de Pepins del 11-12-2026): qué globos de Lola se quitan solos, sin ¡VALE!, y
+// cuánto tiempo se quedan. El tiempo sale de lo largo de la frase: 13 letras por segundo (lo que pide Netflix en los subtítulos para niños),
+// más un segundo para verla aparecer, entre 3 y 8 segundos. Sin reloj ni página: el reloj y la barrita, en lola-sola.js.
+'use strict';
+const PP_LOLA_SOLA = (() => {
+  const LETRAS_POR_SEGUNDO = 13, VER_MS = 1000, MINIMO_MS = 3000, MAXIMO_MS = 8000;
+  // milisegundos que se queda en pantalla una frase
+  const ms = texto => Math.min(MAXIMO_MS, Math.max(MINIMO_MS, Math.round(VER_MS + (String(texto || '').length / LETRAS_POR_SEGUNDO) * 1000)));
+  // ¿se va sola? No: la manita (`toque`, espera a que toques la burbuja), lo que se lee antes de tocar (`bloquea`: la tienda, la versión
+  // importante), lo que trae su propio botón (`vale`: ¡Estrenar!) y los avisos que piden respuesta (`boton`: sin espacio para guardar).
+  const seVaSola = f => !!f && !f.toque && !f.bloquea && !f.vale && !f.boton;
+  return Object.freeze({ ms, seVaSola, LETRAS_POR_SEGUNDO, MINIMO_MS, MAXIMO_MS });
+})();
+if (typeof module !== 'undefined') module.exports = PP_LOLA_SOLA;
+
+;
 // Fans of Pop · LOLA, la que explica el juego: sus consejos (PP_TUTO), su bocadillo abajo y cuándo habla. Reglas (Pepins, 19-11-2026, tras
 // el informe de 5 probadores, tarea #140):
 // · Un globo corto por momento (unas 8 palabras, sin palabras difíciles): cada consejo es UNA frase.
 // · Nunca habla mientras juegas, y un globo por momento: lo que sale a mitad de un nivel (un combo…) o con Lola ocupada espera al
 //   principio del nivel siguiente, antes del primer toque (así cada consejo sale donde tiene sentido).
-// · Con ¡VALE! no se puede tocar nada más hasta pulsarlo (lo de detrás se oscurece, css/lola.css). Las frases `toque` (la manita del
-//   nivel 1) esperan a que toques la burbuja y no llevan ¡VALE!.
-// · «Saltar» apaga los consejos (SAVE.sinConsejos); se vuelven a encender en Opciones. Los estrenos de los primeros pasos
-//   (ppLolaDice, js/comun/pantallas/primeros-pasos-juego.js) salen igual: traen un regalo.
+// · Se va sola (tarea 813, Pepins 11-12-2026): sin ¡VALE! ni «Saltar», se queda unos segundos según lo larga que sea y se quita (reglas
+//   en lola-sola-reglas.js, reloj en lola-sola.js); se puede seguir jugando y tocarla la quita antes. Los consejos se apagan en Opciones
+//   y se repasan en la agenda. Las frases `toque` (la manita del nivel 1) esperan a que toques la burbuja. Solo lo que pide respuesta
+//   (tienda, versión nueva, sin espacio) lleva botón: no se puede tocar nada más hasta pulsarlo (lo de detrás se oscurece, css/lola.css).
+// · Los estrenos de los primeros pasos (ppLolaDice, js/comun/pantallas/primeros-pasos-juego.js) salen igual: traen un regalo.
 // Los `encima` salen aunque haya una ventana abierta (tienda, pase…); con una ventana abierta, el globo va arriba para no tapar sus botones.
 'use strict';
 const PP_TUTO = {
   w1n1: [{ t: '¡Hola, soy Lola! Toca donde señala la manita.', toque: true }],
   w1n2: [{ t: '¡Haz pop! Caen también las de al lado.', toque: true }],   // por qué se hunden las demás (tarea #182)
   w1n3: [{ t: 'Arriba ves los toques que te quedan.' }],
-  amigo: [{ t: '¡Tienes un amigo! Te ayuda cuando llena su barrita.' }],
-  combo: [{ t: '¡Combo! Haz pop en 3 o más de un toque.' }],
+  amigo: [{ t: '¡Un compañero! Te ayuda al llenar su barrita.' }],
+  combo: [{ t: '¡Combo! Haz pop en 3 o más de golpe.' }],
   // la explicación entera (tarea 396), al empezar un nivel desde el 4 del Jardín (antes del primer combo); antes, la corta de arriba
-  combos: [{ t: '¡Combo! Pop en 3 o más, varios toques seguidos. Desde x3, monedas.' }],
+  combos: [{ t: '¡Combos seguidos! Desde el x3, ganas monedas.' }],
   dificil: [{ t: 'Nivel difícil: muy pocos toques. ¡Piensa bien!' }],
   jefe: [{ t: '¡Nivel jefe! El CEO casi nunca falla.' }],
-  nimNivel: [{ t: 'Por turnos, pop en una fila. ¡Pierde quien haga la última!' }],
+  nimNivel: [{ t: 'Por turnos en una fila. ¡La última pierde!' }],
   monedas: [{ t: '¡Monedas! Las ganas al pasar niveles nuevos.' }],
-  zoom: [{ t: 'Tablero grande: dos dedos lo acercan y uno lo mueve.' }],   // tarea 571: tableros de 7x7 o más
+  zoom: [{ t: 'Tablero grande: pellizca para hacer zoom.' }],   // tarea 571: tableros de 7x7 o más
   modoPesadilla: [{ t: '¡Pesadilla! Tocar hunde, pero también levanta.' }],
-  modoDificil: [{ t: 'Modo difícil: menos toques y el doble de monedas.' }],
-  duelo: [{ t: 'Por turnos, pop en una fila. ¡Pierde quien haga la última!' }],
+  modoDificil: [{ t: 'Difícil: menos toques, doble de monedas.' }],
+  duelo: [{ t: 'Por turnos en una fila. ¡La última pierde!' }],
   // los duelos nuevos (tarea 486, js/comun/nim/duelo-cruz.js): la regla de cada jefe y la barra de estrellas, la primera vez
   dueloTramo: [{ t: '¡Jefe! Desliza por burbujas seguidas, en fila o columna.' }],
   dueloCruz: [{ t: '¡Jefe final! Pop en las que quieras de una fila o columna.' }],
-  dueloBarra: [{ t: 'La barra de estrellas baja en tu turno. ¡No tardes!' }],
+  dueloBarra: [{ t: 'Tus estrellas bajan mientras piensas. ¡No tardes!' }],
   // los jefes del Valle Arcoíris (tarea 152, Pepins 04-12-2026): la diagonal la primera vez y la manía de cada jefe (js/comun/nim/duelo-manias.js)
   diagonal: [{ t: '¡En el Valle también vale en diagonal!' }],
   mania_tope3: [{ t: 'Manía del jefe: como mucho 3 por turno.' }],
   mania_minimo2: [{ t: 'Manía del jefe: 2 o más por turno, si quedan.' }],
-  mania_candado: [{ t: 'Manía del jefe: no vale la línea que usó el otro.' }],
+  mania_candado: [{ t: 'Manía del jefe: no repitas su línea.' }],
   mania_dorada: [{ t: 'Quien haga pop en la dorada repite turno.' }],
   mania_dosfilas: [{ t: 'Manía del jefe: puedes jugar en dos líneas.' }],
   mania_duras: [{ t: 'Las de nata del jefe aguantan un pop.' }],
@@ -8664,18 +8681,18 @@ const PP_TUTO = {
   retosTunel: [{ t: '¡Reto nuevo! Cuenta los pops que cruzan el túnel.', encima: true }],   // Mundo Píxel (tarea 717)
   retosAgujero: [{ t: '¡Reto nuevo! Cuenta los pops que salen por un agujero.', encima: true }],   // Espacio Profundo (tarea 753)
   memoria: [{ t: 'Mira en qué orden se hunden y repítelo.' }],
-  memoriaDificil: [{ t: 'En difícil no se hunden. ¡Escucha la melodía y repítela!' }],   // tarea 423: solo se oye, a propósito
+  memoriaDificil: [{ t: 'Difícil: no se hunden. ¡Repite la melodía!' }],   // tarea 423: solo se oye, a propósito
   w2n1: [{ t: 'Las de nata necesitan dos golpes.' }],
-  w3n1: [{ t: 'Las heladas solo hacen pop si las tocas a ellas.' }],
+  w3n1: [{ t: 'Las heladas solo hacen pop si las tocas.' }],
   w4n1: [{ t: 'Si tocas una concha, solo hace pop ella.' }],
   w5n1: [{ t: 'Las de cereza necesitan tres golpes.' }],
   w6n1: [{ t: '¡Aquí está todo mezclado! Piensa cada toque.' }],
-  w7n1: [{ t: 'El cohete levanta su fila al hacer pop: quítalo pronto.' }],
+  w7n1: [{ t: 'El cohete levanta su fila. ¡Quítalo pronto!' }],
   w8n1: [{ t: 'Las burbujeantes hacen pop en todo su alrededor.' }],
   w9n1: [{ t: 'Un pétalo hace pop en toda su columna.' }],
   w10n1: [{ t: '¡El Espacio! Al final te espera el CEO espacial.' }],
   // el Mundo Píxel (región 3, tarea 614; frases de docs/pop/region-3/reglas.md): el túnel y la moneda, la primera vez de cada mundo
-  w21n1: [{ t: 'Esta fila no tiene bordes: sale y entra por el otro lado.' }],
+  w21n1: [{ t: 'Esta fila da la vuelta por los lados.' }],
   w22n1: [{ t: 'Ahora todas las filas dan la vuelta.' }],
   w23n1: [{ t: 'Lo de arriba sale por abajo.' }],
   w24n1: [{ t: '¡Ningún borde! Todo da la vuelta.' }],
@@ -8691,10 +8708,10 @@ const PP_TUTO = {
   w29n1: [{ t: '¡Todo a la vez! Piensa cada toque.' }],
   w30n1: [{ t: '¡El rey te espera al final!' }],
   // el Espacio Profundo (región 4, tarea 745; js/comun/mundos/regiones/espacio.js): el planeta y los agujeros gemelos, la primera vez de cada mundo
-  w31n1: [{ t: '¡Un planeta! Tócalo, o toca su hueco, y su anillo hace pop.' }],   // «su hueco»: el planeta fantasma (tarea 804)
+  w31n1: [{ t: '¡Planeta! Tócalo, o su hueco: su anillo hace pop.' }],   // «su hueco»: el planeta fantasma (tarea 804)
   w32n1: [{ t: 'Más planetas. Busca dónde pillan más burbujas.' }],
   w33n1: [{ t: 'Ojo: algunas aguantan tres golpes.' }],
-  w34n1: [{ t: '¡Agujeros gemelos! Lo que entra por uno sale por el otro.' }],
+  w34n1: [{ t: '¡Agujeros gemelos! Entras por uno, sales por otro.' }],
   w35n1: [{ t: 'El hielo solo se rompe si lo tocas a él.' }],
   w36n1: [{ t: 'Gominolas duras: tres golpes cada una.' }],
   w37n1: [{ t: 'Solo agujeros. Piensa por dónde sale la cruz.' }],
@@ -8708,43 +8725,43 @@ const PP_TUTO = {
   pes_grande: [{ t: '¡Aspa grande! Llega a 2 casillas.', toque: true }],
   pes_larga: [{ t: '¡Aspa larga! Cambia toda la diagonal.', toque: true }],
   pes_damero: [{ t: 'Cada una es distinta: X es aspa, + es cruz.', toque: true }],
-  pes_ocho: [{ t: '¡Aspa y cruz a la vez! Cambian las 8 de alrededor.', toque: true }],
+  pes_ocho: [{ t: '¡Aspa y cruz! Cambian las 8 de alrededor.', toque: true }],
   // alrededor del tablero (tarea 724, js/comun/dibujo/tablero-vida.js): las cositas y el compañero en todos los mundos; la tubería, en los píxel
   cositas: [{ t: '¡Toca las cositas del fondo! A veces dan monedas.' }],
-  pixelTubo: [{ t: 'Mira las tuberías: lo que entra por una, sale por la otra.' }],
+  pixelTubo: [{ t: 'Tuberías: entra por una, sale por la otra.' }],
   // los escondidos de Duelos y Pesadilla del Mundo Píxel (tarea 723): la primera vez que entras con uno en el equipo (ppTutorialesEquipoR3, js/comun/mundos/habilidades-niveles.js)
   r3_teletransporte: [{ t: 'Con su botón, pasas una burbuja a otra fila.' }],
-  r3_lag: [{ t: 'Con su botón, el rival hará pop en 2 o más.' }],
-  r3_encoger: [{ t: 'Con su botón, las filas largas pierden una burbuja.' }],
-  r3_doblefila: [{ t: 'Con su botón, este turno juegas en dos filas.' }],
-  r3_pausa: [{ t: 'Con su botón, la barra de estrellas se para un turno.' }],
+  r3_lag: [{ t: 'Su botón: el rival debe hacer 2 o más.' }],
+  r3_encoger: [{ t: 'Su botón quita una burbuja a las filas largas.' }],
+  r3_doblefila: [{ t: 'Su botón: este turno juegas en dos filas.' }],
+  r3_pausa: [{ t: 'Su botón para la barra de estrellas un turno.' }],
   r3_fotosol: [{ t: 'Con su botón, ves la solución dos segundos.' }],
   r3_arranque: [{ t: 'Los toques buenos de la primera fila te salen gratis.' }],
-  r3_guardar: [{ t: 'Pulsa su botón para guardar y otra vez para volver.' }],
-  r3_filasverdes: [{ t: 'Las filas verdes ya no necesitan ningún toque.' }],
+  r3_guardar: [{ t: 'Su botón guarda. Púlsalo otra vez para volver.' }],
+  r3_filasverdes: [{ t: 'Las filas verdes ya están bien.' }],
   r3_calorfrio: [{ t: 'Su barrita sube si vas bien y baja si no.' }],
   companeroAnima: [{ t: 'Tu compañero te da pistas. ¡Tócalo!' }],
   // el camino con vida del Mundo Píxel (tareas 718 a 721, js/comun/camino/camino-vida.js): al abrir un camino píxel la primera vez, al ver la moneda escondida o el compañero, y el premio de las 10 monedas
   caminoPixel: [{ t: '¡Este camino tiene secretos! Toca lo que flota.' }],
   caminoMoneda: [{ t: 'Cada mundo esconde una moneda. ¡Busca las 10!' }],
   caminoComp: [{ t: 'Tu compañero te espera junto al nivel 7.' }],
-  monedasPixel: [{ t: '¡Tienes las 10 monedas escondidas! Toma 100 monedas.' }],
+  monedasPixel: [{ t: '¡Las 10 monedas escondidas! Toma 100 monedas.' }],
   ayudas: [{ t: 'Abajo tienes ayudas. ¡No gastan toques!' }],
-  ayudasDuelo: [{ t: 'Deshacer vuelve atrás. La lupa te da la jugada buena.' }],
-  arcoiris: [{ t: '¡Hay un amigo en la burbuja arcoíris! Tócala antes que las demás.' }],   // tarea #354: dice que lleva un compañero dentro; tarea 420: «antes que las demás»
+  ayudasDuelo: [{ t: 'Deshacer: vuelve atrás. Lupa: la jugada buena.' }],
+  arcoiris: [{ t: '¡Un compañero en la burbuja arcoíris! Tócala primero.' }],   // tarea #354: dice que lleva un compañero dentro; tarea 420: «antes que las demás»
   escondidos: [{ t: 'Hay más compañeros escondidos en burbujas arcoíris.', encima: true }],   // el primer rescate (Jardín 3), tarea #354
   trucoNim: [{ t: 'Truco: deja al rival filas iguales, por parejas.' }],
-  despedidos: [{ t: 'En pesadilla tus amigos no ayudan. ¡Solo tú!' }],
+  despedidos: [{ t: 'En pesadilla tus compañeros no ayudan. ¡Solo tú!' }],
   tienda: [{ t: 'Las perlas cuestan dinero de verdad. Si eres menor, pide permiso.', encima: true, bloquea: true }],   // precios honestos (tarea #177): este sí se lee antes de tocar
   sinCorazones: [{ t: 'Vuelve un corazón cada 30 minutos. ¡O llénalos aquí!', encima: true }],
-  bote: [{ t: 'Los corazones de amigos van al bote, para cuando te quedes sin.', encima: true }],   // tarea 756
-  invitar: [{ t: '¡Trae a tus amigos! En el nivel 10, premio para los dos.', encima: true }],   // tarea 756
-  sinAmarillos: [{ t: 'Los amarillos vuelven cada 10 minutos. ¡O llénalos aquí!', encima: true }],   // tarea 699
-  saltosGrande: [{ t: 'Tablero grande: tus amigos tardan más en saltar.' }],   // tarea 699
-  amarillos: [{ t: 'Cada nivel gasta un amarillo. ¡Te regalo 2 horas infinitas!' }],   // tarea 699
-  llenarDia: [{ t: 'Con monedas solo se llenan una vez al día. ¡Mañana otra vez!', encima: true }],   // tarea 699
+  bote: [{ t: 'Los corazones de amigos esperan en el bote.', encima: true }],   // tarea 756
+  invitar: [{ t: '¡Trae amigos! Nivel 10: premio para los dos.', encima: true }],   // tarea 756
+  sinAmarillos: [{ t: 'Los corazones amarillos vuelven cada 10 minutos. ¡O llénalos aquí!', encima: true }],   // tarea 699
+  saltosGrande: [{ t: 'Tablero grande: tus compañeros tardan más en saltar.' }],   // tarea 699
+  amarillos: [{ t: 'Cada nivel gasta un corazón amarillo. ¡Toma 2 horas infinitas!' }],   // tarea 699
+  llenarDia: [{ t: 'Con monedas, solo una vez al día.', encima: true }],   // tarea 699
   regalo: [{ t: '¡Un regalo cada día! El del domingo es el mejor.', encima: true }],
-  regaloSeguidos: [{ t: '¡Ven cada día! El regalo del día 7 es el mejor.', encima: true }],   // días seguidos (tarea #383); el de arriba se va al quitar el regalo por día de la semana
+  regaloSeguidos: [{ t: '¡Ven cada día! El día 7, regalo gordo.', encima: true }],   // días seguidos (tarea #383); el de arriba se va al quitar el regalo por día de la semana
   pase: [{ t: 'Pasa niveles nuevos y sube escalones con premio.', encima: true }],
   hucha: [{ t: 'La hucha se llena al pasar niveles. ¡Rómpela!', encima: true }],
   racha: [{ t: 'Gana sin fallar y empiezas con más toques.', encima: true }],
@@ -8755,10 +8772,10 @@ const PP_TUTO = {
   raidSinToques: [{ t: '¡Sin toques! Espera o pide ayuda a tus amigos.' }],      // al quedarte sin toques (js/modos/raid/adaptadores/sucesos.js)
   raidJefe: [{ t: '¡Baja el jefe CEO! Tócale para pegarle.' }],                  // cuando el CEO baja a pelear
   // las reglas 2 de la raid (tarea 626): cada cosa nueva la primera vez (js/modos/raid/aplicacion/consejos.js y adaptadores/sorpresa-vista.js)
-  raidDeposito: [{ t: 'Caben 100 toques y se llenan en una hora. ¡Juega sin prisa!' }],
+  raidDeposito: [{ t: 'Caben 100 toques. Se llenan en una hora.' }],
   raidCaramelo: [{ t: 'El caramelo es duro: necesita 3 pops.' }],
-  raidPinchos: [{ t: '¡Pinchos! Con el dedo cuestan 2 toques. Con una ayuda, nada.' }],
-  raidCristal: [{ t: 'El cristal no se rompe con ayudas. Solo con tu dedo.' }],
+  raidPinchos: [{ t: 'Pinchos: 2 toques con el dedo, gratis con ayuda.' }],
+  raidCristal: [{ t: 'El cristal solo se rompe con tu dedo.' }],
   raidSorpresa: [{ t: '¡Una burbuja sorpresa! Siempre trae un regalito.' }],     // al cerrar la ventana de su premio
   raidHielo: [{ t: 'El hielo solo se rompe si lo tocas a él.' }],                // reglas 3 (tarea 656): la primera vez que se ve cada cosa
   raidBurbujeante: [{ t: '¡Perlas del mar! Hacen pop en todo su alrededor.' }],
@@ -8767,12 +8784,11 @@ const PP_TUTO = {
   raidCohete: [{ t: '¡Un cohete! Despega hacia los lados.' }],
   raidConcha: [{ t: '¡Una concha! Tiene una perlita: te da 1 toque.' }],
   // la carrera de globos (tarea 125; Pepins: «Lola lo explica todo»), al abrir su ventana la primera vez (js/comun/carrera/carrera-vista.js); lo demás lo narra dentro (carrera-narra.js)
-  carrera: [{ t: '¡Carrera de globos! Gana niveles: los 5 primeros ganan premio.', encima: true }],
+  carrera: [{ t: '¡Carrera de globos! Los 5 primeros ganan premio.', encima: true }],
 };
-// ¿este globo deja la pantalla oscura y sin responder hasta pulsar ¡VALE!? (tarea #248, Pepins 20-11-2026: ¡ABRIR! del regalo no respondía)
-// Los consejos que explican una ventana (`encima`) solo informan: no bloquean, y el botón de la ventana funciona al primer toque.
-// Siguen bloqueando la manita (`toque`, no lleva ¡VALE!), los que traen regalo y los que marcan `bloquea` (la tienda, que habla de dinero).
-const ppLolaBloquea = f => !f.toque && (!f.encima || !!f.bloquea);
+// ¿este globo deja la pantalla oscura y sin responder hasta pulsar su botón? (tarea #248). Desde la tarea 813 solo lo que pide respuesta
+// (la tienda, que habla de dinero; la versión nueva; sin espacio): lo que se va solo deja jugar, y la manita espera el toque sin oscurecer.
+const ppLolaBloquea = f => !f.toque && !PP_LOLA_SOLA.seVaSola(f);
 // un toque en lo oscuro (no responde nada): el ¡VALE! salta para que se vea qué hay que pulsar (tarea #248)
 function ppLolaSacude() {
   const caja = $pp('#pp-lola'), vale = $pp('#pp-lola-vale');
@@ -8805,32 +8821,75 @@ function ppLolaMomento() {
 // la cortinilla de duelo tapa la pantalla: lo que Lola estuviera diciendo se guarda para después (Pepins, 16-11-2026, tarea #71)
 function ppLolaAparca() {
   if (!PP_LOLA.actual) return;
-  PP_LOLA.cola.unshift(PP_LOLA.actual); PP_LOLA.actual = null; $pp('#pp-lola').hidden = true;
+  PP_LOLA.cola.unshift(PP_LOLA.actual); PP_LOLA.actual = null; $pp('#pp-lola').hidden = true; PP_LOLA_RELOJ.para();
 }
 function ppLolaSiguiente() {
   const caja = $pp('#pp-lola'), f = PP_LOLA.cola.shift();
   PP_LOLA.actual = f || null;
-  if (!f) { caja.hidden = true; return; }
+  if (!f) { caja.hidden = true; PP_LOLA_RELOJ.para(); return; }
+  const sola = PP_LOLA_SOLA.seVaSola(f);   // se quita sola: sin ¡VALE! ni «Saltar» (tarea 813)
   const cara = $pp('#pp-lola-cara'); cara.innerHTML = ''; cara.appendChild(ppMiniatura('sl-lola', 92));
   $pp('#pp-lola-texto').textContent = f.ya ? f.t : tr(f.t);   // ya: llega traducido (ppLolaDice)
-  $pp('#pp-lola-vale').textContent = tr(f.vale || '¡VALE!'); $pp('#pp-lola-vale').hidden = !!f.toque;   // vale: otro botón (¡Estrenar!, tarea 729)
+  $pp('#pp-lola-vale').textContent = tr(f.vale || '¡VALE!'); $pp('#pp-lola-vale').hidden = !!f.toque || sola;   // vale: otro botón (¡Estrenar!, tarea 729)
   $pp('#pp-lola-vale').classList.toggle('pp-lola-rosa', !!f.vale);   // ese otro botón, rosa (Pepins 09-12-2026)
   // los estrenos traen regalo: no se saltan. luego: en vez de «Saltar», un botón que solo cierra este globo (tarea 729)
-  const saltar = $pp('#pp-lola-saltar'); saltar.textContent = tr(f.luego || 'Saltar'); saltar.hidden = !!f.ya && !f.luego;
-  // con ¡VALE! no se puede tocar nada más hasta pulsarlo (Pepins, 19-11-2026: así sabes que lo has leído); sale encima de las ventanas
-  caja.classList.toggle('pp-encima', !!f.encima || !f.toque); caja.classList.toggle('pp-bloquea', ppLolaBloquea(f));
+  const saltar = $pp('#pp-lola-saltar'); saltar.textContent = tr(f.luego || 'Saltar'); saltar.hidden = sola || (!!f.ya && !f.luego);
+  // con botón no se puede tocar nada más hasta pulsarlo (Pepins, 19-11-2026: así sabes que lo has leído); sale encima de las ventanas
+  caja.classList.toggle('pp-encima', !!f.encima || !f.toque); caja.classList.toggle('pp-bloquea', ppLolaBloquea(f)); caja.classList.toggle('pp-sola', sola);
   caja.hidden = false; caja.classList.remove('pp-entra'); void caja.offsetWidth; caja.classList.add('pp-entra');
   play('ppPista');
+  caja.onclick = PP_LOLA_RELOJ.toca; PP_LOLA_RELOJ.empieza(sola ? f : null);   // tocar el globo lo quita antes
 }
 // la frase que espera a que toques una burbuja
 function ppLolaToque() { if (PP_LOLA.actual && PP_LOLA.actual.toque) ppLolaSiguiente(); }
-function ppLolaCierra() { PP_LOLA.cola = []; PP_LOLA.actual = null; const c = $pp('#pp-lola'); if (c) c.hidden = true; }
+function ppLolaCierra() { PP_LOLA.cola = []; PP_LOLA.actual = null; PP_LOLA_RELOJ.para(); const c = $pp('#pp-lola'); if (c) c.hidden = true; }
 // «Saltar»: Lola se calla y no da más consejos (se encienden otra vez en Opciones). Lo que quedaba por decir se olvida.
 function ppLolaSalta() {
   SAVE.sinConsejos = true; ppGuarda();
   PP_LOLA.espera = []; PP_LOLA.cola = PP_LOLA.cola.filter(f => f.ya);   // los estrenos que esperaban, sí
   ppLolaSiguiente();
 }
+
+;
+// Fans of Pop · LOLA SE VA SOLA, el reloj (tarea 813; reglas en lola-sola-reglas.js): el globo que no pide respuesta se queda su tiempo
+// con una barrita rosa que se vacía y se va solo. Tocarlo lo quita antes. El tiempo solo corre mientras se ve: con una ventana encima
+// (Lola espera escondida, css/lola.css) o con la app en segundo plano, se para.
+'use strict';
+const PP_LOLA_RELOJ = (() => {
+  const PASO_MS = 100, SALIDA_MS = 250;
+  let f = null, queda = 0, total = 0, id = 0, antes = 0;
+  const caja = () => $pp('#pp-lola');
+  const barra = () => $pp('#pp-lola-barra');
+  const seVe = c => !c.hidden && !document.hidden && getComputedStyle(c).visibility === 'visible';
+  function para() { clearInterval(id); id = 0; f = null; }
+  // se va: baja con su animación y entra lo siguiente que tenga que decir Lola
+  function vete() {
+    const era = f, c = caja(); para();
+    if (!era || PP_LOLA.actual !== era) return;
+    c.classList.add('pp-lola-sale');
+    setTimeout(() => { c.classList.remove('pp-lola-sale'); if (PP_LOLA.actual === era) ppLolaSiguiente(); }, SALIDA_MS);
+  }
+  function tic() {
+    const ahora = performance.now(), paso = ahora - antes; antes = ahora;
+    if (PP_LOLA.actual !== f) { para(); return; }
+    if (!seVe(caja())) return;
+    queda -= paso;
+    barra().firstElementChild.style.transform = `scaleX(${Math.max(0, queda / total)})`;
+    if (queda <= 0) vete();
+  }
+  // frase: el globo que acaba de salir; null si no se va solo (para el reloj y esconde la barrita)
+  function empieza(frase) {
+    para();
+    const b = barra(); b.hidden = !frase;
+    if (!frase) return;
+    f = frase; total = queda = PP_LOLA_SOLA.ms($pp('#pp-lola-texto').textContent); antes = performance.now();
+    b.firstElementChild.style.transform = 'scaleX(1)';
+    id = setInterval(tic, PASO_MS);
+  }
+  // tocar el globo lo quita antes (solo los que se van solos)
+  function toca() { if (f && PP_LOLA.actual === f) vete(); }
+  return Object.freeze({ empieza, para, toca });
+})();
 
 ;
 // Fans of Pop · Lola cuenta que la versión nueva de la app ya está bajada (tarea 729, ADR 372, opción C que eligió Pepins el 09-12-2026):
@@ -10593,7 +10652,7 @@ const PP_AGENDA_DATOS = (() => {
       p('bote', 'El bote de corazones', 'i-vida'), p('invitar', 'Invitar amigos', 'i-regalo'),
     ], 'bote'),
     cap('tienda', 'Tienda y regalos', 'i-regalo', '#ffb3da', [
-      p('regaloSeguidos', 'Regalo diario', 'i-regalo', ['regalo']), p('sinCorazones', 'Corazones', 'i-vida'), p('llenarDia', 'Llenar con monedas', 'i-vida'), p('amarillos', 'Corazones para jugar', 'i-vida'), p('sinAmarillos', 'Sin amarillos', 'i-vida'), p('pase', 'El pase', 'i-pase'),
+      p('regaloSeguidos', 'Regalo diario', 'i-regalo', ['regalo']), p('sinCorazones', 'Corazones', 'i-vida'), p('llenarDia', 'Llenar con monedas', 'i-vida'), p('amarillos', 'Corazones amarillos', 'i-vida'), p('sinAmarillos', 'Sin corazones amarillos', 'i-vida'), p('pase', 'El pase', 'i-pase'),
       p('hucha', 'La hucha', 'i-hucha'), p('tienda', 'Las perlas', 'i-perlas'),
     ]),
   ]);

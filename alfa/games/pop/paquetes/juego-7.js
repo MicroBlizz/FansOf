@@ -273,9 +273,9 @@ function ppPrimerosLado(b, cosa) {
 }
 
 /* ---------- el estreno ---------- */
-// Lola dice algo ya traducido, por encima de lo que haya
-function ppLolaDice(texto) {
-  const frase = { t: texto, ya: true, encima: true };
+// Lola dice algo ya traducido, por encima de lo que haya. Se va sola (tarea 813) salvo con `boton`: un aviso que hay que leer (sin espacio)
+function ppLolaDice(texto, boton = false) {
+  const frase = { t: texto, ya: true, encima: true, boton };
   PP_LOLA.cola.push(frase);
   if (!PP_LOLA.actual) ppLolaSiguiente();
   return frase;

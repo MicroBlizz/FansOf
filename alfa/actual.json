@@ -1,8 +1,8 @@
 {
- "build": 1909,
- "hash": "6d8e0b3",
- "fecha": "2026-12-11T00:25:18Z",
- "mensaje": "Pop: los 4 pedidos de arte de las ofertas en la huella de los pedidos de Yoshi (tarea 415)",
+ "build": 1910,
+ "hash": "ad4d1e8",
+ "fecha": "2026-12-11T02:56:34Z",
+ "mensaje": "Pop «De tu nivel»: SQL 306 (304 y 305 ya en main), con main mezclado",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

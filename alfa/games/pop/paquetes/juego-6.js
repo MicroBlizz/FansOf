@@ -1073,10 +1073,10 @@ function ppAmSugeridos() {
   for (const s of l.sugeridos) caja.appendChild(ppAmSugerido(s));
   return caja;
 }
-// jugadores registrados que van por tu nivel (tarea 762, ADR 380), tras el flag 'pop-amigos-nivel' (ppAmigosDeTuNivel, js/comun/partida/entorno.js)
+// jugadores registrados que van por tu nivel (tarea 762, ADR 380); el servidor solo los manda a cuentas registradas
 function ppAmDeTuNivel() {
   const l = ppAmLatidoBueno();
-  if (!ppAmigosDeTuNivel() || !l || !l.deTuNivel.length) return null;
+  if (!l || !l.deTuNivel.length) return null;
   const caja = ppAmEl('section', 'pp-am-bloque');
   caja.appendChild(ppAmEl('h3', 'pp-am-sec', tr('De tu nivel')));
   for (const s of l.deTuNivel) caja.appendChild(ppAmSugerido(s, ppAmRotulo(s)));

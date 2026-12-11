@@ -378,9 +378,6 @@ const ppAmigosBote = () => ppEsPruebas() || (typeof NUCLEO !== 'undefined' && ty
 // ¿salen las ofertas de apoyo (Fundador, Sin anuncios y café; tarea 415, ADR 401)? En la alfa y en localhost, siempre; fuera, el flag `pop-ofertas-apoyo` (SQL 305: cerrado hasta tener los productos en Play)
 const ppOfertasApoyo = () => ppEsPruebas() || (typeof NUCLEO !== 'undefined' && typeof NUCLEO.flag === 'function'
   && NUCLEO.flag('pop-ofertas-apoyo', 'Pop: ofertas Fundador, Sin anuncios y café (tarea 415)', false));
-// ¿se ven los amigos sugeridos «De tu nivel» (tarea 762, ADR 380)? En la alfa y en desarrollo siempre; fuera, el flag 'pop-amigos-nivel' (SQL 295)
-const ppAmigosDeTuNivel = () => ppEsPruebas() || (typeof NUCLEO !== 'undefined' && typeof NUCLEO.flag === 'function'
-  && NUCLEO.flag('pop-amigos-nivel', 'Pop: amigos sugeridos «De tu nivel» (tarea 762)', false));
 // ¿puede correr la prueba de rendimiento automática (js/dev/banco-juego.js y banco-envio.js)? La alfa y localhost (ppEsPruebas) y la app de Android:
 // allí no se puede escribir una dirección, y a ?banco=1 solo se llega desde el botón del panel DEV, que en la app solo sale con el rol «alfa».
 // En la web de la release no hace nada.

@@ -119,4 +119,12 @@ IDIOMA.add({
   "El bote de corazones": "The heart jar",
   "Invitar amigos": "Invite friends",
   "Tableros grandes: zoom": "Big boards: zoom",
+  // los regalos de la barra (tarea 823)
+  "{n} de {t} páginas": "{n} of {t} pages",
+  "¡{n} páginas!": "{n} pages!",
+  "¡Tus regalos!": "Your gifts!",
+  "¡Agenda completa!": "Diary complete!",
+  "Es el premio de la agenda de Lola: complétala entera.": "It's the prize for Lola's diary: fill it all in.",
+  "Agenda de Lola": "Lola's diary",
+  "¡Y el marco «Agenda de Lola» para tu perfil!": "And the «Lola's diary» frame for your profile!",
 });

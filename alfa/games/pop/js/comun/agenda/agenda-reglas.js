@@ -45,7 +45,15 @@ const PP_AGENDA_R = (() => {
     });
     return f({ total: paginas.length, sabidas: paginas.filter(p => p.sabida).length, capitulos: f(capitulos), paginas: f(paginas) });
   };
+  // el aviso del librito del mapa cuando hay páginas nuevas (tarea 819, opción B de Pepins 11-12-2026): el número que lleva
+  // su círculo rojo ('' sin nuevas; más de 9 se queda en '9+') y su saltito, cada SALTO_CADA_MS: cuánto sube, de 0 a 1, en el instante `ms`
+  const SALTO_CADA_MS = 2000, SALTO_DURA = 0.3;
+  const numeroAviso = n => (n > 9 ? '9+' : n > 0 ? String(n) : '');
+  const salto = ms => {
+    const k = (((ms % SALTO_CADA_MS) + SALTO_CADA_MS) % SALTO_CADA_MS) / SALTO_CADA_MS;
+    return k < SALTO_DURA ? Math.sin((k / SALTO_DURA) * Math.PI) : 0;
+  };
   const claves = datos => f(paginasDe(datos).flatMap(p => [p.k, ...(p.tambien || [])]));
-  return f({ estadoVacio, normaliza, sabida, apuntaSaltada, lee, nuevas, vista, claves });
+  return f({ estadoVacio, normaliza, sabida, apuntaSaltada, lee, nuevas, vista, claves, numeroAviso, salto });
 })();
 if (typeof module !== 'undefined') module.exports = PP_AGENDA_R;

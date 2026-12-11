@@ -2172,7 +2172,7 @@ const PP_CONSEJO = (() => {
 ;
 // Fans of Pop · LIBRO DE PERLAS (dominio; tarea #41, ADR 130): las reglas para llevar las perlas al servidor, donde son las gemas del
 // monedero de 'pop'. Funciones puras: sin reloj, azar, SAVE, red ni dibujo.
-// · Lo que se gana jugando (jefe, regalo, pase; pagina, al completar una página del álbum, tarea #142; seguidos, las metas de días seguidos del Regalo diario, tarea #383) y lo que se gasta (ayuda, seguir, vidas, hueco, infinitas; mundo, al saltar un jefe, tarea #95) viaja como un movimiento
+// · Lo que se gana jugando (jefe, regalo, pase; pagina, al completar una página del álbum, tarea #142; seguidos, las metas de días seguidos del Regalo diario, tarea #383; agenda, los regalos de la agenda de Lola, tarea 823) y lo que se gasta (ayuda, seguir, vidas, hueco, infinitas; mundo, al saltar un jefe, tarea #95) viaja como un movimiento
 //   { motivo, clave, gemas } para `anotar` (servidor/09): los motivos son los de la fila 'pop' de tablas_juego (herramientas/pop/pop_datos.js).
 // · Las perlas DE PRUEBA (panel DEV y compras de prueba, solo en la alfa y en desarrollo) no existen en el servidor: se llevan aparte y
 //   son las primeras que se gastan, así el servidor nunca recibe un gasto de perlas que no tiene.
@@ -2180,7 +2180,7 @@ const PP_CONSEJO = (() => {
 // Los errores son resultados con nombre: cantidad, motivo, clave.
 'use strict';
 const PP_LIBRO = Object.freeze((() => {
-  const GANAR = Object.freeze(['jefe', 'regalo', 'pase', 'pagina', 'seguidos']);
+  const GANAR = Object.freeze(['jefe', 'regalo', 'pase', 'pagina', 'seguidos', 'agenda']);
   const GASTAR = Object.freeze(['ayuda', 'seguir', 'vidas', 'hueco', 'infinitas', 'mundo', 'reto']);
   const ok = v => Object.freeze({ ok: true, ...v });
   const error = e => Object.freeze({ ok: false, error: e });
@@ -2404,7 +2404,7 @@ const PP_RESETEO = Object.freeze((() => {
   const QUE = Object.freeze(['recursos', 'progreso', 'todo']);
   const RECURSOS = Object.freeze(['monedas', 'vidas', 'vidaT', 'huecos', 'ayudas', 'bandejas', 'bandeja', 'hucha', 'infinitas', 'infinitasProbador', 'infinitasResto', 'compras', 'bote']);
   const PROGRESO = Object.freeze(['record', 'victorias', 'partidas', 'vistos', 'estrellas', 'tuto', 'run', 'mejor', 'cofres', 'dentro', 'memoria', 'fallos', 'racha', 'pase', 'primeros', 'estrenos', 'cole', 'mundos']);
-  const QUITA_PROGRESO = Object.freeze(['marcasSubidas', 'amigosFoto', 'agenda', 'invita']);   // las marcas del ranking ya subidas (el servidor las ha puesto a cero), la foto de por dónde iban tus amigos (tarea 384), las páginas nuevas de la agenda de Lola (tarea 588) y si entraste invitado (tarea 756: el servidor borra la invitación)
+  const QUITA_PROGRESO = Object.freeze(['marcasSubidas', 'amigosFoto', 'agenda', 'agendaRegalos', 'invita']);   // las marcas del ranking ya subidas (el servidor las ha puesto a cero), la foto de por dónde iban tus amigos (tarea 384), las páginas nuevas de la agenda de Lola (tarea 588), sus regalos recogidos (tarea 823) y si entraste invitado (tarea 756: el servidor borra la invitación)
   // `nueva`: una partida recién creada (PP_NUEVA()); `partida`: la de ahora (solo se lee). Devuelve qué campos poner y cuáles quitar
   function cambios(que, nueva, partida) {
     if (!QUE.includes(que) || !nueva || typeof nueva !== 'object') return Object.freeze({ ok: false, error: 'que' });
@@ -2486,6 +2486,9 @@ const PP_PERFIL_CAT = Object.freeze({
     { id: 'pixel', nombre: 'Mundo Píxel', colores: ['#7ec8ff', '#3fcf98', '#ffd166'], adorno: 'estrella', logro: 'pasaporte-r3', pasaporte: 3, alfa: true },
     // el del Espacio Profundo (tarea 753; estrellas con los colores del espacio, elegido por Pepins): `alfa` hasta que la región se abra (755)
     { id: 'espacio-profundo', nombre: 'Espacio Profundo', colores: ['#7ec8ff', '#ff6fae', '#3fcf98'], adorno: 'estrella', logro: 'pasaporte-r4', pasaporte: 4, alfa: true },
+    // el de la agenda de Lola (tarea 823): lo da el cofre de la agenda completa; en el borde, el sello del pasaporte de cada mundo como medalla
+    // (`sellos`: lo pinta js/comun/coleccion/pintar-perfil.js; `agenda`: su etiqueta y su aviso en el perfil). `alfa` mientras los regalos de la agenda solo salgan en pruebas
+    { id: 'agenda', nombre: 'Agenda de Lola', colores: ['#ffd166', '#ff8cc6', '#7ec8ff', '#7be0a0'], sellos: true, logro: 'agenda', agenda: true, alfa: true },
     { id: 'raid', pref: 'raid-', nombre: 'Raid', colores: ['#fff3a0', '#ffc22e', '#ff8a2a'], adorno: 'estrella', img: 'sl-ceo' },
   ],
   frase: [
@@ -2691,7 +2694,7 @@ const PP_MI = (() => {
   // `coleccion`: no se venden en el perfil; se ponen solo si los tienes (están en SAVE.vistos) y así el VS sabe pintar el del rival
   const nuevos = typeof PP_COMP === 'undefined' ? [] : Object.keys(PP_COMP.NUEVOS).map(id => ({ id, coleccion: true }));
   const cat = Object.freeze({ ...PP_PERFIL_CAT, personaje: Object.freeze([{ id: 'lola', serie: true }, ...PP_SLIME_IDS.filter(id => id !== 'lola').map(id => ({ id })), ...nuevos]) });
-  const yo = () => ({ comprados: PP_SRV.comprados(), rescatados: SAVE.vistos || {}, perlas: PP_SRV.paraPerfil(), logros: { ...PP_COMBO.titulos(), ...ppRetosLogros() }, fundador: PP_APOYO_R.insignia(PP_CFG.apoyo.fundador.bandeja, SAVE.bandejas) });   // logros: los de combo (tarea 396)
+  const yo = () => ({ comprados: PP_SRV.comprados(), rescatados: SAVE.vistos || {}, perlas: PP_SRV.paraPerfil(), logros: { ...PP_COMBO.titulos(), ...ppRetosLogros(), ...PP_AGENDA_REGALOS.logros() }, fundador: PP_APOYO_R.insignia(PP_CFG.apoyo.fundador.bandeja, SAVE.bandejas) });   // logros: los de combo (tarea 396), el pasaporte y la agenda (tarea 823)
   const perfil = () => PP_PERFIL.limpia(SAVE.perfil, cat, yo());
   const dato = (tipo, id) => PP_PERFIL.busca(cat, tipo, id);
   // lo puesto: en las cosas de premio (`pref`) vale cualquiera de las suyas (el marco de la raid de otra semana es el mismo marco)

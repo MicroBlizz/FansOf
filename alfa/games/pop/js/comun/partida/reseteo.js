@@ -12,7 +12,7 @@ const PP_RESETEO = Object.freeze((() => {
   const QUE = Object.freeze(['recursos', 'progreso', 'todo']);
   const RECURSOS = Object.freeze(['monedas', 'vidas', 'vidaT', 'huecos', 'ayudas', 'bandejas', 'bandeja', 'hucha', 'infinitas', 'infinitasProbador', 'infinitasResto', 'compras', 'bote']);
   const PROGRESO = Object.freeze(['record', 'victorias', 'partidas', 'vistos', 'estrellas', 'tuto', 'run', 'mejor', 'cofres', 'dentro', 'memoria', 'fallos', 'racha', 'pase', 'primeros', 'estrenos', 'cole', 'mundos']);
-  const QUITA_PROGRESO = Object.freeze(['marcasSubidas', 'amigosFoto', 'agenda', 'invita']);   // las marcas del ranking ya subidas (el servidor las ha puesto a cero), la foto de por dónde iban tus amigos (tarea 384), las páginas nuevas de la agenda de Lola (tarea 588) y si entraste invitado (tarea 756: el servidor borra la invitación)
+  const QUITA_PROGRESO = Object.freeze(['marcasSubidas', 'amigosFoto', 'agenda', 'agendaRegalos', 'invita']);   // las marcas del ranking ya subidas (el servidor las ha puesto a cero), la foto de por dónde iban tus amigos (tarea 384), las páginas nuevas de la agenda de Lola (tarea 588), sus regalos recogidos (tarea 823) y si entraste invitado (tarea 756: el servidor borra la invitación)
   // `nueva`: una partida recién creada (PP_NUEVA()); `partida`: la de ahora (solo se lee). Devuelve qué campos poner y cuáles quitar
   function cambios(que, nueva, partida) {
     if (!QUE.includes(que) || !nueva || typeof nueva !== 'object') return Object.freeze({ ok: false, error: 'que' });

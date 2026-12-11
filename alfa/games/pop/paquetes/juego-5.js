@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 119 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 121 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · PARTIDA: el camino por los MUNDOS (js/comun/mundos/niveles.js), nivel a nivel, y el MODO DIFÍCIL de cada mundo ya ganado.
 // Los amigos (slimes) y lo que hacen (saltos al tablero, combos, premios), las estrellas de cada nivel, el paso de un mundo al
 // siguiente y el guardado del camino para seguir otro día. Los corazones, las monedas y los cofres están en js/comun/tienda/monedero.js.
@@ -10003,6 +10003,7 @@ function ppPfMarco(c, marco, x, y, w, h, r, grosor) {
   c.save();
   c.lineWidth = grosor + 4; c.strokeStyle = '#c43a84'; c.beginPath(); c.roundRect(x, y, w, h, r); c.stroke();
   c.lineWidth = grosor; c.strokeStyle = g; c.beginPath(); c.roundRect(x, y, w, h, r); c.stroke();
+  if (marco && marco.sellos) ppPfSellos(c, x, y, w, h, grosor);
   if (marco && marco.adorno) {
     const s = grosor * 2.6, col = cols[cols.length - 1], m = grosor * 0.4;
     for (const [ax, ay] of [[x + m, y + m], [x + w - m, y + m], [x + m, y + h - m], [x + w - m, y + h - m], [x, y + h / 2], [x + w, y + h / 2]]) {
@@ -10013,6 +10014,23 @@ function ppPfMarco(c, marco, x, y, w, h, r, grosor) {
   }
   c.restore();
 }
+// el marco de la agenda de Lola (tarea 823, opción A «medallas redondas» de Pepins, 11-12-2026): el sello del pasaporte de cada mundo abierto
+// (PP_RETOS_DATOS.MUNDOS) en una medalla blanca con el aro de su color, repartidas por todo el borde. Los sellos se piden la primera vez;
+// hasta que llegan, la medalla va solo con su aro
+const ppPfSellos = (() => {
+  const pedidos = new Set();   // cada sello se pide una sola vez
+  const pide = k => { if (pedidos.has(k)) return; pedidos.add(k); ppCargaUna(k, ppRuta((PP_LISO ? 'img-liso/' : 'img/') + k + '.png'), () => new Image()); };
+  return (c, x, y, w, h, grosor) => {
+    const mundos = PP_RETOS_DATOS.MUNDOS.slice(0, PP_MUNDOS.length), r = grosor * 1.3, per = 2 * (w + h);
+    mundos.forEach((m, i) => {
+      let d = ((i + 0.5) * per) / mundos.length, px, py;
+      if (d < w) { px = x + d; py = y; } else if ((d -= w) < h) { px = x + w; py = y + d; } else if ((d -= h) < w) { px = x + w - d; py = y + h; } else { px = x; py = y + h - (d - w); }
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(px, py, r, 0, Math.PI * 2); c.fill();
+      c.lineWidth = Math.max(1.5, grosor * 0.25); c.strokeStyle = m.color; c.stroke();
+      if (!ppDibujaEn(c, m.sello, px, py, r * 1.35, true)) pide(m.sello);
+    });
+  };
+})();
 /* ---------- el fondo ---------- */
 // la imagen del mundo recortada para llenar la caja (o un degradado rosa si aún no ha llegado)
 function ppPfFondo(c, k, x, y, w, h) {
@@ -10176,6 +10194,7 @@ function ppPfResumen() {
 function ppPfEstado(tipo, id) {
   if (PP_MI.puesto(tipo, id)) return `<b class="pp-pf-puesto">${tr('Puesto')}</b>`;
   if (PP_MI.loTengo(tipo, id)) return `<b class="pp-pf-tuyo">${tr(tipo === 'pegatina' ? 'Añadir' : 'Ponerlo')}</b>`;
+  if (PP_MI.dato(tipo, id).agenda) return `<b class="pp-pf-tuyo">${tr('Agenda')}</b>`;   // el cofre de la agenda de Lola (tarea 823)
   if (PP_MI.dato(tipo, id).pasaporte) return `<b class="pp-pf-tuyo">${tr('Pasaporte')}</b>`;   // premio del pasaporte de una región (tarea #152, js/comun/retos/)
   if (PP_MI.dato(tipo, id).logro) return `<b class="pp-pf-tuyo">${tr('Con un logro')}</b>`;   // no se vende (tarea 396)
   if (PP_MI.dato(tipo, id).pref || PP_MI.dato(tipo, id).premio) return `<b class="pp-pf-tuyo">${tr('En la raid')}</b>`;   // tampoco: premio de la raid (tareas 448 y 626)
@@ -10193,6 +10212,7 @@ function ppPfCosa(tipo, d) {
 function ppPerfilToca(tipo, id) {
   if (PP_PF.ocupado) return;
   PP_PF.aviso = '';
+  if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).agenda) { PP_PF.aviso = tr('Es el premio de la agenda de Lola: complétala entera.'); ppVentanaPerfil(); return; }
   if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).pasaporte) { PP_PF.aviso = tr('Es el premio del pasaporte: consigue los 10 sellos de su región.'); ppVentanaPerfil(); return; }
   if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).logro) { PP_PF.aviso = tr('Se consigue con un logro de combo: míralos en el Pase.'); ppVentanaPerfil(); return; }
   if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).pref) { PP_PF.aviso = tr('Es el premio de la raid: haz {n} pops en una semana y es tuyo.', { n: PP_BARRA_REGLAS.cifra((PP_CFG.raid.escalones.find(e => e.marco) || { desde: 0 }).desde) }); ppVentanaPerfil(); return; }
@@ -10850,14 +10870,22 @@ const PP_AGENDA_R = (() => {
     });
     return f({ total: paginas.length, sabidas: paginas.filter(p => p.sabida).length, capitulos: f(capitulos), paginas: f(paginas) });
   };
+  // el aviso del librito del mapa cuando hay páginas nuevas (tarea 819, opción B de Pepins 11-12-2026): el número que lleva
+  // su círculo rojo ('' sin nuevas; más de 9 se queda en '9+') y su saltito, cada SALTO_CADA_MS: cuánto sube, de 0 a 1, en el instante `ms`
+  const SALTO_CADA_MS = 2000, SALTO_DURA = 0.3;
+  const numeroAviso = n => (n > 9 ? '9+' : n > 0 ? String(n) : '');
+  const salto = ms => {
+    const k = (((ms % SALTO_CADA_MS) + SALTO_CADA_MS) % SALTO_CADA_MS) / SALTO_CADA_MS;
+    return k < SALTO_DURA ? Math.sin((k / SALTO_DURA) * Math.PI) : 0;
+  };
   const claves = datos => f(paginasDe(datos).flatMap(p => [p.k, ...(p.tambien || [])]));
-  return f({ estadoVacio, normaliza, sabida, apuntaSaltada, lee, nuevas, vista, claves });
+  return f({ estadoVacio, normaliza, sabida, apuntaSaltada, lee, nuevas, vista, claves, numeroAviso, salto });
 })();
 if (typeof module !== 'undefined') module.exports = PP_AGENDA_R;
 
 ;
 // Fans of Pop · LA AGENDA DE LOLA en el juego (aplicación; tarea 588, Pepins 05-12-2026): lo guardado en
-// SAVE.agenda ({ saltadas, leidas }: js/comun/agenda/agenda-reglas.js), el librito de arriba a la derecha del camino con su punto rojo,
+// SAVE.agenda ({ saltadas, leidas }: js/comun/agenda/agenda-reglas.js), el librito de arriba a la derecha del camino con su aviso (número de páginas nuevas y saltito, tarea 819),
 // y qué pasa cuando Lola se calla porque el jugador apagó sus consejos (el aviso 'pp-lola-callada' de js/comun/pantallas/lola.js):
 // esa página se destapa igual y queda como NUEVA hasta que se abre. La ventana del diario es de js/comun/agenda/agenda-vista.js.
 // · vista() · hayNueva() · lee(k) · botonMapa(c, x, y, {lado, etiqueta}): lo pinta y apunta su toque en PP_BOTONES_MAPA (js/comun/camino/mapa.js).
@@ -10909,10 +10937,17 @@ const PP_AGENDA = (() => {
     c.restore();
   }
   // lo pinta en (x, y) y apunta su toque; lado = alto del dibujo; etiqueta = false para no escribir «Agenda» debajo
+  // con páginas nuevas: círculo rojo con cuántas son, y el librito salta (tarea 819, opción B de Pepins 11-12-2026); los regalos listos de la barra suman (tarea 823)
+  const SALTO_PX = 14;
+  function pintaAviso(c, x, y, n) {
+    c.fillStyle = '#ff3b3b'; c.beginPath(); c.arc(x, y, 14, 0, Math.PI * 2); c.fill(); c.lineWidth = 3; c.strokeStyle = '#fff'; c.stroke();
+    ppTexto(c, n, x, y + 1, n.length > 1 ? 14 : 18, '#fff', 'center', '#c4161c');
+  }
   function botonMapa(c, x, y, { lado = 60, etiqueta = true } = {}) {
     const t = performance.now();
-    pintaLibro(c, x, y, t, lado);
-    if (algunaNueva()) { c.fillStyle = '#ff3b3b'; c.beginPath(); c.arc(x + lado * 0.36, y - lado * 0.42, 9, 0, Math.PI * 2); c.fill(); c.lineWidth = 3; c.strokeStyle = '#fff'; c.stroke(); }
+    const n = R.numeroAviso(R.nuevas(datos(), SAVE.tuto, estado()).length + PP_AGENDA_REGALOS.listos()), dy = n ? -SALTO_PX * R.salto(t) : 0;
+    pintaLibro(c, x, y + dy, t, lado);
+    if (n) pintaAviso(c, x + lado * 0.38, y - lado * 0.42 + dy, n);
     if (etiqueta) ppTexto(c, tr('Agenda'), x, y + lado / 2 + 8, 16, '#b8236a', 'center', '#fff');
     PP_BOTONES_MAPA.push({ x, y, r: Math.max(28, lado / 2), f: () => PP_AGENDA_VISTA.abre() });
   }
@@ -10920,9 +10955,125 @@ const PP_AGENDA = (() => {
 })();
 
 ;
+// Fans of Pop · LOS REGALOS DE LA AGENDA DE LOLA (dominio puro; tarea 823, opción B «barra con un regalo cada 10 páginas» de Pepins, 11-12-2026):
+// qué tramos tiene la barra, cuáles están listos para recoger y qué se da al recogerlos. Sin SAVE, reloj, azar ni DOM.
+// · tramos(total, cfg): un tramo cada cfg.cada páginas (sus premios van por turnos de cfg.premios) y el cofre al completar la agenda (`k` 'fin').
+// · cuenta(vista): las páginas que cuentan, las destapadas menos las saltadas sin abrir (tarea 813): una saltada cuenta al abrirla.
+// · barra(total, cuenta, recogidos, cfg): los tramos con `hecho` y `listo`, y la lista de los listos. · ventana(barra, max): los que se ven.
+// · recoge(recogidos, ks) · suma(premios).
+// `recogidos` es lo guardado ({ '10': true, fin: true }); el cofre se da una sola vez aunque luego se abran capítulos nuevos.
+'use strict';
+const PP_AGENDA_REGALOS_R = (() => {
+  const f = Object.freeze;
+  const FIN = 'fin';
+  const marcas = o => f(Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([, v]) => v === true)));
+  function tramos(total, cfg) {
+    if (!(total > 0) || !(cfg.cada > 0) || !cfg.premios.length) return f([]);
+    const lista = [];
+    for (let n = cfg.cada; n < total; n += cfg.cada) lista.push(f({ k: String(n), n, premio: cfg.premios[lista.length % cfg.premios.length], cofre: false }));
+    lista.push(f({ k: FIN, n: total, premio: cfg.cofre, cofre: true }));
+    return f(lista);
+  }
+  const cuenta = vista => vista.paginas.filter(p => p.sabida && !p.nueva).length;
+  function barra(total, n, recogidos, cfg) {
+    const r = marcas(recogidos);
+    const lista = tramos(total, cfg).map(t => f({ ...t, hecho: !!r[t.k], listo: !r[t.k] && n >= t.n }));
+    return f({ total, cuenta: n, tramos: f(lista), listos: f(lista.filter(t => t.listo)) });
+  }
+  // lo que cabe en la barra del móvil: `max` tramos desde el último recogido (el primero sin recoger, si no hay ninguno) más el cofre, repartidos
+  // a lo ancho (`pos`, de 0 a 100) y cuánto se llena (`lleno`, de 0 a 100) según las páginas entre un tramo y el siguiente
+  function ventana(B, max = 5) {
+    const normales = B.tramos.filter(t => !t.cofre), cofre = B.tramos.filter(t => t.cofre);
+    const primero = normales.findIndex(t => !t.hecho), desde = Math.max(0, Math.min((primero < 0 ? normales.length : primero) - 1, normales.length - max));
+    const lista = [...normales.slice(desde, desde + max), ...cofre];
+    if (!lista.length) return f({ tramos: f([]), lleno: 0 });
+    const pos = i => (lista.length > 1 ? 10 + (90 * i) / (lista.length - 1) : 100);
+    const tramos = lista.map((t, i) => f({ ...t, pos: pos(i) }));
+    const antes = desde > 0 ? normales[desde - 1].n : 0;
+    let lleno = B.cuenta >= lista[0].n ? 100 : (pos(0) * Math.max(0, B.cuenta - antes)) / (lista[0].n - antes);
+    for (let i = 0; i < lista.length - 1; i++) {
+      if (B.cuenta >= lista[i].n && B.cuenta < lista[i + 1].n) lleno = pos(i) + ((pos(i + 1) - pos(i)) * (B.cuenta - lista[i].n)) / (lista[i + 1].n - lista[i].n);
+    }
+    return f({ tramos: f(tramos), lleno: Math.max(0, Math.min(100, lleno)) });
+  }
+  const recoge = (recogidos, ks) => f({ ...marcas(recogidos), ...Object.fromEntries(ks.map(k => [k, true])) });
+  // varios premios en uno ({ monedas, perlas, infinitas, ayudas }), para entregarlos de golpe
+  function suma(premios) {
+    const t = { monedas: 0, perlas: 0, infinitas: 0, ayudas: {} };
+    for (const p of premios) {
+      for (const k of ['monedas', 'perlas', 'infinitas']) t[k] += p[k] || 0;
+      for (const a in p.ayudas || {}) t.ayudas[a] = (t.ayudas[a] || 0) + p.ayudas[a];
+    }
+    return f({ ...t, ayudas: f(t.ayudas) });
+  }
+  return f({ FIN, tramos, cuenta, barra, ventana, recoge, suma, normaliza: marcas });
+})();
+if (typeof module !== 'undefined') module.exports = PP_AGENDA_REGALOS_R;
+
+;
+// Fans of Pop · LOS REGALOS DE LA AGENDA DE LOLA en el juego (aplicación y su trozo de ventana; tarea 823, opción B de Pepins 11-12-2026,
+// boceto /mnt/project-files/pop-agenda-regalos/opciones.png): una barra arriba del índice de la agenda con un regalo cada 10 páginas y un cofre
+// al completarla. Un regalo listo lleva su punto rojo (y suma en el aviso del librito del mapa); tocarlo abre un globo con lo que trae y ¡RECOGER!,
+// que entrega de golpe todos los listos. Las reglas, js/comun/agenda/agenda-regalos-reglas.js; los premios, PP_CFG.agendaRegalos; lo recogido, SAVE.agendaRegalos.
+// Solo en pruebas (ppEsPruebas: la alfa y localhost) hasta que Pepins la abra a todos.
+// · activo() · barra() · listos() · html() · engancha(t, repinta) · logros()
+'use strict';
+const PP_AGENDA_REGALOS = (() => {
+  const R = PP_AGENDA_REGALOS_R;
+  const activo = () => ppEsPruebas();
+  function barra() {
+    const V = PP_AGENDA.vista();
+    return R.barra(V.total, R.cuenta(V), SAVE.agendaRegalos, PP_CFG.agendaRegalos);
+  }
+  const listos = () => (activo() ? barra().listos.length : 0);
+  const icono = t => {
+    if (t.cofre) return 'i-cofre';
+    const p = t.premio, ay = Object.keys(p.ayudas || {});
+    if (ay.length === 1 && !p.monedas) return (PP_CFG.ayudas[ay[0]] && PP_CFG.ayudas[ay[0]].icono) || 'i-' + ay[0];
+    return ay.length ? 'i-regalo' : p.infinitas ? 'i-infinito' : 'i-moneda';
+  };
+  const img = k => `<img src="${PP_LISO ? 'img-liso' : 'img'}/${k}.png" alt="">`;
+  const paso = t => `<button type="button" class="pp-agr-paso${t.hecho ? ' pp-agr-hecho' : ''}${t.listo ? ' pp-agr-listo' : ''}${t.cofre ? ' pp-agr-cofre' : ''}"
+    style="left:${t.pos}%" data-agr="${t.k}" ${t.listo ? '' : 'tabindex="-1"'}>${img(icono(t))}${t.hecho ? '<i>✓</i>' : ''}<span>${t.n}</span></button>`;
+  // la barra, con su cuenta encima: los tramos que caben (R.ventana) y el cofre; vacía si no está activa o no hay páginas
+  function html() {
+    if (!activo()) return '';
+    const B = barra(), W = R.ventana(B);
+    if (!W.tramos.length) return '';
+    return `<div class="pp-agr"><div class="pp-agr-t">${tr('{n} de {t} páginas', { n: B.cuenta, t: B.total })}</div>
+      <div class="pp-agr-pista"><div class="pp-agr-lleno" style="width:${W.lleno}%"></div>${W.tramos.map(paso).join('')}</div></div>`;
+  }
+  const titulo = L => (L.length > 1 ? tr('¡Tus regalos!') : L[0].cofre ? tr('¡Agenda completa!') : tr('¡{n} páginas!', { n: L[0].n }));
+  // entrega todos los listos de golpe; `repinta` vuelve a pintar la agenda
+  function recoge(repinta) {
+    const L = barra().listos;
+    if (!L.length) return;
+    for (const t of L) ppDaPremio(t.premio, { motivo: 'agenda', clave: 'agenda:' + t.k });   // uno a uno: cada uno con su clave para el servidor (sus perlas)
+    SAVE.agendaRegalos = { ...R.recoge(SAVE.agendaRegalos, L.map(t => t.k)) };
+    ppGuarda(); play('ppPremio'); ppVibra([20, 30, 20]);
+    repinta();
+  }
+  function globo(t, repinta) {
+    const L = barra().listos;
+    if (!L.length || t.querySelector('.pp-agr-globo')) return;
+    const g = document.createElement('div'); g.className = 'pp-agr-globo';
+    const marco = L.some(x => x.cofre) ? `<p class="pp-agr-marco">${tr('¡Y el marco «Agenda de Lola» para tu perfil!')}</p>` : '';   // el cofre trae además el marco
+    g.innerHTML = `<b>${titulo(L)}</b>${ppPremioCandyHtml(R.suma(L.map(x => x.premio)), 34)}${marco}${img('sl-lola').replace('<img', '<img class="pp-agr-lola"')}`;
+    g.appendChild(ppBoton(tr('¡RECOGER!'), 'pp-btn', () => recoge(repinta)));
+    t.appendChild(g);
+  }
+  function engancha(t, repinta) {
+    t.querySelectorAll('.pp-agr-listo').forEach(b => { b.onclick = () => { play('select'); globo(t, repinta); }; });
+  }
+  // el marco «Agenda de Lola» (tarea 823) es de quien recogió el cofre: el logro 'agenda' del perfil (js/comun/coleccion/perfil-juego.js)
+  const logros = () => (R.normaliza(SAVE.agendaRegalos)[R.FIN] ? { agenda: true } : {});
+  return Object.freeze({ activo, barra, listos, html, engancha, logros });
+})();
+
+;
 // Fans of Pop · LA AGENDA DE LOLA, la ventana (adaptador de pantalla; tarea 588, estilo A «diario de tela» elegido por Pepins el 05-12-2026:
 // /mnt/project-files/tarea-588/bocetos-estilos.png). Un diario rosa a pantalla completa: el índice con los 7 capítulos y una pestaña de color por
-// capítulo en el borde; cada página, el dibujo y la frase de Lola (la misma de PP_TUTO); lo que aún no has descubierto, en un sobre cerrado.
+// capítulo en el borde y, arriba, la barra de regalos (tarea 823: js/comun/agenda/agenda-regalos.js); cada página, el dibujo y la frase de Lola (la misma de PP_TUTO); lo que aún no has descubierto, en un sobre cerrado.
 // Tapa, cinta washi y sobre son el arte de Yoshi (ag-*, tarea 592, herramientas/comfyui/pop/preparar_agenda.py).
 // Se pasa de página con las flechas o deslizando. Qué está destapado lo dice PP_AGENDA (js/comun/agenda/agenda-juego.js); el estilo, css/agenda.css.
 // · abre(i, volver): i = número de página (0 = la primera) o null para el índice; volver = adónde va la X (ppCierra, u Opciones).
@@ -10943,9 +11094,10 @@ const PP_AGENDA_VISTA = (() => {
       return `<button type="button" class="pp-ag-cap${c.tapado ? ' pp-ag-tapado' : ''}${c.nuevas ? ' pp-ag-nueva' : ''}" data-cap="${n}">
         ${img(c.tapado ? 'i-cofre' : c.icono, 'pp-ag-cap-ico')}<span>${nombre}</span><b>${cuenta}</b></button>`;
     };
-    return `<div class="pp-ag-titulo">${tr('La agenda de Lola')}</div><p class="pp-ag-sub">${tr('Todo lo que te he enseñado')}</p>
+    const regalos = PP_AGENDA_REGALOS.html();   // la barra de regalos (tarea 823), que ya lleva la cuenta de páginas
+    return `<div class="pp-ag-titulo">${tr('La agenda de Lola')}</div><p class="pp-ag-sub">${tr('Todo lo que te he enseñado')}</p>${regalos}
       <div class="pp-ag-lista">${torre()}${V.capitulos.map(fila).join('')}</div>
-      <p class="pp-ag-cuenta">${tr('Has descubierto {n} de {t} páginas', { n: V.sabidas, t: V.total })}</p>`;
+      ${regalos ? '' : `<p class="pp-ag-cuenta">${tr('Has descubierto {n} de {t} páginas', { n: V.sabidas, t: V.total })}</p>`}`;
   }
   function pagina(p) {
     const cabeza = `<div class="pp-ag-capnom" style="--c:${p.color}">${tr(p.capTitulo)}</div>`;
@@ -10973,6 +11125,7 @@ const PP_AGENDA_VISTA = (() => {
     t.querySelectorAll('[data-cap]').forEach(b => { b.onclick = () => ve(V.capitulos[+b.dataset.cap].primera); });
     t.querySelectorAll('[data-ir]').forEach(b => { b.onclick = () => ve((S.i + +b.dataset.ir + V.total) % V.total); });
     const ind = t.querySelector('.pp-ag-indice'); if (ind) ind.onclick = () => ve(null);
+    PP_AGENDA_REGALOS.engancha(t, pinta);
     const tor = t.querySelector('.pp-ag-torre'); if (tor) tor.onclick = () => { play('select'); const v = S.volver; ppHistoriaTorre(() => abre(null, v)); };   // al seguir, vuelve al índice
     const libro = t.querySelector('.pp-ag-libro'); let x0 = null;   // deslizar el dedo pasa de página
     libro.onpointerdown = e => { x0 = e.clientX; };

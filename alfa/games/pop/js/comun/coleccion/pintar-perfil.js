@@ -26,6 +26,7 @@ function ppPfMarco(c, marco, x, y, w, h, r, grosor) {
   c.save();
   c.lineWidth = grosor + 4; c.strokeStyle = '#c43a84'; c.beginPath(); c.roundRect(x, y, w, h, r); c.stroke();
   c.lineWidth = grosor; c.strokeStyle = g; c.beginPath(); c.roundRect(x, y, w, h, r); c.stroke();
+  if (marco && marco.sellos) ppPfSellos(c, x, y, w, h, grosor);
   if (marco && marco.adorno) {
     const s = grosor * 2.6, col = cols[cols.length - 1], m = grosor * 0.4;
     for (const [ax, ay] of [[x + m, y + m], [x + w - m, y + m], [x + m, y + h - m], [x + w - m, y + h - m], [x, y + h / 2], [x + w, y + h / 2]]) {
@@ -36,6 +37,23 @@ function ppPfMarco(c, marco, x, y, w, h, r, grosor) {
   }
   c.restore();
 }
+// el marco de la agenda de Lola (tarea 823, opción A «medallas redondas» de Pepins, 11-12-2026): el sello del pasaporte de cada mundo abierto
+// (PP_RETOS_DATOS.MUNDOS) en una medalla blanca con el aro de su color, repartidas por todo el borde. Los sellos se piden la primera vez;
+// hasta que llegan, la medalla va solo con su aro
+const ppPfSellos = (() => {
+  const pedidos = new Set();   // cada sello se pide una sola vez
+  const pide = k => { if (pedidos.has(k)) return; pedidos.add(k); ppCargaUna(k, ppRuta((PP_LISO ? 'img-liso/' : 'img/') + k + '.png'), () => new Image()); };
+  return (c, x, y, w, h, grosor) => {
+    const mundos = PP_RETOS_DATOS.MUNDOS.slice(0, PP_MUNDOS.length), r = grosor * 1.3, per = 2 * (w + h);
+    mundos.forEach((m, i) => {
+      let d = ((i + 0.5) * per) / mundos.length, px, py;
+      if (d < w) { px = x + d; py = y; } else if ((d -= w) < h) { px = x + w; py = y + d; } else if ((d -= h) < w) { px = x + w - d; py = y + h; } else { px = x; py = y + h - (d - w); }
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(px, py, r, 0, Math.PI * 2); c.fill();
+      c.lineWidth = Math.max(1.5, grosor * 0.25); c.strokeStyle = m.color; c.stroke();
+      if (!ppDibujaEn(c, m.sello, px, py, r * 1.35, true)) pide(m.sello);
+    });
+  };
+})();
 /* ---------- el fondo ---------- */
 // la imagen del mundo recortada para llenar la caja (o un degradado rosa si aún no ha llegado)
 function ppPfFondo(c, k, x, y, w, h) {

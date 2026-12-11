@@ -52,7 +52,7 @@ const PP_YOSHI = (() => {
     nebulosa: ['cometita', 'estrellita', 'nube', 'planetita'], anillos: ['anillo', 'estrella', 'luna', 'satelite'], meteoritos: ['chispa', 'fugaz', 'meteorito', 'roca'],
     estacion: ['antena', 'astronauta', 'capsula', 'panel'], cometa: ['cometa', 'copo', 'cristal', 'muneco'], asteroides: ['asteroide', 'cohete', 'polvo', 'roquita'],
     agujero: ['gemelas', 'polvo', 'portal', 'remolino'], galaxia: ['cumulo', 'espiral', 'estrella', 'planeta'], 'jardin-estrellas': ['brote', 'florestrella', 'hoja', 'luciernaga'],
-    portal: ['constelacion', 'estrella', 'luna', 'portal'],
+    portal: ['astronauta', 'luna', 'planetita', 'portal'],   // con el planeta de la Nebulosa y el astronauta de la Estación: sus estrellas no se distinguían del fondo (tarea 817)
   });
   const mundos = Object.freeze([...nuevos, ...pixeles, ...profundos]);   // todos los que traen camino propio: regiones 2, 3 y 4
   const prueba = { w: null };

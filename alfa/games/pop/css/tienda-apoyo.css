@@ -1,0 +1,26 @@
+/* Fans of Pop · las ofertas de apoyo de la tienda (tarea 415, ADR 401; js/comun/tienda/apoyo-juego.js y apoyo-ventanas.js): el Pack Fundador dorado y
+   ancho, «Sin anuncios» en azul cielo e «Invita a un café» en rosa, y sus ventanas. Colores de compra (oro, cielo, rosa): nada lila ni gris. */
+.pp-pack.pp-apoyo-fundador { padding-top: 22px; background: linear-gradient(180deg, #ffe9a0, #ffb347); border-color: #e0780a; box-shadow: 0 5px 0 #a8500a, 0 0 14px rgba(255, 176, 0, 0.55); }
+.pp-apoyo-fundador b { color: #6a3500; background: linear-gradient(180deg, var(--pp-pago1), var(--pp-pago2)); border: 2px solid var(--pp-pago-b); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.12); }
+.pp-apoyo-trae { display: flex; justify-content: center; align-items: flex-end; gap: 14px; }
+.pp-apoyo-trae-c { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.pp-apoyo-trae-c small { font-size: 14px; font-weight: 700; color: #7a3a00; }
+.pp-pack.pp-apoyo-sin { padding-top: 20px; background: linear-gradient(180deg, #e6f6ff, #a8dcff); border-color: #3a9be0; box-shadow: 0 5px 0 #1f6faa; }
+.pp-pack.pp-apoyo-sin .pp-cinta { background: #ff6eb5; }
+.pp-pack.pp-apoyo-cafe { background: linear-gradient(180deg, #fff0f8, #ffc4e4); border-color: #ff6ec7; box-shadow: 0 5px 0 #c43a84; }
+.pp-pack.pp-apoyo-solo { grid-column: 1 / -1; }
+.pp-pack.pp-bloqueada { opacity: 0.92; }
+.pp-pack.pp-bloqueada .pp-candado { top: 8px; right: 8px; padding: 3px; gap: 0; }
+.pp-pack.pp-bloqueada .pp-candado i { position: static; width: 24px; height: 24px; margin: 0; padding: 0; background: url(../img-liso/candado.svg) center / contain no-repeat; }
+/* las ventanas: cuatro casillas del Fundador y las dos del café */
+.pp-apoyo-casillas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.pp-apoyo-casilla { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 76px; padding: 8px 6px; border: 3px solid #ffc22e; border-radius: 16px;
+  background: linear-gradient(180deg, #fffbe0, #fff0b8); font: inherit; color: #7a3a7a; }
+.pp-apoyo-casilla b { font-size: 17px; line-height: 1.15; }
+.pp-apoyo-casilla small { font-size: 13px; color: #a05a9a; }
+.pp-apoyo-cafes { grid-template-columns: 1fr 1fr; }
+.pp-apoyo-cafes .pp-apoyo-casilla { cursor: pointer; border-color: #ffb0d8; background: linear-gradient(180deg, #fff, #ffe6f4); box-shadow: 0 4px 0 #e07ab5; }
+.pp-apoyo-cafes .pp-apoyo-casilla.pp-on { border-color: #ff6ec7; background: linear-gradient(180deg, #fff6c8, #ffd6ec); transform: translateY(2px); box-shadow: 0 2px 0 #c43a84; }
+.pp-apoyo-gracias { min-height: 4.6em; font-size: 18px; }
+#pp-ui .pp-apoyo-casilla b { color: #7a3a7a; text-shadow: none; }
+#pp-ui .pp-apoyo-casilla small { color: #a05a9a; text-shadow: none; }

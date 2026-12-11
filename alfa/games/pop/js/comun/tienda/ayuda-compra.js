@@ -46,7 +46,7 @@ function ppAyudaSinPerlas(k, conAnuncio, da) {
       b.disabled = true;   // un doble toque no abre dos anuncios
       ppVerAnuncio('pop-ayuda', () => { apunta(R.conAnuncio(hoy())); da(1); }, () => { b.disabled = false; });
     });
-    b.innerHTML = dos(tr('VER ANUNCIO: +1 GRATIS'), quedan(R.quedanAnuncios(e, cfg)));
+    b.innerHTML = dos(ppTextoAnuncio('VER ANUNCIO: +1 GRATIS', 'GRATIS: +1'), quedan(R.quedanAnuncios(e, cfg)));
     out.push(b);
   }
   const precio = R.precio(PP_CFG.ayudas[k], cfg);

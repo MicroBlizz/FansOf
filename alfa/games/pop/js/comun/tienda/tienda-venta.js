@@ -7,7 +7,7 @@
 /* ---------- las pestañas ---------- */
 // `tarjeta(html, alPulsar, clase)` la pone ppTienda
 function ppTiendaOfertas(tarjeta) {
-  if (!ppVentaCerrada()) ppTiendaOfertasEuros(tarjeta);   // un menor no ve nada con euros (tarea #254)
+  if (!ppVentaCerrada()) { ppTiendaApoyo(tarjeta); ppTiendaOfertasEuros(tarjeta); }   // un menor no ve nada con euros (tarea #254); arriba, las de apoyo (tarea 415, js/comun/tienda/apoyo-juego.js)
   ppTiendaInfinitas(tarjeta);
 }
 function ppTiendaOfertasEuros(tarjeta) {
@@ -44,6 +44,11 @@ function ppTiendaAyudas(tarjeta, caja) {
     for (const L of lotes) tarjeta(`${ppEtiquetaAyuda(A, `-${L.descuento} %`)}${ppMonton(ppIconoAyuda(k, 34), L.n, 34)}<span>${tr(A.nombre)} x${L.n}</span><small>${tr('Ahorras {n} perlas', { n: L.ahorro })}</small>${ppPerlasPrecioHtml(L.precio, 24)}`, () => compra(L.n, L.precio));
   }
 }
+// la bandeja Fundador sin tenerla: con candado y «Del Pack Fundador» (abre su ventana) mientras el pack sale; si no sale (flag cerrado, menor, ya pasó la fecha), no sale
+function ppTarjetaBandejaFundador(tarjeta, B) {
+  if (!ppFundadorVisible()) return;
+  tarjeta(`${ppBandejaMuestra(B.id, 56)}<span>${tr(B.nombre)}</span><small>${tr('Del Pack Fundador')}</small><span class="pp-candado"><i></i></span>`, () => ppVentanaFundador(ppTiendaDeNuevo), 'pp-bloqueada');
+}
 function ppTarjetaBandeja(tarjeta, B) {
   const tiene = ppTieneBandeja(B.id), puesta = ppBandejaActual().id === B.id;
   if (B.temporada && !tiene) return;   // las de temporada del pase solo salen si ya la tienes (tarea #165)
@@ -55,7 +60,10 @@ function ppTarjetaBandeja(tarjeta, B) {
     SAVE.bandeja = B.id; ppGuarda(); ppTienda();
   }, puesta ? 'pp-puesta' : '');
 }
-function ppTiendaBandejas(tarjeta) { for (const B of PP_BANDEJAS) ppTarjetaBandeja(tarjeta, B); }
+// la bandeja Fundador sin tenerla tiene su propia tarjeta (tarea 415); el resto, la de siempre
+function ppTiendaBandejas(tarjeta) {
+  for (const B of PP_BANDEJAS) { if (B.soloFundador && !ppTieneBandeja(B.id)) ppTarjetaBandejaFundador(tarjeta, B); else ppTarjetaBandeja(tarjeta, B); }
+}
 const PP_TIENDA_PESTANAS = { ofertas: ppTiendaOfertas, perlas: ppTiendaPerlas, ayudas: ppTiendaAyudas, bandejas: ppTiendaBandejas };
 /* ---------- comprar solo lo que falta ---------- */
 // no llegan las perlas para algo concreto: el pack más pequeño que llega y, al comprarlo, se hace lo que pediste (`reintenta`).

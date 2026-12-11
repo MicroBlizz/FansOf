@@ -7,13 +7,20 @@
 //   capa común (ANUNCIOS.ver: AdMob, H5 o el nuestro de reserva). Salen en la alfa y en desarrollo (con el de prueba) y, en la app y en la
 //   web, cuando se abre el grifo `anuncios` de core en esa plataforma: solo con anuncios de verdad que pagan (ADR 317).
 'use strict';
-const ppHayAnuncios = () => typeof NUCLEO !== 'undefined' && typeof ANUNCIOS !== 'undefined' && !!(NUCLEO.alfa || NUCLEO.desarrollo || ANUNCIOS.abierto());
+// ¿se ponen anuncios aquí? (la plataforma); los botones de anuncio salen además a quien compró «Sin anuncios» (tarea 415): su clic da el premio
+// al momento, también donde no hay anuncios (lo pagó para siempre)
+const ppAnunciosAbiertos = () => typeof NUCLEO !== 'undefined' && typeof ANUNCIOS !== 'undefined' && !!(NUCLEO.alfa || NUCLEO.desarrollo || ANUNCIOS.abierto());
+const ppHayAnuncios = () => ppAnunciosAbiertos() || ppTieneSinAnuncios();
 const ppHoy = () => new Date().toISOString().slice(0, 10);
 function ppAnunciosHoy() { if (SAVE.anuncioDia !== ppHoy()) { SAVE.anuncioDia = ppHoy(); SAVE.anunciosHoy = 0; } return SAVE.anunciosHoy; }
 // ver un anuncio y, si se ha visto entero, dar el premio
+// Con el derecho «Sin anuncios» (tarea 415, ADR 401; js/comun/tienda/apoyo-juego.js) el premio llega al momento, sin anuncio: los topes del día los lleva quien llama
 function ppVerAnuncio(sitio, premio, siNo) {
+  if (PP_APOYO_R.directo(ppTieneSinAnuncios())) { premio(); return; }
   ANUNCIOS.ver(sitio).then(r => { if (r && r.visto) premio(); else if (siNo) siNo(); }).catch(() => { if (siNo) siNo(); });
 }
+// el texto de un botón de anuncio: «VER ANUNCIO: …» o, con el derecho «Sin anuncios», «GRATIS: …» (cada uno con su inglés en el diccionario)
+const ppTextoAnuncio = (conAnuncio, gratis, vars) => tr(PP_APOYO_R.texto(ppTieneSinAnuncios(), conAnuncio, gratis), vars);
 const ppPerlasHtml = (n, px = 30) => `<span class="pp-precio">${ppIcono('i-perla', px, '#ffd1ec')}${n}</span>`;
 // un PRECIO en perlas con sus euros debajo («≈ 0,89 €», tarea #177: las perlas son dinero de verdad). Solo para lo que se paga; los
 // saldos y los premios en perlas van con ppPerlasHtml. Los euros, a lo más caro (js/comun/tienda/precios.js)
@@ -43,7 +50,7 @@ function ppOfreceSeguir(T) {
   const sigue = n => { ppCierra(); PP_TRAMOS_PARTIDA.siguio(T); T.limite += n; T.parado = false; ppFlota(tr('+{n} toques', { n }), 270, 240, '#3a8ee6'); play('ppPremio'); };
   t.appendChild(ppBotonPerlas(tr('+{n} TOQUES', { n: PP_CFG.perlas.toquesSeguir }), precio, 'pp-btn', () => sigue(PP_CFG.perlas.toquesSeguir), () => ppOfreceSeguir(T), 'seguir'));
   ppBotonPackSinToques(t, T, sigue);   // tarea #187: Martillo + Bomba + 3 toques por euros (js/comun/tienda/tienda-venta.js)
-  if (ppHayAnuncios() && !T.anuncio) t.appendChild(ppBoton(tr('VER ANUNCIO: +{n} TOQUES', { n: PP_CFG.anuncio.toques }), 'pp-btn2 pp-verde', () => { T.anuncio = true; ppVerAnuncio('pop-toques', () => sigue(PP_CFG.anuncio.toques), () => ppOfreceSeguir(T)); }));
+  if (ppHayAnuncios() && !T.anuncio) t.appendChild(ppBoton(ppTextoAnuncio('VER ANUNCIO: +{n} TOQUES', 'GRATIS: +{n} TOQUES', { n: PP_CFG.anuncio.toques }), 'pp-btn2 pp-verde', () => { T.anuncio = true; ppVerAnuncio('pop-toques', () => sigue(PP_CFG.anuncio.toques), () => ppOfreceSeguir(T)); }));
   t.appendChild(ppBoton(tr('Rendirse'), 'pp-btn2 pp-azul', () => { ppCierra(); T.hecho = true; ppSinToques(); }));
 }
 /* ---------- sin corazones (tarea #246, opción B de Pepins: primero lo gratis) ---------- */
@@ -55,7 +62,7 @@ const ppSinCorazonesPrincipal = (hayAnuncio, monedas, precio, quedan = 1) => (ha
 function ppBotonesSinCorazones(t, mas, alLlenar, vuelta = null) {
   const quedan = PP_CFG.anuncio.vidasDia - ppAnunciosHoy();
   const llenar = ppLlenarQuedan(), prin = ppSinCorazonesPrincipal(ppHayAnuncios() && quedan > 0, SAVE.monedas, PP_CFG.precioVidas, llenar);
-  if (prin === 'anuncio') t.appendChild(ppBoton(tr('VER ANUNCIO: +1 CORAZÓN ({n} hoy)', { n: quedan }), 'pp-btn', () => ppVerAnuncio('pop-vida', () => { SAVE.anunciosHoy++; ppSumaCorazonAnuncio(); alLlenar(); })));
+  if (prin === 'anuncio') t.appendChild(ppBoton(ppTextoAnuncio('VER ANUNCIO: +1 CORAZÓN ({n} hoy)', 'GRATIS: +1 CORAZÓN ({n} hoy)', { n: quedan }), 'pp-btn', () => ppVerAnuncio('pop-vida', () => { SAVE.anunciosHoy++; ppSumaCorazonAnuncio(); alLlenar(); })));
   const monedas = ppBotonPrecio(tr('LLENAR'), PP_CFG.precioVidas, prin === 'monedas' ? 'pp-btn' : 'pp-btn2 pp-sec', () => { if (ppLlenaVidas()) alLlenar(); });
   if (prin === 'monedas') t.appendChild(monedas);
   t.appendChild(ppBotonPerlas(tr('LLENAR'), PP_CFG.perlas.vidas, 'pp-btn2 pp-pago', () => { SAVE.vidas = PP_CFG.vida; SAVE.vidaT = Date.now(); ppLlenaAmarillos(); alLlenar(); }, vuelta, 'vidas'));

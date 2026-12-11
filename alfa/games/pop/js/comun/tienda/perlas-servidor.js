@@ -4,6 +4,7 @@
 // · mueve(perlas, motivo, clave): TODA perla que entra o sale del juego pasa por aquí (ppPerlas). Cambia la copia del móvil al momento y, si
 //   el monedero está abierto, apunta el movimiento en una cola (core/js/sistema/cola.js) que se manda a `anotar` cuando hay red.
 // · compra(artículo, precio): una cosa del perfil con comprar_fijo. Sin cuenta no se compra (salvo las compras de prueba del panel DEV).
+// · apuntaPrueba(reclamo): una compra de prueba con euros de las ofertas de apoyo (tarea 415): apunta su reclamo solo en este móvil.
 // · pon(perfil): guarda lo puesto en el móvil y, con cuenta, en el servidor (pop_poner), que comprueba que se tiene.
 // · regala(n): las perlas del panel DEV. Con cuenta de probador (rol alfa, tarea #120, ADR 146) y el monedero abierto las suma el servidor
 //   (PROBADOR.regalo) y son de verdad; si no, son de prueba, como siempre. alRegalo(estado) aplica lo que devuelve (gancho 'probador-regalo').
@@ -27,8 +28,9 @@ PP_PERLAS.crea = ({ cuenta, save, guarda, cola, enLinea = () => true, pruebas = 
   }
   const conectado = () => !!(cuenta && cuenta.activa && cuenta.usuario);
   const listo = () => conectado() && S().abierto && S().usuario === cuenta.usuario;
-  // lo comprado que guarda el móvil: lo del perfil y, desde la tarea #142, los compañeros del álbum ('fijo:companero:<id>')
-  const esPerfil = c => typeof c === 'string' && (c.startsWith('fijo:perfil:') || c.startsWith('fijo:companero:'));
+  // lo comprado que guarda el móvil: lo del perfil y, desde la tarea #142, los compañeros del álbum ('fijo:companero:<id>') y, desde la
+  // tarea 415, el derecho 'sin-anuncios' (ADR 401; el servidor lo apunta en los reclamos de 'pop' como en Paperwork)
+  const esPerfil = c => typeof c === 'string' && (c.startsWith('fijo:perfil:') || c.startsWith('fijo:companero:') || c === 'sin-anuncios');
   const avisa = e => console.warn('Pop: el servidor de perlas no responde', e);
   // un fallo que no se arregla reintentando (lo rechaza el servidor); sin red o con el servidor caído se reintenta
   const definitivo = e => { const n = e && e.estado; return n >= 400 && n < 500 && n !== 401 && n !== 408 && n !== 429; };
@@ -71,10 +73,12 @@ PP_PERLAS.crea = ({ cuenta, save, guarda, cola, enLinea = () => true, pruebas = 
     if (!await manda()) return;
     aplica(await cuenta.rpc('estado', { p_juego: 'pop' }));
   }
+  // la insignia Fundador (tarea 415) la pone el servidor según la compra; no es algo que uno se ponga, así que no se guarda en lo puesto
+  const sinInsignia = p => { if (!p || !p.insignia) return p; const { insignia, ...resto } = p; return Object.keys(resto).length ? resto : null; };
   // lo puesto: si este móvil no tiene nada, se trae lo del servidor; si tiene algo sin subir, se sube
   async function igualaPuesto() {
     const sv = save(), s = S();
-    if (!sv.perfil) { const p = await cuenta.rpc('pop_perfil_de', { p_usuario: cuenta.usuario }); if (p) { sv.perfil = p; s.puesto = JSON.stringify(p); guarda(); alCambiar(); } return; }
+    if (!sv.perfil) { const p = sinInsignia(await cuenta.rpc('pop_perfil_de', { p_usuario: cuenta.usuario })); if (p) { sv.perfil = p; s.puesto = JSON.stringify(p); guarda(); alCambiar(); } return; }
     if (s.puesto !== JSON.stringify(sv.perfil)) await pon(sv.perfil);
   }
   let arrancando = null;
@@ -114,6 +118,13 @@ PP_PERLAS.crea = ({ cuenta, save, guarda, cola, enLinea = () => true, pruebas = 
     const s = S(); s.reclamosPrueba = [...new Set([...(s.reclamosPrueba || []), 'fijo:' + articulo])];
     guarda(); alCambiar();
     return ok({ prueba: true });
+  }
+  // una compra de prueba con euros (panel DEV, tarea 415): el reclamo que daría el servidor ('sin-anuncios', 'fijo:perfil:pegatina:cafe'…), solo en esta copia
+  function apuntaPrueba(reclamo) {
+    if (!pruebas() || typeof reclamo !== 'string') return false;
+    const s = S(); s.reclamosPrueba = [...new Set([...(s.reclamosPrueba || []), reclamo])];
+    guarda(); alCambiar();
+    return true;
   }
   async function compra(articulo, precio) {
     if (!listo()) return compraDePrueba(articulo, precio);
@@ -165,6 +176,6 @@ PP_PERLAS.crea = ({ cuenta, save, guarda, cola, enLinea = () => true, pruebas = 
     sv.perlas = 0; delete sv.perfil;
     guarda();
   }
-  return { arranca, mueve, compra, pon, comprados, paraPerfil, puedeComprar, listo, conectado, deVerdad, regala, alRegalo, olvida };
+  return { arranca, mueve, compra, apuntaPrueba, pon, comprados, paraPerfil, puedeComprar, listo, conectado, deVerdad, regala, alRegalo, olvida };
 };
 if (typeof module !== 'undefined') module.exports = PP_PERLAS;

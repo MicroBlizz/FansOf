@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-1.js (construir, ADR 276): 30 archivos; la tabla de líneas va en games/pop/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-1.js (construir, ADR 276): 31 archivos; la tabla de líneas va en games/pop/paquetes/juego-1.js.lineas.json
 // Fans Of · La serie: las canciones. Están escritas como partituras (no hay archivos de sonido): el motor de música las toca nota a nota.
 // Una por facción, la del menú, una por jefe y las dos del final de la partida. Un juego puede añadir las suyas con Object.assign(TRACKS, {…}).
 'use strict';
@@ -361,7 +361,7 @@ function musicUpdate() { /* la música la elige ppMusica (js/comun/dibujo/sonido
 
 ;
 // Fans of Pop · EL ENTORNO: en qué web corre el juego y si hay una prueba automática en marcha. Lo usa el juego publicado para decidir
-// lo que solo sale en la alfa y en localhost (ppEsPruebas), si sale el Mundo Píxel (ppRegionPixel), si salen el bote de amigos e Invitar (ppAmigosBote), si una compra se da sin cobrar (ppCompraDePrueba: el interruptor del panel DEV,
+// lo que solo sale en la alfa y en localhost (ppEsPruebas), si sale el Mundo Píxel (ppRegionPixel), si salen el bote de amigos e Invitar (ppAmigosBote), si salen las ofertas de apoyo (ppOfertasApoyo), si una compra se da sin cobrar (ppCompraDePrueba: el interruptor del panel DEV,
 // SAVE.devCompras, que solo vale ahí) y si hay un escenario automático jugando (PP_AUTOMATICO: lo enciende y apaga js/dev/escenarios-juego.js;
 // mientras tanto no salen compañeros escondidos) y si la prueba de rendimiento puede correr (ppBancoPuede). Vive en común porque lo lee el juego; los botones que lo cambian están en js/dev/.
 'use strict';
@@ -375,6 +375,9 @@ const ppRegionPixel = () => ppEsPruebas() || (typeof NUCLEO !== 'undefined' && t
 // 'pop-amigos-bote' (abierto en la app de Android de pruebas, SQL 282). Se quita cuando Pepins lo dé por bueno.
 const ppAmigosBote = () => ppEsPruebas() || (typeof NUCLEO !== 'undefined' && typeof NUCLEO.flag === 'function'
   && NUCLEO.flag('pop-amigos-bote', 'Pop: bote de corazones de amigos e invitar con premio (tarea 756)', false));
+// ¿salen las ofertas de apoyo (Fundador, Sin anuncios y café; tarea 415, ADR 401)? En la alfa y en localhost, siempre; fuera, el flag `pop-ofertas-apoyo` (SQL 305: cerrado hasta tener los productos en Play)
+const ppOfertasApoyo = () => ppEsPruebas() || (typeof NUCLEO !== 'undefined' && typeof NUCLEO.flag === 'function'
+  && NUCLEO.flag('pop-ofertas-apoyo', 'Pop: ofertas Fundador, Sin anuncios y café (tarea 415)', false));
 // ¿se ven los amigos sugeridos «De tu nivel» (tarea 762, ADR 380)? En la alfa y en desarrollo siempre; fuera, el flag 'pop-amigos-nivel' (SQL 295)
 const ppAmigosDeTuNivel = () => ppEsPruebas() || (typeof NUCLEO !== 'undefined' && typeof NUCLEO.flag === 'function'
   && NUCLEO.flag('pop-amigos-nivel', 'Pop: amigos sugeridos «De tu nivel» (tarea 762)', false));
@@ -2208,6 +2211,7 @@ if (typeof module !== 'undefined') module.exports = PP_LIBRO;
 // · mueve(perlas, motivo, clave): TODA perla que entra o sale del juego pasa por aquí (ppPerlas). Cambia la copia del móvil al momento y, si
 //   el monedero está abierto, apunta el movimiento en una cola (core/js/sistema/cola.js) que se manda a `anotar` cuando hay red.
 // · compra(artículo, precio): una cosa del perfil con comprar_fijo. Sin cuenta no se compra (salvo las compras de prueba del panel DEV).
+// · apuntaPrueba(reclamo): una compra de prueba con euros de las ofertas de apoyo (tarea 415): apunta su reclamo solo en este móvil.
 // · pon(perfil): guarda lo puesto en el móvil y, con cuenta, en el servidor (pop_poner), que comprueba que se tiene.
 // · regala(n): las perlas del panel DEV. Con cuenta de probador (rol alfa, tarea #120, ADR 146) y el monedero abierto las suma el servidor
 //   (PROBADOR.regalo) y son de verdad; si no, son de prueba, como siempre. alRegalo(estado) aplica lo que devuelve (gancho 'probador-regalo').
@@ -2231,8 +2235,9 @@ PP_PERLAS.crea = ({ cuenta, save, guarda, cola, enLinea = () => true, pruebas = 
   }
   const conectado = () => !!(cuenta && cuenta.activa && cuenta.usuario);
   const listo = () => conectado() && S().abierto && S().usuario === cuenta.usuario;
-  // lo comprado que guarda el móvil: lo del perfil y, desde la tarea #142, los compañeros del álbum ('fijo:companero:<id>')
-  const esPerfil = c => typeof c === 'string' && (c.startsWith('fijo:perfil:') || c.startsWith('fijo:companero:'));
+  // lo comprado que guarda el móvil: lo del perfil y, desde la tarea #142, los compañeros del álbum ('fijo:companero:<id>') y, desde la
+  // tarea 415, el derecho 'sin-anuncios' (ADR 401; el servidor lo apunta en los reclamos de 'pop' como en Paperwork)
+  const esPerfil = c => typeof c === 'string' && (c.startsWith('fijo:perfil:') || c.startsWith('fijo:companero:') || c === 'sin-anuncios');
   const avisa = e => console.warn('Pop: el servidor de perlas no responde', e);
   // un fallo que no se arregla reintentando (lo rechaza el servidor); sin red o con el servidor caído se reintenta
   const definitivo = e => { const n = e && e.estado; return n >= 400 && n < 500 && n !== 401 && n !== 408 && n !== 429; };
@@ -2275,10 +2280,12 @@ PP_PERLAS.crea = ({ cuenta, save, guarda, cola, enLinea = () => true, pruebas = 
     if (!await manda()) return;
     aplica(await cuenta.rpc('estado', { p_juego: 'pop' }));
   }
+  // la insignia Fundador (tarea 415) la pone el servidor según la compra; no es algo que uno se ponga, así que no se guarda en lo puesto
+  const sinInsignia = p => { if (!p || !p.insignia) return p; const { insignia, ...resto } = p; return Object.keys(resto).length ? resto : null; };
   // lo puesto: si este móvil no tiene nada, se trae lo del servidor; si tiene algo sin subir, se sube
   async function igualaPuesto() {
     const sv = save(), s = S();
-    if (!sv.perfil) { const p = await cuenta.rpc('pop_perfil_de', { p_usuario: cuenta.usuario }); if (p) { sv.perfil = p; s.puesto = JSON.stringify(p); guarda(); alCambiar(); } return; }
+    if (!sv.perfil) { const p = sinInsignia(await cuenta.rpc('pop_perfil_de', { p_usuario: cuenta.usuario })); if (p) { sv.perfil = p; s.puesto = JSON.stringify(p); guarda(); alCambiar(); } return; }
     if (s.puesto !== JSON.stringify(sv.perfil)) await pon(sv.perfil);
   }
   let arrancando = null;
@@ -2318,6 +2325,13 @@ PP_PERLAS.crea = ({ cuenta, save, guarda, cola, enLinea = () => true, pruebas = 
     const s = S(); s.reclamosPrueba = [...new Set([...(s.reclamosPrueba || []), 'fijo:' + articulo])];
     guarda(); alCambiar();
     return ok({ prueba: true });
+  }
+  // una compra de prueba con euros (panel DEV, tarea 415): el reclamo que daría el servidor ('sin-anuncios', 'fijo:perfil:pegatina:cafe'…), solo en esta copia
+  function apuntaPrueba(reclamo) {
+    if (!pruebas() || typeof reclamo !== 'string') return false;
+    const s = S(); s.reclamosPrueba = [...new Set([...(s.reclamosPrueba || []), reclamo])];
+    guarda(); alCambiar();
+    return true;
   }
   async function compra(articulo, precio) {
     if (!listo()) return compraDePrueba(articulo, precio);
@@ -2369,7 +2383,7 @@ PP_PERLAS.crea = ({ cuenta, save, guarda, cola, enLinea = () => true, pruebas = 
     sv.perlas = 0; delete sv.perfil;
     guarda();
   }
-  return { arranca, mueve, compra, pon, comprados, paraPerfil, puedeComprar, listo, conectado, deVerdad, regala, alRegalo, olvida };
+  return { arranca, mueve, compra, apuntaPrueba, pon, comprados, paraPerfil, puedeComprar, listo, conectado, deVerdad, regala, alRegalo, olvida };
 };
 if (typeof module !== 'undefined') module.exports = PP_PERLAS;
 
@@ -2401,6 +2415,46 @@ const PP_RESETEO = Object.freeze((() => {
   return { QUE, RECURSOS, PROGRESO, cambios };
 })());
 if (typeof module !== 'undefined') module.exports = PP_RESETEO;
+
+;
+// Fans of Pop · REGLAS DE LAS OFERTAS DE APOYO (dominio puro; tarea 415, ADR 401). Sin SAVE, reloj, azar, DOM ni textos: entran datos simples
+// (la fecha de hoy como texto AAAA-MM-DD, lo que tiene el jugador, el flag…) y salen sí o no y cifras. Reglas:
+// · Solo adultos y solo con el flag abierto: un menor (ppVentaCerrada) o el flag cerrado no ven ninguna de las cuatro.
+// · Pack Fundador: una vez; no sale si ya se tiene (su bandeja) ni pasada la fecha de fin (`hasta`, ISO; null = sin fecha: «mientras dure el lanzamiento»).
+// · Sin anuncios: no sale si ya se tiene el derecho ni donde Pop no enseña anuncios.
+// · Invita a un café: siempre (se repite cuantas veces se quiera).
+// · Con el derecho `sin-anuncios`, el botón de un anuncio da su premio al momento (`directo`); los topes del día los lleva quien llama.
+// Las pantallas y la compra están en js/comun/tienda/apoyo-juego.js.
+'use strict';
+const PP_APOYO_R = Object.freeze((() => {
+  const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
+  // una fecha ISO válida como { dia, mes (0 a 11) }; null si no lo es
+  function fecha(iso) {
+    const m = ISO.exec(String(iso));
+    if (!m) return null;
+    const mes = Number(m[2]) - 1, dia = Number(m[3]);
+    return mes >= 0 && mes < 12 && dia >= 1 && dia <= 31 ? { dia, mes } : null;
+  }
+  // ¿aún se vende? Sin fecha (o una que no se entiende) no caduca; con ella se vende hasta ese día incluido
+  const vigente = (hasta, hoy) => !fecha(hasta) || String(hoy) <= String(hasta);
+  // lo que dice la ventana del Fundador: { tipo: 'lanzamiento' } o { tipo: 'hasta', dia, mes }
+  function aviso(hasta) {
+    const f = fecha(hasta);
+    return f ? { tipo: 'hasta', dia: f.dia, mes: f.mes } : { tipo: 'lanzamiento' };
+  }
+  const abierto = e => !!(e && e.abierto && !e.menor);
+  const fundadorVisible = e => abierto(e) && !e.tiene && vigente(e.hasta, e.hoy);
+  const sinAnunciosVisible = e => abierto(e) && !e.tiene && !!e.hayAnuncios;
+  const cafeVisible = e => abierto(e);
+  // con el derecho el anuncio no se ve: el premio llega al momento
+  const directo = tiene => !!tiene;
+  // el texto de un botón de anuncio: el de siempre o, con el derecho, el de «GRATIS»
+  const texto = (tiene, conAnuncio, gratis) => (directo(tiene) ? gratis : conAnuncio);
+  // la insignia «Fundador» es de quien tiene la bandeja Fundador
+  const insignia = (bandejaFundador, bandejas) => !!bandejaFundador && !!bandejas && bandejas[bandejaFundador] === true;
+  return { fecha, vigente, aviso, fundadorVisible, sinAnunciosVisible, cafeVisible, directo, texto, insignia };
+})());
+if (typeof module !== 'undefined') module.exports = PP_APOYO_R;
 
 ;
 // Fans of Pop · CATÁLOGO DEL PERFIL DE JUGADOR (tarea #41, ADR 130): qué se puede elegir para lucir en el VS. Solo datos.
@@ -2464,6 +2518,11 @@ const PP_PERFIL_CAT = Object.freeze({
     // `alfa`: ninguna raid de la release tiene sorpresas aún, así que en la lista del perfil solo sale en la alfa y en desarrollo, o si ya la tienes (perfil.js visible)
     // Hasta que Yoshi la pinte, `repuesto`: una burbuja arcoíris con brillitos dibujada por código (ppPfPegatina, js/comun/coleccion/pintar-perfil.js)
     { id: 'arcoiris-raid', nombre: 'Arcoíris de la raid', premio: true, repuesto: 'arcoiris', alfa: true },
+    // las del café (tarea 415, ADR 401): no se venden con perlas; son tuyas con su reclamo ('fijo:perfil:pegatina:<id>', servidor/304). La taza viene también con los
+    // churros (`tambien`). `alfa`: hasta abrir el flag `pop-ofertas-apoyo` salen en la lista solo en la alfa y en desarrollo, o si ya las tienes. Imagen de Yoshi
+    // (of-cafe y of-churros, img-liso/) cuando llegue; hasta entonces `repuesto`: la taza y los churros dibujados por código (js/comun/dibujo/apoyo-dibujos.js)
+    { id: 'cafe', nombre: 'Café', img: 'of-cafe', premio: true, tambien: 'churros', repuesto: 'taza', alfa: true },
+    { id: 'churros', nombre: 'Churros', img: 'of-churros', premio: true, repuesto: 'churros', alfa: true },
   ],
   efecto: [
     { id: 'normal', nombre: 'Normal', serie: true },
@@ -2499,6 +2558,8 @@ const PP_PERFIL_CAT = Object.freeze({
 // (PP_CFG.perfil) y lo que tiene el jugador: { comprados: [reclamos 'fijo:perfil:<tipo>:<id>'], rescatados: { id: true } }.
 // Los errores son resultados con nombre: no_existe, no_lo_tienes, ya_lo_tienes, gratis, de_logro y de_premio (no se venden), faltan_perlas, pegatinas_llenas.
 // Lo que viaja al rival (publico/deRival) son solo ids del catálogo, nunca la foto ni nada libre: lo que no existe se cambia por lo de serie.
+// Tarea 415 (ADR 401): una cosa del catálogo con `tambien` es tuya también con el reclamo de esa otra (la taza viene con los churros); `insignia` (la del
+// Fundador, `yo.fundador`) viaja al rival como un booleano más (`i`), que las versiones anteriores ignoran.
 'use strict';
 const PP_PERFIL = Object.freeze((() => {
   const TIPOS = Object.freeze(['personaje', 'marco', 'frase', 'titulo', 'pegatina', 'efecto', 'fondo', 'entrada']);
@@ -2516,7 +2577,9 @@ const PP_PERFIL = Object.freeze((() => {
   // gratis: lo de serie, el amigo ya rescatado y lo de logro ya conseguido (`logro` en el catálogo; yo.logros = { id del logro: true }, tarea 396)
   const deLogro = (x, yo) => !!(x.logro && yo.logros && yo.logros[x.logro]);
   const gratis = (cat, tipo, id, yo) => { const x = busca(cat, tipo, id); return !!(x && (x.serie || (tipo === 'personaje' && yo.rescatados && yo.rescatados[id]) || deLogro(x, yo))); };
-  const loTiene = (cat, tipo, id, yo) => !!busca(cat, tipo, id) && (gratis(cat, tipo, id, yo) || (yo.comprados || []).includes(reclamo(tipo, id)));
+  // comprado: su reclamo o, si el catálogo dice `tambien`, el de otra cosa que lo trae (la pegatina del café viene también con los churros, tarea 415)
+  const comprado = (x, tipo, id, yo) => (yo.comprados || []).includes(reclamo(tipo, id)) || (!!x.tambien && (yo.comprados || []).includes(reclamo(tipo, x.tambien)));
+  const loTiene = (cat, tipo, id, yo) => !!busca(cat, tipo, id) && (gratis(cat, tipo, id, yo) || comprado(busca(cat, tipo, id), tipo, id, yo));
   function precio(cat, precios, tipo, id, yo) {
     if (!busca(cat, tipo, id)) return error('no_existe');
     return ok({ perlas: gratis(cat, tipo, id, yo) ? 0 : precios[tipo] });
@@ -2555,19 +2618,24 @@ const PP_PERFIL = Object.freeze((() => {
     for (const t of TIPOS) if (t !== 'pegatina') p[t] = vale(t, src[t]) ? src[t] : base[t];
     const fila = Array.isArray(src.pegatinas) ? [...new Set(src.pegatinas)].filter(id => vale('pegatina', id)) : base.pegatinas;
     p.pegatinas = fila.slice(0, PEGATINAS);
+    if (insigniaDe(src, yo)) p.insignia = true;   // solo si la hay: el perfil de quien no la tiene queda como siempre
     return Object.freeze(p);
   }
+  // la insignia «Fundador» (tarea 415): la propia, de quien tiene la bandeja (`yo.fundador`); la del rival (sin `yo`), el booleano que manda su móvil
+  const insigniaDe = (src, yo) => (yo ? !!yo.fundador : src.insignia === true);
   // lo que se manda al rival por la sala: solo ids, con claves cortas
   function publico(perfil) {
     const d = {};
     for (const t of TIPOS) if (t !== 'pegatina') d[CORTO[t]] = perfil[t];
     d[CORTO.pegatina] = (perfil.pegatinas || []).slice(0, PEGATINAS);
+    if (perfil.insignia) d.i = 1;   // un booleano más: las versiones anteriores no lo conocen y lo ignoran
     return d;
   }
   // lo que llega del rival: nunca se fía, lo que no exista en el catálogo se cambia por lo de serie
   function deRival(datos, cat) {
     const d = datos && typeof datos === 'object' ? datos : {}, p = {};
     for (const t of TIPOS) p[t === 'pegatina' ? 'pegatinas' : t] = d[CORTO[t]];
+    if (d.i === 1) p.insignia = true;
     return limpia(p, cat, null);
   }
   // el perfil del rival en un duelo contra gente: de la lista de pop_perfil_sala (servidor/150; [{ orden, perfil }]) el de su orden, ya
@@ -2621,7 +2689,7 @@ const PP_MI = (() => {
   // `coleccion`: no se venden en el perfil; se ponen solo si los tienes (están en SAVE.vistos) y así el VS sabe pintar el del rival
   const nuevos = typeof PP_COMP === 'undefined' ? [] : Object.keys(PP_COMP.NUEVOS).map(id => ({ id, coleccion: true }));
   const cat = Object.freeze({ ...PP_PERFIL_CAT, personaje: Object.freeze([{ id: 'lola', serie: true }, ...PP_SLIME_IDS.filter(id => id !== 'lola').map(id => ({ id })), ...nuevos]) });
-  const yo = () => ({ comprados: PP_SRV.comprados(), rescatados: SAVE.vistos || {}, perlas: PP_SRV.paraPerfil(), logros: { ...PP_COMBO.titulos(), ...ppRetosLogros() } });   // logros: los de combo (tarea 396)
+  const yo = () => ({ comprados: PP_SRV.comprados(), rescatados: SAVE.vistos || {}, perlas: PP_SRV.paraPerfil(), logros: { ...PP_COMBO.titulos(), ...ppRetosLogros() }, fundador: PP_APOYO_R.insignia(PP_CFG.apoyo.fundador.bandeja, SAVE.bandejas) });   // logros: los de combo (tarea 396)
   const perfil = () => PP_PERFIL.limpia(SAVE.perfil, cat, yo());
   const dato = (tipo, id) => PP_PERFIL.busca(cat, tipo, id);
   // lo puesto: en las cosas de premio (`pref`) vale cualquiera de las suyas (el marco de la raid de otra semana es el mismo marco)

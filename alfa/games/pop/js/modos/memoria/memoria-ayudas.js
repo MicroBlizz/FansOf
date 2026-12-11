@@ -17,7 +17,7 @@ function ppMemOfreceSeguir(M, rondas) {
 }
 // se apaga al primer toque (un doble toque no abre dos anuncios); si no se ve entero, vuelve a encenderse
 function ppMemBotonAnuncio(M) {
-  const b = ppBoton(tr('VER ANUNCIO: SEGUIR'), 'pp-btn2 pp-sec', () => {
+  const b = ppBoton(ppTextoAnuncio('VER ANUNCIO: SEGUIR', 'GRATIS: SEGUIR'), 'pp-btn2 pp-sec', () => {
     if (b.disabled) return;
     b.disabled = true;
     ppVerAnuncio('pop-memoria', () => ppMemSigue(M), () => { b.disabled = false; });

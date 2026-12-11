@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 100 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 102 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
 // Fans of Pop · JEFES DISFRAZADOS DE CADA MUNDO (tarea 152, nodo A10; diseño en docs/pop/tarea-152/region-2-diseno.md): desde la región 2, cada mundo
 // tiene su jefe (un villano de Microblizz o de Phony disfrazado del mundo) en vez del CEO de siempre. Aquí está la lista y cómo se consulta;
 // los datos de cada región van en su archivo (js/comun/mundos/regiones/r02-jefes.js). Un jefe es un rival más: ppSlimeDe lo encuentra aquí
@@ -2386,13 +2386,20 @@ function ppEdadPide(siAdulto, alNo) {
 //   capa común (ANUNCIOS.ver: AdMob, H5 o el nuestro de reserva). Salen en la alfa y en desarrollo (con el de prueba) y, en la app y en la
 //   web, cuando se abre el grifo `anuncios` de core en esa plataforma: solo con anuncios de verdad que pagan (ADR 317).
 'use strict';
-const ppHayAnuncios = () => typeof NUCLEO !== 'undefined' && typeof ANUNCIOS !== 'undefined' && !!(NUCLEO.alfa || NUCLEO.desarrollo || ANUNCIOS.abierto());
+// ¿se ponen anuncios aquí? (la plataforma); los botones de anuncio salen además a quien compró «Sin anuncios» (tarea 415): su clic da el premio
+// al momento, también donde no hay anuncios (lo pagó para siempre)
+const ppAnunciosAbiertos = () => typeof NUCLEO !== 'undefined' && typeof ANUNCIOS !== 'undefined' && !!(NUCLEO.alfa || NUCLEO.desarrollo || ANUNCIOS.abierto());
+const ppHayAnuncios = () => ppAnunciosAbiertos() || ppTieneSinAnuncios();
 const ppHoy = () => new Date().toISOString().slice(0, 10);
 function ppAnunciosHoy() { if (SAVE.anuncioDia !== ppHoy()) { SAVE.anuncioDia = ppHoy(); SAVE.anunciosHoy = 0; } return SAVE.anunciosHoy; }
 // ver un anuncio y, si se ha visto entero, dar el premio
+// Con el derecho «Sin anuncios» (tarea 415, ADR 401; js/comun/tienda/apoyo-juego.js) el premio llega al momento, sin anuncio: los topes del día los lleva quien llama
 function ppVerAnuncio(sitio, premio, siNo) {
+  if (PP_APOYO_R.directo(ppTieneSinAnuncios())) { premio(); return; }
   ANUNCIOS.ver(sitio).then(r => { if (r && r.visto) premio(); else if (siNo) siNo(); }).catch(() => { if (siNo) siNo(); });
 }
+// el texto de un botón de anuncio: «VER ANUNCIO: …» o, con el derecho «Sin anuncios», «GRATIS: …» (cada uno con su inglés en el diccionario)
+const ppTextoAnuncio = (conAnuncio, gratis, vars) => tr(PP_APOYO_R.texto(ppTieneSinAnuncios(), conAnuncio, gratis), vars);
 const ppPerlasHtml = (n, px = 30) => `<span class="pp-precio">${ppIcono('i-perla', px, '#ffd1ec')}${n}</span>`;
 // un PRECIO en perlas con sus euros debajo («≈ 0,89 €», tarea #177: las perlas son dinero de verdad). Solo para lo que se paga; los
 // saldos y los premios en perlas van con ppPerlasHtml. Los euros, a lo más caro (js/comun/tienda/precios.js)
@@ -2422,7 +2429,7 @@ function ppOfreceSeguir(T) {
   const sigue = n => { ppCierra(); PP_TRAMOS_PARTIDA.siguio(T); T.limite += n; T.parado = false; ppFlota(tr('+{n} toques', { n }), 270, 240, '#3a8ee6'); play('ppPremio'); };
   t.appendChild(ppBotonPerlas(tr('+{n} TOQUES', { n: PP_CFG.perlas.toquesSeguir }), precio, 'pp-btn', () => sigue(PP_CFG.perlas.toquesSeguir), () => ppOfreceSeguir(T), 'seguir'));
   ppBotonPackSinToques(t, T, sigue);   // tarea #187: Martillo + Bomba + 3 toques por euros (js/comun/tienda/tienda-venta.js)
-  if (ppHayAnuncios() && !T.anuncio) t.appendChild(ppBoton(tr('VER ANUNCIO: +{n} TOQUES', { n: PP_CFG.anuncio.toques }), 'pp-btn2 pp-verde', () => { T.anuncio = true; ppVerAnuncio('pop-toques', () => sigue(PP_CFG.anuncio.toques), () => ppOfreceSeguir(T)); }));
+  if (ppHayAnuncios() && !T.anuncio) t.appendChild(ppBoton(ppTextoAnuncio('VER ANUNCIO: +{n} TOQUES', 'GRATIS: +{n} TOQUES', { n: PP_CFG.anuncio.toques }), 'pp-btn2 pp-verde', () => { T.anuncio = true; ppVerAnuncio('pop-toques', () => sigue(PP_CFG.anuncio.toques), () => ppOfreceSeguir(T)); }));
   t.appendChild(ppBoton(tr('Rendirse'), 'pp-btn2 pp-azul', () => { ppCierra(); T.hecho = true; ppSinToques(); }));
 }
 /* ---------- sin corazones (tarea #246, opción B de Pepins: primero lo gratis) ---------- */
@@ -2434,7 +2441,7 @@ const ppSinCorazonesPrincipal = (hayAnuncio, monedas, precio, quedan = 1) => (ha
 function ppBotonesSinCorazones(t, mas, alLlenar, vuelta = null) {
   const quedan = PP_CFG.anuncio.vidasDia - ppAnunciosHoy();
   const llenar = ppLlenarQuedan(), prin = ppSinCorazonesPrincipal(ppHayAnuncios() && quedan > 0, SAVE.monedas, PP_CFG.precioVidas, llenar);
-  if (prin === 'anuncio') t.appendChild(ppBoton(tr('VER ANUNCIO: +1 CORAZÓN ({n} hoy)', { n: quedan }), 'pp-btn', () => ppVerAnuncio('pop-vida', () => { SAVE.anunciosHoy++; ppSumaCorazonAnuncio(); alLlenar(); })));
+  if (prin === 'anuncio') t.appendChild(ppBoton(ppTextoAnuncio('VER ANUNCIO: +1 CORAZÓN ({n} hoy)', 'GRATIS: +1 CORAZÓN ({n} hoy)', { n: quedan }), 'pp-btn', () => ppVerAnuncio('pop-vida', () => { SAVE.anunciosHoy++; ppSumaCorazonAnuncio(); alLlenar(); })));
   const monedas = ppBotonPrecio(tr('LLENAR'), PP_CFG.precioVidas, prin === 'monedas' ? 'pp-btn' : 'pp-btn2 pp-sec', () => { if (ppLlenaVidas()) alLlenar(); });
   if (prin === 'monedas') t.appendChild(monedas);
   t.appendChild(ppBotonPerlas(tr('LLENAR'), PP_CFG.perlas.vidas, 'pp-btn2 pp-pago', () => { SAVE.vidas = PP_CFG.vida; SAVE.vidaT = Date.now(); ppLlenaAmarillos(); alLlenar(); }, vuelta, 'vidas'));
@@ -2622,7 +2629,7 @@ if (typeof module !== 'undefined') module.exports = PP_AYUDAS_VENTA;
 /* ---------- las pestañas ---------- */
 // `tarjeta(html, alPulsar, clase)` la pone ppTienda
 function ppTiendaOfertas(tarjeta) {
-  if (!ppVentaCerrada()) ppTiendaOfertasEuros(tarjeta);   // un menor no ve nada con euros (tarea #254)
+  if (!ppVentaCerrada()) { ppTiendaApoyo(tarjeta); ppTiendaOfertasEuros(tarjeta); }   // un menor no ve nada con euros (tarea #254); arriba, las de apoyo (tarea 415, js/comun/tienda/apoyo-juego.js)
   ppTiendaInfinitas(tarjeta);
 }
 function ppTiendaOfertasEuros(tarjeta) {
@@ -2659,6 +2666,11 @@ function ppTiendaAyudas(tarjeta, caja) {
     for (const L of lotes) tarjeta(`${ppEtiquetaAyuda(A, `-${L.descuento} %`)}${ppMonton(ppIconoAyuda(k, 34), L.n, 34)}<span>${tr(A.nombre)} x${L.n}</span><small>${tr('Ahorras {n} perlas', { n: L.ahorro })}</small>${ppPerlasPrecioHtml(L.precio, 24)}`, () => compra(L.n, L.precio));
   }
 }
+// la bandeja Fundador sin tenerla: con candado y «Del Pack Fundador» (abre su ventana) mientras el pack sale; si no sale (flag cerrado, menor, ya pasó la fecha), no sale
+function ppTarjetaBandejaFundador(tarjeta, B) {
+  if (!ppFundadorVisible()) return;
+  tarjeta(`${ppBandejaMuestra(B.id, 56)}<span>${tr(B.nombre)}</span><small>${tr('Del Pack Fundador')}</small><span class="pp-candado"><i></i></span>`, () => ppVentanaFundador(ppTiendaDeNuevo), 'pp-bloqueada');
+}
 function ppTarjetaBandeja(tarjeta, B) {
   const tiene = ppTieneBandeja(B.id), puesta = ppBandejaActual().id === B.id;
   if (B.temporada && !tiene) return;   // las de temporada del pase solo salen si ya la tienes (tarea #165)
@@ -2670,7 +2682,10 @@ function ppTarjetaBandeja(tarjeta, B) {
     SAVE.bandeja = B.id; ppGuarda(); ppTienda();
   }, puesta ? 'pp-puesta' : '');
 }
-function ppTiendaBandejas(tarjeta) { for (const B of PP_BANDEJAS) ppTarjetaBandeja(tarjeta, B); }
+// la bandeja Fundador sin tenerla tiene su propia tarjeta (tarea 415); el resto, la de siempre
+function ppTiendaBandejas(tarjeta) {
+  for (const B of PP_BANDEJAS) { if (B.soloFundador && !ppTieneBandeja(B.id)) ppTarjetaBandejaFundador(tarjeta, B); else ppTarjetaBandeja(tarjeta, B); }
+}
 const PP_TIENDA_PESTANAS = { ofertas: ppTiendaOfertas, perlas: ppTiendaPerlas, ayudas: ppTiendaAyudas, bandejas: ppTiendaBandejas };
 /* ---------- comprar solo lo que falta ---------- */
 // no llegan las perlas para algo concreto: el pack más pequeño que llega y, al comprarlo, se hace lo que pediste (`reintenta`).
@@ -3204,7 +3219,7 @@ function ppAyudaSinPerlas(k, conAnuncio, da) {
       b.disabled = true;   // un doble toque no abre dos anuncios
       ppVerAnuncio('pop-ayuda', () => { apunta(R.conAnuncio(hoy())); da(1); }, () => { b.disabled = false; });
     });
-    b.innerHTML = dos(tr('VER ANUNCIO: +1 GRATIS'), quedan(R.quedanAnuncios(e, cfg)));
+    b.innerHTML = dos(ppTextoAnuncio('VER ANUNCIO: +1 GRATIS', 'GRATIS: +1'), quedan(R.quedanAnuncios(e, cfg)));
     out.push(b);
   }
   const precio = R.precio(PP_CFG.ayudas[k], cfg);
@@ -3471,6 +3486,120 @@ function ppPintaLateralBotones(L) {
   if (ppBienvenidaVisible() && ppPrimerosVe('oferta')) ppBotonPackReloj(boton, 'bienvenida', 'i-perlas', ppVentanaBienvenidaPack);
   if (ppPackMundo2Visible()) ppBotonPackReloj(boton, 'mundo2', 'i-regalo', ppVentanaPackMundo2);
   if (ppInfinitas()) boton('i-infinito', '#ff4a6a', ppInfinitasReloj(), PP_INFINITAS.ventana, false);
+}
+
+;
+// Fans of Pop · LAS OFERTAS DE APOYO EN LA TIENDA (aplicación; tarea 415, ADR 401): lee la partida y dice cuándo sale cada una (las reglas, en
+// js/comun/tienda/apoyo-reglas.js) y pone sus tarjetas arriba de la pestaña Ofertas (js/comun/tienda/tienda-venta.js): el Pack Fundador, ancho y dorado;
+// debajo, en fila, «Sin anuncios» (azul cielo) e «Invita a un café» (rosa). Sus ventanas y la compra, en js/comun/tienda/apoyo-ventanas.js.
+// · ppOfertasApoyo (js/comun/partida/entorno.js): el flag `pop-ofertas-apoyo`. Un menor (ppVentaCerrada) no ve ninguna.
+// · ppTieneSinAnuncios(): el derecho 'sin-anuncios' de la cuenta (reclamos de 'pop', js/comun/tienda/perlas-servidor.js); lo lee ppVerAnuncio (js/comun/tienda/tienda.js).
+// Los datos están en PP_CFG.apoyo (js/comun/partida/ajustes-apoyo.js).
+'use strict';
+const ppTieneSinAnuncios = () => PP_SRV.comprados().includes(PP_CFG.apoyo.sinAnuncios.derecho);
+// el Pack Fundador ya es tuyo: tienes su bandeja o la compra recogida lo dice (SAVE.compras.fundador)
+const ppFundadorComprado = () => ppTieneBandeja(PP_CFG.apoyo.fundador.bandeja) || ppOfertaComprada(PP_CFG.apoyo.fundador.oferta);
+const ppApoyoBase = () => ({ abierto: ppOfertasApoyo(), menor: ppVentaCerrada() });
+const ppFundadorVisible = () => PP_APOYO_R.fundadorVisible({ ...ppApoyoBase(), tiene: ppFundadorComprado(), hasta: PP_CFG.apoyo.fundadorHasta, hoy: ppHoy() });
+const ppSinAnunciosVisible = () => PP_APOYO_R.sinAnunciosVisible({ ...ppApoyoBase(), tiene: ppTieneSinAnuncios(), hayAnuncios: ppAnunciosAbiertos() });
+const ppCafeVisible = () => PP_APOYO_R.cafeVisible(ppApoyoBase());
+// la fila de lo que trae el Pack Fundador en su tarjeta: icono pequeño y una palabra debajo
+function ppFundadorTrae() {
+  const F = PP_CFG.apoyo.fundador, c = (ico, txt) => `<span class="pp-apoyo-trae-c">${ico}<small>${txt}</small></span>`;
+  return `<span class="pp-apoyo-trae">${c(ppIcono('i-perla', 34, '#ffd1ec'), F.perlas)}${c(ppBandejaMuestra(F.bandeja, 30), tr('única'))}`
+    + `${c(ppApoyoIcono('of-fundador', 34), tr('insignia'))}${c(ppIcono('i-infinito', 34, '#ff4a6a'), tr('{n} h', { n: F.infinitas / 60 }))}</span>`;
+}
+// las tarjetas de arriba de Ofertas; `tarjeta(html, alPulsar, clase)` la pone ppTienda
+function ppTiendaApoyo(tarjeta) {
+  const A = PP_CFG.apoyo, vuelta = ppTiendaDeNuevo;
+  if (ppFundadorVisible()) {
+    tarjeta(`<em class="pp-cinta pp-cinta-oro">${tr('SOLO EN EL LANZAMIENTO')}</em>${ppApoyoIcono('of-fundador', 60)}<span>${tr('Pack Fundador')}</span>${ppFundadorTrae()}<b>${A.fundador.precio}</b>`,
+      () => ppVentanaFundador(vuelta), 'pp-ancho pp-apoyo-fundador');
+  }
+  const sin = ppSinAnunciosVisible(), cafe = ppCafeVisible();
+  if (sin) {
+    tarjeta(`<em class="pp-cinta">${tr('PARA SIEMPRE')}</em>${ppApoyoIcono('of-sin-anuncios', 56)}<span>${tr('Sin anuncios')}</span><small>${tr('Premios al momento')}</small><b>${A.sinAnuncios.precio}</b>`,
+      () => ppVentanaSinAnuncios(vuelta), 'pp-apoyo-sin' + (cafe ? '' : ' pp-apoyo-solo'));
+  }
+  if (cafe) {
+    tarjeta(`${ppApoyoIcono('of-cafe', 56)}<span>${tr('Invita a un café')}</span><small>${tr('al equipo de Pop')}</small><b>${A.cafe.precio}</b>`,
+      () => ppVentanaCafe(vuelta), 'pp-apoyo-cafe' + (sin ? '' : ' pp-apoyo-solo'));
+  }
+}
+
+;
+// Fans of Pop · LAS VENTANAS DE LAS OFERTAS DE APOYO (aplicación; tarea 415, ADR 401): el Pack Fundador, «Sin anuncios» e «Invita a un café», y su compra.
+// Toda compra va por el camino de siempre: ppCompraEuros (js/comun/tienda/ofertas.js) → MONEDAS.compraReal, y lo que no son perlas lo recoge ppRecogeCompras
+// (js/comun/tienda/compras-juego.js) con lo que dice el servidor (servidor/305). Con la compra de prueba del panel DEV se da aquí mismo.
+// `vuelta` es la ventana de la que se viene (la tienda): se abre al comprar o al decir «Ahora no»; sin ella solo se cierra.
+// Los textos del café y la fecha del Fundador salen de PP_CFG.apoyo y de PP_APOYO_R (js/comun/tienda/apoyo-reglas.js).
+'use strict';
+const PP_APOYO_MESES = Object.freeze(['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']);
+// al acabar: cierra, repinta el lateral y abre la vuelta; si hay `gracias`, Lola las da. `espera`: antes se pide el estado a la cuenta (el derecho o la pegatina recién comprados)
+function ppApoyoVuelve(vuelta, gracias = null, espera = false) {
+  const f = () => { ppCierra(); ppPintaLateral(); if (vuelta) vuelta(); if (gracias) ppLolaDice(gracias); };
+  if (espera) PP_SRV.arranca().then(f); else f();
+}
+// «Solo mientras dure el lanzamiento» o «Hasta el D de MES»
+function ppFundadorAviso() {
+  const a = PP_APOYO_R.aviso(PP_CFG.apoyo.fundadorHasta);
+  return a.tipo === 'hasta' ? tr('Hasta el {d} de {m}', { d: a.dia, m: tr(PP_APOYO_MESES[a.mes]) }) : tr('Solo mientras dure el lanzamiento');
+}
+const ppCasilla = (ico, txt, pie = '') => `<span class="pp-apoyo-casilla">${ico}<b>${txt}</b>${pie ? `<small>${pie}</small>` : ''}</span>`;
+// lo que se da con una compra de prueba (la de verdad la suma el servidor y la recoge ppRecogeCompras)
+function ppFundadorDa() {
+  const F = PP_CFG.apoyo.fundador;
+  ppDaPremio({ perlas: F.perlas, infinitas: F.infinitas, bandeja: F.bandeja });
+  SAVE.compras = Object.assign(SAVE.compras || {}, { [F.oferta]: true }); SAVE.bandeja = F.bandeja; ppGuarda();
+}
+function ppVentanaFundador(vuelta = null) {
+  const F = PP_CFG.apoyo.fundador, sale = () => ppApoyoVuelve(vuelta);
+  const t = ppAbre(`<h2>${tr('Pack Fundador')}</h2><div class="pp-cofre">${ppApoyoIcono('of-fundador', 110)}</div>
+    <div class="pp-apoyo-casillas">${ppCasilla(ppIcono('i-perla', 40, '#ffd1ec'), tr('{n} perlas', { n: F.perlas }))}
+    ${ppCasilla(ppIcono('i-infinito', 40, '#ff4a6a'), tr('{n} h infinitos', { n: F.infinitas / 60 }))}
+    ${ppCasilla(ppBandejaMuestra(F.bandeja, 38), tr('Bandeja Fundador'), tr('solo fundadores'))}
+    ${ppCasilla(ppApoyoIcono('of-fundador', 40), tr('Insignia «Fundador»'), tr('junto a tu nombre'))}</div>
+    <p class="pp-sub">${ppFundadorAviso()}</p>`, true);
+  const b = ppBoton('', 'pp-btn pp-pago', () => ppCompraEuros(tr('Pack Fundador'), `<p>${tr('{n} perlas', { n: F.perlas })} · ${tr('{n} h infinitos', { n: F.infinitas / 60 })} · ${tr('Bandeja Fundador')}</p>`, F.id, () => { ppFundadorDa(); sale(); }, sale));
+  b.textContent = F.precio;
+  t.appendChild(b);
+  t.appendChild(ppBoton(tr('Ahora no'), 'pp-btn2 pp-azul', sale));
+}
+function ppVentanaSinAnuncios(vuelta = null) {
+  const S = PP_CFG.apoyo.sinAnuncios, sale = () => ppApoyoVuelve(vuelta, null, true);
+  const t = ppAbre(`<h2>${tr('Sin anuncios')}</h2><div class="pp-cofre">${ppApoyoIcono('of-sin-anuncios', 110)}</div>
+    <p class="pp-sub">${tr('Para siempre: los botones de anuncio te dan el premio al momento, con los mismos límites del día.')}</p>`);
+  const b = ppBoton('', 'pp-btn pp-pago', () => ppCompraEuros(tr('Sin anuncios'), `<p>${tr('Para siempre')}</p>`, S.id, () => { PP_SRV.apuntaPrueba(S.derecho); sale(); }, sale));
+  b.textContent = S.precio;
+  t.appendChild(b);
+  t.appendChild(ppBoton(tr('Ahora no'), 'pp-btn2 pp-azul', () => ppApoyoVuelve(vuelta)));
+}
+// los dos cafés: cada uno con su pegatina del perfil, su precio y el texto con que se dan las gracias (PP_CFG.apoyo.gracias)
+const ppCafes = () => [
+  { k: 'cafe', nombre: 'Café', ico: 'of-cafe', P: PP_CFG.apoyo.cafe },
+  { k: 'churros', nombre: 'Café y churros', ico: 'of-churros', P: PP_CFG.apoyo.cafeChurros },
+];
+function ppVentanaCafe(vuelta = null) {
+  const cafes = ppCafes();
+  let elegido = cafes[0];
+  const t = ppAbre(`<h2>${tr('Invita a un café')}</h2><div class="pp-cofre">${ppApoyoIcono('of-cafe', 96)}</div><div class="pp-apoyo-casillas pp-apoyo-cafes"></div>
+    <p class="pp-sub pp-apoyo-gracias"></p>`);
+  const fila = t.querySelector('.pp-apoyo-cafes'), texto = t.querySelector('.pp-apoyo-gracias');
+  const b = ppBoton('', 'pp-btn pp-pago', () => compra());
+  const marca = () => { for (const c of fila.children) c.classList.toggle('pp-on', c.dataset.k === elegido.k); texto.textContent = tr(PP_CFG.apoyo.gracias[elegido.k]); b.textContent = elegido.P.precio; };
+  for (const c of cafes) {
+    const casilla = document.createElement('button'); casilla.type = 'button'; casilla.className = 'pp-apoyo-casilla'; casilla.dataset.k = c.k;
+    casilla.innerHTML = `${ppApoyoIcono(c.ico, 44)}<b>${tr(c.nombre)}</b><small>${c.P.precio}</small>`;
+    casilla.onclick = () => { play('select'); elegido = c; marca(); };
+    fila.appendChild(casilla);
+  }
+  function compra() {
+    const C = elegido, gracias = tr(PP_CFG.apoyo.gracias[C.k]), sale = () => ppApoyoVuelve(vuelta, gracias, true);
+    ppCompraEuros(tr(C.nombre), `<p>${tr(C.nombre)} · ${C.P.precio}</p>`, C.P.id, () => { PP_SRV.apuntaPrueba(PP_PERFIL.reclamo('pegatina', C.P.pegatina)); sale(); }, sale);
+  }
+  marca();
+  t.appendChild(b);
+  t.appendChild(ppBoton(tr('Ahora no'), 'pp-btn2 pp-azul', () => ppApoyoVuelve(vuelta)));
 }
 
 ;

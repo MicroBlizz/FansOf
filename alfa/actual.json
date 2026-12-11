@@ -1,8 +1,8 @@
 {
- "build": 1908,
- "hash": "da59cfd",
- "fecha": "2026-12-10T20:36:04Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-mz57kw",
+ "build": 1909,
+ "hash": "6d8e0b3",
+ "fecha": "2026-12-11T00:25:18Z",
+ "mensaje": "Pop: los 4 pedidos de arte de las ofertas en la huella de los pedidos de Yoshi (tarea 415)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

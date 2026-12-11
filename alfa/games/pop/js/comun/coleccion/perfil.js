@@ -3,6 +3,8 @@
 // (PP_CFG.perfil) y lo que tiene el jugador: { comprados: [reclamos 'fijo:perfil:<tipo>:<id>'], rescatados: { id: true } }.
 // Los errores son resultados con nombre: no_existe, no_lo_tienes, ya_lo_tienes, gratis, de_logro y de_premio (no se venden), faltan_perlas, pegatinas_llenas.
 // Lo que viaja al rival (publico/deRival) son solo ids del catálogo, nunca la foto ni nada libre: lo que no existe se cambia por lo de serie.
+// Tarea 415 (ADR 401): una cosa del catálogo con `tambien` es tuya también con el reclamo de esa otra (la taza viene con los churros); `insignia` (la del
+// Fundador, `yo.fundador`) viaja al rival como un booleano más (`i`), que las versiones anteriores ignoran.
 'use strict';
 const PP_PERFIL = Object.freeze((() => {
   const TIPOS = Object.freeze(['personaje', 'marco', 'frase', 'titulo', 'pegatina', 'efecto', 'fondo', 'entrada']);
@@ -20,7 +22,9 @@ const PP_PERFIL = Object.freeze((() => {
   // gratis: lo de serie, el amigo ya rescatado y lo de logro ya conseguido (`logro` en el catálogo; yo.logros = { id del logro: true }, tarea 396)
   const deLogro = (x, yo) => !!(x.logro && yo.logros && yo.logros[x.logro]);
   const gratis = (cat, tipo, id, yo) => { const x = busca(cat, tipo, id); return !!(x && (x.serie || (tipo === 'personaje' && yo.rescatados && yo.rescatados[id]) || deLogro(x, yo))); };
-  const loTiene = (cat, tipo, id, yo) => !!busca(cat, tipo, id) && (gratis(cat, tipo, id, yo) || (yo.comprados || []).includes(reclamo(tipo, id)));
+  // comprado: su reclamo o, si el catálogo dice `tambien`, el de otra cosa que lo trae (la pegatina del café viene también con los churros, tarea 415)
+  const comprado = (x, tipo, id, yo) => (yo.comprados || []).includes(reclamo(tipo, id)) || (!!x.tambien && (yo.comprados || []).includes(reclamo(tipo, x.tambien)));
+  const loTiene = (cat, tipo, id, yo) => !!busca(cat, tipo, id) && (gratis(cat, tipo, id, yo) || comprado(busca(cat, tipo, id), tipo, id, yo));
   function precio(cat, precios, tipo, id, yo) {
     if (!busca(cat, tipo, id)) return error('no_existe');
     return ok({ perlas: gratis(cat, tipo, id, yo) ? 0 : precios[tipo] });
@@ -59,19 +63,24 @@ const PP_PERFIL = Object.freeze((() => {
     for (const t of TIPOS) if (t !== 'pegatina') p[t] = vale(t, src[t]) ? src[t] : base[t];
     const fila = Array.isArray(src.pegatinas) ? [...new Set(src.pegatinas)].filter(id => vale('pegatina', id)) : base.pegatinas;
     p.pegatinas = fila.slice(0, PEGATINAS);
+    if (insigniaDe(src, yo)) p.insignia = true;   // solo si la hay: el perfil de quien no la tiene queda como siempre
     return Object.freeze(p);
   }
+  // la insignia «Fundador» (tarea 415): la propia, de quien tiene la bandeja (`yo.fundador`); la del rival (sin `yo`), el booleano que manda su móvil
+  const insigniaDe = (src, yo) => (yo ? !!yo.fundador : src.insignia === true);
   // lo que se manda al rival por la sala: solo ids, con claves cortas
   function publico(perfil) {
     const d = {};
     for (const t of TIPOS) if (t !== 'pegatina') d[CORTO[t]] = perfil[t];
     d[CORTO.pegatina] = (perfil.pegatinas || []).slice(0, PEGATINAS);
+    if (perfil.insignia) d.i = 1;   // un booleano más: las versiones anteriores no lo conocen y lo ignoran
     return d;
   }
   // lo que llega del rival: nunca se fía, lo que no exista en el catálogo se cambia por lo de serie
   function deRival(datos, cat) {
     const d = datos && typeof datos === 'object' ? datos : {}, p = {};
     for (const t of TIPOS) p[t === 'pegatina' ? 'pegatinas' : t] = d[CORTO[t]];
+    if (d.i === 1) p.insignia = true;
     return limpia(p, cat, null);
   }
   // el perfil del rival en un duelo contra gente: de la lista de pop_perfil_sala (servidor/150; [{ orden, perfil }]) el de su orden, ya

@@ -266,6 +266,62 @@
      "description": "Deluxe tray with a pearly shine. Yours forever."
     }
    }
+  },
+  {
+   "id": "pop_fundador",
+   "eur": 4.99,
+   "textos": {
+    "es-ES": {
+     "title": "Pack Fundador",
+     "description": "100 perlas, 2 horas de corazones infinitos, la bandeja Fundador y la insignia Fundador junto a tu nombre. Solo en el lanzamiento."
+    },
+    "en-US": {
+     "title": "Founder Pack",
+     "description": "100 pearls, 2 hours of infinite hearts, the Founder tray and the Founder badge next to your name. Launch only."
+    }
+   }
+  },
+  {
+   "id": "pop_sin_anuncios",
+   "eur": 4.99,
+   "textos": {
+    "es-ES": {
+     "title": "Sin anuncios",
+     "description": "Los botones de anuncio te dan el premio al momento, sin ver nada. Para siempre."
+    },
+    "en-US": {
+     "title": "No ads",
+     "description": "The ad buttons give you the reward right away, with nothing to watch. Forever."
+    }
+   }
+  },
+  {
+   "id": "pop_cafe",
+   "eur": 1.99,
+   "textos": {
+    "es-ES": {
+     "title": "Invita a un café",
+     "description": "Un café para el equipo de Pop y una pegatina de taza para tu perfil."
+    },
+    "en-US": {
+     "title": "Buy us a coffee",
+     "description": "A coffee for the Pop team and a mug sticker for your profile."
+    }
+   }
+  },
+  {
+   "id": "pop_cafe_churros",
+   "eur": 4.99,
+   "textos": {
+    "es-ES": {
+     "title": "Café con churros",
+     "description": "Café con churros para el equipo de Pop y las pegatinas de la taza y los churros para tu perfil."
+    },
+    "en-US": {
+     "title": "Coffee and churros",
+     "description": "Coffee and churros for the Pop team and the mug and churros stickers for your profile."
+    }
+   }
   }
  ]
 }

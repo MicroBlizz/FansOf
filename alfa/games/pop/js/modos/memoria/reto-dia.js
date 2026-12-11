@@ -56,7 +56,7 @@ const PP_RETO = (() => {
   }
   // el botón del anuncio: se apaga al primer toque (un doble toque no abre dos) y se enciende si no se ve entero
   function botonAnuncio(d) {
-    const b = ppBoton(tr('OTRO INTENTO: VER ANUNCIO'), 'pp-btn2 pp-sec', () => {
+    const b = ppBoton(ppTextoAnuncio('OTRO INTENTO: VER ANUNCIO', 'OTRO INTENTO: GRATIS'), 'pp-btn2 pp-sec', () => {
       if (b.disabled) return;
       if (!sigueSiendo(d, 'pago')) { ppEligeMemoria(); return; }
       b.disabled = true;

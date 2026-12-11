@@ -28,7 +28,10 @@ const PP_FLOTA_NUEVOS = [...new Set(Object.values(PP_FLOTA_MUNDO).flat())].filte
 // Salen con los compañeros
 const PP_ANIMALES_CON_DIBUJO = Object.freeze(['ardilla', 'castor', 'capibara', 'pinguino', 'pato', 'cangrejo', 'osito', 'mariquita', 'zorro', 'suricata', 'mapache', 'pulpito', 'mariposa', 'luciernaga', 'erizo', 'huron', 'pezglobo', 'caballito', 'panda', 'mechavaca', ...(typeof PP_COMP === 'undefined' ? [] : [...PP_COMP.R2, ...PP_COMP.R3, ...PP_COMP.R4])]);   // y los de las regiones 2, 3 y 4, solo donde existen (PP_COMP.R3 y R4 van vacías fuera de pruebas)
 // el arte del perfil de jugador: adornos de los marcos, pegatinas y entradas (tarea #41, js/comun/coleccion/perfil-catalogo.js); va en la primera tanda (js/comun/partida/carga-dibujos.js)
-const PP_IMG_PERFIL = Object.freeze(['marco', 'pegatina', 'entrada'].flatMap(t => PP_PERFIL_CAT[t].map(d => d.img).filter(Boolean)));
+// las imágenes de las ofertas de apoyo que se encargaron a Yoshi (of-*, tarea 415) y las que ya ha entregado y están en img-liso/: mientras una no esté entregada no se pide
+// (la carga de dibujos fallaría por un archivo que no existe) y el juego pinta su repuesto por código (js/comun/dibujo/apoyo-dibujos.js). Al entregarlas, se apuntan en HECHAS
+const PP_IMG_APOYO = Object.freeze(['of-fundador', 'of-sin-anuncios', 'of-cafe', 'of-churros']), PP_IMG_APOYO_HECHAS = Object.freeze([]);
+const PP_IMG_PERFIL = Object.freeze(['marco', 'pegatina', 'entrada'].flatMap(t => PP_PERFIL_CAT[t].map(d => d.img).filter(Boolean)).filter(k => !PP_IMG_APOYO.includes(k) || PP_IMG_APOYO_HECHAS.includes(k)));
 // las postales del pasaporte de las regiones que aún están solo en pruebas (la del Espacio Profundo, tarea 753): fuera de ellas no se descargan
 const PP_POSTALES_PRUEBAS = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? ['postal-espacio-profundo'] : [];
 const PP_LISTA_IMG = [...PP_FLOTANTES, ...PP_FLOTA_NUEVOS, ...Object.keys(PP_SLIMES).map(k => 'sl-' + k), ...PP_ANIMALES_CON_DIBUJO.map(k => 'sl-' + k), 'fondo-jardin', 'fondo-pasteleria', 'fondo-heladeria', 'fondo-playa', 'fondo-feria', 'fondo-nubes', 'fondo-bosque', 'fondo-mar', 'fondo-sakura', 'fondo-espacio', 'postal-dulce-hogar', ...PP_POSTALES_PRUEBAS, 'i-cohete', 'i-burbujas', 'i-petalo', 'i-planeta', 'i-aspa', 'i-aspa-grande', 'i-aspa-larga', 'i-agujero-rosa', 'i-agujero-menta', 'fondo-jefe', 'jefe-maletin', 'jefe-factura', 'tablero', 'i-copo', 'i-concha', 'i-cereza', 'i-martillo', 'i-bomba', 'i-superbomba', 'i-feria', 'fe-fondo', 'fe-globo-rosa', 'fe-globo-menta', 'fe-globo-amarillo', 'fe-globo-celeste', 'fe-globo-naranja', 'fe-ticket', 'to-torre', 'i-toques3', 'i-deshacer', 'i-pista', 'i-red', 'i-hucha', 'i-infinito', 'i-pase', 'i-racha', 'i-regalo', 'i-vida', 'i-mano', 'i-estrella', 'i-moneda', 'i-cofre', 'i-perla', 'i-perlas', 'logo-pop', 'ab-corazon',
@@ -39,8 +42,8 @@ const PP_LISTA_IMG = [...PP_FLOTANTES, ...PP_FLOTA_NUEVOS, ...Object.keys(PP_SLI
   ...['rosa', 'melocoton', 'amarillo', 'menta', 'cielo', 'azul'].flatMap(k => ['bm-helado-' + k + '-arriba', 'bm-helado-' + k + '-abajo']),
   // el botón de silicona del Jardín, la muestra de las caritas variadas (tarea #110; herramientas/comfyui/pop/boton.py)
   ...['rosa', 'melocoton', 'amarillo', 'menta', 'cielo', 'azul'].flatMap(k => ['bm-boton-' + k + '-arriba', 'bm-boton-' + k + '-abajo']),
-  // el arte del perfil de jugador
-  ...PP_IMG_PERFIL];
+  // el arte del perfil de jugador y las imágenes de las ofertas de apoyo que ya existen
+  ...PP_IMG_PERFIL, ...PP_IMG_APOYO_HECHAS];
 // devuelve una promesa que se cumple cuando han llegado todos los de `lista` (por defecto, todos), con la lista de los que no llegaron ni al
 // segundo intento (vacía si todo fue bien). Quien la espera es js/comun/partida/carga-dibujos.js: la splash de core no se va hasta que llega la primera
 // tanda (NUCLEO.listo en principal.js), sin tope de tiempo, así no se ven los dibujos de repuesto del primer boceto (Daniel, 31-10-2026;

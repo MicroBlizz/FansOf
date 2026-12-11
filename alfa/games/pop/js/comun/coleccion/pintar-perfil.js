@@ -56,12 +56,16 @@ function ppPfBocadillo(c, texto, cx, y, ancho, tam) {
   lineas.forEach((l, k) => ppTexto(c, l, cx, y + 8 + tam * 0.45 + k * tam * 0.9, tam, PP_PF_TINTA, 'center', '#fff'));
   return alto + 10;
 }
-function ppPfPlaca(c, nombre, titulo, cx, y, ancho, tam) {
+// `insignia`: la medalla «Fundador» (tarea 415) a la izquierda del nombre; el nombre se corre y se acorta para dejarle sitio
+function ppPfPlaca(c, nombre, titulo, cx, y, ancho, tam, insignia = false) {
   c.fillStyle = 'rgba(255,255,255,0.94)'; c.strokeStyle = '#ff9ccf'; c.lineWidth = 3;
   c.beginPath(); c.roundRect(cx - ancho / 2, y, ancho, tam * 2.25, 14); c.fill(); c.stroke();
+  const m = insignia ? tam * 1.15 : 0;
   let n = String(nombre); c.font = `700 ${Math.round(tam * PP_LETRA)}px ${PP_FUENTE}`;
-  while (n.length > 3 && c.measureText(n).width > ancho - 20) n = n.slice(0, -2) + '…';
-  ppTexto(c, n, cx, y + tam * 0.7, tam, '#2a1a3a', 'center', '#fff');
+  while (n.length > 3 && c.measureText(n).width > ancho - 20 - m) n = n.slice(0, -2) + '…';
+  const nx = cx + m / 2;
+  ppTexto(c, n, nx, y + tam * 0.7, tam, '#2a1a3a', 'center', '#fff');
+  if (insignia) ppApoyoPinta(c, 'of-fundador', nx - c.measureText(n).width / 2 - m * 0.55, y + tam * 0.72, m);
   ppTexto(c, titulo, cx, y + tam * 1.62, tam * 0.72, '#c43a84', 'center', '#fff');
 }
 // `P`: el perfil (ids), `cat`: el catálogo, `t`: el reloj de la animación. La caja es (x, y, w, h), más alta que ancha.
@@ -79,7 +83,7 @@ function ppPerfilPanel(c, P, cat, nombre, x, y, w, h, t = 0) {
   ppSlimeRepuestoOImagen(c, P.personaje, cx, py, radio, t, 1);
   const peg = P.pegatinas || [], lado = Math.min(w * 0.17, 40);
   peg.forEach((id, k) => ppPfPegatina(c, de('pegatina', id), cx + (k - (peg.length - 1) / 2) * (lado + 4), placaY - lado * 0.56, lado));
-  ppPfPlaca(c, nombre, tr(de('titulo', P.titulo).texto || ''), cx, placaY, w - g * 2 - 12, tam);
+  ppPfPlaca(c, nombre, tr(de('titulo', P.titulo).texto || ''), cx, placaY, w - g * 2 - 12, tam, !!P.insignia);
   ppPfMarco(c, de('marco', P.marco), x, y, w, h, r, g);
 }
 /* ---------- las muestras del catálogo (un lienzo cuadrado por cosa) ---------- */
@@ -90,8 +94,9 @@ function ppPfMuestraEntrada(c, d, L) {
   ppDibujaEn(c, d.img, L * x, L * y, L * l, true);
 }
 // una pegatina centrada en (cx, cy) de `lado`: el dibujo de Yoshi o, si aún no lo tiene (`repuesto`), una por código: la burbuja arcoíris con
-// brillitos de la burbuja sorpresa de la raid (PP_RAID_CERCA_TIPOS, tarea 626)
+// brillitos de la burbuja sorpresa de la raid (PP_RAID_CERCA_TIPOS, tarea 626); o la taza y los churros de las pegatinas del café (tarea 415)
 function ppPfPegatina(c, d, cx, cy, lado) {
+  if (d && (d.repuesto === 'taza' || d.repuesto === 'churros')) { ppApoyoPinta(c, d.img, cx, cy, lado); return; }   // la taza y los churros del café (tarea 415): su imagen o, si no, el repuesto (js/comun/dibujo/apoyo-dibujos.js)
   if (!d || ppDibujaEn(c, d.img, cx, cy, lado, true) || d.repuesto !== 'arcoiris') return;
   const T = PP_RAID_CERCA_TIPOS;
   c.save(); c.translate(cx - lado / 2, cy - lado / 2);

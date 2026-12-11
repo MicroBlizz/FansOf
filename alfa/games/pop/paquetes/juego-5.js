@@ -82,7 +82,7 @@ function ppEntraEn(d, titulo) {
   ppIrA('sala');
   ppFxEntraSala(T);
   ppBarraAyudas();
-  if (d.lo && ppHabDescansan()) ppFlota(tr('En Pesadilla tus amigos descansan'), 270, 240, '#ff8a8a');
+  if (d.lo && !d.practica && ppHabDescansan()) ppFlota(tr('En Pesadilla tus amigos descansan'), 270, 240, '#ff8a8a');
   if (T.extra) ppFlota(tr('+{n} toques extra', { n: T.extra }), 270, 240, '#ff8a2a');
   if (!PP_CORTINILLA.salePara(d)) ppEmpiezaNivel(T, d, dif, manita);
 }
@@ -112,6 +112,7 @@ function ppEmpiezaNivel(T, d, dif, manita) {
 }
 // lo que explica Lola: el principio de cada mundo, los primeros niveles, el primer difícil y la primera pesadilla
 function ppTutorialesCamino(d, dif) {
+  if (d.practica) return;   // una práctica guiada trae su propia Lola (practicas/practica-juego.js): ni modoPesadilla, ni despedidos, ni la regla de la pesadilla (segunda manita)
   if (!dif && d.mundo === 0 && d.l <= 3) ppTutorial('w1n' + d.l);
   if (!dif && d.mundo > 0 && d.l === 1) ppTutorial('w' + (d.mundo + 1) + 'n1');
   if (dif === 2) ppTutorial('modoPesadilla'); else if (dif) ppTutorial('modoDificil');

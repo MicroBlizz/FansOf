@@ -5444,8 +5444,9 @@ const PP_PRACTICAS_R = (() => {
   // el nivel de la práctica: el tablero literal, sin amigos atrapados y con toques de sobra (no se puede perder). g 0 y mundo 0: no cuesta corazón ni enseña las ayudas
   function nivelDe(p) {
     const t = p.tablero;
-    return { g: 0, mundo: 0, l: 0, lado: t.lado, mask: Uint8Array.from(t.mask), need: [...t.need], esp: t.esp ? Uint8Array.from(t.esp) : null, opt: [],
-      limite: t.limite, amigos: 0, tutorial: true, practica: true };
+    const lo = t.lo ? { dif: 2, lo: true, reg: t.reg || null } : {};   // pesadilla: el «Lights Out» del motor (ppTocaLO), con la regla de su mundo; su `opt` son los toques de la práctica
+    return { g: 0, mundo: 0, l: 0, lado: t.lado, mask: Uint8Array.from(t.mask), need: [...t.need], esp: t.esp ? Uint8Array.from(t.esp) : null, opt: t.lo ? p.pasos.map(s => s.casilla) : [],
+      limite: t.limite, amigos: 0, tutorial: true, practica: true, ...lo };
   }
   // la casilla que marca la manita tras `hechos` toques (null: ya se han hecho todos)
   const marca = (pasos, hechos) => (hechos < pasos.length ? pasos[hechos].casilla : null);
@@ -5501,7 +5502,7 @@ const PP_COMBO_GUIA_R = (() => {
 // · titulo: lo que se lee en la cabecera del tablero. conFlag: solo sale con el avance por dificultad encendido (ppAvanceDificultad).
 // · tipos: los tipos de nivel en que sale (por defecto, solo normal); el nivel 1 fácil de cada mundo es de tipo tutorial, así que las de la tabla final lo piden.
 // · enlaces: los niveles de la mecánica: mundo (desde 0), l (desde 1) y dificultades (0 fácil, 1 difícil, 2 pesadilla).
-// · tablero: lado, mask (1 = casilla; admite los bits de túnel), need (golpes que aguanta cada una), esp (tipos de PP_ESP, o null) y limite (toques de sobra).
+// · tablero: lado, mask (1 = casilla; admite los bits de túnel), need (golpes que aguanta cada una), esp (tipos de PP_ESP, o null) y limite (toques de sobra). Las de pesadilla añaden lo: true y reg (la regla de PP_PES_REGLA, null = cruz), y su need es 1 en las levantadas.
 // · pasos: los toques guiados: la casilla de la manita y lo que dice Lola al marcarla (una frase corta por toque). final: lo que dice al acabar.
 // Los textos van en español y pasan por tr() al mostrarse. Se carga tras js/comun/combos/combo-guia-reglas.js, que lleva la entrada de combos.
 'use strict';
@@ -5516,6 +5517,11 @@ const PP_PRACTICAS_DATOS = (() => {
   const practica = (id, pagina, titulo, mundo, tablero, pasos, final) => f({
     id, pagina, titulo, conFlag: true, marcas: f([]), tipos: f(['normal', 'tutorial']), enlaces: f([enlace(mundo - 1, 1, [0, 1])]),
     tablero: f({ ...tablero, limite: 12 }), pasos: f(pasos.map(([c, fr]) => paso(c, fr))), final,
+  });
+  // una práctica de la PESADILLA (tabla final del ADR 402): el nivel 1 del primer mundo con esa regla, solo en pesadilla (dificultad 2). El nivel de pesadilla no es «tutorial» (tipo normal) y
+  // su tablero es el «Lights Out» del motor: `need` 1 = burbuja levantada y tocar da la vuelta a ella y a sus vecinas según `reg` (null = la cruz; 'aspa', 'grande', 'larga', 'damero', 'ocho': PP_PES_REGLA)
+  const pesadilla = (id, pagina, titulo, mundo, reg, tablero, pasos, final) => f({
+    ...practica(id, pagina, titulo, mundo, { ...tablero, lo: true, reg }, pasos, final), tipos: f(['normal']), enlaces: f([enlace(mundo - 1, 1, [2])]),
   });
   // la nata (mundo índice 1, la Pastelería): un tablero de 3x3 con una normal suelta y una de nata en la esquina de enfrente. La nata pide dos golpes
   const NATA = f({
@@ -5633,8 +5639,45 @@ const PP_PRACTICAS_DATOS = (() => {
       [1, 'Otra vez: entra por un agujero y sale por el otro.'],
       [6, '¡Otro salto! Un toque, dos burbujas, sin tocarse.'],
     ], '¡Muy bien! Ahora, a por los agujeros del nivel.');
+  // --- La Pesadilla (tarea 809, nodo N8): tocar da la vuelta a la burbuja y a sus vecinas; las hundidas vuelven a subir. Los pasos son una solución mínima (PP_PES_REGLA.minimo) ---
+  const PES_CRUZ = pesadilla('pesCruz', 'modoPesadilla', 'Práctica: la primera pesadilla', 1, null,   // 3x3 con todas levantadas menos la 7: la 6 la levanta y la 8 la vuelve a hundir
+    { lado: 3, mask: rejilla(3, [], 1), need: rejilla(3, [[1, [0, 1, 2, 3, 4, 5, 6, 8]]]), esp: null }, [
+      [1, 'Toca esta: se hunden ella y sus vecinas en cruz.'],
+      [6, 'Ojo: tocar también levanta las que estaban hundidas.'],
+      [8, 'Esta vuelve a hundir la de al lado. ¡Todas abajo!'],
+    ], '¡Muy bien! Ahora, a por la pesadilla del nivel.');
+  const PES_ASPA = pesadilla('pesAspa', 'pes_aspa', 'Práctica: pesadilla en aspa', 11, 'aspa',   // 4x4: la 6 (con 4 esquinas), la 2 (sube la 5) y la 0 (la hunde otra vez)
+    { lado: 4, mask: rejilla(4, [], 1), need: rejilla(4, [[1, [0, 1, 2, 3, 6, 7, 9, 11]]]), esp: null }, [
+      [6, 'El aspa da la vuelta a ella y a sus cuatro esquinas.'],
+      [2, 'Los lados no cambian. ¡Y la del centro vuelve a subir!'],
+      [0, 'Esta la hunde otra vez. ¡Todas abajo!'],
+    ], '¡Muy bien! Ahora, a por la pesadilla en aspa.');
+  const PES_GRANDE = pesadilla('pesAspaGrande', 'pes_grande', 'Práctica: pesadilla en aspa grande', 14, 'grande',   // 4x4: esquinas a una y dos casillas; la 2 sube la 5 y la 0 la vuelve a hundir
+    { lado: 4, mask: rejilla(4, [], 1), need: rejilla(4, [[1, [0, 2, 6, 7, 8, 9, 10, 12]]]), esp: null }, [
+      [2, 'El aspa grande llega a las esquinas a una y dos casillas.'],
+      [0, 'Esta hunde la del centro, que había subido. ¡Cuidado!'],
+      [12, 'Y la última lo deja todo hundido. ¡Pop!'],
+    ], '¡Muy bien! Ahora, a por la pesadilla en aspa grande.');
+  const PES_LARGA = pesadilla('pesAspaLarga', 'pes_larga', 'Práctica: pesadilla en aspa larga', 15, 'larga',   // 5x5: dos diagonales enteras que se cruzan en el centro (sube y vuelve a bajar) y la tercera
+    { lado: 5, mask: rejilla(5, [], 1), need: rejilla(5, [[1, [0, 1, 4, 5, 6, 7, 8, 13, 16, 18, 19, 20, 24]]]), esp: null }, [
+      [0, 'El aspa larga da la vuelta a su diagonal entera.'],
+      [4, 'Otra diagonal entera: se cruzan en el centro.'],
+      [1, 'Y esta deja todo hundido. ¡Pop!'],
+    ], '¡Muy bien! Ahora, a por la pesadilla en aspa larga.');
+  const PES_DAMERO = pesadilla('pesDamero', 'pes_damero', 'Práctica: pesadilla en damero', 16, 'damero',   // 4x4: casillas de aspa (x+y par) y de cruz (impar): la 0 y la 7 son aspa, la 12 es cruz
+    { lado: 4, mask: rejilla(4, [], 1), need: rejilla(4, [[1, [0, 2, 5, 7, 8, 10, 12, 13]]]), esp: null }, [
+      [0, 'En el damero, esta casilla es de aspa: ella y su esquina.'],
+      [12, 'Esta otra es de cruz: se da la vuelta con sus vecinas.'],
+      [7, 'Casilla de aspa, casilla de cruz: así va el damero.'],
+    ], '¡Muy bien! Ahora, a por la pesadilla en damero.');
+  const PES_OCHO = pesadilla('pesOcho', 'pes_ocho', 'Práctica: pesadilla en ocho', 17, 'ocho',   // 4x4: cruz y aspa a la vez; la 6 (interior: sus ocho vecinas), y las esquinas 0 y 15
+    { lado: 4, mask: rejilla(4, [], 1), need: rejilla(4, [[1, [0, 2, 3, 4, 6, 7, 9, 14, 15]]]), esp: null }, [
+      [6, 'El ocho es cruz y aspa a la vez: sus ocho vecinas.'],
+      [0, 'En una esquina caben menos vecinas: solo tres.'],
+      [15, 'Y la otra esquina lo deja todo hundido.'],
+    ], '¡Muy bien! Ahora, a por la pesadilla en ocho.');
   const lista = f([PP_COMBO_GUIA_R.ENTRADA, NATA, HIELO, CONCHA, CEREZA, COHETE, BURBUJEANTE, PETALO, ASPA, ASPA_HIELO, ASPA_GRANDE, ASPA_LARGA, CAMALEON,
-    TUNEL_FILAS, TUNEL_COLUMNAS, MONEDA, TESORO, PLANETA, AGUJEROS]);
+    TUNEL_FILAS, TUNEL_COLUMNAS, MONEDA, TESORO, PLANETA, AGUJEROS, PES_CRUZ, PES_ASPA, PES_GRANDE, PES_LARGA, PES_DAMERO, PES_OCHO]);
   const porId = id => lista.find(p => p.id === id) || null;
   return f({ lista, porId });
 })();

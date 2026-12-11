@@ -35,8 +35,9 @@ const PP_PRACTICAS_R = (() => {
   // el nivel de la práctica: el tablero literal, sin amigos atrapados y con toques de sobra (no se puede perder). g 0 y mundo 0: no cuesta corazón ni enseña las ayudas
   function nivelDe(p) {
     const t = p.tablero;
-    return { g: 0, mundo: 0, l: 0, lado: t.lado, mask: Uint8Array.from(t.mask), need: [...t.need], esp: t.esp ? Uint8Array.from(t.esp) : null, opt: [],
-      limite: t.limite, amigos: 0, tutorial: true, practica: true };
+    const lo = t.lo ? { dif: 2, lo: true, reg: t.reg || null } : {};   // pesadilla: el «Lights Out» del motor (ppTocaLO), con la regla de su mundo; su `opt` son los toques de la práctica
+    return { g: 0, mundo: 0, l: 0, lado: t.lado, mask: Uint8Array.from(t.mask), need: [...t.need], esp: t.esp ? Uint8Array.from(t.esp) : null, opt: t.lo ? p.pasos.map(s => s.casilla) : [],
+      limite: t.limite, amigos: 0, tutorial: true, practica: true, ...lo };
   }
   // la casilla que marca la manita tras `hechos` toques (null: ya se han hecho todos)
   const marca = (pasos, hechos) => (hechos < pasos.length ? pasos[hechos].casilla : null);

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 104 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 106 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
 // Fans of Pop · JEFES DISFRAZADOS DE CADA MUNDO (tarea 152, nodo A10; diseño en docs/pop/tarea-152/region-2-diseno.md): desde la región 2, cada mundo
 // tiene su jefe (un villano de Microblizz o de Phony disfrazado del mundo) en vez del CEO de siempre. Aquí está la lista y cómo se consulta;
 // los datos de cada región van en su archivo (js/comun/mundos/regiones/r02-jefes.js). Un jefe es un rival más: ppSlimeDe lo encuentra aquí
@@ -4011,7 +4011,7 @@ const PP_COMBO = (() => {
     if (lo) LOGROS.maximo('comboMaxP', n);
   }
   function toque(T, bueno) {
-    if (T.nim || !bueno || (T.d && T.d.practica)) return;   // en la práctica de combos (js/comun/combos/combo-guia.js), nada de premios
+    if (T.nim || !bueno || (T.d && T.d.practica)) return;   // en la práctica de combos (js/comun/practicas/practica-juego.js), nada de premios
     T.comboMax = Math.max(T.comboMax || 0, T.combo);
     if (T.combo < 3) return;
     const r = PP_COMBOS_R.paso(SAVE.combo, dia(), T.combo, T.lo, PP_CFG.combos.topeDia);
@@ -4906,7 +4906,7 @@ function ppRetosAviso(texto, img) {
 // un toque (ppTrasToque, js/comun/partida/partida.js): los tipos especiales reventados y los golpes a nata o cereza (las burbujas sin tipo
 // especial que se resquebrajan: hielo, conchas y aspas dobles no cuentan); los tipos se apuntan en el nivel
 function ppRetosToque(T, r, i = -1) {
-  if (!T.d || T.d.mundo === undefined) return;
+  if (!T.d || T.d.mundo === undefined || T.d.practica) return;   // las prácticas guiadas no cuentan para los retos (js/comun/practicas/)
   const tipo = j => (T.esp && T.esp[j]) || 0, tipos = r.pops.map(tipo).filter(Boolean), grietas = r.grietas.filter(j => !tipo(j));
   T.retosTipos = T.retosTipos || new Set();
   tipos.forEach(t => T.retosTipos.add(t));
@@ -5394,11 +5394,61 @@ function ppComboKawaii(c, combo, g) {
 }
 
 ;
-// Fans of Pop · LA PRÁCTICA DE COMBOS, LAS REGLAS (dominio; tarea 396, Pepins 26-11-2026: «un nivel del principio en el que Lola explique
-// los combos con ejemplos prácticos», guiado con la manita y en el nivel 6). Antes del nivel 6 (o, para quien ya pasó de ahí, de su
-// próximo nivel normal) sale UNA VEZ un tablero de práctica de 5x5 lleno: la manita de Lola marca 4 toques que hacen pop en 3 o más
-// cada uno, seguidos (COMBO x2, x3 y x4), y Lola lo va contando. No cuesta corazones; da solo las monedas de x3 y x4. Funciones puras: sin reloj, azar,
-// SAVE ni dibujo. Lo usa js/comun/combos/combo-guia.js.
+// Fans of Pop · LAS PRÁCTICAS GUIADAS, LAS REGLAS (dominio puro; tarea 809, ADR 402). Una práctica guiada es un tablero pequeño con la manita de Lola:
+// la primera vez que entras en un nivel donde aparece una mecánica nueva, Lola te la enseña en 3 o 4 toques y luego entras en el nivel de verdad.
+// Aquí solo están las cuentas: cuándo sale una práctica (por los récords que ya tienes, sin guardar nada más que cuántas veces se vio), la
+// forma del nivel de práctica y el avance toque a toque. Sin reloj, azar, SAVE ni dibujo. La tabla de prácticas es de js/comun/practicas/practicas-datos.js
+// y quien las lanza en el juego, js/comun/practicas/practica-juego.js. Forma de una práctica (ver el documento de la Guía de Pop):
+//   { id, pagina, titulo, conFlag, enlaces: [{ mundo, l, difs }], desde?: { mundo, l, difs }, unaVez?, tipos?, tablero, pasos: [{ casilla, frase }], final }
+// · enlaces: los niveles de la mecánica (mundo desde 0, nivel desde 1, dificultades 0 fácil, 1 difícil, 2 pesadilla). Sale mientras no hayas ganado ninguno.
+// · desde + unaVez: la regla especial de la práctica de combos: en cualquier nivel normal desde ese punto y solo la primera vez.
+// · tipos: los tipos de nivel en que puede salir (por defecto, solo 'normal': ni jefe, ni duelo, ni Nim, ni tutorial). Las de la tabla final del ADR 402 piden
+//   también 'tutorial': el generador marca como tutorial el nivel 1 fácil de cada mundo (js/comun/mundos/regiones/limite.js) y justo ahí aparece la mecánica.
+'use strict';
+const PP_PRACTICAS_R = (() => {
+  const PREFIJO = Object.freeze(['', 'd', 'p']);   // como ppPrefijo (js/comun/mundos/niveles.js): la clave de SAVE.mejor
+  const SIN = Object.freeze({ sale: false, saltar: false });
+  const TIPOS = Object.freeze(['normal']);
+  const tipoDe = d => (d.nim ? 'nim' : d.jefe ? 'jefe' : d.tutorial || d.practica ? 'tutorial' : 'normal');
+  const difDe = d => (d.lo || d.dif === 2 ? 2 : d.dif ? 1 : 0);
+  // el nivel que se va a abrir, como lo lee la práctica: { mundo, l, dif, tipo }; null si no hay nivel
+  const entradaDe = d => (d ? Object.freeze({ mundo: d.mundo, l: d.l, dif: difDe(d), tipo: tipoDe(d) }) : null);
+  const desdeAlcanza = (a, e) => a.difs.includes(e.dif) && (e.mundo > a.mundo || (e.mundo === a.mundo && e.l >= a.l));
+  const enlazado = (p, e) => (p.desde ? desdeAlcanza(p.desde, e) : p.enlaces.some(n => n.mundo === e.mundo && n.l === e.l && n.difs.includes(e.dif)));
+  // ¿has ganado algún nivel enlazado, en cualquier dificultad? Lo dicen los récords (`mejor`, clave de ppClaveNivel) y `inicio(mundo)`, el primer nivel global del mundo
+  const ganado = (p, ctx) => p.enlaces.some(n => n.difs.some(df => (ctx.mejor || {})[PREFIJO[df] + (ctx.inicio(n.mundo) + n.l - 1)] > 0));
+  // ¿sale la práctica `p` al entrar en `e`? ctx: { mejor, vistas, consejos, inicio }. `saltar`: desde la segunda vez se puede saltar
+  function sale(p, e, ctx) {
+    if (!e || !(p.tipos || TIPOS).includes(e.tipo) || !ctx.consejos || !enlazado(p, e)) return SIN;
+    if (p.unaVez ? ctx.vistas >= 1 : ganado(p, ctx)) return SIN;
+    return Object.freeze({ sale: true, saltar: ctx.vistas >= 1 });
+  }
+  // el primer nivel de la práctica (para abrirla a mano desde el panel DEV)
+  function primerNivel(p) {
+    const n = p.desde || p.enlaces[0];
+    return Object.freeze({ mundo: n.mundo, l: n.l, dif: n.difs[0] });
+  }
+  // el nivel de la práctica: el tablero literal, sin amigos atrapados y con toques de sobra (no se puede perder). g 0 y mundo 0: no cuesta corazón ni enseña las ayudas
+  function nivelDe(p) {
+    const t = p.tablero;
+    return { g: 0, mundo: 0, l: 0, lado: t.lado, mask: Uint8Array.from(t.mask), need: [...t.need], esp: t.esp ? Uint8Array.from(t.esp) : null, opt: [],
+      limite: t.limite, amigos: 0, tutorial: true, practica: true };
+  }
+  // la casilla que marca la manita tras `hechos` toques (null: ya se han hecho todos)
+  const marca = (pasos, hechos) => (hechos < pasos.length ? pasos[hechos].casilla : null);
+  // solo vale tocar la casilla de la manita (así los pasos, el combo y lo que dice Lola no se descuadran); acabados los pasos, ya no vale ninguna
+  const bloquea = (pasos, hechos, i) => i !== marca(pasos, hechos);
+  // las monedas de un paso: solo las prácticas que lo dicen (`monedas`, la de combos) pagan algo
+  const monedasDe = (p, combo) => (p.monedas ? p.monedas(combo) : 0);
+  return Object.freeze({ PREFIJO, entradaDe, sale, primerNivel, nivelDe, marca, bloquea, monedasDe });
+})();
+
+;
+// Fans of Pop · LA PRÁCTICA DE COMBOS, SUS DATOS Y SU REGLA ESPECIAL (tarea 396, Pepins 26-11-2026: «un nivel del principio en el que Lola explique
+// los combos con ejemplos prácticos», guiado con la manita y en el nivel 6). Desde la tarea 809 es una entrada más de la tabla de prácticas guiadas
+// (js/comun/practicas/practicas-datos.js, reglas en practicas-reglas.js): aquí quedan solo lo suyo, que no tienen las demás: su tablero de 5x5 lleno
+// con 4 toques que hacen pop en 3 o más cada uno, seguidos (COMBO x2, x3 y x4), sus monedas de x3 y x4 y su regla de salir UNA sola vez, en cualquier
+// nivel normal fácil desde el 6 del Jardín (o, para quien ya pasó de ahí, de su próximo nivel normal). Funciones puras: sin reloj, azar, SAVE ni dibujo.
 'use strict';
 const PP_COMBO_GUIA_R = (() => {
   const LADO = 5, DESDE = 6;   // el tablero de práctica y el primer nivel del Jardín en el que sale (el 4 ya explica las ayudas y el 5 es un duelo)
@@ -5411,75 +5461,147 @@ const PP_COMBO_GUIA_R = (() => {
     Object.freeze({ celda: 9, t: 'Tus amigos también lo suben al saltar. ¡Una más!' }),
   ]);
   const FINAL = '¡Genial! Ahora encadena combos en el nivel.';
-  // ¿sale la práctica antes del nivel d? Solo si aún no la viste y con los consejos de Lola encendidos (`callada`: los
-  // apagaste), en un nivel normal del camino (ni difícil, ni pesadilla, ni duelo, ni jefe) desde el nivel DESDE del Jardín
-  function sale(d, vista, callada = false) {
-    if (vista || callada || !d || d.dif || d.lo || d.nim || d.jefe || d.tutorial) return false;
-    return d.mundo > 0 || d.l >= DESDE;
-  }
-  // el nivel de la práctica: 5x5 lleno, sin amigos atrapados y con toques de sobra (no se puede perder). g 0 y mundo 0: como los
-  // primeros niveles, no cuesta corazón ni enseña las ayudas
-  function nivel() {
-    const n = LADO * LADO;
-    return { g: 0, mundo: 0, l: 0, lado: LADO, mask: new Uint8Array(n).fill(1), need: new Array(n).fill(1), esp: null, opt: [],
-      limite: 30, amigos: 0, tutorial: true, practica: true };
-  }
   // las monedas de un paso de la práctica: como en el juego, desde x3 (x3 = 1, x4 = 2)
   const monedas = combo => (Number.isFinite(combo) && combo >= 3 ? Math.floor(combo) - 2 : 0);
-  // la celda que marca la manita tras `hechos` toques (null: ya se han hecho todos)
-  const marca = hechos => (hechos < PASOS.length ? PASOS[hechos].celda : null);
-  // en la práctica solo vale tocar la burbuja de la manita (así los pasos, el combo y lo que dice Lola no se descuadran); hechos todos,
-  // ya no vale ninguna (se espera a entrar en el nivel)
-  const bloquea = (hechos, i) => i !== marca(hechos);
-  return Object.freeze({ LADO, DESDE, PASOS, FINAL, sale, nivel, marca, monedas, bloquea });
+  // su entrada de la tabla de prácticas: 5x5 lleno, con toques de sobra (no se puede perder)
+  const ENTRADA = Object.freeze({
+    id: 'combos', pagina: 'combos', titulo: 'Práctica de combos', conFlag: false, unaVez: true, vistaClave: 'comboGuia', marcas: Object.freeze(['comboGuia', 'combo']),
+    saltarLola: true, enlaces: Object.freeze([]), desde: Object.freeze({ mundo: 0, l: DESDE, difs: Object.freeze([0]) }),
+    tablero: Object.freeze({ lado: LADO, mask: Object.freeze(new Array(LADO * LADO).fill(1)), need: Object.freeze(new Array(LADO * LADO).fill(1)), esp: null, limite: 30 }),
+    pasos: Object.freeze(PASOS.map(p => Object.freeze({ casilla: p.celda, frase: p.t }))), final: FINAL, monedas,
+  });
+  const R = PP_PRACTICAS_R;
+  // ¿sale la práctica antes del nivel d? Solo si aún no la viste y con los consejos de Lola encendidos (`callada`: los apagaste), en un nivel normal
+  // fácil del camino (ni difícil, ni pesadilla, ni duelo, ni jefe) desde el nivel DESDE del Jardín
+  const sale = (d, vista, callada = false) => R.sale(ENTRADA, R.entradaDe(d), { vistas: vista ? 1 : 0, consejos: !callada }).sale;
+  const nivel = () => R.nivelDe(ENTRADA);
+  const marca = hechos => R.marca(ENTRADA.pasos, hechos);
+  const bloquea = (hechos, i) => R.bloquea(ENTRADA.pasos, hechos, i);
+  return Object.freeze({ LADO, DESDE, PASOS, FINAL, ENTRADA, sale, nivel, marca, monedas, bloquea });
 })();
 
 ;
-// Fans of Pop · LA PRÁCTICA DE COMBOS (tarea 396; reglas en js/comun/combos/combo-guia-reglas.js). Antes del nivel 6 (o del
-// próximo nivel normal de quien ya pasó de ahí) sale una vez un tablero de práctica: la manita de Lola marca 4 toques seguidos que hacen
-// pop en 3 o más (COMBO x2, x3, x4) y Lola lo va contando; al acabar se entra solo en el nivel de verdad. Se marca como vista al empezar
-// (SAVE.tuto.comboGuia): si sales a medias, no vuelve. Con los consejos de Lola apagados no sale. En la práctica solo vale tocar la
-// burbuja de la manita, no cuesta corazones, el equipo no actúa (ppEquipoNivel) y no hay puntos de ranking ni misiones (PP_COMBO.toque);
-// solo las monedas de sus pasos x3 y x4, como dice Lola.
-// · antes(d, seguir): lo llama ppEntra (js/comun/partida/partida.js); si toca práctica la abre y devuelve true, y `seguir()` entra luego en el nivel.
-// · bloquea(T, i): ¿se ignora ese toque? (en la práctica, todo lo que no sea la burbuja de la manita)
-// · tras(T): tras cada toque bueno; Lola y la manita pasan al siguiente paso y, al acabar los pasos, se pasa al nivel.
-// · resuelto(T): por si la práctica se acabara sola: tampoco se gana, se pasa al nivel.
+// Fans of Pop · LAS PRÁCTICAS GUIADAS, LA TABLA (solo datos; tarea 809, ADR 402). Una entrada por práctica; añadir una es añadir su entrada aquí,
+// su inglés en idioma/en-practicas.js y su guion de prueba en tests/pop/comun/practicas/ (cómo: docs/guia/juegos/pop/practicas-guiadas.md).
+// Cada entrada (la forma, en practicas-reglas.js):
+// · id: su nombre en SAVE.tuto.practicas (cuántas veces se vio). pagina: la página de la agenda de Lola que queda sabida al verla (js/comun/agenda/agenda-datos.js).
+// · titulo: lo que se lee en la cabecera del tablero. conFlag: solo sale con el avance por dificultad encendido (ppAvanceDificultad).
+// · tipos: los tipos de nivel en que sale (por defecto, solo normal); el nivel 1 fácil de cada mundo es de tipo tutorial, así que las de la tabla final lo piden.
+// · enlaces: los niveles de la mecánica: mundo (desde 0), l (desde 1) y dificultades (0 fácil, 1 difícil, 2 pesadilla).
+// · tablero: lado, mask (1 = casilla; admite los bits de túnel), need (golpes que aguanta cada una), esp (tipos de PP_ESP, o null) y limite (toques de sobra).
+// · pasos: los toques guiados: la casilla de la manita y lo que dice Lola al marcarla (una frase corta por toque). final: lo que dice al acabar.
+// Los textos van en español y pasan por tr() al mostrarse. Se carga tras js/comun/combos/combo-guia-reglas.js, que lleva la entrada de combos.
 'use strict';
-const PP_COMBO_GUIA = (() => {
-  const R = PP_COMBO_GUIA_R, ESPERA = 1400, REINTENTO = 400;   // ms tras el último paso (para ver el letrero) y entre miradas si hay pausa
-  let seguirCon = null;
-  function antes(d, seguir) {
-    if (!R.sale(d, !!SAVE.tuto.comboGuia, !!SAVE.sinConsejos)) return false;
-    SAVE.tuto.comboGuia = true; SAVE.tuto.combos = true; SAVE.tuto.combo = true; ppGuarda();   // la práctica ya lo explica todo
-    seguirCon = seguir;
+const PP_PRACTICAS_DATOS = (() => {
+  const f = Object.freeze;
+  const paso = (casilla, frase) => f({ casilla, frase });
+  const enlace = (mundo, l, difs) => f({ mundo, l, difs: f(difs) });
+  // la nata (mundo índice 1, la Pastelería): un tablero de 3x3 con una normal suelta y una de nata en la esquina de enfrente. La nata pide dos golpes
+  const NATA = f({
+    id: 'nata', pagina: 'w2n1', titulo: 'Práctica: la nata', conFlag: true, marcas: f([]), tipos: f(['normal', 'tutorial']),   // el nivel 1 fácil de cada mundo es «tutorial» para el generador
+    enlaces: f([enlace(1, 1, [0, 1])]),
+    tablero: f({ lado: 3, mask: f([1, 1, 1, 1, 1, 1, 1, 1, 1]), need: f([1, 0, 0, 0, 0, 0, 0, 0, 2]), esp: null, limite: 12 }),
+    pasos: f([
+      paso(0, '¡Practica! Toca la manita: las normales hacen pop.'),
+      paso(8, 'Esta es de nata: el primer golpe solo la agrieta.'),
+      paso(8, '¡Otro golpe y pop! La nata necesita dos.'),
+    ]),
+    final: '¡Muy bien! Ahora, a por la nata del nivel.',
+  });
+  const lista = f([PP_COMBO_GUIA_R.ENTRADA, NATA]);
+  const porId = id => lista.find(p => p.id === id) || null;
+  return f({ lista, porId });
+})();
+
+;
+// Fans of Pop · LAS PRÁCTICAS GUIADAS EN EL JUEGO (aplicación; tarea 809, ADR 402; antes, solo la de combos, tarea 396: js/comun/combos/combo-guia.js).
+// Antes de entrar en un nivel (ppEntra, js/comun/partida/partida.js) pregunta a las reglas (practicas-reglas.js) si toca una práctica de la tabla
+// (practicas-datos.js): si toca, apunta la vista al empezar (SAVE.tuto.practicas[id], cuántas veces; la de combos sigue en SAVE.tuto.comboGuia, una sola
+// vez), arma el tablero literal, pone la manita y las frases de Lola, y al acabar entra solo en el nivel de verdad. Desde la segunda vez sale un botón
+// «Saltar» que entra directo. En la práctica solo vale tocar la burbuja de la manita, no cuesta corazones, no da estrellas ni monedas de nivel ni ranking
+// (PP_COMBO.toque la ignora), el equipo no actúa (ppEquipoNivel) y solo paga monedas la que lo dice (la de combos, en sus pasos x3 y x4). Las prácticas
+// con `conFlag` solo salen con el avance por dificultad encendido. Con los consejos apagados no sale ninguna.
+// · antes(d, seguir): si toca práctica la abre y devuelve true; `seguir()` entra luego en el nivel.
+// · bloquea(T, i): ¿se ignora ese toque? · tras(T): tras cada toque bueno, la manita y Lola pasan al siguiente paso y, al acabar, al nivel.
+// · resuelto(T): si el tablero de la práctica se resuelve con el último toque: tampoco se gana, se pasa al nivel.
+// · abre(id): la abre a mano (panel DEV, js/dev/dev.js) y al acabar entra en su primer nivel enlazado.
+'use strict';
+const PP_PRACTICA = (() => {
+  const R = PP_PRACTICAS_R, ESPERA = 1400, REINTENTO = 400;   // ms tras el último paso (para ver el letrero) y entre miradas si hay pausa
+  const DIF = Object.freeze([false, true, 2]);   // la dificultad de las reglas (0, 1, 2) como la pide ppNivel
+  let seguirCon = null, activa = null, boton = null;
+  const vistasDe = p => (p.vistaClave ? (SAVE.tuto[p.vistaClave] ? 1 : 0) : ((SAVE.tuto.practicas || {})[p.id] || 0));
+  const contexto = p => ({ mejor: SAVE.mejor || {}, vistas: vistasDe(p), consejos: !SAVE.sinConsejos, inicio: m => ppInicioMundo(m) });
+  // la práctica que toca en el nivel `d` (la primera de la tabla) y si se puede saltar; null si ninguna. El flag se mira en el momento
+  function toca(d) {
+    const e = R.entradaDe(d);
+    for (const p of PP_PRACTICAS_DATOS.lista) {
+      const r = R.sale(p, e, contexto(p));
+      if (r.sale && (!p.conFlag || ppAvanceDificultad())) return { p, saltar: r.saltar };
+    }
+    return null;
+  }
+  // la vista se apunta al empezar: si sales a medias, la de combos no vuelve y las demás cuentan una vez más (el botón «Saltar»)
+  function registra(p) {
+    for (const k of [p.pagina, ...p.marcas]) SAVE.tuto[k] = true;   // la página de la agenda queda sabida, y Lola no repite lo de ese nivel
+    if (p.vistaClave) SAVE.tuto[p.vistaClave] = true;
+    else SAVE.tuto.practicas = { ...(SAVE.tuto.practicas || {}), [p.id]: vistasDe(p) + 1 };
+    ppGuarda();
+  }
+  const frase = (p, t) => (p.saltarLola ? { t, toque: true } : { t: tr(t), ya: true, toque: true });   // la de combos, como siempre; las demás sin el «Saltar» de Lola (que apagaría los consejos)
+  function inicia(p, seguir, saltar) {
+    seguirCon = seguir; activa = p;
     // las frases van antes de entrar: así Lola está ocupada y los demás consejos del nivel esperan (no se pierden)
-    PP_LOLA.cola.push(...R.PASOS.map(p => ({ t: p.t, toque: true })));
-    ppEntraEn(R.nivel(), tr('Práctica de combos'));
-    const T = PP_P.T; T.mano = true; T.pista = R.marca(0); T.hechos = 0;
+    PP_LOLA.cola.push(...p.pasos.map(s => frase(p, s.frase)));
+    ppEntraEn(R.nivelDe(p), tr(p.titulo));
+    const T = PP_P.T; T.mano = true; T.pista = R.marca(p.pasos, 0); T.hechos = 0; T.guia = p;
+    muestraSaltar(saltar);
+  }
+  function antes(d, seguir) {
+    const t = toca(d); if (!t) return false;
+    registra(t.p); inicia(t.p, seguir, t.saltar);
     return true;
   }
-  const bloquea = (T, i) => !!T.d.practica && R.bloquea(T.hechos, i);
+  // el botón «Saltar» (desde la segunda vez): entra directo en el nivel. Se esconde al salir de la sala
+  function muestraSaltar(si) {
+    if (!si && !boton) return;
+    if (!boton) {
+      boton = Object.assign(document.createElement('button'), { type: 'button', className: 'pp-practica-saltar', onclick: saltar });
+      $pp('#pp-ui').append(boton); hook('pp-pantalla', pantalla => { if (pantalla !== 'sala') muestraSaltar(false); });
+    }
+    boton.textContent = tr('Saltar'); boton.hidden = !si;
+  }
+  function saltar() {
+    if (!seguirCon || !PP_P || !PP_P.T || PP_P.T.guia !== activa) return;
+    const seguir = seguirCon; seguirCon = null;
+    muestraSaltar(false); ppMarcaDentro(false); ppLolaCierra(); seguir();
+  }
+  const bloquea = (T, i) => !!T.d.practica && !!T.guia && R.bloquea(T.guia.pasos, T.hechos, i);
   // al nivel, cuando se vea el tablero (con la pausa o una ventana abierta, se espera a que se cierren)
   function pasaAlNivel(T, espera) {
     setTimeout(() => {
       if (!PP_P || PP_P.T !== T || !seguirCon) return;   // saliste de la práctica
       if (PP_PANT.actual !== 'sala' || PP_PANT.pausa || !$pp('#pp-modal').hidden) { pasaAlNivel(T, REINTENTO); return; }
       const seguir = seguirCon; seguirCon = null;
-      ppMarcaDentro(false); ppLolaCierra(); PP_LOLA.cola.push({ t: R.FINAL });
+      muestraSaltar(false); ppMarcaDentro(false); ppLolaCierra(); PP_LOLA.cola.push({ t: T.guia.final });
       seguir();
     }, espera);
   }
   function tras(T) {
     if (!T.d.practica || T.hecho) return;
     T.hechos++;
-    const m = R.monedas(T.combo);   // lo que promete Lola («desde x3 ganas monedas»), de verdad y solo esta vez
+    const m = R.monedasDe(T.guia, T.combo);   // lo que promete Lola (la de combos: «desde x3 ganas monedas»), de verdad y solo esta vez
     if (m) { SAVE.monedas += m; ppGuarda(); ppFlota('+' + m, 270, 330, '#ffb000'); }
-    T.pista = R.marca(T.hechos);
+    T.pista = R.marca(T.guia.pasos, T.hechos);
     if (T.pista === null) { T.mano = false; pasaAlNivel(T, ESPERA); }
   }
   function resuelto(T) { if (!T.d.practica) return false; pasaAlNivel(T, ESPERA); return true; }
-  return Object.freeze({ antes, bloquea, tras, resuelto });
+  // la abre a mano (panel DEV): al acabar entra en su primer nivel enlazado
+  function abre(id) {
+    const p = PP_PRACTICAS_DATOS.porId(id), n = R.primerNivel(p), g = ppInicioMundo(n.mundo) + n.l - 1, dif = DIF[n.dif], d = ppNivel(g, dif);
+    inicia(p, () => ppEntraEn(d, ppTituloNivel(d, g, dif)), false);
+  }
+  return Object.freeze({ antes, bloquea, tras, resuelto, abre });
 })();
 
 ;

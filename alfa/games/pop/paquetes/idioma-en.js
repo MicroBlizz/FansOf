@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 40 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 41 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
 // Fans of Pop · Inglés: los textos de esta demo (los comunes de la serie están en core/idioma).
 'use strict';
 IDIOMA.add({
@@ -2028,6 +2028,19 @@ IDIOMA.add({
   "Con un logro": "Achievement",
   "¡Combo! Pop en 3 o más, varios toques seguidos. Desde x3, monedas.": "Combo! Pop 3 or more, several taps in a row. From x3, coins.",
   "Se consigue con un logro de combo: míralos en el Pase.": "You get it with a combo achievement: find them in the Pass.",
+});
+
+;
+// Fans of Pop · Inglés: las prácticas guiadas (tarea 809; js/comun/practicas/practicas-datos.js, js/comun/practicas/practica-juego.js y el grupo «Prácticas» de js/dev/dev.js).
+'use strict';
+IDIOMA.add({
+  "Prácticas": "Practices",
+  "prácticas": "practices",
+  "Práctica: la nata": "Practice: cream",
+  "¡Practica! Toca la manita: las normales hacen pop.": "Practice! Tap the hand: normal ones pop.",
+  "Esta es de nata: el primer golpe solo la agrieta.": "This one has cream: the first hit only cracks it.",
+  "¡Otro golpe y pop! La nata necesita dos.": "One more hit and pop! Cream needs two.",
+  "¡Muy bien! Ahora, a por la nata del nivel.": "Well done! Now, go for the cream in the level.",
 });
 
 ;

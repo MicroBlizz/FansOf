@@ -580,6 +580,15 @@ const UTILIDADES_JUEGO = [{ titulo: 'Dinero y vidas', resumen: () => `${tr('Perl
       ], () => pinta());
     };
     pinta();
+  } }, { titulo: 'Prácticas', resumen: () => `${PP_PRACTICAS_DATOS.lista.length} ${tr('prácticas')}`, pinta(caja) {
+    // una por botón: la abre ya (sin mirar récords ni el flag) y al acabar entra en su primer nivel enlazado (js/comun/practicas/practica-juego.js)
+    const abre = id => () => {
+      if (PP_P && PP_P.T) return tr('Sal antes del nivel');
+      if (!PP_P && !ppSigueCamino()) ppNuevaRuta();
+      const panel = document.getElementById('dev-panel'); if (panel) panel.hidden = true;
+      PP_PRACTICA.abre(id); return '';
+    };
+    ppDevBotones(caja, PP_PRACTICAS_DATOS.lista.map(p => [[p.titulo, abre(p.id)]]));
   } }, { titulo: 'Feria del finde', pinta(caja) {
   // finge el día moviendo solo la hora que lee la pantalla (ppFeriaAhora en js/comun/feria/feria-pantalla.js); el dominio no se toca
   const estado = Object.assign(document.createElement('p'), { style: 'margin:4px 0;color:#9fd4e6' });

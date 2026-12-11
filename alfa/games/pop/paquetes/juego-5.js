@@ -31,7 +31,7 @@ const ppEstDe = dif => (dif === 2 ? (PP_P.estP = PP_P.estP || {}) : dif ? PP_P.e
 // el mundo del camino ahora; sin partida abierta, el guardado o el primero
 const ppMundoActual = () => ppMundoAbierto();   // js/comun/partida/avance-juego.js: con el flag, el más alto abierto en cualquier dificultad (tarea 809)
 // el equipo que ayuda en el nivel `d`: el de su modo (js/comun/coleccion/coleccion-juego.js, tarea #142)
-// (en la práctica de combos, nadie: ni premios, ni habilidades, ni carga de saltos; js/comun/combos/combo-guia.js)
+// (en una práctica guiada, nadie: ni premios, ni habilidades, ni carga de saltos; js/comun/practicas/practica-juego.js)
 const ppEquipoNivel = d => (d && d.practica ? [] : ppEquipoDe(ppModoDeNivel(d)));
 // lo del equipo que cuenta al crear el tablero del nivel `d` (`equipo`: los del camino, que no salen atrapados)
 function ppFx(d) {
@@ -51,7 +51,7 @@ function ppEntra(g = PP_P.nivel, dif = false) {
   if (!ppPagaEntrada(base)) return;   // tarea 699
   const d = primera || !base.amigos ? base : Object.assign({}, base, { amigos: 0 });   // repitiendo, ya no hay amigos atrapados
   const titulo = ppTituloNivel(d, g, dif);
-  if (PP_COMBO_GUIA.antes(d, () => ppEntraEn(d, titulo))) return;   // una vez, la práctica de combos antes (js/comun/combos/combo-guia.js)
+  if (PP_PRACTICA.antes(d, () => ppEntraEn(d, titulo))) return;   // si toca, una práctica guiada antes: la de combos o una de las nuevas (js/comun/practicas/practica-juego.js)
   ppEntraEn(d, titulo);
 }
 // entra en el tablero del nivel `d` (el de un nivel del camino o el del duelo por un compañero escondido, js/comun/coleccion/escondidos-duelo.js)
@@ -138,18 +138,18 @@ function ppTutorialesNivel(d) {
 // un toque del jugador en la burbuja i del nivel abierto
 function ppToque(i) {
   const T = PP_P.T; if (!T || T.hecho || T.parado) return;
-  if (PP_COMBO_GUIA.bloquea(T, i)) return;   // en la práctica de combos solo vale la burbuja de la manita
+  if (PP_PRACTICA.bloquea(T, i)) return;   // en una práctica guiada solo vale la burbuja de la manita
   T.tocado = true;   // desde aquí Lola no habla hasta que acabe el nivel (js/comun/pantallas/lola.js)
   if (T.nim) { ppNimToque(i); return; }
   if (ppEscAntesDeToque(T, i)) return;   // la burbuja arcoíris de un compañero nuevo: se abre la ventana de su duelo (js/comun/coleccion/escondidos-juego.js)
   if (ppHabAntesDeToque(T, i)) return;   // Volteo de Pesadilla y la foto para Marcha atrás (js/comun/mundos/habilidades-pesadilla.js)
   if (PP_AYUDA.modo) { ppAplicaAyuda(i); return; }   // martillo o bomba
   const r = ppToca(T, i); if (!r) return;
-  ppMarcaDentro(!T.d.practica);   // desde el primer toque, salir a medias cuesta un corazón (en la práctica de combos, no)
+  ppMarcaDentro(!T.d.practica);   // desde el primer toque, salir a medias cuesta un corazón (en una práctica guiada, no)
   ppLolaToque();
   ppFxToque(T, i, r);
   ppManitaSigue(T);
-  PP_COMBO_GUIA.tras(T);   // en la práctica de combos, la manita va al siguiente paso guiado
+  PP_PRACTICA.tras(T);   // en una práctica guiada, la manita va al siguiente paso
   if (r.libre) ppFlota(tr('¡Gratis!'), 270, 240, '#3a8ee6');
   const bueno = r.golpes >= 3;   // un toque que revienta (o resquebraja) 3 o más
   if (T.combo >= 2 && bueno) { ppFxCombo(T.combo, i); ppTutoCombo(T); }
@@ -211,7 +211,7 @@ function ppTrasToque(T, i, r) {
     play('ppDano'); ppVibra([30, 40, 30]); ppFxDano();
     if (!ppHayCorazon()) { T.hecho = true; PP_TRAMOS_PARTIDA.pierde(T); ppMarcaDentro(false); setTimeout(() => ppSinCorazones(), 500); return; }
   }
-  if (r.hecho && PP_COMBO_GUIA.resuelto(T)) return;   // la práctica de combos no se gana: pasa al nivel
+  if (r.hecho && PP_PRACTICA.resuelto(T)) return;   // una práctica guiada no se gana: pasa al nivel
   if (r.hecho) { PP_P.salas++; ppMarcaDentro(false); ppFxConfeti(T); setTimeout(() => { if (PP_P && PP_P.T === T) ppFiestaToques(T, ppSalaHecha); }, 520); return; }   // los toques sobrantes, antes de la victoria (victoria/victoria-fiesta.js)
   ppAvisoPocosToques(T, r);   // «¡Quedan 3 toques!» al llegar a pocos (js/comun/partida/marcador.js, tarea 443)
   // los que saltan se cargan con cada pop (también los de otros amigos: hay reacciones en cadena)

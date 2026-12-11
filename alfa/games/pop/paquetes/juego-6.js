@@ -286,7 +286,7 @@ function ppEscDev(pend) {
 function ppEscGasta(T) { T.esc.gastada = true; ppEscGuardado().pend = null; ppGuarda(); }
 
 /* ---------- al reventar ---------- */
-// antes de un toque tuyo (ppToque, js/comun/partida/partida.js; también el que coloca el martillo o la bomba): apunta dónde ha sido la primera
+// antes de un toque tuyo (ppToque, js/comun/partida/toque.js; también el que coloca el martillo o la bomba): apunta dónde ha sido la primera
 // acción y, si es la burbuja de un compañero nuevo o de un repetido que aún sirve, abre su ventana y el toque no llega al tablero (true)
 function ppEscAntesDeToque(T, i) {
   const e = T.esc; if (!e || e.gastada) return false;
@@ -296,7 +296,7 @@ function ppEscAntesDeToque(T, i) {
   ppEscVentanaLucha(T, e.brillo);   // js/comun/coleccion/escondidos-duelo.js
   return true;
 }
-// tras la primera acción del nivel (ppTrasToque, js/comun/partida/partida.js): gasta la tirada; si era la burbuja (con uno ya al máximo), te lo da;
+// tras la primera acción del nivel (ppTrasToque, js/comun/partida/toque.js): gasta la tirada; si era la burbuja (con uno ya al máximo), te lo da;
 // si era cualquier otra cosa, la burbuja se escapa. Lo que pase después ya no cuenta
 function ppEscTrasToque(T, r) {
   const e = T.esc; if (!e || e.gastada) return;

@@ -30,6 +30,18 @@ function ppTiendaTienesHtml() {
   const n = g => (g.tipo === 'ayuda' ? (SAVE.ayudas && SAVE.ayudas[g.k]) || 0 : g.tipo === 'infinitas' ? (ppInfinitas() ? ppInfinitasReloj() : 0) : SAVE[g.k] || 0);
   return `<span class="pp-mochila-tit">${tr('TU MOCHILA')}</span>${cosas.map(g => ppTienesHtml(g.k, ppVueloIco(g), ppVueloColor(g), n(g), g.tipo)).join('')}`;
 }
+// el reloj de los corazones infinitos de la mochila baja cada segundo mientras se ve (Pepins 11-12-2026, tarea 788: antes se quedaba
+// quieto hasta salir y entrar), como la ventanita de js/comun/mundos/infinitas.js. Al acabarse pasa a 0; con los de probador no cambia.
+// Al repintar la tienda o cerrarla, la mochila vieja deja de verse y su reloj se para
+function ppMochilaReloj(t) {
+  const cifra = ppInfinitas() && t && t.querySelector ? t.querySelector('.pp-tienes[data-k="infinitas"] .pp-tienes-n') : null;
+  if (!cifra || ppInfinitasProbador()) return;
+  const tic = setInterval(() => {
+    if (!cifra.isConnected || $pp('#pp-modal').hidden) { clearInterval(tic); return; }
+    if (!ppInfinitas()) { clearInterval(tic); cifra.textContent = '0'; return; }
+    cifra.textContent = ppInfinitasReloj();
+  }, 1000);
+}
 // la tienda ya está pintada con la compra hecha: si hay algo ganado desde la foto, vuela
 function ppTiendaVuela(t) {
   const antes = PP_VUELO_ANTES, fila = t.querySelector('.pp-tienda-tienes');

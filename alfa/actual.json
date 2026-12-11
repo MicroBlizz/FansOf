@@ -1,8 +1,8 @@
 {
- "build": 1912,
- "hash": "8a963c5",
- "fecha": "2026-12-11T04:42:54Z",
- "mensaje": "Pop: guardado y victorias por PP_AVANCE tras el flag pop-avance-dificultad (tarea 809, nodo N3)",
+ "build": 1913,
+ "hash": "e487a7a",
+ "fecha": "2026-12-11T05:07:10Z",
+ "mensaje": "Pop: los lectores de «por dónde vas» cuentan el mundo más lejano en cualquier dificultad, tras el flag (tarea 809, nodo N5)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

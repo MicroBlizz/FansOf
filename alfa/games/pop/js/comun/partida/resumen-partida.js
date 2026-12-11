@@ -5,19 +5,20 @@
 const PP_RESUMEN_PARTIDA = (() => {
   const num = v => (typeof v === 'number' && isFinite(v) ? v : 0);
   // SAVE.mejor: el récord de estrellas por nivel; 'd' delante = difícil y 'p' = pesadilla (js/comun/tienda/monedero.js, js/comun/amigos/ranking.js)
-  function niveles(mejor) {
+  // `todas` (con el flag del avance por dificultad, tarea 809): los niveles pasados cuentan las tres dificultades
+  function niveles(mejor, todas) {
     let pasados = 0, estrellas = 0;
     for (const k of Object.keys(mejor && typeof mejor === 'object' ? mejor : {})) {
       estrellas += num(mejor[k]);
-      if (k[0] !== 'd' && k[0] !== 'p') pasados++;
+      if (todas || (k[0] !== 'd' && k[0] !== 'p')) pasados++;
     }
     return { pasados, estrellas };
   }
-  function filas(s) {
-    const p = s && typeof s === 'object' ? s : {}, n = niveles(p.mejor);
+  function filas(s, todas = false) {
+    const p = s && typeof s === 'object' ? s : {}, n = niveles(p.mejor, todas);
     return [['Niveles pasados', n.pasados], ['Estrellas de los niveles', n.estrellas], ['Monedas', num(p.monedas)], ['Perlas', num(p.perlas)], ['Corazones', num(p.vidas)]];
   }
   return Object.freeze({ filas });
 })();
 // el gancho que busca core (cuenta.js): un juego con su propia partida define resumenPartida(s)
-function resumenPartida(s) { return PP_RESUMEN_PARTIDA.filas(s); }
+function resumenPartida(s) { return PP_RESUMEN_PARTIDA.filas(s, ppAvanceDificultad()); }

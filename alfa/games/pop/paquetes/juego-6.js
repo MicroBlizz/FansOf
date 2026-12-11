@@ -140,7 +140,7 @@ const PP_CONSEJO_VISTA = (() => {
   // camino; los demás (y un rescate de un mundo que aún no tienes), a su ficha del álbum, con cómo se consigue y su botón de compra si es de la tienda
   function ir(id) {
     const et = PP_COMP_VISTA.etiqueta(id), m = et && et.datos ? et.datos.m : -1;
-    if (PP_COMP.INFO[id].via.t === 'rescate' && m >= 0 && PP_P && PP_P.nivel >= ppInicioMundo(m)) { ppMapaVer(m, 0); ppAlCamino(); return; }
+    if (PP_COMP.INFO[id].via.t === 'rescate' && m >= 0 && PP_P && ppMundoAlcanzado(m)) { ppMapaVer(m, 0); ppAlCamino(); return; }
     ppVentanaCompanero(id);
   }
   // el botón: PONÉRMELO, IR (uno que te falta) o VER (su ficha, para subirle la estrella)
@@ -851,6 +851,7 @@ const ppAmAviso = motivo => (PP_AM_AVISO[motivo] ? PP_AM_AVISO[motivo]() : AMIGO
 function ppAmigosPosicion() {
   const run = PP_P || (SAVE.run && SAVE.run.v === 2 ? SAVE.run : null);
   if (!run) return { mundo: 0, nivel: 0 };
+  if (ppAvanceDificultad()) return ppAvancePosicion(run);   // el mundo más alto y el avance más largo en él, en cualquier dificultad (tarea 809)
   const mundo = ppMundoDe(Math.min(run.nivel || 0, PP_TOTAL_NIVELES - 1))[0];
   const nivel = PP_SALTO.vaPor(run.nivel || 0, ppInicioMundo(mundo), PP_MUNDOS[mundo].niveles, PP_SALTO.esPendiente(run.pendientes || [], mundo));
   return { mundo, nivel: Math.min(nivel, PP_MUNDOS[mundo].niveles - 1) };   // acabado el mundo, se queda en su último nivel

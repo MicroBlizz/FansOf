@@ -211,7 +211,7 @@ function ppAmigosConocido(s) {
 // la situación de la partida para las reglas
 function ppPrimeros() {
   const nivel = PP_P ? PP_P.nivel : SAVE.run && SAVE.run.v === 2 ? SAVE.run.nivel : 0;
-  return { nueva: SAVE.primeros === 'nueva', nivel };
+  return { nueva: SAVE.primeros === 'nueva', nivel: ppAvancePrimeros(nivel, PP_P || (SAVE.run && SAVE.run.v === 2 ? SAVE.run : null)) };   // con el flag, pasado el tramo, los ganados en cualquier dificultad (tarea 809)
 }
 // lo ya estrenado sigue abierto aunque se empiece de nuevo (EMPEZAR DE NUEVO vuelve el camino al nivel 1)
 const ppPrimerosVe = cosa => PP_PRIMEROS.abierto(PP_CFG.primeros, cosa, ppPrimeros()) || !!(SAVE.estrenos || {})[cosa];

@@ -33,7 +33,7 @@ const ppOpcComoSeJuega = () => ppOpcBoton(tr('AGENDA DE LOLA'), () => PP_AGENDA_
 function ppOpciones() {
   const t = ppAbre(`<h2>${tr('Opciones')}</h2>`);
   const caja = document.createElement('div'); caja.className = 'pp-op'; t.appendChild(caja);
-  for (const b of PP_OPC_BLOQUES.bloques({ caminoEmpezado: !!(SAVE.run && SAVE.run.nivel > 0) })) {
+  for (const b of PP_OPC_BLOQUES.bloques({ caminoEmpezado: ppHayCamino() })) {
     const h = document.createElement('h3'); h.className = 'pp-op-grupo'; h.textContent = tr(b.titulo);
     const l = document.createElement('div'); l.className = 'opt-list';
     for (const id of b.filas) { const f = PP_OPC_FILAS[id](); if (f) l.append(f); }

@@ -2,7 +2,7 @@
 // cada dificultad (0 fácil, 1 difícil, 2 pesadilla), qué mundos tiene abiertos y qué dificultades puede elegir. El camino fácil del Jardín
 // (`tramo` niveles) va primero; al acabarlo se eligen las tres. El número global `nivel` de las versiones anteriores se sigue moviendo con
 // el fácil para que esas versiones entiendan la partida. Funciones puras: todo entra por parámetros (`cfg`, el estado `e`), sin SAVE, reloj,
-// azar ni dibujo, y nunca se muta la entrada: se devuelven copias. Aún no la usa nadie (se engancha en los nodos siguientes de la tarea 809).
+// azar ni dibujo, y nunca se muta la entrada: se devuelven copias. La engancha avance-juego.js, tras el flag.
 // cfg = { niveles: [niveles de cada mundo], tramo }; e = { nivel, fac: {m: n}, dif: {m: n}, pes: {m: n}, abierto, pendientes: [m] }.
 'use strict';
 const PP_AVANCE = (() => {
@@ -25,6 +25,9 @@ const PP_AVANCE = (() => {
     if (!dificultades(e, cfg, m).includes(dif)) return false;
     return l >= 1 && l <= vaPor(e, m, dif) + 1 && l <= cfg.niveles[m];
   }
+
+  // ¿es la primera vez de ese nivel? (amigos atrapados): solo el siguiente del fácil de su mundo; repetir o jugar difícil y pesadilla, no
+  const primeraVez = (e, m, dif, l) => dif === 0 && l === vaPor(e, m, 0) + 1;
 
   // copia del estado con `n` niveles ganados en ese mundo y dificultad
   function conVaPor(e, m, dif, n) {
@@ -93,5 +96,5 @@ const PP_AVANCE = (() => {
   };
   const ganados = e => CAMPOS.reduce((a, c) => a + Object.values(e[c] || {}).reduce((s, n) => s + num(n), 0), 0);
 
-  return Object.freeze({ inicio, vaPor, tramoHecho, abierto, dificultades, sePuedeJugar, gana, saltaJefe, migra, masLejos, ganados });
+  return Object.freeze({ inicio, vaPor, tramoHecho, abierto, dificultades, sePuedeJugar, primeraVez, gana, saltaJefe, migra, masLejos, ganados });
 })();

@@ -13,7 +13,7 @@ const PP_MODO_NUEVO = Object.freeze({
 });
 const ppModoAbierto = (m, k) => (k === 2 ? ppPesAbierta(m) : ppDifAbierto(m));
 const ppModoVisto = (m, k) => !!(SAVE.modosVistos || {})[PP_MODO_NUEVO.clave(m, k)] || ppVaPor(m, k) > 0;
-const ppModoNuevo = (m, k) => ppModoAbierto(m, k) && !ppModoVisto(m, k);
+const ppModoNuevo = (m, k) => !ppAvanceDificultad() && ppModoAbierto(m, k) && !ppModoVisto(m, k);   // con el flag, las tres salen juntas: ni marca NUEVO ni «!» (avance-camino.js)
 // al ver un mundo en ese modo (ppMapaVer) deja de ser nuevo
 function ppModoMarcaVisto(m, k) {
   if (!k || ppModoVisto(m, k)) return;
@@ -23,6 +23,7 @@ function ppModoMarcaVisto(m, k) {
 }
 // al llegar al camino: Lola avisa una sola vez de cada modo nuevo. Devuelve true si ha salido la ventana
 function ppModoNuevoAlLlegar() {
+  if (ppAvanceDificultad()) return ppAvisoElegirDificultad();   // con el flag, una sola ventana al acabar el tramo (js/comun/partida/avance-camino.js)
   const avisados = SAVE.modosAvisados || {};
   const p = PP_MODO_NUEVO.pendiente(PP_MUNDOS.length, ppModoAbierto, (m, k) => ppModoVisto(m, k) || !!avisados[PP_MODO_NUEVO.clave(m, k)]);
   if (!p) return false;

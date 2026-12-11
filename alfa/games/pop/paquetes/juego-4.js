@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 106 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 107 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
 // Fans of Pop · JEFES DISFRAZADOS DE CADA MUNDO (tarea 152, nodo A10; diseño en docs/pop/tarea-152/region-2-diseno.md): desde la región 2, cada mundo
 // tiene su jefe (un villano de Microblizz o de Phony disfrazado del mundo) en vez del CEO de siempre. Aquí está la lista y cómo se consulta;
 // los datos de cada región van en su archivo (js/comun/mundos/regiones/r02-jefes.js). Un jefe es un rival más: ppSlimeDe lo encuentra aquí
@@ -6633,7 +6633,7 @@ if (typeof module !== 'undefined') module.exports = PP_CUENTA;
 // cada dificultad (0 fácil, 1 difícil, 2 pesadilla), qué mundos tiene abiertos y qué dificultades puede elegir. El camino fácil del Jardín
 // (`tramo` niveles) va primero; al acabarlo se eligen las tres. El número global `nivel` de las versiones anteriores se sigue moviendo con
 // el fácil para que esas versiones entiendan la partida. Funciones puras: todo entra por parámetros (`cfg`, el estado `e`), sin SAVE, reloj,
-// azar ni dibujo, y nunca se muta la entrada: se devuelven copias. Aún no la usa nadie (se engancha en los nodos siguientes de la tarea 809).
+// azar ni dibujo, y nunca se muta la entrada: se devuelven copias. La engancha avance-juego.js, tras el flag.
 // cfg = { niveles: [niveles de cada mundo], tramo }; e = { nivel, fac: {m: n}, dif: {m: n}, pes: {m: n}, abierto, pendientes: [m] }.
 'use strict';
 const PP_AVANCE = (() => {
@@ -6656,6 +6656,9 @@ const PP_AVANCE = (() => {
     if (!dificultades(e, cfg, m).includes(dif)) return false;
     return l >= 1 && l <= vaPor(e, m, dif) + 1 && l <= cfg.niveles[m];
   }
+
+  // ¿es la primera vez de ese nivel? (amigos atrapados): solo el siguiente del fácil de su mundo; repetir o jugar difícil y pesadilla, no
+  const primeraVez = (e, m, dif, l) => dif === 0 && l === vaPor(e, m, 0) + 1;
 
   // copia del estado con `n` niveles ganados en ese mundo y dificultad
   function conVaPor(e, m, dif, n) {
@@ -6724,11 +6727,12 @@ const PP_AVANCE = (() => {
   };
   const ganados = e => CAMPOS.reduce((a, c) => a + Object.values(e[c] || {}).reduce((s, n) => s + num(n), 0), 0);
 
-  return Object.freeze({ inicio, vaPor, tramoHecho, abierto, dificultades, sePuedeJugar, gana, saltaJefe, migra, masLejos, ganados });
+  return Object.freeze({ inicio, vaPor, tramoHecho, abierto, dificultades, sePuedeJugar, primeraVez, gana, saltaJefe, migra, masLejos, ganados });
 })();
 
 ;
 // Fans of Pop · AVANCE POR DIFICULTAD en el juego (tarea 809, ADR 402): lo que enchufa la pieza PP_AVANCE (avance-reglas.js) a la partida PP_P.
+// · ppAvanceEstado(src): el estado puesto al día, con caché (ver abajo); ppAvanceOlvida() la vacía.
 // · ppAvanceCfg(): los niveles de cada mundo y el tramo del Jardín (el mayor nivel de PP_CFG.primeros.cosas), calculados.
 // · ppAvanceGana(d, g): apunta una victoria con PP_AVANCE.gana y devuelve { nuevo, saltado?, abre } (con el flag `pop-avance-dificultad`, ppAvanceDificultad en entorno.js).
 // · ppMundoAbierto(): el mundo que cuentan los lectores de «por dónde vas» (cámara, regiones, Memoria, historia…): con el flag, el más alto abierto en cualquier
@@ -6739,13 +6743,21 @@ const PP_AVANCE = (() => {
 // · ppAvanceSaltaJefe(m) / ppAvanceAplica(e): saltar el jefe con perlas (js/comun/camino/saltar-jefe-juego.js).
 'use strict';
 const ppAvanceCfg = () => ({ niveles: PP_MUNDOS.map(m => m.niveles), tramo: Math.max(...Object.values(PP_CFG.primeros.cosas).map(c => c.nivel)) });
-// el estado que entiende PP_AVANCE, ya puesto al día (migra solo añade)
+// el estado que entiende PP_AVANCE, ya puesto al día (migra solo añade). Con caché por partida (el mapa lo pide varias veces por fotograma):
+// vale mientras sea el mismo objeto `src` y sus campos (nivel, abierto y las referencias de fac, dif, pes y pendientes) no cambien. Se invalida solo cuando
+// cambia alguno de ellos (ppAvanceAplica pone referencias nuevas, ppSigueCamino/ppNuevaRuta crean otro PP_P). Quien edite dif/pes/fac EN SITIO debe llamar a ppAvanceOlvida().
+const PP_AVANCE_CACHE = { m: new WeakMap() };
+const ppAvanceOlvida = () => (PP_AVANCE_CACHE.m = new WeakMap());
 const ppAvanceEstado = (src = PP_P) => {
-  const { nivel, fac, dif, pes, abierto, pendientes } = src;
-  return PP_AVANCE.migra({ nivel, fac, dif, pes, abierto, pendientes }, ppAvanceCfg());
+  const { nivel, fac, dif, pes, abierto, pendientes } = src, clave = [nivel, abierto, fac, dif, pes, pendientes];
+  const hit = PP_AVANCE_CACHE.m.get(src);
+  if (hit && hit.clave.every((v, i) => v === clave[i])) return hit.e;
+  const e = PP_AVANCE.migra({ nivel, fac, dif, pes, abierto, pendientes }, ppAvanceCfg());
+  PP_AVANCE_CACHE.m.set(src, { clave, e });
+  return e;
 };
 // vuelca en la partida el estado nuevo (sin tocar estrellas, equipo ni lo demás)
-const ppAvanceAplica = e => { Object.assign(PP_P, { nivel: e.nivel, fac: e.fac, dif: e.dif || {}, pes: e.pes || {}, abierto: e.abierto, pendientes: e.pendientes || [] }); };
+const ppAvanceAplica = e => { ppAvanceOlvida(); Object.assign(PP_P, { nivel: e.nivel, fac: e.fac, dif: e.dif || {}, pes: e.pes || {}, abierto: e.abierto, pendientes: e.pendientes || [] }); };
 // una victoria en el nivel global g del modo d.dif: el mundo y el nivel dentro del mundo salen de ppMundoDe
 function ppAvanceGana(d, g) {
   const [m, l] = ppMundoDe(g);
@@ -6787,6 +6799,46 @@ function ppNivelPortada() {
   if (!ppAvanceDificultad()) return SAVE.run.nivel + 1;
   const l = PP_AVANCE.masLejos(ppAvanceEstado(ppAvanceFuente()), ppAvanceCfg());
   return PP_AVANCE.inicio(ppAvanceCfg(), l.mundo) + l.nivel + 1;
+}
+
+;
+// Fans of Pop · EL CAMINO CON EL AVANCE POR DIFICULTAD (tarea 809, nodo N4, ADR 402): lo que pregunta el camino a PP_AVANCE con el flag `pop-avance-dificultad`.
+// · ppAvanceVaPor(m, dif): por qué nivel (desde 0) va ese mundo en esa dificultad; cada una avanza por separado (el camino, la ficha, MI NIVEL, SIGUIENTE).
+// · ppAvanceOfrece(m, k): ¿se puede elegir la dificultad k en el mundo m? Ninguna en un mundo cerrado; solo la fácil hasta acabar el tramo de entrada; después, las tres.
+//   Con ella, ppDifAbierto y ppPesAbierta (partida.js) deciden si el camino enseña el selector FÁCIL · DIFÍCIL · PESADILLA y qué nivel se puede tocar.
+// · ppEsPrimeraVez(g, dif): ¿es la primera vez de ese nivel (amigos atrapados)? Sin flag, el nivel global del camino; con él, el siguiente del fácil de SU mundo.
+// · ppAvisoElegirDificultad(): Lola avisa una vez de que ya se puede elegir dificultad (sustituye, con el flag, a los avisos por mundo de modo-nuevo.js).
+// · ppNivelPorDefecto(): el nivel al que entra ppEntra() sin elegir (JUGAR, ¡A JUGAR!, banner de amigos); con el flag, el siguiente del fácil del mundo más alto abierto.
+// Sin el flag nada de esto se usa: el juego es el de siempre.
+'use strict';
+const ppAvanceVaPor = (m, dif) => PP_AVANCE.vaPor(ppAvanceEstado(), m, dif === 2 ? 2 : dif ? 1 : 0);   // dif llega como false/true/0/1/2
+const ppAvanceOfrece = (m, k) => PP_AVANCE.dificultades(ppAvanceEstado(), ppAvanceCfg(), m).includes(k);
+function ppEsPrimeraVez(g, dif) {
+  if (!ppAvanceDificultad()) return !dif && g === PP_P.nivel;
+  const [m, l] = ppMundoDe(g);
+  return PP_AVANCE.primeraVez(ppAvanceEstado(), m, dif || 0, l);
+}
+// la ventana de Lola: una sola vez, en cuanto el tramo está hecho (ya jugado antes de la 809, al llegar al camino). Devuelve true si ha salido
+function ppAvisoElegirDificultad() {
+  const avisados = SAVE.modosAvisados || {};
+  if (avisados.dificultades || !PP_P || !ppAvanceOfrece(0, 1)) return false;
+  SAVE.modosAvisados = { ...avisados, dificultades: 1 };
+  ppGuarda();
+  const t = ppAbre(`<h2>${tr('¡Ya puedes elegir dificultad!')}</h2>`);
+  t.appendChild(ppCompMini('lola', 110));
+  const p = document.createElement('p');
+  p.className = 'pp-sub';
+  p.textContent = tr('En cada mundo abierto puedes jugar FÁCIL, DIFÍCIL o PESADILLA. Cada una lleva su propio camino, y ganar al jefe de cualquiera abre el mundo siguiente.');
+  t.appendChild(p);
+  t.appendChild(ppBoton(tr('¡ENTENDIDO!'), 'pp-btn', ppCierra));
+  return true;
+}
+// la ficha para entrar sin elegir nivel: con el flag, el siguiente del fácil del mundo más alto abierto (en su nivel 1 si
+// no hay avance; acabado el mundo, su último); sin él, el nivel global de siempre
+function ppNivelPorDefecto() {
+  if (!ppAvanceDificultad()) return PP_P.nivel;
+  const m = ppMundoAbierto();
+  return PP_AVANCE.inicio(ppAvanceCfg(), m) + Math.min(PP_AVANCE.vaPor(ppAvanceEstado(), m, 0), PP_MUNDOS[m].niveles - 1);
 }
 
 ;

@@ -21,12 +21,12 @@ function ppGuardaCamino() {
 function ppSigueCamino() { if (!SAVE.run || SAVE.run.v !== 2) return false; PP_P = Object.assign({ T: null, dif: {}, estD: {}, pes: {}, estP: {}, pendientes: [] }, JSON.parse(JSON.stringify(SAVE.run))); PP_P = PP_AVANCE.migra(PP_P, ppAvanceCfg()); return true; }   // la migración solo añade (js/comun/partida/avance-juego.js)
 // --- el jefe PENDIENTE (tarea #95, js/comun/camino/saltar-jefe.js): PP_P.pendientes = mundos cuyo jefe se saltó pagando perlas; el camino ya va por delante ---
 const ppPendiente = m => PP_SALTO.esPendiente(PP_P.pendientes, m);
-// --- el modo difícil: un mundo se abre en difícil al ganar a su jefe; PP_P.dif[m] = niveles difíciles pasados de ese mundo ---
-const ppDifAbierto = m => PP_SALTO.difAbierto(PP_P.nivel, ppInicioMundo(m) + PP_MUNDOS[m].niveles, ppPendiente(m));
-// en qué nivel (dentro del mundo, desde 0) va el camino de ese mundo y modo; PP_MUNDOS[m].niveles = todo pasado (con el jefe pendiente, el jefe)
-const ppVaPor = (m, dif) => (dif === 2 ? (PP_P.pes || {})[m] || 0 : dif ? PP_P.dif[m] || 0 : PP_SALTO.vaPor(PP_P.nivel, ppInicioMundo(m), PP_MUNDOS[m].niveles, ppPendiente(m)));
-// la PESADILLA de un mundo se abre al ganar su difícil entero (js/comun/mundos/niveles.js, ppNivelPesadilla)
-const ppPesAbierta = m => (PP_P.dif[m] || 0) >= PP_MUNDOS[m].niveles;
+// --- el modo difícil: se abre al ganar al jefe (PP_P.dif[m] = niveles pasados); con el flag, todo mundo abierto ofrece las tres tras el tramo ---
+const ppDifAbierto = m => (ppAvanceDificultad() ? ppAvanceOfrece(m, 1) : PP_SALTO.difAbierto(PP_P.nivel, ppInicioMundo(m) + PP_MUNDOS[m].niveles, ppPendiente(m)));
+// por qué nivel (desde 0) va el camino de ese mundo y modo; con el flag, el avance de ese modo (avance-camino.js)
+const ppVaPor = (m, dif) => ppAvanceDificultad() ? ppAvanceVaPor(m, dif) : (dif === 2 ? (PP_P.pes || {})[m] || 0 : dif ? PP_P.dif[m] || 0 : PP_SALTO.vaPor(PP_P.nivel, ppInicioMundo(m), PP_MUNDOS[m].niveles, ppPendiente(m)));
+// la PESADILLA se abre al ganar su difícil entero (mundos/niveles.js, ppNivelPesadilla)
+const ppPesAbierta = m => (ppAvanceDificultad() ? ppAvanceOfrece(m, 2) : (PP_P.dif[m] || 0) >= PP_MUNDOS[m].niveles);
 const ppEstDe = dif => (dif === 2 ? (PP_P.estP = PP_P.estP || {}) : dif ? PP_P.estD : PP_P.est);   // el récord de estrellas de ese modo
 // el mundo del camino ahora; sin partida abierta, el guardado o el primero
 const ppMundoActual = () => ppMundoAbierto();   // js/comun/partida/avance-juego.js: con el flag, el más alto abierto en cualquier dificultad (tarea 809)
@@ -45,16 +45,16 @@ function ppFx(d) {
 // ¿está en el equipo que ayuda en el nivel que se juega ahora?
 const ppEnEquipo = id => !!PP_P && ppEquipoNivel(PP_P.T && PP_P.T.d).includes(id);
 // entrar en un nivel (`g` global; sin nada, el siguiente del camino normal); sin corazones no se entra
-function ppEntra(g = PP_P.nivel, dif = false) {
+function ppEntra(g = ppNivelPorDefecto(), dif = false) {
   if (g >= PP_TOTAL_NIVELES) return;
-  const base = ppNivel(g, dif), primera = !dif && g === PP_P.nivel;
+  const base = ppNivel(g, dif), primera = ppEsPrimeraVez(g, dif);
   if (!ppPagaEntrada(base)) return;   // tarea 699
   const d = primera || !base.amigos ? base : Object.assign({}, base, { amigos: 0 });   // repitiendo, ya no hay amigos atrapados
   const titulo = ppTituloNivel(d, g, dif);
   if (PP_PRACTICA.antes(d, () => ppEntraEn(d, titulo))) return;   // si toca, una práctica guiada antes: la de combos o una de las nuevas (js/comun/practicas/practica-juego.js)
   ppEntraEn(d, titulo);
 }
-// entra en el tablero del nivel `d` (el de un nivel del camino o el del duelo por un compañero escondido, js/comun/coleccion/escondidos-duelo.js)
+// entra en el tablero del nivel `d` (del camino o del duelo por un compañero escondido, coleccion/escondidos-duelo.js)
 function ppEntraEn(d, titulo) {
   d = PP_DM.asaltoDe(d);   // el jefazo con el primer asalto ganado: el segundo (js/comun/nim/duelo-manias-juego.js)
   const dibujos = PP_CARGA.deMundo(d.mundo);   // la entrada de todos los caminos (mapa, JUGAR, SIGUIENTE, saltar jefe, panel DEV, escondidos): sus dibujos primero
@@ -256,8 +256,7 @@ function ppSaltaSlime(id, k, golpes) {
     }, dur * 1000);
   });
 }
-// el camino solo avanza si era el siguiente nivel (repitiendo uno ya pasado, no). `saltado`: era un jefe pendiente, que se saltó con
-// perlas (tarea #95, js/comun/camino/saltar-jefe-juego.js): cuenta como nuevo, pero el camino ya iba por delante
+// el camino solo avanza si era el siguiente nivel. `saltado`: era un jefe pendiente (saltar-jefe-juego.js): cuenta como nuevo, el camino ya iba por delante
 function ppAvanzaCamino(d, g) {
   if (ppAvanceDificultad()) return ppAvanceGana(d, g);   // con el flag: la pieza PP_AVANCE manda (js/comun/partida/avance-juego.js)
   if (d.dif === 2) { PP_P.pes = PP_P.pes || {}; if (d.l - 1 !== (PP_P.pes[d.mundo] || 0)) return { nuevo: false }; PP_P.pes[d.mundo] = d.l; return { nuevo: true }; }
@@ -5700,7 +5699,7 @@ const PP_MODO_NUEVO = Object.freeze({
 });
 const ppModoAbierto = (m, k) => (k === 2 ? ppPesAbierta(m) : ppDifAbierto(m));
 const ppModoVisto = (m, k) => !!(SAVE.modosVistos || {})[PP_MODO_NUEVO.clave(m, k)] || ppVaPor(m, k) > 0;
-const ppModoNuevo = (m, k) => ppModoAbierto(m, k) && !ppModoVisto(m, k);
+const ppModoNuevo = (m, k) => !ppAvanceDificultad() && ppModoAbierto(m, k) && !ppModoVisto(m, k);   // con el flag, las tres salen juntas: ni marca NUEVO ni «!» (avance-camino.js)
 // al ver un mundo en ese modo (ppMapaVer) deja de ser nuevo
 function ppModoMarcaVisto(m, k) {
   if (!k || ppModoVisto(m, k)) return;
@@ -5710,6 +5709,7 @@ function ppModoMarcaVisto(m, k) {
 }
 // al llegar al camino: Lola avisa una sola vez de cada modo nuevo. Devuelve true si ha salido la ventana
 function ppModoNuevoAlLlegar() {
+  if (ppAvanceDificultad()) return ppAvisoElegirDificultad();   // con el flag, una sola ventana al acabar el tramo (js/comun/partida/avance-camino.js)
   const avisados = SAVE.modosAvisados || {};
   const p = PP_MODO_NUEVO.pendiente(PP_MUNDOS.length, ppModoAbierto, (m, k) => ppModoVisto(m, k) || !!avisados[PP_MODO_NUEVO.clave(m, k)]);
   if (!p) return false;
@@ -6054,7 +6054,7 @@ const PP_FICHA = (() => {
   function ventana(g, dif) {
     const d = ppNivel(g, dif), ids = equipoQueActua(d), est = ppEstDe(dif)[g] || 0;
     const extra = ppRachaToques() + (ids.includes('nubecita') && !ppPulsarActivo(d) ? ppFxDe('nubecita').extra : 0);   // como ppMargenAlEmpezar (js/comun/partida/partida.js)
-    const ob = R.objetivo(d, !dif && g === PP_P.nivel, extra);
+    const ob = R.objetivo(d, ppEsPrimeraVez(g, dif), extra);
     const t = ppAbre(`<h2>${ppTituloNivel(d, g, dif)}</h2><p class="pp-sub pp-ficha-mundo">${tr(PP_MUNDOS[d.mundo].nombre)}</p>`
       + ppEstrellasHtml(est) + `<div class="pp-ficha-obj">${objetivoHtml(ob)}</div>`);
     t.classList.add('pp-ficha');

@@ -24,3 +24,4 @@
 #pp-ui .pp-inv-caja .pp-am-pie > .pp-btn2 { width: 100%; font-size: 26px; }
 .pp-inv-dado { flex: none; font-size: 20px; font-weight: 700; color: #1f9a4a; }
 .pp-inv-nivel { flex: none; font-size: 20px; color: var(--pp-cafe); }
+#pp-ui .pp-entrada.pp-entrada-amigo { width: 100%; max-width: 340px; box-sizing: border-box; font-size: 36px; letter-spacing: 4px; margin: 8px auto 4px; display: block; }   /* ESCRIBIR CÓDIGO (ppInvVentanaCodigo) */

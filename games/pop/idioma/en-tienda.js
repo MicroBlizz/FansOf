@@ -26,4 +26,5 @@ IDIOMA.add({
   "Te queda 1 hoy": "1 left today",
   "Te quedan {n} hoy": "{n} left today",
   "1 con monedas:": "1 with coins:",
+  "TU MOCHILA": "YOUR BACKPACK",
 });

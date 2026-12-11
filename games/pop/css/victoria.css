@@ -4,9 +4,12 @@
    El código está en js/comun/victoria/pantalla-victoria.js y js/comun/victoria/victoria-botones.js. */
 
 /* la ventana: SIN caja (como la captura de Pepins): las estrellas y la nota flotan sobre el fondo, debajo un panel con los datos y
-   las monedas, y fuera del panel los botones grandes. El velo de detrás toma el color de la nota. */
-.pp-tarjeta.pp-gana { max-width: 470px; max-height: 100%; gap: 12px; padding: 6px 4px 10px; overflow-x: hidden; background: none; box-shadow: none; border: 0;
+   las monedas, y fuera del panel los botones grandes. El velo de detrás toma el color de la nota. Sin recortar lo que se sale: el marco
+   pintado del mundo sobresale 20 px por cada lado del panel y la ventana le cortaba las esquinas (reporte 118, tarea 808). Solo si ni
+   encogida cabe de alto, vuelve a desplazarse (.pp-vic-rueda, ppVicEncaja en js/comun/victoria/victoria-panel.js) */
+.pp-tarjeta.pp-gana { max-width: 470px; max-height: 100%; gap: 12px; padding: 6px 4px 10px; overflow: visible; background: none; box-shadow: none; border: 0;
   animation: pp-vic-entra 0.5s cubic-bezier(.3, 1.6, .5, 1) both; }
+.pp-tarjeta.pp-gana.pp-vic-rueda { overflow: auto; overflow-x: hidden; padding-left: 20px; padding-right: 20px; }   /* desplazándose sí recorta: que el marco quepa (PP_VIC_MARCO_FUERA) */
 /* el velo tapa TODO (2.ª vuelta, tarea #157: la cabecera del juego se veía borrosa): sus colores salen al azar entre los de la nota
    (PP_VICTORIA.fondo, js/comun/victoria/victoria-panel.js) y arriba va una barra propia y nítida (css/victoria-panel.css) */
 #pp-modal.pp-m-gana { background: none; isolation: isolate; padding-top: 92px; }

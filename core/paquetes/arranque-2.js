@@ -393,10 +393,12 @@ if (typeof module !== 'undefined') module.exports = PUERTA_CARGA;
     'js/cuenta/invitado-prueba.js', // el interruptor «Ver como invitado» del panel DEV (ADR 227); antes de cuenta.js
     'js/cuenta/dominio/eleccion.js', // la ventana «¿QUÉ PARTIDA QUIERES?»: comparar partidas y recordar lo elegido (tarea 408); antes de cuenta.js
     'js/cuenta/dominio/sincronia.js', // cuándo avanzar a la partida de la nube sin preguntar y de qué cuenta es la de aquí (tarea 740, ADR 385); antes de cuenta.js
+    'js/cuenta/dominio/nombre.js', 'js/cuenta/aplicacion/nombre-casos.js',   // el nombre de la cuenta: sus reglas, su espera de 7 días y el caso de uso de cambiarlo (CUENTA_NOMBRE, tareas 782 y 787); antes de cuenta.js
     'js/cuenta/adaptadores/cuenta-almacen.js', 'js/cuenta/adaptadores/cuenta-ventana.js', 'js/cuenta/adaptadores/cuenta-duena.js', 'js/cuenta/adaptadores/cuenta-sesion.js', 'js/cuenta/adaptadores/cuenta-entrada.js',   // los trozos de cuenta.js: la partida de aquí, sus ventanas, de quién es y la sesión
     'js/sistema/cuenta.js',       // la partida también en la nube: cuenta de invitado, subir y bajar
     'js/cuenta/dominio/roles.js', 'js/cuenta/aplicacion/roles-casos.js', 'js/cuenta/adaptadores/roles-servidor.js', 'js/cuenta/adaptadores/roles-almacen.js',   // los roles de la cuenta (ADR 097): dominio, casos de uso y adaptadores
     'js/cuenta/roles.js',         //           su composición (CUENTA.roles), ya con CUENTA cargada
+    'js/cuenta/nombre.js',        //           la composición del cambio de nombre (CUENTA_NOMBRE_CASOS.sesion), ya con CUENTA cargada
     'js/sistema/hora.js',         // la hora del servidor para los temporizadores (HORA.ahora)
     'js/sistema/cola.js',         // la cola sin conexión: lo que se manda al servidor cuando hay red (COLA.crea)
     'js/sistema/pagos.js',         // compras con dinero real dentro de la app de Android (Google Play Billing); en la web no hace nada
@@ -463,11 +465,12 @@ if (typeof module !== 'undefined') module.exports = PUERTA_CARGA;
     'js/cuenta/invitado-prueba.js', // el interruptor «Ver como invitado» del panel DEV (ADR 227); antes de cuenta.js
     'js/cuenta/dominio/eleccion.js', // la ventana «¿QUÉ PARTIDA QUIERES?»: comparar partidas y recordar lo elegido (tarea 408); antes de cuenta.js
     'js/cuenta/dominio/sincronia.js', // cuándo avanzar a la partida de la nube sin preguntar y de qué cuenta es la de aquí (tarea 740, ADR 385); antes de cuenta.js
-    'js/cuenta/dominio/nombre.js',   // las reglas del nombre de la cuenta y su espera de 7 días (CUENTA_NOMBRE, tarea 782): lo usa el perfil de Pop
+    'js/cuenta/dominio/nombre.js', 'js/cuenta/aplicacion/nombre-casos.js',   // el nombre de la cuenta: sus reglas, su espera de 7 días y el caso de uso de cambiarlo (CUENTA_NOMBRE, tareas 782 y 787)
     'js/cuenta/adaptadores/cuenta-almacen.js', 'js/cuenta/adaptadores/cuenta-ventana.js', 'js/cuenta/adaptadores/cuenta-duena.js', 'js/cuenta/adaptadores/cuenta-sesion.js', 'js/cuenta/adaptadores/cuenta-entrada.js',   // los trozos de cuenta.js: la partida de aquí, sus ventanas, de quién es y la sesión
     'js/sistema/cuenta.js',        // la partida en la nube
     'js/cuenta/dominio/roles.js', 'js/cuenta/aplicacion/roles-casos.js', 'js/cuenta/adaptadores/roles-servidor.js', 'js/cuenta/adaptadores/roles-almacen.js',   // los roles de la cuenta (ADR 097)
     'js/cuenta/roles.js',          //           su composición (CUENTA.roles)
+    'js/cuenta/nombre.js',        //           la composición del cambio de nombre (CUENTA_NOMBRE_CASOS.sesion), ya con CUENTA cargada
     'js/sistema/hora.js',          // la hora del servidor para los temporizadores (HORA.ahora)
     'js/sistema/cola.js',          // la cola sin conexión: lo que se manda al servidor cuando hay red (COLA.crea)
     'js/sistema/pagos.js',         // compras con dinero real en la app de Android (Google Play Billing): lo entrega el servidor (productos.entrega = el juego)

@@ -1,4 +1,4 @@
-// Fans Of · paquete core/paquetes/ligero-3.js (construir, ADR 276): 19 archivos; la tabla de líneas va en core/paquetes/ligero-3.js.lineas.json
+// Fans Of · paquete core/paquetes/ligero-3.js (construir, ADR 276): 20 archivos; la tabla de líneas va en core/paquetes/ligero-3.js.lineas.json
 // Fans Of · CUENTA: la partida también en la nube (Supabase), sin que el jugador tenga que hacer nada. Plan: PLAN-CUENTAS.md (pasos 2 y 3).
 //
 // · La primera vez que hay conexión se crea una cuenta de invitado (sin nombre ni email) y se guarda en este navegador; vale para todos los juegos.
@@ -263,10 +263,10 @@ const CUENTA = (() => {
     window.addEventListener('pageshow', e => { if (e && e.persisted) alVolver(); });   // al abrir también salta pageshow: solo cuenta la que vuelve de la caché de páginas
   }
   // llamada a una función de la base de datos con la sesión de aquí; cuerpo puede ser una función que se evalúa justo después de tener la sesión
-  const rpc = async (nombre, cuerpo) => {
+  const rpc = async (nombre, cuerpo, esperado) => {
     const t = await token();
     try { return await pedir('/rest/v1/rpc/' + nombre, { method: 'POST', body: JSON.stringify(typeof cuerpo === 'function' ? cuerpo() : cuerpo) }, t); }
-    catch (e) { if (typeof ERRORES !== 'undefined') ERRORES.servidor(nombre, e); throw e; }   // los errores del servidor se apuntan (core/js/sistema/errores.js)
+    catch (e) { if (typeof ERRORES !== 'undefined' && !(esperado && esperado(e))) ERRORES.servidor(nombre, e); throw e; }   // se apuntan (core/js/sistema/errores.js), menos los que esperado(e) dice que son un «no» de las reglas
   };
   // llamada a una Edge Function (servidor/funciones/<nombre>) con la sesión de aquí; devuelve lo que conteste (JSON)
   const funcion = async (nombre, cuerpo) => {
@@ -276,7 +276,7 @@ const CUENTA = (() => {
   };
   // PERFIL GLOBAL (servidor/36-perfil.sql): el nombre único de la cuenta para todos los juegos. Sin cuenta, sin red o sin esa función → null / no hace nada.
   const perfil = async () => { if (!activa || sesion().invitado !== false) return null; try { return await rpc('perfil_leer', {}); } catch (e) { return null; } };
-  const ponNombre = nombre => rpc('perfil_nombre', { p_nombre: nombre });
+  const ponNombre = nombre => rpc('perfil_nombre', { p_nombre: nombre }, e => typeof CUENTA_NOMBRE !== 'undefined' && CUENTA_NOMBRE.esperado(e && e.message));   // tarea 787
   return { activa, cambio, sincronizar, pausa, rpc, funcion, perfil, ponNombre, get usuario() { return sesion().usuario || ''; }, get roles() { return CUENTA_ROLES.sesion; },   // los roles de la cuenta (ADR 097)
     guardarConEmail, entrarConEmail, googleListo, guardarConGoogle, entrarConGoogle, cerrarSesion, borrarCuenta,
     get estado() { return estado; }, get version() { return meta.version; }, get pendiente() { return meta.pendiente; },
@@ -493,6 +493,16 @@ CUENTA_ROLES.sesion = CUENTA_ROLES.compon({
   cuenta: CUENTA,
   almacen: () => localStorage,
   publicar: () => fire('roles'),   // el aviso de siempre de core (utiles.js): quien quiera enterarse, hook('roles', ...)
+});
+
+;
+// Fans Of · CUENTA · composición del cambio de nombre (tarea 787): junta el caso de uso (cuenta/aplicacion/nombre-casos.js) con la cuenta de
+// este navegador (CUENTA, ya cargada) y lo deja en CUENTA_NOMBRE_CASOS.sesion. Las ventanas de nombre llaman a CUENTA_NOMBRE_CASOS.sesion.cambiar(escrito).
+'use strict';
+CUENTA_NOMBRE_CASOS.sesion = CUENTA_NOMBRE_CASOS.crear({
+  hayCuenta: () => typeof CUENTA !== 'undefined' && !!CUENTA.activa,
+  invitado: () => !!CUENTA.invitado,
+  poner: nombre => CUENTA.ponNombre(nombre),
 });
 
 ;

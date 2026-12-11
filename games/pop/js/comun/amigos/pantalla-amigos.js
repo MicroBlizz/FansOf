@@ -27,6 +27,7 @@ const ppAmAviso = motivo => (PP_AM_AVISO[motivo] ? PP_AM_AVISO[motivo]() : AMIGO
 function ppAmigosPosicion() {
   const run = PP_P || (SAVE.run && SAVE.run.v === 2 ? SAVE.run : null);
   if (!run) return { mundo: 0, nivel: 0 };
+  if (ppAvanceDificultad()) return ppAvancePosicion(run);   // el mundo más alto y el avance más largo en él, en cualquier dificultad (tarea 809)
   const mundo = ppMundoDe(Math.min(run.nivel || 0, PP_TOTAL_NIVELES - 1))[0];
   const nivel = PP_SALTO.vaPor(run.nivel || 0, ppInicioMundo(mundo), PP_MUNDOS[mundo].niveles, PP_SALTO.esPendiente(run.pendientes || [], mundo));
   return { mundo, nivel: Math.min(nivel, PP_MUNDOS[mundo].niveles - 1) };   // acabado el mundo, se queda en su último nivel

@@ -118,7 +118,9 @@ const CUENTA_SINCRONIA = (() => {
 // Fans Of · CUENTA · las reglas del NOMBRE de la cuenta (el mismo en todos los juegos, servidor/36-perfil.sql; tarea 782): limpiarlo como lo limpia
 // el servidor (letras, números, espacio, '_', '.' y '-', sin espacios de más, de 3 a 14) y traducir lo que contesta perfil_nombre a un motivo con
 // nombre. Desde el SQL 299 el nombre se cambia gratis una vez cada 7 días: entonces el servidor dice 'nombre_espera <fecha ISO>' y aquí sale la fecha (y cómo enseñarla).
-// Puro: sin red, reloj, almacenamiento ni pantalla. Lo usan Pop (js/comun/coleccion/pantalla-nombre.js) y la web (biblioteca/cuenta-perfil.js).
+// También el aviso de cada motivo (en español: lo traduce quien lo enseña) y cuáles son un «no» de las reglas, que no es un fallo (tarea 787).
+// Puro: sin red, reloj, almacenamiento ni pantalla. Lo usan el caso de uso de core (cuenta/aplicacion/nombre-casos.js), Pop, Jump, la ventana de
+// nombre de core (retos-pantallas.js), cuenta.js y la web (biblioteca/cuenta-perfil.js).
 'use strict';
 const CUENTA_NOMBRE = (() => {
   const MIN = 3, MAX = 14, DIAS = 7;
@@ -143,7 +145,20 @@ const CUENTA_NOMBRE = (() => {
     if (Number.isNaN(d.getTime())) return '';
     return d.toLocaleString(idioma === 'en' ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   }
-  const reglas = Object.freeze({ MIN, MAX, DIAS, limpiar, motivo, cuando });
+  // el aviso de cada motivo; {f} es el día y la hora de cuando() (lo pone quien lo enseña)
+  const AVISOS = Object.freeze({
+    nombre_corto: 'Tiene que tener al menos 3 letras o números.',
+    nombre_no_vale: 'Ese nombre no está permitido. Prueba con otro.',
+    nombre_espera: 'Ya te cambiaste el nombre hace poco: podrás cambiarlo otra vez el {f}.',
+    sin_cuenta: 'Para cambiar tu nombre hace falta una cuenta.',
+    no_disponible: 'Esto todavía no está disponible. Vuelve a probar en un rato.',
+    red: 'Sin conexión: prueba otra vez en un rato',
+  });
+  const aviso = m => AVISOS[m] || AVISOS.red;
+  // ¿este mensaje de perfil_nombre es un «no» de las reglas (corto, no vale, aún no toca)? Esos no se apuntan como errores. 'sin_cuenta' sí:
+  // las ventanas no preguntan por un invitado, así que si llega es que el juego y el servidor no están de acuerdo
+  const esperado = mensaje => ['nombre_espera', 'nombre_corto', 'nombre_no_vale'].includes(motivo(mensaje).motivo);
+  const reglas = Object.freeze({ MIN, MAX, DIAS, AVISOS, limpiar, motivo, cuando, aviso, esperado });
   if (typeof module !== 'undefined') module.exports = reglas;
   return reglas;
 })();
@@ -624,10 +639,10 @@ const CUENTA = (() => {
     window.addEventListener('pageshow', e => { if (e && e.persisted) alVolver(); });   // al abrir también salta pageshow: solo cuenta la que vuelve de la caché de páginas
   }
   // llamada a una función de la base de datos con la sesión de aquí; cuerpo puede ser una función que se evalúa justo después de tener la sesión
-  const rpc = async (nombre, cuerpo) => {
+  const rpc = async (nombre, cuerpo, esperado) => {
     const t = await token();
     try { return await pedir('/rest/v1/rpc/' + nombre, { method: 'POST', body: JSON.stringify(typeof cuerpo === 'function' ? cuerpo() : cuerpo) }, t); }
-    catch (e) { if (typeof ERRORES !== 'undefined') ERRORES.servidor(nombre, e); throw e; }   // los errores del servidor se apuntan (core/js/sistema/errores.js)
+    catch (e) { if (typeof ERRORES !== 'undefined' && !(esperado && esperado(e))) ERRORES.servidor(nombre, e); throw e; }   // se apuntan (core/js/sistema/errores.js), menos los que esperado(e) dice que son un «no» de las reglas
   };
   // llamada a una Edge Function (servidor/funciones/<nombre>) con la sesión de aquí; devuelve lo que conteste (JSON)
   const funcion = async (nombre, cuerpo) => {
@@ -637,7 +652,7 @@ const CUENTA = (() => {
   };
   // PERFIL GLOBAL (servidor/36-perfil.sql): el nombre único de la cuenta para todos los juegos. Sin cuenta, sin red o sin esa función → null / no hace nada.
   const perfil = async () => { if (!activa || sesion().invitado !== false) return null; try { return await rpc('perfil_leer', {}); } catch (e) { return null; } };
-  const ponNombre = nombre => rpc('perfil_nombre', { p_nombre: nombre });
+  const ponNombre = nombre => rpc('perfil_nombre', { p_nombre: nombre }, e => typeof CUENTA_NOMBRE !== 'undefined' && CUENTA_NOMBRE.esperado(e && e.message));   // tarea 787
   return { activa, cambio, sincronizar, pausa, rpc, funcion, perfil, ponNombre, get usuario() { return sesion().usuario || ''; }, get roles() { return CUENTA_ROLES.sesion; },   // los roles de la cuenta (ADR 097)
     guardarConEmail, entrarConEmail, googleListo, guardarConGoogle, entrarConGoogle, cerrarSesion, borrarCuenta,
     get estado() { return estado; }, get version() { return meta.version; }, get pendiente() { return meta.pendiente; },

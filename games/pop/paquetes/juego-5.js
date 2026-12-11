@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 114 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 117 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · PARTIDA: el camino por los MUNDOS (js/comun/mundos/niveles.js), nivel a nivel, y el MODO DIFÍCIL de cada mundo ya ganado.
 // Los amigos (slimes) y lo que hacen (saltos al tablero, combos, premios), las estrellas de cada nivel, el paso de un mundo al
 // siguiente y el guardado del camino para seguir otro día. Los corazones, las monedas y los cofres están en js/comun/tienda/monedero.js.
@@ -7,7 +7,7 @@
 'use strict';
 let PP_P = null;
 function ppNuevaRuta() {
-  PP_P = { v: 2, equipo: [], carga: {}, estrellas: 0, est: [], nivel: 0, pendientes: [], dif: {}, estD: {}, pes: {}, estP: {}, salas: 0, T: null, tipo: null, rescatados: [], fin: null };
+  PP_P = { v: 2, equipo: [], carga: {}, estrellas: 0, est: [], nivel: 0, pendientes: [], fac: {}, abierto: 0, dif: {}, estD: {}, pes: {}, estP: {}, salas: 0, T: null, tipo: null, rescatados: [], fin: null };
   SAVE.partidas++; ppGuardaCamino();
 }
 // el camino se guarda entero (sin el tablero abierto) cada vez que cambia: al volver, se sigue en el mismo nivel
@@ -18,7 +18,7 @@ function ppGuardaCamino() {
   ppGuarda();
 }
 // los caminos de antes de los mundos (sin v: 2) no valen: se empieza de nuevo
-function ppSigueCamino() { if (!SAVE.run || SAVE.run.v !== 2) return false; PP_P = Object.assign({ T: null, dif: {}, estD: {}, pes: {}, estP: {}, pendientes: [] }, JSON.parse(JSON.stringify(SAVE.run))); return true; }
+function ppSigueCamino() { if (!SAVE.run || SAVE.run.v !== 2) return false; PP_P = Object.assign({ T: null, dif: {}, estD: {}, pes: {}, estP: {}, pendientes: [] }, JSON.parse(JSON.stringify(SAVE.run))); PP_P = PP_AVANCE.migra(PP_P, ppAvanceCfg()); return true; }   // la migración solo añade (js/comun/partida/avance-juego.js)
 // --- el jefe PENDIENTE (tarea #95, js/comun/camino/saltar-jefe.js): PP_P.pendientes = mundos cuyo jefe se saltó pagando perlas; el camino ya va por delante ---
 const ppPendiente = m => PP_SALTO.esPendiente(PP_P.pendientes, m);
 // --- el modo difícil: un mundo se abre en difícil al ganar a su jefe; PP_P.dif[m] = niveles difíciles pasados de ese mundo ---
@@ -29,7 +29,7 @@ const ppVaPor = (m, dif) => (dif === 2 ? (PP_P.pes || {})[m] || 0 : dif ? PP_P.d
 const ppPesAbierta = m => (PP_P.dif[m] || 0) >= PP_MUNDOS[m].niveles;
 const ppEstDe = dif => (dif === 2 ? (PP_P.estP = PP_P.estP || {}) : dif ? PP_P.estD : PP_P.est);   // el récord de estrellas de ese modo
 // el mundo del camino ahora; sin partida abierta, el guardado o el primero
-const ppMundoActual = () => ppMundoDe(Math.min(PP_P ? PP_P.nivel : (SAVE.run && SAVE.run.nivel) || 0, PP_TOTAL_NIVELES - 1))[0];
+const ppMundoActual = () => ppMundoAbierto();   // js/comun/partida/avance-juego.js: con el flag, el más alto abierto en cualquier dificultad (tarea 809)
 // el equipo que ayuda en el nivel `d`: el de su modo (js/comun/coleccion/coleccion-juego.js, tarea #142)
 // (en la práctica de combos, nadie: ni premios, ni habilidades, ni carga de saltos; js/comun/combos/combo-guia.js)
 const ppEquipoNivel = d => (d && d.practica ? [] : ppEquipoDe(ppModoDeNivel(d)));
@@ -246,9 +246,10 @@ function ppSaltaSlime(id, k, golpes) {
     ppFxVuelo(id, k, i, T.n, dur);
     setTimeout(() => {
       if (!PP_P || PP_P.T !== T || T.hecho) return;
-      let j = i; if (!T.up[j] || (!suyas.includes(j) && !T.sol.has(j))) { const s = [...T.sol]; if (!s.length) return; j = s[0]; }   // si ya no hace falta esa, otra de la solución
+      let j = i; if (!ppSaltoSirve(T, fx, suyas, j)) { const s = [...T.sol]; if (!s.length) return; j = s[0]; }   // si ya no sirve, otra de la solución (aspas.js)
       const r = ppToca(T, j, true); if (!r) return;
       ppFxToque(T, j, r); PP_ATAQUE_FX.golpe(T, j, id);
+      PP_ESPACIO_DIBUJO.salto(T, j);   // región 4: onda y portal a la vista (tarea 747)
       ppManitaSigue(T);
       if (!comboSubido) comboSubido = ppComboAmigo(T, r, j);
       ppTrasToque(T, j, r);
@@ -258,6 +259,7 @@ function ppSaltaSlime(id, k, golpes) {
 // el camino solo avanza si era el siguiente nivel (repitiendo uno ya pasado, no). `saltado`: era un jefe pendiente, que se saltó con
 // perlas (tarea #95, js/comun/camino/saltar-jefe-juego.js): cuenta como nuevo, pero el camino ya iba por delante
 function ppAvanzaCamino(d, g) {
+  if (ppAvanceDificultad()) return ppAvanceGana(d, g);   // con el flag: la pieza PP_AVANCE manda (js/comun/partida/avance-juego.js)
   if (d.dif === 2) { PP_P.pes = PP_P.pes || {}; if (d.l - 1 !== (PP_P.pes[d.mundo] || 0)) return { nuevo: false }; PP_P.pes[d.mundo] = d.l; return { nuevo: true }; }
   if (d.dif) { if (d.l - 1 !== (PP_P.dif[d.mundo] || 0)) return { nuevo: false }; PP_P.dif[d.mundo] = d.l; return { nuevo: true }; }
   if (g === PP_P.nivel) { PP_P.nivel++; return { nuevo: true }; }
@@ -275,7 +277,7 @@ function ppSalaHecha() {
   T.intento = ((SAVE.fallos || {})[ppClaveNivel(d)] || 0) + 1;   // para la pantalla de victoria (js/comun/victoria/pantalla-victoria.js)
   ppBorraFallos(d); ppBarraAyudas(); setTimeout(ppSubeMarcas, 1500);   // estrellas al ranking mundial (js/comun/amigos/ranking.js)
   const presos = Object.values(T.slimes);
-  const { nuevo, saltado } = ppAvanzaCamino(d, g);
+  const { nuevo, saltado, abre } = ppAvanzaCamino(d, g);
   PP_TRAMOS_PARTIDA.gana(T, saltado);   // js/comun/partida/tramos-juego.js
   ppGuardaCamino();
   T.feria = ppFeriaGana(T.estrellas, d.jefe, ppHabTickets(T));   // tickets de la Feria del finde: toda victoria, nueva o repetida (js/comun/feria/feria-pantalla.js); el Feriante, uno más
@@ -285,11 +287,18 @@ function ppSalaHecha() {
   T.antes = { racha: SAVE.racha || 0, hucha: SAVE.hucha || 0, nuevo };   // la pantalla de victoria enseña lo que suman la racha y la hucha
   if (nuevo) ppPremiosCandy(d, T.estrellas);   // racha, hucha y puntos del pase (js/comun/pase/pase.js y js/comun/tienda/ofertas.js)
   ppViasAlGanar(T, nuevo, presos);   // rescate, cofre, jefe y duelos dan compañeros (js/comun/coleccion/companeros-vias.js)
-  if (nuevo && d.jefe && d.dif) { play('ppVictoria'); ppVentanaMundoNuevo(d.dif); return; }
-  if (nuevo && d.jefe) { play('ppVictoria'); ppVentanaMundoNuevo(false, saltado); return; }
+  if (ppVentanaJefe(d, nuevo, saltado, abre)) return;
   if (!presos.length) { ppVentanaSalaHecha(); return; }
   play('ppRescate');
   if (T.rescates) ppVentanaRescateCole(T.rescates); else ppVentanaRescate(presos);   // con el flag, ya están en la colección
+}
+// la ventana del jefe ganado; devuelve si salió. Con el flag (tarea 809) solo si este jefe abre un mundo (`abre`), en cualquier dificultad
+function ppVentanaJefe(d, nuevo, saltado, abre) {
+  if (!nuevo || !d.jefe) return false;
+  if (ppAvanceDificultad()) { if (abre === null) return false; play('ppVictoria'); ppVentanaMundoAbre(abre, d.dif); return true; }
+  play('ppVictoria');
+  if (d.dif) ppVentanaMundoNuevo(d.dif); else ppVentanaMundoNuevo(false, saltado);
+  return true;
 }
 // un amigo se une al equipo (si está lleno, `fuera` es el que se va)
 function ppRecluta(id, fuera) {
@@ -4989,11 +4998,12 @@ const PP_TUNEL_DIBUJO = (() => {
 // Fans of Pop · el DIBUJO de la región 4 «Espacio Profundo» (tarea 745): los AGUJEROS NEGROS GEMELOS (dibujos de Yoshi i-agujero-rosa e i-agujero-menta,
 // elegidos por Pepins el 09-12-2026) en sus casillas sin burbuja, girando despacio; y los AVISOS de cada toque: el aro del PLANETA que se abre a dos
 // casillas y el destello de los dos agujeros cuando la cruz pasa por ellos. También el planeta fantasma, el de un planeta ya hundido (tarea 804). Las reglas, en js/comun/mundos/regiones/espacio.js.
-// Lo llaman ppPintaTablero (pintar.js: agujeros, dentro del zoom; ondas, encima) y ppFxToque (efectos.js: toque).
+// Lo llaman ppPintaTablero (pintar.js: agujeros, dentro del zoom; ondas, encima), ppFxToque (efectos.js: toque) y el salto de un compañero (partida.js: salto).
 'use strict';
 const PP_ESPACIO_DIBUJO = (() => {
-  const est = { ondas: [] };   // { tipo: 'aro' | 'agujero', i, t0 } — el aro del planeta en i, o el destello del agujero i
-  const VIDA = 0.55;
+  const est = { ondas: [] };   // { tipo: 'aro' | 'agujero' | 'onda' | 'portal', i, t0, rosa? } — ver toque y salto
+  const VIDA = 0.55, VIDA_SALTO = 0.85;
+  const vida = o => (o.tipo === 'onda' || o.tipo === 'portal' ? VIDA_SALTO : VIDA);
   // el PLANETA FANTASMA (tarea 804, Pepins 10-12-2026): el hueco de un planeta hundido guarda su poder (ppEfecto mira `esp`, no si sigue arriba),
   // así que se pinta transparente y latiendo despacio, para que se vea que tocarlo vuelve a hacer pop en su anillo
   function fantasma(c, x, y, r, i, t) {
@@ -5023,15 +5033,39 @@ const PP_ESPACIO_DIBUJO = (() => {
     if (!ppSaltaAgujeros(T.n, T.mask, T.esp, i).some(j => r.pops.includes(j) || (r.subes || []).includes(j) || (r.grietas || []).includes(j))) return;
     for (let h = 0; h < T.esp.length; h++) if (ppEsAgujero(T.esp[h])) est.ondas.push({ tipo: 'agujero', i: h, t0: null });
   }
+  // un COMPAÑERO cae en i (Pepins, 10-12-2026, tarea 747: «no se ve» lo que hacen): en un planeta, una onda rosa que se abre hasta su anillo;
+  // pegado a un agujero, un portal de colores en ese agujero y en su gemelo, por donde sale la cruz
+  function salto(T, i) {
+    if (!T.esp || !T.mask) return;
+    if (T.esp[i] === PP_ESP.planeta) { est.ondas.push({ tipo: 'onda', i, t0: null }); return; }
+    if (!ppSaltaAgujeros(T.n, T.mask, T.esp, i).length) return;
+    for (let h = 0; h < T.esp.length; h++) if (ppEsAgujero(T.esp[h])) est.ondas.push({ tipo: 'portal', i: h, t0: null, rosa: T.esp[h] === PP_ESP.agujeroRosa });
+  }
+  function pintaSalto(c, o, x, y, k, celda) {
+    c.globalAlpha = Math.min(1, (1 - k) * 1.6);
+    if (o.tipo === 'onda') {
+      const r = celda * (0.6 + 2.2 * k);
+      c.fillStyle = 'rgba(255, 110, 199, 0.28)'; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+      c.lineWidth = celda * 0.32; c.strokeStyle = '#ff6ec7'; c.stroke();
+      c.lineWidth = celda * 0.12; c.strokeStyle = '#ffffff'; c.beginPath(); c.arc(x, y, r * 0.86, 0, Math.PI * 2); c.stroke();
+      return;
+    }
+    const rosa = o.rosa, r = celda * (0.7 + 1.1 * k);
+    for (let a = 0; a < 3; a++) {
+      c.lineWidth = celda * 0.18; c.strokeStyle = a === 1 ? '#ffffff' : rosa ? '#ff6ec7' : '#4fdcc0';
+      c.beginPath(); c.arc(x, y, r * (1 - a * 0.25), k * 9 + a * 2, k * 9 + a * 2 + Math.PI * 1.4); c.stroke();
+    }
+  }
   // el aro del planeta: un cuadrado redondeado a dos casillas que se abre y se apaga; el destello: un círculo blanco que crece
   function ondas(c, T, t) {
     for (const o of est.ondas) if (o.t0 === null) o.t0 = t;
-    est.ondas = est.ondas.filter(o => t - o.t0 < VIDA);
+    est.ondas = est.ondas.filter(o => t - o.t0 < vida(o));
     if (!est.ondas.length || !T || !T.n) return;
     const g = ppGeom(T.n);
     c.save();
     for (const o of est.ondas) {
-      const k = (t - o.t0) / VIDA, [x, y] = ppCentro(g, o.i);
+      const k = (t - o.t0) / vida(o), [x, y] = ppCentro(g, o.i);
+      if (o.tipo === 'onda' || o.tipo === 'portal') { pintaSalto(c, o, x, y, k, g.celda); continue; }
       c.globalAlpha = 1 - k;
       if (o.tipo === 'aro') {
         const d = g.celda * (1.6 + 0.9 * k);
@@ -5042,7 +5076,7 @@ const PP_ESPACIO_DIBUJO = (() => {
     }
     c.restore();
   }
-  return Object.freeze({ agujeros, toque, ondas });
+  return Object.freeze({ agujeros, toque, salto, ondas });
 })();
 
 ;
@@ -5064,6 +5098,8 @@ const PP_BANDEJAS = [
   { id: 'lavanda', nombre: 'Lavanda', precio: 600, filas: [[270, 60, 76], [290, 55, 82]] },
   { id: 'chuche', nombre: 'Chuche', precio: 800, filas: [[345, 85, 72], [195, 85, 72], [52, 95, 70], [130, 65, 70]] },
   { id: 'dorada', nombre: 'Dorada', precio: null, filas: [[45, 95, 62], [40, 90, 72]] },   // solo con el pase
+  // la del Pack Fundador (tarea 415, ADR 401): oro intenso con el reflejo de las de lujo; no se vende ni sale del pase: solo la da el Pack Fundador (`soloFundador`)
+  { id: 'fundador', nombre: 'Fundador', precio: null, soloFundador: true, lujo: true, filas: [[43, 100, 52], [38, 100, 60], [48, 100, 66]] },
   // las de temporada: solo con el Pase dorado de su mes (js/comun/pase/pase-temas.js, tarea #165); en la tienda salen solo si la tienes
   { id: 'escarcha', nombre: 'Escarcha', precio: null, temporada: true, filas: [[200, 90, 82], [190, 70, 88]] },
   { id: 'corazones', nombre: 'Corazones', precio: null, temporada: true, filas: [[340, 90, 78], [350, 85, 84]] },
@@ -5233,6 +5269,84 @@ function ppCompraBandejaLujo(B, alAcabar) {
     if (alAcabar) alAcabar();
   }, alAcabar);
 }
+
+;
+// Fans of Pop · EL DIBUJO DE LAS OFERTAS DE APOYO (tarea 415, ADR 401): la medalla «Fundador», la tele de «Sin anuncios», la taza del café y los churros.
+// Son los dibujos de repuesto, por código: se usan hasta que Yoshi entregue sus imágenes (of-fundador, of-sin-anuncios, of-cafe y of-churros en img-liso/;
+// PP_IMG_APOYO_HECHAS, en js/comun/dibujo/sprites.js, dice cuáles ya están) y, en cuanto una carga, se pinta ella y no el repuesto.
+// · ppApoyoPinta(c, clave, cx, cy, lado): dibuja `clave` ('of-…') centrada en (cx, cy) y cabe en `lado`.
+// · ppApoyoIcono(clave, px): lo mismo como imagen en HTML para las tarjetas y las ventanas (la de Yoshi con ppIcono o el repuesto en un PNG pequeño).
+// Solo dibuja: sin SAVE ni red. Colores de Fans Of (oro, rosa, cielo); nada lila ni gris.
+'use strict';
+const PP_APOYO_DIBUJO = Object.freeze((() => {
+  const ORO = ['#fff3a0', '#ffc22e', '#c27a00'], ROSA = '#ff6ec7', TINTA = '#7a3a7a';
+  const disco = (c, x, y, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); };
+  const cara = (c, x, y, s) => {   // dos ojitos y una sonrisa, de tamaño s
+    disco(c, x - s * 0.5, y, s * 0.16, TINTA); disco(c, x + s * 0.5, y, s * 0.16, TINTA);
+    c.strokeStyle = TINTA; c.lineWidth = Math.max(1.5, s * 0.14); c.lineCap = 'round'; c.beginPath(); c.arc(x, y + s * 0.2, s * 0.32, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();
+    disco(c, x - s * 0.95, y + s * 0.3, s * 0.2, 'rgba(255,110,160,0.55)'); disco(c, x + s * 0.95, y + s * 0.3, s * 0.2, 'rgba(255,110,160,0.55)');
+  };
+  // la medalla dorada con una cinta rosa y una estrella en el centro
+  function medalla(c, L) {
+    c.fillStyle = ROSA; c.strokeStyle = '#c43a84'; c.lineWidth = L * 0.03;
+    for (const d of [-1, 1]) { c.beginPath(); c.moveTo(d * L * 0.06, -L * 0.1); c.lineTo(d * L * 0.3, -L * 0.1 + 0); c.lineTo(d * L * 0.34, L * 0.46); c.lineTo(d * L * 0.17, L * 0.36); c.lineTo(d * L * 0.02, L * 0.46); c.closePath(); c.fill(); c.stroke(); }
+    const g = c.createRadialGradient(-L * 0.1, -L * 0.15, L * 0.04, 0, -L * 0.05, L * 0.34);
+    g.addColorStop(0, ORO[0]); g.addColorStop(0.6, ORO[1]); g.addColorStop(1, ORO[2]);
+    c.fillStyle = g; c.beginPath(); c.arc(0, -L * 0.1, L * 0.32, 0, Math.PI * 2); c.fill(); c.strokeStyle = ORO[2]; c.stroke();
+    c.fillStyle = '#fff6c8'; c.beginPath();
+    for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? L * 0.07 : L * 0.17; c.lineTo(Math.cos(a) * r, -L * 0.1 + Math.sin(a) * r); }
+    c.closePath(); c.fill();
+  }
+  // la tele de los anuncios, dormida y tachada: sin anuncios
+  function tele(c, L) {
+    c.fillStyle = '#7ec8ff'; c.strokeStyle = '#2f7fc0'; c.lineWidth = L * 0.04;
+    c.beginPath(); c.roundRect(-L * 0.38, -L * 0.28, L * 0.76, L * 0.56, L * 0.1); c.fill(); c.stroke();
+    c.fillStyle = '#eaf7ff'; c.beginPath(); c.roundRect(-L * 0.3, -L * 0.2, L * 0.6, L * 0.4, L * 0.06); c.fill();
+    c.strokeStyle = TINTA; c.lineWidth = L * 0.03; c.beginPath(); c.arc(-L * 0.1, -L * 0.02, L * 0.05, 0.1 * Math.PI, 0.9 * Math.PI); c.arc(L * 0.1, -L * 0.02, L * 0.05, 0.1 * Math.PI, 0.9 * Math.PI); c.stroke();
+    c.strokeStyle = ROSA; c.lineWidth = L * 0.07; c.lineCap = 'round'; c.beginPath(); c.moveTo(-L * 0.36, L * 0.3); c.lineTo(L * 0.36, -L * 0.3); c.stroke();
+  }
+  // la taza con su cara, su asa y el vapor
+  function taza(c, L) {
+    c.strokeStyle = '#ff9ccf'; c.lineWidth = L * 0.04; c.lineCap = 'round';
+    for (const x of [-0.12, 0.04, 0.2]) { c.beginPath(); c.moveTo(L * x, -L * 0.22); c.bezierCurveTo(L * (x - 0.06), -L * 0.3, L * (x + 0.06), -L * 0.36, L * x, -L * 0.44); c.stroke(); }
+    c.strokeStyle = '#c43a84'; c.lineWidth = L * 0.06; c.beginPath(); c.arc(L * 0.34, L * 0.04, L * 0.12, -Math.PI / 2, Math.PI / 2); c.stroke();
+    c.fillStyle = '#ff8cc6'; c.strokeStyle = '#c43a84'; c.lineWidth = L * 0.035;
+    c.beginPath(); c.moveTo(-L * 0.36, -L * 0.14); c.lineTo(L * 0.36, -L * 0.14); c.lineTo(L * 0.3, L * 0.3); c.quadraticCurveTo(L * 0.28, L * 0.4, L * 0.16, L * 0.4); c.lineTo(-L * 0.16, L * 0.4); c.quadraticCurveTo(-L * 0.28, L * 0.4, -L * 0.3, L * 0.3); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#7a3a2a'; c.beginPath(); c.ellipse(0, -L * 0.14, L * 0.36, L * 0.07, 0, 0, Math.PI * 2); c.fill();
+    cara(c, 0, L * 0.1, L * 0.1);
+  }
+  // un cucurucho de papel con churros dorados y un montoncito de azúcar
+  function churros(c, L) {
+    c.fillStyle = '#ffd64a'; c.strokeStyle = '#c27a00'; c.lineWidth = L * 0.03; c.lineCap = 'round';
+    [-0.16, 0, 0.16].forEach((x, k) => { c.save(); c.translate(L * x, -L * 0.06); c.rotate((k - 1) * 0.18); c.beginPath(); c.roundRect(-L * 0.06, -L * 0.34, L * 0.12, L * 0.46, L * 0.05); c.fill(); c.stroke(); c.restore(); });
+    c.fillStyle = '#ff8cc6'; c.strokeStyle = '#c43a84';
+    c.beginPath(); c.moveTo(-L * 0.3, -L * 0.04); c.lineTo(L * 0.3, -L * 0.04); c.lineTo(L * 0.18, L * 0.42); c.lineTo(-L * 0.18, L * 0.42); c.closePath(); c.fill(); c.stroke();
+    cara(c, 0, L * 0.16, L * 0.09);
+  }
+  const PINTA = { 'of-fundador': medalla, 'of-sin-anuncios': tele, 'of-cafe': taza, 'of-churros': churros };
+  const hay = clave => Object.prototype.hasOwnProperty.call(PINTA, clave);
+  // `clave` centrada en (cx, cy) dentro de `lado`: la imagen de Yoshi si ya cargó; si no, el repuesto por código
+  function pinta(c, clave, cx, cy, lado) {
+    if (typeof ppDibujaEn === 'function' && ppDibujaEn(c, clave, cx, cy, lado, true)) return;
+    if (!hay(clave)) return;
+    c.save(); c.translate(cx, cy); PINTA[clave](c, lado); c.restore();
+  }
+  const cache = new Map();
+  // una imagen en HTML: la de Yoshi (ppIcono) o el repuesto pintado en un lienzo y guardado (uno por clave y tamaño)
+  function icono(clave, px) {
+    if (typeof PP_IMG !== 'undefined' && PP_IMG[clave]) return ppIcono(clave, px);
+    const k = clave + ':' + px;
+    if (!cache.has(k)) {
+      const cv = document.createElement('canvas'), d = Math.min(2, window.devicePixelRatio || 1), W = Math.round(px * d);
+      cv.width = W; cv.height = W;
+      const c = cv.getContext('2d'); c.scale(d, d); pinta(c, clave, px / 2, px / 2, px);
+      cache.set(k, cv.toDataURL('image/png'));
+    }
+    return `<img class="pp-ico" data-i="${clave}" src="${cache.get(k)}" alt="" style="width:${px}px;height:${px}px">`;
+  }
+  return { hay, pinta, icono };
+})());
+const ppApoyoPinta = PP_APOYO_DIBUJO.pinta, ppApoyoIcono = PP_APOYO_DIBUJO.icono;
 
 ;
 // Fans of Pop · EL RELIEVE DE LA BANDEJA (tarea #110, Daniel 19-11-2026): con el botón de silicona, la bandeja plana no casaba
@@ -6147,6 +6261,67 @@ const SALAS = (() => {
 })();
 
 ;
+// Fans Of · ENTREGA SEGURA para el canal en directo de las salas (añadido opcional de salas.js): los broadcast de Supabase no se confirman ni se guardan,
+// así que si el otro está desconectado el mensaje se pierde. Aquí cada mensaje «seguro» lleva un número, el que lo recibe responde «visto» y quien lo
+// mandó lo reenvía cada pocos segundos (y al volver a unirse) hasta que le llega ese «visto». Un repetido se confirma pero no se entrega dos veces.
+// libreta() es el dominio puro (sin reloj ni DOM); canal(red, alMensaje, alEstado, opciones) lo une a red.canal de salas.js. Los mensajes sueltos pasan tal cual.
+// Pruebas: tests/core/salas-entrega.test.mjs.
+'use strict';
+const SALAS_ENTREGA = (() => {
+  const esN = n => Number.isInteger(n) && n > 0;
+  const NADA = () => ({ dato: null, responde: null });
+
+  // la cuenta de lo mandado y de lo recibido de un lado de la sala
+  function libreta() {
+    let n = 0;
+    const pend = new Map();   // n → mensaje sin confirmar, en orden de envío
+    const vistos = new Set();
+    function llegaSeguro(m) {
+      if (!esN(m.n)) return NADA();
+      const nueva = !vistos.has(m.n);
+      vistos.add(m.n);
+      return { dato: nueva ? m.d : null, responde: { e: 'visto', n: m.n } };
+    }
+    return {
+      sale(datos) { const m = { e: 'seguro', n: ++n, d: datos }; pend.set(m.n, m); return m; },
+      llega(m) {
+        if (m === null || m === undefined) return NADA();
+        if (m.e === 'seguro') return llegaSeguro(m);
+        if (m.e === 'visto') { pend.delete(m.n); return NADA(); }
+        return { dato: m, responde: null };
+      },
+      pendientes: () => [...pend.values()],
+    };
+  }
+
+  const RELOJ = { cada: (f, ms) => setInterval(f, ms), para: id => clearInterval(id) };
+
+  // abre el canal base y le pone encima la libreta
+  function canal(red, alMensaje, alEstado, { cada = 3000, reloj = RELOJ } = {}) {
+    const lib = libreta();
+    let base = null, vivo = true;
+    const reenvia = () => { if (vivo && base) for (const m of lib.pendientes()) base.enviar(m); };
+    const recibe = m => {
+      const r = lib.llega(m);
+      if (r.responde && base) base.enviar(r.responde);
+      if (r.dato !== null && vivo) alMensaje(r.dato);
+    };
+    const estado = e => { if (e === 'unido') reenvia(); if (alEstado) alEstado(e); };
+    base = red.canal(recibe, estado);
+    const id = reloj.cada(reenvia, cada);
+    return {
+      enviar: d => base.enviar(d),
+      enviarSeguro(d) { const m = lib.sale(d); base.enviar(m); },
+      pendientes: () => lib.pendientes().length,
+      cerrar() { vivo = false; reloj.para(id); base.cerrar(); },
+    };
+  }
+
+  return { libreta, canal };
+})();
+if (typeof module !== 'undefined') module.exports = SALAS_ENTREGA;
+
+;
 // Fans of Pop · DUELO contra el CEO (fase 3 de la propuesta, 30-10-2026): el juego de verdad del pop-it, por turnos (es el «Nim»
 // de los matemáticos, versión «pierde quien coge la última»). En tu turno revientas las burbujas que quieras, pero todas de la MISMA
 // fila, y pulsas ¡LISTO!; luego le toca al CEO. Quien haga pop en la última, pierde burbuja.
@@ -6295,7 +6470,9 @@ function ppPintaCabeceraDuelo(c, D, t) {
   ppTitulo(c, tr('DUELO'), 265, 62, 44);
   ppPintaMonedero(c, 28, 32);   // arriba a la izquierda: a la derecha va el botón de pausa
   const txt = D.fin ? (D.fin === 'gana' ? tr('¡Ganas!') : D.pvp ? tr('¡Gana {n}!', { n: rival }) : tr('¡Gana el CEO!')) : D.turno === 'yo' ? tr('Tu turno') : D.pvp ? tr('Piensa {n}…', { n: rival }) : tr('Piensa el CEO…');
-  ppTextoCabe(c, txt, 265, 126, 40, 165, D.turno === 'yo' ? '#ffd64a' : '#fff', '#7a4a8a');
+  const quedan = D.pvp ? ppPvpQuedan(D) : null;   // contra gente, los últimos segundos del turno (js/modos/duelo/pvp.js, tarea 694)
+  if (quedan === null) ppTextoCabe(c, txt, 265, 126, 40, 165, D.turno === 'yo' ? '#ffd64a' : '#fff', '#7a4a8a');
+  else ppTextoCabe(c, tr('{t} · {s} s', { t: txt, s: quedan }), 265, 126, 40, 165, '#ff6e6e', '#7a4a8a');
 }
 // abajo del tablero: la fila en la que estás jugando, marcada, y la regla
 function ppPintaPieDuelo(c, D, g, t) {
@@ -6347,6 +6524,47 @@ const PP_PVP_PERFIL = Object.freeze({
 });
 
 ;
+// Fans of Pop · REGLAS PURAS del duelo contra gente: qué jugada vale y quién pierde por tiempo, por ausencia o por salir de la app. Sin reloj (el tiempo
+// entra como número en ms), sin DOM ni red. jugada(T, celdas) valida una jugada recibida; reloj/quedan/alVolver miden los topes; mensajeFin/leeFin son el aviso
+// con el que quien pierde se lo dice al rival para que gane él y no ganen los dos. Pruebas: tests/pop/modos/duelo/pvp-reglas.test.mjs.
+'use strict';
+const PP_PVP_REGLAS = (() => {
+  const MOTIVOS_FIN = ['tiempo', 'fuera', 'ultima', 'perdiste'];   // 'perdiste': quien gana por tiempo o ausencia del otro se lo dice
+
+  const celdaBuena = (T, i) => Number.isInteger(i) && i >= 0 && i < T.n * T.n && T.mask[i] === 1 && T.up[i] === 1;
+
+  // ¿vale esta jugada? Todas las celdas distintas, del tablero, con mask y up a 1 y en la misma fila
+  function jugada(T, celdas) {
+    if (!Array.isArray(celdas) || !celdas.length) return { ok: false, motivo: 'vacia' };
+    if (new Set(celdas).size !== celdas.length || !celdas.every(i => celdaBuena(T, i))) return { ok: false, motivo: 'no_vale' };
+    const fila = Math.floor(celdas[0] / T.n);
+    if (!celdas.every(i => Math.floor(i / T.n) === fila)) return { ok: false, motivo: 'dos_filas' };
+    return { ok: true, celdas, fila };
+  }
+
+  // qué pasa ahora: 'pierdo_tiempo' | 'rival_ido' | 'rival_tiempo' | 'sigue'
+  function reloj(estado, ahora, topes) {
+    const enTurno = ahora - estado.desdeTurno;
+    if (estado.turno === 'yo' && enTurno >= topes.turno) return 'pierdo_tiempo';
+    if (ahora - estado.ultimaSenal >= topes.ausente) return 'rival_ido';
+    if (estado.turno === 'rival' && enTurno >= topes.turno + topes.margen) return 'rival_tiempo';
+    return 'sigue';
+  }
+
+  // segundos enteros que le quedan al turno en curso (sin margen), nunca menos de 0
+  const quedan = (estado, ahora, topes) => Math.max(0, Math.ceil((topes.turno - (ahora - estado.desdeTurno)) / 1000));
+
+  // al volver a la app tras estar fuera
+  const alVolver = (fueraMs, topes) => (fueraMs >= topes.fuera ? 'pierdo_fuera' : 'sigue');
+
+  const mensajeFin = motivo => ({ t: 'fin', motivo });
+  const leeFin = m => (m && m.t === 'fin' && MOTIVOS_FIN.includes(m.motivo) ? m.motivo : null);
+
+  return { jugada, reloj, quedan, alVolver, mensajeFin, leeFin };
+})();
+if (typeof module !== 'undefined') module.exports = PP_PVP_REGLAS;
+
+;
 // Fans of Pop · DUELOS CONTRA GENTE (31-10-2026, Daniel: «un modo contra la gente, tus amigos, y al azar»). El mismo duelo de
 // js/modos/duelo/duelo.js (pop-it por turnos, pierde quien revienta la última), pero contra otra persona, sobre las SALAS de core
 // (core/js/sistema/salas.js, servidor/89-salas.sql):
@@ -6355,8 +6573,16 @@ const PP_PVP_PERFIL = Object.freeze({
 //   PP_PVP_ESPERA segundos no aparece nadie, juegas contra el CEO y el juego lo dice claro (nunca se hace pasar por una persona).
 // El anfitrión reparte el tablero (las filas) y quién empieza; cada jugada viaja por el canal en directo de la sala. Si tu rival se
 // va a mitad, ganas. Solo cuentas vinculadas (como las salas de los demás juegos).
+// Tarea 694 (ADR 400): las jugadas van con entrega segura (core/js/sistema/salas-entrega.js: se reenvían hasta que el otro dice «visto») y las
+// reglas de tiempo y ausencia son de js/modos/duelo/pvp-reglas.js con las cifras de PP_CFG.dueloGente (js/modos/duelo/ajustes-duelos.js): cada turno
+// tiene un tope, el rival se da por ido tras un rato sin ninguna señal (latido por el canal) y quien vuelve a la app tras estar fuera demasiado pierde
+// él y se lo dice al otro, para que nunca ganen los dos. Quien gana por tiempo o ausencia también se lo dice al otro («perdiste»).
+// Cada móvil apunta en sus datos de la sala qué versión del duelo juega (PP_PVP_VERSION): contra uno de antes (sin ese dato, p. ej. la release
+// mientras la alfa ya lleva esto) se juega como antes: jugadas sueltas, sin reloj y «se ha ido» con los 20 s de la sala.
 'use strict';
-const PP_PVP = { red: null, sala: null, buscando: null, espera: null };
+const PP_PVP = { red: null, sala: null, buscando: null, espera: null, fueraDesde: null };
+const PP_PVP_VERSION = 2;
+const PP_PVP_DATOS = () => ({ pvp: PP_PVP_VERSION });   // lo que cada uno pone en sus datos de la sala
 const PP_PVP_ESPERA = 25;   // segundos buscando rival antes de jugar contra el CEO
 // el perfil del rival para el VS (js/comun/amigos/pvp-perfil.js, tarea #41): lo pide al servidor con la cuenta
 const PP_PVP_PERFIL_SRV = PP_PVP_PERFIL.crea({ rpc: (nombre, cuerpo) => CUENTA.rpc(nombre, cuerpo), cat: PP_MI.cat });
@@ -6387,8 +6613,8 @@ function ppPvpBuscar() {
     if (el) el.textContent = tr('Si nadie aparece en {n} s, te reta el CEO.', { n: quedan });
     if (quedan <= 0) { ppPvpLimpia(); ppCierra(); ppNuevoDuelo(); ppFlota(tr('No hay nadie, ¡te reta el CEO!'), 270, 240, '#ff8a2a'); }
   }, 500);
-  CUENTA.rpc('pop_buscar_rival', { p_datos: {} })
-    .then(s => { if (PP_PVP.red !== red) return; red.seguir(ppPvpSala); return red.unirse(s.codigo, {}); })
+  CUENTA.rpc('pop_buscar_rival', { p_datos: PP_PVP_DATOS() })
+    .then(s => { if (PP_PVP.red !== red) return; red.seguir(ppPvpSala); return red.unirse(s.codigo, PP_PVP_DATOS()); })
     .catch(e => { if (PP_PVP.red === red) { ppPvpLimpia(); ppPvpError(e); } });
 }
 /* ---------- retar a un amigo ---------- */
@@ -6398,7 +6624,7 @@ function ppPvpAbreSala(alCrear) {
   ppPvpLimpia();
   const red = PP_PVP.red = SALAS.red('pop');
   red.seguir(ppPvpSala);
-  red.crear(2, {}).then(s => { if (PP_PVP.red === red) alCrear(s); })
+  red.crear(2, PP_PVP_DATOS()).then(s => { if (PP_PVP.red === red) alCrear(s); })
     .catch(e => { if (PP_PVP.red === red) { ppPvpLimpia(); ppPvpError(e); } });
 }
 // pasa el código o el enlace de la sala por donde el móvil deje (compartir o portapapeles)
@@ -6430,11 +6656,12 @@ function ppPvpEntraCodigo(codigo) {
   const red = PP_PVP.red = SALAS.red('pop');
   red.seguir(ppPvpSala);
   ppAbre(`<h2>${tr('Entrando…')}</h2><p class="pp-codigo">${codigo}</p>`);
-  red.unirse(codigo, {}).catch(e => { if (PP_PVP.red === red) { ppPvpLimpia(); ppPvpError(e); } });
+  red.unirse(codigo, PP_PVP_DATOS()).catch(e => { if (PP_PVP.red === red) { ppPvpLimpia(); ppPvpError(e); } });
 }
 /* ---------- la sala: empezar, jugadas y abandonos ---------- */
 // cada vez que cambia la sala
 function ppPvpSala(s) {
+  if (!s) return;   // la sala ya no existe (se cerró mientras estabas fuera): el duelo lo acaban el latido o el aviso del rival
   PP_PVP.sala = s;
   const vivos = s.jugadores.filter(j => j.vivo), rival = s.jugadores.find(j => !j.yo);
   if (s.estado === 'espera' && s.anfitrion && vivos.length >= 2) {
@@ -6443,9 +6670,10 @@ function ppPvpSala(s) {
     PP_PVP.red.poner({ filas, empieza: ordenes[Math.floor(Math.random() * ordenes.length)] }, true).catch(() => {});
   }
   if (s.estado === 'jugando' && s.datos && s.datos.filas && !(PP_DUELO && PP_DUELO.pvp)) ppPvpEmpieza(s);
-  // tu rival se ha ido a mitad del duelo (lleva más de 20 s sin dar señales): ganas
+  // tu rival ha salido de la sala a propósito (ya no está en ella): ganas. Si solo calla (sin red, otra app), lo decide el latido (ppPvpMira);
+  // contra un móvil de antes, como antes: más de 20 s sin dar señales a la sala
   const D = PP_DUELO;
-  if (D && D.pvp && !D.fin && rival && !rival.vivo) { ppCortCancela(); ppFlota(tr('Tu rival se ha ido'), 270, 240, '#ff8a2a'); ppDueloFin('gana'); }
+  if (D && D.pvp && !D.fin && s.estado === 'jugando' && (!rival || (!D.pvp.nuevo && !rival.vivo))) ppPvpGana(tr('Tu rival se ha ido'));
 }
 function ppPvpEmpieza(s) {
   clearInterval(PP_PVP.espera);
@@ -6454,9 +6682,12 @@ function ppPvpEmpieza(s) {
   const n = 6, mask = new Uint8Array(n * n), need = new Array(n * n).fill(0);
   s.datos.filas.forEach((largo, y) => { const x0 = Math.floor((n - largo) / 2); for (let x = x0; x < x0 + largo; x++) { mask[y * n + x] = 1; need[y * n + x] = 1; } });
   const T = ppNuevoTablero({ g: 0, lado: n, mask, need, opt: [], limite: 99, amigos: 0, jefe: true }, { equipo: [] });
+  const ahora = Date.now();
   PP_DUELO = { T, turno: s.datos.empieza === yo.orden ? 'yo' : 'rival', fila: null, esta: [], fin: null,
-    pvp: { nombre: (rival && rival.nombre) || tr('Tu rival'), canal: null, perfil: null, espera: [] } };
-  PP_DUELO.pvp.canal = PP_PVP.red.canal(m => ppPvpMensaje(m), () => {});
+    pvp: { nombre: (rival && rival.nombre) || tr('Tu rival'), canal: null, perfil: null, espera: [], desdeTurno: ahora, ultimaSenal: ahora, tic: null,
+      nuevo: !!(rival && rival.datos && rival.datos.pvp >= PP_PVP_VERSION) } };
+  PP_DUELO.pvp.canal = SALAS_ENTREGA.canal(PP_PVP.red, m => ppPvpMensaje(m));   // los mensajes sueltos de un móvil de antes pasan tal cual
+  if (PP_DUELO.pvp.nuevo) { PP_DUELO.pvp.tic = setInterval(ppPvpMira, PP_CFG.dueloGente.latido); document.addEventListener('visibilitychange', ppPvpVisible); }
   if (typeof ppAmigosConocido === 'function') ppAmigosConocido(s);   // sugeridos de la pestaña Amigos (js/modos/duelo/amigos-reto.js)
   ppIrA('duelo'); ppFxEntraSala(T); ppDueloBoton(); ppAdnEmpieza();
   play('ppRescate');
@@ -6475,27 +6706,82 @@ function ppPvpArranca() {
   const D = PP_DUELO; if (!D || !D.pvp || D.fin) return;
   ppTutorial('duelo'); ppTutorial('trucoNim');
   ppFlota(D.turno === 'yo' ? tr('¡Empiezas tú!') : tr('Empieza {n}', { n: D.pvp.nombre }), 270, 240, '#ffd64a');
+  D.pvp.desdeTurno = Date.now();   // el reloj del primer turno empieza al acabar la cortinilla
   D.pvp.espera.splice(0).forEach(ppPvpMensaje);
 }
 // tu jugada, al pulsar ¡LISTO! (o al reventar la última, que pierdes)
-function ppPvpManda(celdas) { const D = PP_DUELO; if (D && D.pvp && D.pvp.canal) D.pvp.canal.enviar({ t: 'jugada', celdas }); }
+function ppPvpManda(celdas) {
+  const D = PP_DUELO; if (!D || !D.pvp || !D.pvp.canal) return;
+  const m = { t: 'jugada', celdas };
+  if (D.pvp.nuevo) D.pvp.canal.enviarSeguro(m); else D.pvp.canal.enviar(m);   // un móvil de antes no entiende la entrega segura
+  D.pvp.desdeTurno = Date.now();
+}
 // la jugada del rival: sus burbujas se revientan una a una
 function ppPvpMensaje(m) {
   const D = PP_DUELO; if (!D || !D.pvp || D.fin || !m) return;
+  D.pvp.ultimaSenal = Date.now();   // cualquier cosa que llega (también el latido) dice que tu rival sigue ahí
+  if (m.t === 'latido') return;
   if (m.t === 'pegatina') { ppAdnRecibe(m); return; }   // una pegatina que lanza tu rival (js/modos/duelo/duelo-adornos.js)
   if (ppCortActiva()) { D.pvp.espera.push(m); return; }   // mientras tú ves la cortinilla, lo del rival espera (ppPvpArranca)
-  if (m.t !== 'jugada' || !Array.isArray(m.celdas) || D.turno !== 'rival') return;
-  const T = D.T, celdas = m.celdas.filter(i => Number.isInteger(i) && i >= 0 && i < T.up.length && T.mask[i] && T.up[i]);
-  if (!celdas.length) return;
-  D.fila = Math.floor(celdas[0] / T.n);
-  celdas.forEach((i, k) => setTimeout(() => {
+  const fin = PP_PVP_REGLAS.leeFin(m);
+  if (fin === 'perdiste') { ppPvpFin('pierde', tr('¡Se acabó tu tiempo!')); return; }   // tu rival te dio por perdido (tiempo o ausencia)
+  if (fin) { ppPvpFin('gana', fin === 'tiempo' ? tr('A tu rival se le acabó el tiempo') : tr('Tu rival se ha ido')); return; }
+  if (m.t === 'jugada' && D.turno === 'rival') ppPvpJugadaRival(D, m.celdas);
+}
+// la jugada del rival, si vale (pvp-reglas.js: celdas vivas de una sola fila): sus burbujas se revientan una a una y luego te toca
+function ppPvpJugadaRival(D, celdasMsg) {
+  const r = PP_PVP_REGLAS.jugada(D.T, celdasMsg); if (!r.ok) return;
+  D.fila = r.fila;
+  r.celdas.forEach((i, k) => setTimeout(() => {
     if (PP_DUELO !== D || D.fin) return;
     if (ppDueloRevienta(i, 'rival')) { ppDueloFin('gana'); return; }
-    if (k === celdas.length - 1) setTimeout(() => { if (PP_DUELO === D && !D.fin) { D.turno = 'yo'; D.fila = null; ppDueloBoton(); play('ppPista'); } }, 400);
+    if (k === r.celdas.length - 1) setTimeout(() => { if (PP_DUELO === D && !D.fin) { D.turno = 'yo'; D.fila = null; D.pvp.desdeTurno = Date.now(); ppDueloBoton(); play('ppPista'); } }, 400);
   }, 300 * (k + 1)));
+}
+/* ---------- el reloj: latido, tope del turno, ausencia y salir de la app (tarea 694) ---------- */
+const ppPvpEstadoReloj = D => ({ turno: D.turno === 'yo' ? 'yo' : 'rival', desdeTurno: D.pvp.desdeTurno, ultimaSenal: D.pvp.ultimaSenal });
+// cada PP_CFG.dueloGente.latido ms: tu señal al rival y mirar los topes (no corre durante la cortinilla)
+function ppPvpMira() {
+  const D = PP_DUELO; if (!D || !D.pvp || D.fin) return;
+  D.pvp.canal.enviar({ t: 'latido' });
+  if (ppCortActiva()) { D.pvp.desdeTurno = Date.now(); return; }
+  const que = PP_PVP_REGLAS.reloj(ppPvpEstadoReloj(D), Date.now(), PP_CFG.dueloGente);
+  if (que === 'pierdo_tiempo') ppPvpPierde('tiempo', tr('¡Se acabó tu tiempo!'));
+  else if (que === 'rival_ido') ppPvpGana(tr('Tu rival se ha ido'));
+  else if (que === 'rival_tiempo') ppPvpGana(tr('A tu rival se le acabó el tiempo'));
+}
+// segundos que le quedan a TU turno, para la cabecera (js/modos/duelo/duelo.js); null si no hay que enseñarlos (aún no, o no es tu turno)
+function ppPvpQuedan(D) {
+  if (!D || !D.pvp || !D.pvp.nuevo || D.fin || D.turno !== 'yo' || ppCortActiva()) return null;
+  const s = PP_PVP_REGLAS.quedan(ppPvpEstadoReloj(D), Date.now(), PP_CFG.dueloGente);
+  return s <= PP_CFG.dueloGente.aviso ? s : null;
+}
+// el final que decide este móvil o que llega del otro
+function ppPvpFin(res, txt) { const D = PP_DUELO; if (!D || D.fin) return; ppCortCancela(); ppFlota(txt, 270, 240, res === 'gana' ? '#ff8a2a' : '#ff6ec7'); ppDueloFin(res); }
+// ganas por tiempo o ausencia del rival: se lo dices («perdiste») por si sigue ahí, para que no gane él también
+function ppPvpGana(txt) {
+  const D = PP_DUELO; if (!D || D.fin) return;
+  if (D.pvp.nuevo) D.pvp.canal.enviarSeguro(PP_PVP_REGLAS.mensajeFin('perdiste'));
+  ppPvpFin('gana', txt);
+}
+// pierdes tú (tiempo o fuera demasiado): se lo dices al rival con entrega segura para que gane él, y no los dos
+function ppPvpPierde(motivo, txt) {
+  const D = PP_DUELO; if (!D || D.fin) return;
+  D.pvp.canal.enviarSeguro(PP_PVP_REGLAS.mensajeFin(motivo));
+  ppPvpFin('pierde', txt);
+}
+// al volver a la app: si has estado fuera demasiado rato, pierdes tú (tu rival ya te habrá dado por ido o lo hará con tu aviso).
+// Solo escucha mientras dura un duelo contra un móvil nuevo (lo pone ppPvpEmpieza y lo quita ppPvpLimpia)
+function ppPvpVisible() {
+  const D = PP_DUELO; if (!D || !D.pvp || D.fin) { PP_PVP.fueraDesde = null; return; }
+  if (document.hidden) { PP_PVP.fueraDesde = Date.now(); return; }
+  const fuera = PP_PVP.fueraDesde === null ? 0 : Date.now() - PP_PVP.fueraDesde; PP_PVP.fueraDesde = null;
+  if (PP_PVP_REGLAS.alVolver(fuera, PP_CFG.dueloGente) === 'pierdo_fuera') ppPvpPierde('fuera', tr('Has estado fuera demasiado rato'));
 }
 function ppPvpLimpia() {
   clearInterval(PP_PVP.espera);
+  if (PP_DUELO && PP_DUELO.pvp) clearInterval(PP_DUELO.pvp.tic);
+  document.removeEventListener('visibilitychange', ppPvpVisible); PP_PVP.fueraDesde = null;
   if (PP_DUELO && PP_DUELO.pvp && PP_DUELO.pvp.canal) PP_DUELO.pvp.canal.cerrar();
   if (PP_PVP.red) PP_PVP.red.salir();
   PP_PVP.red = null; PP_PVP.sala = null;
@@ -6951,7 +7237,7 @@ function ppMemOfreceSeguir(M, rondas) {
 }
 // se apaga al primer toque (un doble toque no abre dos anuncios); si no se ve entero, vuelve a encenderse
 function ppMemBotonAnuncio(M) {
-  const b = ppBoton(tr('VER ANUNCIO: SEGUIR'), 'pp-btn2 pp-sec', () => {
+  const b = ppBoton(ppTextoAnuncio('VER ANUNCIO: SEGUIR', 'GRATIS: SEGUIR'), 'pp-btn2 pp-sec', () => {
     if (b.disabled) return;
     b.disabled = true;
     ppVerAnuncio('pop-memoria', () => ppMemSigue(M), () => { b.disabled = false; });
@@ -7007,7 +7293,7 @@ function ppMemFaltanMonedas(M, precio) {
 'use strict';
 const PP_MEM_DIF_NOMBRE = Object.freeze({ facil: 'Fácil', normal: 'Normal', dificil: 'Difícil' });
 // el nivel al que ha llegado el camino (desde 0)
-const ppMemNivelCamino = () => (SAVE.run && SAVE.run.v === 2 ? SAVE.run.nivel || 0 : 0);
+const ppMemNivelCamino = () => (ppAvanceDificultad() ? ppNivelAbierto() : SAVE.run && SAVE.run.v === 2 ? SAVE.run.nivel || 0 : 0);   // con el flag, donde empieza el mundo más alto abierto (tarea 809)
 // el dibujito del tablero grande del mundo m: sus burbujas, del color de su fila
 function ppMemMiniatura(m) {
   const C = PP_CFG.memoria, forma = PP_MEM_R.formaDe(C, PP_FORMAS, PP_FORMAS_MUNDO, m, C.crece.forma), n = forma.length;
@@ -7293,7 +7579,7 @@ const PP_RETO = (() => {
   }
   // el botón del anuncio: se apaga al primer toque (un doble toque no abre dos) y se enciende si no se ve entero
   function botonAnuncio(d) {
-    const b = ppBoton(tr('OTRO INTENTO: VER ANUNCIO'), 'pp-btn2 pp-sec', () => {
+    const b = ppBoton(ppTextoAnuncio('OTRO INTENTO: VER ANUNCIO', 'OTRO INTENTO: GRATIS'), 'pp-btn2 pp-sec', () => {
       if (b.disabled) return;
       if (!sigueSiendo(d, 'pago')) { ppEligeMemoria(); return; }
       b.disabled = true;
@@ -7411,10 +7697,10 @@ function ppIrA(p) {
   ppBarraAyudas(); fire('pp-pantalla', p); ppPintaLateral(); ppPintaCamino();   // la barra de ayudas en los niveles (y los botones de cada modo, como la pista de Memoria); en el camino, los botones de los lados y la barra de abajo (js/comun/camino/camino-barra.js)
   if (p === 'mapa') { PP_FICHA.alCamino(); setTimeout(ppAlLlegarAlCamino, 400); }   // el camino vuelve a tu nivel (js/comun/mundos/ficha-nivel.js, tarea 447); luego, regalo diario, pack de bienvenida…
   if (p === 'titulo') {
-    const hay = !!(SAVE.run && SAVE.run.nivel > 0);
+    const hay = ppHayCamino();
     // el lema va bajo el logo (js/comun/dibujo/pintar.js); la cajita solo dice por dónde vas, si ya has jugado (tarea 689)
     const rec = $pp('#pp-record');
-    rec.textContent = hay ? tr('Vas por el nivel {n}', { n: SAVE.run.nivel + 1 }) : SAVE.estrellas ? tr('Récord: {n} estrellas', { n: SAVE.estrellas }) : '';
+    rec.textContent = hay ? tr('Vas por el nivel {n}', { n: ppNivelPortada() }) : SAVE.estrellas ? tr('Récord: {n} estrellas', { n: SAVE.estrellas }) : '';
     rec.hidden = !rec.textContent;
     $pp('#pp-seguir').hidden = !hay;
     $pp('#pp-jugar').hidden = hay;   // con partida empezada solo sale SEGUIR; EMPEZAR DE NUEVO está en Opciones (Daniel, 02-11-2026)
@@ -7558,6 +7844,12 @@ function ppVentanaMundoNuevo(dif, saltado = false) {
   }
   const t = ppAbreVictoria(`<p class="pp-sub">${txt}</p>${ppHistoriaFinal(dif)}`, false, tr('¡Mundo superado!'), { vuelta: () => ppVentanaMundoNuevo(dif, saltado) });
   t.appendChild(ppBoton(tr('¡VAMOS!'), 'pp-btn', () => { if (!dif) ppMapaVer(saltado ? d.mundo : ppMundoActual(), 0); else if (dif === 1) ppMapaVer(d.mundo, 2); ppAlCamino(); }));   // tras el difícil, directo a su pesadilla
+}
+// con el flag del avance (tarea 809): el jefe que abre un mundo nuevo (`abre`, de ppAvanceGana) lo anuncia en cualquier dificultad; ¡VAMOS! lleva a él
+function ppVentanaMundoAbre(abre, dif) {
+  const txt = tr('Se abre el mundo {n}: {nombre}.', { n: abre + 1, nombre: tr(PP_MUNDOS[abre].nombre) });
+  const t = ppAbreVictoria(`<p class="pp-sub">${txt}</p>${ppHistoriaFinal(dif)}`, false, tr('¡Mundo superado!'), { vuelta: () => ppVentanaMundoAbre(abre, dif) });
+  t.appendChild(ppBoton(tr('¡VAMOS!'), 'pp-btn', () => { ppMapaVer(abre, 0); ppAlCamino(); }));
 }
 // sin corazones: el reloj del siguiente, o llenarlos con monedas o perlas, o un anuncio (js/comun/tienda/tienda.js)
 // `vuelta`: adónde se va al llenarlos o al salir (el camino; en el duelo por un compañero escondido, su ventana de reintentar)
@@ -7706,7 +7998,7 @@ const ppOpcComoSeJuega = () => ppOpcBoton(tr('AGENDA DE LOLA'), () => PP_AGENDA_
 function ppOpciones() {
   const t = ppAbre(`<h2>${tr('Opciones')}</h2>`);
   const caja = document.createElement('div'); caja.className = 'pp-op'; t.appendChild(caja);
-  for (const b of PP_OPC_BLOQUES.bloques({ caminoEmpezado: !!(SAVE.run && SAVE.run.nivel > 0) })) {
+  for (const b of PP_OPC_BLOQUES.bloques({ caminoEmpezado: ppHayCamino() })) {
     const h = document.createElement('h3'); h.className = 'pp-op-grupo'; h.textContent = tr(b.titulo);
     const l = document.createElement('div'); l.className = 'opt-list';
     for (const id of b.filas) { const f = PP_OPC_FILAS[id](); if (f) l.append(f); }
@@ -9241,15 +9533,19 @@ function ppVicVuela(t, desde, ganado, espera = PP_VIC_VUELO.espera) {
 // En una pantalla baja la ventana no cabía y salía la barra gris de desplazamiento (Pepins, 19-11-2026, alfa b1314: «es horrible»;
 // eligió que quepa siempre). Primero se aprieta (.pp-vic-justa: menos huecos, estrellas y letras algo menores) y, si aún no
 // cabe, se encoge entera con zoom (--vic-zoom). Va un fotograma después, cuando ya están los botones que pone cada ventana.
+const PP_VIC_ZOOM_MIN = 0.6;   // lo más que se encoge la ventana de victoria para caber de alto
 function ppVicEncaja(t) {
   requestAnimationFrame(() => {
     if (!t.isConnected || !t.classList.contains('pp-gana')) return;
     const m = t.parentElement, cs = getComputedStyle(m);
     const libre = m.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-    t.style.setProperty('--vic-zoom', '1');
+    t.style.setProperty('--vic-zoom', '1'); t.classList.remove('pp-vic-rueda');
     if (t.scrollHeight <= libre) return;
     t.classList.add('pp-vic-justa');
-    if (t.scrollHeight > libre) t.style.setProperty('--vic-zoom', String(Math.max(0.6, libre / t.scrollHeight)));
+    if (t.scrollHeight <= libre) return;
+    const zoom = libre / t.scrollHeight;
+    t.style.setProperty('--vic-zoom', String(Math.max(PP_VIC_ZOOM_MIN, zoom)));
+    t.classList.toggle('pp-vic-rueda', zoom < PP_VIC_ZOOM_MIN);   // ni encogida cabe: que se desplace (css/victoria.css)
   });
 }
 
@@ -9574,10 +9870,11 @@ function ppVentanaAbrirMundo(d) {
 }
 // pagar y saltar: el camino pasa al nivel 1 del mundo siguiente y el jefe queda pendiente
 function ppSaltaJefe(d, r) {
-  const s = PP_SALTO.salta({ nivel: PP_P.nivel, pendientes: PP_P.pendientes }, d.mundo, ppInicioMundo(r.siguiente));
+  const av = ppAvanceDificultad(), e = av ? ppAvanceSaltaJefe(d.mundo) : null;   // con el flag, lo decide PP_AVANCE (js/comun/partida/avance-juego.js)
+  const s = av ? { ok: !!e } : PP_SALTO.salta({ nivel: PP_P.nivel, pendientes: PP_P.pendientes }, d.mundo, ppInicioMundo(r.siguiente));
   if (!s.ok) { ppAlCamino(); return; }
   if (!ppPerlas(-r.perlas, 'mundo')) { ppFaltanPerlas(r.perlas, () => ppSaltaJefe(d, r), () => ppVentanaAbrirMundo(d)); return; }   // no llegaban de verdad (lo pendiente con el servidor): a la tienda, que vuelve aquí
-  PP_P.nivel = s.nivel; PP_P.pendientes = [...s.pendientes];
+  if (av) ppAvanceAplica(e); else { PP_P.nivel = s.nivel; PP_P.pendientes = [...s.pendientes]; }
   ppGuardaCamino(); play('ppVictoria');
   ppVentanaMundoAbierto(r.siguiente);
 }
@@ -9653,12 +9950,16 @@ function ppPfBocadillo(c, texto, cx, y, ancho, tam) {
   lineas.forEach((l, k) => ppTexto(c, l, cx, y + 8 + tam * 0.45 + k * tam * 0.9, tam, PP_PF_TINTA, 'center', '#fff'));
   return alto + 10;
 }
-function ppPfPlaca(c, nombre, titulo, cx, y, ancho, tam) {
+// `insignia`: la medalla «Fundador» (tarea 415) a la izquierda del nombre; el nombre se corre y se acorta para dejarle sitio
+function ppPfPlaca(c, nombre, titulo, cx, y, ancho, tam, insignia = false) {
   c.fillStyle = 'rgba(255,255,255,0.94)'; c.strokeStyle = '#ff9ccf'; c.lineWidth = 3;
   c.beginPath(); c.roundRect(cx - ancho / 2, y, ancho, tam * 2.25, 14); c.fill(); c.stroke();
+  const m = insignia ? tam * 1.15 : 0;
   let n = String(nombre); c.font = `700 ${Math.round(tam * PP_LETRA)}px ${PP_FUENTE}`;
-  while (n.length > 3 && c.measureText(n).width > ancho - 20) n = n.slice(0, -2) + '…';
-  ppTexto(c, n, cx, y + tam * 0.7, tam, '#2a1a3a', 'center', '#fff');
+  while (n.length > 3 && c.measureText(n).width > ancho - 20 - m) n = n.slice(0, -2) + '…';
+  const nx = cx + m / 2;
+  ppTexto(c, n, nx, y + tam * 0.7, tam, '#2a1a3a', 'center', '#fff');
+  if (insignia) ppApoyoPinta(c, 'of-fundador', nx - c.measureText(n).width / 2 - m * 0.55, y + tam * 0.72, m);
   ppTexto(c, titulo, cx, y + tam * 1.62, tam * 0.72, '#c43a84', 'center', '#fff');
 }
 // `P`: el perfil (ids), `cat`: el catálogo, `t`: el reloj de la animación. La caja es (x, y, w, h), más alta que ancha.
@@ -9676,7 +9977,7 @@ function ppPerfilPanel(c, P, cat, nombre, x, y, w, h, t = 0) {
   ppSlimeRepuestoOImagen(c, P.personaje, cx, py, radio, t, 1);
   const peg = P.pegatinas || [], lado = Math.min(w * 0.17, 40);
   peg.forEach((id, k) => ppPfPegatina(c, de('pegatina', id), cx + (k - (peg.length - 1) / 2) * (lado + 4), placaY - lado * 0.56, lado));
-  ppPfPlaca(c, nombre, tr(de('titulo', P.titulo).texto || ''), cx, placaY, w - g * 2 - 12, tam);
+  ppPfPlaca(c, nombre, tr(de('titulo', P.titulo).texto || ''), cx, placaY, w - g * 2 - 12, tam, !!P.insignia);
   ppPfMarco(c, de('marco', P.marco), x, y, w, h, r, g);
 }
 /* ---------- las muestras del catálogo (un lienzo cuadrado por cosa) ---------- */
@@ -9687,8 +9988,9 @@ function ppPfMuestraEntrada(c, d, L) {
   ppDibujaEn(c, d.img, L * x, L * y, L * l, true);
 }
 // una pegatina centrada en (cx, cy) de `lado`: el dibujo de Yoshi o, si aún no lo tiene (`repuesto`), una por código: la burbuja arcoíris con
-// brillitos de la burbuja sorpresa de la raid (PP_RAID_CERCA_TIPOS, tarea 626)
+// brillitos de la burbuja sorpresa de la raid (PP_RAID_CERCA_TIPOS, tarea 626); o la taza y los churros de las pegatinas del café (tarea 415)
 function ppPfPegatina(c, d, cx, cy, lado) {
+  if (d && (d.repuesto === 'taza' || d.repuesto === 'churros')) { ppApoyoPinta(c, d.img, cx, cy, lado); return; }   // la taza y los churros del café (tarea 415): su imagen o, si no, el repuesto (js/comun/dibujo/apoyo-dibujos.js)
   if (!d || ppDibujaEn(c, d.img, cx, cy, lado, true) || d.repuesto !== 'arcoiris') return;
   const T = PP_RAID_CERCA_TIPOS;
   c.save(); c.translate(cx - lado / 2, cy - lado / 2);
@@ -9884,34 +10186,19 @@ function ppPerfilConfirma(tipo, id) {
 ;
 // Fans of Pop · CAMBIAR TU NOMBRE desde MI PERFIL (tarea 782; Arkioner, 10-12-2026): el botón CAMBIAR NOMBRE del perfil (js/comun/coleccion/pantalla-perfil.js)
 // abre esta ventana. El nombre es el de la cuenta, el mismo en todos los juegos y en la web (servidor/36-perfil.sql); se cambia gratis una vez cada 7 días
-// (servidor/299): si aún no toca, el servidor dice desde qué día y aquí se enseña. Las reglas (limpiar y traducir lo que contesta) son de core
-// (core/js/cuenta/dominio/nombre.js, CUENTA_NOMBRE); el nombre ya cambiado se le pasa a PP_MI (js/comun/coleccion/perfil-juego.js) para el panel y el VS.
-// · ppNombreCambia(escrito): el caso de uso; { ok: true, nombre } o { ok: false, motivo, desde }.
+// (servidor/299): si aún no toca, el servidor dice desde qué día y aquí se enseña. Las reglas, sus avisos y el caso de uso son de core
+// (core/js/cuenta/dominio/nombre.js, CUENTA_NOMBRE, y cuenta/aplicacion/nombre-casos.js, CUENTA_NOMBRE_CASOS; tarea 787); el nombre ya cambiado
+// se le pasa a PP_MI (js/comun/coleccion/perfil-juego.js) para el panel y el VS.
+// · ppNombreCambia(escrito): el caso de uso de core y, si dice que sí, apuntarlo en el perfil; { ok: true, nombre } o { ok: false, motivo, desde }.
 // · Un invitado no tiene nombre de cuenta: se le explica y se le lleva a crearla (window.pedirCuenta); al volver se abre otra vez esta ventana.
 // Tests en tests/pop/comun/coleccion/pantalla-nombre.test.mjs.
 'use strict';
-const PP_NOMBRE_AVISOS = {
-  nombre_corto: 'Tiene que tener al menos 3 letras o números.',
-  nombre_no_vale: 'Ese nombre no está permitido. Prueba con otro.',
-  nombre_espera: 'Ya te cambiaste el nombre hace poco: podrás cambiarlo otra vez el {f}.',
-  sin_cuenta: 'Para cambiar tu nombre hace falta una cuenta.',
-  no_disponible: 'Esto todavía no está disponible. Vuelve a probar en un rato.',
-  red: 'Sin conexión: prueba otra vez en un rato',
-};
-const ppNombreHayCuenta = () => typeof CUENTA !== 'undefined' && !!CUENTA.activa;
-const ppNombreEsInvitado = () => ppNombreHayCuenta() && !!CUENTA.invitado;
-const ppNombreAviso = r => tr(PP_NOMBRE_AVISOS[r.motivo] || PP_NOMBRE_AVISOS.red, { f: CUENTA_NOMBRE.cuando(r.desde, typeof IDIOMA !== 'undefined' ? IDIOMA.actual : 'es') });
-// el caso de uso: limpiar, pedírselo al servidor y, si dice que sí, apuntarlo en el perfil
+const ppNombreEsInvitado = () => typeof CUENTA !== 'undefined' && !!CUENTA.activa && !!CUENTA.invitado;
+const ppNombreAviso = r => tr(CUENTA_NOMBRE.aviso(r.motivo), { f: CUENTA_NOMBRE.cuando(r.desde, typeof IDIOMA !== 'undefined' ? IDIOMA.actual : 'es') });
 async function ppNombreCambia(escrito) {
-  const n = CUENTA_NOMBRE.limpiar(escrito);
-  if (!n.ok) return { ok: false, motivo: n.motivo, desde: '' };
-  if (!ppNombreHayCuenta()) return { ok: false, motivo: 'red', desde: '' };
-  if (ppNombreEsInvitado()) return { ok: false, motivo: 'sin_cuenta', desde: '' };
-  try {
-    const r = await CUENTA.ponNombre(n.valor), nombre = (r && typeof r.nombre === 'string' && r.nombre) || n.valor;
-    PP_MI.apuntaNombre(nombre);
-    return { ok: true, nombre };
-  } catch (e) { return { ok: false, ...CUENTA_NOMBRE.motivo(e && e.message) }; }
+  const r = await CUENTA_NOMBRE_CASOS.sesion.cambiar(escrito);
+  if (r.ok) PP_MI.apuntaNombre(r.nombre);
+  return r;
 }
 let ppNombreOcupado = false;
 async function ppNombreGuarda(campo, aviso, boton) {
@@ -9926,8 +10213,8 @@ async function ppNombreGuarda(campo, aviso, boton) {
 }
 // un invitado: explicación y el camino a crear la cuenta
 function ppNombreInvitado(t) {
-  const p = document.createElement('p'); p.className = 'pp-sub'; p.textContent = tr(PP_NOMBRE_AVISOS.sin_cuenta); t.appendChild(p);
-  t.appendChild(ppBoton(tr('CREAR CUENTA'), 'pp-btn', () => { ppCierra(); if (typeof window.pedirCuenta === 'function') window.pedirCuenta(PP_NOMBRE_AVISOS.sin_cuenta, 'pop-nombre'); }));
+  const p = document.createElement('p'); p.className = 'pp-sub'; p.textContent = tr(CUENTA_NOMBRE.AVISOS.sin_cuenta); t.appendChild(p);
+  t.appendChild(ppBoton(tr('CREAR CUENTA'), 'pp-btn', () => { ppCierra(); if (typeof window.pedirCuenta === 'function') window.pedirCuenta(CUENTA_NOMBRE.AVISOS.sin_cuenta, 'pop-nombre'); }));
 }
 function ppVentanaNombre() {
   const t = ppAbre(`<h2>${tr('Tu nombre')}</h2>`);

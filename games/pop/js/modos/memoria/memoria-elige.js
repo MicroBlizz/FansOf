@@ -5,7 +5,7 @@
 'use strict';
 const PP_MEM_DIF_NOMBRE = Object.freeze({ facil: 'Fácil', normal: 'Normal', dificil: 'Difícil' });
 // el nivel al que ha llegado el camino (desde 0)
-const ppMemNivelCamino = () => (SAVE.run && SAVE.run.v === 2 ? SAVE.run.nivel || 0 : 0);
+const ppMemNivelCamino = () => (ppAvanceDificultad() ? ppNivelAbierto() : SAVE.run && SAVE.run.v === 2 ? SAVE.run.nivel || 0 : 0);   // con el flag, donde empieza el mundo más alto abierto (tarea 809)
 // el dibujito del tablero grande del mundo m: sus burbujas, del color de su fila
 function ppMemMiniatura(m) {
   const C = PP_CFG.memoria, forma = PP_MEM_R.formaDe(C, PP_FORMAS, PP_FORMAS_MUNDO, m, C.crece.forma), n = forma.length;

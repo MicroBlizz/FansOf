@@ -182,6 +182,7 @@ IDIOMA.add({
  "Cambiar": "Change",
  "sin nombre": "no name",
  "Tu nombre en el ranking": "Your name in the ranking",
+ "Tu cuenta ya se llama {n}: es tu nombre en todos los juegos.": "Your account is already called {n}: it's your name in every game.",
  "De 3 a 14 letras. Sin tu nombre real ni datos de contacto: lo verá todo el mundo.": "3 to 14 letters. No real name or contact details: everyone will see it.",
  "Cancelar": "Cancel",
  "Guardar": "Save",

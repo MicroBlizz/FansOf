@@ -1,4 +1,4 @@
-// Fans Of · paquete core/paquetes/ligero-2.js (construir, ADR 276): 10 archivos; la tabla de líneas va en core/paquetes/ligero-2.js.lineas.json
+// Fans Of · paquete core/paquetes/ligero-2.js (construir, ADR 276): 11 archivos; la tabla de líneas va en core/paquetes/ligero-2.js.lineas.json
 // Fans Of · PROBADOR: lo que hace una cuenta de probador (rol «alfa», ADR 146) sin dinero real. Comprar lo que se vende con euros sin que se
 // cobre (en la alfa y en localhost; lo entrega el servidor como una compra de verdad), sumarse moneda comprada y resetear su cuenta en un juego.
 // El rol lo comprueba siempre el servidor (servidor/161 y 162): aquí solo se decide qué se enseña y se llama.
@@ -372,7 +372,9 @@ const CUENTA_SINCRONIA = (() => {
 // Fans Of · CUENTA · las reglas del NOMBRE de la cuenta (el mismo en todos los juegos, servidor/36-perfil.sql; tarea 782): limpiarlo como lo limpia
 // el servidor (letras, números, espacio, '_', '.' y '-', sin espacios de más, de 3 a 14) y traducir lo que contesta perfil_nombre a un motivo con
 // nombre. Desde el SQL 299 el nombre se cambia gratis una vez cada 7 días: entonces el servidor dice 'nombre_espera <fecha ISO>' y aquí sale la fecha (y cómo enseñarla).
-// Puro: sin red, reloj, almacenamiento ni pantalla. Lo usan Pop (js/comun/coleccion/pantalla-nombre.js) y la web (biblioteca/cuenta-perfil.js).
+// También el aviso de cada motivo (en español: lo traduce quien lo enseña) y cuáles son un «no» de las reglas, que no es un fallo (tarea 787).
+// Puro: sin red, reloj, almacenamiento ni pantalla. Lo usan el caso de uso de core (cuenta/aplicacion/nombre-casos.js), Pop, Jump, la ventana de
+// nombre de core (retos-pantallas.js), cuenta.js y la web (biblioteca/cuenta-perfil.js).
 'use strict';
 const CUENTA_NOMBRE = (() => {
   const MIN = 3, MAX = 14, DIAS = 7;
@@ -397,9 +399,51 @@ const CUENTA_NOMBRE = (() => {
     if (Number.isNaN(d.getTime())) return '';
     return d.toLocaleString(idioma === 'en' ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   }
-  const reglas = Object.freeze({ MIN, MAX, DIAS, limpiar, motivo, cuando });
+  // el aviso de cada motivo; {f} es el día y la hora de cuando() (lo pone quien lo enseña)
+  const AVISOS = Object.freeze({
+    nombre_corto: 'Tiene que tener al menos 3 letras o números.',
+    nombre_no_vale: 'Ese nombre no está permitido. Prueba con otro.',
+    nombre_espera: 'Ya te cambiaste el nombre hace poco: podrás cambiarlo otra vez el {f}.',
+    sin_cuenta: 'Para cambiar tu nombre hace falta una cuenta.',
+    no_disponible: 'Esto todavía no está disponible. Vuelve a probar en un rato.',
+    red: 'Sin conexión: prueba otra vez en un rato',
+  });
+  const aviso = m => AVISOS[m] || AVISOS.red;
+  // ¿este mensaje de perfil_nombre es un «no» de las reglas (corto, no vale, aún no toca)? Esos no se apuntan como errores. 'sin_cuenta' sí:
+  // las ventanas no preguntan por un invitado, así que si llega es que el juego y el servidor no están de acuerdo
+  const esperado = mensaje => ['nombre_espera', 'nombre_corto', 'nombre_no_vale'].includes(motivo(mensaje).motivo);
+  const reglas = Object.freeze({ MIN, MAX, DIAS, AVISOS, limpiar, motivo, cuando, aviso, esperado });
   if (typeof module !== 'undefined') module.exports = reglas;
   return reglas;
+})();
+
+;
+// Fans Of · CUENTA · el caso de uso CAMBIAR EL NOMBRE de la cuenta (tarea 787): limpiar lo escrito, pedírselo al servidor (perfil_nombre, que
+// lo deja cambiar gratis una vez cada 7 días: servidor/299) y traducir lo que conteste a un resultado con nombre. Lo usan todas las ventanas
+// de nombre: la de core (retos-pantallas.js: Rumble, TD, Survivors), la de Pop (pantalla-nombre.js) y la del ranking de Jump.
+// Puertos (los pone la composición, cuenta/nombre.js; los tests, de mentira):
+//   hayCuenta() → hay cuenta de core en este juego · invitado() → es un invitado (sin nombre de cuenta) · poner(nombre) → promesa de { nombre }
+// cambiar(escrito) → { ok: true, nombre } o { ok: false, motivo, desde } (motivos y avisos en el dominio, cuenta/dominio/nombre.js).
+'use strict';
+const CUENTA_NOMBRE_CASOS = (() => {
+  const REGLAS = typeof CUENTA_NOMBRE !== 'undefined' ? CUENTA_NOMBRE : require('../dominio/nombre.js');
+  const no = (motivo, desde = '') => ({ ok: false, motivo, desde });
+  function crear({ hayCuenta, invitado, poner }) {
+    async function cambiar(escrito) {
+      const n = REGLAS.limpiar(escrito);
+      if (!n.ok) return no(n.motivo);
+      if (!hayCuenta()) return no('red');
+      if (invitado()) return no('sin_cuenta');
+      try {
+        const r = await poner(n.valor);
+        return { ok: true, nombre: (r && typeof r.nombre === 'string' && r.nombre) || n.valor };
+      } catch (e) { const m = REGLAS.motivo(e && e.message); return no(m.motivo, m.desde); }
+    }
+    return Object.freeze({ cambiar });
+  }
+  const casos = { crear, sesion: null };   // sesion: el de esta cuenta, ya compuesto (cuenta/nombre.js)
+  if (typeof module !== 'undefined') module.exports = casos;
+  return casos;
 })();
 
 ;

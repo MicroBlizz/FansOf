@@ -14,3 +14,7 @@ PP_CFG.dueloCruz = Object.freeze({
   trozo: 0,
   avisoSeg: 10,   // los últimos segundos de una estrella: late para avisar de que se va
 });
+// el duelo contra gente (tarea 694, ADR 400; js/modos/duelo/pvp.js y pvp-reglas.js), en ms salvo aviso: tope de cada turno; margen de más antes de dar por
+// perdido al rival por tiempo (su reloj empezó un poco después); sin ninguna señal suya en `ausente`, se ha ido; si tú estás fuera de la app `fuera` o
+// más, pierdes al volver (menos que `ausente`, para que nunca ganen los dos); cada `latido` se manda tu señal; `aviso`: segundos finales que se ven
+PP_CFG.dueloGente = Object.freeze({ turno: 60000, margen: 20000, ausente: 60000, fuera: 45000, latido: 5000, aviso: 15 });

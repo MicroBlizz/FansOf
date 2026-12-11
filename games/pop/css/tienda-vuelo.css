@@ -7,3 +7,24 @@
 /* al llegar cada icono, el dibujo de su sitio da un botecito y brilla en dorado */
 .pp-tienes-brilla .pp-ico { animation: pp-vic-recibe 0.25s ease-out; }
 .pp-tienes-brilla .pp-tienes-n { color: #e89a00; }
+/* TU MOCHILA (opción B del boceto de Pepins, 10-12-2026, tarea 788; luego «más ordenado, en 2 filas, más kawaii y cozy»): lo que tienes
+   arriba de la tienda en un recuadro color crema con asa, costura rosa y su etiqueta; cada cosa en su casilla, 5 por fila, con el icono
+   arriba y la cifra debajo, y el color de su tipo (perlas rosa, monedas miel, ayudas menta, corazones fresa) */
+#pp-ui .pp-tienda-tienes { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 28px 6px 12px; width: calc(100% - 12px); box-sizing: border-box; align-self: stretch; padding: 26px 12px 12px;
+  background: radial-gradient(circle at 12% 18%, #ffe3ef 0 3px, transparent 4px) 0 0 / 34px 34px, linear-gradient(180deg, #fffaf2 0%, #fff0e4 100%);
+  border: 4px solid #f7a8c8; border-radius: 30px 30px 26px 26px;
+  box-shadow: inset 0 0 0 4px #fffaf2, inset 0 0 0 6px #ffd0e2, 0 5px 0 #e98fb5, 0 9px 16px rgba(200, 90, 130, 0.18); }
+#pp-ui .pp-tienda-tienes::after { content: ''; position: absolute; inset: 9px; border: 2px dashed #f6b3cf; border-radius: 22px; pointer-events: none; }   /* la costura */
+#pp-ui .pp-tienda-tienes::before { content: ''; position: absolute; top: -24px; left: 50%; width: 80px; height: 28px; transform: translateX(-50%);
+  border: 7px solid #f7a8c8; border-bottom: none; border-radius: 28px 28px 0 0; box-sizing: border-box; }   /* el asa */
+#pp-ui .pp-mochila-tit { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); white-space: nowrap; z-index: 1;
+  font: 700 19px 'Fredoka', sans-serif; letter-spacing: 1px; color: #fff; background: linear-gradient(#ff9fd2, #ff6fb8); padding: 3px 18px 4px;
+  border-radius: 16px; border: 3px solid #fff; box-shadow: 0 3px 0 #d9599e; text-shadow: 0 2px 0 #d9599e; }
+#pp-ui .pp-tienda-tienes .pp-tienes { position: relative; z-index: 1; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  padding: 6px 2px 4px; border-radius: 18px; background: #fff; border: 3px solid #ffd3e6; box-shadow: inset 0 -4px 0 #fff0f7, 0 3px 0 #f6c2da;
+  font: 700 19px 'Fredoka', sans-serif; line-height: 1; color: #c43a84; min-width: 0; }
+#pp-ui .pp-tienda-tienes .pp-tienes-n { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#pp-ui .pp-tienda-tienes .pp-tienes-perlas { background: #fff4fa; border-color: #ffc4e3; }
+#pp-ui .pp-tienda-tienes .pp-tienes-monedas { background: #fffaea; border-color: #ffe08f; box-shadow: inset 0 -4px 0 #fff3cf, 0 3px 0 #f0d07a; color: #b87400; }
+#pp-ui .pp-tienda-tienes .pp-tienes-ayuda { background: #f3fffb; border-color: #b4ecdc; box-shadow: inset 0 -4px 0 #e2fbf3, 0 3px 0 #9fdcc8; color: #2a8a70; }
+#pp-ui .pp-tienda-tienes .pp-tienes-infinitas { background: #fff3f5; border-color: #ffbcc6; box-shadow: inset 0 -4px 0 #ffe4e9, 0 3px 0 #f5a5b2; color: #d93a55; font-size: 15px; }

@@ -1,11 +1,12 @@
 // Fans of Pop · el DIBUJO de la región 4 «Espacio Profundo» (tarea 745): los AGUJEROS NEGROS GEMELOS (dibujos de Yoshi i-agujero-rosa e i-agujero-menta,
 // elegidos por Pepins el 09-12-2026) en sus casillas sin burbuja, girando despacio; y los AVISOS de cada toque: el aro del PLANETA que se abre a dos
 // casillas y el destello de los dos agujeros cuando la cruz pasa por ellos. También el planeta fantasma, el de un planeta ya hundido (tarea 804). Las reglas, en js/comun/mundos/regiones/espacio.js.
-// Lo llaman ppPintaTablero (pintar.js: agujeros, dentro del zoom; ondas, encima) y ppFxToque (efectos.js: toque).
+// Lo llaman ppPintaTablero (pintar.js: agujeros, dentro del zoom; ondas, encima), ppFxToque (efectos.js: toque) y el salto de un compañero (partida.js: salto).
 'use strict';
 const PP_ESPACIO_DIBUJO = (() => {
-  const est = { ondas: [] };   // { tipo: 'aro' | 'agujero', i, t0 } — el aro del planeta en i, o el destello del agujero i
-  const VIDA = 0.55;
+  const est = { ondas: [] };   // { tipo: 'aro' | 'agujero' | 'onda' | 'portal', i, t0, rosa? } — ver toque y salto
+  const VIDA = 0.55, VIDA_SALTO = 0.85;
+  const vida = o => (o.tipo === 'onda' || o.tipo === 'portal' ? VIDA_SALTO : VIDA);
   // el PLANETA FANTASMA (tarea 804, Pepins 10-12-2026): el hueco de un planeta hundido guarda su poder (ppEfecto mira `esp`, no si sigue arriba),
   // así que se pinta transparente y latiendo despacio, para que se vea que tocarlo vuelve a hacer pop en su anillo
   function fantasma(c, x, y, r, i, t) {
@@ -35,15 +36,39 @@ const PP_ESPACIO_DIBUJO = (() => {
     if (!ppSaltaAgujeros(T.n, T.mask, T.esp, i).some(j => r.pops.includes(j) || (r.subes || []).includes(j) || (r.grietas || []).includes(j))) return;
     for (let h = 0; h < T.esp.length; h++) if (ppEsAgujero(T.esp[h])) est.ondas.push({ tipo: 'agujero', i: h, t0: null });
   }
+  // un COMPAÑERO cae en i (Pepins, 10-12-2026, tarea 747: «no se ve» lo que hacen): en un planeta, una onda rosa que se abre hasta su anillo;
+  // pegado a un agujero, un portal de colores en ese agujero y en su gemelo, por donde sale la cruz
+  function salto(T, i) {
+    if (!T.esp || !T.mask) return;
+    if (T.esp[i] === PP_ESP.planeta) { est.ondas.push({ tipo: 'onda', i, t0: null }); return; }
+    if (!ppSaltaAgujeros(T.n, T.mask, T.esp, i).length) return;
+    for (let h = 0; h < T.esp.length; h++) if (ppEsAgujero(T.esp[h])) est.ondas.push({ tipo: 'portal', i: h, t0: null, rosa: T.esp[h] === PP_ESP.agujeroRosa });
+  }
+  function pintaSalto(c, o, x, y, k, celda) {
+    c.globalAlpha = Math.min(1, (1 - k) * 1.6);
+    if (o.tipo === 'onda') {
+      const r = celda * (0.6 + 2.2 * k);
+      c.fillStyle = 'rgba(255, 110, 199, 0.28)'; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+      c.lineWidth = celda * 0.32; c.strokeStyle = '#ff6ec7'; c.stroke();
+      c.lineWidth = celda * 0.12; c.strokeStyle = '#ffffff'; c.beginPath(); c.arc(x, y, r * 0.86, 0, Math.PI * 2); c.stroke();
+      return;
+    }
+    const rosa = o.rosa, r = celda * (0.7 + 1.1 * k);
+    for (let a = 0; a < 3; a++) {
+      c.lineWidth = celda * 0.18; c.strokeStyle = a === 1 ? '#ffffff' : rosa ? '#ff6ec7' : '#4fdcc0';
+      c.beginPath(); c.arc(x, y, r * (1 - a * 0.25), k * 9 + a * 2, k * 9 + a * 2 + Math.PI * 1.4); c.stroke();
+    }
+  }
   // el aro del planeta: un cuadrado redondeado a dos casillas que se abre y se apaga; el destello: un círculo blanco que crece
   function ondas(c, T, t) {
     for (const o of est.ondas) if (o.t0 === null) o.t0 = t;
-    est.ondas = est.ondas.filter(o => t - o.t0 < VIDA);
+    est.ondas = est.ondas.filter(o => t - o.t0 < vida(o));
     if (!est.ondas.length || !T || !T.n) return;
     const g = ppGeom(T.n);
     c.save();
     for (const o of est.ondas) {
-      const k = (t - o.t0) / VIDA, [x, y] = ppCentro(g, o.i);
+      const k = (t - o.t0) / vida(o), [x, y] = ppCentro(g, o.i);
+      if (o.tipo === 'onda' || o.tipo === 'portal') { pintaSalto(c, o, x, y, k, g.celda); continue; }
       c.globalAlpha = 1 - k;
       if (o.tipo === 'aro') {
         const d = g.celda * (1.6 + 0.9 * k);
@@ -54,5 +79,5 @@ const PP_ESPACIO_DIBUJO = (() => {
     }
     c.restore();
   }
-  return Object.freeze({ agujeros, toque, ondas });
+  return Object.freeze({ agujeros, toque, salto, ondas });
 })();

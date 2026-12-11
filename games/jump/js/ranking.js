@@ -1,7 +1,8 @@
 // Fans of Jump · El RANKING MUNDIAL (servidor/63-jump-ranking.sql), en la pestaña «Ranking mundial» de Mis récords: los 50 primeros
 // y, si estás más abajo, tu puesto aparte (de cuántos), sin cargar a todos. Tu mejor marca se sube al acabar una partida con récord
 // (y al arrancar, si aún no está subida); el servidor rechaza las imposibles. En el ranking solo sale tu apodo y tu marca: el nombre
-// que pongas aquí (sin palabrotas ni datos de contacto: lo filtra el servidor) o, si no, «Fan#XXXX».
+// que pongas aquí (sin palabrotas ni datos de contacto: lo filtra el servidor) o, si no, «Fan#XXXX». Con cuenta es el nombre de la cuenta: cambiarlo
+// pasa por el caso de uso de core (CUENTA_NOMBRE_CASOS, tarea 787), que el servidor deja una vez cada 7 días; si dice que no, la ventana dice por qué.
 'use strict';
 
 const RANKING = { datos: null, cargando: false, error: false, t: -99, reto: { datos: null, cargando: false, error: false, t: -99, dia: '' } };   // reto: la clasificación del reto del día (73)
@@ -53,6 +54,7 @@ function pideNombre() {
     <div style="font:800 18px/1.1 'Baloo 2',sans-serif;margin-bottom:6px">${tr('Tu nombre en el ranking')}</div>
     <div style="font:700 13px/1.25 'Baloo 2',sans-serif;color:#7a62a0;margin-bottom:10px">${tr('De 3 a 14 letras. Sin tu nombre real ni datos de contacto: lo verá todo el mundo.')}</div>
     <input maxlength="14" style="width:100%;box-sizing:border-box;font:800 18px 'Baloo 2',sans-serif;padding:8px 10px;border:2px solid #cdb6f7;border-radius:12px;background:#fff;color:#4a3070;text-align:center;outline:none">
+    <div data-aviso role="status" style="font:700 12px/1.25 'Baloo 2',sans-serif;color:#c0503a;margin-top:6px;min-height:0"></div>
     <div style="display:flex;gap:8px;margin-top:12px"><button type="button" data-no style="flex:1;font:800 15px 'Baloo 2',sans-serif;padding:8px;border:2px solid #3d2a5c;border-radius:12px;background:#f1e8fb;color:#7a62a0">${tr('Cancelar')}</button>
     <button style="flex:1;font:800 15px 'Baloo 2',sans-serif;padding:8px;border:2px solid #3d2a5c;border-radius:12px;background:#ffb38a;color:#fff">${tr('Guardar')}</button></div></form>`;
   document.body.appendChild(d);
@@ -61,15 +63,33 @@ function pideNombre() {
   setTimeout(() => i.focus(), 50);
   const cierra = () => d.remove();
   d.querySelector('[data-no]').onclick = cierra;
-  f.onsubmit = e => {
+  const aviso = d.querySelector('[data-aviso]'), boton = f.querySelector('button:not([data-no])');
+  let ocupado = false;
+  const guardaSinCerrar = n => { GUARDA.name = n; salvaGuarda(); RANKING.t = -99; RANKING.reto.t = -99; setTimeout(cargaRanking, 1500); };
+  const guarda = n => { guardaSinCerrar(n); SONIDO.compra(); cierra(); };
+  f.onsubmit = async e => {
     e.preventDefault();
-    const n = i.value.replace(/[^\p{L}\p{N} _.\-]/gu, '').trim().slice(0, 14);
-    if (n.length < 3) { i.style.borderColor = '#e0703e'; return; }
-    GUARDA.name = n; salvaGuarda(); SONIDO.compra();
-    if (hayRanking() && CUENTA.invitado === false) CUENTA.ponNombre(n).catch(() => { /* nombre ya cogido o sin red: vale el de la partida */ });
-    RANKING.t = -99; RANKING.reto.t = -99; setTimeout(cargaRanking, 1500);
-    cierra();
+    const limpio = CUENTA_NOMBRE.limpiar(i.value);
+    if (!limpio.ok) { i.style.borderColor = '#e0703e'; return; }
+    const n = limpio.valor;
+    // con cuenta, el nombre es el de la cuenta: se cambia gratis una vez cada 7 días y primero lo dice el servidor (servidor/299, tarea 787)
+    const conCuenta = hayRanking() && CUENTA.invitado === false;
+    if (!conCuenta || n === GUARDA.name) { guarda(n); return; }
+    if (ocupado) return;
+    ocupado = true; boton.disabled = true; aviso.textContent = tr('Comprobando…');
+    let r = null, yaTiene = '';
+    try {
+      if (!GUARDA.name) { const p = await CUENTA.perfil(); yaTiene = (p && p.nombre) || ''; }   // la primera vez: ¿la cuenta ya tiene nombre?
+      if (!GUARDA.name && !yaTiene) { guarda(n); CUENTA.ponNombre(n).catch(() => { /* sin red: vale el de la partida */ }); return; }   // no: el escrito (la primera vez no cuenta)
+      if (yaTiene && yaTiene !== n) { guardaSinCerrar(yaTiene); i.value = yaTiene; aviso.textContent = tr('Tu cuenta ya se llama {n}: es tu nombre en todos los juegos.', { n: yaTiene }); return; }
+      if (yaTiene) { guarda(n); return; }
+      r = await CUENTA_NOMBRE_CASOS.sesion.cambiar(n);
+    } finally { ocupado = false; boton.disabled = false; }
+    if (r.ok) { guarda(r.nombre); return; }   // aunque cerrara la ventana mientras contestaba: el servidor ya lo cambió
+    i.style.borderColor = '#e0703e';
+    aviso.textContent = tr(CUENTA_NOMBRE.aviso(r.motivo), { f: CUENTA_NOMBRE.cuando(r.desde, IDIOMA.actual) });
   };
+  i.oninput = () => { aviso.textContent = ''; i.style.borderColor = '#cdb6f7'; };
 }
 
 /* ---------- la pestaña ---------- */

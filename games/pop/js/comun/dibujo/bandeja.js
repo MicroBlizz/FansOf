@@ -16,6 +16,8 @@ const PP_BANDEJAS = [
   { id: 'lavanda', nombre: 'Lavanda', precio: 600, filas: [[270, 60, 76], [290, 55, 82]] },
   { id: 'chuche', nombre: 'Chuche', precio: 800, filas: [[345, 85, 72], [195, 85, 72], [52, 95, 70], [130, 65, 70]] },
   { id: 'dorada', nombre: 'Dorada', precio: null, filas: [[45, 95, 62], [40, 90, 72]] },   // solo con el pase
+  // la del Pack Fundador (tarea 415, ADR 401): oro intenso con el reflejo de las de lujo; no se vende ni sale del pase: solo la da el Pack Fundador (`soloFundador`)
+  { id: 'fundador', nombre: 'Fundador', precio: null, soloFundador: true, lujo: true, filas: [[43, 100, 52], [38, 100, 60], [48, 100, 66]] },
   // las de temporada: solo con el Pase dorado de su mes (js/comun/pase/pase-temas.js, tarea #165); en la tienda salen solo si la tienes
   { id: 'escarcha', nombre: 'Escarcha', precio: null, temporada: true, filas: [[200, 90, 82], [190, 70, 88]] },
   { id: 'corazones', nombre: 'Corazones', precio: null, temporada: true, filas: [[340, 90, 78], [350, 85, 84]] },

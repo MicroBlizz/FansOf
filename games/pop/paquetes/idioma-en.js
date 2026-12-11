@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 39 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 40 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
 // Fans of Pop · Inglés: los textos de esta demo (los comunes de la serie están en core/idioma).
 'use strict';
 IDIOMA.add({
@@ -582,16 +582,9 @@ IDIOMA.add({
   "CAMBIAR NOMBRE": "CHANGE NAME",
   "Tu nombre": "Your name",
   "GUARDAR": "SAVE",
-  "Comprobando…": "Checking…",
-  "Ahora te llamas {n}": "You're now called {n}",
+  "Ahora te llamas {n}": "You're now called {n}",   // los avisos del nombre son de core (core/idioma/en-cuenta.js, tarea 787)
   "CREAR CUENTA": "CREATE ACCOUNT",
   "Así te verán en los duelos, el ranking y tus amigos, en todos los juegos. Puedes cambiarlo gratis una vez cada {n} días.": "This is how you'll appear in duels, the ranking and to your friends, in every game. You can change it for free once every {n} days.",
-  "Tiene que tener al menos 3 letras o números.": "It needs at least 3 letters or numbers.",
-  "Ese nombre no está permitido. Prueba con otro.": "That name isn't allowed. Try another one.",
-  "Ya te cambiaste el nombre hace poco: podrás cambiarlo otra vez el {f}.": "You changed your name recently: you can change it again on {f}.",
-  "Para cambiar tu nombre hace falta una cuenta.": "You need an account to change your name.",
-  "Esto todavía no está disponible. Vuelve a probar en un rato.": "This isn't available yet. Try again in a while.",
-  "Sin conexión: prueba otra vez en un rato": "No connection: try again in a while",
 });
 
 ;
@@ -1079,6 +1072,10 @@ IDIOMA.add({
   "¡Jefe! Desliza por burbujas seguidas, en fila o columna.": "Boss! Swipe across bubbles in a line, row or column.",
   "¡Jefe final! Pop en las que quieras de una fila o columna.": "Final boss! Pop any you like from one row or column.",
   "La barra de estrellas baja en tu turno. ¡No tardes!": "The star bar drops on your turn. Be quick!",
+  "A tu rival se le acabó el tiempo": "Your rival ran out of time",
+  "¡Se acabó tu tiempo!": "You ran out of time!",
+  "Has estado fuera demasiado rato": "You were away too long",
+  "{t} · {s} s": "{t} · {s} s",
 });
 
 ;
@@ -1655,6 +1652,44 @@ IDIOMA.add({
   "Te queda 1 hoy": "1 left today",
   "Te quedan {n} hoy": "{n} left today",
   "1 con monedas:": "1 with coins:",
+  "TU MOCHILA": "YOUR BACKPACK",
+});
+
+;
+// Fans of Pop · Inglés: las ofertas de apoyo (tarea 415, ADR 401): Pack Fundador, Sin anuncios, Invita a un café y los botones «GRATIS» del derecho Sin anuncios.
+'use strict';
+IDIOMA.add({
+  "Pack Fundador": "Founder Pack",
+  "SOLO EN EL LANZAMIENTO": "LAUNCH ONLY",
+  "PARA SIEMPRE": "FOREVER",
+  "Sin anuncios": "No ads",
+  "Premios al momento": "Instant rewards",
+  "Invita a un café": "Buy us a coffee",
+  "al equipo de Pop": "for the Pop team",
+  "Café": "Coffee",
+  "Café y churros": "Coffee and churros",
+  "única": "one-time",
+  "insignia": "badge",
+  "{n} h infinitos": "{n} h infinite",
+  "Bandeja Fundador": "Founder tray",
+  "solo fundadores": "founders only",
+  "Insignia «Fundador»": "«Founder» badge",
+  "junto a tu nombre": "next to your name",
+  "Fundador": "Founder",
+  "Del Pack Fundador": "From the Founder Pack",
+  "Solo mientras dure el lanzamiento": "Only while the launch lasts",
+  "Hasta el {d} de {m}": "Until {m} {d}",
+  "Para siempre": "Forever",
+  "Para siempre: los botones de anuncio te dan el premio al momento, con los mismos límites del día.": "Forever: the ad buttons give you the reward right away, with the same daily limits.",
+  "Con tu café nos ayudas a mantener los servidores y a crear más juegos. ¡Muchas gracias!": "Your coffee helps us keep the servers running and make more games. Thank you so much!",
+  "¡Vaya desayuno! Con tus churros mantenemos los servidores encendidos, hacemos mundos nuevos y seguimos creando juegos. Todo el equipo de Fans Of te da las gracias.": "What a breakfast! Your churros keep the servers on, build new worlds and keep the games coming. The whole Fans Of team says thank you.",
+  "enero": "January", "febrero": "February", "marzo": "March", "abril": "April", "mayo": "May", "junio": "June",
+  "julio": "July", "agosto": "August", "septiembre": "September", "octubre": "October", "noviembre": "November", "diciembre": "December",
+  "GRATIS: +{n} TOQUES": "FREE: +{n} TAPS",
+  "GRATIS: +1 CORAZÓN ({n} hoy)": "FREE: +1 HEART ({n} today)",
+  "GRATIS: SEGUIR": "FREE: CONTINUE",
+  "GRATIS: +1": "FREE: +1",
+  "OTRO INTENTO: GRATIS": "ANOTHER TRY: FREE",
 });
 
 ;
@@ -1887,6 +1922,13 @@ IDIOMA.add({
   "¡Trae a tus amigos! Cuando lleguen al nivel 10, premio para los dos.": "Bring your friends! When they reach level 10, you both get a prize.",
   "Invitar": "Invite",
   "Pierdes un corazón del bote; te quedan {n}.": "You lose a heart from your jar; {n} left.",
+  "ESCRIBIR CÓDIGO": "ENTER CODE",
+  "Código de amigo": "Friend code",
+  "Buscando…": "Searching…",
+  "BUSCAR": "SEARCH",
+  "No hay nadie con ese código.": "Nobody has that code.",
+  "Ese es tu propio código.": "That's your own code.",
+  "Escribe el código de tu amigo (8 letras y números).": "Type your friend's code (8 letters and numbers).",
 });
 
 ;

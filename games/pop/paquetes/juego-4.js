@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 100 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 104 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
 // Fans of Pop · JEFES DISFRAZADOS DE CADA MUNDO (tarea 152, nodo A10; diseño en docs/pop/tarea-152/region-2-diseno.md): desde la región 2, cada mundo
 // tiene su jefe (un villano de Microblizz o de Phony disfrazado del mundo) en vez del CEO de siempre. Aquí está la lista y cómo se consulta;
 // los datos de cada región van en su archivo (js/comun/mundos/regiones/r02-jefes.js). Un jefe es un rival más: ppSlimeDe lo encuentra aquí
@@ -176,9 +176,22 @@ function ppSuyasDe(esp, falta, fx, miel, mask, n) {
   }
   if (!fx.prefiere || !esp) return v;
   for (let i = 0; i < falta.length; i++) {
-    if (falta[i] > 0 && ppEsSuya(esp[i], fx.prefiere, falta[i]) && !(fx.miel && miel && miel.has(i))) v.push(i);
+    if (ppSigueArriba(esp, falta, mask, n, i) && ppEsSuya(esp[i], fx.prefiere, falta[i]) && !(fx.miel && miel && miel.has(i))) v.push(i);
   }
   return v;
+}
+// ¿le sirve aún a un compañero la casilla i? Una pieza, si sigue arriba. Un PLANETA, si a su anillo le queda alguna burbuja arriba, esté él
+// hundido o no (su hueco guarda el poder, tarea 804): así no salta a un planeta que ya no revienta nada (Pepins, 10-12-2026, tarea 747).
+// Sin máscara (llamada vieja), solo si el planeta sigue arriba
+function ppSigueArriba(esp, falta, mask, n, i) {
+  if (!(esp && esp[i] === PP_ESP.planeta && mask && n)) return falta[i] > 0;
+  return !!mask[i] && ppEfectoPlaneta(n, mask, i).some(o => o !== i && falta[o] > 0);
+}
+// ¿sigue valiendo, al llegar, la casilla j a la que voló un compañero (ppSaltaSlime, js/comun/partida/partida.js)? Si era de las suyas, si aún
+// lo es (un planeta hundido vale mientras a su anillo le queden burbujas); si no, si sigue arriba y en la solución
+function ppSaltoSirve(T, fx, suyas, j) {
+  if (suyas.includes(j)) return ppSuyasDe(T.esp, T.up, fx, T.miel, T.mask, T.n).includes(j);
+  return !!T.up[j] && T.sol.has(j);
 }
 // los destinos de un salto de `golpes` entre las suyas ya barajadas: las primeras o, con `mismo` (Zorro Guadaña), todos los golpes sobre la primera
 const ppDestinosSalto = (suyas, golpes, mismo) => (mismo ? (suyas.length ? Array(golpes).fill(suyas[0]) : []) : suyas.slice(0, golpes));
@@ -2373,13 +2386,20 @@ function ppEdadPide(siAdulto, alNo) {
 //   capa común (ANUNCIOS.ver: AdMob, H5 o el nuestro de reserva). Salen en la alfa y en desarrollo (con el de prueba) y, en la app y en la
 //   web, cuando se abre el grifo `anuncios` de core en esa plataforma: solo con anuncios de verdad que pagan (ADR 317).
 'use strict';
-const ppHayAnuncios = () => typeof NUCLEO !== 'undefined' && typeof ANUNCIOS !== 'undefined' && !!(NUCLEO.alfa || NUCLEO.desarrollo || ANUNCIOS.abierto());
+// ¿se ponen anuncios aquí? (la plataforma); los botones de anuncio salen además a quien compró «Sin anuncios» (tarea 415): su clic da el premio
+// al momento, también donde no hay anuncios (lo pagó para siempre)
+const ppAnunciosAbiertos = () => typeof NUCLEO !== 'undefined' && typeof ANUNCIOS !== 'undefined' && !!(NUCLEO.alfa || NUCLEO.desarrollo || ANUNCIOS.abierto());
+const ppHayAnuncios = () => ppAnunciosAbiertos() || ppTieneSinAnuncios();
 const ppHoy = () => new Date().toISOString().slice(0, 10);
 function ppAnunciosHoy() { if (SAVE.anuncioDia !== ppHoy()) { SAVE.anuncioDia = ppHoy(); SAVE.anunciosHoy = 0; } return SAVE.anunciosHoy; }
 // ver un anuncio y, si se ha visto entero, dar el premio
+// Con el derecho «Sin anuncios» (tarea 415, ADR 401; js/comun/tienda/apoyo-juego.js) el premio llega al momento, sin anuncio: los topes del día los lleva quien llama
 function ppVerAnuncio(sitio, premio, siNo) {
+  if (PP_APOYO_R.directo(ppTieneSinAnuncios())) { premio(); return; }
   ANUNCIOS.ver(sitio).then(r => { if (r && r.visto) premio(); else if (siNo) siNo(); }).catch(() => { if (siNo) siNo(); });
 }
+// el texto de un botón de anuncio: «VER ANUNCIO: …» o, con el derecho «Sin anuncios», «GRATIS: …» (cada uno con su inglés en el diccionario)
+const ppTextoAnuncio = (conAnuncio, gratis, vars) => tr(PP_APOYO_R.texto(ppTieneSinAnuncios(), conAnuncio, gratis), vars);
 const ppPerlasHtml = (n, px = 30) => `<span class="pp-precio">${ppIcono('i-perla', px, '#ffd1ec')}${n}</span>`;
 // un PRECIO en perlas con sus euros debajo («≈ 0,89 €», tarea #177: las perlas son dinero de verdad). Solo para lo que se paga; los
 // saldos y los premios en perlas van con ppPerlasHtml. Los euros, a lo más caro (js/comun/tienda/precios.js)
@@ -2409,7 +2429,7 @@ function ppOfreceSeguir(T) {
   const sigue = n => { ppCierra(); PP_TRAMOS_PARTIDA.siguio(T); T.limite += n; T.parado = false; ppFlota(tr('+{n} toques', { n }), 270, 240, '#3a8ee6'); play('ppPremio'); };
   t.appendChild(ppBotonPerlas(tr('+{n} TOQUES', { n: PP_CFG.perlas.toquesSeguir }), precio, 'pp-btn', () => sigue(PP_CFG.perlas.toquesSeguir), () => ppOfreceSeguir(T), 'seguir'));
   ppBotonPackSinToques(t, T, sigue);   // tarea #187: Martillo + Bomba + 3 toques por euros (js/comun/tienda/tienda-venta.js)
-  if (ppHayAnuncios() && !T.anuncio) t.appendChild(ppBoton(tr('VER ANUNCIO: +{n} TOQUES', { n: PP_CFG.anuncio.toques }), 'pp-btn2 pp-verde', () => { T.anuncio = true; ppVerAnuncio('pop-toques', () => sigue(PP_CFG.anuncio.toques), () => ppOfreceSeguir(T)); }));
+  if (ppHayAnuncios() && !T.anuncio) t.appendChild(ppBoton(ppTextoAnuncio('VER ANUNCIO: +{n} TOQUES', 'GRATIS: +{n} TOQUES', { n: PP_CFG.anuncio.toques }), 'pp-btn2 pp-verde', () => { T.anuncio = true; ppVerAnuncio('pop-toques', () => sigue(PP_CFG.anuncio.toques), () => ppOfreceSeguir(T)); }));
   t.appendChild(ppBoton(tr('Rendirse'), 'pp-btn2 pp-azul', () => { ppCierra(); T.hecho = true; ppSinToques(); }));
 }
 /* ---------- sin corazones (tarea #246, opción B de Pepins: primero lo gratis) ---------- */
@@ -2421,7 +2441,7 @@ const ppSinCorazonesPrincipal = (hayAnuncio, monedas, precio, quedan = 1) => (ha
 function ppBotonesSinCorazones(t, mas, alLlenar, vuelta = null) {
   const quedan = PP_CFG.anuncio.vidasDia - ppAnunciosHoy();
   const llenar = ppLlenarQuedan(), prin = ppSinCorazonesPrincipal(ppHayAnuncios() && quedan > 0, SAVE.monedas, PP_CFG.precioVidas, llenar);
-  if (prin === 'anuncio') t.appendChild(ppBoton(tr('VER ANUNCIO: +1 CORAZÓN ({n} hoy)', { n: quedan }), 'pp-btn', () => ppVerAnuncio('pop-vida', () => { SAVE.anunciosHoy++; ppSumaCorazonAnuncio(); alLlenar(); })));
+  if (prin === 'anuncio') t.appendChild(ppBoton(ppTextoAnuncio('VER ANUNCIO: +1 CORAZÓN ({n} hoy)', 'GRATIS: +1 CORAZÓN ({n} hoy)', { n: quedan }), 'pp-btn', () => ppVerAnuncio('pop-vida', () => { SAVE.anunciosHoy++; ppSumaCorazonAnuncio(); alLlenar(); })));
   const monedas = ppBotonPrecio(tr('LLENAR'), PP_CFG.precioVidas, prin === 'monedas' ? 'pp-btn' : 'pp-btn2 pp-sec', () => { if (ppLlenaVidas()) alLlenar(); });
   if (prin === 'monedas') t.appendChild(monedas);
   t.appendChild(ppBotonPerlas(tr('LLENAR'), PP_CFG.perlas.vidas, 'pp-btn2 pp-pago', () => { SAVE.vidas = PP_CFG.vida; SAVE.vidaT = Date.now(); ppLlenaAmarillos(); alLlenar(); }, vuelta, 'vidas'));
@@ -2444,7 +2464,7 @@ function ppTienda(vuelta, pestana) {
   if (vuelta !== undefined) { PP_TIENDA_VUELTA = vuelta; ppTiendaOlvida(); }   // sin decir nada (al cambiar de pestaña o al repintar tras comprar) se mantiene
   if (pestana) PP_TIENDA_PESTANA = pestana;
   if (ppVentaCerrada() && PP_TIENDA_PESTANA === 'perlas') PP_TIENDA_PESTANA = 'ayudas';   // un menor no ve los packs con euros
-  const t = ppAbre(`<h2>${tr('Tienda')}</h2><p class="pp-sub pp-tienda-tienes">${ppTiendaTienesHtml()}</p>`, true);   // a donde vuela lo comprado (js/comun/tienda/tienda-vuelo.js, tarea #270)
+  const t = ppAbre(`<h2>${tr('Tienda')}</h2><div class="pp-tienda-tienes" role="group">${ppTiendaTienesHtml()}</div>`, true);   // a donde vuela lo comprado (js/comun/tienda/tienda-vuelo.js, tarea #270)
   const tabs = document.createElement('div'); tabs.className = 'pp-tabs';
   for (const [k, txt] of [['ofertas', tr('Ofertas')], ['perlas', tr('Perlas')], ['ayudas', tr('Ayudas')], ['bandejas', tr('Bandejas')]].filter(([k]) => !(k === 'perlas' && ppVentaCerrada()))) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'pp-tab' + (PP_TIENDA_PESTANA === k ? ' pp-on' : '') + (k === 'perlas' ? ' pp-tab-perlas' : ''); b.textContent = txt;
@@ -2609,7 +2629,7 @@ if (typeof module !== 'undefined') module.exports = PP_AYUDAS_VENTA;
 /* ---------- las pestañas ---------- */
 // `tarjeta(html, alPulsar, clase)` la pone ppTienda
 function ppTiendaOfertas(tarjeta) {
-  if (!ppVentaCerrada()) ppTiendaOfertasEuros(tarjeta);   // un menor no ve nada con euros (tarea #254)
+  if (!ppVentaCerrada()) { ppTiendaApoyo(tarjeta); ppTiendaOfertasEuros(tarjeta); }   // un menor no ve nada con euros (tarea #254); arriba, las de apoyo (tarea 415, js/comun/tienda/apoyo-juego.js)
   ppTiendaInfinitas(tarjeta);
 }
 function ppTiendaOfertasEuros(tarjeta) {
@@ -2646,6 +2666,11 @@ function ppTiendaAyudas(tarjeta, caja) {
     for (const L of lotes) tarjeta(`${ppEtiquetaAyuda(A, `-${L.descuento} %`)}${ppMonton(ppIconoAyuda(k, 34), L.n, 34)}<span>${tr(A.nombre)} x${L.n}</span><small>${tr('Ahorras {n} perlas', { n: L.ahorro })}</small>${ppPerlasPrecioHtml(L.precio, 24)}`, () => compra(L.n, L.precio));
   }
 }
+// la bandeja Fundador sin tenerla: con candado y «Del Pack Fundador» (abre su ventana) mientras el pack sale; si no sale (flag cerrado, menor, ya pasó la fecha), no sale
+function ppTarjetaBandejaFundador(tarjeta, B) {
+  if (!ppFundadorVisible()) return;
+  tarjeta(`${ppBandejaMuestra(B.id, 56)}<span>${tr(B.nombre)}</span><small>${tr('Del Pack Fundador')}</small><span class="pp-candado"><i></i></span>`, () => ppVentanaFundador(ppTiendaDeNuevo), 'pp-bloqueada');
+}
 function ppTarjetaBandeja(tarjeta, B) {
   const tiene = ppTieneBandeja(B.id), puesta = ppBandejaActual().id === B.id;
   if (B.temporada && !tiene) return;   // las de temporada del pase solo salen si ya la tienes (tarea #165)
@@ -2657,7 +2682,10 @@ function ppTarjetaBandeja(tarjeta, B) {
     SAVE.bandeja = B.id; ppGuarda(); ppTienda();
   }, puesta ? 'pp-puesta' : '');
 }
-function ppTiendaBandejas(tarjeta) { for (const B of PP_BANDEJAS) ppTarjetaBandeja(tarjeta, B); }
+// la bandeja Fundador sin tenerla tiene su propia tarjeta (tarea 415); el resto, la de siempre
+function ppTiendaBandejas(tarjeta) {
+  for (const B of PP_BANDEJAS) { if (B.soloFundador && !ppTieneBandeja(B.id)) ppTarjetaBandejaFundador(tarjeta, B); else ppTarjetaBandeja(tarjeta, B); }
+}
 const PP_TIENDA_PESTANAS = { ofertas: ppTiendaOfertas, perlas: ppTiendaPerlas, ayudas: ppTiendaAyudas, bandejas: ppTiendaBandejas };
 /* ---------- comprar solo lo que falta ---------- */
 // no llegan las perlas para algo concreto: el pack más pequeño que llega y, al comprarlo, se hace lo que pediste (`reintenta`).
@@ -2735,7 +2763,7 @@ const PP_VUELO_R = (() => {
 // Fans of Pop · LO QUE COMPRAS VUELA Y LA HUCHA SE ROMPE (tarea #270, Pepins 21-11-2026; boceto B «estallido y vuelo» y hucha 2
 // «martillazo»): al pulsar una tarjeta de la tienda se hace una foto de lo que tienes (PP_VUELO_R, js/comun/tienda/tienda-vuelo-reglas.js); cuando
 // la tienda se vuelve a pintar con la compra hecha (también la de euros, que entrega el servidor), lo ganado sale en abanico de la
-// tarjeta, flota un momento y vuela al «Tienes:» de arriba, que cuenta hacia arriba al llegar cada icono. El vuelo es el de las
+// tarjeta, flota un momento y vuela a «TU MOCHILA» de arriba, que cuenta hacia arriba al llegar cada icono. El vuelo es el de las
 // monedas de la victoria (ppVicVuelaNodo, js/comun/victoria/victoria-panel.js). Solo transform y opacity: va a 60 fps en el móvil. Con «reducir
 // movimiento» en el móvil no vuela nada: la cifra ya sale bien.
 'use strict';
@@ -2754,13 +2782,15 @@ function ppTiendaToque(tarjeta) { PP_VUELO_ANTES = Object.assign({ foto: ppVuelo
 // al cerrar la tienda o abrirla de nuevo desde fuera, la foto deja de valer
 function ppTiendaOlvida() { PP_VUELO_ANTES = null; }
 // una cosa de «Tienes:», con su sitio para que le lleguen los iconos
-const ppTienesHtml = (k, ico, col, n) => `<span class="pp-precio pp-tienes" data-k="${k}">${ppIcono(ico, 28, col)}<span class="pp-tienes-n">${n}</span></span>`;
+// (su `tipo` da el color de la pastilla en la mochila: css/tienda-vuelo.css)
+const ppTienesHtml = (k, ico, col, n, tipo = '') => `<span class="pp-precio pp-tienes${tipo ? ' pp-tienes-' + tipo : ''}" data-k="${k}">${ppIcono(ico, 28, col)}<span class="pp-tienes-n">${n}</span></span>`;
 // el «Tienes:» de arriba de la tienda, en todas las pestañas y con TODO aunque esté a 0, para comparar y ver qué falta (Pepins
-// 10-12-2026): perlas, monedas, cada ayuda y los corazones infinitos (su reloj, o 0 si no tienes)
+// 10-12-2026): perlas, monedas, cada ayuda y los corazones infinitos (su reloj, o 0 si no tienes). Va dentro de TU MOCHILA (opción B del
+// boceto de Pepins, 10-12-2026, tarea 788): un recuadro kawaii con su etiqueta y cada cosa en una pastilla
 function ppTiendaTienesHtml() {
   const cosas = [{ k: 'perlas', tipo: 'perlas' }, { k: 'monedas', tipo: 'monedas' }, ...Object.keys(PP_CFG.ayudas).map(k => ({ k, tipo: 'ayuda' })), { k: 'infinitas', tipo: 'infinitas' }];
   const n = g => (g.tipo === 'ayuda' ? (SAVE.ayudas && SAVE.ayudas[g.k]) || 0 : g.tipo === 'infinitas' ? (ppInfinitas() ? ppInfinitasReloj() : 0) : SAVE[g.k] || 0);
-  return `${tr('Tienes:')} ${cosas.map(g => ppTienesHtml(g.k, ppVueloIco(g), ppVueloColor(g), n(g))).join(' · ')}`;
+  return `<span class="pp-mochila-tit">${tr('TU MOCHILA')}</span>${cosas.map(g => ppTienesHtml(g.k, ppVueloIco(g), ppVueloColor(g), n(g), g.tipo)).join('')}`;
 }
 // la tienda ya está pintada con la compra hecha: si hay algo ganado desde la foto, vuela
 function ppTiendaVuela(t) {
@@ -2777,7 +2807,7 @@ function ppVueloSitio(fila, g) {
   if (ya) return ya;
   const h = document.createElement('span'); h.innerHTML = ppTienesHtml(g.k, ppVueloIco(g), ppVueloColor(g), '');
   const s = h.firstElementChild; s.classList.add('pp-tienes-entra');
-  fila.append(' · ', s);
+  fila.append(s);
   return s;
 }
 // los iconos de `g` salen de `o` y vuelan a `sitio`, que marca la cifra de antes y cuenta al llegar cada uno; al llegar el último, `fin`
@@ -3189,7 +3219,7 @@ function ppAyudaSinPerlas(k, conAnuncio, da) {
       b.disabled = true;   // un doble toque no abre dos anuncios
       ppVerAnuncio('pop-ayuda', () => { apunta(R.conAnuncio(hoy())); da(1); }, () => { b.disabled = false; });
     });
-    b.innerHTML = dos(tr('VER ANUNCIO: +1 GRATIS'), quedan(R.quedanAnuncios(e, cfg)));
+    b.innerHTML = dos(ppTextoAnuncio('VER ANUNCIO: +1 GRATIS', 'GRATIS: +1'), quedan(R.quedanAnuncios(e, cfg)));
     out.push(b);
   }
   const precio = R.precio(PP_CFG.ayudas[k], cfg);
@@ -3456,6 +3486,120 @@ function ppPintaLateralBotones(L) {
   if (ppBienvenidaVisible() && ppPrimerosVe('oferta')) ppBotonPackReloj(boton, 'bienvenida', 'i-perlas', ppVentanaBienvenidaPack);
   if (ppPackMundo2Visible()) ppBotonPackReloj(boton, 'mundo2', 'i-regalo', ppVentanaPackMundo2);
   if (ppInfinitas()) boton('i-infinito', '#ff4a6a', ppInfinitasReloj(), PP_INFINITAS.ventana, false);
+}
+
+;
+// Fans of Pop · LAS OFERTAS DE APOYO EN LA TIENDA (aplicación; tarea 415, ADR 401): lee la partida y dice cuándo sale cada una (las reglas, en
+// js/comun/tienda/apoyo-reglas.js) y pone sus tarjetas arriba de la pestaña Ofertas (js/comun/tienda/tienda-venta.js): el Pack Fundador, ancho y dorado;
+// debajo, en fila, «Sin anuncios» (azul cielo) e «Invita a un café» (rosa). Sus ventanas y la compra, en js/comun/tienda/apoyo-ventanas.js.
+// · ppOfertasApoyo (js/comun/partida/entorno.js): el flag `pop-ofertas-apoyo`. Un menor (ppVentaCerrada) no ve ninguna.
+// · ppTieneSinAnuncios(): el derecho 'sin-anuncios' de la cuenta (reclamos de 'pop', js/comun/tienda/perlas-servidor.js); lo lee ppVerAnuncio (js/comun/tienda/tienda.js).
+// Los datos están en PP_CFG.apoyo (js/comun/partida/ajustes-apoyo.js).
+'use strict';
+const ppTieneSinAnuncios = () => PP_SRV.comprados().includes(PP_CFG.apoyo.sinAnuncios.derecho);
+// el Pack Fundador ya es tuyo: tienes su bandeja o la compra recogida lo dice (SAVE.compras.fundador)
+const ppFundadorComprado = () => ppTieneBandeja(PP_CFG.apoyo.fundador.bandeja) || ppOfertaComprada(PP_CFG.apoyo.fundador.oferta);
+const ppApoyoBase = () => ({ abierto: ppOfertasApoyo(), menor: ppVentaCerrada() });
+const ppFundadorVisible = () => PP_APOYO_R.fundadorVisible({ ...ppApoyoBase(), tiene: ppFundadorComprado(), hasta: PP_CFG.apoyo.fundadorHasta, hoy: ppHoy() });
+const ppSinAnunciosVisible = () => PP_APOYO_R.sinAnunciosVisible({ ...ppApoyoBase(), tiene: ppTieneSinAnuncios(), hayAnuncios: ppAnunciosAbiertos() });
+const ppCafeVisible = () => PP_APOYO_R.cafeVisible(ppApoyoBase());
+// la fila de lo que trae el Pack Fundador en su tarjeta: icono pequeño y una palabra debajo
+function ppFundadorTrae() {
+  const F = PP_CFG.apoyo.fundador, c = (ico, txt) => `<span class="pp-apoyo-trae-c">${ico}<small>${txt}</small></span>`;
+  return `<span class="pp-apoyo-trae">${c(ppIcono('i-perla', 34, '#ffd1ec'), F.perlas)}${c(ppBandejaMuestra(F.bandeja, 30), tr('única'))}`
+    + `${c(ppApoyoIcono('of-fundador', 34), tr('insignia'))}${c(ppIcono('i-infinito', 34, '#ff4a6a'), tr('{n} h', { n: F.infinitas / 60 }))}</span>`;
+}
+// las tarjetas de arriba de Ofertas; `tarjeta(html, alPulsar, clase)` la pone ppTienda
+function ppTiendaApoyo(tarjeta) {
+  const A = PP_CFG.apoyo, vuelta = ppTiendaDeNuevo;
+  if (ppFundadorVisible()) {
+    tarjeta(`<em class="pp-cinta pp-cinta-oro">${tr('SOLO EN EL LANZAMIENTO')}</em>${ppApoyoIcono('of-fundador', 60)}<span>${tr('Pack Fundador')}</span>${ppFundadorTrae()}<b>${A.fundador.precio}</b>`,
+      () => ppVentanaFundador(vuelta), 'pp-ancho pp-apoyo-fundador');
+  }
+  const sin = ppSinAnunciosVisible(), cafe = ppCafeVisible();
+  if (sin) {
+    tarjeta(`<em class="pp-cinta">${tr('PARA SIEMPRE')}</em>${ppApoyoIcono('of-sin-anuncios', 56)}<span>${tr('Sin anuncios')}</span><small>${tr('Premios al momento')}</small><b>${A.sinAnuncios.precio}</b>`,
+      () => ppVentanaSinAnuncios(vuelta), 'pp-apoyo-sin' + (cafe ? '' : ' pp-apoyo-solo'));
+  }
+  if (cafe) {
+    tarjeta(`${ppApoyoIcono('of-cafe', 56)}<span>${tr('Invita a un café')}</span><small>${tr('al equipo de Pop')}</small><b>${A.cafe.precio}</b>`,
+      () => ppVentanaCafe(vuelta), 'pp-apoyo-cafe' + (sin ? '' : ' pp-apoyo-solo'));
+  }
+}
+
+;
+// Fans of Pop · LAS VENTANAS DE LAS OFERTAS DE APOYO (aplicación; tarea 415, ADR 401): el Pack Fundador, «Sin anuncios» e «Invita a un café», y su compra.
+// Toda compra va por el camino de siempre: ppCompraEuros (js/comun/tienda/ofertas.js) → MONEDAS.compraReal, y lo que no son perlas lo recoge ppRecogeCompras
+// (js/comun/tienda/compras-juego.js) con lo que dice el servidor (servidor/305). Con la compra de prueba del panel DEV se da aquí mismo.
+// `vuelta` es la ventana de la que se viene (la tienda): se abre al comprar o al decir «Ahora no»; sin ella solo se cierra.
+// Los textos del café y la fecha del Fundador salen de PP_CFG.apoyo y de PP_APOYO_R (js/comun/tienda/apoyo-reglas.js).
+'use strict';
+const PP_APOYO_MESES = Object.freeze(['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']);
+// al acabar: cierra, repinta el lateral y abre la vuelta; si hay `gracias`, Lola las da. `espera`: antes se pide el estado a la cuenta (el derecho o la pegatina recién comprados)
+function ppApoyoVuelve(vuelta, gracias = null, espera = false) {
+  const f = () => { ppCierra(); ppPintaLateral(); if (vuelta) vuelta(); if (gracias) ppLolaDice(gracias); };
+  if (espera) PP_SRV.arranca().then(f); else f();
+}
+// «Solo mientras dure el lanzamiento» o «Hasta el D de MES»
+function ppFundadorAviso() {
+  const a = PP_APOYO_R.aviso(PP_CFG.apoyo.fundadorHasta);
+  return a.tipo === 'hasta' ? tr('Hasta el {d} de {m}', { d: a.dia, m: tr(PP_APOYO_MESES[a.mes]) }) : tr('Solo mientras dure el lanzamiento');
+}
+const ppCasilla = (ico, txt, pie = '') => `<span class="pp-apoyo-casilla">${ico}<b>${txt}</b>${pie ? `<small>${pie}</small>` : ''}</span>`;
+// lo que se da con una compra de prueba (la de verdad la suma el servidor y la recoge ppRecogeCompras)
+function ppFundadorDa() {
+  const F = PP_CFG.apoyo.fundador;
+  ppDaPremio({ perlas: F.perlas, infinitas: F.infinitas, bandeja: F.bandeja });
+  SAVE.compras = Object.assign(SAVE.compras || {}, { [F.oferta]: true }); SAVE.bandeja = F.bandeja; ppGuarda();
+}
+function ppVentanaFundador(vuelta = null) {
+  const F = PP_CFG.apoyo.fundador, sale = () => ppApoyoVuelve(vuelta);
+  const t = ppAbre(`<h2>${tr('Pack Fundador')}</h2><div class="pp-cofre">${ppApoyoIcono('of-fundador', 110)}</div>
+    <div class="pp-apoyo-casillas">${ppCasilla(ppIcono('i-perla', 40, '#ffd1ec'), tr('{n} perlas', { n: F.perlas }))}
+    ${ppCasilla(ppIcono('i-infinito', 40, '#ff4a6a'), tr('{n} h infinitos', { n: F.infinitas / 60 }))}
+    ${ppCasilla(ppBandejaMuestra(F.bandeja, 38), tr('Bandeja Fundador'), tr('solo fundadores'))}
+    ${ppCasilla(ppApoyoIcono('of-fundador', 40), tr('Insignia «Fundador»'), tr('junto a tu nombre'))}</div>
+    <p class="pp-sub">${ppFundadorAviso()}</p>`, true);
+  const b = ppBoton('', 'pp-btn pp-pago', () => ppCompraEuros(tr('Pack Fundador'), `<p>${tr('{n} perlas', { n: F.perlas })} · ${tr('{n} h infinitos', { n: F.infinitas / 60 })} · ${tr('Bandeja Fundador')}</p>`, F.id, () => { ppFundadorDa(); sale(); }, sale));
+  b.textContent = F.precio;
+  t.appendChild(b);
+  t.appendChild(ppBoton(tr('Ahora no'), 'pp-btn2 pp-azul', sale));
+}
+function ppVentanaSinAnuncios(vuelta = null) {
+  const S = PP_CFG.apoyo.sinAnuncios, sale = () => ppApoyoVuelve(vuelta, null, true);
+  const t = ppAbre(`<h2>${tr('Sin anuncios')}</h2><div class="pp-cofre">${ppApoyoIcono('of-sin-anuncios', 110)}</div>
+    <p class="pp-sub">${tr('Para siempre: los botones de anuncio te dan el premio al momento, con los mismos límites del día.')}</p>`);
+  const b = ppBoton('', 'pp-btn pp-pago', () => ppCompraEuros(tr('Sin anuncios'), `<p>${tr('Para siempre')}</p>`, S.id, () => { PP_SRV.apuntaPrueba(S.derecho); sale(); }, sale));
+  b.textContent = S.precio;
+  t.appendChild(b);
+  t.appendChild(ppBoton(tr('Ahora no'), 'pp-btn2 pp-azul', () => ppApoyoVuelve(vuelta)));
+}
+// los dos cafés: cada uno con su pegatina del perfil, su precio y el texto con que se dan las gracias (PP_CFG.apoyo.gracias)
+const ppCafes = () => [
+  { k: 'cafe', nombre: 'Café', ico: 'of-cafe', P: PP_CFG.apoyo.cafe },
+  { k: 'churros', nombre: 'Café y churros', ico: 'of-churros', P: PP_CFG.apoyo.cafeChurros },
+];
+function ppVentanaCafe(vuelta = null) {
+  const cafes = ppCafes();
+  let elegido = cafes[0];
+  const t = ppAbre(`<h2>${tr('Invita a un café')}</h2><div class="pp-cofre">${ppApoyoIcono('of-cafe', 96)}</div><div class="pp-apoyo-casillas pp-apoyo-cafes"></div>
+    <p class="pp-sub pp-apoyo-gracias"></p>`);
+  const fila = t.querySelector('.pp-apoyo-cafes'), texto = t.querySelector('.pp-apoyo-gracias');
+  const b = ppBoton('', 'pp-btn pp-pago', () => compra());
+  const marca = () => { for (const c of fila.children) c.classList.toggle('pp-on', c.dataset.k === elegido.k); texto.textContent = tr(PP_CFG.apoyo.gracias[elegido.k]); b.textContent = elegido.P.precio; };
+  for (const c of cafes) {
+    const casilla = document.createElement('button'); casilla.type = 'button'; casilla.className = 'pp-apoyo-casilla'; casilla.dataset.k = c.k;
+    casilla.innerHTML = `${ppApoyoIcono(c.ico, 44)}<b>${tr(c.nombre)}</b><small>${c.P.precio}</small>`;
+    casilla.onclick = () => { play('select'); elegido = c; marca(); };
+    fila.appendChild(casilla);
+  }
+  function compra() {
+    const C = elegido, gracias = tr(PP_CFG.apoyo.gracias[C.k]), sale = () => ppApoyoVuelve(vuelta, gracias, true);
+    ppCompraEuros(tr(C.nombre), `<p>${tr(C.nombre)} · ${C.P.precio}</p>`, C.P.id, () => { PP_SRV.apuntaPrueba(PP_PERFIL.reclamo('pegatina', C.P.pegatina)); sale(); }, sale);
+  }
+  marca();
+  t.appendChild(b);
+  t.appendChild(ppBoton(tr('Ahora no'), 'pp-btn2 pp-azul', () => ppApoyoVuelve(vuelta)));
 }
 
 ;
@@ -5223,11 +5367,12 @@ function ppComboPegatina(c, n, t, col, e) {
   c.rotate(-t * 1.2); ppComboNum(c, 'x' + n, 0, -8, 65, '#fff'); ppComboCara(c, 0, 36, 29); c.restore();
 }
 const PP_COMBO_DIBUJOS = Object.freeze({ gomita: ppComboGomita, nube: ppComboNube, pegatina: ppComboPegatina });
-// el letrero del paso n (lleva t s puesto) junto al punto (cx, cy) de la pantalla, dentro de `caja` = { arriba, abajo } (PP_COMBO_LETRERO.sitio).
-// Lo usan los niveles (ppComboKawaii) y la racha de la raid entre todos (js/modos/raid/adaptadores/efectos.js, tarea 448)
+// el letrero del paso n (lleva t s puesto) junto al punto (cx, cy) de la pantalla, dentro de `caja` = { arriba, abajo }: chico, al lado
+// del dedo, subiendo y tambaleándose, como en los niveles (PP_COMBO_LETRERO.alLado; tarea 800). Lo usan los niveles (ppComboKawaii) y los
+// hitos de la racha de la raid (js/modos/raid/adaptadores/efectos.js, tarea 448)
 function ppComboJunto(c, n, t, cx, cy, caja) {
-  const [x, y] = PP_COMBO_LETRERO.sitio(cx, cy, n, caja);
-  ppComboEn(c, n, t, x, y);
+  const L = PP_COMBO_LETRERO, [x, y, giro] = L.alLado(cx, cy, n, t, caja);
+  c.save(); c.translate(x, y); c.rotate(giro); ppComboEn(c, n, t, 0, 0, L.CHICO); c.restore();
 }
 // el letrero del paso n con su centro justo en (x, y), a escala `s` (1 = el de los niveles; la racha de la raid lo pone chico en una esquina)
 function ppComboEn(c, n, t, x, y, s = 1) {
@@ -5243,10 +5388,9 @@ function ppComboEn(c, n, t, x, y, s = 1) {
 // el letrero entero, junto a la burbuja del toque (combo.i) del tablero de geometría g (ppGeom, js/comun/dibujo/pintar.js)
 // (chico, al lado del dedo, subiendo y tambaleándose: PP_COMBO_LETRERO.alLado; tarea 800)
 function ppComboKawaii(c, combo, g) {
-  const { n, t, i } = combo, L = PP_COMBO_LETRERO;
+  const { n, t, i } = combo;
   const [cx, cy] = i >= 0 && i < g.n * g.n ? ppCentro(g, i) : [NaN, NaN];
-  const [x, y, giro] = L.alLado(cx, cy, n, t, { arriba: g.y - 22, abajo: g.y + g.lado - 90 });   // abajo: sin bajar hasta el equipo
-  c.save(); c.translate(x, y); c.rotate(giro); ppComboEn(c, n, t, 0, 0, L.CHICO); c.restore();
+  ppComboJunto(c, n, t, cx, cy, { arriba: g.y - 22, abajo: g.y + g.lado - 90 });   // abajo: sin bajar hasta el equipo
 }
 
 ;
@@ -6235,6 +6379,167 @@ const PP_CUENTA = Object.freeze((() => {
   return { invita, trasVer, exigeParaComprar };
 })());
 if (typeof module !== 'undefined') module.exports = PP_CUENTA;
+
+;
+// Fans of Pop · AVANCE POR DIFICULTAD (dominio, tarea 809 del tablero, ADR 402): hasta dónde ha llegado la jugadora en cada mundo y en
+// cada dificultad (0 fácil, 1 difícil, 2 pesadilla), qué mundos tiene abiertos y qué dificultades puede elegir. El camino fácil del Jardín
+// (`tramo` niveles) va primero; al acabarlo se eligen las tres. El número global `nivel` de las versiones anteriores se sigue moviendo con
+// el fácil para que esas versiones entiendan la partida. Funciones puras: todo entra por parámetros (`cfg`, el estado `e`), sin SAVE, reloj,
+// azar ni dibujo, y nunca se muta la entrada: se devuelven copias. Aún no la usa nadie (se engancha en los nodos siguientes de la tarea 809).
+// cfg = { niveles: [niveles de cada mundo], tramo }; e = { nivel, fac: {m: n}, dif: {m: n}, pes: {m: n}, abierto, pendientes: [m] }.
+'use strict';
+const PP_AVANCE = (() => {
+  const CAMPOS = ['fac', 'dif', 'pes'];               // el campo del estado de cada dificultad (0, 1, 2)
+  const num = v => v || 0;
+  const mayor = (a, b) => Math.max(num(a), num(b));
+  const inicio = (cfg, m) => cfg.niveles.slice(0, m).reduce((a, b) => a + b, 0);
+  const ultimo = cfg => Math.max(0, cfg.niveles.length - 1);
+  const vaPor = (e, m, dif) => num((e[CAMPOS[dif]] || {})[m]);
+  const abierto = e => num(e.abierto);
+  const pendientes = e => e.pendientes || [];
+  const tramoHecho = (e, cfg) => vaPor(e, 0, 0) >= cfg.tramo;
+
+  // las dificultades que puede elegir en el mundo m: ninguna si no está abierto, solo la fácil hasta acabar el tramo del Jardín
+  function dificultades(e, cfg, m) {
+    if (m > abierto(e)) return [];
+    return tramoHecho(e, cfg) ? [0, 1, 2] : [0];
+  }
+  function sePuedeJugar(e, cfg, m, dif, l) {
+    if (!dificultades(e, cfg, m).includes(dif)) return false;
+    return l >= 1 && l <= vaPor(e, m, dif) + 1 && l <= cfg.niveles[m];
+  }
+
+  // copia del estado con `n` niveles ganados en ese mundo y dificultad
+  function conVaPor(e, m, dif, n) {
+    const campo = CAMPOS[dif];
+    return { ...e, [campo]: { ...(e[campo] || {}), [m]: n } };
+  }
+  // el global legado sube solo con el fácil, en el orden de siempre
+  function conLegado(e, cfg, m, dif, l) {
+    return dif === 0 && inicio(cfg, m) + l - 1 === e.nivel ? { ...e, nivel: e.nivel + 1 } : e;
+  }
+  // abre el mundo siguiente al ganar el jefe, si existe y no estaba abierto
+  function abreSiguiente(e, cfg, m) {
+    const sig = m + 1;
+    if (sig >= cfg.niveles.length || sig <= abierto(e)) return { e, abre: null };
+    return { e: { ...e, abierto: sig }, abre: sig };
+  }
+  const sinPendiente = (e, m) => ({ ...e, pendientes: pendientes(e).filter(p => p !== m) });
+
+  function gana(e, cfg, m, dif, l) {
+    if (!sePuedeJugar(e, cfg, m, dif, l)) return { e, nuevo: false, abre: null, saltado: false };
+    const jefe = l === cfg.niveles[m];
+    const saltado = jefe && dif === 0 && pendientes(e).includes(m);
+    const nuevo = saltado || l === vaPor(e, m, dif) + 1;
+    if (!nuevo) return { e: conLegado(e, cfg, m, dif, l), nuevo: false, abre: null, saltado: false };
+    let sig = conLegado(conVaPor(e, m, dif, l), cfg, m, dif, l);
+    if (saltado) sig = sinPendiente(sig, m);
+    const { e: fin, abre } = jefe ? abreSiguiente(sig, cfg, m) : { e: sig, abre: null };
+    return { e: fin, nuevo: true, abre, saltado };
+  }
+
+  // el jefe del mundo m saltado con perlas (solo en fácil, con todo el mundo ganado menos el jefe)
+  function saltaJefe(e, cfg, m) {
+    const jefe = cfg.niveles[m];
+    if (!(jefe > 0) || vaPor(e, m, 0) !== jefe - 1) return { e, abre: null };
+    const hay = m + 1 < cfg.niveles.length;
+    let sig = { ...e, pendientes: [...new Set([...pendientes(e), m])] };
+    if (hay) sig.abierto = mayor(e.abierto, m + 1);
+    if (e.nivel === inicio(cfg, m) + jefe - 1) sig = { ...sig, nivel: inicio(cfg, m + 1) };
+    return { e: sig, abre: hay ? m + 1 : null };
+  }
+
+  // el mundo donde cae el global legado `nivel` (el último si ya lo pasó todo)
+  function mundoDeNivel(cfg, nivel) {
+    const m = cfg.niveles.findIndex((_, i) => nivel < inicio(cfg, i + 1));
+    return m < 0 ? ultimo(cfg) : m;
+  }
+  // el mundo siguiente a cada uno con alguna dificultad completa
+  const completos = (e, cfg) => cfg.niveles.map((n, m) => m + 1)
+    .filter((_, m) => CAMPOS.some((_c, d) => vaPor(e, m, d) >= cfg.niveles[m]));
+
+  // pone al día un estado guardado: nunca baja nada y se puede repetir sin cambios
+  function migra(e, cfg) {
+    const fac = { ...(e.fac || {}) };
+    cfg.niveles.forEach((n, m) => {
+      const legado = Math.min(Math.max(num(e.nivel) - inicio(cfg, m), 0), n);
+      if (legado > num(fac[m])) fac[m] = legado;
+    });
+    const sigPend = pendientes(e).map(m => m + 1);
+    const cand = [abierto(e), mundoDeNivel(cfg, num(e.nivel)), ...completos({ ...e, fac }, cfg), ...sigPend];
+    return { ...e, fac, abierto: Math.min(Math.max(...cand), ultimo(cfg)) };
+  }
+
+  const masLejos = (e, cfg) => {
+    const mundo = abierto(e);
+    return { mundo, nivel: Math.max(...CAMPOS.map((_, d) => vaPor(e, mundo, d))) };
+  };
+  const ganados = e => CAMPOS.reduce((a, c) => a + Object.values(e[c] || {}).reduce((s, n) => s + num(n), 0), 0);
+
+  return Object.freeze({ inicio, vaPor, tramoHecho, abierto, dificultades, sePuedeJugar, gana, saltaJefe, migra, masLejos, ganados });
+})();
+
+;
+// Fans of Pop · AVANCE POR DIFICULTAD en el juego (tarea 809, ADR 402): lo que enchufa la pieza PP_AVANCE (avance-reglas.js) a la partida PP_P.
+// · ppAvanceCfg(): los niveles de cada mundo y el tramo del Jardín (el mayor nivel de PP_CFG.primeros.cosas), calculados.
+// · ppAvanceGana(d, g): apunta una victoria con PP_AVANCE.gana y devuelve { nuevo, saltado?, abre } (con el flag `pop-avance-dificultad`, ppAvanceDificultad en entorno.js).
+// · ppMundoAbierto(): el mundo que cuentan los lectores de «por dónde vas» (cámara, regiones, Memoria, historia…): con el flag, el más alto abierto en cualquier
+//   dificultad (PP_AVANCE.abierto); sin él, el mundo del nivel global de siempre. ppMundoAlcanzado(m): ¿el mundo m ya se ha alcanzado? Mismo criterio.
+// · ppAvancePrimeros(): los niveles ganados que miran los primeros pasos; con el flag, pasado el tramo, los nuevos de cualquier dificultad.
+// · ppHayCamino() / ppNivelPortada(): la portada («Vas por el nivel N» y SEGUIR) y las Opciones (EMPEZAR DE NUEVO), con el mismo criterio.
+// · ppAvancePosicion(src): el mundo y nivel (base 0) que se mandan a los amigos con el flag: el mundo más alto abierto y el avance más largo en él.
+// · ppAvanceSaltaJefe(m) / ppAvanceAplica(e): saltar el jefe con perlas (js/comun/camino/saltar-jefe-juego.js).
+'use strict';
+const ppAvanceCfg = () => ({ niveles: PP_MUNDOS.map(m => m.niveles), tramo: Math.max(...Object.values(PP_CFG.primeros.cosas).map(c => c.nivel)) });
+// el estado que entiende PP_AVANCE, ya puesto al día (migra solo añade)
+const ppAvanceEstado = (src = PP_P) => {
+  const { nivel, fac, dif, pes, abierto, pendientes } = src;
+  return PP_AVANCE.migra({ nivel, fac, dif, pes, abierto, pendientes }, ppAvanceCfg());
+};
+// vuelca en la partida el estado nuevo (sin tocar estrellas, equipo ni lo demás)
+const ppAvanceAplica = e => { Object.assign(PP_P, { nivel: e.nivel, fac: e.fac, dif: e.dif || {}, pes: e.pes || {}, abierto: e.abierto, pendientes: e.pendientes || [] }); };
+// una victoria en el nivel global g del modo d.dif: el mundo y el nivel dentro del mundo salen de ppMundoDe
+function ppAvanceGana(d, g) {
+  const [m, l] = ppMundoDe(g);
+  const r = PP_AVANCE.gana(ppAvanceEstado(), ppAvanceCfg(), m, d.dif || 0, l);
+  ppAvanceAplica(r.e);
+  return { nuevo: r.nuevo, ...(r.saltado ? { saltado: true } : {}), abre: r.abre };
+}
+// el estado tras saltar el jefe del mundo m, o null si no se puede (no se toca la partida hasta pagar)
+function ppAvanceSaltaJefe(m) {
+  const e = ppAvanceEstado(), r = PP_AVANCE.saltaJefe(e, ppAvanceCfg(), m);
+  return r.e === e ? null : r.e;
+}
+// la partida abierta o, en la portada, la guardada (null si no hay camino empezado)
+const ppAvanceFuente = () => PP_P || (SAVE.run && SAVE.run.v === 2 ? SAVE.run : null);
+function ppMundoAbierto() {
+  if (ppAvanceDificultad()) { const f = ppAvanceFuente(); return f ? PP_AVANCE.abierto(ppAvanceEstado(f)) : 0; }
+  return ppMundoDe(Math.min(PP_P ? PP_P.nivel : (SAVE.run && SAVE.run.nivel) || 0, PP_TOTAL_NIVELES - 1))[0];
+}
+const ppMundoAlcanzado = m => (ppAvanceDificultad() ? m <= ppMundoAbierto() : PP_P.nivel >= ppInicioMundo(m));
+// el nivel global donde empieza el mundo abierto (lo que pide la Memoria: qué mundos se ven)
+const ppNivelAbierto = () => PP_AVANCE.inicio(ppAvanceCfg(), ppMundoAbierto());
+// los niveles ganados para los primeros pasos: dentro del tramo, el camino fácil de siempre; pasado el tramo, los nuevos de cualquier dificultad
+function ppAvancePrimeros(nivel, src) {
+  if (!ppAvanceDificultad() || !src) return nivel;
+  const e = ppAvanceEstado(src);
+  return PP_AVANCE.tramoHecho(e, ppAvanceCfg()) ? PP_AVANCE.ganados(e) : nivel;
+}
+function ppAvancePosicion(src) {
+  const l = PP_AVANCE.masLejos(ppAvanceEstado(src), ppAvanceCfg());
+  return { mundo: l.mundo, nivel: Math.min(l.nivel, PP_MUNDOS[l.mundo].niveles - 1) };   // acabado el mundo, se queda en su último nivel
+}
+// la portada: ¿hay camino empezado? y por qué nivel (1 a N) va; con el flag, cuenta cualquier dificultad (el más lejos del mundo más alto abierto)
+function ppHayCamino() {
+  if (!ppAvanceDificultad()) return !!(SAVE.run && SAVE.run.nivel > 0);
+  const f = ppAvanceFuente();
+  return !!f && PP_AVANCE.ganados(ppAvanceEstado(f)) > 0;
+}
+function ppNivelPortada() {
+  if (!ppAvanceDificultad()) return SAVE.run.nivel + 1;
+  const l = PP_AVANCE.masLejos(ppAvanceEstado(ppAvanceFuente()), ppAvanceCfg());
+  return PP_AVANCE.inicio(ppAvanceCfg(), l.mundo) + l.nivel + 1;
+}
 
 ;
 // Fans of Pop · SALTOS DE LOS AMIGOS (dominio, tarea 494 del tablero): la barra rosa de los amigos que saltan al tablero

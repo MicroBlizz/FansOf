@@ -2487,8 +2487,8 @@ const PP_PERFIL_CAT = Object.freeze({
     // el del Espacio Profundo (tarea 753; estrellas con los colores del espacio, elegido por Pepins): `alfa` hasta que la región se abra (755)
     { id: 'espacio-profundo', nombre: 'Espacio Profundo', colores: ['#7ec8ff', '#ff6fae', '#3fcf98'], adorno: 'estrella', logro: 'pasaporte-r4', pasaporte: 4, alfa: true },
     // el de la agenda de Lola (tarea 823): lo da el cofre de la agenda completa; en el borde, el sello del pasaporte de cada mundo como medalla
-    // (`sellos`: lo pinta js/comun/coleccion/pintar-perfil.js; `agenda`: su etiqueta y su aviso en el perfil). `alfa` mientras los regalos de la agenda solo salgan en pruebas
-    { id: 'agenda', nombre: 'Agenda de Lola', colores: ['#ffd166', '#ff8cc6', '#7ec8ff', '#7be0a0'], sellos: true, logro: 'agenda', agenda: true, alfa: true },
+    // (`sellos`: lo pinta js/comun/coleccion/pintar-perfil.js; `agenda`: su etiqueta y su aviso en el perfil)
+    { id: 'agenda', nombre: 'Agenda de Lola', colores: ['#ffd166', '#ff8cc6', '#7ec8ff', '#7be0a0'], sellos: true, logro: 'agenda', agenda: true },
     { id: 'raid', pref: 'raid-', nombre: 'Raid', colores: ['#fff3a0', '#ffc22e', '#ff8a2a'], adorno: 'estrella', img: 'sl-ceo' },
   ],
   frase: [

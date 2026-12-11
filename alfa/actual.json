@@ -1,8 +1,8 @@
 {
- "build": 1929,
- "hash": "4486125",
- "fecha": "2026-12-11T17:42:38Z",
- "mensaje": "Pop: partir partida.js, la ficha de la tienda y el glosario por responsabilidad (tarea 827 del tablero)",
+ "build": 1930,
+ "hash": "4f59fc1",
+ "fecha": "2026-12-11T19:21:40Z",
+ "mensaje": "Pop: los regalos de la agenda de Lola, para todos (tarea 823)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

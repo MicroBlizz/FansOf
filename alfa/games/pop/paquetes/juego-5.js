@@ -11023,17 +11023,16 @@ if (typeof module !== 'undefined') module.exports = PP_AGENDA_REGALOS_R;
 // boceto /mnt/project-files/pop-agenda-regalos/opciones.png): una barra arriba del índice de la agenda con un regalo cada 10 páginas y un cofre
 // al completarla. Un regalo listo lleva su punto rojo (y suma en el aviso del librito del mapa); tocarlo abre un globo con lo que trae y ¡RECOGER!,
 // que entrega de golpe todos los listos. Las reglas, js/comun/agenda/agenda-regalos-reglas.js; los premios, PP_CFG.agendaRegalos; lo recogido, SAVE.agendaRegalos.
-// Solo en pruebas (ppEsPruebas: la alfa y localhost) hasta que Pepins la abra a todos.
-// · activo() · barra() · listos() · html() · engancha(t, repinta) · logros()
+// Para todos desde el 11-12-2026 (Pepins lo probó en la alfa y eligió «Abrir a todos»; antes, solo en pruebas).
+// · barra() · listos() · html() · engancha(t, repinta) · logros()
 'use strict';
 const PP_AGENDA_REGALOS = (() => {
   const R = PP_AGENDA_REGALOS_R;
-  const activo = () => ppEsPruebas();
   function barra() {
     const V = PP_AGENDA.vista();
     return R.barra(V.total, R.cuenta(V), SAVE.agendaRegalos, PP_CFG.agendaRegalos);
   }
-  const listos = () => (activo() ? barra().listos.length : 0);
+  const listos = () => barra().listos.length;
   const icono = t => {
     if (t.cofre) return 'i-cofre';
     const p = t.premio, ay = Object.keys(p.ayudas || {});
@@ -11043,9 +11042,8 @@ const PP_AGENDA_REGALOS = (() => {
   const img = k => `<img src="${PP_LISO ? 'img-liso' : 'img'}/${k}.png" alt="">`;
   const paso = t => `<button type="button" class="pp-agr-paso${t.hecho ? ' pp-agr-hecho' : ''}${t.listo ? ' pp-agr-listo' : ''}${t.cofre ? ' pp-agr-cofre' : ''}"
     style="left:${t.pos}%" data-agr="${t.k}" ${t.listo ? '' : 'tabindex="-1"'}>${img(icono(t))}${t.hecho ? '<i>✓</i>' : ''}<span>${t.n}</span></button>`;
-  // la barra, con su cuenta encima: los tramos que caben (R.ventana) y el cofre; vacía si no está activa o no hay páginas
+  // la barra, con su cuenta encima: los tramos que caben (R.ventana) y el cofre; vacía si no hay páginas
   function html() {
-    if (!activo()) return '';
     const B = barra(), W = R.ventana(B);
     if (!W.tramos.length) return '';
     return `<div class="pp-agr"><div class="pp-agr-t">${tr('{n} de {t} páginas', { n: B.cuenta, t: B.total })}</div>
@@ -11075,7 +11073,7 @@ const PP_AGENDA_REGALOS = (() => {
   }
   // el marco «Agenda de Lola» (tarea 823) es de quien recogió el cofre: el logro 'agenda' del perfil (js/comun/coleccion/perfil-juego.js)
   const logros = () => (R.normaliza(SAVE.agendaRegalos)[R.FIN] ? { agenda: true } : {});
-  return Object.freeze({ activo, barra, listos, html, engancha, logros });
+  return Object.freeze({ barra, listos, html, engancha, logros });
 })();
 
 ;

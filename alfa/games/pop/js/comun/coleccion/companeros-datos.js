@@ -103,7 +103,7 @@ const PP_COMP = (() => {
   // los nuevos con el nombre y el texto de su habilidad, como los de PP_SLIMES (pasiva y texto), para las fichas de siempre
   // la región 2 (js/comun/coleccion/companeros-region2.js: 20 compañeros más y la página «Valle Arcoíris»), para todos desde el 05-12-2026 (tarea 624).
   // `R2` lista sus ids (vacía si ese archivo no está cargado)
-  // y la región 3 (companeros-region3.js: 10 de rescate y la página «Mundo Píxel»), solo en pruebas hasta la tarea 621 (PP_COMP_R3 es null fuera). `R3` lista sus ids
+  // y la región 3 (companeros-region3.js: 10 de rescate y la página «Mundo Píxel»), para todos desde la tarea 621. `R3` lista sus ids
   const R2 = typeof PP_COMP_R2 !== 'undefined' ? PP_COMP_R2 : null;
   const R3 = typeof PP_COMP_R3 !== 'undefined' ? PP_COMP_R3 : null;
   // y la región 4 (companeros-region4.js: 10 de rescate y la página «Espacio Profundo», tarea 747), también solo en pruebas. `R4` lista sus ids

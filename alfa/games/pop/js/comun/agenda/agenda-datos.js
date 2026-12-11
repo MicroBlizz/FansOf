@@ -7,7 +7,7 @@
 const PP_AGENDA_DATOS = (() => {
   const f = Object.freeze;
   const p = (k, titulo, icono, tambien = []) => f({ k, titulo, icono, tambien: f(tambien) });
-  const cap = (id, titulo, icono, color, paginas, solo = null) => f({ id, titulo, icono, color, paginas: f(paginas), solo });   // solo: el interruptor sin el que el capítulo no sale ('pixel', 'bote', 'espacio'; agenda-juego.js)
+  const cap = (id, titulo, icono, color, paginas, solo = null) => f({ id, titulo, icono, color, paginas: f(paginas), solo });   // solo: el interruptor sin el que el capítulo no sale ('bote', 'espacio'; agenda-juego.js)
   return f([
     cap('jugar', 'Cómo se juega', 'pg-corazon', '#ffe36e', [
       p('w1n1', 'Hacer pop', 'i-mano'), p('w1n2', 'Caen las de al lado', 'i-burbujas'), p('w1n3', 'Tus toques', 'i-toques3'),
@@ -20,7 +20,7 @@ const PP_AGENDA_DATOS = (() => {
       p('w5n1', 'La cereza', 'i-cereza'), p('w6n1', 'Todo mezclado', 'i-burbujas'), p('w7n1', 'El cohete', 'i-cohete'),
       p('w8n1', 'La burbujeante', 'f-gota'), p('w9n1', 'El pétalo', 'i-petalo'), p('w10n1', 'El Espacio', 'sl-ceoespacial'),
     ]),
-    // el Mundo Píxel (región 3, tarea 614): solo en pruebas (o con su flag, ppRegionPixel) hasta que la región se abra a todos (tarea 621)
+    // el Mundo Píxel (región 3, tarea 614; abierto a todos con la tarea 621)
     cap('pixel', 'Mundo Píxel', 'i-moneda', '#9fe8b0', [
       p('w21n1', 'El túnel', 'i-burbujas'), p('w22n1', 'Todas las filas', 'i-burbujas'), p('w23n1', 'Arriba y abajo', 'i-petalo'),
       p('w24n1', 'Sin bordes', 'i-estrella'), p('w25n1', 'La moneda píxel', 'i-moneda'), p('w26n1', 'El tesoro escondido', 'i-cofre'),
@@ -37,7 +37,7 @@ const PP_AGENDA_DATOS = (() => {
       // las piezas de los compañeros antes de su mundo (tarea 730)
       p('pocas_aspa', 'Las aspas', 'i-estrella'), p('pocas_petalo', 'Vuelven los pétalos', 'i-petalo'), p('pocas_cohete', 'Vuelven los cohetes', 'i-cohete'),
       p('pocas_aspaGrande', 'El aspa grande', 'i-estrella'),
-    ], 'pixel'),
+    ]),
     // el Espacio Profundo (región 4, tarea 745): solo en pruebas (ppEsPruebas) hasta que la región se abra a todos (tarea 755)
     cap('espacio', 'Espacio Profundo', 'i-planeta', '#ffcf8a', [
       p('w31n1', 'El planeta', 'i-planeta'), p('w32n1', 'Más anillos', 'i-planeta'), p('w33n1', 'Tres golpes', 'i-burbujas'),

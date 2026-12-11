@@ -1,8 +1,8 @@
 {
- "build": 1931,
- "hash": "8c323df",
- "fecha": "2026-12-11T20:40:21Z",
- "mensaje": "Pop: el amigo enseña su tarjeta con marco y postal, y su ficha en estilo gominola (tarea 576)",
+ "build": 1932,
+ "hash": "034d9ab",
+ "fecha": "2026-12-11T21:06:19Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-ldj8w4",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

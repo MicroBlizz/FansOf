@@ -1,14 +1,14 @@
 // Fans of Pop · COMPAÑEROS DE LA REGIÓN 3 «Mundo Píxel» (datos; tarea 616): 10 de rescate (nivel 7 de cada mundo 21 a 30, modo Niveles), con sus 10 habilidades
 // y su página del álbum. Nombres y habilidades elegidos por Pepins el 08-12-2026 (tarjeta); dibujos de Yoshi, versión A salvo el Salón Recreativo (B), preparados
-// con herramientas/comfyui/pop/preparar_companeros_region3.py. Como la región, SOLO EN PRUEBAS (alfa y desarrollo, o el flag pop-mundo-pixel: ppRegionPixel) hasta la 621: fuera de ellas
-// PP_COMP_R3 es null y js/comun/coleccion/companeros-datos.js no suma nada. Mismo formato que la región 2 (companeros-region2.js): `prefiere` es un tipo de
+// con herramientas/comfyui/pop/preparar_companeros_region3.py. Como la región, para todos desde la tarea 621
+// (11-12-2026). Mismo formato que la región 2 (companeros-region2.js): `prefiere` es un tipo de
 // PP_ESP (cohete 3, pétalo 5, aspas 6 a 9, aspa grande 8, moneda 12), una lista, 'especial' o 'tubo' (las pegadas a una tubería: js/comun/mundos/regiones/aspas.js); sin `prefiere`, a burbujas buenas.
 // Todos saltan a piezas que salen en la región 3 (Pepins, 08-12-2026: «Que ayuden en los mundos píxel»).
 // Y 10 escondidos (tarea 723, aprobados por Pepins el 09-12-2026 tal cual la hoja): de día los de Duelos (mundos 21, 23, 25, 27 y 29) y de noche los de
 // Pesadilla (22 a 30, los pares), con 10 habilidades que no repiten ninguna. Su clave en `fx` (dTele, pFoto...) la hacen js/comun/nim/habilidades-duelo-r3.js
 // (Duelos) y js/comun/mundos/pesadilla-companeros-r3.js (Pesadilla).
 'use strict';
-const PP_COMP_R3 = (typeof ppRegionPixel === 'function' && ppRegionPixel()) ? (() => {
+const PP_COMP_R3 = (() => {
   const f = Object.freeze;
   const HAB = f({
     fontanero: f({ modo: 'N', nombre: 'Fontanero', texto: 'Salta a una burbuja pegada a una tubería: revienta también la del otro lado.' }),
@@ -76,4 +76,4 @@ const PP_COMP_R3 = (typeof ppRegionPixel === 'function' && ppRegionPixel()) ? ((
   // los de rescate de los mundos 21 a 30, en orden (PP_RESCATES, js/comun/partida/tablero.js, puestos 20 a 29)
   const RESCATES = f(['minerito', 'tucanloco', 'cactuspinchudo', 'dinogominola', 'bolitanieve', 'piratapeque', 'juguetecuerda', 'aprendizmago', 'gamerjoystick', 'caballerito']);
   return f({ HAB, DIBUJOS, INFO, PAGINA, DONDE, RESCATES });
-})() : null;
+})();

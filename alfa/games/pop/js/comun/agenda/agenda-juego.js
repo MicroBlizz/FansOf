@@ -7,8 +7,8 @@
 const PP_AGENDA = (() => {
   const R = PP_AGENDA_R;
   const estado = () => R.normaliza(SAVE.agenda);
-  // los capítulos que van tras un interruptor (entorno.js): el Mundo Píxel hasta la tarea 621, y Amigos (bote e invitar) hasta que se abra la tarea 756, y el Espacio Profundo solo en pruebas hasta la tarea 755
-  const ABIERTO = Object.freeze({ pixel: () => ppRegionPixel(), bote: () => ppAmigosBote(), espacio: () => ppEsPruebas() });
+  // los capítulos que van tras un interruptor (entorno.js): Amigos (bote e invitar) hasta que se abra la tarea 756, y el Espacio Profundo solo en pruebas hasta la tarea 755
+  const ABIERTO = Object.freeze({ bote: () => ppAmigosBote(), espacio: () => ppEsPruebas() });
   const datos = () => PP_AGENDA_DATOS.filter(c => !c.solo || (ABIERTO[c.solo] ? ABIERTO[c.solo]() : false));
   const vista = () => R.vista(datos(), SAVE.tuto, estado());
   const algunaNueva = () => R.nuevas(datos(), SAVE.tuto, estado()).length > 0;

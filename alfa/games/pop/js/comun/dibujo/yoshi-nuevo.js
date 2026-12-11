@@ -37,7 +37,7 @@ const PP_YOSHI = (() => {
     lavanda: ['lavanda', 'vela', 'luna', 'polilla', 'sombrerito'], cascada: ['arcoiris', 'gota', 'cristal', 'estrellita', 'unicornio'],
   });
   // LA REGIÓN 3 «MUNDO PÍXEL» (tareas 584 y 615): fondo, camino y cositas en píxeles de verdad de los mundos 21 a 30
-  // (herramientas/comfyui/pop/preparar_pixel.py), pintados sin suavizado (esPixel). La región solo existe en pruebas hasta la 621
+  // (herramientas/comfyui/pop/preparar_pixel.py), pintados sin suavizado (esPixel). La región es para todos desde la tarea 621
   // (js/comun/mundos/regiones/r03-mundo-pixel.js). El botón del panel DEV pone uno de estos caminos en el mundo que estés viendo.
   const pixeles = Object.freeze(['cueva', 'selva', 'desierto', 'volcan', 'aurora', 'tesoro', 'juguetes', 'biblioteca', 'arcade', 'castillo']);   // mundos 21 a 30
   const flotasPixel = Object.freeze({

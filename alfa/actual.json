@@ -1,8 +1,8 @@
 {
- "build": 1910,
- "hash": "ad4d1e8",
- "fecha": "2026-12-11T02:56:34Z",
- "mensaje": "Pop «De tu nivel»: SQL 306 (304 y 305 ya en main), con main mezclado",
+ "build": 1911,
+ "hash": "9598239",
+ "fecha": "2026-12-11T04:21:44Z",
+ "mensaje": "Pop: pieza de dominio PP_AVANCE, avance por mundo y dificultad (tarea 809, nodo N2)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

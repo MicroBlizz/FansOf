@@ -8617,17 +8617,21 @@ function ppMiraPresentacion() {
 
 ;
 // Fans of Pop · LOLA SE VA SOLA, las reglas (tarea 813, idea de Pepins del 11-12-2026): qué globos de Lola se quitan solos, sin ¡VALE!, y
-// cuánto tiempo se quedan. El tiempo sale de lo largo de la frase: 13 letras por segundo (lo que pide Netflix en los subtítulos para niños),
-// más un segundo para verla aparecer, entre 3 y 8 segundos. Sin reloj ni página: el reloj y la barrita, en lola-sola.js.
+// cuánto tiempo se quedan. El tiempo sale de lo largo de la frase: 10 letras por segundo, como los bocadillos de los duelos (ADR 398; Pepins
+// lo eligió para que dé tiempo también a un niño que lee despacio), más un segundo para verla aparecer, entre 3 y 8 segundos.
+// Sin reloj ni página: el reloj y la barrita, en lola-sola.js.
 'use strict';
 const PP_LOLA_SOLA = (() => {
-  const LETRAS_POR_SEGUNDO = 13, VER_MS = 1000, MINIMO_MS = 3000, MAXIMO_MS = 8000;
+  const LETRAS_POR_SEGUNDO = 10, VER_MS = 1000, MINIMO_MS = 3000, MAXIMO_MS = 8000;
   // milisegundos que se queda en pantalla una frase
   const ms = texto => Math.min(MAXIMO_MS, Math.max(MINIMO_MS, Math.round(VER_MS + (String(texto || '').length / LETRAS_POR_SEGUNDO) * 1000)));
   // ¿se va sola? No: la manita (`toque`, espera a que toques la burbuja), lo que se lee antes de tocar (`bloquea`: la tienda, la versión
   // importante), lo que trae su propio botón (`vale`: ¡Estrenar!) y los avisos que piden respuesta (`boton`: sin espacio para guardar).
   const seVaSola = f => !!f && !f.toque && !f.bloquea && !f.vale && !f.boton;
-  return Object.freeze({ ms, seVaSola, LETRAS_POR_SEGUNDO, MINIMO_MS, MAXIMO_MS });
+  // ¿se va ya porque se acabó el nivel en el que salió? Sí el consejo del nivel; no lo que explica una ventana (`encima`: victoria, mapa,
+  // tienda, pase…), que sigue su tiempo (Pepins 11-12-2026). nivel: el nivel que se jugaba al salir el globo (null si no había ninguno).
+  const acabaConElNivel = (f, nivel) => seVaSola(f) && !f.encima && !!nivel && !!nivel.hecho;
+  return Object.freeze({ ms, seVaSola, acabaConElNivel, LETRAS_POR_SEGUNDO, MINIMO_MS, MAXIMO_MS });
 })();
 if (typeof module !== 'undefined') module.exports = PP_LOLA_SOLA;
 
@@ -8852,14 +8856,15 @@ function ppLolaSalta() {
 
 ;
 // Fans of Pop · LOLA SE VA SOLA, el reloj (tarea 813; reglas en lola-sola-reglas.js): el globo que no pide respuesta se queda su tiempo
-// con una barrita rosa que se vacía y se va solo. Tocarlo lo quita antes. El tiempo solo corre mientras se ve: con una ventana encima
-// (Lola espera escondida, css/lola.css) o con la app en segundo plano, se para.
+// con una barrita rosa que se vacía y se va solo. Tocarlo lo quita antes, y el consejo de un nivel se va en cuanto el nivel se acaba.
+// El tiempo solo corre mientras se ve: con una ventana encima (Lola espera escondida, css/lola.css) o con la app en segundo plano, se para.
 'use strict';
 const PP_LOLA_RELOJ = (() => {
   const PASO_MS = 100, SALIDA_MS = 250;
-  let f = null, queda = 0, total = 0, id = 0, antes = 0;
+  let f = null, nivel = null, queda = 0, total = 0, id = 0, antes = 0;
   const caja = () => $pp('#pp-lola');
   const barra = () => $pp('#pp-lola-barra');
+  const jugando = () => (PP_P && PP_P.T && !PP_P.T.hecho ? PP_P.T : null);   // el nivel que se está jugando, si hay uno
   const seVe = c => !c.hidden && !document.hidden && getComputedStyle(c).visibility === 'visible';
   function para() { clearInterval(id); id = 0; f = null; }
   // se va: baja con su animación y entra lo siguiente que tenga que decir Lola
@@ -8872,6 +8877,8 @@ const PP_LOLA_RELOJ = (() => {
   function tic() {
     const ahora = performance.now(), paso = ahora - antes; antes = ahora;
     if (PP_LOLA.actual !== f) { para(); return; }
+    nivel = nivel || jugando();   // el nivel puede empezar con el globo ya fuera (el de los corazones amarillos sale antes)
+    if (PP_LOLA_SOLA.acabaConElNivel(f, nivel)) { vete(); return; }
     if (!seVe(caja())) return;
     queda -= paso;
     barra().firstElementChild.style.transform = `scaleX(${Math.max(0, queda / total)})`;
@@ -8882,7 +8889,7 @@ const PP_LOLA_RELOJ = (() => {
     para();
     const b = barra(); b.hidden = !frase;
     if (!frase) return;
-    f = frase; total = queda = PP_LOLA_SOLA.ms($pp('#pp-lola-texto').textContent); antes = performance.now();
+    f = frase; nivel = jugando(); total = queda = PP_LOLA_SOLA.ms($pp('#pp-lola-texto').textContent); antes = performance.now();
     b.firstElementChild.style.transform = 'scaleX(1)';
     id = setInterval(tic, PASO_MS);
   }

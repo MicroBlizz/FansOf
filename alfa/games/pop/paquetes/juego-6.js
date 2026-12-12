@@ -93,9 +93,11 @@ function ppRescateEquipoLleno(panel, fuera) {
 // los textos y los botones. Sale aunque los consejos de Lola estén apagados: no es el tutorial. Sin flag (Arkioner, 4-12-2026). Lo llama ppVentanaSinToques (js/comun/pantallas/pantallas.js) con PP_CONSEJO_VISTA.pon(t).
 'use strict';
 const PP_CONSEJO_VISTA = (() => {
-  // lo que hace cada compañero contra lo que hay en el nivel (`motivo` de PP_CONSEJO: 1 a 4 y 13, el tipo de burbuja que prefiere; o su forma de ayudar)
+  // lo que hace cada compañero contra lo que hay en el nivel (`motivo` de PP_CONSEJO: 1 a 13, el tipo de burbuja que prefiere; o tubo y agujero; o su forma de ayudar)
   const HACE = Object.freeze({
     1: 'Rompe el hielo.', 2: 'Abre las conchas.', 3: 'Apaga los cohetes.', 4: 'Hace pop en las burbujeantes.', 13: 'Hace pop en los planetas.', agujero: 'Usa los agujeros gemelos.',
+    5: 'Hace pop en los pétalos.', 6: 'Hace pop en las aspas.', 8: 'Hace pop en las aspas grandes.', 9: 'Hace pop en las aspas largas.',
+    10: 'Hace pop en los camaleones.', 11: 'Hace pop en los camaleones.', 12: 'Hace pop en las monedas.', tubo: 'Usa las tuberías del túnel.',
     lluvia: 'Hace pop en burbujas por ti.', toques: 'Te da toques de más.', rescate: 'Te salva si te quedas sin toques.',
   });
   const nombre = id => tr(ppSlimeDe(id).nombre);

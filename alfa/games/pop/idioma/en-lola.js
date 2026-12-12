@@ -49,6 +49,13 @@ IDIOMA.add({
   "CONSEJOS DE LOLA: NO": "LOLA'S TIPS: OFF",
   // el consejo al perder un nivel (tarea 547, js/comun/coleccion/consejo-lola.js)
   "Rompe el hielo.": "Breaks the ice.",
+  "Hace pop en los pétalos.": "Pops the petals.",
+  "Hace pop en las aspas.": "Pops the X-Pops.",
+  "Hace pop en las aspas grandes.": "Pops the big X-Pops.",
+  "Hace pop en las aspas largas.": "Pops the long X-Pops.",
+  "Hace pop en los camaleones.": "Pops the chameleons.",
+  "Hace pop en las monedas.": "Pops the coins.",
+  "Usa las tuberías del túnel.": "Uses the tunnel pipes.",
   "Abre las conchas.": "Opens the shells.",
   "Apaga los cohetes.": "Puts out the rockets.",
   "Hace pop en las burbujeantes.": "Pops the fizzy bubbles.",

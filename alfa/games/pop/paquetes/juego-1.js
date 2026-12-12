@@ -2054,12 +2054,14 @@ const PP_COMP_VISTA = (() => {
 // dice qué compañero del modo Niveles conviene poner, conseguir o subir de estrella. Sin SAVE, DOM, reloj ni azar: el estado de la colección,
 // el fx actual de cada compañero (`fxDe`) y si puede subir de estrella (`pasa`) entran por parámetro; los pinta la pantalla de derrota.
 // Usa PP_COMP (js/comun/coleccion/companeros-datos.js), PP_COLE (js/comun/coleccion/coleccion.js), PP_ESC (js/comun/coleccion/escondidos.js) y ppEsSuya (js/comun/mundos/regiones/aspas.js,
-// el aspa de hielo cuenta como hielo): se cargan más tarde que este archivo, pero solo se leen al llamar a las funciones, nunca al cargar.
+// el aspa de hielo cuenta como hielo) y ppVecinasTunel (js/comun/mundos/regiones/tunel.js, el túnel del Mundo Píxel): se cargan más tarde que este archivo, pero solo se leen al llamar a las funciones, nunca al cargar.
 'use strict';
 const PP_CONSEJO = (() => {
-  const TIPOS = Object.freeze([1, 2, 3, 4, 13]);   // lo que ataca `prefiere`: 1 hielo, 2 concha, 3 cohete, 4 burbujeante, 13 planeta (región 4)
+  // lo que ataca `prefiere` (PP_ESP): 1 hielo, 2 concha, 3 cohete, 4 burbujeante, 5 pétalo, 6 a 11 aspas y camaleones, 12 moneda (regiones 2 y 3), 13 planeta (región 4)
+  const TIPOS = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
   const AGUJERO = 'agujero';   // y las burbujas pegadas a un agujero gemelo (región 4, tarea 747): no es un tipo de casilla, se cuenta aparte
-  const ORDEN = Object.freeze([...TIPOS, AGUJERO]);
+  const TUBO = 'tubo';   // y las que alcanzan otra por el túnel (región 3, Minerito; tarea 732): tampoco es un tipo de casilla; cada extremo suma 1, así que una línea de túnel ya cuenta 2 y en los mundos con túnel Minerito va primero (a propósito)
+  const ORDEN = Object.freeze([...TIPOS, AGUJERO, TUBO]);
   const ordenRar = Object.freeze({ c: 0, r: 1, e: 2, l: 3 });
   const f = Object.freeze;
   // ¿tiene la casilla i un agujero gemelo a su lado (arriba, abajo, izquierda o derecha)? PP_DIRS y ppEsAgujero: js/comun/mundos/regiones/espacio.js
@@ -2067,16 +2069,24 @@ const PP_CONSEJO = (() => {
     const x = (i % n) + dx, y = Math.floor(i / n) + dy;
     return x >= 0 && y >= 0 && x < n && y < n && ppEsAgujero(esp[y * n + x]);
   });
+  // el tipo de la casilla i: el de su pieza o, si es una burbuja normal pegada a un agujero gemelo, AGUJERO; sin nada de eso, undefined
+  function tipoDe(esp, n, i) {
+    const t = TIPOS.find(x => ppEsSuya(esp[i], x));
+    return t || (!esp[i] && pegadaAgujero(esp, n, i) ? AGUJERO : undefined);
+  }
+  // ¿es un extremo de túnel con otro al otro lado? (el aspa no: su dibujo revienta otra cosa; igual que ppSuyasDe en regiones/aspas.js)
+  const esTubo = (esp, n, mask, i) => !(esp[i] >= PP_ESP.aspa && esp[i] <= PP_ESP.moneda) && ppVecinasTunel(n, mask, i).length > 0;
   // cuántas casillas de cada tipo (con `mask` verdadero); sin tablero, nada
   function obstaculos(esp, mask) {
     const r = {};
     if (!esp) return f(r);
     const n = Math.round(Math.sqrt(esp.length));
+    const suma = t => { r[t] = (r[t] || 0) + 1; };
     for (let i = 0; i < esp.length; i++) {
       if (!(mask && mask[i])) continue;
-      const t = TIPOS.find(x => ppEsSuya(esp[i], x));
-      if (t) r[t] = (r[t] || 0) + 1;
-      else if (!esp[i] && pegadaAgujero(esp, n, i)) r[AGUJERO] = (r[AGUJERO] || 0) + 1;   // una burbuja normal pegada a un agujero gemelo
+      const t = tipoDe(esp, n, i);
+      if (t) suma(t);
+      if (esTubo(esp, n, mask, i)) suma(TUBO);
     }
     return f(r);
   }
@@ -2092,7 +2102,9 @@ const PP_CONSEJO = (() => {
   function tiposVivos(obst) {
     return ORDEN.filter(t => (obst[t] || 0) >= 2).sort((a, b) => obst[b] - obst[a] || ORDEN.indexOf(a) - ORDEN.indexOf(b));
   }
-  const especialistas = (tipo, fxDe) => idsN().filter(id => fxDe(id).prefiere === tipo);
+  // `prefiere` puede ser un tipo o una lista de tipos (Tucán: aspas; Aprendiz: cohetes y pétalos)
+  const atiende = (prefiere, tipo) => (Array.isArray(prefiere) ? prefiere.includes(tipo) : prefiere === tipo);
+  const especialistas = (tipo, fxDe) => idsN().filter(id => atiende(fxDe(id).prefiere, tipo));
   const estrellasDe = (e, id) => e.tiene[id].est;
   function masEstrellas(e, ids) {
     return ids.reduce((mejor, id) => (mejor === null || estrellasDe(e, id) > estrellasDe(e, mejor) ? id : mejor), null);
@@ -2105,7 +2117,7 @@ const PP_CONSEJO = (() => {
   // lo que cuesta quitar a un puesto: un especialista de un tipo que pide el nivel no se toca; el resto vale su ayuda
   function valorPuesto(id, fxDe, vivos) {
     const p = fxDe(id).prefiere;
-    return p && vivos.includes(p) ? Infinity : ayuda(fxDe(id));
+    return p && vivos.some(t => atiende(p, t)) ? Infinity : ayuda(fxDe(id));
   }
   // el puesto de menos valor para este nivel (empate: el último del equipo); null si hay casilla libre
   function peorPuesto(e, fxDe, vivos) {

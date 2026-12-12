@@ -125,14 +125,38 @@ const PP_VIC_ZOOM_MIN = 0.6;   // lo más que se encoge la ventana de victoria p
 function ppVicEncaja(t) {
   requestAnimationFrame(() => {
     if (!t.isConnected || !t.classList.contains('pp-gana')) return;
-    const m = t.parentElement, cs = getComputedStyle(m);
-    const libre = m.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-    t.style.setProperty('--vic-zoom', '1'); t.classList.remove('pp-vic-rueda');
-    if (t.scrollHeight <= libre) return;
-    t.classList.add('pp-vic-justa');
-    if (t.scrollHeight <= libre) return;
-    const zoom = libre / t.scrollHeight;
-    t.style.setProperty('--vic-zoom', String(Math.max(PP_VIC_ZOOM_MIN, zoom)));
-    t.classList.toggle('pp-vic-rueda', zoom < PP_VIC_ZOOM_MIN);   // ni encogida cabe: que se desplace (css/victoria.css)
+    ppVicMide(t);
+    ppVicRed(t);
   });
+}
+// mide con el alto de la ventana y decide: caben, se aprieta, se encoge o se desplaza (la parte vieja de ppVicEncaja)
+function ppVicMide(t) {
+  const m = t.parentElement, cs = getComputedStyle(m);
+  const libre = m.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  t.style.setProperty('--vic-zoom', '1'); t.classList.remove('pp-vic-rueda');
+  if (t.scrollHeight <= libre) return;
+  t.classList.add('pp-vic-justa');
+  if (t.scrollHeight <= libre) return;
+  const zoom = libre / t.scrollHeight;
+  t.style.setProperty('--vic-zoom', String(Math.max(PP_VIC_ZOOM_MIN, zoom)));
+  t.classList.toggle('pp-vic-rueda', zoom < PP_VIC_ZOOM_MIN);   // ni encogida cabe: que se desplace (css/victoria.css)
+}
+/* ---------- red de seguridad: SIGUIENTE siempre a la vista (tarea 830) ---------- */
+// En un iPad con Safari la victoria del nivel 3 no se podía pasar: el botón SIGUIENTE quedaba fuera de la pantalla. El encogido de arriba mide
+// con zoom, que cada navegador cuenta a su manera, y puede dar por bueno lo que no cabe. Esta red no mide nada: mira con IntersectionObserver
+// si SIGUIENTE se VE de verdad en la pantalla y, si no, pone la ventana a desplazarse con SIGUIENTE fijo abajo (css/victoria.css).
+const PP_VIC_RED_MS = 1600;   // tras la entrada (0,5 s) y el temblor de las 3 estrellas (hasta 1,45 s): antes, el botón aún no está en su sitio
+const PP_VIC_RED_VISTO = 0.98;   // fracción del botón que tiene que verse
+const ppVicRedPlazo = new WeakMap();
+function ppVicRed(t) {
+  clearTimeout(ppVicRedPlazo.get(t));
+  ppVicRedPlazo.set(t, setTimeout(() => {
+    const b = t.isConnected && t.offsetHeight > 0 && t.querySelector(':scope > .pp-btn');   // sin ventana a la vista no hay nada que vigilar
+    if (!b || typeof IntersectionObserver !== 'function') return;
+    const io = new IntersectionObserver(es => {
+      io.disconnect();
+      if (t.isConnected && es[es.length - 1].intersectionRatio < PP_VIC_RED_VISTO) t.classList.add('pp-vic-rueda');
+    });
+    io.observe(b);
+  }, PP_VIC_RED_MS));
 }

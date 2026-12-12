@@ -851,16 +851,13 @@ const MONEDAS = (() => {
     cambio: 200,   // lo que cuesta 1 comprada en ganada al cambiar (el doble de lo que vale: cambiar sale caro a propósito). 0 = sin puente
   };
   const mezcla = (a, b) => { const o = Object.assign({}, a); for (const k in b || {}) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && typeof b[k] !== 'function' ? mezcla(a[k] || {}, b[k]) : b[k]; return o; };
-  const remota = () => {   // la config `monedas` del servidor para este juego (ratio, nombres…); si no llega, la fila antigua de flags (dato es JSON); si está mal escrito, se ignora
+  const remota = () => {   // la config `monedas` del servidor para este juego (ratio, nombres…); si no llega o está mal escrita, se ignora
     const c = typeof NUCLEO !== 'undefined' && NUCLEO.configRemota && NUCLEO.configRemota('monedas');
-    if (c && typeof c === 'object') return c;
-    const r = typeof NUCLEO !== 'undefined' && NUCLEO.flagRemoto && NUCLEO.flagRemoto('monedas');
-    if (!r || !r.dato) return null;
-    try { return JSON.parse(r.dato); } catch (e) { return null; }
+    return c && typeof c === 'object' ? c : null;
   };
   // ¿este juego va con las dos monedas? Basta con que lo declare en AJUSTES.monedas (publicado en todos el 19-10-2026; antes iba tras un flag).
-  // La fila `monedas` de `flags` del juego sigue existiendo solo como configuración (dato = ratio y cambio) y el servidor la mira para cobrar
-  // el gashapón en oro y el pase en gemas (servidor/47 y 48): su `valor` tiene que seguir en true mientras el juego declare AJUSTES.monedas.
+  // El servidor cobra el gashapón en oro y el pase en gemas (servidor/47 y 48) solo con el grifo `monedas` del juego abierto (servidor/277):
+  // tiene que seguir abierto en /gestion → Config mientras el juego declare AJUSTES.monedas.
   const activo = () => typeof AJUSTES !== 'undefined' && !!AJUSTES.monedas;
   const conf = () => mezcla(mezcla(BASE, typeof AJUSTES !== 'undefined' && AJUSTES.monedas), remota());
   const mon = cual => { const c = conf(); return cual === 'comprada' ? c.comprada : c.ganada; };

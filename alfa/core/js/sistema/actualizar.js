@@ -99,7 +99,18 @@ const ACTUALIZAR = (() => {
     }
     return { mira, alEstado, instalar, actualizarYa, preguntar, lista: () => lista, contada: () => contada, obligada: () => obligada, ultimo: () => ultimo };
   }
-  return { crear, decide, DIAS_ENTRE, ESPERA_MS, PRIORIDAD_OBLIGAR };
+  // por qué no se conecta con el plugin nativo (diagnóstico, tarea 777): 'sin_capacitor', 'no_nativa', 'sin_comprobar' (Capacitor sin isPluginAvailable),
+  // 'plugin_no_registrado' (la app no trae «Actualizar») o 'sin_registrar' (Capacitor sin registerPlugin); null si todo está bien. nombres: los plugins que la app dice tener
+  function motivoSinPlugin(C) {
+    if (!C) return { motivo: 'sin_capacitor', plugins: [] };
+    const plugins = Array.isArray(C.PluginHeaders) ? C.PluginHeaders.map(h => h && h.name).filter(Boolean) : [];
+    if (typeof C.isNativePlatform !== 'function' || !C.isNativePlatform()) return { motivo: 'no_nativa', plugins };
+    if (typeof C.isPluginAvailable !== 'function') return { motivo: 'sin_comprobar', plugins };
+    if (!C.isPluginAvailable('Actualizar')) return { motivo: 'plugin_no_registrado', plugins };
+    if (typeof C.registerPlugin !== 'function') return { motivo: 'sin_registrar', plugins };
+    return { motivo: null, plugins };
+  }
+  return { crear, decide, motivoSinPlugin, DIAS_ENTRE, ESPERA_MS, PRIORIDAD_OBLIGAR };
 })();
 
 if (typeof document !== 'undefined' && typeof window !== 'undefined') {
@@ -108,11 +119,13 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
     let P = null;
     const plugin = () => {
       if (P !== null) return P;
-      const C = window.Capacitor;
-      P = C && typeof C.isNativePlatform === 'function' && C.isNativePlatform() && typeof C.isPluginAvailable === 'function' && C.isPluginAvailable('Actualizar') && typeof C.registerPlugin === 'function' ? C.registerPlugin('Actualizar') : false;
+      P = ACTUALIZAR.motivoSinPlugin(window.Capacitor).motivo ? false : window.Capacitor.registerPlugin('Actualizar');
       return P;
     };
-    if (!plugin()) return;   // en la web y en las versiones de la app sin el plugin: nada (el diagnóstico lo dice: no hay ACTUALIZAR.ultimo)
+    ACTUALIZAR.sinPlugin = ACTUALIZAR.motivoSinPlugin(window.Capacitor);   // para el diagnóstico del panel DEV: por qué no hay plugin (o null)
+    if (ACTUALIZAR.sinPlugin.motivo) return;   // en la web y en las versiones de la app sin el plugin: nada (el diagnóstico dice por qué: ACTUALIZAR.sinPlugin)
+    try { armar(); } catch (e) { ACTUALIZAR.errorInicio = String((e && e.message) || e); }   // si algo falla al conectar (también registerPlugin), el diagnóstico lo enseña
+    function armar() {
     const hayHook = n => typeof HOOKS !== 'undefined' && !!(HOOKS[n] && HOOKS[n].length);
     const abierto = () => NUCLEO.grifo('aviso-actualizar', 'Avisar en la app de Android de la versión nueva de Google Play; cerrado, no se pregunta', true);   // grifo de emergencia (ADR 396); abierto sin fila
     const a = ACTUALIZAR.crear({
@@ -137,6 +150,7 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
     ACTUALIZAR.ultimo = a.ultimo;
     ACTUALIZAR.preguntar = a.preguntar;
     ACTUALIZAR.estado = () => ({ grifo: abierto(), lista: hayHook('actualizacion-lista'), obligatoria: hayHook('actualizacion-obligatoria'), empezado });
+    }
   })();
 }
 if (typeof module !== 'undefined') module.exports = ACTUALIZAR;

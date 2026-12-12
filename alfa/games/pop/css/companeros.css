@@ -100,6 +100,9 @@
 #pp-ui .pp-cm-carta.pp-cm-dorado::after, #pp-ui .pp-cm-casilla.pp-cm-dorado::after, .pp-cm-aro-oro::after { content: ''; position: absolute; inset: -20%; pointer-events: none;
   background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.85) 50%, transparent 62%); transform: translateX(-120%); animation: pp-oro-destello 3.2s ease-in-out infinite; }
 #pp-ui .pp-cm-casilla.pp-cm-dorado { position: relative; }
+/* en las cartas, el brillo solo en las que se ven (clase pp-cm-ve, ppAlbBrilloVisible; tarea 833): las de fuera no gastan capas */
+#pp-ui .pp-cm-carta.pp-cm-dorado:not(.pp-cm-ve) { animation: none; }
+#pp-ui .pp-cm-carta.pp-cm-dorado:not(.pp-cm-ve)::after { display: none; }
 #pp-ui .pp-cm-carta.pp-cm-dorado .pp-cm-estrellas { color: #ff8a3d; }
 /* la cinta de la rareza de un dorado (tarea 374, boceto A): arriba, con su color y su nombre; las estrellas y el modo bajan */
 #pp-ui .pp-cm-carta.pp-cm-dorado { padding-top: 34px; }

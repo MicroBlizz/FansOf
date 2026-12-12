@@ -52,6 +52,19 @@ function ppCompMini(id, lado, falta = false) {
   else caja.appendChild(ppMiniatura('sl-' + id, lado));
   return caja;
 }
+// la miniatura con sus lienzos ya pintados cambiados por imágenes fijas: el móvil pone cada lienzo en una capa aparte y, con las 80 cartas del
+// álbum, al hacer scroll no llegaba a pintar las cintas ni las estrellas de algunas (tarea 833). Si el navegador no deja leer el lienzo
+// (un dibujo de otro origen), se queda el lienzo: se ve igual, solo pesa más
+function ppCompFijo(caja) {
+  for (const cv of caja.querySelectorAll('canvas')) {
+    let src;
+    try { src = cv.toDataURL(); } catch (e) { if (e && e.name === 'SecurityError') continue; throw e; }
+    const im = document.createElement('img');
+    im.src = src; im.alt = ''; im.draggable = false; im.style.cssText = cv.style.cssText;
+    cv.replaceWith(im);
+  }
+  return caja;
+}
 // el color de la silueta de un escondido que falta: un tono suave del papel del álbum
 const PP_COMP_SOMBRA = '#d9b3a0';
 // el dibujo de Yoshi (o su repuesto) relleno de un solo color: se pinta y se tiñe todo lo opaco

@@ -4,7 +4,7 @@
 // y la silueta «?» de los que faltan (la de verdad, con su pista, si es un escondido: ADR 199; marco dorado a las 5 estrellas). Tocar una carta abre su ficha: subir una estrella, comprarlo si es de la tienda o cómo se consigue.
 // Las reglas son las de js/comun/coleccion/coleccion.js; lo que hay que enseñar sale de js/comun/coleccion/companeros-vista.js. Aquí solo se pinta y se pregunta.
 'use strict';
-const PP_ALB = { tab: 'album', modo: 'N', aviso: '' };
+const PP_ALB = { tab: 'album', modo: 'N', aviso: '', vigia: null };   // vigia: el que mira qué dorados se ven (ppAlbBrilloVisible)
 const PP_ALB_MODOS = Object.freeze({ N: 'Niveles', P: 'Pesadilla', D: 'Duelos' });
 const PP_ALB_ERRORES = Object.freeze({
   lleno: 'Equipo lleno: quita uno o abre otra casilla.', monedas: 'Te faltan monedas', sin_repetido: 'Te faltan repetidos para subirle una estrella.',
@@ -47,7 +47,7 @@ function ppAlbCartaNombre(c, id) {
   const texto = et.texto === '{m} {n}' ? `${mundo} ${d.n}` : et.texto === '{m}' ? mundo : tr(et.texto);
   return `<span class="pp-cm-nom"><span class="pp-cm-et pp-cm-et-${et.tipo}">${c.escondido ? ppCompMomento(c.momento, 16) : ''}${ppEsc(texto)}</span></span>`;
 }
-const ppAlbCartaDibujo = (c, id, lado) => c.silueta ? ppCompSombra(id, lado) : ppCompMini(id, lado, !c.tiene);
+const ppAlbCartaDibujo = (c, id, lado) => ppCompFijo(c.silueta ? ppCompSombra(id, lado) : ppCompMini(id, lado, !c.tiene));   // imagen fija, no lienzo (tarea 833)
 // `extra`: una clase más (en Mi equipo, 'pp-cm-puesto'); `alTocar`: qué hace al tocarla
 function ppAlbCarta(e, id, extra, alTocar) {
   const c = PP_COMP_VISTA.carta(e, id), b = document.createElement('button');
@@ -115,8 +115,18 @@ function ppVentanaCompaneros(tab) {
   t.append(ppAlbSaldo(), ppAlbTabs());
   if (PP_ALB.aviso) t.appendChild(ppPfEl('p', 'pp-pf-aviso', ppEsc(PP_ALB.aviso)));
   if (PP_ALB.tab === 'album') ppAlbumLlena(t); else ppEquipoLlena(t);
-  ppBotonVolver(t, () => { PP_ALB.aviso = ''; ppCierra(); }, { tema: 'companeros' });
+  ppAlbBrilloVisible(t);
+  ppBotonVolver(t, () => { PP_ALB.aviso = ''; if (PP_ALB.vigia) PP_ALB.vigia.disconnect(); ppCierra(); }, { tema: 'companeros' });
   t.scrollTop = antes;
+}
+// el brillo de los dorados (latido y destello) solo en las cartas que se ven: cada uno es una capa animada y, todas a la vez, el móvil
+// dejaba cartas a medio pintar al hacer scroll (tarea 833). Sin IntersectionObserver brillan todas, como antes
+function ppAlbBrilloVisible(t) {
+  if (PP_ALB.vigia) PP_ALB.vigia.disconnect();
+  const dorados = t.querySelectorAll('.pp-cm-carta.pp-cm-dorado');
+  if (typeof IntersectionObserver !== 'function') { for (const d of dorados) d.classList.add('pp-cm-ve'); return; }
+  PP_ALB.vigia = new IntersectionObserver(es => { for (const x of es) x.target.classList.toggle('pp-cm-ve', x.isIntersecting); }, { root: t });
+  for (const d of dorados) PP_ALB.vigia.observe(d);
 }
 /* ---------- la ficha de un compañero ---------- */
 // la cabeza de la ficha: el dibujo (en un aro dorado si tiene las 5 estrellas), su nombre, su rareza y sus estrellas

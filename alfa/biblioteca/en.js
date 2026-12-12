@@ -173,6 +173,9 @@ IDIOMA.add({
   "El nuevo (prototipo). La cafetería de Microblizz: corta, cocina, sirve y asciende de becario a CEO sin quemar la cocina. En solitario o a dobles en el mismo teclado, sin ratón.": "The new one (prototype). Microblizz's cafeteria: chop, cook, serve and climb from intern to CEO without burning the kitchen down. Solo or as a duo on the same keyboard, no mouse.",
   "El nuevo (prototipo). El último taxi con conductor de Bahía Microblizz: lleva pasajeros contra el reloj, corre carreras por la calle y dale esquinazo a la policía. En 3D, con ciudad, montaña, río y túneles.": "The new one (prototype). The last taxi with a human driver in Microblizz Bay: take passengers against the clock, race in the streets and give the police the slip. In 3D, with a city, a mountain, a river and tunnels.",
   "Cocina": "Cooking",
+  // descripciones de tarjetas que faltaban (index.html, tarea 296 del tablero)
+  "El escondite con pintura: cuélate en la estación de Microblizz, píntate como el suelo con el cuentagotas y el pincel, congélate y que los becarios no te despidan. O coge tú la linterna y encuentra a los cinco colados.": "Hide-and-seek with paint: sneak into the Microblizz station, paint yourself like the floor with the eyedropper and the brush, freeze and don't let the interns fire you. Or grab the flashlight yourself and find the five intruders.",
+  "El nuevo (prototipo). Carriles horizontales como un runner: CrazyBunny y los líderes sobre sus vehículos, esquivando las olas y los fajos de Microblizz. Con árbol de talentos y campaña de 12 mundos.": "The new one (prototype). Horizontal lanes like a runner: CrazyBunny and the leaders on their vehicles, dodging Microblizz's waves and wads of cash. With a talent tree and a 12-world campaign.",
   // Fans of Chef, Rumble v2 y Rumble Clásico (tarjetas de index.html)
   "Caza": "Hunting",
   "Arte pintado": "Painted art",

@@ -17,6 +17,9 @@ const ppDevAcc = {   // las acciones que usan un botón y, a veces, un atajo
   paseMas: () => ppPaseSuma(30),   // el pase lleva sus puntos aparte (SAVE.pase.p2)
   mundos: () => { if (!PP_P && !ppSigueCamino()) ppNuevaRuta(); PP_P.nivel = PP_TOTAL_NIVELES; PP_P.pendientes = []; ppGuardaCamino(); },
   companeros: () => ppColeGuarda(PP_COLE.todosAlMaximo(ppCole())),   // 5 estrellas y casillas al tope (Pepins, 25-11-2026)
+  // tarea 835: todos menos los místicos, el mítico y el Panda, con las páginas sin cobrar, para recoger cada premio como un jugador (Pepins, 12-12-2026)
+  albumListo: () => ppColeGuarda(PP_COLE.albumParaRecoger(ppCole())),
+  misticosLlenos: () => PP_MIS.gana(PP_MIS.tengo()),   // la barra de todos los místicos que tienes, llena
 };
 // pinta botones en filas de `caja`: cada fila es una lista de [texto, accion]; el estado (si lo hay) se pone al día tras cada pulsación
 function ppDevBotones(caja, filas, alTocar) {
@@ -56,7 +59,7 @@ const UTILIDADES_JUEGO = [{ titulo: 'Dinero y vidas', resumen: () => `${tr('Perl
         ['Regalo: de cero', () => { SAVE.diasSeguidos = null; SAVE.regaloDia = ''; PP_PASE_VISTO.regalo = false; }], ['Amigos: te adelanta uno', ppAdelantoDev]],
     ]);
   } }, { titulo: 'Mundos y compañeros', resumen: () => (SAVE.devCopiaCamino ? tr('Hay copia del camino guardada') : ''),
-  atajos: [ppDevAtajo('Abrir todos los mundos', ppDevAcc.mundos), ppDevAtajo('Compañeros al máximo', ppDevAcc.companeros)],
+  atajos: [ppDevAtajo('Abrir todos los mundos', ppDevAcc.mundos), ppDevAtajo('Compañeros al máximo', ppDevAcc.companeros), ppDevAtajo('Álbum listo para recoger', ppDevAcc.albumListo)],
   pinta(caja) {
     const pinta = () => {
       caja.innerHTML = '';
@@ -65,6 +68,7 @@ const UTILIDADES_JUEGO = [{ titulo: 'Dinero y vidas', resumen: () => `${tr('Perl
         [[(SAVE.devCopiaCamino ? '● ' : '') + tr('Ponerme en el jefe del Jardín'), ppDevAlJefe], ['Devolver mi partida', ppDevDevuelve]],
         [['Burbuja arcoíris: compañero nuevo', () => ppDevBurbuja(true)], ['Burbuja arcoíris: repetido', () => ppDevBurbuja(false)]],   // tarea #329: para probar el duelo por un escondido
         [['Todos los compañeros al máximo', ppDevAcc.companeros]],
+        [['Álbum listo para recoger', ppDevAcc.albumListo], ['Místicos con la barra llena', ppDevAcc.misticosLlenos]],   // tarea 835
         [[(PP_YOSHI.probando() ? '● ' : '') + tr('Ver el camino en píxeles (prueba)'), ppDevCaminoPixel]],   // tarea 584: la región 3 «Mundo Píxel»
       ], () => pinta());
     };

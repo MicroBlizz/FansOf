@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 111 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 113 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
 // Fans of Pop · JEFES DISFRAZADOS DE CADA MUNDO (tarea 152, nodo A10; diseño en docs/pop/tarea-152/region-2-diseno.md): desde la región 2, cada mundo
 // tiene su jefe (un villano de Microblizz o de Phony disfrazado del mundo) en vez del CEO de siempre. Aquí está la lista y cómo se consulta;
 // los datos de cada región van en su archivo (js/comun/mundos/regiones/r02-jefes.js). Un jefe es un rival más: ppSlimeDe lo encuentra aquí
@@ -1731,6 +1731,7 @@ function ppBandejaParaTablero(estilo, idPuesta) {
 const PP_CARGA_REPARTO = (() => {
   const MUNDO = 'mundo:';
   const grupoMundo = m => MUNDO + m;
+  const grupoFondo = k => 'fondo:' + k;   // el fondo de un mundo (fondo-<clave>) por sí solo: lo piden los paneles de perfil y la Memoria, que no abren el mundo
   const esMundo = g => g.startsWith(MUNDO);
   const numeroDe = g => Number(g.slice(MUNDO.length));
   const dedupe = lista => [...new Set(lista)];
@@ -1750,11 +1751,11 @@ const PP_CARGA_REPARTO = (() => {
     const estilo = k.split('-')[1];
     return Object.keys(c.estilos).filter(i => c.estilos[i] === estilo).map(Number);
   }
-  // los grupos de un dibujo: 'comun' (siempre), 'mundo:N' (el fondo, las flotantes y las burbujas de estilo de ese mundo), 'fondos' (los
-  // de todos los mundos: los muestran la Memoria y el perfil), 'animales', 'feria' y 'perfil'
+  // los grupos de un dibujo: 'comun' (siempre), 'mundo:N' (el fondo, las flotantes y las burbujas de estilo de ese mundo), 'fondo:<dibujo>' (ese
+  // fondo solo: lo muestran la Memoria y los paneles de perfil sin abrir el mundo), 'animales', 'feria' y 'perfil'
   function gruposDe(k, c) {
     const i = c.fondos.indexOf(k);
-    if (i >= 0) return [grupoMundo(i), 'fondos'];
+    if (i >= 0) return [grupoMundo(i), grupoFondo(k)];
     if (c.propias && c.propias[k]) return c.propias[k].map(grupoMundo);   // de la región 2: su camino, sus cositas y su jefe (propiasDe)
     if (k.startsWith('bm-')) return mundosDeEstilo(k, c).map(grupoMundo);
     if (k.startsWith('f-') && !c.flotantes.includes(k)) return mundosDeFlotante(k, c).map(grupoMundo);
@@ -1793,7 +1794,7 @@ const PP_CARGA_REPARTO = (() => {
     if (claves.every(tiene)) return 'lista';
     return claves.some(k => !tiene(k) && falladas.has(k)) ? 'falla' : 'espera';
   }
-  return Object.freeze({ grupoMundo, mundoDeRun, mundosPrimera, gruposDe, propiasDe, reparte, clavesDe, estado });
+  return Object.freeze({ grupoMundo, grupoFondo, mundoDeRun, mundosPrimera, gruposDe, propiasDe, reparte, clavesDe, estado });
 })();
 
 ;
@@ -1801,15 +1802,15 @@ const PP_CARGA_REPARTO = (() => {
 // guardado, mucho antes que principal.js, y pide ya los dibujos de img-liso/ mientras el resto del código aún baja:
 //  · la PRIMERA tanda es lo de la portada, el camino, los compañeros y Animales y jugar el mundo del jugador y el siguiente: la splash de core espera solo a esta
 //    (ppArranque, ADR 091 y tarea #130: nunca se ven dibujos de repuesto);
-//  · la SEGUNDA va por detrás, al acabar la primera: los fondos, flotantes y burbujas de estilo de los demás mundos, el arte del perfil
+//  · la SEGUNDA va por detrás, cuando la portada ya está pintada (trasPortada) y en reposo, en trozos pequeños: los fondos, flotantes y burbujas de estilo de los demás mundos, el arte del perfil
 //    y la Feria.
 // Quien abre algo que usa dibujos de la segunda (un nivel de otro mundo, los fondos del perfil o de la Memoria…) pregunta antes con
-// PP_CARGA.espera(grupos, siga): si aún no han llegado, sale un aviso corto y `siga` corre cuando lleguen; si alguno no llegó ni al
+// PP_CARGA.espera(grupos, siga): si aún no han llegado, se piden ya solo sus claves y sale un aviso corto; `siga` corre cuando lleguen ellas; si alguno no llegó ni al
 // segundo intento, el aviso de fallo con REINTENTAR (como la splash). El reparto es puro: js/comun/partida/carga-reparto.js.
 'use strict';
 const PP_CARGA = (() => {
   const R = PP_CARGA_REPARTO, falladas = new Set();
-  let ctx = null, primera = null, todas = null, fallo = false;
+  let ctx = null, primera = null, fallo = false;
   const pend = new Set();   // las esperas vivas: { grupos, siga, descarta, pantalla }
 
   // las listas que el reparto necesita, juntadas de lo que ya hay cargado (PP_ESTILO_MUNDO: qué burbujas de estilo lleva cada mundo)
@@ -1822,28 +1823,71 @@ const PP_CARGA = (() => {
       propias: R.propiasDe(fondos, piezasDe, PP_LISTA_IMG) };
     return ctx;
   }
-  // los dibujos propios de un mundo por su fondo: su jefe disfrazado si lo tiene (js/comun/mundos/regiones/jefes.js; regiones 1 y 2) y, en
-  // la región 2, también su fondo y su camino y sus cositas que flotan (js/comun/dibujo/yoshi-nuevo.js). Sin PP_YOSHI (los tests de la carga sola), ninguno
+  // los dibujos propios de un mundo por su fondo: su jefe disfrazado si lo tiene (js/comun/mundos/regiones/jefes.js; regiones 1 y 2) y lo suyo de
+  // Yoshi (PP_YOSHI.delMundo en js/comun/dibujo/yoshi-nuevo.js): el camino de la región 1 y las cositas que flotan de las
+  // regiones 2 a 4 (tarea 687; la Pesadilla del Jardín y los bichos sin cara son opcionales y van aparte: `opcionales`). Sin PP_YOSHI (los tests de la carga sola), ninguno
   function piezasDe(fondo) {
     if (typeof PP_YOSHI === 'undefined') return [];
-    const w = String(fondo).replace('fondo-', ''), jefe = PP_JEFES.delFondo(fondo), suyo = jefe ? ['sl-' + jefe.id] : [];
-    if (!PP_YOSHI.mundos.includes(w)) return suyo;
-    return [...PP_YOSHI.piezasDe(w), ...PP_YOSHI.flotasDe(fondo), ...suyo];
+    const jefe = PP_JEFES.delFondo(fondo), suyo = jefe ? ['sl-' + jefe.id] : [];
+    return [...PP_YOSHI.delMundo(fondo, PP_FLOTA_MUNDO[fondo] || []), ...suyo];
   }
   // la lista entera que se reparte: la de siempre (PP_LISTA_IMG) más los fondos y los dibujos propios de los mundos de la región 2 que haya
   let entera = null;
   const listaEntera = () => entera || (entera = [...new Set([...PP_LISTA_IMG, ...contexto().fondos.flatMap(piezasDe)])]);
+  // los OPCIONALES de todos los mundos (PP_YOSHI.opcionalesDe): la Pesadilla pintada y los bichos sin cara. El juego va sin ellos, así que no están en
+  // ningún grupo que se espere: se bajan al final de la cola en reposo y su fallo no se apunta ni se enseña (tarea 687)
+  const opcionalesTodos = () => {
+    if (typeof PP_YOSHI === 'undefined') return [];
+    const ya = new Set(listaEntera());
+    return [...new Set(contexto().fondos.flatMap(f => PP_YOSHI.opcionalesDe(f, PP_FLOTA_MUNDO[f] || [])))].filter(k => !ya.has(k));
+  };
   const anota = faltan => { faltan.forEach(k => falladas.add(k)); return faltan; };
 
-  // pide la primera tanda ya y, al acabar, la segunda. Devuelve la promesa de la primera (los que no llegaron; vacía si todo fue bien).
+  /* ---------- pedir dibujos: sin repetir y sin estorbar ---------- */
+  const vuelo = new Map();   // las claves que ahora mismo bajan → su promesa (true si llegó): una clave en vuelo no se vuelve a pedir
+  let crea = () => new Image(), cola = null, colaOpcional = [], bajada = null;
+  const TROZO = 10, SEGURA_MS = 10000;
+  const una = k => {
+    if (ppTieneImg(k)) return Promise.resolve(true);
+    if (vuelo.has(k)) return vuelo.get(k);
+    const p = ppCargaUna(k, ppRuta((PP_LISO ? 'img-liso/' : 'img/') + k + '.png'), crea).then(ok => { vuelo.delete(k); return ok; });
+    vuelo.set(k, p);
+    return p;
+  };
+  // los que no llegaron ni al segundo intento (vacía si todo fue bien)
+  const pide = lista => Promise.all(lista.map(una)).then(llegados => lista.filter((k, i) => !llegados[i]));
+  // ceder el hilo: el navegador avisa cuando está en reposo (requestIdleCallback; el WebView de Android lo trae) y, si no, un respiro corto
+  const cede = () => new Promise(ok => (typeof requestIdleCallback === 'function' ? requestIdleCallback(() => ok(), { timeout: 1000 }) : setTimeout(ok, 50)));
+  // la segunda tanda, en reposo: trozos de TROZO dibujos uno tras otro, saltando lo que ya llegó o ya está en vuelo, cediendo entre trozo y trozo.
+  // Devuelve los que no llegaron (los apunta en `falladas`); con `obligatoria` false (los opcionales) no apunta ni devuelve nada
+  async function bajaEnReposo(lista, obligatoria = true) {
+    const fallos = [];
+    for (let i = 0; i < lista.length; i += TROZO) {
+      const trozo = lista.slice(i, i + TROZO).filter(k => !ppTieneImg(k) && !vuelo.has(k));
+      if (trozo.length) { const faltan = await pide(trozo); if (obligatoria) fallos.push(...anota(faltan)); }
+      await cede();
+    }
+    return fallos;
+  }
+
+  // pide la primera tanda ya (la segunda espera a trasPortada). Devuelve la promesa de la primera (los que no llegaron; vacía si todo fue bien).
   // Solo arranca una vez: ppArranque la vuelve a pedir y recibe la misma, ya en marcha. `nueva` crea cada imagen (los tests, una de mentira)
   function arranca(nueva = () => new Image(), mundo = null) {
     if (primera) return primera;
+    crea = nueva;
     const m = mundo === null ? R.mundoDeRun(SAVE.run, ppMundoDe, PP_TOTAL_NIVELES) : mundo;
     const tandas = R.reparte(listaEntera(), contexto(), m);
-    primera = ppCargaImagenes(nueva, tandas.primera).then(anota);
-    todas = primera.then(f1 => ppCargaImagenes(nueva, tandas.segunda).then(anota).then(f2 => [...f1, ...f2]));
+    cola = tandas.segunda; colaOpcional = opcionalesTodos();
+    primera = pide(tandas.primera).then(anota);
+    // la red segura: si nadie avisa de la portada (tests, otros arranques) la segunda sale sola a los SEGURA_MS; el juego tiene que poder seguir sin red
+    const seguro = setTimeout(trasPortada, SEGURA_MS);
+    if (seguro && seguro.unref) seguro.unref();
     return primera;
+  }
+  // la portada ya está pintada (js/principal.js): empieza la segunda tanda, en reposo. Una sola vez; devuelve la promesa de que acabe (los tests la esperan)
+  function trasPortada() {
+    if (!bajada && cola) bajada = bajaEnReposo(cola).then(async fallos => { await bajaEnReposo(colaOpcional, false); return fallos; });
+    return bajada || Promise.resolve([]);
   }
 
   /* ---------- el aviso de espera (css/espera.css) ---------- */
@@ -1891,8 +1935,15 @@ const PP_CARGA = (() => {
     if (est === 'falla') { muestraFalla(); descarta(); return true; }
     const e = { grupos, siga, descarta, pantalla: PP_PANT.actual };
     pend.add(e); muestraEspera();
-    todas.then(() => alLlegar(e));
+    pide(claves(grupos)).then(anota).then(() => alLlegar(e));   // ya y solo lo suyo, por delante de la cola en reposo
     return true;
+  }
+  // pedir sin avisar: para lo que no es de lo que se está haciendo (el fondo del panel del rival en un duelo en vivo). Ni capa de espera ni
+  // fallo: `alLlegar` corre si llegan todos los dibujos de los grupos y, si no llegan, no pasa nada (quien lo pide se queda con lo de por defecto)
+  function pideCallado(grupos, alLlegar = () => {}) {
+    arranca();
+    if (estado(grupos) === 'lista') { alLlegar(); return; }
+    pide(claves(grupos)).then(faltan => { if (!faltan.length) alLlegar(); });
   }
   // lo mismo para quien no tiene nada que repetir: `siga` corre ya si los dibujos están o, si no, cuando lleguen
   function cuando(grupos, siga) { if (!espera(grupos, siga)) siga(); }
@@ -1904,6 +1955,8 @@ const PP_CARGA = (() => {
   }
   // lo que necesita jugar un nivel, Memoria o ver el camino de un mundo
   const deMundo = m => [R.grupoMundo(m)];
+  // lo que necesita pintar esos fondos (por el nombre del dibujo, 'fondo-mar') sin abrir su mundo: el panel de perfil, la muestra de Memoria. Sin nombre, nada
+  const deFondos = claves => [...new Set(claves.filter(Boolean))].map(R.grupoFondo);
   // la red de abajo: por si algo entró en un mundo sin preguntar, ppArranque mira cada poco el mundo de la pantalla y, si sus dibujos
   // no están, pone el aviso encima hasta que lleguen. Solo hay una espera a la vez
   let vigilando = false;
@@ -1915,7 +1968,7 @@ const PP_CARGA = (() => {
     const libre = () => { vigilando = false; };
     espera(grupos, libre, libre);
   }
-  return Object.freeze({ arranca, espera, cuando, cancela, vigila, deMundo });
+  return Object.freeze({ arranca, trasPortada, espera, cuando, pideCallado, cancela, vigila, deMundo, deFondos, una });   // `una`: pedir un dibujo sin repetir lo que ya baja (PP_YOSHI)
 })();
 if (typeof Image === 'function') PP_CARGA.arranca();   // en el navegador, ya: los dibujos empiezan a bajar con el código
 
@@ -2432,7 +2485,7 @@ const PP_RECREATIVA_VISTA = (() => {
 // Fans of Pop · TIENDA (fase 3, 30-10-2026: «la monetización de Candy Crush»): las PERLAS, la moneda de pago (como sus lingotes
 // de oro), y los ANUNCIOS con premio. Todo voluntario y a precio fijo; nada con azar se paga (ADR 004).
 // · Sin toques: ver un anuncio (+3 toques, una vez por intento), +5 toques con perlas (cada vez más caro) o rendirse (−1 corazón).
-// · Sin corazones: el reloj, un anuncio (+1 corazón, 3 al día) o llenarlos con perlas; lo demás, plegado en «Más opciones».
+// · Sin corazones: el reloj, llenarlos con monedas (siempre), un anuncio de más (+1 corazón, 3 al día) o llenarlos con perlas; lo demás, plegado en «Más opciones».
 // · La tienda de perlas: los paquetes con euros pasan por la ventana de compra de core (MONEDAS.compraReal: Google Play en la app,
 //   Paddle en la web cuando se abra; hasta que existan los productos, avisa de que llegarán con la app). Los anuncios los pone la
 //   capa común (ANUNCIOS.ver: AdMob, H5 o el nuestro de reserva). Salen en la alfa y en desarrollo (con el de prueba) y, en la app y en la
@@ -2486,23 +2539,22 @@ function ppOfreceSeguir(T) {
   t.appendChild(ppBoton(tr('Rendirse'), 'pp-btn2 pp-azul', () => { ppCierra(); T.hecho = true; ppSinToques(); }));
 }
 /* ---------- sin corazones (tarea #246, opción B de Pepins: primero lo gratis) ---------- */
-// qué va en el botón rosa grande: el anuncio si hay y quedan hoy; si no, llenar con monedas si llegan y aún se puede hoy (`quedan`,
-// tarea 699); si tampoco, ninguno (y lo único grande es el dorado de perlas)
-const ppSinCorazonesPrincipal = (hayAnuncio, monedas, precio, quedan = 1) => (hayAnuncio ? 'anuncio' : monedas >= precio && quedan > 0 ? 'monedas' : null);
-// en `t`: el rosa (lo gratis) y el dorado (llenar con perlas, con sus euros). En `mas` (la caja de «Más opciones»): llenar con
-// monedas cuando no es el rosa
-function ppBotonesSinCorazones(t, mas, alLlenar, vuelta = null) {
-  const quedan = PP_CFG.anuncio.vidasDia - ppAnunciosHoy();
-  const llenar = ppLlenarQuedan(), prin = ppSinCorazonesPrincipal(ppHayAnuncios() && quedan > 0, SAVE.monedas, PP_CFG.precioVidas, llenar);
-  if (prin === 'anuncio') t.appendChild(ppBoton(ppTextoAnuncio('VER ANUNCIO: +1 CORAZÓN ({n} hoy)', 'GRATIS: +1 CORAZÓN ({n} hoy)', { n: quedan }), 'pp-btn', () => ppVerAnuncio('pop-vida', () => { SAVE.anunciosHoy++; ppSumaCorazonAnuncio(); alLlenar(); })));
-  const monedas = ppBotonPrecio(tr('LLENAR'), PP_CFG.precioVidas, prin === 'monedas' ? 'pp-btn' : 'pp-btn2 pp-sec', () => { if (ppLlenaVidas()) alLlenar(); });
-  if (prin === 'monedas') t.appendChild(monedas);
+// sin corazones (tarea 368, Pepins 12-12-2026): el de monedas va siempre (apagado si no llegan o si ya llenaste hoy, tarea 699), debajo el
+// anuncio (verde hoja, si hay y quedan hoy) y el dorado de perlas con sus euros. `alLlenar` se llama al llenar los corazones; `vuelta`, la
+// ventana a la que vuelve la compra con perlas
+function ppBotonesSinCorazones(t, alLlenar, vuelta = null) {
+  const quedan = PP_CFG.anuncio.vidasDia - ppAnunciosHoy(), llenar = ppLlenarQuedan();
+  const monedas = ppBotonPrecio(tr('LLENAR'), PP_CFG.precioVidas, 'pp-btn', () => { if (llenar > 0 && ppLlenaVidas()) alLlenar(); });
+  if (llenar <= 0) monedas.disabled = true;
+  t.appendChild(monedas);
+  if (llenar <= 0) {   // ya se llenaron hoy con monedas (tarea 699): lo dice y Lola lo explica la primera vez
+    t.insertAdjacentHTML('beforeend', `<p class="pp-sub">${tr('Con monedas, una vez al día. ¡Mañana otra vez!')}</p>`);
+    if (SAVE.monedas >= PP_CFG.precioVidas) ppTutorial('llenarDia');   // solo si lo que frena es el día, no que falten monedas
+  }
+  if (ppHayAnuncios() && quedan > 0) {
+    t.appendChild(ppBotonAnuncio(ppTextoAnuncio('VER ANUNCIO: +1 CORAZÓN ({n} hoy)', 'GRATIS: +1 CORAZÓN ({n} hoy)', { n: quedan }), 'pop-vida', () => { SAVE.anunciosHoy++; ppSumaCorazonAnuncio(); alLlenar(); }));
+  }
   t.appendChild(ppBotonPerlas(tr('LLENAR'), PP_CFG.perlas.vidas, 'pp-btn2 pp-pago', () => { SAVE.vidas = PP_CFG.vida; SAVE.vidaT = Date.now(); ppLlenaAmarillos(); alLlenar(); }, vuelta, 'vidas'));
-  if (prin === 'monedas') return;
-  if (llenar > 0) { mas.appendChild(monedas); return; }
-  // ya se llenaron hoy con monedas (tarea 699): lo dice en «Más opciones» y Lola lo explica la primera vez
-  mas.insertAdjacentHTML('beforeend', `<p class="pp-sub">${tr('Con monedas, una vez al día. ¡Mañana otra vez!')}</p>`);
-  if (SAVE.monedas >= PP_CFG.precioVidas) ppTutorial('llenarDia');   // solo si lo que frena es el día, no que falten monedas
 }
 /* ---------- la tienda (con pestañas, como Candy Crush) ---------- */
 // OFERTAS (pack de bienvenida, la de atasco, la hucha y el pase) · PERLAS (los paquetes con euros) · AYUDAS (con perlas, sueltas o
@@ -2552,6 +2604,63 @@ function ppCompraPack(p, alAcabar = () => ppTienda()) {
     if (r && r.real) { PP_SRV.arranca().then(alAcabar); return; }   // la de verdad la entrega el servidor: se le pide el saldo
     ppPerlas(p.perlas); play('ppPremio'); alAcabar();   // compra de prueba (desarrollo)
   }, p.id);
+}
+
+;
+// Fans of Pop · TOPE DEL DÍA DE LOS ANUNCIOS EXTRA (dominio puro; tarea 368 del tablero, Pepins 12-12-2026): cuántas veces al día se ha visto
+// el anuncio de cada sitio (corazones infinitos, Feria). Sin DOM, SAVE ni reloj: el día llega como texto (AAAA-MM-DD) y el estado se devuelve nuevo.
+// Además, `dobla`: lo que da de más el anuncio del regalo diario (monedas y ayudas x2). Se guarda en SAVE.anuncioExtra (js/comun/tienda/anuncio-boton.js); los topes, en PP_CFG.anuncioExtra (js/comun/partida/ajustes-anuncios.js).
+'use strict';
+const PP_ANUNCIO_DIA = Object.freeze((() => {
+  // lo guardado, si es de hoy; si es de otro día (o no hay nada), el día empieza de cero
+  const de = (guardado, hoy) => (guardado && guardado.dia === hoy ? { dia: hoy, usos: { ...(guardado.usos || {}) } } : { dia: hoy, usos: {} });
+  const quedan = (e, sitio, tope) => Math.max(0, tope - (e.usos[sitio] || 0));
+  const usa = (e, sitio) => ({ dia: e.dia, usos: { ...e.usos, [sitio]: (e.usos[sitio] || 0) + 1 } });
+  // el anuncio dobla las monedas y las ayudas de un premio (las perlas y los corazones infinitos, no: las perlas son dinero, ADR 004). { extra, total }
+  // o null si no hay nada que doblar
+  const dobla = p => {
+    const ayudas = p.ayudas && Object.keys(p.ayudas).length ? p.ayudas : null;
+    if (!p.monedas && !ayudas) return null;
+    const veces = o => Object.fromEntries(Object.entries(o).map(([k, n]) => [k, n * 2]));
+    return {
+      extra: { ...(p.monedas ? { monedas: p.monedas } : {}), ...(ayudas ? { ayudas: { ...ayudas } } : {}) },
+      total: { ...p, ...(p.monedas ? { monedas: p.monedas * 2 } : {}), ...(ayudas ? { ayudas: veces(ayudas) } : {}) },
+    };
+  };
+  return { de, quedan, usa, dobla };
+})());
+
+;
+// Fans of Pop · EL BOTÓN DE ANUNCIO EXTRA (tarea 368 del tablero, Pepins 12-12-2026): el botón verde hoja de «VER ANUNCIO: …» que va DEBAJO del
+// de monedas en las ventanas de pago. Nunca lo sustituye. Se apaga al primer toque (un doble toque no abre dos anuncios, ADR 167) y, si el anuncio
+// no se ve entero, vuelve a encenderse. Con el derecho «Sin anuncios» el premio llega al momento (ppVerAnuncio, js/comun/tienda/tienda.js).
+// · ppBotonAnuncio(texto, sitio, premio, { sub, n, siNo }): el botón; `sub` es una línea pequeña debajo (lo que queda hoy); `n`, cuántos anuncios seguidos (1).
+// · ppAnuncioDia(sitio): cuántas veces queda hoy el anuncio de `sitio` y qué hace falta para apuntar una (`apunta()`).
+// · ppVerAnuncios(n, sitio, premio, siNo): n anuncios seguidos; el premio, solo si se ven todos.
+// Lee de Pop: SAVE, ppGuarda, ppHoy, ppBoton, ppVerAnuncio, PP_CFG, PP_ANUNCIO_DIA.
+'use strict';
+function ppBotonAnuncio(texto, sitio, premio, op = {}) {
+  const b = ppBoton('', 'pp-btn2 pp-anuncio', () => {
+    if (b.disabled) return;
+    b.disabled = true;
+    ppVerAnuncios(op.n || 1, sitio, premio, () => { b.disabled = false; if (op.siNo) op.siNo(); });
+  });
+  b.innerHTML = op.sub ? `<span class="pp-compra-dos"><span>${texto}</span><small>${op.sub}</small></span>` : texto;
+  return b;
+}
+function ppAnuncioDia(sitio) {
+  const tope = PP_CFG.anuncioExtra[sitio].dia, hoy = () => PP_ANUNCIO_DIA.de(SAVE.anuncioExtra, ppHoy());
+  return {
+    quedan: () => PP_ANUNCIO_DIA.quedan(hoy(), sitio, tope),
+    // «Te queda 1 hoy» / «Te quedan 2 hoy», la línea pequeña del botón
+    texto: () => { const n = PP_ANUNCIO_DIA.quedan(hoy(), sitio, tope); return n === 1 ? tr('Te queda 1 hoy') : tr('Te quedan {n} hoy', { n }); },
+    apunta: () => { SAVE.anuncioExtra = PP_ANUNCIO_DIA.usa(hoy(), sitio); ppGuarda(); },
+  };
+}
+// n anuncios uno tras otro: si uno falla o se cierra, se para y no hay premio
+function ppVerAnuncios(n, sitio, premio, siNo) {
+  if (n <= 1) { ppVerAnuncio(sitio, premio, siNo); return; }
+  ppVerAnuncio(sitio, () => ppVerAnuncios(n - 1, sitio, premio, siNo), siNo);
 }
 
 ;
@@ -3004,7 +3113,7 @@ if (typeof module !== 'undefined') module.exports = PP_DESHACER;
 //   LOLA (marca la jugada que gana). Al perder un duelo se ofrece deshacer y recuperar el corazón.
 // La barra de ayudas es HTML (#pp-ayudas), debajo del tablero; en los duelos, igual, con ¡LISTO! en medio (tarea 343).
 'use strict';
-const PP_AYUDA = { modo: null };   // 'martillo' | 'bomba' mientras se elige la burbuja
+const PP_AYUDA = { modo: null };   // 'martillo' | 'bomba' | 'mistico' mientras se elige la burbuja
 const ppTengo = k => (SAVE.ayudas && SAVE.ayudas[k]) || 0;
 function ppDaAyuda(k, n) { SAVE.ayudas = SAVE.ayudas || {}; SAVE.ayudas[k] = ppTengo(k) + n; ppGuarda(); }
 // gastar una: la tuya si tienes; si no, se compra con perlas; sin perlas, abre la tienda (y vuelve a donde estabas)
@@ -3047,6 +3156,7 @@ function ppBarraAyudas() {
     b.appendChild(bt);
   }
   if (duelo) ppBarraEquipoDuelo(eq || b, T);   // los compañeros de Duelos con botón, en su fila (tarea 723)
+  else if (eq && typeof PP_MIS_JUEGO !== 'undefined') ppBarraEquipoMisticos(eq, T);   // los místicos y el mítico, encima de su hueco de «Tu equipo» (tarea 835)
   ppHabBotones(b, T);   // los compañeros de Pesadilla con botón (js/comun/mundos/habilidades-pesadilla.js)
 }
 // en un duelo, los botones de los compañeros de Duelos (regiones 2 y 3) van en su propia fila abajo (#pp-ayudas-equipo): junto a ¡LISTO! solo caben
@@ -3055,9 +3165,18 @@ function ppBarraEquipoDuelo(fila, T) {
   if (fila.id === 'pp-ayudas-equipo') fila.innerHTML = '';
   PP_HAB_D2.botones(fila, T);   // js/comun/nim/habilidades-duelo.js
   PP_HAB_D3.botones(fila, T);   // y los de la región 3 (js/comun/nim/habilidades-duelo-r3.js)
-  if (fila.id !== 'pp-ayudas-equipo') return;
+  if (fila.id === 'pp-ayudas-equipo') ppColocaEnEquipo(fila, T);
+}
+// los místicos y el mítico del equipo (js/comun/misticos/misticos-juego.js), con su barra de carga, encima de su hueco, como en el boceto aprobado
+// por Pepins (tarea 835): en la barra de ayudas no cabían con su nombre
+function ppBarraEquipoMisticos(fila, T) {
+  fila.innerHTML = '';
+  if (ppHayPanelEquipo(PP_P, false)) PP_MIS_JUEGO.botones(fila, T);   // sin el panel «Tu equipo» (antes de abrirse el equipo) no salen
+  ppColocaEnEquipo(fila, T);
+}
+// cada botón de la fila, encima de su hueco de «Tu equipo» (ppHuecoEquipo, js/comun/partida/marcador.js); la fila se esconde si no hay ninguno
+function ppColocaEnEquipo(fila, T) {
   fila.hidden = !fila.children.length;
-  // cada uno, encima de su hueco de «Tu equipo» (ppHuecoEquipo, js/comun/partida/marcador.js)
   const eq = ppEquipoNivel(T.d);
   for (const bt of fila.children) {
     const [x, y] = ppHuecoEquipo(Math.max(0, eq.indexOf(bt.dataset.id)), T.n);
@@ -3083,6 +3202,7 @@ function ppPulsaAyuda(k) {
 function ppAplicaAyuda(i) {
   const T = PP_P.T, k = PP_AYUDA.modo;
   if (i < 0 || !T.mask[i]) return;
+  if (k === 'mistico') { PP_MIS_JUEGO.aplica(i); return; }   // el toque de un místico elegido (js/comun/misticos/misticos-juego.js)
   if (k === 'martillo' && !T.up[i]) return;
   if (!ppGastaAyuda(k)) { PP_AYUDA.modo = null; ppBarraAyudas(); return; }
   PP_AYUDA.modo = null;
@@ -3520,6 +3640,16 @@ function ppBotonInfinitas(t, alComprar) {
   }
   t.insertAdjacentHTML('beforeend', `<p class="pp-sub">${tr('Corazones infinitos:')}</p>`);
   t.appendChild(fila);
+  ppBotonInfinitasAnuncio(t, alComprar);
+}
+// el anuncio de más (tarea 368, Pepins 12-12-2026): VER 2 ANUNCIOS y 10 minutos de infinitos, 2 veces al día; no sustituye a las perlas
+function ppBotonInfinitasAnuncio(t, alComprar) {
+  if (!ppHayAnuncios()) return;
+  const C = PP_CFG.anuncioExtra.infinitas, dia = ppAnuncioDia('infinitas');
+  if (dia.quedan() <= 0) return;
+  const premio = () => { dia.apunta(); ppDaInfinitas(C.min); play('ppPremio'); alComprar(); };
+  t.appendChild(ppBotonAnuncio(ppTextoAnuncio('VER {a} ANUNCIOS: {m} MIN', 'GRATIS: {m} MIN', { a: C.anuncios, m: C.min }), 'pop-infinitas', premio,
+    { n: C.anuncios, sub: dia.texto() }));
 }
 /* ---------- la hucha ---------- */
 function ppMeteHucha(jefe) { const H = PP_CFG.hucha; SAVE.hucha = Math.min(H.max, (SAVE.hucha || 0) + (jefe ? H.porJefe : H.porNivel)); ppGuarda(); }
@@ -4389,6 +4519,11 @@ function ppVentanaRegalo() {
     <div class="pp-rg-halo${cogido ? ' pp-rg-quieto' : ''}">${ppIcono('i-regalo', 130, '#9cf0a0')}</div>
     <div class="pp-rg-premio">${ppPremioCandyHtml(PP_REGALOS[hoy], 40)}</div>${seguidos}${ppRegaloTira(hoy)}${ppRegaloContador(m)}`, true);
   if (!cogido) t.appendChild(ppBoton(tr('¡ABRIR!'), 'pp-btn', () => ppRegaloAbre(hoy)));
+  const doble = !cogido && ppHayAnuncios() ? PP_ANUNCIO_DIA.dobla(PP_REGALOS[hoy]) : null;   // el anuncio de más, debajo (tarea 368, Pepins 12-12-2026)
+  if (doble) {
+    const m = doble.extra.monedas;
+    t.appendChild(ppBotonAnuncio(m ? ppTextoAnuncio('VER ANUNCIO: x2 (+{n})', 'GRATIS: x2 (+{n})', { n: m }) : ppTextoAnuncio('VER ANUNCIO: x2', 'GRATIS: x2'), 'pop-regalo', () => ppRegaloAbre(hoy, true)));
+  }
   ppBotonVolver(t, ppCierra, { tema: 'regalo' });
 }
 // días seguidos: apunta el regalo de hoy en SAVE.diasSeguidos y dice qué día del camino toca y la frase de lo que ha pasado
@@ -4422,16 +4557,18 @@ function ppRegaloMetaCobra(a) {
   return `<div class="pp-rg-cuenta pp-rg-logro"><b>${tr('¡Meta de {n} días seguidos!', { n: a.total })}</b>${ppPremioCandyHtml(p, 32)}</div>`;
 }
 // abrir el de hoy: se da el premio, se guarda el día y sale lo que ha tocado (con los días seguidos, con su animación: js/comun/pase/regalo-anima.js)
-function ppRegaloAbre(hoy) {
+function ppRegaloAbre(hoy, conAnuncio = false) {   // `conAnuncio`: se vio el anuncio del x2 (tarea 368)
   const a = ppRegaloApunta();
   if (!a) { ppVentanaRegalo(); return; }
   hoy = a.paso;
+  const doble = conAnuncio ? PP_ANUNCIO_DIA.dobla(PP_REGALOS[hoy]) : null;   // lo de más y el premio doblado, del día que de verdad se abre
   const antes = { monedas: SAVE.monedas, perlas: SAVE.perlas || 0 };
   ppDaPremio(PP_REGALOS[hoy], { motivo: 'regalo', clave: 'regalo:' + a.clave }); SAVE.regaloDia = ppHoy(); ppGuarda();
+  if (doble) ppDaPremio(doble.extra);   // lo de más es solo de monedas y ayudas: va en local, sin clave de servidor
   const frase = a.frase ? `<p class="pp-rg-seguidos"><b>${a.frase}</b></p>` : '';
   const logro = ppRegaloMetaCobra(a);   // la meta de hoy, si la hay, se cobra aquí y se enseña bajo el regalo
   // la caja estalla y sale el premio, grande y sin caja (js/comun/pase/regalo-anima.js)
-  ppRegaloAnimaAbre(ppRegaloTomaHtml(ppPremioCandyHtml(PP_REGALOS[hoy], 64), frase + logro), antes);
+  ppRegaloAnimaAbre(ppRegaloTomaHtml(ppPremioCandyHtml(doble ? doble.total : PP_REGALOS[hoy], 64), frase + logro), antes);
 }
 
 ;
@@ -6165,7 +6302,18 @@ function ppVentanaFeria() {
   t.appendChild(camino);
   PP_FERIA_LIENZO.pon(camino);   // confeti al tocar (js/comun/feria/feria-fiesta-lienzo.js)
   t.insertAdjacentHTML('beforeend', `<p class="pp-sub">${ppFeriaFaltan(E)}</p>`);
+  ppFeriaBotonAnuncio(t);
   ppBotonVolver(t, () => { ppCierra(); ppPintaLateral(); }, { tema: 'feria' });
+}
+// el anuncio de más (tarea 368, Pepins 12-12-2026): VER ANUNCIO y +1 ticket, 1 al día; no hay comprar tickets con monedas
+function ppFeriaBotonAnuncio(t) {
+  if (!ppHayAnuncios()) return;
+  const C = PP_CFG.anuncioExtra.feria, dia = ppAnuncioDia('feria');
+  if (dia.quedan() <= 0) return;
+  t.appendChild(ppBotonAnuncio(ppTextoAnuncio('VER ANUNCIO: +{n} TICKET', 'GRATIS: +{n} TICKET', { n: C.tickets }), 'pop-feria', () => {
+    if (ppFeriaSuma(C.tickets)) { dia.apunta(); play('ppPremio'); }   // sin ticket (la Feria acaba de cerrar o ya está completa), no se gasta el del día
+    ppVentanaFeria();   // la ventana se pinta otra vez con el ticket y, si toca, sus globos (o la de cerrada)
+  }, { sub: dia.texto() }));
 }
 // qué falta para el siguiente premio (y si hay paradas por recoger)
 function ppFeriaFaltan(E) {
@@ -6594,6 +6742,12 @@ const PP_CARRERA_JUEGO = (() => {
     ppGuarda();
     return { pasos: r.pasos, puesto: R.clasificacion(C.estado).find(x => x.id === 'tu').puesto, llego: r.llego };
   }
+  // ¿este nivel contaría para la carrera en marcha si lo ganas ahora? (abierta, sin acabar y sin haberlo contado ya; lo mismo que mira `gana`). Los místicos lo usan para negar el mítico
+  function cuenta(d) {
+    if (!abierta() || !d) return false;
+    const C = alDia();
+    return !C.fin && !R.terminada(C.estado) && !C.estado.contados.includes(ppPrefijo(d.dif) + d.g);
+  }
   // recoger al acabar: da el premio (cuenta para el tope del día) y empieza la siguiente carrera
   function recoge() {
     const C = alDia();
@@ -6616,7 +6770,7 @@ const PP_CARRERA_JUEGO = (() => {
     return `<div class="pp-gana-carrera">${txt}</div>`;
   }
   const cobradasHoy = () => { const C = alDia(); return C.tope.dia === hoy() ? C.tope.cobradas : 0; };
-  return Object.freeze({ NIVEL, abierta, alDia, fin, gana, recoge, vio, empleado, cobradasHoy, linea });
+  return Object.freeze({ NIVEL, abierta, alDia, fin, gana, cuenta, recoge, vio, empleado, cobradasHoy, linea });
 })();
 
 ;

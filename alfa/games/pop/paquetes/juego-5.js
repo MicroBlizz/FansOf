@@ -59,7 +59,7 @@ function ppEntra(g = ppNivelPorDefecto(), dif = false) {
 function ppEntraEn(d, titulo) {
   d = PP_DM.asaltoDe(d);   // el jefazo con el primer asalto ganado: el segundo (js/comun/nim/duelo-manias-juego.js)
   const dibujos = PP_CARGA.deMundo(d.mundo);   // la entrada de todos los caminos (mapa, JUGAR, SIGUIENTE, saltar jefe, panel DEV, escondidos): sus dibujos primero
-  if (PP_CORTINILLA.salePara(d)) dibujos.push('fondos');   // la cortinilla VS pinta el panel de perfil del rival y el tuyo, con un fondo de cualquier mundo
+  if (PP_CORTINILLA.salePara(d)) dibujos.push(...PP_CARGA.deFondos(ppCortFondos(d)));   // la cortinilla VS pinta el panel de perfil del rival y el tuyo: solo sus dos fondos
   if (PP_CARGA.espera(dibujos, () => ppEntraEn(d, titulo))) return;
   const dif = d.dif;
   ppCortCancela();
@@ -4704,6 +4704,12 @@ function ppCortPanelJefe(id) {
   const j = PP_CORTINILLA.perfilJefe(id, PP_CORT.esc, PP_JEFES.de(id)), cat = { ...PP_MI.cat, frase: [{ id: 'jefe', texto: j.frase }], titulo: [{ id: 'jefe', texto: j.titulo }] };
   return { perfil: j.perfil, cat, nombre: tr((ppSlimeDe(id) || PP_SLIMES.ceo).nombre) };
 }
+// los fondos de los dos paneles del VS de un nivel `d`: el de tu perfil y el del jefe (perfilJefe: el del CEO, el del espacial o el del escondido);
+// es lo que hay que tener cargado antes de la cortinilla (PP_CARGA.deFondos, js/comun/partida/carga-dibujos.js)
+function ppCortFondos(d) {
+  const id = PP_CORTINILLA.rivalDe(d), jefe = PP_CORTINILLA.perfilJefe(id, !!d.esc, PP_JEFES.de(id)).perfil;
+  return [PP_PERFIL.fondoDe(PP_MI.perfil(), PP_MI.cat), PP_PERFIL.fondoDe(jefe, PP_MI.cat)];
+}
 // el botón es de DOM (con el estilo de los de Pop): sale cuando acaban las viñetas y se oculta al pulsarlo o al irse la cortinilla
 function ppCortBoton() { const b = $pp('#pp-cort-jugar'); if (b) b.hidden = !(PP_CORT.activa && PP_CORT.salida === null && PP_CORTINILLA.puedePulsar(PP_CORT.t)); }
 function ppCortPulsa() {
@@ -6422,7 +6428,11 @@ if (typeof module !== 'undefined') module.exports = SALAS_ENTREGA;
 'use strict';
 let PP_DUELO = null;   // { T, turno: 'yo' | 'ceo', fila, esta: [], fin: null | 'gana' | 'pierde', ultimo }
 // un tablero de 6 filas de largos al azar (de 1 a 6), centradas: el arcoíris del pop-it
+// espera (con su aviso) los dos fondos de la cortinilla contra el CEO y entonces corre `siga`: quien cierra una ventana antes de lanzar el duelo, o saca un
+// aviso después, lo hace dentro de `siga` para no dejar una pantalla vacía ni un aviso sin duelo si el jugador cancela la espera
+const ppDueloCeoCuando = siga => PP_CARGA.cuando(PP_CARGA.deFondos(ppCortFondos({ nim: { rival: 'ceo' } })), siga);
 function ppNuevoDuelo() {
+  if (PP_CARGA.espera(PP_CARGA.deFondos(ppCortFondos({ nim: { rival: 'ceo' } })), ppNuevoDuelo)) return;   // la cortinilla pinta tu panel y el del CEO: solo sus dos fondos (js/comun/partida/carga-dibujos.js)
   const n = 6, mask = new Uint8Array(n * n), need = new Array(n * n).fill(0);
   for (let y = 0; y < n; y++) {
     const largo = 1 + Math.floor(Math.random() * n), x0 = Math.floor((n - largo) / 2);
@@ -6516,7 +6526,7 @@ function ppDueloFin(res) {
       <p class="pp-sub">${res === 'gana' ? tr('Le has dejado la última burbuja. Dice que el tablero estaba amañado.') : tr('Te ha tocado hacer pop en la última burbuja. Se ríe como un villano de oficina.')}</p>
       ${monedas ? `<p class="pp-premio">+${ppMonedasHtml(monedas)}</p>` : res === 'gana' ? `<p class="pp-sub">${tr('Hoy ya tienes todas las monedas del duelo. ¡Vuelve mañana!')}</p>` : ''}
       <p class="pp-sub">${tr('Victorias: {g} · Derrotas: {p}', { g: S.gan, p: S.per })}</p>`);
-    t.appendChild(ppBoton(tr('¡OTRO DUELO!'), 'pp-btn', () => { ppCierra(); ppNuevoDuelo(); }));
+    t.appendChild(ppBoton(tr('¡OTRO DUELO!'), 'pp-btn', () => ppDueloCeoCuando(() => { ppCierra(); ppNuevoDuelo(); })));
     t.appendChild(ppBoton(tr('Portada'), 'pp-btn2 pp-azul', () => { ppCierra(); ppSalDuelo(); }));
   }, 900);
 }
@@ -6678,13 +6688,15 @@ const PP_PVP_DATOS = () => ({ pvp: PP_PVP_VERSION });   // lo que cada uno pone 
 const PP_PVP_ESPERA = 25;   // segundos buscando rival antes de jugar contra el CEO
 // el perfil del rival para el VS (js/comun/amigos/pvp-perfil.js, tarea #41): lo pide al servidor con la cuenta
 const PP_PVP_PERFIL_SRV = PP_PVP_PERFIL.crea({ rpc: (nombre, cuerpo) => CUENTA.rpc(nombre, cuerpo), cat: PP_MI.cat });
+// el VS lleva el panel de perfil de cada uno: el tuyo se espera antes de entrar (su fondo) y el del rival, cuando llega su perfil (ppPvpCortinilla)
+const ppPvpFondosPide = () => PP_CARGA.deFondos([PP_PERFIL.fondoDe(PP_MI.perfil(), PP_MI.cat)]);
 /* ---------- el menú de duelos ---------- */
 function ppVentanaDuelos() {
-  if (PP_CARGA.espera(['fondos'], ppVentanaDuelos)) return;
-  ppPvpMandaPendientes();   // los resultados de duelos que no llegaron al servidor (tarea 697)   // el VS lleva el panel de perfil de cada uno, con un fondo de cualquier mundo (js/comun/partida/carga-dibujos.js)
+  if (PP_CARGA.espera(ppPvpFondosPide(), ppVentanaDuelos)) return;
+  ppPvpMandaPendientes();   // los resultados de duelos que no llegaron al servidor (tarea 697)
   const t = ppAbre(`<h2>${tr('Duelos')}</h2><p class="pp-sub">${tr('Por turnos, pop en una fila. ¡Pierde quien haga la última!')}</p>`);
   const col = document.createElement('div'); col.className = 'pp-columna'; t.appendChild(col);
-  col.appendChild(ppBoton(tr('CONTRA EL CEO'), 'pp-btn', () => { ppCierra(); ppNuevoDuelo(); }));
+  col.appendChild(ppBoton(tr('CONTRA EL CEO'), 'pp-btn', () => ppDueloCeoCuando(() => { ppCierra(); ppNuevoDuelo(); })));
   col.appendChild(ppBoton(tr('RIVAL AL AZAR'), 'pp-btn2 pp-rosa', ppPvpBuscar));
   col.appendChild(ppBoton(tr('RETAR A UN AMIGO'), 'pp-btn2 pp-verde', ppPvpCrear));
   col.appendChild(ppBoton(tr('TENGO UN CÓDIGO'), 'pp-btn2 pp-azul', ppPvpPideCodigo));
@@ -6704,7 +6716,7 @@ function ppPvpBuscar() {
   PP_PVP.espera = setInterval(() => {
     const el = $pp('#pp-pvp-cuenta'), quedan = Math.max(0, PP_PVP_ESPERA - Math.floor((Date.now() - t0) / 1000));
     if (el) el.textContent = tr('Si nadie aparece en {n} s, te reta el CEO.', { n: quedan });
-    if (quedan <= 0) { ppPvpLimpia(); ppCierra(); ppNuevoDuelo(); ppFlota(tr('No hay nadie, ¡te reta el CEO!'), 270, 240, '#ff8a2a'); }
+    if (quedan <= 0) { ppPvpLimpia(); ppDueloCeoCuando(() => { ppCierra(); ppNuevoDuelo(); ppFlota(tr('No hay nadie, ¡te reta el CEO!'), 270, 240, '#ff8a2a'); }); }
   }, 500);
   CUENTA.rpc('pop_buscar_rival', { p_datos: PP_PVP_DATOS() })
     .then(s => { if (PP_PVP.red !== red) return; red.seguir(ppPvpSala); return red.unirse(s.codigo, PP_PVP_DATOS()); })
@@ -6742,7 +6754,7 @@ function ppPvpPideCodigo() {
   setTimeout(() => { const i = $pp('#pp-pvp-codigo'); if (i) i.focus(); }, 50);
 }
 function ppPvpEntraCodigo(codigo) {
-  if (PP_CARGA.espera(['fondos'], () => ppPvpEntraCodigo(codigo))) return;
+  if (PP_CARGA.espera(ppPvpFondosPide(), () => ppPvpEntraCodigo(codigo))) return;
   if (SALAS.codigoUrl()) SALAS.quitaCodigoUrl();
   if (!ppPvpPuede()) return;
   ppPvpLimpia();
@@ -6793,7 +6805,13 @@ function ppPvpCortinilla(s, rival) {
   const D = PP_DUELO, panel = { perfil: PP_PERFIL.inicial(PP_MI.cat), cat: PP_MI.cat, nombre: D.pvp.nombre };
   D.pvp.perfil = panel.perfil;
   ppCortEmpieza({ nim: { rival: 'ceo' } }, ppPvpArranca, panel);
-  if (rival) PP_PVP_PERFIL_SRV.rival(s.sala, rival.orden).then(p => { if (PP_DUELO === D) D.pvp.perfil = panel.perfil = p; });
+  if (rival) PP_PVP_PERFIL_SRV.rival(s.sala, rival.orden).then(p => {
+    if (PP_DUELO !== D) return;
+    D.pvp.perfil = p;
+    // su panel cambia cuando su fondo está, sin aviso ni fallo (pideCallado): en pleno duelo no se tapa la partida ni se recarga la página; si no
+    // llega, se queda el de por defecto. Llegue cuando llegue, vale mientras sigas en este duelo, aunque ya haya cambiado la pantalla
+    PP_CARGA.pideCallado(PP_CARGA.deFondos([PP_PERFIL.fondoDe(p, PP_MI.cat)]), () => { if (PP_DUELO === D) panel.perfil = p; });
+  });
 }
 // empieza de verdad (tras la cortinilla, si la hay): los tutoriales, quién empieza y las jugadas del rival que llegaron mientras tanto
 function ppPvpArranca() {
@@ -7462,8 +7480,8 @@ function ppMemMarca(t, sel) {
   t.querySelectorAll('.pp-mem-dif').forEach(b => b.classList.toggle('pp-mem-sel', b.dataset.dif === sel.dif));
 }
 function ppEligeMemoria() {
-  if (PP_CARGA.espera(['fondos'], ppEligeMemoria)) return;   // la muestra de cada mundo es su fondo (js/comun/partida/carga-dibujos.js)
   const abiertos = PP_MEM_R.abiertos(ppMemNivelCamino(), PP_MUNDOS.map(M => M.niveles));
+  if (PP_CARGA.espera(PP_CARGA.deFondos(PP_MUNDOS.filter((M, m) => abiertos[m]).map(M => M.fondo)), ppEligeMemoria)) return;   // la muestra de cada mundo abierto es su fondo; los cerrados, con candado, solo si ya está (js/comun/partida/carga-dibujos.js)
   const sel = { mundo: PP_MEM_R.mundoValido(SAVE.memoria.mundo || 0, abiertos), dif: PP_MEM_R.dificultad(SAVE.memoria.dif) };
   const t = ppAbre(`<h2>${tr('MEMORIA')}</h2><p class="pp-sub">${tr('Elige tablero y dificultad')}</p>`, true);
   t.classList.add('pp-mem-pantalla');   // a pantalla completa (Pepins, 25-11-2026: «sale una pantalla muy pequeña»)
@@ -8000,9 +8018,9 @@ function ppVentanaSinCorazones(vuelta = null) {
   const reloj = () => { const el = $pp('#pp-reloj'); if (!el) { clearInterval(tic); return; } const cuenta = ppReloj(ppFaltaParaJugar());
     el.textContent = !ppFaltanCorazones() ? tr('¡Ya puedes jugar!') : (soloAmarillo ? tr('El siguiente corazón amarillo llega en {t}', { t: cuenta }) : tr('El siguiente corazón llega en {t}', { t: cuenta })); };
   const tic = setInterval(reloj, 1000); reloj();
-  // tarea #246: un rosa (lo gratis), el dorado de perlas y lo demás plegado en «Más opciones»
+  // tarea #246 y 368: el rosa de monedas, el anuncio, el dorado de perlas y lo demás plegado en «Más opciones»
   const mas = ppPlegado(tr('Más opciones'));
-  ppBotonesSinCorazones(t, mas.caja, () => { play('ppPremio'); sal(); }, () => { clearInterval(tic); ppVentanaSinCorazones(vuelta); });
+  ppBotonesSinCorazones(t, () => { play('ppPremio'); sal(); }, () => { clearInterval(tic); ppVentanaSinCorazones(vuelta); });
   ppBotonInfinitas(mas.caja, sal);   // corazones infinitos por tiempo (js/comun/tienda/ofertas.js)
   ppBotonPedirCorazones(mas.caja);   // js/comun/amigos/pantalla-corazones.js
   t.append(mas.boton, mas.caja);
@@ -8729,6 +8747,7 @@ function ppPresentaHtml(m) {
 // saca el cartel del mundo m; al tocarlo se cierra y llama a `alCerrar`
 function ppPresentaMundo(m, alCerrar = () => {}) {
   const el = $pp('#pp-presenta'); if (!el) { alCerrar(); return; }
+  if (PP_CARGA.espera(PP_CARGA.deMundo(m), () => ppPresentaMundo(m, alCerrar), alCerrar)) return;   // el cartel lleva el fondo del mundo (js/comun/partida/carga-dibujos.js)
   el.innerHTML = ppPresentaHtml(m); el.setAttribute('aria-label', tr('Mundo nuevo'));
   el.hidden = false; el.classList.remove('pp-entra'); void el.offsetWidth; el.classList.add('pp-entra');
   el.onclick = () => { play('select'); el.hidden = true; el.onclick = null; alCerrar(); };
@@ -9533,9 +9552,11 @@ const PP_VIC_CONFETI = ['#ffd64a', '#ff6eb5', '#6ad1ff', '#7be08a', '#ffa64d', '
 // lo que pone «Doblar» (tarea #187): x2, la palabra y lo que ganas de más con su moneda, más la luz que lo cruza (css/victoria.css)
 const ppVictoriaDobleHtml = m => `<i class="pp-vic-doble-halo" aria-hidden="true"></i><i class="pp-vic-doble-luz" aria-hidden="true"></i><span class="pp-vic-x2">x2</span>`
   + `<span class="pp-vic-doble-txt">${tr('Doble con vídeo')}</span><span class="pp-vic-doble-mas">+${ppMonedasHtml(m, 26)}</span>`;
+// lo que dobla el anuncio: las monedas del nivel y, si toca, las del cofre de estrellas (tarea 368, Pepins 12-12-2026)
+const ppVictoriaDoblable = T => (T.premio ? (T.premio.monedas || 0) + (T.premio.cofre || 0) : 0);
 // doblar las monedas del nivel viendo un anuncio (una vez por nivel ganado); grande y a lo ancho del panel
 function ppVictoriaDoble(t, T) {
-  const hueco = t.querySelector('.pp-vic-doble-hueco'), m = T.premio && T.premio.monedas;
+  const hueco = t.querySelector('.pp-vic-doble-hueco'), m = ppVictoriaDoblable(T);
   if (!hueco || !m || !ppHayAnuncios()) return;
   if (T.doblado) { hueco.innerHTML = `<span class="pp-vic-doblado">${tr('¡Doblado!')}</span>`; return; }
   // se apaga al primer toque: un doble toque no abre dos anuncios (tarea #180); si no se ve entero, vuelve a encenderse
@@ -9549,8 +9570,11 @@ function ppVictoriaDoble(t, T) {
 }
 function ppVictoriaDobla(t, T) {
   if (T.doblado) return;
-  const m = T.premio.monedas; T.doblado = true; SAVE.monedas += m; ppGuarda(); play('ppPremio');
-  ppVicCuenta(t.querySelector('.pp-vic-cuenta'), m, m * 2, 0.6, 0);
+  const m = ppVictoriaDoblable(T), n = T.premio.monedas || 0, cofre = T.premio.cofre || 0;
+  T.doblado = true; SAVE.monedas += m; ppGuarda(); play('ppPremio');
+  ppVicCuenta(t.querySelector('.pp-vic-cuenta'), n, n * 2, 0.6, 0);
+  const lineaCofre = t.querySelector('.pp-cofre .pp-sub');   // el cofre, también doblado
+  if (cofre && lineaCofre) lineaCofre.innerHTML = `<b>${tr('¡Cofre!')}</b> +${ppMonedasHtml(cofre * 2)}${T.premio.perlas ? ' +' + ppPerlasHtml(T.premio.perlas) : ''}`;
   ppVicVuela(t, SAVE.monedas - m, m, 300);   // las del anuncio también vuelan a la barra (js/comun/victoria/victoria-panel.js)
   ppVictoriaDoble(t, T);   // el botón deja sitio a «¡Doblado!»
   ppVictoriaFiesta(t, 2);   // al doblar, otra tanda de confeti
@@ -10095,6 +10119,7 @@ function ppMiniMundo(m) {
 function ppVentanaAbrirMundo(d) {
   const r = ppSaltoOferta(d);
   if (!r.ok) { ppAlCamino(); return; }
+  if (PP_CARGA.espera(PP_CARGA.deMundo(r.siguiente), () => ppVentanaAbrirMundo(d), ppAlCamino)) return;   // la miniatura es el fondo del mundo siguiente (js/comun/partida/carga-dibujos.js)
   const sig = r.siguiente, paga = PP_SALTO.paga(SAVE.perlas || 0, r.perlas);
   const t = ppAbre(`<h2>${ppConArt(sig, '¿Abrir la {mundo}?', '¿Abrir el {mundo}?', '¿Abrir los {mundo}?')}</h2>`);
   t.appendChild(ppMiniMundo(sig));
@@ -10406,8 +10431,12 @@ function ppPerfilToca(tipo, id) {
 // ¿se enseña lo que aún es solo de la alfa? En la alfa y en desarrollo (antes PP_PERFIL_PASAPORTE, que se borró con la tarea 624 y dejaba
 // la ventana sin lista ni X: tarea 481)
 const ppPfVeAlfa = () => typeof NUCLEO !== 'undefined' && !!(NUCLEO.alfa || NUCLEO.desarrollo);
+// los fondos que pinta la ventana: el que llevas puesto en el panel y, en la pestaña Fondo, todos los del catálogo (cada uno con su muestra)
+function ppPfFondosPide(tab) {
+  return PP_CARGA.deFondos(tab === 'fondo' ? PP_PERFIL.fondosDeCatalogo(PP_MI.cat) : [PP_PERFIL.fondoDe(PP_MI.perfil(), PP_MI.cat)]);
+}
 function ppVentanaPerfil(tab) {
-  if (PP_CARGA.espera(['fondos'], () => ppVentanaPerfil(tab))) return;   // el panel lleva un fondo de cualquier mundo (js/comun/partida/carga-dibujos.js)
+  if (PP_CARGA.espera(ppPfFondosPide(tab || PP_PF.tab), () => ppVentanaPerfil(tab))) return;   // sus fondos, no los de todos los mundos (js/comun/partida/carga-dibujos.js)
   if (tab) { PP_PF.tab = tab; PP_PF.aviso = ''; }
   const antes = ppPfAbierta() && !tab && $pp('.pp-pf-lista') ? $pp('.pp-pf-lista').scrollTop : 0;
   PP_PF.compra = null; PP_MI.pideNombre();
@@ -10633,7 +10662,9 @@ function ppRegEstrellasMundo(m) {
   return s;
 }
 // la burbuja de Pop de un mundo, con su estilo si lo tiene (macaron, helado…) y de su color: `estado` 'arriba' (la de las casillas) o 'abajo' (explotada). Ruta completa por la variable CSS
-const ppRegBurbuja = (estilo, color, estado) => `url(${new URL('img-liso/' + ppSpriteDeEstilo(estilo, color, estado) + '.png', document.baseURI).href})`;
+// La ruta de un dibujo de img-liso/ para una variable CSS: completa y con su huella (ppRuta, ADR 276); el navegador lo baja solo si aún no está
+const ppRegUrl = k => `url(${new URL(ppRuta('img-liso/' + k + '.png'), document.baseURI).href})`;
+const ppRegBurbuja = (estilo, color, estado) => ppRegUrl(ppSpriteDeEstilo(estilo, color, estado));
 const ppRegColor = i => PP_COLORES[i % PP_COLORES.length];
 function ppRegPestanas(t) {
   const fila = ppPfEl('div', 'pp-reg-tabs');
@@ -10658,7 +10689,7 @@ function ppRegMundo(x) {
   const b = ppPfEl('button', 'pp-reg-mundo' + (x.jefazo ? ' pp-jefazo' : '') + (x.aqui ? ' pp-aqui' : '') + (abierto ? '' : ' pp-cerrado'));
   b.type = 'button';
   const fondo = x.estado === 'proximamente' ? null : PP_MUNDOS[x.m].fondo;   // el dibujo de fondo del propio mundo (img-liso/, el mismo del camino); con la ruta completa, porque en una variable CSS un url() relativo se lee desde css/, no desde la página
-  if (fondo) { b.classList.add('pp-con-fondo'); b.style.setProperty('--fondo', `url(${new URL('img-liso/' + fondo + '.png', document.baseURI).href})`); }
+  if (fondo) { b.classList.add('pp-con-fondo'); b.style.setProperty('--fondo', ppRegUrl(fondo)); }
   const nombre = x.nombre ? ppEsc(tr(x.nombre)) : '';
   const pie = abierto ? `${ppIcono('i-estrella', 20)}<span>${x.estrellas}</span>` : `<span>${ppEsc(tr(x.estado === 'cerrado' ? 'Cerrado' : 'Próximamente'))}</span>`;
   const burb = ppRegBurbuja(ppEstiloDe(x.m), x.jefazo ? 'amarillo' : ppRegColor(x.m), 'arriba');   // el jefe, amarilla como en el camino; siempre sin explotar (la explotada es oscura y pesa en una casilla)
@@ -11530,7 +11561,7 @@ function ppAlbTabs() {
 /* ---------- una carta ---------- */
 // sus clases: rareza y estrellas si lo tienes (dorado a las 5), «falta» si no, su silueta si tiene dibujo y, si es un escondido, también la suya (ADR 199)
 function ppAlbCartaClase(c, extra) {
-  const base = c.tiene ? `pp-cm-${c.rar} pp-cm-s${c.est}${c.dorado ? ' pp-cm-dorado' : ''}` : `pp-cm-falta${c.silueta ? ' pp-cm-silueta' : ''}${c.escondido ? ' pp-cm-escondido' : ''}`;
+  const base = c.tiene ? `pp-cm-${c.rar} pp-cm-s${c.est}${c.dorado ? ' pp-cm-dorado' : ''}` : `pp-cm-falta${c.silueta ? ' pp-cm-silueta' : ''}${c.escondido ? ' pp-cm-escondido' : ''}${c.premio ? ` pp-cm-${c.rar} pp-cm-premio` : ''}`;
   return `pp-cm-carta ${base} ${extra || ''}`;
 }
 // lo de debajo del dibujo: su nombre o, si falta, una etiqueta corta de color con de dónde sale (Pepins, tarea 319: antes «???»):
@@ -11543,31 +11574,40 @@ function ppAlbCartaNombre(c, id) {
   const texto = et.texto === '{m} {n}' ? `${mundo} ${d.n}` : et.texto === '{m}' ? mundo : tr(et.texto);
   return `<span class="pp-cm-nom"><span class="pp-cm-et pp-cm-et-${et.tipo}">${c.escondido ? ppCompMomento(c.momento, 16) : ''}${ppEsc(texto)}</span></span>`;
 }
-const ppAlbCartaDibujo = (c, id, lado) => ppCompFijo(c.silueta ? ppCompSombra(id, lado) : ppCompMini(id, lado, !c.tiene));   // imagen fija, no lienzo (tarea 833)
+const ppAlbCartaDibujo = (c, id, lado) => ppCompFijo(c.silueta ? ppCompSombra(id, lado) : ppCompMini(id, lado, !c.tiene && !c.premio));   // imagen fija, no lienzo (tarea 833)
 // `extra`: una clase más (en Mi equipo, 'pp-cm-puesto'); `alTocar`: qué hace al tocarla
 function ppAlbCarta(e, id, extra, alTocar) {
   const c = PP_COMP_VISTA.carta(e, id), b = document.createElement('button');
   b.type = 'button'; b.className = ppAlbCartaClase(c, extra);
-  if (c.dorado) b.insertAdjacentHTML('beforeend', `<span class="pp-cm-cinta pp-cm-${c.rar}">${ppEsc(tr(PP_COMP.RAREZAS[c.rar]))}</span>`);   // el oro tapa el color de la rareza: la cinta lo dice (tarea 374)
-  if (c.tiene) b.insertAdjacentHTML('beforeend', `<span class="pp-cm-estrellas">${'★'.repeat(c.est)}</span><span class="pp-cm-modo pp-cm-m${c.modo}">${ppAlbInicial(c.modo)}</span>`);
+  // los místicos y el mítico no suben de estrellas y juegan en Niveles y Pesadilla: sin estrella ni letra de modo.
+  // el oro tapa el color de la rareza: la cinta lo dice (tarea 374); los místicos y el mítico la llevan siempre, roja o arcoíris (tarea 835)
+  if (c.dorado || PP_COLE.esMistico(id)) b.insertAdjacentHTML('beforeend', `<span class="pp-cm-cinta pp-cm-${c.rar}">${ppEsc(tr(PP_COMP.RAREZAS[c.rar]))}</span>`);
+  if (c.tiene && !PP_COLE.esMistico(id)) b.insertAdjacentHTML('beforeend', `<span class="pp-cm-estrellas">${'★'.repeat(c.est)}</span><span class="pp-cm-modo pp-cm-m${c.modo}">${ppAlbInicial(c.modo)}</span>`);
   b.appendChild(ppAlbCartaDibujo(c, id, 70));
   b.insertAdjacentHTML('beforeend', ppAlbCartaNombre(c, id));
   b.onclick = () => { play('select'); alTocar(id); };
   return b;
 }
 /* ---------- una página ---------- */
-// el premio de completarla: monedas, perla y, si lo hay, un compañero (el marco aún no existe: no se enseña)
-function ppAlbPremioHtml(p) {
-  const pr = p.premio, trozos = [ppMonedasHtml(pr.monedas, 22)];
+// el premio de completarla (o de mejorarlo): monedas, perla, corazones infinitos, ayudas y los compañeros (el marco aún no existe: no se enseña)
+function ppAlbPremioHtml(pr) {
+  const trozos = [];
+  if (pr.monedas) trozos.push(ppMonedasHtml(pr.monedas, 22));
   if (pr.perlas) trozos.push(ppPerlasHtml(pr.perlas, 22));
-  if (pr.companero) trozos.push(`<b>${ppEsc(tr(ppSlimeDe(pr.companero).nombre))}</b>`);
+  if (pr.infinitas || pr.ayudas) trozos.push(ppPremioCandyHtml({ infinitas: pr.infinitas, ayudas: pr.ayudas }, 22));
+  for (const id of [...(pr.companero ? [pr.companero] : []), ...(pr.misticos || [])]) trozos.push(`<b>${ppEsc(tr(ppSlimeDe(id).nombre))}</b>`);
   return trozos.join(' + ');
+}
+// la línea de debajo de la barra: el premio recogido, su mejora (a quien lo cobró con el premio de antes) o lo que da al completarla
+function ppAlbPremioLinea(pr, p) {
+  if (pr.mejora) return `${tr('Tu premio ha mejorado:')} ${ppAlbPremioHtml(PP_COLE.premioMejora(p.id))}`;
+  return pr.cobrada ? tr('Premio recogido') : `${tr('Al completarla:')} ${ppAlbPremioHtml(PP_COLE.premioDe(p.id))}`;
 }
 function ppAlbPagina(e, p) {
   const pr = PP_COLE.progreso(e, p.id), caja = ppPfEl('div', 'pp-cm-pagina');
   caja.innerHTML = `<h3>${ppEsc(tr(p.nombre))}<span class="pp-cm-cuenta">${pr.tengo} / ${pr.total}</span></h3>
     <div class="pp-cm-barra"><i style="width:${Math.round((pr.tengo * 100) / pr.total)}%"></i></div>
-    <p class="pp-cm-premio">${pr.cobrada ? tr('Premio recogido') : `${tr('Al completarla:')} ${ppAlbPremioHtml(p)}`}</p>`;
+    <p class="pp-cm-premio">${ppAlbPremioLinea(pr, p)}</p>`;
   if (PP_COMP_VISTA.recoger(e, p.id)) caja.appendChild(ppBoton(tr('RECOGER PREMIO'), 'pp-btn2 pp-oro pp-cm-recoger', () => ppAlbRecoge(p.id)));
   const rejilla = ppPfEl('div', 'pp-cm-rejilla');
   for (const id of PP_COLE.idsDe(p.id)) rejilla.appendChild(ppAlbCarta(e, id, '', k => { PP_ALB.aviso = ''; ppVentanaCompanero(k); }));
@@ -11590,14 +11630,16 @@ function ppAlbumLlena(t) {
   for (const p of PP_COMP.PAGINAS) t.appendChild(ppAlbPagina(e, p));
   t.appendChild(ppPfEl('div', 'pp-cm-proximo', tr('Próximamente: más facciones')));
 }
-// el premio de una página completa: monedas a la partida, la perla como ganada jugando (motivo 'pagina', una sola vez por página)
+// el premio de una página completa (o su mejora): se da con ppDaPremio (monedas, perlas ganadas jugando con su clave para el servidor, corazones infinitos y ayudas),
+// una sola vez por página ('pagina:<id>' el primero y 'pagina2:<id>' la mejora); los compañeros ganados (el Panda, los místicos y el mítico) van a la colección
 function ppAlbRecoge(pid) {
   const r = PP_COLE.cobraPagina(ppCole(), pid);
   if (!r.ok) { PP_ALB.aviso = ppAlbError(r.error); ppVentanaCompaneros(); return; }
-  SAVE.monedas += r.premio.monedas;
-  if (r.premio.companero) SAVE.vistos[r.premio.companero] = true;
-  ppColeGuarda(r.estado);
-  if (r.premio.perlas) ppPerlas(r.premio.perlas, 'pagina', 'pagina:' + pid);
+  const { marco, companero, misticos, ...dinero } = r.premio;   // lo que no es dinero no pasa por ppDaPremio
+  ppDaPremio(dinero, { motivo: 'pagina', clave: (r.mejora ? 'pagina2:' : 'pagina:') + pid });
+  for (const id of r.ganados) SAVE.vistos[id] = true;
+  ppColeGuarda(r.ganados.filter(id => PP_COLE.esMistico(id)).reduce(ppColeMete, r.estado));   // los místicos, además, entran solos en su equipo si hay sitio
+  PP_MIS.gana(r.ganados.filter(id => PP_COLE.esMistico(id)));   // y empiezan con la barra llena
   play('ppPremio'); ppVibra([20, 30, 20]);
   PP_ALB.aviso = tr('¡Premio recogido!');
   ppVentanaCompaneros();

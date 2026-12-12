@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-1.js (construir, ADR 276): 31 archivos; la tabla de líneas va en games/pop/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-1.js (construir, ADR 276): 36 archivos; la tabla de líneas va en games/pop/paquetes/juego-1.js.lineas.json
 // Fans Of · La serie: las canciones. Están escritas como partituras (no hay archivos de sonido): el motor de música las toca nota a nota.
 // Una por facción, la del menú, una por jefe y las dos del final de la partida. Un juego puede añadir las suyas con Object.assign(TRACKS, {…}).
 'use strict';
@@ -334,6 +334,7 @@ const PP_NUEVA = () => ({ v: 1, record: 0, victorias: 0, partidas: 0, vistos: {}
   mundos: null,      // los mundos ya presentados (js/comun/mundos/mundo-presenta-juego.js, tarea #272); null = partida de antes: solo el de ahora
   historiaFin: false,   // el final de la Torre del CEO ya contado, de antes de los pisos por región: solo la región 1 (tarea 514)
   historiaFines: [],    // los finales de la Torre ya contados, por número de región (js/comun/mundos/historia-juego.js, tarea 619)
+  misticos: null,    // la carga de los místicos y el mítico entre niveles (tarea 835, js/comun/misticos/misticos.js): { carga: { id: victorias } }
   cole: null,        // la colección de compañeros (tarea #142, js/comun/coleccion/coleccion-juego.js), creada la primera vez
   amigosLola: '' });   // el último día (AAAA-MM-DD de España) en que se abrió el regalo de Lola de la pestaña Amigos (tarea #145, js/comun/amigos/pantalla-amigos.js)
 const PP_VOL = VOLUMEN.crear({ musicaBase: 0.3 });   // la mezcla de Pop: la música a la mitad suena a 0,15
@@ -647,6 +648,59 @@ const PP_COMP_R4 = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? (() =>
 })() : null;
 
 ;
+// Fans of Pop · LOS MÍSTICOS Y EL MÍTICO (datos; tarea 835 del tablero): compañeros dorados que se ganan por completar páginas del álbum. Cada página trae el suyo
+// (vía 'pagina', rareza m = Místico) y el mítico (vía 'album', rareza x) llega al cobrar todas las páginas. No suben de estrellas ni salen en cofres, rescates, tienda ni
+// escondidos. Cada uno es un botón de la barra del nivel que se recarga entre niveles (js/comun/misticos/misticos-reglas.js); su explosión, en misticos-explosion.js.
+// Mismo formato que la región 4 (HAB, DIBUJOS, INFO) para que js/comun/coleccion/companeros-datos.js los sume igual; dibujos de Yoshi en img-liso/sl-<id>.png.
+// SOLO EN PRUEBAS (alfa y desarrollo, ppEsPruebas): fuera de ellas PP_COMP_MIS es null y nada cambia. Una página nueva trae su místico solo con datos: un compañero
+// con `pag` de esa página, vía { t: 'pagina' }, rareza 'm' y una habilidad con `fx.mistico` en su dibujo. Las cifras (premio, recarga, toques de Pesadilla) están en AJUSTES.
+'use strict';
+const PP_COMP_MIS = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? (() => {
+  const f = Object.freeze;
+  // `modos`: dónde se pueden poner en el equipo (los de Niveles y los de Pesadilla; nunca Duelos)
+  const h = (nombre, texto) => f({ modo: 'N', modos: f(['N', 'P']), nombre, texto });
+  const HAB = f({
+    mCruz: h('Explosión en cruz', 'Hace pop en la fila y la columna de la burbuja que elijas.'),
+    mEquis: h('Explosión en equis', 'Hace pop en las dos diagonales de la burbuja que elijas.'),
+    mRayos: h('Lluvia de rayos', 'Un golpe a 8 burbujas repartidas por el tablero.'),
+    mBomba: h('Bomba recreativa', 'Hace pop del todo en el cuadrado de 3x3 que elijas.'),
+    mSuper: h('Superbomba espacial', 'Hace pop del todo en un círculo grande alrededor de la burbuja que elijas.'),
+    mGana: h('Gana el nivel', 'Con un toque, gana el nivel.'),
+  });
+  // dibujo de repuesto por código y su fx: `mistico` dice qué explosión es (js/comun/misticos/misticos-explosion.js)
+  const a = (nombre, color, color2, mistico) => f({ nombre, color, color2, pinta: '', fx: f({ mistico }) });
+  const DIBUJOS = f({
+    progamerdorado: a('Pro Gamer Dorado', '#ffd84a', '#c89a10', 'cruz'),
+    cupidodorado: a('Cupido Dorado', '#ffd84a', '#c89a10', 'x'),
+    truenodorado: a('Dios del Trueno Dorado', '#ffd84a', '#c89a10', 'lluvia'),
+    recreativadorada: a('Recreativa Dorada', '#ffd84a', '#c89a10', 'bomba'),
+    marinedorado: a('Marine Dorado', '#ffd84a', '#c89a10', 'superbomba'),
+    campeondorado: a('Campeón Épico Dorado', '#ffd84a', '#c89a10', 'gana'),
+  });
+  const PAGINA = f({ t: 'pagina' }), ALBUM = f({ t: 'album' });
+  const i = (rar, pag, hab, via) => f({ rar, pag, hab, via });
+  const INFO = f({
+    progamerdorado: i('m', 'siempre', 'mCruz', PAGINA),
+    cupidodorado: i('m', 'animales', 'mEquis', PAGINA),
+    truenodorado: i('m', 'valle', 'mRayos', PAGINA),
+    recreativadorada: i('m', 'pixel', 'mBomba', PAGINA),
+    marinedorado: i('m', 'espacio', 'mSuper', PAGINA),
+    campeondorado: i('x', 'siempre', 'mGana', ALBUM),
+  });
+  const AJUSTES = f({
+    // el premio de cada página (en vez de los 300 monedas y 1 perla de antes): `infinitas` son minutos de corazones infinitos; más su místico
+    premio: f({ monedas: 1000, perlas: 20, infinitas: 120, ayudas: f({ martillo: 2, bomba: 2 }) }),
+    // victorias que tardan en recargarse (por rareza): los místicos 5 y el mítico 30. Al ganarlos empiezan llenos
+    recarga: f({ m: 5, x: 30 }),
+    // en Pesadilla no se rompen burbujas: toques gratis de la solución por explosión (el mítico aplica toda la solución)
+    pesadilla: f({ cruz: 2, x: 2, lluvia: 3, bomba: 3, superbomba: 4 }),
+    lluvia: 8,   // burbujas que golpea la lluvia de rayos
+    radio: 2,    // radio de la superbomba (dx² + dy² <= radio²)
+  });
+  return f({ HAB, DIBUJOS, INFO, AJUSTES });
+})() : null;
+
+;
 // Fans of Pop · COMPAÑEROS PARA COLECCIONAR (datos; tarea #142, ADR 157): las páginas del álbum, la ficha de cada compañero (rareza,
 // modo en el que ayuda, habilidad y cómo se consigue), las 28 habilidades y los precios. Los 13 de siempre siguen en PP_SLIMES
 // (js/comun/partida/ajustes.js) con su dibujo y su fx de hoy; los 20 Animales nuevos van en PP_COMP.NUEVOS para que
@@ -757,7 +811,9 @@ const PP_COMP = (() => {
   const R3 = typeof PP_COMP_R3 !== 'undefined' ? PP_COMP_R3 : null;
   // y la región 4 (companeros-region4.js: 10 de rescate y la página «Espacio Profundo», tarea 747), también solo en pruebas. `R4` lista sus ids
   const R4 = typeof PP_COMP_R4 !== 'undefined' ? PP_COMP_R4 : null;
-  const suma = (base, clave) => f(Object.assign({}, base, ...[R2, R3, R4].filter(Boolean).map(R => R[clave])));
+  // y los místicos y el mítico (js/comun/misticos/companeros-misticos.js, tarea 835): también solo en pruebas. `MIS` lista sus ids; no traen página, solo compañeros y sus cifras (`MISTICOS`)
+  const MIS = typeof PP_COMP_MIS !== 'undefined' ? PP_COMP_MIS : null;
+  const suma = (base, clave) => f(Object.assign({}, base, ...[R2, R3, R4, MIS].filter(Boolean).map(R => R[clave])));
   const HAB_T = suma(HAB, 'HAB'), DIBUJOS_T = suma(DIBUJOS, 'DIBUJOS'), INFO_T = suma(INFO, 'INFO');
   const NUEVOS = f(Object.fromEntries(Object.entries(DIBUJOS_T).map(([id, d]) => [id, f({ ...d, pasiva: HAB_T[INFO_T[id].hab].nombre, texto: HAB_T[INFO_T[id].hab].texto })])));
   // el álbum: solo las páginas que ya han salido (la siguiente facción, otra tanda)
@@ -765,8 +821,9 @@ const PP_COMP = (() => {
     f({ id: 'siempre', nombre: 'Los de siempre', premio: f({ marco: 'gelatina', monedas: 300, perlas: 1 }) }),
     f({ id: 'animales', nombre: 'Animales', premio: f({ marco: 'huellas', monedas: 300, perlas: 1, companero: 'panda' }) }),
   ]);
-  const PAGINAS = f([...PAGINAS_BASE, ...[R2, R3, R4].filter(Boolean).map(R => R.PAGINA)]);
-  const RAREZAS = f({ c: 'Común', r: 'Raro', e: 'Épico', l: 'Legendario' });
+  const PAGINAS = f([...PAGINAS_BASE, ...[R2, R3, R4].filter(Boolean).map(R => R.PAGINA)]);   // los místicos no traen página: viven en las de siempre
+  // m (Místico) y x (Mítico): los dorados del premio de las páginas (js/comun/misticos/companeros-misticos.js); no salen en cofres, rescates, tienda ni escondidos
+  const RAREZAS = f({ c: 'Común', r: 'Raro', e: 'Épico', l: 'Legendario', m: 'Místico', x: 'Mítico' });
   // Pepins, 19-11-2026: casillas de cada equipo (en monedas, mucho más caras desde el 21-11-2026: «con las monedas gratuitas es un
   // regalo»; unos 50 niveles la primera y 100 más la segunda, para que no se abran de un día para otro) (de serie, tope y lo que cuesta cada una de las siguientes), estrellas y repetidos
   const PRECIOS = f({
@@ -784,7 +841,7 @@ const PP_COMP = (() => {
     pase: f({ gratis: f({ 15: 'suricata' }), premium: f({ 15: 'luciernaga', 30: 'caballito' }) }),
     feria: f({ 4: 'mariquita', 9: 'mariposa' }),
   });
-  return f({ HAB: HAB_T, NUEVOS, INFO: INFO_T, PAGINAS, RAREZAS, PRECIOS, VIAS, IDS: f(Object.keys(INFO_T)), R2: f(R2 ? Object.keys(R2.DIBUJOS) : []), R3: f(R3 ? Object.keys(R3.DIBUJOS) : []), R4: f(R4 ? Object.keys(R4.DIBUJOS) : []) });
+  return f({ HAB: HAB_T, NUEVOS, INFO: INFO_T, PAGINAS, RAREZAS, PRECIOS, VIAS, IDS: f(Object.keys(INFO_T)), R2: f(R2 ? Object.keys(R2.DIBUJOS) : []), R3: f(R3 ? Object.keys(R3.DIBUJOS) : []), R4: f(R4 ? Object.keys(R4.DIBUJOS) : []), MIS: f(MIS ? Object.keys(MIS.DIBUJOS) : []), MISTICOS: MIS ? MIS.AJUSTES : null });
 })();
 
 ;
@@ -1357,31 +1414,51 @@ const PP_ATAQUE_PRESUPUESTO = (() => {
 // como objeto nuevo (nunca se cambia el que llega). Los errores son resultados con nombre (ver ERRORES). Datos: js/comun/coleccion/companeros-datos.js.
 'use strict';
 const PP_COLE = (() => {
-  const C = PP_COMP, MODOS = Object.freeze(['N', 'P', 'D']), TOPE_EST = 5;
+  const C = PP_COMP, M = C.MISTICOS, MODOS = Object.freeze(['N', 'P', 'D']), TOPE_EST = 5;
   const ok = v => Object.freeze({ ok: true, ...v });
   const error = e => Object.freeze({ ok: false, error: e });
   const ERRORES = Object.freeze(['no_existe', 'no_tiene', 'modo', 'otro_modo', 'ya_esta', 'lleno', 'no_esta', 'tope', 'sin_repetido', 'monedas', 'incompleta', 'ya_cobrada', 'pagina']);
   const existe = id => Object.prototype.hasOwnProperty.call(C.INFO, id);
   const modoDe = id => C.HAB[C.INFO[id].hab].modo;
+  // los místicos y el mítico (rareza m y x; js/comun/misticos/companeros-misticos.js) pueden ir en más de un equipo (`modos` de su habilidad) y no suben de estrellas
+  const sirveEn = (id, m) => (C.HAB[C.INFO[id].hab].modos || [modoDe(id)]).includes(m);
+  const esMistico = id => existe(id) && ['m', 'x'].includes(C.INFO[id].rar);
   const copia = e => ({
     v: 1, tiene: Object.fromEntries(Object.entries(e.tiene).map(([k, x]) => [k, { est: x.est, rep: x.rep }])),
-    eq: { N: [...e.eq.N], P: [...e.eq.P], D: [...e.eq.D] }, cas: { ...e.cas }, pags: { ...e.pags }, cont: { ...e.cont },
+    eq: { N: [...e.eq.N], P: [...e.eq.P], D: [...e.eq.D] }, cas: { ...e.cas }, pags: { ...e.pags }, cont: { ...e.cont }, pagsMejora: { ...e.pagsMejora }, guardados: { ...e.guardados },
   });
   // un estado nuevo: Lola de serie (en el equipo de Niveles) y las casillas de serie de cada modo
   function nuevo() {
     const c = C.PRECIOS.casillas;
-    return { v: 1, tiene: { lola: { est: 1, rep: 0 } }, eq: { N: ['lola'], P: [], D: [] }, cas: { N: c.N.serie, P: c.P.serie, D: c.D.serie }, pags: {}, cont: { duelos: 0, jefes: 0 } };
+    return { v: 1, tiene: { lola: { est: 1, rep: 0 } }, eq: { N: ['lola'], P: [], D: [] }, cas: { N: c.N.serie, P: c.P.serie, D: c.D.serie }, pags: {}, pagsMejora: {}, guardados: {}, cont: { duelos: 0, jefes: 0 } };
   }
   // lo guardado (o nada) → un estado válido: lo que no existe o no cuadra se descarta, nunca se rompe la partida
   function lee(g) {
     if (!g || g.v !== 1 || typeof g.tiene !== 'object') return nuevo();
-    const e = nuevo();
-    for (const [id, x] of Object.entries(g.tiene || {})) if (existe(id)) e.tiene[id] = { est: entero(x && x.est, 1, TOPE_EST), rep: entero(x && x.rep, 0, 99) };
-    for (const m of MODOS) e.cas[m] = entero(g.cas && g.cas[m], C.PRECIOS.casillas[m].serie, topeDe(m, (g.cas || {})[m]));
-    for (const m of MODOS) e.eq[m] = [...new Set((g.eq && g.eq[m]) || [])].filter(id => e.tiene[id] && modoDe(id) === m).slice(0, e.cas[m]);
-    for (const p of C.PAGINAS) if (g.pags && g.pags[p.id]) e.pags[p.id] = true;
+    const e = nuevo(), c = g.cas || {}, q = g.eq || {};
+    leeTiene({ ...(esObjeto(g.guardados) ? g.guardados : {}), ...(g.tiene || {}) }, e);
+    for (const m of MODOS) e.cas[m] = entero(c[m], C.PRECIOS.casillas[m].serie, topeDe(m, c[m]));
+    for (const m of MODOS) e.eq[m] = [...new Set(q[m] || [])].filter(id => e.tiene[id] && sirveEn(id, m)).slice(0, e.cas[m]);
+    leePaginas(g, e);
     e.cont = { duelos: entero(g.cont && g.cont.duelos, 0, 1e6), jefes: entero(g.cont && g.cont.jefes, 0, 1e6) };
     return e;
+  }
+  const esObjeto = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  // lo que tienes: un místico no tiene estrellas ni repetidos. Lo que esta versión no conoce (los místicos fuera de pruebas, o de una versión nueva) no se pierde:
+  // se guarda tal cual en `guardados` y, cuando una versión que sí lo conoce lo lee, vuelve a `tiene`
+  function leeTiene(tiene, e) {
+    for (const [id, x] of Object.entries(tiene)) {
+      if (!existe(id)) { if (esObjeto(x)) e.guardados[id] = x; continue; }
+      e.tiene[id] = esMistico(id) ? { est: 1, rep: 0 } : { est: entero(x && x.est, 1, TOPE_EST), rep: entero(x && x.rep, 0, 99) };
+    }
+  }
+  // las páginas cobradas y las que ya tienen la mejora del premio nuevo (una partida de antes no la trae: queda por mejorar)
+  function leePaginas(g, e) {
+    for (const p of C.PAGINAS) {
+      if (!(g.pags && g.pags[p.id])) continue;
+      e.pags[p.id] = true;
+      if (g.pagsMejora && g.pagsMejora[p.id]) e.pagsMejora[p.id] = true;
+    }
   }
   function entero(x, min, max) { const n = Math.floor(Number(x)); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min; }
   // el tope de casillas de un modo; quien compró el 6.º hueco de antes lo conserva en Niveles
@@ -1402,6 +1479,7 @@ const PP_COLE = (() => {
     if (!existe(id)) return error('no_existe');
     const n = copia(e), x = n.tiene[id];
     if (!x) { n.tiene[id] = { est: 1, rep: 0 }; return ok({ estado: n, nuevo: true, sobra: 0 }); }
+    if (esMistico(id)) return ok({ estado: n, nuevo: false, sobra: 0 });   // un místico no tiene repetidos ni estrellas
     if (x.rep >= faltan(x.est)) return ok({ estado: n, nuevo: false, sobra: C.PRECIOS.sobra });
     x.rep++;
     return ok({ estado: n, nuevo: false, sobra: 0 });
@@ -1417,7 +1495,7 @@ const PP_COLE = (() => {
     if (!existe(id)) return error('no_existe');
     const x = e.tiene[id];
     if (!x) return error('no_tiene');
-    if (x.est >= TOPE_EST) return error('tope');
+    if (x.est >= TOPE_EST || esMistico(id)) return error('tope');
     const repetidos = C.PRECIOS.repetidos[x.est - 1];
     if (x.rep < repetidos) return error('sin_repetido');
     return ok({ monedas: C.PRECIOS.estrellas[x.est - 1], repetidos });
@@ -1436,7 +1514,7 @@ const PP_COLE = (() => {
     if (!valeModo(m)) return error('modo');
     if (!existe(id)) return error('no_existe');
     if (!e.tiene[id]) return error('no_tiene');
-    if (modoDe(id) !== m) return error('otro_modo');
+    if (!sirveEn(id, m)) return error('otro_modo');
     if (e.eq[m].includes(id)) return error('ya_esta');
     if (e.eq[m].length >= e.cas[m]) return error('lleno');
     const n = copia(e); n.eq[m].push(id);
@@ -1464,22 +1542,59 @@ const PP_COLE = (() => {
   // las páginas del álbum: cuántos tienes y si ya cobraste su premio
   const pagina = pid => C.PAGINAS.find(p => p.id === pid);
   const idsDe = pid => C.IDS.filter(id => C.INFO[id].pag === pid);
+  // los que da el premio de una página (vía 'pagina': el Panda y los místicos) y el que da el álbum entero (vía 'album': el mítico) no cuentan para completarla
+  const ganaPagina = pid => idsDe(pid).filter(id => C.INFO[id].via.t === 'pagina');
+  const sinContar = id => ['pagina', 'album'].includes(C.INFO[id].via.t);
   function progreso(e, pid) {
     if (!pagina(pid)) return error('pagina');
-    const ids = idsDe(pid), tengo = ids.filter(id => e.tiene[id]).length;
-    // el premio de una página puede ser uno de sus compañeros (Panda): se completa con todos los demás
-    const premio = pagina(pid).premio.companero, falta = ids.filter(id => !e.tiene[id] && id !== premio).length;
-    return ok({ tengo, total: ids.length, completa: falta === 0, cobrada: !!e.pags[pid] });
+    const ids = idsDe(pid).filter(id => !sinContar(id)), tengo = ids.filter(id => e.tiene[id]).length;
+    const falta = ids.length - tengo, cobrada = !!e.pags[pid];
+    // `mejora`: cobrada con el premio de antes (300 monedas y 1 perla): con los místicos queda lista otra vez para cobrar la diferencia
+    return ok({ tengo, total: ids.length, completa: falta === 0, cobrada, mejora: cobrada && !!M && !e.pagsMejora[pid] });
   }
+  // el premio de una página: el de siempre y, con los místicos (M), el nuevo (monedas, perlas, corazones infinitos y ayudas) más sus místicos
+  function premioDe(pid) {
+    const p = pagina(pid);
+    if (!p) return null;
+    return M ? Object.freeze({ ...p.premio, ...M.premio, misticos: ganaPagina(pid).filter(esMistico) }) : p.premio;
+  }
+  const resta = (a, b) => Math.max(0, (a || 0) - (b || 0));
+  // lo que falta por dar a quien ya cobró el de antes: la diferencia en monedas y perlas, lo demás entero y sus místicos (el marco y el compañero de antes, no otra vez)
+  function premioMejora(pid) {
+    const p = pagina(pid);
+    if (!p || !M) return null;
+    const d = { monedas: resta(M.premio.monedas, p.premio.monedas), perlas: resta(M.premio.perlas, p.premio.perlas) };
+    if (M.premio.infinitas) d.infinitas = M.premio.infinitas;
+    if (M.premio.ayudas) d.ayudas = { ...M.premio.ayudas };
+    d.misticos = ganaPagina(pid).filter(esMistico);
+    return Object.freeze(d);
+  }
+  // con todas las páginas cobradas (y, con los místicos, con el premio nuevo: quien cobró todo con el de antes espera a mejorar la última) llega el mítico (a quien aún no lo tiene)
+  const albumListo = e => C.PAGINAS.every(p => e.pags[p.id] && (!M || e.pagsMejora[p.id]));
+  const mitico = e => (albumListo(e) ? C.IDS.filter(id => C.INFO[id].via.t === 'album' && !e.tiene[id]) : []);
+  // da los compañeros del cobro (y el mítico si ya está el álbum) a un estado ya con la página cobrada: { estado, ganados }
+  function daCompaneros(e, ids) {
+    let n = e;
+    const ganados = [];
+    for (const id of [...ids, ...mitico(e)]) {
+      const r = gana(n, id);
+      n = r.estado;
+      if (r.nuevo || !esMistico(id)) ganados.push(id);
+    }
+    return { estado: n, ganados };
+  }
+  // cobrar una página completa, o su mejora si la cobraste con el premio de antes. Devuelve el premio a dar (con `misticos` y `companero`: ids, no se dan solos),
+  // los compañeros ganados (`ganados`: ya están en el estado nuevo) y si era `mejora`
   function cobraPagina(e, pid) {
     const p = progreso(e, pid);
     if (!p.ok) return p;
-    if (p.cobrada) return error('ya_cobrada');
-    if (!p.completa) return error('incompleta');
-    let n = copia(e); n.pags[pid] = true;
-    const premio = pagina(pid).premio;
-    if (premio.companero) n = gana(n, premio.companero).estado;
-    return ok({ estado: n, premio });
+    if (!p.mejora && p.cobrada) return error('ya_cobrada');
+    if (!p.cobrada && !p.completa) return error('incompleta');
+    const n = copia(e), mejora = p.cobrada;
+    n.pags[pid] = true;
+    if (M) n.pagsMejora[pid] = true;
+    const ids = mejora ? ganaPagina(pid).filter(esMistico) : ganaPagina(pid), d = daCompaneros(n, ids);
+    return ok({ estado: d.estado, premio: mejora ? premioMejora(pid) : premioDe(pid), ganados: d.ganados, mejora });
   }
   // los logros de duelos: cuenta una victoria contra la máquina (y si era un jefe) y da los compañeros que ya tocan
   function cuentaDuelo(e, jefe) {
@@ -1497,7 +1612,7 @@ const PP_COLE = (() => {
   // el compañero de un cofre de estrellas: un repetido al azar de uno que ya tienes (ADR 199: sus Animales pasaron a escondidos).
   // `azar`: una función en [0, 1) (Math.random en el juego): es azar ganado jugando, nunca comprado (ADR 004). Lola siempre está.
   function deCofre(e, azar) {
-    const bolsa = Object.keys(e.tiene).filter(existe);
+    const bolsa = Object.keys(e.tiene).filter(id => existe(id) && !esMistico(id));   // los místicos no salen en cofres
     return bolsa[Math.min(bolsa.length - 1, Math.floor(azar() * bolsa.length))];
   }
   // el de un jefe nuevo (MechaVaca), si aún no lo tienes; si no, null
@@ -1553,13 +1668,22 @@ const PP_COLE = (() => {
   }
   // solo para probar (panel DEV de Pop, Pepins 25-11-2026): todos los compañeros a 5 estrellas y las casillas de cada equipo al tope;
   // el equipo puesto se queda como estaba
+  // panel DEV (tarea 835): todos al máximo MENOS los que da el premio de una página o del álbum (místicos, mítico y Panda), con las páginas sin
+  // cobrar, para probar RECOGER PREMIO de cada página y ganar los místicos y el mítico como un jugador
+  function albumParaRecoger(e) {
+    const n = copia(todosAlMaximo(e));
+    for (const id of C.IDS) if (sinContar(id)) delete n.tiene[id];
+    for (const m of MODOS) n.eq[m] = n.eq[m].filter(id => n.tiene[id]);
+    n.pags = {}; n.pagsMejora = {};
+    return n;
+  }
   function todosAlMaximo(e) {
     const n = copia(e);
-    for (const id of C.IDS) n.tiene[id] = { est: TOPE_EST, rep: 0 };
+    for (const id of C.IDS) n.tiene[id] = { est: esMistico(id) ? 1 : TOPE_EST, rep: 0 };
     for (const m of MODOS) n.cas[m] = Math.max(n.cas[m], C.PRECIOS.casillas[m].tope);
     return n;
   }
-  return Object.freeze({ MODOS, TOPE_EST, ERRORES, nuevo, lee, todosAlMaximo, desdeViejo, gana, rescata, costeEstrella, subeEstrella, pon, quita, precioCasilla, abreCasilla, progreso, cobraPagina, cuentaDuelo, fxDe, dorado, modoDe, existe, idsDe, deVia, atrapables, deCofre, deJefe, delPase, deFeria });
+  return Object.freeze({ MODOS, TOPE_EST, ERRORES, nuevo, lee, todosAlMaximo, albumParaRecoger, desdeViejo, gana, rescata, costeEstrella, subeEstrella, pon, quita, precioCasilla, abreCasilla, progreso, premioDe, premioMejora, ganaPagina, cobraPagina, cuentaDuelo, esMistico, sirveEn, fxDe, dorado, modoDe, existe, idsDe, deVia, atrapables, deCofre, deJefe, delPase, deFeria });
 })();
 
 ;
@@ -1620,6 +1744,231 @@ function ppColeMete(e, id) {
   const puesto = PP_COLE.pon(e, PP_COLE.modoDe(id), id);
   return puesto.ok ? puesto.estado : e;
 }
+
+;
+// Fans of Pop · LA BARRA DE LOS MÍSTICOS (dominio; tarea 835 del tablero): cada místico y el mítico (js/comun/misticos/companeros-misticos.js) tiene una carga que se
+// guarda ENTRE niveles: al usarlo baja a 0 y se recarga con victorias (los místicos 5, el mítico 30; las cifras, en PP_COMP.MISTICOS.recarga). Al ganarlo empieza lleno.
+// Estado: { carga: { <id>: victorias desde el último uso } }; sin entrada = lleno. Funciones puras: sin reloj, azar, SAVE ni dibujo; el estado entra y sale como objeto nuevo
+// (si nada cambia, devuelve el mismo). Errores = resultados con nombre ({ ok: false, error }): 'no_existe', 'no_listo'.
+// · nuevo() · normaliza(g) · recargaDe(id) · cargaDe(e, id) · listo(e, id) · gana(e, id) · victoria(e, ids) · gasta(e, id) · valeAqui(id, ctx) · tipoDe(id)
+'use strict';
+const PP_MIS_R = (() => {
+  const error = e => Object.freeze({ ok: false, error: e });
+  const ids = () => (PP_COMP.MIS || []);
+  const existe = id => ids().includes(id);
+  const recargaDe = id => (existe(id) ? PP_COMP.MISTICOS.recarga[PP_COMP.INFO[id].rar] : 0);
+  const nuevo = () => ({ carga: {} });
+  // lo guardado (o nada) → un estado válido: lo que no es de un místico se descarta y la carga se queda entre 0 y la recarga
+  function normaliza(g) {
+    const e = nuevo(), c = g && typeof g === 'object' && g.carga && typeof g.carga === 'object' ? g.carga : {};
+    for (const id of ids()) {
+      const n = Math.floor(Number(c[id]));
+      if (c[id] !== undefined && Number.isFinite(n)) e.carga[id] = Math.min(recargaDe(id), Math.max(0, n));
+    }
+    return e;
+  }
+  const cargaDe = (e, id) => (existe(id) ? (e.carga[id] === undefined ? recargaDe(id) : e.carga[id]) : 0);
+  const listo = (e, id) => existe(id) && cargaDe(e, id) >= recargaDe(id);
+  // al ganarlo empieza lleno
+  const gana = (e, id) => (existe(id) ? { carga: { ...e.carga, [id]: recargaDe(id) } } : e);
+  // una victoria en cualquier nivel del camino: +1 a cada uno de `tengo` (los que tienes, estén o no en el equipo) que no esté lleno
+  function victoria(e, tengo) {
+    const sube = tengo.filter(id => existe(id) && !listo(e, id));
+    if (!sube.length) return e;
+    const carga = { ...e.carga };
+    for (const id of sube) carga[id] = cargaDe(e, id) + 1;
+    return { carga };
+  }
+  // usarlo: la carga a 0
+  function gasta(e, id) {
+    if (!existe(id)) return error('no_existe');
+    if (!listo(e, id)) return error('no_listo');
+    return Object.freeze({ ok: true, estado: { carga: { ...e.carga, [id]: 0 } } });
+  }
+  // ¿vale en este nivel? `ctx`: { jefe, duelo, carrera } (verdadero o no). Ninguno en duelos (la Raid es otro modo y nunca llega aquí); el mítico tampoco en jefes ni en un nivel
+  // que cuenta para una carrera de globos en marcha (Pepins: daría ventaja); los místicos sí valen en ambos; en niveles normales y en Pesadilla valen todos
+  function valeAqui(id, ctx) {
+    if (!existe(id) || !ctx) return false;
+    if (ctx.duelo) return false;
+    return !((ctx.jefe || ctx.carrera) && PP_COMP.INFO[id].rar === 'x');
+  }
+  // la explosión que hace (cruz, x, lluvia, bomba, superbomba o gana): la `mistico` de su fx
+  const tipoDe = id => (existe(id) ? PP_COMP.NUEVOS[id].fx.mistico : null);
+  return Object.freeze({ nuevo, normaliza, recargaDe, cargaDe, listo, gana, victoria, gasta, valeAqui, tipoDe });
+})();
+
+;
+// Fans of Pop · LAS EXPLOSIONES DE LOS MÍSTICOS (dominio; tarea 835 del tablero): qué burbujas golpea cada patrón y cuánto. Cada patrón se elige con una burbuja `i`:
+// · cruz: su fila y su columna enteras · x: las dos diagonales enteras que pasan por ella · bomba: el cuadrado de 3x3 · superbomba: el círculo de radio 2 (dx² + dy² <= 2²)
+// · lluvia: 8 burbujas levantadas repartidas por el tablero, sin elegir (se ordenan por índice y se cogen exactamente 8, o todas si hay menos, a partes iguales)
+// Cruz, x y lluvia dan un golpe a cada una (las dobles se resquebrajan); bomba y superbomba las revientan del todo. Solo cuentan las que existen (mask) y siguen levantadas (up > 0).
+// El mítico no tiene patrón: gana el nivel (lo aplica js/comun/misticos/misticos-juego.js). Sin reloj, azar, SAVE ni dibujo. Cifras: PP_COMP.MISTICOS (con repuesto aquí).
+// · celdas(tipo, n, mask, up, i) → { celdas: [índices], todo } · toquesPesadilla(tipo)
+'use strict';
+const PP_MIS_EXP = (() => {
+  const TIPOS = Object.freeze(['cruz', 'x', 'lluvia', 'bomba', 'superbomba']);
+  const TODO = Object.freeze({ cruz: false, x: false, lluvia: false, bomba: true, superbomba: true });
+  const DEFECTO = Object.freeze({ lluvia: 8, radio: 2, pesadilla: Object.freeze({ cruz: 2, x: 2, lluvia: 3, bomba: 3, superbomba: 4 }) });
+  const ajustes = () => PP_COMP.MISTICOS || DEFECTO;
+  // la forma de cada patrón alrededor de (x0, y0): ¿entra la casilla (x, y)?
+  const FORMAS = Object.freeze({
+    cruz: (x0, y0) => (x, y) => x === x0 || y === y0,
+    x: (x0, y0) => (x, y) => Math.abs(x - x0) === Math.abs(y - y0),
+    bomba: (x0, y0) => (x, y) => Math.abs(x - x0) <= 1 && Math.abs(y - y0) <= 1,
+    superbomba: (x0, y0, r) => (x, y) => (x - x0) ** 2 + (y - y0) ** 2 <= r * r,
+  });
+  // exactamente min(cuantas, total) de las levantadas, repartidas a partes iguales por orden de índice (la k-ésima es la de la posición floor(k · total / cuantas))
+  function repartidas(levantadas, cuantas) {
+    const total = levantadas.length, n = Math.min(cuantas, total);
+    return Array.from({ length: n }, (_, k) => levantadas[Math.floor((k * total) / n)]);
+  }
+  function celdas(tipo, n, mask, up, i) {
+    if (!TIPOS.includes(tipo)) return Object.freeze({ celdas: Object.freeze([]), todo: false });
+    const A = ajustes(), x0 = i % n, y0 = Math.floor(i / n), dentro = tipo === 'lluvia' ? () => true : FORMAS[tipo](x0, y0, A.radio);
+    const vivas = [];
+    for (let j = 0; j < n * n; j++) if (mask[j] && up[j] > 0 && dentro(j % n, Math.floor(j / n))) vivas.push(j);
+    return Object.freeze({ celdas: Object.freeze(tipo === 'lluvia' ? repartidas(vivas, A.lluvia) : vivas), todo: TODO[tipo] });
+  }
+  // en Pesadilla no se rompe nada: cuántos toques gratis de la solución vale cada explosión
+  const toquesPesadilla = tipo => ajustes().pesadilla[tipo] || 0;
+  return Object.freeze({ TIPOS, celdas, toquesPesadilla });
+})();
+
+;
+// Fans of Pop · LOS MÍSTICOS EN LA PARTIDA GUARDADA (aplicación; tarea 835 del tablero): une las reglas de js/comun/misticos/misticos-reglas.js con SAVE.misticos
+// ({ carga: { <id>: victorias desde el último uso } }). La carga vive en SAVE (no se pierde al empezar de nuevo el camino, como la colección). Una victoria en CUALQUIER nivel del
+// camino (ppViasAlGanar, js/comun/coleccion/companeros-vias.js) suma 1 a cada místico que tienes y no está lleno, estén o no en el equipo. Los botones y las explosiones, en misticos-juego.js.
+// · estado() · tengo() · gana(ids) · alGanar() · gasta(id)
+'use strict';
+const PP_MIS = (() => {
+  const R = PP_MIS_R;
+  const estado = () => R.normaliza(SAVE.misticos);
+  function guarda(e) { SAVE.misticos = e; ppGuarda(); }
+  // los místicos que tienes (los de la colección; ninguno fuera de pruebas)
+  const tengo = () => (PP_COMP.MIS || []).filter(id => ppCole().tiene[id]);
+  // recién ganados (al cobrar una página): empiezan llenos
+  function gana(ids) {
+    if (ids.length) guarda(ids.reduce((e, id) => R.gana(e, id), estado()));
+  }
+  // una victoria: +1 a los que no están llenos (solo se guarda si cambia algo)
+  function alGanar() {
+    const e = estado(), n = R.victoria(e, tengo());
+    if (n !== e) guarda(n);
+  }
+  // gastarlo: la carga a 0 y guardado. Devuelve el resultado de la regla
+  function gasta(id) {
+    const r = R.gasta(estado(), id);
+    if (r.ok) guarda(r.estado);
+    return r;
+  }
+  return Object.freeze({ estado, tengo, gana, alGanar, gasta });
+})();
+
+;
+// Fans of Pop · LOS MÍSTICOS EN EL NIVEL (aplicación; tarea 835 del tablero): un botón encima de su hueco de «Tu equipo» (#pp-ayudas-equipo, ppBarraEquipoMisticos en potenciadores.js) por cada místico o mítico del equipo del modo
+// (Niveles o Pesadilla) que valga en este nivel (PP_MIS_R.valeAqui), con su barra de carga. Listo: al pulsarlo se elige dónde (el siguiente toque al tablero lanza la explosión,
+// como la bomba: PP_AYUDA.modo = 'mistico'); la lluvia y el mítico no piden sitio y actúan al pulsar, con una confirmación. Sin carga, avisa de cuántas victorias lleva.
+// Las explosiones golpean el tablero como la bomba de ayuda (js/comun/tienda/potenciadores.js, ppAplicaAyuda): sin gastar toque, sin reglas de hielo, conchas ni cohetes.
+// En Pesadilla (T.lo) no se rompe nada: son toques gratis de la solución. El mítico gana el nivel por la vía de siempre (ppTrasToque). Reglas: misticos-reglas.js y misticos-explosion.js.
+// · botones(barra, T) (lo llama ppBarraAyudas) · aplica(i) (lo llama ppAplicaAyuda) · pulsa(id)
+'use strict';
+const PP_MIS_JUEGO = (() => {
+  const R = PP_MIS_R, EXP = PP_MIS_EXP, elegido = { id: null };
+  // la Raid es otro modo (js/modos/raid/) con su propia pantalla: ppBarraAyudas solo pinta en la sala, así que aquí nunca llega y no hace falta señal.
+  // `carrera`: este nivel cuenta para una carrera de globos en marcha (PP_CARRERA_JUEGO.cuenta): el mítico no vale (daría ventaja); los místicos sí
+  const contexto = T => ({ jefe: !!(T.d && T.d.jefe), duelo: !!T.nim, carrera: PP_CARRERA_JUEGO.cuenta(T.d) });
+  // los del equipo de este nivel a los que les toca aparecer
+  const disponibles = T => (PP_COMP.MIS && PP_COMP.MIS.length ? ppEquipoNivel(T.d).filter(id => PP_COMP.MIS.includes(id) && R.valeAqui(id, contexto(T))) : []);
+  const nombreDe = id => tr(PP_COMP.HAB[PP_COMP.INFO[id].hab].nombre);
+  const sinPunto = id => ['lluvia', 'gana'].includes(R.tipoDe(id));   // los que no piden elegir burbuja
+  function botones(barra, T) {
+    if (T.hecho) return;
+    const e = PP_MIS.estado();
+    for (const id of disponibles(T)) {
+      const listo = R.listo(e, id), pct = Math.round((100 * R.cargaDe(e, id)) / R.recargaDe(id));
+      const bt = document.createElement('button');
+      bt.type = 'button'; bt.dataset.id = id; bt.className = 'pp-ayuda pp-mis' + (listo ? ' pp-mis-listo' : '') + (PP_AYUDA.modo === 'mistico' && elegido.id === id ? ' pp-activa' : '');
+      bt.appendChild(ppMiniatura('sl-' + id, 52));
+      bt.insertAdjacentHTML('beforeend', `<span class="pp-mis-barra"><i style="width:${pct}%"></i></span><i>${nombreDe(id)}</i>${listo ? `<b class="pp-mis-ya">${tr('¡A TOPE!')}</b>` : ''}`);
+      bt.setAttribute('aria-label', nombreDe(id));
+      bt.onclick = () => { play('select'); pulsa(id); };
+      barra.appendChild(bt);
+      if (listo) lolaUnaVez(id);
+    }
+  }
+  // Lola lo explica la primera vez que tienes uno listo (una frase suelta, no una página de la agenda: no va en PP_TUTO); no habla jugando ni con los consejos apagados
+  function lolaUnaVez(id) {
+    if (SAVE.tuto.mistico || SAVE.sinConsejos || ppLolaEnJuego() || ppCortActiva()) return;
+    SAVE.tuto.mistico = true; ppGuarda();
+    ppLolaDice(tr(sinPunto(id) ? '¡Tu místico está listo! Tócalo y mira qué pasa.' : '¡Tu místico está listo! Tócalo y luego toca el tablero.'));
+  }
+  function pulsa(id) {
+    const T = PP_P && PP_P.T;
+    if (!ppHabLibre(T) || !disponibles(T).includes(id)) return;
+    const e = PP_MIS.estado();
+    if (!R.listo(e, id)) { ppFlota(tr('Se recarga con tus victorias: {n} de {t}', { n: R.cargaDe(e, id), t: R.recargaDe(id) }), 270, 240, '#ff8a2a'); return; }
+    if (sinPunto(id)) { confirma(id, () => usa(T, id, -1)); return; }
+    PP_AYUDA.modo = PP_AYUDA.modo === 'mistico' && elegido.id === id ? null : 'mistico';   // otra pulsación, cancela
+    elegido.id = id; T.habModo = null;
+    if (PP_AYUDA.modo) ppFlota(tr('Toca dónde quieres la explosión'), 270, 240, '#ff8a2a');
+    ppBarraAyudas();
+  }
+  // la confirmación sencilla de los que actúan al pulsar
+  function confirma(id, alSi) {
+    const t = ppAbre(`<h2>${nombreDe(id)}</h2><p class="pp-sub">${tr(PP_COMP.HAB[PP_COMP.INFO[id].hab].texto)}</p>`);
+    t.appendChild(ppMiniatura('sl-' + id, 90));
+    t.appendChild(ppBoton(tr('¡USAR!'), 'pp-btn', () => { ppCierra(); alSi(); }));
+    t.appendChild(ppBoton(tr('Ahora no'), 'pp-btn2 pp-azul', ppCierra));
+  }
+  // el toque al tablero con un místico elegido
+  function aplica(i) {
+    const T = PP_P.T;
+    if (!elegido.id) { PP_AYUDA.modo = null; return; }
+    if (!T.lo && !EXP.celdas(R.tipoDe(elegido.id), T.n, T.mask, T.up, i).celdas.length) { ppFlota(tr('Ahí no hay nada que hacer pop'), 270, 240, '#ff6ec7'); return; }
+    usa(T, elegido.id, i);
+  }
+  // gasta la carga y lanza la explosión en `i` (-1: sin sitio)
+  function usa(T, id, i) {
+    PP_AYUDA.modo = null; elegido.id = null;
+    if (!ppHabLibre(T) || !PP_MIS.gasta(id).ok) { ppBarraAyudas(); return; }
+    const tipo = R.tipoDe(id);
+    ppMarcaDentro(true);
+    if (T.lo) pesadilla(T, tipo, i); else if (tipo === 'gana') ganaNivel(T); else golpea(T, tipo, i);
+    ppBarraAyudas();
+  }
+  // en Pesadilla, hundir una burbuja podría dejar el tablero sin solución: toques gratis de la solución (el mítico, toda)
+  function pesadilla(T, tipo, i) {
+    const k = tipo === 'gana' ? Infinity : EXP.toquesPesadilla(tipo), objetivos = [...T.sol].slice(0, k);
+    ppFxImpacto(T, i >= 0 ? i : (objetivos[0] || 0), true); play('ppSalto');
+    for (const j of objetivos) {
+      const r = ppToca(T, j, true);
+      if (!r) break;
+      ppFxToque(T, j, r); ppTrasToque(T, j, r);
+      if (T.hecho) break;
+    }
+  }
+  function golpea(T, tipo, i) {
+    const x = EXP.celdas(tipo, T.n, T.mask, T.up, i), pops = [], grietas = [];
+    for (const j of x.celdas) { T.up[j] = x.todo ? 0 : T.up[j] - 1; (T.up[j] ? grietas : pops).push(j); }
+    cierra(T, i >= 0 ? i : (x.celdas[0] || 0), pops, grietas);
+  }
+  function ganaNivel(T) {
+    const pops = [];
+    for (let j = 0; j < T.up.length; j++) if (T.mask[j] && T.up[j] > 0) { T.up[j] = 0; pops.push(j); }
+    cierra(T, pops[0] || 0, pops, []);
+  }
+  // lo que sigue a un golpe como el de la bomba de ayuda: solución nueva, efectos y el resto de siempre (ppTrasToque gana el nivel si ya no queda nada)
+  function cierra(T, i, pops, grietas) {
+    T.pops += pops.length;
+    T.hecho = ppResuelto(T);
+    T.sol = new Set(T.hecho ? [] : ppOptimo(T.n, T.mask, Array.from(T.up), 80000, T.esp));
+    if (T.pista !== null && !T.sol.has(T.pista)) T.pista = null;
+    const r = { pops, grietas, subes: [], hecho: T.hecho, golpes: pops.length + grietas.length };
+    ppFxImpacto(T, i, true); ppFxToque(T, i, r); play('ppSalto');
+    ppTrasToque(T, i, r);
+  }
+  return Object.freeze({ botones, aplica, pulsa });
+})();
 
 ;
 // Fans of Pop · COMPAÑEROS ESCONDIDOS (dominio; tarea #294, ADR 199): en qué mundo y momento (de día = camino, de noche = Difícil) se
@@ -1972,6 +2321,7 @@ const PP_COMP_VISTA = (() => {
     tienda: v => ({ texto: 'Tienda: {n} perlas', datos: { n: v.perlas } }),
     pagina: (v, id) => ({ texto: 'Premio por completar la página {p}', datos: { p: C.INFO[id].pag } }),
     jefe: () => ({ texto: 'Rescate: jefe de un mundo' }),
+    album: () => ({ texto: 'Premio por cobrar todas las páginas del álbum' }),
     // la pista de un escondido (ADR 199): `datos.m` es el índice de su mundo (su nombre se traduce aparte, al pegarlo)
     escondido: (v, id) => {
       const p = PP_ESC.pista(id);
@@ -1988,7 +2338,7 @@ const PP_COMP_VISTA = (() => {
   // mundo, y `datos.n`, el nivel; PP_RESCATES de js/comun/partida/tablero.js); un escondido, su mundo (su momento lo dibuja la carta)
   const ETIQUETAS = Object.freeze({
     serie: ['otro', 'De serie'], cofre: ['otro', 'Cofre'], pase: ['pago', 'Pase'], paseP: ['pago', 'Pase'], feria: ['otro', 'Finde'],
-    duelos: ['duelo', 'Duelos'], jefes: ['duelo', 'Duelos'], tienda: ['pago', 'Tienda'], pagina: ['otro', 'Premio'], jefe: ['nivel', 'Jefe'],
+    duelos: ['duelo', 'Duelos'], jefes: ['duelo', 'Duelos'], tienda: ['pago', 'Tienda'], pagina: ['otro', 'Premio'], album: ['otro', 'Premio'], jefe: ['nivel', 'Jefe'],
   });
   function rescateDe(id) {
     for (let m = 0; m < PP_RESCATES.length; m++) {
@@ -2013,10 +2363,11 @@ const PP_COMP_VISTA = (() => {
   // pista (`pista`: la frase de su vía) y, en un escondido (`escondido`), su momento
   function carta(e, id) {
     if (!K.existe(id)) return null;
-    const x = e.tiene[id], esc = !x && PP_ESC.esEscondido(id), silueta = !x && !!(PP_SLIMES[id] || C.NUEVOS[id]);
+    // un místico o el mítico que te falta (tarea 835) no va en silueta: se enseña dorado y un poco apagado, para que se vea lo que ganas (`premio`)
+    const x = e.tiene[id], premio = !x && K.esMistico(id), esc = !x && PP_ESC.esEscondido(id), silueta = !x && !premio && !!(PP_SLIMES[id] || C.NUEVOS[id]);
     return Object.freeze({
       id, tiene: !!x, est: x ? x.est : 0, rep: x ? x.rep : 0, rar: C.INFO[id].rar, modo: K.modoDe(id), dorado: K.dorado(e, id),
-      escondido: esc, silueta, momento: esc ? PP_ESC.pista(id).momento : null, pista: silueta ? via(id) : null,
+      escondido: esc, silueta, premio, momento: esc ? PP_ESC.pista(id).momento : null, pista: silueta ? via(id) : null,
     });
   }
   // las estrellas de la ficha: llenas y vacías hasta el tope
@@ -2033,11 +2384,11 @@ const PP_COMP_VISTA = (() => {
     return lista;
   }
   // los tuyos que ayudan en un modo, en el orden del álbum
-  const tuyosDe = (e, m) => C.IDS.filter(id => e.tiene[id] && K.modoDe(id) === m);
-  // ¿hay premio de página por recoger?
+  const tuyosDe = (e, m) => C.IDS.filter(id => e.tiene[id] && K.sirveEn(id, m));
+  // ¿hay premio de página por recoger? (o su mejora, si la cobraste con el premio de antes)
   function recoger(e, pid) {
     const p = K.progreso(e, pid);
-    return p.ok && p.completa && !p.cobrada;
+    return p.ok && ((p.completa && !p.cobrada) || p.mejora);
   }
   // lo que le falta para la siguiente estrella: 'tope', 'sin_repetido' o el precio en monedas y repetidos
   function siguienteEstrella(e, id) {
@@ -2656,9 +3007,13 @@ const PP_PERFIL = Object.freeze((() => {
     const e = Array.isArray(lista) ? lista.find(x => x && x.orden === orden) : null;
     return limpia(e && e.perfil, cat, null);
   }
+  // el dibujo de fondo que lleva un perfil (limpiado contra el catálogo: lo desconocido es lo de serie; null si ese fondo no es un dibujo) y los de
+  // todo el catálogo: lo que hay que tener cargado para pintar ese panel o la lista de fondos (js/comun/partida/carga-dibujos.js, PP_CARGA.deFondos)
+  const fondoDe = (perfil, cat) => { const d = busca(cat, 'fondo', limpia(perfil, cat, null).fondo); return (d && d.img) || null; };
+  const fondosDeCatalogo = cat => (cat.fondo || []).map(d => d.img).filter(Boolean);
   // ¿sale en la lista del perfil? Los del álbum (`coleccion`) solo si los tienes; los `alfa` (aún sin salir en la release), en la alfa y en desarrollo o si ya los tienes
   const visible = (d, tengo, alfa) => (!d.coleccion || tengo) && (!d.alfa || !!alfa || tengo);
-  return { TIPOS, PEGATINAS, visible, busca, articulo, reclamo, gratis, loTiene, precio, comprar, inicial, poner, limpia, publico, deRival, deSala };
+  return { TIPOS, PEGATINAS, visible, busca, articulo, reclamo, gratis, loTiene, precio, comprar, inicial, poner, limpia, publico, deRival, deSala, fondoDe, fondosDeCatalogo };
 })());
 
 ;

@@ -60,6 +60,11 @@ function ppVentanaRegalo() {
     <div class="pp-rg-halo${cogido ? ' pp-rg-quieto' : ''}">${ppIcono('i-regalo', 130, '#9cf0a0')}</div>
     <div class="pp-rg-premio">${ppPremioCandyHtml(PP_REGALOS[hoy], 40)}</div>${seguidos}${ppRegaloTira(hoy)}${ppRegaloContador(m)}`, true);
   if (!cogido) t.appendChild(ppBoton(tr('¡ABRIR!'), 'pp-btn', () => ppRegaloAbre(hoy)));
+  const doble = !cogido && ppHayAnuncios() ? PP_ANUNCIO_DIA.dobla(PP_REGALOS[hoy]) : null;   // el anuncio de más, debajo (tarea 368, Pepins 12-12-2026)
+  if (doble) {
+    const m = doble.extra.monedas;
+    t.appendChild(ppBotonAnuncio(m ? ppTextoAnuncio('VER ANUNCIO: x2 (+{n})', 'GRATIS: x2 (+{n})', { n: m }) : ppTextoAnuncio('VER ANUNCIO: x2', 'GRATIS: x2'), 'pop-regalo', () => ppRegaloAbre(hoy, true)));
+  }
   ppBotonVolver(t, ppCierra, { tema: 'regalo' });
 }
 // días seguidos: apunta el regalo de hoy en SAVE.diasSeguidos y dice qué día del camino toca y la frase de lo que ha pasado
@@ -93,14 +98,16 @@ function ppRegaloMetaCobra(a) {
   return `<div class="pp-rg-cuenta pp-rg-logro"><b>${tr('¡Meta de {n} días seguidos!', { n: a.total })}</b>${ppPremioCandyHtml(p, 32)}</div>`;
 }
 // abrir el de hoy: se da el premio, se guarda el día y sale lo que ha tocado (con los días seguidos, con su animación: js/comun/pase/regalo-anima.js)
-function ppRegaloAbre(hoy) {
+function ppRegaloAbre(hoy, conAnuncio = false) {   // `conAnuncio`: se vio el anuncio del x2 (tarea 368)
   const a = ppRegaloApunta();
   if (!a) { ppVentanaRegalo(); return; }
   hoy = a.paso;
+  const doble = conAnuncio ? PP_ANUNCIO_DIA.dobla(PP_REGALOS[hoy]) : null;   // lo de más y el premio doblado, del día que de verdad se abre
   const antes = { monedas: SAVE.monedas, perlas: SAVE.perlas || 0 };
   ppDaPremio(PP_REGALOS[hoy], { motivo: 'regalo', clave: 'regalo:' + a.clave }); SAVE.regaloDia = ppHoy(); ppGuarda();
+  if (doble) ppDaPremio(doble.extra);   // lo de más es solo de monedas y ayudas: va en local, sin clave de servidor
   const frase = a.frase ? `<p class="pp-rg-seguidos"><b>${a.frase}</b></p>` : '';
   const logro = ppRegaloMetaCobra(a);   // la meta de hoy, si la hay, se cobra aquí y se enseña bajo el regalo
   // la caja estalla y sale el premio, grande y sin caja (js/comun/pase/regalo-anima.js)
-  ppRegaloAnimaAbre(ppRegaloTomaHtml(ppPremioCandyHtml(PP_REGALOS[hoy], 64), frase + logro), antes);
+  ppRegaloAnimaAbre(ppRegaloTomaHtml(ppPremioCandyHtml(doble ? doble.total : PP_REGALOS[hoy], 64), frase + logro), antes);
 }

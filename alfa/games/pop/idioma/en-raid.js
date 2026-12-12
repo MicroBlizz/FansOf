@@ -183,7 +183,12 @@ IDIOMA.add({
   "{n} burbujas": "{n} bubbles",
   "¡A POR ELLOS!": "LET'S GO!",
   "Ya has usado las {n}": "You've used all {n}",
-  "Mira un anuncio y podrás usar 1 superbomba más esta semana.": "Watch an ad and you can use 1 more super bomb this week.",
+  "Mira un anuncio y podrás usar {n} superbombas más.": "Watch an ad and you can use {n} more super bombs.",
+  "VER ANUNCIO: +{n} SUPERBOMBAS MÁS": "WATCH AD: +{n} MORE SUPER BOMBS",
+  "Queda 1 anuncio en esta raid": "1 ad left in this raid",
+  "Quedan {n} anuncios en esta raid": "{n} ads left in this raid",
+  "+{n} superbombas más": "+{n} more super bombs",
+  "Seguir sin superbombas": "Carry on without super bombs",
   "VER ANUNCIO: +1 HUECO": "WATCH AD: +1 SLOT",
   // el anuncio que regala 1 objeto (tarea 532)
   "Un «+3 toques» más": "One more «+3 taps»",

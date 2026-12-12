@@ -7,7 +7,7 @@
 //   LOLA (marca la jugada que gana). Al perder un duelo se ofrece deshacer y recuperar el corazón.
 // La barra de ayudas es HTML (#pp-ayudas), debajo del tablero; en los duelos, igual, con ¡LISTO! en medio (tarea 343).
 'use strict';
-const PP_AYUDA = { modo: null };   // 'martillo' | 'bomba' mientras se elige la burbuja
+const PP_AYUDA = { modo: null };   // 'martillo' | 'bomba' | 'mistico' mientras se elige la burbuja
 const ppTengo = k => (SAVE.ayudas && SAVE.ayudas[k]) || 0;
 function ppDaAyuda(k, n) { SAVE.ayudas = SAVE.ayudas || {}; SAVE.ayudas[k] = ppTengo(k) + n; ppGuarda(); }
 // gastar una: la tuya si tienes; si no, se compra con perlas; sin perlas, abre la tienda (y vuelve a donde estabas)
@@ -50,6 +50,7 @@ function ppBarraAyudas() {
     b.appendChild(bt);
   }
   if (duelo) ppBarraEquipoDuelo(eq || b, T);   // los compañeros de Duelos con botón, en su fila (tarea 723)
+  else if (eq && typeof PP_MIS_JUEGO !== 'undefined') ppBarraEquipoMisticos(eq, T);   // los místicos y el mítico, encima de su hueco de «Tu equipo» (tarea 835)
   ppHabBotones(b, T);   // los compañeros de Pesadilla con botón (js/comun/mundos/habilidades-pesadilla.js)
 }
 // en un duelo, los botones de los compañeros de Duelos (regiones 2 y 3) van en su propia fila abajo (#pp-ayudas-equipo): junto a ¡LISTO! solo caben
@@ -58,9 +59,18 @@ function ppBarraEquipoDuelo(fila, T) {
   if (fila.id === 'pp-ayudas-equipo') fila.innerHTML = '';
   PP_HAB_D2.botones(fila, T);   // js/comun/nim/habilidades-duelo.js
   PP_HAB_D3.botones(fila, T);   // y los de la región 3 (js/comun/nim/habilidades-duelo-r3.js)
-  if (fila.id !== 'pp-ayudas-equipo') return;
+  if (fila.id === 'pp-ayudas-equipo') ppColocaEnEquipo(fila, T);
+}
+// los místicos y el mítico del equipo (js/comun/misticos/misticos-juego.js), con su barra de carga, encima de su hueco, como en el boceto aprobado
+// por Pepins (tarea 835): en la barra de ayudas no cabían con su nombre
+function ppBarraEquipoMisticos(fila, T) {
+  fila.innerHTML = '';
+  if (ppHayPanelEquipo(PP_P, false)) PP_MIS_JUEGO.botones(fila, T);   // sin el panel «Tu equipo» (antes de abrirse el equipo) no salen
+  ppColocaEnEquipo(fila, T);
+}
+// cada botón de la fila, encima de su hueco de «Tu equipo» (ppHuecoEquipo, js/comun/partida/marcador.js); la fila se esconde si no hay ninguno
+function ppColocaEnEquipo(fila, T) {
   fila.hidden = !fila.children.length;
-  // cada uno, encima de su hueco de «Tu equipo» (ppHuecoEquipo, js/comun/partida/marcador.js)
   const eq = ppEquipoNivel(T.d);
   for (const bt of fila.children) {
     const [x, y] = ppHuecoEquipo(Math.max(0, eq.indexOf(bt.dataset.id)), T.n);
@@ -86,6 +96,7 @@ function ppPulsaAyuda(k) {
 function ppAplicaAyuda(i) {
   const T = PP_P.T, k = PP_AYUDA.modo;
   if (i < 0 || !T.mask[i]) return;
+  if (k === 'mistico') { PP_MIS_JUEGO.aplica(i); return; }   // el toque de un místico elegido (js/comun/misticos/misticos-juego.js)
   if (k === 'martillo' && !T.up[i]) return;
   if (!ppGastaAyuda(k)) { PP_AYUDA.modo = null; ppBarraAyudas(); return; }
   PP_AYUDA.modo = null;

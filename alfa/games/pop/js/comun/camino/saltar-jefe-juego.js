@@ -29,6 +29,7 @@ function ppMiniMundo(m) {
 function ppVentanaAbrirMundo(d) {
   const r = ppSaltoOferta(d);
   if (!r.ok) { ppAlCamino(); return; }
+  if (PP_CARGA.espera(PP_CARGA.deMundo(r.siguiente), () => ppVentanaAbrirMundo(d), ppAlCamino)) return;   // la miniatura es el fondo del mundo siguiente (js/comun/partida/carga-dibujos.js)
   const sig = r.siguiente, paga = PP_SALTO.paga(SAVE.perlas || 0, r.perlas);
   const t = ppAbre(`<h2>${ppConArt(sig, '¿Abrir la {mundo}?', '¿Abrir el {mundo}?', '¿Abrir los {mundo}?')}</h2>`);
   t.appendChild(ppMiniMundo(sig));

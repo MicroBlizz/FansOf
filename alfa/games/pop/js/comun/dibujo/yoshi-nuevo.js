@@ -19,11 +19,12 @@ const PP_YOSHI = (() => {
     'agujero-nivel': [0, -0.001], 'agujero-vs': [-0.006, -0.016], 'galaxia-nivel': [-0.009, -0.015], 'galaxia-vs': [-0.008, -0.013],
     'jardin-estrellas-nivel': [-0.012, -0.013], 'jardin-estrellas-vs': [-0.04, -0.075], 'portal-nivel': [-0.018, -0.032], 'portal-vs': [0.003, 0.03],
   });
-  const imagenes = Object.freeze(['fondo-jardin-pesadilla', ...bichos.map(b => 'f-' + b + '-y'),
-    ...caminos.flatMap(w => ['suelo', 'adorno-1', 'adorno-2', 'adorno-3', 'nivel', 'vs'].map(s => 'cm-' + w + '-' + s))]);
-  let pedido = false;
   const ruta = src => (typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(src) : src);   // con su huella o su ?v= (ADR 276); en los tests, sin core, tal cual
-  const carga = k => (typeof PP_IMG !== 'undefined' && PP_IMG[k] ? Promise.resolve(true) : ppCargaUna(k, ruta('img-liso/' + k + '.png'), () => new Image()));   // lo que ya llegó no se pide otra vez
+  // lo pide la carga en tandas (PP_CARGA.una: no repite lo que ya llegó ni lo que ya baja); sin ella (los tests de esto solo), directo
+  const carga = k => {
+    if (typeof PP_CARGA !== 'undefined' && PP_CARGA.una) return PP_CARGA.una(k);
+    return typeof PP_IMG !== 'undefined' && PP_IMG[k] ? Promise.resolve(true) : ppCargaUna(k, ruta('img-liso/' + k + '.png'), () => new Image());
+  };
   // LA REGIÓN 2 (tarea 152; arte elegido por Pepins el 03-12-2026): fondo, camino y cositas que flotan de los mundos 11 a 20. Solo la alfa
   // tiene esos mundos (js/comun/mundos/regiones/r02-valle-arcoiris.js); donde están, la carga en tandas los pide con su mundo, con su jefe
   // (piezasDe en js/comun/partida/carga-dibujos.js; Pepins, 04-12-2026: nunca el dibujo de repuesto). Aquí queda la red: el primer pintado
@@ -63,16 +64,31 @@ const PP_YOSHI = (() => {
     return flotas[w] || flotasPixel[w] ? (flotas[w] || flotasPixel[w]).map(n => 'f-' + n) : (flotasProf[w] || []).map(n => 'f-' + w + '-' + n);
   };
   const piezasDe = w => ['fondo-' + w, ...['suelo', 'adorno-1', 'adorno-2', 'adorno-3', 'nivel', 'vs'].map(s => 'cm-' + w + '-' + s)];
+  // los dibujos de un mundo de la región 1 que no están en la lista de siempre (tarea 687): su camino. Son los que SÍ hacen falta: entran en el
+  // grupo de su mundo y la carga en tandas espera por ellos. `flotan`: sus cositas, por si las trae el llamante. Sin repetidos
+  const unicos = lista => [...new Set(lista)];
+  const delMundo = (fondo, flotan = []) => {
+    const w = mundoDe(fondo), suyas = unicos([...flotan, ...flotasDe(fondo)]);
+    if (mundos.includes(w)) return unicos([...piezasDe(w), ...suyas]);
+    return caminos.includes(w) ? piezasDe(w).filter(k => k.startsWith('cm-')) : [];
+  };
+  // los OPCIONALES de un mundo: la Pesadilla pintada del Jardín (222 KB, solo en pesadilla) y la versión sin cara de los bichos que flotan en su
+  // fondo (f-<bicho>-y). El juego funciona sin ellos (fondo.js y `flotante` los usan solo si ya llegaron): por eso no van en ningún grupo que se espere
+  // (ni la splash ni un aviso de espera) y se piden sin bloquear, en la cola en reposo y al pintar el mundo; si fallan, nadie se entera
+  const sinCaraDe = flotan => flotan.filter(k => bichos.includes(k.slice(2))).map(k => k + '-y');
+  const opcionalesDe = (fondo, flotan = []) => unicos([...(mundoDe(fondo) === 'jardin' ? ['fondo-jardin-pesadilla'] : []), ...sinCaraDe([...flotan, ...flotasDe(fondo)])]);
   const pedidos = new Set();
-  // pide lo de siempre una vez y, si el fondo es de un mundo de la región 2, sus dibujos (también una sola vez por mundo)
+  const flotanDe = fondo => (typeof PP_FLOTA_MUNDO !== 'undefined' ? PP_FLOTA_MUNDO[fondo] || [] : []);   // las de los mundos de siempre (js/comun/dibujo/sprites.js)
+  // la red de la carga en tandas: la primera vez que se pinta el fondo de un mundo (de cualquier región), pide lo suyo que aún no haya llegado
+  // (carga ya salta lo que llegó o ya viene) y su jefe disfrazado, y detrás los opcionales. Nada de otros mundos
   const pide = (fondo = null) => {
-    if (!pedido) { pedido = true; imagenes.forEach(carga); }
-    const w = fondo && mundoDe(fondo);
-    if (!w || !mundos.includes(w) || pedidos.has(w)) return;
-    pedidos.add(w);
-    [...piezasDe(w), ...flotasDe(fondo)].forEach(carga);
+    if (!fondo || pedidos.has(fondo)) return;
+    pedidos.add(fondo);
+    const flotan = flotanDe(fondo);
+    delMundo(fondo, flotan).forEach(carga);
     const jefe = typeof PP_JEFES !== 'undefined' && PP_JEFES.delFondo(fondo);   // su jefe disfrazado (js/comun/mundos/regiones/jefes.js; sin él en los tests de esto)
     if (jefe) carga('sl-' + jefe.id);
+    opcionalesDe(fondo, flotan).forEach(carga);
   };
   // el filo de la carretera de cada camino: un tono oscuro de su suelo (media del PNG, más oscura), en vez del blanco (Pepins, 03-12-2026)
   const filos = Object.freeze({
@@ -101,5 +117,5 @@ const PP_YOSHI = (() => {
     if (i % 5 !== 1 && i % 5 !== 3) return null;
     return { n: 1 + (Math.floor(i / 5) * 2 + (i % 5 === 3 ? 1 : 0)) % 3, aparte: 170 + (i % 3) * 12, lado: 78 + (i * 7) % 20, gira: i % 2 === 1 };
   };
-  return Object.freeze({ caminos, nuevos, profundos, mundos, bichos, cara, imagenes, pide, camino, filo, flotasDe, flotante, adorno, piezasDe, pixeles, probar, probando, fondoMapa, esPixel });
+  return Object.freeze({ caminos, nuevos, profundos, mundos, bichos, cara, delMundo, opcionalesDe, pide, camino, filo, flotasDe, flotante, adorno, piezasDe, pixeles, probar, probando, fondoMapa, esPixel });
 })();

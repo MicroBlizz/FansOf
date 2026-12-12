@@ -89,7 +89,11 @@ const PP_PERFIL = Object.freeze((() => {
     const e = Array.isArray(lista) ? lista.find(x => x && x.orden === orden) : null;
     return limpia(e && e.perfil, cat, null);
   }
+  // el dibujo de fondo que lleva un perfil (limpiado contra el catálogo: lo desconocido es lo de serie; null si ese fondo no es un dibujo) y los de
+  // todo el catálogo: lo que hay que tener cargado para pintar ese panel o la lista de fondos (js/comun/partida/carga-dibujos.js, PP_CARGA.deFondos)
+  const fondoDe = (perfil, cat) => { const d = busca(cat, 'fondo', limpia(perfil, cat, null).fondo); return (d && d.img) || null; };
+  const fondosDeCatalogo = cat => (cat.fondo || []).map(d => d.img).filter(Boolean);
   // ¿sale en la lista del perfil? Los del álbum (`coleccion`) solo si los tienes; los `alfa` (aún sin salir en la release), en la alfa y en desarrollo o si ya los tienes
   const visible = (d, tengo, alfa) => (!d.coleccion || tengo) && (!d.alfa || !!alfa || tengo);
-  return { TIPOS, PEGATINAS, visible, busca, articulo, reclamo, gratis, loTiene, precio, comprar, inicial, poner, limpia, publico, deRival, deSala };
+  return { TIPOS, PEGATINAS, visible, busca, articulo, reclamo, gratis, loTiene, precio, comprar, inicial, poner, limpia, publico, deRival, deSala, fondoDe, fondosDeCatalogo };
 })());

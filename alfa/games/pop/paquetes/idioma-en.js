@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 41 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 42 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
 // Fans of Pop · Inglés: los textos de esta demo (los comunes de la serie están en core/idioma).
 'use strict';
 IDIOMA.add({
@@ -457,7 +457,7 @@ IDIOMA.add({
   "Prueba de rendimiento": "Performance test",
   "Pase +30": "Pass +30",
   "Abrir todos los mundos": "Open all worlds",
-  "Compañeros al máximo": "Companions at max",
+  "Compañeros al máximo": "Companions at max", "Álbum listo para recoger": "Album ready to collect", "Místicos con la barra llena": "Mystics fully charged",
   "+1000 perlas": "+1000 pearls",
   "Llenar corazones": "Fill hearts",
   "Ver el camino en píxeles (prueba)": "See the pixel path (test)",
@@ -1488,6 +1488,29 @@ IDIOMA.add({
 });
 
 ;
+// Fans of Pop · Inglés: los místicos y el mítico (tarea 835 del tablero; js/comun/misticos/): sus nombres, sus habilidades, su rareza y lo que dicen los botones y el álbum.
+'use strict';
+IDIOMA.add({
+  "Místico": "Mystic", "Mítico": "Mythic", "¡A TOPE!": "READY!",
+  "Pro Gamer Dorado": "Golden Pro Gamer", "Cupido Dorado": "Golden Cupid", "Dios del Trueno Dorado": "Golden Thunder God",
+  "Recreativa Dorada": "Golden Arcade", "Marine Dorado": "Golden Marine", "Campeón Épico Dorado": "Golden Epic Champion",
+  "Explosión en cruz": "Cross blast", "Hace pop en la fila y la columna de la burbuja que elijas.": "Pops the row and the column of the bubble you pick.",
+  "Explosión en equis": "X blast", "Hace pop en las dos diagonales de la burbuja que elijas.": "Pops both diagonals of the bubble you pick.",
+  "Lluvia de rayos": "Lightning rain", "Un golpe a 8 burbujas repartidas por el tablero.": "One hit on 8 bubbles spread over the board.",
+  "Bomba recreativa": "Arcade bomb", "Hace pop del todo en el cuadrado de 3x3 que elijas.": "Fully pops the 3x3 square you pick.",
+  "Superbomba espacial": "Space superbomb", "Hace pop del todo en un círculo grande alrededor de la burbuja que elijas.": "Fully pops a big circle around the bubble you pick.",
+  "Gana el nivel": "Win the level", "Con un toque, gana el nivel.": "With one tap, win the level.",
+  "Premio por cobrar todas las páginas del álbum": "Prize for collecting every album page",
+  "Tu premio ha mejorado:": "Your prize got better:",
+  "Se recarga con tus victorias: {n} de {t}": "It recharges with your wins: {n} of {t}",
+  "Toca dónde quieres la explosión": "Tap where you want the blast",
+  "Ahí no hay nada que hacer pop": "Nothing to pop there",
+  "¡Tu místico está listo! Tócalo y luego toca el tablero.": "Your mystic is ready! Tap it, then tap the board.",
+  "¡Tu místico está listo! Tócalo y mira qué pasa.": "Your mystic is ready! Tap it and see what happens.",
+  "¡USAR!": "USE!", "Ahora no": "Not now"
+});
+
+;
 // Fans of Pop · Inglés: la pantalla de victoria (Pepins, 19-11-2026): la nota, las casillas de datos, el bocadillo, los botones,
 // compartir y la pantalla de sin toques (js/comun/victoria/pantalla-victoria.js y js/comun/victoria/victoria-botones.js).
 'use strict';
@@ -1676,6 +1699,15 @@ IDIOMA.add({
   "Te quedan {n} hoy": "{n} left today",
   "1 con monedas:": "1 with coins:",
   "TU MOCHILA": "YOUR BACKPACK",
+  // los anuncios de más, debajo del botón de monedas (tarea 368 del tablero)
+  "VER {a} ANUNCIOS: {m} MIN": "WATCH {a} ADS: {m} MIN",
+  "GRATIS: {m} MIN": "FREE: {m} MIN",
+  "VER ANUNCIO: x2 (+{n})": "WATCH AD: x2 (+{n})",
+  "GRATIS: x2 (+{n})": "FREE: x2 (+{n})",
+  "VER ANUNCIO: x2": "WATCH AD: x2",
+  "GRATIS: x2": "FREE: x2",
+  "VER ANUNCIO: +{n} TICKET": "WATCH AD: +{n} TICKET",
+  "GRATIS: +{n} TICKET": "FREE: +{n} TICKET",
 });
 
 ;
@@ -2566,7 +2598,12 @@ IDIOMA.add({
   "{n} burbujas": "{n} bubbles",
   "¡A POR ELLOS!": "LET'S GO!",
   "Ya has usado las {n}": "You've used all {n}",
-  "Mira un anuncio y podrás usar 1 superbomba más esta semana.": "Watch an ad and you can use 1 more super bomb this week.",
+  "Mira un anuncio y podrás usar {n} superbombas más.": "Watch an ad and you can use {n} more super bombs.",
+  "VER ANUNCIO: +{n} SUPERBOMBAS MÁS": "WATCH AD: +{n} MORE SUPER BOMBS",
+  "Queda 1 anuncio en esta raid": "1 ad left in this raid",
+  "Quedan {n} anuncios en esta raid": "{n} ads left in this raid",
+  "+{n} superbombas más": "+{n} more super bombs",
+  "Seguir sin superbombas": "Carry on without super bombs",
   "VER ANUNCIO: +1 HUECO": "WATCH AD: +1 SLOT",
   // el anuncio que regala 1 objeto (tarea 532)
   "Un «+3 toques» más": "One more «+3 taps»",

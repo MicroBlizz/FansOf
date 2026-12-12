@@ -91,8 +91,12 @@ function ppPerfilToca(tipo, id) {
 // ¿se enseña lo que aún es solo de la alfa? En la alfa y en desarrollo (antes PP_PERFIL_PASAPORTE, que se borró con la tarea 624 y dejaba
 // la ventana sin lista ni X: tarea 481)
 const ppPfVeAlfa = () => typeof NUCLEO !== 'undefined' && !!(NUCLEO.alfa || NUCLEO.desarrollo);
+// los fondos que pinta la ventana: el que llevas puesto en el panel y, en la pestaña Fondo, todos los del catálogo (cada uno con su muestra)
+function ppPfFondosPide(tab) {
+  return PP_CARGA.deFondos(tab === 'fondo' ? PP_PERFIL.fondosDeCatalogo(PP_MI.cat) : [PP_PERFIL.fondoDe(PP_MI.perfil(), PP_MI.cat)]);
+}
 function ppVentanaPerfil(tab) {
-  if (PP_CARGA.espera(['fondos'], () => ppVentanaPerfil(tab))) return;   // el panel lleva un fondo de cualquier mundo (js/comun/partida/carga-dibujos.js)
+  if (PP_CARGA.espera(ppPfFondosPide(tab || PP_PF.tab), () => ppVentanaPerfil(tab))) return;   // sus fondos, no los de todos los mundos (js/comun/partida/carga-dibujos.js)
   if (tab) { PP_PF.tab = tab; PP_PF.aviso = ''; }
   const antes = ppPfAbierta() && !tab && $pp('.pp-pf-lista') ? $pp('.pp-pf-lista').scrollTop : 0;
   PP_PF.compra = null; PP_MI.pideNombre();

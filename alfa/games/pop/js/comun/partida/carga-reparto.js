@@ -9,6 +9,7 @@
 const PP_CARGA_REPARTO = (() => {
   const MUNDO = 'mundo:';
   const grupoMundo = m => MUNDO + m;
+  const grupoFondo = k => 'fondo:' + k;   // el fondo de un mundo (fondo-<clave>) por sí solo: lo piden los paneles de perfil y la Memoria, que no abren el mundo
   const esMundo = g => g.startsWith(MUNDO);
   const numeroDe = g => Number(g.slice(MUNDO.length));
   const dedupe = lista => [...new Set(lista)];
@@ -28,11 +29,11 @@ const PP_CARGA_REPARTO = (() => {
     const estilo = k.split('-')[1];
     return Object.keys(c.estilos).filter(i => c.estilos[i] === estilo).map(Number);
   }
-  // los grupos de un dibujo: 'comun' (siempre), 'mundo:N' (el fondo, las flotantes y las burbujas de estilo de ese mundo), 'fondos' (los
-  // de todos los mundos: los muestran la Memoria y el perfil), 'animales', 'feria' y 'perfil'
+  // los grupos de un dibujo: 'comun' (siempre), 'mundo:N' (el fondo, las flotantes y las burbujas de estilo de ese mundo), 'fondo:<dibujo>' (ese
+  // fondo solo: lo muestran la Memoria y los paneles de perfil sin abrir el mundo), 'animales', 'feria' y 'perfil'
   function gruposDe(k, c) {
     const i = c.fondos.indexOf(k);
-    if (i >= 0) return [grupoMundo(i), 'fondos'];
+    if (i >= 0) return [grupoMundo(i), grupoFondo(k)];
     if (c.propias && c.propias[k]) return c.propias[k].map(grupoMundo);   // de la región 2: su camino, sus cositas y su jefe (propiasDe)
     if (k.startsWith('bm-')) return mundosDeEstilo(k, c).map(grupoMundo);
     if (k.startsWith('f-') && !c.flotantes.includes(k)) return mundosDeFlotante(k, c).map(grupoMundo);
@@ -71,5 +72,5 @@ const PP_CARGA_REPARTO = (() => {
     if (claves.every(tiene)) return 'lista';
     return claves.some(k => !tiene(k) && falladas.has(k)) ? 'falla' : 'espera';
   }
-  return Object.freeze({ grupoMundo, mundoDeRun, mundosPrimera, gruposDe, propiasDe, reparte, clavesDe, estado });
+  return Object.freeze({ grupoMundo, grupoFondo, mundoDeRun, mundosPrimera, gruposDe, propiasDe, reparte, clavesDe, estado });
 })();

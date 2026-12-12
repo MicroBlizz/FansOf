@@ -44,6 +44,7 @@ function ppViasAlGanar(T, nuevo, presos) {
   const jefe = nuevo && T.d.jefe ? PP_COLE.deJefe(ppCole()) : null;
   if (jefe) ppViaGana(jefe);
   if (T.nim) ppViaDuelo(!!T.d.jefe);   // un nivel con duelo (difícil o jefe) es una victoria contra la máquina
+  if (typeof PP_MIS !== 'undefined') PP_MIS.alGanar();   // los místicos y el mítico se recargan con cada victoria (js/comun/misticos/misticos.js)
 }
 // un atrapado rescatado: a la colección (solo la primera vez en tu vida) y a su equipo si hay sitio. { id, nuevo, enEquipo }
 function ppViaRescata(id) {

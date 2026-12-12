@@ -19,13 +19,15 @@ const PP_PVP_DATOS = () => ({ pvp: PP_PVP_VERSION });   // lo que cada uno pone 
 const PP_PVP_ESPERA = 25;   // segundos buscando rival antes de jugar contra el CEO
 // el perfil del rival para el VS (js/comun/amigos/pvp-perfil.js, tarea #41): lo pide al servidor con la cuenta
 const PP_PVP_PERFIL_SRV = PP_PVP_PERFIL.crea({ rpc: (nombre, cuerpo) => CUENTA.rpc(nombre, cuerpo), cat: PP_MI.cat });
+// el VS lleva el panel de perfil de cada uno: el tuyo se espera antes de entrar (su fondo) y el del rival, cuando llega su perfil (ppPvpCortinilla)
+const ppPvpFondosPide = () => PP_CARGA.deFondos([PP_PERFIL.fondoDe(PP_MI.perfil(), PP_MI.cat)]);
 /* ---------- el menú de duelos ---------- */
 function ppVentanaDuelos() {
-  if (PP_CARGA.espera(['fondos'], ppVentanaDuelos)) return;
-  ppPvpMandaPendientes();   // los resultados de duelos que no llegaron al servidor (tarea 697)   // el VS lleva el panel de perfil de cada uno, con un fondo de cualquier mundo (js/comun/partida/carga-dibujos.js)
+  if (PP_CARGA.espera(ppPvpFondosPide(), ppVentanaDuelos)) return;
+  ppPvpMandaPendientes();   // los resultados de duelos que no llegaron al servidor (tarea 697)
   const t = ppAbre(`<h2>${tr('Duelos')}</h2><p class="pp-sub">${tr('Por turnos, pop en una fila. ¡Pierde quien haga la última!')}</p>`);
   const col = document.createElement('div'); col.className = 'pp-columna'; t.appendChild(col);
-  col.appendChild(ppBoton(tr('CONTRA EL CEO'), 'pp-btn', () => { ppCierra(); ppNuevoDuelo(); }));
+  col.appendChild(ppBoton(tr('CONTRA EL CEO'), 'pp-btn', () => ppDueloCeoCuando(() => { ppCierra(); ppNuevoDuelo(); })));
   col.appendChild(ppBoton(tr('RIVAL AL AZAR'), 'pp-btn2 pp-rosa', ppPvpBuscar));
   col.appendChild(ppBoton(tr('RETAR A UN AMIGO'), 'pp-btn2 pp-verde', ppPvpCrear));
   col.appendChild(ppBoton(tr('TENGO UN CÓDIGO'), 'pp-btn2 pp-azul', ppPvpPideCodigo));
@@ -45,7 +47,7 @@ function ppPvpBuscar() {
   PP_PVP.espera = setInterval(() => {
     const el = $pp('#pp-pvp-cuenta'), quedan = Math.max(0, PP_PVP_ESPERA - Math.floor((Date.now() - t0) / 1000));
     if (el) el.textContent = tr('Si nadie aparece en {n} s, te reta el CEO.', { n: quedan });
-    if (quedan <= 0) { ppPvpLimpia(); ppCierra(); ppNuevoDuelo(); ppFlota(tr('No hay nadie, ¡te reta el CEO!'), 270, 240, '#ff8a2a'); }
+    if (quedan <= 0) { ppPvpLimpia(); ppDueloCeoCuando(() => { ppCierra(); ppNuevoDuelo(); ppFlota(tr('No hay nadie, ¡te reta el CEO!'), 270, 240, '#ff8a2a'); }); }
   }, 500);
   CUENTA.rpc('pop_buscar_rival', { p_datos: PP_PVP_DATOS() })
     .then(s => { if (PP_PVP.red !== red) return; red.seguir(ppPvpSala); return red.unirse(s.codigo, PP_PVP_DATOS()); })
@@ -83,7 +85,7 @@ function ppPvpPideCodigo() {
   setTimeout(() => { const i = $pp('#pp-pvp-codigo'); if (i) i.focus(); }, 50);
 }
 function ppPvpEntraCodigo(codigo) {
-  if (PP_CARGA.espera(['fondos'], () => ppPvpEntraCodigo(codigo))) return;
+  if (PP_CARGA.espera(ppPvpFondosPide(), () => ppPvpEntraCodigo(codigo))) return;
   if (SALAS.codigoUrl()) SALAS.quitaCodigoUrl();
   if (!ppPvpPuede()) return;
   ppPvpLimpia();
@@ -134,7 +136,13 @@ function ppPvpCortinilla(s, rival) {
   const D = PP_DUELO, panel = { perfil: PP_PERFIL.inicial(PP_MI.cat), cat: PP_MI.cat, nombre: D.pvp.nombre };
   D.pvp.perfil = panel.perfil;
   ppCortEmpieza({ nim: { rival: 'ceo' } }, ppPvpArranca, panel);
-  if (rival) PP_PVP_PERFIL_SRV.rival(s.sala, rival.orden).then(p => { if (PP_DUELO === D) D.pvp.perfil = panel.perfil = p; });
+  if (rival) PP_PVP_PERFIL_SRV.rival(s.sala, rival.orden).then(p => {
+    if (PP_DUELO !== D) return;
+    D.pvp.perfil = p;
+    // su panel cambia cuando su fondo está, sin aviso ni fallo (pideCallado): en pleno duelo no se tapa la partida ni se recarga la página; si no
+    // llega, se queda el de por defecto. Llegue cuando llegue, vale mientras sigas en este duelo, aunque ya haya cambiado la pantalla
+    PP_CARGA.pideCallado(PP_CARGA.deFondos([PP_PERFIL.fondoDe(p, PP_MI.cat)]), () => { if (PP_DUELO === D) panel.perfil = p; });
+  });
 }
 // empieza de verdad (tras la cortinilla, si la hay): los tutoriales, quién empieza y las jugadas del rival que llegaron mientras tanto
 function ppPvpArranca() {

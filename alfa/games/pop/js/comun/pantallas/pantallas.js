@@ -184,9 +184,9 @@ function ppVentanaSinCorazones(vuelta = null) {
   const reloj = () => { const el = $pp('#pp-reloj'); if (!el) { clearInterval(tic); return; } const cuenta = ppReloj(ppFaltaParaJugar());
     el.textContent = !ppFaltanCorazones() ? tr('¡Ya puedes jugar!') : (soloAmarillo ? tr('El siguiente corazón amarillo llega en {t}', { t: cuenta }) : tr('El siguiente corazón llega en {t}', { t: cuenta })); };
   const tic = setInterval(reloj, 1000); reloj();
-  // tarea #246: un rosa (lo gratis), el dorado de perlas y lo demás plegado en «Más opciones»
+  // tarea #246 y 368: el rosa de monedas, el anuncio, el dorado de perlas y lo demás plegado en «Más opciones»
   const mas = ppPlegado(tr('Más opciones'));
-  ppBotonesSinCorazones(t, mas.caja, () => { play('ppPremio'); sal(); }, () => { clearInterval(tic); ppVentanaSinCorazones(vuelta); });
+  ppBotonesSinCorazones(t, () => { play('ppPremio'); sal(); }, () => { clearInterval(tic); ppVentanaSinCorazones(vuelta); });
   ppBotonInfinitas(mas.caja, sal);   // corazones infinitos por tiempo (js/comun/tienda/ofertas.js)
   ppBotonPedirCorazones(mas.caja);   // js/comun/amigos/pantalla-corazones.js
   t.append(mas.boton, mas.caja);

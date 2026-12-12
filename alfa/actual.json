@@ -1,8 +1,8 @@
 {
- "build": 1953,
- "hash": "e50fb19",
- "fecha": "2026-12-12T20:25:40Z",
- "mensaje": "SQL de las filas viejas de los grifos: 310 pasa a 320 (310-318 ya en main, 319 en otro PR), mismo contenido",
+ "build": 1960,
+ "hash": "630fc93",
+ "fecha": "2026-12-12T23:35:29Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-idlg31",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

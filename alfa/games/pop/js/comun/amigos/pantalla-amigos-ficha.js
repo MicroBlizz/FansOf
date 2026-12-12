@@ -41,17 +41,20 @@ function ppAmFichaPinta(t, f, a) {
 }
 // abre la tarjeta del amigo de ese código; mientras llega, un «un momento»; si falla, su frase amable
 function ppAmFichaAbre(a) {
-  if (PP_CARGA.espera(['fondos'], () => ppAmFichaAbre(a))) return;   // su panel de perfil lleva un fondo de cualquier mundo (js/comun/partida/carga-dibujos.js)
   const t = ppAbre(`<h2>${tr('Perfil')}</h2>`);
   t.classList.add('pp-am', 'pp-amf');
   t.appendChild(ppAmEl('p', 'pp-sub', tr('Un momento…')));
   ppBotonVolver(t, ppVentanaAmigos, { tema: 'amigos' });
   const mio = ++PP_AM_FICHA.pedido;   // si se cierra o se abre otra ventana antes de que llegue, la respuesta no pinta nada
+  const vigente = () => mio === PP_AM_FICHA.pedido && t.isConnected && !!t.querySelector('.pp-sub');
   PP_AMIGOS_SRV.ficha(a.codigo).then(r => {
-    const espera = t.querySelector('.pp-sub');
-    if (mio !== PP_AM_FICHA.pedido || !espera || !t.isConnected) return;
-    espera.remove();
-    if (!r.ok) { t.appendChild(ppAmEl('p', 'pp-am-aviso', ppAmAviso(r.motivo))); return; }
-    ppAmFichaPinta(t, r, ppAmAmigoDe(a.codigo));
+    if (!vigente()) return;
+    if (!r.ok) { t.querySelector('.pp-sub').remove(); t.appendChild(ppAmEl('p', 'pp-am-aviso', ppAmAviso(r.motivo))); return; }
+    // su panel de perfil lleva un fondo que solo se sabe ahora: se espera solo por ese (js/comun/partida/carga-dibujos.js)
+    PP_CARGA.cuando(PP_CARGA.deFondos([PP_PERFIL.fondoDe(r.perfil, PP_MI.cat)]), () => {
+      if (!vigente()) return;
+      t.querySelector('.pp-sub').remove();
+      ppAmFichaPinta(t, r, ppAmAmigoDe(a.codigo));
+    });
   });
 }

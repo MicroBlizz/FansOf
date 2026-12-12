@@ -150,6 +150,16 @@ function ppBotonInfinitas(t, alComprar) {
   }
   t.insertAdjacentHTML('beforeend', `<p class="pp-sub">${tr('Corazones infinitos:')}</p>`);
   t.appendChild(fila);
+  ppBotonInfinitasAnuncio(t, alComprar);
+}
+// el anuncio de más (tarea 368, Pepins 12-12-2026): VER 2 ANUNCIOS y 10 minutos de infinitos, 2 veces al día; no sustituye a las perlas
+function ppBotonInfinitasAnuncio(t, alComprar) {
+  if (!ppHayAnuncios()) return;
+  const C = PP_CFG.anuncioExtra.infinitas, dia = ppAnuncioDia('infinitas');
+  if (dia.quedan() <= 0) return;
+  const premio = () => { dia.apunta(); ppDaInfinitas(C.min); play('ppPremio'); alComprar(); };
+  t.appendChild(ppBotonAnuncio(ppTextoAnuncio('VER {a} ANUNCIOS: {m} MIN', 'GRATIS: {m} MIN', { a: C.anuncios, m: C.min }), 'pop-infinitas', premio,
+    { n: C.anuncios, sub: dia.texto() }));
 }
 /* ---------- la hucha ---------- */
 function ppMeteHucha(jefe) { const H = PP_CFG.hucha; SAVE.hucha = Math.min(H.max, (SAVE.hucha || 0) + (jefe ? H.porJefe : H.porNivel)); ppGuarda(); }

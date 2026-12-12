@@ -19,7 +19,7 @@ const PP_RAID_ANUNCIO = (() => {
   // los textos de cada objeto (en masculino o femenino, como su nombre)
   const TITULO = Object.freeze({ superbomba: 'Ya has usado las {n}', bomba: 'Ya has usado las {n}', martillo: 'Ya has usado los {n}', toques3: 'Ya has usado los {n}' });
   const TEXTO = Object.freeze({
-    superbomba: 'Mira un anuncio y podrás usar 1 superbomba más esta semana.', bomba: 'Mira un anuncio y podrás usar {n} bombas más esta semana.',
+    superbomba: 'Mira un anuncio y podrás usar {n} superbombas más.', bomba: 'Mira un anuncio y podrás usar {n} bombas más esta semana.',
     martillo: 'Mira un anuncio y podrás usar {n} martillos más esta semana.', toques3: 'Mira un anuncio y podrás usar {n} «+3 toques» más esta semana.',
   });
   // el regalo (tarea 532): título, texto, botón y letrero de cada objeto que se regala
@@ -48,6 +48,7 @@ const PP_RAID_ANUNCIO = (() => {
     const res = await r.sinc.anuncio(k), h = huecos(k);
     r.hudT = 0;
     if (res.ok && regalo(k) > 0) { mete(k, regalo(k)); play('ppPremio'); avisa(tr(REGALO[k].letrero), '#b8ffb0'); return; }
+    if (res.ok && k === 'superbomba') { play('ppPremio'); avisa(tr('+{n} superbombas más', { n: h }), '#b8ffb0'); return; }   // sin tope semanal (tarea 368)
     if (res.ok) { play('ppPremio'); avisa(h === 1 ? tr('+1 hueco esta semana') : tr('+{n} huecos esta semana', { n: h }), '#b8ffb0'); return; }
     ppBoing(0.7);
     avisa(tr(MOTIVOS[res.motivo] || 'No se ha podido apuntar. Prueba otra vez en un rato.'));
@@ -56,10 +57,11 @@ const PP_RAID_ANUNCIO = (() => {
   function textos(r, k) {
     if (regalo(k) > 0) return { titulo: tr(REGALO[k].titulo), texto: tr(REGALO[k].texto), boton: tr(REGALO[k].boton) };
     const tope = PP_RAID_OBJETOS.topes(cifras(), vistos(r))[k], h = huecos(k);
+    if (k === 'superbomba') return { titulo: tr(TITULO[k], { n: tope }), texto: tr(TEXTO[k], { n: h }), boton: tr('VER ANUNCIO: +{n} SUPERBOMBAS MÁS', { n: h }) };   // sin tope semanal (tarea 368)
     return { titulo: tr(TITULO[k], { n: tope }), texto: tr(TEXTO[k], { n: h }), boton: h === 1 ? tr('VER ANUNCIO: +1 HUECO') : tr('VER ANUNCIO: +{n} HUECOS', { n: h }) };
   }
   // el botón verde que cierra la ventana abierta y pone el anuncio de k; visto entero, visto()
-  const botonVer = (r, k, avisa, texto) => ppBoton(texto, 'pp-btn2 pp-verde', () => { ppCierra(); ppVerAnuncio('pop-raid-' + k, () => visto(r, k, avisa)); });
+  const botonVer = (r, k, avisa, texto) => ppBoton(texto, 'pp-btn2 pp-anuncio', () => { ppCierra(); ppVerAnuncio('pop-raid-' + k, () => visto(r, k, avisa)); });
   // el botón del anuncio que regala 1 de k, para otra ventana (la de comprar al quedarte sin ninguno, tarea 532)
   const boton = (r, k, avisa) => botonVer(r, k, avisa, tr(REGALO[k].boton));
   function abre(r, k, avisa) {
@@ -68,8 +70,9 @@ const PP_RAID_ANUNCIO = (() => {
     t.classList.add('pp-raid-anuncio');
     const ver = botonVer(r, k, avisa, rotulo);
     const resto = document.createElement('p'); resto.className = 'pp-sub';
-    resto.innerHTML = `<small>${n === 1 ? tr('Queda 1 anuncio esta semana') : tr('Quedan {n} anuncios esta semana', { n })}</small>`;
-    t.append(ver, resto, ppBoton(tr('Ahora no'), 'pp-btn2 pp-volver', ppCierra));
+    const semana = k !== 'superbomba';   // la superbomba no tiene tope semanal: sus anuncios son «de esta raid» (tarea 368)
+    resto.innerHTML = `<small>${n === 1 ? (semana ? tr('Queda 1 anuncio esta semana') : tr('Queda 1 anuncio en esta raid')) : (semana ? tr('Quedan {n} anuncios esta semana', { n }) : tr('Quedan {n} anuncios en esta raid', { n }))}</small>`;
+    t.append(ver, resto, ppBoton(k === 'superbomba' ? tr('Seguir sin superbombas') : tr('Ahora no'), 'pp-btn2 pp-volver', ppCierra));
   }
 
   return Object.freeze({ ofrece, regala, abre, boton });

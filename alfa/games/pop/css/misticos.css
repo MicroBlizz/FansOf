@@ -1,0 +1,24 @@
+/* Fans of Pop · LOS MÍSTICOS Y EL MÍTICO (tarea 835 del tablero): su rareza en el álbum (m = Místico, cinta roja; x = Mítico, cinta arcoíris; las dos cartas en dorado, como el boceto aprobado por Pepins) y su botón de la barra de ayudas
+   con la barra de carga (js/comun/misticos/misticos-juego.js). Lo mínimo para que funcione; el pulido de la interfaz va aparte. */
+#pp-ui .pp-cm-carta.pp-cm-m { border-color: #e8202a; background: linear-gradient(180deg, #fff4c2, #ffd66b); }
+#pp-ui .pp-cm-carta.pp-cm-x { border-color: #ff9a1a; background: linear-gradient(180deg, #fff, #ffe37a, #ffb347); box-shadow: 0 0 0 3px #ffd23a; }
+.pp-cm-rar.pp-cm-m { background: #e8202a; color: #fff; }
+.pp-cm-rar.pp-cm-x { background: linear-gradient(90deg, #ff3b3b, #ff9a1a, #ffd400, #2ecc71, #2fa8ff); color: #fff; }
+.pp-cm-cinta.pp-cm-m { background: #e8202a; color: #fff; }
+.pp-cm-cinta.pp-cm-x { background: linear-gradient(90deg, #ff3b3b, #ff9a1a, #ffd400, #2ecc71, #2fa8ff); color: #fff; }
+/* el botón del místico: como una ayuda, con el borde dorado y su barra de carga debajo del dibujo */
+.pp-ayuda.pp-mis { border-color: #e8202a; box-shadow: 0 6px 0 #b8860b; }
+.pp-ayuda.pp-mis.pp-activa { box-shadow: 0 0 0 6px #ffd64a, 0 6px 0 #b8860b; }
+.pp-mis-barra { position: absolute; left: 8px; right: 8px; bottom: 4px; height: 9px; border-radius: 999px; background: #fff; border: 2px solid #b8860b; overflow: hidden; }
+.pp-mis-barra i { position: static; display: block; height: 100%; width: 0; transform: none; background: #ffc400; -webkit-text-stroke: 0; }
+.pp-mis-listo .pp-mis-barra i { background: #4fc964; }
+.pp-mis-listo { animation: pp-mis-late 1.2s ease-in-out infinite; }
+@keyframes pp-mis-late { 50% { transform: scale(1.06); } }
+/* el místico o el mítico que aún no tienes: su dibujo dorado un poco apagado, con su cinta (lo que ganas al completar la página) */
+#pp-ui .pp-cm-carta.pp-cm-premio img { opacity: .6; }
+#pp-ui .pp-cm-carta.pp-cm-falta.pp-cm-premio.pp-cm-m { border: 4px solid #e8202a; background: linear-gradient(180deg, #fff4c2, #ffd66b); }
+#pp-ui .pp-cm-carta.pp-cm-falta.pp-cm-premio.pp-cm-x { border: 4px solid #ff9a1a; background: linear-gradient(180deg, #fff, #ffe37a, #ffb347); }
+/* encima de su hueco de «Tu equipo» (#pp-ayudas-equipo esconde el nombre de los botones: la barra sí se ve) */
+#pp-ayudas-equipo .pp-mis-barra i { display: block; }
+/* listo para usar: la pastilla roja del boceto */
+#pp-ui .pp-ayuda.pp-mis b.pp-mis-ya { position: absolute; top: -10px; right: -14px; left: auto; bottom: auto; background: #e8202a; color: #fff; font-size: 15px; padding: 1px 7px; border-radius: 10px; }

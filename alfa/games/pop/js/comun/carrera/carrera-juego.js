@@ -57,6 +57,12 @@ const PP_CARRERA_JUEGO = (() => {
     ppGuarda();
     return { pasos: r.pasos, puesto: R.clasificacion(C.estado).find(x => x.id === 'tu').puesto, llego: r.llego };
   }
+  // ¿este nivel contaría para la carrera en marcha si lo ganas ahora? (abierta, sin acabar y sin haberlo contado ya; lo mismo que mira `gana`). Los místicos lo usan para negar el mítico
+  function cuenta(d) {
+    if (!abierta() || !d) return false;
+    const C = alDia();
+    return !C.fin && !R.terminada(C.estado) && !C.estado.contados.includes(ppPrefijo(d.dif) + d.g);
+  }
   // recoger al acabar: da el premio (cuenta para el tope del día) y empieza la siguiente carrera
   function recoge() {
     const C = alDia();
@@ -79,5 +85,5 @@ const PP_CARRERA_JUEGO = (() => {
     return `<div class="pp-gana-carrera">${txt}</div>`;
   }
   const cobradasHoy = () => { const C = alDia(); return C.tope.dia === hoy() ? C.tope.cobradas : 0; };
-  return Object.freeze({ NIVEL, abierta, alDia, fin, gana, recoge, vio, empleado, cobradasHoy, linea });
+  return Object.freeze({ NIVEL, abierta, alDia, fin, gana, cuenta, recoge, vio, empleado, cobradasHoy, linea });
 })();

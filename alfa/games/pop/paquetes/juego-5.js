@@ -4854,7 +4854,7 @@ function ppDcPintaTarjeta(c, y, f, t) {
 }
 
 ;
-// Fans of Pop · el DIBUJO DE REPUESTO de las piezas de aspa de la región 2 (tarea #152, nodo B2), por código, (el de las piezas grande y larga solo sirve de repuesto: ya las dibujó Yoshi, tarea 575; la camaleona y el hielo siguen por código) hasta que Yoshi dibuje las
+// Fans of Pop · el DIBUJO DE REPUESTO de las piezas de aspa de la región 2 (tarea #152, nodo B2), por código, (todas solo sirven de repuesto: la grande, la larga y la normal las dibujó Yoshi, tarea 575; la camaleona y el hielo, tarea 799) hasta que Yoshi dibuje las
 // suyas (i-aspa-grande, i-aspa-larga, i-camaleon: B7). Cada una se reconoce de un vistazo: el aspa de hielo lleva escarcha, la grande
 // lleva dos puntos por brazo, la larga cruza toda la burbuja con flechas y la camaleón enseña su cara de ahora: una equis verde (aspa) o
 // una cruz naranja (cruz) con su ojito. Lo llama ppEspecial (js/comun/dibujo/bandeja.js) con el tipo de burbuja `e` (PP_ESP, de 6 a 11).
@@ -4888,12 +4888,16 @@ function ppDibujaAspaLarga(c, x, y, r) {
 }
 // la escarcha del aspa de hielo (la del hielo de la Heladería, más suave) y encima su equis
 function ppDibujaAspaHielo(c, x, y, r) {
+  if (PP_IMG['i-aspa-hielo']) { ppDibujaEn(c, 'i-aspa-hielo', x, y, r * 2.1, true); return; }   // el dibujo de Yoshi (tarea 799); si no ha llegado, el de código
   c.globalAlpha = 0.5; c.fillStyle = '#d8f4ff'; c.beginPath(); c.arc(x, y, r * 0.98, 0, Math.PI * 2); c.fill();
   c.globalAlpha = 1; c.lineWidth = 4; c.strokeStyle = '#8fd8ff'; c.stroke();
   ppDibujaAspa(c, x, y, r);
 }
 // la camaleona: su cara de ahora (equis verde si es aspa, cruz naranja si es cruz) y un ojito que mira al lado del que va a cambiar
 function ppDibujaCamaleon(c, x, y, r, esCruz) {
+  if (PP_IMG['i-camaleon']) {   // el dibujo de Yoshi (tarea 799): la camaleona con su equis; la cara de cruz es el mismo dibujo girado 45 grados
+    c.save(); c.translate(x, y); if (esCruz) c.rotate(Math.PI / 4); ppDibujaEn(c, 'i-camaleon', 0, 0, r * 2.2, true); c.restore(); return;
+  }
   const puntas = esCruz ? [[-0.5, 0], [0.5, 0], [0, -0.5], [0, 0.5]] : ppPuntaDe(0.42, 1);
   ppTrazoAspa(c, x, y, r, puntas, esCruz ? '#ff9f43' : '#3fc79a', 0.22);
   ppPunto(c, x, y, r * 0.2, '#ffffff'); ppPunto(c, x + (esCruz ? -1 : 1) * r * 0.05, y, r * 0.09, '#1a1030');

@@ -1,8 +1,8 @@
 {
- "build": 1939,
- "hash": "67ef6a3",
- "fecha": "2026-12-12T07:22:51Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/tarea-828-guadana",
+ "build": 1940,
+ "hash": "f6e7299",
+ "fecha": "2026-12-12T09:13:42Z",
+ "mensaje": "Pop: la camaleona y el aspa de hielo con el dibujo de Yoshi; la cruz es la camaleona girada 45 grados (tarea 799 del tablero)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

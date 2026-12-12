@@ -10,6 +10,7 @@ IDIOMA.add({
   "Consejos de Lola": "Lola's tips",
   "Lola te explica lo nuevo cuando sale.": "Lola explains new things when they show up.",
   "PRIVACIDAD": "PRIVACY",
+  "ANUNCIOS": "ADS",
   "CONDICIONES": "TERMS",
   "CRÉDITOS": "CREDITS",
   "VERSIÓN": "VERSION",

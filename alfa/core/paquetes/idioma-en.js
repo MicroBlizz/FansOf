@@ -1663,6 +1663,7 @@ IDIOMA.add({
   "El premio llega en {t}…": "Your reward arrives in {t}…",
   "RECOGER PREMIO": "CLAIM REWARD",
   "Cerrar sin premio": "Close without reward",
+  "No se ha podido abrir. Prueba más tarde.": "It could not be opened. Try again later.",
   "Anuncio de prueba. En la app de Google Play aquí saldrá un anuncio de verdad.": "Test ad. In the Google Play app a real ad will play here.",
   "Este anuncio es nuestro: el de verdad no ha podido cargar.": "This ad is ours: the real one could not load.",
   "¿Ver anuncios de Google a cambio de premios? Nunca son personalizados y siempre los eliges tú.": "Watch Google ads for rewards? They are never personalized and you always choose.",

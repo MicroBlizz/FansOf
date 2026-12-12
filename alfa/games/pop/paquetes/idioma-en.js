@@ -2258,6 +2258,12 @@ IDIOMA.add({
 // Fans Of · Inglés de las notas de novedades de pop (las carga la portada al abrir su ficha o Todas las novedades, ADR de la tarea 490).
 'use strict';
 IDIOMA.add({
+  // 0.6.18
+  "<b>MUNDO PÍXEL</b>: la tercera región ya está abierta para todos. Al quedarte sin toques sale un «¿CONTINUAR?» de recreativa con cuenta atrás, y al perder Lola te recomienda el compañero que mejor te ayuda.": "<b>PIXEL WORLD</b>: the third region is now open to everyone. When you run out of taps an arcade-style \"CONTINUE?\" countdown appears, and when you lose Lola recommends the companion who helps you most.",
+  "<b>ESPACIO PROFUNDO</b>: jefes nuevos con planetas y gemelas, y tableros más llenos. El mundo 32 tiene su planeta con anillos.": "<b>DEEP SPACE</b>: new bosses with planets and twins, and fuller boards. World 32 has its ringed planet.",
+  "<b>AGENDA DE LOLA</b>: da regalos al completar páginas, y en el perfil de tus amigos ves su marco y su postal.": "<b>LOLA'S DIARY</b>: it gives gifts when you complete pages, and on your friends' profile you see their frame and postcard.",
+  "<b>MÁS BONITO</b>: la camaleona y el aspa de hielo con dibujo nuevo, y el globo de Lola ya no tapa el título ni la X de la tienda.": "<b>PRETTIER</b>: the chameleon and the ice cross have new artwork, and Lola's bubble no longer covers the title or the shop's X.",
+  "Phony ha pedido anillos para el planeta del mundo 32 y Microblizz le ha dicho que esos eran de otro mundo.": "Phony asked for rings for world 32's planet and Microblizz told him those belonged to another world.",
   // 0.6.17
   "<b>MEJORAS POR DENTRO</b>: Pop tiene su código mejor ordenado por dentro para que siga yendo fino.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: Pop's code is now better organised inside so it keeps running smoothly.",
   "Microblizz ha ordenado los cajones de Pop y Phony ha encontrado tres burbujas perdidas.": "Microblizz tidied up Pop's drawers and Phony found three lost bubbles.",

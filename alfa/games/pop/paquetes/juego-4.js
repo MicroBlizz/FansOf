@@ -188,9 +188,10 @@ function ppSigueArriba(esp, falta, mask, n, i) {
   return !!mask[i] && ppEfectoPlaneta(n, mask, i).some(o => o !== i && falta[o] > 0);
 }
 // ¿sigue valiendo, al llegar, la casilla j a la que voló un compañero (ppSaltaSlime, js/comun/partida/toque.js)? Si era de las suyas, si aún
-// lo es (un planeta hundido vale mientras a su anillo le queden burbujas); si no, si sigue arriba y en la solución
+// lo es (un planeta hundido vale mientras a su anillo le queden burbujas); si no, si sigue arriba y en la solución. Con `mismo` (Zorro Guadaña:
+// todos sus golpes a la misma), la suya vale mientras siga arriba: tras su primer golpe el aspa ya no es «doble» y el segundo se iba a otra (tarea 828)
 function ppSaltoSirve(T, fx, suyas, j) {
-  if (suyas.includes(j)) return ppSuyasDe(T.esp, T.up, fx, T.miel, T.mask, T.n).includes(j);
+  if (suyas.includes(j)) return fx.mismo ? T.up[j] > 0 : ppSuyasDe(T.esp, T.up, fx, T.miel, T.mask, T.n).includes(j);
   return !!T.up[j] && T.sol.has(j);
 }
 // los destinos de un salto de `golpes` entre las suyas ya barajadas: las primeras o, con `mismo` (Zorro Guadaña), todos los golpes sobre la primera

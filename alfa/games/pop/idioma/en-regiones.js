@@ -105,5 +105,16 @@ IDIOMA.add({
   "Estás baneado de la fábrica.": "You're banned from the factory.", "Soldadito de juguete": "Toy Soldier",
   "Y al final gana... el último pop.": "And in the end, the last pop wins.", "Mago bibliotecario": "Librarian Wizard",
   "¡Me voy! ...pero primero tú.": "I quit! ...but you go first.", "Campeón del recreativo": "Arcade Champion",
-  "El CEO rey píxel": "Pixel King CEO", "Este castillo es mi remaster.": "This castle is my remaster.", "Rey del Castillo Píxel": "King of Pixel Castle"
+  "El CEO rey píxel": "Pixel King CEO", "Este castillo es mi remaster.": "This castle is my remaster.", "Rey del Castillo Píxel": "King of Pixel Castle",
+  // los jefes de la región 4 (tarea 748; r04-jefes.js)
+  "Todo va a cámara lenta.": "Everything is in slow motion.", "Astronauta de algodón": "Cotton Astronaut",
+  "Cada anillo, una suscripción.": "Every ring, a subscription.", "Rey de los anillos": "King of the Rings",
+  "Yo ya estaba aquí agazapado.": "I was already camping here.", "Cazameteoritos": "Meteor Hunter",
+  "Tus armas, un poquito peores.": "Your weapons, just a little worse.", "Capitán de la estación": "Station Captain",
+  "Repite y repite, hay premio.": "Repeat, repeat, get a prize.", "Mensajero del cometa": "Comet Messenger",
+  "Pica y pica, mil veces.": "Mine, mine, a thousand times.", "Minero de asteroides": "Asteroid Miner",
+  "Ahora me ves, ahora no.": "Now you see me, now you don't.", "Mago del agujero": "Wizard of the Hole",
+  "Tira otra vez, seguro que toca.": "Roll again, it's sure to drop.", "Ilusionista de la galaxia": "Galaxy Illusionist",
+  "Mi jardín no tiene parche.": "My garden has no patch.", "Jardinero de estrellas": "Star Gardener",
+  "El CEO de las constelaciones": "Constellation CEO", "Hasta las estrellas son mi marca.": "Even the stars are my brand.", "Rey del Portal": "King of the Portal"
 });

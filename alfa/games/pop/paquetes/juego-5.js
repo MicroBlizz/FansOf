@@ -1787,10 +1787,24 @@ const PP_DM = (() => {
   // al empezar el duelo (lo llama ppDcEmpieza): el motor de la manía en lugar del de siempre
   function empieza(T) {
     const x = T.d.nim; if (!x.mania) return;
-    const m = PP_DUELO_MANIAS.crea({ regla: x.regla, n: T.n, mask: Array.from(T.mask), diagonal: !!x.diagonal, mania: x.mania, duras: x.duras, dorada: x.dorada });
+    const m = PP_DUELO_MANIAS.crea({ regla: x.regla, n: T.n, mask: Array.from(T.mask), diagonal: !!x.diagonal, mania: x.mania, duras: x.duras, dorada: x.dorada, planeta: x.planeta, gemelas: x.gemelas });
     const N = T.nim;
-    N.dm = { m, e: m.inicio(Array.from(T.up)), mania: x.mania, diagonal: !!x.diagonal, duras: x.duras || [] };
+    N.dm = { m, e: m.inicio(Array.from(T.up)), mania: x.mania, diagonal: !!x.diagonal, duras: x.duras || [], planeta: x.planeta, gemelas: x.gemelas, n: T.n, mask: Array.from(T.mask) };
     N.motor = adaptador(N);
+  }
+  // lo que cae ADEMÁS de `celdas` jugando desde el tablero `up` (planeta y gemelas; [] con las otras manías): para la vista previa y los avisos
+  function extras(N, up, celdas) {
+    const d = N.dm, esp = ['planeta', 'gemelas', 'planetagemelas'].includes(d.mania);
+    if (!esp || typeof PP_DM_EXPANDE === 'undefined') return [];
+    return PP_DM_EXPANDE.extras({ n: N.dm.n, mask: N.dm.mask, mania: d.mania, planeta: d.planeta, gemelas: d.gemelas }, celdas, up);
+  }
+  // si cayó algo extra, lo dice corto: su anillo y/o su gemela
+  function avisaExtras(N, celdas, ex) {
+    if (!ex.length) return;
+    const gem = new Set((N.dm.gemelas || []).flat()), todas = new Set([...celdas, ...ex]);
+    const anillo = N.dm.planeta !== undefined && N.dm.planeta !== null && todas.has(N.dm.planeta) ? new Set(PP_DM_EXPANDE.anillo(N.dm.n, N.dm.mask, N.dm.planeta)) : new Set();
+    if (ex.some(c => anillo.has(c))) ppFlota(tr('¡Cae también su anillo!'), 270, 280, '#ff9a3c');
+    if (ex.some(c => gem.has(c))) ppFlota(tr('¡Y su gemela!'), 270, 320, '#ff8fc8');
   }
   // ¿es una dura que aún no se ha tocado? (aguanta el primer pop)
   const duraEntera = (N, i) => N.dm.duras.includes(i) && !N.dm.e.golpes.includes(i);
@@ -1813,7 +1827,8 @@ const PP_DM = (() => {
     const gano = d.m.gana(antes), r = d.m.aplica(antes, celdas);
     const malo = r.fin ? r.fin !== 'yo' : r.repite ? !d.m.gana(r.estado) : d.m.gana(r.estado);
     if (gano && malo) { N.errores++; ppDcError(N); if (N.errores === 1) ppFlota(tr('Hmm… eso le viene bien'), 270, 240, '#ff8a2a'); }
-    d.e = r.estado; copia(T, r.estado.up, celdas); limpiaTurno(N);
+    const ex = extras(N, antes.up, celdas);
+    d.e = r.estado; copia(T, r.estado.up, celdas); limpiaTurno(N); avisaExtras(N, celdas, ex);
     if (r.fin) { ppNimFin(T, r.fin === 'yo'); return; }
     if (r.brote !== null && r.brote !== undefined) ppFlota(tr('¡Le ha brotado una burbuja!'), 270, 240, '#4fc964');
     if (r.repite) { ppFlota(tr('¡Burbuja dorada! Juegas otra vez'), 270, 240, '#ffb400'); ppNimFoto(T); ppNimBoton(); ppBarraAyudas(); return; }
@@ -1830,8 +1845,8 @@ const PP_DM = (() => {
   function terminaRival(T) {
     const N = T.nim, d = N.dm; if (!PP_P || PP_P.T !== T || N.fin) return;
     const antes = Array.from(T.up); for (const i of N.rivalEsta || []) antes[i] = 1;
-    const r = d.m.aplica(con(N, antes, 'rival'), N.rivalEsta);
-    d.e = r.estado; copia(T, r.estado.up, []);
+    const r = d.m.aplica(con(N, antes, 'rival'), N.rivalEsta), ex = extras(N, antes, N.rivalEsta);
+    d.e = r.estado; copia(T, r.estado.up, []); avisaExtras(N, N.rivalEsta, ex);
     if (r.fin) { ppNimFin(T, r.fin === 'yo'); return; }
     if (r.repite) { ppFlota(tr('¡{n} coge la dorada y repite!', { n: tr(ppSlimeDe(N.rival).nombre) }), 270, 240, '#ffb400'); setTimeout(() => ppNimRival(T), 900); return; }
     setTimeout(() => { if (PP_P && PP_P.T === T && !N.fin) { N.turno = 'yo'; N.fila = null; N.rivalEsta = null; ppNimFoto(T); ppNimBoton(); ppBarraAyudas(); } }, 300);
@@ -1851,7 +1866,7 @@ const PP_DM = (() => {
   const claveAsalto = d => (d.dif || 0) + ':' + d.g;
   function segundoDe(d) {
     const s = d.nim.segundo, { lado, mask, need, ...resto } = s;
-    return { ...d, lado, mask, need, nim: { ...d.nim, ...resto, duras: resto.duras, dorada: resto.dorada, asalto: 2, segundo: null } };
+    return { ...d, lado, mask, need, nim: { ...d.nim, ...resto, duras: resto.duras, dorada: resto.dorada, planeta: resto.planeta, gemelas: resto.gemelas, asalto: 2, segundo: null } };
   }
   // al entrar en el jefazo: si ya ganaste el primer asalto, directo al segundo (lo llama ppEntraEn)
   const asaltoDe = d => (d.nim && d.nim.segundo && PP_P && PP_P.asaltos && PP_P.asaltos[claveAsalto(d)] === 2 ? segundoDe(d) : d);
@@ -1868,7 +1883,7 @@ const PP_DM = (() => {
   }
   // ¿se ganaba desde esa foto de DESHACER? (con lo que guardaba el motor entonces)
   const ganaFoto = (N, foto) => N.dm.m.gana({ ...(foto.dm || N.dm.e), up: Array.from(foto.up), turno: 'yo' });
-  return { activo, ganaFoto, empieza, juegaYo, popRival, aviso, foto, vuelveA, asaltoDe, otroAsalto, duraEntera };
+  return { activo, ganaFoto, extras, empieza, juegaYo, popRival, aviso, foto, vuelveA, asaltoDe, otroAsalto, duraEntera };
 })();
 
 ;
@@ -1881,7 +1896,11 @@ const PP_DM_TEXTO = Object.freeze({
   tope3: 'Como mucho 3 por turno', minimo2: 'Mínimo 2 por turno, si quedan', candado: 'No vale la línea que acaba de usar el otro',
   dorada: 'Quien hace pop en la dorada repite', dosfilas: 'Puedes jugar en dos líneas a la vez', alreves: '¡Hoy GANA quien haga pop en la última!',
   duras: 'Las de nata aguantan un pop', rebrote: 'Tras tu turno brota una burbuja (2 veces)',
+  planeta: 'Si tocas el planeta, cae su anillo', gemelas: 'Si quitas una gemela, cae su pareja', planetagemelas: 'Planeta y gemelas a la vez',
 });
+// colores de la región 4: el planeta naranja y las dos parejas de gemelas (rosa y menta; nada de lila ni gris)
+const PP_DM_COLOR_PLANETA = '#ffb36b', PP_DM_COLORES_GEMELAS = Object.freeze(['#ff8fc8', '#7fe8d4']);
+const PP_DM_AGUJERO_GEMELAS = Object.freeze(['i-agujero-rosa', 'i-agujero-menta']);
 // las celdas de una línea por su nombre: f<y> fila, c<x> columna, d<k> diagonal ↘ (k = x - y + n - 1), a<k> diagonal ↙ (k = x + y)
 function ppDmCeldasLinea(n, nombre) {
   const k = Number(nombre.slice(1)), t = nombre[0], out = [];
@@ -1920,11 +1939,69 @@ function ppDmPintaDorada(c, T, g, t) {
 // la nata: la de nata que aún aguanta un pop se ve como la doble de los niveles (el dibujo de Yoshi con nata, 'b-<color>-doble'):
 // el tablero y las caritas la pintan con este `up` (Pepins, 09-12-2026; antes era una nube pintada por código)
 const ppDmUpVisto = (T, i) => (T.up[i] === 1 && PP_DM.activo(T.nim) && PP_DM.duraEntera(T.nim, i) ? 2 : T.up[i]);
+// ---- planeta y gemelas (tarea 748): todo por código sobre el tablero, con el zoom de ppGeom ----
+// la insignia de una esquina de la burbuja: el dibujo de Yoshi si ya ha llegado; si no, un círculo con el color de la manía
+function ppDmInsignia(c, k, x, y, lado, col) {
+  if (PP_IMG[k]) { ppDibujaEn(c, k, x, y, lado, true); return; }
+  c.beginPath(); c.arc(x, y, lado * 0.32, 0, Math.PI * 2); c.fillStyle = col; c.fill(); c.lineWidth = 2; c.strokeStyle = '#1a1030'; c.stroke();
+}
+// la casilla planeta, mientras siga arriba: su dibujo pequeño en la esquina (no tapa el color de la burbuja) y su anillo, con un aro suave
+function ppDmPintaPlaneta(c, T, g, t) {
+  const d = T.nim.dm, p = d.planeta;
+  if (p === null || p === undefined || !T.up[p]) return;
+  c.save(); c.lineWidth = 3; c.strokeStyle = PP_DM_COLOR_PLANETA; c.setLineDash([5, 7]); c.globalAlpha = 0.3 + Math.sin(t * 3) * 0.08;
+  for (const i of PP_DM_EXPANDE.anillo(T.n, T.mask, p)) {
+    if (!T.up[i]) continue;
+    const [x, y] = ppCentro(g, i); c.beginPath(); c.arc(x, y, g.celda * 0.46, 0, Math.PI * 2); c.stroke();
+  }
+  c.restore();
+  const [x, y] = ppCentro(g, p); c.save(); c.globalAlpha = 0.95;
+  ppIconoEsp(c, 'i-planeta', x + g.celda * 0.2, y - g.celda * 0.2, g.celda * 0.62, PP_DM_COLOR_PLANETA); c.restore();
+}
+// la línea fina punteada y curva entre dos gemelas
+function ppDmPintaUnion(c, g, a, b, col, t) {
+  const [ax, ay] = ppCentro(g, a), [bx, by] = ppCentro(g, b), mx = (ax + bx) / 2, my = (ay + by) / 2, dx = bx - ax, dy = by - ay;
+  c.save(); c.globalAlpha = 0.6; c.strokeStyle = col; c.lineWidth = 3; c.setLineDash([6, 8]); c.lineDashOffset = -t * 12;
+  c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo(mx - dy * 0.18, my + dx * 0.18, bx, by); c.stroke(); c.restore();
+}
+// una pareja de gemelas: halo y insignia en cada casilla que siga arriba y la línea entre las dos
+function ppDmPintaPareja(c, T, g, par, k, t) {
+  const col = PP_DM_COLORES_GEMELAS[k % 2], arriba = par.filter(i => T.up[i]);
+  if (arriba.length === 2) ppDmPintaUnion(c, g, par[0], par[1], col, t);
+  for (const i of arriba) {
+    const [x, y] = ppCentro(g, i);
+    // solo el aro del color (con relleno la burbuja se veía apagada, casi gris)
+    c.save(); c.globalAlpha = 0.8 + Math.sin(t * 3 + k) * 0.12; c.lineWidth = 4; c.strokeStyle = col; c.beginPath(); c.arc(x, y, g.celda * 0.47, 0, Math.PI * 2); c.stroke(); c.restore();
+    ppDmInsignia(c, PP_DM_AGUJERO_GEMELAS[k % 2], x + g.celda * 0.2, y - g.celda * 0.2, g.celda * 0.4, col);
+  }
+}
+// VISTA PREVIA: las burbujas que caerían además de las que llevas (aro pulsante del color de la manía). El motor es el que manda; esto solo enseña
+function ppDmPintaPrevia(c, T, g, t) {
+  const N = T.nim, d = N.dm;
+  if (N.turno !== 'yo' || N.fin) return;
+  const celdas = [...N.esta, ...(N.arrastre ? N.arrastre.celdas : [])]; if (!celdas.length) return;
+  const gem = new Map(); (d.gemelas || []).forEach((par, k) => par.forEach(i => gem.set(i, PP_DM_COLORES_GEMELAS[k % 2])));
+  c.save(); c.lineWidth = 6;
+  for (const i of PP_DM.extras(N, N.inicio || T.up, celdas)) {
+    if (!T.up[i]) continue;
+    const [x, y] = ppCentro(g, i);
+    c.strokeStyle = gem.get(i) || PP_DM_COLOR_PLANETA; c.globalAlpha = 0.6 + Math.sin(t * 8) * 0.3;
+    c.beginPath(); c.arc(x, y, g.celda * (0.46 + Math.sin(t * 8) * 0.03), 0, Math.PI * 2); c.stroke();
+  }
+  c.restore();
+}
+// el planeta y las gemelas de la manía (si la lleva)
+function ppDmPintaEspacio(c, T, g, t) {
+  const d = T.nim.dm; if (!['planeta', 'gemelas', 'planetagemelas'].includes(d.mania)) return;
+  ppDmPintaPlaneta(c, T, g, t);
+  (d.gemelas || []).forEach((par, k) => ppDmPintaPareja(c, T, g, par, k, t));
+  ppDmPintaPrevia(c, T, g, t);
+}
 // lo que pinta la manía sobre el tablero (lo llama ppPintaFilaNim)
 function ppDmPinta(c, T, t) {
   if (!PP_DM.activo(T.nim)) return;
   const g = ppGeom(T.n);
-  ppDmPintaDorada(c, T, g, t); ppDmPintaCandado(c, T, g);
+  ppDmPintaDorada(c, T, g, t); ppDmPintaCandado(c, T, g); ppDmPintaEspacio(c, T, g, t);
 }
 // la tercera línea de la cabecera: la manía del jefe (o nada)
 function ppDmCabecera(c, N, y, tam) {
@@ -8698,6 +8775,10 @@ const PP_TUTO = {
   mania_duras: [{ t: 'Las de nata del jefe aguantan un pop.' }],
   mania_rebrote: [{ t: 'Ojo: tras tu turno brota una burbuja.' }],
   mania_alreves: [{ t: '¡Al revés! Hoy gana quien haga la última.' }],
+  // las manías del Espacio Profundo (tarea 748; js/comun/nim/duelo-manias-expande.js)
+  mania_planeta: [{ t: 'Si haces pop en el planeta, cae también su anillo.' }],
+  mania_gemelas: [{ t: 'Las gemelas caen juntas: quita una y cae su pareja.' }],
+  mania_planetagemelas: [{ t: 'Planeta y gemelas a la vez. ¡Mira qué cae contigo!' }],
   // los retos del mundo y el pasaporte (tarea 152, A12; Pepins, 04-12-2026: «que Lola explique todo fácil siempre»; js/comun/retos/retos-vista.js)
   retosMapa: [{ t: '¡Mira arriba! Cada mundo tiene 3 retos.' }],
   retos: [{ t: 'Cada reto da monedas. ¡Con los 3, un sello!', encima: true }],
@@ -10682,6 +10763,7 @@ const PP_AGENDA_DATOS = (() => {
       p('w40n1', 'El CEO del espacio', 'sl-ceo'),
       p('r4_planeta', 'Compañeros de planetas', 'sl-nebulin'), p('r4_agujero', 'Compañeros de agujeros', 'sl-cadete'),
       p('retosAgujero', 'Retos del agujero', 'i-agujero-rosa'),
+      p('mania_planeta', 'Manía: el planeta', 'i-planeta'), p('mania_gemelas', 'Manía: las gemelas', 'i-agujero-menta'), p('mania_planetagemelas', 'Manía: planeta y gemelas', 'sl-ceo'),
     ], 'espacio'),
     cap('companeros', 'Compañeros', 'pg-gatito', '#8eeee4', [
       p('amigo', 'Tu amigo', 'sl-osito'), p('saltosGrande', 'Tableros grandes', 'sl-bunny'), p('arcoiris', 'La burbuja arcoíris', 'pg-arcoiris'), p('escondidos', 'Compañeros escondidos', 'sl-bunny'),
@@ -10780,6 +10862,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   // los compañeros de rescate del espacio (tarea 747)
   r4_planeta: 'Rescata a Nebulín en la Nebulosa de Algodón.', r4_agujero: 'Rescata al Cadete en la Estación Orbital.',
   retosAgujero: 'Mira los retos de un mundo con agujeros.',
+  mania_planeta: 'Pelea con el jefe del Planeta de los Anillos.', mania_gemelas: 'Pelea con el jefe de la Estación Orbital.', mania_planetagemelas: 'Pelea con el CEO del Portal de las Constelaciones.',
   // las piezas de los compañeros antes de su mundo (tarea 730)
   pocas_aspa: 'Llega a la Selva de los Tucanes.', pocas_petalo: 'Llega al Oasis del Desierto.', pocas_cohete: 'Llega al Volcán de Gominola.',
   pocas_aspaGrande: 'Llega a la Fábrica de Juguetes.',

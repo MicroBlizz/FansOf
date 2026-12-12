@@ -40,6 +40,10 @@ const PP_TUTO = {
   mania_duras: [{ t: 'Las de nata del jefe aguantan un pop.' }],
   mania_rebrote: [{ t: 'Ojo: tras tu turno brota una burbuja.' }],
   mania_alreves: [{ t: '¡Al revés! Hoy gana quien haga la última.' }],
+  // las manías del Espacio Profundo (tarea 748; js/comun/nim/duelo-manias-expande.js)
+  mania_planeta: [{ t: 'Si haces pop en el planeta, cae también su anillo.' }],
+  mania_gemelas: [{ t: 'Las gemelas caen juntas: quita una y cae su pareja.' }],
+  mania_planetagemelas: [{ t: 'Planeta y gemelas a la vez. ¡Mira qué cae contigo!' }],
   // los retos del mundo y el pasaporte (tarea 152, A12; Pepins, 04-12-2026: «que Lola explique todo fácil siempre»; js/comun/retos/retos-vista.js)
   retosMapa: [{ t: '¡Mira arriba! Cada mundo tiene 3 retos.' }],
   retos: [{ t: 'Cada reto da monedas. ¡Con los 3, un sello!', encima: true }],

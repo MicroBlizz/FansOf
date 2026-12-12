@@ -1,8 +1,8 @@
 {
- "build": 1941,
- "hash": "d316b3d",
- "fecha": "2026-12-12T09:20:55Z",
- "mensaje": "Portada: las tarjetas de Auto y Terminal Shock dicen prototipo y no demo (tarea 342 del tablero)",
+ "build": 1942,
+ "hash": "6b8eee7",
+ "fecha": "2026-12-12T11:22:00Z",
+ "mensaje": "Pop: arreglos de la revisión (segundo asalto sin planeta ni gemelas heredados, balance con las manías nuevas, cabecera de r04-jefes)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

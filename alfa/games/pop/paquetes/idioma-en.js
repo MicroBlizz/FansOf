@@ -941,7 +941,7 @@ IDIOMA.add({
   "Gominolas duras": "Tough gummies",
   "Por dónde sale": "Where it comes out",
   "Todo mezclado": "All mixed up",
-  "Planetas primero": "Planets first", "Compañeros de planetas": "Planet buddies", "Compañeros de agujeros": "Hole buddies", "Retos del agujero": "Black hole challenges",
+  "Planetas primero": "Planets first", "Compañeros de planetas": "Planet buddies", "Compañeros de agujeros": "Hole buddies", "Retos del agujero": "Black hole challenges", "Manía: el planeta": "Quirk: the planet", "Manía: las gemelas": "Quirk: the twins", "Manía: planeta y gemelas": "Quirk: planet and twins",
   "El CEO del espacio": "The space CEO",
   "El bote de corazones": "The heart jar",
   "Invitar amigos": "Invite friends",
@@ -1055,7 +1055,7 @@ IDIOMA.add({
   "Llega a los Agujeros Gemelos.": "Reach the Twin Black Holes.",
   "Llega a la Galaxia de Piruleta.": "Reach the Lollipop Galaxy.",
   "Llega al Jardín de Estrellas.": "Reach the Star Garden.",
-  "Rescata a Nebulín en la Nebulosa de Algodón.": "Rescue Nebulin in the Cotton Nebula.", "Mira los retos de un mundo con agujeros.": "Check the challenges of a world with black holes.", "Rescata al Cadete en la Estación Orbital.": "Rescue the Cadet at the Orbital Station.",
+  "Rescata a Nebulín en la Nebulosa de Algodón.": "Rescue Nebulin in the Cotton Nebula.", "Pelea con el jefe del Planeta de los Anillos.": "Fight the boss of Ring Planet.", "Pelea con el jefe de la Estación Orbital.": "Fight the boss of the Orbital Station.", "Pelea con el CEO del Portal de las Constelaciones.": "Fight the CEO of the Constellation Portal.", "Mira los retos de un mundo con agujeros.": "Check the challenges of a world with black holes.", "Rescata al Cadete en la Estación Orbital.": "Rescue the Cadet at the Orbital Station.",
   "Llega al Portal de las Constelaciones.": "Reach the Constellation Portal.",
   // los escondidos de Duelos y Pesadilla del Mundo Píxel (tarea 723)
   "Burbuja arcoíris de día en la Cueva de Cristales.": "Rainbow bubble in the Crystal Cave by day.",
@@ -2721,7 +2721,18 @@ IDIOMA.add({
   "Estás baneado de la fábrica.": "You're banned from the factory.", "Soldadito de juguete": "Toy Soldier",
   "Y al final gana... el último pop.": "And in the end, the last pop wins.", "Mago bibliotecario": "Librarian Wizard",
   "¡Me voy! ...pero primero tú.": "I quit! ...but you go first.", "Campeón del recreativo": "Arcade Champion",
-  "El CEO rey píxel": "Pixel King CEO", "Este castillo es mi remaster.": "This castle is my remaster.", "Rey del Castillo Píxel": "King of Pixel Castle"
+  "El CEO rey píxel": "Pixel King CEO", "Este castillo es mi remaster.": "This castle is my remaster.", "Rey del Castillo Píxel": "King of Pixel Castle",
+  // los jefes de la región 4 (tarea 748; r04-jefes.js)
+  "Todo va a cámara lenta.": "Everything is in slow motion.", "Astronauta de algodón": "Cotton Astronaut",
+  "Cada anillo, una suscripción.": "Every ring, a subscription.", "Rey de los anillos": "King of the Rings",
+  "Yo ya estaba aquí agazapado.": "I was already camping here.", "Cazameteoritos": "Meteor Hunter",
+  "Tus armas, un poquito peores.": "Your weapons, just a little worse.", "Capitán de la estación": "Station Captain",
+  "Repite y repite, hay premio.": "Repeat, repeat, get a prize.", "Mensajero del cometa": "Comet Messenger",
+  "Pica y pica, mil veces.": "Mine, mine, a thousand times.", "Minero de asteroides": "Asteroid Miner",
+  "Ahora me ves, ahora no.": "Now you see me, now you don't.", "Mago del agujero": "Wizard of the Hole",
+  "Tira otra vez, seguro que toca.": "Roll again, it's sure to drop.", "Ilusionista de la galaxia": "Galaxy Illusionist",
+  "Mi jardín no tiene parche.": "My garden has no patch.", "Jardinero de estrellas": "Star Gardener",
+  "El CEO de las constelaciones": "Constellation CEO", "Hasta las estrellas son mi marca.": "Even the stars are my brand.", "Rey del Portal": "King of the Portal"
 });
 
 ;
@@ -2736,6 +2747,11 @@ IDIOMA.add({
   "¡Hoy GANA quien haga pop en la última!": "Today whoever pops the last one WINS!",
   "Las de nata aguantan un pop": "Cream ones take two pops",
   "Tras tu turno brota una burbuja (2 veces)": "After your turn a bubble sprouts (twice)",
+  "Si tocas el planeta, cae su anillo": "Touch the planet and its ring falls",
+  "Si quitas una gemela, cae su pareja": "Remove one twin and its partner falls",
+  "Planeta y gemelas a la vez": "Planet and twins at once",
+  "¡Cae también su anillo!": "Its ring falls too!",
+  "¡Y su gemela!": "And its twin!",
   "Seguidas, en fila, columna o diagonal": "In a row, column or diagonal, side by side",
   "Las que quieras, de una fila, columna o diagonal": "As many as you like from one row, column or diagonal",
   "¡Solo en la misma fila, columna o diagonal!": "Only in the same row, column or diagonal!",
@@ -2756,6 +2772,9 @@ IDIOMA.add({
   "Las de nata del jefe aguantan un pop.": "The boss's cream bubbles take one pop.",
   "Ojo: tras tu turno brota una burbuja.": "Careful: a bubble sprouts after your turn.",
   "¡Al revés! Hoy gana quien haga la última.": "Reversed! Today whoever pops the last one wins.",
+  "Si haces pop en el planeta, cae también su anillo.": "Pop the planet and its ring falls too.",
+  "Las gemelas caen juntas: quita una y cae su pareja.": "Twins fall together: pop one and its twin falls.",
+  "Planeta y gemelas a la vez. ¡Mira qué cae contigo!": "Planet and twins at once. Watch what falls with you!",
 });
 
 ;

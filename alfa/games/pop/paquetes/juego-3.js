@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-3.js (construir, ADR 276): 23 archivos; la tabla de líneas va en games/pop/paquetes/juego-3.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-3.js (construir, ADR 276): 24 archivos; la tabla de líneas va en games/pop/paquetes/juego-3.js.lineas.json
 // Fans of Pop · lo nuevo de Yoshi (Pepins, 28-11-2026; siempre activo, su flag se retiró el 01-12-2026): caminos y plataformas de 9 mundos (tarea 324; Pastelería y Playa, 05-12-2026),
 // la Pesadilla del Jardín pintada (425) y bichos sin cara (426).
 // Sus dibujos se piden la primera vez que se pintan (sin esperar en la splash) y cada pieza usa lo suyo en cuanto llega. Quien lo usa: js/comun/camino/mapa.js y js/comun/dibujo/pintar.js.
@@ -1450,16 +1450,123 @@ function ppDcForma(m, az, tope = PP_CFG.dueloCruz.tope) {
 const ppDcVista = (rival, m, dif) => PP_DUELO_ESCALERA.vista({ rival: PP_JEFES.de(rival) ? 'jefe' : rival, mundo: m, dif }, PP_CFG.dueloCruz);
 
 ;
+// Fans of Pop · EXPANSIÓN DE LAS MANÍAS DEL ESPACIO (dominio puro; tarea 748, nodo N1): qué burbujas caen ADEMÁS de las elegidas en una jugada del
+// duelo con manías 'planeta' (el anillo de celdas a distancia de Chebyshev exacta 2 de la celda planeta), 'gemelas' (la pareja de cada gemela) o
+// 'planetagemelas' (las dos, hasta punto fijo). Trabaja con bits de la forma (la burbuja b de la forma = bit b), sin reloj, azar, DOM ni SAVE.
+// Solo se propaga a través de burbujas que siguen arriba: una pareja ya caída no arrastra su anillo ni su propia pareja.
+'use strict';
+const PP_DM_EXPANDE = Object.freeze((() => {
+  const NUEVAS = Object.freeze(['planeta', 'gemelas', 'planetagemelas']);
+  const llevaPlaneta = mania => mania === 'planeta' || mania === 'planetagemelas';
+  const llevaGemelas = mania => mania === 'gemelas' || mania === 'planetagemelas';
+
+  // celdas de la forma a distancia de Chebyshev EXACTAMENTE 2 de la celda t (i = y*n + x); mismo criterio que ppEfectoPlaneta
+  function anillo(n, mask, t) {
+    const x0 = t % n, y0 = (t - x0) / n, out = [];
+    for (let y = Math.max(0, y0 - 2); y <= Math.min(n - 1, y0 + 2); y++) {
+      for (let x = Math.max(0, x0 - 2); x <= Math.min(n - 1, x0 + 2); x++) {
+        if (Math.max(Math.abs(x - x0), Math.abs(y - y0)) === 2 && mask[y * n + x]) out.push(y * n + x);
+      }
+    }
+    return out;
+  }
+
+  // ---- validación (falla(txt) lanza el error del motor) ----
+  const enForma = (v, pos) => Number.isInteger(v) && v >= 0 && v < pos.length && pos[v] >= 0;
+  function validaPlaneta(p, pos, falla) {
+    const hay = p.planeta !== undefined && p.planeta !== null;
+    if (llevaPlaneta(p.mania) && !hay) falla('falta la celda «planeta» de la manía ' + p.mania);
+    if (!llevaPlaneta(p.mania) && hay) falla('«planeta» solo va con la manía planeta o planetagemelas');
+    if (hay && !enForma(p.planeta, pos)) falla('«planeta» tiene una celda fuera de la forma (' + p.planeta + ')');
+  }
+  function validaPareja(par, pos, vistas, falla) {
+    if (!Array.isArray(par) || par.length !== 2) falla('cada pareja de «gemelas» lleva dos celdas');
+    for (const c of par) {
+      if (!enForma(c, pos)) falla('«gemelas» tiene una celda fuera de la forma (' + c + ')');
+      if (vistas.has(c)) falla('«gemelas» repite la celda ' + c);
+      vistas.add(c);
+    }
+  }
+  function validaGemelas(p, pos, falla) {
+    const hay = Array.isArray(p.gemelas) && p.gemelas.length > 0;
+    if (llevaGemelas(p.mania) && !hay) falla('faltan las parejas «gemelas» de la manía ' + p.mania);
+    if (!llevaGemelas(p.mania) && p.gemelas !== undefined && p.gemelas !== null) falla('«gemelas» solo va con la manía gemelas o planetagemelas');
+    const vistas = new Set();
+    if (hay) for (const par of p.gemelas) validaPareja(par, pos, vistas, falla);
+  }
+  const valida = (p, pos, falla) => { validaPlaneta(p, pos, falla); validaGemelas(p, pos, falla); };
+
+  // ---- cálculo: por cada burbuja, las que arrastra al caer (desde la jugada) ----
+  const bitDe = (c, pos) => 1 << pos[c];
+  function arrastres(p, pos, K) {
+    const adj = new Int32Array(K);
+    if (llevaPlaneta(p.mania)) adj[pos[p.planeta]] |= anillo(p.n, p.mask, p.planeta).reduce((a, c) => a | bitDe(c, pos), 0);
+    if (llevaGemelas(p.mania)) {
+      for (const [a, b] of p.gemelas) { adj[pos[a]] |= bitDe(b, pos); adj[pos[b]] |= bitDe(a, pos); }
+    }
+    return adj;
+  }
+  // tablas por byte: UNION[k][v] = unión de los arrastres de las burbujas del byte k (8 a 15) cuyo bit está en v
+  function tablasPorByte(adj, K) {
+    const out = [];
+    for (let k = 0; k * 8 < K; k++) {
+      const t = new Int32Array(256);
+      for (let v = 1; v < 256; v++) {
+        const b = 31 - Math.clz32(v & -v), bajo = v & (v - 1);
+        t[v] = t[bajo] | (k * 8 + b < K ? adj[k * 8 + b] : 0);
+      }
+      out.push(t);
+    }
+    return out;
+  }
+
+  // crea la expansión de una forma: `cae(s, bits)` = lo que cae al jugar `bits` con `s` arriba (siempre incluye `bits`, nunca lo que ya estaba caído)
+  function crea(p, pos, K) {
+    const tabla = tablasPorByte(arrastres(p, pos, K), K);
+    const alcanza = r => ((tabla[0][r & 255] | (tabla[1] ? tabla[1][(r >> 8) & 255] : 0)) | r);
+    function cae(s, bits) {
+      let r = bits, nuevo = alcanza(r) & s | bits;
+      while (nuevo !== r) { r = nuevo; nuevo = alcanza(r) & s | bits; }
+      return r;
+    }
+    return Object.freeze({ cae });
+  }
+
+  // ---- vista previa (el motor sigue mandando): las celdas que caerían ADEMÁS de las elegidas ----
+  // p = { n, mask, mania, planeta, gemelas }; `up` (opcional) = el tablero de antes de jugar (solo arrastra lo que sigue arriba; sin él, toda la forma)
+  function vecinas(p, c) {
+    const out = [];
+    if (llevaPlaneta(p.mania) && c === p.planeta) out.push(...anillo(p.n, p.mask, p.planeta));
+    if (llevaGemelas(p.mania)) for (const [a, b] of p.gemelas || []) { if (c === a) out.push(b); else if (c === b) out.push(a); }
+    return out;
+  }
+  function extras(p, celdas, up) {
+    const cae = new Set(celdas), cola = Array.from(celdas), out = [];
+    while (cola.length) {
+      for (const v of vecinas(p, cola.pop())) {
+        if (cae.has(v) || (up ? !up[v] : !p.mask[v])) continue;
+        cae.add(v); out.push(v); cola.push(v);
+      }
+    }
+    return out.sort((a, b) => a - b);
+  }
+
+  return { NUEVAS, anillo, valida, crea, extras };
+})());
+if (typeof module !== 'undefined') module.exports = PP_DM_EXPANDE;
+
+;
 // Fans of Pop · DUELOS CON MANÍAS (dominio puro; tarea 152, nodo A10b): el motor de los duelos de jefe en un tablero n×n (`mask[i]`=1 si hay burbuja en
 // la forma, `up[i]`=1 si sigue arriba; i = y*n + x). Regla base 'tramo' (seguidas de una línea) o 'cruz' (las que quieras de una línea); con
 // `diagonal` las diagonales en las dos direcciones también son líneas. Pierde quien revienta la última (misère), salvo la manía 'alreves'.
-// Manías: nada, tope3, minimo2, candado, dorada, dosfilas, alreves, duras, rebrote (reglas en docs/guia/juegos/pop/). Sin SAVE, reloj, azar
+// Manías: nada, tope3, minimo2, candado, dorada, dosfilas, alreves, duras, rebrote y, del Espacio, planeta, gemelas, planetagemelas (su expansión: duelo-manias-expande.js). Sin SAVE, reloj, azar
 // propio, DOM ni localStorage: el azar se inyecta (`azar()` en [0,1)). Lo resuelve una vez (memo exacto) para forma de 16 burbujas como mucho.
 // Decisiones: una burbuja suelta cuenta como jugada de su FILA (para el candado); si una manía dejara sin jugadas, valen las de la regla base.
 'use strict';
 const PP_DUELO_MANIAS = Object.freeze((() => {
   const TOPE_BITS = 16, BROTES = 2, LIMITE_TABLA = 8e6;
   const MANIAS = ['nada', 'tope3', 'minimo2', 'candado', 'dorada', 'dosfilas', 'alreves', 'duras', 'rebrote'];
+  const ESPACIO = ['planeta', 'gemelas', 'planetagemelas'], VALIDAS = MANIAS.concat(ESPACIO);
   const POP = new Uint8Array(1 << TOPE_BITS);
   for (let i = 1; i < POP.length; i++) POP[i] = POP[i >> 1] + (i & 1);
 
@@ -1530,7 +1637,7 @@ const PP_DUELO_MANIAS = Object.freeze((() => {
   }
   function validaForma(p, forma) {
     if (!p || !['tramo', 'cruz'].includes(p.regla)) falla('regla desconocida «' + (p && p.regla) + '» (solo tramo y cruz)');
-    if (!MANIAS.includes(p.mania)) falla('manía desconocida «' + p.mania + '»');
+    if (!VALIDAS.includes(p.mania)) falla('manía desconocida «' + p.mania + '»');
     if (!Number.isInteger(p.n) || p.n < 1 || !Array.isArray(p.mask) || p.mask.length !== p.n * p.n) falla('n y mask no encajan');
     if (forma.length > TOPE_BITS) falla('la forma tiene ' + forma.length + ' burbujas (máximo ' + TOPE_BITS + ')');
   }
@@ -1564,6 +1671,10 @@ const PP_DUELO_MANIAS = Object.freeze((() => {
     for (const m of sel.unicas) if (m.n === 1) m.lbs = lineaBits.filter(lb => (lb & m.bits) !== 0 && POP[lb] >= 2);
     const MISERE = mania !== 'alreves', CANDADO = mania === 'candado', REBROTE = mania === 'rebrote', DOSFILAS = mania === 'dosfilas';
     const { duras, dorada: doradaCelda } = extrasDe(p, pos);
+    const ESP = ESPACIO.includes(mania);
+    if (ESP && typeof PP_DM_EXPANDE === 'undefined') falla('falta cargar duelo-manias-expande.js');
+    if (ESP || p.planeta != null || p.gemelas != null) PP_DM_EXPANDE.valida(p, pos, falla);
+    const EXP = ESP ? PP_DM_EXPANDE.crea(p, pos, K) : null; // lo que cae además de lo elegido (null = nada: las manías de siempre)
     const durasBit = duras.map(c => bitDe(c, pos)), DURAS = durasBit.reduce((a, b) => a | b, 0), DORADA = bitDe(doradaCelda, pos);
     const nombresLinea = lineas.map(l => l.nombre);
     const filaBits = Array.from({ length: n }, (_, y) => forma.filter(i => Math.floor(i / n) === y).reduce((a, i) => a | (1 << pos[i]), 0));
@@ -1669,7 +1780,7 @@ const PP_DUELO_MANIAS = Object.freeze((() => {
     }
     function transita(s, gp, br, t, m) {
       const fresca = m.bits & DURAS & ~gp;
-      let s2 = s & ~(m.bits & ~fresca);
+      let s2 = s & ~(EXP ? EXP.cae(s, m.bits) : m.bits & ~fresca);
       const repite = s2 !== 0 && (m.bits & DORADA & s) !== 0;
       let brote = -1, br2 = br;
       if (s2 !== 0 && br > 0 && t === 0) {
@@ -1730,7 +1841,7 @@ const PP_DUELO_MANIAS = Object.freeze((() => {
       const c = llena(s, -1, niv), bits = BB[niv];
       let hayG = false, menor = 255, mayor = 0;
       for (let j = 0; j < c; j++) {
-        const s2 = s & ~bits[j], h = s2 === 0 ? VALOR_FIN : (memo && memo[s2] >= 0 ? memo[s2] : valor(s2, 0, -1, 0, 0, niv + 1)), d = h >> 1;
+        const s2 = s & ~(EXP ? EXP.cae(s, bits[j]) : bits[j]), h = s2 === 0 ? VALOR_FIN : (memo && memo[s2] >= 0 ? memo[s2] : valor(s2, 0, -1, 0, 0, niv + 1)), d = h >> 1;
         if (!(h & 1)) { hayG = true; if (d < menor) menor = d; }
         if (d > mayor) mayor = d;
       }
@@ -1821,7 +1932,7 @@ const PP_DUELO_MANIAS = Object.freeze((() => {
       elige,
     });
   }
-  return { crea, MANIAS: Object.freeze(MANIAS.slice()) };
+  return { crea, MANIAS: Object.freeze(MANIAS.slice()), MANIAS_ESPACIO: Object.freeze(ESPACIO.slice()) };
 })());
 if (typeof module !== 'undefined') module.exports = PP_DUELO_MANIAS;
 
@@ -1833,7 +1944,7 @@ if (typeof module !== 'undefined') module.exports = PP_DUELO_MANIAS;
 'use strict';
 const PP_DM_NIVEL = Object.freeze((() => {
   // burbujas como mucho por manía: las que llevan más estado tardan más en resolverse (medido en node, cruz con diagonal en 16: de 70 a 900 ms)
-  const TOPE = Object.freeze({ candado: 14, dosfilas: 14, duras: 14, rebrote: 14 });
+  const TOPE = Object.freeze({ candado: 14, dosfilas: 14, duras: 14, rebrote: 14, planeta: 14, gemelas: 14, planetagemelas: 12 });
   const DURAS = 3;
   // las manías en las que importa quién abre (el tablero puede salir imposible): se busca otro, hasta INTENTOS veces
   const ASIMETRICAS = Object.freeze(['rebrote']), INTENTOS = 12;
@@ -1844,11 +1955,40 @@ const PP_DM_NIVEL = Object.freeze((() => {
     while (out.length < k && a.length) out.push(a.splice(Math.min(a.length - 1, Math.floor(azar() * a.length)), 1)[0]);
     return out.sort((x, y) => x - y);
   }
-  // lo que la manía añade al tablero: las duras o la dorada, elegidas con el azar del nivel
+  const lado = mask => Math.round(Math.sqrt(mask.length));
+  // la celda planeta: entre las de la forma cuyo anillo (distancia de Chebyshev 2) lleva 2 burbujas o más; si ninguna, las de más burbujas en su anillo
+  function elegirPlaneta(mask, azar, quita) {
+    const n = lado(mask), cuenta = c => PP_DM_EXPANDE.anillo(n, mask, c).length;
+    const cs = celdasDe(mask).filter(c => c !== quita), mejor = Math.max(1, ...cs.map(cuenta));
+    const buenas = cs.filter(c => cuenta(c) >= 2), vale = buenas.length ? buenas : cs.filter(c => cuenta(c) === mejor);
+    return escoge(vale.length ? vale : cs, 1, azar)[0];
+  }
+  // una pareja de gemelas: una celda al azar y la compañera de otra fila y otra columna, lo más lejos posible (empates, al azar)
+  function pareja(cs, n, azar) {
+    const [a] = escoge(cs, 1, azar), x = c => c % n, y = c => Math.floor(c / n);
+    const puntos = c => Math.max(Math.abs(x(c) - x(a)), Math.abs(y(c) - y(a))) + (x(c) !== x(a) && y(c) !== y(a) ? 100 : 0);
+    const otras = cs.filter(c => c !== a), mejor = Math.max(...otras.map(puntos));
+    return [a, escoge(otras.filter(c => puntos(c) === mejor), 1, azar)[0]].sort((p, q) => p - q);
+  }
+  // las gemelas: 2 parejas (1 si la forma tiene menos de 5 burbujas) sin tocar la celda del planeta
+  function elegirGemelas(mask, azar, quita) {
+    const n = lado(mask), out = [];
+    let cs = celdasDe(mask).filter(c => c !== quita);
+    for (let k = celdasDe(mask).length < 5 ? 1 : 2; k > 0 && cs.length >= 2; k--) {
+      const par = pareja(cs, n, azar);
+      out.push(par);
+      cs = cs.filter(c => !par.includes(c));
+    }
+    return out;
+  }
+  // lo que la manía añade al tablero: las duras, la dorada, el planeta o las gemelas, elegidas con el azar del nivel
   function especiales(mania, mask, azar) {
     if (mania === 'duras') return { duras: escoge(celdasDe(mask), DURAS, azar) };
     if (mania === 'dorada') return { dorada: escoge(celdasDe(mask), 1, azar)[0] };
-    return {};
+    const out = {};
+    if (mania === 'planeta' || mania === 'planetagemelas') out.planeta = elegirPlaneta(mask, azar, -1);
+    if (mania === 'gemelas' || mania === 'planetagemelas') out.gemelas = elegirGemelas(mask, azar, out.planeta);
+    return out;
   }
   // las manías de un jefe: la suya, una por asalto (el jefazo) o ninguna
   const maniasDe = j => (j ? (j.manias || (j.mania ? [j.mania] : [])) : []);
@@ -1865,7 +2005,7 @@ function ppDmAsalto(m, mania, diagonal, regla, az) {
 // ¿lo puedes ganar? Abres tú si la posición es buena para quien abre; si no, abre el jefe (ppNimEmpieza): hace falta que para él sea mala.
 // Con Rebrote no es lo mismo abrir tú que abrir él (solo brota tras TU turno), así que un tablero puede ser imposible.
 function ppDmSeGana(a) {
-  const m = PP_DUELO_MANIAS.crea({ regla: a.regla, n: a.lado, mask: Array.from(a.mask), diagonal: a.diagonal, mania: a.mania, duras: a.duras, dorada: a.dorada });
+  const m = PP_DUELO_MANIAS.crea({ regla: a.regla, n: a.lado, mask: Array.from(a.mask), diagonal: a.diagonal, mania: a.mania, duras: a.duras, dorada: a.dorada, planeta: a.planeta, gemelas: a.gemelas });
   const e = m.inicio(Array.from(a.need));
   return m.gana({ ...e, turno: 'yo' }) || !m.gana({ ...e, turno: 'rival' });
 }

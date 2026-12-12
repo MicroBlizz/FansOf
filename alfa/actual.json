@@ -1,8 +1,8 @@
 {
- "build": 1947,
- "hash": "33b0ae9",
- "fecha": "2026-12-12T17:18:55Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-9xprte",
+ "build": 1948,
+ "hash": "24dddd7",
+ "fecha": "2026-12-12T18:20:52Z",
+ "mensaje": "Pop: la columna rival de los duelos comprobados también clasificada para el reseteo (tarea 697 del tablero)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

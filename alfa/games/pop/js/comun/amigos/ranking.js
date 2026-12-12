@@ -1,6 +1,6 @@
 // Fans of Pop · RANKING MUNDIAL (31-10-2026, Daniel: «el mejor del mundo al Memoria, al modo normal, difícil…»), con el servidor
 // (servidor/104-pop-ranking-y-rival.sql). Cuatro clasificaciones: la mejor ronda de MEMORIA, las ESTRELLAS del camino normal, las del
-// DIFÍCIL y los DUELOS ganados (contra el CEO, los rivales del camino y la gente). Se suben solas (ppSubeMarcas) al acabar algo que
+// DIFÍCIL y las victorias CONTRA GENTE (desde la tarea 697 las cuenta el servidor con el resultado de cada duelo: servidor/317-pop-duelos-comprobados.sql). Se suben solas (ppSubeMarcas) al acabar algo que
 // pueda mejorarlas y al arrancar, con la cuenta de core (también la de invitado, sin pedir nada). En el ranking solo sale tu apodo.
 'use strict';
 const PP_RANK = { tab: 'estrellas', filtro: 'todo', datos: {}, subiendo: false };   // filtro: el de la pestaña «Estrellas» con el flag
@@ -27,7 +27,7 @@ function ppSubeMarcas() {
 window.addEventListener('online', () => setTimeout(ppSubeMarcas, 1500));
 // con los combos (js/comun/combos/combos.js, tarea 396), la pestaña «Combos»: los puntos de combo de esta semana. El reto del día ya no es una pestaña
 // (tarea 411: «Hoy» parecía un ranking mundial roto): tiene su propia ventana, que se abre desde su tarjeta de Memoria
-const PP_RANK_TABS = [['estrellas', 'Estrellas'], ['dificil', 'Difícil'], ['memoria', 'Memoria'], ['duelos', 'Duelos']];
+const PP_RANK_TABS = [['estrellas', 'Estrellas'], ['dificil', 'Difícil'], ['memoria', 'Memoria'], ['duelos', 'Contra gente']];   // «duelos»: las victorias contra gente que cuenta el servidor (tarea 697), no lo que manda el móvil
 // con el flag `pop-avance-dificultad` (tarea 809, ADR 402) «Estrellas» es el global con un filtro dentro y «Difícil» desaparece
 const ppRankTabs = () => [['combos', 'Combos'], ...(ppAvanceDificultad() ? PP_RANK_TABS.filter(([k]) => k !== 'dificil') : PP_RANK_TABS)];
 // la tabla de pop_ranking y la unidad de la pestaña `tab`; la de «Estrellas» con el flag, la del filtro elegido

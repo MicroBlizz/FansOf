@@ -21,7 +21,8 @@ const PP_PVP_ESPERA = 25;   // segundos buscando rival antes de jugar contra el 
 const PP_PVP_PERFIL_SRV = PP_PVP_PERFIL.crea({ rpc: (nombre, cuerpo) => CUENTA.rpc(nombre, cuerpo), cat: PP_MI.cat });
 /* ---------- el menú de duelos ---------- */
 function ppVentanaDuelos() {
-  if (PP_CARGA.espera(['fondos'], ppVentanaDuelos)) return;   // el VS lleva el panel de perfil de cada uno, con un fondo de cualquier mundo (js/comun/partida/carga-dibujos.js)
+  if (PP_CARGA.espera(['fondos'], ppVentanaDuelos)) return;
+  ppPvpMandaPendientes();   // los resultados de duelos que no llegaron al servidor (tarea 697)   // el VS lleva el panel de perfil de cada uno, con un fondo de cualquier mundo (js/comun/partida/carga-dibujos.js)
   const t = ppAbre(`<h2>${tr('Duelos')}</h2><p class="pp-sub">${tr('Por turnos, pop en una fila. ¡Pierde quien haga la última!')}</p>`);
   const col = document.createElement('div'); col.className = 'pp-columna'; t.appendChild(col);
   col.appendChild(ppBoton(tr('CONTRA EL CEO'), 'pp-btn', () => { ppCierra(); ppNuevoDuelo(); }));
@@ -121,6 +122,7 @@ function ppPvpEmpieza(s) {
       nuevo: !!(rival && rival.datos && rival.datos.pvp >= PP_PVP_VERSION) } };
   PP_DUELO.pvp.canal = SALAS_ENTREGA.canal(PP_PVP.red, m => ppPvpMensaje(m));   // los mensajes sueltos de un móvil de antes pasan tal cual
   if (PP_DUELO.pvp.nuevo) { PP_DUELO.pvp.tic = setInterval(ppPvpMira, PP_CFG.dueloGente.latido); document.addEventListener('visibilitychange', ppPvpVisible); }
+  ppPvpEmpiezaServidor(s);   // la pareja de este duelo, para el ranking (tarea 697)
   if (typeof ppAmigosConocido === 'function') ppAmigosConocido(s);   // sugeridos de la pestaña Amigos (js/modos/duelo/amigos-reto.js)
   ppIrA('duelo'); ppFxEntraSala(T); ppDueloBoton(); ppAdnEmpieza();
   play('ppRescate');
@@ -210,6 +212,36 @@ function ppPvpVisible() {
   if (document.hidden) { PP_PVP.fueraDesde = Date.now(); return; }
   const fuera = PP_PVP.fueraDesde === null ? 0 : Date.now() - PP_PVP.fueraDesde; PP_PVP.fueraDesde = null;
   if (PP_PVP_REGLAS.alVolver(fuera, PP_CFG.dueloGente) === 'pierdo_fuera') ppPvpPierde('fuera', tr('Has estado fuera demasiado rato'));
+}
+/* ---------- el resultado para el ranking (tarea 697, ADR 410) ---------- */
+// La pestaña «Contra gente» del ranking cuenta solo las victorias que tu rival no discute (servidor/317-pop-duelos-comprobados.sql): al empezar el duelo
+// se apunta la pareja en el servidor (pop_duelo_empieza) y al acabar, si ganaste o perdiste (pop_duelo_resultado). El resultado espera en
+// SAVE.pvpPendientes hasta que el servidor contesta: un corte de red no lo pierde y se manda otra vez al abrir los duelos. Con las salas de pruebas
+// (?salas=local) no hay nada que apuntar. Un fallo ya lo apunta CUENTA.rpc en errores_juego; un servidor de antes sin la función no es un fallo.
+const PP_PVP_PENDIENTES_MAX = 10;
+const ppPvpSinFuncion = e => /could not find|PGRST202|HTTP 404/i.test(String((e && e.message) || e));
+const ppPvpConServidor = () => typeof CUENTA !== 'undefined' && !SALAS.local();
+function ppPvpEmpiezaServidor(s) {
+  if (!ppPvpConServidor() || !s || !s.sala) return;
+  CUENTA.rpc('pop_duelo_empieza', { p_sala: s.sala }, ppPvpSinFuncion)
+    .catch(() => { /* apuntado por CUENTA.rpc: al acabar, pop_duelo_resultado apunta la pareja si aún puede */ });
+}
+function ppPvpResultado(res) {
+  const s = PP_PVP.sala; if (!ppPvpConServidor() || !s || !s.sala) return;
+  SAVE.pvpPendientes = (SAVE.pvpPendientes || []).concat([{ sala: s.sala, gana: res === 'gana' }]).slice(-PP_PVP_PENDIENTES_MAX);
+  ppGuarda(); ppPvpMandaPendientes();
+}
+// manda los resultados que esperan; el que el servidor contesta (bien o con su motivo) sale de la lista
+function ppPvpMandaPendientes() {
+  if (!ppPvpConServidor() || !CUENTA.activa) return;
+  for (const p of (SAVE.pvpPendientes || []).slice()) {
+    CUENTA.rpc('pop_duelo_resultado', { p_sala: p.sala, p_gana: p.gana }, ppPvpSinFuncion)
+      .then(r => {
+        SAVE.pvpPendientes = (SAVE.pvpPendientes || []).filter(x => x.sala !== p.sala); ppGuarda();
+        if (r && r.ok) PP_RANK.datos = {};   // el ranking se vuelve a pedir con la cifra nueva
+      })
+      .catch(() => { /* sin red o servidor de antes: se queda en la lista para la próxima vez */ });
+  }
 }
 function ppPvpLimpia() {
   clearInterval(PP_PVP.espera);

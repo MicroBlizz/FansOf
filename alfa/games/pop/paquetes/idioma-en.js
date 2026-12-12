@@ -1095,6 +1095,7 @@ IDIOMA.add({
   "¡Se acabó tu tiempo!": "You ran out of time!",
   "Has estado fuera demasiado rato": "You were away too long",
   "{t} · {s} s": "{t} · {s} s",
+  "Contra gente": "Vs people",
 });
 
 ;

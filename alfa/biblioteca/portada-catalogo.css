@@ -95,3 +95,11 @@
 .pn-punto { flex: none; width: 20px; height: 20px; border: 3px solid currentColor; border-radius: 50%; box-sizing: border-box; }
 .pn-op.on .pn-punto { background: var(--outline); }
 .pn-hoja-nota { margin: 4px 4px 0; font-size: 13px; color: var(--ink-dim); }
+
+/* a pulgar (tarea 298): en el móvil el buscador y los botones SÍ / NO miden 44 px */
+@media (max-width: 700px) {
+  .pn-busca input { height: 44px; }
+  .pn-votos { top: 28px; right: 4px; gap: 2px; }
+  .pn-mini-img:not(:has(.pn-puntos)) .pn-votos { top: 4px; }
+  .pn-votos button { width: 44px; height: 44px; }
+}

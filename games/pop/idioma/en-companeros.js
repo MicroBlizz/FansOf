@@ -171,7 +171,7 @@ IDIOMA.add({
   "A veces sale en una burbuja arcoíris. ¡Tócala antes que las demás y gánale un duelo!": "Sometimes it shows up in a rainbow bubble. Tap it before the others and beat it in a duel!",
   // el duelo por un compañero escondido (tarea #329, js/comun/coleccion/escondidos-juego.js y js/comun/coleccion/escondidos-duelo.js)
   "¡La burbuja arcoíris se ha escapado!": "The rainbow bubble got away!",
-  "¡Hay un amigo en la burbuja arcoíris! Tócala antes que las demás.": "There's a buddy in the rainbow bubble! Tap it before the others.",
+  "¡Un compañero en la burbuja arcoíris! Tócala primero.": "A buddy in the rainbow bubble! Tap it first.",
   "Hay más compañeros escondidos en burbujas arcoíris.": "More buddies are hiding in rainbow bubbles.",
   "¡Un compañero escondido!": "A hidden buddy!",
   "¡Un compañero repetido!": "A buddy you already have!",

@@ -2,7 +2,7 @@
 // lo que narra Lola, su explicación y su página de la agenda (js/comun/carrera/ y js/comun/pantallas/lola.js).
 'use strict';
 IDIOMA.add({
-  "¡Carrera de globos! Gana niveles: los 5 primeros ganan premio.": "Balloon race! Win levels: the first 5 win a prize.",
+  "¡Carrera de globos! Los 5 primeros ganan premio.": "Balloon race! The top 5 win a prize.",
   "La carrera de globos": "The balloon race",
   "Slimebote": "Slimebot",
   "Capi del Café": "Coffee Capy",

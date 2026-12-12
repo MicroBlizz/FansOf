@@ -1,6 +1,6 @@
 // Fans Of · paquete games/pop/paquetes/juego-7.js (construir, ADR 276): 42 archivos; la tabla de líneas va en games/pop/paquetes/juego-7.js.lineas.json
 // Fans of Pop · FICHA DEL AMIGO, la tarjeta (tarea 522, reporte 113; boceto «tarjeta de jugador» elegido por Pepins): al tocar a un amigo y pulsar PERFIL se abre
-// su tarjeta: su cara, su apodo, chips de estrellas y días seguidos, barras de mundos y de compañeros, y CORAZÓN y RETAR como en su hoja. Los datos los pide
+// su tarjeta: su panel de perfil como en el VS (marco, postal, personaje y apodo; tarea 576), pastillas de estrellas (o puntos) y días seguidos, barras «gominola» de mundos y de compañeros, y CORAZÓN y RETAR como en su hoja. Los datos los pide
 // PP_AMIGOS_SRV.ficha (pop_amigo_ficha_ver); las mías se mandan solas con el latido (ppAmFichaSube).
 // Reglas en js/comun/amigos/amigos-ficha-reglas.js; aquí solo se pinta.
 'use strict';
@@ -11,27 +11,38 @@ function ppAmFichaSube() {
   if (clave === PP_AM_FICHA.subida) return;
   PP_AMIGOS_SRV.guardaFicha(c).then(r => { if (r.ok) PP_AM_FICHA.subida = clave; });
 }
-function ppAmFichaBarra(titulo, n, total) {
-  const b = ppAmEl('div', 'pp-amf-caja');
-  b.append(ppAmEl('small', 'pp-amf-rotulo', tr('{t} {n} / {total}', { t: titulo, n, total })));
-  const barra = ppAmEl('div', 'pp-amf-barra'), relleno = ppAmEl('i', '');
+// estilo «gominola» (Pepins, 11-12-2026, tarea 576): una pastilla con su icono y su cifra, y una barra gordita a rayas de caramelo
+// con el icono a la izquierda y la cifra dentro. `clase` pone los colores (css/amigos.css)
+function ppAmFichaPastilla(icono, n, rotulo, clase) {
+  const p = ppAmEl('span', 'pp-amf-chip ' + clase);
+  p.insertAdjacentHTML('afterbegin', ppIcono(icono, 34));
+  p.append(ppAmEl('b', '', String(n)), ppAmEl('small', '', rotulo));
+  return p;
+}
+function ppAmFichaBarra(titulo, n, total, icono, clase) {
+  const b = ppAmEl('div', 'pp-amf-caja ' + clase), ico = ppAmEl('span', 'pp-amf-ico'), tubo = ppAmEl('div', 'pp-amf-barra'), relleno = ppAmEl('i', '');
+  ico.appendChild(icono);
   relleno.style.width = PP_AMIGO_FICHA.porcentaje(n, total) + '%';
-  barra.appendChild(relleno); b.appendChild(barra);
+  tubo.append(relleno, ppAmEl('small', 'pp-amf-rotulo', tr('{t} {n} / {total}', { t: titulo, n, total })));
+  b.append(ico, tubo);
   return b;
 }
 function ppAmFichaPinta(t, f, a) {
-  t.appendChild(ppAmCara(f.perfil, 96));
-  t.appendChild(ppAmEl('p', 'pp-amf-nombre', f.nombre || tr('Alguien')));
+  t.appendChild(ppPerfilLienzo(f.perfil, f.nombre));   // su tarjeta como en el VS, con su nombre (tarea 576)
   if (!f.cifras) { t.appendChild(ppAmEl('p', 'pp-sub', tr('Todavía no ha subido sus cifras. Le saldrán cuando juegue con la última versión.'))); if (a) t.appendChild(ppAmHojaBotones(a, true)); return; }
   const chips = ppAmEl('div', 'pp-amf-chips');
-  chips.append(ppAmEl('span', 'pp-amf-chip', tr('{n} estrellas', { n: f.estrellas })), ppAmEl('span', 'pp-amf-chip', tr('{n} días seguidos', { n: f.dias })));
+  const puntos = ppAvanceDificultad();
+  chips.append(ppAmFichaPastilla('i-estrella', puntos ? f.puntos : f.estrellas, (puntos ? tr('puntos') : tr('estrellas')), 'pp-amf-oro'),
+    ppAmFichaPastilla('i-racha', f.dias, tr('días seguidos'), 'pp-amf-naranja'));
+  const planeta = document.createElement('span'); planeta.innerHTML = ppIcono('i-planeta', 36, '#7ec8ff');
   t.appendChild(chips);
-  t.append(ppAmFichaBarra(tr('Mundos'), Math.min(PP_MUNDOS.length, f.mundo + 1), PP_MUNDOS.length),
-    ppAmFichaBarra(tr('Compañeros'), f.companeros, PP_SLIME_IDS.length));
+  t.append(ppAmFichaBarra(tr('Mundos'), Math.min(PP_MUNDOS.length, f.mundo + 1), PP_MUNDOS.length, planeta.firstElementChild, 'pp-amf-celeste'),
+    ppAmFichaBarra(tr('Compañeros'), f.companeros, PP_SLIME_IDS.length, ppCompMini('bunny', 36), 'pp-amf-rosa'));
   if (a) t.appendChild(ppAmHojaBotones(a, true));
 }
 // abre la tarjeta del amigo de ese código; mientras llega, un «un momento»; si falla, su frase amable
 function ppAmFichaAbre(a) {
+  if (PP_CARGA.espera(['fondos'], () => ppAmFichaAbre(a))) return;   // su panel de perfil lleva un fondo de cualquier mundo (js/comun/partida/carga-dibujos.js)
   const t = ppAbre(`<h2>${tr('Perfil')}</h2>`);
   t.classList.add('pp-am', 'pp-amf');
   t.appendChild(ppAmEl('p', 'pp-sub', tr('Un momento…')));
@@ -273,9 +284,9 @@ function ppPrimerosLado(b, cosa) {
 }
 
 /* ---------- el estreno ---------- */
-// Lola dice algo ya traducido, por encima de lo que haya
-function ppLolaDice(texto) {
-  const frase = { t: texto, ya: true, encima: true };
+// Lola dice algo ya traducido, por encima de lo que haya. Se va sola (tarea 813) salvo con `boton`: un aviso que hay que leer (sin espacio)
+function ppLolaDice(texto, boton = false) {
+  const frase = { t: texto, ya: true, encima: true, boton };
   PP_LOLA.cola.push(frase);
   if (!PP_LOLA.actual) ppLolaSiguiente();
   return frase;
@@ -580,6 +591,15 @@ const UTILIDADES_JUEGO = [{ titulo: 'Dinero y vidas', resumen: () => `${tr('Perl
       ], () => pinta());
     };
     pinta();
+  } }, { titulo: 'Prácticas', resumen: () => `${PP_PRACTICAS_DATOS.lista.length} ${tr('prácticas')}`, pinta(caja) {
+    // una por botón: la abre ya (sin mirar récords ni el flag) y al acabar entra en su primer nivel enlazado (js/comun/practicas/practica-juego.js)
+    const abre = id => () => {
+      if (PP_P && PP_P.T) return tr('Sal antes del nivel');
+      if (!PP_P && !ppSigueCamino()) ppNuevaRuta();
+      const panel = document.getElementById('dev-panel'); if (panel) panel.hidden = true;
+      PP_PRACTICA.abre(id); return '';
+    };
+    ppDevBotones(caja, PP_PRACTICAS_DATOS.lista.map(p => [[p.titulo, abre(p.id)]]));
   } }, { titulo: 'Feria del finde', pinta(caja) {
   // finge el día moviendo solo la hora que lee la pantalla (ppFeriaAhora en js/comun/feria/feria-pantalla.js); el dominio no se toca
   const estado = Object.assign(document.createElement('p'), { style: 'margin:4px 0;color:#9fd4e6' });

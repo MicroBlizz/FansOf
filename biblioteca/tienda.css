@@ -146,3 +146,12 @@ details.plegable > summary .cuantos { order: 1; font-weight: 800; font-size: 13p
 details.plegable > summary:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; border-radius: 10px; }
 /* LOS MÁS PEDIDOS (ADR 103): la franja con el puesto y los puntos, arriba de la tarjeta */
 .game .puesto { font-family: var(--font-display); font-size: 14px; color: var(--gold); background: rgba(var(--tinta-fondo), .92); border-bottom: 3px solid var(--outline); padding: 4px 10px; text-align: center; }
+
+/* a pulgar (tarea 298): en el móvil los puntos del carrusel son botones de 34 x 44 px (caben en 360 px de ancho) y el puntito se dibuja dentro; el título plegable también */
+@media (max-width: 700px) {
+  .puntos { gap: 0; }
+  .puntos .punto, .puntos .punto.on { position: relative; width: 34px; height: 44px; background: none; border: 0; border-radius: 0; }
+  .puntos .punto::before { content: ""; position: absolute; top: 15px; left: 10px; width: 14px; height: 14px; box-sizing: border-box; border-radius: 14px; background: var(--off); border: 2px solid var(--outline); }
+  .puntos .punto.on::before { left: 5px; width: 24px; background: var(--gold); }
+  details.plegable > summary { min-height: 44px; }
+}

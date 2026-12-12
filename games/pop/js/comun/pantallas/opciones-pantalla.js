@@ -15,6 +15,13 @@ function ppOpcWeb(pagina) {
 function ppOpcCuenta() {
   return OPCIONES.cuenta() || OPCIONES.interruptor(tr('Datos de partida anónimos'), '', () => DATOS.activo(), v => DATOS.poner(v));
 }
+// las páginas legales y los créditos; en la app, y solo donde la ley lo pide (Europa), también ANUNCIOS para cambiar la respuesta al mensaje de
+// consentimiento de Google (ANUNCIOS.privacidadRequerida de core, ADR 409). Se añade cuando Google responde, sin hacer esperar a la ventana.
+function ppOpcLegal() {
+  const fila = ppOpcBotones(ppOpcBoton(tr('PRIVACIDAD'), () => ppOpcWeb('privacidad')), ppOpcBoton(tr('CONDICIONES'), () => ppOpcWeb('condiciones')), ppOpcBoton(tr('CRÉDITOS'), ppOpcCreditos));
+  if (typeof ANUNCIOS !== 'undefined') ANUNCIOS.privacidadRequerida().then(si => { if (si) fila.append(ppOpcBoton(tr('ANUNCIOS'), () => ANUNCIOS.abrePrivacidad())); });
+  return fila;
+}
 const PP_OPC_FILAS = {
   sonido: () => ppBarrasSonido(),
   vibracion: () => OPCIONES.interruptor(tr('Vibración'), tr('El móvil tiembla un poco al hacer pop.'), () => !SAVE.sinVibrar, v => { SAVE.sinVibrar = !v; ppGuarda(); }),
@@ -25,7 +32,7 @@ const PP_OPC_FILAS = {
   cuenta: ppOpcCuenta,
   codigo: () => ppOpcBotones(ppOpcBoton(tr('CÓDIGO REGALO'), ppCodigoAbre)),   // la ventana de js/comun/tienda/codigos-pantalla.js (tarea 118)
   ayuda: () => ppOpcBotones(ppOpcComoSeJuega(), ppOpcBoton(tr('NOVEDADES'), ppOpcNovedades)),
-  legal: () => ppOpcBotones(ppOpcBoton(tr('PRIVACIDAD'), () => ppOpcWeb('privacidad')), ppOpcBoton(tr('CONDICIONES'), () => ppOpcWeb('condiciones')), ppOpcBoton(tr('CRÉDITOS'), ppOpcCreditos)),
+  legal: ppOpcLegal,
   empezar: () => ppOpcBotones(ppOpcBoton(tr('EMPEZAR DE NUEVO'), ppConfirmaDeNuevo, 'pp-op-azul')),
 };
 // la agenda de Lola (tarea 588, Pepins 05-12-2026) ocupa el sitio de «Cómo se juega» y al cerrarla se vuelve aquí

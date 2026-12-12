@@ -1,14 +1,9 @@
 // Fans of Pop · EL ENTORNO: en qué web corre el juego y si hay una prueba automática en marcha. Lo usa el juego publicado para decidir
-// lo que solo sale en la alfa y en localhost (ppEsPruebas), si sale el Mundo Píxel (ppRegionPixel), si salen el bote de amigos e Invitar (ppAmigosBote), si salen las ofertas de apoyo (ppOfertasApoyo), si una compra se da sin cobrar (ppCompraDePrueba: el interruptor del panel DEV,
+// lo que solo sale en la alfa y en localhost (ppEsPruebas), si salen el bote de amigos e Invitar (ppAmigosBote), si salen las ofertas de apoyo (ppOfertasApoyo), si una compra se da sin cobrar (ppCompraDePrueba: el interruptor del panel DEV,
 // SAVE.devCompras, que solo vale ahí) y si hay un escenario automático jugando (PP_AUTOMATICO: lo enciende y apaga js/dev/escenarios-juego.js;
 // mientras tanto no salen compañeros escondidos) y si la prueba de rendimiento puede correr (ppBancoPuede). Vive en común porque lo lee el juego; los botones que lo cambian están en js/dev/.
 'use strict';
 const ppEsPruebas = () => typeof NUCLEO !== 'undefined' && (NUCLEO.alfa || NUCLEO.desarrollo);
-// ¿sale el Mundo Píxel (región 3)? En la alfa y en localhost, siempre; fuera, con el flag 'pop-mundo-pixel' (abierto solo en la app de Android, SQL 279; ADR 365).
-// Lo leen AL CARGAR la región, sus jefes, sus compañeros y el capítulo de la agenda: vale el flag guardado del arranque anterior (en la app, desde la 2.ª apertura).
-// Se quita con la tarea 621, que abre la región a todos.
-const ppRegionPixel = () => ppEsPruebas() || (typeof NUCLEO !== 'undefined' && typeof NUCLEO.flag === 'function'
-  && NUCLEO.flag('pop-mundo-pixel', 'Pop: el Mundo Píxel (región 3) fuera de la alfa, en la app de pruebas', false));
 // ¿salen el bote de corazones de amigos y la pantalla Invitar (tarea 756, ADR 377)? En la alfa y en localhost, siempre; fuera, con el flag
 // 'pop-amigos-bote' (abierto en la app de Android de pruebas, SQL 282). Se quita cuando Pepins lo dé por bueno.
 const ppAmigosBote = () => ppEsPruebas() || (typeof NUCLEO !== 'undefined' && typeof NUCLEO.flag === 'function'

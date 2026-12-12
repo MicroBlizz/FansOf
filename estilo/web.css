@@ -32,6 +32,10 @@ nav.menu a.pn-logo { font-family: var(--font-display); font-size: 24px; color: v
   nav.menu { flex-wrap: nowrap; justify-content: flex-end; gap: 12px; padding-left: 14px; padding-right: 14px; }
   nav.menu > a:not(.pn-logo):not(.m-cuenta) { display: none; }
   nav.menu a.m-cuenta::before, nav.menu a.m-cuenta::after { display: none; }
+  /* a pulgar: cuenta e idiomas de 44 px de alto como mínimo (tarea 298) */
+  nav.menu { padding-top: 4px; padding-bottom: 4px; }
+  nav.menu a.m-cuenta, nav.menu .idiomas a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 32px; box-sizing: border-box; padding: 0 2px; }
+  nav.menu a.m-cuenta { min-width: 44px; padding: 0 6px; }
 }
 
 /* ---------- la barra de abajo (solo en el móvil) ---------- */

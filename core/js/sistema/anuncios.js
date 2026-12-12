@@ -2,9 +2,12 @@
 // Un juego solo llama a `await ANUNCIOS.ver('sitio')` y, si devuelve { visto: true }, da el premio. Cupos, premio y servidor son del juego.
 // Quién sirve el anuncio: AdMob dentro de la app de Android, H5 Games Ads (AdSense) en la web, y NUESTRO anuncio (el de Microblizz) cuando el flag
 // «anuncios» está cerrado o el de verdad no puede cargarse (sin relleno, sin red, bloqueador, sin permiso, sin claves). Así el jugador nunca se queda sin premio.
-// Menores: siempre anuncios no personalizados y de contenido infantil; solo con premio y porque el jugador pulsa; nunca en mitad de la partida.
-// Las claves no van aquí: están en la config del servidor, clave `anuncios` ({ h5: { cliente: 'ca-pub-…', prueba: true }, admob: { unidad: 'ca-app-pub-…' } }).
-// La app necesita el plugin nativo `Anuncios` (android-app, aún por escribir): mostrarRecompensa({ unidad, menores: true }) → { visto }. Sin él, cae a nuestro anuncio.
+// Siempre anuncios no personalizados; solo con premio y porque el jugador pulsa; nunca en mitad de la partida. En la web, además, de contenido infantil;
+// en la app (público 13+) sin esa marca y con el mensaje de consentimiento de Google en Europa (ADR 409).
+// Las claves no van aquí: están en la config del servidor, clave `anuncios` ({ h5: { cliente: 'ca-pub-…', prueba: true }, admob: { unidades: { <juego>: 'ca-app-pub-…/…' } } }):
+// cada app de AdMob tiene sus unidades, así que la unidad es la del juego (AJUSTES.id, ADR 409).
+// En la app la sirve el plugin nativo `Anuncios` (android-app/…/Anuncios.java): mostrarRecompensa({ unidad }) → { visto } | { cerrado }; privacidad() → { requerida };
+// abrePrivacidad(). Sin él, cae a nuestro anuncio.
 'use strict';
 const ANUNCIOS = (() => {
   const SEG = 15;                // lo que dura nuestro anuncio: como uno de verdad, para medir si la gente está dispuesta a verlo (ADR 106)
@@ -26,10 +29,13 @@ const ANUNCIOS = (() => {
       P = (C && typeof C.isNativePlatform === 'function' && C.isNativePlatform() && typeof C.isPluginAvailable === 'function' && C.isPluginAvailable('Anuncios') && typeof C.registerPlugin === 'function' ? C.registerPlugin('Anuncios') : false);
       return P;
     };
+    // la unidad con premio de ESTE juego: cada juego es su propia app en AdMob y una unidad solo sirve en su app
+    const unidad = () => { const u = (config().admob || {}).unidades || {}; const id = typeof AJUSTES !== 'undefined' && AJUSTES ? AJUSTES.id : ''; return (id && typeof u[id] === 'string') ? u[id] : ''; };
     return {
       nombre: 'admob',
-      motivoNo: () => !NUCLEO.nativa ? 'no_app' : !plugin() ? 'sin_plugin' : !config().admob || !config().admob.unidad ? 'sin_claves' : '',
-      async mostrar() { const r = await plugin().mostrarRecompensa({ unidad: config().admob.unidad, menores: true }); return r && r.visto ? 'visto' : r && r.cerrado ? 'cerrado' : 'fallo'; },
+      plugin,
+      motivoNo: () => !NUCLEO.nativa ? 'no_app' : !plugin() ? 'sin_plugin' : !unidad() ? 'sin_claves' : '',
+      async mostrar(sitio, op) { const r = await plugin().mostrarRecompensa({ unidad: unidad(), menor: !!op.menor }); return r && r.visto ? 'visto' : r && r.cerrado ? 'cerrado' : 'fallo'; },
     };
   })();
 
@@ -105,8 +111,9 @@ const ANUNCIOS = (() => {
   });
 
   // ---------- la llamada de los juegos ----------
+  // `op.menor`: el juego sabe que el jugador es menor (lo dijo él); en la app, Google lo trata como menor de la edad de consentimiento (ADR 409).
   // Devuelve { visto, via, motivo }: `visto` = dale el premio; `via` = 'admob' | 'h5' | 'propio' | 'prueba'; `motivo` = por qué cayó a nuestro anuncio.
-  async function ver(sitio) {
+  async function ver(sitio, op = {}) {
     const fin = (visto, via, motivo) => { ultimo = { sitio, via, motivo: motivo || '' }; if (typeof fire === 'function') { try { fire('anuncio', ultimo); } catch (e) { /* el juego no lo escucha */ } } return { visto, via, motivo: motivo || '' }; };
     if (!abierto()) return fin(await propio(''), 'prueba');
     const ad = NUCLEO.nativa ? admob : h5;
@@ -114,12 +121,23 @@ const ANUNCIOS = (() => {
     if (!motivo && ad === h5 && permiso() !== 'si' && !(await pidePermiso())) motivo = 'sin_permiso';
     if (!motivo) {
       let r = 'fallo';
-      try { r = await ad.mostrar(sitio); } catch (e) { motivo = 'error'; }
+      try { r = await ad.mostrar(sitio, op); } catch (e) { motivo = e && e.message === 'sin_consentimiento' ? 'sin_consentimiento' : 'error'; }   // sin permiso de Google se mide aparte
       if (r === 'visto') return fin(true, ad.nombre);
       if (r === 'cerrado') return fin(false, ad.nombre);   // lo cerró el jugador: sin premio y sin anuncio nuestro detrás
       motivo = motivo || 'sin_relleno';
     }
     return fin(await propio(motivo), 'propio', motivo);
   }
-  return { ver, abierto, ultimo: () => ultimo, permiso, borraPermiso: () => guardaPermiso('') };
+  // ---------- privacidad de los anuncios en la app (ADR 409) ----------
+  // Donde la ley lo pide (Europa, Reino Unido, Suiza), el jugador debe poder cambiar su respuesta al mensaje de consentimiento de Google:
+  // `privacidadRequerida()` dice si el juego tiene que enseñar el botón y `abrePrivacidad()` vuelve a abrir el mensaje. Fuera de la app, o con
+  // el grifo cerrado (no se piden anuncios de Google), no hace falta botón.
+  async function privacidadRequerida() {
+    if (!NUCLEO.nativa || !abierto() || !admob.plugin()) return false;
+    try { const r = await admob.plugin().privacidad(); return !!(r && r.requerida); } catch (e) { return false; }   // sin respuesta de Google no hay nada que cambiar
+  }
+  async function abrePrivacidad() {
+    try { const r = await admob.plugin().abrePrivacidad(); return !!(r && r.hecho); } catch (e) { if (typeof toast === 'function') toast(tr('No se ha podido abrir. Prueba más tarde.')); return false; }
+  }
+  return { ver, abierto, ultimo: () => ultimo, permiso, borraPermiso: () => guardaPermiso(''), privacidadRequerida, abrePrivacidad };
 })();

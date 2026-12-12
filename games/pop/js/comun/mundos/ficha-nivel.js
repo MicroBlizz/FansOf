@@ -30,7 +30,7 @@ const PP_FICHA = (() => {
   function ventana(g, dif) {
     const d = ppNivel(g, dif), ids = equipoQueActua(d), est = ppEstDe(dif)[g] || 0;
     const extra = ppRachaToques() + (ids.includes('nubecita') && !ppPulsarActivo(d) ? ppFxDe('nubecita').extra : 0);   // como ppMargenAlEmpezar (js/comun/partida/partida.js)
-    const ob = R.objetivo(d, !dif && g === PP_P.nivel, extra);
+    const ob = R.objetivo(d, ppEsPrimeraVez(g, dif), extra);
     const t = ppAbre(`<h2>${ppTituloNivel(d, g, dif)}</h2><p class="pp-sub pp-ficha-mundo">${tr(PP_MUNDOS[d.mundo].nombre)}</p>`
       + ppEstrellasHtml(est) + `<div class="pp-ficha-obj">${objetivoHtml(ob)}</div>`);
     t.classList.add('pp-ficha');

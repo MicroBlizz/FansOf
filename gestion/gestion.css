@@ -134,7 +134,7 @@ input.ancho-libre { flex: 1 1 220px; width: auto; }
 .menu [data-g=tablero], #vista-panel[data-g=tablero] { --c: #facc15; --g: #facc15; }
 .menu [data-g=juegos], #vista-panel[data-g=juegos] { --c: #22c55e; --g: #22c55e; }
 .menu [data-g=produccion], #vista-panel[data-g=produccion] { --c: #38bdf8; --g: #38bdf8; }
-.menu [data-g=jugadores], #vista-panel[data-g=jugadores] { --c: #f472b6; --g: #f472b6; }
+.menu [data-g=jugadores], #vista-panel[data-g=jugadores] { --c: #c98a4b; --g: #c98a4b; }
 .menu [data-g=ajustes], #vista-panel[data-g=ajustes] { --c: #fb923c; --g: #fb923c; }
 /* Fichas con número (fichas.js): lo pendiente de un vistazo, y tocar una filtra */
 .fichas { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 8px; }

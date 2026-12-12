@@ -9,6 +9,8 @@
 // Como mucho pregunta una vez cada DIAS_ENTRE días por la misma versión (no agobiar a quien dijo «No, gracias»).
 // En la web no hace nada. Necesita el plugin nativo `Actualizar` (android-app, Actualizar.java); sin él (versiones viejas de la app), nada.
 // Interruptor de seguridad: grifo «aviso-actualizar», abierto si no hay fila (se cierra desde /gestion → Config si algo falla, sin sacar versión).
+// DIAGNÓSTICO (tarea 777): guarda lo último que pasó al mirar (qué respondió Google, o por qué no se le preguntó) y deja preguntar a mano; lo enseña
+// el panel DEV (actualizar-dev.js). No manda nada a ningún servidor.
 // ACTUALIZAR.crear(d) es la lógica sin página (para los tests); el final de este archivo la conecta con la app.
 'use strict';
 const ACTUALIZAR = (() => {
@@ -32,8 +34,17 @@ const ACTUALIZAR = (() => {
 
   // d: { plugin(), abierto(), hayJuego(), hayObligar(), leeAviso(), guardaAviso(a), ahora(), avisaJuego(), avisaObligar() }
   // hayJuego / hayObligar: algún juego se ha enganchado a 'actualizacion-lista' / 'actualizacion-obligatoria'; avisaJuego / avisaObligar: se lo dice (true si lo cuenta)
+  const mensaje = e => String((e && e.message) || e || '?');
   function crear(d) {
     let lista = false, contada = false, mirando = false, obligada = false, yaBajada = false;
+    let ultimo = null;   // lo último que pasó al mirar, para el diagnóstico: { en, que, motivo?, info?, error? }
+    // por qué no se le pregunta a Google ahora (null: sí se pregunta). 'mirando' y 'ya' no se apuntan: se queda lo último que respondió Google
+    function porQueNo(p, obliga) {
+      if (!p) return 'sin_plugin';
+      if (!d.abierto()) return 'grifo_cerrado';
+      if (!(d.hayJuego() || obliga)) return 'sin_juego';
+      return mirando || lista || obligada ? 'ya' : null;
+    }
     function marcaLista() {
       if (lista) return;
       lista = true;
@@ -42,17 +53,21 @@ const ACTUALIZAR = (() => {
     async function mira() {
       const p = d.plugin();
       const obliga = !!d.hayObligar && d.hayObligar();
-      if (!p || !d.abierto() || !(d.hayJuego() || obliga) || mirando || lista || obligada) return 'nada';
+      const no = porQueNo(p, obliga);
+      if (no) { if (no !== 'ya') ultimo = { en: d.ahora(), que: 'nada', motivo: no }; return 'nada'; }
       mirando = true;
+      let info = null;
       try {
-        const info = await p.comprobar();
+        info = await p.comprobar();
         let que = decide(info, d.leeAviso(), d.ahora(), obliga);
         if (que === 'obligar') { yaBajada = !!info.descargada; obligada = !!d.avisaObligar(); if (!obligada) que = 'nada'; }   // el juego no lo cuenta: se juega (nunca se bloquea sin avisar)
         else if (!d.hayJuego()) que = 'nada';
+        ultimo = { en: d.ahora(), que, info };
         if (que === 'lista') marcaLista();
         if (que === 'preguntar') { d.guardaAviso({ version: info.version, en: d.ahora() }); await p.descargar(); }
         return que;
       } catch (e) {
+        ultimo = { en: d.ahora(), que: 'fallo', info, error: mensaje(e) };   // con info: Google respondió, pero no pudo abrir su ventana
         return 'fallo';   // sin Google Play (instalada a mano) o sin red: se vuelve a mirar la próxima vez que se abra
       } finally { mirando = false; }
     }
@@ -76,7 +91,13 @@ const ACTUALIZAR = (() => {
       return 'cerrada';
     }
     async function instalar() { const p = d.plugin(); if (!p || !lista) return false; await p.instalar(); return true; }
-    return { mira, alEstado, instalar, actualizarYa, lista: () => lista, contada: () => contada, obligada: () => obligada };
+    // diagnóstico: preguntar a Google a mano, sin hacer nada con la respuesta ({ info } o { error })
+    async function preguntar() {
+      const p = d.plugin();
+      if (!p) return { error: 'sin_plugin' };
+      try { return { info: await p.comprobar() }; } catch (e) { return { error: mensaje(e) }; }
+    }
+    return { mira, alEstado, instalar, actualizarYa, preguntar, lista: () => lista, contada: () => contada, obligada: () => obligada, ultimo: () => ultimo };
   }
   return { crear, decide, DIAS_ENTRE, ESPERA_MS, PRIORIDAD_OBLIGAR };
 })();
@@ -91,15 +112,17 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
       P = C && typeof C.isNativePlatform === 'function' && C.isNativePlatform() && typeof C.isPluginAvailable === 'function' && C.isPluginAvailable('Actualizar') && typeof C.registerPlugin === 'function' ? C.registerPlugin('Actualizar') : false;
       return P;
     };
-    if (!plugin()) return;   // en la web y en las versiones de la app sin el plugin: nada
+    if (!plugin()) return;   // en la web y en las versiones de la app sin el plugin: nada (el diagnóstico lo dice: no hay ACTUALIZAR.ultimo)
+    const hayHook = n => typeof HOOKS !== 'undefined' && !!(HOOKS[n] && HOOKS[n].length);
+    const abierto = () => NUCLEO.grifo('aviso-actualizar', 'Avisar en la app de Android de la versión nueva de Google Play; cerrado, no se pregunta', true);   // grifo de emergencia (ADR 396); abierto sin fila
     const a = ACTUALIZAR.crear({
       plugin,
-      hayJuego: () => typeof HOOKS !== 'undefined' && !!(HOOKS['actualizacion-lista'] && HOOKS['actualizacion-lista'].length),
-      abierto: () => NUCLEO.grifo('aviso-actualizar', 'Avisar en la app de Android de la versión nueva de Google Play; cerrado, no se pregunta', true),   // grifo de emergencia (ADR 396); abierto sin fila
+      hayJuego: () => hayHook('actualizacion-lista'),
+      abierto,
       leeAviso: () => { try { return JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch (e) { return null; } },
       guardaAviso: v => { try { localStorage.setItem(CLAVE, JSON.stringify(v)); } catch (e) { /* sin guardar: preguntará otra vez al abrir */ } },
       ahora: () => Date.now(),
-      hayObligar: () => typeof HOOKS !== 'undefined' && !!(HOOKS['actualizacion-obligatoria'] && HOOKS['actualizacion-obligatoria'].length),
+      hayObligar: () => hayHook('actualizacion-obligatoria'),
       avisaObligar: () => fire('actualizacion-obligatoria') !== '',
       avisaJuego: () => fire('actualizacion-lista') !== '',   // el juego que lo cuenta devuelve un texto (cualquiera) desde su hook
     });
@@ -111,6 +134,9 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
     ACTUALIZAR.instalar = a.instalar;
     ACTUALIZAR.actualizarYa = a.actualizarYa;
     ACTUALIZAR.lista = a.lista;
+    ACTUALIZAR.ultimo = a.ultimo;
+    ACTUALIZAR.preguntar = a.preguntar;
+    ACTUALIZAR.estado = () => ({ grifo: abierto(), lista: hayHook('actualizacion-lista'), obligatoria: hayHook('actualizacion-obligatoria'), empezado });
   })();
 }
 if (typeof module !== 'undefined') module.exports = ACTUALIZAR;

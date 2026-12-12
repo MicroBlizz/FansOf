@@ -1,4 +1,4 @@
-// Fans of Pop · EL DIBUJO DEL PERFIL DE JUGADOR (tarea #41, ADR 130): el panel que se ve en «Mi perfil» y en el VS de los duelos (fondo,
+// Fans of Pop · EL DIBUJO DEL PERFIL DE JUGADOR (tarea #41, ADR 130): el panel que se ve en «Mi perfil», en el VS de los duelos y en la ficha de un amigo (fondo,
 // marco, personaje, frase, nombre, título y pegatinas) y las muestras pequeñas de cada cosa del catálogo para la pantalla de elegir.
 // Los adornos de los marcos y lo que acompaña a las entradas son dibujos de Yoshi (`img` en js/comun/coleccion/perfil-catalogo.js; si aún no han llegado, el
 // repuesto dibujado por código). Los efectos de pop siguen por código hasta la tarea #110.
@@ -26,6 +26,7 @@ function ppPfMarco(c, marco, x, y, w, h, r, grosor) {
   c.save();
   c.lineWidth = grosor + 4; c.strokeStyle = '#c43a84'; c.beginPath(); c.roundRect(x, y, w, h, r); c.stroke();
   c.lineWidth = grosor; c.strokeStyle = g; c.beginPath(); c.roundRect(x, y, w, h, r); c.stroke();
+  if (marco && marco.sellos) ppPfSellos(c, x, y, w, h, grosor);
   if (marco && marco.adorno) {
     const s = grosor * 2.6, col = cols[cols.length - 1], m = grosor * 0.4;
     for (const [ax, ay] of [[x + m, y + m], [x + w - m, y + m], [x + m, y + h - m], [x + w - m, y + h - m], [x, y + h / 2], [x + w, y + h / 2]]) {
@@ -36,6 +37,23 @@ function ppPfMarco(c, marco, x, y, w, h, r, grosor) {
   }
   c.restore();
 }
+// el marco de la agenda de Lola (tarea 823, opción A «medallas redondas» de Pepins, 11-12-2026): el sello del pasaporte de cada mundo abierto
+// (PP_RETOS_DATOS.MUNDOS) en una medalla blanca con el aro de su color, repartidas por todo el borde. Los sellos se piden la primera vez;
+// hasta que llegan, la medalla va solo con su aro
+const ppPfSellos = (() => {
+  const pedidos = new Set();   // cada sello se pide una sola vez
+  const pide = k => { if (pedidos.has(k)) return; pedidos.add(k); ppCargaUna(k, ppRuta((PP_LISO ? 'img-liso/' : 'img/') + k + '.png'), () => new Image()); };
+  return (c, x, y, w, h, grosor) => {
+    const mundos = PP_RETOS_DATOS.MUNDOS.slice(0, PP_MUNDOS.length), r = grosor * 1.3, per = 2 * (w + h);
+    mundos.forEach((m, i) => {
+      let d = ((i + 0.5) * per) / mundos.length, px, py;
+      if (d < w) { px = x + d; py = y; } else if ((d -= w) < h) { px = x + w; py = y + d; } else if ((d -= h) < w) { px = x + w - d; py = y + h; } else { px = x; py = y + h - (d - w); }
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(px, py, r, 0, Math.PI * 2); c.fill();
+      c.lineWidth = Math.max(1.5, grosor * 0.25); c.strokeStyle = m.color; c.stroke();
+      if (!ppDibujaEn(c, m.sello, px, py, r * 1.35, true)) pide(m.sello);
+    });
+  };
+})();
 /* ---------- el fondo ---------- */
 // la imagen del mundo recortada para llenar la caja (o un degradado rosa si aún no ha llegado)
 function ppPfFondo(c, k, x, y, w, h) {
@@ -89,6 +107,23 @@ function ppPerfilPanel(c, P, cat, nombre, x, y, w, h, t = 0) {
 /* ---------- las muestras del catálogo (un lienzo cuadrado por cosa) ---------- */
 // dónde va el dibujo de cada entrada en su muestra: [x, y, lado] en partes del lienzo (Lola está en 0.56, 0.54)
 const PP_PF_ENTRADA_MUESTRA = Object.freeze({ nube: [0.56, 0.8, 0.62], salto: [0.56, 0.8, 0.42], giro: [0.56, 0.54, 0.8] });
+// el panel del perfil de otra persona (un amigo o quien te pide un corazón) en su propio lienzo, animado mientras está en pantalla.
+// Lo que llega se limpia contra el catálogo (lo que no existe vuelve a lo de serie); sin perfil, Lola de serie. Solo se anima el último que se abrió.
+const PP_PF_LIENZO = { reloj: 0 };
+function ppPerfilLienzo(perfil, nombre) {
+  const cv = document.createElement('canvas'), px = Math.min(2, window.devicePixelRatio || 1), W = 220, H = 290;
+  cv.className = 'pp-pf-panel'; cv.width = W * px; cv.height = H * px; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  const c = cv.getContext('2d'), turno = ++PP_PF_LIENZO.reloj;
+  const P = perfil ? PP_PERFIL.limpia(perfil, PP_MI.cat, null) : PP_PERFIL.inicial(PP_MI.cat);
+  const pinta = t => {
+    if (turno !== PP_PF_LIENZO.reloj || !cv.isConnected) return;   // otra ventana: este lienzo ya no se usa
+    c.setTransform(px, 0, 0, px, 0, 0); c.clearRect(0, 0, W, H);
+    ppPerfilPanel(c, P, PP_MI.cat, nombre || tr('Alguien'), 13, 13, W - 26, H - 26, t / 1000);
+    requestAnimationFrame(pinta);
+  };
+  requestAnimationFrame(() => requestAnimationFrame(pinta));
+  return cv;
+}
 function ppPfMuestraEntrada(c, d, L) {
   const [x, y, l] = PP_PF_ENTRADA_MUESTRA[d.id] || [0.5, 0.5, 0.5];
   ppDibujaEn(c, d.img, L * x, L * y, L * l, true);

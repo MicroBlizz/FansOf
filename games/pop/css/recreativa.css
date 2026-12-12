@@ -1,0 +1,6 @@
+/* Fans of Pop · «¿CONTINUAR?» de recreativa (tarea 733): título y número grande en letra de máquina, amarillo y rojo (nada de lila ni gris). */
+.pp-tarjeta h2.pp-rec-titulo { font-family: "Courier New", ui-monospace, monospace; letter-spacing: 3px; color: #ffd23f; text-shadow: 3px 3px 0 #b3261e; }
+.pp-rec-num { font-family: "Courier New", ui-monospace, monospace; font-weight: 900; font-size: 84px; line-height: 1; margin: 4px 0 8px; text-align: center; color: #ffe066; text-shadow: 4px 4px 0 #d9342b, 8px 8px 0 #7a1712; animation: pp-rec-pulso 1s steps(2) infinite; }
+.pp-rec-num.pp-rec-fin { font-size: 44px; color: #ffe066; text-shadow: 3px 3px 0 #d9342b; animation: none; }
+@keyframes pp-rec-pulso { 50% { transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .pp-rec-num { animation: none; } }

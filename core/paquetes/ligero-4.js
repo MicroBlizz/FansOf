@@ -1,4 +1,4 @@
-// Fans Of · paquete core/paquetes/ligero-4.js (construir, ADR 276): 29 archivos; la tabla de líneas va en core/paquetes/ligero-4.js.lineas.json
+// Fans Of · paquete core/paquetes/ligero-4.js (construir, ADR 276): 30 archivos; la tabla de líneas va en core/paquetes/ligero-4.js.lineas.json
 // Fans Of · AHORRO DE BATERÍA (ADR 218): el interruptor común para que los juegos vayan fluidos en móviles modestos y gasten menos.
 // Core guarda si está encendido en este aparato (vale para todos los juegos, como «Datos de partida anónimos»; viene apagado) y avisa
 // al cambiarlo con fire('ahorro', encendido). Cada juego decide qué baja: engancha hook('ahorro', fn) o pregunta AHORRO.activo() al pintar,
@@ -727,6 +727,8 @@ if (typeof module !== 'undefined') module.exports = ATRAS;
 // Como mucho pregunta una vez cada DIAS_ENTRE días por la misma versión (no agobiar a quien dijo «No, gracias»).
 // En la web no hace nada. Necesita el plugin nativo `Actualizar` (android-app, Actualizar.java); sin él (versiones viejas de la app), nada.
 // Interruptor de seguridad: grifo «aviso-actualizar», abierto si no hay fila (se cierra desde /gestion → Config si algo falla, sin sacar versión).
+// DIAGNÓSTICO (tarea 777): guarda lo último que pasó al mirar (qué respondió Google, o por qué no se le preguntó) y deja preguntar a mano; lo enseña
+// el panel DEV (actualizar-dev.js). No manda nada a ningún servidor.
 // ACTUALIZAR.crear(d) es la lógica sin página (para los tests); el final de este archivo la conecta con la app.
 'use strict';
 const ACTUALIZAR = (() => {
@@ -750,8 +752,17 @@ const ACTUALIZAR = (() => {
 
   // d: { plugin(), abierto(), hayJuego(), hayObligar(), leeAviso(), guardaAviso(a), ahora(), avisaJuego(), avisaObligar() }
   // hayJuego / hayObligar: algún juego se ha enganchado a 'actualizacion-lista' / 'actualizacion-obligatoria'; avisaJuego / avisaObligar: se lo dice (true si lo cuenta)
+  const mensaje = e => String((e && e.message) || e || '?');
   function crear(d) {
     let lista = false, contada = false, mirando = false, obligada = false, yaBajada = false;
+    let ultimo = null;   // lo último que pasó al mirar, para el diagnóstico: { en, que, motivo?, info?, error? }
+    // por qué no se le pregunta a Google ahora (null: sí se pregunta). 'mirando' y 'ya' no se apuntan: se queda lo último que respondió Google
+    function porQueNo(p, obliga) {
+      if (!p) return 'sin_plugin';
+      if (!d.abierto()) return 'grifo_cerrado';
+      if (!(d.hayJuego() || obliga)) return 'sin_juego';
+      return mirando || lista || obligada ? 'ya' : null;
+    }
     function marcaLista() {
       if (lista) return;
       lista = true;
@@ -760,17 +771,21 @@ const ACTUALIZAR = (() => {
     async function mira() {
       const p = d.plugin();
       const obliga = !!d.hayObligar && d.hayObligar();
-      if (!p || !d.abierto() || !(d.hayJuego() || obliga) || mirando || lista || obligada) return 'nada';
+      const no = porQueNo(p, obliga);
+      if (no) { if (no !== 'ya') ultimo = { en: d.ahora(), que: 'nada', motivo: no }; return 'nada'; }
       mirando = true;
+      let info = null;
       try {
-        const info = await p.comprobar();
+        info = await p.comprobar();
         let que = decide(info, d.leeAviso(), d.ahora(), obliga);
         if (que === 'obligar') { yaBajada = !!info.descargada; obligada = !!d.avisaObligar(); if (!obligada) que = 'nada'; }   // el juego no lo cuenta: se juega (nunca se bloquea sin avisar)
         else if (!d.hayJuego()) que = 'nada';
+        ultimo = { en: d.ahora(), que, info };
         if (que === 'lista') marcaLista();
         if (que === 'preguntar') { d.guardaAviso({ version: info.version, en: d.ahora() }); await p.descargar(); }
         return que;
       } catch (e) {
+        ultimo = { en: d.ahora(), que: 'fallo', info, error: mensaje(e) };   // con info: Google respondió, pero no pudo abrir su ventana
         return 'fallo';   // sin Google Play (instalada a mano) o sin red: se vuelve a mirar la próxima vez que se abra
       } finally { mirando = false; }
     }
@@ -794,7 +809,13 @@ const ACTUALIZAR = (() => {
       return 'cerrada';
     }
     async function instalar() { const p = d.plugin(); if (!p || !lista) return false; await p.instalar(); return true; }
-    return { mira, alEstado, instalar, actualizarYa, lista: () => lista, contada: () => contada, obligada: () => obligada };
+    // diagnóstico: preguntar a Google a mano, sin hacer nada con la respuesta ({ info } o { error })
+    async function preguntar() {
+      const p = d.plugin();
+      if (!p) return { error: 'sin_plugin' };
+      try { return { info: await p.comprobar() }; } catch (e) { return { error: mensaje(e) }; }
+    }
+    return { mira, alEstado, instalar, actualizarYa, preguntar, lista: () => lista, contada: () => contada, obligada: () => obligada, ultimo: () => ultimo };
   }
   return { crear, decide, DIAS_ENTRE, ESPERA_MS, PRIORIDAD_OBLIGAR };
 })();
@@ -809,15 +830,17 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
       P = C && typeof C.isNativePlatform === 'function' && C.isNativePlatform() && typeof C.isPluginAvailable === 'function' && C.isPluginAvailable('Actualizar') && typeof C.registerPlugin === 'function' ? C.registerPlugin('Actualizar') : false;
       return P;
     };
-    if (!plugin()) return;   // en la web y en las versiones de la app sin el plugin: nada
+    if (!plugin()) return;   // en la web y en las versiones de la app sin el plugin: nada (el diagnóstico lo dice: no hay ACTUALIZAR.ultimo)
+    const hayHook = n => typeof HOOKS !== 'undefined' && !!(HOOKS[n] && HOOKS[n].length);
+    const abierto = () => NUCLEO.grifo('aviso-actualizar', 'Avisar en la app de Android de la versión nueva de Google Play; cerrado, no se pregunta', true);   // grifo de emergencia (ADR 396); abierto sin fila
     const a = ACTUALIZAR.crear({
       plugin,
-      hayJuego: () => typeof HOOKS !== 'undefined' && !!(HOOKS['actualizacion-lista'] && HOOKS['actualizacion-lista'].length),
-      abierto: () => NUCLEO.grifo('aviso-actualizar', 'Avisar en la app de Android de la versión nueva de Google Play; cerrado, no se pregunta', true),   // grifo de emergencia (ADR 396); abierto sin fila
+      hayJuego: () => hayHook('actualizacion-lista'),
+      abierto,
       leeAviso: () => { try { return JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch (e) { return null; } },
       guardaAviso: v => { try { localStorage.setItem(CLAVE, JSON.stringify(v)); } catch (e) { /* sin guardar: preguntará otra vez al abrir */ } },
       ahora: () => Date.now(),
-      hayObligar: () => typeof HOOKS !== 'undefined' && !!(HOOKS['actualizacion-obligatoria'] && HOOKS['actualizacion-obligatoria'].length),
+      hayObligar: () => hayHook('actualizacion-obligatoria'),
       avisaObligar: () => fire('actualizacion-obligatoria') !== '',
       avisaJuego: () => fire('actualizacion-lista') !== '',   // el juego que lo cuenta devuelve un texto (cualquiera) desde su hook
     });
@@ -829,9 +852,85 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
     ACTUALIZAR.instalar = a.instalar;
     ACTUALIZAR.actualizarYa = a.actualizarYa;
     ACTUALIZAR.lista = a.lista;
+    ACTUALIZAR.ultimo = a.ultimo;
+    ACTUALIZAR.preguntar = a.preguntar;
+    ACTUALIZAR.estado = () => ({ grifo: abierto(), lista: hayHook('actualizacion-lista'), obligatoria: hayHook('actualizacion-obligatoria'), empezado });
   })();
 }
 if (typeof module !== 'undefined') module.exports = ACTUALIZAR;
+
+;
+// Fans Of · Diagnóstico del aviso de actualizar en el panel DEV (tarea 777, docs/guia/core/actualizar.md): qué versión tiene la app, si el aviso está
+// encendido, si el juego sabe contarlo y qué respondió Google Play la última vez (o ahora, con «Preguntar a Google ahora»). Todo sale de ACTUALIZAR
+// (actualizar.js) y del móvil: no manda nada a ningún servidor. ACTUALIZAR_DEV.filas(d) es pura (tests/core/actualizar-dev.test.mjs); pinta() la usa
+// el panel DEV (desarrollo.js), que le pasa sus piezas (el, boton, copiar).
+'use strict';
+const ACTUALIZAR_DEV = (() => {
+  const t = s => (typeof tr === 'function' ? tr(s) : s);
+  const si = b => (b ? t('Sí') : t('No'));
+  const QUE = { preguntar: 'Pidió la versión nueva a Google', lista: 'Versión nueva ya bajada: avisa', obligar: 'Versión importante: obliga a actualizar', nada: 'Nada que avisar', a_mano: 'Pregunta a mano: solo mira', fallo: 'Google dio un error' };
+  const MOTIVO = { sin_plugin: 'Esta app no trae el aviso', grifo_cerrado: 'El aviso está apagado (grifo)', sin_juego: 'Este juego no sabe avisar' };
+  const hace = (en, ahora) => { const s = Math.max(0, Math.round((ahora - en) / 1000)); return s < 120 ? t('hace {n} s').replace('{n}', s) : t('hace {n} min').replace('{n}', Math.round(s / 60)); };
+
+  // lo que dijo Google: [etiqueta, valor, tono]
+  function filasInfo(info) {
+    if (!info) return [];
+    return [[t('Google: hay versión nueva'), si(info.hay), info.hay ? 'ok' : ''], [t('Versión en Play'), String(info.version || '?'), ''],
+      [t('Importancia'), t('{n} de 5').replace('{n}', info.prioridad || 0), ''], [t('Puede: normal / ya'), si(info.flexible) + ' / ' + si(info.inmediata), ''],
+      [t('Ya bajada'), si(info.descargada), '']];
+  }
+  function filasUltimo(u, ahora) {
+    if (!u) return [[t('Última pregunta a Google'), t('Todavía ninguna'), 'mal']];
+    const filas = [[t('Última pregunta a Google'), hace(u.en, ahora), ''], [t('Qué hizo el juego'), t(QUE[u.que] || u.que), u.que === 'fallo' ? 'mal' : '']];
+    if (u.motivo) filas.push([t('Por qué'), t(MOTIVO[u.motivo] || u.motivo), 'mal']);
+    if (u.error) filas.push([t('Error de Google'), u.error, 'mal']);
+    return filas.concat(filasInfo(u.info));
+  }
+  // d: { app (hay aviso en esta app), version (de la app), estado: { grifo, lista, obligatoria, empezado }, ultimo, ahora }
+  function filas(d) {
+    const base = [[t('Tu versión (app)'), String(d.version || '?'), '']];
+    if (!d.app) return base.concat([[t('Aviso en esta app'), t('No: solo va en la app de Android de Google Play'), 'mal']]);
+    const e = d.estado || {};
+    const sabe = e.lista && e.obligatoria ? t('Sí (normal e importante)') : e.lista ? t('Solo el normal') : e.obligatoria ? t('Solo el importante') : t('No');
+    return base.concat([[t('Aviso encendido'), si(e.grifo), e.grifo ? 'ok' : 'mal'], [t('El juego sabe avisar'), sabe, e.lista || e.obligatoria ? 'ok' : 'mal'],
+      [t('Ya ha empezado a mirar'), si(e.empezado), e.empezado ? '' : 'mal']], filasUltimo(d.ultimo, d.ahora));
+  }
+
+  // la versión de la app (versionCode) con el plugin App de Capacitor; en la web, ninguna
+  async function version() {
+    const C = typeof window !== 'undefined' && window.Capacitor;
+    const App = C && C.Plugins && C.Plugins.App;
+    if (!App || typeof App.getInfo !== 'function') return null;
+    try { return (await App.getInfo()).build; } catch (e) { return '?'; }
+  }
+  function datos(ultimo) {
+    const app = typeof ACTUALIZAR !== 'undefined' && typeof ACTUALIZAR.ultimo === 'function';
+    return { app, estado: app ? ACTUALIZAR.estado() : null, ultimo: app ? ultimo || ACTUALIZAR.ultimo() : null, ahora: Date.now() };
+  }
+  // pinta la tabla en la caja del panel; «Preguntar a Google ahora» la vuelve a pintar con la respuesta de este momento
+  function pinta(c, { el, boton, copiar }) {
+    const tabla = el('table'), caja = el('textarea', { readOnly: true, rows: 3 });
+    const muestra = async ultimo => {
+      const d = Object.assign(datos(ultimo), { version: await version() });
+      const fs = filas(d);
+      tabla.replaceChildren(...fs.map(([a, b, tono]) => el('tr', {}, el('td', { textContent: a }), el('td', { textContent: b, style: tono ? 'color:' + (tono === 'ok' ? '#86efac' : '#fca5a5') + ';font-weight:700' : '' }))));
+      caja.value = fs.map(([a, b]) => a + ': ' + b).join('\n');
+    };
+    const pregunta = async ev => {   // el botón se apaga mientras pregunta: una respuesta vieja no pisa a la nueva
+      if (typeof ACTUALIZAR === 'undefined' || !ACTUALIZAR.preguntar) return;
+      const b = ev && ev.currentTarget;
+      if (b) b.disabled = true;
+      try {
+        const r = await ACTUALIZAR.preguntar();
+        await muestra({ en: Date.now(), que: r.error ? 'fallo' : 'a_mano', info: r.info || null, error: r.error });
+      } finally { if (b) b.disabled = false; }
+    };
+    c.append(tabla, el('div', { className: 'fila' }, boton(t('Preguntar a Google ahora'), pregunta), boton(t('Copiar'), () => copiar(caja.value))), caja);
+    muestra(null);
+  }
+  return { filas, pinta };
+})();
+if (typeof module !== 'undefined') module.exports = ACTUALIZAR_DEV;
 
 ;
 // Fans Of · CAJA NEGRA: la lista de lo que ha pasado justo antes (pantallas, toques, habilidades, errores), en TODOS los juegos.
@@ -1704,9 +1803,12 @@ const PROMO = (() => {
 // Un juego solo llama a `await ANUNCIOS.ver('sitio')` y, si devuelve { visto: true }, da el premio. Cupos, premio y servidor son del juego.
 // Quién sirve el anuncio: AdMob dentro de la app de Android, H5 Games Ads (AdSense) en la web, y NUESTRO anuncio (el de Microblizz) cuando el flag
 // «anuncios» está cerrado o el de verdad no puede cargarse (sin relleno, sin red, bloqueador, sin permiso, sin claves). Así el jugador nunca se queda sin premio.
-// Menores: siempre anuncios no personalizados y de contenido infantil; solo con premio y porque el jugador pulsa; nunca en mitad de la partida.
-// Las claves no van aquí: están en la config del servidor, clave `anuncios` ({ h5: { cliente: 'ca-pub-…', prueba: true }, admob: { unidad: 'ca-app-pub-…' } }).
-// La app necesita el plugin nativo `Anuncios` (android-app, aún por escribir): mostrarRecompensa({ unidad, menores: true }) → { visto }. Sin él, cae a nuestro anuncio.
+// Siempre anuncios no personalizados; solo con premio y porque el jugador pulsa; nunca en mitad de la partida. En la web, además, de contenido infantil;
+// en la app (público 13+) sin esa marca y con el mensaje de consentimiento de Google en Europa (ADR 409).
+// Las claves no van aquí: están en la config del servidor, clave `anuncios` ({ h5: { cliente: 'ca-pub-…', prueba: true }, admob: { unidades: { <juego>: 'ca-app-pub-…/…' } } }):
+// cada app de AdMob tiene sus unidades, así que la unidad es la del juego (AJUSTES.id, ADR 409).
+// En la app la sirve el plugin nativo `Anuncios` (android-app/…/Anuncios.java): mostrarRecompensa({ unidad }) → { visto } | { cerrado }; privacidad() → { requerida };
+// abrePrivacidad(). Sin él, cae a nuestro anuncio.
 'use strict';
 const ANUNCIOS = (() => {
   const SEG = 15;                // lo que dura nuestro anuncio: como uno de verdad, para medir si la gente está dispuesta a verlo (ADR 106)
@@ -1728,10 +1830,13 @@ const ANUNCIOS = (() => {
       P = (C && typeof C.isNativePlatform === 'function' && C.isNativePlatform() && typeof C.isPluginAvailable === 'function' && C.isPluginAvailable('Anuncios') && typeof C.registerPlugin === 'function' ? C.registerPlugin('Anuncios') : false);
       return P;
     };
+    // la unidad con premio de ESTE juego: cada juego es su propia app en AdMob y una unidad solo sirve en su app
+    const unidad = () => { const u = (config().admob || {}).unidades || {}; const id = typeof AJUSTES !== 'undefined' && AJUSTES ? AJUSTES.id : ''; return (id && typeof u[id] === 'string') ? u[id] : ''; };
     return {
       nombre: 'admob',
-      motivoNo: () => !NUCLEO.nativa ? 'no_app' : !plugin() ? 'sin_plugin' : !config().admob || !config().admob.unidad ? 'sin_claves' : '',
-      async mostrar() { const r = await plugin().mostrarRecompensa({ unidad: config().admob.unidad, menores: true }); return r && r.visto ? 'visto' : r && r.cerrado ? 'cerrado' : 'fallo'; },
+      plugin,
+      motivoNo: () => !NUCLEO.nativa ? 'no_app' : !plugin() ? 'sin_plugin' : !unidad() ? 'sin_claves' : '',
+      async mostrar(sitio, op) { const r = await plugin().mostrarRecompensa({ unidad: unidad(), menor: !!op.menor }); return r && r.visto ? 'visto' : r && r.cerrado ? 'cerrado' : 'fallo'; },
     };
   })();
 
@@ -1807,8 +1912,9 @@ const ANUNCIOS = (() => {
   });
 
   // ---------- la llamada de los juegos ----------
+  // `op.menor`: el juego sabe que el jugador es menor (lo dijo él); en la app, Google lo trata como menor de la edad de consentimiento (ADR 409).
   // Devuelve { visto, via, motivo }: `visto` = dale el premio; `via` = 'admob' | 'h5' | 'propio' | 'prueba'; `motivo` = por qué cayó a nuestro anuncio.
-  async function ver(sitio) {
+  async function ver(sitio, op = {}) {
     const fin = (visto, via, motivo) => { ultimo = { sitio, via, motivo: motivo || '' }; if (typeof fire === 'function') { try { fire('anuncio', ultimo); } catch (e) { /* el juego no lo escucha */ } } return { visto, via, motivo: motivo || '' }; };
     if (!abierto()) return fin(await propio(''), 'prueba');
     const ad = NUCLEO.nativa ? admob : h5;
@@ -1816,14 +1922,25 @@ const ANUNCIOS = (() => {
     if (!motivo && ad === h5 && permiso() !== 'si' && !(await pidePermiso())) motivo = 'sin_permiso';
     if (!motivo) {
       let r = 'fallo';
-      try { r = await ad.mostrar(sitio); } catch (e) { motivo = 'error'; }
+      try { r = await ad.mostrar(sitio, op); } catch (e) { motivo = e && e.message === 'sin_consentimiento' ? 'sin_consentimiento' : 'error'; }   // sin permiso de Google se mide aparte
       if (r === 'visto') return fin(true, ad.nombre);
       if (r === 'cerrado') return fin(false, ad.nombre);   // lo cerró el jugador: sin premio y sin anuncio nuestro detrás
       motivo = motivo || 'sin_relleno';
     }
     return fin(await propio(motivo), 'propio', motivo);
   }
-  return { ver, abierto, ultimo: () => ultimo, permiso, borraPermiso: () => guardaPermiso('') };
+  // ---------- privacidad de los anuncios en la app (ADR 409) ----------
+  // Donde la ley lo pide (Europa, Reino Unido, Suiza), el jugador debe poder cambiar su respuesta al mensaje de consentimiento de Google:
+  // `privacidadRequerida()` dice si el juego tiene que enseñar el botón y `abrePrivacidad()` vuelve a abrir el mensaje. Fuera de la app, o con
+  // el grifo cerrado (no se piden anuncios de Google), no hace falta botón.
+  async function privacidadRequerida() {
+    if (!NUCLEO.nativa || !abierto() || !admob.plugin()) return false;
+    try { const r = await admob.plugin().privacidad(); return !!(r && r.requerida); } catch (e) { return false; }   // sin respuesta de Google no hay nada que cambiar
+  }
+  async function abrePrivacidad() {
+    try { const r = await admob.plugin().abrePrivacidad(); return !!(r && r.hecho); } catch (e) { if (typeof toast === 'function') toast(tr('No se ha podido abrir. Prueba más tarde.')); return false; }
+  }
+  return { ver, abierto, ultimo: () => ultimo, permiso, borraPermiso: () => guardaPermiso(''), privacidadRequerida, abrePrivacidad };
 })();
 
 ;

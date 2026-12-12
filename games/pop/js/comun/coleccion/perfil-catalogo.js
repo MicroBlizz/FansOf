@@ -21,10 +21,13 @@ const PP_PERFIL_CAT = Object.freeze({
     // (`pref`: todos los que empiezan así son este) y en sus esquinas va el jefe CEO, el dibujo del juego
     { id: 'dulce-hogar', nombre: 'Dulce Hogar', colores: ['#ffe3f1', '#ff8cc6', '#ffd166'], adorno: 'corazon', img: 'f-mariposa', logro: 'pasaporte-r1', pasaporte: 1 },
     { id: 'valle', nombre: 'Valle Arcoíris', colores: ['#ff8a8a', '#ffd166', '#7be0a0', '#7ec8ff', '#ff9ad5'], adorno: 'arcoiris', img: 'cm-prado-adorno-1', logro: 'pasaporte-r2', pasaporte: 2 },
-    // el del Mundo Píxel (tarea 717): `alfa` hasta que la región se abra a todos (tarea 621)
-    { id: 'pixel', nombre: 'Mundo Píxel', colores: ['#7ec8ff', '#3fcf98', '#ffd166'], adorno: 'estrella', logro: 'pasaporte-r3', pasaporte: 3, alfa: true },
+    // el del Mundo Píxel (tarea 717; para todos desde la tarea 621)
+    { id: 'pixel', nombre: 'Mundo Píxel', colores: ['#7ec8ff', '#3fcf98', '#ffd166'], adorno: 'estrella', logro: 'pasaporte-r3', pasaporte: 3 },
     // el del Espacio Profundo (tarea 753; estrellas con los colores del espacio, elegido por Pepins): `alfa` hasta que la región se abra (755)
     { id: 'espacio-profundo', nombre: 'Espacio Profundo', colores: ['#7ec8ff', '#ff6fae', '#3fcf98'], adorno: 'estrella', logro: 'pasaporte-r4', pasaporte: 4, alfa: true },
+    // el de la agenda de Lola (tarea 823): lo da el cofre de la agenda completa; en el borde, el sello del pasaporte de cada mundo como medalla
+    // (`sellos`: lo pinta js/comun/coleccion/pintar-perfil.js; `agenda`: su etiqueta y su aviso en el perfil)
+    { id: 'agenda', nombre: 'Agenda de Lola', colores: ['#ffd166', '#ff8cc6', '#7ec8ff', '#7be0a0'], sellos: true, logro: 'agenda', agenda: true },
     { id: 'raid', pref: 'raid-', nombre: 'Raid', colores: ['#fff3a0', '#ffc22e', '#ff8a2a'], adorno: 'estrella', img: 'sl-ceo' },
   ],
   frase: [
@@ -81,7 +84,7 @@ const PP_PERFIL_CAT = Object.freeze({
     // tarta que pintó Yoshi para ella (tarea 562; img-liso/postal-dulce-hogar.png, sale en la primera tanda)
     { id: 'postal-dulce-hogar', nombre: 'Postal de Dulce Hogar', img: 'postal-dulce-hogar', logro: 'pasaporte-r1', pasaporte: 1 },
     { id: 'postal-valle', nombre: 'Postal del Valle Arcoíris', img: 'fondo-cascada', logro: 'pasaporte-r2', pasaporte: 2 },
-    { id: 'postal-pixel', nombre: 'Postal del Mundo Píxel', img: 'fondo-castillo', logro: 'pasaporte-r3', pasaporte: 3, alfa: true },   // el Castillo Píxel (tarea 717)
+    { id: 'postal-pixel', nombre: 'Postal del Mundo Píxel', img: 'fondo-castillo', logro: 'pasaporte-r3', pasaporte: 3 },   // el Castillo Píxel (tarea 717)
     // la postal B de Yoshi (tarea 753; herramientas/comfyui/pop/preparar_region4.py), que solo se carga en pruebas (js/comun/dibujo/sprites.js)
     { id: 'postal-espacio-profundo', nombre: 'Postal del Espacio Profundo', img: 'postal-espacio-profundo', logro: 'pasaporte-r4', pasaporte: 4, alfa: true },
   ],

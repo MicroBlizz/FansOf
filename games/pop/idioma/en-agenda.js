@@ -73,8 +73,8 @@ IDIOMA.add({
   "El pasaporte": "The passport",
   "Regalo diario": "Daily gift",
   "Corazones": "Hearts",
-  "Corazones para jugar": "Hearts to play",
-  "Sin amarillos": "No yellow hearts",
+  "Corazones amarillos": "Yellow hearts",
+  "Sin corazones amarillos": "No yellow hearts",
   "Llenar con monedas": "Refill with coins",
   "Tableros grandes": "Big boards",
   "El pase": "The pass",
@@ -119,4 +119,12 @@ IDIOMA.add({
   "El bote de corazones": "The heart jar",
   "Invitar amigos": "Invite friends",
   "Tableros grandes: zoom": "Big boards: zoom",
+  // los regalos de la barra (tarea 823)
+  "{n} de {t} páginas": "{n} of {t} pages",
+  "¡{n} páginas!": "{n} pages!",
+  "¡Tus regalos!": "Your gifts!",
+  "¡Agenda completa!": "Diary complete!",
+  "Es el premio de la agenda de Lola: complétala entera.": "It's the prize for Lola's diary: fill it all in.",
+  "Agenda de Lola": "Lola's diary",
+  "¡Y el marco «Agenda de Lola» para tu perfil!": "And the «Lola's diary» frame for your profile!",
 });

@@ -56,6 +56,10 @@
         boton(tr('Copiar'), () => copiar(caja.value))));
       c.append(caja);
     } },
+    { titulo: 'Aviso de actualizar', tab: 'probar', ayuda: 'Qué ve el juego de Google Play. Si no avisa de la versión nueva, copia esto en un reporte.', pinta(c) {   // tarea 777
+      if (typeof ACTUALIZAR_DEV === 'undefined') { c.append(el('p', { textContent: tr('Este juego no carga el aviso de actualizar.') })); return; }
+      ACTUALIZAR_DEV.pinta(c, { el, boton, copiar });
+    } },
     { titulo: 'Hora del juego', tab: 'probar', pinta(c) {   // ADR 047: la hora puesta a mano (HORA.pon) dura lo que la pestaña; se recarga para que el juego la tome
       if (typeof HORA === 'undefined') { c.append(el('p', { textContent: tr('Este juego no carga la hora de core.') })); return; }
       const texto = () => new Date(HORA.ahora()).toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });

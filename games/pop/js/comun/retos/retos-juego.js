@@ -59,10 +59,10 @@ function ppRetosAviso(texto, img) {
   setTimeout(() => el.remove(), 3400);
 }
 /* ---------- los sucesos de la partida ---------- */
-// un toque (ppTrasToque, js/comun/partida/partida.js): los tipos especiales reventados y los golpes a nata o cereza (las burbujas sin tipo
+// un toque (ppTrasToque, js/comun/partida/toque.js): los tipos especiales reventados y los golpes a nata o cereza (las burbujas sin tipo
 // especial que se resquebrajan: hielo, conchas y aspas dobles no cuentan); los tipos se apuntan en el nivel
 function ppRetosToque(T, r, i = -1) {
-  if (!T.d || T.d.mundo === undefined) return;
+  if (!T.d || T.d.mundo === undefined || T.d.practica) return;   // las prácticas guiadas no cuentan para los retos (js/comun/practicas/)
   const tipo = j => (T.esp && T.esp[j]) || 0, tipos = r.pops.map(tipo).filter(Boolean), grietas = r.grietas.filter(j => !tipo(j));
   T.retosTipos = T.retosTipos || new Set();
   tipos.forEach(t => T.retosTipos.add(t));

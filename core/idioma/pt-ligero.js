@@ -21,6 +21,7 @@ IDIOMA.add({
   "El premio llega en {t}…": "O prêmio chega em {t}…",
   "RECOGER PREMIO": "PEGAR PRÊMIO",
   "Cerrar sin premio": "Fechar sem prêmio",
+  "No se ha podido abrir. Prueba más tarde.": "Não foi possível abrir. Tente mais tarde.",
   "Anuncio de prueba. En la app de Google Play aquí saldrá un anuncio de verdad.": "Anúncio de teste. No app do Google Play aqui vai aparecer um anúncio de verdade.",
   "Este anuncio es nuestro: el de verdad no ha podido cargar.": "Este anúncio é nosso: o de verdade não conseguiu carregar.",
   "¿Ver anuncios de Google a cambio de premios? Nunca son personalizados y siempre los eliges tú.": "Ver anúncios do Google em troca de prêmios? Nunca são personalizados e tu escolhes sempre.",

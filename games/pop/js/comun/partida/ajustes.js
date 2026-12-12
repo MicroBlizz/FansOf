@@ -175,6 +175,12 @@ const PP_CFG = {
   // COMBOS (tarea 396, ADR 234; js/comun/combos/combo-reglas.js): desde COMBO x3, x3 = 1 moneda y punto, x4 = 2… (en Pesadilla, el doble). Como mucho
   // `topeDia` monedas al día por combos, para que repetir un nivel no sea una mina. Los puntos de la semana, sin tope: van al ranking.
   combos: { topeDia: 30 },
+  // regalos de la agenda de Lola (tarea 823, opción B de Pepins 11-12-2026): uno cada `cada` páginas, por turnos de esta lista, y el cofre al completarla
+  // (una vez), que además da el marco «Agenda de Lola» (logro 'agenda'). Más gordos y con perlas (Pepins 11-12: «son premios muy pobres»; motivo 'agenda' en el servidor)
+  agendaRegalos: { cada: 10, premios: [{ monedas: 150, perlas: 3, ayudas: { martillo: 1 } }, { perlas: 3, ayudas: { bomba: 2, toques3: 1 } }, { infinitas: 60, monedas: 100, perlas: 3 },
+    { monedas: 200, perlas: 3, ayudas: { martillo: 2 } }, { monedas: 100, perlas: 3, ayudas: { superbomba: 1 } }, { infinitas: 120, perlas: 3 },
+    { monedas: 300, perlas: 3, ayudas: { martillo: 1, bomba: 1, toques3: 1 } }],
+    cofre: { monedas: 1000, perlas: 30, infinitas: 180, ayudas: { martillo: 3, bomba: 3, toques3: 3, deshacer: 3, pista: 3 } } },
   // PERFIL DE JUGADOR (tarea #41, ADR 130; precios medios que eligió Pepins el 17-11-2026): perlas por cada cosa del perfil, según su tipo.
   // Lo de serie y los amigos ya rescatados son gratis (js/comun/coleccion/perfil-catalogo.js). Lo cobra el servidor (comprar_fijo) y se sube con herramientas/pop/pop_datos.js.
   perfil: { frase: 10, titulo: 10, pegatina: 15, marco: 25, fondo: 30, efecto: 40, personaje: 50, entrada: 60 },

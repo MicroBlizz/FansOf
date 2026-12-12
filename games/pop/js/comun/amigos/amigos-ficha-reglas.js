@@ -26,6 +26,7 @@ const PP_AMIGO_FICHA = Object.freeze((() => {
     return ok({
       codigo: x.codigo, nombre: nombreDe(x.nombre), perfil, cifras: x.cifras === true, mundo: entero(x.mundo, 100), nivel: entero(x.nivel, 10000),
       estrellas: entero(x.estrellas, TOPE.estrellas), dias: entero(x.dias, TOPE.dias), companeros: entero(x.companeros, TOPE.companeros),
+      puntos: entero(x.puntos, TOPE.estrellas),   // el global con pesos de su ranking (servidor/307-pop-ranking-por-dificultad.sql); con una base de antes, 0
     });
   }
   // el trozo (0 a 100) de una barra de «n de total»; sin total, vacía

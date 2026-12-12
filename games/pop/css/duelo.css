@@ -12,6 +12,9 @@
 .pp-ranking > .pp-sub:last-child { margin-top: auto; }   /* participantes, abajo del todo */
 .pp-ranking > .pp-sub:only-child, .pp-ranking > .pp-hueco { margin: auto 0; }   /* Cargando, sin conexión y «¡Aún cabe gente!», en el centro del hueco */
 .pp-ranking > .pp-hueco + .pp-sub { margin-top: 0; }
+#pp-ui .pp-rank-filtro { margin-top: 6px; }   /* el filtro de «Estrellas» con el flag pop-avance-dificultad (tarea 809): botones más bajos y la lista, lo que cede */
+#pp-ui .pp-rank-filtro .pp-tab { font-size: 15px; padding: 5px 2px; border-radius: 10px; }
+.pp-rank-filtro + .pp-ranking { height: calc(50vh - 46px); }
 .pp-hueco { opacity: 0.6; }
 .pp-rfila { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 14px; background: #fff; color: #7a3a7a; font-size: 19px; }
 .pp-rfila:nth-child(even) { background: #fff3fa; }

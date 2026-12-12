@@ -350,7 +350,7 @@ const SAVE = (() => {
 // si el móvil no deja guardar (sin espacio, o sin almacenamiento), se juega igual, pero Lola lo avisa una vez por sesión (tarea 688)
 const ppAvisaSinGuardar = (() => {
   let dado = false;
-  return () => { if (dado || typeof ppLolaDice !== 'function') return; dado = true; ppLolaDice(tr('No puedo guardar tu partida: el móvil se ha quedado sin espacio. Libera un poco para no perder lo que avances.')); };
+  return () => { if (dado || typeof ppLolaDice !== 'function') return; dado = true; ppLolaDice(tr('¡Tu móvil está lleno! No puedo guardar tu partida.'), true); };
 })();
 function ppGuarda() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) { ppAvisaSinGuardar(); } if (typeof CUENTA !== 'undefined') CUENTA.cambio(); }
 // lo que pide el motor de sonido de core
@@ -361,16 +361,11 @@ function musicUpdate() { /* la música la elige ppMusica (js/comun/dibujo/sonido
 
 ;
 // Fans of Pop · EL ENTORNO: en qué web corre el juego y si hay una prueba automática en marcha. Lo usa el juego publicado para decidir
-// lo que solo sale en la alfa y en localhost (ppEsPruebas), si sale el Mundo Píxel (ppRegionPixel), si salen el bote de amigos e Invitar (ppAmigosBote), si salen las ofertas de apoyo (ppOfertasApoyo), si una compra se da sin cobrar (ppCompraDePrueba: el interruptor del panel DEV,
+// lo que solo sale en la alfa y en localhost (ppEsPruebas), si salen el bote de amigos e Invitar (ppAmigosBote), si salen las ofertas de apoyo (ppOfertasApoyo), si una compra se da sin cobrar (ppCompraDePrueba: el interruptor del panel DEV,
 // SAVE.devCompras, que solo vale ahí) y si hay un escenario automático jugando (PP_AUTOMATICO: lo enciende y apaga js/dev/escenarios-juego.js;
 // mientras tanto no salen compañeros escondidos) y si la prueba de rendimiento puede correr (ppBancoPuede). Vive en común porque lo lee el juego; los botones que lo cambian están en js/dev/.
 'use strict';
 const ppEsPruebas = () => typeof NUCLEO !== 'undefined' && (NUCLEO.alfa || NUCLEO.desarrollo);
-// ¿sale el Mundo Píxel (región 3)? En la alfa y en localhost, siempre; fuera, con el flag 'pop-mundo-pixel' (abierto solo en la app de Android, SQL 279; ADR 365).
-// Lo leen AL CARGAR la región, sus jefes, sus compañeros y el capítulo de la agenda: vale el flag guardado del arranque anterior (en la app, desde la 2.ª apertura).
-// Se quita con la tarea 621, que abre la región a todos.
-const ppRegionPixel = () => ppEsPruebas() || (typeof NUCLEO !== 'undefined' && typeof NUCLEO.flag === 'function'
-  && NUCLEO.flag('pop-mundo-pixel', 'Pop: el Mundo Píxel (región 3) fuera de la alfa, en la app de pruebas', false));
 // ¿salen el bote de corazones de amigos y la pantalla Invitar (tarea 756, ADR 377)? En la alfa y en localhost, siempre; fuera, con el flag
 // 'pop-amigos-bote' (abierto en la app de Android de pruebas, SQL 282). Se quita cuando Pepins lo dé por bueno.
 const ppAmigosBote = () => ppEsPruebas() || (typeof NUCLEO !== 'undefined' && typeof NUCLEO.flag === 'function'
@@ -525,15 +520,15 @@ const PP_COMP_R2 = (() => {
 ;
 // Fans of Pop · COMPAÑEROS DE LA REGIÓN 3 «Mundo Píxel» (datos; tarea 616): 10 de rescate (nivel 7 de cada mundo 21 a 30, modo Niveles), con sus 10 habilidades
 // y su página del álbum. Nombres y habilidades elegidos por Pepins el 08-12-2026 (tarjeta); dibujos de Yoshi, versión A salvo el Salón Recreativo (B), preparados
-// con herramientas/comfyui/pop/preparar_companeros_region3.py. Como la región, SOLO EN PRUEBAS (alfa y desarrollo, o el flag pop-mundo-pixel: ppRegionPixel) hasta la 621: fuera de ellas
-// PP_COMP_R3 es null y js/comun/coleccion/companeros-datos.js no suma nada. Mismo formato que la región 2 (companeros-region2.js): `prefiere` es un tipo de
+// con herramientas/comfyui/pop/preparar_companeros_region3.py. Como la región, para todos desde la tarea 621
+// (11-12-2026). Mismo formato que la región 2 (companeros-region2.js): `prefiere` es un tipo de
 // PP_ESP (cohete 3, pétalo 5, aspas 6 a 9, aspa grande 8, moneda 12), una lista, 'especial' o 'tubo' (las pegadas a una tubería: js/comun/mundos/regiones/aspas.js); sin `prefiere`, a burbujas buenas.
 // Todos saltan a piezas que salen en la región 3 (Pepins, 08-12-2026: «Que ayuden en los mundos píxel»).
 // Y 10 escondidos (tarea 723, aprobados por Pepins el 09-12-2026 tal cual la hoja): de día los de Duelos (mundos 21, 23, 25, 27 y 29) y de noche los de
 // Pesadilla (22 a 30, los pares), con 10 habilidades que no repiten ninguna. Su clave en `fx` (dTele, pFoto...) la hacen js/comun/nim/habilidades-duelo-r3.js
 // (Duelos) y js/comun/mundos/pesadilla-companeros-r3.js (Pesadilla).
 'use strict';
-const PP_COMP_R3 = (typeof ppRegionPixel === 'function' && ppRegionPixel()) ? (() => {
+const PP_COMP_R3 = (() => {
   const f = Object.freeze;
   const HAB = f({
     fontanero: f({ modo: 'N', nombre: 'Fontanero', texto: 'Salta a una burbuja pegada a una tubería: revienta también la del otro lado.' }),
@@ -601,7 +596,7 @@ const PP_COMP_R3 = (typeof ppRegionPixel === 'function' && ppRegionPixel()) ? ((
   // los de rescate de los mundos 21 a 30, en orden (PP_RESCATES, js/comun/partida/tablero.js, puestos 20 a 29)
   const RESCATES = f(['minerito', 'tucanloco', 'cactuspinchudo', 'dinogominola', 'bolitanieve', 'piratapeque', 'juguetecuerda', 'aprendizmago', 'gamerjoystick', 'caballerito']);
   return f({ HAB, DIBUJOS, INFO, PAGINA, DONDE, RESCATES });
-})() : null;
+})();
 
 ;
 // Fans of Pop · COMPAÑEROS DE LA REGIÓN 4 «Espacio Profundo» (datos; tarea 747): 10 de rescate (nivel 7 de cada mundo 31 a 40, modo Niveles), con sus 10 habilidades
@@ -757,7 +752,7 @@ const PP_COMP = (() => {
   // los nuevos con el nombre y el texto de su habilidad, como los de PP_SLIMES (pasiva y texto), para las fichas de siempre
   // la región 2 (js/comun/coleccion/companeros-region2.js: 20 compañeros más y la página «Valle Arcoíris»), para todos desde el 05-12-2026 (tarea 624).
   // `R2` lista sus ids (vacía si ese archivo no está cargado)
-  // y la región 3 (companeros-region3.js: 10 de rescate y la página «Mundo Píxel»), solo en pruebas hasta la tarea 621 (PP_COMP_R3 es null fuera). `R3` lista sus ids
+  // y la región 3 (companeros-region3.js: 10 de rescate y la página «Mundo Píxel»), para todos desde la tarea 621. `R3` lista sus ids
   const R2 = typeof PP_COMP_R2 !== 'undefined' ? PP_COMP_R2 : null;
   const R3 = typeof PP_COMP_R3 !== 'undefined' ? PP_COMP_R3 : null;
   // y la región 4 (companeros-region4.js: 10 de rescate y la página «Espacio Profundo», tarea 747), también solo en pruebas. `R4` lista sus ids
@@ -1646,7 +1641,7 @@ const PP_ESC = (() => {
     erizo: Object.freeze({ mundo: 6, momento: 'noche' }),
     // los 10 de la región 2 (mundos 11 a 20), solo donde esa región existe (js/comun/coleccion/companeros-region2.js; PP_COMP.R2 va vacía en la release)
     ...(C.R2.length ? PP_COMP_R2.DONDE : {}),
-    // y los 10 de la región 3 (mundos 21 a 30), solo en pruebas como la región (js/comun/coleccion/companeros-region3.js; PP_COMP.R3 vacía fuera)
+    // y los 10 de la región 3 (mundos 21 a 30), como la región (js/comun/coleccion/companeros-region3.js)
     ...(C.R3.length ? PP_COMP_R3.DONDE : {}),
   });
   const CONSTANTES = Object.freeze({ frecuencia: 1 / 10, garantia: 15, rareza: Object.freeze({ c: 60, r: 28, e: 10, l: 2 }) });
@@ -2059,12 +2054,14 @@ const PP_COMP_VISTA = (() => {
 // dice qué compañero del modo Niveles conviene poner, conseguir o subir de estrella. Sin SAVE, DOM, reloj ni azar: el estado de la colección,
 // el fx actual de cada compañero (`fxDe`) y si puede subir de estrella (`pasa`) entran por parámetro; los pinta la pantalla de derrota.
 // Usa PP_COMP (js/comun/coleccion/companeros-datos.js), PP_COLE (js/comun/coleccion/coleccion.js), PP_ESC (js/comun/coleccion/escondidos.js) y ppEsSuya (js/comun/mundos/regiones/aspas.js,
-// el aspa de hielo cuenta como hielo): se cargan más tarde que este archivo, pero solo se leen al llamar a las funciones, nunca al cargar.
+// el aspa de hielo cuenta como hielo) y ppVecinasTunel (js/comun/mundos/regiones/tunel.js, el túnel del Mundo Píxel): se cargan más tarde que este archivo, pero solo se leen al llamar a las funciones, nunca al cargar.
 'use strict';
 const PP_CONSEJO = (() => {
-  const TIPOS = Object.freeze([1, 2, 3, 4, 13]);   // lo que ataca `prefiere`: 1 hielo, 2 concha, 3 cohete, 4 burbujeante, 13 planeta (región 4)
+  // lo que ataca `prefiere` (PP_ESP): 1 hielo, 2 concha, 3 cohete, 4 burbujeante, 5 pétalo, 6 a 11 aspas y camaleones, 12 moneda (regiones 2 y 3), 13 planeta (región 4)
+  const TIPOS = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
   const AGUJERO = 'agujero';   // y las burbujas pegadas a un agujero gemelo (región 4, tarea 747): no es un tipo de casilla, se cuenta aparte
-  const ORDEN = Object.freeze([...TIPOS, AGUJERO]);
+  const TUBO = 'tubo';   // y las que alcanzan otra por el túnel (región 3, Minerito; tarea 732): tampoco es un tipo de casilla; cada extremo suma 1, así que una línea de túnel ya cuenta 2 y en los mundos con túnel Minerito va primero (a propósito)
+  const ORDEN = Object.freeze([...TIPOS, AGUJERO, TUBO]);
   const ordenRar = Object.freeze({ c: 0, r: 1, e: 2, l: 3 });
   const f = Object.freeze;
   // ¿tiene la casilla i un agujero gemelo a su lado (arriba, abajo, izquierda o derecha)? PP_DIRS y ppEsAgujero: js/comun/mundos/regiones/espacio.js
@@ -2072,16 +2069,24 @@ const PP_CONSEJO = (() => {
     const x = (i % n) + dx, y = Math.floor(i / n) + dy;
     return x >= 0 && y >= 0 && x < n && y < n && ppEsAgujero(esp[y * n + x]);
   });
+  // el tipo de la casilla i: el de su pieza o, si es una burbuja normal pegada a un agujero gemelo, AGUJERO; sin nada de eso, undefined
+  function tipoDe(esp, n, i) {
+    const t = TIPOS.find(x => ppEsSuya(esp[i], x));
+    return t || (!esp[i] && pegadaAgujero(esp, n, i) ? AGUJERO : undefined);
+  }
+  // ¿es un extremo de túnel con otro al otro lado? (el aspa no: su dibujo revienta otra cosa; igual que ppSuyasDe en regiones/aspas.js)
+  const esTubo = (esp, n, mask, i) => !(esp[i] >= PP_ESP.aspa && esp[i] <= PP_ESP.moneda) && ppVecinasTunel(n, mask, i).length > 0;
   // cuántas casillas de cada tipo (con `mask` verdadero); sin tablero, nada
   function obstaculos(esp, mask) {
     const r = {};
     if (!esp) return f(r);
     const n = Math.round(Math.sqrt(esp.length));
+    const suma = t => { r[t] = (r[t] || 0) + 1; };
     for (let i = 0; i < esp.length; i++) {
       if (!(mask && mask[i])) continue;
-      const t = TIPOS.find(x => ppEsSuya(esp[i], x));
-      if (t) r[t] = (r[t] || 0) + 1;
-      else if (!esp[i] && pegadaAgujero(esp, n, i)) r[AGUJERO] = (r[AGUJERO] || 0) + 1;   // una burbuja normal pegada a un agujero gemelo
+      const t = tipoDe(esp, n, i);
+      if (t) suma(t);
+      if (esTubo(esp, n, mask, i)) suma(TUBO);
     }
     return f(r);
   }
@@ -2097,7 +2102,9 @@ const PP_CONSEJO = (() => {
   function tiposVivos(obst) {
     return ORDEN.filter(t => (obst[t] || 0) >= 2).sort((a, b) => obst[b] - obst[a] || ORDEN.indexOf(a) - ORDEN.indexOf(b));
   }
-  const especialistas = (tipo, fxDe) => idsN().filter(id => fxDe(id).prefiere === tipo);
+  // `prefiere` puede ser un tipo o una lista de tipos (Tucán: aspas; Aprendiz: cohetes y pétalos)
+  const atiende = (prefiere, tipo) => (Array.isArray(prefiere) ? prefiere.includes(tipo) : prefiere === tipo);
+  const especialistas = (tipo, fxDe) => idsN().filter(id => atiende(fxDe(id).prefiere, tipo));
   const estrellasDe = (e, id) => e.tiene[id].est;
   function masEstrellas(e, ids) {
     return ids.reduce((mejor, id) => (mejor === null || estrellasDe(e, id) > estrellasDe(e, mejor) ? id : mejor), null);
@@ -2110,7 +2117,7 @@ const PP_CONSEJO = (() => {
   // lo que cuesta quitar a un puesto: un especialista de un tipo que pide el nivel no se toca; el resto vale su ayuda
   function valorPuesto(id, fxDe, vivos) {
     const p = fxDe(id).prefiere;
-    return p && vivos.includes(p) ? Infinity : ayuda(fxDe(id));
+    return p && vivos.some(t => atiende(p, t)) ? Infinity : ayuda(fxDe(id));
   }
   // el puesto de menos valor para este nivel (empate: el último del equipo); null si hay casilla libre
   function peorPuesto(e, fxDe, vivos) {
@@ -2172,7 +2179,7 @@ const PP_CONSEJO = (() => {
 ;
 // Fans of Pop · LIBRO DE PERLAS (dominio; tarea #41, ADR 130): las reglas para llevar las perlas al servidor, donde son las gemas del
 // monedero de 'pop'. Funciones puras: sin reloj, azar, SAVE, red ni dibujo.
-// · Lo que se gana jugando (jefe, regalo, pase; pagina, al completar una página del álbum, tarea #142; seguidos, las metas de días seguidos del Regalo diario, tarea #383) y lo que se gasta (ayuda, seguir, vidas, hueco, infinitas; mundo, al saltar un jefe, tarea #95) viaja como un movimiento
+// · Lo que se gana jugando (jefe, regalo, pase; pagina, al completar una página del álbum, tarea #142; seguidos, las metas de días seguidos del Regalo diario, tarea #383; agenda, los regalos de la agenda de Lola, tarea 823) y lo que se gasta (ayuda, seguir, vidas, hueco, infinitas; mundo, al saltar un jefe, tarea #95) viaja como un movimiento
 //   { motivo, clave, gemas } para `anotar` (servidor/09): los motivos son los de la fila 'pop' de tablas_juego (herramientas/pop/pop_datos.js).
 // · Las perlas DE PRUEBA (panel DEV y compras de prueba, solo en la alfa y en desarrollo) no existen en el servidor: se llevan aparte y
 //   son las primeras que se gastan, así el servidor nunca recibe un gasto de perlas que no tiene.
@@ -2180,7 +2187,7 @@ const PP_CONSEJO = (() => {
 // Los errores son resultados con nombre: cantidad, motivo, clave.
 'use strict';
 const PP_LIBRO = Object.freeze((() => {
-  const GANAR = Object.freeze(['jefe', 'regalo', 'pase', 'pagina', 'seguidos']);
+  const GANAR = Object.freeze(['jefe', 'regalo', 'pase', 'pagina', 'seguidos', 'agenda']);
   const GASTAR = Object.freeze(['ayuda', 'seguir', 'vidas', 'hueco', 'infinitas', 'mundo', 'reto']);
   const ok = v => Object.freeze({ ok: true, ...v });
   const error = e => Object.freeze({ ok: false, error: e });
@@ -2404,7 +2411,7 @@ const PP_RESETEO = Object.freeze((() => {
   const QUE = Object.freeze(['recursos', 'progreso', 'todo']);
   const RECURSOS = Object.freeze(['monedas', 'vidas', 'vidaT', 'huecos', 'ayudas', 'bandejas', 'bandeja', 'hucha', 'infinitas', 'infinitasProbador', 'infinitasResto', 'compras', 'bote']);
   const PROGRESO = Object.freeze(['record', 'victorias', 'partidas', 'vistos', 'estrellas', 'tuto', 'run', 'mejor', 'cofres', 'dentro', 'memoria', 'fallos', 'racha', 'pase', 'primeros', 'estrenos', 'cole', 'mundos']);
-  const QUITA_PROGRESO = Object.freeze(['marcasSubidas', 'amigosFoto', 'agenda', 'invita']);   // las marcas del ranking ya subidas (el servidor las ha puesto a cero), la foto de por dónde iban tus amigos (tarea 384), las páginas nuevas de la agenda de Lola (tarea 588) y si entraste invitado (tarea 756: el servidor borra la invitación)
+  const QUITA_PROGRESO = Object.freeze(['marcasSubidas', 'amigosFoto', 'agenda', 'agendaRegalos', 'invita']);   // las marcas del ranking ya subidas (el servidor las ha puesto a cero), la foto de por dónde iban tus amigos (tarea 384), las páginas nuevas de la agenda de Lola (tarea 588), sus regalos recogidos (tarea 823) y si entraste invitado (tarea 756: el servidor borra la invitación)
   // `nueva`: una partida recién creada (PP_NUEVA()); `partida`: la de ahora (solo se lee). Devuelve qué campos poner y cuáles quitar
   function cambios(que, nueva, partida) {
     if (!QUE.includes(que) || !nueva || typeof nueva !== 'object') return Object.freeze({ ok: false, error: 'que' });
@@ -2482,10 +2489,13 @@ const PP_PERFIL_CAT = Object.freeze({
     // (`pref`: todos los que empiezan así son este) y en sus esquinas va el jefe CEO, el dibujo del juego
     { id: 'dulce-hogar', nombre: 'Dulce Hogar', colores: ['#ffe3f1', '#ff8cc6', '#ffd166'], adorno: 'corazon', img: 'f-mariposa', logro: 'pasaporte-r1', pasaporte: 1 },
     { id: 'valle', nombre: 'Valle Arcoíris', colores: ['#ff8a8a', '#ffd166', '#7be0a0', '#7ec8ff', '#ff9ad5'], adorno: 'arcoiris', img: 'cm-prado-adorno-1', logro: 'pasaporte-r2', pasaporte: 2 },
-    // el del Mundo Píxel (tarea 717): `alfa` hasta que la región se abra a todos (tarea 621)
-    { id: 'pixel', nombre: 'Mundo Píxel', colores: ['#7ec8ff', '#3fcf98', '#ffd166'], adorno: 'estrella', logro: 'pasaporte-r3', pasaporte: 3, alfa: true },
+    // el del Mundo Píxel (tarea 717; para todos desde la tarea 621)
+    { id: 'pixel', nombre: 'Mundo Píxel', colores: ['#7ec8ff', '#3fcf98', '#ffd166'], adorno: 'estrella', logro: 'pasaporte-r3', pasaporte: 3 },
     // el del Espacio Profundo (tarea 753; estrellas con los colores del espacio, elegido por Pepins): `alfa` hasta que la región se abra (755)
     { id: 'espacio-profundo', nombre: 'Espacio Profundo', colores: ['#7ec8ff', '#ff6fae', '#3fcf98'], adorno: 'estrella', logro: 'pasaporte-r4', pasaporte: 4, alfa: true },
+    // el de la agenda de Lola (tarea 823): lo da el cofre de la agenda completa; en el borde, el sello del pasaporte de cada mundo como medalla
+    // (`sellos`: lo pinta js/comun/coleccion/pintar-perfil.js; `agenda`: su etiqueta y su aviso en el perfil)
+    { id: 'agenda', nombre: 'Agenda de Lola', colores: ['#ffd166', '#ff8cc6', '#7ec8ff', '#7be0a0'], sellos: true, logro: 'agenda', agenda: true },
     { id: 'raid', pref: 'raid-', nombre: 'Raid', colores: ['#fff3a0', '#ffc22e', '#ff8a2a'], adorno: 'estrella', img: 'sl-ceo' },
   ],
   frase: [
@@ -2542,7 +2552,7 @@ const PP_PERFIL_CAT = Object.freeze({
     // tarta que pintó Yoshi para ella (tarea 562; img-liso/postal-dulce-hogar.png, sale en la primera tanda)
     { id: 'postal-dulce-hogar', nombre: 'Postal de Dulce Hogar', img: 'postal-dulce-hogar', logro: 'pasaporte-r1', pasaporte: 1 },
     { id: 'postal-valle', nombre: 'Postal del Valle Arcoíris', img: 'fondo-cascada', logro: 'pasaporte-r2', pasaporte: 2 },
-    { id: 'postal-pixel', nombre: 'Postal del Mundo Píxel', img: 'fondo-castillo', logro: 'pasaporte-r3', pasaporte: 3, alfa: true },   // el Castillo Píxel (tarea 717)
+    { id: 'postal-pixel', nombre: 'Postal del Mundo Píxel', img: 'fondo-castillo', logro: 'pasaporte-r3', pasaporte: 3 },   // el Castillo Píxel (tarea 717)
     // la postal B de Yoshi (tarea 753; herramientas/comfyui/pop/preparar_region4.py), que solo se carga en pruebas (js/comun/dibujo/sprites.js)
     { id: 'postal-espacio-profundo', nombre: 'Postal del Espacio Profundo', img: 'postal-espacio-profundo', logro: 'pasaporte-r4', pasaporte: 4, alfa: true },
   ],
@@ -2691,7 +2701,7 @@ const PP_MI = (() => {
   // `coleccion`: no se venden en el perfil; se ponen solo si los tienes (están en SAVE.vistos) y así el VS sabe pintar el del rival
   const nuevos = typeof PP_COMP === 'undefined' ? [] : Object.keys(PP_COMP.NUEVOS).map(id => ({ id, coleccion: true }));
   const cat = Object.freeze({ ...PP_PERFIL_CAT, personaje: Object.freeze([{ id: 'lola', serie: true }, ...PP_SLIME_IDS.filter(id => id !== 'lola').map(id => ({ id })), ...nuevos]) });
-  const yo = () => ({ comprados: PP_SRV.comprados(), rescatados: SAVE.vistos || {}, perlas: PP_SRV.paraPerfil(), logros: { ...PP_COMBO.titulos(), ...ppRetosLogros() }, fundador: PP_APOYO_R.insignia(PP_CFG.apoyo.fundador.bandeja, SAVE.bandejas) });   // logros: los de combo (tarea 396)
+  const yo = () => ({ comprados: PP_SRV.comprados(), rescatados: SAVE.vistos || {}, perlas: PP_SRV.paraPerfil(), logros: { ...PP_COMBO.titulos(), ...ppRetosLogros(), ...PP_AGENDA_REGALOS.logros() }, fundador: PP_APOYO_R.insignia(PP_CFG.apoyo.fundador.bandeja, SAVE.bandejas) });   // logros: los de combo (tarea 396), el pasaporte y la agenda (tarea 823)
   const perfil = () => PP_PERFIL.limpia(SAVE.perfil, cat, yo());
   const dato = (tipo, id) => PP_PERFIL.busca(cat, tipo, id);
   // lo puesto: en las cosas de premio (`pref`) vale cualquiera de las suyas (el marco de la raid de otra semana es el mismo marco)

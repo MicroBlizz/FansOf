@@ -64,3 +64,28 @@
 .pp-ag-centro { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 20px; font-weight: 600; color: #6a2a5a; }
 .pp-ag-indice { min-width: 170px; min-height: 60px; border: 0; border-radius: 99px; background: linear-gradient(var(--pp-sec1), var(--pp-sec2)); box-shadow: 0 5px 0 var(--pp-sec-b);
   font: inherit; font-size: 26px; font-weight: 700; color: #fff; cursor: pointer; }
+
+/* la barra de regalos (tarea 823, opción B de Pepins 11-12-2026; js/comun/agenda/agenda-regalos.js): un regalo cada 10 páginas y el cofre al final */
+.pp-agr { width: 100%; box-sizing: border-box; margin: 0 0 12px; padding: 8px 10px 6px; background: #fff; border: 3px solid #ffd1e8; border-radius: 18px; }
+.pp-agr-t { font-size: 21px; font-weight: 600; color: #b8236a; }
+.pp-agr-pista { position: relative; height: 20px; margin: 30px 26px 36px 8px; border-radius: 99px; background: #ffe0ef; border: 3px solid #ffb3da; }
+.pp-agr-lleno { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: linear-gradient(90deg, #ff7ab8, #ff4f9a); }
+#pp-ui .pp-agr-paso { position: absolute; top: 50%; width: 40px; height: 40px; padding: 0; margin: 0; border: 0; background: none; transform: translate(-50%, -50%); pointer-events: none; }
+.pp-agr-paso img { width: 100%; height: 100%; object-fit: contain; }
+.pp-agr-paso span { position: absolute; left: 50%; top: 42px; transform: translateX(-50%); font-size: 16px; font-weight: 700; color: #b8236a; }
+.pp-agr-paso i { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: 28px; font-weight: 700; color: #2f9e5d; }
+.pp-agr-hecho img { filter: grayscale(1); opacity: 0.45; }
+#pp-ui .pp-agr-paso.pp-agr-cofre { width: 52px; height: 52px; }
+#pp-ui .pp-agr-paso.pp-agr-listo { pointer-events: auto; cursor: pointer; }
+.pp-agr-listo img { transform: scale(1.3); animation: pp-agr-late 1.2s ease-in-out infinite; }
+.pp-agr-cofre span { top: 54px; }
+.pp-agr-listo::after { content: ''; position: absolute; right: -6px; top: -8px; width: 14px; height: 14px; border-radius: 50%; background: #ff3b3b; box-shadow: 0 0 0 3px #fff; }
+@keyframes pp-agr-late { 50% { transform: scale(1.45); } }
+@media (prefers-reduced-motion: reduce) { .pp-agr-listo img { animation: none; } }
+/* el globo con lo que traen los regalos listos y ¡RECOGER! */
+.pp-agr-globo { position: absolute; left: 24px; right: 24px; bottom: 170px; z-index: 9; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 18px 18px 20px 96px;
+  background: #fff; border: 4px solid #ff9cc8; border-radius: 28px; box-shadow: 0 14px 30px rgba(120, 20, 70, 0.4); }
+.pp-agr-globo > b { font-size: 32px; color: #ff4f9a; }
+.pp-agr-globo .pp-premios { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; font-size: 24px; font-weight: 700; color: var(--pp-cafe); }
+.pp-agr-marco { margin: 0; font-size: 21px; font-weight: 600; color: #b8236a; text-align: center; }
+.pp-agr-lola { position: absolute; left: -4px; bottom: -14px; width: 104px; }

@@ -21,6 +21,7 @@ IDIOMA.add({
   "El premio llega en {t}…": "Die Belohnung kommt in {t}…",
   "RECOGER PREMIO": "BELOHNUNG HOLEN",
   "Cerrar sin premio": "Ohne Belohnung schließen",
+  "No se ha podido abrir. Prueba más tarde.": "Konnte nicht geöffnet werden. Versuch es später noch einmal.",
   "Anuncio de prueba. En la app de Google Play aquí saldrá un anuncio de verdad.": "Testwerbung. In der Google-Play-App kommt hier echte Werbung.",
   "Este anuncio es nuestro: el de verdad no ha podido cargar.": "Diese Werbung ist von uns: die echte konnte nicht geladen werden.",
   "¿Ver anuncios de Google a cambio de premios? Nunca son personalizados y siempre los eliges tú.": "Google-Werbung für Belohnungen ansehen? Sie ist nie personalisiert und du entscheidest immer selbst.",

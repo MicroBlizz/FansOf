@@ -488,6 +488,8 @@ const FONDO_DIFERIDO = (() => {
     for (const e of entradas) if (e.isIntersecting) { vigia.unobserve(e.target); pon(e.target); }
   }, { rootMargin: MARGEN }));
   // el atributo para la tarjeta (vacío sin captura)
+  // la miniatura de una captura (herramientas/minis_capturas.py): biblioteca/capturas/x.jpg → biblioteca/capturas/mini/x.webp; lo que no sea una captura se deja como está
+  const miniatura = url => String(url || '').replace(/^(.*\/capturas\/)([^/]+)\.jpg$/i, '$1mini/$2.webp');
   const atributo = url => (url ? ` data-fondo="${esc(url)}"` : '');
   const deCaja = new WeakMap();   // caja → las tarjetas que se vigilan de ella: al repintarla (innerHTML) las viejas ya no están en la página y se sueltan
   // las tarjetas con data-fondo dentro de caja (y la propia caja) reciben su fondo al acercarse
@@ -498,7 +500,7 @@ const FONDO_DIFERIDO = (() => {
     deCaja.set(caja, els);
     els.forEach(el => elVigia().observe(el));
   }
-  return { atributo, vigila };
+  return { atributo, miniatura, vigila };
 })();
 if (typeof module !== 'undefined') module.exports = FONDO_DIFERIDO;
 
@@ -602,7 +604,7 @@ const fondo = url => (url ? `background-image:url('${url}')` : '');
 // ---------- las tarjetas ----------
 for (const s of TARJETAS) {
   const d = datosDe(s);
-  s.insertAdjacentHTML('afterbegin', `<div class="cap-img"${FONDO_DIFERIDO.atributo(d.capturas[0])}></div>${d.archivo ? `<span class="tipo">${esc(d.tipo)}</span>` : ''}`);
+  s.insertAdjacentHTML('afterbegin', `<div class="cap-img"${FONDO_DIFERIDO.atributo(FONDO_DIFERIDO.miniatura(d.capturas[0]))}></div>${d.archivo ? `<span class="tipo">${esc(d.tipo)}</span>` : ''}`);
   s.querySelector('h2').insertAdjacentHTML('afterend', etiquetasHtml(d.etiquetas));
   s.tabIndex = 0; s.setAttribute('role', 'button'); s.setAttribute('aria-label', d.nombre);
   s.addEventListener('click', e => { if (GRUPOS.tocaAbreFicha(s, e.target)) abrirFicha(s.id, false, false, s); });
@@ -1807,7 +1809,7 @@ const JUGADOS = (() => {
   }
   // una tarjeta pequeña: la captura de fondo, el sello, el nombre y su primera etiqueta; JUGAR abajo. Tocarla (fuera de JUGAR y los botones) abre la ficha.
   const mini = (j, conJugar = true) => `<article class="pn-mini" data-tarjeta="${esc(j.tarjeta)}" tabindex="0" role="button" aria-label="${esc(j.nombre)}" style="--wc:${esc(j.color)}">
-    <div class="pn-mini-img"${FONDO_DIFERIDO.atributo(j.captura)}>${sello(j)}${puntos(j)}<span class="pn-acciones">${anota(j.tarjeta, acciones(j.tarjeta))}</span>
+    <div class="pn-mini-img"${FONDO_DIFERIDO.atributo(FONDO_DIFERIDO.miniatura(j.captura))}>${sello(j)}${puntos(j)}<span class="pn-acciones">${anota(j.tarjeta, acciones(j.tarjeta))}</span>
       <span class="pn-mini-n ol">${esc(j.nombre)}</span><span class="pn-mini-e">${esc(t(j.etiquetas[0] || ''))}</span></div>
     ${conJugar ? `<a class="pn-mini-jugar ol" href="${esc(j.jugar)}">${esc(t('JUGAR'))}</a>` : ''}</article>`;
 

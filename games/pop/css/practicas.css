@@ -1,0 +1,5 @@
+/* Fans of Pop · el botón «Saltar» de las prácticas guiadas (js/comun/practicas/practica-juego.js, tarea 809): pequeño, bajo el botón de pausa,
+   sin tapar las burbujas. Solo sale desde la segunda vez que ves una práctica. */
+#pp-ui .pp-practica-saltar { position: absolute; right: 24px; top: 176px; z-index: 30; min-height: 44px; min-width: 88px; padding: 0 16px; border: 0; border-radius: 999px;
+  font: inherit; font-size: 18px; color: #fff; background: #c43a84; box-shadow: 0 4px 0 rgba(120, 20, 80, 0.45); cursor: pointer; }
+#pp-ui .pp-practica-saltar[hidden] { display: none; }

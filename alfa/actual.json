@@ -1,8 +1,8 @@
 {
- "build": 1943,
- "hash": "ad9e4b7",
- "fecha": "2026-12-12T14:58:32Z",
- "mensaje": "Pop: el globo de Lola no tapa el título ni la X de la tienda, sin corazones y victoria (tarea 477 del tablero)",
+ "build": 1944,
+ "hash": "bc87a22",
+ "fecha": "2026-12-12T16:20:31Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-s7nnjv",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

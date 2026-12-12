@@ -49,7 +49,7 @@ const PP_YOSHI = (() => {
   // (js/comun/mundos/regiones/r04-espacio-profundo.js)
   const profundos = Object.freeze(['nebulosa', 'anillos', 'meteoritos', 'estacion', 'cometa', 'asteroides', 'agujero', 'galaxia', 'jardin-estrellas', 'portal']);   // mundos 31 a 40
   const flotasProf = Object.freeze({
-    nebulosa: ['cometita', 'estrellita', 'nube', 'planetita'], anillos: ['anillo', 'estrella', 'luna', 'satelite'], meteoritos: ['chispa', 'fugaz', 'meteorito', 'roca'],
+    nebulosa: ['cometita', 'estrellita', 'nube', 'planetita'], anillos: ['planeta', 'estrella', 'luna', 'satelite'], meteoritos: ['chispa', 'fugaz', 'meteorito', 'roca'],
     estacion: ['antena', 'astronauta', 'capsula', 'panel'], cometa: ['cometa', 'copo', 'cristal', 'muneco'], asteroides: ['asteroide', 'cohete', 'polvo', 'roquita'],
     agujero: ['gemelas', 'polvo', 'portal', 'remolino'], galaxia: ['cumulo', 'espiral', 'estrella', 'planeta'], 'jardin-estrellas': ['brote', 'florestrella', 'hoja', 'luciernaga'],
     portal: ['astronauta', 'luna', 'planetita', 'portal'],   // con el planeta de la Nebulosa y el astronauta de la Estación: sus estrellas no se distinguían del fondo (tarea 817)

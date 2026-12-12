@@ -1258,7 +1258,7 @@ IDIOMA.add({
 'use strict';
 IDIOMA.add({
   "FANS OF AUTO": "FANS OF AUTO",
-  "La demo (prueba). El Distrito Beta Abierta visto desde arriba, como en los clásicos de la primera PlayStation, con ciclo de día y noche y nieve: roba coches, derrapa, siembra el caos, huye de los Moderadores (los martillos de baneo son tu nivel de buscado) y haz los recados de tres bandas: Los Animales Locos, Granizo Corp. y Los Extractores. Solo se guarda en el Templo del Autoguardado, pagando. Pixel art dibujado con código.": "The demo (test). The Open Beta District seen from above, like the classics on the first PlayStation, with a day-night cycle and snow: steal cars, drift, sow chaos, run from the Moderators (ban hammers are your wanted level) and do the errands of three gangs: the Crazy Animals, Granizo Corp. and the Extractors. You can only save at the Temple of Autosave, and it costs. Pixel art drawn with code.",
+  "El prototipo (prueba). El Distrito Beta Abierta visto desde arriba, como en los clásicos de la primera PlayStation, con ciclo de día y noche y nieve: roba coches, derrapa, siembra el caos, huye de los Moderadores (los martillos de baneo son tu nivel de buscado) y haz los recados de tres bandas: Los Animales Locos, Granizo Corp. y Los Extractores. Solo se guarda en el Templo del Autoguardado, pagando. Pixel art dibujado con código.": "The prototype (test build). The Open Beta District seen from above, like the classics on the first PlayStation, with a day-night cycle and snow: steal cars, drift, sow chaos, run from the Moderators (ban hammers are your wanted level) and do the errands of three gangs: the Crazy Animals, Granizo Corp. and the Extractors. You can only save at the Temple of Autosave, and it costs. Pixel art drawn with code.",
   "BARRIO CON VIDA": "A LIVING DISTRICT",
   "PEATONES CON CABEZA": "SENSIBLE PEDESTRIANS",
   "MODERADORES DE VERDAD": "REAL MODERATORS",
@@ -1475,7 +1475,7 @@ IDIOMA.add({
 // Fans Of · Inglés de la ficha de Terminal Shock en la biblioteca de la página de la raíz (va aquí y no en core/idioma para no tocar core).
 'use strict';
 IDIOMA.add({
-  "Demo de otro proyecto nuestro. Survival horror en el Albright Memorial Hospital (Granollers, 1999): 13 salas con cámaras fijas y control tanque. Repara la red de fibra, encuentra a Zoe y no pierdas la Lucidez.": "A demo from another project of ours. Survival horror in the Albright Memorial Hospital (Granollers, 1999): 13 rooms with fixed cameras and tank controls. Repair the fibre network, find Zoe and keep your Lucidity.",
+  "Prototipo de otro proyecto nuestro. Survival horror en el Albright Memorial Hospital (Granollers, 1999): 13 salas con cámaras fijas y control tanque. Repara la red de fibra, encuentra a Zoe y no pierdas la Lucidez.": "A prototype from another project of ours. Survival horror in the Albright Memorial Hospital (Granollers, 1999): 13 rooms with fixed cameras and tank controls. Repair the fibre network, find Zoe and keep your Lucidity.",
   "CÁMARAS COMO EN EL MGS1": "MGS1-STYLE CAMERAS",
   "MÁS NATURAL": "MORE NATURAL",
   "PERSONAJES ESTILO PS1": "PS1-STYLE CHARACTERS",

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 107 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 109 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
 // Fans of Pop · JEFES DISFRAZADOS DE CADA MUNDO (tarea 152, nodo A10; diseño en docs/pop/tarea-152/region-2-diseno.md): desde la región 2, cada mundo
 // tiene su jefe (un villano de Microblizz o de Phony disfrazado del mundo) en vez del CEO de siempre. Aquí está la lista y cómo se consulta;
 // los datos de cada región van en su archivo (js/comun/mundos/regiones/r02-jefes.js). Un jefe es un rival más: ppSlimeDe lo encuentra aquí
@@ -2375,6 +2375,40 @@ function ppEdadPide(siAdulto, alNo) {
 }
 
 ;
+// Fans of Pop · «¿CONTINUAR?» de recreativa (tarea 733): en los mundos del Mundo Píxel (región 3), la ventana de seguir sin toques
+// (js/comun/tienda/tienda.js) lleva una cuenta atrás de 9 a 0, como las máquinas de antes. Es de adorno: al llegar a 0 sale GAME OVER y
+// nada más (no se cierra sola ni cambia lo que cuesta seguir). Lógica pura: sin pantalla, sin reloj, sin azar y sin guardado.
+'use strict';
+const PP_RECREATIVA = (() => {
+  const REGION = 3, DESDE = 9;
+  // ¿este mundo (índice de PP_MUNDOS) es del Mundo Píxel? Fuera de rango o sin región: no.
+  const activa = m => Number.isInteger(m) && m >= 0 && Math.floor(m / PP_MUNDOS_POR_REGION) === REGION - 1;
+  // lo que se ve al pasar `seg` segundos desde que sale la ventana: el número (9 a 0) y si ya es GAME OVER
+  const cuenta = seg => { const s = Math.max(0, Math.floor(Number(seg) || 0)), num = Math.max(0, DESDE - s); return { num, fin: num === 0 }; };
+  return { activa, cuenta, DESDE };
+})();
+
+;
+// Fans of Pop · «¿CONTINUAR?» de recreativa (tarea 733): pinta la cuenta atrás en la ventana de seguir sin toques. Las reglas, en
+// js/comun/tienda/recreativa-reglas.js; los colores y la letra, en css/recreativa.css. Lo llama ppOfreceSeguir (js/comun/tienda/tienda.js).
+'use strict';
+const PP_RECREATIVA_VISTA = (() => {
+  // `t`: la ventana ya abierta; `mundo`: índice del mundo del nivel. En otros mundos no hace nada.
+  function pon(t, mundo) {
+    if (!PP_RECREATIVA.activa(mundo)) return;
+    const h = t.querySelector('h2'), num = document.createElement('div');
+    if (h) { h.textContent = tr('¿CONTINUAR?'); h.classList.add('pp-rec-titulo'); }
+    num.className = 'pp-rec-num'; num.setAttribute('aria-hidden', 'true');
+    (h || t).insertAdjacentElement(h ? 'afterend' : 'afterbegin', num);
+    let seg = 0;
+    const pinta = () => { const c = PP_RECREATIVA.cuenta(seg); num.textContent = c.fin ? tr('GAME OVER') : String(c.num); num.classList.toggle('pp-rec-fin', c.fin); return c.fin; };
+    if (pinta()) return;
+    const tic = setInterval(() => { seg++; if (!num.isConnected || pinta()) clearInterval(tic); }, 1000);   // se para solo al cambiar de ventana
+  }
+  return { pon };
+})();
+
+;
 // Fans of Pop · TIENDA (fase 3, 30-10-2026: «la monetización de Candy Crush»): las PERLAS, la moneda de pago (como sus lingotes
 // de oro), y los ANUNCIOS con premio. Todo voluntario y a precio fijo; nada con azar se paga (ADR 004).
 // · Sin toques: ver un anuncio (+3 toques, una vez por intento), +5 toques con perlas (cada vez más caro) o rendirse (−1 corazón).
@@ -2424,6 +2458,7 @@ function ppOfreceSeguir(T) {
   // con racha, una línea suave con lo que te da (sin avisar de pérdidas, tarea #186): js/comun/victoria/victoria-panel.js
   const racha = (SAVE.racha || 0) > 0 ? ppVicAvisoRacha() : '';
   const t = ppAbre(`<h2>${tr('¡Sin toques!')}</h2><p class="pp-sub">${ppTextoQuedan(quedan)}</p>${racha}<p class="pp-sub">${tr('Tienes:')} ${ppPerlasHtml(SAVE.perlas || 0, 26)}</p>`);
+  PP_RECREATIVA_VISTA.pon(t, T.d && T.d.mundo);   // Mundo Píxel: «¿CONTINUAR?» con cuenta atrás de recreativa (tarea 733)
   const sigue = n => { ppCierra(); PP_TRAMOS_PARTIDA.siguio(T); T.limite += n; T.parado = false; ppFlota(tr('+{n} toques', { n }), 270, 240, '#3a8ee6'); play('ppPremio'); };
   t.appendChild(ppBotonPerlas(tr('+{n} TOQUES', { n: PP_CFG.perlas.toquesSeguir }), precio, 'pp-btn', () => sigue(PP_CFG.perlas.toquesSeguir), () => ppOfreceSeguir(T), 'seguir'));
   ppBotonPackSinToques(t, T, sigue);   // tarea #187: Martillo + Bomba + 3 toques por euros (js/comun/tienda/tienda-venta.js)

@@ -1,8 +1,8 @@
 {
- "build": 1950,
- "hash": "4a588fd",
- "fecha": "2026-12-12T18:49:18Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-9xnbsu",
+ "build": 1951,
+ "hash": "6312e81",
+ "fecha": "2026-12-12T19:44:04Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/tarea-barajado",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

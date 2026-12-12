@@ -166,7 +166,7 @@ function ppArma(g, intento, dif = false, forzada = null) {   // `forzada`: una f
   const n = lado, N = n * n, mk = new Uint8Array(N), need = new Array(N).fill(0), esp = new Uint8Array(N);
   mask.forEach((fila, y) => [...fila].forEach((ch, x) => { if (ch === '#') { mk[y * n + x] = 1; need[y * n + x] = 1; } }));
   // las burbujas especiales del mundo: cada vez más a lo largo del mundo. En el primer nivel del mundo solo dos de la NUEVA, para aprender
-  const total = mk.reduce((a, b) => a + (b ? 1 : 0), 0), sitios = [...Array(N).keys()].filter(i => mk[i]).sort(() => az() - 0.5);
+  const total = mk.reduce((a, b) => a + (b ? 1 : 0), 0), sitios = shuffle([...Array(N).keys()].filter(i => mk[i]), az);
   let k = 0;
   const pon = (tipo, cuantas) => { for (let c = 0; c < cuantas && k < sitios.length; c++, k++) { const i = sitios[k]; if (tipo === 'doble') need[i] = 2; else if (tipo === 'monedaDoble') { esp[i] = PP_ESP.moneda; need[i] = 2; } else if (tipo === 'triple') need[i] = 3; else esp[i] = PP_ESP[tipo]; } };
   const extra = dif ? 0.1 : 0;
@@ -226,7 +226,7 @@ function ppNivelPesadilla(g) {
   const mask = f[Math.floor(az() * f.length)];
   const n = lado, N = n * n, mk = new Uint8Array(N), up = new Array(N).fill(0);
   mask.forEach((fila, y) => [...fila].forEach((ch, x) => { if (ch === '#') mk[y * n + x] = 1; }));
-  const celdas = [...Array(N).keys()].filter(i => mk[i]).sort(() => az() - 0.5);
+  const celdas = shuffle([...Array(N).keys()].filter(i => mk[i]), az);
   const k = Math.min(Math.floor(celdas.length / 2), 3 + Math.floor(l / 3) + m);   // cuántos toques hacen falta: crece con el nivel y el mundo
   let opt = celdas.slice(0, k);
   for (const t of opt) for (const j of ppAfectaLO(reg, n, mk, t)) up[j] ^= 1;

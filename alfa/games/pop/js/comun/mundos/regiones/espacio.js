@@ -52,7 +52,7 @@ const ppManhattan = (n, a, b) => Math.abs((a % n) - (b % n)) + Math.abs(Math.flo
 // el truco GEMELOS: si el mundo lo pide (`gemelos`), dos burbujas normales con 2 vecinas o más, lejos entre sí, pasan a ser la pareja de agujeros
 function ppPonGemelos({ n, mk, need, esp, az, gemelos }) {
   if (!gemelos) return;
-  const cand = [...Array(n * n).keys()].filter(i => mk[i] && !esp[i] && need[i] === 1 && ppVecinasCruz(n, mk, i) >= 2).sort(() => az() - 0.5);
+  const cand = shuffle([...Array(n * n).keys()].filter(i => mk[i] && !esp[i] && need[i] === 1 && ppVecinasCruz(n, mk, i) >= 2), az);
   if (cand.length < 2 || mk.reduce((a, b) => a + (b ? 1 : 0), 0) < 3) return;
   const a = cand[0], resto = cand.slice(1);
   const b = resto.find(i => ppManhattan(n, a, i) >= n / 2) ?? resto.reduce((m, i) => (ppManhattan(n, a, i) > ppManhattan(n, a, m) ? i : m));

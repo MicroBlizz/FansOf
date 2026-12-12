@@ -40,7 +40,7 @@ const PP_ASPAS_TIPO = { aspa: 'aspa', hielo: 'aspaHielo', grande: 'aspaGrande', 
 // pone las aspas en burbujas normales (sin tipo de toque): pueden ser dobles o triples, como dice la tabla de mezclas. Con varios tipos
 // en `aspas` van turnándose (el de partida cambia con el nivel); `doble` les pone 2 golpes (sin bajar a las triples)
 function ppPonAspas({ n, mk, need, esp, mr, l, niveles, az, aspas }) {
-  const libres = [...Array(n * n).keys()].filter(i => mk[i] && !esp[i]).sort(() => az() - 0.5);
+  const libres = shuffle([...Array(n * n).keys()].filter(i => mk[i] && !esp[i]), az);
   const cuantas = ppAspasCuantas(mr, libres.length, niveles > 1 ? (l - 1) / (niveles - 1) : 0), tipos = aspas && aspas.length ? aspas : [{ tipo: 'aspa' }];
   libres.slice(0, cuantas).forEach((i, k) => {
     const a = tipos[(k + l) % tipos.length];

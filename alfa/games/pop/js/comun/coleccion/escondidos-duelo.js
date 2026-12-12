@@ -42,11 +42,12 @@ function ppEscProgresoHtml(id) {
 // la RED (PP_CFG.ayudas.red): captura el repetido al momento, sin duelo y sin dejar el nivel. Se usa una que tengas o se compra aquí
 // con perlas, como las demás ayudas (ppGastaAyuda, js/comun/tienda/potenciadores.js); si faltan perlas, tras comprarlas se vuelve a esta ventana
 function ppEscBotonRed(T, b) {
-  const tengo = ppTengo('red'), bt = ppBoton('', 'pp-btn2 pp-pago', () => {
+  const tengo = ppTengo('red'), tira = () => {
     if (!ppGastaAyuda('red', () => ppEscVentanaLucha(T, b))) return;
     ppCierra(); ppEscGasta(T); PP_ESC_DATOS.estado(b.dato, 'red'); play('ppPremio');
     ppEscRevienta(T, b);   // salta de la burbuja con sus chispas y su aviso; la burbuja sigue ahí, normal
-  });
+  };
+  const bt = ppBoton('', 'pp-btn2 pp-pago', () => ppConfirmaAyuda('red', ppIcono('i-red', 70, '#a8f0c6'), tira, () => ppEscVentanaLucha(T, b)));   // tarea 438
   bt.innerHTML = `${ppIcono('i-red', 34, '#a8f0c6')} ${tr('TIRAR LA RED')} · ${tengo ? tr('tienes {n}', { n: tengo }) : ppPerlasPrecioHtml(PP_CFG.ayudas.red.perlas, 24)}`;
   return bt;
 }

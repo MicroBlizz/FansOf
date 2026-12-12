@@ -1,6 +1,7 @@
 // Fans of Pop · Inglés: la tienda que vende (tarea #187): cintas, packs nuevos, «te faltan perlas», bandejas de lujo y pase en el mapa.
 'use strict';
 IDIOMA.add({
+  "¿Gastar perlas?": "Spend pearls?",
   "¿CONTINUAR?": "CONTINUE?",
   "GAME OVER": "GAME OVER",
   "MEJOR VALOR": "BEST VALUE",

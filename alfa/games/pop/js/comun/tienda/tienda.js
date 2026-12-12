@@ -32,8 +32,8 @@ function ppPerlasPrecioHtml(n, px = 30) {
 // js/comun/tienda/tienda-venta.js). `vuelta`: la ventana de la que vienes, que se vuelve a abrir al decir «Ahora no» o VOLVER. Sin ella, un
 // nivel parado sin toques se quedaba bloqueado. `motivo`: el del servidor para ese gasto (seguir, vidas, hueco; js/comun/tienda/perlas-libro.js).
 function ppBotonPerlas(texto, precio, clase, f, vuelta = null, motivo = null) {
-  const paga = () => { if (ppPerlas(-precio, motivo)) f(); else ppFaltanPerlas(precio, paga, vuelta); };
-  const b = ppBoton('', clase, paga);
+  const pagaYa = () => { if (ppPerlas(-precio, motivo)) f(); else ppFaltanPerlas(precio, pagaYa, vuelta); };
+  const b = ppBoton('', clase, () => ppConfirmaPerlas(precio, ppEsc(texto), pagaYa, vuelta));   // antes de cobrar se pregunta (tarea 438)
   b.innerHTML = `${texto} · ${ppPerlasPrecioHtml(precio, 28)}`;
   return b;
 }

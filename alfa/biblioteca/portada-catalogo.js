@@ -72,7 +72,7 @@
   }
   // una tarjeta pequeña: la captura de fondo, el sello, el nombre y su primera etiqueta; JUGAR abajo. Tocarla (fuera de JUGAR y los botones) abre la ficha.
   const mini = (j, conJugar = true) => `<article class="pn-mini" data-tarjeta="${esc(j.tarjeta)}" tabindex="0" role="button" aria-label="${esc(j.nombre)}" style="--wc:${esc(j.color)}">
-    <div class="pn-mini-img"${FONDO_DIFERIDO.atributo(j.captura)}>${sello(j)}${puntos(j)}<span class="pn-acciones">${anota(j.tarjeta, acciones(j.tarjeta))}</span>
+    <div class="pn-mini-img"${FONDO_DIFERIDO.atributo(FONDO_DIFERIDO.miniatura(j.captura))}>${sello(j)}${puntos(j)}<span class="pn-acciones">${anota(j.tarjeta, acciones(j.tarjeta))}</span>
       <span class="pn-mini-n ol">${esc(j.nombre)}</span><span class="pn-mini-e">${esc(t(j.etiquetas[0] || ''))}</span></div>
     ${conJugar ? `<a class="pn-mini-jugar ol" href="${esc(j.jugar)}">${esc(t('JUGAR'))}</a>` : ''}</article>`;
 

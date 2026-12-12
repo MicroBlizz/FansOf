@@ -31,7 +31,7 @@ const fondo = url => (url ? `background-image:url('${url}')` : '');
 // ---------- las tarjetas ----------
 for (const s of TARJETAS) {
   const d = datosDe(s);
-  s.insertAdjacentHTML('afterbegin', `<div class="cap-img"${FONDO_DIFERIDO.atributo(d.capturas[0])}></div>${d.archivo ? `<span class="tipo">${esc(d.tipo)}</span>` : ''}`);
+  s.insertAdjacentHTML('afterbegin', `<div class="cap-img"${FONDO_DIFERIDO.atributo(FONDO_DIFERIDO.miniatura(d.capturas[0]))}></div>${d.archivo ? `<span class="tipo">${esc(d.tipo)}</span>` : ''}`);
   s.querySelector('h2').insertAdjacentHTML('afterend', etiquetasHtml(d.etiquetas));
   s.tabIndex = 0; s.setAttribute('role', 'button'); s.setAttribute('aria-label', d.nombre);
   s.addEventListener('click', e => { if (GRUPOS.tocaAbreFicha(s, e.target)) abrirFicha(s.id, false, false, s); });

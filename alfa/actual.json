@@ -1,8 +1,8 @@
 {
- "build": 1934,
- "hash": "6b60448",
- "fecha": "2026-12-12T00:34:23Z",
- "mensaje": "Portada móvil: idiomas del menú de 32 x 44 para no ensanchar la cabecera (tarea 298 del tablero)",
+ "build": 1935,
+ "hash": "c2e094e",
+ "fecha": "2026-12-12T00:58:55Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-hvebip",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

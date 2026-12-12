@@ -11,6 +11,8 @@ const FONDO_DIFERIDO = (() => {
     for (const e of entradas) if (e.isIntersecting) { vigia.unobserve(e.target); pon(e.target); }
   }, { rootMargin: MARGEN }));
   // el atributo para la tarjeta (vacío sin captura)
+  // la miniatura de una captura (herramientas/minis_capturas.py): biblioteca/capturas/x.jpg → biblioteca/capturas/mini/x.webp; lo que no sea una captura se deja como está
+  const miniatura = url => String(url || '').replace(/^(.*\/capturas\/)([^/]+)\.jpg$/i, '$1mini/$2.webp');
   const atributo = url => (url ? ` data-fondo="${esc(url)}"` : '');
   const deCaja = new WeakMap();   // caja → las tarjetas que se vigilan de ella: al repintarla (innerHTML) las viejas ya no están en la página y se sueltan
   // las tarjetas con data-fondo dentro de caja (y la propia caja) reciben su fondo al acercarse
@@ -21,6 +23,6 @@ const FONDO_DIFERIDO = (() => {
     deCaja.set(caja, els);
     els.forEach(el => elVigia().observe(el));
   }
-  return { atributo, vigila };
+  return { atributo, miniatura, vigila };
 })();
 if (typeof module !== 'undefined') module.exports = FONDO_DIFERIDO;

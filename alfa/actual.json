@@ -1,8 +1,8 @@
 {
- "build": 1980,
- "hash": "a7c0cbe",
- "fecha": "2026-12-13T20:37:36Z",
- "mensaje": "Trae main a la rama de la biblioteca de pops (tarea 708)",
+ "build": 1981,
+ "hash": "bcec063",
+ "fecha": "2026-12-13T20:53:14Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-30lr4s",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

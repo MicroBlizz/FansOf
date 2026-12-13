@@ -42,12 +42,22 @@
     ...((F && F.feedback) || []).map(f => Object.assign({ origen: 'juego', nota: f.texto }, f))].sort((a, b) => (a.creado < b.creado ? 1 : -1));
   // el filtro «quién lo manda»: beta = gente de confianza, sin topes (la marca la pone el servidor al guardar, SQL 127); los comentarios de la biblioteca no la llevan
   const deQuien = (v, quien) => !quien || (quien === 'beta' ? !!v.beta : !v.beta);
+  // el resumen de arriba: la línea de los juegos, botones con los juegos que tienen pendientes (tocar uno filtra) y los votos de todos en un desplegable cerrado
+  function resumen(fb, juego, abierto) {
+    const pend = {}; for (const v of todos()) if (v.estado === 'pendiente') pend[v.juego] = (pend[v.juego] || 0) + 1;
+    const con = Object.keys(pend).sort((a, b) => pend[b] - pend[a] || (a < b ? -1 : 1));
+    const botones = con.map(j => `<button type="button" class="v-chip${j === juego ? ' activa' : ''}" data-j="${esc(j)}" aria-pressed="${j === juego}">${esc(j)} · ${fmt(pend[j])}</button>`).join('');
+    const votos = V.juegos.length ? V.juegos.map(j => `<div><b>${esc(j.juego)}</b><span>SÍ ${fmt(j.arriba)} · NO ${fmt(j.abajo)} · ${fmt(pend[j.juego] || 0)} pendientes</span></div>`).join('') : '<div><b>Sin votos todavía</b></div>';
+    return `<div class="v-res"><b>Desde los juegos</b><span>${fmt(fb.length)} comentarios · ${fmt(fb.filter(f => f.estado === 'pendiente').length)} pendientes · ${fmt(fb.filter(f => f.beta).length)} de beta · ${fmt(fb.filter(f => f.contacto).length)} aceptan contacto</span>`
+      + `<div class="v-chips">${botones || '<span>Nada pendiente</span>'}</div><details class="v-votos"${abierto ? ' open' : ''}><summary>Votos de los ${fmt(V.juegos.length)} juegos</summary><div class="cifras">${votos}</div></details></div>`;
+  }
   function pinta() {
     if (!V) return;
     const juego = $('v-juego').value, ver = $('v-estado').value, quien = $('v-quien').value;
     $('v-juego').innerHTML = '<option value="">todos los juegos</option>' + [...new Set([...V.juegos.map(j => j.juego), ...((F && F.feedback) || []).map(f => f.juego)])].sort().map(j => `<option value="${esc(j)}"${j === juego ? ' selected' : ''}>${esc(j)}</option>`).join('');
     const fb = (F && F.feedback) || [];
-    $('v-resumen').innerHTML = `<div><b>Desde los juegos</b><span>${fmt(fb.length)} comentarios · ${fmt(fb.filter(f => f.estado === 'pendiente').length)} pendientes · ${fmt(fb.filter(f => f.beta).length)} de beta · ${fmt(fb.filter(f => f.contacto).length)} aceptan contacto</span></div>` + (V.juegos.length ? V.juegos.map(j => `<div><b>${esc(j.juego)}</b><span>SÍ ${fmt(j.arriba)} · NO ${fmt(j.abajo)} · ${fmt(j.pendientes)} comentarios pendientes de ${fmt(j.notas)}</span></div>`).join('') : '<div><b>Sin votos todavía</b></div>');
+    const abierto = !!$('v-resumen').querySelector('.v-votos[open]');   // el desplegable sigue abierto al repintar
+    $('v-resumen').innerHTML = resumen(fb, juego, abierto);
     const base = GESTION_BUSCAR.filtra(todos().filter(v => (!juego || v.juego === juego) && deQuien(v, quien)), $('v-buscar').value, v => [v.juego, v.nota, v.tipo, v.email, v.gestion_nota].join(' ')), cuenta = e => base.filter(v => v.estado === e).length;
     $('v-fichas').innerHTML = GESTION_FICHAS.html([{ valor: 'pendiente', n: cuenta('pendiente'), texto: 'Pendientes' }, { valor: 'resuelto', n: cuenta('resuelto'), texto: 'Resueltos' }, { valor: 'descartado', n: cuenta('descartado'), texto: 'Descartados' }, { valor: 'todos', n: base.length, texto: 'Todos' }], ver, esc);
     const L = GESTION_BUSCAR.ordena(base.filter(v => ver === 'todos' || ver === v.estado), $('v-orden').value, ORDEN);
@@ -65,6 +75,7 @@
     }
     catch (e) { $('v-aviso').textContent = /Could not find the function|PGRST202/.test(String(e.message)) ? 'La función del servidor aún no está aplicada.' : textoError(e); }
   }
+  $('v-resumen').onclick = ev => { const b = ev.target.closest('.v-chip'); if (!b) return; $('v-juego').value = b.classList.contains('activa') ? '' : b.dataset.j; pinta(); };   // tocar otra vez el mismo, quita el filtro
   $('v-lista').onclick = async ev => {
     const b = ev.target.closest('button[data-e], button[data-buena]'); if (!b) return;
     const a = b.closest('article'); b.disabled = true; $('v-aviso').textContent = '';

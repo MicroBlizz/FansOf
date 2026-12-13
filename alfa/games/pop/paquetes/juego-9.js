@@ -823,7 +823,7 @@ const PP_RAID_PANTALLA = (() => {
   const miCuenta = () => { const s = R && R.sinc.estado(); return s ? s.yo.burbujas + s.yo.golpes : 0; };
   function monta() {
     if (piezas) return piezas;
-    const hud = PP_RAID_HUD.crea({ raiz: PP_UI, tr, icono: ppIcono, alCerrar: () => { play('select'); cierra(); }, alZoom: botonZoom, alPedir: b => { play('select'); PP_RAID_CAMINO.comparte(b); }, alOpciones: () => { play('select'); ppOpciones(); },
+    const hud = PP_RAID_HUD.crea({ raiz: PP_UI, tr, icono: ppIcono, alCerrar: () => { play('select'); cierra(); }, alZoom: botonZoom, alPedir: b => { play('select'); PP_RAID_CAMINO.comparte(b, () => hud.copiado(tr('Enlace copiado. ¡Pásaselo a tus amigos!'))); }, alOpciones: () => { play('select'); ppOpciones(); },
       alPremios: () => { play('select'); PP_RAID_VENTANA.abre({ cuenta: miCuenta(), raid: R ? R.id : null, red: red() }); },
       objetos: PP_RAID_USA.BOTONES, alObjeto: k => { if (activa()) PP_RAID_USA.pulsa(R, k); }, alAnuncio: k => { if (activa()) PP_RAID_USA.anuncio(R, k); }, alMapa: botonMapa, alCeo: botonCeo });
     const gestos = PP_GESTOS.crea({ alTocar: toca, alArrastrar: arrastra, alPellizcar: pellizca });
@@ -1142,7 +1142,7 @@ if (typeof module !== 'undefined') module.exports = PP_RAID_PREMIO;
 // enlace `?raid=1` que abre la raid al llegar y el botón de compartir de cuando te quedas sin toques. Abierta para todos.
 // · disponible(): con su nivel ganado (también para vender la superbomba en la tienda). · boton(L): pinta el botón en el lateral (lo llama ppPintaLateral, js/comun/tienda/ofertas.js); lleva
 //   punto rojo mientras no hayas abierto la raid de esta semana o quede un premio de raid por cobrar; en una partida nueva se abre al ganar el nivel 13 y Lola la estrena con una bomba. · entra(): abre la raid de la semana y apunta la visita (antes, el premio sin cobrar de la raid pasada). · lunes(atras): el id de la raid de esta semana o de `atras` semanas antes.
-// · enlaceArranca(): lo llama el arranque (js/principal.js). · comparte(boton): el toque de PEDIR AYUDA (comparte, copia o enseña el enlace).
+// · enlaceArranca(): lo llama el arranque (js/principal.js). · comparte(boton, copiado): el toque de PEDIR AYUDA (comparte, copia, y entonces llama a `copiado`, o enseña el enlace).
 // · ayuda(): el párrafo de la raid para «Cómo se juega» ('' si aún no la tienes). · consejo(k): un globo de Lola de la raid, si está libre.
 // Lee de Pop: ppPrimerosLado, ppPrimerosVe, ppPrimerosToca, SAVE, ppGuarda, ppIcono, ppPintaLateral, ppPedirComparte, ppFlota, PP_PANT, $pp, play, tr.
 'use strict';
@@ -1185,7 +1185,7 @@ const PP_RAID_CAMINO = (() => {
     history.replaceState(null, '', location.pathname + PP_RAID_ENLACE.limpia(location.search) + location.hash);
     if (libre() && ppPrimerosToca('raid')) entra();   // aún con candado: Lola dice a qué nivel se abre
   }
-  const comparte = b => ppPedirComparte(b, PP_RAID_ENLACE.url(location.origin + location.pathname), texto());
+  const comparte = (b, copiado) => ppPedirComparte(b, PP_RAID_ENLACE.url(location.origin + location.pathname), texto(), copiado);
   // el párrafo de la raid en «Cómo se juega» (ppAyuda, js/comun/pantallas/pantallas.js): solo si ya la tienes abierta
   const ayuda = () => (ppPrimerosVe('raid') ? `<p class="pp-sub">${tr('La RAID: un tablero enorme que vaciamos entre todos en una semana. Gasta tus toques (se recargan solos), abre cofres, usa tus ayudas y vence al jefe CEO. Cuantas más burbujas hagas pop, mejor premio.')}</p>` : '');
   // un consejo de Lola de la raid (js/comun/pantallas/lola.js), solo si Lola está libre: si no, se deja para otra vez (sin apuntarlo como visto) en vez de

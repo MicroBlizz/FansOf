@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 129 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 131 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · PARTIDA: el camino por los MUNDOS (js/comun/mundos/niveles.js), nivel a nivel, y el MODO DIFÍCIL de cada mundo ya ganado.
 // Entrar en un nivel, el equipo de amigos (slimes) de cada nivel, las estrellas, ganar o perder, el paso de un mundo al siguiente y el
 // guardado del camino para seguir otro día. El toque y lo que hacen los amigos en el tablero (combos, premios, saltos) están en
@@ -8325,6 +8325,45 @@ const PP_VENTANA = Object.freeze({
 if (typeof module !== 'undefined') module.exports = PP_VENTANA;
 
 ;
+// Fans of Pop · PAUSA, REINICIAR NIVEL, la regla (tarea 859 del tablero, Pepins 13-12-2026): cuándo la pausa ofrece reiniciar el nivel.
+// · ofrece({ d, escondido }): `d` es el nivel que se juega (PP_P.T.d) y `escondido`, si es el duelo por un compañero escondido. Se ofrece en un nivel
+//   del camino (con su número global `g`), no en una práctica guiada ni en el duelo del escondido: esos se repiten desde su propia ventana.
+// Dominio puro: sin reloj, azar, SAVE ni DOM. Lo conecta js/comun/pantallas/pausa-reiniciar.js.
+'use strict';
+const PP_PAUSA_REINICIAR_REGLA = (() => {
+  const ofrece = ({ d, escondido }) => !!d && Number.isInteger(d.g) && !d.practica && !escondido;
+  return Object.freeze({ ofrece });
+})();
+if (typeof module !== 'undefined') module.exports = PP_PAUSA_REINICIAR_REGLA;
+
+;
+// Fans of Pop · PAUSA, REINICIAR NIVEL (tarea 859 del tablero, Pepins 13-12-2026): el botón amarillo de la pausa que vuelve a empezar el nivel.
+// Cuesta lo mismo que salir y volver a entrar a mano: si ya habías tocado, un corazón (ppSalirCuesta), y entrar gasta lo de siempre (ppEntra).
+// · pon(col, T): añade el botón a la columna de la pausa, si el nivel T lo admite (la regla: js/comun/pantallas/pausa-reiniciar-regla.js).
+// Lee de Pop: PP_P, ppBoton, ppAbre, ppQuitaPausa, ppSalirCuesta, ppSalNivel, ppEntra, ppEsDueloEscondido, tr.
+'use strict';
+const PP_PAUSA_REINICIAR = (() => {
+  const aviso = T => ppSalirCuesta(T) ? tr('Empiezas el nivel de cero. Si reinicias ahora pierdes un corazón.') : tr('Empiezas el nivel de cero.');
+  // vuelve a empezar el mismo nivel y la misma dificultad (como JUGAR OTRA VEZ de la derrota, ppOtraVez)
+  function reinicia(T) {
+    const d = T.d;
+    ppQuitaPausa(); ppSalNivel(); PP_P.T = null;
+    ppEntra(d.g, d.dif);
+  }
+  function pregunta(T) {
+    const t = ppAbre(`<h2>${tr('¿Reiniciar el nivel?')}</h2><p class="pp-sub">${aviso(T)}</p>`);
+    const col = document.createElement('div'); col.className = 'pp-columna'; t.appendChild(col);
+    col.appendChild(ppBoton(tr('NO, SEGUIR JUGANDO'), 'pp-btn', ppQuitaPausa));
+    col.appendChild(ppBoton(tr('SÍ, REINICIAR'), 'pp-btn2 pp-pago', () => reinicia(T)));
+  }
+  function pon(col, T) {
+    if (!PP_PAUSA_REINICIAR_REGLA.ofrece({ d: T && T.d, escondido: !!T && !!ppEsDueloEscondido(T) })) return;
+    col.appendChild(ppBoton(tr('REINICIAR NIVEL'), 'pp-btn2 pp-pago', () => pregunta(T)));
+  }
+  return Object.freeze({ pon });
+})();
+
+;
 // Fans of Pop · PANTALLAS: qué se ve ahora (portada, camino o nivel), las ventanas en HTML (amigo rescatado, nivel superado,
 // descanso, sin corazones, final, cómo se juega) y el TUTORIAL DE LOLA: su bocadillo abajo, que explica los primeros niveles
 // paso a paso (Daniel, 30-10-2026: «no tengo ni idea de jugar»). El lienzo pinta detrás; todo esto va en la capa #pp-ui.
@@ -8585,9 +8624,10 @@ function ppPausa() {
   const modo = PP_PANT.actual;   // Memoria y el duelo dan su botón de salir (js/comun/pantallas/modos.js)
   if (PP_MODOS.tiene(modo, 'salir')) col.appendChild(ppBoton(PP_MODOS.pide(modo, 'textoSalir'), 'pp-btn2 pp-volver', () => { ppQuitaPausa(); PP_MODOS.pide(modo, 'salir'); }));
   if (!enNivel) col.appendChild(ppBoton(tr('Tienda'), 'pp-btn2 pp-pago', () => { PP_PANT.pausa = false; ppTienda(null, 'ofertas'); }));
+  const T = enNivel && PP_P ? PP_P.T : null;   // los dos botones de salir piden confirmación si cuesta (ppConfirmaSalir)
+  if (enNivel) PP_PAUSA_REINICIAR.pon(col, T);   // REINICIAR NIVEL, entre SEGUIR y salir (tarea 859)
   // salir a medias, si ya has tocado, cuesta un corazón (como en Candy Crush): se avisa en el texto
   if (enNivel && SAVE.dentro) col.insertAdjacentHTML('beforeend', `<p class="pp-sub">${ppPausaAviso(PP_P.T)}</p>`);
-  const T = enNivel && PP_P ? PP_P.T : null;   // los dos botones de salir piden confirmación si cuesta (ppConfirmaSalir)
   if (enNivel) col.appendChild(ppBoton(tr('Salir del nivel'), 'pp-btn2 pp-volver', () => ppConfirmaSalir(T, () => { ppQuitaPausa(); ppSalNivel(); PP_P.T = null; ppAlCamino(); })));
   col.appendChild(ppBoton(tr('Menú principal'), 'pp-btn2 pp-volver', () => ppConfirmaSalir(T, () => { ppQuitaPausa(); if (PP_P && PP_P.T) ppSalNivel(); ppGuardaCamino(); PP_P = null; ppIrA('titulo'); })));
   col.appendChild(ppFilasSonido());

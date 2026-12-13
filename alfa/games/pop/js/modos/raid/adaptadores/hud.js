@@ -2,7 +2,7 @@
 // lienzo (css/raid.css): la cabecera (título, lo que queda de semana, cerrar y la BARRA DE VIDA del tablero o del jefe), el bocadillo del CEO, el
 // chat falso, los botones de acercar y alejar, el aviso grande (sin cuenta, sin red, raid acabada) y el pie (la BARRA DE OBJETOS, el DEPÓSITO DE
 // TOQUES y los premios: la barra con una parada por escalón; ella y «Ver premios» llaman a alPremios, tarea 489).
-// · crea({ raiz, tr, icono, alCerrar, alZoom, alPedir, alOpciones, alPremios, objetos, alObjeto, alAnuncio }) → { muestra(si), estado(s, o), objetos(lista), di(frase), chat(m), aviso(texto),
+// · crea({ raiz, tr, icono, alCerrar, alZoom, alPedir, alOpciones, alPremios, objetos, alObjeto, alAnuncio }) → { muestra(si), estado(s, o), objetos(lista), di(frase), chat(m), copiado(texto), aviso(texto),
 //   sacudeDeposito(), zoom(cerca) }. `objetos` = [{ k, icono, nombre }] (los botones de la barra; al tocar uno, alObjeto(k), y al tocar su marca de anuncio, alAnuncio(k)) y objetos(lista) los
 //   pone al día con [{ k, n (cuántos quedan), elegido }].
 //   `icono(k, px)` da el HTML de un dibujito de Pop (ppIcono). `tr` traduce; los números los escribe con puntos de millar. No sabe nada de la red ni del tablero: solo pinta lo que le dan.
@@ -11,7 +11,7 @@ const PP_RAID_HUD = (() => {
   // la cabecera, más alta (Pepins 01-12-2026: los botones tocaban la barra de burbujas), y el pie con el cajón de premios cerrado o abierto
   const ALTO = Object.freeze({ cabecera: 150, pie: 240, pieAbierto: 326 });
   let premiosAbierto = false;   // el cajón de premios del pie; empieza cerrado para dejar más tablero, y se queda como lo dejes
-  const CHAT_LINEAS = 4, CHAT_LINEAS_PELEA = 1, CHAT_MS = 6500, BOCADILLO_MS = 3800;
+  const CHAT_LINEAS = 4, CHAT_LINEAS_PELEA = 1, CHAT_MS = 6500, BOCADILLO_MS = 3800, COPIADO_MS = 2800;
   const PARADAS = 5;   // las paradas de premio que caben en el pie del móvil: el tramo con la siguiente (PP_RAID_PREMIOS.tramo, tarea 489)
   const miles = n => String(Math.max(0, Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   // las ayudas de un escalón (tarea 497): el dibujito de cada una con su cantidad (icono = ppIcono; las de la raid no tienen icono propio en PP_CFG.ayudas)
@@ -24,6 +24,7 @@ const PP_RAID_HUD = (() => {
       <div class="pp-raid-barra pp-raid-vida"><i></i><span class="pp-raid-ico" data-k="i-burbujas" data-px="34"></span><b></b></div>
     </div>
     <p class="pp-raid-bocadillo" hidden></p>
+    <p class="pp-raid-copiado" hidden></p>
     <div class="pp-raid-pedir" hidden><button type="button" class="pp-btn2 pp-social"></button></div>
     <div class="pp-raid-chat"></div>
     <div class="pp-raid-zoom"><button type="button" class="pp-raid-mas">+</button><button type="button" class="pp-raid-menos">&minus;</button></div>
@@ -41,7 +42,7 @@ const PP_RAID_HUD = (() => {
     caja.id = 'pp-raid'; caja.hidden = true; caja.innerHTML = HTML;
     raiz.appendChild(caja);
     const $ = s => caja.querySelector(s);
-    const relojes = { bocadillo: null };
+    const relojes = { bocadillo: null, copiado: null };
     for (const hueco of caja.querySelectorAll('.pp-raid-ico')) hueco.innerHTML = icono(hueco.dataset.k, Number(hueco.dataset.px));   // los dibujitos de Pop
     for (const o of botones) $('.pp-raid-objetos').appendChild(botonObjeto(o));
     $('.pp-raid-x').onclick = alCerrar;
@@ -173,6 +174,13 @@ const PP_RAID_HUD = (() => {
       while (caj.children.length > tope) caj.removeChild(caj.firstChild);
       setTimeout(() => { d.classList.add('pp-raid-fuera'); setTimeout(() => d.remove(), 650); }, CHAT_MS);
     }
+    // el letrero verde de «enlace copiado» al pedir ayuda (PEDIR AYUDA, js/modos/raid/adaptadores/camino.js): sale y se va solo
+    function copiado(texto) {
+      const c = $('.pp-raid-copiado');
+      c.textContent = texto; c.hidden = false;
+      clearTimeout(relojes.copiado);
+      relojes.copiado = setTimeout(() => { c.hidden = true; }, COPIADO_MS);
+    }
     function aviso(texto) { const a = $('.pp-raid-aviso'); a.hidden = !texto; a.textContent = texto || ''; }
     function sacudeDeposito() { const p = $('.pp-raid-pie'); p.classList.remove('pp-raid-sacude'); void p.offsetWidth; p.classList.add('pp-raid-sacude'); }
     // de cerca sobra «+» si ya no se puede acercar más, y al revés
@@ -187,12 +195,12 @@ const PP_RAID_HUD = (() => {
     }
     function muestra(si) {
       caja.hidden = !si;
-      if (!si) { $('.pp-raid-chat').innerHTML = ''; $('.pp-raid-bocadillo').hidden = true; aviso(''); clearTimeout(relojes.bocadillo); }
+      if (!si) { $('.pp-raid-chat').innerHTML = ''; $('.pp-raid-bocadillo').hidden = true; aviso(''); clearTimeout(relojes.bocadillo); $('.pp-raid-copiado').hidden = true; clearTimeout(relojes.copiado); }
     }
     // los dos lienzos de la cabecera (los pinta la pantalla cada fotograma) y si se ven
     const cabecera = () => ({ mapa: $('.pp-raid-mapa canvas'), ceo: $('.pp-raid-ceo canvas') });
     function enCabecera(mapa, ceo) { $('.pp-raid-mapa').hidden = !mapa; $('.pp-raid-ceo').hidden = !ceo; }
-    return Object.freeze({ muestra, estado, objetos, di, chat, aviso, sacudeDeposito, zoom, cabecera, enCabecera, enPelea });
+    return Object.freeze({ muestra, estado, objetos, di, chat, copiado, aviso, sacudeDeposito, zoom, cabecera, enCabecera, enPelea });
   }
   // lo que ocupan la cabecera y el pie ahora (el pie, según esté abierto el cajón de premios)
   const alto = () => ({ cabecera: ALTO.cabecera, pie: premiosAbierto ? ALTO.pieAbierto : ALTO.pie });

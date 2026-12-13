@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 43 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 44 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
 // Fans of Pop · Inglés: los textos de esta demo (los comunes de la serie están en core/idioma).
 'use strict';
 IDIOMA.add({
@@ -1669,6 +1669,18 @@ IDIOMA.add({
   "Se abre pagando {p}.": "Opens by paying {p}.",
   "Las {n} perlas de dentro valen {e} en la tienda.": "The {n} pearls inside are worth {e} in the shop.",
   "Las perlas también se ganan jugando: con el regalo diario y los premios del pase.": "Pearls can also be earned by playing: with the daily gift and the pass rewards.",
+});
+
+;
+// Fans of Pop · Inglés: REINICIAR NIVEL en la pausa (tarea 859, js/comun/pantallas/pausa-reiniciar.js) y el aviso de «enlace copiado» al pedir ayuda en la raid (tarea 858, js/modos/raid/adaptadores/pantalla.js)
+'use strict';
+IDIOMA.add({
+  "REINICIAR NIVEL": "RESTART LEVEL",
+  "¿Reiniciar el nivel?": "Restart the level?",
+  "Empiezas el nivel de cero.": "You start the level from scratch.",
+  "Empiezas el nivel de cero. Si reinicias ahora pierdes un corazón.": "You start the level from scratch. If you restart now you lose a heart.",
+  "SÍ, REINICIAR": "YES, RESTART",
+  "Enlace copiado. ¡Pásaselo a tus amigos!": "Link copied. Pass it on to your friends!",
 });
 
 ;

@@ -136,7 +136,10 @@
 .pp-raid-pedir { position: absolute; left: 0; right: 0; bottom: calc(var(--pie) + 18px); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
 .pp-raid-pedir[hidden] { display: none; }
 .pp-raid-pedir > * { pointer-events: auto; }
-.pp-raid-pedir button { animation: pp-late 1.2s ease-in-out infinite; }
+.pp-raid-pedir button { transform: scale(0.8); transform-origin: center bottom; }   /* pequeño y quieto: antes latía y tapaba el tablero (tarea 858, boceto A de Pepins) */
+.pp-raid-copiado { position: absolute; left: 50%; top: 250px; transform: translateX(-50%); margin: 0; padding: 12px 20px; border-radius: 20px; font-size: 22px; font-weight: 700; line-height: 26px; color: #fff; white-space: nowrap;
+  background: #3fb85a; box-shadow: inset 0 0 0 3px #fff, 0 4px 0 #1f7d3a; z-index: 5; }   /* el aviso de «enlace copiado»: la raid tapa el lienzo, donde salía antes (tarea 858) */
+.pp-raid-copiado[hidden] { display: none; }
 /* el botón de la raid en el lateral del camino: el CEO slime sobre un sol que gira, para que se vea el primero */
 .pp-lado.pp-lado-raid .pp-ico { position: relative; width: 70px; height: 70px; margin: -6px 0; animation: pp-raid-bota 1.8s ease-in-out infinite; animation-delay: var(--fase, 0s); }
 .pp-lado.pp-lado-raid.pp-aviso::after { animation-delay: var(--fase, 0s); }   /* el punto rojo late 1,2 s: también encaja en 18 s */
@@ -147,7 +150,7 @@
   background: repeating-conic-gradient(#ffd64a 0 20deg, #ff8a2a 20deg 40deg); box-shadow: 0 0 0 3px #fff, 0 4px 0 3px rgba(196, 58, 132, 0.35); animation: pp-raid-gira 9s linear infinite; animation-delay: var(--fase, 0s); }
 @keyframes pp-raid-gira { to { transform: rotate(360deg); } }
 @keyframes pp-raid-bota { 50% { transform: translateY(-5px) scale(1.06); } }
-@media (prefers-reduced-motion: reduce) { .pp-lado-raid-luz, .pp-lado.pp-lado-raid .pp-ico, .pp-raid-pedir button { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .pp-lado-raid-luz, .pp-lado.pp-lado-raid .pp-ico { animation: none; } }
 .pp-raid-pedir:not([hidden]) + .pp-raid-chat { bottom: calc(var(--pie) + 102px); }   /* el chat sube por encima del botón para que no tape su ventana */
 /* la ventana del premio final (js/modos/raid/adaptadores/premio.js): el marco ganado, con su muestra al lado del texto */
 .pp-raid-cobro-marco { display: flex; align-items: center; justify-content: center; gap: 14px; text-align: left; }

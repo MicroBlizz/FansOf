@@ -1,8 +1,8 @@
 {
- "build": 1970,
- "hash": "813d3db",
- "fecha": "2026-12-13T06:33:51Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-e6fns5",
+ "build": 1971,
+ "hash": "982fde1",
+ "fecha": "2026-12-13T09:41:34Z",
+ "mensaje": "Aviso de actualizar: en la app toma el plugin de Capacitor.Plugins, como las compras; con solo registerPlugin no arrancaba nunca (tarea 777 del tablero)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

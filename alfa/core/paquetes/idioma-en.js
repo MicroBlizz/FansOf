@@ -1662,6 +1662,7 @@ IDIOMA.add({
   "Un mensaje de nuestros patrocinadores… que somos nosotros.": "A message from our sponsors… which is us.",
   "El premio llega en {t}…": "Your reward arrives in {t}…",
   "RECOGER PREMIO": "CLAIM REWARD",
+  "Cargando anuncio…": "Loading ad…",
   "Cerrar sin premio": "Close without reward",
   "No se ha podido abrir. Prueba más tarde.": "It could not be opened. Try again later.",
   "Anuncio de prueba. En la app de Google Play aquí saldrá un anuncio de verdad.": "Test ad. In the Google Play app a real ad will play here.",

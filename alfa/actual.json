@@ -1,8 +1,8 @@
 {
- "build": 1977,
- "hash": "349da0e",
- "fecha": "2026-12-13T19:17:37Z",
- "mensaje": "Pop: la ventana que sustituye a otra empieza arriba y se repinta entera (tarea 848 del tablero, ADR 422)",
+ "build": 1978,
+ "hash": "ff7bb87",
+ "fecha": "2026-12-13T19:50:05Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-v249y1",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

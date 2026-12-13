@@ -20,6 +20,7 @@ IDIOMA.add({
   "Un mensaje de nuestros patrocinadores… que somos nosotros.": "Un message de nos sponsors… c'est-à-dire nous.",
   "El premio llega en {t}…": "La récompense arrive dans {t}…",
   "RECOGER PREMIO": "RÉCUPÉRER LA RÉCOMPENSE",
+  "Cargando anuncio…": "Chargement de la publicité…",
   "Cerrar sin premio": "Fermer sans récompense",
   "No se ha podido abrir. Prueba más tarde.": "Impossible à ouvrir. Réessaie plus tard.",
   "Anuncio de prueba. En la app de Google Play aquí saldrá un anuncio de verdad.": "Publicité de test. Dans l'appli Google Play, une vraie publicité s'affichera ici.",

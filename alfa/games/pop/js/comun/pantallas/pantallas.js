@@ -248,7 +248,7 @@ function ppConfirmaSalir(T, salir) {
 function ppPausa() {
   if (!$pp('#pp-modal').hidden) return;
   const enNivel = PP_PANT.actual === 'sala';
-  PP_PANT.pausa = true;
+  PP_PANT.pausa = true; fire('pp-pausa');   // lo que corre encima del nivel se corta (la entrada de un místico, js/comun/misticos/misticos-escena.js)
   const t = ppAbre(`<h2>${tr('Pausa')}</h2>`);
   const col = document.createElement('div'); col.className = 'pp-columna'; t.appendChild(col);
   col.appendChild(ppBoton(tr('SEGUIR'), 'pp-btn', ppQuitaPausa));

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-1.js (construir, ADR 276): 36 archivos; la tabla de líneas va en games/pop/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-1.js (construir, ADR 276): 38 archivos; la tabla de líneas va en games/pop/paquetes/juego-1.js.lineas.json
 // Fans Of · La serie: las canciones. Están escritas como partituras (no hay archivos de sonido): el motor de música las toca nota a nota.
 // Una por facción, la del menú, una por jefe y las dos del final de la partida. Un juego puede añadir las suyas con Object.assign(TRACKS, {…}).
 'use strict';
@@ -653,7 +653,7 @@ const PP_COMP_R4 = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? (() =>
 // escondidos. Cada uno es un botón de la barra del nivel que se recarga entre niveles (js/comun/misticos/misticos-reglas.js); su explosión, en misticos-explosion.js.
 // Mismo formato que la región 4 (HAB, DIBUJOS, INFO) para que js/comun/coleccion/companeros-datos.js los sume igual; dibujos de Yoshi en img-liso/sl-<id>.png.
 // SOLO EN PRUEBAS (alfa y desarrollo, ppEsPruebas): fuera de ellas PP_COMP_MIS es null y nada cambia. Una página nueva trae su místico solo con datos: un compañero
-// con `pag` de esa página, vía { t: 'pagina' }, rareza 'm' y una habilidad con `fx.mistico` en su dibujo. Las cifras (premio, recarga, toques de Pesadilla) están en AJUSTES.
+// con `pag` de esa página, vía { t: 'pagina' }, rareza 'm' y una habilidad con `fx.mistico` en su dibujo. Las cifras (premio, recarga, toques de Pesadilla) están en AJUSTES; el ataque pasivo, en PASIVA y ATAQUES (tarea 839).
 'use strict';
 const PP_COMP_MIS = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? (() => {
   const f = Object.freeze;
@@ -667,8 +667,10 @@ const PP_COMP_MIS = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? (() =
     mSuper: h('Superbomba espacial', 'Hace pop del todo en un círculo grande alrededor de la burbuja que elijas.'),
     mGana: h('Gana el nivel', 'Con un toque, gana el nivel.'),
   });
-  // dibujo de repuesto por código y su fx: `mistico` dice qué explosión es (js/comun/misticos/misticos-explosion.js)
-  const a = (nombre, color, color2, mistico) => f({ nombre, color, color2, pinta: '', fx: f({ mistico }) });
+  // su ataque pasivo, como la lluvia del CEO (tarea 839): cada `salta` pops hace pop en `golpes` burbujas buenas (el mítico, una más). Lo lleva el mismo fx que `mistico`
+  const PASIVA = f({ salta: 15, golpes: 2, golpesMitico: 3 });
+  // dibujo de repuesto por código y su fx: `mistico` dice qué explosión es (js/comun/misticos/misticos-explosion.js) y `salta` y `golpes`, su ataque pasivo
+  const a = (nombre, color, color2, mistico) => f({ nombre, color, color2, pinta: '', fx: f({ mistico, salta: PASIVA.salta, golpes: mistico === 'gana' ? PASIVA.golpesMitico : PASIVA.golpes }) });
   const DIBUJOS = f({
     progamerdorado: a('Pro Gamer Dorado', '#ffd84a', '#c89a10', 'cruz'),
     cupidodorado: a('Cupido Dorado', '#ffd84a', '#c89a10', 'x'),
@@ -697,7 +699,21 @@ const PP_COMP_MIS = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? (() =
     lluvia: 8,   // burbujas que golpea la lluvia de rayos
     radio: 2,    // radio de la superbomba (dx² + dy² <= radio²)
   });
-  return f({ HAB, DIBUJOS, INFO, AJUSTES });
+  // el ataque propio de cada uno en el motor de ataques (js/comun/ataques/ataques-datos.js lo suma a PP_ATAQUES.cositas): brillo de hada dorado, un vuelo+golpe que ningún otro compañero tiene
+  // (encaja con su explosión) y piezas doradas que ya existen. `porHabilidad`: su forma de respaldo, que pone el sonido
+  const c = (vuelo, golpe, ...piezas) => f({ estilo: 'hada', color: '#ffd84a', vuelo, golpe, piezas: f(piezas), grande: true });
+  const ATAQUES = f({
+    cositas: f({
+      progamerdorado: c('recto', 'tintineo', 'moneda', 'estrellita'),                    // la cruz: derecho y un tintineo de monedas
+      cupidodorado: c('zigzag', 'destello', 'estrella', 'luz'),                          // la equis: en zigzag y destello
+      truenodorado: c('lluvia', 'chaparron', 'chispa-electrica', 'estrella', 'luz'),     // la lluvia de rayos: cae y chaparrón
+      recreativadorada: c('fuente', 'fuegos', 'moneda', 'luz', 'chispa-electrica'),     // la bomba: chorro de monedas y fuegos
+      marinedorado: c('cohete', 'estallido', 'estrella', 'moneda', 'estrellita'),       // la superbomba: cohete y estallido
+      campeondorado: c('fugaz', 'fuegos', 'moneda', 'estrella', 'estrellita'),          // el mítico: estrella fugaz y fuegos
+    }),
+    porHabilidad: f({ mCruz: 'premio', mEquis: 'premio', mRayos: 'lluvia', mBomba: 'monedas', mSuper: 'premio', mGana: 'premio' }),
+  });
+  return f({ HAB, DIBUJOS, INFO, AJUSTES, ATAQUES });
 })() : null;
 
 ;
@@ -1027,7 +1043,9 @@ const PP_ATAQUES = (() => {
     'tuerca': 'small silver hex nut',
     'chispa-electrica': 'small yellow electric zigzag spark',
   });
-  return f({ formas, porHabilidad, estilos, cositas, piezas });
+  // los místicos y el mítico (solo en pruebas; js/comun/misticos/companeros-misticos.js, tarea 839) suman su ataque: fuera de ellas PP_COMP_MIS es null y no cambia nada
+  const M = typeof PP_COMP_MIS !== 'undefined' && PP_COMP_MIS ? PP_COMP_MIS.ATAQUES : null;
+  return f({ formas, porHabilidad: M ? f({ ...porHabilidad, ...M.porHabilidad }) : porHabilidad, estilos, cositas: M ? f({ ...cositas, ...M.cositas }) : cositas, piezas });
 })();
 
 ;
@@ -1865,15 +1883,114 @@ const PP_MIS = (() => {
 })();
 
 ;
+// Fans of Pop · LA ENTRADA DE ESTRELLA DE LOS MÍSTICOS, LAS CUENTAS (dominio; tarea 839 del tablero; boceto C que eligió Pepins): el grito de cada explosión, cuánto dura la escena
+// (el mítico, más larga), cuánto lo que vuela a la burbuja y cuántas monedas y estrellas doradas caen al llegar. Con «reducir movimiento» la escena se queda quieta y sin vuelo.
+// Funciones puras: sin reloj, azar, SAVE ni DOM. La pantalla, en js/comun/misticos/misticos-escena.js.
+// · grito(tipo) · tiempos(tipo, quieto) → { entra, vuela } en ms · lluvia(tipo) · VICTORIA · CARTEL
+'use strict';
+const PP_MIS_ESC_R = (() => {
+  const f = Object.freeze;
+  const GRITOS = f({ cruz: '¡CRUZ DORADA!', x: '¡EQUIS DORADA!', lluvia: '¡LLUVIA DE RAYOS!', bomba: '¡BOMBA DORADA!', superbomba: '¡SUPERBOMBA DORADA!', gana: '¡CAMPEÓN MÍTICO!' });
+  const ENTRA = f({ normal: 1200, gana: 1900 }), VUELA = 420, QUIETO = 800;
+  const LLUVIA = f({ normal: 22, superbomba: 32, gana: 44 });
+  const clave = tipo => (tipo === 'gana' ? 'gana' : 'normal');
+  // el grito de la explosión `tipo` (uno desconocido, el de la cruz)
+  const grito = tipo => GRITOS[tipo] || GRITOS.cruz;
+  // cuánto dura la entrada (`entra`) y el vuelo a la burbuja (`vuela`); quieto (reducir movimiento): más corta y sin vuelo
+  const tiempos = (tipo, quieto) => (quieto ? f({ entra: QUIETO, vuela: 0 }) : f({ entra: ENTRA[clave(tipo)], vuela: VUELA }));
+  // cuántas monedas y estrellas caen al llegar la explosión
+  const lluvia = tipo => (tipo === 'superbomba' ? LLUVIA.superbomba : LLUVIA[clave(tipo)]);
+  return f({ GRITOS, VICTORIA: '¡VICTORIA MÍTICA!', CARTEL: 1500, grito, tiempos, lluvia });
+})();
+
+;
+// Fans of Pop · LA ENTRADA DE ESTRELLA DE LOS MÍSTICOS (adaptador de pantalla; tarea 839 del tablero; boceto C elegido por Pepins): al usar un místico listo, antes de la explosión, la pantalla
+// se oscurece con un degradado, giran los rayos dorados, el místico sale GRANDE con un rebote y grita su explosión; luego vuela a la burbuja elegida y, al llegar, cae una lluvia de monedas y estrellas
+// doradas con destello y temblor. El mítico, más larga y con su cartel «¡VICTORIA MÍTICA!» al ganar. Es HTML y CSS encima del lienzo (css/misticos.css; un solo nodo con pocos hijos, sin un lienzo por
+// elemento): mientras dura, la capa tapa el tablero y no se puede tocar. Las cuentas, en misticos-escena-reglas.js. Con «reducir movimiento» no gira ni rebota ni vuela.
+// · juega({ id, tipo, destino, alLlegar }) · cartel(texto, alAcabar) · llega(T, id, i, tipo) · activa() · cancela()
+'use strict';
+const PP_MIS_ESCENA = (() => {
+  const R = PP_MIS_ESC_R, DORADAS = ['#ffd84a', '#fff3a0', '#ffb800', '#fff'];
+  const estado = { capa: null, reloj: null, lluvia: null };
+  const quieto = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const activa = () => !!estado.capa;
+  // quita la escena sin dejar nada (alLlegar no se llama): lo usa quien se va del nivel
+  function cancela() {
+    clearTimeout(estado.reloj); estado.reloj = null;
+    if (estado.capa) estado.capa.remove();
+    estado.capa = null;
+  }
+  const monta = (clase, html) => {
+    cancela();
+    const capa = document.createElement('div');
+    capa.id = 'pp-mis-escena'; capa.className = clase; capa.style.setProperty('--pp-mis-h', PP_V.H + 'px');
+    capa.innerHTML = '<i class="pp-mis-vel"></i><i class="pp-mis-rayos"></i>' + html;
+    $pp('#pp-ui').appendChild(capa); estado.capa = capa;
+    return capa;
+  };
+  // seis dibujitos que flotan alrededor (las piezas doradas que ya existen: img-liso/fx-*.png)
+  const ADORNOS = ['moneda', 'estrella', 'luz', 'moneda', 'estrella', 'estrellita'];
+  const adornos = () => ADORNOS.map((p, k) => `<img class="pp-mis-adorno pp-mis-a${k}" src="img-liso/fx-${p}.png" alt="">`).join('');
+  // la entrada: ~1,2 s (el mítico, 1,9 s) y el vuelo; `destino` [x, y] en el lienzo lógico; al llegar, `alLlegar()`
+  function juega({ id, tipo, destino, alLlegar }) {
+    const t = R.tiempos(tipo, quieto()), capa = monta('pp-mis-esc pp-mis-' + tipo, `<img class="pp-mis-grande" src="img-liso/sl-${id}.png" alt=""><b class="pp-mis-grito">${tr(R.grito(tipo))}</b>${adornos()}`);
+    play(tipo === 'gana' ? 'mistico-gana' : 'mistico-entra');
+    estado.reloj = setTimeout(() => {
+      if (estado.capa !== capa) return;
+      if (t.vuela) {
+        capa.style.setProperty('--pp-mis-dx', Math.round(destino[0] - 270) + 'px'); capa.style.setProperty('--pp-mis-dy', Math.round(destino[1] - PP_V.H * 0.4) + 'px');
+        capa.classList.add('pp-mis-vuela');
+      }
+      estado.reloj = setTimeout(() => { if (estado.capa !== capa) return; cancela(); alLlegar(); }, t.vuela);
+    }, t.entra);
+  }
+  // el cartel «¡VICTORIA MÍTICA!» (con los mismos rayos), y después `alAcabar()`
+  function cartel(texto, alAcabar) {
+    const capa = monta('pp-mis-esc pp-mis-cartel', `<b class="pp-mis-grito">${tr(texto)}</b>${adornos()}`);
+    play('mistico-gana');
+    estado.reloj = setTimeout(() => { if (estado.capa !== capa) return; cancela(); alAcabar(); }, quieto() ? R.CARTEL / 2 : R.CARTEL);
+  }
+  // al llegar la explosión: el golpe de su ataque dorado (js/comun/ataques/ataques-fx.js), gotitas doradas, el destello, el temblor y la lluvia de monedas y estrellas
+  function llega(T, id, i, tipo) {
+    const [cx, cy] = ppCentro(ppGeom(T.n), i);
+    PP_ATAQUE_FX.golpe(T, i, id);
+    for (let k = 0; k < 30; k++) { const a = rand(0, Math.PI * 2), v = rand(160, 560); PP_FX.parts.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 180, r: rand(4, 10), t: 0, vida: rand(0.6, 1), col: DORADAS[k % 4] }); }
+    PP_FX.temblor = Math.max(PP_FX.temblor, 1.8); ppVibra([50, 30, 80]); play('mistico-explota');
+    if (!quieto()) caeLluvia(R.lluvia(tipo));
+  }
+  // un destello dorado y `n` monedas y estrellas que caen por todo el ancho (una capa con CSS que se quita sola)
+  function caeLluvia(n) {
+    if (estado.lluvia) estado.lluvia.remove();
+    const capa = document.createElement('div');
+    capa.id = 'pp-mis-lluvia'; capa.innerHTML = '<i class="pp-mis-flash"></i>' + Array.from({ length: n }, (_, k) => `<img style="left:${Math.round(((k * 37) % 100) * 5.2)}px;animation-delay:${(k % 9) * 60}ms" src="img-liso/fx-${k % 3 ? 'moneda' : 'estrella'}.png" alt="">`).join('');
+    $pp('#pp-ui').appendChild(capa); estado.lluvia = capa;
+    setTimeout(() => { capa.remove(); if (estado.lluvia === capa) estado.lluvia = null; }, 1800);
+  }
+  return Object.freeze({ juega, cartel, llega, activa, cancela });
+})();
+// pausar o salir del nivel corta la entrada sin gastar nada (la capa iría encima de la ventana de pausa)
+hook('pp-ir-a', () => PP_MIS_ESCENA.cancela());
+hook('pp-pausa', () => PP_MIS_ESCENA.cancela());
+// sus sonidos, por código y con las piezas de los demás de Pop (js/comun/dibujo/sonidos.js): la entrada sube con una fanfarria de campanitas, la del mítico es más larga, y la explosión da un golpe y un tintineo
+Object.assign(SFX, {
+  'mistico-entra': () => { ppSilbato(392, 1175, 0.3, 0, 0.13); [7, 9, 10, 12].forEach((n, k) => ppCampana(PP_NOTAS[n], 0.3 + k * 0.1, 0.12, 0.4)); },
+  'mistico-gana': () => { ppSilbato(262, 1046, 0.5, 0, 0.14, 30); [5, 7, 9, 10, 12, 12].forEach((n, k) => ppCampana(PP_NOTAS[n], 0.5 + k * 0.12, 0.13, 0.5)); },
+  'mistico-explota': () => { ppPlop(0.5); ppPlop(0.75, 0.04); [12, 10, 12, 9].forEach((n, k) => ppCampana(PP_NOTAS[n], 0.05 + k * 0.05, 0.12, 0.3)); },
+});
+
+;
 // Fans of Pop · LOS MÍSTICOS EN EL NIVEL (aplicación; tarea 835 del tablero): un botón encima de su hueco de «Tu equipo» (#pp-ayudas-equipo, ppBarraEquipoMisticos en potenciadores.js) por cada místico o mítico del equipo del modo
 // (Niveles o Pesadilla) que valga en este nivel (PP_MIS_R.valeAqui), con su barra de carga. Listo: al pulsarlo se elige dónde (el siguiente toque al tablero lanza la explosión,
 // como la bomba: PP_AYUDA.modo = 'mistico'); la lluvia y el mítico no piden sitio y actúan al pulsar, con una confirmación. Sin carga, avisa de cuántas victorias lleva.
 // Las explosiones golpean el tablero como la bomba de ayuda (js/comun/tienda/potenciadores.js, ppAplicaAyuda): sin gastar toque, sin reglas de hielo, conchas ni cohetes.
-// En Pesadilla (T.lo) no se rompe nada: son toques gratis de la solución. El mítico gana el nivel por la vía de siempre (ppTrasToque). Reglas: misticos-reglas.js y misticos-explosion.js.
+// En Pesadilla (T.lo) no se rompe nada: son toques gratis de la solución. El mítico gana el nivel por la vía de siempre (ppTrasToque), tras su cartel «¡VICTORIA MÍTICA!». Reglas: misticos-reglas.js y misticos-explosion.js.
+// Entrada de estrella (tarea 839): antes de la explosión sale la escena de js/comun/misticos/misticos-escena.js (~1,2 s, la tapa no deja tocar el tablero); la carga se gasta y la explosión se aplica
+// al llegar, así que si se sale del nivel antes no se gasta nada. Además, cada uno ataca solo mientras juegas como la lluvia del CEO (su fx `salta`; companeros-misticos.js).
 // · botones(barra, T) (lo llama ppBarraAyudas) · aplica(i) (lo llama ppAplicaAyuda) · pulsa(id)
 'use strict';
 const PP_MIS_JUEGO = (() => {
-  const R = PP_MIS_R, EXP = PP_MIS_EXP, elegido = { id: null };
+  const R = PP_MIS_R, EXP = PP_MIS_EXP, ESC = PP_MIS_ESCENA, elegido = { id: null };
   // la Raid es otro modo (js/modos/raid/) con su propia pantalla: ppBarraAyudas solo pinta en la sala, así que aquí nunca llega y no hace falta señal.
   // `carrera`: este nivel cuenta para una carrera de globos en marcha (PP_CARRERA_JUEGO.cuenta): el mítico no vale (daría ventaja); los místicos sí
   const contexto = T => ({ jefe: !!(T.d && T.d.jefe), duelo: !!T.nim, carrera: PP_CARRERA_JUEGO.cuenta(T.d) });
@@ -1904,7 +2021,7 @@ const PP_MIS_JUEGO = (() => {
   }
   function pulsa(id) {
     const T = PP_P && PP_P.T;
-    if (!ppHabLibre(T) || !disponibles(T).includes(id)) return;
+    if (ESC.activa() || !ppHabLibre(T) || !disponibles(T).includes(id)) return;
     const e = PP_MIS.estado();
     if (!R.listo(e, id)) { ppFlota(tr('Se recarga con tus victorias: {n} de {t}', { n: R.cargaDe(e, id), t: R.recargaDe(id) }), 270, 240, '#ff8a2a'); return; }
     if (sinPunto(id)) { confirma(id, () => usa(T, id, -1)); return; }
@@ -1923,23 +2040,33 @@ const PP_MIS_JUEGO = (() => {
   // el toque al tablero con un místico elegido
   function aplica(i) {
     const T = PP_P.T;
+    if (ESC.activa()) return;
     if (!elegido.id) { PP_AYUDA.modo = null; return; }
     if (!T.lo && !EXP.celdas(R.tipoDe(elegido.id), T.n, T.mask, T.up, i).celdas.length) { ppFlota(tr('Ahí no hay nada que hacer pop'), 270, 240, '#ff6ec7'); return; }
     usa(T, elegido.id, i);
   }
-  // gasta la carga y lanza la explosión en `i` (-1: sin sitio)
+  // la entrada de estrella y, al llegar, gasta la carga y lanza la explosión en `i` (-1: sin sitio, al centro del tablero). Si ya no vale al llegar (te fuiste del nivel), no se gasta nada
   function usa(T, id, i) {
     PP_AYUDA.modo = null; elegido.id = null;
-    if (!ppHabLibre(T) || !PP_MIS.gasta(id).ok) { ppBarraAyudas(); return; }
-    const tipo = R.tipoDe(id);
+    if (!ppHabLibre(T) || !R.listo(PP_MIS.estado(), id)) { ppBarraAyudas(); return; }
+    const tipo = R.tipoDe(id), g = ppGeom(T.n), [x, y] = i >= 0 ? ppCentro(g, i) : [g.x + g.lado / 2, g.y + g.lado / 2];
+    ESC.juega({ id, tipo, destino: [x, y], alLlegar: () => explota(T, id, tipo, i) });
+    ppBarraAyudas();
+  }
+  // la explosión de siempre al llegar el místico: gasta la carga y golpea
+  // el mítico enseña antes su cartel «¡VICTORIA MÍTICA!» y gasta y gana a la vez al acabarlo (si te vas antes, no se gasta nada)
+  function explota(T, id, tipo, i, conCartel) {
+    if (tipo === 'gana' && !conCartel) { ESC.cartel(PP_MIS_ESC_R.VICTORIA, () => explota(T, id, tipo, i, true)); return; }
+    const vale = PP_P && PP_P.T === T && ppHabLibre(T) && (T.lo || tipo === 'gana' || EXP.celdas(tipo, T.n, T.mask, T.up, i).celdas.length);
+    if (!vale || !PP_MIS.gasta(id).ok) { ppBarraAyudas(); return; }   // sin nada que explotar (un ataque se adelantó): no se gasta
     ppMarcaDentro(true);
-    if (T.lo) pesadilla(T, tipo, i); else if (tipo === 'gana') ganaNivel(T); else golpea(T, tipo, i);
+    if (T.lo) pesadilla(T, id, tipo, i); else if (tipo === 'gana') ganaNivel(T, id); else golpea(T, id, tipo, i);
     ppBarraAyudas();
   }
   // en Pesadilla, hundir una burbuja podría dejar el tablero sin solución: toques gratis de la solución (el mítico, toda)
-  function pesadilla(T, tipo, i) {
+  function pesadilla(T, id, tipo, i) {
     const k = tipo === 'gana' ? Infinity : EXP.toquesPesadilla(tipo), objetivos = [...T.sol].slice(0, k);
-    ppFxImpacto(T, i >= 0 ? i : (objetivos[0] || 0), true); play('ppSalto');
+    ppFxImpacto(T, i >= 0 ? i : (objetivos[0] || 0), true); play('ppSalto'); ESC.llega(T, id, i >= 0 ? i : (objetivos[0] || 0), tipo);
     for (const j of objetivos) {
       const r = ppToca(T, j, true);
       if (!r) break;
@@ -1947,27 +2074,41 @@ const PP_MIS_JUEGO = (() => {
       if (T.hecho) break;
     }
   }
-  function golpea(T, tipo, i) {
+  function golpea(T, id, tipo, i) {
     const x = EXP.celdas(tipo, T.n, T.mask, T.up, i), pops = [], grietas = [];
     for (const j of x.celdas) { T.up[j] = x.todo ? 0 : T.up[j] - 1; (T.up[j] ? grietas : pops).push(j); }
-    cierra(T, i >= 0 ? i : (x.celdas[0] || 0), pops, grietas);
+    cierra(T, id, tipo, i >= 0 ? i : (x.celdas[0] || 0), pops, grietas);
   }
-  function ganaNivel(T) {
+  function ganaNivel(T, id) {
     const pops = [];
     for (let j = 0; j < T.up.length; j++) if (T.mask[j] && T.up[j] > 0) { T.up[j] = 0; pops.push(j); }
-    cierra(T, pops[0] || 0, pops, []);
+    cierra(T, id, 'gana', pops[0] || 0, pops, []);
   }
   // lo que sigue a un golpe como el de la bomba de ayuda: solución nueva, efectos y el resto de siempre (ppTrasToque gana el nivel si ya no queda nada)
-  function cierra(T, i, pops, grietas) {
+  function cierra(T, id, tipo, i, pops, grietas) {
     T.pops += pops.length;
     T.hecho = ppResuelto(T);
     T.sol = new Set(T.hecho ? [] : ppOptimo(T.n, T.mask, Array.from(T.up), 80000, T.esp));
     if (T.pista !== null && !T.sol.has(T.pista)) T.pista = null;
     const r = { pops, grietas, subes: [], hecho: T.hecho, golpes: pops.length + grietas.length };
-    ppFxImpacto(T, i, true); ppFxToque(T, i, r); play('ppSalto');
+    ppFxImpacto(T, i, true); ppFxToque(T, i, r); play('ppSalto'); ESC.llega(T, id, i, tipo);
     ppTrasToque(T, i, r);
   }
-  return Object.freeze({ botones, aplica, pulsa });
+  // su ataque pasivo de cada 15 pops (el del CEO, js/comun/partida/pulsar.js): null si `id` no es místico; 'no' si no vale en este nivel (el mítico en jefes y carreras);
+  // 'solo' si salta SOLO al llenarse (su hueco lo tapa el botón)
+  const pasiva = (T, id) => (!T || !PP_COMP.MIS || !PP_COMP.MIS.includes(id) ? null : R.valeAqui(id, contexto(T)) ? 'solo' : 'no');
+  // salta solo tras el toque que lo llenó; mientras dure una entrada de estrella o la pausa, espera. Un solo reloj, que se apaga si cambia el nivel
+  const espera = { reloj: null };
+  function saltaSolo(T, id, hace) {
+    clearTimeout(espera.reloj);
+    espera.reloj = setTimeout(function intenta() {
+      espera.reloj = null;
+      if (!PP_P || PP_P.T !== T || T.hecho || PP_PANT.actual !== 'sala') return;
+      if (ESC.activa() || PP_PANT.pausa) { espera.reloj = setTimeout(intenta, 400); return; }
+      hace(Math.max(0, ppEquipoNivel(T.d).indexOf(id)));
+    }, 350);
+  }
+  return Object.freeze({ botones, aplica, pulsa, pasiva, saltaSolo });
 })();
 
 ;

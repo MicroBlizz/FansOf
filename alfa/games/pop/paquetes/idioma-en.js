@@ -1507,7 +1507,9 @@ IDIOMA.add({
   "Ahí no hay nada que hacer pop": "Nothing to pop there",
   "¡Tu místico está listo! Tócalo y luego toca el tablero.": "Your mystic is ready! Tap it, then tap the board.",
   "¡Tu místico está listo! Tócalo y mira qué pasa.": "Your mystic is ready! Tap it and see what happens.",
-  "¡USAR!": "USE!", "Ahora no": "Not now"
+  "¡USAR!": "USE!", "Ahora no": "Not now",
+  "¡CRUZ DORADA!": "GOLDEN CROSS!", "¡EQUIS DORADA!": "GOLDEN X!", "¡LLUVIA DE RAYOS!": "LIGHTNING RAIN!", "¡BOMBA DORADA!": "GOLDEN BOMB!",
+  "¡SUPERBOMBA DORADA!": "GOLDEN SUPERBOMB!", "¡CAMPEÓN MÍTICO!": "MYTHIC CHAMPION!", "¡VICTORIA MÍTICA!": "MYTHIC VICTORY!"
 });
 
 ;

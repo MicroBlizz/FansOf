@@ -206,6 +206,7 @@ const PP_RAID_SUCESOS = (() => {
   const ERRORES = Object.freeze({
     sin_cuenta: 'Entra con tu cuenta para jugar la raid.', sin_rol_alfa: 'La raid de prueba es solo para probadores.',
     sin_red: 'Sin conexión. Reintentando…', raid_no_existe: 'Esta raid ya no existe.',
+    fallo_servidor: 'El servidor no responde. Prueba en un rato.',
   });
   function error(r, motivo) {
     r.pintadas.fill(-1);   // lo local pudo quedarse por delante: al siguiente estado se repinta todo

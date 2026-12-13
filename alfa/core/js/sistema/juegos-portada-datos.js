@@ -28,8 +28,8 @@ const JUEGOS_PORTADA_DATOS = (() => {
   };
   const pide = () => {
     if (typeof fetch !== 'function' || !/^https?:$/.test(location.protocol) || /[?&]sinflags\b/.test(location.search)) return;
-    fetch(URL_TABLA, { cache: 'no-store', headers: { apikey: CLAVE } })
-      .then(r => { if (!r.ok) throw new Error('juego_portada ' + r.status); return r.json(); })
+    RED_TOPE.pideTexto(URL_TABLA, { cache: 'no-store', headers: { apikey: CLAVE } })   // el tope cubre también el cuerpo
+      .then(({ r, cuerpo }) => { if (!r.ok) throw new Error('juego_portada ' + r.status); return JSON.parse(cuerpo); })
       .then(recibe, () => { /* sin red, 404 o JSON roto: se queda lo guardado */ });
   };
   const plataforma = () => (typeof NUCLEO !== 'undefined' && NUCLEO.alfa ? 'alfa' : 'web');

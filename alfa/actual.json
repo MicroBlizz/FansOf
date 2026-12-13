@@ -1,8 +1,8 @@
 {
- "build": 1961,
- "hash": "5151d4f",
- "fecha": "2026-12-13T00:59:07Z",
- "mensaje": "Pop: místicos más espectaculares (tarea 839)",
+ "build": 1962,
+ "hash": "169d96c",
+ "fecha": "2026-12-13T01:32:11Z",
+ "mensaje": "Merge origin/main; SQL de claves pasa a 325 y el ADR a 418 (los números ya estaban cogidos)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

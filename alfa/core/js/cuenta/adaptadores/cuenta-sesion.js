@@ -2,17 +2,20 @@
 // con la que cuenta.js habla con el servidor. Una sola renovación a la vez, también entre pestañas (candado del navegador). Si el servidor rechaza la
 // renovación, esa sesión se olvida y se sigue como invitado (con una cuenta de verdad se avisa de que hay que entrar otra vez).
 //   CUENTA_SESION.crea({ servidor, clave, sesion, leer, escribir })   sesion: la clave donde se guarda; leer(k, defecto) y escribir(k, valor): el almacén
-//     pedir(ruta, opciones, token)   llamada a Supabase: devuelve el JSON, o lanza un Error con .estado (el HTTP)
+//     pedir(ruta, opciones, token)   llamada a Supabase: devuelve el JSON, o lanza un Error con .estado (el HTTP). Con 15 s de tope (RED_TOPE); opciones.tope pone otro (RED_TOPE.MS_LARGO, 60 s: renovar el
+//       token, que rota el refresh token, y subir o bajar la partida); tope = 0 (o null) la manda SIN tope y no se pasa a fetch: solo las funciones de borde de pagos, porque
+//       cortar dejaría al cliente mostrando error de una compra que el servidor sí dio (ADR 418)
 //     token()                        promesa del token de acceso vigente (renovándolo o creando el invitado si hace falta)
 //     deSesion(datos)                la sesión de aquí a partir de lo que contesta Supabase
 'use strict';
 const CUENTA_SESION = (() => {
   function crea({ servidor, clave, sesion, leer, escribir }) {
     async function pedir(ruta, opciones = {}, token) {
+      const { tope, ...op } = opciones;   // tope: ms; sin darlo, 15 s; 0 o null, sin tope
       const cab = { apikey: clave, 'Content-Type': 'application/json' }; if (token) cab.Authorization = 'Bearer ' + token;
       if (NUCLEO.alfa) cab['X-Plataforma'] = 'alfa';   // solo la copia de pruebas la declara (la release no manda nada nuevo)
-      const r = await fetch(servidor + ruta, Object.assign({ cache: 'no-store' }, opciones, { headers: cab }));
-      const cuerpo = await r.text(); const datos = cuerpo ? JSON.parse(cuerpo) : null;
+      const { r, cuerpo } = await RED_TOPE.pideTexto(servidor + ruta, Object.assign({ cache: 'no-store' }, op, { headers: cab }), tope === undefined ? RED_TOPE.MS : tope);   // el tope cubre también leer el cuerpo (sin .estado: fallo de red)
+      const datos = cuerpo ? JSON.parse(cuerpo) : null;
       if (!r.ok) { const e = new Error((datos && (datos.msg || datos.message || datos.error_description)) || ('HTTP ' + r.status)); e.estado = r.status; throw e; }
       return datos;
     }
@@ -29,8 +32,8 @@ const CUENTA_SESION = (() => {
       let s = leer(sesion, null);
       if (s && s.caduca - Date.now() > 60000) return s.access;
       try {
-        if (s && s.refresh) s = deSesion(await pedir('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: JSON.stringify({ refresh_token: s.refresh }) }));
-        else s = deSesion(await pedir('/auth/v1/signup', { method: 'POST', body: JSON.stringify({ data: {} }) }));
+        if (s && s.refresh) s = deSesion(await pedir('/auth/v1/token?grant_type=refresh_token', { method: 'POST', tope: RED_TOPE.MS_LARGO, body: JSON.stringify({ refresh_token: s.refresh }) }));
+        else s = deSesion(await pedir('/auth/v1/signup', { method: 'POST', tope: RED_TOPE.MS_LARGO, body: JSON.stringify({ data: {} }) }));
       } catch (e) {
         // otra pestaña pudo renovarla a la vez: se usa la suya si ya está
         const otra = leer(sesion, null); if (otra && otra.caduca - Date.now() > 60000) return otra.access;

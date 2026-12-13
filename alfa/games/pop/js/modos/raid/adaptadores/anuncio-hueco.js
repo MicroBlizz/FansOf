@@ -10,7 +10,7 @@
 // · regala(r, k): ¿se puede ver ya un anuncio que da 1 objeto k? (la marca del botón)
 // · boton(r, k, avisa): el botón VER ANUNCIO: +1 de un objeto que se regala, para ponerlo en otra ventana (la de comprar).
 // · abre(r, k, avisa): la abre; `avisa(texto, color)` saca un letrero en la raid (el de PP_RAID_USA).
-// Lee de Pop: SAVE, ppTengo, ppGuarda, ppAbre, ppCierra, ppBoton, ppIcono, ppHayAnuncios, ppVerAnuncio, ppBoing, play, tr, PP_CFG. Depende de PP_RAID_OBJETOS.
+// Lee de Pop: SAVE, ppTengo, ppGuarda, ppAbre, ppCierra, ppBoton, ppIcono, ppHayAnuncios, ppVerAnuncio, ppBoing, play, tr, PP_CFG. Depende de PP_RAID_OBJETOS y PP_RAID_ANUNCIO_COLA (el anuncio visto sin red se guarda y se apunta al volver: ADR 418).
 'use strict';
 const PP_RAID_ANUNCIO = (() => {
   const cifras = () => PP_CFG.raid.objetos;
@@ -45,11 +45,16 @@ const PP_RAID_ANUNCIO = (() => {
 
   // el anuncio se ha visto entero: el servidor apunta el hueco y la barra se repinta con el tope nuevo
   async function visto(r, k, avisa) {
-    const res = await r.sinc.anuncio(k), h = huecos(k);
+    const clave = PP_RAID_ANUNCIO_COLA.clave(), res = await r.sinc.anuncio(k, clave), h = huecos(k);
     r.hudT = 0;
     if (res.ok && regalo(k) > 0) { mete(k, regalo(k)); play('ppPremio'); avisa(tr(REGALO[k].letrero), '#b8ffb0'); return; }
     if (res.ok && k === 'superbomba') { play('ppPremio'); avisa(tr('+{n} superbombas más', { n: h }), '#b8ffb0'); return; }   // sin tope semanal (tarea 368)
     if (res.ok) { play('ppPremio'); avisa(h === 1 ? tr('+1 hueco esta semana') : tr('+{n} huecos esta semana', { n: h }), '#b8ffb0'); return; }
+    if (res.motivo === 'sin_red' && !res.sinClave) {   // ADR 418: el anuncio visto no se pierde, se guarda con su clave y se apunta al volver la red
+      PP_RAID_ANUNCIO_COLA.apunta(r.sinc.raid(), k, clave, regalo(k));
+      avisa(tr('Sin conexión: te lo apuntamos cuando vuelva la red'));
+      return;
+    }
     ppBoing(0.7);
     avisa(tr(MOTIVOS[res.motivo] || 'No se ha podido apuntar. Prueba otra vez en un rato.'));
   }

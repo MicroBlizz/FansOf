@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-9.js (construir, ADR 276): 29 archivos; la tabla de líneas va en games/pop/paquetes/juego-9.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-9.js (construir, ADR 276): 30 archivos; la tabla de líneas va en games/pop/paquetes/juego-9.js.lineas.json
 // Fans of Pop · RAID, la VENTANA DEL PREMIO de la burbuja sorpresa (adaptador de pantalla, tarea 626; boceto elegido por Pepins el 05-12-2026):
 // marco arcoíris, la burbuja sorpresa arriba, una ruleta de ~1,3 s que pasa por los premios y para en el ganado, el premio en grande y «¡Bien!».
 // · premio(indice, x, y): la llama el cobro (sorpresa-cobro.js) cuando el premio ya está pagado. Si llegan varias seguidas van EN COLA, una
@@ -304,6 +304,7 @@ const PP_RAID_SUCESOS = (() => {
   const ERRORES = Object.freeze({
     sin_cuenta: 'Entra con tu cuenta para jugar la raid.', sin_rol_alfa: 'La raid de prueba es solo para probadores.',
     sin_red: 'Sin conexión. Reintentando…', raid_no_existe: 'Esta raid ya no existe.',
+    fallo_servidor: 'El servidor no responde. Prueba en un rato.',
   });
   function error(r, motivo) {
     r.pintadas.fill(-1);   // lo local pudo quedarse por delante: al siguiente estado se repinta todo
@@ -319,6 +320,42 @@ const PP_RAID_SUCESOS = (() => {
 if (typeof module !== 'undefined') module.exports = PP_RAID_SUCESOS;
 
 ;
+// Fans of Pop · RAID, la COLA del anuncio visto sin red (adaptador, tarea 695, ADR 418): junta la pieza js/modos/raid/aplicacion/anuncio-pendiente.js con la
+// partida del móvil (SAVE.raidAnuncios, guardada con ppGuarda) y la red de la raid (PP_RAID_PANTALLA.red()). El regalo entra en la mochila (SAVE.ayudas).
+// · apunta(raid, tipo, clave, regalo): guarda el anuncio visto y prueba a mandarlo ya. · clave(): una clave nueva para un anuncio.
+// · alCamino(): lo llama el botón del camino al pintarse (js/modos/raid/adaptadores/camino.js); si hay algo guardado, lo intenta como mucho una vez por minuto.
+//   Al volver la red lo intenta sola la cola de core ('online').
+// Lee de Pop: CAJA (si está), SAVE, ppGuarda, ppTengo, play, PP_RAID_PANTALLA. Depende de PP_RAID_ANUNCIO_PEND, PP_RAID_CLAVE y COLA.
+'use strict';
+const PP_RAID_ANUNCIO_COLA = (() => {
+  const OTRA_VEZ_MS = 60000;
+  let C = null, proxima = 0;
+  const lista = () => SAVE.raidAnuncios || (SAVE.raidAnuncios = []);
+  function da(e) {
+    if (!(e.regalo > 0)) return;
+    SAVE.ayudas = SAVE.ayudas || {};
+    SAVE.ayudas[e.tipo] = ppTengo(e.tipo) + e.regalo;
+    ppGuarda();
+    play('ppPremio');
+  }
+  // un error de programación va a la caja negra (core/js/sistema/caja-negra.js): solo un tipo corto y ids de catálogo, nada personal
+  const caja = datos => { if (typeof CAJA !== 'undefined') CAJA.suceso('pop_raid_error', datos); };
+  const fallo = e => caja({ donde: 'anuncio_regalo', tipo: e.tipo });
+  const cola = () => C || (C = PP_RAID_ANUNCIO_PEND.crea({ red: () => PP_RAID_PANTALLA.red(), lista, guarda: () => ppGuarda(), da, fallo }));
+  const claves = PP_RAID_CLAVE.crea();   // la misma pieza que da las claves de las tandas (js/modos/raid/adaptadores/clave.js)
+  const clave = () => claves.nueva();
+  const apunta = (raid, tipo, claveDe, regalo) => cola().apunta(PP_RAID_ANUNCIO_PEND.entrada(raid, tipo, claveDe, regalo));
+  function alCamino() {
+    if (Date.now() < proxima) return;
+    if (lista().length === 0 && !C) return;   // nada guardado y la cola aún sin crear: no hay nada que escuchar
+    proxima = Date.now() + OTRA_VEZ_MS;
+    cola().envia().catch(e => { console.warn('Pop: no se pudo mandar el anuncio de la raid', e); caja({ donde: 'anuncio_cola' }); });
+  }
+  return Object.freeze({ apunta, alCamino, clave });
+})();
+if (typeof module !== 'undefined') module.exports = PP_RAID_ANUNCIO_COLA;
+
+;
 // Fans of Pop · RAID, el ANUNCIO para usar más objetos (adaptador de pantalla, tarea 495, Pepins, 01-12-2026): quien llega al tope de la semana
 // de un objeto (PP_CFG.raid.objetos: topes y anuncios, 2 por objeto) y aún tiene alguno en la mochila ve una ventana «Ya has usado las/los N» con
 // VER ANUNCIO: +N HUECOS. Visto entero, el servidor apunta el anuncio (servidor/223) y el tope de ese objeto sube (3; la superbomba, 1): el
@@ -331,7 +368,7 @@ if (typeof module !== 'undefined') module.exports = PP_RAID_SUCESOS;
 // · regala(r, k): ¿se puede ver ya un anuncio que da 1 objeto k? (la marca del botón)
 // · boton(r, k, avisa): el botón VER ANUNCIO: +1 de un objeto que se regala, para ponerlo en otra ventana (la de comprar).
 // · abre(r, k, avisa): la abre; `avisa(texto, color)` saca un letrero en la raid (el de PP_RAID_USA).
-// Lee de Pop: SAVE, ppTengo, ppGuarda, ppAbre, ppCierra, ppBoton, ppIcono, ppHayAnuncios, ppVerAnuncio, ppBoing, play, tr, PP_CFG. Depende de PP_RAID_OBJETOS.
+// Lee de Pop: SAVE, ppTengo, ppGuarda, ppAbre, ppCierra, ppBoton, ppIcono, ppHayAnuncios, ppVerAnuncio, ppBoing, play, tr, PP_CFG. Depende de PP_RAID_OBJETOS y PP_RAID_ANUNCIO_COLA (el anuncio visto sin red se guarda y se apunta al volver: ADR 418).
 'use strict';
 const PP_RAID_ANUNCIO = (() => {
   const cifras = () => PP_CFG.raid.objetos;
@@ -366,11 +403,16 @@ const PP_RAID_ANUNCIO = (() => {
 
   // el anuncio se ha visto entero: el servidor apunta el hueco y la barra se repinta con el tope nuevo
   async function visto(r, k, avisa) {
-    const res = await r.sinc.anuncio(k), h = huecos(k);
+    const clave = PP_RAID_ANUNCIO_COLA.clave(), res = await r.sinc.anuncio(k, clave), h = huecos(k);
     r.hudT = 0;
     if (res.ok && regalo(k) > 0) { mete(k, regalo(k)); play('ppPremio'); avisa(tr(REGALO[k].letrero), '#b8ffb0'); return; }
     if (res.ok && k === 'superbomba') { play('ppPremio'); avisa(tr('+{n} superbombas más', { n: h }), '#b8ffb0'); return; }   // sin tope semanal (tarea 368)
     if (res.ok) { play('ppPremio'); avisa(h === 1 ? tr('+1 hueco esta semana') : tr('+{n} huecos esta semana', { n: h }), '#b8ffb0'); return; }
+    if (res.motivo === 'sin_red' && !res.sinClave) {   // ADR 418: el anuncio visto no se pierde, se guarda con su clave y se apunta al volver la red
+      PP_RAID_ANUNCIO_COLA.apunta(r.sinc.raid(), k, clave, regalo(k));
+      avisa(tr('Sin conexión: te lo apuntamos cuando vuelva la red'));
+      return;
+    }
     ppBoing(0.7);
     avisa(tr(MOTIVOS[res.motivo] || 'No se ha podido apuntar. Prueba otra vez en un rato.'));
   }
@@ -643,6 +685,7 @@ const PP_RAID_PANTALLA = (() => {
   const modoLocal = () => new URLSearchParams(location.search).get('raid') === 'local' && ppEsPruebas();
 
   /* ---------- la red ---------- */
+  const claves = PP_RAID_CLAVE.crea();   // la clave de cada tanda: así una que falla por red se reintenta sin cobrar dos veces (ADR 418)
   // en local cada pestaña es un jugador distinto (su nombre se guarda mientras dure la pestaña)
   function usuarioLocal() {
     let u = sessionStorage.getItem('pp_raid_yo');
@@ -798,7 +841,7 @@ const PP_RAID_PANTALLA = (() => {
     const programa = (fn, ms) => { const h = setTimeout(fn, ms); return () => clearTimeout(h); };
     const r = {
       id, zona, hud, dibujo, trozosZona: CAM.trozosDeZona(zona), antes: PP_PANT.actual,
-      sinc: PP_RAID_SINCRONIA.crea({ red, raid: id, cfg: PP_CFG.raid, reloj: Date.now, programa, pelea: () => true, visible: () => R === r && PP_PANT.actual === 'raid' && !document.hidden }),
+      sinc: PP_RAID_SINCRONIA.crea({ red, raid: id, cfg: PP_CFG.raid, reloj: Date.now, programa, clave: claves.nueva, pelea: () => true, visible: () => R === r && PP_PANT.actual === 'raid' && !document.hidden }),
       lejos: PP_RAID_LEJOS.crea({ lienzo: creaLienzo(CAM.LADO, CAM.LADO), dibujo: dibujo.pixeles, colores, zona }),
       // los botones del primer mundo de Pop (bm-boton; si no están, la burbuja de siempre), cada uno con una de sus caritas variadas
       cerca: PP_RAID_CERCA.crea({
@@ -1121,6 +1164,7 @@ const PP_RAID_CAMINO = (() => {
   // el botón del camino: si quedó sin cobrar el premio de la raid pasada, primero su ventana y al cerrarla, la raid de esta semana
   const entra = () => PP_RAID_PREMIO.anterior(abreRaid) || abreRaid();
   function boton(L) {
+    PP_RAID_ANUNCIO_COLA.alCamino();   // el anuncio visto sin red que espera en la partida se vuelve a mandar (js/modos/raid/adaptadores/anuncio-cola.js)
     PP_RAID_PREMIO.alCamino();   // una vez por sesión: ¿hay un premio de raid por cobrar? (js/modos/raid/adaptadores/premio.js)
     const aviso = ppPrimerosVe('raid') && (PP_RAID_ENLACE.nueva(SAVE.raidVista, lunes()) || PP_RAID_PREMIO.hay());
     const b = document.createElement('button'); b.type = 'button';

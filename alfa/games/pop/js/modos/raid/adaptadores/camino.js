@@ -24,6 +24,7 @@ const PP_RAID_CAMINO = (() => {
   // el botón del camino: si quedó sin cobrar el premio de la raid pasada, primero su ventana y al cerrarla, la raid de esta semana
   const entra = () => PP_RAID_PREMIO.anterior(abreRaid) || abreRaid();
   function boton(L) {
+    PP_RAID_ANUNCIO_COLA.alCamino();   // el anuncio visto sin red que espera en la partida se vuelve a mandar (js/modos/raid/adaptadores/anuncio-cola.js)
     PP_RAID_PREMIO.alCamino();   // una vez por sesión: ¿hay un premio de raid por cobrar? (js/modos/raid/adaptadores/premio.js)
     const aviso = ppPrimerosVe('raid') && (PP_RAID_ENLACE.nueva(SAVE.raidVista, lunes()) || PP_RAID_PREMIO.hay());
     const b = document.createElement('button'); b.type = 'button';

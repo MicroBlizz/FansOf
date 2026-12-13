@@ -50,6 +50,7 @@ const PP_RAID_PANTALLA = (() => {
   const modoLocal = () => new URLSearchParams(location.search).get('raid') === 'local' && ppEsPruebas();
 
   /* ---------- la red ---------- */
+  const claves = PP_RAID_CLAVE.crea();   // la clave de cada tanda: así una que falla por red se reintenta sin cobrar dos veces (ADR 418)
   // en local cada pestaña es un jugador distinto (su nombre se guarda mientras dure la pestaña)
   function usuarioLocal() {
     let u = sessionStorage.getItem('pp_raid_yo');
@@ -205,7 +206,7 @@ const PP_RAID_PANTALLA = (() => {
     const programa = (fn, ms) => { const h = setTimeout(fn, ms); return () => clearTimeout(h); };
     const r = {
       id, zona, hud, dibujo, trozosZona: CAM.trozosDeZona(zona), antes: PP_PANT.actual,
-      sinc: PP_RAID_SINCRONIA.crea({ red, raid: id, cfg: PP_CFG.raid, reloj: Date.now, programa, pelea: () => true, visible: () => R === r && PP_PANT.actual === 'raid' && !document.hidden }),
+      sinc: PP_RAID_SINCRONIA.crea({ red, raid: id, cfg: PP_CFG.raid, reloj: Date.now, programa, clave: claves.nueva, pelea: () => true, visible: () => R === r && PP_PANT.actual === 'raid' && !document.hidden }),
       lejos: PP_RAID_LEJOS.crea({ lienzo: creaLienzo(CAM.LADO, CAM.LADO), dibujo: dibujo.pixeles, colores, zona }),
       // los botones del primer mundo de Pop (bm-boton; si no están, la burbuja de siempre), cada uno con una de sus caritas variadas
       cerca: PP_RAID_CERCA.crea({

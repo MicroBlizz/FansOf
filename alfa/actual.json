@@ -1,8 +1,8 @@
 {
- "build": 1976,
- "hash": "efcc2af",
- "fecha": "2026-12-13T15:39:04Z",
- "mensaje": "Pop: fuera el turquesa de los botones, cada función su color (tarea 416 del tablero, ADR 421)",
+ "build": 1977,
+ "hash": "349da0e",
+ "fecha": "2026-12-13T19:17:37Z",
+ "mensaje": "Pop: la ventana que sustituye a otra empieza arriba y se repinta entera (tarea 848 del tablero, ADR 422)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

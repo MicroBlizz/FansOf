@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 121 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 123 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · PARTIDA: el camino por los MUNDOS (js/comun/mundos/niveles.js), nivel a nivel, y el MODO DIFÍCIL de cada mundo ya ganado.
 // Entrar en un nivel, el equipo de amigos (slimes) de cada nivel, las estrellas, ganar o perder, el paso de un mundo al siguiente y el
 // guardado del camino para seguir otro día. El toque y lo que hacen los amigos en el tablero (combos, premios, saltos) están en
@@ -3819,6 +3819,54 @@ const PP_TABLERO_VIDA = (() => {
 })();
 
 ;
+// Fans of Pop · EL ENCUADRE DEL FONDO, las reglas (tarea 761, Pepins 13-12-2026): en algunos mundos los botones de abajo del camino tapan
+// lo importante del dibujo de Yoshi. Sin tocar el dibujo, se sube al pintarlo esa fracción del alto, y la franja de abajo se rellena con
+// el propio fondo reflejado (queda bajo los botones), como hizo la región 4 en sus PNG (herramientas/comfyui/pop/preparar_region4.py, SUBE).
+// Dominio puro: sin DOM ni lienzo. trozos() dice qué rectángulos de la imagen se pintan y dónde; lo pinta js/comun/camino/fondo-encuadre.js.
+'use strict';
+const PP_FONDO_ENCUADRE_REGLAS = Object.freeze((() => {
+  // elegidos por Pepins con capturas del camino (13-12): la colmena se queda como está; el mirador sube poco para no cortar el globo
+  const SUBE = Object.freeze({ 'fondo-mirador': 0.10, 'fondo-cueva': 0.14, 'fondo-volcan': 0.12, 'fondo-aurora': 0.15, 'fondo-tesoro': 0.10 });
+  const de = k => SUBE[k] || 0;
+  const rect = (sx, sy, sw, sh, dy, espejo) => Object.freeze({ sx, sy, sw, sh, dx: 0, dy, dw: sw, dh: sh, espejo });
+  // lo que se pinta, en orden, en un lienzo de w×h con la imagen original de w×h: el dibujo subido y, debajo, su franja de abajo reflejada
+  function trozos(sube, w, h) {
+    const c = Math.round(h * Math.min(Math.max(sube, 0), 0.5));
+    if (!c) return Object.freeze([rect(0, 0, w, h, 0, false)]);
+    return Object.freeze([rect(0, c, w, h - c, 0, false), rect(0, h - c, w, c, h - c, true)]);
+  }
+  return { de, trozos, SUBE };
+})());
+
+;
+// Fans of Pop · EL ENCUADRE DEL FONDO en el lienzo (tarea 761): prepara una sola vez, en un lienzo aparte, el dibujo de fondo subido según
+// js/comun/camino/fondo-encuadre-reglas.js, y lo devuelve en lugar de la imagen. Lo usa ppPintaFondo (js/comun/dibujo/fondo.js).
+'use strict';
+const PP_FONDO_ENCUADRE = (() => {
+  const R = PP_FONDO_ENCUADRE_REGLAS;
+  const hechos = new Map();   // imagen original -> su lienzo ya encuadrado
+  function pinta(c, im, t) {
+    if (!t.espejo) { c.drawImage(im, t.sx, t.sy, t.sw, t.sh, t.dx, t.dy, t.dw, t.dh); return; }
+    c.save(); c.translate(0, t.dy + t.dh); c.scale(1, -1); c.drawImage(im, t.sx, t.sy, t.sw, t.sh, t.dx, 0, t.dw, t.dh); c.restore();
+  }
+  function prepara(k, im, sube) {
+    const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+    const lz = document.createElement('canvas'); lz.width = w; lz.height = h;
+    const c = lz.getContext('2d'); c.imageSmoothingEnabled = !PP_YOSHI.esPixel(k);   // un mundo píxel, sin suavizado
+    for (const t of R.trozos(sube, w, h)) pinta(c, im, t);
+    return lz;
+  }
+  // el dibujo del fondo `k` listo para pintar: el subido si el mundo lo pide, si no la misma imagen (también si aún no ha cargado)
+  function de(k, im) {
+    const sube = R.de(k);
+    if (!sube || !im || !(im.naturalWidth || im.width)) return im;
+    if (!hechos.has(im)) hechos.set(im, prepara(k, im, sube));
+    return hechos.get(im);
+  }
+  return Object.freeze({ de });
+})();
+
+;
 // Fans of Pop · EL FONDO de los mundos (antes en pintar.js): el dibujo de Yoshi a pantalla entera, de noche o en rojo según la dificultad,
 // y lo que flota por delante (figuras y burbujitas). Desde la tarea 655 (ADR 320) lo que flota se mueve como en agua al inclinar el móvil
 // (INCLINACION de core y las reglas de js/comun/dibujo/agua-reglas.js); el dibujo de fondo no se mueve nunca (Pepins: «me marea»).
@@ -3843,7 +3891,7 @@ const PP_FONDO_AGUA = (() => {
 function ppPintaFondo(c, k, t, noche = false) {
   PP_YOSHI.pide(k);   // y, si es de la región 2, sus dibujos
   const pesImg = noche === 2 && PP_IMG[k + '-pesadilla'];   // la Pesadilla pintada por Yoshi (js/comun/dibujo/yoshi-nuevo.js)
-  const im = pesImg || PP_IMG[k];
+  const im = pesImg || PP_FONDO_ENCUADRE.de(k, PP_IMG[k]);   // algunos mundos, recolocados para que el camino no tape el dibujo (tarea 761)
   if (im) { c.imageSmoothingEnabled = PP_LISO && !PP_YOSHI.esPixel(k); c.drawImage(im, 0, 0, 540, PP_V.H); }   // un mundo píxel, sin suavizado
   else {
     const gr = c.createLinearGradient(0, 0, 0, PP_V.H); gr.addColorStop(0, k === 'fondo-jefe' ? '#ffe3a8' : '#ffd1ec'); gr.addColorStop(1, k === 'fondo-jefe' ? '#ffb8d0' : '#c8f0ff');

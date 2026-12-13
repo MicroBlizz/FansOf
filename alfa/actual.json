@@ -1,8 +1,8 @@
 {
- "build": 1973,
- "hash": "9d60b83",
- "fecha": "2026-12-13T12:02:37Z",
- "mensaje": "Pop: la ficha de cobros cuenta el aviso del año que no vale (tarea 424 del tablero)",
+ "build": 1974,
+ "hash": "e627a72",
+ "fecha": "2026-12-13T13:29:49Z",
+ "mensaje": "Pop: quita el flag pop-avance-dificultad y deja solo el avance por dificultad (tarea 809 del tablero)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 122 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 121 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · PARTIDA: el camino por los MUNDOS (js/comun/mundos/niveles.js), nivel a nivel, y el MODO DIFÍCIL de cada mundo ya ganado.
 // Entrar en un nivel, el equipo de amigos (slimes) de cada nivel, las estrellas, ganar o perder, el paso de un mundo al siguiente y el
 // guardado del camino para seguir otro día. El toque y lo que hacen los amigos en el tablero (combos, premios, saltos) están en
@@ -22,15 +22,15 @@ function ppGuardaCamino() {
 function ppSigueCamino() { if (!SAVE.run || SAVE.run.v !== 2) return false; PP_P = Object.assign({ T: null, dif: {}, estD: {}, pes: {}, estP: {}, pendientes: [] }, JSON.parse(JSON.stringify(SAVE.run))); PP_P = PP_AVANCE.migra(PP_P, ppAvanceCfg()); return true; }   // la migración solo añade (js/comun/partida/avance-juego.js)
 // --- el jefe PENDIENTE (tarea #95, js/comun/camino/saltar-jefe.js): PP_P.pendientes = mundos cuyo jefe se saltó pagando perlas; el camino ya va por delante ---
 const ppPendiente = m => PP_SALTO.esPendiente(PP_P.pendientes, m);
-// --- el modo difícil: se abre al ganar al jefe (PP_P.dif[m] = niveles pasados); con el flag, todo mundo abierto ofrece las tres tras el tramo ---
-const ppDifAbierto = m => (ppAvanceDificultad() ? ppAvanceOfrece(m, 1) : PP_SALTO.difAbierto(PP_P.nivel, ppInicioMundo(m) + PP_MUNDOS[m].niveles, ppPendiente(m)));
-// por qué nivel (desde 0) va el camino de ese mundo y modo; con el flag, el avance de ese modo (avance-camino.js)
-const ppVaPor = (m, dif) => ppAvanceDificultad() ? ppAvanceVaPor(m, dif) : (dif === 2 ? (PP_P.pes || {})[m] || 0 : dif ? PP_P.dif[m] || 0 : PP_SALTO.vaPor(PP_P.nivel, ppInicioMundo(m), PP_MUNDOS[m].niveles, ppPendiente(m)));
+// --- el modo difícil: se abre al ganar al jefe (PP_P.dif[m] = niveles pasados); todo mundo abierto ofrece las tres tras el tramo ---
+const ppDifAbierto = m => ppAvanceOfrece(m, 1);
+// por qué nivel (desde 0) va el camino de ese mundo y modo; el avance de ese modo (avance-camino.js)
+const ppVaPor = (m, dif) => ppAvanceVaPor(m, dif);
 // la PESADILLA se abre al ganar su difícil entero (mundos/niveles.js, ppNivelPesadilla)
-const ppPesAbierta = m => (ppAvanceDificultad() ? ppAvanceOfrece(m, 2) : (PP_P.dif[m] || 0) >= PP_MUNDOS[m].niveles);
+const ppPesAbierta = m => ppAvanceOfrece(m, 2);
 const ppEstDe = dif => (dif === 2 ? (PP_P.estP = PP_P.estP || {}) : dif ? PP_P.estD : PP_P.est);   // el récord de estrellas de ese modo
 // el mundo del camino ahora; sin partida abierta, el guardado o el primero
-const ppMundoActual = () => ppMundoAbierto();   // js/comun/partida/avance-juego.js: con el flag, el más alto abierto en cualquier dificultad (tarea 809)
+const ppMundoActual = () => ppMundoAbierto();   // js/comun/partida/avance-juego.js: el más alto abierto en cualquier dificultad (tarea 809)
 // el equipo que ayuda en el nivel `d`: el de su modo (js/comun/coleccion/coleccion-juego.js, tarea #142)
 // (en una práctica guiada, nadie: ni premios, ni habilidades, ni carga de saltos; js/comun/practicas/practica-juego.js)
 const ppEquipoNivel = d => (d && d.practica ? [] : ppEquipoDe(ppModoDeNivel(d)));
@@ -140,14 +140,9 @@ function ppTutorialesNivel(d) {
   if (SAVE.monedas > 0) ppTutorial('monedas');
   if (PP_P && PP_P.T && PP_ZOOM.activo(PP_P.T.n)) ppTutorial('zoom');   // tarea 571: el zoom con los dedos de los tableros de 7x7 o más
 }
-// el camino solo avanza si era el siguiente nivel. `saltado`: era un jefe pendiente (saltar-jefe-juego.js): cuenta como nuevo, el camino ya iba por delante
+// el camino solo avanza si era el siguiente nivel de esa dificultad; `saltado`: era un jefe pendiente (saltar-jefe-juego.js): cuenta como nuevo, el camino ya iba por delante
 function ppAvanzaCamino(d, g) {
-  if (ppAvanceDificultad()) return ppAvanceGana(d, g);   // con el flag: la pieza PP_AVANCE manda (js/comun/partida/avance-juego.js)
-  if (d.dif === 2) { PP_P.pes = PP_P.pes || {}; if (d.l - 1 !== (PP_P.pes[d.mundo] || 0)) return { nuevo: false }; PP_P.pes[d.mundo] = d.l; return { nuevo: true }; }
-  if (d.dif) { if (d.l - 1 !== (PP_P.dif[d.mundo] || 0)) return { nuevo: false }; PP_P.dif[d.mundo] = d.l; return { nuevo: true }; }
-  if (g === PP_P.nivel) { PP_P.nivel++; return { nuevo: true }; }
-  if (d.jefe && ppGanaPendiente(d.mundo)) return { nuevo: true, saltado: true };
-  return { nuevo: false };
+  return ppAvanceGana(d, g);   // la pieza PP_AVANCE manda (js/comun/partida/avance-juego.js)
 }
 function ppSalaHecha() {
   const T = PP_P.T, d = T.d, g = d.g; play('ppSala');
@@ -170,19 +165,21 @@ function ppSalaHecha() {
   T.antes = { racha: SAVE.racha || 0, hucha: SAVE.hucha || 0, nuevo };   // la pantalla de victoria enseña lo que suman la racha y la hucha
   if (nuevo) ppPremiosCandy(d, T.estrellas);   // racha, hucha y puntos del pase (js/comun/pase/pase.js y js/comun/tienda/ofertas.js)
   ppViasAlGanar(T, nuevo, presos);   // rescate, cofre, jefe y duelos dan compañeros (js/comun/coleccion/companeros-vias.js)
-  if (ppVentanaJefe(d, nuevo, saltado, abre)) return;
+  if (ppVentanaJefe(d, nuevo, abre)) return;
   if (!presos.length) { ppVentanaSalaHecha(); return; }
   play('ppRescate');
-  if (T.rescates) ppVentanaRescateCole(T.rescates); else ppVentanaRescate(presos);   // con el flag, ya están en la colección
+  if (T.rescates) ppVentanaRescateCole(T.rescates); else ppVentanaRescate(presos);   // ya están en la colección
 }
-// la ventana del jefe ganado; devuelve si salió. Con el flag (tarea 809) solo si este jefe abre un mundo (`abre`), en cualquier dificultad
-function ppVentanaJefe(d, nuevo, saltado, abre) {
+// la ventana del jefe ganado; devuelve si salió. Sale si este jefe abre un mundo (`abre`, en cualquier dificultad), o si es el jefe fácil del último
+// mundo del juego (¡Pronto llegan más mundos!), o si con él toca el final de una región (solo con una victoria fácil, ppHistoriaFinal)
+function ppVentanaJefe(d, nuevo, abre) {
   if (!nuevo || !d.jefe) return false;
-  if (ppAvanceDificultad()) { if (abre === null) return false; play('ppVictoria'); ppVentanaMundoAbre(abre, d.dif); return true; }
+  if (abre === null && (d.dif || !ppVentanaJefeToca(d))) return false;
   play('ppVictoria');
-  if (d.dif) ppVentanaMundoNuevo(d.dif); else ppVentanaMundoNuevo(false, saltado);
+  ppVentanaMundoAbre(abre, d.dif);
   return true;
 }
+const ppVentanaJefeToca = d => d.mundo + 1 >= PP_MUNDOS.length || ppHistoriaFinal(0) !== '';
 // un amigo se une al equipo (si está lleno, `fuera` es el que se va)
 function ppRecluta(id, fuera) {
   if (fuera) { PP_P.equipo = PP_P.equipo.filter(k => k !== fuera); delete PP_P.carga[fuera]; }
@@ -5589,7 +5586,7 @@ const PP_MAPA = { cam: null, obj: 0, m: null, dif: false, toque: null };
 const PP_PASO = 128;   // distancia entre niveles
 let PP_NODOS_MAPA = [], PP_BOTONES_MAPA = [];
 function ppNivelPos(i) { return [270 + Math.sin(i * 1.15) * 140, PP_V.H * 0.64 - (i - PP_MAPA.cam) * PP_PASO]; }
-function ppMapaVer(m, dif) { PP_MAPA.m = m; PP_MAPA.dif = dif === 2 ? 2 : dif ? 1 : 0; PP_MAPA.cam = null; ppModoMarcaVisto(m, PP_MAPA.dif); }   // 0 fácil, 1 difícil, 2 pesadilla (verlo le quita el NUEVO: js/comun/camino/modo-nuevo.js)
+function ppMapaVer(m, dif) { PP_MAPA.m = m; PP_MAPA.dif = dif === 2 ? 2 : dif ? 1 : 0; PP_MAPA.cam = null; }   // 0 fácil, 1 difícil, 2 pesadilla
 // la manita que señala: dibujo de Yoshi (img/i-mano.png, Daniel eligió la semilla 11): manita kawaii con el ÍNDICE hacia
 // abajo, el pulgar al lado y el puño rosa. La punta del índice está en la columna 16 de 22 de la fila de abajo: se coloca
 // para que caiga justo en el centro del objetivo y pulsa arriba y abajo. Si aún no está, una flechita.
@@ -5664,8 +5661,8 @@ function ppAvisoFlechas(c, m, t) {
     ppTexto(c, '!', 0, 1, 22, '#fff', 'center', '#c2510a');
     c.restore();
   };
-  if (m > 0 && (lista.some(k => k < m) || ppModoNuevoHacia(m, -1))) pinta(148);   // o un modo recién abierto sin ver (tarea #350)
-  if (lista.some(k => k > m) || ppModoNuevoHacia(m, 1)) pinta(436);
+  if (m > 0 && lista.some(k => k < m)) pinta(148);
+  if (lista.some(k => k > m)) pinta(436);
 }
 // un botón redondo de caramelo con una flecha (dibujada, sin emojis)
 function ppFlecha(c, x, y, dir) {
@@ -5746,7 +5743,6 @@ function ppPintaMapa(c, t) {
       const x = x0 + k * (w + 4) + w / 2, abierto = k < 2 || ppPesAbierta(m), on = dif === k;
       if (on) { c.fillStyle = col; c.beginPath(); c.roundRect(x - w / 2, y - 22, w, 44, 22); c.fill(); }
       ppTexto(c, txt, x, y + 1, 22, on ? '#fff' : abierto ? col : '#b8a8c0', 'center', on ? borde : '#fff');
-      if (k && ppModoNuevo(m, k)) { c.fillStyle = '#ff8a2a'; c.beginPath(); c.roundRect(x - 38, y + 18, 76, 24, 12); c.fill(); ppTexto(c, tr('NUEVO'), x, y + 31, 16, '#fff', 'center', '#c2510a'); }   // tarea #350
       if (abierto) PP_BOTONES_MAPA.push({ x, y, r: 56, f: () => { if (dif !== k) ppMapaVer(m, k); } });
     });
   }
@@ -5789,59 +5785,6 @@ function ppMapaArriba() {
   for (const nd of PP_NODOS_MAPA) { const dd = Math.hypot(q.x - nd.x, q.y - nd.y); if (dd <= nd.r && dd < dist) { cerca = nd; dist = dd; } }
   if (cerca) PP_CARGA.cuando(PP_CARGA.deMundo(ppMundoDe(cerca.g)[0]), () => PP_FICHA.toca(cerca));   // con los dibujos de su mundo (js/comun/partida/carga-dibujos.js); luego su ficha (js/comun/mundos/ficha-nivel.js)
   else PP_CAMINO_VIDA.toca(q.x, q.y);   // la moneda escondida, el compañero o una cosita del fondo (js/comun/camino/camino-vida.js)
-}
-
-;
-// Fans of Pop · MODO NUEVO (reporte 47, tarea #350, Pepins 24-11-2026: «algo que te recuerde que has desbloqueado el modo difícil»).
-// Al ganar al jefe se abre el Difícil de ese mundo (y al acabar el Difícil, su Pesadilla), pero ¡VAMOS! lleva al mundo siguiente y allí
-// el selector ni sale: era fácil olvidarlo. Ahora, al volver al camino, Lola lo avisa una vez con un botón para ir, y el modo lleva la
-// marca NUEVO en el selector (y un «!» en la flecha hacia ese mundo) hasta que lo abres. Un modo ya jugado cuenta como visto.
-'use strict';
-// dominio: el primer modo (k: 1 difícil, 2 pesadilla) abierto y sin ver, mundo a mundo; `abierto` y `visto` llegan de fuera
-const PP_MODO_NUEVO = Object.freeze({
-  clave: (m, k) => `${k}-${m}`,
-  pendiente(mundos, abierto, visto) {
-    for (let m = 0; m < mundos; m++) for (const k of [1, 2]) if (abierto(m, k) && !visto(m, k)) return { m, k };
-    return null;
-  },
-});
-const ppModoAbierto = (m, k) => (k === 2 ? ppPesAbierta(m) : ppDifAbierto(m));
-const ppModoVisto = (m, k) => !!(SAVE.modosVistos || {})[PP_MODO_NUEVO.clave(m, k)] || ppVaPor(m, k) > 0;
-const ppModoNuevo = (m, k) => !ppAvanceDificultad() && ppModoAbierto(m, k) && !ppModoVisto(m, k);   // con el flag, las tres salen juntas: ni marca NUEVO ni «!» (avance-camino.js)
-// al ver un mundo en ese modo (ppMapaVer) deja de ser nuevo
-function ppModoMarcaVisto(m, k) {
-  if (!k || ppModoVisto(m, k)) return;
-  SAVE.modosVistos = SAVE.modosVistos || {};
-  SAVE.modosVistos[PP_MODO_NUEVO.clave(m, k)] = 1;
-  ppGuarda();
-}
-// al llegar al camino: Lola avisa una sola vez de cada modo nuevo. Devuelve true si ha salido la ventana
-function ppModoNuevoAlLlegar() {
-  if (ppAvanceDificultad()) return ppAvisoElegirDificultad();   // con el flag, una sola ventana al acabar el tramo (js/comun/partida/avance-camino.js)
-  const avisados = SAVE.modosAvisados || {};
-  const p = PP_MODO_NUEVO.pendiente(PP_MUNDOS.length, ppModoAbierto, (m, k) => ppModoVisto(m, k) || !!avisados[PP_MODO_NUEVO.clave(m, k)]);
-  if (!p) return false;
-  SAVE.modosAvisados = { ...avisados, [PP_MODO_NUEVO.clave(p.m, p.k)]: 1 };
-  ppGuarda();
-  ppVentanaModoNuevo(p);
-  return true;
-}
-function ppVentanaModoNuevo({ m, k }) {
-  const t = ppAbre(`<h2>${k === 2 ? tr('¡Pesadilla abierta!') : tr('¡Difícil abierto!')}</h2>`);
-  t.appendChild(ppCompMini('lola', 110));
-  const p = document.createElement('p');
-  p.className = 'pp-sub';
-  p.textContent = k === 2   // «de la Feria» / «del Jardín» (ppConArt, js/comun/camino/saltar-jefe-juego.js)
-    ? ppConArt(m, 'Has abierto la Pesadilla de la {mundo}: el modo más duro, con fondo rojo.', 'Has abierto la Pesadilla del {mundo}: el modo más duro, con fondo rojo.', 'Has abierto la Pesadilla de los {mundo}: el modo más duro, con fondo rojo.')
-    : ppConArt(m, 'Has abierto el modo difícil de la {mundo}: niveles de noche con el doble de monedas.', 'Has abierto el modo difícil del {mundo}: niveles de noche con el doble de monedas.', 'Has abierto el modo difícil de los {mundo}: niveles de noche con el doble de monedas.');
-  t.appendChild(p);
-  t.appendChild(ppBoton(tr('¡A JUGAR!'), 'pp-btn', () => { ppCierra(); ppMapaVer(m, k); }));
-  t.appendChild(ppBoton(tr('AHORA NO'), 'pp-btn2 pp-azul', ppCierra));
-}
-// ¿hay un modo nuevo en algún mundo antes (lado < 0) o después (lado > 0) de m? Para el «!» de las flechas del mapa
-function ppModoNuevoHacia(m, lado) {
-  for (let x = 0; x < PP_MUNDOS.length; x++) if ((lado < 0 ? x < m : x > m) && (ppModoNuevo(x, 1) || ppModoNuevo(x, 2))) return true;
-  return false;
 }
 
 ;
@@ -6946,14 +6889,13 @@ function ppPvpLimpia() {
 // DIFÍCIL y las victorias CONTRA GENTE (desde la tarea 697 las cuenta el servidor con el resultado de cada duelo: servidor/317-pop-duelos-comprobados.sql). Se suben solas (ppSubeMarcas) al acabar algo que
 // pueda mejorarlas y al arrancar, con la cuenta de core (también la de invitado, sin pedir nada). En el ranking solo sale tu apodo.
 'use strict';
-const PP_RANK = { tab: 'estrellas', filtro: 'todo', datos: {}, subiendo: false };   // filtro: el de la pestaña «Estrellas» con el flag
+const PP_RANK = { tab: 'estrellas', filtro: 'todo', datos: {}, subiendo: false };   // filtro: el de la pestaña «Estrellas»
 const ppHayRanking = () => typeof CUENTA !== 'undefined' && CUENTA.activa;
 // tus marcas de ahora: las estrellas salen de tu récord por nivel (SAVE.mejor: 'd' delante = difícil, 'p' = pesadilla; reglas en js/comun/amigos/ranking-reglas.js).
-// Con el flag `pop-avance-dificultad` suben también el difícil solo y la pesadilla sola (servidor/307-pop-ranking-por-dificultad.sql)
+// Suben también el difícil solo y la pesadilla sola (servidor/307-pop-ranking-por-dificultad.sql)
 function ppMisMarcas() {
   const duelos = (SAVE.duelo ? SAVE.duelo.gan : 0) + (SAVE.pvp ? SAVE.pvp.gan : 0) + (SAVE.dueloNivel || 0), memoria = (SAVE.memoria && SAVE.memoria.marca) || 0;   // Memoria: solo rondas sin ayudas (tarea 439)
-  const R = PP_RANKING_REGLAS;
-  return ppAvanceDificultad() ? R.marcasConDificultad(SAVE.mejor, duelos, memoria) : R.marcasDeHoy(SAVE.mejor, duelos, memoria);
+  return PP_RANKING_REGLAS.marcasConDificultad(SAVE.mejor, duelos, memoria);
 }
 function ppSubeMarcas() {
   if (!ppHayRanking()) return;
@@ -6970,15 +6912,15 @@ function ppSubeMarcas() {
 window.addEventListener('online', () => setTimeout(ppSubeMarcas, 1500));
 // con los combos (js/comun/combos/combos.js, tarea 396), la pestaña «Combos»: los puntos de combo de esta semana. El reto del día ya no es una pestaña
 // (tarea 411: «Hoy» parecía un ranking mundial roto): tiene su propia ventana, que se abre desde su tarjeta de Memoria
-const PP_RANK_TABS = [['estrellas', 'Estrellas'], ['dificil', 'Difícil'], ['memoria', 'Memoria'], ['duelos', 'Contra gente']];   // «duelos»: las victorias contra gente que cuenta el servidor (tarea 697), no lo que manda el móvil
-// con el flag `pop-avance-dificultad` (tarea 809, ADR 402) «Estrellas» es el global con un filtro dentro y «Difícil» desaparece
-const ppRankTabs = () => [['combos', 'Combos'], ...(ppAvanceDificultad() ? PP_RANK_TABS.filter(([k]) => k !== 'dificil') : PP_RANK_TABS)];
-// la tabla de pop_ranking y la unidad de la pestaña `tab`; la de «Estrellas» con el flag, la del filtro elegido
+const PP_RANK_TABS = [['estrellas', 'Estrellas'], ['memoria', 'Memoria'], ['duelos', 'Contra gente']];   // «duelos»: las victorias contra gente que cuenta el servidor (tarea 697), no lo que manda el móvil
+// «Estrellas» es el global con un filtro dentro (tarea 809, ADR 402); no hay pestaña «Difícil»
+const ppRankTabs = () => [['combos', 'Combos'], ...PP_RANK_TABS];
+// la tabla de pop_ranking y la unidad de la pestaña `tab`; la de «Estrellas», la del filtro elegido
 function ppRankTabla(tab) {
-  if (tab === 'estrellas' && ppAvanceDificultad()) { const f = PP_RANKING_REGLAS.filtroDe(PP_RANK.filtro); return [f[2], tr(f[3])]; }
-  return [tab === 'combos' ? 'combos:' + PP_COMBO.lunes() : tab, { estrellas: tr('estrellas'), dificil: tr('estrellas'), memoria: tr('rondas'), combos: tr('puntos'), duelos: tr('victorias') }[tab]];   // el de la semana, con su lunes
+  if (tab === 'estrellas') { const f = PP_RANKING_REGLAS.filtroDe(PP_RANK.filtro); return [f[2], tr(f[3])]; }
+  return [tab === 'combos' ? 'combos:' + PP_COMBO.lunes() : tab, { estrellas: tr('estrellas'), memoria: tr('rondas'), combos: tr('puntos'), duelos: tr('victorias') }[tab]];   // el de la semana, con su lunes
 }
-// los botones del filtro de «Estrellas» (con el flag): Todo, Fácil, Difícil y Pesadilla, con el estilo de las pestañas
+// los botones del filtro de «Estrellas»: Todo, Fácil, Difícil y Pesadilla, con el estilo de las pestañas
 function ppRankFiltro(t) {
   const caja = document.createElement('div'); caja.className = 'pp-tabs pp-rank-filtro';
   for (const [k, txt] of PP_RANKING_REGLAS.FILTROS) {
@@ -6998,7 +6940,7 @@ function ppVentanaRanking(tab) {
     b.onclick = () => { play('select'); ppVentanaRanking(k); }; tabs.appendChild(b);
   }
   t.appendChild(tabs);
-  if (PP_RANK.tab === 'estrellas' && ppAvanceDificultad()) ppRankFiltro(t);
+  if (PP_RANK.tab === 'estrellas') ppRankFiltro(t);
   const caja = document.createElement('div'); caja.className = 'pp-ranking'; t.appendChild(caja);
   ppBotonVolver(t, ppCierra, { tema: 'ranking' });
   const [tabla, unidad] = ppRankTabla(PP_RANK.tab);
@@ -7461,7 +7403,7 @@ function ppMemFaltanMonedas(M, precio) {
 'use strict';
 const PP_MEM_DIF_NOMBRE = Object.freeze({ facil: 'Fácil', normal: 'Normal', dificil: 'Difícil' });
 // el nivel al que ha llegado el camino (desde 0)
-const ppMemNivelCamino = () => (ppAvanceDificultad() ? ppNivelAbierto() : SAVE.run && SAVE.run.v === 2 ? SAVE.run.nivel || 0 : 0);   // con el flag, donde empieza el mundo más alto abierto (tarea 809)
+const ppMemNivelCamino = () => ppNivelAbierto();   // donde empieza el mundo más alto abierto (tarea 809)
 // el dibujito del tablero grande del mundo m: sus burbujas, del color de su fila
 function ppMemMiniatura(m) {
   const C = PP_CFG.memoria, forma = PP_MEM_R.formaDe(C, PP_FORMAS, PP_FORMAS_MUNDO, m, C.crece.forma), n = forma.length;
@@ -7998,26 +7940,13 @@ function ppVentanaSinToques() {
   t.appendChild(ppBoton(tr('¡OTRA VEZ!'), 'pp-btn', ppOtraVez));
   t.appendChild(ppBoton(tr('Al camino'), 'pp-btn2 pp-volver', ppAlCamino));
 }
-// el jefe de un mundo superado: se abre el siguiente y su modo difícil. `dif`: era el jefe del modo difícil (no se abre nada nuevo).
-// `saltado`: era un jefe pendiente (tarea #95): el siguiente ya estaba abierto, no se anuncia otra vez y ¡VAMOS! lleva a su mundo
-function ppVentanaMundoNuevo(dif, saltado = false) {
-  const d = PP_P.T.d, M0 = PP_MUNDOS[d.mundo], sig = d.mundo + 1;
-  let txt;
-  if (dif === 2) txt = tr('¡Has ganado el mundo {n} en PESADILLA! Ni el CEO se lo cree.', { n: d.mundo + 1 });
-  else if (dif) txt = tr('¡Mundo {n} ganado en difícil! Se abre su PESADILLA: fondo rojo.', { n: d.mundo + 1 });
-  else {
-    txt = tr('Se abre el difícil de {nombre}: de noche y con menos toques.', { nombre: tr(M0.nombre) });
-    if (sig < PP_MUNDOS.length && !saltado) txt = tr('Se abre el mundo {n}: {nombre}.', { n: sig + 1, nombre: tr(PP_MUNDOS[sig].nombre) }) + ' ' + txt;
-    else if (!saltado) txt += ' ' + tr('¡Pronto llegan más mundos!');   // el último jefe ya no acaba el camino (Daniel, 30-10-2026): sigues en el mapa con todo
-  }
-  const t = ppAbreVictoria(`<p class="pp-sub">${txt}</p>${ppHistoriaFinal(dif)}`, false, tr('¡Mundo superado!'), { vuelta: () => ppVentanaMundoNuevo(dif, saltado) });
-  t.appendChild(ppBoton(tr('¡VAMOS!'), 'pp-btn', () => { if (!dif) ppMapaVer(saltado ? d.mundo : ppMundoActual(), 0); else if (dif === 1) ppMapaVer(d.mundo, 2); ppAlCamino(); }));   // tras el difícil, directo a su pesadilla
-}
-// con el flag del avance (tarea 809): el jefe que abre un mundo nuevo (`abre`, de ppAvanceGana) lo anuncia en cualquier dificultad; ¡VAMOS! lleva a él
+// el avance por dificultad (tarea 809): el jefe que abre un mundo nuevo (`abre`, de ppAvanceGana) lo anuncia en cualquier dificultad; ¡VAMOS! lleva a él
+// `abre` null: no abre nada (el siguiente ya estaba abierto o era el último): solo el final de la región y, en el último mundo, «Pronto llegan más»
 function ppVentanaMundoAbre(abre, dif) {
-  const txt = tr('Se abre el mundo {n}: {nombre}.', { n: abre + 1, nombre: tr(PP_MUNDOS[abre].nombre) });
+  const ultimo = PP_P.T.d.mundo + 1 >= PP_MUNDOS.length;
+  const txt = abre !== null ? tr('Se abre el mundo {n}: {nombre}.', { n: abre + 1, nombre: tr(PP_MUNDOS[abre].nombre) }) : ultimo ? tr('¡Pronto llegan más mundos!') : '';
   const t = ppAbreVictoria(`<p class="pp-sub">${txt}</p>${ppHistoriaFinal(dif)}`, false, tr('¡Mundo superado!'), { vuelta: () => ppVentanaMundoAbre(abre, dif) });
-  t.appendChild(ppBoton(tr('¡VAMOS!'), 'pp-btn', () => { ppMapaVer(abre, 0); ppAlCamino(); }));
+  t.appendChild(ppBoton(tr('¡VAMOS!'), 'pp-btn', () => { if (abre !== null) ppMapaVer(abre, 0); ppAlCamino(); }));
 }
 // sin corazones: el reloj del siguiente, o llenarlos con monedas o perlas, o un anuncio (js/comun/tienda/tienda.js)
 // `vuelta`: adónde se va al llenarlos o al salir (el camino; en el duelo por un compañero escondido, su ventana de reintentar)
@@ -8619,7 +8548,7 @@ if (typeof module !== 'undefined') module.exports = PP_HISTORIA;
 // Fans of Pop · LA TORRE DEL CEO en pantalla (tarea 514; Pepins, 02-12-2026; un piso por región desde la tarea 619, 09-12-2026). Va así:
 // · la viñeta de Lola con el capítulo del mundo, dentro de la presentación del mundo (js/comun/mundos/mundo-presenta-juego.js);
 // · la ventana «La Torre» con un piso por región, dónde estás y los capítulos ya abiertos (se abre desde esa presentación);
-// · el final de cada región, una sola vez, al vencer a su último jefe (js/comun/pantallas/pantallas.js, ppVentanaMundoNuevo).
+// · el final de cada región, una sola vez, al vencer a su último jefe (js/comun/pantallas/pantallas.js, ppVentanaMundoAbre).
 // Lo guardado: SAVE.historiaFines (los finales ya contados, por número de región; SAVE.historiaFin es el de antes, solo la región 1).
 // Qué toca: js/comun/mundos/historia.js; los textos: js/comun/mundos/historia-datos.js.
 'use strict';
@@ -10103,10 +10032,9 @@ function ppFiestaAlPremio(T) {
 // Siempre activo (flag retirado el 01-12-2026).
 // · ppBotonSaltarJefe(t, d): el botón rosa «ABRIR MUNDO n · 40 perlas» en la ventana de perder con el jefe (ppNimFin, js/comun/nim/nimnivel.js).
 // · Las ventanas: «¿Abrir la Pastelería?» (o «Te faltan N perlas»), y «¡Mundo abierto!» con ¡VAMOS! al mapa del mundo nuevo.
-// · ppGanaPendiente(m): al ganar a un jefe pendiente (ppSalaHecha, js/comun/partida/partida.js), deja de estarlo.
 'use strict';
 // lo que dice la regla del jefe que se acaba de perder (los fallos ya cuentan este)
-const ppSaltoOferta = d => PP_SALTO.ofrece(PP_P.nivel, { jefe: d.jefe, dif: d.dif, g: d.g, mundo: d.mundo, fallos: (SAVE.fallos || {})[ppClaveNivel(d)] || 0, mundos: PP_MUNDOS.length }, PP_CFG.saltarJefe);
+const ppSaltoOferta = d => PP_SALTO.ofrece({ jefe: d.jefe, dif: d.dif, toca: PP_AVANCE.ofrecible(ppAvanceEstado(), ppAvanceCfg(), d.mundo), mundo: d.mundo, fallos: (SAVE.fallos || {})[ppClaveNivel(d)] || 0, mundos: PP_MUNDOS.length }, PP_CFG.saltarJefe);
 // «la Pastelería» / «el Jardín» / «los Agujeros Gemelos»: cada frase con su artículo, para que se traduzca entera (`los`: la del plural, región 4)
 const ppConArt = (m, la, el, los = el) => tr({ la, los }[PP_MUNDOS[m].art] || el, { mundo: tr(PP_MUNDOS[m].nombre) });
 
@@ -10148,11 +10076,10 @@ function ppVentanaAbrirMundo(d) {
 }
 // pagar y saltar: el camino pasa al nivel 1 del mundo siguiente y el jefe queda pendiente
 function ppSaltaJefe(d, r) {
-  const av = ppAvanceDificultad(), e = av ? ppAvanceSaltaJefe(d.mundo) : null;   // con el flag, lo decide PP_AVANCE (js/comun/partida/avance-juego.js)
-  const s = av ? { ok: !!e } : PP_SALTO.salta({ nivel: PP_P.nivel, pendientes: PP_P.pendientes }, d.mundo, ppInicioMundo(r.siguiente));
-  if (!s.ok) { ppAlCamino(); return; }
+  const e = ppAvanceSaltaJefe(d.mundo);   // lo decide PP_AVANCE (js/comun/partida/avance-juego.js)
+  if (!e) { ppAlCamino(); return; }
   if (!ppPerlas(-r.perlas, 'mundo')) { ppFaltanPerlas(r.perlas, () => ppSaltaJefe(d, r), () => ppVentanaAbrirMundo(d)); return; }   // no llegaban de verdad (lo pendiente con el servidor): a la tienda, que vuelve aquí
-  if (av) ppAvanceAplica(e); else { PP_P.nivel = s.nivel; PP_P.pendientes = [...s.pendientes]; }
+  ppAvanceAplica(e);
   ppGuardaCamino(); play('ppVictoria');
   ppVentanaMundoAbierto(r.siguiente);
 }
@@ -10161,12 +10088,6 @@ function ppVentanaMundoAbierto(m) {
   t.appendChild(ppMiniMundo(m));
   t.insertAdjacentHTML('beforeend', `<p class="pp-sub">${tr('Mundo {n}: {nombre}.', { n: m + 1, nombre: tr(PP_MUNDOS[m].nombre) })}</p>`);
   t.appendChild(ppBoton(tr('¡VAMOS!'), 'pp-btn', () => { ppMapaVer(m, 0); ppAlCamino(); }));
-}
-// al ganar a un jefe: si estaba pendiente deja de estarlo (true); el camino no se mueve, ya iba por delante
-function ppGanaPendiente(m) {
-  const r = PP_SALTO.gana(PP_P.pendientes, m);
-  if (r.ok) PP_P.pendientes = [...r.pendientes];
-  return r.ok;
 }
 
 ;

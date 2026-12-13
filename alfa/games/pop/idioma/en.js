@@ -41,8 +41,6 @@ IDIOMA.add({
   "Tienes:": "You have:",
   "HUECO MÁS": "EXTRA SLOT",
   "A por 3 estrellas": "Go for 3 stars",
-  "¡Mundo {n} ganado en difícil! Eres una máquina de plops.": "World {n} won on hard! You are a plop machine.",
-  "Se abre el difícil de {nombre}: de noche y con menos toques.": "{nombre} hard opens: at night and with fewer taps.",
   "¡Ya tienes corazones!": "You have hearts again!",
   "El siguiente corazón llega en {t}": "Next heart in {t}",
   "LLENAR": "REFILL",
@@ -327,8 +325,6 @@ IDIOMA.add({
   "Pesadilla": "Nightmare",
   "FÁCIL": "EASY",
   "PESADILLA": "NIGHTMARE",
-  "¡Has ganado el mundo {n} en PESADILLA! Ni el CEO se lo cree.": "You beat world {n} on NIGHTMARE! Not even the CEO can believe it.",
-  "¡Mundo {n} ganado en difícil! Se abre su PESADILLA: fondo rojo.": "World {n} won on hard! Its NIGHTMARE opens: red background.",
   "Fallar cuesta un corazón; vuelve uno cada 30 minutos. Gana al jefe y se abre el difícil.": "Failing costs a heart; one comes back every 30 minutes. Beat the boss to unlock hard mode.",
   // mundos 7 a 10
   "Bosque de hadas": "Fairy Forest",

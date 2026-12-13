@@ -19,7 +19,7 @@ const PP_COMBO_GUIA_R = (() => {
   const monedas = combo => (Number.isFinite(combo) && combo >= 3 ? Math.floor(combo) - 2 : 0);
   // su entrada de la tabla de prácticas: 5x5 lleno, con toques de sobra (no se puede perder)
   const ENTRADA = Object.freeze({
-    id: 'combos', pagina: 'combos', titulo: 'Práctica de combos', conFlag: false, unaVez: true, vistaClave: 'comboGuia', marcas: Object.freeze(['comboGuia', 'combo']),
+    id: 'combos', pagina: 'combos', titulo: 'Práctica de combos', unaVez: true, vistaClave: 'comboGuia', marcas: Object.freeze(['comboGuia', 'combo']),
     saltarLola: true, enlaces: Object.freeze([]), desde: Object.freeze({ mundo: 0, l: DESDE, difs: Object.freeze([0]) }),
     tablero: Object.freeze({ lado: LADO, mask: Object.freeze(new Array(LADO * LADO).fill(1)), need: Object.freeze(new Array(LADO * LADO).fill(1)), esp: null, limite: 30 }),
     pasos: Object.freeze(PASOS.map(p => Object.freeze({ casilla: p.celda, frase: p.t }))), final: FINAL, monedas,

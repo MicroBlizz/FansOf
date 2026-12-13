@@ -4,7 +4,7 @@
 // vez), arma el tablero literal, pone la manita y las frases de Lola, y al acabar entra solo en el nivel de verdad. Desde la segunda vez sale un botón
 // «Saltar» que entra directo. En la práctica solo vale tocar la burbuja de la manita, no cuesta corazones, no da estrellas ni monedas de nivel ni ranking
 // (PP_COMBO.toque la ignora), el equipo no actúa (ppEquipoNivel) y solo paga monedas la que lo dice (la de combos, en sus pasos x3 y x4). Las prácticas
-// con `conFlag` solo salen con el avance por dificultad encendido. Con los consejos apagados no sale ninguna.
+// Con los consejos apagados no sale ninguna.
 // · antes(d, seguir): si toca práctica la abre y devuelve true; `seguir()` entra luego en el nivel.
 // · bloquea(T, i): ¿se ignora ese toque? · tras(T): tras cada toque bueno, la manita y Lola pasan al siguiente paso y, al acabar, al nivel.
 // · resuelto(T): si el tablero de la práctica se resuelve con el último toque: tampoco se gana, se pasa al nivel.
@@ -16,12 +16,12 @@ const PP_PRACTICA = (() => {
   let seguirCon = null, activa = null, boton = null;
   const vistasDe = p => (p.vistaClave ? (SAVE.tuto[p.vistaClave] ? 1 : 0) : ((SAVE.tuto.practicas || {})[p.id] || 0));
   const contexto = p => ({ mejor: SAVE.mejor || {}, vistas: vistasDe(p), consejos: !SAVE.sinConsejos, inicio: m => ppInicioMundo(m) });
-  // la práctica que toca en el nivel `d` (la primera de la tabla) y si se puede saltar; null si ninguna. El flag se mira en el momento
+  // la práctica que toca en el nivel `d` (la primera de la tabla) y si se puede saltar; null si ninguna
   function toca(d) {
     const e = R.entradaDe(d);
     for (const p of PP_PRACTICAS_DATOS.lista) {
       const r = R.sale(p, e, contexto(p));
-      if (r.sale && (!p.conFlag || ppAvanceDificultad())) return { p, saltar: r.saltar };
+      if (r.sale) return { p, saltar: r.saltar };
     }
     return null;
   }

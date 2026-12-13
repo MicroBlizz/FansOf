@@ -153,26 +153,13 @@ function ppVentanaSinToques() {
   t.appendChild(ppBoton(tr('¡OTRA VEZ!'), 'pp-btn', ppOtraVez));
   t.appendChild(ppBoton(tr('Al camino'), 'pp-btn2 pp-volver', ppAlCamino));
 }
-// el jefe de un mundo superado: se abre el siguiente y su modo difícil. `dif`: era el jefe del modo difícil (no se abre nada nuevo).
-// `saltado`: era un jefe pendiente (tarea #95): el siguiente ya estaba abierto, no se anuncia otra vez y ¡VAMOS! lleva a su mundo
-function ppVentanaMundoNuevo(dif, saltado = false) {
-  const d = PP_P.T.d, M0 = PP_MUNDOS[d.mundo], sig = d.mundo + 1;
-  let txt;
-  if (dif === 2) txt = tr('¡Has ganado el mundo {n} en PESADILLA! Ni el CEO se lo cree.', { n: d.mundo + 1 });
-  else if (dif) txt = tr('¡Mundo {n} ganado en difícil! Se abre su PESADILLA: fondo rojo.', { n: d.mundo + 1 });
-  else {
-    txt = tr('Se abre el difícil de {nombre}: de noche y con menos toques.', { nombre: tr(M0.nombre) });
-    if (sig < PP_MUNDOS.length && !saltado) txt = tr('Se abre el mundo {n}: {nombre}.', { n: sig + 1, nombre: tr(PP_MUNDOS[sig].nombre) }) + ' ' + txt;
-    else if (!saltado) txt += ' ' + tr('¡Pronto llegan más mundos!');   // el último jefe ya no acaba el camino (Daniel, 30-10-2026): sigues en el mapa con todo
-  }
-  const t = ppAbreVictoria(`<p class="pp-sub">${txt}</p>${ppHistoriaFinal(dif)}`, false, tr('¡Mundo superado!'), { vuelta: () => ppVentanaMundoNuevo(dif, saltado) });
-  t.appendChild(ppBoton(tr('¡VAMOS!'), 'pp-btn', () => { if (!dif) ppMapaVer(saltado ? d.mundo : ppMundoActual(), 0); else if (dif === 1) ppMapaVer(d.mundo, 2); ppAlCamino(); }));   // tras el difícil, directo a su pesadilla
-}
-// con el flag del avance (tarea 809): el jefe que abre un mundo nuevo (`abre`, de ppAvanceGana) lo anuncia en cualquier dificultad; ¡VAMOS! lleva a él
+// el avance por dificultad (tarea 809): el jefe que abre un mundo nuevo (`abre`, de ppAvanceGana) lo anuncia en cualquier dificultad; ¡VAMOS! lleva a él
+// `abre` null: no abre nada (el siguiente ya estaba abierto o era el último): solo el final de la región y, en el último mundo, «Pronto llegan más»
 function ppVentanaMundoAbre(abre, dif) {
-  const txt = tr('Se abre el mundo {n}: {nombre}.', { n: abre + 1, nombre: tr(PP_MUNDOS[abre].nombre) });
+  const ultimo = PP_P.T.d.mundo + 1 >= PP_MUNDOS.length;
+  const txt = abre !== null ? tr('Se abre el mundo {n}: {nombre}.', { n: abre + 1, nombre: tr(PP_MUNDOS[abre].nombre) }) : ultimo ? tr('¡Pronto llegan más mundos!') : '';
   const t = ppAbreVictoria(`<p class="pp-sub">${txt}</p>${ppHistoriaFinal(dif)}`, false, tr('¡Mundo superado!'), { vuelta: () => ppVentanaMundoAbre(abre, dif) });
-  t.appendChild(ppBoton(tr('¡VAMOS!'), 'pp-btn', () => { ppMapaVer(abre, 0); ppAlCamino(); }));
+  t.appendChild(ppBoton(tr('¡VAMOS!'), 'pp-btn', () => { if (abre !== null) ppMapaVer(abre, 0); ppAlCamino(); }));
 }
 // sin corazones: el reloj del siguiente, o llenarlos con monedas o perlas, o un anuncio (js/comun/tienda/tienda.js)
 // `vuelta`: adónde se va al llenarlos o al salir (el camino; en el duelo por un compañero escondido, su ventana de reintentar)

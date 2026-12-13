@@ -7,7 +7,7 @@ const PP_MAPA = { cam: null, obj: 0, m: null, dif: false, toque: null };
 const PP_PASO = 128;   // distancia entre niveles
 let PP_NODOS_MAPA = [], PP_BOTONES_MAPA = [];
 function ppNivelPos(i) { return [270 + Math.sin(i * 1.15) * 140, PP_V.H * 0.64 - (i - PP_MAPA.cam) * PP_PASO]; }
-function ppMapaVer(m, dif) { PP_MAPA.m = m; PP_MAPA.dif = dif === 2 ? 2 : dif ? 1 : 0; PP_MAPA.cam = null; ppModoMarcaVisto(m, PP_MAPA.dif); }   // 0 fácil, 1 difícil, 2 pesadilla (verlo le quita el NUEVO: js/comun/camino/modo-nuevo.js)
+function ppMapaVer(m, dif) { PP_MAPA.m = m; PP_MAPA.dif = dif === 2 ? 2 : dif ? 1 : 0; PP_MAPA.cam = null; }   // 0 fácil, 1 difícil, 2 pesadilla
 // la manita que señala: dibujo de Yoshi (img/i-mano.png, Daniel eligió la semilla 11): manita kawaii con el ÍNDICE hacia
 // abajo, el pulgar al lado y el puño rosa. La punta del índice está en la columna 16 de 22 de la fila de abajo: se coloca
 // para que caiga justo en el centro del objetivo y pulsa arriba y abajo. Si aún no está, una flechita.
@@ -82,8 +82,8 @@ function ppAvisoFlechas(c, m, t) {
     ppTexto(c, '!', 0, 1, 22, '#fff', 'center', '#c2510a');
     c.restore();
   };
-  if (m > 0 && (lista.some(k => k < m) || ppModoNuevoHacia(m, -1))) pinta(148);   // o un modo recién abierto sin ver (tarea #350)
-  if (lista.some(k => k > m) || ppModoNuevoHacia(m, 1)) pinta(436);
+  if (m > 0 && lista.some(k => k < m)) pinta(148);
+  if (lista.some(k => k > m)) pinta(436);
 }
 // un botón redondo de caramelo con una flecha (dibujada, sin emojis)
 function ppFlecha(c, x, y, dir) {
@@ -164,7 +164,6 @@ function ppPintaMapa(c, t) {
       const x = x0 + k * (w + 4) + w / 2, abierto = k < 2 || ppPesAbierta(m), on = dif === k;
       if (on) { c.fillStyle = col; c.beginPath(); c.roundRect(x - w / 2, y - 22, w, 44, 22); c.fill(); }
       ppTexto(c, txt, x, y + 1, 22, on ? '#fff' : abierto ? col : '#b8a8c0', 'center', on ? borde : '#fff');
-      if (k && ppModoNuevo(m, k)) { c.fillStyle = '#ff8a2a'; c.beginPath(); c.roundRect(x - 38, y + 18, 76, 24, 12); c.fill(); ppTexto(c, tr('NUEVO'), x, y + 31, 16, '#fff', 'center', '#c2510a'); }   // tarea #350
       if (abierto) PP_BOTONES_MAPA.push({ x, y, r: 56, f: () => { if (dif !== k) ppMapaVer(m, k); } });
     });
   }

@@ -1007,6 +1007,9 @@ const PP_NOTAS = [523, 587, 659, 784, 880, 1046, 1175, 1318, 1568, 1760, 2093, 2
 const ppArpegio = (desde, cuantas, paso, vol = 0.1, salto = 1) => { for (let k = 0; k < cuantas; k++) ppCampana(PP_NOTAS[Math.min(PP_NOTAS.length - 1, desde + k * salto)], k * paso, vol); };
 Object.assign(SFX, {
   ppPop: (n = 0) => ppPlop(PP_PENTA[(n * 7) % PP_PENTA.length]),
+  // una burbuja del tablero (o el pop que se elige): con un pop puesto, el suyo (js/comun/pops/pops-reventar.js); los demás ruidos de la
+  // interfaz (monedas que llegan, botones) se quedan con el plop de siempre
+  ppPopTablero: (n = 0) => PP_POPS_REVENTAR.suena(PP_PENTA[(n * 7) % PP_PENTA.length]) || ppPlop(PP_PENTA[(n * 7) % PP_PENTA.length]),
   ppUnpop: (n = 0) => ppBoing(PP_PENTA[(n * 3) % PP_PENTA.length]),
   // un amigo rescatado: un pío-pío alegre y un brillito
   ppRescate: () => { ppSilbato(1046, 1568, 0.07, 0, 0.1); ppSilbato(1175, 1760, 0.07, 0.1, 0.1); ppArpegio(8, 3, 0.05, 0.07, 1); },
@@ -1032,7 +1035,7 @@ Object.assign(SFX, {
   // los botones: una gotita
   select: () => ppPlop(1.5),
 });
-Object.assign(THROTTLE, { ppPop: 25, ppUnpop: 25, ppCombo: 60 });
+Object.assign(THROTTLE, { ppPop: 25, ppPopTablero: 25, ppUnpop: 25, ppCombo: 60 });
 
 // LOS ATAQUES DE LOS COMPAÑEROS (tarea #160, ADR 197): un sonido por FORMA de ataque (su id es el `sonido` de PP_ATAQUES.formas,
 // js/comun/ataques/ataques-datos.js). Intensidad «Fiesta»: cortos (0,15 a 0,45 s), agudos y con brillo o rebote, hechos con las mismas piezas

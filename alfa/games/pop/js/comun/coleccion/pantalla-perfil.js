@@ -44,6 +44,7 @@ function ppPfResumen() {
     <p class="pp-pf-saldo">${tr('Tienes:')} ${ppPfSaldo(28)}</p>
     <p class="pp-pf-linea"><b>${tr('Efecto')}</b> ${tr(d('efecto', P.efecto).nombre || '')}</p>
     <p class="pp-pf-linea"><b>${tr('Entrada')}</b> ${tr(d('entrada', P.entrada).nombre || '')}</p>`);
+  if (PP_POPS_JUEGO.activo()) r.appendChild(PP_POPS_VISTA.botonPerfil(() => ppVentanaPerfil()));   // la biblioteca de pops (tarea 708)
   if (!PP_SRV.puedeComprar()) r.insertAdjacentHTML('beforeend', `<p class="pp-pf-nota">${tr('Para comprar hace falta conexión y tu cuenta')}</p>`);
   r.appendChild(ppBoton(tr('CAMBIAR NOMBRE'), 'pp-btn2 pp-pf-mas', ppVentanaNombre));   // js/comun/coleccion/pantalla-nombre.js (tarea 782)
   const b = ppBoton('', 'pp-btn2 pp-oro pp-pf-mas', () => ppTienda(() => ppVentanaPerfil(), 'perlas'));

@@ -85,6 +85,10 @@ const PP_AGENDA_DATOS = (() => {
       p('regaloSeguidos', 'Regalo diario', 'i-regalo', ['regalo']), p('sinCorazones', 'Corazones', 'i-vida'), p('llenarDia', 'Llenar con monedas', 'i-vida'), p('amarillos', 'Corazones amarillos', 'i-vida'), p('sinAmarillos', 'Sin corazones amarillos', 'i-vida'), p('pase', 'El pase', 'i-pase'),
       p('hucha', 'La hucha', 'i-hucha'), p('tienda', 'Las perlas', 'i-perlas'),
     ]),
+    // la biblioteca de pops (tarea 708, js/comun/pops/): solo en pruebas mientras se termina
+    cap('pops', 'Tus pops', 'i-burbujas', '#ffd1a8', [
+      p('popNuevo', 'Un pop por mundo', 'i-burbujas'), p('popsBiblioteca', 'Estrellas de maestría', 'i-estrella'),
+    ], 'pops'),
   ]);
 })();
 if (typeof module !== 'undefined') module.exports = PP_AGENDA_DATOS;

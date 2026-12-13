@@ -1,0 +1,48 @@
+/* Fans of Pop · La biblioteca de pops (tarea 708, js/comun/pops/pops-vista.js y pops-ventanas.js). Pepins: «muy bonito, cozy, kawaii,
+   flocked»: tarjetas de terciopelo (un punteado blanco muy fino encima de un degradado pastel), bordes gordos y redondos, sombras
+   blanditas y los pops botando despacio. Sin lila ni gris. */
+.pp-pops-cab, .pp-pop-carta, .pp-pop-grande { --pp-flock: radial-gradient(rgba(255, 255, 255, 0.38) 0.7px, transparent 1.1px); }
+.pp-pops-cab { display: flex; align-items: center; gap: 10px; margin: 4px 2px 10px; padding: 10px 12px; border-radius: 22px;
+  background: var(--pp-flock) 0 0 / 4px 4px, linear-gradient(180deg, #fff4f8, #ffe0ec); border: 3px solid #ffb3d1;
+  box-shadow: 0 4px 0 #f5a3c6, inset 0 2px 0 #fff; }
+.pp-pops-cuenta { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.pp-pops-cuenta b { font-size: 22px; color: #c43a84; }
+.pp-pops-barra { display: block; height: 14px; border-radius: 9px; background: #fff; box-shadow: inset 0 2px 3px rgba(196, 58, 132, 0.25); overflow: hidden; }
+.pp-pops-barra i { display: block; height: 100%; border-radius: 9px; background: var(--pp-flock) 0 0 / 4px 4px, linear-gradient(90deg, #ff9ccf, #ffb057); }
+.pp-pops-cofre { display: flex; align-items: center; gap: 4px; font-size: 15px; font-weight: 700; color: #b5552a; padding: 4px 8px; border-radius: 16px; background: #fff7e0; border: 2px solid #ffd27a; }
+.pp-pops-cofre.pp-listo { cursor: pointer; background: linear-gradient(180deg, #ffe9a0, #ffb347); border-color: #e0780a; color: #fff; -webkit-text-stroke: 3px #c2510a; paint-order: stroke; animation: pp-pops-late 1.1s ease-in-out infinite; }
+.pp-packs > .pp-pops-cab, .pp-packs > .pp-pops-rejilla { grid-column: 1 / -1; }   /* en la tienda, .pp-packs es una rejilla de 2: la biblioteca va a lo ancho */
+.pp-pops-rejilla { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 2px 2px 10px; }
+#pp-ui .pp-pop-carta { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px 8px; font: inherit; cursor: pointer;
+  border-radius: 24px; border: 3px solid #ffb3d1; color: #a0446a;
+  background: var(--pp-flock) 0 0 / 4px 4px, radial-gradient(circle at 32% 18%, #ffffff 0, #ffeef5 45%, #ffd9e8 100%);
+  box-shadow: 0 5px 0 #f5a3c6, inset 0 3px 0 rgba(255, 255, 255, 0.85), inset 0 -6px 12px rgba(255, 150, 190, 0.18); }
+#pp-ui .pp-pop-carta:active { transform: translateY(3px); box-shadow: 0 2px 0 #f5a3c6, inset 0 3px 0 rgba(255, 255, 255, 0.85); }
+.pp-pop-nombre { font-size: 15px; font-weight: 700; line-height: 1.1; text-align: center; }
+.pp-pop-carta small { font-size: 12px; line-height: 1.1; color: #c46a8f; text-align: center; }
+.pp-pop-dibujo { animation: pp-pops-bota 2.4s ease-in-out infinite; filter: drop-shadow(0 4px 0 rgba(214, 110, 150, 0.3)); }
+.pp-pop-falta .pp-pop-dibujo { animation: none; opacity: 0.7; }
+#pp-ui .pp-pop-carta.pp-pop-falta { background: var(--pp-flock) 0 0 / 4px 4px, linear-gradient(180deg, #fff6f9, #ffe6ef); border-style: dashed; box-shadow: 0 4px 0 #f8c2d8; }
+#pp-ui .pp-pop-carta.pp-pop-puesto { border-color: #4cc995; box-shadow: 0 5px 0 #2fa575, 0 0 0 4px rgba(127, 224, 180, 0.45), inset 0 3px 0 rgba(255, 255, 255, 0.85); }
+#pp-ui .pp-pop-carta.pp-pop-oro { border-color: #ffc93a; background: var(--pp-flock) 0 0 / 4px 4px, radial-gradient(circle at 32% 18%, #fffbe6 0, #ffefb0 55%, #ffd76a 100%);
+  box-shadow: 0 5px 0 #e0a800, 0 0 14px rgba(255, 210, 63, 0.7), inset 0 3px 0 rgba(255, 255, 255, 0.85); }
+.pp-pop-marca { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); padding: 1px 10px; border-radius: 10px; font-size: 13px; color: #fff; background: #3fc28f; box-shadow: 0 2px 0 #1f8a62; white-space: nowrap; }
+.pp-pop-est { display: flex; gap: 2px; }
+.pp-pop-est i { width: 14px; height: 14px; background: #ffd9e8; clip-path: polygon(50% 0, 62% 35%, 100% 38%, 70% 60%, 80% 100%, 50% 77%, 20% 100%, 30% 60%, 0 38%, 38% 35%); }
+.pp-pop-est i.pp-on { background: #ffc21a; }
+/* «Uno por mundo»: tres burbujitas de colores */
+.pp-pop-mundos { display: flex; gap: 3px; height: 64px; align-items: center; }
+.pp-pop-mundos i { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset -3px -4px 0 rgba(0, 0, 0, 0.12), inset 3px 3px 0 rgba(255, 255, 255, 0.6); }
+.pp-pop-mundos i:nth-child(1) { background: #ff8fbf; } .pp-pop-mundos i:nth-child(2) { background: #7fd6ff; transform: translateY(-8px); } .pp-pop-mundos i:nth-child(3) { background: #ffd23f; }
+/* ventanas: ¡Pop nuevo!, ¡Tu pop brilla! y el cofre */
+.pp-pops-fila { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 6px 0 10px; }
+.pp-pop-grande { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 14px 10px; border-radius: 30px; color: #a0446a;
+  background: var(--pp-flock) 0 0 / 4px 4px, radial-gradient(circle at 35% 20%, #ffffff 0, #ffeef5 50%, #ffd2e4 100%); border: 4px solid #ffb3d1;
+  box-shadow: 0 6px 0 #f5a3c6, inset 0 3px 0 #fff; }
+.pp-pops-fila.pp-pops-varios .pp-pop-dibujo { width: 84px !important; height: 84px !important; }
+.pp-pop-elige { cursor: pointer; }
+.pp-pop-grande .pp-pop-nombre { font-size: 20px; }
+#pp-ui .pp-pops-boton { margin-top: 8px; width: 100%; font-size: 18px; padding: 8px 6px; }
+@keyframes pp-pops-bota { 0%, 100% { transform: translateY(0) scale(1, 1); } 45% { transform: translateY(-4px) scale(0.98, 1.02); } 55% { transform: translateY(-4px) scale(0.98, 1.02); } 90% { transform: translateY(0) scale(1.04, 0.96); } }
+@keyframes pp-pops-late { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .pp-pop-dibujo, .pp-pops-cofre.pp-listo { animation: none; } }

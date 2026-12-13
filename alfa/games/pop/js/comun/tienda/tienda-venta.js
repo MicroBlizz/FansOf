@@ -66,7 +66,7 @@ function ppTarjetaBandeja(tarjeta, B) {
 function ppTiendaBandejas(tarjeta) {
   for (const B of PP_BANDEJAS) { if (B.soloFundador && !ppTieneBandeja(B.id)) ppTarjetaBandejaFundador(tarjeta, B); else ppTarjetaBandeja(tarjeta, B); }
 }
-const PP_TIENDA_PESTANAS = { ofertas: ppTiendaOfertas, perlas: ppTiendaPerlas, ayudas: ppTiendaAyudas, bandejas: ppTiendaBandejas };
+const PP_TIENDA_PESTANAS = { ofertas: ppTiendaOfertas, perlas: ppTiendaPerlas, ayudas: ppTiendaAyudas, bandejas: ppTiendaBandejas, pops: (tarjeta, caja) => PP_POPS_VISTA.tienda(tarjeta, caja) };   // pops: la biblioteca (js/comun/pops/pops-vista.js, tarea 708)
 /* ---------- comprar solo lo que falta ---------- */
 // no llegan las perlas para algo concreto: el pack más pequeño que llega y, al comprarlo, se hace lo que pediste (`reintenta`).
 // `vuelta`: lo que se abre al decir «Ahora no» (null: solo se cierra). Sin pack que llegue, a la pestaña Perlas.

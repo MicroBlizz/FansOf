@@ -31,6 +31,7 @@ const PP_NUEVA = () => ({ v: 1, record: 0, victorias: 0, partidas: 0, vistos: {}
   historiaFines: [],    // los finales de la Torre ya contados, por número de región (js/comun/mundos/historia-juego.js, tarea 619)
   misticos: null,    // la carga de los místicos y el mítico entre niveles (tarea 835, js/comun/misticos/misticos.js): { carga: { id: victorias } }
   cole: null,        // la colección de compañeros (tarea #142, js/comun/coleccion/coleccion-juego.js), creada la primera vez
+  pops: null,        // la biblioteca de pops (tarea 708, js/comun/pops/pops-juego.js): { tiene, brillo, reventados, puesta, cofres, vistos }; null = aún sin abrir
   amigosLola: '' });   // el último día (AAAA-MM-DD de España) en que se abrió el regalo de Lola de la pestaña Amigos (tarea #145, js/comun/amigos/pantalla-amigos.js)
 const PP_VOL = VOLUMEN.crear({ musicaBase: 0.3 });   // la mezcla de Pop: la música a la mitad suena a 0,15
 const SAVE = (() => {

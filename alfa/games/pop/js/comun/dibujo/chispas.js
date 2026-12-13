@@ -8,12 +8,12 @@ const PP_CHISPAS = (() => {
   const VIDA = 0.45, TOPE = 400, BOTE_DUR = 0.18, BOTE_PX = 5, VUELTA = Math.PI * 2;
   const entre = (azar, a, b) => a + azar() * (b - a);
 
-  // las chispas de UN pop: de 6 a 8, repartidas en círculo desde el centro de la burbuja, sin gravedad
-  function chispas(cx, cy, azar) {
+  // las chispas de UN pop: de 6 a 8, repartidas en círculo desde el centro de la burbuja, sin gravedad; `colores`, los del pop puesto (tarea 708)
+  function chispas(cx, cy, azar, colores = COLORES) {
     const n = 6 + Math.min(2, Math.floor(azar() * 3)), giro = azar() * VUELTA, res = [];
     for (let k = 0; k < n; k++) {
       const a = giro + k * VUELTA / n, v = entre(azar, 150, 230);
-      res.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: entre(azar, 2.5, 4.5), t: 0, vida: VIDA, g: 0, col: COLORES[k % COLORES.length] });
+      res.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: entre(azar, 2.5, 4.5), t: 0, vida: VIDA, g: 0, col: colores[k % colores.length] });
     }
     return res;
   }

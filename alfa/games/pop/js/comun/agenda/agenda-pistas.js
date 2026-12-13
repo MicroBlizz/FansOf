@@ -129,5 +129,8 @@ const PP_AGENDA_PISTAS = Object.freeze({
   pase: 'Pasa el nivel 9 y abre el pase.',
   hucha: 'Pasa el nivel 6 y abre la hucha.',
   tienda: 'Abre la tienda.',
+  // Tus pops (tarea 708)
+  popNuevo: 'Gana el último nivel de un mundo.',
+  popsBiblioteca: 'Abre la pestaña Pops de la tienda.',
 });
 if (typeof module !== 'undefined') module.exports = PP_AGENDA_PISTAS;

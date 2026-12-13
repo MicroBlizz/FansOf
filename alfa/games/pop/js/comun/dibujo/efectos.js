@@ -32,7 +32,7 @@ function ppFxToque(T, i, r) {
     setTimeout(() => play('ppUnpop', j), 30);
   }
   // sonidos: el pop de la tocada primero, las vecinas un pelín después
-  r.pops.forEach((j, k) => setTimeout(() => play('ppPop', j), j === i ? 0 : 45 + k * 20));
+  r.pops.forEach((j, k) => setTimeout(() => play('ppPopTablero', j), j === i ? 0 : 45 + k * 20));
   r.subes.forEach((j, k) => setTimeout(() => play('ppUnpop', j), 60 + k * 20));
   ppVibra(r.pops.length > 2 ? 18 : 10);
   PP_FX.temblor = Math.max(PP_FX.temblor, 0.25 + 0.08 * r.pops.length);
@@ -54,7 +54,8 @@ function ppFxToque(T, i, r) {
 function ppFxVida(n, pops) {
   PP_FX.bote = 0;
   const g = ppGeom(n);
-  for (const j of pops) { const [cx, cy] = ppCentro(g, j); PP_FX.parts.push(...PP_CHISPAS.chispas(cx, cy, Math.random)); }
+  const colores = PP_POPS_REVENTAR.colores() || undefined;   // las del pop puesto (js/comun/pops/pops-reventar.js)
+  for (const j of pops) { const [cx, cy] = ppCentro(g, j); PP_FX.parts.push(...PP_CHISPAS.chispas(cx, cy, Math.random, colores)); }
   PP_FX.parts = PP_CHISPAS.recorta(PP_FX.parts);
 }
 // cuánto baja el tablero ahora mismo por el botecito (píxeles de diseño; 0 si no toca): lo usa el dibujo de la sala

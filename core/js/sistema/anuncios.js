@@ -94,16 +94,22 @@ const ANUNCIOS = (() => {
     ov.querySelector('[data-no]').onclick = () => { guardaPermiso('no'); cierra(); fin(false); };
   });
 
-  // nuestro anuncio: 5 s con la miniatura de otro juego nuestro (PROMO); `motivo` vacío = anuncio de prueba con el flag cerrado
+  // nuestro anuncio (tarea 845): arriba la marca ANUNCIO y un reloj con la cuenta atrás; en medio la ficha de otro juego nuestro (PROMO), que nada tapa;
+  // abajo el botón del premio y «Cerrar sin premio». Su aspecto está en core/css/anuncio-propio.css. `motivo` vacío = anuncio de prueba con el grifo cerrado.
   const propio = motivo => new Promise(fin => {
     const nota = motivo ? tr('Este anuncio es nuestro: el de verdad no ha podido cargar.') : tr('Anuncio de prueba. En la app de Google Play aquí saldrá un anuncio de verdad.');
-    const ov = capa(`<div class="en-ad-card"><span class="en-ad-flag">${tr('ANUNCIO')}</span><p>${tr('Un mensaje de nuestros patrocinadores… que somos nosotros.')}</p><div data-promo></div><div class="en-ad-bar"><i></i></div><button class="btn-big ol en-ad-ok" data-ok disabled>…</button><button class="btn-link en-ad-cierra" data-no>${tr('Cerrar sin premio')}</button><small>${nota}</small></div>`);
-    const pr = ov.querySelector('[data-promo]'); pr.innerHTML = PROMO.html(); PROMO.enlaza(pr);
-    const ok = ov.querySelector('[data-ok]'), barra = ov.querySelector('.en-ad-bar'); let t = SEG, corre = 0;
+    const ov = capa(`<div class="en-ad-propio"><div class="en-ad-arriba"><span class="en-ad-flag">${tr('ANUNCIO')}</span><div class="en-ad-reloj" data-reloj><b></b></div></div>`
+      + `<div class="en-ad-medio" data-medio></div>`
+      + `<div class="en-ad-abajo"><button class="btn-big ol en-ad-ok" data-ok disabled>…</button><button class="en-ad-cierra" data-no>${tr('Cerrar sin premio')}</button><small>${nota}</small></div></div>`);
+    const medio = ov.querySelector('[data-medio]'), ficha = PROMO.html();
+    medio.innerHTML = ficha || `<p class="en-ad-lema">${tr('Un mensaje de nuestros patrocinadores… que somos nosotros.')}</p>`;   // sin catálogo, solo la frase
+    PROMO.enlaza(medio);
+    const ok = ov.querySelector('[data-ok]'), reloj = ov.querySelector('[data-reloj]'), cifra = reloj.querySelector('b'); let t = SEG, corre = 0;
     if (typeof play === 'function') play('select');
     const tic = () => {
-      if (t > 0) { ok.textContent = tr('El premio llega en {t}…', { t }); barra.style.setProperty('--p', ((SEG - t) / SEG * 100) + '%'); t--; corre = setTimeout(tic, 1000); return; }
-      barra.style.setProperty('--p', '100%'); ok.disabled = false; ok.textContent = tr('RECOGER PREMIO'); if (typeof play === 'function') play('levelup');
+      reloj.style.setProperty('--en-ad-p', ((SEG - t) / SEG * 100) + '%');
+      if (t > 0) { cifra.textContent = String(t); ok.textContent = tr('El premio llega en {t}…', { t }); t--; corre = setTimeout(tic, 1000); return; }
+      cifra.textContent = ''; reloj.setAttribute('data-listo', ''); ok.disabled = false; ok.textContent = tr('RECOGER PREMIO'); if (typeof play === 'function') play('levelup');
     };
     tic();
     ok.onclick = () => { if (t > 0) return; cierra(); if (typeof play === 'function') play('crown'); fin(true); };

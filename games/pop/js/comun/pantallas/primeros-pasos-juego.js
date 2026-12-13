@@ -62,7 +62,10 @@ function ppPrimerosToca(cosa) {
   return true;
 }
 // un botón del lateral del camino: abierto, como siempre; cerrado, apagado con candado y su nivel
+// lo cerrado que no es lo siguiente se esconde (tarea 686): ppPintaLateral lo quita antes de plegar. Un menor no tiene hucha (tarea #254)
+const ppPrimerosEnLado = cosa => ppPrimerosHay(cosa) && !(cosa === 'hucha' && ppVentaCerrada());
 function ppPrimerosLado(b, cosa) {
+  b.hidden = !PP_PRIMEROS.asoma(PP_CFG.primeros, ppPrimeros(), cosa, SAVE.estrenos, ppPrimerosEnLado);
   const abre = b.onclick;
   b.onclick = ppPrimerosCandado(b, cosa) ? () => { play('select'); ppPrimerosToca(cosa); } : () => { if (ppPrimerosToca(cosa)) { b.classList.remove('pp-nuevo'); if (abre) abre(); } };
   return b;

@@ -58,7 +58,7 @@ const PP_CFG = {
       regalo:  { nivel: 3, lugar: 'lateral' },
       duelos:  { nivel: 5, lugar: 'portada', regalo: { ayudas: { pista: 1 } }, texto: '¡Nuevo: DUELOS! Toma una lupa de regalo.' },
       hucha:   { nivel: 6, lugar: 'lateral', regalo: { monedas: 30 }, texto: '¡Nueva: la hucha! Toma 30 monedas.' },
-      oferta:  { nivel: 7, lugar: 'lateral' },
+      oferta:  { nivel: 7, lugar: 'lateral', candado: false },   // no sale cerrada: aparece al abrirse (tarea 686: el lateral solo enseña con candado la siguiente)
       memoria: { nivel: 8, lugar: 'portada', regalo: { ayudas: { martillo: 1 } }, texto: '¡Nuevo: MEMORIA! Toma un martillo de regalo.' },
       pase:    { nivel: 9, lugar: 'lateral', regalo: { ayudas: { bomba: 1 } }, texto: '¡Nuevo: el Pase! Toma una bomba de regalo.' },
       ranking: { nivel: 10, lugar: 'portada', regalo: { monedas: 30 }, texto: '¡Nuevo: RANKING! Toma 30 monedas.' },

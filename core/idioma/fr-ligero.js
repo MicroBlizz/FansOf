@@ -15,7 +15,7 @@ IDIOMA.add({
   "DEMO": "DÉMO",
   "BOCETO": "ÉBAUCHE",
   "PRUEBA": "TEST",
-  "Pulsa para conocerlo": "Appuie pour le découvrir",
+  "Ver juego": "Voir le jeu",
   "ANUNCIO": "PUBLICITÉ",
   "Un mensaje de nuestros patrocinadores… que somos nosotros.": "Un message de nos sponsors… c'est-à-dire nous.",
   "El premio llega en {t}…": "La récompense arrive dans {t}…",

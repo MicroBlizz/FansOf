@@ -15,7 +15,7 @@ IDIOMA.add({
   "DEMO": "DEMO",
   "BOCETO": "SKIZZE",
   "PRUEBA": "TESTVERSION",
-  "Pulsa para conocerlo": "Tipp drauf, um es kennenzulernen",
+  "Ver juego": "Spiel ansehen",
   "ANUNCIO": "WERBUNG",
   "Un mensaje de nuestros patrocinadores… que somos nosotros.": "Eine Botschaft unserer Sponsoren… also von uns.",
   "El premio llega en {t}…": "Die Belohnung kommt in {t}…",

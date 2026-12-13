@@ -17,7 +17,7 @@ IDIOMA.add({
   "DEMO": "DEMO",
   "BOCETO": "SKETCH",
   "PRUEBA": "TEST BUILD",
-  "Pulsa para conocerlo": "Tap to check it out",
+  "Ver juego": "See game",
   "ANUNCIO": "AD",
   "Un mensaje de nuestros patrocinadores… que somos nosotros.": "A message from our sponsors… which is us.",
   "El premio llega en {t}…": "Your reward arrives in {t}…",

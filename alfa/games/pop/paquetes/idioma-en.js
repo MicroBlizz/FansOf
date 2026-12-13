@@ -1513,6 +1513,8 @@ IDIOMA.add({
   "¡Estrella de maestría!": "Mastery star!", "Tus pops": "Your pops", "Un pop por mundo": "A pop per world", "Estrellas de maestría": "Mastery stars", "Gana el último nivel de un mundo.": "Beat the last level of a world.", "Abre la pestaña Pops de la tienda.": "Open the Pops tab in the shop.",
   "¡Cada mundo que ganas te da su pop!": "Every world you beat gives you its pop!",
   "Haz pop con uno puesto: gana estrellas.": "Pop bubbles while wearing one: it earns stars.",
+  "Sonido al hacer pop": "Pop sound", "El de tu pop": "Your pop's", "Dulce": "Sweet", "Burbuja": "Bubble", "Cristal": "Crystal", "Espacial": "Space",
+  "Pradera": "Meadow", "Volcán": "Volcano", "Campanita": "Little bell", "Libro": "Book", "Píxel": "Pixel", "Fiesta": "Party",
 });
 
 ;

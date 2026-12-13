@@ -2,7 +2,7 @@
 // cambiar de color por filas, así se ve aburrido». Cada dibujo de Yoshi se tiñe por código al tono de su fila (los de PP_FILAS, los
 // mismos del pop liso): se busca el tono que más pesa en el dibujo y se gira todo él para que caiga en el de la fila, sin tocar ni la
 // luz ni lo blanco (la nata, los brillos). La copia teñida se hace una vez, la primera vez que se pinta, y se guarda en PP_IMG.
-// Además lo aviva: colores vivos aunque el dibujo sea oscuro. `medidas`, `aviva`, `gira` y `giro` son puras (trabajan con los bytes RGBA); `de` es la parte que toca el lienzo.
+// Solo cambia el tono, no la viveza (tarea 865). `medidas`, `gira` y `giro` son puras (trabajan con los bytes RGBA); `de` es la parte que toca el lienzo.
 'use strict';
 const PP_POPS_TINTE = (() => {
   // RGB (0-255) a tono, saturación y luz (0-1) y vuelta: las de siempre
@@ -44,17 +44,6 @@ const PP_POPS_TINTE = (() => {
   const tonoDe = px => medidas(px).h;
   // los grados que hay que girar para ir del tono `desde` al `hasta`, por el camino corto (-180 a 180)
   const giro = (desde, hasta) => ((((hasta - desde) % 360) + 540) % 360) - 180;
-  // Pepins, 13-12-2026: «todo colores vivos con mucha vida». Cuánto avivar el dibujo `m` para la fila `fila` ([tono, sat %, luz %]): la
-  // saturación sube hasta la de la fila (nunca baja) y un dibujo apagado se aclara hacia la luz de la fila (uno claro no se oscurece).
-  // Uno OSCURO de verdad (el Espacio, la Galaxia) apenas se aclara: «pierde toda la gracia, no hacerlo tan vivo» (Pepins, 13-12-2026)
-  // ni se satura del todo
-  const OSCURO = 0.35, ACLARA = 0.8, ACLARA_OSCURO = 0.1, TOPE = 2.5, TOPE_OSCURO = 1.3;
-  function aviva(m, fila) {
-    const [, sat, luz] = fila, oscuro = m.l < OSCURO;
-    const mas = m.s ? Math.min(oscuro ? TOPE_OSCURO : TOPE, Math.max(1, sat / 100 / m.s)) : 1;
-    return { mas, luz: Math.max(0, (luz / 100 - m.l) * (oscuro ? ACLARA_OSCURO : ACLARA)) };
-  }
-
   // Gira el tono de cada píxel con color `grados`, multiplica su saturación por `mas` y le suma `luz` (en los mismos bytes): lo
   // transparente, lo blanco y lo gris se quedan como están
   function gira(px, grados, mas = 1, luz = 0) {
@@ -81,12 +70,12 @@ const PP_POPS_TINTE = (() => {
     c.drawImage(im, 0, 0);
     const datos = c.getImageData(0, 0, cv.width, cv.height);
     if (!tonos.has(k)) tonos.set(k, medidas(datos.data));
-    const m = tonos.get(k), f = PP_FILAS[fila % PP_FILAS.length], v = aviva(m, f);
-    gira(datos.data, giro(m.h, f[0]), v.mas, v.luz);
+    // solo el tono: la viveza y la luz, las del dibujo de Yoshi (Pepins, 13-12-2026, tarea 865: avivarlos los dejaba «muy saturados»)
+    gira(datos.data, giro(tonos.get(k).h, PP_FILAS[fila % PP_FILAS.length][0]));
     c.putImageData(datos, 0, 0);
     PP_IMG[kf] = cv;
     return kf;
   }
 
-  return Object.freeze({ medidas, tonoDe, giro, aviva, gira, de });
+  return Object.freeze({ medidas, tonoDe, giro, gira, de });
 })();

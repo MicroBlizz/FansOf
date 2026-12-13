@@ -93,9 +93,23 @@ const PP_POPS_JUEGO = (() => {
     ppDaPremio(PP_CFG.pops.cofre);   // guarda
     return true;
   }
+  // el sonido elegido (tarea 863): el tema, si aún lo tienes; null para el del pop
+  const temaDe = id => PP_POPS_CARAS.TEMA_DE[id];
+  // Se lee tal cual (suena en cada burbuja): solo entra uno que tienes (ponSonido) y los pops no se pierden
+  const sonido = () => (activo() && SAVE.pops && typeof SAVE.pops.sonido === 'string' ? SAVE.pops.sonido : null);
+  const sonidos = () => R.sonidos(estado(), temaDe);
+  function ponSonido(tema) {
+    if (!activo()) return;
+    const E = estado(), r = R.ponSonido(E, tema, temaDe);
+    if (r === E || r.sonido === E.sonido) return;
+    SAVE.pops = r;
+    ppGuarda();
+  }
+
   // el pop que suena y salpica ahora: el prestado (el del tablero de la portada al azar, tarea 850) o, si no, el puesto
   let prestado = null;
   const presta = id => { prestado = id || null; };
+  const prestadoAhora = () => prestado;
   const delMomento = () => prestado || puesta();
   function marcaVistos(ids, campo) {
     SAVE.pops = R.visto(estado(), ids, campo);
@@ -126,5 +140,5 @@ const PP_POPS_JUEGO = (() => {
     return PP_POPS_TINTE.de(k, fila);
   }
 
-  return Object.freeze({ activo, estado, mundosDe, alDia, carga, pon, puesta, presta, delMomento, brillante, estiloCon, sprite, alReventar, cofres, abreCofre, marcaVistos });
+  return Object.freeze({ activo, estado, mundosDe, alDia, carga, pon, puesta, presta, prestadoAhora, delMomento, sonido, sonidos, ponSonido, brillante, estiloCon, sprite, alReventar, cofres, abreCofre, marcaVistos });
 })();

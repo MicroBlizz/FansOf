@@ -7,7 +7,7 @@ const PP_POPS_R = (() => {
   const numOk = x => typeof x === 'number' && Number.isFinite(x) && x >= 0;
 
   function nuevo() {
-    return { tiene: { [LISO]: true }, brillo: {}, reventados: {}, puesta: null, cofres: 0, vistos: {}, brilloVisto: {} };
+    return { tiene: { [LISO]: true }, brillo: {}, reventados: {}, puesta: null, cofres: 0, vistos: {}, brilloVisto: {}, sonido: null };
   }
 
   // Deja de un mapa {id: valor} solo los ids de la lista cuyo valor pasa `vale`
@@ -29,6 +29,7 @@ const PP_POPS_R = (() => {
       cofres: numOk(e.cofres) ? Math.floor(e.cofres) : 0,
       vistos: filtra(e.vistos, PP_POPS, v => v === true),
       brilloVisto: filtra(e.brilloVisto, PP_POPS, v => v === true),
+      sonido: typeof e.sonido === 'string' ? e.sonido : null,   // el sonido elegido (tarea 863); null: el del pop que lleves
     };
   }
 
@@ -71,6 +72,12 @@ const PP_POPS_R = (() => {
   const porVer = E => PP_POPS.filter(p => p.id !== LISO && E.tiene[p.id] && !E.vistos[p.id]).map(p => p.id);
   // los brillantes que aún no se han enseñado en su ventana «¡Tu pop brilla!»
   const brilloPorVer = E => PP_POPS.filter(p => E.brillo[p.id] && !E.brilloVisto[p.id]).map(p => p.id);
+  // Los sonidos que tienes (tarea 863, Pepins 13-12-2026: «seleccionable también»): uno por cada tema de los pops que tienes, en el orden
+  // de la biblioteca. `temaDe`: id del pop -> su tema (PP_POPS_CARAS.TEMA_DE, que se carga después)
+  const sonidos = (E, temaDe, lista = PP_POPS) => [...new Set(lista.filter(p => E.tiene[p.id]).map(p => temaDe(p.id)).filter(Boolean))];
+  // elegir sonido: uno que tienes, o null para volver al del pop
+  const ponSonido = (E, tema, temaDe) => (tema === null || sonidos(E, temaDe).includes(tema) ? { ...E, sonido: tema } : E);
+
   // marca `ids` como vistos en el mapa `campo` ('vistos' para los pops nuevos, 'brilloVisto' para los brillantes)
   function visto(E, ids, campo = 'vistos') {
     const marcas = { ...E[campo] };
@@ -85,5 +92,5 @@ const PP_POPS_R = (() => {
   }
   const tintaClara = (id, lista = PP_POPS) => lista.some(p => p.id === id && p.tinta === 'clara');
 
-  return Object.freeze({ nuevo, normaliza, alDia, pon, revienta, maestria, dorado, cofresPorDar, daCofre, cuenta, porVer, brilloPorVer, visto, sprite, tintaClara });
+  return Object.freeze({ nuevo, normaliza, alDia, pon, revienta, maestria, dorado, cofresPorDar, daCofre, cuenta, porVer, brilloPorVer, visto, sprite, tintaClara, sonidos, ponSonido });
 })();

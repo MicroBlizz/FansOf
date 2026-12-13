@@ -1,8 +1,8 @@
 {
- "build": 1984,
- "hash": "2551849",
- "fecha": "2026-12-13T22:08:29Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-j959pl",
+ "build": 1985,
+ "hash": "880cd2b",
+ "fecha": "2026-12-13T23:16:19Z",
+ "mensaje": "Pop: pedido a Yoshi de una nata suelta para todos los pops (tarea 864)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

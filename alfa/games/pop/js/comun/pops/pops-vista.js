@@ -64,11 +64,32 @@ const PP_POPS_VISTA = (() => {
       <div class="pp-pops-cofre${listo ? ' pp-listo' : ''}">${ppIcono('i-cofre', 30)}<span>${listo ? tr('¡Cofre listo!') : tr('Cofre: {n} de {t}', { n: hacia, t: cada })}</span></div></div>`;
   }
 
+  // la fila «Sonido al hacer pop» (tarea 863): «El de tu pop» y un botón por sonido; los que aún no tienes, apagados y con borde de puntos. Tocar uno lo hace
+  // sonar y lo pone
+  function filaSonido(repinta) {
+    const f = document.createElement('div'); f.className = 'pp-pops-sonido';
+    f.innerHTML = `<b>${tr('Sonido al hacer pop')}</b>`;
+    const fila = document.createElement('div'); fila.className = 'pp-pops-sonidos'; f.appendChild(fila);
+    const tienes = J.sonidos(), elegido = J.sonido(), N = PP_POPS_REVENTAR.NOMBRES;
+    const boton = (txt, clase, toca) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pp-pops-son ' + clase; b.textContent = txt;
+      if (toca) b.onclick = toca; else b.disabled = true;
+      fila.appendChild(b);
+    };
+    boton(tr('El de tu pop'), elegido ? '' : 'pp-puesto', () => { J.ponSonido(null); play('ppPopTablero', 2); repinta(); });
+    Object.keys(N).forEach(t => {
+      if (!tienes.includes(t)) return boton(tr(N[t]), 'pp-cerrado');
+      boton(tr(N[t]), elegido === t ? 'pp-puesto' : '', () => { J.ponSonido(t); PP_POPS_REVENTAR.prueba(t); repinta(); });
+    });
+    return f;
+  }
+
   // la biblioteca dentro de `caja`; `repinta` la vuelve a pintar entera (tras poner un pop o abrir el cofre)
   function pintaEn(caja, repinta) {
     caja.insertAdjacentHTML('beforeend', cabecera());
     const cofre = caja.querySelector('.pp-pops-cofre.pp-listo');
     if (cofre) cofre.onclick = () => PP_POPS_VENTANAS.cofre(repinta);
+    caja.appendChild(filaSonido(repinta));
     const rej = document.createElement('div'); rej.className = 'pp-pops-rejilla';
     rej.appendChild(cartaMundo(repinta));
     PP_POPS.forEach((p, k) => rej.appendChild(carta(p.id, k, repinta)));

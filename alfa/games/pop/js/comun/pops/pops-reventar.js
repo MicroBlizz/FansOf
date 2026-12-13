@@ -52,12 +52,28 @@ const PP_POPS_REVENTAR = (() => {
   });
   const temaDe = id => PP_POPS_CARAS.TEMA_DE[id];
 
-  // suena el pop puesto con la nota `nota` (multiplicador de la escala); false si no hay pop puesto o su tema no tiene timbre
+  // el nombre de cada sonido, para elegirlo en la pestaña Pops (tarea 863)
+  const NOMBRES = Object.freeze({ dulce: 'Dulce', agua: 'Burbuja', frio: 'Cristal', espacio: 'Espacial', campo: 'Pradera', calor: 'Volcán',
+    brillo: 'Campanita', sabio: 'Libro', pixel: 'Píxel', fiesta: 'Fiesta' });
+
+  // el tema que suena: el del pop prestado de la portada (tarea 850: suena como él), si no el sonido elegido (863), si no el del pop puesto
+  function temaAhora(id) {
+    const elegido = PP_POPS_JUEGO.sonido();
+    if (PP_POPS_JUEGO.prestadoAhora() || !TIMBRES[elegido]) return id && temaDe(id);
+    return elegido;
+  }
+  // suena con la nota `nota` (multiplicador de la escala) el tema de ahora; false si no hay ninguno. Se afina con el pop que lleves (o,
+  // sin pop, con el nombre del tema)
   function suena(nota) {
-    const id = PP_POPS_JUEGO.delMomento(), timbre = id && TIMBRES[temaDe(id)];
+    const id = PP_POPS_JUEGO.delMomento(), tema = temaAhora(id), timbre = tema && TIMBRES[tema];
     if (!timbre) return false;
-    if (AC && !sonidoApagado()) timbre(520 * nota * afinado(id));
+    if (AC && !sonidoApagado()) timbre(520 * nota * afinado(id || tema));
     return true;
+  }
+  // que se oiga un sonido al elegirlo
+  function prueba(tema) {
+    const alto = afinado(PP_POPS_JUEGO.delMomento() || tema);   // a la misma altura que sonará en el tablero
+    if (AC && !sonidoApagado() && TIMBRES[tema]) [1, 1.25, 1.5].forEach((n, k) => setTimeout(() => TIMBRES[tema](520 * n * alto), k * 110));
   }
 
   // los colores de las chispas del pop puesto (null: los de siempre); el brillante lleva además chispas de oro
@@ -67,5 +83,5 @@ const PP_POPS_REVENTAR = (() => {
     return PP_POPS_JUEGO.brillante(id) ? [...base, ORO] : base;
   }
 
-  return Object.freeze({ COLORES, TIMBRES, afinado, suena, colores });
+  return Object.freeze({ COLORES, TIMBRES, NOMBRES, afinado, suena, prueba, colores });
 })();

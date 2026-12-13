@@ -3636,12 +3636,28 @@ const PP_POPS_REVENTAR = (() => {
   });
   const temaDe = id => PP_POPS_CARAS.TEMA_DE[id];
 
-  // suena el pop puesto con la nota `nota` (multiplicador de la escala); false si no hay pop puesto o su tema no tiene timbre
+  // el nombre de cada sonido, para elegirlo en la pestaña Pops (tarea 863)
+  const NOMBRES = Object.freeze({ dulce: 'Dulce', agua: 'Burbuja', frio: 'Cristal', espacio: 'Espacial', campo: 'Pradera', calor: 'Volcán',
+    brillo: 'Campanita', sabio: 'Libro', pixel: 'Píxel', fiesta: 'Fiesta' });
+
+  // el tema que suena: el del pop prestado de la portada (tarea 850: suena como él), si no el sonido elegido (863), si no el del pop puesto
+  function temaAhora(id) {
+    const elegido = PP_POPS_JUEGO.sonido();
+    if (PP_POPS_JUEGO.prestadoAhora() || !TIMBRES[elegido]) return id && temaDe(id);
+    return elegido;
+  }
+  // suena con la nota `nota` (multiplicador de la escala) el tema de ahora; false si no hay ninguno. Se afina con el pop que lleves (o,
+  // sin pop, con el nombre del tema)
   function suena(nota) {
-    const id = PP_POPS_JUEGO.delMomento(), timbre = id && TIMBRES[temaDe(id)];
+    const id = PP_POPS_JUEGO.delMomento(), tema = temaAhora(id), timbre = tema && TIMBRES[tema];
     if (!timbre) return false;
-    if (AC && !sonidoApagado()) timbre(520 * nota * afinado(id));
+    if (AC && !sonidoApagado()) timbre(520 * nota * afinado(id || tema));
     return true;
+  }
+  // que se oiga un sonido al elegirlo
+  function prueba(tema) {
+    const alto = afinado(PP_POPS_JUEGO.delMomento() || tema);   // a la misma altura que sonará en el tablero
+    if (AC && !sonidoApagado() && TIMBRES[tema]) [1, 1.25, 1.5].forEach((n, k) => setTimeout(() => TIMBRES[tema](520 * n * alto), k * 110));
   }
 
   // los colores de las chispas del pop puesto (null: los de siempre); el brillante lleva además chispas de oro
@@ -3651,7 +3667,7 @@ const PP_POPS_REVENTAR = (() => {
     return PP_POPS_JUEGO.brillante(id) ? [...base, ORO] : base;
   }
 
-  return Object.freeze({ COLORES, TIMBRES, afinado, suena, colores });
+  return Object.freeze({ COLORES, TIMBRES, NOMBRES, afinado, suena, prueba, colores });
 })();
 
 ;
@@ -3721,11 +3737,32 @@ const PP_POPS_VISTA = (() => {
       <div class="pp-pops-cofre${listo ? ' pp-listo' : ''}">${ppIcono('i-cofre', 30)}<span>${listo ? tr('¡Cofre listo!') : tr('Cofre: {n} de {t}', { n: hacia, t: cada })}</span></div></div>`;
   }
 
+  // la fila «Sonido al hacer pop» (tarea 863): «El de tu pop» y un botón por sonido; los que aún no tienes, apagados y con borde de puntos. Tocar uno lo hace
+  // sonar y lo pone
+  function filaSonido(repinta) {
+    const f = document.createElement('div'); f.className = 'pp-pops-sonido';
+    f.innerHTML = `<b>${tr('Sonido al hacer pop')}</b>`;
+    const fila = document.createElement('div'); fila.className = 'pp-pops-sonidos'; f.appendChild(fila);
+    const tienes = J.sonidos(), elegido = J.sonido(), N = PP_POPS_REVENTAR.NOMBRES;
+    const boton = (txt, clase, toca) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pp-pops-son ' + clase; b.textContent = txt;
+      if (toca) b.onclick = toca; else b.disabled = true;
+      fila.appendChild(b);
+    };
+    boton(tr('El de tu pop'), elegido ? '' : 'pp-puesto', () => { J.ponSonido(null); play('ppPopTablero', 2); repinta(); });
+    Object.keys(N).forEach(t => {
+      if (!tienes.includes(t)) return boton(tr(N[t]), 'pp-cerrado');
+      boton(tr(N[t]), elegido === t ? 'pp-puesto' : '', () => { J.ponSonido(t); PP_POPS_REVENTAR.prueba(t); repinta(); });
+    });
+    return f;
+  }
+
   // la biblioteca dentro de `caja`; `repinta` la vuelve a pintar entera (tras poner un pop o abrir el cofre)
   function pintaEn(caja, repinta) {
     caja.insertAdjacentHTML('beforeend', cabecera());
     const cofre = caja.querySelector('.pp-pops-cofre.pp-listo');
     if (cofre) cofre.onclick = () => PP_POPS_VENTANAS.cofre(repinta);
+    caja.appendChild(filaSonido(repinta));
     const rej = document.createElement('div'); rej.className = 'pp-pops-rejilla';
     rej.appendChild(cartaMundo(repinta));
     PP_POPS.forEach((p, k) => rej.appendChild(carta(p.id, k, repinta)));

@@ -1,8 +1,8 @@
 {
- "build": 1962,
- "hash": "169d96c",
- "fecha": "2026-12-13T01:32:11Z",
- "mensaje": "Merge origin/main; SQL de claves pasa a 325 y el ADR a 418 (los números ya estaban cogidos)",
+ "build": 1963,
+ "hash": "40919d2",
+ "fecha": "2026-12-13T03:12:04Z",
+ "mensaje": "Pop smoke: presupuesto de navegador a 15 min (medido 12 sumados, unos 3 de reloj)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

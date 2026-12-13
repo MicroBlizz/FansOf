@@ -4011,7 +4011,7 @@ function ppPintaTablero(c, T, t) {
     const up = ppDmUpVisto(T, i);   // la de nata del duelo del jefe, como la doble (js/comun/nim/duelo-manias-pinta.js)
     ppBurbuja(c, cx, cy, r, i, T.n, up, T.slimes[i] || null, T.pista === i, T.trampas.has(i), t, estilo);
     if (estilo && estilo.burbuja) ppCaritaEnBurbuja(c, cx, cy, r, i, T, t, estilo.caritas, up);   // js/comun/dibujo/caritas.js
-    if (T.up[i] && (T.up[i] === 3 || (T.esp && T.esp[i]))) ppEspecial(c, cx, cy, r, i, T, t);
+    if (ppEspecialVista(T.up[i], T.esp ? T.esp[i] : 0)) ppEspecial(c, cx, cy, r, i, T, t);
   }
   PP_ESPACIO_DIBUJO.agujeros(c, T, g, r, t);   // región 4: los agujeros gemelos en sus casillas sin burbuja (js/comun/dibujo/espacio-dibujo.js)
   M.marca('burbujas');
@@ -5313,10 +5313,19 @@ function ppBandejaPuntitos(gl, T, i, cs, material) {
 }
 // lo que llevan encima las burbujas especiales de los mundos 3 a 6 (Yoshi: i-copo, i-concha, i-cereza; si aún no están, un
 // repuesto dibujado): HIELO = escarcha azul con un copo; CONCHA = una concha; TRIPLE = una cereza sobre la nata
+// cómo se ve lo de encima de una burbuja: 'arriba' (entera), 'aplastada' (una especial hundida sigue siendo especial: si la tocas otra vez hace
+// su efecto, así que enseña su icono en oscuro; tarea 842) o null (nada: una normal, o una triple ya hundida)
+const PP_ESPECIAL_APLASTADA = 0.45;   // lo que se ve del icono de una especial hundida
+function ppEspecialVista(up, e) {
+  if (up) return up === 3 || e ? 'arriba' : null;
+  return e ? 'aplastada' : null;
+}
 function ppEspecial(c, cx, cy, r, i, T, t) {
-  const [, , h] = ppAnim(i, T.up[i]), y = cy - 4 * h, e = T.esp ? T.esp[i] : 0;
+  const [, , h] = ppAnim(i, T.up[i]), y = cy - 4 * h, e = T.esp ? T.esp[i] : 0, hundida = ppEspecialVista(T.up[i], e) === 'aplastada';
   c.save();
-  if (e === 1) {
+  if (hundida) c.globalAlpha = PP_ESPECIAL_APLASTADA;
+  if (e === 1 && hundida) ppIconoEsp(c, 'i-copo', cx, y, r * 1.05, '#bfe9ff');   // el hielo hundido: solo el copo, sin la escarcha
+  else if (e === 1) {
     c.globalAlpha = 0.5; c.fillStyle = '#d8f4ff'; c.beginPath(); c.arc(cx, y, r * 0.98, 0, Math.PI * 2); c.fill();
     c.globalAlpha = 1; c.lineWidth = 4; c.strokeStyle = '#8fd8ff'; c.stroke();
     for (let k = 0; k < 3; k++) { const a = t * 1.5 + k * 2.1; c.fillStyle = '#fff'; c.beginPath(); c.arc(cx + Math.cos(a) * r * 0.62, y + Math.sin(a) * r * 0.62, 3, 0, Math.PI * 2); c.fill(); }

@@ -27,6 +27,16 @@ const PP_PRIMEROS = Object.freeze((() => {
     if (!c || !c.texto) return null;
     return Object.freeze({ texto: c.texto, premio: Object.freeze({ ...(c.regalo || {}) }) });
   }
+  // ¿sale ya el botón de `cosa` en el lateral del camino? Abierta (o ya estrenada), sí; cerrada, solo la que se abre la siguiente, con su
+  // candado (las del mismo nivel, juntas), para que el camino no llegue cargado de candados (tarea 686, opción A de Arkioner, 13-12-2026).
+  // Cuentan las del lateral que salen cerradas (`candado: false`: la que no se enseña hasta abrirse) y existen aquí (`hay`). Lo que no es
+  // del lateral, como siempre
+  const enLateral = (cfg, k) => cfg.cosas[k].lugar === 'lateral' && cfg.cosas[k].candado !== false;
+  function asoma(cfg, p, cosa, vistos = {}, hay = () => true) {
+    if (abierto(cfg, cosa, p) || (vistos && vistos[cosa]) || !cfg.cosas[cosa] || !enLateral(cfg, cosa)) return true;
+    const cerradas = Object.keys(cfg.cosas).filter(k => enLateral(cfg, k) && hay(k) && !abierto(cfg, k, p) && !(vistos && vistos[k]));
+    return nivelDe(cfg, cosa) <= Math.min(...cerradas.map(k => nivelDe(cfg, k)));
+  }
   const camino = (p, g, dif) => conPasos(p) && !dif && natural(g);
   // JUGAR en una partida nueva sin estrenar entra directo en el nivel 1
   const directo = p => conPasos(p) && ganados(p) === 0;
@@ -45,6 +55,6 @@ const PP_PRIMEROS = Object.freeze((() => {
   // ¿la victoria del nivel g es la corta (estrellas, monedas y SIGUIENTE)? En los primeros y solo la primera vez (`nuevo`: esta victoria
   // ha hecho avanzar el camino); repetir uno ya ganado da la completa, con su «A por 3 estrellas» (tarea 684)
   const victoriaCorta = (cfg, p, g, dif, nuevo) => camino(p, g, dif) && g < cfg.victoriaCorta && !!nuevo;
-  return { nivelDe, abierto, estreno, regalito, directo, seguido, sinCorazon, verAyudas, tutoEspera, despues, victoriaCorta };
+  return { nivelDe, abierto, asoma, estreno, regalito, directo, seguido, sinCorazon, verAyudas, tutoEspera, despues, victoriaCorta };
 })());
 if (typeof module !== 'undefined') module.exports = PP_PRIMEROS;

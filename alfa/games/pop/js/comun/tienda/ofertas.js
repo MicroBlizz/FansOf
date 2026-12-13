@@ -198,6 +198,7 @@ function ppPintaLateral() {
   const L = $pp('#pp-lateral'); if (!L) return;
   L.hidden = PP_PANT.actual !== 'mapa';
   if (!L.hidden) ppPintaLateralBotones(L);
+  L.querySelectorAll(':scope > [hidden]').forEach(b => b.remove());   // lo cerrado que aún no toca enseñar (tarea 686, ppPrimerosLado)
   PP_LATERAL.pliega(L);
 }
 function ppPintaLateralBotones(L) {

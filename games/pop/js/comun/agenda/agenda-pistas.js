@@ -53,6 +53,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   // los compañeros de rescate del espacio (tarea 747)
   r4_planeta: 'Rescata a Nebulín en la Nebulosa de Algodón.', r4_agujero: 'Rescata al Cadete en la Estación Orbital.',
   retosAgujero: 'Mira los retos de un mundo con agujeros.',
+  mania_planeta: 'Pelea con el jefe del Planeta de los Anillos.', mania_gemelas: 'Pelea con el jefe de la Estación Orbital.', mania_planetagemelas: 'Pelea con el CEO del Portal de las Constelaciones.',
   // las piezas de los compañeros antes de su mundo (tarea 730)
   pocas_aspa: 'Llega a la Selva de los Tucanes.', pocas_petalo: 'Llega al Oasis del Desierto.', pocas_cohete: 'Llega al Volcán de Gominola.',
   pocas_aspaGrande: 'Llega a la Fábrica de Juguetes.',

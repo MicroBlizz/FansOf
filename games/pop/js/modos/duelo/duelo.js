@@ -7,7 +7,11 @@
 'use strict';
 let PP_DUELO = null;   // { T, turno: 'yo' | 'ceo', fila, esta: [], fin: null | 'gana' | 'pierde', ultimo }
 // un tablero de 6 filas de largos al azar (de 1 a 6), centradas: el arcoíris del pop-it
+// espera (con su aviso) los dos fondos de la cortinilla contra el CEO y entonces corre `siga`: quien cierra una ventana antes de lanzar el duelo, o saca un
+// aviso después, lo hace dentro de `siga` para no dejar una pantalla vacía ni un aviso sin duelo si el jugador cancela la espera
+const ppDueloCeoCuando = siga => PP_CARGA.cuando(PP_CARGA.deFondos(ppCortFondos({ nim: { rival: 'ceo' } })), siga);
 function ppNuevoDuelo() {
+  if (PP_CARGA.espera(PP_CARGA.deFondos(ppCortFondos({ nim: { rival: 'ceo' } })), ppNuevoDuelo)) return;   // la cortinilla pinta tu panel y el del CEO: solo sus dos fondos (js/comun/partida/carga-dibujos.js)
   const n = 6, mask = new Uint8Array(n * n), need = new Array(n * n).fill(0);
   for (let y = 0; y < n; y++) {
     const largo = 1 + Math.floor(Math.random() * n), x0 = Math.floor((n - largo) / 2);
@@ -78,6 +82,7 @@ function ppDueloFin(res) {
   let monedas = 0;
   if (D.pvp) {   // contra gente: sus propias victorias; las monedas, de la misma bolsa del día que contra el CEO
     SAVE.pvp = SAVE.pvp || { gan: 0, per: 0 };
+    ppPvpResultado(res);   // para el ranking «Contra gente», comprobado por el servidor (js/modos/duelo/pvp.js, tarea 697)
     if (res === 'gana') { SAVE.pvp.gan++; if (S.hoy < PP_CFG.duelo.premiosDia) { S.hoy++; monedas = PP_CFG.duelo.premio; SAVE.monedas += monedas; } } else SAVE.pvp.per++;
     ppGuarda(); ppSubeMarcas(); play(res === 'gana' ? 'ppVictoria' : 'ppDerrota');
     setTimeout(() => {
@@ -100,7 +105,7 @@ function ppDueloFin(res) {
       <p class="pp-sub">${res === 'gana' ? tr('Le has dejado la última burbuja. Dice que el tablero estaba amañado.') : tr('Te ha tocado hacer pop en la última burbuja. Se ríe como un villano de oficina.')}</p>
       ${monedas ? `<p class="pp-premio">+${ppMonedasHtml(monedas)}</p>` : res === 'gana' ? `<p class="pp-sub">${tr('Hoy ya tienes todas las monedas del duelo. ¡Vuelve mañana!')}</p>` : ''}
       <p class="pp-sub">${tr('Victorias: {g} · Derrotas: {p}', { g: S.gan, p: S.per })}</p>`);
-    t.appendChild(ppBoton(tr('¡OTRO DUELO!'), 'pp-btn', () => { ppCierra(); ppNuevoDuelo(); }));
+    t.appendChild(ppBoton(tr('¡OTRO DUELO!'), 'pp-btn', () => ppDueloCeoCuando(() => { ppCierra(); ppNuevoDuelo(); })));
     t.appendChild(ppBoton(tr('Portada'), 'pp-btn2 pp-azul', () => { ppCierra(); ppSalDuelo(); }));
   }, 900);
 }

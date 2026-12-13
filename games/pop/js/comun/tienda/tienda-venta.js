@@ -19,10 +19,11 @@ function ppTiendaOfertasEuros(tarjeta) {
 }
 function ppTiendaInfinitas(tarjeta) {
   for (const o of PP_CFG.infinitas) {
-    const compra = () => {   // si faltan perlas, al comprar el pack se vuelve aquí y se compra (comprar solo lo que falta)
-      if (!ppPerlas(-o.perlas, 'infinitas')) { ppFaltanPerlas(o.perlas, compra, () => ppTienda()); return; }
+    const compraYa = () => {   // si faltan perlas, al comprar el pack se vuelve aquí y se compra (comprar solo lo que falta)
+      if (!ppPerlas(-o.perlas, 'infinitas')) { ppFaltanPerlas(o.perlas, compraYa, () => ppTienda()); return; }
       ppDaInfinitas(o.min); play('ppPremio'); ppTienda(); ppPintaLateral();
     };
+    const compra = () => ppConfirmaPerlas(o.perlas, ppIcono('i-infinito', 70, '#ff4a6a'), compraYa, () => ppTienda());   // tarea 438
     tarjeta(`${ppIcono('i-infinito', 50, '#ff4a6a')}<span>${o.min >= 60 ? tr('{n} h', { n: o.min / 60 }) : tr('{n} min', { n: o.min })}</span>${ppPerlasPrecioHtml(o.perlas, 26)}`, compra);
   }
 }
@@ -36,10 +37,11 @@ function ppTiendaAyudas(tarjeta, caja) {
   for (const k in PP_CFG.ayudas) {
     if (!PP_AYUDAS_VENTA.seVende(PP_CFG.ayudas[k], !!PP_MODOS.pide('raid', 'disponible'))) continue;   // la superbomba, solo con la raid abierta (tarea 460)
     const A = PP_CFG.ayudas[k], lotes = PP_PRECIOS.lotes(A.perlas, PP_AYUDAS_VENTA.lotesDe(A, PP_CFG.ayudasLotes));   // x3 y x10 (tarea 461)
-    const compra = (n, precio) => {
-      if (!ppPerlas(-precio, 'ayuda')) { ppFaltanPerlas(precio, () => compra(n, precio), () => ppTienda()); return; }
+    const compraYa = (n, precio) => {
+      if (!ppPerlas(-precio, 'ayuda')) { ppFaltanPerlas(precio, () => compraYa(n, precio), () => ppTienda()); return; }
       ppDaAyuda(k, n); play('ppPremio'); ppTienda(); ppBarraAyudas();
     };
+    const compra = (n, precio) => ppConfirmaPerlas(precio, ppMonton(ppIconoAyuda(k, 70), n, 70), () => compraYa(n, precio), () => ppTienda());   // tarea 438
     tarjeta(`${ppEtiquetaAyuda(A)}${ppIconoAyuda(k, 50)}<span>${tr(A.nombre)} · ${tr('tienes {n}', { n: ppTengo(k) })}</span><small>${tr(A.texto)}${ppMaximoRaid(k)}</small>${ppPerlasPrecioHtml(A.perlas, 24)}`, () => compra(1, A.perlas), 'pp-ayuda-fila');
     for (const L of lotes) tarjeta(`${ppEtiquetaAyuda(A, `-${L.descuento} %`)}${ppMonton(ppIconoAyuda(k, 34), L.n, 34)}<span>${tr(A.nombre)} x${L.n}</span><small>${tr('Ahorras {n} perlas', { n: L.ahorro })}</small>${ppPerlasPrecioHtml(L.precio, 24)}`, () => compra(L.n, L.precio));
   }

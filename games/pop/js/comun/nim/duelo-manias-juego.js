@@ -27,10 +27,24 @@ const PP_DM = (() => {
   // al empezar el duelo (lo llama ppDcEmpieza): el motor de la manía en lugar del de siempre
   function empieza(T) {
     const x = T.d.nim; if (!x.mania) return;
-    const m = PP_DUELO_MANIAS.crea({ regla: x.regla, n: T.n, mask: Array.from(T.mask), diagonal: !!x.diagonal, mania: x.mania, duras: x.duras, dorada: x.dorada });
+    const m = PP_DUELO_MANIAS.crea({ regla: x.regla, n: T.n, mask: Array.from(T.mask), diagonal: !!x.diagonal, mania: x.mania, duras: x.duras, dorada: x.dorada, planeta: x.planeta, gemelas: x.gemelas });
     const N = T.nim;
-    N.dm = { m, e: m.inicio(Array.from(T.up)), mania: x.mania, diagonal: !!x.diagonal, duras: x.duras || [] };
+    N.dm = { m, e: m.inicio(Array.from(T.up)), mania: x.mania, diagonal: !!x.diagonal, duras: x.duras || [], planeta: x.planeta, gemelas: x.gemelas, n: T.n, mask: Array.from(T.mask) };
     N.motor = adaptador(N);
+  }
+  // lo que cae ADEMÁS de `celdas` jugando desde el tablero `up` (planeta y gemelas; [] con las otras manías): para la vista previa y los avisos
+  function extras(N, up, celdas) {
+    const d = N.dm, esp = ['planeta', 'gemelas', 'planetagemelas'].includes(d.mania);
+    if (!esp || typeof PP_DM_EXPANDE === 'undefined') return [];
+    return PP_DM_EXPANDE.extras({ n: N.dm.n, mask: N.dm.mask, mania: d.mania, planeta: d.planeta, gemelas: d.gemelas }, celdas, up);
+  }
+  // si cayó algo extra, lo dice corto: su anillo y/o su gemela
+  function avisaExtras(N, celdas, ex) {
+    if (!ex.length) return;
+    const gem = new Set((N.dm.gemelas || []).flat()), todas = new Set([...celdas, ...ex]);
+    const anillo = N.dm.planeta !== undefined && N.dm.planeta !== null && todas.has(N.dm.planeta) ? new Set(PP_DM_EXPANDE.anillo(N.dm.n, N.dm.mask, N.dm.planeta)) : new Set();
+    if (ex.some(c => anillo.has(c))) ppFlota(tr('¡Cae también su anillo!'), 270, 280, '#ff9a3c');
+    if (ex.some(c => gem.has(c))) ppFlota(tr('¡Y su gemela!'), 270, 320, '#ff8fc8');
   }
   // ¿es una dura que aún no se ha tocado? (aguanta el primer pop)
   const duraEntera = (N, i) => N.dm.duras.includes(i) && !N.dm.e.golpes.includes(i);
@@ -53,7 +67,8 @@ const PP_DM = (() => {
     const gano = d.m.gana(antes), r = d.m.aplica(antes, celdas);
     const malo = r.fin ? r.fin !== 'yo' : r.repite ? !d.m.gana(r.estado) : d.m.gana(r.estado);
     if (gano && malo) { N.errores++; ppDcError(N); if (N.errores === 1) ppFlota(tr('Hmm… eso le viene bien'), 270, 240, '#ff8a2a'); }
-    d.e = r.estado; copia(T, r.estado.up, celdas); limpiaTurno(N);
+    const ex = extras(N, antes.up, celdas);
+    d.e = r.estado; copia(T, r.estado.up, celdas); limpiaTurno(N); avisaExtras(N, celdas, ex);
     if (r.fin) { ppNimFin(T, r.fin === 'yo'); return; }
     if (r.brote !== null && r.brote !== undefined) ppFlota(tr('¡Le ha brotado una burbuja!'), 270, 240, '#4fc964');
     if (r.repite) { ppFlota(tr('¡Burbuja dorada! Juegas otra vez'), 270, 240, '#ffb400'); ppNimFoto(T); ppNimBoton(); ppBarraAyudas(); return; }
@@ -70,8 +85,8 @@ const PP_DM = (() => {
   function terminaRival(T) {
     const N = T.nim, d = N.dm; if (!PP_P || PP_P.T !== T || N.fin) return;
     const antes = Array.from(T.up); for (const i of N.rivalEsta || []) antes[i] = 1;
-    const r = d.m.aplica(con(N, antes, 'rival'), N.rivalEsta);
-    d.e = r.estado; copia(T, r.estado.up, []);
+    const r = d.m.aplica(con(N, antes, 'rival'), N.rivalEsta), ex = extras(N, antes, N.rivalEsta);
+    d.e = r.estado; copia(T, r.estado.up, []); avisaExtras(N, N.rivalEsta, ex);
     if (r.fin) { ppNimFin(T, r.fin === 'yo'); return; }
     if (r.repite) { ppFlota(tr('¡{n} coge la dorada y repite!', { n: tr(ppSlimeDe(N.rival).nombre) }), 270, 240, '#ffb400'); setTimeout(() => ppNimRival(T), 900); return; }
     setTimeout(() => { if (PP_P && PP_P.T === T && !N.fin) { N.turno = 'yo'; N.fila = null; N.rivalEsta = null; ppNimFoto(T); ppNimBoton(); ppBarraAyudas(); } }, 300);
@@ -91,7 +106,7 @@ const PP_DM = (() => {
   const claveAsalto = d => (d.dif || 0) + ':' + d.g;
   function segundoDe(d) {
     const s = d.nim.segundo, { lado, mask, need, ...resto } = s;
-    return { ...d, lado, mask, need, nim: { ...d.nim, ...resto, duras: resto.duras, dorada: resto.dorada, asalto: 2, segundo: null } };
+    return { ...d, lado, mask, need, nim: { ...d.nim, ...resto, duras: resto.duras, dorada: resto.dorada, planeta: resto.planeta, gemelas: resto.gemelas, asalto: 2, segundo: null } };
   }
   // al entrar en el jefazo: si ya ganaste el primer asalto, directo al segundo (lo llama ppEntraEn)
   const asaltoDe = d => (d.nim && d.nim.segundo && PP_P && PP_P.asaltos && PP_P.asaltos[claveAsalto(d)] === 2 ? segundoDe(d) : d);
@@ -108,5 +123,5 @@ const PP_DM = (() => {
   }
   // ¿se ganaba desde esa foto de DESHACER? (con lo que guardaba el motor entonces)
   const ganaFoto = (N, foto) => N.dm.m.gana({ ...(foto.dm || N.dm.e), up: Array.from(foto.up), turno: 'yo' });
-  return { activo, ganaFoto, empieza, juegaYo, popRival, aviso, foto, vuelveA, asaltoDe, otroAsalto, duraEntera };
+  return { activo, ganaFoto, extras, empieza, juegaYo, popRival, aviso, foto, vuelveA, asaltoDe, otroAsalto, duraEntera };
 })();

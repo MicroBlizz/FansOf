@@ -14,6 +14,8 @@
 // Si el SQL cambia de contrato, este archivo cambia con él.
 // · crea({ reloj, cfg, semilla, alfa, jefeVida }) → { rpc, llama, exporta, importa }. reloj() en ms; cfg = PP_CFG.raid; semilla de los cofres y de
 //   las zonas dobles; alfa(usuario) dice quién tiene rol alfa (todos, por defecto); jefeVida (por defecto cfg.jefe.vida, como el SQL).
+// ADR 418 (tarea 695): también pop_raid_pelear_clave (las 8 últimas claves de tanda de cada jugador y raid; repetida → el estado con `repetida: true`, sin aplicar) y
+//   pop_raid_anuncio_clave (las 8 últimas claves de anuncio; repetida → lo mismo sin sumar); una clave que no vale lanza 'clave_no_vale'.
 // · rpc(nombre, args, usuario): async, igual que CUENTA.rpc pero diciendo quién llama (sin usuario: sin_sesion). Los fallos LANZAN Error(motivo),
 //   como el servidor; un objeto que pasa del tope, o un martillazo a un jefe que no está, NO lanza: se salta solo ese objeto, va en `rechazados`
 //   ({ objeto, motivo }) y el resto de la tanda vale.
@@ -93,7 +95,7 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
       return estado.raids[id] || falla('raid_no_existe');
     }
     function jugador(r, u) {
-      if (!r.jugadores[u]) r.jugadores[u] = { usuario: u, burbujas: 0, golpes: 0, toques: r.capacidad, desde: reloj(), cobrado: null, objetos: O.cero(), anuncios: O.cero() };
+      if (!r.jugadores[u]) r.jugadores[u] = { usuario: u, burbujas: 0, golpes: 0, toques: r.capacidad, desde: reloj(), cobrado: null, objetos: O.cero(), anuncios: O.cero(), clavesTanda: [], clavesAnuncio: [] };
       return r.jugadores[u];
     }
     const depCfg = r => ({ capacidad: r.capacidad, cadaMs: r.cadaMs });
@@ -262,13 +264,38 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
       const { tipo, ...res } = anuncioObjetoRpc(u, { ...a, p_tipo: 'superbomba' });
       return res;
     }
+    // ADR 418 (tarea 695): la clave de tanda y la de anuncio. Una clave vale con 8 a 64 caracteres [A-Za-z0-9_-]; si no, lanza 'clave_no_vale'.
+    const claveValida = c => (typeof c === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(c)) || falla('clave_no_vale');
+    // como pop_raid_pelear, pero guarda las 8 últimas claves de tanda de cada jugador y raid: si llega una repetida, no aplica nada y contesta el estado con `repetida: true`.
+    // Mismo orden que el SQL: la clave, la sesión y la raid, y lo demás (una repetida contesta aunque la raid esté acabada)
+    function pelearClaveRpc(u, a) {
+      claveValida(a.p_clave);
+      if (!u) falla('sin_sesion');
+      const r = de(u, a.p_raid), j = acabada(r) ? r.jugadores[u] : jugador(r, u);   // como el SQL 325: con la raid acabada no se crea al jugador
+      if (j && j.clavesTanda.includes(a.p_clave)) return { ...foto(r, j, lista(a.p_trozos), lista(a.p_versiones)), reventadas: [], golpes: 0, repetida: true };
+      const res = peleaRpc(u, a);
+      j.clavesTanda = [...j.clavesTanda, a.p_clave].slice(-8);
+      return res;
+    }
+    // como pop_raid_anuncio_objeto, con las 8 últimas claves de anuncio de cada jugador y raid: una repetida contesta lo mismo sin sumar otro anuncio.
+    // Con la raid acabada o un tipo que no vale no se crea al jugador (SQL 325): solo se mira el que hubiera y las de siempre contestan el motivo
+    function anuncioClaveRpc(u, a) {
+      claveValida(a.p_clave);
+      if (!u) falla('sin_sesion');
+      const r = de(u, a.p_raid), vale = O.TIPOS.includes(a.p_tipo);
+      const j = vale && !acabada(r) ? jugador(r, u) : r.jugadores[u];
+      if (vale && j && j.clavesAnuncio.includes(a.p_clave)) return { ok: true, tipo: a.p_tipo, anuncios: j.anuncios[a.p_tipo], repetida: true };
+      const res = anuncioObjetoRpc(u, a);
+      if (res.ok) j.clavesAnuncio = [...j.clavesAnuncio, a.p_clave].slice(-8);
+      return res;
+    }
     // como pop_raid_ranking (servidor/216, tarea 489): los dos rankings de la raid; aquí el nombre es el id del jugador (no hay perfiles)
     function rankingRpc(u, a) {
       const r = de(u, a.p_raid), js = Object.entries(r.jugadores);
       const de1 = k => PP_RAID_RANKING.ordena(js.map(([id, j]) => ({ usuario: id, nombre: id, puntos: j[k] })), u);
       return { raid: r.id, pops: de1('burbujas'), dano: de1('golpes') };
     }
-    const FUNCIONES = { pop_raid_estado: estadoRpc, pop_raid_tocar: tocarRpc, pop_raid_jugar: jugarRpc, pop_raid_pelear: peleaRpc, pop_raid_cobrar: cobrarRpc, pop_raid_prueba: pruebaRpc, pop_raid_reinicia_objetos: reiniciaRpc, pop_raid_anuncio_superbomba: anuncioRpc, pop_raid_anuncio_objeto: anuncioObjetoRpc,
+    const FUNCIONES = { pop_raid_estado: estadoRpc, pop_raid_tocar: tocarRpc, pop_raid_jugar: jugarRpc, pop_raid_pelear: peleaRpc, pop_raid_pelear_clave: pelearClaveRpc, pop_raid_anuncio_clave: anuncioClaveRpc, pop_raid_cobrar: cobrarRpc, pop_raid_prueba: pruebaRpc, pop_raid_reinicia_objetos: reiniciaRpc, pop_raid_anuncio_superbomba: anuncioRpc, pop_raid_anuncio_objeto: anuncioObjetoRpc,
       pop_raid_dev_jefe: jefeRpc, pop_raid_ranking: rankingRpc };
 
     function llama(nombre, args, usuario) {
@@ -286,7 +313,7 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
     // una raid guardada, de vuelta a la memoria (lo guardado antes de las dobles y los objetos no los trae: nacen vacíos)
     function raidDe(r) {
       const jugadores = {};
-      for (const [u, j] of Object.entries(r.jugadores)) jugadores[u] = { ...j, usuario: u, objetos: O.suma(O.cero(), j.objetos || {}), anuncios: O.suma(O.cero(), j.anuncios || {}) };
+      for (const [u, j] of Object.entries(r.jugadores)) jugadores[u] = { ...j, usuario: u, objetos: O.suma(O.cero(), j.objetos || {}), anuncios: O.suma(O.cero(), j.anuncios || {}), clavesTanda: j.clavesTanda || (j.clave ? [j.clave] : []), clavesAnuncio: j.clavesAnuncio || [] };
       return { ...r, ...RG.importa(cfg, r), equipo: r.equipo || sinEquipo(), tablero: T.deBase64(r.tablero), tocadas: r.tocadas ? T.deBase64(r.tocadas) : DOB.crear(), jugadores };
     }
     function importa(obj) {

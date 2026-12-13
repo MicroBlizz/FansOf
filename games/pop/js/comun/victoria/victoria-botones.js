@@ -8,9 +8,11 @@ const PP_VIC_CONFETI = ['#ffd64a', '#ff6eb5', '#6ad1ff', '#7be08a', '#ffa64d', '
 // lo que pone «Doblar» (tarea #187): x2, la palabra y lo que ganas de más con su moneda, más la luz que lo cruza (css/victoria.css)
 const ppVictoriaDobleHtml = m => `<i class="pp-vic-doble-halo" aria-hidden="true"></i><i class="pp-vic-doble-luz" aria-hidden="true"></i><span class="pp-vic-x2">x2</span>`
   + `<span class="pp-vic-doble-txt">${tr('Doble con vídeo')}</span><span class="pp-vic-doble-mas">+${ppMonedasHtml(m, 26)}</span>`;
+// lo que dobla el anuncio: las monedas del nivel y, si toca, las del cofre de estrellas (tarea 368, Pepins 12-12-2026)
+const ppVictoriaDoblable = T => (T.premio ? (T.premio.monedas || 0) + (T.premio.cofre || 0) : 0);
 // doblar las monedas del nivel viendo un anuncio (una vez por nivel ganado); grande y a lo ancho del panel
 function ppVictoriaDoble(t, T) {
-  const hueco = t.querySelector('.pp-vic-doble-hueco'), m = T.premio && T.premio.monedas;
+  const hueco = t.querySelector('.pp-vic-doble-hueco'), m = ppVictoriaDoblable(T);
   if (!hueco || !m || !ppHayAnuncios()) return;
   if (T.doblado) { hueco.innerHTML = `<span class="pp-vic-doblado">${tr('¡Doblado!')}</span>`; return; }
   // se apaga al primer toque: un doble toque no abre dos anuncios (tarea #180); si no se ve entero, vuelve a encenderse
@@ -24,8 +26,11 @@ function ppVictoriaDoble(t, T) {
 }
 function ppVictoriaDobla(t, T) {
   if (T.doblado) return;
-  const m = T.premio.monedas; T.doblado = true; SAVE.monedas += m; ppGuarda(); play('ppPremio');
-  ppVicCuenta(t.querySelector('.pp-vic-cuenta'), m, m * 2, 0.6, 0);
+  const m = ppVictoriaDoblable(T), n = T.premio.monedas || 0, cofre = T.premio.cofre || 0;
+  T.doblado = true; SAVE.monedas += m; ppGuarda(); play('ppPremio');
+  ppVicCuenta(t.querySelector('.pp-vic-cuenta'), n, n * 2, 0.6, 0);
+  const lineaCofre = t.querySelector('.pp-cofre .pp-sub');   // el cofre, también doblado
+  if (cofre && lineaCofre) lineaCofre.innerHTML = `<b>${tr('¡Cofre!')}</b> +${ppMonedasHtml(cofre * 2)}${T.premio.perlas ? ' +' + ppPerlasHtml(T.premio.perlas) : ''}`;
   ppVicVuela(t, SAVE.monedas - m, m, 300);   // las del anuncio también vuelan a la barra (js/comun/victoria/victoria-panel.js)
   ppVictoriaDoble(t, T);   // el botón deja sitio a «¡Doblado!»
   ppVictoriaFiesta(t, 2);   // al doblar, otra tanda de confeti

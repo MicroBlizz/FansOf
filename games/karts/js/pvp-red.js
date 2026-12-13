@@ -12,10 +12,10 @@ const KRED = (() => {
 
   // ---------- la sesión: si está cargado core (CUENTA), se usa; si no, la que dejó otro juego de Fans Of en este navegador ----------
   const conCuenta = () => typeof CUENTA !== 'undefined' && CUENTA.activa;
-  async function pedir(ruta, cuerpo, token) {
+  async function pedir(ruta, cuerpo, token, ms = RED_TOPE.MS) {   // ms: la renovación del token lleva el tope largo de 60 s (ADR 418)
     const cab = { apikey: CLAVE, 'Content-Type': 'application/json' }; if (token) cab.Authorization = 'Bearer ' + token;
-    const r = await fetch(SERVIDOR + ruta, { method: 'POST', cache: 'no-store', headers: cab, body: JSON.stringify(cuerpo) });
-    const texto = await r.text(), datos = texto ? JSON.parse(texto) : null;
+    const { r, cuerpo: texto } = await RED_TOPE.pideTexto(SERVIDOR + ruta, { method: 'POST', cache: 'no-store', headers: cab, body: JSON.stringify(cuerpo) }, ms);   // tope de 15 s (ADR 418)
+    const datos = texto ? JSON.parse(texto) : null;
     if (!r.ok) throw new Error((datos && (datos.msg || datos.message || datos.error_description)) || ('HTTP ' + r.status));
     return datos;
   }
@@ -25,7 +25,7 @@ const KRED = (() => {
     if (!s || !s.refresh) throw new Error('sin_sesion');
     if (s.caduca - Date.now() > 60000) return s.access;
     // mismo cerrojo que core/js/sistema/cuenta.js: el token de renovación solo vale una vez y otra pestaña puede haberlo gastado ya
-    const renovar = () => { const a = leer(); if (a && a.caduca - Date.now() > 60000) return Promise.resolve(a.access); return pedir('/auth/v1/token?grant_type=refresh_token', { refresh_token: (a || s).refresh }).then(d => {
+    const renovar = () => { const a = leer(); if (a && a.caduca - Date.now() > 60000) return Promise.resolve(a.access); return pedir('/auth/v1/token?grant_type=refresh_token', { refresh_token: (a || s).refresh }, null, RED_TOPE.MS_LARGO).then(d => {
       const n = { access: d.access_token, refresh: d.refresh_token, caduca: Date.now() + (d.expires_in || 3600) * 1000, usuario: d.user && d.user.id, invitado: !!(d.user && d.user.is_anonymous), email: (d.user && d.user.email) || '' };
       try { localStorage.setItem(SESION, JSON.stringify(n)); } catch (e) { /* sin guardar */ }
       return n.access;

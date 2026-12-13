@@ -42,7 +42,7 @@ const PP_VIC_MARCOS = Object.freeze({
   'fondo-castillo': pvMarco('#8fdc6a', '#4c9f2f', 'estrellas', ['f-dragoncito', 'f-escudo', 'f-llave']),
   // región 4 «Espacio Profundo» (tarea 746): los marcos de Yoshi que eligió Pepins; el de código queda por si no cargan
   'fondo-nebulosa': pvMarco('#ffc4e1', '#e87fb4', 'nubes', ['f-nebulosa-nube', 'f-nebulosa-estrellita', 'f-nebulosa-planetita']),
-  'fondo-anillos': pvMarco('#f7e08a', '#c9a23c', 'estrellas', ['f-anillos-anillo', 'f-anillos-estrella', 'f-anillos-luna']),
+  'fondo-anillos': pvMarco('#f7e08a', '#c9a23c', 'estrellas', ['f-anillos-planeta', 'f-anillos-estrella', 'f-anillos-luna']),
   'fondo-meteoritos': pvMarco('#ffd08a', '#d98a2f', 'estrellas', ['f-meteoritos-fugaz', 'f-meteoritos-chispa', 'f-meteoritos-roca']),
   'fondo-estacion': pvMarco('#bfd8f5', '#5f8fc8', 'luces', ['f-estacion-astronauta', 'f-estacion-capsula', 'f-estacion-panel']),
   'fondo-cometa': pvMarco('#bfe4ff', '#5a9fe0', 'nubes', ['f-cometa-cometa', 'f-cometa-copo', 'f-cometa-cristal']),

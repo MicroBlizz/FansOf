@@ -19,6 +19,7 @@ const PP_COMP_VISTA = (() => {
     tienda: v => ({ texto: 'Tienda: {n} perlas', datos: { n: v.perlas } }),
     pagina: (v, id) => ({ texto: 'Premio por completar la página {p}', datos: { p: C.INFO[id].pag } }),
     jefe: () => ({ texto: 'Rescate: jefe de un mundo' }),
+    album: () => ({ texto: 'Premio por cobrar todas las páginas del álbum' }),
     // la pista de un escondido (ADR 199): `datos.m` es el índice de su mundo (su nombre se traduce aparte, al pegarlo)
     escondido: (v, id) => {
       const p = PP_ESC.pista(id);
@@ -35,7 +36,7 @@ const PP_COMP_VISTA = (() => {
   // mundo, y `datos.n`, el nivel; PP_RESCATES de js/comun/partida/tablero.js); un escondido, su mundo (su momento lo dibuja la carta)
   const ETIQUETAS = Object.freeze({
     serie: ['otro', 'De serie'], cofre: ['otro', 'Cofre'], pase: ['pago', 'Pase'], paseP: ['pago', 'Pase'], feria: ['otro', 'Finde'],
-    duelos: ['duelo', 'Duelos'], jefes: ['duelo', 'Duelos'], tienda: ['pago', 'Tienda'], pagina: ['otro', 'Premio'], jefe: ['nivel', 'Jefe'],
+    duelos: ['duelo', 'Duelos'], jefes: ['duelo', 'Duelos'], tienda: ['pago', 'Tienda'], pagina: ['otro', 'Premio'], album: ['otro', 'Premio'], jefe: ['nivel', 'Jefe'],
   });
   function rescateDe(id) {
     for (let m = 0; m < PP_RESCATES.length; m++) {
@@ -60,10 +61,11 @@ const PP_COMP_VISTA = (() => {
   // pista (`pista`: la frase de su vía) y, en un escondido (`escondido`), su momento
   function carta(e, id) {
     if (!K.existe(id)) return null;
-    const x = e.tiene[id], esc = !x && PP_ESC.esEscondido(id), silueta = !x && !!(PP_SLIMES[id] || C.NUEVOS[id]);
+    // un místico o el mítico que te falta (tarea 835) no va en silueta: se enseña dorado y un poco apagado, para que se vea lo que ganas (`premio`)
+    const x = e.tiene[id], premio = !x && K.esMistico(id), esc = !x && PP_ESC.esEscondido(id), silueta = !x && !premio && !!(PP_SLIMES[id] || C.NUEVOS[id]);
     return Object.freeze({
       id, tiene: !!x, est: x ? x.est : 0, rep: x ? x.rep : 0, rar: C.INFO[id].rar, modo: K.modoDe(id), dorado: K.dorado(e, id),
-      escondido: esc, silueta, momento: esc ? PP_ESC.pista(id).momento : null, pista: silueta ? via(id) : null,
+      escondido: esc, silueta, premio, momento: esc ? PP_ESC.pista(id).momento : null, pista: silueta ? via(id) : null,
     });
   }
   // las estrellas de la ficha: llenas y vacías hasta el tope
@@ -80,11 +82,11 @@ const PP_COMP_VISTA = (() => {
     return lista;
   }
   // los tuyos que ayudan en un modo, en el orden del álbum
-  const tuyosDe = (e, m) => C.IDS.filter(id => e.tiene[id] && K.modoDe(id) === m);
-  // ¿hay premio de página por recoger?
+  const tuyosDe = (e, m) => C.IDS.filter(id => e.tiene[id] && K.sirveEn(id, m));
+  // ¿hay premio de página por recoger? (o su mejora, si la cobraste con el premio de antes)
   function recoger(e, pid) {
     const p = K.progreso(e, pid);
-    return p.ok && p.completa && !p.cobrada;
+    return p.ok && ((p.completa && !p.cobrada) || p.mejora);
   }
   // lo que le falta para la siguiente estrella: 'tope', 'sin_repetido' o el precio en monedas y repetidos
   function siguienteEstrella(e, id) {

@@ -34,6 +34,8 @@
 .pp-cm-mP { background: #e8524a; }
 .pp-cm-mD { background: #4aa8f0; }
 .pp-cm-nom { font-size: 16px; font-weight: 700; line-height: 1.05; min-height: 2.1em; display: flex; align-items: center; text-align: center; overflow-wrap: anywhere; }
+/* en una carta del álbum el nombre baja de línea sin partir palabras (tarea 833): la letra se achica en vez de cortar «Teletorrecit-a» */
+#pp-ui .pp-cm-carta .pp-cm-nom { font-size: 13px; overflow-wrap: normal; letter-spacing: -0.02em; }
 .pp-cm-dibujo { display: inline-flex; align-items: center; justify-content: center; }
 .pp-cm-dibujo svg { width: 100%; height: 100%; }
 .pp-cm-proximo { width: 100%; box-sizing: border-box; border: 3px dashed #ff9ccf; border-radius: 18px; padding: 12px; font-size: 19px; font-weight: 700; color: #c43a84; }
@@ -98,13 +100,16 @@
 #pp-ui .pp-cm-carta.pp-cm-dorado::after, #pp-ui .pp-cm-casilla.pp-cm-dorado::after, .pp-cm-aro-oro::after { content: ''; position: absolute; inset: -20%; pointer-events: none;
   background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.85) 50%, transparent 62%); transform: translateX(-120%); animation: pp-oro-destello 3.2s ease-in-out infinite; }
 #pp-ui .pp-cm-casilla.pp-cm-dorado { position: relative; }
+/* en las cartas, el brillo solo en las que se ven (clase pp-cm-ve, ppAlbBrilloVisible; tarea 833): las de fuera no gastan capas */
+#pp-ui .pp-cm-carta.pp-cm-dorado:not(.pp-cm-ve) { animation: none; }
+#pp-ui .pp-cm-carta.pp-cm-dorado:not(.pp-cm-ve)::after { display: none; }
 #pp-ui .pp-cm-carta.pp-cm-dorado .pp-cm-estrellas { color: #ff8a3d; }
 /* la cinta de la rareza de un dorado (tarea 374, boceto A): arriba, con su color y su nombre; las estrellas y el modo bajan */
-#pp-ui .pp-cm-carta.pp-cm-dorado { padding-top: 30px; }
-#pp-ui .pp-cm-carta.pp-cm-dorado .pp-cm-estrellas { top: 15px; }
-#pp-ui .pp-cm-carta.pp-cm-dorado .pp-cm-modo { top: 15px; }
-.pp-cm-cinta { position: absolute; top: 0; left: 0; right: 0; z-index: 1; padding: 1px 0 2px; font-size: 16px; font-weight: 700; line-height: 1.1; text-align: center;
-  text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; color: var(--pp-cafe); background: #7fcf8a; }
+#pp-ui .pp-cm-carta.pp-cm-dorado { padding-top: 34px; }
+#pp-ui .pp-cm-carta.pp-cm-dorado .pp-cm-estrellas { top: 19px; }
+#pp-ui .pp-cm-carta.pp-cm-dorado .pp-cm-modo { top: 18px; }
+.pp-cm-cinta { position: absolute; top: 0; left: 0; right: 0; z-index: 1; padding: 1px 0 2px; font-size: 12px; font-weight: 700; line-height: 1.1; text-align: center;
+  text-transform: uppercase; letter-spacing: 0; white-space: nowrap; overflow: hidden; color: var(--pp-cafe); background: #7fcf8a; }
 .pp-cm-cinta.pp-cm-r { background: #5fbff0; }
 .pp-cm-cinta.pp-cm-e { background: #ff8a3d; }
 .pp-cm-cinta.pp-cm-l { background: #ff4f8b; color: #fff; }

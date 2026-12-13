@@ -1,4 +1,4 @@
-// Fans Of · paquete paquetes/portada-3.js (construir, ADR 276): 18 archivos; la tabla de líneas va en paquetes/portada-3.js.lineas.json
+// Fans Of · paquete paquetes/portada-3.js (construir, ADR 276): 19 archivos; la tabla de líneas va en paquetes/portada-3.js.lineas.json
 // Fans Of · CUENTA · INVITADO DE PRUEBA (tarea 318, ADR 227): el interruptor del panel DEV «Ver como invitado». Encendido, CUENTA.invitado dice
 // que sí aunque dentro haya una cuenta de verdad, para revisar en la alfa las ventanas de invitado («Primero, tu cuenta», guardar con email…),
 // a las que una cuenta de invitado de verdad no llega (la alfa solo deja pasar a probadores). Lo que cambiaría la cuenta de verdad no se envía
@@ -164,6 +164,39 @@ const CUENTA_NOMBRE = (() => {
 })();
 
 ;
+// Fans Of · core · RED_TOPE: el tiempo máximo (15 s) de toda llamada al servidor. Sin tope, una petición que se queda sin respuesta (pasar de wifi a
+// datos) espera para siempre y deja colgado lo que la espera. ADR 418. Usa AbortController + setTimeout y no el tope nativo de AbortSignal (Pop llega a Chrome 93, ADR 349).
+//   RED_TOPE.MS                       el tope por defecto: 15000
+//   RED_TOPE.MS_LARGO                 el tope largo: 60000, para lo que no se puede cortar a los 15 s sin perderlo (renovar el token, subir y bajar la partida)
+//   RED_TOPE.pide(url, op, ms)        como fetch(url, op): promesa de la Response; el tope cubre hasta tener la cabecera de la respuesta
+//     ms = 0 o null: SIN tope (sin temporizador), para lo que no se puede repetir ni cortar (pagos); un ms sin dar sigue siendo 15 s
+//   RED_TOPE.pideTexto(url, op, ms)   promesa de { r, cuerpo }: el tope cubre también la lectura del cuerpo (r.text()), que es donde se cuelga pedir()
+// Al cumplirse el tope lanza un Error con name 'TimeoutError' y message 'tiempo_agotado', SIN .estado: quien llama lo trata como un fallo de red.
+// Con op.keepalive (el guardado al cerrar la página) va sin tope, fetch tal cual. Si el que llama manda op.signal, aborta con él o con el tope, lo que pase antes.
+// No reintenta nada: cada juego decide qué se puede repetir.
+'use strict';
+const RED_TOPE = (() => {
+  const MS = 15000, MS_LARGO = 60000;
+  const agotado = () => { const e = new Error('tiempo_agotado'); e.name = 'TimeoutError'; return e; };
+  // corre fetch(url, op) y luego lee(r), con tope sobre todo ello; limpia el temporizador y el oyente del signal del que llama al acabar
+  function conTope(url, op, ms, lee) {
+    const ctl = new AbortController(), fuera = op.signal;
+    return new Promise((resuelve, rechaza) => {
+      const alAbortar = () => ctl.abort();
+      const limpia = () => { if (t !== null) clearTimeout(t); if (fuera) fuera.removeEventListener('abort', alAbortar); };
+      const t = ms ? setTimeout(() => { limpia(); ctl.abort(); rechaza(agotado()); }, ms) : null;   // ms 0/null: sin tope
+      if (fuera) { if (fuera.aborted) ctl.abort(); else fuera.addEventListener('abort', alAbortar, { once: true }); }
+      fetch(url, Object.assign({}, op, { signal: ctl.signal })).then(lee).then(v => { limpia(); resuelve(v); }, e => { limpia(); rechaza(e); });
+    });
+  }
+  const pide = (url, opciones = {}, ms = MS) => (opciones.keepalive ? fetch(url, opciones) : conTope(url, opciones, ms, r => r));
+  const textoDe = async r => ({ r, cuerpo: await r.text() });
+  const pideTexto = (url, opciones = {}, ms = MS) => (opciones.keepalive ? fetch(url, opciones).then(textoDe) : conTope(url, opciones, ms, textoDe));
+  return Object.freeze({ MS, MS_LARGO, pide, pideTexto });
+})();
+if (typeof module !== 'undefined') module.exports = RED_TOPE;
+
+;
 // Fans Of · core · CUENTA_ALMACEN (adaptador): la partida de ESTE aparato en el almacenamiento del navegador, tal como la lee y la escribe cuenta.js:
 // su texto, escribirla, borrarla y la partida apartada (la de una cuenta con cambios sin subir que se deja aparte al entrar con otra; ADR 385).
 // Ningún método lanza: sin almacenamiento, lleno o bloqueado, dan false o null y quien llama decide. El almacén (localStorage) llega por parámetro.
@@ -289,17 +322,20 @@ const CUENTA_DUENA = (() => {
 // con la que cuenta.js habla con el servidor. Una sola renovación a la vez, también entre pestañas (candado del navegador). Si el servidor rechaza la
 // renovación, esa sesión se olvida y se sigue como invitado (con una cuenta de verdad se avisa de que hay que entrar otra vez).
 //   CUENTA_SESION.crea({ servidor, clave, sesion, leer, escribir })   sesion: la clave donde se guarda; leer(k, defecto) y escribir(k, valor): el almacén
-//     pedir(ruta, opciones, token)   llamada a Supabase: devuelve el JSON, o lanza un Error con .estado (el HTTP)
+//     pedir(ruta, opciones, token)   llamada a Supabase: devuelve el JSON, o lanza un Error con .estado (el HTTP). Con 15 s de tope (RED_TOPE); opciones.tope pone otro (RED_TOPE.MS_LARGO, 60 s: renovar el
+//       token, que rota el refresh token, y subir o bajar la partida); tope = 0 (o null) la manda SIN tope y no se pasa a fetch: solo las funciones de borde de pagos, porque
+//       cortar dejaría al cliente mostrando error de una compra que el servidor sí dio (ADR 418)
 //     token()                        promesa del token de acceso vigente (renovándolo o creando el invitado si hace falta)
 //     deSesion(datos)                la sesión de aquí a partir de lo que contesta Supabase
 'use strict';
 const CUENTA_SESION = (() => {
   function crea({ servidor, clave, sesion, leer, escribir }) {
     async function pedir(ruta, opciones = {}, token) {
+      const { tope, ...op } = opciones;   // tope: ms; sin darlo, 15 s; 0 o null, sin tope
       const cab = { apikey: clave, 'Content-Type': 'application/json' }; if (token) cab.Authorization = 'Bearer ' + token;
       if (NUCLEO.alfa) cab['X-Plataforma'] = 'alfa';   // solo la copia de pruebas la declara (la release no manda nada nuevo)
-      const r = await fetch(servidor + ruta, Object.assign({ cache: 'no-store' }, opciones, { headers: cab }));
-      const cuerpo = await r.text(); const datos = cuerpo ? JSON.parse(cuerpo) : null;
+      const { r, cuerpo } = await RED_TOPE.pideTexto(servidor + ruta, Object.assign({ cache: 'no-store' }, op, { headers: cab }), tope === undefined ? RED_TOPE.MS : tope);   // el tope cubre también leer el cuerpo (sin .estado: fallo de red)
+      const datos = cuerpo ? JSON.parse(cuerpo) : null;
       if (!r.ok) { const e = new Error((datos && (datos.msg || datos.message || datos.error_description)) || ('HTTP ' + r.status)); e.estado = r.status; throw e; }
       return datos;
     }
@@ -316,8 +352,8 @@ const CUENTA_SESION = (() => {
       let s = leer(sesion, null);
       if (s && s.caduca - Date.now() > 60000) return s.access;
       try {
-        if (s && s.refresh) s = deSesion(await pedir('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: JSON.stringify({ refresh_token: s.refresh }) }));
-        else s = deSesion(await pedir('/auth/v1/signup', { method: 'POST', body: JSON.stringify({ data: {} }) }));
+        if (s && s.refresh) s = deSesion(await pedir('/auth/v1/token?grant_type=refresh_token', { method: 'POST', tope: RED_TOPE.MS_LARGO, body: JSON.stringify({ refresh_token: s.refresh }) }));
+        else s = deSesion(await pedir('/auth/v1/signup', { method: 'POST', tope: RED_TOPE.MS_LARGO, body: JSON.stringify({ data: {} }) }));
       } catch (e) {
         // otra pestaña pudo renovarla a la vez: se usa la suya si ya está
         const otra = leer(sesion, null); if (otra && otra.caduca - Date.now() > 60000) return otra.access;
@@ -425,7 +461,7 @@ const CUENTA = (() => {
 
   // ---------- subir y bajar ----------
   async function deLaNube(t) {
-    const filas = await pedir('/rest/v1/partidas?select=datos,version,cambiado,huellas&juego=eq.' + encodeURIComponent(juego), {}, t);
+    const filas = await pedir('/rest/v1/partidas?select=datos,version,cambiado,huellas&juego=eq.' + encodeURIComponent(juego), { tope: RED_TOPE.MS_LARGO }, t);   // la partida entera en datos lentos: tope largo (ADR 418)
     return filas && filas[0] ? filas[0] : null;
   }
   // Toda subida pasa por aquí (la de sincronizar y la de «LA DE ESTE APARATO»): con la pausa puesta no sale ninguna, y la que ya está
@@ -442,7 +478,7 @@ const CUENTA = (() => {
   async function subeYa(t, version, final) {
     const antes = cambios, huella = CUENTA_ELECCION.huella(SAVE);
     const cuerpo = JSON.stringify({ p_juego: juego, p_datos: SAVE, p_version_esperada: version, p_aparato: aparato, p_huella: huella || null });
-    const r = await pedir('/rest/v1/rpc/guardar_partida', Object.assign({ method: 'POST', body: cuerpo }, final && CUENTA_SINCRONIA.cabe(bytes(cuerpo)) ? { keepalive: true } : {}), t);
+    const r = await pedir('/rest/v1/rpc/guardar_partida', Object.assign({ method: 'POST', tope: RED_TOPE.MS_LARGO, body: cuerpo }, final && CUENTA_SINCRONIA.cabe(bytes(cuerpo)) ? { keepalive: true } : {}), t);
     if (r && r.ok) { anota({ version: r.version, pendiente: cambios !== antes, base: huella }); estado = 'al día'; return null; }
     if (!r || typeof r.version !== 'number') throw new Error('respuesta rara');   // ni guardada ni choque (un proxy, una prueba que contesta vacío): como sin conexión, nunca una pregunta
     return r;   // choque: alguien subió otra antes
@@ -644,10 +680,10 @@ const CUENTA = (() => {
     try { return await pedir('/rest/v1/rpc/' + nombre, { method: 'POST', body: JSON.stringify(typeof cuerpo === 'function' ? cuerpo() : cuerpo) }, t); }
     catch (e) { if (typeof ERRORES !== 'undefined' && !(esperado && esperado(e))) ERRORES.servidor(nombre, e); throw e; }   // se apuntan (core/js/sistema/errores.js), menos los que esperado(e) dice que son un «no» de las reglas
   };
-  // llamada a una Edge Function (servidor/funciones/<nombre>) con la sesión de aquí; devuelve lo que conteste (JSON)
+  // llamada a una Edge Function (servidor/funciones/<nombre>) con la sesión de aquí; devuelve lo que conteste (JSON). Hoy solo son pagos
   const funcion = async (nombre, cuerpo) => {
     const t = await token();
-    try { return await pedir('/functions/v1/' + nombre, { method: 'POST', body: JSON.stringify(cuerpo || {}) }, t); }
+    try { return await pedir('/functions/v1/' + nombre, { method: 'POST', tope: 0, body: JSON.stringify(cuerpo || {}) }, t); }   // sin tope: lo que el servidor completa (un pago) no se puede cortar ni repetir
     catch (e) { if (typeof ERRORES !== 'undefined') ERRORES.servidor('fn:' + nombre, e); throw e; }
   };
   // PERFIL GLOBAL (servidor/36-perfil.sql): el nombre único de la cuenta para todos los juegos. Sin cuenta, sin red o sin esa función → null / no hace nada.
@@ -967,7 +1003,8 @@ CUENTA_ROLES.sesion = CUENTA_ROLES.compon({
   }
 
   const URL_REST = 'https://awivkedbmumwnkqlfixm.supabase.co/rest/v1/', CLAVE_REST = 'sb_publishable_iQ9OrvJmMx87u_uUMQ_uNw_UdBz78gn';
-  const pide = tabla => fetch(URL_REST + tabla, { cache: 'no-store', headers: { apikey: CLAVE_REST } });
+  // { ok, json() } con el tope de 15 s también sobre el cuerpo (con RED_TOPE.pide el r.json() posterior no lo tendría)
+  const pide = async tabla => { const { r, cuerpo } = await RED_TOPE.pideTexto(URL_REST + tabla, { cache: 'no-store', headers: { apikey: CLAVE_REST } }); return { ok: r.ok, json: () => JSON.parse(cuerpo) }; };
   const vale = f => (f.juego === '*' || f.juego === juegoActual) && (f.plataforma === undefined || f.plataforma === '*' || f.plataforma === plataforma);
   const puntosDe = f => (f.juego === '*' ? 0 : 2) + (f.plataforma === undefined || f.plataforma === '*' ? 0 : 1);
   // de las filas que valen aquí, gana la más concreta (juego pesa más que plataforma); fila(f) da el valor a guardar
@@ -1120,8 +1157,8 @@ const JUEGOS_PORTADA_DATOS = (() => {
   };
   const pide = () => {
     if (typeof fetch !== 'function' || !/^https?:$/.test(location.protocol) || /[?&]sinflags\b/.test(location.search)) return;
-    fetch(URL_TABLA, { cache: 'no-store', headers: { apikey: CLAVE } })
-      .then(r => { if (!r.ok) throw new Error('juego_portada ' + r.status); return r.json(); })
+    RED_TOPE.pideTexto(URL_TABLA, { cache: 'no-store', headers: { apikey: CLAVE } })   // el tope cubre también el cuerpo
+      .then(({ r, cuerpo }) => { if (!r.ok) throw new Error('juego_portada ' + r.status); return JSON.parse(cuerpo); })
       .then(recibe, () => { /* sin red, 404 o JSON roto: se queda lo guardado */ });
   };
   const plataforma = () => (typeof NUCLEO !== 'undefined' && NUCLEO.alfa ? 'alfa' : 'web');

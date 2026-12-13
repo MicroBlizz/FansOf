@@ -23,6 +23,7 @@ IDIOMA.add({
   "Entra con tu cuenta para jugar la raid.": "Sign in to play the raid.",
   "La raid de prueba es solo para probadores.": "The test raid is for testers only.",
   "Sin conexión. Reintentando…": "No connection. Retrying…",
+  "El servidor no responde. Prueba en un rato.": "The server is not responding. Try again in a while.",
   "Esta raid ya no existe.": "This raid no longer exists.",
   // el jefe CEO
   "Esas burbujas son de la empresa.": "Those bubbles are company property.",
@@ -183,7 +184,12 @@ IDIOMA.add({
   "{n} burbujas": "{n} bubbles",
   "¡A POR ELLOS!": "LET'S GO!",
   "Ya has usado las {n}": "You've used all {n}",
-  "Mira un anuncio y podrás usar 1 superbomba más esta semana.": "Watch an ad and you can use 1 more super bomb this week.",
+  "Mira un anuncio y podrás usar {n} superbombas más.": "Watch an ad and you can use {n} more super bombs.",
+  "VER ANUNCIO: +{n} SUPERBOMBAS MÁS": "WATCH AD: +{n} MORE SUPER BOMBS",
+  "Queda 1 anuncio en esta raid": "1 ad left in this raid",
+  "Quedan {n} anuncios en esta raid": "{n} ads left in this raid",
+  "+{n} superbombas más": "+{n} more super bombs",
+  "Seguir sin superbombas": "Carry on without super bombs",
   "VER ANUNCIO: +1 HUECO": "WATCH AD: +1 SLOT",
   // el anuncio que regala 1 objeto (tarea 532)
   "Un «+3 toques» más": "One more «+3 taps»",
@@ -207,6 +213,8 @@ IDIOMA.add({
   "Quedan {n} anuncios esta semana": "{n} ads left this week",
   "Ya no quedan anuncios esta semana.": "No ads left this week.",
   "La raid ya ha terminado.": "The raid is already over.",
+  // el anuncio visto sin red (tarea 695, ADR 418: js/modos/raid/adaptadores/anuncio-hueco.js)
+  "Sin conexión: te lo apuntamos cuando vuelva la red": "No connection: we'll note it down when the network is back",
   "No se ha podido apuntar. Prueba otra vez en un rato.": "Couldn't save it. Try again in a bit.",
   "Ya has usado los {n}": "You've used all {n}",
   "Ya has usado los {n} de esta semana.": "You've used all {n} this week.",

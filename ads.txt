@@ -1,0 +1,2 @@
+# Vendedores autorizados de los anuncios de fansof.games (IAB ads.txt). Lo pide AdSense; tarea 844, docs/guia/core/anuncios.md.
+google.com, pub-8817370304023385, DIRECT, f08c47fec0942fa0

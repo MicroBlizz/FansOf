@@ -92,7 +92,18 @@ function ppVentanaFeria() {
   t.appendChild(camino);
   PP_FERIA_LIENZO.pon(camino);   // confeti al tocar (js/comun/feria/feria-fiesta-lienzo.js)
   t.insertAdjacentHTML('beforeend', `<p class="pp-sub">${ppFeriaFaltan(E)}</p>`);
+  ppFeriaBotonAnuncio(t);
   ppBotonVolver(t, () => { ppCierra(); ppPintaLateral(); }, { tema: 'feria' });
+}
+// el anuncio de más (tarea 368, Pepins 12-12-2026): VER ANUNCIO y +1 ticket, 1 al día; no hay comprar tickets con monedas
+function ppFeriaBotonAnuncio(t) {
+  if (!ppHayAnuncios()) return;
+  const C = PP_CFG.anuncioExtra.feria, dia = ppAnuncioDia('feria');
+  if (dia.quedan() <= 0) return;
+  t.appendChild(ppBotonAnuncio(ppTextoAnuncio('VER ANUNCIO: +{n} TICKET', 'GRATIS: +{n} TICKET', { n: C.tickets }), 'pop-feria', () => {
+    if (ppFeriaSuma(C.tickets)) { dia.apunta(); play('ppPremio'); }   // sin ticket (la Feria acaba de cerrar o ya está completa), no se gasta el del día
+    ppVentanaFeria();   // la ventana se pinta otra vez con el ticket y, si toca, sus globos (o la de cerrada)
+  }, { sub: dia.texto() }));
 }
 // qué falta para el siguiente premio (y si hay paradas por recoger)
 function ppFeriaFaltan(E) {

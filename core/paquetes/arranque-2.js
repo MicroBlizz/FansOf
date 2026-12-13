@@ -366,6 +366,7 @@ if (typeof module !== 'undefined') module.exports = PUERTA_CARGA;
   const COMUN = [
     'js/sistema/utiles.js',        // utilidades: no dependen de nada
     'js/sistema/toque-fantasma.js', // el clic que cae en una ventana recién abierta bajo el dedo no cuenta (ADR 286)
+    'js/sistema/red-tope.js',      // el tope de 15 s de toda llamada al servidor (RED_TOPE, ADR 418); antes de flags y de la cuenta
     'js/sistema/flags.js',         // flags remotos (abrir/cerrar cosas desde la base de datos), mantenimiento y versión mínima
     'js/sistema/flotantes-reglas.js', // las reglas puras de los botones fijos que se mueven a un borde (FLOTANTES_REGLAS, ADR 217)
     'js/sistema/flotantes.js',     // los botones fijos de core (DEV, comentarios, PROTOTIPO, versión de la alfa, fps) se mueven a cualquier borde, de momento solo en la alfa y en local (FLOTANTES, ADR 217); antes de todos ellos
@@ -456,7 +457,7 @@ if (typeof module !== 'undefined') module.exports = PUERTA_CARGA;
 
   // LO LIGERO: lo mínimo para un juego con su propia partida y sus pantallas (ver core/js/sistema/ligero.js). Cuenta e idioma, nada de economía.
   const LIGERO = [
-    'js/sistema/utiles.js', 'js/sistema/toque-fantasma.js', 'js/sistema/flags.js', 'js/sistema/sonido.js', 'js/sistema/sonido-archivos.js',   // toque-fantasma: ADR 286
+    'js/sistema/utiles.js', 'js/sistema/toque-fantasma.js', 'js/sistema/red-tope.js', 'js/sistema/flags.js', 'js/sistema/sonido.js', 'js/sistema/sonido-archivos.js',   // toque-fantasma: ADR 286
     'js/sistema/flotantes-reglas.js', 'js/sistema/flotantes.js',   // los botones fijos de core se mueven a cualquier borde, de momento solo en la alfa y en local (ADR 217); antes de todos ellos
     'js/sistema/ligero.js',        // SAVE_KEY y, si el juego no las tiene, la ventana de confirmación y el aviso
     'js/sistema/puerta-adultos.js',   // la pregunta para adultos antes de pagar con dinero real (tarea #178, ADR 166); antes de monedas.js

@@ -45,6 +45,7 @@ function ppViasAlGanar(T, nuevo, presos) {
   const jefe = nuevo && T.d.jefe ? PP_COLE.deJefe(ppCole()) : null;
   if (jefe) ppViaGana(jefe);
   if (T.nim) ppViaDuelo(!!T.d.jefe);   // un nivel con duelo (difícil o jefe) es una victoria contra la máquina
+  if (typeof PP_MIS !== 'undefined') PP_MIS.alGanar();   // los místicos y el mítico se recargan con cada victoria (js/comun/misticos/misticos.js)
 }
 // un atrapado rescatado: a la colección (solo la primera vez en tu vida) y a su equipo si hay sitio. { id, nuevo, enEquipo }
 function ppViaRescata(id) {
@@ -429,11 +430,12 @@ function ppEscProgresoHtml(id) {
 // la RED (PP_CFG.ayudas.red): captura el repetido al momento, sin duelo y sin dejar el nivel. Se usa una que tengas o se compra aquí
 // con perlas, como las demás ayudas (ppGastaAyuda, js/comun/tienda/potenciadores.js); si faltan perlas, tras comprarlas se vuelve a esta ventana
 function ppEscBotonRed(T, b) {
-  const tengo = ppTengo('red'), bt = ppBoton('', 'pp-btn2 pp-pago', () => {
+  const tengo = ppTengo('red'), tira = () => {
     if (!ppGastaAyuda('red', () => ppEscVentanaLucha(T, b))) return;
     ppCierra(); ppEscGasta(T); PP_ESC_DATOS.estado(b.dato, 'red'); play('ppPremio');
     ppEscRevienta(T, b);   // salta de la burbuja con sus chispas y su aviso; la burbuja sigue ahí, normal
-  });
+  };
+  const bt = ppBoton('', 'pp-btn2 pp-pago', () => ppConfirmaAyuda('red', ppIcono('i-red', 70, '#a8f0c6'), tira, () => ppEscVentanaLucha(T, b)));   // tarea 438
   bt.innerHTML = `${ppIcono('i-red', 34, '#a8f0c6')} ${tr('TIRAR LA RED')} · ${tengo ? tr('tienes {n}', { n: tengo }) : ppPerlasPrecioHtml(PP_CFG.ayudas.red.perlas, 24)}`;
   return bt;
 }
@@ -657,7 +659,7 @@ function ppCorazonSeguir(v) {
 function ppCorazonVentanaEnlace(codigo, q) {
   const caso = PP_CORAZONES_REGLAS.caso(q), v = PP_CORAZONES_VISTA.enlace(caso, SAVE.mejor);
   const nombre = q.ok ? q.nombre : null;
-  if (q.ok && PP_CARGA.espera(['fondos'], () => ppCorazonVentanaEnlace(codigo, q))) return;   // su panel de perfil lleva un fondo de cualquier mundo (js/comun/partida/carga-dibujos.js)
+  if (q.ok && PP_CARGA.espera(PP_CARGA.deFondos([PP_PERFIL.fondoDe(q.perfil, PP_MI.cat)]), () => ppCorazonVentanaEnlace(codigo, q))) return;   // solo el fondo de su panel de perfil (js/comun/partida/carga-dibujos.js)
   const t = ppAbre('<h2></h2><p class="pp-sub" id="pp-cz-aviso"></p>');
   t.firstChild.textContent = ppCorazonTitulo(nombre, caso);
   if (q.ok) t.insertBefore(ppPerfilLienzo(q.perfil, nombre), t.lastChild);

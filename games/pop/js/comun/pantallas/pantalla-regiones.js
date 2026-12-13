@@ -13,7 +13,9 @@ function ppRegEstrellasMundo(m) {
   return s;
 }
 // la burbuja de Pop de un mundo, con su estilo si lo tiene (macaron, helado…) y de su color: `estado` 'arriba' (la de las casillas) o 'abajo' (explotada). Ruta completa por la variable CSS
-const ppRegBurbuja = (estilo, color, estado) => `url(${new URL('img-liso/' + ppSpriteDeEstilo(estilo, color, estado) + '.png', document.baseURI).href})`;
+// La ruta de un dibujo de img-liso/ para una variable CSS: completa y con su huella (ppRuta, ADR 276); el navegador lo baja solo si aún no está
+const ppRegUrl = k => `url(${new URL(ppRuta('img-liso/' + k + '.png'), document.baseURI).href})`;
+const ppRegBurbuja = (estilo, color, estado) => ppRegUrl(ppSpriteDeEstilo(estilo, color, estado));
 const ppRegColor = i => PP_COLORES[i % PP_COLORES.length];
 function ppRegPestanas(t) {
   const fila = ppPfEl('div', 'pp-reg-tabs');
@@ -38,7 +40,7 @@ function ppRegMundo(x) {
   const b = ppPfEl('button', 'pp-reg-mundo' + (x.jefazo ? ' pp-jefazo' : '') + (x.aqui ? ' pp-aqui' : '') + (abierto ? '' : ' pp-cerrado'));
   b.type = 'button';
   const fondo = x.estado === 'proximamente' ? null : PP_MUNDOS[x.m].fondo;   // el dibujo de fondo del propio mundo (img-liso/, el mismo del camino); con la ruta completa, porque en una variable CSS un url() relativo se lee desde css/, no desde la página
-  if (fondo) { b.classList.add('pp-con-fondo'); b.style.setProperty('--fondo', `url(${new URL('img-liso/' + fondo + '.png', document.baseURI).href})`); }
+  if (fondo) { b.classList.add('pp-con-fondo'); b.style.setProperty('--fondo', ppRegUrl(fondo)); }
   const nombre = x.nombre ? ppEsc(tr(x.nombre)) : '';
   const pie = abierto ? `${ppIcono('i-estrella', 20)}<span>${x.estrellas}</span>` : `<span>${ppEsc(tr(x.estado === 'cerrado' ? 'Cerrado' : 'Próximamente'))}</span>`;
   const burb = ppRegBurbuja(ppEstiloDe(x.m), x.jefazo ? 'amarillo' : ppRegColor(x.m), 'arriba');   // el jefe, amarilla como en el camino; siempre sin explotar (la explotada es oscura y pesa en una casilla)
@@ -59,9 +61,16 @@ function ppRegMundos(t) {
   for (const x of PP_SELECTOR.mundos(PP_REGIONES, PP_REG.vista, ppMundoActual(), ppRegEstrellasMundo)) rejilla.appendChild(ppRegMundo(x));
   t.appendChild(rejilla);
 }
-// abre la ventana; `sigue` = redibujar la que ya está (al cambiar de pestaña), si no, empieza en la región de tu mundo
+// los grupos de carga de los fondos que enseña la región que se mira (sus mundos con datos; la 101, ninguno)
+function ppRegFondos() {
+  const xs = PP_SELECTOR.mundos(PP_REGIONES, PP_REG.vista, ppMundoActual(), () => 0);
+  return PP_CARGA.deFondos(xs.filter(x => x.estado !== 'proximamente').map(x => PP_MUNDOS[x.m].fondo));
+}
+// abre la ventana; `sigue` = redibujar la que ya está (al cambiar de pestaña), si no, empieza en la región de tu mundo.
+// Antes, los fondos de sus mundos: si aún bajan en la segunda tanda, el aviso corto y se abre al llegar (nunca una tarjeta vacía; tarea 687)
 function ppVentanaRegiones(sigue) {
   if (!sigue) { PP_REG.vista = PP_SELECTOR.regionInicial(PP_REGIONES, ppMundoActual()); PP_REG.aviso = ''; }
+  if (PP_CARGA.espera(ppRegFondos(), () => ppVentanaRegiones(true))) return;
   const t = ppAbre(`<h2>${tr('Mundos')}</h2>`, true);
   t.classList.add('pp-regiones');
   ppRegPestanas(t); ppRegCabeza(t);

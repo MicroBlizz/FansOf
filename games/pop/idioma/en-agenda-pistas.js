@@ -96,7 +96,7 @@ IDIOMA.add({
   "Llega a los Agujeros Gemelos.": "Reach the Twin Black Holes.",
   "Llega a la Galaxia de Piruleta.": "Reach the Lollipop Galaxy.",
   "Llega al Jardín de Estrellas.": "Reach the Star Garden.",
-  "Rescata a Nebulín en la Nebulosa de Algodón.": "Rescue Nebulin in the Cotton Nebula.", "Mira los retos de un mundo con agujeros.": "Check the challenges of a world with black holes.", "Rescata al Cadete en la Estación Orbital.": "Rescue the Cadet at the Orbital Station.",
+  "Rescata a Nebulín en la Nebulosa de Algodón.": "Rescue Nebulin in the Cotton Nebula.", "Pelea con el jefe del Planeta de los Anillos.": "Fight the boss of Ring Planet.", "Pelea con el jefe de la Estación Orbital.": "Fight the boss of the Orbital Station.", "Pelea con el CEO del Portal de las Constelaciones.": "Fight the CEO of the Constellation Portal.", "Mira los retos de un mundo con agujeros.": "Check the challenges of a world with black holes.", "Rescata al Cadete en la Estación Orbital.": "Rescue the Cadet at the Orbital Station.",
   "Llega al Portal de las Constelaciones.": "Reach the Constellation Portal.",
   // los escondidos de Duelos y Pesadilla del Mundo Píxel (tarea 723)
   "Burbuja arcoíris de día en la Cueva de Cristales.": "Rainbow bubble in the Crystal Cave by day.",

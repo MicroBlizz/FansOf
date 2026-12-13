@@ -99,3 +99,18 @@
 #pan-flujo .fl-puesto { grid-row: span 2; text-align: center; font: 800 17px var(--fl-titulo); color: var(--fl-suave); }
 #pan-flujo .fl-grande .fl-tit { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #pan-flujo .fl-grande-barra { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 120px; height: 24px; padding: 0 9px; border-radius: 8px; color: var(--fl-panel); font-weight: 800; font-size: 13px; box-sizing: border-box; }
+/* «El duelo de la semana» y «Cifras de cada uno» (tarea 837): barra partida, recuadros por persona y una barra partida por juego */
+#pan-flujo .fl-marcador { display: flex; height: 22px; border-radius: 99px; overflow: hidden; background: var(--fl-linea); }
+#pan-flujo .fl-marcador div { height: 100%; }
+#pan-flujo .fl-titular { margin: 0; font: 800 17px var(--fl-titulo); }
+#pan-flujo .fl-duelista { border-radius: 18px; padding: 14px; min-width: 0; }
+#pan-flujo .fl-duelista strong { display: block; font-size: 16px; }
+#pan-flujo .fl-duelista b { display: block; font: 800 30px/1.05 var(--fl-titulo); font-variant-numeric: tabular-nums; }
+#pan-flujo .fl-duelista span { display: block; font-size: 13px; color: var(--fl-fg); font-weight: 600; }
+#pan-flujo .fl-cifras h3 { margin: 4px 0 0; font-size: 14px; color: var(--fl-suave); }
+#pan-flujo .fl-juego { display: grid; grid-template-columns: minmax(70px, 110px) minmax(0, 1fr) 62px; gap: 8px; align-items: center; }
+#pan-flujo .fl-juego-barra { display: flex; height: 16px; border-radius: 99px; overflow: hidden; min-width: 6px; }
+#pan-flujo .fl-juego-barra i { display: block; height: 100%; min-width: 4px; }
+#pan-flujo .fl-juego-barra i[style*="flex: 0;"] { display: none; }
+#pan-flujo .fl-juego b { text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
+#pan-flujo .fl-juego .fl-tit { grid-column: auto; white-space: nowrap; }

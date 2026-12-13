@@ -817,7 +817,18 @@ const ACTUALIZAR = (() => {
     }
     return { mira, alEstado, instalar, actualizarYa, preguntar, lista: () => lista, contada: () => contada, obligada: () => obligada, ultimo: () => ultimo };
   }
-  return { crear, decide, DIAS_ENTRE, ESPERA_MS, PRIORIDAD_OBLIGAR };
+  // por qué no se conecta con el plugin nativo (diagnóstico, tarea 777): 'sin_capacitor', 'no_nativa', 'sin_comprobar' (Capacitor sin isPluginAvailable),
+  // 'plugin_no_registrado' (la app no trae «Actualizar») o 'sin_registrar' (Capacitor sin registerPlugin); null si todo está bien. nombres: los plugins que la app dice tener
+  function motivoSinPlugin(C) {
+    if (!C) return { motivo: 'sin_capacitor', plugins: [] };
+    const plugins = Array.isArray(C.PluginHeaders) ? C.PluginHeaders.map(h => h && h.name).filter(Boolean) : [];
+    if (typeof C.isNativePlatform !== 'function' || !C.isNativePlatform()) return { motivo: 'no_nativa', plugins };
+    if (typeof C.isPluginAvailable !== 'function') return { motivo: 'sin_comprobar', plugins };
+    if (!C.isPluginAvailable('Actualizar')) return { motivo: 'plugin_no_registrado', plugins };
+    if (typeof C.registerPlugin !== 'function') return { motivo: 'sin_registrar', plugins };
+    return { motivo: null, plugins };
+  }
+  return { crear, decide, motivoSinPlugin, DIAS_ENTRE, ESPERA_MS, PRIORIDAD_OBLIGAR };
 })();
 
 if (typeof document !== 'undefined' && typeof window !== 'undefined') {
@@ -826,11 +837,13 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
     let P = null;
     const plugin = () => {
       if (P !== null) return P;
-      const C = window.Capacitor;
-      P = C && typeof C.isNativePlatform === 'function' && C.isNativePlatform() && typeof C.isPluginAvailable === 'function' && C.isPluginAvailable('Actualizar') && typeof C.registerPlugin === 'function' ? C.registerPlugin('Actualizar') : false;
+      P = ACTUALIZAR.motivoSinPlugin(window.Capacitor).motivo ? false : window.Capacitor.registerPlugin('Actualizar');
       return P;
     };
-    if (!plugin()) return;   // en la web y en las versiones de la app sin el plugin: nada (el diagnóstico lo dice: no hay ACTUALIZAR.ultimo)
+    ACTUALIZAR.sinPlugin = ACTUALIZAR.motivoSinPlugin(window.Capacitor);   // para el diagnóstico del panel DEV: por qué no hay plugin (o null)
+    if (ACTUALIZAR.sinPlugin.motivo) return;   // en la web y en las versiones de la app sin el plugin: nada (el diagnóstico dice por qué: ACTUALIZAR.sinPlugin)
+    try { armar(); } catch (e) { ACTUALIZAR.errorInicio = String((e && e.message) || e); }   // si algo falla al conectar (también registerPlugin), el diagnóstico lo enseña
+    function armar() {
     const hayHook = n => typeof HOOKS !== 'undefined' && !!(HOOKS[n] && HOOKS[n].length);
     const abierto = () => NUCLEO.grifo('aviso-actualizar', 'Avisar en la app de Android de la versión nueva de Google Play; cerrado, no se pregunta', true);   // grifo de emergencia (ADR 396); abierto sin fila
     const a = ACTUALIZAR.crear({
@@ -855,6 +868,7 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
     ACTUALIZAR.ultimo = a.ultimo;
     ACTUALIZAR.preguntar = a.preguntar;
     ACTUALIZAR.estado = () => ({ grifo: abierto(), lista: hayHook('actualizacion-lista'), obligatoria: hayHook('actualizacion-obligatoria'), empezado });
+    }
   })();
 }
 if (typeof module !== 'undefined') module.exports = ACTUALIZAR;
@@ -869,6 +883,8 @@ const ACTUALIZAR_DEV = (() => {
   const t = s => (typeof tr === 'function' ? tr(s) : s);
   const si = b => (b ? t('Sí') : t('No'));
   const QUE = { preguntar: 'Pidió la versión nueva a Google', lista: 'Versión nueva ya bajada: avisa', obligar: 'Versión importante: obliga a actualizar', nada: 'Nada que avisar', a_mano: 'Pregunta a mano: solo mira', fallo: 'Google dio un error' };
+  const SIN_PLUGIN = { sin_capacitor: 'No es la app: no hay Capacitor', no_nativa: 'Capacitor dice que no es una app nativa', sin_comprobar: 'App muy vieja: Capacitor no sabe comprobar plugins',
+    plugin_no_registrado: 'La app no trae el plugin «Actualizar»', sin_registrar: 'Capacitor no sabe registrar plugins' };
   const MOTIVO = { sin_plugin: 'Esta app no trae el aviso', grifo_cerrado: 'El aviso está apagado (grifo)', sin_juego: 'Este juego no sabe avisar' };
   const hace = (en, ahora) => { const s = Math.max(0, Math.round((ahora - en) / 1000)); return s < 120 ? t('hace {n} s').replace('{n}', s) : t('hace {n} min').replace('{n}', Math.round(s / 60)); };
 
@@ -886,10 +902,20 @@ const ACTUALIZAR_DEV = (() => {
     if (u.error) filas.push([t('Error de Google'), u.error, 'mal']);
     return filas.concat(filasInfo(u.info));
   }
-  // d: { app (hay aviso en esta app), version (de la app), estado: { grifo, lista, obligatoria, empezado }, ultimo, ahora }
+  // el aviso no arrancó: por qué (sinPlugin: { motivo, plugins }, errorInicio), con los plugins que la app dice tener
+  function filasSinApp(d) {
+    const sp = d.sinPlugin;
+    const filas = [[t('Aviso en esta app'), t('No: solo va en la app de Android de Google Play'), 'mal']];
+    if (!sp) return filas.concat([[t('Por qué'), t('El aviso ni siquiera arrancó'), 'mal']]);
+    if (sp.motivo) filas.push([t('Por qué'), t(SIN_PLUGIN[sp.motivo] || sp.motivo), 'mal']);
+    if (d.errorInicio) filas.push([t('Falló al conectarse'), d.errorInicio, 'mal']);
+    if (sp.plugins && sp.plugins.length) filas.push([t('Plugins de la app'), sp.plugins.join(', '), '']);
+    return filas;
+  }
+  // d: { app (hay aviso en esta app), version (de la app), estado: { grifo, lista, obligatoria, empezado }, ultimo, ahora, sinPlugin, errorInicio }
   function filas(d) {
     const base = [[t('Tu versión (app)'), String(d.version || '?'), '']];
-    if (!d.app) return base.concat([[t('Aviso en esta app'), t('No: solo va en la app de Android de Google Play'), 'mal']]);
+    if (!d.app) return base.concat(filasSinApp(d));
     const e = d.estado || {};
     const sabe = e.lista && e.obligatoria ? t('Sí (normal e importante)') : e.lista ? t('Solo el normal') : e.obligatoria ? t('Solo el importante') : t('No');
     return base.concat([[t('Aviso encendido'), si(e.grifo), e.grifo ? 'ok' : 'mal'], [t('El juego sabe avisar'), sabe, e.lista || e.obligatoria ? 'ok' : 'mal'],
@@ -905,7 +931,8 @@ const ACTUALIZAR_DEV = (() => {
   }
   function datos(ultimo) {
     const app = typeof ACTUALIZAR !== 'undefined' && typeof ACTUALIZAR.ultimo === 'function';
-    return { app, estado: app ? ACTUALIZAR.estado() : null, ultimo: app ? ultimo || ACTUALIZAR.ultimo() : null, ahora: Date.now() };
+    const A = typeof ACTUALIZAR !== 'undefined' ? ACTUALIZAR : {};
+    return { app, estado: app ? ACTUALIZAR.estado() : null, ultimo: app ? ultimo || ACTUALIZAR.ultimo() : null, ahora: Date.now(), sinPlugin: A.sinPlugin, errorInicio: A.errorInicio };
   }
   // pinta la tabla en la caja del panel; «Preguntar a Google ahora» la vuelve a pintar con la respuesta de este momento
   function pinta(c, { el, boton, copiar }) {
@@ -917,12 +944,15 @@ const ACTUALIZAR_DEV = (() => {
       caja.value = fs.map(([a, b]) => a + ': ' + b).join('\n');
     };
     const pregunta = async ev => {   // el botón se apaga mientras pregunta: una respuesta vieja no pisa a la nueva
-      if (typeof ACTUALIZAR === 'undefined' || !ACTUALIZAR.preguntar) return;
+      if (typeof ACTUALIZAR === 'undefined' || !ACTUALIZAR.preguntar) { caja.value = t('No se puede preguntar: el aviso no arrancó en esta app (mira la tabla de arriba).'); return; }
       const b = ev && ev.currentTarget;
       if (b) b.disabled = true;
+      caja.value = t('Preguntando a Google…');
       try {
         const r = await ACTUALIZAR.preguntar();
         await muestra({ en: Date.now(), que: r.error ? 'fallo' : 'a_mano', info: r.info || null, error: r.error });
+      } catch (e) {
+        caja.value = t('Google no contestó:') + ' ' + String((e && e.message) || e);   // el puente nativo falló: se ve en vez de quedarse en «Preguntando»
       } finally { if (b) b.disabled = false; }
     };
     c.append(tabla, el('div', { className: 'fila' }, boton(t('Preguntar a Google ahora'), pregunta), boton(t('Copiar'), () => copiar(caja.value))), caja);
@@ -1644,8 +1674,8 @@ const JUEGOS_PORTADA_DATOS = (() => {
   };
   const pide = () => {
     if (typeof fetch !== 'function' || !/^https?:$/.test(location.protocol) || /[?&]sinflags\b/.test(location.search)) return;
-    fetch(URL_TABLA, { cache: 'no-store', headers: { apikey: CLAVE } })
-      .then(r => { if (!r.ok) throw new Error('juego_portada ' + r.status); return r.json(); })
+    RED_TOPE.pideTexto(URL_TABLA, { cache: 'no-store', headers: { apikey: CLAVE } })   // el tope cubre también el cuerpo
+      .then(({ r, cuerpo }) => { if (!r.ok) throw new Error('juego_portada ' + r.status); return JSON.parse(cuerpo); })
       .then(recibe, () => { /* sin red, 404 o JSON roto: se queda lo guardado */ });
   };
   const plataforma = () => (typeof NUCLEO !== 'undefined' && NUCLEO.alfa ? 'alfa' : 'web');

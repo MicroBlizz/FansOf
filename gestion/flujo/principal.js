@@ -6,7 +6,7 @@
 (() => {
   const PAN = 'pan-flujo';
   let turno = 0;   // cada carga tiene su número: una respuesta de una carga vieja no pisa lo de la nueva
-  const estado = { tareas: null, ahora: null, clave: '', nombres: {}, dias: null, diasError: '', periodo: 'semana', grandes: null, grandesError: '' };   // dias: lo de cada persona (gestion_flujo_personas, tarea 554); periodo: cómo se ven (tarea 564)
+  const estado = { tareas: null, ahora: null, clave: '', nombres: {}, dias: null, diasError: '', periodo: 'semana', grandes: null, grandesError: '', cifras: null, cifrasError: '' };   // dias: lo de cada persona (gestion_flujo_personas, tarea 554); periodo: cómo se ven (tarea 564)
   const enlace = id => TABLERO.enlaceTarea(location, id);
   const nombreDe = clave => (clave === FLUJO.SIN_JUEGO ? 'Sin juego' : estado.nombres[clave] || GESTION_NAV.nombreDe(clave));
   // Los nombres de los juegos salen de la biblioteca (GESTION_CATALOGO, como la pestaña «Juegos»); si no se puede leer, los de nav.js o el id
@@ -21,12 +21,23 @@
     const juegos = FLUJO.juegos(estado.tareas, nombreDe);
     if (estado.clave && !juegos.some(j => j.clave === estado.clave)) estado.clave = '';   // el juego elegido ya no tiene tareas
     const r = FLUJO.resumen(estado.tareas, estado.ahora, { clave: estado.clave, nombre: nombreDe(estado.clave) });
-    FLUJO.vista.pinta($(PAN), { r, juegos, clave: estado.clave, cuando: fecha(estado.ahora.toISOString()), esc, enlace, personas: personas(), grandes: grandes() });
+    FLUJO.vista.pinta($(PAN), { r, juegos, clave: estado.clave, cuando: fecha(estado.ahora.toISOString()), esc, enlace, personas: personas(), grandes: grandes(), duelo: duelo(), cadaUno: cifras(), nombreDe });
   }
   // La tarjeta «Lo que hizo cada uno»: su resumen, null mientras carga o { error } si no se pudo leer (el resto del Flujo no depende de ella)
   function personas() {
     if (estado.diasError) return { error: estado.diasError };
     return estado.dias ? FLUJO.personas.resumen(estado.dias, estado.ahora, estado.clave, estado.periodo) : null;
+  }
+  // «El duelo de la semana» (tarea 837): sale de lo de cada uno y, para la tarea estrella, de las tareas grandes; si fallan solo las grandes, se pinta sin estrella
+  function duelo() {
+    if (estado.diasError) return { error: estado.diasError };
+    if (!estado.dias || (!estado.grandes && !estado.grandesError)) return null;   // sin las grandes (fallo) se pinta igual, sin tarea estrella
+    return FLUJO.duelo.resumen(estado.dias, estado.grandes || [], estado.ahora, estado.clave);
+  }
+  // «Cifras de cada uno» (tarea 837): null mientras carga o { error } si no se pudo leer
+  function cifras() {
+    if (estado.cifrasError || estado.diasError) return { error: estado.cifrasError || estado.diasError };
+    return estado.cifras && estado.dias ? FLUJO.cifras.resumen(estado.cifras, estado.dias, estado.clave) : null;
   }
   // La tarjeta «Las tareas más grandes» (tarea 593): su resumen, null mientras carga o { error } si no se pudo leer
   function grandes() {
@@ -50,9 +61,10 @@
     const cont = $(PAN);
     cont.innerHTML = '<div class="caja ayuda">Cargando el flujo del tablero…</div>';
     const mio = ++turno;
-    estado.tareas = null; estado.dias = null; estado.diasError = ''; estado.grandes = null; estado.grandesError = '';
+    estado.tareas = null; estado.dias = null; estado.diasError = ''; estado.grandes = null; estado.grandesError = ''; estado.cifras = null; estado.cifrasError = '';
     const deCadaUno = cargaAparte(mio, 'gestion_flujo_personas', 'dias', d => (d && d.dias) || []);
     const lasGrandes = cargaAparte(mio, 'gestion_flujo_grandes', 'grandes', d => (d && d.tareas) || []);
+    const lasCifras = cargaAparte(mio, 'gestion_flujo_cifras', 'cifras', d => (d && d.filas) || []);
     try {
       const [datos, nombres] = await Promise.all([rpc('gestion_tareas', { p_token: leerToken() }), leeNombres()]);
       if (mio !== turno) return;
@@ -64,7 +76,7 @@
       if (mio !== turno) return;
       cont.innerHTML = `<div class="caja aviso">No se ha podido leer el tablero: ${esc(textoError(e))}</div>`;
     }
-    await Promise.all([deCadaUno, lasGrandes]);
+    await Promise.all([deCadaUno, lasGrandes, lasCifras]);
   }
   const elige = clave => { estado.clave = clave; repinta(); };
   function conecta() {

@@ -77,12 +77,14 @@ const PP_ATAQUE_FX = (() => {
     estado.golpes = estado.golpes.filter(g => g.t < g.dur);
   }
   // el golpe del compañero `id` al llegar a la burbuja i
+  // `grande: true` en su fila de PP_ATAQUES.cositas: golpea con la fuerza del CEO (los místicos, tarea 839)
+  const ataqueFila = id => PP_ATAQUES.cositas[id] || {};
   function golpe(T, i, id) {
-    const a = ataqueDe(id), g = PP_ATAQUE.golpe(a.golpe, id === 'ceo'), [x, y] = ppCentro(ppGeom(T.n), i);
+    const a = ataqueDe(id), grande = id === 'ceo' || !!ataqueFila(id).grande, g = PP_ATAQUE.golpe(a.golpe, grande), [x, y] = ppCentro(ppGeom(T.n), i);
     sueltaGolpes(PP_ATAQUE_GOLPES.golpes(x, y, g, a, Math.random));
     sueltaCositas(PP_ATAQUE.rafaga(x, y, g, a, Math.random));
     PP_FX.temblor = Math.max(PP_FX.temblor, g.temblor);
-    ppVibra(id === 'ceo' ? [40, 30, 60] : 30);
+    ppVibra(grande ? [40, 30, 60] : 30);
   }
   // el sonido al despegar: el de la forma si sonidos.js lo tiene; si no, el salto de siempre
   function suena(id) {

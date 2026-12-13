@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 41 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 42 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
 // Fans of Pop · Inglés: los textos de esta demo (los comunes de la serie están en core/idioma).
 'use strict';
 IDIOMA.add({
@@ -457,7 +457,7 @@ IDIOMA.add({
   "Prueba de rendimiento": "Performance test",
   "Pase +30": "Pass +30",
   "Abrir todos los mundos": "Open all worlds",
-  "Compañeros al máximo": "Companions at max",
+  "Compañeros al máximo": "Companions at max", "Álbum listo para recoger": "Album ready to collect", "Místicos con la barra llena": "Mystics fully charged",
   "+1000 perlas": "+1000 pearls",
   "Llenar corazones": "Fill hearts",
   "Ver el camino en píxeles (prueba)": "See the pixel path (test)",
@@ -941,7 +941,7 @@ IDIOMA.add({
   "Gominolas duras": "Tough gummies",
   "Por dónde sale": "Where it comes out",
   "Todo mezclado": "All mixed up",
-  "Planetas primero": "Planets first", "Compañeros de planetas": "Planet buddies", "Compañeros de agujeros": "Hole buddies", "Retos del agujero": "Black hole challenges",
+  "Planetas primero": "Planets first", "Compañeros de planetas": "Planet buddies", "Compañeros de agujeros": "Hole buddies", "Retos del agujero": "Black hole challenges", "Manía: el planeta": "Quirk: the planet", "Manía: las gemelas": "Quirk: the twins", "Manía: planeta y gemelas": "Quirk: planet and twins",
   "El CEO del espacio": "The space CEO",
   "El bote de corazones": "The heart jar",
   "Invitar amigos": "Invite friends",
@@ -1055,7 +1055,7 @@ IDIOMA.add({
   "Llega a los Agujeros Gemelos.": "Reach the Twin Black Holes.",
   "Llega a la Galaxia de Piruleta.": "Reach the Lollipop Galaxy.",
   "Llega al Jardín de Estrellas.": "Reach the Star Garden.",
-  "Rescata a Nebulín en la Nebulosa de Algodón.": "Rescue Nebulin in the Cotton Nebula.", "Mira los retos de un mundo con agujeros.": "Check the challenges of a world with black holes.", "Rescata al Cadete en la Estación Orbital.": "Rescue the Cadet at the Orbital Station.",
+  "Rescata a Nebulín en la Nebulosa de Algodón.": "Rescue Nebulin in the Cotton Nebula.", "Pelea con el jefe del Planeta de los Anillos.": "Fight the boss of Ring Planet.", "Pelea con el jefe de la Estación Orbital.": "Fight the boss of the Orbital Station.", "Pelea con el CEO del Portal de las Constelaciones.": "Fight the CEO of the Constellation Portal.", "Mira los retos de un mundo con agujeros.": "Check the challenges of a world with black holes.", "Rescata al Cadete en la Estación Orbital.": "Rescue the Cadet at the Orbital Station.",
   "Llega al Portal de las Constelaciones.": "Reach the Constellation Portal.",
   // los escondidos de Duelos y Pesadilla del Mundo Píxel (tarea 723)
   "Burbuja arcoíris de día en la Cueva de Cristales.": "Rainbow bubble in the Crystal Cave by day.",
@@ -1095,6 +1095,7 @@ IDIOMA.add({
   "¡Se acabó tu tiempo!": "You ran out of time!",
   "Has estado fuera demasiado rato": "You were away too long",
   "{t} · {s} s": "{t} · {s} s",
+  "Contra gente": "Vs people",
 });
 
 ;
@@ -1487,6 +1488,31 @@ IDIOMA.add({
 });
 
 ;
+// Fans of Pop · Inglés: los místicos y el mítico (tarea 835 del tablero; js/comun/misticos/): sus nombres, sus habilidades, su rareza y lo que dicen los botones y el álbum.
+'use strict';
+IDIOMA.add({
+  "Místico": "Mystic", "Mítico": "Mythic", "¡A TOPE!": "READY!",
+  "Pro Gamer Dorado": "Golden Pro Gamer", "Cupido Dorado": "Golden Cupid", "Dios del Trueno Dorado": "Golden Thunder God",
+  "Recreativa Dorada": "Golden Arcade", "Marine Dorado": "Golden Marine", "Campeón Épico Dorado": "Golden Epic Champion",
+  "Explosión en cruz": "Cross blast", "Hace pop en la fila y la columna de la burbuja que elijas.": "Pops the row and the column of the bubble you pick.",
+  "Explosión en equis": "X blast", "Hace pop en las dos diagonales de la burbuja que elijas.": "Pops both diagonals of the bubble you pick.",
+  "Lluvia de rayos": "Lightning rain", "Un golpe a 8 burbujas repartidas por el tablero.": "One hit on 8 bubbles spread over the board.",
+  "Bomba recreativa": "Arcade bomb", "Hace pop del todo en el cuadrado de 3x3 que elijas.": "Fully pops the 3x3 square you pick.",
+  "Superbomba espacial": "Space superbomb", "Hace pop del todo en un círculo grande alrededor de la burbuja que elijas.": "Fully pops a big circle around the bubble you pick.",
+  "Gana el nivel": "Win the level", "Con un toque, gana el nivel.": "With one tap, win the level.",
+  "Premio por cobrar todas las páginas del álbum": "Prize for collecting every album page",
+  "Tu premio ha mejorado:": "Your prize got better:",
+  "Se recarga con tus victorias: {n} de {t}": "It recharges with your wins: {n} of {t}",
+  "Toca dónde quieres la explosión": "Tap where you want the blast",
+  "Ahí no hay nada que hacer pop": "Nothing to pop there",
+  "¡Tu místico está listo! Tócalo y luego toca el tablero.": "Your mystic is ready! Tap it, then tap the board.",
+  "¡Tu místico está listo! Tócalo y mira qué pasa.": "Your mystic is ready! Tap it and see what happens.",
+  "¡USAR!": "USE!", "Ahora no": "Not now",
+  "¡CRUZ DORADA!": "GOLDEN CROSS!", "¡EQUIS DORADA!": "GOLDEN X!", "¡LLUVIA DE RAYOS!": "LIGHTNING RAIN!", "¡BOMBA DORADA!": "GOLDEN BOMB!",
+  "¡SUPERBOMBA DORADA!": "GOLDEN SUPERBOMB!", "¡CAMPEÓN MÍTICO!": "MYTHIC CHAMPION!", "¡VICTORIA MÍTICA!": "MYTHIC VICTORY!"
+});
+
+;
 // Fans of Pop · Inglés: la pantalla de victoria (Pepins, 19-11-2026): la nota, las casillas de datos, el bocadillo, los botones,
 // compartir y la pantalla de sin toques (js/comun/victoria/pantalla-victoria.js y js/comun/victoria/victoria-botones.js).
 'use strict';
@@ -1646,6 +1672,7 @@ IDIOMA.add({
 // Fans of Pop · Inglés: la tienda que vende (tarea #187): cintas, packs nuevos, «te faltan perlas», bandejas de lujo y pase en el mapa.
 'use strict';
 IDIOMA.add({
+  "¿Gastar perlas?": "Spend pearls?",
   "¿CONTINUAR?": "CONTINUE?",
   "GAME OVER": "GAME OVER",
   "MEJOR VALOR": "BEST VALUE",
@@ -1674,6 +1701,15 @@ IDIOMA.add({
   "Te quedan {n} hoy": "{n} left today",
   "1 con monedas:": "1 with coins:",
   "TU MOCHILA": "YOUR BACKPACK",
+  // los anuncios de más, debajo del botón de monedas (tarea 368 del tablero)
+  "VER {a} ANUNCIOS: {m} MIN": "WATCH {a} ADS: {m} MIN",
+  "GRATIS: {m} MIN": "FREE: {m} MIN",
+  "VER ANUNCIO: x2 (+{n})": "WATCH AD: x2 (+{n})",
+  "GRATIS: x2 (+{n})": "FREE: x2 (+{n})",
+  "VER ANUNCIO: x2": "WATCH AD: x2",
+  "GRATIS: x2": "FREE: x2",
+  "VER ANUNCIO: +{n} TICKET": "WATCH AD: +{n} TICKET",
+  "GRATIS: +{n} TICKET": "FREE: +{n} TICKET",
 });
 
 ;
@@ -2258,6 +2294,12 @@ IDIOMA.add({
 // Fans Of · Inglés de las notas de novedades de pop (las carga la portada al abrir su ficha o Todas las novedades, ADR de la tarea 490).
 'use strict';
 IDIOMA.add({
+  // 0.6.18
+  "<b>MUNDO PÍXEL</b>: la tercera región ya está abierta para todos. Al quedarte sin toques sale un «¿CONTINUAR?» de recreativa con cuenta atrás, y al perder Lola te recomienda el compañero que mejor te ayuda.": "<b>PIXEL WORLD</b>: the third region is now open to everyone. When you run out of taps an arcade-style \"CONTINUE?\" countdown appears, and when you lose Lola recommends the companion who helps you most.",
+  "<b>ESPACIO PROFUNDO</b>: jefes nuevos con planetas y gemelas, y tableros más llenos. El mundo 32 tiene su planeta con anillos.": "<b>DEEP SPACE</b>: new bosses with planets and twins, and fuller boards. World 32 has its ringed planet.",
+  "<b>AGENDA DE LOLA</b>: da regalos al completar páginas, y en el perfil de tus amigos ves su marco y su postal.": "<b>LOLA'S DIARY</b>: it gives gifts when you complete pages, and on your friends' profile you see their frame and postcard.",
+  "<b>MÁS BONITO</b>: la camaleona y el aspa de hielo con dibujo nuevo, y el globo de Lola ya no tapa el título ni la X de la tienda.": "<b>PRETTIER</b>: the chameleon and the ice cross have new artwork, and Lola's bubble no longer covers the title or the shop's X.",
+  "Phony ha pedido anillos para el planeta del mundo 32 y Microblizz le ha dicho que esos eran de otro mundo.": "Phony asked for rings for world 32's planet and Microblizz told him those belonged to another world.",
   // 0.6.17
   "<b>MEJORAS POR DENTRO</b>: Pop tiene su código mejor ordenado por dentro para que siga yendo fino.": "<b>IMPROVEMENTS UNDER THE HOOD</b>: Pop's code is now better organised inside so it keeps running smoothly.",
   "Microblizz ha ordenado los cajones de Pop y Phony ha encontrado tres burbujas perdidas.": "Microblizz tidied up Pop's drawers and Phony found three lost bubbles.",
@@ -2398,6 +2440,7 @@ IDIOMA.add({
   "Entra con tu cuenta para jugar la raid.": "Sign in to play the raid.",
   "La raid de prueba es solo para probadores.": "The test raid is for testers only.",
   "Sin conexión. Reintentando…": "No connection. Retrying…",
+  "El servidor no responde. Prueba en un rato.": "The server is not responding. Try again in a while.",
   "Esta raid ya no existe.": "This raid no longer exists.",
   // el jefe CEO
   "Esas burbujas son de la empresa.": "Those bubbles are company property.",
@@ -2558,7 +2601,12 @@ IDIOMA.add({
   "{n} burbujas": "{n} bubbles",
   "¡A POR ELLOS!": "LET'S GO!",
   "Ya has usado las {n}": "You've used all {n}",
-  "Mira un anuncio y podrás usar 1 superbomba más esta semana.": "Watch an ad and you can use 1 more super bomb this week.",
+  "Mira un anuncio y podrás usar {n} superbombas más.": "Watch an ad and you can use {n} more super bombs.",
+  "VER ANUNCIO: +{n} SUPERBOMBAS MÁS": "WATCH AD: +{n} MORE SUPER BOMBS",
+  "Queda 1 anuncio en esta raid": "1 ad left in this raid",
+  "Quedan {n} anuncios en esta raid": "{n} ads left in this raid",
+  "+{n} superbombas más": "+{n} more super bombs",
+  "Seguir sin superbombas": "Carry on without super bombs",
   "VER ANUNCIO: +1 HUECO": "WATCH AD: +1 SLOT",
   // el anuncio que regala 1 objeto (tarea 532)
   "Un «+3 toques» más": "One more «+3 taps»",
@@ -2582,6 +2630,8 @@ IDIOMA.add({
   "Quedan {n} anuncios esta semana": "{n} ads left this week",
   "Ya no quedan anuncios esta semana.": "No ads left this week.",
   "La raid ya ha terminado.": "The raid is already over.",
+  // el anuncio visto sin red (tarea 695, ADR 418: js/modos/raid/adaptadores/anuncio-hueco.js)
+  "Sin conexión: te lo apuntamos cuando vuelva la red": "No connection: we'll note it down when the network is back",
   "No se ha podido apuntar. Prueba otra vez en un rato.": "Couldn't save it. Try again in a bit.",
   "Ya has usado los {n}": "You've used all {n}",
   "Ya has usado los {n} de esta semana.": "You've used all {n} this week.",
@@ -2721,7 +2771,18 @@ IDIOMA.add({
   "Estás baneado de la fábrica.": "You're banned from the factory.", "Soldadito de juguete": "Toy Soldier",
   "Y al final gana... el último pop.": "And in the end, the last pop wins.", "Mago bibliotecario": "Librarian Wizard",
   "¡Me voy! ...pero primero tú.": "I quit! ...but you go first.", "Campeón del recreativo": "Arcade Champion",
-  "El CEO rey píxel": "Pixel King CEO", "Este castillo es mi remaster.": "This castle is my remaster.", "Rey del Castillo Píxel": "King of Pixel Castle"
+  "El CEO rey píxel": "Pixel King CEO", "Este castillo es mi remaster.": "This castle is my remaster.", "Rey del Castillo Píxel": "King of Pixel Castle",
+  // los jefes de la región 4 (tarea 748; r04-jefes.js)
+  "Todo va a cámara lenta.": "Everything is in slow motion.", "Astronauta de algodón": "Cotton Astronaut",
+  "Cada anillo, una suscripción.": "Every ring, a subscription.", "Rey de los anillos": "King of the Rings",
+  "Yo ya estaba aquí agazapado.": "I was already camping here.", "Cazameteoritos": "Meteor Hunter",
+  "Tus armas, un poquito peores.": "Your weapons, just a little worse.", "Capitán de la estación": "Station Captain",
+  "Repite y repite, hay premio.": "Repeat, repeat, get a prize.", "Mensajero del cometa": "Comet Messenger",
+  "Pica y pica, mil veces.": "Mine, mine, a thousand times.", "Minero de asteroides": "Asteroid Miner",
+  "Ahora me ves, ahora no.": "Now you see me, now you don't.", "Mago del agujero": "Wizard of the Hole",
+  "Tira otra vez, seguro que toca.": "Roll again, it's sure to drop.", "Ilusionista de la galaxia": "Galaxy Illusionist",
+  "Mi jardín no tiene parche.": "My garden has no patch.", "Jardinero de estrellas": "Star Gardener",
+  "El CEO de las constelaciones": "Constellation CEO", "Hasta las estrellas son mi marca.": "Even the stars are my brand.", "Rey del Portal": "King of the Portal"
 });
 
 ;
@@ -2736,6 +2797,11 @@ IDIOMA.add({
   "¡Hoy GANA quien haga pop en la última!": "Today whoever pops the last one WINS!",
   "Las de nata aguantan un pop": "Cream ones take two pops",
   "Tras tu turno brota una burbuja (2 veces)": "After your turn a bubble sprouts (twice)",
+  "Si tocas el planeta, cae su anillo": "Touch the planet and its ring falls",
+  "Si quitas una gemela, cae su pareja": "Remove one twin and its partner falls",
+  "Planeta y gemelas a la vez": "Planet and twins at once",
+  "¡Cae también su anillo!": "Its ring falls too!",
+  "¡Y su gemela!": "And its twin!",
   "Seguidas, en fila, columna o diagonal": "In a row, column or diagonal, side by side",
   "Las que quieras, de una fila, columna o diagonal": "As many as you like from one row, column or diagonal",
   "¡Solo en la misma fila, columna o diagonal!": "Only in the same row, column or diagonal!",
@@ -2756,6 +2822,9 @@ IDIOMA.add({
   "Las de nata del jefe aguantan un pop.": "The boss's cream bubbles take one pop.",
   "Ojo: tras tu turno brota una burbuja.": "Careful: a bubble sprouts after your turn.",
   "¡Al revés! Hoy gana quien haga la última.": "Reversed! Today whoever pops the last one wins.",
+  "Si haces pop en el planeta, cae también su anillo.": "Pop the planet and its ring falls too.",
+  "Las gemelas caen juntas: quita una y cae su pareja.": "Twins fall together: pop one and its twin falls.",
+  "Planeta y gemelas a la vez. ¡Mira qué cae contigo!": "Planet and twins at once. Watch what falls with you!",
 });
 
 ;

@@ -142,13 +142,24 @@ function ppVentanaAtasco(vuelta) {
 function ppBotonInfinitas(t, alComprar) {
   const fila = document.createElement('div'); fila.className = 'pp-fila';
   for (const o of PP_CFG.infinitas) {
-    const compra = () => { if (!ppPerlas(-o.perlas, 'infinitas')) { ppFaltanPerlas(o.perlas, compra, () => ppVentanaSinCorazones()); return; } ppDaInfinitas(o.min); play('ppPremio'); alComprar(); };   // sin perlas: el pack que llega (tarea #185)
+    const compraYa = () => { if (!ppPerlas(-o.perlas, 'infinitas')) { ppFaltanPerlas(o.perlas, compraYa, () => ppVentanaSinCorazones()); return; } ppDaInfinitas(o.min); play('ppPremio'); alComprar(); };   // sin perlas: el pack que llega (tarea #185)
+    const compra = () => ppConfirmaPerlas(o.perlas, ppIcono('i-infinito', 70, '#ff4a6a'), compraYa, () => ppVentanaSinCorazones());   // tarea 438
     const b = ppBoton('', 'pp-btn2 pp-pago', compra);   // dorado: se paga con perlas (tarea #246)
     b.innerHTML = `${ppIcono('i-infinito', 26, '#ff4a6a')}${o.min >= 60 ? tr('{n} h', { n: o.min / 60 }) : tr('{n} min', { n: o.min })} · ${ppPerlasPrecioHtml(o.perlas, 22)}`;
     fila.appendChild(b);
   }
   t.insertAdjacentHTML('beforeend', `<p class="pp-sub">${tr('Corazones infinitos:')}</p>`);
   t.appendChild(fila);
+  ppBotonInfinitasAnuncio(t, alComprar);
+}
+// el anuncio de más (tarea 368, Pepins 12-12-2026): VER 2 ANUNCIOS y 10 minutos de infinitos, 2 veces al día; no sustituye a las perlas
+function ppBotonInfinitasAnuncio(t, alComprar) {
+  if (!ppHayAnuncios()) return;
+  const C = PP_CFG.anuncioExtra.infinitas, dia = ppAnuncioDia('infinitas');
+  if (dia.quedan() <= 0) return;
+  const premio = () => { dia.apunta(); ppDaInfinitas(C.min); play('ppPremio'); alComprar(); };
+  t.appendChild(ppBotonAnuncio(ppTextoAnuncio('VER {a} ANUNCIOS: {m} MIN', 'GRATIS: {m} MIN', { a: C.anuncios, m: C.min }), 'pop-infinitas', premio,
+    { n: C.anuncios, sub: dia.texto() }));
 }
 /* ---------- la hucha ---------- */
 function ppMeteHucha(jefe) { const H = PP_CFG.hucha; SAVE.hucha = Math.min(H.max, (SAVE.hucha || 0) + (jefe ? H.porJefe : H.porNivel)); ppGuarda(); }

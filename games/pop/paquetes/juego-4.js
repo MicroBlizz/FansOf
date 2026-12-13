@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 109 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 113 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
 // Fans of Pop · JEFES DISFRAZADOS DE CADA MUNDO (tarea 152, nodo A10; diseño en docs/pop/tarea-152/region-2-diseno.md): desde la región 2, cada mundo
 // tiene su jefe (un villano de Microblizz o de Phony disfrazado del mundo) en vez del CEO de siempre. Aquí está la lista y cómo se consulta;
 // los datos de cada región van en su archivo (js/comun/mundos/regiones/r02-jefes.js). Un jefe es un rival más: ppSlimeDe lo encuentra aquí
@@ -88,7 +88,7 @@ const PP_ASPAS_TIPO = { aspa: 'aspa', hielo: 'aspaHielo', grande: 'aspaGrande', 
 // pone las aspas en burbujas normales (sin tipo de toque): pueden ser dobles o triples, como dice la tabla de mezclas. Con varios tipos
 // en `aspas` van turnándose (el de partida cambia con el nivel); `doble` les pone 2 golpes (sin bajar a las triples)
 function ppPonAspas({ n, mk, need, esp, mr, l, niveles, az, aspas }) {
-  const libres = [...Array(n * n).keys()].filter(i => mk[i] && !esp[i]).sort(() => az() - 0.5);
+  const libres = shuffle([...Array(n * n).keys()].filter(i => mk[i] && !esp[i]), az);
   const cuantas = ppAspasCuantas(mr, libres.length, niveles > 1 ? (l - 1) / (niveles - 1) : 0), tipos = aspas && aspas.length ? aspas : [{ tipo: 'aspa' }];
   libres.slice(0, cuantas).forEach((i, k) => {
     const a = tipos[(k + l) % tipos.length];
@@ -365,7 +365,7 @@ const ppManhattan = (n, a, b) => Math.abs((a % n) - (b % n)) + Math.abs(Math.flo
 // el truco GEMELOS: si el mundo lo pide (`gemelos`), dos burbujas normales con 2 vecinas o más, lejos entre sí, pasan a ser la pareja de agujeros
 function ppPonGemelos({ n, mk, need, esp, az, gemelos }) {
   if (!gemelos) return;
-  const cand = [...Array(n * n).keys()].filter(i => mk[i] && !esp[i] && need[i] === 1 && ppVecinasCruz(n, mk, i) >= 2).sort(() => az() - 0.5);
+  const cand = shuffle([...Array(n * n).keys()].filter(i => mk[i] && !esp[i] && need[i] === 1 && ppVecinasCruz(n, mk, i) >= 2), az);
   if (cand.length < 2 || mk.reduce((a, b) => a + (b ? 1 : 0), 0) < 3) return;
   const a = cand[0], resto = cand.slice(1);
   const b = resto.find(i => ppManhattan(n, a, i) >= n / 2) ?? resto.reduce((m, i) => (ppManhattan(n, a, i) > ppManhattan(n, a, m) ? i : m));
@@ -694,6 +694,25 @@ PP_JEFES.registra([
 ]);
 
 ;
+// Fans of Pop · LOS 10 JEFES DE LA REGIÓN 4 «Espacio Profundo» (tarea 748, nodo N4): un villano de Microblizz o Phony disfrazado de su mundo, como en las
+// regiones 1, 2 y 3 (r01-jefes.js, r02-jefes.js y r03-jefes.js). La región solo existe en pruebas (ppEsPruebas), pero el registro de jefes va siempre.
+// Dibujos: herramientas/comfyui/pop/preparar_jefes_region4.py. Reparto de manías: 31 ninguna; 32 y 33 'planeta'; 34 y 37 'gemelas'; 35 'candado'; 36 'duras'; 38 'rebrote';
+// 39 'dorada'; 40, el jefazo, 'planetagemelas' (un solo asalto). 'planeta' y 'gemelas' son manías del Espacio (js/comun/nim/duelo-manias.js y duelo-manias-expande.js; tarea 748).
+'use strict';
+PP_JEFES.registra([
+  { id: 'lagastronauta', mundo: 'nebulosa', nombre: 'Lag', color: '#f4a8c0', color2: '#f2c94c', frase: 'Todo va a cámara lenta.', titulo: 'Astronauta de algodón' },
+  { id: 'paytowinrey', mundo: 'anillos', mania: 'planeta', nombre: 'Pay2Win', color: '#a8adb8', color2: '#e0b040', frase: 'Cada anillo, una suscripción.', titulo: 'Rey de los anillos' },
+  { id: 'campercazador', mundo: 'meteoritos', mania: 'planeta', nombre: 'Camper', color: '#9a7ad8', color2: '#5a4a6a', frase: 'Yo ya estaba aquí agazapado.', titulo: 'Cazameteoritos' },
+  { id: 'nerfcapitan', mundo: 'estacion', mania: 'gemelas', nombre: 'Nerf', color: '#f0d0e0', color2: '#2a2a4a', frase: 'Tus armas, un poquito peores.', titulo: 'Capitán de la estación' },
+  { id: 'grindercometa', mundo: 'cometa', mania: 'candado', nombre: 'Grinder', color: '#f2a03a', color2: '#e8f0fa', frase: 'Repite y repite, hay premio.', titulo: 'Mensajero del cometa' },
+  { id: 'farmeominero', mundo: 'asteroides', mania: 'duras', nombre: 'Farmeo', color: '#f2b83a', color2: '#b8bcc8', frase: 'Pica y pica, mil veces.', titulo: 'Minero de asteroides' },
+  { id: 'glitchmago', mundo: 'agujero', mania: 'gemelas', nombre: 'Glitch', color: '#9a80d0', color2: '#4aa8a0', frase: 'Ahora me ves, ahora no.', titulo: 'Mago del agujero' },
+  { id: 'gachailusionista', mundo: 'galaxia', mania: 'rebrote', nombre: 'Gacha', color: '#a8e0c0', color2: '#e8b838', frase: 'Tira otra vez, seguro que toca.', titulo: 'Ilusionista de la galaxia' },
+  { id: 'abandonwarejardinero', mundo: 'jardin-estrellas', mania: 'dorada', nombre: 'Abandonware', color: '#58a8e0', color2: '#c8a060', frase: 'Mi jardín no tiene parche.', titulo: 'Jardinero de estrellas' },
+  { id: 'ceoconstelaciones', mundo: 'portal', manias: ['planetagemelas'], nombre: 'El CEO de las constelaciones', color: '#2a3a7a', color2: '#e0b040', frase: 'Hasta las estrellas son mi marca.', titulo: 'Rey del Portal' },
+]);
+
+;
 // Fans of Pop · LOS 9 JEFES DE LA REGIÓN 1 «Dulce Hogar» (tarea 561): en vez del CEO de siempre, cada mundo del 1 al 9 tiene su villano de
 // Microblizz o Phony disfrazado de su mundo, como la región 2 (r02-jefes.js). Lista y versiones elegidas por Pepins el 05-12-2026
 // (/mnt/project-files/tarea-561/elegidas.json); dibujos de Yoshi preparados con herramientas/comfyui/pop/preparar_jefes_region1.py.
@@ -763,28 +782,28 @@ function ppMedida(g, dif) {
 'use strict';
 PP_ELECCIONES.r2 = {
   1: [
-    '0010-0341-1210-0451-',
-    '0053-1032-5555-1525-',
-    '0031-1553-1532-0543-',
-    '0024-3534-4205-2542-',
-    '0011-0235-0152-2301-',
-    '0044-3254-0442-1031-',
-    '0042-2305-2501-1553-',
-    '0044-0524-2452-5410-',
-    '0055-0553-0142-0011-',
-    '0031-5101-5123-3022-',
+    '0001-0334-4330-0552-',
+    '0054-3034-2515-4425-',
+    '0011-5344-0330-4242-',
+    '0043-4512-3311-1232-',
+    '0042-3243-2511-2203-',
+    '0044-2414-1242-1043-',
+    '0051-2545-1102-3124-',
+    '0025-3034-0303-2030-',
+    '0013-5015-5035-5024-',
+    '0024-5013-0525-2042-',
   ],   // fácil con equipo
   3: [
-    '0440-0110-2121-2553-',
-    '4235-4302-0132-0002-',
-    '0002-1415-1215-2433-',
-    '0105-1315-2001-5105-',
-    '1510-1121-0041-2212-',
-    '1010-4041-0430-1523-',
-    '1503-1502-5012-2304-',
-    '2404-5352-2400-0150-',
-    '3054-2223-2343-3440-',
-    '3045-3030-3155-4232-',
+    '5420-5010-2521-2153-',
+    '1151-2001-5453-2242-',
+    '0450-0454-1551-5023-',
+    '0303-0004-5222-2352-',
+    '1213-0315-5115-2244-',
+    '2554-5324-2320-2504-',
+    '2514-2310-4045-4442-',
+    '5034-3502-0355-2131-',
+    '0044-4324-5422-2224-',
+    '5144-3145-5141-0225-',
   ],   // difícil con equipo
 };
 
@@ -795,28 +814,28 @@ PP_ELECCIONES.r2 = {
 'use strict';
 PP_ELECCIONES.r3 = {
   0: [
-    '019/25/100 021/26/100 519/13/81 122/16/78 - 321/15/89 019/14/79 015/8/80 116/8/77 - 521/16/88 122/17/83 322/16/84 021/15/81 - 022/17/89 216/9/79 417/10/77 223/18/76 -',
-    '018/22/100 031/41/100 418/10/77 124/20/73 - 217/11/87 216/10/73 420/15/82 320/15/77 - 016/11/87 526/21/74 517/10/73 526/22/79 - 422/16/84 423/19/77 533/29/74 022/16/71 -',
-    '020/25/100 016/19/100 116/8/74 025/20/67 - 215/8/83 517/11/78 026/21/76 222/15/78 - 232/29/84 322/15/75 535/29/67 121/15/73 - 319/13/83 018/10/83 021/16/70 124/19/78 -',
-    '032/42/100 021/29/100 222/16/68 419/15/77 - 427/20/82 022/19/69 520/18/71 326/26/67 - 222/22/81 022/21/71 019/15/77 519/17/73 - 136/32/82 229/27/69 320/19/70 125/24/71 -',
-    '021/25/100 017/22/100 316/8/72 020/12/79 - 126/19/75 022/14/69 016/8/67 222/13/74 - 121/14/79 423/14/68 229/19/73 520/12/70 - 220/14/77 021/11/65 524/16/68 427/19/72 -',
-    '016/18/100 031/42/100 528/22/68 421/13/69 - 121/14/77 132/24/64 030/24/69 020/10/67 - 029/22/79 426/18/79 130/21/70 024/16/68 - 131/28/81 122/14/73 230/25/64 038/23/68 -',
-    '021/28/100 020/30/100 126/19/69 215/7/66 - 020/13/74 531/21/60 016/8/64 321/13/68 - 029/19/77 019/11/67 226/18/64 031/26/66 - 525/12/74 538/23/64 523/14/63 029/22/71 -',
-    '033/38/100 024/28/100 137/28/58 039/22/58 - 219/13/72 332/21/62 029/20/61 135/28/67 - 137/21/73 134/23/63 333/23/60 040/27/61 - 020/12/71 124/13/61 142/26/67 033/17/60 -',
-    '024/36/100 025/40/100 237/28/57 028/17/72 - 340/30/70 034/33/74 536/26/58 438/24/68 - 046/36/69 238/26/59 440/28/56 436/23/59 - 358/51/68 042/34/59 254/45/60 346/33/67 -',
-    '035/51/100 040/49/100 134/26/65 044/37/64 - 241/40/68 239/33/56 039/30/70 239/37/67 - 125/26/69 342/34/65 345/37/55 142/38/52 - 427/23/66 432/26/63 354/61/52 544/39/62 -',
+    '019/25/100 020/26/100 221/16/84 522/16/82 - 222/17/89 316/9/81 417/11/78 021/15/81 - 415/9/88 123/18/82 519/13/78 317/11/79 - 022/17/86 116/10/78 115/9/78 124/19/78 -',
+    '018/21/100 030/39/100 216/9/75 319/15/78 - 015/10/86 021/15/78 520/15/77 018/10/78 - 417/11/89 525/21/80 517/10/75 126/22/74 - 423/18/86 423/19/74 533/30/74 021/17/80 -',
+    '021/26/100 015/19/100 521/14/74 316/9/73 - 415/8/84 118/12/74 415/8/70 528/22/74 - 122/15/82 421/14/70 319/12/73 022/15/71 - 518/12/83 119/14/75 022/16/70 418/11/78 -',
+    '030/44/100 020/24/100 517/12/75 319/14/72 - 528/28/83 131/30/69 231/29/72 520/16/70 - 020/15/82 225/23/69 517/13/68 037/36/72 - 225/19/81 230/24/69 022/16/70 532/27/66 -',
+    '021/25/100 015/21/100 126/19/79 123/15/70 - 223/16/74 022/14/69 323/16/67 223/16/68 - 120/14/80 016/7/72 323/17/66 425/13/67 - 025/21/78 019/11/66 017/8/71 431/18/64 -',
+    '016/19/100 030/38/100 330/23/70 324/16/65 - 519/11/75 531/22/69 522/15/67 329/21/70 - 325/20/76 130/27/66 430/22/65 024/17/68 - 025/20/75 538/25/67 030/27/65 324/17/66 -',
+    '020/28/100 020/23/100 126/17/65 416/8/65 - 417/8/73 530/21/63 515/8/66 026/20/69 - 130/26/76 430/18/68 020/11/60 137/20/60 - 521/14/72 236/33/72 027/21/70 326/13/61 -',
+    '035/42/100 021/36/100 142/28/65 034/22/64 - 028/23/73 337/19/62 033/18/64 131/21/61 - 329/20/70 340/30/61 232/24/62 233/22/62 - 526/14/76 124/13/60 324/13/60 534/26/59 -',
+    '024/39/100 029/34/100 231/33/67 434/22/63 - 035/23/72 442/30/60 145/31/59 547/41/61 - 237/30/69 026/21/67 039/32/59 440/30/56 - 356/47/68 340/26/55 046/36/58 345/40/65 -',
+    '029/37/100 033/54/100 543/37/55 530/24/58 - 146/39/67 243/43/49 234/29/57 236/27/52 - 130/24/63 347/43/58 240/35/63 548/48/55 - 326/17/69 426/26/61 035/29/60 332/24/56 -',
   ],   // fácil
   1: [
-    '322/18/63 127/24/47 223/18/62 317/11/64 - 329/26/68 228/24/72 424/19/65 525/20/70 - 335/34/64 327/25/69 328/24/64 426/22/72 - 028/24/61 229/26/69 229/26/56 521/16/70 -',
-    '427/24/64 129/26/75 421/17/77 328/25/72 - 327/24/71 317/13/68 136/34/66 229/25/58 - 517/12/70 519/13/71 436/34/62 430/26/59 - 519/14/73 035/32/55 129/25/64 429/26/60 -',
-    '328/25/83 231/28/82 332/29/74 331/29/84 - 222/17/85 438/36/82 039/38/86 324/20/82 - 523/18/80 228/25/79 341/38/78 442/38/79 - 435/32/82 442/37/82 437/36/85 040/36/74 -',
-    '420/15/67 129/27/59 333/29/55 135/32/64 - 444/47/70 548/44/76 442/34/53 341/38/49 - 226/22/50 331/30/71 045/44/60 537/35/56 - 237/40/57 436/30/76 147/41/70 432/25/73 -',
-    '227/11/71 218/6/69 118/5/70 035/17/70 - 129/13/67 223/9/81 022/8/67 429/13/66 - 523/12/63 421/7/66 134/17/60 034/14/66 - 136/19/63 423/9/62 323/10/61 224/7/51 -',
-    '544/26/62 044/28/71 334/20/65 034/20/70 - 237/21/76 137/20/61 044/26/58 135/22/63 - 146/32/55 043/25/46 128/18/65 134/20/59 - 240/25/56 042/24/45 236/18/55 531/14/67 -',
-    '120/7/71 133/14/78 431/13/79 332/16/83 - 328/12/75 338/17/68 232/14/68 133/17/69 - 040/24/67 236/20/73 133/18/67 231/15/56 - 431/16/66 234/17/65 234/18/71 426/10/69 -',
-    '237/25/51 534/17/39 030/15/41 531/24/48 - 235/21/56 037/16/48 042/28/42 531/30/59 - 426/15/49 129/16/40 241/19/43 439/33/41 - 428/17/46 140/23/41 134/19/43 033/25/45 -',
-    '028/20/45 333/20/40 342/24/49 048/38/41 - 248/34/48 144/29/42 447/38/38 357/50/47 - 050/32/50 351/47/43 058/45/40 251/41/44 - 357/42/48 562/61/38 152/37/38 545/29/41 -',
-    '128/23/56 145/60/53 330/22/46 348/48/42 - 441/38/50 347/54/38 444/41/40 436/37/43 - 150/58/48 029/26/39 144/43/35 251/51/38 - 340/45/47 346/72/38 150/58/40 049/60/40 -',
+    '422/17/70 529/26/63 222/18/69 015/10/74 - 429/27/69 528/24/63 518/13/77 128/25/62 - 129/26/65 329/26/62 118/13/72 324/19/65 - 029/25/70 428/24/66 536/34/68 026/22/60 -',
+    '426/23/69 229/26/63 025/21/63 029/26/68 - 029/26/63 229/25/78 135/33/64 327/23/62 - 128/25/66 228/24/59 029/25/68 218/12/72 - 418/13/60 125/22/64 029/27/77 227/24/66 -',
+    '428/23/79 432/30/78 120/15/83 029/26/83 - 122/17/85 437/35/82 340/35/79 436/35/81 - 435/31/78 035/33/79 439/37/77 441/38/79 - 140/38/84 238/34/83 440/36/81 224/18/76 -',
+    '321/16/76 433/29/62 434/31/59 023/18/50 - 223/18/58 546/40/55 437/37/61 238/38/62 - 030/32/59 438/39/65 145/49/68 141/42/68 - 543/39/79 142/47/63 139/35/59 238/36/78 -',
+    '023/10/65 427/11/39 318/6/70 234/16/50 - 325/10/73 031/14/84 134/17/70 131/14/74 - 433/16/60 519/6/65 426/12/55 334/17/62 - 223/7/50 422/8/57 522/8/53 225/9/59 -',
+    '035/23/73 336/24/71 134/22/65 035/21/68 - 235/19/65 139/20/65 042/23/64 339/24/59 - 530/19/51 348/33/52 129/18/58 430/20/48 - 238/23/50 128/15/50 236/17/63 534/18/55 -',
+    '027/12/79 522/6/67 029/13/65 228/12/64 - 527/12/62 132/15/75 233/16/76 041/21/65 - 044/19/73 234/17/74 427/11/66 333/14/68 - 041/26/77 239/21/74 333/16/65 027/15/59 -',
+    '330/17/54 230/16/48 238/32/45 331/14/43 - 241/26/55 541/39/60 035/22/46 339/19/44 - 026/16/50 439/34/45 432/14/42 243/40/43 - 237/23/44 147/47/40 135/26/41 325/12/42 -',
+    '333/23/48 045/29/46 344/28/44 444/32/44 - 333/21/53 534/26/48 240/27/36 436/26/48 - 142/36/51 553/32/43 348/50/42 153/45/45 - 254/56/48 359/58/45 545/33/42 359/46/44 -',
+    '026/19/44 344/40/40 440/45/41 227/22/40 - 534/32/50 149/61/34 442/41/40 433/35/42 - 243/40/47 342/33/43 054/57/39 341/42/46 - 157/72/45 043/57/39 355/72/42 250/50/44 -',
   ],   // difícil
 };
 
@@ -827,28 +846,28 @@ PP_ELECCIONES.r3 = {
 'use strict';
 PP_ELECCIONES.r4 = {
   0: [
-    '028/35/100 020/23/100 015/18/83 015/17/90 - 533/37/90 029/33/70 530/32/75 524/25/80 - 123/26/83 321/24/83 535/38/75 017/18/90 - 231/34/88 222/26/83 522/24/78 527/29/78 -',
-    '022/24/100 036/43/100 126/29/78 027/30/80 - 240/45/80 030/31/78 334/39/80 233/36/75 - 340/43/85 129/33/75 132/34/75 432/35/75 - 431/33/93 034/41/75 227/29/80 125/27/75 -',
-    '024/26/100 020/22/100 232/35/75 324/26/73 - 224/27/85 130/35/78 231/35/73 348/53/75 - 447/52/80 328/28/68 234/35/73 331/34/73 - 332/35/80 533/35/73 053/61/73 036/38/73 -',
-    '025/36/100 025/28/100 038/51/68 226/32/70 - 033/37/78 428/30/73 247/57/68 035/46/65 - 227/35/83 136/40/78 132/44/68 330/35/73 - 537/53/80 218/21/70 031/45/65 228/33/68 -',
-    '022/30/100 036/50/100 444/57/65 038/53/70 - 548/58/83 459/65/68 437/50/78 138/42/65 - 435/43/80 536/46/68 436/47/68 451/57/65 - 028/33/75 332/38/65 362/81/75 233/33/65 -',
-    '044/52/100 033/48/100 337/49/68 539/42/68 - 421/23/85 228/38/68 536/37/65 140/54/68 - 355/61/75 353/64/63 432/41/65 231/33/68 - 125/30/70 226/38/73 059/70/65 334/44/65 -',
-    '023/37/100 028/36/100 034/49/60 234/48/65 - 540/53/68 237/48/63 334/54/65 149/68/65 - 250/55/63 344/70/63 247/52/63 137/48/57 - 151/72/65 340/46/65 534/46/60 249/62/63 -',
-    '020/28/100 048/52/100 452/59/63 256/70/60 - 541/51/75 552/66/57 446/65/63 134/44/63 - 551/62/68 340/50/65 060/82/65 156/69/60 - 265/111/63 024/24/60 450/68/60 141/64/55 -',
-    '046/62/100 052/72/100 146/61/57 037/50/65 - 553/69/70 038/44/65 040/49/60 240/45/60 - 262/79/70 247/69/53 254/71/57 142/70/57 - 564/88/68 235/39/57 463/73/60 058/89/60 -',
-    '044/66/100 034/42/100 447/61/55 047/52/60 - 332/40/75 351/54/60 050/76/55 331/49/63 - 237/41/68 428/32/57 553/80/53 251/58/50 - 160/74/65 337/41/55 058/90/57 460/76/57 -',
+    '027/34/100 022/26/100 016/17/73 434/39/80 - 121/22/95 028/31/83 426/29/75 129/30/80 - 121/23/90 528/30/73 123/26/80 240/45/73 - 519/21/85 126/28/75 438/42/78 124/26/78 -',
+    '022/26/100 038/44/100 028/29/80 526/27/73 - 242/48/88 228/30/78 336/41/78 325/29/78 - 531/35/83 128/30/70 330/34/75 323/25/85 - 327/30/80 341/46/73 324/27/75 229/32/78 -',
+    '022/26/100 021/25/100 033/35/75 535/40/75 - 425/26/83 229/30/75 535/38/75 346/51/78 - 532/37/80 446/51/78 230/33/75 235/35/78 - 152/58/70 227/30/83 054/60/70 040/43/75 -',
+    '026/37/100 024/27/100 422/33/78 326/33/70 - 124/25/83 358/67/73 527/33/75 348/60/73 - 523/25/80 229/42/68 547/55/70 325/31/70 - 026/28/85 026/29/75 035/42/70 226/35/65 -',
+    '023/29/100 035/48/100 045/53/75 226/27/70 - 124/33/83 221/23/73 043/64/78 522/24/65 - 323/24/80 537/49/70 032/42/68 448/58/63 - 021/26/73 534/40/65 152/54/68 423/28/68 -',
+    '041/54/100 044/49/100 146/47/60 140/46/65 - 422/27/75 339/41/63 438/51/68 252/61/68 - 130/38/73 142/60/63 350/68/70 533/48/73 - 555/71/73 059/68/63 278/99/65 163/78/73 -',
+    '022/38/100 027/32/100 545/53/70 335/51/65 - 545/57/63 236/53/65 222/31/63 034/40/70 - 528/44/78 241/69/60 142/44/63 449/72/63 - 151/71/68 188/124/65 040/53/60 438/49/60 -',
+    '021/29/100 054/76/100 543/70/65 257/84/60 - 232/38/65 143/53/65 164/99/57 356/68/55 - 143/65/73 522/30/60 046/57/60 448/67/55 - 354/78/65 353/73/63 161/94/55 046/71/55 -',
+    '059/74/100 050/70/100 138/41/63 238/44/63 - 056/73/70 560/101/63 137/45/65 133/42/55 - 129/43/68 263/77/55 157/81/55 155/80/57 - 142/47/65 538/44/57 351/64/57 164/104/55 -',
+    '052/76/100 034/45/100 547/61/57 336/52/57 - 460/80/70 350/74/57 049/59/63 247/54/55 - 364/103/57 035/37/55 360/75/53 353/89/55 - 037/41/70 430/35/55 577/107/55 238/43/55 -',
   ],   // fácil
   1: [
-    '239/40/65 224/27/53 027/28/57 126/26/55 - 125/26/55 236/40/53 336/37/57 337/39/57 - 136/39/68 450/55/57 040/44/50 239/41/55 - 538/39/68 437/39/50 345/50/57 054/57/45 -',
-    '229/30/65 532/33/53 234/36/55 037/39/57 - 325/26/55 329/30/53 438/38/43 328/30/60 - 447/51/63 031/33/50 329/31/57 231/31/43 - 145/47/60 052/58/53 440/42/57 347/52/57 -',
-    '448/53/57 046/48/43 159/64/57 056/60/50 - 350/53/55 251/54/43 060/64/50 071/77/53 - 150/52/55 043/45/53 045/48/50 161/65/50 - 569/72/63 359/61/48 452/55/53 354/56/53 -',
-    '350/72/60 242/82/50 538/49/50 537/42/53 - 046/67/55 270/118/50 364/91/50 273/104/50 - 168/90/55 057/85/50 171/102/48 368/95/50 - 358/67/57 247/63/50 268/109/50 374/96/53 -',
-    '157/74/53 450/75/50 241/55/48 142/63/48 - 457/81/57 166/93/48 441/64/48 165/82/48 - 558/82/55 459/86/48 063/82/48 169/99/50 - 275/108/55 260/85/48 160/96/48 246/67/48 -',
-    '571/85/53 066/97/48 177/121/48 165/71/48 - 182/116/55 074/126/48 261/87/48 471/97/48 - 481/121/53 484/100/45 085/123/45 090/138/45 - 079/125/55 180/113/45 091/127/45 353/74/45 -',
-    '2100/159/53 0102/161/45 082/115/45 358/82/45 - 176/104/53 090/123/45 093/145/45 366/87/45 - 292/122/53 086/143/45 1105/162/45 094/133/45 - 0104/180/50 274/115/45 3116/194/45 097/141/45 -',
-    '048/58/50 140/65/45 360/102/43 160/89/43 - 566/130/50 046/71/45 467/108/43 259/78/43 - 371/113/50 376/120/43 066/107/43 268/97/43 - 263/92/50 263/120/43 066/97/43 359/105/45 -',
-    '265/113/50 558/89/43 352/82/43 347/68/43 - 049/65/48 261/101/40 481/136/40 066/95/40 - 077/98/48 475/111/40 552/70/40 165/104/40 - 477/160/48 065/105/40 267/110/40 268/95/40 -',
-    '344/58/48 549/66/40 064/102/38 055/100/40 - 063/101/48 467/96/38 368/91/40 468/99/38 - 176/129/48 351/70/38 257/77/40 062/106/38 - 070/134/45 067/107/40 264/122/38 160/102/38 -',
+    '330/31/68 543/45/53 544/48/57 243/49/55 - 434/36/60 140/43/60 429/30/65 539/43/55 - 543/46/68 341/44/50 437/39/63 527/28/55 - 451/56/63 154/57/53 346/48/60 438/38/57 -',
+    '333/35/70 532/33/55 038/40/55 129/30/55 - 539/39/65 140/42/53 040/43/60 140/42/48 - 128/31/60 239/40/57 245/46/53 033/34/43 - 539/41/65 052/57/53 052/56/60 040/43/48 -',
+    '034/34/55 333/33/48 161/63/57 461/68/57 - 049/55/60 363/67/53 260/66/55 065/68/57 - 056/59/57 468/71/53 462/68/50 464/65/53 - 566/72/57 358/62/50 145/47/60 049/54/53 -',
+    '151/86/57 135/45/50 352/70/50 060/83/50 - 047/67/60 563/108/53 369/89/50 266/102/50 - 239/61/57 268/106/50 368/93/50 056/84/50 - 254/66/60 443/59/50 158/88/48 162/113/50 -',
+    '056/88/60 244/55/48 436/42/48 045/58/48 - 267/97/57 067/98/48 068/106/45 571/108/50 - 439/58/55 049/61/50 469/114/48 165/101/48 - 363/78/53 372/104/45 350/67/48 176/107/48 -',
+    '063/71/55 180/108/48 182/118/48 478/128/48 - 068/110/53 068/96/45 498/132/45 287/158/48 - 275/120/53 477/124/45 256/69/45 093/127/45 - 080/136/53 267/75/45 156/62/45 278/104/43 -',
+    '081/116/53 182/134/45 089/125/45 078/110/45 - 185/119/53 292/138/45 0101/151/45 175/98/45 - 0101/156/53 373/101/45 1103/152/45 0104/156/45 - 0112/180/50 277/114/45 0111/160/45 1109/164/45 -',
+    '465/115/50 258/94/43 041/51/43 545/62/45 - 567/117/53 357/105/45 062/94/43 450/69/43 - 273/121/50 375/114/43 457/98/43 186/173/43 - 182/142/48 152/60/43 565/115/43 464/107/40 -',
+    '267/129/48 557/91/40 072/99/43 044/56/43 - 268/96/48 170/110/43 568/102/43 068/111/43 - 081/146/48 048/62/40 067/92/40 083/136/40 - 160/97/48 264/115/40 166/106/43 160/98/40 -',
+    '059/80/48 354/69/40 067/93/40 162/109/40 - 153/71/48 554/101/40 153/74/40 365/126/40 - 569/112/48 062/108/40 061/118/40 464/127/38 - 072/122/45 058/93/40 066/143/38 153/100/38 -',
   ],   // difícil
 };
 
@@ -1502,7 +1521,7 @@ function ppArma(g, intento, dif = false, forzada = null) {   // `forzada`: una f
   const n = lado, N = n * n, mk = new Uint8Array(N), need = new Array(N).fill(0), esp = new Uint8Array(N);
   mask.forEach((fila, y) => [...fila].forEach((ch, x) => { if (ch === '#') { mk[y * n + x] = 1; need[y * n + x] = 1; } }));
   // las burbujas especiales del mundo: cada vez más a lo largo del mundo. En el primer nivel del mundo solo dos de la NUEVA, para aprender
-  const total = mk.reduce((a, b) => a + (b ? 1 : 0), 0), sitios = [...Array(N).keys()].filter(i => mk[i]).sort(() => az() - 0.5);
+  const total = mk.reduce((a, b) => a + (b ? 1 : 0), 0), sitios = shuffle([...Array(N).keys()].filter(i => mk[i]), az);
   let k = 0;
   const pon = (tipo, cuantas) => { for (let c = 0; c < cuantas && k < sitios.length; c++, k++) { const i = sitios[k]; if (tipo === 'doble') need[i] = 2; else if (tipo === 'monedaDoble') { esp[i] = PP_ESP.moneda; need[i] = 2; } else if (tipo === 'triple') need[i] = 3; else esp[i] = PP_ESP[tipo]; } };
   const extra = dif ? 0.1 : 0;
@@ -1562,7 +1581,7 @@ function ppNivelPesadilla(g) {
   const mask = f[Math.floor(az() * f.length)];
   const n = lado, N = n * n, mk = new Uint8Array(N), up = new Array(N).fill(0);
   mask.forEach((fila, y) => [...fila].forEach((ch, x) => { if (ch === '#') mk[y * n + x] = 1; }));
-  const celdas = [...Array(N).keys()].filter(i => mk[i]).sort(() => az() - 0.5);
+  const celdas = shuffle([...Array(N).keys()].filter(i => mk[i]), az);
   const k = Math.min(Math.floor(celdas.length / 2), 3 + Math.floor(l / 3) + m);   // cuántos toques hacen falta: crece con el nivel y el mundo
   let opt = celdas.slice(0, k);
   for (const t of opt) for (const j of ppAfectaLO(reg, n, mk, t)) up[j] ^= 1;
@@ -1712,6 +1731,7 @@ function ppBandejaParaTablero(estilo, idPuesta) {
 const PP_CARGA_REPARTO = (() => {
   const MUNDO = 'mundo:';
   const grupoMundo = m => MUNDO + m;
+  const grupoFondo = k => 'fondo:' + k;   // el fondo de un mundo (fondo-<clave>) por sí solo: lo piden los paneles de perfil y la Memoria, que no abren el mundo
   const esMundo = g => g.startsWith(MUNDO);
   const numeroDe = g => Number(g.slice(MUNDO.length));
   const dedupe = lista => [...new Set(lista)];
@@ -1731,11 +1751,11 @@ const PP_CARGA_REPARTO = (() => {
     const estilo = k.split('-')[1];
     return Object.keys(c.estilos).filter(i => c.estilos[i] === estilo).map(Number);
   }
-  // los grupos de un dibujo: 'comun' (siempre), 'mundo:N' (el fondo, las flotantes y las burbujas de estilo de ese mundo), 'fondos' (los
-  // de todos los mundos: los muestran la Memoria y el perfil), 'animales', 'feria' y 'perfil'
+  // los grupos de un dibujo: 'comun' (siempre), 'mundo:N' (el fondo, las flotantes y las burbujas de estilo de ese mundo), 'fondo:<dibujo>' (ese
+  // fondo solo: lo muestran la Memoria y los paneles de perfil sin abrir el mundo), 'animales', 'feria' y 'perfil'
   function gruposDe(k, c) {
     const i = c.fondos.indexOf(k);
-    if (i >= 0) return [grupoMundo(i), 'fondos'];
+    if (i >= 0) return [grupoMundo(i), grupoFondo(k)];
     if (c.propias && c.propias[k]) return c.propias[k].map(grupoMundo);   // de la región 2: su camino, sus cositas y su jefe (propiasDe)
     if (k.startsWith('bm-')) return mundosDeEstilo(k, c).map(grupoMundo);
     if (k.startsWith('f-') && !c.flotantes.includes(k)) return mundosDeFlotante(k, c).map(grupoMundo);
@@ -1774,7 +1794,7 @@ const PP_CARGA_REPARTO = (() => {
     if (claves.every(tiene)) return 'lista';
     return claves.some(k => !tiene(k) && falladas.has(k)) ? 'falla' : 'espera';
   }
-  return Object.freeze({ grupoMundo, mundoDeRun, mundosPrimera, gruposDe, propiasDe, reparte, clavesDe, estado });
+  return Object.freeze({ grupoMundo, grupoFondo, mundoDeRun, mundosPrimera, gruposDe, propiasDe, reparte, clavesDe, estado });
 })();
 
 ;
@@ -1782,15 +1802,15 @@ const PP_CARGA_REPARTO = (() => {
 // guardado, mucho antes que principal.js, y pide ya los dibujos de img-liso/ mientras el resto del código aún baja:
 //  · la PRIMERA tanda es lo de la portada, el camino, los compañeros y Animales y jugar el mundo del jugador y el siguiente: la splash de core espera solo a esta
 //    (ppArranque, ADR 091 y tarea #130: nunca se ven dibujos de repuesto);
-//  · la SEGUNDA va por detrás, al acabar la primera: los fondos, flotantes y burbujas de estilo de los demás mundos, el arte del perfil
+//  · la SEGUNDA va por detrás, cuando la portada ya está pintada (trasPortada) y en reposo, en trozos pequeños: los fondos, flotantes y burbujas de estilo de los demás mundos, el arte del perfil
 //    y la Feria.
 // Quien abre algo que usa dibujos de la segunda (un nivel de otro mundo, los fondos del perfil o de la Memoria…) pregunta antes con
-// PP_CARGA.espera(grupos, siga): si aún no han llegado, sale un aviso corto y `siga` corre cuando lleguen; si alguno no llegó ni al
+// PP_CARGA.espera(grupos, siga): si aún no han llegado, se piden ya solo sus claves y sale un aviso corto; `siga` corre cuando lleguen ellas; si alguno no llegó ni al
 // segundo intento, el aviso de fallo con REINTENTAR (como la splash). El reparto es puro: js/comun/partida/carga-reparto.js.
 'use strict';
 const PP_CARGA = (() => {
   const R = PP_CARGA_REPARTO, falladas = new Set();
-  let ctx = null, primera = null, todas = null, fallo = false;
+  let ctx = null, primera = null, fallo = false;
   const pend = new Set();   // las esperas vivas: { grupos, siga, descarta, pantalla }
 
   // las listas que el reparto necesita, juntadas de lo que ya hay cargado (PP_ESTILO_MUNDO: qué burbujas de estilo lleva cada mundo)
@@ -1803,28 +1823,71 @@ const PP_CARGA = (() => {
       propias: R.propiasDe(fondos, piezasDe, PP_LISTA_IMG) };
     return ctx;
   }
-  // los dibujos propios de un mundo por su fondo: su jefe disfrazado si lo tiene (js/comun/mundos/regiones/jefes.js; regiones 1 y 2) y, en
-  // la región 2, también su fondo y su camino y sus cositas que flotan (js/comun/dibujo/yoshi-nuevo.js). Sin PP_YOSHI (los tests de la carga sola), ninguno
+  // los dibujos propios de un mundo por su fondo: su jefe disfrazado si lo tiene (js/comun/mundos/regiones/jefes.js; regiones 1 y 2) y lo suyo de
+  // Yoshi (PP_YOSHI.delMundo en js/comun/dibujo/yoshi-nuevo.js): el camino de la región 1 y las cositas que flotan de las
+  // regiones 2 a 4 (tarea 687; la Pesadilla del Jardín y los bichos sin cara son opcionales y van aparte: `opcionales`). Sin PP_YOSHI (los tests de la carga sola), ninguno
   function piezasDe(fondo) {
     if (typeof PP_YOSHI === 'undefined') return [];
-    const w = String(fondo).replace('fondo-', ''), jefe = PP_JEFES.delFondo(fondo), suyo = jefe ? ['sl-' + jefe.id] : [];
-    if (!PP_YOSHI.mundos.includes(w)) return suyo;
-    return [...PP_YOSHI.piezasDe(w), ...PP_YOSHI.flotasDe(fondo), ...suyo];
+    const jefe = PP_JEFES.delFondo(fondo), suyo = jefe ? ['sl-' + jefe.id] : [];
+    return [...PP_YOSHI.delMundo(fondo, PP_FLOTA_MUNDO[fondo] || []), ...suyo];
   }
   // la lista entera que se reparte: la de siempre (PP_LISTA_IMG) más los fondos y los dibujos propios de los mundos de la región 2 que haya
   let entera = null;
   const listaEntera = () => entera || (entera = [...new Set([...PP_LISTA_IMG, ...contexto().fondos.flatMap(piezasDe)])]);
+  // los OPCIONALES de todos los mundos (PP_YOSHI.opcionalesDe): la Pesadilla pintada y los bichos sin cara. El juego va sin ellos, así que no están en
+  // ningún grupo que se espere: se bajan al final de la cola en reposo y su fallo no se apunta ni se enseña (tarea 687)
+  const opcionalesTodos = () => {
+    if (typeof PP_YOSHI === 'undefined') return [];
+    const ya = new Set(listaEntera());
+    return [...new Set(contexto().fondos.flatMap(f => PP_YOSHI.opcionalesDe(f, PP_FLOTA_MUNDO[f] || [])))].filter(k => !ya.has(k));
+  };
   const anota = faltan => { faltan.forEach(k => falladas.add(k)); return faltan; };
 
-  // pide la primera tanda ya y, al acabar, la segunda. Devuelve la promesa de la primera (los que no llegaron; vacía si todo fue bien).
+  /* ---------- pedir dibujos: sin repetir y sin estorbar ---------- */
+  const vuelo = new Map();   // las claves que ahora mismo bajan → su promesa (true si llegó): una clave en vuelo no se vuelve a pedir
+  let crea = () => new Image(), cola = null, colaOpcional = [], bajada = null;
+  const TROZO = 10, SEGURA_MS = 10000;
+  const una = k => {
+    if (ppTieneImg(k)) return Promise.resolve(true);
+    if (vuelo.has(k)) return vuelo.get(k);
+    const p = ppCargaUna(k, ppRuta((PP_LISO ? 'img-liso/' : 'img/') + k + '.png'), crea).then(ok => { vuelo.delete(k); return ok; });
+    vuelo.set(k, p);
+    return p;
+  };
+  // los que no llegaron ni al segundo intento (vacía si todo fue bien)
+  const pide = lista => Promise.all(lista.map(una)).then(llegados => lista.filter((k, i) => !llegados[i]));
+  // ceder el hilo: el navegador avisa cuando está en reposo (requestIdleCallback; el WebView de Android lo trae) y, si no, un respiro corto
+  const cede = () => new Promise(ok => (typeof requestIdleCallback === 'function' ? requestIdleCallback(() => ok(), { timeout: 1000 }) : setTimeout(ok, 50)));
+  // la segunda tanda, en reposo: trozos de TROZO dibujos uno tras otro, saltando lo que ya llegó o ya está en vuelo, cediendo entre trozo y trozo.
+  // Devuelve los que no llegaron (los apunta en `falladas`); con `obligatoria` false (los opcionales) no apunta ni devuelve nada
+  async function bajaEnReposo(lista, obligatoria = true) {
+    const fallos = [];
+    for (let i = 0; i < lista.length; i += TROZO) {
+      const trozo = lista.slice(i, i + TROZO).filter(k => !ppTieneImg(k) && !vuelo.has(k));
+      if (trozo.length) { const faltan = await pide(trozo); if (obligatoria) fallos.push(...anota(faltan)); }
+      await cede();
+    }
+    return fallos;
+  }
+
+  // pide la primera tanda ya (la segunda espera a trasPortada). Devuelve la promesa de la primera (los que no llegaron; vacía si todo fue bien).
   // Solo arranca una vez: ppArranque la vuelve a pedir y recibe la misma, ya en marcha. `nueva` crea cada imagen (los tests, una de mentira)
   function arranca(nueva = () => new Image(), mundo = null) {
     if (primera) return primera;
+    crea = nueva;
     const m = mundo === null ? R.mundoDeRun(SAVE.run, ppMundoDe, PP_TOTAL_NIVELES) : mundo;
     const tandas = R.reparte(listaEntera(), contexto(), m);
-    primera = ppCargaImagenes(nueva, tandas.primera).then(anota);
-    todas = primera.then(f1 => ppCargaImagenes(nueva, tandas.segunda).then(anota).then(f2 => [...f1, ...f2]));
+    cola = tandas.segunda; colaOpcional = opcionalesTodos();
+    primera = pide(tandas.primera).then(anota);
+    // la red segura: si nadie avisa de la portada (tests, otros arranques) la segunda sale sola a los SEGURA_MS; el juego tiene que poder seguir sin red
+    const seguro = setTimeout(trasPortada, SEGURA_MS);
+    if (seguro && seguro.unref) seguro.unref();
     return primera;
+  }
+  // la portada ya está pintada (js/principal.js): empieza la segunda tanda, en reposo. Una sola vez; devuelve la promesa de que acabe (los tests la esperan)
+  function trasPortada() {
+    if (!bajada && cola) bajada = bajaEnReposo(cola).then(async fallos => { await bajaEnReposo(colaOpcional, false); return fallos; });
+    return bajada || Promise.resolve([]);
   }
 
   /* ---------- el aviso de espera (css/espera.css) ---------- */
@@ -1872,8 +1935,15 @@ const PP_CARGA = (() => {
     if (est === 'falla') { muestraFalla(); descarta(); return true; }
     const e = { grupos, siga, descarta, pantalla: PP_PANT.actual };
     pend.add(e); muestraEspera();
-    todas.then(() => alLlegar(e));
+    pide(claves(grupos)).then(anota).then(() => alLlegar(e));   // ya y solo lo suyo, por delante de la cola en reposo
     return true;
+  }
+  // pedir sin avisar: para lo que no es de lo que se está haciendo (el fondo del panel del rival en un duelo en vivo). Ni capa de espera ni
+  // fallo: `alLlegar` corre si llegan todos los dibujos de los grupos y, si no llegan, no pasa nada (quien lo pide se queda con lo de por defecto)
+  function pideCallado(grupos, alLlegar = () => {}) {
+    arranca();
+    if (estado(grupos) === 'lista') { alLlegar(); return; }
+    pide(claves(grupos)).then(faltan => { if (!faltan.length) alLlegar(); });
   }
   // lo mismo para quien no tiene nada que repetir: `siga` corre ya si los dibujos están o, si no, cuando lleguen
   function cuando(grupos, siga) { if (!espera(grupos, siga)) siga(); }
@@ -1885,6 +1955,8 @@ const PP_CARGA = (() => {
   }
   // lo que necesita jugar un nivel, Memoria o ver el camino de un mundo
   const deMundo = m => [R.grupoMundo(m)];
+  // lo que necesita pintar esos fondos (por el nombre del dibujo, 'fondo-mar') sin abrir su mundo: el panel de perfil, la muestra de Memoria. Sin nombre, nada
+  const deFondos = claves => [...new Set(claves.filter(Boolean))].map(R.grupoFondo);
   // la red de abajo: por si algo entró en un mundo sin preguntar, ppArranque mira cada poco el mundo de la pantalla y, si sus dibujos
   // no están, pone el aviso encima hasta que lleguen. Solo hay una espera a la vez
   let vigilando = false;
@@ -1896,7 +1968,7 @@ const PP_CARGA = (() => {
     const libre = () => { vigilando = false; };
     espera(grupos, libre, libre);
   }
-  return Object.freeze({ arranca, espera, cuando, cancela, vigila, deMundo });
+  return Object.freeze({ arranca, trasPortada, espera, cuando, pideCallado, cancela, vigila, deMundo, deFondos, una });   // `una`: pedir un dibujo sin repetir lo que ya baja (PP_YOSHI)
 })();
 if (typeof Image === 'function') PP_CARGA.arranca();   // en el navegador, ya: los dibujos empiezan a bajar con el código
 
@@ -2413,7 +2485,7 @@ const PP_RECREATIVA_VISTA = (() => {
 // Fans of Pop · TIENDA (fase 3, 30-10-2026: «la monetización de Candy Crush»): las PERLAS, la moneda de pago (como sus lingotes
 // de oro), y los ANUNCIOS con premio. Todo voluntario y a precio fijo; nada con azar se paga (ADR 004).
 // · Sin toques: ver un anuncio (+3 toques, una vez por intento), +5 toques con perlas (cada vez más caro) o rendirse (−1 corazón).
-// · Sin corazones: el reloj, un anuncio (+1 corazón, 3 al día) o llenarlos con perlas; lo demás, plegado en «Más opciones».
+// · Sin corazones: el reloj, llenarlos con monedas (siempre), un anuncio de más (+1 corazón, 3 al día) o llenarlos con perlas; lo demás, plegado en «Más opciones».
 // · La tienda de perlas: los paquetes con euros pasan por la ventana de compra de core (MONEDAS.compraReal: Google Play en la app,
 //   Paddle en la web cuando se abra; hasta que existan los productos, avisa de que llegarán con la app). Los anuncios los pone la
 //   capa común (ANUNCIOS.ver: AdMob, H5 o el nuestro de reserva). Salen en la alfa y en desarrollo (con el de prueba) y, en la app y en la
@@ -2444,8 +2516,8 @@ function ppPerlasPrecioHtml(n, px = 30) {
 // js/comun/tienda/tienda-venta.js). `vuelta`: la ventana de la que vienes, que se vuelve a abrir al decir «Ahora no» o VOLVER. Sin ella, un
 // nivel parado sin toques se quedaba bloqueado. `motivo`: el del servidor para ese gasto (seguir, vidas, hueco; js/comun/tienda/perlas-libro.js).
 function ppBotonPerlas(texto, precio, clase, f, vuelta = null, motivo = null) {
-  const paga = () => { if (ppPerlas(-precio, motivo)) f(); else ppFaltanPerlas(precio, paga, vuelta); };
-  const b = ppBoton('', clase, paga);
+  const pagaYa = () => { if (ppPerlas(-precio, motivo)) f(); else ppFaltanPerlas(precio, pagaYa, vuelta); };
+  const b = ppBoton('', clase, () => ppConfirmaPerlas(precio, ppEsc(texto), pagaYa, vuelta));   // antes de cobrar se pregunta (tarea 438)
   b.innerHTML = `${texto} · ${ppPerlasPrecioHtml(precio, 28)}`;
   return b;
 }
@@ -2467,23 +2539,22 @@ function ppOfreceSeguir(T) {
   t.appendChild(ppBoton(tr('Rendirse'), 'pp-btn2 pp-azul', () => { ppCierra(); T.hecho = true; ppSinToques(); }));
 }
 /* ---------- sin corazones (tarea #246, opción B de Pepins: primero lo gratis) ---------- */
-// qué va en el botón rosa grande: el anuncio si hay y quedan hoy; si no, llenar con monedas si llegan y aún se puede hoy (`quedan`,
-// tarea 699); si tampoco, ninguno (y lo único grande es el dorado de perlas)
-const ppSinCorazonesPrincipal = (hayAnuncio, monedas, precio, quedan = 1) => (hayAnuncio ? 'anuncio' : monedas >= precio && quedan > 0 ? 'monedas' : null);
-// en `t`: el rosa (lo gratis) y el dorado (llenar con perlas, con sus euros). En `mas` (la caja de «Más opciones»): llenar con
-// monedas cuando no es el rosa
-function ppBotonesSinCorazones(t, mas, alLlenar, vuelta = null) {
-  const quedan = PP_CFG.anuncio.vidasDia - ppAnunciosHoy();
-  const llenar = ppLlenarQuedan(), prin = ppSinCorazonesPrincipal(ppHayAnuncios() && quedan > 0, SAVE.monedas, PP_CFG.precioVidas, llenar);
-  if (prin === 'anuncio') t.appendChild(ppBoton(ppTextoAnuncio('VER ANUNCIO: +1 CORAZÓN ({n} hoy)', 'GRATIS: +1 CORAZÓN ({n} hoy)', { n: quedan }), 'pp-btn', () => ppVerAnuncio('pop-vida', () => { SAVE.anunciosHoy++; ppSumaCorazonAnuncio(); alLlenar(); })));
-  const monedas = ppBotonPrecio(tr('LLENAR'), PP_CFG.precioVidas, prin === 'monedas' ? 'pp-btn' : 'pp-btn2 pp-sec', () => { if (ppLlenaVidas()) alLlenar(); });
-  if (prin === 'monedas') t.appendChild(monedas);
+// sin corazones (tarea 368, Pepins 12-12-2026): el de monedas va siempre (apagado si no llegan o si ya llenaste hoy, tarea 699), debajo el
+// anuncio (verde hoja, si hay y quedan hoy) y el dorado de perlas con sus euros. `alLlenar` se llama al llenar los corazones; `vuelta`, la
+// ventana a la que vuelve la compra con perlas
+function ppBotonesSinCorazones(t, alLlenar, vuelta = null) {
+  const quedan = PP_CFG.anuncio.vidasDia - ppAnunciosHoy(), llenar = ppLlenarQuedan();
+  const monedas = ppBotonPrecio(tr('LLENAR'), PP_CFG.precioVidas, 'pp-btn', () => { if (llenar > 0 && ppLlenaVidas()) alLlenar(); });
+  if (llenar <= 0) monedas.disabled = true;
+  t.appendChild(monedas);
+  if (llenar <= 0) {   // ya se llenaron hoy con monedas (tarea 699): lo dice y Lola lo explica la primera vez
+    t.insertAdjacentHTML('beforeend', `<p class="pp-sub">${tr('Con monedas, una vez al día. ¡Mañana otra vez!')}</p>`);
+    if (SAVE.monedas >= PP_CFG.precioVidas) ppTutorial('llenarDia');   // solo si lo que frena es el día, no que falten monedas
+  }
+  if (ppHayAnuncios() && quedan > 0) {
+    t.appendChild(ppBotonAnuncio(ppTextoAnuncio('VER ANUNCIO: +1 CORAZÓN ({n} hoy)', 'GRATIS: +1 CORAZÓN ({n} hoy)', { n: quedan }), 'pop-vida', () => { SAVE.anunciosHoy++; ppSumaCorazonAnuncio(); alLlenar(); }));
+  }
   t.appendChild(ppBotonPerlas(tr('LLENAR'), PP_CFG.perlas.vidas, 'pp-btn2 pp-pago', () => { SAVE.vidas = PP_CFG.vida; SAVE.vidaT = Date.now(); ppLlenaAmarillos(); alLlenar(); }, vuelta, 'vidas'));
-  if (prin === 'monedas') return;
-  if (llenar > 0) { mas.appendChild(monedas); return; }
-  // ya se llenaron hoy con monedas (tarea 699): lo dice en «Más opciones» y Lola lo explica la primera vez
-  mas.insertAdjacentHTML('beforeend', `<p class="pp-sub">${tr('Con monedas, una vez al día. ¡Mañana otra vez!')}</p>`);
-  if (SAVE.monedas >= PP_CFG.precioVidas) ppTutorial('llenarDia');   // solo si lo que frena es el día, no que falten monedas
 }
 /* ---------- la tienda (con pestañas, como Candy Crush) ---------- */
 // OFERTAS (pack de bienvenida, la de atasco, la hucha y el pase) · PERLAS (los paquetes con euros) · AYUDAS (con perlas, sueltas o
@@ -2533,6 +2604,85 @@ function ppCompraPack(p, alAcabar = () => ppTienda()) {
     if (r && r.real) { PP_SRV.arranca().then(alAcabar); return; }   // la de verdad la entrega el servidor: se le pide el saldo
     ppPerlas(p.perlas); play('ppPremio'); alAcabar();   // compra de prueba (desarrollo)
   }, p.id);
+}
+
+;
+// Fans of Pop · TOPE DEL DÍA DE LOS ANUNCIOS EXTRA (dominio puro; tarea 368 del tablero, Pepins 12-12-2026): cuántas veces al día se ha visto
+// el anuncio de cada sitio (corazones infinitos, Feria). Sin DOM, SAVE ni reloj: el día llega como texto (AAAA-MM-DD) y el estado se devuelve nuevo.
+// Además, `dobla`: lo que da de más el anuncio del regalo diario (monedas y ayudas x2). Se guarda en SAVE.anuncioExtra (js/comun/tienda/anuncio-boton.js); los topes, en PP_CFG.anuncioExtra (js/comun/partida/ajustes-anuncios.js).
+'use strict';
+const PP_ANUNCIO_DIA = Object.freeze((() => {
+  // lo guardado, si es de hoy; si es de otro día (o no hay nada), el día empieza de cero
+  const de = (guardado, hoy) => (guardado && guardado.dia === hoy ? { dia: hoy, usos: { ...(guardado.usos || {}) } } : { dia: hoy, usos: {} });
+  const quedan = (e, sitio, tope) => Math.max(0, tope - (e.usos[sitio] || 0));
+  const usa = (e, sitio) => ({ dia: e.dia, usos: { ...e.usos, [sitio]: (e.usos[sitio] || 0) + 1 } });
+  // el anuncio dobla las monedas y las ayudas de un premio (las perlas y los corazones infinitos, no: las perlas son dinero, ADR 004). { extra, total }
+  // o null si no hay nada que doblar
+  const dobla = p => {
+    const ayudas = p.ayudas && Object.keys(p.ayudas).length ? p.ayudas : null;
+    if (!p.monedas && !ayudas) return null;
+    const veces = o => Object.fromEntries(Object.entries(o).map(([k, n]) => [k, n * 2]));
+    return {
+      extra: { ...(p.monedas ? { monedas: p.monedas } : {}), ...(ayudas ? { ayudas: { ...ayudas } } : {}) },
+      total: { ...p, ...(p.monedas ? { monedas: p.monedas * 2 } : {}), ...(ayudas ? { ayudas: veces(ayudas) } : {}) },
+    };
+  };
+  return { de, quedan, usa, dobla };
+})());
+
+;
+// Fans of Pop · EL BOTÓN DE ANUNCIO EXTRA (tarea 368 del tablero, Pepins 12-12-2026): el botón verde hoja de «VER ANUNCIO: …» que va DEBAJO del
+// de monedas en las ventanas de pago. Nunca lo sustituye. Se apaga al primer toque (un doble toque no abre dos anuncios, ADR 167) y, si el anuncio
+// no se ve entero, vuelve a encenderse. Con el derecho «Sin anuncios» el premio llega al momento (ppVerAnuncio, js/comun/tienda/tienda.js).
+// · ppBotonAnuncio(texto, sitio, premio, { sub, n, siNo }): el botón; `sub` es una línea pequeña debajo (lo que queda hoy); `n`, cuántos anuncios seguidos (1).
+// · ppAnuncioDia(sitio): cuántas veces queda hoy el anuncio de `sitio` y qué hace falta para apuntar una (`apunta()`).
+// · ppVerAnuncios(n, sitio, premio, siNo): n anuncios seguidos; el premio, solo si se ven todos.
+// Lee de Pop: SAVE, ppGuarda, ppHoy, ppBoton, ppVerAnuncio, PP_CFG, PP_ANUNCIO_DIA.
+'use strict';
+function ppBotonAnuncio(texto, sitio, premio, op = {}) {
+  const b = ppBoton('', 'pp-btn2 pp-anuncio', () => {
+    if (b.disabled) return;
+    b.disabled = true;
+    ppVerAnuncios(op.n || 1, sitio, premio, () => { b.disabled = false; if (op.siNo) op.siNo(); });
+  });
+  b.innerHTML = op.sub ? `<span class="pp-compra-dos"><span>${texto}</span><small>${op.sub}</small></span>` : texto;
+  return b;
+}
+function ppAnuncioDia(sitio) {
+  const tope = PP_CFG.anuncioExtra[sitio].dia, hoy = () => PP_ANUNCIO_DIA.de(SAVE.anuncioExtra, ppHoy());
+  return {
+    quedan: () => PP_ANUNCIO_DIA.quedan(hoy(), sitio, tope),
+    // «Te queda 1 hoy» / «Te quedan 2 hoy», la línea pequeña del botón
+    texto: () => { const n = PP_ANUNCIO_DIA.quedan(hoy(), sitio, tope); return n === 1 ? tr('Te queda 1 hoy') : tr('Te quedan {n} hoy', { n }); },
+    apunta: () => { SAVE.anuncioExtra = PP_ANUNCIO_DIA.usa(hoy(), sitio); ppGuarda(); },
+  };
+}
+// n anuncios uno tras otro: si uno falla o se cierra, se para y no hay premio
+function ppVerAnuncios(n, sitio, premio, siNo) {
+  if (n <= 1) { ppVerAnuncio(sitio, premio, siNo); return; }
+  ppVerAnuncio(sitio, () => ppVerAnuncios(n - 1, sitio, premio, siNo), siNo);
+}
+
+;
+'use strict';
+// Fans of Pop · la ventana que pregunta antes de gastar perlas (tarea 438, opción B de Pepins: mínima, sin saldo). Ninguna compra con
+// perlas se cobra de un toque: todas pasan por aquí. Si no llegan las perlas no se pregunta: va directo a «Te faltan N perlas»
+// (ppFaltanPerlas, js/comun/tienda/tienda-venta.js), que es lo que hace `siSi` al no poder cobrar.
+// ppConfirmaPerlas(precio, que, siSi, vuelta): `que` es lo que compras (HTML ya escapado, o un nodo como un canvas); `siSi` cobra y entrega;
+// `vuelta` reabre la ventana de la que vienes (sin ella, solo cierra).
+function ppConfirmaPerlas(precio, que, siSi, vuelta = null) {
+  if ((SAVE.perlas || 0) < precio) { siSi(); return; }
+  const t = ppAbre(`<h2>${tr('¿Gastar perlas?')}</h2><p class="pp-premio"></p>`);
+  t.querySelector('.pp-premio').append(typeof que === 'string' ? Object.assign(document.createElement('span'), { innerHTML: que }) : que);
+  const col = document.createElement('div'); col.className = 'pp-columna'; t.appendChild(col);
+  const si = ppBoton('', 'pp-btn2 pp-pago', () => { ppCierra(); siSi(); });
+  si.innerHTML = `${tr('SÍ')} · ${ppPerlasPrecioHtml(precio, 28)}`;
+  col.appendChild(si);
+  col.appendChild(ppBoton(tr('NO'), 'pp-btn2 pp-volver', () => { if (vuelta) vuelta(); else ppCierra(); }));
+}
+// una ayuda con el botón de comprar a la vista: si ya tienes, se usa sin preguntar; si no, se pregunta antes de pagar con perlas
+function ppConfirmaAyuda(k, que, siSi, vuelta = null) {
+  if (ppTengo(k) > 0) siSi(); else ppConfirmaPerlas(PP_CFG.ayudas[k].perlas, que, siSi, vuelta);
 }
 
 ;
@@ -2676,10 +2826,11 @@ function ppTiendaOfertasEuros(tarjeta) {
 }
 function ppTiendaInfinitas(tarjeta) {
   for (const o of PP_CFG.infinitas) {
-    const compra = () => {   // si faltan perlas, al comprar el pack se vuelve aquí y se compra (comprar solo lo que falta)
-      if (!ppPerlas(-o.perlas, 'infinitas')) { ppFaltanPerlas(o.perlas, compra, () => ppTienda()); return; }
+    const compraYa = () => {   // si faltan perlas, al comprar el pack se vuelve aquí y se compra (comprar solo lo que falta)
+      if (!ppPerlas(-o.perlas, 'infinitas')) { ppFaltanPerlas(o.perlas, compraYa, () => ppTienda()); return; }
       ppDaInfinitas(o.min); play('ppPremio'); ppTienda(); ppPintaLateral();
     };
+    const compra = () => ppConfirmaPerlas(o.perlas, ppIcono('i-infinito', 70, '#ff4a6a'), compraYa, () => ppTienda());   // tarea 438
     tarjeta(`${ppIcono('i-infinito', 50, '#ff4a6a')}<span>${o.min >= 60 ? tr('{n} h', { n: o.min / 60 }) : tr('{n} min', { n: o.min })}</span>${ppPerlasPrecioHtml(o.perlas, 26)}`, compra);
   }
 }
@@ -2693,10 +2844,11 @@ function ppTiendaAyudas(tarjeta, caja) {
   for (const k in PP_CFG.ayudas) {
     if (!PP_AYUDAS_VENTA.seVende(PP_CFG.ayudas[k], !!PP_MODOS.pide('raid', 'disponible'))) continue;   // la superbomba, solo con la raid abierta (tarea 460)
     const A = PP_CFG.ayudas[k], lotes = PP_PRECIOS.lotes(A.perlas, PP_AYUDAS_VENTA.lotesDe(A, PP_CFG.ayudasLotes));   // x3 y x10 (tarea 461)
-    const compra = (n, precio) => {
-      if (!ppPerlas(-precio, 'ayuda')) { ppFaltanPerlas(precio, () => compra(n, precio), () => ppTienda()); return; }
+    const compraYa = (n, precio) => {
+      if (!ppPerlas(-precio, 'ayuda')) { ppFaltanPerlas(precio, () => compraYa(n, precio), () => ppTienda()); return; }
       ppDaAyuda(k, n); play('ppPremio'); ppTienda(); ppBarraAyudas();
     };
+    const compra = (n, precio) => ppConfirmaPerlas(precio, ppMonton(ppIconoAyuda(k, 70), n, 70), () => compraYa(n, precio), () => ppTienda());   // tarea 438
     tarjeta(`${ppEtiquetaAyuda(A)}${ppIconoAyuda(k, 50)}<span>${tr(A.nombre)} · ${tr('tienes {n}', { n: ppTengo(k) })}</span><small>${tr(A.texto)}${ppMaximoRaid(k)}</small>${ppPerlasPrecioHtml(A.perlas, 24)}`, () => compra(1, A.perlas), 'pp-ayuda-fila');
     for (const L of lotes) tarjeta(`${ppEtiquetaAyuda(A, `-${L.descuento} %`)}${ppMonton(ppIconoAyuda(k, 34), L.n, 34)}<span>${tr(A.nombre)} x${L.n}</span><small>${tr('Ahorras {n} perlas', { n: L.ahorro })}</small>${ppPerlasPrecioHtml(L.precio, 24)}`, () => compra(L.n, L.precio));
   }
@@ -2961,7 +3113,7 @@ if (typeof module !== 'undefined') module.exports = PP_DESHACER;
 //   LOLA (marca la jugada que gana). Al perder un duelo se ofrece deshacer y recuperar el corazón.
 // La barra de ayudas es HTML (#pp-ayudas), debajo del tablero; en los duelos, igual, con ¡LISTO! en medio (tarea 343).
 'use strict';
-const PP_AYUDA = { modo: null };   // 'martillo' | 'bomba' mientras se elige la burbuja
+const PP_AYUDA = { modo: null };   // 'martillo' | 'bomba' | 'mistico' mientras se elige la burbuja
 const ppTengo = k => (SAVE.ayudas && SAVE.ayudas[k]) || 0;
 function ppDaAyuda(k, n) { SAVE.ayudas = SAVE.ayudas || {}; SAVE.ayudas[k] = ppTengo(k) + n; ppGuarda(); }
 // gastar una: la tuya si tienes; si no, se compra con perlas; sin perlas, abre la tienda (y vuelve a donde estabas)
@@ -3004,6 +3156,7 @@ function ppBarraAyudas() {
     b.appendChild(bt);
   }
   if (duelo) ppBarraEquipoDuelo(eq || b, T);   // los compañeros de Duelos con botón, en su fila (tarea 723)
+  else if (eq && typeof PP_MIS_JUEGO !== 'undefined') ppBarraEquipoMisticos(eq, T);   // los místicos y el mítico, encima de su hueco de «Tu equipo» (tarea 835)
   ppHabBotones(b, T);   // los compañeros de Pesadilla con botón (js/comun/mundos/habilidades-pesadilla.js)
 }
 // en un duelo, los botones de los compañeros de Duelos (regiones 2 y 3) van en su propia fila abajo (#pp-ayudas-equipo): junto a ¡LISTO! solo caben
@@ -3012,9 +3165,18 @@ function ppBarraEquipoDuelo(fila, T) {
   if (fila.id === 'pp-ayudas-equipo') fila.innerHTML = '';
   PP_HAB_D2.botones(fila, T);   // js/comun/nim/habilidades-duelo.js
   PP_HAB_D3.botones(fila, T);   // y los de la región 3 (js/comun/nim/habilidades-duelo-r3.js)
-  if (fila.id !== 'pp-ayudas-equipo') return;
+  if (fila.id === 'pp-ayudas-equipo') ppColocaEnEquipo(fila, T);
+}
+// los místicos y el mítico del equipo (js/comun/misticos/misticos-juego.js), con su barra de carga, encima de su hueco, como en el boceto aprobado
+// por Pepins (tarea 835): en la barra de ayudas no cabían con su nombre
+function ppBarraEquipoMisticos(fila, T) {
+  fila.innerHTML = '';
+  if (ppHayPanelEquipo(PP_P, false)) PP_MIS_JUEGO.botones(fila, T);   // sin el panel «Tu equipo» (antes de abrirse el equipo) no salen
+  ppColocaEnEquipo(fila, T);
+}
+// cada botón de la fila, encima de su hueco de «Tu equipo» (ppHuecoEquipo, js/comun/partida/marcador.js); la fila se esconde si no hay ninguno
+function ppColocaEnEquipo(fila, T) {
   fila.hidden = !fila.children.length;
-  // cada uno, encima de su hueco de «Tu equipo» (ppHuecoEquipo, js/comun/partida/marcador.js)
   const eq = ppEquipoNivel(T.d);
   for (const bt of fila.children) {
     const [x, y] = ppHuecoEquipo(Math.max(0, eq.indexOf(bt.dataset.id)), T.n);
@@ -3032,7 +3194,7 @@ function ppPulsaAyuda(k) {
     if (PP_AYUDA.modo) ppFlota(k === 'martillo' ? tr('Toca la burbuja en la que quieras hacer pop') : tr('Toca dónde quieres la bomba'), 270, 240, '#ff8a2a');
     ppBarraAyudas(); return;
   }
-  if (k === 'toques3') { if (ppGastaAyuda(k)) { T.limite += 3; T.parado = false; ppFlota(tr('+{n} toques', { n: 3 }), 270, 240, '#3a8ee6'); play('ppPremio'); } ppBarraAyudas(); return; }
+  if (k === 'toques3') { ppConfirmaAyuda(k, ppIcono('i-toques3', 70, '#3a8ee6'), () => { if (ppGastaAyuda(k)) { T.limite += 3; T.parado = false; ppFlota(tr('+{n} toques', { n: 3 }), 270, 240, '#3a8ee6'); play('ppPremio'); } ppBarraAyudas(); }, ppCierra); return; }   // tarea 438
   if (k === 'deshacer') { ppNimDeshacer(false); return; }
   if (k === 'pista') ppNimPista();
 }
@@ -3040,6 +3202,7 @@ function ppPulsaAyuda(k) {
 function ppAplicaAyuda(i) {
   const T = PP_P.T, k = PP_AYUDA.modo;
   if (i < 0 || !T.mask[i]) return;
+  if (k === 'mistico') { PP_MIS_JUEGO.aplica(i); return; }   // el toque de un místico elegido (js/comun/misticos/misticos-juego.js)
   if (k === 'martillo' && !T.up[i]) return;
   if (!ppGastaAyuda(k)) { PP_AYUDA.modo = null; ppBarraAyudas(); return; }
   PP_AYUDA.modo = null;
@@ -3169,7 +3332,8 @@ function ppAntesDeEmpezar(T) {
   if (!fallos || T.nim || T.d.tutorial) return;
   const t = ppAbre(`<h2>${tr('¿Una ayudita?')}</h2><p class="pp-sub">${tr('Este nivel se te resiste. Empieza con 3 toques más.')}</p>`);
   const n = ppTengo('toques3');
-  const b = ppBoton('', 'pp-btn', () => { if (ppGastaAyuda('toques3', () => ppAntesDeEmpezar(T))) { ppCierra(); T.limite += 3; ppFlota(tr('+{n} toques', { n: 3 }), 270, 240, '#3a8ee6'); play('ppPremio'); ppBarraAyudas(); } });
+  const da = () => { if (ppGastaAyuda('toques3', () => ppAntesDeEmpezar(T))) { ppCierra(); T.limite += 3; ppFlota(tr('+{n} toques', { n: 3 }), 270, 240, '#3a8ee6'); play('ppPremio'); ppBarraAyudas(); } };
+  const b = ppBoton('', 'pp-btn', () => ppConfirmaAyuda('toques3', ppEsc(tr('+3 TOQUES')), da, () => ppAntesDeEmpezar(T)));   // tarea 438
   b.innerHTML = `${tr('+3 TOQUES')} · ${n ? tr('tienes {n}', { n }) : ppPerlasPrecioHtml(PP_CFG.ayudas.toques3.perlas, 26)}`;
   t.appendChild(b);
   t.appendChild(ppBoton(tr('Jugar sin ayuda'), 'pp-btn2 pp-azul', ppCierra));
@@ -3238,10 +3402,11 @@ function ppVentanaComprarAyuda(k, op = {}) {
   const t = ppAbre(`<h2>${op.titulo || tr(A.nombre)}</h2>${ppIcono(A.icono || 'i-' + k, 90, '#ffd1ec')}<p class="pp-sub">${tr(A.texto)}</p>`
     + `<p class="pp-sub">${tr('Tienes:')} ${ppPerlasHtml(SAVE.perlas || 0, 24)}${sin.monedas ? ' ' + ppMonedasHtml(SAVE.monedas || 0, 24) : ''}</p>`);
   t.classList.add('pp-compra-ayuda');
-  const compra = (n, precio) => {
-    if (!ppPerlas(-precio, 'ayuda')) { ppFaltanPerlas(precio, () => compra(n, precio), () => ppVentanaComprarAyuda(k, op)); return; }
+  const compraYa = (n, precio) => {
+    if (!ppPerlas(-precio, 'ayuda')) { ppFaltanPerlas(precio, () => compraYa(n, precio), () => ppVentanaComprarAyuda(k, op)); return; }
     da(n);
   };
+  const compra = (n, precio) => ppConfirmaPerlas(precio, ppMontonAyuda(k, n), () => compraYa(n, precio), () => ppVentanaComprarAyuda(k, op));   // tarea 438
   const uno = ppBoton('', 'pp-btn2 pp-azul', () => compra(1, A.perlas));
   uno.innerHTML = `${ppMontonAyuda(k, 1)}<span class="pp-compra-n">1</span>${ppPerlasPrecioHtml(A.perlas, 22)}`;   // apilado: cuántas, el precio y sus euros debajo
   const fila = document.createElement('div'); fila.className = 'pp-compra-ayuda-op'; fila.append(uno);
@@ -3467,13 +3632,24 @@ function ppVentanaAtasco(vuelta) {
 function ppBotonInfinitas(t, alComprar) {
   const fila = document.createElement('div'); fila.className = 'pp-fila';
   for (const o of PP_CFG.infinitas) {
-    const compra = () => { if (!ppPerlas(-o.perlas, 'infinitas')) { ppFaltanPerlas(o.perlas, compra, () => ppVentanaSinCorazones()); return; } ppDaInfinitas(o.min); play('ppPremio'); alComprar(); };   // sin perlas: el pack que llega (tarea #185)
+    const compraYa = () => { if (!ppPerlas(-o.perlas, 'infinitas')) { ppFaltanPerlas(o.perlas, compraYa, () => ppVentanaSinCorazones()); return; } ppDaInfinitas(o.min); play('ppPremio'); alComprar(); };   // sin perlas: el pack que llega (tarea #185)
+    const compra = () => ppConfirmaPerlas(o.perlas, ppIcono('i-infinito', 70, '#ff4a6a'), compraYa, () => ppVentanaSinCorazones());   // tarea 438
     const b = ppBoton('', 'pp-btn2 pp-pago', compra);   // dorado: se paga con perlas (tarea #246)
     b.innerHTML = `${ppIcono('i-infinito', 26, '#ff4a6a')}${o.min >= 60 ? tr('{n} h', { n: o.min / 60 }) : tr('{n} min', { n: o.min })} · ${ppPerlasPrecioHtml(o.perlas, 22)}`;
     fila.appendChild(b);
   }
   t.insertAdjacentHTML('beforeend', `<p class="pp-sub">${tr('Corazones infinitos:')}</p>`);
   t.appendChild(fila);
+  ppBotonInfinitasAnuncio(t, alComprar);
+}
+// el anuncio de más (tarea 368, Pepins 12-12-2026): VER 2 ANUNCIOS y 10 minutos de infinitos, 2 veces al día; no sustituye a las perlas
+function ppBotonInfinitasAnuncio(t, alComprar) {
+  if (!ppHayAnuncios()) return;
+  const C = PP_CFG.anuncioExtra.infinitas, dia = ppAnuncioDia('infinitas');
+  if (dia.quedan() <= 0) return;
+  const premio = () => { dia.apunta(); ppDaInfinitas(C.min); play('ppPremio'); alComprar(); };
+  t.appendChild(ppBotonAnuncio(ppTextoAnuncio('VER {a} ANUNCIOS: {m} MIN', 'GRATIS: {m} MIN', { a: C.anuncios, m: C.min }), 'pop-infinitas', premio,
+    { n: C.anuncios, sub: dia.texto() }));
 }
 /* ---------- la hucha ---------- */
 function ppMeteHucha(jefe) { const H = PP_CFG.hucha; SAVE.hucha = Math.min(H.max, (SAVE.hucha || 0) + (jefe ? H.porJefe : H.porNivel)); ppGuarda(); }
@@ -4343,6 +4519,11 @@ function ppVentanaRegalo() {
     <div class="pp-rg-halo${cogido ? ' pp-rg-quieto' : ''}">${ppIcono('i-regalo', 130, '#9cf0a0')}</div>
     <div class="pp-rg-premio">${ppPremioCandyHtml(PP_REGALOS[hoy], 40)}</div>${seguidos}${ppRegaloTira(hoy)}${ppRegaloContador(m)}`, true);
   if (!cogido) t.appendChild(ppBoton(tr('¡ABRIR!'), 'pp-btn', () => ppRegaloAbre(hoy)));
+  const doble = !cogido && ppHayAnuncios() ? PP_ANUNCIO_DIA.dobla(PP_REGALOS[hoy]) : null;   // el anuncio de más, debajo (tarea 368, Pepins 12-12-2026)
+  if (doble) {
+    const m = doble.extra.monedas;
+    t.appendChild(ppBotonAnuncio(m ? ppTextoAnuncio('VER ANUNCIO: x2 (+{n})', 'GRATIS: x2 (+{n})', { n: m }) : ppTextoAnuncio('VER ANUNCIO: x2', 'GRATIS: x2'), 'pop-regalo', () => ppRegaloAbre(hoy, true)));
+  }
   ppBotonVolver(t, ppCierra, { tema: 'regalo' });
 }
 // días seguidos: apunta el regalo de hoy en SAVE.diasSeguidos y dice qué día del camino toca y la frase de lo que ha pasado
@@ -4376,16 +4557,18 @@ function ppRegaloMetaCobra(a) {
   return `<div class="pp-rg-cuenta pp-rg-logro"><b>${tr('¡Meta de {n} días seguidos!', { n: a.total })}</b>${ppPremioCandyHtml(p, 32)}</div>`;
 }
 // abrir el de hoy: se da el premio, se guarda el día y sale lo que ha tocado (con los días seguidos, con su animación: js/comun/pase/regalo-anima.js)
-function ppRegaloAbre(hoy) {
+function ppRegaloAbre(hoy, conAnuncio = false) {   // `conAnuncio`: se vio el anuncio del x2 (tarea 368)
   const a = ppRegaloApunta();
   if (!a) { ppVentanaRegalo(); return; }
   hoy = a.paso;
+  const doble = conAnuncio ? PP_ANUNCIO_DIA.dobla(PP_REGALOS[hoy]) : null;   // lo de más y el premio doblado, del día que de verdad se abre
   const antes = { monedas: SAVE.monedas, perlas: SAVE.perlas || 0 };
   ppDaPremio(PP_REGALOS[hoy], { motivo: 'regalo', clave: 'regalo:' + a.clave }); SAVE.regaloDia = ppHoy(); ppGuarda();
+  if (doble) ppDaPremio(doble.extra);   // lo de más es solo de monedas y ayudas: va en local, sin clave de servidor
   const frase = a.frase ? `<p class="pp-rg-seguidos"><b>${a.frase}</b></p>` : '';
   const logro = ppRegaloMetaCobra(a);   // la meta de hoy, si la hay, se cobra aquí y se enseña bajo el regalo
   // la caja estalla y sale el premio, grande y sin caja (js/comun/pase/regalo-anima.js)
-  ppRegaloAnimaAbre(ppRegaloTomaHtml(ppPremioCandyHtml(PP_REGALOS[hoy], 64), frase + logro), antes);
+  ppRegaloAnimaAbre(ppRegaloTomaHtml(ppPremioCandyHtml(doble ? doble.total : PP_REGALOS[hoy], 64), frase + logro), antes);
 }
 
 ;
@@ -4866,7 +5049,7 @@ const PP_RETOS_DATOS = (() => {
     // región 4, Espacio Profundo (tarea 753; boceto aprobado por Pepins el 10-12-2026, «Todo como recomiendo»: retos de planetas y agujeros,
     // sello de una cosita de su camino y marco de estrellas). Planetas desde el 31; agujeros desde el 34; del 38 al 40, todo mezclado.
     { sello: 'f-nebulosa-planetita', color: '#ff8fc8', retos: [est(8), planetas(10), dif(3)] },
-    { sello: 'f-anillos-anillo', color: '#ffb347', retos: [seg(5), planetas(20), jefe3()] },
+    { sello: 'f-anillos-planeta', color: '#ffb347', retos: [seg(5), planetas(20), jefe3()] },
     { sello: 'f-meteoritos-meteorito', color: '#e0533f', retos: [sobra(2), planetas(25), pes(3)] },
     { sello: 'f-estacion-astronauta', color: '#45a9f0', retos: [sinA(4), agujero(15), difN(10)] },
     { sello: 'f-cometa-cometa', color: '#7ec8ff', retos: [est(10), agujero(25), jefe1()] },
@@ -6119,7 +6302,18 @@ function ppVentanaFeria() {
   t.appendChild(camino);
   PP_FERIA_LIENZO.pon(camino);   // confeti al tocar (js/comun/feria/feria-fiesta-lienzo.js)
   t.insertAdjacentHTML('beforeend', `<p class="pp-sub">${ppFeriaFaltan(E)}</p>`);
+  ppFeriaBotonAnuncio(t);
   ppBotonVolver(t, () => { ppCierra(); ppPintaLateral(); }, { tema: 'feria' });
+}
+// el anuncio de más (tarea 368, Pepins 12-12-2026): VER ANUNCIO y +1 ticket, 1 al día; no hay comprar tickets con monedas
+function ppFeriaBotonAnuncio(t) {
+  if (!ppHayAnuncios()) return;
+  const C = PP_CFG.anuncioExtra.feria, dia = ppAnuncioDia('feria');
+  if (dia.quedan() <= 0) return;
+  t.appendChild(ppBotonAnuncio(ppTextoAnuncio('VER ANUNCIO: +{n} TICKET', 'GRATIS: +{n} TICKET', { n: C.tickets }), 'pop-feria', () => {
+    if (ppFeriaSuma(C.tickets)) { dia.apunta(); play('ppPremio'); }   // sin ticket (la Feria acaba de cerrar o ya está completa), no se gasta el del día
+    ppVentanaFeria();   // la ventana se pinta otra vez con el ticket y, si toca, sus globos (o la de cerrada)
+  }, { sub: dia.texto() }));
 }
 // qué falta para el siguiente premio (y si hay paradas por recoger)
 function ppFeriaFaltan(E) {
@@ -6548,6 +6742,12 @@ const PP_CARRERA_JUEGO = (() => {
     ppGuarda();
     return { pasos: r.pasos, puesto: R.clasificacion(C.estado).find(x => x.id === 'tu').puesto, llego: r.llego };
   }
+  // ¿este nivel contaría para la carrera en marcha si lo ganas ahora? (abierta, sin acabar y sin haberlo contado ya; lo mismo que mira `gana`). Los místicos lo usan para negar el mítico
+  function cuenta(d) {
+    if (!abierta() || !d) return false;
+    const C = alDia();
+    return !C.fin && !R.terminada(C.estado) && !C.estado.contados.includes(ppPrefijo(d.dif) + d.g);
+  }
   // recoger al acabar: da el premio (cuenta para el tope del día) y empieza la siguiente carrera
   function recoge() {
     const C = alDia();
@@ -6570,7 +6770,7 @@ const PP_CARRERA_JUEGO = (() => {
     return `<div class="pp-gana-carrera">${txt}</div>`;
   }
   const cobradasHoy = () => { const C = alDia(); return C.tope.dia === hoy() ? C.tope.cobradas : 0; };
-  return Object.freeze({ NIVEL, abierta, alDia, fin, gana, recoge, vio, empleado, cobradasHoy, linea });
+  return Object.freeze({ NIVEL, abierta, alDia, fin, gana, cuenta, recoge, vio, empleado, cobradasHoy, linea });
 })();
 
 ;
@@ -7038,8 +7238,11 @@ function ppPulsarPon(id, e) { PP_P.pulsar = PP_P.pulsar || {}; PP_P.pulsar[id] =
 function ppPulsarAvisa(antes, e) { if (antes && e && antes.estado !== 'listo' && e.estado === 'listo') play('ppPista'); }
 // un toque reventó `pops` burbujas: el que salta carga su barra (con el flag cerrado, lo de siempre en js/comun/partida/partida.js)
 function ppPulsarCarga(id, pops, fx) {
+  const T = PP_P && PP_P.T, mis = typeof PP_MIS_JUEGO !== 'undefined' ? PP_MIS_JUEGO.pasiva(T, id) : null;   // los místicos (tarea 839): js/comun/misticos/misticos-juego.js
+  if (mis === 'no') return;
   const antes = ppPulsarDe(id), e = PP_PULSAR.suma(antes, fx.salta, pops);
   ppPulsarPon(id, e); ppPulsarAvisa(antes, e);
+  if (e && e.estado === 'listo' && mis === 'solo') PP_MIS_JUEGO.saltaSolo(T, id, k => ppPulsarToca(id, k));   // saltan SOLOS: encima de su hueco va su botón
 }
 // en un tablero grande los que saltan piden más pops (PP_SALTOS.cada): Lola lo explica la primera vez (tarea 699)
 function ppPulsarGrande(d) {

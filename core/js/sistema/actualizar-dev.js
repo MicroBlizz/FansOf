@@ -7,6 +7,8 @@ const ACTUALIZAR_DEV = (() => {
   const t = s => (typeof tr === 'function' ? tr(s) : s);
   const si = b => (b ? t('Sí') : t('No'));
   const QUE = { preguntar: 'Pidió la versión nueva a Google', lista: 'Versión nueva ya bajada: avisa', obligar: 'Versión importante: obliga a actualizar', nada: 'Nada que avisar', a_mano: 'Pregunta a mano: solo mira', fallo: 'Google dio un error' };
+  const SIN_PLUGIN = { sin_capacitor: 'No es la app: no hay Capacitor', no_nativa: 'Capacitor dice que no es una app nativa', sin_comprobar: 'App muy vieja: Capacitor no sabe comprobar plugins',
+    plugin_no_registrado: 'La app no trae el plugin «Actualizar»', sin_registrar: 'Capacitor no sabe registrar plugins' };
   const MOTIVO = { sin_plugin: 'Esta app no trae el aviso', grifo_cerrado: 'El aviso está apagado (grifo)', sin_juego: 'Este juego no sabe avisar' };
   const hace = (en, ahora) => { const s = Math.max(0, Math.round((ahora - en) / 1000)); return s < 120 ? t('hace {n} s').replace('{n}', s) : t('hace {n} min').replace('{n}', Math.round(s / 60)); };
 
@@ -24,10 +26,20 @@ const ACTUALIZAR_DEV = (() => {
     if (u.error) filas.push([t('Error de Google'), u.error, 'mal']);
     return filas.concat(filasInfo(u.info));
   }
-  // d: { app (hay aviso en esta app), version (de la app), estado: { grifo, lista, obligatoria, empezado }, ultimo, ahora }
+  // el aviso no arrancó: por qué (sinPlugin: { motivo, plugins }, errorInicio), con los plugins que la app dice tener
+  function filasSinApp(d) {
+    const sp = d.sinPlugin;
+    const filas = [[t('Aviso en esta app'), t('No: solo va en la app de Android de Google Play'), 'mal']];
+    if (!sp) return filas.concat([[t('Por qué'), t('El aviso ni siquiera arrancó'), 'mal']]);
+    if (sp.motivo) filas.push([t('Por qué'), t(SIN_PLUGIN[sp.motivo] || sp.motivo), 'mal']);
+    if (d.errorInicio) filas.push([t('Falló al conectarse'), d.errorInicio, 'mal']);
+    if (sp.plugins && sp.plugins.length) filas.push([t('Plugins de la app'), sp.plugins.join(', '), '']);
+    return filas;
+  }
+  // d: { app (hay aviso en esta app), version (de la app), estado: { grifo, lista, obligatoria, empezado }, ultimo, ahora, sinPlugin, errorInicio }
   function filas(d) {
     const base = [[t('Tu versión (app)'), String(d.version || '?'), '']];
-    if (!d.app) return base.concat([[t('Aviso en esta app'), t('No: solo va en la app de Android de Google Play'), 'mal']]);
+    if (!d.app) return base.concat(filasSinApp(d));
     const e = d.estado || {};
     const sabe = e.lista && e.obligatoria ? t('Sí (normal e importante)') : e.lista ? t('Solo el normal') : e.obligatoria ? t('Solo el importante') : t('No');
     return base.concat([[t('Aviso encendido'), si(e.grifo), e.grifo ? 'ok' : 'mal'], [t('El juego sabe avisar'), sabe, e.lista || e.obligatoria ? 'ok' : 'mal'],
@@ -43,7 +55,8 @@ const ACTUALIZAR_DEV = (() => {
   }
   function datos(ultimo) {
     const app = typeof ACTUALIZAR !== 'undefined' && typeof ACTUALIZAR.ultimo === 'function';
-    return { app, estado: app ? ACTUALIZAR.estado() : null, ultimo: app ? ultimo || ACTUALIZAR.ultimo() : null, ahora: Date.now() };
+    const A = typeof ACTUALIZAR !== 'undefined' ? ACTUALIZAR : {};
+    return { app, estado: app ? ACTUALIZAR.estado() : null, ultimo: app ? ultimo || ACTUALIZAR.ultimo() : null, ahora: Date.now(), sinPlugin: A.sinPlugin, errorInicio: A.errorInicio };
   }
   // pinta la tabla en la caja del panel; «Preguntar a Google ahora» la vuelve a pintar con la respuesta de este momento
   function pinta(c, { el, boton, copiar }) {
@@ -55,12 +68,15 @@ const ACTUALIZAR_DEV = (() => {
       caja.value = fs.map(([a, b]) => a + ': ' + b).join('\n');
     };
     const pregunta = async ev => {   // el botón se apaga mientras pregunta: una respuesta vieja no pisa a la nueva
-      if (typeof ACTUALIZAR === 'undefined' || !ACTUALIZAR.preguntar) return;
+      if (typeof ACTUALIZAR === 'undefined' || !ACTUALIZAR.preguntar) { caja.value = t('No se puede preguntar: el aviso no arrancó en esta app (mira la tabla de arriba).'); return; }
       const b = ev && ev.currentTarget;
       if (b) b.disabled = true;
+      caja.value = t('Preguntando a Google…');
       try {
         const r = await ACTUALIZAR.preguntar();
         await muestra({ en: Date.now(), que: r.error ? 'fallo' : 'a_mano', info: r.info || null, error: r.error });
+      } catch (e) {
+        caja.value = t('Google no contestó:') + ' ' + String((e && e.message) || e);   // el puente nativo falló: se ve en vez de quedarse en «Preguntando»
       } finally { if (b) b.disabled = false; }
     };
     c.append(tabla, el('div', { className: 'fila' }, boton(t('Preguntar a Google ahora'), pregunta), boton(t('Copiar'), () => copiar(caja.value))), caja);

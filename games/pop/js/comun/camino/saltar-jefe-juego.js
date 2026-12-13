@@ -29,13 +29,14 @@ function ppMiniMundo(m) {
 function ppVentanaAbrirMundo(d) {
   const r = ppSaltoOferta(d);
   if (!r.ok) { ppAlCamino(); return; }
+  if (PP_CARGA.espera(PP_CARGA.deMundo(r.siguiente), () => ppVentanaAbrirMundo(d), ppAlCamino)) return;   // la miniatura es el fondo del mundo siguiente (js/comun/partida/carga-dibujos.js)
   const sig = r.siguiente, paga = PP_SALTO.paga(SAVE.perlas || 0, r.perlas);
   const t = ppAbre(`<h2>${ppConArt(sig, '¿Abrir la {mundo}?', '¿Abrir el {mundo}?', '¿Abrir los {mundo}?')}</h2>`);
   t.appendChild(ppMiniMundo(sig));
   const espera = ppConArt(d.mundo, 'Te espera en la {mundo}: vuelve cuando quieras.', 'Te espera en el {mundo}: vuelve cuando quieras.', 'Te espera en los {mundo}: vuelve cuando quieras.');
   t.insertAdjacentHTML('beforeend', `<p class="pp-sub">${tr('Pasas al mundo {n} sin ganar a este jefe.', { n: sig + 1 })} ${espera}</p><p class="pp-sub">${tr('Su modo difícil se abre cuando le ganes.')}</p>`);
   if (paga.ok) {
-    const b = ppBoton('', 'pp-btn2 pp-verde', () => ppSaltaJefe(d, r));
+    const b = ppBoton('', 'pp-btn2 pp-verde', () => ppConfirmaPerlas(r.perlas, ppMiniMundo(sig), () => ppSaltaJefe(d, r), () => ppVentanaAbrirMundo(d)));   // tarea 438
     b.innerHTML = `${tr('ABRIR')} · ${ppPerlasPrecioHtml(r.perlas, 26)}`;
     t.appendChild(b);
   } else {

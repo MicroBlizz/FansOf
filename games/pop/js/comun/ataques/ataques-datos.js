@@ -130,5 +130,7 @@ const PP_ATAQUES = (() => {
     'tuerca': 'small silver hex nut',
     'chispa-electrica': 'small yellow electric zigzag spark',
   });
-  return f({ formas, porHabilidad, estilos, cositas, piezas });
+  // los místicos y el mítico (solo en pruebas; js/comun/misticos/companeros-misticos.js, tarea 839) suman su ataque: fuera de ellas PP_COMP_MIS es null y no cambia nada
+  const M = typeof PP_COMP_MIS !== 'undefined' && PP_COMP_MIS ? PP_COMP_MIS.ATAQUES : null;
+  return f({ formas, porHabilidad: M ? f({ ...porHabilidad, ...M.porHabilidad }) : porHabilidad, estilos, cositas: M ? f({ ...cositas, ...M.cositas }) : cositas, piezas });
 })();

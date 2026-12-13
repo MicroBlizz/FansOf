@@ -10,6 +10,8 @@
 .pp-tarjeta.pp-gana { max-width: 470px; max-height: 100%; gap: 12px; padding: 6px 4px 10px; overflow: visible; background: none; box-shadow: none; border: 0;
   animation: pp-vic-entra 0.5s cubic-bezier(.3, 1.6, .5, 1) both; }
 .pp-tarjeta.pp-gana.pp-vic-rueda { overflow: auto; overflow-x: hidden; padding-left: 20px; padding-right: 20px; }   /* desplazándose sí recorta: que el marco quepa (PP_VIC_MARCO_FUERA) */
+/* desplazándose, SIGUIENTE se queda fijo abajo: nunca fuera de la pantalla (tarea 830, iPad con Safari; red de seguridad ppVicRed en js/comun/victoria/victoria-panel.js) */
+.pp-tarjeta.pp-gana.pp-vic-rueda > .pp-btn { position: sticky; bottom: 2px; z-index: 4; }
 /* el velo tapa TODO (2.ª vuelta, tarea #157: la cabecera del juego se veía borrosa): sus colores salen al azar entre los de la nota
    (PP_VICTORIA.fondo, js/comun/victoria/victoria-panel.js) y arriba va una barra propia y nítida (css/victoria-panel.css) */
 #pp-modal.pp-m-gana { background: none; isolation: isolate; padding-top: 92px; }

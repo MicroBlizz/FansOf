@@ -23,6 +23,15 @@
 #pp-ui.pp-con-ventana #pp-lola.pp-encima { visibility: visible; top: 22px; bottom: auto; align-items: flex-start; }
 #pp-ui.pp-con-ventana #pp-lola.pp-encima .pp-bocadillo::before { bottom: auto; top: 30px; }
 /* el botón propio de un globo (¡Estrenar!, tarea 729): rosa, el color principal (Pepins 09-12-2026) */
+/* tarea 477: el globo no tapa lo importante. «abajo»: la tienda y sin corazones tienen el pie libre; «tira»: la victoria tiene botones abajo, así que una línea fina arriba */
+#pp-ui.pp-con-ventana #pp-lola.pp-encima.pp-abajo { top: auto; bottom: 26px; align-items: flex-end; }
+#pp-ui.pp-con-ventana #pp-lola.pp-encima.pp-abajo .pp-bocadillo::before { top: auto; bottom: 30px; }
+#pp-ui.pp-con-ventana #pp-lola.pp-encima.pp-tira { top: 4px; left: 8px; right: 8px; }
+#pp-lola.pp-tira #pp-lola-cara { width: 60px; height: 60px; }
+#pp-lola.pp-tira #pp-lola-cara > * { width: 60px; height: 60px; }
+#pp-lola.pp-tira .pp-bocadillo { padding: 6px 12px; border-radius: 20px; }
+#pp-lola.pp-tira .pp-bocadillo b, #pp-lola.pp-tira .pp-bocadillo::before { display: none; }
+#pp-lola.pp-tira .pp-bocadillo p { font-size: 20px; }
 #pp-lola-vale.pp-lola-rosa { --c1: var(--pp-prin1); --c2: var(--pp-prin2); --borde: var(--pp-prin-b); }
 /* se va sola (tarea 813, js/comun/pantallas/lola-sola.js): sin botones ni barrita (el tiempo es secreto); tocar el globo lo quita antes */
 #pp-lola.pp-sola .pp-bocadillo { grid-template-columns: 1fr; grid-template-areas: 'nom' 'txt'; cursor: pointer; }

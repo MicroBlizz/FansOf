@@ -1,0 +1,55 @@
+/* Fans of Pop · LOS MÍSTICOS Y EL MÍTICO (tarea 835 del tablero): su rareza en el álbum (m = Místico, cinta roja; x = Mítico, cinta arcoíris; las dos cartas en dorado, como el boceto aprobado por Pepins) y su botón de la barra de ayudas
+   con la barra de carga (js/comun/misticos/misticos-juego.js). Lo mínimo para que funcione; el pulido de la interfaz va aparte. */
+#pp-ui .pp-cm-carta.pp-cm-m { border-color: #e8202a; background: linear-gradient(180deg, #fff4c2, #ffd66b); }
+#pp-ui .pp-cm-carta.pp-cm-x { border-color: #ff9a1a; background: linear-gradient(180deg, #fff, #ffe37a, #ffb347); box-shadow: 0 0 0 3px #ffd23a; }
+.pp-cm-rar.pp-cm-m { background: #e8202a; color: #fff; }
+.pp-cm-rar.pp-cm-x { background: linear-gradient(90deg, #ff3b3b, #ff9a1a, #ffd400, #2ecc71, #2fa8ff); color: #fff; }
+.pp-cm-cinta.pp-cm-m { background: #e8202a; color: #fff; }
+.pp-cm-cinta.pp-cm-x { background: linear-gradient(90deg, #ff3b3b, #ff9a1a, #ffd400, #2ecc71, #2fa8ff); color: #fff; }
+/* el botón del místico: como una ayuda, con el borde dorado y su barra de carga debajo del dibujo */
+.pp-ayuda.pp-mis { border-color: #e8202a; box-shadow: 0 6px 0 #b8860b; }
+.pp-ayuda.pp-mis.pp-activa { box-shadow: 0 0 0 6px #ffd64a, 0 6px 0 #b8860b; }
+.pp-mis-barra { position: absolute; left: 8px; right: 8px; bottom: 4px; height: 9px; border-radius: 999px; background: #fff; border: 2px solid #b8860b; overflow: hidden; }
+.pp-mis-barra i { position: static; display: block; height: 100%; width: 0; transform: none; background: #ffc400; -webkit-text-stroke: 0; }
+.pp-mis-listo .pp-mis-barra i { background: #4fc964; }
+.pp-mis-listo { animation: pp-mis-late 1.2s ease-in-out infinite; }
+@keyframes pp-mis-late { 50% { transform: scale(1.06); } }
+/* el místico o el mítico que aún no tienes: su dibujo dorado un poco apagado, con su cinta (lo que ganas al completar la página) */
+#pp-ui .pp-cm-carta.pp-cm-premio img { opacity: .6; }
+#pp-ui .pp-cm-carta.pp-cm-falta.pp-cm-premio.pp-cm-m { border: 4px solid #e8202a; background: linear-gradient(180deg, #fff4c2, #ffd66b); }
+#pp-ui .pp-cm-carta.pp-cm-falta.pp-cm-premio.pp-cm-x { border: 4px solid #ff9a1a; background: linear-gradient(180deg, #fff, #ffe37a, #ffb347); }
+/* encima de su hueco de «Tu equipo» (#pp-ayudas-equipo esconde el nombre de los botones: la barra sí se ve) */
+#pp-ayudas-equipo .pp-mis-barra i { display: block; }
+/* listo para usar: la pastilla roja del boceto */
+#pp-ui .pp-ayuda.pp-mis b.pp-mis-ya { position: absolute; top: -10px; right: -14px; left: auto; bottom: auto; background: #e8202a; color: #fff; font-size: 15px; padding: 1px 7px; border-radius: 10px; }
+
+/* LA ENTRADA DE ESTRELLA (tarea 839; js/comun/misticos/misticos-escena.js; boceto C de Pepins): encima de todo y con los toques tapados mientras dura. Solo transform y opacity (va fino en el móvil) */
+#pp-mis-escena { position: absolute; left: 0; top: 0; width: 540px; height: var(--pp-mis-h, 960px); z-index: 40; pointer-events: auto; overflow: hidden; touch-action: none; }
+#pp-mis-escena i, #pp-mis-escena img, #pp-mis-escena b { position: absolute; display: block; }
+.pp-mis-vel { inset: 0; background: radial-gradient(circle at 50% 40%, rgba(255, 246, 176, .85), rgba(90, 42, 106, .85) 70%); animation: pp-mis-vel .25s ease-out both; }
+.pp-mis-rayos { left: 50%; top: 40%; width: 1300px; height: 1300px; margin: -650px; background: repeating-conic-gradient(rgba(255, 226, 106, .38) 0 8deg, transparent 8deg 20deg); animation: pp-mis-gira 7s linear infinite, pp-mis-vel .25s ease-out both; }
+.pp-mis-grande { left: 50%; top: 40%; width: 300px; height: 300px; margin: -170px 0 0 -150px; object-fit: contain; filter: drop-shadow(0 0 30px #ffd23a); animation: pp-mis-entra .55s cubic-bezier(.3, 1.6, .5, 1) both; }
+.pp-mis-grito { left: 0; right: 0; top: 55%; text-align: center; font-size: 50px; line-height: 1; font-weight: 700; color: #fff; -webkit-text-stroke: 3px #c0392b; paint-order: stroke fill; text-shadow: 0 5px 0 #e8202a; animation: pp-mis-grito .5s .15s cubic-bezier(.3, 1.6, .5, 1) both; }
+.pp-mis-gana .pp-mis-grande { width: 340px; height: 340px; margin: -190px 0 0 -170px; }
+.pp-mis-gana .pp-mis-grito { font-size: 42px; }
+.pp-mis-cartel .pp-mis-grito { top: 40%; font-size: 48px; }
+.pp-mis-adorno { width: 52px; height: 52px; animation: pp-mis-flota 1.4s ease-in-out infinite alternate; }
+.pp-mis-a0 { left: 40px; top: 18%; } .pp-mis-a1 { right: 50px; top: 14%; animation-delay: .2s; } .pp-mis-a2 { left: 60px; top: 58%; animation-delay: .4s; }
+.pp-mis-a3 { right: 40px; top: 46%; animation-delay: .6s; } .pp-mis-a4 { left: 130px; top: 8%; animation-delay: .1s; } .pp-mis-a5 { right: 110px; top: 62%; animation-delay: .5s; }
+/* el vuelo: el místico se encoge hacia la burbuja y se aclara la pantalla */
+#pp-mis-escena.pp-mis-vuela .pp-mis-grande { animation: none; transition: transform .42s cubic-bezier(.6, 0, .9, .5), opacity .42s; transform: translate(var(--pp-mis-dx), var(--pp-mis-dy)) scale(.2) rotate(360deg); opacity: .9; }
+#pp-mis-escena.pp-mis-vuela .pp-mis-vel, #pp-mis-escena.pp-mis-vuela .pp-mis-rayos, #pp-mis-escena.pp-mis-vuela .pp-mis-grito, #pp-mis-escena.pp-mis-vuela .pp-mis-adorno { animation: none; transition: opacity .3s; opacity: 0; }
+/* al llegar: destello y lluvia de monedas y estrellas */
+#pp-mis-lluvia { position: absolute; left: 0; top: 0; width: 540px; height: var(--pp-mis-h, 960px); z-index: 39; pointer-events: none; overflow: hidden; }
+#pp-mis-lluvia img { position: absolute; top: -60px; width: 44px; height: 44px; animation: pp-mis-cae 1.3s ease-in both; }
+.pp-mis-flash { position: absolute; inset: 0; background: radial-gradient(circle, rgba(255, 246, 176, .9), rgba(255, 216, 74, .35) 60%, transparent); animation: pp-mis-destello .45s ease-out both; }
+@keyframes pp-mis-vel { from { opacity: 0; } }
+@keyframes pp-mis-gira { to { transform: rotate(360deg); } }
+@keyframes pp-mis-entra { from { transform: scale(.1) rotate(-25deg); opacity: 0; } 60% { opacity: 1; } }
+@keyframes pp-mis-grito { from { transform: scale(2.4); opacity: 0; } }
+@keyframes pp-mis-flota { to { transform: translateY(-14px) rotate(12deg); } }
+@keyframes pp-mis-cae { to { transform: translateY(1050px) rotate(360deg); } }
+@keyframes pp-mis-destello { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  #pp-mis-escena *, #pp-mis-lluvia, #pp-mis-lluvia * { animation: none !important; transition: none !important; }
+}

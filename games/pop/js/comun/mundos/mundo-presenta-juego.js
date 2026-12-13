@@ -43,6 +43,7 @@ function ppPresentaHtml(m) {
 // saca el cartel del mundo m; al tocarlo se cierra y llama a `alCerrar`
 function ppPresentaMundo(m, alCerrar = () => {}) {
   const el = $pp('#pp-presenta'); if (!el) { alCerrar(); return; }
+  if (PP_CARGA.espera(PP_CARGA.deMundo(m), () => ppPresentaMundo(m, alCerrar), alCerrar)) return;   // el cartel lleva el fondo del mundo (js/comun/partida/carga-dibujos.js)
   el.innerHTML = ppPresentaHtml(m); el.setAttribute('aria-label', tr('Mundo nuevo'));
   el.hidden = false; el.classList.remove('pp-entra'); void el.offsetWidth; el.classList.add('pp-entra');
   el.onclick = () => { play('select'); el.hidden = true; el.onclick = null; alCerrar(); };

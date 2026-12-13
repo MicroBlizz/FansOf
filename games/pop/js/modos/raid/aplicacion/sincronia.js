@@ -1,38 +1,31 @@
 // Fans of Pop · RAID, la sincronía (aplicación, tarea 448, ADR 243): lo que une el tablero compartido del servidor con la pantalla de este móvil.
 // Guarda una COPIA LOCAL del tablero (PP_RAID_TABLERO), de las burbujas dobles ya tocadas (PP_RAID_DOBLES) y la versión de cada trozo, y hace:
-//  · SONDEO: cada `cfg.red.sondeoMs` pregunta al servidor SOLO por los trozos que la pantalla tiene a la vista (mirar) y aplica los que cambiaron.
-//    Si la pantalla no se ve (visible() falso) no pregunta; si la raid acabó, se para. Sin Realtime (plan gratis). Cada arranca() abre un bucle
-//    nuevo (contador de generación): un sondeo que vuelve después de para() o de un arranca() nuevo ya no reprograma nada.
-//  · TOQUES: tocar(x, y) y golpe() se aplican YA en la copia local (para que se vea al momento) si quedan toques en el depósito local, y se juntan
-//    en una TANDA DE TOQUES que sale a los `tandaMs` o al juntar `tandaMax` (toques y golpes JUNTOS, nunca más que la capacidad del depósito).
-//    Solo hay una petición en vuelo; el resto espera. Manda el servidor: al volver la respuesta, sus trozos y su depósito sustituyen a lo local
-//    (lo aún no enviado se vuelve a aplicar encima, descontando lo que otro ya había reventado).
-//  · OBJETOS (nodo n8): usar(k, x, y) con k = 'toques3' (mete toques en el depósito), 'bomba' o 'martillo' (un pop en su cuadrado o su fila, sin
-//    gastar toque; el martillo sin casilla va contra el jefe). También se ven YA en local y viajan en la misma tanda. Aquí no se sabe cuántos
-//    tiene el jugador (eso es del móvil: lo mira quien llama); solo se respeta el tope por raid. Cada estado del servidor (tanda o sondeo) avisa
-//    con 'objetos' de cuántos ha contado EN TOTAL en esta raid, y quien escucha descuenta del inventario lo que aún no había descontado: así una
-//    respuesta perdida no regala objetos. Los de una tanda que falló sin respuesta cuentan como pendientes hasta el siguiente estado.
-//  · ANUNCIOS (tarea 495): anuncio(k) pide a la red huecos más de ese objeto (ver un anuncio) y lo anota en yo.anuncios; el tope de usar() lo cuenta.
-//    Un servidor de antes no manda yo.anuncios: vale como ninguno.
-//  · Un objeto que el servidor no admite (tope, martillazo sin jefe) se salta solo: la respuesta lo trae en 'rechazados', se avisa con 'error'
-//    y se vuelve a pedir el estado de los trozos de los objetos de esa tanda.
-//  · SI UNA TANDA FALLA (sin_toques, sin_red, raid_acabada...) NO se reenvía a ciegas (el servidor pudo aplicarla y se cobraría dos veces): se pide de nuevo
-//    el estado de los trozos que tocaba (forzado, con versión 0) y del depósito, y lo local se corrige con lo que diga el servidor.
-//  · PELEA (tarea 488): golpeDebil() es un golpe al punto débil del jefe CEO. Se apunta aparte (viaja como `debiles`) y en local quita 5 de vida si
-//    PP_RAID_PELEA.valeDebil a la hora del servidor estimada, si no 1. Con `pelea()` (por parámetro) va por pop_raid_pelear; sin él es un
-//    golpe() más y todo sigue por las funciones de antes. El estado del jefe lleva `equipo` (la barra del golpe de equipo) si el servidor la manda.
-//  · AVISOS: escucha(fn) con fn(nombre, datos): 'estado' (resumen: vivas, jefe, depósito, acabada, 'ahora' = la hora del servidor...), 'ajenas' (lista [[x, y], ...] de burbujas que
-//    llegan reventadas en un trozo del servidor y que aquí seguían vivas: la pantalla las hace explotar), 'propias' (lista de las que el servidor
-//    confirmó de esta tanda), 'objetos' ({ toques3, bomba, martillo, superbomba } que el servidor cuenta en total en esta raid), 'yo' ({ burbujas, golpes }
-//    tuyos que el servidor ya ha contado), 'sorpresas' (tarea 626: [[x, y, premio], ...] de las sorpresas que GANASTE, de la tanda y de yo.sorpresas, solo las aún no
-//    avisadas; premio = índice de PP_CFG.raid.reglas2.sorpresa.premios) y 'error' (el motivo).
-//  · REGLAS (tarea 626): el estado trae `reglas` (1 si falta). Con 2 hay trozos caramelo, pinchos y cristal (PP_RAID_TIPOS; el toque en pinchos gasta 2, «+3 toques» mete 10)
-//    y burbujas sorpresa. Se exponen reglas(), zonas(), tipoEn(x, y), sorpresaEn(x, y) (el premio o undefined) y sorpresas() ([[x, y, premio], ...]) para pintarlas.
-//    Con 3 (tarea 656): hielo (el toque no revienta sus vecinas, TP.cruz) y pops salpicados (PP_RAID_POPS): su cadena se aplica al momento (al reponer lo pendiente,
-//    también la que entra desde fuera de los trozos nuevos: R.cadenaDesde); el toque de la concha llega con el depósito del servidor, y popEn(x, y) da el código del pop (o undefined) para pintarlo.
-// Puertos (nada de Date.now ni setTimeout aquí): red (PP_RAID_RED), reloj() en ms, programa(fn, ms) → una función que lo cancela (o un objeto con
+//  · SONDEO: cada `cfg.red.sondeoMs` pregunta SOLO por los trozos que la pantalla tiene a la vista (mirar) y aplica los que cambiaron. Oculta no pregunta; acabada la raid, se para.
+//    Cada arranca() abre un bucle nuevo (contador de generación): un sondeo que vuelve tras para() o de un arranca() nuevo no reprograma nada.
+//  · TOQUES: tocar(x, y) y golpe() se aplican YA en la copia local si quedan toques en el depósito local, y se juntan en una TANDA que sale a los `tandaMs` o al juntar `tandaMax`
+//    (toques y golpes JUNTOS, nunca más que la capacidad del depósito). Solo hay una petición en vuelo. Manda el servidor: al volver la respuesta, sus trozos y su depósito
+//    sustituyen a lo local (lo aún no enviado se vuelve a aplicar encima, descontando lo que otro ya había reventado).
+//  · OBJETOS (nodo n8): usar(k, x, y) con k = 'toques3' (mete toques en el depósito), 'bomba' o 'martillo' (un pop en su cuadrado o su fila, sin gastar toque; el martillo
+//    sin casilla va contra el jefe). Se ven YA en local y viajan en la misma tanda; solo se respeta el tope por raid (el inventario es del móvil). Cada estado del servidor avisa
+//    con 'objetos' de cuántos ha contado EN TOTAL y quien escucha descuenta lo que falte: una respuesta perdida no regala objetos (los de una tanda sin respuesta, pendientes).
+//  · ANUNCIOS (tarea 495): anuncio(k, clave) pide huecos más de ese objeto (con la clave del anuncio si la hay) y lo anota en yo.anuncios (el tope de usar() lo cuenta).
+//  · Un objeto que el servidor no admite (tope, martillazo sin jefe) se salta solo: viene en 'rechazados', se avisa con 'error' y se repiden sus trozos.
+//  · SI UNA TANDA FALLA POR RED (sin_red; ADR 418, tarea 695) con clave (la de cada tanda, del puerto clave()), NO se da por perdida: queda
+//    «por reintentar» (e.retry) y se reintenta con LA MISMA clave tras 1, 2, 4, 8 s y luego cada 8 s (espera de sincronia-reintento.js); el servidor, si ya la aplicó, la
+//    contesta `repetida` y no cobra dos veces. Mientras espera, lo suyo cuenta como sin enviar (cada estado que llega lo vuelve a aplicar encima, y sus objetos están en
+//    pendientes()) y las tandas nuevas se juntan detrás y salen después, en orden. 'error' 'sin_red' solo en el primer fallo. Una tanda REPETIDA (`repetida: true`, sin `reventadas`) saca sus 'propias' de sus casillas ya reventadas (sincronia-envio.js, `propiasDe`). Sin clave (pelea() falso, o `sinClave`: el servidor no tiene la función con clave) o con otro error
+//    (sin_toques, fallo_servidor...) NO se reenvía a ciegas: se pide de nuevo el estado de los trozos que tocaba (forzado, con versión 0) y del depósito, y lo local se
+//    corrige con lo que diga el servidor.
+//  · PELEA (tarea 488): golpeDebil() es un golpe al punto débil del jefe CEO: viaja aparte (`debiles`) y en local quita 5 de vida si PP_RAID_PELEA.valeDebil a la hora estimada del
+//    servidor, si no 1. Con `pelea()` va por pop_raid_pelear; sin él es un golpe() más. El estado del jefe lleva `equipo` (barra del golpe de equipo) si el servidor la manda.
+//  · AVISOS: escucha(fn) con fn(nombre, datos): 'estado' (resumen: vivas, jefe, depósito, acabada, 'ahora' = la hora del servidor...), 'ajenas' ([[x, y], ...] reventadas por otros que aquí
+//    seguían vivas), 'propias' (las que el servidor confirmó de esta tanda), 'objetos' (total que cuenta el servidor), 'yo' ({ burbujas, golpes } ya contados), 'sorpresas' (tarea 626:
+//    [[x, y, premio], ...] las GANADAS aún no avisadas) y 'error' (el motivo).
+//  · REGLAS (tareas 626 y 656): el estado trae `reglas` (1 si falta). Con 2 hay trozos caramelo, pinchos y cristal (PP_RAID_TIPOS) y sorpresas; con 3, hielo y pops salpicados
+//    (PP_RAID_POPS, su cadena se aplica al momento). Se exponen reglas(), zonas(), tipoEn, sorpresaEn, sorpresas() y popEn(x, y) para pintarlas.
+// Puertos (nada de Date.now ni setTimeout aquí): red (PP_RAID_RED), clave() (una clave única de 8 a 64 caracteres [A-Za-z0-9_-] para cada tanda y anuncio; sin él, no hay reintento), reloj() en ms, programa(fn, ms) → una función que lo cancela (o un objeto con
 // cancel()), visible(). `raid` null = la de esta semana (se fija en la primera respuesta). `cfg` = PP_CFG.raid (red, deposito, faseFinal, objetos, dobles, pelea). `pelea()` dice si se pelea contra el jefe a la manera nueva (la pantalla pasa siempre `() => true`; por defecto, la manera de antes).
-// Depende de PP_RAID_TABLERO, PP_RAID_DEPOSITO, PP_RAID_DOBLES, PP_RAID_TIPOS, PP_RAID_SORPRESA, PP_RAID_POPS, PP_RAID_SINCRONIA_REGLAS, PP_RAID_SINCRONIA_TANDA, PP_RAID_SINCRONIA_ESTADO, PP_RAID_OBJETOS y PP_RAID_PELEA (se cargan antes).
+// Depende de PP_RAID_TABLERO, PP_RAID_DEPOSITO, PP_RAID_DOBLES, PP_RAID_TIPOS, PP_RAID_SORPRESA, PP_RAID_POPS, PP_RAID_SINCRONIA_REGLAS, PP_RAID_SINCRONIA_TANDA, PP_RAID_SINCRONIA_REINTENTO, PP_RAID_SINCRONIA_ENVIO, PP_RAID_SINCRONIA_ESTADO, PP_RAID_OBJETOS y PP_RAID_PELEA (se cargan antes).
 'use strict';
 const PP_RAID_SINCRONIA = (() => {
   const T = PP_RAID_TABLERO;
@@ -42,14 +35,15 @@ const PP_RAID_SINCRONIA = (() => {
   const R = PP_RAID_SINCRONIA_REGLAS;
   const TA = PP_RAID_SINCRONIA_TANDA;
   const ES = PP_RAID_SINCRONIA_ESTADO;
+  const RE = PP_RAID_SINCRONIA_REINTENTO;
   const O = PP_RAID_OBJETOS;
   const P = PP_RAID_PELEA;
   const cancela = h => { if (typeof h === 'function') h(); else if (h && h.cancel) h.cancel(); };
 
   const muertas = R.muertas;
-  const aRed = TA.aRed, objetosDe = TA.objetosDe;
+  const objetosDe = TA.objetosDe;
 
-  function crea({ red, raid = null, cfg, reloj, programa, visible, pelea = () => false }) {
+  function crea({ red, raid = null, cfg, reloj, programa, visible, pelea = () => false, clave = () => null }) {
     const tablero = T.crear();
     const tocadas = DOB.crear();
     const grietas = TP.crearGrietas();
@@ -60,17 +54,24 @@ const PP_RAID_SINCRONIA = (() => {
     const e = {
       id: raid, s: null, dep: null, cfgDep: cfg.deposito, desfase: 0, semilla: null, zonas: DOB.sinZonas(), reglas: 1, sorp: R.sorpresasDe(null, 1, raid, cfg), pops: R.popsDe(null, 1, raid, cfg), sorpAvisadas: new Set(),
       vista: new Set(), forzar: new Set(),
-      lote: [], pendG: 0, debiles: [], sueltos: O.cero(), dudosos: O.cero(), enviando: null, vuelo: false, promesa: Promise.resolve(), quiereEnviar: false, sondeoPend: false, ultimoError: null,
+      lote: [], pendG: 0, debiles: [], sueltos: O.cero(), dudosos: O.cero(), enviando: null, vuelo: false, promesa: Promise.resolve(), quiereEnviar: false, sondeoPend: false, ultimoError: null, retry: null, cerrando: false,
       timerTanda: null, timerSondeo: null, corre: false, gen: 0, acabada: false, anunciosVistos: O.cero(),
     };
     const ahoraSrv = () => reloj() + e.desfase;
     const forma = q => (q.k === 'toque' ? TP.cruz(e.zonas, q.x, q.y) : O.golpes(q, cfg.objetos));   // los pops de cada acción (la cruz sin las vecinas de hielo; la superbomba, dos en cada casilla)
-    const pendB = () => e.lote.reduce((a, t) => a + t.celdas.length, 0);
-    const pendToques = () => e.lote.reduce((a, q) => a + (q.k === 'toque' ? q.coste : 0), 0);   // los toques del depósito que cuestan (los pinchos, 2)
-    const pendMazazos = () => e.sueltos.martillo * cfg.objetos.martilloJefe + e.sueltos.superbomba * cfg.objetos.superbombaJefe;
-    const pendDanoDebil = () => e.debiles.reduce((a, d) => a + d, 0);   // la vida que ya quitamos en local con golpes al punto débil aún sin enviar
+    // lo aún sin enviar: el lote y los sueltos, MÁS la tanda que espera su reintento (e.retry): todo cuenta igual para no volver atrás el tablero
+    const reint = RE.crea({ e, programa, cancela, emit: (...a) => emit(...a), envia: () => envia() });   // una tanda con clave que falló por red espera su reintento (sincronia-reintento.js)
+    // el envío de la tanda y su respuesta (sincronia-envio.js); `siguiente` y `viva` se resuelven al usarse
+    const EN = PP_RAID_SINCRONIA_ENVIO.crea({ e, red, pelea, pideTrozos: () => pideTrozos(), forma, recibe: r => recibe(r), emit: (...a) => emit(...a), reint, maxTanda: () => maxTanda(), clave, paraSondeo: () => paraSondeo(), resumen: () => resumen(), siguiente: () => siguiente(), viva: (x, y) => T.viva(tablero, x, y) });
+    const rp = () => RE.pendiente(e.retry && e.retry.t);
+    const todas = () => (e.retry ? [...rp().acciones, ...e.lote] : e.lote);
+    const sueltosTodos = () => O.suma(e.sueltos, rp().sueltos);
+    const pendB = () => todas().reduce((a, t) => a + t.celdas.length, 0);
+    const pendToques = () => todas().reduce((a, q) => a + (q.k === 'toque' ? q.coste : 0), 0);   // los toques del depósito que cuestan (los pinchos, 2)
+    const pendMazazos = () => sueltosTodos().martillo * cfg.objetos.martilloJefe + sueltosTodos().superbomba * cfg.objetos.superbombaJefe;
+    const pendDanoDebil = () => e.debiles.reduce((a, d) => a + d, 0) + rp().danoDebil;   // la vida que ya quitamos en local con golpes al punto débil aún sin enviar
     const hayPendiente = () => e.lote.length > 0 || e.pendG > 0 || e.debiles.length > 0 || O.hay(e.sueltos);
-    const sinEnviar = () => objetosDe({ acciones: e.lote, sueltos: e.sueltos });
+    const sinEnviar = () => objetosDe({ acciones: todas(), sueltos: sueltosTodos() });
     const maxTanda = () => Math.min(cfg.red.tandaMax, e.cfgDep.capacidad);
     const emit = (nombre, datos) => { for (const f of [...oyentes]) f(nombre, datos); };
     const jefeActivo = () => !e.acabada && !e.s.vaciada && e.s.jefe.golpes < e.s.jefe.vida && T.faseFinal(e.s.vivas, e.s.total, cfg.faseFinal);
@@ -89,7 +90,7 @@ const PP_RAID_SINCRONIA = (() => {
     };
     function reponPendiente(puestos) {
       const aqui = ([x, y]) => puestos.has(T.trozoDe(x, y));
-      for (const q of e.lote) {
+      for (const q of todas()) {
         const fuera = q.celdas.filter(c => !aqui(c));
         q.celdas = [...fuera, ...pops(q, forma(q).filter(aqui), aqui, R.cadenaDesde(e.pops, e.zonas, fuera, aqui)).reventadas];
       }
@@ -120,8 +121,8 @@ const PP_RAID_SINCRONIA = (() => {
       return ajenas;
     }
     // el estado y el depósito de la respuesta con lo aún sin enviar sumado (cuentas puras en sincronia-estado.js)
-    const estadoDe = r => ES.estadoDe(r, { pb: pendB(), golpes: e.pendG + pendDanoDebil() + pendMazazos(), objetos: sinEnviar(), vistos: e.anunciosVistos });
-    const depositoDe = r => ES.depositoDe(r, e.sueltos.toques3 * R.toques3(e.reglas, cfg), pendToques() + e.pendG + e.debiles.length);
+    const estadoDe = r => ES.estadoDe(r, { pb: pendB(), golpes: e.pendG + rp().golpes + pendDanoDebil() + pendMazazos(), objetos: sinEnviar(), vistos: e.anunciosVistos });
+    const depositoDe = r => ES.depositoDe(r, sueltosTodos().toques3 * R.toques3(e.reglas, cfg), pendToques() + e.pendG + rp().golpes + e.debiles.length + rp().debiles);
     function recibe(r) {
       if (Number.isFinite(r.ahora)) e.desfase = r.ahora - reloj();
       if (e.id === null) e.id = r.id;
@@ -183,9 +184,10 @@ const PP_RAID_SINCRONIA = (() => {
       if (e.corre) return Promise.resolve();
       e.corre = true;
       e.gen++;
+      reint.arranca();   // un para() cancelado dejó la tanda esperando: sigue
       return tick(e.gen);
     }
-    function para() { e.corre = false; e.gen++; paraSondeo(); }
+    function para() { e.corre = false; e.gen++; paraSondeo(); reint.para(); }
     function mirar(trozos) {
       e.vista = new Set((trozos || []).filter(n => Number.isInteger(n) && n >= 0 && n < T.TROZOS));
       const faltan = [...e.vista].some(n => versiones[n] === 0);
@@ -197,73 +199,17 @@ const PP_RAID_SINCRONIA = (() => {
       if (e.lote.length + e.pendG + e.debiles.length >= maxTanda()) { envia(); return; }
       if (!e.timerTanda) e.timerTanda = programa(() => { e.timerTanda = null; return envia(); }, cfg.red.tandaMs);
     }
-    // los objetos sueltos que caben en esta tanda (el servidor no admite más objetos que la capacidad); el resto espera a la siguiente
-    function tomaSueltos(cupo) {
-      const t = TA.tomaSueltos(e.sueltos, cupo);
-      e.sueltos = t.resto;
-      return t.tomados;
-    }
-    // lo del tablero (toques y objetos), los golpes y los golpes al punto débil JUNTOS, como mucho maxTanda(); y los objetos sueltos que quepan
-    function tomaTanda() {
-      const max = maxTanda();
-      const acciones = e.lote.splice(0, max);
-      const golpes = Math.min(e.pendG, max - acciones.length);
-      e.pendG -= golpes;
-      const debiles = e.debiles.splice(0, max - acciones.length - golpes).length;
-      const sueltos = tomaSueltos(max - acciones.filter(q => q.k !== 'toque').length);
-      return acciones.length || golpes || debiles || O.hay(sueltos) ? { acciones, golpes, debiles, sueltos } : null;
-    }
     function envia() {
       cancela(e.timerTanda);
       e.timerTanda = null;
       if (e.vuelo) { e.quiereEnviar = true; return Promise.resolve(); }
-      const t = tomaTanda();
+      const t = e.retry ? (e.retry.listo ? e.retry.t : null) : EN.tomaTanda();   // con una tanda esperando su reintento, las nuevas esperan detrás
       if (!t) return Promise.resolve();
       e.vuelo = true;
       e.enviando = t;
-      e.promesa = manda(t);
+      e.promesa = EN.manda(t);
       return e.promesa;
     }
-    // con golpes al punto débil (y el flag) va por pop_raid_pelear; sin objetos, por la función de siempre (pop_raid_tocar); con ellos, por pop_raid_jugar
-    function llamaRed(t, toques, objetos, ids, vers) {
-      if (pelea()) return red.pelear(e.id, toques, t.golpes, t.debiles || 0, objetos, ids, vers);   // con la pelea, todo por ella: así cargan la barra de equipo
-      const golpes = t.golpes + (t.debiles || 0);   // sin flag no se llega aquí con débiles (golpeDebil hace golpe()); por si acaso, valen como golpes
-      return objetos.length ? red.jugar(e.id, toques, golpes, objetos, ids, vers) : red.tocar(e.id, toques, golpes, ids, vers);
-    }
-    async function manda(t) {
-      const [ids, vers] = pideTrozos();
-      const { toques, objetos } = aRed(t);
-      const r = await llamaRed(t, toques, objetos, ids, vers);
-      e.vuelo = false;
-      e.enviando = null;
-      resuelve(r, t);
-      await siguiente();
-    }
-    // vuelve a pedir el estado de los trozos de esas acciones (forzado, con versión 0)
-    function fuerza(acciones) {
-      for (const q of acciones) for (const [x, y] of [...forma(q), ...q.celdas]) e.forzar.add(T.trozoDe(x, y));
-      e.sondeoPend = true;
-    }
-    // qué hacer con la respuesta de una tanda: si falla, por el motivo que sea, no se reenvía; se vuelve a pedir lo que tocaba. Sus objetos
-    // quedan como dudosos (el servidor pudo haberlos contado) hasta el siguiente estado, que dirá cuántos cuenta de verdad
-    function resuelve(r, t) {
-      if (r.ok) { confirma(r.datos, t); return; }
-      e.ultimoError = r.error;
-      e.dudosos = O.suma(e.dudosos, objetosDe(t));
-      emit('error', r.error);
-      fuerza(t.acciones);
-      if (r.error === 'raid_acabada') { e.acabada = true; paraSondeo(); emit('estado', resumen()); }
-    }
-    // la tanda valió; si el servidor se saltó algún objeto (tope, martillazo sin jefe), se avisa y se piden de nuevo los trozos de sus objetos
-    function confirma(datos, t) {
-      recibe(datos);
-      if ((datos.reventadas || []).length) emit('propias', datos.reventadas);
-      const no = datos.rechazados || [];
-      if (!no.length) return;
-      emit('error', no[0].motivo);
-      fuerza(t.acciones.filter(q => q.k !== 'toque'));
-    }
-
     // ---- toques, golpes y objetos ----
     const noPuede = () => (!e.s || !e.dep ? 'sin_estado' : e.acabada ? 'acabada' : null);
     // gasta `n` toques del depósito local (1, o 2 en un toque sobre pinchos); true si los había
@@ -357,25 +303,29 @@ const PP_RAID_SINCRONIA = (() => {
       return res;
     }
     // los objetos usados que el servidor aún no ha contado (sin enviar, en vuelo y los de una tanda sin respuesta): aún no se han descontado del inventario
-    const pendientes = () => O.suma(O.suma(sinEnviar(), e.dudosos), e.enviando ? objetosDe(e.enviando) : O.cero());
+    const pendientes = () => O.suma(O.suma(sinEnviar(), e.dudosos), e.enviando && !(e.retry && e.retry.t === e.enviando) ? objetosDe(e.enviando) : O.cero());
     // para el sondeo y manda tandas seguidas hasta que no queda nada pendiente ni en vuelo; { ok: true } o { ok: false, error } si una falla
     async function cierra() {
       para();
+      e.cerrando = true;
       e.ultimoError = null;
-      while (e.vuelo || hayPendiente()) {
-        if (e.vuelo) await e.promesa; else await envia();
-        if (e.ultimoError) return { ok: false, error: e.ultimoError };
-      }
-      return { ok: true };
+      if (e.retry) e.retry.listo = true;   // la tanda por reintentar se intenta una vez más ya; si vuelve a fallar por red, sale con sin_red
+      try {
+        while (e.vuelo || hayPendiente() || e.retry) {
+          if (e.vuelo) await e.promesa; else await envia();
+          if (e.ultimoError) return { ok: false, error: e.ultimoError };
+        }
+        return { ok: true };
+      } finally { e.cerrando = false; }
     }
     // ver un anuncio del objeto k da huecos más de ese objeto (servidor/223, tarea 495): { ok: true, tipo, anuncios } (ya anotado en el estado local: el tope
-    // de usar() sube solo) o { ok: false, motivo } ('tipo_no_vale' sin llamar, 'sin_anuncios', 'raid_acabada', 'sin_estado', 'sin_cuenta', 'sin_red'...)
-    async function anuncio(k) {
+    // de usar() sube solo) o { ok: false, motivo[, sinClave] } ('tipo_no_vale', 'sin_anuncios', 'raid_acabada', 'sin_estado', 'sin_red'...)
+    async function anuncio(k, claveAnuncio) {
       if (!O.TIPOS.includes(k)) return { ok: false, motivo: 'tipo_no_vale' };
       const mal = noPuede();
       if (mal) return { ok: false, motivo: mal };
-      const r = await red.anuncioObjeto(e.id, k);
-      if (!r.ok) return { ok: false, motivo: r.error };
+      const r = await red.anuncioObjeto(e.id, k, claveAnuncio);
+      if (!r.ok) return r.sinClave ? { ok: false, motivo: r.error, sinClave: true } : { ok: false, motivo: r.error };
       if (!r.datos.ok) return { ok: false, motivo: r.datos.motivo || 'sin_red' };
       e.anunciosVistos[k] = Math.max(e.anunciosVistos[k], r.datos.anuncios);
       if (e.s) e.s.yo.anuncios = { ...e.s.yo.anuncios, [k]: e.anunciosVistos[k] };
@@ -385,7 +335,7 @@ const PP_RAID_SINCRONIA = (() => {
     function escucha(fn) { oyentes.add(fn); return () => oyentes.delete(fn); }
 
     return Object.freeze({
-      escucha, arranca, para, cierra, mirar, sondea, envia, tocar, golpe, golpeDebil, usar, anuncio, pendientes,
+      raid: () => e.id, escucha, arranca, para, cierra, mirar, sondea, envia, tocar, golpe, golpeDebil, usar, anuncio, pendientes,
       estado: resumen, tablero: () => tablero, viva: (x, y) => T.viva(tablero, x, y), version: n => versiones[n],
       aguante: (x, y) => TP.aguante(tablero, tocadas, grietas, e.zonas, x, y),
       reglas: () => e.reglas, zonas: () => e.zonas, tipoEn: (x, y) => TP.tipoEn(e.zonas, x, y),

@@ -48,7 +48,7 @@ const CUENTA = (() => {
 
   // ---------- subir y bajar ----------
   async function deLaNube(t) {
-    const filas = await pedir('/rest/v1/partidas?select=datos,version,cambiado,huellas&juego=eq.' + encodeURIComponent(juego), {}, t);
+    const filas = await pedir('/rest/v1/partidas?select=datos,version,cambiado,huellas&juego=eq.' + encodeURIComponent(juego), { tope: RED_TOPE.MS_LARGO }, t);   // la partida entera en datos lentos: tope largo (ADR 418)
     return filas && filas[0] ? filas[0] : null;
   }
   // Toda subida pasa por aquí (la de sincronizar y la de «LA DE ESTE APARATO»): con la pausa puesta no sale ninguna, y la que ya está
@@ -65,7 +65,7 @@ const CUENTA = (() => {
   async function subeYa(t, version, final) {
     const antes = cambios, huella = CUENTA_ELECCION.huella(SAVE);
     const cuerpo = JSON.stringify({ p_juego: juego, p_datos: SAVE, p_version_esperada: version, p_aparato: aparato, p_huella: huella || null });
-    const r = await pedir('/rest/v1/rpc/guardar_partida', Object.assign({ method: 'POST', body: cuerpo }, final && CUENTA_SINCRONIA.cabe(bytes(cuerpo)) ? { keepalive: true } : {}), t);
+    const r = await pedir('/rest/v1/rpc/guardar_partida', Object.assign({ method: 'POST', tope: RED_TOPE.MS_LARGO, body: cuerpo }, final && CUENTA_SINCRONIA.cabe(bytes(cuerpo)) ? { keepalive: true } : {}), t);
     if (r && r.ok) { anota({ version: r.version, pendiente: cambios !== antes, base: huella }); estado = 'al día'; return null; }
     if (!r || typeof r.version !== 'number') throw new Error('respuesta rara');   // ni guardada ni choque (un proxy, una prueba que contesta vacío): como sin conexión, nunca una pregunta
     return r;   // choque: alguien subió otra antes
@@ -267,10 +267,10 @@ const CUENTA = (() => {
     try { return await pedir('/rest/v1/rpc/' + nombre, { method: 'POST', body: JSON.stringify(typeof cuerpo === 'function' ? cuerpo() : cuerpo) }, t); }
     catch (e) { if (typeof ERRORES !== 'undefined' && !(esperado && esperado(e))) ERRORES.servidor(nombre, e); throw e; }   // se apuntan (core/js/sistema/errores.js), menos los que esperado(e) dice que son un «no» de las reglas
   };
-  // llamada a una Edge Function (servidor/funciones/<nombre>) con la sesión de aquí; devuelve lo que conteste (JSON)
+  // llamada a una Edge Function (servidor/funciones/<nombre>) con la sesión de aquí; devuelve lo que conteste (JSON). Hoy solo son pagos
   const funcion = async (nombre, cuerpo) => {
     const t = await token();
-    try { return await pedir('/functions/v1/' + nombre, { method: 'POST', body: JSON.stringify(cuerpo || {}) }, t); }
+    try { return await pedir('/functions/v1/' + nombre, { method: 'POST', tope: 0, body: JSON.stringify(cuerpo || {}) }, t); }   // sin tope: lo que el servidor completa (un pago) no se puede cortar ni repetir
     catch (e) { if (typeof ERRORES !== 'undefined') ERRORES.servidor('fn:' + nombre, e); throw e; }
   };
   // PERFIL GLOBAL (servidor/36-perfil.sql): el nombre único de la cuenta para todos los juegos. Sin cuenta, sin red o sin esa función → null / no hace nada.

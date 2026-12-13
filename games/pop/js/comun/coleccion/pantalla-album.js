@@ -4,7 +4,7 @@
 // y la silueta «?» de los que faltan (la de verdad, con su pista, si es un escondido: ADR 199; marco dorado a las 5 estrellas). Tocar una carta abre su ficha: subir una estrella, comprarlo si es de la tienda o cómo se consigue.
 // Las reglas son las de js/comun/coleccion/coleccion.js; lo que hay que enseñar sale de js/comun/coleccion/companeros-vista.js. Aquí solo se pinta y se pregunta.
 'use strict';
-const PP_ALB = { tab: 'album', modo: 'N', aviso: '' };
+const PP_ALB = { tab: 'album', modo: 'N', aviso: '', vigia: null };   // vigia: el que mira qué dorados se ven (ppAlbBrilloVisible)
 const PP_ALB_MODOS = Object.freeze({ N: 'Niveles', P: 'Pesadilla', D: 'Duelos' });
 const PP_ALB_ERRORES = Object.freeze({
   lleno: 'Equipo lleno: quita uno o abre otra casilla.', monedas: 'Te faltan monedas', sin_repetido: 'Te faltan repetidos para subirle una estrella.',
@@ -34,7 +34,7 @@ function ppAlbTabs() {
 /* ---------- una carta ---------- */
 // sus clases: rareza y estrellas si lo tienes (dorado a las 5), «falta» si no, su silueta si tiene dibujo y, si es un escondido, también la suya (ADR 199)
 function ppAlbCartaClase(c, extra) {
-  const base = c.tiene ? `pp-cm-${c.rar} pp-cm-s${c.est}${c.dorado ? ' pp-cm-dorado' : ''}` : `pp-cm-falta${c.silueta ? ' pp-cm-silueta' : ''}${c.escondido ? ' pp-cm-escondido' : ''}`;
+  const base = c.tiene ? `pp-cm-${c.rar} pp-cm-s${c.est}${c.dorado ? ' pp-cm-dorado' : ''}` : `pp-cm-falta${c.silueta ? ' pp-cm-silueta' : ''}${c.escondido ? ' pp-cm-escondido' : ''}${c.premio ? ` pp-cm-${c.rar} pp-cm-premio` : ''}`;
   return `pp-cm-carta ${base} ${extra || ''}`;
 }
 // lo de debajo del dibujo: su nombre o, si falta, una etiqueta corta de color con de dónde sale (Pepins, tarea 319: antes «???»):
@@ -47,31 +47,40 @@ function ppAlbCartaNombre(c, id) {
   const texto = et.texto === '{m} {n}' ? `${mundo} ${d.n}` : et.texto === '{m}' ? mundo : tr(et.texto);
   return `<span class="pp-cm-nom"><span class="pp-cm-et pp-cm-et-${et.tipo}">${c.escondido ? ppCompMomento(c.momento, 16) : ''}${ppEsc(texto)}</span></span>`;
 }
-const ppAlbCartaDibujo = (c, id, lado) => c.silueta ? ppCompSombra(id, lado) : ppCompMini(id, lado, !c.tiene);
+const ppAlbCartaDibujo = (c, id, lado) => ppCompFijo(c.silueta ? ppCompSombra(id, lado) : ppCompMini(id, lado, !c.tiene && !c.premio));   // imagen fija, no lienzo (tarea 833)
 // `extra`: una clase más (en Mi equipo, 'pp-cm-puesto'); `alTocar`: qué hace al tocarla
 function ppAlbCarta(e, id, extra, alTocar) {
   const c = PP_COMP_VISTA.carta(e, id), b = document.createElement('button');
   b.type = 'button'; b.className = ppAlbCartaClase(c, extra);
-  if (c.dorado) b.insertAdjacentHTML('beforeend', `<span class="pp-cm-cinta pp-cm-${c.rar}">${ppEsc(tr(PP_COMP.RAREZAS[c.rar]))}</span>`);   // el oro tapa el color de la rareza: la cinta lo dice (tarea 374)
-  if (c.tiene) b.insertAdjacentHTML('beforeend', `<span class="pp-cm-estrellas">${'★'.repeat(c.est)}</span><span class="pp-cm-modo pp-cm-m${c.modo}">${ppAlbInicial(c.modo)}</span>`);
+  // los místicos y el mítico no suben de estrellas y juegan en Niveles y Pesadilla: sin estrella ni letra de modo.
+  // el oro tapa el color de la rareza: la cinta lo dice (tarea 374); los místicos y el mítico la llevan siempre, roja o arcoíris (tarea 835)
+  if (c.dorado || PP_COLE.esMistico(id)) b.insertAdjacentHTML('beforeend', `<span class="pp-cm-cinta pp-cm-${c.rar}">${ppEsc(tr(PP_COMP.RAREZAS[c.rar]))}</span>`);
+  if (c.tiene && !PP_COLE.esMistico(id)) b.insertAdjacentHTML('beforeend', `<span class="pp-cm-estrellas">${'★'.repeat(c.est)}</span><span class="pp-cm-modo pp-cm-m${c.modo}">${ppAlbInicial(c.modo)}</span>`);
   b.appendChild(ppAlbCartaDibujo(c, id, 70));
   b.insertAdjacentHTML('beforeend', ppAlbCartaNombre(c, id));
   b.onclick = () => { play('select'); alTocar(id); };
   return b;
 }
 /* ---------- una página ---------- */
-// el premio de completarla: monedas, perla y, si lo hay, un compañero (el marco aún no existe: no se enseña)
-function ppAlbPremioHtml(p) {
-  const pr = p.premio, trozos = [ppMonedasHtml(pr.monedas, 22)];
+// el premio de completarla (o de mejorarlo): monedas, perla, corazones infinitos, ayudas y los compañeros (el marco aún no existe: no se enseña)
+function ppAlbPremioHtml(pr) {
+  const trozos = [];
+  if (pr.monedas) trozos.push(ppMonedasHtml(pr.monedas, 22));
   if (pr.perlas) trozos.push(ppPerlasHtml(pr.perlas, 22));
-  if (pr.companero) trozos.push(`<b>${ppEsc(tr(ppSlimeDe(pr.companero).nombre))}</b>`);
+  if (pr.infinitas || pr.ayudas) trozos.push(ppPremioCandyHtml({ infinitas: pr.infinitas, ayudas: pr.ayudas }, 22));
+  for (const id of [...(pr.companero ? [pr.companero] : []), ...(pr.misticos || [])]) trozos.push(`<b>${ppEsc(tr(ppSlimeDe(id).nombre))}</b>`);
   return trozos.join(' + ');
+}
+// la línea de debajo de la barra: el premio recogido, su mejora (a quien lo cobró con el premio de antes) o lo que da al completarla
+function ppAlbPremioLinea(pr, p) {
+  if (pr.mejora) return `${tr('Tu premio ha mejorado:')} ${ppAlbPremioHtml(PP_COLE.premioMejora(p.id))}`;
+  return pr.cobrada ? tr('Premio recogido') : `${tr('Al completarla:')} ${ppAlbPremioHtml(PP_COLE.premioDe(p.id))}`;
 }
 function ppAlbPagina(e, p) {
   const pr = PP_COLE.progreso(e, p.id), caja = ppPfEl('div', 'pp-cm-pagina');
   caja.innerHTML = `<h3>${ppEsc(tr(p.nombre))}<span class="pp-cm-cuenta">${pr.tengo} / ${pr.total}</span></h3>
     <div class="pp-cm-barra"><i style="width:${Math.round((pr.tengo * 100) / pr.total)}%"></i></div>
-    <p class="pp-cm-premio">${pr.cobrada ? tr('Premio recogido') : `${tr('Al completarla:')} ${ppAlbPremioHtml(p)}`}</p>`;
+    <p class="pp-cm-premio">${ppAlbPremioLinea(pr, p)}</p>`;
   if (PP_COMP_VISTA.recoger(e, p.id)) caja.appendChild(ppBoton(tr('RECOGER PREMIO'), 'pp-btn2 pp-oro pp-cm-recoger', () => ppAlbRecoge(p.id)));
   const rejilla = ppPfEl('div', 'pp-cm-rejilla');
   for (const id of PP_COLE.idsDe(p.id)) rejilla.appendChild(ppAlbCarta(e, id, '', k => { PP_ALB.aviso = ''; ppVentanaCompanero(k); }));
@@ -94,14 +103,16 @@ function ppAlbumLlena(t) {
   for (const p of PP_COMP.PAGINAS) t.appendChild(ppAlbPagina(e, p));
   t.appendChild(ppPfEl('div', 'pp-cm-proximo', tr('Próximamente: más facciones')));
 }
-// el premio de una página completa: monedas a la partida, la perla como ganada jugando (motivo 'pagina', una sola vez por página)
+// el premio de una página completa (o su mejora): se da con ppDaPremio (monedas, perlas ganadas jugando con su clave para el servidor, corazones infinitos y ayudas),
+// una sola vez por página ('pagina:<id>' el primero y 'pagina2:<id>' la mejora); los compañeros ganados (el Panda, los místicos y el mítico) van a la colección
 function ppAlbRecoge(pid) {
   const r = PP_COLE.cobraPagina(ppCole(), pid);
   if (!r.ok) { PP_ALB.aviso = ppAlbError(r.error); ppVentanaCompaneros(); return; }
-  SAVE.monedas += r.premio.monedas;
-  if (r.premio.companero) SAVE.vistos[r.premio.companero] = true;
-  ppColeGuarda(r.estado);
-  if (r.premio.perlas) ppPerlas(r.premio.perlas, 'pagina', 'pagina:' + pid);
+  const { marco, companero, misticos, ...dinero } = r.premio;   // lo que no es dinero no pasa por ppDaPremio
+  ppDaPremio(dinero, { motivo: 'pagina', clave: (r.mejora ? 'pagina2:' : 'pagina:') + pid });
+  for (const id of r.ganados) SAVE.vistos[id] = true;
+  ppColeGuarda(r.ganados.filter(id => PP_COLE.esMistico(id)).reduce(ppColeMete, r.estado));   // los místicos, además, entran solos en su equipo si hay sitio
+  PP_MIS.gana(r.ganados.filter(id => PP_COLE.esMistico(id)));   // y empiezan con la barra llena
   play('ppPremio'); ppVibra([20, 30, 20]);
   PP_ALB.aviso = tr('¡Premio recogido!');
   ppVentanaCompaneros();
@@ -115,8 +126,18 @@ function ppVentanaCompaneros(tab) {
   t.append(ppAlbSaldo(), ppAlbTabs());
   if (PP_ALB.aviso) t.appendChild(ppPfEl('p', 'pp-pf-aviso', ppEsc(PP_ALB.aviso)));
   if (PP_ALB.tab === 'album') ppAlbumLlena(t); else ppEquipoLlena(t);
-  ppBotonVolver(t, () => { PP_ALB.aviso = ''; ppCierra(); }, { tema: 'companeros' });
+  ppAlbBrilloVisible(t);
+  ppBotonVolver(t, () => { PP_ALB.aviso = ''; if (PP_ALB.vigia) PP_ALB.vigia.disconnect(); ppCierra(); }, { tema: 'companeros' });
   t.scrollTop = antes;
+}
+// el brillo de los dorados (latido y destello) solo en las cartas que se ven: cada uno es una capa animada y, todas a la vez, el móvil
+// dejaba cartas a medio pintar al hacer scroll (tarea 833). Sin IntersectionObserver brillan todas, como antes
+function ppAlbBrilloVisible(t) {
+  if (PP_ALB.vigia) PP_ALB.vigia.disconnect();
+  const dorados = t.querySelectorAll('.pp-cm-carta.pp-cm-dorado');
+  if (typeof IntersectionObserver !== 'function') { for (const d of dorados) d.classList.add('pp-cm-ve'); return; }
+  PP_ALB.vigia = new IntersectionObserver(es => { for (const x of es) x.target.classList.toggle('pp-cm-ve', x.isIntersecting); }, { root: t });
+  for (const d of dorados) PP_ALB.vigia.observe(d);
 }
 /* ---------- la ficha de un compañero ---------- */
 // la cabeza de la ficha: el dibujo (en un aro dorado si tiene las 5 estrellas), su nombre, su rareza y sus estrellas

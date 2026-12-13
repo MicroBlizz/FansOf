@@ -50,7 +50,7 @@ const PP_RETO = (() => {
       if (!sigueSiendo(d, 'pago')) { ppEligeMemoria(); return; }
       if (ppPerlas(-perlas, 'reto')) juega(d, 'pago', 'perlas'); else ppFaltanPerlas(perlas, paga, () => ppEligeMemoria());
     };
-    const b = ppBoton('', 'pp-btn pp-pago', paga);
+    const b = ppBoton('', 'pp-btn pp-pago', () => ppConfirmaPerlas(perlas, ppEsc(tr('OTRO INTENTO')), paga, () => ppEligeMemoria()));   // tarea 438
     b.innerHTML = `${tr('OTRO INTENTO')} · ${ppPerlasPrecioHtml(perlas, 28)}`;
     return b;
   }

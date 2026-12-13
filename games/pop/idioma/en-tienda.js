@@ -1,6 +1,7 @@
 // Fans of Pop · Inglés: la tienda que vende (tarea #187): cintas, packs nuevos, «te faltan perlas», bandejas de lujo y pase en el mapa.
 'use strict';
 IDIOMA.add({
+  "¿Gastar perlas?": "Spend pearls?",
   "¿CONTINUAR?": "CONTINUE?",
   "GAME OVER": "GAME OVER",
   "MEJOR VALOR": "BEST VALUE",
@@ -29,4 +30,13 @@ IDIOMA.add({
   "Te quedan {n} hoy": "{n} left today",
   "1 con monedas:": "1 with coins:",
   "TU MOCHILA": "YOUR BACKPACK",
+  // los anuncios de más, debajo del botón de monedas (tarea 368 del tablero)
+  "VER {a} ANUNCIOS: {m} MIN": "WATCH {a} ADS: {m} MIN",
+  "GRATIS: {m} MIN": "FREE: {m} MIN",
+  "VER ANUNCIO: x2 (+{n})": "WATCH AD: x2 (+{n})",
+  "GRATIS: x2 (+{n})": "FREE: x2 (+{n})",
+  "VER ANUNCIO: x2": "WATCH AD: x2",
+  "GRATIS: x2": "FREE: x2",
+  "VER ANUNCIO: +{n} TICKET": "WATCH AD: +{n} TICKET",
+  "GRATIS: +{n} TICKET": "FREE: +{n} TICKET",
 });

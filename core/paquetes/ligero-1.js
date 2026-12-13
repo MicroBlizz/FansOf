@@ -1,4 +1,4 @@
-// Fans Of · paquete core/paquetes/ligero-1.js (construir, ADR 276): 11 archivos; la tabla de líneas va en core/paquetes/ligero-1.js.lineas.json
+// Fans Of · paquete core/paquetes/ligero-1.js (construir, ADR 276): 12 archivos; la tabla de líneas va en core/paquetes/ligero-1.js.lineas.json
 // Fans Of · Utilidades: lo pequeño que usan todos los sistemas y todos los juegos. No depende de nada más.
 'use strict';
 /* ---------- la página ---------- */
@@ -15,7 +15,8 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
 const pick = a => a[(Math.random() * a.length) | 0];
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+// baraja la lista en su sitio (Fisher-Yates) y la devuelve. `azar` da [0,1): por defecto Math.random; con uno con semilla (mulberry32, ppAzar) sale el mismo orden en todos los motores de JS
+function shuffle(a, azar = Math.random) { for (let i = a.length - 1; i > 0; i--) { const j = (azar() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function mulberry32(a) { return function () { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 /* ---------- textos ---------- */
@@ -76,6 +77,39 @@ const TOQUE_FANTASMA = (() => {
   return Object.freeze({ esFantasma, instala });
 })();
 if (typeof module !== 'undefined') module.exports = TOQUE_FANTASMA;
+
+;
+// Fans Of · core · RED_TOPE: el tiempo máximo (15 s) de toda llamada al servidor. Sin tope, una petición que se queda sin respuesta (pasar de wifi a
+// datos) espera para siempre y deja colgado lo que la espera. ADR 418. Usa AbortController + setTimeout y no el tope nativo de AbortSignal (Pop llega a Chrome 93, ADR 349).
+//   RED_TOPE.MS                       el tope por defecto: 15000
+//   RED_TOPE.MS_LARGO                 el tope largo: 60000, para lo que no se puede cortar a los 15 s sin perderlo (renovar el token, subir y bajar la partida)
+//   RED_TOPE.pide(url, op, ms)        como fetch(url, op): promesa de la Response; el tope cubre hasta tener la cabecera de la respuesta
+//     ms = 0 o null: SIN tope (sin temporizador), para lo que no se puede repetir ni cortar (pagos); un ms sin dar sigue siendo 15 s
+//   RED_TOPE.pideTexto(url, op, ms)   promesa de { r, cuerpo }: el tope cubre también la lectura del cuerpo (r.text()), que es donde se cuelga pedir()
+// Al cumplirse el tope lanza un Error con name 'TimeoutError' y message 'tiempo_agotado', SIN .estado: quien llama lo trata como un fallo de red.
+// Con op.keepalive (el guardado al cerrar la página) va sin tope, fetch tal cual. Si el que llama manda op.signal, aborta con él o con el tope, lo que pase antes.
+// No reintenta nada: cada juego decide qué se puede repetir.
+'use strict';
+const RED_TOPE = (() => {
+  const MS = 15000, MS_LARGO = 60000;
+  const agotado = () => { const e = new Error('tiempo_agotado'); e.name = 'TimeoutError'; return e; };
+  // corre fetch(url, op) y luego lee(r), con tope sobre todo ello; limpia el temporizador y el oyente del signal del que llama al acabar
+  function conTope(url, op, ms, lee) {
+    const ctl = new AbortController(), fuera = op.signal;
+    return new Promise((resuelve, rechaza) => {
+      const alAbortar = () => ctl.abort();
+      const limpia = () => { if (t !== null) clearTimeout(t); if (fuera) fuera.removeEventListener('abort', alAbortar); };
+      const t = ms ? setTimeout(() => { limpia(); ctl.abort(); rechaza(agotado()); }, ms) : null;   // ms 0/null: sin tope
+      if (fuera) { if (fuera.aborted) ctl.abort(); else fuera.addEventListener('abort', alAbortar, { once: true }); }
+      fetch(url, Object.assign({}, op, { signal: ctl.signal })).then(lee).then(v => { limpia(); resuelve(v); }, e => { limpia(); rechaza(e); });
+    });
+  }
+  const pide = (url, opciones = {}, ms = MS) => (opciones.keepalive ? fetch(url, opciones) : conTope(url, opciones, ms, r => r));
+  const textoDe = async r => ({ r, cuerpo: await r.text() });
+  const pideTexto = (url, opciones = {}, ms = MS) => (opciones.keepalive ? fetch(url, opciones).then(textoDe) : conTope(url, opciones, ms, textoDe));
+  return Object.freeze({ MS, MS_LARGO, pide, pideTexto });
+})();
+if (typeof module !== 'undefined') module.exports = RED_TOPE;
 
 ;
 // Fans Of · FLAGS: abrir o cerrar cosas de los juegos desde la base de datos (tabla `flags`, servidor/22-flags.sql), sin desplegar.
@@ -173,7 +207,8 @@ if (typeof module !== 'undefined') module.exports = TOQUE_FANTASMA;
   }
 
   const URL_REST = 'https://awivkedbmumwnkqlfixm.supabase.co/rest/v1/', CLAVE_REST = 'sb_publishable_iQ9OrvJmMx87u_uUMQ_uNw_UdBz78gn';
-  const pide = tabla => fetch(URL_REST + tabla, { cache: 'no-store', headers: { apikey: CLAVE_REST } });
+  // { ok, json() } con el tope de 15 s también sobre el cuerpo (con RED_TOPE.pide el r.json() posterior no lo tendría)
+  const pide = async tabla => { const { r, cuerpo } = await RED_TOPE.pideTexto(URL_REST + tabla, { cache: 'no-store', headers: { apikey: CLAVE_REST } }); return { ok: r.ok, json: () => JSON.parse(cuerpo) }; };
   const vale = f => (f.juego === '*' || f.juego === juegoActual) && (f.plataforma === undefined || f.plataforma === '*' || f.plataforma === plataforma);
   const puntosDe = f => (f.juego === '*' ? 0 : 2) + (f.plataforma === undefined || f.plataforma === '*' ? 0 : 1);
   // de las filas que valen aquí, gana la más concreta (juego pesa más que plataforma); fila(f) da el valor a guardar
@@ -850,16 +885,13 @@ const MONEDAS = (() => {
     cambio: 200,   // lo que cuesta 1 comprada en ganada al cambiar (el doble de lo que vale: cambiar sale caro a propósito). 0 = sin puente
   };
   const mezcla = (a, b) => { const o = Object.assign({}, a); for (const k in b || {}) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && typeof b[k] !== 'function' ? mezcla(a[k] || {}, b[k]) : b[k]; return o; };
-  const remota = () => {   // la config `monedas` del servidor para este juego (ratio, nombres…); si no llega, la fila antigua de flags (dato es JSON); si está mal escrito, se ignora
+  const remota = () => {   // la config `monedas` del servidor para este juego (ratio, nombres…); si no llega o está mal escrita, se ignora
     const c = typeof NUCLEO !== 'undefined' && NUCLEO.configRemota && NUCLEO.configRemota('monedas');
-    if (c && typeof c === 'object') return c;
-    const r = typeof NUCLEO !== 'undefined' && NUCLEO.flagRemoto && NUCLEO.flagRemoto('monedas');
-    if (!r || !r.dato) return null;
-    try { return JSON.parse(r.dato); } catch (e) { return null; }
+    return c && typeof c === 'object' ? c : null;
   };
   // ¿este juego va con las dos monedas? Basta con que lo declare en AJUSTES.monedas (publicado en todos el 19-10-2026; antes iba tras un flag).
-  // La fila `monedas` de `flags` del juego sigue existiendo solo como configuración (dato = ratio y cambio) y el servidor la mira para cobrar
-  // el gashapón en oro y el pase en gemas (servidor/47 y 48): su `valor` tiene que seguir en true mientras el juego declare AJUSTES.monedas.
+  // El servidor cobra el gashapón en oro y el pase en gemas (servidor/47 y 48) solo con el grifo `monedas` del juego abierto (servidor/277):
+  // tiene que seguir abierto en /gestion → Config mientras el juego declare AJUSTES.monedas.
   const activo = () => typeof AJUSTES !== 'undefined' && !!AJUSTES.monedas;
   const conf = () => mezcla(mezcla(BASE, typeof AJUSTES !== 'undefined' && AJUSTES.monedas), remota());
   const mon = cual => { const c = conf(); return cual === 'comprada' ? c.comprada : c.ganada; };

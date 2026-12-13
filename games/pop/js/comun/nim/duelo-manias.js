@@ -1,13 +1,14 @@
 // Fans of Pop · DUELOS CON MANÍAS (dominio puro; tarea 152, nodo A10b): el motor de los duelos de jefe en un tablero n×n (`mask[i]`=1 si hay burbuja en
 // la forma, `up[i]`=1 si sigue arriba; i = y*n + x). Regla base 'tramo' (seguidas de una línea) o 'cruz' (las que quieras de una línea); con
 // `diagonal` las diagonales en las dos direcciones también son líneas. Pierde quien revienta la última (misère), salvo la manía 'alreves'.
-// Manías: nada, tope3, minimo2, candado, dorada, dosfilas, alreves, duras, rebrote (reglas en docs/guia/juegos/pop/). Sin SAVE, reloj, azar
+// Manías: nada, tope3, minimo2, candado, dorada, dosfilas, alreves, duras, rebrote y, del Espacio, planeta, gemelas, planetagemelas (su expansión: duelo-manias-expande.js). Sin SAVE, reloj, azar
 // propio, DOM ni localStorage: el azar se inyecta (`azar()` en [0,1)). Lo resuelve una vez (memo exacto) para forma de 16 burbujas como mucho.
 // Decisiones: una burbuja suelta cuenta como jugada de su FILA (para el candado); si una manía dejara sin jugadas, valen las de la regla base.
 'use strict';
 const PP_DUELO_MANIAS = Object.freeze((() => {
   const TOPE_BITS = 16, BROTES = 2, LIMITE_TABLA = 8e6;
   const MANIAS = ['nada', 'tope3', 'minimo2', 'candado', 'dorada', 'dosfilas', 'alreves', 'duras', 'rebrote'];
+  const ESPACIO = ['planeta', 'gemelas', 'planetagemelas'], VALIDAS = MANIAS.concat(ESPACIO);
   const POP = new Uint8Array(1 << TOPE_BITS);
   for (let i = 1; i < POP.length; i++) POP[i] = POP[i >> 1] + (i & 1);
 
@@ -78,7 +79,7 @@ const PP_DUELO_MANIAS = Object.freeze((() => {
   }
   function validaForma(p, forma) {
     if (!p || !['tramo', 'cruz'].includes(p.regla)) falla('regla desconocida «' + (p && p.regla) + '» (solo tramo y cruz)');
-    if (!MANIAS.includes(p.mania)) falla('manía desconocida «' + p.mania + '»');
+    if (!VALIDAS.includes(p.mania)) falla('manía desconocida «' + p.mania + '»');
     if (!Number.isInteger(p.n) || p.n < 1 || !Array.isArray(p.mask) || p.mask.length !== p.n * p.n) falla('n y mask no encajan');
     if (forma.length > TOPE_BITS) falla('la forma tiene ' + forma.length + ' burbujas (máximo ' + TOPE_BITS + ')');
   }
@@ -112,6 +113,10 @@ const PP_DUELO_MANIAS = Object.freeze((() => {
     for (const m of sel.unicas) if (m.n === 1) m.lbs = lineaBits.filter(lb => (lb & m.bits) !== 0 && POP[lb] >= 2);
     const MISERE = mania !== 'alreves', CANDADO = mania === 'candado', REBROTE = mania === 'rebrote', DOSFILAS = mania === 'dosfilas';
     const { duras, dorada: doradaCelda } = extrasDe(p, pos);
+    const ESP = ESPACIO.includes(mania);
+    if (ESP && typeof PP_DM_EXPANDE === 'undefined') falla('falta cargar duelo-manias-expande.js');
+    if (ESP || p.planeta != null || p.gemelas != null) PP_DM_EXPANDE.valida(p, pos, falla);
+    const EXP = ESP ? PP_DM_EXPANDE.crea(p, pos, K) : null; // lo que cae además de lo elegido (null = nada: las manías de siempre)
     const durasBit = duras.map(c => bitDe(c, pos)), DURAS = durasBit.reduce((a, b) => a | b, 0), DORADA = bitDe(doradaCelda, pos);
     const nombresLinea = lineas.map(l => l.nombre);
     const filaBits = Array.from({ length: n }, (_, y) => forma.filter(i => Math.floor(i / n) === y).reduce((a, i) => a | (1 << pos[i]), 0));
@@ -217,7 +222,7 @@ const PP_DUELO_MANIAS = Object.freeze((() => {
     }
     function transita(s, gp, br, t, m) {
       const fresca = m.bits & DURAS & ~gp;
-      let s2 = s & ~(m.bits & ~fresca);
+      let s2 = s & ~(EXP ? EXP.cae(s, m.bits) : m.bits & ~fresca);
       const repite = s2 !== 0 && (m.bits & DORADA & s) !== 0;
       let brote = -1, br2 = br;
       if (s2 !== 0 && br > 0 && t === 0) {
@@ -278,7 +283,7 @@ const PP_DUELO_MANIAS = Object.freeze((() => {
       const c = llena(s, -1, niv), bits = BB[niv];
       let hayG = false, menor = 255, mayor = 0;
       for (let j = 0; j < c; j++) {
-        const s2 = s & ~bits[j], h = s2 === 0 ? VALOR_FIN : (memo && memo[s2] >= 0 ? memo[s2] : valor(s2, 0, -1, 0, 0, niv + 1)), d = h >> 1;
+        const s2 = s & ~(EXP ? EXP.cae(s, bits[j]) : bits[j]), h = s2 === 0 ? VALOR_FIN : (memo && memo[s2] >= 0 ? memo[s2] : valor(s2, 0, -1, 0, 0, niv + 1)), d = h >> 1;
         if (!(h & 1)) { hayG = true; if (d < menor) menor = d; }
         if (d > mayor) mayor = d;
       }
@@ -369,6 +374,6 @@ const PP_DUELO_MANIAS = Object.freeze((() => {
       elige,
     });
   }
-  return { crea, MANIAS: Object.freeze(MANIAS.slice()) };
+  return { crea, MANIAS: Object.freeze(MANIAS.slice()), MANIAS_ESPACIO: Object.freeze(ESPACIO.slice()) };
 })());
 if (typeof module !== 'undefined') module.exports = PP_DUELO_MANIAS;

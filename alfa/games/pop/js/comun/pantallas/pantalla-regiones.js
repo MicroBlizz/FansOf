@@ -61,9 +61,16 @@ function ppRegMundos(t) {
   for (const x of PP_SELECTOR.mundos(PP_REGIONES, PP_REG.vista, ppMundoActual(), ppRegEstrellasMundo)) rejilla.appendChild(ppRegMundo(x));
   t.appendChild(rejilla);
 }
-// abre la ventana; `sigue` = redibujar la que ya está (al cambiar de pestaña), si no, empieza en la región de tu mundo
+// los grupos de carga de los fondos que enseña la región que se mira (sus mundos con datos; la 101, ninguno)
+function ppRegFondos() {
+  const xs = PP_SELECTOR.mundos(PP_REGIONES, PP_REG.vista, ppMundoActual(), () => 0);
+  return PP_CARGA.deFondos(xs.filter(x => x.estado !== 'proximamente').map(x => PP_MUNDOS[x.m].fondo));
+}
+// abre la ventana; `sigue` = redibujar la que ya está (al cambiar de pestaña), si no, empieza en la región de tu mundo.
+// Antes, los fondos de sus mundos: si aún bajan en la segunda tanda, el aviso corto y se abre al llegar (nunca una tarjeta vacía; tarea 687)
 function ppVentanaRegiones(sigue) {
   if (!sigue) { PP_REG.vista = PP_SELECTOR.regionInicial(PP_REGIONES, ppMundoActual()); PP_REG.aviso = ''; }
+  if (PP_CARGA.espera(ppRegFondos(), () => ppVentanaRegiones(true))) return;
   const t = ppAbre(`<h2>${tr('Mundos')}</h2>`, true);
   t.classList.add('pp-regiones');
   ppRegPestanas(t); ppRegCabeza(t);

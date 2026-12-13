@@ -1,8 +1,8 @@
 {
- "build": 1963,
- "hash": "40919d2",
- "fecha": "2026-12-13T03:12:04Z",
- "mensaje": "Pop smoke: presupuesto de navegador a 15 min (medido 12 sumados, unos 3 de reloj)",
+ "build": 1964,
+ "hash": "efa7102",
+ "fecha": "2026-12-13T03:22:55Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-idlg31-regiones",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

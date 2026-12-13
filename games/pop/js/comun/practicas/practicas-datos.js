@@ -2,7 +2,7 @@
 // su inglés en idioma/en-practicas.js y su guion de prueba en tests/pop/comun/practicas/ (cómo: docs/guia/juegos/pop/practicas-guiadas.md).
 // Cada entrada (la forma, en practicas-reglas.js):
 // · id: su nombre en SAVE.tuto.practicas (cuántas veces se vio). pagina: la página de la agenda de Lola que queda sabida al verla (js/comun/agenda/agenda-datos.js), o null si su mundo no tiene página propia.
-// · titulo: lo que se lee en la cabecera del tablero. conFlag: solo sale con el avance por dificultad encendido (ppAvanceDificultad).
+// · titulo: lo que se lee en la cabecera del tablero.
 // · tipos: los tipos de nivel en que sale (por defecto, solo normal); el nivel 1 fácil de cada mundo es de tipo tutorial, así que las de la tabla final lo piden.
 // · enlaces: los niveles de la mecánica: mundo (desde 0), l (desde 1) y dificultades (0 fácil, 1 difícil, 2 pesadilla).
 // · tablero: lado, mask (1 = casilla; admite los bits de túnel), need (golpes que aguanta cada una), esp (tipos de PP_ESP, o null) y limite (toques de sobra). Las de pesadilla añaden lo: true y reg (la regla de PP_PES_REGLA, null = cruz), y su need es 1 en las levantadas.
@@ -16,9 +16,9 @@ const PP_PRACTICAS_DATOS = (() => {
   // un tablero a mano sin repetir 25 cifras: `rejilla(lado, [[valor, [casillas]], ...], base)` (base: lo que vale el resto). Los tipos de burbuja van en número porque esta
   // tabla se carga sin los mundos: PP_ESP = hielo 1, concha 2, cohete 3, burbujeante 4, pétalo 5, aspa 6, aspa de hielo 7, grande 8, larga 9, camaleón 10, moneda 12, planeta 13, agujeros 14 y 15
   const rejilla = (lado, partes, base = 0) => f(partes.reduce((a, [v, cs]) => { for (const c of cs) a[c] = v; return a; }, Array(lado * lado).fill(base)));
-  // una práctica de las de la tabla final del ADR 402: siempre tras el flag, en el nivel 1 de su mundo (mundo desde 1 en la tabla; aquí, `mundo - 1`), fácil y difícil
+  // una práctica de las de la tabla final del ADR 402: en el nivel 1 de su mundo (mundo desde 1 en la tabla; aquí, `mundo - 1`), fácil y difícil
   const practica = (id, pagina, titulo, mundo, tablero, pasos, final) => f({
-    id, pagina, titulo, conFlag: true, marcas: f([]), tipos: f(['normal', 'tutorial']), enlaces: f([enlace(mundo - 1, 1, [0, 1])]),
+    id, pagina, titulo, marcas: f([]), tipos: f(['normal', 'tutorial']), enlaces: f([enlace(mundo - 1, 1, [0, 1])]),
     tablero: f({ ...tablero, limite: 12 }), pasos: f(pasos.map(([c, fr]) => paso(c, fr))), final,
   });
   // una práctica de la PESADILLA (tabla final del ADR 402): el nivel 1 del primer mundo con esa regla, solo en pesadilla (dificultad 2). El nivel de pesadilla no es «tutorial» (tipo normal) y
@@ -28,7 +28,7 @@ const PP_PRACTICAS_DATOS = (() => {
   });
   // la nata (mundo índice 1, la Pastelería): un tablero de 3x3 con una normal suelta y una de nata en la esquina de enfrente. La nata pide dos golpes
   const NATA = f({
-    id: 'nata', pagina: 'w2n1', titulo: 'Práctica: la nata', conFlag: true, marcas: f([]), tipos: f(['normal', 'tutorial']),   // el nivel 1 fácil de cada mundo es «tutorial» para el generador
+    id: 'nata', pagina: 'w2n1', titulo: 'Práctica: la nata', marcas: f([]), tipos: f(['normal', 'tutorial']),   // el nivel 1 fácil de cada mundo es «tutorial» para el generador
     enlaces: f([enlace(1, 1, [0, 1])]),
     tablero: f({ lado: 3, mask: f([1, 1, 1, 1, 1, 1, 1, 1, 1]), need: f([1, 0, 0, 0, 0, 0, 0, 0, 2]), esp: null, limite: 12 }),
     pasos: f([

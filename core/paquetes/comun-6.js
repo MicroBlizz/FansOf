@@ -825,7 +825,8 @@ const ACTUALIZAR = (() => {
     if (typeof C.isNativePlatform !== 'function' || !C.isNativePlatform()) return { motivo: 'no_nativa', plugins };
     if (typeof C.isPluginAvailable !== 'function') return { motivo: 'sin_comprobar', plugins };
     if (!C.isPluginAvailable('Actualizar')) return { motivo: 'plugin_no_registrado', plugins };
-    if (typeof C.registerPlugin !== 'function') return { motivo: 'sin_registrar', plugins };
+    // la app no carga @capacitor/core: su puente da los plugins en Capacitor.Plugins y no siempre trae registerPlugin (como en pagos.js)
+    if (typeof C.registerPlugin !== 'function' && !(C.Plugins && C.Plugins.Actualizar)) return { motivo: 'sin_registrar', plugins };
     return { motivo: null, plugins };
   }
   return { crear, decide, motivoSinPlugin, DIAS_ENTRE, ESPERA_MS, PRIORIDAD_OBLIGAR };
@@ -837,7 +838,8 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
     let P = null;
     const plugin = () => {
       if (P !== null) return P;
-      P = ACTUALIZAR.motivoSinPlugin(window.Capacitor).motivo ? false : window.Capacitor.registerPlugin('Actualizar');
+      const C = window.Capacitor;
+      P = ACTUALIZAR.motivoSinPlugin(C).motivo ? false : typeof C.registerPlugin === 'function' ? C.registerPlugin('Actualizar') : C.Plugins.Actualizar;
       return P;
     };
     ACTUALIZAR.sinPlugin = ACTUALIZAR.motivoSinPlugin(window.Capacitor);   // para el diagnóstico del panel DEV: por qué no hay plugin (o null)

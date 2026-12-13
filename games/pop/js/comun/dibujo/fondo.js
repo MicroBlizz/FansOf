@@ -22,7 +22,7 @@ const PP_FONDO_AGUA = (() => {
 function ppPintaFondo(c, k, t, noche = false) {
   PP_YOSHI.pide(k);   // y, si es de la región 2, sus dibujos
   const pesImg = noche === 2 && PP_IMG[k + '-pesadilla'];   // la Pesadilla pintada por Yoshi (js/comun/dibujo/yoshi-nuevo.js)
-  const im = pesImg || PP_IMG[k];
+  const im = pesImg || PP_FONDO_ENCUADRE.de(k, PP_IMG[k]);   // algunos mundos, recolocados para que el camino no tape el dibujo (tarea 761)
   if (im) { c.imageSmoothingEnabled = PP_LISO && !PP_YOSHI.esPixel(k); c.drawImage(im, 0, 0, 540, PP_V.H); }   // un mundo píxel, sin suavizado
   else {
     const gr = c.createLinearGradient(0, 0, 0, PP_V.H); gr.addColorStop(0, k === 'fondo-jefe' ? '#ffe3a8' : '#ffd1ec'); gr.addColorStop(1, k === 'fondo-jefe' ? '#ffb8d0' : '#c8f0ff');

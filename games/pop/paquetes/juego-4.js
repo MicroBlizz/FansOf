@@ -2425,7 +2425,7 @@ function ppAntesDeVender(siVende, alNo) {
 }
 function ppEdadRespuesta(texto, siAdulto, alNo) {
   const r = PP_EDAD.clasifica(texto, new Date().getFullYear(), PP_CFG.edad.mayor);
-  if (!r.ok) { const e = $pp('#pp-edad-error'); if (e) e.textContent = tr('Escribe un año de cuatro cifras, por ejemplo 2012.'); play('deny'); return; }
+  if (!r.ok) { const e = $pp('#pp-edad-error'); if (e) e.textContent = tr('Ese año no vale. Escribe el año en que naciste con cuatro cifras, por ejemplo 2012.'); play('deny'); return; }
   SAVE.edad = r.edad; ppGuarda(); ppCierra();
   if (r.edad === 'adulto') siAdulto(); else if (alNo) alNo();
 }
@@ -2535,7 +2535,7 @@ function ppOfreceSeguir(T) {
   const sigue = n => { ppCierra(); PP_TRAMOS_PARTIDA.siguio(T); T.limite += n; T.parado = false; ppFlota(tr('+{n} toques', { n }), 270, 240, '#3a8ee6'); play('ppPremio'); };
   t.appendChild(ppBotonPerlas(tr('+{n} TOQUES', { n: PP_CFG.perlas.toquesSeguir }), precio, 'pp-btn', () => sigue(PP_CFG.perlas.toquesSeguir), () => ppOfreceSeguir(T), 'seguir'));
   ppBotonPackSinToques(t, T, sigue);   // tarea #187: Martillo + Bomba + 3 toques por euros (js/comun/tienda/tienda-venta.js)
-  if (ppHayAnuncios() && !T.anuncio) t.appendChild(ppBoton(ppTextoAnuncio('VER ANUNCIO: +{n} TOQUES', 'GRATIS: +{n} TOQUES', { n: PP_CFG.anuncio.toques }), 'pp-btn2 pp-verde', () => { T.anuncio = true; ppVerAnuncio('pop-toques', () => sigue(PP_CFG.anuncio.toques), () => ppOfreceSeguir(T)); }));
+  if (ppHayAnuncios() && !T.anuncio) t.appendChild(ppBoton(ppTextoAnuncio('VER ANUNCIO: +{n} TOQUES', 'GRATIS: +{n} TOQUES', { n: PP_CFG.anuncio.toques }), 'pp-btn2 pp-pago', () => { T.anuncio = true; ppVerAnuncio('pop-toques', () => sigue(PP_CFG.anuncio.toques), () => ppOfreceSeguir(T)); }));
   t.appendChild(ppBoton(tr('Rendirse'), 'pp-btn2 pp-azul', () => { ppCierra(); T.hecho = true; ppSinToques(); }));
 }
 /* ---------- sin corazones (tarea #246, opción B de Pepins: primero lo gratis) ---------- */
@@ -3437,7 +3437,7 @@ function ppAyudaSinPerlas(k, conAnuncio, da) {
   const precio = R.precio(PP_CFG.ayudas[k], cfg);
   if (precio && R.quedanMonedas(e, k, cfg) > 0) {
     const falta = precio - (SAVE.monedas || 0);
-    const b = ppBoton('', 'pp-btn2 pp-verde pp-compra-monedas', () => {
+    const b = ppBoton('', 'pp-btn2 pp-pago pp-compra-monedas', () => {
       if (R.quedanMonedas(hoy(), k, cfg) <= 0 || !ppCobra(precio)) return;
       apunta(R.conMonedas(hoy(), k)); da(1);
     });
@@ -4385,7 +4385,7 @@ function ppAlLlegarAlCamino() {
   if (ppMiraPackMundo2()) return;   // el segundo pack, al llegar al mundo 2 (js/comun/tienda/ofertas.js, tarea #187)
   if (ppPrimerosVe('feria') && ppFeriaAlLlegar()) return;   // premios de la feria entregados solos o su bienvenida (js/comun/feria/feria-pantalla.js)
   if (ppRetosAlLlegar()) return;   // un sello nuevo se estampa en el pasaporte (js/comun/retos/retos-vista.js)
-  if (ppModoNuevoAlLlegar()) return;   // Lola avisa del Difícil o la Pesadilla recién abiertos (js/comun/camino/modo-nuevo.js, tarea #350)
+  if (ppAvisoElegirDificultad()) return;   // Lola avisa una vez de que ya se puede elegir dificultad (js/comun/partida/avance-camino.js)
   if (ficha && PP_FICHA.abreSiguiente()) return;
   if (!ppRegaloCogido() && !PP_PASE_VISTO.regalo && ppPrimerosVe('regalo')) { PP_PASE_VISTO.regalo = true; ppVentanaRegalo(); }
 }
@@ -5281,7 +5281,7 @@ function ppPaseTarjetaMision(m) {
   t.className = 'pp-pase-mision' + (m.cobrada ? ' pp-cogido' : m.listo ? ' pp-listo' : '');
   t.innerHTML = `<span>${tr(m.txt)}</span><b class="pp-pase-mis-barra"><b style="width:${pct}%"></b></b>`;
   if (!m.listo) t.insertAdjacentHTML('beforeend', `<i>${m.prog}/${m.goal} · +${m.r.puntos}</i>`);
-  if (m.listo && !m.cobrada) t.appendChild(ppBoton(tr('COBRAR'), 'pp-btn2 pp-verde', () => { PP_PASE_MIS.cobrar('d', m.id); play('ppPremio'); ppPaseRepinta(); }));
+  if (m.listo && !m.cobrada) t.appendChild(ppBoton(tr('COBRAR'), 'pp-btn2 pp-cobrar', () => { PP_PASE_MIS.cobrar('d', m.id); play('ppPremio'); ppPaseRepinta(); }));
   else if (m.cobrada) t.insertAdjacentHTML('beforeend', `<em>${tr('Hecha')}</em>`);
   return t;
 }
@@ -5310,7 +5310,7 @@ function ppPaseMisReloj(el) {
 /* ---------- la ventana ---------- */
 function ppPasePie() {
   const pie = document.createElement('div'); pie.className = 'pp-pase-pie';
-  const n = ppPaseListos().length, todo = ppBoton(n ? tr('RECOGER TODO ({n})', { n }) : tr('Nada que recoger'), 'pp-btn2 pp-verde pp-pase-todo', () => ppPaseRecoge(ppPaseListos()));
+  const n = ppPaseListos().length, todo = ppBoton(n ? tr('RECOGER TODO ({n})', { n }) : tr('Nada que recoger'), 'pp-btn2 pp-cobrar pp-pase-todo', () => ppPaseRecoge(ppPaseListos()));
   todo.disabled = !n;
   pie.append(todo);   // volver va arriba a la izquierda, como en todas (tarea 346)
   return pie;
@@ -5365,7 +5365,7 @@ function ppComboFila(l) {
   t.className = 'pp-pase-mision' + (l.cobrada ? ' pp-cogido' : l.listo ? ' pp-listo' : '');
   t.innerHTML = `<span>${tr(l.txt)}<br><small>${ppComboPremio(l.r)}</small></span><b class="pp-pase-mis-barra"><b style="width:${pct}%"></b></b>`;
   if (!l.listo) t.insertAdjacentHTML('beforeend', `<i>${l.prog}/${l.goal}</i>`);
-  if (l.listo && !l.cobrada) t.appendChild(ppBoton(tr('COBRAR'), 'pp-btn2 pp-verde', () => { PP_COMBO.cobrar(l.id); play('ppPremio'); ppPaseRepinta(); }));
+  if (l.listo && !l.cobrada) t.appendChild(ppBoton(tr('COBRAR'), 'pp-btn2 pp-cobrar', () => { PP_COMBO.cobrar(l.id); play('ppPremio'); ppPaseRepinta(); }));
   else if (l.cobrada) t.insertAdjacentHTML('beforeend', `<em>${tr('Hecho')}</em>`);
   return t;
 }
@@ -5630,7 +5630,7 @@ function ppComboKawaii(c, combo, g) {
 // Aquí solo están las cuentas: cuándo sale una práctica (por los récords que ya tienes, sin guardar nada más que cuántas veces se vio), la
 // forma del nivel de práctica y el avance toque a toque. Sin reloj, azar, SAVE ni dibujo. La tabla de prácticas es de js/comun/practicas/practicas-datos.js
 // y quien las lanza en el juego, js/comun/practicas/practica-juego.js. Forma de una práctica (ver el documento de la Guía de Pop):
-//   { id, pagina, titulo, conFlag, enlaces: [{ mundo, l, difs }], desde?: { mundo, l, difs }, unaVez?, tipos?, tablero, pasos: [{ casilla, frase }], final }
+//   { id, pagina, titulo, enlaces: [{ mundo, l, difs }], desde?: { mundo, l, difs }, unaVez?, tipos?, tablero, pasos: [{ casilla, frase }], final }
 // · enlaces: los niveles de la mecánica (mundo desde 0, nivel desde 1, dificultades 0 fácil, 1 difícil, 2 pesadilla). Sale mientras no hayas ganado ninguno.
 // · desde + unaVez: la regla especial de la práctica de combos: en cualquier nivel normal desde ese punto y solo la primera vez.
 // · tipos: los tipos de nivel en que puede salir (por defecto, solo 'normal': ni jefe, ni duelo, ni Nim, ni tutorial). Las de la tabla final del ADR 402 piden
@@ -5697,7 +5697,7 @@ const PP_COMBO_GUIA_R = (() => {
   const monedas = combo => (Number.isFinite(combo) && combo >= 3 ? Math.floor(combo) - 2 : 0);
   // su entrada de la tabla de prácticas: 5x5 lleno, con toques de sobra (no se puede perder)
   const ENTRADA = Object.freeze({
-    id: 'combos', pagina: 'combos', titulo: 'Práctica de combos', conFlag: false, unaVez: true, vistaClave: 'comboGuia', marcas: Object.freeze(['comboGuia', 'combo']),
+    id: 'combos', pagina: 'combos', titulo: 'Práctica de combos', unaVez: true, vistaClave: 'comboGuia', marcas: Object.freeze(['comboGuia', 'combo']),
     saltarLola: true, enlaces: Object.freeze([]), desde: Object.freeze({ mundo: 0, l: DESDE, difs: Object.freeze([0]) }),
     tablero: Object.freeze({ lado: LADO, mask: Object.freeze(new Array(LADO * LADO).fill(1)), need: Object.freeze(new Array(LADO * LADO).fill(1)), esp: null, limite: 30 }),
     pasos: Object.freeze(PASOS.map(p => Object.freeze({ casilla: p.celda, frase: p.t }))), final: FINAL, monedas,
@@ -5717,7 +5717,7 @@ const PP_COMBO_GUIA_R = (() => {
 // su inglés en idioma/en-practicas.js y su guion de prueba en tests/pop/comun/practicas/ (cómo: docs/guia/juegos/pop/practicas-guiadas.md).
 // Cada entrada (la forma, en practicas-reglas.js):
 // · id: su nombre en SAVE.tuto.practicas (cuántas veces se vio). pagina: la página de la agenda de Lola que queda sabida al verla (js/comun/agenda/agenda-datos.js), o null si su mundo no tiene página propia.
-// · titulo: lo que se lee en la cabecera del tablero. conFlag: solo sale con el avance por dificultad encendido (ppAvanceDificultad).
+// · titulo: lo que se lee en la cabecera del tablero.
 // · tipos: los tipos de nivel en que sale (por defecto, solo normal); el nivel 1 fácil de cada mundo es de tipo tutorial, así que las de la tabla final lo piden.
 // · enlaces: los niveles de la mecánica: mundo (desde 0), l (desde 1) y dificultades (0 fácil, 1 difícil, 2 pesadilla).
 // · tablero: lado, mask (1 = casilla; admite los bits de túnel), need (golpes que aguanta cada una), esp (tipos de PP_ESP, o null) y limite (toques de sobra). Las de pesadilla añaden lo: true y reg (la regla de PP_PES_REGLA, null = cruz), y su need es 1 en las levantadas.
@@ -5731,9 +5731,9 @@ const PP_PRACTICAS_DATOS = (() => {
   // un tablero a mano sin repetir 25 cifras: `rejilla(lado, [[valor, [casillas]], ...], base)` (base: lo que vale el resto). Los tipos de burbuja van en número porque esta
   // tabla se carga sin los mundos: PP_ESP = hielo 1, concha 2, cohete 3, burbujeante 4, pétalo 5, aspa 6, aspa de hielo 7, grande 8, larga 9, camaleón 10, moneda 12, planeta 13, agujeros 14 y 15
   const rejilla = (lado, partes, base = 0) => f(partes.reduce((a, [v, cs]) => { for (const c of cs) a[c] = v; return a; }, Array(lado * lado).fill(base)));
-  // una práctica de las de la tabla final del ADR 402: siempre tras el flag, en el nivel 1 de su mundo (mundo desde 1 en la tabla; aquí, `mundo - 1`), fácil y difícil
+  // una práctica de las de la tabla final del ADR 402: en el nivel 1 de su mundo (mundo desde 1 en la tabla; aquí, `mundo - 1`), fácil y difícil
   const practica = (id, pagina, titulo, mundo, tablero, pasos, final) => f({
-    id, pagina, titulo, conFlag: true, marcas: f([]), tipos: f(['normal', 'tutorial']), enlaces: f([enlace(mundo - 1, 1, [0, 1])]),
+    id, pagina, titulo, marcas: f([]), tipos: f(['normal', 'tutorial']), enlaces: f([enlace(mundo - 1, 1, [0, 1])]),
     tablero: f({ ...tablero, limite: 12 }), pasos: f(pasos.map(([c, fr]) => paso(c, fr))), final,
   });
   // una práctica de la PESADILLA (tabla final del ADR 402): el nivel 1 del primer mundo con esa regla, solo en pesadilla (dificultad 2). El nivel de pesadilla no es «tutorial» (tipo normal) y
@@ -5743,7 +5743,7 @@ const PP_PRACTICAS_DATOS = (() => {
   });
   // la nata (mundo índice 1, la Pastelería): un tablero de 3x3 con una normal suelta y una de nata en la esquina de enfrente. La nata pide dos golpes
   const NATA = f({
-    id: 'nata', pagina: 'w2n1', titulo: 'Práctica: la nata', conFlag: true, marcas: f([]), tipos: f(['normal', 'tutorial']),   // el nivel 1 fácil de cada mundo es «tutorial» para el generador
+    id: 'nata', pagina: 'w2n1', titulo: 'Práctica: la nata', marcas: f([]), tipos: f(['normal', 'tutorial']),   // el nivel 1 fácil de cada mundo es «tutorial» para el generador
     enlaces: f([enlace(1, 1, [0, 1])]),
     tablero: f({ lado: 3, mask: f([1, 1, 1, 1, 1, 1, 1, 1, 1]), need: f([1, 0, 0, 0, 0, 0, 0, 0, 2]), esp: null, limite: 12 }),
     pasos: f([
@@ -5907,7 +5907,7 @@ const PP_PRACTICAS_DATOS = (() => {
 // vez), arma el tablero literal, pone la manita y las frases de Lola, y al acabar entra solo en el nivel de verdad. Desde la segunda vez sale un botón
 // «Saltar» que entra directo. En la práctica solo vale tocar la burbuja de la manita, no cuesta corazones, no da estrellas ni monedas de nivel ni ranking
 // (PP_COMBO.toque la ignora), el equipo no actúa (ppEquipoNivel) y solo paga monedas la que lo dice (la de combos, en sus pasos x3 y x4). Las prácticas
-// con `conFlag` solo salen con el avance por dificultad encendido. Con los consejos apagados no sale ninguna.
+// Con los consejos apagados no sale ninguna.
 // · antes(d, seguir): si toca práctica la abre y devuelve true; `seguir()` entra luego en el nivel.
 // · bloquea(T, i): ¿se ignora ese toque? · tras(T): tras cada toque bueno, la manita y Lola pasan al siguiente paso y, al acabar, al nivel.
 // · resuelto(T): si el tablero de la práctica se resuelve con el último toque: tampoco se gana, se pasa al nivel.
@@ -5919,12 +5919,12 @@ const PP_PRACTICA = (() => {
   let seguirCon = null, activa = null, boton = null;
   const vistasDe = p => (p.vistaClave ? (SAVE.tuto[p.vistaClave] ? 1 : 0) : ((SAVE.tuto.practicas || {})[p.id] || 0));
   const contexto = p => ({ mejor: SAVE.mejor || {}, vistas: vistasDe(p), consejos: !SAVE.sinConsejos, inicio: m => ppInicioMundo(m) });
-  // la práctica que toca en el nivel `d` (la primera de la tabla) y si se puede saltar; null si ninguna. El flag se mira en el momento
+  // la práctica que toca en el nivel `d` (la primera de la tabla) y si se puede saltar; null si ninguna
   function toca(d) {
     const e = R.entradaDe(d);
     for (const p of PP_PRACTICAS_DATOS.lista) {
       const r = R.sale(p, e, contexto(p));
-      if (r.sale && (!p.conFlag || ppAvanceDificultad())) return { p, saltar: r.saltar };
+      if (r.sale) return { p, saltar: r.saltar };
     }
     return null;
   }
@@ -6777,9 +6777,8 @@ const PP_CARRERA_JUEGO = (() => {
 ;
 // Fans of Pop · SALTAR AL JEFE (dominio; tarea #95, ADR 152): cuando te atascas en el jefe de un mundo, abres el mundo siguiente
 // pagando perlas y el jefe se queda PENDIENTE, esperándote. Las reglas, en funciones puras y datos congelados (sin reloj, azar, SAVE,
-// red ni dibujo): cuándo se ofrece, qué pasa al saltar, qué pasa al ganarle después, y cómo cambian el modo difícil y el mapa de un
-// mundo con el jefe pendiente. El camino sigue siendo un solo número (PP_P.nivel); los pendientes son la lista de mundos con el jefe
-// saltado (PP_P.pendientes). El precio y los fallos están en PP_CFG.saltarJefe (js/comun/partida/ajustes.js). Los errores son resultados con nombre:
+// red ni dibujo): cuándo se ofrece y si llegan las perlas. Qué pasa al saltar y al ganarle después lo decide PP_AVANCE (avance-reglas.js);
+// los pendientes son la lista de mundos con el jefe saltado (PP_P.pendientes). El precio y los fallos están en PP_CFG.saltarJefe (js/comun/partida/ajustes.js). Los errores son resultados con nombre:
 // no_es_jefe, modo, no_toca, ultimo_mundo, pocos_fallos, ya_pendiente, no_pendiente y faltan_perlas.
 'use strict';
 const PP_SALTO = Object.freeze((() => {
@@ -6791,12 +6790,12 @@ const PP_SALTO = Object.freeze((() => {
   const esPendiente = (lista, mundo) => limpia(lista).includes(mundo);
   // lo que cuesta saltar el jefe de `mundo`: el de siempre, o el propio del jefazo si `cfg.jefazos` lo trae (tarea 573: el del mundo 20, 60)
   const precio = (mundo, cfg) => (cfg.jefazos && Number.isInteger(cfg.jefazos[mundo]) ? cfg.jefazos[mundo] : cfg.perlas);
-  // ¿sale el botón? Solo en el jefe del camino normal que toca (`g` = PP_P.nivel), nunca en el último mundo, y desde `cfg.fallos` fallos
-  // en ese jefe (contando el que se acaba de perder). `nivel` es PP_P.nivel; `mundos`, cuántos mundos hay.
-  function ofrece(nivel, { jefe, dif, g, mundo, fallos, mundos }, cfg) {
+  // ¿sale el botón? Solo en el jefe fácil que toca (`toca`: lo dice PP_AVANCE.ofrecible, ya calculado), nunca en el último mundo, y desde
+  // `cfg.fallos` fallos en ese jefe (contando el que se acaba de perder). `mundos`: cuántos mundos hay.
+  function ofrece({ jefe, dif, toca, mundo, fallos, mundos }, cfg) {
     if (!jefe) return error('no_es_jefe');
     if (dif) return error('modo');
-    if (g !== nivel) return error('no_toca');
+    if (!toca) return error('no_toca');
     if (mundo + 1 >= mundos) return error('ultimo_mundo');
     if (!(fallos >= cfg.fallos)) return error('pocos_fallos');
     return ok({ siguiente: mundo + 1, perlas: precio(mundo, cfg) });
@@ -6806,24 +6805,7 @@ const PP_SALTO = Object.freeze((() => {
     const tengo = natural(perlas) ? perlas : 0;
     return tengo >= precio ? ok({ quedan: tengo - precio }) : error('faltan_perlas', { faltan: precio - tengo });
   }
-  // saltar: el camino ({ nivel, pendientes }) estaba en el jefe de `mundo`, que es el último nivel antes de `inicioSiguiente`; pasa al
-  // primer nivel del mundo siguiente y el jefe queda pendiente
-  function salta(camino, mundo, inicioSiguiente) {
-    const lista = limpia(camino.pendientes);
-    if (lista.includes(mundo)) return error('ya_pendiente');
-    if (!natural(inicioSiguiente) || camino.nivel + 1 !== inicioSiguiente) return error('no_toca');
-    return ok({ nivel: inicioSiguiente, pendientes: limpia([...lista, mundo]) });
-  }
-  // ganar al jefe pendiente de `mundo`: deja de estar pendiente (el camino no se mueve: ya iba por delante)
-  function gana(pendientes, mundo) {
-    const lista = limpia(pendientes);
-    return lista.includes(mundo) ? ok({ pendientes: limpia(lista.filter(m => m !== mundo)) }) : error('no_pendiente');
-  }
-  // el modo difícil de un mundo: abierto si el camino ya pasó el mundo entero (`fin` = primer nivel del siguiente) y su jefe no espera
-  const difAbierto = (nivel, fin, pendiente) => nivel >= fin && !pendiente;
-  // por dónde va el camino normal en un mundo (de 0 a `niveles`, que es todo pasado): con el jefe pendiente, el jefe es el que toca
-  const vaPor = (nivel, inicio, niveles, pendiente) => (pendiente ? niveles - 1 : Math.min(Math.max(nivel - inicio, 0), niveles));
-  return { limpia, esPendiente, precio, ofrece, paga, salta, gana, difAbierto, vaPor };
+  return { limpia, esPendiente, precio, ofrece, paga };
 })());
 if (typeof module !== 'undefined') module.exports = PP_SALTO;
 
@@ -6921,7 +6903,7 @@ if (typeof module !== 'undefined') module.exports = PP_CUENTA;
 // cada dificultad (0 fácil, 1 difícil, 2 pesadilla), qué mundos tiene abiertos y qué dificultades puede elegir. El camino fácil del Jardín
 // (`tramo` niveles) va primero; al acabarlo se eligen las tres. El número global `nivel` de las versiones anteriores se sigue moviendo con
 // el fácil para que esas versiones entiendan la partida. Funciones puras: todo entra por parámetros (`cfg`, el estado `e`), sin SAVE, reloj,
-// azar ni dibujo, y nunca se muta la entrada: se devuelven copias. La engancha avance-juego.js, tras el flag.
+// azar ni dibujo, y nunca se muta la entrada: se devuelven copias. La engancha avance-juego.js.
 // cfg = { niveles: [niveles de cada mundo], tramo }; e = { nivel, fac: {m: n}, dif: {m: n}, pes: {m: n}, abierto, pendientes: [m] }.
 'use strict';
 const PP_AVANCE = (() => {
@@ -6988,6 +6970,9 @@ const PP_AVANCE = (() => {
     return { e: sig, abre: hay ? m + 1 : null };
   }
 
+  // ¿se puede ofrecer abrir el mundo m+1 con perlas? Estás en el jefe fácil de m (todo ganado menos él), hay mundo siguiente y aún está cerrado
+  const ofrecible = (e, cfg, m) => cfg.niveles[m] > 0 && vaPor(e, m, 0) === cfg.niveles[m] - 1 && m + 1 < cfg.niveles.length && abierto(e) < m + 1;
+
   // el mundo donde cae el global legado `nivel` (el último si ya lo pasó todo)
   function mundoDeNivel(cfg, nivel) {
     const m = cfg.niveles.findIndex((_, i) => nivel < inicio(cfg, i + 1));
@@ -7015,19 +7000,19 @@ const PP_AVANCE = (() => {
   };
   const ganados = e => CAMPOS.reduce((a, c) => a + Object.values(e[c] || {}).reduce((s, n) => s + num(n), 0), 0);
 
-  return Object.freeze({ inicio, vaPor, tramoHecho, abierto, dificultades, sePuedeJugar, primeraVez, gana, saltaJefe, migra, masLejos, ganados });
+  return Object.freeze({ inicio, vaPor, tramoHecho, abierto, dificultades, sePuedeJugar, primeraVez, gana, saltaJefe, ofrecible, migra, masLejos, ganados });
 })();
 
 ;
 // Fans of Pop · AVANCE POR DIFICULTAD en el juego (tarea 809, ADR 402): lo que enchufa la pieza PP_AVANCE (avance-reglas.js) a la partida PP_P.
 // · ppAvanceEstado(src): el estado puesto al día, con caché (ver abajo); ppAvanceOlvida() la vacía.
 // · ppAvanceCfg(): los niveles de cada mundo y el tramo del Jardín (el mayor nivel de PP_CFG.primeros.cosas), calculados.
-// · ppAvanceGana(d, g): apunta una victoria con PP_AVANCE.gana y devuelve { nuevo, saltado?, abre } (con el flag `pop-avance-dificultad`, ppAvanceDificultad en entorno.js).
-// · ppMundoAbierto(): el mundo que cuentan los lectores de «por dónde vas» (cámara, regiones, Memoria, historia…): con el flag, el más alto abierto en cualquier
-//   dificultad (PP_AVANCE.abierto); sin él, el mundo del nivel global de siempre. ppMundoAlcanzado(m): ¿el mundo m ya se ha alcanzado? Mismo criterio.
-// · ppAvancePrimeros(): los niveles ganados que miran los primeros pasos; con el flag, pasado el tramo, los nuevos de cualquier dificultad.
+// · ppAvanceGana(d, g): apunta una victoria con PP_AVANCE.gana y devuelve { nuevo, saltado?, abre }.
+// · ppMundoAbierto(): el mundo que cuentan los lectores de «por dónde vas» (cámara, regiones, Memoria, historia…): el más alto abierto en cualquier
+//   dificultad (PP_AVANCE.abierto). ppMundoAlcanzado(m): ¿el mundo m ya se ha alcanzado? Mismo criterio.
+// · ppAvancePrimeros(): los niveles ganados que miran los primeros pasos; pasado el tramo, los nuevos de cualquier dificultad.
 // · ppHayCamino() / ppNivelPortada(): la portada («Vas por el nivel N» y SEGUIR) y las Opciones (EMPEZAR DE NUEVO), con el mismo criterio.
-// · ppAvancePosicion(src): el mundo y nivel (base 0) que se mandan a los amigos con el flag: el mundo más alto abierto y el avance más largo en él.
+// · ppAvancePosicion(src): el mundo y nivel (base 0) que se mandan a los amigos: el mundo más alto abierto y el avance más largo en él.
 // · ppAvanceSaltaJefe(m) / ppAvanceAplica(e): saltar el jefe con perlas (js/comun/camino/saltar-jefe-juego.js).
 'use strict';
 const ppAvanceCfg = () => ({ niveles: PP_MUNDOS.map(m => m.niveles), tramo: Math.max(...Object.values(PP_CFG.primeros.cosas).map(c => c.nivel)) });
@@ -7061,15 +7046,15 @@ function ppAvanceSaltaJefe(m) {
 // la partida abierta o, en la portada, la guardada (null si no hay camino empezado)
 const ppAvanceFuente = () => PP_P || (SAVE.run && SAVE.run.v === 2 ? SAVE.run : null);
 function ppMundoAbierto() {
-  if (ppAvanceDificultad()) { const f = ppAvanceFuente(); return f ? PP_AVANCE.abierto(ppAvanceEstado(f)) : 0; }
-  return ppMundoDe(Math.min(PP_P ? PP_P.nivel : (SAVE.run && SAVE.run.nivel) || 0, PP_TOTAL_NIVELES - 1))[0];
+  const f = ppAvanceFuente();
+  return f ? PP_AVANCE.abierto(ppAvanceEstado(f)) : 0;
 }
-const ppMundoAlcanzado = m => (ppAvanceDificultad() ? m <= ppMundoAbierto() : PP_P.nivel >= ppInicioMundo(m));
+const ppMundoAlcanzado = m => m <= ppMundoAbierto();
 // el nivel global donde empieza el mundo abierto (lo que pide la Memoria: qué mundos se ven)
 const ppNivelAbierto = () => PP_AVANCE.inicio(ppAvanceCfg(), ppMundoAbierto());
 // los niveles ganados para los primeros pasos: dentro del tramo, el camino fácil de siempre; pasado el tramo, los nuevos de cualquier dificultad
 function ppAvancePrimeros(nivel, src) {
-  if (!ppAvanceDificultad() || !src) return nivel;
+  if (!src) return nivel;
   const e = ppAvanceEstado(src);
   return PP_AVANCE.tramoHecho(e, ppAvanceCfg()) ? PP_AVANCE.ganados(e) : nivel;
 }
@@ -7077,32 +7062,28 @@ function ppAvancePosicion(src) {
   const l = PP_AVANCE.masLejos(ppAvanceEstado(src), ppAvanceCfg());
   return { mundo: l.mundo, nivel: Math.min(l.nivel, PP_MUNDOS[l.mundo].niveles - 1) };   // acabado el mundo, se queda en su último nivel
 }
-// la portada: ¿hay camino empezado? y por qué nivel (1 a N) va; con el flag, cuenta cualquier dificultad (el más lejos del mundo más alto abierto)
+// la portada: ¿hay camino empezado? y por qué nivel (1 a N) va; cuenta cualquier dificultad (el más lejos del mundo más alto abierto)
 function ppHayCamino() {
-  if (!ppAvanceDificultad()) return !!(SAVE.run && SAVE.run.nivel > 0);
   const f = ppAvanceFuente();
   return !!f && PP_AVANCE.ganados(ppAvanceEstado(f)) > 0;
 }
 function ppNivelPortada() {
-  if (!ppAvanceDificultad()) return SAVE.run.nivel + 1;
   const l = PP_AVANCE.masLejos(ppAvanceEstado(ppAvanceFuente()), ppAvanceCfg());
   return PP_AVANCE.inicio(ppAvanceCfg(), l.mundo) + l.nivel + 1;
 }
 
 ;
-// Fans of Pop · EL CAMINO CON EL AVANCE POR DIFICULTAD (tarea 809, nodo N4, ADR 402): lo que pregunta el camino a PP_AVANCE con el flag `pop-avance-dificultad`.
+// Fans of Pop · EL CAMINO CON EL AVANCE POR DIFICULTAD (tarea 809, nodo N4, ADR 402): lo que pregunta el camino a PP_AVANCE.
 // · ppAvanceVaPor(m, dif): por qué nivel (desde 0) va ese mundo en esa dificultad; cada una avanza por separado (el camino, la ficha, MI NIVEL, SIGUIENTE).
 // · ppAvanceOfrece(m, k): ¿se puede elegir la dificultad k en el mundo m? Ninguna en un mundo cerrado; solo la fácil hasta acabar el tramo de entrada; después, las tres.
 //   Con ella, ppDifAbierto y ppPesAbierta (partida.js) deciden si el camino enseña el selector FÁCIL · DIFÍCIL · PESADILLA y qué nivel se puede tocar.
-// · ppEsPrimeraVez(g, dif): ¿es la primera vez de ese nivel (amigos atrapados)? Sin flag, el nivel global del camino; con él, el siguiente del fácil de SU mundo.
-// · ppAvisoElegirDificultad(): Lola avisa una vez de que ya se puede elegir dificultad (sustituye, con el flag, a los avisos por mundo de modo-nuevo.js).
-// · ppNivelPorDefecto(): el nivel al que entra ppEntra() sin elegir (JUGAR, ¡A JUGAR!, banner de amigos); con el flag, el siguiente del fácil del mundo más alto abierto.
-// Sin el flag nada de esto se usa: el juego es el de siempre.
+// · ppEsPrimeraVez(g, dif): ¿es la primera vez de ese nivel (amigos atrapados)? El siguiente del fácil de SU mundo.
+// · ppAvisoElegirDificultad(): Lola avisa una vez de que ya se puede elegir dificultad (sustituye a los avisos por mundo de antes).
+// · ppNivelPorDefecto(): el nivel al que entra ppEntra() sin elegir (JUGAR, ¡A JUGAR!, banner de amigos); el siguiente del fácil del mundo más alto abierto.
 'use strict';
 const ppAvanceVaPor = (m, dif) => PP_AVANCE.vaPor(ppAvanceEstado(), m, dif === 2 ? 2 : dif ? 1 : 0);   // dif llega como false/true/0/1/2
 const ppAvanceOfrece = (m, k) => PP_AVANCE.dificultades(ppAvanceEstado(), ppAvanceCfg(), m).includes(k);
 function ppEsPrimeraVez(g, dif) {
-  if (!ppAvanceDificultad()) return !dif && g === PP_P.nivel;
   const [m, l] = ppMundoDe(g);
   return PP_AVANCE.primeraVez(ppAvanceEstado(), m, dif || 0, l);
 }
@@ -7121,10 +7102,9 @@ function ppAvisoElegirDificultad() {
   t.appendChild(ppBoton(tr('¡ENTENDIDO!'), 'pp-btn', ppCierra));
   return true;
 }
-// la ficha para entrar sin elegir nivel: con el flag, el siguiente del fácil del mundo más alto abierto (en su nivel 1 si
-// no hay avance; acabado el mundo, su último); sin él, el nivel global de siempre
+// la ficha para entrar sin elegir nivel: el siguiente del fácil del mundo más alto abierto (en su nivel 1 si
+// no hay avance; acabado el mundo, su último)
 function ppNivelPorDefecto() {
-  if (!ppAvanceDificultad()) return PP_P.nivel;
   const m = ppMundoAbierto();
   return PP_AVANCE.inicio(ppAvanceCfg(), m) + Math.min(PP_AVANCE.vaPor(ppAvanceEstado(), m, 0), PP_MUNDOS[m].niveles - 1);
 }

@@ -2,10 +2,9 @@
 // Siempre activo (flag retirado el 01-12-2026).
 // · ppBotonSaltarJefe(t, d): el botón rosa «ABRIR MUNDO n · 40 perlas» en la ventana de perder con el jefe (ppNimFin, js/comun/nim/nimnivel.js).
 // · Las ventanas: «¿Abrir la Pastelería?» (o «Te faltan N perlas»), y «¡Mundo abierto!» con ¡VAMOS! al mapa del mundo nuevo.
-// · ppGanaPendiente(m): al ganar a un jefe pendiente (ppSalaHecha, js/comun/partida/partida.js), deja de estarlo.
 'use strict';
 // lo que dice la regla del jefe que se acaba de perder (los fallos ya cuentan este)
-const ppSaltoOferta = d => PP_SALTO.ofrece(PP_P.nivel, { jefe: d.jefe, dif: d.dif, g: d.g, mundo: d.mundo, fallos: (SAVE.fallos || {})[ppClaveNivel(d)] || 0, mundos: PP_MUNDOS.length }, PP_CFG.saltarJefe);
+const ppSaltoOferta = d => PP_SALTO.ofrece({ jefe: d.jefe, dif: d.dif, toca: PP_AVANCE.ofrecible(ppAvanceEstado(), ppAvanceCfg(), d.mundo), mundo: d.mundo, fallos: (SAVE.fallos || {})[ppClaveNivel(d)] || 0, mundos: PP_MUNDOS.length }, PP_CFG.saltarJefe);
 // «la Pastelería» / «el Jardín» / «los Agujeros Gemelos»: cada frase con su artículo, para que se traduzca entera (`los`: la del plural, región 4)
 const ppConArt = (m, la, el, los = el) => tr({ la, los }[PP_MUNDOS[m].art] || el, { mundo: tr(PP_MUNDOS[m].nombre) });
 
@@ -47,11 +46,10 @@ function ppVentanaAbrirMundo(d) {
 }
 // pagar y saltar: el camino pasa al nivel 1 del mundo siguiente y el jefe queda pendiente
 function ppSaltaJefe(d, r) {
-  const av = ppAvanceDificultad(), e = av ? ppAvanceSaltaJefe(d.mundo) : null;   // con el flag, lo decide PP_AVANCE (js/comun/partida/avance-juego.js)
-  const s = av ? { ok: !!e } : PP_SALTO.salta({ nivel: PP_P.nivel, pendientes: PP_P.pendientes }, d.mundo, ppInicioMundo(r.siguiente));
-  if (!s.ok) { ppAlCamino(); return; }
+  const e = ppAvanceSaltaJefe(d.mundo);   // lo decide PP_AVANCE (js/comun/partida/avance-juego.js)
+  if (!e) { ppAlCamino(); return; }
   if (!ppPerlas(-r.perlas, 'mundo')) { ppFaltanPerlas(r.perlas, () => ppSaltaJefe(d, r), () => ppVentanaAbrirMundo(d)); return; }   // no llegaban de verdad (lo pendiente con el servidor): a la tienda, que vuelve aquí
-  if (av) ppAvanceAplica(e); else { PP_P.nivel = s.nivel; PP_P.pendientes = [...s.pendientes]; }
+  ppAvanceAplica(e);
   ppGuardaCamino(); play('ppVictoria');
   ppVentanaMundoAbierto(r.siguiente);
 }
@@ -60,10 +58,4 @@ function ppVentanaMundoAbierto(m) {
   t.appendChild(ppMiniMundo(m));
   t.insertAdjacentHTML('beforeend', `<p class="pp-sub">${tr('Mundo {n}: {nombre}.', { n: m + 1, nombre: tr(PP_MUNDOS[m].nombre) })}</p>`);
   t.appendChild(ppBoton(tr('¡VAMOS!'), 'pp-btn', () => { ppMapaVer(m, 0); ppAlCamino(); }));
-}
-// al ganar a un jefe: si estaba pendiente deja de estarlo (true); el camino no se mueve, ya iba por delante
-function ppGanaPendiente(m) {
-  const r = PP_SALTO.gana(PP_P.pendientes, m);
-  if (r.ok) PP_P.pendientes = [...r.pendientes];
-  return r.ok;
 }

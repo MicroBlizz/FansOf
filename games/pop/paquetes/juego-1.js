@@ -384,10 +384,6 @@ const PP_AUTOMATICO = (() => {
   let enCurso = false;
   return Object.freeze({ pon: si => { enCurso = !!si; }, enCurso: () => enCurso });
 })();
-// ¿el avance por dificultad (tarea 809, ADR 402) manda al guardar y apuntar victorias? Flag de vida corta, sin `ppEsPruebas()`: está a medias y no se enciende en la alfa todavía (en localhost NUCLEO.flag ya da true).
-// Se pregunta en el momento, nunca se guarda en una constante.
-const ppAvanceDificultad = () => typeof NUCLEO !== 'undefined' && typeof NUCLEO.flag === 'function'
-  && NUCLEO.flag('pop-avance-dificultad', 'Pop: el avance por dificultad (fácil, difícil y pesadilla por mundo) escribe y guarda el avance (tarea 809)', false);
 
 ;
 // Fans of Pop · EL REGISTRO DE MODOS (ADR 285): cómo le pregunta común algo a un modo (duelo, memoria, raid) sin conocerlo.
@@ -418,23 +414,23 @@ if (typeof module !== 'undefined') module.exports = PP_MODOS;
 const PP_RESUMEN_PARTIDA = (() => {
   const num = v => (typeof v === 'number' && isFinite(v) ? v : 0);
   // SAVE.mejor: el récord de estrellas por nivel; 'd' delante = difícil y 'p' = pesadilla (js/comun/tienda/monedero.js, js/comun/amigos/ranking.js)
-  // `todas` (con el flag del avance por dificultad, tarea 809): los niveles pasados cuentan las tres dificultades
-  function niveles(mejor, todas) {
+  // los niveles pasados cuentan las tres dificultades (tarea 809)
+  function niveles(mejor) {
     let pasados = 0, estrellas = 0;
     for (const k of Object.keys(mejor && typeof mejor === 'object' ? mejor : {})) {
       estrellas += num(mejor[k]);
-      if (todas || (k[0] !== 'd' && k[0] !== 'p')) pasados++;
+      pasados++;
     }
     return { pasados, estrellas };
   }
-  function filas(s, todas = false) {
-    const p = s && typeof s === 'object' ? s : {}, n = niveles(p.mejor, todas);
+  function filas(s) {
+    const p = s && typeof s === 'object' ? s : {}, n = niveles(p.mejor);
     return [['Niveles pasados', n.pasados], ['Estrellas de los niveles', n.estrellas], ['Monedas', num(p.monedas)], ['Perlas', num(p.perlas)], ['Corazones', num(p.vidas)]];
   }
   return Object.freeze({ filas });
 })();
 // el gancho que busca core (cuenta.js): un juego con su propia partida define resumenPartida(s)
-function resumenPartida(s) { return PP_RESUMEN_PARTIDA.filas(s, ppAvanceDificultad()); }
+function resumenPartida(s) { return PP_RESUMEN_PARTIDA.filas(s); }
 
 ;
 // Fans of Pop · COMPAÑEROS DE LA REGIÓN 2 «Valle Arcoíris» (datos; tarea #152, nodo B3; diseño en docs/pop/tarea-152/companeros-region-2.md): 10 de rescate

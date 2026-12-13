@@ -68,7 +68,7 @@ function ppPideAAmigos(boton) {
 }
 function ppBotonPedirCorazones(t) {
   ppPedirPrepara();   // por adelantado: al tocar ya estará
-  const b = ppBoton(tr('PEDIR A AMIGOS'), 'pp-btn2 pp-verde', () => ppPideAAmigos(b));
+  const b = ppBoton(tr('PEDIR A AMIGOS'), 'pp-btn2 pp-social', () => ppPideAAmigos(b));
   t.appendChild(b);
 }
 // en el mapa, con algún corazón gastado: un botón pequeño sobre cada corazón de la fila (x0, x0 + paso…, a la altura y),

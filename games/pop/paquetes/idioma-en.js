@@ -42,8 +42,6 @@ IDIOMA.add({
   "Tienes:": "You have:",
   "HUECO MÁS": "EXTRA SLOT",
   "A por 3 estrellas": "Go for 3 stars",
-  "¡Mundo {n} ganado en difícil! Eres una máquina de plops.": "World {n} won on hard! You are a plop machine.",
-  "Se abre el difícil de {nombre}: de noche y con menos toques.": "{nombre} hard opens: at night and with fewer taps.",
   "¡Ya tienes corazones!": "You have hearts again!",
   "El siguiente corazón llega en {t}": "Next heart in {t}",
   "LLENAR": "REFILL",
@@ -328,8 +326,6 @@ IDIOMA.add({
   "Pesadilla": "Nightmare",
   "FÁCIL": "EASY",
   "PESADILLA": "NIGHTMARE",
-  "¡Has ganado el mundo {n} en PESADILLA! Ni el CEO se lo cree.": "You beat world {n} on NIGHTMARE! Not even the CEO can believe it.",
-  "¡Mundo {n} ganado en difícil! Se abre su PESADILLA: fondo rojo.": "World {n} won on hard! Its NIGHTMARE opens: red background.",
   "Fallar cuesta un corazón; vuelve uno cada 30 minutos. Gana al jefe y se abre el difícil.": "Failing costs a heart; one comes back every 30 minutes. Beat the boss to unlock hard mode.",
   // mundos 7 a 10
   "Bosque de hadas": "Fairy Forest",
@@ -477,18 +473,9 @@ IDIOMA.add({
   // el letrero cuando el rival abre un nivel con duelo (tarea #180, js/comun/nim/nimnivel.js)
   "¡Empieza {n}!": "{n} goes first!",
   "¡Empieza el CEO!": "The CEO goes first!",
-  // el aviso de Lola de un modo recién abierto y su marca en el mapa (tarea #350, js/comun/camino/modo-nuevo.js)
-  "¡Difícil abierto!": "Hard mode unlocked!",
-  // con el flag del avance por dificultad (tarea 809): Lola avisa una vez de que ya se elige dificultad (js/comun/partida/avance-camino.js)
+  // el avance por dificultad (tarea 809): Lola avisa una vez de que ya se elige dificultad (js/comun/partida/avance-camino.js)
   "¡Ya puedes elegir dificultad!": "You can pick a difficulty now!",
   "En cada mundo abierto puedes jugar FÁCIL, DIFÍCIL o PESADILLA. Cada una lleva su propio camino, y ganar al jefe de cualquiera abre el mundo siguiente.": "In every open world you can play EASY, HARD or NIGHTMARE. Each one has its own path, and beating the boss on any of them opens the next world.",
-  "¡Pesadilla abierta!": "Nightmare unlocked!",
-  "Has abierto el modo difícil de la {mundo}: niveles de noche con el doble de monedas.": "You unlocked hard mode in {mundo}: night levels with double coins.",
-  "Has abierto el modo difícil de los {mundo}: niveles de noche con el doble de monedas.": "You unlocked hard mode in {mundo}: night levels with double coins.",
-  "Has abierto el modo difícil del {mundo}: niveles de noche con el doble de monedas.": "You unlocked hard mode in {mundo}: night levels with double coins.",
-  "Has abierto la Pesadilla de la {mundo}: el modo más duro, con fondo rojo.": "You unlocked Nightmare in {mundo}: the toughest mode, on a red background.",
-  "Has abierto la Pesadilla de los {mundo}: el modo más duro, con fondo rojo.": "You unlocked Nightmare in {mundo}: the toughest mode, on a red background.",
-  "Has abierto la Pesadilla del {mundo}: el modo más duro, con fondo rojo.": "You unlocked Nightmare in {mundo}: the toughest mode, on a red background.",
   "NUEVO": "NEW",
 });
 
@@ -1660,7 +1647,7 @@ IDIOMA.add({
   "¿En qué año naciste?": "What year were you born?",
   "Año de nacimiento": "Year of birth",
   "Así te enseñamos lo que toca. No guardamos tu año, solo si eres menor.": "This way we show you what fits. We don't keep your year, only whether you're a minor.",
-  "Escribe un año de cuatro cifras, por ejemplo 2012.": "Type a four-digit year, for example 2012.",
+  "Ese año no vale. Escribe el año en que naciste con cuatro cifras, por ejemplo 2012.": "That year doesn't work. Type the year you were born in four digits, for example 2012.",
   "Las compras no están disponibles para menores": "Purchases are not available for minors",
   "No disponible para menores": "Not available for minors",
   "Se abre pagando {p}.": "Opens by paying {p}.",

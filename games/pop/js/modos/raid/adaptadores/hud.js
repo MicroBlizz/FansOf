@@ -24,7 +24,7 @@ const PP_RAID_HUD = (() => {
       <div class="pp-raid-barra pp-raid-vida"><i></i><span class="pp-raid-ico" data-k="i-burbujas" data-px="34"></span><b></b></div>
     </div>
     <p class="pp-raid-bocadillo" hidden></p>
-    <div class="pp-raid-pedir" hidden><button type="button" class="pp-btn2 pp-verde"></button></div>
+    <div class="pp-raid-pedir" hidden><button type="button" class="pp-btn2 pp-social"></button></div>
     <div class="pp-raid-chat"></div>
     <div class="pp-raid-zoom"><button type="button" class="pp-raid-mas">+</button><button type="button" class="pp-raid-menos">&minus;</button></div>
     <p class="pp-raid-aviso" hidden></p>

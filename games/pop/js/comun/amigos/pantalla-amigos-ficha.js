@@ -30,8 +30,7 @@ function ppAmFichaPinta(t, f, a) {
   t.appendChild(ppPerfilLienzo(f.perfil, f.nombre));   // su tarjeta como en el VS, con su nombre (tarea 576)
   if (!f.cifras) { t.appendChild(ppAmEl('p', 'pp-sub', tr('Todavía no ha subido sus cifras. Le saldrán cuando juegue con la última versión.'))); if (a) t.appendChild(ppAmHojaBotones(a, true)); return; }
   const chips = ppAmEl('div', 'pp-amf-chips');
-  const puntos = ppAvanceDificultad();
-  chips.append(ppAmFichaPastilla('i-estrella', puntos ? f.puntos : f.estrellas, (puntos ? tr('puntos') : tr('estrellas')), 'pp-amf-oro'),
+  chips.append(ppAmFichaPastilla('i-estrella', f.puntos, tr('puntos'), 'pp-amf-oro'),
     ppAmFichaPastilla('i-racha', f.dias, tr('días seguidos'), 'pp-amf-naranja'));
   const planeta = document.createElement('span'); planeta.innerHTML = ppIcono('i-planeta', 36, '#7ec8ff');
   t.appendChild(chips);

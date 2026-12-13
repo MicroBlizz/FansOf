@@ -53,7 +53,7 @@ function ppAyudaSinPerlas(k, conAnuncio, da) {
   const precio = R.precio(PP_CFG.ayudas[k], cfg);
   if (precio && R.quedanMonedas(e, k, cfg) > 0) {
     const falta = precio - (SAVE.monedas || 0);
-    const b = ppBoton('', 'pp-btn2 pp-verde pp-compra-monedas', () => {
+    const b = ppBoton('', 'pp-btn2 pp-pago pp-compra-monedas', () => {
       if (R.quedanMonedas(hoy(), k, cfg) <= 0 || !ppCobra(precio)) return;
       apunta(R.conMonedas(hoy(), k)); da(1);
     });

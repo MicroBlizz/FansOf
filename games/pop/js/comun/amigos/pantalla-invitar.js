@@ -135,7 +135,7 @@ function ppInvCabeza() {
   const pie = ppAmEl('div', 'pp-am-pie pp-am-pie-suelto pp-am-columna');
   const comparte = ppBoton(tr('COMPARTIR MI ENLACE'), 'pp-btn2 pp-azul', () => ppAmInvita(comparte));
   const copia = ppBoton(tr('COPIAR CÓDIGO'), 'pp-btn2 pp-oro', () => ppInvCopiaCodigo(copia));
-  const escribe = ppBoton(tr('ESCRIBIR CÓDIGO'), 'pp-btn2 pp-sec', ppInvVentanaCodigo);   // añadir a un amigo a mano (Pepins, 10-12-2026)
+  const escribe = ppBoton(tr('ESCRIBIR CÓDIGO'), 'pp-btn2 pp-social', ppInvVentanaCodigo);   // añadir a un amigo a mano (Pepins, 10-12-2026)
   pie.append(comparte, copia, escribe, ppAmEl('p', 'pp-am-estado'));
   caja.appendChild(pie);
   return caja;

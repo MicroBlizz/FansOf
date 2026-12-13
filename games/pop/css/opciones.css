@@ -11,8 +11,8 @@
 .pp-op .opt-row .row { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
 .pp-op-grupo { margin: 10px 4px 0; font-size: 17px; font-weight: 700; letter-spacing: 0.06em; color: #b8236a; text-align: left; }
 .pp-op-grupo:first-child { margin-top: 0; }
-/* los botones que ponen las filas de core (interruptor, Cuenta, Datos, Ahorro): las burbujas turquesa de Pop */
-#pp-ui .pp-op .btn-ghost { --c1: var(--pp-sec1); --c2: var(--pp-sec2); --borde: var(--pp-sec-b); flex: none; max-width: 100%; box-sizing: border-box;
+/* los botones que ponen las filas de core (interruptor, Cuenta, Datos, Ahorro): las burbujas celestes de Pop */
+#pp-ui .pp-op .btn-ghost { --c1: var(--pp-cie1); --c2: var(--pp-cie2); --borde: var(--pp-cie-b); flex: none; max-width: 100%; box-sizing: border-box;
   font-size: 17px; line-height: 1; min-height: 48px; padding: 10px 16px; border: 0; border-radius: 999px; white-space: normal;
   background: linear-gradient(180deg, var(--c1) 0%, var(--c2) 100%); box-shadow: inset 0 0 0 3px var(--borde), 0 4px 0 0 var(--borde); text-shadow: 0 2px 0 var(--borde); }
 #pp-ui .pp-op .btn-ghost.danger { --c1: #ffb4a0; --c2: #ff6a4a; --borde: #b8361c; }

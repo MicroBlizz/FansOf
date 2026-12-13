@@ -21,15 +21,15 @@ function ppGuardaCamino() {
 function ppSigueCamino() { if (!SAVE.run || SAVE.run.v !== 2) return false; PP_P = Object.assign({ T: null, dif: {}, estD: {}, pes: {}, estP: {}, pendientes: [] }, JSON.parse(JSON.stringify(SAVE.run))); PP_P = PP_AVANCE.migra(PP_P, ppAvanceCfg()); return true; }   // la migración solo añade (js/comun/partida/avance-juego.js)
 // --- el jefe PENDIENTE (tarea #95, js/comun/camino/saltar-jefe.js): PP_P.pendientes = mundos cuyo jefe se saltó pagando perlas; el camino ya va por delante ---
 const ppPendiente = m => PP_SALTO.esPendiente(PP_P.pendientes, m);
-// --- el modo difícil: se abre al ganar al jefe (PP_P.dif[m] = niveles pasados); con el flag, todo mundo abierto ofrece las tres tras el tramo ---
-const ppDifAbierto = m => (ppAvanceDificultad() ? ppAvanceOfrece(m, 1) : PP_SALTO.difAbierto(PP_P.nivel, ppInicioMundo(m) + PP_MUNDOS[m].niveles, ppPendiente(m)));
-// por qué nivel (desde 0) va el camino de ese mundo y modo; con el flag, el avance de ese modo (avance-camino.js)
-const ppVaPor = (m, dif) => ppAvanceDificultad() ? ppAvanceVaPor(m, dif) : (dif === 2 ? (PP_P.pes || {})[m] || 0 : dif ? PP_P.dif[m] || 0 : PP_SALTO.vaPor(PP_P.nivel, ppInicioMundo(m), PP_MUNDOS[m].niveles, ppPendiente(m)));
+// --- el modo difícil: se abre al ganar al jefe (PP_P.dif[m] = niveles pasados); todo mundo abierto ofrece las tres tras el tramo ---
+const ppDifAbierto = m => ppAvanceOfrece(m, 1);
+// por qué nivel (desde 0) va el camino de ese mundo y modo; el avance de ese modo (avance-camino.js)
+const ppVaPor = (m, dif) => ppAvanceVaPor(m, dif);
 // la PESADILLA se abre al ganar su difícil entero (mundos/niveles.js, ppNivelPesadilla)
-const ppPesAbierta = m => (ppAvanceDificultad() ? ppAvanceOfrece(m, 2) : (PP_P.dif[m] || 0) >= PP_MUNDOS[m].niveles);
+const ppPesAbierta = m => ppAvanceOfrece(m, 2);
 const ppEstDe = dif => (dif === 2 ? (PP_P.estP = PP_P.estP || {}) : dif ? PP_P.estD : PP_P.est);   // el récord de estrellas de ese modo
 // el mundo del camino ahora; sin partida abierta, el guardado o el primero
-const ppMundoActual = () => ppMundoAbierto();   // js/comun/partida/avance-juego.js: con el flag, el más alto abierto en cualquier dificultad (tarea 809)
+const ppMundoActual = () => ppMundoAbierto();   // js/comun/partida/avance-juego.js: el más alto abierto en cualquier dificultad (tarea 809)
 // el equipo que ayuda en el nivel `d`: el de su modo (js/comun/coleccion/coleccion-juego.js, tarea #142)
 // (en una práctica guiada, nadie: ni premios, ni habilidades, ni carga de saltos; js/comun/practicas/practica-juego.js)
 const ppEquipoNivel = d => (d && d.practica ? [] : ppEquipoDe(ppModoDeNivel(d)));
@@ -139,14 +139,9 @@ function ppTutorialesNivel(d) {
   if (SAVE.monedas > 0) ppTutorial('monedas');
   if (PP_P && PP_P.T && PP_ZOOM.activo(PP_P.T.n)) ppTutorial('zoom');   // tarea 571: el zoom con los dedos de los tableros de 7x7 o más
 }
-// el camino solo avanza si era el siguiente nivel. `saltado`: era un jefe pendiente (saltar-jefe-juego.js): cuenta como nuevo, el camino ya iba por delante
+// el camino solo avanza si era el siguiente nivel de esa dificultad; `saltado`: era un jefe pendiente (saltar-jefe-juego.js): cuenta como nuevo, el camino ya iba por delante
 function ppAvanzaCamino(d, g) {
-  if (ppAvanceDificultad()) return ppAvanceGana(d, g);   // con el flag: la pieza PP_AVANCE manda (js/comun/partida/avance-juego.js)
-  if (d.dif === 2) { PP_P.pes = PP_P.pes || {}; if (d.l - 1 !== (PP_P.pes[d.mundo] || 0)) return { nuevo: false }; PP_P.pes[d.mundo] = d.l; return { nuevo: true }; }
-  if (d.dif) { if (d.l - 1 !== (PP_P.dif[d.mundo] || 0)) return { nuevo: false }; PP_P.dif[d.mundo] = d.l; return { nuevo: true }; }
-  if (g === PP_P.nivel) { PP_P.nivel++; return { nuevo: true }; }
-  if (d.jefe && ppGanaPendiente(d.mundo)) return { nuevo: true, saltado: true };
-  return { nuevo: false };
+  return ppAvanceGana(d, g);   // la pieza PP_AVANCE manda (js/comun/partida/avance-juego.js)
 }
 function ppSalaHecha() {
   const T = PP_P.T, d = T.d, g = d.g; play('ppSala');
@@ -169,19 +164,21 @@ function ppSalaHecha() {
   T.antes = { racha: SAVE.racha || 0, hucha: SAVE.hucha || 0, nuevo };   // la pantalla de victoria enseña lo que suman la racha y la hucha
   if (nuevo) ppPremiosCandy(d, T.estrellas);   // racha, hucha y puntos del pase (js/comun/pase/pase.js y js/comun/tienda/ofertas.js)
   ppViasAlGanar(T, nuevo, presos);   // rescate, cofre, jefe y duelos dan compañeros (js/comun/coleccion/companeros-vias.js)
-  if (ppVentanaJefe(d, nuevo, saltado, abre)) return;
+  if (ppVentanaJefe(d, nuevo, abre)) return;
   if (!presos.length) { ppVentanaSalaHecha(); return; }
   play('ppRescate');
-  if (T.rescates) ppVentanaRescateCole(T.rescates); else ppVentanaRescate(presos);   // con el flag, ya están en la colección
+  if (T.rescates) ppVentanaRescateCole(T.rescates); else ppVentanaRescate(presos);   // ya están en la colección
 }
-// la ventana del jefe ganado; devuelve si salió. Con el flag (tarea 809) solo si este jefe abre un mundo (`abre`), en cualquier dificultad
-function ppVentanaJefe(d, nuevo, saltado, abre) {
+// la ventana del jefe ganado; devuelve si salió. Sale si este jefe abre un mundo (`abre`, en cualquier dificultad), o si es el jefe fácil del último
+// mundo del juego (¡Pronto llegan más mundos!), o si con él toca el final de una región (solo con una victoria fácil, ppHistoriaFinal)
+function ppVentanaJefe(d, nuevo, abre) {
   if (!nuevo || !d.jefe) return false;
-  if (ppAvanceDificultad()) { if (abre === null) return false; play('ppVictoria'); ppVentanaMundoAbre(abre, d.dif); return true; }
+  if (abre === null && (d.dif || !ppVentanaJefeToca(d))) return false;
   play('ppVictoria');
-  if (d.dif) ppVentanaMundoNuevo(d.dif); else ppVentanaMundoNuevo(false, saltado);
+  ppVentanaMundoAbre(abre, d.dif);
   return true;
 }
+const ppVentanaJefeToca = d => d.mundo + 1 >= PP_MUNDOS.length || ppHistoriaFinal(0) !== '';
 // un amigo se une al equipo (si está lleno, `fuera` es el que se va)
 function ppRecluta(id, fuera) {
   if (fuera) { PP_P.equipo = PP_P.equipo.filter(k => k !== fuera); delete PP_P.carga[fuera]; }

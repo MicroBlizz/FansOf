@@ -575,7 +575,7 @@ function ppPideAAmigos(boton) {
 }
 function ppBotonPedirCorazones(t) {
   ppPedirPrepara();   // por adelantado: al tocar ya estará
-  const b = ppBoton(tr('PEDIR A AMIGOS'), 'pp-btn2 pp-verde', () => ppPideAAmigos(b));
+  const b = ppBoton(tr('PEDIR A AMIGOS'), 'pp-btn2 pp-social', () => ppPideAAmigos(b));
   t.appendChild(b);
 }
 // en el mapa, con algún corazón gastado: un botón pequeño sobre cada corazón de la fila (x0, x0 + paso…, a la altura y),
@@ -653,7 +653,7 @@ async function ppCorazonRegala(codigo, aviso, botones, seguir) {
   botones.hidden = false; botones.replaceChildren(seguir());
 }
 function ppCorazonSeguir(v) {
-  if (v.seguir === 'jugar') return ppBoton(tr('JUGAR YO TAMBIÉN'), 'pp-btn2 pp-verde', () => { ppCierra(); ppEmpieza(false); });
+  if (v.seguir === 'jugar') return ppBoton(tr('JUGAR YO TAMBIÉN'), 'pp-btn2 pp-social', () => { ppCierra(); ppEmpieza(false); });
   return ppBoton(tr('VOLVER'), 'pp-btn2 pp-azul', ppCierra);
 }
 function ppCorazonVentanaEnlace(codigo, q) {
@@ -666,7 +666,7 @@ function ppCorazonVentanaEnlace(codigo, q) {
   const aviso = t.querySelector('#pp-cz-aviso'), botones = document.createElement('div');
   botones.className = 'pp-cz-botones';
   aviso.textContent = v.aviso ? ppCorazonAviso(v.aviso) : '';
-  if (v.regalar) botones.appendChild(ppBoton(tr('REGALAR UN CORAZÓN'), 'pp-btn2 pp-verde', () => ppCorazonRegala(codigo, aviso, botones, () => ppCorazonSeguir(v))));
+  if (v.regalar) botones.appendChild(ppBoton(tr('REGALAR UN CORAZÓN'), 'pp-btn2 pp-social', () => ppCorazonRegala(codigo, aviso, botones, () => ppCorazonSeguir(v))));
   if (v.pedir) ppBotonPedirCorazones(botones);
   if (!v.regalar) botones.appendChild(ppCorazonSeguir(v));
   t.appendChild(botones);
@@ -794,7 +794,7 @@ function ppVentanaBuzonResultado(suma, quedan) {
 }
 function ppBotonRecoger(estado) {
   const lleno = ppAmigosBote() ? tr('Tu bote está lleno') : tr('Tienes los corazones llenos');
-  const b = ppBoton(estado === 'lleno' ? lleno : tr('RECOGER'), 'pp-btn2 pp-verde', () => ppBuzonRecoge(b));
+  const b = ppBoton(estado === 'lleno' ? lleno : tr('RECOGER'), 'pp-btn2 pp-cobrar', () => ppBuzonRecoge(b));
   b.disabled = estado !== 'recoge' || PP_BUZON.recogiendo;
   return b;
 }
@@ -839,10 +839,7 @@ const ppAmAviso = motivo => (PP_AM_AVISO[motivo] ? PP_AM_AVISO[motivo]() : AMIGO
 function ppAmigosPosicion() {
   const run = PP_P || (SAVE.run && SAVE.run.v === 2 ? SAVE.run : null);
   if (!run) return { mundo: 0, nivel: 0 };
-  if (ppAvanceDificultad()) return ppAvancePosicion(run);   // el mundo más alto y el avance más largo en él, en cualquier dificultad (tarea 809)
-  const mundo = ppMundoDe(Math.min(run.nivel || 0, PP_TOTAL_NIVELES - 1))[0];
-  const nivel = PP_SALTO.vaPor(run.nivel || 0, ppInicioMundo(mundo), PP_MUNDOS[mundo].niveles, PP_SALTO.esPendiente(run.pendientes || [], mundo));
-  return { mundo, nivel: Math.min(nivel, PP_MUNDOS[mundo].niveles - 1) };   // acabado el mundo, se queda en su último nivel
+  return ppAvancePosicion(run);   // el mundo más alto y el avance más largo en él, en cualquier dificultad (tarea 809)
 }
 /* ---------- el latido ---------- */
 const ppAmLatidoBueno = () => (PP_AM.latido && PP_AM.latido.ok ? PP_AM.latido : null);
@@ -1549,7 +1546,7 @@ function ppInvCabeza() {
   const pie = ppAmEl('div', 'pp-am-pie pp-am-pie-suelto pp-am-columna');
   const comparte = ppBoton(tr('COMPARTIR MI ENLACE'), 'pp-btn2 pp-azul', () => ppAmInvita(comparte));
   const copia = ppBoton(tr('COPIAR CÓDIGO'), 'pp-btn2 pp-oro', () => ppInvCopiaCodigo(copia));
-  const escribe = ppBoton(tr('ESCRIBIR CÓDIGO'), 'pp-btn2 pp-sec', ppInvVentanaCodigo);   // añadir a un amigo a mano (Pepins, 10-12-2026)
+  const escribe = ppBoton(tr('ESCRIBIR CÓDIGO'), 'pp-btn2 pp-social', ppInvVentanaCodigo);   // añadir a un amigo a mano (Pepins, 10-12-2026)
   pie.append(comparte, copia, escribe, ppAmEl('p', 'pp-am-estado'));
   caja.appendChild(pie);
   return caja;

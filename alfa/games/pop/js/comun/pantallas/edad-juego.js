@@ -17,7 +17,7 @@ function ppAntesDeVender(siVende, alNo) {
 }
 function ppEdadRespuesta(texto, siAdulto, alNo) {
   const r = PP_EDAD.clasifica(texto, new Date().getFullYear(), PP_CFG.edad.mayor);
-  if (!r.ok) { const e = $pp('#pp-edad-error'); if (e) e.textContent = tr('Escribe un año de cuatro cifras, por ejemplo 2012.'); play('deny'); return; }
+  if (!r.ok) { const e = $pp('#pp-edad-error'); if (e) e.textContent = tr('Ese año no vale. Escribe el año en que naciste con cuatro cifras, por ejemplo 2012.'); play('deny'); return; }
   SAVE.edad = r.edad; ppGuarda(); ppCierra();
   if (r.edad === 'adulto') siAdulto(); else if (alNo) alNo();
 }

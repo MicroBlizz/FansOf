@@ -1,8 +1,8 @@
 {
- "build": 1972,
- "hash": "7cfe37e",
- "fecha": "2026-12-13T10:27:26Z",
- "mensaje": "Tácticas: el botón del anuncio no se hunde mientras cuenta (tarea 846 del tablero)",
+ "build": 1973,
+ "hash": "9d60b83",
+ "fecha": "2026-12-13T12:02:37Z",
+ "mensaje": "Pop: la ficha de cobros cuenta el aviso del año que no vale (tarea 424 del tablero)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

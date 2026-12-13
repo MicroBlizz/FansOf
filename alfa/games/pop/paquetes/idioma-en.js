@@ -1660,7 +1660,7 @@ IDIOMA.add({
   "¿En qué año naciste?": "What year were you born?",
   "Año de nacimiento": "Year of birth",
   "Así te enseñamos lo que toca. No guardamos tu año, solo si eres menor.": "This way we show you what fits. We don't keep your year, only whether you're a minor.",
-  "Escribe un año de cuatro cifras, por ejemplo 2012.": "Type a four-digit year, for example 2012.",
+  "Ese año no vale. Escribe el año en que naciste con cuatro cifras, por ejemplo 2012.": "That year doesn't work. Type the year you were born in four digits, for example 2012.",
   "Las compras no están disponibles para menores": "Purchases are not available for minors",
   "No disponible para menores": "Not available for minors",
   "Se abre pagando {p}.": "Opens by paying {p}.",

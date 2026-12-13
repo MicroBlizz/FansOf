@@ -1,8 +1,8 @@
 {
- "build": 1971,
- "hash": "982fde1",
- "fecha": "2026-12-13T09:41:34Z",
- "mensaje": "Aviso de actualizar: en la app toma el plugin de Capacitor.Plugins, como las compras; con solo registerPlugin no arrancaba nunca (tarea 777 del tablero)",
+ "build": 1972,
+ "hash": "7cfe37e",
+ "fecha": "2026-12-13T10:27:26Z",
+ "mensaje": "Tácticas: el botón del anuncio no se hunde mientras cuenta (tarea 846 del tablero)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

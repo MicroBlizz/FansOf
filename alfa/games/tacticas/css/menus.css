@@ -86,5 +86,12 @@ body { background: #08030c; }
 .btn-ghost { font-family: var(--f-disp); font-size: 17px; line-height: 1; padding: 10px 14px 6px; border-radius: 14px; border: 3px solid var(--ol); background: var(--panel-hi); color: #fff; cursor: pointer; box-shadow: 0 4px 0 var(--ol), inset 0 3px 0 rgba(255,255,255,.3); }
 .btn-ghost:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ol); }
 .btn-ghost.danger { background: linear-gradient(to bottom, #ff6b7a, #b0213a); }
+/* el anuncio con premio de core (core/js/sistema/anuncios.js y core/css/anuncio-propio.css): Tácticas no tiene los botones grandes de core,
+   así que el de «Recoger premio» y el de la pregunta del permiso llevan aquí el aspecto de sus botones, naranja como «Jugar» (tarea 846) */
+.en-ad .btn-big { font-family: var(--f-disp); font-size: 30px; line-height: 1; padding: 14px 24px 10px; border-radius: 20px; border: 4px solid var(--ol); cursor: pointer;
+  background: linear-gradient(var(--naranja-l), var(--naranja)); color: #fff; box-shadow: 0 6px 0 var(--ol), inset 0 3px 0 rgba(255,255,255,.4); }
+.en-ad .btn-big:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 3px 0 var(--ol), inset 0 3px 0 rgba(255,255,255,.4); }
+.en-ad .btn-big:disabled { background: var(--panel-hi); filter: none; color: var(--tinta-2); cursor: default; }
+.en-ad .btn-link { background: none; border: 0; color: var(--tinta-2); font: 800 18px var(--f-ui); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .cf-body { text-align: center; }
 .cf-body small { display: block; margin-top: 6px; color: var(--tinta-3); }

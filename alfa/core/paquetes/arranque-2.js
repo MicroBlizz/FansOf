@@ -518,7 +518,7 @@ if (typeof module !== 'undefined') module.exports = PUERTA_CARGA;
   ];
 
   // las pantallas comunes: un juego pide la primera y se cargan todas, en este orden
-  const ESTILOS_COMUNES = ['../../core/css/menus.css', '../../core/css/menus-tienda.css', '../../core/css/menus-extra.css', '../../core/css/menus-pases.css', '../../core/css/miniaturas.css', '../../core/css/tienda-gemas.css'];
+  const ESTILOS_COMUNES = ['../../core/css/menus.css', '../../core/css/menus-tienda.css', '../../core/css/menus-extra.css', '../../core/css/anuncio-propio.css', '../../core/css/menus-pases.css', '../../core/css/miniaturas.css', '../../core/css/tienda-gemas.css'];
 
   const listas = Object.freeze({ DICCIONARIOS: Object.freeze(DICCIONARIOS), COMUN: Object.freeze(COMUN), LIGERO: Object.freeze(LIGERO), ESTILOS_COMUNES: Object.freeze(ESTILOS_COMUNES) });
   if (typeof NUCLEO_PIEZAS !== 'undefined') NUCLEO_PIEZAS.listas = listas;

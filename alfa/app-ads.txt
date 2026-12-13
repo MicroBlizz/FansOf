@@ -1,0 +1,2 @@
+# Fans Of · vendedores autorizados de anuncios en nuestras apps (IAB app-ads.txt): AdMob en la app de Pop (docs/guia/core/anuncios.md, ADR 409).
+google.com, pub-8817370304023385, DIRECT, f08c47fec0942fa0

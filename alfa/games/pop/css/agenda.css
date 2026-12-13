@@ -62,7 +62,7 @@
 .pp-ag-flecha { width: 110px; height: 78px; border: 0; border-radius: 99px; background: linear-gradient(var(--pp-prin1), var(--pp-prin2)); box-shadow: 0 6px 0 var(--pp-prin-b);
   font: inherit; font-size: 40px; font-weight: 700; color: #fff; cursor: pointer; }
 .pp-ag-centro { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 20px; font-weight: 600; color: #6a2a5a; }
-.pp-ag-indice { min-width: 170px; min-height: 60px; border: 0; border-radius: 99px; background: linear-gradient(var(--pp-sec1), var(--pp-sec2)); box-shadow: 0 5px 0 var(--pp-sec-b);
+.pp-ag-indice { min-width: 170px; min-height: 60px; border: 0; border-radius: 99px; background: linear-gradient(var(--pp-cie1), var(--pp-cie2)); box-shadow: 0 5px 0 var(--pp-cie-b);
   font: inherit; font-size: 26px; font-weight: 700; color: #fff; cursor: pointer; }
 
 /* la barra de regalos (tarea 823, opción B de Pepins 11-12-2026; js/comun/agenda/agenda-regalos.js): un regalo cada 10 páginas y el cofre al final */

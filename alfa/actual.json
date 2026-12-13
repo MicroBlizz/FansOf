@@ -1,8 +1,8 @@
 {
- "build": 1975,
- "hash": "2c53d7e",
- "fecha": "2026-12-13T14:16:07Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-m7rxfw",
+ "build": 1976,
+ "hash": "efcc2af",
+ "fecha": "2026-12-13T15:39:04Z",
+ "mensaje": "Pop: fuera el turquesa de los botones, cada función su color (tarea 416 del tablero, ADR 421)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

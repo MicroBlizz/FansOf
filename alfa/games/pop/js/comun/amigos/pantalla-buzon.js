@@ -91,7 +91,7 @@ function ppVentanaBuzonResultado(suma, quedan) {
 }
 function ppBotonRecoger(estado) {
   const lleno = ppAmigosBote() ? tr('Tu bote está lleno') : tr('Tienes los corazones llenos');
-  const b = ppBoton(estado === 'lleno' ? lleno : tr('RECOGER'), 'pp-btn2 pp-verde', () => ppBuzonRecoge(b));
+  const b = ppBoton(estado === 'lleno' ? lleno : tr('RECOGER'), 'pp-btn2 pp-cobrar', () => ppBuzonRecoge(b));
   b.disabled = estado !== 'recoge' || PP_BUZON.recogiendo;
   return b;
 }

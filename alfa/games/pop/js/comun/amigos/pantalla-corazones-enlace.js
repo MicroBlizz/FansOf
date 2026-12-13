@@ -15,7 +15,7 @@ async function ppCorazonRegala(codigo, aviso, botones, seguir) {
   botones.hidden = false; botones.replaceChildren(seguir());
 }
 function ppCorazonSeguir(v) {
-  if (v.seguir === 'jugar') return ppBoton(tr('JUGAR YO TAMBIÉN'), 'pp-btn2 pp-verde', () => { ppCierra(); ppEmpieza(false); });
+  if (v.seguir === 'jugar') return ppBoton(tr('JUGAR YO TAMBIÉN'), 'pp-btn2 pp-social', () => { ppCierra(); ppEmpieza(false); });
   return ppBoton(tr('VOLVER'), 'pp-btn2 pp-azul', ppCierra);
 }
 function ppCorazonVentanaEnlace(codigo, q) {
@@ -28,7 +28,7 @@ function ppCorazonVentanaEnlace(codigo, q) {
   const aviso = t.querySelector('#pp-cz-aviso'), botones = document.createElement('div');
   botones.className = 'pp-cz-botones';
   aviso.textContent = v.aviso ? ppCorazonAviso(v.aviso) : '';
-  if (v.regalar) botones.appendChild(ppBoton(tr('REGALAR UN CORAZÓN'), 'pp-btn2 pp-verde', () => ppCorazonRegala(codigo, aviso, botones, () => ppCorazonSeguir(v))));
+  if (v.regalar) botones.appendChild(ppBoton(tr('REGALAR UN CORAZÓN'), 'pp-btn2 pp-social', () => ppCorazonRegala(codigo, aviso, botones, () => ppCorazonSeguir(v))));
   if (v.pedir) ppBotonPedirCorazones(botones);
   if (!v.regalar) botones.appendChild(ppCorazonSeguir(v));
   t.appendChild(botones);

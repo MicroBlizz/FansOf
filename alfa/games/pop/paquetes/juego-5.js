@@ -6700,7 +6700,7 @@ function ppVentanaDuelos() {
   const col = document.createElement('div'); col.className = 'pp-columna'; t.appendChild(col);
   col.appendChild(ppBoton(tr('CONTRA EL CEO'), 'pp-btn', () => ppDueloCeoCuando(() => { ppCierra(); ppNuevoDuelo(); })));
   col.appendChild(ppBoton(tr('RIVAL AL AZAR'), 'pp-btn2 pp-rosa', ppPvpBuscar));
-  col.appendChild(ppBoton(tr('RETAR A UN AMIGO'), 'pp-btn2 pp-verde', ppPvpCrear));
+  col.appendChild(ppBoton(tr('RETAR A UN AMIGO'), 'pp-btn2 pp-social', ppPvpCrear));
   col.appendChild(ppBoton(tr('TENGO UN CÓDIGO'), 'pp-btn2 pp-azul', ppPvpPideCodigo));
   t.insertAdjacentHTML('beforeend', `<p class="pp-sub"><small>${tr('Victorias contra gente: {g} · Derrotas: {p}', { g: (SAVE.pvp || {}).gan || 0, p: (SAVE.pvp || {}).per || 0 })}</small></p>`);
   ppBotonVolver(t, ppCierra, { tema: 'duelos' });
@@ -7395,7 +7395,7 @@ function ppMemOfreceSeguir(M, rondas) {
 }
 // se apaga al primer toque (un doble toque no abre dos anuncios); si no se ve entero, vuelve a encenderse
 function ppMemBotonAnuncio(M) {
-  const b = ppBoton(ppTextoAnuncio('VER ANUNCIO: SEGUIR', 'GRATIS: SEGUIR'), 'pp-btn2 pp-sec', () => {
+  const b = ppBoton(ppTextoAnuncio('VER ANUNCIO: SEGUIR', 'GRATIS: SEGUIR'), 'pp-btn2 pp-pago', () => {
     if (b.disabled) return;
     b.disabled = true;
     ppVerAnuncio('pop-memoria', () => ppMemSigue(M), () => { b.disabled = false; });
@@ -7737,7 +7737,7 @@ const PP_RETO = (() => {
   }
   // el botón del anuncio: se apaga al primer toque (un doble toque no abre dos) y se enciende si no se ve entero
   function botonAnuncio(d) {
-    const b = ppBoton(ppTextoAnuncio('OTRO INTENTO: VER ANUNCIO', 'OTRO INTENTO: GRATIS'), 'pp-btn2 pp-sec', () => {
+    const b = ppBoton(ppTextoAnuncio('OTRO INTENTO: VER ANUNCIO', 'OTRO INTENTO: GRATIS'), 'pp-btn2 pp-pago', () => {
       if (b.disabled) return;
       if (!sigueSiendo(d, 'pago')) { ppEligeMemoria(); return; }
       b.disabled = true;

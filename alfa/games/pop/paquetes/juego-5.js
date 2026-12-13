@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 131 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 133 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · PARTIDA: el camino por los MUNDOS (js/comun/mundos/niveles.js), nivel a nivel, y el MODO DIFÍCIL de cada mundo ya ganado.
 // Entrar en un nivel, el equipo de amigos (slimes) de cada nivel, las estrellas, ganar o perder, el paso de un mundo al siguiente y el
 // guardado del camino para seguir otro día. El toque y lo que hacen los amigos en el tablero (combos, premios, saltos) están en
@@ -3638,7 +3638,7 @@ const PP_POPS_REVENTAR = (() => {
 
   // suena el pop puesto con la nota `nota` (multiplicador de la escala); false si no hay pop puesto o su tema no tiene timbre
   function suena(nota) {
-    const id = PP_POPS_JUEGO.puesta(), timbre = id && TIMBRES[temaDe(id)];
+    const id = PP_POPS_JUEGO.delMomento(), timbre = id && TIMBRES[temaDe(id)];
     if (!timbre) return false;
     if (AC && !sonidoApagado()) timbre(520 * nota * afinado(id));
     return true;
@@ -3646,7 +3646,7 @@ const PP_POPS_REVENTAR = (() => {
 
   // los colores de las chispas del pop puesto (null: los de siempre); el brillante lleva además chispas de oro
   function colores() {
-    const id = PP_POPS_JUEGO.puesta(), base = id && COLORES[temaDe(id)];
+    const id = PP_POPS_JUEGO.delMomento(), base = id && COLORES[temaDe(id)];
     if (!base) return null;
     return PP_POPS_JUEGO.brillante(id) ? [...base, ORO] : base;
   }
@@ -4355,7 +4355,8 @@ const PP_FONDO_AGUA = (() => {
   return Object.freeze({ avanza, reinicia, ultimoT: () => e.t, figuras: () => e.figuras });
 })();
 // `noche`: el modo difícil (el mismo fondo, oscurecido: ppNoche en mapa.js)
-function ppPintaFondo(c, k, t, noche = false) {
+// `flota` ({ lista, n }): otras cositas y cuántas (la portada al azar, js/comun/pantallas/portada-azar.js); sin él, las del mundo
+function ppPintaFondo(c, k, t, noche = false, flota = null) {
   PP_YOSHI.pide(k);   // y, si es de la región 2, sus dibujos
   const pesImg = noche === 2 && PP_IMG[k + '-pesadilla'];   // la Pesadilla pintada por Yoshi (js/comun/dibujo/yoshi-nuevo.js)
   const im = pesImg || PP_FONDO_ENCUADRE.de(k, PP_IMG[k]);   // algunos mundos, recolocados para que el camino no tape el dibujo (tarea 761)
@@ -4366,7 +4367,7 @@ function ppPintaFondo(c, k, t, noche = false) {
   }
   if (noche === 2) { if (!pesImg) ppRojo(c, t); } else if (noche) ppNoche(c, t);   // difícil: de noche · pesadilla: en rojo
   if (!PP_AHORRO.flotantes()) return;   // «Ahorro de batería»: el fondo, solo con su dibujo (js/comun/partida/ahorro-juego.js)
-  ppPintaFlotantes(c, k, t, PP_FONDO_AGUA.avanza(t));
+  ppPintaFlotantes(c, k, t, PP_FONDO_AGUA.avanza(t), flota);
 }
 // dónde está la figura `k2` a la hora `t` y su tamaño (`o`: lo que la mueve el agua); también lo usa el toque de js/comun/dibujo/tablero-vida.js
 function ppFlotantePos(k2, t, o) {
@@ -4376,14 +4377,15 @@ function ppFlotantePos(k2, t, o) {
 }
 // lo que flota por el fondo: unicornios, arcoíris, capibaras, animalitos y chuches (Yoshi) subiendo despacio y balanceándose,
 // y burbujitas entre medias. Cada uno con su velocidad, tamaño y vaivén, que salen de t; el agua (`a`) les suma lo que las mueve el móvil.
-function ppPintaFlotantes(c, k, t, a) {
-  const suyas = (PP_FLOTA_MUNDO[k] || PP_YOSHI.flotasDe(k)).filter(k2 => PP_IMG[k2]);   // las del mundo (js/comun/dibujo/sprites.js); si aún no hay, la mezcla
+function ppPintaFlotantes(c, k, t, a, flota = null) {
+  const suyas = (flota ? flota.lista : PP_FLOTA_MUNDO[k] || PP_YOSHI.flotasDe(k)).filter(k2 => PP_IMG[k2]);   // las del mundo (js/comun/dibujo/sprites.js); si aún no hay, la mezcla
   const hay = suyas.length >= 3 ? suyas : PP_FLOTANTES.filter(k2 => PP_IMG[k2]);
-  for (let k2 = 0; k2 < 12; k2++) {
-    const o = a.figuras[k2], { x, y, tam } = ppFlotantePos(k2, t, o);
+  for (let k2 = 0, n = flota ? flota.n : 12; k2 < n; k2++) {
+    const o = a.figuras[k2 % a.figuras.length], { x, y, tam } = ppFlotantePos(k2, t, o);   // pasadas las 12 del agua, comparten su vaivén
     if (!PP_TABLERO_VIDA.seVe(k2, t) || !PP_CAMINO_VIDA.seVe(k2, t)) continue;   // la que acabas de reventar tarda un poco en volver (tareas 724 y 718)
     if (hay.length) {
-      const sp = PP_YOSHI.flotante(hay[k2 % hay.length], PP_IMG);
+      const k3 = hay[k2 % hay.length], sp = PP_YOSHI.flotante(k3, PP_IMG);
+      if (flota) c.imageSmoothingEnabled = PP_LISO && !PP_YOSHI.esPixel(k3);   // en la portada se mezclan las píxel con las lisas
       c.save(); c.globalAlpha = 0.85; c.translate(x, y); c.rotate(Math.sin(t * 0.9 + k2) * 0.18 + o.vx * 0.0015);   // se ladea un poco al deslizarse
       ppDibujaEn(c, sp, 0, 0, tam, true); c.restore();
     } else { c.save(); c.globalAlpha = 0.5; c.beginPath(); c.arc(x, y, 8 + (k2 % 4) * 5, 0, Math.PI * 2); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); c.restore(); }
@@ -4505,7 +4507,7 @@ function ppSlimeRepuesto(c, id, cx, cy, r, t, alpha) {
 }
 /* ---------- el tablero de silicona ---------- */
 function ppPintaTablero(c, T, t) {
-  const g = ppGeom(T.n), r = g.celda * (T.n >= 7 ? 0.44 : 0.4), estilo = PP_POPS_JUEGO.estiloCon(ppEstiloDeTablero(T), T.d ? T.d.mundo : -1);   // pop puesto (708)
+  const g = ppGeom(T.n), r = g.celda * (T.n >= 7 ? 0.44 : 0.4), estilo = PP_POPS_JUEGO.estiloCon(ppEstiloDeTablero(T), T.d ? T.d.mundo : -1, T.pop);   // pop puesto (708) o el de la portada (850)
   const ent = PP_FX.entrada, esc = 1 - Math.pow(ent, 2) * 0.6;
   c.save(); PP_ZOOM.recorta(c, T.n); c.translate(270, g.y + g.lado / 2); c.scale(esc, esc); c.translate(-270, -(g.y + g.lado / 2));
   // la base: la bandeja de silicona de Yoshi (estirada al tamaño del tablero) o, si aún no está, una pastel con borde grueso
@@ -4678,11 +4680,11 @@ function ppPortadaToque(lx, ly) {
   PP_PORTADA.prox = 3.5;   // el automático espera mientras juegas
 }
 function ppPintaPortada(c, t, dt) {
-  ppPintaFondo(c, 'fondo-jardin', t);
+  ppPintaFondo(c, 'fondo-jardin', t, false, PP_PORTADA_AZAR.flota());   // cositas al azar (tarea 850)
   // Daniel (31-10-2026): «que el pop-it del menú no sea siempre el mismo»: cada vez sale una forma al azar (concha, cucurucho, flor…)
   // y cambia al vaciarse o cada PP_PORTADA_CAMBIA segundos
   PP_PORTADA.vida = (PP_PORTADA.vida || 0) + dt;
-  if (!PP_PORTADA.T || ppResuelto(PP_PORTADA.T) || PP_PORTADA.vida > PP_PORTADA_CAMBIA) { PP_PORTADA.T = ppTableroPortada(); PP_PORTADA.vida = 0; ppFxEntraSala(PP_PORTADA.T); }
+  if (!PP_PORTADA.T || ppResuelto(PP_PORTADA.T) || PP_PORTADA.vida > PP_PORTADA_CAMBIA) { PP_PORTADA.T = ppTableroPortada(); PP_PORTADA.T.pop = PP_PORTADA_AZAR.pop(); PP_PORTADA.vida = 0; ppFxEntraSala(PP_PORTADA.T); }
   PP_PORTADA.prox -= dt;
   // con una ventana abierta no hace pop solo: parecía que el toque la atravesaba (Pepins, 04-12-2026)
   if (PP_PORTADA.prox <= 0 && $pp('#pp-modal').hidden) { const T = PP_PORTADA.T, i = Math.floor(Math.random() * T.up.length); const r = ppToca(T, i); if (r) ppFxToque(T, i, r); T.hecho = false; T.toques = 0; PP_PORTADA.prox = rand(0.6, 1.2); }
@@ -8364,6 +8366,66 @@ const PP_PAUSA_REINICIAR = (() => {
 })();
 
 ;
+// Fans of Pop · La PORTADA AL AZAR, sus reglas (dominio; tarea 850): qué cositas flotan y qué pop lleva el tablero de la portada. Puro: el azar
+// entra por parámetro y no lee SAVE, dibujos ni DOM. Lo usa PP_PORTADA_AZAR (js/comun/pantallas/portada-azar.js).
+'use strict';
+const PP_PORTADA_AZAR_R = (() => {
+  // `n` distintas de `lista` al azar (barajado de Fisher-Yates sobre una copia)
+  function saca(lista, n, azar) {
+    const l = [...lista];
+    for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(azar() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+    return l.slice(0, n);
+  }
+  // `n` cositas de `todas`, primero las que ya están `cargadas` (salen al momento) y, si no llegan, de las demás (salen al llegar su dibujo)
+  function cositas(todas, cargadas, n, azar) {
+    const ya = new Set(cargadas), listas = todas.filter(k => ya.has(k)), faltan = todas.filter(k => !ya.has(k));
+    return [...saca(listas, n, azar), ...saca(faltan, n, azar)].slice(0, n);
+  }
+  // uno de los pops `tuyos` (ids) al azar; null si no hay ninguno
+  const pop = (tuyos, azar) => (tuyos.length ? tuyos[Math.floor(azar() * tuyos.length)] : null);
+
+  return Object.freeze({ saca, cositas, pop });
+})();
+
+;
+// Fans of Pop · La PORTADA AL AZAR (tarea 850; Pepins 13-12-2026: «que las cositas que flotan sean al azar siempre que abras esa pantalla y
+// muchas; y el tablero pop, con skins aleatorias»): cada vez que se abre la portada salen 20 cositas sacadas al azar de todas las que ya
+// pintó Yoshi para los mundos, y cada pop-it nuevo de la portada lleva al azar uno de tus pops de la biblioteca (js/comun/pops/), que también
+// le pone su sonido y sus chispas. Solo en pruebas; fuera, la portada de siempre. Las reglas, en portada-azar-reglas.js.
+'use strict';
+const PP_PORTADA_AZAR = (() => {
+  const R = PP_PORTADA_AZAR_R, CUANTAS = 20;
+  const activo = () => ppEsPruebas();
+
+  // todas las cositas que flotan de todos los mundos, sin repetir (las de siempre, las de la región 1 y las de las regiones nuevas)
+  function todas() {
+    const fondos = PP_MUNDOS.map(M => M.fondo).filter(Boolean);
+    return [...new Set([...PP_FLOTANTES, ...PP_FLOTA_NUEVOS, ...fondos.flatMap(f => PP_YOSHI.flotasDe(f))])];
+  }
+
+  let cositas = null;
+  // al abrir la portada: otras cositas. No se piden aquí: ya las baja la segunda tanda de la carga (js/comun/partida/carga-dibujos.js), y
+  // primero salen las que ya llegaron
+  function abre(azar = Math.random) {
+    if (!activo()) { cositas = null; return; }
+    const lista = todas();
+    cositas = R.cositas(lista, lista.filter(k => PP_IMG[k]), CUANTAS, azar);
+  }
+  // lo que flota en la portada ({ lista, n }) o null (lo de siempre del fondo del Jardín)
+  const flota = () => (activo() && cositas ? { lista: cositas, n: CUANTAS } : null);
+  // el pop del pop-it nuevo de la portada: uno al azar de los que tienes (Pepins eligió «solo de los que tienes»; el liso se tiene siempre),
+  // prestado a la biblioteca para que suene y salpique como él. null fuera de pruebas
+  function pop(azar = Math.random) {
+    if (!activo() || !PP_POPS_JUEGO.activo()) return null;
+    const E = PP_POPS_JUEGO.estado(), id = R.pop(PP_POPS.filter(p => E.tiene[p.id]).map(p => p.id), azar);
+    PP_POPS_JUEGO.presta(id);
+    return id;
+  }
+
+  return Object.freeze({ CUANTAS, todas, abre, flota, pop });
+})();
+
+;
 // Fans of Pop · PANTALLAS: qué se ve ahora (portada, camino o nivel), las ventanas en HTML (amigo rescatado, nivel superado,
 // descanso, sin corazones, final, cómo se juega) y el TUTORIAL DE LOLA: su bocadillo abajo, que explica los primeros niveles
 // paso a paso (Daniel, 30-10-2026: «no tengo ni idea de jugar»). El lienzo pinta detrás; todo esto va en la capa #pp-ui.
@@ -8373,6 +8435,7 @@ const $pp = s => document.querySelector(s);
 // repinta lo que depende del dinero y de las ayudas (la barra de ayudas, el lateral del camino y la portada), tras un cambio que no pasa por una partida
 function ppRefrescaTodo() { ppBarraAyudas(); ppPintaLateral(); if (PP_PANT.actual === 'titulo') ppIrA('titulo'); }
 function ppIrA(p) {
+  const antes = PP_PANT.actual;
   fire('pp-ir-a', p);   // antes de cambiar: un modo abierto se cierra si te vas a otra pantalla (la raid, js/modos/raid/adaptadores/puerto.js)
   PP_PANT.actual = p; PP_PANT.pausa = false;   // cambiar de pantalla acaba con la pausa (reporte 28: si no, el nivel se quedaba congelado)
   if (p !== 'sala' && p !== 'duelo') ppCortCancela();   // salir del nivel durante la cortinilla de un jefe la apaga
@@ -8385,7 +8448,9 @@ function ppIrA(p) {
   $pp('#pp-pausa').classList.toggle('pp-pausa-baja', ppBarraPausaBaja(p));   // en un nivel, bajo la barra (tarea #373, js/comun/pantallas/barra-recursos.js)
   ppBarraAyudas(); fire('pp-pantalla', p); ppPintaLateral(); ppPintaCamino();   // la barra de ayudas en los niveles (y los botones de cada modo, como la pista de Memoria); en el camino, los botones de los lados y la barra de abajo (js/comun/camino/camino-barra.js)
   if (p === 'mapa') { PP_FICHA.alCamino(); setTimeout(ppAlLlegarAlCamino, 400); }   // el camino vuelve a tu nivel (js/comun/mundos/ficha-nivel.js, tarea 447); luego, regalo diario, pack de bienvenida…
+  if (p !== 'titulo') PP_POPS_JUEGO.presta(null);   // fuera de la portada, suena el pop puesto
   if (p === 'titulo') {
+    if (antes !== 'titulo' || !PP_PORTADA_AZAR.flota()) PP_PORTADA_AZAR.abre();   // otras cositas cada vez que se abre (tarea 850)
     const hay = ppHayCamino();
     // el lema va bajo el logo (js/comun/dibujo/pintar.js); la cajita solo dice por dónde vas, si ya has jugado (tarea 689)
     const rec = $pp('#pp-record');

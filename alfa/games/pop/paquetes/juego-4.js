@@ -1925,16 +1925,17 @@ const PP_POPS_JUEGO = (() => {
   // `mundo`: el índice del mundo del tablero (-1 sin mundo). Sin pop puesto (Pepins, 13-12-2026: «las caras del primer camino para el resto
   // del juego, muy variadas y distintas en cada pantalla»): cada mundo lleva caras al azar del tema de su pop; el macaron y el helado, que
   // traían la cara pintada, pasan a su versión sin cara de la biblioteca
-  function estiloCon(estilo, mundo = -1) {
+  // `forzado`: el pop de ese tablero aunque no sea el puesto (el de la portada al azar, tarea 850)
+  function estiloCon(estilo, mundo = -1, forzado = null) {
     if (!activo()) return estilo;
-    const id = puesta();
+    const id = forzado || puesta();
     if (!id) return estiloDelMundo(estilo, mundo);
     const clave = id + '|' + (estilo && estilo.burbuja);
     if (!estilos.has(clave)) {
       carga(id);
       const clara = R.tintaClara(id, PP_POPS);
       estilos.set(clave, Object.freeze({ ...estilo, burbuja: 'pop', pop: id,
-        caritas: Object.freeze({ variadas: true, sitio: 'centro', tema: id, tinta: clara ? TINTA_CLARA : null, tintaPulsada: TINTA_CLARA }) }));
+        caritas: Object.freeze({ variadas: true, sitio: 'centro', tema: id, tinta: clara ? TINTA_CLARA : null, tintaPulsada: clara ? TINTA_CLARA : null }) }));
     }
     return estilos.get(clave);
   }
@@ -1958,6 +1959,10 @@ const PP_POPS_JUEGO = (() => {
     ppDaPremio(PP_CFG.pops.cofre);   // guarda
     return true;
   }
+  // el pop que suena y salpica ahora: el prestado (el del tablero de la portada al azar, tarea 850) o, si no, el puesto
+  let prestado = null;
+  const presta = id => { prestado = id || null; };
+  const delMomento = () => prestado || puesta();
   function marcaVistos(ids, campo) {
     SAVE.pops = R.visto(estado(), ids, campo);
     ppGuarda();
@@ -1973,7 +1978,8 @@ const PP_POPS_JUEGO = (() => {
     const propia = estilo.caritas && estilo.caritas.propia, sinCara = propia ? estilo.burbuja : null;   // 'macaron' o 'helado'
     const tema = sinCara || (mundo === 0 ? 'boton' : popDelMundo(mundo)) || 'liso';
     if (sinCara) carga(sinCara);
-    const caritas = Object.freeze({ variadas: true, sitio: 'centro', tema, tinta: null, tintaPulsada: TINTA_CLARA });
+    // pulsada con la cara oscura (Pepins, 13-12-2026: la blanca en un pop claro «es raro»); el mundo que ya traía la suya (el botón), la suya
+    const caritas = Object.freeze({ variadas: true, sitio: 'centro', tema, tinta: null, tintaPulsada: (estilo.caritas && estilo.caritas.tintaPulsada) || null });
     return Object.freeze({ ...estilo, ...(sinCara ? { pop: sinCara } : {}), caritas });   // sin cambiar `burbuja`: mientras llega su dibujo, el macaron de siempre
   }
 
@@ -1986,7 +1992,7 @@ const PP_POPS_JUEGO = (() => {
     return PP_POPS_TINTE.de(k, fila);
   }
 
-  return Object.freeze({ activo, estado, mundosDe, alDia, carga, pon, puesta, brillante, estiloCon, sprite, alReventar, cofres, abreCofre, marcaVistos });
+  return Object.freeze({ activo, estado, mundosDe, alDia, carga, pon, puesta, presta, delMomento, brillante, estiloCon, sprite, alReventar, cofres, abreCofre, marcaVistos });
 })();
 
 ;

@@ -54,7 +54,7 @@ const PP_POPS_REVENTAR = (() => {
 
   // suena el pop puesto con la nota `nota` (multiplicador de la escala); false si no hay pop puesto o su tema no tiene timbre
   function suena(nota) {
-    const id = PP_POPS_JUEGO.puesta(), timbre = id && TIMBRES[temaDe(id)];
+    const id = PP_POPS_JUEGO.delMomento(), timbre = id && TIMBRES[temaDe(id)];
     if (!timbre) return false;
     if (AC && !sonidoApagado()) timbre(520 * nota * afinado(id));
     return true;
@@ -62,7 +62,7 @@ const PP_POPS_REVENTAR = (() => {
 
   // los colores de las chispas del pop puesto (null: los de siempre); el brillante lleva además chispas de oro
   function colores() {
-    const id = PP_POPS_JUEGO.puesta(), base = id && COLORES[temaDe(id)];
+    const id = PP_POPS_JUEGO.delMomento(), base = id && COLORES[temaDe(id)];
     if (!base) return null;
     return PP_POPS_JUEGO.brillante(id) ? [...base, ORO] : base;
   }

@@ -18,7 +18,8 @@ const PP_ACTUALIZA = {
   },
 };
 // sin «luego»: no se puede saltar. Mientras se abre la pantalla de Google no se vuelve a poner el globo.
-PP_ACTUALIZA.fraseObligar = () => ({ t: tr('¡Esta versión es importante! Actualiza para seguir jugando.'), ya: true, encima: true, bloquea: true,
+// En una ventana grande en el centro con título (centro, Pepins 14-12-2026: el globo de abajo se quedaba pequeño para algo que bloquea).
+PP_ACTUALIZA.fraseObligar = () => ({ titulo: tr('¡Versión nueva importante!'), t: tr('Actualiza para seguir jugando.'), centro: true, ya: true, encima: true, bloquea: true,
   vale: '¡Actualizar ya!', alVale: () => { PP_ACTUALIZA.abriendo = true; return ACTUALIZAR.actualizarYa().then(PP_ACTUALIZA.tras); } });
 // lo que dijo Google: 'aceptada' (se reinicia sola: no se vuelve a pedir), 'cerrada' (se vuelve a pedir) o 'fallo' (se suelta y se juega)
 PP_ACTUALIZA.tras = res => {

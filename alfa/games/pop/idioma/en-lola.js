@@ -142,7 +142,8 @@ IDIOMA.add({
   "¡Estrenar!": "Try it!",
   "Luego": "Later",
   // versión importante, sin «Luego» (tarea 777, ADR 391)
-  "¡Esta versión es importante! Actualiza para seguir jugando.": "This version is important! Update to keep playing.",
+  "¡Versión nueva importante!": "Important new version!",
+  "Actualiza para seguir jugando.": "Update to keep playing.",
   "¡Actualizar ya!": "Update now!",
   "Tablero grande: pellizca para hacer zoom.": "Big board: pinch to zoom.",
   "Los corazones de amigos esperan en el bote.": "Hearts from friends wait in the jar.",

@@ -1,8 +1,8 @@
 {
- "build": 1995,
- "hash": "07c1c8b",
- "fecha": "2026-12-14T09:46:45Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-j959pl",
+ "build": 1996,
+ "hash": "2d48728",
+ "fecha": "2026-12-14T10:57:38Z",
+ "mensaje": "Pop: la versión importante sale en una ventana grande en el centro (tarea 777 del tablero, ADR 391)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

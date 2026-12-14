@@ -12043,7 +12043,7 @@ const PP_AGENDA_VISTA = (() => {
 // Fans of Pop · CARRERA DE GLOBOS (ventana; tarea 125, ADR 309, boceto B elegido por Pepins el 05-12-2026): el botón del lateral del
 // camino y la ventana: arriba el cielo con tu globo y tus 4 vecinos en grande; debajo la clasificación de los 10; pegatinas de ánimo,
 // ¡A JUGAR! y Lola narrando. Pantalla completa (tarea 866, opción D de Pepins, 13-12-2026): arriba una tira con las 10 caritas y su
-// puesto, el cielo con tus vecinos en grande y el botón del podio, que abre encima del cielo la clasificación entera con sus barras. Al acabar, el podio de galletas y la cesta de picnic con el premio. Estilo: css/carrera.css.
+// puesto, sus puntos y, en los 5 primeros, el premio que se llevarían (Pepins, 14-12-2026), y el cielo con tus vecinos en grande. Al acabar, el podio de galletas y la cesta de picnic con el premio. Estilo: css/carrera.css.
 // Dibujos de Yoshi (img-liso/ca-*, elegidos por Pepins el 05-12-2026; herramientas/comfyui/pop/pedidos_carrera.py); los globos son los de la Feria.
 'use strict';
 const PP_CARRERA_VISTA = (() => {
@@ -12079,7 +12079,13 @@ const PP_CARRERA_VISTA = (() => {
     ver.forEach((id, k) => caja.appendChild(globo(C, clasif.find(x => x.id === id), k)));
     return caja;
   }
-  // la tira de arriba: las 10 caritas en dos filas de 5, con su puesto (naranja los que cobran premio) y sus puntos
+  // el premio de un puesto: las monedas y, si hay, las ayudas (salen al azar al cobrar: se enseñan como regalo)
+  function premioHtml(puesto) {
+    const P = R.PREMIOS[puesto - 1];
+    if (!P) return '';
+    return `<span class="pp-carrera-premio">${ppIcono('i-moneda', 15)}${P.monedas}${P.ayudas ? ` ${ppIcono('i-regalo', 15)}${P.ayudas}` : ''}</span>`;
+  }
+  // la tira de arriba: las 10 caritas en dos filas de 5, con su puesto (naranja los que cobran premio), sus puntos y su premio
   function tira(clasif) {
     const caja = document.createElement('div'); caja.className = 'pp-carrera-tira';
     for (const x of clasif) {
@@ -12087,25 +12093,10 @@ const PP_CARRERA_VISTA = (() => {
       c.className = 'pp-carrera-cara' + (x.id === 'tu' ? ' pp-tu' : '') + (x.puesto <= R.REGLAS.premiados ? ' pp-premio' : '');
       c.innerHTML = `<b>${tr('{p}.º', { p: x.puesto })}</b>`;
       c.appendChild(ppMiniatura(dibujo(x.id), 30));
-      c.insertAdjacentHTML('beforeend', `<span>${x.puntos}/${R.REGLAS.meta}</span>`);
+      c.insertAdjacentHTML('beforeend', `<span>${x.puntos}/${R.REGLAS.meta}</span>${premioHtml(x.puesto)}`);
       caja.appendChild(c);
     }
     return caja;
-  }
-  // el botón del podio (en el cielo, arriba a la izquierda): abre y cierra encima del cielo la clasificación entera
-  function botonPodio(cielo, C, clasif) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'pp-carrera-podio-btn';
-    b.innerHTML = `${dibujoCa('podio', 'pp-carrera-podio-ico')}<span>${tr('Clasificación')}</span>`;
-    b.onclick = () => {
-      play('select');
-      const abierta = cielo.querySelector('.pp-carrera-tabla');
-      if (abierta) { abierta.remove(); return; }
-      const tabla = document.createElement('div'); tabla.className = 'pp-carrera-tabla';
-      tabla.appendChild(lista(C, clasif));
-      tabla.appendChild(ppBoton(tr('Cerrar'), 'pp-btn pp-carrera-cerrar', () => { play('select'); tabla.remove(); }));
-      cielo.appendChild(tabla);
-    };
-    return b;
   }
   // la clasificación de los 10, con la barra de cada uno; los 5 primeros con el número naranja (premio)
   function lista(C, clasif) {
@@ -12202,10 +12193,8 @@ const PP_CARRERA_VISTA = (() => {
     t.classList.add('pp-ventana-carrera');
     if (C.fin) { final(t, C, clasif); t.appendChild(lista(C, clasif)); }
     else {
-      const zona = cielo(C, clasif);
-      zona.appendChild(botonPodio(zona, C, clasif));
       t.appendChild(tira(clasif));
-      t.appendChild(zona);
+      t.appendChild(cielo(C, clasif));
       t.appendChild(animo(t, C, clasif));
       t.appendChild(ppBoton(tr('¡A JUGAR!'), 'pp-btn pp-carrera-jugar', () => { ppCierra(); ppPintaLateral(); ppEntra(); }));
     }

@@ -36,21 +36,13 @@
 .pp-carrera-vuela { position: absolute; left: 50%; top: 30%; transform: translate(-50%, 0); animation: pp-carrera-vuela 1.4s ease-out forwards; pointer-events: none; z-index: 4; }
 @keyframes pp-carrera-vuela { 0% { transform: translate(-50%, 140px) scale(0.4); opacity: 0; } 35% { transform: translate(-50%, -10px) scale(1.25); opacity: 1; } 70% { transform: translate(-50%, -14px) scale(1); opacity: 1; } 100% { transform: translate(-50%, -40px) scale(0.8); opacity: 0; } }
 
-/* la tira de arriba: las 10 caritas en dos filas de 5 con su puesto y sus puntos */
+/* la tira de arriba: las 10 caritas en dos filas de 5 con su puesto, sus puntos y, en los 5 primeros, su premio */
 .pp-carrera-tira { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px 4px; background: rgba(255, 255, 255, 0.94); border-radius: 16px; padding: 4px 6px; }
 .pp-carrera-cara { display: flex; flex-direction: column; align-items: center; font-size: 11px; font-weight: 800; color: #7a2f6b; border-radius: 10px; padding: 1px 0; line-height: 1.15; }
 .pp-carrera-cara b { font-size: 12px; }
 .pp-carrera-cara.pp-premio b { color: #ff8a1f; }
 .pp-carrera-cara.pp-tu { background: #ffe0f0; }
-
-/* el botón del podio (arriba a la izquierda del cielo) y la clasificación entera que abre encima del cielo */
-.pp-carrera-podio-btn { position: absolute; left: 4px; top: 6px; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 1px; border: 3px solid #fff;
-  border-radius: 16px; background: #ffb43a; color: #fff; font-weight: 800; font-size: 12px; padding: 4px 6px 3px; box-shadow: 0 3px 0 #d27a12; cursor: pointer; }
-.pp-carrera-podio-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #d27a12; }
-.pp-carrera-podio-ico { display: block; width: 54px; height: auto; }
-.pp-carrera-tabla { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; justify-content: center; gap: 8px; background: rgba(255, 255, 255, 0.55); border-radius: 16px; animation: pp-sale 0.22s steps(5); }
-.pp-carrera-tabla .pp-carrera-lista { margin: 0; box-shadow: 0 4px 0 rgba(122, 47, 107, 0.2); }
-.pp-btn.pp-carrera-cerrar { align-self: center; }
+.pp-carrera-premio { display: flex; align-items: center; gap: 1px; margin-top: 1px; background: #fff3c4; border-radius: 8px; padding: 0 3px; font-size: 11px; color: #b15a00; white-space: nowrap; }
 
 /* la clasificación de los 10 */
 .pp-carrera-lista { background: rgba(255, 255, 255, 0.94); border-radius: 16px; padding: 4px 8px; margin: 0 2px 10px; }

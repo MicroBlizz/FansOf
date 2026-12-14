@@ -28,6 +28,9 @@ const PP_PERFIL_CAT = Object.freeze({
     // el de la agenda de Lola (tarea 823): lo da el cofre de la agenda completa; en el borde, el sello del pasaporte de cada mundo como medalla
     // (`sellos`: lo pinta js/comun/coleccion/pintar-perfil.js; `agenda`: su etiqueta y su aviso en el perfil)
     { id: 'agenda', nombre: 'Agenda de Lola', colores: ['#ffd166', '#ff8cc6', '#7ec8ff', '#7be0a0'], sellos: true, logro: 'agenda', agenda: true },
+    // el del Mundo de Nieve (tarea 857, tramo 36 del evento): no se vende; es tuyo cuando el evento te lo entrega (SAVE.evento.exclusivos; yo.evento, ppEventoPerfil en
+    // js/comun/evento/evento-catalogo.js; sin `logro`: el servidor aún no lo conoce). `evento`: su etiqueta y su aviso en el perfil. `alfa`: el evento solo sale en la alfa y en desarrollo
+    { id: 'acebo', nombre: 'Marco de acebo', colores: ['#d83a4a', '#2fa24f', '#ffd166'], adorno: 'acebo', evento: true, premio: true, alfa: true },
     { id: 'raid', pref: 'raid-', nombre: 'Raid', colores: ['#fff3a0', '#ffc22e', '#ff8a2a'], adorno: 'estrella', img: 'sl-ceo' },
   ],
   frase: [
@@ -66,6 +69,9 @@ const PP_PERFIL_CAT = Object.freeze({
     // churros (`tambien`). `alfa`: hasta abrir el flag `pop-ofertas-apoyo` salen en la lista solo en la alfa y en desarrollo, o si ya las tienes. Imagen de Yoshi
     // (of-cafe y of-churros, img-liso/) cuando llegue; hasta entonces `repuesto`: la taza y los churros dibujados por código (js/comun/dibujo/apoyo-dibujos.js)
     { id: 'cafe', nombre: 'Café', img: 'of-cafe', premio: true, tambien: 'churros', repuesto: 'taza', alfa: true },
+    // el duende del Mundo de Nieve (tarea 857, tramo 10 del evento; su exclusivo 'avatar:duende'): una pegatina con el gorro de duende, de premio como las de arriba. `repuesto`:
+    // dibujada por código (ppPfPegatina) hasta que Yoshi pinte su `img`. Es tuya cuando el evento te la entrega (yo.evento); `alfa`, como el evento
+    { id: 'duende', nombre: 'Duende', repuesto: 'duende', evento: true, premio: true, alfa: true },
     { id: 'churros', nombre: 'Churros', img: 'of-churros', premio: true, repuesto: 'churros', alfa: true },
   ],
   efecto: [

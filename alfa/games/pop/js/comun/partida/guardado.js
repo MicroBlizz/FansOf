@@ -22,6 +22,7 @@ const PP_NUEVA = () => ({ v: 1, record: 0, victorias: 0, partidas: 0, vistos: {}
   raidAnterior: '',  // el lunes de la raid pasada cuyo premio ya está mirado (cobrado o sin nada que cobrar): no se vuelve a preguntar (js/modos/raid/adaptadores/premio.js)
   raidAnuncios: [],  // anuncios de la raid vistos sin red, por apuntar al volver: { raid, tipo, clave, regalo } (js/modos/raid/adaptadores/anuncio-cola.js, ADR 418)
   carrera: null,     // la carrera de globos (js/comun/carrera/carrera-juego.js): { estado, rivales, tope, fin, ultimos, visto }
+  evento: null,      // el Mundo de Nieve (js/comun/evento/evento-juego.js, tarea 857): { estado (de PP_EVENTO), estrellas: { nivel: n }, pendientes, exclusivos, entregados, bienvenida, estreno }
   feria: null,       // la Feria del finde (js/comun/feria/feria-pantalla.js): { estado (de PP_FERIA), bienvenida: id del finde ya saludado, entregados: premios dados solos aún sin contar }
   primeros: 'nueva', estrenos: {},   // primeros pasos (js/comun/pantallas/primeros-pasos-juego.js, tarea #140): 'nueva' desde que existen; lo ya estrenado
   edad: '',          // 'menor' o 'adulto' (nunca el año): la pregunta de js/comun/pantallas/edad-juego.js, tarea #254; '' = aún no se sabe

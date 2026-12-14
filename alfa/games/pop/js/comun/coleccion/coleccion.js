@@ -134,7 +134,7 @@ const PP_COLE = (() => {
   const idsDe = pid => C.IDS.filter(id => C.INFO[id].pag === pid);
   // los que da el premio de una página (vía 'pagina': el Panda y los místicos) y el que da el álbum entero (vía 'album': el mítico) no cuentan para completarla
   const ganaPagina = pid => idsDe(pid).filter(id => C.INFO[id].via.t === 'pagina');
-  const sinContar = id => ['pagina', 'album'].includes(C.INFO[id].via.t);
+  const sinContar = id => ['pagina', 'album', 'evento'].includes(C.INFO[id].via.t);
   function progreso(e, pid) {
     if (!pagina(pid)) return error('pagina');
     const ids = idsDe(pid).filter(id => !sinContar(id)), tengo = ids.filter(id => e.tiene[id]).length;

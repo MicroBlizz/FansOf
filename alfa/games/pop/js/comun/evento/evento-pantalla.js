@@ -1,0 +1,88 @@
+// Fans of Pop · MUNDO DE NIEVE, pantalla (tarea 857): el botón del copo en el lateral del camino (con su reloj y su punto rojo), la ventana con el cielo nevado, el camino de
+// 12 nodos y la barra de copos con sus 10 premios (los exclusivos, con marco dorado y «SOLO NAVIDAD»). Se copia de la Feria (js/comun/feria/feria-pantalla.js) y solo sale en la alfa y en
+// desarrollo (ppEsPruebas). Las reglas, en evento-vista-reglas.js; los dibujos, en evento-dibujos.js; la entrega, en evento-entrega.js; los estilos, en css/evento.css.
+'use strict';
+// las paradas del camino (en % de la caja), de abajo arriba y en serpiente: el nivel 1 abajo a la izquierda y el jefe arriba a la izquierda
+const PP_EVENTO_PUNTOS = [[18, 88], [50, 88], [82, 88], [82, 63], [50, 63], [18, 63], [18, 38], [50, 38], [82, 38], [82, 13], [50, 13], [18, 13]];
+const PP_EVENTO_COPITOS = 22;   // los copos que caen de adorno
+
+/* ---------- el botón del lateral (js/comun/tienda/ofertas.js) ---------- */
+function ppEventoBotonLateral(L) {
+  if (!ppEsPruebas() || !ppPrimerosVe('feria')) return;
+  const v = ppEventoAlDia();
+  if (!v.abierta) return;
+  const E = SAVE.evento, aviso = PP_EVENTO.pendientes(E.estado).length > 0;
+  const b = document.createElement('button'); b.type = 'button';
+  b.className = 'pp-lado pp-lado-evento' + (aviso ? ' pp-aviso' : '') + (E.estreno === 1 ? ' pp-nuevo' : '');
+  b.innerHTML = `${PP_EVENTO_DIBUJO.copo(54)}<b>${ppFeriaRelojCorto(v.cierraEn)}</b>`;
+  b.onclick = () => { play('select'); if (E.estreno === 1) { E.estreno = 2; ppGuarda(); } b.classList.remove('pp-nuevo'); ppVentanaEvento(); };
+  L.appendChild(b);
+}
+
+/* ---------- la ventana ---------- */
+// el fondo: copos y estrellitas de colores que caen (blanco, celeste, rosa, dorado), el paisaje de abajo y el marco de arriba (guirnalda y acebo)
+const ppEventoCopitosHtml = () => `<div class="pp-ev-cielo" aria-hidden="true">${PP_EVENTO_VISTA.copitos(PP_EVENTO_COPITOS, Math.random).map((c, i) => `<span class="pp-ev-k${i % 4}" style="left:${c.izq}%;width:${c.tam}px;height:${c.tam}px;`
+  + `animation-duration:${c.dur}s;animation-delay:${c.retraso}s"></span>`).join('')}<div class="pp-ev-paisaje">${PP_EVENTO_DIBUJO.paisaje()}</div></div>`
+  + `<div class="pp-ev-marco" aria-hidden="true">${PP_EVENTO_DIBUJO.guirnalda()}${['a1', 'a2', 'a3', 'a4'].map(c => `<i class="pp-ev-aceb ${c}">${PP_EVENTO_DIBUJO.acebo()}</i>`).join('')}</div>`;
+function ppVentanaEvento() {
+  if (!ppEsPruebas()) return;
+  const v = ppEventoAlDia();
+  if (!v.abierta) { ppCierra(); ppPintaLateral(); return; }
+  const E = SAVE.evento;
+  const t = ppAbre(`${ppEventoCopitosHtml()}<h2><span class="pp-ev-tit">${tr('Mundo de Nieve')}<i class="pp-ev-gorro-tit">${PP_EVENTO_DIBUJO.gorro(38)}</i></span></h2><span class="pp-ev-reloj">${tr('Acaba en {t}', { t: ppFeriaRelojCorto(v.cierraEn) })}</span>`, true);
+  t.classList.add('pp-ventana-evento');
+  t.appendChild(ppEventoCamino(E));
+  t.appendChild(ppEventoBarra(E));
+  ppBotonVolver(t, () => { ppCierra(); ppPintaLateral(); });
+}
+
+/* ---------- el camino de 12 niveles ---------- */
+function ppEventoCamino(E) {
+  const caja = document.createElement('div'); caja.className = 'pp-ev-camino';
+  const d = PP_EVENTO_PUNTOS.map(([x, y], k) => `${k ? 'L' : 'M'}${x} ${y}`).join(' ');
+  caja.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${d}" class="pp-ev-via"/><path d="${d}" class="pp-ev-cuerda"/>${[0, 1, 2, 3].map(k => `<path d="${d}" class="pp-ev-luz pp-ev-luz${k}"/>`).join('')}</svg>`;
+  PP_EVENTO_VISTA.nodos(E.estrellas, PP_EVENTO_JEFE).forEach(n => caja.appendChild(ppEventoNodo(n)));
+  return caja;
+}
+function ppEventoNodo(n) {
+  const b = document.createElement('button'); b.type = 'button';
+  b.className = `pp-ev-nodo pp-ev-${n.estado} pp-ev-c${(n.l - 1) % 4}` + (n.jefe ? ' pp-ev-jefe' : '');
+  b.style.left = PP_EVENTO_PUNTOS[n.l - 1][0] + '%'; b.style.top = PP_EVENTO_PUNTOS[n.l - 1][1] + '%';
+  b.innerHTML = `${n.jefe ? `<span class="pp-ev-corona">${PP_EVENTO_DIBUJO.gorro(40)}</span>` : ''}<b>${n.l}</b>${n.estado === 'ganado' ? PP_EVENTO_DIBUJO.estrellas(n.estrellas) : ''}`;
+  b.onclick = () => { play('select'); ppCierra(); ppEventoEntra(n.l); };
+  return b;
+}
+
+/* ---------- la barra de copos ---------- */
+function ppEventoBarra(E) {
+  const caja = document.createElement('div'); caja.className = 'pp-ev-barra';
+  const alcanza = PP_EVENTO.TRAMOS[PP_EVENTO.TRAMOS.length - 1].copos;
+  caja.innerHTML = `<div class="pp-ev-progreso"><i style="width:${PP_EVENTO_VISTA.relleno(E.estado.copos)}%"></i><span>${PP_EVENTO_DIBUJO.copoMini(24)} ${E.estado.copos} / ${alcanza}</span></div>`;
+  const rejilla = document.createElement('div'); rejilla.className = 'pp-ev-premios';
+  PP_EVENTO_VISTA.tramos(E.estado).forEach(T => rejilla.appendChild(ppEventoTramo(T)));
+  caja.appendChild(rejilla);
+  return caja;
+}
+function ppEventoTramo(T) {
+  const p = document.createElement('div');
+  p.className = `pp-ev-tramo pp-ev-t-${T.estado}` + (T.exclusivo ? ' pp-ev-excl' : '');
+  p.innerHTML = `${T.exclusivo ? `<em>${tr('SOLO NAVIDAD')}</em>` : ''}<span class="pp-ev-bola pp-ev-r${T.k % 3}"><i class="pp-ev-plato">${PP_EVENTO_DIBUJO.premio(T.premio, 34)}</i></span>`
+    + `<small>${PP_EVENTO_DIBUJO.copoMini(16)}${T.copos}</small>${T.estado === 'listo' ? `<b class="pp-ev-recoge">${tr('¡Recoge!')}</b>` : ''}`;
+  if (T.estado === 'listo') p.onclick = () => ppEventoRecoge(T.k);
+  return p;
+}
+// recoger el tramo k: el premio va a la cuenta al momento; un cofre o un exclusivo se enseñan en su ventana, lo demás repinta la ventana
+function ppEventoRecoge(k) {
+  const r = PP_EVENTO.coge(SAVE.evento.estado, k);
+  if (!r.ok) return;
+  SAVE.evento.estado = r.estado;
+  const dado = ppEventoDa(r.premio);
+  play('ppPremio'); ppPintaLateral(); ppBarraAyudas();
+  if (r.premio.cofre || dado.exclusivo) ppVentanaEventoPremio(r.premio, dado); else ppVentanaEvento();
+}
+function ppVentanaEventoPremio(premio, dado) {
+  const cofre = !!premio.cofre;
+  play('ppVictoria'); ppVibra([20, 30, 20]);
+  const t = ppAbre(`<h2>${cofre ? tr('¡Cofre!') : tr('¡Premio de Navidad!')}</h2>${cofre ? `<div class="pp-cofre">${ppIcono('i-cofre', 92, '#ff9ccf')}</div><p class="pp-sub">${tr('Ha salido:')}</p>` : ''}${ppEventoPremioHtml(dado)}`);
+  t.appendChild(ppBoton(tr('¡GENIAL!'), 'pp-btn', ppVentanaEvento));
+}

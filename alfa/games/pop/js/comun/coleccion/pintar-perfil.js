@@ -12,6 +12,13 @@ const PP_PF_ADORNOS = {
   estrella(c, s, col) { c.fillStyle = col; c.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? s * 0.22 : s * 0.5; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill(); },
   punto(c, s, col) { c.fillStyle = col; c.beginPath(); c.arc(0, 0, s * 0.3, 0, Math.PI * 2); c.fill(); },
   perla(c, s) { const g = c.createRadialGradient(-s * 0.12, -s * 0.12, s * 0.05, 0, 0, s * 0.4); g.addColorStop(0, '#fff'); g.addColorStop(1, '#f3b8e6'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, s * 0.36, 0, Math.PI * 2); c.fill(); },
+  // el acebo del Mundo de Nieve (tarea 857): dos hojas verdes con su punta y tres bayas rojas
+  acebo(c, s) {
+    c.fillStyle = '#2fa24f'; c.strokeStyle = '#1b6e34'; c.lineWidth = s * 0.05;
+    for (const a of [-0.9, 0.9]) { c.save(); c.rotate(a); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(s * 0.34, -s * 0.12, s * 0.46, -s * 0.34); c.quadraticCurveTo(s * 0.1, -s * 0.38, 0, 0); c.fill(); c.stroke(); c.restore(); }
+    c.fillStyle = '#e22d4a';
+    for (const [x, y] of [[-s * 0.08, s * 0.04], [s * 0.1, s * 0.02], [0, -s * 0.12]]) { c.beginPath(); c.arc(x, y, s * 0.1, 0, Math.PI * 2); c.fill(); }
+  },
   arcoiris(c, s) { ['#ff8a8a', '#ffd166', '#7be0a0', '#7ec8ff'].forEach((col, k) => { c.strokeStyle = col; c.lineWidth = s * 0.11; c.beginPath(); c.arc(0, s * 0.2, s * (0.46 - k * 0.11), Math.PI, 0); c.stroke(); }); },
 };
 function ppPfAdorno(c, tipo, x, y, s, col) {
@@ -130,7 +137,19 @@ function ppPfMuestraEntrada(c, d, L) {
 }
 // una pegatina centrada en (cx, cy) de `lado`: el dibujo de Yoshi o, si aún no lo tiene (`repuesto`), una por código: la burbuja arcoíris con
 // brillitos de la burbuja sorpresa de la raid (PP_RAID_CERCA_TIPOS, tarea 626); o la taza y los churros de las pegatinas del café (tarea 415)
+// el repuesto del duende del Mundo de Nieve (tarea 857): cara redonda con el gorro verde y su borla blanca
+function ppPfDuende(c, cx, cy, lado) {
+  const r = lado * 0.3, y = cy + lado * 0.1;
+  c.save(); c.lineJoin = 'round'; c.lineWidth = lado * 0.04; c.strokeStyle = '#1a1030';
+  c.fillStyle = '#ffe2c4'; c.beginPath(); c.arc(cx, y, r, 0, Math.PI * 2); c.fill(); c.stroke();
+  c.fillStyle = '#3ba95a'; c.beginPath(); c.moveTo(cx - r * 1.15, y - r * 0.2); c.lineTo(cx, y - r * 2.1); c.lineTo(cx + r * 1.15, y - r * 0.2); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(cx, y - r * 2.1, r * 0.28, 0, Math.PI * 2); c.fill(); c.stroke();
+  c.fillStyle = '#1a1030'; for (const s of [-1, 1]) { c.beginPath(); c.arc(cx + s * r * 0.4, y + r * 0.05, r * 0.1, 0, Math.PI * 2); c.fill(); }
+  c.beginPath(); c.arc(cx, y + r * 0.25, r * 0.28, 0.2, Math.PI - 0.2); c.stroke();
+  c.restore();
+}
 function ppPfPegatina(c, d, cx, cy, lado) {
+  if (d && d.repuesto === 'duende' && !ppDibujaEn(c, d.img, cx, cy, lado, true)) { ppPfDuende(c, cx, cy, lado); return; }
   if (d && (d.repuesto === 'taza' || d.repuesto === 'churros')) { ppApoyoPinta(c, d.img, cx, cy, lado); return; }   // la taza y los churros del café (tarea 415): su imagen o, si no, el repuesto (js/comun/dibujo/apoyo-dibujos.js)
   if (!d || ppDibujaEn(c, d.img, cx, cy, lado, true) || d.repuesto !== 'arcoiris') return;
   const T = PP_RAID_CERCA_TIPOS;

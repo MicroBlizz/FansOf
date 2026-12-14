@@ -1884,14 +1884,16 @@ const ANUNCIOS = (() => {
       async mostrar(sitio) {
         await cargar(config().h5.cliente);
         return new Promise(fin => {
-          let visto = false, vencido = false;
+          let visto = false, cerrado = false, vencido = false;
           const cierre = setTimeout(() => { vencido = true; fin('fallo'); }, ESPERA_H5);
           window.adBreak({
             type: 'reward', name: String(sitio),
             // el jugador ya ha pulsado «ver anuncio»; si Google llega tarde, ya ha salido el nuestro y no se pone otro encima
             beforeReward: mostrarAnuncio => { if (vencido) return; clearTimeout(cierre); mostrarAnuncio(); },
+            // Google exige adViewed y adDismissed en un anuncio con premio: sin adDismissed rechaza la petición («Invalid placement config») y nunca contesta
             adViewed: () => { visto = true; },
-            adBreakDone: info => { if (vencido) return; clearTimeout(cierre); fin(visto || (info && info.breakStatus === 'viewed') ? 'visto' : info && info.breakStatus === 'dismissed' ? 'cerrado' : 'fallo'); },
+            adDismissed: () => { cerrado = true; },
+            adBreakDone: info => { if (vencido) return; clearTimeout(cierre); fin(visto || (info && info.breakStatus === 'viewed') ? 'visto' : cerrado || (info && info.breakStatus === 'dismissed') ? 'cerrado' : 'fallo'); },
           });
         });
       },

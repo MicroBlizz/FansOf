@@ -49,18 +49,24 @@ const COLA_MEDIDA = (() => {
     const t = leerTitulo(String(r.display_title || ''));
     return f + ' · ' + ((t.tipo || 'imagen') + (t.variantes > 1 ? ' en lote' : ''));
   }
-  function duracionPaso(jobs) {   // el paso «Generar con ComfyUI» del primer job (lo que ocupó la GPU si no esperaba a nadie); sin él, la duración del run
-    const p = ((jobs[0] || {}).steps || []).find(s => s.name === 'Generar con ComfyUI' && s.conclusion === 'success' && s.started_at && s.completed_at);
-    return p ? Math.max(1, Math.round((ms(p.completed_at) - ms(p.started_at)) / 1000)) : duracionRun(jobs);
+  // Un lote parado por un juego (tarea 874) lleva detrás el paso «Pausa por juego (N s)»: esos N segundos no son de fabricación.
+  const PAUSA = /^Pausa por juego \((\d+) s\)$/;
+  const pausaDe = pasos => pasos.reduce((t, s) => { const m = PAUSA.exec(s.name || ''); return t + (m && s.conclusion === 'success' ? Number(m[1]) : 0); }, 0);
+  const sinPausa = (seg, pausa) => seg === null ? null : Math.max(1, seg - pausa);   // un lote con fallos acaba su paso en rojo: se mide el run, también sin la pausa
+  function duracionPaso(jobs) {   // el paso «Generar con ComfyUI» del primer job (lo que ocupó la GPU si no esperaba a nadie) menos su pausa por un juego; sin él, la duración del run
+    const pasos = (jobs[0] || {}).steps || [];
+    const p = pasos.find(s => s.name === 'Generar con ComfyUI' && s.conclusion === 'success' && s.started_at && s.completed_at);
+    return p ? Math.max(1, Math.round((ms(p.completed_at) - ms(p.started_at)) / 1000 - pausaDe(pasos))) : sinPausa(duracionRun(jobs), pausaDe(pasos));
   }
   // Cadencia de «Generar recurso»: la GPU va de uno en uno (cola de ComfyUI) aunque haya varios runners, así que la duración de un job incluye lo que esperó a los de delante.
-  // Cada run correcto da una muestra: si entró en cola antes de que acabara el anterior (acabaron seguidos), la separación entre sus updated_at; si no esperaba a nadie, su paso (caché).
+  // Cada run correcto da una muestra: si entró en cola antes de que acabara el anterior (acabaron seguidos), la separación entre sus updated_at; si no esperaba a nadie, o es un lote, su paso (caché).
   const entra = r => Math.max(ms(r.created_at), ms(r.run_started_at) || 0);   // al crearlo o, si se relanzó, al relanzarlo (created_at es el del primer intento)
   const generados = hechos => hechos.filter(r => esGenerar(r) && (r.conclusion === 'success' || r.conclusion === 'failure')).sort((a, b) => ms(a.updated_at) - ms(b.updated_at));
   // Lo que tardó el run gen[i] (segundos): la separación con el anterior si esperaba, su paso (caché) si no; { pide: true } si falta el paso; {} si no hay dato.
+  // Un lote se mide siempre por su paso (caché): la separación con el anterior contaría una pausa por un juego a mitad de lote (tarea 874).
   function segundosDe(gen, i, cache) {
     const r = gen[i], prev = gen[i - 1];
-    if (prev && entra(r) < ms(prev.updated_at)) return { seg: Math.max(1, Math.round((ms(r.updated_at) - ms(prev.updated_at)) / 1000)) };
+    if (prev && entra(r) < ms(prev.updated_at) && variantesDe(r) <= 1) return { seg: Math.max(1, Math.round((ms(r.updated_at) - ms(prev.updated_at)) / 1000)) };
     if (cache[r.id] === undefined) return { pide: true };
     return cache[r.id] > 0 ? { seg: cache[r.id] } : {};
   }

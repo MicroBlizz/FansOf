@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-1.js (construir, ADR 276): 38 archivos; la tabla de líneas va en games/pop/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-1.js (construir, ADR 276): 39 archivos; la tabla de líneas va en games/pop/paquetes/juego-1.js.lineas.json
 // Fans Of · La serie: las canciones. Están escritas como partituras (no hay archivos de sonido): el motor de música las toca nota a nota.
 // Una por facción, la del menú, una por jefe y las dos del final de la partida. Un juego puede añadir las suyas con Object.assign(TRACKS, {…}).
 'use strict';
@@ -328,6 +328,7 @@ const PP_NUEVA = () => ({ v: 1, record: 0, victorias: 0, partidas: 0, vistos: {}
   raidAnterior: '',  // el lunes de la raid pasada cuyo premio ya está mirado (cobrado o sin nada que cobrar): no se vuelve a preguntar (js/modos/raid/adaptadores/premio.js)
   raidAnuncios: [],  // anuncios de la raid vistos sin red, por apuntar al volver: { raid, tipo, clave, regalo } (js/modos/raid/adaptadores/anuncio-cola.js, ADR 418)
   carrera: null,     // la carrera de globos (js/comun/carrera/carrera-juego.js): { estado, rivales, tope, fin, ultimos, visto }
+  evento: null,      // el Mundo de Nieve (js/comun/evento/evento-juego.js, tarea 857): { estado (de PP_EVENTO), estrellas: { nivel: n }, pendientes, exclusivos, entregados, bienvenida, estreno }
   feria: null,       // la Feria del finde (js/comun/feria/feria-pantalla.js): { estado (de PP_FERIA), bienvenida: id del finde ya saludado, entregados: premios dados solos aún sin contar }
   primeros: 'nueva', estrenos: {},   // primeros pasos (js/comun/pantallas/primeros-pasos-juego.js, tarea #140): 'nueva' desde que existen; lo ya estrenado
   edad: '',          // 'menor' o 'adulto' (nunca el año): la pregunta de js/comun/pantallas/edad-juego.js, tarea #254; '' = aún no se sabe
@@ -715,6 +716,21 @@ const PP_COMP_MIS = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? (() =
 })() : null;
 
 ;
+// Fans of Pop · COMPAÑERO DEL MUNDO DE NIEVE (datos; tarea 857, evento de Navidad): el muñeco de nieve del tramo 50 (su exclusivo es 'companero:copito'; el id del compañero es
+// `muneco` porque Copito ya es un amigo del Jardín). No se rescata, ni sale en cofres nuevos, ni en tienda: lo da el evento (js/comun/evento/evento-catalogo.js, ppViaGana) y su
+// vía es { t: 'evento' }. Ayuda con lo que sale en los niveles del evento (burbujas normales y dobles: su `salta` es el de Saltito). Mismo formato que la región 4 (HAB, DIBUJOS, INFO).
+// SOLO EN PRUEBAS (alfa y desarrollo, ppEsPruebas): fuera de ellas PP_COMP_EV es null y nada cambia. Dibujo de repuesto por código, de frente (js/comun/coleccion/pintar-companero.js,
+// adorno 'nieve'); el de Yoshi, en img-liso/sl-muneco.png cuando llegue.
+'use strict';
+const PP_COMP_EV = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? (() => {
+  const f = Object.freeze;
+  const HAB = f({});   // usa las de siempre (saltito)
+  const DIBUJOS = f({ muneco: f({ nombre: 'Muñeco de Nieve', color: '#ffffff', color2: '#bfe9ff', pinta: '', fx: f({ salta: 12, golpes: 1 }) }) });
+  const INFO = f({ muneco: f({ rar: 'e', pag: 'siempre', hab: 'saltito', via: f({ t: 'evento' }) }) });
+  return f({ HAB, DIBUJOS, INFO, DE_EXCLUSIVO: f({ copito: 'muneco' }) });
+})() : null;
+
+;
 // Fans of Pop · COMPAÑEROS PARA COLECCIONAR (datos; tarea #142, ADR 157): las páginas del álbum, la ficha de cada compañero (rareza,
 // modo en el que ayuda, habilidad y cómo se consigue), las 28 habilidades y los precios. Los 13 de siempre siguen en PP_SLIMES
 // (js/comun/partida/ajustes.js) con su dibujo y su fx de hoy; los 20 Animales nuevos van en PP_COMP.NUEVOS para que
@@ -827,7 +843,9 @@ const PP_COMP = (() => {
   const R4 = typeof PP_COMP_R4 !== 'undefined' ? PP_COMP_R4 : null;
   // y los místicos y el mítico (js/comun/misticos/companeros-misticos.js, tarea 835): también solo en pruebas. `MIS` lista sus ids; no traen página, solo compañeros y sus cifras (`MISTICOS`)
   const MIS = typeof PP_COMP_MIS !== 'undefined' ? PP_COMP_MIS : null;
-  const suma = (base, clave) => f(Object.assign({}, base, ...[R2, R3, R4, MIS].filter(Boolean).map(R => R[clave])));
+  // y el muñeco de nieve del Mundo de Nieve (companeros-evento.js, tarea 857), también solo en pruebas: su vía es 'evento' y no cuenta para completar la página
+  const EV = typeof PP_COMP_EV !== 'undefined' ? PP_COMP_EV : null;
+  const suma = (base, clave) => f(Object.assign({}, base, ...[R2, R3, R4, MIS, EV].filter(Boolean).map(R => R[clave])));
   const HAB_T = suma(HAB, 'HAB'), DIBUJOS_T = suma(DIBUJOS, 'DIBUJOS'), INFO_T = suma(INFO, 'INFO');
   const NUEVOS = f(Object.fromEntries(Object.entries(DIBUJOS_T).map(([id, d]) => [id, f({ ...d, pasiva: HAB_T[INFO_T[id].hab].nombre, texto: HAB_T[INFO_T[id].hab].texto })])));
   // el álbum: solo las páginas que ya han salido (la siguiente facción, otra tanda)
@@ -855,7 +873,7 @@ const PP_COMP = (() => {
     pase: f({ gratis: f({ 15: 'suricata' }), premium: f({ 15: 'luciernaga', 30: 'caballito' }) }),
     feria: f({ 4: 'mariquita', 9: 'mariposa' }),
   });
-  return f({ HAB: HAB_T, NUEVOS, INFO: INFO_T, PAGINAS, RAREZAS, PRECIOS, VIAS, IDS: f(Object.keys(INFO_T)), R2: f(R2 ? Object.keys(R2.DIBUJOS) : []), R3: f(R3 ? Object.keys(R3.DIBUJOS) : []), R4: f(R4 ? Object.keys(R4.DIBUJOS) : []), MIS: f(MIS ? Object.keys(MIS.DIBUJOS) : []), MISTICOS: MIS ? MIS.AJUSTES : null });
+  return f({ HAB: HAB_T, NUEVOS, INFO: INFO_T, PAGINAS, RAREZAS, PRECIOS, VIAS, IDS: f(Object.keys(INFO_T)), R2: f(R2 ? Object.keys(R2.DIBUJOS) : []), R3: f(R3 ? Object.keys(R3.DIBUJOS) : []), R4: f(R4 ? Object.keys(R4.DIBUJOS) : []), MIS: f(MIS ? Object.keys(MIS.DIBUJOS) : []), EV: f(EV ? Object.keys(EV.DIBUJOS) : []), MISTICOS: MIS ? MIS.AJUSTES : null });
 })();
 
 ;
@@ -1560,7 +1578,7 @@ const PP_COLE = (() => {
   const idsDe = pid => C.IDS.filter(id => C.INFO[id].pag === pid);
   // los que da el premio de una página (vía 'pagina': el Panda y los místicos) y el que da el álbum entero (vía 'album': el mítico) no cuentan para completarla
   const ganaPagina = pid => idsDe(pid).filter(id => C.INFO[id].via.t === 'pagina');
-  const sinContar = id => ['pagina', 'album'].includes(C.INFO[id].via.t);
+  const sinContar = id => ['pagina', 'album', 'evento'].includes(C.INFO[id].via.t);
   function progreso(e, pid) {
     if (!pagina(pid)) return error('pagina');
     const ids = idsDe(pid).filter(id => !sinContar(id)), tengo = ids.filter(id => e.tiene[id]).length;
@@ -2460,6 +2478,7 @@ const PP_COMP_VISTA = (() => {
     tienda: v => ({ texto: 'Tienda: {n} perlas', datos: { n: v.perlas } }),
     pagina: (v, id) => ({ texto: 'Premio por completar la página {p}', datos: { p: C.INFO[id].pag } }),
     jefe: () => ({ texto: 'Rescate: jefe de un mundo' }),
+    evento: () => ({ texto: 'Premio del Mundo de Nieve' }),
     album: () => ({ texto: 'Premio por cobrar todas las páginas del álbum' }),
     // la pista de un escondido (ADR 199): `datos.m` es el índice de su mundo (su nombre se traduce aparte, al pegarlo)
     escondido: (v, id) => {
@@ -2477,7 +2496,7 @@ const PP_COMP_VISTA = (() => {
   // mundo, y `datos.n`, el nivel; PP_RESCATES de js/comun/partida/tablero.js); un escondido, su mundo (su momento lo dibuja la carta)
   const ETIQUETAS = Object.freeze({
     serie: ['otro', 'De serie'], cofre: ['otro', 'Cofre'], pase: ['pago', 'Pase'], paseP: ['pago', 'Pase'], feria: ['otro', 'Finde'],
-    duelos: ['duelo', 'Duelos'], jefes: ['duelo', 'Duelos'], tienda: ['pago', 'Tienda'], pagina: ['otro', 'Premio'], album: ['otro', 'Premio'], jefe: ['nivel', 'Jefe'],
+    duelos: ['duelo', 'Duelos'], jefes: ['duelo', 'Duelos'], tienda: ['pago', 'Tienda'], pagina: ['otro', 'Premio'], album: ['otro', 'Premio'], evento: ['otro', 'Evento'], jefe: ['nivel', 'Jefe'],
   });
   function rescateDe(id) {
     for (let m = 0; m < PP_RESCATES.length; m++) {
@@ -2986,6 +3005,9 @@ const PP_PERFIL_CAT = Object.freeze({
     // el de la agenda de Lola (tarea 823): lo da el cofre de la agenda completa; en el borde, el sello del pasaporte de cada mundo como medalla
     // (`sellos`: lo pinta js/comun/coleccion/pintar-perfil.js; `agenda`: su etiqueta y su aviso en el perfil)
     { id: 'agenda', nombre: 'Agenda de Lola', colores: ['#ffd166', '#ff8cc6', '#7ec8ff', '#7be0a0'], sellos: true, logro: 'agenda', agenda: true },
+    // el del Mundo de Nieve (tarea 857, tramo 36 del evento): no se vende; es tuyo cuando el evento te lo entrega (SAVE.evento.exclusivos; yo.evento, ppEventoPerfil en
+    // js/comun/evento/evento-catalogo.js; sin `logro`: el servidor aún no lo conoce). `evento`: su etiqueta y su aviso en el perfil. `alfa`: el evento solo sale en la alfa y en desarrollo
+    { id: 'acebo', nombre: 'Marco de acebo', colores: ['#d83a4a', '#2fa24f', '#ffd166'], adorno: 'acebo', evento: true, premio: true, alfa: true },
     { id: 'raid', pref: 'raid-', nombre: 'Raid', colores: ['#fff3a0', '#ffc22e', '#ff8a2a'], adorno: 'estrella', img: 'sl-ceo' },
   ],
   frase: [
@@ -3024,6 +3046,9 @@ const PP_PERFIL_CAT = Object.freeze({
     // churros (`tambien`). `alfa`: hasta abrir el flag `pop-ofertas-apoyo` salen en la lista solo en la alfa y en desarrollo, o si ya las tienes. Imagen de Yoshi
     // (of-cafe y of-churros, img-liso/) cuando llegue; hasta entonces `repuesto`: la taza y los churros dibujados por código (js/comun/dibujo/apoyo-dibujos.js)
     { id: 'cafe', nombre: 'Café', img: 'of-cafe', premio: true, tambien: 'churros', repuesto: 'taza', alfa: true },
+    // el duende del Mundo de Nieve (tarea 857, tramo 10 del evento; su exclusivo 'avatar:duende'): una pegatina con el gorro de duende, de premio como las de arriba. `repuesto`:
+    // dibujada por código (ppPfPegatina) hasta que Yoshi pinte su `img`. Es tuya cuando el evento te la entrega (yo.evento); `alfa`, como el evento
+    { id: 'duende', nombre: 'Duende', repuesto: 'duende', evento: true, premio: true, alfa: true },
     { id: 'churros', nombre: 'Churros', img: 'of-churros', premio: true, repuesto: 'churros', alfa: true },
   ],
   efecto: [
@@ -3057,7 +3082,7 @@ const PP_PERFIL_CAT = Object.freeze({
 ;
 // Fans of Pop · PERFIL DE JUGADOR (dominio; tarea #41, ADR 130): qué se tiene, qué se puede poner, cuánto cuesta y qué viaja al rival.
 // Funciones puras: sin reloj, azar, SAVE, red ni dibujo. Reciben el catálogo (PP_PERFIL_CAT más los personajes), los precios por tipo
-// (PP_CFG.perfil) y lo que tiene el jugador: { comprados: [reclamos 'fijo:perfil:<tipo>:<id>'], rescatados: { id: true } }.
+// (PP_CFG.perfil) y lo que tiene el jugador: { comprados: [reclamos 'fijo:perfil:<tipo>:<id>'], rescatados: { id: true }, evento: { 'tipo:id': true } }.
 // Los errores son resultados con nombre: no_existe, no_lo_tienes, ya_lo_tienes, gratis, de_logro y de_premio (no se venden), faltan_perlas, pegatinas_llenas.
 // Lo que viaja al rival (publico/deRival) son solo ids del catálogo, nunca la foto ni nada libre: lo que no existe se cambia por lo de serie.
 // Tarea 415 (ADR 401): una cosa del catálogo con `tambien` es tuya también con el reclamo de esa otra (la taza viene con los churros); `insignia` (la del
@@ -3078,7 +3103,9 @@ const PP_PERFIL = Object.freeze((() => {
   const deSerie = (cat, tipo) => (cat[tipo] || []).filter(x => x.serie).map(x => x.id);
   // gratis: lo de serie, el amigo ya rescatado y lo de logro ya conseguido (`logro` en el catálogo; yo.logros = { id del logro: true }, tarea 396)
   const deLogro = (x, yo) => !!(x.logro && yo.logros && yo.logros[x.logro]);
-  const gratis = (cat, tipo, id, yo) => { const x = busca(cat, tipo, id); return !!(x && (x.serie || (tipo === 'personaje' && yo.rescatados && yo.rescatados[id]) || deLogro(x, yo))); };
+  // lo del Mundo de Nieve (tarea 857, `evento` en el catálogo): tuyo cuando el evento te lo entregó (yo.evento = { 'marco:acebo': true }); aún sin logro en el servidor
+  const deEvento = (x, tipo, yo) => !!(x.evento && yo.evento && yo.evento[tipo + ':' + x.id]);
+  const gratis = (cat, tipo, id, yo) => { const x = busca(cat, tipo, id); return !!(x && (x.serie || (tipo === 'personaje' && yo.rescatados && yo.rescatados[id]) || deLogro(x, yo) || deEvento(x, tipo, yo))); };
   // comprado: su reclamo o, si el catálogo dice `tambien`, el de otra cosa que lo trae (la pegatina del café viene también con los churros, tarea 415)
   const comprado = (x, tipo, id, yo) => (yo.comprados || []).includes(reclamo(tipo, id)) || (!!x.tambien && (yo.comprados || []).includes(reclamo(tipo, x.tambien)));
   const loTiene = (cat, tipo, id, yo) => !!busca(cat, tipo, id) && (gratis(cat, tipo, id, yo) || comprado(busca(cat, tipo, id), tipo, id, yo));
@@ -3195,7 +3222,7 @@ const PP_MI = (() => {
   // `coleccion`: no se venden en el perfil; se ponen solo si los tienes (están en SAVE.vistos) y así el VS sabe pintar el del rival
   const nuevos = typeof PP_COMP === 'undefined' ? [] : Object.keys(PP_COMP.NUEVOS).map(id => ({ id, coleccion: true }));
   const cat = Object.freeze({ ...PP_PERFIL_CAT, personaje: Object.freeze([{ id: 'lola', serie: true }, ...PP_SLIME_IDS.filter(id => id !== 'lola').map(id => ({ id })), ...nuevos]) });
-  const yo = () => ({ comprados: PP_SRV.comprados(), rescatados: SAVE.vistos || {}, perlas: PP_SRV.paraPerfil(), logros: { ...PP_COMBO.titulos(), ...ppRetosLogros(), ...PP_AGENDA_REGALOS.logros() }, fundador: PP_APOYO_R.insignia(PP_CFG.apoyo.fundador.bandeja, SAVE.bandejas) });   // logros: los de combo (tarea 396), el pasaporte y la agenda (tarea 823)
+  const yo = () => ({ comprados: PP_SRV.comprados(), rescatados: SAVE.vistos || {}, perlas: PP_SRV.paraPerfil(), logros: { ...PP_COMBO.titulos(), ...ppRetosLogros(), ...PP_AGENDA_REGALOS.logros() }, fundador: PP_APOYO_R.insignia(PP_CFG.apoyo.fundador.bandeja, SAVE.bandejas), evento: typeof ppEventoPerfil === 'function' ? ppEventoPerfil() : {} });   // logros: los de combo (tarea 396), el pasaporte y la agenda (tarea 823)
   const perfil = () => PP_PERFIL.limpia(SAVE.perfil, cat, yo());
   const dato = (tipo, id) => PP_PERFIL.busca(cat, tipo, id);
   // lo puesto: en las cosas de premio (`pref`) vale cualquiera de las suyas (el marco de la raid de otra semana es el mismo marco)

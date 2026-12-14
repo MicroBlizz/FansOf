@@ -1,6 +1,6 @@
 // Fans of Pop · PERFIL DE JUGADOR (dominio; tarea #41, ADR 130): qué se tiene, qué se puede poner, cuánto cuesta y qué viaja al rival.
 // Funciones puras: sin reloj, azar, SAVE, red ni dibujo. Reciben el catálogo (PP_PERFIL_CAT más los personajes), los precios por tipo
-// (PP_CFG.perfil) y lo que tiene el jugador: { comprados: [reclamos 'fijo:perfil:<tipo>:<id>'], rescatados: { id: true } }.
+// (PP_CFG.perfil) y lo que tiene el jugador: { comprados: [reclamos 'fijo:perfil:<tipo>:<id>'], rescatados: { id: true }, evento: { 'tipo:id': true } }.
 // Los errores son resultados con nombre: no_existe, no_lo_tienes, ya_lo_tienes, gratis, de_logro y de_premio (no se venden), faltan_perlas, pegatinas_llenas.
 // Lo que viaja al rival (publico/deRival) son solo ids del catálogo, nunca la foto ni nada libre: lo que no existe se cambia por lo de serie.
 // Tarea 415 (ADR 401): una cosa del catálogo con `tambien` es tuya también con el reclamo de esa otra (la taza viene con los churros); `insignia` (la del
@@ -21,7 +21,9 @@ const PP_PERFIL = Object.freeze((() => {
   const deSerie = (cat, tipo) => (cat[tipo] || []).filter(x => x.serie).map(x => x.id);
   // gratis: lo de serie, el amigo ya rescatado y lo de logro ya conseguido (`logro` en el catálogo; yo.logros = { id del logro: true }, tarea 396)
   const deLogro = (x, yo) => !!(x.logro && yo.logros && yo.logros[x.logro]);
-  const gratis = (cat, tipo, id, yo) => { const x = busca(cat, tipo, id); return !!(x && (x.serie || (tipo === 'personaje' && yo.rescatados && yo.rescatados[id]) || deLogro(x, yo))); };
+  // lo del Mundo de Nieve (tarea 857, `evento` en el catálogo): tuyo cuando el evento te lo entregó (yo.evento = { 'marco:acebo': true }); aún sin logro en el servidor
+  const deEvento = (x, tipo, yo) => !!(x.evento && yo.evento && yo.evento[tipo + ':' + x.id]);
+  const gratis = (cat, tipo, id, yo) => { const x = busca(cat, tipo, id); return !!(x && (x.serie || (tipo === 'personaje' && yo.rescatados && yo.rescatados[id]) || deLogro(x, yo) || deEvento(x, tipo, yo))); };
   // comprado: su reclamo o, si el catálogo dice `tambien`, el de otra cosa que lo trae (la pegatina del café viene también con los churros, tarea 415)
   const comprado = (x, tipo, id, yo) => (yo.comprados || []).includes(reclamo(tipo, id)) || (!!x.tambien && (yo.comprados || []).includes(reclamo(tipo, x.tambien)));
   const loTiene = (cat, tipo, id, yo) => !!busca(cat, tipo, id) && (gratis(cat, tipo, id, yo) || comprado(busca(cat, tipo, id), tipo, id, yo));

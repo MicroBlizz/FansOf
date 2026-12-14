@@ -9,6 +9,7 @@ const PP_COMP_ADORNO = Object.freeze({
   ardilla: 'cola', castor: 'dientes', capibara: 'orejitas', pinguino: 'pico', pato: 'pico', cangrejo: 'pinzas', osito: 'orejitas',
   mariquita: 'antena', zorro: 'orejas', suricata: 'orejitas', mapache: 'antifaz', pulpito: 'tentaculos', mariposa: 'alas',
   luciernaga: 'antena', erizo: 'pinchos', huron: 'antifaz', pezglobo: 'pinchos', caballito: 'cola', panda: 'orejitas', mechavaca: 'cuernos',
+  muneco: 'nieve',   // el del Mundo de Nieve (tarea 857, companeros-evento.js)
 });
 const PP_COMP_DETRAS = Object.freeze(['alas', 'cola', 'pinchos', 'orejas', 'orejitas', 'cuernos', 'antena']);
 function ppCompAdornoSvg(tipo, c2) {
@@ -23,6 +24,8 @@ function ppCompAdornoSvg(tipo, c2) {
     cola: `<path d="M80 80 Q100 70 92 50 Q88 64 76 70Z" fill="${c2}" ${o}/>`,
     pico: `<path d="M44 66 L56 66 L50 74Z" fill="#ffb020" ${o}/>`,
     pinzas: `<path d="M20 64 Q8 56 14 46 Q20 54 24 52Z M80 64 Q92 56 86 46 Q80 54 76 52Z" fill="${c2}" ${o}/>`,
+    nieve: '<path d="M30 44 L70 44 L66 24 L34 24Z" fill="#3a3a52" stroke="#4a2c2a" stroke-width="3" stroke-linejoin="round"/><rect x="28" y="41" width="44" height="7" rx="3" fill="#d83a4a" stroke="#4a2c2a" stroke-width="2.5"/>'
+      + '<path d="M47 67 L53 67 L50 72Z" fill="#ff8a2a" stroke="#4a2c2a" stroke-width="2.5" stroke-linejoin="round"/><path d="M22 86 Q50 98 78 86 L78 94 Q50 106 22 94Z" fill="#d83a4a" stroke="#4a2c2a" stroke-width="2.5" stroke-linejoin="round"/>',
     antifaz: '<rect x="30" y="56" width="40" height="13" rx="6" fill="#3a2a20"/>',
     pinchos: `<path d="M28 44 L22 30 L36 38 L40 22 L48 36 L56 20 L62 36 L72 26 L72 42" fill="${c2}" ${o}/>`,
     cuernos: `<path d="M34 36 Q26 20 32 16 Q36 26 42 32Z M66 36 Q74 20 68 16 Q64 26 58 32Z" fill="#fff4d0" ${o}/>`,

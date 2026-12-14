@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 118 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 126 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
 // Fans of Pop · JEFES DISFRAZADOS DE CADA MUNDO (tarea 152, nodo A10; diseño en docs/pop/tarea-152/region-2-diseno.md): desde la región 2, cada mundo
 // tiene su jefe (un villano de Microblizz o de Phony disfrazado del mundo) en vez del CEO de siempre. Aquí está la lista y cómo se consulta;
 // los datos de cada región van en su archivo (js/comun/mundos/regiones/r02-jefes.js). Un jefe es un rival más: ppSlimeDe lo encuentra aquí
@@ -1666,6 +1666,10 @@ function ppNivelNuevo(g, dif, vistas, conEquipo) {
 // `caritas`: dónde va la cara ('tapa' del macaron, visto de lado; 'centro' del botón, visto desde arriba) y si cada burbuja lleva
 // una cara distinta (js/comun/dibujo/caritas-variadas.js) o todas la misma; `tintaPulsada`, el color claro de la cara sobre el botón pulsado;
 // `propia`, que el dibujo de la burbuja ya trae su cara y el juego no pinta ninguna encima.
+const PP_ESTILO_DEFECTO = Object.freeze({ burbuja: null, bandeja: null, material: null, panel: null, caritas: null, relieve: false });
+// `marco` (tarea 854, ADR 428): el tablero del mundo con su MARCO ancho de material pintado por Yoshi (`img`: img-liso/<img>.png), su borde de color y los
+// colores de las filas de serie (`filas`); la bandeja que lleva el jugador solo cambia esas filas. Solo se ve en la alfa y en localhost (ppMarcoVale).
+const marcoDe = (img, borde, filas) => Object.freeze({ ...PP_ESTILO_DEFECTO, marco: Object.freeze({ img, borde, filas: Object.freeze(filas) }) });
 const PP_ESTILO_MUNDO = Object.freeze({
   // la muestra del botón de silicona con carita (Daniel, 19-11-2026): cambia la burbuja y la bandeja gana relieve de molde
   // (`relieve`, js/comun/dibujo/bandeja-relieve.js); los colores de la bandeja y los paneles, los de siempre
@@ -1690,8 +1694,10 @@ const PP_ESTILO_MUNDO = Object.freeze({
     panel: Object.freeze({ fondo: '#eefaf3', borde: '#2f8c6e', texto: '#1d5a46' }),
     caritas: Object.freeze({ propia: true }), relieve: false,
   }),
+  3: marcoDe('tablero-playa', '#b9833c', ['hsl(41 70% 78%)', 'hsl(38 65% 72%)']),     // Playa: arena
+  5: marcoDe('tablero-nubes', '#7fb4e8', ['hsl(208 75% 92%)', 'hsl(212 80% 86%)']),   // Reino de las nubes: algodón
+  6: marcoDe('tablero-bosque', '#5d7c3a', ['hsl(95 45% 70%)', 'hsl(92 42% 62%)']),    // Bosque de hadas: fieltro
 });
-const PP_ESTILO_DEFECTO = Object.freeze({ burbuja: null, bandeja: null, material: null, panel: null, caritas: null, relieve: false });
 
 // El estilo del mundo (su índice en PP_MUNDOS) si tiene entrada; si no, el de siempre
 function ppEstiloDe(mundo) {
@@ -1713,7 +1719,9 @@ function ppEstiloDeTablero(T) {
 
 // Qué bandeja lleva el tablero (dominio): `idPuesta` es la bandeja que lleva puesta el jugador. Una comprada manda siempre (la
 // pagó): 'comprada'. Con la de siempre ('arcoiris') y un mundo con material (la galleta de la Pastelería): 'material'; con uno que pide relieve (el Jardín): 'relieve'. Si no, null.
-function ppBandejaParaTablero(estilo, idPuesta) {
+// `conMarco` (tarea 854): en la alfa y en localhost, un mundo con marco lo lleva siempre ('marco'; la bandeja puesta solo le pone las filas).
+function ppBandejaParaTablero(estilo, idPuesta, conMarco = false) {
+  if (conMarco && estilo && estilo.marco) return 'marco';
   if (idPuesta && idPuesta !== 'arcoiris') return 'comprada';
   if (estilo && estilo.material) return 'material';
   return estilo && estilo.relieve ? 'relieve' : null;   // con relieve, también el tablero cuadrado se dibuja (no vale la foto plana)
@@ -4121,6 +4129,7 @@ function ppPintaLateralBotones(L) {
   ppPrimerosLado(ppPaseLado(boton('i-pase', '#ffd64a', tr('Pase'), ppVentanaPase, ppPaseHayPremio() && ppPrimerosVe('pase'))), 'pase');   // anillo y escalón (js/comun/pase/pase-pantalla.js)
   ppFeriaBotonLateral(L);   // la Feria del finde, con su reloj (js/comun/feria/feria-pantalla.js)
   ppPrimerosLado(L.lastChild, 'feria');
+  ppEventoBotonLateral(L);   // el Mundo de Nieve (evento de Navidad, solo en la alfa), debajo de la Feria (js/comun/evento/evento-pantalla.js, tarea 857)
   PP_CARRERA_VISTA.botonLateral(L);   // la carrera de globos, en desarrollo (js/comun/carrera/carrera-vista.js, tarea 125)
   if (ppVentaCerrada()) { if (ppInfinitas()) boton('i-infinito', '#ff4a6a', ppInfinitasReloj(), PP_INFINITAS.ventana, false); return; }   // menor: ni hucha ni ofertas con euros (tarea #254)
   ppPrimerosLado(boton('i-hucha', '#ffd1ec', String(SAVE.hucha || 0), ppVentanaHucha, (SAVE.hucha || 0) >= PP_CFG.hucha.minimo && ppPrimerosVe('hucha')), 'hucha');
@@ -4801,6 +4810,7 @@ function ppAlLlegarAlCamino() {
   if (ppMiraBienvenida()) return;
   if (ppMiraPackMundo2()) return;   // el segundo pack, al llegar al mundo 2 (js/comun/tienda/ofertas.js, tarea #187)
   if (ppPrimerosVe('feria') && ppFeriaAlLlegar()) return;   // premios de la feria entregados solos o su bienvenida (js/comun/feria/feria-pantalla.js)
+  if (ppPrimerosVe('feria') && ppEventoAlLlegar()) return;   // el Mundo de Nieve: premios entregados solos o Lola enseñando el copo (js/comun/evento/evento-entrega.js, tarea 857)
   if (ppRetosAlLlegar()) return;   // un sello nuevo se estampa en el pasaporte (js/comun/retos/retos-vista.js)
   if (PP_POPS_VENTANAS.alLlegar()) return;   // ¡Pop nuevo!, ¡Tu pop brilla! o el cofre de pops (js/comun/pops/pops-ventanas.js, tarea 708)
   if (ppAvisoElegirDificultad()) return;   // Lola avisa una vez de que ya se puede elegir dificultad (js/comun/partida/avance-camino.js)
@@ -6512,6 +6522,517 @@ const PP_FERIA = Object.freeze((() => {
   }
   return Object.freeze({ TICKETS, TRAMOS, COFRES, AYUDAS_COFRE, ventana, tickets, nueva, tramo, siguiente, pendientes, suma, coge, alDia, abreCofre });
 })());
+
+;
+// Fans of Pop · MUNDOS EVENTO (dominio; tarea 857 del tablero): un mundo temporal (p. ej. el Mundo de Nieve) abierto entre dos días locales.
+// Cada victoria da copos; los copos alcanzan tramos con premio que se recogen a mano; al cerrar el evento lo ganado NO se pierde: se entrega solo.
+// Funciones puras: sin reloj, azar, SAVE, red ni dibujo; la hora (un Date) llega por parámetro.
+// Errores como resultados con nombre: copos, no_existe, no_alcanzado, ya_cogido. El cofre 'pequeno' es el de PP_FERIA.COFRES: abrirlo es PP_FERIA.abreCofre (si carga antes) o lo hace la pantalla.
+'use strict';
+const PP_EVENTO = Object.freeze((() => {
+  const COPOS = Object.freeze({ nivel: 1, tresEstrellas: 2, jefe: 3 });
+  // días locales inclusivos [año, mes, día]: abierto de las 00:00 del desde a las 23:59:59.999 del hasta
+  const EVENTOS = Object.freeze([
+    Object.freeze({ id: 'nieve-2026', nombre: 'Mundo de Nieve', desde: Object.freeze([2026, 12, 14]), hasta: Object.freeze([2026, 12, 25]) })
+  ]);
+  const tr = (copos, premio) => Object.freeze({ copos, premio: Object.freeze(premio) });
+  const exclusivo = (tipo, id) => Object.freeze({ tipo, id });
+  const TRAMOS = Object.freeze([
+    tr(3, { monedas: 30 }),
+    tr(6, { ayudas: Object.freeze({ martillo: 1 }) }),
+    tr(10, { exclusivo: exclusivo('avatar', 'duende') }),
+    tr(14, { monedas: 50 }),
+    tr(19, { cofre: 'pequeno' }),
+    tr(24, { exclusivo: exclusivo('skin', 'bola-navidad') }),
+    tr(30, { ayudas: Object.freeze({ bomba: 1, toques3: 1 }) }),
+    tr(36, { exclusivo: exclusivo('marco', 'acebo') }),
+    tr(43, { infinitas: 60 }),
+    tr(50, { exclusivo: exclusivo('companero', 'copito') })
+  ]);
+  const ok = v => Object.freeze({ ok: true, ...v });
+  const error = e => Object.freeze({ ok: false, error: e });
+  const vacia = Object.freeze([]);
+  const evento = id => EVENTOS.find(e => e.id === id) || null;
+  // Fecha local a medianoche del día [a, m, d] (constructor con argumentos: aguanta los cambios de hora)
+  const dia = (f, mas = 0) => new Date(f[0], f[1] - 1, f[2] + mas);
+  // ventana de un evento para una hora: abierta de 00:00 del desde a 23:59:59.999 del hasta (locales)
+  function ventana(ahora, id) {
+    const e = evento(id);
+    if (!e) return error('no_existe');
+    const abre = dia(e.desde) - ahora;
+    const cierra = dia(e.hasta, 1) - ahora;
+    const abierta = abre <= 0 && cierra > 0;
+    return Object.freeze({ abierta, id: e.id, cierraEn: abierta ? cierra : 0, abreEn: Math.max(0, abre) });
+  }
+  function copos(estrellas, jefe) {
+    if (jefe) return COPOS.jefe;
+    return estrellas === 3 ? COPOS.tresEstrellas : COPOS.nivel;
+  }
+  const nueva = id => Object.freeze({ id, copos: 0, cogidos: vacia });
+  const tramo = n => TRAMOS.filter(t => n >= t.copos).length;
+  function siguiente(n) {
+    const k = tramo(n);
+    return k >= TRAMOS.length ? null : Object.freeze({ k, faltan: TRAMOS[k].copos - n });
+  }
+  function pendientes(estado) {
+    const idx = [];
+    for (let k = 0; k < tramo(estado.copos); k++) if (!estado.cogidos.includes(k)) idx.push(k);
+    return Object.freeze(idx);
+  }
+  function suma(estado, n) {
+    if (!Number.isInteger(n) || n <= 0) return error('copos');
+    const nuevo = Object.freeze({ ...estado, copos: estado.copos + n, cogidos: Object.freeze([...estado.cogidos]) });
+    return ok({ estado: nuevo, subio: tramo(nuevo.copos) - tramo(estado.copos) });
+  }
+  function coge(estado, k) {
+    if (!Number.isInteger(k) || k < 0 || k >= TRAMOS.length) return error('no_existe');
+    if (k >= tramo(estado.copos)) return error('no_alcanzado');
+    if (estado.cogidos.includes(k)) return error('ya_cogido');
+    const cogidos = Object.freeze([...estado.cogidos, k].sort((a, b) => a - b));
+    return ok({ estado: Object.freeze({ ...estado, cogidos }), premio: TRAMOS[k].premio });
+  }
+  const validoEstado = e => !!e && typeof e === 'object' && typeof e.id === 'string' && Number.isInteger(e.copos) && e.copos >= 0 && Array.isArray(e.cogidos);
+  // lo que se entrega solo: los premios pendientes, con todos los alcanzados ya cogidos (los exclusivos entregados quedan en cogidos)
+  function liquida(estado) {
+    const premios = pendientes(estado).map(k => TRAMOS[k].premio);
+    const cogidos = Object.freeze(Array.from({ length: tramo(estado.copos) }, (_, k) => k));
+    return { premios: Object.freeze(premios), estado: Object.freeze({ ...estado, cogidos }) };
+  }
+  // qué hacer con lo guardado al abrir el juego: { estado, entregar } (entregar = premios que el juego da solo; nada se pierde)
+  function alDia(estado, v) {
+    const abierta = !!v && v.abierta === true;
+    const fuera = abierta ? nueva(v.id) : null;
+    if (!validoEstado(estado)) return Object.freeze({ estado: fuera, entregar: vacia });
+    if (abierta && estado.id === v.id) return Object.freeze({ estado, entregar: vacia });
+    const l = liquida(estado);
+    if (v && estado.id === v.id) return Object.freeze({ estado: l.estado, entregar: l.premios });
+    return Object.freeze({ estado: fuera, entregar: l.premios });
+  }
+  return Object.freeze({ COPOS, EVENTOS, TRAMOS, ventana, copos, nueva, tramo, siguiente, pendientes, suma, coge, alDia });
+})());
+
+;
+// Fans of Pop · NIVELES del Mundo de Nieve (evento de Navidad, tarea 857): 12 niveles FIJOS por datos, fuera de PP_MUNDOS y sin pasar por el generador.
+// Cada fila de la tabla trae su forma, sus dobles, el límite de toques y la probabilidad `pasa`; el óptimo se calcula al pedir la ficha (ppOptimo, js/comun/mundos/niveles.js).
+// El dibujo (fondo y burbujas) se pide prestado a la Heladería (mundo 3, índice 2: PP_MUNDOS[2]); el 12 es el jefe, en tablero normal (sin duelo).
+'use strict';
+const PP_EVENTO_MUNDO = 2;   // la Heladería: fondo-heladeria y el copo como icono, lo más nevado que hay
+// forma (# burbuja, . hueco), dobles (posiciones de las que piden dos golpes), límite y pasa (cuánta gente lo pasa con ese límite; baja al final)
+const PP_EVENTO_NIVELES = Object.freeze([
+  { forma: ['.##.', '####', '####', '.##.'], dobles: [], limite: 7, pasa: 0.9 },
+  { forma: ['####', '####', '####', '####'], dobles: [], limite: 7, pasa: 0.9 },
+  { forma: ['#..#', '####', '####', '#..#'], dobles: [], limite: 7, pasa: 0.88 },
+  { forma: ['.###.', '#####', '#####', '#####', '.###.'], dobles: [12], limite: 9, pasa: 0.85 },
+  { forma: ['..#..', '.###.', '#####', '.###.', '..#..'], dobles: [7, 17], limite: 8, pasa: 0.85 },
+  { forma: ['.#.#.', '#####', '#####', '.###.', '..#..'], dobles: [6, 12, 17], limite: 9, pasa: 0.82 },
+  { forma: ['..#..', '#####', '.###.', '##.##', '#...#'], dobles: [7, 11], limite: 9, pasa: 0.82 },
+  { forma: ['.####.', '######', '######', '######', '######', '.####.'], dobles: [8, 15, 26], limite: 12, pasa: 0.8 },
+  { forma: ['..##..', '.####.', '######', '######', '.####.', '..##..'], dobles: [8, 14, 21, 27], limite: 11, pasa: 0.78 },
+  { forma: ['##..##', '######', '.####.', '.####.', '######', '##..##'], dobles: [7, 10, 14, 25, 28], limite: 12, pasa: 0.7 },
+  { forma: ['.##.##', '######', '######', '.####.', '..##..', '..##..'], dobles: [7, 9, 14, 21, 26], limite: 10, pasa: 0.7 },
+  { forma: ['..##..', '######', '.####.', '.####.', '##..##', '#....#'], dobles: [8, 9, 14, 15, 22, 25], limite: 12, pasa: 0.6 }   // el jefe: una estrella
+]);
+const PP_EVENTO_JEFE = PP_EVENTO_NIVELES.length;   // el último nivel es el jefe
+// la ficha `d` del nivel l (1 a 12) con los campos que pide ppNuevoTablero; null si no existe
+function ppEventoFicha(l) {
+  const t = Number.isInteger(l) ? PP_EVENTO_NIVELES[l - 1] : null;
+  if (!t) return null;
+  const n = t.forma.length, mask = new Uint8Array(n * n), need = new Array(n * n).fill(0);
+  t.forma.forEach((fila, y) => [...fila].forEach((c, x) => { if (c === '#') { mask[y * n + x] = 1; need[y * n + x] = 1; } }));
+  for (const i of t.dobles) need[i] = 2;
+  const opt = ppOptimo(n, mask, need, 80000, null);
+  return { evento: true, g: 'e' + l, l, mundo: PP_EVENTO_MUNDO, dif: false, lado: n, mask, need, esp: null, opt, minimo: opt.length, limite: t.limite, pasa: t.pasa,
+    jefe: l === PP_EVENTO_JEFE, dificil: false, tutorial: false, amigos: 0, equipo: null, lo: false, reg: null, nim: false };
+}
+
+;
+// Fans of Pop · MUNDOS EVENTO en el juego (tarea 857): SAVE.evento al día con la hora, copos y estrellas por victoria y la entrada a un nivel del Mundo de Nieve.
+// Las reglas están en js/comun/evento/evento.js (PP_EVENTO) y los niveles en evento-niveles.js; aquí solo la partida guardada y la hora (ppFeriaAhora, la de la Feria).
+// Solo en la alfa y en desarrollo (ppEsPruebas). Las estrellas del evento van aparte: no tocan SAVE.mejor ni el camino.
+'use strict';
+const PP_EVENTO_ID = PP_EVENTO.EVENTOS[0].id;
+// pone SAVE.evento al día: { estado (de PP_EVENTO), estrellas: { nivel: n }, pendientes: premios de un evento ya cerrado por entregar }. Devuelve la ventana
+function ppEventoAlDia() {
+  const v = PP_EVENTO.ventana(ppFeriaAhora(), PP_EVENTO_ID);
+  const E = SAVE.evento || {};
+  const r = PP_EVENTO.alDia(E.estado, v);
+  SAVE.evento = { ...E, estado: r.estado, estrellas: E.estrellas || {}, pendientes: [...(E.pendientes || []), ...r.entregar] };   // ...E: guarda también lo de la pantalla (exclusivos, entregados, bienvenida, estreno)
+  if (r.entregar.length) ppGuarda();
+  return v;
+}
+// una victoria del nivel l: suma los copos si el evento está abierto y guarda sus estrellas. Devuelve { n, subio } o null (cerrado)
+function ppEventoGana(estrellas, jefe, l) {
+  if (!ppEsPruebas()) return null;
+  const v = ppEventoAlDia();
+  if (!v.abierta) return null;
+  const n = PP_EVENTO.copos(estrellas, jefe), r = PP_EVENTO.suma(SAVE.evento.estado, n);
+  if (!r.ok) return null;
+  SAVE.evento.estado = r.estado;
+  SAVE.evento.estrellas[l] = Math.max(SAVE.evento.estrellas[l] || 0, estrellas);
+  ppGuarda();
+  return { n, subio: r.subio };
+}
+// el final de un nivel del evento (lo llama ppSalaHecha): solo copos, sin premio de camino, tickets ni pase
+function ppEventoHecha(T) {
+  T.premio = { monedas: 0, cofre: 0 };
+  T.evento = ppEventoGana(T.estrellas, T.d.jefe, T.d.l);
+  ppBarraAyudas();
+  ppVentanaSalaHecha();
+}
+// entra en el nivel l del Mundo de Nieve; no hace nada fuera de la alfa o con el evento cerrado
+function ppEventoEntra(l) {
+  if (!ppEsPruebas() || !ppEventoAlDia().abierta) return;
+  const d = ppEventoFicha(l);
+  if (!PP_P && !ppSigueCamino()) ppNuevaRuta();   // sin ruta en marcha (nadie ha pulsado JUGAR aún), la de siempre
+  if (d) ppEntraEn(d, tr('Mundo de Nieve') + ' · ' + l);
+}
+
+;
+// Fans of Pop · MUNDO DE NIEVE, lo que se ve (tarea 857): qué estado tiene cada nodo del camino y cada tramo de la barra de copos, la línea de la victoria,
+// a dónde va SIGUIENTE, cómo se separa un premio con exclusivo y los copos que caen de adorno. Dominio puro: sin DOM, reloj, azar propio (llega por parámetro) ni SAVE.
+// Los datos del evento (tramos, copos) son de PP_EVENTO (js/comun/evento/evento.js); el dibujo, de evento-dibujos.js y evento-pantalla.js.
+'use strict';
+const PP_EVENTO_VISTA = Object.freeze((() => {
+  // nombre (en español, pasa por tr() al enseñarlo) de cada exclusivo: «tipo:id»; si falta, se dice el id. El catálogo real lo hará otro nodo (ppEventoEntregaExclusivo)
+  const NOMBRES = Object.freeze({ 'avatar:duende': 'Duende', 'skin:bola-navidad': 'Bola de Navidad', 'marco:acebo': 'Marco de acebo', 'companero:copito': 'Muñeco de Nieve' });
+  const MONEDAS_SKIN = 100;   // sin las skins de Pop (tarea 708), el tramo de skin da estas monedas además (Pepins)
+  // cada tramo con su estado: 'cogido', 'listo' (alcanzado y sin recoger) o 'cerrado' (aún no se llega)
+  function tramos(estado) {
+    const alcanzados = PP_EVENTO.tramo(estado.copos);
+    return PP_EVENTO.TRAMOS.map((t, k) => Object.freeze({
+      k, copos: t.copos, premio: t.premio, exclusivo: t.premio.exclusivo || null,
+      estado: estado.cogidos.includes(k) ? 'cogido' : (k < alcanzados ? 'listo' : 'cerrado')
+    }));
+  }
+  // los `total` niveles del camino: ganado (con sus estrellas), siguiente (el primero sin ganar) o pendiente
+  function nodos(estrellas, total) {
+    const e = estrellas || {}, lista = [];
+    let sig = 0;
+    for (let l = 1; l <= total; l++) {
+      const n = Math.min(3, e[l] | 0);
+      if (!n && !sig) sig = l;
+      lista.push(Object.freeze({ l, estrellas: n, jefe: l === total, estado: n ? 'ganado' : (l === sig ? 'siguiente' : 'pendiente') }));
+    }
+    return Object.freeze(lista);
+  }
+  // los copos de lo que acaba de pasar en el nivel (T.evento de ppEventoHecha: { n, subio } o null)
+  function linea(ev) {
+    if (!ev || !(ev.n > 0)) return null;
+    return Object.freeze({ n: ev.n, uno: ev.n === 1, nuevo: ev.subio > 0 });
+  }
+  // lo que hace SIGUIENTE tras ganar el nivel l de `total`: el siguiente nivel o, tras el último, volver a la ventana del evento
+  function siguiente(l, total) {
+    return l < total ? Object.freeze({ tipo: 'nivel', l: l + 1 }) : Object.freeze({ tipo: 'ventana' });
+  }
+  // un premio de tramo partido en lo que entrega ppDaPremio (`base`) y su exclusivo (o null)
+  function separa(premio) {
+    const { exclusivo, ...base } = premio;
+    return Object.freeze({ base: Object.freeze(base), exclusivo: exclusivo || null });
+  }
+  // qué pasa al entregar un exclusivo: su nombre y las monedas de más (la skin, mientras no haya catálogo de skins; hayCatalogo(tipo) lo dice el juego)
+  function exclusivo(ex, hayCatalogo) {
+    const clave = ex.tipo + ':' + ex.id;
+    const sinCatalogo = !(typeof hayCatalogo === 'function' && hayCatalogo(ex.tipo));
+    return Object.freeze({ tipo: ex.tipo, id: ex.id, nombre: Object.hasOwn(NOMBRES, clave) ? NOMBRES[clave] : ex.id, monedas: ex.tipo === 'skin' && sinCatalogo ? MONEDAS_SKIN : 0 });
+  }
+  // ¿ya está apuntado ese exclusivo en la lista guardada?
+  const tiene = (lista, ex) => (lista || []).some(x => x.tipo === ex.tipo && x.id === ex.id);
+  // los copos que caen de adorno: izq (%), tam (px), dur y retraso (s); `azar` devuelve un número de 0 a 1
+  function copitos(n, azar) {
+    return Array.from({ length: n }, () => Object.freeze({ izq: Math.round(azar() * 96), tam: 10 + Math.round(azar() * 14), dur: 7 + Math.round(azar() * 70) / 10, retraso: -Math.round(azar() * 90) / 10 }));
+  }
+  // el relleno de la barra de copos, en % (de 0 a 100) sobre el último tramo
+  function relleno(copos) {
+    const tope = PP_EVENTO.TRAMOS[PP_EVENTO.TRAMOS.length - 1].copos;
+    return Math.max(0, Math.min(100, Math.round(copos * 100 / tope)));
+  }
+  return Object.freeze({ NOMBRES, MONEDAS_SKIN, tramos, nodos, linea, siguiente, separa, exclusivo, tiene, copitos, relleno });
+})());
+
+;
+// Fans of Pop · MUNDO DE NIEVE, dibujos de código (tarea 857): el copo kawaii (azul hielo con borde dorado), las estrellas, el gorro del jefe, el marco navideño (guirnalda, acebo, paisaje) y el dibujo de cada premio.
+// Son provisionales: cuando llegue el arte de Yoshi basta con subir la imagen `img-liso/ev-<clave>.png` (ev-copo, ev-gorro, ev-<tipo>-<id>) y sale ella en vez de este dibujo.
+// Aquí solo se arman textos HTML y SVG; nada de partida guardada ni reloj. Los estilos, en css/evento.css.
+'use strict';
+const PP_EVENTO_DIBUJO = Object.freeze((() => {
+  const svg = (cuerpo, vista = 64) => `<svg viewBox="0 0 ${vista} ${vista}" aria-hidden="true">${cuerpo}</svg>`;
+  // la imagen de Yoshi si ya está (ppTieneImg), o lo de código
+  const arte = (clave, px, codigo) => (ppTieneImg(clave) ? `<img class="pp-ev-arte" src="img-liso/${clave}.png" alt="" style="width:${px}px;height:${px}px">` : codigo);
+  // los tres brazos del copo (cada uno cruza el centro), con sus ramitas
+  const brazos = [0, 60, 120].map(a => `<path d="M32 7V57M25.5 14l6.5 6.5 6.5-6.5M25.5 50l6.5-6.5 6.5 6.5" transform="rotate(${a} 32 32)"/>`).join('');
+  const COPO = svg(`<g fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#3d8fd1" stroke-width="8.5">${brazos}</g><g stroke="#fff" stroke-width="4.5">${brazos}</g></g>`
+    + '<circle cx="32" cy="32" r="9.5" fill="#fff" stroke="#3d8fd1" stroke-width="2"/><circle cx="28.4" cy="31" r="1.5" fill="#1f6fb8"/><circle cx="35.6" cy="31" r="1.5" fill="#1f6fb8"/>'
+    + '<path d="M29.6 34.4q2.4 2.2 4.8 0" fill="none" stroke="#1f6fb8" stroke-width="1.5" stroke-linecap="round"/><circle cx="26.3" cy="34.2" r="2.6" fill="#ff6fb5"/><circle cx="37.7" cy="34.2" r="2.6" fill="#ff6fb5"/>');
+  // el copo suelto (para contadores y líneas): sin fondo
+  const copoMini = px => arte('ev-copo', px, `<i class="pp-ev-mini" style="width:${px}px;height:${px}px">${COPO}</i>`);
+  // el copo grande del botón y los títulos: círculo azul hielo con borde dorado y brillo
+  const copo = px => arte('ev-copo', px, `<span class="pp-ev-copo" style="width:${px}px;height:${px}px">${COPO}</span>`);
+  const estrella = llena => svg(`<path d="M12 2l3 6.6 7.2.8-5.4 4.8 1.5 7.1L12 17.6 5.7 21.3l1.5-7.1L1.8 9.4 9 8.6z" fill="${llena ? '#ffd64a' : '#ffffff'}" fill-opacity="${llena ? 1 : 0.4}" stroke="${llena ? '#c27a00' : '#ffffff'}" stroke-width="1.6" stroke-linejoin="round"/>`, 24);
+  const estrellas = n => `<span class="pp-ev-est">${[1, 2, 3].map(k => estrella(k <= n)).join('')}</span>`;
+  // el gorro de Papá Noel (del jefe y del título): rojo con ribete y borla blancos
+  const gorro = px => arte('ev-gorro', px, svg('<path d="M9 46C9 22 26 8 44 12c8 2 10 12 9 34z" fill="#e8344f" stroke="#a3182f" stroke-width="3" stroke-linejoin="round"/>'
+    + '<path d="M20 22q8-8 18-6" fill="none" stroke="#ff8aa0" stroke-width="3" stroke-linecap="round"/><rect x="5" y="40" width="54" height="15" rx="7.5" fill="#fff" stroke="#ffb3d6" stroke-width="2.5"/>'
+    + '<circle cx="52" cy="12" r="7.5" fill="#fff" stroke="#ffb3d6" stroke-width="2.5"/>', 64));
+  // el acebo: dos hojas verdes con sus puntas y tres bayas rojas
+  const acebo = () => svg('<path d="M6 30C14 8 30 8 40 20 32 26 20 38 6 30z" fill="#3ba95a" stroke="#1b6e34" stroke-width="2.5" stroke-linejoin="round"/><path d="M34 42C26 20 38 8 56 12 56 26 50 40 34 42z" fill="#2fa24f" stroke="#1b6e34" stroke-width="2.5" stroke-linejoin="round"/>'
+    + '<circle cx="34" cy="30" r="6" fill="#ff3a5a" stroke="#b3122f" stroke-width="2"/><circle cx="43" cy="36" r="5.4" fill="#ff3a5a" stroke="#b3122f" stroke-width="2"/><circle cx="28" cy="38" r="5" fill="#ff3a5a" stroke="#b3122f" stroke-width="2"/>'
+    + '<circle cx="32" cy="28" r="1.6" fill="#fff"/><circle cx="41" cy="34" r="1.5" fill="#fff"/>', 64);
+  // la guirnalda de arriba: cuatro cuelgues con lucecitas de colores (se ajusta al ancho; las bombillas siguen redondas)
+  const LUCES = ['#ff3b5c', '#ffd64a', '#3ec86a', '#4aa8e8', '#ff7ec0'];
+  const guirnalda = () => {
+    let luces = '', k = 0;
+    for (let s = 0; s < 4; s++) for (const t of [0.12, 0.37, 0.63, 0.88]) {
+      const x = (s + t) * 100, y = 4 + 52 * t * (1 - t), c = LUCES[k++ % LUCES.length];
+      luces += `<path d="M${x} ${y}v4" stroke="#1b6e34" stroke-width="1.5"/><ellipse cx="${x}" cy="${y + 8}" rx="4" ry="5.2" fill="${c}" stroke="#fff" stroke-width="1.4"/><ellipse cx="${x - 1.3}" cy="${y + 6}" rx="1.1" ry="1.6" fill="#fff"/>`;
+    }
+    return `<svg viewBox="0 0 400 44" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><path d="M0 4Q50 30 100 4T200 4T300 4T400 4" fill="none" stroke="#2fa24f" stroke-width="3" stroke-linecap="round"/>${luces}</svg>`;
+  };
+  // un abeto kawaii con carita, nieve y estrella
+  const abeto = (x, y, e) => `<g transform="translate(${x} ${y}) scale(${e})"><rect x="-5" y="40" width="10" height="12" rx="3" fill="#c27a3a"/>`
+    + '<path d="M0-44L24-8H-24z" fill="#3ba95a" stroke="#1b6e34" stroke-width="2.5" stroke-linejoin="round"/><path d="M0-24L32 24H-32z" fill="#2fa24f" stroke="#1b6e34" stroke-width="2.5" stroke-linejoin="round"/>'
+    + '<path d="M-9-33Q0-27 9-33L5-39H-5z" fill="#fff"/><path d="M-30 22Q-20 14-12 22T5 22 20 22 30 22L32 24H-32z" fill="#fff"/>'
+    + '<path d="M0-52l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#ffd64a" stroke="#c27a00" stroke-width="1.5" stroke-linejoin="round"/>'
+    + '<circle cx="-7" cy="6" r="2.6" fill="#1f3a5a"/><circle cx="7" cy="6" r="2.6" fill="#1f3a5a"/><path d="M-3 11q3 3 6 0" fill="none" stroke="#1f3a5a" stroke-width="2" stroke-linecap="round"/>'
+    + '<circle cx="-13" cy="11" r="3.4" fill="#ff7ec0"/><circle cx="13" cy="11" r="3.4" fill="#ff7ec0"/><circle cx="-14" cy="-6" r="3" fill="#ff3b5c"/><circle cx="12" cy="-12" r="3" fill="#ffd64a"/></g>';
+  // el fondo de abajo: montañas de nieve, suelo rosa claro y dos abetos
+  const paisaje = () => '<svg viewBox="0 0 400 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 120L70 56l50 50 60-74 70 84 60-50 90 74v60H0z" fill="#e3f4ff"/>'
+    + '<path d="M62 66l8-10 9 9-8 4zM172 44l8-12 10 14-9 4z" fill="#fff"/><path d="M0 150Q80 120 170 146T400 138v52H0z" fill="#fff"/><path d="M0 170Q100 150 220 168T400 160v30H0z" fill="#ffeaf3"/>'
+    + abeto(42, 136, 0.95) + abeto(356, 142, 0.8) + '</svg>';
+  // los exclusivos de Navidad, cada uno su dibujo (el catálogo real los sustituirá)
+  const EXCLUSIVOS = {
+    'avatar:duende': svg('<circle cx="32" cy="38" r="17" fill="#ffe2c4" stroke="#c27a00" stroke-width="2.5"/><path d="M13 32L32 4l19 28z" fill="#3ba95a" stroke="#26924a" stroke-width="2.5" stroke-linejoin="round"/>'
+      + '<circle cx="32" cy="5" r="4" fill="#fff"/><circle cx="26" cy="39" r="2" fill="#1f6fb8"/><circle cx="38" cy="39" r="2" fill="#1f6fb8"/><path d="M28 45q4 3 8 0" fill="none" stroke="#c43a84" stroke-width="2" stroke-linecap="round"/>'),
+    'skin:bola-navidad': svg('<rect x="27" y="4" width="10" height="8" rx="2" fill="#ffd64a" stroke="#c27a00" stroke-width="2"/><circle cx="32" cy="37" r="22" fill="#ff4a6a" stroke="#c43a4a" stroke-width="2.5"/>'
+      + '<path d="M13 33q19 12 38 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><ellipse cx="24" cy="26" rx="4" ry="6" fill="#fff" opacity=".6" transform="rotate(30 24 26)"/>'),
+    'marco:acebo': svg('<circle cx="32" cy="32" r="22" fill="#fff" stroke="#ffd64a" stroke-width="7"/><circle cx="32" cy="32" r="22" fill="none" stroke="#c27a00" stroke-width="1.6"/>'
+      + '<path d="M44 8q10 2 8 11-9-1-8-11zM54 18q2 10-7 10 0-9 7-10z" fill="#3ba95a" stroke="#26924a" stroke-width="1.6"/><circle cx="48" cy="17" r="3.4" fill="#ff3a5a"/><circle cx="52" cy="22" r="3" fill="#ff3a5a"/>'),
+    'companero:copito': svg('<ellipse cx="32" cy="40" rx="20" ry="17" fill="#fff" stroke="#3d8fd1" stroke-width="2.5"/><circle cx="25" cy="36" r="2.4" fill="#1f6fb8"/><circle cx="39" cy="36" r="2.4" fill="#1f6fb8"/>'
+      + '<path d="M28 42q4 3.4 8 0" fill="none" stroke="#1f6fb8" stroke-width="2" stroke-linecap="round"/><circle cx="21" cy="42" r="2.6" fill="#ff9ccf"/><circle cx="43" cy="42" r="2.6" fill="#ff9ccf"/><path d="M16 52q16 6 32 0" fill="none" stroke="#ff4a6a" stroke-width="5" stroke-linecap="round"/>')
+  };
+  const REGALO = svg('<rect x="10" y="26" width="44" height="30" rx="4" fill="#ff8fc8" stroke="#c43a84" stroke-width="2.5"/><rect x="29" y="26" width="6" height="30" fill="#ffd64a"/><path d="M32 26c-12-14-18 2 0 0zM32 26c12-14 18 2 0 0z" fill="none" stroke="#c27a00" stroke-width="3"/>');
+  const exclusivo = (tipo, id, px) => arte(`ev-${tipo}-${id}`, px, `<i class="pp-ev-excl-ico" style="width:${px}px;height:${px}px">${EXCLUSIVOS[tipo + ':' + id] || REGALO}</i>`);
+  // el dibujo de un premio de tramo: su exclusivo o, si no, el cofre, la moneda, el infinito o la primera ayuda (los iconos de Pop)
+  function premio(p, px) {
+    if (p.exclusivo) return exclusivo(p.exclusivo.tipo, p.exclusivo.id, px + 6);
+    if (p.cofre) return ppIcono('i-cofre', px + 6, '#ff9ccf');
+    if (p.monedas) return ppIcono('i-moneda', px);
+    if (p.infinitas) return ppIcono('i-infinito', px, '#ff4a6a');
+    return ppIcono('i-' + Object.keys(p.ayudas)[0], px, '#ffd1ec');
+  }
+  return Object.freeze({ copo, copoMini, estrella, estrellas, gorro, acebo, guirnalda, paisaje, exclusivo, premio });
+})());
+
+;
+// Fans of Pop · MUNDO DE NIEVE, el catálogo de los exclusivos (tarea 857): dónde vive de verdad cada exclusivo del evento (js/comun/evento/evento.js). Lo apunta ppEventoEntregaExclusivo
+// (evento-entrega.js) en SAVE.evento.exclusivos y de ahí sale lo que se tiene:
+// · 'marco:acebo' es el marco `acebo` del perfil y 'avatar:duende', la pegatina `duende` (el avatar premiable más sencillo: el personaje del perfil es un amigo del álbum con sus cifras de
+//   juego); ambos del catálogo del perfil (js/comun/coleccion/perfil-catalogo.js, `evento: true`), tuyos mientras estén apuntados (ppEventoPerfil, que lee perfil-juego.js; sin `logro`: el servidor aún no los conoce).
+// · 'companero:copito' es el compañero `muneco` (js/comun/coleccion/companeros-evento.js; Copito ya es un amigo del Jardín), que se entrega con ppViaGana.
+// La skin sigue sin catálogo (tarea 708). Todo el evento solo sale en la alfa y en desarrollo (ppEsPruebas).
+'use strict';
+// los exclusivos que el juego ya sabe dar de verdad: el avatar y el marco siempre (están en el perfil) y el compañero si PP_COMP_EV está cargado (solo en pruebas)
+function ppEventoCatalogoHay(tipo) {
+  if (tipo === 'companero') return typeof PP_COMP_EV !== 'undefined' && !!PP_COMP_EV;
+  return tipo === 'avatar' || tipo === 'marco';
+}
+// el id del compañero de un exclusivo 'companero' (null si no hay)
+const ppEventoCompaneroId = ex => (typeof PP_COMP_EV !== 'undefined' && PP_COMP_EV && PP_COMP_EV.DE_EXCLUSIVO[ex.id]) || null;
+// la cosa del catálogo de verdad de un exclusivo: { tipo, id } del perfil o del álbum; null si no existe
+function ppEventoCosa(ex) {
+  if (ex.tipo === 'marco') return { tipo: 'marco', id: ex.id };
+  if (ex.tipo === 'avatar') return { tipo: 'pegatina', id: ex.id };
+  const id = ex.tipo === 'companero' ? ppEventoCompaneroId(ex) : null;
+  return id ? { tipo: 'companero', id } : null;
+}
+// el nombre del exclusivo salido de su catálogo (`falso`, el de PP_EVENTO_VISTA.NOMBRES, si no está)
+function ppEventoNombre(ex, falso) {
+  const c = ppEventoCosa(ex);
+  if (!c) return falso;
+  const cat = c.tipo === 'companero' ? (typeof PP_COMP !== 'undefined' ? PP_COMP.NUEVOS : {}) : (typeof PP_PERFIL_CAT !== 'undefined' ? Object.fromEntries((PP_PERFIL_CAT[c.tipo] || []).map(x => [x.id, x])) : {});
+  const d = cat[c.id];
+  return (d && d.nombre) || falso;
+}
+// lo que el evento da de verdad al entregar un exclusivo NUEVO: el compañero entra en la colección (el marco y el avatar ya son tuyos al apuntarse)
+function ppEventoCatalogoDa(ex) {
+  const c = ppEventoCosa(ex);
+  if (c && c.tipo === 'companero') ppViaGana(c.id);
+}
+// lo del perfil que dan los exclusivos apuntados: { 'marco:acebo': true, 'pegatina:duende': true } (yo.evento en js/comun/coleccion/perfil-juego.js; el avatar es una pegatina)
+function ppEventoPerfil() {
+  const lista = (typeof SAVE !== 'undefined' && SAVE.evento && SAVE.evento.exclusivos) || [];
+  const r = {};
+  for (const x of lista) { const c = ppEventoCosa(x); if (c && c.tipo !== 'companero') r[c.tipo + ':' + c.id] = true; }
+  return r;
+}
+
+;
+// Fans of Pop · MUNDO DE NIEVE, entrega de premios (tarea 857): da lo recogido (monedas, ayudas, infinitas, el cofre pequeño y los exclusivos de Navidad), la línea «+N copos»
+// de las victorias, a dónde lleva SIGUIENTE y lo que se entrega solo al cerrar el evento (SAVE.evento.pendientes). Las reglas, en evento-vista-reglas.js (PP_EVENTO_VISTA).
+// SAVE.evento (además de lo de evento-juego.js): exclusivos [{ tipo, id }], entregados [{ dado, exclusivo }] (ya dados, por contar), bienvenida (id del evento) y estreno (1 sin tocar, 2 visto).
+'use strict';
+/* ---------- los exclusivos: UN solo punto de enganche ---------- */
+// ¿hay catálogo real de este tipo (avatar, marco, compañero, skin)? Lo dice evento-catalogo.js (ppEventoCatalogoHay); las skins, no (tarea 708): solo se apuntan y dan 100 monedas
+// entrega un exclusivo { tipo, id }: lo apunta en SAVE.evento.exclusivos y, la primera vez, lo da de verdad (ppEventoCatalogoDa: el compañero a la colección; el marco y el avatar
+// son tuyos al apuntarse) o, si la skin no tiene catálogo, da sus 100 monedas. Devuelve { tipo, id, nombre (el de su catálogo), monedas }
+function ppEventoEntregaExclusivo(ex) {
+  const v = PP_EVENTO_VISTA.exclusivo(ex, ppEventoCatalogoHay), r = Object.freeze({ ...v, nombre: ppEventoNombre(ex, v.nombre) });
+  SAVE.evento = SAVE.evento || {};
+  const lista = SAVE.evento.exclusivos = SAVE.evento.exclusivos || [];
+  if (!PP_EVENTO_VISTA.tiene(lista, ex)) { lista.push({ tipo: ex.tipo, id: ex.id }); ppEventoCatalogoDa(ex); }
+  if (r.monedas) ppDaPremio({ monedas: r.monedas });
+  return r;
+}
+// da un premio de un tramo (el cofre se abre aquí, con azar: solo se gana jugando, ADR 004). Devuelve { dado, exclusivo } con lo que se ha dado (o null en exclusivo)
+function ppEventoDa(premio) {
+  const { base, exclusivo } = PP_EVENTO_VISTA.separa(premio);
+  const dado = base.cofre ? PP_FERIA.abreCofre(base.cofre, Math.random, ['red']).premio : base;
+  if (Object.keys(dado).length) ppDaPremio(dado);
+  const ex = exclusivo ? ppEventoEntregaExclusivo(exclusivo) : null;
+  ppGuarda();
+  return { dado, exclusivo: ex };
+}
+/* ---------- la victoria (js/comun/victoria/pantalla-victoria.js) ---------- */
+// la línea «+N copos del Mundo de Nieve» de la ventana de victoria; nada si el nivel no es del evento
+function ppEventoLinea(T) {
+  const l = PP_EVENTO_VISTA.linea(T && T.evento);
+  if (!l) return '';
+  const sube = l.nuevo ? `<p class="pp-sub"><b>${tr('¡Nuevo premio en el Mundo de Nieve!')}</b></p>` : '';
+  const texto = l.uno ? tr('+1 copo del Mundo de Nieve') : tr('+{n} copos del Mundo de Nieve', { n: l.n });
+  return `<div class="pp-gana-ev">${PP_EVENTO_DIBUJO.copoMini(26)} ${texto}</div>${sube}`;
+}
+// el botón SIGUIENTE de la victoria de un nivel del evento (js/comun/pantallas/pantallas.js): el nivel siguiente y, tras el último, la ventana del evento
+function ppEventoSiguiente() {
+  const d = PP_P && PP_P.T && PP_P.T.d;
+  const s = PP_EVENTO_VISTA.siguiente(d ? d.l : PP_EVENTO_JEFE, PP_EVENTO_JEFE);
+  ppCierra();
+  if (s.tipo === 'nivel') { ppEventoEntra(s.l); return; }
+  ppIrA('mapa'); ppVentanaEvento();
+}
+/* ---------- lo que se entrega solo al cerrar el evento ---------- */
+// da los premios que PP_EVENTO.alDia dejó en `pendientes` y los apunta en `entregados` (guardado) para contarlos al llegar al camino, aunque se cierre el juego antes
+function ppEventoEntregaSola() {
+  const E = SAVE.evento;
+  E.entregados = E.entregados || [];
+  while (E.pendientes.length) {   // de uno en uno: lo dado se apunta y se guarda antes de pasar al siguiente, y nada se pierde si se corta
+    E.entregados.push(ppEventoDa(E.pendientes[0]));
+    E.pendientes.shift();
+    ppGuarda();
+  }
+}
+function ppVentanaEventoEntregada() {
+  const lista = SAVE.evento.entregados.splice(0).map(ppEventoPremioHtml).join(''); ppGuarda();
+  const t = ppAbre(`<h2>${tr('Mundo de Nieve')}</h2><p class="pp-sub">${tr('Te quedaban premios sin recoger: ya están en tu cuenta.')}</p>${lista}`);
+  t.appendChild(ppBoton(tr('¡GENIAL!'), 'pp-btn', () => { ppCierra(); ppPintaLateral(); }));
+}
+// lo dado en HTML: lo de siempre con sus iconos y, si hay exclusivo, «¡Nuevo! <nombre>» con su dibujo
+function ppEventoPremioHtml(r) {
+  const nuevo = r.exclusivo ? `<p class="pp-ev-nuevo">${PP_EVENTO_DIBUJO.exclusivo(r.exclusivo.tipo, r.exclusivo.id, 56)}<b>${tr('¡Nuevo! {n}', { n: tr(r.exclusivo.nombre) })}</b></p>` : '';
+  const todo = { ...r.dado, monedas: (r.dado.monedas || 0) + (r.exclusivo ? r.exclusivo.monedas : 0) };   // la skin sin catálogo da 100 monedas más
+  const sueltas = todo.monedas || Object.keys(r.dado).length ? ppPremioCandyHtml(todo, 30) : '';
+  return nuevo + sueltas;
+}
+// al llegar al camino (js/comun/pase/pase.js): lo entregado solo y, la primera vez, Lola enseñando el botón nuevo. true si ha salido algo
+function ppEventoAlLlegar() {
+  if (!ppEsPruebas()) return false;
+  const v = ppEventoAlDia(), E = SAVE.evento;
+  if (E.pendientes.length) ppEventoEntregaSola();
+  if ((E.entregados || []).length) { ppVentanaEventoEntregada(); return true; }
+  if (!v.abierta || E.bienvenida === v.id) return false;
+  E.bienvenida = v.id; E.estreno = 1; ppGuarda();
+  ppPintaLateral();   // el botón sale con la manita (css/primeros.css, .pp-lado.pp-nuevo)
+  ppLolaDice(tr('¡Ha llegado la nieve! Toca el copo.'));
+  return true;
+}
+
+;
+// Fans of Pop · MUNDO DE NIEVE, pantalla (tarea 857): el botón del copo en el lateral del camino (con su reloj y su punto rojo), la ventana con el cielo nevado, el camino de
+// 12 nodos y la barra de copos con sus 10 premios (los exclusivos, con marco dorado y «SOLO NAVIDAD»). Se copia de la Feria (js/comun/feria/feria-pantalla.js) y solo sale en la alfa y en
+// desarrollo (ppEsPruebas). Las reglas, en evento-vista-reglas.js; los dibujos, en evento-dibujos.js; la entrega, en evento-entrega.js; los estilos, en css/evento.css.
+'use strict';
+// las paradas del camino (en % de la caja), de abajo arriba y en serpiente: el nivel 1 abajo a la izquierda y el jefe arriba a la izquierda
+const PP_EVENTO_PUNTOS = [[18, 88], [50, 88], [82, 88], [82, 63], [50, 63], [18, 63], [18, 38], [50, 38], [82, 38], [82, 13], [50, 13], [18, 13]];
+const PP_EVENTO_COPITOS = 22;   // los copos que caen de adorno
+
+/* ---------- el botón del lateral (js/comun/tienda/ofertas.js) ---------- */
+function ppEventoBotonLateral(L) {
+  if (!ppEsPruebas() || !ppPrimerosVe('feria')) return;
+  const v = ppEventoAlDia();
+  if (!v.abierta) return;
+  const E = SAVE.evento, aviso = PP_EVENTO.pendientes(E.estado).length > 0;
+  const b = document.createElement('button'); b.type = 'button';
+  b.className = 'pp-lado pp-lado-evento' + (aviso ? ' pp-aviso' : '') + (E.estreno === 1 ? ' pp-nuevo' : '');
+  b.innerHTML = `${PP_EVENTO_DIBUJO.copo(54)}<b>${ppFeriaRelojCorto(v.cierraEn)}</b>`;
+  b.onclick = () => { play('select'); if (E.estreno === 1) { E.estreno = 2; ppGuarda(); } b.classList.remove('pp-nuevo'); ppVentanaEvento(); };
+  L.appendChild(b);
+}
+
+/* ---------- la ventana ---------- */
+// el fondo: copos y estrellitas de colores que caen (blanco, celeste, rosa, dorado), el paisaje de abajo y el marco de arriba (guirnalda y acebo)
+const ppEventoCopitosHtml = () => `<div class="pp-ev-cielo" aria-hidden="true">${PP_EVENTO_VISTA.copitos(PP_EVENTO_COPITOS, Math.random).map((c, i) => `<span class="pp-ev-k${i % 4}" style="left:${c.izq}%;width:${c.tam}px;height:${c.tam}px;`
+  + `animation-duration:${c.dur}s;animation-delay:${c.retraso}s"></span>`).join('')}<div class="pp-ev-paisaje">${PP_EVENTO_DIBUJO.paisaje()}</div></div>`
+  + `<div class="pp-ev-marco" aria-hidden="true">${PP_EVENTO_DIBUJO.guirnalda()}${['a1', 'a2', 'a3', 'a4'].map(c => `<i class="pp-ev-aceb ${c}">${PP_EVENTO_DIBUJO.acebo()}</i>`).join('')}</div>`;
+function ppVentanaEvento() {
+  if (!ppEsPruebas()) return;
+  const v = ppEventoAlDia();
+  if (!v.abierta) { ppCierra(); ppPintaLateral(); return; }
+  const E = SAVE.evento;
+  const t = ppAbre(`${ppEventoCopitosHtml()}<h2><span class="pp-ev-tit">${tr('Mundo de Nieve')}<i class="pp-ev-gorro-tit">${PP_EVENTO_DIBUJO.gorro(38)}</i></span></h2><span class="pp-ev-reloj">${tr('Acaba en {t}', { t: ppFeriaRelojCorto(v.cierraEn) })}</span>`, true);
+  t.classList.add('pp-ventana-evento');
+  t.appendChild(ppEventoCamino(E));
+  t.appendChild(ppEventoBarra(E));
+  ppBotonVolver(t, () => { ppCierra(); ppPintaLateral(); });
+}
+
+/* ---------- el camino de 12 niveles ---------- */
+function ppEventoCamino(E) {
+  const caja = document.createElement('div'); caja.className = 'pp-ev-camino';
+  const d = PP_EVENTO_PUNTOS.map(([x, y], k) => `${k ? 'L' : 'M'}${x} ${y}`).join(' ');
+  caja.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${d}" class="pp-ev-via"/><path d="${d}" class="pp-ev-cuerda"/>${[0, 1, 2, 3].map(k => `<path d="${d}" class="pp-ev-luz pp-ev-luz${k}"/>`).join('')}</svg>`;
+  PP_EVENTO_VISTA.nodos(E.estrellas, PP_EVENTO_JEFE).forEach(n => caja.appendChild(ppEventoNodo(n)));
+  return caja;
+}
+function ppEventoNodo(n) {
+  const b = document.createElement('button'); b.type = 'button';
+  b.className = `pp-ev-nodo pp-ev-${n.estado} pp-ev-c${(n.l - 1) % 4}` + (n.jefe ? ' pp-ev-jefe' : '');
+  b.style.left = PP_EVENTO_PUNTOS[n.l - 1][0] + '%'; b.style.top = PP_EVENTO_PUNTOS[n.l - 1][1] + '%';
+  b.innerHTML = `${n.jefe ? `<span class="pp-ev-corona">${PP_EVENTO_DIBUJO.gorro(40)}</span>` : ''}<b>${n.l}</b>${n.estado === 'ganado' ? PP_EVENTO_DIBUJO.estrellas(n.estrellas) : ''}`;
+  b.onclick = () => { play('select'); ppCierra(); ppEventoEntra(n.l); };
+  return b;
+}
+
+/* ---------- la barra de copos ---------- */
+function ppEventoBarra(E) {
+  const caja = document.createElement('div'); caja.className = 'pp-ev-barra';
+  const alcanza = PP_EVENTO.TRAMOS[PP_EVENTO.TRAMOS.length - 1].copos;
+  caja.innerHTML = `<div class="pp-ev-progreso"><i style="width:${PP_EVENTO_VISTA.relleno(E.estado.copos)}%"></i><span>${PP_EVENTO_DIBUJO.copoMini(24)} ${E.estado.copos} / ${alcanza}</span></div>`;
+  const rejilla = document.createElement('div'); rejilla.className = 'pp-ev-premios';
+  PP_EVENTO_VISTA.tramos(E.estado).forEach(T => rejilla.appendChild(ppEventoTramo(T)));
+  caja.appendChild(rejilla);
+  return caja;
+}
+function ppEventoTramo(T) {
+  const p = document.createElement('div');
+  p.className = `pp-ev-tramo pp-ev-t-${T.estado}` + (T.exclusivo ? ' pp-ev-excl' : '');
+  p.innerHTML = `${T.exclusivo ? `<em>${tr('SOLO NAVIDAD')}</em>` : ''}<span class="pp-ev-bola pp-ev-r${T.k % 3}"><i class="pp-ev-plato">${PP_EVENTO_DIBUJO.premio(T.premio, 34)}</i></span>`
+    + `<small>${PP_EVENTO_DIBUJO.copoMini(16)}${T.copos}</small>${T.estado === 'listo' ? `<b class="pp-ev-recoge">${tr('¡Recoge!')}</b>` : ''}`;
+  if (T.estado === 'listo') p.onclick = () => ppEventoRecoge(T.k);
+  return p;
+}
+// recoger el tramo k: el premio va a la cuenta al momento; un cofre o un exclusivo se enseñan en su ventana, lo demás repinta la ventana
+function ppEventoRecoge(k) {
+  const r = PP_EVENTO.coge(SAVE.evento.estado, k);
+  if (!r.ok) return;
+  SAVE.evento.estado = r.estado;
+  const dado = ppEventoDa(r.premio);
+  play('ppPremio'); ppPintaLateral(); ppBarraAyudas();
+  if (r.premio.cofre || dado.exclusivo) ppVentanaEventoPremio(r.premio, dado); else ppVentanaEvento();
+}
+function ppVentanaEventoPremio(premio, dado) {
+  const cofre = !!premio.cofre;
+  play('ppVictoria'); ppVibra([20, 30, 20]);
+  const t = ppAbre(`<h2>${cofre ? tr('¡Cofre!') : tr('¡Premio de Navidad!')}</h2>${cofre ? `<div class="pp-cofre">${ppIcono('i-cofre', 92, '#ff9ccf')}</div><p class="pp-sub">${tr('Ha salido:')}</p>` : ''}${ppEventoPremioHtml(dado)}`);
+  t.appendChild(ppBoton(tr('¡GENIAL!'), 'pp-btn', ppVentanaEvento));
+}
 
 ;
 // Fans of Pop · LA FIESTA DE LA VENTANA DE LA FERIA (tarea 485): dominio puro, sin pantalla, sin reloj y sin azar propio (entra por

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 44 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 45 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
 // Fans of Pop · Inglés: los textos de esta demo (los comunes de la serie están en core/idioma).
 'use strict';
 IDIOMA.add({
@@ -607,6 +607,33 @@ IDIOMA.add({
 });
 
 ;
+// Fans of Pop · Inglés: el Mundo de Nieve, el evento de Navidad (tarea 857): su botón, su ventana con el camino y la barra de copos, los exclusivos, la victoria y el panel DEV
+// (js/comun/evento/evento-pantalla.js, evento-entrega.js, evento-vista-reglas.js y js/dev/dev.js).
+'use strict';
+IDIOMA.add({
+  "Mundo de Nieve": "Snow World",
+  "SOLO NAVIDAD": "CHRISTMAS ONLY",
+  "¡Premio de Navidad!": "Christmas prize!",
+  "¡Nuevo! {n}": "New! {n}",
+  "Duende": "Elf",
+  "Bola de Navidad": "Christmas bauble",
+  "Marco de acebo": "Holly frame",
+  "Muñeco de Nieve": "Snowman",
+  "Premio del Mundo de Nieve": "Snow World prize",
+  "Evento": "Event",
+  "Es un premio del Mundo de Nieve: llega a su tramo de copos.": "It's a Snow World prize: reach its snowflake milestone.",
+  "+1 copo del Mundo de Nieve": "+1 Snow World snowflake",
+  "+{n} copos del Mundo de Nieve": "+{n} Snow World snowflakes",
+  "¡Nuevo premio en el Mundo de Nieve!": "New prize in Snow World!",
+  "¡Ha llegado la nieve! Toca el copo.": "Snow has arrived! Tap the snowflake.",
+  "Mundo de Nieve (evento)": "Snow World (event)",
+  "Evento: +10 copos": "Event: +10 snowflakes",
+  "Evento: borrar": "Event: reset",
+  "Evento: cerrar hoy": "Event: close today",
+  "copos": "snowflakes"
+});
+
+;
 // Fans of Pop · Inglés: abrir el mundo siguiente con perlas al atascarte en un jefe (tarea #95, js/comun/camino/saltar-jefe-juego.js y el mapa).
 'use strict';
 IDIOMA.add({
@@ -804,7 +831,8 @@ IDIOMA.add({
   "¡Estrenar!": "Try it!",
   "Luego": "Later",
   // versión importante, sin «Luego» (tarea 777, ADR 391)
-  "¡Esta versión es importante! Actualiza para seguir jugando.": "This version is important! Update to keep playing.",
+  "¡Versión nueva importante!": "Important new version!",
+  "Actualiza para seguir jugando.": "Update to keep playing.",
   "¡Actualizar ya!": "Update now!",
   "Tablero grande: pellizca para hacer zoom.": "Big board: pinch to zoom.",
   "Los corazones de amigos esperan en el bote.": "Hearts from friends wait in the jar.",

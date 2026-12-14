@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 133 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 134 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · PARTIDA: el camino por los MUNDOS (js/comun/mundos/niveles.js), nivel a nivel, y el MODO DIFÍCIL de cada mundo ya ganado.
 // Entrar en un nivel, el equipo de amigos (slimes) de cada nivel, las estrellas, ganar o perder, el paso de un mundo al siguiente y el
 // guardado del camino para seguir otro día. El toque y lo que hacen los amigos en el tablero (combos, premios, saltos) están en
@@ -147,6 +147,7 @@ function ppAvanzaCamino(d, g) {
 function ppSalaHecha() {
   const T = PP_P.T, d = T.d, g = d.g; play('ppSala');
   T.estrellas = ppEstrellas(T);
+  if (d.evento) { ppEventoHecha(T); return; }   // un nivel del Mundo de Nieve: solo copos (js/comun/evento/evento-juego.js)
   const est = ppEstDe(d.dif), antes = est[g] || 0;
   est[g] = Math.max(antes, T.estrellas); PP_P.estrellas += Math.max(0, T.estrellas - antes);
   T.premio = ppPremioNivel(ppPrefijo(d.dif) + g, T.estrellas, d.jefe, d.dif === 2 ? 3 : d.dif ? 2 : 1, d.mundo);   // difícil, el doble; pesadilla, el triple
@@ -202,7 +203,7 @@ function ppSinToques() {
 // sin corazones: el camino no se pierde; se espera a que vuelvan o se llenan con monedas
 function ppSinCorazones() { play('ppDerrota'); ppVentanaSinCorazones(); }
 // repetir el nivel que se acaba de jugar
-function ppOtraVez() { const d = PP_P.T && PP_P.T.d; ppCierra(); if (d) ppEntra(d.g, d.dif); else ppEntra(); }
+function ppOtraVez() { const d = PP_P.T && PP_P.T.d; ppCierra(); if (d && d.evento) ppEventoEntra(d.l); else if (d) ppEntra(d.g, d.dif); else ppEntra(); }
 // salir de un nivel a medias (pausa): si ya habías tocado, cuesta un corazón
 function ppSalNivel() { const T = PP_P.T; if (T) { ppEscDueloSale(T); T.hecho = true; PP_TRAMOS_PARTIDA.sal(T); if (SAVE.dentro) { ppMarcaDentro(false); if (!ppPrimerosGratis()) ppPierdeVida(); } } }
 function ppTermina(victoria) {
@@ -4395,14 +4396,16 @@ const PP_FONDO_AGUA = (() => {
 // `flota` ({ lista, n }): otras cositas y cuántas (la portada al azar, js/comun/pantallas/portada-azar.js); sin él, las del mundo
 function ppPintaFondo(c, k, t, noche = false, flota = null) {
   PP_YOSHI.pide(k);   // y, si es de la región 2, sus dibujos
-  const pesImg = noche === 2 && PP_IMG[k + '-pesadilla'];   // la Pesadilla pintada por Yoshi (js/comun/dibujo/yoshi-nuevo.js)
-  const im = pesImg || PP_FONDO_ENCUADRE.de(k, PP_IMG[k]);   // algunos mundos, recolocados para que el camino no tape el dibujo (tarea 761)
+  if (noche) PP_YOSHI.pideNoche(k, noche);   // el de noche o de pesadilla de Yoshi, solo si se juega en esa dificultad (tarea 851)
+  // el fondo de noche (difícil) o de Pesadilla pintado por Yoshi, si ya llegó (js/comun/dibujo/yoshi-nuevo.js: nocheDe): el mismo dibujo con cosas añadidas
+  const nocheImg = noche ? PP_IMG[k + (noche === 2 ? '-pesadilla' : '-dificil')] : null;
+  const im = PP_FONDO_ENCUADRE.de(k, nocheImg || PP_IMG[k]);   // algunos mundos, recolocados para que el camino no tape el dibujo (tarea 761)
   if (im) { c.imageSmoothingEnabled = PP_LISO && !PP_YOSHI.esPixel(k); c.drawImage(im, 0, 0, 540, PP_V.H); }   // un mundo píxel, sin suavizado
   else {
     const gr = c.createLinearGradient(0, 0, 0, PP_V.H); gr.addColorStop(0, k === 'fondo-jefe' ? '#ffe3a8' : '#ffd1ec'); gr.addColorStop(1, k === 'fondo-jefe' ? '#ffb8d0' : '#c8f0ff');
     c.fillStyle = gr; c.fillRect(0, 0, 540, PP_V.H);
   }
-  if (noche === 2) { if (!pesImg) ppRojo(c, t); } else if (noche) ppNoche(c, t);   // difícil: de noche · pesadilla: en rojo
+  if (!nocheImg) { if (noche === 2) ppRojo(c, t); else if (noche) ppNoche(c, t); }   // sin dibujo de Yoshi: difícil, de noche por código · pesadilla, en rojo
   if (!PP_AHORRO.flotantes()) return;   // «Ahorro de batería»: el fondo, solo con su dibujo (js/comun/partida/ahorro-juego.js)
   ppPintaFlotantes(c, k, t, PP_FONDO_AGUA.avanza(t), flota);
 }
@@ -4548,9 +4551,9 @@ function ppPintaTablero(c, T, t) {
   const ent = PP_FX.entrada, esc = 1 - Math.pow(ent, 2) * 0.6;
   c.save(); PP_ZOOM.recorta(c, T.n); c.translate(270, g.y + g.lado / 2); c.scale(esc, esc); c.translate(-270, -(g.y + g.lado / 2));
   // la base: la bandeja de silicona de Yoshi (estirada al tamaño del tablero) o, si aún no está, una pastel con borde grueso
-  const bandeja = ppBandejaParaTablero(estilo, ppBandejaActual().id);   // 'comprada', 'material' (la galleta de la Pastelería) o null
+  const bandeja = ppBandejaParaTablero(estilo, ppBandejaActual().id, ppMarcoVale(estilo));   // 'comprada', 'material' (la galleta de la Pastelería), 'marco' (tarea 854) o null
   const M = PP_MEDIDOR;   // el medidor por partes del panel DEV (js/comun/dibujo/medidor-partes.js): apagado, pinta todo y no mide
-  if (!M.pinta('bandeja')) { /* quitada en el medidor */ } else if ((T.mask && T.mask.some(v => !v)) || bandeja) ppBandeja(c, T, g, bandeja === 'material' ? estilo.material : null, !!(estilo && estilo.relieve));   // con forma, bonita o del mundo (js/comun/dibujo/bandeja.js)
+  if (!M.pinta('bandeja')) { /* quitada en el medidor */ } else if ((T.mask && T.mask.some(v => !v)) || bandeja) (bandeja === 'marco' ? ppBandejaMarco(c, T, g, estilo.marco) : ppBandeja(c, T, g, bandeja === 'material' ? estilo.material : null, !!(estilo && estilo.relieve)));   // con forma, bonita o del mundo (js/comun/dibujo/bandeja.js)
   else if (PP_IMG.tablero) { c.imageSmoothingEnabled = PP_LISO; c.drawImage(PP_IMG.tablero, g.x - 34, g.y - 34, g.lado + 68, g.lado + 68); }
   else {
     c.beginPath(); c.roundRect(g.x - 14, g.y - 10 + 14, g.lado + 28, g.lado + 28, 36); c.fillStyle = '#c58ab8'; c.fill();
@@ -4675,9 +4678,9 @@ function ppPintaSala(c, t) {
 }
 /* ---------- la portada: un pop-it de muestra que se revienta solo ---------- */
 // Daniel (30-10-2026): además de reventarse solo, se puede tocar. Tu dedo hace pop (o vuelve a subir una reventada, como un
-// pop-it de verdad) y, mientras juegas con él, el automático descansa un poco.
-const PP_PORTADA = { T: null, prox: 0, esc: 0.62, cy: 0 };
-const PP_PORTADA_ESC = 0.62, PP_PORTADA_CAMBIA = 14, PP_PORTADA_MEDIO = 260, PP_PORTADA_LOGO = 345;   // medio alto de la bandeja con su marco; el pie del logo
+// pop-it de verdad) y, mientras juegas con él, el automático descansa un poco. Va al 80 % (Pepins, tarea 868: «se ven muy pequeñitos»).
+const PP_PORTADA = { T: null, prox: 0, esc: 0.8, cy: 0 };
+const PP_PORTADA_ESC = 0.8, PP_PORTADA_CAMBIA = 14, PP_PORTADA_MEDIO = 260, PP_PORTADA_LOGO = 345;   // medio alto de la bandeja con su marco; el pie del logo
 // Regla (dominio): dónde va el pop-it de la portada (su centro `cy` en el lienzo) y a qué escala. Va en `defecto` a la escala `base`
 // si así no pisa la pastilla de debajo («Vas por el nivel X», que empieza en `tope`); si la pisaría (pantallas anchas, con el lienzo
 // más bajo), encoge y se centra en el hueco entre el logo (`arriba`) y la pastilla (tarea #185). `medio`: su medio alto sin escalar.
@@ -4691,11 +4694,10 @@ function ppTopePastilla() {
   const p = $pp('#pp-record'); if (!p || !p.offsetParent) return 0;
   return (p.getBoundingClientRect().top - PP_CV.getBoundingClientRect().top) / PP_V.sc;
 }
-// un pop-it de muestra con una forma al azar de las de los mundos (y alguna de las generales), sin repetir la anterior
+// un pop-it de muestra, una demo del juego (Pepins, 14-12-2026, tarea 871): una forma sencilla al azar (cuadrados, cojín, flor), con el
+// pop normal, sin repetir la anterior
 function ppTableroPortada() {
-  const todas = [];
-  for (const F of PP_FORMAS_MUNDO) for (const n of [5, 6]) for (const f of F[n] || []) todas.push(f);
-  for (const f of PP_FORMAS[5]) todas.push(f);
+  const todas = [PP_FORMAS[4][0], PP_FORMAS[5][4], PP_FORMAS[5][2], PP_FORMAS[6][0], PP_FORMAS[6][1]];
   let f; do f = todas[Math.floor(Math.random() * todas.length)]; while (todas.length > 1 && f === PP_PORTADA.forma);
   PP_PORTADA.forma = f;
   const n = f.length, mask = new Uint8Array(n * n), need = new Array(n * n).fill(0);
@@ -4721,7 +4723,7 @@ function ppPintaPortada(c, t, dt) {
   // Daniel (31-10-2026): «que el pop-it del menú no sea siempre el mismo»: cada vez sale una forma al azar (concha, cucurucho, flor…)
   // y cambia al vaciarse o cada PP_PORTADA_CAMBIA segundos
   PP_PORTADA.vida = (PP_PORTADA.vida || 0) + dt;
-  if (!PP_PORTADA.T || ppResuelto(PP_PORTADA.T) || PP_PORTADA.vida > PP_PORTADA_CAMBIA) { PP_PORTADA.T = ppTableroPortada(); PP_PORTADA.T.pop = PP_PORTADA_AZAR.pop(); PP_PORTADA.vida = 0; ppFxEntraSala(PP_PORTADA.T); }
+  if (!PP_PORTADA.T || ppResuelto(PP_PORTADA.T) || PP_PORTADA.vida > PP_PORTADA_CAMBIA) { PP_PORTADA.T = ppTableroPortada(); PP_PORTADA.vida = 0; ppFxEntraSala(PP_PORTADA.T); }
   PP_PORTADA.prox -= dt;
   // con una ventana abierta no hace pop solo: parecía que el toque la atravesaba (Pepins, 04-12-2026)
   if (PP_PORTADA.prox <= 0 && $pp('#pp-modal').hidden) { const T = PP_PORTADA.T, i = Math.floor(Math.random() * T.up.length); const r = ppToca(T, i); if (r) ppFxToque(T, i, r); T.hecho = false; T.toques = 0; PP_PORTADA.prox = rand(0.6, 1.2); }
@@ -5834,11 +5836,11 @@ function ppHazBandeja(T, g, material, relieve = false) {
   return cv;
 }
 // la silicona de siempre: la franja de cada fila (el tono de sus burbujas, más claro) con una rayita entre franjas, como el molde
-function ppBandejaFranjas(fr, T, g, m) {
+function ppBandejaFranjas(fr, T, g, m, colorDe = ppColorFranja) {
   const n = T.n, cs = g.celda;
   for (let y = 0; y < n; y++) {
     const y0 = y ? y * cs : -m, y1 = y === n - 1 ? g.lado + m : (y + 1) * cs;
-    fr.fillStyle = ppColorFranja(y); fr.fillRect(-m, y0, g.lado + m * 2, y1 - y0);
+    fr.fillStyle = colorDe(y); fr.fillRect(-m, y0, g.lado + m * 2, y1 - y0);
     if (y) { fr.fillStyle = 'rgba(122,74,138,0.25)'; fr.fillRect(-m, y * cs - 1, g.lado + m * 2, 2); }
   }
 }
@@ -6045,6 +6047,54 @@ function ppBandejaAsientos(c, T, cs) {
     c.beginPath(); c.arc(cx, cy, r, Math.PI * 1.05, Math.PI * 1.75); c.strokeStyle = 'rgba(70,25,80,0.3)'; c.stroke();
     c.beginPath(); c.arc(cx, cy, r, Math.PI * 0.05, Math.PI * 0.75); c.strokeStyle = 'rgba(255,255,255,0.7)'; c.stroke();
   }
+}
+
+;
+// Fans of Pop · el MARCO del tablero de cada mundo (tarea 854, ADR 428): un marco ancho con el material que pinta Yoshi (arena, algodón, fieltro…)
+// y, dentro, las filas de color. Con la bandeja de la tienda puesta, solo cambia el color de las filas; sin ella, las filas son las del mundo
+// (`marco.filas`, js/comun/mundos/estilo-mundo.js). Se dibuja por código una vez por tablero y se guarda en un lienzo aparte, como bandeja.js.
+// De momento solo se ve en la alfa y en localhost (ppMarcoVale); sin el dibujo del material cargado, sale la bandeja de siempre.
+'use strict';
+// ¿este mundo lleva marco ahora? Solo en la alfa y en localhost, y con el dibujo del material ya cargado (si no, el tablero sale como siempre desde el principio)
+const ppMarcoVale = estilo => ppEsPruebas() && !!(estilo && estilo.marco && PP_IMG[estilo.marco.img]);
+const PP_MARCO_RADIO = Object.freeze({ fuera: 0.84, material: 0.78, dentro: 0.57, filas: 0.52 });   // radios de las manchas, en celdas
+
+// los colores de las filas: los de la bandeja puesta (si no es la de siempre) o los del mundo
+function ppMarcoFilas(marco) {
+  const B = ppBandejaActual();
+  return B.filas ? B.filas.map(([h, s, l]) => `hsl(${h} ${s}% ${l}%)`) : marco.filas;
+}
+function ppBandejaMarco(c, T, g, marco) {
+  const img = PP_IMG[marco.img];
+  if (!img) { ppBandeja(c, T, g, null, false); return; }   // el material aún no ha llegado: la bandeja de siempre
+  const B = ppBandejaActual(), clave = [T.n, T.mask.join(''), marco.img, B.id].join(':');   // las filas y el reflejo salen de la bandeja puesta
+  if (!T._marco || T._marco.clave !== clave) T._marco = { clave, cv: ppHazBandejaMarco(T, g, marco, img, ppMarcoFilas(marco), !!B.lujo) };
+  const m = 40;
+  c.imageSmoothingEnabled = true; c.drawImage(T._marco.cv, g.x - m, g.y - m, g.lado + m * 2, g.lado + m * 2);
+}
+// una pieza del lienzo recortada a la mancha de radio `radio`
+function ppMarcoRecorte(g, m, esc, T, radio, pinta) {
+  const [pieza, p] = ppBandejaLienzo(g, m, esc), [mascara, mk] = ppBandejaLienzo(g, m, esc);
+  ppBandejaMancha(mk, T, g.celda, g.celda * radio, '#000');
+  pinta(p);
+  p.setTransform(1, 0, 0, 1, 0, 0); p.globalCompositeOperation = 'destination-in'; p.drawImage(mascara, 0, 0);
+  return pieza;
+}
+function ppHazBandejaMarco(T, g, marco, img, filas, lujo) {
+  const m = 40, esc = 2, cs = g.celda, R = PP_MARCO_RADIO, W = g.lado + m * 2;
+  const [cv, c] = ppBandejaLienzo(g, m, esc);
+  c.save(); c.translate(0, 7); c.globalAlpha = 0.35; ppBandejaMancha(c, T, cs, cs * R.fuera, '#3a2a1a'); c.restore();   // sombra
+  ppBandejaMancha(c, T, cs, cs * R.fuera, marco.borde);
+  const material = ppMarcoRecorte(g, m, esc, T, R.material, p => p.drawImage(img, -m, -m, W, W));
+  const dentro = ppMarcoRecorte(g, m, esc, T, R.filas, p => {
+    ppBandejaFranjas(p, T, g, m, y => filas[y % filas.length]);
+    p.globalAlpha = 0.2; p.drawImage(img, -m, -m, W, W); p.globalAlpha = 1;   // un poco del material también en las filas
+    if (lujo) ppBandejaReflejo(p, g, m);
+  });
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(material, 0, 0); c.restore();
+  ppBandejaMancha(c, T, cs, cs * R.dentro, marco.borde);   // el borde de las filas
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(dentro, 0, 0); c.restore();
+  return cv;
 }
 
 ;
@@ -8403,7 +8453,7 @@ const PP_PAUSA_REINICIAR = (() => {
 })();
 
 ;
-// Fans of Pop · La PORTADA AL AZAR, sus reglas (dominio; tarea 850): qué cositas flotan y qué pop lleva el tablero de la portada. Puro: el azar
+// Fans of Pop · La PORTADA AL AZAR, sus reglas (dominio; tarea 850): qué cositas flotan en la portada. Puro: el azar
 // entra por parámetro y no lee SAVE, dibujos ni DOM. Lo usa PP_PORTADA_AZAR (js/comun/pantallas/portada-azar.js).
 'use strict';
 const PP_PORTADA_AZAR_R = (() => {
@@ -8418,17 +8468,13 @@ const PP_PORTADA_AZAR_R = (() => {
     const ya = new Set(cargadas), listas = todas.filter(k => ya.has(k)), faltan = todas.filter(k => !ya.has(k));
     return [...saca(listas, n, azar), ...saca(faltan, n, azar)].slice(0, n);
   }
-  // uno de los pops `tuyos` (ids) al azar; null si no hay ninguno
-  const pop = (tuyos, azar) => (tuyos.length ? tuyos[Math.floor(azar() * tuyos.length)] : null);
-
-  return Object.freeze({ saca, cositas, pop });
+  return Object.freeze({ saca, cositas });
 })();
 
 ;
 // Fans of Pop · La PORTADA AL AZAR (tarea 850; Pepins 13-12-2026: «que las cositas que flotan sean al azar siempre que abras esa pantalla y
 // muchas; y el tablero pop, con skins aleatorias»): cada vez que se abre la portada salen 20 cositas sacadas al azar de todas las que ya
-// pintó Yoshi para los mundos, y cada pop-it nuevo de la portada lleva al azar uno de tus pops de la biblioteca (js/comun/pops/), que también
-// le pone su sonido y sus chispas. Solo en pruebas; fuera, la portada de siempre. Las reglas, en portada-azar-reglas.js.
+// pintó Yoshi para los mundos. El pop del tablero ya no va al azar (Pepins, 14-12-2026, tarea 871: es una demo del juego). Solo en pruebas; fuera, la portada de siempre. Las reglas, en portada-azar-reglas.js.
 'use strict';
 const PP_PORTADA_AZAR = (() => {
   const R = PP_PORTADA_AZAR_R, CUANTAS = 20;
@@ -8450,16 +8496,7 @@ const PP_PORTADA_AZAR = (() => {
   }
   // lo que flota en la portada ({ lista, n }) o null (lo de siempre del fondo del Jardín)
   const flota = () => (activo() && cositas ? { lista: cositas, n: CUANTAS } : null);
-  // el pop del pop-it nuevo de la portada: uno al azar de los que tienes (Pepins eligió «solo de los que tienes»; el liso se tiene siempre),
-  // prestado a la biblioteca para que suene y salpique como él. null fuera de pruebas
-  function pop(azar = Math.random) {
-    if (!activo() || !PP_POPS_JUEGO.activo()) return null;
-    const E = PP_POPS_JUEGO.estado(), id = R.pop(PP_POPS.filter(p => E.tiene[p.id]).map(p => p.id), azar);
-    PP_POPS_JUEGO.presta(id);
-    return id;
-  }
-
-  return Object.freeze({ CUANTAS, todas, abre, flota, pop });
+  return Object.freeze({ CUANTAS, todas, abre, flota });
 })();
 
 ;
@@ -8628,7 +8665,7 @@ function ppVentanaBienvenida(id) {
 }
 function ppVentanaSalaHecha() {
   const t = ppAbreVictoria('', false, undefined, { vuelta: ppVentanaSalaHecha, otraVez: true });   // «a por 3 estrellas», dentro del panel   // estrellas, nota, datos del nivel y monedas (js/comun/victoria/pantalla-victoria.js)
-  t.appendChild(ppBoton(tr('¡SIGUIENTE!'), 'pp-btn', ppPrimerosSiguiente));   // #140
+  t.appendChild(ppBoton(tr('¡SIGUIENTE!'), 'pp-btn', PP_P.T.d.evento ? ppEventoSiguiente : ppPrimerosSiguiente));   // #140; un nivel del Mundo de Nieve sigue por su camino (js/comun/evento/evento-entrega.js)
 }
 // sin toques: se ha perdido un corazón (partida.js) y se repite el nivel o se vuelve al camino
 function ppVentanaSinToques() {
@@ -9631,7 +9668,7 @@ function ppLolaSiguiente() {
   PP_LOLA.actual = f || null;
   if (!f) { caja.hidden = true; PP_LOLA_RELOJ.para(); return; }
   const sola = PP_LOLA_SOLA.seVaSola(f);   // se quita sola: sin ¡VALE! ni «Saltar» (tarea 813)
-  const cara = $pp('#pp-lola-cara'); cara.innerHTML = ''; cara.appendChild(ppMiniatura('sl-lola', 92));
+  const cara = $pp('#pp-lola-cara'); cara.innerHTML = ''; cara.appendChild(ppMiniatura('sl-lola', f.centro ? 140 : 92));
   $pp('#pp-lola-texto').textContent = f.ya ? f.t : tr(f.t);   // ya: llega traducido (ppLolaDice)
   $pp('#pp-lola-vale').textContent = tr(f.vale || '¡VALE!'); $pp('#pp-lola-vale').hidden = !!f.toque || sola;   // vale: otro botón (¡Estrenar!, tarea 729)
   $pp('#pp-lola-vale').classList.toggle('pp-lola-rosa', !!f.vale);   // ese otro botón, rosa (Pepins 09-12-2026)
@@ -9639,6 +9676,8 @@ function ppLolaSiguiente() {
   const saltar = $pp('#pp-lola-saltar'); saltar.textContent = tr(f.luego || 'Saltar'); saltar.hidden = sola || (!!f.ya && !f.luego);
   // con botón no se puede tocar nada más hasta pulsarlo (Pepins, 19-11-2026: así sabes que lo has leído); sale encima de las ventanas
   caja.classList.toggle('pp-encima', !!f.encima || !f.toque); caja.classList.toggle('pp-bloquea', ppLolaBloquea(f)); caja.classList.toggle('pp-sola', sola);
+  // centro: ventana grande en el medio con título en vez de «Lola» (la versión importante, tarea 777: Pepins 14-12-2026, opción A)
+  caja.classList.toggle('pp-centro', !!f.centro); $pp('#pp-lola-nombre').textContent = f.titulo || tr('Lola');
   caja.classList.toggle('pp-abajo', !!f.abajo); caja.classList.toggle('pp-tira', !!f.tira);   // dónde va sobre una ventana: abajo (la tienda) o en una tira fina arriba (la victoria); tarea 477: que no tape títulos ni la X
   caja.hidden = false; caja.classList.remove('pp-entra'); void caja.offsetWidth; caja.classList.add('pp-entra');
   play('ppPista');
@@ -9715,7 +9754,8 @@ const PP_ACTUALIZA = {
   },
 };
 // sin «luego»: no se puede saltar. Mientras se abre la pantalla de Google no se vuelve a poner el globo.
-PP_ACTUALIZA.fraseObligar = () => ({ t: tr('¡Esta versión es importante! Actualiza para seguir jugando.'), ya: true, encima: true, bloquea: true,
+// En una ventana grande en el centro con título (centro, Pepins 14-12-2026: el globo de abajo se quedaba pequeño para algo que bloquea).
+PP_ACTUALIZA.fraseObligar = () => ({ titulo: tr('¡Versión nueva importante!'), t: tr('Actualiza para seguir jugando.'), centro: true, ya: true, encima: true, bloquea: true,
   vale: '¡Actualizar ya!', alVale: () => { PP_ACTUALIZA.abriendo = true; return ACTUALIZAR.actualizarYa().then(PP_ACTUALIZA.tras); } });
 // lo que dijo Google: 'aceptada' (se reinicia sola: no se vuelve a pedir), 'cerrada' (se vuelve a pedir) o 'fallo' (se suelta y se juega)
 PP_ACTUALIZA.tras = res => {
@@ -9966,7 +10006,7 @@ function ppVictoriaHtml(T, titulo) {
   const r = ppVictoriaResumen(T), nota = PP_VICTORIA.nota(T.estrellas), cabeza = ppVictoriaCabeza(nota, T.estrellas, T.titulo, titulo || tr(PP_VIC_NOTA[nota]));
   if (ppVictoriaEsCorta(T)) return cabeza + `<div class="pp-vic-panel">${ppVictoriaDatos(r)}${ppVictoriaPremio(T, true)}</div>`;
   return cabeza
-    + `<div class="pp-vic-panel">${ppVictoriaDatos(r)}<p class="pp-vic-frase">${ppVictoriaFrase(r)}</p>${ppVictoriaPremio(T)}${ppVicExtras(T)}${ppFeriaLinea(T)}${PP_CARRERA_JUEGO.linea(T)}${ppPaseLinea(T)}${ppComboLinea(T)}</div>`;
+    + `<div class="pp-vic-panel">${ppVictoriaDatos(r)}<p class="pp-vic-frase">${ppVictoriaFrase(r)}</p>${ppVictoriaPremio(T)}${ppVicExtras(T)}${ppFeriaLinea(T)}${ppEventoLinea(T)}${PP_CARRERA_JUEGO.linea(T)}${ppPaseLinea(T)}${ppComboLinea(T)}</div>`;
 }
 // ¿victoria corta? (ppPrimerosCorta, js/comun/pantallas/primeros-pasos-juego.js; las reglas, en primeros-pasos.js)
 const ppVictoriaEsCorta = T => ppPrimerosCorta(T);
@@ -10805,6 +10845,13 @@ const PP_PF_ADORNOS = {
   estrella(c, s, col) { c.fillStyle = col; c.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? s * 0.22 : s * 0.5; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill(); },
   punto(c, s, col) { c.fillStyle = col; c.beginPath(); c.arc(0, 0, s * 0.3, 0, Math.PI * 2); c.fill(); },
   perla(c, s) { const g = c.createRadialGradient(-s * 0.12, -s * 0.12, s * 0.05, 0, 0, s * 0.4); g.addColorStop(0, '#fff'); g.addColorStop(1, '#f3b8e6'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, s * 0.36, 0, Math.PI * 2); c.fill(); },
+  // el acebo del Mundo de Nieve (tarea 857): dos hojas verdes con su punta y tres bayas rojas
+  acebo(c, s) {
+    c.fillStyle = '#2fa24f'; c.strokeStyle = '#1b6e34'; c.lineWidth = s * 0.05;
+    for (const a of [-0.9, 0.9]) { c.save(); c.rotate(a); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(s * 0.34, -s * 0.12, s * 0.46, -s * 0.34); c.quadraticCurveTo(s * 0.1, -s * 0.38, 0, 0); c.fill(); c.stroke(); c.restore(); }
+    c.fillStyle = '#e22d4a';
+    for (const [x, y] of [[-s * 0.08, s * 0.04], [s * 0.1, s * 0.02], [0, -s * 0.12]]) { c.beginPath(); c.arc(x, y, s * 0.1, 0, Math.PI * 2); c.fill(); }
+  },
   arcoiris(c, s) { ['#ff8a8a', '#ffd166', '#7be0a0', '#7ec8ff'].forEach((col, k) => { c.strokeStyle = col; c.lineWidth = s * 0.11; c.beginPath(); c.arc(0, s * 0.2, s * (0.46 - k * 0.11), Math.PI, 0); c.stroke(); }); },
 };
 function ppPfAdorno(c, tipo, x, y, s, col) {
@@ -10923,7 +10970,19 @@ function ppPfMuestraEntrada(c, d, L) {
 }
 // una pegatina centrada en (cx, cy) de `lado`: el dibujo de Yoshi o, si aún no lo tiene (`repuesto`), una por código: la burbuja arcoíris con
 // brillitos de la burbuja sorpresa de la raid (PP_RAID_CERCA_TIPOS, tarea 626); o la taza y los churros de las pegatinas del café (tarea 415)
+// el repuesto del duende del Mundo de Nieve (tarea 857): cara redonda con el gorro verde y su borla blanca
+function ppPfDuende(c, cx, cy, lado) {
+  const r = lado * 0.3, y = cy + lado * 0.1;
+  c.save(); c.lineJoin = 'round'; c.lineWidth = lado * 0.04; c.strokeStyle = '#1a1030';
+  c.fillStyle = '#ffe2c4'; c.beginPath(); c.arc(cx, y, r, 0, Math.PI * 2); c.fill(); c.stroke();
+  c.fillStyle = '#3ba95a'; c.beginPath(); c.moveTo(cx - r * 1.15, y - r * 0.2); c.lineTo(cx, y - r * 2.1); c.lineTo(cx + r * 1.15, y - r * 0.2); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(cx, y - r * 2.1, r * 0.28, 0, Math.PI * 2); c.fill(); c.stroke();
+  c.fillStyle = '#1a1030'; for (const s of [-1, 1]) { c.beginPath(); c.arc(cx + s * r * 0.4, y + r * 0.05, r * 0.1, 0, Math.PI * 2); c.fill(); }
+  c.beginPath(); c.arc(cx, y + r * 0.25, r * 0.28, 0.2, Math.PI - 0.2); c.stroke();
+  c.restore();
+}
 function ppPfPegatina(c, d, cx, cy, lado) {
+  if (d && d.repuesto === 'duende' && !ppDibujaEn(c, d.img, cx, cy, lado, true)) { ppPfDuende(c, cx, cy, lado); return; }
   if (d && (d.repuesto === 'taza' || d.repuesto === 'churros')) { ppApoyoPinta(c, d.img, cx, cy, lado); return; }   // la taza y los churros del café (tarea 415): su imagen o, si no, el repuesto (js/comun/dibujo/apoyo-dibujos.js)
   if (!d || ppDibujaEn(c, d.img, cx, cy, lado, true) || d.repuesto !== 'arcoiris') return;
   const T = PP_RAID_CERCA_TIPOS;
@@ -11028,6 +11087,7 @@ function ppPfResumen() {
 function ppPfEstado(tipo, id) {
   if (PP_MI.puesto(tipo, id)) return `<b class="pp-pf-puesto">${tr('Puesto')}</b>`;
   if (PP_MI.loTengo(tipo, id)) return `<b class="pp-pf-tuyo">${tr(tipo === 'pegatina' ? 'Añadir' : 'Ponerlo')}</b>`;
+  if (PP_MI.dato(tipo, id).evento) return `<b class="pp-pf-tuyo">${tr('Mundo de Nieve')}</b>`;   // premio del evento de Navidad (tarea 857)
   if (PP_MI.dato(tipo, id).agenda) return `<b class="pp-pf-tuyo">${tr('Agenda')}</b>`;   // el cofre de la agenda de Lola (tarea 823)
   if (PP_MI.dato(tipo, id).pasaporte) return `<b class="pp-pf-tuyo">${tr('Pasaporte')}</b>`;   // premio del pasaporte de una región (tarea #152, js/comun/retos/)
   if (PP_MI.dato(tipo, id).logro) return `<b class="pp-pf-tuyo">${tr('Con un logro')}</b>`;   // no se vende (tarea 396)
@@ -11046,6 +11106,7 @@ function ppPfCosa(tipo, d) {
 function ppPerfilToca(tipo, id) {
   if (PP_PF.ocupado) return;
   PP_PF.aviso = '';
+  if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).evento) { PP_PF.aviso = tr('Es un premio del Mundo de Nieve: llega a su tramo de copos.'); ppVentanaPerfil(); return; }
   if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).agenda) { PP_PF.aviso = tr('Es el premio de la agenda de Lola: complétala entera.'); ppVentanaPerfil(); return; }
   if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).pasaporte) { PP_PF.aviso = tr('Es el premio del pasaporte: consigue los 10 sellos de su región.'); ppVentanaPerfil(); return; }
   if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).logro) { PP_PF.aviso = tr('Se consigue con un logro de combo: míralos en el Pase.'); ppVentanaPerfil(); return; }
@@ -11194,6 +11255,7 @@ const PP_COMP_ADORNO = Object.freeze({
   ardilla: 'cola', castor: 'dientes', capibara: 'orejitas', pinguino: 'pico', pato: 'pico', cangrejo: 'pinzas', osito: 'orejitas',
   mariquita: 'antena', zorro: 'orejas', suricata: 'orejitas', mapache: 'antifaz', pulpito: 'tentaculos', mariposa: 'alas',
   luciernaga: 'antena', erizo: 'pinchos', huron: 'antifaz', pezglobo: 'pinchos', caballito: 'cola', panda: 'orejitas', mechavaca: 'cuernos',
+  muneco: 'nieve',   // el del Mundo de Nieve (tarea 857, companeros-evento.js)
 });
 const PP_COMP_DETRAS = Object.freeze(['alas', 'cola', 'pinchos', 'orejas', 'orejitas', 'cuernos', 'antena']);
 function ppCompAdornoSvg(tipo, c2) {
@@ -11208,6 +11270,8 @@ function ppCompAdornoSvg(tipo, c2) {
     cola: `<path d="M80 80 Q100 70 92 50 Q88 64 76 70Z" fill="${c2}" ${o}/>`,
     pico: `<path d="M44 66 L56 66 L50 74Z" fill="#ffb020" ${o}/>`,
     pinzas: `<path d="M20 64 Q8 56 14 46 Q20 54 24 52Z M80 64 Q92 56 86 46 Q80 54 76 52Z" fill="${c2}" ${o}/>`,
+    nieve: '<path d="M30 44 L70 44 L66 24 L34 24Z" fill="#3a3a52" stroke="#4a2c2a" stroke-width="3" stroke-linejoin="round"/><rect x="28" y="41" width="44" height="7" rx="3" fill="#d83a4a" stroke="#4a2c2a" stroke-width="2.5"/>'
+      + '<path d="M47 67 L53 67 L50 72Z" fill="#ff8a2a" stroke="#4a2c2a" stroke-width="2.5" stroke-linejoin="round"/><path d="M22 86 Q50 98 78 86 L78 94 Q50 106 22 94Z" fill="#d83a4a" stroke="#4a2c2a" stroke-width="2.5" stroke-linejoin="round"/>',
     antifaz: '<rect x="30" y="56" width="40" height="13" rx="6" fill="#3a2a20"/>',
     pinchos: `<path d="M28 44 L22 30 L36 38 L40 22 L48 36 L56 20 L62 36 L72 26 L72 42" fill="${c2}" ${o}/>`,
     cuernos: `<path d="M34 36 Q26 20 32 16 Q36 26 42 32Z M66 36 Q74 20 68 16 Q64 26 58 32Z" fill="#fff4d0" ${o}/>`,
@@ -12016,7 +12080,7 @@ const PP_AGENDA_VISTA = (() => {
 // Fans of Pop · CARRERA DE GLOBOS (ventana; tarea 125, ADR 309, boceto B elegido por Pepins el 05-12-2026): el botón del lateral del
 // camino y la ventana: arriba el cielo con tu globo y tus 4 vecinos en grande; debajo la clasificación de los 10; pegatinas de ánimo,
 // ¡A JUGAR! y Lola narrando. Pantalla completa (tarea 866, opción D de Pepins, 13-12-2026): arriba una tira con las 10 caritas y su
-// puesto, el cielo con tus vecinos en grande y el botón del podio, que abre encima del cielo la clasificación entera con sus barras. Al acabar, el podio de galletas y la cesta de picnic con el premio. Estilo: css/carrera.css.
+// puesto, sus puntos y, en los 5 primeros, el premio que se llevarían (Pepins, 14-12-2026), y el cielo con tus vecinos en grande. Al acabar, el podio de galletas y la cesta de picnic con el premio. Estilo: css/carrera.css.
 // Dibujos de Yoshi (img-liso/ca-*, elegidos por Pepins el 05-12-2026; herramientas/comfyui/pop/pedidos_carrera.py); los globos son los de la Feria.
 'use strict';
 const PP_CARRERA_VISTA = (() => {
@@ -12052,7 +12116,13 @@ const PP_CARRERA_VISTA = (() => {
     ver.forEach((id, k) => caja.appendChild(globo(C, clasif.find(x => x.id === id), k)));
     return caja;
   }
-  // la tira de arriba: las 10 caritas en dos filas de 5, con su puesto (naranja los que cobran premio) y sus puntos
+  // el premio de un puesto: las monedas y, si hay, las ayudas (salen al azar al cobrar: se enseñan como regalo)
+  function premioHtml(puesto) {
+    const P = R.PREMIOS[puesto - 1];
+    if (!P) return '';
+    return `<span class="pp-carrera-premio">${ppIcono('i-moneda', 15)}${P.monedas}${P.ayudas ? ` ${ppIcono('i-regalo', 15)}${P.ayudas}` : ''}</span>`;
+  }
+  // la tira de arriba: las 10 caritas en dos filas de 5, con su puesto (naranja los que cobran premio), sus puntos y su premio
   function tira(clasif) {
     const caja = document.createElement('div'); caja.className = 'pp-carrera-tira';
     for (const x of clasif) {
@@ -12060,25 +12130,10 @@ const PP_CARRERA_VISTA = (() => {
       c.className = 'pp-carrera-cara' + (x.id === 'tu' ? ' pp-tu' : '') + (x.puesto <= R.REGLAS.premiados ? ' pp-premio' : '');
       c.innerHTML = `<b>${tr('{p}.º', { p: x.puesto })}</b>`;
       c.appendChild(ppMiniatura(dibujo(x.id), 30));
-      c.insertAdjacentHTML('beforeend', `<span>${x.puntos}/${R.REGLAS.meta}</span>`);
+      c.insertAdjacentHTML('beforeend', `<span>${x.puntos}/${R.REGLAS.meta}</span>${premioHtml(x.puesto)}`);
       caja.appendChild(c);
     }
     return caja;
-  }
-  // el botón del podio (en el cielo, arriba a la izquierda): abre y cierra encima del cielo la clasificación entera
-  function botonPodio(cielo, C, clasif) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'pp-carrera-podio-btn';
-    b.innerHTML = `${dibujoCa('podio', 'pp-carrera-podio-ico')}<span>${tr('Clasificación')}</span>`;
-    b.onclick = () => {
-      play('select');
-      const abierta = cielo.querySelector('.pp-carrera-tabla');
-      if (abierta) { abierta.remove(); return; }
-      const tabla = document.createElement('div'); tabla.className = 'pp-carrera-tabla';
-      tabla.appendChild(lista(C, clasif));
-      tabla.appendChild(ppBoton(tr('Cerrar'), 'pp-btn pp-carrera-cerrar', () => { play('select'); tabla.remove(); }));
-      cielo.appendChild(tabla);
-    };
-    return b;
   }
   // la clasificación de los 10, con la barra de cada uno; los 5 primeros con el número naranja (premio)
   function lista(C, clasif) {
@@ -12175,10 +12230,8 @@ const PP_CARRERA_VISTA = (() => {
     t.classList.add('pp-ventana-carrera');
     if (C.fin) { final(t, C, clasif); t.appendChild(lista(C, clasif)); }
     else {
-      const zona = cielo(C, clasif);
-      zona.appendChild(botonPodio(zona, C, clasif));
       t.appendChild(tira(clasif));
-      t.appendChild(zona);
+      t.appendChild(cielo(C, clasif));
       t.appendChild(animo(t, C, clasif));
       t.appendChild(ppBoton(tr('¡A JUGAR!'), 'pp-btn pp-carrera-jugar', () => { ppCierra(); ppPintaLateral(); ppEntra(); }));
     }
@@ -12258,7 +12311,7 @@ function ppAlbCarta(e, id, extra, alTocar) {
   b.type = 'button'; b.className = ppAlbCartaClase(c, extra);
   // los místicos y el mítico no suben de estrellas y juegan en Niveles y Pesadilla: sin estrella ni letra de modo.
   // el oro tapa el color de la rareza: la cinta lo dice (tarea 374); los místicos y el mítico la llevan siempre, roja o arcoíris (tarea 835)
-  if (c.dorado || PP_COLE.esMistico(id)) b.insertAdjacentHTML('beforeend', `<span class="pp-cm-cinta pp-cm-${c.rar}">${ppEsc(tr(PP_COMP.RAREZAS[c.rar]))}</span>`);
+  if (c.tiene || PP_COLE.esMistico(id)) b.insertAdjacentHTML('beforeend', `<span class="pp-cm-cinta pp-cm-${c.rar}">${ppEsc(tr(PP_COMP.RAREZAS[c.rar]))}</span>`);
   if (c.tiene && !PP_COLE.esMistico(id)) b.insertAdjacentHTML('beforeend', `<span class="pp-cm-estrellas">${'★'.repeat(c.est)}</span><span class="pp-cm-modo pp-cm-m${c.modo}">${ppAlbInicial(c.modo)}</span>`);
   b.appendChild(ppAlbCartaDibujo(c, id, 70));
   b.insertAdjacentHTML('beforeend', ppAlbCartaNombre(c, id));

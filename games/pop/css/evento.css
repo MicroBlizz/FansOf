@@ -1,0 +1,116 @@
+/* Fans of Pop · MUNDO DE NIEVE (evento de Navidad, tarea 857): el copo kawaii (azul hielo con borde dorado), su botón del lateral, la ventana con cielo nevado, el camino de
+   12 niveles, la barra de copos y la línea de la victoria. El código está en js/comun/evento/ (evento-pantalla.js, evento-dibujos.js). Todo kawaii y de colores vivos (rojo cereza, verde pino, oro, rosa chicle); nada de gris ni de lila. */
+
+/* el copo: círculo de hielo con aro dorado y un brillo que pasa */
+.pp-ev-copo { position: relative; display: block; flex: none; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 35% 30%, #f4fcff 0%, #b9e6ff 55%, #6dbdf0 100%);
+  box-shadow: 0 0 0 3px #ffd64a, 0 0 0 5px #c27a00, 0 4px 0 5px rgba(31, 111, 184, 0.35); }
+.pp-ev-copo svg { position: absolute; inset: 8%; width: 84%; height: 84%; }
+.pp-ev-copo::after { content: ''; position: absolute; top: -20%; bottom: -20%; width: 28%; left: -40%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), transparent);
+  transform: skewX(-20deg); animation: pp-ev-brilla 3.4s ease-in-out infinite; }
+@keyframes pp-ev-brilla { 0%, 55% { left: -40%; } 85%, 100% { left: 130%; } }
+.pp-ev-mini { display: inline-block; vertical-align: middle; }
+.pp-ev-mini svg, .pp-ev-excl-ico svg { display: block; width: 100%; height: 100%; }
+.pp-ev-excl-ico { display: block; }
+.pp-ev-arte { display: block; object-fit: contain; }
+
+/* el botón del lateral, debajo de la Feria */
+.pp-lado.pp-lado-evento b { position: relative; z-index: 1; white-space: nowrap; -webkit-text-stroke-color: #1f6fb8; }
+.pp-lado-evento .pp-ev-copo, .pp-lado-evento .pp-ev-arte { margin: 5px 0 9px; }
+
+/* la ventana: cielo azul claro a rosa melocotón, montañas y abetos abajo, copos y estrellitas de colores que caen, y arriba la guirnalda con el acebo */
+.pp-tarjeta.pp-ventana-evento { position: relative; background: linear-gradient(180deg, #b9e6ff 0%, #d9f1ff 38%, #ffe6e8 72%, #ffd9bd 100%); }
+.pp-ventana-evento > :not(.pp-cab) { position: relative; z-index: 1; }
+.pp-ventana-evento > .pp-ev-cielo { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }
+.pp-ev-cielo span { position: absolute; top: -30px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px 1px rgba(255, 255, 255, 0.9); opacity: 0.95; animation: pp-ev-cae 9s linear infinite; }
+.pp-ev-cielo .pp-ev-k1 { background: #a8e0ff; box-shadow: 0 0 6px 1px rgba(168, 224, 255, 0.9); }
+.pp-ev-cielo .pp-ev-k2 { background: #ffb3d6; box-shadow: 0 0 6px 1px rgba(255, 179, 214, 0.9); }
+.pp-ev-cielo .pp-ev-k3 { border-radius: 0; background: #ffd64a; box-shadow: none; filter: drop-shadow(0 0 3px rgba(255, 214, 74, 0.9));
+  clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 100%, 50% 76%, 20% 100%, 30% 60%, 0 38%, 38% 36%); }
+@keyframes pp-ev-cae { 0% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(14px, 260px) rotate(90deg); } 100% { transform: translate(-8px, 560px) rotate(180deg); } }
+.pp-ev-paisaje { position: absolute; left: 0; right: 0; bottom: 0; height: 190px; }
+.pp-ev-paisaje svg { display: block; width: 100%; height: 100%; }
+.pp-ev-marco { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
+.pp-ev-marco > svg { position: absolute; left: 0; top: 0; width: 100%; height: 46px; }
+.pp-ev-aceb { position: absolute; width: 46px; height: 46px; }
+.pp-ev-aceb svg { display: block; width: 100%; height: 100%; }
+.pp-ev-aceb.a1 { left: -6px; top: -6px; transform: rotate(-12deg); }
+.pp-ev-aceb.a2 { right: -6px; top: -6px; transform: scaleX(-1) rotate(-12deg); }
+.pp-ev-aceb.a3 { left: -4px; bottom: -4px; width: 38px; height: 38px; transform: scaleY(-1) rotate(-12deg); }
+.pp-ev-aceb.a4 { right: -4px; bottom: -4px; width: 38px; height: 38px; transform: scale(-1, -1) rotate(-12deg); }
+/* el título con su gorrito en la «N»; la cuenta atrás, en una pastilla roja */
+.pp-ev-tit { position: relative; display: inline-block; }
+.pp-ev-gorro-tit { position: absolute; left: -20px; top: -22px; width: 38px; height: 38px; transform: rotate(-22deg); pointer-events: none; }
+.pp-ev-gorro-tit svg, .pp-ev-corona svg { display: block; width: 100%; height: 100%; }
+.pp-ev-reloj { display: inline-flex; gap: 6px; align-items: center; background: linear-gradient(180deg, #ff5b78, #e8344f); border-radius: 999px; padding: 3px 16px; font-weight: 700; font-size: 18px; color: #fff;
+  text-shadow: 0 2px 0 #a3182f; box-shadow: 0 0 0 3px #fff, 0 4px 0 3px #a3182f; font-variant-numeric: tabular-nums; margin-top: 4px; }
+
+/* el camino: 12 bolas de Navidad en serpiente unidas por una guirnalda de lucecitas; el 12, el jefe, con gorro de Papá Noel */
+.pp-ev-camino { position: relative; width: 100%; height: 360px; flex: none; margin: 8px 0 6px; }
+.pp-ev-camino svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pp-ev-via { fill: none; stroke: rgba(255, 255, 255, 0.7); stroke-width: 24px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.pp-ev-cuerda { fill: none; stroke: #2fa24f; stroke-width: 3px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.pp-ev-luz { fill: none; stroke-width: 11px; stroke-dasharray: 0 60; stroke-linecap: round; vector-effect: non-scaling-stroke; animation: pp-ev-luce 1.6s ease-in-out infinite; }
+.pp-ev-luz0 { stroke: #ff3b5c; }
+.pp-ev-luz1 { stroke: #ffd64a; stroke-dashoffset: -15; animation-delay: 0.4s; }
+.pp-ev-luz2 { stroke: #3ec86a; stroke-dashoffset: -30; animation-delay: 0.8s; }
+.pp-ev-luz3 { stroke: #4aa8e8; stroke-dashoffset: -45; animation-delay: 1.2s; }
+@keyframes pp-ev-luce { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+.pp-ev-nodo { --a: #ff8a9c; --b: #ff3b5c; --d: #b3122f; --s: #ffb0bd; position: absolute; z-index: 1; width: 62px; height: 62px; margin: -31px 0 0 -31px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; font: inherit;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; background: radial-gradient(circle at 33% 28%, var(--a), var(--b) 62%, var(--d) 135%);
+  box-shadow: 0 0 0 4px #fff, 0 6px 0 4px var(--d); }
+.pp-ev-c1 { --a: #6fe08c; --b: #2fa24f; --d: #1b6e34; --s: #a6ecb8; }
+.pp-ev-c2 { --a: #fff0a0; --b: #ffc83a; --d: #c27a00; --s: #ffeeb0; }
+.pp-ev-c3 { --a: #ffc2e2; --b: #ff7ec0; --d: #c43a84; --s: #ffc8e4; }
+.pp-ev-nodo::before { content: ''; position: absolute; top: -12px; left: 50%; width: 18px; height: 10px; margin-left: -9px; border-radius: 3px 3px 0 0; background: linear-gradient(90deg, #ffe98a, #ffc83a, #c27a00);
+  box-shadow: 0 0 0 2px #fff; }
+.pp-ev-nodo::after { content: ''; position: absolute; top: 7px; left: 11px; width: 17px; height: 10px; border-radius: 50%; background: rgba(255, 255, 255, 0.7); transform: rotate(-35deg); pointer-events: none; }
+.pp-ev-nodo b { position: relative; z-index: 1; font-size: 26px; line-height: 1; -webkit-text-stroke: 4px var(--d); paint-order: stroke fill; text-shadow: 0 2px 0 var(--d); }
+.pp-ev-est { position: relative; z-index: 1; display: flex; gap: 0; margin-top: 1px; }
+.pp-ev-est svg { width: 15px; height: 15px; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.25)); }
+.pp-ev-siguiente { box-shadow: 0 0 0 4px #fff, 0 0 0 8px #ffe066, 0 0 22px 10px rgba(255, 214, 74, 0.85), 0 6px 0 4px var(--d); animation: pp-late 1.2s ease-in-out infinite; }
+.pp-ev-pendiente { background: radial-gradient(circle at 33% 28%, #fff, var(--s) 72%); box-shadow: 0 0 0 4px #fff, 0 5px 0 4px var(--s); }
+.pp-ev-pendiente b { -webkit-text-stroke-color: var(--b); text-shadow: 0 2px 0 var(--b); }
+.pp-ev-jefe { width: 74px; height: 74px; margin: -37px 0 0 -37px; }
+.pp-ev-jefe::before { display: none; }
+.pp-ev-corona { position: absolute; top: -30px; left: 50%; width: 46px; height: 42px; margin-left: -29px; z-index: 2; transform: rotate(-10deg); pointer-events: none; }
+
+/* la barra de copos: el progreso (caramelo) y 10 cajitas-regalo en dos filas de 5 */
+.pp-ev-barra { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+.pp-ev-progreso { position: relative; height: 30px; border-radius: 15px; background: #fff; overflow: hidden; box-shadow: inset 0 0 0 3px #ff8aa0, 0 0 0 2px #fff; }
+.pp-ev-progreso i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 15px; transition: width 0.5s; background: repeating-linear-gradient(45deg, #ff3b5c 0 10px, #ffb3c1 10px 20px); }
+.pp-ev-progreso span { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; height: 100%; font-weight: 700; font-size: 17px; color: #b3122f; text-shadow: 0 0 4px #fff, 0 0 4px #fff, 0 0 4px #fff; }
+.pp-ev-premios { display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px 6px; padding-top: 14px; }
+.pp-ev-tramo { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+/* la cajita: caja de color, cinta vertical, lazo arriba y el icono en un platito blanco */
+.pp-ev-bola { --caja: #ff3b5c; --caja2: #ff8a9c; --lazo: #ffd64a; position: relative; width: 52px; height: 48px; margin-top: 8px; border-radius: 10px; display: grid; place-items: center;
+  background: linear-gradient(90deg, transparent 42%, var(--lazo) 42% 58%, transparent 58%), linear-gradient(160deg, var(--caja2), var(--caja)); box-shadow: 0 0 0 3px #fff, 0 4px 0 3px rgba(120, 20, 40, 0.35); }
+.pp-ev-r1 { --caja: #2fa24f; --caja2: #6fe08c; --lazo: #ff3b5c; }
+.pp-ev-r2 { --caja: #ffb81c; --caja2: #ffe27a; --lazo: #e8344f; }
+.pp-ev-bola::before { content: ''; position: absolute; top: -13px; left: 50%; width: 30px; height: 15px; margin-left: -15px; pointer-events: none;
+  background: radial-gradient(ellipse 7px 6px at 25% 62%, var(--lazo) 0 85%, transparent 90%), radial-gradient(ellipse 7px 6px at 75% 62%, var(--lazo) 0 85%, transparent 90%), radial-gradient(circle 4px at 50% 70%, var(--lazo) 0 90%, transparent 100%);
+  filter: drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff); }
+.pp-ev-plato { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--lazo); }
+.pp-ev-bola .pp-ico { width: 28px !important; height: 28px !important; }
+.pp-ev-plato .pp-ev-excl-ico { width: 32px !important; height: 32px !important; }
+.pp-ev-tramo small { display: inline-flex; align-items: center; gap: 2px; font-size: 16px; font-weight: 700; color: #b3122f; background: #fff; border-radius: 999px; padding: 0 7px; box-shadow: 0 0 0 2px #ffb3c1; }
+/* los exclusivos: más grandes, dorados, con brillo y su etiqueta roja */
+.pp-ev-excl .pp-ev-bola { width: 62px; height: 56px; --caja: #ffb81c; --caja2: #ffee9a; --lazo: #e8344f; box-shadow: 0 0 0 3px #fff, 0 0 0 6px #ffd64a, 0 0 16px 6px rgba(255, 214, 74, 0.85), 0 4px 0 6px #c27a00; animation: pp-ev-brillo 2.2s ease-in-out infinite; }
+.pp-ev-excl .pp-ev-plato { width: 44px; height: 44px; }
+.pp-ev-excl .pp-ev-plato .pp-ev-excl-ico { width: 38px !important; height: 38px !important; }
+.pp-ev-excl .pp-ev-bola::after { content: ''; position: absolute; top: 3px; left: 5px; width: 14px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.85); transform: rotate(-30deg); }
+@keyframes pp-ev-brillo { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.12) saturate(1.1); } }
+.pp-ev-excl em { position: absolute; top: -17px; z-index: 4; white-space: nowrap; font-style: normal; font-size: 9px; line-height: 1; font-weight: 700; color: #fff; background: #e8344f; border-radius: 999px; padding: 3px 7px; box-shadow: 0 0 0 2px #fff, 0 2px 0 2px #a3182f; }
+/* recogido: con tick verde; alcanzado: late y «¡Recoge!»; sin alcanzar: la cajita algo más suave (nunca gris) */
+.pp-ev-t-cogido .pp-ev-bola::after { content: ''; position: absolute; right: -9px; bottom: -8px; width: 24px; height: 24px; border-radius: 50%; box-shadow: 0 0 0 2.5px #fff, 0 2px 0 #26924a;
+  background: #4fc964 center / 17px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3.2 3.2L15 7' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.pp-ev-t-listo { cursor: pointer; }
+.pp-ev-t-listo .pp-ev-bola { animation: pp-late 1.2s ease-in-out infinite; box-shadow: 0 0 0 3px #fff, 0 0 0 6px #4fc964, 0 4px 0 6px #26924a; }
+.pp-ev-t-cerrado .pp-ev-bola { opacity: 0.78; }
+.pp-ev-recoge { position: absolute; bottom: -14px; z-index: 3; white-space: nowrap; font-size: 13px; color: #fff; background: #4fc964; border-radius: 999px; padding: 1px 8px; box-shadow: 0 0 0 2px #fff, 0 2px 0 2px #26924a; }
+.pp-ev-t-listo small { visibility: hidden; }
+
+/* la ventana de «¡Nuevo!» y las líneas de la victoria */
+.pp-ev-nuevo { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 4px 0; font-size: 20px; color: #b3122f; }
+.pp-gana-ev { display: inline-flex; align-items: center; gap: 6px; background: #fff; border-radius: 999px; padding: 4px 16px; font-weight: 700; font-size: 18px; color: #b3122f;
+  box-shadow: inset 0 0 0 3px #ff8aa0; animation: pp-sale 0.6s ease-out; }
+@media (prefers-reduced-motion: reduce) { .pp-ev-copo::after, .pp-ev-cielo span, .pp-ev-luz, .pp-ev-excl .pp-ev-bola, .pp-ev-siguiente, .pp-ev-t-listo .pp-ev-bola, .pp-gana-ev { animation: none; } }

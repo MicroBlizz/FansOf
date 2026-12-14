@@ -19,6 +19,7 @@ const PP_COMP_VISTA = (() => {
     tienda: v => ({ texto: 'Tienda: {n} perlas', datos: { n: v.perlas } }),
     pagina: (v, id) => ({ texto: 'Premio por completar la página {p}', datos: { p: C.INFO[id].pag } }),
     jefe: () => ({ texto: 'Rescate: jefe de un mundo' }),
+    evento: () => ({ texto: 'Premio del Mundo de Nieve' }),
     album: () => ({ texto: 'Premio por cobrar todas las páginas del álbum' }),
     // la pista de un escondido (ADR 199): `datos.m` es el índice de su mundo (su nombre se traduce aparte, al pegarlo)
     escondido: (v, id) => {
@@ -36,7 +37,7 @@ const PP_COMP_VISTA = (() => {
   // mundo, y `datos.n`, el nivel; PP_RESCATES de js/comun/partida/tablero.js); un escondido, su mundo (su momento lo dibuja la carta)
   const ETIQUETAS = Object.freeze({
     serie: ['otro', 'De serie'], cofre: ['otro', 'Cofre'], pase: ['pago', 'Pase'], paseP: ['pago', 'Pase'], feria: ['otro', 'Finde'],
-    duelos: ['duelo', 'Duelos'], jefes: ['duelo', 'Duelos'], tienda: ['pago', 'Tienda'], pagina: ['otro', 'Premio'], album: ['otro', 'Premio'], jefe: ['nivel', 'Jefe'],
+    duelos: ['duelo', 'Duelos'], jefes: ['duelo', 'Duelos'], tienda: ['pago', 'Tienda'], pagina: ['otro', 'Premio'], album: ['otro', 'Premio'], evento: ['otro', 'Evento'], jefe: ['nivel', 'Jefe'],
   });
   function rescateDe(id) {
     for (let m = 0; m < PP_RESCATES.length; m++) {

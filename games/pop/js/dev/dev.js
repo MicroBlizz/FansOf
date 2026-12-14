@@ -95,6 +95,17 @@ const UTILIDADES_JUEGO = [{ titulo: 'Dinero y vidas', resumen: () => `${tr('Perl
   boton('+10 tickets', () => { const r = SAVE.feria && SAVE.feria.estado && PP_FERIA.suma(SAVE.feria.estado, 10); if (r && r.ok) SAVE.feria.estado = r.estado; });
   boton('Borrar la feria', () => { SAVE.feria = null; });
   caja.append(estado, d); pinta();
+} }, { titulo: 'Mundo de Nieve (evento)', pinta(caja) {
+  // mueve SAVE.evento y la hora del evento (la misma que la de la feria, ppFeriaAhora); el dominio no se toca (js/comun/evento/evento-juego.js, tarea 857)
+  const estado = Object.assign(document.createElement('p'), { style: 'margin:4px 0;color:#9fd4e6' });
+  const pinta = () => { estado.textContent = `${ppFeriaAhora().toLocaleString()} · ${tr('copos')} ${SAVE.evento && SAVE.evento.estado ? SAVE.evento.estado.copos : '-'}`; };
+  const d = document.createElement('div'); d.className = 'fila';
+  const boton = (txt, f) => d.append(Object.assign(document.createElement('button'), { textContent: tr(txt), onclick: () => { f(); ppGuarda(); ppRefrescaTodo(); pinta(); if (PP_PANT.actual === 'mapa') ppEventoAlLlegar(); } }));
+  boton('Evento: +10 copos', ppEventoDevCopos);
+  boton('Evento: borrar', () => { SAVE.evento = null; });
+  boton('Evento: cerrar hoy', () => ppEventoDevHora(1));
+  boton('Hora real', () => { SAVE.devFeria = 0; });
+  caja.append(estado, d); pinta();
 } }];
 // la burbuja arcoíris sale en el próximo nivel normal con un compañero escondido que falta (o con un repetido); js/comun/coleccion/escondidos-juego.js
 function ppDevBurbuja(nuevo) {
@@ -102,6 +113,17 @@ function ppDevBurbuja(nuevo) {
   if (!id) return tr('Ya tienes todos los escondidos');
   ppEscGuardado().pend = { sale: true, az: [0, 0.5, 0.5], dev: id };
   return `${tr('En el próximo nivel normal (no tutorial ni duelo) sale')} ${id}`;
+}
+// pone la hora del evento a las 12:00 de su último día más `dias` (0: a punto de cerrar; 1: ya cerrado, para ver la entrega sola) y, con `dias` null, en medio del evento
+function ppEventoDevHora(dias) {
+  const e = PP_EVENTO.EVENTOS[0], f = e.hasta, hoy = new Date();
+  SAVE.devFeria = (dias === null ? new Date(e.desde[0], e.desde[1] - 1, e.desde[2] + 2, 12) : new Date(f[0], f[1] - 1, f[2] + dias, 12)) - hoy;
+}
+// suma 10 copos; si el evento no está abierto (hoy aún no, o ya cerró), mueve antes la hora al segundo día del evento
+function ppEventoDevCopos() {
+  if (!ppEventoAlDia().abierta) { ppEventoDevHora(null); ppEventoAlDia(); }
+  const r = PP_EVENTO.suma(SAVE.evento.estado, 10);
+  if (r.ok) SAVE.evento.estado = r.estado;
 }
 // pone la hora de la feria en el día `dias` tras el viernes de este finde (o del siguiente, de lunes a jueves) a las `hora`:00
 function ppFeriaDevDia(dias, hora) {

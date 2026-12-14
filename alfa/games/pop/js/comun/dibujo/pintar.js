@@ -253,11 +253,10 @@ function ppTopePastilla() {
   const p = $pp('#pp-record'); if (!p || !p.offsetParent) return 0;
   return (p.getBoundingClientRect().top - PP_CV.getBoundingClientRect().top) / PP_V.sc;
 }
-// un pop-it de muestra con una forma al azar de las de los mundos (y alguna de las generales), sin repetir la anterior
+// un pop-it de muestra, una demo del juego (Pepins, 14-12-2026, tarea 871): una forma sencilla al azar (cuadrados, cojín, flor), con el
+// pop normal, sin repetir la anterior
 function ppTableroPortada() {
-  const todas = [];
-  for (const F of PP_FORMAS_MUNDO) for (const n of [5, 6]) for (const f of F[n] || []) todas.push(f);
-  for (const f of PP_FORMAS[5]) todas.push(f);
+  const todas = [PP_FORMAS[4][0], PP_FORMAS[5][4], PP_FORMAS[5][2], PP_FORMAS[6][0], PP_FORMAS[6][1]];
   let f; do f = todas[Math.floor(Math.random() * todas.length)]; while (todas.length > 1 && f === PP_PORTADA.forma);
   PP_PORTADA.forma = f;
   const n = f.length, mask = new Uint8Array(n * n), need = new Array(n * n).fill(0);
@@ -283,7 +282,7 @@ function ppPintaPortada(c, t, dt) {
   // Daniel (31-10-2026): «que el pop-it del menú no sea siempre el mismo»: cada vez sale una forma al azar (concha, cucurucho, flor…)
   // y cambia al vaciarse o cada PP_PORTADA_CAMBIA segundos
   PP_PORTADA.vida = (PP_PORTADA.vida || 0) + dt;
-  if (!PP_PORTADA.T || ppResuelto(PP_PORTADA.T) || PP_PORTADA.vida > PP_PORTADA_CAMBIA) { PP_PORTADA.T = ppTableroPortada(); PP_PORTADA.T.pop = PP_PORTADA_AZAR.pop(); PP_PORTADA.vida = 0; ppFxEntraSala(PP_PORTADA.T); }
+  if (!PP_PORTADA.T || ppResuelto(PP_PORTADA.T) || PP_PORTADA.vida > PP_PORTADA_CAMBIA) { PP_PORTADA.T = ppTableroPortada(); PP_PORTADA.vida = 0; ppFxEntraSala(PP_PORTADA.T); }
   PP_PORTADA.prox -= dt;
   // con una ventana abierta no hace pop solo: parecía que el toque la atravesaba (Pepins, 04-12-2026)
   if (PP_PORTADA.prox <= 0 && $pp('#pp-modal').hidden) { const T = PP_PORTADA.T, i = Math.floor(Math.random() * T.up.length); const r = ppToca(T, i); if (r) ppFxToque(T, i, r); T.hecho = false; T.toques = 0; PP_PORTADA.prox = rand(0.6, 1.2); }

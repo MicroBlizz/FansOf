@@ -1,5 +1,5 @@
 // Fans Of · MI CUENTA de la web · la pestaña AJUSTES (pantalla, tarea #299). La abre biblioteca/cuenta-web.js con su ctx.
-//   · TU EMAIL: cambiarlo (llega un enlace al nuevo; hasta abrirlo sigue el de antes).
+//   · TU EMAIL: cambiarlo (llega un enlace al nuevo; hasta abrirlo sigue el de antes). No sale si se entra solo con Google (CUENTA.proveedores).
 //   · TUS DATOS: DESCARGAR MIS DATOS, todo lo que la base guarda de tu cuenta (mis_datos(), servidor/182) en «fansof-mis-datos-AAAA-MM-DD.json».
 //   · SESIÓN: CERRAR SESIÓN (este navegador) y CERRAR SESIÓN EN TODOS LOS APARATOS.
 //   · los enlaces por rol (alfa, gestión, beta en Android), BORRAR MI CUENTA en rojo (hay que escribir BORRAR) y Privacidad · Condiciones.
@@ -77,7 +77,8 @@ const CUENTA_AJUSTES = (() => {
   }
 
   function pintar(caja, ctx) {
-    seccionEmail(caja, ctx); seccionDatos(caja, ctx); seccionSesion(caja, ctx); seccionBorrar(caja, ctx);
+    if (CUENTA_PERFIL.emailSeCambia(CUENTA.proveedores)) seccionEmail(caja, ctx);
+    seccionDatos(caja, ctx); seccionSesion(caja, ctx); seccionBorrar(caja, ctx);
     caja.insertAdjacentHTML('beforeend', ctx.leyes());
     rolEnlaces(caja, ctx.base).catch(() => { /* sin red: sin enlaces por rol */ });
   }

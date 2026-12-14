@@ -43,5 +43,6 @@ IDIOMA.add({
   "Esa cara no vale. Elige otra.": "That face isn't valid. Pick another one.",
   "Ese juego no vale. Elige otro.": "That game isn't valid. Pick another one.",
   "Ese ya es tu email.": "That's already your email.",
+  "Podrás cambiar el email desde {f}.": "You can change your email from {f}.",
   "Ya te cambiaste el nombre hace poco: podrás cambiarlo otra vez el {f}.": "You changed your name recently: you can change it again on {f}.",
 });

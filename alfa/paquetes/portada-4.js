@@ -866,6 +866,8 @@ const CUENTA_PERFIL = (() => {
     if (e.toLowerCase() === texto(actual).toLowerCase()) return { ok: false, motivo: 'email_igual' };
     return { ok: true, valor: e };
   }
+  // ¿se enseña TU EMAIL? No si se entra solo con Google (lista no vacía sin 'email'); si no se sabe (sesión antigua, lista vacía), sí
+  const emailSeCambia = proveedores => !(Array.isArray(proveedores) && proveedores.length > 0 && !proveedores.includes('email'));
   const confirmaBorrar = (escrito, palabra = PALABRA_BORRAR) => texto(escrito).trim().toUpperCase() === texto(palabra).toUpperCase() && !!palabra;
 
   // DESCARGAR MIS DATOS: «fansof-mis-datos-AAAA-MM-DD.json» con la fecha que da quien llama ({ año, mes, dia })
@@ -905,13 +907,14 @@ const CUENTA_PERFIL = (() => {
     nombre_espera: NOMBRE.AVISOS.nombre_espera, no_disponible: NOMBRE.AVISOS.no_disponible,   // {f}: el día (lo pone la pantalla)
     email_mal: 'Ese email no parece bien escrito',
     email_igual: 'Ese ya es tu email.',
+    email_espera: 'Podrás cambiar el email desde {f}.',   // {f}: el día (lo pone la pantalla)
     sin_confirmar: 'Escribe {p} para confirmar.',   // {p}: la palabra, ya traducida (la pone la pantalla)
     red: 'No ha salido bien: {m}',
   });
   const aviso = motivo => AVISOS[motivo] || AVISOS.red;
 
   const reglas = Object.freeze({ PESTANAS, CARA_POR_DEFECTO, PALABRA_BORRAR, AVISOS, VACIO, perfil, conCambio, pestana, caraVisible, grupoInicial, nombrePersonaje,
-    limpiarNombre, motivoDelNombre, esperaDelNombre, limpiarEmail, confirmaBorrar, archivoDatos, juegosDeBiblioteca, juegoElegido, misJuegos, aviso });
+    limpiarNombre, motivoDelNombre, esperaDelNombre, limpiarEmail, emailSeCambia, confirmaBorrar, archivoDatos, juegosDeBiblioteca, juegoElegido, misJuegos, aviso });
   if (typeof module !== 'undefined') module.exports = reglas;
   return reglas;
 })();
@@ -922,7 +925,7 @@ const CUENTA_PERFIL = (() => {
 // { ok: true, … } o { ok: false, motivo } (los motivos y sus avisos, en CUENTA_PERFIL). Sin pantalla: lo de fuera llega por puertos.
 // Guarda el último perfil en memoria y lo cambia al momento cuando el servidor dice que sí, así la cara y el juego nuevos se ven sin volver a pedirlo.
 // Puertos (los pone cuenta-web.js con CUENTA de core; los tests, de mentira):
-//   servidor: { leer(), ponerCara(id), ponerJuego(id), ponerNombre(nombre), misDatos(), cambiarEmail(email), cerrar(alcance 'local'|'global'), borrar() }
+//   servidor: { leer(), ponerCara(id), ponerJuego(id), ponerNombre(nombre), misDatos(), cambiarEmail(email), emailPuede(), cerrar(alcance 'local'|'global'), borrar() }
 //   caras: CARAS_CUENTA · reglas: CUENTA_PERFIL
 'use strict';
 const CUENTA_WEB_CASOS = (() => {
@@ -955,9 +958,12 @@ const CUENTA_WEB_CASOS = (() => {
         actual = reglas.conCambio(actual, { nombre: (r && r.nombre) || n.valor }); return { ok: true, perfil: actual };
       } catch (e) { const motivo = reglas.motivoDelNombre(mensaje(e)); return { ok: false, motivo, mensaje: mensaje(e), desde: reglas.esperaDelNombre(mensaje(e)) }; }
     }
-    // el email nuevo no cambia hasta que se abre el enlace que llega a ese correo
+    // el email nuevo no cambia hasta que se abre el enlace que llega a ese correo. Antes se pregunta al servidor si puede (solo para dar un buen aviso: él manda)
     async function cambiarEmail(escrito, emailActual) {
       const e = reglas.limpiarEmail(escrito, emailActual); if (!e.ok) return e;
+      let p = null;
+      try { p = await servidor.emailPuede(); } catch (x) { p = null; /* sin red o sin la función en el servidor: se pide igual y el servidor decide */ }
+      if (p && p.ok === true && p.puede === false) return { ok: false, motivo: 'email_espera', desde: p.desde || '' };
       try { await servidor.cambiarEmail(e.valor); return { ok: true, email: e.valor }; } catch (err) { return red(err); }
     }
     async function descargarDatos(fecha) {
@@ -1089,7 +1095,7 @@ const CUENTA_PESTANAS = (() => {
 
 ;
 // Fans Of · MI CUENTA de la web · la pestaña AJUSTES (pantalla, tarea #299). La abre biblioteca/cuenta-web.js con su ctx.
-//   · TU EMAIL: cambiarlo (llega un enlace al nuevo; hasta abrirlo sigue el de antes).
+//   · TU EMAIL: cambiarlo (llega un enlace al nuevo; hasta abrirlo sigue el de antes). No sale si se entra solo con Google (CUENTA.proveedores).
 //   · TUS DATOS: DESCARGAR MIS DATOS, todo lo que la base guarda de tu cuenta (mis_datos(), servidor/182) en «fansof-mis-datos-AAAA-MM-DD.json».
 //   · SESIÓN: CERRAR SESIÓN (este navegador) y CERRAR SESIÓN EN TODOS LOS APARATOS.
 //   · los enlaces por rol (alfa, gestión, beta en Android), BORRAR MI CUENTA en rojo (hay que escribir BORRAR) y Privacidad · Condiciones.
@@ -1167,7 +1173,8 @@ const CUENTA_AJUSTES = (() => {
   }
 
   function pintar(caja, ctx) {
-    seccionEmail(caja, ctx); seccionDatos(caja, ctx); seccionSesion(caja, ctx); seccionBorrar(caja, ctx);
+    if (CUENTA_PERFIL.emailSeCambia(CUENTA.proveedores)) seccionEmail(caja, ctx);
+    seccionDatos(caja, ctx); seccionSesion(caja, ctx); seccionBorrar(caja, ctx);
     caja.insertAdjacentHTML('beforeend', ctx.leyes());
     rolEnlaces(caja, ctx.base).catch(() => { /* sin red: sin enlaces por rol */ });
   }
@@ -1208,12 +1215,13 @@ const CUENTA_WEB = (() => {
     ponerNombre: n => CUENTA.ponNombre(n),
     misDatos: () => CUENTA.rpc('mis_datos', {}),
     cambiarEmail: e => CUENTA.guardarConEmail(e),   // PUT /auth/v1/user con el email: Supabase manda el enlace de confirmación al nuevo
+    emailPuede: () => CUENTA.rpc('cuenta_email_puede', {}),
     cerrar: alcance => CUENTA.cerrarSesion(alcance),
     borrar: () => CUENTA.borrarCuenta(),
   } });
   let lista = null;   // los juegos que se pueden elegir como favorito: las tarjetas de la biblioteca (tienda.js)
   const juegos = () => lista || (lista = CUENTA_PERFIL.juegosDeBiblioteca(TARJETAS.map(s => { const d = datosDe(s); return { tarjeta: s.id, nombre: d.nombre, jugar: d.jugar }; })));
-  const aviso = r => t(CUENTA_PERFIL.aviso(r.motivo), { m: r.mensaje || '?', f: CUENTA_NOMBRE.cuando(r.desde, IDIOMA.actual) });   // f: desde cuándo, con 'nombre_espera'
+  const aviso = r => t(CUENTA_PERFIL.aviso(r.motivo), { m: r.mensaje || '?', f: CUENTA_NOMBRE.cuando(r.desde, IDIOMA.actual) });   // f: desde cuándo, con 'nombre_espera' o 'email_espera'
 
   // ---------- la cara del menú, recordada en este navegador para las demás páginas ----------
   const CARA_GUARDADA = 'fansof-cuenta-cara';

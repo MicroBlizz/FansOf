@@ -1,8 +1,8 @@
 {
- "build": 1986,
- "hash": "2d3fdec",
- "fecha": "2026-12-14T00:37:49Z",
- "mensaje": "Pop: los guiones del navegador también juegan el finde de Feria del 12-12",
+ "build": 1987,
+ "hash": "00c26c9",
+ "fecha": "2026-12-14T02:56:53Z",
+ "mensaje": "Cuentas: el ADR del cambio de email pasa a 426 al traer main (tarea 847)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

@@ -63,3 +63,12 @@
 #vista-panel button.rp-tablero { border-color: #0284c7; background: #0284c7; color: #fff; }
 #vista-panel .rp-comentario { width: 100%; min-height: 44px; border: 1.5px solid var(--linea); border-radius: 12px; padding: 8px 12px; font: inherit; color: var(--texto); background: var(--panel); }
 #vista-panel button.rp-tablero { min-height: 44px; border-radius: 12px; font-weight: 700; border-width: 2px; }
+/* Comentarios: el resumen de juegos, con botones solo para los que tienen pendientes y los votos de todos en un desplegable */
+#pan-votos .v-res { display: grid; gap: 6px; width: 100%; }
+#pan-votos .v-res > span { color: var(--suave); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+#pan-votos .v-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+#pan-votos button.v-chip { min-height: 44px; padding: 6px 14px; border: 2px solid var(--g, var(--acento)); border-radius: 999px; font-weight: 800; }
+#pan-votos button.v-chip.activa { background: var(--g, var(--acento)); color: #10202b; }
+#pan-votos .v-votos > summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+#pan-votos .v-votos .cifras { gap: 8px 20px; padding-bottom: 6px; }
+#pan-votos .v-votos > summary::after { content: ' ▾'; margin-left: 6px; }

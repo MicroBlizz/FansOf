@@ -24,6 +24,7 @@ const ppSpriteArriba = (i, n, up) => (up >= 2 && ppTieneImg(ppSpriteBurbuja(i, n
 // con el estilo del mundo (tarea #110, js/comun/mundos/estilo-mundo.js) la burbuja de su mundo (el macaron en la Pastelería), si ya está cargada;
 // la doble y lo que aún no tiene dibujo propio, la de siempre. `up` 0 = hundida.
 function ppSpriteConEstilo(estilo, i, n, up) {
+  if (estilo && estilo.pop) { const k = PP_POPS_JUEGO.sprite(estilo.pop, up, Math.floor(i / n)); if (ppTieneImg(k)) return k; }   // pop puesto (708), color por filas
   const normal = up ? ppSpriteArriba(i, n, up) : ppSpriteBurbuja(i, n, false);
   if (!estilo || !estilo.burbuja || up >= 2) return normal;
   const k = ppSpriteDeEstilo(estilo, PP_COLORES[Math.floor(i / n) % PP_COLORES.length], up ? 'arriba' : 'abajo');
@@ -105,7 +106,7 @@ function ppSlimeRepuesto(c, id, cx, cy, r, t, alpha) {
 }
 /* ---------- el tablero de silicona ---------- */
 function ppPintaTablero(c, T, t) {
-  const g = ppGeom(T.n), r = g.celda * (T.n >= 7 ? 0.44 : 0.4), estilo = ppEstiloDeTablero(T);
+  const g = ppGeom(T.n), r = g.celda * (T.n >= 7 ? 0.44 : 0.4), estilo = PP_POPS_JUEGO.estiloCon(ppEstiloDeTablero(T), T.d ? T.d.mundo : -1, T.pop);   // pop puesto (708) o el de la portada (850)
   const ent = PP_FX.entrada, esc = 1 - Math.pow(ent, 2) * 0.6;
   c.save(); PP_ZOOM.recorta(c, T.n); c.translate(270, g.y + g.lado / 2); c.scale(esc, esc); c.translate(-270, -(g.y + g.lado / 2));
   // la base: la bandeja de silicona de Yoshi (estirada al tamaño del tablero) o, si aún no está, una pastel con borde grueso
@@ -123,7 +124,8 @@ function ppPintaTablero(c, T, t) {
     if (T.mask && !T.mask[i]) continue;   // los huecos de la forma (corazón, flor…) no llevan burbuja
     const up = ppDmUpVisto(T, i);   // la de nata del duelo del jefe, como la doble (js/comun/nim/duelo-manias-pinta.js)
     ppBurbuja(c, cx, cy, r, i, T.n, up, T.slimes[i] || null, T.pista === i, T.trampas.has(i), t, estilo);
-    if (estilo && estilo.burbuja) ppCaritaEnBurbuja(c, cx, cy, r, i, T, t, estilo.caritas, up);   // js/comun/dibujo/caritas.js
+    if (estilo && estilo.pop) PP_POPS_BRILLO.pinta(c, cx, cy, r, i, up, t, estilo.pop);
+    if (estilo && estilo.caritas) ppCaritaEnBurbuja(c, cx, cy, r, i, T, t, estilo.caritas, up);   // js/comun/dibujo/caritas.js
     if (ppEspecialVista(T.up[i], T.esp ? T.esp[i] : 0)) ppEspecial(c, cx, cy, r, i, T, t);
   }
   PP_ESPACIO_DIBUJO.agujeros(c, T, g, r, t);   // región 4: los agujeros gemelos en sus casillas sin burbuja (js/comun/dibujo/espacio-dibujo.js)
@@ -277,11 +279,11 @@ function ppPortadaToque(lx, ly) {
   PP_PORTADA.prox = 3.5;   // el automático espera mientras juegas
 }
 function ppPintaPortada(c, t, dt) {
-  ppPintaFondo(c, 'fondo-jardin', t);
+  ppPintaFondo(c, 'fondo-jardin', t, false, PP_PORTADA_AZAR.flota());   // cositas al azar (tarea 850)
   // Daniel (31-10-2026): «que el pop-it del menú no sea siempre el mismo»: cada vez sale una forma al azar (concha, cucurucho, flor…)
   // y cambia al vaciarse o cada PP_PORTADA_CAMBIA segundos
   PP_PORTADA.vida = (PP_PORTADA.vida || 0) + dt;
-  if (!PP_PORTADA.T || ppResuelto(PP_PORTADA.T) || PP_PORTADA.vida > PP_PORTADA_CAMBIA) { PP_PORTADA.T = ppTableroPortada(); PP_PORTADA.vida = 0; ppFxEntraSala(PP_PORTADA.T); }
+  if (!PP_PORTADA.T || ppResuelto(PP_PORTADA.T) || PP_PORTADA.vida > PP_PORTADA_CAMBIA) { PP_PORTADA.T = ppTableroPortada(); PP_PORTADA.T.pop = PP_PORTADA_AZAR.pop(); PP_PORTADA.vida = 0; ppFxEntraSala(PP_PORTADA.T); }
   PP_PORTADA.prox -= dt;
   // con una ventana abierta no hace pop solo: parecía que el toque la atravesaba (Pepins, 04-12-2026)
   if (PP_PORTADA.prox <= 0 && $pp('#pp-modal').hidden) { const T = PP_PORTADA.T, i = Math.floor(Math.random() * T.up.length); const r = ppToca(T, i); if (r) ppFxToque(T, i, r); T.hecho = false; T.toques = 0; PP_PORTADA.prox = rand(0.6, 1.2); }

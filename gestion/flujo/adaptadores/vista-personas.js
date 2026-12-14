@@ -28,11 +28,18 @@ FLUJO.vistaPersonas = (() => {
   // Días con movimiento: por días basta con decir si hoy hubo; en lo demás, cuántos de los que lleva el tramo
   const movimiento = (p, periodo, diasLleva) => (periodo === 'dia' ? (p.dias ? 'Hoy con movimiento' : 'Hoy sin movimiento')
     : `Con movimiento ${p.dias} de ${veces(diasLleva, 'día', 'días')} de ${TEXTOS[periodo].este}`);
-  function recuadro(p, periodo, diasLleva, esc) {
+  function recuadro(p, periodo, diasLleva, esc, extra = '') {
     const t = TEXTOS[periodo];
     return `<div class="fl-persona"><div class="fl-cara" style="background: var(${COLOR[p.id]})" aria-hidden="true">${esc(p.nombre[0])}</div>`
       + `<div><strong>${esc(p.nombre)}</strong><b>${p.hechas}</b><span>${p.hechas === 1 ? 'tarea hecha' : 'tareas hechas'} ${t.este} · ${t.anterior}, ${p.pasada}</span>`
-      + `<span>${movimiento(p, periodo, diasLleva)}</span></div></div>`;
+      + `<span>${movimiento(p, periodo, diasLleva)}</span></div></div>${extra}`;
+  }
+  // El desplegable de tareas hechas de una persona (`l` = FLUJO.hechas.resumen(...)[id]); sin nada, no hay desplegable
+  function desplegable(id, l, esc, enlace, nombreDe) {
+    if (!l || !l.total) return '';
+    const dias = l.dias.map(d => `<div class="fl-hecha-dia">${esc(d.etiqueta)}</div>` + d.tareas.map(t => `<a class="fl-hecha" href="${esc(enlace(t.id))}"><i>#${t.id}</i><s>${esc(t.nombre)}</s>`
+      + `<small>${esc(nombreDe(t.juego))} · ${t.hora}${t.nodos ? ' · con grafo' : ''}</small></a>`).join('')).join('');
+    return `<details class="fl-hechas fl-hechas-${id}"><summary>${veces(l.total, 'tarea hecha', 'tareas hechas')}: ver cuáles</summary>${dias}</details>`;
   }
   // Los botones del periodo, con el elegido marcado
   const selector = periodo => '<div class="fl-filtro fl-periodo" role="group" aria-label="Ver por">'
@@ -63,12 +70,12 @@ FLUJO.vistaPersonas = (() => {
   const leyenda = `<div class="fl-leyenda fl-en-fila"><div><i style="background: var(${COLOR.pepins})"></i>Pepins</div><div><i style="background: var(${COLOR.arkioner})"></i>Arkioner</div></div>`;
 
   // La tarjeta entera. `p` = FLUJO.personas.resumen(...), null (cargando) o { error: 'texto' }
-  function html(p, esc) {
+  function html(p, esc, enlace = () => '#', nombreDe = k => k) {
     const cab = '<section class="fl-tarjeta fl-personas"><div class="fl-personas-cab"><h2>Lo que hizo cada uno</h2>';
     if (!p) return `${cab}</div><p class="fl-nota">Cargando lo de cada uno…</p></section>`;
     if (p.error) return `${cab}</div><p class="fl-nota">No se ha podido leer lo de cada uno: ${esc(p.error)}</p></section>`;
     const periodo = FLUJO.personas.periodoDe(p.periodo);
-    return `${cab}${selector(periodo)}</div><div class="fl-gente">${p.gente.map(g => recuadro(g, periodo, p.diasLleva, esc)).join('')}</div>`
+    return `${cab}${selector(periodo)}</div><div class="fl-gente">${p.gente.map(g => `<div class="fl-bloque">${recuadro(g, periodo, p.diasLleva, esc, desplegable(g.id, p.hechas && p.hechas[g.id], esc, enlace, nombreDe))}</div>`).join('')}</div>`
       + `<div data-fl-barras-personas>${barras(p.tramos, 0, p.actual)}</div>${leyenda}<p class="fl-nota">${NOTA}</p></section>`;
   }
   // Rehace las barras con el ancho que tienen de verdad

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 123 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 133 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · PARTIDA: el camino por los MUNDOS (js/comun/mundos/niveles.js), nivel a nivel, y el MODO DIFÍCIL de cada mundo ya ganado.
 // Entrar en un nivel, el equipo de amigos (slimes) de cada nivel, las estrellas, ganar o perder, el paso de un mundo al siguiente y el
 // guardado del camino para seguir otro día. El toque y lo que hacen los amigos en el tablero (combos, premios, saltos) están en
@@ -234,6 +234,7 @@ function ppToque(i) {
   ppMarcaDentro(!T.d.practica);   // desde el primer toque, salir a medias cuesta un corazón (en una práctica guiada, no)
   ppLolaToque();
   ppFxToque(T, i, r);
+  if (PP_POPS_JUEGO.alReventar(r.pops.length)) ppFlota(tr('¡Estrella de maestría!'), 270, 240, '#e0a800');   // el pop puesto (js/comun/pops/pops-juego.js)
   ppManitaSigue(T);
   PP_PRACTICA.tras(T);   // en una práctica guiada, la manita va al siguiente paso
   if (r.libre) ppFlota(tr('¡Gratis!'), 270, 240, '#3a8ee6');
@@ -2018,12 +2019,12 @@ const PP_CHISPAS = (() => {
   const VIDA = 0.45, TOPE = 400, BOTE_DUR = 0.18, BOTE_PX = 5, VUELTA = Math.PI * 2;
   const entre = (azar, a, b) => a + azar() * (b - a);
 
-  // las chispas de UN pop: de 6 a 8, repartidas en círculo desde el centro de la burbuja, sin gravedad
-  function chispas(cx, cy, azar) {
+  // las chispas de UN pop: de 6 a 8, repartidas en círculo desde el centro de la burbuja, sin gravedad; `colores`, los del pop puesto (tarea 708)
+  function chispas(cx, cy, azar, colores = COLORES) {
     const n = 6 + Math.min(2, Math.floor(azar() * 3)), giro = azar() * VUELTA, res = [];
     for (let k = 0; k < n; k++) {
       const a = giro + k * VUELTA / n, v = entre(azar, 150, 230);
-      res.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: entre(azar, 2.5, 4.5), t: 0, vida: VIDA, g: 0, col: COLORES[k % COLORES.length] });
+      res.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: entre(azar, 2.5, 4.5), t: 0, vida: VIDA, g: 0, col: colores[k % colores.length] });
     }
     return res;
   }
@@ -3008,7 +3009,7 @@ function ppFxToque(T, i, r) {
     setTimeout(() => play('ppUnpop', j), 30);
   }
   // sonidos: el pop de la tocada primero, las vecinas un pelín después
-  r.pops.forEach((j, k) => setTimeout(() => play('ppPop', j), j === i ? 0 : 45 + k * 20));
+  r.pops.forEach((j, k) => setTimeout(() => play('ppPopTablero', j), j === i ? 0 : 45 + k * 20));
   r.subes.forEach((j, k) => setTimeout(() => play('ppUnpop', j), 60 + k * 20));
   ppVibra(r.pops.length > 2 ? 18 : 10);
   PP_FX.temblor = Math.max(PP_FX.temblor, 0.25 + 0.08 * r.pops.length);
@@ -3030,7 +3031,8 @@ function ppFxToque(T, i, r) {
 function ppFxVida(n, pops) {
   PP_FX.bote = 0;
   const g = ppGeom(n);
-  for (const j of pops) { const [cx, cy] = ppCentro(g, j); PP_FX.parts.push(...PP_CHISPAS.chispas(cx, cy, Math.random)); }
+  const colores = PP_POPS_REVENTAR.colores() || undefined;   // las del pop puesto (js/comun/pops/pops-reventar.js)
+  for (const j of pops) { const [cx, cy] = ppCentro(g, j); PP_FX.parts.push(...PP_CHISPAS.chispas(cx, cy, Math.random, colores)); }
   PP_FX.parts = PP_CHISPAS.recorta(PP_FX.parts);
 }
 // cuánto baja el tablero ahora mismo por el botecito (píxeles de diseño; 0 si no toca): lo usa el dibujo de la sala
@@ -3208,8 +3210,10 @@ const PP_CARITA_SITIO = Object.freeze({
 // la cara ya colocada: variada (una distinta por burbuja y nivel, js/comun/dibujo/caritas-variadas.js) o la de siempre
 function ppCaritaSegunEstilo(c, y, r, cara, i, T, t, caritas) {
   if (caritas && caritas.variadas) {
-    const tinta = cara === 'dormida' && caritas.tintaPulsada ? caritas.tintaPulsada : PP_CARA_TINTA;   // el botón pulsado es oscuro
-    ppPintaCaraVariada(c, 0, y, r, ppCaraVariada(cara, i, T.d ? T.d.g : 0), ppParpadeo(i, t), t, i, tinta);
+    const tinta = cara === 'dormida' && caritas.tintaPulsada ? caritas.tintaPulsada : (caritas.tinta || PP_CARA_TINTA);   // pulsado, oscuro; un pop oscuro (tarea 708), clara siempre
+    const g = T.d ? T.d.g : 0;
+    if (caritas.tema) ppPintaCaraPartes(c, 0, y, r, PP_POPS_CARAS.elige(caritas.tema, cara, i, g), ppParpadeo(i, t), t, i, tinta, PP_POPS_TRAZOS.tablas);   // las del pop puesto (js/comun/pops/)
+    else ppPintaCaraVariada(c, 0, y, r, ppCaraVariada(cara, i, g), ppParpadeo(i, t), t, i, tinta);
   }
   else ppPintaCarita(c, 0, y, r, cara, ppParpadeo(i, t), t, i);
 }
@@ -3346,17 +3350,517 @@ const PP_CARA_EXTRAS = Object.freeze({
 // `tinta`, el color de los trazos (claro sobre el botón pulsado, que es oscuro)
 function ppPintaCaraVariada(c, cx, cy, r, nombre, abre, t, i = 0, tinta = PP_CARA_TINTA) {
   const p = PP_CARA_PARTES[nombre];
-  if (!p) return;
+  if (p) ppPintaCaraPartes(c, cx, cy, r, p, abre, t, i, tinta);
+}
+// una cara dada por sus partes p = { ojos, boca, extra }: `tablas` da cada trazo por su nombre (las de siempre o, con un pop de la
+// biblioteca, las suyas además: js/comun/pops/pops-caras.js); los trazos reciben también t para los que se mueven solos
+const PP_CARA_TABLAS = Object.freeze({ ojo: k => PP_CARA_OJOS[k], boca: k => PP_CARA_BOCAS[k], extra: k => PP_CARA_EXTRAS[k] });
+function ppPintaCaraPartes(c, cx, cy, r, p, abre, t, i, tinta, tablas = PP_CARA_TABLAS) {
   const k = (((t * PP_CARITA.zPorSegundo + ppHashCarita(i, 0x3c)) % 1) + 1) % 1;
-  c.save(); c.translate(cx, cy);
+  c.save(); c.translate(cx + (p.tiembla ? Math.sin(t * 40) * r * 0.025 : 0), cy);   // tiembla: la que tirita de frío
   ppCaritaColoretes(c, r);
   c.save(); c.translate(0, -r * 0.08);
-  for (const lado of [-1, 1]) PP_CARA_OJOS[p.ojos](c, lado * r * 0.36, r, lado, abre, tinta);
+  for (const lado of [-1, 1]) tablas.ojo(p.ojos)(c, lado * r * 0.36, r, lado, abre, tinta, t);
   c.restore();
-  c.save(); c.translate(0, r * 0.2); PP_CARA_BOCAS[p.boca](c, r, tinta); c.restore();
-  if (p.extra) PP_CARA_EXTRAS[p.extra](c, r, k, tinta);
+  c.save(); c.translate(0, r * 0.2); tablas.boca(p.boca)(c, r, tinta, t); c.restore();
+  if (p.extra) tablas.extra(p.extra)(c, r, k, tinta);
   c.restore();
 }
+
+;
+// Fans of Pop · Los trazos nuevos de las CARAS TEMÁTICAS de los pops de la biblioteca (tarea 708, ADR 422): ojos de planeta que tiritan,
+// de diamante, de flor, de píxel; bocas que tiritan o se relamen; vaho, copos, sudor, gafas de sol, pétalos, corona… Se suman a los de
+// siempre (js/comun/dibujo/caritas-variadas.js) y se buscan primero aquí. Qué caras lleva cada pop: pops-caras-temas.js. Solo dibujo.
+'use strict';
+const PP_POPS_TRAZOS = (() => {
+  const disco = (c, x, y, rx, ry, color) => ppCaraDisco(c, x, y, rx, ry, color);
+  const trazo = (c, r, g, tinta) => ppCaraTrazo(c, r, g, tinta);
+  function estrella5(c, x, y, R, rIn, relleno, borde) {
+    c.beginPath();
+    for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, d = k % 2 ? rIn : R; c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); }
+    c.closePath(); c.fillStyle = relleno; c.fill();
+    if (borde) { c.lineWidth = Math.max(1.5, R * 0.18); c.strokeStyle = borde; c.stroke(); }
+  }
+  const tirita = t => Math.sin(t * 40);
+
+  const OJOS = {
+    // el planeta con su anillo, que tirita (Pepins: «ojos de planeta con frío»)
+    planeta: (c, x, r, lado, abre, tinta, t = 0) => {
+      const d = tirita(t) * r * 0.02;
+      disco(c, x + d, 0, r * 0.19, r * 0.19, '#8fd3ff'); trazo(c, r, 0.06, tinta); c.stroke();
+      disco(c, x + d - r * 0.05, -r * 0.06, r * 0.06, r * 0.06, '#fff');
+      c.save(); c.translate(x + d, 0); c.rotate(-0.35); c.beginPath(); c.ellipse(0, 0, r * 0.32, r * 0.09, 0, Math.PI * 0.05, Math.PI * 0.95);
+      c.lineWidth = r * 0.06; c.strokeStyle = '#ffd86b'; c.stroke(); c.restore();
+    },
+    estrella: (c, x, r, lado, abre, tinta) => estrella5(c, x, 0, r * 0.22, r * 0.1, '#ffd23f', tinta),
+    diamante: (c, x, r, lado, abre, tinta, t = 0) => {
+      const s = r * 0.2; c.beginPath(); c.moveTo(x, -s); c.lineTo(x + s * 0.8, 0); c.lineTo(x, s); c.lineTo(x - s * 0.8, 0); c.closePath();
+      c.fillStyle = '#7ff0e6'; c.fill(); trazo(c, r, 0.06, tinta); c.stroke();
+      disco(c, x - s * 0.25, -s * 0.3, s * 0.18, s * 0.18, 'rgba(255,255,255,' + (0.6 + 0.4 * Math.sin(t * 5 + lado)) + ')');
+    },
+    corazon: (c, x, r) => {
+      const s = r * 0.12; c.beginPath(); c.moveTo(x, s * 1.2);
+      c.bezierCurveTo(x - s * 2, -s * 0.2, x - s * 0.8, -s * 1.6, x, -s * 0.4); c.bezierCurveTo(x + s * 0.8, -s * 1.6, x + s * 2, -s * 0.2, x, s * 1.2);
+      c.fillStyle = '#ff5c8a'; c.fill();
+    },
+    // con ceja de escarcha
+    escarcha: (c, x, r, lado, abre, tinta) => { ppCaritaOjo(c, x, 0, r * 0.2, abre, tinta); trazo(c, r, 0.06, '#bfe9ff'); ppCaraLinea(c, [[x - r * 0.17, -r * 0.27], [x + r * 0.17, -r * 0.3]]); },
+    flor: (c, x, r, lado, abre, tinta, t = 0) => {
+      c.save(); c.translate(x, 0); c.rotate(t * 0.8 * lado);
+      for (let k = 0; k < 5; k++) { const a = k * Math.PI * 0.4; disco(c, Math.cos(a) * r * 0.12, Math.sin(a) * r * 0.12, r * 0.09, r * 0.09, '#ffb3d1'); }
+      c.restore(); disco(c, x, 0, r * 0.08, r * 0.08, '#ffcf3f');
+    },
+    pixel: (c, x, r, lado, abre, tinta) => { const s = r * 0.18, h = s * Math.max(0.2, abre); c.fillStyle = tinta; c.fillRect(x - s / 2, -h / 2, s, h); },
+    equis: (c, x, r, lado, abre, tinta) => { const s = r * 0.12; trazo(c, r, 0.09, tinta); ppCaraLinea(c, [[x - s, -s], [x + s, s]]); ppCaraLinea(c, [[x + s, -s], [x - s, s]]); },
+    gafotas: (c, x, r, lado, abre, tinta) => { ppCaritaOjo(c, x, 0, r * 0.15, abre, tinta); trazo(c, r, 0.05, tinta); c.beginPath(); c.arc(x, 0, r * 0.22, 0, Math.PI * 2); c.stroke(); },
+  };
+  const BOCAS = {
+    tirita: (c, r, tinta, t = 0) => {
+      const o = tirita(t) > 0 ? r * 0.03 : 0;
+      c.beginPath(); c.roundRect(-r * 0.2, -r * 0.02 + o, r * 0.4, r * 0.16, r * 0.04); c.fillStyle = '#fff'; c.fill(); trazo(c, r, 0.05, tinta); c.stroke();
+      ppCaraLinea(c, [[-r * 0.2, r * 0.06 + o], [-r * 0.1, o], [0, r * 0.12 + o], [r * 0.1, o], [r * 0.2, r * 0.06 + o]]);
+    },
+    inflada: (c, r, tinta) => {
+      disco(c, -r * 0.55, r * 0.05, r * 0.22, r * 0.2, 'rgba(255,120,150,.55)'); disco(c, r * 0.55, r * 0.05, r * 0.22, r * 0.2, 'rgba(255,120,150,.55)');
+      PP_CARA_BOCAS.punto(c, r, tinta);
+    },
+    dientes: (c, r, tinta) => { c.beginPath(); c.arc(0, -r * 0.02, r * 0.22, 0, Math.PI); c.closePath(); c.fillStyle = '#fff'; c.fill(); trazo(c, r, 0.06, tinta); c.stroke(); },
+    // se relame: la lengua asoma por un lado y va y viene
+    relame: (c, r, tinta, t = 0) => {
+      PP_CARA_BOCAS.sonrisa(c, r, tinta);
+      const x = r * (0.1 + 0.06 * Math.sin(t * 3));
+      c.beginPath(); c.arc(x, r * 0.1, r * 0.08, 0, Math.PI); c.closePath(); c.fillStyle = '#ff7a9a'; c.fill();
+    },
+    pixel: (c, r, tinta) => { c.fillStyle = tinta; const s = r * 0.08; for (const [x, y] of [[-2, 0], [-1, 1], [0, 1], [1, 1], [2, 0]]) c.fillRect(x * s - s / 2, y * s - s / 2, s, s); },
+  };
+  const EXTRAS = {
+    vaho: (c, r, k) => {
+      c.save(); c.globalAlpha = 0.8 * (1 - k);
+      for (let j = 0; j < 3; j++) disco(c, r * (0.25 + k * 0.5) + j * r * 0.1, r * (0.3 - k * 0.2) - j * r * 0.06, r * (0.08 + j * 0.03), r * (0.07 + j * 0.03), '#ffffff');
+      c.restore();
+    },
+    copo: (c, r, k) => {
+      c.save(); c.translate(-r * 0.62, r * 0.25); c.rotate(k * Math.PI); c.lineWidth = r * 0.04; c.strokeStyle = '#ffffff';
+      for (let j = 0; j < 3; j++) { c.rotate(Math.PI / 3); ppCaraLinea(c, [[-r * 0.12, 0], [r * 0.12, 0]]); }
+      c.restore();
+    },
+    narizroja: (c, r) => disco(c, 0, r * 0.08, r * 0.08, r * 0.07, '#ff5b5b'),
+    sudor: (c, r, k, tinta) => { c.save(); c.translate(0, k * r * 0.2); c.globalAlpha = 1 - k * 0.6; PP_CARA_EXTRAS.gota(c, r, 0, tinta); c.restore(); },
+    gafas: (c, r) => {
+      c.save(); c.translate(0, -r * 0.08);
+      for (const l of [-1, 1]) {
+        c.beginPath(); c.roundRect(l * r * 0.36 - r * 0.2, -r * 0.13, r * 0.4, r * 0.26, r * 0.1); c.fillStyle = '#2b1e2e'; c.fill();
+        disco(c, l * r * 0.36 - r * 0.08, -r * 0.05, r * 0.05, r * 0.03, 'rgba(255,255,255,.8)');
+      }
+      trazo(c, r, 0.06, '#2b1e2e'); ppCaraLinea(c, [[-r * 0.16, -r * 0.05], [r * 0.16, -r * 0.05]]); c.restore();
+    },
+    salpicon: (c, r, k) => {
+      for (let j = 0; j < 4; j++) {
+        const a = -Math.PI * (0.15 + j * 0.23), d = r * (0.75 + k * 0.35);
+        c.save(); c.globalAlpha = 1 - k; disco(c, Math.cos(a) * d, Math.sin(a) * d * 0.8, r * 0.06, r * 0.08, '#8fe3ff'); c.restore();
+      }
+    },
+    destellos: (c, r, k) => {
+      for (let j = 0; j < 3; j++) {
+        const f = (k + j / 3) % 1;
+        c.save(); c.globalAlpha = Math.sin(f * Math.PI); estrella5(c, [-0.75, 0.75, 0.6][j] * r, [-0.5, -0.55, 0.45][j] * r, r * 0.1, r * 0.04, '#ffffff'); c.restore();
+      }
+    },
+    eco: (c, r, k, tinta) => {
+      c.save(); c.globalAlpha = 1 - k; c.fillStyle = tinta; c.font = '900 ' + (r * (0.3 + k * 0.2)) + 'px system-ui'; c.textAlign = 'center';
+      c.fillText('!', r * 0.7, -r * 0.4 - k * r * 0.3); c.restore();
+    },
+    virutas: (c, r) => {
+      const v = [[-0.62, 0.18, 0.5, '#ff6fa8'], [-0.5, 0.32, -0.4, '#7fd6ff'], [0.55, 0.2, -0.6, '#ffd23f'], [0.66, 0.34, 0.3, '#8be08b']];
+      for (const [x, y, a, col] of v) { c.save(); c.translate(x * r, y * r); c.rotate(a); c.fillStyle = col; c.fillRect(-r * 0.07, -r * 0.025, r * 0.14, r * 0.05); c.restore(); }
+    },
+    petalo: (c, r, k) => {
+      c.save(); c.globalAlpha = 1 - k; c.translate(r * (0.55 - k * 0.2), -r * 0.6 + k * r * 0.9); c.rotate(k * 4);
+      disco(c, 0, 0, r * 0.1, r * 0.06, '#ffb3d1'); c.restore();
+    },
+    corona: (c, r) => {
+      const y = -r * 0.62, s = r * 0.16; c.beginPath(); c.moveTo(-s * 1.4, y + s); c.lineTo(-s * 1.4, y - s * 0.3); c.lineTo(-s * 0.7, y + s * 0.3);
+      c.lineTo(0, y - s * 0.6); c.lineTo(s * 0.7, y + s * 0.3); c.lineTo(s * 1.4, y - s * 0.3); c.lineTo(s * 1.4, y + s); c.closePath();
+      c.fillStyle = '#ffd23f'; c.fill(); c.lineWidth = Math.max(1.5, r * 0.04); c.strokeStyle = '#b8860b'; c.stroke();
+    },
+    antenas: (c, r, k) => {
+      const b = Math.sin(k * Math.PI * 2) * r * 0.04;
+      for (const l of [-1, 1]) {
+        c.lineWidth = Math.max(1.5, r * 0.05); c.strokeStyle = '#7be08f'; ppCaraLinea(c, [[l * r * 0.2, -r * 0.5], [l * r * 0.32 + b, -r * 0.8]]);
+        disco(c, l * r * 0.32 + b, -r * 0.82, r * 0.07, r * 0.07, '#ffe066');
+      }
+    },
+    chispa: (c, r, k) => {
+      c.save(); c.globalAlpha = 1 - k; c.fillStyle = '#ffffff'; const s = r * 0.08;
+      for (const [x, y] of [[0.7, -0.5], [-0.72, -0.45], [0.62, 0.42]]) c.fillRect(x * r - s / 2, y * r - s / 2 - k * r * 0.2, s, s);
+      c.restore();
+    },
+  };
+  // las tablas para ppPintaCaraPartes (js/comun/dibujo/caritas-variadas.js): primero los trazos de aquí, si no, los de siempre
+  const tablas = Object.freeze({
+    ojo: k => OJOS[k] || PP_CARA_OJOS[k],
+    boca: k => BOCAS[k] || PP_CARA_BOCAS[k],
+    extra: k => EXTRAS[k] || PP_CARA_EXTRAS[k],
+  });
+  const nombres = Object.freeze({ ojos: Object.keys(OJOS), bocas: Object.keys(BOCAS), extras: Object.keys(EXTRAS) });
+  return Object.freeze({ tablas, nombres });
+})();
+
+;
+// Fans of Pop · Qué CARAS lleva cada pop de la biblioteca (tarea 708, ADR 422; Pepins: «muchísimas y temáticas de cada mundo, como ojos
+// de planeta con frío en mundos fríos»). Cada pop tiene un tema con 4 caras propias en reposo y 4 pulsado, que salen el doble de veces
+// que las de siempre (PP_CARAS, js/comun/dibujo/caritas-variadas.js). Una cara es { ojos, boca, extra, tiembla }; los trazos nuevos, en
+// pops-caras.js. Dominio puro: sin reloj ni azar (la elección sale de la casilla y del nivel).
+'use strict';
+const PP_POPS_CARAS = (() => {
+  const c = (ojos, boca, extra = null, tiembla = false) => Object.freeze({ ojos, boca, extra, tiembla });
+  const TEMAS = {
+    dulce: { reposo: [c('corazon', 'relame', 'virutas'), c('estrella', 'lengua', 'rubor'), c('feliz', 'relame'), c('grande', 'gato', 'virutas')],
+      pulsada: [c('apretado', 'inflada'), c('corazon', 'beso'), c('dormido', 'relame', 'z'), c('espiral', 'lengua', 'virutas')] },
+    agua: { reposo: [c('punto', 'sonrisa', 'gafas'), c('estrella', 'abierta'), c('guino', 'gato', 'salpicon'), c('grande', 'o', 'pompa')],
+      pulsada: [c('apretado', 'inflada'), c('redondo', 'o', 'salpicon'), c('dormido', 'punto', 'pompa'), c('espiral', 'onda')] },
+    frio: { reposo: [c('planeta', 'tirita', null, true), c('punto', 'sonrisa', 'narizroja'), c('feliz', 'o', 'vaho'), c('escarcha', 'gato', 'copo')],
+      pulsada: [c('apretado', 'o', 'vaho'), c('dormido', 'tirita', null, true), c('escarcha', 'linea', 'copo'), c('planeta', 'onda', 'narizroja', true)] },
+    espacio: { reposo: [c('planeta', 'o'), c('estrella', 'abierta', 'destellos'), c('grande', 'sonrisa', 'antenas'), c('estrella', 'gato', 'antenas')],
+      pulsada: [c('espiral', 'onda', 'destellos'), c('planeta', 'tirita', null, true), c('redondo', 'o', 'antenas'), c('apretado', 'dientes', 'destellos')] },
+    campo: { reposo: [c('flor', 'sonrisa', 'rubor'), c('feliz', 'gato', 'petalo'), c('punto', 'o', 'nota'), c('flor', 'abierta')],
+      pulsada: [c('dormido', 'punto', 'petalo'), c('apretado', 'inflada', 'rubor'), c('flor', 'beso'), c('espiral', 'onda', 'petalo')] },
+    calor: { reposo: [c('punto', 'sonrisa', 'gafas'), c('feliz', 'lengua', 'sudor'), c('corazon', 'abierta'), c('guino', 'gato', 'sudor')],
+      pulsada: [c('apretado', 'dientes', 'sudor'), c('espiral', 'lengua', 'sudor'), c('dormido', 'o', 'z'), c('redondo', 'o', 'gota')] },
+    brillo: { reposo: [c('diamante', 'sonrisa', 'destellos'), c('grande', 'abierta', 'brillo'), c('corazon', 'gato'), c('redondo', 'o', 'eco')],
+      pulsada: [c('apretado', 'dientes', 'destellos'), c('diamante', 'o'), c('redondo', 'onda', 'gota'), c('feliz', 'abierta', 'eco')] },
+    sabio: { reposo: [c('gafotas', 'sonrisa'), c('gafotas', 'o', 'nota'), c('punto', 'sonrisa', 'corona'), c('guino', 'gato', 'corona')],
+      pulsada: [c('gafotas', 'linea', 'z'), c('dormido', 'punto', 'corona'), c('apretado', 'inflada'), c('gafotas', 'onda', 'gota')] },
+    pixel: { reposo: [c('pixel', 'pixel'), c('pixel', 'sonrisa', 'chispa'), c('estrella', 'abierta', 'chispa'), c('guino', 'pixel')],
+      pulsada: [c('equis', 'pixel'), c('equis', 'o', 'chispa'), c('espiral', 'onda', 'chispa'), c('apretado', 'pixel')] },
+    fiesta: { reposo: [c('estrella', 'abierta', 'destellos'), c('feliz', 'lengua', 'nota'), c('corazon', 'sonrisa', 'virutas'), c('guino', 'gato', 'nota')],
+      pulsada: [c('apretado', 'abierta', 'destellos'), c('espiral', 'onda'), c('feliz', 'abierta', 'nota'), c('redondo', 'o', 'virutas')] },
+  };
+  const POR_TEMA = {
+    dulce: ['pasteleria', 'heladeria', 'macaron', 'helado'],
+    agua: ['playa', 'mar', 'lago', 'cascada'],
+    frio: ['aurora', 'cometa'],
+    espacio: ['espacio', 'nebulosa', 'anillos', 'meteoritos', 'estacion', 'asteroides', 'agujeros', 'galaxia', 'estrellas', 'portal'],
+    campo: ['boton', 'bosque', 'cerezos', 'prado', 'molinos', 'huerto', 'girasoles', 'lavanda', 'mirador', 'nubes', 'puente', 'colmena'],
+    calor: ['desierto', 'volcan', 'selva'],
+    brillo: ['cueva', 'tesoro'],
+    sabio: ['biblioteca', 'castillo'],
+    pixel: ['arcade'],
+    fiesta: ['feria', 'juguetes', 'liso'],
+  };
+  const TEMA_DE = Object.freeze(Object.fromEntries(Object.entries(POR_TEMA).flatMap(([t, ids]) => ids.map(id => [id, t]))));
+  Object.values(TEMAS).forEach(Object.freeze);
+
+  // un número de 0 a 1 fijo para (casilla, nivel, sal): el mismo reparto en cada fotograma
+  function hash(i, semilla, sal) {
+    let h = Math.imul((i | 0) + 0x9e37, 0x85ebca6b) ^ Math.imul((semilla | 0) + sal, 0xc2b2ae35);
+    h ^= h >>> 13; h = Math.imul(h, 0x27d4eb2d); h ^= h >>> 15;
+    return (h >>> 0) / 4294967296;
+  }
+
+  // las piezas sueltas (ojos, bocas, extras) de un lado de la cara: las de las caras del tema y las de siempre de ese lado
+  function piezas(propias, siempre) {
+    const caras = [...(propias || []), ...siempre], sin = l => [...new Set(l)];
+    return { ojos: sin(caras.map(k => k.ojos)), bocas: sin(caras.map(k => k.boca)), extras: [null, ...sin(caras.map(k => k.extra).filter(Boolean))] };
+  }
+  const toma = (lista, i, semilla, sal) => lista[Math.floor(hash(i, semilla, sal) * lista.length)];
+
+  // la cara de la casilla i en el nivel `semilla` con el pop `id`: `estado` 'despierta' (levantada) o 'dormida' (pulsada).
+  // Devuelve sus partes. Pepins (13-12-2026): «muy muy variadas y diferentes en cada pantalla»: un tercio, las del tema; otro, las de
+  // siempre (PP_CARA_PARTES); y el resto, una cara nueva armada con ojos, boca y extra sueltos de esas mismas (cientos de mezclas por nivel)
+  function elige(id, estado, i, semilla, base = PP_CARAS, partes = PP_CARA_PARTES) {
+    const lado = estado === 'despierta' ? 'reposo' : 'pulsada', tema = TEMAS[TEMA_DE[id]], propias = tema && tema[lado];
+    const siempre = base[estado === 'despierta' ? 'despierta' : 'dormida'].map(k => partes[k]);
+    const dado = hash(i, semilla, 0x51);
+    if (propias && dado < 1 / 3) return toma(propias, i, semilla, 0x2b);
+    if (dado < 2 / 3) return toma(siempre, i, semilla, 0x77);
+    const P = piezas(propias, siempre), ojos = toma(P.ojos, i, semilla, 0x13);
+    return Object.freeze({ ojos, boca: toma(P.bocas, i, semilla, 0x29), extra: toma(P.extras, i, semilla, 0x3d), tiembla: ojos === 'planeta' });
+  }
+
+  return Object.freeze({ TEMAS: Object.freeze(TEMAS), TEMA_DE, elige });
+})();
+
+;
+// Fans of Pop · Lo que pasa al REVENTAR con un pop de la biblioteca puesto (tarea 708, ADR 422): su sonido y el color de sus chispas,
+// todo por código. Cada tema (pops-caras-temas.js) tiene su timbre (crema, «chof» de agua, crujido de hielo, «biu» de nave…) y cada pop
+// lo afina a su altura, así dos pops del mismo tema no suenan igual. Solo ondas seno y triángulo, como el resto de sonidos de Pop.
+// Lo llaman SFX.ppPopTablero (js/comun/dibujo/sonidos.js) y ppFxVida (js/comun/dibujo/efectos.js); sin pop puesto, todo sigue como siempre.
+'use strict';
+const PP_POPS_REVENTAR = (() => {
+  // los colores de las chispas por tema: pastel y alegres, sin gris ni lila
+  const COLORES = Object.freeze({
+    dulce: ['#ffffff', '#ffb3d9', '#ff7fa8', '#fff0c2'], agua: ['#9fdcff', '#5fd4e0', '#ffffff', '#ffe39a'],
+    frio: ['#ffffff', '#bfe9ff', '#8fd3ff'], espacio: ['#ffd86b', '#7ff0e6', '#ffb3d9', '#ffffff'],
+    campo: ['#ffb3d1', '#a8f0c6', '#fff3a0', '#ffffff'], calor: ['#ff9a3c', '#ffd23f', '#ff5b5b', '#fff3a0'],
+    brillo: ['#7ff0e6', '#ffffff', '#ffb3d9'], sabio: ['#ffd23f', '#fff0c2', '#9fdcff'],
+    pixel: ['#ffe066', '#5fe0ff', '#8be08b', '#ff7fb0'], fiesta: ['#ff5b6b', '#ffd23f', '#ffffff', '#9fdcff'],
+  });
+  const ORO = '#ffd23f';
+
+  // la altura propia de cada pop: entre 0,85 y 1,2 veces la del tema, fija por su nombre
+  function afinado(id) {
+    let h = 7;
+    for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return 0.85 + (h % 36) / 100;
+  }
+
+  // un tono que se desliza de f0 a f1 en `dur` segundos, `cuando` después de ahora
+  function tono(tipo, f0, f1, dur, cuando, vol) {
+    const t = AC.currentTime + 0.005 + cuando, o = AC.createOscillator(), g = AC.createGain();
+    o.type = tipo; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.03);
+  }
+  // un soplo de ruido filtrado (agua, chisporroteo, página)
+  function soplo(frec, dur, vol, cuando = 0) {
+    if (!noiseBuf) return;
+    const t = AC.currentTime + 0.005 + cuando, s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain();
+    s.buffer = noiseBuf; fl.type = 'bandpass'; fl.frequency.value = frec; fl.Q.value = 1.5;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(fl); fl.connect(g); g.connect(master); s.start(t); s.stop(t + dur + 0.02);
+  }
+
+  // los timbres por tema: f es la frecuencia de la nota (ya afinada)
+  const TIMBRES = Object.freeze({
+    dulce: f => { tono('sine', f * 0.7, f * 0.45, 0.16, 0, 0.3); tono('sine', f * 1.4, f * 1.1, 0.05, 0.02, 0.06); },
+    agua: f => { tono('sine', f * 1.4, f * 0.45, 0.12, 0, 0.28); tono('triangle', f * 2.2, f * 1.1, 0.05, 0.04, 0.08); soplo(2400, 0.05, 0.05, 0.02); },
+    frio: f => { [0, 0.025, 0.05].forEach((d, k) => tono('triangle', f * (2.4 + k * 0.3), f * (2.2 + k * 0.3), 0.035, d, 0.07)); tono('sine', f * 0.9, f * 1.3, 0.06, 0, 0.15); },
+    espacio: f => { tono('sine', f * 2.4, f * 0.6, 0.16, 0, 0.22); tono('triangle', f * 3, f * 1.2, 0.1, 0.02, 0.05); },
+    campo: f => { tono('triangle', f * 1.6, f * 2.4, 0.05, 0, 0.16); tono('triangle', f * 2.4, f * 1.8, 0.06, 0.05, 0.12); },
+    calor: f => { tono('sine', f * 0.6, f * 1.5, 0.08, 0, 0.28); soplo(5200, 0.09, 0.06, 0.01); },
+    brillo: f => [1, 2.76, 5.4].forEach((m, k) => tono('sine', f * 1.5 * m, f * 1.5 * m * 0.995, 0.4 - k * 0.1, 0, 0.11 / (k + 1))),
+    sabio: f => { soplo(1800, 0.07, 0.07); tono('sine', f * 0.8, f * 1.2, 0.09, 0.02, 0.22); },
+    pixel: f => [1, 1.5, 2].forEach((m, k) => tono('triangle', f * m, f * m, 0.03, k * 0.03, 0.14)),
+    fiesta: f => { tono('triangle', f * 0.9, f * 2.1, 0.1, 0, 0.18); tono('sine', f * 0.6, f * 1.6, 0.08, 0.03, 0.2); },
+  });
+  const temaDe = id => PP_POPS_CARAS.TEMA_DE[id];
+
+  // el nombre de cada sonido, para elegirlo en la pestaña Pops (tarea 863)
+  const NOMBRES = Object.freeze({ dulce: 'Dulce', agua: 'Burbuja', frio: 'Cristal', espacio: 'Espacial', campo: 'Pradera', calor: 'Volcán',
+    brillo: 'Campanita', sabio: 'Libro', pixel: 'Píxel', fiesta: 'Fiesta' });
+
+  // el tema que suena: el del pop prestado de la portada (tarea 850: suena como él), si no el sonido elegido (863), si no el del pop puesto
+  function temaAhora(id) {
+    const elegido = PP_POPS_JUEGO.sonido();
+    if (PP_POPS_JUEGO.prestadoAhora() || !TIMBRES[elegido]) return id && temaDe(id);
+    return elegido;
+  }
+  // suena con la nota `nota` (multiplicador de la escala) el tema de ahora; false si no hay ninguno. Se afina con el pop que lleves (o,
+  // sin pop, con el nombre del tema)
+  function suena(nota) {
+    const id = PP_POPS_JUEGO.delMomento(), tema = temaAhora(id), timbre = tema && TIMBRES[tema];
+    if (!timbre) return false;
+    if (AC && !sonidoApagado()) timbre(520 * nota * afinado(id || tema));
+    return true;
+  }
+  // que se oiga un sonido al elegirlo
+  function prueba(tema) {
+    const alto = afinado(PP_POPS_JUEGO.delMomento() || tema);   // a la misma altura que sonará en el tablero
+    if (AC && !sonidoApagado() && TIMBRES[tema]) [1, 1.25, 1.5].forEach((n, k) => setTimeout(() => TIMBRES[tema](520 * n * alto), k * 110));
+  }
+
+  // los colores de las chispas del pop puesto (null: los de siempre); el brillante lleva además chispas de oro
+  function colores() {
+    const id = PP_POPS_JUEGO.delMomento(), base = id && COLORES[temaDe(id)];
+    if (!base) return null;
+    return PP_POPS_JUEGO.brillante(id) ? [...base, ORO] : base;
+  }
+
+  return Object.freeze({ COLORES, TIMBRES, NOMBRES, afinado, suena, prueba, colores });
+})();
+
+;
+// Fans of Pop · La BIBLIOTECA DE POPS en pantalla (tarea 708, ADR 422; Pepins: «muy bonito, cozy, kawaii, flocked»): la rejilla de los 43
+// pops con su contador «N de 43», la barrita del cofre, las estrellas de maestría y el marco dorado. Sale en la pestaña «Pops» de la tienda
+// y desde el perfil. Tocar uno que tienes te lo pone (y suena como él); uno que falta dice dónde se gana. Estilo en css/pops.css.
+// Las ventanas de «¡Pop nuevo!», «¡Tu pop brilla!» y el cofre están en pops-ventanas.js.
+'use strict';
+const PP_POPS_VISTA = (() => {
+  const R = PP_POPS_R, J = PP_POPS_JUEGO;
+  const CLASICOS = { liso: 'Liso', boton: 'Botón', macaron: 'Macaron', helado: 'Helado' };
+  const dato = id => PP_POPS.find(p => p.id === id);
+  const nombre = id => (CLASICOS[id] ? tr(CLASICOS[id]) : tr(PP_MUNDOS[dato(id).mundo].nombre));
+  const pista = id => tr('Gana el mundo {n}', { n: dato(id).mundo + 1 });
+
+  // el pop `id` con una cara al azar de su tema en un lienzo de `lado` px (a doble resolución); `falta`: sin tenerlo, en sombra
+  function pinta(cv, id, falta, k) {
+    const c = cv.getContext('2d'), L = cv.width;
+    c.clearRect(0, 0, L, L);
+    if (!ppDibujaEn(c, R.sprite(id, 'arriba'), L / 2, L / 2, L * 0.92, true)) return;
+    if (falta) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(214,140,170,0.9)'; c.fillRect(0, 0, L, L); c.globalCompositeOperation = 'source-over'; return; }
+    const tinta = R.tintaClara(id, PP_POPS) ? '#ffeef3' : PP_CARA_TINTA;
+    ppPintaCaraPartes(c, L / 2, L / 2 + L * 0.02, L * 0.3, PP_POPS_CARAS.elige(id, 'despierta', k, 7), 1, 0.4, k, tinta, PP_POPS_TRAZOS.tablas);
+    if (J.brillante(id)) PP_POPS_BRILLO.pinta(c, L / 2, L / 2 + 4, L * 0.4, k, 1, 0.1, id);
+  }
+  function muestra(id, lado, falta = false, k = 0) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = lado * 2; cv.style.width = cv.style.height = lado + 'px';
+    cv.className = 'pp-pop-dibujo'; cv.style.animationDelay = (-(k % 7) * 0.35) + 's';   // cada uno bota a su ritmo
+    pinta(cv, id, falta, k);
+    J.carga(id, ['arriba']).then(() => pinta(cv, id, falta, k));
+    return cv;
+  }
+
+  // las 3 estrellas de maestría (llenas las ganadas)
+  function estrellas(id) {
+    const n = R.maestria(J.estado(), id, PP_CFG.pops.maestria);
+    return `<span class="pp-pop-est">${[1, 2, 3].map(e => `<i class="${e <= n ? 'pp-on' : ''}"></i>`).join('')}</span>`;
+  }
+
+  function carta(id, k, repinta) {
+    const E = J.estado(), tiene = !!E.tiene[id], puesto = E.puesta === id, oro = tiene && R.dorado(E, id, PP_CFG.pops.maestria);
+    const b = document.createElement('button'); b.type = 'button';
+    b.className = 'pp-pop-carta' + (tiene ? '' : ' pp-pop-falta') + (puesto ? ' pp-pop-puesto' : '') + (oro ? ' pp-pop-oro' : '');
+    b.appendChild(muestra(id, 64, !tiene, k));
+    b.insertAdjacentHTML('beforeend', `<span class="pp-pop-nombre">${ppEsc(nombre(id))}</span>${tiene ? estrellas(id) : `<small>${ppEsc(pista(id))}</small>`}${puesto ? `<b class="pp-pop-marca">${tr('Puesto')}</b>` : ''}`);
+    b.onclick = () => {
+      if (!tiene) { play('select'); ppFlota(pista(id), 270, 300, '#e0558f'); return; }
+      J.pon(id); play('ppPopTablero', k); repinta();
+    };
+    return b;
+  }
+  // «Uno por mundo»: sin pop puesto, cada mundo con el suyo de siempre
+  function cartaMundo(repinta) {
+    const b = document.createElement('button'); b.type = 'button';
+    b.className = 'pp-pop-carta pp-pop-mundo' + (J.estado().puesta ? '' : ' pp-pop-puesto');
+    b.innerHTML = `<span class="pp-pop-mundos"><i></i><i></i><i></i></span><span class="pp-pop-nombre">${tr('Uno por mundo')}</span><small>${tr('El de cada mundo')}</small>${J.estado().puesta ? '' : `<b class="pp-pop-marca">${tr('Puesto')}</b>`}`;
+    b.onclick = () => { J.pon(null); play('select'); repinta(); };
+    return b;
+  }
+
+  // la cabecera: «N de 43» con su barrita y cuánto falta para el siguiente cofre
+  function cabecera() {
+    const E = J.estado(), n = R.cuenta(E), cada = PP_CFG.pops.cofreCada, sinLiso = n.tiene - 1, hacia = sinLiso % cada;
+    const listo = J.cofres() > 0;
+    return `<div class="pp-pops-cab"><div class="pp-pops-cuenta"><b>${tr('{n} de {t}', { n: n.tiene, t: n.total })}</b>
+      <span class="pp-pops-barra"><i style="width:${Math.round(n.tiene / n.total * 100)}%"></i></span></div>
+      <div class="pp-pops-cofre${listo ? ' pp-listo' : ''}">${ppIcono('i-cofre', 30)}<span>${listo ? tr('¡Cofre listo!') : tr('Cofre: {n} de {t}', { n: hacia, t: cada })}</span></div></div>`;
+  }
+
+  // la fila «Sonido al hacer pop» (tarea 863): «El de tu pop» y un botón por sonido; los que aún no tienes, apagados y con borde de puntos. Tocar uno lo hace
+  // sonar y lo pone
+  function filaSonido(repinta) {
+    const f = document.createElement('div'); f.className = 'pp-pops-sonido';
+    f.innerHTML = `<b>${tr('Sonido al hacer pop')}</b>`;
+    const fila = document.createElement('div'); fila.className = 'pp-pops-sonidos'; f.appendChild(fila);
+    const tienes = J.sonidos(), elegido = J.sonido(), N = PP_POPS_REVENTAR.NOMBRES;
+    const boton = (txt, clase, toca) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pp-pops-son ' + clase; b.textContent = txt;
+      if (toca) b.onclick = toca; else b.disabled = true;
+      fila.appendChild(b);
+    };
+    boton(tr('El de tu pop'), elegido ? '' : 'pp-puesto', () => { J.ponSonido(null); play('ppPopTablero', 2); repinta(); });
+    Object.keys(N).forEach(t => {
+      if (!tienes.includes(t)) return boton(tr(N[t]), 'pp-cerrado');
+      boton(tr(N[t]), elegido === t ? 'pp-puesto' : '', () => { J.ponSonido(t); PP_POPS_REVENTAR.prueba(t); repinta(); });
+    });
+    return f;
+  }
+
+  // la biblioteca dentro de `caja`; `repinta` la vuelve a pintar entera (tras poner un pop o abrir el cofre)
+  function pintaEn(caja, repinta) {
+    caja.insertAdjacentHTML('beforeend', cabecera());
+    const cofre = caja.querySelector('.pp-pops-cofre.pp-listo');
+    if (cofre) cofre.onclick = () => PP_POPS_VENTANAS.cofre(repinta);
+    caja.appendChild(filaSonido(repinta));
+    const rej = document.createElement('div'); rej.className = 'pp-pops-rejilla';
+    rej.appendChild(cartaMundo(repinta));
+    PP_POPS.forEach((p, k) => rej.appendChild(carta(p.id, k, repinta)));
+    caja.appendChild(rej);
+    ppTutorial('popsBiblioteca');
+  }
+
+  // la pestaña «Pops» de la tienda (PP_TIENDA_PESTANAS, js/comun/tienda/tienda-venta.js)
+  const tienda = (tarjeta, caja) => pintaEn(caja, () => ppTienda());
+
+  // la biblioteca en su ventana (desde el perfil); VOLVER lleva a `vuelta`
+  function ventana(vuelta) {
+    const t = ppAbre(`<h2>${tr('Mis pops')}</h2>`, true); t.classList.add('pp-pops-ventana');
+    const caja = document.createElement('div'); caja.className = 'pp-packs pp-pops-caja'; t.appendChild(caja);
+    pintaEn(caja, () => ventana(vuelta));
+    ppBotonVolver(t, () => { ppCierra(); if (vuelta) vuelta(); });
+  }
+
+  // el botón del perfil: «Mis pops N de 43»
+  function botonPerfil(vuelta) {
+    const n = R.cuenta(J.estado()), b = document.createElement('button'); b.type = 'button'; b.className = 'pp-btn2 pp-pops-boton';
+    b.textContent = tr('Mis pops: {n} de {t}', { n: n.tiene, t: n.total });
+    b.onclick = () => { play('select'); ventana(vuelta); };
+    return b;
+  }
+
+  return Object.freeze({ nombre, muestra, tienda, ventana, botonPerfil });
+})();
+
+;
+// Fans of Pop · Las VENTANAS de la biblioteca de pops (tarea 708, ADR 422): «¡Pop nuevo!» al volver al camino tras ganar un mundo,
+// «¡Tu pop brilla!» con todas las estrellas de su camino y el cofre de cada 5 pops. Salen solas al llegar al camino (ppAlLlegarAlCamino,
+// js/comun/pase/pase.js) y, al cerrarlas, el camino sigue con lo que tocara. Lola lo explica la primera vez (PP_TUTO.popNuevo).
+'use strict';
+const PP_POPS_VENTANAS = (() => {
+  const R = PP_POPS_R, J = PP_POPS_JUEGO, V = () => PP_POPS_VISTA;
+  const sigue = () => { ppCierra(); ppAlLlegarAlCamino(); };
+
+  // un pop grande que bota, con su nombre
+  function grande(id, k = 0) {
+    const d = document.createElement('div'); d.className = 'pp-pop-grande';
+    d.appendChild(V().muestra(id, 132, false, k));
+    d.insertAdjacentHTML('beforeend', `<span class="pp-pop-nombre">${ppEsc(V().nombre(id))}</span>`);
+    return d;
+  }
+
+  // ¡Pop nuevo! con uno (grande, «¡PONÉRMELO!») o varios (tocar uno para ponértelo)
+  function nuevos(ids) {
+    J.marcaVistos(ids, 'vistos');
+    const varios = ids.length > 1;
+    const t = ppAbre(`<h2>${varios ? tr('¡{n} pops nuevos!', { n: ids.length }) : tr('¡Pop nuevo!')}</h2>`);
+    t.classList.add('pp-pops-nuevo');
+    const fila = document.createElement('div'); fila.className = 'pp-pops-fila' + (varios ? ' pp-pops-varios' : '');
+    ids.forEach((id, k) => {
+      const g = grande(id, k);
+      if (varios) { g.classList.add('pp-pop-elige'); g.onclick = () => { J.pon(id); play('ppPopTablero', k); sigue(); }; }
+      fila.appendChild(g);
+    });
+    t.appendChild(fila);
+    if (varios) t.insertAdjacentHTML('beforeend', `<p class="pp-sub">${tr('Toca uno para ponértelo.')}</p>`);
+    else t.appendChild(ppBoton(tr('¡PONÉRMELO!'), 'pp-btn', () => { J.pon(ids[0]); play('ppPopTablero', 3); sigue(); }));
+    t.appendChild(ppBoton(tr('LUEGO'), 'pp-btn2', sigue));
+    play('ppPremio'); ppVibra([20, 30, 20]);
+    ppTutorial('popNuevo');
+  }
+
+  function brilla(ids) {
+    J.marcaVistos(ids, 'brilloVisto');
+    const t = ppAbre(`<h2>${tr('¡Tu pop brilla!')}</h2><p class="pp-sub">${tr('Todas las estrellas de su camino.')}</p>`);
+    t.classList.add('pp-pops-nuevo');
+    const fila = document.createElement('div'); fila.className = 'pp-pops-fila';
+    ids.forEach((id, k) => fila.appendChild(grande(id, k)));
+    t.appendChild(fila);
+    t.appendChild(ppBoton(tr('¡QUÉ BONITO!'), 'pp-btn', sigue));
+    play('ppPremio');
+  }
+
+  // el cofre de pops: su premio y ¡RECOGER!; `luego` repinta lo de debajo (la biblioteca) o sigue en el camino
+  function cofre(luego = sigue) {
+    const t = ppAbre(`<h2>${tr('¡Cofre de pops!')}</h2><div class="pp-cofre">${ppIcono('i-cofre', 96)}</div>
+      <p class="pp-sub">${tr('Por cada {n} pops que consigues.', { n: PP_CFG.pops.cofreCada })}</p>${ppPremioCandyHtml(PP_CFG.pops.cofre, 34)}`);
+    t.classList.add('pp-pops-nuevo');
+    t.appendChild(ppBoton(tr('¡RECOGER!'), 'pp-btn', () => { if (J.abreCofre()) { play('ppPremio'); ppVibra([20, 30, 20]); } luego(); }));
+  }
+
+  // al llegar al camino: pone la biblioteca al día y enseña lo que haya (una ventana cada vez). Devuelve si abrió una
+  function alLlegar() {
+    if (!J.activo()) return false;
+    J.alDia();
+    const E = J.estado(), nuevosIds = R.porVer(E), brillos = R.brilloPorVer(E);
+    if (nuevosIds.length) { nuevos(nuevosIds.slice(0, 6)); return true; }   // más de 6: el resto, la próxima vez
+    if (brillos.length) { brilla(brillos); return true; }
+    if (J.cofres() > 0) { cofre(); return true; }
+    return false;
+  }
+
+  return Object.freeze({ alLlegar, cofre });
+})();
 
 ;
 // Fans of Pop · la CÁMARA de un tablero con zoom (dominio puro; sacada de la de la raid, tarea 448, para que también la use el tablero normal
@@ -3888,7 +4392,8 @@ const PP_FONDO_AGUA = (() => {
   return Object.freeze({ avanza, reinicia, ultimoT: () => e.t, figuras: () => e.figuras });
 })();
 // `noche`: el modo difícil (el mismo fondo, oscurecido: ppNoche en mapa.js)
-function ppPintaFondo(c, k, t, noche = false) {
+// `flota` ({ lista, n }): otras cositas y cuántas (la portada al azar, js/comun/pantallas/portada-azar.js); sin él, las del mundo
+function ppPintaFondo(c, k, t, noche = false, flota = null) {
   PP_YOSHI.pide(k);   // y, si es de la región 2, sus dibujos
   const pesImg = noche === 2 && PP_IMG[k + '-pesadilla'];   // la Pesadilla pintada por Yoshi (js/comun/dibujo/yoshi-nuevo.js)
   const im = pesImg || PP_FONDO_ENCUADRE.de(k, PP_IMG[k]);   // algunos mundos, recolocados para que el camino no tape el dibujo (tarea 761)
@@ -3899,7 +4404,7 @@ function ppPintaFondo(c, k, t, noche = false) {
   }
   if (noche === 2) { if (!pesImg) ppRojo(c, t); } else if (noche) ppNoche(c, t);   // difícil: de noche · pesadilla: en rojo
   if (!PP_AHORRO.flotantes()) return;   // «Ahorro de batería»: el fondo, solo con su dibujo (js/comun/partida/ahorro-juego.js)
-  ppPintaFlotantes(c, k, t, PP_FONDO_AGUA.avanza(t));
+  ppPintaFlotantes(c, k, t, PP_FONDO_AGUA.avanza(t), flota);
 }
 // dónde está la figura `k2` a la hora `t` y su tamaño (`o`: lo que la mueve el agua); también lo usa el toque de js/comun/dibujo/tablero-vida.js
 function ppFlotantePos(k2, t, o) {
@@ -3909,14 +4414,15 @@ function ppFlotantePos(k2, t, o) {
 }
 // lo que flota por el fondo: unicornios, arcoíris, capibaras, animalitos y chuches (Yoshi) subiendo despacio y balanceándose,
 // y burbujitas entre medias. Cada uno con su velocidad, tamaño y vaivén, que salen de t; el agua (`a`) les suma lo que las mueve el móvil.
-function ppPintaFlotantes(c, k, t, a) {
-  const suyas = (PP_FLOTA_MUNDO[k] || PP_YOSHI.flotasDe(k)).filter(k2 => PP_IMG[k2]);   // las del mundo (js/comun/dibujo/sprites.js); si aún no hay, la mezcla
+function ppPintaFlotantes(c, k, t, a, flota = null) {
+  const suyas = (flota ? flota.lista : PP_FLOTA_MUNDO[k] || PP_YOSHI.flotasDe(k)).filter(k2 => PP_IMG[k2]);   // las del mundo (js/comun/dibujo/sprites.js); si aún no hay, la mezcla
   const hay = suyas.length >= 3 ? suyas : PP_FLOTANTES.filter(k2 => PP_IMG[k2]);
-  for (let k2 = 0; k2 < 12; k2++) {
-    const o = a.figuras[k2], { x, y, tam } = ppFlotantePos(k2, t, o);
+  for (let k2 = 0, n = flota ? flota.n : 12; k2 < n; k2++) {
+    const o = a.figuras[k2 % a.figuras.length], { x, y, tam } = ppFlotantePos(k2, t, o);   // pasadas las 12 del agua, comparten su vaivén
     if (!PP_TABLERO_VIDA.seVe(k2, t) || !PP_CAMINO_VIDA.seVe(k2, t)) continue;   // la que acabas de reventar tarda un poco en volver (tareas 724 y 718)
     if (hay.length) {
-      const sp = PP_YOSHI.flotante(hay[k2 % hay.length], PP_IMG);
+      const k3 = hay[k2 % hay.length], sp = PP_YOSHI.flotante(k3, PP_IMG);
+      if (flota) c.imageSmoothingEnabled = PP_LISO && !PP_YOSHI.esPixel(k3);   // en la portada se mezclan las píxel con las lisas
       c.save(); c.globalAlpha = 0.85; c.translate(x, y); c.rotate(Math.sin(t * 0.9 + k2) * 0.18 + o.vx * 0.0015);   // se ladea un poco al deslizarse
       ppDibujaEn(c, sp, 0, 0, tam, true); c.restore();
     } else { c.save(); c.globalAlpha = 0.5; c.beginPath(); c.arc(x, y, 8 + (k2 % 4) * 5, 0, Math.PI * 2); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); c.restore(); }
@@ -3956,6 +4462,7 @@ const ppSpriteArriba = (i, n, up) => (up >= 2 && ppTieneImg(ppSpriteBurbuja(i, n
 // con el estilo del mundo (tarea #110, js/comun/mundos/estilo-mundo.js) la burbuja de su mundo (el macaron en la Pastelería), si ya está cargada;
 // la doble y lo que aún no tiene dibujo propio, la de siempre. `up` 0 = hundida.
 function ppSpriteConEstilo(estilo, i, n, up) {
+  if (estilo && estilo.pop) { const k = PP_POPS_JUEGO.sprite(estilo.pop, up, Math.floor(i / n)); if (ppTieneImg(k)) return k; }   // pop puesto (708), color por filas
   const normal = up ? ppSpriteArriba(i, n, up) : ppSpriteBurbuja(i, n, false);
   if (!estilo || !estilo.burbuja || up >= 2) return normal;
   const k = ppSpriteDeEstilo(estilo, PP_COLORES[Math.floor(i / n) % PP_COLORES.length], up ? 'arriba' : 'abajo');
@@ -4037,7 +4544,7 @@ function ppSlimeRepuesto(c, id, cx, cy, r, t, alpha) {
 }
 /* ---------- el tablero de silicona ---------- */
 function ppPintaTablero(c, T, t) {
-  const g = ppGeom(T.n), r = g.celda * (T.n >= 7 ? 0.44 : 0.4), estilo = ppEstiloDeTablero(T);
+  const g = ppGeom(T.n), r = g.celda * (T.n >= 7 ? 0.44 : 0.4), estilo = PP_POPS_JUEGO.estiloCon(ppEstiloDeTablero(T), T.d ? T.d.mundo : -1, T.pop);   // pop puesto (708) o el de la portada (850)
   const ent = PP_FX.entrada, esc = 1 - Math.pow(ent, 2) * 0.6;
   c.save(); PP_ZOOM.recorta(c, T.n); c.translate(270, g.y + g.lado / 2); c.scale(esc, esc); c.translate(-270, -(g.y + g.lado / 2));
   // la base: la bandeja de silicona de Yoshi (estirada al tamaño del tablero) o, si aún no está, una pastel con borde grueso
@@ -4055,7 +4562,8 @@ function ppPintaTablero(c, T, t) {
     if (T.mask && !T.mask[i]) continue;   // los huecos de la forma (corazón, flor…) no llevan burbuja
     const up = ppDmUpVisto(T, i);   // la de nata del duelo del jefe, como la doble (js/comun/nim/duelo-manias-pinta.js)
     ppBurbuja(c, cx, cy, r, i, T.n, up, T.slimes[i] || null, T.pista === i, T.trampas.has(i), t, estilo);
-    if (estilo && estilo.burbuja) ppCaritaEnBurbuja(c, cx, cy, r, i, T, t, estilo.caritas, up);   // js/comun/dibujo/caritas.js
+    if (estilo && estilo.pop) PP_POPS_BRILLO.pinta(c, cx, cy, r, i, up, t, estilo.pop);
+    if (estilo && estilo.caritas) ppCaritaEnBurbuja(c, cx, cy, r, i, T, t, estilo.caritas, up);   // js/comun/dibujo/caritas.js
     if (ppEspecialVista(T.up[i], T.esp ? T.esp[i] : 0)) ppEspecial(c, cx, cy, r, i, T, t);
   }
   PP_ESPACIO_DIBUJO.agujeros(c, T, g, r, t);   // región 4: los agujeros gemelos en sus casillas sin burbuja (js/comun/dibujo/espacio-dibujo.js)
@@ -4209,11 +4717,11 @@ function ppPortadaToque(lx, ly) {
   PP_PORTADA.prox = 3.5;   // el automático espera mientras juegas
 }
 function ppPintaPortada(c, t, dt) {
-  ppPintaFondo(c, 'fondo-jardin', t);
+  ppPintaFondo(c, 'fondo-jardin', t, false, PP_PORTADA_AZAR.flota());   // cositas al azar (tarea 850)
   // Daniel (31-10-2026): «que el pop-it del menú no sea siempre el mismo»: cada vez sale una forma al azar (concha, cucurucho, flor…)
   // y cambia al vaciarse o cada PP_PORTADA_CAMBIA segundos
   PP_PORTADA.vida = (PP_PORTADA.vida || 0) + dt;
-  if (!PP_PORTADA.T || ppResuelto(PP_PORTADA.T) || PP_PORTADA.vida > PP_PORTADA_CAMBIA) { PP_PORTADA.T = ppTableroPortada(); PP_PORTADA.vida = 0; ppFxEntraSala(PP_PORTADA.T); }
+  if (!PP_PORTADA.T || ppResuelto(PP_PORTADA.T) || PP_PORTADA.vida > PP_PORTADA_CAMBIA) { PP_PORTADA.T = ppTableroPortada(); PP_PORTADA.T.pop = PP_PORTADA_AZAR.pop(); PP_PORTADA.vida = 0; ppFxEntraSala(PP_PORTADA.T); }
   PP_PORTADA.prox -= dt;
   // con una ventana abierta no hace pop solo: parecía que el toque la atravesaba (Pepins, 04-12-2026)
   if (PP_PORTADA.prox <= 0 && $pp('#pp-modal').hidden) { const T = PP_PORTADA.T, i = Math.floor(Math.random() * T.up.length); const r = ppToca(T, i); if (r) ppFxToque(T, i, r); T.hecho = false; T.toques = 0; PP_PORTADA.prox = rand(0.6, 1.2); }
@@ -7833,6 +8341,128 @@ const PP_CABECERA = (() => {
 })();
 
 ;
+// Fans of Pop · la regla de la ventana que cambia (tarea 848, ADR 422): si lo que abre ppAbre es otra ventana o la misma repintada, y qué
+// toca en cada caso. Todas las ventanas usan la misma caja (#pp-tarjeta, ppAbre en js/comun/pantallas/pantallas.js) y solo cambian lo de dentro;
+// un móvil dejó una vez la caja en blanco al pasar de Amigos a «¡Recogido!». Repetir la entrada obliga al navegador a pintarla entera de nuevo.
+// Solo textos, sin DOM: quien la usa le pasa si ya había una ventana abierta y la firma de la vieja y de la nueva.
+'use strict';
+const PP_VENTANA = Object.freeze({
+  // la firma de una ventana: sus clases y su título. Repintar la misma (Amigos cada 45 s, la Feria tras un anuncio, el pase tras comprar)
+  // deja la misma firma; otra ventana con las mismas clases («Regalo de Lola» y «¡Toma!») la cambia por el título
+  firma(clases, titulo) {
+    return `${typeof clases === 'string' ? clases : ''}|${typeof titulo === 'string' ? titulo.trim() : ''}`;
+  },
+  // otra ventana: abierta desde cerrada o con otra firma. Empieza arriba del todo; la misma repintada se queda donde estaba
+  arriba(abierta, antes, ahora) {
+    return abierta !== true || antes !== ahora;
+  },
+  // otra ventana sobre una abierta: repite su entrada. Al abrir desde cerrada no hace falta: ya entra al aparecer
+  rehace(abierta, antes, ahora) {
+    return abierta === true && typeof antes === 'string' && typeof ahora === 'string' && antes !== ahora;
+  },
+});
+if (typeof module !== 'undefined') module.exports = PP_VENTANA;
+
+;
+// Fans of Pop · PAUSA, REINICIAR NIVEL, la regla (tarea 859 del tablero, Pepins 13-12-2026): cuándo la pausa ofrece reiniciar el nivel.
+// · ofrece({ d, escondido }): `d` es el nivel que se juega (PP_P.T.d) y `escondido`, si es el duelo por un compañero escondido. Se ofrece en un nivel
+//   del camino (con su número global `g`), no en una práctica guiada ni en el duelo del escondido: esos se repiten desde su propia ventana.
+// Dominio puro: sin reloj, azar, SAVE ni DOM. Lo conecta js/comun/pantallas/pausa-reiniciar.js.
+'use strict';
+const PP_PAUSA_REINICIAR_REGLA = (() => {
+  const ofrece = ({ d, escondido }) => !!d && Number.isInteger(d.g) && !d.practica && !escondido;
+  return Object.freeze({ ofrece });
+})();
+if (typeof module !== 'undefined') module.exports = PP_PAUSA_REINICIAR_REGLA;
+
+;
+// Fans of Pop · PAUSA, REINICIAR NIVEL (tarea 859 del tablero, Pepins 13-12-2026): el botón amarillo de la pausa que vuelve a empezar el nivel.
+// Cuesta lo mismo que salir y volver a entrar a mano: si ya habías tocado, un corazón (ppSalirCuesta), y entrar gasta lo de siempre (ppEntra).
+// · pon(col, T): añade el botón a la columna de la pausa, si el nivel T lo admite (la regla: js/comun/pantallas/pausa-reiniciar-regla.js).
+// Lee de Pop: PP_P, ppBoton, ppAbre, ppQuitaPausa, ppSalirCuesta, ppSalNivel, ppEntra, ppEsDueloEscondido, tr.
+'use strict';
+const PP_PAUSA_REINICIAR = (() => {
+  const aviso = T => ppSalirCuesta(T) ? tr('Empiezas el nivel de cero. Si reinicias ahora pierdes un corazón.') : tr('Empiezas el nivel de cero.');
+  // vuelve a empezar el mismo nivel y la misma dificultad (como JUGAR OTRA VEZ de la derrota, ppOtraVez)
+  function reinicia(T) {
+    const d = T.d;
+    ppQuitaPausa(); ppSalNivel(); PP_P.T = null;
+    ppEntra(d.g, d.dif);
+  }
+  function pregunta(T) {
+    const t = ppAbre(`<h2>${tr('¿Reiniciar el nivel?')}</h2><p class="pp-sub">${aviso(T)}</p>`);
+    const col = document.createElement('div'); col.className = 'pp-columna'; t.appendChild(col);
+    col.appendChild(ppBoton(tr('NO, SEGUIR JUGANDO'), 'pp-btn', ppQuitaPausa));
+    col.appendChild(ppBoton(tr('SÍ, REINICIAR'), 'pp-btn2 pp-pago', () => reinicia(T)));
+  }
+  function pon(col, T) {
+    if (!PP_PAUSA_REINICIAR_REGLA.ofrece({ d: T && T.d, escondido: !!T && !!ppEsDueloEscondido(T) })) return;
+    col.appendChild(ppBoton(tr('REINICIAR NIVEL'), 'pp-btn2 pp-pago', () => pregunta(T)));
+  }
+  return Object.freeze({ pon });
+})();
+
+;
+// Fans of Pop · La PORTADA AL AZAR, sus reglas (dominio; tarea 850): qué cositas flotan y qué pop lleva el tablero de la portada. Puro: el azar
+// entra por parámetro y no lee SAVE, dibujos ni DOM. Lo usa PP_PORTADA_AZAR (js/comun/pantallas/portada-azar.js).
+'use strict';
+const PP_PORTADA_AZAR_R = (() => {
+  // `n` distintas de `lista` al azar (barajado de Fisher-Yates sobre una copia)
+  function saca(lista, n, azar) {
+    const l = [...lista];
+    for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(azar() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+    return l.slice(0, n);
+  }
+  // `n` cositas de `todas`, primero las que ya están `cargadas` (salen al momento) y, si no llegan, de las demás (salen al llegar su dibujo)
+  function cositas(todas, cargadas, n, azar) {
+    const ya = new Set(cargadas), listas = todas.filter(k => ya.has(k)), faltan = todas.filter(k => !ya.has(k));
+    return [...saca(listas, n, azar), ...saca(faltan, n, azar)].slice(0, n);
+  }
+  // uno de los pops `tuyos` (ids) al azar; null si no hay ninguno
+  const pop = (tuyos, azar) => (tuyos.length ? tuyos[Math.floor(azar() * tuyos.length)] : null);
+
+  return Object.freeze({ saca, cositas, pop });
+})();
+
+;
+// Fans of Pop · La PORTADA AL AZAR (tarea 850; Pepins 13-12-2026: «que las cositas que flotan sean al azar siempre que abras esa pantalla y
+// muchas; y el tablero pop, con skins aleatorias»): cada vez que se abre la portada salen 20 cositas sacadas al azar de todas las que ya
+// pintó Yoshi para los mundos, y cada pop-it nuevo de la portada lleva al azar uno de tus pops de la biblioteca (js/comun/pops/), que también
+// le pone su sonido y sus chispas. Solo en pruebas; fuera, la portada de siempre. Las reglas, en portada-azar-reglas.js.
+'use strict';
+const PP_PORTADA_AZAR = (() => {
+  const R = PP_PORTADA_AZAR_R, CUANTAS = 20;
+  const activo = () => ppEsPruebas();
+
+  // todas las cositas que flotan de todos los mundos, sin repetir (las de siempre, las de la región 1 y las de las regiones nuevas)
+  function todas() {
+    const fondos = PP_MUNDOS.map(M => M.fondo).filter(Boolean);
+    return [...new Set([...PP_FLOTANTES, ...PP_FLOTA_NUEVOS, ...fondos.flatMap(f => PP_YOSHI.flotasDe(f))])];
+  }
+
+  let cositas = null;
+  // al abrir la portada: otras cositas. No se piden aquí: ya las baja la segunda tanda de la carga (js/comun/partida/carga-dibujos.js), y
+  // primero salen las que ya llegaron
+  function abre(azar = Math.random) {
+    if (!activo()) { cositas = null; return; }
+    const lista = todas();
+    cositas = R.cositas(lista, lista.filter(k => PP_IMG[k]), CUANTAS, azar);
+  }
+  // lo que flota en la portada ({ lista, n }) o null (lo de siempre del fondo del Jardín)
+  const flota = () => (activo() && cositas ? { lista: cositas, n: CUANTAS } : null);
+  // el pop del pop-it nuevo de la portada: uno al azar de los que tienes (Pepins eligió «solo de los que tienes»; el liso se tiene siempre),
+  // prestado a la biblioteca para que suene y salpique como él. null fuera de pruebas
+  function pop(azar = Math.random) {
+    if (!activo() || !PP_POPS_JUEGO.activo()) return null;
+    const E = PP_POPS_JUEGO.estado(), id = R.pop(PP_POPS.filter(p => E.tiene[p.id]).map(p => p.id), azar);
+    PP_POPS_JUEGO.presta(id);
+    return id;
+  }
+
+  return Object.freeze({ CUANTAS, todas, abre, flota, pop });
+})();
+
+;
 // Fans of Pop · PANTALLAS: qué se ve ahora (portada, camino o nivel), las ventanas en HTML (amigo rescatado, nivel superado,
 // descanso, sin corazones, final, cómo se juega) y el TUTORIAL DE LOLA: su bocadillo abajo, que explica los primeros niveles
 // paso a paso (Daniel, 30-10-2026: «no tengo ni idea de jugar»). El lienzo pinta detrás; todo esto va en la capa #pp-ui.
@@ -7842,6 +8472,7 @@ const $pp = s => document.querySelector(s);
 // repinta lo que depende del dinero y de las ayudas (la barra de ayudas, el lateral del camino y la portada), tras un cambio que no pasa por una partida
 function ppRefrescaTodo() { ppBarraAyudas(); ppPintaLateral(); if (PP_PANT.actual === 'titulo') ppIrA('titulo'); }
 function ppIrA(p) {
+  const antes = PP_PANT.actual;
   fire('pp-ir-a', p);   // antes de cambiar: un modo abierto se cierra si te vas a otra pantalla (la raid, js/modos/raid/adaptadores/puerto.js)
   PP_PANT.actual = p; PP_PANT.pausa = false;   // cambiar de pantalla acaba con la pausa (reporte 28: si no, el nivel se quedaba congelado)
   if (p !== 'sala' && p !== 'duelo') ppCortCancela();   // salir del nivel durante la cortinilla de un jefe la apaga
@@ -7854,7 +8485,9 @@ function ppIrA(p) {
   $pp('#pp-pausa').classList.toggle('pp-pausa-baja', ppBarraPausaBaja(p));   // en un nivel, bajo la barra (tarea #373, js/comun/pantallas/barra-recursos.js)
   ppBarraAyudas(); fire('pp-pantalla', p); ppPintaLateral(); ppPintaCamino();   // la barra de ayudas en los niveles (y los botones de cada modo, como la pista de Memoria); en el camino, los botones de los lados y la barra de abajo (js/comun/camino/camino-barra.js)
   if (p === 'mapa') { PP_FICHA.alCamino(); setTimeout(ppAlLlegarAlCamino, 400); }   // el camino vuelve a tu nivel (js/comun/mundos/ficha-nivel.js, tarea 447); luego, regalo diario, pack de bienvenida…
+  if (p !== 'titulo') PP_POPS_JUEGO.presta(null);   // fuera de la portada, suena el pop puesto
   if (p === 'titulo') {
+    if (antes !== 'titulo' || !PP_PORTADA_AZAR.flota()) PP_PORTADA_AZAR.abre();   // otras cositas cada vez que se abre (tarea 850)
     const hay = ppHayCamino();
     // el lema va bajo el logo (js/comun/dibujo/pintar.js); la cajita solo dice por dónde vas, si ya has jugado (tarea 689)
     const rec = $pp('#pp-record');
@@ -7870,7 +8503,23 @@ function ppIrA(p) {
     ppAmigosBoton();   // AMIGOS (js/comun/amigos/pantalla-amigos.js)
   }
 }
-function ppAbre(html, ancha = false) { const m = $pp('#pp-modal'), t = $pp('#pp-tarjeta'); t.className = 'pp-tarjeta' + (ancha ? ' pp-ancha' : ''); t.innerHTML = html; m.hidden = false; return t; }
+// abre una ventana en la caja de siempre (#pp-tarjeta). Tarea 848 (ADR 422): si es otra ventana (PP_VENTANA, js/comun/pantallas/ventana-regla.js),
+// empieza arriba del todo y, si sustituye a una abierta, repite su entrada para que el móvil la pinte entera. Repintar la misma ventana no
+// la mueve ni la hace botar. Se mira al acabar quien la abre (queueMicrotask, antes de pintar): su título y sus clases se ponen después de ppAbre.
+function ppAbre(html, ancha = false) {
+  const m = $pp('#pp-modal'), t = $pp('#pp-tarjeta'), abierta = !m.hidden, antes = ppVentanaFirma(t);
+  t.className = 'pp-tarjeta' + (ancha ? ' pp-ancha' : ''); t.innerHTML = html; m.hidden = false;
+  queueMicrotask(() => {
+    const ahora = ppVentanaFirma(t);
+    if (PP_VENTANA.arriba(abierta, antes, ahora)) t.scrollTop = 0;
+    if (PP_VENTANA.rehace(abierta, antes, ahora)) ppVentanaEntra(t);
+  });
+  return t;
+}
+// cómo se reconoce una ventana: sus clases y su título (el del texto o el de la franja de arriba, ppBotonVolver)
+function ppVentanaFirma(t) { const h = t.querySelector(':scope > .pp-cab h2, :scope > h2'); return PP_VENTANA.firma(t.className, h ? h.textContent : ''); }
+// la entrada de la ventana otra vez: se quita la animación, se mide (el navegador lo apunta) y se devuelve la de su CSS
+function ppVentanaEntra(t) { t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; }
 // la pausa dura lo que su ventana: se cierre por donde se cierre, el juego sigue (reporte 28, Daniel 19-11-2026)
 // al volver tras cerrar el juego a medias: el corazón se pierde igual (si no, recargar sería un reintento gratis), pero se dice (tarea #185)
 function ppVentanaSalioAMedias() {
@@ -8077,9 +8726,10 @@ function ppPausa() {
   const modo = PP_PANT.actual;   // Memoria y el duelo dan su botón de salir (js/comun/pantallas/modos.js)
   if (PP_MODOS.tiene(modo, 'salir')) col.appendChild(ppBoton(PP_MODOS.pide(modo, 'textoSalir'), 'pp-btn2 pp-volver', () => { ppQuitaPausa(); PP_MODOS.pide(modo, 'salir'); }));
   if (!enNivel) col.appendChild(ppBoton(tr('Tienda'), 'pp-btn2 pp-pago', () => { PP_PANT.pausa = false; ppTienda(null, 'ofertas'); }));
+  const T = enNivel && PP_P ? PP_P.T : null;   // los dos botones de salir piden confirmación si cuesta (ppConfirmaSalir)
+  if (enNivel) PP_PAUSA_REINICIAR.pon(col, T);   // REINICIAR NIVEL, entre SEGUIR y salir (tarea 859)
   // salir a medias, si ya has tocado, cuesta un corazón (como en Candy Crush): se avisa en el texto
   if (enNivel && SAVE.dentro) col.insertAdjacentHTML('beforeend', `<p class="pp-sub">${ppPausaAviso(PP_P.T)}</p>`);
-  const T = enNivel && PP_P ? PP_P.T : null;   // los dos botones de salir piden confirmación si cuesta (ppConfirmaSalir)
   if (enNivel) col.appendChild(ppBoton(tr('Salir del nivel'), 'pp-btn2 pp-volver', () => ppConfirmaSalir(T, () => { ppQuitaPausa(); ppSalNivel(); PP_P.T = null; ppAlCamino(); })));
   col.appendChild(ppBoton(tr('Menú principal'), 'pp-btn2 pp-volver', () => ppConfirmaSalir(T, () => { ppQuitaPausa(); if (PP_P && PP_P.T) ppSalNivel(); ppGuardaCamino(); PP_P = null; ppIrA('titulo'); })));
   col.appendChild(ppFilasSonido());
@@ -8898,6 +9548,8 @@ const PP_TUTO = {
   escondidos: [{ t: 'Hay más compañeros escondidos en burbujas arcoíris.', encima: true, tira: true }],   // el primer rescate (Jardín 3), tarea #354
   trucoNim: [{ t: 'Truco: deja al rival filas iguales, por parejas.' }],
   despedidos: [{ t: 'En pesadilla tus compañeros no ayudan. ¡Solo tú!' }],
+  popNuevo: [{ t: '¡Cada mundo que ganas te da su pop!', encima: true }],   // la biblioteca de pops (tarea 708, js/comun/pops/pops-ventanas.js)
+  popsBiblioteca: [{ t: 'Haz pop con uno puesto: gana estrellas.', encima: true }],
   tienda: [{ t: 'Las perlas cuestan dinero de verdad. Si eres menor, pide permiso.', encima: true, abajo: true, bloquea: true }],   // precios honestos (tarea #177): este sí se lee antes de tocar
   sinCorazones: [{ t: 'Vuelve un corazón cada 30 minutos. ¡O llénalos aquí!', encima: true, abajo: true }],
   bote: [{ t: 'Los corazones de amigos esperan en el bote.', encima: true }],   // tarea 756
@@ -10364,6 +11016,7 @@ function ppPfResumen() {
     <p class="pp-pf-saldo">${tr('Tienes:')} ${ppPfSaldo(28)}</p>
     <p class="pp-pf-linea"><b>${tr('Efecto')}</b> ${tr(d('efecto', P.efecto).nombre || '')}</p>
     <p class="pp-pf-linea"><b>${tr('Entrada')}</b> ${tr(d('entrada', P.entrada).nombre || '')}</p>`);
+  if (PP_POPS_JUEGO.activo()) r.appendChild(PP_POPS_VISTA.botonPerfil(() => ppVentanaPerfil()));   // la biblioteca de pops (tarea 708)
   if (!PP_SRV.puedeComprar()) r.insertAdjacentHTML('beforeend', `<p class="pp-pf-nota">${tr('Para comprar hace falta conexión y tu cuenta')}</p>`);
   r.appendChild(ppBoton(tr('CAMBIAR NOMBRE'), 'pp-btn2 pp-pf-mas', ppVentanaNombre));   // js/comun/coleccion/pantalla-nombre.js (tarea 782)
   const b = ppBoton('', 'pp-btn2 pp-oro pp-pf-mas', () => ppTienda(() => ppVentanaPerfil(), 'perlas'));
@@ -10892,6 +11545,10 @@ const PP_AGENDA_DATOS = (() => {
       p('regaloSeguidos', 'Regalo diario', 'i-regalo', ['regalo']), p('sinCorazones', 'Corazones', 'i-vida'), p('llenarDia', 'Llenar con monedas', 'i-vida'), p('amarillos', 'Corazones amarillos', 'i-vida'), p('sinAmarillos', 'Sin corazones amarillos', 'i-vida'), p('pase', 'El pase', 'i-pase'),
       p('hucha', 'La hucha', 'i-hucha'), p('tienda', 'Las perlas', 'i-perlas'),
     ]),
+    // la biblioteca de pops (tarea 708, js/comun/pops/): solo en pruebas mientras se termina
+    cap('pops', 'Tus pops', 'i-burbujas', '#ffd1a8', [
+      p('popNuevo', 'Un pop por mundo', 'i-burbujas'), p('popsBiblioteca', 'Estrellas de maestría', 'i-estrella'),
+    ], 'pops'),
   ]);
 })();
 if (typeof module !== 'undefined') module.exports = PP_AGENDA_DATOS;
@@ -11028,6 +11685,9 @@ const PP_AGENDA_PISTAS = Object.freeze({
   pase: 'Pasa el nivel 9 y abre el pase.',
   hucha: 'Pasa el nivel 6 y abre la hucha.',
   tienda: 'Abre la tienda.',
+  // Tus pops (tarea 708)
+  popNuevo: 'Gana el último nivel de un mundo.',
+  popsBiblioteca: 'Abre la pestaña Pops de la tienda.',
 });
 if (typeof module !== 'undefined') module.exports = PP_AGENDA_PISTAS;
 
@@ -11103,7 +11763,7 @@ const PP_AGENDA = (() => {
   const R = PP_AGENDA_R;
   const estado = () => R.normaliza(SAVE.agenda);
   // los capítulos que van tras un interruptor (entorno.js): Amigos (bote e invitar) hasta que se abra la tarea 756, y el Espacio Profundo solo en pruebas hasta la tarea 755
-  const ABIERTO = Object.freeze({ bote: () => ppAmigosBote(), espacio: () => ppEsPruebas() });
+  const ABIERTO = Object.freeze({ bote: () => ppAmigosBote(), espacio: () => ppEsPruebas(), pops: () => PP_POPS_JUEGO.activo() });
   const datos = () => PP_AGENDA_DATOS.filter(c => !c.solo || (ABIERTO[c.solo] ? ABIERTO[c.solo]() : false));
   const vista = () => R.vista(datos(), SAVE.tuto, estado());
   const algunaNueva = () => R.nuevas(datos(), SAVE.tuto, estado()).length > 0;
@@ -11355,7 +12015,8 @@ const PP_AGENDA_VISTA = (() => {
 ;
 // Fans of Pop · CARRERA DE GLOBOS (ventana; tarea 125, ADR 309, boceto B elegido por Pepins el 05-12-2026): el botón del lateral del
 // camino y la ventana: arriba el cielo con tu globo y tus 4 vecinos en grande; debajo la clasificación de los 10; pegatinas de ánimo,
-// ¡A JUGAR! y Lola narrando. Al acabar, el podio de galletas y la cesta de picnic con el premio. Estilo: css/carrera.css.
+// ¡A JUGAR! y Lola narrando. Pantalla completa (tarea 866, opción D de Pepins, 13-12-2026): arriba una tira con las 10 caritas y su
+// puesto, el cielo con tus vecinos en grande y el botón del podio, que abre encima del cielo la clasificación entera con sus barras. Al acabar, el podio de galletas y la cesta de picnic con el premio. Estilo: css/carrera.css.
 // Dibujos de Yoshi (img-liso/ca-*, elegidos por Pepins el 05-12-2026; herramientas/comfyui/pop/pedidos_carrera.py); los globos son los de la Feria.
 'use strict';
 const PP_CARRERA_VISTA = (() => {
@@ -11377,9 +12038,9 @@ const PP_CARRERA_VISTA = (() => {
     const el = document.createElement('div');
     el.className = 'pp-carrera-globo' + (fila.id === 'tu' ? ' pp-tu' : '');
     el.style.left = (3 + k * 19.5) + '%';
-    el.style.bottom = (1 + (fila.puntos / R.REGLAS.meta) * 35) + '%';
+    el.style.bottom = (1 + (fila.puntos / R.REGLAS.meta) * 50) + '%';
     el.innerHTML = ppFeriaGloboHtml(color(C, fila.id));
-    el.appendChild(ppMiniatura(dibujo(fila.id), fila.id === 'tu' ? 64 : 52));
+    el.appendChild(ppMiniatura(dibujo(fila.id), fila.id === 'tu' ? 84 : 68));
     el.insertAdjacentHTML('beforeend', `<span class="pp-carrera-nombre">${nombre(fila.id)}</span>`);
     el.dataset.id = fila.id;
     return el;
@@ -11390,6 +12051,34 @@ const PP_CARRERA_VISTA = (() => {
     const ver = R.vecinos(clasif);
     ver.forEach((id, k) => caja.appendChild(globo(C, clasif.find(x => x.id === id), k)));
     return caja;
+  }
+  // la tira de arriba: las 10 caritas en dos filas de 5, con su puesto (naranja los que cobran premio) y sus puntos
+  function tira(clasif) {
+    const caja = document.createElement('div'); caja.className = 'pp-carrera-tira';
+    for (const x of clasif) {
+      const c = document.createElement('div');
+      c.className = 'pp-carrera-cara' + (x.id === 'tu' ? ' pp-tu' : '') + (x.puesto <= R.REGLAS.premiados ? ' pp-premio' : '');
+      c.innerHTML = `<b>${tr('{p}.º', { p: x.puesto })}</b>`;
+      c.appendChild(ppMiniatura(dibujo(x.id), 30));
+      c.insertAdjacentHTML('beforeend', `<span>${x.puntos}/${R.REGLAS.meta}</span>`);
+      caja.appendChild(c);
+    }
+    return caja;
+  }
+  // el botón del podio (en el cielo, arriba a la izquierda): abre y cierra encima del cielo la clasificación entera
+  function botonPodio(cielo, C, clasif) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pp-carrera-podio-btn';
+    b.innerHTML = `${dibujoCa('podio', 'pp-carrera-podio-ico')}<span>${tr('Clasificación')}</span>`;
+    b.onclick = () => {
+      play('select');
+      const abierta = cielo.querySelector('.pp-carrera-tabla');
+      if (abierta) { abierta.remove(); return; }
+      const tabla = document.createElement('div'); tabla.className = 'pp-carrera-tabla';
+      tabla.appendChild(lista(C, clasif));
+      tabla.appendChild(ppBoton(tr('Cerrar'), 'pp-btn pp-carrera-cerrar', () => { play('select'); tabla.remove(); }));
+      cielo.appendChild(tabla);
+    };
+    return b;
   }
   // la clasificación de los 10, con la barra de cada uno; los 5 primeros con el número naranja (premio)
   function lista(C, clasif) {
@@ -11484,11 +12173,12 @@ const PP_CARRERA_VISTA = (() => {
     const t = ppAbre(`<h2>${tr('¡Carrera de globos!')}</h2><p class="pp-carrera-info">${tr('Carrera {n} · premio a los 5 primeros', { n: C.estado.numero })}`
       + ` · ${tr('premios hoy {c}/{t}', { c: J().cobradasHoy(), t: R.REGLAS.topeDia })}</p>`, true);
     t.classList.add('pp-ventana-carrera');
-    const zona = C.fin ? document.createElement('div') : cielo(C, clasif);
-    t.appendChild(zona);
-    if (C.fin) final(t, C, clasif);
-    t.appendChild(lista(C, clasif));
-    if (!C.fin) {
+    if (C.fin) { final(t, C, clasif); t.appendChild(lista(C, clasif)); }
+    else {
+      const zona = cielo(C, clasif);
+      zona.appendChild(botonPodio(zona, C, clasif));
+      t.appendChild(tira(clasif));
+      t.appendChild(zona);
       t.appendChild(animo(t, C, clasif));
       t.appendChild(ppBoton(tr('¡A JUGAR!'), 'pp-btn pp-carrera-jugar', () => { ppCierra(); ppPintaLateral(); ppEntra(); }));
     }

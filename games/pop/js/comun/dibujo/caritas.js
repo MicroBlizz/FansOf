@@ -75,8 +75,10 @@ const PP_CARITA_SITIO = Object.freeze({
 // la cara ya colocada: variada (una distinta por burbuja y nivel, js/comun/dibujo/caritas-variadas.js) o la de siempre
 function ppCaritaSegunEstilo(c, y, r, cara, i, T, t, caritas) {
   if (caritas && caritas.variadas) {
-    const tinta = cara === 'dormida' && caritas.tintaPulsada ? caritas.tintaPulsada : PP_CARA_TINTA;   // el botón pulsado es oscuro
-    ppPintaCaraVariada(c, 0, y, r, ppCaraVariada(cara, i, T.d ? T.d.g : 0), ppParpadeo(i, t), t, i, tinta);
+    const tinta = cara === 'dormida' && caritas.tintaPulsada ? caritas.tintaPulsada : (caritas.tinta || PP_CARA_TINTA);   // pulsado, oscuro; un pop oscuro (tarea 708), clara siempre
+    const g = T.d ? T.d.g : 0;
+    if (caritas.tema) ppPintaCaraPartes(c, 0, y, r, PP_POPS_CARAS.elige(caritas.tema, cara, i, g), ppParpadeo(i, t), t, i, tinta, PP_POPS_TRAZOS.tablas);   // las del pop puesto (js/comun/pops/)
+    else ppPintaCaraVariada(c, 0, y, r, ppCaraVariada(cara, i, g), ppParpadeo(i, t), t, i, tinta);
   }
   else ppPintaCarita(c, 0, y, r, cara, ppParpadeo(i, t), t, i);
 }

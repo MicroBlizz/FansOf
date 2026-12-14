@@ -113,14 +113,19 @@ const PP_CARA_EXTRAS = Object.freeze({
 // `tinta`, el color de los trazos (claro sobre el botón pulsado, que es oscuro)
 function ppPintaCaraVariada(c, cx, cy, r, nombre, abre, t, i = 0, tinta = PP_CARA_TINTA) {
   const p = PP_CARA_PARTES[nombre];
-  if (!p) return;
+  if (p) ppPintaCaraPartes(c, cx, cy, r, p, abre, t, i, tinta);
+}
+// una cara dada por sus partes p = { ojos, boca, extra }: `tablas` da cada trazo por su nombre (las de siempre o, con un pop de la
+// biblioteca, las suyas además: js/comun/pops/pops-caras.js); los trazos reciben también t para los que se mueven solos
+const PP_CARA_TABLAS = Object.freeze({ ojo: k => PP_CARA_OJOS[k], boca: k => PP_CARA_BOCAS[k], extra: k => PP_CARA_EXTRAS[k] });
+function ppPintaCaraPartes(c, cx, cy, r, p, abre, t, i, tinta, tablas = PP_CARA_TABLAS) {
   const k = (((t * PP_CARITA.zPorSegundo + ppHashCarita(i, 0x3c)) % 1) + 1) % 1;
-  c.save(); c.translate(cx, cy);
+  c.save(); c.translate(cx + (p.tiembla ? Math.sin(t * 40) * r * 0.025 : 0), cy);   // tiembla: la que tirita de frío
   ppCaritaColoretes(c, r);
   c.save(); c.translate(0, -r * 0.08);
-  for (const lado of [-1, 1]) PP_CARA_OJOS[p.ojos](c, lado * r * 0.36, r, lado, abre, tinta);
+  for (const lado of [-1, 1]) tablas.ojo(p.ojos)(c, lado * r * 0.36, r, lado, abre, tinta, t);
   c.restore();
-  c.save(); c.translate(0, r * 0.2); PP_CARA_BOCAS[p.boca](c, r, tinta); c.restore();
-  if (p.extra) PP_CARA_EXTRAS[p.extra](c, r, k, tinta);
+  c.save(); c.translate(0, r * 0.2); tablas.boca(p.boca)(c, r, tinta, t); c.restore();
+  if (p.extra) tablas.extra(p.extra)(c, r, k, tinta);
   c.restore();
 }

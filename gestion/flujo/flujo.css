@@ -79,6 +79,23 @@
 #pan-flujo .fl-persona strong { display: block; font-size: 16px; }
 #pan-flujo .fl-persona b { display: block; font: 800 30px/1.05 var(--fl-titulo); font-variant-numeric: tabular-nums; }
 #pan-flujo .fl-persona span { display: block; font-size: 13px; color: var(--fl-suave); font-weight: 600; }
+/* El desplegable de tareas hechas bajo cada persona: el borde y el título llevan su color (verde Pepins, rojo Arkioner) */
+#pan-flujo .fl-bloque { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+#pan-flujo .fl-hechas { border: 2px solid var(--fl-linea); border-radius: 16px; overflow: hidden; }
+#pan-flujo .fl-hechas-pepins { border-color: var(--fl-hecho); }
+#pan-flujo .fl-hechas-arkioner { border-color: var(--fl-rojo); }
+#pan-flujo .fl-hechas summary { min-height: 48px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 800; cursor: pointer; list-style: none; }
+#pan-flujo .fl-hechas summary::-webkit-details-marker { display: none; }
+#pan-flujo .fl-hechas summary::after { content: ""; width: 9px; height: 9px; flex: none; border: solid currentColor; border-width: 0 3px 3px 0; transform: rotate(45deg); margin: -4px 2px 0; }
+#pan-flujo .fl-hechas[open] summary::after { transform: rotate(-135deg); margin-top: 4px; }
+#pan-flujo .fl-hechas-pepins summary { color: var(--fl-hecho); }
+#pan-flujo .fl-hechas-arkioner summary { color: var(--fl-rojo); }
+#pan-flujo .fl-hechas summary:focus-visible { outline: 3px solid var(--fl-curso); outline-offset: -3px; }
+#pan-flujo .fl-hecha-dia { padding: 8px 14px 2px; font-size: 12px; font-weight: 800; color: var(--fl-suave); text-transform: uppercase; }
+#pan-flujo .fl-hecha { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; padding: 8px 14px; min-height: 44px; border-top: 1px solid var(--fl-linea); color: var(--fl-fg); text-decoration: none; }
+#pan-flujo .fl-hecha i { font-style: normal; font-weight: 800; font-size: 13px; color: var(--fl-suave); }
+#pan-flujo .fl-hecha s { text-decoration: none; font-weight: 700; overflow-wrap: anywhere; }
+#pan-flujo .fl-hecha small { grid-column: 2; font-size: 12px; color: var(--fl-suave); }
 @media (max-width: 560px) {
   #pan-flujo { margin-inline: -16px; border-radius: 0; }
   #pan-flujo .fl-periodo { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; }

@@ -6,7 +6,7 @@
 //       token, que rota el refresh token, y subir o bajar la partida); tope = 0 (o null) la manda SIN tope y no se pasa a fetch: solo las funciones de borde de pagos, porque
 //       cortar dejaría al cliente mostrando error de una compra que el servidor sí dio (ADR 418)
 //     token()                        promesa del token de acceso vigente (renovándolo o creando el invitado si hace falta)
-//     deSesion(datos)                la sesión de aquí a partir de lo que contesta Supabase
+//     deSesion(datos)                la sesión de aquí a partir de lo que contesta Supabase (con `proveedores`: con qué se entra, p. ej. ['email','google']; [] si no se sabe)
 'use strict';
 const CUENTA_SESION = (() => {
   function crea({ servidor, clave, sesion, leer, escribir }) {
@@ -19,7 +19,7 @@ const CUENTA_SESION = (() => {
       if (!r.ok) { const e = new Error((datos && (datos.msg || datos.message || datos.error_description)) || ('HTTP ' + r.status)); e.estado = r.status; throw e; }
       return datos;
     }
-    const deSesion = d => ({ access: d.access_token, refresh: d.refresh_token, caduca: Date.now() + (d.expires_in || 3600) * 1000, usuario: d.user && d.user.id, invitado: !!(d.user && d.user.is_anonymous), email: (d.user && d.user.email) || '', emailPendiente: (d.user && d.user.new_email) || '', foto: (d.user && d.user.app_metadata && (d.user.app_metadata.providers || []).includes('google') && d.user.user_metadata && /^https:\/\//.test(d.user.user_metadata.avatar_url || d.user.user_metadata.picture || '') && (d.user.user_metadata.avatar_url || d.user.user_metadata.picture)) || '' });   // foto: solo la del perfil público de Google, si entraste con Google
+    const deSesion = d => ({ access: d.access_token, refresh: d.refresh_token, caduca: Date.now() + (d.expires_in || 3600) * 1000, usuario: d.user && d.user.id, invitado: !!(d.user && d.user.is_anonymous), email: (d.user && d.user.email) || '', emailPendiente: (d.user && d.user.new_email) || '', proveedores: (d.user && d.user.app_metadata && Array.isArray(d.user.app_metadata.providers) ? d.user.app_metadata.providers : []), foto: (d.user && d.user.app_metadata && (d.user.app_metadata.providers || []).includes('google') && d.user.user_metadata && /^https:\/\//.test(d.user.user_metadata.avatar_url || d.user.user_metadata.picture || '') && (d.user.user_metadata.avatar_url || d.user.user_metadata.picture)) || '' });   // foto: solo la del perfil público de Google, si entraste con Google
     let renovando = null;   // una sola renovación a la vez: con varias llamadas seguidas (PvP) la segunda reusaba el refresh_token ya gastado
     function token() {
       const s0 = leer(sesion, null);

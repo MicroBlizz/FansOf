@@ -2,7 +2,8 @@
 // abierta `r` (la crea js/modos/raid/adaptadores/pantalla.js): un toque tuyo (reventar «con zumo»: aro, chispas, plop que sube con la racha, vibración,
 // +N y temblor), las burbujas que revientan OTROS (aro azul y plop bajito), los COFRES (bailan hasta que el servidor confirma que la burbuja fue
 // tuya; entonces lluvia de monedas y se pagan, una sola vez: SAVE.raid), las burbujas DOBLES (el primer pop las deja tocadas), los golpes al JEFE CEO, quedarse sin toques, subir de escalón de premio y
-// los cambios de humor del CEO; al terminar la raid avisa a PP_RAID_PREMIO, que cobra el premio. Lee de Pop: SAVE, ppGuarda, ppPlop, ppBoing, ppArpegio, ppVibra, PP_CHISPAS, tr.
+// los cambios de humor del CEO; al terminar la raid avisa a PP_RAID_PREMIO, que cobra el premio. Lee de Pop: SAVE, ppGuarda, ppPlop, ppBoing, ppArpegio, ppVibra, PP_CHISPAS, tr,
+// y PP_RAID_ANUNCIO_COLA (al avisar de «sin red»).
 'use strict';
 const PP_RAID_SUCESOS = (() => {
   const CRUZ = Object.freeze([[0, 0], [0, -1], [0, 1], [-1, 0], [1, 0]]);
@@ -208,11 +209,13 @@ const PP_RAID_SUCESOS = (() => {
     sin_red: 'Sin conexión. Reintentando…', raid_no_existe: 'Esta raid ya no existe.',
     fallo_servidor: 'El servidor no responde. Prueba en un rato.',
   });
+  // con un anuncio visto esperando la red en la cola (js/modos/raid/adaptadores/anuncio-cola.js), el aviso de «sin red» dice que su premio llegará
+  const textoError = motivo => motivo === 'sin_red' && PP_RAID_ANUNCIO_COLA.hayPendientes() ? PP_RAID_ANUNCIO_COLA.AVISO : ERRORES[motivo];
   function error(r, motivo) {
     r.pintadas.fill(-1);   // lo local pudo quedarse por delante: al siguiente estado se repinta todo
     if (!r.abierta() || !ERRORES[motivo]) return;
     r.avisoRed = motivo === 'sin_red';
-    r.hud.aviso(tr(ERRORES[motivo]));
+    r.hud.aviso(tr(textoError(motivo)));
   }
   const MANEJA = Object.freeze({ estado, ajenas, propias, error, yo, sorpresas });
   const recibe = (r, nombre, datos) => { if (MANEJA[nombre]) MANEJA[nombre](r, datos); };

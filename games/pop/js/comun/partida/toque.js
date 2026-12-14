@@ -15,6 +15,7 @@ function ppToque(i) {
   ppMarcaDentro(!T.d.practica);   // desde el primer toque, salir a medias cuesta un corazón (en una práctica guiada, no)
   ppLolaToque();
   ppFxToque(T, i, r);
+  if (PP_POPS_JUEGO.alReventar(r.pops.length)) ppFlota(tr('¡Estrella de maestría!'), 270, 240, '#e0a800');   // el pop puesto (js/comun/pops/pops-juego.js)
   ppManitaSigue(T);
   PP_PRACTICA.tras(T);   // en una práctica guiada, la manita va al siguiente paso
   if (r.libre) ppFlota(tr('¡Gratis!'), 270, 240, '#3a8ee6');

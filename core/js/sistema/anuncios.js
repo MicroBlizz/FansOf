@@ -11,7 +11,7 @@
 'use strict';
 const ANUNCIOS = (() => {
   const SEG = 15;                // lo que dura nuestro anuncio: como uno de verdad, para medir si la gente está dispuesta a verlo (ADR 106)
-  const ESPERA_H5 = 8000;        // si la web no responde en tanto, se da por no cargado
+  const ESPERA_H5 = 15000;       // si la web no responde en tanto, se da por no cargado (Google tarda más de 8 s en preparar el primero: tarea 844)
   const GRACIA_MS = 600;         // lo que la capa del anuncio ignora los toques al salir (un doble toque no la atraviesa)
   const CLAVE_PERMISO = 'fansof-anuncios';   // 'si' | 'no': el permiso para cargar anuncios de Google en la web (nada de Google se carga sin él)
   const abierto = () => NUCLEO.grifo('anuncios', 'Anuncios de verdad (AdMob en la app, H5 Games Ads en la web); cerrado, solo el anuncio propio', false);   // grifo permanente (ADR 396); cerrado sin fila
@@ -49,21 +49,29 @@ const ANUNCIOS = (() => {
       s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(cliente);
       s.dataset.adClient = cliente; s.dataset.tagForChildDirectedTreatment = '1'; s.dataset.tagForUnderAgeOfConsent = '1';
       if (config().h5.prueba) s.dataset.adbreakTest = 'on';
-      s.onload = () => { window.adConfig({ preloadAdBreaks: 'on', sound: 'on' }); ok(); }; s.onerror = () => { cargado = null; mal(new Error('bloqueado')); };
+      s.onload = () => { window.adConfig({ preloadAdBreaks: 'on', sound: 'on' }); ok(); }; s.onerror = () => { cargado = null; s.remove(); mal(new Error('bloqueado')); };
       document.head.append(s);
     }));
+    // con el permiso ya dado, el anuncio se prepara al abrir el juego para que esté listo cuando el jugador lo pida (tarea 844)
+    const precarga = () => {
+      if (NUCLEO.nativa || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) || !abierto() || !config().h5 || !config().h5.cliente || permiso() !== 'si') return null;
+      return cargar(config().h5.cliente).catch(() => 'bloqueado');   // bloqueado: ver() lo vuelve a probar y, si no, sale el nuestro
+    };
     return {
       nombre: 'h5',
+      precarga,
       motivoNo: () => NUCLEO.nativa ? 'es_app' : !config().h5 || !config().h5.cliente ? 'sin_claves' : permiso() === 'no' ? 'sin_permiso' : '',
       async mostrar(sitio) {
         await cargar(config().h5.cliente);
         return new Promise(fin => {
-          let visto = false, cierre = setTimeout(() => fin('fallo'), ESPERA_H5);
+          let visto = false, vencido = false;
+          const cierre = setTimeout(() => { vencido = true; fin('fallo'); }, ESPERA_H5);
           window.adBreak({
             type: 'reward', name: String(sitio),
-            beforeReward: mostrarAnuncio => { clearTimeout(cierre); cierre = 0; mostrarAnuncio(); },   // el jugador ya ha pulsado «ver anuncio»
+            // el jugador ya ha pulsado «ver anuncio»; si Google llega tarde, ya ha salido el nuestro y no se pone otro encima
+            beforeReward: mostrarAnuncio => { if (vencido) return; clearTimeout(cierre); mostrarAnuncio(); },
             adViewed: () => { visto = true; },
-            adBreakDone: info => { clearTimeout(cierre); fin(visto || (info && info.breakStatus === 'viewed') ? 'visto' : info && info.breakStatus === 'dismissed' ? 'cerrado' : 'fallo'); },
+            adBreakDone: info => { if (vencido) return; clearTimeout(cierre); fin(visto || (info && info.breakStatus === 'viewed') ? 'visto' : info && info.breakStatus === 'dismissed' ? 'cerrado' : 'fallo'); },
           });
         });
       },
@@ -119,7 +127,13 @@ const ANUNCIOS = (() => {
   // ---------- la llamada de los juegos ----------
   // `op.menor`: el juego sabe que el jugador es menor (lo dijo él); en la app, Google lo trata como menor de la edad de consentimiento (ADR 409).
   // Devuelve { visto, via, motivo }: `visto` = dale el premio; `via` = 'admob' | 'h5' | 'propio' | 'prueba'; `motivo` = por qué cayó a nuestro anuncio.
+  let enCurso = false;
   async function ver(sitio, op = {}) {
+    if (enCurso) return { visto: false, via: '', motivo: 'ocupado' };   // un segundo toque mientras se espera no pide otro anuncio ni da dos premios
+    enCurso = true;
+    try { return await verUno(sitio, op); } finally { enCurso = false; }
+  }
+  async function verUno(sitio, op) {
     const fin = (visto, via, motivo) => { ultimo = { sitio, via, motivo: motivo || '' }; if (typeof fire === 'function') { try { fire('anuncio', ultimo); } catch (e) { /* el juego no lo escucha */ } } return { visto, via, motivo: motivo || '' }; };
     if (!abierto()) return fin(await propio(''), 'prueba');
     const ad = NUCLEO.nativa ? admob : h5;
@@ -127,7 +141,9 @@ const ANUNCIOS = (() => {
     if (!motivo && ad === h5 && permiso() !== 'si' && !(await pidePermiso())) motivo = 'sin_permiso';
     if (!motivo) {
       let r = 'fallo';
+      if (ad === h5) capa(`<div class="en-ad-card"><span class="en-ad-flag">${tr('ANUNCIO')}</span><p>${tr('Cargando anuncio…')}</p></div>`);   // Google puede tardar unos segundos
       try { r = await ad.mostrar(sitio, op); } catch (e) { motivo = e && e.message === 'sin_consentimiento' ? 'sin_consentimiento' : 'error'; }   // sin permiso de Google se mide aparte
+      if (ad === h5) cierra();
       if (r === 'visto') return fin(true, ad.nombre);
       if (r === 'cerrado') return fin(false, ad.nombre);   // lo cerró el jugador: sin premio y sin anuncio nuestro detrás
       motivo = motivo || 'sin_relleno';
@@ -145,5 +161,10 @@ const ANUNCIOS = (() => {
   async function abrePrivacidad() {
     try { const r = await admob.plugin().abrePrivacidad(); return !!(r && r.hecho); } catch (e) { if (typeof toast === 'function') toast(tr('No se ha podido abrir. Prueba más tarde.')); return false; }
   }
-  return { ver, abierto, ultimo: () => ultimo, permiso, borraPermiso: () => guardaPermiso(''), privacidadRequerida, abrePrivacidad };
+  // la config y el grifo llegan del servidor después de cargar: se precarga cuando cambian y, si no cambian, un poco después de cargar,
+  // cuando ya se han leído (así no se carga el script con la config guardada de la visita anterior, que podría tener otro `prueba`)
+  const ESPERA_PRECARGA = 5000;
+  if (typeof NUCLEO.alCargar === 'function') NUCLEO.alCargar(() => setTimeout(h5.precarga, ESPERA_PRECARGA));
+  if (typeof NUCLEO.alCambiarFlags === 'function') NUCLEO.alCambiarFlags(h5.precarga);
+  return { ver, abierto, precarga: h5.precarga, ultimo: () => ultimo, permiso, borraPermiso: () => guardaPermiso(''), privacidadRequerida, abrePrivacidad };
 })();

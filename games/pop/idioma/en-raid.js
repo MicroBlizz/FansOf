@@ -214,7 +214,7 @@ IDIOMA.add({
   "Ya no quedan anuncios esta semana.": "No ads left this week.",
   "La raid ya ha terminado.": "The raid is already over.",
   // el anuncio visto sin red (tarea 695, ADR 418: js/modos/raid/adaptadores/anuncio-hueco.js)
-  "Sin conexión: te lo apuntamos cuando vuelva la red": "No connection: we'll note it down when the network is back",
+  "Sin conexión: el premio del anuncio llegará al volver la red": "No connection: your ad reward will arrive when you're back online",
   "No se ha podido apuntar. Prueba otra vez en un rato.": "Couldn't save it. Try again in a bit.",
   "Ya has usado los {n}": "You've used all {n}",
   "Ya has usado los {n} de esta semana.": "You've used all {n} this week.",

@@ -181,6 +181,9 @@ const PP_CFG = {
     { monedas: 200, perlas: 3, ayudas: { martillo: 2 } }, { monedas: 100, perlas: 3, ayudas: { superbomba: 1 } }, { infinitas: 120, perlas: 3 },
     { monedas: 300, perlas: 3, ayudas: { martillo: 1, bomba: 1, toques3: 1 } }],
     cofre: { monedas: 1000, perlas: 30, infinitas: 180, ayudas: { martillo: 3, bomba: 3, toques3: 3, deshacer: 3, pista: 3 } } },
+  // BIBLIOTECA DE POPS (tarea 708, ADR 422): pops reventados con uno puesto para cada estrella de maestría (a las 3, marco dorado), cada cuántos
+  // pops conseguidos sale un cofre y qué trae (sin perlas: las perlas pasan por el servidor y pedirían un motivo nuevo con su SQL)
+  pops: { maestria: [300, 1500, 5000], cofreCada: 5, cofre: { monedas: 500, infinitas: 60, ayudas: { martillo: 2, bomba: 2, toques3: 2 } } },
   // PERFIL DE JUGADOR (tarea #41, ADR 130; precios medios que eligió Pepins el 17-11-2026): perlas por cada cosa del perfil, según su tipo.
   // Lo de serie y los amigos ya rescatados son gratis (js/comun/coleccion/perfil-catalogo.js). Lo cobra el servidor (comprar_fijo) y se sube con herramientas/pop/pop_datos.js.
   perfil: { frase: 10, titulo: 10, pegatina: 15, marco: 25, fondo: 30, efecto: 40, personaje: 50, entrada: 60 },

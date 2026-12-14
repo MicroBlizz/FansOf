@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 42 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 44 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
 // Fans of Pop · Inglés: los textos de esta demo (los comunes de la serie están en core/idioma).
 'use strict';
 IDIOMA.add({
@@ -1500,6 +1500,24 @@ IDIOMA.add({
 });
 
 ;
+// Fans of Pop · Inglés: la biblioteca de pops (tarea 708 del tablero; js/comun/pops/): la pestaña Pops, el perfil, las ventanas y lo que dice Lola.
+'use strict';
+IDIOMA.add({
+  "Pops": "Pops", "Liso": "Plain", "Botón": "Button", "Macaron": "Macaron", "Helado": "Ice Cream",
+  "Gana el mundo {n}": "Beat world {n}", "Uno por mundo": "One per world", "El de cada mundo": "Each world's own", "Puesto": "On",
+  "{n} de {t}": "{n} of {t}", "¡Cofre listo!": "Chest ready!", "Cofre: {n} de {t}": "Chest: {n} of {t}",
+  "Mis pops": "My pops", "Mis pops: {n} de {t}": "My pops: {n} of {t}",
+  "¡Pop nuevo!": "New pop!", "¡{n} pops nuevos!": "{n} new pops!", "Toca uno para ponértelo.": "Tap one to wear it.",
+  "¡PONÉRMELO!": "WEAR IT!", "LUEGO": "LATER", "¡Tu pop brilla!": "Your pop shines!", "Todas las estrellas de su camino.": "All the stars on its path.",
+  "¡QUÉ BONITO!": "SO PRETTY!", "¡Cofre de pops!": "Pop chest!", "Por cada {n} pops que consigues.": "For every {n} pops you get.",
+  "¡Estrella de maestría!": "Mastery star!", "Tus pops": "Your pops", "Un pop por mundo": "A pop per world", "Estrellas de maestría": "Mastery stars", "Gana el último nivel de un mundo.": "Beat the last level of a world.", "Abre la pestaña Pops de la tienda.": "Open the Pops tab in the shop.",
+  "¡Cada mundo que ganas te da su pop!": "Every world you beat gives you its pop!",
+  "Haz pop con uno puesto: gana estrellas.": "Pop bubbles while wearing one: it earns stars.",
+  "Sonido al hacer pop": "Pop sound", "El de tu pop": "Your pop's", "Dulce": "Sweet", "Burbuja": "Bubble", "Cristal": "Crystal", "Espacial": "Space",
+  "Pradera": "Meadow", "Volcán": "Volcano", "Campanita": "Little bell", "Libro": "Book", "Píxel": "Pixel", "Fiesta": "Party",
+});
+
+;
 // Fans of Pop · Inglés: la pantalla de victoria (Pepins, 19-11-2026): la nota, las casillas de datos, el bocadillo, los botones,
 // compartir y la pantalla de sin toques (js/comun/victoria/pantalla-victoria.js y js/comun/victoria/victoria-botones.js).
 'use strict';
@@ -1653,6 +1671,18 @@ IDIOMA.add({
   "Se abre pagando {p}.": "Opens by paying {p}.",
   "Las {n} perlas de dentro valen {e} en la tienda.": "The {n} pearls inside are worth {e} in the shop.",
   "Las perlas también se ganan jugando: con el regalo diario y los premios del pase.": "Pearls can also be earned by playing: with the daily gift and the pass rewards.",
+});
+
+;
+// Fans of Pop · Inglés: REINICIAR NIVEL en la pausa (tarea 859, js/comun/pantallas/pausa-reiniciar.js) y el aviso de «enlace copiado» al pedir ayuda en la raid (tarea 858, js/modos/raid/adaptadores/pantalla.js)
+'use strict';
+IDIOMA.add({
+  "REINICIAR NIVEL": "RESTART LEVEL",
+  "¿Reiniciar el nivel?": "Restart the level?",
+  "Empiezas el nivel de cero.": "You start the level from scratch.",
+  "Empiezas el nivel de cero. Si reinicias ahora pierdes un corazón.": "You start the level from scratch. If you restart now you lose a heart.",
+  "SÍ, REINICIAR": "YES, RESTART",
+  "Enlace copiado. ¡Pásaselo a tus amigos!": "Link copied. Pass it on to your friends!",
 });
 
 ;
@@ -2618,7 +2648,7 @@ IDIOMA.add({
   "Ya no quedan anuncios esta semana.": "No ads left this week.",
   "La raid ya ha terminado.": "The raid is already over.",
   // el anuncio visto sin red (tarea 695, ADR 418: js/modos/raid/adaptadores/anuncio-hueco.js)
-  "Sin conexión: te lo apuntamos cuando vuelva la red": "No connection: we'll note it down when the network is back",
+  "Sin conexión: el premio del anuncio llegará al volver la red": "No connection: your ad reward will arrive when you're back online",
   "No se ha podido apuntar. Prueba otra vez en un rato.": "Couldn't save it. Try again in a bit.",
   "Ya has usado los {n}": "You've used all {n}",
   "Ya has usado los {n} de esta semana.": "You've used all {n} this week.",

@@ -1,8 +1,8 @@
 {
- "build": 1988,
- "hash": "5e9a4df",
- "fecha": "2026-12-14T03:25:08Z",
- "mensaje": "Pop raid: el aviso del anuncio visto sin red sale mientras quede alguno en la cola, sin bandera que un estado local borre (tarea 695)",
+ "build": 1989,
+ "hash": "7a6789a",
+ "fecha": "2026-12-14T03:51:37Z",
+ "mensaje": "Auditoría de /gestion: lo reembolsado en color de aviso y lo pagado en verde (tarea 847 del tablero)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

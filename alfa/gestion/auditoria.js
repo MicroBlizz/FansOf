@@ -16,7 +16,7 @@ const GESTION_AUDITORIA = (() => {
   const botonCuenta = u => (u ? `<button type="button" data-cuenta="${esc(u)}">Ver cuenta</button>` : '');
   const cambio = e => `<div class="meta">${esc(e.fecha)} · <b>${esc(e.tipo)}</b> · ${esc(e.antes)} → ${esc(e.despues)}</div>`;
   const filaEmail = e => `<div class="caja">${cambio(e)}${botonCuenta(e.usuario)}</div>`;
-  const marca = c => (c.reembolsada ? `<span class="estado">${esc(c.estado)}</span>` : `<span class="estado si">${esc(c.estado)}</span>`);
+  const marca = c => (c.reembolsada ? `<span class="estado si">${esc(c.estado)}</span>` : `<span class="estado">${esc(c.estado)}</span>`);   // .estado es el verde de «bien»; .si, el de aviso (gestion.css)
   const filaLibro = c => `<div class="caja${c.reembolsada ? ' apagado' : ''}"><div class="meta">${esc(c.fecha)} · <b>${esc(c.juego)}</b> · ${esc(c.producto)} · ${esc(c.eur)} · ${esc(c.pais)} · ${esc(c.plataforma)} ${marca(c)}</div></div>`;
   const compra = c => `<div class="caja${c.reembolsada ? ' apagado' : ''}"><div class="meta"><b>${esc(c.juego)}</b> · ${esc(c.producto)} · ${esc(c.eur)} · ${esc(c.pais)} · ${esc(c.plataforma)} ${marca(c)}</div>`
     + `<div class="meta">${esc(c.pasos)}</div></div>`;

@@ -1,8 +1,8 @@
 {
- "build": 1989,
- "hash": "7a6789a",
- "fecha": "2026-12-14T03:51:37Z",
- "mensaje": "Auditoría de /gestion: lo reembolsado en color de aviso y lo pagado en verde (tarea 847 del tablero)",
+ "build": 1990,
+ "hash": "92508c2",
+ "fecha": "2026-12-14T08:11:33Z",
+ "mensaje": "Pop: el tablero de muestra de la portada sale más grande, al 80 % (tarea 868 del tablero)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

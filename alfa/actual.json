@@ -1,8 +1,8 @@
 {
- "build": 1985,
- "hash": "880cd2b",
- "fecha": "2026-12-13T23:16:19Z",
- "mensaje": "Pop: pedido a Yoshi de una nata suelta para todos los pops (tarea 864)",
+ "build": 1986,
+ "hash": "2d3fdec",
+ "fecha": "2026-12-14T00:37:49Z",
+ "mensaje": "Pop: los guiones del navegador también juegan el finde de Feria del 12-12",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

@@ -12015,7 +12015,8 @@ const PP_AGENDA_VISTA = (() => {
 ;
 // Fans of Pop · CARRERA DE GLOBOS (ventana; tarea 125, ADR 309, boceto B elegido por Pepins el 05-12-2026): el botón del lateral del
 // camino y la ventana: arriba el cielo con tu globo y tus 4 vecinos en grande; debajo la clasificación de los 10; pegatinas de ánimo,
-// ¡A JUGAR! y Lola narrando. Al acabar, el podio de galletas y la cesta de picnic con el premio. Estilo: css/carrera.css.
+// ¡A JUGAR! y Lola narrando. Pantalla completa (tarea 866, opción D de Pepins, 13-12-2026): arriba una tira con las 10 caritas y su
+// puesto, el cielo con tus vecinos en grande y el botón del podio, que abre encima del cielo la clasificación entera con sus barras. Al acabar, el podio de galletas y la cesta de picnic con el premio. Estilo: css/carrera.css.
 // Dibujos de Yoshi (img-liso/ca-*, elegidos por Pepins el 05-12-2026; herramientas/comfyui/pop/pedidos_carrera.py); los globos son los de la Feria.
 'use strict';
 const PP_CARRERA_VISTA = (() => {
@@ -12037,9 +12038,9 @@ const PP_CARRERA_VISTA = (() => {
     const el = document.createElement('div');
     el.className = 'pp-carrera-globo' + (fila.id === 'tu' ? ' pp-tu' : '');
     el.style.left = (3 + k * 19.5) + '%';
-    el.style.bottom = (1 + (fila.puntos / R.REGLAS.meta) * 35) + '%';
+    el.style.bottom = (1 + (fila.puntos / R.REGLAS.meta) * 50) + '%';
     el.innerHTML = ppFeriaGloboHtml(color(C, fila.id));
-    el.appendChild(ppMiniatura(dibujo(fila.id), fila.id === 'tu' ? 64 : 52));
+    el.appendChild(ppMiniatura(dibujo(fila.id), fila.id === 'tu' ? 84 : 68));
     el.insertAdjacentHTML('beforeend', `<span class="pp-carrera-nombre">${nombre(fila.id)}</span>`);
     el.dataset.id = fila.id;
     return el;
@@ -12050,6 +12051,34 @@ const PP_CARRERA_VISTA = (() => {
     const ver = R.vecinos(clasif);
     ver.forEach((id, k) => caja.appendChild(globo(C, clasif.find(x => x.id === id), k)));
     return caja;
+  }
+  // la tira de arriba: las 10 caritas en dos filas de 5, con su puesto (naranja los que cobran premio) y sus puntos
+  function tira(clasif) {
+    const caja = document.createElement('div'); caja.className = 'pp-carrera-tira';
+    for (const x of clasif) {
+      const c = document.createElement('div');
+      c.className = 'pp-carrera-cara' + (x.id === 'tu' ? ' pp-tu' : '') + (x.puesto <= R.REGLAS.premiados ? ' pp-premio' : '');
+      c.innerHTML = `<b>${tr('{p}.º', { p: x.puesto })}</b>`;
+      c.appendChild(ppMiniatura(dibujo(x.id), 30));
+      c.insertAdjacentHTML('beforeend', `<span>${x.puntos}/${R.REGLAS.meta}</span>`);
+      caja.appendChild(c);
+    }
+    return caja;
+  }
+  // el botón del podio (en el cielo, arriba a la izquierda): abre y cierra encima del cielo la clasificación entera
+  function botonPodio(cielo, C, clasif) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pp-carrera-podio-btn';
+    b.innerHTML = `${dibujoCa('podio', 'pp-carrera-podio-ico')}<span>${tr('Clasificación')}</span>`;
+    b.onclick = () => {
+      play('select');
+      const abierta = cielo.querySelector('.pp-carrera-tabla');
+      if (abierta) { abierta.remove(); return; }
+      const tabla = document.createElement('div'); tabla.className = 'pp-carrera-tabla';
+      tabla.appendChild(lista(C, clasif));
+      tabla.appendChild(ppBoton(tr('Cerrar'), 'pp-btn pp-carrera-cerrar', () => { play('select'); tabla.remove(); }));
+      cielo.appendChild(tabla);
+    };
+    return b;
   }
   // la clasificación de los 10, con la barra de cada uno; los 5 primeros con el número naranja (premio)
   function lista(C, clasif) {
@@ -12144,11 +12173,12 @@ const PP_CARRERA_VISTA = (() => {
     const t = ppAbre(`<h2>${tr('¡Carrera de globos!')}</h2><p class="pp-carrera-info">${tr('Carrera {n} · premio a los 5 primeros', { n: C.estado.numero })}`
       + ` · ${tr('premios hoy {c}/{t}', { c: J().cobradasHoy(), t: R.REGLAS.topeDia })}</p>`, true);
     t.classList.add('pp-ventana-carrera');
-    const zona = C.fin ? document.createElement('div') : cielo(C, clasif);
-    t.appendChild(zona);
-    if (C.fin) final(t, C, clasif);
-    t.appendChild(lista(C, clasif));
-    if (!C.fin) {
+    if (C.fin) { final(t, C, clasif); t.appendChild(lista(C, clasif)); }
+    else {
+      const zona = cielo(C, clasif);
+      zona.appendChild(botonPodio(zona, C, clasif));
+      t.appendChild(tira(clasif));
+      t.appendChild(zona);
       t.appendChild(animo(t, C, clasif));
       t.appendChild(ppBoton(tr('¡A JUGAR!'), 'pp-btn pp-carrera-jugar', () => { ppCierra(); ppPintaLateral(); ppEntra(); }));
     }

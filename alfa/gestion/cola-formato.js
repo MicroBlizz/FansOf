@@ -7,5 +7,12 @@ const COLA_FORMATO = (() => {
   const ktok = t => t >= 1000 ? (t / 1000).toFixed(t >= 10000 ? 0 : 1) + 'k' : String(t);
   const tam = b => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
   const fecha = ms => { const d = new Date(ms); return 'las ' + hora(ms) + ' del ' + String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); };
-  return { fmt, hora, ktok, tam, fecha };
+  // «Artefactos de GitHub: X de 500 MB» (tarea 877): rojo pasado el 70 % del tope del plan gratis. Sin dato (el token no los lee): nada.
+  const TOPE_ARTEFACTOS = 500 * 1048576;
+  const artefactos = bytes => {
+    if (typeof bytes !== 'number') return '';
+    const texto = 'Artefactos de GitHub: ' + (bytes / 1048576).toFixed(0) + ' de 500 MB';
+    return bytes > TOPE_ARTEFACTOS * 0.7 ? `<p class="aviso">${texto}. Casi lleno: guía docs/guia/herramientas/artefactos.md</p>` : `<div class="meta">${texto}</div>`;
+  };
+  return { fmt, hora, ktok, tam, fecha, artefactos };
 })();

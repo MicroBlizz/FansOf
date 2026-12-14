@@ -77,6 +77,26 @@ const PP_YOSHI = (() => {
   // (ni la splash ni un aviso de espera) y se piden sin bloquear, en la cola en reposo y al pintar el mundo; si fallan, nadie se entera
   const sinCaraDe = flotan => flotan.filter(k => bichos.includes(k.slice(2))).map(k => k + '-y');
   const opcionalesDe = (fondo, flotan = []) => unicos([...(mundoDe(fondo) === 'jardin' ? ['fondo-jardin-pesadilla'] : []), ...sinCaraDe([...flotan, ...flotasDe(fondo)])]);
+  // los fondos de DIFÍCIL (de noche) y de PESADILLA pintados por Yoshi (tarea 851, Pepins 14-12-2026): el mismo fondo con cosas añadidas, como el del
+  // Jardín, para que al pasar de fácil a pesadilla se vea cómo aparecen. Solo los mundos de dibujo liso que ya los tienen; el resto sigue oscurecido o
+  // teñido por código (fondo.js). La pesadilla del Jardín va en `opcionalesDe`. Opcionales como ellos (el juego va sin ellos)
+  const conNoche = Object.freeze({
+    dificil: Object.freeze(['jardin', 'pasteleria', 'heladeria', 'playa', 'feria', 'nubes', 'bosque', 'mar', 'sakura', 'espacio', 'prado', 'molinos', 'lago', 'huerto', 'girasoles', 'colmena',
+      'puente', 'mirador', 'lavanda', 'cascada', 'nebulosa', 'anillos', 'meteoritos', 'estacion', 'cometa', 'asteroides', 'agujero', 'galaxia', 'jardin-estrellas', 'portal']),
+    pesadilla: Object.freeze(['pasteleria', 'heladeria', 'playa', 'feria', 'nubes', 'bosque', 'mar', 'sakura', 'espacio', 'prado', 'molinos', 'lago', 'huerto', 'girasoles', 'colmena',
+      'puente', 'mirador', 'lavanda', 'cascada', 'nebulosa', 'anillos', 'meteoritos', 'estacion', 'cometa', 'asteroides', 'agujero', 'galaxia', 'jardin-estrellas', 'portal']),
+  });
+  // el dibujo de noche que toca a un fondo según la dificultad (`noche`: 1 difícil, 2 pesadilla), o [] si el mundo no lo tiene o va aparte
+  const nocheDe = (fondo, noche) => {
+    const w = mundoDe(fondo);
+    if (noche === 2) return conNoche.pesadilla.includes(w) ? [fondo + '-pesadilla'] : [];
+    return noche && conNoche.dificil.includes(w) ? [fondo + '-dificil'] : [];
+  };
+  // se piden solo cuando se pinta el fondo en esa dificultad (ppPintaFondo): quien juega en fácil no baja ninguno. Sin bloquear y una sola vez
+  const pedidosNoche = new Set();
+  const pideNoche = (fondo, noche) => {
+    for (const k of nocheDe(fondo, noche)) if (!pedidosNoche.has(k)) { pedidosNoche.add(k); carga(k); }
+  };
   const pedidos = new Set();
   const flotanDe = fondo => (typeof PP_FLOTA_MUNDO !== 'undefined' ? PP_FLOTA_MUNDO[fondo] || [] : []);   // las de los mundos de siempre (js/comun/dibujo/sprites.js)
   // la red de la carga en tandas: la primera vez que se pinta el fondo de un mundo (de cualquier región), pide lo suyo que aún no haya llegado
@@ -117,5 +137,5 @@ const PP_YOSHI = (() => {
     if (i % 5 !== 1 && i % 5 !== 3) return null;
     return { n: 1 + (Math.floor(i / 5) * 2 + (i % 5 === 3 ? 1 : 0)) % 3, aparte: 170 + (i % 3) * 12, lado: 78 + (i * 7) % 20, gira: i % 2 === 1 };
   };
-  return Object.freeze({ caminos, nuevos, profundos, mundos, bichos, cara, delMundo, opcionalesDe, pide, camino, filo, flotasDe, flotante, adorno, piezasDe, pixeles, probar, probando, fondoMapa, esPixel });
+  return Object.freeze({ caminos, nuevos, profundos, mundos, bichos, cara, delMundo, opcionalesDe, nocheDe, pideNoche, pide, camino, filo, flotasDe, flotante, adorno, piezasDe, pixeles, probar, probando, fondoMapa, esPixel });
 })();

@@ -1,12 +1,14 @@
 // Fans of Pop · RAID, la COLA del anuncio visto sin red (adaptador, tarea 695, ADR 418): junta la pieza js/modos/raid/aplicacion/anuncio-pendiente.js con la
 // partida del móvil (SAVE.raidAnuncios, guardada con ppGuarda) y la red de la raid (PP_RAID_PANTALLA.red()). El regalo entra en la mochila (SAVE.ayudas).
 // · apunta(raid, tipo, clave, regalo): guarda el anuncio visto y prueba a mandarlo ya. · clave(): una clave nueva para un anuncio.
+// · hayPendientes(): si queda algún anuncio visto sin apuntar. · AVISO: el texto del aviso grande de «sin red» mientras queda alguno.
 // · alCamino(): lo llama el botón del camino al pintarse (js/modos/raid/adaptadores/camino.js); si hay algo guardado, lo intenta como mucho una vez por minuto.
 //   Al volver la red lo intenta sola la cola de core ('online').
 // Lee de Pop: CAJA (si está), SAVE, ppGuarda, ppTengo, play, PP_RAID_PANTALLA. Depende de PP_RAID_ANUNCIO_PEND, PP_RAID_CLAVE y COLA.
 'use strict';
 const PP_RAID_ANUNCIO_COLA = (() => {
   const OTRA_VEZ_MS = 60000;
+  const AVISO = 'Sin conexión: el premio del anuncio llegará al volver la red';
   let C = null, proxima = 0;
   const lista = () => SAVE.raidAnuncios || (SAVE.raidAnuncios = []);
   function da(e) {
@@ -29,6 +31,7 @@ const PP_RAID_ANUNCIO_COLA = (() => {
     proxima = Date.now() + OTRA_VEZ_MS;
     cola().envia().catch(e => { console.warn('Pop: no se pudo mandar el anuncio de la raid', e); caja({ donde: 'anuncio_cola' }); });
   }
-  return Object.freeze({ apunta, alCamino, clave });
+  const hayPendientes = () => lista().length > 0;
+  return Object.freeze({ apunta, alCamino, clave, hayPendientes, AVISO });
 })();
 if (typeof module !== 'undefined') module.exports = PP_RAID_ANUNCIO_COLA;

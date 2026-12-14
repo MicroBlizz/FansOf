@@ -1,8 +1,8 @@
 {
- "build": 1987,
- "hash": "00c26c9",
- "fecha": "2026-12-14T02:56:53Z",
- "mensaje": "Cuentas: el ADR del cambio de email pasa a 426 al traer main (tarea 847)",
+ "build": 1988,
+ "hash": "5e9a4df",
+ "fecha": "2026-12-14T03:25:08Z",
+ "mensaje": "Pop raid: el aviso del anuncio visto sin red sale mientras quede alguno en la cola, sin bandera que un estado local borre (tarea 695)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

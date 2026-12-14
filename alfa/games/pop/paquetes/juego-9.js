@@ -100,7 +100,8 @@ if (typeof module !== 'undefined') module.exports = PP_RAID_SORPRESA_VISTA;
 // abierta `r` (la crea js/modos/raid/adaptadores/pantalla.js): un toque tuyo (reventar «con zumo»: aro, chispas, plop que sube con la racha, vibración,
 // +N y temblor), las burbujas que revientan OTROS (aro azul y plop bajito), los COFRES (bailan hasta que el servidor confirma que la burbuja fue
 // tuya; entonces lluvia de monedas y se pagan, una sola vez: SAVE.raid), las burbujas DOBLES (el primer pop las deja tocadas), los golpes al JEFE CEO, quedarse sin toques, subir de escalón de premio y
-// los cambios de humor del CEO; al terminar la raid avisa a PP_RAID_PREMIO, que cobra el premio. Lee de Pop: SAVE, ppGuarda, ppPlop, ppBoing, ppArpegio, ppVibra, PP_CHISPAS, tr.
+// los cambios de humor del CEO; al terminar la raid avisa a PP_RAID_PREMIO, que cobra el premio. Lee de Pop: SAVE, ppGuarda, ppPlop, ppBoing, ppArpegio, ppVibra, PP_CHISPAS, tr,
+// y PP_RAID_ANUNCIO_COLA (al avisar de «sin red»).
 'use strict';
 const PP_RAID_SUCESOS = (() => {
   const CRUZ = Object.freeze([[0, 0], [0, -1], [0, 1], [-1, 0], [1, 0]]);
@@ -306,11 +307,13 @@ const PP_RAID_SUCESOS = (() => {
     sin_red: 'Sin conexión. Reintentando…', raid_no_existe: 'Esta raid ya no existe.',
     fallo_servidor: 'El servidor no responde. Prueba en un rato.',
   });
+  // con un anuncio visto esperando la red en la cola (js/modos/raid/adaptadores/anuncio-cola.js), el aviso de «sin red» dice que su premio llegará
+  const textoError = motivo => motivo === 'sin_red' && PP_RAID_ANUNCIO_COLA.hayPendientes() ? PP_RAID_ANUNCIO_COLA.AVISO : ERRORES[motivo];
   function error(r, motivo) {
     r.pintadas.fill(-1);   // lo local pudo quedarse por delante: al siguiente estado se repinta todo
     if (!r.abierta() || !ERRORES[motivo]) return;
     r.avisoRed = motivo === 'sin_red';
-    r.hud.aviso(tr(ERRORES[motivo]));
+    r.hud.aviso(tr(textoError(motivo)));
   }
   const MANEJA = Object.freeze({ estado, ajenas, propias, error, yo, sorpresas });
   const recibe = (r, nombre, datos) => { if (MANEJA[nombre]) MANEJA[nombre](r, datos); };
@@ -323,12 +326,14 @@ if (typeof module !== 'undefined') module.exports = PP_RAID_SUCESOS;
 // Fans of Pop · RAID, la COLA del anuncio visto sin red (adaptador, tarea 695, ADR 418): junta la pieza js/modos/raid/aplicacion/anuncio-pendiente.js con la
 // partida del móvil (SAVE.raidAnuncios, guardada con ppGuarda) y la red de la raid (PP_RAID_PANTALLA.red()). El regalo entra en la mochila (SAVE.ayudas).
 // · apunta(raid, tipo, clave, regalo): guarda el anuncio visto y prueba a mandarlo ya. · clave(): una clave nueva para un anuncio.
+// · hayPendientes(): si queda algún anuncio visto sin apuntar. · AVISO: el texto del aviso grande de «sin red» mientras queda alguno.
 // · alCamino(): lo llama el botón del camino al pintarse (js/modos/raid/adaptadores/camino.js); si hay algo guardado, lo intenta como mucho una vez por minuto.
 //   Al volver la red lo intenta sola la cola de core ('online').
 // Lee de Pop: CAJA (si está), SAVE, ppGuarda, ppTengo, play, PP_RAID_PANTALLA. Depende de PP_RAID_ANUNCIO_PEND, PP_RAID_CLAVE y COLA.
 'use strict';
 const PP_RAID_ANUNCIO_COLA = (() => {
   const OTRA_VEZ_MS = 60000;
+  const AVISO = 'Sin conexión: el premio del anuncio llegará al volver la red';
   let C = null, proxima = 0;
   const lista = () => SAVE.raidAnuncios || (SAVE.raidAnuncios = []);
   function da(e) {
@@ -351,7 +356,8 @@ const PP_RAID_ANUNCIO_COLA = (() => {
     proxima = Date.now() + OTRA_VEZ_MS;
     cola().envia().catch(e => { console.warn('Pop: no se pudo mandar el anuncio de la raid', e); caja({ donde: 'anuncio_cola' }); });
   }
-  return Object.freeze({ apunta, alCamino, clave });
+  const hayPendientes = () => lista().length > 0;
+  return Object.freeze({ apunta, alCamino, clave, hayPendientes, AVISO });
 })();
 if (typeof module !== 'undefined') module.exports = PP_RAID_ANUNCIO_COLA;
 
@@ -410,7 +416,9 @@ const PP_RAID_ANUNCIO = (() => {
     if (res.ok) { play('ppPremio'); avisa(h === 1 ? tr('+1 hueco esta semana') : tr('+{n} huecos esta semana', { n: h }), '#b8ffb0'); return; }
     if (res.motivo === 'sin_red' && !res.sinClave) {   // ADR 418: el anuncio visto no se pierde, se guarda con su clave y se apunta al volver la red
       PP_RAID_ANUNCIO_COLA.apunta(r.sinc.raid(), k, clave, regalo(k));
-      avisa(tr('Sin conexión: te lo apuntamos cuando vuelva la red'));
+      if (!r.abierta()) return;
+      r.avisoRed = true;   // como el de «sin red» (js/modos/raid/adaptadores/sucesos.js): el siguiente estado del servidor lo quita
+      r.hud.aviso(tr(PP_RAID_ANUNCIO_COLA.AVISO));
       return;
     }
     ppBoing(0.7);

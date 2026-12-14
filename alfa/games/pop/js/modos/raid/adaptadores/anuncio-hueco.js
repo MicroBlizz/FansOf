@@ -52,7 +52,9 @@ const PP_RAID_ANUNCIO = (() => {
     if (res.ok) { play('ppPremio'); avisa(h === 1 ? tr('+1 hueco esta semana') : tr('+{n} huecos esta semana', { n: h }), '#b8ffb0'); return; }
     if (res.motivo === 'sin_red' && !res.sinClave) {   // ADR 418: el anuncio visto no se pierde, se guarda con su clave y se apunta al volver la red
       PP_RAID_ANUNCIO_COLA.apunta(r.sinc.raid(), k, clave, regalo(k));
-      avisa(tr('Sin conexión: te lo apuntamos cuando vuelva la red'));
+      if (!r.abierta()) return;
+      r.avisoRed = true;   // como el de «sin red» (js/modos/raid/adaptadores/sucesos.js): el siguiente estado del servidor lo quita
+      r.hud.aviso(tr(PP_RAID_ANUNCIO_COLA.AVISO));
       return;
     }
     ppBoing(0.7);

@@ -104,10 +104,10 @@
 #pp-ui .pp-cm-carta.pp-cm-dorado:not(.pp-cm-ve) { animation: none; }
 #pp-ui .pp-cm-carta.pp-cm-dorado:not(.pp-cm-ve)::after { display: none; }
 #pp-ui .pp-cm-carta.pp-cm-dorado .pp-cm-estrellas { color: #ff8a3d; }
-/* la cinta de la rareza de un dorado (tarea 374, boceto A): arriba, con su color y su nombre; las estrellas y el modo bajan */
-#pp-ui .pp-cm-carta.pp-cm-dorado { padding-top: 34px; }
-#pp-ui .pp-cm-carta.pp-cm-dorado .pp-cm-estrellas { top: 19px; }
-#pp-ui .pp-cm-carta.pp-cm-dorado .pp-cm-modo { top: 18px; }
+/* la cinta de la rareza de toda carta que se tiene (dorada o no; tarea 374 boceto A, y Pepins 14-12): arriba, con su color y su nombre; las estrellas y el modo bajan */
+#pp-ui .pp-cm-carta:not(.pp-cm-falta) { padding-top: 34px; }
+#pp-ui .pp-cm-carta:not(.pp-cm-falta) .pp-cm-estrellas { top: 19px; }
+#pp-ui .pp-cm-carta:not(.pp-cm-falta) .pp-cm-modo { top: 18px; }
 .pp-cm-cinta { position: absolute; top: 0; left: 0; right: 0; z-index: 1; padding: 1px 0 2px; font-size: 12px; font-weight: 700; line-height: 1.1; text-align: center;
   text-transform: uppercase; letter-spacing: 0; white-space: nowrap; overflow: hidden; color: var(--pp-cafe); background: #7fcf8a; }
 .pp-cm-cinta.pp-cm-r { background: #5fbff0; }

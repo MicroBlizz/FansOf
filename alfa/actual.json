@@ -1,8 +1,8 @@
 {
- "build": 1997,
- "hash": "c35061b",
- "fecha": "2026-12-14T11:41:47Z",
- "mensaje": "Generar recurso: un lote se para entre dos imágenes cuando el vigía detecta un juego (tarea 874, ADR 427)",
+ "build": 1998,
+ "hash": "742fea3",
+ "fecha": "2026-12-14T11:55:20Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-tgjdoy",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

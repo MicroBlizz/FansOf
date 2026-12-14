@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 133 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 134 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · PARTIDA: el camino por los MUNDOS (js/comun/mundos/niveles.js), nivel a nivel, y el MODO DIFÍCIL de cada mundo ya ganado.
 // Entrar en un nivel, el equipo de amigos (slimes) de cada nivel, las estrellas, ganar o perder, el paso de un mundo al siguiente y el
 // guardado del camino para seguir otro día. El toque y lo que hacen los amigos en el tablero (combos, premios, saltos) están en
@@ -4551,9 +4551,9 @@ function ppPintaTablero(c, T, t) {
   const ent = PP_FX.entrada, esc = 1 - Math.pow(ent, 2) * 0.6;
   c.save(); PP_ZOOM.recorta(c, T.n); c.translate(270, g.y + g.lado / 2); c.scale(esc, esc); c.translate(-270, -(g.y + g.lado / 2));
   // la base: la bandeja de silicona de Yoshi (estirada al tamaño del tablero) o, si aún no está, una pastel con borde grueso
-  const bandeja = ppBandejaParaTablero(estilo, ppBandejaActual().id);   // 'comprada', 'material' (la galleta de la Pastelería) o null
+  const bandeja = ppBandejaParaTablero(estilo, ppBandejaActual().id, ppMarcoVale(estilo));   // 'comprada', 'material' (la galleta de la Pastelería), 'marco' (tarea 854) o null
   const M = PP_MEDIDOR;   // el medidor por partes del panel DEV (js/comun/dibujo/medidor-partes.js): apagado, pinta todo y no mide
-  if (!M.pinta('bandeja')) { /* quitada en el medidor */ } else if ((T.mask && T.mask.some(v => !v)) || bandeja) ppBandeja(c, T, g, bandeja === 'material' ? estilo.material : null, !!(estilo && estilo.relieve));   // con forma, bonita o del mundo (js/comun/dibujo/bandeja.js)
+  if (!M.pinta('bandeja')) { /* quitada en el medidor */ } else if ((T.mask && T.mask.some(v => !v)) || bandeja) (bandeja === 'marco' ? ppBandejaMarco(c, T, g, estilo.marco) : ppBandeja(c, T, g, bandeja === 'material' ? estilo.material : null, !!(estilo && estilo.relieve)));   // con forma, bonita o del mundo (js/comun/dibujo/bandeja.js)
   else if (PP_IMG.tablero) { c.imageSmoothingEnabled = PP_LISO; c.drawImage(PP_IMG.tablero, g.x - 34, g.y - 34, g.lado + 68, g.lado + 68); }
   else {
     c.beginPath(); c.roundRect(g.x - 14, g.y - 10 + 14, g.lado + 28, g.lado + 28, 36); c.fillStyle = '#c58ab8'; c.fill();
@@ -5836,11 +5836,11 @@ function ppHazBandeja(T, g, material, relieve = false) {
   return cv;
 }
 // la silicona de siempre: la franja de cada fila (el tono de sus burbujas, más claro) con una rayita entre franjas, como el molde
-function ppBandejaFranjas(fr, T, g, m) {
+function ppBandejaFranjas(fr, T, g, m, colorDe = ppColorFranja) {
   const n = T.n, cs = g.celda;
   for (let y = 0; y < n; y++) {
     const y0 = y ? y * cs : -m, y1 = y === n - 1 ? g.lado + m : (y + 1) * cs;
-    fr.fillStyle = ppColorFranja(y); fr.fillRect(-m, y0, g.lado + m * 2, y1 - y0);
+    fr.fillStyle = colorDe(y); fr.fillRect(-m, y0, g.lado + m * 2, y1 - y0);
     if (y) { fr.fillStyle = 'rgba(122,74,138,0.25)'; fr.fillRect(-m, y * cs - 1, g.lado + m * 2, 2); }
   }
 }
@@ -6047,6 +6047,54 @@ function ppBandejaAsientos(c, T, cs) {
     c.beginPath(); c.arc(cx, cy, r, Math.PI * 1.05, Math.PI * 1.75); c.strokeStyle = 'rgba(70,25,80,0.3)'; c.stroke();
     c.beginPath(); c.arc(cx, cy, r, Math.PI * 0.05, Math.PI * 0.75); c.strokeStyle = 'rgba(255,255,255,0.7)'; c.stroke();
   }
+}
+
+;
+// Fans of Pop · el MARCO del tablero de cada mundo (tarea 854, ADR 428): un marco ancho con el material que pinta Yoshi (arena, algodón, fieltro…)
+// y, dentro, las filas de color. Con la bandeja de la tienda puesta, solo cambia el color de las filas; sin ella, las filas son las del mundo
+// (`marco.filas`, js/comun/mundos/estilo-mundo.js). Se dibuja por código una vez por tablero y se guarda en un lienzo aparte, como bandeja.js.
+// De momento solo se ve en la alfa y en localhost (ppMarcoVale); sin el dibujo del material cargado, sale la bandeja de siempre.
+'use strict';
+// ¿este mundo lleva marco ahora? Solo en la alfa y en localhost, y con el dibujo del material ya cargado (si no, el tablero sale como siempre desde el principio)
+const ppMarcoVale = estilo => ppEsPruebas() && !!(estilo && estilo.marco && PP_IMG[estilo.marco.img]);
+const PP_MARCO_RADIO = Object.freeze({ fuera: 0.84, material: 0.78, dentro: 0.57, filas: 0.52 });   // radios de las manchas, en celdas
+
+// los colores de las filas: los de la bandeja puesta (si no es la de siempre) o los del mundo
+function ppMarcoFilas(marco) {
+  const B = ppBandejaActual();
+  return B.filas ? B.filas.map(([h, s, l]) => `hsl(${h} ${s}% ${l}%)`) : marco.filas;
+}
+function ppBandejaMarco(c, T, g, marco) {
+  const img = PP_IMG[marco.img];
+  if (!img) { ppBandeja(c, T, g, null, false); return; }   // el material aún no ha llegado: la bandeja de siempre
+  const B = ppBandejaActual(), clave = [T.n, T.mask.join(''), marco.img, B.id].join(':');   // las filas y el reflejo salen de la bandeja puesta
+  if (!T._marco || T._marco.clave !== clave) T._marco = { clave, cv: ppHazBandejaMarco(T, g, marco, img, ppMarcoFilas(marco), !!B.lujo) };
+  const m = 40;
+  c.imageSmoothingEnabled = true; c.drawImage(T._marco.cv, g.x - m, g.y - m, g.lado + m * 2, g.lado + m * 2);
+}
+// una pieza del lienzo recortada a la mancha de radio `radio`
+function ppMarcoRecorte(g, m, esc, T, radio, pinta) {
+  const [pieza, p] = ppBandejaLienzo(g, m, esc), [mascara, mk] = ppBandejaLienzo(g, m, esc);
+  ppBandejaMancha(mk, T, g.celda, g.celda * radio, '#000');
+  pinta(p);
+  p.setTransform(1, 0, 0, 1, 0, 0); p.globalCompositeOperation = 'destination-in'; p.drawImage(mascara, 0, 0);
+  return pieza;
+}
+function ppHazBandejaMarco(T, g, marco, img, filas, lujo) {
+  const m = 40, esc = 2, cs = g.celda, R = PP_MARCO_RADIO, W = g.lado + m * 2;
+  const [cv, c] = ppBandejaLienzo(g, m, esc);
+  c.save(); c.translate(0, 7); c.globalAlpha = 0.35; ppBandejaMancha(c, T, cs, cs * R.fuera, '#3a2a1a'); c.restore();   // sombra
+  ppBandejaMancha(c, T, cs, cs * R.fuera, marco.borde);
+  const material = ppMarcoRecorte(g, m, esc, T, R.material, p => p.drawImage(img, -m, -m, W, W));
+  const dentro = ppMarcoRecorte(g, m, esc, T, R.filas, p => {
+    ppBandejaFranjas(p, T, g, m, y => filas[y % filas.length]);
+    p.globalAlpha = 0.2; p.drawImage(img, -m, -m, W, W); p.globalAlpha = 1;   // un poco del material también en las filas
+    if (lujo) ppBandejaReflejo(p, g, m);
+  });
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(material, 0, 0); c.restore();
+  ppBandejaMancha(c, T, cs, cs * R.dentro, marco.borde);   // el borde de las filas
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(dentro, 0, 0); c.restore();
+  return cv;
 }
 
 ;

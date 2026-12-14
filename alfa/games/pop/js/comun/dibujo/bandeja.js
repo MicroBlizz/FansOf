@@ -101,11 +101,11 @@ function ppHazBandeja(T, g, material, relieve = false) {
   return cv;
 }
 // la silicona de siempre: la franja de cada fila (el tono de sus burbujas, más claro) con una rayita entre franjas, como el molde
-function ppBandejaFranjas(fr, T, g, m) {
+function ppBandejaFranjas(fr, T, g, m, colorDe = ppColorFranja) {
   const n = T.n, cs = g.celda;
   for (let y = 0; y < n; y++) {
     const y0 = y ? y * cs : -m, y1 = y === n - 1 ? g.lado + m : (y + 1) * cs;
-    fr.fillStyle = ppColorFranja(y); fr.fillRect(-m, y0, g.lado + m * 2, y1 - y0);
+    fr.fillStyle = colorDe(y); fr.fillRect(-m, y0, g.lado + m * 2, y1 - y0);
     if (y) { fr.fillStyle = 'rgba(122,74,138,0.25)'; fr.fillRect(-m, y * cs - 1, g.lado + m * 2, 2); }
   }
 }

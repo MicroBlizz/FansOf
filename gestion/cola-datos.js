@@ -7,7 +7,7 @@
 // última vez) y sube lo que ha cambiado aquí; así Pepins y Arkioner ven lo mismo y lo que GitHub borra a los 90 días se queda. Guía: docs/guia/herramientas/cola-actions.md.
 'use strict';
 const COLA_DATOS = (() => {
-  const { MUESTRAS, leerTitulo, etiquetaWf, esGenerar, flujoDe, tiempoDe, recursoDe, reintentos, entregadas, variantesDe, compararLotes, carrilDe, duracionRun, duracionPaso, cadencias, mediaCadencia } = COLA_MEDIDA;
+  const { MUESTRAS, leerTitulo, etiquetaWf, esGenerar, flujoDe, tiempoDe, recursoDe, reintentos, entregadas, bytesPorRun, variantesDe, compararLotes, carrilDe, duracionRun, duracionPaso, cadencias, mediaCadencia } = COLA_MEDIDA;
   const P = 'fansof.gestion.cola.';
   // las claves que «Borrar lo guardado» quita (el token y el límite semanal son ajustes y se quedan)
   const K = { runs: P + 'runs', hist: P + 'historial', activos: P + 'activos', carriles: P + 'carriles', durs: P + 'duraciones-2', recs: P + 'recursos', plan: P + 'plan', foto: P + 'foto', sync: P + 'sync' };
@@ -29,6 +29,17 @@ const COLA_DATOS = (() => {
 
   const SOLAPE = 5 * 60e3;   // al bajar del servidor «desde la última vez», 5 min de margen por lo que otro guardaba a la vez
   const TROZO = 1000;        // runs por llamada al subir
+
+  /** Bytes que ocupan los artefactos no caducados del repo (páginas de 100, con un tope de páginas por si algo va muy mal). */
+  async function espacioArtefactos(gh) {
+    let total = 0;
+    for (let pag = 1; pag <= 30; pag++) {
+      const lista = (await gh('/actions/artifacts?per_page=100&page=' + pag)).artifacts || [];
+      lista.forEach(a => { if (!a.expired) total += a.size_in_bytes; });
+      if (lista.length < 100) break;
+    }
+    return total;
+  }
 
   /**
    * Lee GitHub y devuelve la foto de la cola. `gh(ruta)` llama a la API; `prever(parte, n)` va fijando el plan de la barra de avance; `todo`: releer todo.
@@ -117,12 +128,16 @@ const COLA_DATOS = (() => {
     for (const rs of Object.values(porWf)) { const d = rs.map(r => cache[r.id]).filter(x => x > 0); if (d.length) medias[etiquetaWf(rs[0])] = media(d); }
     Object.entries(muestras).forEach(([f, d]) => { if (d.length) medias[f] = mediaCadencia(d); });
 
-    // 5. Recursos terminados: tamaño del artefacto (solo si tiene menos de un día; si no, ya no está) y tipo del título (sin tipo: imagen).
+    // 5. Recursos terminados: tamaño de lo que entregó (de los mensajes de la rama «recursos», una sola llamada; si un run no sale ahí, del artefacto, solo si tiene menos de un día) y tipo del título (sin tipo: imagen).
     const reint = reintentos(hechos), piezas = r => entregadas(r, reint);   // un lote en failure entrega las piezas buenas (ver entregadas en cola-medida.js)
     const sinVer = hechos.filter(r => esGenerar(r) && piezas(r) > 0 && (gs[r.id] === undefined || (todo && ahora - ms(r.updated_at) < DIA)));
-    const conArtefacto = sinVer.filter(r => ahora - ms(r.updated_at) < DIA).slice(0, todo ? Infinity : 10);
+    let enRama = {};
+    if (sinVer.length) { prever('rama', 1); try { enRama = bytesPorRun(await gh('/commits?sha=recursos&per_page=100')); } catch (e) { enRama = {}; } }   // sin la rama (o sin permiso): el camino de los artefactos
+    sinVer.forEach(r => { if (enRama[r.id] !== undefined) nota(r, enRama[r.id], piezas(r)); });
+    const sinRama = sinVer.filter(r => enRama[r.id] === undefined);
+    const conArtefacto = sinRama.filter(r => ahora - ms(r.updated_at) < DIA).slice(0, todo ? Infinity : 10);
     sinVer.forEach(r => cambiados.add(String(r.id)));
-    sinVer.filter(r => ahora - ms(r.updated_at) >= DIA).forEach(r => nota(r, 0, piezas(r)));
+    sinRama.filter(r => ahora - ms(r.updated_at) >= DIA).forEach(r => nota(r, 0, piezas(r)));
     prever('artefactos', conArtefacto.length);
     await enLotes(conArtefacto, LOTE, async r => nota(r, (await gh('/actions/runs/' + r.id + '/artifacts')).artifacts.filter(x => !x.expired).reduce((t, x) => t + x.size_in_bytes, 0), piezas(r)));
     guardar(K.recs, gs);
@@ -167,6 +182,9 @@ const COLA_DATOS = (() => {
     let online = null, aviso = '';
     try { online = new Set((await gh('/actions/runners?per_page=100')).runners.filter(r => r.status === 'online').flatMap(r => r.labels.map(l => l.name))); }
     catch (e) { aviso = 'No puedo ver los runners (el token necesita Administration: lectura). Los doy por encendidos.'; }
+    // 8. Espacio de artefactos de GitHub (tope de 500 MB del plan; herramientas/artefactos.py avisa desde el workflow). Si el token no puede leerlos, no se enseña nada.
+    let artefactos = null;
+    try { artefactos = await espacioArtefactos(gh); } catch (e) { artefactos = null; }
     aviso = [aviso, ...avisos].filter(Boolean).join(' ');
     const ids = [...new Set(trabajos.map(t => t.carril))];
     if (online) online.forEach(l => { if (l.startsWith('yoshi') && !ids.includes(l)) ids.push(l); });
@@ -181,7 +199,7 @@ const COLA_DATOS = (() => {
     const minuto = t => { const d = new Date(t); return d.getHours() * 60 + d.getMinutes(); };
     const resumen = modo => { const hy = COLA_SEMAFORO.historial(hechos, carriles, ahora, modo); return { ultimoFin: hy.ultimoFin, rachaIni: hy.rachaIni, suele: COLA_SEMAFORO.sueleEncender(hy.encendidos.map(minuto)) }; };
     const yoshi = { generar: resumen('generar'), pruebas: resumen('pruebas') };
-    const snap = { trabajos, extra, carriles: carrilesSnap, yoshi, medias, recursos, lotes: compararLotes(hechos, cache), fallidas: COLA_CONTROL.fallidas(hechos, ahora), caducadas: COLA_CONTROL.caducadas(hechos, ahora), actualizado: ahora, pendientes: faltan.length - nuevas.length, aviso,
+    const snap = { trabajos, extra, carriles: carrilesSnap, yoshi, medias, recursos, lotes: compararLotes(hechos, cache), fallidas: COLA_CONTROL.fallidas(hechos, ahora), caducadas: COLA_CONTROL.caducadas(hechos, ahora), artefactos, actualizado: ahora, pendientes: faltan.length - nuevas.length, aviso,
       guardados: hechos.length, historialCompleto: !!hist.completo, compartido: !!servidor && !avisos.length };
     guardar(K.foto, snap);
     return snap;

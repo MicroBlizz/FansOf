@@ -131,5 +131,11 @@ const COLA_MEDIDA = (() => {
     const lim = tope(d), ok = d.filter(x => x <= lim);
     return { seg: media(ok), n: ok.length };
   }
-  return { MUESTRAS, USD, ETIQUETA, MINUTOS_IMAGEN_LOTE, leerTitulo, variantesDe, tiempoDe, recursoDe, compararLotes, reintentos, entregadas, tipoDeTitulo, etiquetaWf, esGenerar, flujoDe, mediaFiable, sinMedia, carrilDe, duracionRun, duracionPaso, cadencias, mediaCadencia };
+  /** Bytes que entregó cada pedido, leídos de los mensajes de los commits de la rama «recursos» («Pedido <run>: salida y modelos · <n> bytes», lo escribe guardar_salida.py). {run: bytes}; lo que no encaja se salta. */
+  function bytesPorRun(commits) {
+    const m = {};
+    (commits || []).forEach(c => { const x = /^Pedido (\d+): salida y modelos · (\d+) bytes/.exec(String((c && c.commit && c.commit.message) || '')); if (x && m[x[1]] === undefined) m[x[1]] = Number(x[2]); });
+    return m;
+  }
+  return { MUESTRAS, USD, ETIQUETA, MINUTOS_IMAGEN_LOTE, leerTitulo, variantesDe, tiempoDe, recursoDe, compararLotes, reintentos, entregadas, tipoDeTitulo, etiquetaWf, esGenerar, flujoDe, mediaFiable, sinMedia, carrilDe, duracionRun, duracionPaso, cadencias, mediaCadencia, bytesPorRun };
 })();

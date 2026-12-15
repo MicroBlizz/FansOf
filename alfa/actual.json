@@ -1,8 +1,8 @@
 {
- "build": 2001,
- "hash": "17ce99a",
- "fecha": "2026-12-15T21:24:35Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-wdx3ry",
+ "build": 2002,
+ "hash": "adf7d27",
+ "fecha": "2026-12-15T21:54:40Z",
+ "mensaje": "Pop: el tick de un exclusivo cogido sigue saliendo con el arte flocado (tarea 857)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

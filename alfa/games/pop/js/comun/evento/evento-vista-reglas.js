@@ -24,6 +24,12 @@ const PP_EVENTO_VISTA = Object.freeze((() => {
     }
     return Object.freeze(lista);
   }
+  // el regalo flocado de un tramo (clave de img-liso/): abierto si ya está cogido, dorado si es exclusivo, cofre si el premio es un cofre y, si no, rojo, verde o azul por turnos;
+  // null si Yoshi aún no ha dado esa imagen (`tieneImg(clave)`): entonces va la cajita de código
+  function regalo(T, tieneImg) {
+    const clave = T.estado === 'cogido' ? 'ev-regalo-abierto' : T.exclusivo ? 'ev-regalo-oro' : T.premio.cofre ? 'ev-cofre' : ['ev-regalo-rojo', 'ev-regalo-verde', 'ev-regalo-azul'][T.k % 3];
+    return tieneImg(clave) ? clave : null;
+  }
   // los copos de lo que acaba de pasar en el nivel (T.evento de ppEventoHecha: { n, subio } o null)
   function linea(ev) {
     if (!ev || !(ev.n > 0)) return null;
@@ -54,5 +60,5 @@ const PP_EVENTO_VISTA = Object.freeze((() => {
     const tope = PP_EVENTO.TRAMOS[PP_EVENTO.TRAMOS.length - 1].copos;
     return Math.max(0, Math.min(100, Math.round(copos * 100 / tope)));
   }
-  return Object.freeze({ NOMBRES, tramos, nodos, linea, siguiente, separa, exclusivo, tiene, copitos, relleno });
+  return Object.freeze({ NOMBRES, tramos, nodos, linea, siguiente, separa, exclusivo, tiene, copitos, relleno, regalo });
 })());

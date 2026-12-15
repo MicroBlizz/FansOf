@@ -28,6 +28,7 @@ const PP_EVENTO_DIBUJO = Object.freeze((() => {
   // la guirnalda de arriba: cuatro cuelgues con lucecitas de colores (se ajusta al ancho; las bombillas siguen redondas)
   const LUCES = ['#ff3b5c', '#ffd64a', '#3ec86a', '#4aa8e8', '#ff7ec0'];
   const guirnalda = () => {
+    if (ppTieneImg('ev-guirnalda')) return '<img class="pp-ev-guirn" src="img-liso/ev-guirnalda.png" alt="">';   // la flocada de Yoshi; sin ella, la de código
     let luces = '', k = 0;
     for (let s = 0; s < 4; s++) for (const t of [0.12, 0.37, 0.63, 0.88]) {
       const x = (s + t) * 100, y = 4 + 52 * t * (1 - t), c = LUCES[k++ % LUCES.length];
@@ -43,7 +44,7 @@ const PP_EVENTO_DIBUJO = Object.freeze((() => {
     + '<circle cx="-7" cy="6" r="2.6" fill="#1f3a5a"/><circle cx="7" cy="6" r="2.6" fill="#1f3a5a"/><path d="M-3 11q3 3 6 0" fill="none" stroke="#1f3a5a" stroke-width="2" stroke-linecap="round"/>'
     + '<circle cx="-13" cy="11" r="3.4" fill="#ff7ec0"/><circle cx="13" cy="11" r="3.4" fill="#ff7ec0"/><circle cx="-14" cy="-6" r="3" fill="#ff3b5c"/><circle cx="12" cy="-12" r="3" fill="#ffd64a"/></g>';
   // el fondo de abajo: montañas de nieve, suelo rosa claro y dos abetos
-  const paisaje = () => '<svg viewBox="0 0 400 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 120L70 56l50 50 60-74 70 84 60-50 90 74v60H0z" fill="#e3f4ff"/>'
+  const paisaje = () => ppTieneImg('ev-fondo-flocado') ? '' : '<svg viewBox="0 0 400 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 120L70 56l50 50 60-74 70 84 60-50 90 74v60H0z" fill="#e3f4ff"/>'
     + '<path d="M62 66l8-10 9 9-8 4zM172 44l8-12 10 14-9 4z" fill="#fff"/><path d="M0 150Q80 120 170 146T400 138v52H0z" fill="#fff"/><path d="M0 170Q100 150 220 168T400 160v30H0z" fill="#ffeaf3"/>'
     + abeto(42, 136, 0.95) + abeto(356, 142, 0.8) + '</svg>';
   // los exclusivos de Navidad, cada uno su dibujo (el catálogo real los sustituirá)

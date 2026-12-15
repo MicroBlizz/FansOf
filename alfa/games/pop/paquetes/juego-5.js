@@ -4173,7 +4173,11 @@ const PP_TABLERO_VIDA_R = Object.freeze((() => {
   const vivo = (t0, t, dura = DURA) => t >= t0 && t - t0 < dura;
   // ¿salta el compañero? cuando el combo sube y ya es de 2 o más (cuando sale el letrero)
   const salta = (antes, ahora) => ahora >= 2 && ahora > antes;
-  return { ESPERA, DURA, PISTA, pista, ocioso, firma, vivo, TOPE_DIA, PROB, VUELVE, FRASES, cuentaHoy, moneda, cositaEn, seVe, revienta, cruces, porFila, frase, salta };
+  // ¿puede el compañero señalar con la manita la burbuja buena? Solo en los niveles normales (dif falso; Difícil y Pesadilla no) y
+  // MANITAS veces por nivel: regalar la jugada estropeaba los retos (Pepins 15-12-2026)
+  const MANITAS = 1;
+  const manita = (dif, dadas) => !dif && dadas < MANITAS;
+  return { MANITAS, manita, ESPERA, DURA, PISTA, pista, ocioso, firma, vivo, TOPE_DIA, PROB, VUELVE, FRASES, cuentaHoy, moneda, cositaEn, seVe, revienta, cruces, porFila, frase, salta };
 })());
 if (typeof module !== 'undefined') module.exports = PP_TABLERO_VIDA_R;
 
@@ -4189,14 +4193,14 @@ if (typeof module !== 'undefined') module.exports = PP_TABLERO_VIDA_R;
 'use strict';
 const PP_TABLERO_VIDA = (() => {
   const R = PP_TABLERO_VIDA_R, LUZ = 0.6, TIEMBLA = 0.35, SALTO = 0.6, LADO = 76;
-  const est = { T: null, ocultas: {}, bocas: [], comp: null, combo: 0, salto: -Infinity, frase: 0, bocadillo: null, firma: '', cambio: 0, avisado: false };
+  const est = { T: null, ocultas: {}, bocas: [], comp: null, combo: 0, salto: -Infinity, frase: 0, bocadillo: null, firma: '', cambio: 0, avisado: false, manitas: 0 };
   const ahora = () => PP_FONDO_AGUA.ultimoT() || 0;
   // ¿hay vida en el tablero T? En un nivel del camino (no en la portada ni en los duelos) y sin «Ahorro de batería»
   const enNivel = T => !!T && !!T.d && !T.nim && PP_AHORRO.flotantes();
   const activo = T => enNivel(T) && T === est.T && PP_PANT.actual === 'sala' && !!PP_P && PP_P.T === T;
   // la primera vez que se pinta un tablero nuevo (pinta): todo de cero, el compañero del mundo si ya es tuyo y Lola lo explica (una vez cada cosa)
   function empieza(T) {
-    Object.assign(est, { T, ocultas: {}, bocas: [], comp: null, combo: 0, salto: -Infinity, bocadillo: null, firma: '', cambio: ahora(), avisado: false });
+    Object.assign(est, { T, ocultas: {}, bocas: [], comp: null, combo: 0, salto: -Infinity, bocadillo: null, firma: '', cambio: ahora(), avisado: false, manitas: 0 });
     if (!enNivel(T)) return;
     const id = (PP_RESCATES[T.d.mundo] || [])[0];
     if (id && ppCole().tiene[id]) est.comp = id;
@@ -4216,10 +4220,10 @@ const PP_TABLERO_VIDA = (() => {
   function compSitio(T) { const b = ppGeomBase(T.n); return { x: b.x + LADO * 0.55, y: b.y - LADO * 0.42 }; }
   // el bocadillo (como el de Lola): `txt` ya dicho en el idioma de la partida, y `pista`, la burbuja a la que apunta la manita (-1: ninguna)
   function habla(txt, pista) { est.bocadillo = { txt, pista, t0: ahora() }; est.salto = ahora(); play('ppPista'); }
-  // al tocarlo: la pista de lo que falta; si no hay, una frase de ánimo
+  // al tocarlo: la pista de lo que falta (una por nivel y nunca en Difícil ni Pesadilla, Pepins 15-12); si no toca, una frase de ánimo
   function dice(T) {
-    const i = R.pista(T.sol);
-    if (i >= 0) habla(tr(R.PISTA), i); else habla(tr(R.frase(est.frase++)), -1);
+    const i = R.manita(T.d.dif, est.manitas) ? R.pista(T.sol) : -1;
+    if (i >= 0) { habla(tr(R.PISTA), i); est.manitas++; } else habla(tr(R.frase(est.frase++)), -1);
   }
   // ¿hay algo más hablando o mandando en el tablero (Lola, una ayuda o una habilidad)? Entonces el compañero no avisa solo
   const ocupado = T => !!PP_LOLA.actual || PP_LOLA.cola.length > 0 || !!PP_AYUDA.modo || !!T.habModo;

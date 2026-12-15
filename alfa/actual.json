@@ -1,8 +1,8 @@
 {
- "build": 2002,
- "hash": "adf7d27",
- "fecha": "2026-12-15T21:54:40Z",
- "mensaje": "Pop: el tick de un exclusivo cogido sigue saliendo con el arte flocado (tarea 857)",
+ "build": 2003,
+ "hash": "edfb21b",
+ "fecha": "2026-12-15T22:19:23Z",
+ "mensaje": "Pop: el compañero de arriba señala la burbuja buena una vez por nivel y nunca en Difícil ni Pesadilla (Pepins 15-12, tarea 764)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

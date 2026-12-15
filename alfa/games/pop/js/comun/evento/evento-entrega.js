@@ -3,15 +3,14 @@
 // SAVE.evento (además de lo de evento-juego.js): exclusivos [{ tipo, id }], entregados [{ dado, exclusivo }] (ya dados, por contar), bienvenida (id del evento) y estreno (1 sin tocar, 2 visto).
 'use strict';
 /* ---------- los exclusivos: UN solo punto de enganche ---------- */
-// ¿hay catálogo real de este tipo (avatar, marco, compañero, skin)? Lo dice evento-catalogo.js (ppEventoCatalogoHay); las skins, no (tarea 708): solo se apuntan y dan 100 monedas
+// ¿hay catálogo real de este tipo (avatar, marco, compañero, skin)? Lo dice evento-catalogo.js (ppEventoCatalogoHay); la skin es un pop de la biblioteca (tarea 708, PP_POPS_JUEGO.da)
 // entrega un exclusivo { tipo, id }: lo apunta en SAVE.evento.exclusivos y, la primera vez, lo da de verdad (ppEventoCatalogoDa: el compañero a la colección; el marco y el avatar
-// son tuyos al apuntarse) o, si la skin no tiene catálogo, da sus 100 monedas. Devuelve { tipo, id, nombre (el de su catálogo), monedas }
+// son tuyos al apuntarse) y la skin entra en la biblioteca de pops. Devuelve { tipo, id, nombre (el de su catálogo) }
 function ppEventoEntregaExclusivo(ex) {
-  const v = PP_EVENTO_VISTA.exclusivo(ex, ppEventoCatalogoHay), r = Object.freeze({ ...v, nombre: ppEventoNombre(ex, v.nombre) });
+  const v = PP_EVENTO_VISTA.exclusivo(ex), r = Object.freeze({ ...v, nombre: ppEventoNombre(ex, v.nombre) });
   SAVE.evento = SAVE.evento || {};
   const lista = SAVE.evento.exclusivos = SAVE.evento.exclusivos || [];
   if (!PP_EVENTO_VISTA.tiene(lista, ex)) { lista.push({ tipo: ex.tipo, id: ex.id }); ppEventoCatalogoDa(ex); }
-  if (r.monedas) ppDaPremio({ monedas: r.monedas });
   return r;
 }
 // da un premio de un tramo (el cofre se abre aquí, con azar: solo se gana jugando, ADR 004). Devuelve { dado, exclusivo } con lo que se ha dado (o null en exclusivo)
@@ -59,8 +58,7 @@ function ppVentanaEventoEntregada() {
 // lo dado en HTML: lo de siempre con sus iconos y, si hay exclusivo, «¡Nuevo! <nombre>» con su dibujo
 function ppEventoPremioHtml(r) {
   const nuevo = r.exclusivo ? `<p class="pp-ev-nuevo">${PP_EVENTO_DIBUJO.exclusivo(r.exclusivo.tipo, r.exclusivo.id, 56)}<b>${tr('¡Nuevo! {n}', { n: tr(r.exclusivo.nombre) })}</b></p>` : '';
-  const todo = { ...r.dado, monedas: (r.dado.monedas || 0) + (r.exclusivo ? r.exclusivo.monedas : 0) };   // la skin sin catálogo da 100 monedas más
-  const sueltas = todo.monedas || Object.keys(r.dado).length ? ppPremioCandyHtml(todo, 30) : '';
+  const sueltas = Object.keys(r.dado).length ? ppPremioCandyHtml(r.dado, 30) : '';
   return nuevo + sueltas;
 }
 // al llegar al camino (js/comun/pase/pase.js): lo entregado solo y, la primera vez, Lola enseñando el botón nuevo. true si ha salido algo

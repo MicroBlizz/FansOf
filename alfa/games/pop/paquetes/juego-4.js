@@ -1728,11 +1728,12 @@ function ppBandejaParaTablero(estilo, idPuesta, conMarco = false) {
 }
 
 ;
-// Fans of Pop · Los 43 pops de la biblioteca (tarea 708, ADR 422): qué pops hay, de qué mundo sale cada uno y si su cara va en tinta clara.
+// Fans of Pop · Los 44 pops de la biblioteca (tarea 708, ADR 422): qué pops hay, de qué mundo (o evento) sale cada uno y si su cara va en tinta clara.
 // Solo datos. Las reglas (cuándo se gana, brillante, maestría, cofre) están en pops-reglas.js; los dibujos, en img-liso/pops/<id>-arriba|abajo|doble.png
 // (herramientas/comfyui/pop/preparar_skins_mundo.py), salvo el liso (b-rosa-*) y el arriba y abajo del botón (bm-boton-rosa-*).
 // `mundo` es el índice en PP_MUNDOS (0 = Jardín): ganar ese mundo da el pop. Los clásicos botón, macaron y helado salen con los mundos 1 a 3,
-// junto al pop nuevo de ese mundo; el liso se tiene siempre. `tinta: 'clara'` = pop oscuro, la cara se pinta clara.
+// junto al pop nuevo de ese mundo; el liso se tiene siempre. Los `especial` no salen de un mundo: `origen: 'evento'` es un premio del Mundo de Nieve
+// (tarea 857; lo da PP_POPS_JUEGO.da). `arte: false` = su dibujo aún no está en img-liso/pops/: ni se puede poner ni sale su ventana (se quita al llegar el arte; los 44 ya lo tienen). `tinta: 'clara'` = pop oscuro, la cara se pinta clara.
 'use strict';
 const PP_POPS = Object.freeze([
   { id: 'liso', tipo: 'clasico', gratis: true },
@@ -1777,7 +1778,8 @@ const PP_POPS = Object.freeze([
   { id: 'agujeros', tipo: 'mundo', mundo: 36, tinta: 'clara' },
   { id: 'galaxia', tipo: 'mundo', mundo: 37 },
   { id: 'estrellas', tipo: 'mundo', mundo: 38, tinta: 'clara' },
-  { id: 'portal', tipo: 'mundo', mundo: 39, tinta: 'clara' }
+  { id: 'portal', tipo: 'mundo', mundo: 39, tinta: 'clara' },
+  { id: 'navidad', tipo: 'especial', origen: 'evento' }
 ].map(Object.freeze));
 
 ;
@@ -1827,9 +1829,19 @@ const PP_POPS_R = (() => {
     return { E: { ...E, tiene, brillo }, nuevos, brillantes };
   }
 
+  // ¿tiene su dibujo? (los de `arte: false` aún no: no se enseñan ni se ponen)
+  const conArte = (id, lista = PP_POPS) => lista.some(p => p.id === id && p.arte !== false);
+
   function pon(E, id) {
     if (id === null) return { ...E, puesta: null };
-    return E.tiene[id] ? { ...E, puesta: id } : E;
+    return E.tiene[id] && conArte(id) ? { ...E, puesta: id } : E;
+  }
+
+  // da un pop que no sale de un mundo (los `especial`: premio de evento). Devuelve { E, nuevo }: nuevo es false si ya estaba o no existe
+  function da(E, id, lista = PP_POPS) {
+    const p = lista.find(x => x.id === id);
+    if (!p || p.tipo !== 'especial' || E.tiene[id]) return { E, nuevo: false };
+    return { E: { ...E, tiene: { ...E.tiene, [id]: true } }, nuevo: true };
   }
 
   const nivel = (n, topes) => topes.filter(t => n >= t).length;
@@ -1852,7 +1864,7 @@ const PP_POPS_R = (() => {
 
   const cuenta = (E, lista = PP_POPS) => ({ tiene: lista.filter(p => E.tiene[p.id]).length, total: lista.length });
 
-  const porVer = E => PP_POPS.filter(p => p.id !== LISO && E.tiene[p.id] && !E.vistos[p.id]).map(p => p.id);
+  const porVer = E => PP_POPS.filter(p => p.id !== LISO && p.arte !== false && E.tiene[p.id] && !E.vistos[p.id]).map(p => p.id);
   // los brillantes que aún no se han enseñado en su ventana «¡Tu pop brilla!»
   const brilloPorVer = E => PP_POPS.filter(p => E.brillo[p.id] && !E.brilloVisto[p.id]).map(p => p.id);
   // Los sonidos que tienes (tarea 863, Pepins 13-12-2026: «seleccionable también»): uno por cada tema de los pops que tienes, en el orden
@@ -1875,7 +1887,7 @@ const PP_POPS_R = (() => {
   }
   const tintaClara = (id, lista = PP_POPS) => lista.some(p => p.id === id && p.tinta === 'clara');
 
-  return Object.freeze({ nuevo, normaliza, alDia, pon, revienta, maestria, dorado, cofresPorDar, daCofre, cuenta, porVer, brilloPorVer, visto, sprite, tintaClara, sonidos, ponSonido });
+  return Object.freeze({ nuevo, normaliza, alDia, pon, da, conArte, revienta, maestria, dorado, cofresPorDar, daCofre, cuenta, porVer, brilloPorVer, visto, sprite, tintaClara, sonidos, ponSonido });
 })();
 
 ;
@@ -1930,6 +1942,14 @@ const PP_POPS_JUEGO = (() => {
     SAVE.pops = R.pon(estado(), id);
     ppGuarda();
     if (SAVE.pops.puesta) carga(SAVE.pops.puesta);
+  }
+
+  // da un pop de evento (R.da): true si es nuevo. Solo en pruebas, como todo
+  function da(id) {
+    if (!activo()) return false;
+    const r = R.da(estado(), id);
+    if (r.nuevo) { SAVE.pops = r.E; ppGuarda(); }
+    return r.nuevo;
   }
 
   const puesta = () => (activo() && SAVE.pops ? SAVE.pops.puesta : null);
@@ -2021,7 +2041,7 @@ const PP_POPS_JUEGO = (() => {
     return PP_POPS_TINTE.de(k, fila);
   }
 
-  return Object.freeze({ activo, estado, mundosDe, alDia, carga, pon, puesta, presta, prestadoAhora, delMomento, sonido, sonidos, ponSonido, brillante, estiloCon, sprite, alReventar, cofres, abreCofre, marcaVistos });
+  return Object.freeze({ activo, estado, mundosDe, alDia, da, carga, pon, puesta, presta, prestadoAhora, delMomento, sonido, sonidos, ponSonido, brillante, estiloCon, sprite, alReventar, cofres, abreCofre, marcaVistos });
 })();
 
 ;
@@ -6614,7 +6634,7 @@ const PP_EVENTO = Object.freeze((() => {
 ;
 // Fans of Pop · NIVELES del Mundo de Nieve (evento de Navidad, tarea 857): 12 niveles FIJOS por datos, fuera de PP_MUNDOS y sin pasar por el generador.
 // Cada fila de la tabla trae su forma, sus dobles, el límite de toques y la probabilidad `pasa`; el óptimo se calcula al pedir la ficha (ppOptimo, js/comun/mundos/niveles.js).
-// El dibujo (fondo y burbujas) se pide prestado a la Heladería (mundo 3, índice 2: PP_MUNDOS[2]); el 12 es el jefe, en tablero normal (sin duelo).
+// Las burbujas se piden prestadas a la Heladería (mundo 3, índice 2: PP_MUNDOS[2]); el fondo es `fondo-nieve` (Yoshi) y, si falta, el de la Heladería (ppFondoDeNivel); el 12 es el jefe, en tablero normal (sin duelo).
 'use strict';
 const PP_EVENTO_MUNDO = 2;   // la Heladería: fondo-heladeria y el copo como icono, lo más nevado que hay
 // forma (# burbuja, . hueco), dobles (posiciones de las que piden dos golpes), límite y pasa (cuánta gente lo pasa con ese límite; baja al final)
@@ -6641,7 +6661,7 @@ function ppEventoFicha(l) {
   t.forma.forEach((fila, y) => [...fila].forEach((c, x) => { if (c === '#') { mask[y * n + x] = 1; need[y * n + x] = 1; } }));
   for (const i of t.dobles) need[i] = 2;
   const opt = ppOptimo(n, mask, need, 80000, null);
-  return { evento: true, g: 'e' + l, l, mundo: PP_EVENTO_MUNDO, dif: false, lado: n, mask, need, esp: null, opt, minimo: opt.length, limite: t.limite, pasa: t.pasa,
+  return { evento: true, g: 'e' + l, l, mundo: PP_EVENTO_MUNDO, fondo: 'fondo-nieve', dif: false, lado: n, mask, need, esp: null, opt, minimo: opt.length, limite: t.limite, pasa: t.pasa,
     jefe: l === PP_EVENTO_JEFE, dificil: false, tutorial: false, amigos: 0, equipo: null, lo: false, reg: null, nim: false };
 }
 
@@ -6695,7 +6715,6 @@ function ppEventoEntra(l) {
 const PP_EVENTO_VISTA = Object.freeze((() => {
   // nombre (en español, pasa por tr() al enseñarlo) de cada exclusivo: «tipo:id»; si falta, se dice el id. El catálogo real lo hará otro nodo (ppEventoEntregaExclusivo)
   const NOMBRES = Object.freeze({ 'avatar:duende': 'Duende', 'skin:bola-navidad': 'Bola de Navidad', 'marco:acebo': 'Marco de acebo', 'companero:copito': 'Muñeco de Nieve' });
-  const MONEDAS_SKIN = 100;   // sin las skins de Pop (tarea 708), el tramo de skin da estas monedas además (Pepins)
   // cada tramo con su estado: 'cogido', 'listo' (alcanzado y sin recoger) o 'cerrado' (aún no se llega)
   function tramos(estado) {
     const alcanzados = PP_EVENTO.tramo(estado.copos);
@@ -6729,11 +6748,10 @@ const PP_EVENTO_VISTA = Object.freeze((() => {
     const { exclusivo, ...base } = premio;
     return Object.freeze({ base: Object.freeze(base), exclusivo: exclusivo || null });
   }
-  // qué pasa al entregar un exclusivo: su nombre y las monedas de más (la skin, mientras no haya catálogo de skins; hayCatalogo(tipo) lo dice el juego)
-  function exclusivo(ex, hayCatalogo) {
+  // qué pasa al entregar un exclusivo: su tipo, su id y su nombre (el de NOMBRES o, si falta, el id)
+  function exclusivo(ex) {
     const clave = ex.tipo + ':' + ex.id;
-    const sinCatalogo = !(typeof hayCatalogo === 'function' && hayCatalogo(ex.tipo));
-    return Object.freeze({ tipo: ex.tipo, id: ex.id, nombre: Object.hasOwn(NOMBRES, clave) ? NOMBRES[clave] : ex.id, monedas: ex.tipo === 'skin' && sinCatalogo ? MONEDAS_SKIN : 0 });
+    return Object.freeze({ tipo: ex.tipo, id: ex.id, nombre: Object.hasOwn(NOMBRES, clave) ? NOMBRES[clave] : ex.id });
   }
   // ¿ya está apuntado ese exclusivo en la lista guardada?
   const tiene = (lista, ex) => (lista || []).some(x => x.tipo === ex.tipo && x.id === ex.id);
@@ -6746,12 +6764,12 @@ const PP_EVENTO_VISTA = Object.freeze((() => {
     const tope = PP_EVENTO.TRAMOS[PP_EVENTO.TRAMOS.length - 1].copos;
     return Math.max(0, Math.min(100, Math.round(copos * 100 / tope)));
   }
-  return Object.freeze({ NOMBRES, MONEDAS_SKIN, tramos, nodos, linea, siguiente, separa, exclusivo, tiene, copitos, relleno });
+  return Object.freeze({ NOMBRES, tramos, nodos, linea, siguiente, separa, exclusivo, tiene, copitos, relleno });
 })());
 
 ;
 // Fans of Pop · MUNDO DE NIEVE, dibujos de código (tarea 857): el copo kawaii (azul hielo con borde dorado), las estrellas, el gorro del jefe, el marco navideño (guirnalda, acebo, paisaje) y el dibujo de cada premio.
-// Son provisionales: cuando llegue el arte de Yoshi basta con subir la imagen `img-liso/ev-<clave>.png` (ev-copo, ev-gorro, ev-<tipo>-<id>) y sale ella en vez de este dibujo.
+// El arte de Yoshi ya está (ev-copo, ev-gorro); estos son el repuesto si una imagen falta. Para otra pieza basta con subir la imagen `img-liso/ev-<clave>.png` (ev-copo, ev-gorro, ev-<tipo>-<id>) y sale ella en vez de este dibujo.
 // Aquí solo se arman textos HTML y SVG; nada de partida guardada ni reloj. Los estilos, en css/evento.css.
 'use strict';
 const PP_EVENTO_DIBUJO = Object.freeze((() => {
@@ -6828,11 +6846,14 @@ const PP_EVENTO_DIBUJO = Object.freeze((() => {
 // · 'marco:acebo' es el marco `acebo` del perfil y 'avatar:duende', la pegatina `duende` (el avatar premiable más sencillo: el personaje del perfil es un amigo del álbum con sus cifras de
 //   juego); ambos del catálogo del perfil (js/comun/coleccion/perfil-catalogo.js, `evento: true`), tuyos mientras estén apuntados (ppEventoPerfil, que lee perfil-juego.js; sin `logro`: el servidor aún no los conoce).
 // · 'companero:copito' es el compañero `muneco` (js/comun/coleccion/companeros-evento.js; Copito ya es un amigo del Jardín), que se entrega con ppViaGana.
-// La skin sigue sin catálogo (tarea 708). Todo el evento solo sale en la alfa y en desarrollo (ppEsPruebas).
+// · 'skin:bola-navidad' es el pop `navidad` de la biblioteca de pops (js/comun/pops/, tarea 708); entra con PP_POPS_JUEGO.da. Todo el evento solo sale en la alfa y en desarrollo (ppEsPruebas).
 'use strict';
-// los exclusivos que el juego ya sabe dar de verdad: el avatar y el marco siempre (están en el perfil) y el compañero si PP_COMP_EV está cargado (solo en pruebas)
+// el pop de la biblioteca de cada exclusivo 'skin'
+const PP_EVENTO_POP = Object.freeze({ 'bola-navidad': 'navidad' });
+// los exclusivos que el juego ya sabe dar de verdad: el avatar y el marco siempre (están en el perfil), el compañero si PP_COMP_EV está cargado y la skin si lo está la biblioteca de pops (solo en pruebas)
 function ppEventoCatalogoHay(tipo) {
   if (tipo === 'companero') return typeof PP_COMP_EV !== 'undefined' && !!PP_COMP_EV;
+  if (tipo === 'skin') return typeof PP_POPS_JUEGO !== 'undefined' && !!PP_POPS_JUEGO;
   return tipo === 'avatar' || tipo === 'marco';
 }
 // el id del compañero de un exclusivo 'companero' (null si no hay)
@@ -6841,6 +6862,7 @@ const ppEventoCompaneroId = ex => (typeof PP_COMP_EV !== 'undefined' && PP_COMP_
 function ppEventoCosa(ex) {
   if (ex.tipo === 'marco') return { tipo: 'marco', id: ex.id };
   if (ex.tipo === 'avatar') return { tipo: 'pegatina', id: ex.id };
+  if (ex.tipo === 'skin') return PP_EVENTO_POP[ex.id] && ppEventoCatalogoHay('skin') ? { tipo: 'skin', id: PP_EVENTO_POP[ex.id] } : null;
   const id = ex.tipo === 'companero' ? ppEventoCompaneroId(ex) : null;
   return id ? { tipo: 'companero', id } : null;
 }
@@ -6848,6 +6870,7 @@ function ppEventoCosa(ex) {
 function ppEventoNombre(ex, falso) {
   const c = ppEventoCosa(ex);
   if (!c) return falso;
+  if (c.tipo === 'skin') return falso;   // su nombre ya es el de NOMBRES (el de la biblioteca de pops es el mismo)
   const cat = c.tipo === 'companero' ? (typeof PP_COMP !== 'undefined' ? PP_COMP.NUEVOS : {}) : (typeof PP_PERFIL_CAT !== 'undefined' ? Object.fromEntries((PP_PERFIL_CAT[c.tipo] || []).map(x => [x.id, x])) : {});
   const d = cat[c.id];
   return (d && d.nombre) || falso;
@@ -6856,12 +6879,13 @@ function ppEventoNombre(ex, falso) {
 function ppEventoCatalogoDa(ex) {
   const c = ppEventoCosa(ex);
   if (c && c.tipo === 'companero') ppViaGana(c.id);
+  if (c && c.tipo === 'skin') PP_POPS_JUEGO.da(c.id);
 }
 // lo del perfil que dan los exclusivos apuntados: { 'marco:acebo': true, 'pegatina:duende': true } (yo.evento en js/comun/coleccion/perfil-juego.js; el avatar es una pegatina)
 function ppEventoPerfil() {
   const lista = (typeof SAVE !== 'undefined' && SAVE.evento && SAVE.evento.exclusivos) || [];
   const r = {};
-  for (const x of lista) { const c = ppEventoCosa(x); if (c && c.tipo !== 'companero') r[c.tipo + ':' + c.id] = true; }
+  for (const x of lista) { const c = ppEventoCosa(x); if (c && c.tipo !== 'companero' && c.tipo !== 'skin') r[c.tipo + ':' + c.id] = true; }
   return r;
 }
 
@@ -6871,15 +6895,14 @@ function ppEventoPerfil() {
 // SAVE.evento (además de lo de evento-juego.js): exclusivos [{ tipo, id }], entregados [{ dado, exclusivo }] (ya dados, por contar), bienvenida (id del evento) y estreno (1 sin tocar, 2 visto).
 'use strict';
 /* ---------- los exclusivos: UN solo punto de enganche ---------- */
-// ¿hay catálogo real de este tipo (avatar, marco, compañero, skin)? Lo dice evento-catalogo.js (ppEventoCatalogoHay); las skins, no (tarea 708): solo se apuntan y dan 100 monedas
+// ¿hay catálogo real de este tipo (avatar, marco, compañero, skin)? Lo dice evento-catalogo.js (ppEventoCatalogoHay); la skin es un pop de la biblioteca (tarea 708, PP_POPS_JUEGO.da)
 // entrega un exclusivo { tipo, id }: lo apunta en SAVE.evento.exclusivos y, la primera vez, lo da de verdad (ppEventoCatalogoDa: el compañero a la colección; el marco y el avatar
-// son tuyos al apuntarse) o, si la skin no tiene catálogo, da sus 100 monedas. Devuelve { tipo, id, nombre (el de su catálogo), monedas }
+// son tuyos al apuntarse) y la skin entra en la biblioteca de pops. Devuelve { tipo, id, nombre (el de su catálogo) }
 function ppEventoEntregaExclusivo(ex) {
-  const v = PP_EVENTO_VISTA.exclusivo(ex, ppEventoCatalogoHay), r = Object.freeze({ ...v, nombre: ppEventoNombre(ex, v.nombre) });
+  const v = PP_EVENTO_VISTA.exclusivo(ex), r = Object.freeze({ ...v, nombre: ppEventoNombre(ex, v.nombre) });
   SAVE.evento = SAVE.evento || {};
   const lista = SAVE.evento.exclusivos = SAVE.evento.exclusivos || [];
   if (!PP_EVENTO_VISTA.tiene(lista, ex)) { lista.push({ tipo: ex.tipo, id: ex.id }); ppEventoCatalogoDa(ex); }
-  if (r.monedas) ppDaPremio({ monedas: r.monedas });
   return r;
 }
 // da un premio de un tramo (el cofre se abre aquí, con azar: solo se gana jugando, ADR 004). Devuelve { dado, exclusivo } con lo que se ha dado (o null en exclusivo)
@@ -6927,8 +6950,7 @@ function ppVentanaEventoEntregada() {
 // lo dado en HTML: lo de siempre con sus iconos y, si hay exclusivo, «¡Nuevo! <nombre>» con su dibujo
 function ppEventoPremioHtml(r) {
   const nuevo = r.exclusivo ? `<p class="pp-ev-nuevo">${PP_EVENTO_DIBUJO.exclusivo(r.exclusivo.tipo, r.exclusivo.id, 56)}<b>${tr('¡Nuevo! {n}', { n: tr(r.exclusivo.nombre) })}</b></p>` : '';
-  const todo = { ...r.dado, monedas: (r.dado.monedas || 0) + (r.exclusivo ? r.exclusivo.monedas : 0) };   // la skin sin catálogo da 100 monedas más
-  const sueltas = todo.monedas || Object.keys(r.dado).length ? ppPremioCandyHtml(todo, 30) : '';
+  const sueltas = Object.keys(r.dado).length ? ppPremioCandyHtml(r.dado, 30) : '';
   return nuevo + sueltas;
 }
 // al llegar al camino (js/comun/pase/pase.js): lo entregado solo y, la primera vez, Lola enseñando el botón nuevo. true si ha salido algo

@@ -51,6 +51,14 @@ const PP_POPS_JUEGO = (() => {
     if (SAVE.pops.puesta) carga(SAVE.pops.puesta);
   }
 
+  // da un pop de evento (R.da): true si es nuevo. Solo en pruebas, como todo
+  function da(id) {
+    if (!activo()) return false;
+    const r = R.da(estado(), id);
+    if (r.nuevo) { SAVE.pops = r.E; ppGuarda(); }
+    return r.nuevo;
+  }
+
   const puesta = () => (activo() && SAVE.pops ? SAVE.pops.puesta : null);
   const brillante = id => !!(SAVE.pops && SAVE.pops.brillo[id]);
 
@@ -140,5 +148,5 @@ const PP_POPS_JUEGO = (() => {
     return PP_POPS_TINTE.de(k, fila);
   }
 
-  return Object.freeze({ activo, estado, mundosDe, alDia, carga, pon, puesta, presta, prestadoAhora, delMomento, sonido, sonidos, ponSonido, brillante, estiloCon, sprite, alReventar, cofres, abreCofre, marcaVistos });
+  return Object.freeze({ activo, estado, mundosDe, alDia, da, carga, pon, puesta, presta, prestadoAhora, delMomento, sonido, sonidos, ponSonido, brillante, estiloCon, sprite, alReventar, cofres, abreCofre, marcaVistos });
 })();

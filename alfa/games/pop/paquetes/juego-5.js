@@ -3547,7 +3547,7 @@ const PP_POPS_CARAS = (() => {
     brillo: ['cueva', 'tesoro'],
     sabio: ['biblioteca', 'castillo'],
     pixel: ['arcade'],
-    fiesta: ['feria', 'juguetes', 'liso'],
+    fiesta: ['feria', 'juguetes', 'liso', 'navidad'],
   };
   const TEMA_DE = Object.freeze(Object.fromEntries(Object.entries(POR_TEMA).flatMap(([t, ids]) => ids.map(id => [id, t]))));
   Object.values(TEMAS).forEach(Object.freeze);
@@ -3672,8 +3672,8 @@ const PP_POPS_REVENTAR = (() => {
 })();
 
 ;
-// Fans of Pop · La BIBLIOTECA DE POPS en pantalla (tarea 708, ADR 422; Pepins: «muy bonito, cozy, kawaii, flocked»): la rejilla de los 43
-// pops con su contador «N de 43», la barrita del cofre, las estrellas de maestría y el marco dorado. Sale en la pestaña «Pops» de la tienda
+// Fans of Pop · La BIBLIOTECA DE POPS en pantalla (tarea 708, ADR 422; Pepins: «muy bonito, cozy, kawaii, flocked»): la rejilla de los 44
+// pops con su contador «N de 44», la barrita del cofre, las estrellas de maestría y el marco dorado. Sale en la pestaña «Pops» de la tienda
 // y desde el perfil. Tocar uno que tienes te lo pone (y suena como él); uno que falta dice dónde se gana. Estilo en css/pops.css.
 // Las ventanas de «¡Pop nuevo!», «¡Tu pop brilla!» y el cofre están en pops-ventanas.js.
 'use strict';
@@ -3681,8 +3681,9 @@ const PP_POPS_VISTA = (() => {
   const R = PP_POPS_R, J = PP_POPS_JUEGO;
   const CLASICOS = { liso: 'Liso', boton: 'Botón', macaron: 'Macaron', helado: 'Helado' };
   const dato = id => PP_POPS.find(p => p.id === id);
-  const nombre = id => (CLASICOS[id] ? tr(CLASICOS[id]) : tr(PP_MUNDOS[dato(id).mundo].nombre));
-  const pista = id => tr('Gana el mundo {n}', { n: dato(id).mundo + 1 });
+  const ESPECIALES = { navidad: 'Bola de Navidad' };   // los de evento (tipo 'especial'), sin mundo
+  const nombre = id => (CLASICOS[id] ? tr(CLASICOS[id]) : ESPECIALES[id] ? tr(ESPECIALES[id]) : tr(PP_MUNDOS[dato(id).mundo].nombre));
+  const pista = id => (dato(id).tipo === 'especial' ? tr('Premio del Mundo de Nieve') : tr('Gana el mundo {n}', { n: dato(id).mundo + 1 }));
 
   // el pop `id` con una cara al azar de su tema en un lienzo de `lado` px (a doble resolución); `falta`: sin tenerlo, en sombra
   function pinta(cv, id, falta, k) {
@@ -3716,6 +3717,7 @@ const PP_POPS_VISTA = (() => {
     b.insertAdjacentHTML('beforeend', `<span class="pp-pop-nombre">${ppEsc(nombre(id))}</span>${tiene ? estrellas(id) : `<small>${ppEsc(pista(id))}</small>`}${puesto ? `<b class="pp-pop-marca">${tr('Puesto')}</b>` : ''}`);
     b.onclick = () => {
       if (!tiene) { play('select'); ppFlota(pista(id), 270, 300, '#e0558f'); return; }
+      if (!R.conArte(id)) { play('select'); ppFlota(tr('Su dibujo llega pronto'), 270, 300, '#e0558f'); return; }   // sin arte aún (`arte: false`)
       J.pon(id); play('ppPopTablero', k); repinta();
     };
     return b;
@@ -3729,7 +3731,7 @@ const PP_POPS_VISTA = (() => {
     return b;
   }
 
-  // la cabecera: «N de 43» con su barrita y cuánto falta para el siguiente cofre
+  // la cabecera: «N de 44» con su barrita y cuánto falta para el siguiente cofre
   function cabecera() {
     const E = J.estado(), n = R.cuenta(E), cada = PP_CFG.pops.cofreCada, sinLiso = n.tiene - 1, hacia = sinLiso % cada;
     const listo = J.cofres() > 0;
@@ -4392,6 +4394,8 @@ const PP_FONDO_AGUA = (() => {
   const reinicia = () => { e.figuras = R.quietas(12); e.burbujitas = R.quietas(10); e.t = null; };
   return Object.freeze({ avanza, reinicia, ultimoT: () => e.t, figuras: () => e.figuras });
 })();
+// el fondo de un nivel: el de su ficha (`d.fondo`, el Mundo de Nieve: js/comun/evento/evento-niveles.js) si su dibujo ya llegó y, si no, el de su mundo
+const ppFondoDeNivel = d => (d.fondo && ppTieneImg(d.fondo) ? d.fondo : PP_MUNDOS[d.mundo].fondo);
 // `noche`: el modo difícil (el mismo fondo, oscurecido: ppNoche en mapa.js)
 // `flota` ({ lista, n }): otras cositas y cuántas (la portada al azar, js/comun/pantallas/portada-azar.js); sin él, las del mundo
 function ppPintaFondo(c, k, t, noche = false, flota = null) {
@@ -4662,7 +4666,7 @@ function ppPintaSala(c, t) {
   const P = PP_P, T = P.T, M = PP_MEDIDOR;
   c.save();
   if (PP_FX.temblor > 0) c.translate(rand(-1, 1) * PP_FX.temblor * 7, rand(-1, 1) * PP_FX.temblor * 7);
-  if (M.pinta('fondo')) ppPintaFondo(c, P.tipo === 'jefe' ? 'fondo-jefe' : T.d ? PP_MUNDOS[T.d.mundo].fondo : 'fondo-jardin', t, T.d ? T.d.dif || 0 : 0);
+  if (M.pinta('fondo')) ppPintaFondo(c, P.tipo === 'jefe' ? 'fondo-jefe' : T.d ? ppFondoDeNivel(T.d) : 'fondo-jardin', t, T.d ? T.d.dif || 0 : 0);
   M.marca('fondo'); c.save(); c.translate(0, ppFxBote()); ppPintaTablero(c, T, t); ppPesPinta(c, T, t); c.restore();   // (ppPesPinta: los compañeros de Pesadilla de la región 2, js/comun/mundos/pesadilla-pinta.js) el botecito de la bandeja al tocar (tarea #110)
   if (T.nim) ppPintaFilaNim(c, T, t);
   PP_TUNEL_DIBUJO.avisos(c, t);   // región 3, con zoom: la flechita del pop que no se ve

@@ -1,8 +1,8 @@
 {
- "build": 2000,
- "hash": "f421a0e",
- "fecha": "2026-12-14T17:22:51Z",
- "mensaje": "Artefactos de GitHub: que no se vuelva a llenar el espacio (tarea 877)",
+ "build": 2001,
+ "hash": "17ce99a",
+ "fecha": "2026-12-15T21:24:35Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-wdx3ry",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

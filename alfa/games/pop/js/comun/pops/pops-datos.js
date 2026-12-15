@@ -1,8 +1,9 @@
-// Fans of Pop · Los 43 pops de la biblioteca (tarea 708, ADR 422): qué pops hay, de qué mundo sale cada uno y si su cara va en tinta clara.
+// Fans of Pop · Los 44 pops de la biblioteca (tarea 708, ADR 422): qué pops hay, de qué mundo (o evento) sale cada uno y si su cara va en tinta clara.
 // Solo datos. Las reglas (cuándo se gana, brillante, maestría, cofre) están en pops-reglas.js; los dibujos, en img-liso/pops/<id>-arriba|abajo|doble.png
 // (herramientas/comfyui/pop/preparar_skins_mundo.py), salvo el liso (b-rosa-*) y el arriba y abajo del botón (bm-boton-rosa-*).
 // `mundo` es el índice en PP_MUNDOS (0 = Jardín): ganar ese mundo da el pop. Los clásicos botón, macaron y helado salen con los mundos 1 a 3,
-// junto al pop nuevo de ese mundo; el liso se tiene siempre. `tinta: 'clara'` = pop oscuro, la cara se pinta clara.
+// junto al pop nuevo de ese mundo; el liso se tiene siempre. Los `especial` no salen de un mundo: `origen: 'evento'` es un premio del Mundo de Nieve
+// (tarea 857; lo da PP_POPS_JUEGO.da). `arte: false` = su dibujo aún no está en img-liso/pops/: ni se puede poner ni sale su ventana (se quita al llegar el arte; los 44 ya lo tienen). `tinta: 'clara'` = pop oscuro, la cara se pinta clara.
 'use strict';
 const PP_POPS = Object.freeze([
   { id: 'liso', tipo: 'clasico', gratis: true },
@@ -47,5 +48,6 @@ const PP_POPS = Object.freeze([
   { id: 'agujeros', tipo: 'mundo', mundo: 36, tinta: 'clara' },
   { id: 'galaxia', tipo: 'mundo', mundo: 37 },
   { id: 'estrellas', tipo: 'mundo', mundo: 38, tinta: 'clara' },
-  { id: 'portal', tipo: 'mundo', mundo: 39, tinta: 'clara' }
+  { id: 'portal', tipo: 'mundo', mundo: 39, tinta: 'clara' },
+  { id: 'navidad', tipo: 'especial', origen: 'evento' }
 ].map(Object.freeze));

@@ -18,7 +18,7 @@
 .pp-lado-evento .pp-ev-copo, .pp-lado-evento .pp-ev-arte { margin: 5px 0 9px; }
 
 /* la ventana: cielo azul claro a rosa melocotón, montañas y abetos abajo, copos y estrellitas de colores que caen, y arriba la guirnalda con el acebo */
-.pp-tarjeta.pp-ventana-evento { position: relative; background: linear-gradient(180deg, #b9e6ff 0%, #d9f1ff 38%, #ffe6e8 72%, #ffd9bd 100%); }
+.pp-tarjeta.pp-ventana-evento { position: relative; background: url(../img-liso/ev-fondo.png) center bottom / cover no-repeat, linear-gradient(180deg, #b9e6ff 0%, #d9f1ff 38%, #ffe6e8 72%, #ffd9bd 100%); }
 .pp-ventana-evento > :not(.pp-cab) { position: relative; z-index: 1; }
 .pp-ventana-evento > .pp-ev-cielo { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }
 .pp-ev-cielo span { position: absolute; top: -30px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px 1px rgba(255, 255, 255, 0.9); opacity: 0.95; animation: pp-ev-cae 9s linear infinite; }

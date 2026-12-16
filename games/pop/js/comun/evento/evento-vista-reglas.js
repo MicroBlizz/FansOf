@@ -5,7 +5,6 @@
 const PP_EVENTO_VISTA = Object.freeze((() => {
   // nombre (en español, pasa por tr() al enseñarlo) de cada exclusivo: «tipo:id»; si falta, se dice el id. El catálogo real lo hará otro nodo (ppEventoEntregaExclusivo)
   const NOMBRES = Object.freeze({ 'avatar:duende': 'Duende', 'skin:bola-navidad': 'Bola de Navidad', 'marco:acebo': 'Marco de acebo', 'companero:copito': 'Muñeco de Nieve' });
-  const MONEDAS_SKIN = 100;   // sin las skins de Pop (tarea 708), el tramo de skin da estas monedas además (Pepins)
   // cada tramo con su estado: 'cogido', 'listo' (alcanzado y sin recoger) o 'cerrado' (aún no se llega)
   function tramos(estado) {
     const alcanzados = PP_EVENTO.tramo(estado.copos);
@@ -25,6 +24,12 @@ const PP_EVENTO_VISTA = Object.freeze((() => {
     }
     return Object.freeze(lista);
   }
+  // el regalo flocado de un tramo (clave de img-liso/): abierto si ya está cogido, dorado si es exclusivo, cofre si el premio es un cofre y, si no, rojo, verde o azul por turnos;
+  // null si Yoshi aún no ha dado esa imagen (`tieneImg(clave)`): entonces va la cajita de código
+  function regalo(T, tieneImg) {
+    const clave = T.estado === 'cogido' ? 'ev-regalo-abierto' : T.exclusivo ? 'ev-regalo-oro' : T.premio.cofre ? 'ev-cofre' : ['ev-regalo-rojo', 'ev-regalo-verde', 'ev-regalo-azul'][T.k % 3];
+    return tieneImg(clave) ? clave : null;
+  }
   // los copos de lo que acaba de pasar en el nivel (T.evento de ppEventoHecha: { n, subio } o null)
   function linea(ev) {
     if (!ev || !(ev.n > 0)) return null;
@@ -39,11 +44,10 @@ const PP_EVENTO_VISTA = Object.freeze((() => {
     const { exclusivo, ...base } = premio;
     return Object.freeze({ base: Object.freeze(base), exclusivo: exclusivo || null });
   }
-  // qué pasa al entregar un exclusivo: su nombre y las monedas de más (la skin, mientras no haya catálogo de skins; hayCatalogo(tipo) lo dice el juego)
-  function exclusivo(ex, hayCatalogo) {
+  // qué pasa al entregar un exclusivo: su tipo, su id y su nombre (el de NOMBRES o, si falta, el id)
+  function exclusivo(ex) {
     const clave = ex.tipo + ':' + ex.id;
-    const sinCatalogo = !(typeof hayCatalogo === 'function' && hayCatalogo(ex.tipo));
-    return Object.freeze({ tipo: ex.tipo, id: ex.id, nombre: Object.hasOwn(NOMBRES, clave) ? NOMBRES[clave] : ex.id, monedas: ex.tipo === 'skin' && sinCatalogo ? MONEDAS_SKIN : 0 });
+    return Object.freeze({ tipo: ex.tipo, id: ex.id, nombre: Object.hasOwn(NOMBRES, clave) ? NOMBRES[clave] : ex.id });
   }
   // ¿ya está apuntado ese exclusivo en la lista guardada?
   const tiene = (lista, ex) => (lista || []).some(x => x.tipo === ex.tipo && x.id === ex.id);
@@ -56,5 +60,5 @@ const PP_EVENTO_VISTA = Object.freeze((() => {
     const tope = PP_EVENTO.TRAMOS[PP_EVENTO.TRAMOS.length - 1].copos;
     return Math.max(0, Math.min(100, Math.round(copos * 100 / tope)));
   }
-  return Object.freeze({ NOMBRES, MONEDAS_SKIN, tramos, nodos, linea, siguiente, separa, exclusivo, tiene, copitos, relleno });
+  return Object.freeze({ NOMBRES, tramos, nodos, linea, siguiente, separa, exclusivo, tiene, copitos, relleno, regalo });
 })());

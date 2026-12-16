@@ -149,12 +149,6 @@ function ppCorazon(c, x, y, s, lleno) {
   c.save(); c.translate(x, y + s * 0.1); c.beginPath(); c.moveTo(0, s * 0.4); c.bezierCurveTo(-s * 0.7, -s * 0.1, -s * 0.3, -s * 0.6, 0, -s * 0.25); c.bezierCurveTo(s * 0.3, -s * 0.6, s * 0.7, -s * 0.1, 0, s * 0.4);
   c.fillStyle = lleno ? '#ff4a6a' : '#3a2a44'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#1a1030'; c.stroke(); c.restore();
 }
-// un corazón amarillo pequeño DENTRO de uno rojo (los corazones «para jugar», tarea 699): ~0,42 del rojo (de tamaño `s`), un pelín abajo del centro
-function ppCorazonAmarillo(c, x, y, s) {
-  const r = s * 0.42;
-  c.save(); c.translate(x, y + s * 0.16); c.beginPath(); c.moveTo(0, r * 0.4); c.bezierCurveTo(-r * 0.7, -r * 0.1, -r * 0.3, -r * 0.6, 0, -r * 0.25); c.bezierCurveTo(r * 0.3, -r * 0.6, r * 0.7, -r * 0.1, 0, r * 0.4);
-  c.fillStyle = '#ffc83a'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#c98a12'; c.stroke(); c.restore();
-}
 // monedas y perlas, siempre a la vista mientras juegas (Daniel, 31-10-2026). Empieza en x; devuelve dónde acaba
 // monedas y perlas seguidas, sin montarse (cada cifra ocupa lo que mide)
 function ppPintaMonedero(c, x, y) {
@@ -221,7 +215,7 @@ function ppPintaSala(c, t) {
   const P = PP_P, T = P.T, M = PP_MEDIDOR;
   c.save();
   if (PP_FX.temblor > 0) c.translate(rand(-1, 1) * PP_FX.temblor * 7, rand(-1, 1) * PP_FX.temblor * 7);
-  if (M.pinta('fondo')) ppPintaFondo(c, P.tipo === 'jefe' ? 'fondo-jefe' : T.d ? PP_MUNDOS[T.d.mundo].fondo : 'fondo-jardin', t, T.d ? T.d.dif || 0 : 0);
+  if (M.pinta('fondo')) ppPintaFondo(c, P.tipo === 'jefe' ? 'fondo-jefe' : T.d ? ppFondoDeNivel(T.d) : 'fondo-jardin', t, T.d ? T.d.dif || 0 : 0);
   M.marca('fondo'); c.save(); c.translate(0, ppFxBote()); ppPintaTablero(c, T, t); ppPesPinta(c, T, t); c.restore();   // (ppPesPinta: los compañeros de Pesadilla de la región 2, js/comun/mundos/pesadilla-pinta.js) el botecito de la bandeja al tocar (tarea #110)
   if (T.nim) ppPintaFilaNim(c, T, t);
   PP_TUNEL_DIBUJO.avisos(c, t);   // región 3, con zoom: la flechita del pop que no se ve

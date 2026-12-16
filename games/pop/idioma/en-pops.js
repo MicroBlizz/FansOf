@@ -2,7 +2,7 @@
 'use strict';
 IDIOMA.add({
   "Pops": "Pops", "Liso": "Plain", "Botón": "Button", "Macaron": "Macaron", "Helado": "Ice Cream",
-  "Gana el mundo {n}": "Beat world {n}", "Uno por mundo": "One per world", "El de cada mundo": "Each world's own", "Puesto": "On",
+  "Gana el mundo {n}": "Beat world {n}", "Uno por mundo": "One per world", "El de cada mundo": "Each world's own", "Puesto": "On", "Su dibujo llega pronto": "Its drawing is coming soon",
   "{n} de {t}": "{n} of {t}", "¡Cofre listo!": "Chest ready!", "Cofre: {n} de {t}": "Chest: {n} of {t}",
   "Mis pops": "My pops", "Mis pops: {n} de {t}": "My pops: {n} of {t}",
   "¡Pop nuevo!": "New pop!", "¡{n} pops nuevos!": "{n} new pops!", "Toca uno para ponértelo.": "Tap one to wear it.",

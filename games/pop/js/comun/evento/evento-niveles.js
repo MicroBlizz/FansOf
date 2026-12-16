@@ -1,6 +1,6 @@
 // Fans of Pop · NIVELES del Mundo de Nieve (evento de Navidad, tarea 857): 12 niveles FIJOS por datos, fuera de PP_MUNDOS y sin pasar por el generador.
 // Cada fila de la tabla trae su forma, sus dobles, el límite de toques y la probabilidad `pasa`; el óptimo se calcula al pedir la ficha (ppOptimo, js/comun/mundos/niveles.js).
-// El dibujo (fondo y burbujas) se pide prestado a la Heladería (mundo 3, índice 2: PP_MUNDOS[2]); el 12 es el jefe, en tablero normal (sin duelo).
+// Las burbujas se piden prestadas a la Heladería (mundo 3, índice 2: PP_MUNDOS[2]); el fondo es `fondo-nieve` (Yoshi) y, si falta, el de la Heladería (ppFondoDeNivel); el 12 es el jefe, en tablero normal (sin duelo).
 'use strict';
 const PP_EVENTO_MUNDO = 2;   // la Heladería: fondo-heladeria y el copo como icono, lo más nevado que hay
 // forma (# burbuja, . hueco), dobles (posiciones de las que piden dos golpes), límite y pasa (cuánta gente lo pasa con ese límite; baja al final)
@@ -27,6 +27,6 @@ function ppEventoFicha(l) {
   t.forma.forEach((fila, y) => [...fila].forEach((c, x) => { if (c === '#') { mask[y * n + x] = 1; need[y * n + x] = 1; } }));
   for (const i of t.dobles) need[i] = 2;
   const opt = ppOptimo(n, mask, need, 80000, null);
-  return { evento: true, g: 'e' + l, l, mundo: PP_EVENTO_MUNDO, dif: false, lado: n, mask, need, esp: null, opt, minimo: opt.length, limite: t.limite, pasa: t.pasa,
+  return { evento: true, g: 'e' + l, l, mundo: PP_EVENTO_MUNDO, fondo: 'fondo-nieve', dif: false, lado: n, mask, need, esp: null, opt, minimo: opt.length, limite: t.limite, pasa: t.pasa,
     jefe: l === PP_EVENTO_JEFE, dificil: false, tutorial: false, amigos: 0, equipo: null, lo: false, reg: null, nim: false };
 }

@@ -3,13 +3,13 @@
 // Lógica sin pantalla: la usan novedades/ventana.js y biblioteca/tienda.js.
 'use strict';
 const NOVEDADES_RESUMEN = (() => {
-  // Del resumen y los ids de las tarjetas: las ENTRADAS ({ ver, entries: [la última nota], propias, notas, fuente, diccionarios }) y los ids que el resumen no conoce.
+  // Del resumen (sin 'fuente', las notas son las del propio juego: <carpeta>js/novedades.js) y los ids de las tarjetas: las ENTRADAS ({ ver, entries: [la última nota], propias, notas, fuente, diccionarios }) y los ids que el resumen no conoce.
   function entradasDe(resumen, ids) {
     const juegos = (resumen && resumen.juegos) || {}, entradas = {}, faltan = [];
     for (const id of ids) {
       const r = juegos[id];
       if (!r) { faltan.push(id); continue; }
-      entradas[id] = { ver: r.ver, entries: r.ultima ? [r.ultima] : [], propias: !!r.propias, notas: r.notas || 0, fuente: r.fuente, diccionarios: r.diccionarios || [] };
+      entradas[id] = { ver: r.ver, entries: r.ultima ? [r.ultima] : [], propias: !r.fuente, notas: r.notas || 0, fuente: r.fuente || r.carpeta + 'js/novedades.js', diccionarios: r.diccionarios || [] };
     }
     return { entradas, faltan };
   }

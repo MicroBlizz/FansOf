@@ -49,6 +49,8 @@ IDIOMA.add({
   "¡OTRA CARRERA!": "ANOTHER RACE!",
   "¡Carrera de globos!": "Balloon race!",
   "Carrera {n} · premio a los 5 primeros": "Race {n} · prizes for the top 5",
+  "El regalo trae una ayuda al azar:": "The gift holds a random power-up:",
+  "Clasificación": "Standings",
   "premios hoy {c}/{t}": "prizes today {c}/{t}",
   "¡Meta!": "Finish!",
   "{p}.º": "#{p}",

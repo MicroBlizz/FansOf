@@ -438,6 +438,17 @@
    "favorito": false
   },
   {
+   "id": "puertas",
+   "nombre": "PUERTAS GIRATORIAS",
+   "capturas": [
+    "puertas-1.jpg",
+    "puertas-2.jpg"
+   ],
+   "cartel": false,
+   "estado": "alfa",
+   "favorito": false
+  },
+  {
    "id": "pinball",
    "nombre": "FANS OF PINBALL",
    "capturas": [

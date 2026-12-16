@@ -337,7 +337,7 @@ preparaTituloFijo();
 ;
 // Fans of Rouflage · CÓDIGO REGALO (decidido por Daniel el 25-10-2026): en OPCIONES, el botón CÓDIGO REGALO abre una ventana para escribir los
 // códigos que se dan en las redes sociales (HALLOWEEN26…). Cada jugador puede canjear cada código una vez; lo comprueba y lo da el servidor
-// (rf_canjear, servidor/94-rouflage-codigos.sql): Gotas, Acciones, ropa del armario y pegatinas. Hace falta cuenta (con invitados se podría repetir
+// (rf_canjear, que desde servidor/338-rouflage-codigos-comunes.sql usa los códigos comunes de todos los juegos, ADR 380): Gotas, Acciones, ropa del armario y pegatinas. Hace falta cuenta (con invitados se podría repetir
 // sin fin): a un invitado se le pide crearla y al volver se le abre otra vez la ventana. Las Gotas salen con la mancha de pintura de las misiones
 // (celebraGotas, misiones-celebra.js); la ropa y las pegatinas, dibujadas. Los códigos se crean en /gestion → Códigos. Va después de menu-barra.js.
 'use strict';
@@ -347,15 +347,7 @@ BARRA_MENU.volver['p-codigo'] = 'b-cod-volver'; preparaBarrasMenu();      // men
 ICONOS.regalo = '<rect x="3.5" y="9" width="17" height="11.5" rx="1.5"/><path d="M2.5 9h19v-3.5h-19z"/><path d="M12 5.5v15"/><path d="M12 5.5c-1.6-3.2-5.6-3-5.6-.8 0 1.6 2.6 1.4 5.6.8zM12 5.5c1.6-3.2 5.6-3 5.6-.8 0 1.6-2.6 1.4-5.6.8z"/>';
 
 const COD = { ocupado: false, desde: null };
-const COD_ERRORES = {
-  no_existe: 'Ese código no existe. Revisa que esté bien escrito.',
-  ya_usado: 'Ya has canjeado este código.',
-  caducado: 'Este código ya ha caducado.',
-  agotado: 'Este código ya se ha agotado.',
-  espera: 'Demasiados intentos. Prueba otra vez dentro de un rato.',
-  invitado: 'Para canjear códigos necesitas una cuenta.',
-};
-const codLimpio = t => String(t || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 24);
+// limpiar el código y la frase de cada error son de core (CODIGOS, core/js/sistema/codigos.js; tarea 118, ADR 380): las mismas en todos los juegos
 
 function abreCodigo() {
   play('select'); pantalla('p-codigo');
@@ -366,17 +358,17 @@ function codAviso(texto, malo) { const a = E('cod-aviso'); a.textContent = texto
 
 async function codCanjea() {
   if (COD.ocupado) return;
-  const cod = codLimpio(E('cod-campo').value);
-  if (cod.length < 3) { play('deny'); codAviso(tr('Escribe el código.'), true); return; }
-  if (typeof CUENTA !== 'undefined' && CUENTA.invitado && typeof pedirCuenta === 'function') { play('select'); pedirCuenta(COD_ERRORES.invitado, 'codigo'); return; }
+  const cod = CODIGOS.limpio(E('cod-campo').value);
+  if (!CODIGOS.valido(cod)) { play('deny'); codAviso(tr(CODIGOS.textoError('vacio')), true); return; }
+  if (typeof CUENTA !== 'undefined' && CUENTA.invitado && typeof pedirCuenta === 'function') { play('select'); pedirCuenta(CODIGOS.textoError('invitado'), 'codigo'); return; }
   if (!RFS.activo()) { play('deny'); codAviso(tr('Necesitas conexión para esto'), true); return; }
   COD.ocupado = true; const b = E('b-cod-canjear'); b.disabled = true; codAviso(tr('Comprobando…'));
   COD.desde = b.getBoundingClientRect();
   try {
     const r = await CUENTA.rpc('rf_canjear', { p_clave: 'codigo-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), p_codigo: cod });
     if (r && r.error) {
-      play('deny'); codAviso(tr(COD_ERRORES[r.error] || 'Ese código no existe. Revisa que esté bien escrito.'), true);
-      if (r.error === 'invitado' && typeof pedirCuenta === 'function') pedirCuenta(COD_ERRORES.invitado, 'codigo');
+      play('deny'); codAviso(tr(CODIGOS.textoError(CODIGOS.resultado(r).error)), true);
+      if (r.error === 'invitado' && typeof pedirCuenta === 'function') pedirCuenta(CODIGOS.textoError('invitado'), 'codigo');
       return;
     }
     const antes = SAVE.gotas || 0;
@@ -420,7 +412,7 @@ function preparaCodigos() {
   E('b-cod-volver').onclick = () => { play('select'); pantalla('p-opciones'); };
   E('b-cod-canjear').onclick = codCanjea;
   const campo = E('cod-campo');
-  campo.oninput = () => { const v = codLimpio(campo.value); if (v !== campo.value) campo.value = v; if (E('cod-aviso').classList.contains('malo')) codAviso(''); };
+  campo.oninput = () => { const v = CODIGOS.limpio(campo.value); if (v !== campo.value) campo.value = v; if (E('cod-aviso').classList.contains('malo')) codAviso(''); };
   campo.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); codCanjea(); } };
   // un invitado que crea la cuenta desde aquí vuelve a la ventana con su código escrito
   hook('cuenta-vuelta', d => { if (d === 'codigo') abreCodigo(); });

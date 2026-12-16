@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#e2452f">
+<title>Puertas Giratorias · El Gran Relevo</title>
+<meta name="description" content="Eres el portero de la puerta giratoria: abre a quien trae su papel verde y manda a los jetas por los aires de una patada.">
+<script type="application/json" id="fansof-huellas">{"#paquetes":{"paquetes/juego-1.js":["js/datos/instituciones.js","js/datos/textos.js","js/dominio/partida.js"],"paquetes/juego-2.js":["js/adaptadores/almacen-local.js","js/adaptadores/muneco3d.js","js/adaptadores/decorado3d.js","js/adaptadores/capa2d.js","js/adaptadores/escena3d.js","js/adaptadores/sonido.js","js/adaptadores/compartir.js","js/adaptadores/pantallas.js","js/adaptadores/juego.js","js/principal.js"]},"css/puertas.css":"33bcdc21","idioma/en-novedades.js":"edc28b93","idioma/en.js":"ba4d424e","js/adaptadores/almacen-local.js":"1a0b637b","js/adaptadores/capa2d.js":"307bace0","js/adaptadores/compartir.js":"d8bffa52","js/adaptadores/decorado3d.js":"5c8041bc","js/adaptadores/escena3d.js":"38136a64","js/adaptadores/juego.js":"35c3cae1","js/adaptadores/muneco3d.js":"eef3fa28","js/adaptadores/pantallas.js":"79475d35","js/adaptadores/sonido.js":"3d8ec9ac","js/ajustes.js":"61edf601","js/datos/instituciones.js":"4d74d3bb","js/datos/textos.js":"22463882","js/dominio/partida.js":"f790f11a","js/novedades.js":"cdbe160a","js/pg.js":"897885ad","js/principal.js":"b05221ea","paquetes/juego-1.js":"fac0bd89","paquetes/juego-2.js":"7bfd23d1"}</script>
+<script src="../../core/js/nucleo.js?v=0.1.0"></script>
+<script>NUCLEO.fuentes('../../core/fuentes/luckiest-guy.css', '../../core/fuentes/baloo-2.css')</script>
+<!-- ?v= es la versión del prototipo: súbela al cambiarlo -->
+<script>NUCLEO.estilos('../../core/css/base.css', 'css/puertas.css')</script>
+<link rel="canonical" href="https://fansof.games/games/puertas/">
+<meta property="og:site_name" content="Fans Of">
+<meta property="og:locale" content="es_ES">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://fansof.games/games/puertas/">
+<meta property="og:title" content="Puertas Giratorias · El Gran Relevo">
+<meta property="og:description" content="Eres el portero de la puerta giratoria: abre a quien trae su papel verde y manda a los jetas por los aires de una patada.">
+<meta property="og:image" content="https://fansof.games/core/img/og/puertas.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Puertas Giratorias · El Gran Relevo">
+<meta name="twitter:description" content="Eres el portero de la puerta giratoria: abre a quien trae su papel verde y manda a los jetas por los aires de una patada.">
+<meta name="twitter:image" content="https://fansof.games/core/img/og/puertas.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Puertas Giratorias","description":"Eres el portero de la puerta giratoria: abre a quien trae su papel verde y manda a los jetas por los aires de una patada.","url":"https://fansof.games/games/puertas/","image":"https://fansof.games/core/img/og/puertas.jpg","genre":["Arcade","Humor","Sátira"],"inLanguage":"es","gamePlatform":"Web browser","applicationCategory":"Game","isAccessibleForFree":true,"publisher":{"@type":"Organization","name":"Fans Of Games","alternateName":["MicroBlizz","FansOfGames","FansOf"],"url":"https://fansof.games/","sameAs":["https://x.com/Fans_Of_","https://discord.gg/PztHQhm9c"]}}</script>
+<meta name="robots" content="noindex">
+</head>
+<body>
+<div id="pg-escenario">
+  <canvas id="pg-lienzo" aria-hidden="true"></canvas>
+  <canvas id="pg-capa" aria-hidden="true"></canvas>
+  <div id="pg-hud" hidden>
+    <div class="pg-arriba">
+      <div class="pg-caja"><span data-tr>PUNTOS</span><b id="pg-puntos">0</b></div>
+      <div class="pg-caja"><span data-tr>COMBO</span><b id="pg-multiplo">x1</b></div>
+      <a class="pg-web" href="https://fansof.games/" target="_blank" rel="noopener">fansof.games</a>
+    </div>
+    <div id="pg-prestigio" class="pg-prestigio"><i id="pg-prestigio-barra"></i><span data-tr>PRESTIGIO</span></div>
+    <div class="pg-norma"><i class="pg-papel"></i><span id="pg-norma"></span></div>
+    <div class="pg-tiempo"><i id="pg-tiempo-barra"></i></div>
+    <div class="pg-mandos">
+      <button type="button" class="pg-mando pg-verde" data-accion="abrir"><i class="pg-papel"></i><span data-tr>ABRIR</span></button>
+      <button type="button" class="pg-mando pg-rojo pg-patada" data-accion="patada"><i class="pg-bota"></i><span data-tr>PATADA</span></button>
+      <button type="button" class="pg-mando pg-amarillo" data-accion="bloquear"><i class="pg-barra"></i><span data-tr>BLOQUEAR</span></button>
+    </div>
+  </div>
+  <div id="pg-cartel" hidden></div>
+  <div id="pg-menu"></div>
+</div>
+<div id="pg-carga">PUERTAS GIRATORIAS</div>
+<script>
+NUCLEO.juego({
+  esperaListo: true,   // la splash de core espera a NUCLEO.listo(), que js/principal.js llama al quitar la pantalla de carga (ADR 091)
+  ligero: true,        // solo la cuenta, el idioma y el sonido de core: el juego lleva su récord y sus pantallas (prototipo solo para la alfa)
+  antes: ['js/pg.js', 'js/ajustes.js'],
+  idioma: { en: ['idioma/en.js'] },
+  despues: [
+    // por capas (docs/calidad/ARQUITECTURA.md): datos, dominio y adaptadores, y la composición. Contrato: docs/guia/juegos/puertas/README.md
+    'js/datos/instituciones.js', 'js/datos/textos.js',
+    'js/dominio/partida.js',
+    '../../core/js/vendor/three.min.js',   // three.js para la escena 3D (ADR 430)
+    'js/adaptadores/almacen-local.js', 'js/adaptadores/muneco3d.js', 'js/adaptadores/decorado3d.js', 'js/adaptadores/capa2d.js', 'js/adaptadores/escena3d.js', 'js/adaptadores/sonido.js',
+    'js/adaptadores/compartir.js', 'js/adaptadores/pantallas.js', 'js/adaptadores/juego.js',
+    'js/principal.js'],
+});
+</script>
+</body>
+</html>

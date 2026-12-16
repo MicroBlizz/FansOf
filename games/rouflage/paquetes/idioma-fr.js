@@ -2119,6 +2119,7 @@ IDIOMA.add({
   "Código regalo": "Code cadeau",
   "Busca códigos en nuestras redes sociales y canjéalos aquí. Cada código vale una vez por jugador.": "Cherche des codes sur nos réseaux sociaux et utilise-les ici. Chaque code ne marche qu’une fois par joueur.",
   "CANJEAR": "UTILISER",
+  "No se ha podido comprobar el código. Revisa tu conexión y prueba otra vez.": "Impossible de vérifier le code. Vérifie ta connexion et réessaie.",
   "Escribe el código.": "Écris le code.",
   "Comprobando…": "Vérification…",
   "¡Código canjeado!": "Code utilisé !",

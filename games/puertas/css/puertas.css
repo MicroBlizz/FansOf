@@ -1,0 +1,76 @@
+/* Puertas Giratorias · estilos. Aire de viñeta de periódico satírico: letras gordas con contorno, cajas oscuras del marcador y botones
+   verde (abrir), rojo (patada) y amarillo (bloquear), nada de lila ni de gris. Móvil vertical primero; el lienzo ocupa toda la pantalla
+   y el marcador y los mandos van encima. Los iconos (papel verde, bota y barra) están dibujados con CSS: sin emojis. */
+:root {
+  --pg-tinta: #1b1420; --pg-crema: #fff4dc; --pg-papel: #f3ead2;
+  --pg-verde: #3ccf5a; --pg-verde-o: #1f7a35; --pg-rojo: #e2452f; --pg-rojo-o: #9c2416; --pg-amarillo: #ffd23f; --pg-amarillo-o: #c99a0e;
+  --pg-titulo: 'Luckiest Guy', sans-serif; --pg-texto: 'Baloo 2', sans-serif;
+}
+html, body { margin: 0; height: 100%; background: var(--pg-tinta); overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+#pg-escenario { position: fixed; inset: 0; overflow: hidden; background: #2b3f66; font-family: var(--pg-texto); color: var(--pg-crema); }
+#pg-lienzo, #pg-capa { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#pg-carga { position: fixed; inset: 0; display: grid; place-items: center; background: var(--pg-rojo); color: var(--pg-crema); font: 400 40px var(--pg-titulo); text-align: center; z-index: 9; }
+
+/* ---- el marcador */
+#pg-hud { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; padding: max(8px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); gap: 6px; }
+#pg-hud[hidden], #pg-cartel[hidden], #pg-menu[hidden] { display: none; }
+.pg-arriba { display: flex; gap: 6px; align-items: stretch; }
+.pg-caja { background: rgba(27, 20, 32, 0.82); border: 3px solid var(--pg-tinta); border-radius: 10px; padding: 2px 10px; min-width: 64px; }
+.pg-caja span { display: block; font-size: 11px; font-weight: 700; letter-spacing: 1px; opacity: 0.8; }
+.pg-caja b { font: 400 24px var(--pg-titulo); color: var(--pg-amarillo); }
+.pg-web { margin-left: auto; align-self: center; pointer-events: auto; background: var(--pg-rojo); color: #fff; font-weight: 800; font-size: 13px; text-decoration: none; padding: 6px 10px; border-radius: 999px; border: 3px solid var(--pg-tinta); }
+.pg-prestigio { position: relative; height: 22px; background: rgba(27, 20, 32, 0.82); border: 3px solid var(--pg-tinta); border-radius: 999px; overflow: hidden; }
+.pg-prestigio i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--pg-verde), var(--pg-amarillo)); transition: width 0.2s; }
+.pg-prestigio.pg-peligro i { background: var(--pg-rojo); animation: pg-late 0.5s infinite alternate; }
+.pg-prestigio span { position: relative; display: block; text-align: center; font-size: 12px; font-weight: 800; line-height: 16px; color: var(--pg-tinta); }
+.pg-norma { align-self: center; display: flex; align-items: center; gap: 8px; background: var(--pg-papel); color: var(--pg-tinta); border: 3px solid var(--pg-tinta); border-radius: 10px; padding: 4px 12px; font-weight: 800; font-size: 15px; }
+.pg-tiempo { height: 6px; background: rgba(27, 20, 32, 0.6); border-radius: 999px; overflow: hidden; }
+.pg-tiempo i { display: block; height: 100%; background: var(--pg-crema); }
+.pg-mandos { margin-top: auto; display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 8px; align-items: end; pointer-events: auto; }
+.pg-mando { font: 400 18px var(--pg-titulo); color: #fff; border: 4px solid var(--pg-tinta); border-radius: 18px; padding: 10px 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; box-shadow: 0 6px 0 var(--pg-tinta); touch-action: none; }
+.pg-mando:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--pg-tinta); }
+.pg-mando span { -webkit-text-stroke: 1px var(--pg-tinta); }
+.pg-patada { padding: 18px 4px 12px; font-size: 22px; }
+.pg-pista { animation: pg-pista 0.45s infinite alternate; }
+.pg-verde { background: var(--pg-verde); } .pg-rojo { background: var(--pg-rojo); } .pg-amarillo { background: var(--pg-amarillo); color: var(--pg-tinta); }
+.pg-amarillo span { -webkit-text-stroke: 0; }
+
+/* ---- los iconos dibujados */
+.pg-papel { display: inline-block; width: 22px; height: 28px; background: var(--pg-verde) repeating-linear-gradient(transparent 0 6px, #e9ffe9 6px 9px) 4px 5px / 14px 18px no-repeat; border: 3px solid var(--pg-tinta); border-radius: 4px; transform: rotate(-8deg); }
+.pg-bota { display: inline-block; width: 34px; height: 28px; background: #2a1d14; border: 3px solid var(--pg-tinta); border-radius: 6px 6px 16px 8px; box-shadow: inset 0 -6px 0 var(--pg-amarillo); }
+.pg-barra { display: inline-block; width: 34px; height: 10px; margin: 9px 0; background: var(--pg-rojo); border: 3px solid var(--pg-tinta); border-radius: 4px; }
+
+/* ---- el cartel de cada institución */
+#pg-cartel { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); width: min(88vw, 420px); background: var(--pg-papel); color: var(--pg-tinta); border: 4px solid var(--pg-tinta); border-radius: 16px; padding: 12px 14px; text-align: center; box-shadow: 0 8px 0 var(--pg-tinta); animation: pg-entra 0.3s ease-out; pointer-events: none; }
+#pg-cartel b { display: block; font: 400 34px var(--pg-titulo); color: var(--pg-rojo); }
+#pg-cartel em { display: block; font-weight: 700; margin: 4px 0 8px; }
+#pg-cartel p { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 0; font-weight: 800; font-size: 17px; }
+.pg-cartel-num { font-size: 12px; font-weight: 800; letter-spacing: 1px; }
+
+/* ---- la portada y el periódico del final */
+#pg-menu { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; background: radial-gradient(circle at 50% 30%, #f4a259, #b5563a 70%); }
+.pg-titulo { margin: 0; text-align: center; font: 400 clamp(48px, 15vw, 84px)/0.95 var(--pg-titulo); color: var(--pg-amarillo); -webkit-text-stroke: 3px var(--pg-tinta); text-shadow: 0 6px 0 var(--pg-tinta); }
+.pg-titulo span { display: block; }
+.pg-sub { margin: 0; font: 400 24px var(--pg-titulo); color: var(--pg-crema); -webkit-text-stroke: 1px var(--pg-tinta); text-align: center; }
+.pg-ejemplos { display: flex; gap: 10px; }
+.pg-ejemplo { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 12px; border: 4px solid var(--pg-tinta); border-radius: 14px; font: 400 15px var(--pg-titulo); }
+.pg-ejemplo.pg-verde, .pg-ejemplo.pg-rojo { color: #fff; }
+.pg-record { margin: 0; font-weight: 800; }
+.pg-boton { width: min(84vw, 360px); font: 400 22px var(--pg-titulo); color: #fff; text-align: center; text-decoration: none; border: 4px solid var(--pg-tinta); border-radius: 16px; padding: 12px; box-shadow: 0 6px 0 var(--pg-tinta); }
+.pg-boton.pg-amarillo { color: var(--pg-tinta); }
+.pg-boton:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--pg-tinta); }
+.pg-grande { font-size: 30px; }
+.pg-periodico { width: min(90vw, 420px); background: var(--pg-papel); color: var(--pg-tinta); border: 4px solid var(--pg-tinta); border-radius: 6px; padding: 12px; text-align: center; box-shadow: 0 8px 0 var(--pg-tinta); }
+.pg-cabecera { margin: 0; font: 400 26px var(--pg-titulo); border-bottom: 3px double var(--pg-tinta); }
+.pg-periodico h2 { margin: 8px 0; font-size: 20px; line-height: 1.1; }
+.pg-foto { width: 100%; height: auto; max-height: 34vh; object-fit: cover; border: 3px solid var(--pg-tinta); }
+.pg-rango { margin: 4px 0 0; font: 400 24px var(--pg-titulo); color: var(--pg-rojo); }
+.pg-puntos { margin: 0; font-size: 20px; font-weight: 800; }
+.pg-stats { margin: 4px 0 0; font-size: 14px; font-weight: 700; }
+.pg-barras { display: flex; justify-content: center; align-items: flex-end; gap: 6px; height: 62px; margin: 6px 0 0; }
+.pg-barras i { width: 22px; border: 2px solid var(--pg-tinta); border-radius: 3px 3px 0 0; }
+.pg-colores { margin: 4px 0 0; font-size: 15px; font-weight: 800; }
+
+@keyframes pg-late { to { opacity: 0.55; } }
+@keyframes pg-pista { to { transform: scale(1.08); box-shadow: 0 0 0 6px var(--pg-crema), 0 6px 0 var(--pg-tinta); } }
+@keyframes pg-entra { from { transform: translate(-50%, -50%) scale(0.6); opacity: 0; } }

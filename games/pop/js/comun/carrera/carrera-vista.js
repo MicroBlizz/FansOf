@@ -1,7 +1,7 @@
 // Fans of Pop · CARRERA DE GLOBOS (ventana; tarea 125, ADR 309, boceto B elegido por Pepins el 05-12-2026): el botón del lateral del
 // camino y la ventana: arriba el cielo con tu globo y tus 4 vecinos en grande; debajo la clasificación de los 10; pegatinas de ánimo,
-// ¡A JUGAR! y Lola narrando. Pantalla completa (tarea 866, opción D de Pepins, 13-12-2026): arriba una tira con las 10 caritas y su
-// puesto, sus puntos y, en los 5 primeros, el premio que se llevarían (Pepins, 14-12-2026), y el cielo con tus vecinos en grande. Al acabar, el podio de galletas y la cesta de picnic con el premio. Estilo: css/carrera.css.
+// ¡A JUGAR! y Lola narrando. Pantalla completa (tarea 866, opción D de Pepins, 13-12-2026): arriba una tira con los 5 primeros (solo los que
+// cobran premio, Pepins 16-12-2026) con su puesto, sus puntos y el premio que se llevarían (Pepins, 14-12-2026), y el cielo con tus vecinos en grande. Al acabar, el podio de galletas y la cesta de picnic con el premio. Estilo: css/carrera.css.
 // Dibujos de Yoshi (img-liso/ca-*, elegidos por Pepins el 05-12-2026; herramientas/comfyui/pop/pedidos_carrera.py); los globos son los de la Feria.
 'use strict';
 const PP_CARRERA_VISTA = (() => {
@@ -19,36 +19,48 @@ const PP_CARRERA_VISTA = (() => {
   const chapa = id => (id === 'tu' ? '' : ` <b class="pp-carrera-ceo">${tr('CEO')}</b>`);
 
   // un globo del cielo: el globo de la Feria, el compañero colgando y su nombre
-  function globo(C, fila, k) {
+  const subida = fila => (1 + (fila.puntos / R.REGLAS.meta) * 50) + '%';
+  // `desde` (solo en tu globo): los puntos que tenías la última vez que miraste; el globo sale de ahí y sube hasta su sitio
+  function globo(C, fila, k, desde) {
     const el = document.createElement('div');
     el.className = 'pp-carrera-globo' + (fila.id === 'tu' ? ' pp-tu' : '');
     el.style.left = (3 + k * 19.5) + '%';
-    el.style.bottom = (1 + (fila.puntos / R.REGLAS.meta) * 50) + '%';
+    el.style.bottom = desde == null ? subida(fila) : subida({ puntos: desde });
+    if (desde != null) {
+      el.classList.add('pp-sube');
+      requestAnimationFrame(() => requestAnimationFrame(() => { el.style.bottom = subida(fila); }));
+    }
     el.innerHTML = ppFeriaGloboHtml(color(C, fila.id));
     el.appendChild(ppMiniatura(dibujo(fila.id), fila.id === 'tu' ? 84 : 68));
     el.insertAdjacentHTML('beforeend', `<span class="pp-carrera-nombre">${nombre(fila.id)}</span>`);
     el.dataset.id = fila.id;
     return el;
   }
-  function cielo(C, clasif) {
+  function cielo(C, clasif, desde) {
     const caja = document.createElement('div'); caja.className = 'pp-carrera-cielo';
     caja.innerHTML = `<div class="pp-carrera-nube">${dibujoCa('nube', 'pp-carrera-nube-img')}<span>${tr('¡Merienda en la nube!')} · ${R.REGLAS.meta}</span></div>`;
     const ver = R.vecinos(clasif);
-    ver.forEach((id, k) => caja.appendChild(globo(C, clasif.find(x => x.id === id), k)));
+    ver.forEach((id, k) => caja.appendChild(globo(C, clasif.find(x => x.id === id), k, id === 'tu' ? desde : null)));
     return caja;
   }
-  // el premio de un puesto: las monedas y, si hay, las ayudas (salen al azar al cobrar: se enseñan como regalo)
+  // el premio de un puesto, grande y en columna: las monedas y, justo debajo, el regalo con sus ayudas (salen al azar al cobrar)
   function premioHtml(puesto) {
     const P = R.PREMIOS[puesto - 1];
     if (!P) return '';
-    return `<span class="pp-carrera-premio">${ppIcono('i-moneda', 15)}${P.monedas}${P.ayudas ? ` ${ppIcono('i-regalo', 15)}${P.ayudas}` : ''}</span>`;
+    return `<span class="pp-carrera-premio"><span>${ppIcono('i-moneda', 22)}${P.monedas}</span>${P.ayudas ? `<span class="pp-carrera-regalo">${ppIcono('i-regalo', 22)}x${P.ayudas}</span>` : ''}</span>`;
   }
-  // la tira de arriba: las 10 caritas en dos filas de 5, con su puesto (naranja los que cobran premio), sus puntos y su premio
+  // qué puede traer el regalo: una ayuda al azar de estas
+  function queTrae() {
+    const caja = document.createElement('div'); caja.className = 'pp-carrera-trae';
+    caja.innerHTML = `<span>${tr('El regalo trae una ayuda al azar:')}</span>` + R.AYUDAS.map(k => ppIconoAyuda(k, 26)).join('');
+    return caja;
+  }
+  // la tira de arriba: solo los 5 primeros (los que cobran premio), con su puesto, sus puntos y su premio; el resto, en la lista del final
   function tira(clasif) {
     const caja = document.createElement('div'); caja.className = 'pp-carrera-tira';
-    for (const x of clasif) {
+    for (const x of clasif.slice(0, R.REGLAS.premiados)) {
       const c = document.createElement('div');
-      c.className = 'pp-carrera-cara' + (x.id === 'tu' ? ' pp-tu' : '') + (x.puesto <= R.REGLAS.premiados ? ' pp-premio' : '');
+      c.className = 'pp-carrera-cara' + (x.id === 'tu' ? ' pp-tu' : '') + (x.puesto <= R.REGLAS.premiados ? ' pp-cobra' : '');
       c.innerHTML = `<b>${tr('{p}.º', { p: x.puesto })}</b>`;
       c.appendChild(ppMiniatura(dibujo(x.id), 30));
       c.insertAdjacentHTML('beforeend', `<span>${x.puntos}/${R.REGLAS.meta}</span>${premioHtml(x.puesto)}`);
@@ -61,7 +73,7 @@ const PP_CARRERA_VISTA = (() => {
     const caja = document.createElement('div'); caja.className = 'pp-carrera-lista';
     for (const x of clasif) {
       const fila = document.createElement('div');
-      fila.className = 'pp-carrera-fila' + (x.id === 'tu' ? ' pp-tu' : '') + (x.puesto <= R.REGLAS.premiados ? ' pp-premio' : '');
+      fila.className = 'pp-carrera-fila' + (x.id === 'tu' ? ' pp-tu' : '') + (x.puesto <= R.REGLAS.premiados ? ' pp-cobra' : '');
       fila.innerHTML = `<span class="pp-carrera-num">${x.puesto}</span>`;
       fila.appendChild(ppMiniatura(dibujo(x.id), 28));
       fila.insertAdjacentHTML('beforeend', `<span class="pp-carrera-quien">${nombre(x.id)}${chapa(x.id)}</span>`
@@ -69,6 +81,21 @@ const PP_CARRERA_VISTA = (() => {
       caja.appendChild(fila);
     }
     return caja;
+  }
+  // el botón del podio (en el cielo, arriba a la izquierda): abre y cierra encima del cielo la clasificación entera
+  function botonPodio(cielo, C, clasif) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pp-carrera-podio-btn';
+    b.innerHTML = `${dibujoCa('podio', 'pp-carrera-podio-ico')}<span>${tr('Clasificación')}</span>`;
+    b.onclick = () => {
+      play('select');
+      const abierta = cielo.querySelector('.pp-carrera-tabla');
+      if (abierta) { abierta.remove(); return; }
+      const tabla = document.createElement('div'); tabla.className = 'pp-carrera-tabla';
+      tabla.appendChild(lista(C, clasif));
+      tabla.appendChild(ppBoton(tr('Cerrar'), 'pp-btn pp-carrera-cerrar', () => { play('select'); tabla.remove(); }));
+      cielo.appendChild(tabla);
+    };
+    return b;
   }
   // Lola, abajo, con su frase
   function lola(texto) {
@@ -136,13 +163,13 @@ const PP_CARRERA_VISTA = (() => {
     }));
   }
   // el saltito con confeti de tu globo si has adelantado puestos desde la última vez
-  function saltito(t, C, puesto) {
+  function saltito(t, C, puesto, puntos) {
     const antes = C.visto && C.visto.puesto;
     if (antes && puesto < antes) {
       const g = t.querySelector('.pp-carrera-globo.pp-tu');
-      if (g) { g.classList.add('pp-salta'); setTimeout(() => PP_FERIA_LIENZO.estallaEn(g, 40), 250); }
+      if (g) { setTimeout(() => { g.classList.add('pp-salta'); PP_FERIA_LIENZO.estallaEn(g, 40); }, 1700); }   // cuando acaba de subir
     }
-    J().vio(puesto);
+    J().vio(puesto, puntos);
   }
   function abre() {
     const C = J().alDia(), clasif = R.clasificacion(C.estado), tu = clasif.find(x => x.id === 'tu');
@@ -152,14 +179,18 @@ const PP_CARRERA_VISTA = (() => {
     if (C.fin) { final(t, C, clasif); t.appendChild(lista(C, clasif)); }
     else {
       t.appendChild(tira(clasif));
-      t.appendChild(cielo(C, clasif));
+      t.appendChild(queTrae());
+      const antes = C.visto && C.visto.puntos, desde = antes != null && antes < tu.puntos ? antes : null;
+      const cie = cielo(C, clasif, desde);
+      cie.appendChild(botonPodio(cie, C, clasif));
+      t.appendChild(cie);
       t.appendChild(animo(t, C, clasif));
       t.appendChild(ppBoton(tr('¡A JUGAR!'), 'pp-btn pp-carrera-jugar', () => { ppCierra(); ppPintaLateral(); ppEntra(); }));
     }
     t.appendChild(lola(frase(C, clasif)));
     PP_FERIA_LIENZO.pon(t);   // el confeti de la Feria: estalla al tocar y en el saltito (js/comun/feria/feria-fiesta-lienzo.js)
     ppBotonVolver(t, () => { ppCierra(); ppPintaLateral(); });
-    if (!C.fin) saltito(t, C, tu.puesto);
+    if (!C.fin) saltito(t, C, tu.puesto, tu.puntos);
     ppTutorial('carrera');   // Lola lo explica la primera vez (js/comun/pantallas/lola.js)
   }
   // el botón del lateral del camino (js/comun/tienda/ofertas.js): tu puesto y aviso si hay premio por recoger

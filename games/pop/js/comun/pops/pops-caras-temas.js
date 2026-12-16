@@ -37,7 +37,7 @@ const PP_POPS_CARAS = (() => {
     brillo: ['cueva', 'tesoro'],
     sabio: ['biblioteca', 'castillo'],
     pixel: ['arcade'],
-    fiesta: ['feria', 'juguetes', 'liso'],
+    fiesta: ['feria', 'juguetes', 'liso', 'navidad'],
   };
   const TEMA_DE = Object.freeze(Object.fromEntries(Object.entries(POR_TEMA).flatMap(([t, ids]) => ids.map(id => [id, t]))));
   Object.values(TEMAS).forEach(Object.freeze);

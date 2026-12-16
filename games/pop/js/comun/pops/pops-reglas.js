@@ -44,9 +44,19 @@ const PP_POPS_R = (() => {
     return { E: { ...E, tiene, brillo }, nuevos, brillantes };
   }
 
+  // ¿tiene su dibujo? (los de `arte: false` aún no: no se enseñan ni se ponen)
+  const conArte = (id, lista = PP_POPS) => lista.some(p => p.id === id && p.arte !== false);
+
   function pon(E, id) {
     if (id === null) return { ...E, puesta: null };
-    return E.tiene[id] ? { ...E, puesta: id } : E;
+    return E.tiene[id] && conArte(id) ? { ...E, puesta: id } : E;
+  }
+
+  // da un pop que no sale de un mundo (los `especial`: premio de evento). Devuelve { E, nuevo }: nuevo es false si ya estaba o no existe
+  function da(E, id, lista = PP_POPS) {
+    const p = lista.find(x => x.id === id);
+    if (!p || p.tipo !== 'especial' || E.tiene[id]) return { E, nuevo: false };
+    return { E: { ...E, tiene: { ...E.tiene, [id]: true } }, nuevo: true };
   }
 
   const nivel = (n, topes) => topes.filter(t => n >= t).length;
@@ -69,7 +79,7 @@ const PP_POPS_R = (() => {
 
   const cuenta = (E, lista = PP_POPS) => ({ tiene: lista.filter(p => E.tiene[p.id]).length, total: lista.length });
 
-  const porVer = E => PP_POPS.filter(p => p.id !== LISO && E.tiene[p.id] && !E.vistos[p.id]).map(p => p.id);
+  const porVer = E => PP_POPS.filter(p => p.id !== LISO && p.arte !== false && E.tiene[p.id] && !E.vistos[p.id]).map(p => p.id);
   // los brillantes que aún no se han enseñado en su ventana «¡Tu pop brilla!»
   const brilloPorVer = E => PP_POPS.filter(p => E.brillo[p.id] && !E.brilloVisto[p.id]).map(p => p.id);
   // Los sonidos que tienes (tarea 863, Pepins 13-12-2026: «seleccionable también»): uno por cada tema de los pops que tienes, en el orden
@@ -92,5 +102,5 @@ const PP_POPS_R = (() => {
   }
   const tintaClara = (id, lista = PP_POPS) => lista.some(p => p.id === id && p.tinta === 'clara');
 
-  return Object.freeze({ nuevo, normaliza, alDia, pon, revienta, maestria, dorado, cofresPorDar, daCofre, cuenta, porVer, brilloPorVer, visto, sprite, tintaClara, sonidos, ponSonido });
+  return Object.freeze({ nuevo, normaliza, alDia, pon, da, conArte, revienta, maestria, dorado, cofresPorDar, daCofre, cuenta, porVer, brilloPorVer, visto, sprite, tintaClara, sonidos, ponSonido });
 })();

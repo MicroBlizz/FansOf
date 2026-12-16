@@ -18,7 +18,7 @@
 .pp-lado-evento .pp-ev-copo, .pp-lado-evento .pp-ev-arte { margin: 5px 0 9px; }
 
 /* la ventana: cielo azul claro a rosa melocotón, montañas y abetos abajo, copos y estrellitas de colores que caen, y arriba la guirnalda con el acebo */
-.pp-tarjeta.pp-ventana-evento { position: relative; background: linear-gradient(180deg, #b9e6ff 0%, #d9f1ff 38%, #ffe6e8 72%, #ffd9bd 100%); }
+.pp-tarjeta.pp-ventana-evento { position: relative; background: url(../img-liso/ev-fondo-flocado.png) center bottom / cover no-repeat, url(../img-liso/ev-fondo.png) center bottom / cover no-repeat, linear-gradient(180deg, #b9e6ff 0%, #d9f1ff 38%, #ffe6e8 72%, #ffd9bd 100%); }
 .pp-ventana-evento > :not(.pp-cab) { position: relative; z-index: 1; }
 .pp-ventana-evento > .pp-ev-cielo { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }
 .pp-ev-cielo span { position: absolute; top: -30px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px 1px rgba(255, 255, 255, 0.9); opacity: 0.95; animation: pp-ev-cae 9s linear infinite; }
@@ -29,14 +29,14 @@
 @keyframes pp-ev-cae { 0% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(14px, 260px) rotate(90deg); } 100% { transform: translate(-8px, 560px) rotate(180deg); } }
 .pp-ev-paisaje { position: absolute; left: 0; right: 0; bottom: 0; height: 190px; }
 .pp-ev-paisaje svg { display: block; width: 100%; height: 100%; }
-.pp-ev-marco { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
+.pp-ev-marco, .pp-ventana-evento > .pp-ev-marco { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
 .pp-ev-marco > svg { position: absolute; left: 0; top: 0; width: 100%; height: 46px; }
 .pp-ev-aceb { position: absolute; width: 46px; height: 46px; }
 .pp-ev-aceb svg { display: block; width: 100%; height: 100%; }
 .pp-ev-aceb.a1 { left: -6px; top: -6px; transform: rotate(-12deg); }
 .pp-ev-aceb.a2 { right: -6px; top: -6px; transform: scaleX(-1) rotate(-12deg); }
-.pp-ev-aceb.a3 { left: -4px; bottom: -4px; width: 38px; height: 38px; transform: scaleY(-1) rotate(-12deg); }
-.pp-ev-aceb.a4 { right: -4px; bottom: -4px; width: 38px; height: 38px; transform: scale(-1, -1) rotate(-12deg); }
+.pp-ev-aceb.a3 { left: -4px; bottom: 2px; width: 38px; height: 38px; transform: scaleY(-1) rotate(-12deg); }
+.pp-ev-aceb.a4 { right: -4px; bottom: 2px; width: 38px; height: 38px; transform: scale(-1, -1) rotate(-12deg); }
 /* el título con su gorrito en la «N»; la cuenta atrás, en una pastilla roja */
 .pp-ev-tit { position: relative; display: inline-block; }
 .pp-ev-gorro-tit { position: absolute; left: -20px; top: -22px; width: 38px; height: 38px; transform: rotate(-22deg); pointer-events: none; }
@@ -45,8 +45,13 @@
   text-shadow: 0 2px 0 #a3182f; box-shadow: 0 0 0 3px #fff, 0 4px 0 3px #a3182f; font-variant-numeric: tabular-nums; margin-top: 4px; }
 
 /* el camino: 12 bolas de Navidad en serpiente unidas por una guirnalda de lucecitas; el 12, el jefe, con gorro de Papá Noel */
-.pp-ev-camino { position: relative; width: 100%; height: 360px; flex: none; margin: 8px 0 6px; }
+.pp-ev-camino { position: relative; width: 100%; height: 340px; flex: none; margin: 8px 0 6px; }
 .pp-ev-camino svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* el camino flocado: sin la cuerda de código; guirnaldas de Yoshi entre niveles y un plato de nieve bajo cada bola (evento-pantalla.js, ppEventoCaminoFlocado) */
+.pp-ev-flocado > svg { display: none; }
+.pp-ev-guir { position: absolute; height: 40px; margin-top: -16px; object-fit: fill; pointer-events: none; }
+.pp-ev-guir-v { transform: translate(-50%, 0) rotate(90deg); transform-origin: 50% 50%; margin-top: -20px; }
+.pp-ev-cojin { position: absolute; width: 96px; height: 38px; margin: 12px 0 0 -48px; object-fit: contain; pointer-events: none; }
 .pp-ev-via { fill: none; stroke: rgba(255, 255, 255, 0.7); stroke-width: 24px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .pp-ev-cuerda { fill: none; stroke: #2fa24f; stroke-width: 3px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .pp-ev-luz { fill: none; stroke-width: 11px; stroke-dasharray: 0 60; stroke-linecap: round; vector-effect: non-scaling-stroke; animation: pp-ev-luce 1.6s ease-in-out infinite; }
@@ -79,7 +84,7 @@
 .pp-ev-progreso { position: relative; height: 30px; border-radius: 15px; background: #fff; overflow: hidden; box-shadow: inset 0 0 0 3px #ff8aa0, 0 0 0 2px #fff; }
 .pp-ev-progreso i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 15px; transition: width 0.5s; background: repeating-linear-gradient(45deg, #ff3b5c 0 10px, #ffb3c1 10px 20px); }
 .pp-ev-progreso span { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; height: 100%; font-weight: 700; font-size: 17px; color: #b3122f; text-shadow: 0 0 4px #fff, 0 0 4px #fff, 0 0 4px #fff; }
-.pp-ev-premios { display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px 6px; padding-top: 14px; }
+.pp-ev-premios { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px 6px; padding: 10px 0 16px; }
 .pp-ev-tramo { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 /* la cajita: caja de color, cinta vertical, lazo arriba y el icono en un platito blanco */
 .pp-ev-bola { --caja: #ff3b5c; --caja2: #ff8a9c; --lazo: #ffd64a; position: relative; width: 52px; height: 48px; margin-top: 8px; border-radius: 10px; display: grid; place-items: center;
@@ -100,6 +105,20 @@
 .pp-ev-excl .pp-ev-bola::after { content: ''; position: absolute; top: 3px; left: 5px; width: 14px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.85); transform: rotate(-30deg); }
 @keyframes pp-ev-brillo { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.12) saturate(1.1); } }
 .pp-ev-excl em { position: absolute; top: -17px; z-index: 4; white-space: nowrap; font-style: normal; font-size: 9px; line-height: 1; font-weight: 700; color: #fff; background: #e8344f; border-radius: 999px; padding: 3px 7px; box-shadow: 0 0 0 2px #fff, 0 2px 0 2px #a3182f; }
+/* con el arte flocado de Yoshi: el regalo sobre un plato de nieve y el icono del premio en una chapita en su esquina (sin cajita de color ni lazo de código) */
+.pp-ev-flocada, .pp-ev-excl .pp-ev-flocada { width: 62px; height: 58px; margin-top: 4px; background: none; box-shadow: none; animation: none; overflow: visible; }
+.pp-ev-excl .pp-ev-flocada { width: 74px; height: 68px; animation: pp-ev-brillo 2.2s ease-in-out infinite; }
+.pp-ev-flocada::before { top: auto; bottom: -12px; left: 50%; width: 76px; height: 30px; margin-left: -38px; z-index: 0; filter: none; background: url(../img-liso/ev-plato.png) center / contain no-repeat; }
+.pp-ev-flocada::after, .pp-ev-excl .pp-ev-flocada::after { display: none; }
+.pp-ev-regalo { position: relative; z-index: 1; display: block; width: 100%; height: 100%; object-fit: contain; }
+.pp-ev-flocada .pp-ev-plato { position: absolute; z-index: 2; right: -10px; bottom: -8px; width: 28px; height: 28px; box-shadow: 0 0 0 2px #ffb3c1; }
+.pp-ev-flocada .pp-ev-plato .pp-ico { width: 20px !important; height: 20px !important; }
+.pp-ev-flocada .pp-ev-plato .pp-ev-excl-ico { width: 22px !important; height: 22px !important; }
+.pp-ev-excl .pp-ev-flocada .pp-ev-plato { width: 32px; height: 32px; }
+.pp-ev-t-listo .pp-ev-flocada { box-shadow: none; filter: drop-shadow(0 0 6px #4fc964) drop-shadow(0 0 2px #fff); }
+.pp-ev-t-cogido .pp-ev-flocada::after, .pp-ev-t-cogido.pp-ev-excl .pp-ev-flocada::after { display: block; }
+/* la guirnalda flocada de arriba de la ventana */
+.pp-ev-guirn { position: absolute; left: -2%; top: -14px; width: 104%; height: 52px; object-fit: fill; }
 /* recogido: con tick verde; alcanzado: late y «¡Recoge!»; sin alcanzar: la cajita algo más suave (nunca gris) */
 .pp-ev-t-cogido .pp-ev-bola::after { content: ''; position: absolute; right: -9px; bottom: -8px; width: 24px; height: 24px; border-radius: 50%; box-shadow: 0 0 0 2.5px #fff, 0 2px 0 #26924a;
   background: #4fc964 center / 17px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3.2 3.2L15 7' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
@@ -114,3 +133,12 @@
 .pp-gana-ev { display: inline-flex; align-items: center; gap: 6px; background: #fff; border-radius: 999px; padding: 4px 16px; font-weight: 700; font-size: 18px; color: #b3122f;
   box-shadow: inset 0 0 0 3px #ff8aa0; animation: pp-sale 0.6s ease-out; }
 @media (prefers-reduced-motion: reduce) { .pp-ev-copo::after, .pp-ev-cielo span, .pp-ev-luz, .pp-ev-excl .pp-ev-bola, .pp-ev-siguiente, .pp-ev-t-listo .pp-ev-bola, .pp-gana-ev { animation: none; } }
+
+/* las casillas con arte flocado (Pepins 15-12-2026: «mal centrados, diferentes tamaños»): todas iguales, centradas y sin recuadros; el exclusivo se nota por su
+   regalo dorado, su brillo y su etiqueta, no por el tamaño */
+.pp-ev-premios .pp-ev-tramo { height: 92px; justify-content: flex-end; }
+.pp-ev-tramo .pp-ev-flocada, .pp-ev-excl .pp-ev-flocada { width: 60px; height: 56px; margin: 0; border-radius: 0; box-shadow: none; }
+.pp-ev-tramo.pp-ev-t-listo .pp-ev-flocada { box-shadow: none; filter: drop-shadow(0 0 6px #4fc964) drop-shadow(0 0 2px #fff); }
+.pp-ev-flocada .pp-ev-regalo { object-position: 50% 100%; }
+.pp-ev-tramo.pp-ev-excl em { top: 0; left: 50%; transform: translateX(-50%); }
+.pp-ev-tramo .pp-ev-recoge { bottom: -12px; left: 50%; transform: translateX(-50%); }

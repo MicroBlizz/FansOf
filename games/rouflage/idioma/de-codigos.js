@@ -5,6 +5,7 @@ IDIOMA.add({
   "Código regalo": "Geschenkcode",
   "Busca códigos en nuestras redes sociales y canjéalos aquí. Cada código vale una vez por jugador.": "Such Codes in unseren sozialen Netzwerken und löse sie hier ein. Jeder Code gilt einmal pro Spieler.",
   "CANJEAR": "EINLÖSEN",
+  "No se ha podido comprobar el código. Revisa tu conexión y prueba otra vez.": "Der Code konnte nicht geprüft werden. Prüf deine Verbindung und versuch es noch einmal.",
   "Escribe el código.": "Gib den Code ein.",
   "Comprobando…": "Wird geprüft…",
   "¡Código canjeado!": "Code eingelöst!",

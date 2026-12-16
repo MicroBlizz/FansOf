@@ -1,0 +1,13 @@
+{
+  "name": "Puertas Giratorias",
+  "short_name": "Puertas",
+  "description": "Eres el portero: abre a quien tiene turno y manda a los jetas por los aires (prototipo).",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e2452f",
+  "theme_color": "#e2452f",
+  "icons": []
+}

@@ -44,6 +44,10 @@ const PP_TABLERO_VIDA_R = Object.freeze((() => {
   const vivo = (t0, t, dura = DURA) => t >= t0 && t - t0 < dura;
   // ¿salta el compañero? cuando el combo sube y ya es de 2 o más (cuando sale el letrero)
   const salta = (antes, ahora) => ahora >= 2 && ahora > antes;
-  return { ESPERA, DURA, PISTA, pista, ocioso, firma, vivo, TOPE_DIA, PROB, VUELVE, FRASES, cuentaHoy, moneda, cositaEn, seVe, revienta, cruces, porFila, frase, salta };
+  // ¿puede el compañero señalar con la manita la burbuja buena? Solo en los niveles normales (dif falso; Difícil y Pesadilla no) y
+  // MANITAS veces por nivel: regalar la jugada estropeaba los retos (Pepins 15-12-2026)
+  const MANITAS = 1;
+  const manita = (dif, dadas) => !dif && dadas < MANITAS;
+  return { MANITAS, manita, ESPERA, DURA, PISTA, pista, ocioso, firma, vivo, TOPE_DIA, PROB, VUELVE, FRASES, cuentaHoy, moneda, cositaEn, seVe, revienta, cruces, porFila, frase, salta };
 })());
 if (typeof module !== 'undefined') module.exports = PP_TABLERO_VIDA_R;

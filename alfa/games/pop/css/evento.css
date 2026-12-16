@@ -47,6 +47,11 @@
 /* el camino: 12 bolas de Navidad en serpiente unidas por una guirnalda de lucecitas; el 12, el jefe, con gorro de Papá Noel */
 .pp-ev-camino { position: relative; width: 100%; height: 340px; flex: none; margin: 8px 0 6px; }
 .pp-ev-camino svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* el camino flocado: sin la cuerda de código; guirnaldas de Yoshi entre niveles y un plato de nieve bajo cada bola (evento-pantalla.js, ppEventoCaminoFlocado) */
+.pp-ev-flocado > svg { display: none; }
+.pp-ev-guir { position: absolute; height: 40px; margin-top: -16px; object-fit: fill; pointer-events: none; }
+.pp-ev-guir-v { transform: translate(-50%, 0) rotate(90deg); transform-origin: 50% 50%; margin-top: -20px; }
+.pp-ev-cojin { position: absolute; width: 96px; height: 38px; margin: 12px 0 0 -48px; object-fit: contain; pointer-events: none; }
 .pp-ev-via { fill: none; stroke: rgba(255, 255, 255, 0.7); stroke-width: 24px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .pp-ev-cuerda { fill: none; stroke: #2fa24f; stroke-width: 3px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .pp-ev-luz { fill: none; stroke-width: 11px; stroke-dasharray: 0 60; stroke-linecap: round; vector-effect: non-scaling-stroke; animation: pp-ev-luce 1.6s ease-in-out infinite; }
@@ -113,7 +118,7 @@
 .pp-ev-t-listo .pp-ev-flocada { box-shadow: none; filter: drop-shadow(0 0 6px #4fc964) drop-shadow(0 0 2px #fff); }
 .pp-ev-t-cogido .pp-ev-flocada::after, .pp-ev-t-cogido.pp-ev-excl .pp-ev-flocada::after { display: block; }
 /* la guirnalda flocada de arriba de la ventana */
-.pp-ev-guirn { position: absolute; left: 0; top: -8px; width: 100%; height: 36px; object-fit: fill; }
+.pp-ev-guirn { position: absolute; left: -2%; top: -14px; width: 104%; height: 52px; object-fit: fill; }
 /* recogido: con tick verde; alcanzado: late y «¡Recoge!»; sin alcanzar: la cajita algo más suave (nunca gris) */
 .pp-ev-t-cogido .pp-ev-bola::after { content: ''; position: absolute; right: -9px; bottom: -8px; width: 24px; height: 24px; border-radius: 50%; box-shadow: 0 0 0 2.5px #fff, 0 2px 0 #26924a;
   background: #4fc964 center / 17px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3.2 3.2L15 7' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
@@ -128,3 +133,12 @@
 .pp-gana-ev { display: inline-flex; align-items: center; gap: 6px; background: #fff; border-radius: 999px; padding: 4px 16px; font-weight: 700; font-size: 18px; color: #b3122f;
   box-shadow: inset 0 0 0 3px #ff8aa0; animation: pp-sale 0.6s ease-out; }
 @media (prefers-reduced-motion: reduce) { .pp-ev-copo::after, .pp-ev-cielo span, .pp-ev-luz, .pp-ev-excl .pp-ev-bola, .pp-ev-siguiente, .pp-ev-t-listo .pp-ev-bola, .pp-gana-ev { animation: none; } }
+
+/* las casillas con arte flocado (Pepins 15-12-2026: «mal centrados, diferentes tamaños»): todas iguales, centradas y sin recuadros; el exclusivo se nota por su
+   regalo dorado, su brillo y su etiqueta, no por el tamaño */
+.pp-ev-premios .pp-ev-tramo { height: 92px; justify-content: flex-end; }
+.pp-ev-tramo .pp-ev-flocada, .pp-ev-excl .pp-ev-flocada { width: 60px; height: 56px; margin: 0; border-radius: 0; box-shadow: none; }
+.pp-ev-tramo.pp-ev-t-listo .pp-ev-flocada { box-shadow: none; filter: drop-shadow(0 0 6px #4fc964) drop-shadow(0 0 2px #fff); }
+.pp-ev-flocada .pp-ev-regalo { object-position: 50% 100%; }
+.pp-ev-tramo.pp-ev-excl em { top: 0; left: 50%; transform: translateX(-50%); }
+.pp-ev-tramo .pp-ev-recoge { bottom: -12px; left: 50%; transform: translateX(-50%); }

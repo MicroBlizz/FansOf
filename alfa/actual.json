@@ -1,8 +1,8 @@
 {
- "build": 2003,
- "hash": "edfb21b",
- "fecha": "2026-12-15T22:19:23Z",
- "mensaje": "Pop: el compañero de arriba señala la burbuja buena una vez por nivel y nunca en Difícil ni Pesadilla (Pepins 15-12, tarea 764)",
+ "build": 2004,
+ "hash": "e3e305d",
+ "fecha": "2026-12-16T00:09:48Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-wdx3ry",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

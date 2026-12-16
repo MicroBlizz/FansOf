@@ -41,8 +41,26 @@ function ppEventoCamino(E) {
   const caja = document.createElement('div'); caja.className = 'pp-ev-camino';
   const d = PP_EVENTO_PUNTOS.map(([x, y], k) => `${k ? 'L' : 'M'}${x} ${y}`).join(' ');
   caja.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${d}" class="pp-ev-via"/><path d="${d}" class="pp-ev-cuerda"/>${[0, 1, 2, 3].map(k => `<path d="${d}" class="pp-ev-luz pp-ev-luz${k}"/>`).join('')}</svg>`;
+  if (['ev-guirnalda2', 'ev-guirnalda3', 'ev-plato'].every(ppTieneImg)) ppEventoCaminoFlocado(caja);
   PP_EVENTO_VISTA.nodos(E.estrellas, PP_EVENTO_JEFE).forEach(n => caja.appendChild(ppEventoNodo(n)));
   return caja;
+}
+// el camino con el arte flocado de Yoshi (Pepins, 15-12-2026, «solo con lo que ya hay»): una guirnalda entre cada dos niveles (las dos de Yoshi, por turnos;
+// las de los lados, de pie) y cada bola sobre su plato de nieve. Las medidas, en % del camino (ancho) y del alto del camino (PP_EVENTO_ALTO px)
+const PP_EVENTO_ALTO = 340;
+function ppEventoCaminoFlocado(caja) {
+  caja.classList.add('pp-ev-flocado');
+  const img = (clase, src, estilo) => `<img class="${clase}" src="img-liso/${src}.png" alt="" style="${estilo}">`;
+  let html = '';
+  for (let k = 1; k < PP_EVENTO_PUNTOS.length; k++) {
+    const [x1, y1] = PP_EVENTO_PUNTOS[k - 1], [x2, y2] = PP_EVENTO_PUNTOS[k];
+    const src = k % 2 ? 'ev-guirnalda2' : 'ev-guirnalda3';
+    html += y1 === y2
+      ? img('pp-ev-guir', src, `left:${Math.min(x1, x2)}%;top:${y1}%;width:${Math.abs(x2 - x1)}%`)
+      : img('pp-ev-guir pp-ev-guir-v', src, `left:${x1}%;top:${(y1 + y2) / 2}%;width:${Math.abs(y2 - y1) * PP_EVENTO_ALTO / 100}px`);
+  }
+  PP_EVENTO_PUNTOS.forEach(([x, y]) => { html += img('pp-ev-cojin', 'ev-plato', `left:${x}%;top:${y}%`); });
+  caja.insertAdjacentHTML('beforeend', html);
 }
 function ppEventoNodo(n) {
   const b = document.createElement('button'); b.type = 'button';

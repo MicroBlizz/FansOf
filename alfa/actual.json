@@ -1,8 +1,8 @@
 {
- "build": 2015,
- "hash": "ea76d42",
- "fecha": "2026-12-16T11:17:10Z",
- "mensaje": "Test: vio guarda también los puntos vistos (tarea 889)",
+ "build": 2016,
+ "hash": "962f7d5",
+ "fecha": "2026-12-16T12:52:03Z",
+ "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

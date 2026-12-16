@@ -68,11 +68,13 @@
 .pp-carrera-animo { display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 800; color: #7a2f6b; }
 .pp-carrera-pegatina { width: 52px; height: 52px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.7); padding: 0; display: grid; place-items: center; cursor: pointer; }
 .pp-carrera-pegatina:active { transform: scale(0.9); }
-.pp-btn.pp-carrera-clasif { align-self: center; padding: 4px 18px; font-size: 15px; }
-.pp-ventana-carrera { position: relative; }
-.pp-carrera-velo .pp-carrera-lista { margin: 0; }
-.pp-carrera-velo { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 14px; background: rgba(122, 47, 107, 0.55); }
-.pp-btn.pp-carrera-cerrar { align-self: center; }
+/* el botón del podio (arriba a la izquierda del cielo) y la clasificación entera que abre encima del cielo */
+.pp-carrera-podio-btn { position: absolute; left: 4px; top: 6px; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 1px; border: 3px solid #fff;
+  border-radius: 16px; background: #ffb43a; color: #fff; font-weight: 800; font-size: 12px; padding: 4px 6px 3px; box-shadow: 0 3px 0 #d27a12; cursor: pointer; }
+.pp-carrera-podio-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #d27a12; }
+.pp-carrera-podio-ico { display: block; width: 54px; height: auto; }
+.pp-carrera-tabla { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; justify-content: center; gap: 8px; background: rgba(255, 255, 255, 0.55); border-radius: 16px; animation: pp-sale 0.22s steps(5); }
+.pp-carrera-tabla .pp-carrera-lista { margin: 0; box-shadow: 0 4px 0 rgba(122, 47, 107, 0.2); }
 .pp-btn.pp-carrera-jugar { display: block; margin: 0 auto 4px; }
 .pp-carrera-lola { display: flex; align-items: center; gap: 6px; text-align: left; }
 .pp-carrera-lola canvas { flex: none; }

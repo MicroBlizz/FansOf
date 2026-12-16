@@ -12223,15 +12223,20 @@ const PP_CARRERA_VISTA = (() => {
     }
     return caja;
   }
-  // el botón «Clasificación»: abre encima la lista de los 10 para ver al resto
-  function botonClasificacion(t, C, clasif) {
-    return ppBoton(tr('Clasificación'), 'pp-btn pp-carrera-clasif', () => {
+  // el botón del podio (en el cielo, arriba a la izquierda): abre y cierra encima del cielo la clasificación entera
+  function botonPodio(cielo, C, clasif) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pp-carrera-podio-btn';
+    b.innerHTML = `${dibujoCa('podio', 'pp-carrera-podio-ico')}<span>${tr('Clasificación')}</span>`;
+    b.onclick = () => {
       play('select');
-      const velo = document.createElement('div'); velo.className = 'pp-carrera-velo';
-      velo.appendChild(lista(C, clasif));
-      velo.appendChild(ppBoton(tr('Cerrar'), 'pp-btn pp-carrera-cerrar', () => velo.remove()));
-      t.appendChild(velo);
-    });
+      const abierta = cielo.querySelector('.pp-carrera-tabla');
+      if (abierta) { abierta.remove(); return; }
+      const tabla = document.createElement('div'); tabla.className = 'pp-carrera-tabla';
+      tabla.appendChild(lista(C, clasif));
+      tabla.appendChild(ppBoton(tr('Cerrar'), 'pp-btn pp-carrera-cerrar', () => { play('select'); tabla.remove(); }));
+      cielo.appendChild(tabla);
+    };
+    return b;
   }
   // Lola, abajo, con su frase
   function lola(texto) {
@@ -12316,9 +12321,10 @@ const PP_CARRERA_VISTA = (() => {
     else {
       t.appendChild(tira(clasif));
       t.appendChild(queTrae());
-      t.appendChild(botonClasificacion(t, C, clasif));
       const antes = C.visto && C.visto.puntos, desde = antes != null && antes < tu.puntos ? antes : null;
-      t.appendChild(cielo(C, clasif, desde));
+      const cie = cielo(C, clasif, desde);
+      cie.appendChild(botonPodio(cie, C, clasif));
+      t.appendChild(cie);
       t.appendChild(animo(t, C, clasif));
       t.appendChild(ppBoton(tr('¡A JUGAR!'), 'pp-btn pp-carrera-jugar', () => { ppCierra(); ppPintaLateral(); ppEntra(); }));
     }

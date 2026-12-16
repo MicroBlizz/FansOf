@@ -12160,22 +12160,28 @@ const PP_CARRERA_VISTA = (() => {
   const chapa = id => (id === 'tu' ? '' : ` <b class="pp-carrera-ceo">${tr('CEO')}</b>`);
 
   // un globo del cielo: el globo de la Feria, el compañero colgando y su nombre
-  function globo(C, fila, k) {
+  const subida = fila => (1 + (fila.puntos / R.REGLAS.meta) * 50) + '%';
+  // `desde` (solo en tu globo): los puntos que tenías la última vez que miraste; el globo sale de ahí y sube hasta su sitio
+  function globo(C, fila, k, desde) {
     const el = document.createElement('div');
     el.className = 'pp-carrera-globo' + (fila.id === 'tu' ? ' pp-tu' : '');
     el.style.left = (3 + k * 19.5) + '%';
-    el.style.bottom = (1 + (fila.puntos / R.REGLAS.meta) * 50) + '%';
+    el.style.bottom = desde == null ? subida(fila) : subida({ puntos: desde });
+    if (desde != null) {
+      el.classList.add('pp-sube');
+      requestAnimationFrame(() => requestAnimationFrame(() => { el.style.bottom = subida(fila); }));
+    }
     el.innerHTML = ppFeriaGloboHtml(color(C, fila.id));
     el.appendChild(ppMiniatura(dibujo(fila.id), fila.id === 'tu' ? 84 : 68));
     el.insertAdjacentHTML('beforeend', `<span class="pp-carrera-nombre">${nombre(fila.id)}</span>`);
     el.dataset.id = fila.id;
     return el;
   }
-  function cielo(C, clasif) {
+  function cielo(C, clasif, desde) {
     const caja = document.createElement('div'); caja.className = 'pp-carrera-cielo';
     caja.innerHTML = `<div class="pp-carrera-nube">${dibujoCa('nube', 'pp-carrera-nube-img')}<span>${tr('¡Merienda en la nube!')} · ${R.REGLAS.meta}</span></div>`;
     const ver = R.vecinos(clasif);
-    ver.forEach((id, k) => caja.appendChild(globo(C, clasif.find(x => x.id === id), k)));
+    ver.forEach((id, k) => caja.appendChild(globo(C, clasif.find(x => x.id === id), k, id === 'tu' ? desde : null)));
     return caja;
   }
   // el premio de un puesto, grande y en columna: las monedas y, justo debajo, el regalo con sus ayudas (salen al azar al cobrar)
@@ -12195,7 +12201,7 @@ const PP_CARRERA_VISTA = (() => {
     const caja = document.createElement('div'); caja.className = 'pp-carrera-tira';
     for (const x of clasif.slice(0, R.REGLAS.premiados)) {
       const c = document.createElement('div');
-      c.className = 'pp-carrera-cara' + (x.id === 'tu' ? ' pp-tu' : '') + (x.puesto <= R.REGLAS.premiados ? ' pp-premio' : '');
+      c.className = 'pp-carrera-cara' + (x.id === 'tu' ? ' pp-tu' : '') + (x.puesto <= R.REGLAS.premiados ? ' pp-cobra' : '');
       c.innerHTML = `<b>${tr('{p}.º', { p: x.puesto })}</b>`;
       c.appendChild(ppMiniatura(dibujo(x.id), 30));
       c.insertAdjacentHTML('beforeend', `<span>${x.puntos}/${R.REGLAS.meta}</span>${premioHtml(x.puesto)}`);
@@ -12208,7 +12214,7 @@ const PP_CARRERA_VISTA = (() => {
     const caja = document.createElement('div'); caja.className = 'pp-carrera-lista';
     for (const x of clasif) {
       const fila = document.createElement('div');
-      fila.className = 'pp-carrera-fila' + (x.id === 'tu' ? ' pp-tu' : '') + (x.puesto <= R.REGLAS.premiados ? ' pp-premio' : '');
+      fila.className = 'pp-carrera-fila' + (x.id === 'tu' ? ' pp-tu' : '') + (x.puesto <= R.REGLAS.premiados ? ' pp-cobra' : '');
       fila.innerHTML = `<span class="pp-carrera-num">${x.puesto}</span>`;
       fila.appendChild(ppMiniatura(dibujo(x.id), 28));
       fila.insertAdjacentHTML('beforeend', `<span class="pp-carrera-quien">${nombre(x.id)}${chapa(x.id)}</span>`
@@ -12216,6 +12222,16 @@ const PP_CARRERA_VISTA = (() => {
       caja.appendChild(fila);
     }
     return caja;
+  }
+  // el botón «Clasificación»: abre encima la lista de los 10 para ver al resto
+  function botonClasificacion(t, C, clasif) {
+    return ppBoton(tr('Clasificación'), 'pp-btn pp-carrera-clasif', () => {
+      play('select');
+      const velo = document.createElement('div'); velo.className = 'pp-carrera-velo';
+      velo.appendChild(lista(C, clasif));
+      velo.appendChild(ppBoton(tr('Cerrar'), 'pp-btn pp-carrera-cerrar', () => velo.remove()));
+      t.appendChild(velo);
+    });
   }
   // Lola, abajo, con su frase
   function lola(texto) {
@@ -12283,13 +12299,13 @@ const PP_CARRERA_VISTA = (() => {
     }));
   }
   // el saltito con confeti de tu globo si has adelantado puestos desde la última vez
-  function saltito(t, C, puesto) {
+  function saltito(t, C, puesto, puntos) {
     const antes = C.visto && C.visto.puesto;
     if (antes && puesto < antes) {
       const g = t.querySelector('.pp-carrera-globo.pp-tu');
-      if (g) { g.classList.add('pp-salta'); setTimeout(() => PP_FERIA_LIENZO.estallaEn(g, 40), 250); }
+      if (g) { setTimeout(() => { g.classList.add('pp-salta'); PP_FERIA_LIENZO.estallaEn(g, 40); }, 1700); }   // cuando acaba de subir
     }
-    J().vio(puesto);
+    J().vio(puesto, puntos);
   }
   function abre() {
     const C = J().alDia(), clasif = R.clasificacion(C.estado), tu = clasif.find(x => x.id === 'tu');
@@ -12300,14 +12316,16 @@ const PP_CARRERA_VISTA = (() => {
     else {
       t.appendChild(tira(clasif));
       t.appendChild(queTrae());
-      t.appendChild(cielo(C, clasif));
+      t.appendChild(botonClasificacion(t, C, clasif));
+      const antes = C.visto && C.visto.puntos, desde = antes != null && antes < tu.puntos ? antes : null;
+      t.appendChild(cielo(C, clasif, desde));
       t.appendChild(animo(t, C, clasif));
       t.appendChild(ppBoton(tr('¡A JUGAR!'), 'pp-btn pp-carrera-jugar', () => { ppCierra(); ppPintaLateral(); ppEntra(); }));
     }
     t.appendChild(lola(frase(C, clasif)));
     PP_FERIA_LIENZO.pon(t);   // el confeti de la Feria: estalla al tocar y en el saltito (js/comun/feria/feria-fiesta-lienzo.js)
     ppBotonVolver(t, () => { ppCierra(); ppPintaLateral(); });
-    if (!C.fin) saltito(t, C, tu.puesto);
+    if (!C.fin) saltito(t, C, tu.puesto, tu.puntos);
     ppTutorial('carrera');   // Lola lo explica la primera vez (js/comun/pantallas/lola.js)
   }
   // el botón del lateral del camino (js/comun/tienda/ofertas.js): tu puesto y aviso si hay premio por recoger

@@ -1,8 +1,8 @@
 {
- "build": 2014,
- "hash": "d7cfe70",
- "fecha": "2026-12-16T10:40:12Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-8ccih7",
+ "build": 2015,
+ "hash": "ea76d42",
+ "fecha": "2026-12-16T11:17:10Z",
+ "mensaje": "Test: vio guarda también los puntos vistos (tarea 889)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

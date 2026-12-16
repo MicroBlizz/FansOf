@@ -7642,7 +7642,7 @@ if (typeof module !== 'undefined') module.exports = PP_CARRERA_NARRA;
 // la siguiente al recoger y cobra el premio con el tope del día. Aquí entran el reloj (el día), el azar y SAVE; las reglas son de
 // carrera-reglas.js y los empleados del CEO, de carrera-rivales.js. Sin servidor: los rivales son siempre empleados del CEO (la 586 trae gente).
 // Abierta para todos (web, alfa y app) desde el nivel NIVEL ganado.
-// SAVE.carrera: { estado, rivales, tope, fin: { puesto, premio } al acabar, ultimos: lo que pasó en la última vuelta, visto }.
+// SAVE.carrera: { estado, rivales, tope, fin: { puesto, premio } al acabar, ultimos: lo que pasó en la última vuelta, visto: { puesto, puntos } (para animar la subida de tu globo) }.
 'use strict';
 const PP_CARRERA_JUEGO = (() => {
   const R = PP_CARRERA, RIV = PP_CARRERA_RIVALES;
@@ -7714,7 +7714,7 @@ const PP_CARRERA_JUEGO = (() => {
     return t && t.ok ? C.fin.premio : null;
   }
   // lo que la ventana ya enseñó (para el saltito con confeti al adelantar)
-  function vio(puesto) { alDia().visto = { puesto }; ppGuarda(); }
+  function vio(puesto, puntos) { alDia().visto = { puesto, puntos }; ppGuarda(); }
   const empleado = id => PP_CARRERA_DATOS.EMPLEADOS.find(e => e.id === id) || null;
   // la línea de la carrera en la ventana de victoria (js/comun/victoria/pantalla-victoria.js)
   function linea(T) {

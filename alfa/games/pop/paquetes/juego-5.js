@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 136 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 139 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · PARTIDA: el camino por los MUNDOS (js/comun/mundos/niveles.js), nivel a nivel, y el MODO DIFÍCIL de cada mundo ya ganado.
 // Entrar en un nivel, el equipo de amigos (slimes) de cada nivel, las estrellas, ganar o perder, el paso de un mundo al siguiente y el
 // guardado del camino para seguir otro día. El toque y lo que hacen los amigos en el tablero (combos, premios, saltos) están en
@@ -4162,7 +4162,8 @@ const PP_TABLERO_VIDA_R = Object.freeze((() => {
   const porFila = (n, a, b) => Math.floor(a / n) === Math.floor(b / n);
   // la frase número `k` del compañero (da la vuelta a la lista)
   const frase = k => FRASES[((k % FRASES.length) + FRASES.length) % FRASES.length];
-  const ESPERA = 8, DURA = 2.8, PISTA = '¡Toca aquí!';   // segundos sin tocar hasta que avisa · lo que dura el bocadillo · la frase de la pista
+  const ESPERA = 8, DURA = 2.8, PISTA = '¡Toca aquí!', VECES = 3;   // y cuántas veces por nivel sale solo el que se asoma (tarea 764)
+  const ESCONDIDO = '¡Aquí se esconde un compañero! Busca la burbuja arcoíris.', ESCONDIDO_NOCHE = 'En Difícil, aquí se esconde un compañero.', RESCATE = '¡Un compañero te espera en el siguiente mundo!';   // segundos sin tocar hasta que avisa · lo que dura el bocadillo · la frase de la pista
   // la burbuja que apunta la pista: la primera de la solución que queda (`sol`: Set o lista), o -1 si no hay
   const pista = sol => { for (const i of sol || []) return i; return -1; };
   // ¿lleva `ultimo` (hora del último cambio del tablero) tanto rato parado como para avisar?
@@ -4173,13 +4174,213 @@ const PP_TABLERO_VIDA_R = Object.freeze((() => {
   const vivo = (t0, t, dura = DURA) => t >= t0 && t - t0 < dura;
   // ¿salta el compañero? cuando el combo sube y ya es de 2 o más (cuando sale el letrero)
   const salta = (antes, ahora) => ahora >= 2 && ahora > antes;
-  // ¿puede el compañero señalar con la manita la burbuja buena? Solo en los niveles normales (dif falso; Difícil y Pesadilla no) y
+  // ¿puede el pequeño señalar con la manita la burbuja buena? Solo en los niveles normales (dif 0; 1 es Difícil y 2 Pesadilla) y
   // MANITAS veces por nivel: regalar la jugada estropeaba los retos (Pepins 15-12-2026)
   const MANITAS = 1;
   const manita = (dif, dadas) => !dif && dadas < MANITAS;
-  return { MANITAS, manita, ESPERA, DURA, PISTA, pista, ocioso, firma, vivo, TOPE_DIA, PROB, VUELVE, FRASES, cuentaHoy, moneda, cositaEn, seVe, revienta, cruces, porFila, frase, salta };
+  // ¿se asoma el grande a celebrar? cuando el combo llega a CELEBRA (una vez por cadena: hasta que se rompe y vuelve a subir), con su frase
+  const CELEBRA = 5, ALEGRIA = Object.freeze(['¡Combazo!', '¡Qué pasada de combo!', '¡Eso ha sido increíble!', '¡Uooo, sigue así!']);
+  const celebra = (antes, ahora) => ahora >= CELEBRA && antes < CELEBRA;
+  const alegria = k => ALEGRIA[((k % ALEGRIA.length) + ALEGRIA.length) % ALEGRIA.length];
+  return { MANITAS, manita, CELEBRA, ALEGRIA, celebra, alegria, ESPERA, DURA, PISTA, VECES, ESCONDIDO, ESCONDIDO_NOCHE, RESCATE, pista, ocioso, firma, vivo, TOPE_DIA, PROB, VUELVE, FRASES, cuentaHoy, moneda, cositaEn, seVe, revienta, cruces, porFila, frase, salta };
 })());
 if (typeof module !== 'undefined') module.exports = PP_TABLERO_VIDA_R;
+
+;
+// Fans of Pop · QUÉ DICE EL COMPAÑERO QUE SE ASOMA (dominio puro; tarea 764, Pepins 13-12-2026: «más frases divertidas, pistas,
+// consejos y estadísticas»). Mezcla cuatro montones por turnos: la pista de este mundo (dónde hay un compañero que te falta), una frase
+// graciosa, un consejo del juego (los mismos de Lola, ya traducidos) y una cifra tuya (estrellas, compañeros, días seguidos). Devuelve
+// { t, v }: la frase en español y sus números, para tr(t, v). Sin SAVE, reloj, azar, DOM ni dibujo: el adaptador
+// (js/comun/dibujo/tablero-vida.js) le pasa las pistas y las cifras.
+'use strict';
+const PP_COMP_DICE = (() => {
+  const GRACIOSAS = Object.freeze([
+    '¡Hoy estás que lo petas!', 'Me encanta el sonido del pop.', '¿Has visto mi otro calcetín?', 'Shh... estoy de incógnito.',
+    'Tengo hambre de burbujas.', 'Respira hondo... ¡y pop!', 'Te estaba esperando.', '¡Eres mi persona favorita!',
+    'Si fallas, no pasa nada. ¡Yo también!', 'Anoche soñé con burbujas gigantes.', '¿Una siesta? Luego, luego.', '¡Choca esos cinco!',
+    '¡Ese combo mola!', '¡Vamos, que tú puedes!', '¡Pop, pop, pop!',
+  ]);
+  const CONSEJOS = Object.freeze([
+    'Abajo tienes ayudas. ¡No gastan toques!', 'Hay más compañeros escondidos en burbujas arcoíris.', 'Gana sin fallar y empiezas con más toques.',
+    'La hucha se llena al pasar niveles. ¡Rómpela!', 'Pasa niveles nuevos y sube escalones con premio.', '¡Ven cada día! El regalo del día 7 es el mejor.',
+    'Antes de tocar, mira bien todo el tablero.',
+  ]);
+  // las cifras que se dicen y desde cuánto merece la pena decirlas (con 1 día seguido no hay nada que celebrar)
+  const CIFRAS = Object.freeze([
+    { k: 'estrellas', t: '¡Ya tienes {n} estrellas!', desde: 1 },
+    { k: 'companeros', t: '¡Ya tienes {n} compañeros!', desde: 2 },
+    { k: 'dias', t: '¡Llevas {n} días seguidos jugando!', desde: 2 },
+  ]);
+  const ORDEN = Object.freeze(['pista', 'graciosa', 'consejo', 'cifra']);
+  const entero = n => (Number.isInteger(n) && n >= 0 ? n : 0);
+  // las frases de cifras que tocan con tus números; las de 0 o casi nada no salen
+  function cifras(c) {
+    const x = c && typeof c === 'object' ? c : {};
+    return CIFRAS.filter(f => entero(x[f.k]) >= f.desde).map(f => Object.freeze({ t: f.t, v: Object.freeze({ n: entero(x[f.k]) }) }));
+  }
+  const sinV = t => Object.freeze({ t, v: null });
+  // la frase número `k` (0, 1, 2...): va por turnos por los montones que tienen algo y, dentro de cada uno, avanza una cada vuelta
+  function elige(k, { pistas = [], cifras: c = null } = {}) {
+    const montones = {
+      pista: (Array.isArray(pistas) ? pistas : []).filter(p => typeof p === 'string' && p).map(sinV),
+      graciosa: GRACIOSAS.map(sinV), consejo: CONSEJOS.map(sinV), cifra: cifras(c),
+    };
+    const llenos = ORDEN.filter(m => montones[m].length > 0);
+    const n = entero(k), lista = montones[llenos[n % llenos.length]];
+    return lista[Math.floor(n / llenos.length) % lista.length];
+  }
+  return { GRACIOSAS, CONSEJOS, CIFRAS, ORDEN, cifras, elige };
+})();
+
+;
+// Fans of Pop · LA VOZ DEL COMPAÑERO QUE SE ASOMA (tarea 764, Pepins 13-12-2026: «ruiditos como Animal Crossing»): mientras se escribe su
+// bocadillo, un «bli» cortito por letra, con el tono propio de cada compañero (sale de su id) y un poco más agudo en las vocales; un «puip»
+// que sube al salir y un «ñe-ñe» que baja al fastidiarse. Todo por código con el motor de sonido de core (tone) y los silbatos de Pop
+// (js/comun/dibujo/sonidos.js). Lo usa js/comun/dibujo/companero-asoma.js con play('ppVoz', ...), play('ppAsomaSale') y play('ppAsomaNe').
+'use strict';
+// el tono base de un compañero (Hz, de 330 a 700): siempre el mismo para el mismo id
+function ppVozTono(id) {
+  let h = 0;
+  for (const ch of String(id || '')) h = (h * 31 + ch.charCodeAt(0)) % 997;
+  return 330 + (h % 371);
+}
+Object.assign(SFX, {
+  // una letra: dos tonos muy cortos (como una sílaba), más agudo en las vocales; los espacios y signos no suenan
+  ppVoz: (base = 440, letra = 'a') => {
+    if (!/[a-záéíóúñü]/i.test(letra)) return;
+    const f = base * (/[aeiouáéíóú]/i.test(letra) ? 1.18 : 1) * (0.94 + ((letra.charCodeAt(0) * 7) % 13) / 100);
+    tone(f, f * 1.08, 0.045, 'triangle', 0.07);
+    tone(f * 2, f * 2.1, 0.03, 'sine', 0.025, 0.01);
+  },
+  ppAsomaSale: () => { ppSilbato(523, 1046, 0.14, 0, 0.09); ppCampana(1568, 0.12, 0.06, 0.25); },
+  ppAsomaNe: () => { ppSilbato(660, 520, 0.1, 0, 0.09, 10); ppSilbato(600, 440, 0.16, 0.13, 0.09, 12); },
+});
+Object.assign(THROTTLE, { ppVoz: 30 });
+
+;
+// Fans of Pop · EL COMPAÑERO QUE SE ASOMA por el borde izquierdo del tablero (adaptador; tarea 764, idea de Pepins del 11-12-2026): se
+// apoya en el borde, saluda y dice una pista corta en su bocadillo (dónde hay más compañeros o qué hacer), sin manita. Si lo tocas, pone
+// cara de fastidio, mona, y se aparta para no taparte el tablero. La animación sale de dos vídeos de Yoshi por compañero, hechos hoja:
+// img-liso/an-<id>-saluda.webp y an-<id>-fastidio.webp (FOTOS fotogramas en fila; herramientas/comfyui/pop/fotogramas_asoma.py). Sin sus
+// hojas no sale y el compañero pequeño de siempre (js/comun/dibujo/tablero-vida.js) hace lo de antes. Lo llaman tablero-vida.js
+// (empieza, habla, toca) y pintar.js (pinta, encima del marcador).
+'use strict';
+const PP_ASOMA = (() => {
+  const FOTOS = 12, FPS = 10, ALTO = 210, ENTRA = 0.45, SALE = 0.3, QUEDA = 6, ASOMA = 0.65, LETRAS = 28, VIDA = 1.5, MAXLINEA = 280, ANCHO = 540;   // ASOMA: qué parte de su ancho se ve · LETRAS por segundo del bocadillo · MAXLINEA: ancho de una línea del bocadillo · ANCHO del lienzo · VIDA de una cosita
+  const COSITAS = ['f-arcoiris', 'f-corazon', 'f-estrellita'];   // las que suelta al salir (dibujos de Yoshi de los fondos); al fastidiarse, f-gota
+  const est = { id: null, fase: 'fuera', t0: 0, txt: '', dichas: 0, cositas: [], puf: -Infinity };
+  const hoja = anim => est.id && PP_IMG['an-' + est.id + '-' + anim];
+  const listo = () => !!(hoja('saluda') && hoja('fastidio'));
+  // al empezar un tablero con compañero: pide sus dos hojas (si no han llegado) y lo deja fuera
+  function empieza(id) {
+    Object.assign(est, { id, fase: 'fuera', t0: 0, txt: '', dichas: 0, cositas: [], puf: -Infinity });
+    if (!id) return;
+    for (const k of ['f-arcoiris', 'f-corazon', 'f-estrellita', 'f-gota', 'as-bocadillo', 'as-puf']) if (!PP_IMG[k]) ppCargaUna(k, ppRuta('img-liso/' + k + '.png'), () => new Image());
+    for (const a of ['saluda', 'fastidio']) if (!PP_IMG['an-' + id + '-' + a]) ppCargaUna('an-' + id + '-' + a, ppRuta('img-liso/an-' + id + '-' + a + '.webp'), () => new Image());
+  }
+  // sale a decir `txt` (ya traducido); si ya está fuera saludando, cambia la frase
+  function habla(txt, t) {
+    if (!listo()) return false;
+    est.txt = txt; est.dichas = 0;
+    if (est.fase === 'fuera' || est.fase === 'sale') { est.fase = 'entra'; est.t0 = t; play('ppAsomaSale'); } else if (est.fase === 'saluda') est.t0 = t;   // si ya estaba asomado, la frase nueva empieza de cero
+    return true;
+  }
+  // la fase según el reloj: entra -> saluda (QUEDA s) -> sale -> fuera; fastidio -> sale al acabar su animación
+  function avanza(t) {
+    const pasa = t - est.t0;
+    if (est.fase === 'entra' && pasa >= ENTRA) { est.fase = 'saluda'; est.t0 = t; suelta(COSITAS, 6, t); }
+    else if (est.fase === 'saluda' && pasa >= QUEDA) { est.fase = 'sale'; est.t0 = t; }
+    else if (est.fase === 'fastidio' && pasa >= FOTOS / FPS) { est.fase = 'sale'; est.t0 = t; est.puf = t; }
+    else if (est.fase === 'sale' && pasa >= SALE) est.fase = 'fuera';
+  }
+  // n cositas de `lista` que salen de su cabeza, suben flotando y se apagan (en caja() del momento t)
+  function suelta(lista, n, t) {
+    for (let k = 0; k < n; k++) est.cositas.push({ k: lista[k % lista.length], t0: t + k * 0.06, a: -0.5 + k / n * 1.4, v: 70 + (k % 3) * 25, gira: (k % 2 ? 1 : -1) * 0.8 });
+  }
+  function pintaCositas(c, a, t) {
+    est.cositas = est.cositas.filter(o => t - o.t0 < VIDA);
+    for (const o of est.cositas) {
+      const pasa = t - o.t0, im = PP_IMG[o.k]; if (pasa < 0 || !im) continue;
+      const x = a.x + a.w * 0.75 + Math.cos(o.a) * o.v * pasa, y = a.y + a.h * 0.25 - Math.sin(o.a + 0.6) * o.v * pasa - 30 * pasa;
+      const lado = 48 * (0.6 + Math.min(1, pasa * 4) * 0.4), s = lado / Math.max(im.width, im.height);
+      c.save(); c.globalAlpha = Math.max(0, 1 - pasa / VIDA); c.translate(x, y); c.rotate(Math.sin(pasa * 6) * 0.15 + o.gira * pasa * 0.3);
+      c.drawImage(im, -im.width * s / 2, -im.height * s / 2, im.width * s, im.height * s); c.restore();
+    }
+  }
+  // la nubecita de «puf» (Yoshi, 13-12) donde estaba su cabeza cuando se va fastidiado: crece y se deshace
+  function pintaPuf(c, T, t) {
+    const im = PP_IMG['as-puf'], k = (t - est.puf) / 0.6;
+    if (!im || !(k >= 0 && k < 1)) return;
+    const lado = 120 * (0.7 + 0.5 * k), s = lado / im.width;
+    c.save(); c.globalAlpha = 1 - k * k;
+    c.drawImage(im, 8 - lado * 0.2, PP_V.H - ALTO * 0.75 - im.height * s / 2, lado, im.height * s); c.restore();
+  }
+  // la caja { x, y, w, h } del dibujo en el lienzo: la esquina de abajo a la izquierda, asomando ASOMA de su ancho
+  function caja(T, t) {
+    const im = hoja(est.fase === 'fastidio' ? 'fastidio' : 'saluda');
+    const w = im.width / FOTOS * ALTO / im.height, pasa = t - est.t0;
+    const suave = k => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3;
+    const dentro = est.fase === 'entra' ? suave(pasa / ENTRA) : est.fase === 'sale' ? 1 - suave(pasa / SALE) : 1;
+    return { x: -w + w * ASOMA * dentro, y: PP_V.H - ALTO + 16, w, h: ALTO };   // en la esquina de abajo a la izquierda (Pepins, 13-12): ahí no hay burbujas que tapar
+  }
+  function pinta(c, T, t) {
+    if (!est.id || !listo()) return;
+    avanza(t);
+    pintaPuf(c, T, t);
+    if (est.fase === 'fuera') { est.cositas = []; return; }
+    const anim = est.fase === 'fastidio' ? 'fastidio' : 'saluda', im = hoja(anim), a = caja(T, t);
+    const k = Math.min(FOTOS - 1, Math.floor(Math.max(0, t - est.t0 - (anim === 'fastidio' ? 0 : ENTRA * 0)) * FPS));   // se ve una vez y se queda en el último fotograma
+    const fw = im.width / FOTOS, tiembla = anim === 'fastidio' ? Math.sin(t * 60) * 3 : 0;
+    c.drawImage(im, k * fw, 0, fw, im.height, a.x + tiembla, a.y, a.w, a.h);
+    pintaCositas(c, a, t);
+    if (est.fase === 'saluda' && est.txt) bocadillo(c, a, t);
+  }
+  // corta `txt` en líneas que no pasen de `max` píxeles (con la letra ya puesta en c); una palabra sola demasiado larga va entera
+  function parte(c, txt, max) {
+    const lineas = [];
+    for (const p of txt.split(' ')) {
+      const ult = lineas[lineas.length - 1];
+      if (ult !== undefined && c.measureText(ult + ' ' + p).width <= max) lineas[lineas.length - 1] = ult + ' ' + p; else lineas.push(p);
+    }
+    return lineas;
+  }
+  // el bocadillo blanco de borde rosa (como el de Lola) a la derecha de su cara, con la colita hacia él
+  function bocadillo(c, a, t) {
+    const n = Math.min(est.txt.length, Math.floor((t - est.t0) * LETRAS));
+    for (; est.dichas < n; est.dichas++) play('ppVoz', ppVozTono(est.id), est.txt[est.dichas]);   // el «bli bli» de cada letra nueva
+    c.save();
+    c.font = `700 ${Math.round(22 * PP_LETRA)}px ${PP_FUENTE}`; c.textAlign = 'left'; c.textBaseline = 'middle';
+    const lineas = parte(c, est.txt, MAXLINEA), tw = Math.max(...lineas.map(l => c.measureText(l).width)), alto = 26 * PP_LETRA, nube = PP_IMG['as-bocadillo'];
+    // escribe las `n` primeras letras repartidas por las líneas, centradas en (cx, cy)
+    const escribe = (cx, cy, izq) => {
+      let quedan = n;
+      lineas.forEach((l, i) => { const y = cy + (i - (lineas.length - 1) / 2) * alto; c.fillText(l.slice(0, Math.max(0, quedan)), izq ?? cx - c.measureText(l).width / 2, y); quedan -= l.length + 1; });
+    };
+    const extra = (lineas.length - 1) * alto;
+    if (nube) {   // la nube blandita de Yoshi (elegida por Pepins el 13-12), estirada al tamaño de la frase; su colita, abajo a la izquierda, mira al compañero
+      const x = a.x + a.w - 6, w = Math.min(470, tw + 76, ANCHO - 4 - x), h = 84 + extra * 1.3, y = a.y + a.h * 0.55 - h * 0.62;
+      c.drawImage(nube, x, y, w, h);
+      c.fillStyle = '#5a2a4a'; escribe(x + w / 2, y + h * 0.45);
+    } else {
+      const w = Math.min(400, tw + 32), h = 46 + extra, x = a.x + a.w + 10, y = a.y + a.h * 0.62 - h / 2;
+      c.fillStyle = '#fff'; c.strokeStyle = '#ff7ac0'; c.lineWidth = 4; c.lineJoin = 'round';
+      c.beginPath(); c.roundRect(x, y, w, h, 16); c.moveTo(x, y + h * 0.5 - 8); c.lineTo(x - 12, y + h * 0.5); c.lineTo(x, y + h * 0.5 + 8); c.fill(); c.stroke();
+      c.fillStyle = '#5a2a4a'; escribe(0, y + h / 2 + 1, x + 16);
+    }
+    c.restore();
+  }
+  // un toque en (x, y): si le da a él mientras está fuera, se fastidia y se aparta. true si era para él
+  function toca(T, x, y, t) {
+    if (!listo() || est.fase === 'fuera' || est.fase === 'fastidio' || est.fase === 'sale') return false;
+    const a = caja(T, t);
+    if (x < 0 || x > a.x + a.w || y < a.y || y > a.y + a.h) return false;
+    est.fase = 'fastidio'; est.t0 = t; play('ppAsomaNe');
+    suelta(['f-gota'], 2, t);   // dos gotitas de sudor
+    return true;
+  }
+  const fuera = () => est.fase === 'fuera';
+  return Object.freeze({ empieza, habla, pinta, toca, listo, fuera });
+})();
 
 ;
 // Fans of Pop · MÁS COSAS QUE TOCAR alrededor del tablero (adaptador; tarea 724, ideas 1 a 3 que eligió Pepins el 09-12-2026, y en todos
@@ -4193,17 +4394,18 @@ if (typeof module !== 'undefined') module.exports = PP_TABLERO_VIDA_R;
 'use strict';
 const PP_TABLERO_VIDA = (() => {
   const R = PP_TABLERO_VIDA_R, LUZ = 0.6, TIEMBLA = 0.35, SALTO = 0.6, LADO = 76;
-  const est = { T: null, ocultas: {}, bocas: [], comp: null, combo: 0, salto: -Infinity, frase: 0, bocadillo: null, firma: '', cambio: 0, avisado: false, manitas: 0 };
+  const est = { T: null, ocultas: {}, bocas: [], comp: null, combo: 0, salto: -Infinity, frase: 0, alegria: 0, bocadillo: null, firma: '', cambio: 0, avisado: false, veces: 0, manitas: 0 };
   const ahora = () => PP_FONDO_AGUA.ultimoT() || 0;
   // ¿hay vida en el tablero T? En un nivel del camino (no en la portada ni en los duelos) y sin «Ahorro de batería»
   const enNivel = T => !!T && !!T.d && !T.nim && PP_AHORRO.flotantes();
   const activo = T => enNivel(T) && T === est.T && PP_PANT.actual === 'sala' && !!PP_P && PP_P.T === T;
   // la primera vez que se pinta un tablero nuevo (pinta): todo de cero, el compañero del mundo si ya es tuyo y Lola lo explica (una vez cada cosa)
   function empieza(T) {
-    Object.assign(est, { T, ocultas: {}, bocas: [], comp: null, combo: 0, salto: -Infinity, bocadillo: null, firma: '', cambio: ahora(), avisado: false, manitas: 0 });
+    Object.assign(est, { T, ocultas: {}, bocas: [], comp: null, combo: 0, salto: -Infinity, bocadillo: null, firma: '', cambio: ahora(), avisado: false, veces: 0, manitas: 0 });
     if (!enNivel(T)) return;
     const id = (PP_RESCATES[T.d.mundo] || [])[0];
     if (id && ppCole().tiene[id]) est.comp = id;
+    PP_ASOMA.empieza(est.comp);   // el que se asoma grande, si ya están sus dibujos de Yoshi (js/comun/dibujo/companero-asoma.js, tarea 764)
     ppTutorial('cositas');
     if (PP_FX.pixel) ppTutorial('pixelTubo');
     if (est.comp) ppTutorial('companeroAnima');
@@ -4222,8 +4424,20 @@ const PP_TABLERO_VIDA = (() => {
   function habla(txt, pista) { est.bocadillo = { txt, pista, t0: ahora() }; est.salto = ahora(); play('ppPista'); }
   // al tocarlo: la pista de lo que falta (una por nivel y nunca en Difícil ni Pesadilla, Pepins 15-12); si no toca, una frase de ánimo
   function dice(T) {
+    if (PP_ASOMA.listo()) { PP_ASOMA.habla(consejo(T), ahora()); est.veces++; return; }   // el grande: un consejo, sin manita
     const i = R.manita(T.d.dif, est.manitas) ? R.pista(T.sol) : -1;
     if (i >= 0) { habla(tr(R.PISTA), i); est.manitas++; } else habla(tr(R.frase(est.frase++)), -1);
+  }
+  // lo que dice el que se asoma (tarea 764): por turnos, la pista de este mundo (un compañero escondido aquí que te falta, o el rescate del
+  // siguiente), una frase graciosa, un consejo del juego y una cifra tuya (js/comun/dibujo/companero-dice-reglas.js)
+  function consejo(T) {
+    const m = T.d.mundo, cole = ppCole(), tiene = cole.tiene, pistas = [];
+    for (const [id, p] of Object.entries(PP_ESC.DONDE)) if (p.mundo === m && !tiene[id]) pistas.push(p.momento === 'noche' ? R.ESCONDIDO_NOCHE : R.ESCONDIDO);
+    const sig = (PP_RESCATES[m + 1] || [])[0];
+    if (sig && sig !== 'copia' && !tiene[sig] && PP_MUNDOS[m + 1]) pistas.push(R.RESCATE);
+    const cifras = PP_AMIGO_FICHA.cifrasPropias({ mejor: SAVE.mejor, diasSeguidos: SAVE.diasSeguidos, cole });
+    const f = PP_COMP_DICE.elige(est.frase++, { pistas: [...new Set(pistas)], cifras });
+    return f.v ? tr(f.t, f.v) : tr(f.t);
   }
   // ¿hay algo más hablando o mandando en el tablero (Lola, una ayuda o una habilidad)? Entonces el compañero no avisa solo
   const ocupado = T => !!PP_LOLA.actual || PP_LOLA.cola.length > 0 || !!PP_AYUDA.modo || !!T.habModo;
@@ -4231,6 +4445,7 @@ const PP_TABLERO_VIDA = (() => {
   function vigila(T, t) {
     const f = R.firma(T.toques, T.pops, T.sol.size);
     if (f !== est.firma || ocupado(T)) { est.firma = f; est.cambio = t; est.bocadillo = null; return; }
+    if (PP_ASOMA.listo()) { if (est.veces < R.VECES && PP_ASOMA.fuera() && !T.hecho && R.ocioso(t, est.cambio)) { est.cambio = t; dice(T); } return; }   // el grande vuelve a salir tras otro rato quieto
     if (!est.avisado && !T.hecho && R.ocioso(t, est.cambio)) { est.avisado = true; dice(T); }
   }
   // el bocadillo blanco de borde rosa, a la derecha del compañero con la colita hacia él, y la manita sobre la burbuja
@@ -4304,14 +4519,15 @@ const PP_TABLERO_VIDA = (() => {
     const T = PP_P && PP_P.T;
     if (!activo(T) || T.hecho || ppCeldaEn(ppGeom(T.n), x, y) >= 0) return false;
     const t = ahora();
-    if (est.comp) { const s = compSitio(T); if (Math.hypot(s.x - x, s.y - y) < LADO * 0.5) { dice(T); return true; } }
+    if (PP_ASOMA.toca(T, x, y, t)) return true;   // al grande lo apartas
+    if (est.comp && !PP_ASOMA.listo()) { const s = compSitio(T); if (Math.hypot(s.x - x, s.y - y) < LADO * 0.5) { dice(T); return true; } }
     const b = PP_TUNEL_DIBUJO.bocas(T).find(o => Math.hypot(o.x - x, o.y - y) < o.r * 1.2);
     if (b) { est.bocas.push({ i: b.i, porFila: b.porFila, t0: t, tiembla: true }); cuadraditos(b.x, b.y, 4); play('ppUnpop', b.i); return true; }
     return tocaCosita(T, x, y, t);
   }
   // en el fondo (fondo.js): ¿se pinta la figura k? La reventada no, hasta que vuelve
   const seVe = (k, t) => !est.T || R.seVe(est.ocultas, k, t);
-  // el compañero (desde ppPintaSala): salta cuando sube el combo
+  // el compañero (desde ppPintaSala): salta cuando sube el combo; el grande, con un combazo, se asoma a celebrarlo
   function pinta(c, T, t) {
     if (T !== est.T) empieza(T);
     if (!activo(T)) return;
@@ -4319,14 +4535,18 @@ const PP_TABLERO_VIDA = (() => {
     if (!est.comp) return;
     vigila(T, t);
     if (R.salta(est.combo, T.combo || 0)) est.salto = t;
+    if (PP_ASOMA.listo() && R.celebra(est.combo, T.combo || 0) && PP_ASOMA.fuera()) PP_ASOMA.habla(tr(R.alegria(est.alegria++)), t);   // el grande sale a celebrar el combazo (no cuenta en las 3 veces)
     est.combo = T.combo || 0;
+    if (PP_ASOMA.listo()) return;   // el grande se pinta encima del marcador (asoma)
     const s = compSitio(T), k = (t - est.salto) / SALTO, alto = k >= 0 && k < 1 ? Math.sin(k * Math.PI) * 26 : 0;
     c.save(); c.imageSmoothingEnabled = false;
     if (!ppDibujaEn(c, 'sl-' + est.comp, s.x, s.y - alto, LADO)) ppSlimeRepuesto(c, est.comp, s.x, s.y - alto, LADO * 0.4, t, 1);
     c.restore();
     pintaBocadillo(c, T, s, t);
   }
-  return Object.freeze({ empieza, toca, tunel, boca, seVe, pinta, cositaPaga, cositaEn });
+  // el grande que se asoma (desde ppPintaSala, después del marcador: así queda encima de las ayudas)
+  function asoma(c, T, t) { if (activo(T)) PP_ASOMA.pinta(c, T, t); }
+  return Object.freeze({ empieza, toca, tunel, boca, seVe, pinta, asoma, cositaPaga, cositaEn });
 })();
 
 ;
@@ -4673,6 +4893,7 @@ function ppPintaSala(c, t) {
   PP_ZOOM.pintaMini(c);   // de cerca, qué parte del tablero se ve
   if (M.pinta('marcador')) ppPintaMarcador(c, t);
   M.marca('marcador');   // con la fila del duelo del nivel
+  PP_TABLERO_VIDA.asoma(c, T, t);   // el compañero grande que se asoma por la izquierda (tarea 764)
   if (M.pinta('efectos')) ppPintaEfectos(c, t);
   M.marca('efectos');
   c.restore();

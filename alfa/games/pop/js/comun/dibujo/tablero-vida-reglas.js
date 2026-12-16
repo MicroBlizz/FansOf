@@ -33,7 +33,8 @@ const PP_TABLERO_VIDA_R = Object.freeze((() => {
   const porFila = (n, a, b) => Math.floor(a / n) === Math.floor(b / n);
   // la frase número `k` del compañero (da la vuelta a la lista)
   const frase = k => FRASES[((k % FRASES.length) + FRASES.length) % FRASES.length];
-  const ESPERA = 8, DURA = 2.8, PISTA = '¡Toca aquí!';   // segundos sin tocar hasta que avisa · lo que dura el bocadillo · la frase de la pista
+  const ESPERA = 8, DURA = 2.8, PISTA = '¡Toca aquí!', VECES = 3;   // y cuántas veces por nivel sale solo el que se asoma (tarea 764)
+  const ESCONDIDO = '¡Aquí se esconde un compañero! Busca la burbuja arcoíris.', ESCONDIDO_NOCHE = 'En Difícil, aquí se esconde un compañero.', RESCATE = '¡Un compañero te espera en el siguiente mundo!';   // segundos sin tocar hasta que avisa · lo que dura el bocadillo · la frase de la pista
   // la burbuja que apunta la pista: la primera de la solución que queda (`sol`: Set o lista), o -1 si no hay
   const pista = sol => { for (const i of sol || []) return i; return -1; };
   // ¿lleva `ultimo` (hora del último cambio del tablero) tanto rato parado como para avisar?
@@ -44,10 +45,14 @@ const PP_TABLERO_VIDA_R = Object.freeze((() => {
   const vivo = (t0, t, dura = DURA) => t >= t0 && t - t0 < dura;
   // ¿salta el compañero? cuando el combo sube y ya es de 2 o más (cuando sale el letrero)
   const salta = (antes, ahora) => ahora >= 2 && ahora > antes;
-  // ¿puede el compañero señalar con la manita la burbuja buena? Solo en los niveles normales (dif falso; Difícil y Pesadilla no) y
+  // ¿puede el pequeño señalar con la manita la burbuja buena? Solo en los niveles normales (dif 0; 1 es Difícil y 2 Pesadilla) y
   // MANITAS veces por nivel: regalar la jugada estropeaba los retos (Pepins 15-12-2026)
   const MANITAS = 1;
   const manita = (dif, dadas) => !dif && dadas < MANITAS;
-  return { MANITAS, manita, ESPERA, DURA, PISTA, pista, ocioso, firma, vivo, TOPE_DIA, PROB, VUELVE, FRASES, cuentaHoy, moneda, cositaEn, seVe, revienta, cruces, porFila, frase, salta };
+  // ¿se asoma el grande a celebrar? cuando el combo llega a CELEBRA (una vez por cadena: hasta que se rompe y vuelve a subir), con su frase
+  const CELEBRA = 5, ALEGRIA = Object.freeze(['¡Combazo!', '¡Qué pasada de combo!', '¡Eso ha sido increíble!', '¡Uooo, sigue así!']);
+  const celebra = (antes, ahora) => ahora >= CELEBRA && antes < CELEBRA;
+  const alegria = k => ALEGRIA[((k % ALEGRIA.length) + ALEGRIA.length) % ALEGRIA.length];
+  return { MANITAS, manita, CELEBRA, ALEGRIA, celebra, alegria, ESPERA, DURA, PISTA, VECES, ESCONDIDO, ESCONDIDO_NOCHE, RESCATE, pista, ocioso, firma, vivo, TOPE_DIA, PROB, VUELVE, FRASES, cuentaHoy, moneda, cositaEn, seVe, revienta, cruces, porFila, frase, salta };
 })());
 if (typeof module !== 'undefined') module.exports = PP_TABLERO_VIDA_R;

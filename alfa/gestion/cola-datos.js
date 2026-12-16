@@ -182,9 +182,10 @@ const COLA_DATOS = (() => {
     let online = null, aviso = '';
     try { online = new Set((await gh('/actions/runners?per_page=100')).runners.filter(r => r.status === 'online').flatMap(r => r.labels.map(l => l.name))); }
     catch (e) { aviso = 'No puedo ver los runners (el token necesita Administration: lectura). Los doy por encendidos.'; }
-    // 8. Espacio de artefactos de GitHub (tope de 500 MB del plan; herramientas/artefactos.py avisa desde el workflow). Si el token no puede leerlos, no se enseña nada.
-    let artefactos = null;
+    // 8. Espacio de artefactos de GitHub (tope de 500 MB del plan) y tamaño del repo en KB (GitHub aconseja menos de 5 GB); herramientas/artefactos.py avisa desde el workflow. Lo que el token no pueda leer no se enseña.
+    let artefactos = null, repoKb = null;
     try { artefactos = await espacioArtefactos(gh); } catch (e) { artefactos = null; }
+    try { repoKb = (await gh('')).size; } catch (e) { repoKb = null; }
     aviso = [aviso, ...avisos].filter(Boolean).join(' ');
     const ids = [...new Set(trabajos.map(t => t.carril))];
     if (online) online.forEach(l => { if (l.startsWith('yoshi') && !ids.includes(l)) ids.push(l); });
@@ -199,7 +200,7 @@ const COLA_DATOS = (() => {
     const minuto = t => { const d = new Date(t); return d.getHours() * 60 + d.getMinutes(); };
     const resumen = modo => { const hy = COLA_SEMAFORO.historial(hechos, carriles, ahora, modo); return { ultimoFin: hy.ultimoFin, rachaIni: hy.rachaIni, suele: COLA_SEMAFORO.sueleEncender(hy.encendidos.map(minuto)) }; };
     const yoshi = { generar: resumen('generar'), pruebas: resumen('pruebas') };
-    const snap = { trabajos, extra, carriles: carrilesSnap, yoshi, medias, recursos, lotes: compararLotes(hechos, cache), fallidas: COLA_CONTROL.fallidas(hechos, ahora), caducadas: COLA_CONTROL.caducadas(hechos, ahora), artefactos, actualizado: ahora, pendientes: faltan.length - nuevas.length, aviso,
+    const snap = { trabajos, extra, carriles: carrilesSnap, yoshi, medias, recursos, lotes: compararLotes(hechos, cache), fallidas: COLA_CONTROL.fallidas(hechos, ahora), caducadas: COLA_CONTROL.caducadas(hechos, ahora), artefactos, repoKb, actualizado: ahora, pendientes: faltan.length - nuevas.length, aviso,
       guardados: hechos.length, historialCompleto: !!hist.completo, compartido: !!servidor && !avisos.length };
     guardar(K.foto, snap);
     return snap;

@@ -1,8 +1,8 @@
 {
- "build": 2004,
- "hash": "e3e305d",
- "fecha": "2026-12-16T00:09:48Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-wdx3ry",
+ "build": 2005,
+ "hash": "071470e",
+ "fecha": "2026-12-16T02:45:57Z",
+ "mensaje": "Aviso activo del espacio de GitHub: artefactos y tamaño del repo (tarea 877)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

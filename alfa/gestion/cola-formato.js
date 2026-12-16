@@ -14,5 +14,12 @@ const COLA_FORMATO = (() => {
     const texto = 'Artefactos de GitHub: ' + (bytes / 1048576).toFixed(0) + ' de 500 MB';
     return bytes > TOPE_ARTEFACTOS * 0.7 ? `<p class="aviso">${texto}. Casi lleno: guía docs/guia/herramientas/artefactos.md</p>` : `<div class="meta">${texto}</div>`;
   };
-  return { fmt, hora, ktok, tam, fecha, artefactos };
+  // «Repo: X GB» (tarea 877): rojo pasado lo que aconseja GitHub (5 GB); `kb` es el campo size de la API. Sin dato: nada.
+  const REPO_AVISO_GB = 5;
+  const repo = kb => {
+    if (typeof kb !== 'number') return '';
+    const gb = kb / 1048576, texto = 'Repo: ' + gb.toFixed(1) + ' GB';
+    return gb > REPO_AVISO_GB ? `<p class="aviso">${texto}, más de los ${REPO_AVISO_GB} GB que aconseja GitHub (tarea 879 del tablero)</p>` : `<div class="meta">${texto}</div>`;
+  };
+  return { fmt, hora, ktok, tam, fecha, artefactos, repo };
 })();

@@ -123,8 +123,6 @@ const PP_AGENDA_PISTAS = Object.freeze({
   sinCorazones: 'Te lo cuento si te quedas sin corazones.',
   bote: 'Recoge los corazones que te manden tus amigos.',
   invitar: 'Abre Amigos y toca INVITAR.',
-  amarillos: 'Juega un nivel con tus corazones amarillos.',
-  sinAmarillos: 'Gasta todos tus corazones amarillos.',
   llenarDia: 'Llena con monedas y vuelve a quedarte sin corazones.',
   pase: 'Pasa el nivel 9 y abre el pase.',
   hucha: 'Pasa el nivel 6 y abre la hucha.',

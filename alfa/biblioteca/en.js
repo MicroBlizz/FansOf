@@ -198,6 +198,9 @@ IDIOMA.add({
   "Gestión": "Management",
   // Fans of Rally (tarjeta de index.html)
   "Rally de recreativa con los Animales Locos. Elige piloto y corre el campeonato por el desierto, el bosque y la montaña contra los coches de empresa de Microblizz: cada control te da más tiempo y, si llega a cero, se acabó. En la contrarreloj corres contra el fantasma de tu mejor vuelta. Tierra, barro y nieve para derrapar, y coches, árboles y rocas hechos de lonchas apiladas.": "Arcade rally with the Crazy Animals. Pick a driver and race the championship through the desert, the forest and the mountain against Microblizz's company cars: every checkpoint gives you more time and, if it hits zero, it's over. In time attack you race the ghost of your best lap. Dirt, mud and snow to slide on, and cars, trees and rocks made of stacked slices.",
+  "Humor": "Humour",
+  "Sátira": "Satire",
+  "Eres el portero de la puerta giratoria. Abre a quien trae su papel verde, bloquea a los jetas o mándalos por los aires de una patada que tira a los de detrás como bolos. Banco, ayuntamiento, hospital, oficina de empleo y el congreso: en cada sitio se cuelan los de siempre, de todos los colores. Al final, comparte la foto de tu mejor patada.": "You are the doorman of the revolving door. Open for whoever brings their green slip, block the chancers or send them flying with a kick that knocks down the ones behind like bowling pins. Bank, town hall, hospital, job centre and parliament: everywhere the usual suspects try to sneak in, from every party colour. At the end, share the photo of your best kick.",
   "Rally": "Rally",
   // Fans of Pinball (tarjeta de index.html)
   "Pinball": "Pinball",

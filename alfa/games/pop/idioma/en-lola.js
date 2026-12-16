@@ -31,8 +31,6 @@ IDIOMA.add({
   "Las perlas cuestan dinero de verdad. Si eres menor, pide permiso.": "Pearls cost real money. If you are under age, ask for permission.",
   "Vuelve un corazón cada 30 minutos. ¡O llénalos aquí!": "A heart comes back every 30 minutes. Or refill them here!",
   "Tablero grande: tus compañeros tardan más en saltar.": "Big board: your buddies take longer to jump.",
-  "Los corazones amarillos vuelven cada 10 minutos. ¡O llénalos aquí!": "Yellow hearts come back every 10 minutes. Or fill them up here!",
-  "Cada nivel gasta un corazón amarillo. ¡Toma 2 horas infinitas!": "Each level uses a yellow heart. Have 2 hours of infinite hearts!",
   "Con monedas, solo una vez al día.": "With coins, only once a day.",
   "¡Un regalo cada día! El del domingo es el mejor.": "A gift every day! Sunday's is the best.",
   "¡Ven cada día! El día 7, regalo gordo.": "Come every day! Day 7, a big gift.",

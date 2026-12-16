@@ -2255,6 +2255,7 @@ IDIOMA.add({
   "Código regalo": "Codice regalo",
   "Busca códigos en nuestras redes sociales y canjéalos aquí. Cada código vale una vez por jugador.": "Cerca i codici sui nostri social e riscattali qui. Ogni codice vale una volta per giocatore.",
   "CANJEAR": "RISCATTA",
+  "No se ha podido comprobar el código. Revisa tu conexión y prueba otra vez.": "Non è stato possibile controllare il codice. Controlla la connessione e riprova.",
   "Escribe el código.": "Scrivi il codice.",
   "Comprobando…": "Controllo…",
   "¡Código canjeado!": "Codice riscattato!",

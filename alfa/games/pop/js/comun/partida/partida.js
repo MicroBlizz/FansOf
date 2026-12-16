@@ -48,7 +48,7 @@ const ppEnEquipo = id => !!PP_P && ppEquipoNivel(PP_P.T && PP_P.T.d).includes(id
 function ppEntra(g = ppNivelPorDefecto(), dif = false) {
   if (g >= PP_TOTAL_NIVELES) return;
   const base = ppNivel(g, dif), primera = ppEsPrimeraVez(g, dif);
-  if (!ppPagaEntrada(base)) return;   // tarea 699
+  if (!ppHayCorazon()) { ppVentanaSinCorazones(); return; }
   const d = primera || !base.amigos ? base : Object.assign({}, base, { amigos: 0 });   // repitiendo, ya no hay amigos atrapados
   const titulo = ppTituloNivel(d, g, dif);
   if (PP_PRACTICA.antes(d, () => ppEntraEn(d, titulo))) return;   // si toca, una práctica guiada antes: la de combos o una de las nuevas (js/comun/practicas/practica-juego.js)

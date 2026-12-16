@@ -1,8 +1,8 @@
 {
- "build": 2005,
- "hash": "071470e",
- "fecha": "2026-12-16T02:45:57Z",
- "mensaje": "Aviso activo del espacio de GitHub: artefactos y tamaño del repo (tarea 877)",
+ "build": 2009,
+ "hash": "ed9762a",
+ "fecha": "2026-12-16T09:21:23Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-jvugpr",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",
@@ -26,6 +26,7 @@
   "pets": "0.2.27",
   "pinball": "0.2.17",
   "pop": "0.6.18",
+  "puertas": "0.1.0",
   "rally": "0.1.12",
   "ratkov": "0.2.57",
   "rouflage": "0.2.93",

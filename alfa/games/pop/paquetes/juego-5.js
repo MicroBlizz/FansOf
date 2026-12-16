@@ -49,7 +49,7 @@ const ppEnEquipo = id => !!PP_P && ppEquipoNivel(PP_P.T && PP_P.T.d).includes(id
 function ppEntra(g = ppNivelPorDefecto(), dif = false) {
   if (g >= PP_TOTAL_NIVELES) return;
   const base = ppNivel(g, dif), primera = ppEsPrimeraVez(g, dif);
-  if (!ppPagaEntrada(base)) return;   // tarea 699
+  if (!ppHayCorazon()) { ppVentanaSinCorazones(); return; }
   const d = primera || !base.amigos ? base : Object.assign({}, base, { amigos: 0 });   // repitiendo, ya no hay amigos atrapados
   const titulo = ppTituloNivel(d, g, dif);
   if (PP_PRACTICA.antes(d, () => ppEntraEn(d, titulo))) return;   // si toca, una práctica guiada antes: la de combos o una de las nuevas (js/comun/practicas/practica-juego.js)
@@ -4598,12 +4598,6 @@ function ppCorazon(c, x, y, s, lleno) {
   c.save(); c.translate(x, y + s * 0.1); c.beginPath(); c.moveTo(0, s * 0.4); c.bezierCurveTo(-s * 0.7, -s * 0.1, -s * 0.3, -s * 0.6, 0, -s * 0.25); c.bezierCurveTo(s * 0.3, -s * 0.6, s * 0.7, -s * 0.1, 0, s * 0.4);
   c.fillStyle = lleno ? '#ff4a6a' : '#3a2a44'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#1a1030'; c.stroke(); c.restore();
 }
-// un corazón amarillo pequeño DENTRO de uno rojo (los corazones «para jugar», tarea 699): ~0,42 del rojo (de tamaño `s`), un pelín abajo del centro
-function ppCorazonAmarillo(c, x, y, s) {
-  const r = s * 0.42;
-  c.save(); c.translate(x, y + s * 0.16); c.beginPath(); c.moveTo(0, r * 0.4); c.bezierCurveTo(-r * 0.7, -r * 0.1, -r * 0.3, -r * 0.6, 0, -r * 0.25); c.bezierCurveTo(r * 0.3, -r * 0.6, r * 0.7, -r * 0.1, 0, r * 0.4);
-  c.fillStyle = '#ffc83a'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#c98a12'; c.stroke(); c.restore();
-}
 // monedas y perlas, siempre a la vista mientras juegas (Daniel, 31-10-2026). Empieza en x; devuelve dónde acaba
 // monedas y perlas seguidas, sin montarse (cada cifra ocupa lo que mide)
 function ppPintaMonedero(c, x, y) {
@@ -4876,7 +4870,6 @@ function ppPintaMarcador(c, t) {
   if (duelo) {   // nivel duelo: los corazones y el monedero de antes, y el rival, el turno y la regla (js/comun/nim/nimnivel.js); el equipo, abajo
     const vidas = ppVidas();
     for (let i = 0; i < PP_CFG.vida; i++) { const s = 34 + (i === vidas && dano > 0 ? dano * 10 : 0); ppCorazon(c, 44 + i * 40, 52, s, i < vidas); }
-    for (let i = 0, a = ppAmarillos(); i < a; i++) ppCorazonAmarillo(c, 44 + i * 40, 52, 34);   // tarea 699
     ppPintaMonedero(c, 28, 88);   // bajo los corazones (la pausa va arriba a la derecha: Daniel, 17-11-2026)
     ppMarcadorNim(c, P.T, t);
   } else {
@@ -5016,7 +5009,6 @@ const ppBarraPausaBaja = pantalla => PP_BARRA_REGLAS.pausaBaja(pantalla, !!(PP_P
 function ppBarraCorazones(c, p, mid, opc) {
   const vidas = ppVidas(), llenos = ppInfinitas() ? PP_CFG.vida : vidas, dano = opc.dano || 0, paso = PP_BARRA_REGLAS.MEDIDAS.corazon;
   for (let i = 0; i < PP_CFG.vida; i++) ppCorazon(c, p.x + paso / 2 + i * paso, mid, 38 + (i === vidas && dano > 0 ? dano * 10 : 0), i < llenos);   // el dibujo trae aire: a 38 se ve del alto de la moneda, sin montarse
-  for (let i = 0, a = ppAmarillos(); i < a; i++) ppCorazonAmarillo(c, p.x + paso / 2 + i * paso, mid, 38);   // los amarillos, dentro de los primeros rojos (tarea 699)
 }
 function ppBarraCifra(c, p, mid, pinta, txt) {
   pinta(c, p.x + PP_BARRA_REGLAS.MEDIDAS.icono / 2, mid, 34);   // la moneda y la perla llenan su dibujo: a 34 miden lo que un corazón
@@ -5043,7 +5035,7 @@ function ppBarraPieza(c, p, mid, txt, opc) {
 // la etiqueta rosa que cuelga bajo los corazones (x: su borde izquierdo; y: su centro): el reloj del siguiente corazón o, con
 // corazones infinitos, su dibujo y el tiempo que les queda, latiendo un poco (tarea 410). Devuelve su ancho y su alto
 function ppBarraReloj(c, x, y, esc, tipo) {
-  const inf = tipo === 'infinitas', txt = inf ? ppInfinitasReloj() : tr('+1 en {t}', { t: ppReloj(ppVidas() > 0 && ppAmarillos() <= 0 ? ppFaltaAmarillo() : ppFaltaVida()) });
+  const inf = tipo === 'infinitas', txt = inf ? ppInfinitasReloj() : tr('+1 en {t}', { t: ppReloj(ppFaltaVida()) });
   const tam = Math.round(17 * esc), ico = inf ? 24 * esc : 0;
   c.font = `700 ${tam}px ${PP_FUENTE}`;
   const w = c.measureText(txt).width + 18 * esc + ico, h = 26 * esc, late = inf && !REDUCED ? 1 + Math.sin(Date.now() / 250) * 0.04 : 1;
@@ -5101,7 +5093,7 @@ function ppBarraSitios(L, x0, y0) {
     else if (p.tipo !== 'sep') S[p.tipo] = { x: en(p.x + PP_BARRA_REGLAS.MEDIDAS.icono / 2), y: cy };
   }
   const cor = L.piezas.find(p => p.tipo === 'corazones');
-  const tipo = cor ? PP_BARRA_REGLAS.etiqueta(ppAmarillos() <= 0 ? 0 : ppVidas(), PP_CFG.vida, ppInfinitas()) : null;   // sin amarillos también cuelga el reloj (tarea 699)
+  const tipo = cor ? PP_BARRA_REGLAS.etiqueta(ppVidas(), PP_CFG.vida, ppInfinitas()) : null;
   if (tipo) { S.reloj = { x: en(cor.x - 4), y: y0 + (L.alto + 4) * e, tipo }; S.abajo += 18 * e; }
   return S;
 }
@@ -5125,9 +5117,9 @@ function ppBarraNombreMundo(c, texto, y, borde, estrellas) {
 /* ---------- en HTML (la victoria y el pase) ---------- */
 // las mismas piezas; conserva las clases que buscan las monedas que vuelan y las cifras que cuentan (js/comun/victoria/victoria-panel.js, js/comun/pase/pase.js)
 function ppBarraRecursosHtml(monedas) {
-  const R = PP_BARRA_REGLAS, llenos = ppInfinitas() ? PP_CFG.vida : Math.min(PP_CFG.vida, ppVidas()), amar = ppAmarillos();
+  const R = PP_BARRA_REGLAS, llenos = ppInfinitas() ? PP_CFG.vida : Math.min(PP_CFG.vida, ppVidas());
   const pieza = {
-    corazones: () => `<div class="pp-vic-vidas">${Array.from({ length: PP_CFG.vida }, (_, k) => `<span class="pp-vic-vida${k < llenos ? '' : ' pp-vacia'}">${ppIcono('i-vida', 46, '#ff6e8a')}${k < amar ? '<i class="pp-amarillo"></i>' : ''}</span>`).join('')}</div>`,
+    corazones: () => `<div class="pp-vic-vidas">${Array.from({ length: PP_CFG.vida }, (_, k) => `<span class="pp-vic-vida${k < llenos ? '' : ' pp-vacia'}">${ppIcono('i-vida', 46, '#ff6e8a')}</span>`).join('')}</div>`,
     monedas: () => `<div class="pp-vic-caja pp-vic-caja-mon">${ppIcono('i-moneda', 34)}<b class="pp-vic-mon">${R.cifra(monedas)}</b></div>`,
     perlas: () => `<div class="pp-vic-caja pp-vic-caja-per">${ppIcono('i-perla', 34, '#ffd1ec')}<b class="pp-vic-per">${R.cifra(SAVE.perlas || 0)}</b></div>`,
   };
@@ -8694,11 +8686,10 @@ function ppVentanaMundoAbre(abre, dif) {
 // `vuelta`: adónde se va al llenarlos o al salir (el camino; en el duelo por un compañero escondido, su ventana de reintentar)
 function ppVentanaSinCorazones(vuelta = null) {
   const sal = () => { clearInterval(tic); (vuelta || ppAlCamino)(); };
-  const soloAmarillo = ppHayCorazon();   // quedan rojos (o bote de amigos, tarea 756) pero no amarillos: faltan corazones para jugar (tarea 699)
-  const t = ppAbre(`<h2>${soloAmarillo ? tr('¡Uy! Sin corazones para jugar') : tr('¡Uy! Sin corazones')}</h2><div class="pp-cofre">${soloAmarillo ? '<i class="pp-amarillo-solo"></i>' : ppIcono('i-vida', 84, '#ff4a6a')}</div><p class="pp-sub" id="pp-reloj"></p><p class="pp-sub">${tr('Tienes:')} ${ppMonedasHtml(SAVE.monedas, 26)}</p>`);
-  ppTutorial(soloAmarillo ? 'sinAmarillos' : 'sinCorazones');
-  const reloj = () => { const el = $pp('#pp-reloj'); if (!el) { clearInterval(tic); return; } const cuenta = ppReloj(ppFaltaParaJugar());
-    el.textContent = !ppFaltanCorazones() ? tr('¡Ya puedes jugar!') : (soloAmarillo ? tr('El siguiente corazón amarillo llega en {t}', { t: cuenta }) : tr('El siguiente corazón llega en {t}', { t: cuenta })); };
+  const t = ppAbre(`<h2>${tr('¡Uy! Sin corazones')}</h2><div class="pp-cofre">${ppIcono('i-vida', 84, '#ff4a6a')}</div><p class="pp-sub" id="pp-reloj"></p><p class="pp-sub">${tr('Tienes:')} ${ppMonedasHtml(SAVE.monedas, 26)}</p>`);
+  ppTutorial('sinCorazones');
+  const reloj = () => { const el = $pp('#pp-reloj'); if (!el) { clearInterval(tic); return; }
+    el.textContent = ppHayCorazon() ? tr('¡Ya puedes jugar!') : tr('El siguiente corazón llega en {t}', { t: ppReloj(ppFaltaVida()) }); };
   const tic = setInterval(reloj, 1000); reloj();
   // tarea #246 y 368: el rosa de monedas, el anuncio, el dorado de perlas y lo demás plegado en «Más opciones»
   const mas = ppPlegado(tr('Más opciones'));
@@ -9599,9 +9590,7 @@ const PP_TUTO = {
   sinCorazones: [{ t: 'Vuelve un corazón cada 30 minutos. ¡O llénalos aquí!', encima: true, abajo: true }],
   bote: [{ t: 'Los corazones de amigos esperan en el bote.', encima: true }],   // tarea 756
   invitar: [{ t: '¡Trae amigos! Nivel 10: premio para los dos.', encima: true }],   // tarea 756
-  sinAmarillos: [{ t: 'Los corazones amarillos vuelven cada 10 minutos. ¡O llénalos aquí!', encima: true }],   // tarea 699
   saltosGrande: [{ t: 'Tablero grande: tus compañeros tardan más en saltar.' }],   // tarea 699
-  amarillos: [{ t: 'Cada nivel gasta un corazón amarillo. ¡Toma 2 horas infinitas!' }],   // tarea 699
   llenarDia: [{ t: 'Con monedas, solo una vez al día.', encima: true }],   // tarea 699
   regalo: [{ t: '¡Un regalo cada día! El del domingo es el mejor.', encima: true }],
   regaloSeguidos: [{ t: '¡Ven cada día! El día 7, regalo gordo.', encima: true }],   // días seguidos (tarea #383); el de arriba se va al quitar el regalo por día de la semana
@@ -11614,7 +11603,7 @@ const PP_AGENDA_DATOS = (() => {
       p('bote', 'El bote de corazones', 'i-vida'), p('invitar', 'Invitar amigos', 'i-regalo'),
     ], 'bote'),
     cap('tienda', 'Tienda y regalos', 'i-regalo', '#ffb3da', [
-      p('regaloSeguidos', 'Regalo diario', 'i-regalo', ['regalo']), p('sinCorazones', 'Corazones', 'i-vida'), p('llenarDia', 'Llenar con monedas', 'i-vida'), p('amarillos', 'Corazones amarillos', 'i-vida'), p('sinAmarillos', 'Sin corazones amarillos', 'i-vida'), p('pase', 'El pase', 'i-pase'),
+      p('regaloSeguidos', 'Regalo diario', 'i-regalo', ['regalo']), p('sinCorazones', 'Corazones', 'i-vida'), p('llenarDia', 'Llenar con monedas', 'i-vida'), p('pase', 'El pase', 'i-pase'),
       p('hucha', 'La hucha', 'i-hucha'), p('tienda', 'Las perlas', 'i-perlas'),
     ]),
     // la biblioteca de pops (tarea 708, js/comun/pops/): solo en pruebas mientras se termina
@@ -11751,8 +11740,6 @@ const PP_AGENDA_PISTAS = Object.freeze({
   sinCorazones: 'Te lo cuento si te quedas sin corazones.',
   bote: 'Recoge los corazones que te manden tus amigos.',
   invitar: 'Abre Amigos y toca INVITAR.',
-  amarillos: 'Juega un nivel con tus corazones amarillos.',
-  sinAmarillos: 'Gasta todos tus corazones amarillos.',
   llenarDia: 'Llena con monedas y vuelve a quedarte sin corazones.',
   pase: 'Pasa el nivel 9 y abre el pase.',
   hucha: 'Pasa el nivel 6 y abre la hucha.',

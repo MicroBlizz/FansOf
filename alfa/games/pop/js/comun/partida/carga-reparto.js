@@ -36,6 +36,7 @@ const PP_CARGA_REPARTO = (() => {
     if (i >= 0) return [grupoMundo(i), grupoFondo(k)];
     if (c.propias && c.propias[k]) return c.propias[k].map(grupoMundo);   // de la región 2: su camino, sus cositas y su jefe (propiasDe)
     if (k.startsWith('bm-')) return mundosDeEstilo(k, c).map(grupoMundo);
+    if (k.startsWith('tablero-')) { const j = c.fondos.indexOf('fondo-' + k.slice(8)); if (j >= 0) return [grupoMundo(j)]; }   // el material del marco del tablero (tarea 854): con su mundo
     if (k.startsWith('f-') && !c.flotantes.includes(k)) return mundosDeFlotante(k, c).map(grupoMundo);
     if (c.animales.includes(k)) return ['animales'];
     if (k.startsWith('fe-')) return ['feria'];

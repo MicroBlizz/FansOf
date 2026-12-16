@@ -14,7 +14,12 @@ const ppBarraPausaBaja = pantalla => PP_BARRA_REGLAS.pausaBaja(pantalla, !!(PP_P
 // las piezas, cada una en su sitio (coordenadas de la pastilla, a escala 1); `mid` es la mitad del alto
 function ppBarraCorazones(c, p, mid, opc) {
   const vidas = ppVidas(), llenos = ppInfinitas() ? PP_CFG.vida : vidas, dano = opc.dano || 0, paso = PP_BARRA_REGLAS.MEDIDAS.corazon;
-  for (let i = 0; i < PP_CFG.vida; i++) ppCorazon(c, p.x + paso / 2 + i * paso, mid, 38 + (i === vidas && dano > 0 ? dano * 10 : 0), i < llenos);   // el dibujo trae aire: a 38 se ve del alto de la moneda, sin montarse
+  const rotos = ppCorazonesRotos(vidas, dano);
+  for (let i = 0; i < PP_CFG.vida; i++) {
+    const x = p.x + paso / 2 + i * paso;
+    if (dano > 0 && PP_CORAZON_ROTO.rompe(rotos, i)) ppCorazonRoto(c, x, mid, 38, 1 - dano);   // los que se acaban de perder se rompen (tarea 882)
+    else ppCorazon(c, x, mid, 38, i < llenos);   // el dibujo trae aire: a 38 se ve del alto de la moneda, sin montarse
+  }
 }
 function ppBarraCifra(c, p, mid, pinta, txt) {
   pinta(c, p.x + PP_BARRA_REGLAS.MEDIDAS.icono / 2, mid, 34);   // la moneda y la perla llenan su dibujo: a 34 miden lo que un corazón

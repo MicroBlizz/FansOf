@@ -18,13 +18,17 @@ NUCLEO.alCargar(() => {
   let modelos;
   let zoom = null;     // los gestos de la cámara (AR.zoom): acercar, mover y VER TODO; se monta solo en modo desarrollo
   let ultima = null;   // la última vista pintada, para repintarla cuando se mueve la cámara (también fuera de la planificación)
+  let lab = null;      // el laboratorio (AR.creaLaboratorio) mientras se está en él; null en la escaramuza y la campaña
+  let laboratorioHecho = null;   // el laboratorio, creado la primera vez que se entra (conserva el montaje)
+  let seleccionAnimada = null;   // la nave seleccionada mientras se anima el turno (para el inspector del laboratorio)
   function dibuja(vista) {
     if (modelos === undefined) modelos = PLANO ? null : AR.modelosMapa.crea(ARMADA.mapa, ARMADA.aspecto, lienzo, () => { if (fase === 'plan') pintaPlan(); });
     ultima = vista;
     const camara = zoom ? zoom.vista() : AR.camara.entera();
     const conCamara = { ...vista, matriz: AR.camara.matriz(camara) };
     const encuadre = { matriz: conCamara.matriz, ventana: AR.camara.ventana(camara, ARMADA.mapa) };
-    AR.pintar.dibuja(c, modelos ? { ...conCamara, modelos: { puestas: modelos.dibuja(vista.naves, encuadre) } } : conCamara);
+    const naves = lab ? lab.viste(vista.naves) : vista.naves;   // en el laboratorio, cada nave con la facción de su pieza
+    AR.pintar.dibuja(c, modelos ? { ...conCamara, modelos: { puestas: modelos.dibuja(naves, encuadre) } } : conCamara);
   }
   let agarre = null;           // lo que se está arrastrando: { tipo: 'giro' | 'sitio' | 'mapa', indice, ancla } (indice: el paso; ancla: dónde se pulsó)
 
@@ -55,6 +59,7 @@ NUCLEO.alCargar(() => {
     const nave = v.escuadra.find(n => n.id === v.seleccionada);
     AR.pantalla.barra({ orden: !!v.orden, suelta: v.suelta, fuego: nave.fuego, escudo: nave.escudo, menuEscudo, capitan: nave.capitan, formacion: nave.formacion });
     AR.pantalla.escuadra(v.escuadra, v.seleccionada, selecciona);
+    if (lab) lab.enCombate(v.naves, v.seleccionada);
   }
   // elegir la nave que se manda: pulsándola, en la lista o con el tabulador
   function selecciona(id) {
@@ -118,6 +123,10 @@ NUCLEO.alCargar(() => {
     const v = casos.vista().valor;
     AR.pantalla.estado(v.turno - 1, fase);
     AR.pantalla.objetivo(v.mision && v.mision.objetivo, escenario);
+    if (lab) {
+      AR.pantalla.fin(ganador, laboratorio, null, { c: v.chatarra.recogida });
+      return;
+    }
     if (escenario) {
       const e = ARMADA.campana[escenario];
       const propias = v.naves.filter(n => n.bando === 'jugador' && !n.escolta);   // el convoy no es de la flota
@@ -134,6 +143,7 @@ NUCLEO.alCargar(() => {
     dibuja({ ...vista, mision: misionEnCurso });
     AR.pantalla.chatarra(vista.recogida);
     AR.pantalla.progreso(vista.avance);
+    if (lab) lab.enCombate(vista.naves, seleccionAnimada);
   }
   function confirma() {
     if (fase !== 'plan') return;
@@ -144,16 +154,22 @@ NUCLEO.alCargar(() => {
     fase = 'anima';
     menuEscudo = false;
     AR.pantalla.estado(casos.vista().valor.turno - 1, conOrden ? 'anima' : 'quieta');
-    AR.animacion.reproduce(r.valor, ARMADA, REPRODUCCION, pintaEjecucion, () => trasElTurno(r.valor.ganador));
+    seleccionAnimada = casos.vista().valor.seleccionada;
+    if (lab) lab.reproduce(r.valor, REPRODUCCION, pintaEjecucion, () => trasElTurno(r.valor.ganador));
+    else AR.animacion.reproduce(r.valor, ARMADA, REPRODUCCION, pintaEjecucion, () => trasElTurno(r.valor.ganador));
   }
 
   // pulsar en el punto `p` del mapa (AR.zoom ya ha deshecho el estirado del lienzo y la cámara): sobre el «+» o la «✕» se añade o
   // quita un paso; sobre un asa de un paso se agarra; sobre un enemigo, la seleccionada le da prioridad de fuego (o se la quita si ya la
   // tenía); sobre una nave propia, se selecciona; en el mapa, una orden nueva en ese sitio (la nave conserva el ángulo que tiene ahora)
   function pulsa(p) {
+    if (fase === 'monta') return lab.pulsa(p);
+    if (lab && fase === 'anima' && ultima && lab.toca(p, ultima.naves)) return lab.enCombate(ultima.naves, seleccionAnimada);   // en pausa
     if (fase !== 'plan') return;
     const v = casos.vista().valor;
     const que = AR.puntero.queAgarra(p, { ...v, maxPasos: ARMADA.ruta.pasos });
+    // en el laboratorio, el primer toque a un enemigo solo lo inspecciona; el segundo ya le da prioridad de fuego, como siempre
+    if (lab && lab.toca(p, v.naves) === 'nueva' && que.tipo === 'enemigo') return pintaPlan();
     if (que.tipo === 'nave') return selecciona(que.id);
     if (que.tipo === 'mas') return enPlan(() => casos.anadePaso());
     if (que.tipo === 'quita') return enPlan(() => casos.quitaPaso());
@@ -170,12 +186,14 @@ NUCLEO.alCargar(() => {
     mapa: (p, orden) => (AR.geo.dist(agarre.ancla, p) < ARRASTRE / zoom.vista().z ? AR.ok(orden) : casos.planifica(agarre.ancla, AR.geo.rumbo(agarre.ancla, p))),
   };
   function arrastra(p) {
+    if (fase === 'monta') return lab.arrastra(p);
     if (fase !== 'plan' || !agarre) return;
     const orden = casos.orden().valor;
     if (orden && ARRASTRES[agarre.tipo](p, orden).ok) pintaPlan();
   }
   function suelta() {
     agarre = null;
+    if (lab) lab.suelta();
   }
 
   // la cabecera sin escuadra, chatarra ni objetivo, para las pantallas fuera del combate
@@ -190,8 +208,41 @@ NUCLEO.alCargar(() => {
     fase = 'elige';
     menuEscudo = false;
     escenario = null;
+    if (lab) lab.oculta();
+    lab = null;
     cabeceraLimpia();
-    AR.pantalla.inicio(empieza, campana);
+    AR.pantalla.inicio(empieza, campana, NUCLEO.desarrollo ? laboratorio : null);
+  }
+  // el laboratorio (tarea 903): el montaje, con las naves de la vez anterior; EMPEZAR juega con ellas y las reglas de la partida
+  function laboratorio() {
+    lab = laboratorioHecho = laboratorioHecho || AR.creaLaboratorio({ cfg: ARMADA, ui: document.getElementById('ar-ui'), dibuja,
+      acerca: id => { const n = ultima && ultima.naves.find(x => x.id === id); if (n) zoom.centra(n, ARMADA.camara.maximo * 0.8); },
+      al: {
+        empieza(piezas) {
+          if (!casos.monta(piezas).ok) return laboratorio();
+          fase = 'plan';
+          zoom.entera();
+          pintaPlan();
+        },
+        salir: inicio,
+        montaje: laboratorio,
+        // el último turno otra vez, desde el plan que le sigue o desde el final
+        repite() {
+          if (fase !== 'plan' && fase !== 'fin') return;
+          const antes = fase;
+          fase = 'anima';
+          menuEscudo = false;
+          AR.pantalla.cierraCartel();   // el del final vuelve a salir al acabar
+          if (!lab.repite(pintaEjecucion, () => trasElTurno(antes === 'fin' ? casos.vista().valor.ganador : ''))) fase = antes;
+        },
+      } });
+    fase = 'monta';
+    menuEscudo = false;
+    escenario = null;
+    AR.pantalla.cierraCartel();   // el del final, si se viene de él por MONTAJE
+    cabeceraLimpia();
+    zoom.entera();
+    lab.monta();
   }
   // la flota guardada si vale; si no (no hay, o está mal), la de partida de la campaña
   function flotaGuardada() {
@@ -302,7 +353,7 @@ NUCLEO.alCargar(() => {
   }
   // un dedo o el botón izquierdo juegan mientras se planifica; dos dedos, la rueda o los botones derecho y central mueven la cámara
   zoom = AR.zoom.monta({ lienzo, ui: document.getElementById('ar-ui'), mapa: ARMADA.mapa, cfg: ARMADA.camara,
-    mano: { combate: () => fase === 'plan' || fase === 'anima', planifica: () => fase === 'plan', pulsa, arrastra, suelta },
+    mano: { combate: () => ['plan', 'anima', 'monta'].includes(fase), planifica: () => fase === 'plan' || fase === 'monta' || (fase === 'anima' && Boolean(lab) && lab.pausado()), pulsa, arrastra, suelta },
     alCambiar: () => { if (ultima) dibuja(ultima); } });
   document.addEventListener('keydown', tecla);
   inicio();

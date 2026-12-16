@@ -304,8 +304,11 @@ AR.pantalla = (() => {
     piezas.panel.hidden = false;
   }
   // la pantalla de inicio: ESCARAMUZA o CAMPAÑA
-  function inicio(alEscaramuza, alCampana) {
-    cartel(T.titulo, T.inicio.texto, [{ texto: T.inicio.escaramuza, pulsa: alEscaramuza }, { texto: T.inicio.campana, pulsa: alCampana }]);
+  // con alLaboratorio (solo en modo desarrollo), también la entrada del laboratorio (tarea 903)
+  function inicio(alEscaramuza, alCampana, alLaboratorio = null) {
+    const botones = [{ texto: T.inicio.escaramuza, pulsa: alEscaramuza }, { texto: T.inicio.campana, pulsa: alCampana }];
+    if (alLaboratorio) botones.push({ texto: T.laboratorio.entrada, pulsa: alLaboratorio });
+    cartel(T.titulo, T.inicio.texto, botones);
   }
   // el cartel de un escenario de campaña antes de empezar (su id en T.campana; datos = los huecos de su texto)
   function escenario(id, datos, alEmpezar) {
@@ -321,5 +324,9 @@ AR.pantalla = (() => {
     viaje(null);
     cartel(T.titulo, T.soloDesarrollo, []);
   }
-  return { monta, estado, viaje, escuadra, barra, progreso, chatarra, objetivo, elige, inicio, mapa, escenario, fin, astillero, finSistema, cerrado };
+  // quita el cartel que haya (el laboratorio sale del final por su barra, sin pulsar el botón del cartel)
+  function cierraCartel() {
+    piezas.panel.hidden = true;
+  }
+  return { cierraCartel, monta, estado, viaje, escuadra, barra, progreso, chatarra, objetivo, elige, inicio, mapa, escenario, fin, astillero, finSistema, cerrado };
 })();

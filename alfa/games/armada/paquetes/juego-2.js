@@ -1,4 +1,4 @@
-// Fans Of · paquete games/armada/paquetes/juego-2.js (construir, ADR 276): 12 archivos; la tabla de líneas va en games/armada/paquetes/juego-2.js.lineas.json
+// Fans Of · paquete games/armada/paquetes/juego-2.js (construir, ADR 276): 17 archivos; la tabla de líneas va en games/armada/paquetes/juego-2.js.lineas.json
 // Fans of Armada · dominio · FICHAS DE LOS MODELOS 3D de Yoshi: qué .glb lleva cada casco (y, cuando los haya, cada casco de una facción:
 // clave «casco-facción»), con qué largo de proa a popa se pone y sus ANCLAJES: dónde va cada torre, módulo o defensa puntual sobre ese
 // modelo y hacia dónde dispara. Las posiciones son de nave (x a proa, y a estribor, z arriba, quilla en z = 0) y salen de mirar el modelo
@@ -272,8 +272,10 @@ AR.tresModelos = (alCargar = null) => {   // alCargar(archivo): avisa al llegar 
 'use strict';
 AR.modelosMapa = (() => {
   const RAD = Math.PI / 180;
-  // la facción de cada nave para elegir su modelo: la del bando, y en una lista se reparte por orden entre las naves de ese bando
+  // la facción de cada nave para elegir su modelo: la que traiga su foto (la de su pieza en el laboratorio; null, la del casco) o, si no,
+  // la del bando, y en una lista se reparte por orden entre las naves de ese bando
   function faccion(aspecto, n, indice) {
+    if (n.faccion !== undefined) return n.faccion;
     const f = aspecto[n.bando];
     return Array.isArray(f) ? f[indice % f.length] : f || null;
   }
@@ -457,6 +459,8 @@ AR.camara = (() => {
     const z = minimo(lim);
     return { x: (mapa.ancho - mapa.ancho / z) / 2, y: (mapa.alto - mapa.alto / z) / 2, z };
   }
+  // con aumento z y el punto p del mapa en medio del lienzo (ACERCAR del inspector del laboratorio, tarea 903), encajada
+  const centra = (p, z, mapa, lim) => encaja({ x: p.x - mapa.ancho / (2 * z), y: p.y - mapa.alto / (2 * z), z }, mapa, lim);
   // si la vista no es la de todo: acercada o movida (más de un 1 % de aumento o de un píxel del lienzo)
   function acercada(v, mapa, lim) {
     const t = todo(mapa, lim);
@@ -483,7 +487,7 @@ AR.camara = (() => {
   const matriz = v => [v.z, 0, 0, v.z, -v.x * v.z, -v.y * v.z];
   // el trozo de mapa visto: sus bordes en unidades del mapa (para la cámara ortográfica de los modelos 3D); alejada, más allá del mapa
   const ventana = (v, mapa) => ({ izq: v.x, der: v.x + mapa.ancho / v.z, arriba: v.y, abajo: v.y + mapa.alto / v.z });
-  return Object.freeze({ entera, todo, encaja, aMapa, acerca, mueve, pellizco, dedos, matriz, ventana, acercada });
+  return Object.freeze({ entera, todo, encaja, centra, aMapa, acerca, mueve, pellizco, dedos, matriz, ventana, acercada });
 })();
 
 ;
@@ -494,7 +498,7 @@ AR.camara = (() => {
 // llega el segundo, es un pellizco y no deja ninguna orden. Con la vista acercada o movida sale el botón VER TODO, que vuelve a verlo
 // todo: el mapa entero con un marco alrededor (AR.camara.todo, tarea 743).
 // Fuera del combate (sin mapa que ver) la cámara no se mueve.
-//   AR.zoom.monta({ lienzo, ui, mapa, cfg, mano, alCambiar })  →  { vista(), entera() }
+//   AR.zoom.monta({ lienzo, ui, mapa, cfg, mano, alCambiar })  →  { vista(), entera(), centra(punto, aumento) }
 //     mano = { combate() (si hay mapa que mirar), planifica() (si un dedo juega), pulsa(p), arrastra(p), suelta() };
 //     alCambiar(): la cámara se ha movido, hay que repintar
 'use strict';
@@ -590,7 +594,7 @@ AR.zoom = (() => {
     lienzo.addEventListener('pointercancel', sube);
     lienzo.addEventListener('wheel', rueda, { passive: false });
     lienzo.addEventListener('contextmenu', ev => ev.preventDefault());   // el botón derecho mueve la vista
-    return { vista: () => vista, entera: () => pon(C.todo(mapa, cfg)) };
+    return { vista: () => vista, entera: () => pon(C.todo(mapa, cfg)), centra: (p, z) => pon(C.centra(p, z, mapa, cfg)) };
   }
   return Object.freeze({ monta });
 })();
@@ -1628,8 +1632,11 @@ AR.pantalla = (() => {
     piezas.panel.hidden = false;
   }
   // la pantalla de inicio: ESCARAMUZA o CAMPAÑA
-  function inicio(alEscaramuza, alCampana) {
-    cartel(T.titulo, T.inicio.texto, [{ texto: T.inicio.escaramuza, pulsa: alEscaramuza }, { texto: T.inicio.campana, pulsa: alCampana }]);
+  // con alLaboratorio (solo en modo desarrollo), también la entrada del laboratorio (tarea 903)
+  function inicio(alEscaramuza, alCampana, alLaboratorio = null) {
+    const botones = [{ texto: T.inicio.escaramuza, pulsa: alEscaramuza }, { texto: T.inicio.campana, pulsa: alCampana }];
+    if (alLaboratorio) botones.push({ texto: T.laboratorio.entrada, pulsa: alLaboratorio });
+    cartel(T.titulo, T.inicio.texto, botones);
   }
   // el cartel de un escenario de campaña antes de empezar (su id en T.campana; datos = los huecos de su texto)
   function escenario(id, datos, alEmpezar) {
@@ -1645,7 +1652,11 @@ AR.pantalla = (() => {
     viaje(null);
     cartel(T.titulo, T.soloDesarrollo, []);
   }
-  return { monta, estado, viaje, escuadra, barra, progreso, chatarra, objetivo, elige, inicio, mapa, escenario, fin, astillero, finSistema, cerrado };
+  // quita el cartel que haya (el laboratorio sale del final por su barra, sin pulsar el botón del cartel)
+  function cierraCartel() {
+    piezas.panel.hidden = true;
+  }
+  return { cierraCartel, monta, estado, viaje, escuadra, barra, progreso, chatarra, objetivo, elige, inicio, mapa, escenario, fin, astillero, finSistema, cerrado };
 })();
 
 ;
@@ -1802,6 +1813,443 @@ AR.almacen = {
 };
 
 ;
+// Fans of Armada · adaptador · el RELOJ del laboratorio (tarea 903): por dónde va la reproducción de un turno ya calculado, con pausa,
+// paso a paso y velocidad. Puro: recibe los milisegundos que han pasado (no lee la hora) y devuelve el estado nuevo. Un estado es
+// { f, velocidad, pausado, cuadros }: f es la fracción del turno (de 0 a 1, la que pinta AR.animacion.vistaEn) y cuadros, cuántos tiene.
+'use strict';
+AR.reloj = (() => {
+  const VELOCIDADES = Object.freeze([0.25, 1, 4]);
+  const limita = f => Math.min(1, Math.max(0, f));
+  // el cuadro que pinta AR.animacion.vistaEn con la fracción f
+  const cuadro = e => Math.max(0, Math.min(e.cuadros - 1, Math.floor(e.f * e.cuadros)));
+  // al principio del turno, a ×1 y en marcha
+  const nuevo = cuadros => ({ f: 0, velocidad: 1, pausado: false, cuadros: Math.max(1, cuadros) });
+  // pasan `ms` milisegundos de un turno que a ×1 dura `duracion`: avanza si no está en pausa
+  const avanza = (e, ms, duracion) => (e.pausado ? e : { ...e, f: limita(e.f + ms / duracion * e.velocidad) });
+  // en pausa y un cuadro más allá (o más acá con -1). Pasado el último, el turno acaba (f = 1); el medio cuadro deja f lejos del borde
+  function paso(e, sentido = 1) {
+    const i = cuadro(e) + sentido;
+    const f = i >= e.cuadros ? 1 : limita((i + 0.5) / e.cuadros);
+    return { ...e, f, pausado: true };
+  }
+  const pausa = (e, si) => ({ ...e, pausado: Boolean(si) });
+  // una de VELOCIDADES; otra cifra no cambia nada
+  const velocidad = (e, v) => (VELOCIDADES.includes(v) ? { ...e, velocidad: v } : e);
+  // vuelta al principio del turno, con la misma velocidad y pausa
+  const repite = e => ({ ...e, f: 0 });
+  const acabado = e => e.f >= 1;
+  return Object.freeze({ VELOCIDADES, nuevo, avanza, paso, pausa, velocidad, repite, acabado, cuadro });
+})();
+
+;
+// Fans of Armada · adaptador · el TIEMPO del laboratorio (tarea 903): reproduce un turno ya calculado como AR.animacion, pero con su barra
+// de mandos: pausa, paso a paso (un cuadro del turno), velocidad ×0,25 / ×1 / ×4 y repetir el último turno (el combate no tiene azar: se
+// ve exactamente lo mismo). Las cuentas son de AR.reloj; aquí solo van el fotograma del navegador y los botones.
+//   AR.labTiempo.monta(ui, { repite, montaje })  →  { reproduce(resultado, cfg, duracion, pinta, alAcabar), corta(), muestra(si, puedeRepetir), pausado() }
+//   (corta: suelta el turno que se reproduce sin avisar de que acaba; MONTAJE vuelve al montaje)
+'use strict';
+AR.labTiempo = (() => {
+  const T = () => AR.TEXTOS.laboratorio.tiempo;
+  function boton(texto, pulsa) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ar-boton ar-secundario';
+    b.textContent = texto;
+    b.addEventListener('click', pulsa);
+    return b;
+  }
+  const rotuloVelocidad = v => `×${String(v).replace('.', ',')}`;
+
+  function monta(ui, al) {
+    const R = AR.reloj;
+    let estado = R.nuevo(1);
+    let turno = null;    // { resultado, cfg, duracion, pinta, alAcabar } del que se reproduce, o null si no hay ninguno en marcha
+    let marcha = 0;      // el fotograma pedido (0: ninguno)
+    let antes = null;    // la hora del fotograma anterior
+
+    const barra = document.createElement('nav');
+    barra.className = 'ar-lab-tiempo';
+    barra.hidden = true;
+    const pausa = boton(tr(T().pausa), () => (estado.pausado ? sigue() : para()));
+    const atras = boton(tr(T().atras), () => mueve(-1));
+    const paso = boton(tr(T().paso), () => mueve(1));
+    const velocidades = R.VELOCIDADES.map(v => boton(rotuloVelocidad(v), () => {
+      estado = R.velocidad(estado, v);
+      pinta();
+    }));
+    const repetir = boton(tr(T().repetir), () => al.repite());
+    const montaje = boton(tr(AR.TEXTOS.laboratorio.montaje), () => al.montaje());
+    barra.append(pausa, atras, paso, ...velocidades, repetir, montaje);
+    ui.append(barra);
+
+    // los botones según el estado: pausa o seguir, la velocidad elegida pulsada, y paso a paso solo con un turno en marcha
+    function pinta() {
+      pausa.textContent = tr(estado.pausado ? T().sigue : T().pausa);
+      pausa.classList.toggle('ar-pulsado', estado.pausado);
+      velocidades.forEach((b, i) => b.classList.toggle('ar-pulsado', R.VELOCIDADES[i] === estado.velocidad));
+      [pausa, atras, paso].forEach(b => { b.disabled = !turno; });
+    }
+    function dibuja() {
+      turno.pinta(AR.animacion.vistaEn(turno.resultado, turno.cfg.turno, turno.cfg.mapa, estado.f));
+    }
+    // el turno se acaba: se suelta y se avisa una sola vez
+    function acaba() {
+      const t = turno;
+      turno = null;
+      pinta();
+      t.alAcabar();
+    }
+    function fotograma(ahora) {
+      marcha = 0;
+      if (!turno) return;
+      estado = R.avanza(estado, antes === null ? 0 : ahora - antes, turno.duracion);
+      antes = ahora;
+      dibuja();
+      if (R.acabado(estado)) acaba();
+      else if (!estado.pausado) marcha = requestAnimationFrame(fotograma);
+    }
+    function arranca() {
+      antes = null;
+      if (!marcha) marcha = requestAnimationFrame(fotograma);
+    }
+    function para() {
+      estado = R.pausa(estado, true);
+      pinta();
+    }
+    function sigue() {
+      estado = R.pausa(estado, false);
+      pinta();
+      if (turno) arranca();
+    }
+    // un cuadro adelante o atrás, en pausa
+    function mueve(sentido) {
+      if (!turno) return;
+      estado = R.paso(estado, sentido);
+      pinta();
+      dibuja();
+      if (R.acabado(estado)) acaba();
+    }
+    // reproduce el turno desde el principio, con la velocidad y la pausa que haya (en pausa, se ve su primer cuadro)
+    function reproduce(resultado, cfg, duracion, pintaVista, alAcabar) {
+      turno = { resultado, cfg, duracion, pinta: pintaVista, alAcabar };
+      estado = { ...R.nuevo(resultado.cuadros.length), velocidad: estado.velocidad, pausado: estado.pausado };
+      pinta();
+      dibuja();
+      if (!estado.pausado) arranca();
+    }
+    function muestra(si, puedeRepetir) {
+      barra.hidden = !si;
+      repetir.disabled = !puedeRepetir;
+      pinta();
+    }
+    function corta() {
+      turno = null;
+      pinta();
+    }
+    return { reproduce, corta, muestra, pausado: () => Boolean(turno) && estado.pausado };
+  }
+  return Object.freeze({ monta, rotuloVelocidad });
+})();
+
+;
+// Fans of Armada · adaptador · el INSPECTOR del laboratorio (tarea 903): un panel con los números de la nave tocada, sacados de su ficha
+// (AR.laboratorio.ficha): la carga de cada sector del escudo, el blindaje, el casco, los módulos (rotos o aturdidos), la recarga de cada
+// torre, las cargas de antimisiles y el capitán. ACERCAR lleva la cámara a la nave. No decide nada.
+//   AR.labInspector.monta(contenedor, { acerca })  →  { muestra(ficha | null), oculta() }
+'use strict';
+AR.labInspector = (() => {
+  const T = () => AR.TEXTOS.laboratorio.inspector;
+  const SECTOR = () => AR.TEXTOS.barra.sectores;
+  const entero = v => Math.round(v);
+  const decimal = v => (Math.round(v * 10) / 10).toLocaleString(document.documentElement.lang || 'es');
+  function el(etiqueta, clase, texto, datos) {
+    const e = document.createElement(etiqueta);
+    if (clase) e.className = clase;
+    if (texto) e.textContent = tr(texto, datos);
+    return e;
+  }
+  // una lista con su título y una línea por cosa ([texto, datos, clase])
+  function bloque(titulo, lineas) {
+    const caja = el('div', 'ar-lab-bloque');
+    if (titulo) caja.append(el('h4', '', titulo));
+    for (const [texto, datos, clase] of lineas) caja.append(el('div', clase || '', texto, datos));
+    return caja;
+  }
+  const lineaSector = s => (s.apagado ? [T().apagado, { s: tr(SECTOR()[s.sector]) }, 'ar-lab-apagado']
+    : [T().sector, { s: tr(SECTOR()[s.sector]), c: entero(s.carga), t: entero(s.tope) }, s.carga < s.tope ? 'ar-lab-gastado' : '']);
+  function lineaModulo(m) {
+    const datos = { m: tr(m.nombre), s: tr(SECTOR()[m.sector] || m.sector), v: entero(m.vida), t: m.max };
+    return m.estado === 'bien' ? [T().modulo, datos] : [`${tr(T().modulo, datos)} · ${tr(T().estados[m.estado])}`, null, 'ar-lab-roto'];
+  }
+  const lineaTorre = t => (t.espera > 0 ? [T().recarga, { a: tr(t.arma), s: decimal(t.espera) }, 'ar-lab-gastado'] : [T().lista, { a: tr(t.arma) }]);
+  function lineaCapitan(c) {
+    if (!c.nombre) return [T().sinCapitan];
+    if (c.pedida) return [T().capitanPedida, { h: tr(c.nombre) }];
+    return c.espera > 0 ? [T().capitanEspera, { h: tr(c.nombre), n: c.espera }] : [T().capitan, { h: tr(c.nombre) }];
+  }
+
+  function monta(contenedor, al) {
+    const panel = el('section', 'ar-lab-panel ar-lab-inspector');
+    panel.hidden = true;
+    contenedor.append(panel);
+    let mostrada = null;
+    function muestra(f) {
+      panel.hidden = false;
+      mostrada = f;
+      if (!f) {
+        panel.replaceChildren(el('p', '', T().nada));
+        return;
+      }
+      const cabeza = el('h3', '', T().titulo, { c: tr(f.nombre), id: f.id });
+      if (f.diana) cabeza.append(el('small', 'ar-lab-marca', T().diana));
+      if (!f.viva) cabeza.append(el('small', 'ar-lab-marca', T().hundida));
+      const acerca = el('button', 'ar-boton ar-secundario', T().acerca);
+      acerca.type = 'button';
+      acerca.addEventListener('click', () => al.acerca(mostrada.id));
+      panel.replaceChildren(cabeza,
+        bloque(T().escudo, f.escudo.map(lineaSector)),
+        bloque('', [[T().blindaje, { v: entero(f.blindaje.v), m: entero(f.blindaje.max) }], [T().casco, { v: entero(f.casco.v), m: entero(f.casco.max) }],
+          [T().antimisiles, { c: f.antimisiles.cargas, m: f.antimisiles.max }], lineaCapitan(f.capitan)]),
+        bloque(T().modulos, f.modulos.length ? f.modulos.map(lineaModulo) : [[T().sinModulos]]),
+        bloque(T().torres, f.torres.map(lineaTorre)),
+        acerca);
+    }
+    return { muestra, oculta: () => { panel.hidden = true; } };
+  }
+  return Object.freeze({ monta });
+})();
+
+;
+// Fans of Armada · adaptador · el MONTAJE del laboratorio (tarea 903): el panel con las naves puestas (de los dos bandos) y, de la elegida,
+// listas desplegables para su bando, casco, facción, capitán, el módulo de cada hueco, el arma de cada torre y si es diana. No guarda nada:
+// pinta las piezas que le dan y avisa de cada cambio por las funciones de `al`.
+//   AR.labMontaje.monta(contenedor, cfg, al)  →  { muestra(piezas, elegida, error), oculta() }
+//   al = { anade(tipo: 'jugador' | 'enemigo' | 'diana'), elige(i), cambia(i, campo, valor), quita(i), empieza(), salir() }
+//   cambia: campo 'bando' | 'casco' | 'faccion' | 'capitan' | 'diana', o ['modulos', hueco] / ['armas', torre]; valor null = de serie o vacío
+'use strict';
+AR.labMontaje = (() => {
+  const T = () => AR.TEXTOS.laboratorio;
+  const NADA = '';   // el valor de la opción «de serie», «sin capitán» o «vacío» en las listas
+  function el(etiqueta, clase, texto, datos) {
+    const e = document.createElement(etiqueta);
+    if (clase) e.className = clase;
+    if (texto) e.textContent = tr(texto, datos);
+    return e;
+  }
+  function boton(texto, pulsa, clase = '') {
+    const b = el('button', `ar-boton ${clase}`, texto);
+    b.type = 'button';
+    b.addEventListener('click', pulsa);
+    return b;
+  }
+  // una lista desplegable con su rótulo: opciones = [[valor, texto]], elegido = el valor que lleva
+  function lista(rotulo, datos, opciones, elegido, alCambiar) {
+    const caja = el('label', 'ar-lab-campo');
+    caja.append(el('span', '', rotulo, datos));
+    const s = document.createElement('select');
+    for (const [valor, texto] of opciones) s.append(Object.assign(document.createElement('option'), { value: valor, textContent: tr(texto) }));
+    s.value = elegido ?? NADA;
+    s.addEventListener('change', () => alCambiar(s.value === NADA ? null : s.value));
+    caja.append(s);
+    return caja;
+  }
+
+  function monta(contenedor, cfg, al) {
+    const panel = el('section', 'ar-lab-panel ar-lab-montaje');
+    panel.hidden = true;
+    contenedor.append(panel);
+    const nombres = o => Object.entries(o).map(([id, x]) => [id, x.nombre]);
+    // los campos de la nave elegida: bando, casco, facción, capitán, diana y, por cada hueco y cada torre de su casco, su módulo y su arma
+    function campos(p, i) {
+      const casco = cfg.cascos[p.casco];
+      const cambia = campo => v => al.cambia(i, campo, v);
+      const deSerie = (arma) => `${tr(T().deSerie)} (${tr(cfg.armas[arma].nombre)})`;
+      const modulos = [[NADA, T().vacio], ...Object.entries(cfg.modulos).map(([id, m]) => [id, m.corto])];
+      const diana = el('label', 'ar-lab-campo ar-lab-diana');
+      const marca = Object.assign(document.createElement('input'), { type: 'checkbox', checked: Boolean(p.diana) });
+      marca.addEventListener('change', () => al.cambia(i, 'diana', marca.checked));
+      diana.append(marca, el('span', '', T().campos.diana));
+      return [
+        lista(T().campos.bando, null, Object.entries(T().bandos), p.bando, cambia('bando')),
+        lista(T().campos.casco, null, nombres(cfg.cascos), p.casco, cambia('casco')),
+        lista(T().campos.faccion, null, [[NADA, T().deSerie], ...Object.entries(T().facciones)], p.faccion, cambia('faccion')),
+        lista(T().campos.capitan, null, [[NADA, T().sinCapitan], ...nombres(cfg.capitanes)], p.capitan, cambia('capitan')),
+        ...(p.bando === 'enemigo' ? [diana] : []),
+        ...Array.from({ length: casco.huecos ?? 0 }, (_, h) => lista(T().campos.hueco, { n: h + 1 }, modulos, p.modulos[h], cambia(['modulos', h]))),
+        ...casco.torres.map((t, k) => lista(T().campos.torre, { n: k + 1 }, [[NADA, deSerie(t.arma)], ...nombres(cfg.armas)], p.armas[k], cambia(['armas', k]))),
+      ];
+    }
+    // piezas: las del montaje ({ bando, casco, faccion, capitan, modulos, armas, diana, x, y, orientacion }); elegida: su índice o -1;
+    // error: el de AR.laboratorio.combate si no se puede empezar, o null
+    function muestra(piezas, elegida, error) {
+      const naves = piezas.map((p, i) => {
+        const b = boton(p.diana ? T().filaDiana : T().fila, () => al.elige(i), `ar-secundario ar-lab-nave ar-lab-${p.bando}`);
+        b.textContent = tr(p.diana ? T().filaDiana : T().fila, { n: i + 1, c: tr(cfg.cascos[p.casco].nombre) });
+        b.classList.toggle('ar-elegida', i === elegida);
+        return b;
+      });
+      const anade = el('div', 'ar-fila');
+      anade.append(...['jugador', 'enemigo', 'diana'].map(t => boton(T().anade[t], () => al.anade(t), 'ar-secundario')));
+      const lista = el('div', 'ar-lab-naves');
+      lista.append(...naves);
+      const p = piezas[elegida];
+      const editor = el('div', 'ar-lab-editor');
+      if (p) editor.append(...campos(p, elegida), boton(T().quitar, () => al.quita(elegida), 'ar-secundario'));
+      const empezar = boton(T().empezar, al.empieza);
+      empezar.disabled = Boolean(error);
+      const abajo = el('div', 'ar-fila');
+      abajo.append(boton(T().salir, al.salir, 'ar-secundario'), empezar);
+      const aviso = error ? el('p', 'ar-lab-error', T().errores[error] || T().errores.otro, { e: error }) : null;
+      panel.replaceChildren(...[el('h3', '', T().titulo), el('p', 'ar-lab-ayuda', T().ayuda), anade, lista, editor, aviso, abajo].filter(Boolean));
+      panel.hidden = false;
+    }
+    return { muestra, oculta: () => { panel.hidden = true; } };
+  }
+  return Object.freeze({ monta });
+})();
+
+;
+// Fans of Armada · PRINCIPAL del LABORATORIO (tarea 903): la composición del modo laboratorio, que principal.js monta al pulsar LABORATORIO
+// en el inicio (solo en modo desarrollo). Lleva el montaje (las piezas, la elegida y ponerlas en el mapa pulsando y arrastrando), une el
+// tiempo (AR.labTiempo) y el inspector (AR.labInspector) con el combate de los casos de uso, y da a cada nave la facción elegida para su
+// modelo. Las reglas del montaje son de AR.laboratorio; el combate es el de la partida (AR.Combate).
+//   AR.creaLaboratorio({ cfg, ui, dibuja, acerca, al })  →  ver lo que devuelve, al final
+//   al = { empieza(piezas), salir(), repite(), montaje() }: empezar el combate, volver al inicio, repetir el último turno y volver al montaje
+'use strict';
+AR.creaLaboratorio = ({ cfg, ui, dibuja, acerca, al }) => {
+  const L = AR.laboratorio;
+  const GIRO = 20;   // unidades de mapa que hay que arrastrar desde donde se pone una nave para girarla
+  let piezas = [];
+  let elegida = -1;
+  let agarre = null;        // { tipo: 'mueve' | 'gira', ancla }: lo que hace el arrastre en el montaje
+  let inspeccionada = null; // el id de la nave del inspector
+  let ultimo = null;        // el último turno jugado ({ resultado, duracion }), para repetirlo
+  let facciones = {};       // id de nave -> la facción de su pieza (null: la de serie)
+
+  const montaje = AR.labMontaje.monta(ui, cfg, {
+    anade(tipo) {
+      const bando = tipo === 'jugador' ? 'jugador' : 'enemigo';
+      piezas = [...piezas, L.nueva(cfg, tipo, piezas.filter(p => p.bando === bando).length)];
+      elegida = piezas.length - 1;
+      pintaMontaje();
+    },
+    elige(i) {
+      elegida = i;
+      pintaMontaje();
+    },
+    cambia(i, campo, valor) {
+      cambiaPieza(i, campo, valor);
+      pintaMontaje();
+    },
+    quita(i) {
+      piezas = piezas.filter((_, k) => k !== i);
+      elegida = Math.min(elegida, piezas.length - 1);
+      pintaMontaje();
+    },
+    empieza() {
+      montaje.oculta();
+      ultimo = null;
+      inspeccionada = null;
+      al.empieza(piezas);
+    },
+    salir() {
+      montaje.oculta();
+      al.salir();
+    },
+  });
+  const inspector = AR.labInspector.monta(ui, { acerca });
+  const tiempo = AR.labTiempo.monta(ui, { repite: () => al.repite(), montaje: () => al.montaje() });
+
+  function cambiaPieza(i, campo, valor) {
+    piezas = piezas.map((p, k) => (k === i ? L.cambia(cfg, p, campo, valor) : p));
+  }
+  // las fotos de las piezas que se pueden montar (la que no vale, con un módulo que su casco no admite, no se pinta)
+  function fotos() {
+    const ids = L.ids(piezas);
+    return piezas.map((p, i) => L.nave(cfg, p, ids[i])).filter(r => r.ok).map(r => r.valor.foto());
+  }
+  // el montaje: el panel y el mapa con las naves puestas (la elegida, con su aro y sus arcos)
+  function pintaMontaje() {
+    const ids = L.ids(piezas);
+    facciones = Object.fromEntries(piezas.map((p, i) => [ids[i], p.faccion]));
+    const r = L.combate(cfg, piezas);
+    montaje.muestra(piezas, elegida, r.ok ? null : r.error);
+    dibuja({ mapa: cfg.mapa, naves: fotos(), arcos: true, seleccionada: ids[elegida] ?? null });
+  }
+  // pulsar en el mapa del montaje: sobre una nave, se elige y se agarra para moverla; en otro sitio, la elegida va ahí y el arrastre la gira
+  function pulsa(p) {
+    const ids = L.ids(piezas);
+    const debajo = L.bajo(p, fotos());
+    if (debajo) {
+      elegida = ids.indexOf(debajo.id);
+      agarre = { tipo: 'mueve' };
+    } else if (piezas[elegida]) {
+      cambiaPieza(elegida, 'sitio', p);
+      agarre = { tipo: 'gira', ancla: p };
+    }
+    pintaMontaje();
+  }
+  function arrastra(p) {
+    if (!agarre || !piezas[elegida]) return;
+    if (agarre.tipo === 'mueve') cambiaPieza(elegida, 'sitio', p);
+    else if (AR.geo.dist(agarre.ancla, p) > GIRO) cambiaPieza(elegida, 'orientacion', AR.geo.rumbo(agarre.ancla, p));
+    pintaMontaje();
+  }
+  // el inspector con la foto de la nave inspeccionada en estas naves (las del plan o las del cuadro que se ve); sin ella, la seleccionada
+  function inspecciona(naves, seleccionada) {
+    const n = naves.find(x => x.id === inspeccionada) || naves.find(x => x.id === seleccionada);
+    inspector.muestra(n ? L.ficha(n, cfg) : null);
+  }
+  return {
+    // entra en el montaje (con las piezas de la vez anterior)
+    monta() {
+      tiempo.corta();
+      tiempo.muestra(false);
+      inspector.oculta();
+      agarre = null;
+      pintaMontaje();
+    },
+    pulsa,
+    arrastra,
+    suelta() { agarre = null; },
+    // tocar una nave en el combate la lleva al inspector. Devuelve 'nueva' si pasa a inspeccionarse, 'misma' si ya lo estaba o null
+    toca(p, naves) {
+      const n = L.bajo(p, naves);
+      if (!n) return null;
+      const antes = inspeccionada;
+      inspeccionada = n.id;
+      return antes === n.id ? 'misma' : 'nueva';
+    },
+    // cada vez que se pinta el combate: el inspector al día y la barra del tiempo (repetir, si ya hay un turno jugado)
+    enCombate(naves, seleccionada) {
+      tiempo.muestra(true, Boolean(ultimo));
+      inspecciona(naves, seleccionada);
+    },
+    // las naves con la facción de su pieza, para su modelo 3D
+    viste: naves => naves.map(n => (Object.hasOwn(facciones, n.id) ? { ...n, faccion: facciones[n.id] } : n)),
+    // reproduce un turno con los mandos del tiempo (y lo guarda para repetirlo)
+    reproduce(resultado, duracion, pinta, alAcabar) {
+      ultimo = { resultado, duracion };
+      tiempo.reproduce(resultado, cfg, duracion, pinta, alAcabar);
+    },
+    // vuelve a reproducir el último turno, igual: el combate ya está después de él
+    repite(pinta, alAcabar) {
+      if (!ultimo) return false;
+      tiempo.reproduce(ultimo.resultado, cfg, ultimo.duracion, pinta, alAcabar);
+      return true;
+    },
+    pausado: () => tiempo.pausado(),
+    // al salir del laboratorio se esconde todo lo suyo
+    oculta() {
+      tiempo.corta();
+      montaje.oculta();
+      inspector.oculta();
+      tiempo.muestra(false);
+    },
+  };
+};
+
+;
 // Fans of Armada · PRINCIPAL: la composición. Crea los casos de uso con las cifras y los une con el lienzo, el puntero, el teclado y la
 // pantalla. Lleva las fases del juguete: elegir la escuadra, planificar (seleccionar nave, dar la orden, arrastrar sus pasos por sus asas,
 // añadir o quitar pasos, la barra de la nave y marcar el blanco), ver la ejecución animada y vuelta a planificar o final.
@@ -1822,13 +2270,17 @@ NUCLEO.alCargar(() => {
   let modelos;
   let zoom = null;     // los gestos de la cámara (AR.zoom): acercar, mover y VER TODO; se monta solo en modo desarrollo
   let ultima = null;   // la última vista pintada, para repintarla cuando se mueve la cámara (también fuera de la planificación)
+  let lab = null;      // el laboratorio (AR.creaLaboratorio) mientras se está en él; null en la escaramuza y la campaña
+  let laboratorioHecho = null;   // el laboratorio, creado la primera vez que se entra (conserva el montaje)
+  let seleccionAnimada = null;   // la nave seleccionada mientras se anima el turno (para el inspector del laboratorio)
   function dibuja(vista) {
     if (modelos === undefined) modelos = PLANO ? null : AR.modelosMapa.crea(ARMADA.mapa, ARMADA.aspecto, lienzo, () => { if (fase === 'plan') pintaPlan(); });
     ultima = vista;
     const camara = zoom ? zoom.vista() : AR.camara.entera();
     const conCamara = { ...vista, matriz: AR.camara.matriz(camara) };
     const encuadre = { matriz: conCamara.matriz, ventana: AR.camara.ventana(camara, ARMADA.mapa) };
-    AR.pintar.dibuja(c, modelos ? { ...conCamara, modelos: { puestas: modelos.dibuja(vista.naves, encuadre) } } : conCamara);
+    const naves = lab ? lab.viste(vista.naves) : vista.naves;   // en el laboratorio, cada nave con la facción de su pieza
+    AR.pintar.dibuja(c, modelos ? { ...conCamara, modelos: { puestas: modelos.dibuja(naves, encuadre) } } : conCamara);
   }
   let agarre = null;           // lo que se está arrastrando: { tipo: 'giro' | 'sitio' | 'mapa', indice, ancla } (indice: el paso; ancla: dónde se pulsó)
 
@@ -1859,6 +2311,7 @@ NUCLEO.alCargar(() => {
     const nave = v.escuadra.find(n => n.id === v.seleccionada);
     AR.pantalla.barra({ orden: !!v.orden, suelta: v.suelta, fuego: nave.fuego, escudo: nave.escudo, menuEscudo, capitan: nave.capitan, formacion: nave.formacion });
     AR.pantalla.escuadra(v.escuadra, v.seleccionada, selecciona);
+    if (lab) lab.enCombate(v.naves, v.seleccionada);
   }
   // elegir la nave que se manda: pulsándola, en la lista o con el tabulador
   function selecciona(id) {
@@ -1922,6 +2375,10 @@ NUCLEO.alCargar(() => {
     const v = casos.vista().valor;
     AR.pantalla.estado(v.turno - 1, fase);
     AR.pantalla.objetivo(v.mision && v.mision.objetivo, escenario);
+    if (lab) {
+      AR.pantalla.fin(ganador, laboratorio, null, { c: v.chatarra.recogida });
+      return;
+    }
     if (escenario) {
       const e = ARMADA.campana[escenario];
       const propias = v.naves.filter(n => n.bando === 'jugador' && !n.escolta);   // el convoy no es de la flota
@@ -1938,6 +2395,7 @@ NUCLEO.alCargar(() => {
     dibuja({ ...vista, mision: misionEnCurso });
     AR.pantalla.chatarra(vista.recogida);
     AR.pantalla.progreso(vista.avance);
+    if (lab) lab.enCombate(vista.naves, seleccionAnimada);
   }
   function confirma() {
     if (fase !== 'plan') return;
@@ -1948,16 +2406,22 @@ NUCLEO.alCargar(() => {
     fase = 'anima';
     menuEscudo = false;
     AR.pantalla.estado(casos.vista().valor.turno - 1, conOrden ? 'anima' : 'quieta');
-    AR.animacion.reproduce(r.valor, ARMADA, REPRODUCCION, pintaEjecucion, () => trasElTurno(r.valor.ganador));
+    seleccionAnimada = casos.vista().valor.seleccionada;
+    if (lab) lab.reproduce(r.valor, REPRODUCCION, pintaEjecucion, () => trasElTurno(r.valor.ganador));
+    else AR.animacion.reproduce(r.valor, ARMADA, REPRODUCCION, pintaEjecucion, () => trasElTurno(r.valor.ganador));
   }
 
   // pulsar en el punto `p` del mapa (AR.zoom ya ha deshecho el estirado del lienzo y la cámara): sobre el «+» o la «✕» se añade o
   // quita un paso; sobre un asa de un paso se agarra; sobre un enemigo, la seleccionada le da prioridad de fuego (o se la quita si ya la
   // tenía); sobre una nave propia, se selecciona; en el mapa, una orden nueva en ese sitio (la nave conserva el ángulo que tiene ahora)
   function pulsa(p) {
+    if (fase === 'monta') return lab.pulsa(p);
+    if (lab && fase === 'anima' && ultima && lab.toca(p, ultima.naves)) return lab.enCombate(ultima.naves, seleccionAnimada);   // en pausa
     if (fase !== 'plan') return;
     const v = casos.vista().valor;
     const que = AR.puntero.queAgarra(p, { ...v, maxPasos: ARMADA.ruta.pasos });
+    // en el laboratorio, el primer toque a un enemigo solo lo inspecciona; el segundo ya le da prioridad de fuego, como siempre
+    if (lab && lab.toca(p, v.naves) === 'nueva' && que.tipo === 'enemigo') return pintaPlan();
     if (que.tipo === 'nave') return selecciona(que.id);
     if (que.tipo === 'mas') return enPlan(() => casos.anadePaso());
     if (que.tipo === 'quita') return enPlan(() => casos.quitaPaso());
@@ -1974,12 +2438,14 @@ NUCLEO.alCargar(() => {
     mapa: (p, orden) => (AR.geo.dist(agarre.ancla, p) < ARRASTRE / zoom.vista().z ? AR.ok(orden) : casos.planifica(agarre.ancla, AR.geo.rumbo(agarre.ancla, p))),
   };
   function arrastra(p) {
+    if (fase === 'monta') return lab.arrastra(p);
     if (fase !== 'plan' || !agarre) return;
     const orden = casos.orden().valor;
     if (orden && ARRASTRES[agarre.tipo](p, orden).ok) pintaPlan();
   }
   function suelta() {
     agarre = null;
+    if (lab) lab.suelta();
   }
 
   // la cabecera sin escuadra, chatarra ni objetivo, para las pantallas fuera del combate
@@ -1994,8 +2460,41 @@ NUCLEO.alCargar(() => {
     fase = 'elige';
     menuEscudo = false;
     escenario = null;
+    if (lab) lab.oculta();
+    lab = null;
     cabeceraLimpia();
-    AR.pantalla.inicio(empieza, campana);
+    AR.pantalla.inicio(empieza, campana, NUCLEO.desarrollo ? laboratorio : null);
+  }
+  // el laboratorio (tarea 903): el montaje, con las naves de la vez anterior; EMPEZAR juega con ellas y las reglas de la partida
+  function laboratorio() {
+    lab = laboratorioHecho = laboratorioHecho || AR.creaLaboratorio({ cfg: ARMADA, ui: document.getElementById('ar-ui'), dibuja,
+      acerca: id => { const n = ultima && ultima.naves.find(x => x.id === id); if (n) zoom.centra(n, ARMADA.camara.maximo * 0.8); },
+      al: {
+        empieza(piezas) {
+          if (!casos.monta(piezas).ok) return laboratorio();
+          fase = 'plan';
+          zoom.entera();
+          pintaPlan();
+        },
+        salir: inicio,
+        montaje: laboratorio,
+        // el último turno otra vez, desde el plan que le sigue o desde el final
+        repite() {
+          if (fase !== 'plan' && fase !== 'fin') return;
+          const antes = fase;
+          fase = 'anima';
+          menuEscudo = false;
+          AR.pantalla.cierraCartel();   // el del final vuelve a salir al acabar
+          if (!lab.repite(pintaEjecucion, () => trasElTurno(antes === 'fin' ? casos.vista().valor.ganador : ''))) fase = antes;
+        },
+      } });
+    fase = 'monta';
+    menuEscudo = false;
+    escenario = null;
+    AR.pantalla.cierraCartel();   // el del final, si se viene de él por MONTAJE
+    cabeceraLimpia();
+    zoom.entera();
+    lab.monta();
   }
   // la flota guardada si vale; si no (no hay, o está mal), la de partida de la campaña
   function flotaGuardada() {
@@ -2106,7 +2605,7 @@ NUCLEO.alCargar(() => {
   }
   // un dedo o el botón izquierdo juegan mientras se planifica; dos dedos, la rueda o los botones derecho y central mueven la cámara
   zoom = AR.zoom.monta({ lienzo, ui: document.getElementById('ar-ui'), mapa: ARMADA.mapa, cfg: ARMADA.camara,
-    mano: { combate: () => fase === 'plan' || fase === 'anima', planifica: () => fase === 'plan', pulsa, arrastra, suelta },
+    mano: { combate: () => ['plan', 'anima', 'monta'].includes(fase), planifica: () => fase === 'plan' || fase === 'monta' || (fase === 'anima' && Boolean(lab) && lab.pausado()), pulsa, arrastra, suelta },
     alCambiar: () => { if (ultima) dibuja(ultima); } });
   document.addEventListener('keydown', tecla);
   inicio();

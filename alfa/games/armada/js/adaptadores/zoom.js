@@ -5,7 +5,7 @@
 // llega el segundo, es un pellizco y no deja ninguna orden. Con la vista acercada o movida sale el botón VER TODO, que vuelve a verlo
 // todo: el mapa entero con un marco alrededor (AR.camara.todo, tarea 743).
 // Fuera del combate (sin mapa que ver) la cámara no se mueve.
-//   AR.zoom.monta({ lienzo, ui, mapa, cfg, mano, alCambiar })  →  { vista(), entera() }
+//   AR.zoom.monta({ lienzo, ui, mapa, cfg, mano, alCambiar })  →  { vista(), entera(), centra(punto, aumento) }
 //     mano = { combate() (si hay mapa que mirar), planifica() (si un dedo juega), pulsa(p), arrastra(p), suelta() };
 //     alCambiar(): la cámara se ha movido, hay que repintar
 'use strict';
@@ -101,7 +101,7 @@ AR.zoom = (() => {
     lienzo.addEventListener('pointercancel', sube);
     lienzo.addEventListener('wheel', rueda, { passive: false });
     lienzo.addEventListener('contextmenu', ev => ev.preventDefault());   // el botón derecho mueve la vista
-    return { vista: () => vista, entera: () => pon(C.todo(mapa, cfg)) };
+    return { vista: () => vista, entera: () => pon(C.todo(mapa, cfg)), centra: (p, z) => pon(C.centra(p, z, mapa, cfg)) };
   }
   return Object.freeze({ monta });
 })();

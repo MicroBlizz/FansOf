@@ -26,6 +26,8 @@ AR.camara = (() => {
     const z = minimo(lim);
     return { x: (mapa.ancho - mapa.ancho / z) / 2, y: (mapa.alto - mapa.alto / z) / 2, z };
   }
+  // con aumento z y el punto p del mapa en medio del lienzo (ACERCAR del inspector del laboratorio, tarea 903), encajada
+  const centra = (p, z, mapa, lim) => encaja({ x: p.x - mapa.ancho / (2 * z), y: p.y - mapa.alto / (2 * z), z }, mapa, lim);
   // si la vista no es la de todo: acercada o movida (más de un 1 % de aumento o de un píxel del lienzo)
   function acercada(v, mapa, lim) {
     const t = todo(mapa, lim);
@@ -52,5 +54,5 @@ AR.camara = (() => {
   const matriz = v => [v.z, 0, 0, v.z, -v.x * v.z, -v.y * v.z];
   // el trozo de mapa visto: sus bordes en unidades del mapa (para la cámara ortográfica de los modelos 3D); alejada, más allá del mapa
   const ventana = (v, mapa) => ({ izq: v.x, der: v.x + mapa.ancho / v.z, arriba: v.y, abajo: v.y + mapa.alto / v.z });
-  return Object.freeze({ entera, todo, encaja, aMapa, acerca, mueve, pellizco, dedos, matriz, ventana, acercada });
+  return Object.freeze({ entera, todo, encaja, centra, aMapa, acerca, mueve, pellizco, dedos, matriz, ventana, acercada });
 })();

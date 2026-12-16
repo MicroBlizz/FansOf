@@ -104,6 +104,16 @@ AR.creaCasos = cfg => {
       mira();
       return AR.ok(combate.fotos());
     },
+    // el laboratorio (tarea 903): un combate con las piezas de AR.laboratorio.combate (cada nave donde se quiera, sin límites).
+    // Queda seleccionada la primera nave propia. Resultado: las fotos de todas las naves, o los errores de AR.laboratorio.combate
+    monta(piezas) {
+      const r = AR.laboratorio.combate(cfg, piezas);
+      if (!r.ok) return r;
+      combate = r.valor;
+      seleccionada = combate.jugadores[0].id;
+      mira();
+      return AR.ok(combate.fotos());
+    },
     // elige la nave propia que se manda. Resultado: su id, o 'sin-partida' / 'nave-desconocida' / 'nave-caida'
     selecciona(id) {
       if (!combate) return sinPartida();

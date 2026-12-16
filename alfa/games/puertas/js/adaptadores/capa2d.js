@@ -23,14 +23,14 @@ PG.creaCapa2d = lienzo => {
   // donde: la cabeza en la pantalla ({ x, y } en píxeles CSS) o null si no se ve
   function bocadillo(texto, donde) {
     if (!donde) return;
-    const tam = Math.round(Math.max(14, W * 0.042));
+    const tam = Math.round(Math.max(11, W * 0.03));   // pequeño: que tape poco la escena (Pepins, 16-12)
     g.font = `700 ${tam}px "Baloo 2", sans-serif`;
-    const lineas = parte(texto, W * 0.62), an = Math.max(...lineas.map(l => g.measureText(l).width)) + tam * 1.2, al = lineas.length * tam * 1.1 + tam * 0.7;
+    const lineas = parte(texto, W * 0.42), an = Math.max(...lineas.map(l => g.measureText(l).width)) + tam * 1.2, al = lineas.length * tam * 1.1 + tam * 0.7;
     const x = PG.limita(donde.x - an / 2, 6, W - an - 6), y = PG.limita(donde.y - al - 16, H * 0.2, H * 0.7);
-    g.fillStyle = '#ffffff'; g.strokeStyle = '#1b1420'; g.lineWidth = 3;
-    g.beginPath(); g.roundRect(x, y, an, al, 12); g.fill(); g.stroke();
+    g.fillStyle = '#ffffff'; g.strokeStyle = '#1b1420'; g.lineWidth = 2;
+    g.beginPath(); g.roundRect(x, y, an, al, 8); g.fill(); g.stroke();
     const px = PG.limita(donde.x, x + 14, x + an - 14);
-    g.beginPath(); g.moveTo(px - 8, y + al - 1); g.lineTo(px, y + al + 12); g.lineTo(px + 8, y + al - 1); g.fill();
+    g.beginPath(); g.moveTo(px - 8, y + al - 1); g.lineTo(px, y + al + 8); g.lineTo(px + 8, y + al - 1); g.fill();
     g.fillStyle = '#1b1420'; g.textAlign = 'center';
     lineas.forEach((l, i) => g.fillText(l, x + an / 2, y + tam * 1.05 + i * tam * 1.1));
   }
@@ -72,7 +72,8 @@ PG.creaCapa2d = lienzo => {
     noPatada: () => letrero(tr('¡A ESE NO!'), '#e2452f', 0.9),
     patada: e => {
       letrero('+' + e.puntos, '#ffd23f', 1.3);
-      if (e.derribados.length) letrero(tr('¡PLENO x{n}!', { n: e.derribados.length + 1 }), '#ff8a1f', 1);
+      if (e.rescate) letrero(tr('¡A LA CALLE!'), '#3ccf5a', 1);
+      else if (e.derribados.length) letrero(tr('¡PLENO x{n}!', { n: e.derribados.length + 1 }), '#ff8a1f', 1);
       else if (e.bonus) letrero(tr('¡PATADÓN!'), '#ff8a1f', 1);
       suelta(2 + e.derribados.length * 2, 'tarjeta');
     },

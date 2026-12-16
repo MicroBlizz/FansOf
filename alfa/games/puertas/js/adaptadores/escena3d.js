@@ -42,6 +42,8 @@ PG.creaEscena = (lienzo, capa) => {
 
   // ---- dónde está cada uno: z de la partida (0 el fondo de la calle, 1 la puerta) a metros del mundo (la puerta en z = 0)
   const mundoZ = z => -28 + 27 * z;
+  // el portero, pegado a la puerta (Pepins, 16-12: antes se veía muy lejos)
+  const CAMARA = { y: 1.7, z: 5.6, mira: 2.1 };
   const mundoX = (z, carril) => carril * 2.4 * (1 - Math.min(z, 1)) + carril * 0.15;
   const ANIMA = {
     anda: (v, t) => ({ z: mundoZ(v.z), pose: 'anda', tp: t }),
@@ -84,7 +86,7 @@ PG.creaEscena = (lienzo, capa) => {
     const m = v && munecos.get(v.id);
     if (!m) return null;
     const p = new T.Vector3(); m.partes.cabeza.getWorldPosition(p); p.y += 0.5; p.project(camara);
-    return { texto: tr(PERSONAS.get(v.tipo).frase), donde: { x: (p.x + 1) / 2 * lienzo.clientWidth, y: (1 - p.y) / 2 * lienzo.clientHeight } };
+    return { texto: tr(PG.fraseDe(v, PERSONAS.get(v.tipo))), donde: { x: (p.x + 1) / 2 * lienzo.clientWidth, y: (1 - p.y) / 2 * lienzo.clientHeight } };
   }
 
   function animaBota(dt) {
@@ -109,8 +111,8 @@ PG.creaEscena = (lienzo, capa) => {
       fx.giro = Math.max(0, fx.giro - dt); fx.bloqueo = Math.max(0, fx.bloqueo - dt); fx.sacudida = Math.max(0, fx.sacudida - dt);
       deco.puerta(fx.giro > 0 ? dt * 3 : 0, fx.bloqueo > 0);
       const s = fx.sacudida * 0.25;
-      camara.position.set((Math.random() - 0.5) * s, 1.8 + (Math.random() - 0.5) * s, 8.5);
-      camara.lookAt(0, 2.1, -6);
+      camara.position.set((Math.random() - 0.5) * s, CAMARA.y + (Math.random() - 0.5) * s, CAMARA.z);
+      camara.lookAt(0, CAMARA.mira, -10);
       gente(partida, reloj); animaBota(dt);
       render.render(escena, camara);
       capa.pinta(dt, quienHabla(partida));

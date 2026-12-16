@@ -67,6 +67,9 @@ html, body { margin: 0; height: 100%; background: var(--pg-tinta); overflow: hid
 .pg-rango { margin: 4px 0 0; font: 400 24px var(--pg-titulo); color: var(--pg-rojo); }
 .pg-puntos { margin: 0; font-size: 20px; font-weight: 800; }
 .pg-stats { margin: 4px 0 0; font-size: 14px; font-weight: 700; }
+.pg-barras { display: flex; justify-content: center; align-items: flex-end; gap: 6px; height: 62px; margin: 6px 0 0; }
+.pg-barras i { width: 22px; border: 2px solid var(--pg-tinta); border-radius: 3px 3px 0 0; }
+.pg-colores { margin: 4px 0 0; font-size: 15px; font-weight: 800; }
 
 @keyframes pg-late { to { opacity: 0.55; } }
 @keyframes pg-pista { to { transform: scale(1.08); box-shadow: 0 0 0 6px var(--pg-crema), 0 6px 0 var(--pg-tinta); } }

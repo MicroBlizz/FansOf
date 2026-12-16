@@ -76,6 +76,9 @@ PG.creaFabricaMunecos = THREE => {
     globos: t => { pieza('bola', '#ff5a5a', 0.3, 0.85, 0.1, 0.16, 0.19, 0.16, t); pieza('bola', '#ffd23f', 0.48, 0.72, 0.05, 0.15, 0.18, 0.15, t); },
     camara: t => { pieza('caja', '#333a44', 0, 0.12, 0.28, 0.3, 0.2, 0.18, t); pieza('cil', '#9fd3ff', 0, 0.12, 0.4, 0.07, 0.06, 0.07, t).rotation.x = Math.PI / 2; },
     nada: () => {},
+    bombilla: t => { pieza('bola', '#fff27a', 0.22, 0.5, 0.22, 0.14, 0.16, 0.14, t); pieza('cil', '#9a9a9a', 0.22, 0.34, 0.22, 0.06, 0.08, 0.06, t); },
+    enchufe: t => { pieza('caja', '#f4f4f4', 0, 0.06, 0.28, 0.34, 0.34, 0.08, t); pieza('cil', '#1b1420', -0.07, 0.06, 0.33, 0.03, 0.04, 0.03, t).rotation.x = Math.PI / 2; pieza('cil', '#1b1420', 0.07, 0.06, 0.33, 0.03, 0.04, 0.03, t).rotation.x = Math.PI / 2; },
+    avion: t => { pieza('caja', '#7d8a96', 0, 0.06, 0.3, 0.12, 0.1, 0.5, t); pieza('caja', '#7d8a96', 0, 0.06, 0.3, 0.6, 0.03, 0.14, t); pieza('caja', '#7d8a96', 0, 0.14, 0.1, 0.03, 0.14, 0.1, t); },
     carta: t => pieza('caja', '#ffffff', 0, 0.02, 0.26, 0.26, 0.2, 0.02, t),
     microfono: t => { pieza('cil', '#1b1420', 0.2, 0.18, 0.26, 0.02, 0.3, 0.02, t); pieza('bola', '#555b66', 0.2, 0.36, 0.26, 0.07, 0.07, 0.07, t); pieza('caja', '#ff8a1f', 0.2, 0.26, 0.26, 0.15, 0.06, 0.15, t); },
     carpeta: t => pieza('caja', '#2f8fd8', 0, 0.02, 0.26, 0.32, 0.4, 0.04, t),
@@ -242,14 +245,14 @@ PG.creaCapa2d = lienzo => {
   // donde: la cabeza en la pantalla ({ x, y } en píxeles CSS) o null si no se ve
   function bocadillo(texto, donde) {
     if (!donde) return;
-    const tam = Math.round(Math.max(14, W * 0.042));
+    const tam = Math.round(Math.max(11, W * 0.03));   // pequeño: que tape poco la escena (Pepins, 16-12)
     g.font = `700 ${tam}px "Baloo 2", sans-serif`;
-    const lineas = parte(texto, W * 0.62), an = Math.max(...lineas.map(l => g.measureText(l).width)) + tam * 1.2, al = lineas.length * tam * 1.1 + tam * 0.7;
+    const lineas = parte(texto, W * 0.42), an = Math.max(...lineas.map(l => g.measureText(l).width)) + tam * 1.2, al = lineas.length * tam * 1.1 + tam * 0.7;
     const x = PG.limita(donde.x - an / 2, 6, W - an - 6), y = PG.limita(donde.y - al - 16, H * 0.2, H * 0.7);
-    g.fillStyle = '#ffffff'; g.strokeStyle = '#1b1420'; g.lineWidth = 3;
-    g.beginPath(); g.roundRect(x, y, an, al, 12); g.fill(); g.stroke();
+    g.fillStyle = '#ffffff'; g.strokeStyle = '#1b1420'; g.lineWidth = 2;
+    g.beginPath(); g.roundRect(x, y, an, al, 8); g.fill(); g.stroke();
     const px = PG.limita(donde.x, x + 14, x + an - 14);
-    g.beginPath(); g.moveTo(px - 8, y + al - 1); g.lineTo(px, y + al + 12); g.lineTo(px + 8, y + al - 1); g.fill();
+    g.beginPath(); g.moveTo(px - 8, y + al - 1); g.lineTo(px, y + al + 8); g.lineTo(px + 8, y + al - 1); g.fill();
     g.fillStyle = '#1b1420'; g.textAlign = 'center';
     lineas.forEach((l, i) => g.fillText(l, x + an / 2, y + tam * 1.05 + i * tam * 1.1));
   }
@@ -291,7 +294,8 @@ PG.creaCapa2d = lienzo => {
     noPatada: () => letrero(tr('¡A ESE NO!'), '#e2452f', 0.9),
     patada: e => {
       letrero('+' + e.puntos, '#ffd23f', 1.3);
-      if (e.derribados.length) letrero(tr('¡PLENO x{n}!', { n: e.derribados.length + 1 }), '#ff8a1f', 1);
+      if (e.rescate) letrero(tr('¡A LA CALLE!'), '#3ccf5a', 1);
+      else if (e.derribados.length) letrero(tr('¡PLENO x{n}!', { n: e.derribados.length + 1 }), '#ff8a1f', 1);
       else if (e.bonus) letrero(tr('¡PATADÓN!'), '#ff8a1f', 1);
       suelta(2 + e.derribados.length * 2, 'tarjeta');
     },
@@ -356,6 +360,8 @@ PG.creaEscena = (lienzo, capa) => {
 
   // ---- dónde está cada uno: z de la partida (0 el fondo de la calle, 1 la puerta) a metros del mundo (la puerta en z = 0)
   const mundoZ = z => -28 + 27 * z;
+  // el portero, pegado a la puerta (Pepins, 16-12: antes se veía muy lejos)
+  const CAMARA = { y: 1.7, z: 5.6, mira: 2.1 };
   const mundoX = (z, carril) => carril * 2.4 * (1 - Math.min(z, 1)) + carril * 0.15;
   const ANIMA = {
     anda: (v, t) => ({ z: mundoZ(v.z), pose: 'anda', tp: t }),
@@ -398,7 +404,7 @@ PG.creaEscena = (lienzo, capa) => {
     const m = v && munecos.get(v.id);
     if (!m) return null;
     const p = new T.Vector3(); m.partes.cabeza.getWorldPosition(p); p.y += 0.5; p.project(camara);
-    return { texto: tr(PERSONAS.get(v.tipo).frase), donde: { x: (p.x + 1) / 2 * lienzo.clientWidth, y: (1 - p.y) / 2 * lienzo.clientHeight } };
+    return { texto: tr(PG.fraseDe(v, PERSONAS.get(v.tipo))), donde: { x: (p.x + 1) / 2 * lienzo.clientWidth, y: (1 - p.y) / 2 * lienzo.clientHeight } };
   }
 
   function animaBota(dt) {
@@ -423,8 +429,8 @@ PG.creaEscena = (lienzo, capa) => {
       fx.giro = Math.max(0, fx.giro - dt); fx.bloqueo = Math.max(0, fx.bloqueo - dt); fx.sacudida = Math.max(0, fx.sacudida - dt);
       deco.puerta(fx.giro > 0 ? dt * 3 : 0, fx.bloqueo > 0);
       const s = fx.sacudida * 0.25;
-      camara.position.set((Math.random() - 0.5) * s, 1.8 + (Math.random() - 0.5) * s, 8.5);
-      camara.lookAt(0, 2.1, -6);
+      camara.position.set((Math.random() - 0.5) * s, CAMARA.y + (Math.random() - 0.5) * s, CAMARA.z);
+      camara.lookAt(0, CAMARA.mira, -10);
       gente(partida, reloj); animaBota(dt);
       render.render(escena, camara);
       capa.pinta(dt, quienHabla(partida));
@@ -478,21 +484,22 @@ PG.compartir = (() => {
     g.font = `${tam}px ${fuente}`; g.textAlign = 'center'; g.lineWidth = tam / 6; g.strokeStyle = '#1b1420';
     g.strokeText(t, x, y); g.fillStyle = color; g.fillText(t, x, y);
   }
-  // foto: el lienzo copiado en el momento de la patada; datos: { puntos, derribados, rango, total }
+  // foto: el lienzo copiado en el momento de la patada; datos: { puntos, derribados, rango, colores (la frase de los colores pateados) }
   function imagen(foto, datos) {
     const c = document.createElement('canvas'); c.width = AN; c.height = AL;
     const g = c.getContext('2d');
     g.fillStyle = '#f3ead2'; g.fillRect(0, 0, AN, AL);
     texto(g, tr('EL BOLETÍN DEL PORTERO'), AN / 2, 110, 78, '#ffffff');
-    const marco = { x: 60, y: 160, an: AN - 120, al: 820 };
+    const marco = { x: 60, y: 160, an: AN - 120, al: 760 };
     if (foto) {
       const k = Math.max(marco.an / foto.width, marco.al / foto.height), an = foto.width * k, al = foto.height * k;
       g.save(); g.beginPath(); g.rect(marco.x, marco.y, marco.an, marco.al); g.clip();
       g.drawImage(foto, marco.x + (marco.an - an) / 2, marco.y + (marco.al - al) * 0.35, an, al); g.restore();
     }
     g.lineWidth = 10; g.strokeStyle = '#1b1420'; g.strokeRect(marco.x, marco.y, marco.an, marco.al);
-    texto(g, tr('¡MI MEJOR PATADA: {n} PUNTOS!', { n: datos.puntos }), AN / 2, 1060, 62, '#ffd23f');
-    texto(g, tr('{n} jetas por los aires · {rango}', { n: datos.derribados + 1, rango: tr(datos.rango) }), AN / 2, 1140, 44, '#ffffff');
+    texto(g, tr('¡MI MEJOR PATADA: {n} PUNTOS!', { n: datos.puntos }), AN / 2, 1000, 62, '#ffd23f');
+    texto(g, tr('{n} jetas por los aires · {rango}', { n: datos.derribados + 1, rango: tr(datos.rango) }), AN / 2, 1070, 44, '#ffffff');
+    if (datos.colores) texto(g, datos.colores, AN / 2, 1140, 38, '#ffd23f');
     g.fillStyle = '#e2452f'; g.fillRect(0, 1190, AN, 160);
     texto(g, tr('JUEGA EN FANSOF.GAMES'), AN / 2, 1295, 80, '#ffffff');
     return c;
@@ -573,6 +580,16 @@ PG.creaPantallas = ({ raiz, web }) => {
     clearTimeout(anunciaFase.t); anunciaFase.t = setTimeout(() => { cartel.hidden = true; }, 2600);
   }
 
+  // una barrita por color de traje, tan alta como las patadas que se ha llevado
+  function barrasColores(colores) {
+    const max = Math.max(1, ...colores);
+    return crea('div', { className: 'pg-barras' }, ...colores.map((n, i) => {
+      const b = crea('i', { title: tr(PG.NOMBRES_TRAJE[i]) + ': ' + n });
+      b.style.height = (8 + 52 * n / max) + 'px'; b.style.background = PG.TRAJES[i];
+      return b;
+    }));
+  }
+
   // resumen: { puntos, motivo, record, nuevoRecord, stats, mejorPatada, foto }
   function fin(resumen, acciones) {
     hud.hidden = true; cartel.hidden = true; menu.hidden = false;
@@ -585,7 +602,9 @@ PG.creaPantallas = ({ raiz, web }) => {
         foto,
         crea('p', { className: 'pg-rango', textContent: tr(rango) }),
         crea('p', { className: 'pg-puntos', textContent: tr('{n} puntos', { n: resumen.puntos }) + (resumen.nuevoRecord ? ' · ' + tr('¡RÉCORD!') : '') }),
-        crea('p', { className: 'pg-stats', textContent: tr('Patadas: {p} · Por los aires: {d} · Rebotes: {r} · Colados: {c}', { p: st.patadas, d: st.patadas + st.derribados, r: st.rebotan, c: st.colados }) })),
+        crea('p', { className: 'pg-stats', textContent: tr('Patadas: {p} · Por los aires: {d} · Rebotes: {r} · Colados: {c}', { p: st.patadas, d: st.patadas + st.derribados, r: st.rebotan, c: st.colados }) }),
+        barrasColores(st.colores),
+        crea('p', { className: 'pg-colores', textContent: PG.fraseColores(st.colores) })),
       boton(tr('JUGAR OTRA'), 'pg-verde pg-grande', acciones.otra),
       resumen.mejorPatada ? boton(tr('COMPARTIR MI MEJOR PATADA'), 'pg-amarillo', acciones.compartir) : '',
       enlaceWeb());
@@ -642,7 +661,7 @@ PG.creaJuego = ({ raiz, escena, pantallas, almacen, reglas }) => {
     almacen.guarda(datos);
     const resumen = { puntos: s.puntos, motivo: s.motivo, nuevoRecord, stats: s.stats, mejorPatada: s.mejorPatada, foto: mejorFoto };
     partida = null;
-    const listo = s.mejorPatada ? PG.compartir.prepara(mejorFoto, { puntos: s.mejorPatada.puntos, derribados: s.mejorPatada.derribados, rango: PG.rangoDe(s.puntos).nombre }, AJUSTES.web) : null;
+    const listo = s.mejorPatada ? PG.compartir.prepara(mejorFoto, { puntos: s.mejorPatada.puntos, derribados: s.mejorPatada.derribados, rango: PG.rangoDe(s.puntos).nombre, colores: PG.fraseColores(s.stats.colores) }, AJUSTES.web) : null;
     let preparado = null;
     if (listo) listo.then(p => { preparado = p; });
     pantallas.fin(resumen, { otra: empieza, compartir: () => { if (preparado) PG.compartir.comparte(preparado); } });

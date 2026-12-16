@@ -12,3 +12,15 @@ PG.TITULARES = PG.congela({
   despedido: 'DESPEDIDO: el portero deja pasar a todos los jetas',
   legislatura: 'FIN DE LA LEGISLATURA: el portero aguanta hasta el final',
 });
+// la frase del periódico sobre los colores pateados (PG.masPateados); {colores} son los nombres de PG.NOMBRES_TRAJE, ya traducidos
+PG.FRASES_COLORES = PG.congela({
+  nadie: 'Hoy no has pateado a nadie. Sospechoso.',
+  uno: 'Tu traje favorito para patear: el {colores}.',
+  empate: 'Empate a patadas entre el {colores}.',
+  todos: 'Has pateado a todos los colores por igual. Ejemplar.',
+});
+// la frase del periódico a partir de las patadas por color (stats.colores), ya traducida
+PG.fraseColores = colores => {
+  const r = PG.masPateados(colores);
+  return tr(PG.FRASES_COLORES[r.tipo], { colores: r.colores.map(i => tr(PG.NOMBRES_TRAJE[i])).join(tr(' y el ')) });
+};

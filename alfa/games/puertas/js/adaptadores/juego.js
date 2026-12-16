@@ -45,7 +45,7 @@ PG.creaJuego = ({ raiz, escena, pantallas, almacen, reglas }) => {
     almacen.guarda(datos);
     const resumen = { puntos: s.puntos, motivo: s.motivo, nuevoRecord, stats: s.stats, mejorPatada: s.mejorPatada, foto: mejorFoto };
     partida = null;
-    const listo = s.mejorPatada ? PG.compartir.prepara(mejorFoto, { puntos: s.mejorPatada.puntos, derribados: s.mejorPatada.derribados, rango: PG.rangoDe(s.puntos).nombre }, AJUSTES.web) : null;
+    const listo = s.mejorPatada ? PG.compartir.prepara(mejorFoto, { puntos: s.mejorPatada.puntos, derribados: s.mejorPatada.derribados, rango: PG.rangoDe(s.puntos).nombre, colores: PG.fraseColores(s.stats.colores) }, AJUSTES.web) : null;
     let preparado = null;
     if (listo) listo.then(p => { preparado = p; });
     pantallas.fin(resumen, { otra: empieza, compartir: () => { if (preparado) PG.compartir.comparte(preparado); } });

@@ -52,6 +52,16 @@ PG.creaPantallas = ({ raiz, web }) => {
     clearTimeout(anunciaFase.t); anunciaFase.t = setTimeout(() => { cartel.hidden = true; }, 2600);
   }
 
+  // una barrita por color de traje, tan alta como las patadas que se ha llevado
+  function barrasColores(colores) {
+    const max = Math.max(1, ...colores);
+    return crea('div', { className: 'pg-barras' }, ...colores.map((n, i) => {
+      const b = crea('i', { title: tr(PG.NOMBRES_TRAJE[i]) + ': ' + n });
+      b.style.height = (8 + 52 * n / max) + 'px'; b.style.background = PG.TRAJES[i];
+      return b;
+    }));
+  }
+
   // resumen: { puntos, motivo, record, nuevoRecord, stats, mejorPatada, foto }
   function fin(resumen, acciones) {
     hud.hidden = true; cartel.hidden = true; menu.hidden = false;
@@ -64,7 +74,9 @@ PG.creaPantallas = ({ raiz, web }) => {
         foto,
         crea('p', { className: 'pg-rango', textContent: tr(rango) }),
         crea('p', { className: 'pg-puntos', textContent: tr('{n} puntos', { n: resumen.puntos }) + (resumen.nuevoRecord ? ' · ' + tr('¡RÉCORD!') : '') }),
-        crea('p', { className: 'pg-stats', textContent: tr('Patadas: {p} · Por los aires: {d} · Rebotes: {r} · Colados: {c}', { p: st.patadas, d: st.patadas + st.derribados, r: st.rebotan, c: st.colados }) })),
+        crea('p', { className: 'pg-stats', textContent: tr('Patadas: {p} · Por los aires: {d} · Rebotes: {r} · Colados: {c}', { p: st.patadas, d: st.patadas + st.derribados, r: st.rebotan, c: st.colados }) }),
+        barrasColores(st.colores),
+        crea('p', { className: 'pg-colores', textContent: PG.fraseColores(st.colores) })),
       boton(tr('JUGAR OTRA'), 'pg-verde pg-grande', acciones.otra),
       resumen.mejorPatada ? boton(tr('COMPARTIR MI MEJOR PATADA'), 'pg-amarillo', acciones.compartir) : '',
       enlaceWeb());

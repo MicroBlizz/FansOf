@@ -1,8 +1,8 @@
 {
- "build": 2009,
- "hash": "ed9762a",
- "fecha": "2026-12-16T09:21:23Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-jvugpr",
+ "build": 2010,
+ "hash": "234da71",
+ "fecha": "2026-12-16T09:51:21Z",
+ "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

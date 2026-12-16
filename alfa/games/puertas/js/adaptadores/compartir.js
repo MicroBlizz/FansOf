@@ -8,21 +8,22 @@ PG.compartir = (() => {
     g.font = `${tam}px ${fuente}`; g.textAlign = 'center'; g.lineWidth = tam / 6; g.strokeStyle = '#1b1420';
     g.strokeText(t, x, y); g.fillStyle = color; g.fillText(t, x, y);
   }
-  // foto: el lienzo copiado en el momento de la patada; datos: { puntos, derribados, rango, total }
+  // foto: el lienzo copiado en el momento de la patada; datos: { puntos, derribados, rango, colores (la frase de los colores pateados) }
   function imagen(foto, datos) {
     const c = document.createElement('canvas'); c.width = AN; c.height = AL;
     const g = c.getContext('2d');
     g.fillStyle = '#f3ead2'; g.fillRect(0, 0, AN, AL);
     texto(g, tr('EL BOLETÍN DEL PORTERO'), AN / 2, 110, 78, '#ffffff');
-    const marco = { x: 60, y: 160, an: AN - 120, al: 820 };
+    const marco = { x: 60, y: 160, an: AN - 120, al: 760 };
     if (foto) {
       const k = Math.max(marco.an / foto.width, marco.al / foto.height), an = foto.width * k, al = foto.height * k;
       g.save(); g.beginPath(); g.rect(marco.x, marco.y, marco.an, marco.al); g.clip();
       g.drawImage(foto, marco.x + (marco.an - an) / 2, marco.y + (marco.al - al) * 0.35, an, al); g.restore();
     }
     g.lineWidth = 10; g.strokeStyle = '#1b1420'; g.strokeRect(marco.x, marco.y, marco.an, marco.al);
-    texto(g, tr('¡MI MEJOR PATADA: {n} PUNTOS!', { n: datos.puntos }), AN / 2, 1060, 62, '#ffd23f');
-    texto(g, tr('{n} jetas por los aires · {rango}', { n: datos.derribados + 1, rango: tr(datos.rango) }), AN / 2, 1140, 44, '#ffffff');
+    texto(g, tr('¡MI MEJOR PATADA: {n} PUNTOS!', { n: datos.puntos }), AN / 2, 1000, 62, '#ffd23f');
+    texto(g, tr('{n} jetas por los aires · {rango}', { n: datos.derribados + 1, rango: tr(datos.rango) }), AN / 2, 1070, 44, '#ffffff');
+    if (datos.colores) texto(g, datos.colores, AN / 2, 1140, 38, '#ffd23f');
     g.fillStyle = '#e2452f'; g.fillRect(0, 1190, AN, 160);
     texto(g, tr('JUEGA EN FANSOF.GAMES'), AN / 2, 1295, 80, '#ffffff');
     return c;

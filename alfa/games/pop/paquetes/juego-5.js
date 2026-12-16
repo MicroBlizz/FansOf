@@ -12141,8 +12141,8 @@ const PP_AGENDA_VISTA = (() => {
 ;
 // Fans of Pop · CARRERA DE GLOBOS (ventana; tarea 125, ADR 309, boceto B elegido por Pepins el 05-12-2026): el botón del lateral del
 // camino y la ventana: arriba el cielo con tu globo y tus 4 vecinos en grande; debajo la clasificación de los 10; pegatinas de ánimo,
-// ¡A JUGAR! y Lola narrando. Pantalla completa (tarea 866, opción D de Pepins, 13-12-2026): arriba una tira con las 10 caritas y su
-// puesto, sus puntos y, en los 5 primeros, el premio que se llevarían (Pepins, 14-12-2026), y el cielo con tus vecinos en grande. Al acabar, el podio de galletas y la cesta de picnic con el premio. Estilo: css/carrera.css.
+// ¡A JUGAR! y Lola narrando. Pantalla completa (tarea 866, opción D de Pepins, 13-12-2026): arriba una tira con los 5 primeros (solo los que
+// cobran premio, Pepins 16-12-2026) con su puesto, sus puntos y el premio que se llevarían (Pepins, 14-12-2026), y el cielo con tus vecinos en grande. Al acabar, el podio de galletas y la cesta de picnic con el premio. Estilo: css/carrera.css.
 // Dibujos de Yoshi (img-liso/ca-*, elegidos por Pepins el 05-12-2026; herramientas/comfyui/pop/pedidos_carrera.py); los globos son los de la Feria.
 'use strict';
 const PP_CARRERA_VISTA = (() => {
@@ -12178,16 +12178,22 @@ const PP_CARRERA_VISTA = (() => {
     ver.forEach((id, k) => caja.appendChild(globo(C, clasif.find(x => x.id === id), k)));
     return caja;
   }
-  // el premio de un puesto: las monedas y, si hay, las ayudas (salen al azar al cobrar: se enseñan como regalo)
+  // el premio de un puesto, grande y en columna: las monedas y, justo debajo, el regalo con sus ayudas (salen al azar al cobrar)
   function premioHtml(puesto) {
     const P = R.PREMIOS[puesto - 1];
     if (!P) return '';
-    return `<span class="pp-carrera-premio">${ppIcono('i-moneda', 15)}${P.monedas}${P.ayudas ? ` ${ppIcono('i-regalo', 15)}${P.ayudas}` : ''}</span>`;
+    return `<span class="pp-carrera-premio"><span>${ppIcono('i-moneda', 22)}${P.monedas}</span>${P.ayudas ? `<span class="pp-carrera-regalo">${ppIcono('i-regalo', 22)}x${P.ayudas}</span>` : ''}</span>`;
   }
-  // la tira de arriba: las 10 caritas en dos filas de 5, con su puesto (naranja los que cobran premio), sus puntos y su premio
+  // qué puede traer el regalo: una ayuda al azar de estas
+  function queTrae() {
+    const caja = document.createElement('div'); caja.className = 'pp-carrera-trae';
+    caja.innerHTML = `<span>${tr('El regalo trae una ayuda al azar:')}</span>` + R.AYUDAS.map(k => ppIconoAyuda(k, 26)).join('');
+    return caja;
+  }
+  // la tira de arriba: solo los 5 primeros (los que cobran premio), con su puesto, sus puntos y su premio; el resto, en la lista del final
   function tira(clasif) {
     const caja = document.createElement('div'); caja.className = 'pp-carrera-tira';
-    for (const x of clasif) {
+    for (const x of clasif.slice(0, R.REGLAS.premiados)) {
       const c = document.createElement('div');
       c.className = 'pp-carrera-cara' + (x.id === 'tu' ? ' pp-tu' : '') + (x.puesto <= R.REGLAS.premiados ? ' pp-premio' : '');
       c.innerHTML = `<b>${tr('{p}.º', { p: x.puesto })}</b>`;
@@ -12293,6 +12299,7 @@ const PP_CARRERA_VISTA = (() => {
     if (C.fin) { final(t, C, clasif); t.appendChild(lista(C, clasif)); }
     else {
       t.appendChild(tira(clasif));
+      t.appendChild(queTrae());
       t.appendChild(cielo(C, clasif));
       t.appendChild(animo(t, C, clasif));
       t.appendChild(ppBoton(tr('¡A JUGAR!'), 'pp-btn pp-carrera-jugar', () => { ppCierra(); ppPintaLateral(); ppEntra(); }));

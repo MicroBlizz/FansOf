@@ -12,7 +12,7 @@
 .pp-carrera-info { display: inline-block; margin: 0 auto; background: #fff; color: #e2711d; border-radius: 14px; padding: 3px 12px; font-weight: 800; font-size: 15px; }
 
 /* el cielo: la nube de la meta arriba y tú con tus 4 vecinos, más arriba cuanto más llevas */
-.pp-carrera-cielo, .pp-carrera-tira, .pp-carrera-lista, .pp-carrera-podio, .pp-carrera-lola { width: 100%; box-sizing: border-box; align-self: stretch; }
+.pp-carrera-cielo, .pp-carrera-tira, .pp-carrera-trae, .pp-carrera-lista, .pp-carrera-podio, .pp-carrera-lola { width: 100%; box-sizing: border-box; align-self: stretch; }
 .pp-ventana-carrera > * { flex: none; }   /* la tarjeta es una columna flex: sin esto, el cielo y el podio se encogen al no caber */
 .pp-ventana-carrera > .pp-carrera-cielo { flex: 1 1 auto; position: relative; min-height: 300px; margin: 0; }   /* el cielo llena lo que sobra */
 .pp-carrera-nube { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; align-items: center; z-index: 1; pointer-events: none; }
@@ -36,13 +36,17 @@
 .pp-carrera-vuela { position: absolute; left: 50%; top: 30%; transform: translate(-50%, 0); animation: pp-carrera-vuela 1.4s ease-out forwards; pointer-events: none; z-index: 4; }
 @keyframes pp-carrera-vuela { 0% { transform: translate(-50%, 140px) scale(0.4); opacity: 0; } 35% { transform: translate(-50%, -10px) scale(1.25); opacity: 1; } 70% { transform: translate(-50%, -14px) scale(1); opacity: 1; } 100% { transform: translate(-50%, -40px) scale(0.8); opacity: 0; } }
 
-/* la tira de arriba: las 10 caritas en dos filas de 5 con su puesto, sus puntos y, en los 5 primeros, su premio */
+/* la tira de arriba: los 5 primeros en una fila, con su puesto, sus puntos y su premio */
 .pp-carrera-tira { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px 4px; background: rgba(255, 255, 255, 0.94); border-radius: 16px; padding: 4px 6px; }
 .pp-carrera-cara { display: flex; flex-direction: column; align-items: center; font-size: 11px; font-weight: 800; color: #7a2f6b; border-radius: 10px; padding: 1px 0; line-height: 1.15; }
 .pp-carrera-cara b { font-size: 12px; }
 .pp-carrera-cara.pp-premio b { color: #ff8a1f; }
 .pp-carrera-cara.pp-tu { background: #ffe0f0; }
-.pp-carrera-premio { display: flex; align-items: center; gap: 1px; margin-top: 1px; background: #fff3c4; border-radius: 8px; padding: 0 3px; font-size: 11px; color: #b15a00; white-space: nowrap; }
+.pp-carrera-premio { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 2px; font-size: 16px; font-weight: 900; color: #b15a00; white-space: nowrap; }
+.pp-carrera-premio > span { display: flex; align-items: center; gap: 2px; background: #fff3c4; border-radius: 10px; padding: 1px 5px; }
+.pp-carrera-regalo { background: #ffd9ec !important; color: #c2186b; }
+/* qué puede traer el regalo */
+.pp-carrera-trae { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; background: rgba(255, 255, 255, 0.94); border-radius: 12px; padding: 3px 6px; font-size: 12px; font-weight: 800; color: #7a2f6b; margin-top: -2px; }
 
 /* la clasificación de los 10 */
 .pp-carrera-lista { background: rgba(255, 255, 255, 0.94); border-radius: 16px; padding: 4px 8px; margin: 0 2px 10px; }

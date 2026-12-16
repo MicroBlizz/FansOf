@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 139 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 140 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · PARTIDA: el camino por los MUNDOS (js/comun/mundos/niveles.js), nivel a nivel, y el MODO DIFÍCIL de cada mundo ya ganado.
 // Entrar en un nivel, el equipo de amigos (slimes) de cada nivel, las estrellas, ganar o perder, el paso de un mundo al siguiente y el
 // guardado del camino para seguir otro día. El toque y lo que hacen los amigos en el tablero (combos, premios, saltos) están en
@@ -8005,6 +8005,31 @@ const PP_MEM_R = (() => {
 })();
 
 ;
+// Fans of Pop · MEMORIA, LA CANCIÓN DE CADA MUNDO (tarea de Daniel, 16-12-2026): cada pop que aciertas en tu turno toca la siguiente nota de una
+// canción de dominio público, con el instrumento del mundo; la canción sigue de ronda en ronda y vuelve a empezar al acabar. Lo que se enseña
+// (la melodía al azar, con la nota de cada burbuja) no cambia: solo suena distinto lo que aciertas. Dominio puro: notas MIDI y cuentas, sin reloj,
+// azar, SAVE ni sonido. Lo usa js/modos/memoria/memoria.js (ppMemToque). Autores y fechas: docs/guia/juegos/pop/memoria.md.
+'use strict';
+const PP_CANCION_R = (() => {
+  // el orden de la lista es el de los mundos: Sakura cae en el 1 y en el 8, el del koto; las demás rotan
+  const CANCIONES = Object.freeze([
+    Object.freeze({ id: 'jingle', nombre: 'Jingle Bells', notas: [76, 76, 76, 76, 76, 76, 76, 79, 72, 74, 76, 77, 77, 77, 77, 77, 76, 76, 76, 76, 74, 74, 76, 74, 79] }),
+    Object.freeze({ id: 'sakura', nombre: 'Sakura', notas: [69, 69, 71, 69, 69, 71, 69, 71, 72, 71, 69, 71, 69, 65, 64] }),
+    Object.freeze({ id: 'oda', nombre: 'Oda a la Alegría', notas: [76, 76, 77, 79, 79, 77, 76, 74, 72, 72, 74, 76, 76, 74, 74] }),
+    Object.freeze({ id: 'estrellita', nombre: 'Estrellita', notas: [72, 72, 79, 79, 81, 81, 79, 77, 77, 76, 76, 74, 74, 72] }),
+    Object.freeze({ id: 'fray', nombre: 'Fray Santiago', notas: [72, 74, 76, 72, 72, 74, 76, 72, 76, 77, 79, 76, 77, 79] }),
+    Object.freeze({ id: 'elisa', nombre: 'Para Elisa', notas: [76, 75, 76, 75, 76, 71, 74, 72, 69] }),
+    Object.freeze({ id: 'noche', nombre: 'Noche de Paz', notas: [79, 81, 79, 76, 79, 81, 79, 76, 86, 86, 83, 84, 84, 79, 81, 81, 84, 83, 81, 79, 81, 79, 76] }),
+  ]);
+  const entero = v => (Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
+  // la canción del mundo m: rotan por orden
+  const deMundo = m => CANCIONES[entero(m) % CANCIONES.length];
+  // la frecuencia (Hz) de la nota número `paso` (cuenta desde 0; al acabar la canción vuelve a empezar)
+  const nota = (cancion, paso) => 440 * 2 ** ((cancion.notas[entero(paso) % cancion.notas.length] - 69) / 12);
+  return Object.freeze({ CANCIONES, deMundo, nota });
+})();
+
+;
 // Fans of Pop · MEMORIA (fase 4 de la propuesta, 30-10-2026): el «Simón dice» del pop-it. Las burbujas se hunden en orden, cada
 // una con su nota, y hay que repetir la melodía tocándolas igual. Cada ronda añade una burbuja más y la melodía va un poco más
 // deprisa. Un fallo acaba la partida.
@@ -8032,6 +8057,7 @@ function ppNuevaMemoria(mundo = SAVE.memoria.mundo || 0, dif = SAVE.memoria.dif,
   if (PP_CARGA.espera(PP_CARGA.deMundo(mundo), () => ppNuevaMemoria(mundo, dif, { limpio, reto }))) return;   // fondo, flotantes y burbujas de su mundo (js/comun/partida/carga-dibujos.js)
   const T = ppMemTablero(mundo, 1);
   PP_MEM = { T, mundo, aj: PP_MEM_R.ajustesDe(PP_CFG.memoria, dif), limpio: limpio || !!reto, reto, azar: reto ? reto.azar : Math.random, seguido: false, ayudaEn: 0, pistas: 0, pistaRonda: 0, cobro: null, sec: [], paso: 0, fase: 'bien', reloj: 0.9, sigue: 0, espera: 0, luces: {}, brillos: {} };
+  PP_MEM.cancion = PP_CANCION_R.deMundo(mundo); PP_MEM.cNota = 0;
   ppIrA('memoria'); ppFxEntraSala(T);
   ppTutorial(PP_MEM.aj.luces ? 'memoria' : 'memoriaDificil');   // sin luces (Difícil) no se ve hundirse: Lola lo explica (tarea 423)
   ppMemRonda();
@@ -8055,9 +8081,9 @@ function ppMemCrece(r) {
   ppFlota(tr('¡El tablero crece!'), 270, ppGeom(M.T.n).y - 30, '#ffd64a');
 }
 // una burbuja de la melodía: suena su nota con el instrumento del mundo y, si `ver`, se hunde (pop) y brilla; vuelve a subir sola
-function ppMemLuz(i, dur, ver = true) {
+function ppMemLuz(i, dur, ver = true, hz = 0) {
   const M = PP_MEM, T = M.T;
-  ppInstrumento(PP_MEM_R.instrumento(PP_CFG.memoria, M.mundo), ppMemNota(T, i), 0.13);
+  ppInstrumento(PP_MEM_R.instrumento(PP_CFG.memoria, M.mundo), hz || ppMemNota(T, i), 0.13);
   if (!ver) return;   // Difícil: la melodía solo se oye
   ppPlop(PP_PENTA[i % PP_PENTA.length]);
   T.up[i] = 0; M.luces[i] = dur; M.brillos[i] = 1;
@@ -8101,7 +8127,7 @@ function ppMemToque(i) {
   const M = PP_MEM; if (!M || M.fase !== 'toca' || i < 0 || !M.T.mask[i]) return;
   ppLolaToque(); M.espera = 0;
   if (i !== M.sec[M.paso]) { ppMemFin(i); return; }
-  ppMemLuz(i, 0.22); M.paso++;
+  ppMemLuz(i, 0.22, true, PP_CANCION_R.nota(M.cancion, M.cNota++)); M.paso++;   // lo que aciertas toca la siguiente nota de la canción del mundo
   if (M.paso === M.sec.length) {
     M.fase = 'bien'; M.reloj = 1.0; ppMemPistaBoton();
     const [cx] = ppCentro(ppGeom(M.T.n), i);

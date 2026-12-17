@@ -1,8 +1,8 @@
 {
- "build": 2021,
- "hash": "c3a2216",
- "fecha": "2026-12-16T22:44:23Z",
- "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
+ "build": 2022,
+ "hash": "79df5d3",
+ "fecha": "2026-12-17T10:01:11Z",
+ "mensaje": "Anuncios: nuestro anuncio enseña el código de error de AdMob en su nota (tarea 654 del tablero, ADR 409)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

@@ -106,8 +106,10 @@ const ANUNCIOS = (() => {
 
   // nuestro anuncio (tarea 845): arriba la marca ANUNCIO y un reloj con la cuenta atrás; en medio la ficha de otro juego nuestro (PROMO), que nada tapa;
   // abajo el botón del premio y «Cerrar sin premio». Su aspecto está en core/css/anuncio-propio.css. `motivo` vacío = anuncio de prueba con el grifo cerrado.
-  const propio = motivo => new Promise(fin => {
-    const nota = motivo ? tr('Este anuncio es nuestro: el de verdad no ha podido cargar.') : tr('Anuncio de prueba. En la app de Google Play aquí saldrá un anuncio de verdad.');
+  // `codigo`: lo que contestó Google al fallar (p. ej. «sin_relleno:3»), tal cual al final de la nota para saber por qué no hubo anuncio de verdad.
+  const propio = (motivo, codigo = '') => new Promise(fin => {
+    const nota = (motivo ? tr('Este anuncio es nuestro: el de verdad no ha podido cargar.') : tr('Anuncio de prueba. En la app de Google Play aquí saldrá un anuncio de verdad.'))
+      + (codigo ? ` (${codigo})` : '');
     const ov = capa(`<div class="en-ad-propio"><div class="en-ad-arriba"><span class="en-ad-flag">${tr('ANUNCIO')}</span><div class="en-ad-reloj" data-reloj><b></b></div></div>`
       + `<div class="en-ad-medio" data-medio></div>`
       + `<div class="en-ad-abajo"><button class="btn-big ol en-ad-ok" data-ok disabled>…</button><button class="en-ad-cierra" data-no>${tr('Cerrar sin premio')}</button><small>${nota}</small></div></div>`);
@@ -126,6 +128,9 @@ const ANUNCIOS = (() => {
     ov.querySelector('[data-no]').onclick = () => { clearTimeout(corre); cierra(); if (typeof play === 'function') play('select'); if (typeof toast === 'function') toast(tr('Anuncio cerrado: sin premio')); fin(false); };
   });
 
+  // el código del fallo que da el plugin («sin_relleno:3», «no_se_pudo_mostrar:1»…): solo si tiene esa forma, para no pintar en la nota un texto cualquiera
+  const codigoDe = e => { const m = e && typeof e.message === 'string' ? e.message : ''; return /^[a-z_]{1,30}(:-?\d{1,6})?$/.test(m) ? m : ''; };
+
   // ---------- la llamada de los juegos ----------
   // `op.menor`: el juego sabe que el jugador es menor (lo dijo él); en la app, Google lo trata como menor de la edad de consentimiento (ADR 409).
   // Devuelve { visto, via, motivo }: `visto` = dale el premio; `via` = 'admob' | 'h5' | 'propio' | 'prueba'; `motivo` = por qué cayó a nuestro anuncio.
@@ -139,18 +144,18 @@ const ANUNCIOS = (() => {
     const fin = (visto, via, motivo) => { ultimo = { sitio, via, motivo: motivo || '' }; if (typeof fire === 'function') { try { fire('anuncio', ultimo); } catch (e) { /* el juego no lo escucha */ } } return { visto, via, motivo: motivo || '' }; };
     if (!abierto()) return fin(await propio(''), 'prueba');
     const ad = NUCLEO.nativa ? admob : h5;
-    let motivo = ad.motivoNo();
+    let motivo = ad.motivoNo(), codigo = '';
     if (!motivo && ad === h5 && permiso() !== 'si' && !(await pidePermiso())) motivo = 'sin_permiso';
     if (!motivo) {
       let r = 'fallo';
       if (ad === h5) capa(`<div class="en-ad-card"><span class="en-ad-flag">${tr('ANUNCIO')}</span><p>${tr('Cargando anuncio…')}</p></div>`);   // Google puede tardar unos segundos
-      try { r = await ad.mostrar(sitio, op); } catch (e) { motivo = e && e.message === 'sin_consentimiento' ? 'sin_consentimiento' : 'error'; }   // sin permiso de Google se mide aparte
+      try { r = await ad.mostrar(sitio, op); } catch (e) { motivo = e && e.message === 'sin_consentimiento' ? 'sin_consentimiento' : 'error'; codigo = codigoDe(e); }   // sin permiso de Google se mide aparte
       if (ad === h5) cierra();
       if (r === 'visto') return fin(true, ad.nombre);
       if (r === 'cerrado') return fin(false, ad.nombre);   // lo cerró el jugador: sin premio y sin anuncio nuestro detrás
       motivo = motivo || 'sin_relleno';
     }
-    return fin(await propio(motivo), 'propio', motivo);
+    return fin(await propio(motivo, codigo), 'propio', motivo);
   }
   // ---------- privacidad de los anuncios en la app (ADR 409) ----------
   // Donde la ley lo pide (Europa, Reino Unido, Suiza), el jugador debe poder cambiar su respuesta al mensaje de consentimiento de Google:

@@ -7,10 +7,10 @@
 // última vez) y sube lo que ha cambiado aquí; así Pepins y Arkioner ven lo mismo y lo que GitHub borra a los 90 días se queda. Guía: docs/guia/herramientas/cola-actions.md.
 'use strict';
 const COLA_DATOS = (() => {
-  const { MUESTRAS, leerTitulo, etiquetaWf, esGenerar, flujoDe, tiempoDe, recursoDe, reintentos, entregadas, bytesPorRun, variantesDe, compararLotes, carrilDe, duracionRun, duracionPaso, cadencias, mediaCadencia } = COLA_MEDIDA;
+  const { MUESTRAS, leerTitulo, etiquetaWf, esGenerar, flujoDe, tiempoDe, recursoDe, reintentos, entregadas, bytesPorRun, medirConRegistro, ramasAMirar, unirBytes, variantesDe, compararLotes, carrilDe, duracionRun, duracionPaso, cadencias, mediaCadencia } = COLA_MEDIDA;
   const P = 'fansof.gestion.cola.';
   // las claves que «Borrar lo guardado» quita (el token y el límite semanal son ajustes y se quedan)
-  const K = { runs: P + 'runs', hist: P + 'historial', activos: P + 'activos', carriles: P + 'carriles', durs: P + 'duraciones-2', recs: P + 'recursos', plan: P + 'plan', foto: P + 'foto', sync: P + 'sync' };
+  const K = { runs: P + 'runs', hist: P + 'historial', activos: P + 'activos', carriles: P + 'carriles', durs: P + 'duraciones-2', recs: P + 'recursos', plan: P + 'plan', foto: P + 'foto', sync: P + 'sync', ramas: P + 'ramas' };
   const LOTE = 10;          // llamadas a la vez
   const PAGINA = 50;        // terminados por página al buscar los nuevos
   const MAX_PAGINAS = 5;    // páginas de nuevos por refresco (si hay más, siguen en el próximo)
@@ -45,6 +45,43 @@ const COLA_DATOS = (() => {
    * Lee GitHub y devuelve la foto de la cola. `gh(ruta)` llama a la API; `prever(parte, n)` va fijando el plan de la barra de avance; `todo`: releer todo.
    * `servidor`: { leer(desde), guardar(runs, carriles) } para el historial compartido, o null (sin sesión de /gestion: solo este navegador).
    */
+  // todas las páginas de matching-refs (GitHub da 30 por página si no se pide más)
+  async function refsDeRecursos(gh) {
+    const todas = [];
+    for (let p = 1; p <= 20; p++) {
+      const lote = await gh('/git/matching-refs/heads/recursos?per_page=100&page=' + p);
+      todas.push(...(Array.isArray(lote) ? lote : []));
+      if (!Array.isArray(lote) || lote.length < 100) break;
+    }
+    return todas;
+  }
+  /** Bytes por run de los commits de las ramas de recursos (ADR 438). Las refs (matching-refs) y los commits solo de las ramas cuyo sha cambió: de cada rama se guarda en K.ramas su sha y lo leído ({ sha, bytes }), y la que no cambió da lo guardado sin llamar. Si falla, lo que haya. */
+  async function bytesDeRamas({ gh, prever, leer, guardar, todo }) {
+    prever('rama', 1);
+    const listas = [];   // lo leído de las ramas que sí salieron, aunque otra falle
+    try {
+      const vistas = leer(K.ramas, {}), refs = await refsDeRecursos(gh), shas = {};
+      for (const [r, v] of Object.entries(vistas)) if (v && v.sha && !todo) { shas[r] = v.sha; }
+      const mirar = ramasAMirar(refs, shas), cambia = new Set(mirar.map(m => m.rama));
+      for (const r of ramasAMirar(refs, {})) if (!cambia.has(r.rama)) listas.push(vistas[r.rama].bytes || {});   // sin cambios: lo guardado
+      prever('rama', 1 + mirar.length);
+      for (const { rama, sha } of mirar) {
+        const bytes = bytesPorRun(await gh('/commits?sha=' + encodeURIComponent(rama) + '&per_page=100'));
+        listas.push(bytes);
+        vistas[rama] = { sha, bytes }; guardar(K.ramas, vistas);   // solo se anota la rama que se leyó entera
+      }
+    } catch (e) { /* sin permiso o sin red: vale lo leído hasta aquí, y lo demás va por artefacto */ }
+    return unirBytes(listas);
+  }
+  /** Bytes de los runs sin medir: primero del registro de la base (`servidor.pedidos()`, una llamada) y solo los que no estén van a las ramas (commits). Sin registro (la función aún no existe, o sin sesión) todos van a las ramas. */
+  async function bytesDe({ servidor, gh, prever, leer, guardar, todo }, runs) {
+    let reg = { medidos: {}, faltan: runs };
+    if (servidor && servidor.pedidos) {
+      prever('registro', 1);
+      try { reg = medirConRegistro(await servidor.pedidos(), runs); } catch (e) { /* sin registro: todo por el camino de GitHub, sin ruido */ }
+    }
+    return reg.faltan.length ? unirBytes([reg.medidos, await bytesDeRamas({ gh, prever, leer, guardar, todo })]) : reg.medidos;
+  }
   async function actualizar({ gh, prever, leer, guardar, todo, servidor }) {
     const ahora = Date.now();
     const runs = leer(K.runs, {}), hist = leer(K.hist, {}), carriles = leer(K.carriles, {}), cache = leer(K.durs, {}), gs = leer(K.recs, {}), sync = leer(K.sync, {});
@@ -128,11 +165,11 @@ const COLA_DATOS = (() => {
     for (const rs of Object.values(porWf)) { const d = rs.map(r => cache[r.id]).filter(x => x > 0); if (d.length) medias[etiquetaWf(rs[0])] = media(d); }
     Object.entries(muestras).forEach(([f, d]) => { if (d.length) medias[f] = mediaCadencia(d); });
 
-    // 5. Recursos terminados: tamaño de lo que entregó (de los mensajes de la rama «recursos», una sola llamada; si un run no sale ahí, del artefacto, solo si tiene menos de un día) y tipo del título (sin tipo: imagen).
+    // 5. Recursos terminados: tamaño de lo que entregó (del registro de la base y, si falta, de los mensajes de las ramas de recursos, una llamada por rama que cambió; si un run no sale ahí, del artefacto, solo si tiene menos de un día) y tipo del título (sin tipo: imagen).
     const reint = reintentos(hechos), piezas = r => entregadas(r, reint);   // un lote en failure entrega las piezas buenas (ver entregadas en cola-medida.js)
     const sinVer = hechos.filter(r => esGenerar(r) && piezas(r) > 0 && (gs[r.id] === undefined || (todo && ahora - ms(r.updated_at) < DIA)));
     let enRama = {};
-    if (sinVer.length) { prever('rama', 1); try { enRama = bytesPorRun(await gh('/commits?sha=recursos&per_page=100')); } catch (e) { enRama = {}; } }   // sin la rama (o sin permiso): el camino de los artefactos
+    if (sinVer.length) enRama = await bytesDe({ servidor, gh, prever, leer, guardar, todo }, sinVer);   // del registro de la base y, si falta, de las ramas; sin ninguno (o sin permiso): el camino de los artefactos
     sinVer.forEach(r => { if (enRama[r.id] !== undefined) nota(r, enRama[r.id], piezas(r)); });
     const sinRama = sinVer.filter(r => enRama[r.id] === undefined);
     const conArtefacto = sinRama.filter(r => ahora - ms(r.updated_at) < DIA).slice(0, todo ? Infinity : 10);
@@ -206,5 +243,5 @@ const COLA_DATOS = (() => {
     return snap;
   }
 
-  return { actualizar, K };
+  return { actualizar, bytesDe, K };
 })();

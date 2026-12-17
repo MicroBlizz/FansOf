@@ -1,7 +1,6 @@
 // Fans Of · /gestion, pestaña RECURSOS: las reglas (dominio, sin red, reloj ni DOM). De la lista de archivos de `salida/` de la rama `recursos`, qué es de
 // cada juego, de qué tipo es cada cosa y cómo se agrupa para revisarlo por etapas: las propuestas (<nombre>-propuesta-<k>) juntas, cada encargo
-// (s-<hash>-<nombre>-cadena.json) con sus salidas, las tiras de lonchas con su json y lo demás suelto. Son las mismas reglas que la galería local
-// (herramientas/galeria/galeria.py: nombre, marcas, es_del_juego, es_tira, pareja_json, encargo); si cambian allí, cambian aquí. Guía: docs/guia/herramientas/galeria.md
+// (s-<hash>-<nombre>-cadena.json) con sus salidas, las tiras de lonchas con su json y lo demás suelto. Estas reglas viven solo aquí (la galería local se retiró el 17-12-2026, ADR 438). Guía: docs/guia/herramientas/galeria.md
 // Nombres: los viejos s-<hash>-<nombre>-<n>.<ext> y, desde la tarea #334, s-<hash>-t<tarea>-r<run>-<nombre>-p<paso>-<archivo>.<ext> (cada trozo solo si lo hay).
 'use strict';
 const RECURSOS_DATOS = (() => {
@@ -62,7 +61,7 @@ const RECURSOS_DATOS = (() => {
     return Object.entries(cuenta).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([id, n]) => ({ id, n }));
   }
 
-  /** null si la ficha de una cadena se puede enseñar; si no, el nombre del error (como valida_cadena de galeria.py) */
+  /** null si la ficha de una cadena se puede enseñar; si no, el nombre del error */
   function validaCadena(c) {
     if (!c || typeof c !== 'object' || !Array.isArray(c.pasos)) return 'cadena-ilegible';
     if (!c.pasos.every(p => p && typeof p === 'object' && Array.isArray(p.salidas || []))) return 'cadena-con-pasos-raros';

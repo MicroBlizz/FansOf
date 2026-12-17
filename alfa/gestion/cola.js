@@ -64,7 +64,7 @@
   function servidor() {
     const t = leerToken(); if (!t) return null;
     const contar = async p => { try { return await p; } finally { if (avance) { avance.hechas++; pintaAvance(); } } };
-    return { leer: d => contar(rpc('gestion_cola_leer', { p_token: t, p_desde: d })), guardar: (r, c) => contar(rpc('gestion_cola_guardar', { p_token: t, p_runs: r, p_carriles: c })) };
+    return { leer: d => contar(rpc('gestion_cola_leer', { p_token: t, p_desde: d })), guardar: (r, c) => contar(rpc('gestion_cola_guardar', { p_token: t, p_runs: r, p_carriles: c })), pedidos: () => contar(rpc('gestion_recurso_pedidos', { p_token: t, p_rama: null })) };
   }
   async function actualizar(todo) {
     const antes = leer(PLAN, {});

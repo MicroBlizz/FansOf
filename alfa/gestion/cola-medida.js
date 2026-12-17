@@ -131,11 +131,34 @@ const COLA_MEDIDA = (() => {
     const lim = tope(d), ok = d.filter(x => x <= lim);
     return { seg: media(ok), n: ok.length };
   }
-  /** Bytes que entregó cada pedido, leídos de los mensajes de los commits de la rama «recursos» («Pedido <run>: salida y modelos · <n> bytes», lo escribe guardar_salida.py). {run: bytes}; lo que no encaja se salta. */
+  /** Bytes que entregó cada pedido, leídos de los mensajes de los commits de una rama de recursos («Pedido <run>: salida y modelos · <n> bytes», lo escribe guardar_salida.py). {run: bytes}; lo que no encaja se salta. */
   function bytesPorRun(commits) {
     const m = {};
     (commits || []).forEach(c => { const x = /^Pedido (\d+): salida y modelos · (\d+) bytes/.exec(String((c && c.commit && c.commit.message) || '')); if (x && m[x[1]] === undefined) m[x[1]] = Number(x[2]); });
     return m;
   }
-  return { MUESTRAS, USD, ETIQUETA, MINUTOS_IMAGEN_LOTE, leerTitulo, variantesDe, tiempoDe, recursoDe, compararLotes, reintentos, entregadas, tipoDeTitulo, etiquetaWf, esGenerar, flujoDe, mediaFiable, sinMedia, carrilDe, duracionRun, duracionPaso, cadencias, mediaCadencia, bytesPorRun };
+  // Nombre de una rama que guarda salidas de recursos (ADR 438): la antigua «recursos», «recursos-sueltos» o «recursos-tarea-N». Espejo mínimo de herramientas/comfyui/encolado/ramas.py
+  // (recursos-ramas.js aún no se carga en la página); «recursos-estado» y las papeleras no llevan salidas, y cualquier otro nombre tampoco.
+  const RAMA_DE_SALIDA = /^recursos(-sueltos|-tarea-[1-9][0-9]*)?$/;
+  /** De lo que da GET /git/matching-refs/heads/recursos ([{ref, object:{sha}}]) las ramas de salida que cambiaron desde la última vez: [{rama, sha}] (la tarea mayor primero). `vistas`: {rama: sha} ya leídas. */
+  function ramasAMirar(refs, vistas) {
+    const v = vistas || {}, nt = r => { const m = /-tarea-(\d+)$/.exec(r); return m ? Number(m[1]) : -1; };
+    return (refs || []).map(x => ({ rama: String((x && x.ref) || '').replace(/^refs\/heads\//, ''), sha: x && x.object && x.object.sha }))
+      .filter(x => RAMA_DE_SALIDA.test(x.rama) && x.sha && v[x.rama] !== x.sha).sort((a, b) => nt(b.rama) - nt(a.rama));
+  }
+  /** Junta los {run: bytes} de varias ramas en uno; si un run sale en dos, vale el de la primera. */
+  function unirBytes(listas) {
+    const m = {};
+    (listas || []).forEach(l => Object.entries(l || {}).forEach(([k, b]) => { if (m[k] === undefined) m[k] = b; }));
+    return m;
+  }
+  /** Reparte los runs sin medir según el registro de la base (gestion_recurso_pedidos con rama null: { pedidos: [{ run_id, bytes, ... }] }): { medidos: {run: bytes}, faltan: [runs que no están] }. Sin registro, faltan todos. */
+  function medirConRegistro(registro, runs) {
+    const reg = {};
+    (registro && Array.isArray(registro.pedidos) ? registro.pedidos : []).forEach(p => { if (p && p.run_id != null && p.bytes != null && Number.isFinite(Number(p.bytes))) reg[String(p.run_id)] = Number(p.bytes); });
+    const medidos = {}, faltan = [];
+    (runs || []).forEach(r => { const k = String(r.id); if (reg[k] !== undefined) medidos[k] = reg[k]; else faltan.push(r); });
+    return { medidos, faltan };
+  }
+  return { medirConRegistro, ramasAMirar, unirBytes, MUESTRAS, USD, ETIQUETA, MINUTOS_IMAGEN_LOTE, leerTitulo, variantesDe, tiempoDe, recursoDe, compararLotes, reintentos, entregadas, tipoDeTitulo, etiquetaWf, esGenerar, flujoDe, mediaFiable, sinMedia, carrilDe, duracionRun, duracionPaso, cadencias, mediaCadencia, bytesPorRun };
 })();

@@ -1,12 +1,12 @@
 // Fans Of · /gestion, pestaña RECURSOS: las MARCAS de cada salida de Yoshi (dominio, sin red, reloj ni almacenamiento). Se guardan en Supabase, una fila
-// por salida (recurso_encargo, servidor/189-recursos-encargos.sql; ADR 209): estado pendiente («En el aire»), valido («Sirve»), invalido («Descartar») o
+// por salida (recurso_encargo, servidor/189-recursos-encargos.sql; ADR 209): estado pendiente («En el aire»), valido («Sirve»), invalido («No sirve») o
 // relanzar, con una nota; sin fila es «Sin mirar». Lo que se marca queda pendiente en este navegador hasta que el servidor dice que lo tiene: así una
 // marca hecha sin red no se pierde y se manda con las demás. La lectura (leer) y el envío (guardar) se inyectan: la página les pasa el rpc de /gestion
 // y los tests, uno de mentira. Guía: docs/guia/herramientas/galeria.md
 'use strict';
 const RECURSOS_MARCAS = (() => {
   const ESTADOS = ['pendiente', 'valido', 'invalido', 'relanzar'];
-  const TEXTOS = { 'sin-mirar': 'Sin mirar', pendiente: 'En el aire', valido: 'Sirve', invalido: 'Descartar', relanzar: 'Relanzar' };
+  const TEXTOS = { 'sin-mirar': 'Sin mirar', pendiente: 'En el aire', valido: 'Sirve', invalido: 'No sirve', relanzar: 'Relanzar' };
   const ETAPAS = ['propuestas', 'modelo', 'lonchas', 'todo'];
   const NOTA_MAX = 1000, NOMBRE = /^[a-z0-9-]{1,80}$/, JUEGO = /^[a-z0-9-]{1,40}$/;
 

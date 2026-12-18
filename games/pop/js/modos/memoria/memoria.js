@@ -25,6 +25,7 @@ function ppNuevaMemoria(mundo = SAVE.memoria.mundo || 0, dif = SAVE.memoria.dif,
   if (PP_CARGA.espera(PP_CARGA.deMundo(mundo), () => ppNuevaMemoria(mundo, dif, { limpio, reto }))) return;   // fondo, flotantes y burbujas de su mundo (js/comun/partida/carga-dibujos.js)
   const T = ppMemTablero(mundo, 1);
   PP_MEM = { T, mundo, aj: PP_MEM_R.ajustesDe(PP_CFG.memoria, dif), limpio: limpio || !!reto, reto, azar: reto ? reto.azar : Math.random, seguido: false, ayudaEn: 0, pistas: 0, pistaRonda: 0, cobro: null, sec: [], paso: 0, fase: 'bien', reloj: 0.9, sigue: 0, espera: 0, luces: {}, brillos: {} };
+  PP_MEM.cancion = PP_CANCION_R.deMundo(mundo); PP_MEM.cNota = 0;
   ppIrA('memoria'); ppFxEntraSala(T);
   ppTutorial(PP_MEM.aj.luces ? 'memoria' : 'memoriaDificil');   // sin luces (Difícil) no se ve hundirse: Lola lo explica (tarea 423)
   ppMemRonda();
@@ -48,9 +49,9 @@ function ppMemCrece(r) {
   ppFlota(tr('¡El tablero crece!'), 270, ppGeom(M.T.n).y - 30, '#ffd64a');
 }
 // una burbuja de la melodía: suena su nota con el instrumento del mundo y, si `ver`, se hunde (pop) y brilla; vuelve a subir sola
-function ppMemLuz(i, dur, ver = true) {
+function ppMemLuz(i, dur, ver = true, hz = 0) {
   const M = PP_MEM, T = M.T;
-  ppInstrumento(PP_MEM_R.instrumento(PP_CFG.memoria, M.mundo), ppMemNota(T, i), 0.13);
+  ppInstrumento(PP_MEM_R.instrumento(PP_CFG.memoria, M.mundo), hz || ppMemNota(T, i), 0.13);
   if (!ver) return;   // Difícil: la melodía solo se oye
   ppPlop(PP_PENTA[i % PP_PENTA.length]);
   T.up[i] = 0; M.luces[i] = dur; M.brillos[i] = 1;
@@ -94,7 +95,7 @@ function ppMemToque(i) {
   const M = PP_MEM; if (!M || M.fase !== 'toca' || i < 0 || !M.T.mask[i]) return;
   ppLolaToque(); M.espera = 0;
   if (i !== M.sec[M.paso]) { ppMemFin(i); return; }
-  ppMemLuz(i, 0.22); M.paso++;
+  ppMemLuz(i, 0.22, true, PP_CANCION_R.nota(M.cancion, M.cNota++)); M.paso++;   // lo que aciertas toca la siguiente nota de la canción del mundo
   if (M.paso === M.sec.length) {
     M.fase = 'bien'; M.reloj = 1.0; ppMemPistaBoton();
     const [cx] = ppCentro(ppGeom(M.T.n), i);

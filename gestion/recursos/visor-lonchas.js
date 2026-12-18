@@ -1,7 +1,7 @@
-// Fans Of · RECURSOS · visor de lonchas (galería local y pestaña Recursos de /gestion): lee una tira (fila por postura; en cada fila, las lonchas de la del
+// Fans Of · RECURSOS · visor de lonchas (pestaña Recursos de /gestion): lee una tira (fila por postura; en cada fila, las lonchas de la del
 // suelo a la de arriba) y su json {ancho, fondo, alto, lonchas, cubitos, posturas}, y la pinta con LONCHAS (core/js/sistema/lonchas.js).
 // Arrastrar gira; rueda o pellizco amplían (encajada, alejar con la rueda mueve la página) y Mayúsculas + arrastrar (o la rueda pulsada, o dos dedos) corre la vista (zoom.js); doble clic la encaja o,
-// encajada, pide a la página de arriba la pantalla completa (mensaje «ampliar»). Los mandos comunes de la galería llegan por mandos-panel.js. Página: visor-lonchas.html. Guía: docs/guia/herramientas/galeria.md
+// encajada, pide a la página de arriba la pantalla completa (mensaje «ampliar»). Los mandos comunes llegan por mandos-panel.js. Página: visor-lonchas.html. Guía: docs/guia/herramientas/galeria.md
 'use strict';
 const VISOR_LONCHAS = (() => {
   const $ = id => document.getElementById(id);
@@ -86,7 +86,7 @@ const VISOR_LONCHAS = (() => {
     dibuja(); requestAnimationFrame(bucle);
   }
 
-  // ---- mandos (los de abajo y los comunes de la galería hacen lo mismo)
+  // ---- mandos (los de abajo y los comunes hacen lo mismo)
   function pulsa(id, si) { $(id).setAttribute('aria-pressed', String(si)); }
   function rotulo() {
     const p = e.pilas[e.postura], postura = e.pilas.length > 1 ? ` · ${e.postura + 1}/${e.pilas.length} ${e.nombres[e.postura]}` : '';
@@ -151,5 +151,5 @@ const VISOR_LONCHAS = (() => {
   }
   return { arranca, valida, posturas, bordea };
 })();
-if (typeof module !== 'undefined') module.exports = VISOR_LONCHAS;   // en node (tests/herramientas/galeria/ y tests/gestion/) solo se carga
+if (typeof module !== 'undefined') module.exports = VISOR_LONCHAS;   // en node (tests/gestion/) solo se carga
 else VISOR_LONCHAS.arranca();

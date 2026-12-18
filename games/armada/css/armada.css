@@ -79,3 +79,35 @@ body { display: grid; place-items: center; min-height: 100vh; min-height: 100dvh
     padding: 24px; background: #0e1320; color: var(--gold); font: 800 20px var(--font-ui); text-align: center; }
   #ar-gira span { color: var(--ink-dim); font-size: 16px; }
 }
+/* el laboratorio (tarea 903): los paneles a la derecha (montaje o inspector) y la barra del tiempo arriba, bajo la cabecera */
+.ar-lab-panel { position: absolute; right: 1.2%; top: 11%; width: 27%; box-sizing: border-box; padding: 10px 12px; overflow-y: auto;
+  border: 3px solid var(--outline); border-radius: 14px; background: rgba(30, 37, 56, 0.94); pointer-events: auto;
+  font-size: clamp(10px, 1.15cqw, 15px); }
+.ar-lab-panel[hidden] { display: none; }
+.ar-lab-montaje { bottom: 3%; }
+.ar-lab-inspector { max-height: 56%; }
+.ar-lab-panel h3 { margin: 0 0 6px; font-family: var(--font-display); color: var(--gold); font-size: 1.3em; }
+.ar-lab-panel h4 { margin: 6px 0 2px; color: var(--ink-dim); letter-spacing: 0.08em; font-size: 0.9em; }
+.ar-lab-panel p { margin: 0 0 6px; line-height: 1.3; }
+.ar-lab-panel .ar-fila { gap: 6px; margin: 6px 0; }
+.ar-lab-panel .ar-boton { min-height: 34px; padding: 0 10px; }
+.ar-lab-ayuda { color: var(--ink-dim); }
+.ar-lab-naves { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.ar-lab-nave.ar-lab-jugador { border-color: #4aa8ff; }
+.ar-lab-nave.ar-lab-enemigo { border-color: #ff6a5a; }
+.ar-lab-nave.ar-elegida { box-shadow: 0 0 0 2px var(--gold); }
+.ar-lab-editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 8px; align-items: end; }
+.ar-lab-campo { display: flex; flex-direction: column; gap: 1px; min-width: 0; font-weight: 700; color: var(--ink-dim); }
+.ar-lab-campo select { font: 700 1em var(--font-ui); min-height: 30px; border-radius: 8px; border: 2px solid var(--outline); background: var(--panel); color: var(--ink);
+  width: 100%; min-width: 0; }
+.ar-lab-diana { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 6px; }
+.ar-lab-editor > .ar-boton { grid-column: 1 / -1; justify-self: start; margin-top: 4px; }
+.ar-lab-error { color: #ff8a7a; font-weight: 700; }
+.ar-lab-marca { margin-left: 8px; color: #ff8a7a; font-size: 0.7em; }
+.ar-lab-gastado { color: var(--gold); }
+.ar-lab-apagado { color: var(--ink-dim); font-style: italic; }
+.ar-lab-roto { color: #ff8a7a; font-weight: 700; }
+.ar-lab-tiempo { position: absolute; left: 16%; top: 11%; display: flex; flex-wrap: wrap; gap: 6px; max-width: 54%; }
+.ar-lab-tiempo[hidden] { display: none; }
+.ar-lab-tiempo .ar-boton { min-height: 34px; padding: 0 10px; }
+.ar-lab-tiempo .ar-pulsado { background: var(--gold); color: var(--outline); }

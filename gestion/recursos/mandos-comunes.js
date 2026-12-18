@@ -1,4 +1,4 @@
-// Fans Of · RECURSOS · mandos comunes al comparar (de la galería local y de la pestaña Recursos de /gestion): una barra que mueve a la vez TODOS los visores abiertos
+// Fans Of · RECURSOS · mandos comunes al comparar (de la pestaña Recursos de /gestion): una barra que mueve a la vez TODOS los visores abiertos
 // (lonchas y modelos .glb): «Mover juntos» (si se arrastra uno, los demás giran con él), girar, dar vueltas, vista inicial, contorno, postura
 // y reproducir. Habla con los iframes por postMessage (mismo origen y campo tipo propio; su lado está en mandos-panel.js).
 // Guía: docs/guia/herramientas/galeria.md
@@ -50,4 +50,4 @@ const MANDOS = (() => {
   function actualiza() { if (barra) barra.hidden = !marcos().length; }
   return { TIPO, arranca, actualiza, responde, saluda };
 })();
-if (typeof module !== 'undefined') module.exports = MANDOS;   // en node (tests/herramientas/galeria/ y tests/gestion/) solo se carga
+if (typeof module !== 'undefined') module.exports = MANDOS;   // en node (tests/gestion/) solo se carga

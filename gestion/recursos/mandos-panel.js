@@ -1,5 +1,5 @@
-// Fans Of · RECURSOS · mandos de un panel (visores de la galería local y de la pestaña Recursos de /gestion): lo que comparten los visores de los paneles (visor-lonchas.html y
-// visor-glb.html) para hablar con la galería por postMessage. La galería les manda los mandos comunes (girar, dar vueltas, vista inicial,
+// Fans Of · RECURSOS · mandos de un panel (visores de la pestaña Recursos de /gestion): lo que comparten los visores de los paneles (visor-lonchas.html y
+// visor-glb.html) para hablar con la página de arriba por postMessage. Ella les manda los mandos comunes (girar, dar vueltas, vista inicial,
 // contorno, postura, reproducir) y ellos le dicen que están listos, cuánto los gira quien los arrastra (para que giren los demás) y si piden
 // la pantalla completa («ampliar», que en /gestion abre recursos-ampliar.js).
 // Solo se aceptan mensajes del mismo origen, de la ventana de arriba y con el campo tipo propio. Guía: docs/guia/herramientas/galeria.md
@@ -27,4 +27,4 @@ const MANDOS_PANEL = (() => {
   }
   return { TIPO, TECLAS, manda, escucha, manejador };
 })();
-if (typeof module !== 'undefined') module.exports = MANDOS_PANEL;   // en node (tests/herramientas/galeria/ y tests/gestion/) solo se carga
+if (typeof module !== 'undefined') module.exports = MANDOS_PANEL;   // en node (tests/gestion/) solo se carga

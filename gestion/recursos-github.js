@@ -1,13 +1,13 @@
-// Fans Of · /gestion, pestaña RECURSOS: lo que se lee de GitHub (adaptador), y la fecha de cada archivo por GraphQL (fechas, tarea 388). La lista de `salida/` de la rama `recursos` de FansOf-dev sin bajar la rama
-// (la rama es grande: nada de árbol recursivo entero): el árbol de la carpeta (git/trees/recursos:salida) y, de sus subcarpetas, solo las del juego; y cada
+// Fans Of · /gestion, pestaña RECURSOS: lo que se lee de GitHub (adaptador), y la fecha de cada archivo por GraphQL (fechas, tarea 388). Las ramas de recursos de FansOf-dev (una por tarea, ADR 438):
+// su lista (git/matching-refs) y la lista de `salida/` de la que se elija sin bajar la rama (nada de árbol recursivo entero): el árbol de la carpeta (git/trees/<rama>:salida) y, de sus subcarpetas, solo las del juego; y cada
 // archivo por su sha (git/blobs, en base64) como Blob para enseñarlo con una dirección blob:. Solo lee: con el token de la pestaña Cola, que para esto
 // necesita Contents en solo lectura. fetch se pasa (en los tests, uno de mentira). Guía: docs/guia/herramientas/galeria.md
 'use strict';
 const RECURSOS_GITHUB = (() => {
-  const REPO = 'MicroBlizz/FansOf-dev', API = 'https://api.github.com/repos/' + REPO, RAMA = 'recursos', CARPETA = 'salida';
-  const PERMISO = 'El token de la pestaña Cola no puede leer la rama recursos: en GitHub › Settings › Developer settings › Fine-grained tokens, añádele el permiso Contents (solo lectura) del repo ' + REPO + '.';
+  const REPO = 'MicroBlizz/FansOf-dev', API = 'https://api.github.com/repos/' + REPO, CARPETA = 'salida', PREFIJO = 'recursos';
+  const PERMISO = 'El token de la pestaña Cola no puede leer las ramas de recursos: en GitHub › Settings › Developer settings › Fine-grained tokens, añádele el permiso Contents (solo lectura) del repo ' + REPO + '.';
 
-  const NO_ESTA = 'No encuentro la rama recursos o su carpeta salida/ (o el token no ve el repo: entonces le falta Contents de solo lectura).';
+  const NO_ESTA = 'No encuentro la rama de recursos pedida o su carpeta salida/ (o el token no ve el repo: entonces le falta Contents de solo lectura).';
   // un error de GitHub con su código; sin permiso (401, 403) lleva sinPermiso y el texto de qué añadir. Un 404 puede ser las dos cosas (un repo privado
   // sin permiso también da 404): se dice que falta la rama o la carpeta, o el permiso
   function error(ruta, status) {
@@ -22,9 +22,19 @@ const RECURSOS_GITHUB = (() => {
     return r.json();
   }
   const blobs = (lista, prefijo) => lista.filter(e => e.type === 'blob').map(e => ({ ruta: prefijo + e.path, sha: e.sha, tam: e.size || 0 }));
-  /** Lo que hay directamente en `salida/`: los archivos [{ ruta: salida/<archivo>, sha, tam }], las subcarpetas [{ nombre, sha }] y si GitHub cortó la lista */
-  async function raiz(f, token) {
-    const d = await pide(f, token, `/git/trees/${RAMA}:${CARPETA}`), lista = d.tree || [];
+  /** Las ramas cuyo nombre empieza por «recursos», con el sha de su último commit: [{ nombre, sha }] (una llamada por cada 100 ramas) */
+  async function ramas(f, token) {
+    const todas = [];
+    for (let p = 1; p <= 20; p++) {   // GitHub da 30 por página si no se pide más
+      const d = await pide(f, token, `/git/matching-refs/heads/${PREFIJO}?per_page=100&page=${p}`);
+      todas.push(...(Array.isArray(d) ? d : []));
+      if (!Array.isArray(d) || d.length < 100) break;
+    }
+    return todas.map(r => ({ nombre: String(r.ref || '').replace(/^refs\/heads\//, ''), sha: (r.object && r.object.sha) || '' })).filter(r => r.nombre && r.sha);
+  }
+  /** Lo que hay directamente en `salida/` de una rama: los archivos [{ ruta: salida/<archivo>, sha, tam }], las subcarpetas [{ nombre, sha }] y si GitHub cortó la lista */
+  async function raiz(f, token, rama) {
+    const d = await pide(f, token, `/git/trees/${rama}:${CARPETA}`), lista = d.tree || [];
     return { archivos: blobs(lista, CARPETA + '/'), carpetas: lista.filter(e => e.type === 'tree').map(e => ({ nombre: e.path, sha: e.sha })), cortada: !!d.truncated };
   }
   /** Las subcarpetas que son del juego (salida/pets-3d/ para pets) */
@@ -54,12 +64,12 @@ const RECURSOS_GITHUB = (() => {
   // probado: 100 tardan ~7 s y gastan 1 punto de cuota). Contents en solo lectura basta
   const LOTE = 50, A_LA_VEZ = 4;   // 100 por consulta tardaba ~7 s, cerca del tope de 10 s de GitHub: 50 deja margen
   const [DUENO, NOMBRE] = REPO.split('/');
-  function consulta(rutas) {
+  function consulta(rutas, rama) {
     const campos = rutas.map((r, i) => `a${i}: history(first: 1, path: ${JSON.stringify(r)}) { nodes { committedDate } }`).join(' ');
-    return `query { repository(owner: "${DUENO}", name: "${NOMBRE}") { object(expression: "${RAMA}") { ... on Commit { ${campos} } } } }`;
+    return `query { repository(owner: "${DUENO}", name: "${NOMBRE}") { object(expression: ${JSON.stringify(rama)}) { ... on Commit { ${campos} } } } }`;
   }
-  async function lote(f, token, rutas) {
-    const r = await f('https://api.github.com/graphql', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ query: consulta(rutas) }) });
+  async function lote(f, token, rutas, rama) {
+    const r = await f('https://api.github.com/graphql', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ query: consulta(rutas, rama) }) });
     if (!r.ok) throw new Error(`GitHub no dio las fechas (${r.status})`);   // la rama sí se leyó: no es el aviso de permiso de la lista
     const d = await r.json(), obj = d && d.data && d.data.repository && d.data.repository.object;
     if (!obj) throw new Error('GitHub no dio las fechas' + (d && d.errors && d.errors[0] ? ': ' + d.errors[0].message : ''));
@@ -68,8 +78,8 @@ const RECURSOS_GITHUB = (() => {
     return out;
   }
   /** La fecha (ISO, o null si no la hay) de cada ruta: { fechas: { ruta: iso }, error }. avance(hechas, total) se llama al acabar cada lote. Si seguir() da
-   *  false o falla un lote, no se empiezan más y se devuelve lo leído (error: el primer fallo, o null) */
-  async function fechas(f, token, rutas, avance = () => {}, seguir = () => true) {
+   *  false o falla un lote, no se empiezan más y se devuelve lo leído (error: el primer fallo, o null). rama: la de las rutas (por defecto la antigua) */
+  async function fechas(f, token, rutas, avance = () => {}, seguir = () => true, rama = PREFIJO) {
     const lotes = [];
     for (let i = 0; i < rutas.length; i += LOTE) lotes.push(rutas.slice(i, i + LOTE));
     const out = {};
@@ -77,13 +87,13 @@ const RECURSOS_GITHUB = (() => {
     const obrero = async () => {
       while (siguiente < lotes.length && !error && seguir()) {
         const l = lotes[siguiente++];
-        try { Object.assign(out, await lote(f, token, l)); } catch (err) { error = error || err; return; }
+        try { Object.assign(out, await lote(f, token, l, rama)); } catch (err) { error = error || err; return; }
         hechas += l.length; avance(hechas, rutas.length);
       }
     };
     await Promise.all(Array.from({ length: Math.min(A_LA_VEZ, lotes.length) }, obrero));
     return { fechas: out, error };
   }
-  return { REPO, PERMISO, raiz, carpetasDe, carpeta, blob, json, bytes, fechas };
+  return { REPO, PERMISO, ramas, raiz, carpetasDe, carpeta, blob, json, bytes, fechas };
 })();
 if (typeof module !== 'undefined') module.exports = RECURSOS_GITHUB;   // en node (tests/gestion/recursos-github.test.mjs) solo se carga

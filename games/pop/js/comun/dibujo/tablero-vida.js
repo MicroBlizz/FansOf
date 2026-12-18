@@ -9,17 +9,18 @@
 'use strict';
 const PP_TABLERO_VIDA = (() => {
   const R = PP_TABLERO_VIDA_R, LUZ = 0.6, TIEMBLA = 0.35, SALTO = 0.6, LADO = 76;
-  const est = { T: null, ocultas: {}, bocas: [], comp: null, combo: 0, salto: -Infinity, frase: 0, bocadillo: null, firma: '', cambio: 0, avisado: false, manitas: 0 };
+  const est = { T: null, ocultas: {}, bocas: [], comp: null, combo: 0, salto: -Infinity, frase: 0, alegria: 0, bocadillo: null, firma: '', cambio: 0, avisado: false, veces: 0, manitas: 0 };
   const ahora = () => PP_FONDO_AGUA.ultimoT() || 0;
   // ¿hay vida en el tablero T? En un nivel del camino (no en la portada ni en los duelos) y sin «Ahorro de batería»
   const enNivel = T => !!T && !!T.d && !T.nim && PP_AHORRO.flotantes();
   const activo = T => enNivel(T) && T === est.T && PP_PANT.actual === 'sala' && !!PP_P && PP_P.T === T;
   // la primera vez que se pinta un tablero nuevo (pinta): todo de cero, el compañero del mundo si ya es tuyo y Lola lo explica (una vez cada cosa)
   function empieza(T) {
-    Object.assign(est, { T, ocultas: {}, bocas: [], comp: null, combo: 0, salto: -Infinity, bocadillo: null, firma: '', cambio: ahora(), avisado: false, manitas: 0 });
+    Object.assign(est, { T, ocultas: {}, bocas: [], comp: null, combo: 0, salto: -Infinity, bocadillo: null, firma: '', cambio: ahora(), avisado: false, veces: 0, manitas: 0 });
     if (!enNivel(T)) return;
     const id = (PP_RESCATES[T.d.mundo] || [])[0];
     if (id && ppCole().tiene[id]) est.comp = id;
+    PP_ASOMA.empieza(est.comp);   // el que se asoma grande, si ya están sus dibujos de Yoshi (js/comun/dibujo/companero-asoma.js, tarea 764)
     ppTutorial('cositas');
     if (PP_FX.pixel) ppTutorial('pixelTubo');
     if (est.comp) ppTutorial('companeroAnima');
@@ -38,8 +39,20 @@ const PP_TABLERO_VIDA = (() => {
   function habla(txt, pista) { est.bocadillo = { txt, pista, t0: ahora() }; est.salto = ahora(); play('ppPista'); }
   // al tocarlo: la pista de lo que falta (una por nivel y nunca en Difícil ni Pesadilla, Pepins 15-12); si no toca, una frase de ánimo
   function dice(T) {
+    if (PP_ASOMA.listo()) { PP_ASOMA.habla(consejo(T), ahora()); est.veces++; return; }   // el grande: un consejo, sin manita
     const i = R.manita(T.d.dif, est.manitas) ? R.pista(T.sol) : -1;
     if (i >= 0) { habla(tr(R.PISTA), i); est.manitas++; } else habla(tr(R.frase(est.frase++)), -1);
+  }
+  // lo que dice el que se asoma (tarea 764): por turnos, la pista de este mundo (un compañero escondido aquí que te falta, o el rescate del
+  // siguiente), una frase graciosa, un consejo del juego y una cifra tuya (js/comun/dibujo/companero-dice-reglas.js)
+  function consejo(T) {
+    const m = T.d.mundo, cole = ppCole(), tiene = cole.tiene, pistas = [];
+    for (const [id, p] of Object.entries(PP_ESC.DONDE)) if (p.mundo === m && !tiene[id]) pistas.push(p.momento === 'noche' ? R.ESCONDIDO_NOCHE : R.ESCONDIDO);
+    const sig = (PP_RESCATES[m + 1] || [])[0];
+    if (sig && sig !== 'copia' && !tiene[sig] && PP_MUNDOS[m + 1]) pistas.push(R.RESCATE);
+    const cifras = PP_AMIGO_FICHA.cifrasPropias({ mejor: SAVE.mejor, diasSeguidos: SAVE.diasSeguidos, cole });
+    const f = PP_COMP_DICE.elige(est.frase++, { pistas: [...new Set(pistas)], cifras });
+    return f.v ? tr(f.t, f.v) : tr(f.t);
   }
   // ¿hay algo más hablando o mandando en el tablero (Lola, una ayuda o una habilidad)? Entonces el compañero no avisa solo
   const ocupado = T => !!PP_LOLA.actual || PP_LOLA.cola.length > 0 || !!PP_AYUDA.modo || !!T.habModo;
@@ -47,6 +60,7 @@ const PP_TABLERO_VIDA = (() => {
   function vigila(T, t) {
     const f = R.firma(T.toques, T.pops, T.sol.size);
     if (f !== est.firma || ocupado(T)) { est.firma = f; est.cambio = t; est.bocadillo = null; return; }
+    if (PP_ASOMA.listo()) { if (est.veces < R.VECES && PP_ASOMA.fuera() && !T.hecho && R.ocioso(t, est.cambio)) { est.cambio = t; dice(T); } return; }   // el grande vuelve a salir tras otro rato quieto
     if (!est.avisado && !T.hecho && R.ocioso(t, est.cambio)) { est.avisado = true; dice(T); }
   }
   // el bocadillo blanco de borde rosa, a la derecha del compañero con la colita hacia él, y la manita sobre la burbuja
@@ -120,14 +134,15 @@ const PP_TABLERO_VIDA = (() => {
     const T = PP_P && PP_P.T;
     if (!activo(T) || T.hecho || ppCeldaEn(ppGeom(T.n), x, y) >= 0) return false;
     const t = ahora();
-    if (est.comp) { const s = compSitio(T); if (Math.hypot(s.x - x, s.y - y) < LADO * 0.5) { dice(T); return true; } }
+    if (PP_ASOMA.toca(T, x, y, t)) return true;   // al grande lo apartas
+    if (est.comp && !PP_ASOMA.listo()) { const s = compSitio(T); if (Math.hypot(s.x - x, s.y - y) < LADO * 0.5) { dice(T); return true; } }
     const b = PP_TUNEL_DIBUJO.bocas(T).find(o => Math.hypot(o.x - x, o.y - y) < o.r * 1.2);
     if (b) { est.bocas.push({ i: b.i, porFila: b.porFila, t0: t, tiembla: true }); cuadraditos(b.x, b.y, 4); play('ppUnpop', b.i); return true; }
     return tocaCosita(T, x, y, t);
   }
   // en el fondo (fondo.js): ¿se pinta la figura k? La reventada no, hasta que vuelve
   const seVe = (k, t) => !est.T || R.seVe(est.ocultas, k, t);
-  // el compañero (desde ppPintaSala): salta cuando sube el combo
+  // el compañero (desde ppPintaSala): salta cuando sube el combo; el grande, con un combazo, se asoma a celebrarlo
   function pinta(c, T, t) {
     if (T !== est.T) empieza(T);
     if (!activo(T)) return;
@@ -135,12 +150,16 @@ const PP_TABLERO_VIDA = (() => {
     if (!est.comp) return;
     vigila(T, t);
     if (R.salta(est.combo, T.combo || 0)) est.salto = t;
+    if (PP_ASOMA.listo() && R.celebra(est.combo, T.combo || 0) && PP_ASOMA.fuera()) PP_ASOMA.habla(tr(R.alegria(est.alegria++)), t);   // el grande sale a celebrar el combazo (no cuenta en las 3 veces)
     est.combo = T.combo || 0;
+    if (PP_ASOMA.listo()) return;   // el grande se pinta encima del marcador (asoma)
     const s = compSitio(T), k = (t - est.salto) / SALTO, alto = k >= 0 && k < 1 ? Math.sin(k * Math.PI) * 26 : 0;
     c.save(); c.imageSmoothingEnabled = false;
     if (!ppDibujaEn(c, 'sl-' + est.comp, s.x, s.y - alto, LADO)) ppSlimeRepuesto(c, est.comp, s.x, s.y - alto, LADO * 0.4, t, 1);
     c.restore();
     pintaBocadillo(c, T, s, t);
   }
-  return Object.freeze({ empieza, toca, tunel, boca, seVe, pinta, cositaPaga, cositaEn });
+  // el grande que se asoma (desde ppPintaSala, después del marcador: así queda encima de las ayudas)
+  function asoma(c, T, t) { if (activo(T)) PP_ASOMA.pinta(c, T, t); }
+  return Object.freeze({ empieza, toca, tunel, boca, seVe, pinta, asoma, cositaPaga, cositaEn });
 })();

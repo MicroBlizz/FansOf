@@ -1,0 +1,50 @@
+// Fans of Armada · TEXTOS del LABORATORIO (datos, tarea 903): las frases del montaje, del tiempo y del inspector. Todo en español; el
+// inglés, en idioma/en-laboratorio.js.
+'use strict';
+AR.TEXTOS.laboratorio = {
+  entrada: 'LABORATORIO',
+  titulo: 'LABORATORIO',
+  ayuda: 'Elige una nave de la lista, pulsa en el mapa para ponerla y arrastra para girarla. Cambia su casco, su facción, su capitán, sus módulos y el arma de cada torre. Las dianas ni se mueven ni disparan. Se juega con las reglas de la partida.',
+  anade: { jugador: '+ NUESTRA', enemigo: '+ ENEMIGA', diana: '+ DIANA' },
+  empezar: 'EMPEZAR',
+  montaje: 'MONTAJE',
+  salir: 'SALIR',
+  quitar: 'QUITAR NAVE',
+  fila: '{n} · {c}',
+  filaDiana: '{n} · {c} · diana',
+  campos: { bando: 'Bando', casco: 'Casco', faccion: 'Facción', capitan: 'Capitán', hueco: 'Hueco {n}', torre: 'Torre {n}', diana: 'Diana' },
+  bandos: { jugador: 'Nuestra', enemigo: 'Enemiga' },
+  deSerie: 'De serie',
+  sinCapitan: 'Sin capitán',
+  vacio: 'Vacío',
+  facciones: { animales: 'Animales', nomuertos: 'No-Muertos', streamers: 'Streamers', heroes: 'Héroes', ciber: 'Ciber', memes: 'Memes', gamer: 'Gamers', olvidados: 'Olvidados', pop: 'Pop' },
+  // por qué no se puede empezar con este montaje (los errores de AR.laboratorio.combate)
+  errores: { 'falta-bando': 'Pon al menos una nave de cada bando', 'sin-piezas': 'Pon al menos una nave de cada bando', otro: 'Este montaje no vale: {e}' },
+  tiempo: { pausa: 'PAUSA', sigue: 'SEGUIR', atras: 'CUADRO ATRÁS', paso: 'CUADRO', repetir: 'REPETIR TURNO' },
+  inspector: {
+    nada: 'Toca una nave para ver sus números',
+    titulo: '{c} · {id}',
+    diana: 'DIANA',
+    hundida: 'HUNDIDA',
+    escudo: 'ESCUDO',
+    sector: '{s}: {c}/{t}',
+    apagado: '{s}: apagado',
+    blindaje: 'Blindaje: {v}/{m}',
+    casco: 'Casco: {v}/{m}',
+    modulos: 'MÓDULOS',
+    sinModulos: 'Sin módulos',
+    modulo: '{m} ({s}): {v}/{t}',
+    estados: { roto: 'ROTO', aturdido: 'ATURDIDO' },
+    torres: 'TORRES',
+    lista: '{a}: lista',
+    recarga: '{a}: recarga {s} s',
+    antimisiles: 'Antimisiles: {c}/{m}',
+    capitan: 'Capitán: {h}',
+    capitanEspera: 'Capitán: {h} (en {n} turnos)',
+    capitanPedida: 'Capitán: {h} (actuando)',
+    sinCapitan: 'Sin capitán',
+    acerca: 'ACERCAR',
+  },
+};
+// la frase de la cabecera mientras se monta
+AR.TEXTOS.fases.monta = 'Laboratorio: pulsa en el mapa para poner la nave elegida y arrastra para girarla';

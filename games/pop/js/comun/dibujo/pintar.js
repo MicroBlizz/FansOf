@@ -224,6 +224,7 @@ function ppPintaSala(c, t) {
   PP_ZOOM.pintaMini(c);   // de cerca, qué parte del tablero se ve
   if (M.pinta('marcador')) ppPintaMarcador(c, t);
   M.marca('marcador');   // con la fila del duelo del nivel
+  PP_TABLERO_VIDA.asoma(c, T, t);   // el compañero grande que se asoma por la izquierda (tarea 764)
   if (M.pinta('efectos')) ppPintaEfectos(c, t);
   M.marca('efectos');
   c.restore();

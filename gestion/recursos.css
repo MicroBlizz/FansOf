@@ -63,3 +63,6 @@
 .rec-nueva { position: absolute; right: 4px; top: 4px; background: var(--acento); color: var(--acento-texto); font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 3px; }
 .rec-fecha { font-size: 12px; color: var(--texto); font-weight: 600; }
 @media (max-width: 700px) { .rec-filtros { grid-template-columns: 1fr 1fr; } }
+.rec-rama { display: block; margin: 6px 0; }
+.rec-rama select { max-width: 100%; }
+.rec-main { font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 3px; border: 1px solid var(--acento); color: var(--acento); align-self: flex-start; }

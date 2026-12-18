@@ -1,20 +1,21 @@
 // Fans Of · /gestion, pestaña RECURSOS (grupo Tablero): revisar desde el móvil lo que genera Yoshi y marcarlo por etapas (propuestas → modelo 3D → lonchas).
-// Lee `salida/` de la rama `recursos` con el token de GitHub de la pestaña Cola (Contents en solo lectura: recursos-github.js), agrupa por juego (y filtra por la tarea del nombre de las salidas) con las
-// reglas de la galería local (recursos-datos.js) y abre cada encargo con sus salidas en paneles, con los mismos visores y mandos comunes que la galería
-// (recursos/: visor-lonchas.html, visor-glb.html, mandos-comunes.js, miniaturas.js); zoom y pantalla completa, recursos-ampliar.js. Las marcas (Sirve, En el aire, Descartar, Relanzar y nota) van a Supabase
+// Una rama por tarea (ADR 438): al abrir solo pide la lista de ramas (una llamada, guardada 5 minutos) y se baja `salida/` de la rama que se elija, con el token de GitHub de la pestaña Cola
+// (Contents en solo lectura: recursos-github.js; de dónde sale cada cosa y sus cachés, recursos-fuente.js y recursos-cache.js; el selector, recursos-selector.js), agrupa por juego (y filtra por la tarea del nombre de las salidas) con las
+// reglas de recursos-datos.js y abre cada encargo con sus salidas en paneles, con los visores y mandos comunes
+// (recursos/: visor-lonchas.html, visor-glb.html, mandos-comunes.js, miniaturas.js); zoom y pantalla completa, recursos-ampliar.js. Las marcas (Sirve, En el aire, No sirve, Relanzar y nota) van a Supabase
 // con la sesión de /gestion (gestion_recurso_marcar y gestion_recurso_encargos; recursos-marcas.js). No lanza la siguiente etapa: eso irá con un workflow.
-// Enlace directo (tarea #338, ADR 211): la dirección lleva el juego (&rjuego=) y cada salida abierta para comparar (&ver=, una por salida); un enlace así
-// elige ese juego y abre esas salidas en cuanto se ha leído la rama.
+// Enlace directo (tarea #338, ADR 211): la dirección lleva la rama (&rrama=), el juego (&rjuego=) y cada salida abierta para comparar (&ver=, una por salida); un enlace así
+// elige esa rama y ese juego y abre esas salidas en cuanto se ha leído la rama. «En main»: lo que ya está en main (la lista del registro de la base, recursos-registro.js) lleva su etiqueta; el registro también da «N archivos · X MB» junto a cada rama.
 // Las reglas de la lista (estado, resumen y filtros) están en recursos-lista.js; las de las fechas (orden, tramos Hoy/Ayer… y fecha en palabras), en recursos-fechas.js (tarea 388).
 // Usa lo de gestion/index.html: $(), esc(), rpc() y leerToken(); GESTION_NAV (nav.js) y GESTION_ENLACE (enlace.js). Guía: docs/guia/herramientas/galeria.md
 'use strict';
 (() => {
-  const D = RECURSOS_DATOS, M = RECURSOS_MARCAS, G = RECURSOS_GITHUB, L = RECURSOS_ENLACE, LISTA = RECURSOS_LISTA, F = RECURSOS_FECHAS;
+  const D = RECURSOS_DATOS, M = RECURSOS_MARCAS, G = RECURSOS_GITHUB, L = RECURSOS_ENLACE, LISTA = RECURSOS_LISTA, F = RECURSOS_FECHAS, R = RECURSOS_RAMAS, SEL = RECURSOS_SELECTOR, REG = RECURSOS_REGISTRO;
   const TOKEN = 'fansof.gestion.githubToken', PENDIENTES = 'fansof.gestion.recursos.pendientes', JUEGO = 'fansof.gestion.recursos.juego';
   const ORDEN = 'fansof.gestion.recursos.orden', FECHAS = 'fansof.gestion.recursos.fechas.';   // + el juego
   const POR_PAGINA = 24, VISORES = 'recursos/';
   const BOTONES = ['valido', 'pendiente', 'invalido', 'relanzar'];
-  const e = { raiz: null, carpetas: {}, juego: '', fichas: [], rutas: [], shas: new Map(), guardadas: {}, pendientes: {}, vistos: POR_PAGINA, abiertos: [], paneles: new Map(), urls: new Map(), leidas: new Map(), cargando: false, aviso: '', fechas: {}, fechando: null, vuelta: 0 };
+  const e = { rama: '', ramas: [], arbol: null, enMain: null, registro: null, marcasTodas: null, juego: '', fichas: [], rutas: [], shas: new Map(), guardadas: {}, pendientes: {}, vistos: POR_PAGINA, abiertos: [], paneles: new Map(), urls: new Map(), leidas: new Map(), cargando: false, aviso: '', fechas: {}, fechando: null, vuelta: 0 };
   const pan = document.createElement('div'); pan.id = 'pan-recursos'; pan.hidden = true;
   $('pan-config').parentNode.appendChild(pan);
 
@@ -22,10 +23,15 @@
   const apunta = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (err) { /* sin almacenamiento: las pendientes viven hasta recargar */ } };
   const token = () => { try { return localStorage.getItem(TOKEN) || ''; } catch (err) { return ''; } };
   const nodo = (tag, clase, texto) => { const n = document.createElement(tag); if (clase) n.className = clase; if (texto != null) n.textContent = texto; return n; };
+  // de dónde sale lo que se lee: GitHub y sus cachés (lista de ramas 5 min en la sesión, árbol por sha en el navegador, archivos por sha en la Cache API)
+  const almacen = f => { try { return f(); } catch (err) { return null; } };   // sin sessionStorage (o bloqueado): sin esa caché
+  const fuente = RECURSOS_FUENTE.crea({ f: (...a) => fetch(...a), token, G, C: RECURSOS_CACHE.crea({ sesion: almacen(() => sessionStorage), local: almacen(() => localStorage), caches: typeof caches === 'undefined' ? null : caches, ahora: Date.now }) });
+  const registro = REG.crea({ rpc: (...a) => rpc(...a), token: () => leerToken() });   // lo que dice la base (en main y el tamaño de cada rama); sin él, se sigue con GitHub
   e.pendientes = lee(PENDIENTES, {});
   // Lo que pide el enlace directo, hasta que se abre (después de leer la rama); su juego manda sobre el último elegido
   let deEnlace = L.pedido(GESTION_ENLACE.lee(location.search));
   if (deEnlace && deEnlace.juego) e.juego = deEnlace.juego;
+  if (deEnlace && deEnlace.rama) e.rama = deEnlace.rama;
   const marcas = () => M.mezcla(e.guardadas, e.pendientes);
 
   // ---- la red: el envío y la lectura de las marcas, y los archivos de la rama como direcciones blob: (cada sha se pide una vez)
@@ -34,73 +40,76 @@
   function url(ruta) {
     const sha = e.shas.get(ruta);
     if (!sha) return Promise.reject(new Error('no está en la rama: ' + ruta));
-    if (!e.urls.has(sha)) e.urls.set(sha, G.blob(fetch, token(), sha, D.mime(ruta)).then(b => URL.createObjectURL(b)));
+    if (!e.urls.has(sha)) e.urls.set(sha, fuente.blob(sha, D.mime(ruta)).then(b => URL.createObjectURL(b)));
     return e.urls.get(sha);
   }
   const fallo = err => (err && err.consejo) || 'No pude leer GitHub: ' + ((err && err.message) || err);
 
-  // ---- cargar: la raíz de salida/ (una vez), las subcarpetas del juego, sus encargos y sus marcas
-  async function cargaRaiz(forzar) {
-    if (e.raiz && !forzar) return;
-    e.raiz = await G.raiz(fetch, token()); e.carpetas = {};
-  }
-  async function archivosDelJuego() {
-    const lista = [...e.raiz.archivos];
-    // con «Todos», las subcarpetas que son de algún juego; se leen a la vez
-    const carpetas = e.juego === D.TODOS ? e.raiz.carpetas.filter(c => D.juegoDe(`salida/${c.nombre}/x`)) : G.carpetasDe(e.raiz.carpetas, e.juego);
-    await Promise.all(carpetas.filter(c => !e.carpetas[c.sha]).map(async c => { e.carpetas[c.sha] = await G.carpeta(fetch, token(), c); }));
-    for (const c of carpetas) lista.push(...e.carpetas[c.sha].archivos);
-    return lista;
-  }
+  // ---- cargar: la lista de ramas (una llamada) y, de la rama elegida, la raíz de salida/ (una vez por sha), las subcarpetas del juego, sus encargos y sus marcas
+  const carpetasQuiero = carpetas => (e.juego === D.TODOS ? carpetas.filter(c => D.juegoDe(`salida/${c.nombre}/x`)) : G.carpetasDe(carpetas, e.juego));   // con «Todos», las que son de algún juego
   async function cadenas(rutas) {
     const leidas = {};
     await Promise.all(rutas.filter(r => D.esCadena(r) && (e.juego === D.TODOS || D.esDelJuego(r, e.juego))).map(async r => {
       const sha = e.shas.get(r);   // una cadena no cambia con el mismo sha: se lee una vez
-      try { if (!e.leidas.has(sha)) e.leidas.set(sha, await G.json(fetch, token(), sha)); leidas[r] = e.leidas.get(sha); } catch (err) { leidas[r] = null; }   // sale con su error en la ficha
+      try { if (!e.leidas.has(sha)) e.leidas.set(sha, await fuente.json(sha)); leidas[r] = e.leidas.get(sha); } catch (err) { leidas[r] = null; }   // sale con su error en la ficha
     }));
     return leidas;
   }
   function eligeJuego() {
-    const juegos = D.juegos(e.raiz.archivos.map(a => a.ruta).concat(e.raiz.carpetas.map(c => `salida/${c.nombre}/x`)));
+    const raiz = e.arbol.raiz, juegos = D.juegos(raiz.archivos.map(a => a.ruta).concat(raiz.carpetas.map(c => `salida/${c.nombre}/x`)));
     const quiero = e.juego || lee(JUEGO, '');
     e.juego = (quiero === D.TODOS && juegos.length) || juegos.some(j => j.id === quiero) ? quiero : (juegos[0] || {}).id || '';
     return juegos;
   }
+  // La rama elegida: su árbol (el guardado si su sha no cambió), el juego, los archivos del juego y las marcas. Devuelve las salidas sin fecha
+  async function cargaRama() {
+    e.arbol = await fuente.arbol(e.rama, fuente.shaDe(e.rama));
+    e.listaJuegos = eligeJuego();
+    const archivos = await fuente.archivos(e.rama, e.arbol, carpetasQuiero);
+    e.shas = new Map(archivos.map(a => [a.ruta, a.sha])); e.rutas = archivos.map(a => a.ruta);
+    e.fichas = D.inventarioDe(e.rutas, e.juego, await cadenas(e.rutas));
+    const l = await M.leer(e.juego, lector), avisos = [];
+    e.guardadas = l.guardadas;
+    if (l.error) avisos.push('No pude leer las marcas guardadas (' + (l.motivo || l.error) + '): se ven solo las de este navegador.');
+    if (e.arbol.raiz.cortada) avisos.push('GitHub ha cortado la lista de salida/: puede faltar algo.');
+    e.aviso = avisos.join(' ');
+    abreDelEnlace();
+    const recuerdo = Object.assign({}, ...Object.keys(F.porJuego(e.fichas)).map(j => lee(FECHAS + j, {})));   // con «Todos», lo de cada juego
+    return F.deRecuerdo(recuerdo, e.fichas.flatMap(F.rutasDe).filter(x => e.shas.has(x)), e.shas);
+  }
+  function sinRama() { e.arbol = null; e.listaJuegos = []; e.fichas = []; e.rutas = []; e.shas = new Map(); e.fechas = {}; }
   async function cargar(forzar) {
-    if (e.cargando) { e.otraVez = true; e.forzarOtraVez = e.forzarOtraVez || !!forzar; return null; }   // se cambió de juego mientras se leía: se vuelve a leer al acabar
+    if (e.cargando) { e.otraVez = true; e.forzarOtraVez = e.forzarOtraVez || !!forzar; return null; }   // se cambió de rama o de juego mientras se leía: se vuelve a leer al acabar
     if (!token()) return pinta();
     e.cargando = true; e.otraVez = false; e.aviso = ''; e.vuelta++; e.fechando = null; pinta();   // una vuelta nueva deja sin efecto las fechas que aún lleguen de la anterior
     let faltan = [];
+    const delRegistro = registro.leer(forzar);   // en paralelo con GitHub; nunca falla (sin registro es null)
     try {
-      await cargaRaiz(forzar);
-      e.listaJuegos = eligeJuego();
-      const archivos = await archivosDelJuego();
-      e.shas = new Map(archivos.map(a => [a.ruta, a.sha])); e.rutas = archivos.map(a => a.ruta);
-      e.fichas = D.inventarioDe(e.rutas, e.juego, await cadenas(e.rutas));
-      const l = await M.leer(e.juego, lector);
-      e.guardadas = l.guardadas;
-      const avisos = [];
-      if (l.error) avisos.push('No pude leer las marcas guardadas (' + (l.motivo || l.error) + '): se ven solo las de este navegador.');
-      if (e.raiz.cortada) avisos.push('GitHub ha cortado la lista de salida/: puede faltar algo.');
-      e.aviso = avisos.join(' ');
-      abreDelEnlace();
-      const recuerdo = Object.assign({}, ...Object.keys(F.porJuego(e.fichas)).map(j => lee(FECHAS + j, {})));   // con «Todos», lo de cada juego
-      const r = F.deRecuerdo(recuerdo, e.fichas.flatMap(F.rutasDe).filter(x => e.shas.has(x)), e.shas);
-      e.fechas = r.fechas; faltan = r.faltan;
+      e.ramas = await fuente.ramas(forzar);
+      if (e.rama && !e.ramas.some(r => r.nombre === e.rama)) { e.aviso = `La rama ${e.rama} ya no existe (quizá se descartó).`; e.rama = ''; deEnlace = null; }
+      if (e.rama) { const r = await cargaRama(); e.fechas = r.fechas; faltan = r.faltan; } else sinRama();
     } catch (err) { e.aviso = fallo(err); }
+    e.registro = await delRegistro; e.enMain = e.registro && e.registro.enMain;
     e.cargando = false;
     const forzarOtra = e.forzarOtraVez; e.forzarOtraVez = false;
     if (e.otraVez) return cargar(forzarOtra);
     if (faltan.length) e.fechando = { hechas: 0, total: faltan.length };
     pinta();
+    cargaMarcasTodas();
     return faltan.length ? ponFechas(faltan, e.vuelta) : null;
+  }
+  // Las marcas de todos los juegos, una vez, para los recuentos del selector (solo si hay alguna rama con el árbol ya en caché; no es una llamada a GitHub)
+  async function cargaMarcasTodas() {
+    if (e.marcasTodas || !e.ramas.some(r => fuente.conocido(r.nombre, r.sha))) return;
+    e.marcasTodas = (await M.leer(D.TODOS, lector)).guardadas;
+    pintaRamas();
   }
 
   // ---- las fechas (tarea 388, recursos-fechas.js): lo recordado en este navegador (una entrada por juego) sale al momento; lo que falta se pide a GitHub
   // por lotes después de cargar, con la lista ya a la vista y sin bloquear cambiar de juego ni Actualizar (la vuelta nueva para los lotes que faltan)
   async function ponFechas(faltan, vuelta) {
-    const deCada = F.porJuego(e.fichas), shas = e.shas, sigue = () => vuelta === e.vuelta;
-    const r = await G.fechas(fetch, token(), faltan, (hechas, total) => { if (sigue()) { e.fechando = { hechas, total }; pintaCuenta(); } }, sigue);
+    const deCada = F.porJuego(e.fichas), shas = e.shas, rama = e.rama, sigue = () => vuelta === e.vuelta;
+    const r = await G.fechas(fetch, token(), faltan, (hechas, total) => { if (sigue()) { e.fechando = { hechas, total }; pintaCuenta(); } }, sigue, rama);
     // lo leído se recuerda, cada juego en lo suyo, aunque ya se mire otro
     for (const [j, rutas] of Object.entries(deCada)) apunta(FECHAS + j, F.recuerda(lee(FECHAS + j, {}), F.soloDe(r.fechas, rutas), shas));
     if (!sigue()) return;
@@ -116,7 +125,7 @@
     deEnlace = null;
     pintaPaneles();
   }
-  const enlace = () => L.parametros(deEnlace, e.juego, e.abiertos);
+  const enlace = () => L.parametros(deEnlace, e.juego, e.abiertos, e.rama);
 
   // ---- la lista
   // (las reglas, en recursos-lista.js)
@@ -143,6 +152,7 @@
     const problema = f.tipo === 'encargo' ? D.problemas(f) : '', fecha = F.fechaDe(f, e.fechas), v = vista(f);
     if (estado === 'sin-mirar' && F.tramo(fecha, ahora) === 'Hoy') v.append(nodo('span', 'rec-nueva', 'NUEVA'));
     el.append(v, nodo('b', '', f.nombre));
+    if (LISTA.enMain(f, e.enMain)) el.append(nodo('span', 'rec-main', 'En main'));
     if (e.juego === D.TODOS) el.append(nodo('span', 'rec-de', f.juego));   // con «Todos», de qué juego es
     if (fecha) el.append(nodo('span', 'rec-fecha', F.texto(fecha, ahora)));
     el.append(nodo('span', problema ? 'rec-fallo' : 'meta', problema || resumen(f)));
@@ -152,7 +162,7 @@
   // lo que pasa los filtros, en el orden elegido
   function filtradas() {
     const filtro = { tipo: $('rec-tipo').value, estado: $('rec-estado').value, tarea: $('rec-tarea').value }, m = marcas();
-    return F.ordena(e.fichas.filter(f => LISTA.pasa(f, filtro, m)), e.fechas, $('rec-orden').value);
+    return F.ordena(e.fichas.filter(f => LISTA.pasa(f, filtro, m, e.enMain)), e.fechas, $('rec-orden').value);
   }
   // las fichas que se ven; ordenadas por fecha, con el título de su tramo (Hoy, Ayer…) delante de la primera de cada uno
   function conTramos(lista, ahora) {
@@ -168,7 +178,7 @@
   function pintaLista() {
     const lista = filtradas(), ahora = Date.now();
     $('rec-lista').replaceChildren(...conTramos(lista.slice(0, e.vistos), ahora));
-    if (!lista.length) $('rec-lista').append(nodo('div', 'vacio', e.cargando ? 'Leyendo la rama recursos…' : 'Nada con ese filtro.'));
+    if (!lista.length) $('rec-lista').append(nodo('div', 'vacio', e.cargando ? 'Leyendo la rama…' : e.rama ? 'Nada con ese filtro.' : 'Elige una rama para ver sus salidas.'));
     $('rec-mas').hidden = lista.length <= e.vistos; $('rec-mas').textContent = `Ver más (${lista.length - e.vistos})`;
     pintaCuenta(lista);
     pintaPendientes();
@@ -249,7 +259,9 @@
     const que = D.panel(salida, e.rutas), el = nodo('section', 'rec-panel rec-' + M.estadoDe(marcas(), salida)); el.ficha = f;
     const barra = nodo('div', 'rec-barra'), cerrar = nodo('button', '', 'Cerrar'); cerrar.type = 'button';
     cerrar.onclick = () => { e.abiertos = e.abiertos.filter(a => a.salida !== salida); pintaPaneles(); };
-    barra.append(nodo('b', '', que.nombre), nodo('span', 'meta', D.origen(que)), cerrar); barra.title = salida;
+    barra.append(nodo('b', '', que.nombre), nodo('span', 'meta', D.origen(que)));
+    if (LISTA.enMain({ ruta: salida }, e.enMain)) barra.append(nodo('span', 'rec-main', 'En main'));
+    barra.append(cerrar); barra.title = salida;
     const dentro = nodo('div', 'rec-dentro rec-' + que.tipo, 'Cargando…');
     contenido(dentro, que).catch(err => { dentro.textContent = fallo(err); });
     el.append(barra, dentro, controles(f, salida));
@@ -267,23 +279,11 @@
 
   // ---- la pestaña
   function esqueleto() {
-    pan.innerHTML = `<details class="caja ayuda rec-ayuda"><summary>Cómo funciona</summary> Lo que genera Yoshi (rama <b>recursos</b>, carpeta salida/) para revisarlo por etapas: propuestas, modelo 3D y lonchas. Pulsa un encargo para abrir todas sus salidas; marca cada una con <b>Sirve</b>, <b>En el aire</b>, <b>Descartar</b> o <b>Relanzar</b> y una nota. Las marcas se guardan en el servidor. Lee GitHub con el token de la pestaña Cola, que para esto necesita <b>Contents</b> en solo lectura. La fecha de cada cosa es la de cuando Yoshi la subió.</details>
-      <div class="caja vacio" id="rec-sin-token" hidden><b>Falta el token de GitHub.</b> Pégalo en Tablero › Cola. Para esta pestaña necesita además el permiso Contents (solo lectura) del repo ${esc(G.REPO)}.</div>
-      <div class="rec-juegos" id="rec-juegos" role="group" aria-label="Juego"></div>
-      <div class="rec-filtros">
-        <label>Orden<select id="rec-orden"><option value="nuevas">Más nuevas primero</option><option value="viejas">Más antiguas primero</option><option value="nombre">Por nombre (A-Z)</option></select></label>
-        <label>Marca<select id="rec-estado"><option value="">Todo menos lo descartado</option><option value="sin-mirar">Sin mirar</option><option value="pendiente">En el aire</option><option value="valido">Sirve</option><option value="relanzar">Relanzar</option><option value="invalido">Descartado</option></select></label>
-        <label>Qué<select id="rec-tipo"><option value="">Todo</option><option value="encargo">Encargos</option><option value="propuestas">Propuestas</option><option value="lonchas">Lonchas</option><option value="3d">3D</option><option value="imagen">Imágenes</option></select></label>
-        <label>Tarea<select id="rec-tarea"></select></label></div>
-      <div class="rec-cuenta"><span id="rec-cuenta"></span><button type="button" id="rec-actualizar">Actualizar</button></div>
-      <div class="filtros rec-pendientes" id="rec-pendientes" hidden><span id="rec-pendientes-n"></span><button type="button" id="rec-reintentar">Reintentar</button></div>
-      <div class="aviso" id="rec-aviso" role="alert"></div>
-      <section class="caja rec-comparar" id="rec-comparar" hidden aria-label="Abiertos"><div class="rec-cab"><b id="rec-cuantos"></b><span class="meta" id="rec-encargo" hidden></span><button type="button" id="rec-cerrar-todo">Cerrar todo</button></div>
-        <div class="rec-mandos" id="rec-mandos" hidden aria-label="Mandos comunes"></div><div class="rec-paneles" id="rec-paneles"></div></section>
-      <div class="rec-lista" id="rec-lista"></div><button type="button" id="rec-mas" hidden>Ver más</button>`;
+    pan.innerHTML = RECURSOS_ESQUELETO.html(esc, G.REPO);
     $('rec-orden').value = F.ORDENES.includes(lee(ORDEN, '')) ? lee(ORDEN, '') : 'nuevas';
     $('rec-orden').onchange = () => { apunta(ORDEN, $('rec-orden').value); e.vistos = POR_PAGINA; pintaLista(); };
     $('rec-tipo').onchange = $('rec-estado').onchange = $('rec-tarea').onchange = () => { e.vistos = POR_PAGINA; pintaLista(); };
+    $('rec-rama').onchange = () => eligeRama($('rec-rama').value);
     $('rec-actualizar').onclick = () => cargar(true);
     $('rec-reintentar').onclick = () => { cola = cola.then(mandaPendientes); };
     $('rec-mas').onclick = () => { e.vistos += POR_PAGINA; pintaLista(); };
@@ -297,10 +297,23 @@
     if (!pan.firstChild) esqueleto();
     $('rec-sin-token').hidden = !!token();
     const juegos = e.listaJuegos || [];
+    pintaRamas();
     pintaJuegos(juegos);
     $('rec-aviso').textContent = e.aviso;
     pintaTareas();
     pintaLista();
+  }
+  // el selector de rama: las ramas con trabajo, la mayor tarea primero; con el recuento de las que ya están en caché (sin llamadas extra)
+  function pintaRamas() {
+    const sel = $('rec-rama'), marcasR = M.mezcla({ ...e.marcasTodas, ...e.guardadas }, e.pendientes), recuentos = {};
+    for (const r of e.ramas) { const a = fuente.archivosConocidos(r.nombre, r.sha); if (a) recuentos[r.nombre] = SEL.recuento(a, marcasR); }
+    const opciones = SEL.opciones(e.ramas, recuentos, e.registro && e.registro.porRama, COLA_FORMATO.tam);
+    sel.replaceChildren(...[{ valor: '', texto: e.ramas.length ? 'Elige una rama…' : 'Sin ramas' }, ...opciones].map(o => { const op = nodo('option', '', o.texto); op.value = o.valor; return op; }));
+    sel.value = e.rama;
+  }
+  function eligeRama(nombre) {
+    if (nombre === e.rama) return;
+    e.rama = nombre; e.abiertos = []; e.vistos = POR_PAGINA; sinRama(); pintaPaneles(); pinta(); cargar(false);   // los paneles de otra rama no valen
   }
   // los juegos, en una rejilla de botones todos a la vista: «Todos» y después de la A a la Z; el elegido, pulsado (en naranja)
   function eligeOtro(id) {

@@ -7,8 +7,10 @@
 'use strict';
 AR.modelosMapa = (() => {
   const RAD = Math.PI / 180;
-  // la facción de cada nave para elegir su modelo: la del bando, y en una lista se reparte por orden entre las naves de ese bando
+  // la facción de cada nave para elegir su modelo: la que traiga su foto (la de su pieza en el laboratorio; null, la del casco) o, si no,
+  // la del bando, y en una lista se reparte por orden entre las naves de ese bando
   function faccion(aspecto, n, indice) {
+    if (n.faccion !== undefined) return n.faccion;
     const f = aspecto[n.bando];
     return Array.isArray(f) ? f[indice % f.length] : f || null;
   }

@@ -17,4 +17,7 @@ PP_CFG.dueloCruz = Object.freeze({
 // el duelo contra gente (tarea 694, ADR 400; js/modos/duelo/pvp.js y pvp-reglas.js), en ms salvo aviso: tope de cada turno; margen de más antes de dar por
 // perdido al rival por tiempo (su reloj empezó un poco después); sin ninguna señal suya en `ausente`, se ha ido; si tú estás fuera de la app `fuera` o
 // más, pierdes al volver (menos que `ausente`, para que nunca ganen los dos); cada `latido` se manda tu señal; `aviso`: segundos finales que se ven
-PP_CFG.dueloGente = Object.freeze({ turno: 60000, margen: 20000, ausente: 60000, fuera: 45000, latido: 5000, aviso: 15 });
+PP_CFG.dueloGente = Object.freeze({ turno: 60000, margen: 20000, ausente: 60000, fuera: 45000, latido: 5000, aviso: 15,
+  // `pausa` (tarea 885): lo que puede parar tu reloj Lola en todo el duelo (su globo del primer duelo dura unos 3,5 s). Cabe en `margen` junto con lo que
+  // ya cubría: la jugada que el rival ve reventar burbuja a burbuja (hasta 2,2 s), un reenvío de la entrega segura (3 s) y una mirada de cada lado (2 latidos)
+  pausa: 4000 });

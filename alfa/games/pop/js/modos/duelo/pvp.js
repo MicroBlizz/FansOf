@@ -120,7 +120,7 @@ function ppPvpEmpieza(s) {
   const T = ppNuevoTablero({ g: 0, lado: n, mask, need, opt: [], limite: 99, amigos: 0, jefe: true }, { equipo: [] });
   const ahora = Date.now();
   PP_DUELO = { T, turno: s.datos.empieza === yo.orden ? 'yo' : 'rival', fila: null, esta: [], fin: null,
-    pvp: { nombre: (rival && rival.nombre) || tr('Tu rival'), canal: null, perfil: null, espera: [], desdeTurno: ahora, ultimaSenal: ahora, tic: null,
+    pvp: { nombre: (rival && rival.nombre) || tr('Tu rival'), canal: null, perfil: null, espera: [], desdeTurno: ahora, ultimaSenal: ahora, mirado: ahora, pausado: 0, tic: null,
       nuevo: !!(rival && rival.datos && rival.datos.pvp >= PP_PVP_VERSION) } };
   PP_DUELO.pvp.canal = SALAS_ENTREGA.canal(PP_PVP.red, m => ppPvpMensaje(m));   // los mensajes sueltos de un móvil de antes pasan tal cual
   if (PP_DUELO.pvp.nuevo) { PP_DUELO.pvp.tic = setInterval(ppPvpMira, PP_CFG.dueloGente.latido); document.addEventListener('visibilitychange', ppPvpVisible); }
@@ -183,15 +183,23 @@ function ppPvpJugadaRival(D, celdasMsg) {
 }
 /* ---------- el reloj: latido, tope del turno, ausencia y salir de la app (tarea 694) ---------- */
 const ppPvpEstadoReloj = D => ({ turno: D.turno === 'yo' ? 'yo' : 'rival', desdeTurno: D.pvp.desdeTurno, ultimaSenal: D.pvp.ultimaSenal });
-// cada PP_CFG.dueloGente.latido ms: tu señal al rival y mirar los topes (no corre durante la cortinilla)
+// cada PP_CFG.dueloGente.latido ms: tu señal al rival y mirar los topes (no corre durante la cortinilla ni, con tope, mientras habla Lola)
 function ppPvpMira() {
   const D = PP_DUELO; if (!D || !D.pvp || D.fin) return;
   D.pvp.canal.enviar({ t: 'latido' });
-  if (ppCortActiva()) { D.pvp.desdeTurno = Date.now(); return; }
-  const que = PP_PVP_REGLAS.reloj(ppPvpEstadoReloj(D), Date.now(), PP_CFG.dueloGente);
+  const ahora = Date.now(), previo = D.pvp.mirado; D.pvp.mirado = ahora;
+  if (ppCortActiva()) { D.pvp.desdeTurno = ahora; return; }
+  ppPvpPausaLola(D, ahora, previo);
+  const que = PP_PVP_REGLAS.reloj(ppPvpEstadoReloj(D), ahora, PP_CFG.dueloGente);
   if (que === 'pierdo_tiempo') ppPvpPierde('tiempo', tr('¡Se acabó tu tiempo!'));
   else if (que === 'rival_ido') ppPvpGana(tr('Tu rival se ha ido'));
   else if (que === 'rival_tiempo') ppPvpGana(tr('A tu rival se le acabó el tiempo'));
+}
+// el globo de Lola que se va solo (el tutorial del primer duelo) no gasta tu turno: pvp-reglas.js pausaLola, con su tope
+function ppPvpPausaLola(D, ahora, previo) {
+  const f = PP_LOLA.actual, habla = !!f && PP_LOLA_SOLA.seVaSola(f);   // aparcado por la cortinilla, actual es null
+  const p = PP_PVP_REGLAS.pausaLola({ turno: D.turno, desdeTurno: D.pvp.desdeTurno, pausado: D.pvp.pausado }, ahora, previo, habla, PP_CFG.dueloGente);
+  D.pvp.desdeTurno = p.desdeTurno; D.pvp.pausado = p.pausado;
 }
 // segundos que le quedan a TU turno, para la cabecera (js/modos/duelo/duelo.js); null si no hay que enseñarlos (aún no, o no es tu turno)
 function ppPvpQuedan(D) {

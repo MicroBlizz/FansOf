@@ -1,4 +1,4 @@
-/* Fans Of · páginas de TEXTO de la web (privacidad, condiciones, borrar la cuenta, energía y android): un texto largo cómodo de leer, con las letras y colores de core/css/base.css.
+/* Fans Of · páginas de TEXTO de la web (privacidad, condiciones, borrar la cuenta, energía y prueba cerrada en Android): un texto largo cómodo de leer, con las letras y colores de core/css/base.css.
    Cada bloque de idioma lleva lang="es" o lang="en"; solo se ve el que tiene la clase «on» (la pone idioma-pagina.js). El menú y la paleta, en estilo/web.css. */
 body { overflow: auto; touch-action: auto; align-items: flex-start; display: block; user-select: text; -webkit-user-select: text; background-repeat: no-repeat; background-attachment: fixed; }
 main { max-width: 760px; margin: 0 auto; padding: 18px 16px 56px; box-sizing: border-box; font-size: 16px; font-weight: 600; line-height: 1.6; }

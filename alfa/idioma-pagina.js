@@ -1,4 +1,4 @@
-// Fans Of · IDIOMA de las páginas de TEXTO de la web (privacidad, condiciones, borrar la cuenta, energía y android): una sola fuente.
+// Fans Of · IDIOMA de las páginas de TEXTO de la web (privacidad, condiciones, borrar la cuenta, energía y prueba cerrada en Android): una sola fuente.
 // Estas páginas traen sus textos dos veces, en bloques lang="es" y lang="en"; estilo/texto.css solo enseña el bloque con la clase «on».
 // Aquí se marca el idioma que decide IDIOMA_WEB (idioma-web.js, cargado antes).
 // El propio <html> lleva lang: se le pone el idioma elegido ANTES de marcar (texto.css solo esconde los bloques dentro del <body>).

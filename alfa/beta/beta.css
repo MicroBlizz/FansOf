@@ -1,0 +1,23 @@
+/* Fans Of · PRUEBA CERRADA EN ANDROID (beta/index.html): las tarjetas de cada juego con sus tres pasos, encima de estilo/texto.css. Las tarjetas las pinta beta.js. */
+/* aquí cada bloque de idioma va sin la caja grande de texto.css: las cajas son las tarjetas y la ayuda */
+main > [lang] { background: none; border: 0; box-shadow: none; padding: 0; }
+.intro { color: var(--ink-dim); font-size: 17px; }
+.juego { margin: 18px 0; padding: 16px; border-radius: 16px; background: var(--tray); border: 3px solid var(--outline); box-shadow: 0 5px 0 var(--outline); }
+.juego:target { border-color: var(--gold); }
+.cab { display: flex; gap: 12px; align-items: center; margin-bottom: 6px; }
+.cab img { width: 58px; height: 58px; border-radius: 14px; border: 3px solid var(--outline); }
+.cab b { display: block; font-size: 21px; color: var(--ink); }
+.cab small { display: inline-block; margin-top: 2px; padding: 1px 8px; border-radius: 8px; background: #15803d; color: #fff; font-weight: 700; font-size: 13px; }
+ol.pasos { list-style: none; padding: 0; margin: 8px 0 0; counter-reset: p; }
+ol.pasos li { counter-increment: p; position: relative; padding: 12px 0 12px 46px; border-top: 2px dashed rgba(255, 255, 255, .12); }
+ol.pasos li::before { content: counter(p); position: absolute; left: 0; top: 12px; width: 34px; height: 34px; border-radius: 50%; background: var(--gold); color: var(--outline); font: 22px/36px 'Luckiest Guy', sans-serif; text-align: center; border: 3px solid var(--outline); }
+ol.pasos b { color: var(--ink); font-size: 17px; }
+ol.pasos p { margin: 2px 0 8px; color: var(--ink-dim); font-size: 15px; }
+.boton { display: block; text-align: center; padding: 11px; border-radius: 12px; background: var(--player); color: #fff; font-weight: 800; text-decoration: none; border: 3px solid var(--outline); box-shadow: 0 4px 0 var(--outline); font-size: 17px; }
+.boton.play { background: #15803d; }
+.boton:hover, .boton:focus-visible { filter: brightness(1.12); outline: none; }
+.aviso { margin: 18px 0; padding: 14px 16px; border-radius: 14px; background: var(--tray); border: 3px solid var(--outline); color: var(--ink-dim); text-align: center; }
+.ayuda { margin: 18px 0; padding: 14px 16px; border-radius: 14px; background: var(--panel-2); border: 3px solid var(--outline); }
+.ayuda h2 { margin: 0 0 6px; font-size: 19px; color: var(--gold); }
+.ayuda li { color: var(--ink-dim); margin: 6px 0; font-size: 15px; }
+.porque { color: var(--ink-dim); font-size: 14px; font-style: italic; }

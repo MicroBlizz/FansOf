@@ -58,7 +58,7 @@ const CUENTA_AJUSTES = (() => {
     const enlace = (txt, href) => { const a = document.createElement('a'); a.className = 'boton sec'; a.href = href; a.textContent = txt; f.append(a); };
     if (alfa) enlace(t('IR A LA ALFA'), base + 'alfa/');
     if (admin) enlace(t('IR A GESTIÓN'), base + 'gestion/?seccion=tablero');   // directo al tablero; /gestion entra sola con esta misma sesión (tarea #146)
-    if (alfa || beta || admin) { enlace(t('BETA EN ANDROID'), 'https://play.google.com/apps/internaltest/4699431656758562735'); f.lastChild.target = '_blank'; f.lastChild.rel = 'noopener'; }   // Prueba interna de Play: solo la ven los de la lista de testers
+    if (alfa || beta || admin) enlace(t('BETA EN ANDROID'), base + 'beta/');   // la página de la prueba cerrada de Play (web/beta/), en la misma pestaña; solo la ven los roles alfa, beta y admin
     caja.querySelector('.cu-borrar-sub').before(f);
   }
 

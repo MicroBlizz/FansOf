@@ -323,7 +323,14 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": true
+   "favorito": true,
+   "play": {
+    "paquete": "games.fansof.pop",
+    "grupo": "https://groups.google.com/g/fansof-probadores",
+    "probar": "https://play.google.com/apps/testing/games.fansof.pop",
+    "tienda": "https://play.google.com/store/apps/details?id=games.fansof.pop",
+    "icono": "games/pop/img/icono-192.png"
+   }
   },
   {
    "id": "snakes",

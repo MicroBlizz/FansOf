@@ -55,6 +55,7 @@ IDIOMA.add({
   // cuenta, favoritos y votos (biblioteca/cuenta-web.js y votos.js)
   "Entrar": "Log in",
   "Condiciones": "Terms",
+  "Probar en Android": "Test on Android",
   "ENTRAR": "LOG IN",
   "Mi cuenta": "My account",
   "Tablero": "Board",

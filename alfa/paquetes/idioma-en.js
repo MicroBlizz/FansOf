@@ -24,8 +24,8 @@ IDIOMA.add({
   "Qué guardamos de ti, para qué y cómo borrarlo.": "What we keep about you, why, and how to delete it.",
   "Caos primordial": "Primordial chaos",
   "Cómo funciona el caos primordial, la energía del juego online, y su versión ilimitada.": "How primordial chaos, the energy of online play, and its unlimited version work.",
-  "Android (versión de prueba)": "Android (test version)",
-  "Descarga los juegos como app para probarlos en el móvil.": "Download the games as an app to try them on your phone.",
+  "Prueba cerrada en Android": "Closed test on Android",
+  "Apúntate para probar nuestros juegos de Google Play antes que nadie.": "Sign up to try our Google Play games before anyone else.",
   "Las reglas del juego, juego limpio incluido.": "The rules of the game, fair play included.",
   "Contacto": "Contact",
   "Prensa, colaboraciones o permisos: fansofmicroblizz@gmail.com": "Press, collaborations or permissions: fansofmicroblizz@gmail.com",
@@ -183,6 +183,7 @@ IDIOMA.add({
   // cuenta, favoritos y votos (biblioteca/cuenta-web.js y votos.js)
   "Entrar": "Log in",
   "Condiciones": "Terms",
+  "Probar en Android": "Test on Android",
   "ENTRAR": "LOG IN",
   "Mi cuenta": "My account",
   "Tablero": "Board",

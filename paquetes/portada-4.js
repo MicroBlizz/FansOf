@@ -590,7 +590,7 @@ const TARJETAS = [...document.querySelectorAll('section.game')];
 AGRUPAR.colocar(TARJETAS);
 function datosDe(s) {
   return {
-    id: s.id, nombre: s.querySelector('h2').textContent, texto: s.querySelector('p').textContent, jugar: s.querySelector('a.play').getAttribute('href'), apk: s.dataset.apk || '',
+    id: s.id, nombre: s.querySelector('h2').textContent, texto: s.querySelector('p').textContent, jugar: s.querySelector('a.play').getAttribute('href'), apk: s.dataset.apk || '', android: (s.querySelector('a.android') || { getAttribute: () => '' }).getAttribute('href') || '',
     color: s.style.getPropertyValue('--wc'), tipo: s.dataset.tipo || '', horizontal: 'horizontal' in s.dataset, archivo: s.dataset.archivo || '',
     etiquetas: (s.dataset.etiquetas || '').split('·').map(x => x.trim()).filter(Boolean),
     capturas: (s.dataset.capturas || '').split(/\s+/).filter(Boolean).map(f => CAPTURAS + f),
@@ -723,6 +723,9 @@ function abrirFicha(id, desdeHash, animada, origen) {   // origen: la tarjeta qu
   const apk = document.getElementById('fi-apk');   // DESCARGAR APK: solo en la alfa y en los juegos que tienen APK de prueba (release apk-latest del repo público)
   apk.hidden = !(NUCLEO.alfa && d.apk);
   if (d.apk) apk.href = 'https://github.com/MicroBlizz/FansOf/releases/download/apk-latest/fansof-' + d.apk + '.apk';
+  const android = document.getElementById('fi-android');   // ANDROID: solo en los juegos con prueba cerrada en Google Play (la tarjeta lleva a.android hacia beta/#<id>, juegos.json lo comprueba)
+  android.hidden = !d.android;
+  if (d.android) android.href = d.android;
   document.getElementById('fi-ver').textContent = (e && e.ver) || '—';
   document.getElementById('fi-tipo').textContent = d.tipo || '—';
   document.getElementById('fi-texto').textContent = d.texto;
@@ -1154,7 +1157,7 @@ const CUENTA_AJUSTES = (() => {
     const enlace = (txt, href) => { const a = document.createElement('a'); a.className = 'boton sec'; a.href = href; a.textContent = txt; f.append(a); };
     if (alfa) enlace(t('IR A LA ALFA'), base + 'alfa/');
     if (admin) enlace(t('IR A GESTIÓN'), base + 'gestion/?seccion=tablero');   // directo al tablero; /gestion entra sola con esta misma sesión (tarea #146)
-    if (alfa || beta || admin) { enlace(t('BETA EN ANDROID'), 'https://play.google.com/apps/internaltest/4699431656758562735'); f.lastChild.target = '_blank'; f.lastChild.rel = 'noopener'; }   // Prueba interna de Play: solo la ven los de la lista de testers
+    if (alfa || beta || admin) enlace(t('BETA EN ANDROID'), base + 'beta/');   // la página de la prueba cerrada de Play (web/beta/), en la misma pestaña; solo la ven los roles alfa, beta y admin
     caja.querySelector('.cu-borrar-sub').before(f);
   }
 

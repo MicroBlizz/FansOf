@@ -1,4 +1,4 @@
-// Fans Of · MENÚ de las páginas de la web (portada, lore, privacidad, condiciones, borrar la cuenta, energía, android y apóyanos): UNA sola fuente, para que sea el mismo en todas.
+// Fans Of · MENÚ de las páginas de la web (portada, lore, privacidad, condiciones, borrar la cuenta, energía, prueba cerrada en Android y apóyanos): UNA sola fuente, para que sea el mismo en todas.
 // Se pone en cada página justo donde va el menú, detrás de idioma-web.js:  <script src="menu.js" data-base="" data-core="1" data-pagina="lore"></script>
 //   data-base: '' en la portada y '../' en las demás · data-pagina: la que resalta · data-core="1": la página traduce con core (portada y lore).
 // Pinta, de forma síncrona (lo que venga después ya lo encuentra):
@@ -14,7 +14,7 @@
 (() => {
   const s = document.currentScript, b = s.dataset.base || '', pagina = s.dataset.pagina || '', conCore = s.dataset.core === '1';
   const EN = { Inicio: 'Home', Novedades: 'News', Biblioteca: 'Library', Lore: 'Lore', Privacidad: 'Privacy', Condiciones: 'Terms', Entrar: 'Log in', 'Mi cuenta': 'My account',
-    Juegos: 'Games', Votar: 'Vote', Accesos: 'Shortcuts', 'Apóyanos': 'Support us', Tablero: 'Board' };
+    Juegos: 'Games', Votar: 'Vote', Accesos: 'Shortcuts', 'Apóyanos': 'Support us', Tablero: 'Board', 'Probar en Android': 'Test on Android' };
   const en = IDIOMA_WEB.elegido() === 'en';
   const t = x => (en && !conCore && EN[x]) || x;   // con core lo traduce la propia página
   const ICONOS = {   // trazos sencillos con el contorno de Fans Of: nada de emojis
@@ -33,7 +33,7 @@
   const arriba = '<nav class="menu" aria-label="Menú">\n  '
     + `<a class="pn pn-logo ol" href="${b}#inicio" translate="no">FANS OF</a>`
     + a(b + '#inicio', 'Inicio') + a(b + '#novedades', 'Novedades', '', 'abrir-novedades') + a(b + '#biblioteca', 'Biblioteca')
-    + a(b + 'lore/', 'Lore', on('lore')) + a(b + 'privacidad/', 'Privacidad', on('privacidad')) + a(b + 'condiciones/', 'Condiciones', on('condiciones'))
+    + a(b + 'lore/', 'Lore', on('lore')) + a(b + 'privacidad/', 'Privacidad', on('privacidad')) + a(b + 'condiciones/', 'Condiciones', on('condiciones')) + a(b + 'beta/', 'Probar en Android', on('beta'))
     + `<a class="pn pn-apoya${pagina === 'apoyanos' ? ' on" aria-current="page' : ''}" href="${b}apoyanos/">${t('Apóyanos')}</a>`
     + '\n  <a href="' + b + '#cuenta" id="m-cuenta" class="m-cuenta">' + t('Entrar') + '</a>'
     + '\n  <span class="idiomas"><a href="#" data-idioma="es" translate="no">ES</a> · <a href="#" data-idioma="en" translate="no">EN</a> · <a href="#" data-idioma="">Auto</a></span>\n</nav>';

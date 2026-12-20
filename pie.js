@@ -1,4 +1,4 @@
-// Fans Of · PIE de las páginas de la web (inicio, privacidad, condiciones, lore, energía, android, gestión): los enlaces a las REDES (X y Discord), el © y la ETIQUETA DE BUILD, para saber qué versión se está viendo.
+// Fans Of · PIE de las páginas de la web (inicio, privacidad, condiciones, lore, energía, prueba cerrada, gestión): los enlaces a las REDES (X y Discord), el © y la ETIQUETA DE BUILD, para saber qué versión se está viendo.
 // La etiqueta sale de build.json, que escribe quien despliega: la alfa (herramientas/alfa.py: «alfa b<nº> · <commit>») y la release (herramientas/publicar.py: «release · <commit>»).
 // En local (sin build.json) pone «build local». Si la página ya trae su línea de ©, con id="pie-fansof", solo le añade la etiqueta; si no, crea la línea.
 // Se carga con <script src="…/pie.js" defer></script> desde cada página, detrás de idioma-web.js (el idioma). Su aspecto, en estilo/web.css (/gestion, que no la carga, lo trae en su hoja).

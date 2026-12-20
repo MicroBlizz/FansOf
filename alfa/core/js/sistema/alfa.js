@@ -1,12 +1,10 @@
 // Fans Of · ALFA: la puerta y la franja de la copia de pruebas (la carpeta /alfa/ de la web, que pone sola la Action alfa.yml; ver PLAN-REPOS.md).
-// En la release no hace nada. En /alfa/: franja «ALFA <hash>» abajo y, sin cuenta con el rol «alfa», una pantalla «Solo probadores» en vez del juego.
+// En la release no hace nada. En /alfa/: franja «ALFA <hash>» abajo y, sin cuenta con el rol «alfa», se va a la librería de la alfa con el aviso «Solo probadores».
 // El rol lo lleva CUENTA.roles (core/js/cuenta/, ADR 097): se recuerda 6 horas por cuenta (así no se pregunta en cada carga) y se vuelve a comprobar de fondo.
 'use strict';
 (() => {
   if (!NUCLEO.alfa) return;
   const [build, hash] = (String(NUCLEO.version).split('-a')[1] || '').split('.');   // «<versión>-a<build>.<hash>»
-  const base = location.pathname.split('/alfa/')[0] + '/';   // la librería, un nivel por encima de alfa/
-  const T = typeof tr === 'function' ? tr : x => x;
 
   // la franja: siempre visible y no estorba: no recibe toques. FLOTANTES la pone en su sitio de serie, que no pisa el botón DEV, y desde el
   // panel DEV se manda a otro borde (ADR 217)
@@ -16,27 +14,19 @@
   const poner = () => { document.body.append(franja); FLOTANTES.movible(franja, { id: 'alfa', borde: 'arriba', a: 0.5, arrastre: false }); };
   document.body ? poner() : window.addEventListener('DOMContentLoaded', poner);
 
-  function puerta(motivo) {   // el juego se quita de en medio y queda esta pantalla
-    if (typeof SPLASH !== 'undefined') SPLASH.retira();   // si la pantalla de carga sigue ahí, se quita: manda esta
-    document.body.replaceChildren();
-    const caja = document.createElement('div');
-    caja.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#20102c;color:#fff;font:600 16px/1.4 system-ui,sans-serif;text-align:center;padding:24px';
-    const dentro = document.createElement('div'); dentro.style.cssText = 'max-width:420px';
-    const h = document.createElement('h1'); h.textContent = T('SOLO PROBADORES'); h.style.cssText = 'font:900 28px system-ui,sans-serif;margin:0 0 12px';
-    const p = document.createElement('p'); p.textContent = T(motivo);
-    const botones = document.createElement('div'); botones.style.cssText = 'display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px';
-    const boton = (txt, fn) => { const b = document.createElement('button'); b.textContent = T(txt); b.onclick = fn; b.style.cssText = 'font:800 15px system-ui,sans-serif;padding:10px 16px;border-radius:10px;border:3px solid #20102c;background:#ffcb3d;color:#20102c;cursor:pointer'; return b; };
-    if (typeof CUENTA !== 'undefined' && CUENTA.invitadoDeVerdad) botones.append(boton('ENTRAR CON GOOGLE', () => CUENTA.entrarConGoogle().catch(e => { p.textContent = e.message; })));   // con la cuenta de verdad: el «Ver como invitado» del panel DEV (ADR 227) no cuenta aquí
-    botones.append(boton('VOLVER A LA LIBRERÍA', () => { location.href = base; }));
-    dentro.append(h, p, botones); caja.append(dentro); document.body.append(caja);
+  // Sin acceso, el juego se va: la página entera se cambia por la librería de la alfa, que pinta el aviso «Solo probadores» (web/biblioteca/puerta-alfa.js)
+  // y devuelve aquí a quien entra con el rol. Ir a otra página es lo único que para de verdad el bucle, la música y las promesas de cualquier juego;
+  // vaciar la página dejaba el juego vivo pidiendo lo que ya no estaba (tarea 698, ADR 441). No se toca nada antes de irse.
+  function puerta(motivo) {
+    location.replace(ALFA_PUERTA_REGLAS.destino(location, motivo) || ALFA_PUERTA_REGLAS.publica(location.pathname));
   }
 
   async function comprobar() {
     if (typeof CUENTA === 'undefined') return;
     const r = await CUENTA.roles.refrescar(['alfa']);
     if (!r.ok) {   // sin cuenta posible (archivo suelto, iframe del comparador…) no se exige nada; sin red, solo se juega con el rol recordado
-      if (r.error === 'sin-respuesta' && !CUENTA.roles.tiene('alfa')) puerta('No se ha podido comprobar tu acceso a la copia de pruebas. Revisa la conexión y recarga.');
-    } else if (!r.valor.roles.tiene('alfa')) puerta(CUENTA.invitadoDeVerdad ? 'Esta es la copia de pruebas de Fans Of. Entra con tu cuenta de probador para jugar.' : 'Esta cuenta no tiene acceso a la copia de pruebas. Pídelo a Microblizz.');
+      if (r.error === 'sin-respuesta' && !CUENTA.roles.tiene('alfa')) puerta('sin-red');
+    } else if (!r.valor.roles.tiene('alfa')) puerta(CUENTA.invitadoDeVerdad ? 'invitado' : 'sin-rol');
   }
 
   if (typeof CUENTA !== 'undefined' && CUENTA.roles.tiene('alfa')) setTimeout(comprobar, 5000);   // recordado: juega ya y se vuelve a mirar de fondo

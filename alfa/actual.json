@@ -1,8 +1,8 @@
 {
- "build": 2024,
- "hash": "10cf579",
- "fecha": "2026-12-20T01:34:58Z",
- "mensaje": "Prueba del SQL 265: el «sin datos, null» ya no caduca con la fecha",
+ "build": 2025,
+ "hash": "49a09e2",
+ "fecha": "2026-12-20T02:19:55Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-5mid9d",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

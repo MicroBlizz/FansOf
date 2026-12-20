@@ -15,8 +15,8 @@ const PP_ASOMA = (() => {
   function empieza(id) {
     Object.assign(est, { id, fase: 'fuera', t0: 0, txt: '', dichas: 0, cositas: [], puf: -Infinity });
     if (!id) return;
-    for (const k of ['f-arcoiris', 'f-corazon', 'f-estrellita', 'f-gota', 'as-bocadillo', 'as-puf']) if (!PP_IMG[k]) ppCargaUna(k, ppRuta('img-liso/' + k + '.png'), () => new Image());
-    for (const a of ['saluda', 'fastidio']) if (!PP_IMG['an-' + id + '-' + a]) ppCargaUna('an-' + id + '-' + a, ppRuta('img-liso/an-' + id + '-' + a + '.webp'), () => new Image());
+    for (const k of ['f-arcoiris', 'f-corazon', 'f-estrellita', 'f-gota', 'as-bocadillo', 'as-puf']) if (!PP_IMG[k]) ppCargaUna(k, ppDibujoRuta(k), () => new Image());
+    for (const a of ['saluda', 'fastidio']) if (!PP_IMG['an-' + id + '-' + a]) ppCargaUna('an-' + id + '-' + a, ppDibujoRuta('an-' + id + '-' + a, '.webp'), () => new Image());
   }
   // sale a decir `txt` (ya traducido); si ya está fuera saludando, cambia la frase
   function habla(txt, t) {

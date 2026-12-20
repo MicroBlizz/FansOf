@@ -1975,7 +1975,7 @@ const PP_POPS_JUEGO = (() => {
       const k = R.sprite(id, e);
       if (ppTieneImg(k) || pedidos.has(k)) continue;
       pedidos.add(k);
-      ahora.push(ppCargaUna(k, ppRuta('img-liso/' + k + '.png'), () => new Image()));
+      ahora.push(ppCargaUna(k, ppDibujoRuta(k), () => new Image()));
     }
     return Promise.all(ahora);
   }
@@ -2334,11 +2334,13 @@ const PP_CARGA = (() => {
   /* ---------- pedir dibujos: sin repetir y sin estorbar ---------- */
   const vuelo = new Map();   // las claves que ahora mismo bajan → su promesa (true si llegó): una clave en vuelo no se vuelve a pedir
   let crea = () => new Image(), cola = null, colaOpcional = [], bajada = null;
-  const TROZO = 10, SEGURA_MS = 10000;
+  // TROZO 20 (tarea 869): con la portada en marcha el navegador casi nunca está en reposo y cada trozo espera el tope de `cede` (1 s); medido
+  // emulado (CPU x6, 4G lenta), la tanda baja de ~55 s con trozos de 10 a ~30 s con 20, sin tareas largas mayores (con 30 asomó una de 284 ms)
+  const TROZO = 20, SEGURA_MS = 10000;
   const una = k => {
     if (ppTieneImg(k)) return Promise.resolve(true);
     if (vuelo.has(k)) return vuelo.get(k);
-    const p = ppCargaUna(k, ppRuta((PP_LISO ? 'img-liso/' : 'img/') + k + '.png'), crea).then(ok => { vuelo.delete(k); return ok; });
+    const p = ppCargaUna(k, ppDibujoRuta(k), crea).then(ok => { vuelo.delete(k); return ok; });
     vuelo.set(k, p);
     return p;
   };
@@ -5542,7 +5544,7 @@ function ppRetosRepetibles(region) {
   return Object.keys(tiene).filter(id => PP_COMP.INFO[id] && PP_COMP.INFO[id].pag === pag);
 }
 // la ruta de un dibujo de img-liso/ (los sellos no van en la carga de dibujos: se piden al enseñarlos)
-const ppRetosImg = k => new URL('img-liso/' + k + '.png', document.baseURI).href;
+const ppRetosImg = k => ppDibujoRuta(k);
 // el aviso flotante de lo cumplido (el mismo de los compañeros, css/companeros.css)
 function ppRetosAviso(texto, img) {
   let caja = $pp('#pp-via-avisos');
@@ -6754,7 +6756,7 @@ const PP_EVENTO_VISTA = Object.freeze((() => {
 const PP_EVENTO_DIBUJO = Object.freeze((() => {
   const svg = (cuerpo, vista = 64) => `<svg viewBox="0 0 ${vista} ${vista}" aria-hidden="true">${cuerpo}</svg>`;
   // la imagen de Yoshi si ya está (ppTieneImg), o lo de código
-  const arte = (clave, px, codigo) => (ppTieneImg(clave) ? `<img class="pp-ev-arte" src="img-liso/${clave}.png" alt="" style="width:${px}px;height:${px}px">` : codigo);
+  const arte = (clave, px, codigo) => (ppTieneImg(clave) ? `<img class="pp-ev-arte" src="${ppDibujoRuta(clave)}" alt="" style="width:${px}px;height:${px}px">` : codigo);
   // los tres brazos del copo (cada uno cruza el centro), con sus ramitas
   const brazos = [0, 60, 120].map(a => `<path d="M32 7V57M25.5 14l6.5 6.5 6.5-6.5M25.5 50l6.5-6.5 6.5 6.5" transform="rotate(${a} 32 32)"/>`).join('');
   const COPO = svg(`<g fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#3d8fd1" stroke-width="8.5">${brazos}</g><g stroke="#fff" stroke-width="4.5">${brazos}</g></g>`
@@ -6777,7 +6779,7 @@ const PP_EVENTO_DIBUJO = Object.freeze((() => {
   // la guirnalda de arriba: cuatro cuelgues con lucecitas de colores (se ajusta al ancho; las bombillas siguen redondas)
   const LUCES = ['#ff3b5c', '#ffd64a', '#3ec86a', '#4aa8e8', '#ff7ec0'];
   const guirnalda = () => {
-    if (ppTieneImg('ev-guirnalda')) return '<img class="pp-ev-guirn" src="img-liso/ev-guirnalda.png" alt="">';   // la flocada de Yoshi; sin ella, la de código
+    if (ppTieneImg('ev-guirnalda')) return `<img class="pp-ev-guirn" src="${ppDibujoRuta('ev-guirnalda')}" alt="">`;   // la flocada de Yoshi; sin ella, la de código
     let luces = '', k = 0;
     for (let s = 0; s < 4; s++) for (const t of [0.12, 0.37, 0.63, 0.88]) {
       const x = (s + t) * 100, y = 4 + 52 * t * (1 - t), c = LUCES[k++ % LUCES.length];
@@ -6999,7 +7001,7 @@ function ppEventoCamino(E) {
 const PP_EVENTO_ALTO = 340;
 function ppEventoCaminoFlocado(caja) {
   caja.classList.add('pp-ev-flocado');
-  const img = (clase, src, estilo) => `<img class="${clase}" src="img-liso/${src}.png" alt="" style="${estilo}">`;
+  const img = (clase, src, estilo) => `<img class="${clase}" src="${ppDibujoRuta(src)}" alt="" style="${estilo}">`;
   let html = '';
   for (let k = 1; k < PP_EVENTO_PUNTOS.length; k++) {
     const [x1, y1] = PP_EVENTO_PUNTOS[k - 1], [x2, y2] = PP_EVENTO_PUNTOS[k];
@@ -7034,7 +7036,7 @@ function ppEventoTramo(T) {
   const p = document.createElement('div');
   p.className = `pp-ev-tramo pp-ev-t-${T.estado}` + (T.exclusivo ? ' pp-ev-excl' : '');
   const regalo = PP_EVENTO_VISTA.regalo(T, ppTieneImg);   // su regalo flocado (o null: la cajita de código)
-  p.innerHTML = `${T.exclusivo ? `<em>${tr('SOLO NAVIDAD')}</em>` : ''}<span class="pp-ev-bola pp-ev-r${T.k % 3}${regalo ? ' pp-ev-flocada' : ''}">${regalo ? `<img class="pp-ev-regalo" src="img-liso/${regalo}.png" alt="">` : ''}<i class="pp-ev-plato">${PP_EVENTO_DIBUJO.premio(T.premio, 34)}</i></span>`
+  p.innerHTML = `${T.exclusivo ? `<em>${tr('SOLO NAVIDAD')}</em>` : ''}<span class="pp-ev-bola pp-ev-r${T.k % 3}${regalo ? ' pp-ev-flocada' : ''}">${regalo ? `<img class="pp-ev-regalo" src="${ppDibujoRuta(regalo)}" alt="">` : ''}<i class="pp-ev-plato">${PP_EVENTO_DIBUJO.premio(T.premio, 34)}</i></span>`
     + `<small>${PP_EVENTO_DIBUJO.copoMini(16)}${T.copos}</small>${T.estado === 'listo' ? `<b class="pp-ev-recoge">${tr('¡Recoge!')}</b>` : ''}`;
   if (T.estado === 'listo') p.onclick = () => ppEventoRecoge(T.k);
   return p;
@@ -7180,7 +7182,7 @@ const ppFeriaAhora = () => new Date(Date.now() + (ppEsPruebas() ? SAVE.devFeria 
 const PP_FERIA_SUBE_MS = 1100;   // lo que tarda el globo recogido en irse al cielo (css/feria.css, pp-sube)
 const PP_FERIA_PUNTOS = [[20, 92], [50, 88], [80, 80], [70, 64], [40, 58], [18, 46], [42, 34], [74, 28], [58, 13], [26, 6]];
 // el ticket: el de Yoshi (fe-ticket, tarea 485) o, sin él, el vale dorado de código (css/feria.css)
-const ppTicketHtml = (grande = false) => (ppTieneImg('fe-ticket') ? `<img class="pp-tk pp-tk-arte${grande ? ' pp-tk-grande' : ''}" src="img-liso/fe-ticket.png" alt="">`
+const ppTicketHtml = (grande = false) => (ppTieneImg('fe-ticket') ? `<img class="pp-tk pp-tk-arte${grande ? ' pp-tk-grande' : ''}" src="${ppDibujoRuta('fe-ticket')}" alt="">`
   : `<span class="pp-tk${grande ? ' pp-tk-grande' : ''}"></span>`);
 
 /* ---------- el estado al día ---------- */
@@ -7292,7 +7294,7 @@ function ppFeriaIcono(p, px) {
   return ppIcono('i-' + Object.keys(p.ayudas)[0], px, '#ffd1ec');
 }
 // un globo de color (fe-globo-<color>, de Yoshi) o, sin el dibujo, el de código (css/feria.css)
-const ppFeriaGloboHtml = color => (ppTieneImg('fe-globo-' + color) ? `<img class="pp-globo" src="img-liso/fe-globo-${color}.png" alt="">`
+const ppFeriaGloboHtml = color => (ppTieneImg('fe-globo-' + color) ? `<img class="pp-globo" src="${ppDibujoRuta('fe-globo-' + color)}" alt="">`
   : `<i class="pp-globo pp-globo-${color}"></i>`);
 // los globitos de adorno que suben al cielo por detrás del camino (tarea 485); el azar es solo adorno
 const ppFeriaGlobitosHtml = () => `<div class="pp-feria-cielo" aria-hidden="true">${PP_FERIA_FIESTA.globitos(5, Math.random).map(g => `<span class="pp-feria-globito" `

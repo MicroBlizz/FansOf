@@ -14,7 +14,7 @@ function ppRegEstrellasMundo(m) {
 }
 // la burbuja de Pop de un mundo, con su estilo si lo tiene (macaron, helado…) y de su color: `estado` 'arriba' (la de las casillas) o 'abajo' (explotada). Ruta completa por la variable CSS
 // La ruta de un dibujo de img-liso/ para una variable CSS: completa y con su huella (ppRuta, ADR 276); el navegador lo baja solo si aún no está
-const ppRegUrl = k => `url(${new URL(ppRuta('img-liso/' + k + '.png'), document.baseURI).href})`;
+const ppRegUrl = k => `url(${new URL(ppDibujoRuta(k), document.baseURI).href})`;
 const ppRegBurbuja = (estilo, color, estado) => ppRegUrl(ppSpriteDeEstilo(estilo, color, estado));
 const ppRegColor = i => PP_COLORES[i % PP_COLORES.length];
 function ppRegPestanas(t) {

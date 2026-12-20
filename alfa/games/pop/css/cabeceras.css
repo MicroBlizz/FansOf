@@ -29,14 +29,14 @@
   background: linear-gradient(135deg, #ffd23a 25%, transparent 25%) 0 0 / 40px 40px, linear-gradient(225deg, #ffd23a 25%, transparent 25%) 0 0 / 40px 40px,
     linear-gradient(135deg, #ff6eb5 25%, transparent 25%) 20px 0 / 40px 40px, linear-gradient(225deg, #ff6eb5 25%, transparent 25%) 20px 0 / 40px 40px; }
 .pp-tarjeta .pp-cab-ranking h2 { font-size: 30px; }   /* «Ranking mundial» cabe en una línea entre la estrella y la X */
-.pp-cab-ranking .pp-cab-cara { display: block; background-image: url(../img-liso/i-estrella.png); }
-.pp-cab-duelos .pp-cab-cara { display: block; width: 84px; left: 16px; background-image: url(../img-liso/bi-duelo.png); }
+.pp-cab-ranking .pp-cab-cara { display: block; background-image: var(--pp-img-i-estrella, url(../img-liso/i-estrella.png)); }
+.pp-cab-duelos .pp-cab-cara { display: block; width: 84px; left: 16px; background-image: var(--pp-img-bi-duelo, url(../img-liso/bi-duelo.png)); }
 
 /* ---------- Pase: dorado con destellos y su entrada ---------- */
 .pp-cab-pase { --cab-trazo: #c27a00; border-bottom-color: #e89a00; padding-left: 96px; padding-right: 76px;
   background: radial-gradient(circle, rgba(255, 255, 255, 0.85) 3px, transparent 4px) 12px 8px / 62px 46px,
     radial-gradient(circle, rgba(255, 255, 255, 0.6) 5px, transparent 6px) 42px 30px / 62px 46px, linear-gradient(#ffe07a, #ffb82e); }
-.pp-cab-pase .pp-cab-cara { display: block; background-image: url(../img-liso/i-pase.png); }
+.pp-cab-pase .pp-cab-cara { display: block; background-image: var(--pp-img-i-pase, url(../img-liso/i-pase.png)); }
 
 /* ---------- Regalo: papel de lunares con su cinta y su lazo (sin repetir el regalo de dentro) ---------- */
 .pp-cab-regalo { --cab-trazo: #d94a3e; border-bottom-color: #f0685a; padding-left: 96px; padding-right: 76px;
@@ -50,12 +50,12 @@
 
 /* ---------- Compañeros: cielo con la nube ---------- */
 .pp-cab-companeros { --cab-trazo: #4aa6dc; background: linear-gradient(#aee0ff, #e4f5ff); border-bottom-color: #9fd3f2; padding-left: 108px; padding-right: 76px; }
-.pp-cab-companeros .pp-cab-cara { display: block; left: 18px; width: 88px; height: 64px; margin-top: -30px; background-image: url(../img-liso/f-nube.png); filter: drop-shadow(0 4px 0 rgba(90, 160, 210, 0.35)); }
+.pp-cab-companeros .pp-cab-cara { display: block; left: 18px; width: 88px; height: 64px; margin-top: -30px; background-image: var(--pp-img-f-nube, url(../img-liso/f-nube.png)); filter: drop-shadow(0 4px 0 rgba(90, 160, 210, 0.35)); }
 
 /* ---------- Amigos, buzón y corazones: rosa con corazones ---------- */
 .pp-cab-amigos { --cab-trazo: #e43d86; background: linear-gradient(#ffb3d6, #ff8cc0); border-bottom-color: #ff6eb5; }
 .pp-cab-amigos::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0.3; border-radius: 28px 28px 0 0;
-  background: url(../img-liso/i-vida.png) 6px 4px / 52px 52px, url(../img-liso/i-vida.png) 32px 30px / 52px 52px; }
+  background: var(--pp-img-i-vida, url(../img-liso/i-vida.png)) 6px 4px / 52px 52px, var(--pp-img-i-vida, url(../img-liso/i-vida.png)) 32px 30px / 52px 52px; }
 
 /* ---------- Memoria: verde menta con un pentagrama y sus notas ---------- */
 .pp-cab-memoria { --cab-trazo: #179e8a; border-bottom-color: #1fb39c;

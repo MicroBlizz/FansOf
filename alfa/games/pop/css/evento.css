@@ -18,7 +18,7 @@
 .pp-lado-evento .pp-ev-copo, .pp-lado-evento .pp-ev-arte { margin: 5px 0 9px; }
 
 /* la ventana: cielo azul claro a rosa melocotón, montañas y abetos abajo, copos y estrellitas de colores que caen, y arriba la guirnalda con el acebo */
-.pp-tarjeta.pp-ventana-evento { position: relative; background: url(../img-liso/ev-fondo-flocado.png) center bottom / cover no-repeat, url(../img-liso/ev-fondo.png) center bottom / cover no-repeat, linear-gradient(180deg, #b9e6ff 0%, #d9f1ff 38%, #ffe6e8 72%, #ffd9bd 100%); }
+.pp-tarjeta.pp-ventana-evento { position: relative; background: var(--pp-img-ev-fondo-flocado, url(../img-liso/ev-fondo-flocado.png)) center bottom / cover no-repeat, var(--pp-img-ev-fondo, url(../img-liso/ev-fondo.png)) center bottom / cover no-repeat, linear-gradient(180deg, #b9e6ff 0%, #d9f1ff 38%, #ffe6e8 72%, #ffd9bd 100%); }
 .pp-ventana-evento > :not(.pp-cab) { position: relative; z-index: 1; }
 .pp-ventana-evento > .pp-ev-cielo { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }
 .pp-ev-cielo span { position: absolute; top: -30px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px 1px rgba(255, 255, 255, 0.9); opacity: 0.95; animation: pp-ev-cae 9s linear infinite; }
@@ -108,7 +108,7 @@
 /* con el arte flocado de Yoshi: el regalo sobre un plato de nieve y el icono del premio en una chapita en su esquina (sin cajita de color ni lazo de código) */
 .pp-ev-flocada, .pp-ev-excl .pp-ev-flocada { width: 62px; height: 58px; margin-top: 4px; background: none; box-shadow: none; animation: none; overflow: visible; }
 .pp-ev-excl .pp-ev-flocada { width: 74px; height: 68px; animation: pp-ev-brillo 2.2s ease-in-out infinite; }
-.pp-ev-flocada::before { top: auto; bottom: -12px; left: 50%; width: 76px; height: 30px; margin-left: -38px; z-index: 0; filter: none; background: url(../img-liso/ev-plato.png) center / contain no-repeat; }
+.pp-ev-flocada::before { top: auto; bottom: -12px; left: 50%; width: 76px; height: 30px; margin-left: -38px; z-index: 0; filter: none; background: var(--pp-img-ev-plato, url(../img-liso/ev-plato.png)) center / contain no-repeat; }
 .pp-ev-flocada::after, .pp-ev-excl .pp-ev-flocada::after { display: none; }
 .pp-ev-regalo { position: relative; z-index: 1; display: block; width: 100%; height: 100%; object-fit: contain; }
 .pp-ev-flocada .pp-ev-plato { position: absolute; z-index: 2; right: -10px; bottom: -8px; width: 28px; height: 28px; box-shadow: 0 0 0 2px #ffb3c1; }

@@ -46,11 +46,13 @@ const PP_CARGA = (() => {
   /* ---------- pedir dibujos: sin repetir y sin estorbar ---------- */
   const vuelo = new Map();   // las claves que ahora mismo bajan → su promesa (true si llegó): una clave en vuelo no se vuelve a pedir
   let crea = () => new Image(), cola = null, colaOpcional = [], bajada = null;
-  const TROZO = 10, SEGURA_MS = 10000;
+  // TROZO 20 (tarea 869): con la portada en marcha el navegador casi nunca está en reposo y cada trozo espera el tope de `cede` (1 s); medido
+  // emulado (CPU x6, 4G lenta), la tanda baja de ~55 s con trozos de 10 a ~30 s con 20, sin tareas largas mayores (con 30 asomó una de 284 ms)
+  const TROZO = 20, SEGURA_MS = 10000;
   const una = k => {
     if (ppTieneImg(k)) return Promise.resolve(true);
     if (vuelo.has(k)) return vuelo.get(k);
-    const p = ppCargaUna(k, ppRuta((PP_LISO ? 'img-liso/' : 'img/') + k + '.png'), crea).then(ok => { vuelo.delete(k); return ok; });
+    const p = ppCargaUna(k, ppDibujoRuta(k), crea).then(ok => { vuelo.delete(k); return ok; });
     vuelo.set(k, p);
     return p;
   };

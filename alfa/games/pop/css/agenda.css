@@ -12,7 +12,7 @@
   background-image: linear-gradient(#ffe0ee 1.5px, transparent 1.5px), linear-gradient(90deg, #ffe0ee 1.5px, transparent 1.5px); background-size: 30px 30px;
   box-shadow: 0 14px 24px rgba(120, 20, 70, 0.35); outline: 3px dashed #ffb3da; outline-offset: -14px; touch-action: pan-y; }
 /* la tapa acolchada de Yoshi (ag-tapa, tarea 592) asoma detrás de las hojas */
-.pp-ag-tapa { position: absolute; left: 6px; top: 52px; right: 18px; bottom: 108px; background: url(../img-liso/ag-tapa.png) left center / 100% 100% no-repeat;
+.pp-ag-tapa { position: absolute; left: 6px; top: 52px; right: 18px; bottom: 108px; background: var(--pp-img-ag-tapa, url(../img-liso/ag-tapa.png)) left center / 100% 100% no-repeat;
   filter: drop-shadow(0 10px 14px rgba(120, 20, 70, 0.3)); pointer-events: none; }
 .pp-ag-hoja { position: absolute; inset: 26px 26px 18px 26px; display: flex; flex-direction: column; align-items: center; text-align: center; overflow: hidden; }
 .pp-ag-washi { position: absolute; left: -26px; top: -8px; width: 150px; height: auto; transform: rotate(-12deg); opacity: 0.92; z-index: 2; pointer-events: none; }

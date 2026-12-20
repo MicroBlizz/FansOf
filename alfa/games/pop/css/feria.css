@@ -58,7 +58,7 @@
 /* ---------- tarea 485 (Pepins, 30-11-2026): la ventana rediseñada, boceto A. Cielo de feria pintado por Yoshi (fe-fondo), las paradas
    cuelgan de globos de colores (fe-globo-<color>) que flotan y, al recogerlas, suben al cielo con un estallido de confeti; detrás
    suben globitos de adorno y cada toque suelta confeti (js/comun/feria/feria-fiesta-lienzo.js). Sin los dibujos, todo tiene su versión de código */
-.pp-tarjeta.pp-ventana-feria { background: url(../img-liso/fe-fondo.png) center bottom / cover no-repeat, linear-gradient(180deg, #bfe9ff 0%, #ffe3f1 60%, #fff3d6 100%); }
+.pp-tarjeta.pp-ventana-feria { background: var(--pp-img-fe-fondo, url(../img-liso/fe-fondo.png)) center bottom / cover no-repeat, linear-gradient(180deg, #bfe9ff 0%, #ffe3f1 60%, #fff3d6 100%); }
 .pp-ventana-feria .pp-sub { background: rgba(255, 255, 255, 0.88); border-radius: 16px; padding: 6px 12px; }
 .pp-ventana-feria .pp-feria { margin: 6px 0 20px; }
 .pp-tarjeta.pp-ventana-feria { padding-bottom: 110px; }   /* abajo se ve la feria del fondo, sin texto encima */

@@ -5,7 +5,7 @@
 const PP_EVENTO_DIBUJO = Object.freeze((() => {
   const svg = (cuerpo, vista = 64) => `<svg viewBox="0 0 ${vista} ${vista}" aria-hidden="true">${cuerpo}</svg>`;
   // la imagen de Yoshi si ya está (ppTieneImg), o lo de código
-  const arte = (clave, px, codigo) => (ppTieneImg(clave) ? `<img class="pp-ev-arte" src="img-liso/${clave}.png" alt="" style="width:${px}px;height:${px}px">` : codigo);
+  const arte = (clave, px, codigo) => (ppTieneImg(clave) ? `<img class="pp-ev-arte" src="${ppDibujoRuta(clave)}" alt="" style="width:${px}px;height:${px}px">` : codigo);
   // los tres brazos del copo (cada uno cruza el centro), con sus ramitas
   const brazos = [0, 60, 120].map(a => `<path d="M32 7V57M25.5 14l6.5 6.5 6.5-6.5M25.5 50l6.5-6.5 6.5 6.5" transform="rotate(${a} 32 32)"/>`).join('');
   const COPO = svg(`<g fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#3d8fd1" stroke-width="8.5">${brazos}</g><g stroke="#fff" stroke-width="4.5">${brazos}</g></g>`
@@ -28,7 +28,7 @@ const PP_EVENTO_DIBUJO = Object.freeze((() => {
   // la guirnalda de arriba: cuatro cuelgues con lucecitas de colores (se ajusta al ancho; las bombillas siguen redondas)
   const LUCES = ['#ff3b5c', '#ffd64a', '#3ec86a', '#4aa8e8', '#ff7ec0'];
   const guirnalda = () => {
-    if (ppTieneImg('ev-guirnalda')) return '<img class="pp-ev-guirn" src="img-liso/ev-guirnalda.png" alt="">';   // la flocada de Yoshi; sin ella, la de código
+    if (ppTieneImg('ev-guirnalda')) return `<img class="pp-ev-guirn" src="${ppDibujoRuta('ev-guirnalda')}" alt="">`;   // la flocada de Yoshi; sin ella, la de código
     let luces = '', k = 0;
     for (let s = 0; s < 4; s++) for (const t of [0.12, 0.37, 0.63, 0.88]) {
       const x = (s + t) * 100, y = 4 + 52 * t * (1 - t), c = LUCES[k++ % LUCES.length];

@@ -27,7 +27,7 @@ function ppDmCandado(c, x, y, s) {
   if (!PP_DM_CANDADO.im && typeof Image !== 'undefined') {
     const im = PP_DM_CANDADO.im = new Image();
     im.onerror = () => setTimeout(() => { PP_DM_CANDADO.im = null; }, 1000);   // si falla (la red del móvil), se vuelve a pedir al cabo de 1 s
-    im.src = ppRuta('img-liso/candado.svg');
+    im.src = ppDibujoRuta('candado', '.svg');
   }
   const im = PP_DM_CANDADO.im, k = s * 1.5;
   if (im && im.complete && im.naturalWidth) c.drawImage(im, x - k / 2, y - k / 2, k, k);

@@ -46,7 +46,7 @@ function ppRetosRepetibles(region) {
   return Object.keys(tiene).filter(id => PP_COMP.INFO[id] && PP_COMP.INFO[id].pag === pag);
 }
 // la ruta de un dibujo de img-liso/ (los sellos no van en la carga de dibujos: se piden al enseñarlos)
-const ppRetosImg = k => new URL('img-liso/' + k + '.png', document.baseURI).href;
+const ppRetosImg = k => ppDibujoRuta(k);
 // el aviso flotante de lo cumplido (el mismo de los compañeros, css/companeros.css)
 function ppRetosAviso(texto, img) {
   let caja = $pp('#pp-via-avisos');

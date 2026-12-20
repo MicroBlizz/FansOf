@@ -170,4 +170,8 @@ IDIOMA.add({
   "¡Qué pasada de combo!": "What an amazing combo!",
   "¡Eso ha sido increíble!": "That was incredible!",
   "¡Uooo, sigue así!": "Whoa, keep it up!",
+  // el Valle Arcoíris (tarea 902)
+  "El aspa de hielo solo se rompe si la tocas.": "The ice X-Pop only breaks if you tap it.",
+  "El aspa larga llega hasta el final de sus diagonales.": "The long X-Pop reaches the end of its diagonals.",
+  "El camaleón cambia: de aspa a cruz y vuelta.": "The chameleon changes: from X-Pop to cross and back.",
 });

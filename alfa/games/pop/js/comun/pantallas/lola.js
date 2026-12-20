@@ -61,6 +61,10 @@ const PP_TUTO = {
   w8n1: [{ t: 'Las burbujeantes hacen pop en todo su alrededor.' }],
   w9n1: [{ t: 'Un pétalo hace pop en toda su columna.' }],
   w10n1: [{ t: '¡El Espacio! Al final te espera el CEO espacial.' }],
+  // el Valle Arcoíris (región 2, tarea 902): las aspas nuevas, la primera vez de su mundo (y su página de la agenda)
+  w13n1: [{ t: 'El aspa de hielo solo se rompe si la tocas.' }],
+  w15n1: [{ t: 'El aspa larga llega hasta el final de sus diagonales.' }],
+  w16n1: [{ t: 'El camaleón cambia: de aspa a cruz y vuelta.' }],
   // el Mundo Píxel (región 3, tarea 614; frases de docs/pop/region-3/reglas.md): el túnel y la moneda, la primera vez de cada mundo
   w21n1: [{ t: 'Esta fila da la vuelta por los lados.' }],
   w22n1: [{ t: 'Ahora todas las filas dan la vuelta.' }],

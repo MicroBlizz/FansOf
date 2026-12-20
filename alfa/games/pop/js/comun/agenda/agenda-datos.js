@@ -20,6 +20,10 @@ const PP_AGENDA_DATOS = (() => {
       p('w5n1', 'La cereza', 'i-cereza'), p('w6n1', 'Todo mezclado', 'i-burbujas'), p('w7n1', 'El cohete', 'i-cohete'),
       p('w8n1', 'La burbujeante', 'f-gota'), p('w9n1', 'El pétalo', 'i-petalo'), p('w10n1', 'El Espacio', 'sl-ceoespacial'),
     ]),
+    // el Valle Arcoíris (región 2): las aspas que solo enseña su práctica guiada (tarea 902; las aspas y el aspa grande van en el Mundo Píxel, donde las dice Lola)
+    cap('valle', 'Valle Arcoíris', 'sl-ceoarcoiris', '#d9b8ff', [
+      p('w13n1', 'El aspa de hielo', 'i-copo'), p('w15n1', 'El aspa larga', 'i-estrella'), p('w16n1', 'El camaleón', 'pg-arcoiris'),
+    ]),
     // el Mundo Píxel (región 3, tarea 614; abierto a todos con la tarea 621)
     cap('pixel', 'Mundo Píxel', 'i-moneda', '#9fe8b0', [
       p('w21n1', 'El túnel', 'i-burbujas'), p('w22n1', 'Todas las filas', 'i-burbujas'), p('w23n1', 'Arriba y abajo', 'i-petalo'),

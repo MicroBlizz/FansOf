@@ -77,7 +77,7 @@ const PP_CARGA = (() => {
   function arranca(nueva = () => new Image(), mundo = null) {
     if (primera) return primera;
     crea = nueva;
-    const m = mundo === null ? R.mundoDeRun(SAVE.run, ppMundoDe, PP_TOTAL_NIVELES) : mundo;
+    const m = mundo === null ? R.mundoDeRun(SAVE.run, run => PP_AVANCE.abierto(ppAvanceEstado(run))) : mundo;
     const tandas = R.reparte(listaEntera(), contexto(), m);
     cola = tandas.segunda; colaOpcional = opcionalesTodos();
     primera = pide(tandas.primera).then(anota);

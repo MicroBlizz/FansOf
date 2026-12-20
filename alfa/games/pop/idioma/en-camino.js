@@ -19,4 +19,5 @@ IDIOMA.add({
   "¡Vamos a por el jefe!": "Let's go get the boss!",
   // la flechita del lateral derecho del camino (tarea 739, js/comun/tienda/lateral-globo.js)
   "Más": "More",
+  "El mundo {n}, {nombre}, ya te esperaba.": "World {n}, {nombre}, was already waiting for you.",   // la ventana del jefe con el siguiente ya abierto (tarea 902)
 });

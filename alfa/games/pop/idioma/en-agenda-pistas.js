@@ -110,4 +110,7 @@ IDIOMA.add({
   "Recoge los corazones que te manden tus amigos.": "Collect the hearts your friends send you.",
   "Abre Amigos y toca INVITAR.": "Open Friends and tap INVITE.",
   "Llega al Prado de las Mariposas.": "Reach Butterfly Meadow.",
+  "Llega al Lago de los Nenúfares.": "Reach Lily Pad Lake.",
+  "Llega al Campo de Girasoles.": "Reach Sunflower Field.",
+  "Llega a la Colmena Dorada.": "Reach the Golden Hive.",
 });

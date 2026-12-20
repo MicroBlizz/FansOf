@@ -857,6 +857,10 @@ IDIOMA.add({
   "¡Qué pasada de combo!": "What an amazing combo!",
   "¡Eso ha sido increíble!": "That was incredible!",
   "¡Uooo, sigue así!": "Whoa, keep it up!",
+  // el Valle Arcoíris (tarea 902)
+  "El aspa de hielo solo se rompe si la tocas.": "The ice X-Pop only breaks if you tap it.",
+  "El aspa larga llega hasta el final de sus diagonales.": "The long X-Pop reaches the end of its diagonals.",
+  "El camaleón cambia: de aspa a cruz y vuelta.": "The chameleon changes: from X-Pop to cross and back.",
 });
 
 ;
@@ -987,6 +991,10 @@ IDIOMA.add({
   "Es el premio de la agenda de Lola: complétala entera.": "It's the prize for Lola's diary: fill it all in.",
   "Agenda de Lola": "Lola's diary",
   "¡Y el marco «Agenda de Lola» para tu perfil!": "And the «Lola's diary» frame for your profile!",
+  // el capítulo del Valle Arcoíris (tarea 902)
+  "El aspa de hielo": "The ice X-Pop",
+  "El aspa larga": "The long X-Pop",
+  "El camaleón": "The chameleon",
 });
 
 ;
@@ -1102,6 +1110,9 @@ IDIOMA.add({
   "Recoge los corazones que te manden tus amigos.": "Collect the hearts your friends send you.",
   "Abre Amigos y toca INVITAR.": "Open Friends and tap INVITE.",
   "Llega al Prado de las Mariposas.": "Reach Butterfly Meadow.",
+  "Llega al Lago de los Nenúfares.": "Reach Lily Pad Lake.",
+  "Llega al Campo de Girasoles.": "Reach Sunflower Field.",
+  "Llega a la Colmena Dorada.": "Reach the Golden Hive.",
 });
 
 ;
@@ -1855,6 +1866,7 @@ IDIOMA.add({
   "¡Vamos a por el jefe!": "Let's go get the boss!",
   // la flechita del lateral derecho del camino (tarea 739, js/comun/tienda/lateral-globo.js)
   "Más": "More",
+  "El mundo {n}, {nombre}, ya te esperaba.": "World {n}, {nombre}, was already waiting for you.",   // la ventana del jefe con el siguiente ya abierto (tarea 902)
 });
 
 ;

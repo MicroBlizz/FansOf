@@ -20,4 +20,4 @@ PP_CFG.dueloCruz = Object.freeze({
 PP_CFG.dueloGente = Object.freeze({ turno: 60000, margen: 20000, ausente: 60000, fuera: 45000, latido: 5000, aviso: 15,
   // `pausa` (tarea 885): lo que puede parar tu reloj Lola en todo el duelo (su globo del primer duelo dura unos 3,5 s). Cabe en `margen` junto con lo que
   // ya cubría: la jugada que el rival ve reventar burbuja a burbuja (hasta 2,2 s), un reenvío de la entrega segura (3 s) y una mirada de cada lado (2 latidos)
-  pausa: 4000 });
+  pausa: 4000, lolaCada: 250 });   // lolaCada: cada cuánto se mira si habla Lola (ms)

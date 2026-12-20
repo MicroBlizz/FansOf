@@ -24,8 +24,7 @@ const PP_RAID_PELEA_VISTA = (() => {
       poses[k] = null;
       const im = new Image();
       im.onload = () => { poses[k] = im; };
-      const src = 'img-liso/' + k + '.png';
-      im.src = typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(src) : src;   // con su huella o su ?v= (ADR 276); en los tests, sin core, tal cual
+      im.src = ppDibujoRuta(k);   // con su huella o su ?v= (ADR 276)
     }
   }
   function de(r) {

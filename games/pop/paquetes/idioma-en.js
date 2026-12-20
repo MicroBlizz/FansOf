@@ -340,7 +340,7 @@ IDIOMA.add({
   "Cada 12 pops, hace pop en una burbujeante.": "Every 12 pops, it pops a fizzy bubble.",
   "Gatito de la suerte": "Lucky Kitty",
   "Fortuna": "Fortune",
-  "Al ganar un nivel nuevo, la mitad de monedas más.": "When you beat a new level, half as many coins again.",
+  "La mitad de monedas más en el premio de cada nivel.": "Half as many coins again in every level's reward.",
   "Astronauta": "Astronaut",
   "Lluvia de estrellas": "Star Shower",
   "Cada 18 pops caen estrellas sobre cuatro burbujas buenas.": "Every 18 pops stars fall on four good bubbles.",
@@ -857,6 +857,10 @@ IDIOMA.add({
   "¡Qué pasada de combo!": "What an amazing combo!",
   "¡Eso ha sido increíble!": "That was incredible!",
   "¡Uooo, sigue así!": "Whoa, keep it up!",
+  // el Valle Arcoíris (tarea 902)
+  "El aspa de hielo solo se rompe si la tocas.": "The ice X-Pop only breaks if you tap it.",
+  "El aspa larga llega hasta el final de sus diagonales.": "The long X-Pop reaches the end of its diagonals.",
+  "El camaleón cambia: de aspa a cruz y vuelta.": "The chameleon changes: from X-Pop to cross and back.",
 });
 
 ;
@@ -987,6 +991,10 @@ IDIOMA.add({
   "Es el premio de la agenda de Lola: complétala entera.": "It's the prize for Lola's diary: fill it all in.",
   "Agenda de Lola": "Lola's diary",
   "¡Y el marco «Agenda de Lola» para tu perfil!": "And the «Lola's diary» frame for your profile!",
+  // el capítulo del Valle Arcoíris (tarea 902)
+  "El aspa de hielo": "The ice X-Pop",
+  "El aspa larga": "The long X-Pop",
+  "El camaleón": "The chameleon",
 });
 
 ;
@@ -1102,6 +1110,9 @@ IDIOMA.add({
   "Recoge los corazones que te manden tus amigos.": "Collect the hearts your friends send you.",
   "Abre Amigos y toca INVITAR.": "Open Friends and tap INVITE.",
   "Llega al Prado de las Mariposas.": "Reach Butterfly Meadow.",
+  "Llega al Lago de los Nenúfares.": "Reach Lily Pad Lake.",
+  "Llega al Campo de Girasoles.": "Reach Sunflower Field.",
+  "Llega a la Colmena Dorada.": "Reach the Golden Hive.",
 });
 
 ;
@@ -1389,7 +1400,7 @@ IDIOMA.add({
   "Descarte": "Discard",
   "Tacha 3 burbujas que no hay que tocar.": "Crosses out 3 bubbles you must not tap.",
   "Tirita": "Plaster",
-  "+1 toque cada vez que hundes una fila entera.": "+1 tap every time you sink a whole row.",
+  "+1 toque cada vez que hundes una fila entera (el toque que gana no cuenta).": "+1 tap every time you sink a whole row (the winning tap doesn't count).",
   "Repetición": "Replay",
   "Al reintentar el nivel te enseña tu mejor intento.": "When you retry the level it shows you your best attempt.",
   "Vista previa": "Preview",
@@ -1426,7 +1437,7 @@ IDIOMA.add({
   "Doble fila": "Double row", "Una vez, haces pop en dos filas en el mismo turno.": "Once, you pop in two rows in the same turn.",
   "Pausa": "Pause", "En un turno tuyo la barra de estrellas no baja.": "On one of your turns the star bar doesn't go down.",
   "Foto de la solución": "Solution snapshot", "Te enseña la solución entera 2 segundos. Una vez.": "Shows you the whole solution for 2 seconds. Once.",
-  "Arranque": "Kickstart", "Al empezar, hace gratis los toques buenos de la primera fila.": "At the start, makes the right taps on the first row free.",
+  "Arranque": "Kickstart", "Los toques buenos de la primera fila no gastan toque.": "Right taps on the first row don't use up a tap.",
   "Guardar partida": "Save game", "Guardas el tablero y vuelves a ese momento cuando quieras. Una vez.": "Save the board and go back to that moment whenever you want. Once.",
   "Filas en verde": "Green rows", "Las filas que ya no necesitan más toques se ponen verdes.": "Rows that need no more taps turn green.",
   "Caliente o frío": "Hot or cold", "Tras cada toque, su barrita sube si te acercaste y baja si no.": "After each tap, its little bar goes up if you got closer and down if not."
@@ -1855,6 +1866,7 @@ IDIOMA.add({
   "¡Vamos a por el jefe!": "Let's go get the boss!",
   // la flechita del lateral derecho del camino (tarea 739, js/comun/tienda/lateral-globo.js)
   "Más": "More",
+  "El mundo {n}, {nombre}, ya te esperaba.": "World {n}, {nombre}, was already waiting for you.",   // la ventana del jefe con el siguiente ya abierto (tarea 902)
 });
 
 ;

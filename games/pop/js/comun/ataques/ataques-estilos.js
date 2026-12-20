@@ -26,8 +26,7 @@ const PP_ATAQUE_ESTILO = (() => {
     const im = new Image();
     im.onload = () => { imgs[pieza] = im; };
     im.onerror = () => { imgs[pieza] = false; };
-    const src = 'img-liso/fx-' + pieza + '.png';
-    im.src = typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(src) : src;   // con su huella o su ?v= (ADR 276); en los tests, sin core, tal cual
+    im.src = ppDibujoRuta('fx-' + pieza);   // con su huella o su ?v= (ADR 276)
     return null;
   }
 

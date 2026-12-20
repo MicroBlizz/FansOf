@@ -11,7 +11,7 @@
 .pp-pack.pp-apoyo-solo { grid-column: 1 / -1; }
 .pp-pack.pp-bloqueada { opacity: 0.92; }
 .pp-pack.pp-bloqueada .pp-candado { top: 8px; right: 8px; padding: 3px; gap: 0; }
-.pp-pack.pp-bloqueada .pp-candado i { position: static; width: 24px; height: 24px; margin: 0; padding: 0; background: url(../img-liso/candado.svg) center / contain no-repeat; }
+.pp-pack.pp-bloqueada .pp-candado i { position: static; width: 24px; height: 24px; margin: 0; padding: 0; background: var(--pp-img-candado, url(../img-liso/candado.svg)) center / contain no-repeat; }
 /* las ventanas: cuatro casillas del Fundador y las dos del café */
 .pp-apoyo-casillas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
 .pp-apoyo-casilla { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 76px; padding: 8px 6px; border: 3px solid #ffc22e; border-radius: 16px;

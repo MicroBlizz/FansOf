@@ -1,4 +1,4 @@
-// Fans Of · paquete paquetes/portada-4.js (construir, ADR 276): 24 archivos; la tabla de líneas va en paquetes/portada-4.js.lineas.json
+// Fans Of · paquete paquetes/portada-4.js (construir, ADR 276): 26 archivos; la tabla de líneas va en paquetes/portada-4.js.lineas.json
 // Fans Of · LA PORTADA · qué marcas lleva cada tarjeta tras los cambios de /gestion → Juegos (ADR 203). Regla pura: sin pantalla, almacenamiento ni red.
 // La usa biblioteca/portada-juegos.js. Cada tarjeta se describe con lo que dice el repo en su <section> de index.html:
 //   { id, tipo: 'Prototipo'|'Archivo', favorito, archivo: texto de data-archivo, alfa: lleva data-alfa }.
@@ -1607,6 +1607,142 @@ const CUENTA_WEB = (() => {
   }
   document.addEventListener('cuenta-cambio', pintar);
   window.addEventListener('load', () => setTimeout(pintar, 800));
+})();
+
+;
+// Fans Of · ALFA, las reglas de la puerta de probadores (tarea 698, ADR 441): adónde manda la puerta a quien no puede jugar la copia de pruebas y qué
+// lee la librería de esa dirección. Solo datos y cuentas con textos: sin DOM, sin red, sin reloj. Lo usan core/js/sistema/alfa.js (el juego se va
+// a la librería de la alfa, así se para entero) y web/biblioteca/puerta-alfa.js (pinta el aviso y, con el rol, devuelve al juego).
+'use strict';
+const ALFA_PUERTA_REGLAS = (() => {
+  // por qué no se puede jugar: la clave va en la dirección y la frase la traduce quien la pinta
+  const MOTIVOS = Object.freeze({
+    'sin-red': 'No se ha podido comprobar tu acceso a la copia de pruebas. Revisa la conexión y recarga.',
+    invitado: 'Esta es la copia de pruebas de Fans Of. Entra con tu cuenta de probador para jugar.',
+    'sin-rol': 'Esta cuenta no tiene acceso a la copia de pruebas. Pídelo a Microblizz.',
+  });
+  const CARPETA = '/alfa/';
+
+  // la raíz de la alfa de una ruta («/alfa/» o «/FansOf/alfa/»), o null si la ruta no está dentro
+  function raiz(ruta) {
+    const i = String(ruta || '').indexOf(CARPETA);
+    return i < 0 ? null : ruta.slice(0, i + CARPETA.length);
+  }
+
+  // la vuelta, limpia, si es válida: una ruta de esta misma web (empieza por una sola «/», sin «\» ni caracteres de control ni espacios, que el
+  // navegador quitaría), dentro de la alfa y que no sea la propia librería de la alfa. Se pasa por el lector de direcciones con un origen de
+  // mentira y tiene que seguir en él. Si no, null.
+  const ORIGEN = 'https://misma-web.invalid';
+  function vuelta(v) {
+    if (typeof v !== 'string' || !v.startsWith('/') || v.startsWith('//') || /[\\\s\u0000-\u001F\u007F]/.test(v)) return null;
+    let u; try { u = new URL(v, ORIGEN); } catch (e) { return null; }   // una ruta que no se puede leer no es una vuelta (resultado con nombre: null)
+    if (u.origin !== ORIGEN) return null;
+    const r = raiz(u.pathname);
+    return r && u.pathname !== r ? u.pathname + u.search + u.hash : null;
+  }
+
+  // la dirección de la librería de la alfa con el motivo y la vuelta; null si no estamos en la alfa o el motivo no existe
+  // ubicacion: { pathname, search, hash } (el location de la página)
+  function destino(ubicacion, motivo) {
+    const r = raiz(ubicacion && ubicacion.pathname);
+    if (!r || !Object.hasOwnProperty.call(MOTIVOS, motivo)) return null;
+    const v = vuelta(ubicacion.pathname + (ubicacion.search || '') + (ubicacion.hash || ''));
+    return r + '?puerta=' + encodeURIComponent(motivo) + (v ? '&vuelta=' + encodeURIComponent(v) : '');
+  }
+
+  // lo que trae la dirección de la librería: { motivo, vuelta } (vuelta null si falta o no es válida), o null si no hay puerta
+  function lee(busqueda) {
+    const p = new URLSearchParams(busqueda || '');
+    const motivo = p.get('puerta');
+    if (!motivo || !Object.hasOwnProperty.call(MOTIVOS, motivo)) return null;
+    return { motivo, vuelta: vuelta(p.get('vuelta')) };
+  }
+
+  // la búsqueda sin los parámetros de la puerta (para dejar la dirección limpia al cerrar el aviso)
+  function sinPuerta(busqueda) {
+    const p = new URLSearchParams(busqueda || '');
+    p.delete('puerta'); p.delete('vuelta');
+    const s = p.toString();
+    return s ? '?' + s : '';
+  }
+
+  // la librería pública, por encima de la alfa (adonde lleva «VOLVER A LA LIBRERÍA»)
+  const publica = ruta => (raiz(ruta) || CARPETA).slice(0, -CARPETA.length + 1);
+
+  // qué hace la librería con una puerta pendiente: puerta { motivo, vuelta } o null; cuenta { comprobada, alfa, invitado } (comprobada: el servidor
+  // ha contestado; invitado: invitado de verdad, sin cuenta guardada). Devuelve { accion: 'nada' | 'volver' | 'cerrar' | 'aviso', a?, motivo? }
+  function decide(puerta, cuenta) {
+    if (!puerta) return { accion: 'nada' };
+    if (cuenta.alfa) return puerta.vuelta ? { accion: 'volver', a: puerta.vuelta } : { accion: 'cerrar' };   // con el rol (recordado o recién visto), a jugar
+    if (!cuenta.comprobada) return { accion: 'aviso', motivo: puerta.motivo };   // sin respuesta del servidor: el motivo con el que llegó
+    return { accion: 'aviso', motivo: cuenta.invitado ? 'invitado' : 'sin-rol' };
+  }
+
+  return Object.freeze({ MOTIVOS, raiz, vuelta, destino, lee, sinPuerta, publica, decide });
+})();
+if (typeof module !== 'undefined') module.exports = ALFA_PUERTA_REGLAS;
+
+;
+// Fans Of · la puerta de probadores en la librería de la alfa (tarea 698, ADR 441). Un juego de la alfa abierto sin el rol «alfa» se va aquí
+// (core/js/sistema/alfa.js) con ?puerta=<motivo>&vuelta=<juego>: se pinta el aviso «SOLO PROBADORES» encima de la librería, con ENTRAR CON GOOGLE
+// (sin cuenta guardada) y VOLVER A LA LIBRERÍA (la pública). Si la cuenta tiene el rol, vuelve sola al juego. La puerta pendiente se guarda en la
+// pestaña (sessionStorage) porque la vuelta de Google trae la página sin su búsqueda. Reglas puras en core/js/sistema/alfa-puerta-reglas.js.
+// Usa lo que define index.html: t(), CUENTA.
+'use strict';
+(() => {
+  const R = ALFA_PUERTA_REGLAS, CLAVE = 'fansof-alfa-puerta';
+  if (!R.raiz(location.pathname)) return;   // solo la librería de la alfa: la pública nunca pinta la puerta (ni con ?puerta= ni con una pendiente)
+  const guardada = () => { try { return R.lee(sessionStorage.getItem(CLAVE) || ''); } catch (e) { console.error('puerta alfa: no se lee la pestaña', e); return null; } };
+  const guarda = q => { try { if (q) sessionStorage.setItem(CLAVE, q); else sessionStorage.removeItem(CLAVE); } catch (e) { console.error('puerta alfa: no se guarda en la pestaña', e); } };
+
+  const deLaDireccion = R.lee(location.search);
+  if (deLaDireccion) guarda(location.search);
+  const puerta = deLaDireccion || guardada();
+  if (!puerta) return;
+  const conCuenta = typeof CUENTA !== 'undefined';
+  let caja = null;
+  // sin cuenta guardada: invitado de verdad, o ninguna cuenta (la librería no crea invitados; el juego sí)
+  const sinCuentaGuardada = () => conCuenta && (!CUENTA.usuario || !!CUENTA.invitadoDeVerdad);
+
+  function quita() { if (caja) caja.remove(); caja = null; document.body.style.overflow = ''; }
+  function cierra() {   // se olvida la puerta y la dirección queda limpia
+    guarda(null); quita();
+    history.replaceState(null, '', location.pathname + R.sinPuerta(location.search) + location.hash);
+  }
+  const boton = (txt, fn) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = t(txt); b.addEventListener('click', fn);
+    b.style.cssText = 'font:800 15px system-ui,sans-serif;padding:10px 16px;border-radius:10px;border:3px solid #20102c;background:#ffcb3d;color:#20102c;cursor:pointer';
+    return b;
+  };
+  function aviso(motivo) {
+    quita();
+    caja = document.createElement('div'); caja.id = 'puerta-alfa'; caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-modal', 'true');
+    caja.style.cssText = 'position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;background:#20102c;color:#fff;font:600 16px/1.4 system-ui,sans-serif;text-align:center;padding:24px';
+    const dentro = document.createElement('div'); dentro.style.cssText = 'max-width:420px';
+    const h = document.createElement('h1'); h.textContent = t('SOLO PROBADORES'); h.style.cssText = 'font:900 28px system-ui,sans-serif;margin:0 0 12px';
+    const p = document.createElement('p'); p.textContent = t(R.MOTIVOS[motivo]);
+    const botones = document.createElement('div'); botones.style.cssText = 'display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px';
+    if (conCuenta && CUENTA.activa && sinCuentaGuardada()) botones.append(boton('ENTRAR CON GOOGLE', () => CUENTA.entrarConGoogle().catch(e => { p.textContent = e.message; })));
+    botones.append(boton('VOLVER A LA LIBRERÍA', () => { guarda(null); location.href = R.publica(location.pathname); }));
+    dentro.append(h, p, botones); caja.append(dentro); document.body.append(caja); document.body.style.overflow = 'hidden';
+  }
+  function actua(cuenta) {
+    const d = R.decide(puerta, cuenta);
+    if (d.accion === 'volver') { guarda(null); location.replace(d.a); }
+    else if (d.accion === 'cerrar') cierra();
+    else if (d.accion === 'aviso') aviso(d.motivo);
+  }
+
+  // primero lo que se sabe ya (el rol recordado), para que el aviso salga sin esperar a la red; luego lo que diga el servidor
+  const ahora = () => ({ comprobada: false, alfa: conCuenta && CUENTA.roles.tiene('alfa'), invitado: sinCuentaGuardada() });
+  async function comprueba() {
+    if (!conCuenta) return;
+    const r = await CUENTA.roles.refrescar(['alfa']);
+    actua(r.ok ? { comprobada: true, alfa: r.valor.roles.tiene('alfa'), invitado: sinCuentaGuardada() } : ahora());
+  }
+  actua(ahora());
+  comprueba();
+  document.addEventListener('cuenta-cambio', comprueba);   // al volver de entrar con Google, o al cambiar de cuenta
 })();
 
 ;

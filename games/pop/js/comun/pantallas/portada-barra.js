@@ -17,14 +17,14 @@ const PP_BARRA_ICONOS = Object.freeze({
 const PP_BARRA_PINTADOS = Object.freeze(['amigos', 'companeros', 'duelo', 'inicio', 'opciones', 'perfil']);
 // el dibujo de código de un botón (el de siempre, y el respaldo del pintado): SVG o, la tienda, la imagen de perlas
 function ppBarraRespaldo(clave) {
-  if (clave === 'torre') return `<img class="pp-barra-ico" src="img-liso/to-torre.png" alt="" style="image-rendering:auto">`;   // la Torre del CEO de Yoshi (tarea 619)
-  if (clave === 'tienda') return `<img class="pp-barra-ico" src="${PP_LISO ? 'img-liso' : 'img'}/i-perlas.png" alt=""${PP_LISO ? ' style="image-rendering:auto"' : ''}>`;
+  if (clave === 'torre') return `<img class="pp-barra-ico" src="${ppDibujoRuta('to-torre')}" alt="" style="image-rendering:auto">`;   // la Torre del CEO de Yoshi (tarea 619)
+  if (clave === 'tienda') return `<img class="pp-barra-ico" src="${ppDibujoRuta('i-perlas')}" alt=""${PP_LISO ? ' style="image-rendering:auto"' : ''}>`;
   return `<svg class="pp-barra-ico" viewBox="0 0 48 48" aria-hidden="true">${PP_BARRA_ICONOS[clave] || ''}</svg>`;
 }
 // el dibujo de un botón: el pintado (marcado con data-respaldo para volver al de código si no carga)
 function ppBarraIcono(clave) {
   if (!PP_BARRA_PINTADOS.includes(clave)) return ppBarraRespaldo(clave);
-  return `<img class="pp-barra-ico" src="img-liso/bi-${clave}.png" alt="" data-respaldo="${clave}" style="image-rendering:auto">`;
+  return `<img class="pp-barra-ico" src="${ppDibujoRuta('bi-' + clave)}" alt="" data-respaldo="${clave}" style="image-rendering:auto">`;
 }
 // pone dibujo y nombre a un botón de la barra (el candado de primeros pasos se añade después, en ppPrimerosPortada); si el dibujo
 // pintado no carga, en su sitio va el de código

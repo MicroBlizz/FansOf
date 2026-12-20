@@ -65,10 +65,10 @@ function ppVicMarcoDe(T) {
 // la imagen del marco pintado del nivel `T` (null si no es de un mundo): el del Jardín es img-liso/vm-jardin.png
 function ppVicMarcoImg(T) {
   const M = T && T.d && PP_MUNDOS[T.d.mundo];
-  return M && PP_VIC_MARCOS[M.fondo] ? 'img-liso/' + M.fondo.replace(/^fondo-/, 'vm-') + '.png' : null;
+  return M && PP_VIC_MARCOS[M.fondo] ? ppDibujoRuta(M.fondo.replace(/^fondo-/, 'vm-')) : null;
 }
 // el nombre del marco ('sakura' de img-liso/vm-sakura.png): con él se eligen sus cortes (js/comun/victoria/victoria-marco-montaje.js)
-const ppVicMarcoNombre = src => (/vm-([a-z]+)\.png$/.exec(src) || [])[1] || '';
+const ppVicMarcoNombre = src => (/vm-([a-z]+)\.png(\?|$)/.exec(src) || [])[1] || '';
 const PP_VIC_MARCO_FUERA = 20;   // lo que el marco sobresale del panel por cada lado (px; el mismo que en css/victoria-marco.css)
 // un tramo de un lado, del derecho o en espejo. `o` dice el lado: dónde está su trozo en la imagen y dónde cae en el lienzo
 function ppVicMarcoTrozo(ctx, im, o, x, d, largo) {

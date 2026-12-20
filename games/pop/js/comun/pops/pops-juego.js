@@ -40,7 +40,7 @@ const PP_POPS_JUEGO = (() => {
       const k = R.sprite(id, e);
       if (ppTieneImg(k) || pedidos.has(k)) continue;
       pedidos.add(k);
-      ahora.push(ppCargaUna(k, ppRuta('img-liso/' + k + '.png'), () => new Image()));
+      ahora.push(ppCargaUna(k, ppDibujoRuta(k), () => new Image()));
     }
     return Promise.all(ahora);
   }

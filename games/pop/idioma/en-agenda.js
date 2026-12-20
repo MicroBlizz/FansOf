@@ -125,4 +125,8 @@ IDIOMA.add({
   "Es el premio de la agenda de Lola: complétala entera.": "It's the prize for Lola's diary: fill it all in.",
   "Agenda de Lola": "Lola's diary",
   "¡Y el marco «Agenda de Lola» para tu perfil!": "And the «Lola's diary» frame for your profile!",
+  // el capítulo del Valle Arcoíris (tarea 902)
+  "El aspa de hielo": "The ice X-Pop",
+  "El aspa larga": "The long X-Pop",
+  "El camaleón": "The chameleon",
 });

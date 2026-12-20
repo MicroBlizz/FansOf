@@ -1,6 +1,13 @@
 // Fans Of · Inglés de la tienda de la librería (biblioteca/tienda.js y las etiquetas de cada tarjeta en index.html).
 'use strict';
 IDIOMA.add({
+  // la puerta de probadores de la alfa (biblioteca/puerta-alfa.js, ADR 441)
+  "SOLO PROBADORES": "TESTERS ONLY",
+  "ENTRAR CON GOOGLE": "SIGN IN WITH GOOGLE",
+  "VOLVER A LA LIBRERÍA": "BACK TO THE LIBRARY",
+  "Esta es la copia de pruebas de Fans Of. Entra con tu cuenta de probador para jugar.": "This is the Fans Of test copy. Sign in with your tester account to play.",
+  "Esta cuenta no tiene acceso a la copia de pruebas. Pídelo a Microblizz.": "This account has no access to the test copy. Ask Microblizz.",
+  "No se ha podido comprobar tu acceso a la copia de pruebas. Revisa la conexión y recarga.": "Your access to the test copy could not be checked. Check your connection and reload.",
   "LOS MÁS PEDIDOS": "MOST WANTED",
   "Todo lo que hay aquí son prototipos: pruebas en las que trabajamos. Lo que votáis decide en cuáles nos centramos.": "Everything here is a prototype: tests we're working on. What you vote for decides which ones we focus on.",
   "Nº {n}": "No. {n}",

@@ -47,7 +47,7 @@
 .pp-pase-carril .pp-pase-premio .pp-precio { display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
 /* el dorado sin comprar: además de las rayas doradas, el candado de todo Pop */
 .pp-pase-carril .pp-pase-premio s::after { content: ''; position: absolute; right: -2px; top: -4px; width: 26px; height: 26px;
-  background: url(../img-liso/candado.svg) center / contain no-repeat; }   /* el candado kawaii de todo Pop (tarea 632) */
+  background: var(--pp-img-candado, url(../img-liso/candado.svg)) center / contain no-repeat; }   /* el candado kawaii de todo Pop (tarea 632) */
 .pp-pase-etiquetas { position: sticky; left: -2px; z-index: 3; flex-basis: 40px; background: var(--pp-crema); border-radius: 0 14px 14px 0; box-shadow: 6px 0 8px -4px rgba(160, 60, 120, 0.25); }
 .pp-pase-etiquetas::before { display: none; }
 .pp-pase-etiquetas b { writing-mode: vertical-rl; transform: rotate(180deg); align-self: stretch; justify-self: center; display: flex; align-items: center; justify-content: center;

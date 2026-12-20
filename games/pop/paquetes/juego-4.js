@@ -1975,7 +1975,7 @@ const PP_POPS_JUEGO = (() => {
       const k = R.sprite(id, e);
       if (ppTieneImg(k) || pedidos.has(k)) continue;
       pedidos.add(k);
-      ahora.push(ppCargaUna(k, ppRuta('img-liso/' + k + '.png'), () => new Image()));
+      ahora.push(ppCargaUna(k, ppDibujoRuta(k), () => new Image()));
     }
     return Promise.all(ahora);
   }
@@ -2207,6 +2207,180 @@ const PP_POPS_TINTE = (() => {
 })();
 
 ;
+// Fans of Pop · AVANCE POR DIFICULTAD (dominio, tarea 809 del tablero, ADR 402): hasta dónde ha llegado la jugadora en cada mundo y en
+// cada dificultad (0 fácil, 1 difícil, 2 pesadilla), qué mundos tiene abiertos y qué dificultades puede elegir. El camino fácil del Jardín
+// (`tramo` niveles) va primero; al acabarlo se eligen las tres. El número global `nivel` de las versiones anteriores se sigue moviendo con
+// el fácil para que esas versiones entiendan la partida. Funciones puras: todo entra por parámetros (`cfg`, el estado `e`), sin SAVE, reloj,
+// azar ni dibujo, y nunca se muta la entrada: se devuelven copias. La engancha avance-juego.js.
+// cfg = { niveles: [niveles de cada mundo], tramo }; e = { nivel, fac: {m: n}, dif: {m: n}, pes: {m: n}, abierto, pendientes: [m] }.
+'use strict';
+const PP_AVANCE = (() => {
+  const CAMPOS = ['fac', 'dif', 'pes'];               // el campo del estado de cada dificultad (0, 1, 2)
+  const num = v => v || 0;
+  const mayor = (a, b) => Math.max(num(a), num(b));
+  const inicio = (cfg, m) => cfg.niveles.slice(0, m).reduce((a, b) => a + b, 0);
+  const ultimo = cfg => Math.max(0, cfg.niveles.length - 1);
+  const vaPor = (e, m, dif) => num((e[CAMPOS[dif]] || {})[m]);
+  const abierto = e => num(e.abierto);
+  const pendientes = e => e.pendientes || [];
+  const tramoHecho = (e, cfg) => vaPor(e, 0, 0) >= cfg.tramo;
+
+  // las dificultades que puede elegir en el mundo m: ninguna si no está abierto, solo la fácil hasta acabar el tramo del Jardín
+  function dificultades(e, cfg, m) {
+    if (m > abierto(e)) return [];
+    return tramoHecho(e, cfg) ? [0, 1, 2] : [0];
+  }
+  function sePuedeJugar(e, cfg, m, dif, l) {
+    if (!dificultades(e, cfg, m).includes(dif)) return false;
+    return l >= 1 && l <= vaPor(e, m, dif) + 1 && l <= cfg.niveles[m];
+  }
+
+  // ¿es la primera vez de ese nivel? (amigos atrapados): solo el siguiente del fácil de su mundo; repetir o jugar difícil y pesadilla, no
+  const primeraVez = (e, m, dif, l) => dif === 0 && l === vaPor(e, m, 0) + 1;
+
+  // copia del estado con `n` niveles ganados en ese mundo y dificultad
+  function conVaPor(e, m, dif, n) {
+    const campo = CAMPOS[dif];
+    return { ...e, [campo]: { ...(e[campo] || {}), [m]: n } };
+  }
+  // el global legado sube solo con el fácil, en el orden de siempre
+  function conLegado(e, cfg, m, dif, l) {
+    return dif === 0 && inicio(cfg, m) + l - 1 === e.nivel ? { ...e, nivel: e.nivel + 1 } : e;
+  }
+  // abre el mundo siguiente al ganar el jefe, si existe y no estaba abierto
+  function abreSiguiente(e, cfg, m) {
+    const sig = m + 1;
+    if (sig >= cfg.niveles.length || sig <= abierto(e)) return { e, abre: null };
+    return { e: { ...e, abierto: sig }, abre: sig };
+  }
+  const sinPendiente = (e, m) => ({ ...e, pendientes: pendientes(e).filter(p => p !== m) });
+
+  function gana(e, cfg, m, dif, l) {
+    if (!sePuedeJugar(e, cfg, m, dif, l)) return { e, nuevo: false, abre: null, saltado: false };
+    const jefe = l === cfg.niveles[m];
+    const saltado = jefe && dif === 0 && pendientes(e).includes(m);
+    const nuevo = saltado || l === vaPor(e, m, dif) + 1;
+    if (!nuevo) return { e: conLegado(e, cfg, m, dif, l), nuevo: false, abre: null, saltado: false };
+    let sig = conLegado(conVaPor(e, m, dif, l), cfg, m, dif, l);
+    if (saltado) sig = sinPendiente(sig, m);
+    const { e: fin, abre } = jefe ? abreSiguiente(sig, cfg, m) : { e: sig, abre: null };
+    return { e: fin, nuevo: true, abre, saltado };
+  }
+
+  // el jefe del mundo m saltado con perlas (solo en fácil, con todo el mundo ganado menos el jefe)
+  function saltaJefe(e, cfg, m) {
+    const jefe = cfg.niveles[m];
+    if (!(jefe > 0) || vaPor(e, m, 0) !== jefe - 1) return { e, abre: null };
+    const hay = m + 1 < cfg.niveles.length;
+    let sig = { ...e, pendientes: [...new Set([...pendientes(e), m])] };
+    if (hay) sig.abierto = mayor(e.abierto, m + 1);
+    if (e.nivel === inicio(cfg, m) + jefe - 1) sig = { ...sig, nivel: inicio(cfg, m + 1) };
+    return { e: sig, abre: hay ? m + 1 : null };
+  }
+
+  // ¿se puede ofrecer abrir el mundo m+1 con perlas? Estás en el jefe fácil de m (todo ganado menos él), hay mundo siguiente y aún está cerrado
+  const ofrecible = (e, cfg, m) => cfg.niveles[m] > 0 && vaPor(e, m, 0) === cfg.niveles[m] - 1 && m + 1 < cfg.niveles.length && abierto(e) < m + 1;
+
+  // el mundo donde cae el global legado `nivel` (el último si ya lo pasó todo)
+  function mundoDeNivel(cfg, nivel) {
+    const m = cfg.niveles.findIndex((_, i) => nivel < inicio(cfg, i + 1));
+    return m < 0 ? ultimo(cfg) : m;
+  }
+  // el mundo siguiente a cada uno con alguna dificultad completa
+  const completos = (e, cfg) => cfg.niveles.map((n, m) => m + 1)
+    .filter((_, m) => CAMPOS.some((_c, d) => vaPor(e, m, d) >= cfg.niveles[m]));
+
+  // pone al día un estado guardado: nunca baja nada y se puede repetir sin cambios
+  function migra(e, cfg) {
+    const fac = { ...(e.fac || {}) };
+    cfg.niveles.forEach((n, m) => {
+      const legado = Math.min(Math.max(num(e.nivel) - inicio(cfg, m), 0), n);
+      if (legado > num(fac[m])) fac[m] = legado;
+    });
+    const sigPend = pendientes(e).map(m => m + 1);
+    const cand = [abierto(e), mundoDeNivel(cfg, num(e.nivel)), ...completos({ ...e, fac }, cfg), ...sigPend];
+    return { ...e, fac, abierto: Math.min(Math.max(...cand), ultimo(cfg)) };
+  }
+
+  const masLejos = (e, cfg) => {
+    const mundo = abierto(e);
+    return { mundo, nivel: Math.max(...CAMPOS.map((_, d) => vaPor(e, mundo, d))) };
+  };
+  const ganados = e => CAMPOS.reduce((a, c) => a + Object.values(e[c] || {}).reduce((s, n) => s + num(n), 0), 0);
+
+  return Object.freeze({ inicio, vaPor, tramoHecho, abierto, dificultades, sePuedeJugar, primeraVez, gana, saltaJefe, ofrecible, migra, masLejos, ganados });
+})();
+
+;
+// Fans of Pop · AVANCE POR DIFICULTAD en el juego (tarea 809, ADR 402): lo que enchufa la pieza PP_AVANCE (avance-reglas.js) a la partida PP_P.
+// · ppAvanceEstado(src): el estado puesto al día, con caché (ver abajo); ppAvanceOlvida() la vacía.
+// · ppAvanceCfg(): los niveles de cada mundo y el tramo del Jardín (el mayor nivel de PP_CFG.primeros.cosas), calculados.
+// · ppAvanceGana(d, g): apunta una victoria con PP_AVANCE.gana y devuelve { nuevo, saltado?, abre }.
+// · ppMundoAbierto(): el mundo que cuentan los lectores de «por dónde vas» (cámara, regiones, Memoria, historia…): el más alto abierto en cualquier
+//   dificultad (PP_AVANCE.abierto). ppMundoAlcanzado(m): ¿el mundo m ya se ha alcanzado? Mismo criterio.
+// · ppAvancePrimeros(): los niveles ganados que miran los primeros pasos; pasado el tramo, los nuevos de cualquier dificultad.
+// · ppHayCamino() / ppNivelPortada(): la portada («Vas por el nivel N» y SEGUIR) y las Opciones (EMPEZAR DE NUEVO), con el mismo criterio.
+// · ppAvancePosicion(src): el mundo y nivel (base 0) que se mandan a los amigos: el mundo más alto abierto y el avance más largo en él.
+// · ppAvanceSaltaJefe(m) / ppAvanceAplica(e): saltar el jefe con perlas (js/comun/camino/saltar-jefe-juego.js).
+'use strict';
+const ppAvanceCfg = () => ({ niveles: PP_MUNDOS.map(m => m.niveles), tramo: Math.max(...Object.values(PP_CFG.primeros.cosas).map(c => c.nivel)) });
+// el estado que entiende PP_AVANCE, ya puesto al día (migra solo añade). Con caché por partida (el mapa lo pide varias veces por fotograma):
+// vale mientras sea el mismo objeto `src` y sus campos (nivel, abierto y las referencias de fac, dif, pes y pendientes) no cambien. Se invalida solo cuando
+// cambia alguno de ellos (ppAvanceAplica pone referencias nuevas, ppSigueCamino/ppNuevaRuta crean otro PP_P). Quien edite dif/pes/fac EN SITIO debe llamar a ppAvanceOlvida().
+const PP_AVANCE_CACHE = { m: new WeakMap() };
+const ppAvanceOlvida = () => (PP_AVANCE_CACHE.m = new WeakMap());
+const ppAvanceEstado = (src = PP_P) => {
+  const { nivel, fac, dif, pes, abierto, pendientes } = src, clave = [nivel, abierto, fac, dif, pes, pendientes];
+  const hit = PP_AVANCE_CACHE.m.get(src);
+  if (hit && hit.clave.every((v, i) => v === clave[i])) return hit.e;
+  const e = PP_AVANCE.migra({ nivel, fac, dif, pes, abierto, pendientes }, ppAvanceCfg());
+  PP_AVANCE_CACHE.m.set(src, { clave, e });
+  return e;
+};
+// vuelca en la partida el estado nuevo (sin tocar estrellas, equipo ni lo demás)
+const ppAvanceAplica = e => { ppAvanceOlvida(); Object.assign(PP_P, { nivel: e.nivel, fac: e.fac, dif: e.dif || {}, pes: e.pes || {}, abierto: e.abierto, pendientes: e.pendientes || [] }); };
+// una victoria en el nivel global g del modo d.dif: el mundo y el nivel dentro del mundo salen de ppMundoDe
+function ppAvanceGana(d, g) {
+  const [m, l] = ppMundoDe(g);
+  const r = PP_AVANCE.gana(ppAvanceEstado(), ppAvanceCfg(), m, d.dif || 0, l);
+  ppAvanceAplica(r.e);
+  return { nuevo: r.nuevo, ...(r.saltado ? { saltado: true } : {}), abre: r.abre };
+}
+// el estado tras saltar el jefe del mundo m, o null si no se puede (no se toca la partida hasta pagar)
+function ppAvanceSaltaJefe(m) {
+  const e = ppAvanceEstado(), r = PP_AVANCE.saltaJefe(e, ppAvanceCfg(), m);
+  return r.e === e ? null : r.e;
+}
+// la partida abierta o, en la portada, la guardada (null si no hay camino empezado)
+const ppAvanceFuente = () => PP_P || (SAVE.run && SAVE.run.v === 2 ? SAVE.run : null);
+function ppMundoAbierto() {
+  const f = ppAvanceFuente();
+  return f ? PP_AVANCE.abierto(ppAvanceEstado(f)) : 0;
+}
+const ppMundoAlcanzado = m => m <= ppMundoAbierto();
+// el nivel global donde empieza el mundo abierto (lo que pide la Memoria: qué mundos se ven)
+const ppNivelAbierto = () => PP_AVANCE.inicio(ppAvanceCfg(), ppMundoAbierto());
+// los niveles ganados para los primeros pasos: dentro del tramo, el camino fácil de siempre; pasado el tramo, los nuevos de cualquier dificultad
+function ppAvancePrimeros(nivel, src) {
+  if (!src) return nivel;
+  const e = ppAvanceEstado(src);
+  return PP_AVANCE.tramoHecho(e, ppAvanceCfg()) ? PP_AVANCE.ganados(e) : nivel;
+}
+function ppAvancePosicion(src) {
+  const l = PP_AVANCE.masLejos(ppAvanceEstado(src), ppAvanceCfg());
+  return { mundo: l.mundo, nivel: Math.min(l.nivel, PP_MUNDOS[l.mundo].niveles - 1) };   // acabado el mundo, se queda en su último nivel
+}
+// la portada: ¿hay camino empezado? y por qué nivel (1 a N) va; cuenta cualquier dificultad (el más lejos del mundo más alto abierto)
+function ppHayCamino() {
+  const f = ppAvanceFuente();
+  return !!f && PP_AVANCE.ganados(ppAvanceEstado(f)) > 0;
+}
+function ppNivelPortada() {
+  const l = PP_AVANCE.masLejos(ppAvanceEstado(ppAvanceFuente()), ppAvanceCfg());
+  return PP_AVANCE.inicio(ppAvanceCfg(), l.mundo) + l.nivel + 1;
+}
+
+;
 // Fans of Pop · REPARTO DE LOS DIBUJOS EN TANDAS (dominio, tarea 153, ADR 262): qué dibujos de img-liso/ se piden primero (los que hacen falta para
 // la portada, el camino y jugar el mundo del jugador y el siguiente) y cuáles van por detrás (el resto), y cuándo un punto de entrada
 // (un nivel de otro mundo, el álbum, el perfil, la Feria…) puede abrirse o tiene que esperar. Lógica pura: sin pantalla, sin guardado,
@@ -2223,10 +2397,11 @@ const PP_CARGA_REPARTO = (() => {
   const numeroDe = g => Number(g.slice(MUNDO.length));
   const dedupe = lista => [...new Set(lista)];
 
-  // el mundo en el que va el jugador al arrancar, por su camino guardado (`run`): sin camino válido, el primero (JUGAR empieza ahí)
-  function mundoDeRun(run, mundoDe, total) {
+  // el mundo en el que va el jugador al arrancar, por su camino guardado (`run`): el más alto abierto en cualquier dificultad (`abiertoDe(run)`, el
+  // avance por dificultad de la tarea 809, ADR 402: lo mismo que mira la cámara del camino); sin camino válido, el primero (JUGAR empieza ahí)
+  function mundoDeRun(run, abiertoDe) {
     if (!run || run.v !== 2 || !Number.isInteger(run.nivel) || run.nivel < 0) return 0;
-    return mundoDe(Math.min(run.nivel, total - 1))[0];
+    return abiertoDe(run);
   }
   // los mundos de la primera tanda: el primero (la portada y su fondo de Jardín), el del jugador y el siguiente (por si lo abre al ganar)
   function mundosPrimera(mundo, cuantos) {
@@ -2334,11 +2509,13 @@ const PP_CARGA = (() => {
   /* ---------- pedir dibujos: sin repetir y sin estorbar ---------- */
   const vuelo = new Map();   // las claves que ahora mismo bajan → su promesa (true si llegó): una clave en vuelo no se vuelve a pedir
   let crea = () => new Image(), cola = null, colaOpcional = [], bajada = null;
-  const TROZO = 10, SEGURA_MS = 10000;
+  // TROZO 20 (tarea 869): con la portada en marcha el navegador casi nunca está en reposo y cada trozo espera el tope de `cede` (1 s); medido
+  // emulado (CPU x6, 4G lenta), la tanda baja de ~55 s con trozos de 10 a ~30 s con 20, sin tareas largas mayores (con 30 asomó una de 284 ms)
+  const TROZO = 20, SEGURA_MS = 10000;
   const una = k => {
     if (ppTieneImg(k)) return Promise.resolve(true);
     if (vuelo.has(k)) return vuelo.get(k);
-    const p = ppCargaUna(k, ppRuta((PP_LISO ? 'img-liso/' : 'img/') + k + '.png'), crea).then(ok => { vuelo.delete(k); return ok; });
+    const p = ppCargaUna(k, ppDibujoRuta(k), crea).then(ok => { vuelo.delete(k); return ok; });
     vuelo.set(k, p);
     return p;
   };
@@ -2363,7 +2540,7 @@ const PP_CARGA = (() => {
   function arranca(nueva = () => new Image(), mundo = null) {
     if (primera) return primera;
     crea = nueva;
-    const m = mundo === null ? R.mundoDeRun(SAVE.run, ppMundoDe, PP_TOTAL_NIVELES) : mundo;
+    const m = mundo === null ? R.mundoDeRun(SAVE.run, run => PP_AVANCE.abierto(ppAvanceEstado(run))) : mundo;
     const tandas = R.reparte(listaEntera(), contexto(), m);
     cola = tandas.segunda; colaOpcional = opcionalesTodos();
     primera = pide(tandas.primera).then(anota);
@@ -3693,7 +3870,7 @@ function ppNimMarcaGanadora(T) {
   const j = ppNimGanadora(ppFilasDuelo(T));
   if (!j) return false;
   const [y, k] = j, sitios = ppNimSitios(T, y, k);
-  T.nim.pistaNim = sitios; ppFxHabilidad('lola'); PP_ATAQUE_FX.luce('lola', 'pista'); play('ppPista');
+  T.nim.pistaNim = sitios; ppNimPistaLuce(T.nim); play('ppPista');
   ppFlota(k === 1 ? tr('Lola: «Haz pop en 1 de esta fila»') : tr('Lola: «Haz pop en {n} de esta fila»', { n: k }), 270, 240, '#3a8ee6');
   return true;
 }
@@ -3710,7 +3887,13 @@ function ppNimGanadora(filas) {
 // N.pistasGratis: las gratis que ya se han gastado en este duelo
 const ppPistaGratis = N => PP_HAB.queda(Math.max(ppEnEquipo('lola') ? 1 : 0, ppHabDUsos('dPista')), N.pistasGratis);
 const ppAyudaGratis = (k, N) => (k === 'pista' ? ppPistaGratis(N) : k === 'deshacer' && ppHabDDeshazGratis(N));
-function ppPagaPista(N) { if (ppPistaGratis(N)) { N.pistasGratis = (N.pistasGratis || 0) + 1; return true; } if (!ppTengo('pista')) { ppVentanaComprarAyuda('pista'); return false; } return ppGastaAyuda('pista'); }   // a 0: la ventanita (tarea 437)
+// N.pistaDe: quién luce con la pista que se acaba de pagar (ppHabDQuienPista); lo gasta ppNimPistaLuce
+function ppPagaPista(N) { if (ppPistaGratis(N)) { N.pistasGratis = (N.pistasGratis || 0) + 1; N.pistaDe = ppHabDQuienPista(true); return true; } if (!ppTengo('pista')) { ppVentanaComprarAyuda('pista'); return false; } const ok = ppGastaAyuda('pista'); if (ok) N.pistaDe = ppHabDQuienPista(false); return ok; }   // a 0: la ventanita (tarea 437)
+// el brillo de la pista de un duelo: quien dejó dicho ppPagaPista, o Lola (tras perder, sin cobrar)
+function ppNimPistaLuce(N) {
+  const id = N.pistaDe || 'lola'; N.pistaDe = null;
+  ppFxHabilidad(id); PP_ATAQUE_FX.luce(id, 'pista');
+}
 function ppNimPista() {
   const T = PP_P && PP_P.T, N = T && T.nim; if (!N || N.turno !== 'yo' || N.fin) return;
   if (N.motor) { ppDcPista(T); return; }   // los duelos nuevos (js/comun/nim/duelo-cruz.js)
@@ -3724,12 +3907,12 @@ function ppNimPista() {
 // la Pista a mitad de turno (ya has reventado en una fila): cuántas MÁS de esa fila, o pulsar ¡LISTO! ya, o que con esa fila ya no se gana
 function ppNimPistaFila(T, N) {
   const f = ppFilasDuelo(T), y = N.fila;
-  if (f.some(v => v) && !ppNimGana(f)) { if (!ppPagaPista(N)) return; N.pistaNim = []; ppFxHabilidad('lola'); PP_ATAQUE_FX.luce('lola', 'pista'); play('ppPista'); ppFlota(tr('Lola: «¡Así está perfecto! Pulsa ¡LISTO!»'), 270, 240, '#3a8ee6'); ppBarraAyudas(); return; }
+  if (f.some(v => v) && !ppNimGana(f)) { if (!ppPagaPista(N)) return; N.pistaNim = []; ppNimPistaLuce(N); play('ppPista'); ppFlota(tr('Lola: «¡Así está perfecto! Pulsa ¡LISTO!»'), 270, 240, '#3a8ee6'); ppBarraAyudas(); return; }
   const k = ppNimCuantasMas(f, y);
   if (!k) { ppFlota(tr('Lola: «Con esta fila ya no se puede ganar. Prueba Deshacer.»'), 270, 240, '#ff8a2a'); return; }
   if (!ppPagaPista(N)) return;
   const sitios = ppNimSitios(T, y, k);
-  N.pistaNim = sitios; ppFxHabilidad('lola'); PP_ATAQUE_FX.luce('lola', 'pista'); play('ppPista');
+  N.pistaNim = sitios; ppNimPistaLuce(N); play('ppPista');
   ppFlota(k === 1 ? tr('Lola: «Haz pop en 1 más de esta fila»') : tr('Lola: «Haz pop en {n} más de esta fila»', { n: k }), 270, 240, '#3a8ee6');
   ppBarraAyudas();
 }
@@ -5536,7 +5719,7 @@ function ppRetosRepetibles(region) {
   return Object.keys(tiene).filter(id => PP_COMP.INFO[id] && PP_COMP.INFO[id].pag === pag);
 }
 // la ruta de un dibujo de img-liso/ (los sellos no van en la carga de dibujos: se piden al enseñarlos)
-const ppRetosImg = k => new URL('img-liso/' + k + '.png', document.baseURI).href;
+const ppRetosImg = k => ppDibujoRuta(k);
 // el aviso flotante de lo cumplido (el mismo de los compañeros, css/companeros.css)
 function ppRetosAviso(texto, img) {
   let caja = $pp('#pp-via-avisos');
@@ -6074,12 +6257,13 @@ const PP_PRACTICAS_R = (() => {
     const n = p.desde || p.enlaces[0];
     return Object.freeze({ mundo: n.mundo, l: n.l, dif: n.difs[0] });
   }
-  // el nivel de la práctica: el tablero literal, sin amigos atrapados y con toques de sobra (no se puede perder). g 0 y mundo 0: no cuesta corazón ni enseña las ayudas
-  function nivelDe(p) {
+  // el nivel de la práctica: el tablero literal, sin amigos atrapados y con toques de sobra (no se puede perder). g 0 y mundo 0: no cuesta corazón ni enseña las ayudas.
+  // `fondo`: el dibujo de fondo del mundo del nivel al que lleva (tarea 902; ppFondoDeNivel lo pinta en vez del Jardín); sin él, el del mundo 0
+  function nivelDe(p, fondo = null) {
     const t = p.tablero;
     const lo = t.lo ? { dif: 2, lo: true, reg: t.reg || null } : {};   // pesadilla: el «Lights Out» del motor (ppTocaLO), con la regla de su mundo; su `opt` son los toques de la práctica
     return { g: 0, mundo: 0, l: 0, lado: t.lado, mask: Uint8Array.from(t.mask), need: [...t.need], esp: t.esp ? Uint8Array.from(t.esp) : null, opt: t.lo ? p.pasos.map(s => s.casilla) : [],
-      limite: t.limite, amigos: 0, tutorial: true, practica: true, ...lo };
+      limite: t.limite, amigos: 0, tutorial: true, practica: true, ...(fondo ? { fondo } : {}), ...lo };
   }
   // la casilla que marca la manita tras `hechos` toques (null: ya se han hecho todos)
   const marca = (pasos, hechos) => (hechos < pasos.length ? pasos[hechos].casilla : null);
@@ -6211,7 +6395,7 @@ const PP_PRACTICAS_DATOS = (() => {
       [7, 'Las que no están en una esquina, con toques normales.'],
       [13, 'Y la última, otro toque normal. ¡Pop!'],
     ], '¡Muy bien! Ahora, a por las aspas del nivel.');
-  const ASPA_HIELO = practica('aspaHielo', null, 'Práctica: el aspa de hielo', 13,   // el aspa de hielo solo se rompe tocándola (como el hielo): la cruz de la de arriba no le llega
+  const ASPA_HIELO = practica('aspaHielo', 'w13n1', 'Práctica: el aspa de hielo', 13,   // el aspa de hielo solo se rompe tocándola (como el hielo): la cruz de la de arriba no le llega
     { lado: 4, mask: rejilla(4, [], 1), need: rejilla(4, [[1, [0, 1, 2, 5, 8, 10, 15]]]), esp: rejilla(4, [[7, [5]]]) }, [
       [1, 'Toca esta: el aspa de hielo no se rompe de rebote.'],
       [5, 'Tócala a ella: ¡pop en sus esquinas, como un aspa!'],
@@ -6223,13 +6407,13 @@ const PP_PRACTICAS_DATOS = (() => {
       [3, 'La que queda fuera de su alcance, con un toque normal.'],
       [12, 'Y esta otra también. ¡Tres toques en total!'],
     ], '¡Muy bien! Ahora, a por las aspas grandes.');
-  const ASPA_LARGA = practica('aspaLarga', null, 'Práctica: el aspa larga', 15,   // el aspa larga en (1,1) de un 5x5 llega hasta la esquina de enfrente (24), que la grande deja
+  const ASPA_LARGA = practica('aspaLarga', 'w15n1', 'Práctica: el aspa larga', 15,   // el aspa larga en (1,1) de un 5x5 llega hasta la esquina de enfrente (24), que la grande deja
     { lado: 5, mask: rejilla(5, [], 1), need: rejilla(5, [[1, [0, 2, 4, 6, 10, 12, 18, 20, 24]]]), esp: rejilla(5, [[9, [6]]]) }, [
       [6, 'El aspa larga hace pop en sus dos diagonales enteras.'],
       [4, 'Las que se quedan fuera, con toques normales.'],
       [20, 'Y la última, otro toque normal. ¡Pop!'],
     ], '¡Muy bien! Ahora, a por las aspas largas.');
-  const CAMALEON = practica('camaleon', null, 'Práctica: el camaleón', 16,   // el camaleón empieza de aspa y cada toque suyo lo cambia a cruz y vuelta; aguanta dos golpes para verle las dos caras
+  const CAMALEON = practica('camaleon', 'w16n1', 'Práctica: el camaleón', 16,   // el camaleón empieza de aspa y cada toque suyo lo cambia a cruz y vuelta; aguanta dos golpes para verle las dos caras
     { lado: 4, mask: rejilla(4, [], 1), need: rejilla(4, [[1, [0, 1, 2, 4, 6, 8, 9, 10, 15]], [2, [5]]]), esp: rejilla(4, [[10, [5]]]) }, [
       [5, 'El camaleón empieza de aspa: pop en las esquinas.'],
       [5, 'Cada toque lo cambia: ahora es cruz. ¡Pop a sus vecinas!'],
@@ -6350,18 +6534,23 @@ const PP_PRACTICA = (() => {
     else SAVE.tuto.practicas = { ...(SAVE.tuto.practicas || {}), [p.id]: vistasDe(p) + 1 };
     ppGuarda();
   }
+  const fondoDe = d => (PP_MUNDOS[d.mundo] || PP_MUNDOS[0]).fondo;   // el fondo del mundo del nivel (sin el fondo propio de un nivel: la práctica es del mundo)
   const frase = (p, t) => (p.saltarLola ? { t, toque: true } : { t: tr(t), ya: true, toque: true });   // la de combos, como siempre; las demás sin el «Saltar» de Lola (que apagaría los consejos)
-  function inicia(p, seguir, saltar) {
+  // `fondo`: el del mundo del nivel al que lleva (tarea 902); si aún no ha bajado, se espera con el aviso de siempre y se vuelve a empezar.
+  // `apunta`: la vista se apunta solo cuando de verdad empieza (si sales con el aviso puesto o la carga falla, no cuenta)
+  function inicia(p, seguir, saltar, fondo, apunta) {
+    if (PP_CARGA.espera(PP_CARGA.deFondos([fondo]), () => inicia(p, seguir, saltar, fondo, apunta))) return;
+    if (apunta) registra(p);
     seguirCon = seguir; activa = p;
     // las frases van antes de entrar: así Lola está ocupada y los demás consejos del nivel esperan (no se pierden)
     PP_LOLA.cola.push(...p.pasos.map(s => frase(p, s.frase)));
-    ppEntraEn(R.nivelDe(p), tr(p.titulo));
+    ppEntraEn(R.nivelDe(p, fondo), tr(p.titulo));
     const T = PP_P.T; T.mano = true; T.pista = R.marca(p.pasos, 0); T.hechos = 0; T.guia = p;
     muestraSaltar(saltar);
   }
   function antes(d, seguir) {
     const t = toca(d); if (!t) return false;
-    registra(t.p); inicia(t.p, seguir, t.saltar);
+    inicia(t.p, seguir, t.saltar, fondoDe(d), true);
     return true;
   }
   // el botón «Saltar» (desde la segunda vez): entra directo en el nivel. Se esconde al salir de la sala
@@ -6401,7 +6590,7 @@ const PP_PRACTICA = (() => {
   // la abre a mano (panel DEV): al acabar entra en su primer nivel enlazado
   function abre(id) {
     const p = PP_PRACTICAS_DATOS.porId(id), n = R.primerNivel(p), g = ppInicioMundo(n.mundo) + n.l - 1, dif = DIF[n.dif], d = ppNivel(g, dif);
-    inicia(p, () => ppEntraEn(d, ppTituloNivel(d, g, dif)), false);
+    inicia(p, () => ppEntraEn(d, ppTituloNivel(d, g, dif)), false, fondoDe(d));
   }
   return Object.freeze({ antes, bloquea, tras, resuelto, abre });
 })();
@@ -6748,7 +6937,7 @@ const PP_EVENTO_VISTA = Object.freeze((() => {
 const PP_EVENTO_DIBUJO = Object.freeze((() => {
   const svg = (cuerpo, vista = 64) => `<svg viewBox="0 0 ${vista} ${vista}" aria-hidden="true">${cuerpo}</svg>`;
   // la imagen de Yoshi si ya está (ppTieneImg), o lo de código
-  const arte = (clave, px, codigo) => (ppTieneImg(clave) ? `<img class="pp-ev-arte" src="img-liso/${clave}.png" alt="" style="width:${px}px;height:${px}px">` : codigo);
+  const arte = (clave, px, codigo) => (ppTieneImg(clave) ? `<img class="pp-ev-arte" src="${ppDibujoRuta(clave)}" alt="" style="width:${px}px;height:${px}px">` : codigo);
   // los tres brazos del copo (cada uno cruza el centro), con sus ramitas
   const brazos = [0, 60, 120].map(a => `<path d="M32 7V57M25.5 14l6.5 6.5 6.5-6.5M25.5 50l6.5-6.5 6.5 6.5" transform="rotate(${a} 32 32)"/>`).join('');
   const COPO = svg(`<g fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#3d8fd1" stroke-width="8.5">${brazos}</g><g stroke="#fff" stroke-width="4.5">${brazos}</g></g>`
@@ -6771,7 +6960,7 @@ const PP_EVENTO_DIBUJO = Object.freeze((() => {
   // la guirnalda de arriba: cuatro cuelgues con lucecitas de colores (se ajusta al ancho; las bombillas siguen redondas)
   const LUCES = ['#ff3b5c', '#ffd64a', '#3ec86a', '#4aa8e8', '#ff7ec0'];
   const guirnalda = () => {
-    if (ppTieneImg('ev-guirnalda')) return '<img class="pp-ev-guirn" src="img-liso/ev-guirnalda.png" alt="">';   // la flocada de Yoshi; sin ella, la de código
+    if (ppTieneImg('ev-guirnalda')) return `<img class="pp-ev-guirn" src="${ppDibujoRuta('ev-guirnalda')}" alt="">`;   // la flocada de Yoshi; sin ella, la de código
     let luces = '', k = 0;
     for (let s = 0; s < 4; s++) for (const t of [0.12, 0.37, 0.63, 0.88]) {
       const x = (s + t) * 100, y = 4 + 52 * t * (1 - t), c = LUCES[k++ % LUCES.length];
@@ -6993,7 +7182,7 @@ function ppEventoCamino(E) {
 const PP_EVENTO_ALTO = 340;
 function ppEventoCaminoFlocado(caja) {
   caja.classList.add('pp-ev-flocado');
-  const img = (clase, src, estilo) => `<img class="${clase}" src="img-liso/${src}.png" alt="" style="${estilo}">`;
+  const img = (clase, src, estilo) => `<img class="${clase}" src="${ppDibujoRuta(src)}" alt="" style="${estilo}">`;
   let html = '';
   for (let k = 1; k < PP_EVENTO_PUNTOS.length; k++) {
     const [x1, y1] = PP_EVENTO_PUNTOS[k - 1], [x2, y2] = PP_EVENTO_PUNTOS[k];
@@ -7028,7 +7217,7 @@ function ppEventoTramo(T) {
   const p = document.createElement('div');
   p.className = `pp-ev-tramo pp-ev-t-${T.estado}` + (T.exclusivo ? ' pp-ev-excl' : '');
   const regalo = PP_EVENTO_VISTA.regalo(T, ppTieneImg);   // su regalo flocado (o null: la cajita de código)
-  p.innerHTML = `${T.exclusivo ? `<em>${tr('SOLO NAVIDAD')}</em>` : ''}<span class="pp-ev-bola pp-ev-r${T.k % 3}${regalo ? ' pp-ev-flocada' : ''}">${regalo ? `<img class="pp-ev-regalo" src="img-liso/${regalo}.png" alt="">` : ''}<i class="pp-ev-plato">${PP_EVENTO_DIBUJO.premio(T.premio, 34)}</i></span>`
+  p.innerHTML = `${T.exclusivo ? `<em>${tr('SOLO NAVIDAD')}</em>` : ''}<span class="pp-ev-bola pp-ev-r${T.k % 3}${regalo ? ' pp-ev-flocada' : ''}">${regalo ? `<img class="pp-ev-regalo" src="${ppDibujoRuta(regalo)}" alt="">` : ''}<i class="pp-ev-plato">${PP_EVENTO_DIBUJO.premio(T.premio, 34)}</i></span>`
     + `<small>${PP_EVENTO_DIBUJO.copoMini(16)}${T.copos}</small>${T.estado === 'listo' ? `<b class="pp-ev-recoge">${tr('¡Recoge!')}</b>` : ''}`;
   if (T.estado === 'listo') p.onclick = () => ppEventoRecoge(T.k);
   return p;
@@ -7174,7 +7363,7 @@ const ppFeriaAhora = () => new Date(Date.now() + (ppEsPruebas() ? SAVE.devFeria 
 const PP_FERIA_SUBE_MS = 1100;   // lo que tarda el globo recogido en irse al cielo (css/feria.css, pp-sube)
 const PP_FERIA_PUNTOS = [[20, 92], [50, 88], [80, 80], [70, 64], [40, 58], [18, 46], [42, 34], [74, 28], [58, 13], [26, 6]];
 // el ticket: el de Yoshi (fe-ticket, tarea 485) o, sin él, el vale dorado de código (css/feria.css)
-const ppTicketHtml = (grande = false) => (ppTieneImg('fe-ticket') ? `<img class="pp-tk pp-tk-arte${grande ? ' pp-tk-grande' : ''}" src="img-liso/fe-ticket.png" alt="">`
+const ppTicketHtml = (grande = false) => (ppTieneImg('fe-ticket') ? `<img class="pp-tk pp-tk-arte${grande ? ' pp-tk-grande' : ''}" src="${ppDibujoRuta('fe-ticket')}" alt="">`
   : `<span class="pp-tk${grande ? ' pp-tk-grande' : ''}"></span>`);
 
 /* ---------- el estado al día ---------- */
@@ -7286,7 +7475,7 @@ function ppFeriaIcono(p, px) {
   return ppIcono('i-' + Object.keys(p.ayudas)[0], px, '#ffd1ec');
 }
 // un globo de color (fe-globo-<color>, de Yoshi) o, sin el dibujo, el de código (css/feria.css)
-const ppFeriaGloboHtml = color => (ppTieneImg('fe-globo-' + color) ? `<img class="pp-globo" src="img-liso/fe-globo-${color}.png" alt="">`
+const ppFeriaGloboHtml = color => (ppTieneImg('fe-globo-' + color) ? `<img class="pp-globo" src="${ppDibujoRuta('fe-globo-' + color)}" alt="">`
   : `<i class="pp-globo pp-globo-${color}"></i>`);
 // los globitos de adorno que suben al cielo por detrás del camino (tarea 485); el azar es solo adorno
 const ppFeriaGlobitosHtml = () => `<div class="pp-feria-cielo" aria-hidden="true">${PP_FERIA_FIESTA.globitos(5, Math.random).map(g => `<span class="pp-feria-globito" `
@@ -7851,180 +8040,6 @@ const PP_CUENTA = Object.freeze((() => {
   return { invita, trasVer, exigeParaComprar };
 })());
 if (typeof module !== 'undefined') module.exports = PP_CUENTA;
-
-;
-// Fans of Pop · AVANCE POR DIFICULTAD (dominio, tarea 809 del tablero, ADR 402): hasta dónde ha llegado la jugadora en cada mundo y en
-// cada dificultad (0 fácil, 1 difícil, 2 pesadilla), qué mundos tiene abiertos y qué dificultades puede elegir. El camino fácil del Jardín
-// (`tramo` niveles) va primero; al acabarlo se eligen las tres. El número global `nivel` de las versiones anteriores se sigue moviendo con
-// el fácil para que esas versiones entiendan la partida. Funciones puras: todo entra por parámetros (`cfg`, el estado `e`), sin SAVE, reloj,
-// azar ni dibujo, y nunca se muta la entrada: se devuelven copias. La engancha avance-juego.js.
-// cfg = { niveles: [niveles de cada mundo], tramo }; e = { nivel, fac: {m: n}, dif: {m: n}, pes: {m: n}, abierto, pendientes: [m] }.
-'use strict';
-const PP_AVANCE = (() => {
-  const CAMPOS = ['fac', 'dif', 'pes'];               // el campo del estado de cada dificultad (0, 1, 2)
-  const num = v => v || 0;
-  const mayor = (a, b) => Math.max(num(a), num(b));
-  const inicio = (cfg, m) => cfg.niveles.slice(0, m).reduce((a, b) => a + b, 0);
-  const ultimo = cfg => Math.max(0, cfg.niveles.length - 1);
-  const vaPor = (e, m, dif) => num((e[CAMPOS[dif]] || {})[m]);
-  const abierto = e => num(e.abierto);
-  const pendientes = e => e.pendientes || [];
-  const tramoHecho = (e, cfg) => vaPor(e, 0, 0) >= cfg.tramo;
-
-  // las dificultades que puede elegir en el mundo m: ninguna si no está abierto, solo la fácil hasta acabar el tramo del Jardín
-  function dificultades(e, cfg, m) {
-    if (m > abierto(e)) return [];
-    return tramoHecho(e, cfg) ? [0, 1, 2] : [0];
-  }
-  function sePuedeJugar(e, cfg, m, dif, l) {
-    if (!dificultades(e, cfg, m).includes(dif)) return false;
-    return l >= 1 && l <= vaPor(e, m, dif) + 1 && l <= cfg.niveles[m];
-  }
-
-  // ¿es la primera vez de ese nivel? (amigos atrapados): solo el siguiente del fácil de su mundo; repetir o jugar difícil y pesadilla, no
-  const primeraVez = (e, m, dif, l) => dif === 0 && l === vaPor(e, m, 0) + 1;
-
-  // copia del estado con `n` niveles ganados en ese mundo y dificultad
-  function conVaPor(e, m, dif, n) {
-    const campo = CAMPOS[dif];
-    return { ...e, [campo]: { ...(e[campo] || {}), [m]: n } };
-  }
-  // el global legado sube solo con el fácil, en el orden de siempre
-  function conLegado(e, cfg, m, dif, l) {
-    return dif === 0 && inicio(cfg, m) + l - 1 === e.nivel ? { ...e, nivel: e.nivel + 1 } : e;
-  }
-  // abre el mundo siguiente al ganar el jefe, si existe y no estaba abierto
-  function abreSiguiente(e, cfg, m) {
-    const sig = m + 1;
-    if (sig >= cfg.niveles.length || sig <= abierto(e)) return { e, abre: null };
-    return { e: { ...e, abierto: sig }, abre: sig };
-  }
-  const sinPendiente = (e, m) => ({ ...e, pendientes: pendientes(e).filter(p => p !== m) });
-
-  function gana(e, cfg, m, dif, l) {
-    if (!sePuedeJugar(e, cfg, m, dif, l)) return { e, nuevo: false, abre: null, saltado: false };
-    const jefe = l === cfg.niveles[m];
-    const saltado = jefe && dif === 0 && pendientes(e).includes(m);
-    const nuevo = saltado || l === vaPor(e, m, dif) + 1;
-    if (!nuevo) return { e: conLegado(e, cfg, m, dif, l), nuevo: false, abre: null, saltado: false };
-    let sig = conLegado(conVaPor(e, m, dif, l), cfg, m, dif, l);
-    if (saltado) sig = sinPendiente(sig, m);
-    const { e: fin, abre } = jefe ? abreSiguiente(sig, cfg, m) : { e: sig, abre: null };
-    return { e: fin, nuevo: true, abre, saltado };
-  }
-
-  // el jefe del mundo m saltado con perlas (solo en fácil, con todo el mundo ganado menos el jefe)
-  function saltaJefe(e, cfg, m) {
-    const jefe = cfg.niveles[m];
-    if (!(jefe > 0) || vaPor(e, m, 0) !== jefe - 1) return { e, abre: null };
-    const hay = m + 1 < cfg.niveles.length;
-    let sig = { ...e, pendientes: [...new Set([...pendientes(e), m])] };
-    if (hay) sig.abierto = mayor(e.abierto, m + 1);
-    if (e.nivel === inicio(cfg, m) + jefe - 1) sig = { ...sig, nivel: inicio(cfg, m + 1) };
-    return { e: sig, abre: hay ? m + 1 : null };
-  }
-
-  // ¿se puede ofrecer abrir el mundo m+1 con perlas? Estás en el jefe fácil de m (todo ganado menos él), hay mundo siguiente y aún está cerrado
-  const ofrecible = (e, cfg, m) => cfg.niveles[m] > 0 && vaPor(e, m, 0) === cfg.niveles[m] - 1 && m + 1 < cfg.niveles.length && abierto(e) < m + 1;
-
-  // el mundo donde cae el global legado `nivel` (el último si ya lo pasó todo)
-  function mundoDeNivel(cfg, nivel) {
-    const m = cfg.niveles.findIndex((_, i) => nivel < inicio(cfg, i + 1));
-    return m < 0 ? ultimo(cfg) : m;
-  }
-  // el mundo siguiente a cada uno con alguna dificultad completa
-  const completos = (e, cfg) => cfg.niveles.map((n, m) => m + 1)
-    .filter((_, m) => CAMPOS.some((_c, d) => vaPor(e, m, d) >= cfg.niveles[m]));
-
-  // pone al día un estado guardado: nunca baja nada y se puede repetir sin cambios
-  function migra(e, cfg) {
-    const fac = { ...(e.fac || {}) };
-    cfg.niveles.forEach((n, m) => {
-      const legado = Math.min(Math.max(num(e.nivel) - inicio(cfg, m), 0), n);
-      if (legado > num(fac[m])) fac[m] = legado;
-    });
-    const sigPend = pendientes(e).map(m => m + 1);
-    const cand = [abierto(e), mundoDeNivel(cfg, num(e.nivel)), ...completos({ ...e, fac }, cfg), ...sigPend];
-    return { ...e, fac, abierto: Math.min(Math.max(...cand), ultimo(cfg)) };
-  }
-
-  const masLejos = (e, cfg) => {
-    const mundo = abierto(e);
-    return { mundo, nivel: Math.max(...CAMPOS.map((_, d) => vaPor(e, mundo, d))) };
-  };
-  const ganados = e => CAMPOS.reduce((a, c) => a + Object.values(e[c] || {}).reduce((s, n) => s + num(n), 0), 0);
-
-  return Object.freeze({ inicio, vaPor, tramoHecho, abierto, dificultades, sePuedeJugar, primeraVez, gana, saltaJefe, ofrecible, migra, masLejos, ganados });
-})();
-
-;
-// Fans of Pop · AVANCE POR DIFICULTAD en el juego (tarea 809, ADR 402): lo que enchufa la pieza PP_AVANCE (avance-reglas.js) a la partida PP_P.
-// · ppAvanceEstado(src): el estado puesto al día, con caché (ver abajo); ppAvanceOlvida() la vacía.
-// · ppAvanceCfg(): los niveles de cada mundo y el tramo del Jardín (el mayor nivel de PP_CFG.primeros.cosas), calculados.
-// · ppAvanceGana(d, g): apunta una victoria con PP_AVANCE.gana y devuelve { nuevo, saltado?, abre }.
-// · ppMundoAbierto(): el mundo que cuentan los lectores de «por dónde vas» (cámara, regiones, Memoria, historia…): el más alto abierto en cualquier
-//   dificultad (PP_AVANCE.abierto). ppMundoAlcanzado(m): ¿el mundo m ya se ha alcanzado? Mismo criterio.
-// · ppAvancePrimeros(): los niveles ganados que miran los primeros pasos; pasado el tramo, los nuevos de cualquier dificultad.
-// · ppHayCamino() / ppNivelPortada(): la portada («Vas por el nivel N» y SEGUIR) y las Opciones (EMPEZAR DE NUEVO), con el mismo criterio.
-// · ppAvancePosicion(src): el mundo y nivel (base 0) que se mandan a los amigos: el mundo más alto abierto y el avance más largo en él.
-// · ppAvanceSaltaJefe(m) / ppAvanceAplica(e): saltar el jefe con perlas (js/comun/camino/saltar-jefe-juego.js).
-'use strict';
-const ppAvanceCfg = () => ({ niveles: PP_MUNDOS.map(m => m.niveles), tramo: Math.max(...Object.values(PP_CFG.primeros.cosas).map(c => c.nivel)) });
-// el estado que entiende PP_AVANCE, ya puesto al día (migra solo añade). Con caché por partida (el mapa lo pide varias veces por fotograma):
-// vale mientras sea el mismo objeto `src` y sus campos (nivel, abierto y las referencias de fac, dif, pes y pendientes) no cambien. Se invalida solo cuando
-// cambia alguno de ellos (ppAvanceAplica pone referencias nuevas, ppSigueCamino/ppNuevaRuta crean otro PP_P). Quien edite dif/pes/fac EN SITIO debe llamar a ppAvanceOlvida().
-const PP_AVANCE_CACHE = { m: new WeakMap() };
-const ppAvanceOlvida = () => (PP_AVANCE_CACHE.m = new WeakMap());
-const ppAvanceEstado = (src = PP_P) => {
-  const { nivel, fac, dif, pes, abierto, pendientes } = src, clave = [nivel, abierto, fac, dif, pes, pendientes];
-  const hit = PP_AVANCE_CACHE.m.get(src);
-  if (hit && hit.clave.every((v, i) => v === clave[i])) return hit.e;
-  const e = PP_AVANCE.migra({ nivel, fac, dif, pes, abierto, pendientes }, ppAvanceCfg());
-  PP_AVANCE_CACHE.m.set(src, { clave, e });
-  return e;
-};
-// vuelca en la partida el estado nuevo (sin tocar estrellas, equipo ni lo demás)
-const ppAvanceAplica = e => { ppAvanceOlvida(); Object.assign(PP_P, { nivel: e.nivel, fac: e.fac, dif: e.dif || {}, pes: e.pes || {}, abierto: e.abierto, pendientes: e.pendientes || [] }); };
-// una victoria en el nivel global g del modo d.dif: el mundo y el nivel dentro del mundo salen de ppMundoDe
-function ppAvanceGana(d, g) {
-  const [m, l] = ppMundoDe(g);
-  const r = PP_AVANCE.gana(ppAvanceEstado(), ppAvanceCfg(), m, d.dif || 0, l);
-  ppAvanceAplica(r.e);
-  return { nuevo: r.nuevo, ...(r.saltado ? { saltado: true } : {}), abre: r.abre };
-}
-// el estado tras saltar el jefe del mundo m, o null si no se puede (no se toca la partida hasta pagar)
-function ppAvanceSaltaJefe(m) {
-  const e = ppAvanceEstado(), r = PP_AVANCE.saltaJefe(e, ppAvanceCfg(), m);
-  return r.e === e ? null : r.e;
-}
-// la partida abierta o, en la portada, la guardada (null si no hay camino empezado)
-const ppAvanceFuente = () => PP_P || (SAVE.run && SAVE.run.v === 2 ? SAVE.run : null);
-function ppMundoAbierto() {
-  const f = ppAvanceFuente();
-  return f ? PP_AVANCE.abierto(ppAvanceEstado(f)) : 0;
-}
-const ppMundoAlcanzado = m => m <= ppMundoAbierto();
-// el nivel global donde empieza el mundo abierto (lo que pide la Memoria: qué mundos se ven)
-const ppNivelAbierto = () => PP_AVANCE.inicio(ppAvanceCfg(), ppMundoAbierto());
-// los niveles ganados para los primeros pasos: dentro del tramo, el camino fácil de siempre; pasado el tramo, los nuevos de cualquier dificultad
-function ppAvancePrimeros(nivel, src) {
-  if (!src) return nivel;
-  const e = ppAvanceEstado(src);
-  return PP_AVANCE.tramoHecho(e, ppAvanceCfg()) ? PP_AVANCE.ganados(e) : nivel;
-}
-function ppAvancePosicion(src) {
-  const l = PP_AVANCE.masLejos(ppAvanceEstado(src), ppAvanceCfg());
-  return { mundo: l.mundo, nivel: Math.min(l.nivel, PP_MUNDOS[l.mundo].niveles - 1) };   // acabado el mundo, se queda en su último nivel
-}
-// la portada: ¿hay camino empezado? y por qué nivel (1 a N) va; cuenta cualquier dificultad (el más lejos del mundo más alto abierto)
-function ppHayCamino() {
-  const f = ppAvanceFuente();
-  return !!f && PP_AVANCE.ganados(ppAvanceEstado(f)) > 0;
-}
-function ppNivelPortada() {
-  const l = PP_AVANCE.masLejos(ppAvanceEstado(ppAvanceFuente()), ppAvanceCfg());
-  return PP_AVANCE.inicio(ppAvanceCfg(), l.mundo) + l.nivel + 1;
-}
 
 ;
 // Fans of Pop · EL CAMINO CON EL AVANCE POR DIFICULTAD (tarea 809, nodo N4, ADR 402): lo que pregunta el camino a PP_AVANCE.

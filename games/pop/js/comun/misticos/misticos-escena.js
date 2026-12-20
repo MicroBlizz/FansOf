@@ -25,10 +25,10 @@ const PP_MIS_ESCENA = (() => {
   };
   // seis dibujitos que flotan alrededor (las piezas doradas que ya existen: img-liso/fx-*.png)
   const ADORNOS = ['moneda', 'estrella', 'luz', 'moneda', 'estrella', 'estrellita'];
-  const adornos = () => ADORNOS.map((p, k) => `<img class="pp-mis-adorno pp-mis-a${k}" src="img-liso/fx-${p}.png" alt="">`).join('');
+  const adornos = () => ADORNOS.map((p, k) => `<img class="pp-mis-adorno pp-mis-a${k}" src="${ppDibujoRuta('fx-' + p)}" alt="">`).join('');
   // la entrada: ~1,2 s (el mítico, 1,9 s) y el vuelo; `destino` [x, y] en el lienzo lógico; al llegar, `alLlegar()`
   function juega({ id, tipo, destino, alLlegar }) {
-    const t = R.tiempos(tipo, quieto()), capa = monta('pp-mis-esc pp-mis-' + tipo, `<img class="pp-mis-grande" src="img-liso/sl-${id}.png" alt=""><b class="pp-mis-grito">${tr(R.grito(tipo))}</b>${adornos()}`);
+    const t = R.tiempos(tipo, quieto()), capa = monta('pp-mis-esc pp-mis-' + tipo, `<img class="pp-mis-grande" src="${ppDibujoRuta('sl-' + id)}" alt=""><b class="pp-mis-grito">${tr(R.grito(tipo))}</b>${adornos()}`);
     play(tipo === 'gana' ? 'mistico-gana' : 'mistico-entra');
     estado.reloj = setTimeout(() => {
       if (estado.capa !== capa) return;
@@ -57,7 +57,7 @@ const PP_MIS_ESCENA = (() => {
   function caeLluvia(n) {
     if (estado.lluvia) estado.lluvia.remove();
     const capa = document.createElement('div');
-    capa.id = 'pp-mis-lluvia'; capa.innerHTML = '<i class="pp-mis-flash"></i>' + Array.from({ length: n }, (_, k) => `<img style="left:${Math.round(((k * 37) % 100) * 5.2)}px;animation-delay:${(k % 9) * 60}ms" src="img-liso/fx-${k % 3 ? 'moneda' : 'estrella'}.png" alt="">`).join('');
+    capa.id = 'pp-mis-lluvia'; capa.innerHTML = '<i class="pp-mis-flash"></i>' + Array.from({ length: n }, (_, k) => `<img style="left:${Math.round(((k * 37) % 100) * 5.2)}px;animation-delay:${(k % 9) * 60}ms" src="${ppDibujoRuta('fx-' + (k % 3 ? 'moneda' : 'estrella'))}" alt="">`).join('');
     $pp('#pp-ui').appendChild(capa); estado.lluvia = capa;
     setTimeout(() => { capa.remove(); if (estado.lluvia === capa) estado.lluvia = null; }, 1800);
   }

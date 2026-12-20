@@ -46,7 +46,7 @@ const PP_RAID_HUD = (() => {
     for (const hueco of caja.querySelectorAll('.pp-raid-ico')) hueco.innerHTML = icono(hueco.dataset.k, Number(hueco.dataset.px));   // los dibujitos de Pop
     for (const o of botones) $('.pp-raid-objetos').appendChild(botonObjeto(o));
     $('.pp-raid-x').onclick = alCerrar;
-    $('.pp-raid-op').innerHTML = '<img src="img-liso/bi-opciones.png" alt="" style="width:48px;height:48px">';   // el de OPCIONES de la portada: aquí no hay pausa
+    $('.pp-raid-op').innerHTML = '<img src="' + ppDibujoRuta('bi-opciones') + '" alt="" style="width:48px;height:48px">';   // el de OPCIONES de la portada: aquí no hay pausa
     $('.pp-raid-op').setAttribute('aria-label', tr('Opciones'));
     $('.pp-raid-op').onclick = () => alOpciones && alOpciones();
     $('.pp-raid-pedir button').textContent = tr('PEDIR AYUDA');

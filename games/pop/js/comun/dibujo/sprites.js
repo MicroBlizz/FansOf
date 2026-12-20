@@ -56,7 +56,7 @@ const PP_LISTA_IMG = [...PP_TABLEROS_PRUEBAS, ...PP_FLOTANTES, ...PP_FLOTA_NUEVO
 // tanda (NUCLEO.listo en principal.js), sin tope de tiempo, así no se ven los dibujos de repuesto del primer boceto (Daniel, 31-10-2026;
 // tarea #130). `nueva` crea cada imagen (los tests pasan una de mentira).
 function ppCargaImagenes(nueva = () => new Image(), lista = PP_LISTA_IMG) {
-  const una = k => ppCargaUna(k, ppRuta((PP_LISO ? 'img-liso/' : 'img/') + k + '.png'), nueva);
+  const una = k => ppCargaUna(k, ppDibujoRuta(k), nueva);
   return Promise.all(lista.map(una)).then(llegados => lista.filter((k, i) => !llegados[i]));
 }
 // un dibujo: si falla se pide una vez más al cabo de 1 s (en el móvil a veces se corta la red un momento) y se cumple con true si llegó, false si no
@@ -66,6 +66,9 @@ function ppRuta(src) {
   if (typeof NUCLEO !== 'undefined' && NUCLEO.ruta) return NUCLEO.ruta(src);
   return src + '?v=' + (typeof VERSION !== 'undefined' ? VERSION : '0');
 }
+// La dirección de UN dibujo de Pop (con su huella, como ppRuta): la única forma de pedirlo, para que cada dibujo tenga una sola URL y el
+// navegador no lo baje dos veces. Los dibujos están siempre en img-liso/ (PP_LISO es true; img/ solo guarda los iconos de la app). `ext` para los .webp/.svg.
+const ppDibujoRuta = (k, ext = '.png') => ppRuta('img-liso/' + k + ext);
 function ppCargaUna(k, src, nueva, intento = 1) {
   return new Promise(ok => {
     const im = nueva();

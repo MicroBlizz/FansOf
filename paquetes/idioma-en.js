@@ -74,6 +74,26 @@ IDIOMA.add({
   "Roguelike por turnos: sube la Torre de Microblizz con CrazyBunny, CyberMarine o NecroLord. Pixel art nuevo de 32 bits.": "Turn-based roguelike: climb the Microblizz Tower as CrazyBunny, CyberMarine or NecroLord. Brand-new 32-bit pixel art.",
   "Rehecho como un shooter de los 90: primera persona, píxel gordo y una antorcha contra la oscuridad.": "Rebuilt like a 90s shooter: first person, chunky pixels and a torch against the dark.",
   "Plataformas cooperativo con CrazyBunny y zanahorias de poder. Prototipo en preparación: aún no se juega.": "Co-op platformer with CrazyBunny and power carrots. Prototype in the works: not playable yet.",
+  // lo que faltaba de los boletines viejos (tarea 604: lo vigila tests/web/novedades-ingles.test.mjs)
+  "4 de noviembre de 2026": "4 November 2026",
+  "1 de noviembre de 2026": "1 November 2026",
+  "30 de octubre de 2026": "30 October 2026",
+  "15 de octubre de 2026": "15 October 2026",
+  "14 de octubre de 2026": "14 October 2026",
+  "13 de octubre de 2026": "13 October 2026",
+  "FANS OF KARTS": "FANS OF KARTS",
+  "FANS OF POP": "FANS OF POP",
+  "FANS OF SNAKES": "FANS OF SNAKES",
+  "FANS OF BEAMS": "FANS OF BEAMS",
+  "FANS OF DUNGEONS": "FANS OF DUNGEONS",
+  "FANS OF ROUFLAGE": "FANS OF ROUFLAGE",
+  "FANS OF RECRUIT": "FANS OF RECRUIT",
+  "FANS OF ISLAND": "FANS OF ISLAND",
+  "FANS OF ROGUELITE": "FANS OF ROGUELITE",
+  "FANS OF TACTICS ADVANCE": "FANS OF TACTICS ADVANCE",
+  "FANS OF RUMBLE 3D": "FANS OF RUMBLE 3D",
+  "TERMINAL SHOCK": "TERMINAL SHOCK",
+  "Plataformas en una isla tropical con CrazyBunny, todo hecho con lonchas apiladas.": "A platformer on a tropical island with CrazyBunny, all made of stacked slices.",
   // la ventana
   "NOVEDADES": "NEWS",
   "JUEGOS NUEVOS": "NEW GAMES",
@@ -109,6 +129,13 @@ IDIOMA.add({
 // Fans Of · Inglés de la tienda de la librería (biblioteca/tienda.js y las etiquetas de cada tarjeta en index.html).
 'use strict';
 IDIOMA.add({
+  // la puerta de probadores de la alfa (biblioteca/puerta-alfa.js, ADR 441)
+  "SOLO PROBADORES": "TESTERS ONLY",
+  "ENTRAR CON GOOGLE": "SIGN IN WITH GOOGLE",
+  "VOLVER A LA LIBRERÍA": "BACK TO THE LIBRARY",
+  "Esta es la copia de pruebas de Fans Of. Entra con tu cuenta de probador para jugar.": "This is the Fans Of test copy. Sign in with your tester account to play.",
+  "Esta cuenta no tiene acceso a la copia de pruebas. Pídelo a Microblizz.": "This account has no access to the test copy. Ask Microblizz.",
+  "No se ha podido comprobar tu acceso a la copia de pruebas. Revisa la conexión y recarga.": "Your access to the test copy could not be checked. Check your connection and reload.",
   "LOS MÁS PEDIDOS": "MOST WANTED",
   "Todo lo que hay aquí son prototipos: pruebas en las que trabajamos. Lo que votáis decide en cuáles nos centramos.": "Everything here is a prototype: tests we're working on. What you vote for decides which ones we focus on.",
   "Nº {n}": "No. {n}",

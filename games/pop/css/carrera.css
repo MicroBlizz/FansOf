@@ -7,7 +7,7 @@
 .pp-lado-carrera i.pp-globo { height: 50px; }
 
 /* la ventana: cielo de merienda a pantalla completa (tarea 866, opción D de Pepins): ocupa todo el móvil y el cielo se estira para llenar el hueco */
-.pp-tarjeta.pp-ventana-carrera { background: url(../img-liso/ca-fondo.png) center top / cover no-repeat, linear-gradient(180deg, #9fd8ff 0%, #d8f0ff 45%, #ffe3f1 100%);
+.pp-tarjeta.pp-ventana-carrera { background: var(--pp-img-ca-fondo, url(../img-liso/ca-fondo.png)) center top / cover no-repeat, linear-gradient(180deg, #9fd8ff 0%, #d8f0ff 45%, #ffe3f1 100%);
   max-width: none; width: 100%; height: 100%; max-height: none; border-radius: 0; gap: 6px; padding: 14px 14px 12px; --pp-rell-a: 14px; --pp-rell-l: 14px; }
 .pp-carrera-info { display: inline-block; margin: 0 auto; background: #fff; color: #e2711d; border-radius: 14px; padding: 3px 12px; font-weight: 800; font-size: 15px; }
 

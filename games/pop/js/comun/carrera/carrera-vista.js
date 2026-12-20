@@ -8,7 +8,7 @@ const PP_CARRERA_VISTA = (() => {
   const J = () => PP_CARRERA_JUEGO, R = PP_CARRERA;
   const COLORES = ['celeste', 'amarillo', 'menta', 'naranja', 'rosa'];
   // un dibujo de Yoshi de la carrera (img-liso/ca-<k>.png)
-  const dibujoCa = (k, clase, px) => `<img class="${clase}" src="img-liso/ca-${k}.png" alt=""${px ? ` style="width:${px}px"` : ''}>`;
+  const dibujoCa = (k, clase, px) => `<img class="${clase}" src="${ppDibujoRuta('ca-' + k)}" alt=""${px ? ` style="width:${px}px"` : ''}>`;
   // las pegatinas de ánimo
   const PEGATINAS = Object.freeze(['corazon', 'estrella', 'risa', 'flor']);
   const pegatina = (k, px) => dibujoCa('peg-' + k, 'pp-carrera-peg', px);

@@ -81,7 +81,7 @@ const PP_PRACTICAS_DATOS = (() => {
       [7, 'Las que no están en una esquina, con toques normales.'],
       [13, 'Y la última, otro toque normal. ¡Pop!'],
     ], '¡Muy bien! Ahora, a por las aspas del nivel.');
-  const ASPA_HIELO = practica('aspaHielo', null, 'Práctica: el aspa de hielo', 13,   // el aspa de hielo solo se rompe tocándola (como el hielo): la cruz de la de arriba no le llega
+  const ASPA_HIELO = practica('aspaHielo', 'w13n1', 'Práctica: el aspa de hielo', 13,   // el aspa de hielo solo se rompe tocándola (como el hielo): la cruz de la de arriba no le llega
     { lado: 4, mask: rejilla(4, [], 1), need: rejilla(4, [[1, [0, 1, 2, 5, 8, 10, 15]]]), esp: rejilla(4, [[7, [5]]]) }, [
       [1, 'Toca esta: el aspa de hielo no se rompe de rebote.'],
       [5, 'Tócala a ella: ¡pop en sus esquinas, como un aspa!'],
@@ -93,13 +93,13 @@ const PP_PRACTICAS_DATOS = (() => {
       [3, 'La que queda fuera de su alcance, con un toque normal.'],
       [12, 'Y esta otra también. ¡Tres toques en total!'],
     ], '¡Muy bien! Ahora, a por las aspas grandes.');
-  const ASPA_LARGA = practica('aspaLarga', null, 'Práctica: el aspa larga', 15,   // el aspa larga en (1,1) de un 5x5 llega hasta la esquina de enfrente (24), que la grande deja
+  const ASPA_LARGA = practica('aspaLarga', 'w15n1', 'Práctica: el aspa larga', 15,   // el aspa larga en (1,1) de un 5x5 llega hasta la esquina de enfrente (24), que la grande deja
     { lado: 5, mask: rejilla(5, [], 1), need: rejilla(5, [[1, [0, 2, 4, 6, 10, 12, 18, 20, 24]]]), esp: rejilla(5, [[9, [6]]]) }, [
       [6, 'El aspa larga hace pop en sus dos diagonales enteras.'],
       [4, 'Las que se quedan fuera, con toques normales.'],
       [20, 'Y la última, otro toque normal. ¡Pop!'],
     ], '¡Muy bien! Ahora, a por las aspas largas.');
-  const CAMALEON = practica('camaleon', null, 'Práctica: el camaleón', 16,   // el camaleón empieza de aspa y cada toque suyo lo cambia a cruz y vuelta; aguanta dos golpes para verle las dos caras
+  const CAMALEON = practica('camaleon', 'w16n1', 'Práctica: el camaleón', 16,   // el camaleón empieza de aspa y cada toque suyo lo cambia a cruz y vuelta; aguanta dos golpes para verle las dos caras
     { lado: 4, mask: rejilla(4, [], 1), need: rejilla(4, [[1, [0, 1, 2, 4, 6, 8, 9, 10, 15]], [2, [5]]]), esp: rejilla(4, [[10, [5]]]) }, [
       [5, 'El camaleón empieza de aspa: pop en las esquinas.'],
       [5, 'Cada toque lo cambia: ahora es cruz. ¡Pop a sus vecinas!'],

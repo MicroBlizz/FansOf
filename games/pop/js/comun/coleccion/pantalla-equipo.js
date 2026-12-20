@@ -25,7 +25,7 @@ function ppEqCasilla(e, m, c) {
     return b;
   }
   if (c.tipo === 'abierta') return ppPfEl('div', 'pp-cm-casilla pp-cm-vacia', tr('Vacía'));
-  return ppPfEl('div', 'pp-cm-casilla pp-cm-cerrada', PP_COMP_CANDADO + (c.tipo === 'siguiente' ? ppMonedasHtml(c.monedas, 18) : ''));
+  return ppPfEl('div', 'pp-cm-casilla pp-cm-cerrada', PP_COMP_CANDADO() + (c.tipo === 'siguiente' ? ppMonedasHtml(c.monedas, 18) : ''));
 }
 // los botones para abrir la siguiente casilla (si queda alguna)
 function ppEqCompra(t, m, sig) {

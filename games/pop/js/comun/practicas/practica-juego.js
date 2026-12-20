@@ -32,18 +32,23 @@ const PP_PRACTICA = (() => {
     else SAVE.tuto.practicas = { ...(SAVE.tuto.practicas || {}), [p.id]: vistasDe(p) + 1 };
     ppGuarda();
   }
+  const fondoDe = d => (PP_MUNDOS[d.mundo] || PP_MUNDOS[0]).fondo;   // el fondo del mundo del nivel (sin el fondo propio de un nivel: la práctica es del mundo)
   const frase = (p, t) => (p.saltarLola ? { t, toque: true } : { t: tr(t), ya: true, toque: true });   // la de combos, como siempre; las demás sin el «Saltar» de Lola (que apagaría los consejos)
-  function inicia(p, seguir, saltar) {
+  // `fondo`: el del mundo del nivel al que lleva (tarea 902); si aún no ha bajado, se espera con el aviso de siempre y se vuelve a empezar.
+  // `apunta`: la vista se apunta solo cuando de verdad empieza (si sales con el aviso puesto o la carga falla, no cuenta)
+  function inicia(p, seguir, saltar, fondo, apunta) {
+    if (PP_CARGA.espera(PP_CARGA.deFondos([fondo]), () => inicia(p, seguir, saltar, fondo, apunta))) return;
+    if (apunta) registra(p);
     seguirCon = seguir; activa = p;
     // las frases van antes de entrar: así Lola está ocupada y los demás consejos del nivel esperan (no se pierden)
     PP_LOLA.cola.push(...p.pasos.map(s => frase(p, s.frase)));
-    ppEntraEn(R.nivelDe(p), tr(p.titulo));
+    ppEntraEn(R.nivelDe(p, fondo), tr(p.titulo));
     const T = PP_P.T; T.mano = true; T.pista = R.marca(p.pasos, 0); T.hechos = 0; T.guia = p;
     muestraSaltar(saltar);
   }
   function antes(d, seguir) {
     const t = toca(d); if (!t) return false;
-    registra(t.p); inicia(t.p, seguir, t.saltar);
+    inicia(t.p, seguir, t.saltar, fondoDe(d), true);
     return true;
   }
   // el botón «Saltar» (desde la segunda vez): entra directo en el nivel. Se esconde al salir de la sala
@@ -83,7 +88,7 @@ const PP_PRACTICA = (() => {
   // la abre a mano (panel DEV): al acabar entra en su primer nivel enlazado
   function abre(id) {
     const p = PP_PRACTICAS_DATOS.porId(id), n = R.primerNivel(p), g = ppInicioMundo(n.mundo) + n.l - 1, dif = DIF[n.dif], d = ppNivel(g, dif);
-    inicia(p, () => ppEntraEn(d, ppTituloNivel(d, g, dif)), false);
+    inicia(p, () => ppEntraEn(d, ppTituloNivel(d, g, dif)), false, fondoDe(d));
   }
   return Object.freeze({ antes, bloquea, tras, resuelto, abre });
 })();

@@ -1,5 +1,5 @@
 // Fans of Pop · REGLAS PURAS del duelo contra gente: qué jugada vale y quién pierde por tiempo, por ausencia o por salir de la app. Sin reloj (el tiempo
-// entra como número en ms), sin DOM ni red. jugada(T, celdas) valida una jugada recibida; reloj/quedan/alVolver miden los topes; mensajeFin/leeFin son el aviso
+// entra como número en ms), sin DOM ni red. jugada(T, celdas) valida una jugada recibida; reloj/quedan/alVolver miden los topes y pausaLola para tu reloj mientras habla Lola; mensajeFin/leeFin son el aviso
 // con el que quien pierde se lo dice al rival para que gane él y no ganen los dos. Pruebas: tests/pop/modos/duelo/pvp-reglas.test.mjs.
 'use strict';
 const PP_PVP_REGLAS = (() => {
@@ -25,6 +25,15 @@ const PP_PVP_REGLAS = (() => {
     return 'sigue';
   }
 
+  // mientras Lola explica en TU turno (un globo que se va solo, 3 a 8 s; tarea 885), tu reloj no corre: se le suma lo que pasó desde la última
+  // mirada (previo), sin pasar de ahora y como mucho topes.pausa en todo el duelo. Ese tope es menor que el margen que te da el rival, así que su
+  // reloj y el tuyo nunca discrepan en quién perdió. estado: { turno, desdeTurno, pausado }; devuelve el mismo estado con los dos números al día
+  function pausaLola(estado, ahora, previo, habla, topes) {
+    if (!habla || estado.turno !== 'yo') return estado;
+    const suma = Math.max(0, Math.min(ahora - previo, ahora - estado.desdeTurno, topes.pausa - estado.pausado));
+    return { ...estado, desdeTurno: estado.desdeTurno + suma, pausado: estado.pausado + suma };
+  }
+
   // segundos enteros que le quedan al turno en curso (sin margen), nunca menos de 0
   const quedan = (estado, ahora, topes) => Math.max(0, Math.ceil((topes.turno - (ahora - estado.desdeTurno)) / 1000));
 
@@ -34,6 +43,6 @@ const PP_PVP_REGLAS = (() => {
   const mensajeFin = motivo => ({ t: 'fin', motivo });
   const leeFin = m => (m && m.t === 'fin' && MOTIVOS_FIN.includes(m.motivo) ? m.motivo : null);
 
-  return { jugada, reloj, quedan, alVolver, mensajeFin, leeFin };
+  return { jugada, reloj, pausaLola, quedan, alVolver, mensajeFin, leeFin };
 })();
 if (typeof module !== 'undefined') module.exports = PP_PVP_REGLAS;

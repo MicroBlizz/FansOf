@@ -36,6 +36,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   w25n1: 'Llega a la Montaña de la Aurora.',
   w26n1: 'Llega a la Isla del Tesoro.',
   w27n1: 'Llega a la Fábrica de Juguetes.',
+  w13n1: 'Llega al Lago de los Nenúfares.', w15n1: 'Llega al Campo de Girasoles.', w16n1: 'Llega a la Colmena Dorada.',   // el Valle Arcoíris (tarea 902)
   w28n1: 'Llega a la Biblioteca Mágica.',
   w29n1: 'Llega al Salón Recreativo.',
   w30n1: 'Llega al Castillo Píxel.',

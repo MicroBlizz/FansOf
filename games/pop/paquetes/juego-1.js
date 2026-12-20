@@ -463,7 +463,7 @@ const PP_COMP_R2 = (() => {
     canon: f({ modo: 'D', nombre: 'Cañonazo', texto: 'Partes una fila en dos.' }),
     bola: f({ modo: 'P', nombre: 'Bola de cristal', texto: 'Ves cuántos toques faltan como mínimo.' }),
     descarte: f({ modo: 'P', nombre: 'Descarte', texto: 'Tacha 3 burbujas que no hay que tocar.' }),
-    tirita: f({ modo: 'P', nombre: 'Tirita', texto: '+1 toque cada vez que hundes una fila entera.' }),
+    tirita: f({ modo: 'P', nombre: 'Tirita', texto: '+1 toque cada vez que hundes una fila entera (el toque que gana no cuenta).' }),
     repite: f({ modo: 'P', nombre: 'Repetición', texto: 'Al reintentar el nivel te enseña tu mejor intento.' }),
     vista: f({ modo: 'P', nombre: 'Vista previa', texto: 'Dejando el dedo ves qué cambiaría, sin gastar toque.' }),
   });
@@ -546,7 +546,7 @@ const PP_COMP_R3 = (() => {
     doblefila: f({ modo: 'D', nombre: 'Doble fila', texto: 'Una vez, haces pop en dos filas en el mismo turno.' }),
     pausa: f({ modo: 'D', nombre: 'Pausa', texto: 'En un turno tuyo la barra de estrellas no baja.' }),
     fotosol: f({ modo: 'P', nombre: 'Foto de la solución', texto: 'Te enseña la solución entera 2 segundos. Una vez.' }),
-    arranque: f({ modo: 'P', nombre: 'Arranque', texto: 'Al empezar, hace gratis los toques buenos de la primera fila.' }),
+    arranque: f({ modo: 'P', nombre: 'Arranque', texto: 'Los toques buenos de la primera fila no gastan toque.' }),
     guardar: f({ modo: 'P', nombre: 'Guardar partida', texto: 'Guardas el tablero y vuelves a ese momento cuando quieras. Una vez.' }),
     filasverdes: f({ modo: 'P', nombre: 'Filas en verde', texto: 'Las filas que ya no necesitan más toques se ponen verdes.' }),
     calorfrio: f({ modo: 'P', nombre: 'Caliente o frío', texto: 'Tras cada toque, su barrita sube si te acercaste y baja si no.' }),
@@ -750,7 +750,7 @@ const PP_COMP = (() => {
     chivato: f({ modo: 'N', nombre: 'Chivatazo', texto: 'Con un COMBO x2 te marca una burbuja buena.', estrellas: 'Con 4 estrellas, con cada COMBO; con 5, al hacer pop en la primera marca te da otra.' }),
     gordo: f({ modo: 'N', nombre: 'Premio doble', texto: 'Con 4 pops en un toque, +1 toque. Con 5, +1 corazón (máximo 1 vez al día).', estrellas: 'Con 3 estrellas, el corazón ya con 4 pops; con 5, hasta 2 corazones al día.' }),
     cielo: f({ modo: 'N', nombre: 'Cielo despejado', texto: '+1 toque extra al empezar el nivel.' }),
-    fortuna: f({ modo: 'N', nombre: 'Fortuna', texto: 'Al ganar un nivel nuevo, la mitad de monedas más.' }),
+    fortuna: f({ modo: 'N', nombre: 'Fortuna', texto: 'La mitad de monedas más en el premio de cada nivel.' }),
     estrella: f({ modo: 'N', nombre: 'Imán de estrellas', texto: 'La 3.ª estrella pide un toque menos.' }),
     ticket: f({ modo: 'N', nombre: 'Feriante', texto: 'Con 3 estrellas, +1 ticket de la Feria del finde.' }),
     primero: f({ modo: 'N', nombre: 'Buen comienzo', texto: 'Con tu primer toque, hace pop en una burbuja buena.' }),
@@ -1946,10 +1946,10 @@ const PP_MIS_ESCENA = (() => {
   };
   // seis dibujitos que flotan alrededor (las piezas doradas que ya existen: img-liso/fx-*.png)
   const ADORNOS = ['moneda', 'estrella', 'luz', 'moneda', 'estrella', 'estrellita'];
-  const adornos = () => ADORNOS.map((p, k) => `<img class="pp-mis-adorno pp-mis-a${k}" src="img-liso/fx-${p}.png" alt="">`).join('');
+  const adornos = () => ADORNOS.map((p, k) => `<img class="pp-mis-adorno pp-mis-a${k}" src="${ppDibujoRuta('fx-' + p)}" alt="">`).join('');
   // la entrada: ~1,2 s (el mítico, 1,9 s) y el vuelo; `destino` [x, y] en el lienzo lógico; al llegar, `alLlegar()`
   function juega({ id, tipo, destino, alLlegar }) {
-    const t = R.tiempos(tipo, quieto()), capa = monta('pp-mis-esc pp-mis-' + tipo, `<img class="pp-mis-grande" src="img-liso/sl-${id}.png" alt=""><b class="pp-mis-grito">${tr(R.grito(tipo))}</b>${adornos()}`);
+    const t = R.tiempos(tipo, quieto()), capa = monta('pp-mis-esc pp-mis-' + tipo, `<img class="pp-mis-grande" src="${ppDibujoRuta('sl-' + id)}" alt=""><b class="pp-mis-grito">${tr(R.grito(tipo))}</b>${adornos()}`);
     play(tipo === 'gana' ? 'mistico-gana' : 'mistico-entra');
     estado.reloj = setTimeout(() => {
       if (estado.capa !== capa) return;
@@ -1978,7 +1978,7 @@ const PP_MIS_ESCENA = (() => {
   function caeLluvia(n) {
     if (estado.lluvia) estado.lluvia.remove();
     const capa = document.createElement('div');
-    capa.id = 'pp-mis-lluvia'; capa.innerHTML = '<i class="pp-mis-flash"></i>' + Array.from({ length: n }, (_, k) => `<img style="left:${Math.round(((k * 37) % 100) * 5.2)}px;animation-delay:${(k % 9) * 60}ms" src="img-liso/fx-${k % 3 ? 'moneda' : 'estrella'}.png" alt="">`).join('');
+    capa.id = 'pp-mis-lluvia'; capa.innerHTML = '<i class="pp-mis-flash"></i>' + Array.from({ length: n }, (_, k) => `<img style="left:${Math.round(((k * 37) % 100) * 5.2)}px;animation-delay:${(k % 9) * 60}ms" src="${ppDibujoRuta('fx-' + (k % 3 ? 'moneda' : 'estrella'))}" alt="">`).join('');
     $pp('#pp-ui').appendChild(capa); estado.lluvia = capa;
     setTimeout(() => { capa.remove(); if (estado.lluvia === capa) estado.lluvia = null; }, 1800);
   }
@@ -2996,6 +2996,7 @@ const PP_PERFIL_CAT = Object.freeze({
     // el de la raid (tarea 448): no se vende; es tuyo al cobrar una raid con 1.000 pops o más. El servidor lo apunta como 'raid-<semana>'
     // (`pref`: todos los que empiezan así son este) y en sus esquinas va el jefe CEO, el dibujo del juego
     { id: 'dulce-hogar', nombre: 'Dulce Hogar', colores: ['#ffe3f1', '#ff8cc6', '#ffd166'], adorno: 'corazon', img: 'f-mariposa', logro: 'pasaporte-r1', pasaporte: 1 },
+    // el de la región 2 lleva en las esquinas el arcoíris del camino del Prado (cm-prado-adorno-1): por eso ese dibujo del camino está también en PP_IMG_PERFIL
     { id: 'valle', nombre: 'Valle Arcoíris', colores: ['#ff8a8a', '#ffd166', '#7be0a0', '#7ec8ff', '#ff9ad5'], adorno: 'arcoiris', img: 'cm-prado-adorno-1', logro: 'pasaporte-r2', pasaporte: 2 },
     // el del Mundo Píxel (tarea 717; para todos desde la tarea 621)
     { id: 'pixel', nombre: 'Mundo Píxel', colores: ['#7ec8ff', '#3fcf98', '#ffd166'], adorno: 'estrella', logro: 'pasaporte-r3', pasaporte: 3 },

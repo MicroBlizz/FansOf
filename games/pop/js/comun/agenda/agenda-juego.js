@@ -31,7 +31,7 @@ const PP_AGENDA = (() => {
   // que se pide la primera vez que se pinta; hasta que llega, el librito rosa por código de la tarea 588. Se balancea un poco
   let pedido = false;
   function libroYoshi() {
-    if (!pedido) { pedido = true; ppCargaUna('ag-boton', ppRuta('img-liso/ag-boton.png'), () => new Image()).then(ok => { if (!ok) pedido = false; }); }   // si no llegó, se pide en el siguiente pintado
+    if (!pedido) { pedido = true; ppCargaUna('ag-boton', ppDibujoRuta('ag-boton'), () => new Image()).then(ok => { if (!ok) pedido = false; }); }   // si no llegó, se pide en el siguiente pintado
     return PP_IMG['ag-boton'];
   }
   function pintaLibroCodigo(c) {

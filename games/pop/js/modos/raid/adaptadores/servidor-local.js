@@ -14,14 +14,14 @@
 // Si el SQL cambia de contrato, este archivo cambia con él.
 // · crea({ reloj, cfg, semilla, alfa, jefeVida }) → { rpc, llama, exporta, importa }. reloj() en ms; cfg = PP_CFG.raid; semilla de los cofres y de
 //   las zonas dobles; alfa(usuario) dice quién tiene rol alfa (todos, por defecto); jefeVida (por defecto cfg.jefe.vida, como el SQL).
-// ADR 418 (tarea 695): también pop_raid_pelear_clave (las 8 últimas claves de tanda de cada jugador y raid; repetida → el estado con `repetida: true`, sin aplicar) y
-//   pop_raid_anuncio_clave (las 8 últimas claves de anuncio; repetida → lo mismo sin sumar); una clave que no vale lanza 'clave_no_vale'.
+// ADR 418 (tarea 695): también pop_raid_pelear_clave y pop_raid_anuncio_clave (las claves de tanda y de anuncio: viven en servidor-local-claves.js, que recibe de aquí
+//   las funciones del jugador, la foto y la pelea). Siguiente corte posible: cómo nace una raid (nuevaRaid y la de prueba), que pediría subcarpeta.
 // · rpc(nombre, args, usuario): async, igual que CUENTA.rpc pero diciendo quién llama (sin usuario: sin_sesion). Los fallos LANZAN Error(motivo),
 //   como el servidor; un objeto que pasa del tope, o un martillazo a un jefe que no está, NO lanza: se salta solo ese objeto, va en `rechazados`
 //   ({ objeto, motivo }) y el resto de la tanda vale.
 //   Además, solo aquí, pop_raid_dev_jefe (rol alfa): la raid de prueba con casi todo reventado y el jefe ya fuera (botón DEV «Ver el jefe final», tarea 487).
 //   `llama` es lo mismo pero síncrono (lo usa servidor-local-pestanas.js). exporta()/importa(obj): el estado como JSON.
-// Depende de PP_RAID_TABLERO, PP_RAID_DEPOSITO, PP_RAID_PREMIOS, PP_RAID_SEMANA, PP_RAID_COFRES, PP_RAID_DOBLES, PP_RAID_OBJETOS, PP_RAID_PELEA, PP_RAID_RANKING, PP_RAID_TIPOS, PP_RAID_SORPRESA, PP_RAID_POPS y PP_RAID_SERVIDOR_LOCAL_REGLAS.
+// Depende de PP_RAID_TABLERO, PP_RAID_DEPOSITO, PP_RAID_PREMIOS, PP_RAID_SEMANA, PP_RAID_COFRES, PP_RAID_DOBLES, PP_RAID_OBJETOS, PP_RAID_PELEA, PP_RAID_RANKING, PP_RAID_TIPOS, PP_RAID_SORPRESA, PP_RAID_POPS, PP_RAID_SERVIDOR_LOCAL_REGLAS y PP_RAID_SERVIDOR_LOCAL_CLAVES.
 'use strict';
 const PP_RAID_SERVIDOR_LOCAL = (() => {
   const T = PP_RAID_TABLERO;
@@ -29,7 +29,7 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
   const DOB = PP_RAID_DOBLES, TIPOS = PP_RAID_TIPOS;
   const O = PP_RAID_OBJETOS;
   const P = PP_RAID_PELEA;
-  const RG = PP_RAID_SERVIDOR_LOCAL_REGLAS;
+  const RG = PP_RAID_SERVIDOR_LOCAL_REGLAS, CL = PP_RAID_SERVIDOR_LOCAL_CLAVES;
   const DIA_MS = 86400000;
   const falla = motivo => { throw new Error(motivo); };
   const suma = a => a.reduce((x, y) => x + y, 0);
@@ -264,31 +264,7 @@ const PP_RAID_SERVIDOR_LOCAL = (() => {
       const { tipo, ...res } = anuncioObjetoRpc(u, { ...a, p_tipo: 'superbomba' });
       return res;
     }
-    // ADR 418 (tarea 695): la clave de tanda y la de anuncio. Una clave vale con 8 a 64 caracteres [A-Za-z0-9_-]; si no, lanza 'clave_no_vale'.
-    const claveValida = c => (typeof c === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(c)) || falla('clave_no_vale');
-    // como pop_raid_pelear, pero guarda las 8 últimas claves de tanda de cada jugador y raid: si llega una repetida, no aplica nada y contesta el estado con `repetida: true`.
-    // Mismo orden que el SQL: la clave, la sesión y la raid, y lo demás (una repetida contesta aunque la raid esté acabada)
-    function pelearClaveRpc(u, a) {
-      claveValida(a.p_clave);
-      if (!u) falla('sin_sesion');
-      const r = de(u, a.p_raid), j = acabada(r) ? r.jugadores[u] : jugador(r, u);   // como el SQL 325: con la raid acabada no se crea al jugador
-      if (j && j.clavesTanda.includes(a.p_clave)) return { ...foto(r, j, lista(a.p_trozos), lista(a.p_versiones)), reventadas: [], golpes: 0, repetida: true };
-      const res = peleaRpc(u, a);
-      j.clavesTanda = [...j.clavesTanda, a.p_clave].slice(-8);
-      return res;
-    }
-    // como pop_raid_anuncio_objeto, con las 8 últimas claves de anuncio de cada jugador y raid: una repetida contesta lo mismo sin sumar otro anuncio.
-    // Con la raid acabada o un tipo que no vale no se crea al jugador (SQL 325): solo se mira el que hubiera y las de siempre contestan el motivo
-    function anuncioClaveRpc(u, a) {
-      claveValida(a.p_clave);
-      if (!u) falla('sin_sesion');
-      const r = de(u, a.p_raid), vale = O.TIPOS.includes(a.p_tipo);
-      const j = vale && !acabada(r) ? jugador(r, u) : r.jugadores[u];
-      if (vale && j && j.clavesAnuncio.includes(a.p_clave)) return { ok: true, tipo: a.p_tipo, anuncios: j.anuncios[a.p_tipo], repetida: true };
-      const res = anuncioObjetoRpc(u, a);
-      if (res.ok) j.clavesAnuncio = [...j.clavesAnuncio, a.p_clave].slice(-8);
-      return res;
-    }
+    const { pelearClaveRpc, anuncioClaveRpc } = CL.crea({ de, jugador, acabada, foto, lista, peleaRpc, anuncioObjetoRpc });   // ADR 418: las claves de tanda y de anuncio
     // como pop_raid_ranking (servidor/216, tarea 489): los dos rankings de la raid; aquí el nombre es el id del jugador (no hay perfiles)
     function rankingRpc(u, a) {
       const r = de(u, a.p_raid), js = Object.entries(r.jugadores);

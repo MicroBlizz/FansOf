@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-2.js (construir, ADR 276): 17 archivos; la tabla de líneas va en games/pop/paquetes/juego-2.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-2.js (construir, ADR 276): 18 archivos; la tabla de líneas va en games/pop/paquetes/juego-2.js.lineas.json
 // Fans of Pop · COMPAÑEROS DE LA TIENDA (aplicación; tarea #142, ADR 157): comprar con perlas, a precio fijo, los compañeros que el
 // álbum vende (los de `via.t === 'tienda'` en js/comun/coleccion/companeros-datos.js). Lo cobra el servidor con comprar_fijo ('companero:<id>', datos de
 // Pop versión 5, servidor/168), igual que el perfil (js/comun/tienda/perlas-servidor.js), y lo comprado vuelve a la colección aunque cambies de móvil.
@@ -895,7 +895,7 @@ const PP_LISTA_IMG = [...PP_TABLEROS_PRUEBAS, ...PP_FLOTANTES, ...PP_FLOTA_NUEVO
 // tanda (NUCLEO.listo en principal.js), sin tope de tiempo, así no se ven los dibujos de repuesto del primer boceto (Daniel, 31-10-2026;
 // tarea #130). `nueva` crea cada imagen (los tests pasan una de mentira).
 function ppCargaImagenes(nueva = () => new Image(), lista = PP_LISTA_IMG) {
-  const una = k => ppCargaUna(k, ppRuta((PP_LISO ? 'img-liso/' : 'img/') + k + '.png'), nueva);
+  const una = k => ppCargaUna(k, ppDibujoRuta(k), nueva);
   return Promise.all(lista.map(una)).then(llegados => lista.filter((k, i) => !llegados[i]));
 }
 // un dibujo: si falla se pide una vez más al cabo de 1 s (en el móvil a veces se corta la red un momento) y se cumple con true si llegó, false si no
@@ -905,6 +905,9 @@ function ppRuta(src) {
   if (typeof NUCLEO !== 'undefined' && NUCLEO.ruta) return NUCLEO.ruta(src);
   return src + '?v=' + (typeof VERSION !== 'undefined' ? VERSION : '0');
 }
+// La dirección de UN dibujo de Pop (con su huella, como ppRuta): la única forma de pedirlo, para que cada dibujo tenga una sola URL y el
+// navegador no lo baje dos veces. Los dibujos están siempre en img-liso/ (PP_LISO es true; img/ solo guarda los iconos de la app). `ext` para los .webp/.svg.
+const ppDibujoRuta = (k, ext = '.png') => ppRuta('img-liso/' + k + ext);
 function ppCargaUna(k, src, nueva, intento = 1) {
   return new Promise(ok => {
     const im = nueva();
@@ -948,6 +951,21 @@ function ppMiniatura(k, lado = 72) {
   const c = cv.getContext('2d');
   if (!ppDibujaEn(c, k, lado / 2, lado / 2, lado) && k.startsWith('sl-')) ppSlimeRepuesto(c, k.slice(3), lado / 2, lado / 2, lado * 0.42, 0, 1);
   return cv;
+}
+
+;
+// Fans of Pop · los dibujos que pide el CSS: la lista de los que css/*.css usa con `var(--pp-img-<clave>, url(../img-liso/<clave>.png))` y su
+// puesta en :root con la MISMA dirección (con su huella, ppDibujoRuta) que usa el JS, para que cada dibujo tenga una sola URL y no se baje dos
+// veces. El url() de respaldo del CSS solo sirve si esto no llegó a correr. Lo vigila tests/pop/comun/dibujo/dibujo-ruta.test.mjs.
+'use strict';
+// clave del dibujo → su extensión (todos viven en img-liso/)
+const PP_DIBUJOS_CSS = Object.freeze({
+  'ag-tapa': '.png', 'bi-duelo': '.png', 'ca-fondo': '.png', 'candado': '.svg', 'ev-fondo': '.png', 'ev-fondo-flocado': '.png', 'ev-plato': '.png',
+  'f-nube': '.png', 'fe-fondo': '.png', 'i-estrella': '.png', 'i-mano': '.png', 'i-pase': '.png', 'i-vida': '.png',
+});
+// pone `--pp-img-<clave>` en `raiz` con la ruta completa (en una variable CSS un url() relativo se lee desde css/, no desde la página)
+function ppDibujosCssPon(raiz = document.documentElement, base = document.baseURI) {
+  for (const k of Object.keys(PP_DIBUJOS_CSS)) raiz.style.setProperty('--pp-img-' + k, `url("${new URL(ppDibujoRuta(k, PP_DIBUJOS_CSS[k]), base).href}")`);
 }
 
 ;

@@ -1444,7 +1444,7 @@ const PP_BOTE_HUECOS = Object.freeze([
   [12, 12, 25, -14], [35, 11, 25, 8], [58, 12, 25, -6], [30, 17, 24, 18], [52, 18, 25, -12], [10, 19, 24, 10], [70, 19, 22, 16],
   [20, 24, 25, -8], [44, 25, 24, 12], [64, 25, 25, -16], [6, 27, 22, -20], [32, 31, 25, 6], [54, 31, 24, -10], [74, 31, 20, 18],
   [14, 34, 25, 14], [42, 36, 23, -18], [62, 37, 25, 8], [22, 39, 24, -6], [8, 39, 20, 22], [70, 40, 20, -14]]);
-const ppBoteImg = (k, clase, estilo = '') => `<img class="${clase}" src="${ppRuta(`img-liso/${k}.png`)}" alt=""${estilo ? ` style="${estilo}"` : ''}>`;
+const ppBoteImg = (k, clase, estilo = '') => `<img class="${clase}" src="${ppDibujoRuta(k)}" alt=""${estilo ? ` style="${estilo}"` : ''}>`;
 function ppBoteTarro(n) {
   let dentro = '';
   for (const [izq, abajo, ancho, giro] of PP_BOTE_HUECOS.slice(0, Math.min(n, PP_BOTE.MAX))) {

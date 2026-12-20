@@ -86,7 +86,7 @@ function ppVicAvisoRacha() {
 // una moneda (u otro dibujo `ico`, p. ej. el regalo de un estreno) que vuela de `a` a `b` (rectángulos de pantalla) en curva; al llegar, `llega()`
 function ppVicMoneda(a, b, retraso, llega, ico = 'i-moneda') {
   const img = document.createElement('img');
-  img.src = (PP_LISO ? 'img-liso' : 'img') + '/' + ico + '.png'; img.alt = '';
+  img.src = ppDibujoRuta(ico); img.alt = '';
   ppVicVuelaNodo(img, a, b, retraso, llega);
 }
 // lo mismo con cualquier icono (`nodo`, que se copia si está en la página): también lo usa RECOGER TODO del pase (js/comun/pase/pase.js)

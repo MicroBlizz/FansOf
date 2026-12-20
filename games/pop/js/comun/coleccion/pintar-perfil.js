@@ -49,7 +49,7 @@ function ppPfMarco(c, marco, x, y, w, h, r, grosor) {
 // hasta que llegan, la medalla va solo con su aro
 const ppPfSellos = (() => {
   const pedidos = new Set();   // cada sello se pide una sola vez
-  const pide = k => { if (pedidos.has(k)) return; pedidos.add(k); ppCargaUna(k, ppRuta((PP_LISO ? 'img-liso/' : 'img/') + k + '.png'), () => new Image()); };
+  const pide = k => { if (pedidos.has(k)) return; pedidos.add(k); ppCargaUna(k, ppDibujoRuta(k), () => new Image()); };
   return (c, x, y, w, h, grosor) => {
     const mundos = PP_RETOS_DATOS.MUNDOS.slice(0, PP_MUNDOS.length), r = grosor * 1.3, per = 2 * (w + h);
     mundos.forEach((m, i) => {

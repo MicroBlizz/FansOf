@@ -24,7 +24,7 @@ const PP_YOSHI = (() => {
   // lo pide la carga en tandas (PP_CARGA.una: no repite lo que ya llegó ni lo que ya baja); sin ella (los tests de esto solo), directo
   const carga = k => {
     if (typeof PP_CARGA !== 'undefined' && PP_CARGA.una) return PP_CARGA.una(k);
-    return typeof PP_IMG !== 'undefined' && PP_IMG[k] ? Promise.resolve(true) : ppCargaUna(k, ruta('img-liso/' + k + '.png'), () => new Image());
+    return typeof PP_IMG !== 'undefined' && PP_IMG[k] ? Promise.resolve(true) : ppCargaUna(k, ppDibujoRuta(k), () => new Image());
   };
   // LA REGIÓN 2 (tarea 152; arte elegido por Pepins el 03-12-2026): fondo, camino y cositas que flotan de los mundos 11 a 20. Solo la alfa
   // tiene esos mundos (js/comun/mundos/regiones/r02-valle-arcoiris.js); donde están, la carga en tandas los pide con su mundo, con su jefe

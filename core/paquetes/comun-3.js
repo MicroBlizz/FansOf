@@ -1,4 +1,4 @@
-// Fans Of · paquete core/paquetes/comun-3.js (construir, ADR 276): 12 archivos; la tabla de líneas va en core/paquetes/comun-3.js.lineas.json
+// Fans Of · paquete core/paquetes/comun-3.js (construir, ADR 276): 13 archivos; la tabla de líneas va en core/paquetes/comun-3.js.lineas.json
 // Fans Of · CUENTA: la partida también en la nube (Supabase), sin que el jugador tenga que hacer nada. Plan: PLAN-CUENTAS.md (pasos 2 y 3).
 //
 // · La primera vez que hay conexión se crea una cuenta de invitado (sin nombre ni email) y se guarda en este navegador; vale para todos los juegos.
@@ -763,15 +763,86 @@ const PAGOS_WEB = (() => {
 })();
 
 ;
+// Fans Of · ALFA, las reglas de la puerta de probadores (tarea 698, ADR 441): adónde manda la puerta a quien no puede jugar la copia de pruebas y qué
+// lee la librería de esa dirección. Solo datos y cuentas con textos: sin DOM, sin red, sin reloj. Lo usan core/js/sistema/alfa.js (el juego se va
+// a la librería de la alfa, así se para entero) y web/biblioteca/puerta-alfa.js (pinta el aviso y, con el rol, devuelve al juego).
+'use strict';
+const ALFA_PUERTA_REGLAS = (() => {
+  // por qué no se puede jugar: la clave va en la dirección y la frase la traduce quien la pinta
+  const MOTIVOS = Object.freeze({
+    'sin-red': 'No se ha podido comprobar tu acceso a la copia de pruebas. Revisa la conexión y recarga.',
+    invitado: 'Esta es la copia de pruebas de Fans Of. Entra con tu cuenta de probador para jugar.',
+    'sin-rol': 'Esta cuenta no tiene acceso a la copia de pruebas. Pídelo a Microblizz.',
+  });
+  const CARPETA = '/alfa/';
+
+  // la raíz de la alfa de una ruta («/alfa/» o «/FansOf/alfa/»), o null si la ruta no está dentro
+  function raiz(ruta) {
+    const i = String(ruta || '').indexOf(CARPETA);
+    return i < 0 ? null : ruta.slice(0, i + CARPETA.length);
+  }
+
+  // la vuelta, limpia, si es válida: una ruta de esta misma web (empieza por una sola «/», sin «\» ni caracteres de control ni espacios, que el
+  // navegador quitaría), dentro de la alfa y que no sea la propia librería de la alfa. Se pasa por el lector de direcciones con un origen de
+  // mentira y tiene que seguir en él. Si no, null.
+  const ORIGEN = 'https://misma-web.invalid';
+  function vuelta(v) {
+    if (typeof v !== 'string' || !v.startsWith('/') || v.startsWith('//') || /[\\\s\u0000-\u001F\u007F]/.test(v)) return null;
+    let u; try { u = new URL(v, ORIGEN); } catch (e) { return null; }   // una ruta que no se puede leer no es una vuelta (resultado con nombre: null)
+    if (u.origin !== ORIGEN) return null;
+    const r = raiz(u.pathname);
+    return r && u.pathname !== r ? u.pathname + u.search + u.hash : null;
+  }
+
+  // la dirección de la librería de la alfa con el motivo y la vuelta; null si no estamos en la alfa o el motivo no existe
+  // ubicacion: { pathname, search, hash } (el location de la página)
+  function destino(ubicacion, motivo) {
+    const r = raiz(ubicacion && ubicacion.pathname);
+    if (!r || !Object.hasOwnProperty.call(MOTIVOS, motivo)) return null;
+    const v = vuelta(ubicacion.pathname + (ubicacion.search || '') + (ubicacion.hash || ''));
+    return r + '?puerta=' + encodeURIComponent(motivo) + (v ? '&vuelta=' + encodeURIComponent(v) : '');
+  }
+
+  // lo que trae la dirección de la librería: { motivo, vuelta } (vuelta null si falta o no es válida), o null si no hay puerta
+  function lee(busqueda) {
+    const p = new URLSearchParams(busqueda || '');
+    const motivo = p.get('puerta');
+    if (!motivo || !Object.hasOwnProperty.call(MOTIVOS, motivo)) return null;
+    return { motivo, vuelta: vuelta(p.get('vuelta')) };
+  }
+
+  // la búsqueda sin los parámetros de la puerta (para dejar la dirección limpia al cerrar el aviso)
+  function sinPuerta(busqueda) {
+    const p = new URLSearchParams(busqueda || '');
+    p.delete('puerta'); p.delete('vuelta');
+    const s = p.toString();
+    return s ? '?' + s : '';
+  }
+
+  // la librería pública, por encima de la alfa (adonde lleva «VOLVER A LA LIBRERÍA»)
+  const publica = ruta => (raiz(ruta) || CARPETA).slice(0, -CARPETA.length + 1);
+
+  // qué hace la librería con una puerta pendiente: puerta { motivo, vuelta } o null; cuenta { comprobada, alfa, invitado } (comprobada: el servidor
+  // ha contestado; invitado: invitado de verdad, sin cuenta guardada). Devuelve { accion: 'nada' | 'volver' | 'cerrar' | 'aviso', a?, motivo? }
+  function decide(puerta, cuenta) {
+    if (!puerta) return { accion: 'nada' };
+    if (cuenta.alfa) return puerta.vuelta ? { accion: 'volver', a: puerta.vuelta } : { accion: 'cerrar' };   // con el rol (recordado o recién visto), a jugar
+    if (!cuenta.comprobada) return { accion: 'aviso', motivo: puerta.motivo };   // sin respuesta del servidor: el motivo con el que llegó
+    return { accion: 'aviso', motivo: cuenta.invitado ? 'invitado' : 'sin-rol' };
+  }
+
+  return Object.freeze({ MOTIVOS, raiz, vuelta, destino, lee, sinPuerta, publica, decide });
+})();
+if (typeof module !== 'undefined') module.exports = ALFA_PUERTA_REGLAS;
+
+;
 // Fans Of · ALFA: la puerta y la franja de la copia de pruebas (la carpeta /alfa/ de la web, que pone sola la Action alfa.yml; ver PLAN-REPOS.md).
-// En la release no hace nada. En /alfa/: franja «ALFA <hash>» abajo y, sin cuenta con el rol «alfa», una pantalla «Solo probadores» en vez del juego.
+// En la release no hace nada. En /alfa/: franja «ALFA <hash>» abajo y, sin cuenta con el rol «alfa», se va a la librería de la alfa con el aviso «Solo probadores».
 // El rol lo lleva CUENTA.roles (core/js/cuenta/, ADR 097): se recuerda 6 horas por cuenta (así no se pregunta en cada carga) y se vuelve a comprobar de fondo.
 'use strict';
 (() => {
   if (!NUCLEO.alfa) return;
   const [build, hash] = (String(NUCLEO.version).split('-a')[1] || '').split('.');   // «<versión>-a<build>.<hash>»
-  const base = location.pathname.split('/alfa/')[0] + '/';   // la librería, un nivel por encima de alfa/
-  const T = typeof tr === 'function' ? tr : x => x;
 
   // la franja: siempre visible y no estorba: no recibe toques. FLOTANTES la pone en su sitio de serie, que no pisa el botón DEV, y desde el
   // panel DEV se manda a otro borde (ADR 217)
@@ -781,27 +852,19 @@ const PAGOS_WEB = (() => {
   const poner = () => { document.body.append(franja); FLOTANTES.movible(franja, { id: 'alfa', borde: 'arriba', a: 0.5, arrastre: false }); };
   document.body ? poner() : window.addEventListener('DOMContentLoaded', poner);
 
-  function puerta(motivo) {   // el juego se quita de en medio y queda esta pantalla
-    if (typeof SPLASH !== 'undefined') SPLASH.retira();   // si la pantalla de carga sigue ahí, se quita: manda esta
-    document.body.replaceChildren();
-    const caja = document.createElement('div');
-    caja.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#20102c;color:#fff;font:600 16px/1.4 system-ui,sans-serif;text-align:center;padding:24px';
-    const dentro = document.createElement('div'); dentro.style.cssText = 'max-width:420px';
-    const h = document.createElement('h1'); h.textContent = T('SOLO PROBADORES'); h.style.cssText = 'font:900 28px system-ui,sans-serif;margin:0 0 12px';
-    const p = document.createElement('p'); p.textContent = T(motivo);
-    const botones = document.createElement('div'); botones.style.cssText = 'display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px';
-    const boton = (txt, fn) => { const b = document.createElement('button'); b.textContent = T(txt); b.onclick = fn; b.style.cssText = 'font:800 15px system-ui,sans-serif;padding:10px 16px;border-radius:10px;border:3px solid #20102c;background:#ffcb3d;color:#20102c;cursor:pointer'; return b; };
-    if (typeof CUENTA !== 'undefined' && CUENTA.invitadoDeVerdad) botones.append(boton('ENTRAR CON GOOGLE', () => CUENTA.entrarConGoogle().catch(e => { p.textContent = e.message; })));   // con la cuenta de verdad: el «Ver como invitado» del panel DEV (ADR 227) no cuenta aquí
-    botones.append(boton('VOLVER A LA LIBRERÍA', () => { location.href = base; }));
-    dentro.append(h, p, botones); caja.append(dentro); document.body.append(caja);
+  // Sin acceso, el juego se va: la página entera se cambia por la librería de la alfa, que pinta el aviso «Solo probadores» (web/biblioteca/puerta-alfa.js)
+  // y devuelve aquí a quien entra con el rol. Ir a otra página es lo único que para de verdad el bucle, la música y las promesas de cualquier juego;
+  // vaciar la página dejaba el juego vivo pidiendo lo que ya no estaba (tarea 698, ADR 441). No se toca nada antes de irse.
+  function puerta(motivo) {
+    location.replace(ALFA_PUERTA_REGLAS.destino(location, motivo) || ALFA_PUERTA_REGLAS.publica(location.pathname));
   }
 
   async function comprobar() {
     if (typeof CUENTA === 'undefined') return;
     const r = await CUENTA.roles.refrescar(['alfa']);
     if (!r.ok) {   // sin cuenta posible (archivo suelto, iframe del comparador…) no se exige nada; sin red, solo se juega con el rol recordado
-      if (r.error === 'sin-respuesta' && !CUENTA.roles.tiene('alfa')) puerta('No se ha podido comprobar tu acceso a la copia de pruebas. Revisa la conexión y recarga.');
-    } else if (!r.valor.roles.tiene('alfa')) puerta(CUENTA.invitadoDeVerdad ? 'Esta es la copia de pruebas de Fans Of. Entra con tu cuenta de probador para jugar.' : 'Esta cuenta no tiene acceso a la copia de pruebas. Pídelo a Microblizz.');
+      if (r.error === 'sin-respuesta' && !CUENTA.roles.tiene('alfa')) puerta('sin-red');
+    } else if (!r.valor.roles.tiene('alfa')) puerta(CUENTA.invitadoDeVerdad ? 'invitado' : 'sin-rol');
   }
 
   if (typeof CUENTA !== 'undefined' && CUENTA.roles.tiene('alfa')) setTimeout(comprobar, 5000);   // recordado: juega ya y se vuelve a mirar de fondo

@@ -14,10 +14,11 @@ const PP_CARGA_REPARTO = (() => {
   const numeroDe = g => Number(g.slice(MUNDO.length));
   const dedupe = lista => [...new Set(lista)];
 
-  // el mundo en el que va el jugador al arrancar, por su camino guardado (`run`): sin camino válido, el primero (JUGAR empieza ahí)
-  function mundoDeRun(run, mundoDe, total) {
+  // el mundo en el que va el jugador al arrancar, por su camino guardado (`run`): el más alto abierto en cualquier dificultad (`abiertoDe(run)`, el
+  // avance por dificultad de la tarea 809, ADR 402: lo mismo que mira la cámara del camino); sin camino válido, el primero (JUGAR empieza ahí)
+  function mundoDeRun(run, abiertoDe) {
     if (!run || run.v !== 2 || !Number.isInteger(run.nivel) || run.nivel < 0) return 0;
-    return mundoDe(Math.min(run.nivel, total - 1))[0];
+    return abiertoDe(run);
   }
   // los mundos de la primera tanda: el primero (la portada y su fondo de Jardín), el del jugador y el siguiente (por si lo abre al ganar)
   function mundosPrimera(mundo, cuantos) {

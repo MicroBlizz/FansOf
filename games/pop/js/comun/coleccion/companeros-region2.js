@@ -27,7 +27,7 @@ const PP_COMP_R2 = (() => {
     canon: f({ modo: 'D', nombre: 'Cañonazo', texto: 'Partes una fila en dos.' }),
     bola: f({ modo: 'P', nombre: 'Bola de cristal', texto: 'Ves cuántos toques faltan como mínimo.' }),
     descarte: f({ modo: 'P', nombre: 'Descarte', texto: 'Tacha 3 burbujas que no hay que tocar.' }),
-    tirita: f({ modo: 'P', nombre: 'Tirita', texto: '+1 toque cada vez que hundes una fila entera.' }),
+    tirita: f({ modo: 'P', nombre: 'Tirita', texto: '+1 toque cada vez que hundes una fila entera (el toque que gana no cuenta).' }),
     repite: f({ modo: 'P', nombre: 'Repetición', texto: 'Al reintentar el nivel te enseña tu mejor intento.' }),
     vista: f({ modo: 'P', nombre: 'Vista previa', texto: 'Dejando el dedo ves qué cambiaría, sin gastar toque.' }),
   });

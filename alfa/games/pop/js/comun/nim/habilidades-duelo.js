@@ -14,6 +14,8 @@ const ppHabDTiene = k => ppHabDQuien(k) !== null;
 const ppHabDSuma = k => PP_HAB.suma(ppHabDEquipo(), ppFxDe, k);
 // las veces por duelo de una de «una vez» (1; 2 a las 5 estrellas)
 const ppHabDUsos = k => PP_HAB.usos(ppHabDEquipo(), ppFxDe, k);
+// quién luce al dar una pista (tarea 836): el compañero de la Lupa (dPista) si la pista es la gratis del equipo; Lola si es la suya, comprada o tras perder
+const ppHabDQuienPista = gratis => (gratis && ppHabDUsos('dPista') ? ppHabDQuien('dPista') : 'lola');
 // Otra vez: ¿queda algún deshacer gratis en este duelo? (N: el estado del duelo del nivel, T.nim; N.deshacesGratis, los gastados)
 const ppHabDDeshazGratis = N => PP_HAB.queda(ppHabDUsos('dDeshaz'), N.deshacesGratis);
 // Despiste: la probabilidad de fallo del rival con lo que suma el equipo

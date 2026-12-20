@@ -27,7 +27,7 @@ const PP_COMP_R3 = (() => {
     doblefila: f({ modo: 'D', nombre: 'Doble fila', texto: 'Una vez, haces pop en dos filas en el mismo turno.' }),
     pausa: f({ modo: 'D', nombre: 'Pausa', texto: 'En un turno tuyo la barra de estrellas no baja.' }),
     fotosol: f({ modo: 'P', nombre: 'Foto de la solución', texto: 'Te enseña la solución entera 2 segundos. Una vez.' }),
-    arranque: f({ modo: 'P', nombre: 'Arranque', texto: 'Al empezar, hace gratis los toques buenos de la primera fila.' }),
+    arranque: f({ modo: 'P', nombre: 'Arranque', texto: 'Los toques buenos de la primera fila no gastan toque.' }),
     guardar: f({ modo: 'P', nombre: 'Guardar partida', texto: 'Guardas el tablero y vuelves a ese momento cuando quieras. Una vez.' }),
     filasverdes: f({ modo: 'P', nombre: 'Filas en verde', texto: 'Las filas que ya no necesitan más toques se ponen verdes.' }),
     calorfrio: f({ modo: 'P', nombre: 'Caliente o frío', texto: 'Tras cada toque, su barrita sube si te acercaste y baja si no.' }),

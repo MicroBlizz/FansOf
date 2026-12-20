@@ -257,7 +257,7 @@ IDIOMA.add({
   "Descarte": "Discard",
   "Tacha 3 burbujas que no hay que tocar.": "Crosses out 3 bubbles you must not tap.",
   "Tirita": "Plaster",
-  "+1 toque cada vez que hundes una fila entera.": "+1 tap every time you sink a whole row.",
+  "+1 toque cada vez que hundes una fila entera (el toque que gana no cuenta).": "+1 tap every time you sink a whole row (the winning tap doesn't count).",
   "Repetición": "Replay",
   "Al reintentar el nivel te enseña tu mejor intento.": "When you retry the level it shows you your best attempt.",
   "Vista previa": "Preview",
@@ -294,7 +294,7 @@ IDIOMA.add({
   "Doble fila": "Double row", "Una vez, haces pop en dos filas en el mismo turno.": "Once, you pop in two rows in the same turn.",
   "Pausa": "Pause", "En un turno tuyo la barra de estrellas no baja.": "On one of your turns the star bar doesn't go down.",
   "Foto de la solución": "Solution snapshot", "Te enseña la solución entera 2 segundos. Una vez.": "Shows you the whole solution for 2 seconds. Once.",
-  "Arranque": "Kickstart", "Al empezar, hace gratis los toques buenos de la primera fila.": "At the start, makes the right taps on the first row free.",
+  "Arranque": "Kickstart", "Los toques buenos de la primera fila no gastan toque.": "Right taps on the first row don't use up a tap.",
   "Guardar partida": "Save game", "Guardas el tablero y vuelves a ese momento cuando quieras. Una vez.": "Save the board and go back to that moment whenever you want. Once.",
   "Filas en verde": "Green rows", "Las filas que ya no necesitan más toques se ponen verdes.": "Rows that need no more taps turn green.",
   "Caliente o frío": "Hot or cold", "Tras cada toque, su barrita sube si te acercaste y baja si no.": "After each tap, its little bar goes up if you got closer and down if not."

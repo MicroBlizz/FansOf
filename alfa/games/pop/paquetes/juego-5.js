@@ -1015,6 +1015,8 @@ const ppHabDTiene = k => ppHabDQuien(k) !== null;
 const ppHabDSuma = k => PP_HAB.suma(ppHabDEquipo(), ppFxDe, k);
 // las veces por duelo de una de «una vez» (1; 2 a las 5 estrellas)
 const ppHabDUsos = k => PP_HAB.usos(ppHabDEquipo(), ppFxDe, k);
+// quién luce al dar una pista (tarea 836): el compañero de la Lupa (dPista) si la pista es la gratis del equipo; Lola si es la suya, comprada o tras perder
+const ppHabDQuienPista = gratis => (gratis && ppHabDUsos('dPista') ? ppHabDQuien('dPista') : 'lola');
 // Otra vez: ¿queda algún deshacer gratis en este duelo? (N: el estado del duelo del nivel, T.nim; N.deshacesGratis, los gastados)
 const ppHabDDeshazGratis = N => PP_HAB.queda(ppHabDUsos('dDeshaz'), N.deshacesGratis);
 // Despiste: la probabilidad de fallo del rival con lo que suma el equipo
@@ -1648,7 +1650,7 @@ function ppDcMarcaGanadora(T) {
   return true;
 }
 function ppDcLolaMarca(N, celdas, frase) {
-  N.pistaNim = celdas; ppFxHabilidad('lola'); PP_ATAQUE_FX.luce('lola', 'pista'); play('ppPista');
+  N.pistaNim = celdas; ppNimPistaLuce(N); play('ppPista');
   ppFlota(frase, 270, 240, '#3a8ee6');
 }
 // la Pista (cobra solo si dice algo útil): la jugada entera, lo que falta de ella, que ya está, o que así ya no se gana

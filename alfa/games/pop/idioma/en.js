@@ -339,7 +339,7 @@ IDIOMA.add({
   "Cada 12 pops, hace pop en una burbujeante.": "Every 12 pops, it pops a fizzy bubble.",
   "Gatito de la suerte": "Lucky Kitty",
   "Fortuna": "Fortune",
-  "Al ganar un nivel nuevo, la mitad de monedas más.": "When you beat a new level, half as many coins again.",
+  "La mitad de monedas más en el premio de cada nivel.": "Half as many coins again in every level's reward.",
   "Astronauta": "Astronaut",
   "Lluvia de estrellas": "Star Shower",
   "Cada 18 pops caen estrellas sobre cuatro burbujas buenas.": "Every 18 pops stars fall on four good bubbles.",

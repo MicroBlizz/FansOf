@@ -222,7 +222,7 @@ const PP_SLIMES = {
   sirena:  { nombre: 'Sirenita', color: '#9fe8f0', color2: '#3ab0c8', pinta: '',
              pasiva: 'Ola', texto: 'Cada 12 pops, hace pop en una burbujeante.', fx: { salta: 12, golpes: 1, prefiere: 4 } },
   maneki:  { nombre: 'Gatito de la suerte', color: '#fff8f0', color2: '#e0c8b0', pinta: '',
-             pasiva: 'Fortuna', texto: 'Al ganar un nivel nuevo, la mitad de monedas más.', fx: { monedas: 0.5 } },
+             pasiva: 'Fortuna', texto: 'La mitad de monedas más en el premio de cada nivel.', fx: { monedas: 0.5 } },
   astro:   { nombre: 'Astronauta', color: '#e0d0ff', color2: '#9a80d8', pinta: '',
              pasiva: 'Lluvia de estrellas', texto: 'Cada 20 pops caen estrellas sobre cuatro burbujas buenas.', fx: { salta: 20, golpes: 4 } },
   // el jefe del último mundo (no se rescata)

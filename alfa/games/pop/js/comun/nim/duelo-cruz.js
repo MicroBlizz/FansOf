@@ -111,7 +111,7 @@ function ppDcMarcaGanadora(T) {
   return true;
 }
 function ppDcLolaMarca(N, celdas, frase) {
-  N.pistaNim = celdas; ppFxHabilidad('lola'); PP_ATAQUE_FX.luce('lola', 'pista'); play('ppPista');
+  N.pistaNim = celdas; ppNimPistaLuce(N); play('ppPista');
   ppFlota(frase, 270, 240, '#3a8ee6');
 }
 // la Pista (cobra solo si dice algo útil): la jugada entera, lo que falta de ella, que ya está, o que así ya no se gana

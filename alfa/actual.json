@@ -1,8 +1,8 @@
 {
- "build": 2023,
- "hash": "d846de2",
- "fecha": "2026-12-17T21:38:53Z",
- "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
+ "build": 2024,
+ "hash": "10cf579",
+ "fecha": "2026-12-20T01:34:58Z",
+ "mensaje": "Prueba del SQL 265: el «sin datos, null» ya no caduca con la fecha",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

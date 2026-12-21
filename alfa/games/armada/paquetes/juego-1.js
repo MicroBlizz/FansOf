@@ -1,4 +1,4 @@
-// Fans Of · paquete games/armada/paquetes/juego-1.js (construir, ADR 276): 28 archivos; la tabla de líneas va en games/armada/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/armada/paquetes/juego-1.js (construir, ADR 276): 30 archivos; la tabla de líneas va en games/armada/paquetes/juego-1.js.lineas.json
 // Fans of Armada · AR: el único objeto global del juego. Cada archivo cuelga de él sus piezas (AR.geo, AR.Nave, AR.Partida…) y
 // principal.js las compone al arrancar. Capas (docs/calidad/ARQUITECTURA.md): dominio/ (las reglas, puras), aplicacion/ (la partida) y
 // adaptadores/ (lienzo, puntero y pantalla).
@@ -150,7 +150,37 @@ AR.TEXTOS.laboratorio = {
   facciones: { animales: 'Animales', nomuertos: 'No-Muertos', streamers: 'Streamers', heroes: 'Héroes', ciber: 'Ciber', memes: 'Memes', gamer: 'Gamers', olvidados: 'Olvidados', pop: 'Pop' },
   // por qué no se puede empezar con este montaje (los errores de AR.laboratorio.combate)
   errores: { 'falta-bando': 'Pon al menos una nave de cada bando', 'sin-piezas': 'Pon al menos una nave de cada bando', otro: 'Este montaje no vale: {e}' },
-  tiempo: { pausa: 'PAUSA', sigue: 'SEGUIR', atras: 'CUADRO ATRÁS', paso: 'CUADRO', repetir: 'REPETIR TURNO' },
+  tiempo: { pausa: 'PAUSA', sigue: 'SEGUIR', atras: 'CUADRO ATRÁS', paso: 'CUADRO', repetir: 'REPETIR TURNO', reiniciar: 'REINICIAR', trampas: 'TRAMPAS' },
+  duplicar: 'DUPLICAR',
+  vaciar: 'VACIAR',
+  limpia: 'VISTA LIMPIA',
+  // los montajes hechos (AR.montajes.IDS)
+  hecho: 'Montaje hecho',
+  elegirHecho: 'Elige uno…',
+  hechos: {
+    escudo: 'Armas contra escudo reforzado', blindaje: 'Armas contra blindaje reforzado', antimisiles: 'Misiles contra antimisiles', emp: 'Misil + EMP contra antimisiles',
+    escuadras: '4 corbetas contra 1 acorazado', apoyo: '2 fragatas contra 2 corbetas y taller', armas: 'Todas las armas', modelos: 'Todos los modelos',
+  },
+  // las trampas de cada bando y quién lo manda
+  trampas: {
+    titulo: 'TRAMPAS', jugador: 'NUESTRAS', enemigo: 'ENEMIGAS', escudo: 'ESCUDO INFINITO', invencible: 'INVENCIBLES', recarga: 'RECARGA INSTANTÁNEA',
+    piloto: 'PILOTO AUTOMÁTICO', ia: 'IA',
+  },
+  pestanas: { nave: 'NAVE', golpes: 'GOLPES' },
+  // el registro de golpes del turno (AR.registro)
+  golpes: {
+    nada: 'Aún no hay golpes en este turno',
+    sinTurno: 'Confirma un turno para ver sus golpes',
+    golpe: '{t} s · {de} → {a} · {arma} ×{n} · {s}',
+    apoyo: 'Fuego de apoyo',
+    quitado: 'Escudo −{e} · Blindaje −{b} · Casco −{c}',
+    choque: '{t} s · Choque {a} ↔ {b} ×{n}',
+    deNave: '{id}: escudo −{e} · blindaje −{b} · casco −{c}',
+    derribo: '{t} s · {por} derriba {n} de {de} ({arma})',
+    emp: 'EMP',
+    cae: 'CAE',
+    total: 'Total del turno: escudo −{e} · blindaje −{b} · casco −{c}',
+  },
   inspector: {
     nada: 'Toca una nave para ver sus números',
     titulo: '{c} · {id}',
@@ -430,6 +460,11 @@ AR.Defensas = class Defensas {
   // rellena los sectores encendidos hasta su tope (los escudos de emergencia del capitán), también los bloqueados por un EMP
   llena() {
     for (const s of AR.SECTORES) this.#escudo[s] = this.#tope[s];
+  }
+
+  // deja el blindaje y el casco en su máximo, también si la nave estaba destruida (la trampa `invencible` del laboratorio)
+  restaura() {
+    this.#resto = { blindaje: this.#max.blindaje, casco: this.#max.casco };
   }
 
   // bloquea la recarga de un sector `segundos` (el EMP): si ya estaba bloqueado se queda el bloqueo más largo.
@@ -725,6 +760,7 @@ AR.Torre = class Torre {
   #rafaga = 0;   // pulsos de la ráfaga que faltan por salir
   #entre = 0;   // segundos hasta el siguiente pulso
   #haz = 0;   // segundos que le quedan encendido al haz
+  #instantanea = false;   // trampa del laboratorio: no espera recarga tras disparar
   #salidos = 0;   // disparos que ha hecho en toda la partida (da el id de cada proyectil)
 
   // def = una torre de un casco ({ montaje, arco }); arma = su arma de ARMADA.armas
@@ -742,6 +778,12 @@ AR.Torre = class Torre {
   // una foto para pintar
   foto() { return { montaje: this.#montaje, arco: this.#arco, pos: this.#pos && [...this.#pos], arma: this.#arma, espera: this.#espera, rafaga: this.#rafaga, haz: this.#haz }; }
 
+  // activa o apaga la recarga instantánea (trampa del laboratorio): sin ella, nada cambia. Un haz y una ráfaga duran lo mismo; solo
+  // desaparece la espera al acabar, y la que ya corría al activarla
+  instantanea(si) {
+    this.#instantanea = Boolean(si);
+    if (this.#instantanea) this.#espera = 0;
+  }
   // pasan dt segundos de recarga
   enfria(dt) {
     const queda = this.#espera - dt;
@@ -764,7 +806,7 @@ AR.Torre = class Torre {
     this.#salidos += 1;
     if (a.sostenido) this.#haz = a.sostenido;
     else if (a.rafaga > 1) this.#empiezaRafaga(a);
-    else this.#espera = a.recarga;
+    else this.#espera = this.#recarga;
     return a;
   }
   #empiezaRafaga(a) {
@@ -775,8 +817,10 @@ AR.Torre = class Torre {
   #acaba() {
     this.#haz = 0;
     this.#rafaga = 0;
-    this.#espera = this.#arma.recarga;
+    this.#espera = this.#recarga;
   }
+  // la espera que sigue a un disparo
+  get #recarga() { return this.#instantanea ? 0 : this.#arma.recarga; }
 
   // pasan dt segundos de un disparo en curso. `enTiro`: si el blanco sigue a su alcance y en su arco (si no, el haz se apaga o la ráfaga
   // se corta). Devuelve lo que suelta en ese tiempo: { haz: segundos de haz que han quemado, pulsos: los números de los pulsos que salen }
@@ -1176,6 +1220,8 @@ AR.Averias = class Averias {
 // pantalla necesita.
 'use strict';
 const SIN_MODULOS = Object.freeze({ cadencia: 1, recargaEscudo: 1, esperaEscudo: 0, esquiva: 0 });   // el ritmo de un casco sin módulos (AR.modulos)
+AR.TRAMPAS_APAGADAS = Object.freeze({ escudo: false, invencible: false, recarga: false });
+const SIN_TRAMPAS = AR.TRAMPAS_APAGADAS;
 AR.Nave = class Nave {
   #ficha;
   #sitio;
@@ -1189,6 +1235,7 @@ AR.Nave = class Nave {
   #torres;
   #capitan;
   #averias;
+  #trampas = SIN_TRAMPAS;   // trampas del laboratorio (AR.laboratorio): apagadas, la nave juega con las reglas de siempre
   #montaje;   // { base, catalogo, mov }: para rehacer las cifras cuando un módulo se apaga o vuelve (null si no lleva módulos que se averíen)
 
   constructor(ficha, sitio, defensas, antimisiles, torres, capitan, averias, montaje) {
@@ -1284,7 +1331,7 @@ AR.Nave = class Nave {
   // lo que la pantalla pinta: la ficha, el sitio, las defensas, la defensa puntual y una copia de las torres
   foto() {
     return { ...this.#ficha, ...this.#sitio, ...this.#vel, blanco: this.#blanco, fuego: this.#fuego, viva: this.viva, defensas: this.#defensas.estado(),
-      antimisiles: this.#antimisiles.estado(), capitan: this.#capitan.estado(), torres: this.#torres.map(t => t.foto()), averias: this.#averias.estado() };
+      antimisiles: this.#antimisiles.estado(), capitan: this.#capitan.estado(), torres: this.#torres.map(t => t.foto()), averias: this.#averias.estado(), trampas: this.#trampas };
   }
 
   // la orden es una pose { x, y, orientacion } con su modo ('rapido', 'frente' o 'blanco') y la forma de viajar ya resuelta (`viaje`:
@@ -1353,6 +1400,16 @@ AR.Nave = class Nave {
     const k = this.#capitan.factor('recarga') * this.#ficha.ritmo.cadencia;
     for (const t of this.#torres) t.enfria(dt * k);
   }
+  // las trampas del laboratorio: { escudo (siempre lleno), invencible (nunca cae), recarga (torres sin espera) }; lo que falte, apagado.
+  // Guarda una copia congelada
+  trampea(trampas) {
+    const t = trampas || {};
+    this.#trampas = Object.freeze({ escudo: Boolean(t.escudo), invencible: Boolean(t.invencible), recarga: Boolean(t.recarga) });
+    for (const torre of this.#torres) torre.instantanea(this.#trampas.recarga);
+    if (this.#trampas.escudo) this.#defensas.llena();
+    if (this.#trampas.invencible && this.viva) this.#defensas.restaura();   // una nave ya caída no vuelve
+  }
+  get trampas() { return this.#trampas; }
   // la habilidad del capitán: pedirla o retirarla para el turno que se planifica (resultado como AR.Capitan.pide), si está lista y su id
   pideHabilidad(si) { return this.#capitan.pide(si); }
   get capitan() { return this.#capitan.estado(); }
@@ -1396,10 +1453,13 @@ AR.Nave = class Nave {
   // quitado, roto }, o null)
   recibe(dano, tipo, desde, atraviesa) {
     const sector = AR.geo.sector(this.orientacion, AR.geo.rumbo(this, desde));
+    if (this.#trampas.escudo) this.#defensas.llena();
     const r = this.#defensas.recibe(dano, tipo, sector, atraviesa);
     if (!r.ok) return r;
     const averia = r.valor.casco > 0 && this.viva ? this.#averias.golpea(sector, r.valor.casco) : null;
     if (averia && averia.roto) this.#remonta();
+    if (this.#trampas.escudo) this.#defensas.llena();
+    if (this.#trampas.invencible) this.#defensas.restaura();
     return AR.ok({ sector, quitado: r.valor, averia });
   }
   // rehace las cifras de la nave con los módulos que funcionan ahora: maniobra, velocidad, ritmo, máximos de las defensas y cargas de la
@@ -2161,6 +2221,7 @@ AR.Combate = class Combate {
   #formacion = new AR.Formacion();   // las naves del jugador que van en formación
   #chatarra;   // la que dejan las naves que caen y la que recoge el jugador (AR.Chatarra)
   #mision;   // la de un escenario de campaña (AR.mision.de): { objetivo (AR.Objetivo), refuerzos: [{ turno, naves }], asteroides, escoltadas }; null en la escaramuza
+  #trampas = { jugador: AR.TRAMPAS_APAGADAS, enemigo: AR.TRAMPAS_APAGADAS };   // las del laboratorio por bando
   #llegados = [];   // los sucesos de los refuerzos que ya han entrado este turno, para darlos al ejecutarlo
 
   constructor(jugadores, enemigos, chatarra = AR.Chatarra.nueva(null).valor, mision = null) {
@@ -2229,9 +2290,33 @@ AR.Combate = class Combate {
     const llegan = m.refuerzos.filter(r => r.turno <= this.#turno);
     m.refuerzos = m.refuerzos.filter(r => r.turno > this.#turno);
     for (const r of llegan) this.#enemigos = [...this.#enemigos, ...r.naves];
+    for (const n of llegan.flatMap(r => r.naves)) n.trampea(this.#trampas.enemigo);
     this.#llegados.push(...llegan.map(r => ({ suceso: 'refuerzo', t: 0, naves: r.naves.map(n => n.id) })));
     return llegan.flatMap(r => r.naves);
   }
+  // trampas del laboratorio para un bando ('jugador', con sus escoltadas, o 'enemigo', con los refuerzos que entren después): ver
+  // AR.Nave#trampea. Resultado: las trampas normalizadas, o 'bando-desconocido'
+  trampea(bando, trampas) {
+    if (bando !== 'jugador' && bando !== 'enemigo') return AR.error('bando-desconocido', { bando });
+    const naves = bando === 'jugador' ? [...this.#jugadores, ...this.escoltadas] : this.#enemigos;
+    for (const n of naves) n.trampea(trampas);
+    const puestas = naves.length ? naves[0].trampas : Object.freeze({ escudo: Boolean(trampas?.escudo), invencible: Boolean(trampas?.invencible), recarga: Boolean(trampas?.recarga) });
+    this.#trampas = { ...this.#trampas, [bando]: puestas };
+    return AR.ok(puestas);
+  }
+  // las naves vivas de un bando ('jugador' o 'enemigo') se quedan sin orden: frenan hasta pararse (las del jugador salen además de la
+  // formación). Lo usa el laboratorio al quitarle la IA a un bando. Resultado: cuántas, o 'bando-desconocido'
+  detiene(bando) {
+    if (bando !== 'jugador' && bando !== 'enemigo') return AR.error('bando-desconocido', { bando });
+    const vivas = (bando === 'jugador' ? this.#jugadores : this.#enemigos).filter(n => n.viva);
+    for (const n of vivas) {
+      n.fijaOrden(null);
+      if (bando === 'jugador') this.#formacion = this.#formacion.sale(n.id);
+    }
+    return AR.ok(vivas.length);
+  }
+  // las trampas de cada bando ({ jugador, enemigo })
+  get trampas() { return { jugador: this.#trampas.jugador, enemigo: this.#trampas.enemigo }; }
   // los proyectiles en el aire ahora mismo (copias para pintar)
   get proyectiles() { return this.#vuelo.map(p => ({ ...p })); }
   fotos() { return [...this.#jugadores, ...this.escoltadas, ...this.#enemigos].map(n => n.foto()); }
@@ -2782,6 +2867,173 @@ AR.laboratorio = (() => {
 })();
 
 ;
+// Fans of Armada · dominio · MONTAJES del laboratorio (tarea 903): combates ya montados que se cargan con un botón, hechos con piezas de
+// AR.laboratorio. Son los casos de los bancos de equilibrio (herramientas/armada_duelos.mjs: arma contra defensa, misil + EMP, escuadras
+// a igual coste) con las piezas de la partida (las defensas se refuerzan con módulos, no con cifras inventadas), más dos escaparates:
+// todas las armas y todos los modelos. Puro.
+'use strict';
+AR.montajes = (() => {
+  // las facciones que tienen modelo de sus cascos (AR.fichasModelo)
+  const FACCIONES = Object.freeze(['animales', 'nomuertos', 'streamers', 'heroes', 'ciber', 'memes', 'gamer', 'olvidados', 'pop']);
+  const CASCOS_CON_MODELO = Object.freeze(['corbeta', 'fragata', 'acorazado']);
+  const IDS = Object.freeze(['escudo', 'blindaje', 'antimisiles', 'emp', 'escuadras', 'apoyo', 'armas', 'modelos']);
+
+  // una pieza: el casco de serie (AR.laboratorio.nueva y cambia) en un sitio, con lo que se cambie en `extra`
+  function pieza(cfg, bando, casco, sitio, extra = {}) {
+    const base = AR.laboratorio.cambia(cfg, AR.laboratorio.nueva(cfg, extra.diana ? 'diana' : bando), 'casco', casco);
+    return { ...base, ...extra, bando, diana: Boolean(extra.diana), x: sitio.x, y: sitio.y, orientacion: sitio.orientacion ?? base.orientacion };
+  }
+  // tantas veces el mismo módulo como huecos tiene el casco
+  const lleno = (cfg, casco, modulo) => Array.from({ length: cfg.cascos[casco].huecos ?? 0 }, () => modulo);
+  // una fila de naves de un bando: centrada en `centro` y separadas `paso` hacia abajo
+  const fila = (centro, n, paso) => Array.from({ length: n }, (_, i) => ({ x: centro.x, y: centro.y + (i - (n - 1) / 2) * paso, orientacion: centro.orientacion }));
+  const NUESTRO = { x: 520, y: 450, orientacion: 0 };
+  const SUYO = { x: 1000, y: 450, orientacion: 180 };
+  // una fragata nuestra contra una diana con su defensa reforzada
+  const duelo = (cfg, armas, casco, modulos) => [pieza(cfg, 'jugador', 'fragata', NUESTRO, { armas, capitan: null }),
+    pieza(cfg, 'enemigo', casco, SUYO, { diana: true, capitan: null, modulos })];
+  // dos escuadras frente a frente, cada casco en su fila
+  const escuadras = (cfg, nuestras, suyas) => [
+    ...fila(NUESTRO, nuestras.length, 130).map((s, i) => pieza(cfg, 'jugador', nuestras[i], s)),
+    ...fila({ ...SUYO, x: 1100 }, suyas.length, 130).map((s, i) => pieza(cfg, 'enemigo', suyas[i], s))];
+  // todas las armas del catálogo repartidas en fragatas (tres torres cada una), cada fragata frente a su diana
+  function armas(cfg) {
+    const ids = Object.keys(cfg.armas);
+    const grupos = Array.from({ length: Math.ceil(ids.length / 3) }, (_, i) => ids.slice(i * 3, i * 3 + 3));
+    const propias = fila({ x: 450, y: 450, orientacion: 0 }, grupos.length, 240);
+    const dianas = fila({ x: 800, y: 450, orientacion: 180 }, grupos.length, 240);
+    return grupos.flatMap((g, i) => [pieza(cfg, 'jugador', 'fragata', propias[i], { armas: g, capitan: null }),
+      pieza(cfg, 'enemigo', 'acorazado', dianas[i], { diana: true, capitan: null })]);
+  }
+  // el escaparate: cada casco con modelo en cada facción, en rejilla (una fila por casco, una columna por facción) a la izquierda del
+  // mapa (la derecha la tapa el panel del montaje), y una diana en la esquina
+  function modelos(cfg) {
+    const naves = CASCOS_CON_MODELO.flatMap((casco, f) => FACCIONES.map((faccion, c) =>
+      pieza(cfg, 'jugador', casco, { x: 110 + c * 125, y: 200 + f * 230, orientacion: -90 }, { faccion })));
+    return [...naves, pieza(cfg, 'enemigo', 'corbeta', { x: 60, y: 850, orientacion: 0 }, { diana: true })];
+  }
+  const HECHOS = {
+    // arma contra defensa: las tres familias de daño contra cada capa reforzada
+    escudo: cfg => duelo(cfg, ['haz', 'canon', 'misil'], 'fragata', lleno(cfg, 'fragata', 'generador')),
+    blindaje: cfg => duelo(cfg, ['haz', 'canon', 'misil'], 'acorazado', lleno(cfg, 'acorazado', 'blindaje')),
+    antimisiles: cfg => duelo(cfg, ['misil', 'misil', 'misil'], 'fragata', lleno(cfg, 'fragata', 'antimisiles')),
+    // el combo: el EMP abre la defensa puntual a los misiles
+    emp: cfg => duelo(cfg, ['misil', 'emp', 'misil'], 'fragata', lleno(cfg, 'fragata', 'antimisiles')),
+    // escuadras a igual coste (corbeta 1, fragata 2, acorazado 4, taller 2)
+    escuadras: cfg => escuadras(cfg, ['corbeta', 'corbeta', 'corbeta', 'corbeta'], ['acorazado']),
+    apoyo: cfg => escuadras(cfg, ['fragata', 'fragata'], ['corbeta', 'corbeta', 'taller']),
+    armas,
+    modelos,
+  };
+  // las piezas de un montaje hecho (uno de IDS). Resultado: las piezas, o 'montaje-desconocido'
+  function piezas(cfg, id) {
+    return Object.hasOwn(HECHOS, id) ? AR.ok(HECHOS[id](cfg)) : AR.error('montaje-desconocido', { id });
+  }
+  // si lo guardado tiene forma de pieza: sus listas, un bando de los dos, una facción con modelo (o ninguna) y diana sí o no
+  function formada(p) {
+    if (!p || typeof p !== 'object' || !Array.isArray(p.modulos) || !Array.isArray(p.armas)) return false;
+    return ['jugador', 'enemigo'].includes(p.bando) && (p.faccion === null || FACCIONES.includes(p.faccion)) && typeof p.diana === 'boolean';
+  }
+  // de unas piezas guardadas (lo que haya en el almacén), las que siguen valiendo con las cifras de ahora; si no es una lista, ninguna
+  function validas(cfg, guardadas) {
+    if (!Array.isArray(guardadas)) return [];
+    return guardadas.filter(p => formada(p) && AR.laboratorio.nave(cfg, p, 'prueba').ok);
+  }
+  return Object.freeze({ IDS, FACCIONES, piezas, validas });
+})();
+
+;
+// Fans of Armada · dominio · REGISTRO: resume los sucesos de un turno ya ejecutado en filas para pintar el registro de golpes. Puro: no
+// toca las naves ni los sucesos. Agrupa los golpes ('impacto', 'haz' y 'apoyo') por quién, con qué torre, a quién y por qué sector, y
+// suma lo que quitaron a cada capa; cada pareja de naves que choca, y los derribos de una torre contra un mismo proyectil de otra.
+'use strict';
+AR.registro = (() => {
+const CAPAS_VACIAS = () => ({ escudo: 0, blindaje: 0, casco: 0 });
+const suma = (a, b) => {
+  for (const c of AR.CAPAS) a[c] += (b && b[c]) || 0;
+};
+return {
+  // un golpe nuevo en el grupo (o el primero): fila { clase: 'golpe', t, de, a, arma, tipo, sector, golpes, quitado, emp, cae }
+  // (el nombre del arma sale de la torre `torre` de la nave `de`; un 'apoyo' o una torre desconocida, null)
+  _golpe(s, armas) {
+    return { clase: 'golpe', t: s.t, de: s.de, a: s.a, arma: armas(s.de, s.torre), tipo: s.tipo, sector: s.sector, golpes: 0, quitado: CAPAS_VACIAS(), emp: false, cae: false };
+  },
+  // el nombre del arma de una torre de una nave, a partir de las fotos de las naves, o null
+  _arma(naves, id, torre) {
+    const n = naves.find(x => x.id === id);
+    return (n && n.torres && n.torres[torre] && n.torres[torre].arma && n.torres[torre].arma.nombre) || null;
+  },
+  // un choque: fila { clase: 'choque', t, naves: [idA, idB], golpes, quitado: { [idNave]: { escudo, blindaje, casco } } (lo que el suceso
+  // trae a cada nave, sumado), caen: [ids de las naves que cayeron en el choque] }
+  _choque(s) {
+    return { clase: 'choque', t: s.t, naves: [...s.naves], golpes: 0, quitado: {}, caen: [] };
+  },
+  _derribo(s, armas) {
+    return { clase: 'derribo', t: s.t, de: s.de, por: s.por, arma: armas(s.de, s.torre), golpes: 0 };
+  },
+  // suma un suceso a su fila (la crea si no existe) y devuelve la fila
+  _acumula(grupos, clave, crea, orden) {
+    if (!grupos.has(clave)) {
+      const fila = crea();
+      grupos.set(clave, fila);
+      orden.push(fila);
+    }
+    const fila = grupos.get(clave);
+    fila.golpes += 1;
+    return fila;
+  },
+  // una fila de golpe con un suceso más
+  _sumaGolpe(fila, s) {
+    suma(fila.quitado, s.quitado);
+    if (s.emp > 0) fila.emp = true;
+  },
+  // una fila de choque con un suceso más
+  _sumaChoque(fila, s) {
+    for (const id of Object.keys(s.quitado || {})) {
+      fila.quitado[id] = fila.quitado[id] || CAPAS_VACIAS();
+      suma(fila.quitado[id], s.quitado[id]);
+    }
+  },
+  // marca la caída de una nave en la última fila que la tocó (golpe o choque), que va justo antes en la lista de sucesos
+  _cae(ultima, id) {
+    const fila = ultima.get(id);
+    if (!fila) return;
+    if (fila.clase === 'choque') fila.caen.push(id);
+    else fila.cae = true;
+  },
+
+  // sucesos = los de un turno (AR.Combate#ejecuta), naves = las fotos de las naves (un cuadro del turno), hasta = el tiempo hasta el que se
+  // cuenta (los sucesos con t <= hasta). Devuelve las filas, por t del primer suceso y, a igualdad, en el orden en que aparecen
+  de(sucesos, naves, hasta = Infinity) {
+    const armas = (id, torre) => AR.registro._arma(naves, id, torre);
+    const grupos = new Map();
+    const orden = [];
+    const ultima = new Map();   // id de nave -> la última fila que la golpeó o chocó con ella
+    for (const s of sucesos.filter(x => x.t <= hasta)) AR.registro._suceso(s, { grupos, orden, ultima, armas });
+    return orden.map((f, i) => ({ f, i })).sort((a, b) => a.f.t - b.f.t || a.i - b.i).map(x => x.f);
+  },
+  // aplica un suceso al registro: lo que no es golpe, choque, derribo ni caída no cuenta
+  _suceso(s, ctx) {
+    const { grupos, orden, ultima, armas } = ctx;
+    const R = AR.registro;
+    if (s.suceso === 'impacto' || s.suceso === 'haz' || s.suceso === 'apoyo') {
+      const fila = R._acumula(grupos, ['g', s.de, s.torre, s.a, s.sector].join('|'), () => R._golpe(s, armas), orden);
+      R._sumaGolpe(fila, s);
+      ultima.set(s.a, fila);
+    } else if (s.suceso === 'choque') {
+      const fila = R._acumula(grupos, ['c', ...[...s.naves].sort()].join('|'), () => R._choque(s), orden);
+      R._sumaChoque(fila, s);
+      for (const id of s.naves) ultima.set(id, fila);
+    } else if (s.suceso === 'derribado') {
+      R._acumula(grupos, ['d', s.de, s.torre, s.por].join('|'), () => R._derribo(s, armas), orden);
+    } else if (s.suceso === 'destruida') {
+      R._cae(ultima, s.nave);
+    }
+  },
+};
+})();
+
+;
 // Fans of Armada · aplicación · CASOS DE USO: lo que hace el jugador en el juguete. Reciben las cifras (ARMADA) al crearse, así se prueban
 // con otras: empezar un combate con una escuadra de 1 a 4 cascos, elegir qué nave propia se manda (la seleccionada), darle la orden (el
 // sitio, hacia dónde mirar y cómo viajar, con hasta 3 pasos por los que pasa sin pararse: añadir, quitar, mover o girar cada uno), frenarla,
@@ -2791,6 +3043,7 @@ AR.laboratorio = (() => {
 AR.creaCasos = cfg => {
   let combate = null;
   let seleccionada = null;   // el id de la nave propia que se manda
+  let pilotos = { jugador: false, enemigo: true };   // qué bando manda la IA (laboratorio, tarea 903): de serie, solo el enemigo
   let vistos = {};           // id -> los sectores apagados del escudo de cada nave propia o escoltada al empezar el turno: lo que ve la IA (tarea 743)
   const reglas = { mapa: cfg.mapa, turno: cfg.turno, movimiento: cfg.movimiento, choques: cfg.choques, escudo: cfg.escudo, proyectiles: cfg.proyectiles, ruta: cfg.ruta };
   const sinPartida = () => AR.error('sin-partida');
@@ -2845,6 +3098,16 @@ AR.creaCasos = cfg => {
     const blancos = [...combate.jugadores, ...combate.escoltadas];
     return AR.ia.planes(combate.enemigos, e => AR.turno.blanco(e, blancos), cfg.ia, cfg.mapa, vistos);
   }
+  // la IA manda también las naves propias (el piloto automático del laboratorio): cada una recibe la orden y la habilidad que le daría
+  // la IA contra su enemigo más cercano. Van fuera de la formación (casos.pilota las saca): en formación, la orden de una valdría para
+  // todas. La IA no apaga sectores del escudo (AR.ia.apagados), así que no hay nada más que aplicar
+  function ordenesPropias() {
+    const planes = AR.ia.planes(combate.jugadores, n => AR.turno.blanco(n, combate.enemigos), cfg.ia, cfg.mapa);
+    for (const [id, plan] of Object.entries(planes)) {
+      combate.planifica(id, { x: plan.x, y: plan.y, orientacion: plan.orientacion }, 'rapido', reglas);
+      if (plan.habilidad) combate.habilidad(id, true, reglas);
+    }
+  }
   // apunta cómo están los escudos de las naves propias y escoltadas al empezar el turno: la IA planifica con eso y no con lo que el jugador
   // enciende o apaga mientras planifica
   function mira() {
@@ -2884,6 +3147,7 @@ AR.creaCasos = cfg => {
       const r = AR.Combate.nuevo(cfg, cascos, enemigos, escenario);
       if (!r.ok) return r;
       combate = r.valor;
+      pilotos = { jugador: false, enemigo: true };   // fuera del laboratorio, la IA de siempre
       seleccionada = combate.jugadores[0].id;
       mira();
       return AR.ok(combate.fotos());
@@ -2897,6 +3161,21 @@ AR.creaCasos = cfg => {
       seleccionada = combate.jugadores[0].id;
       mira();
       return AR.ok(combate.fotos());
+    },
+    // las trampas del laboratorio para un bando ('jugador' o 'enemigo'): { escudo, invencible, recarga } (AR.Combate.trampea).
+    // Resultado: las trampas que quedan, o 'sin-partida' / 'bando-desconocido'
+    trampea(bando, trampas) {
+      return combate ? combate.trampea(bando, trampas) : sinPartida();
+    },
+    // si la IA manda (true) o no (false) las naves de un bando: sin IA, las enemigas se quedan sin órdenes nuevas (frenan y siguen
+    // disparando); con IA en el bando del jugador, sus naves reciben al confirmar la orden que les daría la IA (piloto automático).
+    // Al cambiar quién manda un bando, sus naves pierden la orden que llevaban (y las del jugador salen de la formación).
+    // Vale desde antes de montar el combate. Resultado: { jugador, enemigo }, o 'bando-desconocido'
+    pilota(bando, si) {
+      if (!Object.hasOwn(pilotos, bando)) return AR.error('bando-desconocido', { bando });
+      if (combate && pilotos[bando] !== Boolean(si)) combate.detiene(bando);
+      pilotos = { ...pilotos, [bando]: Boolean(si) };
+      return AR.ok({ ...pilotos });
     },
     // elige la nave propia que se manda. Resultado: su id, o 'sin-partida' / 'nave-desconocida' / 'nave-caida'
     selecciona(id) {
@@ -3042,7 +3321,8 @@ AR.creaCasos = cfg => {
       if (!combate) return sinPartida();
       if (combate.ganador) return AR.error('partida-acabada');
       combate.entran();   // los refuerzos de este turno reciben ya su orden
-      const r = combate.ejecuta(ordenesEnemigas(), reglas);
+      if (pilotos.jugador) ordenesPropias();
+      const r = combate.ejecuta(pilotos.enemigo ? ordenesEnemigas() : {}, reglas);
       mira();
       recoloca();
       return r;

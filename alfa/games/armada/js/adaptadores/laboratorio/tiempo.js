@@ -1,8 +1,9 @@
 // Fans of Armada · adaptador · el TIEMPO del laboratorio (tarea 903): reproduce un turno ya calculado como AR.animacion, pero con su barra
 // de mandos: pausa, paso a paso (un cuadro del turno), velocidad ×0,25 / ×1 / ×4 y repetir el último turno (el combate no tiene azar: se
 // ve exactamente lo mismo). Las cuentas son de AR.reloj; aquí solo van el fotograma del navegador y los botones.
-//   AR.labTiempo.monta(ui, { repite, montaje })  →  { reproduce(resultado, cfg, duracion, pinta, alAcabar), corta(), muestra(si, puedeRepetir), pausado() }
-//   (corta: suelta el turno que se reproduce sin avisar de que acaba; MONTAJE vuelve al montaje)
+//   AR.labTiempo.monta(ui, { repite, montaje, reinicia, trampas, limpia })  →  { reproduce(resultado, cfg, duracion, pinta, alAcabar), corta(), muestra(si, puedeRepetir, vistaLimpia), pausado() }
+//   (corta: suelta el turno que se reproduce sin avisar de que acaba; MONTAJE vuelve al montaje, REINICIAR empieza otra vez el mismo
+//   combate, TRAMPAS abre su panel y VISTA LIMPIA deja los modelos solos)
 'use strict';
 AR.labTiempo = (() => {
   const T = () => AR.TEXTOS.laboratorio.tiempo;
@@ -35,7 +36,14 @@ AR.labTiempo = (() => {
     }));
     const repetir = boton(tr(T().repetir), () => al.repite());
     const montaje = boton(tr(AR.TEXTOS.laboratorio.montaje), () => al.montaje());
-    barra.append(pausa, atras, paso, ...velocidades, repetir, montaje);
+    const reiniciar = boton(tr(T().reiniciar), () => al.reinicia());
+    const trampas = boton(tr(T().trampas), () => al.trampas());
+    const limpia = boton(tr(AR.TEXTOS.laboratorio.limpia), () => marcaLimpia(al.limpia()));
+    function marcaLimpia(si) {
+      limpia.classList.toggle('ar-pulsado', si);
+      limpia.setAttribute('aria-pressed', String(si));
+    }
+    barra.append(pausa, atras, paso, ...velocidades, repetir, reiniciar, trampas, limpia, montaje);
     ui.append(barra);
 
     // los botones según el estado: pausa o seguir, la velocidad elegida pulsada, y paso a paso solo con un turno en marcha
@@ -93,8 +101,9 @@ AR.labTiempo = (() => {
       dibuja();
       if (!estado.pausado) arranca();
     }
-    function muestra(si, puedeRepetir) {
+    function muestra(si, puedeRepetir, vistaLimpia = false) {
       barra.hidden = !si;
+      marcaLimpia(vistaLimpia);
       repetir.disabled = !puedeRepetir;
       pinta();
     }

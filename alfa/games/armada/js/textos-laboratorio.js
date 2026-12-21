@@ -20,7 +20,37 @@ AR.TEXTOS.laboratorio = {
   facciones: { animales: 'Animales', nomuertos: 'No-Muertos', streamers: 'Streamers', heroes: 'Héroes', ciber: 'Ciber', memes: 'Memes', gamer: 'Gamers', olvidados: 'Olvidados', pop: 'Pop' },
   // por qué no se puede empezar con este montaje (los errores de AR.laboratorio.combate)
   errores: { 'falta-bando': 'Pon al menos una nave de cada bando', 'sin-piezas': 'Pon al menos una nave de cada bando', otro: 'Este montaje no vale: {e}' },
-  tiempo: { pausa: 'PAUSA', sigue: 'SEGUIR', atras: 'CUADRO ATRÁS', paso: 'CUADRO', repetir: 'REPETIR TURNO' },
+  tiempo: { pausa: 'PAUSA', sigue: 'SEGUIR', atras: 'CUADRO ATRÁS', paso: 'CUADRO', repetir: 'REPETIR TURNO', reiniciar: 'REINICIAR', trampas: 'TRAMPAS' },
+  duplicar: 'DUPLICAR',
+  vaciar: 'VACIAR',
+  limpia: 'VISTA LIMPIA',
+  // los montajes hechos (AR.montajes.IDS)
+  hecho: 'Montaje hecho',
+  elegirHecho: 'Elige uno…',
+  hechos: {
+    escudo: 'Armas contra escudo reforzado', blindaje: 'Armas contra blindaje reforzado', antimisiles: 'Misiles contra antimisiles', emp: 'Misil + EMP contra antimisiles',
+    escuadras: '4 corbetas contra 1 acorazado', apoyo: '2 fragatas contra 2 corbetas y taller', armas: 'Todas las armas', modelos: 'Todos los modelos',
+  },
+  // las trampas de cada bando y quién lo manda
+  trampas: {
+    titulo: 'TRAMPAS', jugador: 'NUESTRAS', enemigo: 'ENEMIGAS', escudo: 'ESCUDO INFINITO', invencible: 'INVENCIBLES', recarga: 'RECARGA INSTANTÁNEA',
+    piloto: 'PILOTO AUTOMÁTICO', ia: 'IA',
+  },
+  pestanas: { nave: 'NAVE', golpes: 'GOLPES' },
+  // el registro de golpes del turno (AR.registro)
+  golpes: {
+    nada: 'Aún no hay golpes en este turno',
+    sinTurno: 'Confirma un turno para ver sus golpes',
+    golpe: '{t} s · {de} → {a} · {arma} ×{n} · {s}',
+    apoyo: 'Fuego de apoyo',
+    quitado: 'Escudo −{e} · Blindaje −{b} · Casco −{c}',
+    choque: '{t} s · Choque {a} ↔ {b} ×{n}',
+    deNave: '{id}: escudo −{e} · blindaje −{b} · casco −{c}',
+    derribo: '{t} s · {por} derriba {n} de {de} ({arma})',
+    emp: 'EMP',
+    cae: 'CAE',
+    total: 'Total del turno: escudo −{e} · blindaje −{b} · casco −{c}',
+  },
   inspector: {
     nada: 'Toca una nave para ver sus números',
     titulo: '{c} · {id}',

@@ -11,6 +11,7 @@ AR.Torre = class Torre {
   #rafaga = 0;   // pulsos de la ráfaga que faltan por salir
   #entre = 0;   // segundos hasta el siguiente pulso
   #haz = 0;   // segundos que le quedan encendido al haz
+  #instantanea = false;   // trampa del laboratorio: no espera recarga tras disparar
   #salidos = 0;   // disparos que ha hecho en toda la partida (da el id de cada proyectil)
 
   // def = una torre de un casco ({ montaje, arco }); arma = su arma de ARMADA.armas
@@ -28,6 +29,12 @@ AR.Torre = class Torre {
   // una foto para pintar
   foto() { return { montaje: this.#montaje, arco: this.#arco, pos: this.#pos && [...this.#pos], arma: this.#arma, espera: this.#espera, rafaga: this.#rafaga, haz: this.#haz }; }
 
+  // activa o apaga la recarga instantánea (trampa del laboratorio): sin ella, nada cambia. Un haz y una ráfaga duran lo mismo; solo
+  // desaparece la espera al acabar, y la que ya corría al activarla
+  instantanea(si) {
+    this.#instantanea = Boolean(si);
+    if (this.#instantanea) this.#espera = 0;
+  }
   // pasan dt segundos de recarga
   enfria(dt) {
     const queda = this.#espera - dt;
@@ -50,7 +57,7 @@ AR.Torre = class Torre {
     this.#salidos += 1;
     if (a.sostenido) this.#haz = a.sostenido;
     else if (a.rafaga > 1) this.#empiezaRafaga(a);
-    else this.#espera = a.recarga;
+    else this.#espera = this.#recarga;
     return a;
   }
   #empiezaRafaga(a) {
@@ -61,8 +68,10 @@ AR.Torre = class Torre {
   #acaba() {
     this.#haz = 0;
     this.#rafaga = 0;
-    this.#espera = this.#arma.recarga;
+    this.#espera = this.#recarga;
   }
+  // la espera que sigue a un disparo
+  get #recarga() { return this.#instantanea ? 0 : this.#arma.recarga; }
 
   // pasan dt segundos de un disparo en curso. `enTiro`: si el blanco sigue a su alcance y en su arco (si no, el haz se apaga o la ráfaga
   // se corta). Devuelve lo que suelta en ese tiempo: { haz: segundos de haz que han quemado, pulsos: los números de los pulsos que salen }

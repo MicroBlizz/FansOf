@@ -1,7 +1,7 @@
-// Fans of Armada · adaptador · el INSPECTOR del laboratorio (tarea 903): un panel con los números de la nave tocada, sacados de su ficha
+// Fans of Armada · adaptador · el INSPECTOR del laboratorio (tarea 903): la pestaña NAVE del panel lateral (AR.labLado), con los números de la nave tocada, sacados de su ficha
 // (AR.laboratorio.ficha): la carga de cada sector del escudo, el blindaje, el casco, los módulos (rotos o aturdidos), la recarga de cada
 // torre, las cargas de antimisiles y el capitán. ACERCAR lleva la cámara a la nave. No decide nada.
-//   AR.labInspector.monta(contenedor, { acerca })  →  { muestra(ficha | null), oculta() }
+//   AR.labInspector.monta(contenedor, { acerca })  →  { nodo, muestra(ficha | null) }
 'use strict';
 AR.labInspector = (() => {
   const T = () => AR.TEXTOS.laboratorio.inspector;
@@ -35,12 +35,10 @@ AR.labInspector = (() => {
   }
 
   function monta(contenedor, al) {
-    const panel = el('section', 'ar-lab-panel ar-lab-inspector');
-    panel.hidden = true;
+    const panel = el('div', 'ar-lab-inspector');
     contenedor.append(panel);
     let mostrada = null;
     function muestra(f) {
-      panel.hidden = false;
       mostrada = f;
       if (!f) {
         panel.replaceChildren(el('p', '', T().nada));
@@ -60,7 +58,7 @@ AR.labInspector = (() => {
         bloque(T().torres, f.torres.map(lineaTorre)),
         acerca);
     }
-    return { muestra, oculta: () => { panel.hidden = true; } };
+    return { nodo: panel, muestra };
   }
   return Object.freeze({ monta });
 })();

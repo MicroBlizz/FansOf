@@ -56,6 +56,7 @@ IDIOMA.add({
   "Entrar": "Log in",
   "Condiciones": "Terms",
   "Probar en Android": "Test on Android",
+  "Más": "More",
   "ENTRAR": "LOG IN",
   "Mi cuenta": "My account",
   "Tablero": "Board",

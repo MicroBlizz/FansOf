@@ -50,8 +50,8 @@ const PP_POPS_REVENTAR = (() => {
     sabio: f => { soplo(1800, 0.07, 0.07); tono('sine', f * 0.8, f * 1.2, 0.09, 0.02, 0.22); },
     pixel: f => [1, 1.5, 2].forEach((m, k) => tono('triangle', f * m, f * m, 0.03, k * 0.03, 0.14)),
     fiesta: f => { tono('triangle', f * 0.9, f * 2.1, 0.1, 0, 0.18); tono('sine', f * 0.6, f * 1.6, 0.08, 0.03, 0.2); },
-    // navideño (Pepins, 16-12-2026, «el pop con su propio sonido de pop navideño»): el pop blandito y una campanita con cascabel (tres golpecitos metálicos con su chis)
-    navidad: f => { tono('sine', f * 0.7, f * 0.45, 0.12, 0, 0.24); [0.02, 0.05, 0.08].forEach((d, k) => { [1, 2.76].forEach(m => tono('triangle', f * 3.1 * m * (1 + k * 0.04), f * 3.1 * m * (1 + k * 0.04), 0.07, d, 0.05 / m)); soplo(7000, 0.04, 0.035, d); }); },
+    // navideño (Pepins, 23-12-2026, «campanita suave»; antes cascabeles agudos que sonaban a grillo): un pop blandito y una campanita que canta la nota
+    navidad: f => { tono('sine', f * 0.7, f * 0.45, 0.1, 0, 0.2); tono('sine', f, f, 0.45, 0, 0.22); tono('sine', f * 2, f * 2, 0.25, 0, 0.05); },
   });
   const temaDe = id => PP_POPS_CARAS.TEMA_DE[id];
 

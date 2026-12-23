@@ -1,8 +1,8 @@
 {
- "build": 2044,
- "hash": "17c5153",
- "fecha": "2026-12-23T21:43:49Z",
- "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
+ "build": 2045,
+ "hash": "6d2a007",
+ "fecha": "2026-12-23T22:09:59Z",
+ "mensaje": "Pop: la bola de Navidad pulsada se ve hundida y el pop suena a campanita suave (tarea 935 del tablero)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

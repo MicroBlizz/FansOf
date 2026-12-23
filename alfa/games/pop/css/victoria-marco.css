@@ -41,3 +41,7 @@
 .pp-vic-panel.pp-vic-pintado { padding: 58px 40px 54px; box-shadow: none; }
 .pp-vic-justa .pp-vic-panel.pp-vic-pintado { padding: 52px 36px 48px; }
 .pp-vic-pintado::after, .pp-vic-pintado .pp-vic-adorno { display: none; }
+/* el marco sale 20 px por debajo del panel: ¡SIGUIENTE! se separa lo que falta tras el hueco de la ventana (12 px, 7 apretada) para no
+   taparle la parte de abajo, como la arena de la Playa (tarea 899, Pepins 16-12-2026) */
+.pp-gana > .pp-vic-panel.pp-vic-pintado { margin-bottom: 8px; }
+.pp-vic-justa > .pp-vic-panel.pp-vic-pintado { margin-bottom: 13px; }

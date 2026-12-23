@@ -26,6 +26,7 @@ const PP_POPS_JUEGO = (() => {
   // Pone la biblioteca al día con lo jugado y guarda si cambió. Devuelve { nuevos, brillantes } (ids)
   function alDia() {
     if (!activo()) return { nuevos: [], brillantes: [] };
+    if (typeof ppEventoPopsGuardados === 'function') for (const id of ppEventoPopsGuardados()) da(id);   // lo ganado en el evento con la biblioteca cerrada
     const { ganados, completos } = mundosDe(SAVE.mejor || {});
     const r = R.alDia(estado(), ganados, completos);
     if (r.nuevos.length || r.brillantes.length) { SAVE.pops = r.E; ppGuarda(); }

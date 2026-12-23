@@ -7,7 +7,7 @@ const PP_EVENTO = Object.freeze((() => {
   const COPOS = Object.freeze({ nivel: 1, tresEstrellas: 2, jefe: 3 });
   // días locales inclusivos [año, mes, día]: abierto de las 00:00 del desde a las 23:59:59.999 del hasta
   const EVENTOS = Object.freeze([
-    Object.freeze({ id: 'nieve-2026', nombre: 'Mundo de Nieve', desde: Object.freeze([2026, 12, 14]), hasta: Object.freeze([2026, 12, 25]) })
+    Object.freeze({ id: 'nieve-2026', nombre: 'Mundo de Nieve', desde: Object.freeze([2026, 12, 14]), hasta: Object.freeze([2027, 1, 6]) })
   ]);
   const tr = (copos, premio) => Object.freeze({ copos, premio: Object.freeze(premio) });
   const exclusivo = (tipo, id) => Object.freeze({ tipo, id });

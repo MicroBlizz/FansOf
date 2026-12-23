@@ -1,6 +1,6 @@
 // Fans of Pop · MUNDO DE NIEVE, pantalla (tarea 857): el botón del copo en el lateral del camino (con su reloj y su punto rojo), la ventana con el cielo nevado, el camino de
-// 12 nodos y la barra de copos con sus 10 premios (los exclusivos, con marco dorado y «SOLO NAVIDAD»). Se copia de la Feria (js/comun/feria/feria-pantalla.js) y solo sale en la alfa y en
-// desarrollo (ppEsPruebas). Las reglas, en evento-vista-reglas.js; los dibujos, en evento-dibujos.js; la entrega, en evento-entrega.js; los estilos, en css/evento.css.
+// 12 nodos y la barra de copos con sus 10 premios (los exclusivos, con marco dorado y «SOLO NAVIDAD»). Se copia de la Feria (js/comun/feria/feria-pantalla.js).
+// Las reglas, en evento-vista-reglas.js; los dibujos, en evento-dibujos.js; la entrega, en evento-entrega.js; los estilos, en css/evento.css.
 'use strict';
 // las paradas del camino (en % de la caja), de abajo arriba y en serpiente: el nivel 1 abajo a la izquierda y el jefe arriba a la izquierda
 const PP_EVENTO_PUNTOS = [[18, 88], [50, 88], [82, 88], [82, 63], [50, 63], [18, 63], [18, 38], [50, 38], [82, 38], [82, 13], [50, 13], [18, 13]];
@@ -10,7 +10,7 @@ const PP_EVENTO_ENTERO = ['ev-nodo-rojo', 'ev-nodo-verde', 'ev-nodo-oro', 'ev-no
 
 /* ---------- el botón del lateral (js/comun/tienda/ofertas.js) ---------- */
 function ppEventoBotonLateral(L) {
-  if (!ppEsPruebas() || !ppPrimerosVe('feria')) return;
+  if (!ppPrimerosVe('feria')) return;
   const v = ppEventoAlDia();
   if (!v.abierta) return;
   const E = SAVE.evento, aviso = PP_EVENTO.pendientes(E.estado).length > 0;
@@ -27,7 +27,6 @@ const ppEventoCopitosHtml = () => `<div class="pp-ev-cielo" aria-hidden="true">$
   + `animation-duration:${c.dur}s;animation-delay:${c.retraso}s"></span>`).join('')}<div class="pp-ev-paisaje">${PP_EVENTO_DIBUJO.paisaje()}</div></div>`
   + `<div class="pp-ev-marco" aria-hidden="true">${PP_EVENTO_DIBUJO.guirnalda()}${['a1', 'a2', 'a3', 'a4'].map(c => `<i class="pp-ev-aceb ${c}">${PP_EVENTO_DIBUJO.acebo()}</i>`).join('')}</div>`;
 function ppVentanaEvento() {
-  if (!ppEsPruebas()) return;
   const v = ppEventoAlDia();
   if (!v.abierta) { ppCierra(); ppPintaLateral(); return; }
   const E = SAVE.evento;
@@ -42,7 +41,7 @@ function ppVentanaEvento() {
 
 // Lola con gorro de Papá Noel mientras dura el evento (Pepins, 16-12-2026): el gorro de código encima de su cara (lo llama ppLolaSiguiente, css/evento.css)
 function ppEventoGorroLola(cara) {
-  if (!ppEsPruebas() || !PP_EVENTO.ventana(ppFeriaAhora(), PP_EVENTO_ID).abierta) return;
+  if (!PP_EVENTO.ventana(ppFeriaAhora(), PP_EVENTO_ID).abierta) return;
   cara.insertAdjacentHTML('beforeend', `<span class="pp-lola-gorro">${PP_EVENTO_DIBUJO.gorroSuelto()}</span>`);
 }
 

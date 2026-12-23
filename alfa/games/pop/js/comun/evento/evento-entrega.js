@@ -15,7 +15,9 @@ function ppEventoEntregaExclusivo(ex) {
 }
 // da un premio de un tramo (el cofre se abre aquí, con azar: solo se gana jugando, ADR 004). Devuelve { dado, exclusivo } con lo que se ha dado (o null en exclusivo)
 function ppEventoDa(premio) {
-  const { base, exclusivo } = PP_EVENTO_VISTA.separa(premio);
+  const { base: propio, exclusivo } = PP_EVENTO_VISTA.separa(premio);
+  // la Bola de Navidad con los pops cerrados: cofre pequeño ahora y la bola guardada
+  const base = exclusivo && ppEventoPopCerrado(exclusivo) ? { ...propio, cofre: 'pequeno' } : propio;
   const dado = base.cofre ? PP_FERIA.abreCofre(base.cofre, Math.random, ['red']).premio : base;
   if (Object.keys(dado).length) ppDaPremio(dado);
   const ex = exclusivo ? ppEventoEntregaExclusivo(exclusivo) : null;
@@ -60,11 +62,11 @@ function ppVentanaEventoEntregada() {
 function ppEventoPremioHtml(r) {
   const nuevo = r.exclusivo ? `<p class="pp-ev-nuevo">${PP_EVENTO_DIBUJO.exclusivo(r.exclusivo.tipo, r.exclusivo.id, 56)}<b>${tr('¡Nuevo! {n}', { n: tr(r.exclusivo.nombre) })}</b></p>` : '';
   const sueltas = Object.keys(r.dado).length ? ppPremioCandyHtml(r.dado, 30) : '';
-  return nuevo + sueltas;
+  const luego = r.exclusivo && ppEventoPopCerrado(r.exclusivo) ? `<p class="pp-sub">${tr('Te aparecerá cuando lleguen los pops nuevos.')}</p>` : '';
+  return nuevo + luego + sueltas;
 }
 // al llegar al camino (js/comun/pase/pase.js): lo entregado solo y, la primera vez, Lola enseñando el botón nuevo. true si ha salido algo
 function ppEventoAlLlegar() {
-  if (!ppEsPruebas()) return false;
   const v = ppEventoAlDia(), E = SAVE.evento;
   if (E.pendientes.length) ppEventoEntregaSola();
   if ((E.entregados || []).length) { ppVentanaEventoEntregada(); return true; }

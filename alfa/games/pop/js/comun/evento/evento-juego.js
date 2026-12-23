@@ -1,6 +1,6 @@
 // Fans of Pop · MUNDOS EVENTO en el juego (tarea 857): SAVE.evento al día con la hora, copos y estrellas por victoria y la entrada a un nivel del Mundo de Nieve.
 // Las reglas están en js/comun/evento/evento.js (PP_EVENTO) y los niveles en evento-niveles.js; aquí solo la partida guardada y la hora (ppFeriaAhora, la de la Feria).
-// Solo en la alfa y en desarrollo (ppEsPruebas). Las estrellas del evento van aparte: no tocan SAVE.mejor ni el camino.
+// Abierto a todos (Pepins, 23-12-2026). Las estrellas del evento van aparte: no tocan SAVE.mejor ni el camino.
 'use strict';
 const PP_EVENTO_ID = PP_EVENTO.EVENTOS[0].id;
 // pone SAVE.evento al día: { estado (de PP_EVENTO), estrellas: { nivel: n }, pendientes: premios de un evento ya cerrado por entregar }. Devuelve la ventana
@@ -14,7 +14,6 @@ function ppEventoAlDia() {
 }
 // una victoria del nivel l: suma los copos si el evento está abierto y guarda sus estrellas. Devuelve { n, subio } o null (cerrado)
 function ppEventoGana(estrellas, jefe, l) {
-  if (!ppEsPruebas()) return null;
   const v = ppEventoAlDia();
   if (!v.abierta) return null;
   const n = PP_EVENTO.copos(estrellas, jefe), r = PP_EVENTO.suma(SAVE.evento.estado, n);
@@ -35,7 +34,7 @@ function ppEventoHecha(T) {
 }
 // entra en el nivel l del Mundo de Nieve; no hace nada fuera de la alfa o con el evento cerrado
 function ppEventoEntra(l) {
-  if (!ppEsPruebas() || !ppEventoAlDia().abierta) return;
+  if (!ppEventoAlDia().abierta) return;
   const d = ppEventoFicha(l);
   if (!PP_P && !ppSigueCamino()) ppNuevaRuta();   // sin ruta en marcha (nadie ha pulsado JUGAR aún), la de siempre
   if (d) ppEntraEn(d, tr('Mundo de Nieve') + ' · ' + l);

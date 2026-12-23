@@ -145,6 +145,7 @@
 
 /* el mundo entero flocado (Pepins, 16-12-2026, «todo flocado»; arte de Yoshi en img-liso/ev-*, preparar_evento_mundo.py): solo con .pp-ev-entero (evento-pantalla.js) */
 .pp-ev-pinguino { display: none; }
+.pp-ventana-evento.pp-ev-entero > .pp-cab { padding-top: 34px; }   /* la guirnalda de arriba no tapa el título (Pepins, 23-12-2026) */
 .pp-ev-entero .pp-ev-pinguino { display: block; position: absolute; z-index: 2; left: 31%; top: -4%; width: 50px; pointer-events: none; filter: drop-shadow(0 3px 2px rgba(60, 20, 30, 0.35)); }
 .pp-ev-pinguino img { display: block; width: 100%; }
 /* ganado el nivel 12: tiembla de rabia y le sale humo de la cabeza */

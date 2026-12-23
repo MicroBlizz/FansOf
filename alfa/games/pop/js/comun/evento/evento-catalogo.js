@@ -3,7 +3,7 @@
 // · 'marco:acebo' es el marco `acebo` del perfil y 'avatar:duende', la pegatina `duende` (el avatar premiable más sencillo: el personaje del perfil es un amigo del álbum con sus cifras de
 //   juego); ambos del catálogo del perfil (js/comun/coleccion/perfil-catalogo.js, `evento: true`), tuyos mientras estén apuntados (ppEventoPerfil, que lee perfil-juego.js; sin `logro`: el servidor aún no los conoce).
 // · 'companero:copito' es el compañero `muneco` (js/comun/coleccion/companeros-evento.js; Copito ya es un amigo del Jardín), que se entrega con ppViaGana.
-// · 'skin:bola-navidad' es el pop `navidad` de la biblioteca de pops (js/comun/pops/, tarea 708); entra con PP_POPS_JUEGO.da. Todo el evento solo sale en la alfa y en desarrollo (ppEsPruebas).
+// · 'skin:bola-navidad' es el pop `navidad` de la biblioteca de pops (js/comun/pops/, tarea 708); entra con PP_POPS_JUEGO.da. Abierto a todos desde el 23-12-2026.
 'use strict';
 // el pop de la biblioteca de cada exclusivo 'skin'
 const PP_EVENTO_POP = Object.freeze({ 'bola-navidad': 'navidad' });
@@ -37,6 +37,13 @@ function ppEventoCatalogoDa(ex) {
   const c = ppEventoCosa(ex);
   if (c && c.tipo === 'companero') ppViaGana(c.id);
   if (c && c.tipo === 'skin') PP_POPS_JUEGO.da(c.id);
+}
+// ¿el exclusivo es un pop y la biblioteca de pops aún está cerrada para este jugador? Entonces se apunta y se guarda para cuando se abra (Pepins, 23-12-2026)
+const ppEventoPopCerrado = ex => ex.tipo === 'skin' && !(typeof PP_POPS_JUEGO !== 'undefined' && PP_POPS_JUEGO && PP_POPS_JUEGO.activo());
+// los pops apuntados por el evento: la biblioteca los da al abrirse (PP_POPS_JUEGO.alDia)
+function ppEventoPopsGuardados() {
+  const lista = (typeof SAVE !== 'undefined' && SAVE.evento && SAVE.evento.exclusivos) || [];
+  return lista.filter(x => x.tipo === 'skin' && PP_EVENTO_POP[x.id]).map(x => PP_EVENTO_POP[x.id]);
 }
 // lo del perfil que dan los exclusivos apuntados: { 'marco:acebo': true, 'pegatina:duende': true } (yo.evento en js/comun/coleccion/perfil-juego.js; el avatar es una pegatina)
 function ppEventoPerfil() {

@@ -616,6 +616,7 @@ IDIOMA.add({
   "+{n} Muñeco de Nieve repetido": "+{n} duplicate Snowman",
   "Cada {n} copos más: un Muñeco de Nieve repetido": "Every {n} more snowflakes: a duplicate Snowman",
   "¡Nuevo! {n}": "New! {n}",
+  "Te aparecerá cuando lleguen los pops nuevos.": "It will show up when the new pops arrive.",
   "Duende": "Elf",
   "Bola de Navidad": "Christmas bauble",
   "Marco de acebo": "Holly frame",

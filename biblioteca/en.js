@@ -56,6 +56,7 @@ IDIOMA.add({
   "Entrar": "Log in",
   "Condiciones": "Terms",
   "Probar en Android": "Test on Android",
+  "Más": "More",
   "ENTRAR": "LOG IN",
   "Mi cuenta": "My account",
   "Tablero": "Board",
@@ -174,6 +175,7 @@ IDIOMA.add({
   "SÍGUENOS EN X": "FOLLOW US ON X",
   "ÚNETE AL DISCORD": "JOIN THE DISCORD",
   "BETA EN ANDROID": "ANDROID BETA",
+  "CÓMO SE JUEGA": "HOW TO PLAY",   // el botón de la ficha que lleva a la guía del juego (juegos/<juego>/)
   "ALFA": "ALPHA",
   "Copia de pruebas con lo último de main.": "Test copy with the latest build.",
   "El nuevo (prototipo). Artillería por turnos con viento: apunta en grados y potencia, tira alto para que duela más y cava bajo tu rival. Se juega pasándose el aparato, en dobles o contra la IA.": "The new one (prototype). Turn-based artillery with wind: set angle and power, shoot high to hurt more and dig under your rival. Play by passing the device around, in doubles or against the AI.",

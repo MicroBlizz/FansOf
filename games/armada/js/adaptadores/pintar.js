@@ -644,15 +644,17 @@ AR.pintar = (() => {
     empieza(c, v);
     if (v.mision) mision(c, v.mision, v.naves);   // debajo del plan: la ruta y sus asas se ven encima de las rocas
     if (v.mision && v.mision.convoy) rutaConvoy(c, v.mision.convoy, v.naves);
-    if (v.arcos) vivas.filter(n => n.id === v.seleccionada).forEach(n => arcos(c, n, colorDe(n)));
+    if (v.arcos && !v.limpia) vivas.filter(n => n.id === v.seleccionada).forEach(n => arcos(c, n, colorDe(n)));
     plan(c, v, COLOR.jugador);
     chatarra(c, v.chatarra || []);
     trayectorias(c, v.proyectiles || []);
     avisos(c, v.naves, v.avisan || []);
     mira(c, v, COLOR.cinetica);
     for (const n of vivas) {
+      const modelo = v.modelos ? v.modelos.puestas.get(n.id) : null;
+      if (v.limpia && modelo) continue;   // la vista limpia del laboratorio: el modelo solo, sin escudo, contorno, torres ni barras
       escudo(c, n, colorDe(n));
-      casco(c, n, colorDe(n), false, v.modelos ? v.modelos.puestas.get(n.id) : null);
+      casco(c, n, colorDe(n), false, modelo);
       barras(c, n, colorDe(n));
     }
     reparaciones(c, v.reparaciones || []);

@@ -1,0 +1,15 @@
+/* Fans Of · GUÍAS DE LOS JUEGOS (juegos/<juego>/index.html): capturas, botones y novedades, encima de estilo/texto.css. El html lo genera herramientas/paginas_juegos.py. */
+.entrada { font-size: 18px; color: var(--ink); }
+h3 { margin: 1em 0 .2em; font-size: 17px; font-weight: 800; }
+.botones { display: flex; flex-wrap: wrap; gap: 12px; margin: 18px 0; }
+.boton { flex: 1 1 220px; box-sizing: border-box; min-height: 48px; padding: 13px 16px 9px; border: 3px solid var(--outline); border-radius: 14px; box-shadow: 0 4px 0 var(--outline);
+  background: var(--player); color: var(--ink); font-family: var(--font-display); font-size: 20px; line-height: 1.1; text-align: center; text-decoration: none; }
+.boton.android { background: var(--tray-hi); }
+.boton:hover { filter: brightness(1.08); }
+.boton:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.capturas { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; justify-items: center; margin: 18px 0; }
+.capturas.h { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.capturas figure { margin: 0; max-width: 280px; }
+.capturas.h figure { max-width: none; }
+.capturas img { display: block; width: 100%; height: auto; box-sizing: border-box; border: 3px solid var(--outline); border-radius: 14px; }
+.capturas figcaption { margin-top: 6px; color: var(--ink-dim); font-size: 14px; line-height: 1.35; }

@@ -1,14 +1,16 @@
 // Fans of Pop · MUNDO DE NIEVE, pantalla (tarea 857): el botón del copo en el lateral del camino (con su reloj y su punto rojo), la ventana con el cielo nevado, el camino de
-// 12 nodos y la barra de copos con sus 10 premios (los exclusivos, con marco dorado y «SOLO NAVIDAD»). Se copia de la Feria (js/comun/feria/feria-pantalla.js) y solo sale en la alfa y en
-// desarrollo (ppEsPruebas). Las reglas, en evento-vista-reglas.js; los dibujos, en evento-dibujos.js; la entrega, en evento-entrega.js; los estilos, en css/evento.css.
+// 12 nodos y la barra de copos con sus 10 premios (los exclusivos, con marco dorado y «SOLO NAVIDAD»). Se copia de la Feria (js/comun/feria/feria-pantalla.js).
+// Las reglas, en evento-vista-reglas.js; los dibujos, en evento-dibujos.js; la entrega, en evento-entrega.js; los estilos, en css/evento.css.
 'use strict';
 // las paradas del camino (en % de la caja), de abajo arriba y en serpiente: el nivel 1 abajo a la izquierda y el jefe arriba a la izquierda
 const PP_EVENTO_PUNTOS = [[18, 88], [50, 88], [82, 88], [82, 63], [50, 63], [18, 63], [18, 38], [50, 38], [82, 38], [82, 13], [50, 13], [18, 13]];
 const PP_EVENTO_COPITOS = 22;   // los copos que caen de adorno
+// el arte del mundo entero flocado (Pepins, 16-12-2026, «todo flocado»; preparar_evento_mundo.py): sin todo, la ventana va como antes
+const PP_EVENTO_ENTERO = ['ev-nodo-rojo', 'ev-nodo-verde', 'ev-nodo-oro', 'ev-nodo-rosa', 'ev-nodo-jefe', 'ev-jefe-pinguino', 'ev-barra-marco', 'ev-barra-relleno', 'ev-borde'];
 
 /* ---------- el botón del lateral (js/comun/tienda/ofertas.js) ---------- */
 function ppEventoBotonLateral(L) {
-  if (!ppEsPruebas() || !ppPrimerosVe('feria')) return;
+  if (!ppPrimerosVe('feria')) return;
   const v = ppEventoAlDia();
   if (!v.abierta) return;
   const E = SAVE.evento, aviso = PP_EVENTO.pendientes(E.estado).length > 0;
@@ -25,15 +27,22 @@ const ppEventoCopitosHtml = () => `<div class="pp-ev-cielo" aria-hidden="true">$
   + `animation-duration:${c.dur}s;animation-delay:${c.retraso}s"></span>`).join('')}<div class="pp-ev-paisaje">${PP_EVENTO_DIBUJO.paisaje()}</div></div>`
   + `<div class="pp-ev-marco" aria-hidden="true">${PP_EVENTO_DIBUJO.guirnalda()}${['a1', 'a2', 'a3', 'a4'].map(c => `<i class="pp-ev-aceb ${c}">${PP_EVENTO_DIBUJO.acebo()}</i>`).join('')}</div>`;
 function ppVentanaEvento() {
-  if (!ppEsPruebas()) return;
   const v = ppEventoAlDia();
   if (!v.abierta) { ppCierra(); ppPintaLateral(); return; }
   const E = SAVE.evento;
+  if (ppEventoSorpresa(v, E)) return;
   const t = ppAbre(`${ppEventoCopitosHtml()}<h2><span class="pp-ev-tit">${tr('Mundo de Nieve')}<i class="pp-ev-gorro-tit">${PP_EVENTO_DIBUJO.gorro(38)}</i></span></h2><span class="pp-ev-reloj">${tr('Acaba en {t}', { t: ppFeriaRelojCorto(v.cierraEn) })}</span>`, true);
   t.classList.add('pp-ventana-evento');
+  if (PP_EVENTO_ENTERO.every(ppTieneImg)) t.classList.add('pp-ev-entero');   // el mundo entero flocado de Yoshi (casillas, borde y barra; css/evento.css)
   t.appendChild(ppEventoCamino(E));
   t.appendChild(ppEventoBarra(E));
   ppBotonVolver(t, () => { ppCierra(); ppPintaLateral(); });
+}
+
+// Lola con gorro de Papá Noel mientras dura el evento (Pepins, 16-12-2026): el gorro de código encima de su cara (lo llama ppLolaSiguiente, css/evento.css)
+function ppEventoGorroLola(cara) {
+  if (!PP_EVENTO.ventana(ppFeriaAhora(), PP_EVENTO_ID).abierta) return;
+  cara.insertAdjacentHTML('beforeend', `<span class="pp-lola-gorro">${PP_EVENTO_DIBUJO.gorroSuelto()}</span>`);
 }
 
 /* ---------- el camino de 12 niveles ---------- */
@@ -43,6 +52,9 @@ function ppEventoCamino(E) {
   caja.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${d}" class="pp-ev-via"/><path d="${d}" class="pp-ev-cuerda"/>${[0, 1, 2, 3].map(k => `<path d="${d}" class="pp-ev-luz pp-ev-luz${k}"/>`).join('')}</svg>`;
   if (['ev-guirnalda2', 'ev-guirnalda3', 'ev-plato'].every(ppTieneImg)) ppEventoCaminoFlocado(caja);
   PP_EVENTO_VISTA.nodos(E.estrellas, PP_EVENTO_JEFE).forEach(n => caja.appendChild(ppEventoNodo(n)));
+  // el jefe del evento, junto a su nivel (solo se ve con el arte entero); ganado el nivel 12, se enfada y echa humo (Pepins, 16-12-2026)
+  const enfadado = E.estrellas[PP_EVENTO_JEFE] > 0 ? ' pp-ev-enfadado' : '';
+  caja.insertAdjacentHTML('beforeend', `<span class="pp-ev-pinguino${enfadado}"><img src="${ppDibujoRuta('ev-jefe-pinguino')}" alt=""></span>`);
   return caja;
 }
 // el camino con el arte flocado de Yoshi (Pepins, 15-12-2026, «solo con lo que ya hay»): una guirnalda entre cada dos niveles (las dos de Yoshi, por turnos;
@@ -79,6 +91,8 @@ function ppEventoBarra(E) {
   const rejilla = document.createElement('div'); rejilla.className = 'pp-ev-premios';
   PP_EVENTO_VISTA.tramos(E.estado).forEach(T => rejilla.appendChild(ppEventoTramo(T)));
   caja.appendChild(rejilla);
+  // con la barra llena, lo que sigue dando jugar: un Muñeco de Nieve repetido cada 5 copos (PP_EVENTO.daExtras)
+  if (E.estado.copos >= alcanza) caja.insertAdjacentHTML('beforeend', `<p class="pp-ev-extra">${tr('Cada {n} copos más: un Muñeco de Nieve repetido', { n: PP_EVENTO.EXTRA.cada })}</p>`);
   return caja;
 }
 function ppEventoTramo(T) {
@@ -99,9 +113,19 @@ function ppEventoRecoge(k) {
   play('ppPremio'); ppPintaLateral(); ppBarraAyudas();
   if (r.premio.cofre || dado.exclusivo) ppVentanaEventoPremio(r.premio, dado); else ppVentanaEvento();
 }
-function ppVentanaEventoPremio(premio, dado) {
+// la sorpresa del 24 y el 25 (PP_EVENTO.sorpresa): se da al abrir la ventana del evento y se enseña antes que ella. true si la ha dado
+function ppEventoSorpresa(v, E) {
+  const s = PP_EVENTO.sorpresa(ppFeriaAhora(), v, E.sorpresas || []);
+  if (!s) return false;
+  E.sorpresas = [...(E.sorpresas || []), s.dia];
+  const dado = ppEventoDa(s.premio);
+  ppPintaLateral(); ppBarraAyudas();
+  ppVentanaEventoPremio(s.premio, dado, tr('¡Sorpresa de Navidad!'));
+  return true;
+}
+function ppVentanaEventoPremio(premio, dado, titulo = null) {
   const cofre = !!premio.cofre;
   play('ppVictoria'); ppVibra([20, 30, 20]);
-  const t = ppAbre(`<h2>${cofre ? tr('¡Cofre!') : tr('¡Premio de Navidad!')}</h2>${cofre ? `<div class="pp-cofre">${ppIcono('i-cofre', 92, '#ff9ccf')}</div><p class="pp-sub">${tr('Ha salido:')}</p>` : ''}${ppEventoPremioHtml(dado)}`);
+  const t = ppAbre(`<h2>${titulo || (cofre ? tr('¡Cofre!') : tr('¡Premio de Navidad!'))}</h2>${cofre ? `<div class="pp-cofre">${ppIcono('i-cofre', 92, '#ff9ccf')}</div><p class="pp-sub">${tr('Ha salido:')}</p>` : ''}${ppEventoPremioHtml(dado)}`);
   t.appendChild(ppBoton(tr('¡GENIAL!'), 'pp-btn', ppVentanaEvento));
 }

@@ -7,7 +7,7 @@ const PP_EVENTO = Object.freeze((() => {
   const COPOS = Object.freeze({ nivel: 1, tresEstrellas: 2, jefe: 3 });
   // días locales inclusivos [año, mes, día]: abierto de las 00:00 del desde a las 23:59:59.999 del hasta
   const EVENTOS = Object.freeze([
-    Object.freeze({ id: 'nieve-2026', nombre: 'Mundo de Nieve', desde: Object.freeze([2026, 12, 14]), hasta: Object.freeze([2026, 12, 25]) })
+    Object.freeze({ id: 'nieve-2026', nombre: 'Mundo de Nieve', desde: Object.freeze([2026, 12, 14]), hasta: Object.freeze([2027, 1, 6]) })
   ]);
   const tr = (copos, premio) => Object.freeze({ copos, premio: Object.freeze(premio) });
   const exclusivo = (tipo, id) => Object.freeze({ tipo, id });
@@ -82,5 +82,21 @@ const PP_EVENTO = Object.freeze((() => {
     if (v && estado.id === v.id) return Object.freeze({ estado: l.estado, entregar: l.premios });
     return Object.freeze({ estado: fuera, entregar: l.premios });
   }
-  return Object.freeze({ COPOS, EVENTOS, TRAMOS, ventana, copos, nueva, tramo, siguiente, pendientes, suma, coge, alDia });
+  // pasados los 50 copos (el último tramo), cada 5 copos más dan un repetido del compañero del evento (Pepins, 16-12-2026: así se puede subir a
+  // 5 estrellas jugando). `estado.extras`: los ya dados. daExtras devuelve { estado (con extras al día), n: los que toca dar ahora }
+  const EXTRA = Object.freeze({ cada: 5, companero: 'muneco' });
+  const extras = n => Math.max(0, Math.floor((n - TRAMOS[TRAMOS.length - 1].copos) / EXTRA.cada));
+  function daExtras(estado) {
+    const ya = Number.isInteger(estado.extras) ? estado.extras : 0, total = extras(estado.copos);
+    return Object.freeze({ estado: Object.freeze({ ...estado, extras: Math.max(ya, total) }), n: Math.max(0, total - ya) });
+  }
+  // la sorpresa de Nochebuena y Navidad (Pepins, 16-12-2026): el 24 y el 25 de diciembre, con el evento abierto, un cofre al abrir su
+  // ventana, una vez cada día. `ahora` es la hora (local) y `dadas`, los días ya dados. Devuelve { dia, premio } o null
+  const SORPRESAS = Object.freeze({ 24: Object.freeze({ cofre: 'pequeno' }), 25: Object.freeze({ cofre: 'pequeno' }) });
+  function sorpresa(ahora, v, dadas = vacia) {
+    const f = new Date(ahora), d = f.getMonth() === 11 ? f.getDate() : 0;
+    if (!v || v.abierta !== true || !SORPRESAS[d] || dadas.includes(d)) return null;
+    return Object.freeze({ dia: d, premio: SORPRESAS[d] });
+  }
+  return Object.freeze({ COPOS, EVENTOS, TRAMOS, SORPRESAS, EXTRA, ventana, copos, nueva, tramo, siguiente, pendientes, suma, coge, alDia, sorpresa, extras, daExtras });
 })());

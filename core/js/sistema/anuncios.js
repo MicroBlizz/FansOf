@@ -106,7 +106,7 @@ const ANUNCIOS = (() => {
 
   // nuestro anuncio (tarea 845): arriba la marca ANUNCIO y un reloj con la cuenta atrás; en medio la ficha de otro juego nuestro (PROMO), que nada tapa;
   // abajo el botón del premio y «Cerrar sin premio». Su aspecto está en core/css/anuncio-propio.css. `motivo` vacío = anuncio de prueba con el grifo cerrado.
-  // `codigo`: lo que contestó Google al fallar (p. ej. «sin_relleno:3»), tal cual al final de la nota para saber por qué no hubo anuncio de verdad.
+  // `codigo`: lo que contestó Google al fallar (p. ej. «sin_relleno:3») o, si no llegó a pedirse, el motivo (p. ej. «sin_plugin»), al final de la nota.
   const propio = (motivo, codigo = '') => new Promise(fin => {
     const nota = (motivo ? tr('Este anuncio es nuestro: el de verdad no ha podido cargar.') : tr('Anuncio de prueba. En la app de Google Play aquí saldrá un anuncio de verdad.'))
       + (codigo ? ` (${codigo})` : '');
@@ -155,7 +155,7 @@ const ANUNCIOS = (() => {
       if (r === 'cerrado') return fin(false, ad.nombre);   // lo cerró el jugador: sin premio y sin anuncio nuestro detrás
       motivo = motivo || 'sin_relleno';
     }
-    return fin(await propio(motivo, codigo), 'propio', motivo);
+    return fin(await propio(motivo, codigo || motivo), 'propio', motivo);   // sin código de Google, el motivo propio (sin_plugin, sin_claves…): la nota dice siempre por qué
   }
   // ---------- privacidad de los anuncios en la app (ADR 409) ----------
   // Donde la ley lo pide (Europa, Reino Unido, Suiza), el jugador debe poder cambiar su respuesta al mensaje de consentimiento de Google:

@@ -26,8 +26,8 @@ const ppSpriteArriba = (i, n, up) => (up >= 2 && ppTieneImg(ppSpriteBurbuja(i, n
 function ppSpriteConEstilo(estilo, i, n, up) {
   if (estilo && estilo.pop) { const k = PP_POPS_JUEGO.sprite(estilo.pop, up, Math.floor(i / n)); if (ppTieneImg(k)) return k; }   // pop puesto (708), color por filas
   const normal = up ? ppSpriteArriba(i, n, up) : ppSpriteBurbuja(i, n, false);
-  if (!estilo || !estilo.burbuja || up >= 2) return normal;
-  const k = ppSpriteDeEstilo(estilo, PP_COLORES[Math.floor(i / n) % PP_COLORES.length], up ? 'arriba' : 'abajo');
+  if (!estilo || !estilo.burbuja || (up >= 2 && !estilo.doble)) return normal;
+  const k = ppSpriteDeEstilo(estilo, PP_COLORES[Math.floor(i / n) % PP_COLORES.length], up >= 2 ? 'doble' : up ? 'arriba' : 'abajo');
   return ppTieneImg(k) ? k : normal;
 }
 function ppColorBurbuja(i, n, luz = 0) { const [h, s, l] = PP_FILAS[Math.floor(i / n) % PP_FILAS.length]; return `hsl(${h} ${s}% ${Math.min(96, l + luz)}%)`; }
@@ -170,6 +170,7 @@ function ppPintaEfectos(c, t) {
   for (let i = 0, paso = PP_AHORRO.pasoParticulas(); i < PP_FX.parts.length; i += paso) {
     const p = PP_FX.parts[i]; c.fillStyle = p.col;
     if (pixel) { const q = PP_CHISPAS.cuadro(p); c.fillRect(q.x, q.y, q.lado, q.lado); continue; }
+    if (p.forma) { PP_NAVIDAD_FX.forma(c, p, p.r * (1 - p.t / p.vida)); continue; }   // copo o estrella (js/comun/dibujo/navidad-fx.js)
     c.beginPath(); c.arc(p.x, p.y, p.r * (1 - p.t / p.vida), 0, Math.PI * 2); c.fill();
   }
   for (const s of PP_FX.saltos) { const k = Math.min(1, s.t / 0.8), y = s.y - Math.sin(k * Math.PI) * 160 - k * 40; ppSlimeRepuestoOImagen(c, s.id, s.x, y, 34 + k * 16, t, 1); }
@@ -221,6 +222,7 @@ function ppPintaSala(c, t) {
   PP_TUNEL_DIBUJO.avisos(c, t);   // región 3, con zoom: la flechita del pop que no se ve
   PP_ESPACIO_DIBUJO.ondas(c, T, t);   // región 4: el aro del planeta y el destello de los agujeros (js/comun/dibujo/espacio-dibujo.js)
   PP_TABLERO_VIDA.pinta(c, T, t);   // región 3: el compañero que anima y lo que se toca alrededor del tablero (js/comun/dibujo/tablero-vida.js)
+  PP_NAVIDAD_FX.pinta(c, T, t);   // el Mundo de Nieve: la nevada sobre el tablero
   PP_ZOOM.pintaMini(c);   // de cerca, qué parte del tablero se ve
   if (M.pinta('marcador')) ppPintaMarcador(c, t);
   M.marca('marcador');   // con la fila del duelo del nivel

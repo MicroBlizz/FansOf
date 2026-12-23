@@ -1,8 +1,9 @@
 // Fans of Armada · adaptador · el MONTAJE del laboratorio (tarea 903): el panel con las naves puestas (de los dos bandos) y, de la elegida,
 // listas desplegables para su bando, casco, facción, capitán, el módulo de cada hueco, el arma de cada torre y si es diana. No guarda nada:
 // pinta las piezas que le dan y avisa de cada cambio por las funciones de `al`.
-//   AR.labMontaje.monta(contenedor, cfg, al)  →  { muestra(piezas, elegida, error), oculta() }
-//   al = { anade(tipo: 'jugador' | 'enemigo' | 'diana'), elige(i), cambia(i, campo, valor), quita(i), empieza(), salir() }
+//   AR.labMontaje.monta(contenedor, cfg, al)  →  { muestra(piezas, elegida, error, vistaLimpia), oculta() }
+//   al = { anade(tipo: 'jugador' | 'enemigo' | 'diana'), elige(i), cambia(i, campo, valor), quita(i), duplica(i), vacia(), carga(id de
+//   AR.montajes.IDS), limpia() (alterna la vista limpia y devuelve cómo queda), empieza(), salir() }
 //   cambia: campo 'bando' | 'casco' | 'faccion' | 'capitan' | 'diana', o ['modulos', hueco] / ['armas', torre]; valor null = de serie o vacío
 'use strict';
 AR.labMontaje = (() => {
@@ -59,7 +60,7 @@ AR.labMontaje = (() => {
     }
     // piezas: las del montaje ({ bando, casco, faccion, capitan, modulos, armas, diana, x, y, orientacion }); elegida: su índice o -1;
     // error: el de AR.laboratorio.combate si no se puede empezar, o null
-    function muestra(piezas, elegida, error) {
+    function muestra(piezas, elegida, error, vistaLimpia = false) {
       const naves = piezas.map((p, i) => {
         const b = boton(p.diana ? T().filaDiana : T().fila, () => al.elige(i), `ar-secundario ar-lab-nave ar-lab-${p.bando}`);
         b.textContent = tr(p.diana ? T().filaDiana : T().fila, { n: i + 1, c: tr(cfg.cascos[p.casco].nombre) });
@@ -68,17 +69,28 @@ AR.labMontaje = (() => {
       });
       const anade = el('div', 'ar-fila');
       anade.append(...['jugador', 'enemigo', 'diana'].map(t => boton(T().anade[t], () => al.anade(t), 'ar-secundario')));
-      const lista = el('div', 'ar-lab-naves');
-      lista.append(...naves);
+      const navesPuestas = el('div', 'ar-lab-naves');
+      navesPuestas.append(...naves);
       const p = piezas[elegida];
       const editor = el('div', 'ar-lab-editor');
-      if (p) editor.append(...campos(p, elegida), boton(T().quitar, () => al.quita(elegida), 'ar-secundario'));
+      if (p) {
+        const acciones = el('div', 'ar-fila ar-lab-acciones');
+        acciones.append(boton(T().duplicar, () => al.duplica(elegida), 'ar-secundario'), boton(T().quitar, () => al.quita(elegida), 'ar-secundario'));
+        editor.append(...campos(p, elegida), acciones);
+      }
+      const hechos = lista(T().hecho, null, [[NADA, T().elegirHecho], ...AR.montajes.IDS.map(id => [id, T().hechos[id]])], NADA, id => { if (id) al.carga(id); });
+      const vaciar = boton(T().vaciar, al.vacia, 'ar-secundario');
+      vaciar.disabled = !piezas.length;
+      const arriba = el('div', 'ar-lab-hechos');
+      const limpia = boton(T().limpia, () => limpia.classList.toggle('ar-pulsado', al.limpia()), 'ar-secundario');
+      limpia.classList.toggle('ar-pulsado', vistaLimpia);
+      arriba.append(hechos, vaciar, limpia);
       const empezar = boton(T().empezar, al.empieza);
       empezar.disabled = Boolean(error);
       const abajo = el('div', 'ar-fila');
       abajo.append(boton(T().salir, al.salir, 'ar-secundario'), empezar);
       const aviso = error ? el('p', 'ar-lab-error', T().errores[error] || T().errores.otro, { e: error }) : null;
-      panel.replaceChildren(...[el('h3', '', T().titulo), el('p', 'ar-lab-ayuda', T().ayuda), anade, lista, editor, aviso, abajo].filter(Boolean));
+      panel.replaceChildren(...[el('h3', '', T().titulo), el('p', 'ar-lab-ayuda', T().ayuda), arriba, anade, navesPuestas, editor, aviso, abajo].filter(Boolean));
       panel.hidden = false;
     }
     return { muestra, oculta: () => { panel.hidden = true; } };

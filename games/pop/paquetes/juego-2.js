@@ -858,7 +858,8 @@ const PP_FLOTA_MUNDO = {
   'fondo-bosque': ['seta', 'luciernaga', 'zorrito', 'hoja', 'bellota'],
   'fondo-mar': ['pezglobo', 'caballitomar', 'tortuga', 'pulpito', 'conchita'],
   'fondo-sakura': ['farolillo', 'dango', 'gatito', 'abanico', 'sakura'],
-  'fondo-nieve': ['helado', 'polo', 'batido', 'pinguino', 'cucurucho'],   // el del Mundo de Nieve: las de la Heladería
+  // el del Mundo de Nieve: sus cositas flocadas (preparar_evento_mundo.py); solo en la alfa y en desarrollo, como el evento (fuera no se piden)
+  'fondo-nieve': ['ev-baston', 'ev-galleta', 'ev-campana', 'ev-regalito'],
   'fondo-espacio': ['planeta', 'fugaz', 'cohetito', 'marcianito', 'luna'],
 };
 for (const k in PP_FLOTA_MUNDO) PP_FLOTA_MUNDO[k] = PP_FLOTA_MUNDO[k].map(n => 'f-' + n);
@@ -877,7 +878,8 @@ const PP_POSTALES_PRUEBAS = (typeof ppEsPruebas === 'function' && ppEsPruebas())
 // el arte del Mundo de Nieve (tarea 857, Yoshi; herramientas/comfyui/pop/preparar_evento_nieve.py): solo en pruebas, como el evento. fondo-nieve es el de sus 12 niveles
 // (js/comun/dibujo/fondo.js, ppFondoDeNivel); sl-muneco, el compañero; el copo y el gorro salen en js/comun/evento/evento-dibujos.js (sin ellos, su dibujo por código).
 // pg-duende y pf-acebo van con el perfil (PP_IMG_PERFIL) y ev-fondo es el cielo de la ventana y los ev-regalo-*, ev-cofre, ev-plato, ev-guirnalda y ev-fondo-flocado su arte flocado (preparar_evento_flocado.py; css/evento.css, con su degradado de repuesto)
-const PP_IMG_EVENTO = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? ['fondo-nieve', 'sl-muneco', 'ev-copo', 'ev-gorro', 'ev-fondo', 'ev-fondo-flocado', 'ev-regalo-rojo', 'ev-regalo-verde', 'ev-regalo-azul', 'ev-regalo-oro', 'ev-regalo-abierto', 'ev-cofre', 'ev-plato', 'ev-guirnalda', 'ev-guirnalda2', 'ev-guirnalda3'] : [];
+const PP_IMG_EVENTO = ['fondo-nieve', 'sl-muneco', 'ev-copo', 'ev-gorro', 'ev-fondo', 'ev-fondo-flocado', 'ev-regalo-rojo', 'ev-regalo-verde', 'ev-regalo-azul', 'ev-regalo-oro', 'ev-regalo-abierto', 'ev-cofre', 'ev-plato', 'ev-guirnalda', 'ev-guirnalda2', 'ev-guirnalda3', 'tablero-nieve', 'ev-nodo-rojo', 'ev-nodo-verde', 'ev-nodo-oro', 'ev-nodo-rosa', 'ev-nodo-jefe', 'ev-jefe-pinguino', 'ev-barra-marco', 'ev-barra-relleno', 'ev-borde',
+  ...['rojo', 'verde', 'blanco'].flatMap(c => ['arriba', 'abajo', 'doble'].map(e => `bm-navidad-${c}-${e}`))];
 const PP_TABLEROS_MARCO = ['tablero-jardin', 'tablero-pasteleria', 'tablero-heladeria', 'tablero-playa', 'tablero-feria', 'tablero-nubes', 'tablero-bosque', 'tablero-mar', 'tablero-sakura', 'tablero-espacio', 'tablero-prado', 'tablero-molinos', 'tablero-lago', 'tablero-huerto', 'tablero-girasoles', 'tablero-colmena', 'tablero-puente', 'tablero-mirador', 'tablero-lavanda', 'tablero-cascada', 'tablero-cueva', 'tablero-selva', 'tablero-desierto', 'tablero-volcan', 'tablero-aurora', 'tablero-tesoro', 'tablero-juguetes', 'tablero-biblioteca', 'tablero-arcade', 'tablero-castillo', 'tablero-nebulosa', 'tablero-anillos', 'tablero-meteoritos', 'tablero-estacion', 'tablero-cometa', 'tablero-asteroides', 'tablero-agujero', 'tablero-galaxia', 'tablero-jardin-estrellas', 'tablero-portal'];   // el material del marco de cada mundo (= `marco.img` de js/comun/mundos/estilo-mundo.js; lo vigila tests/pop/comun/dibujo/bandeja-marco.test.mjs)
 const PP_TABLEROS_PRUEBAS = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? PP_TABLEROS_MARCO : [];   // el material del marco de los tableros (tarea 854): solo en la alfa y en localhost
 const PP_LISTA_IMG = [...PP_TABLEROS_PRUEBAS, ...PP_FLOTANTES, ...PP_FLOTA_NUEVOS, ...Object.keys(PP_SLIMES).map(k => 'sl-' + k), ...PP_ANIMALES_CON_DIBUJO.map(k => 'sl-' + k), 'fondo-jardin', 'fondo-pasteleria', 'fondo-heladeria', 'fondo-playa', 'fondo-feria', 'fondo-nubes', 'fondo-bosque', 'fondo-mar', 'fondo-sakura', 'fondo-espacio', 'postal-dulce-hogar', ...PP_POSTALES_PRUEBAS, ...PP_IMG_EVENTO, 'i-cohete', 'i-burbujas', 'i-petalo', 'i-planeta', 'i-aspa', 'i-aspa-grande', 'i-aspa-larga', 'i-aspa-hielo', 'i-camaleon', 'i-agujero-rosa', 'i-agujero-menta', 'fondo-jefe', 'jefe-maletin', 'jefe-factura', 'tablero', 'i-copo', 'i-concha', 'i-cereza', 'i-martillo', 'i-bomba', 'i-superbomba', 'i-feria', 'fe-fondo', 'fe-globo-rosa', 'fe-globo-menta', 'fe-globo-amarillo', 'fe-globo-celeste', 'fe-globo-naranja', 'fe-ticket', 'to-torre', 'i-toques3', 'i-deshacer', 'i-pista', 'i-red', 'i-hucha', 'i-infinito', 'i-pase', 'i-racha', 'i-regalo', 'i-vida', 'i-mano', 'i-estrella', 'i-moneda', 'i-cofre', 'i-perla', 'i-perlas', 'logo-pop', 'ab-corazon',
@@ -960,7 +962,9 @@ function ppMiniatura(k, lado = 72) {
 'use strict';
 // clave del dibujo → su extensión (todos viven en img-liso/)
 const PP_DIBUJOS_CSS = Object.freeze({
-  'ag-tapa': '.png', 'bi-duelo': '.png', 'ca-fondo': '.png', 'candado': '.svg', 'ev-fondo': '.png', 'ev-fondo-flocado': '.png', 'ev-plato': '.png',
+  'ag-tapa': '.png', 'bi-duelo': '.png', 'ca-fondo': '.png', 'candado': '.svg', 'ev-barra-marco': '.png',
+  'ev-barra-relleno': '.png', 'ev-borde': '.png', 'ev-fondo': '.png', 'ev-fondo-flocado': '.png', 'ev-nodo-jefe': '.png',
+  'ev-nodo-oro': '.png', 'ev-nodo-rojo': '.png', 'ev-nodo-rosa': '.png', 'ev-nodo-verde': '.png', 'ev-plato': '.png',
   'f-nube': '.png', 'fe-fondo': '.png', 'i-estrella': '.png', 'i-mano': '.png', 'i-pase': '.png', 'i-vida': '.png',
 });
 // pone `--pp-img-<clave>` en `raiz` con la ruta completa (en una variable CSS un url() relativo se lee desde css/, no desde la página)
@@ -1099,11 +1103,11 @@ function ppMusicaRuta() { ppMusica((PP_P && PP_P.tipo === 'jefe' && PP_PANT.actu
 function ppSintonia(nombre) { if (AC && M.bus && TRACKS[nombre]) musicSet(nombre); }
 // corta una sintonía si sigue sonando (la de la cortinilla, al pulsar su botón o al salir del nivel)
 function ppSintoniaCorta(nombre) { if (AC && M.bus && M.name === nombre) musicSet(null); }
-function ppMusicaBucle(mundo = null) {   // `mundo`: el que está en pantalla, para su canción
+function ppMusicaBucle(mundo = null, fondo = null) {   // `mundo`: el que está en pantalla, para su canción; `fondo`: el de un nivel de mundo evento
   if (!AC || !M.bus) return;
   M.tmT = PP_MUS.prisa;
   if (M.trk && M.trk.once) return;
   if (ppCortActiva()) return;   // con la cortinilla puesta solo suena su sintonía, una vez; después, silencio hasta el botón (ADR 100)
-  const q = ppMusicaDeAqui(PP_MUS.quiere, PP_PANT.actual, mundo);   // en un mundo, su canción (js/comun/musica/musica-mundo.js)
+  const q = ppMusicaDeAqui(PP_MUS.quiere, PP_PANT.actual, mundo, fondo);   // en un mundo, su canción (js/comun/musica/musica-mundo.js)
   if (M.name !== q) musicSet(q);
 }

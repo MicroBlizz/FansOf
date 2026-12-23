@@ -13,6 +13,7 @@ AR.Combate = class Combate {
   #formacion = new AR.Formacion();   // las naves del jugador que van en formación
   #chatarra;   // la que dejan las naves que caen y la que recoge el jugador (AR.Chatarra)
   #mision;   // la de un escenario de campaña (AR.mision.de): { objetivo (AR.Objetivo), refuerzos: [{ turno, naves }], asteroides, escoltadas }; null en la escaramuza
+  #trampas = { jugador: AR.TRAMPAS_APAGADAS, enemigo: AR.TRAMPAS_APAGADAS };   // las del laboratorio por bando
   #llegados = [];   // los sucesos de los refuerzos que ya han entrado este turno, para darlos al ejecutarlo
 
   constructor(jugadores, enemigos, chatarra = AR.Chatarra.nueva(null).valor, mision = null) {
@@ -81,9 +82,33 @@ AR.Combate = class Combate {
     const llegan = m.refuerzos.filter(r => r.turno <= this.#turno);
     m.refuerzos = m.refuerzos.filter(r => r.turno > this.#turno);
     for (const r of llegan) this.#enemigos = [...this.#enemigos, ...r.naves];
+    for (const n of llegan.flatMap(r => r.naves)) n.trampea(this.#trampas.enemigo);
     this.#llegados.push(...llegan.map(r => ({ suceso: 'refuerzo', t: 0, naves: r.naves.map(n => n.id) })));
     return llegan.flatMap(r => r.naves);
   }
+  // trampas del laboratorio para un bando ('jugador', con sus escoltadas, o 'enemigo', con los refuerzos que entren después): ver
+  // AR.Nave#trampea. Resultado: las trampas normalizadas, o 'bando-desconocido'
+  trampea(bando, trampas) {
+    if (bando !== 'jugador' && bando !== 'enemigo') return AR.error('bando-desconocido', { bando });
+    const naves = bando === 'jugador' ? [...this.#jugadores, ...this.escoltadas] : this.#enemigos;
+    for (const n of naves) n.trampea(trampas);
+    const puestas = naves.length ? naves[0].trampas : Object.freeze({ escudo: Boolean(trampas?.escudo), invencible: Boolean(trampas?.invencible), recarga: Boolean(trampas?.recarga) });
+    this.#trampas = { ...this.#trampas, [bando]: puestas };
+    return AR.ok(puestas);
+  }
+  // las naves vivas de un bando ('jugador' o 'enemigo') se quedan sin orden: frenan hasta pararse (las del jugador salen además de la
+  // formación). Lo usa el laboratorio al quitarle la IA a un bando. Resultado: cuántas, o 'bando-desconocido'
+  detiene(bando) {
+    if (bando !== 'jugador' && bando !== 'enemigo') return AR.error('bando-desconocido', { bando });
+    const vivas = (bando === 'jugador' ? this.#jugadores : this.#enemigos).filter(n => n.viva);
+    for (const n of vivas) {
+      n.fijaOrden(null);
+      if (bando === 'jugador') this.#formacion = this.#formacion.sale(n.id);
+    }
+    return AR.ok(vivas.length);
+  }
+  // las trampas de cada bando ({ jugador, enemigo })
+  get trampas() { return { jugador: this.#trampas.jugador, enemigo: this.#trampas.enemigo }; }
   // los proyectiles en el aire ahora mismo (copias para pintar)
   get proyectiles() { return this.#vuelo.map(p => ({ ...p })); }
   fotos() { return [...this.#jugadores, ...this.escoltadas, ...this.#enemigos].map(n => n.foto()); }

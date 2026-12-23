@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 124 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 104 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
 // Fans of Pop · JEFES DISFRAZADOS DE CADA MUNDO (tarea 152, nodo A10; diseño en docs/pop/tarea-152/region-2-diseno.md): desde la región 2, cada mundo
 // tiene su jefe (un villano de Microblizz o de Phony disfrazado del mundo) en vez del CEO de siempre. Aquí está la lista y cómo se consulta;
 // los datos de cada región van en su archivo (js/comun/mundos/regiones/r02-jefes.js). Un jefe es un rival más: ppSlimeDe lo encuentra aquí
@@ -1738,25 +1738,39 @@ const PP_MARCOS_MUNDO = Object.freeze({
   39: marcoDe('tablero-portal', '#34517a', ['hsl(214 40% 80%)', 'hsl(214 45% 72%)']),   // portal
 });
 // el estilo de cada mundo: el de por código (0 a 2) y, en todos, su marco
-const PP_ESTILO_MUNDO = Object.freeze(Object.fromEntries(Object.entries(PP_MARCOS_MUNDO)
-  .map(([i, marco]) => [i, Object.freeze({ ...(ESTILO_BASE[i] || PP_ESTILO_DEFECTO), marco })])));
+// el Mundo de Nieve (evento de Navidad, tarea 857; Pepins 16-12-2026, «todo flocado»), fuera de PP_MUNDOS con clave de texto: bolas de Navidad
+// flocadas de Yoshi (bm-navidad-<color>-*) en solo 3 colores, así que cada color de fila pasa a uno de los suyos (`colores`, en el orden de
+// PP_COLORES: rojo, blanco, verde y vuelta), con su doble propia (`doble`, la de nieve encima), su sonido al reventar (`sonido`, el cascabel de
+// js/comun/pops/pops-reventar.js), las caras del pop Bola de Navidad (`caritas.pop`) y su tablero de fieltro rojo con copos
+const ESTILO_NIEVE = Object.freeze({
+  ...PP_ESTILO_DEFECTO, burbuja: 'navidad', doble: true, sonido: 'navidad',
+  // `nevada`: copos que caen sobre el tablero y «puf» de nieve en las dobles; `chispas`: sus colores (tema de pops-reventar.js) y sus formas (navidad-fx.js)
+  nevada: true, marcoAbierto: true, chispas: Object.freeze({ colores: 'navidad', formas: Object.freeze(['copo', 'estrella']) }),
+  colores: Object.freeze({ rosa: 'rojo', cielo: 'blanco', amarillo: 'verde', menta: 'rojo', melocoton: 'blanco', azul: 'verde' }),
+  caritas: Object.freeze({ sitio: 'centro', variadas: true, tintaPulsada: '#ffeef3', pop: 'navidad' }),
+  marco: marcoDe('tablero-nieve', '#b3122f', ['hsl(352 75% 93%)', 'hsl(140 45% 88%)']),
+});
+const PP_ESTILO_MUNDO = Object.freeze({ ...Object.fromEntries(Object.entries(PP_MARCOS_MUNDO)
+  .map(([i, marco]) => [i, Object.freeze({ ...(ESTILO_BASE[i] || PP_ESTILO_DEFECTO), marco })])), nieve: ESTILO_NIEVE });
 
-// El estilo del mundo (su índice en PP_MUNDOS) si tiene entrada; si no, el de siempre
+// El estilo del mundo (su índice en PP_MUNDOS, o la clave de un mundo fuera de PP_MUNDOS como 'nieve') si tiene entrada; si no, el de siempre
 function ppEstiloDe(mundo) {
   if (!Object.hasOwn(PP_ESTILO_MUNDO, mundo)) return PP_ESTILO_DEFECTO;
   return PP_ESTILO_MUNDO[mundo];
 }
 
 // El nombre del dibujo de una burbuja: `estado` es 'arriba', 'abajo' o 'doble'. Sin estilo de burbuja, el de siempre ('b-rosa-arriba').
-// La doble aún no tiene dibujo propio en ningún estilo: sale la de siempre.
+// La doble solo tiene dibujo propio en un estilo con `doble` (el Mundo de Nieve); si no, sale la de siempre. Un estilo con `colores` pinta cada color de fila con uno suyo.
 function ppSpriteDeEstilo(estilo, color, estado) {
-  const propia = estilo && estilo.burbuja && estado !== 'doble';
-  return (propia ? 'bm-' + estilo.burbuja + '-' : 'b-') + color + '-' + estado;
+  const propia = estilo && estilo.burbuja && (estado !== 'doble' || estilo.doble);
+  if (!propia) return 'b-' + color + '-' + estado;
+  const suyo = estilo.colores && Object.hasOwn(estilo.colores, color) ? estilo.colores[color] : color;
+  return 'bm-' + estilo.burbuja + '-' + suyo + '-' + estado;
 }
 
-// El estilo del tablero que se está jugando: el de su mundo (T.d.mundo); un tablero sin nivel (portada, duelos) va como siempre
+// El estilo del tablero que se está jugando: el de su ficha (T.d.estilo, un mundo fuera de PP_MUNDOS) o el de su mundo (T.d.mundo); un tablero sin nivel (portada, duelos) va como siempre
 function ppEstiloDeTablero(T) {
-  return ppEstiloDe(T && T.d ? T.d.mundo : -1);
+  return ppEstiloDe(T && T.d ? (T.d.estilo || T.d.mundo) : -1);
 }
 
 // Qué bandeja lleva el tablero (dominio): `idPuesta` es la bandeja que lleva puesta el jugador. Una comprada manda siempre (la
@@ -1961,6 +1975,7 @@ const PP_POPS_JUEGO = (() => {
   // Pone la biblioteca al día con lo jugado y guarda si cambió. Devuelve { nuevos, brillantes } (ids)
   function alDia() {
     if (!activo()) return { nuevos: [], brillantes: [] };
+    if (typeof ppEventoPopsGuardados === 'function') for (const id of ppEventoPopsGuardados()) da(id);   // lo ganado en el evento con la biblioteca cerrada
     const { ganados, completos } = mundosDe(SAVE.mejor || {});
     const r = R.alDia(estado(), ganados, completos);
     if (r.nuevos.length || r.brillantes.length) { SAVE.pops = r.E; ppGuarda(); }
@@ -2061,13 +2076,13 @@ const PP_POPS_JUEGO = (() => {
 
   const popDelMundo = m => (PP_POPS.find(p => p.tipo === 'mundo' && p.mundo === m) || PP_POPS.find(p => p.mundo === m) || {}).id;
   function estiloDelMundo(estilo, mundo) {
-    const clave = 'mundo|' + mundo;
+    const clave = 'mundo|' + mundo + '|' + (estilo && estilo.burbuja);   // el Mundo de Nieve presta el índice de la Heladería pero trae su propio estilo
     if (!estilos.has(clave)) estilos.set(clave, armaDelMundo(estilo || PP_ESTILO_DEFECTO, mundo));
     return estilos.get(clave);
   }
   function armaDelMundo(estilo, mundo) {
     const propia = estilo.caritas && estilo.caritas.propia, sinCara = propia ? estilo.burbuja : null;   // 'macaron' o 'helado'
-    const tema = sinCara || (mundo === 0 ? 'boton' : popDelMundo(mundo)) || 'liso';
+    const tema = sinCara || (estilo.caritas && estilo.caritas.pop) || (mundo === 0 ? 'boton' : popDelMundo(mundo)) || 'liso';   // `pop`: un mundo fuera de PP_MUNDOS trae las caras de su pop
     if (sinCara) carga(sinCara);
     // pulsada con la cara oscura (Pepins, 13-12-2026: la blanca en un pop claro «es raro»); el mundo que ya traía la suya (el botón), la suya
     const caritas = Object.freeze({ variadas: true, sitio: 'centro', tema, tinta: null, tintaPulsada: (estilo.caritas && estilo.caritas.tintaPulsada) || null });
@@ -2419,6 +2434,7 @@ const PP_CARGA_REPARTO = (() => {
     const i = c.fondos.indexOf(k);
     if (i >= 0) return [grupoMundo(i), grupoFondo(k)];
     if (c.propias && c.propias[k]) return c.propias[k].map(grupoMundo);   // de la región 2: su camino, sus cositas y su jefe (propiasDe)
+    if (k.startsWith('f-ev-')) return ['comun'];   // las cositas que flotan en el Mundo de Nieve (evento, no es un mundo del camino)
     if (k.startsWith('bm-')) return mundosDeEstilo(k, c).map(grupoMundo);
     if (k.startsWith('tablero-')) { const j = c.fondos.indexOf('fondo-' + k.slice(8)); if (j >= 0) return [grupoMundo(j)]; }   // el material del marco del tablero (tarea 854): con su mundo
     if (k.startsWith('f-') && !c.flotantes.includes(k)) return mundosDeFlotante(k, c).map(grupoMundo);
@@ -6709,7 +6725,7 @@ const PP_EVENTO = Object.freeze((() => {
   const COPOS = Object.freeze({ nivel: 1, tresEstrellas: 2, jefe: 3 });
   // días locales inclusivos [año, mes, día]: abierto de las 00:00 del desde a las 23:59:59.999 del hasta
   const EVENTOS = Object.freeze([
-    Object.freeze({ id: 'nieve-2026', nombre: 'Mundo de Nieve', desde: Object.freeze([2026, 12, 14]), hasta: Object.freeze([2026, 12, 25]) })
+    Object.freeze({ id: 'nieve-2026', nombre: 'Mundo de Nieve', desde: Object.freeze([2026, 12, 14]), hasta: Object.freeze([2027, 1, 6]) })
   ]);
   const tr = (copos, premio) => Object.freeze({ copos, premio: Object.freeze(premio) });
   const exclusivo = (tipo, id) => Object.freeze({ tipo, id });
@@ -6784,7 +6800,23 @@ const PP_EVENTO = Object.freeze((() => {
     if (v && estado.id === v.id) return Object.freeze({ estado: l.estado, entregar: l.premios });
     return Object.freeze({ estado: fuera, entregar: l.premios });
   }
-  return Object.freeze({ COPOS, EVENTOS, TRAMOS, ventana, copos, nueva, tramo, siguiente, pendientes, suma, coge, alDia });
+  // pasados los 50 copos (el último tramo), cada 5 copos más dan un repetido del compañero del evento (Pepins, 16-12-2026: así se puede subir a
+  // 5 estrellas jugando). `estado.extras`: los ya dados. daExtras devuelve { estado (con extras al día), n: los que toca dar ahora }
+  const EXTRA = Object.freeze({ cada: 5, companero: 'muneco' });
+  const extras = n => Math.max(0, Math.floor((n - TRAMOS[TRAMOS.length - 1].copos) / EXTRA.cada));
+  function daExtras(estado) {
+    const ya = Number.isInteger(estado.extras) ? estado.extras : 0, total = extras(estado.copos);
+    return Object.freeze({ estado: Object.freeze({ ...estado, extras: Math.max(ya, total) }), n: Math.max(0, total - ya) });
+  }
+  // la sorpresa de Nochebuena y Navidad (Pepins, 16-12-2026): el 24 y el 25 de diciembre, con el evento abierto, un cofre al abrir su
+  // ventana, una vez cada día. `ahora` es la hora (local) y `dadas`, los días ya dados. Devuelve { dia, premio } o null
+  const SORPRESAS = Object.freeze({ 24: Object.freeze({ cofre: 'pequeno' }), 25: Object.freeze({ cofre: 'pequeno' }) });
+  function sorpresa(ahora, v, dadas = vacia) {
+    const f = new Date(ahora), d = f.getMonth() === 11 ? f.getDate() : 0;
+    if (!v || v.abierta !== true || !SORPRESAS[d] || dadas.includes(d)) return null;
+    return Object.freeze({ dia: d, premio: SORPRESAS[d] });
+  }
+  return Object.freeze({ COPOS, EVENTOS, TRAMOS, SORPRESAS, EXTRA, ventana, copos, nueva, tramo, siguiente, pendientes, suma, coge, alDia, sorpresa, extras, daExtras });
 })());
 
 ;
@@ -6817,14 +6849,14 @@ function ppEventoFicha(l) {
   t.forma.forEach((fila, y) => [...fila].forEach((c, x) => { if (c === '#') { mask[y * n + x] = 1; need[y * n + x] = 1; } }));
   for (const i of t.dobles) need[i] = 2;
   const opt = ppOptimo(n, mask, need, 80000, null);
-  return { evento: true, g: 'e' + l, l, mundo: PP_EVENTO_MUNDO, fondo: 'fondo-nieve', dif: false, lado: n, mask, need, esp: null, opt, minimo: opt.length, limite: t.limite, pasa: t.pasa,
+  return { evento: true, g: 'e' + l, l, mundo: PP_EVENTO_MUNDO, estilo: 'nieve', fondo: 'fondo-nieve', dif: false, lado: n, mask, need, esp: null, opt, minimo: opt.length, limite: t.limite, pasa: t.pasa,
     jefe: l === PP_EVENTO_JEFE, dificil: false, tutorial: false, amigos: 0, equipo: null, lo: false, reg: null, nim: false };
 }
 
 ;
 // Fans of Pop · MUNDOS EVENTO en el juego (tarea 857): SAVE.evento al día con la hora, copos y estrellas por victoria y la entrada a un nivel del Mundo de Nieve.
 // Las reglas están en js/comun/evento/evento.js (PP_EVENTO) y los niveles en evento-niveles.js; aquí solo la partida guardada y la hora (ppFeriaAhora, la de la Feria).
-// Solo en la alfa y en desarrollo (ppEsPruebas). Las estrellas del evento van aparte: no tocan SAVE.mejor ni el camino.
+// Abierto a todos (Pepins, 23-12-2026). Las estrellas del evento van aparte: no tocan SAVE.mejor ni el camino.
 'use strict';
 const PP_EVENTO_ID = PP_EVENTO.EVENTOS[0].id;
 // pone SAVE.evento al día: { estado (de PP_EVENTO), estrellas: { nivel: n }, pendientes: premios de un evento ya cerrado por entregar }. Devuelve la ventana
@@ -6838,15 +6870,16 @@ function ppEventoAlDia() {
 }
 // una victoria del nivel l: suma los copos si el evento está abierto y guarda sus estrellas. Devuelve { n, subio } o null (cerrado)
 function ppEventoGana(estrellas, jefe, l) {
-  if (!ppEsPruebas()) return null;
   const v = ppEventoAlDia();
   if (!v.abierta) return null;
   const n = PP_EVENTO.copos(estrellas, jefe), r = PP_EVENTO.suma(SAVE.evento.estado, n);
   if (!r.ok) return null;
-  SAVE.evento.estado = r.estado;
+  const x = PP_EVENTO.daExtras(r.estado);   // pasados los 50 copos, un Muñeco de Nieve repetido cada 5
+  SAVE.evento.estado = x.estado;
+  for (let k = 0; k < x.n; k++) ppViaGana(PP_EVENTO.EXTRA.companero);
   SAVE.evento.estrellas[l] = Math.max(SAVE.evento.estrellas[l] || 0, estrellas);
   ppGuarda();
-  return { n, subio: r.subio };
+  return { n, subio: r.subio, extras: x.n };
 }
 // el final de un nivel del evento (lo llama ppSalaHecha): solo copos, sin premio de camino, tickets ni pase
 function ppEventoHecha(T) {
@@ -6857,7 +6890,7 @@ function ppEventoHecha(T) {
 }
 // entra en el nivel l del Mundo de Nieve; no hace nada fuera de la alfa o con el evento cerrado
 function ppEventoEntra(l) {
-  if (!ppEsPruebas() || !ppEventoAlDia().abierta) return;
+  if (!ppEventoAlDia().abierta) return;
   const d = ppEventoFicha(l);
   if (!PP_P && !ppSigueCamino()) ppNuevaRuta();   // sin ruta en marcha (nadie ha pulsado JUGAR aún), la de siempre
   if (d) ppEntraEn(d, tr('Mundo de Nieve') + ' · ' + l);
@@ -6899,7 +6932,7 @@ const PP_EVENTO_VISTA = Object.freeze((() => {
   // los copos de lo que acaba de pasar en el nivel (T.evento de ppEventoHecha: { n, subio } o null)
   function linea(ev) {
     if (!ev || !(ev.n > 0)) return null;
-    return Object.freeze({ n: ev.n, uno: ev.n === 1, nuevo: ev.subio > 0 });
+    return Object.freeze({ n: ev.n, uno: ev.n === 1, nuevo: ev.subio > 0, extras: ev.extras > 0 ? ev.extras : 0 });
   }
   // lo que hace SIGUIENTE tras ganar el nivel l de `total`: el siguiente nivel o, tras el último, volver a la ventana del evento
   function siguiente(l, total) {
@@ -6950,9 +6983,11 @@ const PP_EVENTO_DIBUJO = Object.freeze((() => {
   const estrella = llena => svg(`<path d="M12 2l3 6.6 7.2.8-5.4 4.8 1.5 7.1L12 17.6 5.7 21.3l1.5-7.1L1.8 9.4 9 8.6z" fill="${llena ? '#ffd64a' : '#ffffff'}" fill-opacity="${llena ? 1 : 0.4}" stroke="${llena ? '#c27a00' : '#ffffff'}" stroke-width="1.6" stroke-linejoin="round"/>`, 24);
   const estrellas = n => `<span class="pp-ev-est">${[1, 2, 3].map(k => estrella(k <= n)).join('')}</span>`;
   // el gorro de Papá Noel (del jefe y del título): rojo con ribete y borla blancos
-  const gorro = px => arte('ev-gorro', px, svg('<path d="M9 46C9 22 26 8 44 12c8 2 10 12 9 34z" fill="#e8344f" stroke="#a3182f" stroke-width="3" stroke-linejoin="round"/>'
+  const GORRO = svg('<path d="M9 46C9 22 26 8 44 12c8 2 10 12 9 34z" fill="#e8344f" stroke="#a3182f" stroke-width="3" stroke-linejoin="round"/>'
     + '<path d="M20 22q8-8 18-6" fill="none" stroke="#ff8aa0" stroke-width="3" stroke-linecap="round"/><rect x="5" y="40" width="54" height="15" rx="7.5" fill="#fff" stroke="#ffb3d6" stroke-width="2.5"/>'
-    + '<circle cx="52" cy="12" r="7.5" fill="#fff" stroke="#ffb3d6" stroke-width="2.5"/>', 64));
+    + '<circle cx="52" cy="12" r="7.5" fill="#fff" stroke="#ffb3d6" stroke-width="2.5"/>', 64);
+  const gorro = px => arte('ev-gorro', px, GORRO);
+  const gorroSuelto = () => GORRO;   // solo el de código (el de Yoshi es una bola con gorro): el que se pone Lola
   // el acebo: dos hojas verdes con sus puntas y tres bayas rojas
   const acebo = () => svg('<path d="M6 30C14 8 30 8 40 20 32 26 20 38 6 30z" fill="#3ba95a" stroke="#1b6e34" stroke-width="2.5" stroke-linejoin="round"/><path d="M34 42C26 20 38 8 56 12 56 26 50 40 34 42z" fill="#2fa24f" stroke="#1b6e34" stroke-width="2.5" stroke-linejoin="round"/>'
     + '<circle cx="34" cy="30" r="6" fill="#ff3a5a" stroke="#b3122f" stroke-width="2"/><circle cx="43" cy="36" r="5.4" fill="#ff3a5a" stroke="#b3122f" stroke-width="2"/><circle cx="28" cy="38" r="5" fill="#ff3a5a" stroke="#b3122f" stroke-width="2"/>'
@@ -7000,1388 +7035,5 @@ const PP_EVENTO_DIBUJO = Object.freeze((() => {
     if (p.infinitas) return ppIcono('i-infinito', px, '#ff4a6a');
     return ppIcono('i-' + Object.keys(p.ayudas)[0], px, '#ffd1ec');
   }
-  return Object.freeze({ copo, copoMini, estrella, estrellas, gorro, acebo, guirnalda, paisaje, exclusivo, premio });
+  return Object.freeze({ copo, copoMini, estrella, estrellas, gorro, gorroSuelto, acebo, guirnalda, paisaje, exclusivo, premio });
 })());
-
-;
-// Fans of Pop · MUNDO DE NIEVE, el catálogo de los exclusivos (tarea 857): dónde vive de verdad cada exclusivo del evento (js/comun/evento/evento.js). Lo apunta ppEventoEntregaExclusivo
-// (evento-entrega.js) en SAVE.evento.exclusivos y de ahí sale lo que se tiene:
-// · 'marco:acebo' es el marco `acebo` del perfil y 'avatar:duende', la pegatina `duende` (el avatar premiable más sencillo: el personaje del perfil es un amigo del álbum con sus cifras de
-//   juego); ambos del catálogo del perfil (js/comun/coleccion/perfil-catalogo.js, `evento: true`), tuyos mientras estén apuntados (ppEventoPerfil, que lee perfil-juego.js; sin `logro`: el servidor aún no los conoce).
-// · 'companero:copito' es el compañero `muneco` (js/comun/coleccion/companeros-evento.js; Copito ya es un amigo del Jardín), que se entrega con ppViaGana.
-// · 'skin:bola-navidad' es el pop `navidad` de la biblioteca de pops (js/comun/pops/, tarea 708); entra con PP_POPS_JUEGO.da. Todo el evento solo sale en la alfa y en desarrollo (ppEsPruebas).
-'use strict';
-// el pop de la biblioteca de cada exclusivo 'skin'
-const PP_EVENTO_POP = Object.freeze({ 'bola-navidad': 'navidad' });
-// los exclusivos que el juego ya sabe dar de verdad: el avatar y el marco siempre (están en el perfil), el compañero si PP_COMP_EV está cargado y la skin si lo está la biblioteca de pops (solo en pruebas)
-function ppEventoCatalogoHay(tipo) {
-  if (tipo === 'companero') return typeof PP_COMP_EV !== 'undefined' && !!PP_COMP_EV;
-  if (tipo === 'skin') return typeof PP_POPS_JUEGO !== 'undefined' && !!PP_POPS_JUEGO;
-  return tipo === 'avatar' || tipo === 'marco';
-}
-// el id del compañero de un exclusivo 'companero' (null si no hay)
-const ppEventoCompaneroId = ex => (typeof PP_COMP_EV !== 'undefined' && PP_COMP_EV && PP_COMP_EV.DE_EXCLUSIVO[ex.id]) || null;
-// la cosa del catálogo de verdad de un exclusivo: { tipo, id } del perfil o del álbum; null si no existe
-function ppEventoCosa(ex) {
-  if (ex.tipo === 'marco') return { tipo: 'marco', id: ex.id };
-  if (ex.tipo === 'avatar') return { tipo: 'pegatina', id: ex.id };
-  if (ex.tipo === 'skin') return PP_EVENTO_POP[ex.id] && ppEventoCatalogoHay('skin') ? { tipo: 'skin', id: PP_EVENTO_POP[ex.id] } : null;
-  const id = ex.tipo === 'companero' ? ppEventoCompaneroId(ex) : null;
-  return id ? { tipo: 'companero', id } : null;
-}
-// el nombre del exclusivo salido de su catálogo (`falso`, el de PP_EVENTO_VISTA.NOMBRES, si no está)
-function ppEventoNombre(ex, falso) {
-  const c = ppEventoCosa(ex);
-  if (!c) return falso;
-  if (c.tipo === 'skin') return falso;   // su nombre ya es el de NOMBRES (el de la biblioteca de pops es el mismo)
-  const cat = c.tipo === 'companero' ? (typeof PP_COMP !== 'undefined' ? PP_COMP.NUEVOS : {}) : (typeof PP_PERFIL_CAT !== 'undefined' ? Object.fromEntries((PP_PERFIL_CAT[c.tipo] || []).map(x => [x.id, x])) : {});
-  const d = cat[c.id];
-  return (d && d.nombre) || falso;
-}
-// lo que el evento da de verdad al entregar un exclusivo NUEVO: el compañero entra en la colección (el marco y el avatar ya son tuyos al apuntarse)
-function ppEventoCatalogoDa(ex) {
-  const c = ppEventoCosa(ex);
-  if (c && c.tipo === 'companero') ppViaGana(c.id);
-  if (c && c.tipo === 'skin') PP_POPS_JUEGO.da(c.id);
-}
-// lo del perfil que dan los exclusivos apuntados: { 'marco:acebo': true, 'pegatina:duende': true } (yo.evento en js/comun/coleccion/perfil-juego.js; el avatar es una pegatina)
-function ppEventoPerfil() {
-  const lista = (typeof SAVE !== 'undefined' && SAVE.evento && SAVE.evento.exclusivos) || [];
-  const r = {};
-  for (const x of lista) { const c = ppEventoCosa(x); if (c && c.tipo !== 'companero' && c.tipo !== 'skin') r[c.tipo + ':' + c.id] = true; }
-  return r;
-}
-
-;
-// Fans of Pop · MUNDO DE NIEVE, entrega de premios (tarea 857): da lo recogido (monedas, ayudas, infinitas, el cofre pequeño y los exclusivos de Navidad), la línea «+N copos»
-// de las victorias, a dónde lleva SIGUIENTE y lo que se entrega solo al cerrar el evento (SAVE.evento.pendientes). Las reglas, en evento-vista-reglas.js (PP_EVENTO_VISTA).
-// SAVE.evento (además de lo de evento-juego.js): exclusivos [{ tipo, id }], entregados [{ dado, exclusivo }] (ya dados, por contar), bienvenida (id del evento) y estreno (1 sin tocar, 2 visto).
-'use strict';
-/* ---------- los exclusivos: UN solo punto de enganche ---------- */
-// ¿hay catálogo real de este tipo (avatar, marco, compañero, skin)? Lo dice evento-catalogo.js (ppEventoCatalogoHay); la skin es un pop de la biblioteca (tarea 708, PP_POPS_JUEGO.da)
-// entrega un exclusivo { tipo, id }: lo apunta en SAVE.evento.exclusivos y, la primera vez, lo da de verdad (ppEventoCatalogoDa: el compañero a la colección; el marco y el avatar
-// son tuyos al apuntarse) y la skin entra en la biblioteca de pops. Devuelve { tipo, id, nombre (el de su catálogo) }
-function ppEventoEntregaExclusivo(ex) {
-  const v = PP_EVENTO_VISTA.exclusivo(ex), r = Object.freeze({ ...v, nombre: ppEventoNombre(ex, v.nombre) });
-  SAVE.evento = SAVE.evento || {};
-  const lista = SAVE.evento.exclusivos = SAVE.evento.exclusivos || [];
-  if (!PP_EVENTO_VISTA.tiene(lista, ex)) { lista.push({ tipo: ex.tipo, id: ex.id }); ppEventoCatalogoDa(ex); }
-  return r;
-}
-// da un premio de un tramo (el cofre se abre aquí, con azar: solo se gana jugando, ADR 004). Devuelve { dado, exclusivo } con lo que se ha dado (o null en exclusivo)
-function ppEventoDa(premio) {
-  const { base, exclusivo } = PP_EVENTO_VISTA.separa(premio);
-  const dado = base.cofre ? PP_FERIA.abreCofre(base.cofre, Math.random, ['red']).premio : base;
-  if (Object.keys(dado).length) ppDaPremio(dado);
-  const ex = exclusivo ? ppEventoEntregaExclusivo(exclusivo) : null;
-  ppGuarda();
-  return { dado, exclusivo: ex };
-}
-/* ---------- la victoria (js/comun/victoria/pantalla-victoria.js) ---------- */
-// la línea «+N copos del Mundo de Nieve» de la ventana de victoria; nada si el nivel no es del evento
-function ppEventoLinea(T) {
-  const l = PP_EVENTO_VISTA.linea(T && T.evento);
-  if (!l) return '';
-  const sube = l.nuevo ? `<p class="pp-sub"><b>${tr('¡Nuevo premio en el Mundo de Nieve!')}</b></p>` : '';
-  const texto = l.uno ? tr('+1 copo del Mundo de Nieve') : tr('+{n} copos del Mundo de Nieve', { n: l.n });
-  return `<div class="pp-gana-ev">${PP_EVENTO_DIBUJO.copoMini(26)} ${texto}</div>${sube}`;
-}
-// el botón SIGUIENTE de la victoria de un nivel del evento (js/comun/pantallas/pantallas.js): el nivel siguiente y, tras el último, la ventana del evento
-function ppEventoSiguiente() {
-  const d = PP_P && PP_P.T && PP_P.T.d;
-  const s = PP_EVENTO_VISTA.siguiente(d ? d.l : PP_EVENTO_JEFE, PP_EVENTO_JEFE);
-  ppCierra();
-  if (s.tipo === 'nivel') { ppEventoEntra(s.l); return; }
-  ppIrA('mapa'); ppVentanaEvento();
-}
-/* ---------- lo que se entrega solo al cerrar el evento ---------- */
-// da los premios que PP_EVENTO.alDia dejó en `pendientes` y los apunta en `entregados` (guardado) para contarlos al llegar al camino, aunque se cierre el juego antes
-function ppEventoEntregaSola() {
-  const E = SAVE.evento;
-  E.entregados = E.entregados || [];
-  while (E.pendientes.length) {   // de uno en uno: lo dado se apunta y se guarda antes de pasar al siguiente, y nada se pierde si se corta
-    E.entregados.push(ppEventoDa(E.pendientes[0]));
-    E.pendientes.shift();
-    ppGuarda();
-  }
-}
-function ppVentanaEventoEntregada() {
-  const lista = SAVE.evento.entregados.splice(0).map(ppEventoPremioHtml).join(''); ppGuarda();
-  const t = ppAbre(`<h2>${tr('Mundo de Nieve')}</h2><p class="pp-sub">${tr('Te quedaban premios sin recoger: ya están en tu cuenta.')}</p>${lista}`);
-  t.appendChild(ppBoton(tr('¡GENIAL!'), 'pp-btn', () => { ppCierra(); ppPintaLateral(); }));
-}
-// lo dado en HTML: lo de siempre con sus iconos y, si hay exclusivo, «¡Nuevo! <nombre>» con su dibujo
-function ppEventoPremioHtml(r) {
-  const nuevo = r.exclusivo ? `<p class="pp-ev-nuevo">${PP_EVENTO_DIBUJO.exclusivo(r.exclusivo.tipo, r.exclusivo.id, 56)}<b>${tr('¡Nuevo! {n}', { n: tr(r.exclusivo.nombre) })}</b></p>` : '';
-  const sueltas = Object.keys(r.dado).length ? ppPremioCandyHtml(r.dado, 30) : '';
-  return nuevo + sueltas;
-}
-// al llegar al camino (js/comun/pase/pase.js): lo entregado solo y, la primera vez, Lola enseñando el botón nuevo. true si ha salido algo
-function ppEventoAlLlegar() {
-  if (!ppEsPruebas()) return false;
-  const v = ppEventoAlDia(), E = SAVE.evento;
-  if (E.pendientes.length) ppEventoEntregaSola();
-  if ((E.entregados || []).length) { ppVentanaEventoEntregada(); return true; }
-  if (!v.abierta || E.bienvenida === v.id) return false;
-  E.bienvenida = v.id; E.estreno = 1; ppGuarda();
-  ppPintaLateral();   // el botón sale con la manita (css/primeros.css, .pp-lado.pp-nuevo)
-  ppLolaDice(tr('¡Ha llegado la nieve! Toca el copo.'));
-  return true;
-}
-
-;
-// Fans of Pop · MUNDO DE NIEVE, pantalla (tarea 857): el botón del copo en el lateral del camino (con su reloj y su punto rojo), la ventana con el cielo nevado, el camino de
-// 12 nodos y la barra de copos con sus 10 premios (los exclusivos, con marco dorado y «SOLO NAVIDAD»). Se copia de la Feria (js/comun/feria/feria-pantalla.js) y solo sale en la alfa y en
-// desarrollo (ppEsPruebas). Las reglas, en evento-vista-reglas.js; los dibujos, en evento-dibujos.js; la entrega, en evento-entrega.js; los estilos, en css/evento.css.
-'use strict';
-// las paradas del camino (en % de la caja), de abajo arriba y en serpiente: el nivel 1 abajo a la izquierda y el jefe arriba a la izquierda
-const PP_EVENTO_PUNTOS = [[18, 88], [50, 88], [82, 88], [82, 63], [50, 63], [18, 63], [18, 38], [50, 38], [82, 38], [82, 13], [50, 13], [18, 13]];
-const PP_EVENTO_COPITOS = 22;   // los copos que caen de adorno
-
-/* ---------- el botón del lateral (js/comun/tienda/ofertas.js) ---------- */
-function ppEventoBotonLateral(L) {
-  if (!ppEsPruebas() || !ppPrimerosVe('feria')) return;
-  const v = ppEventoAlDia();
-  if (!v.abierta) return;
-  const E = SAVE.evento, aviso = PP_EVENTO.pendientes(E.estado).length > 0;
-  const b = document.createElement('button'); b.type = 'button';
-  b.className = 'pp-lado pp-lado-evento' + (aviso ? ' pp-aviso' : '') + (E.estreno === 1 ? ' pp-nuevo' : '');
-  b.innerHTML = `${PP_EVENTO_DIBUJO.copo(54)}<b>${ppFeriaRelojCorto(v.cierraEn)}</b>`;
-  b.onclick = () => { play('select'); if (E.estreno === 1) { E.estreno = 2; ppGuarda(); } b.classList.remove('pp-nuevo'); ppVentanaEvento(); };
-  L.appendChild(b);
-}
-
-/* ---------- la ventana ---------- */
-// el fondo: copos y estrellitas de colores que caen (blanco, celeste, rosa, dorado), el paisaje de abajo y el marco de arriba (guirnalda y acebo)
-const ppEventoCopitosHtml = () => `<div class="pp-ev-cielo" aria-hidden="true">${PP_EVENTO_VISTA.copitos(PP_EVENTO_COPITOS, Math.random).map((c, i) => `<span class="pp-ev-k${i % 4}" style="left:${c.izq}%;width:${c.tam}px;height:${c.tam}px;`
-  + `animation-duration:${c.dur}s;animation-delay:${c.retraso}s"></span>`).join('')}<div class="pp-ev-paisaje">${PP_EVENTO_DIBUJO.paisaje()}</div></div>`
-  + `<div class="pp-ev-marco" aria-hidden="true">${PP_EVENTO_DIBUJO.guirnalda()}${['a1', 'a2', 'a3', 'a4'].map(c => `<i class="pp-ev-aceb ${c}">${PP_EVENTO_DIBUJO.acebo()}</i>`).join('')}</div>`;
-function ppVentanaEvento() {
-  if (!ppEsPruebas()) return;
-  const v = ppEventoAlDia();
-  if (!v.abierta) { ppCierra(); ppPintaLateral(); return; }
-  const E = SAVE.evento;
-  const t = ppAbre(`${ppEventoCopitosHtml()}<h2><span class="pp-ev-tit">${tr('Mundo de Nieve')}<i class="pp-ev-gorro-tit">${PP_EVENTO_DIBUJO.gorro(38)}</i></span></h2><span class="pp-ev-reloj">${tr('Acaba en {t}', { t: ppFeriaRelojCorto(v.cierraEn) })}</span>`, true);
-  t.classList.add('pp-ventana-evento');
-  t.appendChild(ppEventoCamino(E));
-  t.appendChild(ppEventoBarra(E));
-  ppBotonVolver(t, () => { ppCierra(); ppPintaLateral(); });
-}
-
-/* ---------- el camino de 12 niveles ---------- */
-function ppEventoCamino(E) {
-  const caja = document.createElement('div'); caja.className = 'pp-ev-camino';
-  const d = PP_EVENTO_PUNTOS.map(([x, y], k) => `${k ? 'L' : 'M'}${x} ${y}`).join(' ');
-  caja.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${d}" class="pp-ev-via"/><path d="${d}" class="pp-ev-cuerda"/>${[0, 1, 2, 3].map(k => `<path d="${d}" class="pp-ev-luz pp-ev-luz${k}"/>`).join('')}</svg>`;
-  if (['ev-guirnalda2', 'ev-guirnalda3', 'ev-plato'].every(ppTieneImg)) ppEventoCaminoFlocado(caja);
-  PP_EVENTO_VISTA.nodos(E.estrellas, PP_EVENTO_JEFE).forEach(n => caja.appendChild(ppEventoNodo(n)));
-  return caja;
-}
-// el camino con el arte flocado de Yoshi (Pepins, 15-12-2026, «solo con lo que ya hay»): una guirnalda entre cada dos niveles (las dos de Yoshi, por turnos;
-// las de los lados, de pie) y cada bola sobre su plato de nieve. Las medidas, en % del camino (ancho) y del alto del camino (PP_EVENTO_ALTO px)
-const PP_EVENTO_ALTO = 340;
-function ppEventoCaminoFlocado(caja) {
-  caja.classList.add('pp-ev-flocado');
-  const img = (clase, src, estilo) => `<img class="${clase}" src="${ppDibujoRuta(src)}" alt="" style="${estilo}">`;
-  let html = '';
-  for (let k = 1; k < PP_EVENTO_PUNTOS.length; k++) {
-    const [x1, y1] = PP_EVENTO_PUNTOS[k - 1], [x2, y2] = PP_EVENTO_PUNTOS[k];
-    const src = k % 2 ? 'ev-guirnalda2' : 'ev-guirnalda3';
-    html += y1 === y2
-      ? img('pp-ev-guir', src, `left:${Math.min(x1, x2)}%;top:${y1}%;width:${Math.abs(x2 - x1)}%`)
-      : img('pp-ev-guir pp-ev-guir-v', src, `left:${x1}%;top:${(y1 + y2) / 2}%;width:${Math.abs(y2 - y1) * PP_EVENTO_ALTO / 100}px`);
-  }
-  PP_EVENTO_PUNTOS.forEach(([x, y]) => { html += img('pp-ev-cojin', 'ev-plato', `left:${x}%;top:${y}%`); });
-  caja.insertAdjacentHTML('beforeend', html);
-}
-function ppEventoNodo(n) {
-  const b = document.createElement('button'); b.type = 'button';
-  b.className = `pp-ev-nodo pp-ev-${n.estado} pp-ev-c${(n.l - 1) % 4}` + (n.jefe ? ' pp-ev-jefe' : '');
-  b.style.left = PP_EVENTO_PUNTOS[n.l - 1][0] + '%'; b.style.top = PP_EVENTO_PUNTOS[n.l - 1][1] + '%';
-  b.innerHTML = `${n.jefe ? `<span class="pp-ev-corona">${PP_EVENTO_DIBUJO.gorro(40)}</span>` : ''}<b>${n.l}</b>${n.estado === 'ganado' ? PP_EVENTO_DIBUJO.estrellas(n.estrellas) : ''}`;
-  b.onclick = () => { play('select'); ppCierra(); ppEventoEntra(n.l); };
-  return b;
-}
-
-/* ---------- la barra de copos ---------- */
-function ppEventoBarra(E) {
-  const caja = document.createElement('div'); caja.className = 'pp-ev-barra';
-  const alcanza = PP_EVENTO.TRAMOS[PP_EVENTO.TRAMOS.length - 1].copos;
-  caja.innerHTML = `<div class="pp-ev-progreso"><i style="width:${PP_EVENTO_VISTA.relleno(E.estado.copos)}%"></i><span>${PP_EVENTO_DIBUJO.copoMini(24)} ${E.estado.copos} / ${alcanza}</span></div>`;
-  const rejilla = document.createElement('div'); rejilla.className = 'pp-ev-premios';
-  PP_EVENTO_VISTA.tramos(E.estado).forEach(T => rejilla.appendChild(ppEventoTramo(T)));
-  caja.appendChild(rejilla);
-  return caja;
-}
-function ppEventoTramo(T) {
-  const p = document.createElement('div');
-  p.className = `pp-ev-tramo pp-ev-t-${T.estado}` + (T.exclusivo ? ' pp-ev-excl' : '');
-  const regalo = PP_EVENTO_VISTA.regalo(T, ppTieneImg);   // su regalo flocado (o null: la cajita de código)
-  p.innerHTML = `${T.exclusivo ? `<em>${tr('SOLO NAVIDAD')}</em>` : ''}<span class="pp-ev-bola pp-ev-r${T.k % 3}${regalo ? ' pp-ev-flocada' : ''}">${regalo ? `<img class="pp-ev-regalo" src="${ppDibujoRuta(regalo)}" alt="">` : ''}<i class="pp-ev-plato">${PP_EVENTO_DIBUJO.premio(T.premio, 34)}</i></span>`
-    + `<small>${PP_EVENTO_DIBUJO.copoMini(16)}${T.copos}</small>${T.estado === 'listo' ? `<b class="pp-ev-recoge">${tr('¡Recoge!')}</b>` : ''}`;
-  if (T.estado === 'listo') p.onclick = () => ppEventoRecoge(T.k);
-  return p;
-}
-// recoger el tramo k: el premio va a la cuenta al momento; un cofre o un exclusivo se enseñan en su ventana, lo demás repinta la ventana
-function ppEventoRecoge(k) {
-  const r = PP_EVENTO.coge(SAVE.evento.estado, k);
-  if (!r.ok) return;
-  SAVE.evento.estado = r.estado;
-  const dado = ppEventoDa(r.premio);
-  play('ppPremio'); ppPintaLateral(); ppBarraAyudas();
-  if (r.premio.cofre || dado.exclusivo) ppVentanaEventoPremio(r.premio, dado); else ppVentanaEvento();
-}
-function ppVentanaEventoPremio(premio, dado) {
-  const cofre = !!premio.cofre;
-  play('ppVictoria'); ppVibra([20, 30, 20]);
-  const t = ppAbre(`<h2>${cofre ? tr('¡Cofre!') : tr('¡Premio de Navidad!')}</h2>${cofre ? `<div class="pp-cofre">${ppIcono('i-cofre', 92, '#ff9ccf')}</div><p class="pp-sub">${tr('Ha salido:')}</p>` : ''}${ppEventoPremioHtml(dado)}`);
-  t.appendChild(ppBoton(tr('¡GENIAL!'), 'pp-btn', ppVentanaEvento));
-}
-
-;
-// Fans of Pop · LA FIESTA DE LA VENTANA DE LA FERIA (tarea 485): dominio puro, sin pantalla, sin reloj y sin azar propio (entra por
-// parámetro). Dice de qué color es el globo de cada parada, cómo sale el confeti al tocar (un estallido desde el dedo que cae con la
-// gravedad) y los globitos de adorno que suben al cielo por detrás del camino. Lo pinta js/comun/feria/feria-fiesta-lienzo.js.
-'use strict';
-const PP_FERIA_FIESTA = (() => {
-  const GLOBOS = Object.freeze(['rosa', 'menta', 'amarillo', 'celeste', 'naranja']);   // img-liso/fe-globo-<color>.png
-  const COLORES = Object.freeze(['#ff6eb5', '#ffd64a', '#6ad1ff', '#7be08a', '#ffa64d', '#ffffff']);
-  const GRAVEDAD = 900;      // px/s², la del confeti
-  const DESVANECE = 0.7;     // desde aquí de su vida se va apagando
-  const TOPE = 160;          // trocitos vivos a la vez, como mucho (el móvil no da tirones)
-  const mezcla = (a, b, u) => a + u * (b - a);
-  // el globo de la parada k: los cinco colores, en rueda
-  const globo = k => GLOBOS[Number.isInteger(k) && k >= 0 ? k % GLOBOS.length : 0];
-  // n trocitos que salen de (x, y) hacia arriba y a los lados, cada uno con su velocidad, giro, color, tamaño y vida (s)
-  function estallido(n, x, y, azar) {
-    if (!Number.isInteger(n) || n <= 0 || !Number.isFinite(x) || !Number.isFinite(y) || typeof azar !== 'function') return Object.freeze([]);
-    const lista = [];
-    for (let k = 0; k < n; k++) {
-      const ang = mezcla(-Math.PI * 0.95, -Math.PI * 0.05, azar()), v = mezcla(220, 520, azar());
-      lista.push(Object.freeze({ x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, giro: mezcla(0, 6.3, azar()), vgiro: mezcla(-12, 12, azar()),
-        color: COLORES[k % COLORES.length], tam: mezcla(6, 12, azar()), dura: mezcla(0.9, 1.5, azar()) }));
-    }
-    return Object.freeze(lista);
-  }
-  // dónde está un trocito a los t segundos de salir; null si aún no ha salido o ya acabó
-  function en(p, t) {
-    if (!(t >= 0) || t >= p.dura) return null;
-    const vida = t / p.dura, alfa = vida <= DESVANECE ? 1 : 1 - (vida - DESVANECE) / (1 - DESVANECE);
-    return { x: p.x + p.vx * t, y: p.y + p.vy * t + GRAVEDAD * t * t / 2, giro: p.giro + p.vgiro * t, alfa };
-  }
-  // lo vivo tras sumar una tanda: si pasa del tope, se van los más viejos
-  function suma(vivos, nuevos) {
-    const todos = vivos.concat(nuevos);
-    return todos.length > TOPE ? todos.slice(todos.length - TOPE) : todos;
-  }
-  // los globitos de adorno que suben por detrás: dónde salen (% del ancho), su color, tamaño (px), cuánto tardan en subir (s) y su retraso
-  function globitos(n, azar) {
-    if (!Number.isInteger(n) || n <= 0 || typeof azar !== 'function') return Object.freeze([]);
-    const lista = [];
-    for (let k = 0; k < n; k++) {
-      const franja = 100 / n;   // repartidos a lo ancho, cada uno en su franja
-      lista.push(Object.freeze({ izq: k * franja + mezcla(0.15, 0.85, azar()) * franja, color: GLOBOS[(k * 2 + 1) % GLOBOS.length],
-        tam: Math.round(mezcla(22, 34, azar())), sube: mezcla(9, 14, azar()), retraso: -mezcla(0, 14, azar()) }));
-    }
-    return Object.freeze(lista);
-  }
-  return Object.freeze({ GLOBOS, COLORES, GRAVEDAD, TOPE, globo, estallido, en, suma, globitos });
-})();
-
-;
-// Fans of Pop · EL CONFETI DE LA VENTANA DE LA FERIA EN UN LIENZO (tarea 485): un <canvas> encima del camino que, al tocar en
-// cualquier sitio, suelta un estallido de confeti desde el dedo (más grande al recoger una parada). Las cuentas están en
-// js/comun/feria/feria-fiesta.js; el bucle solo corre mientras hay confeti vivo y se para solo al cerrar la ventana.
-'use strict';
-const PP_FERIA_LIENZO = (() => {
-  let est = null;   // { caja, lienzo, ctx, vivos, t0, corre }
-  const sinMovimiento = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function ajusta(e) {
-    const dpr = window.devicePixelRatio || 1, w = e.caja.clientWidth, h = e.caja.clientHeight;
-    if (e.lienzo.width !== Math.round(w * dpr) || e.lienzo.height !== Math.round(h * dpr)) {
-      e.lienzo.width = Math.round(w * dpr); e.lienzo.height = Math.round(h * dpr);
-    }
-    e.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    return { w, h };
-  }
-  function trozo(ctx, p, d) {
-    ctx.save();
-    ctx.globalAlpha = d.alfa;
-    ctx.translate(d.x, d.y); ctx.rotate(d.giro);
-    ctx.fillStyle = p.color;
-    ctx.fillRect(-p.tam / 2, -p.tam * 0.3, p.tam, p.tam * 0.6);
-    ctx.restore();
-  }
-  function cuadro(e) {
-    if (est !== e || !e.caja.isConnected) { if (est === e) est = null; return; }
-    const ahora = (performance.now() - e.t0) / 1000, { w, h } = ajusta(e);
-    e.ctx.clearRect(0, 0, w, h);
-    e.vivos = e.vivos.filter(v => {
-      const d = PP_FERIA_FIESTA.en(v.p, ahora - v.desde);
-      if (d) trozo(e.ctx, v.p, d);
-      return !!d;
-    });
-    e.corre = e.vivos.length > 0;
-    if (e.corre) requestAnimationFrame(() => cuadro(e));
-  }
-  // suelta n trocitos desde (x, y), en px dentro de la caja
-  function estalla(x, y, n = 14) {
-    const e = est;
-    if (!e || !e.caja.isConnected || sinMovimiento()) return;
-    const desde = (performance.now() - e.t0) / 1000;
-    e.vivos = PP_FERIA_FIESTA.suma(e.vivos, PP_FERIA_FIESTA.estallido(n, x, y, Math.random).map(p => ({ p, desde })));   // el azar es solo adorno
-    if (!e.corre) { e.corre = true; requestAnimationFrame(() => cuadro(e)); }
-  }
-  // estalla desde el centro de un elemento de dentro de la caja (la parada que se recoge)
-  function estallaEn(el, n) {
-    if (!est || !el) return;
-    const c = est.caja.getBoundingClientRect(), r = el.getBoundingClientRect();
-    estalla(r.left + r.width / 2 - c.left, r.top + r.height / 2 - c.top, n);
-  }
-  // pone el lienzo en la caja del camino: cada toque, un estallido
-  function pon(caja) {
-    const lienzo = document.createElement('canvas'); lienzo.className = 'pp-feria-confeti';
-    caja.appendChild(lienzo);
-    est = { caja, lienzo, ctx: lienzo.getContext('2d'), vivos: [], t0: performance.now(), corre: false };
-    caja.addEventListener('pointerdown', ev => {
-      const c = caja.getBoundingClientRect();
-      estalla(ev.clientX - c.left, ev.clientY - c.top);
-    });
-  }
-  return Object.freeze({ pon, estalla, estallaEn });
-})();
-
-;
-// Fans of Pop · FERIA DEL FINDE (pantalla; tarea #97, ADR 151): el botón del lateral con su reloj, la ventana «camino de feria» con
-// sus 10 paradas y Lola marcando por dónde vas, la bienvenida de Lola el viernes, los cofres, la línea «+N tickets de la Feria»
-// de las victorias y la entrega sola de lo no recogido. Las reglas están en el dominio (js/comun/feria/feria.js, PP_FERIA); aquí solo se lee la
-// hora del móvil (ppFeriaAhora, que el panel DEV puede adelantar), el azar de los cofres (Math.random) y la partida guardada (SAVE.feria).
-'use strict';
-// la hora del móvil; en la alfa o en localhost, el panel DEV la puede mover (SAVE.devFeria, en ms) sin tocar el dominio
-const ppFeriaAhora = () => new Date(Date.now() + (ppEsPruebas() ? SAVE.devFeria || 0 : 0));
-// las paradas del camino de feria (en % de la caja), de abajo arriba
-const PP_FERIA_SUBE_MS = 1100;   // lo que tarda el globo recogido en irse al cielo (css/feria.css, pp-sube)
-const PP_FERIA_PUNTOS = [[20, 92], [50, 88], [80, 80], [70, 64], [40, 58], [18, 46], [42, 34], [74, 28], [58, 13], [26, 6]];
-// el ticket: el de Yoshi (fe-ticket, tarea 485) o, sin él, el vale dorado de código (css/feria.css)
-const ppTicketHtml = (grande = false) => (ppTieneImg('fe-ticket') ? `<img class="pp-tk pp-tk-arte${grande ? ' pp-tk-grande' : ''}" src="${ppDibujoRuta('fe-ticket')}" alt="">`
-  : `<span class="pp-tk${grande ? ' pp-tk-grande' : ''}"></span>`);
-
-/* ---------- el estado al día ---------- */
-// pone SAVE.feria al día con la hora de ahora y entrega solo lo que quedara sin recoger de un finde que ya acabó. Primero el estado
-// nuevo y luego los premios, que se apuntan en `entregados` (guardado) para contarlos al llegar al camino aunque se cierre el juego antes
-function ppFeriaAlDia() {
-  const v = PP_FERIA.ventana(ppFeriaAhora());
-  const F = SAVE.feria || {};
-  const r = PP_FERIA.alDia(F.estado, v);
-  SAVE.feria = { estado: r.estado, bienvenida: F.bienvenida || '', entregados: F.entregados || [] };
-  for (const p of r.entregar) SAVE.feria.entregados.push(ppFeriaDa(p));
-  if (r.entregar.length) ppGuarda();
-  return v;
-}
-// da un premio de un tramo (un cofre se abre aquí, con azar: solo se gana jugando, ADR 004) y devuelve lo que se dio
-function ppFeriaDa(premio) {
-  const base = premio.cofre ? PP_FERIA.abreCofre(premio.cofre, Math.random, ['red']).premio : premio, id = ppFeriaCompanero(premio);
-  const p = id ? { ...base, companero: id } : base;
-  ppDaPremio(p);
-  return p;
-}
-// el compañero que da además un tramo (la Mariquita y la Mariposa; js/comun/coleccion/companeros-datos.js, VIAS); si no, null.
-// `premio` es el objeto del propio tramo (PP_FERIA.coge y alDia devuelven los de PP_FERIA.TRAMOS), y por él se sabe qué tramo es
-function ppFeriaCompanero(premio) {
-  return PP_COLE.deFeria(PP_FERIA.TRAMOS.findIndex(t => t.premio === premio));
-}
-
-/* ---------- tras ganar un nivel (js/comun/partida/partida.js) ---------- */
-// toda victoria, nueva o repetida, da tickets mientras la feria está abierta. Devuelve { n, subio } o null
-// `extra`: tickets de más (el Feriante de los compañeros, js/comun/mundos/habilidades-niveles.js)
-function ppFeriaGana(estrellas, jefe, extra = 0) {
-  return ppFeriaSuma(PP_FERIA.tickets(estrellas, jefe) + extra);
-}
-// suma n tickets si la feria está abierta (las victorias y los cofres de la raid entre todos, js/modos/raid/adaptadores/sucesos.js). { n, subio } o null
-function ppFeriaSuma(n) {
-  const v = ppFeriaAlDia();
-  if (!v.abierta) return null;
-  const r = PP_FERIA.suma(SAVE.feria.estado, n);
-  if (!r.ok) return null;
-  SAVE.feria.estado = r.estado; ppGuarda();
-  return { n, subio: r.subio };
-}
-// la línea de tickets de las ventanas de victoria (js/comun/pantallas/pantallas.js)
-function ppFeriaLinea(T) {
-  if (!T || !T.feria) return '';
-  const sube = T.feria.subio > 0 ? `<p class="pp-sub"><b>${tr('¡Nuevo premio en la feria!')}</b></p>` : '';
-  return `<div class="pp-gana-tk">${ppTicketHtml()} ${(T.feria.n === 1 ? tr('+1 ticket de la Feria') : tr('+{n} tickets de la Feria', { n: T.feria.n }))}</div>${sube}`;
-}
-
-/* ---------- el botón del lateral (js/comun/tienda/ofertas.js) ---------- */
-// «2d 14h», «5h 3m» o «12m»
-function ppFeriaRelojCorto(ms) {
-  const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
-  if (d) return tr('{d}d {h}h', { d, h });
-  return h ? tr('{h}h {m}m', { h, m }) : tr('{m}m', { m });
-}
-// el icono del botón: la carpa de feria (tarea 463, Pepins 30-11-2026; antes un ticket que, cerrada, salía gris). Con el dibujo
-// de Yoshi cargado (i-feria), ese; si no, la carpa de código (css/feria.css)
-const ppFeriaCarpaHtml = () => (PP_IMG['i-feria'] ? ppIcono('i-feria', 58) : '<span class="pp-feria-carpa"></span>');
-function ppFeriaBotonLateral(L) {
-  const v = ppFeriaAlDia(), E = SAVE.feria.estado;
-  const aviso = v.abierta && PP_FERIA.pendientes(E).length > 0;
-  const b = document.createElement('button'); b.type = 'button';
-  b.className = 'pp-lado pp-lado-feria' + (v.abierta ? '' : ' pp-apagado') + (aviso ? ' pp-aviso' : '');
-  b.innerHTML = `${ppFeriaCarpaHtml()}<b>${v.abierta ? ppFeriaRelojCorto(v.cierraEn) : tr('Vie')}</b>`;
-  b.onclick = () => { play('select'); if (v.abierta) ppVentanaFeria(); else ppVentanaFeriaCerrada(); };
-  L.appendChild(b);
-}
-
-/* ---------- la ventana: camino de feria ---------- */
-function ppVentanaFeria() {
-  const v = ppFeriaAlDia();
-  if (!v.abierta) { ppVentanaFeriaCerrada(); return; }
-  const E = SAVE.feria.estado, ultima = v.cierraEn < 3 * 3600000;
-  const t = ppAbre(`<h2>${tr('Feria del finde')}</h2>
-    <span class="pp-feria-reloj">${ultima ? tr('¡Última hora! Acaba en {t}', { t: ppFeriaRelojCorto(v.cierraEn) }) : tr('Acaba en {t}', { t: ppFeriaRelojCorto(v.cierraEn) })}</span>
-    <p class="pp-sub">${tr('Tickets {tk}: 1 por nivel, 2 con 3 estrellas, 3 por jefe.', { tk: ppTicketHtml() })}</p>`, true);
-  t.classList.add('pp-ventana-feria');   // la ventana entera con cielo de feria (tarea 485, css/feria.css)
-  const camino = ppFeriaCamino(E);
-  t.appendChild(camino);
-  PP_FERIA_LIENZO.pon(camino);   // confeti al tocar (js/comun/feria/feria-fiesta-lienzo.js)
-  t.insertAdjacentHTML('beforeend', `<p class="pp-sub">${ppFeriaFaltan(E)}</p>`);
-  ppFeriaBotonAnuncio(t);
-  ppBotonVolver(t, () => { ppCierra(); ppPintaLateral(); }, { tema: 'feria' });
-}
-// el anuncio de más (tarea 368, Pepins 12-12-2026): VER ANUNCIO y +1 ticket, 1 al día; no hay comprar tickets con monedas
-function ppFeriaBotonAnuncio(t) {
-  if (!ppHayAnuncios()) return;
-  const C = PP_CFG.anuncioExtra.feria, dia = ppAnuncioDia('feria');
-  if (dia.quedan() <= 0) return;
-  t.appendChild(ppBotonAnuncio(ppTextoAnuncio('VER ANUNCIO: +{n} TICKET', 'GRATIS: +{n} TICKET', { n: C.tickets }), 'pop-feria', () => {
-    if (ppFeriaSuma(C.tickets)) { dia.apunta(); play('ppPremio'); }   // sin ticket (la Feria acaba de cerrar o ya está completa), no se gasta el del día
-    ppVentanaFeria();   // la ventana se pinta otra vez con el ticket y, si toca, sus globos (o la de cerrada)
-  }, { sub: dia.texto() }));
-}
-// qué falta para el siguiente premio (y si hay paradas por recoger)
-function ppFeriaFaltan(E) {
-  const sig = PP_FERIA.siguiente(E.tickets);
-  const txt = sig ? tr('Tienes {n} {tk}. Faltan {f} para el siguiente premio.', { n: E.tickets, tk: ppTicketHtml(), f: sig.faltan }) : tr('¡Feria completa!');
-  return txt + (PP_FERIA.pendientes(E).length ? ` <b>${tr('Toca los globos que brillan para recoger.')}</b>` : '');
-}
-// el icono de una parada: el cofre, la moneda, el infinito o la primera ayuda
-function ppFeriaIcono(p, px) {
-  const id = ppFeriaCompanero(p);
-  if (id) return ppViaDibujoHtml(id, px + 10);   // el tramo con compañero lo enseña a él
-  if (p.cofre) return ppIcono('i-cofre', px + 10, '#ff9ccf');
-  if (p.monedas) return ppIcono('i-moneda', px);
-  if (p.infinitas) return ppIcono('i-infinito', px, '#ff4a6a');
-  return ppIcono('i-' + Object.keys(p.ayudas)[0], px, '#ffd1ec');
-}
-// un globo de color (fe-globo-<color>, de Yoshi) o, sin el dibujo, el de código (css/feria.css)
-const ppFeriaGloboHtml = color => (ppTieneImg('fe-globo-' + color) ? `<img class="pp-globo" src="${ppDibujoRuta('fe-globo-' + color)}" alt="">`
-  : `<i class="pp-globo pp-globo-${color}"></i>`);
-// los globitos de adorno que suben al cielo por detrás del camino (tarea 485); el azar es solo adorno
-const ppFeriaGlobitosHtml = () => `<div class="pp-feria-cielo" aria-hidden="true">${PP_FERIA_FIESTA.globitos(5, Math.random).map(g => `<span class="pp-feria-globito" `
-  + `style="left:${g.izq}%;width:${g.tam}px;animation-duration:${g.sube}s;animation-delay:${g.retraso}s">${ppFeriaGloboHtml(g.color)}</span>`).join('')}</div>`;
-function ppFeriaCamino(E) {
-  const caja = document.createElement('div'); caja.className = 'pp-feria';
-  const d = PP_FERIA_PUNTOS.map(([x, y], k) => `${k ? 'L' : 'M'}${x} ${y}`).join(' ');
-  const alcanzados = PP_FERIA.tramo(E.tickets);
-  caja.innerHTML = `${ppFeriaGlobitosHtml()}<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${d}" class="pp-feria-via"/><path d="${d}" class="pp-feria-raya"/>${ppFeriaHecho(E, alcanzados)}</svg>`;
-  PP_FERIA.TRAMOS.forEach((T, k) => caja.appendChild(ppFeriaParada(E, T, k, alcanzados)));
-  caja.appendChild(ppFeriaLola(E, alcanzados));
-  return caja;
-}
-function ppFeriaParada(E, T, k, alcanzados) {
-  const cogido = E.cogidos.includes(k), listo = k < alcanzados && !cogido;
-  const p = document.createElement('div');
-  p.className = 'pp-parada' + (T.premio.cofre ? ' pp-parada-cofre' : '') + (k < alcanzados ? ' pp-alcanzado' : '') + (listo ? ' pp-listo' : '') + (cogido ? ' pp-cogido' : '');
-  p.style.left = PP_FERIA_PUNTOS[k][0] + '%'; p.style.top = `calc(${PP_FERIA_PUNTOS[k][1]}% - 22px)`;
-  // cada parada cuelga de un globo de color (tarea 485); el de la recogida ya subió al cielo y deja su ficha dorada
-  const globo = cogido ? '' : ppFeriaGloboHtml(PP_FERIA_FIESTA.globo(k));
-  p.innerHTML = `${listo ? `<b class="pp-parada-recoge">${tr('¡Recoge!')}</b>` : ''}<div class="pp-bola">${globo}<span class="pp-premio-ico">${ppFeriaIcono(T.premio, 30)}</span></div><small>${T.tk}</small>`;
-  if (listo) p.onclick = () => ppFeriaRecoge(k, p);
-  return p;
-}
-// dónde va Lola (en % de la caja): entre la última parada alcanzada (`n` alcanzadas) y la siguiente, según los tickets
-function ppFeriaPuntoLola(E, n) {
-  const P = PP_FERIA_PUNTOS, T = PP_FERIA.TRAMOS, a = n ? P[n - 1] : [8, 100], b = P[Math.min(n, P.length - 1)];
-  const de = n ? T[n - 1].tk : 0, hasta = n < T.length ? T[n].tk : de, r = hasta > de ? (E.tickets - de) / (hasta - de) : 0;
-  return [a[0] + (b[0] - a[0]) * r, a[1] + (b[1] - a[1]) * r];
-}
-// el camino ya andado, pintado de rosa fuerte desde la primera parada hasta Lola (tarea 463); sin paradas alcanzadas, nada
-function ppFeriaHecho(E, n) {
-  if (!n) return '';
-  const puntos = [...PP_FERIA_PUNTOS.slice(0, n), ppFeriaPuntoLola(E, n)];
-  return `<path d="${puntos.map(([x, y], k) => `${k ? 'L' : 'M'}${x} ${y}`).join(' ')}" class="pp-feria-hecho"/>`;
-}
-// Lola, marcando por dónde vas
-function ppFeriaLola(E, n) {
-  const [x, y] = ppFeriaPuntoLola(E, n);
-  const yo = document.createElement('div'); yo.className = 'pp-feria-yo';
-  yo.appendChild(ppMiniatura('sl-lola', 46));
-  yo.style.left = x + '%'; yo.style.top = y + '%';
-  return yo;
-}
-// recoger la parada k: el premio va a la cuenta al momento; si se tocó en la ventana (`el`), su globo sube al cielo con un
-// estallido de confeti y, al rato, se sigue (el cofre, o el camino de nuevo), salvo que ya se haya cerrado la ventana
-function ppFeriaRecoge(k, el) {
-  const r = PP_FERIA.coge(SAVE.feria.estado, k);
-  if (!r.ok) return;
-  SAVE.feria.estado = r.estado;
-  const dado = ppFeriaDa(r.premio);
-  play('ppPremio'); ppPintaLateral(); ppBarraAyudas();
-  const sigue = () => (r.premio.cofre ? ppVentanaFeriaCofre(r.premio.cofre, dado) : ppVentanaFeria());
-  if (!el) { sigue(); return; }
-  el.classList.add('pp-suelta');
-  el.parentNode.querySelectorAll('.pp-listo').forEach(x => { x.onclick = null; });   // mientras sube, nada más se recoge (si no, se perdía un cofre)
-  PP_FERIA_LIENZO.estallaEn(el, 40);
-  setTimeout(() => { if (el.isConnected) sigue(); }, PP_FERIA_SUBE_MS);
-}
-function ppVentanaFeriaCofre(cual, dado) {
-  const gordo = cual === 'gordo';
-  play('ppVictoria'); ppVibra([20, 30, 20]);
-  const t = ppAbre(`<h2>${gordo ? tr('¡Cofre gordo!') : tr('¡Cofre!')}</h2><div class="pp-cofre">${ppIcono('i-cofre', gordo ? 120 : 92, '#ff9ccf')}</div>
-    <p class="pp-sub">${tr('Ha salido:')}</p>${ppPremioCandyHtml(dado, 34)}`);
-  t.appendChild(ppBoton(tr('¡GENIAL!'), 'pp-btn', ppVentanaFeria));
-}
-
-/* ---------- cerrada, bienvenida y entrega ---------- */
-function ppVentanaFeriaCerrada() {
-  const v = PP_FERIA.ventana(ppFeriaAhora());
-  const t = ppAbre(`<h2>${tr('La feria vuelve el viernes')}</h2><p class="pp-sub">${tr('La Feria abre el viernes y cierra el domingo.')}</p>
-    <span class="pp-feria-reloj">${tr('Abre en {t}', { t: ppFeriaRelojCorto(v.abreEn) })}</span>`);
-  ppBotonVolver(t, ppCierra, { tema: 'feria' });
-}
-function ppVentanaFeriaBienvenida(v) {
-  const t = ppAbre(`<div class="pp-feria-lola"></div><h2>${tr('¡Ha llegado la Feria del finde!')}</h2>
-    <p class="pp-sub">${tr('Cada nivel ganado te da tickets {tk}. Júntalos y gana premios.', { tk: ppTicketHtml() })}</p>
-    <span class="pp-feria-reloj">${tr('Acaba en {t}', { t: ppFeriaRelojCorto(v.cierraEn) })}</span>`);
-  $pp('.pp-feria-lola').appendChild(ppMiniatura('sl-lola', 90));
-  t.appendChild(ppBoton(tr('¡A JUGAR!'), 'pp-btn', ppCierra));
-  t.appendChild(ppBoton(tr('VER PREMIOS'), 'pp-btn2 pp-oro', ppVentanaFeria));
-}
-function ppVentanaFeriaEntregada() {
-  const lista = SAVE.feria.entregados.splice(0).map(p => ppPremioCandyHtml(p, 30)).join(''); ppGuarda();
-  const t = ppAbre(`<h2>${tr('Feria del finde')}</h2><p class="pp-sub">${tr('Te quedaban premios sin recoger: ya están en tu cuenta.')}</p>${lista}`);
-  t.appendChild(ppBoton(tr('¡GENIAL!'), 'pp-btn', () => { ppCierra(); ppPintaLateral(); }));
-}
-// al llegar al camino (js/comun/pase/pase.js): lo entregado solo y, el primer rato de cada finde, la bienvenida. true si abrió una ventana
-function ppFeriaAlLlegar() {
-  const v = ppFeriaAlDia();
-  if (SAVE.feria.entregados.length) { ppVentanaFeriaEntregada(); return true; }
-  if (!v.abierta || SAVE.feria.bienvenida === v.id) return false;
-  SAVE.feria.bienvenida = v.id; ppGuarda(); ppVentanaFeriaBienvenida(v);
-  return true;
-}
-
-;
-// Fans of Pop · CARRERA DE GLOBOS (datos; tarea 125, ADR 309): los empleados del CEO que corren contra ti, sus excusas graciosas
-// cuando se paran y lo que narra Lola. Solo datos: las reglas están en carrera-reglas.js y carrera-rivales.js; el inglés, en idioma/en-carrera.js.
-'use strict';
-const PP_CARRERA_DATOS = Object.freeze((() => {
-  const f = Object.freeze;
-  // id, nombre y dibujo (img-liso/sl-<dibujo>.png). Todos trabajan para el CEO: salen con la chapa «CEO»
-  const e = (id, nombre, dibujo) => f({ id, nombre, dibujo });
-  const EMPLEADOS = f([
-    e('becario', 'El Becario', 'becario'),
-    e('slimebote', 'Slimebote', 'slimebote'),
-    e('capi', 'Capi del Café', 'capibara'),
-    e('grapas', 'Sra. Grapas', 'pinguino'),
-    e('excelito', 'Excelito', 'mapache'),
-    e('fax', 'Don Fax', 'pato'),
-    e('ventas', 'Zorro de Ventas', 'zorro'),
-    e('rrhh', 'Osito de RRHH', 'osito'),
-    e('medusa', 'Medusa Becaria', 'medusa'),
-    e('contable', 'Castor Contable', 'castor'),
-    e('recepcion', 'Suri de Recepción', 'suricata'),
-    e('informatico', 'Erizo Informático', 'erizo'),
-  ]);
-  // lo que dice un empleado cuando se para en una vuelta (frases cortas, sin nombre: el globo ya dice quién es)
-  const EXCUSAS = f([
-    '¡Se me escapa el café!',
-    'Tengo reunión. Otra vez.',
-    'Estoy haciendo una foto.',
-    'Se ha atascado la impresora.',
-    'Contestando un correo del CEO.',
-    'He perdido la grapadora.',
-    'Pausa para el bocadillo.',
-    'Reiniciando el ordenador.',
-    'Firmando papeles.',
-    'Buscando mis gafas.',
-    'Me he dormido en la silla.',
-    'Atendiendo el teléfono.',
-  ]);
-  return f({ EMPLEADOS, EXCUSAS });
-})());
-
-;
-// Fans of Pop · CARRERA DE GLOBOS (reglas; tarea 125): una carrera de 10 globos (tú y 9 rivales) hasta la meta; los 5 primeros en llegar
-// cobran premio y hay un tope de premios al día. Dominio puro: sin reloj, Math.random, SAVE, localStorage ni DOM (el azar llega como azar() en [0,1)).
-// Estado: { numero, ids (los 9 rivales), puntos, contados (niveles ya contados), llegada (ids por orden de llegada) }. Todo va congelado y nunca se muta.
-// Los rivales de relleno son de carrera-rivales.js y sus datos de carrera-datos.js. Errores de reglas: { ok:false, error:'nombre' }.
-'use strict';
-const PP_CARRERA = (() => {
-  const f = Object.freeze;
-  const REGLAS = f({ jugadores: 10, meta: 15, premiados: 5, topeDia: 3 });
-  const PREMIOS = f([f({ monedas: 100, ayudas: 2 }), f({ monedas: 60, ayudas: 1 }), f({ monedas: 40, ayudas: 1 }), f({ monedas: 25, ayudas: 0 }), f({ monedas: 15, ayudas: 0 })]);
-  const AYUDAS = f(['martillo', 'bomba', 'toques3', 'pista', 'deshacer']);
-  const ok = r => f({ ok: true, ...r });
-  const error = e => f({ ok: false, error: e });
-  const cadena = x => typeof x === 'string' && x !== '';
-  const esObjeto = x => !!x && typeof x === 'object' && !Array.isArray(x);
-  const entero = x => Number.isInteger(x) && x >= 0;
-  const rivalesValidos = ids => Array.isArray(ids) && ids.length === REGLAS.jugadores - 1 && ids.every(cadena) && !ids.includes('tu') && new Set(ids).size === ids.length;
-
-  const nueva = (numero, ids) => {
-    if (!rivalesValidos(ids)) return error('rivales');
-    const puntos = { tu: 0 };
-    ids.forEach(id => { puntos[id] = 0; });
-    return ok({ estado: f({ numero, ids: f([...ids]), puntos: f(puntos), contados: f([]), llegada: f([]) }) });
-  };
-  const terminada = e => e.llegada.includes('tu') || e.llegada.length >= REGLAS.premiados;
-  const puestoFinal = e => (e.llegada.includes('tu') ? e.llegada.indexOf('tu') + 1 : null);
-
-  // sube los puntos de un jugador (con tope en la meta) y, si llega, lo apunta en la llegada
-  const sube = (e, id, pasos) => {
-    const antes = e.puntos[id], despues = Math.min(REGLAS.meta, antes + pasos), llego = despues >= REGLAS.meta && antes < REGLAS.meta;
-    const estado = f({ ...e, puntos: f({ ...e.puntos, [id]: despues }), llegada: llego ? f([...e.llegada, id]) : e.llegada });
-    return { estado, pasos: despues - antes, llego };
-  };
-
-  const clasificacion = e => {
-    const pos = id => (id === 'tu' ? -1 : e.ids.indexOf(id));
-    const resto = ['tu', ...e.ids].filter(id => !e.llegada.includes(id)).sort((a, b) => e.puntos[b] - e.puntos[a] || pos(a) - pos(b));
-    return f([...e.llegada, ...resto].map((id, i) => f({ id, puntos: e.puntos[id], puesto: i + 1 })));
-  };
-  const puestoDe = (clasif, id) => clasif.find(c => c.id === id).puesto;
-
-  const anota = (e, clave, doble) => {
-    if (!cadena(clave)) return error('clave');
-    if (terminada(e)) return error('terminada');
-    if (e.contados.includes(clave)) return error('ya_contado');
-    const antes = clasificacion(e), mio = puestoDe(antes, 'tu');
-    const r = sube({ ...e, contados: f([...e.contados, clave]) }, 'tu', doble ? 2 : 1);
-    const despues = clasificacion(r.estado), ahora = puestoDe(despues, 'tu');
-    const adelantados = antes.filter(c => c.id !== 'tu' && c.puesto < mio && puestoDe(despues, c.id) > ahora).map(c => c.id);
-    return ok({ estado: r.estado, pasos: r.pasos, llego: r.llego, adelantados: f(adelantados) });
-  };
-
-  const avanza = (e, id, pasos) => {
-    if (id === 'tu' || !e.ids.includes(id)) return error('no_existe');
-    if (terminada(e)) return error('terminada');
-    if (e.llegada.includes(id)) return ok({ estado: e, pasos: 0, llego: false });
-    const r = sube(e, id, pasos);
-    return ok({ estado: r.estado, pasos: r.pasos, llego: r.llego });
-  };
-
-  const premio = (puesto, azar) => {
-    const p = PREMIOS[puesto - 1];
-    if (!p) return null;
-    const ayudas = {};
-    for (let i = 0; i < p.ayudas; i++) {
-      const a = AYUDAS[Math.min(AYUDAS.length - 1, Math.floor(azar() * AYUDAS.length))];
-      ayudas[a] = (ayudas[a] || 0) + 1;
-    }
-    return f({ monedas: p.monedas, ayudas: f(ayudas) });
-  };
-
-  // la ventana de n jugadores con tú en medio; en los bordes se desplaza para que salgan siempre n
-  const vecinos = (clasif, n = 5) => {
-    const yo = clasif.findIndex(c => c.id === 'tu');
-    const ini = Math.max(0, Math.min(yo - Math.floor(n / 2), clasif.length - n));
-    return f(clasif.slice(ini, ini + n).map(c => c.id));
-  };
-
-  // tope de premios al día
-  const topeVacio = () => f({ dia: '', cobradas: 0 });
-  const diaValido = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d);
-  const normalizaTope = raro => {
-    if (!esObjeto(raro) || !diaValido(raro.dia) || !entero(raro.cobradas)) return topeVacio();
-    return f({ dia: raro.dia, cobradas: Math.min(raro.cobradas, REGLAS.topeDia) });
-  };
-  const hoy = (tope, dia) => { const t = normalizaTope(tope); return t.dia === dia ? t.cobradas : 0; };
-  const puedeCobrar = (tope, dia) => diaValido(dia) && hoy(tope, dia) < REGLAS.topeDia;
-  const cobra = (tope, dia) => (puedeCobrar(tope, dia) ? ok({ tope: f({ dia, cobradas: hoy(tope, dia) + 1 }) }) : error('tope'));
-
-  // estado guardado roto o viejo: null si no sirve
-  const puntosValidos = (p, todos) => esObjeto(p) && todos.every(id => entero(p[id]) && p[id] <= REGLAS.meta);
-  const listasValidas = (r, todos) => Array.isArray(r.contados) && r.contados.every(cadena) && Array.isArray(r.llegada)
-    && r.llegada.every(id => todos.includes(id) && r.puntos[id] === REGLAS.meta) && new Set(r.llegada).size === r.llegada.length
-    && r.llegada.length === todos.filter(id => r.puntos[id] === REGLAS.meta).length;
-  const normaliza = r => {
-    if (!esObjeto(r) || !entero(r.numero) || !rivalesValidos(r.ids)) return null;
-    const todos = ['tu', ...r.ids];
-    if (!puntosValidos(r.puntos, todos) || !listasValidas(r, todos)) return null;
-    const puntos = Object.fromEntries(todos.map(id => [id, r.puntos[id]]));
-    return f({ numero: r.numero, ids: f([...r.ids]), puntos: f(puntos), contados: f([...new Set(r.contados)]), llegada: f([...r.llegada]) });
-  };
-
-  return f({ REGLAS, PREMIOS, AYUDAS, nueva, anota, avanza, clasificacion, terminada, puestoFinal, premio, vecinos, topeVacio, normalizaTope, puedeCobrar, cobra, normaliza });
-})();
-if (typeof module !== 'undefined') module.exports = PP_CARRERA;
-
-;
-// Fans of Pop · CARRERA DE GLOBOS (rivales de relleno; tarea 125): los empleados del CEO que corren contra ti sin servidor. Cada uno tiene un
-// ritmo (pasos medios por cada nivel que cuenta el jugador) y a veces se para con una excusa. Dominio puro: el azar llega como azar() en [0,1).
-// Garantías de cada vuelta: nunca se paran todos los que siguen en carrera y nunca pasan a ir todos por delante de ti. Depende de PP_CARRERA
-// (carrera-reglas.js) y PP_CARRERA_DATOS (carrera-datos.js), que se cargan antes. Todo va congelado.
-'use strict';
-const PP_CARRERA_RIVALES = (() => {
-  const f = Object.freeze;
-  const RITMOS = f([1.5, 1.35, 1.25, 1.1, 1.0, 0.9, 0.8, 0.65, 0.5]);
-  const PAUSA = 0.15;
-  const R = PP_CARRERA, D = PP_CARRERA_DATOS;
-
-  const mezcla = (lista, azar) => {
-    const a = [...lista];
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.min(i, Math.floor(azar() * (i + 1)));
-      [a[i], a[j]] = [a[j], a[i]];
-    }
-    return a;
-  };
-  const redondea = x => Math.round(x * 100) / 100;
-
-  // 9 empleados distintos con un ritmo cada uno (los ritmos repartidos al azar, con hasta 0.1 de ruido)
-  const elige = azar => {
-    const ids = mezcla(D.EMPLEADOS.map(e => e.id), azar).slice(0, R.REGLAS.jugadores - 1);
-    const ritmos = mezcla(RITMOS, azar);
-    return f(ids.map((id, i) => f({ id, ritmo: redondea(ritmos[i] + (azar() * 2 - 1) * 0.1) })));
-  };
-
-  // lo que hace un rival en esta vuelta: se para con una excusa o avanza lo que dé su ritmo
-  const decide = (r, azar) => (azar() < PAUSA
-    ? { id: r.id, ritmo: r.ritmo, pasos: 0, excusa: Math.floor(azar() * D.EXCUSAS.length) }
-    : { id: r.id, ritmo: r.ritmo, pasos: Math.floor(r.ritmo + azar()), excusa: null });
-
-  // si todos se paran, el de mayor ritmo (salvo `excluido`) avanza 1 y pierde la excusa
-  const refuerzo = (decs, excluido) => {
-    if (!decs.every(d => d.pasos === 0)) return decs;
-    const mejor = decs.filter(d => d.id !== excluido).reduce((m, d) => (d.ritmo > m.ritmo ? d : m), { id: null, ritmo: -1 });
-    return decs.map(d => (d.id === mejor.id ? { ...d, pasos: 1, excusa: null } : d));
-  };
-
-  // si tras la vuelta todos irían delante de ti y antes no, el que menos puntos tiene se queda quieto (y otro cubre la pausa)
-  const noTodosDelante = (e, decs) => {
-    const paso = Object.fromEntries(decs.map(d => [d.id, d.pasos])), tu = e.puntos.tu;
-    const despues = id => Math.min(R.REGLAS.meta, e.puntos[id] + (paso[id] || 0));
-    if (e.ids.every(id => e.puntos[id] > tu) || !e.ids.every(id => despues(id) > tu)) return decs;
-    const quieto = e.ids.reduce((m, id) => (e.puntos[id] < e.puntos[m] ? id : m));
-    return refuerzo(decs.map(d => (d.id === quieto ? { ...d, pasos: 0, excusa: null } : d)), quieto);
-  };
-
-  // aplica los pasos con las reglas; si la carrera termina a mitad de vuelta, los que quedan no se mueven
-  const aplica = (estado, decs) => decs.reduce((acc, d) => {
-    const r = R.avanza(acc.estado, d.id, d.pasos);
-    return r.ok
-      ? { estado: r.estado, sucesos: [...acc.sucesos, f({ id: d.id, pasos: r.pasos, excusa: d.excusa, llego: r.llego })] }
-      : { estado: acc.estado, sucesos: [...acc.sucesos, f({ id: d.id, pasos: 0, excusa: null, llego: false })] };
-  }, { estado, sucesos: [] });
-
-  // una vuelta: el jugador ha ganado un nivel que cuenta y cada rival en carrera juega la suya
-  const vuelta = (estado, rivales, azar) => {
-    if (R.terminada(estado)) return f({ ok: false, error: 'terminada' });
-    const enCarrera = rivales.filter(r => estado.puntos[r.id] < R.REGLAS.meta);
-    const decs = noTodosDelante(estado, refuerzo(enCarrera.map(r => decide(r, azar)), null));
-    const r = aplica(estado, decs);
-    return f({ ok: true, estado: r.estado, sucesos: f(r.sucesos) });
-  };
-
-  return f({ RITMOS, PAUSA, elige, vuelta });
-})();
-if (typeof module !== 'undefined') module.exports = PP_CARRERA_RIVALES;
-
-;
-// Fans of Pop · CARRERA DE GLOBOS (Lola narra; tarea 125): la frase corta que dice Lola en la ventana de la carrera según cómo va.
-// Puro: recibe la clasificación (PP_CARRERA.clasificacion), lo que pasó en la última vuelta, el final y el nombre de cada rival, y devuelve
-// { t, v }: el texto en español con sus huecos {x} y los valores (la ventana lo pasa por tr). Sin SAVE, reloj, azar ni DOM.
-'use strict';
-const PP_CARRERA_NARRA = (() => {
-  const f = Object.freeze;
-  const frase = (t, v = {}) => f({ t, v: f(v) });
-  // la carrera acabó: llegaste con premio, sin premio por el tope o no llegaste entre los 5
-  const final = fin => {
-    if (!fin.puesto) return frase('¡Cinco globos ya meriendan! Empieza otra carrera.');
-    if (fin.tope) return frase('¡Llegaste {p}.º! Hoy ya no quedan premios, pero ¡qué carrerón!', { p: fin.puesto });
-    return frase('¡Llegaste {p}.º! Toma tu cesta de merienda.', { p: fin.puesto });
-  };
-  // lo más gracioso de la última vuelta: alguien que llegó o una excusa
-  const suceso = (ultimos, nombre, excusas) => {
-    const llego = ultimos.find(s => s.llego);
-    if (llego) return frase('¡{nombre} ya está merendando!', { nombre: nombre(llego.id) });
-    const parado = ultimos.find(s => Number.isInteger(s.excusa) && excusas[s.excusa]);
-    return parado ? frase('{nombre}: «{excusa}»', { nombre: nombre(parado.id), excusa: excusas[parado.excusa] }) : null;
-  };
-  // cómo vas tú
-  const como = (clasif, nombre) => {
-    const tu = clasif.find(x => x.id === 'tu'), lider = clasif[0];
-    if (tu.puntos === 0) return frase('¡Gana niveles y tu globo sube! Difíciles y jefes, el doble.');
-    if (tu.puesto === 1) return frase('¡Vas primero! Que no te alcancen.');
-    if (lider.puntos - tu.puntos >= 4) return frase('¡{nombre} va como un cohete!', { nombre: nombre(lider.id) });
-    if (tu.puesto <= 5) return frase('Vas {p}.º. ¡Estás en premio!', { p: tu.puesto });
-    return frase('Vas {p}.º. ¡Los 5 primeros ganan premio!', { p: tu.puesto });
-  };
-  // `excusas`: la lista de PP_CARRERA_DATOS.EXCUSAS; `nombre(id)`: el nombre del rival
-  const dice = ({ clasif, ultimos = [], fin, nombre, excusas = [] }) =>
-    (fin ? final(fin) : suceso(ultimos, nombre, excusas) || como(clasif, nombre));
-  return f({ dice });
-})();
-if (typeof module !== 'undefined') module.exports = PP_CARRERA_NARRA;
-
-;
-// Fans of Pop · CARRERA DE GLOBOS (aplicación; tarea 125, ADR 309): guarda la carrera en SAVE.carrera, la avanza al ganar un nivel, empieza
-// la siguiente al recoger y cobra el premio con el tope del día. Aquí entran el reloj (el día), el azar y SAVE; las reglas son de
-// carrera-reglas.js y los empleados del CEO, de carrera-rivales.js. Sin servidor: los rivales son siempre empleados del CEO (la 586 trae gente).
-// Abierta para todos (web, alfa y app) desde el nivel NIVEL ganado.
-// SAVE.carrera: { estado, rivales, tope, fin: { puesto, premio } al acabar, ultimos: lo que pasó en la última vuelta, visto: { puesto, puntos } (para animar la subida de tu globo) }.
-'use strict';
-const PP_CARRERA_JUEGO = (() => {
-  const R = PP_CARRERA, RIV = PP_CARRERA_RIVALES;
-  const NIVEL = 12;   // se abre al ganar el nivel 12 (la Feria del finde se abre en el 11)
-  const pad = n => String(n).padStart(2, '0');
-  const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-  const abierta = () => !!PP_P && PP_P.nivel >= NIVEL;
-
-  // una carrera nueva con 9 empleados del CEO al azar
-  function empieza(numero) {
-    const rivales = RIV.elige(Math.random);
-    const r = R.nueva(numero, rivales.map(x => x.id));
-    return { estado: r.estado, rivales, fin: null, ultimos: [], visto: null };
-  }
-  // los rivales guardados si son uno por cada id de la carrera, con su ritmo; si no, null
-  const rivalesDe = (lista, ids) => (Array.isArray(lista) && lista.length === ids.length
-    && ids.every(id => lista.some(x => x && x.id === id && typeof x.ritmo === 'number')) ? lista : null);
-  // la carrera guardada, válida; si falta o está rota, una nueva (conserva el tope del día)
-  function alDia() {
-    const C = SAVE.carrera || {};
-    const estado = R.normaliza(C.estado);
-    const rivales = estado && rivalesDe(C.rivales, estado.ids);
-    const tope = R.normalizaTope(C.tope);
-    if (estado && rivales) SAVE.carrera = { ...C, estado, rivales, tope };
-    else { SAVE.carrera = { ...empieza(1), tope }; ppGuarda(); }
-    return SAVE.carrera;
-  }
-  // el final de la carrera: tu puesto y el premio ganado (si llegaste entre los 5); el tope del día se mira al recoger
-  function cierra(C) {
-    const puesto = R.puestoFinal(C.estado);
-    C.fin = { puesto, premio: puesto ? R.premio(puesto, Math.random) : null };
-  }
-  // el final tal como se enseña hoy: `tope` si hay premio pero hoy ya no quedan, y entonces sin premio
-  function fin() {
-    const F = alDia().fin;
-    if (!F) return null;
-    const tope = !!F.premio && !R.puedeCobrar(SAVE.carrera.tope, hoy());
-    return { puesto: F.puesto, premio: tope ? null : F.premio, tope };
-  }
-  // tras ganar un nivel (js/comun/partida/partida.js): cuenta si la carrera está abierta. Devuelve { pasos, puesto, llego },
-  // { pendiente: true } si la carrera ya acabó y falta recoger (la victoria lo recuerda) o null
-  function gana(d) {
-    if (!abierta() || !d) return null;
-    const C = alDia();
-    if (C.fin) return { pendiente: true };
-    const r = R.anota(C.estado, ppPrefijo(d.dif) + d.g, !!(d.jefe || d.dificil || d.dif));
-    if (!r.ok) return null;
-    const v = RIV.vuelta(r.estado, C.rivales, Math.random);
-    C.estado = v.ok ? v.estado : r.estado;
-    C.ultimos = v.ok ? v.sucesos.filter(s => s.pasos || s.excusa !== null || s.llego) : [];
-    if (R.terminada(C.estado)) cierra(C);
-    ppGuarda();
-    return { pasos: r.pasos, puesto: R.clasificacion(C.estado).find(x => x.id === 'tu').puesto, llego: r.llego };
-  }
-  // ¿este nivel contaría para la carrera en marcha si lo ganas ahora? (abierta, sin acabar y sin haberlo contado ya; lo mismo que mira `gana`). Los místicos lo usan para negar el mítico
-  function cuenta(d) {
-    if (!abierta() || !d) return false;
-    const C = alDia();
-    return !C.fin && !R.terminada(C.estado) && !C.estado.contados.includes(ppPrefijo(d.dif) + d.g);
-  }
-  // recoger al acabar: da el premio (cuenta para el tope del día) y empieza la siguiente carrera
-  function recoge() {
-    const C = alDia();
-    if (!C.fin) return null;
-    const t = C.fin.premio ? R.cobra(C.tope, hoy()) : null;
-    if (t && t.ok) ppDaPremio(C.fin.premio);
-    SAVE.carrera = { ...empieza(C.estado.numero + 1), tope: t && t.ok ? t.tope : C.tope };
-    ppGuarda();
-    return t && t.ok ? C.fin.premio : null;
-  }
-  // lo que la ventana ya enseñó (para el saltito con confeti al adelantar)
-  function vio(puesto, puntos) { alDia().visto = { puesto, puntos }; ppGuarda(); }
-  const empleado = id => PP_CARRERA_DATOS.EMPLEADOS.find(e => e.id === id) || null;
-  // la línea de la carrera en la ventana de victoria (js/comun/victoria/pantalla-victoria.js)
-  function linea(T) {
-    const c = T && T.carrera;
-    if (!c) return '';
-    const txt = c.pendiente ? tr('¡Carrera acabada! Recoge tu cesta en el globo del lateral.')
-      : c.llego ? tr('¡Tu globo ha llegado a la merienda!') : tr('+{n} en la carrera de globos · vas {p}.º', { n: c.pasos, p: c.puesto });
-    return `<div class="pp-gana-carrera">${txt}</div>`;
-  }
-  const cobradasHoy = () => { const C = alDia(); return C.tope.dia === hoy() ? C.tope.cobradas : 0; };
-  return Object.freeze({ NIVEL, abierta, alDia, fin, gana, cuenta, recoge, vio, empleado, cobradasHoy, linea });
-})();
-
-;
-// Fans of Pop · SALTAR AL JEFE (dominio; tarea #95, ADR 152): cuando te atascas en el jefe de un mundo, abres el mundo siguiente
-// pagando perlas y el jefe se queda PENDIENTE, esperándote. Las reglas, en funciones puras y datos congelados (sin reloj, azar, SAVE,
-// red ni dibujo): cuándo se ofrece y si llegan las perlas. Qué pasa al saltar y al ganarle después lo decide PP_AVANCE (avance-reglas.js);
-// los pendientes son la lista de mundos con el jefe saltado (PP_P.pendientes). El precio y los fallos están en PP_CFG.saltarJefe (js/comun/partida/ajustes.js). Los errores son resultados con nombre:
-// no_es_jefe, modo, no_toca, ultimo_mundo, pocos_fallos, ya_pendiente, no_pendiente y faltan_perlas.
-'use strict';
-const PP_SALTO = Object.freeze((() => {
-  const ok = v => Object.freeze({ ok: true, ...v });
-  const error = (e, mas = {}) => Object.freeze({ ok: false, error: e, ...mas });
-  const natural = n => Number.isInteger(n) && n >= 0;
-  // la lista tal como se guarda: mundos (enteros desde 0), sin repetir y en orden; lo que no vale se descarta
-  const limpia = lista => Object.freeze([...new Set((Array.isArray(lista) ? lista : []).filter(natural))].sort((a, b) => a - b));
-  const esPendiente = (lista, mundo) => limpia(lista).includes(mundo);
-  // lo que cuesta saltar el jefe de `mundo`: el de siempre, o el propio del jefazo si `cfg.jefazos` lo trae (tarea 573: el del mundo 20, 60)
-  const precio = (mundo, cfg) => (cfg.jefazos && Number.isInteger(cfg.jefazos[mundo]) ? cfg.jefazos[mundo] : cfg.perlas);
-  // ¿sale el botón? Solo en el jefe fácil que toca (`toca`: lo dice PP_AVANCE.ofrecible, ya calculado), nunca en el último mundo, y desde
-  // `cfg.fallos` fallos en ese jefe (contando el que se acaba de perder). `mundos`: cuántos mundos hay.
-  function ofrece({ jefe, dif, toca, mundo, fallos, mundos }, cfg) {
-    if (!jefe) return error('no_es_jefe');
-    if (dif) return error('modo');
-    if (!toca) return error('no_toca');
-    if (mundo + 1 >= mundos) return error('ultimo_mundo');
-    if (!(fallos >= cfg.fallos)) return error('pocos_fallos');
-    return ok({ siguiente: mundo + 1, perlas: precio(mundo, cfg) });
-  }
-  // ¿llegan las perlas? Si no, cuántas faltan (para «Te faltan N perlas»)
-  function paga(perlas, precio) {
-    const tengo = natural(perlas) ? perlas : 0;
-    return tengo >= precio ? ok({ quedan: tengo - precio }) : error('faltan_perlas', { faltan: precio - tengo });
-  }
-  return { limpia, esPendiente, precio, ofrece, paga };
-})());
-if (typeof module !== 'undefined') module.exports = PP_SALTO;
-
-;
-// Fans of Pop · PRIMEROS PASOS (dominio; tarea #140): los primeros minutos de una partida NUEVA. Cada cosa (Duelos, Memoria, el Pase,
-// la hucha…) se abre al GANAR su nivel y Lola la estrena una sola vez; los niveles 1 a 3 van seguidos y sin perder corazones (la primera vez); la
-// barra de ayudas sale desde el 4 y algunas explicaciones de Lola esperan a su nivel. En los niveles 1 y 2, la victoria corta (tarea 684). Una partida VIEJA (de antes de esto) lo ve todo
-// como siempre. Funciones puras y datos congelados: sin reloj, azar, SAVE, red ni dibujo. La tabla está en PP_CFG.primeros (js/comun/partida/ajustes.js).
-// `p` es la situación de la partida: { nueva: si va con los primeros pasos, nivel: cuántos niveles del camino lleva ganados (PP_P.nivel) }.
-// Los niveles de la tabla cuentan desde 1 («se abre al ganar el nivel 3»); `g` es el nivel global desde 0, como en js/comun/mundos/niveles.js.
-'use strict';
-const PP_PRIMEROS = Object.freeze((() => {
-  const natural = n => Number.isInteger(n) && n >= 0;
-  const ganados = p => (natural(p && p.nivel) ? p.nivel : 0);
-  const conPasos = p => !!(p && p.nueva);
-  // el nivel al ganar el cual se abre `cosa` (0 si no está en la tabla: abierta siempre)
-  const nivelDe = (cfg, cosa) => { const c = cfg.cosas[cosa]; return c ? c.nivel : 0; };
-  // ¿se ve ya `cosa`? En una partida vieja, todo
-  const abierto = (cfg, cosa, p) => !conPasos(p) || ganados(p) >= nivelDe(cfg, cosa);
-  // la primera cosa ya abierta que aún no se ha estrenado (en orden de nivel), o null. `vistos`: { cosa: true } de las ya estrenadas;
-  // `hay(cosa)`: si existe en esta copia del juego (el Perfil y los corazones entre amigos van con su propio flag)
-  function estreno(cfg, p, vistos = {}, hay = () => true) {
-    if (!conPasos(p)) return null;
-    const lista = Object.keys(cfg.cosas).filter(k => abierto(cfg, k, p) && !(vistos && vistos[k]) && hay(k));
-    lista.sort((a, b) => nivelDe(cfg, a) - nivelDe(cfg, b));
-    return lista.length ? lista[0] : null;
-  }
-  // lo que Lola dice y regala al estrenar `cosa` (null si se estrena sola, con su ventana o con el primer rescate)
-  function regalito(cfg, cosa) {
-    const c = cfg.cosas[cosa];
-    if (!c || !c.texto) return null;
-    return Object.freeze({ texto: c.texto, premio: Object.freeze({ ...(c.regalo || {}) }) });
-  }
-  // ¿sale ya el botón de `cosa` en el lateral del camino? Abierta (o ya estrenada), sí; cerrada, solo la que se abre la siguiente, con su
-  // candado (las del mismo nivel, juntas), para que el camino no llegue cargado de candados (tarea 686, opción A de Arkioner, 13-12-2026).
-  // Cuentan las del lateral que salen cerradas (`candado: false`: la que no se enseña hasta abrirse) y existen aquí (`hay`). Lo que no es
-  // del lateral, como siempre
-  const enLateral = (cfg, k) => cfg.cosas[k].lugar === 'lateral' && cfg.cosas[k].candado !== false;
-  function asoma(cfg, p, cosa, vistos = {}, hay = () => true) {
-    if (abierto(cfg, cosa, p) || (vistos && vistos[cosa]) || !cfg.cosas[cosa] || !enLateral(cfg, cosa)) return true;
-    const cerradas = Object.keys(cfg.cosas).filter(k => enLateral(cfg, k) && hay(k) && !abierto(cfg, k, p) && !(vistos && vistos[k]));
-    return nivelDe(cfg, cosa) <= Math.min(...cerradas.map(k => nivelDe(cfg, k)));
-  }
-  const camino = (p, g, dif) => conPasos(p) && !dif && natural(g);
-  // JUGAR en una partida nueva sin estrenar entra directo en el nivel 1
-  const directo = p => conPasos(p) && ganados(p) === 0;
-  // tras ganar el nivel g, SIGUIENTE entra directo en el siguiente (solo dentro de los `seguidos` primeros y solo si era la primera vez:
-  // al ganarlo, el camino ya va por g + 1; si va más allá, repetías un nivel ya pasado y SIGUIENTE vuelve al camino; tarea 104)
-  const seguido = (cfg, p, g, dif) => camino(p, g, dif) && g + 1 < cfg.seguidos && ganados(p) <= g + 1;
-  // quedarse sin toques (o salir a medias) en el nivel g no cuesta corazón. Solo la primera vez: repetir uno ya ganado es como un
-  // nivel normal, para que no se pueda sacar nada gratis de ellos (Pepins, tarea 406)
-  const sinCorazon = (cfg, p, g, dif) => camino(p, g, dif) && g < cfg.sinCorazon && g >= ganados(p);
-  // la barra de ayudas en el nivel g (los duelos la tienen siempre)
-  const verAyudas = (cfg, p, g, nim) => !camino(p, g, 0) || !!nim || g + 1 >= cfg.ayudasDesde;
-  // ¿la explicación `k` de Lola espera a un nivel más adelante? (fuera de un nivel del camino, nunca)
-  const tutoEspera = (cfg, p, k, g) => camino(p, g, 0) && natural(cfg.tutos[k]) && g + 1 < cfg.tutos[k];
-  // ¿el consejo `k` de Lola espera a que lleves más niveles ganados? (tarea 684: un solo globo por nivel en los niveles 1 a 3)
-  const despues = (cfg, p, k) => conPasos(p) && natural(cfg.despues[k]) && ganados(p) < cfg.despues[k];
-  // ¿la victoria del nivel g es la corta (estrellas, monedas y SIGUIENTE)? En los primeros y solo la primera vez (`nuevo`: esta victoria
-  // ha hecho avanzar el camino); repetir uno ya ganado da la completa, con su «A por 3 estrellas» (tarea 684)
-  const victoriaCorta = (cfg, p, g, dif, nuevo) => camino(p, g, dif) && g < cfg.victoriaCorta && !!nuevo;
-  return { nivelDe, abierto, asoma, estreno, regalito, directo, seguido, sinCorazon, verAyudas, tutoEspera, despues, victoriaCorta };
-})());
-if (typeof module !== 'undefined') module.exports = PP_PRIMEROS;
-
-;
-// Fans of Pop · INVITAR A CREAR CUENTA (dominio; tarea #155): Pop se juega sin cuenta. Al ganar el nivel 5 Lola invita, con cariño, a guardar el
-// progreso; si el jugador dice «más tarde» vuelve a invitar una sola vez en el nivel 10. La cuenta solo es obligatoria para comprar con dinero real.
-// Funciones puras y datos congelados: sin reloj, azar, SAVE, red ni dibujo. La tabla está en PP_CFG.cuenta (js/comun/partida/ajustes.js).
-// `e` es la situación: { activo: si el flag está abierto y la cuenta funciona, invitado: sin email ni Google, nivel: niveles ganados,
-// visto: 0 aún no se invitó, 1 se invitó una vez, 2 ya se recordó }.
-'use strict';
-const PP_CUENTA = Object.freeze((() => {
-  const natural = n => Number.isInteger(n) && n >= 0;
-  const nivel = e => (natural(e && e.nivel) ? e.nivel : 0);
-  const visto = e => (natural(e && e.visto) ? e.visto : 0);
-  const sinCuenta = e => !!(e && e.activo && e.invitado);
-  // qué invitación toca ahora: 'primera', 'recuerdo' o null (nada). Nunca a quien ya tiene cuenta
-  function invita(cfg, e) {
-    if (!sinCuenta(e)) return null;
-    if (visto(e) === 0 && nivel(e) >= cfg.primera) return 'primera';
-    if (visto(e) === 1 && nivel(e) >= cfg.recuerdo) return 'recuerdo';
-    return null;
-  }
-  // cómo queda `visto` tras enseñar la invitación `motivo`: se enseña una sola vez cada una, diga lo que diga el jugador
-  const trasVer = motivo => (motivo === 'primera' ? 1 : 2);
-  // comprar con dinero real exige cuenta: a un invitado se le pide antes de nada
-  const exigeParaComprar = sinCuenta;
-  return { invita, trasVer, exigeParaComprar };
-})());
-if (typeof module !== 'undefined') module.exports = PP_CUENTA;
-
-;
-// Fans of Pop · EL CAMINO CON EL AVANCE POR DIFICULTAD (tarea 809, nodo N4, ADR 402): lo que pregunta el camino a PP_AVANCE.
-// · ppAvanceVaPor(m, dif): por qué nivel (desde 0) va ese mundo en esa dificultad; cada una avanza por separado (el camino, la ficha, MI NIVEL, SIGUIENTE).
-// · ppAvanceOfrece(m, k): ¿se puede elegir la dificultad k en el mundo m? Ninguna en un mundo cerrado; solo la fácil hasta acabar el tramo de entrada; después, las tres.
-//   Con ella, ppDifAbierto y ppPesAbierta (partida.js) deciden si el camino enseña el selector FÁCIL · DIFÍCIL · PESADILLA y qué nivel se puede tocar.
-// · ppEsPrimeraVez(g, dif): ¿es la primera vez de ese nivel (amigos atrapados)? El siguiente del fácil de SU mundo.
-// · ppAvisoElegirDificultad(): Lola avisa una vez de que ya se puede elegir dificultad (sustituye a los avisos por mundo de antes).
-// · ppNivelPorDefecto(): el nivel al que entra ppEntra() sin elegir (JUGAR, ¡A JUGAR!, banner de amigos); el siguiente del fácil del mundo más alto abierto.
-'use strict';
-const ppAvanceVaPor = (m, dif) => PP_AVANCE.vaPor(ppAvanceEstado(), m, dif === 2 ? 2 : dif ? 1 : 0);   // dif llega como false/true/0/1/2
-const ppAvanceOfrece = (m, k) => PP_AVANCE.dificultades(ppAvanceEstado(), ppAvanceCfg(), m).includes(k);
-function ppEsPrimeraVez(g, dif) {
-  const [m, l] = ppMundoDe(g);
-  return PP_AVANCE.primeraVez(ppAvanceEstado(), m, dif || 0, l);
-}
-// la ventana de Lola: una sola vez, en cuanto el tramo está hecho (ya jugado antes de la 809, al llegar al camino). Devuelve true si ha salido
-function ppAvisoElegirDificultad() {
-  const avisados = SAVE.modosAvisados || {};
-  if (avisados.dificultades || !PP_P || !ppAvanceOfrece(0, 1)) return false;
-  SAVE.modosAvisados = { ...avisados, dificultades: 1 };
-  ppGuarda();
-  const t = ppAbre(`<h2>${tr('¡Ya puedes elegir dificultad!')}</h2>`);
-  t.appendChild(ppCompMini('lola', 110));
-  const p = document.createElement('p');
-  p.className = 'pp-sub';
-  p.textContent = tr('En cada mundo abierto puedes jugar FÁCIL, DIFÍCIL o PESADILLA. Cada una lleva su propio camino, y ganar al jefe de cualquiera abre el mundo siguiente.');
-  t.appendChild(p);
-  t.appendChild(ppBoton(tr('¡ENTENDIDO!'), 'pp-btn', ppCierra));
-  return true;
-}
-// la ficha para entrar sin elegir nivel: el siguiente del fácil del mundo más alto abierto (en su nivel 1 si
-// no hay avance; acabado el mundo, su último)
-function ppNivelPorDefecto() {
-  const m = ppMundoAbierto();
-  return PP_AVANCE.inicio(ppAvanceCfg(), m) + Math.min(PP_AVANCE.vaPor(ppAvanceEstado(), m, 0), PP_MUNDOS[m].niveles - 1);
-}
-
-;
-// Fans of Pop · SALTOS DE LOS AMIGOS (dominio, tarea 494 del tablero): la barra rosa de los amigos que saltan al tablero
-// (`fx.salta`: cada cuántos pops saltan). Se llena con cada burbuja reventada y, al llegar, el amigo salta y la barra baja.
-// Cada nivel empieza con la barra vacía (Pepins, 01-12-2026, reporte 108: «no puede ser que esté cargada entre niveles»).
-// En los tableros grandes de las regiones 2 y 3 hacen falta más pops para saltar (tarea 699, Pepins 09-12-2026, ADR 368): `cada` estira `salta`
-// en proporción a los pops que pide el nivel frente a uno medio de la región 1 (`referencia`), para que salten más o menos las mismas veces
-// que allí. La región 1 no cambia (sus niveles están fijados y ya cuadran con la curva): `factorDe` da 1 antes de `desdeMundo`.
-// Funciones puras: sin SAVE, reloj, azar ni dibujo; la partida (js/comun/partida/partida.js) guarda lo que devuelven.
-'use strict';
-const PP_SALTOS = Object.freeze({
-  referencia: 32,   // los pops (la suma de `need`) de un nivel medio de pop-it de la región 1 (mundos 2 a 10)
-  desdeMundo: 10,   // el primer mundo (desde 0) donde se estira: el 11, el primero de la región 2
-  // cuánto se estira la barra en un nivel que pide `need` (los golpes de cada burbuja): 1 hasta la referencia; más, en proporción
-  factor: need => Math.max(1, (need || []).reduce((a, b) => a + (b > 0 ? b : 0), 0) / PP_SALTOS.referencia),
-  // el del nivel `d` (de ppNivel o del generador, con su `mundo` desde 0): 1 en la región 1 o sin mundo
-  factorDe: d => (d && d.mundo >= PP_SALTOS.desdeMundo ? PP_SALTOS.factor(d.need) : 1),
-  // cada cuántos pops salta en ese nivel uno que salta cada `salta` (entero; con factor 1, el mismo)
-  cada: (salta, factor = 1) => Math.round(salta * Math.max(1, factor || 1)),
-  // la carga al empezar un nivel: todos a 0, también los que venían a medias del nivel anterior
-  alEmpezar: () => ({}),
-  // suma `pops` burbujas a la barra de un amigo que salta cada `salta`: la carga nueva y si salta ahora (como mucho una vez por toque)
-  suma(carga, pops, salta) {
-    const llena = (carga || 0) + pops;
-    return llena >= salta ? { carga: llena - salta, salta: true } : { carga: llena, salta: false };
-  },
-});
-
-;
-// Fans of Pop · COMPAÑEROS QUE SE ACTIVAN AL TOCARLOS (dominio, tarea 494 del tablero; Pepins, opción A del boceto de compañeros):
-// con la nueva dificultad los amigos ya no actúan solos, se tocan. Cada uno tiene un estado: 'carga' (su barra se llena),
-// 'listo' (brilla en dorado y espera tu toque), 'armado' (el Cofre, tras tocarlo, espera tu siguiente toque grande) o 'usado' (ya no
-// le queda nada en este nivel). Funciones puras: sin SAVE, reloj, azar ni dibujo; js/comun/partida/pulsar.js guarda lo que devuelven.
-'use strict';
-const PP_PULSAR = Object.freeze({
-  // el estado de todos al empezar un nivel: ninguno guardado (cada uno parte de `nuevo`)
-  alEmpezar: () => ({}),
-  // qué clase de compañero es según lo que hace (`fx`): 'salta', 'pista' (Lola), 'gratis' (El Becario), 'extra' (Nubecita),
-  // 'premio' (el Cofre) o null si no se activa al tocarlo (los de los flags nuevos que no saltan se quedan como están)
-  tipoDe(fx) {
-    const f = fx || {};
-    if (f.salta) return 'salta';
-    if (f.combo && f.pista) return 'pista';
-    if (f.combo && f.gratis) return 'gratis';
-    if (f.extra) return 'extra';
-    return f.premio ? 'premio' : null;
-  },
-  // su estado al empezar el nivel: Nubecita y el Cofre ya vienen listos (una vez por nivel); los demás, a cargar desde 0
-  nuevo(fx) {
-    const tipo = PP_PULSAR.tipoDe(fx);
-    if (!tipo) return null;
-    return Object.freeze({ tipo, estado: tipo === 'extra' || tipo === 'premio' ? 'listo' : 'carga', carga: 0 });
-  },
-  // el que salta suma `pops` burbujas a su barra (`salta`: las que pide); al llenarla queda listo y, mientras lo está, no sigue cargando
-  suma(e, salta, pops) {
-    if (!e || e.estado !== 'carga') return e;
-    const llena = e.carga + pops;
-    return llena >= salta ? Object.freeze({ ...e, estado: 'listo', carga: salta }) : Object.freeze({ ...e, carga: llena });
-  },
-  // Lola y El Becario miran tu combo: con COMBO x`fx.combo` (y cada vez que se repite) quedan listos
-  sube(e, fx, combo) {
-    if (!e || e.estado !== 'carga' || !(combo > 0) || combo % fx.combo !== 0) return e;
-    return Object.freeze({ ...e, estado: 'listo' });
-  },
-  // tocar su hueco: si está listo, `{ estado, tipo }` con lo que pasa después (los que cargan, vuelven a 0; Nubecita, usada; el Cofre, armado); si no, null
-  toca(e) {
-    if (!e || e.estado !== 'listo') return null;
-    const sigue = e.tipo === 'extra' ? 'usado' : e.tipo === 'premio' ? 'armado' : 'carga';
-    return Object.freeze({ tipo: e.tipo, estado: Object.freeze({ ...e, estado: sigue, carga: 0 }) });
-  },
-  // el Cofre armado y un toque que da premio (`da`: 'vida', 'toque' o null, de PP_HAB.premio): el nuevo estado, usado; si no, null
-  premio(e, da) {
-    if (!e || e.estado !== 'armado' || !da) return null;
-    return Object.freeze({ ...e, estado: 'usado' });
-  },
-  // ¿Se puede usar solo cuando te quedas sin toques para que no se pierda? Nubecita y El Becario, si están listos
-  salva: e => !!e && e.estado === 'listo' && (e.tipo === 'extra' || e.tipo === 'gratis'),
-  // lo que se llena la barra (de 0 a 1) o null si no tiene: el que salta, por pops; Lola y El Becario, por combo (null si no hay nivel)
-  parte(fx, carga, combo) {
-    if (fx.salta) return (carga || 0) / fx.salta;
-    return fx.combo && combo !== null && combo !== undefined ? (combo % fx.combo) / fx.combo : null;
-  },
-  // el rótulo corto del hueco: { texto (clave de tr), armado } o null
-  rotulo(e) {
-    if (!e) return null;
-    if (e.estado === 'listo') return Object.freeze({ texto: '¡TÓCAME!', armado: false });
-    return e.estado === 'armado' ? Object.freeze({ texto: '¡ARMADO!', armado: true }) : null;
-  },
-  // la frase de «cuándo actúa» del bocadillo del equipo: { texto (clave de tr), datos, barra: 'rosa' | 'azul' | null }
-  ayuda(e, fx, toque) {
-    const f = fx || {}, sin = (texto, datos = {}) => ({ texto, datos, barra: null });
-    if (!e) return sin('Sin barra: actúa solo cuando le toca.');
-    if (e.estado === 'usado') return sin('Ya lo has usado en este nivel.');
-    if (e.estado === 'armado') return sin('Armado: tu siguiente toque de {n} pops o más da +1 corazón.', { n: toque });
-    if (e.estado === 'listo') return sin('¡Listo! Tócalo para que actúe.');
-    if (e.tipo === 'salta') return { texto: 'La barra rosa se llena con cada pop. Cuando brille, tócalo.', datos: {}, barra: 'rosa' };
-    return { texto: 'La barra azul sube con 3 pops o más. Con COMBO x{n} brilla: tócalo.', datos: { n: f.combo }, barra: 'azul' };
-  },
-  // lo que hace el compañero al tocarlo, para el bocadillo; null si basta lo que ya dice su ficha: { texto (clave de tr), datos }
-  hace(tipo, fx) {
-    if (tipo === 'pista') return { texto: 'Al tocarla, te marca una burbuja buena.', datos: {} };
-    if (tipo === 'gratis') return { texto: 'Al tocarlo, tu siguiente toque no cuenta.', datos: {} };
-    return tipo === 'extra' ? { texto: 'Al tocarla, +{n} toque extra. Una vez por nivel.', datos: { n: (fx || {}).extra } } : null;
-  },
-});
-
-;
-// Fans of Pop · COMPAÑEROS QUE SE ACTIVAN AL TOCARLOS (aplicación, tarea 494 del tablero; la nueva dificultad, js/comun/partida/dificultad.js): guarda el estado de
-// cada amigo en el nivel (PP_P.pulsar), lo carga con los pops y los combos, y hace lo suyo al tocar su hueco de «Tu equipo». Las reglas
-// son de js/comun/partida/pulsar-reglas.js; lo llaman partida.js (ppTrasToque, ppCombosEquipo, ppPremioGordo, ppMiraSinToques), marcador.js (el hueco)
-// y equipo-explica.js (el toque del hueco). En pesadilla y duelos nada de esto actúa y todo queda como siempre.
-'use strict';
-// ¿actúan así en el nivel `d`? Niveles normales y difíciles de pop-it; no en pesadilla, duelos ni la práctica de combos
-const ppPulsarActivo = d => !!d && !d.nim && !d.lo && !d.practica;
-// el estado de un amigo ahora (si no se ha movido, el de partida de su clase); null si no se activa al tocarlo
-const ppPulsarDe = id => (PP_P && PP_P.pulsar && PP_P.pulsar[id]) || PP_PULSAR.nuevo(ppFxDe(id));
-function ppPulsarPon(id, e) { PP_P.pulsar = PP_P.pulsar || {}; PP_P.pulsar[id] = e; }
-// el aviso de que uno está listo: suena y su hueco empieza a brillar (lo pinta marcador.js)
-function ppPulsarAvisa(antes, e) { if (antes && e && antes.estado !== 'listo' && e.estado === 'listo') play('ppPista'); }
-// un toque reventó `pops` burbujas: el que salta carga su barra (con el flag cerrado, lo de siempre en js/comun/partida/partida.js)
-function ppPulsarCarga(id, pops, fx) {
-  const T = PP_P && PP_P.T, mis = typeof PP_MIS_JUEGO !== 'undefined' ? PP_MIS_JUEGO.pasiva(T, id) : null;   // los místicos (tarea 839): js/comun/misticos/misticos-juego.js
-  if (mis === 'no') return;
-  const antes = ppPulsarDe(id), e = PP_PULSAR.suma(antes, fx.salta, pops);
-  ppPulsarPon(id, e); ppPulsarAvisa(antes, e);
-  if (e && e.estado === 'listo' && mis === 'solo') PP_MIS_JUEGO.saltaSolo(T, id, k => ppPulsarToca(id, k));   // saltan SOLOS: encima de su hueco va su botón
-}
-// en un tablero grande los que saltan piden más pops (PP_SALTOS.cada): Lola lo explica la primera vez (tarea 699)
-function ppPulsarGrande(d) {
-  if (ppPulsarActivo(d) && PP_SALTOS.factorDe(d) >= 1.5 && ppEquipoNivel(d).some(id => ppFxDe(id).salta)) ppTutorial('saltosGrande');
-}
-// tu combo ha subido: Lola y El Becario pueden quedar listos
-function ppPulsarCombo(T) {
-  for (const id of ppEquipoNivel(T.d)) {
-    const fx = ppFxDe(id); if (!fx.combo) continue;
-    const antes = ppPulsarDe(id), e = PP_PULSAR.sube(antes, fx, T.combo);
-    ppPulsarPon(id, e); ppPulsarAvisa(antes, e);
-  }
-}
-// lo que hace cada uno al tocarlo (`k`: su hueco, de donde salta el que salta)
-const PP_PULSAR_HACE = Object.freeze({
-  salta: (T, id, k, fx) => ppSaltaSlime(id, k, fx.golpes),
-  pista: (T, id) => { ppPista(T); if (T.pista !== null) { PP_FX.pista = 0.6; ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); play('ppPista'); } },
-  gratis: (T, id, k, fx) => { T.gratis += fx.gratis; ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); ppFlota(tr('Siguiente toque gratis'), 270, 275, '#3a8ee6'); play('ppPista'); },
-  extra: (T, id, k, fx) => { T.limite += fx.extra; ppFxHabilidad(id); ppFlota(tr('+{n} toques extra', { n: fx.extra }), 270, 240, '#ff8a2a'); play('ppPista'); },
-  premio: (T, id) => { ppFxHabilidad(id); ppFlota(tr('¡Premio armado!'), 270, 275, '#ff8a2a'); play('ppPista'); },
-});
-// tocar el hueco `k` (el compañero `id`): si estaba listo, hace lo suyo y devuelve true; si no, false y el toque abre su explicación
-function ppPulsarToca(id, k) {
-  const T = PP_P && PP_P.T, e = ppPulsarDe(id), r = PP_PULSAR.toca(e);
-  if (!T || T.hecho || T.parado || !ppPulsarActivo(T.d) || !r) return false;
-  if (r.tipo === 'pista' && T.pista !== null) { PP_FX.pista = 0.6; return true; }   // ya hay una marcada: se enseña y no se gasta
-  ppPulsarPon(id, r.estado);
-  PP_PULSAR_HACE[r.tipo](T, id, k, ppFxDe(id));
-  return true;
-}
-// el premio del Cofre: si estaba armado y este toque lo da, se gasta y vale (true); si no, nada
-function ppPulsarPremio(id, da) {
-  const e = PP_PULSAR.premio(ppPulsarDe(id), da);
-  if (e) ppPulsarPon(id, e);
-  return !!e;
-}
-// te quedas sin toques con Nubecita o El Becario listos: se usan solos para que no se pierdan (true si uno te ha salvado)
-function ppPulsarSalva(T) {
-  if (!ppPulsarActivo(T.d)) return false;
-  const eq = ppEquipoNivel(T.d), k = eq.findIndex(id => id && PP_PULSAR.salva(ppPulsarDe(id)));
-  return k >= 0 && ppPulsarToca(eq[k], k);
-}
-// lo que se llena la barra del hueco de `id` (marcador.js): la de los pops de siempre o, con el flag, la del estado de ahora
-function ppPulsarParte(P, id, fx) {
-  if (P.T && P.T.lo) return null;
-  const e = ppPulsarActivo(P.T && P.T.d) ? ppPulsarDe(id) : null;
-  return PP_PULSAR.parte(fx, e ? e.carga : P.carga[id], P.T ? P.T.combo : null);
-}
-// el latido del que está listo (0 a 1): su hueco brilla en dorado y bota
-const ppPulsarLatido = (id, t) => {
-  const e = PP_P && PP_P.T && ppPulsarActivo(PP_P.T.d) ? ppPulsarDe(id) : null;
-  return e && e.estado === 'listo' ? Math.abs(Math.sin(t * 5)) : 0;
-};
-// el rótulo corto en el hueco (en el lugar de la barra); true si se ha pintado
-function ppPulsarRotulo(c, id, x, y) {
-  const r = PP_P && PP_P.T && ppPulsarActivo(PP_P.T.d) ? PP_PULSAR.rotulo(ppPulsarDe(id)) : null;
-  if (!r) return false;
-  c.fillStyle = r.armado ? '#ff8a2a' : '#ffd64a'; c.beginPath(); c.roundRect(x - 40, y + 28, 80, 20, 10); c.fill();
-  c.lineWidth = 2; c.strokeStyle = '#1a1030'; c.stroke();
-  ppTextoCabe(c, tr(r.texto), x, y + 39, 15, 72, '#3a2400', r.armado ? '#ff8a2a' : '#ffd64a');
-  return true;
-}
-// la frase del bocadillo de equipo-explica.js con el flag: { texto, datos, barra, hace } o null si no vale en este nivel
-function ppPulsarAyuda(id, T) {
-  if (!ppPulsarActivo(T.d)) return null;
-  const e = ppPulsarDe(id), fx = ppFxNivel(id);
-  return { ...PP_PULSAR.ayuda(e, fx, Math.max(PP_CFG.cofrePops.toque, PP_CFG.cofrePops.vida - (fx.premioAntes || 0))), hace: e ? PP_PULSAR.hace(e.tipo, fx) : null };
-}
-
-;
-// Fans of Pop · TRAMOS, las reglas (dominio puro, tarea 545, ADR 289): qué tramo es un nivel del camino, cuánto margen (y cuántos toques) sobró al ganarlo, cuántas burbujas quedaban al perderlo, qué medidas
-// se mandan y cuándo algo es «raro». Sin SAVE, reloj, azar, flag ni DOM: lo que devuelve lo manda js/comun/partida/tramos-juego.js a TRAMOS (core/js/sistema/tramos.js).
-// El tramo es el número del nivel como lo ve el jugador (desde 1): `n<N>` normal, `d<N>` difícil y `p<N>` pesadilla (SAVE.mejor usa las mismas letras, pero desde 0).
-// El duelo por un compañero escondido va aparte, por la rareza del compañero (que es lo que fija su dificultad): `ayudante-comun`, `-raro`, `-epico`, `-legendario`,
-// con el nivel donde salió como medida `nivel` (Arkioner, 8-12: «hay que ver los niveles de ayudantes separados de su nivel»).
-'use strict';
-const PP_TRAMOS_R = Object.freeze((() => {
-  const finito = n => typeof n === 'number' && isFinite(n);
-  const PREFIJO = Object.freeze(['n', 'd', 'p']);   // por dificultad: 0 normal, 1 difícil, 2 pesadilla
-  const RAREZA = Object.freeze({ c: 'comun', r: 'raro', e: 'epico', l: 'legendario' });   // las de PP_COMP.RAREZAS, sin tildes (el tramo es ^[a-z0-9_.-]+$)
-  const delCamino = d => Number.isInteger(d.g) && d.g >= 0;
-  // el tramo de un nivel `d`, o null si no cuenta (la práctica de combos `practica`, un nivel sin número o un duelo sorpresa sin rareza conocida)
-  function tramoDe(d) {
-    if (!d || d.practica || !delCamino(d)) return null;
-    if (d.esc) return RAREZA[d.esc.rar] ? 'ayudante-' + RAREZA[d.esc.rar] : null;   // el duelo sorpresa: aparte de su nivel
-    return PREFIJO[d.dif || 0] + (d.g + 1);   // contado desde 1, como lo ve el jugador (en SAVE.mejor la clave va desde 0)
-  }
-  // lo que un duelo sorpresa manda además: el nivel donde salió y si era por un repetido
-  const extraDe = d => (d && d.esc && delCamino(d) ? { nivel: d.g + 1, repetido: d.esc.repetido ? 1 : 0 } : {});
-  // la clave del nivel en SAVE.mejor: el número desde 0, con 'd' delante en difícil y 'p' en pesadilla (la normal va sin letra)
-  const claveMejor = d => ['', 'd', 'p'][d.dif || 0] + d.g;
-  // si el nivel ya estaba ganado antes de empezar este intento (un duelo sorpresa nunca: es otro tramo)
-  const yaGanado = (d, mejor) => !!d && !d.esc && !!mejor && typeof mejor === 'object' && claveMejor(d) in mejor;
-  // los toques que sobraron entre los del nivel (0..1, con tres decimales); null si no hay cuenta que hacer (duelos por turnos: sin límite de toques)
-  function margen(limite, toques) {
-    if (!finito(limite) || !finito(toques) || limite <= 0) return null;
-    const m = (limite - toques) / limite;
-    return Math.round(Math.max(0, Math.min(1, m)) * 1000) / 1000;
-  }
-  // los toques que sobraron al ganar, en número (los que sale a pagar la fiesta de toques); null sin cuenta que hacer
-  const sobran = (limite, toques) => (finito(limite) && finito(toques) && limite > 0 ? Math.max(0, Math.floor(limite - toques)) : null);
-  // las burbujas que quedaban por reventar (levantadas y dentro del tablero) al perder; null sin tablero
-  function quedan(up, mask) {
-    if (!up || !mask || typeof up.length !== 'number') return null;
-    let q = 0; for (let i = 0; i < up.length; i++) if (mask[i] && up[i]) q++;
-    return q;
-  }
-  const entero = n => Number.isInteger(n) && n >= 0;
-  // las medidas de un intento: solo lo que vale y con nombres del contrato (`^[a-z_]{1,24}$`, números)
-  function medidas(dato) {
-    const o = dato || {}, m = {};
-    if (finito(o.estrellas) && o.estrellas >= 0) m.estrellas = o.estrellas;
-    if (o.saltoJefe) m.salto_jefe = 1;
-    if (o.siguio) m.siguio = 1;
-    if (o.repite) m.repite = 1;   // el nivel ya estaba ganado: el intento no cuenta como primero
-    if (Number.isInteger(o.nivel) && o.nivel > 0) m.nivel = o.nivel;   // duelo sorpresa: el nivel donde salió
-    if (o.repetido) m.repetido = 1;
-    if (entero(o.sobran)) m.sobran = o.sobran;   // al ganar: toques que sobraron (Arkioner, 8-12)
-    if (entero(o.quedan)) m.quedan = o.quedan;   // al perder: burbujas que quedaban por reventar
-    return m;
-  }
-  // lo que nunca debería pasar al ganar: más toques gastados que los del nivel (el nombre que se manda, o null)
-  const raroAlGanar = (limite, toques) => (finito(limite) && finito(toques) && toques > limite ? 'toques_pasados' : null);
-  return { tramoDe, extraDe, claveMejor, yaGanado, margen, sobran, quedan, medidas, raroAlGanar };
-})());
-
-;
-// Fans of Pop · TRAMOS, el enganche (aplicación, tarea 545, ADR 289; grifo `pop-tramos`): manda a TRAMOS (core/js/sistema/tramos.js) cómo acaba cada intento de
-// un nivel del camino, para el tablero de monitorización. Las reglas (qué tramo, qué margen, qué medidas) son de js/comun/partida/tramos-reglas.js.
-// Lo llaman partida.js (ppEntraEn: empieza; ppSalaHecha: gana; ppTrasToque, ppSinToques y ppSalNivel: pierde y abandona), nimnivel.js (ppNimFin: pierde)
-// potenciadores.js (ppNimDeshacer: sigue) y escondidos-duelo.js (el duelo sorpresa: descarta el nivel al ir al duelo; gana y pierde el duelo, su propio tramo). Con el grifo cerrado no hace nada. Un intento se manda UNA sola vez: lo que llega después de su fin se ignora.
-// «Seguir» (anuncio o perlas al quedarte sin toques) no cierra el intento: sigue abierto y, si ganas, se manda ganado con `siguio: 1`; perdido solo sale cuando
-// de verdad terminas (Rendirse, sin corazones). Excepción: en un duelo por turnos perder es inmediato y DESHACER Y SEGUIR abre un intento nuevo (con `siguio: 1`).
-// Si un intento queda abierto y entras en otro nivel por un camino que no avisó (panel DEV, atrás del navegador), el viejo se manda como abandonado.
-'use strict';
-const PP_TRAMOS_PARTIDA = (() => {
-  const FLAG = 'pop-tramos', DESCRIPCION = 'Mandar cómo acaba cada nivel para el tablero de monitorización';
-  let configurado = false, abierto = null;   // abierto: el intento de la partida en curso, si aún no ha acabado
-  const activo = () => typeof NUCLEO !== 'undefined' && NUCLEO.grifo(FLAG, 'Pop: ' + DESCRIPCION, true);
-  function prepara() {
-    if (!configurado) { TRAMOS.configurar({ juego: 'pop', grifo: FLAG, abiertoSinFila: true, descripcion: 'Pop: ' + DESCRIPCION }); configurado = true; }
-  }
-  function abre(T, tramo, siguio, repite) {
-    prepara();
-    const intento = { tramo, h: TRAMOS.empieza(tramo), fin: false, siguio: siguio ? 1 : 0, repite: repite ? 1 : 0, extra: (T.d && PP_TRAMOS_R.extraDe(T.d)) || {} };
-    T.tramo = abierto = intento;
-  }
-  // el cierre único: manda `resultado` si el intento sigue abierto; devuelve si lo mandó
-  function cierra(T, resultado, margen, extra) {
-    const i = T && T.tramo;
-    if (!i || i.fin) return false;
-    i.fin = true; if (abierto === i) abierto = null;
-    TRAMOS.fin(i.h, resultado, { margen, medidas: PP_TRAMOS_R.medidas(Object.assign({ siguio: i.siguio, repite: i.repite }, i.extra, extra)) });
-    return true;
-  }
-  // al entrar en un nivel (ppEntraEn, js/comun/partida/partida.js): abre el intento de su tramo (null si no es del camino o el grifo está cerrado)
-  function empieza(T) {
-    if (abierto && !abierto.fin) cierra({ tramo: abierto }, 'abandonado', null);   // el anterior se dejó sin avisar
-    const tramo = activo() ? PP_TRAMOS_R.tramoDe(T.d) : null;
-    T.tramo = null;
-    if (tramo) abre(T, tramo, false, typeof SAVE !== 'undefined' && PP_TRAMOS_R.yaGanado(T.d, SAVE.mejor));   // repite: el nivel ya estaba ganado, no es un primer intento
-  }
-  // nivel limpiado (ppSalaHecha): ganado con el margen que sobró; `saltado`: era un jefe pendiente que se había saltado con perlas
-  function gana(T, saltado) {
-    const i = T.tramo; if (!i || i.fin) return;
-    const raro = PP_TRAMOS_R.raroAlGanar(T.limite, T.toques);
-    if (raro) TRAMOS.raro(raro, 'tramo ' + i.tramo + ': ' + T.toques + ' de ' + T.limite);
-    cierra(T, 'ganado', T.nim ? null : PP_TRAMOS_R.margen(T.limite, T.toques), { estrellas: T.estrellas, saltoJefe: saltado, sobran: T.nim ? null : PP_TRAMOS_R.sobran(T.limite, T.toques) });
-  }
-  // sin toques de verdad, sin corazones o duelo perdido; con las burbujas que quedaban por reventar (no en un duelo por turnos)
-  const pierde = T => cierra(T, 'perdido', null, { quedan: T && !T.nim ? PP_TRAMOS_R.quedan(T.up, T.mask) : null });
-  const abandona = T => cierra(T, 'abandonado', null);   // salir a medias
-  // el intento se cierra sin mandar nada ni subir el contador (el jugador no llegó a tocar nada)
-  function descarta(T) { const i = T && T.tramo; if (i && !i.fin) { i.fin = true; if (abierto === i) abierto = null; TRAMOS.descarta(i.h); } }
-  // salir del nivel (ppSalNivel): abandonado solo si el jugador estaba dentro (SAVE.dentro); si no tocó nada, el intento se descarta
-  const sal = T => (typeof SAVE !== 'undefined' && SAVE.dentro ? abandona(T) : descarta(T));
-  // seguir tras perder en un duelo por turnos (DESHACER Y SEGUIR): un intento nuevo del mismo tramo
-  function sigue(T) { if (T && T.tramo && T.tramo.fin) abre(T, T.tramo.tramo, true, T.tramo.repite); }
-  // el intento ha pedido seguir con toques de más (anuncio o perlas): sigue abierto y se apunta
-  function siguio(T) { if (T && T.tramo && !T.tramo.fin) T.tramo.siguio = 1; }
-  return Object.freeze({ empieza, gana, pierde, abandona, descarta, sal, sigue, siguio });
-})();

@@ -13,42 +13,64 @@ html:root {
 
 /* ---------- el menú de arriba ---------- */
 nav.menu { position: sticky; top: 0; z-index: 5; box-sizing: border-box; background: #0b1730; border-bottom: 3px solid var(--outline); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 18px; padding: 10px 12px; }
-nav.menu a { color: var(--ink); text-decoration: none; font-family: var(--font-display); font-size: 16px; padding: 4px 2px; }
-nav.menu a:hover, nav.menu a:focus-visible, nav.menu a.on { color: var(--gold); outline: none; }
+nav.menu a { color: var(--ink); text-decoration: none; font-family: var(--font-display); font-size: 16px; padding: 7px 2px; }
+/* centrado a la vista: cada texto del menú mide de la raya de las mayúsculas a la línea base (Luckiest Guy deja más hueco abajo que arriba y, sin esto,
+   el texto se ve subido dentro de las pastillas). Sin soporte (Firefox) queda como antes, todo igual de subido. */
+nav.menu > *, nav.menu .m-texto { text-box: trim-both cap alphabetic; }
+/* COLORES DEL MENÚ (tarea 924, ADR 444): el color dice qué es una ACCIÓN y la forma dice DÓNDE ESTÁS, para no confundir las dos cosas.
+   · dorado = acción (Apóyanos, Votar): botón relleno o icono dorado;
+   · la página actual = texto blanco con una raya naranja debajo (arriba) o una pastilla detrás del icono (abajo), nunca dorado;
+   · la cuenta («Entrar» / «Mi cuenta») = pastilla con borde, sin color de acción;
+   · pasar por encima = subrayado fino; el foco del teclado = contorno dorado (accesibilidad). */
+nav.menu a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+nav.menu a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
+nav.menu a.on { color: var(--ink); box-shadow: inset 0 -3px 0 var(--player); }
 nav.menu .idiomas { font-size: 13px; font-weight: 700; color: var(--ink-dim); }
 nav.menu .idiomas a { font-family: var(--font-ui); font-size: 13px; }
 /* el botón de la cuenta: la foto y el texto los pone menu.js (pintaMenuCuenta) */
-nav.menu a.m-cuenta { color: var(--gold); display: inline-flex; align-items: center; gap: 7px; }
-nav.menu a.m-cuenta.dentro { color: var(--player-lite, #9fd8ff); }
-nav.menu a.m-cuenta::before, nav.menu a.m-cuenta::after { content: ""; width: 3px; height: 22px; background: rgba(255, 255, 255, .6); border-radius: 2px; flex: none; }
-nav.menu a.m-cuenta::before { order: -2; margin-right: 8px; }
-nav.menu a.m-cuenta::after { margin-left: 8px; }
+nav.menu a.m-cuenta { color: var(--ink); display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border: 2px solid rgba(255, 255, 255, .6); border-radius: 999px; }
+nav.menu a.m-cuenta:hover { text-decoration: none; border-color: var(--ink); background: var(--tray-hi); }
 nav.menu a.m-cuenta .m-foto { order: -1; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--outline); object-fit: cover; }
 
 /* ---------- el logo a la izquierda; en el móvil solo logo, cuenta e idioma (lo demás va en la barra de abajo) ---------- */
-nav.menu a.pn-apoya { color: var(--gold); }   /* «Apóyanos» destaca en el menú (tarea #291) */
+nav.menu a.pn-apoya { color: var(--outline); background: var(--gold); padding: 6px 12px; border: 2px solid var(--outline); border-radius: 999px; }   /* «Apóyanos», la acción del menú (tarea #291): botón dorado relleno */
+nav.menu a.pn-apoya:hover { text-decoration: none; filter: brightness(1.08); }
+nav.menu a.pn-apoya.on { box-shadow: 0 0 0 2px var(--ink); }
 nav.menu a.pn-logo { font-family: var(--font-display); font-size: 24px; color: var(--player); margin-right: auto; letter-spacing: 1px; }
 @media (max-width: 700px) {
   nav.menu { flex-wrap: nowrap; justify-content: flex-end; gap: 12px; padding-left: 14px; padding-right: 14px; }
   nav.menu > a:not(.pn-logo):not(.m-cuenta) { display: none; }
-  nav.menu a.m-cuenta::before, nav.menu a.m-cuenta::after { display: none; }
   /* a pulgar: cuenta e idiomas de 44 px de alto como mínimo (tarea 298) */
   nav.menu { padding-top: 4px; padding-bottom: 4px; }
   nav.menu a.m-cuenta, nav.menu .idiomas a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 32px; box-sizing: border-box; padding: 0 2px; }
-  nav.menu a.m-cuenta { min-width: 44px; padding: 0 6px; }
+  nav.menu a.m-cuenta { min-width: 44px; padding: 0 12px; }
 }
 
 /* ---------- la barra de abajo (solo en el móvil) ---------- */
 .pn-barra { display: none; }
 @media (max-width: 700px) {
   body { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
-  .pn-barra { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;   /* cinco botones; seis con «Tablero» (solo admins) */
+  .pn-barra { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;   /* cinco botones: cuatro accesos y «Más» (la hoja con los secundarios y «Tablero» para admins) */
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
     background: var(--tray); border-top: 3px solid var(--outline); padding-bottom: env(safe-area-inset-bottom); }
-  .pn-barra a { min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  .pn-barra > a, .pn-barra > button { min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
     color: var(--ink); text-decoration: none; font-weight: 800; font-size: 12px; }
-  .pn-barra a[data-pn="votar"] { color: var(--gold); }
-  .pn-barra svg { width: 24px; height: 24px; }
-  .pn-barra a:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
+  .pn-barra > button { background: none; border: 0; padding: 0; font-family: inherit; cursor: pointer; }
+  .pn-barra a[data-pn="votar"] { color: var(--gold); }   /* la acción de la barra */
+  .pn-barra svg { width: 24px; height: 24px; padding: 3px 16px; border-radius: 999px; }
+  /* dónde estás / la hoja abierta: pastilla detrás del icono, sin cambiar el color */
+  .pn-barra > .on svg, .pn-barra > button[aria-expanded="true"] svg { background: var(--tray-hi); }
+  .pn-barra:has(> button[aria-expanded="true"]) > a.on svg { background: none; }   /* con la hoja abierta solo se marca «Más» */
+  .pn-barra > a:focus-visible, .pn-barra > button:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
+  /* la hoja de «Más»: sale encima de la barra */
+  .pn-mas { position: absolute; left: 0; right: 0; bottom: 100%; box-sizing: border-box; max-height: calc(100vh - 140px); overflow-y: auto;
+    background: var(--tray); border: 3px solid var(--outline); border-bottom: 0; border-radius: 18px 18px 0 0; padding: 8px 8px 4px; }
+  .pn-mas[hidden] { display: none; }
+  .pn-mas a { min-height: 52px; display: flex; align-items: center; gap: 14px; padding: 0 14px; border-radius: 12px;
+    color: var(--ink); text-decoration: none; font-weight: 800; font-size: 16px; }
+  .pn-mas a.on { background: var(--tray-hi); box-shadow: inset 4px 0 0 var(--player); }
+  .pn-mas svg { width: 24px; height: 24px; padding: 0; flex: none; }
+  .pn-mas a[href$="apoyanos/"] { color: var(--gold); }   /* la acción de la hoja, dorada como arriba */
+  .pn-mas a:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
   html #dev-boton { bottom: calc(76px + env(safe-area-inset-bottom)); }   /* el botón DEV (alfa y desarrollo) no tapa la barra; «html» para ganar a la regla que inyecta desarrollo.js */
 }

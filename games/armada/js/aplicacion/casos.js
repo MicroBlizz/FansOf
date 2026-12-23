@@ -7,6 +7,7 @@
 AR.creaCasos = cfg => {
   let combate = null;
   let seleccionada = null;   // el id de la nave propia que se manda
+  let pilotos = { jugador: false, enemigo: true };   // qué bando manda la IA (laboratorio, tarea 903): de serie, solo el enemigo
   let vistos = {};           // id -> los sectores apagados del escudo de cada nave propia o escoltada al empezar el turno: lo que ve la IA (tarea 743)
   const reglas = { mapa: cfg.mapa, turno: cfg.turno, movimiento: cfg.movimiento, choques: cfg.choques, escudo: cfg.escudo, proyectiles: cfg.proyectiles, ruta: cfg.ruta };
   const sinPartida = () => AR.error('sin-partida');
@@ -61,6 +62,16 @@ AR.creaCasos = cfg => {
     const blancos = [...combate.jugadores, ...combate.escoltadas];
     return AR.ia.planes(combate.enemigos, e => AR.turno.blanco(e, blancos), cfg.ia, cfg.mapa, vistos);
   }
+  // la IA manda también las naves propias (el piloto automático del laboratorio): cada una recibe la orden y la habilidad que le daría
+  // la IA contra su enemigo más cercano. Van fuera de la formación (casos.pilota las saca): en formación, la orden de una valdría para
+  // todas. La IA no apaga sectores del escudo (AR.ia.apagados), así que no hay nada más que aplicar
+  function ordenesPropias() {
+    const planes = AR.ia.planes(combate.jugadores, n => AR.turno.blanco(n, combate.enemigos), cfg.ia, cfg.mapa);
+    for (const [id, plan] of Object.entries(planes)) {
+      combate.planifica(id, { x: plan.x, y: plan.y, orientacion: plan.orientacion }, 'rapido', reglas);
+      if (plan.habilidad) combate.habilidad(id, true, reglas);
+    }
+  }
   // apunta cómo están los escudos de las naves propias y escoltadas al empezar el turno: la IA planifica con eso y no con lo que el jugador
   // enciende o apaga mientras planifica
   function mira() {
@@ -100,6 +111,7 @@ AR.creaCasos = cfg => {
       const r = AR.Combate.nuevo(cfg, cascos, enemigos, escenario);
       if (!r.ok) return r;
       combate = r.valor;
+      pilotos = { jugador: false, enemigo: true };   // fuera del laboratorio, la IA de siempre
       seleccionada = combate.jugadores[0].id;
       mira();
       return AR.ok(combate.fotos());
@@ -113,6 +125,21 @@ AR.creaCasos = cfg => {
       seleccionada = combate.jugadores[0].id;
       mira();
       return AR.ok(combate.fotos());
+    },
+    // las trampas del laboratorio para un bando ('jugador' o 'enemigo'): { escudo, invencible, recarga } (AR.Combate.trampea).
+    // Resultado: las trampas que quedan, o 'sin-partida' / 'bando-desconocido'
+    trampea(bando, trampas) {
+      return combate ? combate.trampea(bando, trampas) : sinPartida();
+    },
+    // si la IA manda (true) o no (false) las naves de un bando: sin IA, las enemigas se quedan sin órdenes nuevas (frenan y siguen
+    // disparando); con IA en el bando del jugador, sus naves reciben al confirmar la orden que les daría la IA (piloto automático).
+    // Al cambiar quién manda un bando, sus naves pierden la orden que llevaban (y las del jugador salen de la formación).
+    // Vale desde antes de montar el combate. Resultado: { jugador, enemigo }, o 'bando-desconocido'
+    pilota(bando, si) {
+      if (!Object.hasOwn(pilotos, bando)) return AR.error('bando-desconocido', { bando });
+      if (combate && pilotos[bando] !== Boolean(si)) combate.detiene(bando);
+      pilotos = { ...pilotos, [bando]: Boolean(si) };
+      return AR.ok({ ...pilotos });
     },
     // elige la nave propia que se manda. Resultado: su id, o 'sin-partida' / 'nave-desconocida' / 'nave-caida'
     selecciona(id) {
@@ -258,7 +285,8 @@ AR.creaCasos = cfg => {
       if (!combate) return sinPartida();
       if (combate.ganador) return AR.error('partida-acabada');
       combate.entran();   // los refuerzos de este turno reciben ya su orden
-      const r = combate.ejecuta(ordenesEnemigas(), reglas);
+      if (pilotos.jugador) ordenesPropias();
+      const r = combate.ejecuta(pilotos.enemigo ? ordenesEnemigas() : {}, reglas);
       mira();
       recoloca();
       return r;

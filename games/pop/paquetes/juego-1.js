@@ -718,16 +718,16 @@ const PP_COMP_MIS = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? (() =
 // Fans of Pop · COMPAÑERO DEL MUNDO DE NIEVE (datos; tarea 857, evento de Navidad): el muñeco de nieve del tramo 50 (su exclusivo es 'companero:copito'; el id del compañero es
 // `muneco` porque Copito ya es un amigo del Jardín). No se rescata, ni sale en cofres nuevos, ni en tienda: lo da el evento (js/comun/evento/evento-catalogo.js, ppViaGana) y su
 // vía es { t: 'evento' }. Ayuda con lo que sale en los niveles del evento (burbujas normales y dobles: su `salta` es el de Saltito). Mismo formato que la región 4 (HAB, DIBUJOS, INFO).
-// SOLO EN PRUEBAS (alfa y desarrollo, ppEsPruebas): fuera de ellas PP_COMP_EV es null y nada cambia. Dibujo de repuesto por código, de frente (js/comun/coleccion/pintar-companero.js,
+// Dibujo de repuesto por código, de frente (js/comun/coleccion/pintar-companero.js,
 // adorno 'nieve'); el de Yoshi, en img-liso/sl-muneco.png cuando llegue.
 'use strict';
-const PP_COMP_EV = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? (() => {
+const PP_COMP_EV = (() => {
   const f = Object.freeze;
   const HAB = f({});   // usa las de siempre (saltito)
   const DIBUJOS = f({ muneco: f({ nombre: 'Muñeco de Nieve', color: '#ffffff', color2: '#bfe9ff', pinta: '', fx: f({ salta: 12, golpes: 1 }) }) });
   const INFO = f({ muneco: f({ rar: 'e', pag: 'siempre', hab: 'saltito', via: f({ t: 'evento' }) }) });
   return f({ HAB, DIBUJOS, INFO, DE_EXCLUSIVO: f({ copito: 'muneco' }) });
-})() : null;
+})();
 
 ;
 // Fans of Pop · COMPAÑEROS PARA COLECCIONAR (datos; tarea #142, ADR 157): las páginas del álbum, la ficha de cada compañero (rareza,
@@ -3007,7 +3007,7 @@ const PP_PERFIL_CAT = Object.freeze({
     { id: 'agenda', nombre: 'Agenda de Lola', colores: ['#ffd166', '#ff8cc6', '#7ec8ff', '#7be0a0'], sellos: true, logro: 'agenda', agenda: true },
     // el del Mundo de Nieve (tarea 857, tramo 36 del evento): no se vende; es tuyo cuando el evento te lo entrega (SAVE.evento.exclusivos; yo.evento, ppEventoPerfil en
     // js/comun/evento/evento-catalogo.js; sin `logro`: el servidor aún no lo conoce). `evento`: su etiqueta y su aviso en el perfil. `alfa`: el evento solo sale en la alfa y en desarrollo
-    { id: 'acebo', nombre: 'Marco de acebo', colores: ['#d83a4a', '#2fa24f', '#ffd166'], adorno: 'acebo', img: 'pf-acebo', evento: true, premio: true, alfa: true },
+    { id: 'acebo', nombre: 'Marco de acebo', colores: ['#d83a4a', '#2fa24f', '#ffd166'], adorno: 'acebo', img: 'pf-acebo', evento: true, premio: true },
     { id: 'raid', pref: 'raid-', nombre: 'Raid', colores: ['#fff3a0', '#ffc22e', '#ff8a2a'], adorno: 'estrella', img: 'sl-ceo' },
   ],
   frase: [
@@ -3048,7 +3048,7 @@ const PP_PERFIL_CAT = Object.freeze({
     { id: 'cafe', nombre: 'Café', img: 'of-cafe', premio: true, tambien: 'churros', repuesto: 'taza', alfa: true },
     // el duende del Mundo de Nieve (tarea 857, tramo 10 del evento; su exclusivo 'avatar:duende'): una pegatina con el gorro de duende, de premio como las de arriba. `repuesto`:
     // dibujada por código (ppPfPegatina) hasta que Yoshi pinte su `img`. Es tuya cuando el evento te la entrega (yo.evento); `alfa`, como el evento
-    { id: 'duende', nombre: 'Duende', img: 'pg-duende', repuesto: 'duende', evento: true, premio: true, alfa: true },
+    { id: 'duende', nombre: 'Duende', img: 'pg-duende', repuesto: 'duende', evento: true, premio: true },
     { id: 'churros', nombre: 'Churros', img: 'of-churros', premio: true, repuesto: 'churros', alfa: true },
   ],
   efecto: [

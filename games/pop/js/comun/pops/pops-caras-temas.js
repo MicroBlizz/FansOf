@@ -26,6 +26,9 @@ const PP_POPS_CARAS = (() => {
       pulsada: [c('equis', 'pixel'), c('equis', 'o', 'chispa'), c('espiral', 'onda', 'chispa'), c('apretado', 'pixel')] },
     fiesta: { reposo: [c('estrella', 'abierta', 'destellos'), c('feliz', 'lengua', 'nota'), c('corazon', 'sonrisa', 'virutas'), c('guino', 'gato', 'nota')],
       pulsada: [c('apretado', 'abierta', 'destellos'), c('espiral', 'onda'), c('feliz', 'abierta', 'nota'), c('redondo', 'o', 'virutas')] },
+    // la Bola de Navidad y el Mundo de Nieve (tarea 857): nariz roja, copos, vaho y destellos de luces
+    navidad: { reposo: [c('estrella', 'sonrisa', 'narizroja'), c('feliz', 'abierta', 'copo'), c('corazon', 'gato', 'destellos'), c('guino', 'lengua', 'rubor')],
+      pulsada: [c('apretado', 'o', 'vaho'), c('dormido', 'punto', 'copo'), c('espiral', 'onda', 'destellos'), c('redondo', 'abierta', 'narizroja')] },
   };
   const POR_TEMA = {
     dulce: ['pasteleria', 'heladeria', 'macaron', 'helado'],
@@ -37,7 +40,8 @@ const PP_POPS_CARAS = (() => {
     brillo: ['cueva', 'tesoro'],
     sabio: ['biblioteca', 'castillo'],
     pixel: ['arcade'],
-    fiesta: ['feria', 'juguetes', 'liso', 'navidad'],
+    fiesta: ['feria', 'juguetes', 'liso'],
+    navidad: ['navidad'],
   };
   const TEMA_DE = Object.freeze(Object.fromEntries(Object.entries(POR_TEMA).flatMap(([t, ids]) => ids.map(id => [id, t]))));
   Object.values(TEMAS).forEach(Object.freeze);

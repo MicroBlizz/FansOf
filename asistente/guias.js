@@ -27,7 +27,7 @@ const ASISTENTE_GUIAS = [
     { donde: ['nav.pn-barra a[data-pn="novedades"]', '#pn-fila-novedades'], texto: 'Aquí ves lo último que hemos cambiado en cada juego.' },
   ] },
   { id: 'lore', titulo: 'La historia', pasos: [
-    { donde: ['nav.pn-barra a[data-pn="lore"]', 'nav.menu a[href$="lore/"]'], texto: 'Aquí te cuento quién es quién y por qué Microblizz nos quiere cerrar.' },
+    { donde: ['nav.pn-barra [data-pn="mas"]', 'nav.menu a[href$="lore/"]'], texto: 'Aquí te cuento quién es quién y por qué Microblizz nos quiere cerrar.' },
   ] },
   { id: 'idioma', titulo: 'Cambiar el idioma', pasos: [
     { donde: ['nav.menu .idiomas'], texto: 'Aquí cambias el idioma. Auto usa el de tu dispositivo.' },

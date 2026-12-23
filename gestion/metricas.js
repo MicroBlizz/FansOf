@@ -61,7 +61,28 @@ const GESTION_METRICAS = (() => {
     };
     GESTION_NAV.seccion({ id: 'metricas', pan: 'pan-metricas-juego', juego, etiqueta: 'Métricas', orden: orden == null ? 3 : orden, cargar });
   }
-  return { cifras, caja, tabla, vacio, pct, barras, pestana, presenciaDe, retencion, cargaPresencia, avisoPresencia, SIN_SQL };
+  // ---------- visitas de la web (servidor/343, core/js/sistema/visitas.js): portadas vistas, juegos abiertos y de dónde vienen ----------
+  const ORIGENES = { portada: 'La portada', web: 'Otra página nuestra', reddit: 'Reddit', itch: 'itch.io', discord: 'Discord', buscador: 'Un buscador', directo: 'Directo o sin saber', otro: 'Otra web' };
+  function visitas(V) {
+    const F = V.filas.filter(x => !x.alfa), dias = [...new Set(F.map(x => x.dia))];
+    if (!F.length) return caja('Visitas de la web (30 días)', vacio('Aún no hay visitas', 'Empiezan a contarse con la primera release que lleve el contador.'));
+    const portada = x => x.pagina === 'portada', juego = x => !portada(x);
+    const por = (L, campo) => [...new Set(L.map(x => x[campo]))].map(k => [k, suma(L, x => x[campo] === k)]).sort((a, b) => b[1] - a[1]);
+    const desdePortada = suma(F, x => juego(x) && x.origen === 'portada');
+    return caja('Visitas de la web (30 días)',
+      cifras([[suma(F, portada), 'portadas vistas'], [suma(F, juego), 'juegos abiertos'], [desdePortada, 'juegos abiertos desde la portada']])
+      + '<div style="margin-top:10px">' + barras(dias.map(dia => ({ dia, portada: suma(F, x => x.dia === dia && portada(x)), juego: suma(F, x => x.dia === dia && juego(x)) })),
+        [{ clave: 'portada', nombre: 'Portada', color: 'var(--suave)' }, { clave: 'juego', nombre: 'Juegos', color: 'var(--acento)' }]) + '</div>'
+      + '<div style="margin-top:10px">' + tabla(['De dónde llegan', 'Visitas'], por(F.filter(x => !['portada', 'web'].includes(x.origen)), 'origen').map(([k, n]) => [esc(ORIGENES[k] || k), fmt(n)])) + '</div>'
+      + '<div style="margin-top:10px">' + tabla(['Juego', 'Abierto'], por(F.filter(juego), 'pagina').map(([k, n]) => [esc(k), fmt(n)])) + '</div>',
+      'Cuenta veces, no personas: quien entra dos veces suma dos. Sin robots, sin recargas, sin las cuentas del equipo y sin quien tiene apagado «Datos de partida anónimos». Solo la web, no la app. No cuentan nueve prototipos antiguos que no usan lo común (docs/guia/core/visitas.md).');
+  }
+  // Si el SQL aún no está aplicado, un aviso en vez de romper el resto
+  async function cargaVisitas() {
+    try { return visitas(await rpc('gestion_visitas', { p_token: leerToken() })); }
+    catch (e) { return avisoPresencia(SIN_SQL.test(String(e.message)) ? 'El contador de visitas aún no está aplicado en el servidor (servidor/343-visitas-y-robots.sql).' : textoError(e)); }
+  }
+  return { visitas, cargaVisitas, cifras, caja, tabla, vacio, pct, barras, pestana, presenciaDe, retencion, cargaPresencia, avisoPresencia, SIN_SQL };
 })();
 
 // ---------- Global: lo común a todos los juegos ----------
@@ -89,9 +110,9 @@ const GESTION_METRICAS = (() => {
   async function cargar() {
     const cont = $('pan-metricas'); cont.innerHTML = '<div class="caja ayuda">Cargando…</div>';
     try {
-      const [D, pr] = await Promise.all([rpc('gestion_metricas', { p_token: leerToken() }), M.cargaPresencia()]);
+      const [D, pr, vis] = await Promise.all([rpc('gestion_metricas', { p_token: leerToken() }), M.cargaPresencia(), M.cargaVisitas()]);
       cont.innerHTML = '<details class="caja ayuda"><summary>Qué es esto: Métricas</summary> Números agregados de toda la web, sin ninguna persona identificada. Cada juego tiene su pestaña «Métricas» con las suyas.</details>'
-        + pintaUsuarios(D.usuarios) + pintaNuevos(D.usuarios.nuevos) + (pr.P ? M.presenciaDe(pr.P, '*') + M.retencion(pr.P) : M.avisoPresencia(pr.aviso)) + pintaCompras(D.compras) + pintaErrores(D.errores)
+        + vis + pintaUsuarios(D.usuarios) + pintaNuevos(D.usuarios.nuevos) + (pr.P ? M.presenciaDe(pr.P, '*') + M.retencion(pr.P) : M.avisoPresencia(pr.aviso)) + pintaCompras(D.compras) + pintaErrores(D.errores)
         + `<div class="meta">Generado ${fecha(D.generado)}. <button type="button" id="met-recargar">Recargar</button></div>`;
       $('met-recargar').onclick = cargar;
     } catch (e) { cont.innerHTML = `<div class="caja aviso">${M.SIN_SQL.test(String(e.message)) ? 'Las métricas aún no están aplicadas en el servidor (servidor/109-gestion-metricas.sql).' : esc(textoError(e))}</div>`; }

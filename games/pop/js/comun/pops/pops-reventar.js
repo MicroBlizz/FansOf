@@ -11,6 +11,7 @@ const PP_POPS_REVENTAR = (() => {
     campo: ['#ffb3d1', '#a8f0c6', '#fff3a0', '#ffffff'], calor: ['#ff9a3c', '#ffd23f', '#ff5b5b', '#fff3a0'],
     brillo: ['#7ff0e6', '#ffffff', '#ffb3d9'], sabio: ['#ffd23f', '#fff0c2', '#9fdcff'],
     pixel: ['#ffe066', '#5fe0ff', '#8be08b', '#ff7fb0'], fiesta: ['#ff5b6b', '#ffd23f', '#ffffff', '#9fdcff'],
+    navidad: ['#ff3b5c', '#3ec86a', '#ffffff', '#ffd23f'],
   });
   const ORO = '#ffd23f';
 
@@ -49,22 +50,60 @@ const PP_POPS_REVENTAR = (() => {
     sabio: f => { soplo(1800, 0.07, 0.07); tono('sine', f * 0.8, f * 1.2, 0.09, 0.02, 0.22); },
     pixel: f => [1, 1.5, 2].forEach((m, k) => tono('triangle', f * m, f * m, 0.03, k * 0.03, 0.14)),
     fiesta: f => { tono('triangle', f * 0.9, f * 2.1, 0.1, 0, 0.18); tono('sine', f * 0.6, f * 1.6, 0.08, 0.03, 0.2); },
+    // navideño (Pepins, 23-12-2026, «campanita suave»; antes cascabeles agudos que sonaban a grillo): un pop blandito y una campanita que canta la nota
+    navidad: f => { tono('sine', f * 0.7, f * 0.45, 0.1, 0, 0.2); tono('sine', f, f, 0.45, 0, 0.22); tono('sine', f * 2, f * 2, 0.25, 0, 0.05); },
   });
   const temaDe = id => PP_POPS_CARAS.TEMA_DE[id];
 
   // el nombre de cada sonido, para elegirlo en la pestaña Pops (tarea 863)
   const NOMBRES = Object.freeze({ dulce: 'Dulce', agua: 'Burbuja', frio: 'Cristal', espacio: 'Espacial', campo: 'Pradera', calor: 'Volcán',
-    brillo: 'Campanita', sabio: 'Libro', pixel: 'Píxel', fiesta: 'Fiesta' });
+    brillo: 'Campanita', sabio: 'Libro', pixel: 'Píxel', fiesta: 'Fiesta', navidad: 'Cascabel' });
 
+  // el sonido del nivel que se juega, si su estilo trae uno propio (el Mundo de Nieve, `sonido` en js/comun/mundos/estilo-mundo.js); manda sobre el del pop
+  function temaDelNivel() {
+    const jugando = typeof PP_PANT !== 'undefined' && PP_PANT.actual === 'sala' && PP_P && PP_P.T;
+    const tema = jugando ? ppEstiloDeTablero(PP_P.T).sonido : null;
+    return TIMBRES[tema] ? tema : null;
+  }
   // el tema que suena: el del pop prestado de la portada (tarea 850: suena como él), si no el sonido elegido (863), si no el del pop puesto
   function temaAhora(id) {
     const elegido = PP_POPS_JUEGO.sonido();
     if (PP_POPS_JUEGO.prestadoAhora() || !TIMBRES[elegido]) return id && temaDe(id);
     return elegido;
   }
+  // en el Mundo de Nieve cada pop toca la nota siguiente del villancico de su nivel (Pepins, 16-12-2026: «según vas pulsando suene la melodía»;
+  // «lo repartimos por los niveles del evento»). Seis, todos de dominio público y en versión nuestra (solo la melodía, por código): «Jingle Bells»
+  // (Pierpont, 1857), «Shchedryk» (Leontóvich, 1916: la de «Carol of the Bells», sin el arreglo de 1936), «Deck the Halls» (galés, popular),
+  // «We Wish You a Merry Christmas» (inglés, popular), «Noche de paz» (Gruber, 1818) y «Joy to the World» (Mason, 1839). Nivel 1 el primero,
+  // nivel 7 otra vez el primero. Las notas, en veces el do de base (520 Hz); _ las de la octava de abajo, 2 las de arriba
+  const [SOL_, LA_, SIB_, SI_, DO, RE, MIB, MI, FA, SOL, LA, SI, DO2, RE2, MI2, FA2] =
+    [3 / 4, 5 / 6, 9 / 10, 15 / 16, 1, 9 / 8, 6 / 5, 5 / 4, 4 / 3, 3 / 2, 5 / 3, 15 / 8, 2, 9 / 4, 5 / 2, 8 / 3];
+  const VILLANCICOS = Object.freeze([
+    [MI, MI, MI, MI, MI, MI, MI, SOL, DO, RE, MI, FA, FA, FA, FA, FA, MI, MI, MI, MI, MI, RE, RE, MI, RE, SOL,
+      MI, MI, MI, MI, MI, MI, MI, SOL, DO, RE, MI, FA, FA, FA, FA, FA, MI, MI, MI, SOL, SOL, FA, RE, DO],
+    [...[1, 2, 3, 4].flatMap(() => [SIB_, LA_, SIB_, SOL_]), ...[1, 2].flatMap(() => [RE, DO, RE, SIB_]), FA, MIB, RE, DO, SIB_, LA_, SIB_, SOL_],
+    [...[1, 2].flatMap(() => [SOL, FA, MI, RE, DO, RE, MI, DO, RE, MI, FA, RE, MI, RE, DO, SI_, DO]),
+      RE, MI, FA, RE, MI, FA, SOL, RE, MI, FA, SOL, LA, SI, DO2, SI, LA, SOL, SOL, FA, MI, RE, DO, RE, MI, DO, LA, LA, LA, LA, SOL, FA, MI, RE, DO],
+    [SOL_, DO, DO, RE, DO, SI_, LA_, LA_, LA_, RE, RE, MI, RE, DO, SI_, SOL_, SOL_, MI, MI, FA, MI, RE, DO, LA_, SOL_, SOL_, LA_, RE, SI_, DO],
+    [SOL, LA, SOL, MI, SOL, LA, SOL, MI, RE2, RE2, SI, DO2, DO2, SOL, LA, LA, DO2, SI, LA, SOL, LA, SOL, MI, LA, LA, DO2, SI, LA, SOL, LA, SOL, MI,
+      RE2, RE2, FA2, RE2, SI, DO2, MI2, DO2, SOL, MI, SOL, FA, RE, DO],
+    [DO2, SI, LA, SOL, FA, MI, RE, DO, SOL, LA, LA, SI, SI, DO2, DO2, DO2, SI, LA, SOL, SOL, FA, MI, DO2, DO2, SI, LA, SOL, SOL, FA, MI],
+  ].map(Object.freeze));
+  let paso = 0, sonando = null;
+  // la nota siguiente del villancico del nivel l (al cambiar de nivel, desde el principio)
+  function siguienteNota(l) {
+    const v = VILLANCICOS[((l || 1) - 1) % VILLANCICOS.length];
+    if (sonando !== v) { sonando = v; paso = 0; }
+    return v[paso++ % v.length];
+  }
   // suena con la nota `nota` (multiplicador de la escala) el tema de ahora; false si no hay ninguno. Se afina con el pop que lleves (o,
-  // sin pop, con el nombre del tema)
+  // sin pop, con el nombre del tema); en un nivel con sonido propio, su melodía
   function suena(nota) {
+    const delNivel = temaDelNivel();
+    if (delNivel) {
+      if (AC && !sonidoApagado()) TIMBRES[delNivel](520 * siguienteNota(PP_P.T.d.l));
+      return true;
+    }
     const id = PP_POPS_JUEGO.delMomento(), tema = temaAhora(id), timbre = tema && TIMBRES[tema];
     if (!timbre) return false;
     if (AC && !sonidoApagado()) timbre(520 * nota * afinado(id || tema));
@@ -83,5 +122,5 @@ const PP_POPS_REVENTAR = (() => {
     return PP_POPS_JUEGO.brillante(id) ? [...base, ORO] : base;
   }
 
-  return Object.freeze({ COLORES, TIMBRES, NOMBRES, afinado, suena, prueba, colores });
+  return Object.freeze({ COLORES, TIMBRES, NOMBRES, VILLANCICOS, afinado, suena, prueba, colores });
 })();

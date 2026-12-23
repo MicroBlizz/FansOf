@@ -7,6 +7,8 @@
 // pantalla necesita.
 'use strict';
 const SIN_MODULOS = Object.freeze({ cadencia: 1, recargaEscudo: 1, esperaEscudo: 0, esquiva: 0 });   // el ritmo de un casco sin módulos (AR.modulos)
+AR.TRAMPAS_APAGADAS = Object.freeze({ escudo: false, invencible: false, recarga: false });
+const SIN_TRAMPAS = AR.TRAMPAS_APAGADAS;
 AR.Nave = class Nave {
   #ficha;
   #sitio;
@@ -20,6 +22,7 @@ AR.Nave = class Nave {
   #torres;
   #capitan;
   #averias;
+  #trampas = SIN_TRAMPAS;   // trampas del laboratorio (AR.laboratorio): apagadas, la nave juega con las reglas de siempre
   #montaje;   // { base, catalogo, mov }: para rehacer las cifras cuando un módulo se apaga o vuelve (null si no lleva módulos que se averíen)
 
   constructor(ficha, sitio, defensas, antimisiles, torres, capitan, averias, montaje) {
@@ -115,7 +118,7 @@ AR.Nave = class Nave {
   // lo que la pantalla pinta: la ficha, el sitio, las defensas, la defensa puntual y una copia de las torres
   foto() {
     return { ...this.#ficha, ...this.#sitio, ...this.#vel, blanco: this.#blanco, fuego: this.#fuego, viva: this.viva, defensas: this.#defensas.estado(),
-      antimisiles: this.#antimisiles.estado(), capitan: this.#capitan.estado(), torres: this.#torres.map(t => t.foto()), averias: this.#averias.estado() };
+      antimisiles: this.#antimisiles.estado(), capitan: this.#capitan.estado(), torres: this.#torres.map(t => t.foto()), averias: this.#averias.estado(), trampas: this.#trampas };
   }
 
   // la orden es una pose { x, y, orientacion } con su modo ('rapido', 'frente' o 'blanco') y la forma de viajar ya resuelta (`viaje`:
@@ -184,6 +187,16 @@ AR.Nave = class Nave {
     const k = this.#capitan.factor('recarga') * this.#ficha.ritmo.cadencia;
     for (const t of this.#torres) t.enfria(dt * k);
   }
+  // las trampas del laboratorio: { escudo (siempre lleno), invencible (nunca cae), recarga (torres sin espera) }; lo que falte, apagado.
+  // Guarda una copia congelada
+  trampea(trampas) {
+    const t = trampas || {};
+    this.#trampas = Object.freeze({ escudo: Boolean(t.escudo), invencible: Boolean(t.invencible), recarga: Boolean(t.recarga) });
+    for (const torre of this.#torres) torre.instantanea(this.#trampas.recarga);
+    if (this.#trampas.escudo) this.#defensas.llena();
+    if (this.#trampas.invencible && this.viva) this.#defensas.restaura();   // una nave ya caída no vuelve
+  }
+  get trampas() { return this.#trampas; }
   // la habilidad del capitán: pedirla o retirarla para el turno que se planifica (resultado como AR.Capitan.pide), si está lista y su id
   pideHabilidad(si) { return this.#capitan.pide(si); }
   get capitan() { return this.#capitan.estado(); }
@@ -227,10 +240,13 @@ AR.Nave = class Nave {
   // quitado, roto }, o null)
   recibe(dano, tipo, desde, atraviesa) {
     const sector = AR.geo.sector(this.orientacion, AR.geo.rumbo(this, desde));
+    if (this.#trampas.escudo) this.#defensas.llena();
     const r = this.#defensas.recibe(dano, tipo, sector, atraviesa);
     if (!r.ok) return r;
     const averia = r.valor.casco > 0 && this.viva ? this.#averias.golpea(sector, r.valor.casco) : null;
     if (averia && averia.roto) this.#remonta();
+    if (this.#trampas.escudo) this.#defensas.llena();
+    if (this.#trampas.invencible) this.#defensas.restaura();
     return AR.ok({ sector, quitado: r.valor, averia });
   }
   // rehace las cifras de la nave con los módulos que funcionan ahora: maniobra, velocidad, ritmo, máximos de las defensas y cargas de la

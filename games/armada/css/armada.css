@@ -85,7 +85,22 @@ body { display: grid; place-items: center; min-height: 100vh; min-height: 100dvh
   font-size: clamp(10px, 1.15cqw, 15px); }
 .ar-lab-panel[hidden] { display: none; }
 .ar-lab-montaje { bottom: 3%; }
-.ar-lab-inspector { max-height: 56%; }
+.ar-lab-lado { max-height: 60%; }
+.ar-lab-pestanas { display: flex; gap: 6px; margin-bottom: 6px; }
+.ar-lab-pestanas .ar-pulsado, .ar-lab-trampas .ar-pulsado { background: var(--gold); color: var(--outline); }
+.ar-lab-lado > [hidden] { display: none; }
+.ar-lab-golpe { margin: 0 0 6px; padding-left: 6px; border-left: 3px solid var(--ink-dim); }
+.ar-lab-golpe b { display: block; }
+.ar-lab-tipo-energia { border-left-color: #7ad7ff; }
+.ar-lab-tipo-cinetica { border-left-color: #f4f1e8; }
+.ar-lab-tipo-explosiva { border-left-color: #ff8a3c; }
+.ar-lab-total { color: var(--gold); font-weight: 700; }
+.ar-lab-trampas { left: 16%; right: auto; top: 26%; width: 40%; }
+.ar-lab-trampas .ar-fila { justify-content: flex-start; }
+.ar-lab-hechos .ar-pulsado { background: var(--gold); color: var(--outline); }
+.ar-lab-hechos { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin: 6px 0; }
+.ar-lab-hechos .ar-lab-campo { flex: 1 1 100%; }
+.ar-lab-acciones { grid-column: 1 / -1; justify-content: flex-start; }
 .ar-lab-panel h3 { margin: 0 0 6px; font-family: var(--font-display); color: var(--gold); font-size: 1.3em; }
 .ar-lab-panel h4 { margin: 6px 0 2px; color: var(--ink-dim); letter-spacing: 0.08em; font-size: 0.9em; }
 .ar-lab-panel p { margin: 0 0 6px; line-height: 1.3; }

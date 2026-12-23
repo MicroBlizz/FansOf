@@ -176,6 +176,11 @@ AR.Defensas = class Defensas {
     for (const s of AR.SECTORES) this.#escudo[s] = this.#tope[s];
   }
 
+  // deja el blindaje y el casco en su máximo, también si la nave estaba destruida (la trampa `invencible` del laboratorio)
+  restaura() {
+    this.#resto = { blindaje: this.#max.blindaje, casco: this.#max.casco };
+  }
+
   // bloquea la recarga de un sector `segundos` (el EMP): si ya estaba bloqueado se queda el bloqueo más largo.
   // Resultado: los segundos que le quedan, o 'sector-desconocido' / 'bloqueo-invalido'
   bloquea(sector, segundos) {

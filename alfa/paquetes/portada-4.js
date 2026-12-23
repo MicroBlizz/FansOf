@@ -590,7 +590,7 @@ const TARJETAS = [...document.querySelectorAll('section.game')];
 AGRUPAR.colocar(TARJETAS);
 function datosDe(s) {
   return {
-    id: s.id, nombre: s.querySelector('h2').textContent, texto: s.querySelector('p').textContent, jugar: s.querySelector('a.play').getAttribute('href'), apk: s.dataset.apk || '', android: (s.querySelector('a.android') || { getAttribute: () => '' }).getAttribute('href') || '',
+    id: s.id, nombre: s.querySelector('h2').textContent, texto: s.querySelector('p').textContent, jugar: s.querySelector('a.play').getAttribute('href'), apk: s.dataset.apk || '', android: (s.querySelector('a.android') || { getAttribute: () => '' }).getAttribute('href') || '', guia: (s.querySelector('a.guia') || { getAttribute: () => '' }).getAttribute('href') || '',
     color: s.style.getPropertyValue('--wc'), tipo: s.dataset.tipo || '', horizontal: 'horizontal' in s.dataset, archivo: s.dataset.archivo || '',
     etiquetas: (s.dataset.etiquetas || '').split('·').map(x => x.trim()).filter(Boolean),
     capturas: (s.dataset.capturas || '').split(/\s+/).filter(Boolean).map(f => CAPTURAS + f),
@@ -726,6 +726,9 @@ function abrirFicha(id, desdeHash, animada, origen) {   // origen: la tarjeta qu
   const android = document.getElementById('fi-android');   // ANDROID: solo en los juegos con prueba cerrada en Google Play (la tarjeta lleva a.android hacia beta/#<id>, juegos.json lo comprueba)
   android.hidden = !d.android;
   if (d.android) android.href = d.android;
+  const guia = document.getElementById('fi-guia');   // CÓMO SE JUEGA: solo en los juegos con página de texto (la tarjeta lleva a.guia hacia juegos/<id>/, lo comprueba tests/web/paginas-juegos.test.mjs)
+  guia.hidden = !d.guia;
+  if (d.guia) guia.href = d.guia;
   document.getElementById('fi-ver').textContent = (e && e.ver) || '—';
   document.getElementById('fi-tipo').textContent = d.tipo || '—';
   document.getElementById('fi-texto').textContent = d.texto;

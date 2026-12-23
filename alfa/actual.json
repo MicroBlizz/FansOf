@@ -1,8 +1,8 @@
 {
- "build": 2038,
- "hash": "2020009",
- "fecha": "2026-12-23T15:18:45Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/admob-motivo-visible",
+ "build": 2039,
+ "hash": "785e830",
+ "fecha": "2026-12-23T15:57:00Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-q0mtkz",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

@@ -126,13 +126,13 @@ const PP_POPS_JUEGO = (() => {
 
   const popDelMundo = m => (PP_POPS.find(p => p.tipo === 'mundo' && p.mundo === m) || PP_POPS.find(p => p.mundo === m) || {}).id;
   function estiloDelMundo(estilo, mundo) {
-    const clave = 'mundo|' + mundo;
+    const clave = 'mundo|' + mundo + '|' + (estilo && estilo.burbuja);   // el Mundo de Nieve presta el índice de la Heladería pero trae su propio estilo
     if (!estilos.has(clave)) estilos.set(clave, armaDelMundo(estilo || PP_ESTILO_DEFECTO, mundo));
     return estilos.get(clave);
   }
   function armaDelMundo(estilo, mundo) {
     const propia = estilo.caritas && estilo.caritas.propia, sinCara = propia ? estilo.burbuja : null;   // 'macaron' o 'helado'
-    const tema = sinCara || (mundo === 0 ? 'boton' : popDelMundo(mundo)) || 'liso';
+    const tema = sinCara || (estilo.caritas && estilo.caritas.pop) || (mundo === 0 ? 'boton' : popDelMundo(mundo)) || 'liso';   // `pop`: un mundo fuera de PP_MUNDOS trae las caras de su pop
     if (sinCara) carga(sinCara);
     // pulsada con la cara oscura (Pepins, 13-12-2026: la blanca en un pop claro «es raro»); el mundo que ya traía la suya (el botón), la suya
     const caritas = Object.freeze({ variadas: true, sitio: 'centro', tema, tinta: null, tintaPulsada: (estilo.caritas && estilo.caritas.tintaPulsada) || null });

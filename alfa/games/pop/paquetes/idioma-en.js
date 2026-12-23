@@ -612,6 +612,9 @@ IDIOMA.add({
   "Mundo de Nieve": "Snow World",
   "SOLO NAVIDAD": "CHRISTMAS ONLY",
   "¡Premio de Navidad!": "Christmas prize!",
+  "¡Sorpresa de Navidad!": "Christmas surprise!",
+  "+{n} Muñeco de Nieve repetido": "+{n} duplicate Snowman",
+  "Cada {n} copos más: un Muñeco de Nieve repetido": "Every {n} more snowflakes: a duplicate Snowman",
   "¡Nuevo! {n}": "New! {n}",
   "Duende": "Elf",
   "Bola de Navidad": "Christmas bauble",
@@ -1569,7 +1572,7 @@ IDIOMA.add({
   "¡Cada mundo que ganas te da su pop!": "Every world you beat gives you its pop!",
   "Haz pop con uno puesto: gana estrellas.": "Pop bubbles while wearing one: it earns stars.",
   "Sonido al hacer pop": "Pop sound", "El de tu pop": "Your pop's", "Dulce": "Sweet", "Burbuja": "Bubble", "Cristal": "Crystal", "Espacial": "Space",
-  "Pradera": "Meadow", "Volcán": "Volcano", "Campanita": "Little bell", "Libro": "Book", "Píxel": "Pixel", "Fiesta": "Party",
+  "Pradera": "Meadow", "Volcán": "Volcano", "Campanita": "Little bell", "Libro": "Book", "Píxel": "Pixel", "Fiesta": "Party", "Cascabel": "Jingle bell",
 });
 
 ;

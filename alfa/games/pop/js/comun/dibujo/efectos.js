@@ -23,12 +23,12 @@ function ppFxToque(T, i, r) {
   PP_ESPACIO_DIBUJO.toque(T, i, r);   // región 4: el aro del planeta y el destello de los agujeros (js/comun/dibujo/espacio-dibujo.js)
   for (const j of r.pops) { PP_FX.celdas[j] = { t: 0, dir: 'pop', demora: j === i ? 0 : 0.05 }; }
   for (const j of r.subes) { PP_FX.celdas[j] = { t: 0, dir: 'sube', demora: j === i ? 0 : 0.05 }; }
-  // las dobles que pierden la nata: rebotan (como al subir) y sueltan nata y virutas
-  const gg = ppGeom(n);
+  // las dobles que pierden la nata: rebotan (como al subir) y sueltan nata y virutas; en el Mundo de Nieve, un «puf» de nieve (más copos, blancos)
+  const gg = ppGeom(n), estilo = ppEstiloDeTablero(T), puf = !!estilo.nevada;
   for (const j of r.grietas || []) {
     PP_FX.celdas[j] = { t: 0, dir: 'sube', demora: j === i ? 0 : 0.05 };
     const [cx, cy] = ppCentro(gg, j);
-    for (let k = 0; k < 9; k++) { const a = rand(0, Math.PI * 2), v = rand(80, 220); PP_FX.parts.push({ x: cx, y: cy - 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 160, r: rand(3, 6), t: 0, vida: rand(0.4, 0.7), col: ['#ffffff', '#fff3d6', '#ff6ec7', '#5be7ff', '#ffd64a'][k % 5] }); }
+    for (let k = 0; k < (puf ? 16 : 9); k++) { const a = rand(0, Math.PI * 2), v = rand(80, 220); PP_FX.parts.push({ x: cx, y: cy - 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 160, r: rand(3, 6), t: 0, vida: rand(0.4, 0.7), col: puf ? ['#ffffff', '#eaf6ff', '#d6eeff'][k % 3] : ['#ffffff', '#fff3d6', '#ff6ec7', '#5be7ff', '#ffd64a'][k % 5], ...(puf && k % 2 ? { forma: 'copo' } : {}) }); }
     setTimeout(() => play('ppUnpop', j), 30);
   }
   // sonidos: el pop de la tocada primero, las vecinas un pelín después
@@ -36,7 +36,7 @@ function ppFxToque(T, i, r) {
   r.subes.forEach((j, k) => setTimeout(() => play('ppUnpop', j), 60 + k * 20));
   ppVibra(r.pops.length > 2 ? 18 : 10);
   PP_FX.temblor = Math.max(PP_FX.temblor, 0.25 + 0.08 * r.pops.length);
-  ppFxVida(n, r.pops);
+  ppFxVida(n, r.pops, estilo);
   // gotitas de gelatina desde cada burbuja reventada
   const g = ppGeom(n);
   for (const j of r.pops) {
@@ -51,11 +51,12 @@ function ppFxToque(T, i, r) {
   }
 }
 // «vida al hacer pop» (tarea #110): chispas pastel en círculo desde cada burbuja que hace pop y el botecito de la bandeja
-function ppFxVida(n, pops) {
+// `estilo`: el del tablero; si trae `chispas` (el Mundo de Nieve), sus colores y sus formas mandan sobre los del pop puesto
+function ppFxVida(n, pops, estilo = null) {
   PP_FX.bote = 0;
-  const g = ppGeom(n);
-  const colores = PP_POPS_REVENTAR.colores() || undefined;   // las del pop puesto (js/comun/pops/pops-reventar.js)
-  for (const j of pops) { const [cx, cy] = ppCentro(g, j); PP_FX.parts.push(...PP_CHISPAS.chispas(cx, cy, Math.random, colores)); }
+  const g = ppGeom(n), suyas = estilo && estilo.chispas;
+  const colores = (suyas && PP_POPS_REVENTAR.COLORES[suyas.colores]) || PP_POPS_REVENTAR.colores() || undefined;   // las del pop puesto (js/comun/pops/pops-reventar.js)
+  for (const j of pops) { const [cx, cy] = ppCentro(g, j); PP_FX.parts.push(...PP_CHISPAS.chispas(cx, cy, Math.random, colores, suyas ? suyas.formas : null)); }
   PP_FX.parts = PP_CHISPAS.recorta(PP_FX.parts);
 }
 // cuánto baja el tablero ahora mismo por el botecito (píxeles de diseño; 0 si no toca): lo usa el dibujo de la sala

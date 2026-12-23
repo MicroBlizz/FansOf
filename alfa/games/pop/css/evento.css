@@ -142,3 +142,35 @@
 .pp-ev-flocada .pp-ev-regalo { object-position: 50% 100%; }
 .pp-ev-tramo.pp-ev-excl em { top: 0; left: 50%; transform: translateX(-50%); }
 .pp-ev-tramo .pp-ev-recoge { bottom: -12px; left: 50%; transform: translateX(-50%); }
+
+/* el mundo entero flocado (Pepins, 16-12-2026, «todo flocado»; arte de Yoshi en img-liso/ev-*, preparar_evento_mundo.py): solo con .pp-ev-entero (evento-pantalla.js) */
+.pp-ev-pinguino { display: none; }
+.pp-ev-entero .pp-ev-pinguino { display: block; position: absolute; z-index: 2; left: 31%; top: -4%; width: 50px; pointer-events: none; filter: drop-shadow(0 3px 2px rgba(60, 20, 30, 0.35)); }
+.pp-ev-pinguino img { display: block; width: 100%; }
+/* ganado el nivel 12: tiembla de rabia y le sale humo de la cabeza */
+.pp-ev-enfadado img { animation: pp-ev-rabia 0.5s ease-in-out infinite; }
+.pp-ev-enfadado::before, .pp-ev-enfadado::after { content: ''; position: absolute; top: 6%; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #ffd0d8; opacity: 0; animation: pp-ev-humo 1.4s ease-out infinite; }
+.pp-ev-enfadado::before { left: 18%; }
+.pp-ev-enfadado::after { right: 18%; animation-delay: 0.7s; }
+@keyframes pp-ev-rabia { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+@keyframes pp-ev-humo { 0% { transform: translateY(0) scale(0.5); opacity: 0.9; } 100% { transform: translateY(-26px) scale(1.3); opacity: 0; } }
+.pp-ev-entero > .pp-ev-marco { border: 22px solid transparent; border-image: var(--pp-img-ev-borde, url(../img-liso/ev-borde.png)) 120 / 22px round; }
+.pp-ev-entero .pp-ev-nodo { width: 58px; height: 72px; margin: -40px 0 0 -29px; border-radius: 0; box-shadow: none; background: var(--pp-img-ev-nodo-rojo, url(../img-liso/ev-nodo-rojo.png)) center / contain no-repeat; justify-content: flex-end; padding-bottom: 8px; }
+.pp-ev-entero .pp-ev-c1 { background-image: var(--pp-img-ev-nodo-verde, url(../img-liso/ev-nodo-verde.png)); }
+.pp-ev-entero .pp-ev-c2 { background-image: var(--pp-img-ev-nodo-oro, url(../img-liso/ev-nodo-oro.png)); }
+.pp-ev-entero .pp-ev-c3 { background-image: var(--pp-img-ev-nodo-rosa, url(../img-liso/ev-nodo-rosa.png)); }
+.pp-ev-entero .pp-ev-jefe { width: 70px; height: 82px; margin: -46px 0 0 -35px; background-image: var(--pp-img-ev-nodo-jefe, url(../img-liso/ev-nodo-jefe.png)); }
+.pp-ev-entero .pp-ev-nodo::before, .pp-ev-entero .pp-ev-nodo::after, .pp-ev-entero .pp-ev-corona { display: none; }
+.pp-ev-entero .pp-ev-pendiente { opacity: 0.6; }
+.pp-ev-entero .pp-ev-siguiente { box-shadow: none; filter: drop-shadow(0 0 8px #ffe066) drop-shadow(0 0 4px #fff); }
+.pp-ev-entero .pp-ev-progreso { height: 44px; border-radius: 0; background: none; overflow: visible; box-shadow: none; border: 14px solid transparent; border-image: var(--pp-img-ev-barra-marco, url(../img-liso/ev-barra-marco.png)) 140 160 / 14px 26px stretch; }
+.pp-ev-entero .pp-ev-progreso i { top: -2px; bottom: -2px; left: -6px; border-radius: 8px; background: var(--pp-img-ev-barra-relleno, url(../img-liso/ev-barra-relleno.png)) 0 0 / 32px; }
+.pp-ev-entero .pp-ev-progreso span { margin: -12px 0; height: 40px; }
+
+/* Lola con gorro de Papá Noel durante el evento (ppEventoGorroLola) */
+#pp-lola-cara { position: relative; }
+.pp-lola-gorro { position: absolute; z-index: 1; left: 22%; top: -18%; width: 56%; transform: rotate(-14deg); pointer-events: none; }
+.pp-lola-gorro svg { display: block; width: 100%; height: auto; }
+
+/* con la barra llena: el aviso de los Muñecos de Nieve repetidos (ppEventoBarra) */
+.pp-ev-extra { margin: 0; text-align: center; font-weight: 700; font-size: 15px; color: #b3122f; background: #fff; border-radius: 999px; padding: 4px 10px; box-shadow: 0 0 0 2px #ffb3c1; }

@@ -33,7 +33,7 @@ const PP_EVENTO_VISTA = Object.freeze((() => {
   // los copos de lo que acaba de pasar en el nivel (T.evento de ppEventoHecha: { n, subio } o null)
   function linea(ev) {
     if (!ev || !(ev.n > 0)) return null;
-    return Object.freeze({ n: ev.n, uno: ev.n === 1, nuevo: ev.subio > 0 });
+    return Object.freeze({ n: ev.n, uno: ev.n === 1, nuevo: ev.subio > 0, extras: ev.extras > 0 ? ev.extras : 0 });
   }
   // lo que hace SIGUIENTE tras ganar el nivel l de `total`: el siguiente nivel o, tras el último, volver a la ventana del evento
   function siguiente(l, total) {

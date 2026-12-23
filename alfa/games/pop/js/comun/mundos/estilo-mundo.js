@@ -78,25 +78,39 @@ const PP_MARCOS_MUNDO = Object.freeze({
   39: marcoDe('tablero-portal', '#34517a', ['hsl(214 40% 80%)', 'hsl(214 45% 72%)']),   // portal
 });
 // el estilo de cada mundo: el de por código (0 a 2) y, en todos, su marco
-const PP_ESTILO_MUNDO = Object.freeze(Object.fromEntries(Object.entries(PP_MARCOS_MUNDO)
-  .map(([i, marco]) => [i, Object.freeze({ ...(ESTILO_BASE[i] || PP_ESTILO_DEFECTO), marco })])));
+// el Mundo de Nieve (evento de Navidad, tarea 857; Pepins 16-12-2026, «todo flocado»), fuera de PP_MUNDOS con clave de texto: bolas de Navidad
+// flocadas de Yoshi (bm-navidad-<color>-*) en solo 3 colores, así que cada color de fila pasa a uno de los suyos (`colores`, en el orden de
+// PP_COLORES: rojo, blanco, verde y vuelta), con su doble propia (`doble`, la de nieve encima), su sonido al reventar (`sonido`, el cascabel de
+// js/comun/pops/pops-reventar.js), las caras del pop Bola de Navidad (`caritas.pop`) y su tablero de fieltro rojo con copos
+const ESTILO_NIEVE = Object.freeze({
+  ...PP_ESTILO_DEFECTO, burbuja: 'navidad', doble: true, sonido: 'navidad',
+  // `nevada`: copos que caen sobre el tablero y «puf» de nieve en las dobles; `chispas`: sus colores (tema de pops-reventar.js) y sus formas (navidad-fx.js)
+  nevada: true, chispas: Object.freeze({ colores: 'navidad', formas: Object.freeze(['copo', 'estrella']) }),
+  colores: Object.freeze({ rosa: 'rojo', cielo: 'blanco', amarillo: 'verde', menta: 'rojo', melocoton: 'blanco', azul: 'verde' }),
+  caritas: Object.freeze({ sitio: 'centro', variadas: true, tintaPulsada: '#ffeef3', pop: 'navidad' }),
+  marco: marcoDe('tablero-nieve', '#b3122f', ['hsl(352 75% 93%)', 'hsl(140 45% 88%)']),
+});
+const PP_ESTILO_MUNDO = Object.freeze({ ...Object.fromEntries(Object.entries(PP_MARCOS_MUNDO)
+  .map(([i, marco]) => [i, Object.freeze({ ...(ESTILO_BASE[i] || PP_ESTILO_DEFECTO), marco })])), nieve: ESTILO_NIEVE });
 
-// El estilo del mundo (su índice en PP_MUNDOS) si tiene entrada; si no, el de siempre
+// El estilo del mundo (su índice en PP_MUNDOS, o la clave de un mundo fuera de PP_MUNDOS como 'nieve') si tiene entrada; si no, el de siempre
 function ppEstiloDe(mundo) {
   if (!Object.hasOwn(PP_ESTILO_MUNDO, mundo)) return PP_ESTILO_DEFECTO;
   return PP_ESTILO_MUNDO[mundo];
 }
 
 // El nombre del dibujo de una burbuja: `estado` es 'arriba', 'abajo' o 'doble'. Sin estilo de burbuja, el de siempre ('b-rosa-arriba').
-// La doble aún no tiene dibujo propio en ningún estilo: sale la de siempre.
+// La doble solo tiene dibujo propio en un estilo con `doble` (el Mundo de Nieve); si no, sale la de siempre. Un estilo con `colores` pinta cada color de fila con uno suyo.
 function ppSpriteDeEstilo(estilo, color, estado) {
-  const propia = estilo && estilo.burbuja && estado !== 'doble';
-  return (propia ? 'bm-' + estilo.burbuja + '-' : 'b-') + color + '-' + estado;
+  const propia = estilo && estilo.burbuja && (estado !== 'doble' || estilo.doble);
+  if (!propia) return 'b-' + color + '-' + estado;
+  const suyo = estilo.colores && Object.hasOwn(estilo.colores, color) ? estilo.colores[color] : color;
+  return 'bm-' + estilo.burbuja + '-' + suyo + '-' + estado;
 }
 
-// El estilo del tablero que se está jugando: el de su mundo (T.d.mundo); un tablero sin nivel (portada, duelos) va como siempre
+// El estilo del tablero que se está jugando: el de su ficha (T.d.estilo, un mundo fuera de PP_MUNDOS) o el de su mundo (T.d.mundo); un tablero sin nivel (portada, duelos) va como siempre
 function ppEstiloDeTablero(T) {
-  return ppEstiloDe(T && T.d ? T.d.mundo : -1);
+  return ppEstiloDe(T && T.d ? (T.d.estilo || T.d.mundo) : -1);
 }
 
 // Qué bandeja lleva el tablero (dominio): `idPuesta` es la bandeja que lleva puesta el jugador. Una comprada manda siempre (la

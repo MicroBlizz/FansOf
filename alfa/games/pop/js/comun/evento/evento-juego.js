@@ -19,10 +19,12 @@ function ppEventoGana(estrellas, jefe, l) {
   if (!v.abierta) return null;
   const n = PP_EVENTO.copos(estrellas, jefe), r = PP_EVENTO.suma(SAVE.evento.estado, n);
   if (!r.ok) return null;
-  SAVE.evento.estado = r.estado;
+  const x = PP_EVENTO.daExtras(r.estado);   // pasados los 50 copos, un Muñeco de Nieve repetido cada 5
+  SAVE.evento.estado = x.estado;
+  for (let k = 0; k < x.n; k++) ppViaGana(PP_EVENTO.EXTRA.companero);
   SAVE.evento.estrellas[l] = Math.max(SAVE.evento.estrellas[l] || 0, estrellas);
   ppGuarda();
-  return { n, subio: r.subio };
+  return { n, subio: r.subio, extras: x.n };
 }
 // el final de un nivel del evento (lo llama ppSalaHecha): solo copos, sin premio de camino, tickets ni pase
 function ppEventoHecha(T) {

@@ -1,8 +1,8 @@
 {
- "build": 2041,
- "hash": "e01249c",
- "fecha": "2026-12-23T16:55:59Z",
- "mensaje": "La vuelta atrás del SQL 343 deja enviar_presencia letra por letra como en producción (tarea 594 del tablero)",
+ "build": 2042,
+ "hash": "2562c5e",
+ "fecha": "2026-12-23T20:27:09Z",
+ "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

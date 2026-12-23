@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-3.js (construir, ADR 276): 24 archivos; la tabla de líneas va en games/pop/paquetes/juego-3.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-3.js (construir, ADR 276): 25 archivos; la tabla de líneas va en games/pop/paquetes/juego-3.js.lineas.json
 // Fans of Pop · lo nuevo de Yoshi (Pepins, 28-11-2026; siempre activo, su flag se retiró el 01-12-2026): caminos y plataformas de 9 mundos (tarea 324; Pastelería y Playa, 05-12-2026),
 // la Pesadilla del Jardín pintada (425) y bichos sin cara (426).
 // Sus dibujos se piden la primera vez que se pintan (sin esperar en la splash) y cada pieza usa lo suyo en cuanto llega. Quien lo usa: js/comun/camino/mapa.js y js/comun/dibujo/pintar.js.
@@ -671,6 +671,24 @@ function cancionSitio(clave, d) {
 })();
 
 ;
+// Fans Of · CANCIONES DE LOS MUNDOS EVENTO (ADR 299): como las de los sitios (canciones-1.js), una por mundo evento, hecha por código.
+// Quedan en TRACKS como 'mundo-<clave>', con la clave del fondo del mundo sin «fondo-». Melodías propias, sin copiar ningún villancico.
+'use strict';
+(() => {
+  // MUNDO DE NIEVE (evento de Navidad de Fans of Pop, tarea 857): campanillas de trineo con cascabel a contratiempo
+  cancionSitio('nieve', { gana: 1.76, inst: 'campanillas', bpm: 132, tonic: 55, scale: 'maj', prog: [0, 3, 4, 0], swing: 0.1, dv: 0.4,
+    pad: { wave: 'sine', vol: 0.22, lp: 1500, att: 0.2 },
+    bass: { wave: 'sine', vol: 0.42, seq: 'r . . . f . . . r . . . f . o .' },
+    arp: { wave: 'triangle', vol: 0.04, lp: 2000, oct: 14, gate: 0.3, seq: '0 . 2 . 4 . 2 . 0 . 2 . 4 . 7 .' },
+    drums: { k: 'x.......x.......', h: '..x...x...x...x.' },
+    lead: { vol: 0.22, oct: 7, seq: [
+      '4 . 4 . 5 . 7 . 6 . 4 . 2 . . .',
+      '3 . 3 . 4 . 6 . 5 - - . . . . .',
+      '4 . 5 . 7 . 9 . 8 . 7 . 5 . 7 .',
+      '6 . 4 . 5 . 2 . 0 - - - . . . .'] } });
+})();
+
+;
 // Fans of Pop · MEMORIA, LOS INSTRUMENTOS (tarea #141 fase 1): cada mundo suena con el suyo, hecho por código como la caja de música
 // de siempre (js/comun/dibujo/sonidos.js): solo ondas suaves (seno y triángulo) con su envolvente, cortas y bonitas. Cada instrumento es una lista de
 // parciales (el formato, en core/js/serie/musica-mundos/instrumentos.js). Qué instrumento tiene cada mundo lo dice PP_CFG.memoria.instrumentos.
@@ -698,16 +716,22 @@ function ppParcial(out, I, f, v, d, onda, t) {
 // Las canciones están en core (core/js/serie/musica-mundos/, 'mundo-<clave>' en TRACKS); la clave es el fondo del mundo sin «fondo-»
 // (así no depende del orden de los mundos). Para todos desde el 05-12-2026 (Pepins, tarea 624).
 'use strict';
+// el nombre de la canción de un fondo ('fondo-nieve' → 'mundo-nieve'), o null si no tiene
+function ppCancionDeFondo(fondo) {
+  const nombre = fondo ? 'mundo-' + fondo.replace(/^fondo-/, '') : null;
+  return nombre && TRACKS[nombre] ? nombre : null;
+}
 // el nombre de la canción del mundo m (índice de PP_MUNDOS), o null si no tiene
 function ppCancionDe(m) {
-  const w = m == null ? null : PP_MUNDOS[m], nombre = w && w.fondo ? 'mundo-' + w.fondo.replace(/^fondo-/, '') : null;
-  return nombre && TRACKS[nombre] ? nombre : null;
+  const w = m == null ? null : PP_MUNDOS[m];
+  return ppCancionDeFondo(w && w.fondo);
 }
 // lo que debe sonar: donde iba la del menú, la del mundo que está en pantalla (su camino o un nivel suyo; `pantalla` y `mundo` los da
 // el bucle de js/principal.js con ppMundoEnPantalla). En el modo memoria no: allí hay que escuchar las notas del juego
-function ppMusicaDeAqui(quiere, pantalla, mundo) {
+// `fondo`: el de un nivel de mundo evento, que trae su canción aunque preste el índice de otro mundo (el Mundo de Nieve, tarea 857)
+function ppMusicaDeAqui(quiere, pantalla, mundo, fondo = null) {
   if (quiere !== 'menu' || (pantalla !== 'mapa' && pantalla !== 'sala')) return quiere;
-  return ppCancionDe(mundo) || quiere;
+  return ppCancionDeFondo(fondo) || ppCancionDe(mundo) || quiere;
 }
 
 ;

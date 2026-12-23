@@ -79,6 +79,7 @@
     'js/sistema/feedback.js',      // la pestaña de feedback (ideas, fallos y opiniones, con permiso de contacto por email)
     'js/sistema/rendimiento.js',   // contador de fps y envío anónimo de rendimiento (lo activa cada juego)
     'js/sistema/presencia.js',     // el pulso anónimo cada minuto (conectados, jugadores por día, retención) tras el flag «presencia»; arranca solo
+    'js/sistema/visitas.js',       // suma 1 al contador anónimo de juegos abiertos y de dónde vienen (ADR 447); arranca solo
     'js/sistema/atras.js',         // el botón atrás del móvil le pregunta al juego (hook 'atras') en vez de sacarte de él (ADR 242)
     'js/sistema/actualizar.js',    // la versión nueva de Google Play sin salir del juego, en la app de Android (hook 'actualizacion-lista', tarea 729)
     'js/sistema/actualizar-dev.js', // su diagnóstico en el panel DEV: versión de la app y qué respondió Google (tarea 777)
@@ -140,6 +141,7 @@
     'js/sistema/feedback.js',      // la pestaña de feedback (ideas, fallos y opiniones, con permiso de contacto por email)
     'js/sistema/rendimiento.js',   // contador de fps y envío anónimo de rendimiento (lo activa cada juego)
     'js/sistema/presencia.js',     // el pulso anónimo cada minuto (conectados, jugadores por día, retención) tras el flag «presencia»; arranca solo
+    'js/sistema/visitas.js',       // suma 1 al contador anónimo de juegos abiertos y de dónde vienen (ADR 447); arranca solo
     'js/sistema/atras.js',         // el botón atrás del móvil le pregunta al juego (hook 'atras') en vez de sacarte de él (ADR 242)
     'js/sistema/actualizar.js',    // la versión nueva de Google Play sin salir del juego, en la app de Android (hook 'actualizacion-lista', tarea 729)
     'js/sistema/actualizar-dev.js', // su diagnóstico en el panel DEV: versión de la app y qué respondió Google (tarea 777)

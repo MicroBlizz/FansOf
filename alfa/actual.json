@@ -1,8 +1,8 @@
 {
- "build": 2039,
- "hash": "785e830",
- "fecha": "2026-12-23T15:57:00Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-q0mtkz",
+ "build": 2041,
+ "hash": "e01249c",
+ "fecha": "2026-12-23T16:55:59Z",
+ "mensaje": "La vuelta atrás del SQL 343 deja enviar_presencia letra por letra como en producción (tarea 594 del tablero)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

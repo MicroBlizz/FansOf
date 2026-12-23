@@ -2371,6 +2371,10 @@ IDIOMA.add({
 // Fans Of · Inglés de las notas de novedades de pop (las carga la portada al abrir su ficha o Todas las novedades, ADR de la tarea 490).
 'use strict';
 IDIOMA.add({
+  // 0.6.19
+  "<b>MUNDO DE NIEVE</b>: ha llegado la Navidad hasta el 6 de enero. Toca el copo del camino y juega 12 niveles nevados con sus villancicos al hacer pop.": "<b>SNOW WORLD</b>: Christmas is here until 6 January. Tap the snowflake on the path and play 12 snowy levels with carols as you pop.",
+  "<b>PREMIOS DE NAVIDAD</b>: junta copos y gana el Muñeco de Nieve, el marco de acebo y la pegatina de duende.": "<b>CHRISTMAS PRIZES</b>: collect snowflakes and win the Snowman, the holly frame and the elf sticker.",
+  "Microblizz ha puesto un muñeco de nieve en la oficina y Phony le ha prestado su bufanda.": "Microblizz put a snowman in the office and Phony lent it his scarf.",
   // 0.6.18
   "<b>MUNDO PÍXEL</b>: la tercera región ya está abierta para todos. Al quedarte sin toques sale un «¿CONTINUAR?» de recreativa con cuenta atrás, y al perder Lola te recomienda el compañero que mejor te ayuda.": "<b>PIXEL WORLD</b>: the third region is now open to everyone. When you run out of taps an arcade-style \"CONTINUE?\" countdown appears, and when you lose Lola recommends the companion who helps you most.",
   "<b>ESPACIO PROFUNDO</b>: jefes nuevos con planetas y gemelas, y tableros más llenos. El mundo 32 tiene su planeta con anillos.": "<b>DEEP SPACE</b>: new bosses with planets and twins, and fuller boards. World 32 has its ringed planet.",

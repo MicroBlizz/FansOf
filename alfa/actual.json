@@ -1,7 +1,7 @@
 {
- "build": 2043,
- "hash": "8db9dd1",
- "fecha": "2026-12-23T21:17:59Z",
+ "build": 2044,
+ "hash": "17c5153",
+ "fecha": "2026-12-23T21:43:49Z",
  "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
  "juegos": {
   "air": "0.3.0",
@@ -25,7 +25,7 @@
   "paperwork": "0.11.14",
   "pets": "0.2.27",
   "pinball": "0.2.17",
-  "pop": "0.6.18",
+  "pop": "0.6.19",
   "puertas": "0.1.0",
   "rally": "0.1.12",
   "ratkov": "0.2.57",

@@ -81,7 +81,7 @@ const GESTION_SQL = (() => {
   const ROJO = {
     copia: (v, ahora) => !!v && !!v.copia_visto && (!v.copia_valida || ahora - Date.parse(v.copia_valida) > DIA_Y_PICO || (!!v.copia_fallida && Date.parse(v.copia_fallida) > Date.parse(v.copia_valida))),
     copiasCalladas: (v, ahora) => !!v && !!v.copia_visto && ahora - Date.parse(v.copia_visto) > DOS_HORAS,
-    validacionVieja: (v, ahora) => !!v && !!v.validado && ahora - Date.parse(v.validado) > DIA_Y_PICO + DOS_HORAS,   // la de anoche puede llegar hasta las 06:30 UTC, con sus reintentos
+    validacionVieja: (v, ahora) => !!v && !!v.validado && ahora - Date.parse(v.validado) > DIA_Y_PICO + DOS_HORAS,   // la de hoy puede llegar hasta las 10:00 UTC, con sus reintentos
     diferencias: v => !!v && v.resultado === 'diferencias',
   };
   function copias(v, ahora) {
@@ -93,7 +93,7 @@ const GESTION_SQL = (() => {
       + (callado ? PARADO : '');
   }
   function validacion(v, ahora) {
-    if (!v || !v.validado) return '<div class="meta"><b>Validación nocturna:</b> aún no ha corrido (cada noche desde las 04:30 UTC).</div>';
+    if (!v || !v.validado) return '<div class="meta"><b>Validación nocturna:</b> aún no ha corrido (cada día desde las 08:00 UTC).</div>';
     const vieja = ROJO.validacionVieja(v, ahora);
     return `<div class="meta"><b>Validación nocturna:</b> ${esc(NOCHE[v.resultado] || v.resultado)} · ${fecha(v.validado)}</div>`
       + (vieja ? PARADO : '')

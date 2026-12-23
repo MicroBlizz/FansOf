@@ -1,10 +1,10 @@
-// Fans Of · /gestion · INICIO (tarea 713, ADR 360), dominio: el aviso de la ronda nocturna de navegadores viejos.
+// Fans Of · /gestion · INICIO (tarea 713, ADR 360), dominio: el aviso de la ronda diaria de navegadores viejos.
 // Sin red, reloj ni DOM: recibe lo que devuelve gestion_navegadores_ronda ({ ahora, ronda }, o null si la lectura falló; la hora es la de la base)
 // y devuelve la tarjeta { id, grupo, n, marca, titulo, detalle, ir, abre } o null si no hay nada que avisar (una noche limpia no enseña nada).
 // `abre` es true cuando hay un detalle que enseñar (ver `detalle`); `marca` es el signo que sustituye al número en los avisos sin cuenta.
 'use strict';
 const GESTION_INICIO_NAVEGADORES = (() => {
-  const LIMITE_HORAS = 26;
+  const LIMITE_HORAS = 36;   // la ronda sale entre las 09:00 y las 21:00 UTC, según se encienda Yoshi (ADR 445): pasado eso, hoy ya no hay
   const HORA = 3600000;
   const AVISO = { id: 'navegadores', grupo: 'tuyo', ir: null };
 

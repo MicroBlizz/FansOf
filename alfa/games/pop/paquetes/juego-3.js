@@ -79,13 +79,13 @@ const PP_YOSHI = (() => {
   const sinCaraDe = flotan => flotan.filter(k => bichos.includes(k.slice(2))).map(k => k + '-y');
   const opcionalesDe = (fondo, flotan = []) => unicos([...(mundoDe(fondo) === 'jardin' ? ['fondo-jardin-pesadilla'] : []), ...sinCaraDe([...flotan, ...flotasDe(fondo)])]);
   // los fondos de DIFÍCIL (de noche) y de PESADILLA pintados por Yoshi (tarea 851, Pepins 14-12-2026): el mismo fondo con cosas añadidas, como el del
-  // Jardín, para que al pasar de fácil a pesadilla se vea cómo aparecen. Solo los mundos de dibujo liso que ya los tienen; el resto sigue oscurecido o
+  // Jardín, para que al pasar de fácil a pesadilla se vea cómo aparecen. Solo los mundos que ya los tienen (los píxel, a 144x256); el resto sigue oscurecido o
   // teñido por código (fondo.js). La pesadilla del Jardín va en `opcionalesDe`. Opcionales como ellos (el juego va sin ellos)
   const conNoche = Object.freeze({
     dificil: Object.freeze(['jardin', 'pasteleria', 'heladeria', 'playa', 'feria', 'nubes', 'bosque', 'mar', 'sakura', 'espacio', 'prado', 'molinos', 'lago', 'huerto', 'girasoles', 'colmena',
-      'puente', 'mirador', 'lavanda', 'cascada', 'nebulosa', 'anillos', 'meteoritos', 'estacion', 'cometa', 'asteroides', 'agujero', 'galaxia', 'jardin-estrellas', 'portal']),
+      'puente', 'mirador', 'lavanda', 'cascada', 'nebulosa', 'anillos', 'meteoritos', 'estacion', 'cometa', 'asteroides', 'agujero', 'galaxia', 'jardin-estrellas', 'portal', ...pixeles]),
     pesadilla: Object.freeze(['pasteleria', 'heladeria', 'playa', 'feria', 'nubes', 'bosque', 'mar', 'sakura', 'espacio', 'prado', 'molinos', 'lago', 'huerto', 'girasoles', 'colmena',
-      'puente', 'mirador', 'lavanda', 'cascada', 'nebulosa', 'anillos', 'meteoritos', 'estacion', 'cometa', 'asteroides', 'agujero', 'galaxia', 'jardin-estrellas', 'portal']),
+      'puente', 'mirador', 'lavanda', 'cascada', 'nebulosa', 'anillos', 'meteoritos', 'estacion', 'cometa', 'asteroides', 'agujero', 'galaxia', 'jardin-estrellas', 'portal', ...pixeles]),
   });
   // el dibujo de noche que toca a un fondo según la dificultad (`noche`: 1 difícil, 2 pesadilla), o [] si el mundo no lo tiene o va aparte
   const nocheDe = (fondo, noche) => {

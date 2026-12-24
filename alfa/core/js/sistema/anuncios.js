@@ -23,11 +23,14 @@ const ANUNCIOS = (() => {
   // ---------- AdMob (app de Android) ----------
   const admob = (() => {
     let P = null;
+    // la app no carga @capacitor/core: su puente da los plugins en Capacitor.Plugins y no siempre trae registerPlugin (como pagos.js y actualizar.js;
+    // allí se vio en la tarea 777 y aquí en la 654). Solo se recuerda cuando lo encuentra: si se mira antes de que el puente esté listo, se vuelve a mirar en el siguiente anuncio.
     const plugin = () => {
-      if (P !== null) return P;
+      if (P) return P;
       const C = window.Capacitor;
-      P = (C && typeof C.isNativePlatform === 'function' && C.isNativePlatform() && typeof C.isPluginAvailable === 'function' && C.isPluginAvailable('Anuncios') && typeof C.registerPlugin === 'function' ? C.registerPlugin('Anuncios') : false);
-      return P;
+      if (!C || typeof C.isNativePlatform !== 'function' || !C.isNativePlatform() || typeof C.isPluginAvailable !== 'function' || !C.isPluginAvailable('Anuncios')) return false;
+      P = (typeof C.registerPlugin === 'function' ? C.registerPlugin('Anuncios') : C.Plugins && C.Plugins.Anuncios) || null;
+      return P || false;
     };
     // la unidad con premio de ESTE juego: cada juego es su propia app en AdMob y una unidad solo sirve en su app
     const unidad = () => { const u = (config().admob || {}).unidades || {}; const id = typeof AJUSTES !== 'undefined' && AJUSTES ? AJUSTES.id : ''; return (id && typeof u[id] === 'string') ? u[id] : ''; };

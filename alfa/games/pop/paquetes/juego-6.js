@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-6.js (construir, ADR 276): 48 archivos; la tabla de líneas va en games/pop/paquetes/juego-6.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-6.js (construir, ADR 276): 50 archivos; la tabla de líneas va en games/pop/paquetes/juego-6.js.lineas.json
 // Fans of Pop · PANTALLAS: qué se ve ahora (portada, camino o nivel), las ventanas en HTML (amigo rescatado, nivel superado,
 // descanso, sin corazones, final, cómo se juega) y el TUTORIAL DE LOLA: su bocadillo abajo, que explica los primeros niveles
 // paso a paso (Daniel, 30-10-2026: «no tengo ni idea de jugar»). El lienzo pinta detrás; todo esto va en la capa #pp-ui.
@@ -1830,6 +1830,123 @@ const PP_CONFETI_LIENZO = (() => {
 })();
 
 ;
+// Fans of Pop · LA FOTO DE VICTORIA, las reglas sin dibujo (tarea 961, Pepins, 24-12-2026: eligió el boceto «Marco del mundo»): las medidas de la
+// foto, dónde caen las estrellas, cuánto se encoge un texto que no cabe y qué dibujo de fondo toca. Sin DOM, canvas ni SAVE: todo entra por
+// parámetro. La foto se pinta y se comparte en js/comun/victoria/foto-juego.js.
+'use strict';
+const PP_FOTO_REGLAS = (() => {
+  // las medidas en unidades de dibujo; la imagen sale a `escala` veces (1080×1350, la proporción 4:5 de las redes)
+  const MEDIDAS = Object.freeze({ ancho: 360, alto: 450, escala: 3 });
+  const LADO_ESTRELLA = 74;
+  // las tres estrellas, la de en medio un poco más grande y más alta; `on` dice si está ganada
+  function estrellas(n) {
+    const s = LADO_ESTRELLA, medio = MEDIDAS.ancho / 2;
+    return Object.freeze([0, 1, 2].map(k => {
+      const lado = k === 1 ? s * 1.1 : s;
+      return Object.freeze({ x: medio - s * 1.55 + k * s * 1.05, y: 62 - (k === 1 ? 10 : 0), lado, on: k < n });
+    }));
+  }
+  // el tamaño de letra para que un texto que a `tam` mide `ancho` quepa en `max` (nunca crece)
+  const encaja = (ancho, max, tam) => (ancho > max ? Math.floor(tam * max / ancho) : tam);
+  // los nombres de los dibujos de fondo, del mejor al de reserva: difícil y pesadilla tienen el suyo
+  function fondos(base, dif) {
+    const sufijo = dif === 1 ? '-dificil' : dif === 2 ? '-pesadilla' : '';
+    return Object.freeze(sufijo ? [base + sufijo, base] : [base]);
+  }
+  return Object.freeze({ MEDIDAS, estrellas, encaja, fondos });
+})();
+if (typeof module !== 'undefined') module.exports = PP_FOTO_REGLAS;
+
+;
+// Fans of Pop · LA FOTO DE VICTORIA (tarea 961, ADR 454): al abrirse la victoria de un nivel de un mundo se pinta una imagen con el fondo y el
+// marco de ese mundo, las estrellas, el nivel y el compañero equipado, y COMPARTIR la manda por el móvil. Se prepara antes del toque porque el
+// navegador solo deja compartir justo después de tocar. Las medidas, en js/comun/victoria/foto-reglas.js.
+// Solo en la alfa y en desarrollo (ppEsPruebas) hasta que Pepins la dé por buena. En la app de Android sigue yendo el texto: falta usar su plugin Compartir.
+'use strict';
+const ppFotoCarga = src => new Promise((ok, mal) => {
+  const im = new Image();
+  im.onload = () => ok(im);
+  im.onerror = () => mal(new Error('no carga ' + src));
+  im.src = src;
+});
+// la primera imagen de la lista que cargue
+const ppFotoPrimera = ([nombre, ...resto]) => ppFotoCarga(ppDibujoRuta(nombre)).catch(e => (resto.length ? ppFotoPrimera(resto) : Promise.reject(e)));
+// el compañero: su dibujo pintado o, si es de los dibujados por código, su SVG como imagen
+function ppFotoCompanero(id) {
+  if (ppTieneImg('sl-' + id) || !PP_COMP.NUEVOS[id]) return ppFotoCarga(ppDibujoRuta('sl-' + id));
+  const svg = ppCompSvg(id).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="440" ');
+  return ppFotoCarga('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
+}
+// un texto centrado en `y`, encogido si no cabe, con borde blanco si se pide
+function ppFotoTexto(c, texto, y, tam, color, borde = 0) {
+  const pon = t => { c.font = `700 ${t}px ${PP_FUENTE}`; };
+  pon(tam); pon(PP_FOTO_REGLAS.encaja(c.measureText(texto).width, 270, tam));
+  const x = PP_FOTO_REGLAS.MEDIDAS.ancho / 2;
+  if (borde) { c.lineJoin = 'round'; c.lineWidth = borde; c.strokeStyle = '#fff'; c.strokeText(texto, x, y); }
+  c.fillStyle = color; c.fillText(texto, x, y);
+}
+// el fondo del mundo, cubriendo la foto, y encima la tarjeta clara donde va todo
+function ppFotoFondo(c, im, pixel) {
+  const { ancho, alto } = PP_FOTO_REGLAS.MEDIDAS, k = Math.max(ancho / im.naturalWidth, alto / im.naturalHeight);
+  const w = im.naturalWidth * k, h = im.naturalHeight * k;
+  c.imageSmoothingEnabled = !pixel;   // los fondos del Mundo Píxel, sin suavizar, como en el juego
+  c.drawImage(im, (ancho - w) / 2, (alto - h) / 2, w, h);
+  c.imageSmoothingEnabled = true;
+  c.fillStyle = 'rgba(255, 255, 255, 0.66)';
+  c.beginPath(); c.roundRect(26, 26, ancho - 52, alto - 52, 30); c.fill();
+}
+function ppFotoEstrellas(c, im, n) {
+  for (const e of PP_FOTO_REGLAS.estrellas(n)) {
+    c.globalAlpha = e.on ? 1 : 0.28;
+    c.drawImage(im, e.x, e.y, e.lado, e.lado * im.naturalHeight / im.naturalWidth);
+  }
+  c.globalAlpha = 1;
+}
+// el marco pintado del mundo, montado como el del panel de victoria (js/comun/victoria/victoria-marco.js)
+function ppFotoMarco(c, im, nombre) {
+  const { ancho, alto, escala } = PP_FOTO_REGLAS.MEDIDAS, marco = document.createElement('canvas');
+  ppVicMarcoDibuja(marco, im, nombre, ancho, alto, escala);
+  c.drawImage(marco, 0, 0, ancho, alto);
+}
+// la imagen entera del nivel `T`, como fichero PNG
+async function ppFotoPinta(T) {
+  const { ancho, alto, escala } = PP_FOTO_REGLAS.MEDIDAS, mundo = ppVicMundoFondo(T), marco = ppVicMarcoImg(T);
+  const [fondo, estrella, compa, borde] = await Promise.all([ppFotoPrimera(PP_FOTO_REGLAS.fondos(mundo, T.d.dif)),
+    ppFotoCarga(ppDibujoRuta('i-estrella')), ppFotoCompanero(ppVicCompanero(T)), ppFotoCarga(marco), document.fonts.ready]);
+  const lienzo = document.createElement('canvas'); lienzo.width = ancho * escala; lienzo.height = alto * escala;
+  const c = lienzo.getContext('2d'); c.scale(escala, escala); c.textAlign = 'center';
+  const tinta = (PP_VIC_FONDO_MUNDO[mundo] || {}).tinta || '#7a2f52';
+  ppFotoFondo(c, fondo, PP_YOSHI.esPixel(mundo));
+  ppFotoEstrellas(c, estrella, T.estrellas);
+  ppFotoTexto(c, T.titulo || 'Fans of Pop', 164, 20, tinta);
+  ppFotoTexto(c, tr(PP_VIC_NOTA[PP_VICTORIA.nota(T.estrellas)]), 208, 46, '#ff4f9e', 8);
+  const w = 120, h = Math.min(122, w * compa.naturalHeight / compa.naturalWidth);
+  c.drawImage(compa, (ancho - h * compa.naturalWidth / compa.naturalHeight) / 2, 220, h * compa.naturalWidth / compa.naturalHeight, h);
+  ppFotoTexto(c, 'Fans of Pop', 364, 23, '#b03a78', 5);
+  ppFotoTexto(c, 'fansof.games', 384, 14, tinta, 4);
+  ppFotoMarco(c, borde, ppVicMarcoNombre(marco));
+  const png = await new Promise(ok => lienzo.toBlob(ok, 'image/png'));
+  if (!png) throw new Error('el lienzo no da imagen');
+  return new File([png], 'fans-of-pop.png', { type: 'image/png' });
+}
+// se llama al pintar el botón COMPARTIR: deja la foto lista en T.foto (nada si no toca o el móvil no comparte ficheros)
+function ppFotoPrepara(T) {
+  if (!ppEsPruebas() || T.fotoPedida || !navigator.canShare || !ppVicMarcoImg(T)) return;
+  T.fotoPedida = true;
+  ppFotoPinta(T).then(f => { T.foto = f; }, e => console.warn('foto de victoria: no sale, se comparte el texto', e));
+}
+// comparte la foto con el texto; devuelve false si no hay foto que mandar. `siFalla`: qué hacer si el móvil la rechaza
+function ppFotoComparte(T, texto, siFalla) {
+  if (!T.foto || !navigator.canShare({ files: [T.foto] })) return false;
+  navigator.share({ files: [T.foto], title: 'Fans of Pop', text: texto }).catch(e => {
+    if (e && e.name === 'AbortError') return;   // la persona ha cerrado el menú de compartir
+    console.warn('foto de victoria: el móvil no la deja compartir', e);
+    siFalla();
+  });
+  return true;
+}
+
+;
 // Fans of Pop · PANTALLA DE VICTORIA, los botones y la fiesta (Pepins, 19-11-2026: «más opciones, lo de compartir y tal, más
 // destellos, que sea una fiesta»). La tienda, doblar las monedas viendo un anuncio,
 // compartir el resultado e ir al mapa; y el confeti, los destellos y las burbujitas, que salen según las estrellas
@@ -1873,11 +1990,19 @@ function ppVictoriaTextoCompartir(T) {
   if (r.duelo) return tr('{nivel} de Fans of Pop: {est} con {e} errores en {t}. ¿Me superas?', { nivel, est, e: r.errores, t });
   return tr('{nivel} de Fans of Pop: {est} en {n} toques ({t}). ¿Me superas?', { nivel, est, n: r.toques, t });
 }
-// compartir con lo que tenga el móvil; si no hay, se copia y se avisa en el mismo botón
+// compartir la foto del mundo (js/comun/victoria/foto-juego.js) y, si no hay, solo el texto. Si el móvil rechaza la foto se copia: el toque ya
+// está gastado y el navegador no dejaría abrir otra vez el menú de compartir
 function ppVictoriaCompartir(T, b) {
   const texto = ppVictoriaTextoCompartir(T);
   play('select');
-  if (navigator.share) { navigator.share({ title: 'Fans of Pop', text: texto, url: PP_VIC_WEB }).catch(() => {}); return; }
+  if (ppFotoComparte(T, texto + ' ' + PP_VIC_WEB, () => ppVictoriaCopia(texto, b))) return;
+  if (!navigator.share) { ppVictoriaCopia(texto, b); return; }
+  navigator.share({ title: 'Fans of Pop', text: texto, url: PP_VIC_WEB }).catch(e => {
+    if (!e || e.name !== 'AbortError') ppVictoriaCopia(texto, b);   // AbortError: la persona ha cerrado el menú
+  });
+}
+// se copia y se avisa en el mismo botón
+function ppVictoriaCopia(texto, b) {
   const avisa = msg => { const antes = b.innerHTML; b.textContent = msg; setTimeout(() => { if (b.isConnected) b.innerHTML = antes; }, 1800); };
   if (navigator.clipboard) navigator.clipboard.writeText(texto + ' ' + PP_VIC_WEB).then(() => avisa(tr('¡Copiado!')), () => avisa(PP_VIC_WEB));
   else avisa(PP_VIC_WEB);
@@ -1890,6 +2015,7 @@ function ppVictoriaPie(t, T, opc) {
   const fila = document.createElement('div'); fila.className = 'pp-vic-pie';
   const comp = ppBoton('', 'pp-btn2 pp-sec pp-vic-compartir', () => ppVictoriaCompartir(T, comp));
   comp.innerHTML = PP_VIC_ICONO_COMPARTIR + `<span>${tr('COMPARTIR')}</span>`;
+  ppFotoPrepara(T);
   fila.append(comp, ppBoton(tr('TIENDA'), 'pp-btn2 pp-pago', () => ppTienda(opc.vuelta || null, 'bandejas')));
   t.appendChild(fila);
 }

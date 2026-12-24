@@ -7968,12 +7968,14 @@ function ppCaminoPlataforma(c, fondo, jefe, x, y, lado) {
 
 ;
 // Fans of Pop · los niveles del camino que aún no se pueden jugar (tarea 901, pedido de Pepins el 16-12): ya no son transparentes (se veía la
-// punta de la línea del camino por dentro); salen OPACOS, en un pastel más apagado, con un candadito mono. Se siguen sin poder jugar (la regla
+// punta de la línea del camino por dentro); salen OPACOS, en un pastel más apagado, con el candado de peluche de su mundo
+// (tarea 936: img-liso/cd-<mundo>.png, herramientas/comfyui/pop/preparar_candados.py). Se siguen sin poder jugar (la regla
 // es la de siempre: PP_FICHA_REGLA.toque en mapa.js; esto solo cambia cómo se ven).
 'use strict';
 const PP_BLOQUEADO = (() => {
   let cv = null;   // un lienzo aparte, el mismo para todos (cada nivel se pinta, se lava y se pega al momento)
   const LAVADO = 'rgba(255,236,244,0.5)';   // el velo pastel: blanco rosado, ni gris ni lila
+  const GRANDE = 1.75;  // el dibujo del mundo va algo más grande que el de código, para que se distinga en el móvil
   // `dibuja(o)` pinta el nivel en `o` como si fuera el lienzo `c`; se lava y se pega en (x, y), opaco
   function pinta(c, x, y, lado, dibuja) {
     const k = c.getTransform().a, W = Math.ceil(lado * k);   // a: la escala total de `c` (pantalla y dpr)
@@ -7986,8 +7988,25 @@ const PP_BLOQUEADO = (() => {
     o.setTransform(1, 0, 0, 1, 0, 0); o.globalCompositeOperation = 'source-atop'; o.fillStyle = LAVADO; o.fillRect(0, 0, W, W); o.globalCompositeOperation = 'source-over';
     c.save(); c.imageSmoothingEnabled = true; c.drawImage(cv, x - lado / 2, y - lado / 2, lado, lado); c.restore();
   }
+  const pedidos = new Set();   // los candados de mundo ya pedidos: cada uno se baja la primera vez que se ve su mundo
+  function dibujoDeMundo(fondo) {
+    if (!fondo || typeof PP_IMG === 'undefined') return null;
+    const k = 'cd-' + fondo.replace('fondo-', '');
+    if (!PP_IMG[k] && !pedidos.has(k)) {
+      pedidos.add(k);
+      ppCargaUna(k, ppDibujoRuta(k), () => new Image()).then(ok => { if (!ok) console.warn('Pop: no llegó el candado ' + k + '; se pinta el de repuesto'); });
+    }
+    return PP_IMG[k] || null;
+  }
+  // el candado del mundo de `fondo`, centrado en (x, y); mientras no llega su dibujo (o si no tiene), el de código. `s` es el ancho del de código
+  function candado(c, x, y, s, fondo) {
+    const im = dibujoDeMundo(fondo);
+    if (!im) { repuesto(c, x, y, s); return; }
+    const lado = s * GRANDE;
+    c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(im, x - lado / 2, y - lado / 2, lado, lado); c.restore();
+  }
   // el candadito: cuerpo ámbar con cara de sueño y el arco blanco; `s` es su ancho
-  function candado(c, x, y, s) {
+  function repuesto(c, x, y, s) {
     c.save(); c.translate(x, y); c.lineJoin = 'round'; c.lineCap = 'round';
     c.lineWidth = s * 0.16; c.strokeStyle = '#7a4a2a'; c.beginPath(); c.arc(0, -s * 0.12, s * 0.27, Math.PI, 0); c.stroke();   // el arco, con su contorno
     c.lineWidth = s * 0.08; c.strokeStyle = '#fff'; c.beginPath(); c.arc(0, -s * 0.12, s * 0.27, Math.PI, 0); c.stroke();
@@ -8180,7 +8199,7 @@ function ppPintaMapa(c, t) {
       else ppTexto(o, String(g + 1), x, y + 2, 46, '#fff', 'center', dificil || dif ? '#3a3a9a' : '#7a4a8a');
       o.restore();
     };
-    if (i > va) { PP_BLOQUEADO.pinta(c, x, y, r * 3.4, nodo); PP_BLOQUEADO.candado(c, x + r * 0.62, y + r * 0.58, r * 0.78); }   // opaco, en pastel y con candado (js/comun/camino/mapa-bloqueado.js, tarea 901)
+    if (i > va) { PP_BLOQUEADO.pinta(c, x, y, r * 3.4, nodo); PP_BLOQUEADO.candado(c, x + r * 0.62, y + r * 0.58, r * 0.78, fondo); }   // opaco, en pastel y con candado (js/comun/camino/mapa-bloqueado.js, tareas 901 y 936)
     else nodo(c);
     // debajo: las estrellas ganadas, o lo que hay en el nivel
     if (hecho) for (let k = 0; k < 3; k++) ppEstrella(c, x - 30 + k * 30, y + r + 10, 26, k < (est[g] || 0));

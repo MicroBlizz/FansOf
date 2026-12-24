@@ -1,19 +1,13 @@
 // Fans of Pop · La NATA DE GOTEO de la burbuja doble (tarea 864, ADR 422): la dibujó Yoshi (preparar_goteo_pop.py) y aquí baja por la
-// burbuja cuando aparece, como un glaseado que cae. Solo en pruebas (ppEsPruebas) mientras se mira: fuera, la doble de siempre.
+// burbuja cuando aparece, como un glaseado que cae.
 'use strict';
 const PP_GOTEO = (() => {
   const DURA = 0.7, FILA = 0.07;   // segundos que tarda en bajar y retraso de cada fila
   const OLVIDA = 0.3;              // una casilla sin pintarse este rato es otra doble nueva: vuelve a caer
   const casillas = new Map();
 
-  // La doble del liso por el goteo, si toca y ya ha llegado el dibujo (b-rosa-doble -> b-rosa-goteo)
-  function nombre(k) {
-    if (!ppEsPruebas() || !k.startsWith('b-') || !k.endsWith('-doble')) return k;
-    const g = k.slice(0, -'doble'.length) + 'goteo';
-    return ppTieneImg(g) ? g : k;
-  }
   // ¿ese dibujo es una doble de goteo? (las teñidas por fila acaban en ~N)
-  const es = k => k.endsWith('-goteo') || (k.startsWith('pops/') && k.includes('-doble'));
+  const es = k => (k.startsWith('pops/') || k.startsWith('b-')) && k.includes('-doble');
 
   // Cuánto ha bajado (0 a 1) la nata de la casilla `i` en el momento `t` (segundos)
   function avance(i, fila, t) {
@@ -37,5 +31,5 @@ const PP_GOTEO = (() => {
     c.restore();
   }
 
-  return Object.freeze({ nombre, es, avance, pinta });
+  return Object.freeze({ es, avance, pinta });
 })();

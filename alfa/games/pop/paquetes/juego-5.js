@@ -5197,7 +5197,7 @@ const PP_POPS_VISTA = (() => {
   function cartaMundo(repinta) {
     const b = document.createElement('button'); b.type = 'button';
     b.className = 'pp-pop-carta pp-pop-mundo' + (J.estado().puesta ? '' : ' pp-pop-puesto');
-    b.innerHTML = `<span class="pp-pop-mundos"><i></i><i></i><i></i></span><span class="pp-pop-nombre">${tr('Uno por mundo')}</span><small>${tr('El de cada mundo')}</small>${J.estado().puesta ? '' : `<b class="pp-pop-marca">${tr('Puesto')}</b>`}`;
+    b.innerHTML = `<span class="pp-pop-mundos"><i></i><i></i><i></i></span><span class="pp-pop-nombre">${tr('Uno por mundo')}</span><small>${tr('Cada mundo con su skin')}</small>${J.estado().puesta ? '' : `<b class="pp-pop-marca">${tr('Puesto')}</b>`}`;
     b.onclick = () => { J.pon(null); play('select'); repinta(); };
     return b;
   }
@@ -6181,21 +6181,15 @@ const PP_NAVIDAD_FX = (() => {
 
 ;
 // Fans of Pop · La NATA DE GOTEO de la burbuja doble (tarea 864, ADR 422): la dibujó Yoshi (preparar_goteo_pop.py) y aquí baja por la
-// burbuja cuando aparece, como un glaseado que cae. Solo en pruebas (ppEsPruebas) mientras se mira: fuera, la doble de siempre.
+// burbuja cuando aparece, como un glaseado que cae.
 'use strict';
 const PP_GOTEO = (() => {
   const DURA = 0.7, FILA = 0.07;   // segundos que tarda en bajar y retraso de cada fila
   const OLVIDA = 0.3;              // una casilla sin pintarse este rato es otra doble nueva: vuelve a caer
   const casillas = new Map();
 
-  // La doble del liso por el goteo, si toca y ya ha llegado el dibujo (b-rosa-doble -> b-rosa-goteo)
-  function nombre(k) {
-    if (!ppEsPruebas() || !k.startsWith('b-') || !k.endsWith('-doble')) return k;
-    const g = k.slice(0, -'doble'.length) + 'goteo';
-    return ppTieneImg(g) ? g : k;
-  }
   // ¿ese dibujo es una doble de goteo? (las teñidas por fila acaban en ~N)
-  const es = k => k.endsWith('-goteo') || (k.startsWith('pops/') && k.includes('-doble'));
+  const es = k => (k.startsWith('pops/') || k.startsWith('b-')) && k.includes('-doble');
 
   // Cuánto ha bajado (0 a 1) la nata de la casilla `i` en el momento `t` (segundos)
   function avance(i, fila, t) {
@@ -6219,7 +6213,7 @@ const PP_GOTEO = (() => {
     c.restore();
   }
 
-  return Object.freeze({ nombre, es, avance, pinta });
+  return Object.freeze({ es, avance, pinta });
 })();
 
 ;
@@ -6245,7 +6239,7 @@ const PP_FILAS = [[345, 85, 70], [175, 70, 52], [48, 95, 60], [140, 60, 52], [25
 const PP_COLORES = ['rosa', 'cielo', 'amarillo', 'menta', 'melocoton', 'azul'];   // el mismo orden que PP_FILAS, para los dibujos de burbuja
 const ppSpriteBurbuja = (i, n, arriba) => 'b-' + PP_COLORES[Math.floor(i / n) % PP_COLORES.length] + (arriba === 2 ? '-doble' : arriba ? '-arriba' : '-abajo');
 // la doble (mundo 2) usa su dibujo con nata; si aún no está, la normal
-const ppSpriteArriba = (i, n, up) => (up >= 2 && ppTieneImg(ppSpriteBurbuja(i, n, 2)) ? PP_GOTEO.nombre(ppSpriteBurbuja(i, n, 2)) : ppSpriteBurbuja(i, n, true));
+const ppSpriteArriba = (i, n, up) => (up >= 2 && ppTieneImg(ppSpriteBurbuja(i, n, 2)) ? ppSpriteBurbuja(i, n, 2) : ppSpriteBurbuja(i, n, true));
 // con el estilo del mundo (tarea #110, js/comun/mundos/estilo-mundo.js) la burbuja de su mundo (el macaron en la Pastelería), si ya está cargada;
 // la doble y lo que aún no tiene dibujo propio, la de siempre. `up` 0 = hundida.
 function ppSpriteConEstilo(estilo, i, n, up) {

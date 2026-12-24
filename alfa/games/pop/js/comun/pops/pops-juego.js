@@ -72,6 +72,7 @@ const PP_POPS_JUEGO = (() => {
   function estiloCon(estilo, mundo = -1, forzado = null) {
     if (!activo()) return estilo;
     const id = forzado || puesta();
+    delTablero = null;
     if (!id) return estiloDelMundo(estilo, mundo);
     const clave = id + '|' + (estilo && estilo.burbuja);
     if (!estilos.has(clave)) {
@@ -119,7 +120,8 @@ const PP_POPS_JUEGO = (() => {
   let prestado = null;
   const presta = id => { prestado = id || null; };
   const prestadoAhora = () => prestado;
-  const delMomento = () => prestado || puesta();
+  let delTablero = null;   // con «Uno por mundo», la skin del mundo que se está pintando: suena y salpica ella
+  const delMomento = () => prestado || puesta() || delTablero;
   function marcaVistos(ids, campo) {
     SAVE.pops = R.visto(estado(), ids, campo);
     ppGuarda();
@@ -127,11 +129,21 @@ const PP_POPS_JUEGO = (() => {
 
   const popDelMundo = m => (PP_POPS.find(p => p.tipo === 'mundo' && p.mundo === m) || PP_POPS.find(p => p.mundo === m) || {}).id;
   function estiloDelMundo(estilo, mundo) {
+    const suyo = popPropio(estilo, mundo);
+    if (suyo) { delTablero = suyo; carga(suyo); }
     const clave = 'mundo|' + mundo + '|' + (estilo && estilo.burbuja);   // el Mundo de Nieve presta el índice de la Heladería pero trae su propio estilo
     if (!estilos.has(clave)) estilos.set(clave, armaDelMundo(estilo || PP_ESTILO_DEFECTO, mundo));
     return estilos.get(clave);
   }
+  // la skin de un mundo de PP_MUNDOS (Daniel, 24-12-2026); sin mundo, o en uno de fuera (el de Nieve trae la suya), ninguna
+  const popPropio = (estilo, mundo) => (mundo >= 0 && !(estilo && estilo.caritas && estilo.caritas.pop) && popDelMundo(mundo)) || null;
+  function conSuPop(estilo, id) {
+    const tinta = R.tintaClara(id, PP_POPS) ? TINTA_CLARA : null;
+    return Object.freeze({ ...estilo, burbuja: 'pop', pop: id, caritas: Object.freeze({ variadas: true, sitio: 'centro', tema: id, tinta, tintaPulsada: tinta || (estilo.caritas && estilo.caritas.tintaPulsada) || null }) });
+  }
   function armaDelMundo(estilo, mundo) {
+    const suyo = popPropio(estilo, mundo);
+    if (suyo) return conSuPop(estilo, suyo);
     const propia = estilo.caritas && estilo.caritas.propia, sinCara = propia ? estilo.burbuja : null;   // 'macaron' o 'helado'
     const tema = sinCara || (estilo.caritas && estilo.caritas.pop) || (mundo === 0 ? 'boton' : popDelMundo(mundo)) || 'liso';   // `pop`: un mundo fuera de PP_MUNDOS trae las caras de su pop
     if (sinCara) carga(sinCara);
@@ -145,7 +157,7 @@ const PP_POPS_JUEGO = (() => {
   function sprite(id, up, fila = -1) {
     const k = R.sprite(id, up >= 2 ? 'doble' : up ? 'arriba' : 'abajo');
     if (fila < 0) return k;
-    if (!k.startsWith('pops/')) return PP_GOTEO.nombre(k.replace('-rosa-', '-' + PP_COLORES[fila % PP_COLORES.length] + '-'));
+    if (!k.startsWith('pops/')) return k.replace('-rosa-', '-' + PP_COLORES[fila % PP_COLORES.length] + '-');
     return PP_POPS_TINTE.de(k, fila);
   }
 

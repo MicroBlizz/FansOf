@@ -100,7 +100,7 @@ const PP_ASOMA = (() => {
     if (nube) {   // la nube blandita de Yoshi (elegida por Pepins el 13-12), estirada al tamaño de la frase; su colita, abajo a la izquierda, mira al compañero
       const x = a.x + a.w - 6, w = Math.min(470, tw + 76, ANCHO - 4 - x), h = 84 + extra * 1.3, y = a.y + a.h * 0.55 - h * 0.62;
       c.drawImage(nube, x, y, w, h);
-      c.fillStyle = '#5a2a4a'; escribe(x + w / 2, y + h * 0.45);
+      c.fillStyle = '#5a2a4a'; escribe(x + w / 2, y + h * 0.49);   // el centro entre el borde rosa de arriba y el de abajo, sin la colita (medido sobre la captura de Pepins del 16-12; tarea 901)
     } else {
       const w = Math.min(400, tw + 32), h = 46 + extra, x = a.x + a.w + 10, y = a.y + a.h * 0.62 - h / 2;
       c.fillStyle = '#fff'; c.strokeStyle = '#ff7ac0'; c.lineWidth = 4; c.lineJoin = 'round';

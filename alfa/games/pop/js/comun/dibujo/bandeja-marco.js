@@ -7,6 +7,13 @@
 const ppMarcoVale = estilo => !!(estilo && estilo.marco && (ppEsPruebas() || estilo.marcoAbierto) && PP_IMG[estilo.marco.img]);
 const PP_MARCO_RADIO = Object.freeze({ fuera: 0.84, material: 0.78, dentro: 0.57, filas: 0.52 });   // radios de las manchas, en celdas
 
+// los radios de las manchas para celdas de `cs` px. El marco sobresale del tablero (radio - 0.5) celdas por cada lado: con celdas grandes (Memoria, 3x3)
+// se salía de la pantalla y de su lienzo (margen de 40), y salía cortado (tarea 901). Se limita a MARCO_SOBRA px y las capas se juntan en la misma proporción
+const PP_MARCO_SOBRA = 34;
+function ppMarcoRadios(cs) {
+  const k = Math.min(1, PP_MARCO_SOBRA / ((PP_MARCO_RADIO.fuera - 0.5) * cs));
+  return Object.fromEntries(Object.entries(PP_MARCO_RADIO).map(([n, r]) => [n, 0.5 + (r - 0.5) * k]));
+}
 // los colores de las filas: los de la bandeja puesta (si no es la de siempre) o los del mundo
 function ppMarcoFilas(marco) {
   const B = ppBandejaActual();
@@ -23,16 +30,16 @@ function ppBandejaMarco(c, T, g, marco) {
 // una pieza del lienzo recortada a la mancha de radio `radio`
 function ppMarcoRecorte(g, m, esc, T, radio, pinta) {
   const [pieza, p] = ppBandejaLienzo(g, m, esc), [mascara, mk] = ppBandejaLienzo(g, m, esc);
-  ppBandejaMancha(mk, T, g.celda, g.celda * radio, '#000');
+  ppBandejaMancha(mk, T, g.celda, g.celda * radio, '#000', true);
   pinta(p);
   p.setTransform(1, 0, 0, 1, 0, 0); p.globalCompositeOperation = 'destination-in'; p.drawImage(mascara, 0, 0);
   return pieza;
 }
 function ppHazBandejaMarco(T, g, marco, img, filas, lujo) {
-  const m = 40, esc = 2, cs = g.celda, R = PP_MARCO_RADIO, W = g.lado + m * 2;
+  const m = 40, esc = 2, cs = g.celda, R = ppMarcoRadios(cs), W = g.lado + m * 2;
   const [cv, c] = ppBandejaLienzo(g, m, esc);
-  c.save(); c.translate(0, 7); c.globalAlpha = 0.35; ppBandejaMancha(c, T, cs, cs * R.fuera, '#3a2a1a'); c.restore();   // sombra
-  ppBandejaMancha(c, T, cs, cs * R.fuera, marco.borde);
+  c.save(); c.translate(0, 7); c.globalAlpha = 0.35; ppBandejaMancha(c, T, cs, cs * R.fuera, '#3a2a1a', true); c.restore();   // sombra
+  ppBandejaMancha(c, T, cs, cs * R.fuera, marco.borde, true);
   const material = ppMarcoRecorte(g, m, esc, T, R.material, p => p.drawImage(img, -m, -m, W, W));
   const dentro = ppMarcoRecorte(g, m, esc, T, R.filas, p => {
     ppBandejaFranjas(p, T, g, m, y => filas[y % filas.length]);
@@ -40,7 +47,7 @@ function ppHazBandejaMarco(T, g, marco, img, filas, lujo) {
     if (lujo) ppBandejaReflejo(p, g, m);
   });
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(material, 0, 0); c.restore();
-  ppBandejaMancha(c, T, cs, cs * R.dentro, marco.borde);   // el borde de las filas
+  ppBandejaMancha(c, T, cs, cs * R.dentro, marco.borde, true);   // el borde de las filas
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(dentro, 0, 0); c.restore();
   return cv;
 }

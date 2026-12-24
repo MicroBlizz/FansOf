@@ -1,8 +1,8 @@
 {
- "build": 2066,
- "hash": "c520735",
- "fecha": "2026-12-24T15:04:34Z",
- "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
+ "build": 2067,
+ "hash": "304771d",
+ "fecha": "2026-12-24T16:26:14Z",
+ "mensaje": "Pop: las etiquetas de la primera fila de la tienda ya no salen cortadas (tarea 968)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

@@ -1,0 +1,12 @@
+/* Fans of Pop · VISÍTANOS (tarea 953): la franja de la portada con las redes y lo que se ve al volver. Naranja: nada de lila ni de gris. */
+#pp-redes { display: flex; align-items: center; gap: 14px; flex: none; margin-bottom: 10px; padding: 6px 14px 6px 22px; border: 4px solid #fff; border-radius: 44px;
+  background: linear-gradient(180deg, #ffb13d, #ff7a1a); box-shadow: 0 5px 0 #c85a08; pointer-events: auto; white-space: nowrap; }
+#pp-redes b { font-size: 26px; color: #fff; text-shadow: 0 2px 0 #c85a08, 2px 0 0 #c85a08, -2px 0 0 #c85a08, 0 -2px 0 #c85a08; }
+#pp-redes button { width: 66px; height: 66px; padding: 0; border: 0; background: none; cursor: pointer; transition: transform 0.08s; }
+#pp-redes button:active { transform: translateY(3px); }
+#pp-redes svg, .pp-redes-red svg { display: block; width: 100%; height: 100%; }
+.pp-redes-red { width: 70px; height: 70px; margin: 0 auto; }
+.pp-redes-premio { display: flex; justify-content: center; margin: 12px; }
+.pp-redes-premio img { width: 110px; height: 110px; object-fit: contain; }
+/* en móviles bajos la franja encoge para no comerse el pop-it de muestra */
+@media (min-aspect-ratio: 1/2) { #pp-redes { margin-bottom: 4px; padding: 2px 10px 2px 18px; } #pp-redes b { font-size: 22px; } #pp-redes button { width: 50px; height: 50px; } }

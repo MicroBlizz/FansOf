@@ -36,6 +36,7 @@ function ppIrA(p) {
     ppPrimerosPortada();   // #140
     ppCompanerosBoton();   // COMPAÑEROS (js/comun/coleccion/pantalla-album.js)
     ppAmigosBoton();   // AMIGOS (js/comun/amigos/pantalla-amigos.js)
+    ppRedesPortada();   // ¡VISÍTANOS! (js/comun/redes/redes-juego.js, tarea 953)
   }
 }
 // abre una ventana en la caja de siempre (#pp-tarjeta). Tarea 848 (ADR 422): si es otra ventana (PP_VENTANA, js/comun/pantallas/ventana-regla.js),

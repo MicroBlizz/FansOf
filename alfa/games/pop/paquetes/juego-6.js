@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-6.js (construir, ADR 276): 46 archivos; la tabla de líneas va en games/pop/paquetes/juego-6.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-6.js (construir, ADR 276): 48 archivos; la tabla de líneas va en games/pop/paquetes/juego-6.js.lineas.json
 // Fans of Pop · PANTALLAS: qué se ve ahora (portada, camino o nivel), las ventanas en HTML (amigo rescatado, nivel superado,
 // descanso, sin corazones, final, cómo se juega) y el TUTORIAL DE LOLA: su bocadillo abajo, que explica los primeros niveles
 // paso a paso (Daniel, 30-10-2026: «no tengo ni idea de jugar»). El lienzo pinta detrás; todo esto va en la capa #pp-ui.
@@ -37,6 +37,7 @@ function ppIrA(p) {
     ppPrimerosPortada();   // #140
     ppCompanerosBoton();   // COMPAÑEROS (js/comun/coleccion/pantalla-album.js)
     ppAmigosBoton();   // AMIGOS (js/comun/amigos/pantalla-amigos.js)
+    ppRedesPortada();   // ¡VISÍTANOS! (js/comun/redes/redes-juego.js, tarea 953)
   }
 }
 // abre una ventana en la caja de siempre (#pp-tarjeta). Tarea 848 (ADR 422): si es otra ventana (PP_VENTANA, js/comun/pantallas/ventana-regla.js),
@@ -620,6 +621,111 @@ function ppBarraRotulos() {
   $pp('#pp-memoria').textContent = tr('MEMORIA');
   $pp('#pp-ranking').textContent = tr('RANKING');
 }
+
+;
+// Fans of Pop · VISÍTANOS (dominio; tarea 953, ADR 452): el premio por visitar nuestras redes, una sola vez por cada una. Se premia la VISITA:
+// el juego no sabe si luego se les sigue. Puro: sin SAVE, reloj, DOM ni textos.
+// Lo guardado: { cobradas: { id: true }, salio: id | '' }. `salio` es la red a la que se ha salido y cuyo premio aún no se ha dado
+// (así llega aunque el móvil cierre el juego mientras se mira la red). Los errores son resultados con nombre: no_existe, ya_cobrada, sin_visita.
+'use strict';
+const PP_REDES = Object.freeze((() => {
+  const MINUTOS = 30;   // corazones sin fin por cada red
+  const LISTA = Object.freeze([
+    Object.freeze({ id: 'tiktok', nombre: 'TikTok', url: 'https://www.tiktok.com/@fansof.games' }),
+    Object.freeze({ id: 'instagram', nombre: 'Instagram', url: 'https://www.instagram.com/fansof.pop/' }),
+  ]);
+  const existe = id => LISTA.some(r => r.id === id);
+  const error = e => Object.freeze({ ok: false, error: e });
+  // lo guardado, limpio (vale con null o con basura)
+  function limpio(g) {
+    const c = (g && g.cobradas) || {}, cobradas = {};
+    for (const r of LISTA) if (c[r.id]) cobradas[r.id] = true;
+    const salio = g && existe(g.salio) && !cobradas[g.salio] ? g.salio : '';
+    return { cobradas, salio };
+  }
+  const pendientes = g => { const c = limpio(g).cobradas; return LISTA.filter(r => !c[r.id]); };
+  // qué botones salen: solo en la alfa y en localhost, y nunca a quien el juego sabe que es menor
+  const visibles = ({ pruebas, edad, guardado }) => (pruebas && edad !== 'menor' ? pendientes(guardado) : []);
+  // el juego se ha ido a la red `id`
+  function sale(g, id) {
+    if (!existe(id)) return error('no_existe');
+    const s = limpio(g);
+    if (s.cobradas[id]) return error('ya_cobrada');
+    return Object.freeze({ ok: true, guardado: { cobradas: s.cobradas, salio: id } });
+  }
+  // el juego ha vuelto: el premio de la red a la que se salió
+  function vuelve(g) {
+    const s = limpio(g), id = s.salio;
+    if (!id) return error('sin_visita');
+    return Object.freeze({ ok: true, id, minutos: MINUTOS, guardado: { cobradas: { ...s.cobradas, [id]: true }, salio: '' } });
+  }
+  return { MINUTOS, LISTA, pendientes, visibles, sale, vuelve };
+})());
+if (typeof module !== 'undefined') module.exports = PP_REDES;
+
+;
+// Fans of Pop · VISÍTANOS (adaptador; tarea 953): el botón de la portada, abrir la red y dar el premio al volver. Las reglas, en
+// js/comun/redes/redes-reglas.js (PP_REDES). Estilo: css/redes.css. «Volver» es que la página se haya ocultado y se vea otra vez
+// (o que, si el móvil cerró el juego, se vuelva a abrir la portada).
+'use strict';
+const PP_REDES_ICONOS = Object.freeze({
+  tiktok: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="14" fill="#111" stroke="#fff" stroke-width="3"/><g fill="none" stroke-width="5" stroke-linecap="round"><path d="M25 11v19a7 7 0 1 1-7-7" stroke="#25f4ee" transform="translate(-1.6 -1)"/><path d="M25 11v19a7 7 0 1 1-7-7" stroke="#fe2c55" transform="translate(1.6 1)"/><path d="M25 11v19a7 7 0 1 1-7-7M25 11q2 9 11 9" stroke="#fff"/></g></svg>',
+  instagram: '<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="pp-ig" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ffc93c"/><stop offset=".5" stop-color="#ff6a2b"/><stop offset="1" stop-color="#ee2a6b"/></linearGradient></defs><rect x="2" y="2" width="44" height="44" rx="14" fill="url(#pp-ig)" stroke="#fff" stroke-width="3"/><g fill="none" stroke="#fff" stroke-width="3.6"><rect x="11" y="11" width="26" height="26" rx="8"/><circle cx="24" cy="24" r="6.5"/></g><circle cx="32" cy="16" r="2.4" fill="#fff"/></svg>',
+});
+let ppRedesAbierta = '', ppRedesCaduca = 0;   // la red que se acaba de pulsar: solo cuenta como visita si la página se oculta enseguida
+const PP_REDES_ESPERA = 5000;
+
+// en la app se abre fuera del juego (como core/js/sistema/promo-juegos.js); en la web, en otra pestaña
+function ppRedesAbre(red) {
+  play('select');
+  ppRedesAbierta = red.id;
+  clearTimeout(ppRedesCaduca);   // si no se abre (bloqueado, sin app), que ocultar el juego más tarde no cuente como visita
+  ppRedesCaduca = setTimeout(() => { ppRedesAbierta = ''; }, PP_REDES_ESPERA);
+  const C = window.Capacitor, app = !!(C && C.isNativePlatform && C.isNativePlatform()), Br = app && C.Plugins && C.Plugins.Browser;
+  if (Br && Br.open) Br.open({ url: red.url }).catch(e => { ppRedesAbierta = ''; console.warn('Pop: no se ha podido abrir ' + red.nombre, e); });
+  else window.open(red.url, app ? '_system' : '_blank', 'noopener');
+}
+
+// pinta la franja sobre JUGAR / SEGUIR con las redes que aún tienen premio; sin ninguna, no hay franja
+function ppRedesPinta() {
+  const hay = PP_REDES.visibles({ pruebas: ppEsPruebas(), edad: SAVE.edad, guardado: SAVE.redes });
+  let caja = $pp('#pp-redes');
+  if (!hay.length) { if (caja) caja.remove(); return; }
+  if (!caja) {
+    caja = document.createElement('div'); caja.id = 'pp-redes';
+    $pp('#pp-seguir').before(caja);
+  }
+  caja.innerHTML = `<b>${tr('¡VISÍTANOS!')}</b>`;
+  for (const red of hay) {
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', red.nombre);
+    b.innerHTML = PP_REDES_ICONOS[red.id]; b.onclick = () => ppRedesAbre(red);
+    caja.appendChild(b);
+  }
+}
+
+// al volver (o al abrir la portada con una visita sin cobrar): el premio se da ya y la ventana solo lo enseña
+function ppRedesCobra() {
+  const r = PP_REDES.vuelve(SAVE.redes);
+  if (!r.ok || !ppEsPruebas()) return;
+  SAVE.redes = r.guardado;
+  ppDaInfinitas(r.minutos);   // guarda la partida
+  ppRedesPinta();
+  const t = ppAbre(`<h2>${tr('¡Gracias por la visita!')}</h2><div class="pp-redes-red">${PP_REDES_ICONOS[r.id]}</div><div class="pp-redes-premio"><img src="${ppDibujoRuta('i-infinito')}" alt=""></div><p class="pp-sub"><b>${tr('{n} min de corazones sin fin', { n: r.minutos })}</b></p>`);
+  t.appendChild(ppBoton(tr('RECOGER'), 'pp-btn', ppCierra));
+}
+
+function ppRedesPortada() {
+  if (PP_REDES.visibles({ pruebas: ppEsPruebas(), edad: SAVE.edad, guardado: SAVE.redes }).length) ppRedesCobra();
+  ppRedesPinta();
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    const r = ppRedesAbierta && PP_REDES.sale(SAVE.redes, ppRedesAbierta);
+    ppRedesAbierta = '';
+    if (r && r.ok) { SAVE.redes = r.guardado; ppGuarda(); }
+  } else if (PP_PANT.actual === 'titulo') ppRedesCobra();
+});
 
 ;
 // Fans of Pop · LAS AYUDAS DEL CAMINO (dominio puro; tarea #267, boceto B + C de Pepins, 20-11-2026): qué ayudas se enseñan en la

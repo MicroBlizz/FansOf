@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 45 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 46 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
 // Fans of Pop · Inglés: los textos de esta demo (los comunes de la serie están en core/idioma).
 'use strict';
 IDIOMA.add({
@@ -3034,4 +3034,13 @@ IDIOMA.add({
   "premios hoy {c}/{t}": "prizes today {c}/{t}",
   "¡Meta!": "Finish!",
   "{p}.º": "#{p}",
+});
+
+;
+// Fans of Pop · Inglés: ¡Visítanos! (tarea 953, js/comun/redes/redes-juego.js).
+'use strict';
+IDIOMA.add({
+  "¡VISÍTANOS!": "VISIT US!",
+  "¡Gracias por la visita!": "Thanks for visiting!",
+  "{n} min de corazones sin fin": "{n} min of endless hearts",
 });

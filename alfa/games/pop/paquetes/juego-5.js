@@ -6465,9 +6465,9 @@ function ppCajaPortada(base, defecto, medio, arriba, tope) {
   const esc = Math.min(base, (tope - arriba) / (2 * medio));
   return { cy: tope - esc * medio, esc };
 }
-// el borde de arriba de la pastilla, en unidades del lienzo (0 si no se ve)
+// tope: la pastilla o ¡Visítanos!, en el lienzo (0: nada)
 function ppTopePastilla() {
-  const p = $pp('#pp-record'); if (!p || !p.offsetParent) return 0;
+  const p = [$pp('#pp-record'), $pp('#pp-redes')].find(e => e && e.offsetParent); if (!p) return 0;
   return (p.getBoundingClientRect().top - PP_CV.getBoundingClientRect().top) / PP_V.sc;
 }
 // un pop-it de muestra, una demo del juego (Pepins, 14-12-2026, tarea 871): una forma sencilla al azar (cuadrados, cojín, flor), con el
@@ -6480,7 +6480,7 @@ function ppTableroPortada() {
   f.forEach((fila, y) => [...fila].forEach((ch, x) => { if (ch === '#') { mask[y * n + x] = 1; need[y * n + x] = 1; } }));
   return ppNuevoTablero({ g: 0, lado: n, mask, need, opt: [], limite: 99, amigos: 0, jefe: false }, { equipo: [] });
 }
-// del punto tocado (coordenadas del lienzo) a la burbuja del pop-it de la portada; -1 si no hay
+// punto del lienzo a burbuja de la portada; -1 si no hay
 function ppPortadaCelda(lx, ly) {
   const T = PP_PORTADA.T; if (!T) return -1;
   const e = PP_PORTADA.esc, bx = (lx - 270) / e + 270, by = (ly - PP_PORTADA.cy) / e + ppGeom(3).y + 220;

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 104 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 105 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
 // Fans of Pop · JEFES DISFRAZADOS DE CADA MUNDO (tarea 152, nodo A10; diseño en docs/pop/tarea-152/region-2-diseno.md): desde la región 2, cada mundo
 // tiene su jefe (un villano de Microblizz o de Phony disfrazado del mundo) en vez del CEO de siempre. Aquí está la lista y cómo se consulta;
 // los datos de cada región van en su archivo (js/comun/mundos/regiones/r02-jefes.js). Un jefe es un rival más: ppSlimeDe lo encuentra aquí
@@ -59,7 +59,7 @@ const PP_TRUCOS = {
   tunel: { nombre: 'Túnel', aplica: t => { ppPonTunel(t); if (t.aspas) ppPonAspas(t); } },   // región 3 (js/comun/mundos/regiones/tunel.js)
   setos: { nombre: 'Setos', aplica: null },
   gemelos: { nombre: 'Agujeros gemelos', aplica: t => ppPonGemelos(t) },   // región 4 (js/comun/mundos/regiones/espacio.js)
-  gigante: { nombre: 'Gigante 2x2', aplica: null },
+  gigante: { nombre: 'Gigante 2x2', aplica: t => ppPonGigantes(t) },   // región 5 (js/comun/mundos/regiones/gigante.js)
   dormilonas: { nombre: 'Dormilonas', aplica: null },
   espejo: { nombre: 'Espejo', aplica: null },
   color: { nombre: 'Color del nivel', aplica: null },
@@ -371,6 +371,89 @@ function ppPonGemelos({ n, mk, need, esp, az, gemelos }) {
   const b = resto.find(i => ppManhattan(n, a, i) >= n / 2) ?? resto.reduce((m, i) => (ppManhattan(n, a, i) > ppManhattan(n, a, m) ? i : m));
   esp[a] = PP_ESP.agujeroRosa; esp[b] = PP_ESP.agujeroMenta;
   for (const i of [a, b]) { mk[i] = 0; need[i] = 0; }
+}
+
+;
+// Fans of Pop · la regla de la región 5 «Pueblo de las Estaciones» (tarea 947): la BURBUJA GIGANTE (ADR 451).
+// Ocupa 2x2 casillas (PP_ESP.gigante en las cuatro) con 2 golpes que comparten: cada toque que la alcanza, sea en ella o la cruz de una vecina,
+// le quita uno. Tocarla a ella solo la golpea a ella. Al reventar salpica un golpe a las 12 casillas que la rodean, esquinas incluidas (el hielo
+// no, como con cualquier rebote). El truco `gigante` las separa para que ninguna quede en el salpicado de otra: así cada casilla se entiende sola.
+// Dominio puro (sin reloj, azar, SAVE ni DOM). PP_ESP (js/comun/mundos/niveles.js, que se carga después) solo se lee al llamar.
+'use strict';
+const PP_GIGANTE_GOLPES = 2;
+const ppHayGigante = esp => !!esp && Array.prototype.includes.call(esp, PP_ESP.gigante);
+// las 4 casillas de la gigante que ocupa t, la de arriba a la izquierda primero (no se tocan entre sí: se sube hasta el borde de la suya)
+function ppGiganteCeldas(n, esp, t) {
+  let x = t % n, y = (t - x) / n;
+  if (x > 0 && esp[y * n + x - 1] === PP_ESP.gigante) x--;
+  if (y > 0 && esp[(y - 1) * n + x] === PP_ESP.gigante) y--;
+  const a = y * n + x;
+  return [a, a + 1, a + n, a + n + 1];
+}
+// lo que alcanza un toque que da en `v`: de cada gigante rozada, sus 4 casillas, una sola vez
+function ppGiganteEntera(n, esp, v) {
+  if (!esp || !v.some(j => esp[j] === PP_ESP.gigante)) return v;
+  return [...new Set(v.flatMap(j => (esp[j] === PP_ESP.gigante ? ppGiganteCeldas(n, esp, j) : [j])))];
+}
+// las casillas que salpica la gigante cuya esquina de arriba a la izquierda es `a`
+function ppGiganteAlrededor(n, mask, esp, a) {
+  const x0 = a % n, y0 = (a - x0) / n, v = [];
+  for (let y = Math.max(0, y0 - 1); y <= Math.min(n - 1, y0 + 2); y++) {
+    for (let x = Math.max(0, x0 - 1); x <= Math.min(n - 1, x0 + 2); x++) {
+      const j = y * n + x;
+      if (mask[j] && esp[j] !== PP_ESP.gigante && esp[j] !== PP_ESP.hielo) v.push(j);
+    }
+  }
+  return v;
+}
+// las esquinas de las gigantes que hay en `celdas` (una por gigante)
+const ppGigantesEn = (n, esp, celdas) => [...new Set(celdas.filter(j => esp[j] === PP_ESP.gigante).map(j => ppGiganteCeldas(n, esp, j)[0]))];
+// el salpicado de las gigantes que acaban de reventar (están en `pops`): cambia `falta` y apunta en `pops` y `grietas` lo que cae
+function ppGiganteSalpica(n, mask, esp, falta, pops, grietas) {
+  for (const a of ppGigantesEn(n, esp, pops)) {
+    for (const j of ppGiganteAlrededor(n, mask, esp, a)) {
+      if (falta[j] <= 0) continue;
+      falta[j]--;
+      const k = grietas.indexOf(j);
+      if (falta[j] === 0) { if (k >= 0) grietas.splice(k, 1); pops.push(j); } else if (k < 0) grietas.push(j);
+    }
+  }
+}
+// un golpe que no es un toque (martillo, bomba, místico) sobre `celdas`: una gigante rozada lo recibe entera y salpica si revienta. `del`: revienta
+// del todo en vez de quitar un golpe. No levanta cohetes. Cambia `falta` y devuelve { pops, grietas }
+function ppGiganteGolpe(n, mask, esp, falta, celdas, del = false) {
+  const todas = ppGiganteEntera(n, esp, celdas);
+  if (!del) return PP_COHETES.aplica(n, mask, esp, falta, todas, true);
+  const pops = todas.filter(j => falta[j] > 0), grietas = [];
+  for (const j of pops) falta[j] = 0;
+  if (esp) ppGiganteSalpica(n, mask, esp, falta, pops, grietas);
+  return { pops, grietas };
+}
+// para el mínimo de toques: cada gigante en pie va a reventar seguro y salpicará una vez, antes o después (un golpe de más sobre una casilla
+// hundida se pierde y una hundida se puede tocar igual), así que sus 12 casillas piden un toque menos
+function ppGiganteDescuenta(n, mask, need, esp) {
+  const neto = need.slice(), enPie = [...neto.keys()].filter(i => neto[i] > 0);
+  for (const a of ppGigantesEn(n, esp, enPie)) for (const j of ppGiganteAlrededor(n, mask, esp, a)) if (neto[j] > 0) neto[j]--;
+  return neto;
+}
+// cuántas lleva un nivel según su mundo dentro de la región (0 a 9): los tres primeros una, los demás dos
+const ppGigantesCuantas = mr => (mr < 3 ? 1 : 2);
+// ¿cabe una gigante con la esquina en `a`? Cuatro burbujas sencillas y lejos de las ya puestas (ni dentro de su salpicado)
+function ppGiganteCabe(n, mk, need, esp, a, puestas) {
+  const x = a % n, y = (a - x) / n;
+  if (x > n - 2 || y > n - 2) return false;
+  if (![a, a + 1, a + n, a + n + 1].every(i => mk[i] && !esp[i] && need[i] === 1)) return false;
+  return puestas.every(b => Math.abs(x - (b % n)) > 2 || Math.abs(y - Math.floor(b / n)) > 2);
+}
+// el truco GIGANTE: coloca las del nivel en huecos de 2x2; si el tablero no da para todas, las que quepan
+function ppPonGigantes({ n, mk, need, esp, mr, az }) {
+  const puestas = [];
+  for (const a of shuffle([...Array(n * n).keys()], az)) {
+    if (puestas.length >= ppGigantesCuantas(mr)) break;
+    if (!ppGiganteCabe(n, mk, need, esp, a, puestas)) continue;
+    puestas.push(a);
+    for (const i of [a, a + 1, a + n, a + n + 1]) { esp[i] = PP_ESP.gigante; need[i] = PP_GIGANTE_GOLPES; }
+  }
 }
 
 ;
@@ -895,6 +978,7 @@ const PP_COHETES = (() => {
   function aplica(n, mask, esp, falta, ef, apaga = false) {
     const pops = [], grietas = [], subes = [];
     for (const j of ef) if (falta[j] > 0) { falta[j]--; (falta[j] ? grietas : pops).push(j); }
+    if (esp) ppGiganteSalpica(n, mask, esp, falta, pops, grietas);   // la burbuja gigante salpica al reventar (regiones/gigante.js)
     if (esp && !apaga) for (const c of pops) if (esCohete(esp, c)) levantaFila(n, mask, esp, falta, c, pops, subes);
     return { pops, grietas, subes };
   }
@@ -1374,7 +1458,7 @@ const PP_MUNDOS = ppCierraRegiones();
 // una CONCHA (al tocarla solo se revienta ella). `esp`: 0 normal, 1 hielo, 2 concha (sin `esp`, el pop-it puro de siempre)
 // 3 cohete (su cruz, como una normal; al reventar levanta su fila: js/comun/dibujo/cohetes.js, tarea 349), 4 burbujeante (un cuadrado de 3x3) y
 // 5 pétalo (su columna entera), mundos 7 a 10. Las de hielo solo las revienta un toque suyo, también con estos.
-const PP_ESP = { hielo: 1, concha: 2, cohete: 3, burbujas: 4, petalo: 5, aspa: 6, aspaHielo: 7, aspaGrande: 8, aspaLarga: 9, camaleon: 10, camaleonCruz: 11, moneda: 12, planeta: 13, agujeroRosa: 14, agujeroMenta: 15 };   // 6 a 11, las aspas de la región 2: qué revienta cada una, ppAspa (regiones/trucos.js) y ppEfectoAspa (regiones/aspas.js)
+const PP_ESP = { hielo: 1, concha: 2, cohete: 3, burbujas: 4, petalo: 5, aspa: 6, aspaHielo: 7, aspaGrande: 8, aspaLarga: 9, camaleon: 10, camaleonCruz: 11, moneda: 12, planeta: 13, agujeroRosa: 14, agujeroMenta: 15, gigante: 16 };   // 6 a 11, las aspas de la región 2: qué revienta cada una, ppAspa (regiones/trucos.js) y ppEfectoAspa (regiones/aspas.js)
 // el pétalo (5: su columna entera) y el burbujeante (4: un cuadrado de 3x3) de los mundos 7 a 10
 function ppEfectoPetalo(n, mask, t, e) {
   const x0 = t % n, y0 = (t - x0) / n, v = [];
@@ -1387,12 +1471,13 @@ function ppEfectoPetalo(n, mask, t, e) {
 function ppEfecto(n, mask, esp, t) {
   const e = esp ? esp[t] : 0;
   if (e === 2) return [t];
+  if (e === PP_ESP.gigante) return ppGiganteCeldas(n, esp, t);   // tocar la gigante la golpea solo a ella (regiones/gigante.js)
   let v;
   if (e >= PP_ESP.aspa && e <= PP_ESP.camaleonCruz) v = ppEfectoAspa(n, mask, esp, t);   // las aspas son de 6 a 11 (la moneda, 12, revienta como una normal)
   else if (e >= 4 && e < PP_ESP.aspa) v = ppEfectoPetalo(n, mask, t, e);
   else if (e === PP_ESP.planeta) v = ppEfectoPlaneta(n, mask, t);   // el planeta con anillo de la región 4 (regiones/espacio.js)
   else v = esp ? [...new Set(ppCruz(n, mask, t).concat(ppSaltaAgujeros(n, mask, esp, t)))] : ppCruz(n, mask, t);   // y la cruz que sale por el agujero gemelo (regiones/espacio.js), sin repetir casilla si los dos agujeros están cerca
-  return esp ? v.filter(j => j === t || !ppEsHielo(esp[j])) : v;
+  return esp ? ppGiganteEntera(n, esp, v.filter(j => j === t || !ppEsHielo(esp[j]))) : v;
 }
 const PP_TOTAL_NIVELES = PP_MUNDOS.reduce((a, m) => a + m.niveles, 0);
 // nivel global (0, 1, 2…) → [mundo, nivel dentro del mundo empezando en 1]
@@ -1417,10 +1502,11 @@ function ppCruz(n, mask, i) {
 function ppOptimo(n, mask, need, tope = 80000, esp = null, exacto = false) {   // `exacto`: si la búsqueda se rinde, el mínimo de verdad en vez del voraz (regiones 2 en adelante; la región 1 tiene sus óptimos fijados)
   if (PP_CAMALEON.hay(esp)) return PP_CAMALEON.optimo(n, mask, need, esp);   // con aspas camaleón el orden de los toques cuenta (regiones/camaleon.js)
   const N = n * n, efecto = [], cruces = [];   // efecto[t]: lo que revienta tocar t · cruces[j]: los toques que alcanzan a j
+  const neto = ppHayGigante(esp) ? ppGiganteDescuenta(n, mask, need, esp) : need;   // lo que salpicarán las gigantes ya está hecho
   for (let i = 0; i < N; i++) { efecto[i] = mask[i] ? ppEfecto(n, mask, esp, i) : []; cruces[i] = []; }
   for (let t = 0; t < N; t++) for (const j of efecto[t]) cruces[j].push(t);
-  const bajaMax = ppHayEspacio(esp) ? Math.max(5, ...efecto.map(e => e.length)) : 5;   // lo que más baja un toque (regiones 1 a 3: siempre 5)
-  const falta = need.slice(), camino = [];
+  const bajaMax = ppHayEspacio(esp) || ppHayGigante(esp) ? Math.max(5, ...efecto.map(e => e.length)) : 5;   // lo que más baja un toque (regiones 1 a 3: siempre 5)
+  const falta = neto.slice(), camino = [];
   let nodos = 0;
   function busca(prof) {   // undefined = no hay solución con esa profundidad; null = búsqueda demasiado larga
     if (++nodos > tope) return null;
@@ -1443,7 +1529,7 @@ function ppOptimo(n, mask, need, tope = 80000, esp = null, exacto = false) {   /
     const r = busca(prof);
     if (r) return PP_COHETES.conCohetes(n, mask, need, esp, r);   // con cohetes, en un orden que no levante nada (js/comun/dibujo/cohetes.js)
     if (r === null && !exacto) return ppVoraz(n, mask, need, () => 0.5, 0, esp).toques;   // demasiado grande: el voraz como cota
-    if (r === null) return PP_COHETES.conCohetes(n, mask, need, esp, ppOptimoGrande(n, mask, need, i => ppEfecto(n, mask, esp, i), [ppVoraz(n, mask, need, () => 0.5, 0, esp).toques]).toques);   // demasiado grande: ramificación y poda (js/comun/mundos/regiones/optimo-grande.js)
+    if (r === null) return PP_COHETES.conCohetes(n, mask, need, esp, ppOptimoGrande(n, mask, neto, i => ppEfecto(n, mask, esp, i), [ppVoraz(n, mask, need, () => 0.5, 0, esp).toques]).toques);   // demasiado grande: ramificación y poda (js/comun/mundos/regiones/optimo-grande.js)
   }
   return [];
 }
@@ -3803,6 +3889,12 @@ function ppPulsaAyuda(k) {
   if (k === 'deshacer') { ppNimDeshacer(false); return; }
   if (k === 'pista') ppNimPista();
 }
+// las casillas que alcanza la bomba puesta en i: el cuadrado de 3x3 a su alrededor que tenga burbuja
+function ppAlcanceBomba(T, i) {
+  const n = T.n, x0 = i % n, y0 = Math.floor(i / n), v = [];
+  for (let y = Math.max(0, y0 - 1); y <= Math.min(n - 1, y0 + 1); y++) for (let x = Math.max(0, x0 - 1); x <= Math.min(n - 1, x0 + 1); x++) if (T.mask[y * n + x]) v.push(y * n + x);
+  return v;
+}
 // el toque que sigue a pulsar martillo o bomba
 function ppAplicaAyuda(i) {
   const T = PP_P.T, k = PP_AYUDA.modo;
@@ -3820,17 +3912,8 @@ function ppAplicaAyuda(i) {
     for (const j of objetivos) { const r = ppToca(T, j, true); if (!r) break; ppFxToque(T, j, r); ppTrasToque(T, j, r); if (T.hecho) break; }
     ppBarraAyudas(); return;
   }
-  const pops = [], grietas = [];
-  if (k === 'martillo') { T.up[i] = 0; pops.push(i); }
-  else {
-    const n = T.n, x0 = i % n, y0 = Math.floor(i / n);
-    for (let y = y0 - 1; y <= y0 + 1; y++) for (let x = x0 - 1; x <= x0 + 1; x++) {
-      if (x < 0 || y < 0 || x >= n || y >= n) continue;
-      const j = y * n + x; if (!T.mask[j] || !T.up[j]) continue;
-      T.up[j]--; (T.up[j] ? grietas : pops).push(j);
-    }
-    ppFxImpacto(T, i, true);
-  }
+  const { pops, grietas } = ppGiganteGolpe(T.n, T.mask, T.esp, T.up, k === 'martillo' ? [i] : ppAlcanceBomba(T, i), k === 'martillo');   // (mundos/regiones/gigante.js)
+  if (k === 'bomba') ppFxImpacto(T, i, true);
   T.pops += pops.length; ppMarcaDentro(true);
   T.hecho = ppResuelto(T);
   T.sol = new Set(T.hecho ? [] : T.lo ? (ppResuelveLO(T.n, T.mask, T.up, T.reg) || []) : ppOptimo(T.n, T.mask, Array.from(T.up), 80000, T.esp));

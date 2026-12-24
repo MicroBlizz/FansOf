@@ -92,6 +92,12 @@ function ppPulsaAyuda(k) {
   if (k === 'deshacer') { ppNimDeshacer(false); return; }
   if (k === 'pista') ppNimPista();
 }
+// las casillas que alcanza la bomba puesta en i: el cuadrado de 3x3 a su alrededor que tenga burbuja
+function ppAlcanceBomba(T, i) {
+  const n = T.n, x0 = i % n, y0 = Math.floor(i / n), v = [];
+  for (let y = Math.max(0, y0 - 1); y <= Math.min(n - 1, y0 + 1); y++) for (let x = Math.max(0, x0 - 1); x <= Math.min(n - 1, x0 + 1); x++) if (T.mask[y * n + x]) v.push(y * n + x);
+  return v;
+}
 // el toque que sigue a pulsar martillo o bomba
 function ppAplicaAyuda(i) {
   const T = PP_P.T, k = PP_AYUDA.modo;
@@ -109,17 +115,8 @@ function ppAplicaAyuda(i) {
     for (const j of objetivos) { const r = ppToca(T, j, true); if (!r) break; ppFxToque(T, j, r); ppTrasToque(T, j, r); if (T.hecho) break; }
     ppBarraAyudas(); return;
   }
-  const pops = [], grietas = [];
-  if (k === 'martillo') { T.up[i] = 0; pops.push(i); }
-  else {
-    const n = T.n, x0 = i % n, y0 = Math.floor(i / n);
-    for (let y = y0 - 1; y <= y0 + 1; y++) for (let x = x0 - 1; x <= x0 + 1; x++) {
-      if (x < 0 || y < 0 || x >= n || y >= n) continue;
-      const j = y * n + x; if (!T.mask[j] || !T.up[j]) continue;
-      T.up[j]--; (T.up[j] ? grietas : pops).push(j);
-    }
-    ppFxImpacto(T, i, true);
-  }
+  const { pops, grietas } = ppGiganteGolpe(T.n, T.mask, T.esp, T.up, k === 'martillo' ? [i] : ppAlcanceBomba(T, i), k === 'martillo');   // (mundos/regiones/gigante.js)
+  if (k === 'bomba') ppFxImpacto(T, i, true);
   T.pops += pops.length; ppMarcaDentro(true);
   T.hecho = ppResuelto(T);
   T.sol = new Set(T.hecho ? [] : T.lo ? (ppResuelveLO(T.n, T.mask, T.up, T.reg) || []) : ppOptimo(T.n, T.mask, Array.from(T.up), 80000, T.esp));

@@ -11,7 +11,7 @@ const PP_TRUCOS = {
   tunel: { nombre: 'Túnel', aplica: t => { ppPonTunel(t); if (t.aspas) ppPonAspas(t); } },   // región 3 (js/comun/mundos/regiones/tunel.js)
   setos: { nombre: 'Setos', aplica: null },
   gemelos: { nombre: 'Agujeros gemelos', aplica: t => ppPonGemelos(t) },   // región 4 (js/comun/mundos/regiones/espacio.js)
-  gigante: { nombre: 'Gigante 2x2', aplica: null },
+  gigante: { nombre: 'Gigante 2x2', aplica: t => ppPonGigantes(t) },   // región 5 (js/comun/mundos/regiones/gigante.js)
   dormilonas: { nombre: 'Dormilonas', aplica: null },
   espejo: { nombre: 'Espejo', aplica: null },
   color: { nombre: 'Color del nivel', aplica: null },

@@ -21,6 +21,7 @@ const PP_COHETES = (() => {
   function aplica(n, mask, esp, falta, ef, apaga = false) {
     const pops = [], grietas = [], subes = [];
     for (const j of ef) if (falta[j] > 0) { falta[j]--; (falta[j] ? grietas : pops).push(j); }
+    if (esp) ppGiganteSalpica(n, mask, esp, falta, pops, grietas);   // la burbuja gigante salpica al reventar (regiones/gigante.js)
     if (esp && !apaga) for (const c of pops) if (esCohete(esp, c)) levantaFila(n, mask, esp, falta, c, pops, subes);
     return { pops, grietas, subes };
   }

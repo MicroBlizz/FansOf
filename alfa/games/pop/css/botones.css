@@ -1,0 +1,33 @@
+/* Fans of Pop · EL TAMAÑO DE LOS BOTONES DE LAS VENTANAS (tarea 954; Pepins, 24-12-2026: «burbujas de tamaños desproporcionados»).
+   Antes cada botón medía lo que su texto y salían unos 28 anchos. Ahora, dentro de una ventana (#pp-tarjeta): lo apilado, todo del
+   mismo ancho; las parejas, a partes iguales dentro de ese ancho; las pestañas, del mismo alto. Los altos (84 el principal, 70 el resto)
+   y los colores siguen en pop.css. Va la última hoja para mandar sobre los tamaños de cada pantalla. La portada y la barra, no. */
+:root { --pp-ancho-boton: 390px; --pp-alto-pestana: 56px; }
+
+/* lo apilado: un solo ancho */
+#pp-tarjeta > :is(.pp-btn, .pp-btn2),
+#pp-tarjeta .pp-columna > :is(.pp-btn, .pp-btn2),
+#pp-tarjeta .pp-reto > :is(.pp-btn, .pp-btn2),
+#pp-tarjeta .pp-am-bloque > .pp-btn2,
+#pp-tarjeta .pp-inv-caja .pp-am-pie > .pp-btn2,
+#pp-tarjeta .pp-am-pie-suelto > .pp-btn,
+#pp-tarjeta .pp-cm-pagina > .pp-cm-recoger,
+#pp-tarjeta .pp-consejo > .pp-consejo-btn {
+  width: var(--pp-ancho-boton); max-width: 100%; min-width: 0; flex-grow: 0; flex-shrink: 0; box-sizing: border-box; align-self: center; white-space: normal; line-height: 1.05; }
+#pp-tarjeta > .pp-vic-pie { width: var(--pp-ancho-boton); max-width: 100%; align-self: center; }
+/* el cajón del pase ocupa la ventana de lado a lado: su botón, al mismo ancho y centrado */
+#pp-tarjeta .pp-pase-pie { justify-content: center; }
+#pp-ui #pp-tarjeta .pp-pase-pie > .pp-btn2 { flex: 0 1 var(--pp-ancho-boton); }
+
+/* en Mi perfil van en la columna de al lado del retrato, más estrecha: todos al ancho de la columna */
+#pp-tarjeta .pp-pf-resumen > .pp-btn2 { width: 100%; box-sizing: border-box; }
+
+/* las parejas (Invitar · A todos): entre las dos, el mismo ancho */
+#pp-tarjeta .pp-am-pie:not(.pp-am-pie-suelto) { justify-content: center; }
+#pp-tarjeta .pp-am > .pp-am-pie > :is(.pp-btn, .pp-btn2) { max-width: calc((var(--pp-ancho-boton) - 12px) / 2); }
+
+/* los de Opciones van en filas: el alto de los demás */
+#pp-tarjeta .pp-op-botones .pp-btn2 { min-height: var(--pp-toque); }
+
+/* las pestañas y los selectores de modo: un solo alto */
+#pp-ui #pp-tarjeta :is(.pp-tab, .pp-cm-modo-b) { min-height: var(--pp-alto-pestana); }

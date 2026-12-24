@@ -14,10 +14,10 @@ function ppIrA(p) {
   if (p !== 'sala' && p !== 'duelo') ppCortCancela();   // salir del nivel durante la cortinilla de un jefe la apaga
   if (p === 'titulo') ppMusica('menu'); else ppMusicaRuta();
   $pp('#pp-titulo').hidden = p !== 'titulo';
-  if (p !== 'sala' && p !== 'duelo' && p !== 'memoria') ppLolaCierra();
+  if (p !== 'sala' && p !== 'duelo' && p !== 'memoria' && p !== 'relax') ppLolaCierra();
   if (p !== 'duelo' && p !== 'sala') $pp('#pp-listo').hidden = true;
   if (p !== 'mapa') $pp('#pp-presenta').hidden = true;   // la presentación de un mundo es solo del camino (js/comun/mundos/mundo-presenta-juego.js)
-  $pp('#pp-pausa').hidden = p === 'titulo' || p === 'mapa' || p === 'raid';   // en el camino sobra: abajo ya están INICIO y TIENDA (tarea #272)
+  $pp('#pp-pausa').hidden = p === 'titulo' || p === 'mapa' || p === 'raid' || p === 'relax';   // Relax trae su X   // en el camino sobra: abajo ya están INICIO y TIENDA (tarea #272)
   $pp('#pp-pausa').classList.toggle('pp-pausa-baja', ppBarraPausaBaja(p));   // en un nivel, bajo la barra (tarea #373, js/comun/pantallas/barra-recursos.js)
   ppBarraAyudas(); fire('pp-pantalla', p); ppPintaLateral(); ppPintaCamino();   // la barra de ayudas en los niveles (y los botones de cada modo, como la pista de Memoria); en el camino, los botones de los lados y la barra de abajo (js/comun/camino/camino-barra.js)
   if (p === 'mapa') { PP_FICHA.alCamino(); setTimeout(ppAlLlegarAlCamino, 400); }   // el camino vuelve a tu nivel (js/comun/mundos/ficha-nivel.js, tarea 447); luego, regalo diario, pack de bienvenida…
@@ -620,6 +620,9 @@ function ppBarraRotulos() {
   ppBarraBoton('#pp-opciones', 'opciones', tr('OPCIONES'));
   $pp('#pp-memoria').textContent = tr('MEMORIA');
   $pp('#pp-ranking').textContent = tr('RANKING');
+  $pp('#pp-relax').textContent = tr('RELAX');
+  $pp('#pp-relax').hidden = !ppEsPruebas();
+  $pp('#pp-relax').parentElement.classList.toggle('pp-fila-tres', ppEsPruebas());   // el modo relax, de momento solo en la alfa (tarea 964)
 }
 
 ;
@@ -1119,6 +1122,7 @@ const PP_TUTO = {
   retosTunel: [{ t: '¡Reto nuevo! Cuenta los pops que cruzan el túnel.', encima: true }],   // Mundo Píxel (tarea 717)
   retosAgujero: [{ t: '¡Reto nuevo! Cuenta los pops que salen por un agujero.', encima: true }],   // Espacio Profundo (tarea 753)
   memoria: [{ t: 'Mira en qué orden se hunden y repítelo.' }],
+  relax: [{ t: 'Aquí no se pierde. Haz pop a tu aire.' }],
   memoriaDificil: [{ t: 'Difícil: no se hunden. ¡Repite la melodía!' }],   // tarea 423: solo se oye, a propósito
   w2n1: [{ t: 'Las de nata necesitan dos golpes.' }],
   w3n1: [{ t: 'Las heladas solo hacen pop si las tocas.' }],
@@ -3347,7 +3351,7 @@ const PP_AGENDA_DATOS = (() => {
       p('despedidos', 'Solo en pesadilla', 'pg-llanto'),
       p('pes_aspa', 'Pesadilla: aspa', 'i-estrella'), p('pes_grande', 'Pesadilla: aspa grande', 'i-estrella'), p('pes_larga', 'Pesadilla: aspa larga', 'i-estrella'),
       p('pes_damero', 'Pesadilla: damero', 'i-burbujas'), p('pes_ocho', 'Pesadilla: aspa y cruz', 'i-estrella'), p('memoria', 'Memoria', 'sl-relojeterno'),
-      p('memoriaDificil', 'Memoria difícil', 'sl-hada'), p('raid', 'La raid', 'sl-ceo-ko'), p('raidCerca', 'Toques de la raid', 'i-mano'),
+      p('memoriaDificil', 'Memoria difícil', 'sl-hada'), p('relax', 'Modo relax', 'i-burbujas'), p('raid', 'La raid', 'sl-ceo-ko'), p('raidCerca', 'Toques de la raid', 'i-mano'),
       p('raidSinToques', 'Sin toques en la raid', 'pg-susto'), p('raidJefe', 'El jefe de la raid', 'sl-ceo-pelea'),
       p('raidDeposito', 'Los 100 toques de la raid', 'i-mano'), p('raidCaramelo', 'Burbuja de caramelo', 'f-caramelo'), p('raidPinchos', 'Burbuja de pinchos', 'sl-erizo'),
       p('raidCristal', 'Burbuja de cristal', 'f-cristal'), p('raidSorpresa', 'Burbuja sorpresa', 'i-regalo'),
@@ -3474,6 +3478,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   modoPesadilla: 'Acaba un mundo de noche, en difícil.',
   despedidos: 'Juega la Pesadilla con tu equipo.',
   memoria: 'Pasa el nivel 8 y juega a Memoria.',
+  relax: 'Toca RELAX en la portada.',
   memoriaDificil: 'Juega a Memoria en difícil.',
   raid: 'Pasa el nivel 13 y entra en la raid.',
   raidCerca: 'En la raid, acércate a las burbujas.',
@@ -3583,7 +3588,10 @@ const PP_AGENDA = (() => {
   const estado = () => R.normaliza(SAVE.agenda);
   // los capítulos que van tras un interruptor (entorno.js): Amigos (bote e invitar) hasta que se abra la tarea 756, y el Espacio Profundo solo en pruebas hasta la tarea 755
   const ABIERTO = Object.freeze({ bote: () => ppAmigosBote(), espacio: () => ppEsPruebas(), pops: () => PP_POPS_JUEGO.activo() });
-  const datos = () => PP_AGENDA_DATOS.filter(c => !c.solo || (ABIERTO[c.solo] ? ABIERTO[c.solo]() : false));
+  // y las páginas sueltas de lo que aún es solo de pruebas: el modo Relax (tarea 964), dentro de «Modos de juego»
+  const PRUEBAS = Object.freeze(['relax']);
+  const sinPruebas = c => (ppEsPruebas() || !c.paginas.some(g => PRUEBAS.includes(g.k)) ? c : { ...c, paginas: c.paginas.filter(g => !PRUEBAS.includes(g.k)) });
+  const datos = () => PP_AGENDA_DATOS.filter(c => !c.solo || (ABIERTO[c.solo] ? ABIERTO[c.solo]() : false)).map(sinPruebas);
   const vista = () => R.vista(datos(), SAVE.tuto, estado());
   const algunaNueva = () => R.nuevas(datos(), SAVE.tuto, estado()).length > 0;
   const hayNueva = algunaNueva;

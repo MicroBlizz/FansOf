@@ -9,7 +9,10 @@ const PP_AGENDA = (() => {
   const estado = () => R.normaliza(SAVE.agenda);
   // los capítulos que van tras un interruptor (entorno.js): Amigos (bote e invitar) hasta que se abra la tarea 756, y el Espacio Profundo solo en pruebas hasta la tarea 755
   const ABIERTO = Object.freeze({ bote: () => ppAmigosBote(), espacio: () => ppEsPruebas(), pops: () => PP_POPS_JUEGO.activo() });
-  const datos = () => PP_AGENDA_DATOS.filter(c => !c.solo || (ABIERTO[c.solo] ? ABIERTO[c.solo]() : false));
+  // y las páginas sueltas de lo que aún es solo de pruebas: el modo Relax (tarea 964), dentro de «Modos de juego»
+  const PRUEBAS = Object.freeze(['relax']);
+  const sinPruebas = c => (ppEsPruebas() || !c.paginas.some(g => PRUEBAS.includes(g.k)) ? c : { ...c, paginas: c.paginas.filter(g => !PRUEBAS.includes(g.k)) });
+  const datos = () => PP_AGENDA_DATOS.filter(c => !c.solo || (ABIERTO[c.solo] ? ABIERTO[c.solo]() : false)).map(sinPruebas);
   const vista = () => R.vista(datos(), SAVE.tuto, estado());
   const algunaNueva = () => R.nuevas(datos(), SAVE.tuto, estado()).length > 0;
   const hayNueva = algunaNueva;

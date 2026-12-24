@@ -98,6 +98,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   modoPesadilla: 'Acaba un mundo de noche, en difícil.',
   despedidos: 'Juega la Pesadilla con tu equipo.',
   memoria: 'Pasa el nivel 8 y juega a Memoria.',
+  relax: 'Toca RELAX en la portada.',
   memoriaDificil: 'Juega a Memoria en difícil.',
   raid: 'Pasa el nivel 13 y entra en la raid.',
   raidCerca: 'En la raid, acércate a las burbujas.',

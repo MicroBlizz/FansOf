@@ -32,6 +32,7 @@ const PP_ATRAS = (() => {
     pausa: () => ppPausa(),
     portada: () => { ppGuardaCamino(); PP_P = null; ppIrA('titulo'); },
     raid: () => { PP_MODOS.pide('raid', 'atras'); },   // como la X de la raid (js/modos/raid/adaptadores/puerto.js)   // como INICIO en la barra del camino (js/comun/camino/camino-barra.js)
+    relax: () => { PP_MODOS.pide('relax', 'salir'); },
     pregunta,
     nada: () => {},
   };

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 46 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 47 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
 // Fans of Pop · Inglés: los textos de esta demo (los comunes de la serie están en core/idioma).
 'use strict';
 IDIOMA.add({
@@ -3045,4 +3045,16 @@ IDIOMA.add({
   "¡VISÍTANOS!": "VISIT US!",
   "¡Gracias por la visita!": "Thanks for visiting!",
   "{n} min de corazones sin fin": "{n} min of endless hearts",
+});
+
+;
+// Fans of Pop · el inglés del modo Relax (tarea 964)
+'use strict';
+IDIOMA.add({
+  'RELAX': 'RELAX',
+  'Al terminar el tablero, cae otro': 'Clear the board and a new one drops in',
+  'Aquí no se pierde. Haz pop a tu aire.': 'Nothing to lose here. Pop at your own pace.',
+  'Salir de Relax': 'Leave Relax',
+  'Modo relax': 'Relax mode',
+  'Toca RELAX en la portada.': 'Tap RELAX on the home screen.',
 });

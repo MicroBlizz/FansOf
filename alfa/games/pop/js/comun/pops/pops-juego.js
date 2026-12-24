@@ -145,7 +145,7 @@ const PP_POPS_JUEGO = (() => {
   function sprite(id, up, fila = -1) {
     const k = R.sprite(id, up >= 2 ? 'doble' : up ? 'arriba' : 'abajo');
     if (fila < 0) return k;
-    if (!k.startsWith('pops/')) return k.replace('-rosa-', '-' + PP_COLORES[fila % PP_COLORES.length] + '-');
+    if (!k.startsWith('pops/')) return PP_GOTEO.nombre(k.replace('-rosa-', '-' + PP_COLORES[fila % PP_COLORES.length] + '-'));
     return PP_POPS_TINTE.de(k, fila);
   }
 

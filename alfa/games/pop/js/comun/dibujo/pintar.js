@@ -20,7 +20,7 @@ const PP_FILAS = [[345, 85, 70], [175, 70, 52], [48, 95, 60], [140, 60, 52], [25
 const PP_COLORES = ['rosa', 'cielo', 'amarillo', 'menta', 'melocoton', 'azul'];   // el mismo orden que PP_FILAS, para los dibujos de burbuja
 const ppSpriteBurbuja = (i, n, arriba) => 'b-' + PP_COLORES[Math.floor(i / n) % PP_COLORES.length] + (arriba === 2 ? '-doble' : arriba ? '-arriba' : '-abajo');
 // la doble (mundo 2) usa su dibujo con nata; si aún no está, la normal
-const ppSpriteArriba = (i, n, up) => (up >= 2 && ppTieneImg(ppSpriteBurbuja(i, n, 2)) ? ppSpriteBurbuja(i, n, 2) : ppSpriteBurbuja(i, n, true));
+const ppSpriteArriba = (i, n, up) => (up >= 2 && ppTieneImg(ppSpriteBurbuja(i, n, 2)) ? PP_GOTEO.nombre(ppSpriteBurbuja(i, n, 2)) : ppSpriteBurbuja(i, n, true));
 // con el estilo del mundo (tarea #110, js/comun/mundos/estilo-mundo.js) la burbuja de su mundo (el macaron en la Pastelería), si ya está cargada;
 // la doble y lo que aún no tiene dibujo propio, la de siempre. `up` 0 = hundida.
 function ppSpriteConEstilo(estilo, i, n, up) {
@@ -49,7 +49,8 @@ function ppBurbuja(c, cx, cy, r, i, n, up, slime, pista, trampa, t, estilo = nul
     const rr = r * (0.85 + 0.15 * h);
     c.save(); c.scale(sx, sy);
     if (ppTieneImg(arriba)) {
-      ppDibujaEn(c, arriba, 0, -4 * h, rr * 2.3, true);
+      if (up >= 2 && PP_GOTEO.es(arriba)) PP_GOTEO.pinta(c, arriba.startsWith('b-') ? ppSpriteBurbuja(i, n, true) : ppSpriteConEstilo(estilo, i, n, 1), arriba, -4 * h, rr * 2.3, PP_GOTEO.avance(i, Math.floor(i / n), t));
+      else ppDibujaEn(c, arriba, 0, -4 * h, rr * 2.3, true);
       if (up >= 2 && !ppTieneImg(ppSpriteBurbuja(i, n, 2))) { c.beginPath(); c.arc(0, -4 * h, rr * 1.02, 0, Math.PI * 2); c.lineWidth = 6; c.strokeStyle = '#fff'; c.stroke(); }   // repuesto de la doble: un aro blanco
       if (slime) ppSlimeRepuestoOImagen(c, slime, 0, -4 * h + rr * 0.05, rr * 0.6, t, 1);
       c.restore();

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 117 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 118 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · MUNDO DE NIEVE, el catálogo de los exclusivos (tarea 857): dónde vive de verdad cada exclusivo del evento (js/comun/evento/evento.js). Lo apunta ppEventoEntregaExclusivo
 // (evento-entrega.js) en SAVE.evento.exclusivos y de ahí sale lo que se tiene:
 // · 'marco:acebo' es el marco `acebo` del perfil y 'avatar:duende', la pegatina `duende` (el avatar premiable más sencillo: el personaje del perfil es un amigo del álbum con sus cifras de
@@ -6180,6 +6180,49 @@ const PP_NAVIDAD_FX = (() => {
 })();
 
 ;
+// Fans of Pop · La NATA DE GOTEO de la burbuja doble (tarea 864, ADR 422): la dibujó Yoshi (preparar_goteo_pop.py) y aquí baja por la
+// burbuja cuando aparece, como un glaseado que cae. Solo en pruebas (ppEsPruebas) mientras se mira: fuera, la doble de siempre.
+'use strict';
+const PP_GOTEO = (() => {
+  const DURA = 0.7, FILA = 0.07;   // segundos que tarda en bajar y retraso de cada fila
+  const OLVIDA = 0.3;              // una casilla sin pintarse este rato es otra doble nueva: vuelve a caer
+  const casillas = new Map();
+
+  // La doble del liso por el goteo, si toca y ya ha llegado el dibujo (b-rosa-doble -> b-rosa-goteo)
+  function nombre(k) {
+    if (!ppEsPruebas() || !k.startsWith('b-') || !k.endsWith('-doble')) return k;
+    const g = k.slice(0, -'doble'.length) + 'goteo';
+    return ppTieneImg(g) ? g : k;
+  }
+  // ¿ese dibujo es una doble de goteo? (las teñidas por fila acaban en ~N)
+  const es = k => k.endsWith('-goteo') || (k.startsWith('pops/') && k.includes('-doble'));
+
+  // Cuánto ha bajado (0 a 1) la nata de la casilla `i` en el momento `t` (segundos)
+  function avance(i, fila, t) {
+    let c = casillas.get(i);
+    if (!c || t < c.visto || t - c.visto > OLVIDA) { c = { desde: t + fila * FILA, visto: t }; casillas.set(i, c); }
+    c.visto = t;
+    const k = Math.min(1, Math.max(0, (t - c.desde) / DURA));
+    return 1 - (1 - k) * (1 - k);   // rápida al salir y suave al llegar
+  }
+
+  // Pinta la doble `doble` sobre el pop sin nata `base`, destapada de arriba abajo con el borde en ondas
+  function pinta(c, base, doble, y, lado, p) {
+    if (p >= 1) { ppDibujaEn(c, doble, 0, y, lado, true); return; }
+    ppDibujaEn(c, base, 0, y, lado, true);
+    if (p <= 0) return;
+    const x0 = -lado / 2, corte = y - lado / 2 + lado * p, onda = lado * 0.07 * (1 - p);
+    c.save(); c.beginPath(); c.moveTo(x0, y - lado / 2); c.lineTo(x0 + lado, y - lado / 2);
+    for (let n = 12; n >= 0; n--) c.lineTo(x0 + lado * n / 12, corte + onda * Math.sin(n * Math.PI / 2));
+    c.closePath(); c.clip();
+    ppDibujaEn(c, doble, 0, y, lado, true);
+    c.restore();
+  }
+
+  return Object.freeze({ nombre, es, avance, pinta });
+})();
+
+;
 // Fans of Pop · PINTAR: todo lo que va en el lienzo (540 de ancho, PP_V.H de alto). La bandeja de silicona y sus burbujas
 // (dibujos de Yoshi: img/tablero.png y img/b-<color>-arriba|abajo.png, que aquí se aplastan y estiran), los slimes dentro, el marcador de arriba (corazones, toques y equipo),
 // y la portada (el mapa está en js/comun/camino/mapa.js). Los dibujos de Yoshi se usan si están (sprites.js); si no, el repuesto pintado.
@@ -6202,7 +6245,7 @@ const PP_FILAS = [[345, 85, 70], [175, 70, 52], [48, 95, 60], [140, 60, 52], [25
 const PP_COLORES = ['rosa', 'cielo', 'amarillo', 'menta', 'melocoton', 'azul'];   // el mismo orden que PP_FILAS, para los dibujos de burbuja
 const ppSpriteBurbuja = (i, n, arriba) => 'b-' + PP_COLORES[Math.floor(i / n) % PP_COLORES.length] + (arriba === 2 ? '-doble' : arriba ? '-arriba' : '-abajo');
 // la doble (mundo 2) usa su dibujo con nata; si aún no está, la normal
-const ppSpriteArriba = (i, n, up) => (up >= 2 && ppTieneImg(ppSpriteBurbuja(i, n, 2)) ? ppSpriteBurbuja(i, n, 2) : ppSpriteBurbuja(i, n, true));
+const ppSpriteArriba = (i, n, up) => (up >= 2 && ppTieneImg(ppSpriteBurbuja(i, n, 2)) ? PP_GOTEO.nombre(ppSpriteBurbuja(i, n, 2)) : ppSpriteBurbuja(i, n, true));
 // con el estilo del mundo (tarea #110, js/comun/mundos/estilo-mundo.js) la burbuja de su mundo (el macaron en la Pastelería), si ya está cargada;
 // la doble y lo que aún no tiene dibujo propio, la de siempre. `up` 0 = hundida.
 function ppSpriteConEstilo(estilo, i, n, up) {
@@ -6231,7 +6274,8 @@ function ppBurbuja(c, cx, cy, r, i, n, up, slime, pista, trampa, t, estilo = nul
     const rr = r * (0.85 + 0.15 * h);
     c.save(); c.scale(sx, sy);
     if (ppTieneImg(arriba)) {
-      ppDibujaEn(c, arriba, 0, -4 * h, rr * 2.3, true);
+      if (up >= 2 && PP_GOTEO.es(arriba)) PP_GOTEO.pinta(c, arriba.startsWith('b-') ? ppSpriteBurbuja(i, n, true) : ppSpriteConEstilo(estilo, i, n, 1), arriba, -4 * h, rr * 2.3, PP_GOTEO.avance(i, Math.floor(i / n), t));
+      else ppDibujaEn(c, arriba, 0, -4 * h, rr * 2.3, true);
       if (up >= 2 && !ppTieneImg(ppSpriteBurbuja(i, n, 2))) { c.beginPath(); c.arc(0, -4 * h, rr * 1.02, 0, Math.PI * 2); c.lineWidth = 6; c.strokeStyle = '#fff'; c.stroke(); }   // repuesto de la doble: un aro blanco
       if (slime) ppSlimeRepuestoOImagen(c, slime, 0, -4 * h + rr * 0.05, rr * 0.6, t, 1);
       c.restore();

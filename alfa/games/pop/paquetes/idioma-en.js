@@ -1986,6 +1986,7 @@ IDIOMA.add({
   "Tienes los corazones llenos: vuelve cuando gastes uno.": "Your hearts are full: come back when you use one.",
   "¡Un corazón para ti!": "A heart for you!",
   "Te lo manda {nombre}.": "From {nombre}.",
+  "Cargando…": "Loading…",
   "Dale las gracias (si quieres):": "Say thanks (if you like):",
   "¡Gracias!": "Thanks!",
   "¡Eres lo más!": "You're the best!",

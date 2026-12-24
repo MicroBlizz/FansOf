@@ -35,16 +35,34 @@ function ppRegCabeza(t) {
   t.insertAdjacentHTML('beforeend', `<h3 class="pp-reg-nombre">${ppEsc(tr('Región {n} · {nombre}', { n: r.n, nombre: tr(r.nombre) }))}</h3>
     <p class="pp-sub">${ppEsc(truco ? tr('Truco de la región: {truco}', { truco: tr(truco.nombre) }) : tr('Los mundos de siempre'))}</p>`);
 }
+// la burbuja del número: el pop propio del mundo (tarea 954; la biblioteca de pops, de momento solo en pruebas). Sin él, la de su estilo y color,
+// el jefe en amarillo como en el camino. Siempre sin explotar: la explotada es oscura y pesa en una casilla
+function ppRegBurbujaDeMundo(x) {
+  const pop = PP_POPS_JUEGO.activo() && PP_POPS_JUEGO.popDelMundo(x.m);
+  return pop ? ppRegUrl(PP_POPS_R.sprite(pop, 'arriba')) : ppRegBurbuja(ppEstiloDe(x.m), x.jefazo ? 'amarillo' : ppRegColor(x.m), 'arriba');
+}
+// el marco de victoria del mundo alrededor de su tarjeta (tarea 954): el mismo dibujo y montaje que la victoria (js/comun/victoria/victoria-marco.js),
+// al doble de medida y encogido por el CSS para que las esquinas salgan a la mitad. Si la imagen no llega, la tarjeta se queda con su borde de siempre
+function ppRegMarco(b, fondo) {
+  if (!PP_VIC_MARCOS[fondo]) return;
+  const src = ppDibujoRuta(fondo.replace(/^fondo-/, 'vm-')), im = new Image();
+  im.onload = () => {
+    if (!b.isConnected) return;
+    const lienzo = ppPfEl('canvas', 'pp-reg-marco');
+    b.appendChild(lienzo); b.classList.add('pp-con-marco');
+    ppVicMarcoDibuja(lienzo, im, ppVicMarcoNombre(src), (b.clientWidth + 20) * 2, (b.clientHeight + 20) * 2, 1);
+  };
+  im.src = src;
+}
 function ppRegMundo(x) {
   const abierto = x.estado === 'jugable';
   const b = ppPfEl('button', 'pp-reg-mundo' + (x.jefazo ? ' pp-jefazo' : '') + (x.aqui ? ' pp-aqui' : '') + (abierto ? '' : ' pp-cerrado'));
   b.type = 'button';
   const fondo = x.estado === 'proximamente' ? null : PP_MUNDOS[x.m].fondo;   // el dibujo de fondo del propio mundo (img-liso/, el mismo del camino); con la ruta completa, porque en una variable CSS un url() relativo se lee desde css/, no desde la página
-  if (fondo) { b.classList.add('pp-con-fondo'); b.style.setProperty('--fondo', ppRegUrl(fondo)); }
+  if (fondo) { b.classList.add('pp-con-fondo'); b.style.setProperty('--fondo', ppRegUrl(fondo)); ppRegMarco(b, fondo); }
   const nombre = x.nombre ? ppEsc(tr(x.nombre)) : '';
   const pie = abierto ? `${ppIcono('i-estrella', 20)}<span>${x.estrellas}</span>` : `<span>${ppEsc(tr(x.estado === 'cerrado' ? 'Cerrado' : 'Próximamente'))}</span>`;
-  const burb = ppRegBurbuja(ppEstiloDe(x.m), x.jefazo ? 'amarillo' : ppRegColor(x.m), 'arriba');   // el jefe, amarilla como en el camino; siempre sin explotar (la explotada es oscura y pesa en una casilla)
-  b.style.setProperty('--burb', burb);
+  b.style.setProperty('--burb', ppRegBurbujaDeMundo(x));
   b.innerHTML = `<b class="pp-reg-burb">${x.n}</b><span class="pp-reg-nom">${nombre}</span><span class="pp-reg-pie">${pie}</span>`;
   b.onclick = () => {
     if (!abierto) { play('select'); PP_REG.aviso = x.estado === 'cerrado' ? tr('Aún no has llegado a este mundo.') : tr('Esta región llega en una próxima actualización.'); ppVentanaRegiones(true); return; }

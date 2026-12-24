@@ -1,8 +1,8 @@
 {
- "build": 2063,
- "hash": "feb03b7",
- "fecha": "2026-12-24T11:35:38Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-czu7h2",
+ "build": 2064,
+ "hash": "d91b0c8",
+ "fecha": "2026-12-24T12:02:52Z",
+ "mensaje": "Pop: los mundos cerrados con marco, sin borde discontinuo ni apagados (tarea 954)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

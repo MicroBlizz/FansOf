@@ -10,13 +10,13 @@
 /* TU MOCHILA (opción B del boceto de Pepins, 10-12-2026, tarea 788; luego «más ordenado, en 2 filas, más kawaii y cozy»): lo que tienes
    arriba de la tienda en un recuadro color crema con asa, costura rosa y su etiqueta; cada cosa en su casilla, 5 por fila, con el icono
    arriba y la cifra debajo, y el color de su tipo (perlas rosa, monedas miel, ayudas menta, corazones fresa) */
-#pp-ui .pp-tienda-tienes { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 28px 6px 12px; width: calc(100% - 12px); box-sizing: border-box; align-self: stretch; padding: 26px 12px 12px;
+#pp-ui .pp-tienda-tienes { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 46px 6px 12px; width: calc(100% - 12px); box-sizing: border-box; align-self: stretch; padding: 26px 12px 12px;
   background: radial-gradient(circle at 12% 18%, #ffe3ef 0 3px, transparent 4px) 0 0 / 34px 34px, linear-gradient(180deg, #fffaf2 0%, #fff0e4 100%);
   border: 4px solid #f7a8c8; border-radius: 30px 30px 26px 26px;
   box-shadow: inset 0 0 0 4px #fffaf2, inset 0 0 0 6px #ffd0e2, 0 5px 0 #e98fb5, 0 9px 16px rgba(200, 90, 130, 0.18); }
 #pp-ui .pp-tienda-tienes::after { content: ''; position: absolute; inset: 9px; border: 2px dashed #f6b3cf; border-radius: 22px; pointer-events: none; }   /* la costura */
-#pp-ui .pp-tienda-tienes::before { content: ''; position: absolute; top: -24px; left: 50%; width: 80px; height: 28px; transform: translateX(-50%);
-  border: 7px solid #f7a8c8; border-bottom: none; border-radius: 28px 28px 0 0; box-sizing: border-box; }   /* el asa */
+#pp-ui .pp-tienda-tienes::before { content: ''; position: absolute; top: -44px; left: 50%; width: 110px; height: 48px; transform: translateX(-50%);
+  border: 9px solid #f7a8c8; border-bottom: none; border-radius: 40px 40px 0 0; box-sizing: border-box; }   /* el asa, que asome por encima de la etiqueta (tarea 954) */
 #pp-ui .pp-mochila-tit { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); white-space: nowrap; z-index: 1;
   font: 700 19px 'Fredoka', sans-serif; letter-spacing: 1px; color: #fff; background: linear-gradient(#ff9fd2, #ff6fb8); padding: 3px 18px 4px;
   border-radius: 16px; border: 3px solid #fff; box-shadow: 0 3px 0 #d9599e; text-shadow: 0 2px 0 #d9599e; }

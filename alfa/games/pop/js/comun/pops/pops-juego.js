@@ -161,5 +161,5 @@ const PP_POPS_JUEGO = (() => {
     return PP_POPS_TINTE.de(k, fila);
   }
 
-  return Object.freeze({ activo, estado, mundosDe, alDia, da, carga, pon, puesta, presta, prestadoAhora, delMomento, sonido, sonidos, ponSonido, brillante, estiloCon, sprite, alReventar, cofres, abreCofre, marcaVistos });
+  return Object.freeze({ activo, estado, mundosDe, alDia, da, carga, pon, puesta, presta, prestadoAhora, delMomento, sonido, sonidos, ponSonido, brillante, estiloCon, popDelMundo, sprite, alReventar, cofres, abreCofre, marcaVistos });
 })();

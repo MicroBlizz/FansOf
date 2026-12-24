@@ -2256,19 +2256,21 @@ const PP_RENDIMIENTO = (() => {
 // Fans of Pop · ATRÁS, la regla: qué hace el botón atrás del móvil según lo que hay en pantalla (tarea 446, Pepins 27-11-2026; ADR 242).
 // Ventana abierta: la pausa (o su «¿Salir del nivel?») sigue jugando, nuestra pregunta de salir se cierra, una con X hace lo de su X
 // y una sin X no hace nada (nunca acepta nada por ti). Sin ventana: en un nivel, duelo o Memoria, la pausa de siempre; en el camino,
-// a la portada; en la raid, la cierra como su X; en la portada, «¿Salir de Fans of Pop?». Con la presentación de un mundo, la cortinilla de un jefe o el nivel ya
+// a la portada; en la raid, la cierra como su X; en la portada, «¿Salir de Fans of Pop?». La presentación de un mundo se cierra como con un toque (tarea 973).
+// Con la cortinilla de un jefe o el nivel ya
 // acabado (ganado o sin toques, mientras llega su ventana), nada.
 // Dominio puro: recibe una foto de la pantalla y devuelve el nombre de lo que toca. Lo conecta js/comun/pantallas/atras.js.
 'use strict';
 const PP_ATRAS_REGLA = (() => {
   const JUGANDO = new Set(['sala', 'duelo', 'memoria']);
-  // e: { pantalla, ventana, pausa, pregunta (nuestra «¿Salir?»), conX, encima (presentación o cortinilla), fin (nivel acabado) }
+  // e: { pantalla, ventana, pausa, pregunta (nuestra «¿Salir?»), conX, presenta (la presentación de un mundo), encima (cortinilla), fin (nivel acabado) }
   function que(e) {
     if (e.ventana) {
       if (e.pregunta) return 'cierra';
       if (e.pausa) return 'sigue';
       return e.conX ? 'x' : 'nada';
     }
+    if (e.presenta) return 'presenta';
     if (e.encima || e.fin) return 'nada';
     if (JUGANDO.has(e.pantalla)) return 'pausa';
     if (e.pantalla === 'mapa') return 'portada';
@@ -2297,7 +2299,8 @@ const PP_ATRAS = (() => {
       pantalla: PP_PANT.actual, ventana: !$pp('#pp-modal').hidden, pausa: PP_PANT.pausa,
       pregunta: !!t && t.classList.contains(CLASE),
       conX: !!(t && t.querySelector(':scope > .pp-cab .pp-cerrar')),
-      encima: ppPresentaAbierta() || ppCortActiva(),
+      presenta: ppPresentaAbierta(),
+      encima: ppCortActiva(),
       fin: !!(T && (T.hecho || T.parado)),   // nivel ganado (su fiesta) o sin toques: en un momento sale su ventana
     };
   }
@@ -2314,6 +2317,7 @@ const PP_ATRAS = (() => {
     sigue: () => ppQuitaPausa(),
     x: () => tarjeta().querySelector(':scope > .pp-cab .pp-cerrar').click(),
     pausa: () => ppPausa(),
+    presenta: () => $pp('#pp-presenta').click(),
     portada: () => { ppGuardaCamino(); PP_P = null; ppIrA('titulo'); },
     raid: () => { PP_MODOS.pide('raid', 'atras'); },   // como la X de la raid (js/modos/raid/adaptadores/puerto.js)   // como INICIO en la barra del camino (js/comun/camino/camino-barra.js)
     relax: () => { PP_MODOS.pide('relax', 'salir'); },

@@ -35,15 +35,14 @@ function ppHistoriaTorre(alCerrar = () => {}) {
   t.appendChild(ppBoton(tr('Seguir'), 'pp-btn', () => { ppCierra(); alCerrar(); }));
   const aqui = t.querySelector('.pp-his-aqui'); if (aqui) aqui.scrollIntoView({ block: 'center' });   // la lista se abre donde estás
 }
-// el botón de La Torre de la viñeta: aparta la presentación, abre la ventana y al seguir vuelve a ella (un toque en la viñeta no la cierra)
+// el enlace a La Torre de la viñeta: aparta la presentación, abre la ventana y al seguir vuelve a ella (un toque en el resto de la viñeta la cierra, tarea 973)
 function ppHistoriaEnlaza(el) {
-  const b = el.querySelector('.pp-his-torre'), v = el.querySelector('.pp-his-vineta');
-  if (v) v.onclick = e => e.stopPropagation();
+  const b = el.querySelector('.pp-his-torre');
   if (b) b.onclick = e => { e.stopPropagation(); play('select'); el.hidden = true; ppHistoriaTorre(() => { el.hidden = false; }); };
   ppHistoriaCabeYa(el);
 }
 // la viñeta no puede pisar las tarjetas de debajo (LO NUEVO, AL FINAL): las tarjetas van justo debajo de ella (Pepins, 05-12-2026, reporte 117:
-// boceto B, letra grande como la de las tarjetas). Solo si así taparan «Toca para empezar», su letra baja de punto en punto hasta que quepa,
+// boceto B, letra grande como la de las tarjetas). Solo si así taparan el botón ¡JUGAR!, su letra baja de punto en punto hasta que quepa,
 // sin pasar de PP_HIS_LETRA_MIN. Medidas en la capa de 540 x 960 (offsetTop/offsetHeight: no les afecta la escala de la pantalla)
 const PP_HIS_LETRA_MIN = 15, PP_HIS_HUECO = 16;
 function ppHistoriaCabe(el) {

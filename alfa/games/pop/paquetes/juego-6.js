@@ -925,15 +925,14 @@ function ppHistoriaTorre(alCerrar = () => {}) {
   t.appendChild(ppBoton(tr('Seguir'), 'pp-btn', () => { ppCierra(); alCerrar(); }));
   const aqui = t.querySelector('.pp-his-aqui'); if (aqui) aqui.scrollIntoView({ block: 'center' });   // la lista se abre donde estás
 }
-// el botón de La Torre de la viñeta: aparta la presentación, abre la ventana y al seguir vuelve a ella (un toque en la viñeta no la cierra)
+// el enlace a La Torre de la viñeta: aparta la presentación, abre la ventana y al seguir vuelve a ella (un toque en el resto de la viñeta la cierra, tarea 973)
 function ppHistoriaEnlaza(el) {
-  const b = el.querySelector('.pp-his-torre'), v = el.querySelector('.pp-his-vineta');
-  if (v) v.onclick = e => e.stopPropagation();
+  const b = el.querySelector('.pp-his-torre');
   if (b) b.onclick = e => { e.stopPropagation(); play('select'); el.hidden = true; ppHistoriaTorre(() => { el.hidden = false; }); };
   ppHistoriaCabeYa(el);
 }
 // la viñeta no puede pisar las tarjetas de debajo (LO NUEVO, AL FINAL): las tarjetas van justo debajo de ella (Pepins, 05-12-2026, reporte 117:
-// boceto B, letra grande como la de las tarjetas). Solo si así taparan «Toca para empezar», su letra baja de punto en punto hasta que quepa,
+// boceto B, letra grande como la de las tarjetas). Solo si así taparan el botón ¡JUGAR!, su letra baja de punto en punto hasta que quepa,
 // sin pasar de PP_HIS_LETRA_MIN. Medidas en la capa de 540 x 960 (offsetTop/offsetHeight: no les afecta la escala de la pantalla)
 const PP_HIS_LETRA_MIN = 15, PP_HIS_HUECO = 16;
 function ppHistoriaCabe(el) {
@@ -987,8 +986,8 @@ if (typeof module !== 'undefined') module.exports = PP_PRESENTA;
 ;
 // Fans of Pop · LA PRESENTACIÓN DE UN MUNDO NUEVO en pantalla (tarea #272, boceto A de Pepins, 20-11-2026): la primera vez que llegas
 // al camino de un mundo, un cartel a pantalla completa con su fondo, «MUNDO 3», su nombre grande, la fila de bolitas de los 10 mundos
-// («Vas por el mundo 3 de 10»), Lola y dos tarjetas: LO NUEVO (la frase de Lola de su nivel 1) y AL FINAL (su jefe). Un toque en
-// cualquier sitio la cierra y el camino sigue con lo suyo (regalo diario, packs…: ppAlLlegarAlCamino, js/comun/pase/pase.js).
+// («Vas por el mundo 3 de 10»), Lola y dos tarjetas: LO NUEVO (la frase de Lola de su nivel 1) y AL FINAL (su jefe). Abajo, el botón
+// grande ¡JUGAR! (tarea 973: la gente no leía «Toca para empezar» y pulsaba LA TORRE, que volvía aquí). Un toque en cualquier sitio la cierra y el camino sigue con lo suyo (regalo diario, packs…: ppAlLlegarAlCamino, js/comun/pase/pase.js).
 // · ppMiraPresentacion(): al llegar al camino, la saca si toca (y entonces devuelve true).
 // · ppPresentaMundo(m, alCerrar): la saca siempre; también al tocar el título del mundo en el camino (js/comun/camino/mapa.js).
 // Qué toca y la fila de bolitas: js/comun/mundos/mundo-presenta.js (dominio puro). El dibujo de LO NUEVO: `icono` de PP_MUNDOS (datos en js/regiones/).
@@ -1025,7 +1024,7 @@ function ppPresentaHtml(m) {
     <div class="pp-pre-tira">${ppPresentaTira(m)}</div><p class="pp-pre-va">${ppPresentaVa(m)}</p></div>
     <div class="pp-pre-lola${vineta ? ' pp-con-historia' : ''}">${ppIcono('sl-lola', 120, '#ff9ad0')}${vineta}</div>
     <div class="pp-pre-tarjetas">${nuevo ? `<div class="pp-pre-tarjeta">${ppIcono(M.icono || 'i-estrella', 60)}<div><b>${tr('LO NUEVO')}</b><span>${nuevo}</span></div></div>` : ''}${ppPresentaJefe(m)}</div>
-    <p class="pp-pre-toca">${tr('Toca para empezar')}</p>`;
+    <button type="button" class="pp-pre-toca">${tr('¡JUGAR!')}</button>`;
 }
 // saca el cartel del mundo m; al tocarlo se cierra y llama a `alCerrar`
 function ppPresentaMundo(m, alCerrar = () => {}) {

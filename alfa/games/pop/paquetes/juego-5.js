@@ -9316,8 +9316,10 @@ function ppPvpEntraCodigo(codigo) {
   ppPvpLimpia();
   const red = PP_PVP.red = SALAS.red('pop');
   red.seguir(ppPvpSala);
-  ppAbre(`<h2>${tr('Entrando…')}</h2><p class="pp-codigo">${codigo}</p>`);
-  red.unirse(codigo, PP_PVP_DATOS()).catch(e => { if (PP_PVP.red === red) { ppPvpLimpia(); ppPvpError(e); } });
+  const t = ppAbre(`<h2>${tr('Entrando…')}</h2><p class="pp-codigo">${codigo}</p>`);
+  t.appendChild(ppBoton(tr('CANCELAR'), 'pp-btn2 pp-azul', () => { ppPvpLimpia(); ppVentanaDuelos(); }));   // si el servidor no contesta, se puede salir (tarea 973)
+  // si al entrar ya habías cancelado, se sale de la sala para no dejar al amigo esperando a nadie
+  red.unirse(codigo, PP_PVP_DATOS()).then(() => { if (PP_PVP.red !== red) red.salir(); }).catch(e => { if (PP_PVP.red === red) { ppPvpLimpia(); ppPvpError(e); } });
 }
 /* ---------- la sala: empezar, jugadas y abandonos ---------- */
 // cada vez que cambia la sala

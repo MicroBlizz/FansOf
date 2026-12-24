@@ -670,7 +670,8 @@ function ppCorazonVentanaEnlace(codigo, q) {
   aviso.textContent = v.aviso ? ppCorazonAviso(v.aviso) : '';
   if (v.regalar) botones.appendChild(ppBoton(tr('REGALAR UN CORAZÓN'), 'pp-btn2 pp-social', () => ppCorazonRegala(codigo, aviso, botones, () => ppCorazonSeguir(v))));
   if (v.pedir) ppBotonPedirCorazones(botones);
-  if (!v.regalar) botones.appendChild(ppCorazonSeguir(v));
+  // siempre hay una salida: si se puede regalar, «AHORA NO» (tarea 973); si no, seguir
+  botones.appendChild(v.regalar ? ppBoton(tr('AHORA NO'), 'pp-btn2 pp-azul', ppCierra) : ppCorazonSeguir(v));
   t.appendChild(botones);
 }
 // #pp-modal es una sola ventana: si hay otra abierta (el reto de un amigo, el regalo diario…), se espera a que se cierre para no pisarla

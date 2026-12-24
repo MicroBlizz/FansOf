@@ -13,7 +13,8 @@ const PP_ATRAS = (() => {
       pantalla: PP_PANT.actual, ventana: !$pp('#pp-modal').hidden, pausa: PP_PANT.pausa,
       pregunta: !!t && t.classList.contains(CLASE),
       conX: !!(t && t.querySelector(':scope > .pp-cab .pp-cerrar')),
-      encima: ppPresentaAbierta() || ppCortActiva(),
+      presenta: ppPresentaAbierta(),
+      encima: ppCortActiva(),
       fin: !!(T && (T.hecho || T.parado)),   // nivel ganado (su fiesta) o sin toques: en un momento sale su ventana
     };
   }
@@ -30,6 +31,7 @@ const PP_ATRAS = (() => {
     sigue: () => ppQuitaPausa(),
     x: () => tarjeta().querySelector(':scope > .pp-cab .pp-cerrar').click(),
     pausa: () => ppPausa(),
+    presenta: () => $pp('#pp-presenta').click(),
     portada: () => { ppGuardaCamino(); PP_P = null; ppIrA('titulo'); },
     raid: () => { PP_MODOS.pide('raid', 'atras'); },   // como la X de la raid (js/modos/raid/adaptadores/puerto.js)   // como INICIO en la barra del camino (js/comun/camino/camino-barra.js)
     relax: () => { PP_MODOS.pide('relax', 'salir'); },

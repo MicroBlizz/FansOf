@@ -93,8 +93,8 @@ const PP_MIS_JUEGO = (() => {
     }
   }
   function golpea(T, id, tipo, i) {
-    const x = EXP.celdas(tipo, T.n, T.mask, T.up, i), pops = [], grietas = [];
-    for (const j of x.celdas) { T.up[j] = x.todo ? 0 : T.up[j] - 1; (T.up[j] ? grietas : pops).push(j); }
+    const x = EXP.celdas(tipo, T.n, T.mask, T.up, i);
+    const { pops, grietas } = ppGiganteGolpe(T.n, T.mask, T.esp, T.up, x.celdas, x.todo);   // (mundos/regiones/gigante.js)
     cierra(T, id, tipo, i >= 0 ? i : (x.celdas[0] || 0), pops, grietas);
   }
   function ganaNivel(T, id) {

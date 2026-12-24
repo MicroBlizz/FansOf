@@ -9,7 +9,7 @@
 #pp-ui .pp-reg-tab.pp-cerrada { opacity: 0.6; filter: saturate(0.6); }
 #pp-ui .pp-reg-tab.pp-cerrada.pp-on { opacity: 1; }
 .pp-reg-nombre { margin: 0; font-size: 30px; color: #c43a84; }
-.pp-reg-mundos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; width: 100%; }
+.pp-reg-mundos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; width: 100%; box-sizing: border-box; padding: 6px 10px; }
 #pp-ui .pp-reg-mundo { min-height: 92px; display: grid; grid-template-columns: 64px 1fr; grid-template-rows: auto auto; gap: 0 8px; align-items: center; text-align: left; padding: 8px 12px; border-radius: 20px; border: 3px solid #ff9ccf; background: #fff; color: #7a3a7a; font: inherit; cursor: pointer; }
 .pp-reg-burb { grid-row: 1 / 3; width: 64px; height: 64px; display: grid; place-items: center; font-size: 30px; color: #fff; -webkit-text-stroke: 5px #c43a84; paint-order: stroke; background: var(--burb) center / contain no-repeat; }
 .pp-reg-nom { font-size: 20px; font-weight: 700; line-height: 1.1; align-self: end; }
@@ -23,12 +23,18 @@
 .pp-reg-pronto h3 { margin: 0 0 6px; font-size: 30px; }
 .pp-reg-pronto p { margin: 0; font-size: 20px; font-weight: 500; }
 /* cada casilla con el dibujo de fondo de su mundo (opción «fondos ya» de Pepins, 02-12-2026): el número y el nombre, blancos con borde rosa, sobre un velo que baja al rosa */
-#pp-ui .pp-reg-mundo.pp-con-fondo { min-height: 110px; align-items: end; border-color: #fff; box-shadow: 0 4px 0 #c43a84; color: #fff;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 35%, rgba(196, 58, 132, 0.85) 100%), var(--fondo) center 40% / cover; }
-.pp-reg-mundo.pp-con-fondo .pp-reg-nom { color: #fff; -webkit-text-stroke: 5px #c43a84; paint-order: stroke; }
-.pp-reg-mundo.pp-con-fondo .pp-reg-nom { -webkit-text-stroke-width: 4px; font-size: 21px; }
+/* tarjetas verticales, para que el dibujo del mundo (vertical) se vea casi entero, con el número, el nombre y las estrellas abajo (tarea 954) */
+#pp-ui .pp-reg-mundo.pp-con-fondo { min-height: 360px; grid-template-columns: 1fr; grid-template-rows: auto auto auto; gap: 0; align-content: end; justify-items: center; text-align: center; padding: 20px 16px 24px; border-color: #fff; box-shadow: 0 4px 0 #c43a84; color: #fff;
+  background: linear-gradient(180deg, rgba(196, 58, 132, 0) 62%, rgba(196, 58, 132, 0.6) 100%), var(--fondo) center / cover; }
+.pp-reg-mundo.pp-con-fondo .pp-reg-burb { grid-row: auto; width: 60px; height: 60px; font-size: 28px; }
+.pp-reg-mundo.pp-con-fondo .pp-reg-nom { color: #fff; -webkit-text-stroke: 4px #c43a84; paint-order: stroke; font-size: 22px; }
 .pp-reg-mundo.pp-con-fondo .pp-reg-pie { color: #fff; }
 #pp-ui .pp-reg-mundo.pp-con-fondo.pp-jefazo { border-color: #ffb057; box-shadow: 0 4px 0 #c2510a; }
 #pp-ui .pp-reg-mundo.pp-con-fondo.pp-aqui { box-shadow: 0 0 0 4px #ffcf3a, 0 4px 0 #c43a84; }
 #pp-ui .pp-reg-mundo.pp-con-fondo.pp-cerrado { border: 3px dashed #fff; color: #fff; filter: saturate(0.55) brightness(1.1); }
 .pp-reg-mundo.pp-con-fondo.pp-cerrado .pp-reg-pie { color: #fff; }
+/* el marco de victoria del mundo (ppRegMarco): sale 10 px por fuera y sustituye al borde; en los cerrados va a todo color, como el dibujo */
+#pp-ui .pp-reg-mundo.pp-con-fondo.pp-con-marco { position: relative; overflow: visible; border: 0; filter: none; }
+#pp-ui .pp-reg-mundo.pp-con-marco.pp-jefazo { box-shadow: 0 0 0 4px #ff8a2a; }
+#pp-ui .pp-reg-mundo.pp-con-marco.pp-aqui { box-shadow: 0 0 0 4px #ffcf3a; }
+.pp-reg-marco { position: absolute; left: -10px; top: -10px; width: calc(100% + 20px); height: calc(100% + 20px); pointer-events: none; }

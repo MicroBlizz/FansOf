@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-6.js (construir, ADR 276): 46 archivos; la tabla de líneas va en games/pop/paquetes/juego-6.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-6.js (construir, ADR 276): 50 archivos; la tabla de líneas va en games/pop/paquetes/juego-6.js.lineas.json
 // Fans of Pop · PANTALLAS: qué se ve ahora (portada, camino o nivel), las ventanas en HTML (amigo rescatado, nivel superado,
 // descanso, sin corazones, final, cómo se juega) y el TUTORIAL DE LOLA: su bocadillo abajo, que explica los primeros niveles
 // paso a paso (Daniel, 30-10-2026: «no tengo ni idea de jugar»). El lienzo pinta detrás; todo esto va en la capa #pp-ui.
@@ -14,10 +14,10 @@ function ppIrA(p) {
   if (p !== 'sala' && p !== 'duelo') ppCortCancela();   // salir del nivel durante la cortinilla de un jefe la apaga
   if (p === 'titulo') ppMusica('menu'); else ppMusicaRuta();
   $pp('#pp-titulo').hidden = p !== 'titulo';
-  if (p !== 'sala' && p !== 'duelo' && p !== 'memoria') ppLolaCierra();
+  if (p !== 'sala' && p !== 'duelo' && p !== 'memoria' && p !== 'relax') ppLolaCierra();
   if (p !== 'duelo' && p !== 'sala') $pp('#pp-listo').hidden = true;
   if (p !== 'mapa') $pp('#pp-presenta').hidden = true;   // la presentación de un mundo es solo del camino (js/comun/mundos/mundo-presenta-juego.js)
-  $pp('#pp-pausa').hidden = p === 'titulo' || p === 'mapa' || p === 'raid';   // en el camino sobra: abajo ya están INICIO y TIENDA (tarea #272)
+  $pp('#pp-pausa').hidden = p === 'titulo' || p === 'mapa' || p === 'raid' || p === 'relax';   // Relax trae su X   // en el camino sobra: abajo ya están INICIO y TIENDA (tarea #272)
   $pp('#pp-pausa').classList.toggle('pp-pausa-baja', ppBarraPausaBaja(p));   // en un nivel, bajo la barra (tarea #373, js/comun/pantallas/barra-recursos.js)
   ppBarraAyudas(); fire('pp-pantalla', p); ppPintaLateral(); ppPintaCamino();   // la barra de ayudas en los niveles (y los botones de cada modo, como la pista de Memoria); en el camino, los botones de los lados y la barra de abajo (js/comun/camino/camino-barra.js)
   if (p === 'mapa') { PP_FICHA.alCamino(); setTimeout(ppAlLlegarAlCamino, 400); }   // el camino vuelve a tu nivel (js/comun/mundos/ficha-nivel.js, tarea 447); luego, regalo diario, pack de bienvenida…
@@ -37,6 +37,7 @@ function ppIrA(p) {
     ppPrimerosPortada();   // #140
     ppCompanerosBoton();   // COMPAÑEROS (js/comun/coleccion/pantalla-album.js)
     ppAmigosBoton();   // AMIGOS (js/comun/amigos/pantalla-amigos.js)
+    ppRedesPortada();   // ¡VISÍTANOS! (js/comun/redes/redes-juego.js, tarea 953)
   }
 }
 // abre una ventana en la caja de siempre (#pp-tarjeta). Tarea 848 (ADR 422): si es otra ventana (PP_VENTANA, js/comun/pantallas/ventana-regla.js),
@@ -619,7 +620,115 @@ function ppBarraRotulos() {
   ppBarraBoton('#pp-opciones', 'opciones', tr('OPCIONES'));
   $pp('#pp-memoria').textContent = tr('MEMORIA');
   $pp('#pp-ranking').textContent = tr('RANKING');
+  $pp('#pp-relax').textContent = tr('RELAX');
+  $pp('#pp-relax').hidden = !ppEsPruebas();
+  $pp('#pp-relax').parentElement.classList.toggle('pp-fila-tres', ppEsPruebas());   // el modo relax, de momento solo en la alfa (tarea 964)
 }
+
+;
+// Fans of Pop · VISÍTANOS (dominio; tarea 953, ADR 452): el premio por visitar nuestras redes, una sola vez por cada una. Se premia la VISITA:
+// el juego no sabe si luego se les sigue. Puro: sin SAVE, reloj, DOM ni textos.
+// Lo guardado: { cobradas: { id: true }, salio: id | '' }. `salio` es la red a la que se ha salido y cuyo premio aún no se ha dado
+// (así llega aunque el móvil cierre el juego mientras se mira la red). Los errores son resultados con nombre: no_existe, ya_cobrada, sin_visita.
+'use strict';
+const PP_REDES = Object.freeze((() => {
+  const MINUTOS = 30;   // corazones sin fin por cada red
+  const LISTA = Object.freeze([
+    Object.freeze({ id: 'tiktok', nombre: 'TikTok', url: 'https://www.tiktok.com/@fansof.games' }),
+    Object.freeze({ id: 'instagram', nombre: 'Instagram', url: 'https://www.instagram.com/fansof.pop/' }),
+  ]);
+  const existe = id => LISTA.some(r => r.id === id);
+  const error = e => Object.freeze({ ok: false, error: e });
+  // lo guardado, limpio (vale con null o con basura)
+  function limpio(g) {
+    const c = (g && g.cobradas) || {}, cobradas = {};
+    for (const r of LISTA) if (c[r.id]) cobradas[r.id] = true;
+    const salio = g && existe(g.salio) && !cobradas[g.salio] ? g.salio : '';
+    return { cobradas, salio };
+  }
+  const pendientes = g => { const c = limpio(g).cobradas; return LISTA.filter(r => !c[r.id]); };
+  // qué botones salen: solo en la alfa y en localhost, y nunca a quien el juego sabe que es menor
+  const visibles = ({ pruebas, edad, guardado }) => (pruebas && edad !== 'menor' ? pendientes(guardado) : []);
+  // el juego se ha ido a la red `id`
+  function sale(g, id) {
+    if (!existe(id)) return error('no_existe');
+    const s = limpio(g);
+    if (s.cobradas[id]) return error('ya_cobrada');
+    return Object.freeze({ ok: true, guardado: { cobradas: s.cobradas, salio: id } });
+  }
+  // el juego ha vuelto: el premio de la red a la que se salió
+  function vuelve(g) {
+    const s = limpio(g), id = s.salio;
+    if (!id) return error('sin_visita');
+    return Object.freeze({ ok: true, id, minutos: MINUTOS, guardado: { cobradas: { ...s.cobradas, [id]: true }, salio: '' } });
+  }
+  return { MINUTOS, LISTA, pendientes, visibles, sale, vuelve };
+})());
+if (typeof module !== 'undefined') module.exports = PP_REDES;
+
+;
+// Fans of Pop · VISÍTANOS (adaptador; tarea 953): el botón de la portada, abrir la red y dar el premio al volver. Las reglas, en
+// js/comun/redes/redes-reglas.js (PP_REDES). Estilo: css/redes.css. «Volver» es que la página se haya ocultado y se vea otra vez
+// (o que, si el móvil cerró el juego, se vuelva a abrir la portada).
+'use strict';
+const PP_REDES_ICONOS = Object.freeze({
+  tiktok: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="14" fill="#111" stroke="#fff" stroke-width="3"/><g fill="none" stroke-width="5" stroke-linecap="round"><path d="M25 11v19a7 7 0 1 1-7-7" stroke="#25f4ee" transform="translate(-1.6 -1)"/><path d="M25 11v19a7 7 0 1 1-7-7" stroke="#fe2c55" transform="translate(1.6 1)"/><path d="M25 11v19a7 7 0 1 1-7-7M25 11q2 9 11 9" stroke="#fff"/></g></svg>',
+  instagram: '<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="pp-ig" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ffc93c"/><stop offset=".5" stop-color="#ff6a2b"/><stop offset="1" stop-color="#ee2a6b"/></linearGradient></defs><rect x="2" y="2" width="44" height="44" rx="14" fill="url(#pp-ig)" stroke="#fff" stroke-width="3"/><g fill="none" stroke="#fff" stroke-width="3.6"><rect x="11" y="11" width="26" height="26" rx="8"/><circle cx="24" cy="24" r="6.5"/></g><circle cx="32" cy="16" r="2.4" fill="#fff"/></svg>',
+});
+let ppRedesAbierta = '', ppRedesCaduca = 0;   // la red que se acaba de pulsar: solo cuenta como visita si la página se oculta enseguida
+const PP_REDES_ESPERA = 5000;
+
+// en la app se abre fuera del juego (como core/js/sistema/promo-juegos.js); en la web, en otra pestaña
+function ppRedesAbre(red) {
+  play('select');
+  ppRedesAbierta = red.id;
+  clearTimeout(ppRedesCaduca);   // si no se abre (bloqueado, sin app), que ocultar el juego más tarde no cuente como visita
+  ppRedesCaduca = setTimeout(() => { ppRedesAbierta = ''; }, PP_REDES_ESPERA);
+  const C = window.Capacitor, app = !!(C && C.isNativePlatform && C.isNativePlatform()), Br = app && C.Plugins && C.Plugins.Browser;
+  if (Br && Br.open) Br.open({ url: red.url }).catch(e => { ppRedesAbierta = ''; console.warn('Pop: no se ha podido abrir ' + red.nombre, e); });
+  else window.open(red.url, app ? '_system' : '_blank', 'noopener');
+}
+
+// pinta la franja sobre JUGAR / SEGUIR con las redes que aún tienen premio; sin ninguna, no hay franja
+function ppRedesPinta() {
+  const hay = PP_REDES.visibles({ pruebas: ppEsPruebas(), edad: SAVE.edad, guardado: SAVE.redes });
+  let caja = $pp('#pp-redes');
+  if (!hay.length) { if (caja) caja.remove(); return; }
+  if (!caja) {
+    caja = document.createElement('div'); caja.id = 'pp-redes';
+    $pp('#pp-seguir').before(caja);
+  }
+  caja.innerHTML = `<b>${tr('¡VISÍTANOS!')}</b>`;
+  for (const red of hay) {
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', red.nombre);
+    b.innerHTML = PP_REDES_ICONOS[red.id]; b.onclick = () => ppRedesAbre(red);
+    caja.appendChild(b);
+  }
+}
+
+// al volver (o al abrir la portada con una visita sin cobrar): el premio se da ya y la ventana solo lo enseña
+function ppRedesCobra() {
+  const r = PP_REDES.vuelve(SAVE.redes);
+  if (!r.ok || !ppEsPruebas()) return;
+  SAVE.redes = r.guardado;
+  ppDaInfinitas(r.minutos);   // guarda la partida
+  ppRedesPinta();
+  const t = ppAbre(`<h2>${tr('¡Gracias por la visita!')}</h2><div class="pp-redes-red">${PP_REDES_ICONOS[r.id]}</div><div class="pp-redes-premio"><img src="${ppDibujoRuta('i-infinito')}" alt=""></div><p class="pp-sub"><b>${tr('{n} min de corazones sin fin', { n: r.minutos })}</b></p>`);
+  t.appendChild(ppBoton(tr('RECOGER'), 'pp-btn', ppCierra));
+}
+
+function ppRedesPortada() {
+  if (PP_REDES.visibles({ pruebas: ppEsPruebas(), edad: SAVE.edad, guardado: SAVE.redes }).length) ppRedesCobra();
+  ppRedesPinta();
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    const r = ppRedesAbierta && PP_REDES.sale(SAVE.redes, ppRedesAbierta);
+    ppRedesAbierta = '';
+    if (r && r.ok) { SAVE.redes = r.guardado; ppGuarda(); }
+  } else if (PP_PANT.actual === 'titulo') ppRedesCobra();
+});
 
 ;
 // Fans of Pop · LAS AYUDAS DEL CAMINO (dominio puro; tarea #267, boceto B + C de Pepins, 20-11-2026): qué ayudas se enseñan en la
@@ -941,12 +1050,12 @@ function ppMiraPresentacion() {
 
 ;
 // Fans of Pop · LOLA SE VA SOLA, las reglas (tarea 813, idea de Pepins del 11-12-2026): qué globos de Lola se quitan solos, sin ¡VALE!, y
-// cuánto tiempo se quedan. El tiempo sale de lo largo de la frase: 17 letras por segundo, lo de Netflix para adultos: 3-4 s una frase corta (ADR 404; Pepins
-// lo eligió para que dé tiempo también a un niño que lee despacio), más un segundo para verla aparecer, entre 3 y 8 segundos.
+// cuánto tiempo se quedan. El tiempo sale de lo largo de la frase: 8,5 letras por segundo más dos segundos para verla aparecer, entre 6 y 16
+// segundos (una frase normal, unos 7). Es el doble que antes (tarea 957, Pepins 24-12-2026: no daba tiempo a leerla; ADR 404).
 // Sin reloj ni página: el reloj y la barrita, en lola-sola.js.
 'use strict';
 const PP_LOLA_SOLA = (() => {
-  const LETRAS_POR_SEGUNDO = 17, VER_MS = 1000, MINIMO_MS = 3000, MAXIMO_MS = 8000;
+  const LETRAS_POR_SEGUNDO = 8.5, VER_MS = 2000, MINIMO_MS = 6000, MAXIMO_MS = 16000;
   // milisegundos que se queda en pantalla una frase
   const ms = texto => Math.min(MAXIMO_MS, Math.max(MINIMO_MS, Math.round(VER_MS + (String(texto || '').length / LETRAS_POR_SEGUNDO) * 1000)));
   // ¿se va sola? No: la manita (`toque`, espera a que toques la burbuja), lo que se lee antes de tocar (`bloquea`: la tienda, la versión
@@ -1013,6 +1122,7 @@ const PP_TUTO = {
   retosTunel: [{ t: '¡Reto nuevo! Cuenta los pops que cruzan el túnel.', encima: true }],   // Mundo Píxel (tarea 717)
   retosAgujero: [{ t: '¡Reto nuevo! Cuenta los pops que salen por un agujero.', encima: true }],   // Espacio Profundo (tarea 753)
   memoria: [{ t: 'Mira en qué orden se hunden y repítelo.' }],
+  relax: [{ t: 'Aquí no se pierde. Haz pop a tu aire.' }],
   memoriaDificil: [{ t: 'Difícil: no se hunden. ¡Repite la melodía!' }],   // tarea 423: solo se oye, a propósito
   w2n1: [{ t: 'Las de nata necesitan dos golpes.' }],
   w3n1: [{ t: 'Las heladas solo hacen pop si las tocas.' }],
@@ -1724,6 +1834,123 @@ const PP_CONFETI_LIENZO = (() => {
 })();
 
 ;
+// Fans of Pop · LA FOTO DE VICTORIA, las reglas sin dibujo (tarea 961, Pepins, 24-12-2026: eligió el boceto «Marco del mundo»): las medidas de la
+// foto, dónde caen las estrellas, cuánto se encoge un texto que no cabe y qué dibujo de fondo toca. Sin DOM, canvas ni SAVE: todo entra por
+// parámetro. La foto se pinta y se comparte en js/comun/victoria/foto-juego.js.
+'use strict';
+const PP_FOTO_REGLAS = (() => {
+  // las medidas en unidades de dibujo; la imagen sale a `escala` veces (1080×1350, la proporción 4:5 de las redes)
+  const MEDIDAS = Object.freeze({ ancho: 360, alto: 450, escala: 3 });
+  const LADO_ESTRELLA = 74;
+  // las tres estrellas, la de en medio un poco más grande y más alta; `on` dice si está ganada
+  function estrellas(n) {
+    const s = LADO_ESTRELLA, medio = MEDIDAS.ancho / 2;
+    return Object.freeze([0, 1, 2].map(k => {
+      const lado = k === 1 ? s * 1.1 : s;
+      return Object.freeze({ x: medio - s * 1.55 + k * s * 1.05, y: 62 - (k === 1 ? 10 : 0), lado, on: k < n });
+    }));
+  }
+  // el tamaño de letra para que un texto que a `tam` mide `ancho` quepa en `max` (nunca crece)
+  const encaja = (ancho, max, tam) => (ancho > max ? Math.floor(tam * max / ancho) : tam);
+  // los nombres de los dibujos de fondo, del mejor al de reserva: difícil y pesadilla tienen el suyo
+  function fondos(base, dif) {
+    const sufijo = dif === 1 ? '-dificil' : dif === 2 ? '-pesadilla' : '';
+    return Object.freeze(sufijo ? [base + sufijo, base] : [base]);
+  }
+  return Object.freeze({ MEDIDAS, estrellas, encaja, fondos });
+})();
+if (typeof module !== 'undefined') module.exports = PP_FOTO_REGLAS;
+
+;
+// Fans of Pop · LA FOTO DE VICTORIA (tarea 961, ADR 454): al abrirse la victoria de un nivel de un mundo se pinta una imagen con el fondo y el
+// marco de ese mundo, las estrellas, el nivel y el compañero equipado, y COMPARTIR la manda por el móvil. Se prepara antes del toque porque el
+// navegador solo deja compartir justo después de tocar. Las medidas, en js/comun/victoria/foto-reglas.js.
+// Solo en la alfa y en desarrollo (ppEsPruebas) hasta que Pepins la dé por buena. En la app de Android sigue yendo el texto: falta usar su plugin Compartir.
+'use strict';
+const ppFotoCarga = src => new Promise((ok, mal) => {
+  const im = new Image();
+  im.onload = () => ok(im);
+  im.onerror = () => mal(new Error('no carga ' + src));
+  im.src = src;
+});
+// la primera imagen de la lista que cargue
+const ppFotoPrimera = ([nombre, ...resto]) => ppFotoCarga(ppDibujoRuta(nombre)).catch(e => (resto.length ? ppFotoPrimera(resto) : Promise.reject(e)));
+// el compañero: su dibujo pintado o, si es de los dibujados por código, su SVG como imagen
+function ppFotoCompanero(id) {
+  if (ppTieneImg('sl-' + id) || !PP_COMP.NUEVOS[id]) return ppFotoCarga(ppDibujoRuta('sl-' + id));
+  const svg = ppCompSvg(id).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="440" ');
+  return ppFotoCarga('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
+}
+// un texto centrado en `y`, encogido si no cabe, con borde blanco si se pide
+function ppFotoTexto(c, texto, y, tam, color, borde = 0) {
+  const pon = t => { c.font = `700 ${t}px ${PP_FUENTE}`; };
+  pon(tam); pon(PP_FOTO_REGLAS.encaja(c.measureText(texto).width, 270, tam));
+  const x = PP_FOTO_REGLAS.MEDIDAS.ancho / 2;
+  if (borde) { c.lineJoin = 'round'; c.lineWidth = borde; c.strokeStyle = '#fff'; c.strokeText(texto, x, y); }
+  c.fillStyle = color; c.fillText(texto, x, y);
+}
+// el fondo del mundo, cubriendo la foto, y encima la tarjeta clara donde va todo
+function ppFotoFondo(c, im, pixel) {
+  const { ancho, alto } = PP_FOTO_REGLAS.MEDIDAS, k = Math.max(ancho / im.naturalWidth, alto / im.naturalHeight);
+  const w = im.naturalWidth * k, h = im.naturalHeight * k;
+  c.imageSmoothingEnabled = !pixel;   // los fondos del Mundo Píxel, sin suavizar, como en el juego
+  c.drawImage(im, (ancho - w) / 2, (alto - h) / 2, w, h);
+  c.imageSmoothingEnabled = true;
+  c.fillStyle = 'rgba(255, 255, 255, 0.66)';
+  c.beginPath(); c.roundRect(26, 26, ancho - 52, alto - 52, 30); c.fill();
+}
+function ppFotoEstrellas(c, im, n) {
+  for (const e of PP_FOTO_REGLAS.estrellas(n)) {
+    c.globalAlpha = e.on ? 1 : 0.28;
+    c.drawImage(im, e.x, e.y, e.lado, e.lado * im.naturalHeight / im.naturalWidth);
+  }
+  c.globalAlpha = 1;
+}
+// el marco pintado del mundo, montado como el del panel de victoria (js/comun/victoria/victoria-marco.js)
+function ppFotoMarco(c, im, nombre) {
+  const { ancho, alto, escala } = PP_FOTO_REGLAS.MEDIDAS, marco = document.createElement('canvas');
+  ppVicMarcoDibuja(marco, im, nombre, ancho, alto, escala);
+  c.drawImage(marco, 0, 0, ancho, alto);
+}
+// la imagen entera del nivel `T`, como fichero PNG
+async function ppFotoPinta(T) {
+  const { ancho, alto, escala } = PP_FOTO_REGLAS.MEDIDAS, mundo = ppVicMundoFondo(T), marco = ppVicMarcoImg(T);
+  const [fondo, estrella, compa, borde] = await Promise.all([ppFotoPrimera(PP_FOTO_REGLAS.fondos(mundo, T.d.dif)),
+    ppFotoCarga(ppDibujoRuta('i-estrella')), ppFotoCompanero(ppVicCompanero(T)), ppFotoCarga(marco), document.fonts.ready]);
+  const lienzo = document.createElement('canvas'); lienzo.width = ancho * escala; lienzo.height = alto * escala;
+  const c = lienzo.getContext('2d'); c.scale(escala, escala); c.textAlign = 'center';
+  const tinta = (PP_VIC_FONDO_MUNDO[mundo] || {}).tinta || '#7a2f52';
+  ppFotoFondo(c, fondo, PP_YOSHI.esPixel(mundo));
+  ppFotoEstrellas(c, estrella, T.estrellas);
+  ppFotoTexto(c, T.titulo || 'Fans of Pop', 164, 20, tinta);
+  ppFotoTexto(c, tr(PP_VIC_NOTA[PP_VICTORIA.nota(T.estrellas)]), 208, 46, '#ff4f9e', 8);
+  const w = 120, h = Math.min(122, w * compa.naturalHeight / compa.naturalWidth);
+  c.drawImage(compa, (ancho - h * compa.naturalWidth / compa.naturalHeight) / 2, 220, h * compa.naturalWidth / compa.naturalHeight, h);
+  ppFotoTexto(c, 'Fans of Pop', 364, 23, '#b03a78', 5);
+  ppFotoTexto(c, 'fansof.games', 384, 14, tinta, 4);
+  ppFotoMarco(c, borde, ppVicMarcoNombre(marco));
+  const png = await new Promise(ok => lienzo.toBlob(ok, 'image/png'));
+  if (!png) throw new Error('el lienzo no da imagen');
+  return new File([png], 'fans-of-pop.png', { type: 'image/png' });
+}
+// se llama al pintar el botón COMPARTIR: deja la foto lista en T.foto (nada si no toca o el móvil no comparte ficheros)
+function ppFotoPrepara(T) {
+  if (!ppEsPruebas() || T.fotoPedida || !navigator.canShare || !ppVicMarcoImg(T)) return;
+  T.fotoPedida = true;
+  ppFotoPinta(T).then(f => { T.foto = f; }, e => console.warn('foto de victoria: no sale, se comparte el texto', e));
+}
+// comparte la foto con el texto; devuelve false si no hay foto que mandar. `siFalla`: qué hacer si el móvil la rechaza
+function ppFotoComparte(T, texto, siFalla) {
+  if (!T.foto || !navigator.canShare({ files: [T.foto] })) return false;
+  navigator.share({ files: [T.foto], title: 'Fans of Pop', text: texto }).catch(e => {
+    if (e && e.name === 'AbortError') return;   // la persona ha cerrado el menú de compartir
+    console.warn('foto de victoria: el móvil no la deja compartir', e);
+    siFalla();
+  });
+  return true;
+}
+
+;
 // Fans of Pop · PANTALLA DE VICTORIA, los botones y la fiesta (Pepins, 19-11-2026: «más opciones, lo de compartir y tal, más
 // destellos, que sea una fiesta»). La tienda, doblar las monedas viendo un anuncio,
 // compartir el resultado e ir al mapa; y el confeti, los destellos y las burbujitas, que salen según las estrellas
@@ -1767,11 +1994,19 @@ function ppVictoriaTextoCompartir(T) {
   if (r.duelo) return tr('{nivel} de Fans of Pop: {est} con {e} errores en {t}. ¿Me superas?', { nivel, est, e: r.errores, t });
   return tr('{nivel} de Fans of Pop: {est} en {n} toques ({t}). ¿Me superas?', { nivel, est, n: r.toques, t });
 }
-// compartir con lo que tenga el móvil; si no hay, se copia y se avisa en el mismo botón
+// compartir la foto del mundo (js/comun/victoria/foto-juego.js) y, si no hay, solo el texto. Si el móvil rechaza la foto se copia: el toque ya
+// está gastado y el navegador no dejaría abrir otra vez el menú de compartir
 function ppVictoriaCompartir(T, b) {
   const texto = ppVictoriaTextoCompartir(T);
   play('select');
-  if (navigator.share) { navigator.share({ title: 'Fans of Pop', text: texto, url: PP_VIC_WEB }).catch(() => {}); return; }
+  if (ppFotoComparte(T, texto + ' ' + PP_VIC_WEB, () => ppVictoriaCopia(texto, b))) return;
+  if (!navigator.share) { ppVictoriaCopia(texto, b); return; }
+  navigator.share({ title: 'Fans of Pop', text: texto, url: PP_VIC_WEB }).catch(e => {
+    if (!e || e.name !== 'AbortError') ppVictoriaCopia(texto, b);   // AbortError: la persona ha cerrado el menú
+  });
+}
+// se copia y se avisa en el mismo botón
+function ppVictoriaCopia(texto, b) {
   const avisa = msg => { const antes = b.innerHTML; b.textContent = msg; setTimeout(() => { if (b.isConnected) b.innerHTML = antes; }, 1800); };
   if (navigator.clipboard) navigator.clipboard.writeText(texto + ' ' + PP_VIC_WEB).then(() => avisa(tr('¡Copiado!')), () => avisa(PP_VIC_WEB));
   else avisa(PP_VIC_WEB);
@@ -1784,6 +2019,7 @@ function ppVictoriaPie(t, T, opc) {
   const fila = document.createElement('div'); fila.className = 'pp-vic-pie';
   const comp = ppBoton('', 'pp-btn2 pp-sec pp-vic-compartir', () => ppVictoriaCompartir(T, comp));
   comp.innerHTML = PP_VIC_ICONO_COMPARTIR + `<span>${tr('COMPARTIR')}</span>`;
+  ppFotoPrepara(T);
   fila.append(comp, ppBoton(tr('TIENDA'), 'pp-btn2 pp-pago', () => ppTienda(opc.vuelta || null, 'bandejas')));
   t.appendChild(fila);
 }
@@ -2883,16 +3119,34 @@ function ppRegCabeza(t) {
   t.insertAdjacentHTML('beforeend', `<h3 class="pp-reg-nombre">${ppEsc(tr('Región {n} · {nombre}', { n: r.n, nombre: tr(r.nombre) }))}</h3>
     <p class="pp-sub">${ppEsc(truco ? tr('Truco de la región: {truco}', { truco: tr(truco.nombre) }) : tr('Los mundos de siempre'))}</p>`);
 }
+// la burbuja del número: el pop propio del mundo (tarea 954; la biblioteca de pops, de momento solo en pruebas). Sin él, la de su estilo y color,
+// el jefe en amarillo como en el camino. Siempre sin explotar: la explotada es oscura y pesa en una casilla
+function ppRegBurbujaDeMundo(x) {
+  const pop = PP_POPS_JUEGO.activo() && PP_POPS_JUEGO.popDelMundo(x.m);
+  return pop ? ppRegUrl(PP_POPS_R.sprite(pop, 'arriba')) : ppRegBurbuja(ppEstiloDe(x.m), x.jefazo ? 'amarillo' : ppRegColor(x.m), 'arriba');
+}
+// el marco de victoria del mundo alrededor de su tarjeta (tarea 954): el mismo dibujo y montaje que la victoria (js/comun/victoria/victoria-marco.js),
+// al doble de medida y encogido por el CSS para que las esquinas salgan a la mitad. Si la imagen no llega, la tarjeta se queda con su borde de siempre
+function ppRegMarco(b, fondo) {
+  if (!PP_VIC_MARCOS[fondo]) return;
+  const src = ppDibujoRuta(fondo.replace(/^fondo-/, 'vm-')), im = new Image();
+  im.onload = () => {
+    if (!b.isConnected) return;
+    const lienzo = ppPfEl('canvas', 'pp-reg-marco');
+    b.appendChild(lienzo); b.classList.add('pp-con-marco');
+    ppVicMarcoDibuja(lienzo, im, ppVicMarcoNombre(src), (b.clientWidth + 20) * 2, (b.clientHeight + 20) * 2, 1);
+  };
+  im.src = src;
+}
 function ppRegMundo(x) {
   const abierto = x.estado === 'jugable';
   const b = ppPfEl('button', 'pp-reg-mundo' + (x.jefazo ? ' pp-jefazo' : '') + (x.aqui ? ' pp-aqui' : '') + (abierto ? '' : ' pp-cerrado'));
   b.type = 'button';
   const fondo = x.estado === 'proximamente' ? null : PP_MUNDOS[x.m].fondo;   // el dibujo de fondo del propio mundo (img-liso/, el mismo del camino); con la ruta completa, porque en una variable CSS un url() relativo se lee desde css/, no desde la página
-  if (fondo) { b.classList.add('pp-con-fondo'); b.style.setProperty('--fondo', ppRegUrl(fondo)); }
+  if (fondo) { b.classList.add('pp-con-fondo'); b.style.setProperty('--fondo', ppRegUrl(fondo)); ppRegMarco(b, fondo); }
   const nombre = x.nombre ? ppEsc(tr(x.nombre)) : '';
   const pie = abierto ? `${ppIcono('i-estrella', 20)}<span>${x.estrellas}</span>` : `<span>${ppEsc(tr(x.estado === 'cerrado' ? 'Cerrado' : 'Próximamente'))}</span>`;
-  const burb = ppRegBurbuja(ppEstiloDe(x.m), x.jefazo ? 'amarillo' : ppRegColor(x.m), 'arriba');   // el jefe, amarilla como en el camino; siempre sin explotar (la explotada es oscura y pesa en una casilla)
-  b.style.setProperty('--burb', burb);
+  b.style.setProperty('--burb', ppRegBurbujaDeMundo(x));
   b.innerHTML = `<b class="pp-reg-burb">${x.n}</b><span class="pp-reg-nom">${nombre}</span><span class="pp-reg-pie">${pie}</span>`;
   b.onclick = () => {
     if (!abierto) { play('select'); PP_REG.aviso = x.estado === 'cerrado' ? tr('Aún no has llegado a este mundo.') : tr('Esta región llega en una próxima actualización.'); ppVentanaRegiones(true); return; }
@@ -3097,7 +3351,7 @@ const PP_AGENDA_DATOS = (() => {
       p('despedidos', 'Solo en pesadilla', 'pg-llanto'),
       p('pes_aspa', 'Pesadilla: aspa', 'i-estrella'), p('pes_grande', 'Pesadilla: aspa grande', 'i-estrella'), p('pes_larga', 'Pesadilla: aspa larga', 'i-estrella'),
       p('pes_damero', 'Pesadilla: damero', 'i-burbujas'), p('pes_ocho', 'Pesadilla: aspa y cruz', 'i-estrella'), p('memoria', 'Memoria', 'sl-relojeterno'),
-      p('memoriaDificil', 'Memoria difícil', 'sl-hada'), p('raid', 'La raid', 'sl-ceo-ko'), p('raidCerca', 'Toques de la raid', 'i-mano'),
+      p('memoriaDificil', 'Memoria difícil', 'sl-hada'), p('relax', 'Modo relax', 'i-burbujas'), p('raid', 'La raid', 'sl-ceo-ko'), p('raidCerca', 'Toques de la raid', 'i-mano'),
       p('raidSinToques', 'Sin toques en la raid', 'pg-susto'), p('raidJefe', 'El jefe de la raid', 'sl-ceo-pelea'),
       p('raidDeposito', 'Los 100 toques de la raid', 'i-mano'), p('raidCaramelo', 'Burbuja de caramelo', 'f-caramelo'), p('raidPinchos', 'Burbuja de pinchos', 'sl-erizo'),
       p('raidCristal', 'Burbuja de cristal', 'f-cristal'), p('raidSorpresa', 'Burbuja sorpresa', 'i-regalo'),
@@ -3224,6 +3478,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   modoPesadilla: 'Acaba un mundo de noche, en difícil.',
   despedidos: 'Juega la Pesadilla con tu equipo.',
   memoria: 'Pasa el nivel 8 y juega a Memoria.',
+  relax: 'Toca RELAX en la portada.',
   memoriaDificil: 'Juega a Memoria en difícil.',
   raid: 'Pasa el nivel 13 y entra en la raid.',
   raidCerca: 'En la raid, acércate a las burbujas.',
@@ -3333,7 +3588,10 @@ const PP_AGENDA = (() => {
   const estado = () => R.normaliza(SAVE.agenda);
   // los capítulos que van tras un interruptor (entorno.js): Amigos (bote e invitar) hasta que se abra la tarea 756, y el Espacio Profundo solo en pruebas hasta la tarea 755
   const ABIERTO = Object.freeze({ bote: () => ppAmigosBote(), espacio: () => ppEsPruebas(), pops: () => PP_POPS_JUEGO.activo() });
-  const datos = () => PP_AGENDA_DATOS.filter(c => !c.solo || (ABIERTO[c.solo] ? ABIERTO[c.solo]() : false));
+  // y las páginas sueltas de lo que aún es solo de pruebas: el modo Relax (tarea 964), dentro de «Modos de juego»
+  const PRUEBAS = Object.freeze(['relax']);
+  const sinPruebas = c => (ppEsPruebas() || !c.paginas.some(g => PRUEBAS.includes(g.k)) ? c : { ...c, paginas: c.paginas.filter(g => !PRUEBAS.includes(g.k)) });
+  const datos = () => PP_AGENDA_DATOS.filter(c => !c.solo || (ABIERTO[c.solo] ? ABIERTO[c.solo]() : false)).map(sinPruebas);
   const vista = () => R.vista(datos(), SAVE.tuto, estado());
   const algunaNueva = () => R.nuevas(datos(), SAVE.tuto, estado()).length > 0;
   const hayNueva = algunaNueva;

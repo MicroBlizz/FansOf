@@ -79,13 +79,13 @@ const PP_YOSHI = (() => {
   const sinCaraDe = flotan => flotan.filter(k => bichos.includes(k.slice(2))).map(k => k + '-y');
   const opcionalesDe = (fondo, flotan = []) => unicos([...(mundoDe(fondo) === 'jardin' ? ['fondo-jardin-pesadilla'] : []), ...sinCaraDe([...flotan, ...flotasDe(fondo)])]);
   // los fondos de DIFÍCIL (de noche) y de PESADILLA pintados por Yoshi (tarea 851, Pepins 14-12-2026): el mismo fondo con cosas añadidas, como el del
-  // Jardín, para que al pasar de fácil a pesadilla se vea cómo aparecen. Solo los mundos de dibujo liso que ya los tienen; el resto sigue oscurecido o
+  // Jardín, para que al pasar de fácil a pesadilla se vea cómo aparecen. Solo los mundos que ya los tienen (los píxel, a 144x256); el resto sigue oscurecido o
   // teñido por código (fondo.js). La pesadilla del Jardín va en `opcionalesDe`. Opcionales como ellos (el juego va sin ellos)
   const conNoche = Object.freeze({
     dificil: Object.freeze(['jardin', 'pasteleria', 'heladeria', 'playa', 'feria', 'nubes', 'bosque', 'mar', 'sakura', 'espacio', 'prado', 'molinos', 'lago', 'huerto', 'girasoles', 'colmena',
-      'puente', 'mirador', 'lavanda', 'cascada', 'nebulosa', 'anillos', 'meteoritos', 'estacion', 'cometa', 'asteroides', 'agujero', 'galaxia', 'jardin-estrellas', 'portal']),
+      'puente', 'mirador', 'lavanda', 'cascada', 'nebulosa', 'anillos', 'meteoritos', 'estacion', 'cometa', 'asteroides', 'agujero', 'galaxia', 'jardin-estrellas', 'portal', ...pixeles]),
     pesadilla: Object.freeze(['pasteleria', 'heladeria', 'playa', 'feria', 'nubes', 'bosque', 'mar', 'sakura', 'espacio', 'prado', 'molinos', 'lago', 'huerto', 'girasoles', 'colmena',
-      'puente', 'mirador', 'lavanda', 'cascada', 'nebulosa', 'anillos', 'meteoritos', 'estacion', 'cometa', 'asteroides', 'agujero', 'galaxia', 'jardin-estrellas', 'portal']),
+      'puente', 'mirador', 'lavanda', 'cascada', 'nebulosa', 'anillos', 'meteoritos', 'estacion', 'cometa', 'asteroides', 'agujero', 'galaxia', 'jardin-estrellas', 'portal', ...pixeles]),
   });
   // el dibujo de noche que toca a un fondo según la dificultad (`noche`: 1 difícil, 2 pesadilla), o [] si el mundo no lo tiene o va aparte
   const nocheDe = (fondo, noche) => {
@@ -676,7 +676,7 @@ function cancionSitio(clave, d) {
 'use strict';
 (() => {
   // MUNDO DE NIEVE (evento de Navidad de Fans of Pop, tarea 857): campanillas de trineo con cascabel a contratiempo
-  cancionSitio('nieve', { gana: 1.76, inst: 'campanillas', bpm: 132, tonic: 55, scale: 'maj', prog: [0, 3, 4, 0], swing: 0.1, dv: 0.4,
+  cancionSitio('nieve', { gana: 0.8, inst: 'campanillas', bpm: 132, tonic: 55, scale: 'maj', prog: [0, 3, 4, 0], swing: 0.1, dv: 0.4,
     pad: { wave: 'sine', vol: 0.22, lp: 1500, att: 0.2 },
     bass: { wave: 'sine', vol: 0.42, seq: 'r . . . f . . . r . . . f . o .' },
     arp: { wave: 'triangle', vol: 0.04, lp: 2000, oct: 14, gate: 0.3, seq: '0 . 1 . 2 . 1 . 0 . 1 . 2 . 3 .' },
@@ -1333,7 +1333,7 @@ const PP_DUELO_ESTRELLAS = Object.freeze((() => {
   const queda = e => { const v = valor(e); return v <= MIN ? null : (v - (Math.ceil(v) - 1)) * e.seg; };
   // para el Deshacer: vuelve a los errores de la foto
   const quita = (e, errores) => Object.freeze({ ...e, errores: Math.max(0, errores) });
-  const segPorEstrella = (burbujas, cfg) => Math.max(1, cfg.base + cfg.porBurbuja * burbujas);
+  const segPorEstrella = (burbujas, cfg) => Math.max(1, Math.round(cfg.base + cfg.porBurbuja * burbujas));
   return { crea, avanza, error, valor, estrellas, queda, quita, segPorEstrella };
 })());
 if (typeof module !== 'undefined') module.exports = PP_DUELO_ESTRELLAS;

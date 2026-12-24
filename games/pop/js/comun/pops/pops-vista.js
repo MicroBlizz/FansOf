@@ -52,7 +52,7 @@ const PP_POPS_VISTA = (() => {
   function cartaMundo(repinta) {
     const b = document.createElement('button'); b.type = 'button';
     b.className = 'pp-pop-carta pp-pop-mundo' + (J.estado().puesta ? '' : ' pp-pop-puesto');
-    b.innerHTML = `<span class="pp-pop-mundos"><i></i><i></i><i></i></span><span class="pp-pop-nombre">${tr('Uno por mundo')}</span><small>${tr('El de cada mundo')}</small>${J.estado().puesta ? '' : `<b class="pp-pop-marca">${tr('Puesto')}</b>`}`;
+    b.innerHTML = `<span class="pp-pop-mundos"><i></i><i></i><i></i></span><span class="pp-pop-nombre">${tr('Uno por mundo')}</span><small>${tr('Cada mundo con su skin')}</small>${J.estado().puesta ? '' : `<b class="pp-pop-marca">${tr('Puesto')}</b>`}`;
     b.onclick = () => { J.pon(null); play('select'); repinta(); };
     return b;
   }

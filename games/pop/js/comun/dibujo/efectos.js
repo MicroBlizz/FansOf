@@ -37,6 +37,7 @@ function ppFxToque(T, i, r) {
   ppVibra(r.pops.length > 2 ? 18 : 10);
   PP_FX.temblor = Math.max(PP_FX.temblor, 0.25 + 0.08 * r.pops.length);
   ppFxVida(n, r.pops, estilo);
+  PP_GIGANTE_DIBUJO.estalla(T, r.pops);   // región 5: el estallido de la gigante
   // gotitas de gelatina desde cada burbuja reventada
   const g = ppGeom(n);
   for (const j of r.pops) {

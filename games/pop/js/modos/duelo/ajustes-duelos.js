@@ -8,11 +8,14 @@ PP_CFG.dueloCruz = Object.freeze({
   // pero en los primeros mundos ve menos: como mucho topeInicial + topePorMundo × mundo (desde perfectoDesde, ya sin tope)
   topeInicial: 2, topePorMundo: 1, perfectoDesde: 8,
   dificil: 1, pesadilla: 3,   // en los modos Difícil y Pesadilla, el rival ve estas de más
-  // la barra de estrellas: segundos de TU turno que cuesta vaciar una estrella (base + porBurbuja × burbujas) y lo que quita un error.
-  // Tarea 798 (ADR 397): solo cuenta el tiempo, un minuto por estrella en todos los duelos, y un error ya no quita nada
-  barra: Object.freeze({ base: 60, porBurbuja: 0 }),
+  // RITMO DE LA BARRA DE ESTRELLAS (el único sitio que hay que tocar; ADR 448). Segundos de TU turno que dan cada estrella:
+  // base + porBurbuja × burbujas del tablero. Las 3 estrellas son para quien piensa menos que eso en todo el duelo. Los errores no quitan.
+  //   suave:    { base: 20, porBurbuja: 1 }     12 burbujas 32 s · 16 → 36 s · 25 → 45 s · 36 → 56 s
+  //   elegido:  { base: 10, porBurbuja: 0.75 }  12 burbujas 19 s · 16 → 22 s · 25 → 29 s · 36 → 37 s
+  //   exigente: { base: 6, porBurbuja: 0.5 }    12 burbujas 12 s · 16 → 14 s · 25 → 19 s · 36 → 24 s
+  barra: Object.freeze({ base: 10, porBurbuja: 0.75 }),
   trozo: 0,
-  avisoSeg: 10,   // los últimos segundos de una estrella: late para avisar de que se va
+  avisoSeg: 6,   // los últimos segundos de una estrella: late para avisar de que se va
 });
 // el duelo contra gente (tarea 694, ADR 400; js/modos/duelo/pvp.js y pvp-reglas.js), en ms salvo aviso: tope de cada turno; margen de más antes de dar por
 // perdido al rival por tiempo (su reloj empezó un poco después); sin ninguna señal suya en `ausente`, se ha ido; si tú estás fuera de la app `fuera` o

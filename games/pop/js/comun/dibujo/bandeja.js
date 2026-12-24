@@ -69,7 +69,8 @@ function ppBandejaLienzo(g, m, esc) {
   const c = cv.getContext('2d'); c.scale(esc, esc); c.translate(m, m); return [cv, c];
 }
 // la mancha que sigue la forma: un círculo por burbuja y un puente entre vecinas (y el hueco entre cuatro), del radio r
-function ppBandejaMancha(c, T, cs, r, color) {
+// `fillete` (el marco de cada mundo, tarea 901): las esquinas de dentro (donde falta una burbuja de un cuadrado de cuatro) salen redondas en vez de en ángulo recto
+function ppBandejaMancha(c, T, cs, r, color, fillete = false) {
   const n = T.n; c.fillStyle = color;
   for (let i = 0; i < n * n; i++) {
     if (!T.mask[i]) continue;
@@ -78,6 +79,21 @@ function ppBandejaMancha(c, T, cs, r, color) {
     if (der) c.fillRect(x, y - r, cs, r * 2);
     if (aba) c.fillRect(x - r, y, r * 2, cs);
     if (der && aba && T.mask[i + n + 1]) c.fillRect(x, y, cs, cs);
+    if (fillete) ppBandejaFillete(c, T, cs, r, x, y, i);
+  }
+}
+// las esquinas de dentro de la burbuja `i` (centro x, y): hacia cada diagonal con sus dos vecinas pero sin ella, un cuarto de círculo cóncavo
+// de radio cs - r centrado en el centro de la que falta (así las capas del marco, de distinto r, quedan con curvas paralelas)
+function ppBandejaFillete(c, T, cs, r, x, y, i) {
+  const n = T.n, f = cs - r, col = i % n, fila = Math.floor(i / n);
+  if (f <= 0) return;
+  for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+    const cx = col + sx, cy = fila + sy;
+    if (cx < 0 || cx >= n || cy < 0 || cy >= n || T.mask[cy * n + cx] || !T.mask[fila * n + cx] || !T.mask[cy * n + col]) continue;
+    const kx = x + sx * r, ky = y + sy * r;   // el vértice de la esquina de dentro
+    c.save(); c.beginPath(); c.rect(Math.min(kx, kx + sx * f), Math.min(ky, ky + sy * f), f, f); c.clip();
+    c.beginPath(); c.rect(kx - f, ky - f, f * 3, f * 3); c.arc(x + sx * cs, y + sy * cs, f, 0, Math.PI * 2); c.fill('evenodd');
+    c.restore();
   }
 }
 function ppHazBandeja(T, g, material, relieve = false) {

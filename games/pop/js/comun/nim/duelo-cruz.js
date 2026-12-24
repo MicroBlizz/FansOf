@@ -2,7 +2,7 @@
 // El difícil de cada mundo sigue por filas; el jefe de cada mundo juega fila o columna deslizando por burbujas seguidas
 // ('tramo'); el jefe final de región, fila o columna tocando las que quieras ('cruz'). Los jefes van en tableros de hasta 16 burbujas
 // para que el rival, la Pista y el Deshacer sigan siendo exactos. El rival ya no falla al azar: ve más o menos jugadas (su `vista`).
-// Las estrellas van en una barra que se vacía solo en tu turno, un minuto por estrella (tarea 798: los errores ya no quitan); ganando nunca bajas de 1.
+// Las estrellas van en una barra que se vacía solo en tu turno, segundos por estrella según las burbujas (ADR 448; los errores no quitan, tarea 798); ganando nunca bajas de 1.
 // Las reglas, puras: js/comun/nim/duelo-reglas.js, js/comun/nim/duelo-estrellas.js y js/comun/nim/duelo-escalera.js. Las cifras: js/modos/duelo/ajustes-duelos.js.
 // La parte del generador de niveles (regla, tablero y vista de cada duelo) está en js/comun/nim/duelo-nivel.js.
 // Con el flag cerrado nada de esto se usa: d.nim no lleva `regla` y nimnivel.js sigue como siempre.

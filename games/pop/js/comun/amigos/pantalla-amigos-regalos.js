@@ -102,10 +102,10 @@ function ppVentanaRegaloAmigo(g) {
   const nombre = ppAmNombre(g);
   const t = ppAbre(`<h2></h2>`);
   t.classList.add('pp-am');
-  t.firstChild.textContent = tr('¡{nombre} te manda un corazón!', { nombre });
+  t.firstChild.textContent = tr('¡Un corazón para ti!');   // corto: con el nombre dentro se partía en tres líneas (tarea 954)
   const caja = ppAmEl('div', 'pp-rg-premio');
   const recoge = ppBoton(tr('RECOGER'), 'pp-btn2 pp-oro', () => ppAmRecogeUno(recoge, caja));
-  t.append(ppAmCara(g.perfil, 110), caja, recoge);
+  t.append(ppAmCara(g.perfil, 110), ppAmEl('p', 'pp-sub', tr('Te lo manda {nombre}.', { nombre })), caja, recoge);
   if (ppAmEsAmigo(g.codigo)) {
     const estado = ppAmEl('p', 'pp-am-estado');
     t.appendChild(ppAmEl('p', 'pp-am-tope', tr('Dale las gracias (si quieres):')));

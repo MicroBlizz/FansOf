@@ -5,6 +5,8 @@
 .pp-reto-mundo { margin: 0; font-size: 22px; font-weight: 800; color: #ef4f7b; text-align: center; }
 .pp-retos { display: flex; flex-direction: column; gap: 10px; width: 100%; }
 .pp-reto { box-sizing: border-box; width: 100%; padding: 10px 14px; border-radius: 18px; border: 3px solid #ffd6e2; background: #fff6f9; text-align: left; }
+/* .pp-reto también es la tarjeta del reto del día de Memoria (memoria.css, en columna y centrada): aquí en bloque, o la barra no se ve */
+.pp-retos > .pp-reto { display: block; }
 .pp-reto.pp-hecho { border-color: #9fe5c7; background: #e9fbf3; }
 .pp-reto-txt { font-size: 21px; font-weight: 800; line-height: 1.15; color: #4a2b2f; }
 .pp-reto-barra { height: 14px; margin-top: 8px; border-radius: 14px; background: #ffe1ea; overflow: hidden; }

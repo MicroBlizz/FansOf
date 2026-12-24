@@ -10,7 +10,7 @@
 .pp-pack .pp-precio { color: #c43a84; font-size: 30px; font-weight: 700; }
 /* la tienda tiene el mismo alto en todas las pestañas (lo que no cabe se desliza) y tapa el menú de detrás (tarea #185) */
 .pp-tarjeta.pp-tienda { height: 94%; }
-.pp-tienda .pp-packs { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; align-content: start; }   /* nunca barra de lado: se adapta al ancho del móvil */
+.pp-tienda .pp-packs { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; align-content: start; padding-top: 14px; }   /* nunca barra de lado: se adapta al ancho del móvil · el hueco de arriba: las etiquetas de la primera fila sobresalen de su tarjeta y, sin él, la lista las corta (tarea 968) */
 .pp-modal.pp-m-tienda { background: rgba(255, 180, 220, 0.88); }
 .pp-pack span { font-size: 19px; font-weight: 700; color: #7a3a7a; }
 .pp-pack small { font-size: 16px; color: #a05a9a; line-height: 1.2; }

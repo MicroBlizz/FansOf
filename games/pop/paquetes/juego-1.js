@@ -313,10 +313,12 @@ const PP_NUEVA = () => ({ v: 1, record: 0, victorias: 0, partidas: 0, vistos: {}
   cofreDia: '', cofreHoy: 0,   // los corazones de hoy de la Caja de botín (js/comun/tienda/monedero.js, tarea #236)
   bote: 0, invita: null,   // el bote de corazones de amigos (hasta 20) y, si entraste invitado, hasta qué nivel lo has dicho ({ nivel }) (js/comun/amigos/, tarea 756)
   llenaDia: '', llenaHoy: 0,   // las veces de hoy que se han llenado los corazones con monedas (js/comun/tienda/monedero.js, tarea 699)
+  redes: null,   // ¡VISÍTANOS!: { cobradas: { red: true }, salio: red sin cobrar } (js/comun/redes/redes-reglas.js, tarea 953)
   perlas: 0, anuncioDia: '', anunciosHoy: 0,                                                    // fase 3: la moneda de pago y los anuncios del día (js/comun/tienda/tienda.js)
   ayudasDia: null,  // ayudas sin perlas de hoy en la ventanita de comprar (js/comun/tienda/ayudas-dia-reglas.js, tarea 648): { dia, anuncios, monedas: { ayuda: n } }
   duelo: { gan: 0, per: 0, fallo: 0.45, dia: '', hoy: 0 },                                    // el duelo contra el CEO (js/modos/duelo/duelo.js)
   memoria: { record: 0, partidas: 0, dia: '', hoy: 0, records: {}, mundo: 0, dif: 'normal' },   // records: Fácil y Difícil; mundo y dif: lo último elegido (tarea #141)
+  relax: { paisaje: 'lago' },   // el paisaje elegido en el modo Relax (tarea 964)
   reto: null,        // el reto del día de hoy (js/modos/memoria/reto-dia.js, tarea 367): { dia, jugados, mejor, subido, cobradas }; null = sin jugar nunca
   // «copiarnos de Candy Crush» (js/comun/tienda/potenciadores.js, ofertas.js y pase.js): ayudas, fallos por nivel, racha, hucha, pase, regalo, compras y bandejas
   ayudas: {}, fallos: {}, racha: 0, hucha: 0, pase: null, regaloDia: '', diasSeguidos: null, infinitas: 0, infinitasProbador: 0, infinitasResto: 0, atasco: 0, atascoDia: '', compras: {}, vistoBienvenida: false, bandeja: 'arcoiris', bandejas: {},
@@ -2090,8 +2092,8 @@ const PP_MIS_JUEGO = (() => {
     }
   }
   function golpea(T, id, tipo, i) {
-    const x = EXP.celdas(tipo, T.n, T.mask, T.up, i), pops = [], grietas = [];
-    for (const j of x.celdas) { T.up[j] = x.todo ? 0 : T.up[j] - 1; (T.up[j] ? grietas : pops).push(j); }
+    const x = EXP.celdas(tipo, T.n, T.mask, T.up, i);
+    const { pops, grietas } = ppGiganteGolpe(T.n, T.mask, T.esp, T.up, x.celdas, x.todo);   // (mundos/regiones/gigante.js)
     cierra(T, id, tipo, i >= 0 ? i : (x.celdas[0] || 0), pops, grietas);
   }
   function ganaNivel(T, id) {

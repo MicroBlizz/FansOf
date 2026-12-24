@@ -49,7 +49,8 @@ function ppBurbuja(c, cx, cy, r, i, n, up, slime, pista, trampa, t, estilo = nul
     const rr = r * (0.85 + 0.15 * h);
     c.save(); c.scale(sx, sy);
     if (ppTieneImg(arriba)) {
-      ppDibujaEn(c, arriba, 0, -4 * h, rr * 2.3, true);
+      if (up >= 2 && PP_GOTEO.es(arriba)) PP_GOTEO.pinta(c, arriba.startsWith('b-') ? ppSpriteBurbuja(i, n, true) : ppSpriteConEstilo(estilo, i, n, 1), arriba, -4 * h, rr * 2.3, PP_GOTEO.avance(i, Math.floor(i / n), t));
+      else ppDibujaEn(c, arriba, 0, -4 * h, rr * 2.3, true);
       if (up >= 2 && !ppTieneImg(ppSpriteBurbuja(i, n, 2))) { c.beginPath(); c.arc(0, -4 * h, rr * 1.02, 0, Math.PI * 2); c.lineWidth = 6; c.strokeStyle = '#fff'; c.stroke(); }   // repuesto de la doble: un aro blanco
       if (slime) ppSlimeRepuestoOImagen(c, slime, 0, -4 * h + rr * 0.05, rr * 0.6, t, 1);
       c.restore();
@@ -122,12 +123,14 @@ function ppPintaTablero(c, T, t) {
   for (let i = 0; i < T.up.length && M.pinta('burbujas'); i++) {
     const [cx, cy] = ppCentro(g, i);
     if (T.mask && !T.mask[i]) continue;   // los huecos de la forma (corazón, flor…) no llevan burbuja
+    if (T.esp && T.esp[i] === PP_ESP.gigante) continue;   // región 5: la pinta entera PP_GIGANTE_DIBUJO
     const up = ppDmUpVisto(T, i);   // la de nata del duelo del jefe, como la doble (js/comun/nim/duelo-manias-pinta.js)
     ppBurbuja(c, cx, cy, r, i, T.n, up, T.slimes[i] || null, T.pista === i, T.trampas.has(i), t, estilo);
     if (estilo && estilo.pop) PP_POPS_BRILLO.pinta(c, cx, cy, r, i, up, t, estilo.pop);
     if (estilo && estilo.caritas) ppCaritaEnBurbuja(c, cx, cy, r, i, T, t, estilo.caritas, up);   // js/comun/dibujo/caritas.js
     if (ppEspecialVista(T.up[i], T.esp ? T.esp[i] : 0)) ppEspecial(c, cx, cy, r, i, T, t);
   }
+  PP_GIGANTE_DIBUJO.pinta(c, T, g, t);   // región 5: la burbuja gigante de 2x2 (js/comun/dibujo/gigante-dibujo.js)
   PP_ESPACIO_DIBUJO.agujeros(c, T, g, r, t);   // región 4: los agujeros gemelos en sus casillas sin burbuja (js/comun/dibujo/espacio-dibujo.js)
   M.marca('burbujas');
   if (M.pinta('arcoiris')) ppEscPinta(c, T, g, r, t);   // la burbuja brillante: sin T.esc (sin burbuja brillante) no pinta nada (js/comun/coleccion/escondidos-juego.js)
@@ -245,9 +248,9 @@ function ppCajaPortada(base, defecto, medio, arriba, tope) {
   const esc = Math.min(base, (tope - arriba) / (2 * medio));
   return { cy: tope - esc * medio, esc };
 }
-// el borde de arriba de la pastilla, en unidades del lienzo (0 si no se ve)
+// tope: la pastilla o ¡Visítanos!, en el lienzo (0: nada)
 function ppTopePastilla() {
-  const p = $pp('#pp-record'); if (!p || !p.offsetParent) return 0;
+  const p = [$pp('#pp-record'), $pp('#pp-redes')].find(e => e && e.offsetParent); if (!p) return 0;
   return (p.getBoundingClientRect().top - PP_CV.getBoundingClientRect().top) / PP_V.sc;
 }
 // un pop-it de muestra, una demo del juego (Pepins, 14-12-2026, tarea 871): una forma sencilla al azar (cuadrados, cojín, flor), con el
@@ -260,7 +263,7 @@ function ppTableroPortada() {
   f.forEach((fila, y) => [...fila].forEach((ch, x) => { if (ch === '#') { mask[y * n + x] = 1; need[y * n + x] = 1; } }));
   return ppNuevoTablero({ g: 0, lado: n, mask, need, opt: [], limite: 99, amigos: 0, jefe: false }, { equipo: [] });
 }
-// del punto tocado (coordenadas del lienzo) a la burbuja del pop-it de la portada; -1 si no hay
+// punto del lienzo a burbuja de la portada; -1 si no hay
 function ppPortadaCelda(lx, ly) {
   const T = PP_PORTADA.T; if (!T) return -1;
   const e = PP_PORTADA.esc, bx = (lx - 270) / e + 270, by = (ly - PP_PORTADA.cy) / e + ppGeom(3).y + 220;

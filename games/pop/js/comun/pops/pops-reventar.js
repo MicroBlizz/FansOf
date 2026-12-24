@@ -51,7 +51,7 @@ const PP_POPS_REVENTAR = (() => {
     pixel: f => [1, 1.5, 2].forEach((m, k) => tono('triangle', f * m, f * m, 0.03, k * 0.03, 0.14)),
     fiesta: f => { tono('triangle', f * 0.9, f * 2.1, 0.1, 0, 0.18); tono('sine', f * 0.6, f * 1.6, 0.08, 0.03, 0.2); },
     // navideño (Pepins, 23-12-2026, «campanita suave»; antes cascabeles agudos que sonaban a grillo): un pop blandito y una campanita que canta la nota
-    navidad: f => { tono('sine', f * 0.7, f * 0.45, 0.1, 0, 0.2); tono('sine', f, f, 0.45, 0, 0.22); tono('sine', f * 2, f * 2, 0.25, 0, 0.05); },
+    navidad: (f, d = 0) => { tono('sine', f * 0.7, f * 0.45, 0.1, d, 0.2); tono('sine', f, f, 0.45, d, 0.22); tono('sine', f * 2, f * 2, 0.25, d, 0.05); },
   });
   const temaDe = id => PP_POPS_CARAS.TEMA_DE[id];
 
@@ -71,7 +71,7 @@ const PP_POPS_REVENTAR = (() => {
     if (PP_POPS_JUEGO.prestadoAhora() || !TIMBRES[elegido]) return id && temaDe(id);
     return elegido;
   }
-  // en el Mundo de Nieve cada pop toca la nota siguiente del villancico de su nivel (Pepins, 16-12-2026: «según vas pulsando suene la melodía»;
+  // en el Mundo de Nieve cada toque canta el trocito siguiente del villancico de su nivel (Pepins, 23-12-2026: de una en una no se reconocía) (Pepins, 16-12-2026: «según vas pulsando suene la melodía»;
   // «lo repartimos por los niveles del evento»). Seis, todos de dominio público y en versión nuestra (solo la melodía, por código): «Jingle Bells»
   // (Pierpont, 1857), «Shchedryk» (Leontóvich, 1916: la de «Carol of the Bells», sin el arreglo de 1936), «Deck the Halls» (galés, popular),
   // «We Wish You a Merry Christmas» (inglés, popular), «Noche de paz» (Gruber, 1818) y «Joy to the World» (Mason, 1839). Nivel 1 el primero,
@@ -89,19 +89,27 @@ const PP_POPS_REVENTAR = (() => {
       RE2, RE2, FA2, RE2, SI, DO2, MI2, DO2, SOL, MI, SOL, FA, RE, DO],
     [DO2, SI, LA, SOL, FA, MI, RE, DO, SOL, LA, LA, SI, SI, DO2, DO2, DO2, SI, LA, SOL, SOL, FA, MI, DO2, DO2, SI, LA, SOL, SOL, FA, MI],
   ].map(Object.freeze));
-  let paso = 0, sonando = null;
+  // cuántas notas canta cada toque (Jingle Bells va de tres en tres; las demás, de cuatro), su separación, y el rato en que los demás pops
+  // del mismo toque callan (efectos.js suelta uno cada 20 ms)
+  const TROZO = Object.freeze([3, 4, 4, 4, 4, 4]), SEPARA = 0.15, MISMO_TOQUE = 0.3;
+  let paso = 0, sonando = null, libre = 0;
   // la nota siguiente del villancico del nivel l (al cambiar de nivel, desde el principio)
   function siguienteNota(l) {
     const v = VILLANCICOS[((l || 1) - 1) % VILLANCICOS.length];
     if (sonando !== v) { sonando = v; paso = 0; }
     return v[paso++ % v.length];
   }
+  function cantaTrozo(timbre, l) {
+    const n = TROZO[((l || 1) - 1) % TROZO.length];
+    for (let k = 0; k < n; k++) timbre(520 * siguienteNota(l), k * SEPARA);
+    libre = AC.currentTime + MISMO_TOQUE;
+  }
   // suena con la nota `nota` (multiplicador de la escala) el tema de ahora; false si no hay ninguno. Se afina con el pop que lleves (o,
   // sin pop, con el nombre del tema); en un nivel con sonido propio, su melodía
   function suena(nota) {
     const delNivel = temaDelNivel();
     if (delNivel) {
-      if (AC && !sonidoApagado()) TIMBRES[delNivel](520 * siguienteNota(PP_P.T.d.l));
+      if (AC && !sonidoApagado() && AC.currentTime >= libre) cantaTrozo(TIMBRES[delNivel], PP_P.T.d.l);
       return true;
     }
     const id = PP_POPS_JUEGO.delMomento(), tema = temaAhora(id), timbre = tema && TIMBRES[tema];

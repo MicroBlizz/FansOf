@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 45 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 47 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
 // Fans of Pop · Inglés: los textos de esta demo (los comunes de la serie están en core/idioma).
 'use strict';
 IDIOMA.add({
@@ -1141,7 +1141,6 @@ IDIOMA.add({
   "¡Se acabó tu tiempo!": "You ran out of time!",
   "Has estado fuera demasiado rato": "You were away too long",
   "{t} · {s} s": "{t} · {s} s",
-  "Contra gente": "Vs people",
 });
 
 ;
@@ -1563,7 +1562,7 @@ IDIOMA.add({
 'use strict';
 IDIOMA.add({
   "Pops": "Pops", "Liso": "Plain", "Botón": "Button", "Macaron": "Macaron", "Helado": "Ice Cream",
-  "Gana el mundo {n}": "Beat world {n}", "Uno por mundo": "One per world", "El de cada mundo": "Each world's own", "Puesto": "On", "Su dibujo llega pronto": "Its drawing is coming soon",
+  "Gana el mundo {n}": "Beat world {n}", "Uno por mundo": "One per world", "Cada mundo con su skin": "Each world with its own skin", "Puesto": "On", "Su dibujo llega pronto": "Its drawing is coming soon",
   "{n} de {t}": "{n} of {t}", "¡Cofre listo!": "Chest ready!", "Cofre: {n} de {t}": "Chest: {n} of {t}",
   "Mis pops": "My pops", "Mis pops: {n} de {t}": "My pops: {n} of {t}",
   "¡Pop nuevo!": "New pop!", "¡{n} pops nuevos!": "{n} new pops!", "Toca uno para ponértelo.": "Tap one to wear it.",
@@ -1985,7 +1984,9 @@ IDIOMA.add({
   "Cada día te deja otro. Tus amigos también te pueden mandar.": "She leaves you another one every day. Your friends can send you some too.",
   "Tienes corazones infinitos: vuelve cuando se acaben.": "You have infinite hearts: come back when they run out.",
   "Tienes los corazones llenos: vuelve cuando gastes uno.": "Your hearts are full: come back when you use one.",
-  "¡{nombre} te manda un corazón!": "{nombre} sends you a heart!",
+  "¡Un corazón para ti!": "A heart for you!",
+  "Te lo manda {nombre}.": "From {nombre}.",
+  "Cargando…": "Loading…",
   "Dale las gracias (si quieres):": "Say thanks (if you like):",
   "¡Gracias!": "Thanks!",
   "¡Eres lo más!": "You're the best!",
@@ -3035,4 +3036,25 @@ IDIOMA.add({
   "premios hoy {c}/{t}": "prizes today {c}/{t}",
   "¡Meta!": "Finish!",
   "{p}.º": "#{p}",
+});
+
+;
+// Fans of Pop · Inglés: ¡Visítanos! (tarea 953, js/comun/redes/redes-juego.js).
+'use strict';
+IDIOMA.add({
+  "¡VISÍTANOS!": "VISIT US!",
+  "¡Gracias por la visita!": "Thanks for visiting!",
+  "{n} min de corazones sin fin": "{n} min of endless hearts",
+});
+
+;
+// Fans of Pop · el inglés del modo Relax (tarea 964)
+'use strict';
+IDIOMA.add({
+  'RELAX': 'RELAX',
+  'Al terminar el tablero, cae otro': 'Clear the board and a new one drops in',
+  'Aquí no se pierde. Haz pop a tu aire.': 'Nothing to lose here. Pop at your own pace.',
+  'Salir de Relax': 'Leave Relax',
+  'Modo relax': 'Relax mode',
+  'Toca RELAX en la portada.': 'Tap RELAX on the home screen.',
 });

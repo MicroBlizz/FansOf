@@ -18,6 +18,7 @@ const PP_ATRAS_REGLA = (() => {
     if (JUGANDO.has(e.pantalla)) return 'pausa';
     if (e.pantalla === 'mapa') return 'portada';
     if (e.pantalla === 'raid') return 'raid';
+    if (e.pantalla === 'relax') return 'relax';
     if (e.pantalla === 'titulo') return 'pregunta';
     return 'nada';
   }

@@ -46,4 +46,7 @@ function ppBarraRotulos() {
   ppBarraBoton('#pp-opciones', 'opciones', tr('OPCIONES'));
   $pp('#pp-memoria').textContent = tr('MEMORIA');
   $pp('#pp-ranking').textContent = tr('RANKING');
+  $pp('#pp-relax').textContent = tr('RELAX');
+  $pp('#pp-relax').hidden = !ppEsPruebas();
+  $pp('#pp-relax').parentElement.classList.toggle('pp-fila-tres', ppEsPruebas());   // el modo relax, de momento solo en la alfa (tarea 964)
 }

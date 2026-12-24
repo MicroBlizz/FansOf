@@ -73,3 +73,8 @@
 
 /* ---------- Perfil: arcoíris pastel ---------- */
 .pp-cab-perfil { --cab-trazo: #e43d86; border-bottom-color: #ffb3d6; background: linear-gradient(90deg, #ffb3d6, #ffd2b3, #fff0a8, #b9f0dc, #aee0ff); }
+
+/* los títulos largos en letrero (Feria, Retos del mundo, Hucha) se partían en tres líneas: la caja, más ancha y la letra algo menor
+   (tarea 954, Pepins 24-12-2026). El mismo relleno a los dos lados para que los cortos sigan centrados */
+.pp-tarjeta .pp-cab-feria, .pp-tarjeta .pp-cab-mundos, .pp-tarjeta .pp-cab-ofertas { padding-left: 74px; padding-right: 74px; }
+.pp-tarjeta .pp-cab-feria h2, .pp-tarjeta .pp-cab-mundos h2, .pp-tarjeta .pp-cab-ofertas h2 { font-size: 30px; padding-left: 12px; padding-right: 12px; }

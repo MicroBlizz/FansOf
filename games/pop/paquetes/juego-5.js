@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 116 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 121 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · MUNDO DE NIEVE, el catálogo de los exclusivos (tarea 857): dónde vive de verdad cada exclusivo del evento (js/comun/evento/evento.js). Lo apunta ppEventoEntregaExclusivo
 // (evento-entrega.js) en SAVE.evento.exclusivos y de ahí sale lo que se tiene:
 // · 'marco:acebo' es el marco `acebo` del perfil y 'avatar:duende', la pegatina `duende` (el avatar premiable más sencillo: el personaje del perfil es un amigo del álbum con sus cifras de
@@ -2958,7 +2958,7 @@ function ppPintaFilaNim(c, T, t) {
 // El difícil de cada mundo sigue por filas; el jefe de cada mundo juega fila o columna deslizando por burbujas seguidas
 // ('tramo'); el jefe final de región, fila o columna tocando las que quieras ('cruz'). Los jefes van en tableros de hasta 16 burbujas
 // para que el rival, la Pista y el Deshacer sigan siendo exactos. El rival ya no falla al azar: ve más o menos jugadas (su `vista`).
-// Las estrellas van en una barra que se vacía solo en tu turno, un minuto por estrella (tarea 798: los errores ya no quitan); ganando nunca bajas de 1.
+// Las estrellas van en una barra que se vacía solo en tu turno, segundos por estrella según las burbujas (ADR 448; los errores no quitan, tarea 798); ganando nunca bajas de 1.
 // Las reglas, puras: js/comun/nim/duelo-reglas.js, js/comun/nim/duelo-estrellas.js y js/comun/nim/duelo-escalera.js. Las cifras: js/modos/duelo/ajustes-duelos.js.
 // La parte del generador de niveles (regla, tablero y vista de cada duelo) está en js/comun/nim/duelo-nivel.js.
 // Con el flag cerrado nada de esto se usa: d.nim no lleva `regla` y nimnivel.js sigue como siempre.
@@ -4434,6 +4434,7 @@ function ppFxToque(T, i, r) {
   ppVibra(r.pops.length > 2 ? 18 : 10);
   PP_FX.temblor = Math.max(PP_FX.temblor, 0.25 + 0.08 * r.pops.length);
   ppFxVida(n, r.pops, estilo);
+  PP_GIGANTE_DIBUJO.estalla(T, r.pops);   // región 5: el estallido de la gigante
   // gotitas de gelatina desde cada burbuja reventada
   const g = ppGeom(n);
   for (const j of r.pops) {
@@ -5060,7 +5061,7 @@ const PP_POPS_REVENTAR = (() => {
     pixel: f => [1, 1.5, 2].forEach((m, k) => tono('triangle', f * m, f * m, 0.03, k * 0.03, 0.14)),
     fiesta: f => { tono('triangle', f * 0.9, f * 2.1, 0.1, 0, 0.18); tono('sine', f * 0.6, f * 1.6, 0.08, 0.03, 0.2); },
     // navideño (Pepins, 23-12-2026, «campanita suave»; antes cascabeles agudos que sonaban a grillo): un pop blandito y una campanita que canta la nota
-    navidad: f => { tono('sine', f * 0.7, f * 0.45, 0.1, 0, 0.2); tono('sine', f, f, 0.45, 0, 0.22); tono('sine', f * 2, f * 2, 0.25, 0, 0.05); },
+    navidad: (f, d = 0) => { tono('sine', f * 0.7, f * 0.45, 0.1, d, 0.2); tono('sine', f, f, 0.45, d, 0.22); tono('sine', f * 2, f * 2, 0.25, d, 0.05); },
   });
   const temaDe = id => PP_POPS_CARAS.TEMA_DE[id];
 
@@ -5080,7 +5081,7 @@ const PP_POPS_REVENTAR = (() => {
     if (PP_POPS_JUEGO.prestadoAhora() || !TIMBRES[elegido]) return id && temaDe(id);
     return elegido;
   }
-  // en el Mundo de Nieve cada pop toca la nota siguiente del villancico de su nivel (Pepins, 16-12-2026: «según vas pulsando suene la melodía»;
+  // en el Mundo de Nieve cada toque canta el trocito siguiente del villancico de su nivel (Pepins, 23-12-2026: de una en una no se reconocía) (Pepins, 16-12-2026: «según vas pulsando suene la melodía»;
   // «lo repartimos por los niveles del evento»). Seis, todos de dominio público y en versión nuestra (solo la melodía, por código): «Jingle Bells»
   // (Pierpont, 1857), «Shchedryk» (Leontóvich, 1916: la de «Carol of the Bells», sin el arreglo de 1936), «Deck the Halls» (galés, popular),
   // «We Wish You a Merry Christmas» (inglés, popular), «Noche de paz» (Gruber, 1818) y «Joy to the World» (Mason, 1839). Nivel 1 el primero,
@@ -5098,19 +5099,27 @@ const PP_POPS_REVENTAR = (() => {
       RE2, RE2, FA2, RE2, SI, DO2, MI2, DO2, SOL, MI, SOL, FA, RE, DO],
     [DO2, SI, LA, SOL, FA, MI, RE, DO, SOL, LA, LA, SI, SI, DO2, DO2, DO2, SI, LA, SOL, SOL, FA, MI, DO2, DO2, SI, LA, SOL, SOL, FA, MI],
   ].map(Object.freeze));
-  let paso = 0, sonando = null;
+  // cuántas notas canta cada toque (Jingle Bells va de tres en tres; las demás, de cuatro), su separación, y el rato en que los demás pops
+  // del mismo toque callan (efectos.js suelta uno cada 20 ms)
+  const TROZO = Object.freeze([3, 4, 4, 4, 4, 4]), SEPARA = 0.15, MISMO_TOQUE = 0.3;
+  let paso = 0, sonando = null, libre = 0;
   // la nota siguiente del villancico del nivel l (al cambiar de nivel, desde el principio)
   function siguienteNota(l) {
     const v = VILLANCICOS[((l || 1) - 1) % VILLANCICOS.length];
     if (sonando !== v) { sonando = v; paso = 0; }
     return v[paso++ % v.length];
   }
+  function cantaTrozo(timbre, l) {
+    const n = TROZO[((l || 1) - 1) % TROZO.length];
+    for (let k = 0; k < n; k++) timbre(520 * siguienteNota(l), k * SEPARA);
+    libre = AC.currentTime + MISMO_TOQUE;
+  }
   // suena con la nota `nota` (multiplicador de la escala) el tema de ahora; false si no hay ninguno. Se afina con el pop que lleves (o,
   // sin pop, con el nombre del tema); en un nivel con sonido propio, su melodía
   function suena(nota) {
     const delNivel = temaDelNivel();
     if (delNivel) {
-      if (AC && !sonidoApagado()) TIMBRES[delNivel](520 * siguienteNota(PP_P.T.d.l));
+      if (AC && !sonidoApagado() && AC.currentTime >= libre) cantaTrozo(TIMBRES[delNivel], PP_P.T.d.l);
       return true;
     }
     const id = PP_POPS_JUEGO.delMomento(), tema = temaAhora(id), timbre = tema && TIMBRES[tema];
@@ -5189,7 +5198,7 @@ const PP_POPS_VISTA = (() => {
   function cartaMundo(repinta) {
     const b = document.createElement('button'); b.type = 'button';
     b.className = 'pp-pop-carta pp-pop-mundo' + (J.estado().puesta ? '' : ' pp-pop-puesto');
-    b.innerHTML = `<span class="pp-pop-mundos"><i></i><i></i><i></i></span><span class="pp-pop-nombre">${tr('Uno por mundo')}</span><small>${tr('El de cada mundo')}</small>${J.estado().puesta ? '' : `<b class="pp-pop-marca">${tr('Puesto')}</b>`}`;
+    b.innerHTML = `<span class="pp-pop-mundos"><i></i><i></i><i></i></span><span class="pp-pop-nombre">${tr('Uno por mundo')}</span><small>${tr('Cada mundo con su skin')}</small>${J.estado().puesta ? '' : `<b class="pp-pop-marca">${tr('Puesto')}</b>`}`;
     b.onclick = () => { J.pon(null); play('select'); repinta(); };
     return b;
   }
@@ -5823,7 +5832,7 @@ const PP_ASOMA = (() => {
     if (nube) {   // la nube blandita de Yoshi (elegida por Pepins el 13-12), estirada al tamaño de la frase; su colita, abajo a la izquierda, mira al compañero
       const x = a.x + a.w - 6, w = Math.min(470, tw + 76, ANCHO - 4 - x), h = 84 + extra * 1.3, y = a.y + a.h * 0.55 - h * 0.62;
       c.drawImage(nube, x, y, w, h);
-      c.fillStyle = '#5a2a4a'; escribe(x + w / 2, y + h * 0.45);
+      c.fillStyle = '#5a2a4a'; escribe(x + w / 2, y + h * 0.49);   // el centro entre el borde rosa de arriba y el de abajo, sin la colita (medido sobre la captura de Pepins del 16-12; tarea 901)
     } else {
       const w = Math.min(400, tw + 32), h = 46 + extra, x = a.x + a.w + 10, y = a.y + a.h * 0.62 - h / 2;
       c.fillStyle = '#fff'; c.strokeStyle = '#ff7ac0'; c.lineWidth = 4; c.lineJoin = 'round';
@@ -6172,6 +6181,43 @@ const PP_NAVIDAD_FX = (() => {
 })();
 
 ;
+// Fans of Pop · La NATA DE GOTEO de la burbuja doble (tarea 864, ADR 422): la dibujó Yoshi (preparar_goteo_pop.py) y aquí baja por la
+// burbuja cuando aparece, como un glaseado que cae.
+'use strict';
+const PP_GOTEO = (() => {
+  const DURA = 0.7, FILA = 0.07;   // segundos que tarda en bajar y retraso de cada fila
+  const OLVIDA = 0.3;              // una casilla sin pintarse este rato es otra doble nueva: vuelve a caer
+  const casillas = new Map();
+
+  // ¿ese dibujo es una doble de goteo? (las teñidas por fila acaban en ~N)
+  const es = k => (k.startsWith('pops/') || k.startsWith('b-')) && k.includes('-doble');
+
+  // Cuánto ha bajado (0 a 1) la nata de la casilla `i` en el momento `t` (segundos)
+  function avance(i, fila, t) {
+    let c = casillas.get(i);
+    if (!c || t < c.visto || t - c.visto > OLVIDA) { c = { desde: t + fila * FILA, visto: t }; casillas.set(i, c); }
+    c.visto = t;
+    const k = Math.min(1, Math.max(0, (t - c.desde) / DURA));
+    return 1 - (1 - k) * (1 - k);   // rápida al salir y suave al llegar
+  }
+
+  // Pinta la doble `doble` sobre el pop sin nata `base`, destapada de arriba abajo con el borde en ondas
+  function pinta(c, base, doble, y, lado, p) {
+    if (p >= 1) { ppDibujaEn(c, doble, 0, y, lado, true); return; }
+    ppDibujaEn(c, base, 0, y, lado, true);
+    if (p <= 0) return;
+    const x0 = -lado / 2, corte = y - lado / 2 + lado * p, onda = lado * 0.07 * (1 - p);
+    c.save(); c.beginPath(); c.moveTo(x0, y - lado / 2); c.lineTo(x0 + lado, y - lado / 2);
+    for (let n = 12; n >= 0; n--) c.lineTo(x0 + lado * n / 12, corte + onda * Math.sin(n * Math.PI / 2));
+    c.closePath(); c.clip();
+    ppDibujaEn(c, doble, 0, y, lado, true);
+    c.restore();
+  }
+
+  return Object.freeze({ es, avance, pinta });
+})();
+
+;
 // Fans of Pop · PINTAR: todo lo que va en el lienzo (540 de ancho, PP_V.H de alto). La bandeja de silicona y sus burbujas
 // (dibujos de Yoshi: img/tablero.png y img/b-<color>-arriba|abajo.png, que aquí se aplastan y estiran), los slimes dentro, el marcador de arriba (corazones, toques y equipo),
 // y la portada (el mapa está en js/comun/camino/mapa.js). Los dibujos de Yoshi se usan si están (sprites.js); si no, el repuesto pintado.
@@ -6223,7 +6269,8 @@ function ppBurbuja(c, cx, cy, r, i, n, up, slime, pista, trampa, t, estilo = nul
     const rr = r * (0.85 + 0.15 * h);
     c.save(); c.scale(sx, sy);
     if (ppTieneImg(arriba)) {
-      ppDibujaEn(c, arriba, 0, -4 * h, rr * 2.3, true);
+      if (up >= 2 && PP_GOTEO.es(arriba)) PP_GOTEO.pinta(c, arriba.startsWith('b-') ? ppSpriteBurbuja(i, n, true) : ppSpriteConEstilo(estilo, i, n, 1), arriba, -4 * h, rr * 2.3, PP_GOTEO.avance(i, Math.floor(i / n), t));
+      else ppDibujaEn(c, arriba, 0, -4 * h, rr * 2.3, true);
       if (up >= 2 && !ppTieneImg(ppSpriteBurbuja(i, n, 2))) { c.beginPath(); c.arc(0, -4 * h, rr * 1.02, 0, Math.PI * 2); c.lineWidth = 6; c.strokeStyle = '#fff'; c.stroke(); }   // repuesto de la doble: un aro blanco
       if (slime) ppSlimeRepuestoOImagen(c, slime, 0, -4 * h + rr * 0.05, rr * 0.6, t, 1);
       c.restore();
@@ -6296,12 +6343,14 @@ function ppPintaTablero(c, T, t) {
   for (let i = 0; i < T.up.length && M.pinta('burbujas'); i++) {
     const [cx, cy] = ppCentro(g, i);
     if (T.mask && !T.mask[i]) continue;   // los huecos de la forma (corazón, flor…) no llevan burbuja
+    if (T.esp && T.esp[i] === PP_ESP.gigante) continue;   // región 5: la pinta entera PP_GIGANTE_DIBUJO
     const up = ppDmUpVisto(T, i);   // la de nata del duelo del jefe, como la doble (js/comun/nim/duelo-manias-pinta.js)
     ppBurbuja(c, cx, cy, r, i, T.n, up, T.slimes[i] || null, T.pista === i, T.trampas.has(i), t, estilo);
     if (estilo && estilo.pop) PP_POPS_BRILLO.pinta(c, cx, cy, r, i, up, t, estilo.pop);
     if (estilo && estilo.caritas) ppCaritaEnBurbuja(c, cx, cy, r, i, T, t, estilo.caritas, up);   // js/comun/dibujo/caritas.js
     if (ppEspecialVista(T.up[i], T.esp ? T.esp[i] : 0)) ppEspecial(c, cx, cy, r, i, T, t);
   }
+  PP_GIGANTE_DIBUJO.pinta(c, T, g, t);   // región 5: la burbuja gigante de 2x2 (js/comun/dibujo/gigante-dibujo.js)
   PP_ESPACIO_DIBUJO.agujeros(c, T, g, r, t);   // región 4: los agujeros gemelos en sus casillas sin burbuja (js/comun/dibujo/espacio-dibujo.js)
   M.marca('burbujas');
   if (M.pinta('arcoiris')) ppEscPinta(c, T, g, r, t);   // la burbuja brillante: sin T.esc (sin burbuja brillante) no pinta nada (js/comun/coleccion/escondidos-juego.js)
@@ -6419,9 +6468,9 @@ function ppCajaPortada(base, defecto, medio, arriba, tope) {
   const esc = Math.min(base, (tope - arriba) / (2 * medio));
   return { cy: tope - esc * medio, esc };
 }
-// el borde de arriba de la pastilla, en unidades del lienzo (0 si no se ve)
+// tope: la pastilla o ¡Visítanos!, en el lienzo (0: nada)
 function ppTopePastilla() {
-  const p = $pp('#pp-record'); if (!p || !p.offsetParent) return 0;
+  const p = [$pp('#pp-record'), $pp('#pp-redes')].find(e => e && e.offsetParent); if (!p) return 0;
   return (p.getBoundingClientRect().top - PP_CV.getBoundingClientRect().top) / PP_V.sc;
 }
 // un pop-it de muestra, una demo del juego (Pepins, 14-12-2026, tarea 871): una forma sencilla al azar (cuadrados, cojín, flor), con el
@@ -6434,7 +6483,7 @@ function ppTableroPortada() {
   f.forEach((fila, y) => [...fila].forEach((ch, x) => { if (ch === '#') { mask[y * n + x] = 1; need[y * n + x] = 1; } }));
   return ppNuevoTablero({ g: 0, lado: n, mask, need, opt: [], limite: 99, amigos: 0, jefe: false }, { equipo: [] });
 }
-// del punto tocado (coordenadas del lienzo) a la burbuja del pop-it de la portada; -1 si no hay
+// punto del lienzo a burbuja de la portada; -1 si no hay
 function ppPortadaCelda(lx, ly) {
   const T = PP_PORTADA.T; if (!T) return -1;
   const e = PP_PORTADA.esc, bx = (lx - 270) / e + 270, by = (ly - PP_PORTADA.cy) / e + ppGeom(3).y + 220;
@@ -7528,6 +7577,69 @@ const PP_ESPACIO_DIBUJO = (() => {
 })();
 
 ;
+// Fans of Pop · el DIBUJO de la burbuja gigante de la región 5 (tarea 948): la Reina de Yoshi (bg-<color>-arriba / -abajo, la eligió Pepins el
+// 24-12-2026) ocupando sus 2x2 casillas, con la raja al primer toque y un aro de estallido al reventar. La regla, en js/comun/mundos/regiones/gigante.js.
+// Lo llaman ppPintaTablero (pintar.js: pinta) y ppFxToque (efectos.js: estalla).
+'use strict';
+const PP_GIGANTE_DIBUJO = (() => {
+  // las grietas, en radios desde el centro: tres quiebros por el borde, sin tapar la cara
+  const RAJAS = [[[-0.72, -0.56], [-0.46, -0.4], [-0.54, -0.22], [-0.3, -0.08]], [[0.84, -0.3], [0.56, -0.08], [0.72, 0.1], [0.46, 0.24]], [[-0.1, 0.94], [-0.02, 0.68], [-0.2, 0.56], [-0.06, 0.4]]];
+  const colorDe = (a, n) => PP_COLORES[Math.floor(a / n) % PP_COLORES.length];
+  // el centro del cuadrado de 2x2 cuya casilla de arriba a la izquierda es `a`
+  const centro = (g, a) => [g.x + (a % g.n + 1) * g.celda, g.y + (Math.floor(a / g.n) + 1) * g.celda];
+  function raja(c, r) {
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    for (const [ancho, col] of [[r * 0.11, '#7a3a5a'], [r * 0.055, '#ffffff']]) {
+      c.lineWidth = ancho; c.strokeStyle = col;
+      for (const linea of RAJAS) { c.beginPath(); linea.forEach(([x, y], k) => (k ? c.lineTo(x * r, y * r) : c.moveTo(x * r, y * r))); c.stroke(); }
+    }
+  }
+  // si el dibujo aún no ha llegado: una burbuja grande de su color
+  function repuesto(c, a, n, r) {
+    c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fillStyle = ppColorBurbuja(a, n); c.fill(); c.lineWidth = 5; c.strokeStyle = '#1a1030'; c.stroke();
+  }
+  function una(c, T, g, a, t) {
+    const up = T.up[a], [sx, sy, h] = ppAnim(a, up), arriba = h > 0.05, r = g.celda * 0.95, [x, y] = centro(g, a);
+    const im = PP_IMG['bg-' + colorDe(a, g.n) + (arriba ? '-arriba' : '-abajo')];
+    const late = arriba ? 1 + Math.sin(t * 2 + a) * 0.012 : 1, talla = (arriba ? 0.85 + 0.15 * h : 1) * late;
+    c.save(); c.translate(x, y); c.scale(sx * talla, (arriba ? sy : 1) * talla);
+    if (!im) repuesto(c, a, g.n, arriba ? r : r * 0.8);
+    else {
+      const w = r * 2, alto = w * im.height / im.width;
+      c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+      c.drawImage(im, -r, arriba ? r - alto : -alto / 2, w, alto);   // levantada, la coronita sobresale por arriba
+    }
+    if (arriba && up === 1) raja(c, r);
+    if (ppGiganteCeldas(g.n, T.esp, a).includes(T.pista)) { const p = 0.5 + 0.5 * Math.sin(t * 7); c.beginPath(); c.arc(0, 0, r * (1 + 0.05 * p), 0, Math.PI * 2); c.lineWidth = 7; c.strokeStyle = `rgba(255,214,74,${0.5 + 0.5 * p})`; c.stroke(); }
+    c.restore();
+  }
+  // los compañeros atrapados en sus casillas salen encima, cada uno en la suya
+  function atrapados(c, T, g, a, t) {
+    for (const j of ppGiganteCeldas(g.n, T.esp, a)) {
+      if (!T.slimes[j]) continue;
+      const [x, y] = ppCentro(g, j);
+      ppSlimeRepuestoOImagen(c, T.slimes[j], x, y, g.celda * 0.26, t, T.up[j] ? 1 : 0.6, T.up[j] ? 1 : 0.55);
+    }
+  }
+  function pinta(c, T, g, t) {
+    if (!ppHayGigante(T.esp)) return;
+    for (const a of ppGigantesEn(g.n, T.esp, [...T.up.keys()])) { una(c, T, g, a, t); atrapados(c, T, g, a, t); }
+  }
+  // al reventar: un aro grande y una lluvia de gotas desde su centro
+  function estalla(T, pops) {
+    if (!ppHayGigante(T.esp)) return;
+    const g = ppGeom(T.n);
+    for (const a of ppGigantesEn(T.n, T.esp, pops)) {
+      const [x, y] = centro(g, a), col = ppColorBurbuja(a, T.n);
+      PP_FX.ondas.push({ x, y, t: 0, r: g.celda * 3 });
+      for (let k = 0; k < 28; k++) { const ang = rand(0, Math.PI * 2), v = rand(180, 420); PP_FX.parts.push({ x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v - 160, r: rand(5, 11), t: 0, vida: rand(0.5, 0.9), col: k % 4 ? col : '#ffffff' }); }
+      PP_FX.temblor = Math.max(PP_FX.temblor, 0.9);
+    }
+  }
+  return Object.freeze({ pinta, estalla });
+})();
+
+;
 // Fans of Pop · BANDEJA: la silicona de los tableros con forma (Daniel, 30-10-2026): en vez
 // de la bandeja cuadrada de Yoshi, el borde sigue la forma del tablero (concha, corazón, cucurucho…) y cada fila lleva su franja
 // de color pastel, como el juguete de verdad. Se dibuja por código una vez por tablero y se guarda en un lienzo aparte.
@@ -7599,7 +7711,8 @@ function ppBandejaLienzo(g, m, esc) {
   const c = cv.getContext('2d'); c.scale(esc, esc); c.translate(m, m); return [cv, c];
 }
 // la mancha que sigue la forma: un círculo por burbuja y un puente entre vecinas (y el hueco entre cuatro), del radio r
-function ppBandejaMancha(c, T, cs, r, color) {
+// `fillete` (el marco de cada mundo, tarea 901): las esquinas de dentro (donde falta una burbuja de un cuadrado de cuatro) salen redondas en vez de en ángulo recto
+function ppBandejaMancha(c, T, cs, r, color, fillete = false) {
   const n = T.n; c.fillStyle = color;
   for (let i = 0; i < n * n; i++) {
     if (!T.mask[i]) continue;
@@ -7608,6 +7721,21 @@ function ppBandejaMancha(c, T, cs, r, color) {
     if (der) c.fillRect(x, y - r, cs, r * 2);
     if (aba) c.fillRect(x - r, y, r * 2, cs);
     if (der && aba && T.mask[i + n + 1]) c.fillRect(x, y, cs, cs);
+    if (fillete) ppBandejaFillete(c, T, cs, r, x, y, i);
+  }
+}
+// las esquinas de dentro de la burbuja `i` (centro x, y): hacia cada diagonal con sus dos vecinas pero sin ella, un cuarto de círculo cóncavo
+// de radio cs - r centrado en el centro de la que falta (así las capas del marco, de distinto r, quedan con curvas paralelas)
+function ppBandejaFillete(c, T, cs, r, x, y, i) {
+  const n = T.n, f = cs - r, col = i % n, fila = Math.floor(i / n);
+  if (f <= 0) return;
+  for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+    const cx = col + sx, cy = fila + sy;
+    if (cx < 0 || cx >= n || cy < 0 || cy >= n || T.mask[cy * n + cx] || !T.mask[fila * n + cx] || !T.mask[cy * n + col]) continue;
+    const kx = x + sx * r, ky = y + sy * r;   // el vértice de la esquina de dentro
+    c.save(); c.beginPath(); c.rect(Math.min(kx, kx + sx * f), Math.min(ky, ky + sy * f), f, f); c.clip();
+    c.beginPath(); c.rect(kx - f, ky - f, f * 3, f * 3); c.arc(x + sx * cs, y + sy * cs, f, 0, Math.PI * 2); c.fill('evenodd');
+    c.restore();
   }
 }
 function ppHazBandeja(T, g, material, relieve = false) {
@@ -7854,6 +7982,13 @@ function ppBandejaAsientos(c, T, cs) {
 const ppMarcoVale = estilo => !!(estilo && estilo.marco && (ppEsPruebas() || estilo.marcoAbierto) && PP_IMG[estilo.marco.img]);
 const PP_MARCO_RADIO = Object.freeze({ fuera: 0.84, material: 0.78, dentro: 0.57, filas: 0.52 });   // radios de las manchas, en celdas
 
+// los radios de las manchas para celdas de `cs` px. El marco sobresale del tablero (radio - 0.5) celdas por cada lado: con celdas grandes (Memoria, 3x3)
+// se salía de la pantalla y de su lienzo (margen de 40), y salía cortado (tarea 901). Se limita a MARCO_SOBRA px y las capas se juntan en la misma proporción
+const PP_MARCO_SOBRA = 34;
+function ppMarcoRadios(cs) {
+  const k = Math.min(1, PP_MARCO_SOBRA / ((PP_MARCO_RADIO.fuera - 0.5) * cs));
+  return Object.fromEntries(Object.entries(PP_MARCO_RADIO).map(([n, r]) => [n, 0.5 + (r - 0.5) * k]));
+}
 // los colores de las filas: los de la bandeja puesta (si no es la de siempre) o los del mundo
 function ppMarcoFilas(marco) {
   const B = ppBandejaActual();
@@ -7870,16 +8005,16 @@ function ppBandejaMarco(c, T, g, marco) {
 // una pieza del lienzo recortada a la mancha de radio `radio`
 function ppMarcoRecorte(g, m, esc, T, radio, pinta) {
   const [pieza, p] = ppBandejaLienzo(g, m, esc), [mascara, mk] = ppBandejaLienzo(g, m, esc);
-  ppBandejaMancha(mk, T, g.celda, g.celda * radio, '#000');
+  ppBandejaMancha(mk, T, g.celda, g.celda * radio, '#000', true);
   pinta(p);
   p.setTransform(1, 0, 0, 1, 0, 0); p.globalCompositeOperation = 'destination-in'; p.drawImage(mascara, 0, 0);
   return pieza;
 }
 function ppHazBandejaMarco(T, g, marco, img, filas, lujo) {
-  const m = 40, esc = 2, cs = g.celda, R = PP_MARCO_RADIO, W = g.lado + m * 2;
+  const m = 40, esc = 2, cs = g.celda, R = ppMarcoRadios(cs), W = g.lado + m * 2;
   const [cv, c] = ppBandejaLienzo(g, m, esc);
-  c.save(); c.translate(0, 7); c.globalAlpha = 0.35; ppBandejaMancha(c, T, cs, cs * R.fuera, '#3a2a1a'); c.restore();   // sombra
-  ppBandejaMancha(c, T, cs, cs * R.fuera, marco.borde);
+  c.save(); c.translate(0, 7); c.globalAlpha = 0.35; ppBandejaMancha(c, T, cs, cs * R.fuera, '#3a2a1a', true); c.restore();   // sombra
+  ppBandejaMancha(c, T, cs, cs * R.fuera, marco.borde, true);
   const material = ppMarcoRecorte(g, m, esc, T, R.material, p => p.drawImage(img, -m, -m, W, W));
   const dentro = ppMarcoRecorte(g, m, esc, T, R.filas, p => {
     ppBandejaFranjas(p, T, g, m, y => filas[y % filas.length]);
@@ -7887,7 +8022,7 @@ function ppHazBandejaMarco(T, g, marco, img, filas, lujo) {
     if (lujo) ppBandejaReflejo(p, g, m);
   });
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(material, 0, 0); c.restore();
-  ppBandejaMancha(c, T, cs, cs * R.dentro, marco.borde);   // el borde de las filas
+  ppBandejaMancha(c, T, cs, cs * R.dentro, marco.borde, true);   // el borde de las filas
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(dentro, 0, 0); c.restore();
   return cv;
 }
@@ -7934,6 +8069,59 @@ function ppCaminoPlataforma(c, fondo, jefe, x, y, lado) {
   const [dx, dy] = PP_YOSHI.cara[pk] || [0, 0];
   return !!ppDibujaEn(c, 'cm-' + pk, x - dx * lado, y - dy * lado, lado, true);
 }
+
+;
+// Fans of Pop · los niveles del camino que aún no se pueden jugar (tarea 901, pedido de Pepins el 16-12): ya no son transparentes (se veía la
+// punta de la línea del camino por dentro); salen OPACOS, en un pastel más apagado, con el candado de peluche de su mundo
+// (tarea 936: img-liso/cd-<mundo>.png, herramientas/comfyui/pop/preparar_candados.py). Se siguen sin poder jugar (la regla
+// es la de siempre: PP_FICHA_REGLA.toque en mapa.js; esto solo cambia cómo se ven).
+'use strict';
+const PP_BLOQUEADO = (() => {
+  let cv = null;   // un lienzo aparte, el mismo para todos (cada nivel se pinta, se lava y se pega al momento)
+  const LAVADO = 'rgba(255,236,244,0.5)';   // el velo pastel: blanco rosado, ni gris ni lila
+  const GRANDE = 1.75;  // el dibujo del mundo va algo más grande que el de código, para que se distinga en el móvil
+  // `dibuja(o)` pinta el nivel en `o` como si fuera el lienzo `c`; se lava y se pega en (x, y), opaco
+  function pinta(c, x, y, lado, dibuja) {
+    const k = c.getTransform().a, W = Math.ceil(lado * k);   // a: la escala total de `c` (pantalla y dpr)
+    if (!cv) cv = document.createElement('canvas');
+    if (cv.width !== W) { cv.width = W; cv.height = W; }
+    const o = cv.getContext('2d');
+    o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, W, W);
+    o.setTransform(k, 0, 0, k, W / 2 - x * k, W / 2 - y * k); o.imageSmoothingEnabled = false;
+    dibuja(o);
+    o.setTransform(1, 0, 0, 1, 0, 0); o.globalCompositeOperation = 'source-atop'; o.fillStyle = LAVADO; o.fillRect(0, 0, W, W); o.globalCompositeOperation = 'source-over';
+    c.save(); c.imageSmoothingEnabled = true; c.drawImage(cv, x - lado / 2, y - lado / 2, lado, lado); c.restore();
+  }
+  const pedidos = new Set();   // los candados de mundo ya pedidos: cada uno se baja la primera vez que se ve su mundo
+  function dibujoDeMundo(fondo) {
+    if (!fondo || typeof PP_IMG === 'undefined') return null;
+    const k = 'cd-' + fondo.replace('fondo-', '');
+    if (!PP_IMG[k] && !pedidos.has(k)) {
+      pedidos.add(k);
+      ppCargaUna(k, ppDibujoRuta(k), () => new Image()).then(ok => { if (!ok) console.warn('Pop: no llegó el candado ' + k + '; se pinta el de repuesto'); });
+    }
+    return PP_IMG[k] || null;
+  }
+  // el candado del mundo de `fondo`, centrado en (x, y); mientras no llega su dibujo (o si no tiene), el de código. `s` es el ancho del de código
+  function candado(c, x, y, s, fondo) {
+    const im = dibujoDeMundo(fondo);
+    if (!im) { repuesto(c, x, y, s); return; }
+    const lado = s * GRANDE;
+    c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(im, x - lado / 2, y - lado / 2, lado, lado); c.restore();
+  }
+  // el candadito: cuerpo ámbar con cara de sueño y el arco blanco; `s` es su ancho
+  function repuesto(c, x, y, s) {
+    c.save(); c.translate(x, y); c.lineJoin = 'round'; c.lineCap = 'round';
+    c.lineWidth = s * 0.16; c.strokeStyle = '#7a4a2a'; c.beginPath(); c.arc(0, -s * 0.12, s * 0.27, Math.PI, 0); c.stroke();   // el arco, con su contorno
+    c.lineWidth = s * 0.08; c.strokeStyle = '#fff'; c.beginPath(); c.arc(0, -s * 0.12, s * 0.27, Math.PI, 0); c.stroke();
+    c.fillStyle = '#ffb347'; c.strokeStyle = '#7a4a2a'; c.lineWidth = s * 0.07;
+    c.beginPath(); c.roundRect(-s * 0.42, -s * 0.12, s * 0.84, s * 0.62, s * 0.16); c.fill(); c.stroke();
+    c.fillStyle = '#7a4a2a'; c.beginPath(); c.arc(-s * 0.15, s * 0.14, s * 0.05, 0, Math.PI * 2); c.arc(s * 0.15, s * 0.14, s * 0.05, 0, Math.PI * 2); c.fill();   // los ojitos
+    c.lineWidth = s * 0.05; c.beginPath(); c.arc(0, s * 0.2, s * 0.09, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();   // la sonrisa
+    c.restore();
+  }
+  return Object.freeze({ pinta, candado });
+})();
 
 ;
 // Fans of Pop · LA BARRA DE COMPAÑEROS DEL CAMINO (tarea 737, opción 3 «cartitas» que eligió Pepins el 09-12-2026): bajo la barra de corazones,
@@ -8105,14 +8293,18 @@ function ppPintaMapa(c, t) {
     const [x, y] = ppNivelPos(i); if (y < -90 || y > PP_V.H + 90) continue;
     const g = inicio + i, hecho = i < va, aqui = i === va, jefe = ppEsJefe(g), dificil = ppEsDificil(g);
     const late = aqui ? 1 + Math.sin(t * 5) * 0.06 : 1, r = (jefe ? 60 : 46) * late;
-    c.save(); if (i > va) c.globalAlpha = 0.6;
-    if (aqui) { c.beginPath(); c.arc(x, y, r + 14 + Math.sin(t * 5) * 4, 0, Math.PI * 2); c.fillStyle = 'rgba(255,255,255,0.7)'; c.fill(); }
-    const col = jefe ? 'amarillo' : PP_COLORES[i % PP_COLORES.length], sp = 'b-' + col + (hecho ? '-abajo' : '-arriba');
-    const placa = suelo && ppCaminoPlataforma(c, fondo, jefe, x, y, r * 2.3);   // la plataforma de Yoshi (js/comun/camino/mapa-camino.js)
-    if (!placa && !ppDibujaEn(c, sp, x, y, r * 2.3, true)) { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = ppColorBurbuja(i % 6, 1); c.fill(); c.lineWidth = 4; c.strokeStyle = '#7a4a8a'; c.stroke(); }
-    if (jefe) ppPintaJefeCamino(c, m, x, y, t);
-    else ppTexto(c, String(g + 1), x, y + 2, 46, '#fff', 'center', dificil || dif ? '#3a3a9a' : '#7a4a8a');
-    c.restore();
+    const nodo = o => {   // la burbuja del nivel en el lienzo `o` (el mismo c, o el aparte de los bloqueados)
+      o.save();
+      if (aqui) { o.beginPath(); o.arc(x, y, r + 14 + Math.sin(t * 5) * 4, 0, Math.PI * 2); o.fillStyle = 'rgba(255,255,255,0.7)'; o.fill(); }
+      const col = jefe ? 'amarillo' : PP_COLORES[i % PP_COLORES.length], sp = 'b-' + col + (hecho ? '-abajo' : '-arriba');
+      const placa = suelo && ppCaminoPlataforma(o, fondo, jefe, x, y, r * 2.3);   // la plataforma de Yoshi (js/comun/camino/mapa-camino.js)
+      if (!placa && !ppDibujaEn(o, sp, x, y, r * 2.3, true)) { o.beginPath(); o.arc(x, y, r, 0, Math.PI * 2); o.fillStyle = ppColorBurbuja(i % 6, 1); o.fill(); o.lineWidth = 4; o.strokeStyle = '#7a4a8a'; o.stroke(); }
+      if (jefe) ppPintaJefeCamino(o, m, x, y, t);
+      else ppTexto(o, String(g + 1), x, y + 2, 46, '#fff', 'center', dificil || dif ? '#3a3a9a' : '#7a4a8a');
+      o.restore();
+    };
+    if (i > va) { PP_BLOQUEADO.pinta(c, x, y, r * 3.4, nodo); PP_BLOQUEADO.candado(c, x + r * 0.62, y + r * 0.58, r * 0.78, fondo); }   // opaco, en pastel y con candado (js/comun/camino/mapa-bloqueado.js, tareas 901 y 936)
+    else nodo(c);
     // debajo: las estrellas ganadas, o lo que hay en el nivel
     if (hecho) for (let k = 0; k < 3; k++) ppEstrella(c, x - 30 + k * 30, y + r + 10, 26, k < (est[g] || 0));
     else if (jefe) ppEtiquetaJefe(c, m, dif, x, y, r, t);
@@ -9337,7 +9529,7 @@ function ppSubeMarcas() {
 window.addEventListener('online', () => setTimeout(ppSubeMarcas, 1500));
 // con los combos (js/comun/combos/combos.js, tarea 396), la pestaña «Combos»: los puntos de combo de esta semana. El reto del día ya no es una pestaña
 // (tarea 411: «Hoy» parecía un ranking mundial roto): tiene su propia ventana, que se abre desde su tarjeta de Memoria
-const PP_RANK_TABS = [['estrellas', 'Estrellas'], ['memoria', 'Memoria'], ['duelos', 'Contra gente']];   // «duelos»: las victorias contra gente que cuenta el servidor (tarea 697), no lo que manda el móvil
+const PP_RANK_TABS = [['estrellas', 'Estrellas'], ['memoria', 'Memoria'], ['duelos', 'Duelos']];   // «duelos»: las victorias contra gente que cuenta el servidor (tarea 697), no lo que manda el móvil
 // «Estrellas» es el global con un filtro dentro (tarea 809, ADR 402); no hay pestaña «Difícil»
 const ppRankTabs = () => [['combos', 'Combos'], ...PP_RANK_TABS];
 // la tabla de pop_ranking y la unidad de la pestaña `tab`; la de «Estrellas», la del filtro elegido
@@ -9559,6 +9751,118 @@ const PP_CANCION_R = (() => {
   const nota = (cancion, paso) => 440 * 2 ** ((cancion.notas[entero(paso) % cancion.notas.length] - 69) / 12);
   return Object.freeze({ CANCIONES, deMundo, nota });
 })();
+
+;
+// Fans of Pop · MODO RELAX, las reglas (tarea 964): los paisajes que se pueden elegir, el tamaño de cada tablero y lo que revienta un
+// toque. Sin corazones, toques, estrellas ni premios: al vaciar un tablero cae otro. Dominio puro; lo conecta js/modos/relax/relax.js.
+'use strict';
+const PP_RELAX_R = (() => {
+  // `fondo`: el dibujo de un mundo; `noche`: su versión de noche; `cancion`: la tranquila que ya tiene el juego (core, musica-mundos)
+  const PAISAJES = Object.freeze([
+    Object.freeze({ id: 'lago', nombre: 'Lago de noche', fondo: 'fondo-lago', noche: true, cancion: 'mundo-lago' }),
+    Object.freeze({ id: 'playa', nombre: 'Playa de noche', fondo: 'fondo-playa', noche: true, cancion: 'mundo-mar' }),
+    Object.freeze({ id: 'bosque', nombre: 'Bosque de día', fondo: 'fondo-bosque', noche: false, cancion: 'mundo-bosque' }),
+  ]);
+  const LADOS = Object.freeze([4, 5, 4, 3, 5]);
+  // el paisaje guardado o, si no existe, el primero
+  const paisaje = id => PAISAJES.find(p => p.id === id) || PAISAJES[0];
+  // el lado del tablero número `n` (desde 0)
+  const lado = n => LADOS[n % LADOS.length];
+  // las burbujas que revienta tocar: las de `afectadas` que sigan levantadas
+  const revienta = (up, afectadas) => afectadas.filter(i => up[i] > 0);
+  const vacio = up => Array.from(up).every(v => !v);
+  return Object.freeze({ PAISAJES, paisaje, lado, revienta, vacio });
+})();
+if (typeof module !== 'undefined') module.exports = PP_RELAX_R;
+
+;
+// Fans of Pop · MODO RELAX (tarea 964, ADR del mismo nombre): hacer pop sin prisa. Sin corazones, sin límite de toques y sin premios;
+// al vaciar el tablero cae otro. Abajo se elige el paisaje (se recuerda en SAVE.relax) y arriba, la X sale a la portada.
+// Las reglas puras, en js/modos/relax/relax-reglas.js. De momento solo en la alfa y en localhost (ppEsPruebas).
+'use strict';
+let PP_RELAX = null;   // { T, n (tableros vaciados), paisaje (de PP_RELAX_R), mundo (índice del mundo de su fondo), reloj (para el siguiente) }
+const PP_RELAX_X = Object.freeze({ x: 490, y: 62, r: 34 });
+// dónde va el circulito del paisaje k (abajo, centrados)
+const ppRelaxCirculo = k => ({ x: 270 + (k - (PP_RELAX_R.PAISAJES.length - 1) / 2) * 86, y: PP_V.H - 66, r: 32 });
+const ppRelaxEn = (c, lx, ly) => Math.hypot(lx - c.x, ly - c.y) <= c.r + 6;
+const ppRelaxMundo = p => Math.max(0, PP_MUNDOS.findIndex(M => M.fondo === p.fondo));
+function ppRelaxTablero(mundo, num) {
+  const lado = PP_RELAX_R.lado(num), mask = Array(lado * lado).fill(1);
+  return ppNuevoTablero({ g: 0, mundo, lado, mask, need: mask.slice(), opt: [], limite: 99, amigos: 0, jefe: false }, { equipo: [] });
+}
+function ppNuevoRelax(id = SAVE.relax.paisaje) {
+  const paisaje = PP_RELAX_R.paisaje(id), mundo = ppRelaxMundo(paisaje);
+  const grupos = [...PP_CARGA.deMundo(mundo), ...PP_CARGA.deFondos(PP_RELAX_R.PAISAJES.map(p => p.fondo))];
+  if (PP_CARGA.espera(grupos, () => ppNuevoRelax(id))) return;   // los tres fondos (para los circulitos) y las burbujas de su mundo
+  for (const p of PP_RELAX_R.PAISAJES) if (p.noche) { PP_YOSHI.pide(p.fondo); PP_YOSHI.pideNoche(p.fondo, true); }
+  const n = PP_RELAX ? PP_RELAX.n : 0;
+  PP_RELAX = { T: ppRelaxTablero(mundo, n), n, paisaje, mundo, reloj: 0 };
+  ppIrA('relax'); ppMusica(paisaje.cancion); ppFxEntraSala(PP_RELAX.T);
+  ppTutorial('relax');
+}
+function ppSalRelax() { PP_RELAX = null; ppIrA('titulo'); }
+function ppRelaxPaisaje(id) {
+  if (id === PP_RELAX.paisaje.id) return;
+  play('select'); SAVE.relax.paisaje = id; ppGuarda(); ppNuevoRelax(id);
+}
+function ppRelaxPop(i) {
+  const R = PP_RELAX, T = R.T;
+  if (i < 0 || !T.mask[i] || R.reloj > 0) return;
+  const pops = PP_RELAX_R.revienta(T.up, ppVecinas(T, i)); if (!pops.length) return;
+  for (const j of pops) T.up[j] = 0;
+  const hecho = PP_RELAX_R.vacio(T.up);
+  ppLolaToque();
+  ppFxToque(T, i, { pops, grietas: [], subes: [], hecho });
+  if (hecho) R.reloj = 1.1;   // el confeti se ve y cae el siguiente
+}
+// un toque en el lienzo (lo llama js/principal.js): la X, un paisaje o una burbuja
+function ppRelaxToque(lx, ly) {
+  if (ppRelaxEn(PP_RELAX_X, lx, ly)) { play('select'); ppSalRelax(); return; }
+  const k = PP_RELAX_R.PAISAJES.findIndex((p, j) => ppRelaxEn(ppRelaxCirculo(j), lx, ly));
+  if (k >= 0) { ppRelaxPaisaje(PP_RELAX_R.PAISAJES[k].id); return; }
+  ppRelaxPop(ppCeldaEn(ppGeom(PP_RELAX.T.n), lx, ly));
+}
+function ppRelaxAvanza(dt) {
+  const R = PP_RELAX; if (R.reloj <= 0) return;
+  R.reloj -= dt; if (R.reloj > 0) return;
+  R.n++; R.T = ppRelaxTablero(R.mundo, R.n); ppFxEntraSala(R.T); play('ppSala');
+}
+/* ---------- dibujo ---------- */
+function ppPintaRelax(c, t) {
+  const R = PP_RELAX;
+  ppPintaFondo(c, R.paisaje.fondo, t, R.paisaje.noche);
+  ppPintaTablero(c, R.T, t);
+  ppRelaxPintaCabecera(c);
+  ppRelaxPintaPie(c, R);
+  ppPintaEfectos(c, t);
+}
+function ppRelaxPintaCabecera(c) {
+  c.save(); c.lineWidth = 5;
+  c.fillStyle = '#fff'; c.strokeStyle = '#7fd0ff'; c.beginPath(); c.roundRect(24, 32, 164, 60, 30); c.fill(); c.stroke();
+  ppTexto(c, tr('RELAX'), 106, 63, 30, '#2b5f8a', 'center', '#fff');
+  const { x, y, r } = PP_RELAX_X;
+  c.fillStyle = '#3f9fe0'; c.strokeStyle = '#fff'; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); c.stroke();
+  c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 11, y - 11); c.lineTo(x + 11, y + 11); c.moveTo(x + 11, y - 11); c.lineTo(x - 11, y + 11); c.stroke();
+  c.restore();
+}
+// la frase y los circulitos de los paisajes; el puesto, con el aro dorado
+function ppRelaxPintaPie(c, R) {
+  ppTexto(c, tr('Al terminar el tablero, cae otro'), 270, PP_V.H - 130, 24, '#fff', 'center', '#2b5f8a');
+  PP_RELAX_R.PAISAJES.forEach((p, k) => {
+    const { x, y, r } = ppRelaxCirculo(k), im = (p.noche && PP_IMG[p.fondo + '-dificil']) || PP_IMG[p.fondo];
+    c.save(); c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = '#2b5f8a'; c.fill(); c.clip();
+    if (im && im.width) c.drawImage(im, 0, (im.height - im.width) / 2, im.width, im.width, x - r, y - r, r * 2, r * 2);
+    c.restore();
+    c.save(); c.lineWidth = 6; c.strokeStyle = p.id === R.paisaje.id ? '#ffd23f' : '#fff'; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.stroke(); c.restore();
+  });
+}
+// el puerto del modo Relax (js/comun/pantallas/modos.js): su tablero; no se gana ni se pierde
+PP_MODOS.apunta('relax', {
+  tablero: () => PP_RELAX && PP_RELAX.T,
+  estado: () => ({ fin: null, empezado: true }),
+  salir: () => ppSalRelax(),
+  textoSalir: () => tr('Salir de Relax'),
+});
 
 ;
 // Fans of Pop · MEMORIA (fase 4 de la propuesta, 30-10-2026): el «Simón dice» del pop-it. Las burbujas se hunden en orden, cada

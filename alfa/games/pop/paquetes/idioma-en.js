@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 54 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 55 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
 // Fans of Pop · Inglés: los textos de esta demo (los comunes de la serie están en core/idioma).
 'use strict';
 IDIOMA.add({
@@ -3242,4 +3242,38 @@ IDIOMA.add({
   'En Amigos, toca CREA UN NIVEL Y RETA.': 'In Friends, tap MAKE A LEVEL AND CHALLENGE.',
   'Salir': 'Leave',
   '¡Copiado!': 'Copied!',
+});
+
+;
+// Fans of Pop · el inglés de Jugar en pareja (tarea 967)
+'use strict';
+IDIOMA.add({
+  'Jugar en pareja': 'Play as a pair',
+  'EN PAREJA': 'AS A PAIR',
+  'JUGAR EN PAREJA': 'PLAY AS A PAIR',
+  'Toca DUELOS y luego EN PAREJA.': 'Tap DUELS and then AS A PAIR.',
+  'El mismo tablero para los dos: un toque cada uno.': 'One board for both of you: one tap each.',
+  'INVITAR': 'INVITE',
+  'Pásale este código o el enlace:': 'Send them this code or the link:',
+  'Esperando a tu pareja…': 'Waiting for your partner…',
+  'Escribe las 4 letras que te han pasado:': 'Type the 4 letters you were sent:',
+  '¿Limpiamos un tablero entre los dos en Fans of Pop? Código: {c}': 'Shall we clear a board together in Fans of Pop? Code: {c}',
+  'Tu pareja': 'Your partner',
+  '¿Salir?': 'Leave?',
+  'Tu pareja se quedará sin terminar el tablero.': 'Your partner will not be able to finish the board.',
+  '¡Se acabó el tiempo!': 'Time is up!',
+  'Se le ha pasado el turno': 'Their turn ran out',
+  '¡TU TURNO! {n} segundos': 'YOUR TURN! {n} seconds',
+  'Le toca a tu pareja': 'Your partner is up',
+  '¡Genial!': 'Great!',
+  '¡Ahí no!': 'Not there!',
+  '¡Casi!': 'So close!',
+  '¡Lo habéis conseguido!': 'You did it!',
+  'Tablero limpio entre los dos.': 'You cleared the board together.',
+  '¡Casi lo tenéis!': 'Almost there!',
+  'Os habéis quedado sin toques.': 'You two ran out of taps.',
+  'Tu pareja se ha ido': 'Your partner left',
+  'No se pierde nada.': 'Nothing is lost.',
+  'OTRA VEZ': 'AGAIN',
+  'Un toque cada uno: ¡los toques se comparten!': 'One tap each: you share the taps!',
 });

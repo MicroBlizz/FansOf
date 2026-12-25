@@ -1361,7 +1361,7 @@ const PP_AGENDA_DATOS = (() => {
       p('despedidos', 'Solo en pesadilla', 'pg-llanto'),
       p('pes_aspa', 'Pesadilla: aspa', 'i-estrella'), p('pes_grande', 'Pesadilla: aspa grande', 'i-estrella'), p('pes_larga', 'Pesadilla: aspa larga', 'i-estrella'),
       p('pes_damero', 'Pesadilla: damero', 'i-burbujas'), p('pes_ocho', 'Pesadilla: aspa y cruz', 'i-estrella'), p('memoria', 'Memoria', 'sl-relojeterno'),
-      p('memoriaDificil', 'Memoria difícil', 'sl-hada'), p('relax', 'Modo relax', 'i-burbujas'), p('crea', 'Crea tu nivel', 'i-burbujas'), p('diario', 'Tablero del día', 'i-burbujas'), p('excursion', 'Excursiones', 'i-regalo'), p('traje', 'Gorros', 'i-regalo'), p('casita', 'La casita', 'i-regalo'), p('raid', 'La raid', 'sl-ceo-ko'), p('raidCerca', 'Toques de la raid', 'i-mano'),
+      p('memoriaDificil', 'Memoria difícil', 'sl-hada'), p('relax', 'Modo relax', 'i-burbujas'), p('crea', 'Crea tu nivel', 'i-burbujas'), p('pareja', 'Jugar en pareja', 'i-burbujas'), p('diario', 'Tablero del día', 'i-burbujas'), p('excursion', 'Excursiones', 'i-regalo'), p('traje', 'Gorros', 'i-regalo'), p('casita', 'La casita', 'i-regalo'), p('raid', 'La raid', 'sl-ceo-ko'), p('raidCerca', 'Toques de la raid', 'i-mano'),
       p('raidSinToques', 'Sin toques en la raid', 'pg-susto'), p('raidJefe', 'El jefe de la raid', 'sl-ceo-pelea'),
       p('raidDeposito', 'Los 100 toques de la raid', 'i-mano'), p('raidCaramelo', 'Burbuja de caramelo', 'f-caramelo'), p('raidPinchos', 'Burbuja de pinchos', 'sl-erizo'),
       p('raidCristal', 'Burbuja de cristal', 'f-cristal'), p('raidSorpresa', 'Burbuja sorpresa', 'i-regalo'),
@@ -1489,6 +1489,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   despedidos: 'Juega la Pesadilla con tu equipo.',
   memoria: 'Pasa el nivel 8 y juega a Memoria.',
   relax: 'Toca RELAX en la portada.',
+  pareja: 'Toca DUELOS y luego EN PAREJA.',
   crea: 'En Amigos, toca CREA UN NIVEL Y RETA.',
   dorado: 'Algunos días, mira el camino.',
   diario: 'Toca TABLERO DEL DÍA en la portada.',
@@ -1605,7 +1606,7 @@ const PP_AGENDA = (() => {
   // los capítulos que van tras un interruptor (entorno.js): Amigos (bote e invitar) hasta que se abra la tarea 756, y el Espacio Profundo solo en pruebas hasta la tarea 755
   const ABIERTO = Object.freeze({ bote: () => ppAmigosBote(), espacio: () => ppEsPruebas(), pops: () => PP_POPS_JUEGO.activo() });
   // y las páginas sueltas de lo que aún es solo de pruebas: el modo Relax (tarea 964), el nivel dorado (966) el tablero del día (963) las excursiones (960) los gorros (965) y la casita (959)
-  const PRUEBAS = Object.freeze(['relax', 'crea', 'dorado', 'diario', 'excursion', 'traje', 'casita']);
+  const PRUEBAS = Object.freeze(['relax', 'crea', 'pareja', 'dorado', 'diario', 'excursion', 'traje', 'casita']);
   const sinPruebas = c => (ppEsPruebas() || !c.paginas.some(g => PRUEBAS.includes(g.k)) ? c : { ...c, paginas: c.paginas.filter(g => !PRUEBAS.includes(g.k)) });
   const datos = () => PP_AGENDA_DATOS.filter(c => !c.solo || (ABIERTO[c.solo] ? ABIERTO[c.solo]() : false)).map(sinPruebas);
   const vista = () => R.vista(datos(), SAVE.tuto, estado());

@@ -99,6 +99,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   despedidos: 'Juega la Pesadilla con tu equipo.',
   memoria: 'Pasa el nivel 8 y juega a Memoria.',
   relax: 'Toca RELAX en la portada.',
+  pareja: 'Toca DUELOS y luego EN PAREJA.',
   crea: 'En Amigos, toca CREA UN NIVEL Y RETA.',
   dorado: 'Algunos días, mira el camino.',
   diario: 'Toca TABLERO DEL DÍA en la portada.',

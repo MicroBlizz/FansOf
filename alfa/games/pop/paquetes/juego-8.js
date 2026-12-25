@@ -1122,6 +1122,11 @@ function ppAmHoja(pie, a) {
   pie.append(ppAmEl('h4', '', ppAmNombre(a)), ppAmEl('small', 'pp-am-tope', ppAmRotulo(a)));
   if (PP_AM.quitar) { ppAmHojaQuitar(pie, a); return; }
   pie.appendChild(ppAmHojaBotones(a));
+  if (ppEsPruebas() && PP_MODOS.tiene('pareja', 'invitar')) {   // limpiar un tablero entre los dos (js/modos/pareja/pareja.js, tarea 967)
+    const par = ppAmEl('div', 'pp-am-dos');
+    par.appendChild(ppBoton(tr('JUGAR EN PAREJA'), 'pp-btn2 pp-am-hoja-b', () => PP_MODOS.pide('pareja', 'invitar')));
+    pie.appendChild(par);
+  }
   const fila = ppAmEl('div', 'pp-am-dos');
   fila.append(ppBoton(tr('QUITAR'), 'pp-am-quitar', () => { PP_AM.quitar = true; ppVentanaAmigos(); }),
     ppBoton(tr('VOLVER'), 'pp-btn2 pp-azul pp-am-hoja-b', () => { PP_AM.hoja = null; ppVentanaAmigos(); }));

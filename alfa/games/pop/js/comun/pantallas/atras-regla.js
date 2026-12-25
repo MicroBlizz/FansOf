@@ -23,6 +23,7 @@ const PP_ATRAS_REGLA = (() => {
     if (e.pantalla === 'relax') return 'relax';
     if (e.pantalla === 'crea') return 'crea';
     if (e.pantalla === 'diario') return 'diario';
+    if (e.pantalla === 'pareja') return 'pareja';
     if (e.pantalla === 'titulo') return 'pregunta';
     return 'nada';
   }

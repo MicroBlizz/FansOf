@@ -2278,6 +2278,7 @@ const PP_ATRAS_REGLA = (() => {
     if (e.pantalla === 'relax') return 'relax';
     if (e.pantalla === 'crea') return 'crea';
     if (e.pantalla === 'diario') return 'diario';
+    if (e.pantalla === 'pareja') return 'pareja';
     if (e.pantalla === 'titulo') return 'pregunta';
     return 'nada';
   }
@@ -2325,6 +2326,7 @@ const PP_ATRAS = (() => {
     relax: () => { PP_MODOS.pide('relax', 'salir'); },
     crea: () => { PP_MODOS.pide('crea', 'salir'); },
     diario: () => { PP_MODOS.pide('diario', 'salir'); },
+    pareja: () => { PP_MODOS.pide('pareja', 'salir'); },
     pregunta,
     nada: () => {},
   };
@@ -2390,6 +2392,7 @@ PP_CV.addEventListener('pointerdown', e => {
   if (PP_PANT.actual === 'memoria' && PP_MEM) { ppMemToque(ppCeldaEn(ppGeom(PP_MEM.T.n), lx, ly)); return; }
   if (PP_PANT.actual === 'relax' && PP_RELAX) { ppRelaxToque(lx, ly); return; }
   if (PP_PANT.actual === 'crea' && PP_CREA) { ppCreaAbajo(lx, ly); return; }
+  if (PP_PANT.actual === 'pareja') { ppParejaToque(lx, ly); return; }
   if (PP_PANT.actual === 'diario' && PP_DIA) { ppDiarioToque(lx, ly); return; }
   if (!PP_P) return;
   if (PP_PANT.actual === 'sala' && PP_P.T) {
@@ -2423,6 +2426,7 @@ document.addEventListener('keydown', e => {
   if (PP_PANT.actual === 'relax') { ppSalRelax(); return; }
   if (PP_PANT.actual === 'diario') { ppSalDiario(); return; }
   if (PP_PANT.actual === 'crea') { ppCreaSal(); return; }
+  if (PP_PANT.actual === 'pareja') { ppParejaSalPregunta(); return; }
   if (PP_PANT.pausa) ppQuitaPausa(); else ppPausa();   // Esc abre y cierra la pausa (las demás ventanas se cierran con sus botones)
 });
 /* ---------- el bucle ---------- */
@@ -2440,6 +2444,7 @@ function ppFotograma(ahora) {
   else if (PP_PANT.actual === 'duelo' && PP_DUELO) ppFotogramaDuelo(c, t, dt, real);
   else if (PP_PANT.actual === 'memoria' && PP_MEM) { if (!PP_PANT.pausa) { ppFxAvanza(dt); if (!PP_LOLA.actual) ppMemAvanza(dt); } ppPintaMemoria(c, t); }   // la melodía espera a que Lola acabe de explicar
   else if (PP_PANT.actual === 'relax' && PP_RELAX) { if (!PP_PANT.pausa) { ppFxAvanza(dt); ppRelaxAvanza(dt); } ppPintaRelax(c, t); }
+  else if (PP_PANT.actual === 'pareja' && PP_PAREJA) { ppFxAvanza(dt); ppPintaPareja(c, t); }
   else if (PP_PANT.actual === 'crea' && PP_CREA) { if (!PP_PANT.pausa) ppFxAvanza(dt); ppPintaCrea(c, t); }
   else if (PP_PANT.actual === 'diario' && PP_DIA) { if (!PP_PANT.pausa) ppFxAvanza(dt); ppPintaDiario(c, t); }
   else if (PP_PANT.actual === 'raid') PP_RAID_PANTALLA.pinta(c, t, dt);   // la raid entre todos (js/modos/raid/adaptadores/pantalla.js, tarea 448)
@@ -2471,6 +2476,7 @@ function ppMundoEnPantalla() {
   if (p === 'relax' && PP_RELAX) return PP_RELAX.mundo;
   if (p === 'diario' && PP_DIA) return PP_DIA.mundo;
   if (p === 'crea') return 0;
+  if (p === 'pareja' && ppParejaJugando()) return PP_PAREJA.T.d.mundo;
   return p === 'memoria' && PP_MEM ? PP_MEM.mundo : null;
 }
 // el fondo del nivel de mundo evento que se está jugando (trae su propia canción), o null
@@ -2509,6 +2515,7 @@ function ppArranque() {
   ppCorazonEnlaceArranca();   // un enlace de corazón de un amigo (?corazon=, js/comun/amigos/pantalla-corazones-enlace.js)
   ppAmigosEnlaceArranca();   // un enlace de amigo (?amigo=, js/comun/amigos/pantalla-amigos-regalos.js)
   ppCreaEnlaceArranca();   // un reto de «Crea tu nivel» (?nivel=, js/modos/crea/crea-reto.js, tarea 958)
+  ppParejaEnlaceArranca();   // un enlace para jugar en pareja (?pareja=, js/modos/pareja/pareja.js, tarea 967)
   PP_RAID_CAMINO.enlaceArranca();   // un enlace de la raid (?raid=1, js/modos/raid/adaptadores/camino.js)
   ppIrA('titulo');
   // la portada sale cuando ha llegado la primera tanda de dibujos (portada, camino y el mundo del jugador), sin tope de tiempo: hasta entonces

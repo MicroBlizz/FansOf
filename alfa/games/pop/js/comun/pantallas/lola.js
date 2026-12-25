@@ -57,6 +57,7 @@ const PP_TUTO = {
   retosAgujero: [{ t: '¡Reto nuevo! Cuenta los pops que salen por un agujero.', encima: true }],   // Espacio Profundo (tarea 753)
   memoria: [{ t: 'Mira en qué orden se hunden y repítelo.' }],
   relax: [{ t: 'Aquí no se pierde. Haz pop a tu aire.' }],
+  pareja: [{ t: 'Un toque cada uno: ¡los toques se comparten!' }],
   crea: [{ t: 'Pinta burbujas con el dedo. ¡Luego pásalo tú!' }],
   memoriaDificil: [{ t: 'Difícil: no se hunden. ¡Repite la melodía!' }],   // tarea 423: solo se oye, a propósito
   w2n1: [{ t: 'Las de nata necesitan dos golpes.' }],

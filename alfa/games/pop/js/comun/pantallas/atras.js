@@ -37,6 +37,7 @@ const PP_ATRAS = (() => {
     relax: () => { PP_MODOS.pide('relax', 'salir'); },
     crea: () => { PP_MODOS.pide('crea', 'salir'); },
     diario: () => { PP_MODOS.pide('diario', 'salir'); },
+    pareja: () => { PP_MODOS.pide('pareja', 'salir'); },
     pregunta,
     nada: () => {},
   };

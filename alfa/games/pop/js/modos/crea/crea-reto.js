@@ -19,9 +19,9 @@ function ppCreaEnvia(toques, boton) {
   const url = PP_CREA_R.enlace(ppCreaBase(), PP_CREA.dibujo, toques, PP_MI.nombreCuenta());
   const texto = tr('He inventado un nivel en Fans of Pop y lo paso en {n} toques. ¿Lo igualas?', { n: toques });
   const copia = () => ppCreaCopia(texto + ' ' + url, boton);
-  if (appPuedeCompartir()) { appCompartir(texto, url).then(abierto => { if (!abierto) copia(); }); return; }
+  if (appPuedeCompartir()) { appCompartir(texto, url).then(abierto => { if (abierto) ppCreaGastaPase(); else copia(); }); return; }
   if (!navigator.share) { copia(); return; }
-  navigator.share({ title: 'Fans of Pop', text: texto, url }).catch(e => { if (!e || e.name !== 'AbortError') copia(); });
+  navigator.share({ title: 'Fans of Pop', text: texto, url }).then(ppCreaGastaPase, e => { if (!e || e.name !== 'AbortError') copia(); });
 }
 // sin menú de compartir: se copia el mensaje con su enlace; si tampoco deja copiar, se enseña el enlace
 function ppCreaCopia(mensaje, boton) {
@@ -30,7 +30,7 @@ function ppCreaCopia(mensaje, boton) {
     const p = ppCreaTexto(mensaje); p.classList.add('pp-crea-copia'); boton.after(p);
   };
   if (!navigator.clipboard) { falla(new Error('sin portapapeles')); return; }
-  navigator.clipboard.writeText(mensaje).then(() => { boton.textContent = tr('¡Copiado!'); }, falla);
+  navigator.clipboard.writeText(mensaje).then(() => { boton.textContent = tr('¡Copiado!'); ppCreaGastaPase(); }, falla);
 }
 function ppCreaFinReto() {
   const { reto, T } = PP_CREA, que = PP_CREA_R.resultado(T.toques, reto.toques);

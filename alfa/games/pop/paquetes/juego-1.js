@@ -2700,7 +2700,7 @@ const PP_CONSEJO = (() => {
 ;
 // Fans of Pop · LIBRO DE PERLAS (dominio; tarea #41, ADR 130): las reglas para llevar las perlas al servidor, donde son las gemas del
 // monedero de 'pop'. Funciones puras: sin reloj, azar, SAVE, red ni dibujo.
-// · Lo que se gana jugando (jefe, regalo, pase; pagina, al completar una página del álbum, tarea #142; seguidos, las metas de días seguidos del Regalo diario, tarea #383; agenda, los regalos de la agenda de Lola, tarea 823) y lo que se gasta (ayuda, seguir, vidas, hueco, infinitas; mundo, al saltar un jefe, tarea #95) viaja como un movimiento
+// · Lo que se gana jugando (jefe, regalo, pase; pagina, al completar una página del álbum, tarea #142; seguidos, las metas de días seguidos del Regalo diario, tarea #383; agenda, los regalos de la agenda de Lola, tarea 823) y lo que se gasta (ayuda, seguir, vidas, hueco, infinitas; mundo, al saltar un jefe, tarea #95; crea, los tableros XL y los huecos de «Crea tu nivel», tareas 986 y 988) viaja como un movimiento
 //   { motivo, clave, gemas } para `anotar` (servidor/09): los motivos son los de la fila 'pop' de tablas_juego (herramientas/pop/pop_datos.js).
 // · Las perlas DE PRUEBA (panel DEV y compras de prueba, solo en la alfa y en desarrollo) no existen en el servidor: se llevan aparte y
 //   son las primeras que se gastan, así el servidor nunca recibe un gasto de perlas que no tiene.
@@ -2709,7 +2709,7 @@ const PP_CONSEJO = (() => {
 'use strict';
 const PP_LIBRO = Object.freeze((() => {
   const GANAR = Object.freeze(['jefe', 'regalo', 'pase', 'pagina', 'seguidos', 'agenda']);
-  const GASTAR = Object.freeze(['ayuda', 'seguir', 'vidas', 'hueco', 'infinitas', 'mundo', 'reto']);
+  const GASTAR = Object.freeze(['ayuda', 'seguir', 'vidas', 'hueco', 'infinitas', 'mundo', 'reto', 'crea']);
   const ok = v => Object.freeze({ ok: true, ...v });
   const error = e => Object.freeze({ ok: false, error: e });
   const entero = n => (Number.isInteger(n) && n > 0 ? n : 0);
@@ -2921,7 +2921,7 @@ if (typeof module !== 'undefined') module.exports = PP_PERLAS;
 // Fans of Pop · RESETEO DE UNA CUENTA DE PROBADOR (dominio; tarea #120, ADR 146): qué cambia en la partida de este móvil cuando la cuenta
 // se resetea en el servidor (servidor/162), para que al recargar no vuelva nada de lo de antes. Funciones puras: sin SAVE, red ni dibujo.
 // · recursos: lo que se tiene y lo comprado. Monedas, corazones (y el bote de amigos), huecos, ayudas, bandejas, hucha, corazones infinitos (y los de probador, que el servidor vuelve a decir al arrancar), los packs ya
-//   comprados y el pase premium. Las perlas, lo comprado del perfil y lo puesto los vacía PP_PERLAS.olvida (js/comun/tienda/perlas-servidor.js).
+//   comprados, el pase premium y «Crea tu nivel» (XL y huecos, con sus dibujos). Las perlas, lo comprado del perfil y lo puesto los vacía PP_PERLAS.olvida (js/comun/tienda/perlas-servidor.js).
 // · progreso: el camino a medias, los niveles y sus estrellas, los amigos rescatados, los tutoriales vistos, Memoria, la racha, el pase, los primeros pasos y los mundos presentados (tarea #272)
 //   (la partida vuelve a ser nueva: tarea #140).
 // · todo: las dos cosas.
@@ -2930,7 +2930,7 @@ if (typeof module !== 'undefined') module.exports = PP_PERLAS;
 'use strict';
 const PP_RESETEO = Object.freeze((() => {
   const QUE = Object.freeze(['recursos', 'progreso', 'todo']);
-  const RECURSOS = Object.freeze(['monedas', 'vidas', 'vidaT', 'huecos', 'ayudas', 'bandejas', 'bandeja', 'hucha', 'infinitas', 'infinitasProbador', 'infinitasResto', 'compras', 'bote']);
+  const RECURSOS = Object.freeze(['monedas', 'vidas', 'vidaT', 'huecos', 'ayudas', 'bandejas', 'bandeja', 'hucha', 'infinitas', 'infinitasProbador', 'infinitasResto', 'compras', 'bote', 'crea']);
   const PROGRESO = Object.freeze(['record', 'victorias', 'partidas', 'vistos', 'estrellas', 'tuto', 'run', 'mejor', 'cofres', 'dentro', 'memoria', 'fallos', 'racha', 'pase', 'primeros', 'estrenos', 'cole', 'mundos', 'excursion', 'traje', 'casita']);
   const QUITA_PROGRESO = Object.freeze(['marcasSubidas', 'amigosFoto', 'agenda', 'agendaRegalos', 'invita']);   // las marcas del ranking ya subidas (el servidor las ha puesto a cero), la foto de por dónde iban tus amigos (tarea 384), las páginas nuevas de la agenda de Lola (tarea 588), sus regalos recogidos (tarea 823) y si entraste invitado (tarea 756: el servidor borra la invitación)
   // `nueva`: una partida recién creada (PP_NUEVA()); `partida`: la de ahora (solo se lee). Devuelve qué campos poner y cuáles quitar

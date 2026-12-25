@@ -3242,6 +3242,14 @@ IDIOMA.add({
   'En Amigos, toca CREA UN NIVEL Y RETA.': 'In Friends, tap MAKE A LEVEL AND CHALLENGE.',
   'Salir': 'Leave',
   '¡Copiado!': 'Copied!',
+  'Tableros XL': 'XL boards',
+  'De 10x10: caben dibujos mucho más grandes.': '10x10: room for much bigger drawings.',
+  'Tableros XL para siempre': 'XL boards forever',
+  'SIEMPRE': 'FOREVER',
+  'ANUNCIO: 1 NIVEL': 'AD: 1 LEVEL',
+  'GRATIS: 1 NIVEL': 'FREE: 1 LEVEL',
+  'AHORA NO': 'NOT NOW',
+  'Un hueco para guardar otro nivel': 'A slot to save another level',
 });
 
 ;

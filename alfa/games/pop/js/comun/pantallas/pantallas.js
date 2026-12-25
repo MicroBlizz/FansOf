@@ -14,7 +14,7 @@ function ppIrA(p) {
   if (p === 'titulo') ppMusica('menu'); else ppMusicaRuta();
   $pp('#pp-titulo').hidden = p !== 'titulo';
   if (p !== 'sala' && p !== 'duelo' && p !== 'memoria' && p !== 'relax' && p !== 'diario' && p !== 'pareja') ppLolaCierra();
-  if (p !== 'crea') $pp('#pp-crea').hidden = true;
+  if (p !== 'crea') { $pp('#pp-crea').hidden = true; $pp('#pp-crea-huecos').hidden = true; }
   if (p !== 'duelo' && p !== 'sala') $pp('#pp-listo').hidden = true;
   if (p !== 'mapa') $pp('#pp-presenta').hidden = true;   // la presentación de un mundo es solo del camino (js/comun/mundos/mundo-presenta-juego.js)
   $pp('#pp-pausa').hidden = p === 'titulo' || p === 'mapa' || p === 'raid' || p === 'relax' || p === 'diario' || p === 'crea' || p === 'pareja';   // Relax y el tablero del día traen su X   // en el camino sobra: abajo ya están INICIO y TIENDA (tarea #272)

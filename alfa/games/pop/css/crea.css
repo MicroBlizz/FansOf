@@ -13,3 +13,19 @@
 .pp-crea-vacia { background: #fff; border: 4px dashed #ff9ac8; }
 .pp-crea-texto { margin: 0; padding: 6px 20px; border-radius: 24px; background: #fff; color: #7a2a5a; font-size: 24px; font-weight: 700; }
 .pp-crea-copia { max-width: 100%; box-sizing: border-box; font-size: 18px; overflow-wrap: anywhere; user-select: text; }
+/* el tamaño (tarea 986) y los huecos (tarea 988) */
+.pp-crea-tamanos { display: flex; gap: 12px; }
+#pp-ui .pp-crea-tamanos > button { width: 204px; min-height: 0; margin: 0; padding: 8px 0; font-size: 22px; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 6px; }
+#pp-ui #pp-crea-huecos { position: absolute; left: 0; right: 0; top: 100px; display: flex; justify-content: center; gap: 10px; }
+#pp-ui #pp-crea-huecos[hidden] { display: none; }
+#pp-ui .pp-crea-hueco { min-width: 56px; height: 46px; padding: 0 10px; display: flex; align-items: center; justify-content: center; gap: 6px; background: #fff; border: 4px solid #ffd1e6; border-radius: 23px;
+  font-family: inherit; font-size: 24px; font-weight: 700; color: #7a2a5a; cursor: pointer; }
+#pp-ui .pp-crea-hueco.pp-puesto { border-color: #ff4fa0; background: #fff0c9; }
+#pp-ui .pp-crea-hueco.pp-mas { background: #ffe27a; border-color: #e0a100; font-size: 22px; }
+/* en pantallas cortas, más juntos */
+#pp-ui.pp-crea-corto #pp-crea { gap: 6px; }
+#pp-ui.pp-crea-corto .pp-crea-pieza { height: 82px; }
+#pp-ui.pp-crea-corto .pp-crea-pieza svg, #pp-ui.pp-crea-corto .pp-crea-pieza img, #pp-ui.pp-crea-corto .pp-crea-pieza i { width: 36px; height: 36px; }
+#pp-ui.pp-crea-corto .pp-crea-tamanos > button { padding: 4px 0; }
+#pp-ui.pp-crea-corto .pp-crea-texto { font-size: 20px; padding: 2px 16px; }
+#pp-ui.pp-crea-corto #pp-crea > .pp-btn { padding-top: 8px; padding-bottom: 8px; }

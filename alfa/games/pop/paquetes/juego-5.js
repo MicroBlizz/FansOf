@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 115 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 116 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · MUNDO DE NIEVE, el catálogo de los exclusivos (tarea 857): dónde vive de verdad cada exclusivo del evento (js/comun/evento/evento.js). Lo apunta ppEventoEntregaExclusivo
 // (evento-entrega.js) en SAVE.evento.exclusivos y de ahí sale lo que se tiene:
 // · 'marco:acebo' es el marco `acebo` del perfil y 'avatar:duende', la pegatina `duende` (el avatar premiable más sencillo: el personaje del perfil es un amigo del álbum con sus cifras de
@@ -10206,7 +10206,9 @@ PP_MODOS.apunta('diario', {
 // dentro de un enlace (sin servidor): ?nivel=<casillas en base 36>-<toques a igualar>&de=<nombre>. Dominio puro; lo conecta js/modos/crea/crea.js.
 'use strict';
 const PP_CREA_R = (() => {
-  const LADO = 7, MINIMO = 6, TOPE_TOQUES = 999, NOMBRE_MAX = 20;
+  const LADO = 7, LADO_XL = 10, MINIMO = 6, TOPE_TOQUES = 999, NOMBRE_MAX = 20;
+  // huecos para guardar niveles (tarea 988) y tableros XL (tarea 986), en perlas
+  const HUECOS_GRATIS = 1, HUECOS_TOPE = 5, PRECIO_HUECO = 10, PRECIO_XL = 30;
   // lo que se puede poner en una casilla; la posición en la lista es el número que viaja en el enlace y `esp` el de PP_ESP
   const PIEZAS = Object.freeze([
     Object.freeze({ id: 'vacia', esp: 0 }),
@@ -10216,32 +10218,61 @@ const PP_CREA_R = (() => {
     Object.freeze({ id: 'cohete', esp: 3 }),
   ]);
   const HERRAMIENTAS = Object.freeze(['normal', 'hielo', 'concha', 'cohete', 'vacia']);
-  const vacio = () => Array(LADO * LADO).fill(0);
+  const vacio = (lado = LADO) => Array(lado * lado).fill(0);
+  const ladoDe = dibujo => (dibujo.length === LADO_XL * LADO_XL ? LADO_XL : LADO);
   const numero = id => PIEZAS.findIndex(p => p.id === id);
   // el dibujo con esa casilla cambiada (el mismo dibujo si no cambia nada o la casilla o la herramienta no existen)
   function pinta(dibujo, i, herramienta) {
     const n = numero(herramienta);
-    if (n < 0 || !Number.isInteger(i) || i < 0 || i >= LADO * LADO || dibujo[i] === n) return dibujo;
+    if (n < 0 || !Number.isInteger(i) || i < 0 || i >= dibujo.length || dibujo[i] === n) return dibujo;
     const d = dibujo.slice(); d[i] = n; return d;
   }
   const cuantas = dibujo => dibujo.filter(v => v > 0).length;
   const vale = dibujo => cuantas(dibujo) >= MINIMO;
   // lo que necesita ppNuevoTablero: la forma, los golpes de cada burbuja y las especiales
-  const tablero = dibujo => ({ lado: LADO, mask: dibujo.map(v => (v ? 1 : 0)), need: dibujo.map(v => (v ? 1 : 0)), esp: dibujo.map(v => PIEZAS[v].esp) });
+  const tablero = dibujo => ({ lado: ladoDe(dibujo), mask: dibujo.map(v => (v ? 1 : 0)), need: dibujo.map(v => (v ? 1 : 0)), esp: dibujo.map(v => PIEZAS[v].esp) });
   const toquesValen = t => Number.isInteger(t) && t >= 1 && t <= TOPE_TOQUES;
   const nombreLimpio = s => String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, NOMBRE_MAX);
+  // un tablero XL lleva delante una X (el base 36 va en minúsculas)
   function codifica(dibujo) {
     let n = 0n;
     for (const v of dibujo) n = n * 5n + BigInt(v);
-    return n.toString(36);
+    return (ladoDe(dibujo) === LADO_XL ? 'X' : '') + n.toString(36);
   }
   // el dibujo de un código, o null si no es de un tablero que valga
   function descodifica(codigo) {
-    if (!/^[0-9a-z]{1,30}$/.test(codigo)) return null;
-    let n = [...codigo].reduce((a, c) => a * 36n + BigInt(parseInt(c, 36)), 0n);
-    const d = vacio();
+    const d = lee(codigo, codigo[0] === 'X' ? LADO_XL : LADO);
+    return d && vale(d) ? d : null;
+  }
+  /* ---------- lo guardado: huecos, XL comprado y el pase de un anuncio ---------- */
+  const hueco = h => ({ n: (h && h.n) || null, x: (h && h.x) || null, t: h && h.t === 'x' ? 'x' : 'n' });
+  // lo guardado puesto en forma: { huecos, extra, act, xl, pase }; el dibujo único de antes pasa al primer hueco
+  function estado(guardado) {
+    const g = guardado || {}, extra = Math.min(HUECOS_TOPE - HUECOS_GRATIS, Math.max(0, Math.floor(g.extra) || 0));
+    const lista = Array.isArray(g.huecos) ? g.huecos : [{ n: g.dibujo }];
+    const huecos = Array.from({ length: HUECOS_GRATIS + extra }, (_, i) => hueco(lista[i]));
+    return { huecos, extra, act: Number.isInteger(g.act) && g.act >= 0 && g.act < huecos.length ? g.act : 0, xl: g.xl === true, pase: g.pase === true };
+  }
+  const puedeXL = e => e.xl || e.pase;
+  const quedanHuecos = e => e.huecos.length < HUECOS_TOPE;
+  const compraHueco = e => (quedanHuecos(e) ? { ...e, extra: e.extra + 1, huecos: [...e.huecos, hueco()], act: e.huecos.length } : e);
+  const elige = (e, i) => (i >= 0 && i < e.huecos.length ? { ...e, act: i } : e);
+  const conHueco = (e, cambio) => ({ ...e, huecos: e.huecos.map((h, i) => (i === e.act ? { ...h, ...cambio } : h)) });
+  // cada hueco guarda su dibujo normal y su XL: cambiar de tamaño no borra ninguno
+  const guarda = (e, dibujo) => (ladoDe(dibujo) === LADO_XL ? conHueco(e, { x: codifica(dibujo), t: 'x' }) : conHueco(e, { n: codifica(dibujo), t: 'n' }));
+  const cambiaLado = (e, lado) => conHueco(e, { t: lado === LADO_XL ? 'x' : 'n' });
+  // el dibujo del hueco puesto; sin permiso de XL, el normal. Un código que no valga (a medio pintar) se lee igual
+  function dibujoDe(e) {
+    const h = e.huecos[e.act], xl = h.t === 'x' && puedeXL(e), lado = xl ? LADO_XL : LADO;
+    return lee((xl ? h.x : h.n) || '', lado) || vacio(lado);
+  }
+  function lee(codigo, lado) {
+    const m = /^(X?)([0-9a-z]{1,48})$/.exec(codigo);
+    if (!m) return null;
+    let n = [...m[2]].reduce((a, c) => a * 36n + BigInt(parseInt(c, 36)), 0n);
+    const d = vacio(lado);
     for (let i = d.length - 1; i >= 0; i--) { d[i] = Number(n % 5n); n /= 5n; }
-    return n === 0n && vale(d) ? d : null;
+    return n === 0n ? d : null;
   }
   // el enlace de un reto: `base` sin query ni ancla
   function enlace(base, dibujo, toques, de) {
@@ -10260,7 +10291,7 @@ const PP_CREA_R = (() => {
   }
   // cómo queda quien juega un reto frente a la marca
   const resultado = (mios, marca) => (mios < marca ? 'mejor' : mios === marca ? 'igual' : 'peor');
-  return Object.freeze({ LADO, MINIMO, PIEZAS, HERRAMIENTAS, vacio, pinta, cuantas, vale, tablero, codifica, descodifica, enlace, deUrl, resultado, nombreLimpio });
+  return Object.freeze({ LADO, LADO_XL, MINIMO, HUECOS_TOPE, PRECIO_HUECO, PRECIO_XL, estado, puedeXL, quedanHuecos, compraHueco, elige, guarda, cambiaLado, dibujoDe, ladoDe, PIEZAS, HERRAMIENTAS, vacio, pinta, cuantas, vale, tablero, codifica, descodifica, enlace, deUrl, resultado, nombreLimpio });
 })();
 if (typeof module !== 'undefined') module.exports = PP_CREA_R;
 
@@ -10280,15 +10311,16 @@ function ppCreaTablero(dibujo) {
 }
 function ppCreaAbre() {
   if (PP_CARGA.espera(PP_CARGA.deMundo(0), ppCreaAbre)) return;
-  const guardado = SAVE.crea && PP_CREA_R.descodifica(SAVE.crea.dibujo);
-  PP_CREA = { fase: 'pinta', dibujo: guardado || PP_CREA_R.vacio(), herramienta: 'normal', T: null, minimo: null, reto: null, pintando: false };
+  SAVE.crea = PP_CREA_R.estado(SAVE.crea);
+  PP_CREA = { fase: 'pinta', dibujo: PP_CREA_R.dibujoDe(SAVE.crea), herramienta: 'normal', T: null, minimo: null, reto: null, pintando: false };
   ppCierra(); ppIrA('crea'); ppCreaPinta(); ppTutorial('crea');
 }
-function ppCreaSal() { PP_CREA = null; $pp('#pp-crea').hidden = true; ppCierra(); ppIrA('titulo'); }
+function ppCreaSal() { PP_CREA = null; $pp('#pp-crea').hidden = true; $pp('#pp-crea-huecos').hidden = true; ppCierra(); ppIrA('titulo'); }
 // deja de jugar y vuelve a pintar (con lo que haya en el dibujo)
 function ppCreaPinta() {
   const C = PP_CREA;
   C.fase = 'pinta'; C.reto = null; PP_FX.celdas = {};
+  C.dibujo = PP_CREA_R.dibujoDe(SAVE.crea);   // tras un reto o con el pase del anuncio gastado, lo del hueco
   ppCreaRehaz(); ppCreaCuenta(); ppCreaPanel();
 }
 function ppCreaRehaz() { PP_CREA.T = ppCreaTablero(PP_CREA.dibujo); }
@@ -10310,14 +10342,14 @@ function ppCreaAbajo(lx, ly) {
 }
 function ppCreaMueve(lx, ly) {
   const C = PP_CREA; if (!C || C.fase !== 'pinta' || !C.pintando) return;
-  const d = PP_CREA_R.pinta(C.dibujo, ppCeldaEn(ppGeom(PP_CREA_R.LADO), lx, ly), C.herramienta);
+  const d = PP_CREA_R.pinta(C.dibujo, ppCeldaEn(ppGeom(PP_CREA_R.ladoDe(C.dibujo)), lx, ly), C.herramienta);
   if (d === C.dibujo) return;
   C.dibujo = d; PP_FX.celdas = {}; ppCreaRehaz(); play('select');
 }
 function ppCreaArriba() {
   const C = PP_CREA; if (!C || !C.pintando) return;
   C.pintando = false;
-  SAVE.crea = { dibujo: PP_CREA_R.codifica(C.dibujo) }; ppGuarda();
+  SAVE.crea = PP_CREA_R.guarda(SAVE.crea, C.dibujo); ppGuarda();
   ppCreaCuenta(); ppCreaPanel();
 }
 function ppCreaPop(i) {
@@ -10340,6 +10372,7 @@ function ppCreaTexto(texto) { const p = document.createElement('p'); p.className
 function ppCreaPanel() {
   const C = PP_CREA, panel = $pp('#pp-crea');
   panel.hidden = false; panel.replaceChildren();
+  ppCreaPintaHuecos(C.fase === 'pinta');
   if (C.fase === 'juega') {
     panel.append(ppCreaTexto(C.reto ? tr('Toques: {n} · a igualar: {m}', { n: C.T.toques, m: C.reto.toques }) : tr('Toques: {n}', { n: C.T.toques })));
     panel.append(ppBoton(tr('EMPEZAR DE NUEVO'), 'pp-btn2 pp-azul', () => ppCreaJuega(C.reto)));
@@ -10351,7 +10384,7 @@ function ppCreaPanel() {
   const listo = C.minimo !== null;
   const jugar = ppBoton(tr('PROBAR Y RETAR'), 'pp-btn', () => ppCreaJuega());
   jugar.disabled = !listo;
-  panel.append(fila, ppCreaTexto(listo ? tr('Se puede pasar en {n} toques', { n: C.minimo }) : tr('Pinta al menos {n} burbujas', { n: PP_CREA_R.MINIMO })), jugar);
+  panel.append(ppCreaTamanos(), fila, ppCreaTexto(listo ? tr('Se puede pasar en {n} toques', { n: C.minimo }) : tr('Pinta al menos {n} burbujas', { n: PP_CREA_R.MINIMO })), jugar);
 }
 /* ---------- dibujo ---------- */
 function ppCreaPintaRejilla(c, g) {
@@ -10418,9 +10451,9 @@ function ppCreaEnvia(toques, boton) {
   const url = PP_CREA_R.enlace(ppCreaBase(), PP_CREA.dibujo, toques, PP_MI.nombreCuenta());
   const texto = tr('He inventado un nivel en Fans of Pop y lo paso en {n} toques. ¿Lo igualas?', { n: toques });
   const copia = () => ppCreaCopia(texto + ' ' + url, boton);
-  if (appPuedeCompartir()) { appCompartir(texto, url).then(abierto => { if (!abierto) copia(); }); return; }
+  if (appPuedeCompartir()) { appCompartir(texto, url).then(abierto => { if (abierto) ppCreaGastaPase(); else copia(); }); return; }
   if (!navigator.share) { copia(); return; }
-  navigator.share({ title: 'Fans of Pop', text: texto, url }).catch(e => { if (!e || e.name !== 'AbortError') copia(); });
+  navigator.share({ title: 'Fans of Pop', text: texto, url }).then(ppCreaGastaPase, e => { if (!e || e.name !== 'AbortError') copia(); });
 }
 // sin menú de compartir: se copia el mensaje con su enlace; si tampoco deja copiar, se enseña el enlace
 function ppCreaCopia(mensaje, boton) {
@@ -10429,7 +10462,7 @@ function ppCreaCopia(mensaje, boton) {
     const p = ppCreaTexto(mensaje); p.classList.add('pp-crea-copia'); boton.after(p);
   };
   if (!navigator.clipboard) { falla(new Error('sin portapapeles')); return; }
-  navigator.clipboard.writeText(mensaje).then(() => { boton.textContent = tr('¡Copiado!'); }, falla);
+  navigator.clipboard.writeText(mensaje).then(() => { boton.textContent = tr('¡Copiado!'); ppCreaGastaPase(); }, falla);
 }
 function ppCreaFinReto() {
   const { reto, T } = PP_CREA, que = PP_CREA_R.resultado(T.toques, reto.toques);
@@ -10458,6 +10491,85 @@ function ppCreaEnlaceArranca() {
     const t = ppAbre(`<h2>${tr('Este enlace no funciona')}</h2><p class="pp-sub">${tr('Pide que te lo manden otra vez.')}</p>`);
     t.appendChild(ppBoton(tr('VALE'), 'pp-btn', ppCierra));
   }, 1500);
+}
+
+;
+// Fans of Pop · CREA TU NIVEL, lo que se paga: los tableros XL de 10x10 (tarea 986: 30 perlas para siempre o un anuncio por un nivel) y
+// los huecos para guardar niveles (tarea 988: 1 gratis, hasta 5, a 10 perlas). Recibir y jugar un reto es siempre gratis.
+// Precios y lo guardado, en js/modos/crea/crea-reglas.js; las perlas se apuntan con el motivo 'crea'.
+'use strict';
+const PP_CREA_CANDADO = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#fff" stroke-width="3"/><rect x="4" y="10" width="16" height="12" rx="3" fill="#ffd23f" stroke="#fff" stroke-width="2"/></svg>';
+function ppCreaGuarda(estado) { SAVE.crea = estado; ppGuarda(); }
+// el hueco o el tamaño han cambiado: se carga su dibujo
+function ppCreaRecarga() { PP_CREA.herramienta = 'normal'; ppCreaPinta(); }
+/* ---------- el tamaño ---------- */
+function ppCreaTamanos() {
+  const lado = PP_CREA_R.ladoDe(PP_CREA.dibujo), fila = document.createElement('div');
+  fila.className = 'pp-crea-tamanos';
+  const boton = (l, texto, candado) => {
+    const b = ppBoton('', lado === l ? 'pp-btn' : 'pp-btn2 pp-azul', () => ppCreaTamano(l));
+    b.innerHTML = `${candado ? PP_CREA_CANDADO : ''}<span>${texto}</span>`;
+    return b;
+  };
+  fila.append(boton(PP_CREA_R.LADO, tr('NORMAL'), false), boton(PP_CREA_R.LADO_XL, 'XL 10x10', !PP_CREA_R.puedeXL(SAVE.crea)));
+  return fila;
+}
+function ppCreaTamano(lado) {
+  if (lado === PP_CREA_R.ladoDe(PP_CREA.dibujo)) return;
+  if (lado === PP_CREA_R.LADO_XL && !PP_CREA_R.puedeXL(SAVE.crea)) { ppCreaVentanaXL(); return; }
+  ppCreaGuarda(PP_CREA_R.cambiaLado(SAVE.crea, lado)); ppCreaRecarga();
+}
+/* ---------- tableros XL ---------- */
+function ppCreaAbreXL() { ppCreaGuarda(PP_CREA_R.cambiaLado(SAVE.crea, PP_CREA_R.LADO_XL)); ppCierra(); ppCreaRecarga(); }
+function ppCreaVentanaXL() {
+  const t = ppAbre(`<h2>${tr('Tableros XL')}</h2><p class="pp-sub">${tr('De 10x10: caben dibujos mucho más grandes.')}</p>`);
+  const compra = ppBoton('', 'pp-btn2 pp-pago', () => ppConfirmaPerlas(PP_CREA_R.PRECIO_XL, tr('Tableros XL para siempre'), ppCreaCompraXL, ppCreaVentanaXL));
+  compra.innerHTML = `${tr('SIEMPRE')} · ${ppPerlasPrecioHtml(PP_CREA_R.PRECIO_XL, 28)}`;
+  t.appendChild(compra);
+  if (ppHayAnuncios()) {
+    const ver = ppBoton(ppTextoAnuncio('ANUNCIO: 1 NIVEL', 'GRATIS: 1 NIVEL'), 'pp-btn2 pp-anuncio', () => {
+      ver.disabled = true;   // un doble toque no abre dos anuncios
+      ppVerAnuncio('pop-crea-xl', ppCreaPremioXL, () => { ver.disabled = false; });
+    });
+    t.appendChild(ver);
+  }
+  t.appendChild(ppBoton(tr('AHORA NO'), 'pp-btn2 pp-azul', ppCierra));
+}
+function ppCreaCompraXL() {
+  if (!SAVE.crea.xl && !ppPerlas(-PP_CREA_R.PRECIO_XL, 'crea')) { ppFaltanPerlas(PP_CREA_R.PRECIO_XL, ppCreaCompraXL, ppCreaVentanaXL); return; }
+  SAVE.crea = { ...SAVE.crea, xl: true };
+  if (PP_CREA) ppCreaAbreXL(); else ppGuarda();
+}
+function ppCreaPremioXL() {
+  SAVE.crea = { ...SAVE.crea, pase: true };
+  if (PP_CREA) ppCreaAbreXL(); else ppGuarda();
+}
+// el pase del anuncio vale para un nivel: se gasta al enviarlo
+function ppCreaGastaPase() {
+  if (!PP_CREA || PP_CREA.reto || PP_CREA_R.ladoDe(PP_CREA.dibujo) !== PP_CREA_R.LADO_XL || SAVE.crea.xl) return;
+  ppCreaGuarda({ ...SAVE.crea, pase: false });
+}
+/* ---------- los huecos ---------- */
+function ppCreaPintaHuecos(ver) {
+  const caja = $pp('#pp-crea-huecos');
+  caja.hidden = !ver; caja.replaceChildren();
+  if (!ver) return;
+  SAVE.crea.huecos.forEach((h, i) => caja.appendChild(ppBoton(String(i + 1), 'pp-crea-hueco' + (i === SAVE.crea.act ? ' pp-puesto' : ''), () => ppCreaHueco(i))));
+  if (!PP_CREA_R.quedanHuecos(SAVE.crea)) return;
+  const mas = ppBoton('', 'pp-crea-hueco pp-mas', () => ppConfirmaPerlas(PP_CREA_R.PRECIO_HUECO, tr('Un hueco para guardar otro nivel'), ppCreaCompraHueco));
+  mas.innerHTML = `<b>+</b>${ppPerlasHtml(PP_CREA_R.PRECIO_HUECO, 24)}`;
+  mas.setAttribute('aria-label', tr('Un hueco para guardar otro nivel'));
+  caja.appendChild(mas);
+}
+function ppCreaHueco(i) {
+  if (i === SAVE.crea.act) return;
+  ppCreaGuarda(PP_CREA_R.elige(SAVE.crea, i)); ppCreaRecarga();
+}
+function ppCreaCompraHueco() {
+  if (!PP_CREA_R.quedanHuecos(SAVE.crea)) return;
+  if (!ppPerlas(-PP_CREA_R.PRECIO_HUECO, 'crea')) { ppFaltanPerlas(PP_CREA_R.PRECIO_HUECO, ppCreaCompraHueco); return; }
+  ppCierra(); ppCreaGuarda(PP_CREA_R.compraHueco(SAVE.crea)); play('ppPremio');   // ppCierra: si vienes de «Te faltan perlas», que no quede abierto
+  if (PP_CREA) ppCreaRecarga();
 }
 
 ;

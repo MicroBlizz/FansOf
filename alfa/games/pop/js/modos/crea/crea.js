@@ -13,15 +13,16 @@ function ppCreaTablero(dibujo) {
 }
 function ppCreaAbre() {
   if (PP_CARGA.espera(PP_CARGA.deMundo(0), ppCreaAbre)) return;
-  const guardado = SAVE.crea && PP_CREA_R.descodifica(SAVE.crea.dibujo);
-  PP_CREA = { fase: 'pinta', dibujo: guardado || PP_CREA_R.vacio(), herramienta: 'normal', T: null, minimo: null, reto: null, pintando: false };
+  SAVE.crea = PP_CREA_R.estado(SAVE.crea);
+  PP_CREA = { fase: 'pinta', dibujo: PP_CREA_R.dibujoDe(SAVE.crea), herramienta: 'normal', T: null, minimo: null, reto: null, pintando: false };
   ppCierra(); ppIrA('crea'); ppCreaPinta(); ppTutorial('crea');
 }
-function ppCreaSal() { PP_CREA = null; $pp('#pp-crea').hidden = true; ppCierra(); ppIrA('titulo'); }
+function ppCreaSal() { PP_CREA = null; $pp('#pp-crea').hidden = true; $pp('#pp-crea-huecos').hidden = true; ppCierra(); ppIrA('titulo'); }
 // deja de jugar y vuelve a pintar (con lo que haya en el dibujo)
 function ppCreaPinta() {
   const C = PP_CREA;
   C.fase = 'pinta'; C.reto = null; PP_FX.celdas = {};
+  C.dibujo = PP_CREA_R.dibujoDe(SAVE.crea);   // tras un reto o con el pase del anuncio gastado, lo del hueco
   ppCreaRehaz(); ppCreaCuenta(); ppCreaPanel();
 }
 function ppCreaRehaz() { PP_CREA.T = ppCreaTablero(PP_CREA.dibujo); }
@@ -43,14 +44,14 @@ function ppCreaAbajo(lx, ly) {
 }
 function ppCreaMueve(lx, ly) {
   const C = PP_CREA; if (!C || C.fase !== 'pinta' || !C.pintando) return;
-  const d = PP_CREA_R.pinta(C.dibujo, ppCeldaEn(ppGeom(PP_CREA_R.LADO), lx, ly), C.herramienta);
+  const d = PP_CREA_R.pinta(C.dibujo, ppCeldaEn(ppGeom(PP_CREA_R.ladoDe(C.dibujo)), lx, ly), C.herramienta);
   if (d === C.dibujo) return;
   C.dibujo = d; PP_FX.celdas = {}; ppCreaRehaz(); play('select');
 }
 function ppCreaArriba() {
   const C = PP_CREA; if (!C || !C.pintando) return;
   C.pintando = false;
-  SAVE.crea = { dibujo: PP_CREA_R.codifica(C.dibujo) }; ppGuarda();
+  SAVE.crea = PP_CREA_R.guarda(SAVE.crea, C.dibujo); ppGuarda();
   ppCreaCuenta(); ppCreaPanel();
 }
 function ppCreaPop(i) {
@@ -73,6 +74,7 @@ function ppCreaTexto(texto) { const p = document.createElement('p'); p.className
 function ppCreaPanel() {
   const C = PP_CREA, panel = $pp('#pp-crea');
   panel.hidden = false; panel.replaceChildren();
+  ppCreaPintaHuecos(C.fase === 'pinta');
   if (C.fase === 'juega') {
     panel.append(ppCreaTexto(C.reto ? tr('Toques: {n} · a igualar: {m}', { n: C.T.toques, m: C.reto.toques }) : tr('Toques: {n}', { n: C.T.toques })));
     panel.append(ppBoton(tr('EMPEZAR DE NUEVO'), 'pp-btn2 pp-azul', () => ppCreaJuega(C.reto)));
@@ -84,7 +86,7 @@ function ppCreaPanel() {
   const listo = C.minimo !== null;
   const jugar = ppBoton(tr('PROBAR Y RETAR'), 'pp-btn', () => ppCreaJuega());
   jugar.disabled = !listo;
-  panel.append(fila, ppCreaTexto(listo ? tr('Se puede pasar en {n} toques', { n: C.minimo }) : tr('Pinta al menos {n} burbujas', { n: PP_CREA_R.MINIMO })), jugar);
+  panel.append(ppCreaTamanos(), fila, ppCreaTexto(listo ? tr('Se puede pasar en {n} toques', { n: C.minimo }) : tr('Pinta al menos {n} burbujas', { n: PP_CREA_R.MINIMO })), jugar);
 }
 /* ---------- dibujo ---------- */
 function ppCreaPintaRejilla(c, g) {

@@ -1,8 +1,8 @@
 {
- "build": 2082,
- "hash": "489c186",
- "fecha": "2026-12-25T12:10:08Z",
- "mensaje": "Pop: cinco fallos de las novedades (tareas 980 y 971)",
+ "build": 2083,
+ "hash": "8f5f338",
+ "fecha": "2026-12-25T12:36:44Z",
+ "mensaje": "Pop: casita, las camas miran al mismo lado y la planta apoya en una balda (tarea 979, solo alfa)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

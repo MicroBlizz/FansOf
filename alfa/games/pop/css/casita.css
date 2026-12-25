@@ -8,9 +8,16 @@
 #pp-ui .pp-casa .pp-casa-vacio { display: flex; align-items: center; justify-content: center; border: 3px dashed rgba(168, 95, 48, 0.6); border-radius: 16px; color: #a85f30; font-size: 34px; }
 #pp-ui .pp-casa .pp-casa-cuadro { left: 34%; top: 7%; width: 30%; height: 30%; }
 #pp-ui .pp-casa .pp-casa-lampara { right: 2%; top: 12%; width: 24%; height: 56%; }
-#pp-ui .pp-casa .pp-casa-cama { left: 2%; top: 36%; width: 42%; height: 38%; }
+#pp-ui .pp-casa .pp-casa-cama { left: 2%; top: 40%; width: 42%; height: 36%; }
 #pp-ui .pp-casa .pp-casa-alfombra { left: 22%; bottom: 0; width: 56%; height: 30%; }
-#pp-ui .pp-casa .pp-casa-planta { left: 2%; top: 6%; width: 22%; height: 32%; }
+#pp-ui .pp-casa .pp-casa-planta { left: 3%; top: 3%; width: 22%; height: 29%; }
+.pp-casa-planta img { object-position: center bottom; }
+/* la balda de la pared donde apoya la planta, con sus dos escuadras */
+.pp-casa-estante { position: absolute; left: 1%; top: 31.5%; width: 27%; height: 3.6%; box-sizing: border-box; border: 3px solid #6e3414; border-radius: 7px;
+  background: linear-gradient(180deg, #f0ad62, #c4763a); box-shadow: 0 5px 0 rgba(110, 52, 20, 0.18); }
+.pp-casa-estante::before, .pp-casa-estante::after { content: ''; position: absolute; top: 100%; width: 9px; height: 17px; background: #8a4a20; border: solid #6e3414; border-width: 0 2px 2px; }
+.pp-casa-estante::before { left: 14%; border-radius: 0 0 2px 12px; }
+.pp-casa-estante::after { right: 14%; border-radius: 0 0 12px 2px; }
 #pp-ui .pp-casa .pp-casa-juguete { right: 3%; bottom: 3%; width: 24%; height: 24%; }
 #pp-ui .pp-casa .pp-casa-amigo { width: 92px; height: 92px; z-index: 1; animation: pp-casa-respira 2.2s ease-in-out infinite alternate; }
 .pp-casa-amigo0 { left: 23%; bottom: 9%; }

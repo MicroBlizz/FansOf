@@ -2891,6 +2891,7 @@ function ppCasitaVecino(id, i) {
 }
 function ppCasitaCuarto() {
   const cuarto = ppPfEl('div', 'pp-casa');
+  cuarto.appendChild(ppPfEl('div', 'pp-casa-estante'));   // debajo de la planta, para que no flote
   for (const hueco of PP_CASITA_R.HUECOS) {
     const estilo = PP_CASITA.puesto(hueco);
     const m = ppPfEl('button', `pp-casa-mueble pp-casa-${hueco}${estilo ? '' : ' pp-casa-vacio'}`, estilo ? ppCasitaImg(hueco, estilo) : '+');

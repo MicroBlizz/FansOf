@@ -9756,7 +9756,8 @@ const PP_CANCION_R = (() => {
 
 ;
 // Fans of Pop · MODO RELAX, las reglas (tarea 964): los paisajes que se pueden elegir, el tamaño de cada tablero y lo que revienta un
-// toque. Sin corazones, toques, estrellas ni premios: al vaciar un tablero cae otro. Dominio puro; lo conecta js/modos/relax/relax.js.
+// toque y los tableros de cada día. Sin corazones, toques, estrellas ni premios: al vaciar un tablero cae otro más grande; hay unos gratis al día
+// y cada anuncio voluntario da más (tarea 970). Dominio puro; lo conecta js/modos/relax/relax.js.
 'use strict';
 const PP_RELAX_R = (() => {
   // `fondo`: el dibujo de un mundo; `noche`: su versión de noche; `cancion`: la tranquila que ya tiene el juego (core, musica-mundos)
@@ -9765,31 +9766,42 @@ const PP_RELAX_R = (() => {
     Object.freeze({ id: 'playa', nombre: 'Playa de noche', fondo: 'fondo-playa', noche: true, cancion: 'mundo-mar' }),
     Object.freeze({ id: 'bosque', nombre: 'Bosque de día', fondo: 'fondo-bosque', noche: false, cancion: 'mundo-bosque' }),
   ]);
-  const LADOS = Object.freeze([4, 5, 4, 3, 5]);
+  const LADOS = Object.freeze([3, 4, 4, 5, 5, 6, 6, 7]);   // del 8.º tablero del día en adelante, 7x7: con más habría que hacer zoom
+  const GRATIS = 10, POR_ANUNCIO = 5;
+  const entero = v => (Number.isInteger(v) && v > 0 ? v : 0);
   // el paisaje guardado o, si no existe, el primero
   const paisaje = id => PAISAJES.find(p => p.id === id) || PAISAJES[0];
-  // el lado del tablero número `n` (desde 0)
-  const lado = n => LADOS[n % LADOS.length];
+  // el lado del tablero número `n` del día (desde 0)
+  const lado = n => LADOS[Math.min(n, LADOS.length - 1)];
+  // lo guardado, puesto en el día `hoy`: otro día empieza de cero (conserva el paisaje)
+  const delDia = (s, hoy) => (s.dia === hoy ? { paisaje: s.paisaje, dia: hoy, hechos: entero(s.hechos), extra: entero(s.extra) } : { paisaje: s.paisaje, dia: hoy, hechos: 0, extra: 0 });
+  const quedan = d => Math.max(0, GRATIS + d.extra - d.hechos);
+  const conTablero = d => ({ ...d, hechos: d.hechos + 1 });
+  const conAnuncio = d => ({ ...d, extra: d.extra + POR_ANUNCIO });
   // las burbujas que revienta tocar: las de `afectadas` que sigan levantadas
   const revienta = (up, afectadas) => afectadas.filter(i => up[i] > 0);
   const vacio = up => Array.from(up).every(v => !v);
-  return Object.freeze({ PAISAJES, paisaje, lado, revienta, vacio });
+  return Object.freeze({ PAISAJES, GRATIS, POR_ANUNCIO, paisaje, lado, delDia, quedan, conTablero, conAnuncio, revienta, vacio });
 })();
 if (typeof module !== 'undefined') module.exports = PP_RELAX_R;
 
 ;
 // Fans of Pop · MODO RELAX (tarea 964, ADR del mismo nombre): hacer pop sin prisa. Sin corazones, sin límite de toques y sin premios;
-// al vaciar el tablero cae otro. Abajo se elige el paisaje (se recuerda en SAVE.relax) y arriba, la X sale a la portada.
+// al vaciar el tablero cae otro más grande. Hay unos
+// gratis al día y, al gastarlos, una ventana ofrece un anuncio voluntario (solo donde hay anuncios: si no, no hay límite; tarea 970). Abajo se elige el paisaje (se recuerda en SAVE.relax) y arriba, la X sale a la portada.
 // Las reglas puras, en js/modos/relax/relax-reglas.js. De momento solo en la alfa y en localhost (ppEsPruebas).
 'use strict';
-let PP_RELAX = null;   // { T, n (tableros vaciados), paisaje (de PP_RELAX_R), mundo (índice del mundo de su fondo), reloj (para el siguiente) }
+let PP_RELAX = null;   // { T, paisaje (de PP_RELAX_R), mundo (índice del mundo de su fondo), reloj (para el siguiente) }
 const PP_RELAX_X = Object.freeze({ x: 490, y: 62, r: 34 });
 // dónde va el circulito del paisaje k (abajo, centrados)
 const ppRelaxCirculo = k => ({ x: 270 + (k - (PP_RELAX_R.PAISAJES.length - 1) / 2) * 86, y: PP_V.H - 66, r: 32 });
 const ppRelaxEn = (c, lx, ly) => Math.hypot(lx - c.x, ly - c.y) <= c.r + 6;
 const ppRelaxMundo = p => Math.max(0, PP_MUNDOS.findIndex(M => M.fondo === p.fondo));
-function ppRelaxTablero(mundo, num) {
-  const lado = PP_RELAX_R.lado(num), mask = Array(lado * lado).fill(1);
+// lo de hoy (tableros hechos y ganados con anuncios), que se guarda en SAVE.relax
+const ppRelaxDia = () => PP_RELAX_R.delDia(SAVE.relax, ppHoy());
+const ppRelaxAgotado = () => ppHayAnuncios() && PP_RELAX_R.quedan(ppRelaxDia()) === 0;
+function ppRelaxTablero(mundo) {
+  const lado = PP_RELAX_R.lado(ppRelaxDia().hechos), mask = Array(lado * lado).fill(1);
   return ppNuevoTablero({ g: 0, mundo, lado, mask, need: mask.slice(), opt: [], limite: 99, amigos: 0, jefe: false }, { equipo: [] });
 }
 function ppNuevoRelax(id = SAVE.relax.paisaje) {
@@ -9797,12 +9809,28 @@ function ppNuevoRelax(id = SAVE.relax.paisaje) {
   const grupos = [...PP_CARGA.deMundo(mundo), ...PP_CARGA.deFondos(PP_RELAX_R.PAISAJES.map(p => p.fondo))];
   if (PP_CARGA.espera(grupos, () => ppNuevoRelax(id))) return;   // los tres fondos (para los circulitos) y las burbujas de su mundo
   for (const p of PP_RELAX_R.PAISAJES) if (p.noche) { PP_YOSHI.pide(p.fondo); PP_YOSHI.pideNoche(p.fondo, true); }
-  const n = PP_RELAX ? PP_RELAX.n : 0;
-  PP_RELAX = { T: ppRelaxTablero(mundo, n), n, paisaje, mundo, reloj: 0 };
+  PP_RELAX = { T: ppRelaxTablero(mundo), paisaje, mundo, reloj: 0 };
   ppIrA('relax'); ppMusica(paisaje.cancion); ppFxEntraSala(PP_RELAX.T);
-  ppTutorial('relax');
+  if (ppRelaxAgotado()) ppRelaxVentana(); else ppTutorial('relax');
 }
-function ppSalRelax() { PP_RELAX = null; ppIrA('titulo'); }
+function ppSalRelax() { PP_RELAX = null; ppCierra(); ppIrA('titulo'); }
+function ppRelaxSiguiente() { const R = PP_RELAX; R.T = ppRelaxTablero(R.mundo); ppFxEntraSala(R.T); play('ppSala'); }
+// gastados los de hoy: ver un anuncio y seguir, o salir
+function ppRelaxVentana() {
+  const t = ppAbre(`<h2>${tr('¡Qué a gusto!')}</h2><p class="pp-sub">${tr('Has hecho {n} tableros hoy.', { n: ppRelaxDia().hechos })}</p><p class="pp-sub">${tr('Mañana tienes otros {n}.', { n: PP_RELAX_R.GRATIS })}</p>`);
+  const n = PP_RELAX_R.POR_ANUNCIO;
+  const ver = ppBoton(ppTextoAnuncio('VER ANUNCIO: +{n} TABLEROS', 'GRATIS: +{n} TABLEROS', { n }), 'pp-btn2 pp-anuncio', () => {
+    ver.disabled = true;   // un doble toque no abre dos anuncios
+    ppVerAnuncio('pop-relax', ppRelaxPremio, () => { ver.disabled = false; });
+  });
+  t.appendChild(ver);
+  t.appendChild(ppBoton(tr('Salir'), 'pp-btn2 pp-azul', ppSalRelax));
+}
+function ppRelaxPremio() {
+  SAVE.relax = PP_RELAX_R.conAnuncio(ppRelaxDia()); ppGuarda();
+  if (!PP_RELAX) return;
+  ppCierra(); ppRelaxSiguiente();
+}
 function ppRelaxPaisaje(id) {
   if (id === PP_RELAX.paisaje.id) return;
   play('select'); SAVE.relax.paisaje = id; ppGuarda(); ppNuevoRelax(id);
@@ -9815,7 +9843,9 @@ function ppRelaxPop(i) {
   const hecho = PP_RELAX_R.vacio(T.up);
   ppLolaToque();
   ppFxToque(T, i, { pops, grietas: [], subes: [], hecho });
-  if (hecho) R.reloj = 1.1;   // el confeti se ve y cae el siguiente
+  if (!hecho) return;
+  SAVE.relax = PP_RELAX_R.conTablero(ppRelaxDia()); ppGuarda();
+  R.reloj = 1.1;   // el confeti se ve y cae el siguiente
 }
 // un toque en el lienzo (lo llama js/principal.js): la X, un paisaje o una burbuja
 function ppRelaxToque(lx, ly) {
@@ -9827,7 +9857,7 @@ function ppRelaxToque(lx, ly) {
 function ppRelaxAvanza(dt) {
   const R = PP_RELAX; if (R.reloj <= 0) return;
   R.reloj -= dt; if (R.reloj > 0) return;
-  R.n++; R.T = ppRelaxTablero(R.mundo, R.n); ppFxEntraSala(R.T); play('ppSala');
+  if (ppRelaxAgotado()) ppRelaxVentana(); else ppRelaxSiguiente();
 }
 /* ---------- dibujo ---------- */
 function ppPintaRelax(c, t) {

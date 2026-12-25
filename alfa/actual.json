@@ -1,8 +1,8 @@
 {
- "build": 2068,
- "hash": "0cdacc8",
- "fecha": "2026-12-24T17:17:15Z",
- "mensaje": "Pop: el cartel del mundo lleva un botón ¡JUGAR! y se arreglan tres salidas confusas (tarea 973)",
+ "build": 2069,
+ "hash": "bfb2bb0",
+ "fecha": "2026-12-25T00:31:04Z",
+ "mensaje": "Pop: en Relax los tableros crecen hasta 7x7 y hay 10 gratis al día, +5 por anuncio (tarea 970, solo alfa)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

@@ -25,6 +25,7 @@ const PP_TUTO = {
   diario: [{ t: 'Uno al día, igual para todos. ¡Solo un intento!' }],
   dorado: [{ t: '¡Un nivel dorado! Gánalo hoy y te doy el doble.' }],
   excursion: [{ t: '¡Manda a un amigo de paseo! Vuelve con un regalo.', encima: true }],
+  casita: [{ t: '¡Esta es la casita de tus amigos! Con estrellas ganas muebles.', encima: true }],
   traje: [{ t: '¡Has ganado gorros! Toca un amigo y pónselo.', encima: true }],
   zoom: [{ t: 'Tablero grande: pellizca para hacer zoom.' }],   // tarea 571: tableros de 7x7 o más
   modoPesadilla: [{ t: '¡Pesadilla! Tocar hunde, pero también levanta.' }],

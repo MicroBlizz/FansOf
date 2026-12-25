@@ -1,0 +1,37 @@
+/* Fans of Pop · la pestaña Casita de la ventana de compañeros (tarea 959) */
+.pp-casa { position: relative; width: 100%; aspect-ratio: 1 / 0.92; flex: none; overflow: hidden; border-radius: 22px; box-shadow: inset 0 0 0 5px #c4603a;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 61%, #a85f30 61%, #a85f30 63%, rgba(0, 0, 0, 0) 63%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 63%, #d99152 63%, #e7a766),
+    repeating-linear-gradient(90deg, #ffdcb0 0 34px, #ffd29c 34px 68px); }
+#pp-ui .pp-casa button { position: absolute; border: 0; background: none; padding: 0; cursor: pointer; }
+.pp-casa-mueble img { width: 100%; height: 100%; object-fit: contain; display: block; }
+#pp-ui .pp-casa .pp-casa-vacio { display: flex; align-items: center; justify-content: center; border: 3px dashed rgba(168, 95, 48, 0.6); border-radius: 16px; color: #a85f30; font-size: 34px; }
+#pp-ui .pp-casa .pp-casa-cuadro { left: 34%; top: 7%; width: 30%; height: 30%; }
+#pp-ui .pp-casa .pp-casa-lampara { right: 2%; top: 12%; width: 24%; height: 56%; }
+#pp-ui .pp-casa .pp-casa-cama { left: 2%; top: 36%; width: 42%; height: 38%; }
+#pp-ui .pp-casa .pp-casa-alfombra { left: 22%; bottom: 0; width: 56%; height: 30%; }
+#pp-ui .pp-casa .pp-casa-planta { left: 2%; top: 6%; width: 22%; height: 32%; }
+#pp-ui .pp-casa .pp-casa-juguete { right: 3%; bottom: 3%; width: 24%; height: 24%; }
+#pp-ui .pp-casa .pp-casa-amigo { width: 92px; height: 92px; z-index: 1; animation: pp-casa-respira 2.2s ease-in-out infinite alternate; }
+.pp-casa-amigo0 { left: 23%; bottom: 9%; }
+.pp-casa-amigo1 { left: 50%; bottom: 7%; animation-delay: -0.7s !important; }
+.pp-casa-amigo2 { left: 52%; bottom: 34%; animation-delay: -1.4s !important; }
+@keyframes pp-casa-respira { from { transform: translateY(0); } to { transform: translateY(-6px); } }
+@keyframes pp-casa-salto { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-40px) rotate(-8deg); } }
+#pp-ui .pp-casa .pp-casa-salta { animation: pp-casa-salto 0.6s ease-out; }
+.pp-casa-salta::after { content: ''; position: absolute; right: 0; top: -8px; width: 18px; height: 18px; background: #ff4f7d; transform: rotate(-45deg); border-radius: 4px;
+  box-shadow: 0 -9px 0 0 #ff4f7d, 9px 0 0 0 #ff4f7d; }
+@media (prefers-reduced-motion: reduce) { #pp-ui .pp-casa .pp-casa-amigo { animation: none; } }
+.pp-casa-barra { width: 100%; height: 16px; flex: none; border-radius: 8px; background: #ffe2b0; overflow: hidden; }
+.pp-casa-barra i { display: block; height: 100%; background: linear-gradient(90deg, #ffd23a, #ff9d1f); }
+.pp-casa-huecos, .pp-casa-estilos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; flex: none; }
+#pp-ui .pp-casa-hueco { font: inherit; font-size: 18px; min-height: 48px; border: 4px solid #ffc46b; border-radius: 14px; background: #fff3d8; color: #8a3a12; cursor: pointer; }
+#pp-ui .pp-casa-hueco.pp-on { background: #ff9d1f; border-color: #e0700a; color: #fff; }
+#pp-ui .pp-casa-estilo { font: inherit; position: relative; min-width: 0; border: 4px solid #ffc46b; border-radius: 16px; background: #fff3d8; color: #8a3a12; padding: 6px 2px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.pp-casa-estilo img { width: 100%; height: 84px; object-fit: contain; }
+.pp-casa-estilo b { font-size: 16px; }
+#pp-ui .pp-casa-estilo.pp-on { border-color: #2fb985; box-shadow: 0 0 0 3px #2fb985; background: #e4fbe9; }
+.pp-casa-falta img { filter: brightness(0) invert(38%) sepia(60%) saturate(600%) hue-rotate(340deg); opacity: 0.3; }
+#pp-ui .pp-casa-falta { cursor: default; }
+.pp-casa-nuevo { position: absolute; top: -8px; right: -4px; padding: 2px 8px; border-radius: 10px; background: #ff4f7d; color: #fff; font-style: normal; font-size: 14px; }

@@ -14,6 +14,7 @@ const PP_NUEVA = () => ({ v: 1, record: 0, victorias: 0, partidas: 0, vistos: {}
   memoria: { record: 0, partidas: 0, dia: '', hoy: 0, records: {}, mundo: 0, dif: 'normal' },   // records: Fácil y Difícil; mundo y dif: lo último elegido (tarea #141)
   diario: null,      // el tablero del día de hoy (tarea 963): { dia, g, toques, fin, estrellas, monedas }
   excursion: null,   // las excursiones (tarea 960): { dia, hechas, viajes: [{ id, sitio, vuelve, antes }] } (dos a la vez con la tarjeta, tarea 978)
+  casita: null,      // la casita de tus compañeros (tarea 959): { puesto: { hueco: estilo }, vistos: [mueble] }
   traje: null,       // los gorros puestos a tus compañeros (tarea 965): { puesto: { compañero: gorro } }
   relax: { paisaje: 'lago', dia: '', hechos: 0, extra: 0 },   // el modo Relax: paisaje elegido y los tableros de hoy (tareas 964 y 970)
   reto: null,        // el reto del día de hoy (js/modos/memoria/reto-dia.js, tarea 367): { dia, jugados, mejor, subido, cobradas }; null = sin jugar nunca

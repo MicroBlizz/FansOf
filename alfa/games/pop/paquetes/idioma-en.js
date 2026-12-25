@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 52 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 53 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
 // Fans of Pop · Inglés: los textos de esta demo (los comunes de la serie están en core/idioma).
 'use strict';
 IDIOMA.add({
@@ -3156,6 +3156,30 @@ IDIOMA.add({
   'Supera el mundo {m} y ganas: {g}': 'Beat the {m} world and win: {g}',
   '¡Has ganado gorros! Toca un amigo y pónselo.': 'You won hats! Tap a friend and put one on.',
   'En Compañeros, toca un amigo.': 'In Companions, tap a friend.',
+});
+
+;
+// Fans of Pop · el inglés de la casita (tarea 959)
+'use strict';
+IDIOMA.add({
+  'CASITA': 'HOUSE',
+  'Casita': 'House',
+  'Cama': 'Bed',
+  'Alfombra': 'Rug',
+  'Cuadro': 'Picture',
+  'Planta': 'Plant',
+  'Lámpara': 'Lamp',
+  'Juguete': 'Toy',
+  'Chuche': 'Candy',
+  'Playa': 'Beach',
+  'Espacio': 'Space',
+  'Nuevo': 'New',
+  '{n} estrellas': '{n} stars',
+  'Siguiente: {m}. Faltan {n} estrellas.': 'Next: {m}. {n} stars to go.',
+  '¡Tienes todos los muebles!': 'You have all the furniture!',
+  '¡Esta es la casita de tus amigos! Con estrellas ganas muebles.': 'This is your friends’ house! Stars win you furniture.',
+  'La casita': 'The house',
+  'En Compañeros, toca CASITA.': 'In Companions, tap HOUSE.',
 });
 
 ;

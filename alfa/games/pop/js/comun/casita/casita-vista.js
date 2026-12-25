@@ -1,0 +1,74 @@
+// Fans of Pop · LA PESTAÑA CASITA de la ventana de compañeros (tarea 959, ADR 465; la llama js/comun/coleccion/pantalla-album.js):
+// la habitación con tus muebles y tus compañeros, cuánto falta para el siguiente y los muebles de cada hueco. Aquí solo se pinta.
+'use strict';
+const PP_CASITA_HUECOS = Object.freeze({ cama: 'Cama', alfombra: 'Alfombra', cuadro: 'Cuadro', planta: 'Planta', lampara: 'Lámpara', juguete: 'Juguete' });
+const PP_CASITA_ESTILOS = Object.freeze({ chuche: 'Chuche', playa: 'Playa', espacio: 'Espacio' });
+const PP_CASITA_V = { hueco: 'cama' };
+const ppCasitaImg = (hueco, estilo) => `<img src="${ppDibujoRuta(`cs-${hueco}-${estilo}`)}" alt="">`;
+function ppCasitaElige(hueco) { play('select'); PP_CASITA_V.hueco = hueco; ppVentanaCompaneros(); }
+// un compañero de la casa: al tocarlo da un salto y suelta un corazón
+function ppCasitaVecino(id, i) {
+  const b = ppPfEl('button', `pp-casa-amigo pp-casa-amigo${i}`);
+  b.type = 'button';
+  b.setAttribute('aria-label', tr(ppSlimeDe(id).nombre));
+  b.appendChild(ppTrajeViste(ppCompMini(id, 92), id));
+  b.onclick = () => {
+    play('select'); ppVibra(15);
+    b.classList.remove('pp-casa-salta'); void b.offsetWidth; b.classList.add('pp-casa-salta');
+  };
+  return b;
+}
+function ppCasitaCuarto() {
+  const cuarto = ppPfEl('div', 'pp-casa');
+  for (const hueco of PP_CASITA_R.HUECOS) {
+    const estilo = PP_CASITA.puesto(hueco);
+    const m = ppPfEl('button', `pp-casa-mueble pp-casa-${hueco}${estilo ? '' : ' pp-casa-vacio'}`, estilo ? ppCasitaImg(hueco, estilo) : '+');
+    m.type = 'button';
+    m.setAttribute('aria-label', tr(PP_CASITA_HUECOS[hueco]));
+    m.onclick = () => ppCasitaElige(hueco);
+    cuarto.appendChild(m);
+  }
+  PP_CASITA.enCasa().forEach((id, i) => cuarto.appendChild(ppCasitaVecino(id, i)));
+  return cuarto;
+}
+function ppCasitaFalta(t) {
+  const s = PP_CASITA_R.siguiente(PP_CASITA.estrellas());
+  if (!s) { t.appendChild(ppPfEl('p', 'pp-cm-explica', tr('¡Tienes todos los muebles!'))); return; }
+  const nombre = `${tr(PP_CASITA_HUECOS[s.mueble.hueco])} · ${tr(PP_CASITA_ESTILOS[s.mueble.estilo])}`;
+  t.appendChild(ppPfEl('p', 'pp-cm-explica', ppEsc(tr('Siguiente: {m}. Faltan {n} estrellas.', { m: nombre, n: s.faltan }))));
+  t.appendChild(ppPfEl('div', 'pp-casa-barra', `<i style="width:${Math.round(s.parte * 100)}%"></i>`));
+}
+function ppCasitaHuecos(t) {
+  const fila = ppPfEl('div', 'pp-casa-huecos');
+  for (const hueco of PP_CASITA_R.HUECOS) {
+    const b = ppPfEl('button', 'pp-casa-hueco' + (PP_CASITA_V.hueco === hueco ? ' pp-on' : ''), ppEsc(tr(PP_CASITA_HUECOS[hueco])));
+    b.type = 'button';
+    b.onclick = () => ppCasitaElige(hueco);
+    fila.appendChild(b);
+  }
+  t.appendChild(fila);
+}
+// los muebles del hueco elegido: los ganados se ponen al tocarlos (tocar el puesto lo quita); los demás dicen lo que piden
+function ppCasitaEstilos(t, nuevos) {
+  const hueco = PP_CASITA_V.hueco, puesto = PP_CASITA.puesto(hueco), lista = PP_CASITA.ganados();
+  const fila = ppPfEl('div', 'pp-casa-estilos');
+  for (const m of PP_CASITA_R.MUEBLES.filter(x => x.hueco === hueco)) {
+    const tiene = lista.includes(m.id), es = puesto === m.estilo;
+    const pie = tiene ? tr(PP_CASITA_ESTILOS[m.estilo]) : tr('{n} estrellas', { n: m.estrellas });
+    const b = ppPfEl('button', 'pp-casa-estilo' + (es ? ' pp-on' : '') + (tiene ? '' : ' pp-casa-falta'), `${ppCasitaImg(hueco, m.estilo)}<b>${ppEsc(pie)}</b>`);
+    b.type = 'button'; b.disabled = !tiene;
+    if (nuevos.includes(m.id)) b.insertAdjacentHTML('beforeend', `<em class="pp-casa-nuevo">${ppEsc(tr('Nuevo'))}</em>`);
+    b.onclick = () => { play('ppPremio'); PP_CASITA.pon(hueco, es ? '' : m.estilo); ppVentanaCompaneros(); };
+    fila.appendChild(b);
+  }
+  t.appendChild(fila);
+}
+function ppCasitaLlena(t) {
+  const nuevos = PP_CASITA.nuevos();
+  t.appendChild(ppCasitaCuarto());
+  ppCasitaFalta(t);
+  ppCasitaHuecos(t);
+  ppCasitaEstilos(t, nuevos);
+  PP_CASITA.ve();
+  ppTutorial('casita');
+}

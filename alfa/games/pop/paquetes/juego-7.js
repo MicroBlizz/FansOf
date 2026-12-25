@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-7.js (construir, ADR 276): 30 archivos; la tabla de líneas va en games/pop/paquetes/juego-7.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-7.js (construir, ADR 276): 33 archivos; la tabla de líneas va en games/pop/paquetes/juego-7.js.lineas.json
 // Fans of Pop · EL VÍDEO DE LA MEJOR JUGADA (tarea 962, ADR 464), la pantalla: el botón de la victoria, la capa de «grabando» y la ventana
 // con el vídeo para compartirlo o guardarlo. Compartir pide un toque propio: el navegador no deja abrir su menú después de grabar.
 'use strict';
@@ -1361,7 +1361,7 @@ const PP_AGENDA_DATOS = (() => {
       p('despedidos', 'Solo en pesadilla', 'pg-llanto'),
       p('pes_aspa', 'Pesadilla: aspa', 'i-estrella'), p('pes_grande', 'Pesadilla: aspa grande', 'i-estrella'), p('pes_larga', 'Pesadilla: aspa larga', 'i-estrella'),
       p('pes_damero', 'Pesadilla: damero', 'i-burbujas'), p('pes_ocho', 'Pesadilla: aspa y cruz', 'i-estrella'), p('memoria', 'Memoria', 'sl-relojeterno'),
-      p('memoriaDificil', 'Memoria difícil', 'sl-hada'), p('relax', 'Modo relax', 'i-burbujas'), p('diario', 'Tablero del día', 'i-burbujas'), p('excursion', 'Excursiones', 'i-regalo'), p('traje', 'Gorros', 'i-regalo'), p('raid', 'La raid', 'sl-ceo-ko'), p('raidCerca', 'Toques de la raid', 'i-mano'),
+      p('memoriaDificil', 'Memoria difícil', 'sl-hada'), p('relax', 'Modo relax', 'i-burbujas'), p('diario', 'Tablero del día', 'i-burbujas'), p('excursion', 'Excursiones', 'i-regalo'), p('traje', 'Gorros', 'i-regalo'), p('casita', 'La casita', 'i-regalo'), p('raid', 'La raid', 'sl-ceo-ko'), p('raidCerca', 'Toques de la raid', 'i-mano'),
       p('raidSinToques', 'Sin toques en la raid', 'pg-susto'), p('raidJefe', 'El jefe de la raid', 'sl-ceo-pelea'),
       p('raidDeposito', 'Los 100 toques de la raid', 'i-mano'), p('raidCaramelo', 'Burbuja de caramelo', 'f-caramelo'), p('raidPinchos', 'Burbuja de pinchos', 'sl-erizo'),
       p('raidCristal', 'Burbuja de cristal', 'f-cristal'), p('raidSorpresa', 'Burbuja sorpresa', 'i-regalo'),
@@ -1493,6 +1493,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   diario: 'Toca TABLERO DEL DÍA en la portada.',
   excursion: 'En Compañeros, toca EXCURSIÓN.',
   traje: 'En Compañeros, toca un amigo.',
+  casita: 'En Compañeros, toca CASITA.',
   memoriaDificil: 'Juega a Memoria en difícil.',
   raid: 'Pasa el nivel 13 y entra en la raid.',
   raidCerca: 'En la raid, acércate a las burbujas.',
@@ -1602,8 +1603,8 @@ const PP_AGENDA = (() => {
   const estado = () => R.normaliza(SAVE.agenda);
   // los capítulos que van tras un interruptor (entorno.js): Amigos (bote e invitar) hasta que se abra la tarea 756, y el Espacio Profundo solo en pruebas hasta la tarea 755
   const ABIERTO = Object.freeze({ bote: () => ppAmigosBote(), espacio: () => ppEsPruebas(), pops: () => PP_POPS_JUEGO.activo() });
-  // y las páginas sueltas de lo que aún es solo de pruebas: el modo Relax (tarea 964), el nivel dorado (966) el tablero del día (963) las excursiones (960) y los gorros (965)
-  const PRUEBAS = Object.freeze(['relax', 'dorado', 'diario', 'excursion', 'traje']);
+  // y las páginas sueltas de lo que aún es solo de pruebas: el modo Relax (tarea 964), el nivel dorado (966) el tablero del día (963) las excursiones (960) los gorros (965) y la casita (959)
+  const PRUEBAS = Object.freeze(['relax', 'dorado', 'diario', 'excursion', 'traje', 'casita']);
   const sinPruebas = c => (ppEsPruebas() || !c.paginas.some(g => PRUEBAS.includes(g.k)) ? c : { ...c, paginas: c.paginas.filter(g => !PRUEBAS.includes(g.k)) });
   const datos = () => PP_AGENDA_DATOS.filter(c => !c.solo || (ABIERTO[c.solo] ? ABIERTO[c.solo]() : false)).map(sinPruebas);
   const vista = () => R.vista(datos(), SAVE.tuto, estado());
@@ -2091,7 +2092,7 @@ function ppAlbSaldo() {
 }
 function ppAlbTabs() {
   const tabs = ppPfEl('div', 'pp-tabs pp-cm-tabs');
-  for (const [k, txt] of [['album', 'ÁLBUM'], ['equipo', 'MI EQUIPO'], ...(ppEsPruebas() ? [['excursion', 'EXCURSIÓN']] : [])]) {
+  for (const [k, txt] of [['album', 'ÁLBUM'], ['equipo', 'MI EQUIPO'], ...(ppEsPruebas() ? [['excursion', 'EXCURSIÓN'], ['casita', 'CASITA']] : [])]) {
     const b = ppPfEl('button', 'pp-tab' + (PP_ALB.tab === k ? ' pp-on' : ''), tr(txt)); b.type = 'button';
     b.onclick = () => { play('select'); ppVentanaCompaneros(k); }; tabs.appendChild(b);
   }
@@ -2191,11 +2192,11 @@ function ppVentanaCompaneros(tab) {
   if (tab) { PP_ALB.tab = tab; PP_ALB.aviso = ''; }
   if (tab || !ppAlbAbierta()) PP_EXC_V.regalo = null;   // el «Te ha traído» de la excursión aguanta los repintados
   const antes = ppAlbAbierta() && !tab ? $pp('#pp-tarjeta').scrollTop : 0;
-  const t = ppAbre(`<h2>${tr({ album: 'Álbum', equipo: 'Mi equipo', excursion: 'Excursión' }[PP_ALB.tab])}</h2>`, true);
+  const t = ppAbre(`<h2>${tr({ album: 'Álbum', equipo: 'Mi equipo', excursion: 'Excursión', casita: 'Casita' }[PP_ALB.tab])}</h2>`, true);
   t.classList.add('pp-comp');
   t.append(ppAlbSaldo(), ppAlbTabs());
   if (PP_ALB.aviso) t.appendChild(ppPfEl('p', 'pp-pf-aviso', ppEsc(PP_ALB.aviso)));
-  ({ album: ppAlbumLlena, equipo: ppEquipoLlena, excursion: ppExcursionLlena })[PP_ALB.tab](t);
+  ({ album: ppAlbumLlena, equipo: ppEquipoLlena, excursion: ppExcursionLlena, casita: ppCasitaLlena })[PP_ALB.tab](t);
   ppAlbBrilloVisible(t);
   ppBotonVolver(t, () => { PP_ALB.aviso = ''; if (PP_ALB.vigia) PP_ALB.vigia.disconnect(); ppCierra(); ppExcGlobo(); }, { tema: 'companeros' });
   t.scrollTop = antes;
@@ -2613,10 +2614,10 @@ function ppExcRegalo(t, r) {
   if (r.repetido) trozos.push(`<b>${ppEsc(tr('+1 repetido de {n}', { n: tr(ppSlimeDe(r.id).nombre) }))}</b>`);
   t.appendChild(ppPfEl('div', 'pp-exc-regalo', `<b>${ppEsc(tr('Te ha traído:'))}</b>${trozos.join('')}`));
 }
-// el globo del botón COMPAÑEROS cuando alguien ha vuelto
+// el globo del botón COMPAÑEROS cuando alguien ha vuelto (o hay muebles nuevos en la casita, tarea 959)
 function ppExcGlobo() {
   const b = $pp('#pp-companeros'); if (!b) return;
-  const g = b.querySelector('.pp-am-globo'), hay = PP_EXCURSION.hayRegalo();
+  const g = b.querySelector('.pp-am-globo'), hay = PP_EXCURSION.hayRegalo() + (PP_CASITA.nuevos().length ? 1 : 0);
   if (g) g.remove();
   if (hay) b.insertAdjacentHTML('beforeend', `<em class="pp-am-globo">${hay}</em>`);
 }
@@ -2784,3 +2785,158 @@ function ppTrajeFicha(t, id) {
 }
 // la primera vez que abres Compañeros con un gorro ganado, Lola lo cuenta
 function ppTrajeAvisa() { if (PP_TRAJE.ganados().length) ppTutorial('traje'); }
+
+;
+// Fans of Pop · LA CASITA de los compañeros, las reglas (tarea 959, ADR 465): una habitación con seis huecos y tres estilos de mueble por
+// hueco. Los muebles se ganan juntando estrellas jugando (no se compran). Dominio puro: las estrellas, lo guardado y los muebles
+// ganados entran por parámetro; lo conecta js/comun/casita/casita-juego.js.
+'use strict';
+const PP_CASITA_R = (() => {
+  const HUECOS = Object.freeze(['cama', 'alfombra', 'cuadro', 'planta', 'lampara', 'juguete']);
+  const ESTILOS = Object.freeze(['chuche', 'playa', 'espacio']);
+  // las estrellas que pide cada mueble, en el orden en que se ganan: primero los seis de chuche, luego playa y espacio
+  const PRECIOS = Object.freeze([0, 0, 10, 20, 30, 45, 60, 75, 95, 115, 140, 165, 195, 225, 260, 300, 350, 400]);
+  const MUEBLES = Object.freeze(ESTILOS.flatMap((estilo, i) => HUECOS.map((hueco, j) =>
+    Object.freeze({ id: `${hueco}-${estilo}`, hueco, estilo, estrellas: PRECIOS[i * HUECOS.length + j] }))));
+  // la suma de los récords de estrellas de cada nivel, en cualquier dificultad
+  const estrellasDe = mejor => Object.values(mejor || {}).reduce((t, v) => t + (Number.isFinite(v) && v > 0 ? v : 0), 0);
+  const ganados = estrellas => MUEBLES.filter(m => estrellas >= m.estrellas).map(m => m.id);
+  // el próximo mueble y cuánto falta, o null si ya están todos; `desde` es lo que pedía el anterior (para la barra)
+  function siguiente(estrellas) {
+    const i = MUEBLES.findIndex(m => estrellas < m.estrellas);
+    if (i < 0) return null;
+    const desde = i ? MUEBLES[i - 1].estrellas : 0, hasta = MUEBLES[i].estrellas;
+    return { mueble: MUEBLES[i], faltan: hasta - estrellas, parte: (estrellas - desde) / (hasta - desde) };
+  }
+  // lo guardado: lo que has elegido en cada hueco ('' = vacío a propósito) y los muebles que ya has visto
+  function lee(g) {
+    const puesto = {};
+    for (const h of HUECOS) {
+      const v = g && g.puesto ? g.puesto[h] : undefined;
+      if (v === '' || ESTILOS.includes(v)) puesto[h] = v;
+    }
+    return { puesto, vistos: Array.isArray(g && g.vistos) ? g.vistos.filter(x => typeof x === 'string') : [] };
+  }
+  // qué se ve en un hueco: lo elegido si lo tienes; sin elegir, el primero que ganaste
+  function enHueco(estado, hueco, lista) {
+    const elegido = estado.puesto[hueco];
+    if (elegido === '') return null;
+    if (elegido && lista.includes(`${hueco}-${elegido}`)) return elegido;
+    return ESTILOS.find(e => lista.includes(`${hueco}-${e}`)) || null;
+  }
+  // poner (o quitar con '') el mueble de un hueco
+  function pon(estado, hueco, estilo, lista) {
+    if (!HUECOS.includes(hueco)) return { ok: false, error: 'hueco' };
+    if (estilo !== '' && !lista.includes(`${hueco}-${estilo}`)) return { ok: false, error: 'no_tiene' };
+    return { ok: true, estado: { ...estado, puesto: { ...estado.puesto, [hueco]: estilo } } };
+  }
+  const nuevos = (estado, lista) => lista.filter(id => !estado.vistos.includes(id));
+  const ve = (estado, lista) => ({ ...estado, vistos: [...estado.vistos, ...nuevos(estado, lista)] });
+  return Object.freeze({ HUECOS, ESTILOS, MUEBLES, estrellasDe, ganados, siguiente, lee, enHueco, pon, nuevos, ve });
+})();
+if (typeof module !== 'undefined') module.exports = PP_CASITA_R;
+
+;
+// Fans of Pop · LA CASITA en el juego (aplicación; tarea 959, ADR 465): une las reglas de js/comun/casita/casita-reglas.js con la partida
+// guardada (SAVE.casita), tus estrellas y tu colección. De momento solo en la alfa y en localhost (ppEsPruebas).
+'use strict';
+const PP_CASITA = (() => {
+  const R = PP_CASITA_R;
+  const CABEN = 3;   // compañeros a la vista en la habitación
+  const estrellas = () => R.estrellasDe(SAVE.mejor);
+  const ganados = () => (ppEsPruebas() ? R.ganados(estrellas()) : []);
+  const estado = () => R.lee(SAVE.casita);
+  const puesto = hueco => R.enHueco(estado(), hueco, ganados());
+  function pon(hueco, estilo) {
+    const r = R.pon(estado(), hueco, estilo, ganados());
+    if (r.ok) { SAVE.casita = r.estado; ppGuarda(); }
+    return r;
+  }
+  const nuevos = () => R.nuevos(estado(), ganados());
+  function ve() {
+    if (!nuevos().length) return;
+    SAVE.casita = R.ve(estado(), ganados()); ppGuarda();
+  }
+  // quién está en casa: tu equipo de Niveles primero y, si sobran sitios, otros tuyos
+  function enCasa() {
+    const tiene = ppCole().tiene, equipo = ppEquipoDe('N').filter(id => tiene[id]);
+    return [...new Set([...equipo, ...PP_COMP.IDS.filter(id => tiene[id])])].slice(0, CABEN);
+  }
+  return Object.freeze({ estrellas, ganados, puesto, pon, nuevos, ve, enCasa });
+})();
+
+;
+// Fans of Pop · LA PESTAÑA CASITA de la ventana de compañeros (tarea 959, ADR 465; la llama js/comun/coleccion/pantalla-album.js):
+// la habitación con tus muebles y tus compañeros, cuánto falta para el siguiente y los muebles de cada hueco. Aquí solo se pinta.
+'use strict';
+const PP_CASITA_HUECOS = Object.freeze({ cama: 'Cama', alfombra: 'Alfombra', cuadro: 'Cuadro', planta: 'Planta', lampara: 'Lámpara', juguete: 'Juguete' });
+const PP_CASITA_ESTILOS = Object.freeze({ chuche: 'Chuche', playa: 'Playa', espacio: 'Espacio' });
+const PP_CASITA_V = { hueco: 'cama' };
+const ppCasitaImg = (hueco, estilo) => `<img src="${ppDibujoRuta(`cs-${hueco}-${estilo}`)}" alt="">`;
+function ppCasitaElige(hueco) { play('select'); PP_CASITA_V.hueco = hueco; ppVentanaCompaneros(); }
+// un compañero de la casa: al tocarlo da un salto y suelta un corazón
+function ppCasitaVecino(id, i) {
+  const b = ppPfEl('button', `pp-casa-amigo pp-casa-amigo${i}`);
+  b.type = 'button';
+  b.setAttribute('aria-label', tr(ppSlimeDe(id).nombre));
+  b.appendChild(ppTrajeViste(ppCompMini(id, 92), id));
+  b.onclick = () => {
+    play('select'); ppVibra(15);
+    b.classList.remove('pp-casa-salta'); void b.offsetWidth; b.classList.add('pp-casa-salta');
+  };
+  return b;
+}
+function ppCasitaCuarto() {
+  const cuarto = ppPfEl('div', 'pp-casa');
+  for (const hueco of PP_CASITA_R.HUECOS) {
+    const estilo = PP_CASITA.puesto(hueco);
+    const m = ppPfEl('button', `pp-casa-mueble pp-casa-${hueco}${estilo ? '' : ' pp-casa-vacio'}`, estilo ? ppCasitaImg(hueco, estilo) : '+');
+    m.type = 'button';
+    m.setAttribute('aria-label', tr(PP_CASITA_HUECOS[hueco]));
+    m.onclick = () => ppCasitaElige(hueco);
+    cuarto.appendChild(m);
+  }
+  PP_CASITA.enCasa().forEach((id, i) => cuarto.appendChild(ppCasitaVecino(id, i)));
+  return cuarto;
+}
+function ppCasitaFalta(t) {
+  const s = PP_CASITA_R.siguiente(PP_CASITA.estrellas());
+  if (!s) { t.appendChild(ppPfEl('p', 'pp-cm-explica', tr('¡Tienes todos los muebles!'))); return; }
+  const nombre = `${tr(PP_CASITA_HUECOS[s.mueble.hueco])} · ${tr(PP_CASITA_ESTILOS[s.mueble.estilo])}`;
+  t.appendChild(ppPfEl('p', 'pp-cm-explica', ppEsc(tr('Siguiente: {m}. Faltan {n} estrellas.', { m: nombre, n: s.faltan }))));
+  t.appendChild(ppPfEl('div', 'pp-casa-barra', `<i style="width:${Math.round(s.parte * 100)}%"></i>`));
+}
+function ppCasitaHuecos(t) {
+  const fila = ppPfEl('div', 'pp-casa-huecos');
+  for (const hueco of PP_CASITA_R.HUECOS) {
+    const b = ppPfEl('button', 'pp-casa-hueco' + (PP_CASITA_V.hueco === hueco ? ' pp-on' : ''), ppEsc(tr(PP_CASITA_HUECOS[hueco])));
+    b.type = 'button';
+    b.onclick = () => ppCasitaElige(hueco);
+    fila.appendChild(b);
+  }
+  t.appendChild(fila);
+}
+// los muebles del hueco elegido: los ganados se ponen al tocarlos (tocar el puesto lo quita); los demás dicen lo que piden
+function ppCasitaEstilos(t, nuevos) {
+  const hueco = PP_CASITA_V.hueco, puesto = PP_CASITA.puesto(hueco), lista = PP_CASITA.ganados();
+  const fila = ppPfEl('div', 'pp-casa-estilos');
+  for (const m of PP_CASITA_R.MUEBLES.filter(x => x.hueco === hueco)) {
+    const tiene = lista.includes(m.id), es = puesto === m.estilo;
+    const pie = tiene ? tr(PP_CASITA_ESTILOS[m.estilo]) : tr('{n} estrellas', { n: m.estrellas });
+    const b = ppPfEl('button', 'pp-casa-estilo' + (es ? ' pp-on' : '') + (tiene ? '' : ' pp-casa-falta'), `${ppCasitaImg(hueco, m.estilo)}<b>${ppEsc(pie)}</b>`);
+    b.type = 'button'; b.disabled = !tiene;
+    if (nuevos.includes(m.id)) b.insertAdjacentHTML('beforeend', `<em class="pp-casa-nuevo">${ppEsc(tr('Nuevo'))}</em>`);
+    b.onclick = () => { play('ppPremio'); PP_CASITA.pon(hueco, es ? '' : m.estilo); ppVentanaCompaneros(); };
+    fila.appendChild(b);
+  }
+  t.appendChild(fila);
+}
+function ppCasitaLlena(t) {
+  const nuevos = PP_CASITA.nuevos();
+  t.appendChild(ppCasitaCuarto());
+  ppCasitaFalta(t);
+  ppCasitaHuecos(t);
+  ppCasitaEstilos(t, nuevos);
+  PP_CASITA.ve();
+  ppTutorial('casita');
+}

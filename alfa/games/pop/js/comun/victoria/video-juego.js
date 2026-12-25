@@ -13,11 +13,15 @@ const PP_VIDEO = (() => {
   function toque(T, foto, i, r) {
     if (!foto) return;
     T.jugada = R.empieza(foto, i, golpes(r), performance.now());
+    T.jugada.arriba = String(T.up);
     T.mejorJugada = R.mejor(T.mejorJugada, T.jugada);
   }
+  // antes de que caiga un amigo: si entretanto otra cosa ha cambiado el tablero, la jugada se cierra como estaba
+  function mira(T) { if (!R.sigue(T.jugada, T.up)) T.jugada = null; }
   function salto(T, i, r, datos) {
     if (!T.jugada) return;
     R.salto(T.jugada, i, golpes(r), performance.now(), datos);
+    T.jugada.arriba = String(T.up);
     T.mejorJugada = R.mejor(T.mejorJugada, T.jugada);
   }
   function limpiaFx() {
@@ -63,5 +67,5 @@ const PP_VIDEO = (() => {
     c.lineWidth = 7; c.strokeStyle = '#fff'; c.beginPath(); c.arc(x, y, 24 + 46 * k, 0, Math.PI * 2); c.stroke();
     c.fillStyle = 'rgba(255, 79, 154, 0.55)'; c.beginPath(); c.arc(x, y, 20, 0, Math.PI * 2); c.fill();
   }
-  return { activo, antes, toque, salto, repite, pinta, hay: T => activo() && !!T.mejorJugada };
+  return { activo, antes, toque, mira, salto, repite, pinta, hay: T => activo() && !!T.mejorJugada };
 })();

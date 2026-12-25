@@ -12,6 +12,8 @@ const PP_VIDEO_REGLAS = (() => {
     jugada.eventos.push({ ms: ms - jugada.inicio, i, salto: datos });
     return jugada;
   }
+  // ¿el tablero (`arriba`: sus burbujas) sigue como lo dejó la jugada? Si no, lo ha cambiado algo que no se repite (martillo, bomba, místico…)
+  const sigue = (jugada, arriba) => !!jugada && jugada.arriba === String(arriba);
   const mejor = (actual, nueva) => (nueva && nueva.puntos >= MINIMO && (!actual || nueva.puntos > actual.puntos) ? nueva : actual);
   // cuándo pasa cada cosa dentro del clip: el vuelo de un amigo sale `dur` antes de caer (nunca antes del primer toque)
   function guion(jugada) {
@@ -28,6 +30,6 @@ const PP_VIDEO_REGLAS = (() => {
   const FORMATOS = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
   const formato = admite => FORMATOS.find(f => admite(f)) || '';
   const nombre = tipo => 'fans-of-pop.' + (tipo.startsWith('video/mp4') ? 'mp4' : 'webm');
-  return { MINIMO, ANTES, DESPUES, empieza, salto, mejor, guion, formato, nombre };
+  return { MINIMO, ANTES, DESPUES, empieza, salto, sigue, mejor, guion, formato, nombre };
 })();
 if (typeof module !== 'undefined') module.exports = PP_VIDEO_REGLAS;

@@ -1,8 +1,8 @@
 {
- "build": 2079,
- "hash": "bb2ab2d",
- "fecha": "2026-12-25T09:43:59Z",
- "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
+ "build": 2080,
+ "hash": "6788493",
+ "fecha": "2026-12-25T10:06:32Z",
+ "mensaje": "Pop: el vídeo de la jugada no mezcla lo que cambia el martillo, la bomba o un místico (tarea 962)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

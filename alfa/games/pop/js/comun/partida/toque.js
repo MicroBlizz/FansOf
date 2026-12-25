@@ -114,6 +114,7 @@ function ppSaltaSlime(id, k, golpes) {
     setTimeout(() => {
       if (!PP_P || PP_P.T !== T || T.hecho) return;
       let j = i; if (!ppSaltoSirve(T, fx, suyas, j)) { const s = [...T.sol]; if (!s.length) return; j = s[0]; }   // si ya no sirve, otra de la solución (aspas.js)
+      if (typeof PP_VIDEO !== 'undefined') PP_VIDEO.mira(T);
       const r = ppToca(T, j, true); if (!r) return;
       if (typeof PP_VIDEO !== 'undefined') PP_VIDEO.salto(T, j, r, { id, hueco: k, dur });
       ppFxToque(T, j, r); PP_ATAQUE_FX.golpe(T, j, id);

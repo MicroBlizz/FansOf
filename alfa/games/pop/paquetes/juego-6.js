@@ -2105,6 +2105,8 @@ const PP_VIDEO_REGLAS = (() => {
     jugada.eventos.push({ ms: ms - jugada.inicio, i, salto: datos });
     return jugada;
   }
+  // ¿el tablero (`arriba`: sus burbujas) sigue como lo dejó la jugada? Si no, lo ha cambiado algo que no se repite (martillo, bomba, místico…)
+  const sigue = (jugada, arriba) => !!jugada && jugada.arriba === String(arriba);
   const mejor = (actual, nueva) => (nueva && nueva.puntos >= MINIMO && (!actual || nueva.puntos > actual.puntos) ? nueva : actual);
   // cuándo pasa cada cosa dentro del clip: el vuelo de un amigo sale `dur` antes de caer (nunca antes del primer toque)
   function guion(jugada) {
@@ -2121,7 +2123,7 @@ const PP_VIDEO_REGLAS = (() => {
   const FORMATOS = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
   const formato = admite => FORMATOS.find(f => admite(f)) || '';
   const nombre = tipo => 'fans-of-pop.' + (tipo.startsWith('video/mp4') ? 'mp4' : 'webm');
-  return { MINIMO, ANTES, DESPUES, empieza, salto, mejor, guion, formato, nombre };
+  return { MINIMO, ANTES, DESPUES, empieza, salto, sigue, mejor, guion, formato, nombre };
 })();
 if (typeof module !== 'undefined') module.exports = PP_VIDEO_REGLAS;
 
@@ -2141,11 +2143,15 @@ const PP_VIDEO = (() => {
   function toque(T, foto, i, r) {
     if (!foto) return;
     T.jugada = R.empieza(foto, i, golpes(r), performance.now());
+    T.jugada.arriba = String(T.up);
     T.mejorJugada = R.mejor(T.mejorJugada, T.jugada);
   }
+  // antes de que caiga un amigo: si entretanto otra cosa ha cambiado el tablero, la jugada se cierra como estaba
+  function mira(T) { if (!R.sigue(T.jugada, T.up)) T.jugada = null; }
   function salto(T, i, r, datos) {
     if (!T.jugada) return;
     R.salto(T.jugada, i, golpes(r), performance.now(), datos);
+    T.jugada.arriba = String(T.up);
     T.mejorJugada = R.mejor(T.mejorJugada, T.jugada);
   }
   function limpiaFx() {
@@ -2191,7 +2197,7 @@ const PP_VIDEO = (() => {
     c.lineWidth = 7; c.strokeStyle = '#fff'; c.beginPath(); c.arc(x, y, 24 + 46 * k, 0, Math.PI * 2); c.stroke();
     c.fillStyle = 'rgba(255, 79, 154, 0.55)'; c.beginPath(); c.arc(x, y, 20, 0, Math.PI * 2); c.fill();
   }
-  return { activo, antes, toque, salto, repite, pinta, hay: T => activo() && !!T.mejorJugada };
+  return { activo, antes, toque, mira, salto, repite, pinta, hay: T => activo() && !!T.mejorJugada };
 })();
 
 ;

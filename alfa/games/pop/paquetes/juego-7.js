@@ -2508,7 +2508,7 @@ const PP_EXCURSION_SITIOS = Object.freeze({
   playa: { nombre: 'Playa', trae: 'Una ayuda' },
   montana: { nombre: 'Montaña', trae: 'Un repetido' },
 });
-const PP_EXC_V = { sitio: 'parque', regalo: null, reloj: null };
+const PP_EXC_V = { sitio: 'parque', regalo: null, reloj: null, pide: null };   // pide: de quién es el anuncio que se está pidiendo
 function ppExcDuracion(ms) {
   const { h, min } = PP_EXCURSION_R.horaMin(ms);
   if (!h) return tr('{n} min', { n: min });
@@ -2547,15 +2547,17 @@ function ppExcElegir(t, e, x) {
 function ppExcRepinta() {
   if (ppAlbAbierta() && PP_ALB.tab === 'excursion') ppVentanaCompaneros();
 }
-// un botón de anuncio voluntario: se apaga al primer toque (un doble toque no abre dos anuncios) y vuelve si no se ve entero
-function ppExcAnuncio(conAnuncio, gratis, sitio, premio, otro = null) {
-  // mientras se pide el anuncio tampoco se puede recoger el regalo sencillo (`otro`)
-  const apaga = v => { b.disabled = v; if (otro) otro.disabled = v; };
+// un botón de anuncio voluntario de la excursión de `id`. Lo pedido se apunta en PP_EXC_V.pide, así aguanta los repintados (vuelve el
+// otro compañero, llega la tarjeta): hasta que acabe no se pide otro anuncio ni se recoge sin doblar el regalo de ese viaje
+function ppExcAnuncio(conAnuncio, gratis, sitio, id, premio) {
   const b = ppBoton(ppTextoAnuncio(conAnuncio, gratis), 'pp-btn2 pp-anuncio', () => {
-    if (b.disabled) return;
-    apaga(true);
-    ppVerAnuncio(sitio, premio, () => apaga(false));
+    if (PP_EXC_V.pide !== null) return;   // un doble toque no abre dos anuncios
+    PP_EXC_V.pide = id;
+    b.disabled = true;
+    ppExcRepinta();
+    ppVerAnuncio(sitio, () => { PP_EXC_V.pide = null; premio(); }, () => { PP_EXC_V.pide = null; ppExcRepinta(); });
   });
+  b.disabled = PP_EXC_V.pide !== null;
   return b;
 }
 function ppExcRecoger(id, doble) {
@@ -2580,14 +2582,15 @@ function ppExcViaje(t, v) {
   if (!falta) {
     caja.appendChild(ppPfEl('h3', '', ppEsc(tr('¡{n} ha vuelto!', { n: nombre }))));
     const recoger = ppBoton(tr('RECOGER REGALO'), 'pp-btn pp-exc-recoger', () => ppExcRecoger(v.id, false));
+    recoger.disabled = PP_EXC_V.pide === v.id;
     t.appendChild(recoger);
-    if (ppHayAnuncios()) t.appendChild(ppExcAnuncio('VER ANUNCIO: REGALO DOBLE', 'GRATIS: REGALO DOBLE', 'pop-excursion-doble', () => ppExcRecoger(v.id, true), recoger));
+    if (ppHayAnuncios()) t.appendChild(ppExcAnuncio('VER ANUNCIO: REGALO DOBLE', 'GRATIS: REGALO DOBLE', 'pop-excursion-doble', v.id, () => ppExcRecoger(v.id, true)));
     return null;
   }
   caja.appendChild(ppPfEl('h3', '', ppEsc(tr('{n} está en: {s}', { n: nombre, s: sitio }))));
   const cuenta = ppPfEl('p', 'pp-exc-cuenta', ppEsc(tr('Vuelve en {t}', { t: ppExcDuracion(falta) })));
   caja.appendChild(cuenta);
-  if (ppHayAnuncios() && PP_EXCURSION_R.puedeAdelantar(v, Date.now())) t.appendChild(ppExcAnuncio('VER ANUNCIO: 1 HORA ANTES', 'GRATIS: 1 HORA ANTES', 'pop-excursion-antes', () => ppExcAdelanta(v.id)));
+  if (ppHayAnuncios() && PP_EXCURSION_R.puedeAdelantar(v, Date.now())) t.appendChild(ppExcAnuncio('VER ANUNCIO: 1 HORA ANTES', 'GRATIS: 1 HORA ANTES', 'pop-excursion-antes', v.id, () => ppExcAdelanta(v.id)));
   return { cuenta, v };
 }
 // las cuentas atrás: se paran solas al cerrar o repintar la ventana

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 53 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 54 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
 // Fans of Pop · Inglés: los textos de esta demo (los comunes de la serie están en core/idioma).
 'use strict';
 IDIOMA.add({
@@ -3195,4 +3195,51 @@ IDIOMA.add({
   'CERRAR': 'CLOSE',
   'Este móvil no puede grabarlo': "This phone can't record it",
   'VÍDEO DE TU MEJOR JUGADA': 'VIDEO OF YOUR BEST MOVE',
+});
+
+;
+// Fans of Pop · el inglés de «Crea tu nivel» (tarea 958)
+'use strict';
+IDIOMA.add({
+  'CREA UN NIVEL Y RETA': 'MAKE A LEVEL AND CHALLENGE',
+  'CREA TU NIVEL': 'MAKE A LEVEL',
+  'Crea tu nivel': 'Make a level',
+  'RETO': 'CHALLENGE',
+  'NORMAL': 'NORMAL',
+  'HIELO': 'ICE',
+  'CONCHA': 'SHELL',
+  'COHETE': 'ROCKET',
+  'BORRAR': 'ERASE',
+  'PROBAR Y RETAR': 'TRY AND SEND',
+  'Se puede pasar en {n} toques': 'Can be cleared in {n} taps',
+  'Pinta al menos {n} burbujas': 'Paint at least {n} bubbles',
+  'Toques: {n}': 'Taps: {n}',
+  'Toques: {n} · a igualar: {m}': 'Taps: {n} · to match: {m}',
+  'EMPEZAR DE NUEVO': 'START OVER',
+  'CAMBIAR EL DIBUJO': 'CHANGE THE DRAWING',
+  '¡Nivel listo!': 'Level ready!',
+  'Lo has pasado en {n} toques.': 'You cleared it in {n} taps.',
+  'A ver quién lo iguala.': 'Let us see who can match it.',
+  'ENVIAR RETO': 'SEND CHALLENGE',
+  'MEJORAR MI MARCA': 'BEAT MY SCORE',
+  'He inventado un nivel en Fans of Pop y lo paso en {n} toques. ¿Lo igualas?': 'I made a Fans of Pop level and cleared it in {n} taps. Can you match it?',
+  '¡Has ganado!': 'You won!',
+  '¡Lo has igualado!': 'You matched it!',
+  '¡Casi!': 'So close!',
+  'Había que igualar {m}.': 'The score to match was {m}.',
+  'REPETIR': 'TRY AGAIN',
+  'JUGAR OTRA VEZ': 'PLAY AGAIN',
+  'CREAR EL MÍO': 'MAKE MY OWN',
+  'Ha inventado este nivel para ti.': 'Made this level for you.',
+  'Pásalo en {n} toques o menos.': 'Clear it in {n} taps or fewer.',
+  '¡{nombre} te reta!': '{nombre} challenges you!',
+  'Alguien': 'Someone',
+  'JUGAR': 'PLAY',
+  'Este enlace no funciona': 'This link does not work',
+  'Pide que te lo manden otra vez.': 'Ask them to send it again.',
+  'VALE': 'OK',
+  'Pinta burbujas con el dedo. ¡Luego pásalo tú!': 'Paint bubbles with your finger. Then clear it!',
+  'En Amigos, toca CREA UN NIVEL Y RETA.': 'In Friends, tap MAKE A LEVEL AND CHALLENGE.',
+  'Salir': 'Leave',
+  '¡Copiado!': 'Copied!',
 });

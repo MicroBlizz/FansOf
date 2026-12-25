@@ -21,6 +21,7 @@ const PP_ATRAS_REGLA = (() => {
     if (e.pantalla === 'mapa') return 'portada';
     if (e.pantalla === 'raid') return 'raid';
     if (e.pantalla === 'relax') return 'relax';
+    if (e.pantalla === 'crea') return 'crea';
     if (e.pantalla === 'diario') return 'diario';
     if (e.pantalla === 'titulo') return 'pregunta';
     return 'nada';

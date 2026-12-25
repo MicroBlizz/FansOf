@@ -1143,6 +1143,7 @@ function ppVentanaAmigos() {
   const vidas = ppAmCabeza();
   const gracias = ppAmGraciasVistas(), sugeridos = ppAmSugeridos(), deTuNivel = ppAmDeTuNivel();
   if (gracias) t.appendChild(gracias);
+  if (ppEsPruebas()) t.appendChild(ppBoton(tr('CREA UN NIVEL Y RETA'), 'pp-btn2 pp-oro pp-am-crea', ppCreaAbre));   // tarea 958
   if (ppAmigosBote()) t.appendChild(ppBoteTarjeta());   // el bote y su tarro (tarea 756)
   t.append(ppAmRegalos(), ppAmAmigos());
   if (sugeridos) t.appendChild(sugeridos);

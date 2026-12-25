@@ -318,6 +318,7 @@ const PP_NUEVA = () => ({ v: 1, record: 0, victorias: 0, partidas: 0, vistos: {}
   ayudasDia: null,  // ayudas sin perlas de hoy en la ventanita de comprar (js/comun/tienda/ayudas-dia-reglas.js, tarea 648): { dia, anuncios, monedas: { ayuda: n } }
   duelo: { gan: 0, per: 0, fallo: 0.45, dia: '', hoy: 0 },                                    // el duelo contra el CEO (js/modos/duelo/duelo.js)
   memoria: { record: 0, partidas: 0, dia: '', hoy: 0, records: {}, mundo: 0, dif: 'normal' },   // records: Fácil y Difícil; mundo y dif: lo último elegido (tarea #141)
+  crea: null,        // «Crea tu nivel» (tarea 958): { dibujo }, el último tablero pintado
   diario: null,      // el tablero del día de hoy (tarea 963): { dia, g, toques, fin, estrellas, monedas }
   excursion: null,   // las excursiones (tarea 960): { dia, hechas, viajes: [{ id, sitio, vuelve, antes }] } (dos a la vez con la tarjeta, tarea 978)
   casita: null,      // la casita de tus compañeros (tarea 959): { puesto: { hueco: estilo }, vistos: [mueble] }

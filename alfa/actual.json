@@ -1,8 +1,8 @@
 {
- "build": 2084,
- "hash": "31f21e6",
- "fecha": "2026-12-25T13:49:22Z",
- "mensaje": "Reapply \"Pop: la tarjeta de 30 días distingue los días perdidos (tarea 971, SQL 346)\"",
+ "build": 2085,
+ "hash": "35da971",
+ "fecha": "2026-12-25T15:34:46Z",
+ "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

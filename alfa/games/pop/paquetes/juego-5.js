@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 125 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 128 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · MUNDO DE NIEVE, el catálogo de los exclusivos (tarea 857): dónde vive de verdad cada exclusivo del evento (js/comun/evento/evento.js). Lo apunta ppEventoEntregaExclusivo
 // (evento-entrega.js) en SAVE.evento.exclusivos y de ahí sale lo que se tiene:
 // · 'marco:acebo' es el marco `acebo` del perfil y 'avatar:duende', la pegatina `duende` (el avatar premiable más sencillo: el personaje del perfil es un amigo del álbum con sus cifras de
@@ -10199,6 +10199,265 @@ PP_MODOS.apunta('diario', {
   salir: () => ppSalDiario(),
   textoSalir: () => tr('Salir'),
 });
+
+;
+// Fans of Pop · CREA TU NIVEL, las reglas (tarea 958): qué se puede pintar en el tablero de 7x7, cuándo se puede retar y cómo va un nivel
+// dentro de un enlace (sin servidor): ?nivel=<casillas en base 36>-<toques a igualar>&de=<nombre>. Dominio puro; lo conecta js/modos/crea/crea.js.
+'use strict';
+const PP_CREA_R = (() => {
+  const LADO = 7, MINIMO = 6, TOPE_TOQUES = 999, NOMBRE_MAX = 20;
+  // lo que se puede poner en una casilla; la posición en la lista es el número que viaja en el enlace y `esp` el de PP_ESP
+  const PIEZAS = Object.freeze([
+    Object.freeze({ id: 'vacia', esp: 0 }),
+    Object.freeze({ id: 'normal', esp: 0 }),
+    Object.freeze({ id: 'hielo', esp: 1 }),
+    Object.freeze({ id: 'concha', esp: 2 }),
+    Object.freeze({ id: 'cohete', esp: 3 }),
+  ]);
+  const HERRAMIENTAS = Object.freeze(['normal', 'hielo', 'concha', 'cohete', 'vacia']);
+  const vacio = () => Array(LADO * LADO).fill(0);
+  const numero = id => PIEZAS.findIndex(p => p.id === id);
+  // el dibujo con esa casilla cambiada (el mismo dibujo si no cambia nada o la casilla o la herramienta no existen)
+  function pinta(dibujo, i, herramienta) {
+    const n = numero(herramienta);
+    if (n < 0 || !Number.isInteger(i) || i < 0 || i >= LADO * LADO || dibujo[i] === n) return dibujo;
+    const d = dibujo.slice(); d[i] = n; return d;
+  }
+  const cuantas = dibujo => dibujo.filter(v => v > 0).length;
+  const vale = dibujo => cuantas(dibujo) >= MINIMO;
+  // lo que necesita ppNuevoTablero: la forma, los golpes de cada burbuja y las especiales
+  const tablero = dibujo => ({ lado: LADO, mask: dibujo.map(v => (v ? 1 : 0)), need: dibujo.map(v => (v ? 1 : 0)), esp: dibujo.map(v => PIEZAS[v].esp) });
+  const toquesValen = t => Number.isInteger(t) && t >= 1 && t <= TOPE_TOQUES;
+  const nombreLimpio = s => String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, NOMBRE_MAX);
+  function codifica(dibujo) {
+    let n = 0n;
+    for (const v of dibujo) n = n * 5n + BigInt(v);
+    return n.toString(36);
+  }
+  // el dibujo de un código, o null si no es de un tablero que valga
+  function descodifica(codigo) {
+    if (!/^[0-9a-z]{1,30}$/.test(codigo)) return null;
+    let n = [...codigo].reduce((a, c) => a * 36n + BigInt(parseInt(c, 36)), 0n);
+    const d = vacio();
+    for (let i = d.length - 1; i >= 0; i--) { d[i] = Number(n % 5n); n /= 5n; }
+    return n === 0n && vale(d) ? d : null;
+  }
+  // el enlace de un reto: `base` sin query ni ancla
+  function enlace(base, dibujo, toques, de) {
+    const limpia = String(base).split('#')[0].split('?')[0];
+    const nombre = nombreLimpio(de);
+    return `${limpia}?nivel=${codifica(dibujo)}-${toques}${nombre ? '&de=' + encodeURIComponent(nombre) : ''}`;
+  }
+  // el reto que trae una cadena de búsqueda (location.search): { dibujo, toques, de }, null si no trae ninguno
+  // y { roto: true } si lo trae mal (se dice, no se calla)
+  function deUrl(search) {
+    const q = new URLSearchParams(search || ''), v = q.get('nivel');
+    if (v === null) return null;
+    const [codigo, t, ...resto] = v.split('-'), dibujo = descodifica(codigo), toques = Number(t);
+    if (!dibujo || !toquesValen(toques) || resto.length) return { roto: true };
+    return { dibujo, toques, de: nombreLimpio(q.get('de')) };
+  }
+  // cómo queda quien juega un reto frente a la marca
+  const resultado = (mios, marca) => (mios < marca ? 'mejor' : mios === marca ? 'igual' : 'peor');
+  return Object.freeze({ LADO, MINIMO, PIEZAS, HERRAMIENTAS, vacio, pinta, cuantas, vale, tablero, codifica, descodifica, enlace, deUrl, resultado, nombreLimpio });
+})();
+if (typeof module !== 'undefined') module.exports = PP_CREA_R;
+
+;
+// Fans of Pop · CREA TU NIVEL (tarea 958): pintas un tablero con el dedo, lo pasas y retas a alguien con un enlace a igualar tus toques.
+// Sin corazones, sin premios y sin límite de toques. Se entra por Amigos; el último dibujo se guarda en SAVE.crea.
+// Las reglas puras, en js/modos/crea/crea-reglas.js; el reto y el enlace, en js/modos/crea/crea-reto.js. De momento solo en la alfa y en localhost.
+'use strict';
+// { fase: 'pinta' | 'juega', dibujo, herramienta, T, minimo, reto (null si es tuyo), pintando }
+let PP_CREA = null;
+const PP_CREA_X = Object.freeze({ x: 490, y: 62, r: 34 });
+const PP_CREA_NOMBRES = Object.freeze({ normal: 'NORMAL', hielo: 'HIELO', concha: 'CONCHA', cohete: 'COHETE', vacia: 'BORRAR' });
+const PP_CREA_ICONOS = Object.freeze({ hielo: 'i-copo', concha: 'i-concha', cohete: 'i-cohete' });
+function ppCreaTablero(dibujo) {
+  const { lado, mask, need, esp } = PP_CREA_R.tablero(dibujo);
+  return ppNuevoTablero({ g: 0, mundo: 0, lado, mask, need, esp, opt: [], limite: 9999, amigos: 0, jefe: false }, { equipo: [] });
+}
+function ppCreaAbre() {
+  if (PP_CARGA.espera(PP_CARGA.deMundo(0), ppCreaAbre)) return;
+  const guardado = SAVE.crea && PP_CREA_R.descodifica(SAVE.crea.dibujo);
+  PP_CREA = { fase: 'pinta', dibujo: guardado || PP_CREA_R.vacio(), herramienta: 'normal', T: null, minimo: null, reto: null, pintando: false };
+  ppCierra(); ppIrA('crea'); ppCreaPinta(); ppTutorial('crea');
+}
+function ppCreaSal() { PP_CREA = null; $pp('#pp-crea').hidden = true; ppCierra(); ppIrA('titulo'); }
+// deja de jugar y vuelve a pintar (con lo que haya en el dibujo)
+function ppCreaPinta() {
+  const C = PP_CREA;
+  C.fase = 'pinta'; C.reto = null; PP_FX.celdas = {};
+  ppCreaRehaz(); ppCreaCuenta(); ppCreaPanel();
+}
+function ppCreaRehaz() { PP_CREA.T = ppCreaTablero(PP_CREA.dibujo); }
+// los toques con los que se puede pasar lo pintado (al soltar el dedo, no en cada casilla)
+function ppCreaCuenta() {
+  const C = PP_CREA, T = C.T;
+  C.minimo = PP_CREA_R.vale(C.dibujo) ? ppOptimo(T.n, T.mask, Array.from(T.up), 80000, T.esp).length : null;
+}
+function ppCreaJuega(reto = null) {
+  const C = PP_CREA;
+  C.fase = 'juega'; C.reto = reto; PP_FX.celdas = {}; PP_FX.parts = [];
+  ppCreaRehaz(); ppCierra(); ppCreaPanel(); ppFxEntraSala(C.T);
+}
+/* ---------- los toques del lienzo (los llama js/principal.js) ---------- */
+function ppCreaAbajo(lx, ly) {
+  if (Math.hypot(lx - PP_CREA_X.x, ly - PP_CREA_X.y) <= PP_CREA_X.r + 6) { play('select'); ppCreaSal(); return; }
+  if (PP_CREA.fase === 'juega') { ppCreaPop(ppCeldaEn(ppGeom(PP_CREA.T.n), lx, ly)); return; }
+  PP_CREA.pintando = true; ppCreaMueve(lx, ly);
+}
+function ppCreaMueve(lx, ly) {
+  const C = PP_CREA; if (!C || C.fase !== 'pinta' || !C.pintando) return;
+  const d = PP_CREA_R.pinta(C.dibujo, ppCeldaEn(ppGeom(PP_CREA_R.LADO), lx, ly), C.herramienta);
+  if (d === C.dibujo) return;
+  C.dibujo = d; PP_FX.celdas = {}; ppCreaRehaz(); play('select');
+}
+function ppCreaArriba() {
+  const C = PP_CREA; if (!C || !C.pintando) return;
+  C.pintando = false;
+  SAVE.crea = { dibujo: PP_CREA_R.codifica(C.dibujo) }; ppGuarda();
+  ppCreaCuenta(); ppCreaPanel();
+}
+function ppCreaPop(i) {
+  const T = PP_CREA.T;
+  if (i < 0 || !T.mask[i] || T.hecho) return;
+  const r = ppToca(T, i); if (!r) return;
+  ppFxToque(T, i, r); ppCreaPanel();
+  if (!r.hecho) return;
+  ppFxConfeti(T); play('ppVictoria');
+  setTimeout(() => { if (PP_CREA && PP_CREA.T === T) ppCreaFin(); }, 900);
+}
+/* ---------- los botones de abajo ---------- */
+function ppCreaPieza(id) {
+  const b = ppBoton('', 'pp-crea-pieza' + (PP_CREA.herramienta === id ? ' pp-puesta' : ''), () => { PP_CREA.herramienta = id; ppCreaPanel(); });
+  const ico = PP_CREA_ICONOS[id];
+  b.innerHTML = `${ico ? ppIcono(ico, 58, '#7fd0ff') : `<i class="pp-crea-${id}"></i>`}<span>${tr(PP_CREA_NOMBRES[id])}</span>`;
+  return b;
+}
+function ppCreaTexto(texto) { const p = document.createElement('p'); p.className = 'pp-crea-texto'; p.textContent = texto; return p; }
+function ppCreaPanel() {
+  const C = PP_CREA, panel = $pp('#pp-crea');
+  panel.hidden = false; panel.replaceChildren();
+  if (C.fase === 'juega') {
+    panel.append(ppCreaTexto(C.reto ? tr('Toques: {n} · a igualar: {m}', { n: C.T.toques, m: C.reto.toques }) : tr('Toques: {n}', { n: C.T.toques })));
+    panel.append(ppBoton(tr('EMPEZAR DE NUEVO'), 'pp-btn2 pp-azul', () => ppCreaJuega(C.reto)));
+    if (!C.reto) panel.append(ppBoton(tr('CAMBIAR EL DIBUJO'), 'pp-btn2 pp-azul', ppCreaPinta));
+    return;
+  }
+  const fila = document.createElement('div'); fila.className = 'pp-crea-piezas';
+  fila.append(...PP_CREA_R.HERRAMIENTAS.map(ppCreaPieza));
+  const listo = C.minimo !== null;
+  const jugar = ppBoton(tr('PROBAR Y RETAR'), 'pp-btn', () => ppCreaJuega());
+  jugar.disabled = !listo;
+  panel.append(fila, ppCreaTexto(listo ? tr('Se puede pasar en {n} toques', { n: C.minimo }) : tr('Pinta al menos {n} burbujas', { n: PP_CREA_R.MINIMO })), jugar);
+}
+/* ---------- dibujo ---------- */
+function ppCreaPintaRejilla(c, g) {
+  c.save();
+  c.fillStyle = 'rgba(255,255,255,0.72)'; c.beginPath(); c.roundRect(g.x - 14, g.y - 14, g.lado + 28, g.lado + 28, 36); c.fill();
+  c.lineWidth = 3; c.strokeStyle = '#ff9ac8'; c.setLineDash([8, 8]);
+  PP_CREA.dibujo.forEach((v, i) => {
+    if (v) return;
+    const [cx, cy] = ppCentro(g, i); c.beginPath(); c.arc(cx, cy, g.celda * 0.34, 0, Math.PI * 2); c.stroke();
+  });
+  c.restore();
+}
+// las burbujas pintadas, sin bandeja: mientras se dibuja se ve la rejilla entera
+function ppCreaPintaBurbujas(c, t) {
+  const T = PP_CREA.T, g = ppGeom(T.n), r = g.celda * 0.44, estilo = PP_POPS_JUEGO.estiloCon(ppEstiloDeTablero(T), 0, T.pop);
+  ppCreaPintaRejilla(c, g);
+  for (let i = 0; i < T.up.length; i++) {
+    if (!T.mask[i]) continue;
+    const [cx, cy] = ppCentro(g, i);
+    ppBurbuja(c, cx, cy, r, i, T.n, T.up[i], null, false, false, t, estilo);
+    if (estilo && estilo.caritas) ppCaritaEnBurbuja(c, cx, cy, r, i, T, t, estilo.caritas, T.up[i]);
+    if (ppEspecialVista(T.up[i], T.esp ? T.esp[i] : 0)) ppEspecial(c, cx, cy, r, i, T, t);
+  }
+}
+function ppPintaCrea(c, t) {
+  ppPintaFondo(c, PP_MUNDOS[0].fondo, t);
+  if (PP_CREA.fase === 'pinta') ppCreaPintaBurbujas(c, t); else ppPintaTablero(c, PP_CREA.T, t);
+  c.save(); c.lineWidth = 5;
+  c.fillStyle = '#ff6fb0'; c.strokeStyle = '#fff'; c.beginPath(); c.roundRect(24, 32, 390, 60, 30); c.fill(); c.stroke();
+  ppTexto(c, tr(PP_CREA.reto ? 'RETO' : 'CREA TU NIVEL'), 219, 63, 30, '#fff', 'center', '#a8326c');
+  const { x, y, r } = PP_CREA_X;
+  c.fillStyle = '#3f9fe0'; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); c.stroke();
+  c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 11, y - 11); c.lineTo(x + 11, y + 11); c.moveTo(x + 11, y - 11); c.lineTo(x - 11, y + 11); c.stroke();
+  c.restore();
+  ppPintaEfectos(c, t);
+}
+// el puerto del modo (js/comun/pantallas/modos.js)
+PP_MODOS.apunta('crea', {
+  tablero: () => PP_CREA && PP_CREA.T,
+  estado: () => ({ fin: null, empezado: true }),
+  salir: () => ppCreaSal(),
+  textoSalir: () => tr('Salir'),
+});
+
+;
+// Fans of Pop · CREA TU NIVEL, el reto (tarea 958): la ventana al pasar un nivel, el envío del enlace y lo que pasa al abrir un enlace
+// de otra persona (?nivel=). El tablero y el dibujo, en js/modos/crea/crea.js; el formato del enlace, en js/modos/crea/crea-reglas.js.
+'use strict';
+// en la app la página es local: el enlace tiene que apuntar a la web
+const ppCreaBase = () => (appPuedeCompartir() ? PP_VIC_WEB : location.href);
+function ppCreaFin() {
+  if (PP_CREA.reto) ppCreaFinReto(); else ppCreaFinMio();
+}
+function ppCreaFinMio() {
+  const n = PP_CREA.T.toques;
+  const t = ppAbre(`<h2>${tr('¡Nivel listo!')}</h2><p class="pp-sub">${tr('Lo has pasado en {n} toques.', { n })}</p><p class="pp-sub">${tr('A ver quién lo iguala.')}</p>`);
+  const enviar = ppBoton(tr('ENVIAR RETO'), 'pp-btn', () => { play('select'); ppCreaEnvia(n, enviar); });
+  t.append(enviar,
+    ppBoton(tr('MEJORAR MI MARCA'), 'pp-btn2 pp-azul', () => ppCreaJuega()),
+    ppBoton(tr('CAMBIAR EL DIBUJO'), 'pp-btn2 pp-azul', () => { ppCierra(); ppCreaPinta(); }));
+}
+// comparte el enlace con el menú del móvil; sin él, lo copia
+function ppCreaEnvia(toques, boton) {
+  const url = PP_CREA_R.enlace(ppCreaBase(), PP_CREA.dibujo, toques, PP_MI.nombreCuenta());
+  const texto = tr('He inventado un nivel en Fans of Pop y lo paso en {n} toques. ¿Lo igualas?', { n: toques });
+  const copia = () => ppCreaCopia(texto + ' ' + url, boton);
+  if (appPuedeCompartir()) { appCompartir(texto, url).then(abierto => { if (!abierto) copia(); }); return; }
+  if (!navigator.share) { copia(); return; }
+  navigator.share({ title: 'Fans of Pop', text: texto, url }).catch(e => { if (!e || e.name !== 'AbortError') copia(); });
+}
+// sin menú de compartir: se copia el mensaje con su enlace; si tampoco deja copiar, se enseña el enlace
+function ppCreaCopia(mensaje, boton) {
+  const falla = e => {
+    console.warn('[crea] no se ha podido copiar el reto', e);
+    const p = ppCreaTexto(mensaje); p.classList.add('pp-crea-copia'); boton.after(p);
+  };
+  if (!navigator.clipboard) { falla(new Error('sin portapapeles')); return; }
+  navigator.clipboard.writeText(mensaje).then(() => { boton.textContent = tr('¡Copiado!'); }, falla);
+}
+function ppCreaFinReto() {
+  const { reto, T } = PP_CREA, que = PP_CREA_R.resultado(T.toques, reto.toques);
+  const titulo = { mejor: '¡Has ganado!', igual: '¡Lo has igualado!', peor: '¡Casi!' }[que];
+  const t = ppAbre(`<h2>${tr(titulo)}</h2><p class="pp-sub">${tr('Lo has pasado en {n} toques.', { n: T.toques })}</p><p class="pp-sub">${tr('Había que igualar {m}.', { m: reto.toques })}</p>`);
+  t.append(ppBoton(tr(que === 'peor' ? 'REPETIR' : 'JUGAR OTRA VEZ'), 'pp-btn', () => ppCreaJuega(reto)),
+    ppBoton(tr('CREAR EL MÍO'), 'pp-btn2 pp-azul', ppCreaAbre),
+    ppBoton(tr('Portada'), 'pp-btn2 pp-volver', ppCreaSal));
+}
+// abre el reto de un enlace: la presentación y, al pulsar JUGAR, el tablero
+function ppCreaAbreReto(reto) {
+  if (PP_CARGA.espera(PP_CARGA.deMundo(0), () => ppCreaAbreReto(reto))) return;
+  PP_CREA = { fase: 'juega', dibujo: reto.dibujo, herramienta: 'normal', T: ppCreaTablero(reto.dibujo), minimo: null, reto, pintando: false };
+  ppCierra(); ppIrA('crea'); ppCreaPanel();
+  const t = ppAbre(`<h2 id="pp-crea-quien"></h2><p class="pp-sub">${tr('Ha inventado este nivel para ti.')}</p><p class="pp-sub">${tr('Pásalo en {n} toques o menos.', { n: reto.toques })}</p>`);
+  $pp('#pp-crea-quien').textContent = tr('¡{nombre} te reta!', { nombre: reto.de || tr('Alguien') });   // el nombre viene del enlace: como texto, nunca como HTML
+  t.appendChild(ppBoton(tr('JUGAR'), 'pp-btn', () => ppCreaJuega(reto)));
+}
+function ppCreaEnlaceArranca() {
+  const reto = PP_CREA_R.deUrl(location.search);
+  if (!reto || !ppEsPruebas()) return;
+  const u = new URL(location.href); u.searchParams.delete('nivel'); u.searchParams.delete('de');
+  history.replaceState(null, '', u.toString());   // al recargar no se vuelve a abrir
+  setTimeout(() => {
+    if (!reto.roto) { ppCreaAbreReto(reto); return; }
+    const t = ppAbre(`<h2>${tr('Este enlace no funciona')}</h2><p class="pp-sub">${tr('Pide que te lo manden otra vez.')}</p>`);
+    t.appendChild(ppBoton(tr('VALE'), 'pp-btn', ppCierra));
+  }, 1500);
+}
 
 ;
 // Fans of Pop · MEMORIA (fase 4 de la propuesta, 30-10-2026): el «Simón dice» del pop-it. Las burbujas se hunden en orden, cada

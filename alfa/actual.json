@@ -1,8 +1,8 @@
 {
- "build": 2086,
- "hash": "ee4b888",
- "fecha": "2026-12-25T18:01:33Z",
- "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
+ "build": 2087,
+ "hash": "cf8b5ff",
+ "fecha": "2026-12-25T19:11:10Z",
+ "mensaje": "Pop: Lola ya no tapa textos en la presentación del mundo ni en el aviso de gorros (tarea 985)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

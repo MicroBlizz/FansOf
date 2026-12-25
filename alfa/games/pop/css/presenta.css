@@ -18,14 +18,14 @@
 .pp-pre-tira span { width: 28px; height: 28px; border-radius: 50%; box-sizing: border-box; background: rgba(255, 255, 255, 0.55); border: 3px solid #fff; }
 .pp-pre-tira .pp-pre-hecho { background: #ffcf3a; border-color: #c27a00; }
 .pp-pre-tira .pp-pre-aqui { width: 46px; height: 46px; background: #ff4f9a; border: 5px solid #fff; box-shadow: 0 0 0 6px rgba(255, 79, 154, 0.35); animation: pp-late 1.2s ease-in-out infinite; }
-.pp-pre-lola { top: 420px; display: flex; justify-content: center; }
-.pp-pre-lola .pp-ico { width: 170px !important; height: 170px !important; animation: pp-bota 0.9s ease-in-out infinite; }
-.pp-pre-tarjetas { top: 610px; display: flex; flex-direction: column; gap: 14px; }
-.pp-pre-tarjeta { display: flex; gap: 14px; align-items: center; text-align: left; background: #fff; border-radius: 30px; padding: 14px 18px;
+.pp-pre-lola { top: 464px; display: flex; justify-content: center; }   /* debajo de «Región N · mundo N de 10», sin taparlo (tarea 985) */
+.pp-pre-lola .pp-ico { width: 104px !important; height: 104px !important; animation: pp-bota 0.9s ease-in-out infinite; }
+.pp-pre-tarjetas { top: 580px; display: flex; flex-direction: column; gap: 10px; }
+.pp-pre-tarjeta { display: flex; gap: 14px; align-items: center; text-align: left; background: #fff; border-radius: 30px; padding: 8px 16px;
   border: 5px solid #8eeee4; box-shadow: 0 6px 0 #22b8b0; }
 .pp-pre-tarjeta .pp-ico { flex: none; }
 .pp-pre-tarjeta b { display: block; color: #11807a; font-size: 22px; letter-spacing: 1px; }
-.pp-pre-tarjeta span { display: block; font-size: 24px; line-height: 1.2; color: #7a4a8a; }
+.pp-pre-tarjeta span { display: block; font-size: 22px; line-height: 1.2; color: #7a4a8a; }
 .pp-pre-tarjeta.pp-pre-jefe { border-color: #ffe36e; box-shadow: 0 6px 0 #ffb800; }
 .pp-pre-tarjeta.pp-pre-jefe b { color: #c27a00; }
 .pp-pre-toca { left: 70px; right: 70px; bottom: 44px; height: 104px; margin: 0; padding: 0; border: 0; border-radius: 52px; cursor: pointer;

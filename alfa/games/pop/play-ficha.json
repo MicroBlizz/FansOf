@@ -1,26 +1,39 @@
 {
- "provisional": "Ficha provisional de Claude para Arkioner (07-12-2026, tarea 243) para abrir la prueba cerrada; Pepins la sustituye con la suya (tarea 245).",
- "detalles": {
-  "contactWebsite": "https://fansof.games"
- },
- "idiomas": {
-  "es-ES": {
-   "title": "Fans Of: Pop",
-   "short": "Revienta burbujas kawaii, rescata a tus amigos y llena tu equipo.",
-   "full": "Revienta burbujas, libera a los amigos atrapados y súbelos a tu equipo. En Fans Of Pop cada nivel es un tablero de burbujas de colores con pocos toques: piensa cuál reventar primero y saca las tres estrellas.\n\nLos amigos que rescatas no se quedan mirando: cada uno tiene su ayuda y juntos forman tu equipo para los niveles más difíciles.\n\nQUÉ TE ESPERA\n• Niveles de burbujas con mundos nuevos, cada uno con su burbuja y sus formas.\n• Amigos de gelatina para rescatar, coleccionar y llevar en tu equipo.\n• Duelos por turnos contra el CEO y contra otras personas.\n• Modo Memoria con su reto del día.\n• Rankings, corazones entre amigos y cofres con premios.\n• En español y en inglés.\n\nBurbujas, dulces y mucho humor. Fans Of Pop forma parte de la serie Fans Of, de Microblizz."
+  "detalles": {
+    "contactWebsite": "https://fansof.games"
   },
-  "en-US": {
-   "title": "Fans Of: Pop",
-   "short": "Pop kawaii bubbles, rescue your friends and build your team.",
-   "full": "Pop bubbles, free your trapped friends and bring them onto your team. In Fans Of Pop every level is a board of colorful bubbles and only a few taps: think about which one to pop first and get all three stars.\n\nThe friends you rescue don't just watch: each one has its own power, and together they form your team for the hardest levels.\n\nWHAT AWAITS YOU\n• Bubble levels across new worlds, each with its own bubble and shapes.\n• Jelly friends to rescue, collect and take on your team.\n• Turn-based duels against the CEO and against other people.\n• Memory mode with its daily challenge.\n• Rankings, hearts between friends and chests with rewards.\n• In Spanish and English.\n\nBubbles, sweets and lots of humor. Fans Of Pop is part of the Fans Of series by Microblizz."
+  "idiomas": {
+    "es-ES": {
+      "title": "Fans Of: Pop, burbujas kawaii",
+      "short": "Burbujas adorables, amigos que coleccionar y puzles para relajarte pensando.",
+      "full": "Haz pop, piensa y sonríe. Cada nivel es un tablero de burbujas de colores con pocos toques: elige bien cuál reventar primero y consigue las tres estrellas.\n\nPor el camino rescatas amigos adorables. Cada uno tiene su propia ayuda, y con ellos formas el equipo que te saca de los niveles difíciles.\n\nQUÉ TE ESPERA\n• 30 mundos dulces, con burbujas y formas que van cambiando.\n• Un álbum de amigos para coleccionar y subir de nivel.\n• Duelos por turnos contra el CEO y contra otras personas.\n• Modo Memoria: repite la melodía, con un reto nuevo cada día.\n• Corazones que regalar a tus amigas y amigos, rankings y cofres con premios.\n• Una foto de cada victoria para compartir.\n• En español y en inglés.\n\nIdeal para un ratito en el sofá o en el autobús. Incluye compras dentro de la aplicación."
+    },
+    "en-US": {
+      "title": "Fans Of: Pop, kawaii bubbles",
+      "short": "Cute bubbles, friends to collect and puzzles to unwind while you think.",
+      "full": "Pop, think and smile. Every level is a board of colourful bubbles and only a few taps: choose wisely which one to pop first and earn all three stars.\n\nAlong the way you rescue adorable friends. Each one has a special power, and together they form the team that gets you through the hard levels.\n\nWHAT AWAITS YOU\n• 30 sweet worlds, with bubbles and shapes that keep changing.\n• An album of friends to collect and level up.\n• Turn-based duels against the CEO and against other players.\n• Memory mode: repeat the tune, with a new challenge every day.\n• Hearts to send your friends, rankings and chests with rewards.\n• A photo of every victory to share.\n• In Spanish and English.\n\nPerfect for a little break on the sofa or on the bus. Includes in-app purchases."
+    }
+  },
+  "imagenes": {
+    "icono": "games/pop/img/icono-512.png",
+    "grafico": "biblioteca/anuncios/pop.jpg",
+    "capturas": {
+      "es-ES": [
+        "biblioteca/play/pop/es/1-tablero.jpg",
+        "biblioteca/play/pop/es/2-album.jpg",
+        "biblioteca/play/pop/es/3-camino.jpg",
+        "biblioteca/play/pop/es/4-duelo.jpg",
+        "biblioteca/play/pop/es/5-memoria.jpg",
+        "biblioteca/play/pop/es/6-victoria.jpg"
+      ],
+      "en-US": [
+        "biblioteca/play/pop/en/1-tablero.jpg",
+        "biblioteca/play/pop/en/2-album.jpg",
+        "biblioteca/play/pop/en/3-camino.jpg",
+        "biblioteca/play/pop/en/4-duelo.jpg",
+        "biblioteca/play/pop/en/5-memoria.jpg",
+        "biblioteca/play/pop/en/6-victoria.jpg"
+      ]
+    }
   }
- },
- "imagenes": {
-  "icono": "games/pop/img/icono-512.png",
-  "grafico": "biblioteca/anuncios/pop.jpg",
-  "capturas": [
-   "biblioteca/capturas/pop-1.jpg",
-   "biblioteca/capturas/pop-2.jpg"
-  ]
- }
 }

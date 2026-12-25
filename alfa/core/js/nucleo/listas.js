@@ -48,6 +48,7 @@
     'js/sistema/cola.js',         // la cola sin conexión: lo que se manda al servidor cuando hay red (COLA.crea)
     'js/sistema/pagos.js',         // compras con dinero real dentro de la app de Android (Google Play Billing); en la web no hace nada
     'js/sistema/pagos-web.js',     // compras con euros en la web, con Paddle (tras el grifo pago-web): lo entrega el mismo servidor
+    'js/sistema/compartir.js',     // el menú de compartir de Android dentro de la app (appCompartir); en la web no hace nada
     'js/sistema/alfa-puerta-reglas.js',   // las reglas de la puerta de probadores: adónde va quien no puede jugar la alfa (ADR 441); antes de alfa.js
     'js/sistema/alfa.js',         // solo en /alfa/: la franja «ALFA» y la puerta de probadores
     'js/sistema/economia-sombra.js', // modo sombra: el servidor apunta lo que se gana y se gasta, para compararlo (PLAN-CUENTAS, fase 1)
@@ -123,6 +124,7 @@
     'js/sistema/cola.js',          // la cola sin conexión: lo que se manda al servidor cuando hay red (COLA.crea)
     'js/sistema/pagos.js',         // compras con dinero real en la app de Android (Google Play Billing): lo entrega el servidor (productos.entrega = el juego)
     'js/sistema/pagos-web.js',     // compras con euros en la web, con Paddle (tras el grifo pago-web)
+    'js/sistema/compartir.js',     // el menú de compartir de Android dentro de la app (appCompartir); en la web no hace nada
     'js/sistema/derechos.js',      // lo que la cuenta tiene comprado para siempre en un juego ligero, con copia en el navegador (DERECHOS.crea)
     'js/sistema/alfa-puerta-reglas.js',   // las reglas de la puerta de probadores: adónde va quien no puede jugar la alfa (ADR 441); antes de alfa.js
     'js/sistema/alfa.js',          // solo en /alfa/: la franja «ALFA» y la puerta de probadores

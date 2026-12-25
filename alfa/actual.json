@@ -1,8 +1,8 @@
 {
- "build": 2069,
- "hash": "bfb2bb0",
- "fecha": "2026-12-25T00:31:04Z",
- "mensaje": "Pop: en Relax los tableros crecen hasta 7x7 y hay 10 gratis al día, +5 por anuncio (tarea 970, solo alfa)",
+ "build": 2070,
+ "hash": "126244d",
+ "fecha": "2026-12-25T01:18:56Z",
+ "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

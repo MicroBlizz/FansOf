@@ -19,8 +19,8 @@ const PP_REDES = Object.freeze((() => {
     return { cobradas, salio };
   }
   const pendientes = g => { const c = limpio(g).cobradas; return LISTA.filter(r => !c[r.id]); };
-  // qué botones salen: solo en la alfa y en localhost, y nunca a quien el juego sabe que es menor
-  const visibles = ({ pruebas, edad, guardado }) => (pruebas && edad !== 'menor' ? pendientes(guardado) : []);
+  // qué botones salen: los pendientes de cobrar, y nunca a quien el juego sabe que es menor
+  const visibles = ({ edad, guardado }) => (edad !== 'menor' ? pendientes(guardado) : []);
   // el juego se ha ido a la red `id`
   function sale(g, id) {
     if (!existe(id)) return error('no_existe');

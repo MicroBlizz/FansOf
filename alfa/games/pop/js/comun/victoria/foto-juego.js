@@ -1,7 +1,7 @@
 // Fans of Pop · LA FOTO DE VICTORIA (tarea 961, ADR 454): al abrirse la victoria de un nivel de un mundo se pinta una imagen con el fondo y el
 // marco de ese mundo, las estrellas, el nivel y el compañero equipado, y COMPARTIR la manda por el móvil. Se prepara antes del toque porque el
 // navegador solo deja compartir justo después de tocar. Las medidas, en js/comun/victoria/foto-reglas.js.
-// Solo en la alfa y en desarrollo (ppEsPruebas) hasta que Pepins la dé por buena. En la app de Android sigue yendo el texto: falta usar su plugin Compartir.
+// En la web va por navigator.share y en la app de Android por su plugin Compartir (core/js/sistema/compartir.js).
 'use strict';
 const ppFotoCarga = src => new Promise((ok, mal) => {
   const im = new Image();
@@ -69,15 +69,22 @@ async function ppFotoPinta(T) {
   if (!png) throw new Error('el lienzo no da imagen');
   return new File([png], 'fans-of-pop.png', { type: 'image/png' });
 }
+// ¿este móvil sabe mandar una imagen? (la app, con su plugin; el navegador, con canShare)
+const ppFotoSeManda = () => appPuedeCompartir() || !!navigator.canShare;
 // se llama al pintar el botón COMPARTIR: deja la foto lista en T.foto (nada si no toca o el móvil no comparte ficheros)
 function ppFotoPrepara(T) {
-  if (!ppEsPruebas() || T.fotoPedida || !navigator.canShare || !ppVicMarcoImg(T)) return;
+  if (T.fotoPedida || !ppFotoSeManda() || !ppVicMarcoImg(T)) return;
   T.fotoPedida = true;
   ppFotoPinta(T).then(f => { T.foto = f; }, e => console.warn('foto de victoria: no sale, se comparte el texto', e));
 }
 // comparte la foto con el texto; devuelve false si no hay foto que mandar. `siFalla`: qué hacer si el móvil la rechaza
 function ppFotoComparte(T, texto, siFalla) {
-  if (!T.foto || !navigator.canShare({ files: [T.foto] })) return false;
+  if (!T.foto) return false;
+  if (appPuedeCompartir()) {
+    appCompartir(texto, '', T.foto, T.foto.name).then(abierto => { if (!abierto) siFalla(); });
+    return true;
+  }
+  if (!navigator.canShare || !navigator.canShare({ files: [T.foto] })) return false;
   navigator.share({ files: [T.foto], title: 'Fans of Pop', text: texto }).catch(e => {
     if (e && e.name === 'AbortError') return;   // la persona ha cerrado el menú de compartir
     console.warn('foto de victoria: el móvil no la deja compartir', e);

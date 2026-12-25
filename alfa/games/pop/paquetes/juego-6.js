@@ -647,8 +647,8 @@ const PP_REDES = Object.freeze((() => {
     return { cobradas, salio };
   }
   const pendientes = g => { const c = limpio(g).cobradas; return LISTA.filter(r => !c[r.id]); };
-  // qué botones salen: solo en la alfa y en localhost, y nunca a quien el juego sabe que es menor
-  const visibles = ({ pruebas, edad, guardado }) => (pruebas && edad !== 'menor' ? pendientes(guardado) : []);
+  // qué botones salen: los pendientes de cobrar, y nunca a quien el juego sabe que es menor
+  const visibles = ({ edad, guardado }) => (edad !== 'menor' ? pendientes(guardado) : []);
   // el juego se ha ido a la red `id`
   function sale(g, id) {
     if (!existe(id)) return error('no_existe');
@@ -691,7 +691,7 @@ function ppRedesAbre(red) {
 
 // pinta la franja sobre JUGAR / SEGUIR con las redes que aún tienen premio; sin ninguna, no hay franja
 function ppRedesPinta() {
-  const hay = PP_REDES.visibles({ pruebas: ppEsPruebas(), edad: SAVE.edad, guardado: SAVE.redes });
+  const hay = PP_REDES.visibles({ edad: SAVE.edad, guardado: SAVE.redes });
   let caja = $pp('#pp-redes');
   if (!hay.length) { if (caja) caja.remove(); return; }
   if (!caja) {
@@ -709,7 +709,7 @@ function ppRedesPinta() {
 // al volver (o al abrir la portada con una visita sin cobrar): el premio se da ya y la ventana solo lo enseña
 function ppRedesCobra() {
   const r = PP_REDES.vuelve(SAVE.redes);
-  if (!r.ok || !ppEsPruebas()) return;
+  if (!r.ok) return;
   SAVE.redes = r.guardado;
   ppDaInfinitas(r.minutos);   // guarda la partida
   ppRedesPinta();
@@ -718,7 +718,7 @@ function ppRedesCobra() {
 }
 
 function ppRedesPortada() {
-  if (PP_REDES.visibles({ pruebas: ppEsPruebas(), edad: SAVE.edad, guardado: SAVE.redes }).length) ppRedesCobra();
+  if (PP_REDES.visibles({ edad: SAVE.edad, guardado: SAVE.redes }).length) ppRedesCobra();
   ppRedesPinta();
 }
 
@@ -1864,7 +1864,7 @@ if (typeof module !== 'undefined') module.exports = PP_FOTO_REGLAS;
 // Fans of Pop · LA FOTO DE VICTORIA (tarea 961, ADR 454): al abrirse la victoria de un nivel de un mundo se pinta una imagen con el fondo y el
 // marco de ese mundo, las estrellas, el nivel y el compañero equipado, y COMPARTIR la manda por el móvil. Se prepara antes del toque porque el
 // navegador solo deja compartir justo después de tocar. Las medidas, en js/comun/victoria/foto-reglas.js.
-// Solo en la alfa y en desarrollo (ppEsPruebas) hasta que Pepins la dé por buena. En la app de Android sigue yendo el texto: falta usar su plugin Compartir.
+// En la web va por navigator.share y en la app de Android por su plugin Compartir (core/js/sistema/compartir.js).
 'use strict';
 const ppFotoCarga = src => new Promise((ok, mal) => {
   const im = new Image();
@@ -1932,15 +1932,22 @@ async function ppFotoPinta(T) {
   if (!png) throw new Error('el lienzo no da imagen');
   return new File([png], 'fans-of-pop.png', { type: 'image/png' });
 }
+// ¿este móvil sabe mandar una imagen? (la app, con su plugin; el navegador, con canShare)
+const ppFotoSeManda = () => appPuedeCompartir() || !!navigator.canShare;
 // se llama al pintar el botón COMPARTIR: deja la foto lista en T.foto (nada si no toca o el móvil no comparte ficheros)
 function ppFotoPrepara(T) {
-  if (!ppEsPruebas() || T.fotoPedida || !navigator.canShare || !ppVicMarcoImg(T)) return;
+  if (T.fotoPedida || !ppFotoSeManda() || !ppVicMarcoImg(T)) return;
   T.fotoPedida = true;
   ppFotoPinta(T).then(f => { T.foto = f; }, e => console.warn('foto de victoria: no sale, se comparte el texto', e));
 }
 // comparte la foto con el texto; devuelve false si no hay foto que mandar. `siFalla`: qué hacer si el móvil la rechaza
 function ppFotoComparte(T, texto, siFalla) {
-  if (!T.foto || !navigator.canShare({ files: [T.foto] })) return false;
+  if (!T.foto) return false;
+  if (appPuedeCompartir()) {
+    appCompartir(texto, '', T.foto, T.foto.name).then(abierto => { if (!abierto) siFalla(); });
+    return true;
+  }
+  if (!navigator.canShare || !navigator.canShare({ files: [T.foto] })) return false;
   navigator.share({ files: [T.foto], title: 'Fans of Pop', text: texto }).catch(e => {
     if (e && e.name === 'AbortError') return;   // la persona ha cerrado el menú de compartir
     console.warn('foto de victoria: el móvil no la deja compartir', e);
@@ -1999,6 +2006,10 @@ function ppVictoriaCompartir(T, b) {
   const texto = ppVictoriaTextoCompartir(T);
   play('select');
   if (ppFotoComparte(T, texto + ' ' + PP_VIC_WEB, () => ppVictoriaCopia(texto, b))) return;
+  if (appPuedeCompartir()) {   // en la app, sin foto: el texto, con el menú de Android
+    appCompartir(texto, PP_VIC_WEB).then(abierto => { if (!abierto) ppVictoriaCopia(texto, b); });
+    return;
+  }
   if (!navigator.share) { ppVictoriaCopia(texto, b); return; }
   navigator.share({ title: 'Fans of Pop', text: texto, url: PP_VIC_WEB }).catch(e => {
     if (!e || e.name !== 'AbortError') ppVictoriaCopia(texto, b);   // AbortError: la persona ha cerrado el menú

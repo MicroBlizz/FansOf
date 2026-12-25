@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-6.js (construir, ADR 276): 50 archivos; la tabla de líneas va en games/pop/paquetes/juego-6.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-6.js (construir, ADR 276): 53 archivos; la tabla de líneas va en games/pop/paquetes/juego-6.js.lineas.json
 // Fans of Pop · PANTALLAS: qué se ve ahora (portada, camino o nivel), las ventanas en HTML (amigo rescatado, nivel superado,
 // descanso, sin corazones, final, cómo se juega) y el TUTORIAL DE LOLA: su bocadillo abajo, que explica los primeros niveles
 // paso a paso (Daniel, 30-10-2026: «no tengo ni idea de jugar»). El lienzo pinta detrás; todo esto va en la capa #pp-ui.
@@ -1095,6 +1095,7 @@ const PP_TUTO = {
   monedas: [{ t: '¡Monedas! Las ganas al pasar niveles nuevos.' }],
   diario: [{ t: 'Uno al día, igual para todos. ¡Solo un intento!' }],
   dorado: [{ t: '¡Un nivel dorado! Gánalo hoy y te doy el doble.' }],
+  excursion: [{ t: '¡Manda a un amigo de paseo! Vuelve con un regalo.', encima: true }],
   zoom: [{ t: 'Tablero grande: pellizca para hacer zoom.' }],   // tarea 571: tableros de 7x7 o más
   modoPesadilla: [{ t: '¡Pesadilla! Tocar hunde, pero también levanta.' }],
   modoDificil: [{ t: 'Difícil: menos toques, doble de monedas.' }],
@@ -3369,7 +3370,7 @@ const PP_AGENDA_DATOS = (() => {
       p('despedidos', 'Solo en pesadilla', 'pg-llanto'),
       p('pes_aspa', 'Pesadilla: aspa', 'i-estrella'), p('pes_grande', 'Pesadilla: aspa grande', 'i-estrella'), p('pes_larga', 'Pesadilla: aspa larga', 'i-estrella'),
       p('pes_damero', 'Pesadilla: damero', 'i-burbujas'), p('pes_ocho', 'Pesadilla: aspa y cruz', 'i-estrella'), p('memoria', 'Memoria', 'sl-relojeterno'),
-      p('memoriaDificil', 'Memoria difícil', 'sl-hada'), p('relax', 'Modo relax', 'i-burbujas'), p('diario', 'Tablero del día', 'i-burbujas'), p('raid', 'La raid', 'sl-ceo-ko'), p('raidCerca', 'Toques de la raid', 'i-mano'),
+      p('memoriaDificil', 'Memoria difícil', 'sl-hada'), p('relax', 'Modo relax', 'i-burbujas'), p('diario', 'Tablero del día', 'i-burbujas'), p('excursion', 'Excursiones', 'i-regalo'), p('raid', 'La raid', 'sl-ceo-ko'), p('raidCerca', 'Toques de la raid', 'i-mano'),
       p('raidSinToques', 'Sin toques en la raid', 'pg-susto'), p('raidJefe', 'El jefe de la raid', 'sl-ceo-pelea'),
       p('raidDeposito', 'Los 100 toques de la raid', 'i-mano'), p('raidCaramelo', 'Burbuja de caramelo', 'f-caramelo'), p('raidPinchos', 'Burbuja de pinchos', 'sl-erizo'),
       p('raidCristal', 'Burbuja de cristal', 'f-cristal'), p('raidSorpresa', 'Burbuja sorpresa', 'i-regalo'),
@@ -3499,6 +3500,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   relax: 'Toca RELAX en la portada.',
   dorado: 'Algunos días, mira el camino.',
   diario: 'Toca TABLERO DEL DÍA en la portada.',
+  excursion: 'En Compañeros, toca EXCURSIÓN.',
   memoriaDificil: 'Juega a Memoria en difícil.',
   raid: 'Pasa el nivel 13 y entra en la raid.',
   raidCerca: 'En la raid, acércate a las burbujas.',
@@ -3608,8 +3610,8 @@ const PP_AGENDA = (() => {
   const estado = () => R.normaliza(SAVE.agenda);
   // los capítulos que van tras un interruptor (entorno.js): Amigos (bote e invitar) hasta que se abra la tarea 756, y el Espacio Profundo solo en pruebas hasta la tarea 755
   const ABIERTO = Object.freeze({ bote: () => ppAmigosBote(), espacio: () => ppEsPruebas(), pops: () => PP_POPS_JUEGO.activo() });
-  // y las páginas sueltas de lo que aún es solo de pruebas: el modo Relax (tarea 964), el nivel dorado (966) y el tablero del día (963)
-  const PRUEBAS = Object.freeze(['relax', 'dorado', 'diario']);
+  // y las páginas sueltas de lo que aún es solo de pruebas: el modo Relax (tarea 964), el nivel dorado (966) el tablero del día (963) y las excursiones (960)
+  const PRUEBAS = Object.freeze(['relax', 'dorado', 'diario', 'excursion']);
   const sinPruebas = c => (ppEsPruebas() || !c.paginas.some(g => PRUEBAS.includes(g.k)) ? c : { ...c, paginas: c.paginas.filter(g => !PRUEBAS.includes(g.k)) });
   const datos = () => PP_AGENDA_DATOS.filter(c => !c.solo || (ABIERTO[c.solo] ? ABIERTO[c.solo]() : false)).map(sinPruebas);
   const vista = () => R.vista(datos(), SAVE.tuto, estado());
@@ -4089,6 +4091,7 @@ const ppAlbInicial = m => tr(PP_ALB_MODOS[m]).charAt(0).toUpperCase();
 function ppCompanerosBoton() {
   const b = $pp('#pp-companeros'); if (!b) return;
   b.hidden = false; ppBarraBoton('#pp-companeros', 'companeros', tr('COMPAÑEROS'));   // en la barra de la portada (js/comun/pantallas/portada-barra.js)
+  ppExcGlobo();   // ha vuelto de la excursión (tarea 960)
 }
 /* ---------- lo de arriba: saldo y pestañas ---------- */
 function ppAlbSaldo() {
@@ -4096,7 +4099,7 @@ function ppAlbSaldo() {
 }
 function ppAlbTabs() {
   const tabs = ppPfEl('div', 'pp-tabs pp-cm-tabs');
-  for (const [k, txt] of [['album', 'ÁLBUM'], ['equipo', 'MI EQUIPO']]) {
+  for (const [k, txt] of [['album', 'ÁLBUM'], ['equipo', 'MI EQUIPO'], ...(ppEsPruebas() ? [['excursion', 'EXCURSIÓN']] : [])]) {
     const b = ppPfEl('button', 'pp-tab' + (PP_ALB.tab === k ? ' pp-on' : ''), tr(txt)); b.type = 'button';
     b.onclick = () => { play('select'); ppVentanaCompaneros(k); }; tabs.appendChild(b);
   }
@@ -4192,13 +4195,13 @@ function ppAlbRecoge(pid) {
 function ppVentanaCompaneros(tab) {
   if (tab) { PP_ALB.tab = tab; PP_ALB.aviso = ''; }
   const antes = ppAlbAbierta() && !tab ? $pp('#pp-tarjeta').scrollTop : 0;
-  const t = ppAbre(`<h2>${tr(PP_ALB.tab === 'album' ? 'Álbum' : 'Mi equipo')}</h2>`, true);
+  const t = ppAbre(`<h2>${tr({ album: 'Álbum', equipo: 'Mi equipo', excursion: 'Excursión' }[PP_ALB.tab])}</h2>`, true);
   t.classList.add('pp-comp');
   t.append(ppAlbSaldo(), ppAlbTabs());
   if (PP_ALB.aviso) t.appendChild(ppPfEl('p', 'pp-pf-aviso', ppEsc(PP_ALB.aviso)));
-  if (PP_ALB.tab === 'album') ppAlbumLlena(t); else ppEquipoLlena(t);
+  ({ album: ppAlbumLlena, equipo: ppEquipoLlena, excursion: ppExcursionLlena })[PP_ALB.tab](t);
   ppAlbBrilloVisible(t);
-  ppBotonVolver(t, () => { PP_ALB.aviso = ''; if (PP_ALB.vigia) PP_ALB.vigia.disconnect(); ppCierra(); }, { tema: 'companeros' });
+  ppBotonVolver(t, () => { PP_ALB.aviso = ''; if (PP_ALB.vigia) PP_ALB.vigia.disconnect(); ppCierra(); ppExcGlobo(); }, { tema: 'companeros' });
   t.scrollTop = antes;
 }
 // el brillo de los dorados (latido y destello) solo en las cartas que se ven: cada uno es una capa animada y, todas a la vez, el móvil
@@ -4369,4 +4372,202 @@ function ppEqAbre(m, conMonedas) {
   play('ppPremio'); ppVibra([20, 30, 20]);
   PP_ALB.aviso = tr('¡Casilla abierta!');
   ppVentanaCompaneros();
+}
+
+;
+// Fans of Pop · LAS EXCURSIONES, las reglas (tarea 960, ADR 461): mandas a un compañero a un sitio, vuelve al rato y trae un regalo.
+// Una a la vez y tres al día; el compañero sigue ayudando en su equipo. Dominio puro: el reloj (ms), el día (AAAA-MM-DD), el azar y lo
+// guardado entran por parámetro; lo conecta js/comun/excursion/excursion-juego.js.
+'use strict';
+const PP_EXCURSION_R = (() => {
+  const HORA = 3600000;
+  const MAX_DIA = 3;
+  const AYUDAS = Object.freeze(['martillo', 'pista', 'deshacer']);
+  const SITIOS = Object.freeze({
+    parque: Object.freeze({ ms: HORA, monedas: 25 }),
+    playa: Object.freeze({ ms: 4 * HORA, monedas: 15, ayuda: true }),
+    montana: Object.freeze({ ms: 8 * HORA, monedas: 30, repetido: true }),
+  });
+  const MISTICO_EXTRA = 30;   // un místico no tiene repetidos: en su lugar, más monedas
+  const ok = v => ({ ok: true, ...v });
+  const error = e => ({ ok: false, error: e });
+  const existeSitio = s => Object.prototype.hasOwnProperty.call(SITIOS, s);
+  // lo guardado con el contador de hoy: un día nuevo vuelve a cero (un reloj atrasado no da excursiones de más) y el viaje sigue
+  function delDia(g, hoy) {
+    const viaje = g && g.viaje && existeSitio(g.viaje.sitio) && Number.isFinite(g.viaje.vuelve) ? g.viaje : null;
+    if (g && g.dia >= hoy) return { dia: g.dia, hechas: g.hechas || 0, viaje };
+    return { dia: hoy, hechas: 0, viaje };
+  }
+  // el viaje guardado, puesto en orden: se descarta si ya no tienes a quien fue y, si el reloj iba adelantado al mandarlo, no tarda más de lo que dura
+  function ajusta(e, ahora, tiene) {
+    const v = e.viaje;
+    if (!v) return e;
+    if (!tiene(v.id)) return { ...e, viaje: null };
+    const tope = ahora + SITIOS[v.sitio].ms;
+    return v.vuelve > tope ? { ...e, viaje: { ...v, vuelve: tope } } : e;
+  }
+  function sale(e, id, sitio, ahora) {
+    if (!existeSitio(sitio)) return error('sitio');
+    if (e.viaje) return error('fuera');
+    if (e.hechas >= MAX_DIA) return error('tope');
+    return ok({ estado: { ...e, hechas: e.hechas + 1, viaje: { id, sitio, vuelve: ahora + SITIOS[sitio].ms } } });
+  }
+  // los ms que faltan para que vuelva; nunca más de lo que dura el viaje (si el reloj se atrasa)
+  const falta = (viaje, ahora) => Math.min(SITIOS[viaje.sitio].ms, Math.max(0, viaje.vuelve - ahora));
+  const listo = (e, ahora) => !!e.viaje && falta(e.viaje, ahora) === 0;
+  // lo que trae; `azar` en [0, 1) elige la ayuda. `mistico`: su repetido se cambia por monedas
+  function regalo(sitio, azar, mistico) {
+    const s = SITIOS[sitio], extra = s.repetido && mistico ? MISTICO_EXTRA : 0;
+    const r = { monedas: s.monedas + extra, repetido: !!s.repetido && !mistico };
+    if (s.ayuda) r.ayudas = { [AYUDAS[Math.min(AYUDAS.length - 1, Math.floor(azar * AYUDAS.length))]]: 1 };
+    return r;
+  }
+  function vuelve(e, ahora, azar, mistico) {
+    if (!listo(e, ahora)) return error('aun_no');
+    const { id, sitio } = e.viaje;
+    return ok({ estado: { ...e, viaje: null }, id, sitio, regalo: regalo(sitio, azar, mistico) });
+  }
+  // «3 h 12 min» en trozos; al menos 1 minuto mientras falte algo
+  function horaMin(ms) {
+    const min = Math.ceil(ms / 60000);
+    return { h: Math.floor(min / 60), min: min % 60 };
+  }
+  return Object.freeze({ MAX_DIA, AYUDAS, SITIOS, delDia, ajusta, sale, falta, listo, regalo, vuelve, horaMin });
+})();
+if (typeof module !== 'undefined') module.exports = PP_EXCURSION_R;
+
+;
+// Fans of Pop · LAS EXCURSIONES en el juego (aplicación; tarea 960, ADR 461): une las reglas de js/comun/excursion/excursion-reglas.js
+// con la partida guardada (SAVE.excursion), el reloj, el azar y los premios. De momento solo en la alfa y en localhost (ppEsPruebas).
+'use strict';
+const PP_EXCURSION = (() => {
+  const R = PP_EXCURSION_R;
+  function estado() {
+    const g = R.delDia(SAVE.excursion, ppHoy()), e = R.ajusta(g, Date.now(), id => !!ppCole().tiene[id]);
+    if (e !== g) { SAVE.excursion = e; ppGuarda(); }
+    return e;
+  }
+  function manda(id, sitio) {
+    if (!ppCole().tiene[id]) return { ok: false, error: 'no_tiene' };
+    const r = R.sale(estado(), id, sitio, Date.now());
+    if (r.ok) { SAVE.excursion = r.estado; ppGuarda(); }
+    return r;
+  }
+  // recoger el regalo: el viaje se cierra antes de dar nada, así no se puede cobrar dos veces
+  function recoge() {
+    const e = estado();
+    if (!e.viaje) return { ok: false, error: 'aun_no' };
+    const r = R.vuelve(e, Date.now(), Math.random(), PP_COLE.esMistico(e.viaje.id));
+    if (!r.ok) return r;
+    SAVE.excursion = r.estado;
+    ppDaPremio({ monedas: r.regalo.monedas, ayudas: r.regalo.ayudas });
+    const rep = r.regalo.repetido ? ppColeGana(r.id) : null;
+    return { ...r, sobra: rep && rep.ok ? rep.sobra : 0, repetido: !!(rep && rep.ok && !rep.sobra) };
+  }
+  const hayRegalo = () => ppEsPruebas() && R.listo(estado(), Date.now());
+  // panel DEV: que el que está fuera vuelva ya
+  function fuerza() {
+    const e = estado();
+    if (!e.viaje) return false;
+    SAVE.excursion = { ...e, viaje: { ...e.viaje, vuelve: Date.now() } }; ppGuarda();
+    return true;
+  }
+  return Object.freeze({ estado, manda, recoge, hayRegalo, fuerza });
+})();
+
+;
+// Fans of Pop · LA PESTAÑA EXCURSIÓN de la ventana de compañeros (tarea 960, ADR 461; la llama js/comun/coleccion/pantalla-album.js):
+// eliges sitio y quién va; mientras está fuera se ve cuánto falta; al volver, RECOGER REGALO. Aquí solo se pinta y se pregunta.
+'use strict';
+const PP_EXCURSION_SITIOS = Object.freeze({
+  parque: { nombre: 'Parque', trae: 'Monedas' },
+  playa: { nombre: 'Playa', trae: 'Una ayuda' },
+  montana: { nombre: 'Montaña', trae: 'Un repetido' },
+});
+const PP_EXC_V = { sitio: 'parque', regalo: null, reloj: null };
+function ppExcDuracion(ms) {
+  const { h, min } = PP_EXCURSION_R.horaMin(ms);
+  if (!h) return tr('{n} min', { n: min });
+  return min ? `${tr('{n} h', { n: h })} ${tr('{n} min', { n: min })}` : tr('{n} h', { n: h });
+}
+function ppExcSitios() {
+  const fila = ppPfEl('div', 'pp-exc-sitios');
+  for (const [k, s] of Object.entries(PP_EXCURSION_SITIOS)) {
+    const b = ppPfEl('button', `pp-exc-sitio pp-exc-${k}` + (PP_EXC_V.sitio === k ? ' pp-on' : ''),
+      `<b>${ppEsc(tr(s.nombre))}</b><span>${ppEsc(ppExcDuracion(PP_EXCURSION_R.SITIOS[k].ms))}</span><small>${ppEsc(tr(s.trae))}</small>`);
+    b.type = 'button';
+    b.onclick = () => { play('select'); PP_EXC_V.sitio = k; ppVentanaCompaneros(); };
+    fila.appendChild(b);
+  }
+  return fila;
+}
+function ppExcManda(id) {
+  const r = PP_EXCURSION.manda(id, PP_EXC_V.sitio);
+  if (r.ok) { PP_EXC_V.regalo = null; play('ppPremio'); } else PP_ALB.aviso = ppAlbError(r.error);
+  ppVentanaCompaneros();
+}
+// quién va: tus compañeros
+function ppExcElegir(t, e, hechas) {
+  t.appendChild(ppPfEl('p', 'pp-cm-explica', tr('Elige el sitio y toca quién va. Te quedan {n} hoy.', { n: PP_EXCURSION_R.MAX_DIA - hechas })));
+  t.appendChild(ppExcSitios());
+  const caja = ppPfEl('div', 'pp-cm-pagina'), rejilla = ppPfEl('div', 'pp-cm-rejilla');
+  for (const id of PP_COMP.IDS.filter(k => e.tiene[k])) rejilla.appendChild(ppAlbCarta(e, id, '', ppExcManda));
+  caja.appendChild(rejilla);
+  t.appendChild(caja);
+}
+function ppExcRecoger() {
+  const r = PP_EXCURSION.recoge();
+  if (r.ok) {
+    PP_EXC_V.regalo = r; play('ppPremio'); ppVibra([20, 30, 20]);
+    ppExcGlobo();
+  }
+  ppVentanaCompaneros();
+}
+// el compañero de viaje: andando con la cuenta atrás, o ya de vuelta
+function ppExcViaje(t, v) {
+  const falta = PP_EXCURSION_R.falta(v, Date.now()), nombre = tr(ppSlimeDe(v.id).nombre), sitio = tr(PP_EXCURSION_SITIOS[v.sitio].nombre);
+  const caja = ppPfEl('div', `pp-exc-viaje pp-exc-${v.sitio}` + (falta ? ' pp-exc-fuera' : ''));
+  const dibujo = ppCompMini(v.id, 130); dibujo.classList.add('pp-exc-anda');
+  caja.appendChild(dibujo);
+  t.appendChild(caja);
+  if (!falta) {
+    caja.appendChild(ppPfEl('h3', '', ppEsc(tr('¡{n} ha vuelto!', { n: nombre }))));
+    t.appendChild(ppBoton(tr('RECOGER REGALO'), 'pp-btn pp-exc-recoger', ppExcRecoger));
+    return;
+  }
+  caja.appendChild(ppPfEl('h3', '', ppEsc(tr('{n} está en: {s}', { n: nombre, s: sitio }))));
+  const cuenta = ppPfEl('p', 'pp-exc-cuenta', ppEsc(tr('Vuelve en {t}', { t: ppExcDuracion(falta) })));
+  caja.appendChild(cuenta);
+  ppExcReloj(cuenta, v);
+}
+// la cuenta atrás: se para sola al cerrar o repintar la ventana
+function ppExcReloj(cuenta, v) {
+  clearInterval(PP_EXC_V.reloj);
+  PP_EXC_V.reloj = setInterval(() => {
+    if (!cuenta.isConnected || !ppAlbAbierta()) { clearInterval(PP_EXC_V.reloj); return; }
+    const falta = PP_EXCURSION_R.falta(v, Date.now());
+    if (!falta) { clearInterval(PP_EXC_V.reloj); ppVentanaCompaneros(); return; }
+    cuenta.textContent = tr('Vuelve en {t}', { t: ppExcDuracion(falta) });
+  }, 5000);
+}
+// lo que acaba de traer
+function ppExcRegalo(t, r) {
+  const trozos = [ppPremioCandyHtml({ monedas: r.regalo.monedas + r.sobra, ayudas: r.regalo.ayudas }, 34)];
+  if (r.repetido) trozos.push(`<b>${ppEsc(tr('+1 repetido de {n}', { n: tr(ppSlimeDe(r.id).nombre) }))}</b>`);
+  t.appendChild(ppPfEl('div', 'pp-exc-regalo', `<b>${ppEsc(tr('Te ha traído:'))}</b>${trozos.join('')}`));
+}
+// el globo del botón COMPAÑEROS cuando alguien ha vuelto
+function ppExcGlobo() {
+  const b = $pp('#pp-companeros'); if (!b) return;
+  const g = b.querySelector('.pp-am-globo'), hay = PP_EXCURSION.hayRegalo();
+  if (!hay && g) g.remove();
+  if (hay && !g) b.insertAdjacentHTML('beforeend', '<em class="pp-am-globo">1</em>');
+}
+function ppExcursionLlena(t) {
+  const e = ppCole(), x = PP_EXCURSION.estado();
+  if (PP_EXC_V.regalo) { ppExcRegalo(t, PP_EXC_V.regalo); PP_EXC_V.regalo = null; }   // se enseña una vez
+  if (x.viaje) ppExcViaje(t, x.viaje);
+  else if (x.hechas >= PP_EXCURSION_R.MAX_DIA) t.appendChild(ppPfEl('p', 'pp-cm-explica', tr('Ya han salido todas las de hoy. ¡Mañana más!')));
+  else ppExcElegir(t, e, x.hechas);
+  ppTutorial('excursion');
 }

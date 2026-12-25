@@ -18,6 +18,7 @@ const ppAlbInicial = m => tr(PP_ALB_MODOS[m]).charAt(0).toUpperCase();
 function ppCompanerosBoton() {
   const b = $pp('#pp-companeros'); if (!b) return;
   b.hidden = false; ppBarraBoton('#pp-companeros', 'companeros', tr('COMPAÑEROS'));   // en la barra de la portada (js/comun/pantallas/portada-barra.js)
+  ppExcGlobo();   // ha vuelto de la excursión (tarea 960)
 }
 /* ---------- lo de arriba: saldo y pestañas ---------- */
 function ppAlbSaldo() {
@@ -25,7 +26,7 @@ function ppAlbSaldo() {
 }
 function ppAlbTabs() {
   const tabs = ppPfEl('div', 'pp-tabs pp-cm-tabs');
-  for (const [k, txt] of [['album', 'ÁLBUM'], ['equipo', 'MI EQUIPO']]) {
+  for (const [k, txt] of [['album', 'ÁLBUM'], ['equipo', 'MI EQUIPO'], ...(ppEsPruebas() ? [['excursion', 'EXCURSIÓN']] : [])]) {
     const b = ppPfEl('button', 'pp-tab' + (PP_ALB.tab === k ? ' pp-on' : ''), tr(txt)); b.type = 'button';
     b.onclick = () => { play('select'); ppVentanaCompaneros(k); }; tabs.appendChild(b);
   }
@@ -121,13 +122,13 @@ function ppAlbRecoge(pid) {
 function ppVentanaCompaneros(tab) {
   if (tab) { PP_ALB.tab = tab; PP_ALB.aviso = ''; }
   const antes = ppAlbAbierta() && !tab ? $pp('#pp-tarjeta').scrollTop : 0;
-  const t = ppAbre(`<h2>${tr(PP_ALB.tab === 'album' ? 'Álbum' : 'Mi equipo')}</h2>`, true);
+  const t = ppAbre(`<h2>${tr({ album: 'Álbum', equipo: 'Mi equipo', excursion: 'Excursión' }[PP_ALB.tab])}</h2>`, true);
   t.classList.add('pp-comp');
   t.append(ppAlbSaldo(), ppAlbTabs());
   if (PP_ALB.aviso) t.appendChild(ppPfEl('p', 'pp-pf-aviso', ppEsc(PP_ALB.aviso)));
-  if (PP_ALB.tab === 'album') ppAlbumLlena(t); else ppEquipoLlena(t);
+  ({ album: ppAlbumLlena, equipo: ppEquipoLlena, excursion: ppExcursionLlena })[PP_ALB.tab](t);
   ppAlbBrilloVisible(t);
-  ppBotonVolver(t, () => { PP_ALB.aviso = ''; if (PP_ALB.vigia) PP_ALB.vigia.disconnect(); ppCierra(); }, { tema: 'companeros' });
+  ppBotonVolver(t, () => { PP_ALB.aviso = ''; if (PP_ALB.vigia) PP_ALB.vigia.disconnect(); ppCierra(); ppExcGlobo(); }, { tema: 'companeros' });
   t.scrollTop = antes;
 }
 // el brillo de los dorados (latido y destello) solo en las cartas que se ven: cada uno es una capa animada y, todas a la vez, el móvil

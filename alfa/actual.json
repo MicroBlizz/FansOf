@@ -1,8 +1,8 @@
 {
- "build": 2083,
- "hash": "8f5f338",
- "fecha": "2026-12-25T12:36:44Z",
- "mensaje": "Pop: casita, las camas miran al mismo lado y la planta apoya en una balda (tarea 979, solo alfa)",
+ "build": 2084,
+ "hash": "31f21e6",
+ "fecha": "2026-12-25T13:49:22Z",
+ "mensaje": "Reapply \"Pop: la tarjeta de 30 días distingue los días perdidos (tarea 971, SQL 346)\"",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

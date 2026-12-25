@@ -71,7 +71,7 @@ const PP_AGENDA_DATOS = (() => {
       p('despedidos', 'Solo en pesadilla', 'pg-llanto'),
       p('pes_aspa', 'Pesadilla: aspa', 'i-estrella'), p('pes_grande', 'Pesadilla: aspa grande', 'i-estrella'), p('pes_larga', 'Pesadilla: aspa larga', 'i-estrella'),
       p('pes_damero', 'Pesadilla: damero', 'i-burbujas'), p('pes_ocho', 'Pesadilla: aspa y cruz', 'i-estrella'), p('memoria', 'Memoria', 'sl-relojeterno'),
-      p('memoriaDificil', 'Memoria difícil', 'sl-hada'), p('relax', 'Modo relax', 'i-burbujas'), p('diario', 'Tablero del día', 'i-burbujas'), p('excursion', 'Excursiones', 'i-regalo'), p('raid', 'La raid', 'sl-ceo-ko'), p('raidCerca', 'Toques de la raid', 'i-mano'),
+      p('memoriaDificil', 'Memoria difícil', 'sl-hada'), p('relax', 'Modo relax', 'i-burbujas'), p('diario', 'Tablero del día', 'i-burbujas'), p('excursion', 'Excursiones', 'i-regalo'), p('traje', 'Gorros', 'i-regalo'), p('raid', 'La raid', 'sl-ceo-ko'), p('raidCerca', 'Toques de la raid', 'i-mano'),
       p('raidSinToques', 'Sin toques en la raid', 'pg-susto'), p('raidJefe', 'El jefe de la raid', 'sl-ceo-pelea'),
       p('raidDeposito', 'Los 100 toques de la raid', 'i-mano'), p('raidCaramelo', 'Burbuja de caramelo', 'f-caramelo'), p('raidPinchos', 'Burbuja de pinchos', 'sl-erizo'),
       p('raidCristal', 'Burbuja de cristal', 'f-cristal'), p('raidSorpresa', 'Burbuja sorpresa', 'i-regalo'),

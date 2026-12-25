@@ -6014,6 +6014,7 @@ const PP_TABLERO_VIDA = (() => {
     const s = compSitio(T), k = (t - est.salto) / SALTO, alto = k >= 0 && k < 1 ? Math.sin(k * Math.PI) * 26 : 0;
     c.save(); c.imageSmoothingEnabled = false;
     if (!ppDibujaEn(c, 'sl-' + est.comp, s.x, s.y - alto, LADO)) ppSlimeRepuesto(c, est.comp, s.x, s.y - alto, LADO * 0.4, t, 1);
+    ppTrajePinta(c, est.comp, s.x, s.y - alto, LADO);
     c.restore();
     pintaBocadillo(c, T, s, t);
   }
@@ -6733,7 +6734,7 @@ function ppPintaHuecoEquipo(c, P, id, [x, y], t, panel) {
   c.beginPath(); c.roundRect(-44, -44, 88, 88, 18); c.fillStyle = br ? `rgba(255,214,74,${0.3 + br * 0.5})` : id ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.35)'; c.fill(); c.lineWidth = 3; c.strokeStyle = ppBordeHueco(!!id, panel); c.stroke();
   const fuera = id && P.T && P.T.lo && ppHabDescansan();   // en pesadilla los amigos no ayudan: en gris y con el sello de DESPEDIDO encima
   if (fuera) { c.globalAlpha = 0.5; c.filter = 'grayscale(1)'; }
-  if (id && !PP_FX.vuelos.some(v => v.id === id)) ppSlimeRepuestoOImagen(c, id, 0, -4 - br * 14, 30, t, 1);
+  if (id && !PP_FX.vuelos.some(v => v.id === id)) { ppSlimeRepuestoOImagen(c, id, 0, -4 - br * 14, 30, t, 1); ppTrajePinta(c, id, 0, -4 - br * 14, 30 * 2.1); }
   c.globalAlpha = 1; c.filter = 'none';
   if (fuera) ppSelloDespedido(c, 0, 0, 92);
   c.restore();
@@ -8265,7 +8266,7 @@ function ppCaminoCarta(c, k, id, x, y, t) {
   else c.fillStyle = 'rgba(255,255,255,0.55)';
   c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, 12); c.fill();
   c.lineWidth = id ? 5 : 3; c.strokeStyle = id ? col : '#ffc93a'; c.stroke();
-  if (id) ppSlimeRepuestoOImagen(c, id, 0, -2, 18, t, 1);
+  if (id) { ppSlimeRepuestoOImagen(c, id, 0, -2, 18, t, 1); ppTrajePinta(c, id, 0, -2, 18 * 2.1); }
   else ppTexto(c, '+', 0, 1, 34, '#e09a00', 'center', '#fff');
   c.restore();
   if (!id) return;
@@ -8821,7 +8822,7 @@ const PP_FICHA = (() => {
     const caja = document.createElement('div'), fila = document.createElement('div');
     caja.className = 'pp-ficha-equipo'; fila.className = 'pp-ficha-fila';
     caja.innerHTML = `<span class="pp-ficha-et pp-ficha-et-eq">${tr('Tu equipo')}</span>`;
-    for (const id of ids) fila.appendChild(ppCompMini(id, 68));
+    for (const id of ids) fila.appendChild(ppTrajeViste(ppCompMini(id, 68), id));
     caja.appendChild(fila);
     return caja;
   }

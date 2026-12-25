@@ -49,7 +49,7 @@ function ppExcRecoger() {
 function ppExcViaje(t, v) {
   const falta = PP_EXCURSION_R.falta(v, Date.now()), nombre = tr(ppSlimeDe(v.id).nombre), sitio = tr(PP_EXCURSION_SITIOS[v.sitio].nombre);
   const caja = ppPfEl('div', `pp-exc-viaje pp-exc-${v.sitio}` + (falta ? ' pp-exc-fuera' : ''));
-  const dibujo = ppCompMini(v.id, 130); dibujo.classList.add('pp-exc-anda');
+  const dibujo = ppTrajeViste(ppCompMini(v.id, 130), v.id); dibujo.classList.add('pp-exc-anda');
   caja.appendChild(dibujo);
   t.appendChild(caja);
   if (!falta) {

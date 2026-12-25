@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-6.js (construir, ADR 276): 53 archivos; la tabla de líneas va en games/pop/paquetes/juego-6.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-6.js (construir, ADR 276): 58 archivos; la tabla de líneas va en games/pop/paquetes/juego-6.js.lineas.json
 // Fans of Pop · PANTALLAS: qué se ve ahora (portada, camino o nivel), las ventanas en HTML (amigo rescatado, nivel superado,
 // descanso, sin corazones, final, cómo se juega) y el TUTORIAL DE LOLA: su bocadillo abajo, que explica los primeros niveles
 // paso a paso (Daniel, 30-10-2026: «no tengo ni idea de jugar»). El lienzo pinta detrás; todo esto va en la capa #pp-ui.
@@ -1096,6 +1096,7 @@ const PP_TUTO = {
   diario: [{ t: 'Uno al día, igual para todos. ¡Solo un intento!' }],
   dorado: [{ t: '¡Un nivel dorado! Gánalo hoy y te doy el doble.' }],
   excursion: [{ t: '¡Manda a un amigo de paseo! Vuelve con un regalo.', encima: true }],
+  traje: [{ t: '¡Has ganado gorros! Toca un amigo y pónselo.', encima: true }],
   zoom: [{ t: 'Tablero grande: pellizca para hacer zoom.' }],   // tarea 571: tableros de 7x7 o más
   modoPesadilla: [{ t: '¡Pesadilla! Tocar hunde, pero también levanta.' }],
   modoDificil: [{ t: 'Difícil: menos toques, doble de monedas.' }],
@@ -3370,7 +3371,7 @@ const PP_AGENDA_DATOS = (() => {
       p('despedidos', 'Solo en pesadilla', 'pg-llanto'),
       p('pes_aspa', 'Pesadilla: aspa', 'i-estrella'), p('pes_grande', 'Pesadilla: aspa grande', 'i-estrella'), p('pes_larga', 'Pesadilla: aspa larga', 'i-estrella'),
       p('pes_damero', 'Pesadilla: damero', 'i-burbujas'), p('pes_ocho', 'Pesadilla: aspa y cruz', 'i-estrella'), p('memoria', 'Memoria', 'sl-relojeterno'),
-      p('memoriaDificil', 'Memoria difícil', 'sl-hada'), p('relax', 'Modo relax', 'i-burbujas'), p('diario', 'Tablero del día', 'i-burbujas'), p('excursion', 'Excursiones', 'i-regalo'), p('raid', 'La raid', 'sl-ceo-ko'), p('raidCerca', 'Toques de la raid', 'i-mano'),
+      p('memoriaDificil', 'Memoria difícil', 'sl-hada'), p('relax', 'Modo relax', 'i-burbujas'), p('diario', 'Tablero del día', 'i-burbujas'), p('excursion', 'Excursiones', 'i-regalo'), p('traje', 'Gorros', 'i-regalo'), p('raid', 'La raid', 'sl-ceo-ko'), p('raidCerca', 'Toques de la raid', 'i-mano'),
       p('raidSinToques', 'Sin toques en la raid', 'pg-susto'), p('raidJefe', 'El jefe de la raid', 'sl-ceo-pelea'),
       p('raidDeposito', 'Los 100 toques de la raid', 'i-mano'), p('raidCaramelo', 'Burbuja de caramelo', 'f-caramelo'), p('raidPinchos', 'Burbuja de pinchos', 'sl-erizo'),
       p('raidCristal', 'Burbuja de cristal', 'f-cristal'), p('raidSorpresa', 'Burbuja sorpresa', 'i-regalo'),
@@ -3501,6 +3502,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   dorado: 'Algunos días, mira el camino.',
   diario: 'Toca TABLERO DEL DÍA en la portada.',
   excursion: 'En Compañeros, toca EXCURSIÓN.',
+  traje: 'En Compañeros, toca un amigo.',
   memoriaDificil: 'Juega a Memoria en difícil.',
   raid: 'Pasa el nivel 13 y entra en la raid.',
   raidCerca: 'En la raid, acércate a las burbujas.',
@@ -3610,8 +3612,8 @@ const PP_AGENDA = (() => {
   const estado = () => R.normaliza(SAVE.agenda);
   // los capítulos que van tras un interruptor (entorno.js): Amigos (bote e invitar) hasta que se abra la tarea 756, y el Espacio Profundo solo en pruebas hasta la tarea 755
   const ABIERTO = Object.freeze({ bote: () => ppAmigosBote(), espacio: () => ppEsPruebas(), pops: () => PP_POPS_JUEGO.activo() });
-  // y las páginas sueltas de lo que aún es solo de pruebas: el modo Relax (tarea 964), el nivel dorado (966) el tablero del día (963) y las excursiones (960)
-  const PRUEBAS = Object.freeze(['relax', 'dorado', 'diario', 'excursion']);
+  // y las páginas sueltas de lo que aún es solo de pruebas: el modo Relax (tarea 964), el nivel dorado (966) el tablero del día (963) las excursiones (960) y los gorros (965)
+  const PRUEBAS = Object.freeze(['relax', 'dorado', 'diario', 'excursion', 'traje']);
   const sinPruebas = c => (ppEsPruebas() || !c.paginas.some(g => PRUEBAS.includes(g.k)) ? c : { ...c, paginas: c.paginas.filter(g => !PRUEBAS.includes(g.k)) });
   const datos = () => PP_AGENDA_DATOS.filter(c => !c.solo || (ABIERTO[c.solo] ? ABIERTO[c.solo]() : false)).map(sinPruebas);
   const vista = () => R.vista(datos(), SAVE.tuto, estado());
@@ -4121,7 +4123,10 @@ function ppAlbCartaNombre(c, id) {
   const texto = et.texto === '{m} {n}' ? `${mundo} ${d.n}` : et.texto === '{m}' ? mundo : tr(et.texto);
   return `<span class="pp-cm-nom"><span class="pp-cm-et pp-cm-et-${et.tipo}">${c.escondido ? ppCompMomento(c.momento, 16) : ''}${ppEsc(texto)}</span></span>`;
 }
-const ppAlbCartaDibujo = (c, id, lado) => ppCompFijo(c.silueta ? ppCompSombra(id, lado) : ppCompMini(id, lado, !c.tiene && !c.premio));   // imagen fija, no lienzo (tarea 833)
+function ppAlbCartaDibujo(c, id, lado) {
+  const d = ppCompFijo(c.silueta ? ppCompSombra(id, lado) : ppCompMini(id, lado, !c.tiene && !c.premio));   // imagen fija, no lienzo (tarea 833)
+  return c.tiene ? ppTrajeViste(d, id) : d;   // con su gorro (tarea 965)
+}
 // `extra`: una clase más (en Mi equipo, 'pp-cm-puesto'); `alTocar`: qué hace al tocarla
 function ppAlbCarta(e, id, extra, alTocar) {
   const c = PP_COMP_VISTA.carta(e, id), b = document.createElement('button');
@@ -4203,6 +4208,7 @@ function ppVentanaCompaneros(tab) {
   ppAlbBrilloVisible(t);
   ppBotonVolver(t, () => { PP_ALB.aviso = ''; if (PP_ALB.vigia) PP_ALB.vigia.disconnect(); ppCierra(); ppExcGlobo(); }, { tema: 'companeros' });
   t.scrollTop = antes;
+  ppTrajeAvisa();
 }
 // el brillo de los dorados (latido y destello) solo en las cartas que se ven: cada uno es una capa animada y, todas a la vez, el móvil
 // dejaba cartas a medio pintar al hacer scroll (tarea 833). Sin IntersectionObserver brillan todas, como antes
@@ -4218,6 +4224,7 @@ function ppAlbBrilloVisible(t) {
 function ppAlbFichaCabeza(t, id, c) {
   const d = ppSlimeDe(id), s = PP_COMP_VISTA.estrellas(c.est), dibujo = ppCompMini(id, 130);
   if (c.dorado) dibujo.classList.add('pp-cm-aro-oro');
+  if (c.tiene) ppTrajeViste(dibujo, id);
   t.appendChild(dibujo);
   t.insertAdjacentHTML('beforeend', `<h2>${ppEsc(tr(d.nombre))}</h2>
     <p class="pp-cm-fila"><span class="pp-cm-rar pp-cm-${c.rar}">${tr(PP_COMP.RAREZAS[c.rar])}</span>
@@ -4268,7 +4275,7 @@ function ppVentanaCompanero(id) {
   const c = PP_COMP_VISTA.carta(ppCole(), id), tienda = PP_COMP.INFO[id].via.t === 'tienda';
   const t = ppAbre('', true);
   t.classList.add('pp-comp', 'pp-cm-ficha');
-  if (c.tiene || tienda) { ppAlbFichaCabeza(t, id, c); t.appendChild(ppAlbHabilidad(id)); }
+  if (c.tiene || tienda) { ppAlbFichaCabeza(t, id, c); t.appendChild(ppAlbHabilidad(id)); if (c.tiene) ppTrajeFicha(t, id); }
   else ppAlbFichaFalta(t, id, c);
   if (PP_ALB.aviso) t.appendChild(ppPfEl('p', 'pp-pf-aviso', ppEsc(PP_ALB.aviso)));
   if (!c.escondido) t.appendChild(ppPfEl('p', 'pp-cm-via', `<b>${tr('Cómo se consigue:')}</b> ${ppEsc(ppAlbVia(id))}`));
@@ -4309,7 +4316,7 @@ function ppEqModos() {
 function ppEqCasilla(e, m, c) {
   if (c.tipo === 'abierta' && c.id) {
     const b = ppPfEl('button', 'pp-cm-casilla' + (PP_COLE.dorado(e, c.id) ? ' pp-cm-dorado' : '')); b.type = 'button';   // dorado a 5 estrellas (ADR 199)
-    b.appendChild(ppCompMini(c.id, 64));
+    b.appendChild(ppTrajeViste(ppCompMini(c.id, 64), c.id));
     b.onclick = () => { play('select'); ppEqToca(m, c.id); };
     return b;
   }
@@ -4527,7 +4534,7 @@ function ppExcRecoger() {
 function ppExcViaje(t, v) {
   const falta = PP_EXCURSION_R.falta(v, Date.now()), nombre = tr(ppSlimeDe(v.id).nombre), sitio = tr(PP_EXCURSION_SITIOS[v.sitio].nombre);
   const caja = ppPfEl('div', `pp-exc-viaje pp-exc-${v.sitio}` + (falta ? ' pp-exc-fuera' : ''));
-  const dibujo = ppCompMini(v.id, 130); dibujo.classList.add('pp-exc-anda');
+  const dibujo = ppTrajeViste(ppCompMini(v.id, 130), v.id); dibujo.classList.add('pp-exc-anda');
   caja.appendChild(dibujo);
   t.appendChild(caja);
   if (!falta) {
@@ -4571,3 +4578,173 @@ function ppExcursionLlena(t) {
   else ppExcElegir(t, e, x.hechas);
   ppTutorial('excursion');
 }
+
+;
+// Fans of Pop · LOS GORROS dibujados por código (tarea 965, ADR 462): prototipo en SVG, hasta que Pepins pida el arte de Yoshi.
+// Todos en un lienzo de 100×80 con el centro de la cabeza en x = 50 y el borde que se apoya en y = 70.
+'use strict';
+const PP_TRAJE_SVG = (() => {
+  const o = 'stroke="#4a2c2a" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"';
+  // una florecilla de cinco pétalos
+  const flor = (x, y, r, color, centro = '#ffd23a') => [0, 1, 2, 3, 4].map(k => {
+    const a = (k * Math.PI * 2) / 5 - Math.PI / 2;
+    return `<circle cx="${(x + Math.cos(a) * r).toFixed(1)}" cy="${(y + Math.sin(a) * r).toFixed(1)}" r="${(r * 0.8).toFixed(1)}" fill="${color}" ${o}/>`;
+  }).join('') + `<circle cx="${x}" cy="${y}" r="${(r * 0.7).toFixed(1)}" fill="${centro}" ${o}/>`;
+  const G = {
+    flor: `<path d="M50 62 Q22 52 14 68 Q32 80 50 70Z" fill="#5fc46a" ${o}/>${flor(58, 48, 16, '#fff')}`,
+    chef: `<path d="M26 50 Q6 46 14 28 Q20 16 34 22 Q38 4 54 6 Q68 6 68 22 Q86 16 88 34 Q90 48 74 50Z" fill="#fff" ${o}/><rect x="25" y="48" width="50" height="22" rx="5" fill="#fff" ${o}/><path d="M38 54 V64 M50 54 V64 M62 54 V64" ${o} fill="none"/>`,
+    helado: `<path d="M20 68 Q12 30 50 24 Q88 30 80 68 Q72 76 68 64 Q62 78 54 68 Q46 80 40 67 Q32 74 30 65 Q24 74 20 68Z" fill="#ff8ab5" ${o}/><path d="M32 46 Q38 34 50 34" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="56" cy="18" r="10" fill="#e8344f" ${o}/><path d="M58 9 Q64 0 74 4" fill="none" ${o}/>`,
+    paja: `<ellipse cx="50" cy="66" rx="48" ry="12" fill="#ffd66b" ${o}/><path d="M24 64 Q24 28 50 28 Q76 28 76 64 Q50 74 24 64Z" fill="#ffe08a" ${o}/><path d="M25 52 Q50 62 75 52 L76 62 Q50 72 24 62Z" fill="#ff5a5f" ${o}/>`,
+    fiesta: `<path d="M26 70 L52 12 L76 70 Q50 80 26 70Z" fill="#2fb8ff" ${o}/><path d="M36 48 Q52 58 67 48 M44 30 Q52 36 60 30" stroke="#ffd23a" stroke-width="7" fill="none"/><circle cx="52" cy="12" r="9" fill="#ff5a5f" ${o}/>`,
+    aureola: `<ellipse cx="50" cy="44" rx="34" ry="12" fill="none" stroke="#b56a00" stroke-width="13"/><ellipse cx="50" cy="44" rx="34" ry="12" fill="none" stroke="#ffd23a" stroke-width="7"/><path d="M28 39 Q38 33 52 33" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+    corona: `<path d="M10 68 Q50 44 90 68" fill="none" stroke="#3fa852" stroke-width="7" stroke-linecap="round"/>${flor(18, 63, 8, '#ff8ab5')}${flor(82, 63, 8, '#ff8ab5')}${flor(34, 55, 9, '#6fd0ff')}${flor(66, 55, 9, '#6fd0ff')}${flor(50, 52, 11, '#fff')}`,
+    marinero: `<path d="M24 56 Q20 26 50 26 Q80 26 76 56Z" fill="#fff" ${o}/><path d="M22 52 Q50 62 78 52 L80 68 Q50 80 20 68Z" fill="#2456b8" ${o}/><circle cx="50" cy="44" r="8" fill="#ffd23a" ${o}/>`,
+    lazo: `<path d="M50 56 Q18 26 14 50 Q12 74 50 62 Q88 74 86 50 Q82 26 50 56Z" fill="#ff6fa0" ${o}/>${flor(50, 58, 9, '#ffd7e6')}`,
+    antenas: `<path d="M30 70 Q28 46 20 32 M70 70 Q72 46 80 32" fill="none" ${o}/><path d="M20 66 Q50 52 80 66" fill="none" stroke="#2456b8" stroke-width="8" stroke-linecap="round"/><path d="M19 10 L24 22 L37 23 L27 31 L30 44 L19 37 L8 44 L11 31 L1 23 L14 22Z M81 10 L86 22 L99 23 L89 31 L92 44 L81 37 L70 44 L73 31 L63 23 L76 22Z" fill="#ffd23a" ${o}/>`,
+  };
+  const svg = id => (G[id] ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 80" width="200" height="160" aria-hidden="true">${G[id]}</svg>` : '');
+  return Object.freeze({ svg });
+})();
+
+;
+// Fans of Pop · DÓNDE TIENE LA CABEZA cada compañero (tarea 965, ADR 462): [x, y] del centro de lo alto de su cabeza dentro de su
+// cuadro (0 a 1), sacado de su dibujo de img-liso/ (la primera fila con un tramo opaco de al menos un tercio del ancho: se salta orejas
+// y antenas). Un compañero nuevo sin apuntar lleva el gorro en el centro, arriba; si queda mal, se apunta aquí.
+'use strict';
+const PP_TRAJE_ANCLAS = Object.freeze({
+  bunny: [0.5, 0.2], becario: [0.5, 0.12], lola: [0.4, 0.05], cofre: [0.51, 0.13], ceo: [0.5, 0.03], copito: [0.41, 0.23],
+  medusa: [0.43, 0.19], algodon: [0.49, 0.12], nubecita: [0.52, 0.1], hada: [0.51, 0.22], sirena: [0.47, 0.03],
+  maneki: [0.48, 0.11], astro: [0.51, 0.04], ardilla: [0.34, 0.11], castor: [0.5, 0.09], capibara: [0.6, 0.12],
+  pinguino: [0.53, 0.09], pato: [0.5, 0.19], cangrejo: [0.51, 0.21], osito: [0.63, 0.08], mariquita: [0.5, 0.19],
+  zorro: [0.28, 0.15], suricata: [0.46, 0.03], mapache: [0.46, 0.08], pulpito: [0.62, 0.11], mariposa: [0.5, 0.28],
+  luciernaga: [0.52, 0.22], erizo: [0.55, 0.14], huron: [0.57, 0.12], pezglobo: [0.54, 0.13], caballito: [0.52, 0.06],
+  panda: [0.68, 0.12], mechavaca: [0.5, 0.09], pulguita: [0.5, 0.09], zorroguadana: [0.6, 0.1], gatitollovido: [0.33, 0.06],
+  zombifresa: [0.5, 0.19], foquito: [0.35, 0.09], ambrosia: [0.5, 0.09], templete: [0.5, 0.06], nubeolimpica: [0.45, 0.07],
+  pocioncita: [0.47, 0.1], reyconejo: [0.47, 0.19], conejomuralla: [0.52, 0.24], latitaturbo: [0.48, 0.19],
+  vigilante: [0.54, 0.03], slimebote: [0.42, 0.04], castorartillero: [0.52, 0.1], suricatavidente: [0.55, 0.12],
+  suricatamalojo: [0.52, 0.03], botiquinete: [0.49, 0.11], relojeterno: [0.5, 0.03], satelitin: [0.52, 0.25],
+  minerito: [0.49, 0.14], tucanloco: [0.3, 0.12], cactuspinchudo: [0.5, 0.19], dinogominola: [0.43, 0.04],
+  bolitanieve: [0.5, 0.1], piratapeque: [0.52, 0.04], juguetecuerda: [0.53, 0.19], aprendizmago: [0.48, 0.21],
+  gamerjoystick: [0.5, 0.03], caballerito: [0.51, 0.19], telescopito: [0.41, 0.16], lagui: [0.51, 0.02], encogidin: [0.48, 0.1],
+  chipito: [0.5, 0.06], consolita: [0.52, 0.15], camaritaojo: [0.5, 0.18], teletorrecita: [0.5, 0.09], cartuchito: [0.49, 0.03],
+  torrecitargb: [0.42, 0.15], cargandito: [0.29, 0.05], nebulin: [0.47, 0.08], anillin: [0.5, 0.18], meteorin: [0.5, 0.1],
+  cadete: [0.51, 0.14], cometin: [0.5, 0.18], gominolo: [0.5, 0.18], gemelin: [0.46, 0.07], galaxin: [0.5, 0.03],
+  estrellin: [0.31, 0.12], constelin: [0.5, 0.13], progamerdorado: [0.5, 0.03], cupidodorado: [0.5, 0.22],
+  truenodorado: [0.54, 0.04], recreativadorada: [0.41, 0.05], marinedorado: [0.51, 0.13], campeondorado: [0.53, 0.04],
+  muneco: [0.5, 0.16],
+});
+
+;
+// Fans of Pop · LOS TRAJES de los compañeros, reglas (dominio puro; tarea 965, ADR 462): qué gorro da cada mundo, cuáles se han
+// ganado y cómo se ponen y se quitan. Sin reloj, azar ni guardado. El estado es { puesto: { compañero: gorro } }.
+// Los gorros NO se compran ni se guardan como «ganados»: salen de los mundos superados (también los de antes de esta tarea).
+'use strict';
+const PP_TRAJE_R = (() => {
+  // mundo: número del mundo que lo da (0 = Jardín)
+  const GORROS = Object.freeze([
+    ['flor', 'Margarita', 0], ['chef', 'Gorro de chef', 1], ['helado', 'Bola de helado', 2], ['paja', 'Sombrero de playa', 3],
+    ['fiesta', 'Gorro de feria', 4], ['aureola', 'Aureola', 5], ['corona', 'Corona de flores', 6], ['marinero', 'Gorro de marinero', 7],
+    ['lazo', 'Lazo de cerezo', 8], ['antenas', 'Antenas de estrellas', 9],
+  ].map(([id, nombre, mundo]) => Object.freeze({ id, nombre, mundo })));
+  const existe = g => GORROS.some(x => x.id === g);
+  const ganados = superado => GORROS.filter(g => superado(g.mundo)).map(g => g.id);
+  // lo guardado, limpio: sin gorros que ya no existen
+  function lee(crudo) {
+    const puesto = {};
+    for (const [comp, g] of Object.entries((crudo && crudo.puesto) || {})) if (existe(g)) puesto[comp] = g;
+    return { puesto };
+  }
+  // el gorro que se ve: el puesto, si sigue ganado (tras «empezar de nuevo» vuelve al superar su mundo)
+  const de = (estado, comp, lista) => (lista.includes(estado.puesto[comp]) ? estado.puesto[comp] : null);
+  // `gorro` null = quitarlo
+  function pon(estado, comp, gorro, { tiene, lista }) {
+    if (!tiene) return { ok: false, error: 'no_tiene' };
+    if (gorro !== null && !lista.includes(gorro)) return { ok: false, error: 'no_ganado' };
+    const puesto = { ...estado.puesto };
+    if (gorro === null) delete puesto[comp]; else puesto[comp] = gorro;
+    return { ok: true, estado: { puesto } };
+  }
+  return Object.freeze({ GORROS, ganados, lee, de, pon });
+})();
+
+;
+// Fans of Pop · LOS TRAJES en el juego (aplicación; tarea 965, ADR 462): une las reglas de js/comun/traje/traje-reglas.js con la
+// partida guardada (SAVE.traje) y los mundos superados. De momento solo en la alfa y en localhost (ppEsPruebas).
+'use strict';
+const PP_TRAJE = (() => {
+  const R = PP_TRAJE_R;
+  // superado: tiene récord su último nivel (se queda aunque «empieces de nuevo») o lo has pasado en el camino de ahora
+  function superado(m) {
+    if (m >= PP_MUNDOS.length) return false;
+    const n = PP_MUNDOS[m].niveles;
+    if ((SAVE.mejor || {})[ppInicioMundo(m) + n - 1] !== undefined) return true;
+    const camino = ppAvanceFuente();   // en la portada puede no haber ningún camino cargado
+    return !!camino && PP_AVANCE.vaPor(ppAvanceEstado(camino), m, 0) >= n;
+  }
+  const ganados = () => (ppEsPruebas() ? R.ganados(superado) : []);
+  const estado = () => R.lee(SAVE.traje);
+  const de = id => R.de(estado(), id, ganados());
+  function pon(id, gorro) {
+    const r = R.pon(estado(), id, gorro, { tiene: !!ppCole().tiene[id], lista: ganados() });
+    if (r.ok) { SAVE.traje = r.estado; ppGuarda(); }
+    return r;
+  }
+  return Object.freeze({ superado, ganados, de, pon });
+})();
+
+;
+// Fans of Pop · LOS TRAJES en pantalla (tarea 965, ADR 462): pone el gorro encima de la miniatura de un compañero TUYO, lo pinta en
+// el lienzo (camino y tablero) y la fila de gorros de su ficha. Nunca en las caras de tus amigos: cada pantalla lo pide.
+'use strict';
+const PP_TRAJE_ANCHO = 0.52, PP_TRAJE_BASE = 70 / 80;   // el gorro mide este trozo del cuadro y se apoya en esa parte de su lienzo
+// la caja del gorro dentro de un cuadro de lado 1: { x, y, w, h }
+function ppTrajeCaja(id) {
+  const [cx, cy] = PP_TRAJE_ANCLAS[id] || [0.5, 0.2], w = PP_TRAJE_ANCHO, h = w * 0.8;
+  return { x: cx - w / 2, y: cy + w * 0.08 - h * PP_TRAJE_BASE, w, h };
+}
+// `caja`: la de ppCompMini. Devuelve la misma, con su gorro si lleva
+function ppTrajeViste(caja, id, gorro = PP_TRAJE.de(id)) {
+  if (!gorro) return caja;
+  const s = document.createElement('span'), c = ppTrajeCaja(id), pct = v => (v * 100).toFixed(1) + '%';
+  s.className = 'pp-tj-gorro'; s.innerHTML = PP_TRAJE_SVG.svg(gorro);
+  Object.assign(s.style, { left: pct(c.x), top: pct(c.y), width: pct(c.w), height: pct(c.h) });
+  caja.classList.add('pp-tj-puesto'); caja.appendChild(s);
+  return caja;
+}
+/* ---------- en un lienzo ---------- */
+const PP_TRAJE_IMG = {};   // gorro -> imagen del SVG, pedida una vez
+function ppTrajeImagen(gorro) {
+  let im = PP_TRAJE_IMG[gorro];
+  if (!im) { im = PP_TRAJE_IMG[gorro] = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(PP_TRAJE_SVG.svg(gorro)); }
+  return im.complete && im.naturalWidth ? im : null;
+}
+// el compañero `id` está pintado centrado en (cx, cy) dentro de un cuadro de `lado`
+function ppTrajePinta(c, id, cx, cy, lado) {
+  const gorro = PP_TRAJE.de(id), im = gorro && ppTrajeImagen(gorro);
+  if (!im) return;
+  const k = ppTrajeCaja(id);
+  c.drawImage(im, cx - lado / 2 + k.x * lado, cy - lado / 2 + k.y * lado, k.w * lado, k.h * lado);
+}
+/* ---------- la fila de la ficha ---------- */
+function ppTrajeBoton(id, gorro, puesto) {
+  const info = PP_TRAJE_R.GORROS.find(g => g.id === gorro), nombre = info ? tr(info.nombre) : tr('Sin gorro');
+  const b = ppPfEl('button', 'pp-tj-op' + (puesto === gorro ? ' pp-on' : ''), info ? PP_TRAJE_SVG.svg(gorro) : '<i class="pp-tj-nada">×</i>');
+  b.type = 'button'; b.setAttribute('aria-label', nombre); b.title = nombre;
+  b.onclick = () => { play('select'); PP_TRAJE.pon(id, gorro); ppVentanaCompanero(id); };
+  return b;
+}
+// bajo la habilidad: tus gorros ganados y el candado del siguiente, con el mundo que lo da
+function ppTrajeFicha(t, id) {
+  if (!ppEsPruebas()) return;
+  const lista = PP_TRAJE.ganados(), puesto = PP_TRAJE.de(id), caja = ppPfEl('div', 'pp-tj', `<b>${ppEsc(tr('Gorros'))}</b>`);
+  if (lista.length) {
+    const fila = ppPfEl('div', 'pp-tj-fila');
+    fila.append(ppTrajeBoton(id, null, puesto), ...lista.map(g => ppTrajeBoton(id, g, puesto)));
+    caja.appendChild(fila);
+  }
+  const sig = PP_TRAJE_R.GORROS.find(g => !lista.includes(g.id));
+  if (sig) caja.appendChild(ppPfEl('small', '', ppEsc(tr('Supera el mundo {m} y ganas: {g}', { m: tr(PP_MUNDOS[sig.mundo].nombre), g: tr(sig.nombre) }))));
+  t.appendChild(caja);
+}
+// la primera vez que abres Compañeros con un gorro ganado, Lola lo cuenta
+function ppTrajeAvisa() { if (PP_TRAJE.ganados().length) ppTutorial('traje'); }

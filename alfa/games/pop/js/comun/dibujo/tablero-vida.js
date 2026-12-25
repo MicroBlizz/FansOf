@@ -156,6 +156,7 @@ const PP_TABLERO_VIDA = (() => {
     const s = compSitio(T), k = (t - est.salto) / SALTO, alto = k >= 0 && k < 1 ? Math.sin(k * Math.PI) * 26 : 0;
     c.save(); c.imageSmoothingEnabled = false;
     if (!ppDibujaEn(c, 'sl-' + est.comp, s.x, s.y - alto, LADO)) ppSlimeRepuesto(c, est.comp, s.x, s.y - alto, LADO * 0.4, t, 1);
+    ppTrajePinta(c, est.comp, s.x, s.y - alto, LADO);
     c.restore();
     pintaBocadillo(c, T, s, t);
   }

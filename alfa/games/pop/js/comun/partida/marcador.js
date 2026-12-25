@@ -143,7 +143,7 @@ function ppPintaHuecoEquipo(c, P, id, [x, y], t, panel) {
   c.beginPath(); c.roundRect(-44, -44, 88, 88, 18); c.fillStyle = br ? `rgba(255,214,74,${0.3 + br * 0.5})` : id ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.35)'; c.fill(); c.lineWidth = 3; c.strokeStyle = ppBordeHueco(!!id, panel); c.stroke();
   const fuera = id && P.T && P.T.lo && ppHabDescansan();   // en pesadilla los amigos no ayudan: en gris y con el sello de DESPEDIDO encima
   if (fuera) { c.globalAlpha = 0.5; c.filter = 'grayscale(1)'; }
-  if (id && !PP_FX.vuelos.some(v => v.id === id)) ppSlimeRepuestoOImagen(c, id, 0, -4 - br * 14, 30, t, 1);
+  if (id && !PP_FX.vuelos.some(v => v.id === id)) { ppSlimeRepuestoOImagen(c, id, 0, -4 - br * 14, 30, t, 1); ppTrajePinta(c, id, 0, -4 - br * 14, 30 * 2.1); }
   c.globalAlpha = 1; c.filter = 'none';
   if (fuera) ppSelloDespedido(c, 0, 0, 92);
   c.restore();

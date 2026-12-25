@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 50 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 51 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
 // Fans of Pop · Inglés: los textos de esta demo (los comunes de la serie están en core/idioma).
 'use strict';
 IDIOMA.add({
@@ -3128,4 +3128,25 @@ IDIOMA.add({
   '¡Manda a un amigo de paseo! Vuelve con un regalo.': 'Send a friend for a walk! They bring a present.',
   'Excursiones': 'Trips',
   'En Compañeros, toca EXCURSIÓN.': 'In Companions, tap TRIPS.',
+});
+
+;
+// Fans of Pop · el inglés de los gorros de los compañeros (tarea 965)
+'use strict';
+IDIOMA.add({
+  'Gorros': 'Hats',
+  'Sin gorro': 'No hat',
+  'Margarita': 'Daisy',
+  'Gorro de chef': 'Chef hat',
+  'Bola de helado': 'Ice cream scoop',
+  'Sombrero de playa': 'Beach hat',
+  'Gorro de feria': 'Party hat',
+  'Aureola': 'Halo',
+  'Corona de flores': 'Flower crown',
+  'Gorro de marinero': 'Sailor cap',
+  'Lazo de cerezo': 'Cherry blossom bow',
+  'Antenas de estrellas': 'Star antennae',
+  'Supera el mundo {m} y ganas: {g}': 'Beat the {m} world and win: {g}',
+  '¡Has ganado gorros! Toca un amigo y pónselo.': 'You won hats! Tap a friend and put one on.',
+  'En Compañeros, toca un amigo.': 'In Companions, tap a friend.',
 });

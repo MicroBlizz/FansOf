@@ -48,7 +48,10 @@ function ppAlbCartaNombre(c, id) {
   const texto = et.texto === '{m} {n}' ? `${mundo} ${d.n}` : et.texto === '{m}' ? mundo : tr(et.texto);
   return `<span class="pp-cm-nom"><span class="pp-cm-et pp-cm-et-${et.tipo}">${c.escondido ? ppCompMomento(c.momento, 16) : ''}${ppEsc(texto)}</span></span>`;
 }
-const ppAlbCartaDibujo = (c, id, lado) => ppCompFijo(c.silueta ? ppCompSombra(id, lado) : ppCompMini(id, lado, !c.tiene && !c.premio));   // imagen fija, no lienzo (tarea 833)
+function ppAlbCartaDibujo(c, id, lado) {
+  const d = ppCompFijo(c.silueta ? ppCompSombra(id, lado) : ppCompMini(id, lado, !c.tiene && !c.premio));   // imagen fija, no lienzo (tarea 833)
+  return c.tiene ? ppTrajeViste(d, id) : d;   // con su gorro (tarea 965)
+}
 // `extra`: una clase más (en Mi equipo, 'pp-cm-puesto'); `alTocar`: qué hace al tocarla
 function ppAlbCarta(e, id, extra, alTocar) {
   const c = PP_COMP_VISTA.carta(e, id), b = document.createElement('button');
@@ -130,6 +133,7 @@ function ppVentanaCompaneros(tab) {
   ppAlbBrilloVisible(t);
   ppBotonVolver(t, () => { PP_ALB.aviso = ''; if (PP_ALB.vigia) PP_ALB.vigia.disconnect(); ppCierra(); ppExcGlobo(); }, { tema: 'companeros' });
   t.scrollTop = antes;
+  ppTrajeAvisa();
 }
 // el brillo de los dorados (latido y destello) solo en las cartas que se ven: cada uno es una capa animada y, todas a la vez, el móvil
 // dejaba cartas a medio pintar al hacer scroll (tarea 833). Sin IntersectionObserver brillan todas, como antes
@@ -145,6 +149,7 @@ function ppAlbBrilloVisible(t) {
 function ppAlbFichaCabeza(t, id, c) {
   const d = ppSlimeDe(id), s = PP_COMP_VISTA.estrellas(c.est), dibujo = ppCompMini(id, 130);
   if (c.dorado) dibujo.classList.add('pp-cm-aro-oro');
+  if (c.tiene) ppTrajeViste(dibujo, id);
   t.appendChild(dibujo);
   t.insertAdjacentHTML('beforeend', `<h2>${ppEsc(tr(d.nombre))}</h2>
     <p class="pp-cm-fila"><span class="pp-cm-rar pp-cm-${c.rar}">${tr(PP_COMP.RAREZAS[c.rar])}</span>
@@ -195,7 +200,7 @@ function ppVentanaCompanero(id) {
   const c = PP_COMP_VISTA.carta(ppCole(), id), tienda = PP_COMP.INFO[id].via.t === 'tienda';
   const t = ppAbre('', true);
   t.classList.add('pp-comp', 'pp-cm-ficha');
-  if (c.tiene || tienda) { ppAlbFichaCabeza(t, id, c); t.appendChild(ppAlbHabilidad(id)); }
+  if (c.tiene || tienda) { ppAlbFichaCabeza(t, id, c); t.appendChild(ppAlbHabilidad(id)); if (c.tiene) ppTrajeFicha(t, id); }
   else ppAlbFichaFalta(t, id, c);
   if (PP_ALB.aviso) t.appendChild(ppPfEl('p', 'pp-pf-aviso', ppEsc(PP_ALB.aviso)));
   if (!c.escondido) t.appendChild(ppPfEl('p', 'pp-cm-via', `<b>${tr('Cómo se consigue:')}</b> ${ppEsc(ppAlbVia(id))}`));

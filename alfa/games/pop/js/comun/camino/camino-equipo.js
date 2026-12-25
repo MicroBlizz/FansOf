@@ -13,7 +13,7 @@ function ppCaminoCarta(c, k, id, x, y, t) {
   else c.fillStyle = 'rgba(255,255,255,0.55)';
   c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, 12); c.fill();
   c.lineWidth = id ? 5 : 3; c.strokeStyle = id ? col : '#ffc93a'; c.stroke();
-  if (id) ppSlimeRepuestoOImagen(c, id, 0, -2, 18, t, 1);
+  if (id) { ppSlimeRepuestoOImagen(c, id, 0, -2, 18, t, 1); ppTrajePinta(c, id, 0, -2, 18 * 2.1); }
   else ppTexto(c, '+', 0, 1, 34, '#e09a00', 'center', '#fff');
   c.restore();
   if (!id) return;

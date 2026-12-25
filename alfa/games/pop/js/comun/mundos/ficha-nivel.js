@@ -22,7 +22,7 @@ const PP_FICHA = (() => {
     const caja = document.createElement('div'), fila = document.createElement('div');
     caja.className = 'pp-ficha-equipo'; fila.className = 'pp-ficha-fila';
     caja.innerHTML = `<span class="pp-ficha-et pp-ficha-et-eq">${tr('Tu equipo')}</span>`;
-    for (const id of ids) fila.appendChild(ppCompMini(id, 68));
+    for (const id of ids) fila.appendChild(ppTrajeViste(ppCompMini(id, 68), id));
     caja.appendChild(fila);
     return caja;
   }

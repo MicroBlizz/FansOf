@@ -20,7 +20,7 @@ function ppEqModos() {
 function ppEqCasilla(e, m, c) {
   if (c.tipo === 'abierta' && c.id) {
     const b = ppPfEl('button', 'pp-cm-casilla' + (PP_COLE.dorado(e, c.id) ? ' pp-cm-dorado' : '')); b.type = 'button';   // dorado a 5 estrellas (ADR 199)
-    b.appendChild(ppCompMini(c.id, 64));
+    b.appendChild(ppTrajeViste(ppCompMini(c.id, 64), c.id));
     b.onclick = () => { play('select'); ppEqToca(m, c.id); };
     return b;
   }

@@ -1,8 +1,8 @@
 {
- "build": 2071,
- "hash": "78d3c70",
- "fecha": "2026-12-25T02:26:16Z",
- "mensaje": "Mapa raíz al día",
+ "build": 2072,
+ "hash": "22baf2f",
+ "fecha": "2026-12-25T03:23:27Z",
+ "mensaje": "Pop: nivel dorado sorpresa, unos días un nivel ya ganado da premio doble (tarea 966, solo alfa)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

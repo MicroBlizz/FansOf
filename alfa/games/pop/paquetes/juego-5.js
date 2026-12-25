@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 121 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 123 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · MUNDO DE NIEVE, el catálogo de los exclusivos (tarea 857): dónde vive de verdad cada exclusivo del evento (js/comun/evento/evento.js). Lo apunta ppEventoEntregaExclusivo
 // (evento-entrega.js) en SAVE.evento.exclusivos y de ahí sale lo que se tiene:
 // · 'marco:acebo' es el marco `acebo` del perfil y 'avatar:duende', la pegatina `duende` (el avatar premiable más sencillo: el personaje del perfil es un amigo del álbum con sus cifras de
@@ -1568,6 +1568,7 @@ function ppSalaHecha() {
   const est = ppEstDe(d.dif), antes = est[g] || 0;
   est[g] = Math.max(antes, T.estrellas); PP_P.estrellas += Math.max(0, T.estrellas - antes);
   T.premio = ppPremioNivel(ppPrefijo(d.dif) + g, T.estrellas, d.jefe, d.dif === 2 ? 3 : d.dif ? 2 : 1, d.mundo);   // difícil, el doble; pesadilla, el triple
+  PP_DORADO.alGanar(T);   // el nivel dorado sorpresa: el doble (js/comun/camino/dorado-juego.js, tarea 966)
   ppFiestaAlPremio(T);   // las monedas de los toques sobrantes (js/comun/victoria/victoria-fiesta.js)
   ppHabAlGanar(T);   // Limpieza y Hucha: monedas de más (js/comun/mundos/habilidades-niveles.js)
   T.intento = ((SAVE.fallos || {})[ppClaveNivel(d)] || 0) + 1;   // para la pantalla de victoria (js/comun/victoria/pantalla-victoria.js)
@@ -8124,6 +8125,131 @@ const PP_BLOQUEADO = (() => {
 })();
 
 ;
+// Fans of Pop · NIVEL DORADO SORPRESA, las reglas (tarea 966, ADR 459): unos días sale y otros no; cuando sale, uno de tus últimos niveles
+// normales ya ganados (fácil, sin jefes ni duelos) se pone dorado y ganarlo ese día da el doble de su premio, una sola vez. Dominio puro:
+// el día (AAAA-MM-DD) y los niveles ganados entran por parámetro; lo conecta js/comun/camino/dorado-juego.js.
+'use strict';
+const PP_DORADO_R = (() => {
+  const CADA = 2, ULTIMOS = 5, MINIMO = 3;   // sale un día de cada dos (de media), entre los 5 últimos, con 3 ganados como poco
+  // un número repartido a partir de un texto (FNV-1a y una mezcla final, para que dos días seguidos no alternen)
+  const mezcla = texto => {
+    let h = 2166136261;
+    for (let k = 0; k < texto.length; k++) h = Math.imul(h ^ texto.charCodeAt(k), 16777619);
+    h = Math.imul(h ^ (h >>> 16), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return (h ^ (h >>> 16)) >>> 0;
+  };
+  const sale = dia => mezcla(dia) % CADA === 0;
+  // `ganados`: [{ g, jefe, dificil }], del más antiguo al más nuevo
+  const candidatos = ganados => ganados.filter(n => !n.jefe && !n.dificil).slice(-ULTIMOS).map(n => n.g);
+  // lo de hoy: { dia, g, cobrado } o null. `guardado`: lo de la última vez; `niveles()`: los candidatos (solo se pide si hace falta).
+  // Un reloj atrasado (guardado de un día posterior) no saca otro; `forzado` (panel DEV) sale aunque hoy no tocara.
+  function delDia(guardado, hoy, niveles, forzado = false) {
+    if (guardado && guardado.dia >= hoy) return guardado.dia === hoy ? guardado : null;
+    if (!forzado && !sale(hoy)) return null;
+    const ids = niveles();
+    if (ids.length < MINIMO) return null;
+    return { dia: hoy, g: ids[mezcla('nivel ' + hoy) % ids.length], cobrado: false };
+  }
+  // el doble de lo que daría ese nivel ganado por primera vez con esas estrellas
+  const premio = (estrellas, cfg) => (cfg.nivel + estrellas * cfg.estrella) * 2;
+  return Object.freeze({ CADA, ULTIMOS, MINIMO, sale, candidatos, delDia, premio });
+})();
+if (typeof module !== 'undefined') module.exports = PP_DORADO_R;
+
+;
+// Fans of Pop · NIVEL DORADO SORPRESA en el juego (tarea 966, ADR 459): qué nivel está dorado hoy, su cobro al ganarlo, y lo que se ve en
+// el camino (el aura y el cartel «x2» de su burbuja y el botón que lleva a él). Las reglas, en js/comun/camino/dorado-reglas.js.
+// De momento solo en la alfa y en localhost (ppEsPruebas). SAVE.dorado: lo de hoy; SAVE.devDorado: el día forzado desde el panel DEV.
+'use strict';
+const PP_DORADO = (() => {
+  // los niveles fáciles ganados, del primero al último
+  function ganados() {
+    const lista = [];
+    for (let m = 0; m <= ppMundoActual() && m < PP_MUNDOS.length; m++) {
+      const ini = ppInicioMundo(m);
+      for (let g = ini; g < ini + ppVaPor(m, 0); g++) lista.push({ g, jefe: ppEsJefe(g), dificil: ppEsDificil(g) });
+    }
+    return lista;
+  }
+  const sigueGanado = g => { const [m, l] = ppMundoDe(g); return ppVaPor(m, 0) >= l; };   // tras «empezar de nuevo» puede no estarlo
+  // el dorado de hoy sin cobrar, o null
+  function hoy() {
+    if (!ppEsPruebas() || !PP_P) return null;
+    const dia = ppHoy(), e = PP_DORADO_R.delDia(SAVE.dorado, dia, () => PP_DORADO_R.candidatos(ganados()), SAVE.devDorado === dia);
+    if (!e || e.cobrado) return null;
+    if (e !== SAVE.dorado) { SAVE.dorado = e; ppGuarda(); }
+    return sigueGanado(e.g) ? e : null;
+  }
+  const es = (g, dif) => { if (dif) return false; const e = hoy(); return !!e && e.g === g; };
+  // al ganar un nivel (ppSalaHecha): si era el dorado, el doble al monedero y al premio de la victoria
+  function alGanar(T) {
+    if (!es(T.d.g, T.d.dif)) return;
+    const monedas = PP_DORADO_R.premio(T.estrellas, PP_CFG.monedas);
+    SAVE.dorado = { ...SAVE.dorado, cobrado: true };
+    T.premio.monedas += monedas; T.premio.dorado = monedas;
+    SAVE.monedas += monedas; ppGuarda();
+  }
+  // panel DEV: hoy sale, aunque no tocara o ya se hubiera cobrado
+  function fuerza() {
+    SAVE.devDorado = ppHoy(); SAVE.dorado = null; ppGuarda();
+    return hoy() ? '' : tr('Hacen falta 3 niveles normales ganados');
+  }
+
+  /* ---------- en el lienzo del camino ---------- */
+  // detrás de la burbuja: un halo y rayos dorados que giran
+  function detras(c, x, y, r, t) {
+    c.save(); c.translate(x, y);
+    const halo = c.createRadialGradient(0, 0, r * 0.6, 0, 0, r * 1.9);
+    halo.addColorStop(0, 'rgba(255,214,64,0.95)'); halo.addColorStop(1, 'rgba(255,214,64,0)');
+    c.fillStyle = halo; c.beginPath(); c.arc(0, 0, r * 1.9, 0, Math.PI * 2); c.fill();
+    c.rotate(t * 0.6); c.fillStyle = 'rgba(255,236,140,0.85)';
+    for (let k = 0; k < 10; k++) { c.rotate(Math.PI / 5); c.beginPath(); c.moveTo(0, 0); c.lineTo(-r * 0.2, -r * 1.75); c.lineTo(r * 0.2, -r * 1.75); c.closePath(); c.fill(); }
+    c.restore();
+  }
+  function destello(c, x, y, s) {
+    c.beginPath(); c.moveTo(x, y - s); c.quadraticCurveTo(x, y, x + s, y); c.quadraticCurveTo(x, y, x, y + s);
+    c.quadraticCurveTo(x, y, x - s, y); c.quadraticCurveTo(x, y, x, y - s); c.fill();
+  }
+  // delante: el aro dorado, tres destellos y el cartel «x2» al lado
+  function delante(c, x, y, r, t) {
+    c.save();
+    c.lineWidth = 9; c.strokeStyle = '#e8a200'; c.beginPath(); c.arc(x, y, r + 4, 0, Math.PI * 2); c.stroke();
+    c.lineWidth = 4; c.strokeStyle = '#ffe36a'; c.beginPath(); c.arc(x, y, r + 4, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = '#fff';
+    [[-r, -r * 0.7], [r * 0.95, r * 0.35], [-r * 0.6, r * 0.95]].forEach(([dx, dy], k) => destello(c, x + dx, y + dy, 6 + 8 * Math.abs(Math.sin(t * 3 + k * 2))));
+    const px = x + r + 22, py = y - r * 0.55, s = 1 + Math.sin(t * 5) * 0.07;
+    c.translate(px, py); c.rotate(0.16); c.scale(s, s);
+    c.fillStyle = '#ff5a5f'; c.strokeStyle = '#fff'; c.lineWidth = 5; c.beginPath(); c.arc(0, 0, 27, 0, Math.PI * 2); c.stroke(); c.fill();
+    ppTexto(c, 'x2', 0, 2, 32, '#fff', 'center', '#a3161c');
+    c.restore();
+  }
+  // lleva la cámara al nivel dorado, cambiando de mundo o de modo si hace falta
+  function ve(g) {
+    const [m, l] = ppMundoDe(g), i = Math.max(0, l - 2);   // la cámara, un nivel por debajo
+    PP_CARGA.cuando(PP_CARGA.deMundo(m), () => {
+      if (PP_MAPA.m !== m || PP_MAPA.dif) { ppMapaVer(m, 0); PP_MAPA.cam = i; }
+      PP_MAPA.obj = i;
+    });
+  }
+  // el botón dorado bajo el título: dice que hoy hay nivel dorado y lleva a él
+  function chip(c, y, t) {
+    const e = hoy();
+    if (!e) return;
+    const w = 270, h = 52, x0 = 270 - w / 2, s = 1 + Math.sin(t * 4) * 0.03;
+    c.save(); c.translate(270, y); c.scale(s, s); c.translate(-270, -y);
+    const gr = c.createLinearGradient(0, y - h / 2, 0, y + h / 2); gr.addColorStop(0, '#ffe870'); gr.addColorStop(1, '#ffb400');
+    c.fillStyle = gr; c.strokeStyle = '#b56a00'; c.lineWidth = 4; c.beginPath(); c.roundRect(x0, y - h / 2, w, h, h / 2); c.fill(); c.stroke();
+    c.fillStyle = '#fff'; destello(c, x0 + 28, y, 13); destello(c, x0 + w - 28, y, 13);
+    ppTexto(c, tr('¡NIVEL DORADO!'), 270, y + 2, 27, '#fff', 'center', '#8a4b00');
+    c.restore();
+    PP_BOTONES_MAPA.push({ caja: [x0, y - h / 2, w, h], f: () => ve(e.g) });
+    ppTutorial('dorado');
+  }
+  return Object.freeze({ hoy, es, alGanar, fuerza, detras, delante, chip });
+})();
+
+;
 // Fans of Pop · LA BARRA DE COMPAÑEROS DEL CAMINO (tarea 737, opción 3 «cartitas» que eligió Pepins el 09-12-2026): bajo la barra de corazones,
 // una franja amarilla con una cartita de color por hueco del equipo (el compañero y su nombre) y un + en los huecos libres; tocar cualquiera
 // abre tu equipo. La llama ppPintaMapa (js/comun/camino/mapa.js) en cada fotograma, solo con el equipo abierto y algún compañero puesto.
@@ -8293,18 +8419,21 @@ function ppPintaMapa(c, t) {
     const [x, y] = ppNivelPos(i); if (y < -90 || y > PP_V.H + 90) continue;
     const g = inicio + i, hecho = i < va, aqui = i === va, jefe = ppEsJefe(g), dificil = ppEsDificil(g);
     const late = aqui ? 1 + Math.sin(t * 5) * 0.06 : 1, r = (jefe ? 60 : 46) * late;
+    const oro = PP_DORADO.es(g, dif);   // el nivel dorado sorpresa de hoy (js/comun/camino/dorado-juego.js, tarea 966)
     const nodo = o => {   // la burbuja del nivel en el lienzo `o` (el mismo c, o el aparte de los bloqueados)
       o.save();
       if (aqui) { o.beginPath(); o.arc(x, y, r + 14 + Math.sin(t * 5) * 4, 0, Math.PI * 2); o.fillStyle = 'rgba(255,255,255,0.7)'; o.fill(); }
-      const col = jefe ? 'amarillo' : PP_COLORES[i % PP_COLORES.length], sp = 'b-' + col + (hecho ? '-abajo' : '-arriba');
+      const col = jefe || oro ? 'amarillo' : PP_COLORES[i % PP_COLORES.length], sp = 'b-' + col + (hecho ? '-abajo' : '-arriba');
       const placa = suelo && ppCaminoPlataforma(o, fondo, jefe, x, y, r * 2.3);   // la plataforma de Yoshi (js/comun/camino/mapa-camino.js)
       if (!placa && !ppDibujaEn(o, sp, x, y, r * 2.3, true)) { o.beginPath(); o.arc(x, y, r, 0, Math.PI * 2); o.fillStyle = ppColorBurbuja(i % 6, 1); o.fill(); o.lineWidth = 4; o.strokeStyle = '#7a4a8a'; o.stroke(); }
       if (jefe) ppPintaJefeCamino(o, m, x, y, t);
       else ppTexto(o, String(g + 1), x, y + 2, 46, '#fff', 'center', dificil || dif ? '#3a3a9a' : '#7a4a8a');
       o.restore();
     };
+    if (oro) PP_DORADO.detras(c, x, y, r, t);
     if (i > va) { PP_BLOQUEADO.pinta(c, x, y, r * 3.4, nodo); PP_BLOQUEADO.candado(c, x + r * 0.62, y + r * 0.58, r * 0.78, fondo); }   // opaco, en pastel y con candado (js/comun/camino/mapa-bloqueado.js, tareas 901 y 936)
     else nodo(c);
+    if (oro) PP_DORADO.delante(c, x, y, r, t);
     // debajo: las estrellas ganadas, o lo que hay en el nivel
     if (hecho) for (let k = 0; k < 3; k++) ppEstrella(c, x - 30 + k * 30, y + r + 10, 26, k < (est[g] || 0));
     else if (jefe) ppEtiquetaJefe(c, m, dif, x, y, r, t);
@@ -8339,7 +8468,9 @@ function ppPintaMapa(c, t) {
       if (abierto) PP_BOTONES_MAPA.push({ x, y, r: 56, f: () => { if (dif !== k) ppMapaVer(m, k); } });
     });
   }
-  ppRetosChipMapa(c, m, ppDifAbierto(m) ? 226 : 150);   // los retos del mundo, bajo el título y el selector de modo (js/comun/retos/retos-vista.js, tarea #152)
+  const yr = ppDifAbierto(m) ? 226 : 150;
+  ppRetosChipMapa(c, m, yr);   // los retos del mundo, bajo el título y el selector de modo (js/comun/retos/retos-vista.js, tarea #152)
+  PP_DORADO.chip(c, yr + (ppRetosDe(m) ? 62 : 4), t);   // si hoy hay nivel dorado, el botón que lleva a él
   // abajo: la barra de corazones, monedas y perlas (tarea #373, boceto A de Pepins: una pastilla centrada, js/comun/pantallas/barra-recursos.js) y, con
   // amigos, el equipo debajo; encima de la barra fija INICIO · EQUIPO · TIENDA (js/comun/camino/camino-barra.js, tarea #267). La estrella, arriba
   const EM = ppEquipoMapa(dif), conEquipo = ppPrimerosVe('equipo') && EM.eq.length > 0, yb = PP_V.H - 126 - (conEquipo ? 136 : 84);
@@ -8702,6 +8833,7 @@ const PP_FICHA = (() => {
     const t = ppAbre(`<h2>${ppTituloNivel(d, g, dif)}</h2><p class="pp-sub pp-ficha-mundo">${tr(PP_MUNDOS[d.mundo].nombre)}</p>`
       + ppEstrellasHtml(est) + `<div class="pp-ficha-obj">${objetivoHtml(ob)}</div>`);
     t.classList.add('pp-ficha');
+    if (PP_DORADO.es(g, dif)) t.querySelector('.pp-ficha-obj').insertAdjacentHTML('afterend', `<p class="pp-ficha-oro">${tr('¡Nivel dorado! Hoy da hasta {n} monedas', { n: PP_DORADO_R.premio(3, PP_CFG.monedas) })}</p>`);
     const eq = equipo(ids);
     if (eq) t.appendChild(eq);
     t.appendChild(ppBoton(tr('¡JUGAR!'), 'pp-btn', () => { ppCierra(); ppEntra(g, dif); }));

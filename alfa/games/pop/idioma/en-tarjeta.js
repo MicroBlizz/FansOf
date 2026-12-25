@@ -11,4 +11,5 @@ IDIOMA.add({
   "{n} perlas al comprar y {d} cada día durante 30 días. En total, {t}. No se renueva sola.": "{n} pearls now and {d} every day for 30 days. {t} in total. It does not renew by itself.",
   "Tu tarjeta de hoy": "Your card today",
   "RECOGER": "COLLECT",
+  "Sin conexión": "No connection",
 });

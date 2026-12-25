@@ -34,6 +34,7 @@ const PP_FICHA = (() => {
     const t = ppAbre(`<h2>${ppTituloNivel(d, g, dif)}</h2><p class="pp-sub pp-ficha-mundo">${tr(PP_MUNDOS[d.mundo].nombre)}</p>`
       + ppEstrellasHtml(est) + `<div class="pp-ficha-obj">${objetivoHtml(ob)}</div>`);
     t.classList.add('pp-ficha');
+    if (PP_DORADO.es(g, dif)) t.querySelector('.pp-ficha-obj').insertAdjacentHTML('afterend', `<p class="pp-ficha-oro">${tr('¡Nivel dorado! Hoy da hasta {n} monedas', { n: PP_DORADO_R.premio(3, PP_CFG.monedas) })}</p>`);
     const eq = equipo(ids);
     if (eq) t.appendChild(eq);
     t.appendChild(ppBoton(tr('¡JUGAR!'), 'pp-btn', () => { ppCierra(); ppEntra(g, dif); }));

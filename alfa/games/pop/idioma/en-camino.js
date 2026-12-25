@@ -11,6 +11,12 @@ IDIOMA.add({
   "Duelo contra {n}": "Duel against {n}",
   "¡JUGAR!": "PLAY!",
   "MI NIVEL": "MY LEVEL",
+  // el nivel dorado sorpresa (tarea 966, js/comun/camino/dorado-juego.js)
+  "¡NIVEL DORADO!": "GOLDEN LEVEL!",
+  "Nivel dorado +{n}": "Golden level +{n}",
+  "¡Nivel dorado! Hoy da hasta {n} monedas": "Golden level! Up to {n} coins today",
+  "Hacen falta 3 niveles normales ganados": "You need 3 normal levels beaten",
+  "¡Un nivel dorado! Gánalo hoy y te doy el doble.": "A golden level! Beat it today for double coins.",
   "Antes, pasa el nivel {n}": "First, beat level {n}",
   "¡Moneda escondida {n} de 10!": "Hidden coin {n} of 10!",
   "¡Sácame de aquí en el nivel 7!": "Get me out in level 7!",

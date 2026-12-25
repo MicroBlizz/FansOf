@@ -452,6 +452,7 @@ IDIOMA.add({
   "Pase +30": "Pass +30",
   "Abrir todos los mundos": "Open all worlds",
   "Compañeros al máximo": "Companions at max", "Álbum listo para recoger": "Album ready to collect", "Místicos con la barra llena": "Mystics fully charged",
+  "Nivel dorado hoy": "Golden level today",   // tarea 966
   "+1000 perlas": "+1000 pearls",
   "Llenar corazones": "Fill hearts",
   "Ver el camino en píxeles (prueba)": "See the pixel path (test)",
@@ -987,6 +988,7 @@ IDIOMA.add({
   "El bote de corazones": "The heart jar",
   "Invitar amigos": "Invite friends",
   "Tableros grandes: zoom": "Big boards: zoom",
+  "El nivel dorado": "The golden level",
   // los regalos de la barra (tarea 823)
   "{n} de {t} páginas": "{n} of {t} pages",
   "¡{n} páginas!": "{n} pages!",
@@ -1051,6 +1053,7 @@ IDIOMA.add({
   "Juega a Memoria en difícil.": "Play Memory on hard.",
   "Pasa el nivel 13 y entra en la raid.": "Beat level 13 and join the raid.",
   "En la raid, acércate a las burbujas.": "In the raid, zoom in on the bubbles.",
+  "Algunos días, mira el camino.": "Some days, check the path.",
   "En la raid, gasta todos tus toques.": "In the raid, use up all your taps.",
   "Juega la raid cuando baje el jefe.": "Play the raid when the boss comes down.",
   "Entra en la raid de esta semana.": "Join this week's raid.",
@@ -1838,6 +1841,7 @@ IDIOMA.add({
   "{n} perlas al comprar y {d} cada día durante 30 días. En total, {t}. No se renueva sola.": "{n} pearls now and {d} every day for 30 days. {t} in total. It does not renew by itself.",
   "Tu tarjeta de hoy": "Your card today",
   "RECOGER": "COLLECT",
+  "Sin conexión": "No connection",
 });
 
 ;
@@ -1877,6 +1881,12 @@ IDIOMA.add({
   "Duelo contra {n}": "Duel against {n}",
   "¡JUGAR!": "PLAY!",
   "MI NIVEL": "MY LEVEL",
+  // el nivel dorado sorpresa (tarea 966, js/comun/camino/dorado-juego.js)
+  "¡NIVEL DORADO!": "GOLDEN LEVEL!",
+  "Nivel dorado +{n}": "Golden level +{n}",
+  "¡Nivel dorado! Hoy da hasta {n} monedas": "Golden level! Up to {n} coins today",
+  "Hacen falta 3 niveles normales ganados": "You need 3 normal levels beaten",
+  "¡Un nivel dorado! Gánalo hoy y te doy el doble.": "A golden level! Beat it today for double coins.",
   "Antes, pasa el nivel {n}": "First, beat level {n}",
   "¡Moneda escondida {n} de 10!": "Hidden coin {n} of 10!",
   "¡Sácame de aquí en el nivel 7!": "Get me out in level 7!",

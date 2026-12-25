@@ -85,6 +85,7 @@ IDIOMA.add({
   "Pase +30": "Pass +30",
   "Abrir todos los mundos": "Open all worlds",
   "Compañeros al máximo": "Companions at max", "Álbum listo para recoger": "Album ready to collect", "Místicos con la barra llena": "Mystics fully charged",
+  "Nivel dorado hoy": "Golden level today",   // tarea 966
   "+1000 perlas": "+1000 pearls",
   "Llenar corazones": "Fill hearts",
   "Ver el camino en píxeles (prueba)": "See the pixel path (test)",

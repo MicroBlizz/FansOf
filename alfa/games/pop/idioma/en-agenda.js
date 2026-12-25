@@ -117,6 +117,7 @@ IDIOMA.add({
   "El bote de corazones": "The heart jar",
   "Invitar amigos": "Invite friends",
   "Tableros grandes: zoom": "Big boards: zoom",
+  "El nivel dorado": "The golden level",
   // los regalos de la barra (tarea 823)
   "{n} de {t} páginas": "{n} of {t} pages",
   "¡{n} páginas!": "{n} pages!",

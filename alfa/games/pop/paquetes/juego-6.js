@@ -1092,6 +1092,7 @@ const PP_TUTO = {
   jefe: [{ t: '¡Nivel jefe! El CEO casi nunca falla.' }],
   nimNivel: [{ t: 'Por turnos en una fila. ¡La última pierde!' }],
   monedas: [{ t: '¡Monedas! Las ganas al pasar niveles nuevos.' }],
+  dorado: [{ t: '¡Un nivel dorado! Gánalo hoy y te doy el doble.' }],
   zoom: [{ t: 'Tablero grande: pellizca para hacer zoom.' }],   // tarea 571: tableros de 7x7 o más
   modoPesadilla: [{ t: '¡Pesadilla! Tocar hunde, pero también levanta.' }],
   modoDificil: [{ t: 'Difícil: menos toques, doble de monedas.' }],
@@ -2121,8 +2122,9 @@ function ppVicSlimeHtml(T, feliz) {
 /* ---------- el desglose, la racha y la hucha ---------- */
 function ppVicDesglose(p) {
   if (!p || !p.monedas) return '';
-  const base = p.monedas - (p.sobran || 0);
-  const partes = [tr('Nivel +{n}', { n: base })];
+  const base = p.monedas - (p.sobran || 0) - (p.dorado || 0);
+  const partes = base ? [tr('Nivel +{n}', { n: base })] : [];   // repetir un nivel sin mejorar no da nada del nivel
+  if (p.dorado) partes.push(tr('Nivel dorado +{n}', { n: p.dorado }));
   if (p.sobran) partes.push(tr('Toques extra +{n}', { n: p.sobran }));
   return `<span class="pp-vic-desglose">${partes.join(' · ')}</span>`;
 }
@@ -3303,7 +3305,7 @@ const PP_AGENDA_DATOS = (() => {
       p('w1n1', 'Hacer pop', 'i-mano'), p('w1n2', 'Caen las de al lado', 'i-burbujas'), p('w1n3', 'Tus toques', 'i-toques3'),
       p('combos', 'Combos', 'i-estrella', ['combo']), p('ayudas', 'Ayudas', 'i-martillo'), p('monedas', 'Monedas', 'i-moneda'),
       p('racha', 'Racha', 'i-racha'), p('dificil', 'Niveles difíciles', 'i-bomba'), p('jefe', 'Nivel jefe', 'sl-ceo'),
-      p('cositas', 'Cositas que hacen pop', 'i-moneda'), p('zoom', 'Tableros grandes: zoom', 'i-mano'),
+      p('cositas', 'Cositas que hacen pop', 'i-moneda'), p('dorado', 'El nivel dorado', 'i-moneda'), p('zoom', 'Tableros grandes: zoom', 'i-mano'),
     ]),
     cap('burbujas', 'Burbujas raras', 'i-cereza', '#ff9cc8', [
       p('w2n1', 'La nata', 'f-cupcake'), p('w3n1', 'La helada', 'i-copo'), p('w4n1', 'La concha', 'i-concha'),
@@ -3489,6 +3491,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   despedidos: 'Juega la Pesadilla con tu equipo.',
   memoria: 'Pasa el nivel 8 y juega a Memoria.',
   relax: 'Toca RELAX en la portada.',
+  dorado: 'Algunos días, mira el camino.',
   memoriaDificil: 'Juega a Memoria en difícil.',
   raid: 'Pasa el nivel 13 y entra en la raid.',
   raidCerca: 'En la raid, acércate a las burbujas.',
@@ -3598,8 +3601,8 @@ const PP_AGENDA = (() => {
   const estado = () => R.normaliza(SAVE.agenda);
   // los capítulos que van tras un interruptor (entorno.js): Amigos (bote e invitar) hasta que se abra la tarea 756, y el Espacio Profundo solo en pruebas hasta la tarea 755
   const ABIERTO = Object.freeze({ bote: () => ppAmigosBote(), espacio: () => ppEsPruebas(), pops: () => PP_POPS_JUEGO.activo() });
-  // y las páginas sueltas de lo que aún es solo de pruebas: el modo Relax (tarea 964), dentro de «Modos de juego»
-  const PRUEBAS = Object.freeze(['relax']);
+  // y las páginas sueltas de lo que aún es solo de pruebas: el modo Relax (tarea 964) y el nivel dorado (966)
+  const PRUEBAS = Object.freeze(['relax', 'dorado']);
   const sinPruebas = c => (ppEsPruebas() || !c.paginas.some(g => PRUEBAS.includes(g.k)) ? c : { ...c, paginas: c.paginas.filter(g => !PRUEBAS.includes(g.k)) });
   const datos = () => PP_AGENDA_DATOS.filter(c => !c.solo || (ABIERTO[c.solo] ? ABIERTO[c.solo]() : false)).map(sinPruebas);
   const vista = () => R.vista(datos(), SAVE.tuto, estado());

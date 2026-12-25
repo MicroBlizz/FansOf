@@ -79,5 +79,11 @@ const PP_ESPACIO_DIBUJO = (() => {
     }
     c.restore();
   }
-  return Object.freeze({ agujeros, toque, salto, ondas });
+  // en los mundos del Espacio (31 a 40) los pops son oscuros y el reventado casi no se distinguía: se pinta como un hueco
+  const hunde = mundo => mundo >= 30 && mundo < 40;
+  function hueco(c, r) {
+    c.beginPath(); c.arc(0, 0, r * 0.92, 0, Math.PI * 2); c.fillStyle = 'rgba(8,10,35,0.55)'; c.fill(); c.lineWidth = 2; c.strokeStyle = 'rgba(160,190,255,0.55)'; c.stroke();
+    c.beginPath(); c.arc(0, 0, r * 0.22, 0, Math.PI * 2); c.fillStyle = 'rgba(160,190,255,0.5)'; c.fill();
+  }
+  return Object.freeze({ agujeros, toque, salto, ondas, hunde, hueco });
 })();

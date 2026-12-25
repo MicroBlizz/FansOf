@@ -3,6 +3,7 @@
 // · lee(t): la tarjeta del servidor, limpia { dia, dias, alDia, pendientes, comprable }, o null si no hay o llega mal escrita.
 // · vieja(sabe, usuario, hoy): hay que volver a preguntar (nunca se preguntó, era de otra cuenta o de otro día).
 // · total(cfg): todas las perlas que da una tarjeta.
+// · tachados(t): cuántos días del calendario salen tachados (cobrados); sin tarjeta, ninguno.
 // · enTienda(e): 'comprar', 'activa' o null (no sale). Solo adultos y con la tarjeta abierta. `sabido` es que el servidor ha contestado
 //   (sin cuenta se puede comprar igual: al pulsar se pide la cuenta); con cuenta y sin respuesta no sale, para no vender dos veces.
 // · avisa(t, vista, hoy): la ventana diaria sale sola si hay perlas pendientes y hoy no ha salido aún.
@@ -15,12 +16,14 @@ const PP_TARJETA_R = Object.freeze((() => {
   }
   const vieja = (sabe, usuario, hoy) => !!usuario && (!sabe || sabe.usuario !== usuario || sabe.hoy !== hoy);
   const total = cfg => cfg.perlas + cfg.alDia * cfg.dias;
+  // los días ya cobrados, que salen tachados en el calendario: los que han pasado menos los que quedan por recoger
+  const tachados = t => (t ? Math.max(0, t.dia - Math.ceil(t.pendientes / t.alDia)) : 0);
   function enTienda({ abierta, menor, conCuenta, sabido, tarjeta }) {
     if (!abierta || menor || (conCuenta && !sabido)) return null;
     // acabada y con perlas por recoger: primero se recogen
     return tarjeta && (!tarjeta.comprable || tarjeta.pendientes > 0) ? 'activa' : 'comprar';
   }
   const avisa = (t, vista, hoy) => !!t && t.pendientes > 0 && vista !== hoy;
-  return { lee, vieja, total, enTienda, avisa };
+  return { lee, vieja, total, tachados, enTienda, avisa };
 })());
 if (typeof module !== 'undefined') module.exports = PP_TARJETA_R;

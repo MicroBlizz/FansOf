@@ -99,8 +99,9 @@ function ppPintaDiario(c, t) {
   ppTexto(c, tr('Solo un intento'), 270, PP_V.H - 110, 26, '#fff', 'center', '#7a3a7a');
   ppPintaEfectos(c, t);
 }
-// el botón de la portada (js/comun/pantallas/portada-barra.js): un calendario (ic-dia, de Yoshi) y lo que toca hoy
-const ppDiarioIcono = () => `<img class="pp-diario-ico" src="${ppDibujoRuta('ic-dia')}" alt="">`;
+// el botón de la portada (js/comun/pantallas/portada-barra.js): lo que toca hoy, con un calendario (ic-dia, de Yoshi) o, ya jugado, un visto verde
+const PP_DIARIO_VISTO = '<svg class="pp-diario-ico" viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="22" fill="#4fc964" stroke="#fff" stroke-width="4"/><path d="M14 26l8 8 15-17" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ppDiarioIcono = () => (ppDiarioHecho() ? PP_DIARIO_VISTO : `<img class="pp-diario-ico" src="${ppDibujoRuta('ic-dia')}" alt="">`);
 function ppDiarioBoton() {
   const b = $pp('#pp-diario'); if (!b) return;
   b.hidden = !ppEsPruebas();

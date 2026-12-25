@@ -4233,7 +4233,7 @@ function ppPremioCandyHtml(p, px = 30) {
 // `alVolver` (opcional): lo que se abre cuando acaba la compra de verdad, que entrega el servidor (p. ej. la ventana de perder)
 function ppCompraEuros(titulo, html, producto, alComprar, alVolver) {
   if (ppEdadDecide() !== 'vende') { ppAntesDeVender(() => ppCompraEuros(titulo, html, producto, alComprar, alVolver)); return; }   // tarea #254: menores, no
-  if (ppCompraDePrueba()) { alComprar(); play('ppPremio'); ppFlota(tr('Compra de prueba'), 270, 300, '#4fc964'); return; }   // panel DEV (js/dev/dev.js): sin cobrar
+  if (ppCompraDePrueba(producto)) { alComprar(); play('ppPremio'); ppFlota(tr('Compra de prueba'), 270, 300, '#4fc964'); return; }   // panel DEV (js/dev/dev.js): sin cobrar
   if (typeof MONEDAS === 'undefined') return;
   MONEDAS.compraReal(titulo, html, r => {
     if (r && r.real) { ppRecogeCompras().then(() => { ppGuarda(); if (alVolver) alVolver(); }); return; }   // la de verdad la entrega el servidor: se recoge (js/comun/tienda/compras-juego.js)
@@ -4566,8 +4566,8 @@ const ppTarjetaEnTienda = () => {
   const s = ppTarjetaEstado();
   return PP_TARJETA_R.enTienda({ abierta: ppTarjetaAbierta(), menor: ppVentaCerrada(), conCuenta: !!ppTarjetaUsuario(), sabido: !!s, tarjeta: s && s.tarjeta });
 };
-function ppTarjetaCalendario(dia) {
-  return `<span class="pp-tarjeta-dias">${Array.from({ length: PP_CFG.tarjeta.dias }, (_, i) => `<var class="${i < dia ? 'pp-si' : ''}">${i + 1}</var>`).join('')}</span>`;
+function ppTarjetaCalendario(hechos) {
+  return `<span class="pp-tarjeta-dias">${Array.from({ length: PP_CFG.tarjeta.dias }, (_, i) => `<var class="${i < hechos ? 'pp-si' : ''}">${i + 1}</var>`).join('')}</span>`;
 }
 // la tarjeta de la tienda; `tarjeta(html, alPulsar, clase)` la pone ppTienda
 function ppTiendaTarjeta(tarjeta) {
@@ -4580,7 +4580,7 @@ function ppTiendaTarjeta(tarjeta) {
     ? `<span class="pp-tarjeta-da">${tr('Día {d} de {n}', { d: t.dia, n: t.dias })}</span>`
     : `<span class="pp-tarjeta-da"><span>${perla}${tr('{n} hoy', { n: C.perlas })}</span><em>+</em><span>${perla}${tr('{n} al día', { n: C.alDia })}</span></span>`;
   const pie = !t ? C.precio : t.pendientes > 0 ? tr('RECOGER {n}', { n: t.pendientes }) : tr('Mañana más');
-  tarjeta(`<em class="pp-cinta">${tr('CADA DÍA, PERLAS')}</em><span>${tr('Tarjeta de 30 días')}</span>${medio}${ppTarjetaCalendario(t ? t.dia : 1)}<b>${pie}</b>`,
+  tarjeta(`<em class="pp-cinta">${tr('CADA DÍA, PERLAS')}</em><span>${tr('Tarjeta de 30 días')}</span>${medio}${ppTarjetaCalendario(PP_TARJETA_R.tachados(t))}<b>${pie}</b>`,
     () => (t ? ppVentanaTarjeta(ppTiendaDeNuevo) : ppCompraTarjeta(ppTiendaDeNuevo)), 'pp-ancho pp-tarjeta30');
 }
 function ppCompraTarjeta(vuelta) {
@@ -4594,7 +4594,7 @@ function ppVentanaTarjeta(vuelta = null) {
   if (!t) return;
   const sale = () => { ppCierra(); ppPintaLateral(); if (vuelta) vuelta(); };
   const v = ppAbre(`<h2>${tr('Tu tarjeta de hoy')}</h2><p class="pp-sub">${tr('Día {d} de {n}', { d: t.dia, n: t.dias })}</p>
-    <div class="pp-cofre"><img class="pp-tarjeta-arte" src="${ppDibujoRuta('ic-tarjeta')}" alt=""></div><p class="pp-tarjeta-gana">${t.pendientes > 0 ? '+' + t.pendientes : tr('Mañana más')}</p>${ppTarjetaCalendario(t.dia)}`);
+    <div class="pp-cofre"><img class="pp-tarjeta-arte" src="${ppDibujoRuta('ic-tarjeta')}" alt=""></div><p class="pp-tarjeta-gana">${t.pendientes > 0 ? '+' + t.pendientes : tr('Mañana más')}</p>${ppTarjetaCalendario(PP_TARJETA_R.tachados(t))}`);
   if (t.pendientes > 0) {
     const b = ppBoton(tr('RECOGER'), 'pp-btn pp-pago', () => { b.disabled = true; ppTarjetaRecoge().then(sale); });
     v.appendChild(b);

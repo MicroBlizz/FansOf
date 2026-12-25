@@ -18,7 +18,10 @@ const ppTarjetaAbierta = () => ppEsPruebas() || (typeof NUCLEO !== 'undefined' &
 // allí no se puede escribir una dirección, y a ?banco=1 solo se llega desde el botón del panel DEV, que en la app solo sale con el rol «alfa».
 // En la web de la release no hace nada.
 const ppBancoPuede = () => ppEsPruebas() || (typeof NUCLEO !== 'undefined' && !!NUCLEO.nativa);
-const ppCompraDePrueba = () => ppEsPruebas() && !!SAVE.devCompras;
+// La tarjeta de 30 días la cuenta el servidor: con cuenta de probador se compra allí (no cobra) aunque estén las compras de prueba, que
+// solo darían las perlas del primer día y ninguna tarjeta (tarea 971).
+const ppCompraDePrueba = producto => ppEsPruebas() && !!SAVE.devCompras
+  && !(producto && PP_CFG.tarjeta && producto === PP_CFG.tarjeta.id && typeof PROBADOR !== 'undefined' && !!PROBADOR.puede && PROBADOR.puede());
 const PP_AUTOMATICO = (() => {
   let enCurso = false;
   return Object.freeze({ pon: si => { enCurso = !!si; }, enCurso: () => enCurso });

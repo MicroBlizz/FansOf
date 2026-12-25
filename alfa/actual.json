@@ -1,8 +1,8 @@
 {
- "build": 2081,
- "hash": "176228a",
- "fecha": "2026-12-25T10:27:03Z",
- "mensaje": "Pop: excursiones, un repintado durante el anuncio ya no deja recoger sin doblar (tarea 978)",
+ "build": 2082,
+ "hash": "489c186",
+ "fecha": "2026-12-25T12:10:08Z",
+ "mensaje": "Pop: cinco fallos de las novedades (tareas 980 y 971)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

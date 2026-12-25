@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 47 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 51 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
 // Fans of Pop · Inglés: los textos de esta demo (los comunes de la serie están en core/idioma).
 'use strict';
 IDIOMA.add({
@@ -452,6 +452,7 @@ IDIOMA.add({
   "Pase +30": "Pass +30",
   "Abrir todos los mundos": "Open all worlds",
   "Compañeros al máximo": "Companions at max", "Álbum listo para recoger": "Album ready to collect", "Místicos con la barra llena": "Mystics fully charged",
+  "Nivel dorado hoy": "Golden level today",   // tarea 966
   "+1000 perlas": "+1000 pearls",
   "Llenar corazones": "Fill hearts",
   "Ver el camino en píxeles (prueba)": "See the pixel path (test)",
@@ -987,6 +988,7 @@ IDIOMA.add({
   "El bote de corazones": "The heart jar",
   "Invitar amigos": "Invite friends",
   "Tableros grandes: zoom": "Big boards: zoom",
+  "El nivel dorado": "The golden level",
   // los regalos de la barra (tarea 823)
   "{n} de {t} páginas": "{n} of {t} pages",
   "¡{n} páginas!": "{n} pages!",
@@ -1051,6 +1053,7 @@ IDIOMA.add({
   "Juega a Memoria en difícil.": "Play Memory on hard.",
   "Pasa el nivel 13 y entra en la raid.": "Beat level 13 and join the raid.",
   "En la raid, acércate a las burbujas.": "In the raid, zoom in on the bubbles.",
+  "Algunos días, mira el camino.": "Some days, check the path.",
   "En la raid, gasta todos tus toques.": "In the raid, use up all your taps.",
   "Juega la raid cuando baje el jefe.": "Play the raid when the boss comes down.",
   "Entra en la raid de esta semana.": "Join this week's raid.",
@@ -1825,6 +1828,23 @@ IDIOMA.add({
 });
 
 ;
+// Fans of Pop · Inglés: la tarjeta de 30 días (tarea 971, ADR 458).
+'use strict';
+IDIOMA.add({
+  "CADA DÍA, PERLAS": "PEARLS EVERY DAY",
+  "Tarjeta de 30 días": "30-day card",
+  "Día {d} de {n}": "Day {d} of {n}",
+  "{n} hoy": "{n} today",
+  "{n} al día": "{n} a day",
+  "RECOGER {n}": "COLLECT {n}",
+  "Mañana más": "More tomorrow",
+  "{n} perlas al comprar y {d} cada día durante 30 días. En total, {t}. No se renueva sola.": "{n} pearls now and {d} every day for 30 days. {t} in total. It does not renew by itself.",
+  "Tu tarjeta de hoy": "Your card today",
+  "RECOGER": "COLLECT",
+  "Sin conexión": "No connection",
+});
+
+;
 // Fans of Pop · Inglés: la pestaña Perlas de la tienda (tarea #266): secciones, lotes y lo que llevas a medias.
 'use strict';
 IDIOMA.add({
@@ -1861,6 +1881,12 @@ IDIOMA.add({
   "Duelo contra {n}": "Duel against {n}",
   "¡JUGAR!": "PLAY!",
   "MI NIVEL": "MY LEVEL",
+  // el nivel dorado sorpresa (tarea 966, js/comun/camino/dorado-juego.js)
+  "¡NIVEL DORADO!": "GOLDEN LEVEL!",
+  "Nivel dorado +{n}": "Golden level +{n}",
+  "¡Nivel dorado! Hoy da hasta {n} monedas": "Golden level! Up to {n} coins today",
+  "Hacen falta 3 niveles normales ganados": "You need 3 normal levels beaten",
+  "¡Un nivel dorado! Gánalo hoy y te doy el doble.": "A golden level! Beat it today for double coins.",
   "Antes, pasa el nivel {n}": "First, beat level {n}",
   "¡Moneda escondida {n} de 10!": "Hidden coin {n} of 10!",
   "¡Sácame de aquí en el nivel 7!": "Get me out in level 7!",
@@ -1884,7 +1910,6 @@ IDIOMA.add({
   "LO NUEVO": "WHAT'S NEW",
   "AL FINAL": "AT THE END",
   "{quien} te espera en el nivel {n}.": "{quien} is waiting for you on level {n}.",
-  "Toca para empezar": "Tap to start",
   "Mundo nuevo": "New world",
 });
 
@@ -3056,5 +3081,72 @@ IDIOMA.add({
   'Aquí no se pierde. Haz pop a tu aire.': 'Nothing to lose here. Pop at your own pace.',
   'Salir de Relax': 'Leave Relax',
   'Modo relax': 'Relax mode',
+  'Salir': 'Leave',
+  '¡Qué a gusto!': 'So relaxing!',
+  'Has hecho {n} tableros hoy.': 'You have cleared {n} boards today.',
+  'Mañana tienes otros {n}.': 'Tomorrow you get another {n}.',
+  'VER ANUNCIO: +{n} TABLEROS': 'WATCH AD: +{n} BOARDS',
+  'GRATIS: +{n} TABLEROS': 'FREE: +{n} BOARDS',
   'Toca RELAX en la portada.': 'Tap RELAX on the home screen.',
+});
+
+;
+// Fans of Pop · el inglés del tablero del día (tarea 963)
+'use strict';
+IDIOMA.add({
+  'TABLERO DEL DÍA': 'DAILY BOARD',
+  'HOY YA ESTÁ': 'DONE FOR TODAY',
+  'Solo un intento': 'Just one try',
+  '¡Resuelto!': 'Solved!',
+  'Quedan {n} toques': '{n} taps left',
+  '¡Mañana hay otro!': 'A new one tomorrow!',
+  'Tablero del día {fecha} de Fans of Pop: hoy me ha podido. ¿Tú lo sacas?': 'Fans of Pop daily board {fecha}: it beat me today. Can you solve it?',
+  'Tablero del día {fecha} de Fans of Pop: resuelto en {n} toques, {e} de 3 estrellas. ¿Me superas?': 'Fans of Pop daily board {fecha}: solved in {n} taps, {e} out of 3 stars. Can you beat me?',
+  'Uno al día, igual para todos. ¡Solo un intento!': 'One a day, the same for everyone. Just one try!',
+  'Tablero del día': 'Daily board',
+  'Toca TABLERO DEL DÍA en la portada.': 'Tap DAILY BOARD on the home screen.',
+});
+
+;
+// Fans of Pop · el inglés de las excursiones (tarea 960)
+'use strict';
+IDIOMA.add({
+  'EXCURSIÓN': 'TRIPS',
+  'Excursión': 'Trip',
+  'Parque': 'Park',
+  'Montaña': 'Mountain',
+  'Una ayuda': 'A booster',
+  'Un repetido': 'A spare copy',
+  'Elige el sitio y toca quién va. Te quedan {n} hoy.': 'Pick a place and tap who goes. {n} left today.',
+  '¡{n} ha vuelto!': '{n} is back!',
+  'RECOGER REGALO': 'GET PRESENT',
+  '{n} está en: {s}': '{n} is at: {s}',
+  'Vuelve en {t}': 'Back in {t}',
+  '+1 repetido de {n}': '+1 spare {n}',
+  'Te ha traído:': 'It brought you:',
+  'Ya han salido todas las de hoy. ¡Mañana más!': 'No more trips today. More tomorrow!',
+  '¡Manda a un amigo de paseo! Vuelve con un regalo.': 'Send a friend for a walk! They bring a present.',
+  'Excursiones': 'Trips',
+  'En Compañeros, toca EXCURSIÓN.': 'In Companions, tap TRIPS.',
+});
+
+;
+// Fans of Pop · el inglés de los gorros de los compañeros (tarea 965)
+'use strict';
+IDIOMA.add({
+  'Gorros': 'Hats',
+  'Sin gorro': 'No hat',
+  'Margarita': 'Daisy',
+  'Gorro de chef': 'Chef hat',
+  'Bola de helado': 'Ice cream scoop',
+  'Sombrero de playa': 'Beach hat',
+  'Gorro de feria': 'Party hat',
+  'Aureola': 'Halo',
+  'Corona de flores': 'Flower crown',
+  'Gorro de marinero': 'Sailor cap',
+  'Lazo de cerezo': 'Cherry blossom bow',
+  'Antenas de estrellas': 'Star antennae',
+  'Supera el mundo {m} y ganas: {g}': 'Beat the {m} world and win: {g}',
+  '¡Has ganado gorros! Toca un amigo y pónselo.': 'You won hats! Tap a friend and put one on.',
+  'En Compañeros, toca un amigo.': 'In Companions, tap a friend.',
 });

@@ -7,7 +7,7 @@
 /* ---------- las pestañas ---------- */
 // `tarjeta(html, alPulsar, clase)` la pone ppTienda
 function ppTiendaOfertas(tarjeta) {
-  if (!ppVentaCerrada()) { ppTiendaApoyo(tarjeta); ppTiendaOfertasEuros(tarjeta); }   // un menor no ve nada con euros (tarea #254); arriba, las de apoyo (tarea 415, js/comun/tienda/apoyo-juego.js)
+  if (!ppVentaCerrada()) { ppTiendaTarjeta(tarjeta); ppTiendaApoyo(tarjeta); ppTiendaOfertasEuros(tarjeta); }   // un menor no ve nada con euros (tarea #254); arriba, las de apoyo (tarea 415, js/comun/tienda/apoyo-juego.js)
   ppTiendaInfinitas(tarjeta);
 }
 function ppTiendaOfertasEuros(tarjeta) {

@@ -1,4 +1,4 @@
-// Fans Of · paquete core/paquetes/comun-3.js (construir, ADR 276): 13 archivos; la tabla de líneas va en core/paquetes/comun-3.js.lineas.json
+// Fans Of · paquete core/paquetes/comun-3.js (construir, ADR 276): 14 archivos; la tabla de líneas va en core/paquetes/comun-3.js.lineas.json
 // Fans Of · CUENTA: la partida también en la nube (Supabase), sin que el jugador tenga que hacer nada. Plan: PLAN-CUENTAS.md (pasos 2 y 3).
 //
 // · La primera vez que hay conexión se crea una cuenta de invitado (sin nombre ni email) y se guarda en este navegador; vale para todos los juegos.
@@ -761,6 +761,25 @@ const PAGOS_WEB = (() => {
   };
   return { disponible, comprar, errorTexto, minimo };
 })();
+
+;
+// El menú de compartir de Android dentro de la app (ADR 457): el WebView no tiene navigator.share y la app trae su propio plugin,
+// android-app/…/Compartir.java. En la web y en una app sin el plugin no hace nada: cada juego sigue con su camino de siempre.
+// · appPuedeCompartir(): ¿estamos en una app que sabe compartir?
+// · appCompartir(texto, url, blob, nombre): abre el menú, con la imagen si va `blob`. Devuelve true si lo ha abierto.
+'use strict';
+function appPuedeCompartir() {
+  const C = window.Capacitor;
+  return !!(C && typeof C.isNativePlatform === 'function' && C.isNativePlatform() && typeof C.isPluginAvailable === 'function' && C.isPluginAvailable('Compartir'));
+}
+async function appCompartir(texto, url, blob, nombre) {
+  if (!appPuedeCompartir()) return false;
+  const C = window.Capacitor, P = typeof C.registerPlugin === 'function' ? C.registerPlugin('Compartir') : C.Plugins && C.Plugins.Compartir;
+  if (!P) return false;
+  let imagen = null;
+  if (blob) imagen = await new Promise(r => { const f = new FileReader(); f.onload = () => r(String(f.result).split(',')[1] || null); f.onerror = () => { console.warn('[compartir] no se lee la imagen: va solo el texto', f.error); r(null); }; f.readAsDataURL(blob); });
+  try { await P.compartir({ texto, url, imagen, nombre: nombre || 'fansof.png' }); return true; } catch (e) { console.warn('[compartir]', e); return false; }
+}
 
 ;
 // Fans Of · ALFA, las reglas de la puerta de probadores (tarea 698, ADR 441): adónde manda la puerta a quien no puede jugar la copia de pruebas y qué

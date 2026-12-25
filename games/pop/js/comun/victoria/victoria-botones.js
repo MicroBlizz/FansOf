@@ -47,6 +47,14 @@ function ppVictoriaCompartir(T, b) {
   const texto = ppVictoriaTextoCompartir(T);
   play('select');
   if (ppFotoComparte(T, texto + ' ' + PP_VIC_WEB, () => ppVictoriaCopia(texto, b))) return;
+  ppCompartirTexto(texto, b);
+}
+// compartir un texto (sin foto) con el enlace del juego; si no se puede, se copia
+function ppCompartirTexto(texto, b) {
+  if (appPuedeCompartir()) {   // en la app, sin foto: el texto, con el menú de Android
+    appCompartir(texto, PP_VIC_WEB).then(abierto => { if (!abierto) ppVictoriaCopia(texto, b); });
+    return;
+  }
   if (!navigator.share) { ppVictoriaCopia(texto, b); return; }
   navigator.share({ title: 'Fans of Pop', text: texto, url: PP_VIC_WEB }).catch(e => {
     if (!e || e.name !== 'AbortError') ppVictoriaCopia(texto, b);   // AbortError: la persona ha cerrado el menú

@@ -39,8 +39,9 @@ function ppVicSlimeHtml(T, feliz) {
 /* ---------- el desglose, la racha y la hucha ---------- */
 function ppVicDesglose(p) {
   if (!p || !p.monedas) return '';
-  const base = p.monedas - (p.sobran || 0);
-  const partes = [tr('Nivel +{n}', { n: base })];
+  const base = p.monedas - (p.sobran || 0) - (p.dorado || 0);
+  const partes = base ? [tr('Nivel +{n}', { n: base })] : [];   // repetir un nivel sin mejorar no da nada del nivel
+  if (p.dorado) partes.push(tr('Nivel dorado +{n}', { n: p.dorado }));
   if (p.sobran) partes.push(tr('Toques extra +{n}', { n: p.sobran }));
   return `<span class="pp-vic-desglose">${partes.join(' · ')}</span>`;
 }

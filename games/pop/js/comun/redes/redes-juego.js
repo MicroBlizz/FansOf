@@ -22,7 +22,7 @@ function ppRedesAbre(red) {
 
 // pinta la franja sobre JUGAR / SEGUIR con las redes que aún tienen premio; sin ninguna, no hay franja
 function ppRedesPinta() {
-  const hay = PP_REDES.visibles({ pruebas: ppEsPruebas(), edad: SAVE.edad, guardado: SAVE.redes });
+  const hay = PP_REDES.visibles({ edad: SAVE.edad, guardado: SAVE.redes });
   let caja = $pp('#pp-redes');
   if (!hay.length) { if (caja) caja.remove(); return; }
   if (!caja) {
@@ -40,7 +40,7 @@ function ppRedesPinta() {
 // al volver (o al abrir la portada con una visita sin cobrar): el premio se da ya y la ventana solo lo enseña
 function ppRedesCobra() {
   const r = PP_REDES.vuelve(SAVE.redes);
-  if (!r.ok || !ppEsPruebas()) return;
+  if (!r.ok) return;
   SAVE.redes = r.guardado;
   ppDaInfinitas(r.minutos);   // guarda la partida
   ppRedesPinta();
@@ -49,7 +49,7 @@ function ppRedesCobra() {
 }
 
 function ppRedesPortada() {
-  if (PP_REDES.visibles({ pruebas: ppEsPruebas(), edad: SAVE.edad, guardado: SAVE.redes }).length) ppRedesCobra();
+  if (PP_REDES.visibles({ edad: SAVE.edad, guardado: SAVE.redes }).length) ppRedesCobra();
   ppRedesPinta();
 }
 

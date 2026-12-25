@@ -1,0 +1,26 @@
+// Fans of Pop · REGLAS DE LA TARJETA DE 30 DÍAS (dominio puro; tarea 971, ADR 458). Sin SAVE, reloj, azar, DOM ni textos. Los días y las
+// perlas pendientes los cuenta el servidor (pop_tarjeta, servidor/344); aquí se lee lo que contesta y se decide qué se enseña.
+// · lee(t): la tarjeta del servidor, limpia { dia, dias, alDia, pendientes, comprable }, o null si no hay o llega mal escrita.
+// · vieja(sabe, usuario, hoy): hay que volver a preguntar (nunca se preguntó, era de otra cuenta o de otro día).
+// · total(cfg): todas las perlas que da una tarjeta.
+// · enTienda(e): 'comprar', 'activa' o null (no sale). Solo adultos y con la tarjeta abierta. `sabido` es que el servidor ha contestado
+//   (sin cuenta se puede comprar igual: al pulsar se pide la cuenta); con cuenta y sin respuesta no sale, para no vender dos veces.
+// · avisa(t, vista, hoy): la ventana diaria sale sola si hay perlas pendientes y hoy no ha salido aún.
+'use strict';
+const PP_TARJETA_R = Object.freeze((() => {
+  const entero = (n, min) => Number.isInteger(n) && n >= min;
+  function lee(t) {
+    if (!t || typeof t !== 'object' || !entero(t.dia, 1) || !entero(t.dias, t.dia) || !entero(t.al_dia, 1) || !entero(t.pendientes, 0)) return null;
+    return Object.freeze({ dia: t.dia, dias: t.dias, alDia: t.al_dia, pendientes: t.pendientes, comprable: t.comprable === true });
+  }
+  const vieja = (sabe, usuario, hoy) => !!usuario && (!sabe || sabe.usuario !== usuario || sabe.hoy !== hoy);
+  const total = cfg => cfg.perlas + cfg.alDia * cfg.dias;
+  function enTienda({ abierta, menor, conCuenta, sabido, tarjeta }) {
+    if (!abierta || menor || (conCuenta && !sabido)) return null;
+    // acabada y con perlas por recoger: primero se recogen
+    return tarjeta && (!tarjeta.comprable || tarjeta.pendientes > 0) ? 'activa' : 'comprar';
+  }
+  const avisa = (t, vista, hoy) => !!t && t.pendientes > 0 && vista !== hoy;
+  return { lee, vieja, total, enTienda, avisa };
+})());
+if (typeof module !== 'undefined') module.exports = PP_TARJETA_R;

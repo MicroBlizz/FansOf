@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-6.js (construir, ADR 276): 50 archivos; la tabla de líneas va en games/pop/paquetes/juego-6.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-6.js (construir, ADR 276): 58 archivos; la tabla de líneas va en games/pop/paquetes/juego-6.js.lineas.json
 // Fans of Pop · PANTALLAS: qué se ve ahora (portada, camino o nivel), las ventanas en HTML (amigo rescatado, nivel superado,
 // descanso, sin corazones, final, cómo se juega) y el TUTORIAL DE LOLA: su bocadillo abajo, que explica los primeros niveles
 // paso a paso (Daniel, 30-10-2026: «no tengo ni idea de jugar»). El lienzo pinta detrás; todo esto va en la capa #pp-ui.
@@ -14,10 +14,10 @@ function ppIrA(p) {
   if (p !== 'sala' && p !== 'duelo') ppCortCancela();   // salir del nivel durante la cortinilla de un jefe la apaga
   if (p === 'titulo') ppMusica('menu'); else ppMusicaRuta();
   $pp('#pp-titulo').hidden = p !== 'titulo';
-  if (p !== 'sala' && p !== 'duelo' && p !== 'memoria' && p !== 'relax') ppLolaCierra();
+  if (p !== 'sala' && p !== 'duelo' && p !== 'memoria' && p !== 'relax' && p !== 'diario') ppLolaCierra();
   if (p !== 'duelo' && p !== 'sala') $pp('#pp-listo').hidden = true;
   if (p !== 'mapa') $pp('#pp-presenta').hidden = true;   // la presentación de un mundo es solo del camino (js/comun/mundos/mundo-presenta-juego.js)
-  $pp('#pp-pausa').hidden = p === 'titulo' || p === 'mapa' || p === 'raid' || p === 'relax';   // Relax trae su X   // en el camino sobra: abajo ya están INICIO y TIENDA (tarea #272)
+  $pp('#pp-pausa').hidden = p === 'titulo' || p === 'mapa' || p === 'raid' || p === 'relax' || p === 'diario';   // Relax y el tablero del día traen su X   // en el camino sobra: abajo ya están INICIO y TIENDA (tarea #272)
   $pp('#pp-pausa').classList.toggle('pp-pausa-baja', ppBarraPausaBaja(p));   // en un nivel, bajo la barra (tarea #373, js/comun/pantallas/barra-recursos.js)
   ppBarraAyudas(); fire('pp-pantalla', p); ppPintaLateral(); ppPintaCamino();   // la barra de ayudas en los niveles (y los botones de cada modo, como la pista de Memoria); en el camino, los botones de los lados y la barra de abajo (js/comun/camino/camino-barra.js)
   if (p === 'mapa') { PP_FICHA.alCamino(); setTimeout(ppAlLlegarAlCamino, 400); }   // el camino vuelve a tu nivel (js/comun/mundos/ficha-nivel.js, tarea 447); luego, regalo diario, pack de bienvenida…
@@ -621,6 +621,7 @@ function ppBarraRotulos() {
   $pp('#pp-memoria').textContent = tr('MEMORIA');
   $pp('#pp-ranking').textContent = tr('RANKING');
   $pp('#pp-relax').textContent = tr('RELAX');
+  PP_MODOS.pide('diario', 'boton');   // el tablero del día (js/modos/diario/diario.js)
   $pp('#pp-relax').hidden = !ppEsPruebas();
   $pp('#pp-relax').parentElement.classList.toggle('pp-fila-tres', ppEsPruebas());   // el modo relax, de momento solo en la alfa (tarea 964)
 }
@@ -647,8 +648,8 @@ const PP_REDES = Object.freeze((() => {
     return { cobradas, salio };
   }
   const pendientes = g => { const c = limpio(g).cobradas; return LISTA.filter(r => !c[r.id]); };
-  // qué botones salen: solo en la alfa y en localhost, y nunca a quien el juego sabe que es menor
-  const visibles = ({ pruebas, edad, guardado }) => (pruebas && edad !== 'menor' ? pendientes(guardado) : []);
+  // qué botones salen: los pendientes de cobrar, y nunca a quien el juego sabe que es menor
+  const visibles = ({ edad, guardado }) => (edad !== 'menor' ? pendientes(guardado) : []);
   // el juego se ha ido a la red `id`
   function sale(g, id) {
     if (!existe(id)) return error('no_existe');
@@ -691,7 +692,7 @@ function ppRedesAbre(red) {
 
 // pinta la franja sobre JUGAR / SEGUIR con las redes que aún tienen premio; sin ninguna, no hay franja
 function ppRedesPinta() {
-  const hay = PP_REDES.visibles({ pruebas: ppEsPruebas(), edad: SAVE.edad, guardado: SAVE.redes });
+  const hay = PP_REDES.visibles({ edad: SAVE.edad, guardado: SAVE.redes });
   let caja = $pp('#pp-redes');
   if (!hay.length) { if (caja) caja.remove(); return; }
   if (!caja) {
@@ -709,7 +710,7 @@ function ppRedesPinta() {
 // al volver (o al abrir la portada con una visita sin cobrar): el premio se da ya y la ventana solo lo enseña
 function ppRedesCobra() {
   const r = PP_REDES.vuelve(SAVE.redes);
-  if (!r.ok || !ppEsPruebas()) return;
+  if (!r.ok) return;
   SAVE.redes = r.guardado;
   ppDaInfinitas(r.minutos);   // guarda la partida
   ppRedesPinta();
@@ -718,7 +719,7 @@ function ppRedesCobra() {
 }
 
 function ppRedesPortada() {
-  if (PP_REDES.visibles({ pruebas: ppEsPruebas(), edad: SAVE.edad, guardado: SAVE.redes }).length) ppRedesCobra();
+  if (PP_REDES.visibles({ edad: SAVE.edad, guardado: SAVE.redes }).length) ppRedesCobra();
   ppRedesPinta();
 }
 
@@ -925,15 +926,14 @@ function ppHistoriaTorre(alCerrar = () => {}) {
   t.appendChild(ppBoton(tr('Seguir'), 'pp-btn', () => { ppCierra(); alCerrar(); }));
   const aqui = t.querySelector('.pp-his-aqui'); if (aqui) aqui.scrollIntoView({ block: 'center' });   // la lista se abre donde estás
 }
-// el botón de La Torre de la viñeta: aparta la presentación, abre la ventana y al seguir vuelve a ella (un toque en la viñeta no la cierra)
+// el enlace a La Torre de la viñeta: aparta la presentación, abre la ventana y al seguir vuelve a ella (un toque en el resto de la viñeta la cierra, tarea 973)
 function ppHistoriaEnlaza(el) {
-  const b = el.querySelector('.pp-his-torre'), v = el.querySelector('.pp-his-vineta');
-  if (v) v.onclick = e => e.stopPropagation();
+  const b = el.querySelector('.pp-his-torre');
   if (b) b.onclick = e => { e.stopPropagation(); play('select'); el.hidden = true; ppHistoriaTorre(() => { el.hidden = false; }); };
   ppHistoriaCabeYa(el);
 }
 // la viñeta no puede pisar las tarjetas de debajo (LO NUEVO, AL FINAL): las tarjetas van justo debajo de ella (Pepins, 05-12-2026, reporte 117:
-// boceto B, letra grande como la de las tarjetas). Solo si así taparan «Toca para empezar», su letra baja de punto en punto hasta que quepa,
+// boceto B, letra grande como la de las tarjetas). Solo si así taparan el botón ¡JUGAR!, su letra baja de punto en punto hasta que quepa,
 // sin pasar de PP_HIS_LETRA_MIN. Medidas en la capa de 540 x 960 (offsetTop/offsetHeight: no les afecta la escala de la pantalla)
 const PP_HIS_LETRA_MIN = 15, PP_HIS_HUECO = 16;
 function ppHistoriaCabe(el) {
@@ -987,8 +987,8 @@ if (typeof module !== 'undefined') module.exports = PP_PRESENTA;
 ;
 // Fans of Pop · LA PRESENTACIÓN DE UN MUNDO NUEVO en pantalla (tarea #272, boceto A de Pepins, 20-11-2026): la primera vez que llegas
 // al camino de un mundo, un cartel a pantalla completa con su fondo, «MUNDO 3», su nombre grande, la fila de bolitas de los 10 mundos
-// («Vas por el mundo 3 de 10»), Lola y dos tarjetas: LO NUEVO (la frase de Lola de su nivel 1) y AL FINAL (su jefe). Un toque en
-// cualquier sitio la cierra y el camino sigue con lo suyo (regalo diario, packs…: ppAlLlegarAlCamino, js/comun/pase/pase.js).
+// («Vas por el mundo 3 de 10»), Lola y dos tarjetas: LO NUEVO (la frase de Lola de su nivel 1) y AL FINAL (su jefe). Abajo, el botón
+// grande ¡JUGAR! (tarea 973: la gente no leía «Toca para empezar» y pulsaba LA TORRE, que volvía aquí). Un toque en cualquier sitio la cierra y el camino sigue con lo suyo (regalo diario, packs…: ppAlLlegarAlCamino, js/comun/pase/pase.js).
 // · ppMiraPresentacion(): al llegar al camino, la saca si toca (y entonces devuelve true).
 // · ppPresentaMundo(m, alCerrar): la saca siempre; también al tocar el título del mundo en el camino (js/comun/camino/mapa.js).
 // Qué toca y la fila de bolitas: js/comun/mundos/mundo-presenta.js (dominio puro). El dibujo de LO NUEVO: `icono` de PP_MUNDOS (datos en js/regiones/).
@@ -1025,7 +1025,7 @@ function ppPresentaHtml(m) {
     <div class="pp-pre-tira">${ppPresentaTira(m)}</div><p class="pp-pre-va">${ppPresentaVa(m)}</p></div>
     <div class="pp-pre-lola${vineta ? ' pp-con-historia' : ''}">${ppIcono('sl-lola', 120, '#ff9ad0')}${vineta}</div>
     <div class="pp-pre-tarjetas">${nuevo ? `<div class="pp-pre-tarjeta">${ppIcono(M.icono || 'i-estrella', 60)}<div><b>${tr('LO NUEVO')}</b><span>${nuevo}</span></div></div>` : ''}${ppPresentaJefe(m)}</div>
-    <p class="pp-pre-toca">${tr('Toca para empezar')}</p>`;
+    <button type="button" class="pp-pre-toca">${tr('¡JUGAR!')}</button>`;
 }
 // saca el cartel del mundo m; al tocarlo se cierra y llama a `alCerrar`
 function ppPresentaMundo(m, alCerrar = () => {}) {
@@ -1093,6 +1093,10 @@ const PP_TUTO = {
   jefe: [{ t: '¡Nivel jefe! El CEO casi nunca falla.' }],
   nimNivel: [{ t: 'Por turnos en una fila. ¡La última pierde!' }],
   monedas: [{ t: '¡Monedas! Las ganas al pasar niveles nuevos.' }],
+  diario: [{ t: 'Uno al día, igual para todos. ¡Solo un intento!' }],
+  dorado: [{ t: '¡Un nivel dorado! Gánalo hoy y te doy el doble.' }],
+  excursion: [{ t: '¡Manda a un amigo de paseo! Vuelve con un regalo.', encima: true }],
+  traje: [{ t: '¡Has ganado gorros! Toca un amigo y pónselo.', encima: true }],
   zoom: [{ t: 'Tablero grande: pellizca para hacer zoom.' }],   // tarea 571: tableros de 7x7 o más
   modoPesadilla: [{ t: '¡Pesadilla! Tocar hunde, pero también levanta.' }],
   modoDificil: [{ t: 'Difícil: menos toques, doble de monedas.' }],
@@ -1865,7 +1869,7 @@ if (typeof module !== 'undefined') module.exports = PP_FOTO_REGLAS;
 // Fans of Pop · LA FOTO DE VICTORIA (tarea 961, ADR 454): al abrirse la victoria de un nivel de un mundo se pinta una imagen con el fondo y el
 // marco de ese mundo, las estrellas, el nivel y el compañero equipado, y COMPARTIR la manda por el móvil. Se prepara antes del toque porque el
 // navegador solo deja compartir justo después de tocar. Las medidas, en js/comun/victoria/foto-reglas.js.
-// Solo en la alfa y en desarrollo (ppEsPruebas) hasta que Pepins la dé por buena. En la app de Android sigue yendo el texto: falta usar su plugin Compartir.
+// En la web va por navigator.share y en la app de Android por su plugin Compartir (core/js/sistema/compartir.js).
 'use strict';
 const ppFotoCarga = src => new Promise((ok, mal) => {
   const im = new Image();
@@ -1933,15 +1937,22 @@ async function ppFotoPinta(T) {
   if (!png) throw new Error('el lienzo no da imagen');
   return new File([png], 'fans-of-pop.png', { type: 'image/png' });
 }
+// ¿este móvil sabe mandar una imagen? (la app, con su plugin; el navegador, con canShare)
+const ppFotoSeManda = () => appPuedeCompartir() || !!navigator.canShare;
 // se llama al pintar el botón COMPARTIR: deja la foto lista en T.foto (nada si no toca o el móvil no comparte ficheros)
 function ppFotoPrepara(T) {
-  if (!ppEsPruebas() || T.fotoPedida || !navigator.canShare || !ppVicMarcoImg(T)) return;
+  if (T.fotoPedida || !ppFotoSeManda() || !ppVicMarcoImg(T)) return;
   T.fotoPedida = true;
   ppFotoPinta(T).then(f => { T.foto = f; }, e => console.warn('foto de victoria: no sale, se comparte el texto', e));
 }
 // comparte la foto con el texto; devuelve false si no hay foto que mandar. `siFalla`: qué hacer si el móvil la rechaza
 function ppFotoComparte(T, texto, siFalla) {
-  if (!T.foto || !navigator.canShare({ files: [T.foto] })) return false;
+  if (!T.foto) return false;
+  if (appPuedeCompartir()) {
+    appCompartir(texto, '', T.foto, T.foto.name).then(abierto => { if (!abierto) siFalla(); });
+    return true;
+  }
+  if (!navigator.canShare || !navigator.canShare({ files: [T.foto] })) return false;
   navigator.share({ files: [T.foto], title: 'Fans of Pop', text: texto }).catch(e => {
     if (e && e.name === 'AbortError') return;   // la persona ha cerrado el menú de compartir
     console.warn('foto de victoria: el móvil no la deja compartir', e);
@@ -2000,6 +2011,14 @@ function ppVictoriaCompartir(T, b) {
   const texto = ppVictoriaTextoCompartir(T);
   play('select');
   if (ppFotoComparte(T, texto + ' ' + PP_VIC_WEB, () => ppVictoriaCopia(texto, b))) return;
+  ppCompartirTexto(texto, b);
+}
+// compartir un texto (sin foto) con el enlace del juego; si no se puede, se copia
+function ppCompartirTexto(texto, b) {
+  if (appPuedeCompartir()) {   // en la app, sin foto: el texto, con el menú de Android
+    appCompartir(texto, PP_VIC_WEB).then(abierto => { if (!abierto) ppVictoriaCopia(texto, b); });
+    return;
+  }
   if (!navigator.share) { ppVictoriaCopia(texto, b); return; }
   navigator.share({ title: 'Fans of Pop', text: texto, url: PP_VIC_WEB }).catch(e => {
     if (!e || e.name !== 'AbortError') ppVictoriaCopia(texto, b);   // AbortError: la persona ha cerrado el menú
@@ -2111,8 +2130,9 @@ function ppVicSlimeHtml(T, feliz) {
 /* ---------- el desglose, la racha y la hucha ---------- */
 function ppVicDesglose(p) {
   if (!p || !p.monedas) return '';
-  const base = p.monedas - (p.sobran || 0);
-  const partes = [tr('Nivel +{n}', { n: base })];
+  const base = p.monedas - (p.sobran || 0) - (p.dorado || 0);
+  const partes = base ? [tr('Nivel +{n}', { n: base })] : [];   // repetir un nivel sin mejorar no da nada del nivel
+  if (p.dorado) partes.push(tr('Nivel dorado +{n}', { n: p.dorado }));
   if (p.sobran) partes.push(tr('Toques extra +{n}', { n: p.sobran }));
   return `<span class="pp-vic-desglose">${partes.join(' · ')}</span>`;
 }
@@ -3293,7 +3313,7 @@ const PP_AGENDA_DATOS = (() => {
       p('w1n1', 'Hacer pop', 'i-mano'), p('w1n2', 'Caen las de al lado', 'i-burbujas'), p('w1n3', 'Tus toques', 'i-toques3'),
       p('combos', 'Combos', 'i-estrella', ['combo']), p('ayudas', 'Ayudas', 'i-martillo'), p('monedas', 'Monedas', 'i-moneda'),
       p('racha', 'Racha', 'i-racha'), p('dificil', 'Niveles difíciles', 'i-bomba'), p('jefe', 'Nivel jefe', 'sl-ceo'),
-      p('cositas', 'Cositas que hacen pop', 'i-moneda'), p('zoom', 'Tableros grandes: zoom', 'i-mano'),
+      p('cositas', 'Cositas que hacen pop', 'i-moneda'), p('dorado', 'El nivel dorado', 'i-moneda'), p('zoom', 'Tableros grandes: zoom', 'i-mano'),
     ]),
     cap('burbujas', 'Burbujas raras', 'i-cereza', '#ff9cc8', [
       p('w2n1', 'La nata', 'f-cupcake'), p('w3n1', 'La helada', 'i-copo'), p('w4n1', 'La concha', 'i-concha'),
@@ -3351,7 +3371,7 @@ const PP_AGENDA_DATOS = (() => {
       p('despedidos', 'Solo en pesadilla', 'pg-llanto'),
       p('pes_aspa', 'Pesadilla: aspa', 'i-estrella'), p('pes_grande', 'Pesadilla: aspa grande', 'i-estrella'), p('pes_larga', 'Pesadilla: aspa larga', 'i-estrella'),
       p('pes_damero', 'Pesadilla: damero', 'i-burbujas'), p('pes_ocho', 'Pesadilla: aspa y cruz', 'i-estrella'), p('memoria', 'Memoria', 'sl-relojeterno'),
-      p('memoriaDificil', 'Memoria difícil', 'sl-hada'), p('relax', 'Modo relax', 'i-burbujas'), p('raid', 'La raid', 'sl-ceo-ko'), p('raidCerca', 'Toques de la raid', 'i-mano'),
+      p('memoriaDificil', 'Memoria difícil', 'sl-hada'), p('relax', 'Modo relax', 'i-burbujas'), p('diario', 'Tablero del día', 'i-burbujas'), p('excursion', 'Excursiones', 'i-regalo'), p('traje', 'Gorros', 'i-regalo'), p('raid', 'La raid', 'sl-ceo-ko'), p('raidCerca', 'Toques de la raid', 'i-mano'),
       p('raidSinToques', 'Sin toques en la raid', 'pg-susto'), p('raidJefe', 'El jefe de la raid', 'sl-ceo-pelea'),
       p('raidDeposito', 'Los 100 toques de la raid', 'i-mano'), p('raidCaramelo', 'Burbuja de caramelo', 'f-caramelo'), p('raidPinchos', 'Burbuja de pinchos', 'sl-erizo'),
       p('raidCristal', 'Burbuja de cristal', 'f-cristal'), p('raidSorpresa', 'Burbuja sorpresa', 'i-regalo'),
@@ -3479,6 +3499,10 @@ const PP_AGENDA_PISTAS = Object.freeze({
   despedidos: 'Juega la Pesadilla con tu equipo.',
   memoria: 'Pasa el nivel 8 y juega a Memoria.',
   relax: 'Toca RELAX en la portada.',
+  dorado: 'Algunos días, mira el camino.',
+  diario: 'Toca TABLERO DEL DÍA en la portada.',
+  excursion: 'En Compañeros, toca EXCURSIÓN.',
+  traje: 'En Compañeros, toca un amigo.',
   memoriaDificil: 'Juega a Memoria en difícil.',
   raid: 'Pasa el nivel 13 y entra en la raid.',
   raidCerca: 'En la raid, acércate a las burbujas.',
@@ -3588,8 +3612,8 @@ const PP_AGENDA = (() => {
   const estado = () => R.normaliza(SAVE.agenda);
   // los capítulos que van tras un interruptor (entorno.js): Amigos (bote e invitar) hasta que se abra la tarea 756, y el Espacio Profundo solo en pruebas hasta la tarea 755
   const ABIERTO = Object.freeze({ bote: () => ppAmigosBote(), espacio: () => ppEsPruebas(), pops: () => PP_POPS_JUEGO.activo() });
-  // y las páginas sueltas de lo que aún es solo de pruebas: el modo Relax (tarea 964), dentro de «Modos de juego»
-  const PRUEBAS = Object.freeze(['relax']);
+  // y las páginas sueltas de lo que aún es solo de pruebas: el modo Relax (tarea 964), el nivel dorado (966) el tablero del día (963) las excursiones (960) y los gorros (965)
+  const PRUEBAS = Object.freeze(['relax', 'dorado', 'diario', 'excursion', 'traje']);
   const sinPruebas = c => (ppEsPruebas() || !c.paginas.some(g => PRUEBAS.includes(g.k)) ? c : { ...c, paginas: c.paginas.filter(g => !PRUEBAS.includes(g.k)) });
   const datos = () => PP_AGENDA_DATOS.filter(c => !c.solo || (ABIERTO[c.solo] ? ABIERTO[c.solo]() : false)).map(sinPruebas);
   const vista = () => R.vista(datos(), SAVE.tuto, estado());
@@ -4069,6 +4093,7 @@ const ppAlbInicial = m => tr(PP_ALB_MODOS[m]).charAt(0).toUpperCase();
 function ppCompanerosBoton() {
   const b = $pp('#pp-companeros'); if (!b) return;
   b.hidden = false; ppBarraBoton('#pp-companeros', 'companeros', tr('COMPAÑEROS'));   // en la barra de la portada (js/comun/pantallas/portada-barra.js)
+  ppExcGlobo();   // ha vuelto de la excursión (tarea 960)
 }
 /* ---------- lo de arriba: saldo y pestañas ---------- */
 function ppAlbSaldo() {
@@ -4076,7 +4101,7 @@ function ppAlbSaldo() {
 }
 function ppAlbTabs() {
   const tabs = ppPfEl('div', 'pp-tabs pp-cm-tabs');
-  for (const [k, txt] of [['album', 'ÁLBUM'], ['equipo', 'MI EQUIPO']]) {
+  for (const [k, txt] of [['album', 'ÁLBUM'], ['equipo', 'MI EQUIPO'], ...(ppEsPruebas() ? [['excursion', 'EXCURSIÓN']] : [])]) {
     const b = ppPfEl('button', 'pp-tab' + (PP_ALB.tab === k ? ' pp-on' : ''), tr(txt)); b.type = 'button';
     b.onclick = () => { play('select'); ppVentanaCompaneros(k); }; tabs.appendChild(b);
   }
@@ -4098,7 +4123,10 @@ function ppAlbCartaNombre(c, id) {
   const texto = et.texto === '{m} {n}' ? `${mundo} ${d.n}` : et.texto === '{m}' ? mundo : tr(et.texto);
   return `<span class="pp-cm-nom"><span class="pp-cm-et pp-cm-et-${et.tipo}">${c.escondido ? ppCompMomento(c.momento, 16) : ''}${ppEsc(texto)}</span></span>`;
 }
-const ppAlbCartaDibujo = (c, id, lado) => ppCompFijo(c.silueta ? ppCompSombra(id, lado) : ppCompMini(id, lado, !c.tiene && !c.premio));   // imagen fija, no lienzo (tarea 833)
+function ppAlbCartaDibujo(c, id, lado) {
+  const d = ppCompFijo(c.silueta ? ppCompSombra(id, lado) : ppCompMini(id, lado, !c.tiene && !c.premio));   // imagen fija, no lienzo (tarea 833)
+  return c.tiene ? ppTrajeViste(d, id) : d;   // con su gorro (tarea 965)
+}
 // `extra`: una clase más (en Mi equipo, 'pp-cm-puesto'); `alTocar`: qué hace al tocarla
 function ppAlbCarta(e, id, extra, alTocar) {
   const c = PP_COMP_VISTA.carta(e, id), b = document.createElement('button');
@@ -4172,14 +4200,15 @@ function ppAlbRecoge(pid) {
 function ppVentanaCompaneros(tab) {
   if (tab) { PP_ALB.tab = tab; PP_ALB.aviso = ''; }
   const antes = ppAlbAbierta() && !tab ? $pp('#pp-tarjeta').scrollTop : 0;
-  const t = ppAbre(`<h2>${tr(PP_ALB.tab === 'album' ? 'Álbum' : 'Mi equipo')}</h2>`, true);
+  const t = ppAbre(`<h2>${tr({ album: 'Álbum', equipo: 'Mi equipo', excursion: 'Excursión' }[PP_ALB.tab])}</h2>`, true);
   t.classList.add('pp-comp');
   t.append(ppAlbSaldo(), ppAlbTabs());
   if (PP_ALB.aviso) t.appendChild(ppPfEl('p', 'pp-pf-aviso', ppEsc(PP_ALB.aviso)));
-  if (PP_ALB.tab === 'album') ppAlbumLlena(t); else ppEquipoLlena(t);
+  ({ album: ppAlbumLlena, equipo: ppEquipoLlena, excursion: ppExcursionLlena })[PP_ALB.tab](t);
   ppAlbBrilloVisible(t);
-  ppBotonVolver(t, () => { PP_ALB.aviso = ''; if (PP_ALB.vigia) PP_ALB.vigia.disconnect(); ppCierra(); }, { tema: 'companeros' });
+  ppBotonVolver(t, () => { PP_ALB.aviso = ''; if (PP_ALB.vigia) PP_ALB.vigia.disconnect(); ppCierra(); ppExcGlobo(); }, { tema: 'companeros' });
   t.scrollTop = antes;
+  ppTrajeAvisa();
 }
 // el brillo de los dorados (latido y destello) solo en las cartas que se ven: cada uno es una capa animada y, todas a la vez, el móvil
 // dejaba cartas a medio pintar al hacer scroll (tarea 833). Sin IntersectionObserver brillan todas, como antes
@@ -4195,6 +4224,7 @@ function ppAlbBrilloVisible(t) {
 function ppAlbFichaCabeza(t, id, c) {
   const d = ppSlimeDe(id), s = PP_COMP_VISTA.estrellas(c.est), dibujo = ppCompMini(id, 130);
   if (c.dorado) dibujo.classList.add('pp-cm-aro-oro');
+  if (c.tiene) ppTrajeViste(dibujo, id);
   t.appendChild(dibujo);
   t.insertAdjacentHTML('beforeend', `<h2>${ppEsc(tr(d.nombre))}</h2>
     <p class="pp-cm-fila"><span class="pp-cm-rar pp-cm-${c.rar}">${tr(PP_COMP.RAREZAS[c.rar])}</span>
@@ -4245,7 +4275,7 @@ function ppVentanaCompanero(id) {
   const c = PP_COMP_VISTA.carta(ppCole(), id), tienda = PP_COMP.INFO[id].via.t === 'tienda';
   const t = ppAbre('', true);
   t.classList.add('pp-comp', 'pp-cm-ficha');
-  if (c.tiene || tienda) { ppAlbFichaCabeza(t, id, c); t.appendChild(ppAlbHabilidad(id)); }
+  if (c.tiene || tienda) { ppAlbFichaCabeza(t, id, c); t.appendChild(ppAlbHabilidad(id)); if (c.tiene) ppTrajeFicha(t, id); }
   else ppAlbFichaFalta(t, id, c);
   if (PP_ALB.aviso) t.appendChild(ppPfEl('p', 'pp-pf-aviso', ppEsc(PP_ALB.aviso)));
   if (!c.escondido) t.appendChild(ppPfEl('p', 'pp-cm-via', `<b>${tr('Cómo se consigue:')}</b> ${ppEsc(ppAlbVia(id))}`));
@@ -4286,7 +4316,7 @@ function ppEqModos() {
 function ppEqCasilla(e, m, c) {
   if (c.tipo === 'abierta' && c.id) {
     const b = ppPfEl('button', 'pp-cm-casilla' + (PP_COLE.dorado(e, c.id) ? ' pp-cm-dorado' : '')); b.type = 'button';   // dorado a 5 estrellas (ADR 199)
-    b.appendChild(ppCompMini(c.id, 64));
+    b.appendChild(ppTrajeViste(ppCompMini(c.id, 64), c.id));
     b.onclick = () => { play('select'); ppEqToca(m, c.id); };
     return b;
   }
@@ -4350,3 +4380,356 @@ function ppEqAbre(m, conMonedas) {
   PP_ALB.aviso = tr('¡Casilla abierta!');
   ppVentanaCompaneros();
 }
+
+;
+// Fans of Pop · LAS EXCURSIONES, las reglas (tarea 960, ADR 461): mandas a un compañero a un sitio, vuelve al rato y trae un regalo.
+// Una a la vez y tres al día; el compañero sigue ayudando en su equipo. Dominio puro: el reloj (ms), el día (AAAA-MM-DD), el azar y lo
+// guardado entran por parámetro; lo conecta js/comun/excursion/excursion-juego.js.
+'use strict';
+const PP_EXCURSION_R = (() => {
+  const HORA = 3600000;
+  const MAX_DIA = 3;
+  const AYUDAS = Object.freeze(['martillo', 'pista', 'deshacer']);
+  const SITIOS = Object.freeze({
+    parque: Object.freeze({ ms: HORA, monedas: 25 }),
+    playa: Object.freeze({ ms: 4 * HORA, monedas: 15, ayuda: true }),
+    montana: Object.freeze({ ms: 8 * HORA, monedas: 30, repetido: true }),
+  });
+  const MISTICO_EXTRA = 30;   // un místico no tiene repetidos: en su lugar, más monedas
+  const ok = v => ({ ok: true, ...v });
+  const error = e => ({ ok: false, error: e });
+  const existeSitio = s => Object.prototype.hasOwnProperty.call(SITIOS, s);
+  // lo guardado con el contador de hoy: un día nuevo vuelve a cero (un reloj atrasado no da excursiones de más) y el viaje sigue
+  function delDia(g, hoy) {
+    const viaje = g && g.viaje && existeSitio(g.viaje.sitio) && Number.isFinite(g.viaje.vuelve) ? g.viaje : null;
+    if (g && g.dia >= hoy) return { dia: g.dia, hechas: g.hechas || 0, viaje };
+    return { dia: hoy, hechas: 0, viaje };
+  }
+  // el viaje guardado, puesto en orden: se descarta si ya no tienes a quien fue y, si el reloj iba adelantado al mandarlo, no tarda más de lo que dura
+  function ajusta(e, ahora, tiene) {
+    const v = e.viaje;
+    if (!v) return e;
+    if (!tiene(v.id)) return { ...e, viaje: null };
+    const tope = ahora + SITIOS[v.sitio].ms;
+    return v.vuelve > tope ? { ...e, viaje: { ...v, vuelve: tope } } : e;
+  }
+  function sale(e, id, sitio, ahora) {
+    if (!existeSitio(sitio)) return error('sitio');
+    if (e.viaje) return error('fuera');
+    if (e.hechas >= MAX_DIA) return error('tope');
+    return ok({ estado: { ...e, hechas: e.hechas + 1, viaje: { id, sitio, vuelve: ahora + SITIOS[sitio].ms } } });
+  }
+  // los ms que faltan para que vuelva; nunca más de lo que dura el viaje (si el reloj se atrasa)
+  const falta = (viaje, ahora) => Math.min(SITIOS[viaje.sitio].ms, Math.max(0, viaje.vuelve - ahora));
+  const listo = (e, ahora) => !!e.viaje && falta(e.viaje, ahora) === 0;
+  // lo que trae; `azar` en [0, 1) elige la ayuda. `mistico`: su repetido se cambia por monedas
+  function regalo(sitio, azar, mistico) {
+    const s = SITIOS[sitio], extra = s.repetido && mistico ? MISTICO_EXTRA : 0;
+    const r = { monedas: s.monedas + extra, repetido: !!s.repetido && !mistico };
+    if (s.ayuda) r.ayudas = { [AYUDAS[Math.min(AYUDAS.length - 1, Math.floor(azar * AYUDAS.length))]]: 1 };
+    return r;
+  }
+  function vuelve(e, ahora, azar, mistico) {
+    if (!listo(e, ahora)) return error('aun_no');
+    const { id, sitio } = e.viaje;
+    return ok({ estado: { ...e, viaje: null }, id, sitio, regalo: regalo(sitio, azar, mistico) });
+  }
+  // «3 h 12 min» en trozos; al menos 1 minuto mientras falte algo
+  function horaMin(ms) {
+    const min = Math.ceil(ms / 60000);
+    return { h: Math.floor(min / 60), min: min % 60 };
+  }
+  return Object.freeze({ MAX_DIA, AYUDAS, SITIOS, delDia, ajusta, sale, falta, listo, regalo, vuelve, horaMin });
+})();
+if (typeof module !== 'undefined') module.exports = PP_EXCURSION_R;
+
+;
+// Fans of Pop · LAS EXCURSIONES en el juego (aplicación; tarea 960, ADR 461): une las reglas de js/comun/excursion/excursion-reglas.js
+// con la partida guardada (SAVE.excursion), el reloj, el azar y los premios. De momento solo en la alfa y en localhost (ppEsPruebas).
+'use strict';
+const PP_EXCURSION = (() => {
+  const R = PP_EXCURSION_R;
+  function estado() {
+    const g = R.delDia(SAVE.excursion, ppHoy()), e = R.ajusta(g, Date.now(), id => !!ppCole().tiene[id]);
+    if (e !== g) { SAVE.excursion = e; ppGuarda(); }
+    return e;
+  }
+  function manda(id, sitio) {
+    if (!ppCole().tiene[id]) return { ok: false, error: 'no_tiene' };
+    const r = R.sale(estado(), id, sitio, Date.now());
+    if (r.ok) { SAVE.excursion = r.estado; ppGuarda(); }
+    return r;
+  }
+  // recoger el regalo: el viaje se cierra antes de dar nada, así no se puede cobrar dos veces
+  function recoge() {
+    const e = estado();
+    if (!e.viaje) return { ok: false, error: 'aun_no' };
+    const r = R.vuelve(e, Date.now(), Math.random(), PP_COLE.esMistico(e.viaje.id));
+    if (!r.ok) return r;
+    SAVE.excursion = r.estado;
+    ppDaPremio({ monedas: r.regalo.monedas, ayudas: r.regalo.ayudas });
+    const rep = r.regalo.repetido ? ppColeGana(r.id) : null;
+    return { ...r, sobra: rep && rep.ok ? rep.sobra : 0, repetido: !!(rep && rep.ok && !rep.sobra) };
+  }
+  const hayRegalo = () => ppEsPruebas() && R.listo(estado(), Date.now());
+  // panel DEV: que el que está fuera vuelva ya
+  function fuerza() {
+    const e = estado();
+    if (!e.viaje) return false;
+    SAVE.excursion = { ...e, viaje: { ...e.viaje, vuelve: Date.now() } }; ppGuarda();
+    return true;
+  }
+  return Object.freeze({ estado, manda, recoge, hayRegalo, fuerza });
+})();
+
+;
+// Fans of Pop · LA PESTAÑA EXCURSIÓN de la ventana de compañeros (tarea 960, ADR 461; la llama js/comun/coleccion/pantalla-album.js):
+// eliges sitio y quién va; mientras está fuera se ve cuánto falta; al volver, RECOGER REGALO. Aquí solo se pinta y se pregunta.
+'use strict';
+const PP_EXCURSION_SITIOS = Object.freeze({
+  parque: { nombre: 'Parque', trae: 'Monedas' },
+  playa: { nombre: 'Playa', trae: 'Una ayuda' },
+  montana: { nombre: 'Montaña', trae: 'Un repetido' },
+});
+const PP_EXC_V = { sitio: 'parque', regalo: null, reloj: null };
+function ppExcDuracion(ms) {
+  const { h, min } = PP_EXCURSION_R.horaMin(ms);
+  if (!h) return tr('{n} min', { n: min });
+  return min ? `${tr('{n} h', { n: h })} ${tr('{n} min', { n: min })}` : tr('{n} h', { n: h });
+}
+function ppExcSitios() {
+  const fila = ppPfEl('div', 'pp-exc-sitios');
+  for (const [k, s] of Object.entries(PP_EXCURSION_SITIOS)) {
+    const b = ppPfEl('button', `pp-exc-sitio pp-exc-${k}` + (PP_EXC_V.sitio === k ? ' pp-on' : ''),
+      `<b>${ppEsc(tr(s.nombre))}</b><span>${ppEsc(ppExcDuracion(PP_EXCURSION_R.SITIOS[k].ms))}</span><small>${ppEsc(tr(s.trae))}</small>`);
+    b.type = 'button';
+    b.onclick = () => { play('select'); PP_EXC_V.sitio = k; ppVentanaCompaneros(); };
+    fila.appendChild(b);
+  }
+  return fila;
+}
+function ppExcManda(id) {
+  const r = PP_EXCURSION.manda(id, PP_EXC_V.sitio);
+  if (r.ok) { PP_EXC_V.regalo = null; play('ppPremio'); } else PP_ALB.aviso = ppAlbError(r.error);
+  ppVentanaCompaneros();
+}
+// quién va: tus compañeros
+function ppExcElegir(t, e, hechas) {
+  t.appendChild(ppPfEl('p', 'pp-cm-explica', tr('Elige el sitio y toca quién va. Te quedan {n} hoy.', { n: PP_EXCURSION_R.MAX_DIA - hechas })));
+  t.appendChild(ppExcSitios());
+  const caja = ppPfEl('div', 'pp-cm-pagina'), rejilla = ppPfEl('div', 'pp-cm-rejilla');
+  for (const id of PP_COMP.IDS.filter(k => e.tiene[k])) rejilla.appendChild(ppAlbCarta(e, id, '', ppExcManda));
+  caja.appendChild(rejilla);
+  t.appendChild(caja);
+}
+function ppExcRecoger() {
+  const r = PP_EXCURSION.recoge();
+  if (r.ok) {
+    PP_EXC_V.regalo = r; play('ppPremio'); ppVibra([20, 30, 20]);
+    ppExcGlobo();
+  }
+  ppVentanaCompaneros();
+}
+// el compañero de viaje: andando con la cuenta atrás, o ya de vuelta
+function ppExcViaje(t, v) {
+  const falta = PP_EXCURSION_R.falta(v, Date.now()), nombre = tr(ppSlimeDe(v.id).nombre), sitio = tr(PP_EXCURSION_SITIOS[v.sitio].nombre);
+  const caja = ppPfEl('div', `pp-exc-viaje pp-exc-${v.sitio}` + (falta ? ' pp-exc-fuera' : ''));
+  const dibujo = ppTrajeViste(ppCompMini(v.id, 130), v.id); dibujo.classList.add('pp-exc-anda');
+  caja.appendChild(dibujo);
+  t.appendChild(caja);
+  if (!falta) {
+    caja.appendChild(ppPfEl('h3', '', ppEsc(tr('¡{n} ha vuelto!', { n: nombre }))));
+    t.appendChild(ppBoton(tr('RECOGER REGALO'), 'pp-btn pp-exc-recoger', ppExcRecoger));
+    return;
+  }
+  caja.appendChild(ppPfEl('h3', '', ppEsc(tr('{n} está en: {s}', { n: nombre, s: sitio }))));
+  const cuenta = ppPfEl('p', 'pp-exc-cuenta', ppEsc(tr('Vuelve en {t}', { t: ppExcDuracion(falta) })));
+  caja.appendChild(cuenta);
+  ppExcReloj(cuenta, v);
+}
+// la cuenta atrás: se para sola al cerrar o repintar la ventana
+function ppExcReloj(cuenta, v) {
+  clearInterval(PP_EXC_V.reloj);
+  PP_EXC_V.reloj = setInterval(() => {
+    if (!cuenta.isConnected || !ppAlbAbierta()) { clearInterval(PP_EXC_V.reloj); return; }
+    const falta = PP_EXCURSION_R.falta(v, Date.now());
+    if (!falta) { clearInterval(PP_EXC_V.reloj); ppVentanaCompaneros(); return; }
+    cuenta.textContent = tr('Vuelve en {t}', { t: ppExcDuracion(falta) });
+  }, 5000);
+}
+// lo que acaba de traer
+function ppExcRegalo(t, r) {
+  const trozos = [ppPremioCandyHtml({ monedas: r.regalo.monedas + r.sobra, ayudas: r.regalo.ayudas }, 34)];
+  if (r.repetido) trozos.push(`<b>${ppEsc(tr('+1 repetido de {n}', { n: tr(ppSlimeDe(r.id).nombre) }))}</b>`);
+  t.appendChild(ppPfEl('div', 'pp-exc-regalo', `<b>${ppEsc(tr('Te ha traído:'))}</b>${trozos.join('')}`));
+}
+// el globo del botón COMPAÑEROS cuando alguien ha vuelto
+function ppExcGlobo() {
+  const b = $pp('#pp-companeros'); if (!b) return;
+  const g = b.querySelector('.pp-am-globo'), hay = PP_EXCURSION.hayRegalo();
+  if (!hay && g) g.remove();
+  if (hay && !g) b.insertAdjacentHTML('beforeend', '<em class="pp-am-globo">1</em>');
+}
+function ppExcursionLlena(t) {
+  const e = ppCole(), x = PP_EXCURSION.estado();
+  if (PP_EXC_V.regalo) { ppExcRegalo(t, PP_EXC_V.regalo); PP_EXC_V.regalo = null; }   // se enseña una vez
+  if (x.viaje) ppExcViaje(t, x.viaje);
+  else if (x.hechas >= PP_EXCURSION_R.MAX_DIA) t.appendChild(ppPfEl('p', 'pp-cm-explica', tr('Ya han salido todas las de hoy. ¡Mañana más!')));
+  else ppExcElegir(t, e, x.hechas);
+  ppTutorial('excursion');
+}
+
+;
+// Fans of Pop · EL DIBUJO DE CADA GORRO (tarea 965, ADR 462): arte de Yoshi en img-liso/gj-<gorro>.png, preparado con
+// herramientas/comfyui/pop/preparar_gorros.py. Todos en un lienzo de 200×160 con el centro de la cabeza en x = 100 y apoyados abajo.
+'use strict';
+const PP_TRAJE_DIBUJO = (() => {
+  const IDS = Object.freeze(['flor', 'chef', 'helado', 'paja', 'fiesta', 'aureola', 'corona', 'marinero', 'lazo', 'antenas']);
+  const clave = id => (IDS.includes(id) ? 'gj-' + id : '');   // '' si no hay tal gorro
+  return Object.freeze({ clave });
+})();
+
+;
+// Fans of Pop · DÓNDE TIENE LA CABEZA cada compañero (tarea 965, ADR 462): [x, y] del centro de lo alto de su cabeza dentro de su
+// cuadro (0 a 1), sacado de su dibujo de img-liso/ (la primera fila con un tramo opaco de al menos un tercio del ancho: se salta orejas
+// y antenas). Un compañero nuevo sin apuntar lleva el gorro en el centro, arriba; si queda mal, se apunta aquí.
+'use strict';
+const PP_TRAJE_ANCLAS = Object.freeze({
+  bunny: [0.5, 0.2], becario: [0.5, 0.12], lola: [0.4, 0.05], cofre: [0.51, 0.13], ceo: [0.5, 0.03], copito: [0.41, 0.23],
+  medusa: [0.43, 0.19], algodon: [0.49, 0.12], nubecita: [0.52, 0.1], hada: [0.51, 0.22], sirena: [0.47, 0.03],
+  maneki: [0.48, 0.11], astro: [0.51, 0.04], ardilla: [0.34, 0.11], castor: [0.5, 0.09], capibara: [0.6, 0.12],
+  pinguino: [0.53, 0.09], pato: [0.5, 0.19], cangrejo: [0.51, 0.21], osito: [0.63, 0.08], mariquita: [0.5, 0.19],
+  zorro: [0.28, 0.15], suricata: [0.46, 0.03], mapache: [0.46, 0.08], pulpito: [0.62, 0.11], mariposa: [0.5, 0.28],
+  luciernaga: [0.52, 0.22], erizo: [0.55, 0.14], huron: [0.57, 0.12], pezglobo: [0.54, 0.13], caballito: [0.52, 0.06],
+  panda: [0.68, 0.12], mechavaca: [0.5, 0.09], pulguita: [0.5, 0.09], zorroguadana: [0.6, 0.1], gatitollovido: [0.33, 0.06],
+  zombifresa: [0.5, 0.19], foquito: [0.35, 0.09], ambrosia: [0.5, 0.09], templete: [0.5, 0.06], nubeolimpica: [0.45, 0.07],
+  pocioncita: [0.47, 0.1], reyconejo: [0.47, 0.19], conejomuralla: [0.52, 0.24], latitaturbo: [0.48, 0.19],
+  vigilante: [0.54, 0.03], slimebote: [0.42, 0.04], castorartillero: [0.52, 0.1], suricatavidente: [0.55, 0.12],
+  suricatamalojo: [0.52, 0.03], botiquinete: [0.49, 0.11], relojeterno: [0.5, 0.03], satelitin: [0.52, 0.25],
+  minerito: [0.49, 0.14], tucanloco: [0.3, 0.12], cactuspinchudo: [0.5, 0.19], dinogominola: [0.43, 0.04],
+  bolitanieve: [0.5, 0.1], piratapeque: [0.52, 0.04], juguetecuerda: [0.53, 0.19], aprendizmago: [0.48, 0.21],
+  gamerjoystick: [0.5, 0.03], caballerito: [0.51, 0.19], telescopito: [0.41, 0.16], lagui: [0.51, 0.02], encogidin: [0.48, 0.1],
+  chipito: [0.5, 0.06], consolita: [0.52, 0.15], camaritaojo: [0.5, 0.18], teletorrecita: [0.5, 0.09], cartuchito: [0.49, 0.03],
+  torrecitargb: [0.42, 0.15], cargandito: [0.29, 0.05], nebulin: [0.47, 0.08], anillin: [0.5, 0.18], meteorin: [0.5, 0.1],
+  cadete: [0.51, 0.14], cometin: [0.5, 0.18], gominolo: [0.5, 0.18], gemelin: [0.46, 0.07], galaxin: [0.5, 0.03],
+  estrellin: [0.31, 0.12], constelin: [0.5, 0.13], progamerdorado: [0.5, 0.03], cupidodorado: [0.5, 0.22],
+  truenodorado: [0.54, 0.04], recreativadorada: [0.41, 0.05], marinedorado: [0.51, 0.13], campeondorado: [0.53, 0.04],
+  muneco: [0.5, 0.16],
+});
+
+;
+// Fans of Pop · LOS TRAJES de los compañeros, reglas (dominio puro; tarea 965, ADR 462): qué gorro da cada mundo, cuáles se han
+// ganado y cómo se ponen y se quitan. Sin reloj, azar ni guardado. El estado es { puesto: { compañero: gorro } }.
+// Los gorros NO se compran ni se guardan como «ganados»: salen de los mundos superados (también los de antes de esta tarea).
+'use strict';
+const PP_TRAJE_R = (() => {
+  // mundo: número del mundo que lo da (0 = Jardín)
+  const GORROS = Object.freeze([
+    ['flor', 'Margarita', 0], ['chef', 'Gorro de chef', 1], ['helado', 'Bola de helado', 2], ['paja', 'Sombrero de playa', 3],
+    ['fiesta', 'Gorro de feria', 4], ['aureola', 'Aureola', 5], ['corona', 'Corona de flores', 6], ['marinero', 'Gorro de marinero', 7],
+    ['lazo', 'Lazo de cerezo', 8], ['antenas', 'Antenas de estrellas', 9],
+  ].map(([id, nombre, mundo]) => Object.freeze({ id, nombre, mundo })));
+  const existe = g => GORROS.some(x => x.id === g);
+  const ganados = superado => GORROS.filter(g => superado(g.mundo)).map(g => g.id);
+  // lo guardado, limpio: sin gorros que ya no existen
+  function lee(crudo) {
+    const puesto = {};
+    for (const [comp, g] of Object.entries((crudo && crudo.puesto) || {})) if (existe(g)) puesto[comp] = g;
+    return { puesto };
+  }
+  // el gorro que se ve: el puesto, si sigue ganado (tras «empezar de nuevo» vuelve al superar su mundo)
+  const de = (estado, comp, lista) => (lista.includes(estado.puesto[comp]) ? estado.puesto[comp] : null);
+  // `gorro` null = quitarlo
+  function pon(estado, comp, gorro, { tiene, lista }) {
+    if (!tiene) return { ok: false, error: 'no_tiene' };
+    if (gorro !== null && !lista.includes(gorro)) return { ok: false, error: 'no_ganado' };
+    const puesto = { ...estado.puesto };
+    if (gorro === null) delete puesto[comp]; else puesto[comp] = gorro;
+    return { ok: true, estado: { puesto } };
+  }
+  return Object.freeze({ GORROS, ganados, lee, de, pon });
+})();
+
+;
+// Fans of Pop · LOS TRAJES en el juego (aplicación; tarea 965, ADR 462): une las reglas de js/comun/traje/traje-reglas.js con la
+// partida guardada (SAVE.traje) y los mundos superados. De momento solo en la alfa y en localhost (ppEsPruebas).
+'use strict';
+const PP_TRAJE = (() => {
+  const R = PP_TRAJE_R;
+  // superado: tiene récord su último nivel (se queda aunque «empieces de nuevo») o lo has pasado en el camino de ahora
+  function superado(m) {
+    if (m >= PP_MUNDOS.length) return false;
+    const n = PP_MUNDOS[m].niveles;
+    if ((SAVE.mejor || {})[ppInicioMundo(m) + n - 1] !== undefined) return true;
+    const camino = ppAvanceFuente();   // en la portada puede no haber ningún camino cargado
+    return !!camino && PP_AVANCE.vaPor(ppAvanceEstado(camino), m, 0) >= n;
+  }
+  const ganados = () => (ppEsPruebas() ? R.ganados(superado) : []);
+  const estado = () => R.lee(SAVE.traje);
+  const de = id => R.de(estado(), id, ganados());
+  function pon(id, gorro) {
+    const r = R.pon(estado(), id, gorro, { tiene: !!ppCole().tiene[id], lista: ganados() });
+    if (r.ok) { SAVE.traje = r.estado; ppGuarda(); }
+    return r;
+  }
+  return Object.freeze({ superado, ganados, de, pon });
+})();
+
+;
+// Fans of Pop · LOS TRAJES en pantalla (tarea 965, ADR 462): pone el gorro encima de la miniatura de un compañero TUYO, lo pinta en
+// el lienzo (camino y tablero) y la fila de gorros de su ficha. Nunca en las caras de tus amigos: cada pantalla lo pide.
+'use strict';
+const PP_TRAJE_ANCHO = 0.52, PP_TRAJE_BASE = 70 / 80;   // el gorro mide este trozo del cuadro y se apoya en esa parte de su lienzo
+const ppTrajeRuta = gorro => ppDibujoRuta(PP_TRAJE_DIBUJO.clave(gorro));
+const ppTrajeHtml = gorro => `<img src="${ppTrajeRuta(gorro)}" alt="">`;
+// la caja del gorro dentro de un cuadro de lado 1: { x, y, w, h }
+function ppTrajeCaja(id) {
+  const [cx, cy] = PP_TRAJE_ANCLAS[id] || [0.5, 0.2], w = PP_TRAJE_ANCHO, h = w * 0.8;
+  return { x: cx - w / 2, y: cy + w * 0.08 - h * PP_TRAJE_BASE, w, h };
+}
+// `caja`: la de ppCompMini. Devuelve la misma, con su gorro si lleva
+function ppTrajeViste(caja, id, gorro = PP_TRAJE.de(id)) {
+  if (!gorro) return caja;
+  const s = document.createElement('span'), c = ppTrajeCaja(id), pct = v => (v * 100).toFixed(1) + '%';
+  s.className = 'pp-tj-gorro'; s.innerHTML = ppTrajeHtml(gorro);
+  Object.assign(s.style, { left: pct(c.x), top: pct(c.y), width: pct(c.w), height: pct(c.h) });
+  caja.classList.add('pp-tj-puesto'); caja.appendChild(s);
+  return caja;
+}
+/* ---------- en un lienzo ---------- */
+const PP_TRAJE_IMG = {};   // gorro -> su imagen, pedida una vez
+function ppTrajeImagen(gorro) {
+  let im = PP_TRAJE_IMG[gorro];
+  if (!im) { im = PP_TRAJE_IMG[gorro] = new Image(); im.src = ppTrajeRuta(gorro); }
+  return im.complete && im.naturalWidth ? im : null;
+}
+// el compañero `id` está pintado centrado en (cx, cy) dentro de un cuadro de `lado`
+function ppTrajePinta(c, id, cx, cy, lado) {
+  const gorro = PP_TRAJE.de(id), im = gorro && ppTrajeImagen(gorro);
+  if (!im) return;
+  const k = ppTrajeCaja(id);
+  c.drawImage(im, cx - lado / 2 + k.x * lado, cy - lado / 2 + k.y * lado, k.w * lado, k.h * lado);
+}
+/* ---------- la fila de la ficha ---------- */
+function ppTrajeBoton(id, gorro, puesto) {
+  const info = PP_TRAJE_R.GORROS.find(g => g.id === gorro), nombre = info ? tr(info.nombre) : tr('Sin gorro');
+  const b = ppPfEl('button', 'pp-tj-op' + (puesto === gorro ? ' pp-on' : ''), info ? ppTrajeHtml(gorro) : '<i class="pp-tj-nada">×</i>');
+  b.type = 'button'; b.setAttribute('aria-label', nombre); b.title = nombre;
+  b.onclick = () => { play('select'); PP_TRAJE.pon(id, gorro); ppVentanaCompanero(id); };
+  return b;
+}
+// bajo la habilidad: tus gorros ganados y el candado del siguiente, con el mundo que lo da
+function ppTrajeFicha(t, id) {
+  if (!ppEsPruebas()) return;
+  const lista = PP_TRAJE.ganados(), puesto = PP_TRAJE.de(id), caja = ppPfEl('div', 'pp-tj', `<b>${ppEsc(tr('Gorros'))}</b>`);
+  if (lista.length) {
+    const fila = ppPfEl('div', 'pp-tj-fila');
+    fila.append(ppTrajeBoton(id, null, puesto), ...lista.map(g => ppTrajeBoton(id, g, puesto)));
+    caja.appendChild(fila);
+  }
+  const sig = PP_TRAJE_R.GORROS.find(g => !lista.includes(g.id));
+  if (sig) caja.appendChild(ppPfEl('small', '', ppEsc(tr('Supera el mundo {m} y ganas: {g}', { m: tr(PP_MUNDOS[sig.mundo].nombre), g: tr(sig.nombre) }))));
+  t.appendChild(caja);
+}
+// la primera vez que abres Compañeros con un gorro ganado, Lola lo cuenta
+function ppTrajeAvisa() { if (PP_TRAJE.ganados().length) ppTutorial('traje'); }

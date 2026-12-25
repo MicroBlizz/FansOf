@@ -1,5 +1,5 @@
 /* Fans of Pop · LA PRESENTACIÓN DE UN MUNDO NUEVO (tarea #272, boceto A; js/comun/mundos/mundo-presenta-juego.js): cartel a pantalla completa con
-   el fondo del mundo, el nombre grande, la fila de los mundos, Lola y dos tarjetas (LO NUEVO y AL FINAL). Un toque la cierra.
+   el fondo del mundo, el nombre grande, la fila de los mundos, Lola y dos tarjetas (LO NUEVO y AL FINAL). Un toque o el botón ¡JUGAR! la cierran.
    En la capa #pp-ui de 540 x 960. Encima del camino y de su barra (20-30); Lola (40) puede hablar encima. Nada de lila ni de gris. */
 #pp-presenta { position: absolute; inset: 0; z-index: 35; pointer-events: auto; overflow: hidden; cursor: pointer; text-align: center;
   background: linear-gradient(#ffe6f4, #c8f0ff); }
@@ -10,7 +10,7 @@
 .pp-pre-fondo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(255, 255, 255, 0.15), rgba(255, 210, 236, 0.55)); }
 .pp-pre-cab, .pp-pre-lola, .pp-pre-tarjetas, .pp-pre-toca { position: absolute; left: 24px; right: 24px; }
 .pp-pre-cab { top: 70px; }
-#pp-presenta .pp-pre-cab h2, .pp-pre-n, .pp-pre-va, .pp-pre-toca { margin: 0; color: #fff; -webkit-text-stroke: 8px #c43a84; paint-order: stroke; font-weight: 700; }
+#pp-presenta .pp-pre-cab h2, .pp-pre-n, .pp-pre-va { margin: 0; color: #fff; -webkit-text-stroke: 8px #c43a84; paint-order: stroke; font-weight: 700; }
 .pp-pre-n { font-size: 38px; }
 #pp-presenta .pp-pre-cab h2 { font-size: 72px; line-height: 1.05; -webkit-text-stroke-width: 12px; }
 .pp-pre-va { font-size: 26px; margin-top: 10px; -webkit-text-stroke-width: 6px; }
@@ -28,6 +28,8 @@
 .pp-pre-tarjeta span { display: block; font-size: 24px; line-height: 1.2; color: #7a4a8a; }
 .pp-pre-tarjeta.pp-pre-jefe { border-color: #ffe36e; box-shadow: 0 6px 0 #ffb800; }
 .pp-pre-tarjeta.pp-pre-jefe b { color: #c27a00; }
-.pp-pre-toca { bottom: 30px; font-size: 28px; -webkit-text-stroke: 6px #7a4a8a; animation: pp-pre-parpadea 1.2s ease-in-out infinite; }
-@keyframes pp-pre-parpadea { 50% { opacity: 0.45; } }
+.pp-pre-toca { left: 70px; right: 70px; bottom: 44px; height: 104px; margin: 0; padding: 0; border: 0; border-radius: 52px; cursor: pointer;
+  background: linear-gradient(#ffd93d, #ff9f1c); box-shadow: 0 10px 0 #c96a00; font: inherit; font-size: 52px; font-weight: 700; color: #fff;
+  -webkit-text-stroke: 8px #a85400; paint-order: stroke; }
+.pp-pre-toca:active { transform: translateY(6px); box-shadow: 0 4px 0 #c96a00; }
 .pp-pre-truco { font-size: 22px; -webkit-text-stroke-width: 5px; }

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 121 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 125 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · MUNDO DE NIEVE, el catálogo de los exclusivos (tarea 857): dónde vive de verdad cada exclusivo del evento (js/comun/evento/evento.js). Lo apunta ppEventoEntregaExclusivo
 // (evento-entrega.js) en SAVE.evento.exclusivos y de ahí sale lo que se tiene:
 // · 'marco:acebo' es el marco `acebo` del perfil y 'avatar:duende', la pegatina `duende` (el avatar premiable más sencillo: el personaje del perfil es un amigo del álbum con sus cifras de
@@ -1568,6 +1568,7 @@ function ppSalaHecha() {
   const est = ppEstDe(d.dif), antes = est[g] || 0;
   est[g] = Math.max(antes, T.estrellas); PP_P.estrellas += Math.max(0, T.estrellas - antes);
   T.premio = ppPremioNivel(ppPrefijo(d.dif) + g, T.estrellas, d.jefe, d.dif === 2 ? 3 : d.dif ? 2 : 1, d.mundo);   // difícil, el doble; pesadilla, el triple
+  PP_DORADO.alGanar(T);   // el nivel dorado sorpresa: el doble (js/comun/camino/dorado-juego.js, tarea 966)
   ppFiestaAlPremio(T);   // las monedas de los toques sobrantes (js/comun/victoria/victoria-fiesta.js)
   ppHabAlGanar(T);   // Limpieza y Hucha: monedas de más (js/comun/mundos/habilidades-niveles.js)
   T.intento = ((SAVE.fallos || {})[ppClaveNivel(d)] || 0) + 1;   // para la pantalla de victoria (js/comun/victoria/pantalla-victoria.js)
@@ -6013,6 +6014,7 @@ const PP_TABLERO_VIDA = (() => {
     const s = compSitio(T), k = (t - est.salto) / SALTO, alto = k >= 0 && k < 1 ? Math.sin(k * Math.PI) * 26 : 0;
     c.save(); c.imageSmoothingEnabled = false;
     if (!ppDibujaEn(c, 'sl-' + est.comp, s.x, s.y - alto, LADO)) ppSlimeRepuesto(c, est.comp, s.x, s.y - alto, LADO * 0.4, t, 1);
+    ppTrajePinta(c, est.comp, s.x, s.y - alto, LADO);
     c.restore();
     pintaBocadillo(c, T, s, t);
   }
@@ -6732,7 +6734,7 @@ function ppPintaHuecoEquipo(c, P, id, [x, y], t, panel) {
   c.beginPath(); c.roundRect(-44, -44, 88, 88, 18); c.fillStyle = br ? `rgba(255,214,74,${0.3 + br * 0.5})` : id ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.35)'; c.fill(); c.lineWidth = 3; c.strokeStyle = ppBordeHueco(!!id, panel); c.stroke();
   const fuera = id && P.T && P.T.lo && ppHabDescansan();   // en pesadilla los amigos no ayudan: en gris y con el sello de DESPEDIDO encima
   if (fuera) { c.globalAlpha = 0.5; c.filter = 'grayscale(1)'; }
-  if (id && !PP_FX.vuelos.some(v => v.id === id)) ppSlimeRepuestoOImagen(c, id, 0, -4 - br * 14, 30, t, 1);
+  if (id && !PP_FX.vuelos.some(v => v.id === id)) { ppSlimeRepuestoOImagen(c, id, 0, -4 - br * 14, 30, t, 1); ppTrajePinta(c, id, 0, -4 - br * 14, 30 * 2.1); }
   c.globalAlpha = 1; c.filter = 'none';
   if (fuera) ppSelloDespedido(c, 0, 0, 92);
   c.restore();
@@ -8124,6 +8126,136 @@ const PP_BLOQUEADO = (() => {
 })();
 
 ;
+// Fans of Pop · NIVEL DORADO SORPRESA, las reglas (tarea 966, ADR 459): unos días sale y otros no; cuando sale, uno de tus últimos niveles
+// normales ya ganados (fácil, sin jefes ni duelos) se pone dorado y ganarlo ese día da el doble de su premio, una sola vez. Dominio puro:
+// el día (AAAA-MM-DD) y los niveles ganados entran por parámetro; lo conecta js/comun/camino/dorado-juego.js.
+'use strict';
+const PP_DORADO_R = (() => {
+  const CADA = 2, ULTIMOS = 5, MINIMO = 3;   // sale un día de cada dos (de media), entre los 5 últimos, con 3 ganados como poco
+  // un número repartido a partir de un texto (FNV-1a y una mezcla final, para que dos días seguidos no alternen)
+  const mezcla = texto => {
+    let h = 2166136261;
+    for (let k = 0; k < texto.length; k++) h = Math.imul(h ^ texto.charCodeAt(k), 16777619);
+    h = Math.imul(h ^ (h >>> 16), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return (h ^ (h >>> 16)) >>> 0;
+  };
+  const sale = dia => mezcla(dia) % CADA === 0;
+  // `ganados`: [{ g, jefe, dificil }], del más antiguo al más nuevo
+  const candidatos = ganados => ganados.filter(n => !n.jefe && !n.dificil).slice(-ULTIMOS).map(n => n.g);
+  // lo de hoy: { dia, g, cobrado } o null. `guardado`: lo de la última vez; `niveles()`: los candidatos (solo se pide si hace falta).
+  // Un reloj atrasado (guardado de un día posterior) no saca otro; `forzado` (panel DEV) sale aunque hoy no tocara.
+  function delDia(guardado, hoy, niveles, forzado = false) {
+    if (guardado && guardado.dia >= hoy) return guardado.dia === hoy ? guardado : null;
+    if (!forzado && !sale(hoy)) return null;
+    const ids = niveles();
+    if (ids.length < MINIMO) return null;
+    return { dia: hoy, g: ids[mezcla('nivel ' + hoy) % ids.length], cobrado: false };
+  }
+  // el doble de lo que daría ese nivel ganado por primera vez con esas estrellas
+  const premio = (estrellas, cfg) => (cfg.nivel + estrellas * cfg.estrella) * 2;
+  return Object.freeze({ CADA, ULTIMOS, MINIMO, sale, candidatos, delDia, premio });
+})();
+if (typeof module !== 'undefined') module.exports = PP_DORADO_R;
+
+;
+// Fans of Pop · NIVEL DORADO SORPRESA en el juego (tarea 966, ADR 459): qué nivel está dorado hoy, su cobro al ganarlo, y lo que se ve en
+// el camino (el aura y el cartel «x2» de su burbuja y el botón que lleva a él). Las reglas, en js/comun/camino/dorado-reglas.js.
+// De momento solo en la alfa y en localhost (ppEsPruebas). SAVE.dorado: lo de hoy; SAVE.devDorado: el día forzado desde el panel DEV.
+'use strict';
+const PP_DORADO = (() => {
+  // los niveles fáciles ganados, del primero al último
+  function ganados() {
+    const lista = [];
+    for (let m = 0; m <= ppMundoActual() && m < PP_MUNDOS.length; m++) {
+      const ini = ppInicioMundo(m);
+      for (let g = ini; g < ini + ppVaPor(m, 0); g++) lista.push({ g, jefe: ppEsJefe(g), dificil: ppEsDificil(g) });
+    }
+    return lista;
+  }
+  const sigueGanado = g => { const [m, l] = ppMundoDe(g); return ppVaPor(m, 0) >= l; };   // tras «empezar de nuevo» puede no estarlo
+  // el dorado de hoy sin cobrar, o null
+  function hoy() {
+    if (!ppEsPruebas() || !PP_P) return null;
+    const dia = ppHoy(), e = PP_DORADO_R.delDia(SAVE.dorado, dia, () => PP_DORADO_R.candidatos(ganados()), SAVE.devDorado === dia);
+    if (!e || e.cobrado) return null;
+    if (e !== SAVE.dorado) { SAVE.dorado = e; ppGuarda(); }
+    return sigueGanado(e.g) ? e : null;
+  }
+  const es = (g, dif) => { if (dif) return false; const e = hoy(); return !!e && e.g === g; };
+  // al ganar un nivel (ppSalaHecha): si era el dorado, el doble al monedero y al premio de la victoria
+  function alGanar(T) {
+    if (!es(T.d.g, T.d.dif)) return;
+    const monedas = PP_DORADO_R.premio(T.estrellas, PP_CFG.monedas);
+    SAVE.dorado = { ...SAVE.dorado, cobrado: true };
+    T.premio.monedas += monedas; T.premio.dorado = monedas;
+    SAVE.monedas += monedas; ppGuarda();
+  }
+  // panel DEV: hoy sale, aunque no tocara o ya se hubiera cobrado
+  function fuerza() {
+    SAVE.devDorado = ppHoy(); SAVE.dorado = null; ppGuarda();
+    return hoy() ? '' : tr('Hacen falta 3 niveles normales ganados');
+  }
+
+  /* ---------- en el lienzo del camino ---------- */
+  // detrás de la burbuja: un halo y rayos dorados que giran
+  function detras(c, x, y, r, t) {
+    c.save(); c.translate(x, y);
+    const halo = c.createRadialGradient(0, 0, r * 0.6, 0, 0, r * 1.9);
+    halo.addColorStop(0, 'rgba(255,214,64,0.95)'); halo.addColorStop(1, 'rgba(255,214,64,0)');
+    c.fillStyle = halo; c.beginPath(); c.arc(0, 0, r * 1.9, 0, Math.PI * 2); c.fill();
+    c.rotate(t * 0.6); c.fillStyle = 'rgba(255,236,140,0.85)';
+    for (let k = 0; k < 10; k++) { c.rotate(Math.PI / 5); c.beginPath(); c.moveTo(0, 0); c.lineTo(-r * 0.2, -r * 1.75); c.lineTo(r * 0.2, -r * 1.75); c.closePath(); c.fill(); }
+    c.restore();
+  }
+  function destello(c, x, y, s) {
+    c.beginPath(); c.moveTo(x, y - s); c.quadraticCurveTo(x, y, x + s, y); c.quadraticCurveTo(x, y, x, y + s);
+    c.quadraticCurveTo(x, y, x - s, y); c.quadraticCurveTo(x, y, x, y - s); c.fill();
+  }
+  // delante: el aro dorado, tres destellos y el cartel «x2» al lado
+  function delante(c, x, y, r, t) {
+    c.save();
+    c.lineWidth = 9; c.strokeStyle = '#e8a200'; c.beginPath(); c.arc(x, y, r + 4, 0, Math.PI * 2); c.stroke();
+    c.lineWidth = 4; c.strokeStyle = '#ffe36a'; c.beginPath(); c.arc(x, y, r + 4, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = '#fff';
+    [[-r, -r * 0.7], [r * 0.95, r * 0.35], [-r * 0.6, r * 0.95]].forEach(([dx, dy], k) => destello(c, x + dx, y + dy, 6 + 8 * Math.abs(Math.sin(t * 3 + k * 2))));
+    const px = x + r + 22, py = y - r * 0.55, s = 1 + Math.sin(t * 5) * 0.07;
+    c.translate(px, py); c.rotate(0.16); c.scale(s, s);
+    c.fillStyle = '#ff5a5f'; c.strokeStyle = '#fff'; c.lineWidth = 5; c.beginPath(); c.arc(0, 0, 27, 0, Math.PI * 2); c.stroke(); c.fill();
+    ppTexto(c, 'x2', 0, 2, 32, '#fff', 'center', '#a3161c');
+    c.restore();
+  }
+  // lleva la cámara al nivel dorado, cambiando de mundo o de modo si hace falta
+  function ve(g) {
+    const [m, l] = ppMundoDe(g), i = Math.max(0, l - 2);   // la cámara, un nivel por debajo
+    PP_CARGA.cuando(PP_CARGA.deMundo(m), () => {
+      if (PP_MAPA.m !== m || PP_MAPA.dif) { ppMapaVer(m, 0); PP_MAPA.cam = i; }
+      PP_MAPA.obj = i;
+    });
+  }
+  let estrella = null;   // la estrella de Yoshi (ic-dorado), pedida la primera vez que sale el botón
+  function pintaEstrella(c, x, y, lado) {
+    if (!estrella) { estrella = new Image(); estrella.src = ppDibujoRuta('ic-dorado'); }
+    if (estrella.complete && estrella.naturalWidth) c.drawImage(estrella, x - lado / 2, y - lado / 2, lado, lado);
+  }
+  // el botón dorado bajo el título: dice que hoy hay nivel dorado y lleva a él
+  function chip(c, y, t) {
+    const e = hoy();
+    if (!e) return;
+    const w = 270, h = 52, x0 = 270 - w / 2, s = 1 + Math.sin(t * 4) * 0.03;
+    c.save(); c.translate(270, y); c.scale(s, s); c.translate(-270, -y);
+    const gr = c.createLinearGradient(0, y - h / 2, 0, y + h / 2); gr.addColorStop(0, '#ffe870'); gr.addColorStop(1, '#ffb400');
+    c.fillStyle = gr; c.strokeStyle = '#b56a00'; c.lineWidth = 4; c.beginPath(); c.roundRect(x0, y - h / 2, w, h, h / 2); c.fill(); c.stroke();
+    pintaEstrella(c, x0 + 12, y, 62); pintaEstrella(c, x0 + w - 12, y, 62);
+    ppTexto(c, tr('¡NIVEL DORADO!'), 270, y + 2, 27, '#fff', 'center', '#8a4b00');
+    c.restore();
+    PP_BOTONES_MAPA.push({ caja: [x0, y - h / 2, w, h], f: () => ve(e.g) });
+    ppTutorial('dorado');
+  }
+  return Object.freeze({ hoy, es, alGanar, fuerza, detras, delante, chip });
+})();
+
+;
 // Fans of Pop · LA BARRA DE COMPAÑEROS DEL CAMINO (tarea 737, opción 3 «cartitas» que eligió Pepins el 09-12-2026): bajo la barra de corazones,
 // una franja amarilla con una cartita de color por hueco del equipo (el compañero y su nombre) y un + en los huecos libres; tocar cualquiera
 // abre tu equipo. La llama ppPintaMapa (js/comun/camino/mapa.js) en cada fotograma, solo con el equipo abierto y algún compañero puesto.
@@ -8139,7 +8271,7 @@ function ppCaminoCarta(c, k, id, x, y, t) {
   else c.fillStyle = 'rgba(255,255,255,0.55)';
   c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, 12); c.fill();
   c.lineWidth = id ? 5 : 3; c.strokeStyle = id ? col : '#ffc93a'; c.stroke();
-  if (id) ppSlimeRepuestoOImagen(c, id, 0, -2, 18, t, 1);
+  if (id) { ppSlimeRepuestoOImagen(c, id, 0, -2, 18, t, 1); ppTrajePinta(c, id, 0, -2, 18 * 2.1); }
   else ppTexto(c, '+', 0, 1, 34, '#e09a00', 'center', '#fff');
   c.restore();
   if (!id) return;
@@ -8293,18 +8425,21 @@ function ppPintaMapa(c, t) {
     const [x, y] = ppNivelPos(i); if (y < -90 || y > PP_V.H + 90) continue;
     const g = inicio + i, hecho = i < va, aqui = i === va, jefe = ppEsJefe(g), dificil = ppEsDificil(g);
     const late = aqui ? 1 + Math.sin(t * 5) * 0.06 : 1, r = (jefe ? 60 : 46) * late;
+    const oro = PP_DORADO.es(g, dif);   // el nivel dorado sorpresa de hoy (js/comun/camino/dorado-juego.js, tarea 966)
     const nodo = o => {   // la burbuja del nivel en el lienzo `o` (el mismo c, o el aparte de los bloqueados)
       o.save();
       if (aqui) { o.beginPath(); o.arc(x, y, r + 14 + Math.sin(t * 5) * 4, 0, Math.PI * 2); o.fillStyle = 'rgba(255,255,255,0.7)'; o.fill(); }
-      const col = jefe ? 'amarillo' : PP_COLORES[i % PP_COLORES.length], sp = 'b-' + col + (hecho ? '-abajo' : '-arriba');
+      const col = jefe || oro ? 'amarillo' : PP_COLORES[i % PP_COLORES.length], sp = 'b-' + col + (hecho ? '-abajo' : '-arriba');
       const placa = suelo && ppCaminoPlataforma(o, fondo, jefe, x, y, r * 2.3);   // la plataforma de Yoshi (js/comun/camino/mapa-camino.js)
       if (!placa && !ppDibujaEn(o, sp, x, y, r * 2.3, true)) { o.beginPath(); o.arc(x, y, r, 0, Math.PI * 2); o.fillStyle = ppColorBurbuja(i % 6, 1); o.fill(); o.lineWidth = 4; o.strokeStyle = '#7a4a8a'; o.stroke(); }
       if (jefe) ppPintaJefeCamino(o, m, x, y, t);
       else ppTexto(o, String(g + 1), x, y + 2, 46, '#fff', 'center', dificil || dif ? '#3a3a9a' : '#7a4a8a');
       o.restore();
     };
+    if (oro) PP_DORADO.detras(c, x, y, r, t);
     if (i > va) { PP_BLOQUEADO.pinta(c, x, y, r * 3.4, nodo); PP_BLOQUEADO.candado(c, x + r * 0.62, y + r * 0.58, r * 0.78, fondo); }   // opaco, en pastel y con candado (js/comun/camino/mapa-bloqueado.js, tareas 901 y 936)
     else nodo(c);
+    if (oro) PP_DORADO.delante(c, x, y, r, t);
     // debajo: las estrellas ganadas, o lo que hay en el nivel
     if (hecho) for (let k = 0; k < 3; k++) ppEstrella(c, x - 30 + k * 30, y + r + 10, 26, k < (est[g] || 0));
     else if (jefe) ppEtiquetaJefe(c, m, dif, x, y, r, t);
@@ -8339,7 +8474,9 @@ function ppPintaMapa(c, t) {
       if (abierto) PP_BOTONES_MAPA.push({ x, y, r: 56, f: () => { if (dif !== k) ppMapaVer(m, k); } });
     });
   }
-  ppRetosChipMapa(c, m, ppDifAbierto(m) ? 226 : 150);   // los retos del mundo, bajo el título y el selector de modo (js/comun/retos/retos-vista.js, tarea #152)
+  const yr = ppDifAbierto(m) ? 226 : 150;
+  ppRetosChipMapa(c, m, yr);   // los retos del mundo, bajo el título y el selector de modo (js/comun/retos/retos-vista.js, tarea #152)
+  PP_DORADO.chip(c, yr + (ppRetosDe(m) ? 62 : 4), t);   // si hoy hay nivel dorado, el botón que lleva a él
   // abajo: la barra de corazones, monedas y perlas (tarea #373, boceto A de Pepins: una pastilla centrada, js/comun/pantallas/barra-recursos.js) y, con
   // amigos, el equipo debajo; encima de la barra fija INICIO · EQUIPO · TIENDA (js/comun/camino/camino-barra.js, tarea #267). La estrella, arriba
   const EM = ppEquipoMapa(dif), conEquipo = ppPrimerosVe('equipo') && EM.eq.length > 0, yb = PP_V.H - 126 - (conEquipo ? 136 : 84);
@@ -8690,7 +8827,7 @@ const PP_FICHA = (() => {
     const caja = document.createElement('div'), fila = document.createElement('div');
     caja.className = 'pp-ficha-equipo'; fila.className = 'pp-ficha-fila';
     caja.innerHTML = `<span class="pp-ficha-et pp-ficha-et-eq">${tr('Tu equipo')}</span>`;
-    for (const id of ids) fila.appendChild(ppCompMini(id, 68));
+    for (const id of ids) fila.appendChild(ppTrajeViste(ppCompMini(id, 68), id));
     caja.appendChild(fila);
     return caja;
   }
@@ -8702,6 +8839,7 @@ const PP_FICHA = (() => {
     const t = ppAbre(`<h2>${ppTituloNivel(d, g, dif)}</h2><p class="pp-sub pp-ficha-mundo">${tr(PP_MUNDOS[d.mundo].nombre)}</p>`
       + ppEstrellasHtml(est) + `<div class="pp-ficha-obj">${objetivoHtml(ob)}</div>`);
     t.classList.add('pp-ficha');
+    if (PP_DORADO.es(g, dif)) t.querySelector('.pp-ficha-obj').insertAdjacentHTML('afterend', `<p class="pp-ficha-oro">${tr('¡Nivel dorado! Hoy da hasta {n} monedas', { n: PP_DORADO_R.premio(3, PP_CFG.monedas) })}</p>`);
     const eq = equipo(ids);
     if (eq) t.appendChild(eq);
     t.appendChild(ppBoton(tr('¡JUGAR!'), 'pp-btn', () => { ppCierra(); ppEntra(g, dif); }));
@@ -9316,8 +9454,10 @@ function ppPvpEntraCodigo(codigo) {
   ppPvpLimpia();
   const red = PP_PVP.red = SALAS.red('pop');
   red.seguir(ppPvpSala);
-  ppAbre(`<h2>${tr('Entrando…')}</h2><p class="pp-codigo">${codigo}</p>`);
-  red.unirse(codigo, PP_PVP_DATOS()).catch(e => { if (PP_PVP.red === red) { ppPvpLimpia(); ppPvpError(e); } });
+  const t = ppAbre(`<h2>${tr('Entrando…')}</h2><p class="pp-codigo">${codigo}</p>`);
+  t.appendChild(ppBoton(tr('CANCELAR'), 'pp-btn2 pp-azul', () => { ppPvpLimpia(); ppVentanaDuelos(); }));   // si el servidor no contesta, se puede salir (tarea 973)
+  // si al entrar ya habías cancelado, se sale de la sala para no dejar al amigo esperando a nadie
+  red.unirse(codigo, PP_PVP_DATOS()).then(() => { if (PP_PVP.red !== red) red.salir(); }).catch(e => { if (PP_PVP.red === red) { ppPvpLimpia(); ppPvpError(e); } });
 }
 /* ---------- la sala: empezar, jugadas y abandonos ---------- */
 // cada vez que cambia la sala
@@ -9754,7 +9894,8 @@ const PP_CANCION_R = (() => {
 
 ;
 // Fans of Pop · MODO RELAX, las reglas (tarea 964): los paisajes que se pueden elegir, el tamaño de cada tablero y lo que revienta un
-// toque. Sin corazones, toques, estrellas ni premios: al vaciar un tablero cae otro. Dominio puro; lo conecta js/modos/relax/relax.js.
+// toque y los tableros de cada día. Sin corazones, toques, estrellas ni premios: al vaciar un tablero cae otro más grande; hay unos gratis al día
+// y cada anuncio voluntario da más (tarea 970). Dominio puro; lo conecta js/modos/relax/relax.js.
 'use strict';
 const PP_RELAX_R = (() => {
   // `fondo`: el dibujo de un mundo; `noche`: su versión de noche; `cancion`: la tranquila que ya tiene el juego (core, musica-mundos)
@@ -9763,31 +9904,42 @@ const PP_RELAX_R = (() => {
     Object.freeze({ id: 'playa', nombre: 'Playa de noche', fondo: 'fondo-playa', noche: true, cancion: 'mundo-mar' }),
     Object.freeze({ id: 'bosque', nombre: 'Bosque de día', fondo: 'fondo-bosque', noche: false, cancion: 'mundo-bosque' }),
   ]);
-  const LADOS = Object.freeze([4, 5, 4, 3, 5]);
+  const LADOS = Object.freeze([3, 4, 4, 5, 5, 6, 6, 7]);   // del 8.º tablero del día en adelante, 7x7: con más habría que hacer zoom
+  const GRATIS = 10, POR_ANUNCIO = 5;
+  const entero = v => (Number.isInteger(v) && v > 0 ? v : 0);
   // el paisaje guardado o, si no existe, el primero
   const paisaje = id => PAISAJES.find(p => p.id === id) || PAISAJES[0];
-  // el lado del tablero número `n` (desde 0)
-  const lado = n => LADOS[n % LADOS.length];
+  // el lado del tablero número `n` del día (desde 0)
+  const lado = n => LADOS[Math.min(n, LADOS.length - 1)];
+  // lo guardado, puesto en el día `hoy`: otro día empieza de cero (conserva el paisaje)
+  const delDia = (s, hoy) => (s.dia === hoy ? { paisaje: s.paisaje, dia: hoy, hechos: entero(s.hechos), extra: entero(s.extra) } : { paisaje: s.paisaje, dia: hoy, hechos: 0, extra: 0 });
+  const quedan = d => Math.max(0, GRATIS + d.extra - d.hechos);
+  const conTablero = d => ({ ...d, hechos: d.hechos + 1 });
+  const conAnuncio = d => ({ ...d, extra: d.extra + POR_ANUNCIO });
   // las burbujas que revienta tocar: las de `afectadas` que sigan levantadas
   const revienta = (up, afectadas) => afectadas.filter(i => up[i] > 0);
   const vacio = up => Array.from(up).every(v => !v);
-  return Object.freeze({ PAISAJES, paisaje, lado, revienta, vacio });
+  return Object.freeze({ PAISAJES, GRATIS, POR_ANUNCIO, paisaje, lado, delDia, quedan, conTablero, conAnuncio, revienta, vacio });
 })();
 if (typeof module !== 'undefined') module.exports = PP_RELAX_R;
 
 ;
 // Fans of Pop · MODO RELAX (tarea 964, ADR del mismo nombre): hacer pop sin prisa. Sin corazones, sin límite de toques y sin premios;
-// al vaciar el tablero cae otro. Abajo se elige el paisaje (se recuerda en SAVE.relax) y arriba, la X sale a la portada.
+// al vaciar el tablero cae otro más grande. Hay unos
+// gratis al día y, al gastarlos, una ventana ofrece un anuncio voluntario (solo donde hay anuncios: si no, no hay límite; tarea 970). Abajo se elige el paisaje (se recuerda en SAVE.relax) y arriba, la X sale a la portada.
 // Las reglas puras, en js/modos/relax/relax-reglas.js. De momento solo en la alfa y en localhost (ppEsPruebas).
 'use strict';
-let PP_RELAX = null;   // { T, n (tableros vaciados), paisaje (de PP_RELAX_R), mundo (índice del mundo de su fondo), reloj (para el siguiente) }
+let PP_RELAX = null;   // { T, paisaje (de PP_RELAX_R), mundo (índice del mundo de su fondo), reloj (para el siguiente) }
 const PP_RELAX_X = Object.freeze({ x: 490, y: 62, r: 34 });
 // dónde va el circulito del paisaje k (abajo, centrados)
 const ppRelaxCirculo = k => ({ x: 270 + (k - (PP_RELAX_R.PAISAJES.length - 1) / 2) * 86, y: PP_V.H - 66, r: 32 });
 const ppRelaxEn = (c, lx, ly) => Math.hypot(lx - c.x, ly - c.y) <= c.r + 6;
 const ppRelaxMundo = p => Math.max(0, PP_MUNDOS.findIndex(M => M.fondo === p.fondo));
-function ppRelaxTablero(mundo, num) {
-  const lado = PP_RELAX_R.lado(num), mask = Array(lado * lado).fill(1);
+// lo de hoy (tableros hechos y ganados con anuncios), que se guarda en SAVE.relax
+const ppRelaxDia = () => PP_RELAX_R.delDia(SAVE.relax, ppHoy());
+const ppRelaxAgotado = () => ppHayAnuncios() && PP_RELAX_R.quedan(ppRelaxDia()) === 0;
+function ppRelaxTablero(mundo) {
+  const lado = PP_RELAX_R.lado(ppRelaxDia().hechos), mask = Array(lado * lado).fill(1);
   return ppNuevoTablero({ g: 0, mundo, lado, mask, need: mask.slice(), opt: [], limite: 99, amigos: 0, jefe: false }, { equipo: [] });
 }
 function ppNuevoRelax(id = SAVE.relax.paisaje) {
@@ -9795,12 +9947,28 @@ function ppNuevoRelax(id = SAVE.relax.paisaje) {
   const grupos = [...PP_CARGA.deMundo(mundo), ...PP_CARGA.deFondos(PP_RELAX_R.PAISAJES.map(p => p.fondo))];
   if (PP_CARGA.espera(grupos, () => ppNuevoRelax(id))) return;   // los tres fondos (para los circulitos) y las burbujas de su mundo
   for (const p of PP_RELAX_R.PAISAJES) if (p.noche) { PP_YOSHI.pide(p.fondo); PP_YOSHI.pideNoche(p.fondo, true); }
-  const n = PP_RELAX ? PP_RELAX.n : 0;
-  PP_RELAX = { T: ppRelaxTablero(mundo, n), n, paisaje, mundo, reloj: 0 };
+  PP_RELAX = { T: ppRelaxTablero(mundo), paisaje, mundo, reloj: 0 };
   ppIrA('relax'); ppMusica(paisaje.cancion); ppFxEntraSala(PP_RELAX.T);
-  ppTutorial('relax');
+  if (ppRelaxAgotado()) ppRelaxVentana(); else ppTutorial('relax');
 }
-function ppSalRelax() { PP_RELAX = null; ppIrA('titulo'); }
+function ppSalRelax() { PP_RELAX = null; ppCierra(); ppIrA('titulo'); }
+function ppRelaxSiguiente() { const R = PP_RELAX; R.T = ppRelaxTablero(R.mundo); ppFxEntraSala(R.T); play('ppSala'); }
+// gastados los de hoy: ver un anuncio y seguir, o salir
+function ppRelaxVentana() {
+  const t = ppAbre(`<h2>${tr('¡Qué a gusto!')}</h2><p class="pp-sub">${tr('Has hecho {n} tableros hoy.', { n: ppRelaxDia().hechos })}</p><p class="pp-sub">${tr('Mañana tienes otros {n}.', { n: PP_RELAX_R.GRATIS })}</p>`);
+  const n = PP_RELAX_R.POR_ANUNCIO;
+  const ver = ppBoton(ppTextoAnuncio('VER ANUNCIO: +{n} TABLEROS', 'GRATIS: +{n} TABLEROS', { n }), 'pp-btn2 pp-anuncio', () => {
+    ver.disabled = true;   // un doble toque no abre dos anuncios
+    ppVerAnuncio('pop-relax', ppRelaxPremio, () => { ver.disabled = false; });
+  });
+  t.appendChild(ver);
+  t.appendChild(ppBoton(tr('Salir'), 'pp-btn2 pp-azul', ppSalRelax));
+}
+function ppRelaxPremio() {
+  SAVE.relax = PP_RELAX_R.conAnuncio(ppRelaxDia()); ppGuarda();
+  if (!PP_RELAX) return;
+  ppCierra(); ppRelaxSiguiente();
+}
 function ppRelaxPaisaje(id) {
   if (id === PP_RELAX.paisaje.id) return;
   play('select'); SAVE.relax.paisaje = id; ppGuarda(); ppNuevoRelax(id);
@@ -9813,7 +9981,9 @@ function ppRelaxPop(i) {
   const hecho = PP_RELAX_R.vacio(T.up);
   ppLolaToque();
   ppFxToque(T, i, { pops, grietas: [], subes: [], hecho });
-  if (hecho) R.reloj = 1.1;   // el confeti se ve y cae el siguiente
+  if (!hecho) return;
+  SAVE.relax = PP_RELAX_R.conTablero(ppRelaxDia()); ppGuarda();
+  R.reloj = 1.1;   // el confeti se ve y cae el siguiente
 }
 // un toque en el lienzo (lo llama js/principal.js): la X, un paisaje o una burbuja
 function ppRelaxToque(lx, ly) {
@@ -9825,7 +9995,7 @@ function ppRelaxToque(lx, ly) {
 function ppRelaxAvanza(dt) {
   const R = PP_RELAX; if (R.reloj <= 0) return;
   R.reloj -= dt; if (R.reloj > 0) return;
-  R.n++; R.T = ppRelaxTablero(R.mundo, R.n); ppFxEntraSala(R.T); play('ppSala');
+  if (ppRelaxAgotado()) ppRelaxVentana(); else ppRelaxSiguiente();
 }
 /* ---------- dibujo ---------- */
 function ppPintaRelax(c, t) {
@@ -9862,6 +10032,157 @@ PP_MODOS.apunta('relax', {
   estado: () => ({ fin: null, empezado: true }),
   salir: () => ppSalRelax(),
   textoSalir: () => tr('Salir de Relax'),
+});
+
+;
+// Fans of Pop · EL TABLERO DEL DÍA, las reglas (tarea 963, ADR 460): cada día un tablero igual para todos y con un solo intento. Qué
+// nivel toca, lo guardado de hoy, el límite de toques y el premio. Dominio puro: el día (AAAA-MM-DD), los niveles y lo guardado entran
+// por parámetro; lo conecta js/modos/diario/diario.js.
+'use strict';
+const PP_DIARIO_R = (() => {
+  const MARGEN = 2;    // toques de sobra sobre el mínimo: difícil, pero sin compañeros ni ayudas se puede
+  const SALTO = 37;    // primo: recorre todos los niveles antes de repetir y no da dos días seguidos del mismo mundo
+  const LADO_MAX = 6;  // con 7x7 o más haría falta el zoom de la sala
+  const TOQUES_MIN = 6, TOQUES_MAX = 16;   // mínimo de toques del tablero: ni regalado ni eterno
+  const MS_DIA = 86400000;
+  // los niveles candidatos, en el orden en que se prueban el día `dia`: el que toca y, por si no vale (muy grande), los siguientes
+  function orden(dia, niveles) {
+    const n = niveles.length, ini = ((Math.round(Date.parse(dia) / MS_DIA) * SALTO) % n + n) % n;
+    return niveles.map((_, k) => niveles[(ini + k) % n]);
+  }
+  // `ficha(g)`: { lado, minimo } de ese nivel
+  const vale = ({ lado, minimo }) => lado <= LADO_MAX && minimo >= TOQUES_MIN && minimo <= TOQUES_MAX;
+  const elige = (dia, niveles, ficha) => orden(dia, niveles).find(g => vale(ficha(g))) ?? null;
+  // lo de hoy: lo guardado si es de hoy (o de un día posterior: un reloj atrasado no da otro intento); si no, uno sin empezar
+  function delDia(guardado, hoy, nivel) {
+    if (guardado && guardado.dia >= hoy) return guardado;
+    return { dia: hoy, g: nivel(), toques: [], fin: null, estrellas: 0, monedas: 0 };
+  }
+  const limite = minimo => minimo + MARGEN;
+  const conToque = (e, i) => ({ ...e, toques: [...e.toques, i] });
+  // el premio por resolverlo: el doble de lo que da un nivel con esas estrellas
+  const premio = (estrellas, cfg) => (cfg.nivel + estrellas * cfg.estrella) * 2;
+  const acaba = (e, gana, estrellas, cfg) => (gana ? { ...e, fin: 'gana', estrellas, monedas: premio(estrellas, cfg) } : { ...e, fin: 'pierde' });
+  return Object.freeze({ MARGEN, LADO_MAX, TOQUES_MIN, TOQUES_MAX, orden, vale, elige, delDia, limite, conToque, premio, acaba });
+})();
+if (typeof module !== 'undefined') module.exports = PP_DIARIO_R;
+
+;
+// Fans of Pop · EL TABLERO DEL DÍA en el juego (tarea 963, ADR 460): un nivel de pop-it del modo Difícil de la región 1, el mismo para
+// todos ese día, sin compañeros, ayudas ni toques de racha, y un solo intento. Cada toque se guarda (SAVE.diario): salir a medias y
+// volver sigue donde estaba. Al resolverlo paga monedas una vez; se gane o no, se puede compartir. No cuesta corazones.
+// Las reglas puras, en js/modos/diario/diario-reglas.js. De momento solo en la alfa y en localhost (ppEsPruebas).
+'use strict';
+let PP_DIA = null;   // { T, mundo }
+const PP_DIA_X = Object.freeze({ x: 490, y: 62, r: 34 });
+// los niveles que pueden salir: los de pop-it de la región 1 (sin duelos ni jefes)
+function ppDiarioNiveles() {
+  const lista = [];
+  for (let m = 0; m < PP_MUNDOS_POR_REGION && m < PP_MUNDOS.length; m++) {
+    const ini = ppInicioMundo(m);
+    for (let g = ini; g < ini + PP_MUNDOS[m].niveles; g++) if (!ppEsNim(g)) lista.push(g);
+  }
+  return lista;
+}
+// lo que las reglas miran de un nivel para saber si vale
+function ppDiarioFicha(g) {
+  const d = ppNivel(g, 1);
+  return { lado: d.lado, minimo: d.minimo ?? d.opt.length };
+}
+const ppDiarioHoy = () => PP_DIARIO_R.delDia(SAVE.diario, ppHoy(), () => PP_DIARIO_R.elige(ppHoy(), ppDiarioNiveles(), ppDiarioFicha));
+const ppDiarioHecho = () => !!SAVE.diario && SAVE.diario.dia >= ppHoy() && !!SAVE.diario.fin;
+// el tablero de hoy con los toques que ya se dieron
+function ppDiarioTablero(e) {
+  const d = ppNivel(e.g, 1), T = ppNuevoTablero(d, { pista: 0, equipo: [] });
+  T.limite = PP_DIARIO_R.limite(T.minimo);
+  for (const i of e.toques) ppToca(T, i);
+  return T;
+}
+function ppNuevoDiario() {
+  const e = ppDiarioHoy();
+  if (e.fin) { ppDiarioVentana(); return; }
+  const mundo = ppNivel(e.g, 1).mundo;
+  if (PP_CARGA.espera(PP_CARGA.deMundo(mundo), ppNuevoDiario)) return;
+  SAVE.diario = e; ppGuarda();
+  PP_DIA = { T: ppDiarioTablero(e), mundo };
+  ppCierra(); ppIrA('diario'); ppFxEntraSala(PP_DIA.T);
+  ppTutorial('diario');
+  // con otra versión del juego el nivel puede haber cambiado y los toques guardados ya lo acaban: se cierra
+  const T = PP_DIA.T;
+  if (T.hecho || T.toques >= T.limite) ppDiarioAcaba(T.hecho);
+}
+function ppSalDiario() { PP_DIA = null; ppCierra(); ppIrA('titulo'); }
+function ppDiarioPop(i) {
+  const T = PP_DIA.T;
+  if (i < 0 || !T.mask[i] || T.hecho) return;
+  const r = ppToca(T, i); if (!r) return;
+  SAVE.diario = PP_DIARIO_R.conToque(SAVE.diario, i);
+  ppLolaToque(); ppFxToque(T, i, r);
+  if (r.hecho || r.sinToques) ppDiarioAcaba(r.hecho);
+  ppGuarda();
+}
+function ppDiarioAcaba(gana) {
+  const T = PP_DIA.T; T.hecho = true;
+  SAVE.diario = PP_DIARIO_R.acaba(SAVE.diario, gana, gana ? ppEstrellas(T) : 0, PP_CFG.monedas);
+  SAVE.monedas += SAVE.diario.monedas;
+  if (gana) ppFxConfeti(T);
+  play(gana ? 'ppVictoria' : 'ppDerrota');
+  setTimeout(() => { if (PP_DIA && PP_DIA.T === T) ppDiarioVentana(); }, 900);
+}
+// el resultado de hoy (al acabar y al volver a tocar el botón de la portada)
+function ppDiarioVentana() {
+  const e = SAVE.diario, gana = e.fin === 'gana';
+  const t = ppAbre(`<h2>${tr(gana ? '¡Resuelto!' : '¡Casi!')}</h2>`);
+  if (gana) t.insertAdjacentHTML('beforeend', `<p class="pp-diario-est">${[1, 2, 3].map(k => `<span${k > e.estrellas ? ' class="pp-apagada"' : ''}>${ppIcono('i-estrella', 62, '#ffc52e')}</span>`).join('')}</p><p class="pp-sub">+${ppMonedasHtml(e.monedas)}</p>`);
+  t.insertAdjacentHTML('beforeend', `<p class="pp-sub">${tr('¡Mañana hay otro!')}</p>`);
+  const comp = ppBoton(tr('COMPARTIR'), 'pp-btn', () => { play('select'); ppCompartirTexto(ppDiarioTexto(e), comp); });
+  t.appendChild(comp);
+  t.appendChild(ppBoton(tr('Portada'), 'pp-btn2 pp-volver', ppSalDiario));
+}
+function ppDiarioTexto(e) {
+  const fecha = e.dia.slice(8, 10) + '/' + e.dia.slice(5, 7);
+  if (e.fin !== 'gana') return tr('Tablero del día {fecha} de Fans of Pop: hoy me ha podido. ¿Tú lo sacas?', { fecha });
+  return tr('Tablero del día {fecha} de Fans of Pop: resuelto en {n} toques, {e} de 3 estrellas. ¿Me superas?', { fecha, n: e.toques.length, e: e.estrellas });
+}
+// un toque en el lienzo (lo llama js/principal.js): la X o una burbuja
+function ppDiarioToque(lx, ly) {
+  if (Math.hypot(lx - PP_DIA_X.x, ly - PP_DIA_X.y) <= PP_DIA_X.r + 6) { play('select'); ppSalDiario(); return; }
+  ppDiarioPop(ppCeldaEn(ppGeom(PP_DIA.T.n), lx, ly));
+}
+/* ---------- dibujo ---------- */
+// qué hace la burbuja especial de ese mundo (la frase de Lola, escrita fija: así no se da por explicada para el camino, quien aún no ha llegado)
+const ppDiarioPista = m => (m > 0 && m < 9 ? PP_TUTO['w' + (m + 1) + 'n1'][0].t : '');
+function ppPintaDiario(c, t) {
+  const { T, mundo } = PP_DIA;
+  ppPintaFondo(c, PP_MUNDOS[mundo].fondo, t);
+  ppPintaTablero(c, T, t);
+  c.save(); c.lineWidth = 5;
+  c.fillStyle = '#ffc52e'; c.strokeStyle = '#fff'; c.beginPath(); c.roundRect(24, 32, 370, 60, 30); c.fill(); c.stroke();
+  ppTexto(c, tr('TABLERO DEL DÍA'), 209, 63, 30, '#fff', 'center', '#8a4b00');
+  const { x, y, r } = PP_DIA_X;
+  c.fillStyle = '#3f9fe0'; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); c.stroke();
+  c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 11, y - 11); c.lineTo(x + 11, y + 11); c.moveTo(x + 11, y - 11); c.lineTo(x - 11, y + 11); c.stroke();
+  c.restore();
+  ppTexto(c, tr('Quedan {n} toques', { n: Math.max(0, T.limite - T.toques) }), 270, 150, 36, '#fff', 'center', '#7a3a7a');
+  const pista = ppDiarioPista(mundo);
+  if (pista) ppTexto(c, tr(pista), 270, PP_V.H - 150, 22, '#fff', 'center', '#7a3a7a');
+  ppTexto(c, tr('Solo un intento'), 270, PP_V.H - 110, 26, '#fff', 'center', '#7a3a7a');
+  ppPintaEfectos(c, t);
+}
+// el botón de la portada (js/comun/pantallas/portada-barra.js): un calendario (ic-dia, de Yoshi) y lo que toca hoy
+const ppDiarioIcono = () => `<img class="pp-diario-ico" src="${ppDibujoRuta('ic-dia')}" alt="">`;
+function ppDiarioBoton() {
+  const b = $pp('#pp-diario'); if (!b) return;
+  b.hidden = !ppEsPruebas();
+  b.innerHTML = ppDiarioIcono() + `<span>${tr(ppDiarioHecho() ? 'HOY YA ESTÁ' : 'TABLERO DEL DÍA')}</span>`;
+}
+// el puerto del modo (js/comun/pantallas/modos.js)
+PP_MODOS.apunta('diario', {
+  boton: ppDiarioBoton,
+  tablero: () => PP_DIA && PP_DIA.T,
+  estado: () => ({ fin: null, empezado: true }),
+  salir: () => ppSalDiario(),
+  textoSalir: () => tr('Salir'),
 });
 
 ;

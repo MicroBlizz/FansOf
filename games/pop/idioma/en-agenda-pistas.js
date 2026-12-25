@@ -47,6 +47,7 @@ IDIOMA.add({
   "Juega a Memoria en difícil.": "Play Memory on hard.",
   "Pasa el nivel 13 y entra en la raid.": "Beat level 13 and join the raid.",
   "En la raid, acércate a las burbujas.": "In the raid, zoom in on the bubbles.",
+  "Algunos días, mira el camino.": "Some days, check the path.",
   "En la raid, gasta todos tus toques.": "In the raid, use up all your taps.",
   "Juega la raid cuando baje el jefe.": "Play the raid when the boss comes down.",
   "Entra en la raid de esta semana.": "Join this week's raid.",

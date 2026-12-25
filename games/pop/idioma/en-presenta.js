@@ -9,6 +9,5 @@ IDIOMA.add({
   "LO NUEVO": "WHAT'S NEW",
   "AL FINAL": "AT THE END",
   "{quien} te espera en el nivel {n}.": "{quien} is waiting for you on level {n}.",
-  "Toca para empezar": "Tap to start",
   "Mundo nuevo": "New world",
 });

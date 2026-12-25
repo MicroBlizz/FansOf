@@ -4199,6 +4199,7 @@ function ppAlbRecoge(pid) {
 /* ---------- la ventana ---------- */
 function ppVentanaCompaneros(tab) {
   if (tab) { PP_ALB.tab = tab; PP_ALB.aviso = ''; }
+  if (tab || !ppAlbAbierta()) PP_EXC_V.regalo = null;   // el «Te ha traído» de la excursión aguanta los repintados
   const antes = ppAlbAbierta() && !tab ? $pp('#pp-tarjeta').scrollTop : 0;
   const t = ppAbre(`<h2>${tr({ album: 'Álbum', equipo: 'Mi equipo', excursion: 'Excursión' }[PP_ALB.tab])}</h2>`, true);
   t.classList.add('pp-comp');
@@ -4382,13 +4383,15 @@ function ppEqAbre(m, conMonedas) {
 }
 
 ;
-// Fans of Pop · LAS EXCURSIONES, las reglas (tarea 960, ADR 461): mandas a un compañero a un sitio, vuelve al rato y trae un regalo.
-// Una a la vez y tres al día; el compañero sigue ayudando en su equipo. Dominio puro: el reloj (ms), el día (AAAA-MM-DD), el azar y lo
+// Fans of Pop · LAS EXCURSIONES, las reglas (tareas 960 y 978, ADR 461 y 463): mandas a un compañero a un sitio, vuelve al rato y trae un
+// regalo. Una plaza (dos con la tarjeta de 30 días) y tres salidas al día por plaza; un anuncio le quita una hora y otro dobla el regalo.
+// El compañero sigue ayudando en su equipo. Dominio puro: el reloj (ms), el día (AAAA-MM-DD), el azar y lo
 // guardado entran por parámetro; lo conecta js/comun/excursion/excursion-juego.js.
 'use strict';
 const PP_EXCURSION_R = (() => {
   const HORA = 3600000;
-  const MAX_DIA = 3;
+  const MAX_DIA = 3;   // por plaza
+  const ADELANTO = HORA;
   const AYUDAS = Object.freeze(['martillo', 'pista', 'deshacer']);
   const SITIOS = Object.freeze({
     parque: Object.freeze({ ms: HORA, monedas: 25 }),
@@ -4399,52 +4402,65 @@ const PP_EXCURSION_R = (() => {
   const ok = v => ({ ok: true, ...v });
   const error = e => ({ ok: false, error: e });
   const existeSitio = s => Object.prototype.hasOwnProperty.call(SITIOS, s);
-  // lo guardado con el contador de hoy: un día nuevo vuelve a cero (un reloj atrasado no da excursiones de más) y el viaje sigue
+  const viajeVale = v => !!v && existeSitio(v.sitio) && Number.isFinite(v.vuelve);
+  // lo guardado con el contador de hoy: un día nuevo vuelve a cero (un reloj atrasado no da excursiones de más) y los viajes siguen.
+  // `viaje` es como se guardaba antes de la segunda plaza
   function delDia(g, hoy) {
-    const viaje = g && g.viaje && existeSitio(g.viaje.sitio) && Number.isFinite(g.viaje.vuelve) ? g.viaje : null;
-    if (g && g.dia >= hoy) return { dia: g.dia, hechas: g.hechas || 0, viaje };
-    return { dia: hoy, hechas: 0, viaje };
+    const viajes = ((g && (g.viajes || [g.viaje])) || []).filter(viajeVale);
+    if (g && g.dia >= hoy) return { dia: g.dia, hechas: g.hechas || 0, viajes };
+    return { dia: hoy, hechas: 0, viajes };
   }
-  // el viaje guardado, puesto en orden: se descarta si ya no tienes a quien fue y, si el reloj iba adelantado al mandarlo, no tarda más de lo que dura
+  // los viajes puestos en orden: fuera el de quien ya no tienes y, si el reloj iba adelantado al mandarlo, ninguno tarda más de lo que dura
   function ajusta(e, ahora, tiene) {
-    const v = e.viaje;
-    if (!v) return e;
-    if (!tiene(v.id)) return { ...e, viaje: null };
-    const tope = ahora + SITIOS[v.sitio].ms;
-    return v.vuelve > tope ? { ...e, viaje: { ...v, vuelve: tope } } : e;
+    const viajes = e.viajes.filter(v => tiene(v.id)).map(v => {
+      const tope = ahora + SITIOS[v.sitio].ms;
+      return v.vuelve > tope ? { ...v, vuelve: tope } : v;
+    });
+    const igual = viajes.length === e.viajes.length && viajes.every((v, i) => v === e.viajes[i]);
+    return igual ? e : { ...e, viajes };
   }
-  function sale(e, id, sitio, ahora) {
+  const tope = plazas => MAX_DIA * plazas;
+  function sale(e, id, sitio, ahora, plazas = 1) {
     if (!existeSitio(sitio)) return error('sitio');
-    if (e.viaje) return error('fuera');
-    if (e.hechas >= MAX_DIA) return error('tope');
-    return ok({ estado: { ...e, hechas: e.hechas + 1, viaje: { id, sitio, vuelve: ahora + SITIOS[sitio].ms } } });
+    if (e.viajes.length >= plazas || e.viajes.some(v => v.id === id)) return error('fuera');
+    if (e.hechas >= tope(plazas)) return error('tope');
+    return ok({ estado: { ...e, hechas: e.hechas + 1, viajes: [...e.viajes, { id, sitio, vuelve: ahora + SITIOS[sitio].ms }] } });
   }
   // los ms que faltan para que vuelva; nunca más de lo que dura el viaje (si el reloj se atrasa)
   const falta = (viaje, ahora) => Math.min(SITIOS[viaje.sitio].ms, Math.max(0, viaje.vuelve - ahora));
-  const listo = (e, ahora) => !!e.viaje && falta(e.viaje, ahora) === 0;
-  // lo que trae; `azar` en [0, 1) elige la ayuda. `mistico`: su repetido se cambia por monedas
-  function regalo(sitio, azar, mistico) {
-    const s = SITIOS[sitio], extra = s.repetido && mistico ? MISTICO_EXTRA : 0;
-    const r = { monedas: s.monedas + extra, repetido: !!s.repetido && !mistico };
-    if (s.ayuda) r.ayudas = { [AYUDAS[Math.min(AYUDAS.length - 1, Math.floor(azar * AYUDAS.length))]]: 1 };
+  const listos = (e, ahora) => e.viajes.filter(v => falta(v, ahora) === 0).length;
+  const viajeDe = (e, id) => e.viajes.find(v => v.id === id);
+  // el anuncio de volver antes: una vez por viaje y solo si aún falta
+  const puedeAdelantar = (v, ahora) => !v.antes && falta(v, ahora) > 0;
+  function adelanta(e, id, ahora) {
+    const v = viajeDe(e, id);
+    if (!v || !puedeAdelantar(v, ahora)) return error('no');
+    const antes = { ...v, vuelve: ahora + Math.max(0, falta(v, ahora) - ADELANTO), antes: true };
+    return ok({ estado: { ...e, viajes: e.viajes.map(x => (x === v ? antes : x)) } });
+  }
+  // lo que trae; `azar` en [0, 1) elige la ayuda. `mistico`: su repetido se cambia por monedas. `doble`: el anuncio dobla monedas y ayudas
+  function regalo(sitio, azar, mistico, doble = false) {
+    const s = SITIOS[sitio], extra = s.repetido && mistico ? MISTICO_EXTRA : 0, x = doble ? 2 : 1;
+    const r = { monedas: (s.monedas + extra) * x, repetido: !!s.repetido && !mistico };
+    if (s.ayuda) r.ayudas = { [AYUDAS[Math.min(AYUDAS.length - 1, Math.floor(azar * AYUDAS.length))]]: x };
     return r;
   }
-  function vuelve(e, ahora, azar, mistico) {
-    if (!listo(e, ahora)) return error('aun_no');
-    const { id, sitio } = e.viaje;
-    return ok({ estado: { ...e, viaje: null }, id, sitio, regalo: regalo(sitio, azar, mistico) });
+  function vuelve(e, id, ahora, azar, mistico, doble) {
+    const v = viajeDe(e, id);
+    if (!v || falta(v, ahora) > 0) return error('aun_no');
+    return ok({ estado: { ...e, viajes: e.viajes.filter(x => x !== v) }, id, sitio: v.sitio, regalo: regalo(v.sitio, azar, mistico, doble) });
   }
   // «3 h 12 min» en trozos; al menos 1 minuto mientras falte algo
   function horaMin(ms) {
     const min = Math.ceil(ms / 60000);
     return { h: Math.floor(min / 60), min: min % 60 };
   }
-  return Object.freeze({ MAX_DIA, AYUDAS, SITIOS, delDia, ajusta, sale, falta, listo, regalo, vuelve, horaMin });
+  return Object.freeze({ MAX_DIA, ADELANTO, AYUDAS, SITIOS, delDia, ajusta, tope, sale, falta, listos, puedeAdelantar, adelanta, regalo, vuelve, horaMin });
 })();
 if (typeof module !== 'undefined') module.exports = PP_EXCURSION_R;
 
 ;
-// Fans of Pop · LAS EXCURSIONES en el juego (aplicación; tarea 960, ADR 461): une las reglas de js/comun/excursion/excursion-reglas.js
+// Fans of Pop · LAS EXCURSIONES en el juego (aplicación; tareas 960 y 978, ADR 461 y 463): une las reglas de js/comun/excursion/excursion-reglas.js
 // con la partida guardada (SAVE.excursion), el reloj, el azar y los premios. De momento solo en la alfa y en localhost (ppEsPruebas).
 'use strict';
 const PP_EXCURSION = (() => {
@@ -4454,37 +4470,47 @@ const PP_EXCURSION = (() => {
     if (e !== g) { SAVE.excursion = e; ppGuarda(); }
     return e;
   }
-  function manda(id, sitio) {
-    if (!ppCole().tiene[id]) return { ok: false, error: 'no_tiene' };
-    const r = R.sale(estado(), id, sitio, Date.now());
+  // dos plazas con la tarjeta de 30 días en marcha (js/comun/tienda/tarjeta-juego.js); en pruebas, también con el panel DEV
+  function conTarjeta() {
+    if (ppEsPruebas() && SAVE.devDosPlazas) return true;
+    const s = ppTarjetaEstado();
+    return !!(s && s.tarjeta && !s.tarjeta.comprable);
+  }
+  const plazas = () => (conTarjeta() ? 2 : 1);
+  function guarda(r) {
     if (r.ok) { SAVE.excursion = r.estado; ppGuarda(); }
     return r;
   }
-  // recoger el regalo: el viaje se cierra antes de dar nada, así no se puede cobrar dos veces
-  function recoge() {
-    const e = estado();
-    if (!e.viaje) return { ok: false, error: 'aun_no' };
-    const r = R.vuelve(e, Date.now(), Math.random(), PP_COLE.esMistico(e.viaje.id));
+  function manda(id, sitio) {
+    if (!ppCole().tiene[id]) return { ok: false, error: 'no_tiene' };
+    return guarda(R.sale(estado(), id, sitio, Date.now(), plazas()));
+  }
+  const adelanta = id => guarda(R.adelanta(estado(), id, Date.now()));
+  // recoger el regalo: el viaje se cierra antes de dar nada, así no se puede cobrar dos veces. `doble`: ya se vio el anuncio
+  function recoge(id, doble = false) {
+    const r = guarda(R.vuelve(estado(), id, Date.now(), Math.random(), PP_COLE.esMistico(id), doble));
     if (!r.ok) return r;
-    SAVE.excursion = r.estado;
     ppDaPremio({ monedas: r.regalo.monedas, ayudas: r.regalo.ayudas });
     const rep = r.regalo.repetido ? ppColeGana(r.id) : null;
     return { ...r, sobra: rep && rep.ok ? rep.sobra : 0, repetido: !!(rep && rep.ok && !rep.sobra) };
   }
-  const hayRegalo = () => ppEsPruebas() && R.listo(estado(), Date.now());
-  // panel DEV: que el que está fuera vuelva ya
+  const hayRegalo = () => (ppEsPruebas() ? R.listos(estado(), Date.now()) : 0);
+  // panel DEV: que los que están fuera vuelvan ya
   function fuerza() {
     const e = estado();
-    if (!e.viaje) return false;
-    SAVE.excursion = { ...e, viaje: { ...e.viaje, vuelve: Date.now() } }; ppGuarda();
+    if (!e.viajes.length) return false;
+    SAVE.excursion = { ...e, viajes: e.viajes.map(v => ({ ...v, vuelve: Date.now() })) }; ppGuarda();
     return true;
   }
-  return Object.freeze({ estado, manda, recoge, hayRegalo, fuerza });
+  // panel DEV: probar la segunda plaza sin comprar la tarjeta
+  function fuerzaPlazas() { SAVE.devDosPlazas = !SAVE.devDosPlazas; ppGuarda(); }
+  return Object.freeze({ estado, conTarjeta, plazas, manda, adelanta, recoge, hayRegalo, fuerza, fuerzaPlazas });
 })();
 
 ;
-// Fans of Pop · LA PESTAÑA EXCURSIÓN de la ventana de compañeros (tarea 960, ADR 461; la llama js/comun/coleccion/pantalla-album.js):
-// eliges sitio y quién va; mientras está fuera se ve cuánto falta; al volver, RECOGER REGALO. Aquí solo se pinta y se pregunta.
+// Fans of Pop · LA PESTAÑA EXCURSIÓN de la ventana de compañeros (tareas 960 y 978, ADR 461 y 463; la llama js/comun/coleccion/pantalla-album.js):
+// eliges sitio y quién va; mientras está fuera se ve cuánto falta; al volver, RECOGER REGALO. Con anuncios voluntarios
+// para volver antes o doblar el regalo, y dos plazas con la tarjeta de 30 días. Aquí solo se pinta y se pregunta.
 'use strict';
 const PP_EXCURSION_SITIOS = Object.freeze({
   parque: { nombre: 'Parque', trae: 'Monedas' },
@@ -4513,24 +4539,47 @@ function ppExcManda(id) {
   if (r.ok) { PP_EXC_V.regalo = null; play('ppPremio'); } else PP_ALB.aviso = ppAlbError(r.error);
   ppVentanaCompaneros();
 }
-// quién va: tus compañeros
-function ppExcElegir(t, e, hechas) {
-  t.appendChild(ppPfEl('p', 'pp-cm-explica', tr('Elige el sitio y toca quién va. Te quedan {n} hoy.', { n: PP_EXCURSION_R.MAX_DIA - hechas })));
+// quién va: tus compañeros que no están ya fuera
+function ppExcElegir(t, e, x) {
+  const quedan = PP_EXCURSION_R.tope(PP_EXCURSION.plazas()) - x.hechas;
+  const libres = PP_COMP.IDS.filter(k => e.tiene[k] && !x.viajes.some(v => v.id === k));
+  if (!libres.length) return;
+  if (quedan <= 0) { t.appendChild(ppPfEl('p', 'pp-cm-explica', tr('Ya han salido todas las de hoy. ¡Mañana más!'))); return; }
+  t.appendChild(ppPfEl('p', 'pp-cm-explica', tr('Elige el sitio y toca quién va. Te quedan {n} hoy.', { n: quedan })));
   t.appendChild(ppExcSitios());
   const caja = ppPfEl('div', 'pp-cm-pagina'), rejilla = ppPfEl('div', 'pp-cm-rejilla');
-  for (const id of PP_COMP.IDS.filter(k => e.tiene[k])) rejilla.appendChild(ppAlbCarta(e, id, '', ppExcManda));
+  for (const id of libres) rejilla.appendChild(ppAlbCarta(e, id, '', ppExcManda));
   caja.appendChild(rejilla);
   t.appendChild(caja);
 }
-function ppExcRecoger() {
-  const r = PP_EXCURSION.recoge();
+// repintar tras un anuncio: solo si la pestaña sigue a la vista
+function ppExcRepinta() {
+  if (ppAlbAbierta() && PP_ALB.tab === 'excursion') ppVentanaCompaneros();
+}
+// un botón de anuncio voluntario: se apaga al primer toque (un doble toque no abre dos anuncios) y vuelve si no se ve entero
+function ppExcAnuncio(conAnuncio, gratis, sitio, premio, otro = null) {
+  // mientras se pide el anuncio tampoco se puede recoger el regalo sencillo (`otro`)
+  const apaga = v => { b.disabled = v; if (otro) otro.disabled = v; };
+  const b = ppBoton(ppTextoAnuncio(conAnuncio, gratis), 'pp-btn2 pp-anuncio', () => {
+    if (b.disabled) return;
+    apaga(true);
+    ppVerAnuncio(sitio, premio, () => apaga(false));
+  });
+  return b;
+}
+function ppExcRecoger(id, doble) {
+  const r = PP_EXCURSION.recoge(id, doble);
   if (r.ok) {
     PP_EXC_V.regalo = r; play('ppPremio'); ppVibra([20, 30, 20]);
     ppExcGlobo();
   }
-  ppVentanaCompaneros();
+  ppExcRepinta();
 }
-// el compañero de viaje: andando con la cuenta atrás, o ya de vuelta
+function ppExcAdelanta(id) {
+  if (PP_EXCURSION.adelanta(id).ok) { play('ppPremio'); ppExcGlobo(); }
+  ppExcRepinta();
+}
+// un compañero de viaje: andando con la cuenta atrás, o ya de vuelta
 function ppExcViaje(t, v) {
   const falta = PP_EXCURSION_R.falta(v, Date.now()), nombre = tr(ppSlimeDe(v.id).nombre), sitio = tr(PP_EXCURSION_SITIOS[v.sitio].nombre);
   const caja = ppPfEl('div', `pp-exc-viaje pp-exc-${v.sitio}` + (falta ? ' pp-exc-fuera' : ''));
@@ -4539,23 +4588,34 @@ function ppExcViaje(t, v) {
   t.appendChild(caja);
   if (!falta) {
     caja.appendChild(ppPfEl('h3', '', ppEsc(tr('¡{n} ha vuelto!', { n: nombre }))));
-    t.appendChild(ppBoton(tr('RECOGER REGALO'), 'pp-btn pp-exc-recoger', ppExcRecoger));
-    return;
+    const recoger = ppBoton(tr('RECOGER REGALO'), 'pp-btn pp-exc-recoger', () => ppExcRecoger(v.id, false));
+    t.appendChild(recoger);
+    if (ppHayAnuncios()) t.appendChild(ppExcAnuncio('VER ANUNCIO: REGALO DOBLE', 'GRATIS: REGALO DOBLE', 'pop-excursion-doble', () => ppExcRecoger(v.id, true), recoger));
+    return null;
   }
   caja.appendChild(ppPfEl('h3', '', ppEsc(tr('{n} está en: {s}', { n: nombre, s: sitio }))));
   const cuenta = ppPfEl('p', 'pp-exc-cuenta', ppEsc(tr('Vuelve en {t}', { t: ppExcDuracion(falta) })));
   caja.appendChild(cuenta);
-  ppExcReloj(cuenta, v);
+  if (ppHayAnuncios() && PP_EXCURSION_R.puedeAdelantar(v, Date.now())) t.appendChild(ppExcAnuncio('VER ANUNCIO: 1 HORA ANTES', 'GRATIS: 1 HORA ANTES', 'pop-excursion-antes', () => ppExcAdelanta(v.id)));
+  return { cuenta, v };
 }
-// la cuenta atrás: se para sola al cerrar o repintar la ventana
-function ppExcReloj(cuenta, v) {
+// las cuentas atrás: se paran solas al cerrar o repintar la ventana
+function ppExcReloj(cuentas) {
   clearInterval(PP_EXC_V.reloj);
+  if (!cuentas.length) return;
   PP_EXC_V.reloj = setInterval(() => {
-    if (!cuenta.isConnected || !ppAlbAbierta()) { clearInterval(PP_EXC_V.reloj); return; }
-    const falta = PP_EXCURSION_R.falta(v, Date.now());
-    if (!falta) { clearInterval(PP_EXC_V.reloj); ppVentanaCompaneros(); return; }
-    cuenta.textContent = tr('Vuelve en {t}', { t: ppExcDuracion(falta) });
+    if (!cuentas[0].cuenta.isConnected || !ppAlbAbierta()) { clearInterval(PP_EXC_V.reloj); return; }
+    for (const { cuenta, v } of cuentas) {
+      const falta = PP_EXCURSION_R.falta(v, Date.now());
+      if (!falta) { clearInterval(PP_EXC_V.reloj); ppVentanaCompaneros(); return; }
+      cuenta.textContent = tr('Vuelve en {t}', { t: ppExcDuracion(falta) });
+    }
   }, 5000);
+}
+// sin la tarjeta de 30 días: la segunda plaza, con un botón a la tienda (a un menor no se le vende, tarea #254)
+function ppExcSegundaPlaza(t) {
+  if (PP_EXCURSION.conTarjeta() || ppTarjetaEnTienda() !== 'comprar') return;   // sin saber aún si la tienes, no se ofrece
+  t.appendChild(ppBoton(tr('DOS A LA VEZ: TARJETA DE 30 DÍAS'), 'pp-btn2 pp-oro pp-exc-plaza', () => ppTienda(() => ppVentanaCompaneros('excursion'), 'ofertas')));
 }
 // lo que acaba de traer
 function ppExcRegalo(t, r) {
@@ -4567,15 +4627,16 @@ function ppExcRegalo(t, r) {
 function ppExcGlobo() {
   const b = $pp('#pp-companeros'); if (!b) return;
   const g = b.querySelector('.pp-am-globo'), hay = PP_EXCURSION.hayRegalo();
-  if (!hay && g) g.remove();
-  if (hay && !g) b.insertAdjacentHTML('beforeend', '<em class="pp-am-globo">1</em>');
+  if (g) g.remove();
+  if (hay) b.insertAdjacentHTML('beforeend', `<em class="pp-am-globo">${hay}</em>`);
 }
 function ppExcursionLlena(t) {
   const e = ppCole(), x = PP_EXCURSION.estado();
-  if (PP_EXC_V.regalo) { ppExcRegalo(t, PP_EXC_V.regalo); PP_EXC_V.regalo = null; }   // se enseña una vez
-  if (x.viaje) ppExcViaje(t, x.viaje);
-  else if (x.hechas >= PP_EXCURSION_R.MAX_DIA) t.appendChild(ppPfEl('p', 'pp-cm-explica', tr('Ya han salido todas las de hoy. ¡Mañana más!')));
-  else ppExcElegir(t, e, x.hechas);
+  if (PP_EXC_V.regalo) ppExcRegalo(t, PP_EXC_V.regalo);   // se borra al cambiar de pestaña o al volver a abrir
+  ppExcReloj(x.viajes.map(v => ppExcViaje(t, v)).filter(Boolean));
+  if (x.viajes.length < PP_EXCURSION.plazas()) ppExcElegir(t, e, x);
+  ppExcSegundaPlaza(t);
+  ppTarjetaPonAlDia(ppExcRepinta);   // si la tarjeta aún no se sabe, sale la segunda plaza al llegar la respuesta
   ppTutorial('excursion');
 }
 

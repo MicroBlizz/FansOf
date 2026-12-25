@@ -3128,6 +3128,13 @@ IDIOMA.add({
   '¡Manda a un amigo de paseo! Vuelve con un regalo.': 'Send a friend for a walk! They bring a present.',
   'Excursiones': 'Trips',
   'En Compañeros, toca EXCURSIÓN.': 'In Companions, tap TRIPS.',
+  'VER ANUNCIO: REGALO DOBLE': 'WATCH AD: DOUBLE GIFT',
+  'GRATIS: REGALO DOBLE': 'FREE: DOUBLE GIFT',
+  'VER ANUNCIO: 1 HORA ANTES': 'WATCH AD: 1 HOUR SOONER',
+  'GRATIS: 1 HORA ANTES': 'FREE: 1 HOUR SOONER',
+  'DOS A LA VEZ: TARJETA DE 30 DÍAS': 'TWO AT ONCE: 30-DAY CARD',
+  'Excursión: que vuelva ya': 'Trip: come back now',
+  'Excursión: segunda plaza (sí o no)': 'Trip: second slot (on or off)',
 });
 
 ;

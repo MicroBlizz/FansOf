@@ -598,7 +598,7 @@ const UTILIDADES_JUEGO = [{ titulo: 'Dinero y vidas', resumen: () => `${tr('Perl
         [['Burbuja arcoíris: compañero nuevo', () => ppDevBurbuja(true)], ['Burbuja arcoíris: repetido', () => ppDevBurbuja(false)]],   // tarea #329: para probar el duelo por un escondido
         [['Todos los compañeros al máximo', ppDevAcc.companeros]],
         [['Nivel dorado hoy', () => PP_DORADO.fuerza()]],   // tarea 966: aunque hoy no tocara
-        [['Excursión: que vuelva ya', () => PP_EXCURSION.fuerza()]],   // tarea 960
+        [['Excursión: que vuelva ya', () => PP_EXCURSION.fuerza()], ['Excursión: segunda plaza (sí o no)', PP_EXCURSION.fuerzaPlazas]],   // tareas 960 y 978
         [['Álbum listo para recoger', ppDevAcc.albumListo], ['Místicos con la barra llena', ppDevAcc.misticosLlenos]],   // tarea 835
         [[(PP_YOSHI.probando() ? '● ' : '') + tr('Ver el camino en píxeles (prueba)'), ppDevCaminoPixel]],   // tarea 584: la región 3 «Mundo Píxel»
       ], () => pinta());

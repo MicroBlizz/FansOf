@@ -17,3 +17,5 @@
 @keyframes pp-exc-paso { from { transform: translateX(-28px) rotate(-6deg); } to { transform: translateX(28px) rotate(6deg); } }
 @media (prefers-reduced-motion: reduce) { .pp-exc-fuera .pp-exc-anda { animation: none; } }
 .pp-exc-regalo { width: 100%; box-sizing: border-box; background: #fff8d6; border: 4px solid #ffd23a; border-radius: 18px; padding: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; font-size: 20px; }
+#pp-ui #pp-tarjeta .pp-exc-plaza { width: 100%; font-size: 19px; }
+#pp-ui #pp-tarjeta.pp-comp .pp-anuncio { width: 100%; font-size: 21px; flex: none; }

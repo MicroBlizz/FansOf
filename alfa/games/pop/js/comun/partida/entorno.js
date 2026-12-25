@@ -11,6 +11,9 @@ const ppAmigosBote = () => ppEsPruebas() || (typeof NUCLEO !== 'undefined' && ty
 // ¿salen las ofertas de apoyo (Fundador, Sin anuncios y café; tarea 415, ADR 401)? En la alfa y en localhost, siempre; fuera, el flag `pop-ofertas-apoyo` (SQL 305: cerrado hasta tener los productos en Play)
 const ppOfertasApoyo = () => ppEsPruebas() || (typeof NUCLEO !== 'undefined' && typeof NUCLEO.flag === 'function'
   && NUCLEO.flag('pop-ofertas-apoyo', 'Pop: ofertas Fundador, Sin anuncios y café (tarea 415)', false));
+// ¿sale la tarjeta de 30 días (tarea 971, ADR 458)? En la alfa y en localhost, siempre; fuera, el flag `pop-tarjeta-perlas` (SQL 345: cerrado hasta tenerla en Play)
+const ppTarjetaAbierta = () => ppEsPruebas() || (typeof NUCLEO !== 'undefined' && typeof NUCLEO.flag === 'function'
+  && NUCLEO.flag('pop-tarjeta-perlas', 'Pop: tarjeta de 30 días de perlas (tarea 971)', false));
 // ¿puede correr la prueba de rendimiento automática (js/dev/banco-juego.js y banco-envio.js)? La alfa y localhost (ppEsPruebas) y la app de Android:
 // allí no se puede escribir una dirección, y a ?banco=1 solo se llega desde el botón del panel DEV, que en la app solo sale con el rol «alfa».
 // En la web de la release no hace nada.

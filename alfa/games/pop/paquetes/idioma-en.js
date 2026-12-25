@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 47 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 48 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
 // Fans of Pop · Inglés: los textos de esta demo (los comunes de la serie están en core/idioma).
 'use strict';
 IDIOMA.add({
@@ -1822,6 +1822,22 @@ IDIOMA.add({
   "GRATIS: SEGUIR": "FREE: CONTINUE",
   "GRATIS: +1": "FREE: +1",
   "OTRO INTENTO: GRATIS": "ANOTHER TRY: FREE",
+});
+
+;
+// Fans of Pop · Inglés: la tarjeta de 30 días (tarea 971, ADR 458).
+'use strict';
+IDIOMA.add({
+  "CADA DÍA, PERLAS": "PEARLS EVERY DAY",
+  "Tarjeta de 30 días": "30-day card",
+  "Día {d} de {n}": "Day {d} of {n}",
+  "{n} hoy": "{n} today",
+  "{n} al día": "{n} a day",
+  "RECOGER {n}": "COLLECT {n}",
+  "Mañana más": "More tomorrow",
+  "{n} perlas al comprar y {d} cada día durante 30 días. En total, {t}. No se renueva sola.": "{n} pearls now and {d} every day for 30 days. {t} in total. It does not renew by itself.",
+  "Tu tarjeta de hoy": "Your card today",
+  "RECOGER": "COLLECT",
 });
 
 ;

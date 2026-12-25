@@ -1,0 +1,12 @@
+/* Fans of Pop · la tarjeta de 30 días (tarea 971, ADR 458; js/comun/tienda/tarjeta-juego.js): dorada con su calendario, el precio en rojo.
+   Colores de compra: nada lila ni gris. */
+.pp-pack.pp-tarjeta30 { padding-top: 22px; background: linear-gradient(180deg, #ffe27a, #ffb93a); border-color: #e08a00; box-shadow: 0 5px 0 #a8500a, 0 0 14px rgba(255, 176, 0, 0.55); }
+.pp-pack.pp-tarjeta30 .pp-cinta { background: #e0502a; }
+.pp-pack.pp-tarjeta30 b { color: #fff; background: #e8432f; border: 2px solid #fff; }
+.pp-tarjeta-da { display: flex; justify-content: center; align-items: center; gap: 14px; font-weight: 700; color: #7a3a00; }
+.pp-tarjeta-da span { display: flex; flex-direction: column; align-items: center; }
+.pp-tarjeta-da em { font-style: normal; font-size: 26px; }
+.pp-tarjeta-dias { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; width: 100%; }
+.pp-tarjeta-dias var { font-style: normal; font-size: 12px; font-weight: 700; line-height: 22px; text-align: center; border-radius: 6px; border: 2px solid #f0a020; background: #fff; color: #a05a00; }
+.pp-tarjeta-dias var.pp-si { background: #ffb020; color: #fff; }
+.pp-tarjeta-gana { margin: 0; font-size: 40px; font-weight: 700; color: #c0561a; }

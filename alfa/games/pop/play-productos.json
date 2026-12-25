@@ -322,6 +322,20 @@
      "description": "Coffee and churros for the Pop team and the mug and churros stickers for your profile."
     }
    }
+  },
+  {
+   "id": "pop_tarjeta_30",
+   "eur": 4.99,
+   "textos": {
+    "es-ES": {
+     "title": "Tarjeta de 30 días",
+     "description": "20 perlas ahora y 4 cada día durante 30 días. No se renueva sola."
+    },
+    "en-US": {
+     "title": "30-day card",
+     "description": "20 pearls now and 4 every day for 30 days. It does not renew by itself."
+    }
+   }
   }
  ]
 }

@@ -88,6 +88,7 @@ function ppVictoriaBotones(t, T, opc) {
   if (ppVictoriaEsCorta(T)) return;   // la corta, solo con SIGUIENTE (tarea 684)
   ppVictoriaDoble(t, T);
   ppVictoriaOtraVez(t, T, opc);
+  if (typeof ppVideoBoton === 'function') ppVideoBoton(t, T);   // el vídeo de la mejor jugada (js/comun/victoria/video-vista.js, tarea 962)
   ppVictoriaPie(t, T, opc);
 }
 /* ---------- la fiesta ---------- */

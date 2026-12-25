@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 51 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 52 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
 // Fans of Pop · Inglés: los textos de esta demo (los comunes de la serie están en core/idioma).
 'use strict';
 IDIOMA.add({
@@ -3156,4 +3156,19 @@ IDIOMA.add({
   'Supera el mundo {m} y ganas: {g}': 'Beat the {m} world and win: {g}',
   '¡Has ganado gorros! Toca un amigo y pónselo.': 'You won hats! Tap a friend and put one on.',
   'En Compañeros, toca un amigo.': 'In Companions, tap a friend.',
+});
+
+;
+// Fans of Pop · el inglés del vídeo de la mejor jugada (tarea 962)
+'use strict';
+IDIOMA.add({
+  '¡{n} burbujas!': '{n} bubbles!',
+  'de una sola jugada': 'in one single move',
+  'Grabando tu jugada…': 'Recording your move…',
+  'CANCELAR': 'CANCEL',
+  'No se puede: usa GUARDAR': "Can't share: use SAVE",
+  'GUARDAR': 'SAVE',
+  'CERRAR': 'CLOSE',
+  'Este móvil no puede grabarlo': "This phone can't record it",
+  'VÍDEO DE TU MEJOR JUGADA': 'VIDEO OF YOUR BEST MOVE',
 });

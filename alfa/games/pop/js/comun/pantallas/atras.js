@@ -42,6 +42,7 @@ const PP_ATRAS = (() => {
   // con el aviso de espera puesto, atrás lo quita y cancela lo que se iba a abrir, antes que cualquier otra cosa
   function pulsa() {
     if (ppEsperaVisible()) { PP_CARGA.cancela(); return 'cancela'; }
+    if (typeof ppVideoAtras === 'function' && ppVideoAtras()) return 'cierra el vídeo';   // tarea 962
     const que = PP_ATRAS_REGLA.que(foto()); hace[que](); return que;
   }
   return Object.freeze({ foto, pulsa, CLASE });

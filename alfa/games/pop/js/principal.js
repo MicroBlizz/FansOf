@@ -84,6 +84,7 @@ function ppFotogramaSala(c, t, dt, real) {
   if (!PP_PANT.pausa) { ppFxAvanza(dt); ppCortAvanza(real); ppVictoriaReloj(PP_P.T, dt); ppDcReloj(PP_P.T, dt); }   // la barra de estrellas del duelo (js/comun/nim/duelo-cruz.js)
   if (ppVictoriaTapa()) return true;
   ppPintaSala(c, t);
+  PP_VIDEO.pinta(c);   // el título del vídeo de la mejor jugada, mientras se repite para grabarla (tarea 962)
   if (PP_MEDIDOR.pinta('cortinilla')) ppPintaCortinilla(c, t);
   PP_MEDIDOR.marca('cortinilla');
   return false;

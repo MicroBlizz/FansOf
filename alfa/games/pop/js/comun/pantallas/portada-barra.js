@@ -47,6 +47,7 @@ function ppBarraRotulos() {
   $pp('#pp-memoria').textContent = tr('MEMORIA');
   $pp('#pp-ranking').textContent = tr('RANKING');
   $pp('#pp-relax').textContent = tr('RELAX');
+  PP_MODOS.pide('diario', 'boton');   // el tablero del día (js/modos/diario/diario.js)
   $pp('#pp-relax').hidden = !ppEsPruebas();
   $pp('#pp-relax').parentElement.classList.toggle('pp-fila-tres', ppEsPruebas());   // el modo relax, de momento solo en la alfa (tarea 964)
 }

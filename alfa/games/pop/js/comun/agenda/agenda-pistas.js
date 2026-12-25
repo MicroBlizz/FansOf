@@ -100,6 +100,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   memoria: 'Pasa el nivel 8 y juega a Memoria.',
   relax: 'Toca RELAX en la portada.',
   dorado: 'Algunos días, mira el camino.',
+  diario: 'Toca TABLERO DEL DÍA en la portada.',
   memoriaDificil: 'Juega a Memoria en difícil.',
   raid: 'Pasa el nivel 13 y entra en la raid.',
   raidCerca: 'En la raid, acércate a las burbujas.',

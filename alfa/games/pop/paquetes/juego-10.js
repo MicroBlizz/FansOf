@@ -2276,6 +2276,7 @@ const PP_ATRAS_REGLA = (() => {
     if (e.pantalla === 'mapa') return 'portada';
     if (e.pantalla === 'raid') return 'raid';
     if (e.pantalla === 'relax') return 'relax';
+    if (e.pantalla === 'diario') return 'diario';
     if (e.pantalla === 'titulo') return 'pregunta';
     return 'nada';
   }
@@ -2321,6 +2322,7 @@ const PP_ATRAS = (() => {
     portada: () => { ppGuardaCamino(); PP_P = null; ppIrA('titulo'); },
     raid: () => { PP_MODOS.pide('raid', 'atras'); },   // como la X de la raid (js/modos/raid/adaptadores/puerto.js)   // como INICIO en la barra del camino (js/comun/camino/camino-barra.js)
     relax: () => { PP_MODOS.pide('relax', 'salir'); },
+    diario: () => { PP_MODOS.pide('diario', 'salir'); },
     pregunta,
     nada: () => {},
   };
@@ -2383,6 +2385,7 @@ PP_CV.addEventListener('pointerdown', e => {
   if (PP_PANT.actual === 'duelo' && PP_DUELO) { ppDueloToque(ppCeldaEn(ppGeom(PP_DUELO.T.n), lx, ly)); return; }
   if (PP_PANT.actual === 'memoria' && PP_MEM) { ppMemToque(ppCeldaEn(ppGeom(PP_MEM.T.n), lx, ly)); return; }
   if (PP_PANT.actual === 'relax' && PP_RELAX) { ppRelaxToque(lx, ly); return; }
+  if (PP_PANT.actual === 'diario' && PP_DIA) { ppDiarioToque(lx, ly); return; }
   if (!PP_P) return;
   if (PP_PANT.actual === 'sala' && PP_P.T) {
     if (PP_TABLERO_VIDA.toca(lx, ly)) return;   // mundo píxel: las cositas del fondo, la tubería y el compañero (js/comun/dibujo/tablero-vida.js)
@@ -2411,6 +2414,7 @@ PP_CV.addEventListener('wheel', e => { const [lx, ly] = ppLogico(e); if (PP_ZOOM
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || PP_PANT.actual === 'titulo' || PP_PANT.actual === 'mapa' || PP_PANT.actual === 'raid') return;   // en el camino no hay pausa (tarea #272)
   if (PP_PANT.actual === 'relax') { ppSalRelax(); return; }
+  if (PP_PANT.actual === 'diario') { ppSalDiario(); return; }
   if (PP_PANT.pausa) ppQuitaPausa(); else ppPausa();   // Esc abre y cierra la pausa (las demás ventanas se cierran con sus botones)
 });
 /* ---------- el bucle ---------- */
@@ -2428,6 +2432,7 @@ function ppFotograma(ahora) {
   else if (PP_PANT.actual === 'duelo' && PP_DUELO) ppFotogramaDuelo(c, t, dt, real);
   else if (PP_PANT.actual === 'memoria' && PP_MEM) { if (!PP_PANT.pausa) { ppFxAvanza(dt); if (!PP_LOLA.actual) ppMemAvanza(dt); } ppPintaMemoria(c, t); }   // la melodía espera a que Lola acabe de explicar
   else if (PP_PANT.actual === 'relax' && PP_RELAX) { if (!PP_PANT.pausa) { ppFxAvanza(dt); ppRelaxAvanza(dt); } ppPintaRelax(c, t); }
+  else if (PP_PANT.actual === 'diario' && PP_DIA) { if (!PP_PANT.pausa) ppFxAvanza(dt); ppPintaDiario(c, t); }
   else if (PP_PANT.actual === 'raid') PP_RAID_PANTALLA.pinta(c, t, dt);   // la raid entre todos (js/modos/raid/adaptadores/pantalla.js, tarea 448)
   else ppPintaPortada(c, t, dt);
 }
@@ -2454,6 +2459,7 @@ function ppMundoEnPantalla() {
   if (p === 'sala' && PP_P && PP_P.T && PP_P.T.d) return PP_P.T.d.mundo;
   if (p === 'mapa') return PP_MAPA.m;
   if (p === 'relax' && PP_RELAX) return PP_RELAX.mundo;
+  if (p === 'diario' && PP_DIA) return PP_DIA.mundo;
   return p === 'memoria' && PP_MEM ? PP_MEM.mundo : null;
 }
 // el fondo del nivel de mundo evento que se está jugando (trae su propia canción), o null
@@ -2473,6 +2479,7 @@ function ppArranque() {
   $pp('#pp-duelo').onclick = () => { ppCargaSonidos(); play('select'); if (!ppPrimerosToca('duelos')) return; PP_P = null; ppVentanaDuelos(); };   // CEO, amigo o al azar (js/modos/duelo/pvp.js)
   $pp('#pp-memoria').onclick = () => { ppCargaSonidos(); play('select'); if (!ppPrimerosToca('memoria')) return; PP_P = null; ppEligeMemoria(); };   // antes de jugar, el mundo y la dificultad (js/modos/memoria/memoria-elige.js, tarea #141)
   $pp('#pp-relax').onclick = () => { ppCargaSonidos(); play('select'); PP_P = null; ppNuevoRelax(); };   // js/modos/relax/relax.js (tarea 964)
+  $pp('#pp-diario').onclick = () => { ppCargaSonidos(); play('select'); PP_P = null; ppNuevoDiario(); };   // js/modos/diario/diario.js (tarea 963)
   $pp('#pp-cort-jugar').onclick = ppCortPulsa;
   $pp('#pp-listo').onclick = () => { if (ppCortActiva()) return; play('select'); if (PP_PANT.actual === 'sala') ppNimListo(); else ppDueloListo(); };
   $pp('#pp-lola-vale').onclick = () => { play('select'); const f = PP_LOLA.actual; ppLolaSiguiente(); if (f && f.alVale) f.alVale(); };   // alVale: ¡Estrenar! (tarea 729)

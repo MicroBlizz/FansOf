@@ -8233,6 +8233,11 @@ const PP_DORADO = (() => {
       PP_MAPA.obj = i;
     });
   }
+  let estrella = null;   // la estrella de Yoshi (ic-dorado), pedida la primera vez que sale el botón
+  function pintaEstrella(c, x, y, lado) {
+    if (!estrella) { estrella = new Image(); estrella.src = ppDibujoRuta('ic-dorado'); }
+    if (estrella.complete && estrella.naturalWidth) c.drawImage(estrella, x - lado / 2, y - lado / 2, lado, lado);
+  }
   // el botón dorado bajo el título: dice que hoy hay nivel dorado y lleva a él
   function chip(c, y, t) {
     const e = hoy();
@@ -8241,7 +8246,7 @@ const PP_DORADO = (() => {
     c.save(); c.translate(270, y); c.scale(s, s); c.translate(-270, -y);
     const gr = c.createLinearGradient(0, y - h / 2, 0, y + h / 2); gr.addColorStop(0, '#ffe870'); gr.addColorStop(1, '#ffb400');
     c.fillStyle = gr; c.strokeStyle = '#b56a00'; c.lineWidth = 4; c.beginPath(); c.roundRect(x0, y - h / 2, w, h, h / 2); c.fill(); c.stroke();
-    c.fillStyle = '#fff'; destello(c, x0 + 28, y, 13); destello(c, x0 + w - 28, y, 13);
+    pintaEstrella(c, x0 + 12, y, 62); pintaEstrella(c, x0 + w - 12, y, 62);
     ppTexto(c, tr('¡NIVEL DORADO!'), 270, y + 2, 27, '#fff', 'center', '#8a4b00');
     c.restore();
     PP_BOTONES_MAPA.push({ caja: [x0, y - h / 2, w, h], f: () => ve(e.g) });
@@ -10164,13 +10169,12 @@ function ppPintaDiario(c, t) {
   ppTexto(c, tr('Solo un intento'), 270, PP_V.H - 110, 26, '#fff', 'center', '#7a3a7a');
   ppPintaEfectos(c, t);
 }
-// el botón de la portada (js/comun/pantallas/portada-barra.js): un calendario y lo que toca hoy
-const PP_DIA_ICONO = '<svg class="pp-diario-ico" viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="8" width="40" height="36" rx="8" fill="#fff" stroke="#b56a00" stroke-width="4"/>'
-  + '<path d="M4 19v-3a8 8 0 0 1 8-8h24a8 8 0 0 1 8 8v3z" fill="#ff5a5f" stroke="#b56a00" stroke-width="4"/><circle cx="24" cy="31" r="8" fill="#ff8ac4" stroke="#b56a00" stroke-width="3"/><circle cx="21" cy="28" r="2.5" fill="#fff"/></svg>';
+// el botón de la portada (js/comun/pantallas/portada-barra.js): un calendario (ic-dia, de Yoshi) y lo que toca hoy
+const ppDiarioIcono = () => `<img class="pp-diario-ico" src="${ppDibujoRuta('ic-dia')}" alt="">`;
 function ppDiarioBoton() {
   const b = $pp('#pp-diario'); if (!b) return;
   b.hidden = !ppEsPruebas();
-  b.innerHTML = PP_DIA_ICONO + `<span>${tr(ppDiarioHecho() ? 'HOY YA ESTÁ' : 'TABLERO DEL DÍA')}</span>`;
+  b.innerHTML = ppDiarioIcono() + `<span>${tr(ppDiarioHecho() ? 'HOY YA ESTÁ' : 'TABLERO DEL DÍA')}</span>`;
 }
 // el puerto del modo (js/comun/pantallas/modos.js)
 PP_MODOS.apunta('diario', {

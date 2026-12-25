@@ -4594,7 +4594,7 @@ function ppVentanaTarjeta(vuelta = null) {
   if (!t) return;
   const sale = () => { ppCierra(); ppPintaLateral(); if (vuelta) vuelta(); };
   const v = ppAbre(`<h2>${tr('Tu tarjeta de hoy')}</h2><p class="pp-sub">${tr('Día {d} de {n}', { d: t.dia, n: t.dias })}</p>
-    <div class="pp-cofre">${ppIcono('i-perla', 110, '#ffd1ec')}</div><p class="pp-tarjeta-gana">${t.pendientes > 0 ? '+' + t.pendientes : tr('Mañana más')}</p>${ppTarjetaCalendario(t.dia)}`);
+    <div class="pp-cofre"><img class="pp-tarjeta-arte" src="${ppDibujoRuta('ic-tarjeta')}" alt=""></div><p class="pp-tarjeta-gana">${t.pendientes > 0 ? '+' + t.pendientes : tr('Mañana más')}</p>${ppTarjetaCalendario(t.dia)}`);
   if (t.pendientes > 0) {
     const b = ppBoton(tr('RECOGER'), 'pp-btn pp-pago', () => { b.disabled = true; ppTarjetaRecoge().then(sale); });
     v.appendChild(b);

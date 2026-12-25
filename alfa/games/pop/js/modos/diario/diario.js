@@ -99,13 +99,12 @@ function ppPintaDiario(c, t) {
   ppTexto(c, tr('Solo un intento'), 270, PP_V.H - 110, 26, '#fff', 'center', '#7a3a7a');
   ppPintaEfectos(c, t);
 }
-// el botón de la portada (js/comun/pantallas/portada-barra.js): un calendario y lo que toca hoy
-const PP_DIA_ICONO = '<svg class="pp-diario-ico" viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="8" width="40" height="36" rx="8" fill="#fff" stroke="#b56a00" stroke-width="4"/>'
-  + '<path d="M4 19v-3a8 8 0 0 1 8-8h24a8 8 0 0 1 8 8v3z" fill="#ff5a5f" stroke="#b56a00" stroke-width="4"/><circle cx="24" cy="31" r="8" fill="#ff8ac4" stroke="#b56a00" stroke-width="3"/><circle cx="21" cy="28" r="2.5" fill="#fff"/></svg>';
+// el botón de la portada (js/comun/pantallas/portada-barra.js): un calendario (ic-dia, de Yoshi) y lo que toca hoy
+const ppDiarioIcono = () => `<img class="pp-diario-ico" src="${ppDibujoRuta('ic-dia')}" alt="">`;
 function ppDiarioBoton() {
   const b = $pp('#pp-diario'); if (!b) return;
   b.hidden = !ppEsPruebas();
-  b.innerHTML = PP_DIA_ICONO + `<span>${tr(ppDiarioHecho() ? 'HOY YA ESTÁ' : 'TABLERO DEL DÍA')}</span>`;
+  b.innerHTML = ppDiarioIcono() + `<span>${tr(ppDiarioHecho() ? 'HOY YA ESTÁ' : 'TABLERO DEL DÍA')}</span>`;
 }
 // el puerto del modo (js/comun/pantallas/modos.js)
 PP_MODOS.apunta('diario', {

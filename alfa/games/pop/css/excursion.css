@@ -6,9 +6,9 @@
 .pp-exc-sitio span { font-size: 17px; }
 .pp-exc-sitio small { font-size: 15px; line-height: 1.1; }
 #pp-ui .pp-exc-sitio.pp-on { border-color: #fff; box-shadow: 0 0 0 4px #ffd23a; }
-.pp-exc-parque { background: linear-gradient(180deg, #7fe0b4, #2fb985); }
-.pp-exc-playa { background: linear-gradient(180deg, #7fd0ff, #2b9fe0); }
-.pp-exc-montana { background: linear-gradient(180deg, #ffb066, #f07c2e); }
+.pp-exc-parque { background: linear-gradient(180deg, rgba(20, 130, 90, 0), rgba(20, 130, 90, 0.6)), url('../img-liso/exc-parque.jpg') center / cover #2fb985; }
+.pp-exc-playa { background: linear-gradient(180deg, rgba(20, 110, 180, 0), rgba(20, 110, 180, 0.6)), url('../img-liso/exc-playa.jpg') center / cover #2b9fe0; }
+.pp-exc-montana { background: linear-gradient(180deg, rgba(200, 80, 20, 0), rgba(200, 80, 20, 0.6)), url('../img-liso/exc-montana.jpg') center / cover #f07c2e; }
 .pp-exc-viaje { width: 100%; box-sizing: border-box; border-radius: 22px; padding: 16px 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3); }
 .pp-exc-viaje h3, .pp-exc-cuenta { margin: 0; text-align: center; }
 .pp-exc-viaje h3 { font-size: 26px; }

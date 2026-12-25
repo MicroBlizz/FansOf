@@ -2,6 +2,8 @@
 // el lienzo (camino y tablero) y la fila de gorros de su ficha. Nunca en las caras de tus amigos: cada pantalla lo pide.
 'use strict';
 const PP_TRAJE_ANCHO = 0.52, PP_TRAJE_BASE = 70 / 80;   // el gorro mide este trozo del cuadro y se apoya en esa parte de su lienzo
+const ppTrajeRuta = gorro => ppDibujoRuta(PP_TRAJE_DIBUJO.clave(gorro));
+const ppTrajeHtml = gorro => `<img src="${ppTrajeRuta(gorro)}" alt="">`;
 // la caja del gorro dentro de un cuadro de lado 1: { x, y, w, h }
 function ppTrajeCaja(id) {
   const [cx, cy] = PP_TRAJE_ANCLAS[id] || [0.5, 0.2], w = PP_TRAJE_ANCHO, h = w * 0.8;
@@ -11,16 +13,16 @@ function ppTrajeCaja(id) {
 function ppTrajeViste(caja, id, gorro = PP_TRAJE.de(id)) {
   if (!gorro) return caja;
   const s = document.createElement('span'), c = ppTrajeCaja(id), pct = v => (v * 100).toFixed(1) + '%';
-  s.className = 'pp-tj-gorro'; s.innerHTML = PP_TRAJE_SVG.svg(gorro);
+  s.className = 'pp-tj-gorro'; s.innerHTML = ppTrajeHtml(gorro);
   Object.assign(s.style, { left: pct(c.x), top: pct(c.y), width: pct(c.w), height: pct(c.h) });
   caja.classList.add('pp-tj-puesto'); caja.appendChild(s);
   return caja;
 }
 /* ---------- en un lienzo ---------- */
-const PP_TRAJE_IMG = {};   // gorro -> imagen del SVG, pedida una vez
+const PP_TRAJE_IMG = {};   // gorro -> su imagen, pedida una vez
 function ppTrajeImagen(gorro) {
   let im = PP_TRAJE_IMG[gorro];
-  if (!im) { im = PP_TRAJE_IMG[gorro] = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(PP_TRAJE_SVG.svg(gorro)); }
+  if (!im) { im = PP_TRAJE_IMG[gorro] = new Image(); im.src = ppTrajeRuta(gorro); }
   return im.complete && im.naturalWidth ? im : null;
 }
 // el compañero `id` está pintado centrado en (cx, cy) dentro de un cuadro de `lado`
@@ -33,7 +35,7 @@ function ppTrajePinta(c, id, cx, cy, lado) {
 /* ---------- la fila de la ficha ---------- */
 function ppTrajeBoton(id, gorro, puesto) {
   const info = PP_TRAJE_R.GORROS.find(g => g.id === gorro), nombre = info ? tr(info.nombre) : tr('Sin gorro');
-  const b = ppPfEl('button', 'pp-tj-op' + (puesto === gorro ? ' pp-on' : ''), info ? PP_TRAJE_SVG.svg(gorro) : '<i class="pp-tj-nada">×</i>');
+  const b = ppPfEl('button', 'pp-tj-op' + (puesto === gorro ? ' pp-on' : ''), info ? ppTrajeHtml(gorro) : '<i class="pp-tj-nada">×</i>');
   b.type = 'button'; b.setAttribute('aria-label', nombre); b.title = nombre;
   b.onclick = () => { play('select'); PP_TRAJE.pon(id, gorro); ppVentanaCompanero(id); };
   return b;

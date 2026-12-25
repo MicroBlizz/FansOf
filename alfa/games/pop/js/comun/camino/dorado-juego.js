@@ -72,6 +72,11 @@ const PP_DORADO = (() => {
       PP_MAPA.obj = i;
     });
   }
+  let estrella = null;   // la estrella de Yoshi (ic-dorado), pedida la primera vez que sale el botón
+  function pintaEstrella(c, x, y, lado) {
+    if (!estrella) { estrella = new Image(); estrella.src = ppDibujoRuta('ic-dorado'); }
+    if (estrella.complete && estrella.naturalWidth) c.drawImage(estrella, x - lado / 2, y - lado / 2, lado, lado);
+  }
   // el botón dorado bajo el título: dice que hoy hay nivel dorado y lleva a él
   function chip(c, y, t) {
     const e = hoy();
@@ -80,7 +85,7 @@ const PP_DORADO = (() => {
     c.save(); c.translate(270, y); c.scale(s, s); c.translate(-270, -y);
     const gr = c.createLinearGradient(0, y - h / 2, 0, y + h / 2); gr.addColorStop(0, '#ffe870'); gr.addColorStop(1, '#ffb400');
     c.fillStyle = gr; c.strokeStyle = '#b56a00'; c.lineWidth = 4; c.beginPath(); c.roundRect(x0, y - h / 2, w, h, h / 2); c.fill(); c.stroke();
-    c.fillStyle = '#fff'; destello(c, x0 + 28, y, 13); destello(c, x0 + w - 28, y, 13);
+    pintaEstrella(c, x0 + 12, y, 62); pintaEstrella(c, x0 + w - 12, y, 62);
     ppTexto(c, tr('¡NIVEL DORADO!'), 270, y + 2, 27, '#fff', 'center', '#8a4b00');
     c.restore();
     PP_BOTONES_MAPA.push({ caja: [x0, y - h / 2, w, h], f: () => ve(e.g) });

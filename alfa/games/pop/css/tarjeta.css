@@ -9,4 +9,5 @@
 .pp-tarjeta-dias { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; width: 100%; }
 .pp-tarjeta-dias var { font-style: normal; font-size: 12px; font-weight: 700; line-height: 22px; text-align: center; border-radius: 6px; border: 2px solid #f0a020; background: #fff; color: #a05a00; }
 .pp-tarjeta-dias var.pp-si { background: #ffb020; color: #fff; }
+.pp-tarjeta-arte { width: 140px; height: 140px; }
 .pp-tarjeta-gana { margin: 0; font-size: 40px; font-weight: 700; color: #c0561a; }

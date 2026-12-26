@@ -13,3 +13,6 @@ h3 { margin: 1em 0 .2em; font-size: 17px; font-weight: 800; }
 .capturas.h figure { max-width: none; }
 .capturas img { display: block; width: 100%; height: auto; box-sizing: border-box; border: 3px solid var(--outline); border-radius: 14px; }
 .capturas figcaption { margin-top: 6px; color: var(--ink-dim); font-size: 14px; line-height: 1.35; }
+.indice { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.indice a { background: var(--gold); color: var(--outline); font-weight: 800; font-size: 14px; border-radius: 99px; padding: 8px 14px; text-decoration: none; }
+h2[id] { scroll-margin-top: 76px; }

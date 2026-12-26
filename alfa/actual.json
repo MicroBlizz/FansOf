@@ -1,8 +1,8 @@
 {
- "build": 2098,
- "hash": "09df680",
- "fecha": "2026-12-26T05:34:31Z",
- "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
+ "build": 2099,
+ "hash": "df9dbb2",
+ "fecha": "2026-12-26T06:15:17Z",
+ "mensaje": "Pop: fondos de difícil y pesadilla de la región 5 (tarea 950)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

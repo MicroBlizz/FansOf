@@ -1,8 +1,8 @@
 {
- "build": 2091,
- "hash": "0ee22f7",
- "fecha": "2026-12-26T00:29:34Z",
- "mensaje": "Trae main (casita por mundos) a crea tu nivel",
+ "build": 2092,
+ "hash": "34e9ef3",
+ "fecha": "2026-12-26T01:35:13Z",
+ "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

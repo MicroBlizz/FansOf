@@ -2147,6 +2147,7 @@ const PP_TUTO = {
   relax: [{ t: 'Aquí no se pierde. Haz pop a tu aire.' }],
   pareja: [{ t: 'Un toque cada uno: ¡los toques se comparten!' }],
   crea: [{ t: 'Pinta burbujas con el dedo. ¡Luego pásalo tú!' }],
+  creaCohete: [{ t: 'El cohete sube otra vez las hundidas de su fila. ¡Ojo!' }],
   memoriaDificil: [{ t: 'Difícil: no se hunden. ¡Repite la melodía!' }],   // tarea 423: solo se oye, a propósito
   w2n1: [{ t: 'Las de nata necesitan dos golpes.' }],
   w3n1: [{ t: 'Las heladas solo hacen pop si las tocas.' }],

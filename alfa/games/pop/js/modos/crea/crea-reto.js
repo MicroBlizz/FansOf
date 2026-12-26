@@ -43,7 +43,7 @@ function ppCreaFinReto() {
 // abre el reto de un enlace: la presentación y, al pulsar JUGAR, el tablero
 function ppCreaAbreReto(reto) {
   if (PP_CARGA.espera(PP_CARGA.deMundo(0), () => ppCreaAbreReto(reto))) return;
-  PP_CREA = { fase: 'juega', paso: 'pinta', cat: 'f', dibujo: reto.dibujo, deco: PP_CREA_R.decoLee(reto.deco), herramienta: 'normal', T: null, minimo: null, reto, pintando: false };
+  PP_CREA = { fase: 'juega', paso: 'pinta', cat: 'f', dibujo: reto.dibujo, deco: PP_CREA_R.decoLee(reto.deco), herramienta: 'normal', T: null, minimo: null, reto, pintando: false, vuelos: [] };
   ppCreaRehaz(); ppCierra(); ppIrA('crea'); ppCreaPanel();
   const t = ppAbre(`<h2 id="pp-crea-quien"></h2><p class="pp-sub">${tr('Ha inventado este nivel para ti.')}</p><p class="pp-sub">${tr('Pásalo en {n} toques o menos.', { n: reto.toques })}</p>`);
   $pp('#pp-crea-quien').textContent = tr('¡{nombre} te reta!', { nombre: reto.de || tr('Alguien') });   // el nombre viene del enlace: como texto, nunca como HTML

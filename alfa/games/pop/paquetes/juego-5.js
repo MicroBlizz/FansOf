@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 117 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 118 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · MUNDO DE NIEVE, el catálogo de los exclusivos (tarea 857): dónde vive de verdad cada exclusivo del evento (js/comun/evento/evento.js). Lo apunta ppEventoEntregaExclusivo
 // (evento-entrega.js) en SAVE.evento.exclusivos y de ahí sale lo que se tiene:
 // · 'marco:acebo' es el marco `acebo` del perfil y 'avatar:duende', la pegatina `duende` (el avatar premiable más sencillo: el personaje del perfil es un amigo del álbum con sus cifras de
@@ -10313,7 +10313,7 @@ if (typeof module !== 'undefined') module.exports = PP_CREA_R;
 // Las reglas puras, en js/modos/crea/crea-reglas.js; el reto y el enlace, en js/modos/crea/crea-reto.js. De momento solo en la alfa y en localhost.
 'use strict';
 // { fase: 'pinta' | 'juega', paso: 'pinta' | 'decora', cat, dibujo, deco, herramienta, T, minimo, reto (null si es tuyo), pintando }
-// La decoración (fondo, pops, figuras y música), en js/modos/crea/crea-deco.js.
+// La decoración (fondo, pops, figuras y música), en js/modos/crea/crea-deco.js; lo que se ve del cohete, en crea-cohete.js.
 let PP_CREA = null;
 const PP_CREA_X = Object.freeze({ x: 490, y: 62, r: 34 });
 const PP_CREA_NOMBRES = Object.freeze({ normal: 'NORMAL', hielo: 'HIELO', concha: 'CONCHA', cohete: 'COHETE', vacia: 'BORRAR' });
@@ -10351,8 +10351,9 @@ function ppCreaCuenta() {
 }
 function ppCreaJuega(reto = null) {
   const C = PP_CREA;
-  C.fase = 'juega'; C.reto = reto; PP_FX.celdas = {}; PP_FX.parts = [];
+  C.fase = 'juega'; C.reto = reto; PP_FX.celdas = {}; PP_FX.parts = []; C.vuelos = [];
   ppCreaRehaz(); ppCierra(); ppCreaPanel(); ppFxEntraSala(C.T);
+  if (C.T.esp.includes(PP_ESP.cohete)) ppCreaCoheteLola();
 }
 /* ---------- los toques del lienzo (los llama js/principal.js) ---------- */
 function ppCreaAbajo(lx, ly) {
@@ -10377,14 +10378,14 @@ function ppCreaPop(i) {
   const T = PP_CREA.T;
   if (i < 0 || !T.mask[i] || T.hecho) return;
   const r = ppToca(T, i); if (!r) return;
-  ppFxToque(T, i, r); ppCreaPanel();
+  ppFxToque(T, i, r); ppCreaCoheteToque(T, r); ppCreaPanel();
   if (!r.hecho) return;
   ppFxConfeti(T); play('ppVictoria');
   setTimeout(() => { if (PP_CREA && PP_CREA.T === T) ppCreaFin(); }, 900);
 }
 /* ---------- los botones de abajo ---------- */
 function ppCreaPieza(id) {
-  const b = ppBoton('', 'pp-crea-pieza' + (PP_CREA.herramienta === id ? ' pp-puesta' : ''), () => { PP_CREA.herramienta = id; ppCreaPanel(); });
+  const b = ppBoton('', 'pp-crea-pieza' + (PP_CREA.herramienta === id ? ' pp-puesta' : ''), () => { PP_CREA.herramienta = id; ppCreaPanel(); if (id === 'cohete') ppCreaCoheteLola(); });
   const ico = PP_CREA_ICONOS[id];
   b.innerHTML = `${ico ? ppIcono(ico, 58, '#7fd0ff') : `<i class="pp-crea-${id}"></i>`}<span>${tr(PP_CREA_NOMBRES[id])}</span>`;
   return b;
@@ -10455,7 +10456,7 @@ function ppCreaPintaFranja(c) {
 function ppPintaCrea(c, t) {
   const { fondo, flota } = ppCreaEscena();
   ppPintaFondo(c, fondo, t, false, flota);
-  if (PP_CREA.fase === 'pinta') ppCreaPintaBurbujas(c, t); else ppPintaTablero(c, PP_CREA.T, t);
+  if (PP_CREA.fase === 'pinta') ppCreaPintaBurbujas(c, t); else { ppPintaTablero(c, PP_CREA.T, t); ppCreaCohetePinta(c, t); }
   ppCreaPintaFranja(c);
   ppPintaEfectos(c, t);
 }
@@ -10563,6 +10564,49 @@ function ppCreaPanelDeco() {
 }
 
 ;
+// Fans of Pop · CREA TU NIVEL, el cohete que se ve (tarea 992): el cohete hace lo mismo que en los niveles (levanta las hundidas de su
+// fila, js/comun/dibujo/cohetes.js). Aquí solo se enseña: al reventar despegan dos cohetes hacia los lados y cada burbuja sube al pasar
+// por ella. Lola lo explica la primera vez que se elige o se juega con uno.
+'use strict';
+const PP_CREA_COHETE = Object.freeze({ paso: 0.11, sale: 0.12, vuelo: 0.8 });   // segundos por casilla, antes de despegar y lo que dura
+function ppCreaCoheteLola() {
+  // si Lola aún está con el consejo de entrada, se quita: el del cohete se dice ahora y no en el siguiente nivel
+  if (!SAVE.tuto.creaCohete && PP_LOLA.actual === PP_TUTO.crea[0]) ppLolaCierra();
+  ppTutorial('creaCohete');
+}
+// tras un toque (lo llama ppCreaPop, después de ppFxToque)
+function ppCreaCoheteToque(T, r) {
+  const n = T.n, col = i => i % n, fila = i => (i - (i % n)) / n;
+  for (const c of r.pops) {
+    if (!T.esp || T.esp[c] !== PP_ESP.cohete) continue;
+    PP_CREA.vuelos.push({ c, t0: null });
+    for (const j of r.subes) if (fila(j) === fila(c) && PP_FX.celdas[j]) PP_FX.celdas[j].demora = PP_CREA_COHETE.sale + Math.abs(col(j) - col(c)) * PP_CREA_COHETE.paso;
+  }
+}
+function ppCreaCohetePinta(c, t) {
+  const g = ppGeom(PP_CREA.T.n), s = g.celda;
+  PP_CREA.vuelos = PP_CREA.vuelos.filter(v => v.t0 === null || t - v.t0 < PP_CREA_COHETE.vuelo);
+  for (const v of PP_CREA.vuelos) {
+    if (v.t0 === null) v.t0 = t;
+    const k = t - v.t0 - PP_CREA_COHETE.sale;
+    if (k < 0) continue;
+    const [cx, cy] = ppCentro(g, v.c);
+    for (const lado of [-1, 1]) {
+      const x = cx + lado * (k / PP_CREA_COHETE.paso) * s;
+      if (x < g.x - s / 2 || x > g.x + g.lado + s / 2) continue;
+      for (let e = 1; e <= 4; e++) {
+        const xx = x - lado * e * s * 0.28;
+        if ((xx - cx) * lado < 0) break;
+        c.fillStyle = e % 2 ? '#ffffff' : '#ffc4e0'; c.beginPath(); c.arc(xx, cy + (e % 2 ? 4 : -4), s * (0.2 - e * 0.03), 0, Math.PI * 2); c.fill();
+      }
+      c.save(); c.translate(x, cy); c.scale(lado, 1); c.rotate(Math.PI / 4);   // el dibujo mira arriba a la derecha
+      ppIconoEsp(c, 'i-cohete', 0, 0, s * 1.05, '#ff9ccf');
+      c.restore();
+    }
+  }
+}
+
+;
 // Fans of Pop · CREA TU NIVEL, el reto (tarea 958): la ventana al pasar un nivel, el envío del enlace y lo que pasa al abrir un enlace
 // de otra persona (?nivel=). El tablero y el dibujo, en js/modos/crea/crea.js; el formato del enlace, en js/modos/crea/crea-reglas.js.
 'use strict';
@@ -10608,7 +10652,7 @@ function ppCreaFinReto() {
 // abre el reto de un enlace: la presentación y, al pulsar JUGAR, el tablero
 function ppCreaAbreReto(reto) {
   if (PP_CARGA.espera(PP_CARGA.deMundo(0), () => ppCreaAbreReto(reto))) return;
-  PP_CREA = { fase: 'juega', paso: 'pinta', cat: 'f', dibujo: reto.dibujo, deco: PP_CREA_R.decoLee(reto.deco), herramienta: 'normal', T: null, minimo: null, reto, pintando: false };
+  PP_CREA = { fase: 'juega', paso: 'pinta', cat: 'f', dibujo: reto.dibujo, deco: PP_CREA_R.decoLee(reto.deco), herramienta: 'normal', T: null, minimo: null, reto, pintando: false, vuelos: [] };
   ppCreaRehaz(); ppCierra(); ppIrA('crea'); ppCreaPanel();
   const t = ppAbre(`<h2 id="pp-crea-quien"></h2><p class="pp-sub">${tr('Ha inventado este nivel para ti.')}</p><p class="pp-sub">${tr('Pásalo en {n} toques o menos.', { n: reto.toques })}</p>`);
   $pp('#pp-crea-quien').textContent = tr('¡{nombre} te reta!', { nombre: reto.de || tr('Alguien') });   // el nombre viene del enlace: como texto, nunca como HTML

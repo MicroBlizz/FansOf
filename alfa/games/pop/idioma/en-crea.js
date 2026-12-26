@@ -60,4 +60,7 @@ IDIOMA.add({
   'GRATIS: 1 NIVEL': 'FREE: 1 LEVEL',
   'AHORA NO': 'NOT NOW',
   'Un hueco para guardar otro nivel': 'A slot to save another level',
+  'El cohete sube otra vez las hundidas de su fila. ¡Ojo!': 'The rocket brings back the popped ones in its row. Watch out!',
+  'Tus cohetes': 'Your rockets',
+  'Pon un cohete en tu nivel.': 'Put a rocket in your level.',
 });

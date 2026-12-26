@@ -3,7 +3,7 @@
 // Las reglas puras, en js/modos/crea/crea-reglas.js; el reto y el enlace, en js/modos/crea/crea-reto.js. De momento solo en la alfa y en localhost.
 'use strict';
 // { fase: 'pinta' | 'juega', paso: 'pinta' | 'decora', cat, dibujo, deco, herramienta, T, minimo, reto (null si es tuyo), pintando }
-// La decoración (fondo, pops, figuras y música), en js/modos/crea/crea-deco.js.
+// La decoración (fondo, pops, figuras y música), en js/modos/crea/crea-deco.js; lo que se ve del cohete, en crea-cohete.js.
 let PP_CREA = null;
 const PP_CREA_X = Object.freeze({ x: 490, y: 62, r: 34 });
 const PP_CREA_NOMBRES = Object.freeze({ normal: 'NORMAL', hielo: 'HIELO', concha: 'CONCHA', cohete: 'COHETE', vacia: 'BORRAR' });
@@ -41,8 +41,9 @@ function ppCreaCuenta() {
 }
 function ppCreaJuega(reto = null) {
   const C = PP_CREA;
-  C.fase = 'juega'; C.reto = reto; PP_FX.celdas = {}; PP_FX.parts = [];
+  C.fase = 'juega'; C.reto = reto; PP_FX.celdas = {}; PP_FX.parts = []; C.vuelos = [];
   ppCreaRehaz(); ppCierra(); ppCreaPanel(); ppFxEntraSala(C.T);
+  if (C.T.esp.includes(PP_ESP.cohete)) ppCreaCoheteLola();
 }
 /* ---------- los toques del lienzo (los llama js/principal.js) ---------- */
 function ppCreaAbajo(lx, ly) {
@@ -67,14 +68,14 @@ function ppCreaPop(i) {
   const T = PP_CREA.T;
   if (i < 0 || !T.mask[i] || T.hecho) return;
   const r = ppToca(T, i); if (!r) return;
-  ppFxToque(T, i, r); ppCreaPanel();
+  ppFxToque(T, i, r); ppCreaCoheteToque(T, r); ppCreaPanel();
   if (!r.hecho) return;
   ppFxConfeti(T); play('ppVictoria');
   setTimeout(() => { if (PP_CREA && PP_CREA.T === T) ppCreaFin(); }, 900);
 }
 /* ---------- los botones de abajo ---------- */
 function ppCreaPieza(id) {
-  const b = ppBoton('', 'pp-crea-pieza' + (PP_CREA.herramienta === id ? ' pp-puesta' : ''), () => { PP_CREA.herramienta = id; ppCreaPanel(); });
+  const b = ppBoton('', 'pp-crea-pieza' + (PP_CREA.herramienta === id ? ' pp-puesta' : ''), () => { PP_CREA.herramienta = id; ppCreaPanel(); if (id === 'cohete') ppCreaCoheteLola(); });
   const ico = PP_CREA_ICONOS[id];
   b.innerHTML = `${ico ? ppIcono(ico, 58, '#7fd0ff') : `<i class="pp-crea-${id}"></i>`}<span>${tr(PP_CREA_NOMBRES[id])}</span>`;
   return b;
@@ -145,7 +146,7 @@ function ppCreaPintaFranja(c) {
 function ppPintaCrea(c, t) {
   const { fondo, flota } = ppCreaEscena();
   ppPintaFondo(c, fondo, t, false, flota);
-  if (PP_CREA.fase === 'pinta') ppCreaPintaBurbujas(c, t); else ppPintaTablero(c, PP_CREA.T, t);
+  if (PP_CREA.fase === 'pinta') ppCreaPintaBurbujas(c, t); else { ppPintaTablero(c, PP_CREA.T, t); ppCreaCohetePinta(c, t); }
   ppCreaPintaFranja(c);
   ppPintaEfectos(c, t);
 }

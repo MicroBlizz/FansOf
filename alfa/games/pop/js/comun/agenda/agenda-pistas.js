@@ -101,6 +101,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   relax: 'Toca RELAX en la portada.',
   pareja: 'Toca DUELOS y luego EN PAREJA.',
   crea: 'En Amigos, toca CREA UN NIVEL Y RETA.',
+  creaCohete: 'Pon un cohete en tu nivel.',
   dorado: 'Algunos días, mira el camino.',
   diario: 'Toca TABLERO DEL DÍA en la portada.',
   excursion: 'En Compañeros, toca EXCURSIÓN.',

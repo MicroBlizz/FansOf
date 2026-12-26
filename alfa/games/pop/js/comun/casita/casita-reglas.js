@@ -3,12 +3,16 @@
 // ganados entran por parámetro; lo conecta js/comun/casita/casita-juego.js.
 'use strict';
 const PP_CASITA_R = (() => {
-  const HUECOS = Object.freeze(['cama', 'alfombra', 'cuadro', 'planta', 'lampara', 'juguete']);
+  const HUECOS_ESTRELLAS = Object.freeze(['cama', 'alfombra', 'cuadro', 'planta', 'lampara', 'juguete']);
+  // la pared y el suelo solo llegan con los packs de cada mundo (tarea 987)
+  const HUECOS = Object.freeze([...HUECOS_ESTRELLAS, 'pared', 'suelo']);
   const ESTILOS = Object.freeze(['chuche', 'playa', 'espacio']);
   // las estrellas que pide cada mueble, en el orden en que se ganan: primero los seis de chuche, luego playa y espacio
   const PRECIOS = Object.freeze([0, 0, 10, 20, 30, 45, 60, 75, 95, 115, 140, 165, 195, 225, 260, 300, 350, 400]);
-  const MUEBLES = Object.freeze(ESTILOS.flatMap((estilo, i) => HUECOS.map((hueco, j) =>
-    Object.freeze({ id: `${hueco}-${estilo}`, hueco, estilo, estrellas: PRECIOS[i * HUECOS.length + j] }))));
+  const MUEBLES = Object.freeze(ESTILOS.flatMap((estilo, i) => HUECOS_ESTRELLAS.map((hueco, j) =>
+    Object.freeze({ id: `${hueco}-${estilo}`, hueco, estilo, estrellas: PRECIOS[i * HUECOS_ESTRELLAS.length + j] }))));
+  // un estilo: uno de los de estrellas o el de un mundo (`m<mundo>`, y en dorado `o<mundo>`)
+  const esEstilo = v => typeof v === 'string' && (ESTILOS.includes(v) || /^[mo][a-z]+$/.test(v));
   // la suma de los récords de estrellas de cada nivel, en cualquier dificultad
   const estrellasDe = mejor => Object.values(mejor || {}).reduce((t, v) => t + (Number.isFinite(v) && v > 0 ? v : 0), 0);
   const ganados = estrellas => MUEBLES.filter(m => estrellas >= m.estrellas).map(m => m.id);
@@ -24,7 +28,7 @@ const PP_CASITA_R = (() => {
     const puesto = {};
     for (const h of HUECOS) {
       const v = g && g.puesto ? g.puesto[h] : undefined;
-      if (v === '' || ESTILOS.includes(v)) puesto[h] = v;
+      if (v === '' || esEstilo(v)) puesto[h] = v;
     }
     return { puesto, vistos: Array.isArray(g && g.vistos) ? g.vistos.filter(x => typeof x === 'string') : [] };
   }

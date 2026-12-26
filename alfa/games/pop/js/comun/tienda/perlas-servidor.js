@@ -30,7 +30,7 @@ PP_PERLAS.crea = ({ cuenta, save, guarda, cola, enLinea = () => true, pruebas = 
   const listo = () => conectado() && S().abierto && S().usuario === cuenta.usuario;
   // lo comprado que guarda el móvil: lo del perfil y, desde la tarea #142, los compañeros del álbum ('fijo:companero:<id>') y, desde la
   // tarea 415, el derecho 'sin-anuncios' (ADR 401; el servidor lo apunta en los reclamos de 'pop' como en Paperwork)
-  const esPerfil = c => typeof c === 'string' && (c.startsWith('fijo:perfil:') || c.startsWith('fijo:companero:') || c === 'sin-anuncios');
+  const esPerfil = c => typeof c === 'string' && (c.startsWith('fijo:perfil:') || c.startsWith('fijo:companero:') || c.startsWith('fijo:casa:') || c === 'sin-anuncios');
   const avisa = e => console.warn('Pop: el servidor de perlas no responde', e);
   // un fallo que no se arregla reintentando (lo rechaza el servidor); sin red o con el servidor caído se reintenta
   const definitivo = e => { const n = e && e.estado; return n >= 400 && n < 500 && n !== 401 && n !== 408 && n !== 429; };

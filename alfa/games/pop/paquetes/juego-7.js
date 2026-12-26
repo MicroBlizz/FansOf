@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-7.js (construir, ADR 276): 33 archivos; la tabla de líneas va en games/pop/paquetes/juego-7.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-7.js (construir, ADR 276): 35 archivos; la tabla de líneas va en games/pop/paquetes/juego-7.js.lineas.json
 // Fans of Pop · EL VÍDEO DE LA MEJOR JUGADA (tarea 962, ADR 464), la pantalla: el botón de la victoria, la capa de «grabando» y la ventana
 // con el vídeo para compartirlo o guardarlo. Compartir pide un toque propio: el navegador no deja abrir su menú después de grabar.
 'use strict';
@@ -2797,12 +2797,16 @@ function ppTrajeAvisa() { if (PP_TRAJE.ganados().length) ppTutorial('traje'); }
 // ganados entran por parámetro; lo conecta js/comun/casita/casita-juego.js.
 'use strict';
 const PP_CASITA_R = (() => {
-  const HUECOS = Object.freeze(['cama', 'alfombra', 'cuadro', 'planta', 'lampara', 'juguete']);
+  const HUECOS_ESTRELLAS = Object.freeze(['cama', 'alfombra', 'cuadro', 'planta', 'lampara', 'juguete']);
+  // la pared y el suelo solo llegan con los packs de cada mundo (tarea 987)
+  const HUECOS = Object.freeze([...HUECOS_ESTRELLAS, 'pared', 'suelo']);
   const ESTILOS = Object.freeze(['chuche', 'playa', 'espacio']);
   // las estrellas que pide cada mueble, en el orden en que se ganan: primero los seis de chuche, luego playa y espacio
   const PRECIOS = Object.freeze([0, 0, 10, 20, 30, 45, 60, 75, 95, 115, 140, 165, 195, 225, 260, 300, 350, 400]);
-  const MUEBLES = Object.freeze(ESTILOS.flatMap((estilo, i) => HUECOS.map((hueco, j) =>
-    Object.freeze({ id: `${hueco}-${estilo}`, hueco, estilo, estrellas: PRECIOS[i * HUECOS.length + j] }))));
+  const MUEBLES = Object.freeze(ESTILOS.flatMap((estilo, i) => HUECOS_ESTRELLAS.map((hueco, j) =>
+    Object.freeze({ id: `${hueco}-${estilo}`, hueco, estilo, estrellas: PRECIOS[i * HUECOS_ESTRELLAS.length + j] }))));
+  // un estilo: uno de los de estrellas o el de un mundo (`m<mundo>`, y en dorado `o<mundo>`)
+  const esEstilo = v => typeof v === 'string' && (ESTILOS.includes(v) || /^[mo][a-z]+$/.test(v));
   // la suma de los récords de estrellas de cada nivel, en cualquier dificultad
   const estrellasDe = mejor => Object.values(mejor || {}).reduce((t, v) => t + (Number.isFinite(v) && v > 0 ? v : 0), 0);
   const ganados = estrellas => MUEBLES.filter(m => estrellas >= m.estrellas).map(m => m.id);
@@ -2818,7 +2822,7 @@ const PP_CASITA_R = (() => {
     const puesto = {};
     for (const h of HUECOS) {
       const v = g && g.puesto ? g.puesto[h] : undefined;
-      if (v === '' || ESTILOS.includes(v)) puesto[h] = v;
+      if (v === '' || esEstilo(v)) puesto[h] = v;
     }
     return { puesto, vistos: Array.isArray(g && g.vistos) ? g.vistos.filter(x => typeof x === 'string') : [] };
   }
@@ -2842,6 +2846,47 @@ const PP_CASITA_R = (() => {
 if (typeof module !== 'undefined') module.exports = PP_CASITA_R;
 
 ;
+// Fans of Pop · LA CASITA POR MUNDOS, las reglas (tarea 987, ADR 469): cada mundo de la región 1 da gratis un mueble exclusivo al superarlo,
+// su versión dorada (15 perlas o todas las estrellas del mundo) y vende un pack de habitación (40 perlas). Dominio puro: qué mundos has
+// superado y lo comprado entran por parámetro; lo conecta js/comun/casita/casita-juego.js. Los ids de artículo y sus precios son los del SQL 348.
+'use strict';
+const PP_CASITA_MUNDOS_R = (() => {
+  const PRECIOS = Object.freeze({ oro: 15, pack: 40 });
+  // regalo y extra: en qué hueco van; base y giro: el dibujo que se usa (teñido) mientras no llega el suyo; pared y suelo: dos colores
+  const mundo = (id, nombre, regalo, extra, base, giro, pared, suelo) => Object.freeze({ id, nombre, regalo, extra, base, giro, pared, suelo });
+  const MUNDOS = Object.freeze([
+    mundo('jardin', 'Jardín', 'planta', 'alfombra', 'chuche', 90, ['#cdeeb0', '#bfe79c'], ['#8fce63', '#79bd50']),
+    mundo('pasteleria', 'Pastelería', 'juguete', 'cuadro', 'chuche', 25, ['#ffd9e4', '#ffc9d8'], ['#e3a064', '#d08a4c']),
+    mundo('heladeria', 'Heladería', 'lampara', 'alfombra', 'chuche', 140, ['#d5f5e8', '#c2eddc'], ['#f6c98a', '#eab672']),
+    mundo('playa', 'Playa', 'juguete', 'cuadro', 'playa', 0, ['#b5ecf8', '#8fe0f2'], ['#f4d58a', '#e9c46e']),
+    mundo('feria', 'Feria', 'juguete', 'cuadro', 'playa', 150, ['#ffe08a', '#ffd25c'], ['#e8634f', '#d64d3a']),
+    mundo('nubes', 'Reino de las nubes', 'lampara', 'cuadro', 'espacio', 320, ['#cfe9ff', '#bddfff'], ['#ffffff', '#e8f4ff']),
+    mundo('bosque', 'Bosque de hadas', 'planta', 'lampara', 'playa', 40, ['#a8dca0', '#95d28c'], ['#9c6b3c', '#865a30']),
+    mundo('mar', 'Fondo del mar', 'juguete', 'planta', 'espacio', 20, ['#5fc4e0', '#4fb6d4'], ['#f0d9a0', '#e2c784']),
+    mundo('sakura', 'Jardín de cerezos', 'planta', 'lampara', 'chuche', 330, ['#ffe1ea', '#ffd3e0'], ['#c98a5a', '#b87848']),
+    mundo('espacio', 'Espacio', 'lampara', 'juguete', 'espacio', 0, ['#2f4a86', '#28406f'], ['#8fa0b8', '#7d8da6']),
+  ]);
+  const porId = id => MUNDOS.find(m => m.id === id);
+  const PIEZAS_PACK = m => [`cama-m${m.id}`, `${m.extra}-m${m.id}`, `pared-m${m.id}`, `suelo-m${m.id}`];
+  const articulo = (tipo, id) => (Object.prototype.hasOwnProperty.call(PRECIOS, tipo) && porId(id) ? { id: `casa:${tipo}:${id}`, precio: PRECIOS[tipo] } : null);
+  // lo que da un mundo: { regalo, oro, pack } según lo superado, lo perfecto y lo comprado (lo comprado vale aunque empieces de nuevo)
+  function de(estado, id) {
+    const regalo = estado.superados.includes(id);
+    const oro = estado.comprados.includes(`casa:oro:${id}`) || (regalo && estado.perfectos.includes(id));
+    return { regalo, oro, pack: estado.comprados.includes(`casa:pack:${id}`) };
+  }
+  function ganados(estado) {
+    return MUNDOS.flatMap(m => {
+      const t = de(estado, m.id);
+      return [...(t.regalo ? [`${m.regalo}-m${m.id}`] : []), ...(t.oro ? [`${m.regalo}-o${m.id}`] : []), ...(t.pack ? PIEZAS_PACK(m) : [])];
+    });
+  }
+  const esRegalo = id => MUNDOS.some(m => id === `${m.regalo}-m${m.id}`);
+  return Object.freeze({ PRECIOS, MUNDOS, porId, PIEZAS_PACK, articulo, de, ganados, esRegalo });
+})();
+if (typeof module !== 'undefined') module.exports = PP_CASITA_MUNDOS_R;
+
+;
 // Fans of Pop · LA CASITA en el juego (aplicación; tarea 959, ADR 465): une las reglas de js/comun/casita/casita-reglas.js con la partida
 // guardada (SAVE.casita), tus estrellas y tu colección. De momento solo en la alfa y en localhost (ppEsPruebas).
 'use strict';
@@ -2849,7 +2894,25 @@ const PP_CASITA = (() => {
   const R = PP_CASITA_R;
   const CABEN = 3;   // compañeros a la vista en la habitación
   const estrellas = () => R.estrellasDe(SAVE.mejor);
-  const ganados = () => (ppEsPruebas() ? R.ganados(estrellas()) : []);
+  const M = PP_CASITA_MUNDOS_R;
+  // lo que dan los mundos (tarea 987): superado, con todas sus estrellas y lo comprado con perlas
+  const comprados = () => PP_SRV.comprados().filter(c => c.startsWith('fijo:casa:')).map(c => c.slice('fijo:'.length));
+  function perfecto(i) {
+    const desde = ppInicioMundo(i), mejor = SAVE.mejor || {};
+    return Array.from({ length: PP_MUNDOS[i].niveles }, (_, k) => mejor[desde + k]).every(v => v >= 3);
+  }
+  function mundos() {
+    const con = f => M.MUNDOS.filter((m, i) => i < PP_MUNDOS.length && f(i)).map(m => m.id);
+    return { superados: con(PP_TRAJE.superado), perfectos: con(perfecto), comprados: comprados() };
+  }
+  const ganados = () => (ppEsPruebas() ? [...R.ganados(estrellas()), ...M.ganados(mundos())] : []);
+  const regalosNuevos = () => nuevos().filter(id => M.esRegalo(id));
+  async function compra(tipo, mundo) {
+    const art = M.articulo(tipo, mundo);
+    if (!art) return { ok: false, error: 'no_se_vende' };
+    if (comprados().includes(art.id)) return { ok: false, error: 'ya_lo_tienes' };
+    return PP_SRV.compra(art.id, art.precio);
+  }
   const estado = () => R.lee(SAVE.casita);
   const puesto = hueco => R.enHueco(estado(), hueco, ganados());
   function pon(hueco, estilo) {
@@ -2867,17 +2930,16 @@ const PP_CASITA = (() => {
     const tiene = ppCole().tiene, equipo = ppEquipoDe('N').filter(id => tiene[id]);
     return [...new Set([...equipo, ...PP_COMP.IDS.filter(id => tiene[id])])].slice(0, CABEN);
   }
-  return Object.freeze({ estrellas, ganados, puesto, pon, nuevos, ve, enCasa });
+  return Object.freeze({ estrellas, mundos, ganados, puesto, pon, nuevos, regalosNuevos, compra, ve, enCasa });
 })();
 
 ;
 // Fans of Pop · LA PESTAÑA CASITA de la ventana de compañeros (tarea 959, ADR 465; la llama js/comun/coleccion/pantalla-album.js):
 // la habitación con tus muebles y tus compañeros, cuánto falta para el siguiente y los muebles de cada hueco. Aquí solo se pinta.
 'use strict';
-const PP_CASITA_HUECOS = Object.freeze({ cama: 'Cama', alfombra: 'Alfombra', cuadro: 'Cuadro', planta: 'Planta', lampara: 'Lámpara', juguete: 'Juguete' });
+const PP_CASITA_HUECOS = Object.freeze({ cama: 'Cama', alfombra: 'Alfombra', cuadro: 'Cuadro', planta: 'Planta', lampara: 'Lámpara', juguete: 'Juguete', pared: 'Pared', suelo: 'Suelo' });
 const PP_CASITA_ESTILOS = Object.freeze({ chuche: 'Chuche', playa: 'Playa', espacio: 'Espacio' });
 const PP_CASITA_V = { hueco: 'cama' };
-const ppCasitaImg = (hueco, estilo) => `<img src="${ppDibujoRuta(`cs-${hueco}-${estilo}`)}" alt="">`;
 function ppCasitaElige(hueco) { play('select'); PP_CASITA_V.hueco = hueco; ppVentanaCompaneros(); }
 // un compañero de la casa: al tocarlo da un salto y suelta un corazón
 function ppCasitaVecino(id, i) {
@@ -2894,9 +2956,11 @@ function ppCasitaVecino(id, i) {
 function ppCasitaCuarto() {
   const cuarto = ppPfEl('div', 'pp-casa');
   cuarto.appendChild(ppPfEl('div', 'pp-casa-estante'));   // debajo de la planta, para que no flote
-  for (const hueco of PP_CASITA_R.HUECOS) {
+  ppCasitaPinta(cuarto, 'pared', PP_CASITA.puesto('pared'));
+  ppCasitaPinta(cuarto, 'suelo', PP_CASITA.puesto('suelo'));
+  for (const hueco of PP_CASITA_R.HUECOS.filter(h => h !== 'pared' && h !== 'suelo')) {
     const estilo = PP_CASITA.puesto(hueco);
-    const m = ppPfEl('button', `pp-casa-mueble pp-casa-${hueco}${estilo ? '' : ' pp-casa-vacio'}`, estilo ? ppCasitaImg(hueco, estilo) : '+');
+    const m = ppPfEl('button', `pp-casa-mueble pp-casa-${hueco}${estilo ? '' : ' pp-casa-vacio'}`, estilo ? ppCasitaDibujo(hueco, estilo) : '+');
     m.type = 'button';
     m.setAttribute('aria-label', tr(PP_CASITA_HUECOS[hueco]));
     m.onclick = () => ppCasitaElige(hueco);
@@ -2922,14 +2986,22 @@ function ppCasitaHuecos(t) {
   }
   t.appendChild(fila);
 }
+// los estilos que se enseñan de un hueco: los de estrellas (aunque falten) y los de mundos que ya tienes
+function ppCasitaOpciones(hueco, lista) {
+  const base = PP_CASITA_R.MUEBLES.filter(x => x.hueco === hueco);
+  const mundos = lista.filter(id => id.startsWith(`${hueco}-`)).map(id => ({ id, hueco, estilo: id.slice(hueco.length + 1) }));
+  return [...base, ...mundos.filter(m => !PP_CASITA_R.ESTILOS.includes(m.estilo))];
+}
 // los muebles del hueco elegido: los ganados se ponen al tocarlos (tocar el puesto lo quita); los demás dicen lo que piden
 function ppCasitaEstilos(t, nuevos) {
   const hueco = PP_CASITA_V.hueco, puesto = PP_CASITA.puesto(hueco), lista = PP_CASITA.ganados();
+  const opciones = ppCasitaOpciones(hueco, lista);
+  if (!opciones.length) { t.appendChild(ppPfEl('p', 'pp-cm-explica', tr('Llega con el pack de un mundo.'))); return; }
   const fila = ppPfEl('div', 'pp-casa-estilos');
-  for (const m of PP_CASITA_R.MUEBLES.filter(x => x.hueco === hueco)) {
+  for (const m of opciones) {
     const tiene = lista.includes(m.id), es = puesto === m.estilo;
-    const pie = tiene ? tr(PP_CASITA_ESTILOS[m.estilo]) : tr('{n} estrellas', { n: m.estrellas });
-    const b = ppPfEl('button', 'pp-casa-estilo' + (es ? ' pp-on' : '') + (tiene ? '' : ' pp-casa-falta'), `${ppCasitaImg(hueco, m.estilo)}<b>${ppEsc(pie)}</b>`);
+    const pie = tiene ? ppCasitaNombreEstilo(m.estilo) : tr('{n} estrellas', { n: m.estrellas });
+    const b = ppPfEl('button', 'pp-casa-estilo' + (es ? ' pp-on' : '') + (tiene ? '' : ' pp-casa-falta'), `${ppCasitaDibujo(hueco, m.estilo)}<b>${ppEsc(pie)}</b>`);
     b.type = 'button'; b.disabled = !tiene;
     if (nuevos.includes(m.id)) b.insertAdjacentHTML('beforeend', `<em class="pp-casa-nuevo">${ppEsc(tr('Nuevo'))}</em>`);
     b.onclick = () => { play('ppPremio'); PP_CASITA.pon(hueco, es ? '' : m.estilo); ppVentanaCompaneros(); };
@@ -2943,6 +3015,102 @@ function ppCasitaLlena(t) {
   ppCasitaFalta(t);
   ppCasitaHuecos(t);
   ppCasitaEstilos(t, nuevos);
+  ppCasitaMundos(t);
   PP_CASITA.ve();
   ppTutorial('casita');
+}
+
+;
+// Fans of Pop · LA CASITA POR MUNDOS en pantalla (tarea 987, ADR 469): el dibujo de cada mueble, los mundos con su regalo, su versión
+// dorada y su pack, la compra con perlas y el aviso de mueble nuevo al ganar. Aquí solo se pinta y se pregunta.
+'use strict';
+// mundos cuyos muebles ya tienen dibujo propio (img-liso/cs-<hueco>-m<mundo>.png); el resto usa uno de estrellas teñido
+const PP_CASITA_DIBUJADOS = Object.freeze([]);
+const PP_CASITA_M = { mundo: 'jardin' };
+const PP_CASITA_ERRORES = Object.freeze({ no_existe: 'Aún no está a la venta.', no_se_vende: 'Aún no está a la venta.' });
+// el dibujo de un mueble; la pared y el suelo, que no son dibujos, salen como una muestra de sus dos colores
+function ppCasitaDibujo(hueco, estilo) {
+  const oro = estilo[0] === 'o', m = PP_CASITA_MUNDOS_R.porId(estilo.slice(1));
+  if (!m) return `<img src="${ppDibujoRuta(`cs-${hueco}-${estilo}`)}" alt="">`;
+  if (hueco === 'pared' || hueco === 'suelo') return `<i class="pp-casa-muestra" style="${ppCasitaFranjas(m[hueco])}"></i>`;
+  const propio = PP_CASITA_DIBUJADOS.includes(m.id);
+  const ruta = ppDibujoRuta(`cs-${hueco}-${propio ? 'm' + m.id : m.base}`);
+  if (oro) return `<img class="pp-casa-oro" src="${ruta}" alt="">`;
+  return `<img src="${ruta}" alt=""${propio ? '' : ` style="filter:hue-rotate(${m.giro}deg)"`}>`;
+}
+const ppCasitaFranjas = ([a, b]) => `background:repeating-linear-gradient(90deg,${a} 0 34px,${b} 34px 68px)`;
+// la pared o el suelo de un mundo, por detrás de los muebles
+function ppCasitaPinta(cuarto, hueco, estilo) {
+  const m = estilo && PP_CASITA_MUNDOS_R.porId(estilo.slice(1));
+  if (m) cuarto.appendChild(ppPfEl('div', `pp-casa-fondo-${hueco}`)).style.cssText = ppCasitaFranjas(m[hueco]);
+}
+function ppCasitaNombreEstilo(estilo) {
+  if (PP_CASITA_ESTILOS[estilo]) return tr(PP_CASITA_ESTILOS[estilo]);
+  const nombre = tr(PP_CASITA_MUNDOS_R.porId(estilo.slice(1)).nombre);
+  return estilo[0] === 'o' ? tr('Dorado') + ' · ' + nombre : tr('Mundo {m}', { m: nombre });   // «Playa» a secas ya es el estilo de las estrellas
+}
+function ppCasitaPonTodo(m) {
+  for (const id of PP_CASITA_MUNDOS_R.PIEZAS_PACK(m)) PP_CASITA.pon(id.slice(0, id.indexOf('-')), 'm' + m.id);
+}
+// pagar con perlas: pregunta antes (js/comun/tienda/perlas-confirma.js) y, si no llegan, ofrece el pack que las da
+function ppCasitaCompra(tipo, m) {
+  const precio = PP_CASITA_MUNDOS_R.PRECIOS[tipo], volver = () => ppVentanaCompaneros('casita');
+  const paga = async () => {
+    if ((SAVE.perlas || 0) < precio) { ppFaltanPerlas(precio, paga, volver); return; }
+    const r = await PP_CASITA.compra(tipo, m.id);
+    volver();
+    if (r.ok) play('ppPremio');
+    else { PP_ALB.aviso = tr(PP_CASITA_ERRORES[r.error] || PP_ALB_ERRORES[r.error] || 'No se ha podido. Prueba otra vez.'); ppVentanaCompaneros(); }
+  };
+  const que = tipo === 'oro' ? tr('Mueble dorado de {m}', { m: tr(m.nombre) }) : tr('Pack de {m}', { m: tr(m.nombre) });
+  ppConfirmaPerlas(precio, ppEsc(que), paga, volver);
+}
+function ppCasitaBotonPerlas(tipo, m, texto) {
+  const b = ppBoton('', 'pp-btn2 pp-pago pp-casa-compra', () => ppCasitaCompra(tipo, m));
+  b.innerHTML = `${ppEsc(tr(texto))} · ${ppPerlasPrecioHtml(PP_CASITA_MUNDOS_R.PRECIOS[tipo], 26)}`;
+  return b;
+}
+// un premio: su dibujo, su nombre y lo que toca (ponerlo, comprarlo o cómo se gana)
+function ppCasitaPremio(titulo, dibujos, accion) {
+  const caja = ppPfEl('div', 'pp-casa-premio', `<b>${ppEsc(tr(titulo))}</b><span>${dibujos}</span>`);
+  caja.appendChild(accion);
+  return caja;
+}
+const ppCasitaPista = (texto, datos) => ppPfEl('p', 'pp-casa-pista', ppEsc(tr(texto, datos)));
+function ppCasitaBotonPon(texto, alPulsar) {
+  return ppBoton(tr(texto), 'pp-btn2 pp-casa-pon', () => { play('ppPremio'); alPulsar(); ppVentanaCompaneros(); });
+}
+function ppCasitaDeMundo(t, m, tiene) {
+  const nombre = tr(m.nombre), pon = estilo => () => PP_CASITA.pon(m.regalo, estilo);
+  t.appendChild(ppCasitaPremio('Regalo', ppCasitaDibujo(m.regalo, 'm' + m.id),
+    tiene.regalo ? ppCasitaBotonPon('PONER', pon('m' + m.id)) : ppCasitaPista('Gratis al superar {m}.', { m: nombre })));
+  const oro = ppCasitaPremio('Versión dorada', ppCasitaDibujo(m.regalo, 'o' + m.id),
+    tiene.oro ? ppCasitaBotonPon('PONER', pon('o' + m.id)) : ppCasitaBotonPerlas('oro', m, 'DORADO'));
+  if (!tiene.oro) oro.appendChild(ppCasitaPista('O gratis con todas las estrellas de {m}.', { m: nombre }));
+  t.appendChild(oro);
+  const piezas = PP_CASITA_MUNDOS_R.PIEZAS_PACK(m).map(id => ppCasitaDibujo(id.slice(0, id.indexOf('-')), 'm' + m.id)).join('');
+  t.appendChild(ppCasitaPremio('Pack de la habitación', piezas,
+    tiene.pack ? ppCasitaBotonPon('PONER TODO', () => ppCasitaPonTodo(m)) : ppCasitaBotonPerlas('pack', m, 'PACK')));
+}
+function ppCasitaMundos(t) {
+  const estado = PP_CASITA.mundos();
+  t.appendChild(ppPfEl('h3', 'pp-casa-titulo', ppEsc(tr('Muebles de cada mundo'))));
+  const fila = ppPfEl('div', 'pp-casa-mundos');
+  for (const m of PP_CASITA_MUNDOS_R.MUNDOS) {
+    const listo = estado.superados.includes(m.id);
+    const b = ppPfEl('button', 'pp-casa-mundo' + (PP_CASITA_M.mundo === m.id ? ' pp-on' : '') + (listo ? ' pp-casa-hecho' : ''), ppEsc(tr(m.nombre)));
+    b.type = 'button';
+    b.onclick = () => { play('select'); PP_CASITA_M.mundo = m.id; ppVentanaCompaneros(); };
+    fila.appendChild(b);
+  }
+  t.appendChild(fila);
+  const m = PP_CASITA_MUNDOS_R.porId(PP_CASITA_M.mundo);
+  ppCasitaDeMundo(t, m, PP_CASITA_MUNDOS_R.de(estado, m.id));
+}
+// en la victoria: si un mundo te ha dado un mueble que aún no has visto, un botón para ir a ponerlo
+function ppCasitaVictoria(t) {
+  const [id] = PP_CASITA.regalosNuevos();
+  if (!id) return;
+  PP_CASITA_M.mundo = id.slice(id.indexOf('-') + 2);
+  t.appendChild(ppBoton(tr('VER TU MUEBLE NUEVO'), 'pp-btn2 pp-casa-pon', () => ppVentanaCompaneros('casita')));
 }

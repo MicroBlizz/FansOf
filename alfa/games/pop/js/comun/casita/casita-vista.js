@@ -1,10 +1,9 @@
 // Fans of Pop · LA PESTAÑA CASITA de la ventana de compañeros (tarea 959, ADR 465; la llama js/comun/coleccion/pantalla-album.js):
 // la habitación con tus muebles y tus compañeros, cuánto falta para el siguiente y los muebles de cada hueco. Aquí solo se pinta.
 'use strict';
-const PP_CASITA_HUECOS = Object.freeze({ cama: 'Cama', alfombra: 'Alfombra', cuadro: 'Cuadro', planta: 'Planta', lampara: 'Lámpara', juguete: 'Juguete' });
+const PP_CASITA_HUECOS = Object.freeze({ cama: 'Cama', alfombra: 'Alfombra', cuadro: 'Cuadro', planta: 'Planta', lampara: 'Lámpara', juguete: 'Juguete', pared: 'Pared', suelo: 'Suelo' });
 const PP_CASITA_ESTILOS = Object.freeze({ chuche: 'Chuche', playa: 'Playa', espacio: 'Espacio' });
 const PP_CASITA_V = { hueco: 'cama' };
-const ppCasitaImg = (hueco, estilo) => `<img src="${ppDibujoRuta(`cs-${hueco}-${estilo}`)}" alt="">`;
 function ppCasitaElige(hueco) { play('select'); PP_CASITA_V.hueco = hueco; ppVentanaCompaneros(); }
 // un compañero de la casa: al tocarlo da un salto y suelta un corazón
 function ppCasitaVecino(id, i) {
@@ -21,9 +20,11 @@ function ppCasitaVecino(id, i) {
 function ppCasitaCuarto() {
   const cuarto = ppPfEl('div', 'pp-casa');
   cuarto.appendChild(ppPfEl('div', 'pp-casa-estante'));   // debajo de la planta, para que no flote
-  for (const hueco of PP_CASITA_R.HUECOS) {
+  ppCasitaPinta(cuarto, 'pared', PP_CASITA.puesto('pared'));
+  ppCasitaPinta(cuarto, 'suelo', PP_CASITA.puesto('suelo'));
+  for (const hueco of PP_CASITA_R.HUECOS.filter(h => h !== 'pared' && h !== 'suelo')) {
     const estilo = PP_CASITA.puesto(hueco);
-    const m = ppPfEl('button', `pp-casa-mueble pp-casa-${hueco}${estilo ? '' : ' pp-casa-vacio'}`, estilo ? ppCasitaImg(hueco, estilo) : '+');
+    const m = ppPfEl('button', `pp-casa-mueble pp-casa-${hueco}${estilo ? '' : ' pp-casa-vacio'}`, estilo ? ppCasitaDibujo(hueco, estilo) : '+');
     m.type = 'button';
     m.setAttribute('aria-label', tr(PP_CASITA_HUECOS[hueco]));
     m.onclick = () => ppCasitaElige(hueco);
@@ -49,14 +50,22 @@ function ppCasitaHuecos(t) {
   }
   t.appendChild(fila);
 }
+// los estilos que se enseñan de un hueco: los de estrellas (aunque falten) y los de mundos que ya tienes
+function ppCasitaOpciones(hueco, lista) {
+  const base = PP_CASITA_R.MUEBLES.filter(x => x.hueco === hueco);
+  const mundos = lista.filter(id => id.startsWith(`${hueco}-`)).map(id => ({ id, hueco, estilo: id.slice(hueco.length + 1) }));
+  return [...base, ...mundos.filter(m => !PP_CASITA_R.ESTILOS.includes(m.estilo))];
+}
 // los muebles del hueco elegido: los ganados se ponen al tocarlos (tocar el puesto lo quita); los demás dicen lo que piden
 function ppCasitaEstilos(t, nuevos) {
   const hueco = PP_CASITA_V.hueco, puesto = PP_CASITA.puesto(hueco), lista = PP_CASITA.ganados();
+  const opciones = ppCasitaOpciones(hueco, lista);
+  if (!opciones.length) { t.appendChild(ppPfEl('p', 'pp-cm-explica', tr('Llega con el pack de un mundo.'))); return; }
   const fila = ppPfEl('div', 'pp-casa-estilos');
-  for (const m of PP_CASITA_R.MUEBLES.filter(x => x.hueco === hueco)) {
+  for (const m of opciones) {
     const tiene = lista.includes(m.id), es = puesto === m.estilo;
-    const pie = tiene ? tr(PP_CASITA_ESTILOS[m.estilo]) : tr('{n} estrellas', { n: m.estrellas });
-    const b = ppPfEl('button', 'pp-casa-estilo' + (es ? ' pp-on' : '') + (tiene ? '' : ' pp-casa-falta'), `${ppCasitaImg(hueco, m.estilo)}<b>${ppEsc(pie)}</b>`);
+    const pie = tiene ? ppCasitaNombreEstilo(m.estilo) : tr('{n} estrellas', { n: m.estrellas });
+    const b = ppPfEl('button', 'pp-casa-estilo' + (es ? ' pp-on' : '') + (tiene ? '' : ' pp-casa-falta'), `${ppCasitaDibujo(hueco, m.estilo)}<b>${ppEsc(pie)}</b>`);
     b.type = 'button'; b.disabled = !tiene;
     if (nuevos.includes(m.id)) b.insertAdjacentHTML('beforeend', `<em class="pp-casa-nuevo">${ppEsc(tr('Nuevo'))}</em>`);
     b.onclick = () => { play('ppPremio'); PP_CASITA.pon(hueco, es ? '' : m.estilo); ppVentanaCompaneros(); };
@@ -70,6 +79,7 @@ function ppCasitaLlena(t) {
   ppCasitaFalta(t);
   ppCasitaHuecos(t);
   ppCasitaEstilos(t, nuevos);
+  ppCasitaMundos(t);
   PP_CASITA.ve();
   ppTutorial('casita');
 }

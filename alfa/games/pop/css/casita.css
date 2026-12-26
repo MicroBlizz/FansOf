@@ -42,3 +42,20 @@
 .pp-casa-falta img { filter: brightness(0) invert(38%) sepia(60%) saturate(600%) hue-rotate(340deg); opacity: 0.3; }
 #pp-ui .pp-casa-falta { cursor: default; }
 .pp-casa-nuevo { position: absolute; top: -8px; right: -4px; padding: 2px 8px; border-radius: 10px; background: #ff4f7d; color: #fff; font-style: normal; font-size: 14px; }
+/* la casita por mundos (tarea 987) */
+.pp-casa-fondo-pared { position: absolute; left: 0; right: 0; top: 0; height: 61%; }
+.pp-casa-fondo-suelo { position: absolute; left: 0; right: 0; bottom: 0; height: 37%; }
+.pp-casa-huecos { grid-template-columns: repeat(4, 1fr); }
+.pp-casa-oro { filter: sepia(1) saturate(4) hue-rotate(-8deg) brightness(1.08) drop-shadow(0 0 8px #ffd23a); }
+.pp-casa-muestra { display: block; width: 100%; height: 100%; min-height: 56px; border-radius: 10px; }
+.pp-casa-estilo .pp-casa-muestra { height: 84px; }
+.pp-casa-titulo { margin: 8px 0 0; font-size: 23px; color: #8a3a12; flex: none; }
+.pp-casa-mundos { display: flex; gap: 6px; width: 100%; overflow-x: auto; flex: none; padding-bottom: 4px; }
+#pp-ui .pp-casa-mundo { font: inherit; font-size: 17px; flex: none; min-height: 46px; padding: 0 14px; border: 4px solid #ffc46b; border-radius: 14px; background: #fff3d8; color: #8a3a12; cursor: pointer; }
+#pp-ui .pp-casa-mundo.pp-casa-hecho { border-color: #2fb985; }
+#pp-ui .pp-casa-mundo.pp-on { background: #ff9d1f; border-color: #e0700a; color: #fff; }
+.pp-casa-premio { width: 100%; box-sizing: border-box; flex: none; border: 4px solid #ffc46b; border-radius: 18px; background: #fff8e6; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; color: #8a3a12; font-size: 19px; }
+.pp-casa-premio > span { display: flex; justify-content: center; gap: 8px; width: 100%; }
+.pp-casa-premio > span > * { width: 23%; height: 76px; object-fit: contain; }
+#pp-ui #pp-tarjeta .pp-casa-premio button { width: 100%; font-size: 20px; flex: none; }
+.pp-casa-pista { margin: 0; font-size: 17px; text-align: center; }

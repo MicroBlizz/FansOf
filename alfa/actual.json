@@ -1,8 +1,8 @@
 {
- "build": 2089,
- "hash": "a8803bd",
- "fecha": "2026-12-25T21:44:43Z",
- "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
+ "build": 2090,
+ "hash": "f716559",
+ "fecha": "2026-12-26T00:06:41Z",
+ "mensaje": "Pop: la prueba de lo comprado en la casita no depende del SQL (tarea 987)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

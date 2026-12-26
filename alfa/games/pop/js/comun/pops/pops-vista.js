@@ -42,8 +42,8 @@ const PP_POPS_VISTA = (() => {
     b.appendChild(muestra(id, 64, !tiene, k));
     b.insertAdjacentHTML('beforeend', `<span class="pp-pop-nombre">${ppEsc(nombre(id))}</span>${tiene ? estrellas(id) : `<small>${ppEsc(pista(id))}</small>`}${puesto ? `<b class="pp-pop-marca">${tr('Puesto')}</b>` : ''}`);
     b.onclick = () => {
-      if (!tiene) { play('select'); ppFlota(pista(id), 270, 300, '#e0558f'); return; }
-      if (!R.conArte(id)) { play('select'); ppFlota(tr('Su dibujo llega pronto'), 270, 300, '#e0558f'); return; }   // sin arte aún (`arte: false`)
+      if (!tiene) { play('select'); ppFlota(pista(id), null, 'bajo', '#e0558f'); return; }
+      if (!R.conArte(id)) { play('select'); ppFlota(tr('Su dibujo llega pronto'), null, 'bajo', '#e0558f'); return; }   // sin arte aún (`arte: false`)
       J.pon(id); play('ppPopTablero', k); repinta();
     };
     return b;

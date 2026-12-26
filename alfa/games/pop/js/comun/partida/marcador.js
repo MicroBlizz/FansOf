@@ -75,7 +75,7 @@ function ppLatidoToques(c, T, x, y) {
 // al gastar el toque que te deja en `PP_CFG.pocosToques`: el aviso grande y un sonido (lo llama ppTrasToque, js/comun/partida/toque.js)
 function ppAvisoPocosToques(T, r) {
   if (r.libre || r.slime || T.nim || !ppLlegaAPocos(T.limite, T.toques, PP_CFG.pocosToques)) return;
-  ppFlota(tr('¡Quedan {n} toques!', { n: PP_CFG.pocosToques }), 270, 300, '#ff8a2a', true);
+  ppFlota(tr('¡Quedan {n} toques!', { n: PP_CFG.pocosToques }), null, 'bajo', '#ff8a2a', true);
   play('ppPista'); ppVibra([25]);
 }
 

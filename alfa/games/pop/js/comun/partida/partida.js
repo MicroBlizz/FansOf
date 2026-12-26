@@ -82,8 +82,8 @@ function ppEntraEn(d, titulo) {
   ppIrA('sala');
   ppFxEntraSala(T);
   ppBarraAyudas();
-  if (d.lo && !d.practica && ppHabDescansan()) ppFlota(tr('En Pesadilla tus amigos descansan'), 270, 240, '#ff8a8a');
-  if (T.extra) ppFlota(tr('+{n} toques extra', { n: T.extra }), 270, 240, '#ff8a2a');
+  if (d.lo && !d.practica && ppHabDescansan()) ppFlota(tr('En Pesadilla tus amigos descansan'), null, 'medio', '#ff8a8a');
+  if (T.extra) ppFlota(tr('+{n} toques extra', { n: T.extra }), null, 'medio', '#ff8a2a');
   if (!PP_CORTINILLA.salePara(d)) ppEmpiezaNivel(T, d, dif, manita);
 }
 const ppTituloNivel = (d, g, dif) => (d.jefe ? tr('¡Nivel jefe!') : tr('Nivel {n}', { n: g + 1 })) + (dif === 2 ? ' · ' + tr('Pesadilla') : dif ? ' · ' + tr('Difícil') : '');

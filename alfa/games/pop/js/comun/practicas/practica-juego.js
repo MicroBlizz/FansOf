@@ -80,7 +80,7 @@ const PP_PRACTICA = (() => {
     if (!T.d.practica || T.hecho) return;
     T.hechos++;
     const m = R.monedasDe(T.guia, T.combo);   // lo que promete Lola (la de combos: «desde x3 ganas monedas»), de verdad y solo esta vez
-    if (m) { SAVE.monedas += m; ppGuarda(); ppFlota('+' + m, 270, 330, '#ffb000'); }
+    if (m) { SAVE.monedas += m; ppGuarda(); ppFlota('+' + m, null, 'monedas', '#ffb000'); }
     T.pista = R.marca(T.guia.pasos, T.hechos);
     if (T.pista === null) { T.mano = false; pasaAlNivel(T, ESPERA); }
   }

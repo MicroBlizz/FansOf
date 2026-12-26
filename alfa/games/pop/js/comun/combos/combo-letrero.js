@@ -103,5 +103,5 @@ function ppComboEn(c, n, t, x, y, s = 1) {
 function ppComboKawaii(c, combo, g) {
   const { n, t, i } = combo;
   const [cx, cy] = i >= 0 && i < g.n * g.n ? ppCentro(g, i) : [NaN, NaN];
-  ppComboJunto(c, n, t, cx, cy, { arriba: g.y - 22, abajo: g.y + g.lado - 90 });   // abajo: sin bajar hasta el equipo
+  ppComboJunto(c, n, t, cx, cy, { arriba: g.y - 22, abajo: g.y + g.lado - 90, ancho: typeof PP_V === 'undefined' ? undefined : PP_V.W });   // sin lienzo (pruebas), el de la regla   // abajo: sin bajar hasta el equipo
 }

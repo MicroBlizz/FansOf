@@ -2012,7 +2012,7 @@ const PP_MIS_ESCENA = (() => {
     estado.reloj = setTimeout(() => {
       if (estado.capa !== capa) return;
       if (t.vuela) {
-        capa.style.setProperty('--pp-mis-dx', Math.round(destino[0] - 270) + 'px'); capa.style.setProperty('--pp-mis-dy', Math.round(destino[1] - PP_V.H * 0.4) + 'px');
+        capa.style.setProperty('--pp-mis-dx', Math.round(destino[0] - PP_DISPOSICION.avisos(PP_V).x) + 'px'); capa.style.setProperty('--pp-mis-dy', Math.round(destino[1] - PP_V.H * 0.4) + 'px');
         capa.classList.add('pp-mis-vuela');
       }
       estado.reloj = setTimeout(() => { if (estado.capa !== capa) return; cancela(); alLlegar(); }, t.vuela);
@@ -2034,9 +2034,10 @@ const PP_MIS_ESCENA = (() => {
   }
   // un destello dorado y `n` monedas y estrellas que caen por todo el ancho (una capa con CSS que se quita sola)
   function caeLluvia(n) {
+    const paso = (PP_DISPOSICION.avisos(PP_V).ancho - 20) / 100;
     if (estado.lluvia) estado.lluvia.remove();
     const capa = document.createElement('div');
-    capa.id = 'pp-mis-lluvia'; capa.innerHTML = '<i class="pp-mis-flash"></i>' + Array.from({ length: n }, (_, k) => `<img style="left:${Math.round(((k * 37) % 100) * 5.2)}px;animation-delay:${(k % 9) * 60}ms" src="${ppDibujoRuta('fx-' + (k % 3 ? 'moneda' : 'estrella'))}" alt="">`).join('');
+    capa.id = 'pp-mis-lluvia'; capa.innerHTML = '<i class="pp-mis-flash"></i>' + Array.from({ length: n }, (_, k) => `<img style="left:${Math.round(((k * 37) % 100) * paso)}px;animation-delay:${(k % 9) * 60}ms" src="${ppDibujoRuta('fx-' + (k % 3 ? 'moneda' : 'estrella'))}" alt="">`).join('');
     $pp('#pp-ui').appendChild(capa); estado.lluvia = capa;
     setTimeout(() => { capa.remove(); if (estado.lluvia === capa) estado.lluvia = null; }, 1800);
   }
@@ -2096,11 +2097,11 @@ const PP_MIS_JUEGO = (() => {
     const T = PP_P && PP_P.T;
     if (ESC.activa() || !ppHabLibre(T) || !disponibles(T).includes(id)) return;
     const e = PP_MIS.estado();
-    if (!R.listo(e, id)) { ppFlota(tr('Se recarga con tus victorias: {n} de {t}', { n: R.cargaDe(e, id), t: R.recargaDe(id) }), 270, 240, '#ff8a2a'); return; }
+    if (!R.listo(e, id)) { ppFlota(tr('Se recarga con tus victorias: {n} de {t}', { n: R.cargaDe(e, id), t: R.recargaDe(id) }), null, 'medio', '#ff8a2a'); return; }
     if (sinPunto(id)) { confirma(id, () => usa(T, id, -1)); return; }
     PP_AYUDA.modo = PP_AYUDA.modo === 'mistico' && elegido.id === id ? null : 'mistico';   // otra pulsación, cancela
     elegido.id = id; T.habModo = null;
-    if (PP_AYUDA.modo) ppFlota(tr('Toca dónde quieres la explosión'), 270, 240, '#ff8a2a');
+    if (PP_AYUDA.modo) ppFlota(tr('Toca dónde quieres la explosión'), null, 'medio', '#ff8a2a');
     ppBarraAyudas();
   }
   // la confirmación sencilla de los que actúan al pulsar
@@ -2115,7 +2116,7 @@ const PP_MIS_JUEGO = (() => {
     const T = PP_P.T;
     if (ESC.activa()) return;
     if (!elegido.id) { PP_AYUDA.modo = null; return; }
-    if (!T.lo && !EXP.celdas(R.tipoDe(elegido.id), T.n, T.mask, T.up, i).celdas.length) { ppFlota(tr('Ahí no hay nada que hacer pop'), 270, 240, '#ff6ec7'); return; }
+    if (!T.lo && !EXP.celdas(R.tipoDe(elegido.id), T.n, T.mask, T.up, i).celdas.length) { ppFlota(tr('Ahí no hay nada que hacer pop'), null, 'medio', '#ff6ec7'); return; }
     usa(T, elegido.id, i);
   }
   // la entrada de estrella y, al llegar, gasta la carga y lanza la explosión en `i` (-1: sin sitio, al centro del tablero). Si ya no vale al llegar (te fuiste del nivel), no se gasta nada

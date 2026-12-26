@@ -14,7 +14,8 @@ function ppCaminoSuelo(fondo) {
 function ppCaminoCarretera(c, tramo, suelo, borde, pixel = false) {
   tramo(54, borde);
   const pat = c.createPattern(suelo, 'repeat'), s = pixel ? 2 : 0.5;
-  pat.setTransform(new DOMMatrix().scale(s).translateSelf(0, PP_MAPA.cam * PP_PASO / s));
+  const [dx, dy] = ppCamino().corre(PP_MAPA.cam, PP_PASO);
+  pat.setTransform(new DOMMatrix().scale(s).translateSelf(dx / s, dy / s));
   c.imageSmoothingEnabled = !pixel;
   tramo(44, pat);
 }
@@ -23,9 +24,8 @@ function ppCaminoAdornos(c, fondo, N, t) {
   const w = PP_YOSHI.camino(fondo);
   for (let i = 0; i < N; i++) {
     const a = PP_YOSHI.adorno(i); if (!a) continue;
-    const [x, y] = ppNivelPos(i), ay = y - PP_PASO / 2;
-    if (ay < -70 || ay > PP_V.H + 70) continue;
-    const ax = Math.max(60, Math.min(480, x > 270 ? x - a.aparte : x + a.aparte));
+    const sitio = ppCamino().adorno(i, PP_MAPA.cam, PP_PASO, a.aparte), [ax, ay] = sitio;
+    if (!ppCamino().seVe(sitio, 70)) continue;
     c.save(); c.globalAlpha = 0.18; c.fillStyle = '#3a2040';
     c.beginPath(); c.ellipse(ax, ay + a.lado * 0.42, a.lado * 0.36, a.lado * 0.09, 0, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
     c.translate(ax, ay + a.lado * 0.45); c.rotate(Math.sin(t * 1.6 + i * 1.3) * 0.05); if (a.gira) c.scale(-1, 1);

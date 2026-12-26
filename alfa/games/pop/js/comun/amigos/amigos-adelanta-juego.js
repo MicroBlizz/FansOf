@@ -5,7 +5,7 @@
 // · ppPintaAdelanto(c, t): lo llama ppPintaMapa al final de cada fotograma. En el modo fácil del camino baja el cartel arriba (cara del amigo,
 //   «Ana te ha adelantado», por dónde va y JUGAR), se queda 6 s y se va solo; tocarlo lo cierra y JUGAR abre tu nivel. Al salir guarda la foto.
 'use strict';
-const PP_ADELANTO_CFG = Object.freeze({ dura: 6, baja: 0.35, x: 20, y: 18, w: 500, h: 96, cara: 64 });
+const PP_ADELANTO_CFG = Object.freeze({ dura: 6, baja: 0.35, cara: 64 });   // su sitio, en el camino (ppCamino().adelanto)
 // pendiente: { amigo, foto } esperando al camino; visto: ya salió en esta sesión; desde: t del primer fotograma en pantalla
 const PP_ADELANTO = { pendiente: null, visto: false, desde: null, cerrado: false };
 function ppAdelantoRevisa(latido) {
@@ -28,14 +28,14 @@ function ppAdelantoBajada(pasado) {
   return Math.min(1, pasado / K.baja, (K.dura - pasado) / K.baja);
 }
 function ppAdelantoDibuja(c, a, y) {
-  const K = PP_ADELANTO_CFG, cy = y + K.h / 2;
-  c.fillStyle = '#fff'; c.beginPath(); c.roundRect(K.x, y, K.w, K.h, 26); c.fill();
+  const K = PP_ADELANTO_CFG, S = ppCamino().adelanto, cy = y + S.h / 2;
+  c.fillStyle = '#fff'; c.beginPath(); c.roundRect(S.x, y, S.w, S.h, 26); c.fill();
   c.lineWidth = 5; c.strokeStyle = '#ff5fa8'; c.stroke();
-  c.drawImage(ppAmigosMapaCara(ppAmigosMapaPersonaje(a)), K.x + 14, cy - K.cara / 2, K.cara, K.cara);
-  const r = PP_AMIGOS_REGLAS.rotuloNivel(a), ancho = 260, tx = K.x + 14 + K.cara + 12 + ancho / 2;
+  c.drawImage(ppAmigosMapaCara(ppAmigosMapaPersonaje(a)), S.x + 14, cy - K.cara / 2, K.cara, K.cara);
+  const r = PP_AMIGOS_REGLAS.rotuloNivel(a), ancho = 260, tx = S.x + 14 + K.cara + 12 + ancho / 2;
   ppTextoCabe(c, tr('{nombre} te ha adelantado', { nombre: a.nombre || tr('Un amigo') }), tx, cy - 16, 26, ancho, '#c43a84', '#fff');
   ppTextoCabe(c, tr('Va por el mundo {m} · nivel {n}', { m: r.mundo, n: r.nivel }), tx, cy + 18, 20, ancho, '#7a1f4f', '#fff');
-  const bx = K.x + K.w - 72;
+  const bx = S.x + S.w - 72;
   c.fillStyle = '#ff3d8b'; c.beginPath(); c.roundRect(bx - 56, cy - 26, 112, 52, 26); c.fill();
   ppTexto(c, tr('JUGAR'), bx, cy + 1, 24, '#fff', 'center', '#b0145a');
   return { x: bx, y: cy };
@@ -56,11 +56,11 @@ function ppPintaAdelanto(c, t) {
   if (!A.visto) ppAdelantoVisto(t);
   const pasado = t - A.desde;
   if (pasado >= K.dura) { A.cerrado = true; return; }
-  const b = ppAdelantoBajada(pasado);
-  const y = K.y - (1 - b) * (K.y + K.h + 10);
+  const b = ppAdelantoBajada(pasado), S = ppCamino().adelanto;
+  const y = S.y - (1 - b) * (S.y + S.h + 10);
   const jugar = ppAdelantoDibuja(c, A.pendiente.amigo, y);
   // van delante de los del mapa: el primero que toca el dedo gana (ppMapaArriba)
   PP_BOTONES_MAPA.unshift(
     { caja: [jugar.x - 56, jugar.y - 26, 112, 52], f: () => { A.cerrado = true; ppEntra(); } },
-    { caja: [K.x, y, K.w, K.h], f: () => { A.cerrado = true; } });
+    { caja: [S.x, y, S.w, S.h], f: () => { A.cerrado = true; } });
 }

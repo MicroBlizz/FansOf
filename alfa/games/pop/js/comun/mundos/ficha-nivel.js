@@ -66,7 +66,7 @@ const PP_FICHA = (() => {
   /* ---------- en el lienzo del camino (ppPintaMapa) ---------- */
   // el botón MI NIVEL, centrado sobre la barra de abajo, con su flechita hacia donde queda tu nivel
   function botonMiNivel(c, lado, tuyo, y) {
-    const w = 250, h = 66, x = 270;
+    const w = 250, h = 66, x = ppCamino().cx;
     c.save();
     c.fillStyle = '#11807a'; c.beginPath(); c.roundRect(x - w / 2, y - h / 2 + 6, w, h, 33); c.fill();
     const gr = c.createLinearGradient(0, y - h / 2, 0, y + h / 2); gr.addColorStop(0, '#8eeee4'); gr.addColorStop(1, '#22b8b0');
@@ -85,7 +85,7 @@ const PP_FICHA = (() => {
     if (!a) return;
     const pasa = t - a.desde;
     if (pasa > AVISO_S || pasa < 0) { estado.aviso = null; return; }
-    const [nx, ny] = ppNivelPos(a.i), tiembla = pasa < 0.3 ? Math.sin(pasa * 60) * 6 : 0, x = clamp(nx, 180, 360) + tiembla, y = ny - 92;
+    const [sx, y] = ppCamino().avisoCerrado(ppNivelPos(a.i)), tiembla = pasa < 0.3 ? Math.sin(pasa * 60) * 6 : 0, x = sx + tiembla;
     c.save(); c.globalAlpha = Math.min(1, (AVISO_S - pasa) * 3);
     c.fillStyle = '#fff'; c.beginPath(); c.roundRect(x - 170, y - 30, 340, 60, 30); c.fill();
     c.lineWidth = 4; c.strokeStyle = '#ff6ec7'; c.stroke();
@@ -97,7 +97,7 @@ const PP_FICHA = (() => {
     estado.t = t;
     const tuyo = R.tuNivel(i.va, i.N);
     pintaAviso(c, t, i.inicio + tuyo);
-    const lado = R.miNivel(ppNivelPos(tuyo)[1], ppDifAbierto(i.m) ? 200 : 140, i.abajo);
+    const lado = R.miNivel(ppNivelPos(tuyo)[1], ppCamino().bajoTitulo(ppDifAbierto(i.m)), i.abajo);
     if (lado) botonMiNivel(c, lado, tuyo, i.abajo - 50);
   }
   return Object.freeze({ estado, alCamino, toca, siguiente, toma, abreSiguiente, pintaMapa });

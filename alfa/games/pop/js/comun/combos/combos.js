@@ -46,7 +46,7 @@ const PP_COMBO = (() => {
     const r = PP_COMBOS_R.paso(SAVE.combo, dia(), T.combo, T.lo, PP_CFG.combos.topeDia);
     SAVE.combo = r.estado; SAVE.monedas += r.monedas;
     if (r.record) T.comboRecord = true;
-    if (r.monedas) ppFlota('+' + r.monedas, 270, 330, '#ffb000');
+    if (r.monedas) ppFlota('+' + r.monedas, null, 'monedas', '#ffb000');
     cuenta(T.combo, T.lo);
     ppGuarda();
     clearTimeout(espera); espera = setTimeout(sube, ESPERA_SUBIR);   // los puntos suben solos al poco del último combo

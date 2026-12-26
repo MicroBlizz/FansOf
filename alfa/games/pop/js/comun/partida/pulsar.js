@@ -34,9 +34,9 @@ function ppPulsarCombo(T) {
 const PP_PULSAR_HACE = Object.freeze({
   salta: (T, id, k, fx) => ppSaltaSlime(id, k, fx.golpes),
   pista: (T, id) => { ppPista(T); if (T.pista !== null) { PP_FX.pista = 0.6; ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); play('ppPista'); } },
-  gratis: (T, id, k, fx) => { T.gratis += fx.gratis; ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); ppFlota(tr('Siguiente toque gratis'), 270, 275, '#3a8ee6'); play('ppPista'); },
-  extra: (T, id, k, fx) => { T.limite += fx.extra; ppFxHabilidad(id); ppFlota(tr('+{n} toques extra', { n: fx.extra }), 270, 240, '#ff8a2a'); play('ppPista'); },
-  premio: (T, id) => { ppFxHabilidad(id); ppFlota(tr('¡Premio armado!'), 270, 275, '#ff8a2a'); play('ppPista'); },
+  gratis: (T, id, k, fx) => { T.gratis += fx.gratis; ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); ppFlota(tr('Siguiente toque gratis'), null, 'abajo', '#3a8ee6'); play('ppPista'); },
+  extra: (T, id, k, fx) => { T.limite += fx.extra; ppFxHabilidad(id); ppFlota(tr('+{n} toques extra', { n: fx.extra }), null, 'medio', '#ff8a2a'); play('ppPista'); },
+  premio: (T, id) => { ppFxHabilidad(id); ppFlota(tr('¡Premio armado!'), null, 'abajo', '#ff8a2a'); play('ppPista'); },
 });
 // tocar el hueco `k` (el compañero `id`): si estaba listo, hace lo suyo y devuelve true; si no, false y el toque abre su explicación
 function ppPulsarToca(id, k) {

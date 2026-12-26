@@ -3207,7 +3207,7 @@ function ppAntesDeVender(siVende, alNo) {
   const d = ppEdadDecide();
   if (d === 'vende') { siVende(); return; }
   if (d === 'pregunta') { ppEdadPide(siVende, alNo); return; }
-  ppFlota(tr('Las compras no están disponibles para menores'), 270, 300, '#ff6ec7');
+  ppFlota(tr('Las compras no están disponibles para menores'), null, 'bajo', '#ff6ec7');
   if (alNo) alNo();
 }
 function ppEdadRespuesta(texto, siAdulto, alNo) {
@@ -3319,7 +3319,7 @@ function ppOfreceSeguir(T) {
   const racha = (SAVE.racha || 0) > 0 ? ppVicAvisoRacha() : '';
   const t = ppAbre(`<h2>${tr('¡Sin toques!')}</h2><p class="pp-sub">${ppTextoQuedan(quedan)}</p>${racha}<p class="pp-sub">${tr('Tienes:')} ${ppPerlasHtml(SAVE.perlas || 0, 26)}</p>`);
   PP_RECREATIVA_VISTA.pon(t, T.d && T.d.mundo);   // Mundo Píxel: «¿CONTINUAR?» con cuenta atrás de recreativa (tarea 733)
-  const sigue = n => { ppCierra(); PP_TRAMOS_PARTIDA.siguio(T); T.limite += n; T.parado = false; ppFlota(tr('+{n} toques', { n }), 270, 240, '#3a8ee6'); play('ppPremio'); };
+  const sigue = n => { ppCierra(); PP_TRAMOS_PARTIDA.siguio(T); T.limite += n; T.parado = false; ppFlota(tr('+{n} toques', { n }), null, 'medio', '#3a8ee6'); play('ppPremio'); };
   t.appendChild(ppBotonPerlas(tr('+{n} TOQUES', { n: PP_CFG.perlas.toquesSeguir }), precio, 'pp-btn', () => sigue(PP_CFG.perlas.toquesSeguir), () => ppOfreceSeguir(T), 'seguir'));
   ppBotonPackSinToques(t, T, sigue);   // tarea #187: Martillo + Bomba + 3 toques por euros (js/comun/tienda/tienda-venta.js)
   if (ppHayAnuncios() && !T.anuncio) t.appendChild(ppBoton(ppTextoAnuncio('VER ANUNCIO: +{n} TOQUES', 'GRATIS: +{n} TOQUES', { n: PP_CFG.anuncio.toques }), 'pp-btn2 pp-pago', () => { T.anuncio = true; ppVerAnuncio('pop-toques', () => sigue(PP_CFG.anuncio.toques), () => ppOfreceSeguir(T)); }));
@@ -3652,7 +3652,7 @@ function ppTarjetaBandeja(tarjeta, B) {
   if (ppEsBandejaLujo(B) && !tiene) { tarjeta(ppTarjetaBandejaLujoHtml(B), () => ppCompraBandejaLujo(B, () => ppTienda()), 'pp-pack-destaca'); return; }
   if (B.precio === null && !tiene) { tarjeta(`${ppBandejaMuestra(B.id, 56)}<span>${tr(B.nombre)}</span><small>${tr('Solo con el pase')}</small>`, () => ppVentanaPase(false, ppTiendaDeNuevo)); return; }
   tarjeta(`${ppBandejaMuestra(B.id, 56)}<span>${tr(B.nombre)}</span><b>${puesta ? tr('Puesta') : tiene ? tr('Ponerla') : ''}</b>${!tiene ? ppMonedasHtml(B.precio, 24) : ''}`, () => {
-    if (!tiene) { if (!ppCobra(B.precio)) { ppFlota(tr('Te faltan monedas'), 270, 300, '#ff6ec7'); return; } SAVE.bandejas = Object.assign(SAVE.bandejas || {}, { [B.id]: true }); play('ppPremio'); }
+    if (!tiene) { if (!ppCobra(B.precio)) { ppFlota(tr('Te faltan monedas'), null, 'bajo', '#ff6ec7'); return; } SAVE.bandejas = Object.assign(SAVE.bandejas || {}, { [B.id]: true }); play('ppPremio'); }
     SAVE.bandeja = B.id; ppGuarda(); ppTienda();
   }, puesta ? 'pp-puesta' : '');
 }
@@ -3978,10 +3978,10 @@ function ppPulsaAyuda(k) {
   if (k === 'martillo' || k === 'bomba') {
     if (T.parado) return;
     PP_AYUDA.modo = PP_AYUDA.modo === k ? null : k; T.habModo = null;   // se elige la burbuja con el siguiente toque (otra pulsación, cancela)
-    if (PP_AYUDA.modo) ppFlota(k === 'martillo' ? tr('Toca la burbuja en la que quieras hacer pop') : tr('Toca dónde quieres la bomba'), 270, 240, '#ff8a2a');
+    if (PP_AYUDA.modo) ppFlota(k === 'martillo' ? tr('Toca la burbuja en la que quieras hacer pop') : tr('Toca dónde quieres la bomba'), null, 'medio', '#ff8a2a');
     ppBarraAyudas(); return;
   }
-  if (k === 'toques3') { ppConfirmaAyuda(k, ppIcono('i-toques3', 70, '#3a8ee6'), () => { if (ppGastaAyuda(k)) { T.limite += 3; T.parado = false; ppFlota(tr('+{n} toques', { n: 3 }), 270, 240, '#3a8ee6'); play('ppPremio'); } ppBarraAyudas(); }, ppCierra); return; }   // tarea 438
+  if (k === 'toques3') { ppConfirmaAyuda(k, ppIcono('i-toques3', 70, '#3a8ee6'), () => { if (ppGastaAyuda(k)) { T.limite += 3; T.parado = false; ppFlota(tr('+{n} toques', { n: 3 }), null, 'medio', '#3a8ee6'); play('ppPremio'); } ppBarraAyudas(); }, ppCierra); return; }   // tarea 438
   if (k === 'deshacer') { ppNimDeshacer(false); return; }
   if (k === 'pista') ppNimPista();
 }
@@ -4027,12 +4027,12 @@ function ppNimDeshacer(trasPerder) {
   // en tu turno: la foto de ahora es la del turno en curso; se vuelve a la anterior. Tras perder, al último turno tuyo desde el que aún
   // se podía ganar (js/comun/partida/deshacer-nim.js), y Lola marca gratis la jugada buena: pagar sirve de verdad (Pepins, 18-11-2026)
   const fotos = N.fotos || [], k = trasPerder ? ppNimVuelta(T) : fotos.length - 2, destino = fotos[k];
-  if (!destino) { ppFlota(tr('Aún no hay nada que deshacer'), 270, 240, '#ff6ec7'); return; }
+  if (!destino) { ppFlota(tr('Aún no hay nada que deshacer'), null, 'medio', '#ff6ec7'); return; }
   if (!ppPagaDeshacer(T, trasPerder)) return;
   fotos.length = k + 1;
   ppNimVuelveA(T, destino);
   if (trasPerder) { ppCierra(); PP_TRAMOS_PARTIDA.sigue(T); ppSumaVida(1); ppFxCura(1); ppMarcaDentro(true); }
-  ppFlota(tr('¡Deshecho!'), 270, 240, '#4fc964'); play('ppCura');
+  ppFlota(tr('¡Deshecho!'), null, 'medio', '#4fc964'); play('ppCura');
   if (trasPerder) ppNimMarcaGanadora(T);
   ppNimBoton(); ppBarraAyudas();
 }
@@ -4066,7 +4066,7 @@ function ppNimMarcaGanadora(T) {
   if (!j) return false;
   const [y, k] = j, sitios = ppNimSitios(T, y, k);
   T.nim.pistaNim = sitios; ppNimPistaLuce(T.nim); play('ppPista');
-  ppFlota(k === 1 ? tr('Lola: «Haz pop en 1 de esta fila»') : tr('Lola: «Haz pop en {n} de esta fila»', { n: k }), 270, 240, '#3a8ee6');
+  ppFlota(k === 1 ? tr('Lola: «Haz pop en 1 de esta fila»') : tr('Lola: «Haz pop en {n} de esta fila»', { n: k }), null, 'medio', '#3a8ee6');
   return true;
 }
 // la jugada que gana desde aquí (fila y cuántas), o null si no hay ninguna (vas perdiendo)
@@ -4094,7 +4094,7 @@ function ppNimPista() {
   if (N.motor) { ppDcPista(T); return; }   // los duelos nuevos (js/comun/nim/duelo-cruz.js)
   if (N.esta.length) { ppNimPistaFila(T, N); return; }   // a mitad de turno
   const j = ppNimGanadora(ppFilasDuelo(T));
-  if (!j) { ppFlota(tr('Lola: «Ahora no hay jugada segura… ¡a ver si se equivoca!»'), 270, 240, '#ff8a2a'); return; }
+  if (!j) { ppFlota(tr('Lola: «Ahora no hay jugada segura… ¡a ver si se equivoca!»'), null, 'medio', '#ff8a2a'); return; }
   if (!ppPagaPista(N)) return;
   ppNimMarcaGanadora(T);
   ppBarraAyudas();
@@ -4102,13 +4102,13 @@ function ppNimPista() {
 // la Pista a mitad de turno (ya has reventado en una fila): cuántas MÁS de esa fila, o pulsar ¡LISTO! ya, o que con esa fila ya no se gana
 function ppNimPistaFila(T, N) {
   const f = ppFilasDuelo(T), y = N.fila;
-  if (f.some(v => v) && !ppNimGana(f)) { if (!ppPagaPista(N)) return; N.pistaNim = []; ppNimPistaLuce(N); play('ppPista'); ppFlota(tr('Lola: «¡Así está perfecto! Pulsa ¡LISTO!»'), 270, 240, '#3a8ee6'); ppBarraAyudas(); return; }
+  if (f.some(v => v) && !ppNimGana(f)) { if (!ppPagaPista(N)) return; N.pistaNim = []; ppNimPistaLuce(N); play('ppPista'); ppFlota(tr('Lola: «¡Así está perfecto! Pulsa ¡LISTO!»'), null, 'medio', '#3a8ee6'); ppBarraAyudas(); return; }
   const k = ppNimCuantasMas(f, y);
-  if (!k) { ppFlota(tr('Lola: «Con esta fila ya no se puede ganar. Prueba Deshacer.»'), 270, 240, '#ff8a2a'); return; }
+  if (!k) { ppFlota(tr('Lola: «Con esta fila ya no se puede ganar. Prueba Deshacer.»'), null, 'medio', '#ff8a2a'); return; }
   if (!ppPagaPista(N)) return;
   const sitios = ppNimSitios(T, y, k);
   N.pistaNim = sitios; ppNimPistaLuce(N); play('ppPista');
-  ppFlota(k === 1 ? tr('Lola: «Haz pop en 1 más de esta fila»') : tr('Lola: «Haz pop en {n} más de esta fila»', { n: k }), 270, 240, '#3a8ee6');
+  ppFlota(k === 1 ? tr('Lola: «Haz pop en 1 más de esta fila»') : tr('Lola: «Haz pop en {n} más de esta fila»', { n: k }), null, 'medio', '#3a8ee6');
   ppBarraAyudas();
 }
 // cuántas más de la fila y hay que reventar para dejar al rival perdiendo (0: ninguna vale)
@@ -4122,7 +4122,7 @@ function ppAntesDeEmpezar(T) {
   if (!fallos || T.nim || T.d.tutorial) return;
   const t = ppAbre(`<h2>${tr('¿Una ayudita?')}</h2><p class="pp-sub">${tr('Este nivel se te resiste. Empieza con 3 toques más.')}</p>`);
   const n = ppTengo('toques3');
-  const da = () => { if (ppGastaAyuda('toques3', () => ppAntesDeEmpezar(T))) { ppCierra(); T.limite += 3; ppFlota(tr('+{n} toques', { n: 3 }), 270, 240, '#3a8ee6'); play('ppPremio'); ppBarraAyudas(); } };
+  const da = () => { if (ppGastaAyuda('toques3', () => ppAntesDeEmpezar(T))) { ppCierra(); T.limite += 3; ppFlota(tr('+{n} toques', { n: 3 }), null, 'medio', '#3a8ee6'); play('ppPremio'); ppBarraAyudas(); } };
   const b = ppBoton('', 'pp-btn', () => ppConfirmaAyuda('toques3', ppEsc(tr('+3 TOQUES')), da, () => ppAntesDeEmpezar(T)));   // tarea 438
   b.innerHTML = `${tr('+3 TOQUES')} · ${n ? tr('tienes {n}', { n }) : ppPerlasPrecioHtml(PP_CFG.ayudas.toques3.perlas, 26)}`;
   t.appendChild(b);
@@ -4317,7 +4317,7 @@ function ppPremioCandyHtml(p, px = 30) {
 // `alVolver` (opcional): lo que se abre cuando acaba la compra de verdad, que entrega el servidor (p. ej. la ventana de perder)
 function ppCompraEuros(titulo, html, producto, alComprar, alVolver) {
   if (ppEdadDecide() !== 'vende') { ppAntesDeVender(() => ppCompraEuros(titulo, html, producto, alComprar, alVolver)); return; }   // tarea #254: menores, no
-  if (ppCompraDePrueba(producto)) { alComprar(); play('ppPremio'); ppFlota(tr('Compra de prueba'), 270, 300, '#4fc964'); return; }   // panel DEV (js/dev/dev.js): sin cobrar
+  if (ppCompraDePrueba(producto)) { alComprar(); play('ppPremio'); ppFlota(tr('Compra de prueba'), null, 'bajo', '#4fc964'); return; }   // panel DEV (js/dev/dev.js): sin cobrar
   if (typeof MONEDAS === 'undefined') return;
   MONEDAS.compraReal(titulo, html, r => {
     if (r && r.real) { ppRecogeCompras().then(() => { ppGuarda(); if (alVolver) alVolver(); }); return; }   // la de verdad la entrega el servidor: se recoge (js/comun/tienda/compras-juego.js)
@@ -4641,7 +4641,7 @@ function ppTarjetaPonAlDia(alSaber) {
 }
 function ppTarjetaRecoge() {
   return ppTarjetaPide(true).then(r => {
-    if (!r) { ppFlota(tr('Sin conexión'), 270, 300, '#e8432f'); return 0; }
+    if (!r) { ppFlota(tr('Sin conexión'), null, 'bajo', '#e8432f'); return 0; }
     if (r.cobradas > 0) play('ppPremio');
     return PP_SRV.arranca().then(() => r.cobradas);
   });
@@ -5111,7 +5111,7 @@ const PP_COMBO = (() => {
     const r = PP_COMBOS_R.paso(SAVE.combo, dia(), T.combo, T.lo, PP_CFG.combos.topeDia);
     SAVE.combo = r.estado; SAVE.monedas += r.monedas;
     if (r.record) T.comboRecord = true;
-    if (r.monedas) ppFlota('+' + r.monedas, 270, 330, '#ffb000');
+    if (r.monedas) ppFlota('+' + r.monedas, null, 'monedas', '#ffb000');
     cuenta(T.combo, T.lo);
     ppGuarda();
     clearTimeout(espera); espera = setTimeout(sube, ESPERA_SUBIR);   // los puntos suben solos al poco del último combo
@@ -5754,7 +5754,7 @@ function ppCodigoResultado(t, r, aviso, campo, caja) {
     if (r.error === 'ya_usado') ppProbadorRevisa();   // por si el canje de antes sí llegó al servidor y la respuesta se perdió
     aviso.textContent = tr(CODIGOS.textoError(r.error)); aviso.classList.add('malo'); return;
   }
-  play('ppPremio'); ppFlota(tr('¡Código canjeado!'), 270, 300, '#4fc964');
+  play('ppPremio'); ppFlota(tr('¡Código canjeado!'), null, 'bajo', '#4fc964');
   campo.value = ''; aviso.textContent = ''; aviso.classList.remove('malo');
   caja.innerHTML = ppCodigoDadoHtml(r);
   PP_SRV.arranca();   // el saldo de perlas (y lo del perfil) al día
@@ -6508,7 +6508,7 @@ function ppComboEn(c, n, t, x, y, s = 1) {
 function ppComboKawaii(c, combo, g) {
   const { n, t, i } = combo;
   const [cx, cy] = i >= 0 && i < g.n * g.n ? ppCentro(g, i) : [NaN, NaN];
-  ppComboJunto(c, n, t, cx, cy, { arriba: g.y - 22, abajo: g.y + g.lado - 90 });   // abajo: sin bajar hasta el equipo
+  ppComboJunto(c, n, t, cx, cy, { arriba: g.y - 22, abajo: g.y + g.lado - 90, ancho: typeof PP_V === 'undefined' ? undefined : PP_V.W });   // sin lienzo (pruebas), el de la regla   // abajo: sin bajar hasta el equipo
 }
 
 ;
@@ -6871,7 +6871,7 @@ const PP_PRACTICA = (() => {
     if (!T.d.practica || T.hecho) return;
     T.hechos++;
     const m = R.monedasDe(T.guia, T.combo);   // lo que promete Lola (la de combos: «desde x3 ganas monedas»), de verdad y solo esta vez
-    if (m) { SAVE.monedas += m; ppGuarda(); ppFlota('+' + m, 270, 330, '#ffb000'); }
+    if (m) { SAVE.monedas += m; ppGuarda(); ppFlota('+' + m, null, 'monedas', '#ffb000'); }
     T.pista = R.marca(T.guia.pasos, T.hechos);
     if (T.pista === null) { T.mano = false; pasaAlNivel(T, ESPERA); }
   }

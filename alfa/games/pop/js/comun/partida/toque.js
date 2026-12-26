@@ -16,10 +16,10 @@ function ppToque(i) {
   ppMarcaDentro(!T.d.practica);   // desde el primer toque, salir a medias cuesta un corazón (en una práctica guiada, no)
   ppLolaToque();
   ppFxToque(T, i, r);
-  if (PP_POPS_JUEGO.alReventar(r.pops.length)) ppFlota(tr('¡Estrella de maestría!'), 270, 240, '#e0a800');   // el pop puesto (js/comun/pops/pops-juego.js)
+  if (PP_POPS_JUEGO.alReventar(r.pops.length)) ppFlota(tr('¡Estrella de maestría!'), null, 'medio', '#e0a800');   // el pop puesto (js/comun/pops/pops-juego.js)
   ppManitaSigue(T);
   PP_PRACTICA.tras(T);   // en una práctica guiada, la manita va al siguiente paso
-  if (r.libre) ppFlota(tr('¡Gratis!'), 270, 240, '#3a8ee6');
+  if (r.libre) ppFlota(tr('¡Gratis!'), null, 'medio', '#3a8ee6');
   const bueno = r.golpes >= 3;   // un toque que revienta (o resquebraja) 3 o más
   if (T.combo >= 2 && bueno) { ppFxCombo(T.combo, i); ppTutoCombo(T); }
   PP_COMBO.toque(T, bueno);   // monedas, ranking de la semana, misiones y logros de combo (js/comun/combos/combos.js, tarea 396)
@@ -43,7 +43,7 @@ function ppManitaSigue(T) { if (T.mano) { const s = [...T.sol]; T.pista = s.leng
 function ppCombosEquipo(T) {
   if (ppPulsarActivo(T.d)) { ppPulsarCombo(T); return; }
   const becario = ppFxDe('becario'), lola = ppFxDe('lola');
-  if (ppEnEquipo('becario') && T.combo % becario.combo === 0) { T.gratis += becario.gratis; ppFxHabilidad('becario'); PP_ATAQUE_FX.luce('becario'); ppFlota(tr('Siguiente toque gratis'), 270, 275, '#3a8ee6'); play('ppPista'); }
+  if (ppEnEquipo('becario') && T.combo % becario.combo === 0) { T.gratis += becario.gratis; ppFxHabilidad('becario'); PP_ATAQUE_FX.luce('becario'); ppFlota(tr('Siguiente toque gratis'), null, 'abajo', '#3a8ee6'); play('ppPista'); }
   if (ppEnEquipo('lola') && T.combo % lola.combo === 0 && T.pista === null) { ppPista(T); if (T.pista !== null) { PP_FX.pista = 0.6; ppFxHabilidad('lola'); PP_ATAQUE_FX.luce('lola'); play('ppPista'); } }
 }
 // tarea 396: el salto de un amigo que revienta 3 o más sube tu combo, con su letrero y lo que da (js/comun/combos/combos.js)
@@ -66,8 +66,8 @@ function ppPremioGordo(T, r) {
   if (ppPulsarActivo(T.d) && !ppPulsarPremio('cofre', da)) return;   // con la nueva dificultad, solo si lo tocaste antes
   ppFxHabilidad('cofre'); play('ppPremio');
   PP_ATAQUE_FX.luce('cofre', vida ? 'corazones' : 'toques');   // solo se ve: a los corazones o a los toques (js/comun/ataques/ataques-fx.js)
-  if (vida) { SAVE.cofreHoy++; ppSumaVida(1); ppFxCura(1); ppFlota(tr('¡PREMIO DOBLE!'), 270, 275, '#ff8a2a'); }
-  else { T.limite++; ppFlota(ppTextoMasToque(PP_SLIMES.cofre.nombre), 270, 275, '#ff8a2a'); }   // con su motivo (tarea #182)
+  if (vida) { SAVE.cofreHoy++; ppSumaVida(1); ppFxCura(1); ppFlota(tr('¡PREMIO DOBLE!'), null, 'abajo', '#ff8a2a'); }
+  else { T.limite++; ppFlota(ppTextoMasToque(PP_SLIMES.cofre.nombre), null, 'abajo', '#ff8a2a'); }   // con su motivo (tarea #182)
 }
 // lo que pasa después de cualquier toque (del jugador o de un amigo): castigos, cargar a los que saltan y acabar el nivel
 function ppTrasToque(T, i, r) {

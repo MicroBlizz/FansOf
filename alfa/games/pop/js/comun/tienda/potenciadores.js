@@ -85,10 +85,10 @@ function ppPulsaAyuda(k) {
   if (k === 'martillo' || k === 'bomba') {
     if (T.parado) return;
     PP_AYUDA.modo = PP_AYUDA.modo === k ? null : k; T.habModo = null;   // se elige la burbuja con el siguiente toque (otra pulsación, cancela)
-    if (PP_AYUDA.modo) ppFlota(k === 'martillo' ? tr('Toca la burbuja en la que quieras hacer pop') : tr('Toca dónde quieres la bomba'), 270, 240, '#ff8a2a');
+    if (PP_AYUDA.modo) ppFlota(k === 'martillo' ? tr('Toca la burbuja en la que quieras hacer pop') : tr('Toca dónde quieres la bomba'), null, 'medio', '#ff8a2a');
     ppBarraAyudas(); return;
   }
-  if (k === 'toques3') { ppConfirmaAyuda(k, ppIcono('i-toques3', 70, '#3a8ee6'), () => { if (ppGastaAyuda(k)) { T.limite += 3; T.parado = false; ppFlota(tr('+{n} toques', { n: 3 }), 270, 240, '#3a8ee6'); play('ppPremio'); } ppBarraAyudas(); }, ppCierra); return; }   // tarea 438
+  if (k === 'toques3') { ppConfirmaAyuda(k, ppIcono('i-toques3', 70, '#3a8ee6'), () => { if (ppGastaAyuda(k)) { T.limite += 3; T.parado = false; ppFlota(tr('+{n} toques', { n: 3 }), null, 'medio', '#3a8ee6'); play('ppPremio'); } ppBarraAyudas(); }, ppCierra); return; }   // tarea 438
   if (k === 'deshacer') { ppNimDeshacer(false); return; }
   if (k === 'pista') ppNimPista();
 }
@@ -134,12 +134,12 @@ function ppNimDeshacer(trasPerder) {
   // en tu turno: la foto de ahora es la del turno en curso; se vuelve a la anterior. Tras perder, al último turno tuyo desde el que aún
   // se podía ganar (js/comun/partida/deshacer-nim.js), y Lola marca gratis la jugada buena: pagar sirve de verdad (Pepins, 18-11-2026)
   const fotos = N.fotos || [], k = trasPerder ? ppNimVuelta(T) : fotos.length - 2, destino = fotos[k];
-  if (!destino) { ppFlota(tr('Aún no hay nada que deshacer'), 270, 240, '#ff6ec7'); return; }
+  if (!destino) { ppFlota(tr('Aún no hay nada que deshacer'), null, 'medio', '#ff6ec7'); return; }
   if (!ppPagaDeshacer(T, trasPerder)) return;
   fotos.length = k + 1;
   ppNimVuelveA(T, destino);
   if (trasPerder) { ppCierra(); PP_TRAMOS_PARTIDA.sigue(T); ppSumaVida(1); ppFxCura(1); ppMarcaDentro(true); }
-  ppFlota(tr('¡Deshecho!'), 270, 240, '#4fc964'); play('ppCura');
+  ppFlota(tr('¡Deshecho!'), null, 'medio', '#4fc964'); play('ppCura');
   if (trasPerder) ppNimMarcaGanadora(T);
   ppNimBoton(); ppBarraAyudas();
 }
@@ -173,7 +173,7 @@ function ppNimMarcaGanadora(T) {
   if (!j) return false;
   const [y, k] = j, sitios = ppNimSitios(T, y, k);
   T.nim.pistaNim = sitios; ppNimPistaLuce(T.nim); play('ppPista');
-  ppFlota(k === 1 ? tr('Lola: «Haz pop en 1 de esta fila»') : tr('Lola: «Haz pop en {n} de esta fila»', { n: k }), 270, 240, '#3a8ee6');
+  ppFlota(k === 1 ? tr('Lola: «Haz pop en 1 de esta fila»') : tr('Lola: «Haz pop en {n} de esta fila»', { n: k }), null, 'medio', '#3a8ee6');
   return true;
 }
 // la jugada que gana desde aquí (fila y cuántas), o null si no hay ninguna (vas perdiendo)
@@ -201,7 +201,7 @@ function ppNimPista() {
   if (N.motor) { ppDcPista(T); return; }   // los duelos nuevos (js/comun/nim/duelo-cruz.js)
   if (N.esta.length) { ppNimPistaFila(T, N); return; }   // a mitad de turno
   const j = ppNimGanadora(ppFilasDuelo(T));
-  if (!j) { ppFlota(tr('Lola: «Ahora no hay jugada segura… ¡a ver si se equivoca!»'), 270, 240, '#ff8a2a'); return; }
+  if (!j) { ppFlota(tr('Lola: «Ahora no hay jugada segura… ¡a ver si se equivoca!»'), null, 'medio', '#ff8a2a'); return; }
   if (!ppPagaPista(N)) return;
   ppNimMarcaGanadora(T);
   ppBarraAyudas();
@@ -209,13 +209,13 @@ function ppNimPista() {
 // la Pista a mitad de turno (ya has reventado en una fila): cuántas MÁS de esa fila, o pulsar ¡LISTO! ya, o que con esa fila ya no se gana
 function ppNimPistaFila(T, N) {
   const f = ppFilasDuelo(T), y = N.fila;
-  if (f.some(v => v) && !ppNimGana(f)) { if (!ppPagaPista(N)) return; N.pistaNim = []; ppNimPistaLuce(N); play('ppPista'); ppFlota(tr('Lola: «¡Así está perfecto! Pulsa ¡LISTO!»'), 270, 240, '#3a8ee6'); ppBarraAyudas(); return; }
+  if (f.some(v => v) && !ppNimGana(f)) { if (!ppPagaPista(N)) return; N.pistaNim = []; ppNimPistaLuce(N); play('ppPista'); ppFlota(tr('Lola: «¡Así está perfecto! Pulsa ¡LISTO!»'), null, 'medio', '#3a8ee6'); ppBarraAyudas(); return; }
   const k = ppNimCuantasMas(f, y);
-  if (!k) { ppFlota(tr('Lola: «Con esta fila ya no se puede ganar. Prueba Deshacer.»'), 270, 240, '#ff8a2a'); return; }
+  if (!k) { ppFlota(tr('Lola: «Con esta fila ya no se puede ganar. Prueba Deshacer.»'), null, 'medio', '#ff8a2a'); return; }
   if (!ppPagaPista(N)) return;
   const sitios = ppNimSitios(T, y, k);
   N.pistaNim = sitios; ppNimPistaLuce(N); play('ppPista');
-  ppFlota(k === 1 ? tr('Lola: «Haz pop en 1 más de esta fila»') : tr('Lola: «Haz pop en {n} más de esta fila»', { n: k }), 270, 240, '#3a8ee6');
+  ppFlota(k === 1 ? tr('Lola: «Haz pop en 1 más de esta fila»') : tr('Lola: «Haz pop en {n} más de esta fila»', { n: k }), null, 'medio', '#3a8ee6');
   ppBarraAyudas();
 }
 // cuántas más de la fila y hay que reventar para dejar al rival perdiendo (0: ninguna vale)
@@ -229,7 +229,7 @@ function ppAntesDeEmpezar(T) {
   if (!fallos || T.nim || T.d.tutorial) return;
   const t = ppAbre(`<h2>${tr('¿Una ayudita?')}</h2><p class="pp-sub">${tr('Este nivel se te resiste. Empieza con 3 toques más.')}</p>`);
   const n = ppTengo('toques3');
-  const da = () => { if (ppGastaAyuda('toques3', () => ppAntesDeEmpezar(T))) { ppCierra(); T.limite += 3; ppFlota(tr('+{n} toques', { n: 3 }), 270, 240, '#3a8ee6'); play('ppPremio'); ppBarraAyudas(); } };
+  const da = () => { if (ppGastaAyuda('toques3', () => ppAntesDeEmpezar(T))) { ppCierra(); T.limite += 3; ppFlota(tr('+{n} toques', { n: 3 }), null, 'medio', '#3a8ee6'); play('ppPremio'); ppBarraAyudas(); } };
   const b = ppBoton('', 'pp-btn', () => ppConfirmaAyuda('toques3', ppEsc(tr('+3 TOQUES')), da, () => ppAntesDeEmpezar(T)));   // tarea 438
   b.innerHTML = `${tr('+3 TOQUES')} · ${n ? tr('tienes {n}', { n }) : ppPerlasPrecioHtml(PP_CFG.ayudas.toques3.perlas, 26)}`;
   t.appendChild(b);

@@ -23,7 +23,7 @@ const PP_ATAQUE_FX = (() => {
   function limpia() { estado.parts = []; estado.puntos = []; estado.golpes = []; estado.brillos = []; estado.marca = null; }
   // un vuelo nuevo (lo crea ppFxVuelo): lleva su ataque
   function prepara(v, n) { v.ataque = ataqueDe(v.id); v.acc = 0; v.n = n; }
-  const caja = () => ({ ancho: 540, alto: PP_V.H });
+  const caja = () => { const A = PP_DISPOSICION.avisos(PP_V); return { ancho: A.ancho, alto: A.alto }; };
   function punto(v) {
     const a = { x: v.x0, y: v.y0 }, b = { x: v.x1, y: v.y1 }, u = v.t / v.dur;
     return v.luce ? PP_ATAQUE_DESTINO.ruta(v.ataque.vuelo, a, b, u, caja(), undefined, contexto(v)) : PP_ATAQUE.ruta(v.ataque.vuelo, a, b, u, contexto(v));
@@ -108,7 +108,7 @@ const PP_ATAQUE_FX = (() => {
   function origen(id, T) {
     if (id === 'ceo' && pantalla() === 'duelo') return { x: 400, y: 100 };
     const k = !T.nim && pantalla() === 'sala' ? ppEquipoNivel(T.d).indexOf(id) : -1;
-    if (k < 0) return { x: 270, y: PP_V.H + 20 };
+    if (k < 0) return { x: PP_DISPOSICION.avisos(PP_V).x, y: PP_V.H + 20 };
     const [x, y] = ppHuecoEquipo(k, T.n);
     return { x, y };
   }

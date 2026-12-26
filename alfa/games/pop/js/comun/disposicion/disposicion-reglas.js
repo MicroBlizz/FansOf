@@ -49,8 +49,16 @@ const PP_DISPOSICION = Object.freeze((() => {
     };
   }
 
+  // los avisos que flotan en el nivel y en el camino: su centro y las alturas con nombre; `cura`, de dónde salen las chispas de un corazón
+  const avisosVertical = (W, H) => ({
+    x: W / 2, ancho: W, alto: H,
+    y: { corazones: 205, medio: 240, abajo: 275, bajo: 300, monedas: 330 },
+    cura: { desde: 60, hasta: 200, y: 92 },
+  });
+
   /* ---------- por forma ---------- */
-  const FORMAS = Object.freeze(Object.assign(Object.create(null), { vertical: Object.freeze({ lienzo: lienzoVertical, sitios: vertical }) }));   // sin prototipo: 'toString' no es una forma
+  const VERTICAL = Object.freeze({ lienzo: lienzoVertical, sitios: vertical, avisos: avisosVertical, camino: (W, H) => ppCaminoVertical(W, H) });
+  const FORMAS = Object.freeze(Object.assign(Object.create(null), { vertical: VERTICAL }));   // sin prototipo: 'toString' no es una forma
   function deForma(forma) {
     if (FORMAS[forma]) return FORMAS[forma];
     const e = new Error('PP_DISPOSICION: forma desconocida: ' + forma);
@@ -67,5 +75,14 @@ const PP_DISPOSICION = Object.freeze((() => {
     if (guardados.forma !== forma || guardados.W !== W || guardados.H !== H) guardados = { forma, W, H, porN: [] };
     return guardados.porN[n] || (guardados.porN[n] = sitios({ forma, W, H, n }));
   }
-  return { lado, lienzo, sitios, de };
+  // lo que no depende del tablero (los avisos y el camino), guardado mientras la vista no cambie
+  function porVista(cual) {
+    let visto = { forma: '', W: 0, H: 0, v: null };
+    return vista => {
+      const { forma = 'vertical', W = ANCHO, H = ALTO } = vista;
+      if (visto.forma !== forma || visto.W !== W || visto.H !== H) visto = { forma, W, H, v: congela(deForma(forma)[cual](W, H)) };
+      return visto.v;
+    };
+  }
+  return { lado, lienzo, sitios, de, avisos: porVista('avisos'), camino: porVista('camino') };
 })());

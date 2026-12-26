@@ -98,7 +98,7 @@ function ppEscTrasToque(T, r) {
 // la burbuja se escapa: deja de brillar con un «puf» y se dice (la burbuja de debajo sigue ahí, normal)
 function ppEscSeVa(b) {
   b.ido = { t0: null };
-  ppFlota(tr('¡La burbuja arcoíris se ha escapado!'), 270, 240, '#ff6ec7'); play('ppEscapa');
+  ppFlota(tr('¡La burbuja arcoíris se ha escapado!'), null, 'medio', '#ff6ec7'); play('ppEscapa');
 }
 // el compañero sale de un salto con chispas pastel y se gana con su aviso («¡Nuevo compañero: X!» o «+1 X repetido»). También lo
 // captura así la red (js/comun/coleccion/escondidos-duelo.js)

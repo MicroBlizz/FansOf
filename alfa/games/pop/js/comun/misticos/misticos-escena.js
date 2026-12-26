@@ -33,7 +33,7 @@ const PP_MIS_ESCENA = (() => {
     estado.reloj = setTimeout(() => {
       if (estado.capa !== capa) return;
       if (t.vuela) {
-        capa.style.setProperty('--pp-mis-dx', Math.round(destino[0] - 270) + 'px'); capa.style.setProperty('--pp-mis-dy', Math.round(destino[1] - PP_V.H * 0.4) + 'px');
+        capa.style.setProperty('--pp-mis-dx', Math.round(destino[0] - PP_DISPOSICION.avisos(PP_V).x) + 'px'); capa.style.setProperty('--pp-mis-dy', Math.round(destino[1] - PP_V.H * 0.4) + 'px');
         capa.classList.add('pp-mis-vuela');
       }
       estado.reloj = setTimeout(() => { if (estado.capa !== capa) return; cancela(); alLlegar(); }, t.vuela);
@@ -55,9 +55,10 @@ const PP_MIS_ESCENA = (() => {
   }
   // un destello dorado y `n` monedas y estrellas que caen por todo el ancho (una capa con CSS que se quita sola)
   function caeLluvia(n) {
+    const paso = (PP_DISPOSICION.avisos(PP_V).ancho - 20) / 100;
     if (estado.lluvia) estado.lluvia.remove();
     const capa = document.createElement('div');
-    capa.id = 'pp-mis-lluvia'; capa.innerHTML = '<i class="pp-mis-flash"></i>' + Array.from({ length: n }, (_, k) => `<img style="left:${Math.round(((k * 37) % 100) * 5.2)}px;animation-delay:${(k % 9) * 60}ms" src="${ppDibujoRuta('fx-' + (k % 3 ? 'moneda' : 'estrella'))}" alt="">`).join('');
+    capa.id = 'pp-mis-lluvia'; capa.innerHTML = '<i class="pp-mis-flash"></i>' + Array.from({ length: n }, (_, k) => `<img style="left:${Math.round(((k * 37) % 100) * paso)}px;animation-delay:${(k % 9) * 60}ms" src="${ppDibujoRuta('fx-' + (k % 3 ? 'moneda' : 'estrella'))}" alt="">`).join('');
     $pp('#pp-ui').appendChild(capa); estado.lluvia = capa;
     setTimeout(() => { capa.remove(); if (estado.lluvia === capa) estado.lluvia = null; }, 1800);
   }

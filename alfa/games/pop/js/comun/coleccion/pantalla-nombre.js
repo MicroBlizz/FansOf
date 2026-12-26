@@ -21,7 +21,7 @@ async function ppNombreGuarda(campo, aviso, boton) {
   try {
     const r = await ppNombreCambia(campo.value);
     if (!r.ok) { play('deny'); aviso.textContent = ppNombreAviso(r); aviso.classList.add('malo'); return; }
-    play('ppPremio'); ppFlota(tr('Ahora te llamas {n}', { n: r.nombre }), 270, 300, '#4fc964');
+    play('ppPremio'); ppFlota(tr('Ahora te llamas {n}', { n: r.nombre }), null, 'bajo', '#4fc964');
     if (campo.isConnected) ppVentanaPerfil();   // si mientras contestaba el servidor ya se fue de esta ventana, no se le lleva al perfil
   } finally { ppNombreOcupado = false; boton.disabled = false; }
 }

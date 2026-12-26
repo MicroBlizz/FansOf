@@ -12,7 +12,7 @@ function ppAntesDeVender(siVende, alNo) {
   const d = ppEdadDecide();
   if (d === 'vende') { siVende(); return; }
   if (d === 'pregunta') { ppEdadPide(siVende, alNo); return; }
-  ppFlota(tr('Las compras no están disponibles para menores'), 270, 300, '#ff6ec7');
+  ppFlota(tr('Las compras no están disponibles para menores'), null, 'bajo', '#ff6ec7');
   if (alNo) alNo();
 }
 function ppEdadRespuesta(texto, siAdulto, alNo) {

@@ -8,12 +8,12 @@
 // al entrar en un nivel de Pesadilla: T.habP = { usados: { id: veces que ya ha ayudado }, foto } y las ayudas que actúan solas
 function ppHabEntraPesadilla(T, d) {
   T.habP = { usados: {}, foto: null };
-  let y = 275;
+  let fila = 0;   // los avisos, uno debajo de otro
   for (const id of ppHabEquipo(d)) {
     const fx = ppFxDe(id), txt = ppHabAlEmpezarLO(T, fx);
     if (!txt) continue;
     T.habP.usados[id] = 1; ppFxHabilidad(id); PP_ATAQUE_FX.luce(id);   // luce: su ataque hacia lo que toca, solo se ve (js/comun/ataques/ataques-fx.js)
-    ppFlota(txt, 270, y, '#3a8ee6'); y += 35;
+    ppFlota(txt, null, ['abajo', 35 * fila++], '#3a8ee6');
   }
 }
 // lo que hace uno al empezar (y el texto que sale), o null si el suyo es de botón (o no es de Pesadilla)
@@ -68,23 +68,23 @@ const ppHabLibre = T => !!T && !T.hecho && !T.parado && !ppCortActiva();
 function ppHabDeshazLO(id) {
   const T = PP_P && PP_P.T; if (!ppHabLibre(T)) return;
   const r = PP_HAB.vuelve(T.habP.foto);
-  if (!r.ok) { ppFlota(tr('Aún no hay nada que deshacer'), 270, 240, '#ff6ec7'); return; }
+  if (!r.ok) { ppFlota(tr('Aún no hay nada que deshacer'), null, 'medio', '#ff6ec7'); return; }
   Object.assign(T, r.tablero, { habModo: null }); PP_PES_APP.deshace(T, T.habP.foto); PP_PES_R3_APP.deshace(T, T.habP.foto);   // el toque deshecho sale también del mejor intento y la Tirita vuelve a como estaba
   T.habP.usados[id] = (T.habP.usados[id] || 0) + 1; T.habP.foto = null;
   PP_FX.celdas = {}; for (let i = 0; i < T.up.length; i++) if (T.mask[i]) PP_FX.celdas[i] = { t: 0, dir: T.up[i] ? 'sube' : 'pop', demora: 0 };
-  ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); ppFlota(tr('¡Deshecho!'), 270, 240, '#4fc964'); play('ppCura');
+  ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); ppFlota(tr('¡Deshecho!'), null, 'medio', '#4fc964'); play('ppCura');
   ppBarraAyudas();
 }
 // Volteo: el botón pone a elegir burbuja (otra pulsación, lo cancela); el siguiente toque la voltea
 function ppHabEligeVolteo(id) {
   const T = PP_P && PP_P.T; if (!ppHabLibre(T)) return;
   T.habModo = T.habModo === id ? null : id; PP_AYUDA.modo = null;
-  if (T.habModo) ppFlota(tr('Toca la burbuja a la que quieras dar la vuelta'), 270, 240, '#ff8a2a');
+  if (T.habModo) ppFlota(tr('Toca la burbuja a la que quieras dar la vuelta'), null, 'medio', '#ff8a2a');
   ppBarraAyudas();
 }
 function ppHabVoltea(T, i) {
   const id = T.habModo, r = PP_HAB.voltea(T.up, T.mask, i, up => ppResuelveLO(T.n, T.mask, up, T.reg));
-  if (!r.ok) { if (r.error === 'sin_solucion') ppFlota(tr('Esa no: así no se podría ganar'), 270, 240, '#ff6ec7'); return; }
+  if (!r.ok) { if (r.error === 'sin_solucion') ppFlota(tr('Esa no: así no se podría ganar'), null, 'medio', '#ff6ec7'); return; }
   T.habModo = null; T.habP.usados[id] = (T.habP.usados[id] || 0) + 1;
   T.up = r.up; T.sol = r.sol; if (!r.sube) T.pops++;
   T.hecho = ppResuelto(T);

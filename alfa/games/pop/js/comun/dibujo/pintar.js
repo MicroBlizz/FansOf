@@ -4,6 +4,7 @@
 'use strict';
 const PP_V = { W: 540, H: 960, forma: 'vertical', sc: 1, dpr: 1 };
 const ppSitios = n => PP_DISPOSICION.de(PP_V, n);   // los sitios de ahora (guardados mientras el lienzo no cambie)
+const ppCamino = () => PP_DISPOSICION.camino(PP_V);   // los del camino (disposicion-camino-reglas.js)
 const PP_FUENTE = "'Fredoka', 'Arial Rounded MT Bold', sans-serif";   // redondita y gordita (kawaii); Google Fonts
 const PP_LETRA = 0.74;   // Fredoka es más ancha que la letra pixelada de antes: todos los tamaños se multiplican por esto
 /* ---------- geometría del tablero ---------- */
@@ -204,14 +205,14 @@ function ppPintaFlota(c, x) {
   else ppPintaBocadillo(c, x);
   c.restore();
 }
-// el bocadillo de un duelo (tarea 805): blanco, con borde y letra de color, quieto y centrado en (270, y) para que se lea entero
+// el bocadillo de un duelo (tarea 805): blanco, con borde y letra de color, quieto y centrado a lo ancho para que se lea entero
 function ppPintaBocadillo(c, x) {
   const B = PP_FLOTA.bocadillo;
   c.font = `700 ${Math.round(x.tam * PP_LETRA)}px ${PP_FUENTE}`;
   const lineas = ppPartirLineas(x.s, PP_FLOTA.anchoDuelo, s => c.measureText(s).width), alto = x.tam * PP_LETRA * 1.2;
-  const h = lineas.length * alto + B.margen * 2, y0 = x.y - h / 2, x0 = 270 - B.ancho / 2;
+  const h = lineas.length * alto + B.margen * 2, y0 = x.y - h / 2, cx = PP_DISPOSICION.avisos(PP_V).x, x0 = cx - B.ancho / 2;
   c.fillStyle = B.fondo; c.strokeStyle = B.borde; c.lineWidth = 6; c.beginPath(); c.roundRect(x0, y0, B.ancho, h, B.radio); c.fill(); c.stroke();
-  lineas.forEach((l, j) => ppTexto(c, l, 270, y0 + B.margen + alto * (j + 0.5), x.tam, B.letra, 'center', B.fondo));
+  lineas.forEach((l, j) => ppTexto(c, l, cx, y0 + B.margen + alto * (j + 0.5), x.tam, B.letra, 'center', B.fondo));
 }
 // como ppTexto, pero si no cabe en `ancho` la letra encoge (tarea #129)
 function ppTextoCabe(c, s, x, y, tam, ancho, col, borde) {

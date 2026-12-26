@@ -66,7 +66,7 @@ const PP_PES_APP = (() => {
     if (!filas.length) return;
     filas.forEach(y => E.filas.add(y)); T.limite += filas.length;
     ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); play('ppPremio');
-    ppFlota(filas.length === 1 ? tr('¡Fila hundida! +1 toque') : tr('¡Filas hundidas! +{n} toques', { n: filas.length }), 270, 275, '#3a8ee6');
+    ppFlota(filas.length === 1 ? tr('¡Fila hundida! +1 toque') : tr('¡Filas hundidas! +{n} toques', { n: filas.length }), null, 'abajo', '#3a8ee6');
   }
   // Repetición: apunta el toque en el intento que corre
   function anota(T, i) {

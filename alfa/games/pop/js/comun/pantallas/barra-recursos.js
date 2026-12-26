@@ -117,7 +117,7 @@ function ppBarraNombreMundo(c, texto, y, borde, estrellas) {
   c.font = `700 ${Math.round(28 * PP_LETRA)}px ${PP_FUENTE}`;
   const tam = PP_BARRA_REGLAS.tamNombre(28, c.measureText(texto).width, anchoChip);   // un nombre largo encoge para no pisar los botones de los lados
   c.font = `700 ${Math.round(tam * PP_LETRA)}px ${PP_FUENTE}`;
-  const anchoNombre = c.measureText(texto).width, sitio = PP_BARRA_REGLAS.nombreConEstrella(anchoNombre, anchoChip, 270);
+  const anchoNombre = c.measureText(texto).width, sitio = PP_BARRA_REGLAS.nombreConEstrella(anchoNombre, anchoChip, ppCamino().cx);
   ppTexto(c, texto, sitio.xNombre, y, tam, '#fff', 'center', borde);
   c.beginPath(); c.roundRect(sitio.xChip, y - 14, anchoChip, 28, 14); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#f6d36a'; c.stroke();
   ppEstrella(c, sitio.xChip + 17, y, 26, true);

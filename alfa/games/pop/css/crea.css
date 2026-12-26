@@ -26,12 +26,15 @@
 .pp-crea-texto { margin: 0; padding: 6px 20px; border-radius: 24px; background: #fff; color: #7a2a5a; font-size: 24px; font-weight: 700; }
 .pp-crea-copia { max-width: 100%; box-sizing: border-box; font-size: 18px; overflow-wrap: anywhere; user-select: text; }
 /* el tamaño (tarea 986) y los huecos (tarea 988) */
-.pp-crea-tamanos { display: flex; gap: 12px; margin: 6px 0 4px; }
-#pp-ui .pp-crea-tamanos > button { width: 180px; height: 44px; margin: 0; padding: 0; background: #e6f4ff; border: 4px solid #9fd4ff; border-radius: 22px; color: #1c5f99; font-family: inherit; font-size: 22px; font-weight: 700; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
+.pp-crea-tamanos { display: flex; gap: 8px; margin: 6px 0 4px; }
+#pp-ui .pp-crea-tamanos > button { position: relative; width: 90px; height: 56px; margin: 0; padding: 0; background: #e6f4ff; border: 4px solid #9fd4ff; border-radius: 20px; color: #1c5f99; font-family: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; line-height: 1.05; cursor: pointer; }
+.pp-crea-tamanos b { font-size: 22px; }
+.pp-crea-tamanos small { font-size: 15px; }
+.pp-crea-tamanos svg { position: absolute; right: -5px; top: -9px; }
 #pp-ui .pp-crea-tamanos > button.pp-puesto { background: #3f9fe0; border-color: #2a7fbd; color: #fff; }
-#pp-ui #pp-crea-huecos { position: absolute; left: 0; right: 0; top: 130px; display: flex; justify-content: center; gap: 10px; }
+#pp-ui #pp-crea-huecos { position: absolute; left: 0; right: 0; top: 130px; display: flex; justify-content: safe center; gap: 10px; padding: 0 14px; overflow-x: auto; scrollbar-width: none; pointer-events: auto; touch-action: pan-x; }
 #pp-ui #pp-crea-huecos[hidden] { display: none; }
-#pp-ui .pp-crea-hueco { min-width: 56px; height: 46px; padding: 0 10px; display: flex; align-items: center; justify-content: center; gap: 6px; background: #fff; border: 4px solid #ffd1e6; border-radius: 23px;
+#pp-ui .pp-crea-hueco { flex: none; min-width: 56px; height: 46px; padding: 0 10px; display: flex; align-items: center; justify-content: center; gap: 6px; background: #fff; border: 4px solid #ffd1e6; border-radius: 23px;
   font-family: inherit; font-size: 24px; font-weight: 700; color: #7a2a5a; cursor: pointer; }
 #pp-ui .pp-crea-hueco.pp-puesto { border-color: #ff4fa0; background: #fff0c9; }
 #pp-ui .pp-crea-hueco.pp-mas { background: #ffe27a; border-color: #e0a100; font-size: 22px; }
@@ -44,6 +47,6 @@
 #pp-ui.pp-crea-corto .pp-crea-pieza { height: 82px; }
 #pp-ui.pp-crea-corto .pp-crea-pieza .pp-ico, #pp-ui.pp-crea-corto .pp-crea-pieza i { width: 40px !important; height: 40px !important; }   /* el dibujo trae su tamaño puesto */
 #pp-ui.pp-crea-corto .pp-crea-tamanos { margin: 3px 0 2px; }
-#pp-ui.pp-crea-corto .pp-crea-tamanos > button { height: 38px; }
+#pp-ui.pp-crea-corto .pp-crea-tamanos > button { height: 46px; }
 #pp-ui.pp-crea-corto .pp-crea-texto { font-size: 20px; padding: 2px 16px; }
 #pp-ui.pp-crea-corto .pp-crea-caja > .pp-btn { padding-top: 8px; padding-bottom: 8px; }

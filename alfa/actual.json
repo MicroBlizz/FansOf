@@ -1,8 +1,8 @@
 {
- "build": 2095,
- "hash": "eba729f",
- "fecha": "2026-12-26T03:41:17Z",
- "mensaje": "Pop: los tableros de la región 5 ya están pedidos (no repetirlos)",
+ "build": 2096,
+ "hash": "3d901bd",
+ "fecha": "2026-12-26T04:21:22Z",
+ "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

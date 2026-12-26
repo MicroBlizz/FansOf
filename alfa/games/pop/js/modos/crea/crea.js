@@ -16,7 +16,7 @@ function ppCreaAbre() {
   if (PP_CARGA.espera(PP_CARGA.deMundo(0), ppCreaAbre)) return;
   SAVE.crea = PP_CREA_R.estado(SAVE.crea);
   PP_CREA = { fase: 'pinta', paso: 'pinta', cat: 'f', dibujo: PP_CREA_R.dibujoDe(SAVE.crea), herramienta: 'normal', T: null, minimo: null, reto: null, pintando: false };
-  PP_POPS_JUEGO.alDia(); ppCierra(); ppIrA('crea'); ppCreaPinta(); ppTutorial('crea');
+  PP_CREA_ZOOM.empieza(); PP_POPS_JUEGO.alDia(); ppCierra(); ppIrA('crea'); ppCreaPinta(); ppTutorial('crea');
 }
 function ppCreaSal() { PP_CREA = null; $pp('#pp-crea').hidden = true; $pp('#pp-crea-huecos').hidden = true; ppCierra(); ppIrA('titulo'); }
 // deja de jugar y vuelve a pintar (con lo que haya en el dibujo)
@@ -42,24 +42,26 @@ function ppCreaCuenta() {
 function ppCreaJuega(reto = null) {
   const C = PP_CREA;
   C.fase = 'juega'; C.reto = reto; PP_FX.celdas = {}; PP_FX.parts = []; C.vuelos = [];
-  ppCreaRehaz(); ppCierra(); ppCreaPanel(); ppFxEntraSala(C.T);
+  PP_CREA_ZOOM.empieza(); ppCreaRehaz(); ppCierra(); ppCreaPanel(); ppFxEntraSala(C.T);
   if (C.T.esp.includes(PP_ESP.cohete)) ppCreaCoheteLola();
 }
 /* ---------- los toques del lienzo (los llama js/principal.js) ---------- */
-function ppCreaAbajo(lx, ly) {
+function ppCreaAbajo(lx, ly, id = 0, t = 0) {
   if (Math.hypot(lx - PP_CREA_X.x, ly - PP_CREA_X.y) <= PP_CREA_X.r + 6) { play('select'); ppCreaSal(); return; }
-  if (PP_CREA.fase === 'juega') { ppCreaPop(ppCeldaEn(ppGeom(PP_CREA.T.n), lx, ly)); return; }
-  if (PP_CREA.paso !== 'pinta') return;   // decorando, el tablero solo se mira
-  PP_CREA.pintando = true; ppCreaMueve(lx, ly);
+  if (PP_CREA_ZOOM.abajo(id, lx, ly, t)) return;   // jugando o decorando, o con dos dedos (js/modos/crea/crea-zoom.js)
+  if (PP_CREA.fase !== 'pinta' || PP_CREA.paso !== 'pinta') return;
+  PP_CREA.pintando = true; ppCreaMueve(lx, ly, id);
 }
-function ppCreaMueve(lx, ly) {
-  const C = PP_CREA; if (!C || C.fase !== 'pinta' || !C.pintando) return;
-  const d = PP_CREA_R.pinta(C.dibujo, ppCeldaEn(ppGeom(PP_CREA_R.ladoDe(C.dibujo)), lx, ly), C.herramienta);
+function ppCreaMueve(lx, ly, id = 0) {
+  const C = PP_CREA; if (!C || PP_CREA_ZOOM.mueve(id, lx, ly) || C.fase !== 'pinta' || !C.pintando) return;
+  const n = PP_CREA_R.ladoDe(C.dibujo), b = ppCreaCaja(n);
+  if (lx < b.x || ly < b.y || lx >= b.x + b.lado || ly >= b.y + b.lado) return;   // fuera de la ventana no hay burbujas a la vista
+  const d = PP_CREA_R.pinta(C.dibujo, ppCeldaEn(ppGeom(n), lx, ly), C.herramienta);
   if (d === C.dibujo) return;
   C.dibujo = d; PP_FX.celdas = {}; ppCreaRehaz(); play('select');
 }
-function ppCreaArriba() {
-  const C = PP_CREA; if (!C || !C.pintando) return;
+function ppCreaArriba(id = 0, t = 0) {
+  const C = PP_CREA; if (!C || PP_CREA_ZOOM.arriba(id, t) || !C.pintando) return;
   C.pintando = false;
   SAVE.crea = PP_CREA_R.guarda(SAVE.crea, C.dibujo); ppGuarda();
   ppCreaCuenta(); ppCreaPanel();
@@ -132,7 +134,10 @@ function ppCreaPintaBurbujas(c, t) {
 function ppPintaCrea(c, t) {
   const { fondo, flota } = ppCreaEscena();
   ppPintaFondo(c, fondo, t, false, flota);
+  c.save(); PP_CREA_ZOOM.recorta(c);
   if (PP_CREA.fase === 'pinta') ppCreaPintaBurbujas(c, t); else { ppPintaTablero(c, PP_CREA.T, t); ppCreaCohetePinta(c, t); }
+  c.restore();
+  PP_CREA_ZOOM.pintaMini(c); PP_CREA_ZOOM.pintaPista(c, t);
   ppPintaFranja(c, tr(PP_CREA.reto ? 'RETO' : 'CREA TU NIVEL'), '#ff77b4', '#a8326c');
   ppPintaEfectos(c, t);
 }

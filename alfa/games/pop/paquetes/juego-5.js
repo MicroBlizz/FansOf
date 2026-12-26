@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 119 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 120 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · MUNDO DE NIEVE, el catálogo de los exclusivos (tarea 857): dónde vive de verdad cada exclusivo del evento (js/comun/evento/evento.js). Lo apunta ppEventoEntregaExclusivo
 // (evento-entrega.js) en SAVE.evento.exclusivos y de ahí sale lo que se tiene:
 // · 'marco:acebo' es el marco `acebo` del perfil y 'avatar:duende', la pegatina `duende` (el avatar premiable más sencillo: el personaje del perfil es un amigo del álbum con sus cifras de
@@ -10225,9 +10225,19 @@ PP_MODOS.apunta('diario', {
 // dentro de un enlace (sin servidor): ?nivel=<casillas en base 36>-<toques a igualar>&de=<nombre>. Dominio puro; lo conecta js/modos/crea/crea.js.
 'use strict';
 const PP_CREA_R = (() => {
-  const LADO = 7, LADO_XL = 10, MINIMO = 6, TOPE_TOQUES = 999, NOMBRE_MAX = 20;
-  // huecos para guardar niveles (tarea 988) y tableros XL (tarea 986), en perlas
-  const HUECOS_GRATIS = 1, HUECOS_TOPE = 5, PRECIO_HUECO = 10, PRECIO_XL = 30;
+  const LADO = 7, LADO_XL = 10, LADO_XXL = 12, LADO_XXXL = 14, LADO_JUMBO = 16, MINIMO = 6, TOPE_TOQUES = 999, NOMBRE_MAX = 20;
+  // huecos para guardar niveles (tarea 988; sin tope para quien juega: el 999 solo protege de un guardado roto) y tableros grandes, en perlas
+  const HUECOS_GRATIS = 1, HUECOS_TOPE = 999, PRECIO_HUECO = 10, PRECIO_XL = 30;
+  // los tamaños: `clave` es dónde se guarda el dibujo en el hueco y `marca` la letra que va delante en el enlace.
+  // Los precios de XXL, XXXL y Jumbo son una propuesta, a falta del sí de Daniel (tarea 996)
+  const TAMANOS = Object.freeze([
+    Object.freeze({ lado: LADO, clave: 'n', marca: '', nombre: '', precio: 0 }),
+    Object.freeze({ lado: LADO_XL, clave: 'x', marca: 'X', nombre: 'XL', precio: PRECIO_XL }),
+    Object.freeze({ lado: LADO_XXL, clave: 'y', marca: 'Y', nombre: 'XXL', precio: 50 }),
+    Object.freeze({ lado: LADO_XXXL, clave: 'z', marca: 'Z', nombre: 'XXXL', precio: 70 }),
+    Object.freeze({ lado: LADO_JUMBO, clave: 'j', marca: 'J', nombre: 'JUMBO', precio: 100 }),
+  ]);
+  const tamano = lado => TAMANOS.find(t => t.lado === lado) || TAMANOS[0];
   // lo que se puede poner en una casilla; la posición en la lista es el número que viaja en el enlace y `esp` el de PP_ESP
   const PIEZAS = Object.freeze([
     Object.freeze({ id: 'vacia', esp: 0 }),
@@ -10238,7 +10248,7 @@ const PP_CREA_R = (() => {
   ]);
   const HERRAMIENTAS = Object.freeze(['normal', 'hielo', 'concha', 'cohete', 'vacia']);
   const vacio = (lado = LADO) => Array(lado * lado).fill(0);
-  const ladoDe = dibujo => (dibujo.length === LADO_XL * LADO_XL ? LADO_XL : LADO);
+  const ladoDe = dibujo => (TAMANOS.find(t => t.lado * t.lado === dibujo.length) || TAMANOS[0]).lado;
   const numero = id => PIEZAS.findIndex(p => p.id === id);
   // el dibujo con esa casilla cambiada (el mismo dibujo si no cambia nada o la casilla o la herramienta no existen)
   function pinta(dibujo, i, herramienta) {
@@ -10252,41 +10262,54 @@ const PP_CREA_R = (() => {
   const tablero = dibujo => ({ lado: ladoDe(dibujo), mask: dibujo.map(v => (v ? 1 : 0)), need: dibujo.map(v => (v ? 1 : 0)), esp: dibujo.map(v => PIEZAS[v].esp) });
   const toquesValen = t => Number.isInteger(t) && t >= 1 && t <= TOPE_TOQUES;
   const nombreLimpio = s => String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, NOMBRE_MAX);
-  // un tablero XL lleva delante una X (el base 36 va en minúsculas)
+  // un tablero grande lleva delante su letra (el base 36 va en minúsculas)
   function codifica(dibujo) {
     let n = 0n;
     for (const v of dibujo) n = n * 5n + BigInt(v);
-    return (ladoDe(dibujo) === LADO_XL ? 'X' : '') + n.toString(36);
+    return tamano(ladoDe(dibujo)).marca + n.toString(36);
   }
   // el dibujo de un código, o null si no es de un tablero que valga
   function descodifica(codigo) {
-    const d = lee(codigo, codigo[0] === 'X' ? LADO_XL : LADO);
+    const d = lee(codigo, (TAMANOS.find(t => t.marca && codigo[0] === t.marca) || TAMANOS[0]).lado);
     return d && vale(d) ? d : null;
   }
-  /* ---------- lo guardado: huecos, XL comprado y el pase de un anuncio ---------- */
-  const hueco = h => ({ n: (h && h.n) || null, x: (h && h.x) || null, t: h && h.t === 'x' ? 'x' : 'n', ...(h && h.a ? { a: h.a } : {}) });
-  // lo guardado puesto en forma: { huecos, extra, act, xl, pase }; el dibujo único de antes pasa al primer hueco
+  /* ---------- lo guardado: huecos, tamaños comprados y el pase de un anuncio ---------- */
+  const hueco = h => {
+    const g = h || {}, t = TAMANOS.some(x => x.clave === g.t) ? g.t : 'n';
+    const dibujos = Object.fromEntries(TAMANOS.map(x => [x.clave, g[x.clave] || null]));
+    return { ...dibujos, t, ...(g.a ? { a: g.a } : {}) };
+  };
+  // lo guardado puesto en forma: { huecos, extra, act, xl, grandes, pase }; el dibujo único de antes pasa al primer hueco.
+  // El XL sigue en `xl`; XXL, XXXL y Jumbo comprados, en `grandes` por su clave
   function estado(guardado) {
     const g = guardado || {}, extra = Math.min(HUECOS_TOPE - HUECOS_GRATIS, Math.max(0, Math.floor(g.extra) || 0));
     const lista = Array.isArray(g.huecos) ? g.huecos : [{ n: g.dibujo }];
     const huecos = Array.from({ length: HUECOS_GRATIS + extra }, (_, i) => hueco(lista[i]));
-    return { huecos, extra, act: Number.isInteger(g.act) && g.act >= 0 && g.act < huecos.length ? g.act : 0, xl: g.xl === true, pase: g.pase === true };
+    const grandes = TAMANOS.slice(2).map(t => t.clave).filter(k => Array.isArray(g.grandes) && g.grandes.includes(k));
+    return { huecos, extra, act: Number.isInteger(g.act) && g.act >= 0 && g.act < huecos.length ? g.act : 0, xl: g.xl === true, grandes, pase: g.pase === true };
   }
   const puedeXL = e => e.xl || e.pase;
+  const puede = (e, lado) => (lado === LADO ? true : lado === LADO_XL ? puedeXL(e) : (e.grandes || []).includes(tamano(lado).clave));
+  const compraTamano = (e, lado) => {
+    if (lado === LADO_XL) return { ...e, xl: true };
+    const { clave } = tamano(lado);
+    return lado === LADO || puede(e, lado) ? e : { ...e, grandes: [...(e.grandes || []), clave] };
+  };
   const quedanHuecos = e => e.huecos.length < HUECOS_TOPE;
   const compraHueco = e => (quedanHuecos(e) ? { ...e, extra: e.extra + 1, huecos: [...e.huecos, hueco()], act: e.huecos.length } : e);
   const elige = (e, i) => (i >= 0 && i < e.huecos.length ? { ...e, act: i } : e);
   const conHueco = (e, cambio) => ({ ...e, huecos: e.huecos.map((h, i) => (i === e.act ? { ...h, ...cambio } : h)) });
-  // cada hueco guarda su dibujo normal y su XL: cambiar de tamaño no borra ninguno
-  const guarda = (e, dibujo) => (ladoDe(dibujo) === LADO_XL ? conHueco(e, { x: codifica(dibujo), t: 'x' }) : conHueco(e, { n: codifica(dibujo), t: 'n' }));
-  const cambiaLado = (e, lado) => conHueco(e, { t: lado === LADO_XL ? 'x' : 'n' });
-  // el dibujo del hueco puesto; sin permiso de XL, el normal. Un código que no valga (a medio pintar) se lee igual
+  // cada hueco guarda un dibujo por tamaño: cambiar de tamaño no borra ninguno
+  const guarda = (e, dibujo) => { const { clave } = tamano(ladoDe(dibujo)); return conHueco(e, { [clave]: codifica(dibujo), t: clave }); };
+  const cambiaLado = (e, lado) => conHueco(e, { t: tamano(lado).clave });
+  // el dibujo del hueco puesto; sin permiso para su tamaño, el normal. Un código que no valga (a medio pintar) se lee igual
   function dibujoDe(e) {
-    const h = e.huecos[e.act], xl = h.t === 'x' && puedeXL(e), lado = xl ? LADO_XL : LADO;
-    return lee((xl ? h.x : h.n) || '', lado) || vacio(lado);
+    const h = e.huecos[e.act], puesto = TAMANOS.find(t => t.clave === h.t) || TAMANOS[0];
+    const t = puede(e, puesto.lado) ? puesto : TAMANOS[0];
+    return lee(h[t.clave] || '', t.lado) || vacio(t.lado);
   }
   function lee(codigo, lado) {
-    const m = /^(X?)([0-9a-z]{1,48})$/.exec(codigo);
+    const m = /^([XYZJ]?)([0-9a-z]{1,120})$/.exec(codigo);
     if (!m) return null;
     let n = [...m[2]].reduce((a, c) => a * 36n + BigInt(parseInt(c, 36)), 0n);
     const d = vacio(lado);
@@ -10322,7 +10345,7 @@ const PP_CREA_R = (() => {
   }
   // cómo queda quien juega un reto frente a la marca
   const resultado = (mios, marca) => (mios < marca ? 'mejor' : mios === marca ? 'igual' : 'peor');
-  return Object.freeze({ LADO, LADO_XL, MINIMO, HUECOS_TOPE, PRECIO_HUECO, PRECIO_XL, estado, puedeXL, quedanHuecos, compraHueco, elige, guarda, cambiaLado, dibujoDe, ladoDe, PIEZAS, HERRAMIENTAS, vacio, pinta, cuantas, vale, tablero, codifica, descodifica, enlace, deUrl, resultado, nombreLimpio, decoLee, decoCodifica, decoDe, guardaDeco });
+  return Object.freeze({ LADO, LADO_XL, LADO_XXL, LADO_XXXL, LADO_JUMBO, TAMANOS, tamano, puede, compraTamano, MINIMO, HUECOS_TOPE, PRECIO_HUECO, PRECIO_XL, estado, puedeXL, quedanHuecos, compraHueco, elige, guarda, cambiaLado, dibujoDe, ladoDe, PIEZAS, HERRAMIENTAS, vacio, pinta, cuantas, vale, tablero, codifica, descodifica, enlace, deUrl, resultado, nombreLimpio, decoLee, decoCodifica, decoDe, guardaDeco });
 })();
 if (typeof module !== 'undefined') module.exports = PP_CREA_R;
 
@@ -10345,7 +10368,7 @@ function ppCreaAbre() {
   if (PP_CARGA.espera(PP_CARGA.deMundo(0), ppCreaAbre)) return;
   SAVE.crea = PP_CREA_R.estado(SAVE.crea);
   PP_CREA = { fase: 'pinta', paso: 'pinta', cat: 'f', dibujo: PP_CREA_R.dibujoDe(SAVE.crea), herramienta: 'normal', T: null, minimo: null, reto: null, pintando: false };
-  PP_POPS_JUEGO.alDia(); ppCierra(); ppIrA('crea'); ppCreaPinta(); ppTutorial('crea');
+  PP_CREA_ZOOM.empieza(); PP_POPS_JUEGO.alDia(); ppCierra(); ppIrA('crea'); ppCreaPinta(); ppTutorial('crea');
 }
 function ppCreaSal() { PP_CREA = null; $pp('#pp-crea').hidden = true; $pp('#pp-crea-huecos').hidden = true; ppCierra(); ppIrA('titulo'); }
 // deja de jugar y vuelve a pintar (con lo que haya en el dibujo)
@@ -10371,24 +10394,26 @@ function ppCreaCuenta() {
 function ppCreaJuega(reto = null) {
   const C = PP_CREA;
   C.fase = 'juega'; C.reto = reto; PP_FX.celdas = {}; PP_FX.parts = []; C.vuelos = [];
-  ppCreaRehaz(); ppCierra(); ppCreaPanel(); ppFxEntraSala(C.T);
+  PP_CREA_ZOOM.empieza(); ppCreaRehaz(); ppCierra(); ppCreaPanel(); ppFxEntraSala(C.T);
   if (C.T.esp.includes(PP_ESP.cohete)) ppCreaCoheteLola();
 }
 /* ---------- los toques del lienzo (los llama js/principal.js) ---------- */
-function ppCreaAbajo(lx, ly) {
+function ppCreaAbajo(lx, ly, id = 0, t = 0) {
   if (Math.hypot(lx - PP_CREA_X.x, ly - PP_CREA_X.y) <= PP_CREA_X.r + 6) { play('select'); ppCreaSal(); return; }
-  if (PP_CREA.fase === 'juega') { ppCreaPop(ppCeldaEn(ppGeom(PP_CREA.T.n), lx, ly)); return; }
-  if (PP_CREA.paso !== 'pinta') return;   // decorando, el tablero solo se mira
-  PP_CREA.pintando = true; ppCreaMueve(lx, ly);
+  if (PP_CREA_ZOOM.abajo(id, lx, ly, t)) return;   // jugando o decorando, o con dos dedos (js/modos/crea/crea-zoom.js)
+  if (PP_CREA.fase !== 'pinta' || PP_CREA.paso !== 'pinta') return;
+  PP_CREA.pintando = true; ppCreaMueve(lx, ly, id);
 }
-function ppCreaMueve(lx, ly) {
-  const C = PP_CREA; if (!C || C.fase !== 'pinta' || !C.pintando) return;
-  const d = PP_CREA_R.pinta(C.dibujo, ppCeldaEn(ppGeom(PP_CREA_R.ladoDe(C.dibujo)), lx, ly), C.herramienta);
+function ppCreaMueve(lx, ly, id = 0) {
+  const C = PP_CREA; if (!C || PP_CREA_ZOOM.mueve(id, lx, ly) || C.fase !== 'pinta' || !C.pintando) return;
+  const n = PP_CREA_R.ladoDe(C.dibujo), b = ppCreaCaja(n);
+  if (lx < b.x || ly < b.y || lx >= b.x + b.lado || ly >= b.y + b.lado) return;   // fuera de la ventana no hay burbujas a la vista
+  const d = PP_CREA_R.pinta(C.dibujo, ppCeldaEn(ppGeom(n), lx, ly), C.herramienta);
   if (d === C.dibujo) return;
   C.dibujo = d; PP_FX.celdas = {}; ppCreaRehaz(); play('select');
 }
-function ppCreaArriba() {
-  const C = PP_CREA; if (!C || !C.pintando) return;
+function ppCreaArriba(id = 0, t = 0) {
+  const C = PP_CREA; if (!C || PP_CREA_ZOOM.arriba(id, t) || !C.pintando) return;
   C.pintando = false;
   SAVE.crea = PP_CREA_R.guarda(SAVE.crea, C.dibujo); ppGuarda();
   ppCreaCuenta(); ppCreaPanel();
@@ -10461,7 +10486,10 @@ function ppCreaPintaBurbujas(c, t) {
 function ppPintaCrea(c, t) {
   const { fondo, flota } = ppCreaEscena();
   ppPintaFondo(c, fondo, t, false, flota);
+  c.save(); PP_CREA_ZOOM.recorta(c);
   if (PP_CREA.fase === 'pinta') ppCreaPintaBurbujas(c, t); else { ppPintaTablero(c, PP_CREA.T, t); ppCreaCohetePinta(c, t); }
+  c.restore();
+  PP_CREA_ZOOM.pintaMini(c); PP_CREA_ZOOM.pintaPista(c, t);
   ppPintaFranja(c, tr(PP_CREA.reto ? 'RETO' : 'CREA TU NIVEL'), '#ff77b4', '#a8326c');
   ppPintaEfectos(c, t);
 }
@@ -10484,11 +10512,12 @@ const ppCreaClave = mundo => PP_MUNDOS[mundo].fondo.replace(/^fondo-/, '');
 const ppCreaFondoDe = clave => (PP_MUNDOS.find(m => m.fondo === 'fondo-' + clave) || PP_MUNDOS[0]).fondo;
 const ppCreaFlotasDe = fondo => PP_FLOTA_MUNDO[fondo] || PP_YOSHI.flotasDe(fondo);
 // el tablero va arriba, debajo de los huecos, y encoge en los móviles cortos para que el panel de abajo quepa entero
-function ppCreaGeom(n) {
-  const alto = PP_V.H < 1080 ? 345 : 395, arriba = 204;
-  const lado = Math.min(ppLadoTablero(n), PP_V.H - arriba - alto - 24);
+function ppCreaCaja(n) {
+  const alto = PP_V.H < 1080 ? 360 : 410, arriba = 204;
+  const lado = Math.min(n > 7 ? 500 : ppLadoTablero(n), PP_V.H - arriba - alto - 24);   // los grandes, casi a todo lo ancho
   return { n, x: (540 - lado) / 2, y: arriba, lado, celda: lado / n };
 }
+const ppCreaGeom = n => PP_CREA_ZOOM.geom(ppCreaCaja(n));   // con lo acercado (js/modos/crea/crea-zoom.js)
 // lo que se pinta detrás del tablero
 function ppCreaEscena() {
   const { f, l } = PP_CREA.deco, fondo = ppCreaFondoDe(f);
@@ -10612,6 +10641,105 @@ function ppCreaCohetePinta(c, t) {
 }
 
 ;
+// Fans of Pop · CREA TU NIVEL, acercar y alejar el tablero (tarea 996): dos dedos acercan y mueven, el cuadrito de la esquina vuelve a
+// verlo entero y una pildorita lo enseña la primera vez sin parar nada. Pintando, un dedo sigue pintando; si llega el segundo, el trazo
+// a medias se deshace. Las cuentas de la cámara son las del tablero normal (js/comun/zoom/zoom-reglas.js) y los gestos, PP_GESTOS.
+'use strict';
+const PP_CREA_ZOOM = (() => {
+  const R = PP_ZOOM_REGLAS, PISTA_S = 7, PISTA_DESDE = 10, BORDE = 20;   // la pista, unos segundos y solo en tableros donde hace falta
+  const est = { n: 0, cam: null, gestos: null, pintor: null, pista: 0 };
+  const escala = () => PP_V.sc || 1;
+  const base = () => ppCreaCaja(PP_CREA_R.ladoDe(PP_CREA.dibujo));
+  const pintando = () => PP_CREA.fase === 'pinta' && PP_CREA.paso === 'pinta';
+  const dentro = (b, x, y) => x >= b.x && y >= b.y && x < b.x + b.lado && y < b.y + b.lado;
+  function empieza() { est.cam = null; est.pintor = null; est.pista = 0; if (est.gestos) est.gestos.suelta(); }
+  // la geometría con la que se pinta y se toca el tablero
+  function geom(b) {
+    if (est.n !== b.n || !est.cam) { est.n = b.n; est.cam = R.inicial(b); }
+    est.cam = R.limita(b, est.cam, escala());
+    return R.geom(b, est.cam);
+  }
+  function toca(x, y) { if (PP_CREA && PP_CREA.fase === 'juega') ppCreaPop(ppCeldaEn(ppGeom(PP_CREA.T.n), x, y)); }
+  const arrastra = (dx, dy) => { est.cam = R.arrastra(base(), est.cam, dx, dy, escala()); };
+  function pellizca(x, y, f) {
+    est.cam = R.pellizca(base(), est.cam, x, y, f, escala());
+    if (Math.abs(f - 1) > 0.01) sabido();
+  }
+  const gestos = () => est.gestos || (est.gestos = PP_GESTOS.crea({ alTocar: toca, alArrastrar: arrastra, alPellizcar: pellizca }));
+  // llega el segundo dedo mientras se pintaba: se deshace el trazo y los dos pasan a mover la cámara
+  function aDosDedos(id, x, y, t) {
+    const p = est.pintor; est.pintor = null;
+    PP_CREA.pintando = false; PP_CREA.dibujo = p.antes; ppCreaRehaz();
+    gestos().abajo(p.id, p.x, p.y, t); gestos().abajo(id, x, y, t);
+  }
+  // los tres devuelven true si el zoom se queda con el dedo
+  function abajo(id, x, y, t) {
+    const b = base();
+    // el segundo dedo vale caiga donde caiga; el primero, solo dentro del tablero
+    if (est.gestos && est.gestos.dedos()) { est.gestos.abajo(id, x, y, t); return true; }
+    if (est.pintor && est.pintor.id !== id) { aDosDedos(id, x, y, t); return true; }
+    if (!dentro(b, x, y)) return false;
+    if (est.cam && R.acercado(b, est.cam) && R.enMini(b, x, y)) { est.cam = R.inicial(b); return true; }   // el cuadrito: «ver todo»
+    if (pintando()) { est.pintor = { id, x, y, antes: PP_CREA.dibujo }; return false; }
+    gestos().abajo(id, x, y, t); return true;
+  }
+  function mueve(id, x, y) {
+    if (est.pintor && est.pintor.id === id) { est.pintor.x = x; est.pintor.y = y; return false; }
+    if (!est.gestos || !est.gestos.dedos()) return false;
+    est.gestos.mueve(id, x, y); return true;
+  }
+  function arriba(id, t) {
+    if (est.pintor && est.pintor.id === id) { est.pintor = null; return false; }
+    if (!est.gestos || !est.gestos.dedos()) return false;
+    est.gestos.arriba(id, t); return true;
+  }
+  const cancela = () => { est.pintor = null; if (est.gestos) est.gestos.suelta(); };
+  function rueda(x, y, deltaY) {
+    if (!PP_CREA || !deltaY || !dentro(base(), x, y)) return false;
+    pellizca(x, y, Math.exp(-Math.max(-100, Math.min(100, deltaY)) * 0.0014));
+    return true;
+  }
+  /* ---------- el dibujo ---------- */
+  // lo que se sale de la ventana (la bandeja, sin pisar los huecos de arriba ni los botones de abajo) no se ve
+  const ventana = b => ({ x: b.x - BORDE, y: b.y - BORDE, w: b.lado + BORDE * 2, h: b.lado + BORDE * 2 });
+  function recorta(c) {
+    if (!est.cam || !R.acercado(base(), est.cam)) return;   // sin acercar, la bandeja se ve entera
+    const r = ventana(base());
+    c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 52); c.clip();
+  }
+  // de cerca, un marco rosa alrededor de la ventana
+  function pintaMarco(c, b) {
+    const r = ventana(b);
+    c.save(); c.lineWidth = 8; c.strokeStyle = '#ff77b4'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 52); c.stroke(); c.restore();
+  }
+  function pintaMini(c) {
+    const b = base();
+    if (!est.cam || !R.acercado(b, est.cam)) return;
+    pintaMarco(c, b);
+    const m = R.mini(b), k = m.lado / b.n, f = R.marco(b, est.cam);
+    c.save(); c.fillStyle = 'rgba(168,50,108,0.6)'; c.beginPath(); c.roundRect(m.x - 5, m.y - 5, m.lado + 10, m.lado + 10, 14); c.fill();
+    c.fillStyle = '#fff';
+    const quedan = PP_CREA.fase === 'juega' ? PP_CREA.T.up : PP_CREA.dibujo;   // jugando, solo lo que sigue levantado
+    quedan.forEach((v, i) => { if (v) c.fillRect(m.x + (i % b.n) * k + 0.5, m.y + Math.floor(i / b.n) * k + 0.5, k - 1, k - 1); });
+    c.strokeStyle = '#ffd34d'; c.lineWidth = 4; c.strokeRect(f.x, f.y, f.w, f.h); c.restore();
+  }
+  function sabido() { if (!SAVE.tuto.creaZoom) { SAVE.tuto.creaZoom = 1; ppGuarda(); } }
+  // la pildorita con dos yemas que se separan; se va sola o en cuanto se pellizca
+  function pintaPista(c, t) {
+    const b = base();
+    if (SAVE.tuto.creaZoom || b.n < PISTA_DESDE) return;
+    if (!est.pista) est.pista = t;
+    if (t - est.pista > PISTA_S) { sabido(); return; }
+    const y = b.y + b.lado - 30, abre = 10 + 22 * Math.abs(Math.sin(t * 2.2));
+    c.save(); c.fillStyle = 'rgba(255,79,160,0.85)'; c.strokeStyle = '#fff'; c.lineWidth = 4;
+    for (const s of [-1, 1]) { c.beginPath(); c.arc(270 + s * abre, y - 62 - s * abre * 0.6, 14, 0, Math.PI * 2); c.fill(); c.stroke(); }
+    c.restore();
+    ppPintaPildora(c, tr('Acerca con dos dedos'), y, 22, '#a8326c', '#ff77b4');
+  }
+  return Object.freeze({ empieza, geom, abajo, mueve, arriba, cancela, rueda, recorta, pintaMini, pintaPista });
+})();
+
+;
 // Fans of Pop · CREA TU NIVEL, el reto (tarea 958): la ventana al pasar un nivel, el envío del enlace y lo que pasa al abrir un enlace
 // de otra persona (?nivel=). El tablero y el dibujo, en js/modos/crea/crea.js; el formato del enlace, en js/modos/crea/crea-reglas.js.
 'use strict';
@@ -10676,39 +10804,39 @@ function ppCreaEnlaceArranca() {
 }
 
 ;
-// Fans of Pop · CREA TU NIVEL, lo que se paga: los tableros XL de 10x10 (tarea 986: 30 perlas para siempre o un anuncio por un nivel) y
-// los huecos para guardar niveles (tarea 988: 1 gratis, hasta 5, a 10 perlas). Recibir y jugar un reto es siempre gratis.
+// Fans of Pop · CREA TU NIVEL, lo que se paga: los tableros grandes (XL de 10x10: tarea 986, 30 perlas para siempre o un anuncio por un
+// nivel; XXL, XXXL y Jumbo: tarea 996) y los huecos para guardar niveles (tarea 988: 1 gratis, sin tope, a 10 perlas). Jugar un reto es siempre gratis.
 // Precios y lo guardado, en js/modos/crea/crea-reglas.js; las perlas se apuntan con el motivo 'crea'.
 'use strict';
 const PP_CREA_CANDADO = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#fff" stroke-width="3"/><rect x="4" y="10" width="16" height="12" rx="3" fill="#ffd23f" stroke="#fff" stroke-width="2"/></svg>';
 function ppCreaGuarda(estado) { SAVE.crea = estado; ppGuarda(); }
 // el hueco o el tamaño han cambiado: se carga su dibujo
-function ppCreaRecarga() { PP_CREA.herramienta = 'normal'; ppCreaPinta(); }
+function ppCreaRecarga() { PP_CREA.herramienta = 'normal'; PP_CREA_ZOOM.empieza(); ppCreaPinta(); }
 /* ---------- el tamaño ---------- */
 function ppCreaTamanos() {
   const lado = PP_CREA_R.ladoDe(PP_CREA.dibujo), fila = document.createElement('div');
   fila.className = 'pp-crea-tamanos';
-  const boton = (l, texto, candado) => {
-    const b = ppBoton('', lado === l ? 'pp-puesto' : '', () => ppCreaTamano(l));
-    b.innerHTML = `${candado ? PP_CREA_CANDADO : ''}<span>${texto}</span>`;
+  fila.append(...PP_CREA_R.TAMANOS.map(t => {
+    const b = ppBoton('', lado === t.lado ? 'pp-puesto' : '', () => ppCreaTamano(t.lado));
+    b.innerHTML = `${PP_CREA_R.puede(SAVE.crea, t.lado) ? '' : PP_CREA_CANDADO}<b>${t.nombre || '7x7'}</b>${t.nombre ? `<small>${t.lado}x${t.lado}</small>` : ''}`;
     return b;
-  };
-  fila.append(boton(PP_CREA_R.LADO, '7x7', false), boton(PP_CREA_R.LADO_XL, 'XL 10x10', !PP_CREA_R.puedeXL(SAVE.crea)));
+  }));
   return fila;
 }
 function ppCreaTamano(lado) {
   if (lado === PP_CREA_R.ladoDe(PP_CREA.dibujo)) return;
-  if (lado === PP_CREA_R.LADO_XL && !PP_CREA_R.puedeXL(SAVE.crea)) { ppCreaVentanaXL(); return; }
+  if (!PP_CREA_R.puede(SAVE.crea, lado)) { ppCreaVentanaTamano(lado); return; }
   ppCreaGuarda(PP_CREA_R.cambiaLado(SAVE.crea, lado)); ppCreaRecarga();
 }
-/* ---------- tableros XL ---------- */
-function ppCreaAbreXL() { ppCreaGuarda(PP_CREA_R.cambiaLado(SAVE.crea, PP_CREA_R.LADO_XL)); ppCierra(); ppCreaRecarga(); }
-function ppCreaVentanaXL() {
-  const t = ppAbre(`<h2>${tr('Tableros XL')}</h2><p class="pp-sub">${tr('De 10x10: caben dibujos mucho más grandes.')}</p>`);
-  const compra = ppBoton('', 'pp-btn2 pp-pago', () => ppConfirmaPerlas(PP_CREA_R.PRECIO_XL, tr('Tableros XL para siempre'), ppCreaCompraXL, ppCreaVentanaXL));
-  compra.innerHTML = `${tr('SIEMPRE')} · ${ppPerlasPrecioHtml(PP_CREA_R.PRECIO_XL, 28)}`;
+/* ---------- tableros grandes ---------- */
+function ppCreaAbreTamano(lado) { ppCreaGuarda(PP_CREA_R.cambiaLado(SAVE.crea, lado)); ppCierra(); ppCreaRecarga(); }
+function ppCreaVentanaTamano(lado) {
+  const { nombre, precio } = PP_CREA_R.tamano(lado), otra = () => ppCreaVentanaTamano(lado);
+  const t = ppAbre(`<h2>${tr('Tableros {t}', { t: nombre })}</h2><p class="pp-sub">${tr('De {n}x{n}: caben dibujos mucho más grandes.', { n: lado })}</p>`);
+  const compra = ppBoton('', 'pp-btn2 pp-pago', () => ppConfirmaPerlas(precio, tr('Tableros {t} para siempre', { t: nombre }), () => ppCreaCompraTamano(lado), otra));
+  compra.innerHTML = `${tr('SIEMPRE')} · ${ppPerlasPrecioHtml(precio, 28)}`;
   t.appendChild(compra);
-  if (ppHayAnuncios()) {
+  if (lado === PP_CREA_R.LADO_XL && ppHayAnuncios()) {   // un nivel con anuncio, solo en el XL
     const ver = ppBoton(ppTextoAnuncio('ANUNCIO: 1 NIVEL', 'GRATIS: 1 NIVEL'), 'pp-btn2 pp-anuncio', () => {
       ver.disabled = true;   // un doble toque no abre dos anuncios
       ppVerAnuncio('pop-crea-xl', ppCreaPremioXL, () => { ver.disabled = false; });
@@ -10717,14 +10845,17 @@ function ppCreaVentanaXL() {
   }
   t.appendChild(ppBoton(tr('AHORA NO'), 'pp-btn2 pp-azul', ppCierra));
 }
-function ppCreaCompraXL() {
-  if (!SAVE.crea.xl && !ppPerlas(-PP_CREA_R.PRECIO_XL, 'crea')) { ppFaltanPerlas(PP_CREA_R.PRECIO_XL, ppCreaCompraXL, ppCreaVentanaXL); return; }
-  SAVE.crea = { ...SAVE.crea, xl: true };
-  if (PP_CREA) ppCreaAbreXL(); else ppGuarda();
+function ppCreaCompraTamano(lado) {
+  const { precio } = PP_CREA_R.tamano(lado);
+  if (!PP_CREA_R.puede({ ...SAVE.crea, pase: false }, lado) && !ppPerlas(-precio, 'crea')) {
+    ppFaltanPerlas(precio, () => ppCreaCompraTamano(lado), () => ppCreaVentanaTamano(lado)); return;
+  }
+  SAVE.crea = PP_CREA_R.compraTamano(SAVE.crea, lado);
+  if (PP_CREA) ppCreaAbreTamano(lado); else ppGuarda();
 }
 function ppCreaPremioXL() {
   SAVE.crea = { ...SAVE.crea, pase: true };
-  if (PP_CREA) ppCreaAbreXL(); else ppGuarda();
+  if (PP_CREA) ppCreaAbreTamano(PP_CREA_R.LADO_XL); else ppGuarda();
 }
 // el pase del anuncio vale para un nivel: se gasta al enviarlo
 function ppCreaGastaPase() {
@@ -10737,11 +10868,17 @@ function ppCreaPintaHuecos(ver) {
   caja.hidden = !ver; caja.replaceChildren();
   if (!ver) return;
   SAVE.crea.huecos.forEach((h, i) => caja.appendChild(ppBoton(String(i + 1), 'pp-crea-hueco' + (i === SAVE.crea.act ? ' pp-puesto' : ''), () => ppCreaHueco(i))));
-  if (!PP_CREA_R.quedanHuecos(SAVE.crea)) return;
+  if (!PP_CREA_R.quedanHuecos(SAVE.crea)) { ppCreaCentraHueco(caja); return; }
   const mas = ppBoton('', 'pp-crea-hueco pp-mas', () => ppConfirmaPerlas(PP_CREA_R.PRECIO_HUECO, tr('Un hueco para guardar otro nivel'), ppCreaCompraHueco));
   mas.innerHTML = `<b>+</b>${ppPerlasHtml(PP_CREA_R.PRECIO_HUECO, 24)}`;
   mas.setAttribute('aria-label', tr('Un hueco para guardar otro nivel'));
   caja.appendChild(mas);
+  ppCreaCentraHueco(caja);
+}
+// con muchos huecos la fila se desliza: el puesto, a la vista
+function ppCreaCentraHueco(caja) {
+  const b = caja.querySelector('.pp-puesto');
+  if (b) caja.scrollLeft = b.offsetLeft - (caja.clientWidth - b.offsetWidth) / 2;
 }
 function ppCreaHueco(i) {
   if (i === SAVE.crea.act) return;

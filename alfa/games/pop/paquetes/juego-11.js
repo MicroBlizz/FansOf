@@ -2391,7 +2391,7 @@ PP_CV.addEventListener('pointerdown', e => {
   if (PP_PANT.actual === 'duelo' && PP_DUELO) { ppDueloToque(ppCeldaEn(ppGeom(PP_DUELO.T.n), lx, ly)); return; }
   if (PP_PANT.actual === 'memoria' && PP_MEM) { ppMemToque(ppCeldaEn(ppGeom(PP_MEM.T.n), lx, ly)); return; }
   if (PP_PANT.actual === 'relax' && PP_RELAX) { ppRelaxToque(lx, ly); return; }
-  if (PP_PANT.actual === 'crea' && PP_CREA) { ppCreaAbajo(lx, ly); return; }
+  if (PP_PANT.actual === 'crea' && PP_CREA) { ppCreaAbajo(lx, ly, e.pointerId, e.timeStamp); return; }
   if (PP_PANT.actual === 'pareja') { ppParejaToque(lx, ly); return; }
   if (PP_PANT.actual === 'diario' && PP_DIA) { ppDiarioToque(lx, ly); return; }
   if (!PP_P) return;
@@ -2408,19 +2408,19 @@ PP_CV.addEventListener('pointerdown', e => {
 const ppTramoT = () => (PP_PANT.actual === 'sala' && PP_P && PP_P.T && PP_P.T.nim && PP_P.T.nim.arrastre ? PP_P.T : null);
 PP_CV.addEventListener('pointermove', e => {
   const [lx, ly] = ppLogico(e), T = ppTramoT();
-  if (PP_PANT.actual === 'crea') { ppCreaMueve(lx, ly); return; }
+  if (PP_PANT.actual === 'crea') { ppCreaMueve(lx, ly, e.pointerId); return; }
   if (PP_VISTA.mueve(e.pointerId, lx, ly) || PP_ZOOM.mueve(e.pointerId, lx, ly)) return;
   if (T) ppDcArrastra(T, ppCeldaEn(ppGeom(T.n), lx, ly)); else if (PP_PANT.actual === 'mapa') ppMapaMueve(lx, ly);
 });
 // si el navegador cancela el gesto (llamada, gesto del sistema), el tramo a medias se descarta sin reventar nada
-window.addEventListener('pointercancel', () => { ppCreaArriba(); PP_VISTA.cancela(); PP_ZOOM.cancela(); const T = ppTramoT(); if (T) ppDcCancela(T); });
+window.addEventListener('pointercancel', () => { PP_CREA_ZOOM.cancela(); ppCreaArriba(); PP_VISTA.cancela(); PP_ZOOM.cancela(); const T = ppTramoT(); if (T) ppDcCancela(T); });
 window.addEventListener('pointerup', e => {
-  if (PP_PANT.actual === 'crea') { ppCreaArriba(); return; }
+  if (PP_PANT.actual === 'crea') { ppCreaArriba(e.pointerId, e.timeStamp); return; }
   if (PP_VISTA.arriba(e.pointerId) || PP_ZOOM.arriba(e.pointerId, e.timeStamp)) return;
   const T = ppTramoT(); if (T) { ppDcSuelta(T); return; }
   if (PP_PANT.actual === 'mapa' && $pp('#pp-modal').hidden) ppMapaArriba(); else PP_MAPA.toque = null;
 });
-PP_CV.addEventListener('wheel', e => { const [lx, ly] = ppLogico(e); if (PP_ZOOM.rueda(lx, ly, e.deltaY)) e.preventDefault(); }, { passive: false });   // en el ordenador, la rueda acerca
+PP_CV.addEventListener('wheel', e => { const [lx, ly] = ppLogico(e); if (PP_PANT.actual === 'crea' ? PP_CREA_ZOOM.rueda(lx, ly, e.deltaY) : PP_ZOOM.rueda(lx, ly, e.deltaY)) e.preventDefault(); }, { passive: false });   // en el ordenador, la rueda acerca
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || PP_PANT.actual === 'titulo' || PP_PANT.actual === 'mapa' || PP_PANT.actual === 'raid') return;   // en el camino no hay pausa (tarea #272)
   if (PP_PANT.actual === 'relax') { ppSalRelax(); return; }

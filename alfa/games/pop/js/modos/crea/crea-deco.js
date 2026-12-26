@@ -8,11 +8,12 @@ const ppCreaClave = mundo => PP_MUNDOS[mundo].fondo.replace(/^fondo-/, '');
 const ppCreaFondoDe = clave => (PP_MUNDOS.find(m => m.fondo === 'fondo-' + clave) || PP_MUNDOS[0]).fondo;
 const ppCreaFlotasDe = fondo => PP_FLOTA_MUNDO[fondo] || PP_YOSHI.flotasDe(fondo);
 // el tablero va arriba, debajo de los huecos, y encoge en los móviles cortos para que el panel de abajo quepa entero
-function ppCreaGeom(n) {
-  const alto = PP_V.H < 1080 ? 345 : 395, arriba = 204;
-  const lado = Math.min(ppLadoTablero(n), PP_V.H - arriba - alto - 24);
+function ppCreaCaja(n) {
+  const alto = PP_V.H < 1080 ? 360 : 410, arriba = 204;
+  const lado = Math.min(n > 7 ? 500 : ppLadoTablero(n), PP_V.H - arriba - alto - 24);   // los grandes, casi a todo lo ancho
   return { n, x: (540 - lado) / 2, y: arriba, lado, celda: lado / n };
 }
+const ppCreaGeom = n => PP_CREA_ZOOM.geom(ppCreaCaja(n));   // con lo acercado (js/modos/crea/crea-zoom.js)
 // lo que se pinta detrás del tablero
 function ppCreaEscena() {
   const { f, l } = PP_CREA.deco, fondo = ppCreaFondoDe(f);

@@ -395,6 +395,24 @@ IDIOMA.add({
   "JUGADOS ÚLTIMAMENTE": "RECENTLY PLAYED",
   "1 nueva": "1 new",
   "{n} nuevas": "{n} new",
+  // la portada corta (biblioteca/portada-principal.js, tarea 1001)
+  "JUEGOS GRATIS": "FREE GAMES",
+  "HECHOS POR DOS PERSONAS": "MADE BY TWO PEOPLE",
+  "Fans Of son juegos de humor para el navegador y el móvil, sin descargas. Sus personajes se han rebelado contra Microblizz, la empresa que lo ha comprado todo.": "Fans Of are funny games for your browser and phone, with no downloads. Their characters have rebelled against Microblizz, the company that bought everything.",
+  "NUESTROS JUEGOS": "OUR GAMES",
+  "Puzle de burbujas: haz pop en todas antes de quedarte sin toques y rescata a tus compañeros.": "Bubble puzzle: pop them all before you run out of taps and rescue your companions.",
+  "Estrategia con cartas: coloca a los tuyos y tira las torres del rival.": "Card strategy: place your troops and knock down your rival's towers.",
+  "Escondite con pintura: píntate como el fondo antes de que te encuentren.": "Hide and seek with paint: paint yourself like the background before they find you.",
+  "Carreras en pixel art con los personajes de la serie.": "Pixel art racing with the characters of the series.",
+  "Un tablero de Fans of Pop": "A Fans of Pop board",
+  "Una batalla de Fans of Rumble": "A Fans of Rumble battle",
+  "Una partida de Fans of Rouflage": "A Fans of Rouflage match",
+  "Una carrera de Fans of Karts": "A Fans of Karts race",
+  "CÓMO SE JUEGA": "HOW TO PLAY",
+  "VER TODOS LOS JUEGOS Y PROTOTIPOS": "SEE ALL GAMES AND PROTOTYPES",
+  "QUIÉNES SOMOS": "WHO WE ARE",
+  "Somos Arkioner y Pepins y hacemos Fans Of: juegos que se juegan en el navegador del móvil o del ordenador.": "We are Arkioner and Pepins and we make Fans Of: games you play in your phone or computer browser.",
+  "Si algo falla o tienes una idea, escríbenos a": "If something breaks or you have an idea, write to us at",
 });
 
 ;

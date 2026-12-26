@@ -144,7 +144,9 @@ const ASISTENTE = (() => {
     E.guiando(true);
     let hecha = true;
     for (let i = 0; i < g.pasos.length; i++) {
-      const paso = g.pasos[i], n = busca(paso.donde);
+      const paso = g.pasos[i];
+      if (paso.donde.includes('#biblioteca')) document.dispatchEvent(new Event('portada:abrir'));   // la portada corta la tiene plegada
+      const n = busca(paso.donde);
       if (!n) { hecha = false; await di(t(F.NO_ESTA)); break; }
       if (!n.closest('nav')) { n.scrollIntoView({ block: 'center', behavior: 'smooth' }); await espera(650); }
       if (!sigue()) return;

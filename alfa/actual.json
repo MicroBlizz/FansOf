@@ -1,8 +1,8 @@
 {
- "build": 2110,
- "hash": "bcabc2f",
- "fecha": "2026-12-26T20:55:14Z",
- "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
+ "build": 2111,
+ "hash": "2df5850",
+ "fecha": "2026-12-26T21:41:17Z",
+ "mensaje": "Pruebas: la de la portada abre la biblioteca antes de tocar las tarjetas (tarea 1001)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

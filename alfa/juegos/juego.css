@@ -16,3 +16,32 @@ h3 { margin: 1em 0 .2em; font-size: 17px; font-weight: 800; }
 .indice { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
 .indice a { background: var(--gold); color: var(--outline); font-weight: 800; font-size: 14px; border-radius: 99px; padding: 8px 14px; text-decoration: none; }
 h2[id] { scroll-margin-top: 76px; }
+/* Secciones de la guía (tarea 1004): tarjetas de cada tema, lista de compañeros con ficha desplegable y caritas en la guía por mundos. */
+.miga { font-size: 14px; font-weight: 800; color: var(--ink-dim); }
+.temas { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 14px 0 6px; }
+.temas a { display: block; padding: 10px 8px 12px; border: 3px solid var(--outline); border-radius: 20px; box-shadow: 0 5px 0 var(--outline); color: #3a1c33; text-align: center; text-decoration: none; }
+.temas img { display: block; width: 72px; height: 72px; margin: 0 auto; object-fit: contain; }
+.temas b { display: block; font-family: var(--font-display); font-size: 21px; font-weight: 400; }
+.temas small { display: block; color: #3a1c33; font-size: 13px; font-weight: 800; line-height: 1.2; }
+.temas .rosa, .rareza.r { background: #ffb6d5; }
+.temas .cielo, .rareza.c { background: #a8e4ff; }
+.temas .sol, .rareza.l { background: #ffd95a; }
+.temas .coral, .rareza.e { background: #ffa66b; }
+h3.mundo { display: flex; justify-content: space-between; align-items: baseline; }
+h3.mundo small { color: var(--ink-dim); font-size: 13px; }
+.compas { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); grid-auto-flow: dense; gap: 10px; margin: 10px 0 18px; }
+.compa { padding: 6px 3px 8px; border: 3px solid var(--outline); border-radius: 18px; box-shadow: 0 4px 0 var(--outline); background: #fff6ea; color: #3a1c33; text-align: center; }
+.compa summary { list-style: none; cursor: pointer; }
+.compa summary::-webkit-details-marker { display: none; }
+.compa img { display: block; width: 100%; height: 82px; object-fit: contain; }
+.compa b { display: block; min-height: 28px; font-size: 13px; line-height: 1.1; }
+.compa.escondido img { filter: brightness(0) opacity(.28); }
+.rareza { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 11px; font-weight: 800; color: #3a1c33; }
+details.compa[open] { grid-column: 1 / -1; padding: 10px 14px 12px; background: #ffd9ea; scroll-margin-top: 76px; }
+details.compa[open] img { height: 170px; }
+details.compa[open] summary b { min-height: 0; margin-bottom: 4px; font-family: var(--font-display); font-size: 26px; font-weight: 400; }
+.compa .dato { margin-top: 10px; padding: 8px 12px; border: 3px solid var(--outline); border-radius: 14px; background: #fff6ea; text-align: left; }
+.compa .dato h4 { margin: 0; color: #b8326f; font-family: var(--font-display); font-size: 18px; font-weight: 400; }
+.compa .dato p { margin: 2px 0 0; color: #3a1c33; font-size: 16px; line-height: 1.35; }
+.caras { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.caras img { display: block; width: 44px; height: 44px; object-fit: contain; border: 2px solid var(--outline); border-radius: 12px; background: #fff6ea; }

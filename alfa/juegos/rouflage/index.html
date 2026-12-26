@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<!-- La genera herramientas/paginas_juegos.py con herramientas/paginas_juegos/rouflage.json: no se edita a mano. -->
+<!-- La genera herramientas/paginas_juegos.py con herramientas/paginas_juegos/ (rouflage): no se edita a mano. -->
 <title>Cómo se juega a Fans of Rouflage · Modos, mapas y consejos</title><meta name="description" content="Guía de Fans of Rouflage, el escondite con pintura: los dos bandos, controles, siete mapas, habilidades y consejos para que no te despidan."><meta name="robots" content="index"><link rel="icon" href="../../core/img/fog-192.png">
 <link rel="stylesheet" href="../../core/fuentes/baloo-2.css">
 <link rel="stylesheet" href="../../core/fuentes/luckiest-guy.css">
@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="../../estilo/web.css">
 <link rel="stylesheet" href="../../estilo/pie.css">
 <link rel="stylesheet" href="../../estilo/texto.css">
-<link rel="stylesheet" href="../juego.css">
+<link rel="stylesheet" href="../../juegos/juego.css">
 <meta name="theme-color" content="#0b1730">
 </head><body>
 <script src="../../core/js/sistema/splash-web-reglas.js"></script>
@@ -150,4 +150,7 @@
 <p>All the games are in the <a href="../../#biblioteca">library</a>. Who Microblizz are and why the fans are rebelling, in the <a href="../../lore/">Fans Of Lore</a>.</p>
 </div>
 </main><script src="../../idioma-pagina.js"></script><script src="../../pie.js" defer></script>
+<script>/* un enlace a la ficha de un compañero la trae abierta */
+function abreFicha(){const f=document.getElementById(location.hash.slice(1));if(f&&f.tagName==='DETAILS'){f.open=true;f.scrollIntoView();}}
+addEventListener('hashchange',abreFicha);abreFicha();</script>
 </body></html>

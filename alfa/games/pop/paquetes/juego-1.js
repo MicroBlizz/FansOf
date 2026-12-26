@@ -3098,6 +3098,7 @@ const PP_PERFIL_CAT = Object.freeze({
     { id: 'pixel', nombre: 'Mundo Píxel', colores: ['#7ec8ff', '#3fcf98', '#ffd166'], adorno: 'estrella', logro: 'pasaporte-r3', pasaporte: 3 },
     // el del Espacio Profundo (tarea 753; estrellas con los colores del espacio, elegido por Pepins): `alfa` hasta que la región se abra (755)
     { id: 'espacio-profundo', nombre: 'Espacio Profundo', colores: ['#7ec8ff', '#ff6fae', '#3fcf98'], adorno: 'estrella', logro: 'pasaporte-r4', pasaporte: 4, alfa: true },
+    { id: 'estaciones', nombre: 'Las Estaciones', colores: ['#ffb347', '#ff8fc8', '#7be0a0', '#7ec8ff'], adorno: 'estrella', logro: 'pasaporte-r5', pasaporte: 5, alfa: true },
     // el de la agenda de Lola (tarea 823): lo da el cofre de la agenda completa; en el borde, el sello del pasaporte de cada mundo como medalla
     // (`sellos`: lo pinta js/comun/coleccion/pintar-perfil.js; `agenda`: su etiqueta y su aviso en el perfil)
     { id: 'agenda', nombre: 'Agenda de Lola', colores: ['#ffd166', '#ff8cc6', '#7ec8ff', '#7be0a0'], sellos: true, logro: 'agenda', agenda: true },
@@ -3166,6 +3167,7 @@ const PP_PERFIL_CAT = Object.freeze({
     { id: 'postal-pixel', nombre: 'Postal del Mundo Píxel', img: 'fondo-castillo', logro: 'pasaporte-r3', pasaporte: 3 },   // el Castillo Píxel (tarea 717)
     // la postal B de Yoshi (tarea 753; herramientas/comfyui/pop/preparar_region4.py), que solo se carga en pruebas (js/comun/dibujo/sprites.js)
     { id: 'postal-espacio-profundo', nombre: 'Postal del Espacio Profundo', img: 'postal-espacio-profundo', logro: 'pasaporte-r4', pasaporte: 4, alfa: true },
+    { id: 'postal-estaciones', nombre: 'Postal de las Estaciones', img: 'postal-estaciones', logro: 'pasaporte-r5', pasaporte: 5, alfa: true },
   ],
   entrada: [
     { id: 'normal', nombre: 'Normal', serie: true },

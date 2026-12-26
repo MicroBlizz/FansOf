@@ -1,8 +1,8 @@
 {
- "build": 2104,
- "hash": "3be5c82",
- "fecha": "2026-12-26T07:55:10Z",
- "mensaje": "Pop: compañeros de la región 5 que se asoman: Cometina no suelta su cometa (tarea 950)",
+ "build": 2105,
+ "hash": "f8b1a1c",
+ "fecha": "2026-12-26T10:47:59Z",
+ "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

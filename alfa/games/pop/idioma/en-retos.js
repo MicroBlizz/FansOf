@@ -1,6 +1,8 @@
 // Fans of Pop · Inglés: los retos del mundo y el pasaporte de sellos (tarea #152, nodo A12; js/comun/retos/), lo que dice Lola de ellos y sus premios del perfil.
 'use strict';
 IDIOMA.add({
+  "Haz pop en {n} burbujas gigantes": "Pop {n} giant bubbles",
+  "Gana al CEO del árbol sin perder un asalto": "Beat the CEO of the Tree without losing a round",
   "3 estrellas en {n} niveles": "3 stars in {n} levels",
   "{n} niveles seguidos sin perder corazón": "{n} levels in a row without losing a heart",
   "Pasa un nivel con {n} toques de sobra": "Clear a level with {n} taps to spare",

@@ -23,6 +23,8 @@ const PP_RETOS_DATOS = (() => {
   // región 4: los pops que salen por el otro agujero gemelo (la cruz que entra por uno y sale por el otro)
   const agujero = n => r('agujero', n, 'Haz pop en {n} burbujas al otro lado de un agujero');
   const planetas = n => r('pop', n, 'Haz pop en {n} planetas', { esp: f([13]) });
+  // región 5: las burbujas gigantes reventadas
+  const gigantes = n => r('pop', n, 'Haz pop en {n} burbujas gigantes', { esp: f([16]) });
   // los tipos de burbuja especial (PP_ESP, js/comun/mundos/niveles.js): 1 hielo, 2 concha, 3 cohete, 4 burbujeante, 5 pétalo, 6 a 11 aspas, 12 moneda,
   // 13 planeta
   const ASPAS = [6, 7, 8, 9, 10, 11];
@@ -73,6 +75,17 @@ const PP_RETOS_DATOS = (() => {
     { sello: 'f-galaxia-espiral', color: '#ff6fae', retos: [sinA(5), pop(12, [3, 5], 'Lanza {n} cohetes o pétalos'), jefe3()] },
     { sello: 'f-jardin-estrellas-florestrella', color: '#5fbf7a', retos: [est(12), r('distintos', 4, 'Usa {n} especiales distintos en un mismo nivel'), pes(5)] },
     { sello: 'f-portal-constelacion', color: '#f0a400', retos: [seg(6), agujero(50), jefe1('Gana al CEO del espacio sin perder un asalto')] },
+    // región 5, Pueblo de las Estaciones (tarea 951): retos de la burbuja gigante
+    { sello: 'f-nevada-guante', color: '#7ec8ff', retos: [est(8), gigantes(5), dif(3)] },
+    { sello: 'f-chocolate-malvavisco', color: '#c98a5a', retos: [seg(5), gigantes(8), jefe3()] },
+    { sello: 'f-relojes-pajaro', color: '#f2a41f', retos: [sobra(2), gigantes(10), pes(3)] },
+    { sello: 'f-carrusel-caballo', color: '#ff6fae', retos: [sinA(4), gigantes(12), difN(10)] },
+    { sello: 'f-te-tetera', color: '#5fbf7a', retos: [est(10), gigantes(14), jefe1()] },
+    { sello: 'f-granja-gallina', color: '#e0533f', retos: [combos(3), gigantes(16), pes(4)] },
+    { sello: 'f-otono-calabaza', color: '#ff9f45', retos: [sobra(3), gigantes(18), difN(15)] },
+    { sello: 'f-luna-farol', color: '#5a6fd6', retos: [sinA(5), gigantes(20), jefe3()] },
+    { sello: 'f-cometas-cometa', color: '#45a9f0', retos: [est(12), r('distintos', 4, 'Usa {n} especiales distintos en un mismo nivel'), pes(5)] },
+    { sello: 'f-arbol-columpio', color: '#3fb57a', retos: [seg(6), gigantes(30), jefe1('Gana al CEO del árbol sin perder un asalto')] },
   ]);
   // el premio de cada región completa: el id del logro (lo que mira el perfil) y lo que da
   const PREMIOS = f({
@@ -80,6 +93,7 @@ const PP_RETOS_DATOS = (() => {
     2: f({ logro: 'pasaporte-r2', marco: 'valle', fondo: 'postal-valle' }),
     3: f({ logro: 'pasaporte-r3', marco: 'pixel', fondo: 'postal-pixel' }),
     4: f({ logro: 'pasaporte-r4', marco: 'espacio-profundo', fondo: 'postal-espacio-profundo' }),
+    5: f({ logro: 'pasaporte-r5', marco: 'estaciones', fondo: 'postal-estaciones' }),
   });
   // los premios de cada reto y del sello (página de dinero y premios, elegida por Pepins el 25-11-2026)
   const PAGA = f({ reto: f({ monedas: 30, pase: 5 }), sello: f({ monedas: 60, repetido: 1 }) });

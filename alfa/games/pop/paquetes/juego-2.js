@@ -880,7 +880,7 @@ const PP_ANIMALES_CON_DIBUJO = Object.freeze(['ardilla', 'castor', 'capibara', '
 const PP_IMG_APOYO = Object.freeze(['of-fundador', 'of-sin-anuncios', 'of-cafe', 'of-churros']), PP_IMG_APOYO_HECHAS = Object.freeze(['of-fundador', 'of-sin-anuncios', 'of-cafe', 'of-churros']);
 const PP_IMG_PERFIL = Object.freeze(['marco', 'pegatina', 'entrada'].flatMap(t => PP_PERFIL_CAT[t].map(d => d.img).filter(Boolean)).filter(k => !PP_IMG_APOYO.includes(k) || PP_IMG_APOYO_HECHAS.includes(k)));
 // las postales del pasaporte de las regiones que aún están solo en pruebas (la del Espacio Profundo, tarea 753): fuera de ellas no se descargan
-const PP_POSTALES_PRUEBAS = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? ['postal-espacio-profundo'] : [];
+const PP_POSTALES_PRUEBAS = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? ['postal-espacio-profundo', 'postal-estaciones'] : [];
 // el arte del Mundo de Nieve (tarea 857, Yoshi; herramientas/comfyui/pop/preparar_evento_nieve.py): solo en pruebas, como el evento. fondo-nieve es el de sus 12 niveles
 // (js/comun/dibujo/fondo.js, ppFondoDeNivel); sl-muneco, el compañero; el copo y el gorro salen en js/comun/evento/evento-dibujos.js (sin ellos, su dibujo por código).
 // pg-duende y pf-acebo van con el perfil (PP_IMG_PERFIL) y ev-fondo es el cielo de la ventana y los ev-regalo-*, ev-cofre, ev-plato, ev-guirnalda y ev-fondo-flocado su arte flocado (preparar_evento_flocado.py; css/evento.css, con su degradado de repuesto)

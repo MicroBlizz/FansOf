@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-3.js (construir, ADR 276): 25 archivos; la tabla de líneas va en games/pop/paquetes/juego-3.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-3.js (construir, ADR 276): 27 archivos; la tabla de líneas va en games/pop/paquetes/juego-3.js.lineas.json
 // Fans of Pop · lo nuevo de Yoshi (Pepins, 28-11-2026; siempre activo, su flag se retiró el 01-12-2026): caminos y plataformas de 9 mundos (tarea 324; Pastelería y Playa, 05-12-2026),
 // la Pesadilla del Jardín pintada (425) y bichos sin cara (426).
 // Sus dibujos se piden la primera vez que se pintan (sin esperar en la splash) y cada pieza usa lo suyo en cuanto llega. Quien lo usa: js/comun/camino/mapa.js y js/comun/dibujo/pintar.js.
@@ -19,6 +19,16 @@ const PP_YOSHI = (() => {
     'cometa-nivel': [0.005, 0.02], 'cometa-vs': [-0.006, -0.012], 'asteroides-nivel': [-0.01, -0.003], 'asteroides-vs': [-0.007, 0.022],
     'agujero-nivel': [0, -0.001], 'agujero-vs': [-0.006, -0.016], 'galaxia-nivel': [-0.009, -0.015], 'galaxia-vs': [-0.008, -0.013],
     'jardin-estrellas-nivel': [-0.012, -0.013], 'jardin-estrellas-vs': [-0.04, -0.075], 'portal-nivel': [-0.018, -0.032], 'portal-vs': [0.003, 0.03],
+    'nevada-nivel': [0.014, 0.014], 'nevada-vs': [-0.003, 0.038],
+    'chocolate-nivel': [-0.005, -0.008], 'chocolate-vs': [-0.013, 0.05],
+    'relojes-nivel': [-0.009, -0.016], 'relojes-vs': [-0.002, 0.044],
+    'carrusel-nivel': [-0.028, -0.03], 'carrusel-vs': [-0.005, 0.018],
+    'te-nivel': [0.009, 0.01], 'te-vs': [-0.002, 0.031],
+    'granja-nivel': [-0.012, -0.017], 'granja-vs': [-0.001, 0.035],
+    'otono-nivel': [-0.021, 0.025], 'otono-vs': [-0.003, 0.035],
+    'luna-nivel': [-0.028, -0.03], 'luna-vs': [-0.017, 0.015],
+    'cometas-nivel': [-0.031, -0.033], 'cometas-vs': [0.001, 0.032],
+    'arbol-nivel': [-0.012, -0.002], 'arbol-vs': [-0.005, 0.033],
   });
   const ruta = src => (typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(src) : src);   // con su huella o su ?v= (ADR 276); en los tests, sin core, tal cual
   // lo pide la carga en tandas (PP_CARGA.una: no repite lo que ya llegó ni lo que ya baja); sin ella (los tests de esto solo), directo
@@ -56,13 +66,23 @@ const PP_YOSHI = (() => {
     agujero: ['gemelas', 'polvo', 'portal', 'remolino'], galaxia: ['cumulo', 'espiral', 'estrella', 'planeta'], 'jardin-estrellas': ['brote', 'florestrella', 'hoja', 'luciernaga'],
     portal: ['astronauta', 'luna', 'planetita', 'portal'],   // con el planeta de la Nebulosa y el astronauta de la Estación: sus estrellas no se distinguían del fondo (tarea 817)
   });
-  const mundos = Object.freeze([...nuevos, ...pixeles, ...profundos]);   // todos los que traen camino propio: regiones 2, 3 y 4
+  // LA REGIÓN 5 «PUEBLO DE LAS ESTACIONES» (tarea 950): fondo, camino, cositas y marco de los mundos 41 a 50 (herramientas/comfyui/pop/preparar_region5.py).
+  // Solo existe en pruebas hasta que se abra a todos (js/comun/mundos/regiones/r05-pueblo-estaciones.js)
+  const estaciones = Object.freeze(['nevada', 'chocolate', 'relojes', 'carrusel', 'te', 'granja', 'otono', 'luna', 'cometas', 'arbol']);   // mundos 41 a 50
+  const flotasEst = Object.freeze({
+    nevada: ['copo', 'guante', 'muneco', 'pino'], chocolate: ['cacao', 'galleta', 'malvavisco', 'taza'],
+    relojes: ['engranaje', 'muelle', 'pajaro', 'reloj'], carrusel: ['caballo', 'cinta', 'estrella', 'luz'],
+    te: ['hoja', 'taza', 'terron', 'tetera'], granja: ['espiga', 'gallina', 'granero', 'paja'],
+    otono: ['bellota', 'calabaza', 'farolillo', 'hoja'], luna: ['farol', 'luna', 'pastel', 'taza'],
+    cometas: ['cometa', 'concha', 'gaviota', 'viento'], arbol: ['columpio', 'hoja', 'linterna', 'nido'],
+  });
+  const mundos = Object.freeze([...nuevos, ...pixeles, ...profundos, ...estaciones]);   // todos los que traen camino propio: regiones 2 a 5
   const prueba = { w: null };
   const mundoDe = fondo => String(fondo).replace('fondo-', '');
   // las cositas que flotan de un fondo de la región 2 o 3 ('fondo-prado' → ['f-mariposa', ...]), o [] si no es de ellas
   const flotasDe = fondo => {
     const w = mundoDe(fondo);
-    return flotas[w] || flotasPixel[w] ? (flotas[w] || flotasPixel[w]).map(n => 'f-' + n) : (flotasProf[w] || []).map(n => 'f-' + w + '-' + n);
+    return flotas[w] || flotasPixel[w] ? (flotas[w] || flotasPixel[w]).map(n => 'f-' + n) : (flotasProf[w] || flotasEst[w] || []).map(n => 'f-' + w + '-' + n);
   };
   const piezasDe = w => ['fondo-' + w, ...['suelo', 'adorno-1', 'adorno-2', 'adorno-3', 'nivel', 'vs'].map(s => 'cm-' + w + '-' + s)];
   // los dibujos de un mundo de la región 1 que no están en la lista de siempre (tarea 687): su camino. Son los que SÍ hacen falta: entran en el
@@ -119,6 +139,7 @@ const PP_YOSHI = (() => {
     selva: '#573f1e', desierto: '#919750', volcan: '#834f37', aurora: '#798e8e', tesoro: '#603b21', juguetes: '#6f7056', biblioteca: '#6d211b', arcade: '#5f615e', castillo: '#696969',
     nebulosa: '#938c84', anillos: '#9c9874', meteoritos: '#977d6a', estacion: '#909191', cometa: '#869297', asteroides: '#866968', agujero: '#56867d',
     galaxia: '#988284', 'jardin-estrellas': '#547c67', portal: '#243e5f',
+    nevada: '#6395b5', chocolate: '#8c614b', relojes: '#ac903d', carrusel: '#a98c5f', te: '#a49258', granja: '#af883a', otono: '#a76e36', luna: '#aaa562', cometas: '#ae8655', arbol: '#d0903a',
   });
   // el camino de un mundo por su fondo ('fondo-feria' → 'feria'), o null si no tiene
   const camino = fondo => { const w = mundoDe(fondo); return caminos.includes(w) || mundos.includes(w) ? w : null; };
@@ -138,7 +159,7 @@ const PP_YOSHI = (() => {
     if (i % 5 !== 1 && i % 5 !== 3) return null;
     return { n: 1 + (Math.floor(i / 5) * 2 + (i % 5 === 3 ? 1 : 0)) % 3, aparte: 170 + (i % 3) * 12, lado: 78 + (i * 7) % 20, gira: i % 2 === 1 };
   };
-  return Object.freeze({ caminos, nuevos, profundos, mundos, bichos, cara, delMundo, opcionalesDe, nocheDe, pideNoche, pide, camino, filo, flotasDe, flotante, adorno, piezasDe, pixeles, probar, probando, fondoMapa, esPixel });
+  return Object.freeze({ caminos, nuevos, profundos, estaciones, mundos, bichos, cara, delMundo, opcionalesDe, nocheDe, pideNoche, pide, camino, filo, flotasDe, flotante, adorno, piezasDe, pixeles, probar, probando, fondoMapa, esPixel });
 })();
 
 ;
@@ -671,6 +692,107 @@ function cancionSitio(clave, d) {
 })();
 
 ;
+// Fans Of · CANCIONES DE SITIOS (5; nacieron para los mundos de la región 5 de Fans of Pop, «Pueblo de las Estaciones», mundos 41 a 50, tarea 951): una por
+// sitio, hecha por código con la caja de música (instrumentos.js, `cajita`). Quedan en TRACKS como 'mundo-<clave>' y cualquier juego las toca con musicSet.
+// Las notas, como en core/js/serie/canciones.js.
+'use strict';
+(() => {
+  const colchon = (vol = 0.18) => ({ wave: 'triangle', vol, lp: 900, att: 0.7 });
+  const bajo = seq => ({ wave: 'sine', vol: 0.4, seq });
+  const arpegio = seq => ({ wave: 'sine', vol: 0.05, lp: 2200, oct: 7, gate: 0.5, seq });
+  // 41 VALLE NEVADO: mayor y quieta, como copos que caen
+  cancionSitio('nevada', { gana: 1.5, inst: 'cajita', bpm: 90, tonic: 55, scale: 'maj', prog: [0, 3, 0, 4], dv: 0.4, pad: colchon(),
+    bass: bajo('r . . . . . . . f . . . . . . .'), arp: arpegio('0 1 2 1 0 1 2 1 0 1 2 1 0 1 2 1'),
+    drums: { k: 'x...............', t: '........x.......' },
+    lead: { vol: 0.21, oct: 14, seq: [
+      '7 . . 4 . . 2 . 4 - - . . . . .',
+      '5 . . 4 . . 2 . 1 - - . . . . .',
+      '7 . . 9 . . 7 . 4 . 5 . 4 - . .',
+      '2 . 1 . 2 . 4 . 0 - - - . . . .'] } });
+  // 42 FÁBRICA DE CHOCOLATE: mixolidia y con vaivén, la máquina que remueve
+  cancionSitio('chocolate', { gana: 1.45, inst: 'cajita', bpm: 108, tonic: 50, scale: 'mix', prog: [0, 6, 3, 0], dv: 0.4, pad: colchon(),
+    bass: bajo('r . . . . . . . f . . . . . . .'), arp: arpegio('0 2 1 3 0 2 1 3 0 2 1 3 0 2 1 3'),
+    drums: { k: 'x..x....x..x....', t: '....x.......x...' },
+    lead: { vol: 0.21, oct: 14, seq: [
+      '0 . 2 . 4 . 2 . 6 - 4 - 2 . . .',
+      '1 . 3 . 5 . 3 . 4 - - . . . . .',
+      '4 . 6 . 7 . 6 . 4 . 2 . 4 - . .',
+      '6 . 4 . 2 . 1 . 0 - - - . . . .'] } });
+  // 43 TORRE DE LOS RELOJES: tic tac parejo y melodía que da la hora
+  cancionSitio('relojes', { gana: 1.45, inst: 'cajita', bpm: 120, tonic: 52, scale: 'maj', prog: [0, 4, 5, 3], dv: 0.4, pad: colchon(),
+    bass: bajo('r . . . . . . . f . . . . . . .'), arp: arpegio('0 . 2 . 1 . 3 . 0 . 2 . 1 . 3 .'),
+    drums: { k: 'x.......x.......', t: '..x...x...x...x.' },
+    lead: { vol: 0.21, oct: 14, seq: [
+      '4 . 2 . 4 . 2 . 7 - . . . . . .',
+      '4 . 2 . 4 . 2 . 6 - . . . . . .',
+      '7 . 6 . 5 . 4 . 3 . 2 . 1 . . .',
+      '2 . 4 . 2 . 4 . 0 - - - . . . .'] } });
+  // 44 PLAZA DEL CARRUSEL: feria dando vueltas, la melodía sube y baja como un caballito
+  cancionSitio('carrusel', { gana: 1.3, inst: 'cajita', bpm: 126, tonic: 53, scale: 'lid', prog: [0, 1, 4, 0], dv: 0.4, pad: colchon(),
+    bass: bajo('r . . . . . . . f . . . . . . .'), arp: arpegio('0 1 2 3 2 1 0 1 0 1 2 3 2 1 0 1'),
+    drums: { k: 'x...x...x...x...', t: '..x...x...x...x.' },
+    lead: { vol: 0.21, oct: 14, seq: [
+      '0 . 2 . 4 . 7 . 4 . 2 . 4 . 2 .',
+      '1 . 3 . 5 . 8 . 5 . 3 . 5 . 3 .',
+      '4 . 6 . 9 . 11 . 9 . 6 . 4 . . .',
+      '7 . 4 . 2 . 1 . 0 - - - . . . .'] } });
+  // 45 JARDÍN DEL TÉ: pentatónica calmada, una taza al sol
+  cancionSitio('te', { gana: 1.5, inst: 'cajita', bpm: 86, tonic: 57, scale: 'penta', prog: [0, 3, 4, 2], dv: 0.4, pad: colchon(),
+    bass: bajo('r . . . . . . . f . . . . . . .'), arp: arpegio('0 1 2 1 0 1 2 1 0 1 2 1 0 1 2 1'),
+    drums: { k: 'x...............', t: '............x...' },
+    lead: { vol: 0.21, oct: 14, seq: [
+      '4 - - . 3 . 2 . 3 - - . . . . .',
+      '2 - - . 1 . 0 . 1 - - . . . . .',
+      '4 - 5 . 7 - 5 . 4 . 3 . 4 - . .',
+      '3 . 2 . 1 . 2 . 0 - - - . . . .'] } });
+  // 46 GRANJA AMAPOLA: mayor y campestre, a saltitos
+  cancionSitio('granja', { gana: 1.35, inst: 'cajita', bpm: 116, tonic: 48, scale: 'maj', prog: [0, 3, 4, 0], dv: 0.4, pad: colchon(),
+    bass: bajo('r . . . . . . . f . . . . . . .'), arp: arpegio('0 2 1 3 0 2 1 3 0 2 1 3 0 2 1 3'),
+    drums: { k: 'x...x...x...x...', t: '....x.......x...' },
+    lead: { vol: 0.21, oct: 14, seq: [
+      '0 . 4 . 0 . 4 . 7 . 4 . 2 - . .',
+      '3 . 5 . 3 . 5 . 4 - - . . . . .',
+      '4 . 6 . 7 . 9 . 7 . 6 . 4 - . .',
+      '5 . 4 . 2 . 1 . 0 - - - . . . .'] } });
+  // 47 BOSQUE DE OTOÑO: dórica cálida, hojas que dan vueltas
+  cancionSitio('otono', { gana: 1.5, inst: 'cajita', bpm: 94, tonic: 50, scale: 'dor', prog: [0, 3, 5, 4], dv: 0.4, pad: colchon(),
+    bass: bajo('r . . . . . . . f . . . . . . .'), arp: arpegio('0 . 2 . 1 . 3 . 0 . 2 . 1 . 3 .'),
+    drums: { k: 'x.......x.......', t: '....x.......x...' },
+    lead: { vol: 0.21, oct: 14, seq: [
+      '7 - . 5 . 4 - . 2 . 4 - . . . .',
+      '5 - . 4 . 2 - . 1 . 2 - . . . .',
+      '4 - . 5 . 7 - . 9 . 7 . 5 - . .',
+      '4 . 2 . 1 . 2 . 0 - - - . . . .'] } });
+  // 48 COLINAS DE LA LUNA: nana lenta en menor
+  cancionSitio('luna', { gana: 1.6, inst: 'cajita', bpm: 76, tonic: 55, scale: 'min', prog: [0, 5, 3, 4], dv: 0.4, pad: colchon(),
+    bass: bajo('r . . . . . . . f . . . . . . .'), arp: arpegio('0 1 2 3 2 1 0 1 0 1 2 3 2 1 0 1'),
+    drums: { k: 'x...............', t: '........x.......' },
+    lead: { vol: 0.21, oct: 14, seq: [
+      '4 - - - 2 - 4 - 7 - - - . . . .',
+      '6 - - - 4 - 2 - 4 - - - . . . .',
+      '7 - - - 9 - 7 - 6 - 4 - 2 - . .',
+      '3 - - - 2 - 1 - 0 - - - . . . .'] } });
+  // 49 PLAYA DE LAS COMETAS: ligera y alegre, con aire
+  cancionSitio('cometas', { gana: 1.35, inst: 'cajita', bpm: 112, tonic: 57, scale: 'lid', prog: [0, 4, 1, 0], dv: 0.4, pad: colchon(),
+    bass: bajo('r . . . . . . . f . . . . . . .'), arp: arpegio('0 1 2 1 0 1 2 1 0 1 2 1 0 1 2 1'),
+    drums: { k: 'x..x..x.x..x..x.', t: '....x.......x...' },
+    lead: { vol: 0.21, oct: 14, seq: [
+      '2 . 4 . 7 - 6 . 4 . 6 . 7 - . .',
+      '4 . 6 . 9 - 7 . 6 - - . . . . .',
+      '7 . 9 . 11 - 9 . 7 . 6 . 4 - . .',
+      '6 . 4 . 3 . 4 . 2 - - - . . . .'] } });
+  // 50 GRAN ÁRBOL DE LAS ESTACIONES: el final, amplio, pasa por las cuatro estaciones y sube
+  cancionSitio('arbol', { gana: 1.4, inst: 'cajita', bpm: 104, tonic: 52, scale: 'mix', prog: [0, 5, 3, 4], dv: 0.4, pad: colchon(),
+    bass: bajo('r . . . . . . . f . . . . . . .'), arp: arpegio('0 2 1 3 0 2 1 3 0 2 1 3 0 2 1 3'),
+    drums: { k: 'x.......x..x....', t: '....x.......x...' },
+    lead: { vol: 0.21, oct: 14, seq: [
+      '0 - . 4 . 7 - . 4 . 7 . 9 - . .',
+      '8 - . 7 . 5 - . 7 - - . . . . .',
+      '4 - . 7 . 9 - . 11 . 9 . 7 - . .',
+      '9 . 11 . 12 - - . 14 - - - . . . .'] } });
+})();
+
+;
 // Fans Of · CANCIONES DE LOS MUNDOS EVENTO (ADR 299): como las de los sitios (canciones-1.js), una por mundo evento, hecha por código.
 // Quedan en TRACKS como 'mundo-<clave>', con la clave del fondo del mundo sin «fondo-». Melodías propias, sin copiar ningún villancico.
 'use strict';
@@ -1096,6 +1218,79 @@ const ppDibujaFormula = (f, n) => Array.from({ length: n }, (_, y) =>
     PP_FORMAS_MUNDO[30 + i] = mundo;
   });
   for (const n of [14, 15]) PP_FORMAS[n] = PP_SENCILLAS_FORMULAS.map(f => ppDibujaFormula(f, n));
+})();
+
+;
+// Fans of Pop · FORMAS de la región 5 «Pueblo de las Estaciones» (tarea 949): 40 dibujos, cuatro por mundo (41 a 50, el primero el del jefe), guardados una
+// sola vez a 15x15 y encogidos a 14 tomando la casilla más cercana. Rellena PP_FORMAS_MUNDO[40..49] al cargar (después de formas-region4.js, que ya pone
+// las formas sencillas de 14 y 15). Solo datos.
+'use strict';
+(function () {
+  // --- los 40 dibujos a 15x15 ('#' = burbuja, '.' = hueco) ---
+  const DIBUJOS = {
+    'muñeco de nieve': ['....#######....', '.....#####.....', '....#######....', '....#######....', '....#######....', '.....#####.....', '...#########...', '...#########...', '..###########..', '..###########..', '..###########..', '..###########..', '...#########...', '...#########...', '.....#####.....'],
+    'manopla': ['.......##......', '.....######....', '....########...', '....########...', '..###########..', '.############..', '.############..', '.############..', '.############..', '..###########..', '...##########..', '....########...', '....########...', '....########...', '....########...'],
+    'gorro de lana': ['......###......', '......###......', '......###......', '......###......', '....######.....', '...########....', '...#########...', '...#########...', '..###########..', '..###########..', '...............', '.#############.', '.#############.', '.#############.', '.#############.'],
+    'iglú': ['...............', '...............', '...............', '....######.....', '...########....', '..##########...', '.############..', '.############..', '##############.', '##############.', '###########..##', '###########..##', '###########..##', '###########..##', '...............'],
+    'tableta': ['...............', '.####.###.####.', '.####.###.####.', '.####.###.####.', '.####.###.####.', '...............', '.####.###.####.', '.####.###.####.', '.####.###.####.', '...............', '.####.###.####.', '.####.###.####.', '.####.###.####.', '.####.###.####.', '...............'],
+    'taza de cacao': ['...##....##....', '...##.##.##....', '...##.##.##....', '...##.##.##....', '...#..##.#.....', '...............', '..###########..', '..############.', '..########..###', '..########..###', '..############.', '..###########..', '..#########....', '..#########....', '....#####......'],
+    'bombón': ['...............', '...............', '...............', '.....#####.....', '#...#######...#', '##.#########.##', '###############', '###############', '###############', '##.#########.##', '#...#######...#', '.....#####.....', '...............', '...............', '...............'],
+    'corazón de chocolate': ['...............', '..#####.#####..', '.#############.', '###..##########', '###..##########', '###############', '###############', '.#############.', '..###########..', '...#########...', '....#######....', '.....#####.....', '......###......', '......###......', '.......#.......'],
+    'despertador': ['..##.......##..', '.####..#..####.', '.#####.#.#####.', '.#############.', '..###########..', '..#####.#####..', '..#####.#####..', '..#####.#####..', '.######....###.', '..###########..', '..###########..', '..###########..', '...#########...', '...#########...', '.......#.......'],
+    'reloj de cuco': ['.......#.......', '......###......', '.....#####.....', '....#######....', '...#########...', '..###########..', '...###...###...', '...##.....##...', '...##.....##...', '...###...###...', '...#########...', '...#########...', '....##...##....', '....##...##....', '....##...##....'],
+    'reloj de bolsillo': ['......###......', '......###......', '.....#####.....', '...#########...', '..###########..', '..###.....###..', '.###...#...###.', '.###...#...###.', '.###...###.###.', '.###.......###.', '.###.......###.', '..###.....###..', '..###########..', '...#########...', '.....#####.....'],
+    'engranaje': ['......###......', '......###......', '..##..###.##...', '..###########..', '..##########...', '...#########...', '######...######', '######...######', '######...######', '...#########...', '..##########...', '..###########..', '..##..###.##...', '......###......', '......###......'],
+    'carpa de tiovivo': ['.......#.......', '.......#.......', '......###......', '....#######....', '..###########..', '.#############.', '###############', '..#...#.#...#..', '..#...#.#...#..', '..#...#.#...#..', '..#...#.#...#..', '..#...#.#...#..', '.#############.', '.#############.', '.#############.'],
+    'caballito': ['.......#.......', '.......#...#...', '.......#..###..', '.......#..####.', '.......#..####.', '.#....######...', '.##.########...', '############...', '############...', '###.########...', '.##.########...', '....##.#..##...', '....##.#..##...', '..###########..', '.......#.......'],
+    'globo aerostático': ['.....#####.....', '....#######....', '...#########...', '..###########..', '..###########..', '..###########..', '..###########..', '..###########..', '...#########...', '....#######....', '.....#####.....', '.....#####.....', '.....#####.....', '.....#####.....', '.....#####.....'],
+    'noria': ['.....#####.....', '...#########...', '..###..#..###..', '..##...#...##..', '.##....#....##.', '.##....#....##.', '.#############.', '.##....#....##.', '.##...###...##.', '..##..###..##..', '..###########..', '...#########...', '....#######....', '....#.....#....', '...##.....##...'],
+    'tetera': ['.......#.......', '......###......', '.....#####.....', '.#...#####.....', '###..#####.....', '.##########.#..', '..############.', '..##########.##', '..#########..##', '..##########.##', '...###########.', '...##########..', '....#######....', '....#######....', '....#######....'],
+    'taza y plato': ['.....#..#......', '.....#..#......', '.....#..#......', '...............', '..############.', '..#############', '...########..##', '...############', '...###########.', '....######.....', '....######.....', '...............', '###############', '###############', '..###########..'],
+    'magdalena': ['......###......', '.....#####.....', '....#######....', '...#########...', '..###########..', '.#############.', '.#############.', '..###########..', '...#########...', '...#########...', '...##.###.##...', '...##.###.##...', '...##.###.##...', '....#.###.#....', '....#.###.#....'],
+    'macaron': ['...............', '....#######....', '..###########..', '.#############.', '###############', '.#############.', '..###########..', '...##.###.##...', '..###########..', '.#############.', '.#############.', '###############', '.#############.', '..###########..', '.....#####.....'],
+    'gallina': ['.........###...', '.........####..', '........#####..', '........#####..', '.#....########.', '.##############', '..###########..', '..##########...', '.############..', '.############..', '..##########...', '..##########...', '...########....', '.....###.#.....', '.....#...#.....'],
+    'granero': ['.......#.......', '.....#####.....', '...#########...', '..#####.#####..', '..#####.#####..', '.#############.', '.#############.', '.#############.', '.#############.', '.#####.#.#####.', '.#####.#.#####.', '.#####.#.#####.', '.#####.#.#####.', '.#####.#.#####.', '.#####.#.#####.'],
+    'manzana': ['.......#..##...', '.......#######.', '.......#######.', '.......#..##...', '....#.....#....', '..#####.#####..', '.#############.', '.#############.', '###############', '###############', '###############', '.#############.', '.#############.', '..###########..', '....#.....#....'],
+    'tractor': ['...............', '...............', '...........#...', '..######...#...', '..#....#...#...', '..#....#...#...', '..######...#...', '..###########..', '.############..', '#############..', '###..###..####.', '###..###.######', '########.######', '.######...####.', '..####.....##..'],
+    'hoja': ['.......#.......', '.......#.......', '......###......', '..##..###..##..', '..###########..', '...#########...', '...#########...', '##############.', '..###########..', '...#########...', '...#########...', '...##..#..##...', '.......#.......', '.......#.......', '.......#.......'],
+    'seta': ['.......#.......', '....#######....', '..########.##..', '.##..####...##.', '.##..#####.###.', '#######..######', '#######..######', '.#############.', '.....#####.....', '.....#####.....', '.....#####.....', '.....#####.....', '.....#####.....', '....#######....', '....#######....'],
+    'calabaza': ['.......##......', '.......##.#....', '.......#####...', '......###.#....', '..###########..', '.#############.', '.#############.', '###############', '###############', '###############', '###############', '.#############.', '.#############.', '..###########..', '.......#.......'],
+    'bellota': ['.......#.......', '......###......', '...#########...', '..###########..', '..###########..', '.#############.', '..###########..', '...#########...', '...#########...', '...#########...', '...#########...', '....#######....', '.....#####.....', '......###......', '.......#.......'],
+    'búho': ['..#.........#..', '..##.......##..', '..###########..', '..###########..', '..##..###..##..', '....##.#.##....', '..#.##.#.##.#..', '..##..###..##..', '..#####.#####..', '..###########..', '..###########..', '...#########...', '...#########...', '....#######....', '......###......'],
+    'farol': ['......###......', '......#.#......', '......#.#......', '....######.....', '...########....', '...#########...', '...#########...', '...###.#.###...', '...###.#.###...', '...###.#.###...', '...#########...', '...#########...', '..###########..', '...#########...', '....#######....'],
+    'almohada': ['...............', '...............', '#.............#', '###...###...###', '.#############.', '.#############.', '.#############.', '.#############.', '.#############.', '.#####...#####.', '.#############.', '###...###...###', '#.............#', '...............', '...............'],
+    'estrella dormilona': ['...............', '.......#.......', '......###......', '......###......', '.....#####.....', '.#############.', '.#############.', '..###.###.###..', '...#########...', '...#########...', '...#########...', '...#########...', '...#########...', '...##.....##...', '...............'],
+    'cometa al viento': ['........#......', '......#####....', '.....#######...', '....####.####..', '...###########.', '...###########.', '....#########..', '.....#######...', '......#####....', '.......###.....', '.#.....##......', '.###.###.......', '.#..##.#.......', '....#..###.....', '.......#.......'],
+    'nube': ['...............', '...............', '......####.....', '.....######....', '....########...', '..###########..', '.#############.', '###############', '###############', '###############', '###############', '###############', '.#############.', '...............', '...............'],
+    'gaviota': ['...............', '...............', '...#.......#...', '.####.....####.', '.#############.', '...#########...', '....#######....', '.....#####.....', '.....#####.....', '......###......', '......###......', '......###......', '......###......', '...............', '...............'],
+    'molinete': ['...............', '.......##......', '.......####....', '...##..#####...', '..###..#####...', '..####.###.....', '.########......', '.#############.', '......########.', '.....###.####..', '...#####..###..', '...#####..##...', '....####.......', '......##.......', '.......#.......'],
+    'gran árbol': ['.....#####.....', '....#######....', '...#########...', '..###########..', '.#############.', '###############', '###############', '###############', '.#############.', '..###.###.###..', '......###......', '......###......', '.....####......', '....######.....', '...########....'],
+    'casita del árbol': ['.......#.......', '......###......', '.....#####.....', '....#######....', '....#######....', '.##.#######.##.', '#######.#######', '#######.#######', '.##.###.###.##.', '.#############.', '.#############.', '.###..###..###.', '.###..###..###.', '.###..###..###.', '......###......'],
+    'flor': ['......###......', '.....#####.....', '.....#####.....', '..##.#####.##..', '.#############.', '###############', '#######.#######', '######...######', '.######.######.', '...#########...', '..###########..', '..###########..', '..###########..', '...####.####...', '...............'],
+    'nido': ['...............', '......###......', '....#######....', '...#########...', '...#########...', '...#########...', '...#########...', '....##...##....', '###############', '.#############.', '.#...........#.', '..###########..', '...#########...', '....#######....', '......###......'],
+  };
+  const MUNDOS = [
+    ['muñeco de nieve', 'manopla', 'gorro de lana', 'iglú'],   // 41
+    ['tableta', 'taza de cacao', 'bombón', 'corazón de chocolate'],   // 42
+    ['despertador', 'reloj de cuco', 'reloj de bolsillo', 'engranaje'],   // 43
+    ['carpa de tiovivo', 'caballito', 'globo aerostático', 'noria'],   // 44
+    ['tetera', 'taza y plato', 'magdalena', 'macaron'],   // 45
+    ['gallina', 'granero', 'manzana', 'tractor'],   // 46
+    ['hoja', 'seta', 'calabaza', 'bellota'],   // 47
+    ['búho', 'farol', 'almohada', 'estrella dormilona'],   // 48
+    ['cometa al viento', 'nube', 'gaviota', 'molinete'],   // 49
+    ['gran árbol', 'casita del árbol', 'flor', 'nido'],   // 50
+  ];
+  const LADOS = [14, 15];
+  const encoger = (src, n) => Array.from({ length: n }, (_, y) =>
+    Array.from({ length: n }, (_, x) => src[Math.floor((y + 0.5) * src.length / n)][Math.floor((x + 0.5) * src[0].length / n)]).join(''));
+
+  for (let m = 40; m < 50; m++) if (PP_FORMAS_MUNDO[m] !== undefined) throw new Error('formas-region5: PP_FORMAS_MUNDO[' + m + '] ya tiene formas');
+  MUNDOS.forEach((nombres, i) => {
+    const mundo = {};
+    for (const n of LADOS) mundo[n] = nombres.map(nombre => encoger(DIBUJOS[nombre], n));
+    PP_FORMAS_MUNDO[40 + i] = mundo;
+  });
 })();
 
 ;
@@ -2100,7 +2295,7 @@ const PP_REGIONES = [
   { n: 2, nombre: 'Valle Arcoíris', truco: 'aspa', jefazo: null, diagonal: true, mundos: [] },   // diagonal: en los duelos de jefe, también en diagonal (A10b)
   { n: 3, nombre: 'Mundo Píxel', truco: 'tunel', jefazo: null, mundos: [] },   // tarea 614: ocupa el hueco de la Granja Feliz (setos), que queda como idea
   { n: 4, nombre: 'Espacio Profundo', truco: 'gemelos', jefazo: null, mundos: [] },
-  { n: 5, nombre: 'Isla Tropical', truco: 'gigante', jefazo: null, mundos: [] },
+  { n: 5, nombre: 'Pueblo de las Estaciones', truco: 'gigante', jefazo: null, mundos: [] },
   { n: 6, nombre: 'País del Invierno', truco: 'dormilonas', jefazo: null, mundos: [] },
   { n: 7, nombre: 'Reino de los Cuentos', truco: 'espejo', jefazo: null, mundos: [] },
   { n: 8, nombre: 'Mercado del Mundo', truco: 'color', jefazo: null, mundos: [] },

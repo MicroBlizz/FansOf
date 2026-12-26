@@ -1842,7 +1842,7 @@ function ppHabEntraNivel(T, d) {
 // js/comun/pantallas/lola.js; tarea 723). Lo llama ppTutorialesNivel (js/comun/partida/partida.js), tras la cortinilla
 function ppTutorialesEquipoR3(d) {
   for (const id of ppHabEquipo(d)) if (PP_COMP.R3.includes(id) && PP_COMP.INFO[id].via.t === 'escondido') ppTutorial('r3_' + PP_COMP.INFO[id].hab);
-  ppTutorialesPocas(d); ppTutorialesCompanerosR4(d);
+  ppTutorialesPocas(d); ppTutorialesCompanerosR4(d); ppTutorialesCompanerosR5(d);
 }
 // y la primera vez que llevas a un compañero de la región 4 en un nivel que tiene lo suyo: de planetas o de agujeros (PP_TUTO.r4_planeta y r4_agujero; tarea 747)
 function ppTutorialesCompanerosR4(d) {
@@ -1854,6 +1854,11 @@ function ppTutorialesCompanerosR4(d) {
     if (p === 'agujero' && hay([PP_ESP.agujeroRosa, PP_ESP.agujeroMenta])) ppTutorial('r4_agujero');
     else if ((p === PP_ESP.planeta || (Array.isArray(p) && p.includes(PP_ESP.planeta))) && hay([PP_ESP.planeta])) ppTutorial('r4_planeta');
   }
+}
+// y la primera vez que llevas a un compañero de la región 5 de los de la gigante en un nivel que la tiene (PP_TUTO.r5_gigante; tarea 951)
+function ppTutorialesCompanerosR5(d) {
+  if (d.nim || !d.esp || !Array.prototype.includes.call(d.esp, PP_ESP.gigante)) return;
+  if (ppEquipoNivel(d).some(id => PP_COMP.R5.includes(id) && [].concat(ppFxDe(id).prefiere).includes(PP_ESP.gigante))) ppTutorial('r5_gigante');
 }
 // y la primera vez que salen las piezas contadas de un mundo (su `pocas`, tarea 730: las de los compañeros antes de su mundo; PP_TUTO.pocas_<tipo>)
 function ppTutorialesPocas(d) { if (!d.nim) for (const tipo of ppPocasEn(PP_MUNDOS[d.mundo], d.esp)) ppTutorial('pocas_' + tipo); }

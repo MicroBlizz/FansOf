@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 106 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 109 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
 // Fans of Pop · JEFES DISFRAZADOS DE CADA MUNDO (tarea 152, nodo A10; diseño en docs/pop/tarea-152/region-2-diseno.md): desde la región 2, cada mundo
 // tiene su jefe (un villano de Microblizz o de Phony disfrazado del mundo) en vez del CEO de siempre. Aquí está la lista y cómo se consulta;
 // los datos de cada región van en su archivo (js/comun/mundos/regiones/r02-jefes.js). Un jefe es un rival más: ppSlimeDe lo encuentra aquí
@@ -740,6 +740,26 @@ if (ppEsPruebas()) ppRegistraRegion(4, [
 ]);
 
 ;
+// Fans of Pop · REGIÓN 5, «Pueblo de las Estaciones» (mundos 41 a 50; tarea 949). Su regla (regiones/gigante.js, ADR 451): la BURBUJA GIGANTE de 2x2 y 2 toques,
+// truco `gigante`: una por nivel en los mundos 41 a 43 y dos desde el 44. Los tres primeros llevan poco más (dobles, hielo); del 44 al 47, conchas y triples;
+// del 48 al 50, todo mezclado. Sin cohetes ni aspas camaleón: con la gigante el orden de los toques contaría (ADR 451). Tableros de 14x14 y 15x15; las formas
+// de cada mundo, en js/comun/dibujo/formas-region5.js (PP_FORMAS_MUNDO 40 a 49). El mundo 41 usa el fondo «nevada»: «fondo-nieve» ya es del Mundo de Nieve del evento.
+// SOLO EN PRUEBAS (alfa y desarrollo: ppEsPruebas, partida/entorno.js) hasta que se abra a todos (tarea 952). Mismas claves que la región 4 (r04-espacio-profundo.js).
+'use strict';
+if (ppEsPruebas()) ppRegistraRegion(5, [
+  { nombre: 'Valle Nevado', art: 'el', fondo: 'fondo-nevada', niveles: 20, amigos: [7], lado: [15, 15], esp: { doble: [0.08, 0.14], hielo: [0.02, 0.05] } },   // 41: la gigante
+  { nombre: 'Fábrica de Chocolate', art: 'la', fondo: 'fondo-chocolate', niveles: 20, amigos: [7], lado: [15, 15], esp: { doble: [0.1, 0.16], hielo: [0.03, 0.06], concha: [0.01, 0.03] } },   // 42
+  { nombre: 'Torre de los Relojes', art: 'la', fondo: 'fondo-relojes', niveles: 20, amigos: [7], lado: [15, 15], esp: { doble: [0.11, 0.17], hielo: [0.04, 0.07], concha: [0.02, 0.04] } },   // 43
+  { nombre: 'Plaza del Carrusel', art: 'la', fondo: 'fondo-carrusel', niveles: 20, amigos: [7], lado: [15, 15], esp: { doble: [0.1, 0.16], triple: [0.03, 0.05], hielo: [0.03, 0.06], concha: [0.03, 0.06] } },   // 44: dos gigantes, conchas y triples
+  { nombre: 'Jardín del Té', art: 'el', fondo: 'fondo-te', niveles: 20, amigos: [7], lado: [15, 15], esp: { doble: [0.11, 0.17], triple: [0.04, 0.06], hielo: [0.04, 0.07], concha: [0.03, 0.06] } },   // 45
+  { nombre: 'Granja Amapola', art: 'la', fondo: 'fondo-granja', niveles: 20, amigos: [7], lado: [15, 15], esp: { doble: [0.11, 0.17], triple: [0.04, 0.07], hielo: [0.04, 0.07], concha: [0.04, 0.07] } },   // 46
+  { nombre: 'Bosque de Otoño', art: 'el', fondo: 'fondo-otono', niveles: 20, amigos: [7], lado: [15, 15], esp: { doble: [0.12, 0.18], triple: [0.04, 0.07], hielo: [0.05, 0.08], concha: [0.04, 0.07] } },   // 47
+  { nombre: 'Colinas de la Luna', art: 'las', fondo: 'fondo-luna', niveles: 20, amigos: [7], lado: [15, 15], esp: { petalo: [0.03, 0.05], burbujas: [0.02, 0.04], doble: [0.1, 0.16], triple: [0.04, 0.06], hielo: [0.04, 0.07], concha: [0.03, 0.06] } },   // 48: todo mezclado
+  { nombre: 'Playa de las Cometas', art: 'la', fondo: 'fondo-cometas', niveles: 20, amigos: [7], lado: [15, 15], esp: { petalo: [0.04, 0.06], burbujas: [0.03, 0.05], doble: [0.1, 0.16], triple: [0.04, 0.06], hielo: [0.05, 0.08], concha: [0.03, 0.06] } },   // 49
+  { nombre: 'Gran Árbol de las Estaciones', art: 'el', fondo: 'fondo-arbol', niveles: 20, amigos: [7], lado: [15, 15], esp: { petalo: [0.04, 0.06], burbujas: [0.03, 0.05], doble: [0.12, 0.17], triple: [0.04, 0.07], hielo: [0.05, 0.08], concha: [0.04, 0.06] } },   // 50: el jefazo
+]);
+
+;
 // Fans of Pop · LOS 10 JEFES DE LA REGIÓN 2 «Valle Arcoíris» (tarea 152, nodo A10): villanos de Microblizz y Phony disfrazados de su mundo (elegido por
 // Pepins el 03-12-2026; dibujos de Yoshi preparados con herramientas/comfyui/pop/preparar_jefes_region2.py). El del mundo 20 es el jefazo: el CEO de
 // rey del arcoíris. `mania`: la manía con la que pelea en su duelo (calendario de la página que eligió Pepins el 19-11-2026; el jefe del
@@ -796,6 +816,23 @@ PP_JEFES.registra([
 ]);
 
 ;
+// Fans of Pop · LOS 10 JEFES DE LA REGIÓN 5 «Pueblo de las Estaciones» (tarea 951): un villano de Microblizz o Phony disfrazado de su mundo, como en las
+// regiones 1 a 4. La región solo existe en pruebas (ppEsPruebas), pero el registro de jefes va siempre. Dibujos: herramientas/comfyui/pop/preparar_region5.py.
+'use strict';
+PP_JEFES.registra([
+  { id: 'servidorcongelado', mundo: 'nevada', nombre: 'Servidor Helado', color: '#cfe4f4', color2: '#d8303a', frase: 'Me he quedado congelado.', titulo: 'Guardián de la nieve' },
+  { id: 'chefmicropago', mundo: 'chocolate', mania: 'candado', nombre: 'Micropago', color: '#5a3420', color2: '#f4f4f8', frase: 'Cada onza, un euro.', titulo: 'Chef del chocolate' },
+  { id: 'doncooldown', mundo: 'relojes', mania: 'duras', nombre: 'Cooldown', color: '#9a7ad8', color2: '#e0b040', frase: 'Espera 24 horas para seguir.', titulo: 'Relojero' },
+  { id: 'magoloot', mundo: 'carrusel', mania: 'rebrote', nombre: 'Loot Box', color: '#a8e0c0', color2: '#e8505a', frase: 'Da vueltas y no toca nada.', titulo: 'Mago del carrusel' },
+  { id: 'afktetera', mundo: 'te', mania: 'candado', nombre: 'AFK', color: '#f2a03a', color2: '#7a8a4a', frase: 'Vuelvo en un ratito...', titulo: 'Dormilón del té' },
+  { id: 'granjerobot', mundo: 'granja', mania: 'duras', nombre: 'Bot', color: '#f2b860', color2: '#8a5a3a', frase: 'Cosecho las veinticuatro horas.', titulo: 'Granjero automático' },
+  { id: 'tenderadlc', mundo: 'otono', mania: 'dorada', nombre: 'DLC', color: '#f4a8c0', color2: '#d8606a', frase: 'La calabaza va aparte.', titulo: 'Tendera del mercado' },
+  { id: 'maquinistaspoiler', mundo: 'luna', mania: 'rebrote', nombre: 'Spoiler', color: '#a890e0', color2: '#2a3a6a', frase: 'Te cuento cómo acaba.', titulo: 'Maquinista nocturno' },
+  { id: 'aviadorrage', mundo: 'cometas', mania: 'dorada', nombre: 'Rage Quit', color: '#8ae0c0', color2: '#e8603a', frase: 'Si pierdo, me voy volando.', titulo: 'Piloto de cometas' },
+  { id: 'guardianlegacy', mundo: 'arbol', mania: 'candado', nombre: 'El CEO del árbol', color: '#4a4a52', color2: '#5f9f3f', frase: 'Hasta el otoño es de pago.', titulo: 'Rey del Gran Árbol' },
+]);
+
+;
 // Fans of Pop · LOS 9 JEFES DE LA REGIÓN 1 «Dulce Hogar» (tarea 561): en vez del CEO de siempre, cada mundo del 1 al 9 tiene su villano de
 // Microblizz o Phony disfrazado de su mundo, como la región 2 (r02-jefes.js). Lista y versiones elegidas por Pepins el 05-12-2026
 // (/mnt/project-files/tarea-561/elegidas.json); dibujos de Yoshi preparados con herramientas/comfyui/pop/preparar_jefes_region1.py.
@@ -828,7 +865,7 @@ PP_JEFES.registra([
 // ppMedida las lee (la tabla de la región del mundo) y ppNivelMedido (regiones/limite.js) arma solo ese tablero.
 // Lógica pura: sin azar, reloj ni guardado.
 'use strict';
-const PP_ELECCIONES = { r2: {}, r3: {}, r4: {} };   // r2 (mundos 11 a 20): clave dif*2 + conEquipo → una cadena de 20 caracteres por mundo; r3 (21 a 30) y r4 (31 a 40): clave dif → las medidas de cada nivel separadas por espacios
+const PP_ELECCIONES = { r2: {}, r3: {}, r4: {}, r5: {} };   // r2 (mundos 11 a 20): clave dif*2 + conEquipo → una cadena de 20 caracteres por mundo; r3 (21 a 30) y r4 (31 a 40): clave dif → las medidas de cada nivel separadas por espacios
 // el tamaño del tablero del nivel l (1…) de un mundo M (los datos de PP_MUNDOS): crece de lado[0] a lado[1]; en difícil, el grande casi desde el principio
 function ppLadoDe(M, l, dif) {
   const [l0, l1] = M.lado;
@@ -955,6 +992,38 @@ PP_ELECCIONES.r4 = {
 };
 
 ;
+// Fans of Pop · TABLA DE MEDIDAS de la región 5 (la escribe herramientas/pruebas/pop/medidas-r5.mjs: NO se edita a mano; ver js/comun/mundos/regiones/elecciones.js, ppMedida).
+// Clave 0 fácil y 1 difícil; una cadena por mundo (41 a 50) con sus 20 niveles separados por un espacio: «<elección><mínimo>/<límite>/<% que lo pasa>» (elección: cifra = intento
+// de ppConstruye, letra = forma de ppFormasNuevo) o «-» si es un duelo. Siempre con equipo (la nueva dificultad). ppNivelMedido (regiones/limite.js) arma solo ese tablero.
+'use strict';
+PP_ELECCIONES.r5 = {
+  0: [
+    '036/46/100 033/40/100 034/39/68 033/41/73 - 035/41/78 337/44/73 134/41/73 342/49/70 - 534/39/78 532/36/70 034/40/70 138/45/68 - 535/41/73 439/45/70 341/48/65 338/43/73 -',
+    '027/34/100 044/50/100 337/43/68 044/52/63 - 449/56/75 053/62/63 345/52/68 346/54/68 - 230/36/80 439/42/68 137/42/63 353/64/65 - 038/44/78 132/35/65 133/37/65 233/38/70 -',
+    '026/33/100 038/46/100 036/39/68 033/36/65 - 533/38/73 142/49/68 239/44/63 148/55/68 - 137/43/73 135/38/63 444/52/65 032/38/70 - 039/45/70 047/54/63 329/31/63 040/46/60 -',
+    '036/45/100 036/41/100 536/43/65 435/41/63 - 438/43/68 139/44/63 435/41/63 141/45/63 - 248/57/65 140/43/57 441/44/50 441/45/60 - 337/43/73 239/43/60 233/37/53 339/43/57 -',
+    '040/50/100 054/62/100 257/66/57 343/50/60 - 046/52/68 354/61/60 152/60/60 140/46/57 - 347/51/63 244/49/55 244/49/57 544/48/57 - 364/73/68 445/49/50 461/66/55 145/49/63 -',
+    '037/45/100 049/58/100 552/59/57 540/45/55 - 440/45/68 039/45/55 344/50/55 252/61/57 - 042/45/60 350/57/57 561/67/55 156/63/55 - 154/60/65 139/45/57 242/48/55 139/45/57 -',
+    '036/48/100 041/48/100 238/41/55 339/44/53 - 142/49/68 458/64/55 449/55/57 241/47/63 - 251/56/63 444/48/55 041/45/53 453/60/55 - 058/64/60 361/68/48 439/42/55 041/46/57 -',
+    '034/39/100 029/33/100 228/30/57 049/53/55 - 032/36/70 236/38/48 135/39/60 439/42/43 - 142/44/63 046/49/48 533/36/50 439/41/48 - 538/41/65 138/41/50 238/41/50 030/32/50 -',
+    '020/24/100 019/21/100 429/33/55 140/44/57 - 437/41/53 220/22/45 044/46/53 341/44/48 - 119/21/57 233/37/48 329/31/57 451/54/43 - 229/30/60 252/56/48 249/52/43 034/34/55 -',
+    '051/58/100 039/47/100 037/40/43 543/46/45 - 437/39/53 343/46/45 145/48/40 143/46/45 - 443/46/53 053/57/48 043/46/43 347/48/48 - 239/41/53 343/47/45 152/61/48 149/50/45 -',
+  ],   // fácil
+  1: [
+    '035/39/53 135/39/48 446/52/48 540/45/53 - 145/53/55 454/62/48 248/55/45 255/62/48 - 539/42/57 363/67/50 342/49/50 242/47/45 - 056/63/55 559/66/53 259/64/48 346/51/48 -',
+    '248/52/50 041/45/48 149/54/48 539/42/48 - 436/39/53 165/73/48 540/44/48 060/67/50 - 068/74/53 259/63/45 344/48/48 540/43/48 - 256/63/57 453/58/45 547/52/43 053/57/48 -',
+    '360/66/53 048/53/43 051/58/50 447/50/43 - 543/47/55 447/50/45 158/63/43 370/76/43 - 256/64/50 255/60/45 060/65/45 364/69/45 - 047/50/50 565/70/43 069/75/45 170/76/38 -',
+    '550/53/55 057/61/50 362/67/40 073/77/43 - 076/83/48 451/54/40 153/57/45 467/73/43 - 161/66/50 060/66/43 174/83/43 567/73/40 - 085/90/48 076/82/40 284/88/40 062/67/43 -',
+    '050/53/50 453/58/38 068/73/40 465/70/43 - 271/78/50 277/84/43 382/88/43 268/74/38 - 586/92/45 292/100/40 086/91/50 187/95/40 - 279/85/48 562/65/43 485/90/38 157/62/38 -',
+    '074/76/45 151/56/43 571/76/38 063/67/38 - 460/64/48 490/95/40 057/59/38 380/86/43 - 287/96/48 093/99/38 156/60/50 075/79/43 - 387/93/45 189/97/40 282/87/40 577/85/38 -',
+    '269/72/48 052/55/55 063/68/40 264/70/35 - 263/68/40 478/85/35 058/62/38 276/84/40 - 075/79/45 079/86/35 074/80/35 593/100/40 - 080/85/45 361/67/38 479/83/38 196/103/35 -',
+    '144/48/45 542/45/35 558/60/38 153/59/45 - 458/60/45 448/50/40 262/63/45 551/54/35 - 164/68/43 352/53/45 271/74/50 461/63/35 - 151/52/40 070/72/38 360/61/53 563/65/50 -',
+    '058/59/43 062/62/48 551/55/43 560/60/43 - 243/44/45 453/55/40 262/66/55 066/70/38 - 357/59/43 277/82/45 159/63/43 349/50/38 - 050/53/48 172/73/45 264/67/53 466/69/38 -',
+    '262/66/45 354/57/45 252/55/35 058/59/35 - 556/58/48 467/69/35 068/70/43 468/70/38 - 065/66/40 162/62/35 461/63/35 549/50/35 - 342/44/43 556/61/38 353/55/38 555/59/35 -',
+  ],   // difícil
+};
+
+;
 // Fans of Pop · LOS COHETES (mundos 7, 9 y 10; Pepins, tarea 349, reporte 48, 25-11-2026: «ayudaban demasiado»). El cohete se toca
 // como una burbuja normal (su cruz), pero cuando revienta, por un toque tuyo o de rebote por la cruz de al lado, vuelve a LEVANTAR las
 // burbujas de su fila que ya estaban hundidas antes de ese toque (a un golpe). Los otros cohetes hundidos no se levantan: cada cohete
@@ -1064,7 +1133,7 @@ const PP_LISTA_EQUIPO = (() => {
   // lo que hace cada compañero: siempre con las cifras de la nueva dificultad (js/comun/partida/dificultad.js): esta lista solo se usa con ella
   // (los 13 de siempre, PP_SLIMES, y los 10 de rescate de la región 2, PP_COMP.NUEVOS, donde existen: el álbum puede no estar cargado)
   const datosDe = id => PP_SLIMES[id] || (typeof PP_COMP === 'undefined' ? undefined : PP_COMP.NUEVOS[id]);
-  const esDeRescate = id => (PP_COMP.R2.includes(id) || PP_COMP.R3.includes(id) || PP_COMP.R4.includes(id)) && PP_COMP.HAB[PP_COMP.INFO[id].hab].modo === 'N';   // los de rescate de las regiones 2, 3 y 4 (modo Niveles), no los escondidos de Duelos y Pesadilla
+  const esDeRescate = id => (PP_COMP.R2.includes(id) || PP_COMP.R3.includes(id) || PP_COMP.R4.includes(id) || PP_COMP.R5.includes(id)) && PP_COMP.HAB[PP_COMP.INFO[id].hab].modo === 'N';   // los de rescate de las regiones 2, 3 y 4 (modo Niveles), no los escondidos de Duelos y Pesadilla
   const esDeLista = id => !!PP_SLIMES[id] || (typeof PP_COMP !== 'undefined' && esDeRescate(id));
   const fxDe = id => PP_DIFICIL.fxDe(id, datosDe(id).fx);
   const hecho = S => S.falta.every(v => v <= 0);
@@ -1748,7 +1817,7 @@ function ppNivelNuevo(g, dif, vistas, conEquipo) {
 // burbujas de macaron sobre un tablero de galleta; la Heladería, bolas de helado sobre vainilla; el Jardín prueba el botón de silicona con caritas variadas. Todo son datos congelados y funciones puras (sin reloj, azar, SAVE ni dibujo): el
 // dibujo lo hacen pintar.js y bandeja.js. Siempre activo (flag retirado el 01-12-2026).
 'use strict';
-// Por índice del mundo en PP_MUNDOS (datos en js/regiones/): `ESTILO_BASE` lleva lo hecho por código (0 = Jardín, 1 = Pastelería, 2 = Heladería) y `PP_MARCOS_MUNDO` el marco de los 40 mundos. Un mundo sin entrada se pinta como siempre.
+// Por índice del mundo en PP_MUNDOS (datos en js/regiones/): `ESTILO_BASE` lleva lo hecho por código (0 = Jardín, 1 = Pastelería, 2 = Heladería) y `PP_MARCOS_MUNDO` el marco de los 50 mundos. Un mundo sin entrada se pinta como siempre.
 // `caritas`: dónde va la cara ('tapa' del macaron, visto de lado; 'centro' del botón, visto desde arriba) y si cada burbuja lleva
 // una cara distinta (js/comun/dibujo/caritas-variadas.js) o todas la misma; `tintaPulsada`, el color claro de la cara sobre el botón pulsado;
 // `propia`, que el dibujo de la burbuja ya trae su cara y el juego no pinta ninguna encima.
@@ -1822,6 +1891,16 @@ const PP_MARCOS_MUNDO = Object.freeze({
   37: marcoDe('tablero-galaxia', '#77364a', ['hsl(342 37% 80%)', 'hsl(342 42% 72%)']),   // galaxia
   38: marcoDe('tablero-jardin-estrellas', '#3d7163', ['hsl(164 30% 80%)', 'hsl(164 35% 72%)']),   // jardin-estrellas
   39: marcoDe('tablero-portal', '#34517a', ['hsl(214 40% 80%)', 'hsl(214 45% 72%)']),   // portal
+  40: marcoDe('tablero-nevada', '#3d5371', ['hsl(214 30% 80%)', 'hsl(214 35% 72%)']),   // nevada
+  41: marcoDe('tablero-chocolate', '#8b6523', ['hsl(38 60% 80%)', 'hsl(38 65% 72%)']),   // chocolate
+  42: marcoDe('tablero-relojes', '#8c6e21', ['hsl(43 62% 80%)', 'hsl(43 67% 72%)']),   // relojes
+  43: marcoDe('tablero-carrusel', '#8c212c', ['hsl(354 62% 80%)', 'hsl(354 67% 72%)']),   // carrusel
+  44: marcoDe('tablero-te', '#5e7836', ['hsl(83 38% 80%)', 'hsl(83 43% 72%)']),   // te
+  45: marcoDe('tablero-granja', '#8c2621', ['hsl(3 62% 80%)', 'hsl(3 67% 72%)']),   // granja
+  46: marcoDe('tablero-otono', '#8c5721', ['hsl(30 62% 80%)', 'hsl(30 67% 72%)']),   // otono
+  47: marcoDe('tablero-luna', '#2d3c7a', ['hsl(225 45% 82%)', 'hsl(225 45% 74%)']),   // luna
+  48: marcoDe('tablero-cometas', '#7d6a30', ['hsl(45 44% 80%)', 'hsl(45 49% 72%)']),   // cometas
+  49: marcoDe('tablero-arbol', '#895a25', ['hsl(32 57% 80%)', 'hsl(32 62% 72%)']),   // arbol
 });
 // el estilo de cada mundo: el de por código (0 a 2) y, en todos, su marco
 // el Mundo de Nieve (evento de Navidad, tarea 857; Pepins 16-12-2026, «todo flocado»), fuera de PP_MUNDOS con clave de texto: bolas de Navidad
@@ -2765,7 +2844,8 @@ if (typeof Image === 'function') PP_CARGA.arranca();   // en el navegador, ya: l
 const PP_RESCATES = Object.freeze([['becario', 'bunny', 'cofre'], ['copia', 'ceo'], ['copito'], ['medusa'], ['algodon'], ['nubecita'], ['hada'], ['sirena'], ['maneki'], ['astro'],
   ['pulguita'], ['zorroguadana'], ['gatitollovido'], ['zombifresa'], ['foquito'], ['ambrosia'], ['templete'], ['nubeolimpica'], ['pocioncita'], ['reyconejo'],
   ['minerito'], ['tucanloco'], ['cactuspinchudo'], ['dinogominola'], ['bolitanieve'], ['piratapeque'], ['juguetecuerda'], ['aprendizmago'], ['gamerjoystick'], ['caballerito'],
-  ['nebulin'], ['anillin'], ['meteorin'], ['cadete'], ['cometin'], ['gominolo'], ['gemelin'], ['galaxin'], ['estrellin'], ['constelin']]);   // del mundo 11 al 20 la región 2, del 21 al 30 la 3 y del 31 al 40 la 4 (nivel 7 de cada uno; solo salen donde existe su región)
+  ['nebulin'], ['anillin'], ['meteorin'], ['cadete'], ['cometin'], ['gominolo'], ['gemelin'], ['galaxin'], ['estrellin'], ['constelin'],
+  ['bufandin'], ['cacaolin'], ['tictaquin'], ['tiovivin'], ['tacita'], ['espiguin'], ['bellotin'], ['lunita'], ['cometina'], ['brotin']]);   // del mundo 11 al 20 la región 2, del 21 al 30 la 3, del 31 al 40 la 4 y del 41 al 50 la 5 (nivel 7 de cada uno; solo salen donde existe su región)
 const ppRescateFijo = d => { const k = PP_MUNDOS[d.mundo].amigos.indexOf(d.l); return k < 0 ? null : (PP_RESCATES[d.mundo] || [])[k] || null; };
 // el atrapado del nivel: el fijo si aún no lo tienes (si ya lo tienes, nadie); en el hueco `copia`, `fx.copia` (uno que ya tienes) o, sin colección, uno de los que no llevas. { id, copia } o null
 function ppAtrapado(d, fx, libres) {

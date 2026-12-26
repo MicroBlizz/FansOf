@@ -337,6 +337,17 @@ const PP_VIC_MARCOS = Object.freeze({
   'fondo-galaxia': pvMarco('#ff9fc8', '#e0608f', 'estrellas', ['f-galaxia-espiral', 'f-galaxia-estrella', 'f-galaxia-planeta']),
   'fondo-jardin-estrellas': pvMarco('#fff29a', '#d9b61f', 'estrellas', ['f-jardin-estrellas-brote', 'f-jardin-estrellas-florestrella', 'f-jardin-estrellas-luciernaga']),
   'fondo-portal': pvMarco('#ffe08a', '#c9962c', 'estrellas', ['f-portal-estrella', 'f-portal-luna', 'f-portal-portal']),
+  // región 5 «Pueblo de las Estaciones» (tarea 950)
+  'fondo-nevada': pvMarco('#cfe8ff', '#6aa8dd', 'nubes', ['f-nevada-copo', 'f-nevada-pino', 'f-nevada-muneco']),
+  'fondo-chocolate': pvMarco('#e8c39a', '#a56a3a', 'luces', ['f-chocolate-taza', 'f-chocolate-galleta', 'f-chocolate-malvavisco']),
+  'fondo-relojes': pvMarco('#ffd98a', '#c8902f', 'estrellas', ['f-relojes-engranaje', 'f-relojes-reloj', 'f-relojes-pajaro']),
+  'fondo-carrusel': pvMarco('#ffc4e1', '#e87fb4', 'luces', ['f-carrusel-caballo', 'f-carrusel-cinta', 'f-carrusel-estrella']),
+  'fondo-te': pvMarco('#c8efb8', '#6aa85a', 'nubes', ['f-te-tetera', 'f-te-taza', 'f-te-hoja']),
+  'fondo-granja': pvMarco('#ffb8a0', '#d9603f', 'estrellas', ['f-granja-gallina', 'f-granja-espiga', 'f-granja-granero']),
+  'fondo-otono': pvMarco('#ffd08a', '#d98a2f', 'estrellas', ['f-otono-hoja', 'f-otono-bellota', 'f-otono-calabaza']),
+  'fondo-luna': pvMarco('#c8d0ff', '#5f70c8', 'estrellas', ['f-luna-luna', 'f-luna-farol', 'f-luna-taza']),
+  'fondo-cometas': pvMarco('#bfe4ff', '#5a9fe0', 'nubes', ['f-cometas-cometa', 'f-cometas-gaviota', 'f-cometas-concha']),
+  'fondo-arbol': pvMarco('#b8e89a', '#5f9f3f', 'luces', ['f-arbol-hoja', 'f-arbol-nido', 'f-arbol-linterna']),
 });
 // el fondo del mundo del nivel `T` (PP_MUNDOS[m].fondo; null si no es un nivel de un mundo): con él se elige el fondo de la victoria
 function ppVicMundoFondo(T) {
@@ -1342,6 +1353,20 @@ const PP_AGENDA_DATOS = (() => {
       p('retosAgujero', 'Retos del agujero', 'i-agujero-rosa'),
       p('mania_planeta', 'Manía: el planeta', 'i-planeta'), p('mania_gemelas', 'Manía: las gemelas', 'i-agujero-menta'), p('mania_planetagemelas', 'Manía: planeta y gemelas', 'sl-ceo'),
     ], 'espacio'),
+    // el Pueblo de las Estaciones (región 5, tarea 951): solo en pruebas (ppEsPruebas) hasta que la región se abra a todos
+    cap('pueblo', 'Pueblo de las Estaciones', 'f-nevada-copo', '#b9e6a8', [
+      p('w41n1', 'La burbuja gigante', 'f-nevada-copo'),
+      p('w42n1', 'Gigante de chocolate', 'f-chocolate-cacao'),
+      p('w43n1', 'Salpica al romperse', 'f-relojes-engranaje'),
+      p('w44n1', 'Dos gigantes', 'f-carrusel-caballo'),
+      p('w45n1', 'Té y tres golpes', 'f-te-hoja'),
+      p('w46n1', 'La granja', 'f-granja-espiga'),
+      p('w47n1', 'Otoño', 'f-otono-bellota'),
+      p('w48n1', 'Noche de luna', 'f-luna-farol'),
+      p('w49n1', 'Las cometas', 'f-cometas-cometa'),
+      p('w50n1', 'El CEO del árbol', 'f-arbol-columpio'),
+      p('r5_gigante', 'Compañeros de la gigante', 'sl-bufandin'),
+    ], 'pueblo'),
     cap('companeros', 'Compañeros', 'pg-gatito', '#8eeee4', [
       p('amigo', 'Tu amigo', 'sl-osito'), p('saltosGrande', 'Tableros grandes', 'sl-bunny'), p('arcoiris', 'La burbuja arcoíris', 'pg-arcoiris'), p('escondidos', 'Compañeros escondidos', 'sl-bunny'),
       p('equipoToca', 'Tu equipo', 'bi-companeros'), p('equipoLleno', 'Equipo lleno', 'sl-panda'), p('companeroAnima', 'Tu compañero te da pistas', 'sl-becario'),
@@ -1441,6 +1466,17 @@ const PP_AGENDA_PISTAS = Object.freeze({
   w38n1: 'Llega a la Galaxia de Piruleta.',
   w39n1: 'Llega al Jardín de Estrellas.',
   w40n1: 'Llega al Portal de las Constelaciones.',
+  w41n1: 'Llega al Valle Nevado.',
+  w42n1: 'Llega a la Fábrica de Chocolate.',
+  w43n1: 'Llega a la Torre de los Relojes.',
+  w44n1: 'Llega a la Plaza del Carrusel.',
+  w45n1: 'Llega al Jardín del Té.',
+  w46n1: 'Llega a la Granja Amapola.',
+  w47n1: 'Llega al Bosque de Otoño.',
+  w48n1: 'Llega a las Colinas de la Luna.',
+  w49n1: 'Llega a la Playa de las Cometas.',
+  w50n1: 'Llega al Gran Árbol de las Estaciones.',
+  r5_gigante: 'Rescata a Bufandín en el Valle Nevado.',
   // los compañeros de rescate del espacio (tarea 747)
   r4_planeta: 'Rescata a Nebulín en la Nebulosa de Algodón.', r4_agujero: 'Rescata al Cadete en la Estación Orbital.',
   retosAgujero: 'Mira los retos de un mundo con agujeros.',
@@ -1605,7 +1641,7 @@ const PP_AGENDA = (() => {
   const R = PP_AGENDA_R;
   const estado = () => R.normaliza(SAVE.agenda);
   // los capítulos que van tras un interruptor (entorno.js): Amigos (bote e invitar) hasta que se abra la tarea 756, y el Espacio Profundo solo en pruebas hasta la tarea 755
-  const ABIERTO = Object.freeze({ bote: () => ppAmigosBote(), espacio: () => ppEsPruebas(), pops: () => PP_POPS_JUEGO.activo() });
+  const ABIERTO = Object.freeze({ bote: () => ppAmigosBote(), espacio: () => ppEsPruebas(), pueblo: () => ppEsPruebas(), pops: () => PP_POPS_JUEGO.activo() });
   // y las páginas sueltas de lo que aún es solo de pruebas: el modo Relax (tarea 964), el nivel dorado (966) el tablero del día (963) las excursiones (960) los gorros (965) y la casita (959)
   const PRUEBAS = Object.freeze(['relax', 'crea', 'creaCohete', 'pareja', 'dorado', 'diario', 'excursion', 'traje', 'casita']);
   const sinPruebas = c => (ppEsPruebas() || !c.paginas.some(g => PRUEBAS.includes(g.k)) ? c : { ...c, paginas: c.paginas.filter(g => !PRUEBAS.includes(g.k)) });

@@ -103,6 +103,18 @@ const PP_TUTO = {
   r4_planeta: [{ t: '¡Tu compañero salta a los planetas!' }],   // la primera vez que llevas a uno de los de planetas (ppTutorialesCompanerosR4, js/comun/mundos/habilidades-niveles.js; tarea 747)
   r4_agujero: [{ t: '¡Tu compañero salta junto a un agujero!' }],
   w40n1: [{ t: '¡El CEO de esta dimensión te espera al final!' }],
+  // el Pueblo de las Estaciones (región 5, tarea 951): la burbuja gigante y el resto, la primera vez de cada mundo
+  w41n1: [{ t: '¡Es muy grande: dale dos veces!' }],
+  w42n1: [{ t: 'Una burbuja vecina también la golpea.' }],
+  w43n1: [{ t: 'Cuando hace pop, salpica alrededor. ¡Úsalo!' }],
+  w44n1: [{ t: '¡Ahora son dos gigantes!' }],
+  w45n1: [{ t: 'Ojo: algunas aguantan tres golpes.' }],
+  w46n1: [{ t: 'Las conchas solo caen si las tocas.' }],
+  w47n1: [{ t: 'Mira bien dónde salpica la gigante.' }],
+  w48n1: [{ t: '¡Todo mezclado! Piensa cada toque.' }],
+  w49n1: [{ t: 'Empieza por las gigantes.' }],
+  w50n1: [{ t: '¡El CEO de las estaciones te espera al final!' }],
+  r5_gigante: [{ t: '¡Tu compañero salta a la gigante!' }],
   // la regla de la Pesadilla del Valle Arcoíris (tarea 574, js/comun/mundos/pesadilla-lola.js): la primera vez de cada una; la manita señala una burbuja y brillan las que cambian
   pes_aspa: [{ t: '¡Aspa! Cambian las esquinas, no los lados.', toque: true }],
   pes_grande: [{ t: '¡Aspa grande! Llega a 2 casillas.', toque: true }],

@@ -9,7 +9,7 @@
 // ppMedida las lee (la tabla de la región del mundo) y ppNivelMedido (regiones/limite.js) arma solo ese tablero.
 // Lógica pura: sin azar, reloj ni guardado.
 'use strict';
-const PP_ELECCIONES = { r2: {}, r3: {}, r4: {} };   // r2 (mundos 11 a 20): clave dif*2 + conEquipo → una cadena de 20 caracteres por mundo; r3 (21 a 30) y r4 (31 a 40): clave dif → las medidas de cada nivel separadas por espacios
+const PP_ELECCIONES = { r2: {}, r3: {}, r4: {}, r5: {} };   // r2 (mundos 11 a 20): clave dif*2 + conEquipo → una cadena de 20 caracteres por mundo; r3 (21 a 30) y r4 (31 a 40): clave dif → las medidas de cada nivel separadas por espacios
 // el tamaño del tablero del nivel l (1…) de un mundo M (los datos de PP_MUNDOS): crece de lado[0] a lado[1]; en difícil, el grande casi desde el principio
 function ppLadoDe(M, l, dif) {
   const [l0, l1] = M.lado;

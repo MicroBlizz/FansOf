@@ -866,6 +866,16 @@ IDIOMA.add({
   "El aspa de hielo solo se rompe si la tocas.": "The ice X-Pop only breaks if you tap it.",
   "El aspa larga llega hasta el final de sus diagonales.": "The long X-Pop reaches the end of its diagonals.",
   "El camaleón cambia: de aspa a cruz y vuelta.": "The chameleon changes: from X-Pop to cross and back.",
+  "¡Es muy grande: dale dos veces!": "It is huge: hit it twice!",
+  "Una burbuja vecina también la golpea.": "A neighbour bubble hits it too.",
+  "Cuando hace pop, salpica alrededor. ¡Úsalo!": "When it pops, it splashes around. Use it!",
+  "¡Ahora son dos gigantes!": "Now there are two giants!",
+  "Las conchas solo caen si las tocas.": "Shells only break if you tap them.",
+  "Mira bien dónde salpica la gigante.": "Watch where the giant splashes.",
+  "¡Todo mezclado! Piensa cada toque.": "Everything mixed! Think each tap.",
+  "Empieza por las gigantes.": "Start with the giants.",
+  "¡El CEO de las estaciones te espera al final!": "The CEO of the seasons waits at the end!",
+  "¡Tu compañero salta a la gigante!": "Your buddy jumps to the giant!"
 });
 
 ;
@@ -1001,6 +1011,18 @@ IDIOMA.add({
   "El aspa de hielo": "The ice X-Pop",
   "El aspa larga": "The long X-Pop",
   "El camaleón": "The chameleon",
+  "La burbuja gigante": "The giant bubble",
+  "Gigante de chocolate": "Chocolate giant",
+  "Salpica al romperse": "Splash",
+  "Dos gigantes": "Two giants",
+  "Té y tres golpes": "Three hits",
+  "La granja": "Farm shells",
+  "Otoño": "Autumn splash",
+  "Noche de luna": "All mixed",
+  "Las cometas": "Giants first",
+  "El CEO del árbol": "Tree CEO",
+  "Compañeros de la gigante": "Giant buddies",
+  "Pueblo de las Estaciones": "Seasons Village"
 });
 
 ;
@@ -1120,6 +1142,17 @@ IDIOMA.add({
   "Llega al Lago de los Nenúfares.": "Reach Lily Pad Lake.",
   "Llega al Campo de Girasoles.": "Reach Sunflower Field.",
   "Llega a la Colmena Dorada.": "Reach the Golden Hive.",
+  "Llega al Valle Nevado.": "Reach the Snowy Valley.",
+  "Llega a la Fábrica de Chocolate.": "Reach the Chocolate Factory.",
+  "Llega a la Torre de los Relojes.": "Reach the Clock Tower.",
+  "Llega a la Plaza del Carrusel.": "Reach the Carousel Square.",
+  "Llega al Jardín del Té.": "Reach the Tea Garden.",
+  "Llega a la Granja Amapola.": "Reach the Poppy Farm.",
+  "Llega al Bosque de Otoño.": "Reach the Autumn Forest.",
+  "Llega a las Colinas de la Luna.": "Reach the Moon Hills.",
+  "Llega a la Playa de las Cometas.": "Reach the Kite Beach.",
+  "Llega al Gran Árbol de las Estaciones.": "Reach the Great Tree of the Seasons.",
+  "Rescata a Bufandín en el Valle Nevado.": "Rescue Scarfy in Snowy Valley."
 });
 
 ;
@@ -1446,7 +1479,33 @@ IDIOMA.add({
   "Arranque": "Kickstart", "Los toques buenos de la primera fila no gastan toque.": "Right taps on the first row don't use up a tap.",
   "Guardar partida": "Save game", "Guardas el tablero y vuelves a ese momento cuando quieras. Una vez.": "Save the board and go back to that moment whenever you want. Once.",
   "Filas en verde": "Green rows", "Las filas que ya no necesitan más toques se ponen verdes.": "Rows that need no more taps turn green.",
-  "Caliente o frío": "Hot or cold", "Tras cada toque, su barrita sube si te acercaste y baja si no.": "After each tap, its little bar goes up if you got closer and down if not."
+  "Caliente o frío": "Hot or cold", "Tras cada toque, su barrita sube si te acercaste y baja si no.": "After each tap, its little bar goes up if you got closer and down if not.",
+  "Bufandín": "Scarfy",
+  "Cacaolín": "Cocoa",
+  "Tictaquín": "Ticktock",
+  "Tiovivín": "Merry",
+  "Tacita": "Teacup",
+  "Espiguín": "Wheaty",
+  "Bellotín": "Acorny",
+  "Lunita": "Moonie",
+  "Cometina": "Kitey",
+  "Brotín": "Sprout",
+  "Doble pepita": "Double chip",
+  "En hora": "On time",
+  "Vuelta entera": "Full turn",
+  "Sorbito": "Little sip",
+  "Cosecha": "Harvest",
+  "Hojarasca": "Leaf pile",
+  "Nana": "Lullaby",
+  "Remolino": "Whirl",
+  "Cuatro estaciones": "Four seasons",
+  "Salta antes a la burbuja gigante.": "Jumps to the giant bubble first.",
+  "Salta dos veces a la burbuja gigante.": "Jumps twice to the giant bubble.",
+  "Salta muy a menudo a la burbuja gigante.": "Jumps to the giant bubble very often.",
+  "Salta dos veces a las conchas.": "Jumps twice to shells.",
+  "Salta antes a la gigante y a los hielos.": "Jumps to the giant and the ice first.",
+  "Salta antes a los pétalos y a las burbujeantes.": "Jumps to petals and bubbly ones first.",
+  "Hace pop en la burbuja gigante.": "Pops the giant bubble."
 });
 
 ;
@@ -2889,7 +2948,47 @@ IDIOMA.add({
   "Ahora me ves, ahora no.": "Now you see me, now you don't.", "Mago del agujero": "Wizard of the Hole",
   "Tira otra vez, seguro que toca.": "Roll again, it's sure to drop.", "Ilusionista de la galaxia": "Galaxy Illusionist",
   "Mi jardín no tiene parche.": "My garden has no patch.", "Jardinero de estrellas": "Star Gardener",
-  "El CEO de las constelaciones": "Constellation CEO", "Hasta las estrellas son mi marca.": "Even the stars are my brand.", "Rey del Portal": "King of the Portal"
+  "El CEO de las constelaciones": "Constellation CEO", "Hasta las estrellas son mi marca.": "Even the stars are my brand.", "Rey del Portal": "King of the Portal",
+  "Valle Nevado": "Snowy Valley",
+  "Fábrica de Chocolate": "Chocolate Factory",
+  "Torre de los Relojes": "Clock Tower",
+  "Plaza del Carrusel": "Carousel Square",
+  "Jardín del Té": "Tea Garden",
+  "Granja Amapola": "Poppy Farm",
+  "Bosque de Otoño": "Autumn Forest",
+  "Colinas de la Luna": "Moon Hills",
+  "Playa de las Cometas": "Kite Beach",
+  "Gran Árbol de las Estaciones": "Great Tree of the Seasons",
+  "Pueblo de las Estaciones": "Seasons Village",
+  "Servidor Helado": "Frozen Server",
+  "Micropago": "Microtransaction",
+  "Cooldown": "Cooldown",
+  "Loot Box": "Loot Box",
+  "AFK": "AFK",
+  "Bot": "Bot",
+  "DLC": "DLC",
+  "Spoiler": "Spoiler",
+  "Rage Quit": "Rage Quit",
+  "Me he quedado congelado.": "I'm frozen solid.",
+  "Cada onza, un euro.": "Every square costs a coin.",
+  "Espera 24 horas para seguir.": "Wait 24 hours to go on.",
+  "Da vueltas y no toca nada.": "Round and round, no prize.",
+  "Vuelvo en un ratito...": "Back in a sec...",
+  "Cosecho las veinticuatro horas.": "I farm around the clock.",
+  "La calabaza va aparte.": "Pumpkin sold separately.",
+  "Te cuento cómo acaba.": "Let me tell you the ending.",
+  "Si pierdo, me voy volando.": "If I lose, I fly off.",
+  "Hasta el otoño es de pago.": "Even autumn is paid.",
+  "Guardián de la nieve": "Snow keeper",
+  "Chef del chocolate": "Chocolate chef",
+  "Relojero": "Watchmaker",
+  "Mago del carrusel": "Carousel wizard",
+  "Dormilón del té": "Tea napper",
+  "Granjero automático": "Automatic farmer",
+  "Tendera del mercado": "Market seller",
+  "Maquinista nocturno": "Night train driver",
+  "Piloto de cometas": "Kite pilot",
+  "Rey del Gran Árbol": "King of the Great Tree"
 });
 
 ;

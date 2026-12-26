@@ -52,6 +52,20 @@ const PP_AGENDA_DATOS = (() => {
       p('retosAgujero', 'Retos del agujero', 'i-agujero-rosa'),
       p('mania_planeta', 'Manía: el planeta', 'i-planeta'), p('mania_gemelas', 'Manía: las gemelas', 'i-agujero-menta'), p('mania_planetagemelas', 'Manía: planeta y gemelas', 'sl-ceo'),
     ], 'espacio'),
+    // el Pueblo de las Estaciones (región 5, tarea 951): solo en pruebas (ppEsPruebas) hasta que la región se abra a todos
+    cap('pueblo', 'Pueblo de las Estaciones', 'f-nevada-copo', '#b9e6a8', [
+      p('w41n1', 'La burbuja gigante', 'f-nevada-copo'),
+      p('w42n1', 'Gigante de chocolate', 'f-chocolate-cacao'),
+      p('w43n1', 'Salpica al romperse', 'f-relojes-engranaje'),
+      p('w44n1', 'Dos gigantes', 'f-carrusel-caballo'),
+      p('w45n1', 'Té y tres golpes', 'f-te-hoja'),
+      p('w46n1', 'La granja', 'f-granja-espiga'),
+      p('w47n1', 'Otoño', 'f-otono-bellota'),
+      p('w48n1', 'Noche de luna', 'f-luna-farol'),
+      p('w49n1', 'Las cometas', 'f-cometas-cometa'),
+      p('w50n1', 'El CEO del árbol', 'f-arbol-columpio'),
+      p('r5_gigante', 'Compañeros de la gigante', 'sl-bufandin'),
+    ], 'pueblo'),
     cap('companeros', 'Compañeros', 'pg-gatito', '#8eeee4', [
       p('amigo', 'Tu amigo', 'sl-osito'), p('saltosGrande', 'Tableros grandes', 'sl-bunny'), p('arcoiris', 'La burbuja arcoíris', 'pg-arcoiris'), p('escondidos', 'Compañeros escondidos', 'sl-bunny'),
       p('equipoToca', 'Tu equipo', 'bi-companeros'), p('equipoLleno', 'Equipo lleno', 'sl-panda'), p('companeroAnima', 'Tu compañero te da pistas', 'sl-becario'),

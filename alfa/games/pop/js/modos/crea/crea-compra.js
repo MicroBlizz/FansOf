@@ -11,11 +11,11 @@ function ppCreaTamanos() {
   const lado = PP_CREA_R.ladoDe(PP_CREA.dibujo), fila = document.createElement('div');
   fila.className = 'pp-crea-tamanos';
   const boton = (l, texto, candado) => {
-    const b = ppBoton('', lado === l ? 'pp-btn' : 'pp-btn2 pp-azul', () => ppCreaTamano(l));
+    const b = ppBoton('', lado === l ? 'pp-puesto' : '', () => ppCreaTamano(l));
     b.innerHTML = `${candado ? PP_CREA_CANDADO : ''}<span>${texto}</span>`;
     return b;
   };
-  fila.append(boton(PP_CREA_R.LADO, tr('NORMAL'), false), boton(PP_CREA_R.LADO_XL, 'XL 10x10', !PP_CREA_R.puedeXL(SAVE.crea)));
+  fila.append(boton(PP_CREA_R.LADO, '7x7', false), boton(PP_CREA_R.LADO_XL, 'XL 10x10', !PP_CREA_R.puedeXL(SAVE.crea)));
   return fila;
 }
 function ppCreaTamano(lado) {

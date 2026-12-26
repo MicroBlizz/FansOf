@@ -2521,7 +2521,7 @@ function ppExcSitios() {
   const fila = ppPfEl('div', 'pp-exc-sitios');
   for (const [k, s] of Object.entries(PP_EXCURSION_SITIOS)) {
     const b = ppPfEl('button', `pp-exc-sitio pp-exc-${k}` + (PP_EXC_V.sitio === k ? ' pp-on' : ''),
-      `<b>${ppEsc(tr(s.nombre))}</b><span>${ppEsc(ppExcDuracion(PP_EXCURSION_R.SITIOS[k].ms))}</span><small>${ppEsc(tr(s.trae))}</small>`);
+      `<i><b>${ppEsc(tr(s.nombre))}</b><span>${ppEsc(ppExcDuracion(PP_EXCURSION_R.SITIOS[k].ms))}</span><small>${ppEsc(tr(s.trae))}</small></i>`);
     b.type = 'button';
     b.onclick = () => { play('select'); PP_EXC_V.sitio = k; ppVentanaCompaneros(); };
     fila.appendChild(b);

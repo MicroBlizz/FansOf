@@ -86,17 +86,11 @@ function ppPintaDiario(c, t) {
   const { T, mundo } = PP_DIA;
   ppPintaFondo(c, PP_MUNDOS[mundo].fondo, t);
   ppPintaTablero(c, T, t);
-  c.save(); c.lineWidth = 5;
-  c.fillStyle = '#ffc52e'; c.strokeStyle = '#fff'; c.beginPath(); c.roundRect(24, 32, 370, 60, 30); c.fill(); c.stroke();
-  ppTexto(c, tr('TABLERO DEL DÍA'), 209, 63, 30, '#fff', 'center', '#8a4b00');
-  const { x, y, r } = PP_DIA_X;
-  c.fillStyle = '#3f9fe0'; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); c.stroke();
-  c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 11, y - 11); c.lineTo(x + 11, y + 11); c.moveTo(x + 11, y - 11); c.lineTo(x - 11, y + 11); c.stroke();
-  c.restore();
-  ppTexto(c, tr('Quedan {n} toques', { n: Math.max(0, T.limite - T.toques) }), 270, 150, 36, '#fff', 'center', '#7a3a7a');
+  ppPintaFranja(c, tr('TABLERO DEL DÍA'), '#ffab2e', '#8a4b00');
+  ppPintaPildora(c, tr('Quedan {n} toques', { n: Math.max(0, T.limite - T.toques) }), 156, 32, '#a8326c', '#ff9ccb');
   const pista = ppDiarioPista(mundo);
-  if (pista) ppTexto(c, tr(pista), 270, PP_V.H - 150, 22, '#fff', 'center', '#7a3a7a');
-  ppTexto(c, tr('Solo un intento'), 270, PP_V.H - 110, 26, '#fff', 'center', '#7a3a7a');
+  if (pista) ppPintaPildora(c, tr(pista), PP_V.H - 170, 22, '#7a3a7a', '#ff9ccb');
+  ppPintaPildora(c, tr('Solo un intento'), PP_V.H - 108, 24, '#8a4b00', '#ffc52e');
   ppPintaEfectos(c, t);
 }
 // el botón de la portada (js/comun/pantallas/portada-barra.js): lo que toca hoy, con un calendario (ic-dia, de Yoshi) o, ya jugado, un visto verde

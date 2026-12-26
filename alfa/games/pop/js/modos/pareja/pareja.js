@@ -31,7 +31,7 @@ function ppParejaError(e) {
 }
 function ppVentanaPareja() {
   ppParejaDejar();
-  const t = ppAbre(`<h2>${tr('Jugar en pareja')}</h2><p class="pp-sub">${tr('El mismo tablero para los dos: un toque cada uno.')}</p>`);
+  const t = ppAbre(`<h2>${tr('Jugar en pareja')}</h2><p class="pp-sub">${tr('El mismo tablero para los dos: un toque cada uno.')}</p><img class="pp-dibujo-ventana" src="${ppDibujoRuta('dib-pareja')}" alt="">`);
   const col = document.createElement('div'); col.className = 'pp-columna'; t.appendChild(col);
   col.appendChild(ppBoton(tr('INVITAR'), 'pp-btn', ppParejaInvita));
   col.appendChild(ppBoton(tr('TENGO UN CÓDIGO'), 'pp-btn2 pp-azul', ppParejaPideCodigo));

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 118 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 119 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · MUNDO DE NIEVE, el catálogo de los exclusivos (tarea 857): dónde vive de verdad cada exclusivo del evento (js/comun/evento/evento.js). Lo apunta ppEventoEntregaExclusivo
 // (evento-entrega.js) en SAVE.evento.exclusivos y de ahí sale lo que se tiene:
 // · 'marco:acebo' es el marco `acebo` del perfil y 'avatar:duende', la pegatina `duende` (el avatar premiable más sencillo: el personaje del perfil es un amigo del álbum con sus cifras de
@@ -6536,6 +6536,35 @@ function ppPintaPortada(c, t, dt) {
 }
 
 ;
+// Fans of Pop · la cabecera kawaii de los modos que se pintan en el lienzo (crear, tablero del día, relax): una cinta con ondas, el título
+// y la X redonda, siempre en el mismo sitio. Y la píldora blanca para las frases sueltas, que así se leen sobre cualquier fondo.
+'use strict';
+const PP_FRANJA_X = Object.freeze({ x: 490, y: 62, r: 34 });
+function ppPintaFranja(c, titulo, color, sombra) {
+  c.save();
+  c.shadowColor = 'rgba(90,30,70,.25)'; c.shadowBlur = 14; c.shadowOffsetY = 6;
+  c.fillStyle = color; c.beginPath(); c.roundRect(14, 20, 512, 84, 34); c.fill();
+  c.shadowColor = 'transparent'; c.lineWidth = 6; c.strokeStyle = '#fff'; c.stroke();
+  c.fillStyle = '#fff';
+  for (let x = 40; x < 510; x += 36) { c.beginPath(); c.arc(x, 105, 13, 0, Math.PI); c.fill(); }
+  ppTextoCabe(c, titulo, 236, 63, 36, 380, '#fff', sombra);
+  const { x, y, r } = PP_FRANJA_X;
+  c.fillStyle = '#ffd34d'; c.beginPath(); c.arc(x, y, r - 4, 0, Math.PI * 2); c.fill(); c.lineWidth = 5; c.stroke();
+  c.strokeStyle = '#8a4a00'; c.lineWidth = 7; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(x - 10, y - 10); c.lineTo(x + 10, y + 10); c.moveTo(x + 10, y - 10); c.lineTo(x - 10, y + 10); c.stroke();
+  c.restore();
+}
+function ppPintaPildora(c, texto, y, px, color, borde) {
+  c.save();
+  c.font = `700 ${Math.round(px * PP_LETRA)}px ${PP_FUENTE}`;
+  const ancho = Math.min(520, c.measureText(texto).width + px * 1.8), alto = px * 2;
+  c.fillStyle = '#fff'; c.strokeStyle = borde; c.lineWidth = 4;
+  c.beginPath(); c.roundRect(270 - ancho / 2, y - alto / 2, ancho, alto, alto / 2); c.fill(); c.stroke();
+  c.restore();
+  ppTextoCabe(c, texto, 270, y, px, ancho - px, color, '#fff');
+}
+
+;
 // Fans of Pop · EL CORAZÓN QUE SE ROMPE, las reglas puras (tarea 882): al perder un corazón, el de la barra tiembla, sale una grieta y las dos
 // mitades se separan y caen girando hasta desaparecer. Dominio sin pantalla, reloj ni azar: dado el progreso `t` (0 a 1) dice en qué punto va.
 // El dibujo está en js/comun/dibujo/corazon-roto/dibujo.js.
@@ -9970,7 +9999,7 @@ function ppSalRelax() { PP_RELAX = null; ppCierra(); ppIrA('titulo'); }
 function ppRelaxSiguiente() { const R = PP_RELAX; R.T = ppRelaxTablero(R.mundo); ppFxEntraSala(R.T); play('ppSala'); }
 // gastados los de hoy: ver un anuncio y seguir, o salir
 function ppRelaxVentana() {
-  const t = ppAbre(`<h2>${tr('¡Qué a gusto!')}</h2><p class="pp-sub">${tr('Has hecho {n} tableros hoy.', { n: ppRelaxDia().hechos })}</p><p class="pp-sub">${tr('Mañana tienes otros {n}.', { n: PP_RELAX_R.GRATIS })}</p>`);
+  const t = ppAbre(`<h2>${tr('¡Qué a gusto!')}</h2><img class="pp-dibujo-ventana" src="${ppDibujoRuta('dib-lola-siesta')}" alt=""><p class="pp-sub">${tr('Has hecho {n} tableros hoy.', { n: ppRelaxDia().hechos })}</p><p class="pp-sub">${tr('Mañana tienes otros {n}.', { n: PP_RELAX_R.GRATIS })}</p>`);
   const n = PP_RELAX_R.POR_ANUNCIO;
   const ver = ppBoton(ppTextoAnuncio('VER ANUNCIO: +{n} TABLEROS', 'GRATIS: +{n} TABLEROS', { n }), 'pp-btn2 pp-anuncio', () => {
     ver.disabled = true;   // un doble toque no abre dos anuncios
@@ -10017,22 +10046,13 @@ function ppPintaRelax(c, t) {
   const R = PP_RELAX;
   ppPintaFondo(c, R.paisaje.fondo, t, R.paisaje.noche);
   ppPintaTablero(c, R.T, t);
-  ppRelaxPintaCabecera(c);
+  ppPintaFranja(c, tr('RELAX'), '#4aa8e8', '#1c5f99');
   ppRelaxPintaPie(c, R);
   ppPintaEfectos(c, t);
 }
-function ppRelaxPintaCabecera(c) {
-  c.save(); c.lineWidth = 5;
-  c.fillStyle = '#fff'; c.strokeStyle = '#7fd0ff'; c.beginPath(); c.roundRect(24, 32, 164, 60, 30); c.fill(); c.stroke();
-  ppTexto(c, tr('RELAX'), 106, 63, 30, '#2b5f8a', 'center', '#fff');
-  const { x, y, r } = PP_RELAX_X;
-  c.fillStyle = '#3f9fe0'; c.strokeStyle = '#fff'; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); c.stroke();
-  c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 11, y - 11); c.lineTo(x + 11, y + 11); c.moveTo(x + 11, y - 11); c.lineTo(x - 11, y + 11); c.stroke();
-  c.restore();
-}
 // la frase y los circulitos de los paisajes; el puesto, con el aro dorado
 function ppRelaxPintaPie(c, R) {
-  ppTexto(c, tr('Al terminar el tablero, cae otro'), 270, PP_V.H - 130, 24, '#fff', 'center', '#2b5f8a');
+  ppPintaPildora(c, tr('Al terminar el tablero, cae otro'), PP_V.H - 138, 22, '#2b5f8a', '#9fd4ff');
   PP_RELAX_R.PAISAJES.forEach((p, k) => {
     const { x, y, r } = ppRelaxCirculo(k), im = (p.noche && PP_IMG[p.fondo + '-dificil']) || PP_IMG[p.fondo];
     c.save(); c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = '#2b5f8a'; c.fill(); c.clip();
@@ -10171,17 +10191,11 @@ function ppPintaDiario(c, t) {
   const { T, mundo } = PP_DIA;
   ppPintaFondo(c, PP_MUNDOS[mundo].fondo, t);
   ppPintaTablero(c, T, t);
-  c.save(); c.lineWidth = 5;
-  c.fillStyle = '#ffc52e'; c.strokeStyle = '#fff'; c.beginPath(); c.roundRect(24, 32, 370, 60, 30); c.fill(); c.stroke();
-  ppTexto(c, tr('TABLERO DEL DÍA'), 209, 63, 30, '#fff', 'center', '#8a4b00');
-  const { x, y, r } = PP_DIA_X;
-  c.fillStyle = '#3f9fe0'; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); c.stroke();
-  c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 11, y - 11); c.lineTo(x + 11, y + 11); c.moveTo(x + 11, y - 11); c.lineTo(x - 11, y + 11); c.stroke();
-  c.restore();
-  ppTexto(c, tr('Quedan {n} toques', { n: Math.max(0, T.limite - T.toques) }), 270, 150, 36, '#fff', 'center', '#7a3a7a');
+  ppPintaFranja(c, tr('TABLERO DEL DÍA'), '#ffab2e', '#8a4b00');
+  ppPintaPildora(c, tr('Quedan {n} toques', { n: Math.max(0, T.limite - T.toques) }), 156, 32, '#a8326c', '#ff9ccb');
   const pista = ppDiarioPista(mundo);
-  if (pista) ppTexto(c, tr(pista), 270, PP_V.H - 150, 22, '#fff', 'center', '#7a3a7a');
-  ppTexto(c, tr('Solo un intento'), 270, PP_V.H - 110, 26, '#fff', 'center', '#7a3a7a');
+  if (pista) ppPintaPildora(c, tr(pista), PP_V.H - 170, 22, '#7a3a7a', '#ff9ccb');
+  ppPintaPildora(c, tr('Solo un intento'), PP_V.H - 108, 24, '#8a4b00', '#ffc52e');
   ppPintaEfectos(c, t);
 }
 // el botón de la portada (js/comun/pantallas/portada-barra.js): lo que toca hoy, con un calendario (ic-dia, de Yoshi) o, ya jugado, un visto verde
@@ -10439,25 +10453,11 @@ function ppCreaPintaBurbujas(c, t) {
   }
 }
 // la franja de arriba: rosa, con su festón y la burbuja dorada de cerrar
-function ppCreaPintaFranja(c) {
-  c.save();
-  c.shadowColor = 'rgba(150,40,100,.25)'; c.shadowBlur = 14; c.shadowOffsetY = 6;
-  c.fillStyle = '#ff77b4'; c.beginPath(); c.roundRect(14, 20, 512, 84, 34); c.fill();
-  c.shadowColor = 'transparent'; c.lineWidth = 6; c.strokeStyle = '#fff'; c.stroke();
-  c.fillStyle = '#fff';
-  for (let x = 40; x < 510; x += 36) { c.beginPath(); c.arc(x, 105, 13, 0, Math.PI); c.fill(); }
-  ppTexto(c, tr(PP_CREA.reto ? 'RETO' : 'CREA TU NIVEL'), 236, 63, 36, '#fff', 'center', '#a8326c');
-  const { x, y, r } = PP_CREA_X;
-  c.fillStyle = '#ffd34d'; c.beginPath(); c.arc(x, y, r - 4, 0, Math.PI * 2); c.fill(); c.lineWidth = 5; c.stroke();
-  c.strokeStyle = '#8a4a00'; c.lineWidth = 7; c.lineCap = 'round';
-  c.beginPath(); c.moveTo(x - 10, y - 10); c.lineTo(x + 10, y + 10); c.moveTo(x + 10, y - 10); c.lineTo(x - 10, y + 10); c.stroke();
-  c.restore();
-}
 function ppPintaCrea(c, t) {
   const { fondo, flota } = ppCreaEscena();
   ppPintaFondo(c, fondo, t, false, flota);
   if (PP_CREA.fase === 'pinta') ppCreaPintaBurbujas(c, t); else { ppPintaTablero(c, PP_CREA.T, t); ppCreaCohetePinta(c, t); }
-  ppCreaPintaFranja(c);
+  ppPintaFranja(c, tr(PP_CREA.reto ? 'RETO' : 'CREA TU NIVEL'), '#ff77b4', '#a8326c');
   ppPintaEfectos(c, t);
 }
 // el puerto del modo (js/comun/pantallas/modos.js)

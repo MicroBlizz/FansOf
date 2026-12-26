@@ -1,8 +1,8 @@
 {
- "build": 2093,
- "hash": "3e2cd53",
- "fecha": "2026-12-26T02:05:07Z",
- "mensaje": "Pop: botones de Crea tu nivel sin apretar ni pisarse (tarea 993)",
+ "build": 2094,
+ "hash": "d27b79d",
+ "fecha": "2026-12-26T02:17:34Z",
+ "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

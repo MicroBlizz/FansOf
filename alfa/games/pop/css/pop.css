@@ -148,3 +148,5 @@ img.pp-ico { border-radius: 0; }
 .pp-btn2.pp-oferta-btn { --c1: var(--pp-pago1); --c2: var(--pp-pago2); --borde: var(--pp-pago-b); }
 /* el botón ¡A JUGAR! de la cortinilla no asoma por encima de una ventana (la pausa) */
 #pp-ui.pp-con-ventana #pp-cort-jugar { visibility: hidden; }
+/* el dibujo de Yoshi que acompaña a una ventana sencilla (Jugar en pareja, ¡Qué a gusto!) */
+#pp-ui .pp-dibujo-ventana { display: block; width: 46%; max-width: 230px; max-height: 24vh; object-fit: contain; margin: 2px auto; pointer-events: none; }

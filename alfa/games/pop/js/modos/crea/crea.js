@@ -129,25 +129,11 @@ function ppCreaPintaBurbujas(c, t) {
   }
 }
 // la franja de arriba: rosa, con su festón y la burbuja dorada de cerrar
-function ppCreaPintaFranja(c) {
-  c.save();
-  c.shadowColor = 'rgba(150,40,100,.25)'; c.shadowBlur = 14; c.shadowOffsetY = 6;
-  c.fillStyle = '#ff77b4'; c.beginPath(); c.roundRect(14, 20, 512, 84, 34); c.fill();
-  c.shadowColor = 'transparent'; c.lineWidth = 6; c.strokeStyle = '#fff'; c.stroke();
-  c.fillStyle = '#fff';
-  for (let x = 40; x < 510; x += 36) { c.beginPath(); c.arc(x, 105, 13, 0, Math.PI); c.fill(); }
-  ppTexto(c, tr(PP_CREA.reto ? 'RETO' : 'CREA TU NIVEL'), 236, 63, 36, '#fff', 'center', '#a8326c');
-  const { x, y, r } = PP_CREA_X;
-  c.fillStyle = '#ffd34d'; c.beginPath(); c.arc(x, y, r - 4, 0, Math.PI * 2); c.fill(); c.lineWidth = 5; c.stroke();
-  c.strokeStyle = '#8a4a00'; c.lineWidth = 7; c.lineCap = 'round';
-  c.beginPath(); c.moveTo(x - 10, y - 10); c.lineTo(x + 10, y + 10); c.moveTo(x + 10, y - 10); c.lineTo(x - 10, y + 10); c.stroke();
-  c.restore();
-}
 function ppPintaCrea(c, t) {
   const { fondo, flota } = ppCreaEscena();
   ppPintaFondo(c, fondo, t, false, flota);
   if (PP_CREA.fase === 'pinta') ppCreaPintaBurbujas(c, t); else { ppPintaTablero(c, PP_CREA.T, t); ppCreaCohetePinta(c, t); }
-  ppCreaPintaFranja(c);
+  ppPintaFranja(c, tr(PP_CREA.reto ? 'RETO' : 'CREA TU NIVEL'), '#ff77b4', '#a8326c');
   ppPintaEfectos(c, t);
 }
 // el puerto del modo (js/comun/pantallas/modos.js)

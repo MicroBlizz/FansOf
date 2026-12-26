@@ -115,14 +115,14 @@ function ppCabeceraNivel(c, T, panel, tinta) {
 }
 function ppPintaMarcador(c, t) {
   const P = PP_P, panel = ppEstiloDeTablero(P.T).panel, tinta = ppTintaPanel(panel), duelo = !!(P.T && P.T.nim);
-  const n = P.T ? P.T.n : 3, S = PP_DISPOSICION.de(PP_V, n), M = S.marcador, E = S.equipo;
-  ppPanelDelMundo(c, M.x, M.y, M.w, duelo ? PP_CABECERA_DUELO : M.alto, panel);
+  const n = P.T ? P.T.n : 3, S = PP_DISPOSICION.de(PP_V, n), M = S.marcador, E = S.equipo, D = S.duelo;
+  ppPanelDelMundo(c, M.x, M.y, M.w, duelo ? D.alto : M.alto, panel);
   const dano = PP_FX.dano;
   if (duelo) {   // nivel duelo: los corazones y el monedero de antes, y el rival, el turno y la regla (js/comun/nim/nimnivel.js); el equipo, abajo
     const vidas = ppVidas();
     const rotos = ppCorazonesRotos(vidas, dano);
-    for (let i = 0; i < PP_CFG.vida; i++) { const x = M.vidas.x + i * M.vidas.paso; if (dano > 0 && PP_CORAZON_ROTO.rompe(rotos, i)) ppCorazonRoto(c, x, M.vidas.y, 34, 1 - dano); else ppCorazon(c, x, M.vidas.y, 34, i < vidas); }   // el perdido se rompe (tarea 882)
-    ppPintaMonedero(c, M.monedero.x, M.monedero.y);   // bajo los corazones (la pausa va arriba a la derecha: Daniel, 17-11-2026)
+    for (let i = 0; i < PP_CFG.vida; i++) { const x = D.vidas.x + i * D.vidas.paso; if (dano > 0 && PP_CORAZON_ROTO.rompe(rotos, i)) ppCorazonRoto(c, x, D.vidas.y, 34, 1 - dano); else ppCorazon(c, x, D.vidas.y, 34, i < vidas); }   // el perdido se rompe (tarea 882)
+    ppPintaMonedero(c, D.monedero.x, D.monedero.y);   // bajo los corazones (de pie, la pausa va arriba a la derecha: Daniel, 17-11-2026)
     ppMarcadorNim(c, P.T, t);
   } else {
     // arriba, la barra de corazones, monedas y perlas (tarea #373, js/comun/pantallas/barra-recursos.js); debajo, el título con sus estrellas a la

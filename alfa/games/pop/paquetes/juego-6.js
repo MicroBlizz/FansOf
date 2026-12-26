@@ -209,12 +209,13 @@ function ppPintaFlota(c, x) {
 }
 // el bocadillo de un duelo (tarea 805): blanco, con borde y letra de color, quieto y centrado a lo ancho para que se lea entero
 function ppPintaBocadillo(c, x) {
-  const B = PP_FLOTA.bocadillo;
-  c.font = `700 ${Math.round(x.tam * PP_LETRA)}px ${PP_FUENTE}`;
-  const lineas = ppPartirLineas(x.s, PP_FLOTA.anchoDuelo, s => c.measureText(s).width), alto = x.tam * PP_LETRA * 1.2;
-  const h = lineas.length * alto + B.margen * 2, y0 = x.y - h / 2, cx = PP_DISPOSICION.avisos(PP_V).x, x0 = cx - B.ancho / 2;
-  c.fillStyle = B.fondo; c.strokeStyle = B.borde; c.lineWidth = 6; c.beginPath(); c.roundRect(x0, y0, B.ancho, h, B.radio); c.fill(); c.stroke();
-  lineas.forEach((l, j) => ppTexto(c, l, cx, y0 + B.margen + alto * (j + 0.5), x.tam, B.letra, 'center', B.fondo));
+  const B = PP_FLOTA.bocadillo, A = PP_DISPOSICION.avisos(PP_V), sitio = A.bocadillo || { x: A.x, ancho: B.ancho, cabe: PP_FLOTA.anchoDuelo, tam: x.tam };
+  const { x: cx, ancho, cabe, tam } = sitio;
+  c.font = `700 ${Math.round(tam * PP_LETRA)}px ${PP_FUENTE}`;
+  const lineas = ppPartirLineas(x.s, cabe, s => c.measureText(s).width), alto = tam * PP_LETRA * 1.2;
+  const h = lineas.length * alto + B.margen * 2, y0 = sitio.bajo ? sitio.bajo - h : x.y - h / 2, x0 = cx - ancho / 2;
+  c.fillStyle = B.fondo; c.strokeStyle = B.borde; c.lineWidth = 6; c.beginPath(); c.roundRect(x0, y0, ancho, h, B.radio); c.fill(); c.stroke();
+  lineas.forEach((l, j) => ppTexto(c, l, cx, y0 + B.margen + alto * (j + 0.5), tam, B.letra, 'center', B.fondo));
 }
 // como ppTexto, pero si no cabe en `ancho` la letra encoge (tarea #129)
 function ppTextoCabe(c, s, x, y, tam, ancho, col, borde) {
@@ -521,14 +522,14 @@ function ppCabeceraNivel(c, T, panel, tinta) {
 }
 function ppPintaMarcador(c, t) {
   const P = PP_P, panel = ppEstiloDeTablero(P.T).panel, tinta = ppTintaPanel(panel), duelo = !!(P.T && P.T.nim);
-  const n = P.T ? P.T.n : 3, S = PP_DISPOSICION.de(PP_V, n), M = S.marcador, E = S.equipo;
-  ppPanelDelMundo(c, M.x, M.y, M.w, duelo ? PP_CABECERA_DUELO : M.alto, panel);
+  const n = P.T ? P.T.n : 3, S = PP_DISPOSICION.de(PP_V, n), M = S.marcador, E = S.equipo, D = S.duelo;
+  ppPanelDelMundo(c, M.x, M.y, M.w, duelo ? D.alto : M.alto, panel);
   const dano = PP_FX.dano;
   if (duelo) {   // nivel duelo: los corazones y el monedero de antes, y el rival, el turno y la regla (js/comun/nim/nimnivel.js); el equipo, abajo
     const vidas = ppVidas();
     const rotos = ppCorazonesRotos(vidas, dano);
-    for (let i = 0; i < PP_CFG.vida; i++) { const x = M.vidas.x + i * M.vidas.paso; if (dano > 0 && PP_CORAZON_ROTO.rompe(rotos, i)) ppCorazonRoto(c, x, M.vidas.y, 34, 1 - dano); else ppCorazon(c, x, M.vidas.y, 34, i < vidas); }   // el perdido se rompe (tarea 882)
-    ppPintaMonedero(c, M.monedero.x, M.monedero.y);   // bajo los corazones (la pausa va arriba a la derecha: Daniel, 17-11-2026)
+    for (let i = 0; i < PP_CFG.vida; i++) { const x = D.vidas.x + i * D.vidas.paso; if (dano > 0 && PP_CORAZON_ROTO.rompe(rotos, i)) ppCorazonRoto(c, x, D.vidas.y, 34, 1 - dano); else ppCorazon(c, x, D.vidas.y, 34, i < vidas); }   // el perdido se rompe (tarea 882)
+    ppPintaMonedero(c, D.monedero.x, D.monedero.y);   // bajo los corazones (de pie, la pausa va arriba a la derecha: Daniel, 17-11-2026)
     ppMarcadorNim(c, P.T, t);
   } else {
     // arriba, la barra de corazones, monedas y perlas (tarea #373, js/comun/pantallas/barra-recursos.js); debajo, el título con sus estrellas a la
@@ -984,8 +985,10 @@ const PP_CORT_PASOS = [
   { texto: 'Pulsa ¡LISTO! y le toca a tu rival', color: '#4aa8f0', burbujas: ['b-cielo-arriba', 'b-cielo-arriba', 'b-cielo-arriba'] },
   { texto: 'Quien haga pop en la última, pierde', color: '#ff6eb5', burbujas: ['b-rosa-arriba'] },
 ];
-const PP_CORT_FLOTA = [{ k: 'f-estrellita', x: 52, y: 196, l: 52 }, { k: 'f-corazon', x: 488, y: 186, l: 48 }, { k: 'f-nube', x: 474, y: 436, l: 66 }];
+const PP_CORT_FLOTA = [{ k: 'f-estrellita', x: 52, y: 196, l: 52 }, { k: 'f-corazon', x: 488, y: 186, l: 48 }, { k: 'f-nube', x: 474, y: 436, l: 66 }];   // `x`, `y`: los de pie
 const PP_CORT_ROSA = '#c43a84';
+// el centro de la cinta y de «Así se gana» en sus medidas de pie: en otra forma se trasladan enteras (`dx`, de la disposición)
+const PP_CORT_CENTRO = 270;
 // una caja redondeada con relleno, borde y sombra de golosina (como las ventanas de Pop)
 function ppCortCaja(c, x, y, w, h, r, relleno, borde, sombra) {
   c.fillStyle = sombra; c.beginPath(); c.roundRect(x, y + 7, w, h, r); c.fill();
@@ -995,12 +998,12 @@ function ppCortBurbuja(c, k, x, y, lado) {
   if (ppDibujaEn(c, k, x, y, lado)) return;
   c.fillStyle = '#ffb3d9'; c.beginPath(); c.arc(x, y, lado / 2, 0, Math.PI * 2); c.fill();
 }
-function ppCortCinta(c, a) {
+function ppCortCinta(c, a, { dx, dy }) {
   if (a <= 0.01) return;
-  c.save(); c.globalAlpha = a; c.translate(0, -(1 - a) * 160);
+  c.save(); c.globalAlpha = a; c.translate(dx, dy - (1 - a) * 160);
   const g = c.createLinearGradient(0, 92, 0, 162); g.addColorStop(0, '#ffb3d9'); g.addColorStop(1, '#ff6eb5');
   ppCortCaja(c, 105, 92, 330, 70, 22, g, '#fff', PP_CORT_ROSA);
-  ppTexto(c, tr(PP_CORT.tipo === 'jefe' ? '¡NIVEL JEFE!' : '¡DUELO!'), 270, 128, 50, '#fff', 'center', PP_CORT_ROSA);
+  ppTexto(c, tr(PP_CORT.tipo === 'jefe' ? '¡NIVEL JEFE!' : '¡DUELO!'), PP_CORT_CENTRO, 128, 50, '#fff', 'center', PP_CORT_ROSA);
   c.restore();
 }
 // cada uno en su cojín, con su nombre debajo: entra deslizándose desde su lado y luego respira despacito
@@ -1016,12 +1019,13 @@ function ppCortFigura(c, id, nombre, x, lado, a, t) {
 }
 // cada panel entra desde su lado con la entrada de su perfil (PP_ADORNOS.entrada: normal, de un salto, girando o en una nube; nodo n8);
 // el de la derecha respira un poco desfasado
-const PP_CORT_PANEL = Object.freeze({ y: 172, w: 232, h: 290, x: Object.freeze([16, 292]) });
-function ppCortPanel(c, p, lado, a, t) {
+const PP_CORT_PANEL = Object.freeze({ w: 232, h: 290 });
+// `sitio`: su esquina; `escala`: en apaisado van algo más pequeños (los dos, de la disposición)
+function ppCortPanel(c, p, lado, a, t, sitio, escala) {
   if (a <= 0.01 || !p) return;
-  const { y, w, h } = PP_CORT_PANEL, x = PP_CORT_PANEL.x[lado < 0 ? 0 : 1], e = PP_ADORNOS.entrada(p.perfil.entrada, a);
+  const { w, h } = PP_CORT_PANEL, e = PP_ADORNOS.entrada(p.perfil.entrada, a);
   c.save(); c.globalAlpha = Math.min(1, a * 1.6);
-  c.translate(x + w / 2 + lado * e.dx, y + h / 2 + e.dy); c.rotate(lado * e.giro); c.scale(e.escala, e.escala);
+  c.translate(sitio.x + w * escala / 2 + lado * e.dx, sitio.y + h * escala / 2 + e.dy); c.scale(escala, escala); c.rotate(lado * e.giro); c.scale(e.escala, e.escala);
   if (p.perfil.entrada === 'nube') ppCortNube(c, w, h, a);
   if (p.perfil.entrada === 'giro') ppCortEntradaImg(c, 'en-estrellitas', 0, 0, w * 1.25, 1 - a);   // la estela mientras gira
   ppPerfilPanel(c, p.perfil, p.cat, p.nombre, -w / 2, -h / 2, w, h, t + (lado > 0 ? 1.3 : 0));
@@ -1041,17 +1045,17 @@ function ppCortNube(c, w, h, a) {
   for (const [x, r] of [[-0.32, 0.2], [0, 0.27], [0.32, 0.2]]) { c.beginPath(); c.arc(x * w, h / 2 + 4, r * w, 0, Math.PI * 2); c.fill(); c.stroke(); }
   c.restore();
 }
-function ppCortVs(c, escala, y = 262) {
+function ppCortVs(c, escala, x, y) {
   if (escala <= 0.01) return;
-  c.save(); c.translate(270, y); c.scale(escala, escala);
+  c.save(); c.translate(x, y); c.scale(escala, escala);
   ppCortBurbuja(c, 'b-rosa-arriba', 0, 0, 112);
   ppTexto(c, 'VS', 0, 2, 58, '#fff', 'center', PP_CORT_ROSA);
   c.restore();
 }
-function ppCortFlotantes(c, a, t) {
+function ppCortFlotantes(c, a, t, sitios) {
   if (a <= 0.01) return;
   c.save(); c.globalAlpha = a * 0.95;
-  PP_CORT_FLOTA.forEach((f, i) => ppCortBurbuja(c, f.k, f.x, f.y + Math.sin(t * 1.6 + i * 2) * 6, f.l));
+  PP_CORT_FLOTA.forEach((f, i) => { const s = sitios ? sitios[i] : f; ppCortBurbuja(c, f.k, s.x, s.y + Math.sin(t * 1.6 + i * 2) * 6, f.l); });
   c.restore();
 }
 function ppCortFila(c, p, num, y, a) {
@@ -1069,30 +1073,32 @@ function ppCortFila(c, p, num, y, a) {
 const PP_CORT_TARJETA_ALTO = 340;
 const ppCortTarjetaY = H => Math.max(470, Math.round(H * 0.49));
 // la tarjeta «Así se gana» con las tres filas, que van entrando una a una
-function ppCortTarjeta(c, y, f, t) {
+function ppCortTarjeta(c, dx, y, f, t) {
   if (f.figuras <= 0.01) return;
+  c.save(); c.translate(dx, 0);
   c.save(); c.globalAlpha = f.figuras; c.translate(0, (1 - f.figuras) * 80);
   ppCortCaja(c, 34, y, 472, PP_CORT_TARJETA_ALTO, 30, '#fff8fc', '#ff9ccf', 'rgba(196,58,132,0.3)');
-  ppTexto(c, tr('Así se gana'), 270, y + 48, 38, '#e0468f', 'center', '#fff');
+  ppTexto(c, tr('Así se gana'), PP_CORT_CENTRO, y + 48, 38, '#e0468f', 'center', '#fff');
   c.restore();
-  if (PP_CORT.regla) { ppDcPintaTarjeta(c, y, f, t); return; }   // los duelos nuevos: tres mini tableros y la barra (js/comun/nim/duelo-cruz-vs.js)
-  PP_CORT_PASOS.forEach((p, i) => ppCortFila(c, p, i + 1, y + 118 + i * 86, f.pasos[i] * f.figuras));
+  if (PP_CORT.regla) ppDcPintaTarjeta(c, y, f, t);   // los duelos nuevos: tres mini tableros y la barra (js/comun/nim/duelo-cruz-vs.js)
+  else PP_CORT_PASOS.forEach((p, i) => ppCortFila(c, p, i + 1, y + 118 + i * 86, f.pasos[i] * f.figuras));
+  c.restore();
 }
 function ppPintaCortinilla(c, t) {
   if (!PP_CORT.activa) return;
-  const f = PP_CORTINILLA.fotograma(PP_CORT.t, PP_CORT.salida), H = PP_V.H;
-  c.fillStyle = `rgba(255,232,243,${0.93 * f.panel})`; c.fillRect(0, 0, 540, H);   // el velo rosa: el fondo del mundo se intuye detrás
-  ppCortFlotantes(c, f.figuras, t);
-  ppCortCinta(c, f.etiqueta);
+  const f = PP_CORTINILLA.fotograma(PP_CORT.t, PP_CORT.salida), H = PP_V.H, D = ppSitios(3).duelo.cortina;
+  c.fillStyle = `rgba(255,232,243,${0.93 * f.panel})`; c.fillRect(0, 0, PP_V.W, H);   // el velo rosa: el fondo del mundo se intuye detrás
+  ppCortFlotantes(c, f.figuras, t, D.flota);
+  ppCortCinta(c, f.etiqueta, D.cinta);
   if (PP_CORT.yo) {   // el VS con perfiles (tarea #41): un panel por jugador y el VS entre los dos
-    ppCortPanel(c, PP_CORT.yo, -1, f.figuras, t); ppCortPanel(c, PP_CORT.otro, 1, f.figuras, t);
-    ppCortVs(c, f.vs, PP_CORT_PANEL.y + PP_CORT_PANEL.h / 2);
+    ppCortPanel(c, PP_CORT.yo, -1, f.figuras, t, D.yo, D.escala); ppCortPanel(c, PP_CORT.otro, 1, f.figuras, t, D.otro, D.escala);
+    ppCortVs(c, f.vs, D.vs.x, D.vs.y);
   } else {
     ppCortFigura(c, 'lola', tr('Tú'), 125, -1, f.figuras, t);
     ppCortFigura(c, PP_CORT.rival, tr(ppSlimeDe(PP_CORT.rival).nombre), 415, 1, f.figuras, t);
-    ppCortVs(c, f.vs);
+    ppCortVs(c, f.vs, D.vs.x, 262);
   }
-  ppCortTarjeta(c, ppCortTarjetaY(H), f, t);
+  ppCortTarjeta(c, D.tarjeta.dx, D.tarjeta.y === null ? ppCortTarjetaY(H) : D.tarjeta.y, f, t);
 }
 
 ;
@@ -1163,7 +1169,7 @@ function ppDcFranja(c, y, a) {
 // la tarjeta entera, con los pasos entrando uno a uno (f: el fotograma de js/comun/dibujo/cortinilla.js)
 function ppDcPintaTarjeta(c, y, f, t) {
   const v = PP_DC_VS[PP_CORT.regla] || PP_DC_VS.filas;
-  [118, 270, 422].forEach((cx, i) => ppDcPaso(c, v, i, cx, y + 66, f.pasos[i] * f.figuras, t));
+  [118, PP_CORT_CENTRO, 422].forEach((cx, i) => ppDcPaso(c, v, i, cx, y + 66, f.pasos[i] * f.figuras, t));
   ppDcFranja(c, y + 284, f.pasos[2] * f.figuras);
 }
 
@@ -2080,17 +2086,17 @@ const PP_DORADO = (() => {
     if (estrella.complete && estrella.naturalWidth) c.drawImage(estrella, x - lado / 2, y - lado / 2, lado, lado);
   }
   // el botón dorado bajo el título: dice que hoy hay nivel dorado y lleva a él
-  function chip(c, y, t) {
+  function chip(c, y, t, cx = ppCamino().cx, escala = 1) {
     const e = hoy();
     if (!e) return;
-    const w = 270, h = 52, cx = ppCamino().cx, x0 = cx - w / 2, s = 1 + Math.sin(t * 4) * 0.03;
+    const w = 270, h = 52, x0 = cx - w / 2, s = (1 + Math.sin(t * 4) * 0.03) * escala;
     c.save(); c.translate(cx, y); c.scale(s, s); c.translate(-cx, -y);
     const gr = c.createLinearGradient(0, y - h / 2, 0, y + h / 2); gr.addColorStop(0, '#ffe870'); gr.addColorStop(1, '#ffb400');
     c.fillStyle = gr; c.strokeStyle = '#b56a00'; c.lineWidth = 4; c.beginPath(); c.roundRect(x0, y - h / 2, w, h, h / 2); c.fill(); c.stroke();
     pintaEstrella(c, x0 + 12, y, 62); pintaEstrella(c, x0 + w - 12, y, 62);
     ppTexto(c, tr('¡NIVEL DORADO!'), cx, y + 2, 27, '#fff', 'center', '#8a4b00');
     c.restore();
-    PP_BOTONES_MAPA.push({ caja: [x0, y - h / 2, w, h], f: () => ve(e.g) });
+    PP_BOTONES_MAPA.push({ caja: [cx - (w * escala) / 2, y - (h * escala) / 2, w * escala, h * escala], f: () => ve(e.g) });
     ppTutorial('dorado');
   }
   return Object.freeze({ hoy, es, alGanar, fuerza, detras, delante, chip });
@@ -2203,7 +2209,7 @@ const PP_JEFE_CAMINO_R = 44;
 function ppPintaJefeCamino(c, m, x, y, t) { ppSlimeRepuestoOImagen(c, ppRivalJefe(m), x, y, PP_JEFE_CAMINO_R, t, 1); }
 // lo que dice un jefe aún sin ganar: «¡JEFE!» debajo o, si lo saltaste con perlas (pendiente, tarea #95), el banderín «¡TE ESPERA!» encima
 function ppEtiquetaJefe(c, m, dif, x, y, r, t) {
-  if (!dif && ppPendiente(m)) ppBanderin(c, x, y - r - 96, t);
+  if (!dif && ppPendiente(m)) ppBanderin(c, x, y - ppCamino().banderin(r), t);
   else ppTexto(c, tr('¡JEFE!'), x, y + r + 12, 26, '#ff8a2a', 'center', '#fff');
 }
 // el banderín naranja «¡TE ESPERA!» sobre un jefe pendiente (tarea #95): un mástil con su tela, que ondea y late
@@ -2266,13 +2272,17 @@ function ppPintaMapa(c, t) {
   ppAvisoFlechas(c, m, t);   // un «!» en la flecha que lleva a un jefe pendiente
   ppMapaBotonesTitulo(c);
   if (ppDifAbierto(m)) ppMapaSelector(c, m, dif);
-  const chips = ppCamino().chips(ppDifAbierto(m), !!ppRetosDe(m));
-  ppRetosChipMapa(c, m, chips.retos);   // los retos del mundo, bajo el título y el selector de modo (js/comun/retos/retos-vista.js, tarea #152)
-  PP_DORADO.chip(c, chips.dorado, t);   // si hoy hay nivel dorado, el botón que lleva a él
+  ppMapaChips(c, m, t);
   const abajo = ppMapaPie(c, dif, t);
   PP_CAMINO_VIDA.arriba(c, t, { arriba: ppCamino().libreArriba(ppDifAbierto(m)), abajo: abajo.libre });   // el bocadillo y los «+monedas», encima de las barras; los toques, solo entre ellas
   PP_FICHA.pintaMapa(c, t, { m, inicio, va, N, abajo: abajo.libre });   // el botón MI NIVEL y el aviso de un nivel cerrado (js/comun/mundos/ficha-nivel.js, tarea 447)
   ppPintaAdelanto(c, t);   // encima de todo: el cartel de un amigo que te ha adelantado (tarea 384, js/comun/amigos/amigos-adelanta-juego.js)
+}
+// los retos del mundo y, si hoy hay nivel dorado, el botón que lleva a él
+function ppMapaChips(c, m, t) {
+  const K = ppCamino(), sel = ppDifAbierto(m), y = K.chips(sel, !!ppRetosDe(m)), x = K.chipsX(sel);
+  ppRetosChipMapa(c, m, y.retos, x.retos);   // bajo el título y el selector de modo (js/comun/retos/retos-vista.js, tarea #152)
+  PP_DORADO.chip(c, y.dorado, t, x.dorado, K.escalaDorado);
 }
 // la carretera: borde rosa, centro blanco y puntitos de colores (o la de Yoshi)
 function ppMapaCarretera(c, fondo, suelo, dif, N) {
@@ -2396,15 +2406,23 @@ function ppMapaToca(b, x, y) {
   const [bx, by, w, h] = b.caja;
   return x >= bx && x <= bx + w && y >= by && y <= by + h;
 }
+// qué hay en (x, y): { boton }, { nodo } (la burbuja más cercana: con la ficha también están las cerradas, y sus círculos se pisan con los
+// vecinos) o null. Fuera de lo tocable del camino (bajo las columnas apaisadas) solo valen los botones
+function ppMapaEn(x, y) {
+  const boton = PP_BOTONES_MAPA.find(b => ppMapaToca(b, x, y));
+  if (boton) return { boton };
+  if (!ppCamino().tocable(x)) return null;
+  let cerca = null, dist = Infinity;
+  for (const nd of PP_NODOS_MAPA) { const dd = Math.hypot(x - nd.x, y - nd.y); if (dd <= nd.r && dd < dist) { cerca = nd; dist = dd; } }
+  return cerca && { nodo: cerca };
+}
 function ppMapaArriba() {
   const q = PP_MAPA.toque; PP_MAPA.toque = null;
   if (!q || q.movido) return;
-  for (const b of PP_BOTONES_MAPA) if (ppMapaToca(b, q.x, q.y)) { play('select'); b.f(); return; }
-  // la burbuja más cercana al dedo (con la ficha también están las cerradas, y sus círculos se pisan con los vecinos)
-  let cerca = null, dist = Infinity;
-  for (const nd of PP_NODOS_MAPA) { const dd = Math.hypot(q.x - nd.x, q.y - nd.y); if (dd <= nd.r && dd < dist) { cerca = nd; dist = dd; } }
+  const en = ppMapaEn(q.x, q.y), cerca = en && en.nodo;
+  if (en && en.boton) { play('select'); en.boton.f(); return; }
   if (cerca) PP_CARGA.cuando(PP_CARGA.deMundo(ppMundoDe(cerca.g)[0]), () => PP_FICHA.toca(cerca));   // con los dibujos de su mundo (js/comun/partida/carga-dibujos.js); luego su ficha (js/comun/mundos/ficha-nivel.js)
-  else PP_CAMINO_VIDA.toca(q.x, q.y);   // la moneda escondida, el compañero o una cosita del fondo (js/comun/camino/camino-vida.js)
+  else if (ppCamino().tocable(q.x)) PP_CAMINO_VIDA.toca(q.x, q.y);   // la moneda escondida, el compañero o una cosita del fondo (js/comun/camino/camino-vida.js)
 }
 
 ;
@@ -2417,14 +2435,17 @@ function ppMapaArriba() {
 const PP_AMIGOS_MAPA = Object.freeze({ cara: 34, paso: 30, hueco: 68, porNivel: 3, nombreMax: 14, anchoNombre: 120, fuera: 90 });   // el nombre entero (14 letras, como en amigos-reglas.js); si no cabe en anchoNombre, la letra encoge (reporte 105)
 const ppAmigosMapaCaches = new Map();   // personaje -> { cv, veces, hasta }
 // puestos de las caras: grupos = [{ nivel, codigos }] (PP_AMIGOS_REGLAS.carasMapa), posDe(nivel) = [x, y] del centro; hasta = alto de la pantalla;
-// mitad = el centro del camino. Van al lado del centro que tiene más sitio, apiladas en vertical; el nombre solo si hay una sola cara.
-function ppAmigosMapaPuestos(grupos, posDe, hasta, mitad = PP_DISPOSICION.camino({}).cx) {
+// mitad = el centro del camino; camino = su disposición (dónde va cada cara y si el nivel se ve). El nombre, solo si hay una sola cara.
+function ppAmigosMapaPuestos(grupos, posDe, hasta, mitad = PP_DISPOSICION.camino({}).cx, camino = PP_DISPOSICION.camino({})) {
   const K = PP_AMIGOS_MAPA, puestos = [];
   for (const g of grupos) {
-    const [x, y] = posDe(g.nivel);
-    if (!(y > -K.fuera && y < hasta + K.fuera)) continue;
-    const lado = x < mitad ? -1 : 1, n = g.codigos.length;
-    g.codigos.forEach((codigo, k) => puestos.push({ codigo, nivel: g.nivel, x: x + lado * K.hueco, y: y - 6 + (k - (n - 1) / 2) * K.paso, nombre: n === 1 }));
+    const pos = posDe(g.nivel);
+    if (!camino.amigoVisto(pos, K.fuera, hasta)) continue;
+    const n = g.codigos.length;
+    g.codigos.forEach((codigo, k) => {
+      const [x, y] = camino.amigo(pos, k, n, mitad, K.hueco, K.paso);
+      puestos.push({ codigo, nivel: g.nivel, x, y, nombre: n === 1 });
+    });
   }
   return puestos;
 }
@@ -2465,7 +2486,7 @@ function ppPintaAmigosMapa(c, m, dif, t) {
   if (!l || !Array.isArray(l.amigos) || !l.amigos.length) return;
   const grupos = PP_AMIGOS_REGLAS.carasMapa(l.amigos, m, PP_AMIGOS_MAPA.porNivel);
   const N = PP_MUNDOS[m].niveles;
-  const puestos = ppAmigosMapaPuestos(grupos.filter(g => g.nivel < N), ppNivelPos, PP_V.H, ppCamino().cx);
+  const puestos = ppAmigosMapaPuestos(grupos.filter(g => g.nivel < N), ppNivelPos, PP_V.H, ppCamino().cx, ppCamino());
   ppAmigosMapaPinta(c, puestos, new Map(l.amigos.map(a => [a.codigo, a])));
 }
 if (typeof module !== 'undefined') module.exports = { ppAmigosMapaPuestos, ppAmigosMapaCorto, ppAmigosMapaPersonaje };
@@ -2549,7 +2570,7 @@ const PP_CAMINO_VIDA = (() => {
   function sitioMoneda(m, N, t) {
     const i = R.sitioMoneda(m, N), a = i >= 0 && PP_YOSHI.adorno(i);
     if (!a || R.encontrada(SAVE.monedasEscondidas, m)) return null;
-    const K = ppCamino(), [ax, ay] = K.adorno(i, PP_MAPA.cam, PP_PASO, a.aparte), fuera = ax < K.cx ? -1 : 1;
+    const K = ppCamino(), [ax, ay] = K.adorno(i, PP_MAPA.cam, PP_PASO, a.aparte), fuera = K.porFuera(ax);
     const asoma = l => ax + l * a.lado * 0.55, cx = DENTRO(asoma(fuera)) === asoma(fuera) ? asoma(fuera) : DENTRO(asoma(-fuera));   // por fuera; si no cabe, por dentro
     return { x: cx, y: ay - a.lado * 0.2 - Math.abs(Math.sin(t * 1.5)) * 8, r: 36 };
   }
@@ -2760,16 +2781,16 @@ const PP_FICHA = (() => {
 
   /* ---------- en el lienzo del camino (ppPintaMapa) ---------- */
   // el botón MI NIVEL, centrado sobre la barra de abajo, con su flechita hacia donde queda tu nivel
-  function botonMiNivel(c, lado, tuyo, y) {
-    const w = 250, h = 66, x = ppCamino().cx;
+  function botonMiNivel(c, lado, tuyo, abajo) {
+    const w = 250, h = 66, K = ppCamino(), [x, y] = K.botonNivel(lado, abajo);
     c.save();
     c.fillStyle = '#11807a'; c.beginPath(); c.roundRect(x - w / 2, y - h / 2 + 6, w, h, 33); c.fill();
     const gr = c.createLinearGradient(0, y - h / 2, 0, y + h / 2); gr.addColorStop(0, '#8eeee4'); gr.addColorStop(1, '#22b8b0');
     c.fillStyle = gr; c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, 33); c.fill();
     c.lineWidth = 3; c.strokeStyle = '#11807a'; c.stroke();
     ppTexto(c, tr('MI NIVEL'), x - 20, y + 1, 32, '#fff', 'center', '#11807a');
-    const fx = x + 86, s = lado === 'arriba' ? -1 : 1;
-    c.beginPath(); c.moveTo(fx - 11, y - 6 * s); c.lineTo(fx + 11, y - 6 * s); c.lineTo(fx, y + 8 * s); c.closePath();
+    const [a, b, punta] = K.flecha(lado, x + 86, y);
+    c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.lineTo(...punta); c.closePath();
     c.fillStyle = '#fff'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#11807a'; c.stroke();
     c.restore();
     PP_BOTONES_MAPA.push({ caja: [x - w / 2, y - h / 2, w, h], f: () => { PP_MAPA.obj = tuyo; } });
@@ -2792,8 +2813,9 @@ const PP_FICHA = (() => {
     estado.t = t;
     const tuyo = R.tuNivel(i.va, i.N);
     pintaAviso(c, t, i.inicio + tuyo);
-    const lado = R.miNivel(ppNivelPos(tuyo)[1], ppCamino().bajoTitulo(ppDifAbierto(i.m)), i.abajo);
-    if (lado) botonMiNivel(c, lado, tuyo, i.abajo - 50);
+    const [eje, desde, hasta] = ppCamino().tramo(ppDifAbierto(i.m), i.abajo);
+    const lado = R.miNivel(ppNivelPos(tuyo)[eje], desde, hasta);
+    if (lado) botonMiNivel(c, lado, tuyo, i.abajo);
   }
   return Object.freeze({ estado, alCamino, toca, siguiente, toma, abreSiguiente, pintaMapa });
 })();
@@ -3157,7 +3179,7 @@ function ppPintaPieDuelo(c, D, g, t) {
     c.save(); c.lineWidth = 6; c.strokeStyle = D.turno === 'yo' ? '#ffd64a' : '#8a8aa8'; c.globalAlpha = 0.6 + Math.sin(t * 6) * 0.3;
     c.beginPath(); c.roundRect(g.x - 6, g.y + D.fila * g.celda + 2, g.lado + 12, g.celda - 4, g.celda / 2); c.stroke(); c.restore();
   }
-  ppReglaDuelo(c, g.y + g.lado + 44, 30, '#fff', '#c43a84');   // en dos líneas y grande (tarea #129; js/comun/nim/nimnivel.js)
+  ppReglaDuelo(c, { x: 270, y: g.y + g.lado + 44, tam: 30, ancho: 480 }, '#fff', '#c43a84');   // en dos líneas y grande (tarea #129; js/comun/nim/nimnivel.js)
 }
 // Pellizco y Saque del equipo de Duelos en el duelo contra el CEO (lo llama ppDueloEmpieza; el resto, en js/comun/nim/habilidades-duelo.js): sin Saque, empieza quien tocó al azar
 function ppHabCeoPrevia(D) {

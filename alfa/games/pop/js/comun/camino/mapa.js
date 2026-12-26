@@ -62,7 +62,7 @@ const PP_JEFE_CAMINO_R = 44;
 function ppPintaJefeCamino(c, m, x, y, t) { ppSlimeRepuestoOImagen(c, ppRivalJefe(m), x, y, PP_JEFE_CAMINO_R, t, 1); }
 // lo que dice un jefe aún sin ganar: «¡JEFE!» debajo o, si lo saltaste con perlas (pendiente, tarea #95), el banderín «¡TE ESPERA!» encima
 function ppEtiquetaJefe(c, m, dif, x, y, r, t) {
-  if (!dif && ppPendiente(m)) ppBanderin(c, x, y - r - 96, t);
+  if (!dif && ppPendiente(m)) ppBanderin(c, x, y - ppCamino().banderin(r), t);
   else ppTexto(c, tr('¡JEFE!'), x, y + r + 12, 26, '#ff8a2a', 'center', '#fff');
 }
 // el banderín naranja «¡TE ESPERA!» sobre un jefe pendiente (tarea #95): un mástil con su tela, que ondea y late
@@ -125,13 +125,17 @@ function ppPintaMapa(c, t) {
   ppAvisoFlechas(c, m, t);   // un «!» en la flecha que lleva a un jefe pendiente
   ppMapaBotonesTitulo(c);
   if (ppDifAbierto(m)) ppMapaSelector(c, m, dif);
-  const chips = ppCamino().chips(ppDifAbierto(m), !!ppRetosDe(m));
-  ppRetosChipMapa(c, m, chips.retos);   // los retos del mundo, bajo el título y el selector de modo (js/comun/retos/retos-vista.js, tarea #152)
-  PP_DORADO.chip(c, chips.dorado, t);   // si hoy hay nivel dorado, el botón que lleva a él
+  ppMapaChips(c, m, t);
   const abajo = ppMapaPie(c, dif, t);
   PP_CAMINO_VIDA.arriba(c, t, { arriba: ppCamino().libreArriba(ppDifAbierto(m)), abajo: abajo.libre });   // el bocadillo y los «+monedas», encima de las barras; los toques, solo entre ellas
   PP_FICHA.pintaMapa(c, t, { m, inicio, va, N, abajo: abajo.libre });   // el botón MI NIVEL y el aviso de un nivel cerrado (js/comun/mundos/ficha-nivel.js, tarea 447)
   ppPintaAdelanto(c, t);   // encima de todo: el cartel de un amigo que te ha adelantado (tarea 384, js/comun/amigos/amigos-adelanta-juego.js)
+}
+// los retos del mundo y, si hoy hay nivel dorado, el botón que lleva a él
+function ppMapaChips(c, m, t) {
+  const K = ppCamino(), sel = ppDifAbierto(m), y = K.chips(sel, !!ppRetosDe(m)), x = K.chipsX(sel);
+  ppRetosChipMapa(c, m, y.retos, x.retos);   // bajo el título y el selector de modo (js/comun/retos/retos-vista.js, tarea #152)
+  PP_DORADO.chip(c, y.dorado, t, x.dorado, K.escalaDorado);
 }
 // la carretera: borde rosa, centro blanco y puntitos de colores (o la de Yoshi)
 function ppMapaCarretera(c, fondo, suelo, dif, N) {
@@ -255,13 +259,21 @@ function ppMapaToca(b, x, y) {
   const [bx, by, w, h] = b.caja;
   return x >= bx && x <= bx + w && y >= by && y <= by + h;
 }
+// qué hay en (x, y): { boton }, { nodo } (la burbuja más cercana: con la ficha también están las cerradas, y sus círculos se pisan con los
+// vecinos) o null. Fuera de lo tocable del camino (bajo las columnas apaisadas) solo valen los botones
+function ppMapaEn(x, y) {
+  const boton = PP_BOTONES_MAPA.find(b => ppMapaToca(b, x, y));
+  if (boton) return { boton };
+  if (!ppCamino().tocable(x)) return null;
+  let cerca = null, dist = Infinity;
+  for (const nd of PP_NODOS_MAPA) { const dd = Math.hypot(x - nd.x, y - nd.y); if (dd <= nd.r && dd < dist) { cerca = nd; dist = dd; } }
+  return cerca && { nodo: cerca };
+}
 function ppMapaArriba() {
   const q = PP_MAPA.toque; PP_MAPA.toque = null;
   if (!q || q.movido) return;
-  for (const b of PP_BOTONES_MAPA) if (ppMapaToca(b, q.x, q.y)) { play('select'); b.f(); return; }
-  // la burbuja más cercana al dedo (con la ficha también están las cerradas, y sus círculos se pisan con los vecinos)
-  let cerca = null, dist = Infinity;
-  for (const nd of PP_NODOS_MAPA) { const dd = Math.hypot(q.x - nd.x, q.y - nd.y); if (dd <= nd.r && dd < dist) { cerca = nd; dist = dd; } }
+  const en = ppMapaEn(q.x, q.y), cerca = en && en.nodo;
+  if (en && en.boton) { play('select'); en.boton.f(); return; }
   if (cerca) PP_CARGA.cuando(PP_CARGA.deMundo(ppMundoDe(cerca.g)[0]), () => PP_FICHA.toca(cerca));   // con los dibujos de su mundo (js/comun/partida/carga-dibujos.js); luego su ficha (js/comun/mundos/ficha-nivel.js)
-  else PP_CAMINO_VIDA.toca(q.x, q.y);   // la moneda escondida, el compañero o una cosita del fondo (js/comun/camino/camino-vida.js)
+  else if (ppCamino().tocable(q.x)) PP_CAMINO_VIDA.toca(q.x, q.y);   // la moneda escondida, el compañero o una cosita del fondo (js/comun/camino/camino-vida.js)
 }

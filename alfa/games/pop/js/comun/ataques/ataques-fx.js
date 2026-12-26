@@ -116,8 +116,9 @@ const PP_ATAQUE_FX = (() => {
   }
   // adónde va y qué deja al llegar: el brillo del contador o la marca en las burbujas de la pista
   function destino(tipo, T, celda) {
-    const zona = pantalla() === 'sala' && T.nim ? 'nim' : pantalla(), suyos = PP_DISPOSICION.de(PP_V, T.n).marcador.contadores;
-    const c = (zona === 'sala' && suyos && suyos[tipo]) || PP_ATAQUE_DESTINO.cabecera(tipo, zona), m = tipo === 'pista' ? marcadas(T) : [];
+    const zona = pantalla() === 'sala' && T.nim ? 'nim' : pantalla(), S = PP_DISPOSICION.de(PP_V, T.n);
+    const suyos = { sala: S.marcador.contadores, nim: S.duelo.contadores }[zona];   // los de la forma apaisada; de pie, los de siempre
+    const c = (suyos && suyos[tipo]) || PP_ATAQUE_DESTINO.cabecera(tipo, zona), m = tipo === 'pista' ? marcadas(T) : [];
     if (c) return { b: c, brillo: true, marca: null };
     if (m.length) return { b: deCelda(T, m[0]), brillo: false, marca: m.slice() };
     return { b: celda === undefined ? centroTablero(T) : deCelda(T, celda), brillo: false, marca: null };

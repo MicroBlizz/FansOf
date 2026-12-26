@@ -34,6 +34,31 @@ const PP_APAISADA_REGLAS = Object.freeze((() => {
     contadores: { corazones: { x: cx, y: y + 38 }, monedas: { x: x + 52, y: y + 120 }, toques: { x: cx, y: y + 285 } },
   });
 
+  // el panel de un duelo por turnos, en el mismo sitio que el del nivel; la regla va partida en las líneas que pida hasta la pausa
+  const panelDuelo = ({ x, y, cx }) => ({
+    alto: PANEL_ALTO, vidas: { x: cx - 70, paso: 35, y: y + 28 }, monedero: { x: x + 30, y: y + 62 },
+    contadores: { corazones: { x: cx, y: y + 28 }, monedas: { x: x + 42, y: y + 62 } },
+    rival: { x: cx, y: y + 110, r: 30, nombreY: y + 149, ancho: PANEL - 26 },
+    estrellas: { x: cx - 30, paso: 30, y: y + 166 },
+    titulo: { x: cx, y: y + 179, tam: 30, ancho: PANEL - 16 },
+    turno: { x: cx, y: y + 209, tam: 34, ancho: PANEL - 16 },
+    regla: { x: cx, y: y + 236, tam: 22, ancho: PANEL - 18, alto: 100, parte: true },
+  });
+
+  // la cortinilla de un duelo: la cinta arriba, los dos jugadores a la izquierda (encima de la pausa) y «Así se gana» a la derecha, con
+  // ¡A JUGAR! debajo de ella
+  function cortina(W, H) {
+    const x = (W - ANCHO) / 2, y = (H - ALTO) / 2;
+    const centro = x + 698;   // el de «Así se gana» y ¡A JUGAR!
+    return {
+      cinta: { dx: W / 2 - 270, dy: y + 8 - 92 },   // desde donde se dibuja de pie (centrada en 270, a 92 de alto)
+      yo: { x: x + 28, y: y + 104 }, otro: { x: x + 248, y: y + 104 }, escala: 0.8, vs: { x: x + 231, y: y + 220 },
+      tarjeta: { dx: centro - 270, y: y + 91 },
+      flota: [{ x: x + 36, y: y + 52 }, { x: x + 924, y: y + 48 }, { x: x + 452, y: y + 420 }],
+      boton: { x: centro, y: y + 446 },
+    };
+  }
+
   // «Tu equipo» en columna: hasta 6 huecos, que se juntan y encogen para caber de alto
   function equipo(x, H) {
     const paso = nh => Math.min(96, Math.floor((H - 24) / nh));
@@ -62,12 +87,15 @@ const PP_APAISADA_REGLAS = Object.freeze((() => {
   });
 
   function sitios(W, H) {
-    const C = columnas(W, H), { panel } = C;
+    const C = columnas(W, H), { panel } = C, velo = cortina(W, H);
+    // en un duelo, las ayudas y ¡LISTO! van algo más a la derecha: a su izquierda está la barra de estrellas, pegada al tablero
+    const ayudasDuelo = Math.round((C.tablero.x + LADO + BANDEJA + 14 + C.equipoX) / 2);
     return {
       cx: C.cx, ancho: W,
       lienzo: { w: W, h: H },
       tablero: C.tablero,
       marcador: marcador(panel),
+      duelo: { ...panelDuelo(panel), cortina: velo },
       equipo: equipo(C.equipoX, H),
       ayudas: C.ayudas,
       asoma: asoma(panel),
@@ -75,7 +103,8 @@ const PP_APAISADA_REGLAS = Object.freeze((() => {
       // dónde van los botones HTML (css/apaisado.css): las ayudas, la pausa, «Tu equipo» y el «Saltar» de las prácticas
       css: {
         '--pp-ay-x': C.ayudas.x + 'px', '--pp-ay-y': C.ayudas.y + 'px', '--pp-pa-x': panel.cx + 'px', '--pp-pa-y': panel.y + 372 + 'px',
-        '--pp-eq-x': C.equipoX + 'px', '--pp-saltar-x': C.ayudas.x + 'px',
+        '--pp-eq-x': C.equipoX + 'px', '--pp-saltar-x': C.ayudas.x + 'px', '--pp-ay-duelo-x': ayudasDuelo + 'px',
+        '--pp-cort-x': velo.boton.x + 'px', '--pp-cort-y': velo.boton.y + 'px',
         '--pp-lola-z': String(Math.min(H / 960, (C.tablero.x - BANDEJA - 14) / 400)),
       },
     };
@@ -89,6 +118,7 @@ const PP_APAISADA_REGLAS = Object.freeze((() => {
       y: { corazones: panel.y + 96, medio: H / 2 - 30, abajo: H / 2 + 5, bajo: H / 2 + 30, monedas: H / 2 + 60 },
       xDe: { corazones: panel.cx },
       cura: { desde: panel.x + 20, hasta: panel.x + panel.w - 20, y: panel.y + 38 },
+      bocadillo: { x: panel.cx, bajo: H - 10, ancho: panel.w + 14, cabe: panel.w - 14, tam: 22 },   // lo que se dice en un duelo: bajo la pausa, sin tapar el tablero
       arco: 60, salto: 80,
       techo: 60,   // lo más arriba que empieza el letrero del combo, para que su palabra COMBO no se corte
     };

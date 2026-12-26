@@ -78,17 +78,17 @@ const PP_DORADO = (() => {
     if (estrella.complete && estrella.naturalWidth) c.drawImage(estrella, x - lado / 2, y - lado / 2, lado, lado);
   }
   // el botón dorado bajo el título: dice que hoy hay nivel dorado y lleva a él
-  function chip(c, y, t) {
+  function chip(c, y, t, cx = ppCamino().cx, escala = 1) {
     const e = hoy();
     if (!e) return;
-    const w = 270, h = 52, cx = ppCamino().cx, x0 = cx - w / 2, s = 1 + Math.sin(t * 4) * 0.03;
+    const w = 270, h = 52, x0 = cx - w / 2, s = (1 + Math.sin(t * 4) * 0.03) * escala;
     c.save(); c.translate(cx, y); c.scale(s, s); c.translate(-cx, -y);
     const gr = c.createLinearGradient(0, y - h / 2, 0, y + h / 2); gr.addColorStop(0, '#ffe870'); gr.addColorStop(1, '#ffb400');
     c.fillStyle = gr; c.strokeStyle = '#b56a00'; c.lineWidth = 4; c.beginPath(); c.roundRect(x0, y - h / 2, w, h, h / 2); c.fill(); c.stroke();
     pintaEstrella(c, x0 + 12, y, 62); pintaEstrella(c, x0 + w - 12, y, 62);
     ppTexto(c, tr('¡NIVEL DORADO!'), cx, y + 2, 27, '#fff', 'center', '#8a4b00');
     c.restore();
-    PP_BOTONES_MAPA.push({ caja: [x0, y - h / 2, w, h], f: () => ve(e.g) });
+    PP_BOTONES_MAPA.push({ caja: [cx - (w * escala) / 2, y - (h * escala) / 2, w * escala, h * escala], f: () => ve(e.g) });
     ppTutorial('dorado');
   }
   return Object.freeze({ hoy, es, alGanar, fuerza, detras, delante, chip });

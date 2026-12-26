@@ -7,14 +7,14 @@ const PP_APAISADO = (() => {
   let puestas = [];       // las variables CSS que hay puestas en #pp-ui
   const ahora = () => (vertical ? 'vertical' : PP_DISPOSICION.forma({
     ancho: document.body.clientWidth, alto: document.body.clientHeight, app: typeof NUCLEO !== 'undefined' && !!NUCLEO.nativa,
-    pantalla: PP_PANT.actual, nim: !!(PP_P && PP_P.T && PP_P.T.nim), pruebas: ppEsPruebas(),
+    pantalla: PP_PANT.actual, pruebas: ppEsPruebas(),
   }));
   // al cambiar de pantalla (ppIrA): el lienzo solo se toca si cambia la forma
   function mira() { if (ahora() !== PP_V.forma) ppAjusta(); }
   // las variables de la forma apaisada. Las ventanas siguen midiendo 960 de alto y se encogen enteras al alto del lienzo
   function variables() {
     const k = PP_V.H / 960;
-    return { ...ppSitios(3).css, '--pp-vent': String(k), '--pp-vent-w': PP_V.W / k + 'px' };
+    return { ...ppSitios(3).css, ...(typeof ppCamino === 'function' ? ppCamino().css : null), '--pp-vent': String(k), '--pp-vent-w': PP_V.W / k + 'px' };
   }
   // ppAjusta, tras medir el lienzo: viste o desviste #pp-ui (en vertical y sin nada puesto, no toca nada)
   function viste() {
@@ -33,6 +33,7 @@ const PP_APAISADO = (() => {
     Object.assign(PP_FX, { parts: [], textos: [], saltos: [], vuelos: [], ondas: [], combo: null, comboCola: [] });
     PP_ATAQUE_FX.limpia();
     PP_VISTA.cancela(); PP_ZOOM.cancela(); PP_ZOOM.recoloca();
+    if (typeof PP_MAPA !== 'undefined') PP_MAPA.toque = null;   // el arrastre del camino a medias
     ppExplicaCierra();
     const T = PP_P && PP_P.T;
     if (T && T.nim && T.nim.arrastre) ppDcCancela(T);

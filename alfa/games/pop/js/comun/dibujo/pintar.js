@@ -208,12 +208,13 @@ function ppPintaFlota(c, x) {
 }
 // el bocadillo de un duelo (tarea 805): blanco, con borde y letra de color, quieto y centrado a lo ancho para que se lea entero
 function ppPintaBocadillo(c, x) {
-  const B = PP_FLOTA.bocadillo;
-  c.font = `700 ${Math.round(x.tam * PP_LETRA)}px ${PP_FUENTE}`;
-  const lineas = ppPartirLineas(x.s, PP_FLOTA.anchoDuelo, s => c.measureText(s).width), alto = x.tam * PP_LETRA * 1.2;
-  const h = lineas.length * alto + B.margen * 2, y0 = x.y - h / 2, cx = PP_DISPOSICION.avisos(PP_V).x, x0 = cx - B.ancho / 2;
-  c.fillStyle = B.fondo; c.strokeStyle = B.borde; c.lineWidth = 6; c.beginPath(); c.roundRect(x0, y0, B.ancho, h, B.radio); c.fill(); c.stroke();
-  lineas.forEach((l, j) => ppTexto(c, l, cx, y0 + B.margen + alto * (j + 0.5), x.tam, B.letra, 'center', B.fondo));
+  const B = PP_FLOTA.bocadillo, A = PP_DISPOSICION.avisos(PP_V), sitio = A.bocadillo || { x: A.x, ancho: B.ancho, cabe: PP_FLOTA.anchoDuelo, tam: x.tam };
+  const { x: cx, ancho, cabe, tam } = sitio;
+  c.font = `700 ${Math.round(tam * PP_LETRA)}px ${PP_FUENTE}`;
+  const lineas = ppPartirLineas(x.s, cabe, s => c.measureText(s).width), alto = tam * PP_LETRA * 1.2;
+  const h = lineas.length * alto + B.margen * 2, y0 = sitio.bajo ? sitio.bajo - h : x.y - h / 2, x0 = cx - ancho / 2;
+  c.fillStyle = B.fondo; c.strokeStyle = B.borde; c.lineWidth = 6; c.beginPath(); c.roundRect(x0, y0, ancho, h, B.radio); c.fill(); c.stroke();
+  lineas.forEach((l, j) => ppTexto(c, l, cx, y0 + B.margen + alto * (j + 0.5), tam, B.letra, 'center', B.fondo));
 }
 // como ppTexto, pero si no cabe en `ancho` la letra encoge (tarea #129)
 function ppTextoCabe(c, s, x, y, tam, ancho, col, borde) {

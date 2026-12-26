@@ -23,7 +23,7 @@ const PP_CAMINO_VIDA = (() => {
   function sitioMoneda(m, N, t) {
     const i = R.sitioMoneda(m, N), a = i >= 0 && PP_YOSHI.adorno(i);
     if (!a || R.encontrada(SAVE.monedasEscondidas, m)) return null;
-    const K = ppCamino(), [ax, ay] = K.adorno(i, PP_MAPA.cam, PP_PASO, a.aparte), fuera = ax < K.cx ? -1 : 1;
+    const K = ppCamino(), [ax, ay] = K.adorno(i, PP_MAPA.cam, PP_PASO, a.aparte), fuera = K.porFuera(ax);
     const asoma = l => ax + l * a.lado * 0.55, cx = DENTRO(asoma(fuera)) === asoma(fuera) ? asoma(fuera) : DENTRO(asoma(-fuera));   // por fuera; si no cabe, por dentro
     return { x: cx, y: ay - a.lado * 0.2 - Math.abs(Math.sin(t * 1.5)) * 8, r: 36 };
   }

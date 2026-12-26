@@ -43,8 +43,8 @@ const PP_DM = (() => {
     if (!ex.length) return;
     const gem = new Set((N.dm.gemelas || []).flat()), todas = new Set([...celdas, ...ex]);
     const anillo = N.dm.planeta !== undefined && N.dm.planeta !== null && todas.has(N.dm.planeta) ? new Set(PP_DM_EXPANDE.anillo(N.dm.n, N.dm.mask, N.dm.planeta)) : new Set();
-    if (ex.some(c => anillo.has(c))) ppFlota(tr('¡Cae también su anillo!'), 270, 280, '#ff9a3c');
-    if (ex.some(c => gem.has(c))) ppFlota(tr('¡Y su gemela!'), 270, 320, '#ff8fc8');
+    if (ex.some(c => anillo.has(c))) ppFlota(tr('¡Cae también su anillo!'), null, ['medio', 40], '#ff9a3c');
+    if (ex.some(c => gem.has(c))) ppFlota(tr('¡Y su gemela!'), null, ['medio', 80], '#ff8fc8');
   }
   // ¿es una dura que aún no se ha tocado? (aguanta el primer pop)
   const duraEntera = (N, i) => N.dm.duras.includes(i) && !N.dm.e.golpes.includes(i);
@@ -63,15 +63,15 @@ const PP_DM = (() => {
   // tu jugada entera (al soltar el tramo o al pulsar ¡LISTO!): `N.inicio` o el tablero de ahora es el de antes de jugar
   function juegaYo(T, celdas) {
     const N = T.nim, d = N.dm, antes = con(N, N.inicio || T.up, 'yo');
-    if (!d.m.legal(antes, celdas)) { ppFlota(aviso(N, celdas), 270, 240, '#ff6ec7'); play('ppDano'); return; }
+    if (!d.m.legal(antes, celdas)) { ppFlota(aviso(N, celdas), null, 'medio', '#ff6ec7'); play('ppDano'); return; }
     const gano = d.m.gana(antes), r = d.m.aplica(antes, celdas);
     const malo = r.fin ? r.fin !== 'yo' : r.repite ? !d.m.gana(r.estado) : d.m.gana(r.estado);
-    if (gano && malo) { N.errores++; ppDcError(N); if (N.errores === 1) ppFlota(tr('Hmm… eso le viene bien'), 270, 240, '#ff8a2a'); }
+    if (gano && malo) { N.errores++; ppDcError(N); if (N.errores === 1) ppFlota(tr('Hmm… eso le viene bien'), null, 'medio', '#ff8a2a'); }
     const ex = extras(N, antes.up, celdas);
     d.e = r.estado; copia(T, r.estado.up, celdas); limpiaTurno(N); avisaExtras(N, celdas, ex);
     if (r.fin) { ppNimFin(T, r.fin === 'yo'); return; }
-    if (r.brote !== null && r.brote !== undefined) ppFlota(tr('¡Le ha brotado una burbuja!'), 270, 240, '#4fc964');
-    if (r.repite) { ppFlota(tr('¡Burbuja dorada! Juegas otra vez'), 270, 240, '#ffb400'); ppNimFoto(T); ppNimBoton(); ppBarraAyudas(); return; }
+    if (r.brote !== null && r.brote !== undefined) ppFlota(tr('¡Le ha brotado una burbuja!'), null, 'medio', '#4fc964');
+    if (r.repite) { ppFlota(tr('¡Burbuja dorada! Juegas otra vez'), null, 'medio', '#ffb400'); ppNimFoto(T); ppNimBoton(); ppBarraAyudas(); return; }
     N.turno = 'rival'; ppNimBoton(); ppBarraAyudas();
     setTimeout(() => ppNimRival(T), 700);
   }
@@ -88,7 +88,7 @@ const PP_DM = (() => {
     const r = d.m.aplica(con(N, antes, 'rival'), N.rivalEsta), ex = extras(N, antes, N.rivalEsta);
     d.e = r.estado; copia(T, r.estado.up, []); avisaExtras(N, N.rivalEsta, ex);
     if (r.fin) { ppNimFin(T, r.fin === 'yo'); return; }
-    if (r.repite) { ppFlota(tr('¡{n} coge la dorada y repite!', { n: tr(ppSlimeDe(N.rival).nombre) }), 270, 240, '#ffb400'); setTimeout(() => ppNimRival(T), 900); return; }
+    if (r.repite) { ppFlota(tr('¡{n} coge la dorada y repite!', { n: tr(ppSlimeDe(N.rival).nombre) }), null, 'medio', '#ffb400'); setTimeout(() => ppNimRival(T), 900); return; }
     setTimeout(() => { if (PP_P && PP_P.T === T && !N.fin) { N.turno = 'yo'; N.fila = null; N.rivalEsta = null; ppNimFoto(T); ppNimBoton(); ppBarraAyudas(); } }, 300);
   }
   // por qué no vale lo que llevas: la manía o la regla
@@ -117,7 +117,7 @@ const PP_DM = (() => {
     if (d.nim.asalto === 2 || !d.nim.segundo) { delete PP_P.asaltos[claveAsalto(d)]; ppGuardaCamino(); return false; }
     PP_P.asaltos[claveAsalto(d)] = 2; ppGuardaCamino();
     T.nim.fin = 'gana'; ppNimBoton(); ppBarraAyudas(); play('ppPremio');
-    ppFlota(tr('¡Primer asalto ganado! Ahora el segundo'), 270, 240, '#4fc964');
+    ppFlota(tr('¡Primer asalto ganado! Ahora el segundo'), null, 'medio', '#4fc964');
     setTimeout(() => { if (PP_P && PP_P.T === T) ppEntraEn(segundoDe(d), T.titulo); }, 1600);
     return true;
   }

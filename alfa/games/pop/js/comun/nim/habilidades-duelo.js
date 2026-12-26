@@ -40,7 +40,7 @@ function ppHabDPreviaSigue(p) {
 function ppHabDVentanaQuita(p) {
   const id = ppHabDQuien('dQuita');
   const t = ppAbre(`<h2>${tr(PP_COMP.HAB.quita.nombre)}</h2><p class="pp-sub">${tr('{n} puede quitar una burbuja del tablero antes de empezar.', { n: tr(ppSlimeDe(id).nombre) })}</p>`);
-  t.appendChild(ppBoton(tr('ELEGIR BURBUJA'), 'pp-btn', () => { ppCierra(); p.eligiendo = id; ppFlota(tr('Toca la burbuja que quieras quitar'), 270, 240, '#ff8a2a'); }));
+  t.appendChild(ppBoton(tr('ELEGIR BURBUJA'), 'pp-btn', () => { ppCierra(); p.eligiendo = id; ppFlota(tr('Toca la burbuja que quieras quitar'), null, 'medio', '#ff8a2a'); }));
   t.appendChild(ppBoton(tr('Saltar'), 'pp-btn2 pp-azul', () => { ppCierra(); p.sinQuitar = true; ppHabDPreviaSigue(p); }));
 }
 function ppHabDVentanaSaque(p) {
@@ -99,7 +99,7 @@ const PP_HAB_D2 = (() => {
   function escudoEstrena(N) {
     const h = estado(N), id = ppHabDQuien('dEscudo'); if (h.escudoVisto) return;
     h.escudoVisto = true; if (!id) return;
-    ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); ppFlota(tr('¡Escudo! La barra no baja este turno'), 270, 240, '#4fc964'); play('ppPremio');
+    ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); ppFlota(tr('¡Escudo! La barra no baja este turno'), null, 'medio', '#4fc964'); play('ppPremio');
   }
   // le toca al rival: si ya te cubrió un turno, se gasta (lo llama ppNimRival)
   function escudoAcaba(N) { const h = estado(N); if (h.escudoVisto) h.escudoGastado = true; }
@@ -109,7 +109,7 @@ const PP_HAB_D2 = (() => {
     const N = T.nim, id = ppHabDQuien('dTurbo');
     gasta(N, 'dTurbo'); N.habD.turbo = false;
     N.fila = null; N.esta = []; N.inicio = null; N.pistaNim = null;
-    ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); ppFlota(tr('¡Turbo! Vuelves a jugar'), 270, 240, '#ff8a2a'); play('ppSalto');
+    ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); ppFlota(tr('¡Turbo! Vuelves a jugar'), null, 'medio', '#ff8a2a'); play('ppSalto');
     ppNimFoto(T); ppNimBoton(); ppBarraAyudas();
   }
   // ¿gana el rival que mueve ahora? Con una fila cerrada, solo cuentan sus jugadas permitidas
@@ -144,17 +144,17 @@ const PP_HAB_D2 = (() => {
   function turboBoton() {
     const T = PP_P && PP_P.T; if (!libre(T)) return;
     const h = estado(T.nim); h.turbo = !h.turbo; h.modo = null;
-    ppFlota(h.turbo ? tr('Turbo: tras tu jugada, vuelves a jugar') : tr('Turbo desactivado'), 270, 240, '#ff8a2a');
+    ppFlota(h.turbo ? tr('Turbo: tras tu jugada, vuelves a jugar') : tr('Turbo desactivado'), null, 'medio', '#ff8a2a');
     ppBarraAyudas();
   }
   // Prohibido el paso, Regalito y Cañonazo: el botón pone a elegir (otra pulsación, cancela); el siguiente toque en el tablero lo aplica
   function eligeBoton(id, k) {
     const T = PP_P && PP_P.T; if (!libre(T)) return;
     const N = T.nim, h = estado(N);
-    if (N.esta.length) { ppFlota(tr('Úsalo al empezar tu turno'), 270, 240, '#ff6ec7'); return; }
-    if (k === 'dCierra' && mesaFilas(T).filter(v => v > 0).length < 2) { ppFlota(tr('Solo queda una fila: no se puede cerrar'), 270, 240, '#ff6ec7'); return; }
+    if (N.esta.length) { ppFlota(tr('Úsalo al empezar tu turno'), null, 'medio', '#ff6ec7'); return; }
+    if (k === 'dCierra' && mesaFilas(T).filter(v => v > 0).length < 2) { ppFlota(tr('Solo queda una fila: no se puede cerrar'), null, 'medio', '#ff6ec7'); return; }
     h.modo = h.modo === k ? null : k; PP_AYUDA.modo = null; if (N.habD3) { N.habD3.modo = null; N.habD3.desde = null; }   // y el Teletransporte a medias (región 3)
-    if (h.modo) ppFlota(fraseDe(k), 270, 240, '#ff8a2a');
+    if (h.modo) ppFlota(fraseDe(k), null, 'medio', '#ff8a2a');
     ppBarraAyudas();
   }
   // lo que dice al ponerse a elegir
@@ -169,23 +169,23 @@ const PP_HAB_D2 = (() => {
   }
   function regala(T, N, i, id) {
     const r = PP_DUELO_MESA.revive(T.mask, T.up, i);
-    if (!r.ok) { ppFlota(tr('Toca una burbuja que ya hizo pop'), 270, 240, '#ff6ec7'); return; }
+    if (!r.ok) { ppFlota(tr('Toca una burbuja que ya hizo pop'), null, 'medio', '#ff6ec7'); return; }
     T.up = r.up; PP_FX.celdas[i] = { t: 0, dir: 'sube', demora: 0 };
     gasta(N, 'dRegalo'); luce(id, i, tr('¡Regalito! Una burbuja más'));
   }
   function corta(T, N, i, id) {
     const r = PP_DUELO_MESA.parte(T.mask, T.up, N.grupo || PP_DUELO_MESA.base(T.n, T.mask), i);
-    if (!r.ok) { ppFlota(r.error === 'sin_resto' ? tr('Ahí no se puede cortar: tiene que quedar algo a cada lado') : tr('Toca una burbuja que esté arriba'), 270, 240, '#ff6ec7'); return; }
+    if (!r.ok) { ppFlota(r.error === 'sin_resto' ? tr('Ahí no se puede cortar: tiene que quedar algo a cada lado') : tr('Toca una burbuja que esté arriba'), null, 'medio', '#ff6ec7'); return; }
     if (!N.grupo) { N.motorBase = N.motor; N.motor = null; }   // el motor de la escalera de duelos no conoce las filas partidas: se juega con la cuenta del Nim por grupos
     N.grupo = r.grupo; gasta(N, 'dCanon'); luce(id, i, tr('¡Fila partida en dos!'));
   }
   function cierra(T, N, i, id) {
     const g = grupoDe(T, i);
-    if (!T.up[i] || !PP_DUELO_MESA.cierreValido(mesaFilas(T), g)) { ppFlota(tr('Esa fila no se puede cerrar'), 270, 240, '#ff6ec7'); return; }
+    if (!T.up[i] || !PP_DUELO_MESA.cierreValido(mesaFilas(T), g)) { ppFlota(tr('Esa fila no se puede cerrar'), null, 'medio', '#ff6ec7'); return; }
     estado(N).cerrado = g; gasta(N, 'dCierra'); luce(id, i, tr('¡Fila cerrada para el rival!'));
   }
   function luce(id, i, frase) {
-    ppFxHabilidad(id); PP_ATAQUE_FX.luce(id, 'tablero', i); ppFlota(frase, 270, 240, '#ff8a2a'); play('ppSalto'); ppBarraAyudas();
+    ppFxHabilidad(id); PP_ATAQUE_FX.luce(id, 'tablero', i); ppFlota(frase, null, 'medio', '#ff8a2a'); play('ppSalto'); ppBarraAyudas();
   }
   // al volver atrás con Deshacer: las filas como en la foto `destino` y sin nada a medias (los usos gastados no vuelven)
   function vuelveA(N, destino) {

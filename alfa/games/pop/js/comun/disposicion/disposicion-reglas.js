@@ -8,12 +8,12 @@ const PP_DISPOSICION = Object.freeze((() => {
   const congela = o => { for (const v of Object.values(o)) if (v && typeof v === 'object') congela(v); return Object.freeze(o); };
 
   /* ---------- qué forma toca ---------- */
-  const APAISADAS = Object.freeze(['sala']);   // las pantallas que ya saben ponerse apaisadas
+  const APAISADAS = Object.freeze(['sala', 'mapa']);   // las pantallas que ya saben ponerse apaisadas
   const PROPORCION = 1.25, ALTO_MINIMO = 600;
-  // apaisada solo para probadores, fuera de la app, en una pantalla ancha y alta (un móvil tumbado no llega), y sin duelo por turnos
-  function forma({ ancho, alto, app, pantalla, nim, pruebas }) {
+  // apaisada solo para probadores, fuera de la app, en una pantalla ancha y alta (un móvil tumbado no llega)
+  function forma({ ancho, alto, app, pantalla, pruebas }) {
     const quien = pruebas && !app, cabe = alto >= ALTO_MINIMO && ancho / alto >= PROPORCION;
-    return quien && cabe && APAISADAS.includes(pantalla) && !nim ? 'apaisada' : 'vertical';
+    return quien && cabe && APAISADAS.includes(pantalla) ? 'apaisada' : 'vertical';
   }
 
   /* ---------- la forma vertical ---------- */
@@ -59,15 +59,29 @@ const PP_DISPOSICION = Object.freeze((() => {
     sitio: (tablero, lado) => ({ x: tablero.x + lado * 0.55, y: tablero.y - lado * 0.42 }),
     globo: (s, ancho) => ({ x: s.x + 50, y: s.y - 24, w: Math.min(380, ancho + 36) }),
   };
+  // el duelo por turnos de un nivel (js/comun/nim/nimnivel.js): su panel arriba (corazones, monedero, rival, título, turno y regla) y la
+  // cortinilla (js/comun/dibujo/pintar-cortinilla.js), que también abre el duelo de la portada; la cinta y la tarjeta, trasladadas `dx`, `dy`
+  // desde donde se dibujan; con `tarjeta.y` y `flota` a null, los suyos
+  const dueloVertical = marcador => ({
+    alto: 182, vidas: marcador.vidas, monedero: marcador.monedero, contadores: null,
+    rival: { x: 400, y: 58, r: 36, nombreY: 106, ancho: 130 },
+    estrellas: { x: 262, paso: 34, y: 86 },
+    titulo: { x: 145, y: 134, tam: 34, ancho: 230 },
+    turno: { x: 395, y: 136, tam: 36, ancho: 220 },
+    regla: { x: 270, y: 163, tam: 30, ancho: 480, parte: false },
+    cortina: { cinta: { dx: 0, dy: 0 }, yo: { x: 16, y: 172 }, otro: { x: 292, y: 172 }, escala: 1, vs: { x: 270, y: 317 }, tarjeta: { dx: 0, y: null }, flota: null },
+  });
   function vertical(W, H, n) {
     const L = lado(n), cx = W / 2;
     // los de 7x7 o más suben 24 para no pegarse a los botones de abajo (tarea 571)
     const tablero = { x: (W - L) / 2, y: Math.round(H / 2 - L / 2 - 40 - (n >= 7 ? 24 : 0)), lado: L };
+    const marcador = marcadorVertical(cx, W);
     return {
       cx, ancho: W,
       lienzo: { w: W, h: H },
       tablero,
-      marcador: marcadorVertical(cx, W),
+      marcador,
+      duelo: dueloVertical(marcador),
       equipo: equipoVertical(cx, W),
       ayudas: { y: tablero.y + tablero.lado },   // el borde de abajo del tablero
       asoma: asomaVertical(W),
@@ -90,7 +104,7 @@ const PP_DISPOSICION = Object.freeze((() => {
     sitios: (W, H) => PP_APAISADA_REGLAS.sitios(W, H),
     avisos: (W, H) => PP_APAISADA_REGLAS.avisos(W, H),
     fondo: (W, H, iw, ih) => PP_APAISADA_REGLAS.fondo(W, H, iw, ih),
-    camino,   // el camino aún no se pone apaisado: esto solo lo usan su noche y sus brasas sobre el fondo de un nivel
+    camino: (W, H) => ppCaminoApaisado(W, H),   // disposicion-camino-apaisado-reglas.js; su noche y sus brasas valen también para un nivel
   });
   const FORMAS = Object.freeze(Object.assign(Object.create(null), { vertical: VERTICAL, apaisada: APAISADA }));   // sin prototipo: 'toString' no es una forma
   function deForma(forma) {

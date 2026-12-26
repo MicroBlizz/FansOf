@@ -15,6 +15,14 @@
 #pp-ui.pp-horizontal #pp-ayudas.pp-ayudas-muchas { gap: 26px; }
 #pp-ui.pp-horizontal #pp-ayudas.pp-ayudas-muchas .pp-ayuda { width: 76px; height: 76px; }
 #pp-ui.pp-horizontal #pp-ayudas.pp-ayudas-muchas .pp-ayuda .pp-ico { width: 56px; height: 56px; }
+/* en un duelo, ¡LISTO! en medio de Deshacer y la Pista, también en la columna (sin transform propio: css/duelo.css lo centra con él) */
+#pp-ui.pp-horizontal #pp-ayudas.pp-duelo { left: var(--pp-ay-duelo-x); gap: 130px; }
+#pp-ui.pp-horizontal #pp-listo.pp-en-fila { left: var(--pp-ay-duelo-x); top: var(--pp-ay-y); bottom: auto; width: 100px; height: 72px; margin: -36px 0 0 -50px; padding: 0; transform: none; font-size: 27px; }
+/* en su práctica, Deshacer o la Pista van solas en el sitio de la columna que ocupan siempre (medio hueco más medio botón) */
+#pp-ui.pp-horizontal #pp-ayudas.pp-sola-deshacer { margin: -107px 0 0; }
+#pp-ui.pp-horizontal #pp-ayudas.pp-sola-pista { margin: 107px 0 0; }
+/* ¡A JUGAR!, bajo la tarjeta «Así se gana» de la cortinilla */
+#pp-ui.pp-horizontal #pp-cort-jugar { left: var(--pp-cort-x); top: var(--pp-cort-y); padding-top: 12px; padding-bottom: 14px; }   /* más bajito: cabe en 540 de alto */
 /* la pausa, abajo en el panel de la izquierda */
 #pp-ui.pp-horizontal #pp-pausa { left: var(--pp-pa-x); top: var(--pp-pa-y); right: auto; margin: calc(var(--pp-toque) / -2) 0 0 calc(var(--pp-toque) / -2); }
 /* los botones de los compañeros encima de su hueco de «Tu equipo», del tamaño del hueco */

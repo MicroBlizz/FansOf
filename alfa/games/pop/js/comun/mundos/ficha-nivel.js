@@ -65,16 +65,16 @@ const PP_FICHA = (() => {
 
   /* ---------- en el lienzo del camino (ppPintaMapa) ---------- */
   // el botón MI NIVEL, centrado sobre la barra de abajo, con su flechita hacia donde queda tu nivel
-  function botonMiNivel(c, lado, tuyo, y) {
-    const w = 250, h = 66, x = ppCamino().cx;
+  function botonMiNivel(c, lado, tuyo, abajo) {
+    const w = 250, h = 66, K = ppCamino(), [x, y] = K.botonNivel(lado, abajo);
     c.save();
     c.fillStyle = '#11807a'; c.beginPath(); c.roundRect(x - w / 2, y - h / 2 + 6, w, h, 33); c.fill();
     const gr = c.createLinearGradient(0, y - h / 2, 0, y + h / 2); gr.addColorStop(0, '#8eeee4'); gr.addColorStop(1, '#22b8b0');
     c.fillStyle = gr; c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, 33); c.fill();
     c.lineWidth = 3; c.strokeStyle = '#11807a'; c.stroke();
     ppTexto(c, tr('MI NIVEL'), x - 20, y + 1, 32, '#fff', 'center', '#11807a');
-    const fx = x + 86, s = lado === 'arriba' ? -1 : 1;
-    c.beginPath(); c.moveTo(fx - 11, y - 6 * s); c.lineTo(fx + 11, y - 6 * s); c.lineTo(fx, y + 8 * s); c.closePath();
+    const [a, b, punta] = K.flecha(lado, x + 86, y);
+    c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.lineTo(...punta); c.closePath();
     c.fillStyle = '#fff'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#11807a'; c.stroke();
     c.restore();
     PP_BOTONES_MAPA.push({ caja: [x - w / 2, y - h / 2, w, h], f: () => { PP_MAPA.obj = tuyo; } });
@@ -97,8 +97,9 @@ const PP_FICHA = (() => {
     estado.t = t;
     const tuyo = R.tuNivel(i.va, i.N);
     pintaAviso(c, t, i.inicio + tuyo);
-    const lado = R.miNivel(ppNivelPos(tuyo)[1], ppCamino().bajoTitulo(ppDifAbierto(i.m)), i.abajo);
-    if (lado) botonMiNivel(c, lado, tuyo, i.abajo - 50);
+    const [eje, desde, hasta] = ppCamino().tramo(ppDifAbierto(i.m), i.abajo);
+    const lado = R.miNivel(ppNivelPos(tuyo)[eje], desde, hasta);
+    if (lado) botonMiNivel(c, lado, tuyo, i.abajo);
   }
   return Object.freeze({ estado, alCamino, toca, siguiente, toma, abreSiguiente, pintaMapa });
 })();

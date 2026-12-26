@@ -9,9 +9,9 @@ const PP_RETOS_VISTA = { region: 1 };
 const ppRetosCumplidos = m => { const D = ppRetosDe(m), p = ppRetosAvance(m); return D ? D.retos.filter((r, k) => PP_RETOS_R.hecho(r, p[k])).length : 0; };
 /* ---------- en el camino (js/comun/camino/mapa.js) ---------- */
 // el aviso bajo el nombre del mundo, centrado en el camino a la altura y; se toca para abrir la ventana de retos
-function ppRetosChipMapa(c, m, y) {
+function ppRetosChipMapa(c, m, y, cx = ppCamino().cx) {
   if (!ppRetosDe(m)) return;
-  const n = ppRetosCumplidos(m), sello = !!ppRetosSave().sellos[m], w = 190, h = 44, x0 = ppCamino().cx - w / 2;
+  const n = ppRetosCumplidos(m), sello = !!ppRetosSave().sellos[m], w = 190, h = 44, x0 = cx - w / 2;
   c.save();
   c.fillStyle = sello ? '#e9fbf3' : '#fff'; c.strokeStyle = sello ? '#22b487' : '#ffc22e'; c.lineWidth = 4;
   c.beginPath(); c.roundRect(x0, y - h / 2, w, h, h / 2); c.fill(); c.stroke();

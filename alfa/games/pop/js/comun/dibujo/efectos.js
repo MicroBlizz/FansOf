@@ -88,8 +88,9 @@ function ppFlotaSitio(alto) {
   const A = ppFxVista(), [nombre, mas] = Array.isArray(alto) ? alto : [alto, 0];
   return { x: (A.xDe && A.xDe[nombre]) || A.x, y: (typeof nombre === 'number' ? nombre : A.y[nombre]) + mas };
 }
-// el centro, el ancho y las alturas de la forma de ahora (sin lienzo, como en las pruebas, la vertical)
-const ppFxVista = () => PP_DISPOSICION.avisos(typeof PP_V === 'undefined' ? {} : PP_V);
+// el centro, el ancho y las alturas de la forma de ahora (sin lienzo, como en las pruebas, la vertical). El camino apaisado trae los suyos
+const ppFxVista = () => (typeof PP_PANT !== 'undefined' && PP_PANT.actual === 'mapa' && typeof ppCamino === 'function' && ppCamino().avisos)
+  || PP_DISPOSICION.avisos(typeof PP_V === 'undefined' ? {} : PP_V);
 const ppEnDuelo = () => PP_PANT.actual === 'duelo' || !!(PP_PANT.actual === 'sala' && PP_P && PP_P.T && PP_P.T.nim);
 // un slime del equipo actúa: su hueco brilla y da un saltito
 function ppFxHabilidad(id) { PP_FX.brilla[id] = 1; fire('pp-companero', id); }   // un compañero actúa: brilla su hueco y lo cuenta el medidor de fps (js/comun/partida/rendimiento-partida.js)

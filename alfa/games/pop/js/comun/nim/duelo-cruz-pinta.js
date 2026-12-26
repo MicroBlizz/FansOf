@@ -55,7 +55,7 @@ function ppDcPintaLinea(c, T, t) {
 // (siempre 440 de lado, ppLadoTablero): el hueco es el mismo en todos
 function ppDcPintaBarra(c, T, t) {
   const N = T.nim, B = PP_DUELO_ESTRELLAS, v = B.valor(N.barra), g = ppGeomBase(T.n), w = 14, alto = g.lado - 40;
-  const x = Math.min(540 - 14, g.x + g.lado + 36), abajo = g.y + 20 + alto, parada = ppDcParada(N);
+  const x = Math.min(PP_V.W - 14, g.x + g.lado + 36), abajo = g.y + 20 + alto, parada = ppDcParada(N);
   c.save(); c.translate(x, abajo); c.rotate(-Math.PI / 2); ppDcPintaCapsula(c, 0, -w / 2, alto, w, Math.max(w, alto * v / 3)); c.restore();
   c.save(); c.lineWidth = 3; c.strokeStyle = '#5a2a4a';
   for (let k = 1; k < 3; k++) { const y = abajo - alto * k / 3; c.beginPath(); c.moveTo(x - w / 2 + 2, y); c.lineTo(x + w / 2 - 2, y); c.stroke(); }

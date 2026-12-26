@@ -63,8 +63,8 @@ window.addEventListener('pointerup', e => {
   if (PP_PANT.actual === 'mapa' && $pp('#pp-modal').hidden) ppMapaArriba(); else PP_MAPA.toque = null;
 });
 PP_CV.addEventListener('wheel', e => { const [lx, ly] = ppLogico(e); if (PP_PANT.actual === 'crea' ? PP_CREA_ZOOM.rueda(lx, ly, e.deltaY) : PP_ZOOM.rueda(lx, ly, e.deltaY)) e.preventDefault(); }, { passive: false });   // en el ordenador, la rueda acerca
-document.addEventListener('keydown', e => {
-  if (e.key !== 'Escape' || PP_PANT.actual === 'titulo' || PP_PANT.actual === 'mapa' || PP_PANT.actual === 'raid') return;   // en el camino no hay pausa (tarea #272)
+document.addEventListener('keydown', e => {   // apaisado y con ratón, el teclado es de js/comun/entrada/raton-teclado.js
+  if (e.key !== 'Escape' || PP_RATON.activo() || PP_PANT.actual === 'titulo' || PP_PANT.actual === 'mapa' || PP_PANT.actual === 'raid') return;   // en el camino no hay pausa (tarea #272)
   if (PP_PANT.actual === 'relax') { ppSalRelax(); return; }
   if (PP_PANT.actual === 'diario') { ppSalDiario(); return; }
   if (PP_PANT.actual === 'crea') { ppCreaSal(); return; }
@@ -91,6 +91,7 @@ function ppFotograma(ahora) {
   else if (PP_PANT.actual === 'diario' && PP_DIA) { if (!PP_PANT.pausa) ppFxAvanza(dt); ppPintaDiario(c, t); }
   else if (PP_PANT.actual === 'raid') PP_RAID_PANTALLA.pinta(c, t, dt);   // la raid entre todos (js/modos/raid/adaptadores/pantalla.js, tarea 448)
   else ppPintaPortada(c, t, dt);
+  PP_RATON.pinta(c);   // el realce y el cursor, encima de lo pintado (js/comun/entrada/raton-teclado.js)
 }
 // un fotograma de la sala de un nivel: avanza (si no hay pausa) y pinta; la cortinilla de jefe va encima (js/comun/dibujo/pintar-cortinilla.js) y el
 // medidor DEV cuenta su parte (js/comun/dibujo/medidor-partes.js). true si la tapa de la victoria se queda con el fotograma

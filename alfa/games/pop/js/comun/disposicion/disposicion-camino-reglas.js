@@ -1,6 +1,7 @@
 // Fans of Pop · LA DISPOSICIÓN DEL CAMINO (dominio puro, tarea 939): dónde va cada cosa del camino de niveles en la forma vertical (los
 // niveles, por dónde avanza, el título y sus flechas, las barras de abajo y los topes de lo que no debe salirse). Se pide con
-// PP_DISPOSICION.camino(vista) (disposicion-reglas.js); otra forma es otra función como esta, con los mismos nombres.
+// PP_DISPOSICION.camino(vista) (disposicion-reglas.js); otra forma es otra función como esta, con los mismos nombres (la apaisada,
+// disposicion-camino-apaisado-reglas.js).
 'use strict';
 function ppCaminoVertical(W, H) {
   const cx = W / 2;
@@ -24,6 +25,7 @@ function ppCaminoVertical(W, H) {
     const [x, y] = nodo(i, cam, paso);
     return [entre(x > cx ? x - aparte : x + aparte, 60, W - 60), y - paso / 2];
   }
+  const porFuera = x => (x < cx ? -1 : 1);   // el lado por el que asoma lo que se esconde tras un adorno
   const companero = ([x, y]) => [dentro(x + (x > cx ? -105 : 105)), y + 40];   // junto a su nivel, hacia el centro y algo más abajo
   const avisoCerrado = ([x, y]) => [entre(x, cx - 90, cx + 90), y - 92];   // el cartelito encima de un nivel cerrado
   const bocadillo = (x, ancho) => entre(x - ancho / 2, 70, W - 70 - ancho);   // el borde izquierdo de un bocadillo centrado en x
@@ -50,6 +52,24 @@ function ppCaminoVertical(W, H) {
   }
   const libreArriba = conSelector => (conSelector ? 204 : 150) + 34;   // desde dónde vale un toque en el fondo
   const bajoTitulo = conSelector => (conSelector ? 200 : 140);   // más arriba de esto, tu nivel ya no se ve
+  const chipsX = () => ({ retos: cx, dorado: cx });   // los retos y el nivel dorado, centrados uno bajo otro
+
+  /* ---------- MI NIVEL y lo que se toca ---------- */
+  // en qué eje se mira si tu nivel está a la vista, y entre qué dos puntos
+  const tramo = (conSelector, abajo) => [1, bajoTitulo(conSelector), abajo];
+  const botonNivel = (lado, abajo) => [cx, abajo - 50];
+  // la flechita de MI NIVEL: hacia arriba o hacia abajo, según dónde quede
+  function flecha(lado, fx, y) {
+    const s = lado === 'arriba' ? -1 : 1;
+    return [[fx - 11, y - 6 * s], [fx + 11, y - 6 * s], [fx, y + 8 * s]];
+  }
+  const tocable = () => true;   // ¿un toque en x es para el camino? De pie, todo el ancho
+  const banderin = r => r + 96;   // cuánto sobre su jefe ondea el banderín
+
+  /* ---------- las caras de los amigos ---------- */
+  const amigoVisto = ([, y], margen, hasta) => y > -margen && y < hasta + margen;
+  // la cara k de n junto al nivel (x, y): al lado con más sitio, apiladas
+  const amigo = ([x, y], k, n, mitad, hueco, paso) => [x + (x < mitad ? -1 : 1) * hueco, y - 6 + (k - (n - 1) / 2) * paso];
 
   /* ---------- abajo: el equipo y la barra de corazones ---------- */
   function abajo(conEquipo) {
@@ -58,8 +78,10 @@ function ppCaminoVertical(W, H) {
   }
   return {
     cx, ancho: W, alto: H, eje: 'y',
-    nodo, avance, arrastre, corre, seVe, dentro, adorno, companero, avisoCerrado, bocadillo, nombreAmigo, estrella, brasa,
-    titulo, selector, chips, libreArriba, bajoTitulo, abajo,
+    nodo, avance, arrastre, corre, seVe, dentro, porFuera, adorno, companero, avisoCerrado, bocadillo, nombreAmigo, estrella, brasa,
+    titulo, selector, chips, chipsX, libreArriba, bajoTitulo, abajo, tramo, botonNivel, flecha, tocable, banderin, amigoVisto, amigo,
+    escalaDorado: 1, avisos: null, css: null,   // lo que solo cambia apaisado
+    premioAyuda: { x: cx, y: H - 130 },   // adonde vuela la ayuda que regala Lola: la barra de abajo
     franja: { x: 20, w: W - 40 },   // la franja de compañeros
     premio: { x: cx, y: H * 0.45 },   // donde sale el «+monedas» de un premio grande
     adelanto: { x: 20, y: 18, w: W - 40, h: 96 },   // el cartel de un amigo que te adelanta

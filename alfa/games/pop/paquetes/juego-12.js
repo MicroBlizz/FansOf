@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-12.js (construir, ADR 276): 33 archivos; la tabla de líneas va en games/pop/paquetes/juego-12.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-12.js (construir, ADR 276): 35 archivos; la tabla de líneas va en games/pop/paquetes/juego-12.js.lineas.json
 // Fans of Pop · RAID, la VENTANA DEL PREMIO de la burbuja sorpresa (adaptador de pantalla, tarea 626; boceto elegido por Pepins el 05-12-2026):
 // marco arcoíris, la burbuja sorpresa arriba, una ruleta de ~1,3 s que pasa por los premios y para en el ganado, el premio en grande y «¡Bien!».
 // · premio(indice, x, y): la llama el cobro (sorpresa-cobro.js) cuando el premio ya está pagado. Si llegan varias seguidas van EN COLA, una
@@ -2358,14 +2358,14 @@ const PP_APAISADO = (() => {
   let puestas = [];       // las variables CSS que hay puestas en #pp-ui
   const ahora = () => (vertical ? 'vertical' : PP_DISPOSICION.forma({
     ancho: document.body.clientWidth, alto: document.body.clientHeight, app: typeof NUCLEO !== 'undefined' && !!NUCLEO.nativa,
-    pantalla: PP_PANT.actual, nim: !!(PP_P && PP_P.T && PP_P.T.nim), pruebas: ppEsPruebas(),
+    pantalla: PP_PANT.actual, pruebas: ppEsPruebas(),
   }));
   // al cambiar de pantalla (ppIrA): el lienzo solo se toca si cambia la forma
   function mira() { if (ahora() !== PP_V.forma) ppAjusta(); }
   // las variables de la forma apaisada. Las ventanas siguen midiendo 960 de alto y se encogen enteras al alto del lienzo
   function variables() {
     const k = PP_V.H / 960;
-    return { ...ppSitios(3).css, '--pp-vent': String(k), '--pp-vent-w': PP_V.W / k + 'px' };
+    return { ...ppSitios(3).css, ...(typeof ppCamino === 'function' ? ppCamino().css : null), '--pp-vent': String(k), '--pp-vent-w': PP_V.W / k + 'px' };
   }
   // ppAjusta, tras medir el lienzo: viste o desviste #pp-ui (en vertical y sin nada puesto, no toca nada)
   function viste() {
@@ -2384,6 +2384,7 @@ const PP_APAISADO = (() => {
     Object.assign(PP_FX, { parts: [], textos: [], saltos: [], vuelos: [], ondas: [], combo: null, comboCola: [] });
     PP_ATAQUE_FX.limpia();
     PP_VISTA.cancela(); PP_ZOOM.cancela(); PP_ZOOM.recoloca();
+    if (typeof PP_MAPA !== 'undefined') PP_MAPA.toque = null;   // el arrastre del camino a medias
     ppExplicaCierra();
     const T = PP_P && PP_P.T;
     if (T && T.nim && T.nim.arrastre) ppDcCancela(T);
@@ -2462,6 +2463,135 @@ function ppEmpieza(seguir) {
 }
 
 ;
+// Fans of Pop · RATÓN Y TECLADO, las reglas (dominio puro, tarea 939): qué hace cada tecla y la rueda en la forma apaisada. Sin DOM ni
+// estado: recibe una foto de la pantalla y devuelve el nombre de lo que toca. Lo conecta js/comun/entrada/raton-teclado.js.
+'use strict';
+const PP_TECLAS_REGLA = Object.freeze((() => {
+  const FLECHAS = Object.freeze({ ArrowLeft: 'antes', ArrowRight: 'despues' });
+  const LINEA = 40;   // lo que vale, en píxeles, una línea de la rueda de algunos ratones
+
+  // lo que hace Escape: cerrar lo de arriba y, en un nivel sin nada encima, la pausa; en el camino sin nada encima, nada. 'atras' es lo mismo
+  // que el botón atrás del móvil; la ficha de un nivel no tiene X (atrás no la toca) y Escape sí la cierra, como AHORA NO
+  function escape(e) {
+    if (e.ventana && e.ficha) return 'cierra';
+    return e.ventana || e.presenta || e.globo || e.pantalla === 'sala' ? 'atras' : null;
+  }
+  const flecha = (tecla, e) => (e.pantalla === 'mapa' && !e.ventana && !e.presenta ? FLECHAS[tecla] || null : null);
+
+  // e: { tecla, activo (apaisada y con puntero fino), escribiendo, combinada (Ctrl, Alt o Meta), pantalla, ventana, ficha, presenta, globo }
+  function que(e) {
+    if (!e.activo || e.escribiendo || e.combinada) return null;
+    return e.tecla === 'Escape' ? escape(e) : flecha(e.tecla, e);
+  }
+  // cuántos niveles corre un giro de rueda (manda el eje que más se mueve); `enLineas`: el ratón mide en líneas, no en píxeles
+  function rueda(dx, dy, enLineas, paso) {
+    const d = Math.abs(dx) > Math.abs(dy) ? dx : dy;
+    return (d * (enLineas ? LINEA : 1)) / paso;
+  }
+  // en un nivel, ¿esa burbuja se pulsa ahora? Sin duelo (`nim` null), las de arriba. En un duelo, solo antes de empezar mientras eliges
+  // una que quitar o en tu turno; con `hueco` (Regalito o la llegada del Teletransporte) se pulsa donde ya hizo pop
+  function seToca(nim, arriba) {
+    if (!nim || (nim.previa && nim.previa.eligiendo)) return arriba;
+    if (nim.fin || nim.turno !== 'yo') return false;
+    const hueco = !!((nim.habD && nim.habD.modo === 'dRegalo') || (nim.habD3 && nim.habD3.modo === 'dTele' && nim.habD3.desde !== null));
+    return hueco !== arriba;
+  }
+  return { que, rueda, seToca };
+})());
+if (typeof module !== 'undefined') module.exports = PP_TECLAS_REGLA;
+
+;
+// Fans of Pop · RATÓN Y TECLADO (adaptador, tarea 939): solo en la forma apaisada y con puntero fino. Cursor de mano y un realce suave sobre
+// lo que se pulsa en el lienzo, la rueda y las flechas recorren el camino y Escape cierra lo de arriba o abre la pausa. Las reglas, en
+// js/comun/entrada/teclas-regla.js. En el móvil y la app no hace nada.
+'use strict';
+const PP_RATON = (() => {
+  const R = PP_TECLAS_REGLA, FINO = window.matchMedia('(pointer: fine)');
+  let raton = null;   // dónde está el ratón sobre el lienzo, en sus coordenadas
+  const activo = () => PP_V.forma === 'apaisada' && FINO.matches;
+  const ventana = () => !$pp('#pp-modal').hidden;
+  const enCamino = () => PP_PANT.actual === 'mapa' && PP_MAPA.m !== null;
+
+  // qué se pulsaría en (x, y): { x, y, r } o { caja }, o null
+  function sobreMapa(x, y) {
+    const en = ppMapaEn(x, y);
+    if (!en) return null;
+    if (en.boton) return en.boton;
+    return { x: en.nodo.x, y: en.nodo.y, r: en.nodo.r - 18 };
+  }
+  function sobreSala(x, y) {
+    const T = PP_P && PP_P.T;
+    if (!T || PP_PANT.pausa || !ppExplicaVale() || ppCortActiva() || (T.nim && T.nim.arrastre)) return null;
+    const k = ppHayPanelEquipo(PP_P, !!T.nim) ? ppExplicaHuecoEn(x, y) : -1;
+    if (k >= 0) { const [hx, hy] = ppHuecoEquipo(k, T.n); return { x: hx, y: hy, r: 40 * ppEscalaEquipo() }; }
+    const g = ppGeom(T.n), i = ppCeldaEn(g, x, y);
+    if (i < 0 || (T.mask && !T.mask[i]) || !R.seToca(T.nim, !!T.up[i]) || ppCeldaEn(ppGeomBase(T.n), x, y) < 0) return null;
+    const [cx, cy] = ppCentro(g, i);
+    return { x: cx, y: cy, r: g.celda * 0.48 };
+  }
+  function sobre() {
+    if (!raton || !activo() || ventana() || ppPresentaAbierta()) return null;
+    if (PP_PANT.actual === 'sala') return sobreSala(...raton);
+    return enCamino() && !(PP_MAPA.toque && PP_MAPA.toque.movido) ? sobreMapa(...raton) : null;
+  }
+  function brillo(c, s) {
+    c.save();
+    if (s.caja) { c.fillStyle = 'rgba(255,255,255,0.22)'; c.beginPath(); c.roundRect(...s.caja, 18); c.fill(); }
+    else {
+      const g = c.createRadialGradient(s.x, s.y, s.r * 0.3, s.x, s.y, s.r * 1.1);
+      g.addColorStop(0, 'rgba(255,255,255,0.28)'); g.addColorStop(0.8, 'rgba(255,255,255,0.22)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(s.x, s.y, s.r * 1.1, 0, Math.PI * 2); c.fill();
+    }
+    c.restore();
+  }
+  // arrastrando: el camino o, en un duelo de tramo, el dedo por las burbujas (js/comun/nim/duelo-cruz.js)
+  const arrastra = () => (PP_PANT.actual === 'mapa' && !!PP_MAPA.toque && PP_MAPA.toque.movido)
+    || (PP_PANT.actual === 'sala' && !!(PP_P && PP_P.T && PP_P.T.nim && PP_P.T.nim.arrastre));
+  const cursor = s => (activo() && arrastra() ? 'grabbing' : s ? 'pointer' : '');
+  // al final de cada fotograma (js/principal.js): el realce encima de lo pintado y el cursor que toca
+  function pinta(c) {
+    const s = sobre(), k = cursor(s);
+    if (PP_CV.style.cursor !== k) PP_CV.style.cursor = k;
+    if (s) brillo(c, s);
+  }
+
+  // corre el camino `niveles` (la rueda, con decimales; las flechas, de uno en uno)
+  function corre(niveles) {
+    PP_MAPA.obj = clamp(PP_MAPA.obj + niveles, 0, PP_MUNDOS[PP_MAPA.m].niveles - 1);
+  }
+  const HACE = {
+    atras: () => { const globo = $pp('#pp-lateral-globo'); if (globo && !ventana()) PP_LATERAL.cierra(); else PP_ATRAS.pulsa(); },
+    cierra: () => ppCierra(),
+    antes: () => { PP_MAPA.obj = Math.round(PP_MAPA.obj); corre(-1); },
+    despues: () => { PP_MAPA.obj = Math.round(PP_MAPA.obj); corre(1); },
+  };
+  const escribe = el => !!el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
+  function tecla(e) {
+    if (e.key === 'Escape' && e.repeat) return;
+    const que = R.que({
+      tecla: e.key, activo: activo(), escribiendo: escribe(e.target), combinada: e.ctrlKey || e.altKey || e.metaKey,
+      pantalla: PP_PANT.actual, ventana: ventana(), ficha: $pp('#pp-tarjeta').classList.contains('pp-ficha'), presenta: ppPresentaAbierta(), globo: !!$pp('#pp-lateral-globo'),
+    });
+    if (!que || ((que === 'antes' || que === 'despues') && !enCamino())) return;
+    e.preventDefault(); HACE[que]();
+  }
+  function rueda(e) {
+    if (e.ctrlKey || e.metaKey) return;   // Ctrl + rueda y el pellizco del panel táctil son el zoom del navegador
+    if (!activo() || !enCamino() || ventana() || ppPresentaAbierta()) return;
+    e.preventDefault();
+    corre(R.rueda(e.deltaX, e.deltaY, e.deltaMode === 1, PP_PASO));
+  }
+
+  PP_CV.addEventListener('pointermove', e => { raton = e.pointerType === 'mouse' ? ppLogico(e) : null; });
+  PP_CV.addEventListener('pointerleave', () => { raton = null; });
+  // con el ratón, el arrastre del camino sigue aunque el puntero salga del lienzo o pase por encima de un botón
+  PP_CV.addEventListener('pointerdown', e => { if (activo() && enCamino() && e.pointerType === 'mouse') PP_CV.setPointerCapture(e.pointerId); });
+  PP_CV.addEventListener('wheel', rueda, { passive: false });
+  document.addEventListener('keydown', tecla);
+  return Object.freeze({ activo, pinta });
+})();
+
+;
 // Fans of Pop · PRINCIPAL (la composición): el tamaño del lienzo (el lienzo es de js/comun/dibujo/lienzo.js), los toques (una burbuja en la sala, el duelo o Memoria, un nodo en el mapa), el teclado,
 // el bucle de cada fotograma y el arranque.
 'use strict';
@@ -2527,8 +2657,8 @@ window.addEventListener('pointerup', e => {
   if (PP_PANT.actual === 'mapa' && $pp('#pp-modal').hidden) ppMapaArriba(); else PP_MAPA.toque = null;
 });
 PP_CV.addEventListener('wheel', e => { const [lx, ly] = ppLogico(e); if (PP_PANT.actual === 'crea' ? PP_CREA_ZOOM.rueda(lx, ly, e.deltaY) : PP_ZOOM.rueda(lx, ly, e.deltaY)) e.preventDefault(); }, { passive: false });   // en el ordenador, la rueda acerca
-document.addEventListener('keydown', e => {
-  if (e.key !== 'Escape' || PP_PANT.actual === 'titulo' || PP_PANT.actual === 'mapa' || PP_PANT.actual === 'raid') return;   // en el camino no hay pausa (tarea #272)
+document.addEventListener('keydown', e => {   // apaisado y con ratón, el teclado es de js/comun/entrada/raton-teclado.js
+  if (e.key !== 'Escape' || PP_RATON.activo() || PP_PANT.actual === 'titulo' || PP_PANT.actual === 'mapa' || PP_PANT.actual === 'raid') return;   // en el camino no hay pausa (tarea #272)
   if (PP_PANT.actual === 'relax') { ppSalRelax(); return; }
   if (PP_PANT.actual === 'diario') { ppSalDiario(); return; }
   if (PP_PANT.actual === 'crea') { ppCreaSal(); return; }
@@ -2555,6 +2685,7 @@ function ppFotograma(ahora) {
   else if (PP_PANT.actual === 'diario' && PP_DIA) { if (!PP_PANT.pausa) ppFxAvanza(dt); ppPintaDiario(c, t); }
   else if (PP_PANT.actual === 'raid') PP_RAID_PANTALLA.pinta(c, t, dt);   // la raid entre todos (js/modos/raid/adaptadores/pantalla.js, tarea 448)
   else ppPintaPortada(c, t, dt);
+  PP_RATON.pinta(c);   // el realce y el cursor, encima de lo pintado (js/comun/entrada/raton-teclado.js)
 }
 // un fotograma de la sala de un nivel: avanza (si no hay pausa) y pinta; la cortinilla de jefe va encima (js/comun/dibujo/pintar-cortinilla.js) y el
 // medidor DEV cuenta su parte (js/comun/dibujo/medidor-partes.js). true si la tapa de la victoria se queda con el fotograma

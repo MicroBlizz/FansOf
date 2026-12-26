@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 120 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 121 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · MUNDO DE NIEVE, el catálogo de los exclusivos (tarea 857): dónde vive de verdad cada exclusivo del evento (js/comun/evento/evento.js). Lo apunta ppEventoEntregaExclusivo
 // (evento-entrega.js) en SAVE.evento.exclusivos y de ahí sale lo que se tiene:
 // · 'marco:acebo' es el marco `acebo` del perfil y 'avatar:duende', la pegatina `duende` (el avatar premiable más sencillo: el personaje del perfil es un amigo del álbum con sus cifras de
@@ -5574,6 +5574,79 @@ const PP_ZOOM = (() => {
 })();
 
 ;
+// Fans of Pop · LA DISPOSICIÓN (dominio puro, tarea 939): cuánto mide el lienzo y dónde va cada cosa de la sala de un nivel según la forma de la
+// pantalla. De momento solo la forma vertical (540 de ancho); otra forma se añade como una entrada más en FORMAS, sin ifs en quien dibuja.
+'use strict';
+const PP_DISPOSICION = Object.freeze((() => {
+  // el lado del tablero: el de siempre y, con 7x7 o más, algo más grande para que cada burbuja se toque cómoda en el móvil (tarea #152, nodo A6)
+  const lado = n => (n >= 7 ? 470 : 440);
+  const congela = o => { for (const v of Object.values(o)) if (v && typeof v === 'object') congela(v); return Object.freeze(o); };
+
+  /* ---------- la forma vertical ---------- */
+  const ANCHO = 540, ALTO = 960, ALTO_MAX = 1170, MARGEN = 20;
+  // en un móvil (`estrecho`) el alto del lienzo sigue a la pantalla, entre 960 y 1170; en una pantalla ancha, 960
+  function lienzoVertical({ estrecho, bw, bh }) {
+    const H = estrecho ? Math.max(ALTO, Math.min(ALTO_MAX, Math.round((ANCHO * bh) / Math.max(1, bw)))) : ALTO;
+    return { W: ANCHO, H };
+  }
+  // la cabecera del nivel: el panel, la barra de recursos, el título con sus estrellas y los toques; en un duelo, los corazones y el monedero
+  const marcadorVertical = (cx, W) => ({
+    x: MARGEN, y: 18, w: W - 2 * MARGEN, alto: 180,
+    barra: { x: cx, y: 56 },
+    titulo: { x: cx / 2, y: 126, ancho: 200 },
+    estrellas: { x: cx / 2 - 30, paso: 30, y: 160 },
+    aviso: { x: cx / 2, y: 186, ancho: 210 },
+    toques: { x: W - 108, dy: 82 },
+    vidas: { x: 44, paso: 40, y: 52 },
+    monedero: { x: 28, y: 88 },
+  });
+  // «Tu equipo»: en una fila bajo el tablero (o bajo las ayudas, algo más bajito), centrada; con 5 o 6 huecos se juntan y encogen
+  const equipoVertical = (cx, W) => {
+    const PASO = 110, SITIO = 470;
+    const escala = nh => Math.min(1, SITIO / nh / PASO);
+    return {
+      x: MARGEN, w: W - 2 * MARGEN, sube: 22, alto: 178, altoConAyudas: 160, tituloX: cx, tituloDy: -2,
+      y: (tablero, conAyudas) => tablero.y + tablero.lado + (conAyudas ? 160 : 60),
+      escala,
+      hueco: (k, nh, y0) => [cx + (k - (nh - 1) / 2) * PASO * escala(nh), y0 + 62],
+    };
+  };
+  function vertical(W, H, n) {
+    const L = lado(n), cx = W / 2;
+    // los de 7x7 o más suben 24 para no pegarse a los botones de abajo (tarea 571)
+    const tablero = { x: (W - L) / 2, y: Math.round(H / 2 - L / 2 - 40 - (n >= 7 ? 24 : 0)), lado: L };
+    return {
+      cx, ancho: W,
+      lienzo: { w: W, h: H },
+      tablero,
+      marcador: marcadorVertical(cx, W),
+      equipo: equipoVertical(cx, W),
+      ayudas: { y: tablero.y + tablero.lado },   // el borde de abajo del tablero
+    };
+  }
+
+  /* ---------- por forma ---------- */
+  const FORMAS = Object.freeze(Object.assign(Object.create(null), { vertical: Object.freeze({ lienzo: lienzoVertical, sitios: vertical }) }));   // sin prototipo: 'toString' no es una forma
+  function deForma(forma) {
+    if (FORMAS[forma]) return FORMAS[forma];
+    const e = new Error('PP_DISPOSICION: forma desconocida: ' + forma);
+    e.name = 'PP_FORMA_DESCONOCIDA';
+    throw e;
+  }
+  const lienzo = ({ forma, estrecho, bw, bh }) => Object.freeze(deForma(forma).lienzo({ estrecho, bw, bh }));
+  const sitios = ({ forma, W, H, n }) => congela(deForma(forma).sitios(W, H, n));
+
+  // los sitios de la vista de ahora ({ forma, W, H }), guardados por `n` mientras la vista no cambie: se piden en cada fotograma
+  let guardados = { forma: '', W: 0, H: 0, porN: [] };
+  function de(vista, n) {
+    const { forma = 'vertical', W = ANCHO, H = ALTO } = vista;
+    if (guardados.forma !== forma || guardados.W !== W || guardados.H !== H) guardados = { forma, W, H, porN: [] };
+    return guardados.porN[n] || (guardados.porN[n] = sitios({ forma, W, H, n }));
+  }
+  return { lado, lienzo, sitios, de };
+})());
+
+;
 // Fans of Pop · LAS COSITAS EN AGUA, las reglas (dominio: sin reloj, azar, SAVE ni dibujo; tarea 655, ADR 320). Lo que flota por el fondo
 // de los mundos se mueve como en el juego de agua con aros: al inclinar el móvil se desliza hacia el lado que baja, se balancea y vuelve
 // solo a su sitio. Cada cosita es un muelle en agua: la inclinación la empuja (más a las pesadas), el muelle la devuelve y el agua la frena.
@@ -6110,10 +6183,10 @@ function ppPintaFondo(c, k, t, noche = false, flota = null) {
   // el fondo de noche (difícil) o de Pesadilla pintado por Yoshi, si ya llegó (js/comun/dibujo/yoshi-nuevo.js: nocheDe): el mismo dibujo con cosas añadidas
   const nocheImg = noche ? PP_IMG[k + (noche === 2 ? '-pesadilla' : '-dificil')] : null;
   const im = PP_FONDO_ENCUADRE.de(k, nocheImg || PP_IMG[k]);   // algunos mundos, recolocados para que el camino no tape el dibujo (tarea 761)
-  if (im) { c.imageSmoothingEnabled = PP_LISO && !PP_YOSHI.esPixel(k); c.drawImage(im, 0, 0, 540, PP_V.H); }   // un mundo píxel, sin suavizado
+  if (im) { c.imageSmoothingEnabled = PP_LISO && !PP_YOSHI.esPixel(k); c.drawImage(im, 0, 0, PP_V.W, PP_V.H); }   // un mundo píxel, sin suavizado
   else {
     const gr = c.createLinearGradient(0, 0, 0, PP_V.H); gr.addColorStop(0, k === 'fondo-jefe' ? '#ffe3a8' : '#ffd1ec'); gr.addColorStop(1, k === 'fondo-jefe' ? '#ffb8d0' : '#c8f0ff');
-    c.fillStyle = gr; c.fillRect(0, 0, 540, PP_V.H);
+    c.fillStyle = gr; c.fillRect(0, 0, PP_V.W, PP_V.H);
   }
   if (!nocheImg) { if (noche === 2) ppRojo(c, t); else if (noche) ppNoche(c, t); }   // sin dibujo de Yoshi: difícil, de noche por código · pesadilla, en rojo
   if (!PP_AHORRO.flotantes()) return;   // «Ahorro de batería»: el fondo, solo con su dibujo (js/comun/partida/ahorro-juego.js)
@@ -6122,7 +6195,7 @@ function ppPintaFondo(c, k, t, noche = false, flota = null) {
 // dónde está la figura `k2` a la hora `t` y su tamaño (`o`: lo que la mueve el agua); también lo usa el toque de js/comun/dibujo/tablero-vida.js
 function ppFlotantePos(k2, t, o) {
   const vel = 14 + (k2 * 7) % 17, alto = PP_V.H + 160, y = alto - 80 - ((t * vel + k2 * 211) % alto) + o.dy;
-  const x = ((k2 * 131) % 500) + 20 + Math.sin(t * 0.6 + k2 * 1.7) * 26 + o.dx;
+  const x = ((k2 * 131) % (PP_V.W - 40)) + 20 + Math.sin(t * 0.6 + k2 * 1.7) * 26 + o.dx;
   return { x, y, tam: 64 + (k2 % 3) * 22 };
 }
 // lo que flota por el fondo: unicornios, arcoíris, capibaras, animalitos y chuches (Yoshi) subiendo despacio y balanceándose,
@@ -6142,7 +6215,7 @@ function ppPintaFlotantes(c, k, t, a, flota = null) {
   }
   c.save(); c.globalAlpha = 0.55;
   for (let k2 = 0; k2 < 10; k2++) {
-    const o = a.burbujitas[k2], y = (PP_V.H + 40 - ((t * (24 + k2 * 5) + k2 * 173) % (PP_V.H + 80))) + o.dy, x = ((k2 * 97 + Math.sin(t + k2) * 20) % 540) + o.dx;
+    const o = a.burbujitas[k2], y = (PP_V.H + 40 - ((t * (24 + k2 * 5) + k2 * 173) % (PP_V.H + 80))) + o.dy, x = ((k2 * 97 + Math.sin(t + k2) * 20) % PP_V.W) + o.dx;
     c.beginPath(); c.arc(x, y, 5 + (k2 % 4) * 3, 0, Math.PI * 2); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke();
   }
   c.restore();
@@ -6228,19 +6301,18 @@ const PP_GOTEO = (() => {
 })();
 
 ;
-// Fans of Pop · PINTAR: todo lo que va en el lienzo (540 de ancho, PP_V.H de alto). La bandeja de silicona y sus burbujas
+// Fans of Pop · PINTAR: todo lo que va en el lienzo (PP_V.W de ancho, PP_V.H de alto; dónde va cada cosa, js/comun/disposicion/disposicion-reglas.js). La bandeja de silicona y sus burbujas
 // (dibujos de Yoshi: img/tablero.png y img/b-<color>-arriba|abajo.png, que aquí se aplastan y estiran), los slimes dentro, el marcador de arriba (corazones, toques y equipo),
 // y la portada (el mapa está en js/comun/camino/mapa.js). Los dibujos de Yoshi se usan si están (sprites.js); si no, el repuesto pintado.
 'use strict';
-const PP_V = { H: 960, sc: 1, dpr: 1 };
+const PP_V = { W: 540, H: 960, forma: 'vertical', sc: 1, dpr: 1 };
+const ppSitios = n => PP_DISPOSICION.de(PP_V, n);   // los sitios de ahora (guardados mientras el lienzo no cambie)
 const PP_FUENTE = "'Fredoka', 'Arial Rounded MT Bold', sans-serif";   // redondita y gordita (kawaii); Google Fonts
 const PP_LETRA = 0.74;   // Fredoka es más ancha que la letra pixelada de antes: todos los tamaños se multiplican por esto
 /* ---------- geometría del tablero ---------- */
-// el lado del tablero en el lienzo (de 540 de ancho): el de siempre, y algo más grande con 7x7 (regiones nuevas) para que cada burbuja se toque cómoda
-// en el móvil: con 470, una celda de 67 mide 44 px o más en una pantalla de 360 px de ancho (tarea #152, nodo A6)
-const ppLadoTablero = n => (n >= 7 ? 470 : 440);
-// los de 7x7 o más suben 24 para no pegarse a los botones de abajo (tarea 571)
-function ppGeomBase(n, pantalla = typeof PP_PANT === 'undefined' ? '' : PP_PANT.actual) { if (pantalla === 'crea') return ppCreaGeom(n); const lado = ppLadoTablero(n), x = (540 - lado) / 2, y = Math.round(PP_V.H / 2 - lado / 2 - 40 - (n >= 7 ? 24 : 0)); return { n, x, y, lado, celda: lado / n }; }
+// el lado del tablero y su sitio salen de la disposición (js/comun/disposicion/disposicion-reglas.js)
+const ppLadoTablero = n => PP_DISPOSICION.lado(n);
+function ppGeomBase(n, pantalla = typeof PP_PANT === 'undefined' ? '' : PP_PANT.actual) { if (pantalla === 'crea') return ppCreaGeom(n); const { x, y, lado } = ppSitios(n).tablero; return { n, x, y, lado, celda: lado / n }; }
 // con zoom (tableros de 7x7 o más, js/comun/zoom/zoom-tablero.js) las burbujas se mueven y crecen dentro de la ventana de ppGeomBase
 const ppGeom = n => PP_ZOOM.geom(ppGeomBase(n));
 function ppCentro(g, i) { const x = i % g.n, y = (i - x) / g.n; return [g.x + (x + 0.5) * g.celda, g.y + (y + 0.5) * g.celda]; }
@@ -6344,7 +6416,8 @@ function ppPintaTablero(c, T, t) {
   const g = ppGeom(T.n), r = g.celda * (T.n >= 7 ? 0.44 : 0.4), estilo = PP_POPS_JUEGO.estiloCon(ppEstiloDeTablero(T), T.d ? T.d.mundo : -1, T.pop);   // pop puesto (708) o el de la portada (850)
   const hueco = !!T.d && PP_ESPACIO_DIBUJO.hunde(T.d.mundo);
   const ent = PP_FX.entrada, esc = 1 - Math.pow(ent, 2) * 0.6;
-  c.save(); PP_ZOOM.recorta(c, T.n); c.translate(270, g.y + g.lado / 2); c.scale(esc, esc); c.translate(-270, -(g.y + g.lado / 2));
+  const { cx } = ppSitios(T.n);
+  c.save(); PP_ZOOM.recorta(c, T.n); c.translate(cx, g.y + g.lado / 2); c.scale(esc, esc); c.translate(-cx, -(g.y + g.lado / 2));
   // la base: la bandeja de silicona de Yoshi (estirada al tamaño del tablero) o, si aún no está, una pastel con borde grueso
   const bandeja = ppBandejaParaTablero(estilo, ppBandejaActual().id, ppMarcoVale(estilo));   // 'comprada', 'material' (la galleta de la Pastelería), 'marco' (tarea 854) o null
   const M = PP_MEDIDOR;   // el medidor por partes del panel DEV (js/comun/dibujo/medidor-partes.js): apagado, pinta todo y no mide
@@ -6468,7 +6541,7 @@ function ppPintaSala(c, t) {
   if (M.pinta('efectos')) ppPintaEfectos(c, t);
   M.marca('efectos');
   c.restore();
-  if (PP_FX.dano > 0) { c.fillStyle = `rgba(255,40,60,${PP_FX.dano * 0.35})`; c.fillRect(0, 0, 540, PP_V.H); }
+  if (PP_FX.dano > 0) { c.fillStyle = `rgba(255,40,60,${PP_FX.dano * 0.35})`; c.fillRect(0, 0, PP_V.W, PP_V.H); }
 }
 /* ---------- la portada: un pop-it de muestra que se revienta solo ---------- */
 // Daniel (30-10-2026): además de reventarse solo, se puede tocar. Tu dedo hace pop (o vuelve a subir una reventada, como un
@@ -6689,13 +6762,14 @@ const ppTextoMasToque = quien => tr('+1 toque: {quien}', { quien: tr(quien) });
 // hunden al gastarse; con más de 20 (no caben), «Quedan» y la cifra grande. Sin el panel del mundo, el contorno es el de la tinta de siempre
 // `dy`: cuánto bajan (en un nivel normal van en la segunda fila, bajo la barra de corazones, monedas y perlas: tarea #373)
 function ppPintaToques(c, T, col, panel, tinta, dy = 0) {
+  const x = PP_DISPOSICION.de(PP_V, T.n).marcador.toques.x;
   const reparto = ppToquesEnBurbujitas(T.limite, T.toques), burbujitas = reparto.modo === 'burbujitas';
-  c.save(); ppLatidoToques(c, T, 432, 50 + dy);   // con pocos, todo el contador late (tarea 443)
-  ppTexto(c, ppRotuloToques(T.limite, T.toques, burbujitas), 432, 34 + dy, burbujitas ? 28 : 22, tinta.rotulo, 'right', tinta.borde);   // a la izquierda del botón de pausa
+  c.save(); ppLatidoToques(c, T, x, 50 + dy);   // con pocos, todo el contador late (tarea 443)
+  ppTexto(c, ppRotuloToques(T.limite, T.toques, burbujitas), x, 34 + dy, burbujitas ? 28 : 22, tinta.rotulo, 'right', tinta.borde);   // a la izquierda del botón de pausa
   // con el último toque (o ninguno) el contorno avisa en el color del número de siempre, como avisaba el número
   const aviso = T.limite - T.toques <= 1;
-  if (burbujitas) ppPintaToquesBurbujitas(c, reparto.filas, 432, 60 + dy, aviso ? '#ff8a2a' : panel ? panel.borde : tinta.borde);
-  else ppTexto(c, String(ppToquesQuedan(T.limite, T.toques)), 432, 70 + dy, 52, col, 'right', tinta.borde);
+  if (burbujitas) ppPintaToquesBurbujitas(c, reparto.filas, x, 60 + dy, aviso ? '#ff8a2a' : panel ? panel.borde : tinta.borde);
+  else ppTexto(c, String(ppToquesQuedan(T.limite, T.toques)), x, 70 + dy, 52, col, 'right', tinta.borde);
   c.restore();
 }
 // el latido: crece y vuelve, dos veces por segundo, alrededor de su esquina derecha (sin animación si el móvil pide menos movimiento)
@@ -6730,7 +6804,6 @@ function ppBordeHueco(ocupado, panel) {
   return ocupado ? '#ff6ec7' : 'rgba(122,74,138,0.35)';
 }
 
-const PP_CABECERA_NIVEL = 180;   // la cabecera de un nivel normal: la barra arriba y el título y los toques debajo (con 960 de alto el tablero empieza en 220)
 // ¿sale el panel «Tu equipo»? En un nivel, al abrirse el equipo (tarea #140; antes, desde el primer amigo de la ruta); en un duelo del camino, si llevas equipo de Duelos
 function ppHayPanelEquipo(P, duelo) {
   if (duelo) return ppEquipoNivel(P.T.d).length > 0;
@@ -6739,33 +6812,35 @@ function ppHayPanelEquipo(P, duelo) {
 // bajo la barra de un nivel normal: los toques a la derecha y el título con sus estrellas (y si es jefe o difícil) a la izquierda
 function ppCabeceraNivel(c, T, panel, tinta) {
   const quedan = T.limite - T.toques, col = quedan < 0 ? '#ff5a5a' : quedan <= 1 ? '#ffd64a' : '#fff';
-  ppPintaToques(c, T, col, panel, tinta, 82);
-  ppTextoCabe(c, T.titulo || '', 135, 126, 34, 200, '#ffd64a', tinta.titulo);
-  const est = ppEstrellas(T); for (let k = 0; k < 3; k++) ppEstrella(c, 105 + k * 30, 160, 28, k < est);
-  if (T.d && T.d.jefe) ppTextoCabe(c, tr('¡Pocos toques extra!'), 135, 186, 22, 210, '#ff8a2a', '#fff');
-  else if (T.d && T.d.dificil) ppTextoCabe(c, tr('¡Nivel difícil!'), 135, 186, 22, 210, '#ff6ec7', '#fff');
+  const { toques, titulo, estrellas, aviso } = PP_DISPOSICION.de(PP_V, T.n).marcador;
+  ppPintaToques(c, T, col, panel, tinta, toques.dy);
+  ppTextoCabe(c, T.titulo || '', titulo.x, titulo.y, 34, titulo.ancho, '#ffd64a', tinta.titulo);
+  const est = ppEstrellas(T); for (let k = 0; k < 3; k++) ppEstrella(c, estrellas.x + k * estrellas.paso, estrellas.y, 28, k < est);
+  if (T.d && T.d.jefe) ppTextoCabe(c, tr('¡Pocos toques extra!'), aviso.x, aviso.y, 22, aviso.ancho, '#ff8a2a', '#fff');
+  else if (T.d && T.d.dificil) ppTextoCabe(c, tr('¡Nivel difícil!'), aviso.x, aviso.y, 22, aviso.ancho, '#ff6ec7', '#fff');
 }
 function ppPintaMarcador(c, t) {
   const P = PP_P, panel = ppEstiloDeTablero(P.T).panel, tinta = ppTintaPanel(panel), duelo = !!(P.T && P.T.nim);
-  ppPanelDelMundo(c, 20, 18, 500, duelo ? PP_CABECERA_DUELO : PP_CABECERA_NIVEL, panel);
+  const n = P.T ? P.T.n : 3, S = PP_DISPOSICION.de(PP_V, n), M = S.marcador, E = S.equipo;
+  ppPanelDelMundo(c, M.x, M.y, M.w, duelo ? PP_CABECERA_DUELO : M.alto, panel);
   const dano = PP_FX.dano;
   if (duelo) {   // nivel duelo: los corazones y el monedero de antes, y el rival, el turno y la regla (js/comun/nim/nimnivel.js); el equipo, abajo
     const vidas = ppVidas();
     const rotos = ppCorazonesRotos(vidas, dano);
-    for (let i = 0; i < PP_CFG.vida; i++) { if (dano > 0 && PP_CORAZON_ROTO.rompe(rotos, i)) ppCorazonRoto(c, 44 + i * 40, 52, 34, 1 - dano); else ppCorazon(c, 44 + i * 40, 52, 34, i < vidas); }   // el perdido se rompe (tarea 882)
-    ppPintaMonedero(c, 28, 88);   // bajo los corazones (la pausa va arriba a la derecha: Daniel, 17-11-2026)
+    for (let i = 0; i < PP_CFG.vida; i++) { const x = M.vidas.x + i * M.vidas.paso; if (dano > 0 && PP_CORAZON_ROTO.rompe(rotos, i)) ppCorazonRoto(c, x, M.vidas.y, 34, 1 - dano); else ppCorazon(c, x, M.vidas.y, 34, i < vidas); }   // el perdido se rompe (tarea 882)
+    ppPintaMonedero(c, M.monedero.x, M.monedero.y);   // bajo los corazones (la pausa va arriba a la derecha: Daniel, 17-11-2026)
     ppMarcadorNim(c, P.T, t);
   } else {
     // arriba, la barra de corazones, monedas y perlas (tarea #373, js/comun/pantallas/barra-recursos.js); debajo, el título con sus estrellas a la
     // izquierda y los toques a la derecha, junto a la pausa, que baja a esta fila (PP_BARRA_REGLAS.pausaBaja)
-    ppBarraRecursos(c, 'nivel', 270, 56, { dano });
+    ppBarraRecursos(c, 'nivel', M.barra.x, M.barra.y, { dano });
     if (P.T) ppCabeceraNivel(c, P.T, panel, tinta);
   }
   if (!ppHayPanelEquipo(P, duelo)) return;
   // el equipo, abajo: cada hueco con su slime, su pasiva y una barra de lo que le falta para actuar
-  const n = P.T ? P.T.n : 3, y0 = ppEquipoY(n);
-  ppPanelDelMundo(c, 20, y0 - 22, 500, ppFilaBajoTablero(P.T) ? 160 : 178, panel);   // bajo las ayudas, algo más bajito: cabe en un móvil corto
-  ppTexto(c, tr('Tu equipo'), 270, y0 - 2, 24, tinta.rotulo, 'center', tinta.borde);
+  const y0 = ppEquipoY(n);
+  ppPanelDelMundo(c, E.x, y0 - E.sube, E.w, ppFilaBajoTablero(P.T) ? E.altoConAyudas : E.alto, panel);   // bajo las ayudas, algo más bajito: cabe en un móvil corto
+  ppTexto(c, tr('Tu equipo'), E.tituloX, y0 + E.tituloDy, 24, tinta.rotulo, 'center', tinta.borde);
   const eq = ppEquipoNivel(P.T && P.T.d);   // el equipo del modo del nivel
   for (let k = 0; k < ppHuecosNivel(); k++) ppPintaHuecoEquipo(c, P, eq[k], ppHuecoEquipo(k, n), t, panel);
 }
@@ -6804,10 +6879,10 @@ function ppSelloDespedido(c, x, y, ancho) {
 }
 // el centro del hueco k del equipo (para pintarlo y para que el slime salga volando desde ahí)
 // con huecos comprados (5 o 6) se juntan y encogen un poco para caber
-const ppEscalaEquipo = () => Math.min(1, 470 / ppHuecosNivel() / 110);
-function ppHuecoEquipo(k, n) { const y0 = ppEquipoY(n), nh = ppHuecosNivel(); return [270 + (k - (nh - 1) / 2) * 110 * ppEscalaEquipo(), y0 + 62]; }
+const ppEscalaEquipo = () => PP_DISPOSICION.de(PP_V, 3).equipo.escala(ppHuecosNivel());
+function ppHuecoEquipo(k, n) { return PP_DISPOSICION.de(PP_V, n).equipo.hueco(k, ppHuecosNivel(), ppEquipoY(n)); }
 // la altura del rótulo «Tu equipo»: bajo el tablero o, si el nivel tiene ayudas, bajo ellas (tarea #269, css/ayudas.css)
-function ppEquipoY(n) { const g = ppGeomBase(n); return g.y + g.lado + (ppFilaBajoTablero(PP_P && PP_P.T) ? 160 : 60); }
+function ppEquipoY(n) { return PP_DISPOSICION.de(PP_V, n).equipo.y(ppGeomBase(n), ppFilaBajoTablero(PP_P && PP_P.T)); }
 
 ;
 // Fans of Pop · LA BARRA DE CORAZONES, MONEDAS Y PERLAS, las reglas (dominio puro, tarea #373; Pepins eligió el boceto A el 25-11-2026,

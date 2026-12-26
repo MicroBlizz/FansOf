@@ -1,16 +1,15 @@
-// Fans of Pop · PINTAR: todo lo que va en el lienzo (540 de ancho, PP_V.H de alto). La bandeja de silicona y sus burbujas
+// Fans of Pop · PINTAR: todo lo que va en el lienzo (PP_V.W de ancho, PP_V.H de alto; dónde va cada cosa, js/comun/disposicion/disposicion-reglas.js). La bandeja de silicona y sus burbujas
 // (dibujos de Yoshi: img/tablero.png y img/b-<color>-arriba|abajo.png, que aquí se aplastan y estiran), los slimes dentro, el marcador de arriba (corazones, toques y equipo),
 // y la portada (el mapa está en js/comun/camino/mapa.js). Los dibujos de Yoshi se usan si están (sprites.js); si no, el repuesto pintado.
 'use strict';
-const PP_V = { H: 960, sc: 1, dpr: 1 };
+const PP_V = { W: 540, H: 960, forma: 'vertical', sc: 1, dpr: 1 };
+const ppSitios = n => PP_DISPOSICION.de(PP_V, n);   // los sitios de ahora (guardados mientras el lienzo no cambie)
 const PP_FUENTE = "'Fredoka', 'Arial Rounded MT Bold', sans-serif";   // redondita y gordita (kawaii); Google Fonts
 const PP_LETRA = 0.74;   // Fredoka es más ancha que la letra pixelada de antes: todos los tamaños se multiplican por esto
 /* ---------- geometría del tablero ---------- */
-// el lado del tablero en el lienzo (de 540 de ancho): el de siempre, y algo más grande con 7x7 (regiones nuevas) para que cada burbuja se toque cómoda
-// en el móvil: con 470, una celda de 67 mide 44 px o más en una pantalla de 360 px de ancho (tarea #152, nodo A6)
-const ppLadoTablero = n => (n >= 7 ? 470 : 440);
-// los de 7x7 o más suben 24 para no pegarse a los botones de abajo (tarea 571)
-function ppGeomBase(n, pantalla = typeof PP_PANT === 'undefined' ? '' : PP_PANT.actual) { if (pantalla === 'crea') return ppCreaGeom(n); const lado = ppLadoTablero(n), x = (540 - lado) / 2, y = Math.round(PP_V.H / 2 - lado / 2 - 40 - (n >= 7 ? 24 : 0)); return { n, x, y, lado, celda: lado / n }; }
+// el lado del tablero y su sitio salen de la disposición (js/comun/disposicion/disposicion-reglas.js)
+const ppLadoTablero = n => PP_DISPOSICION.lado(n);
+function ppGeomBase(n, pantalla = typeof PP_PANT === 'undefined' ? '' : PP_PANT.actual) { if (pantalla === 'crea') return ppCreaGeom(n); const { x, y, lado } = ppSitios(n).tablero; return { n, x, y, lado, celda: lado / n }; }
 // con zoom (tableros de 7x7 o más, js/comun/zoom/zoom-tablero.js) las burbujas se mueven y crecen dentro de la ventana de ppGeomBase
 const ppGeom = n => PP_ZOOM.geom(ppGeomBase(n));
 function ppCentro(g, i) { const x = i % g.n, y = (i - x) / g.n; return [g.x + (x + 0.5) * g.celda, g.y + (y + 0.5) * g.celda]; }
@@ -114,7 +113,8 @@ function ppPintaTablero(c, T, t) {
   const g = ppGeom(T.n), r = g.celda * (T.n >= 7 ? 0.44 : 0.4), estilo = PP_POPS_JUEGO.estiloCon(ppEstiloDeTablero(T), T.d ? T.d.mundo : -1, T.pop);   // pop puesto (708) o el de la portada (850)
   const hueco = !!T.d && PP_ESPACIO_DIBUJO.hunde(T.d.mundo);
   const ent = PP_FX.entrada, esc = 1 - Math.pow(ent, 2) * 0.6;
-  c.save(); PP_ZOOM.recorta(c, T.n); c.translate(270, g.y + g.lado / 2); c.scale(esc, esc); c.translate(-270, -(g.y + g.lado / 2));
+  const { cx } = ppSitios(T.n);
+  c.save(); PP_ZOOM.recorta(c, T.n); c.translate(cx, g.y + g.lado / 2); c.scale(esc, esc); c.translate(-cx, -(g.y + g.lado / 2));
   // la base: la bandeja de silicona de Yoshi (estirada al tamaño del tablero) o, si aún no está, una pastel con borde grueso
   const bandeja = ppBandejaParaTablero(estilo, ppBandejaActual().id, ppMarcoVale(estilo));   // 'comprada', 'material' (la galleta de la Pastelería), 'marco' (tarea 854) o null
   const M = PP_MEDIDOR;   // el medidor por partes del panel DEV (js/comun/dibujo/medidor-partes.js): apagado, pinta todo y no mide
@@ -238,7 +238,7 @@ function ppPintaSala(c, t) {
   if (M.pinta('efectos')) ppPintaEfectos(c, t);
   M.marca('efectos');
   c.restore();
-  if (PP_FX.dano > 0) { c.fillStyle = `rgba(255,40,60,${PP_FX.dano * 0.35})`; c.fillRect(0, 0, 540, PP_V.H); }
+  if (PP_FX.dano > 0) { c.fillStyle = `rgba(255,40,60,${PP_FX.dano * 0.35})`; c.fillRect(0, 0, PP_V.W, PP_V.H); }
 }
 /* ---------- la portada: un pop-it de muestra que se revienta solo ---------- */
 // Daniel (30-10-2026): además de reventarse solo, se puede tocar. Tu dedo hace pop (o vuelve a subir una reventada, como un

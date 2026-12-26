@@ -1,0 +1,71 @@
+// Fans of Pop · LA DISPOSICIÓN (dominio puro, tarea 939): cuánto mide el lienzo y dónde va cada cosa de la sala de un nivel según la forma de la
+// pantalla. De momento solo la forma vertical (540 de ancho); otra forma se añade como una entrada más en FORMAS, sin ifs en quien dibuja.
+'use strict';
+const PP_DISPOSICION = Object.freeze((() => {
+  // el lado del tablero: el de siempre y, con 7x7 o más, algo más grande para que cada burbuja se toque cómoda en el móvil (tarea #152, nodo A6)
+  const lado = n => (n >= 7 ? 470 : 440);
+  const congela = o => { for (const v of Object.values(o)) if (v && typeof v === 'object') congela(v); return Object.freeze(o); };
+
+  /* ---------- la forma vertical ---------- */
+  const ANCHO = 540, ALTO = 960, ALTO_MAX = 1170, MARGEN = 20;
+  // en un móvil (`estrecho`) el alto del lienzo sigue a la pantalla, entre 960 y 1170; en una pantalla ancha, 960
+  function lienzoVertical({ estrecho, bw, bh }) {
+    const H = estrecho ? Math.max(ALTO, Math.min(ALTO_MAX, Math.round((ANCHO * bh) / Math.max(1, bw)))) : ALTO;
+    return { W: ANCHO, H };
+  }
+  // la cabecera del nivel: el panel, la barra de recursos, el título con sus estrellas y los toques; en un duelo, los corazones y el monedero
+  const marcadorVertical = (cx, W) => ({
+    x: MARGEN, y: 18, w: W - 2 * MARGEN, alto: 180,
+    barra: { x: cx, y: 56 },
+    titulo: { x: cx / 2, y: 126, ancho: 200 },
+    estrellas: { x: cx / 2 - 30, paso: 30, y: 160 },
+    aviso: { x: cx / 2, y: 186, ancho: 210 },
+    toques: { x: W - 108, dy: 82 },
+    vidas: { x: 44, paso: 40, y: 52 },
+    monedero: { x: 28, y: 88 },
+  });
+  // «Tu equipo»: en una fila bajo el tablero (o bajo las ayudas, algo más bajito), centrada; con 5 o 6 huecos se juntan y encogen
+  const equipoVertical = (cx, W) => {
+    const PASO = 110, SITIO = 470;
+    const escala = nh => Math.min(1, SITIO / nh / PASO);
+    return {
+      x: MARGEN, w: W - 2 * MARGEN, sube: 22, alto: 178, altoConAyudas: 160, tituloX: cx, tituloDy: -2,
+      y: (tablero, conAyudas) => tablero.y + tablero.lado + (conAyudas ? 160 : 60),
+      escala,
+      hueco: (k, nh, y0) => [cx + (k - (nh - 1) / 2) * PASO * escala(nh), y0 + 62],
+    };
+  };
+  function vertical(W, H, n) {
+    const L = lado(n), cx = W / 2;
+    // los de 7x7 o más suben 24 para no pegarse a los botones de abajo (tarea 571)
+    const tablero = { x: (W - L) / 2, y: Math.round(H / 2 - L / 2 - 40 - (n >= 7 ? 24 : 0)), lado: L };
+    return {
+      cx, ancho: W,
+      lienzo: { w: W, h: H },
+      tablero,
+      marcador: marcadorVertical(cx, W),
+      equipo: equipoVertical(cx, W),
+      ayudas: { y: tablero.y + tablero.lado },   // el borde de abajo del tablero
+    };
+  }
+
+  /* ---------- por forma ---------- */
+  const FORMAS = Object.freeze(Object.assign(Object.create(null), { vertical: Object.freeze({ lienzo: lienzoVertical, sitios: vertical }) }));   // sin prototipo: 'toString' no es una forma
+  function deForma(forma) {
+    if (FORMAS[forma]) return FORMAS[forma];
+    const e = new Error('PP_DISPOSICION: forma desconocida: ' + forma);
+    e.name = 'PP_FORMA_DESCONOCIDA';
+    throw e;
+  }
+  const lienzo = ({ forma, estrecho, bw, bh }) => Object.freeze(deForma(forma).lienzo({ estrecho, bw, bh }));
+  const sitios = ({ forma, W, H, n }) => congela(deForma(forma).sitios(W, H, n));
+
+  // los sitios de la vista de ahora ({ forma, W, H }), guardados por `n` mientras la vista no cambie: se piden en cada fotograma
+  let guardados = { forma: '', W: 0, H: 0, porN: [] };
+  function de(vista, n) {
+    const { forma = 'vertical', W = ANCHO, H = ALTO } = vista;
+    if (guardados.forma !== forma || guardados.W !== W || guardados.H !== H) guardados = { forma, W, H, porN: [] };
+    return guardados.porN[n] || (guardados.porN[n] = sitios({ forma, W, H, n }));
+  }
+  return { lado, lienzo, sitios, de };
+})());

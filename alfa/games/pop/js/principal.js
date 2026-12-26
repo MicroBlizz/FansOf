@@ -4,15 +4,15 @@
 
 function ppAjusta() {
   const bw = document.body.clientWidth, bh = document.body.clientHeight, estrecho = bw < 600, pad = estrecho ? 0 : 24;
-  const LH = estrecho ? clamp(Math.round((540 * bh) / Math.max(1, bw)), 960, 1170) : 960;
-  let w = bw - pad * 2, h = (w * LH) / 540;
-  if (h > bh - pad * 2) { h = bh - pad * 2; w = (h * 540) / LH; }
-  w = Math.max(200, Math.floor(w)); h = Math.floor((w * LH) / 540);
+  const { W: LW, H: LH } = PP_DISPOSICION.lienzo({ forma: PP_V.forma, estrecho, bw, bh });   // lo que mide el lienzo (js/comun/disposicion/disposicion-reglas.js)
+  let w = bw - pad * 2, h = (w * LH) / LW;
+  if (h > bh - pad * 2) { h = bh - pad * 2; w = (h * LW) / LH; }
+  w = Math.max(200, Math.floor(w)); h = Math.floor((w * LH) / LW);
   PP_ESCENARIO.style.width = w + 'px'; PP_ESCENARIO.style.height = h + 'px';
-  PP_V.H = LH; PP_V.sc = w / 540; PP_V.dpr = PP_AHORRO.densidad(Math.min(window.devicePixelRatio || 1, 3));   // con «Ahorro de batería», 1,5 como mucho (js/comun/partida/ahorro-juego.js)
+  PP_V.W = LW; PP_V.H = LH; PP_V.sc = w / LW; PP_V.dpr = PP_AHORRO.densidad(Math.min(window.devicePixelRatio || 1, 3));   // con «Ahorro de batería», 1,5 como mucho (js/comun/partida/ahorro-juego.js)
   PP_CV.width = Math.round(w * PP_V.dpr); PP_CV.height = Math.round(h * PP_V.dpr);
-  PP_UI.style.height = LH + 'px'; PP_UI.style.transform = `scale(${w / 540})`;
-  const g = ppGeomBase(3, 'sala'); PP_UI.style.setProperty('--pp-bajo-tablero', g.y + g.lado + 'px');   // el borde de abajo del tablero, para las ayudas (tareas #129 y #269)
+  PP_UI.style.setProperty('--pp-ancho', LW + 'px'); PP_UI.style.height = LH + 'px'; PP_UI.style.transform = `scale(${w / LW})`;
+  PP_UI.style.setProperty('--pp-bajo-tablero', ppSitios(3).ayudas.y + 'px');   // el borde de abajo del tablero, para las ayudas (tareas #129 y #269)
   PP_UI.classList.toggle('pp-crea-corto', LH < 1080);   // en pantallas cortas, más juntos
   PP_UI.style.setProperty('--pp-bajo-tarjeta', ppCortTarjetaY(LH) + PP_CORT_TARJETA_ALTO + 24 + 'px');   // ¡A JUGAR!, pegado bajo «Así se gana» (tarea #269)
 }

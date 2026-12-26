@@ -174,7 +174,7 @@ IDIOMA.add({
   "El aspa de hielo solo se rompe si la tocas.": "The ice X-Pop only breaks if you tap it.",
   "El aspa larga llega hasta el final de sus diagonales.": "The long X-Pop reaches the end of its diagonals.",
   "El camaleón cambia: de aspa a cruz y vuelta.": "The chameleon changes: from X-Pop to cross and back.",
-  "¡Es muy grande: dale dos veces!": "It is huge: hit it twice!",
+  "¡Es muy grande: dale muchas veces!": "It's huge: tap it lots of times!",
   "Una burbuja vecina también la golpea.": "A neighbour bubble hits it too.",
   "Cuando hace pop, salpica alrededor. ¡Úsalo!": "When it pops, it splashes around. Use it!",
   "¡Ahora son dos gigantes!": "Now there are two giants!",

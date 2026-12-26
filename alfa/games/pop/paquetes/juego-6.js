@@ -2192,7 +2192,7 @@ const PP_TUTO = {
   r4_agujero: [{ t: '¡Tu compañero salta junto a un agujero!' }],
   w40n1: [{ t: '¡El CEO de esta dimensión te espera al final!' }],
   // el Pueblo de las Estaciones (región 5, tarea 951): la burbuja gigante y el resto, la primera vez de cada mundo
-  w41n1: [{ t: '¡Es muy grande: dale dos veces!' }],
+  w41n1: [{ t: '¡Es muy grande: dale muchas veces!' }],
   w42n1: [{ t: 'Una burbuja vecina también la golpea.' }],
   w43n1: [{ t: 'Cuando hace pop, salpica alrededor. ¡Úsalo!' }],
   w44n1: [{ t: '¡Ahora son dos gigantes!' }],

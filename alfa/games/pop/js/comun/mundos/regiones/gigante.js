@@ -1,10 +1,12 @@
 // Fans of Pop · la regla de la región 5 «Pueblo de las Estaciones» (tarea 947): la BURBUJA GIGANTE (ADR 451).
-// Ocupa 2x2 casillas (PP_ESP.gigante en las cuatro) con 2 golpes que comparten: cada toque que la alcanza, sea en ella o la cruz de una vecina,
+// Ocupa 2x2 casillas (PP_ESP.gigante en las cuatro) con golpes que comparten: cada toque que la alcanza, sea en ella o la cruz de una vecina,
 // le quita uno. Tocarla a ella solo la golpea a ella. Al reventar salpica un golpe a las 12 casillas que la rodean, esquinas incluidas (el hielo
 // no, como con cualquier rebote). El truco `gigante` las separa para que ninguna quede en el salpicado de otra: así cada casilla se entiende sola.
 // Dominio puro (sin reloj, azar, SAVE ni DOM). PP_ESP (js/comun/mundos/niveles.js, que se carga después) solo se lee al llamar.
 'use strict';
-const PP_GIGANTE_GOLPES = 2;
+// cuántos golpes pide cada una (tarea 951, Pepins 26-12; ADR 451): de 3 a 8, al azar con la semilla del nivel (el mismo al repetirlo), y 15
+// una del último nivel de pop-it de la región. No se enseña el número: la cara se va enfadando (dibujo/gigante-dibujo.js)
+const PP_GIGANTE_GOLPES = Object.freeze({ min: 3, max: 8, final: 15 });
 const ppHayGigante = esp => !!esp && Array.prototype.includes.call(esp, PP_ESP.gigante);
 // las 4 casillas de la gigante que ocupa t, la de arriba a la izquierda primero (no se tocan entre sí: se sube hasta el borde de la suya)
 function ppGiganteCeldas(n, esp, t) {
@@ -70,12 +72,14 @@ function ppGiganteCabe(n, mk, need, esp, a, puestas) {
   return puestas.every(b => Math.abs(x - (b % n)) > 2 || Math.abs(y - Math.floor(b / n)) > 2);
 }
 // el truco GIGANTE: coloca las del nivel en huecos de 2x2; si el tablero no da para todas, las que quepan
-function ppPonGigantes({ n, mk, need, esp, mr, az }) {
+function ppPonGigantes({ n, mk, need, esp, mr, l, az }) {
   const puestas = [];
   for (const a of shuffle([...Array(n * n).keys()], az)) {
     if (puestas.length >= ppGigantesCuantas(mr)) break;
     if (!ppGiganteCabe(n, mk, need, esp, a, puestas)) continue;
+    const { min, max, final } = PP_GIGANTE_GOLPES;
+    const golpes = mr === 9 && l === 19 && !puestas.length ? final : min + Math.floor(az() * (max - min + 1));
     puestas.push(a);
-    for (const i of [a, a + 1, a + n, a + n + 1]) { esp[i] = PP_ESP.gigante; need[i] = PP_GIGANTE_GOLPES; }
+    for (const i of [a, a + 1, a + n, a + n + 1]) { esp[i] = PP_ESP.gigante; need[i] = golpes; }
   }
 }

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-7.js (construir, ADR 276): 35 archivos; la tabla de líneas va en games/pop/paquetes/juego-7.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-7.js (construir, ADR 276): 37 archivos; la tabla de líneas va en games/pop/paquetes/juego-7.js.lineas.json
 // Fans of Pop · EL VÍDEO DE LA MEJOR JUGADA (tarea 962, ADR 464), la pantalla: el botón de la victoria, la capa de «grabando» y la ventana
 // con el vídeo para compartirlo o guardarlo. Compartir pide un toque propio: el navegador no deja abrir su menú después de grabar.
 'use strict';
@@ -2659,7 +2659,7 @@ function ppExcRegalo(t, r) {
 // el globo del botón COMPAÑEROS cuando alguien ha vuelto (o hay muebles nuevos en la casita, tarea 959)
 function ppExcGlobo() {
   const b = $pp('#pp-companeros'); if (!b) return;
-  const g = b.querySelector('.pp-am-globo'), hay = PP_EXCURSION.hayRegalo() + (PP_CASITA.nuevos().length ? 1 : 0);
+  const g = b.querySelector('.pp-am-globo'), hay = PP_EXCURSION.hayRegalo() + (PP_CASITA.nuevos().length || ppCasitaHayRegalo() ? 1 : 0);
   if (g) g.remove();
   if (hay) b.insertAdjacentHTML('beforeend', `<em class="pp-am-globo">${hay}</em>`);
 }
@@ -2861,7 +2861,7 @@ const PP_CASITA_R = (() => {
       const v = g && g.puesto ? g.puesto[h] : undefined;
       if (v === '' || esEstilo(v)) puesto[h] = v;
     }
-    return { puesto, vistos: Array.isArray(g && g.vistos) ? g.vistos.filter(x => typeof x === 'string') : [] };
+    return { puesto, vistos: Array.isArray(g && g.vistos) ? g.vistos.filter(x => typeof x === 'string') : [], regalo: g && typeof g.regalo === 'string' ? g.regalo : '' };
   }
   // qué se ve en un hueco: lo elegido si lo tienes; sin elegir, el primero que ganaste
   function enHueco(estado, hueco, lista) {
@@ -2971,6 +2971,28 @@ const PP_CASITA = (() => {
 })();
 
 ;
+// Fans of Pop · LA CASITA: VISITAS Y REGALITO DIARIO, las reglas (tarea 994, ADR 472): una vez al día tus compañeros te dejan unas monedas,
+// y lo que se enseña de tu casita a una amiga (y lo que se acepta de la suya). Dominio puro: el día y lo guardado entran por parámetro.
+'use strict';
+const PP_CASITA_VIS_R = (() => {
+  const REGALO = 20, CABEN = 3;
+  const hay = (estado, hoy) => !!hoy && estado.regalo !== hoy;
+  function cobra(estado, hoy) {
+    if (!hay(estado, hoy)) return { ok: false, error: 'ya_cogido' };
+    return { ok: true, monedas: REGALO, estado: { ...estado, regalo: hoy } };
+  }
+  // la casita que se guarda en el servidor o llega de él: solo huecos, estilos y compañeros que este juego conoce
+  function limpia(casa, { huecos, esEstilo, companeros }) {
+    const puesto = {}, de = (casa && casa.puesto) || {};
+    for (const h of huecos) if (esEstilo(de[h])) puesto[h] = de[h];
+    const vecinos = Array.isArray(casa && casa.vecinos) ? casa.vecinos.filter(id => companeros.includes(id)).slice(0, CABEN) : [];
+    return { puesto, vecinos };
+  }
+  return Object.freeze({ REGALO, hay, cobra, limpia });
+})();
+if (typeof module !== 'undefined') module.exports = PP_CASITA_VIS_R;
+
+;
 // Fans of Pop · LA PESTAÑA CASITA de la ventana de compañeros (tarea 959, ADR 465; la llama js/comun/coleccion/pantalla-album.js):
 // la habitación con tus muebles y tus compañeros, cuánto falta para el siguiente y los muebles de cada hueco. Aquí solo se pinta.
 'use strict';
@@ -2983,27 +3005,29 @@ function ppCasitaVecino(id, i) {
   const b = ppPfEl('button', `pp-casa-amigo pp-casa-amigo${i}`);
   b.type = 'button';
   b.setAttribute('aria-label', tr(ppSlimeDe(id).nombre));
-  b.appendChild(ppTrajeViste(ppCompMini(id, 92), id));
+  b.appendChild(ppTrajeViste(ppCompMini(id, 92), id));   // en una visita, con mis gorros: los suyos no se guardan
   b.onclick = () => {
     play('select'); ppVibra(15);
     b.classList.remove('pp-casa-salta'); void b.offsetWidth; b.classList.add('pp-casa-salta');
   };
   return b;
 }
-function ppCasitaCuarto() {
+// `de`: qué habitación se pinta. La mía se toca (`elige`); la de una visita solo se mira (tarea 994)
+function ppCasitaCuarto(de = { puesto: PP_CASITA.puesto, vecinos: PP_CASITA.enCasa(), elige: ppCasitaElige }) {
   const cuarto = ppPfEl('div', 'pp-casa');
   cuarto.appendChild(ppPfEl('div', 'pp-casa-estante'));   // debajo de la planta, para que no flote
-  ppCasitaPinta(cuarto, 'pared', PP_CASITA.puesto('pared'));
-  ppCasitaPinta(cuarto, 'suelo', PP_CASITA.puesto('suelo'));
+  ppCasitaPinta(cuarto, 'pared', de.puesto('pared'));
+  ppCasitaPinta(cuarto, 'suelo', de.puesto('suelo'));
   for (const hueco of PP_CASITA_R.HUECOS.filter(h => h !== 'pared' && h !== 'suelo')) {
-    const estilo = PP_CASITA.puesto(hueco);
+    const estilo = de.puesto(hueco);
+    if (!estilo && !de.elige) continue;
     const m = ppPfEl('button', `pp-casa-mueble pp-casa-${hueco}${estilo ? '' : ' pp-casa-vacio'}`, estilo ? ppCasitaDibujo(hueco, estilo) : '+');
     m.type = 'button';
     m.setAttribute('aria-label', tr(PP_CASITA_HUECOS[hueco]));
-    m.onclick = () => ppCasitaElige(hueco);
+    if (de.elige) m.onclick = () => de.elige(hueco);
     cuarto.appendChild(m);
   }
-  PP_CASITA.enCasa().forEach((id, i) => cuarto.appendChild(ppCasitaVecino(id, i)));
+  de.vecinos.forEach((id, i) => cuarto.appendChild(ppCasitaVecino(id, i)));
   return cuarto;
 }
 function ppCasitaFalta(t) {
@@ -3049,11 +3073,13 @@ function ppCasitaEstilos(t, nuevos) {
 function ppCasitaLlena(t) {
   const nuevos = PP_CASITA.nuevos();
   t.appendChild(ppCasitaCuarto());
+  ppCasitaRegalo(t);
   ppCasitaFalta(t);
   ppCasitaHuecos(t);
   ppCasitaEstilos(t, nuevos);
   ppCasitaMundos(t);
   PP_CASITA.ve();
+  ppCasitaSube();
   ppTutorial('casita');
 }
 
@@ -3062,7 +3088,7 @@ function ppCasitaLlena(t) {
 // dorada y su pack, la compra con perlas y el aviso de mueble nuevo al ganar. Aquí solo se pinta y se pregunta.
 'use strict';
 // mundos cuyos muebles ya tienen dibujo propio (img-liso/cs-<hueco>-m<mundo>.png); el resto usa uno de estrellas teñido
-const PP_CASITA_DIBUJADOS = Object.freeze([]);
+const PP_CASITA_DIBUJADOS = Object.freeze(['jardin', 'pasteleria', 'heladeria', 'playa', 'feria', 'nubes', 'bosque', 'mar', 'sakura', 'espacio']);
 const PP_CASITA_M = { mundo: 'jardin' };
 const PP_CASITA_ERRORES = Object.freeze({ no_existe: 'Aún no está a la venta.', no_se_vende: 'Aún no está a la venta.' });
 // el dibujo de un mueble; la pared y el suelo, que no son dibujos, salen como una muestra de sus dos colores
@@ -3150,4 +3176,62 @@ function ppCasitaVictoria(t) {
   if (!id) return;
   PP_CASITA_M.mundo = id.slice(id.indexOf('-') + 2);
   t.appendChild(ppBoton(tr('VER TU MUEBLE NUEVO'), 'pp-btn2 pp-casa-pon', () => ppVentanaCompaneros('casita')));
+}
+
+;
+// Fans of Pop · LA CASITA: VISITAS Y REGALITO DIARIO en pantalla (tarea 994, ADR 472): el regalito del día de tus compañeros, mandar tu
+// casita al servidor para que la vean tus amigas y la visita a la suya, con su corazón (el mismo de la pestaña Amigos, que da una vida).
+'use strict';
+const PP_CASITA_VIS = { subida: '', dicho: '', pedido: 0 };
+const ppCasitaHayRegalo = () => ppEsPruebas() && PP_CASITA_VIS_R.hay(PP_CASITA_R.lee(SAVE.casita), ppHoy());
+function ppCasitaCogeRegalo(quien) {
+  const r = PP_CASITA_VIS_R.cobra(PP_CASITA_R.lee(SAVE.casita), ppHoy());
+  if (!r.ok) return;
+  SAVE.casita = r.estado; SAVE.monedas += r.monedas; ppGuarda();
+  play('ppPremio'); ppVibra(20);
+  PP_CASITA_VIS.dicho = tr('{n} te ha dejado {m} monedas.', { n: tr(ppSlimeDe(quien).nombre), m: r.monedas });
+  ppVentanaCompaneros();
+}
+function ppCasitaRegalo(t) {
+  const quien = PP_CASITA.enCasa()[0] || 'lola';
+  if (ppCasitaHayRegalo()) t.appendChild(ppBoton(tr('REGALITO DE HOY'), 'pp-btn2 pp-casa-pon pp-casa-regalito', () => ppCasitaCogeRegalo(quien)));
+  else if (PP_CASITA_VIS.dicho) t.appendChild(ppPfEl('p', 'pp-casa-dicho', ppEsc(PP_CASITA_VIS.dicho)));
+}
+const ppCasitaFiltro = () => ({ huecos: PP_CASITA_R.HUECOS, companeros: PP_COMP.IDS,
+  esEstilo: v => typeof v === 'string' && (PP_CASITA_R.ESTILOS.includes(v) || ('mo'.includes(v[0]) && !!PP_CASITA_MUNDOS_R.porId(v.slice(1)))) });
+// mi casita al servidor, solo si ha cambiado desde la última vez
+function ppCasitaSube() {
+  if (typeof PP_AMIGOS_SRV === 'undefined' || typeof CUENTA === 'undefined') return;
+  const puesto = Object.fromEntries(PP_CASITA_R.HUECOS.map(h => [h, PP_CASITA.puesto(h)]));
+  const casa = PP_CASITA_VIS_R.limpia({ puesto, vecinos: PP_CASITA.enCasa() }, ppCasitaFiltro()), clave = (CUENTA.usuario || '') + JSON.stringify(casa);
+  if (clave === PP_CASITA_VIS.subida) return;
+  PP_AMIGOS_SRV.guardaCasa(casa).then(r => { if (r.ok) PP_CASITA_VIS.subida = clave; });
+}
+async function ppCasitaDaCorazon(a, boton) {
+  boton.disabled = true;
+  const r = await PP_AMIGOS_SRV.corazon([a.codigo]);
+  if (r.ok && r.resumen.enviados) ppAmFiesta();
+  boton.textContent = !r.ok ? ppAmAviso(r.motivo) : r.resumen.enviados ? tr('¡CORAZÓN ENVIADO!') : tr('Hoy ya no le caben más.');
+  boton.disabled = !!r.ok;   // si ha fallado, se puede reintentar
+}
+function ppCasitaVisitaPinta(t, a, casa) {
+  const { puesto, vecinos } = PP_CASITA_VIS_R.limpia(casa, ppCasitaFiltro());
+  t.appendChild(ppCasitaCuarto({ puesto: h => puesto[h] || null, vecinos, elige: null }));
+  const b = ppBoton(tr('DEJARLE UN CORAZÓN'), 'pp-btn2 pp-casa-pon pp-casa-regalito', () => ppCasitaDaCorazon(a, b));
+  t.appendChild(b);
+}
+// la casita de una amiga, desde su perfil
+function ppCasitaVisita(a) {
+  const t = ppAbre(`<h2>${ppEsc(tr('La casita de {n}', { n: ppAmNombre(a) }))}</h2>`);
+  t.classList.add('pp-am', 'pp-casa-visita');
+  const espera = t.appendChild(ppAmEl('p', 'pp-sub', tr('Un momento…')));
+  ppBotonVolver(t, () => ppAmFichaAbre(a), { tema: 'amigos' });
+  const mio = ++PP_CASITA_VIS.pedido;
+  PP_AMIGOS_SRV.casa(a.codigo).then(r => {
+    if (mio !== PP_CASITA_VIS.pedido || !espera.isConnected) return;
+    // 'servidor': las funciones aún no existen
+    if (!r.ok || !r.casa) { espera.textContent = r.ok ? tr('Todavía no ha arreglado su casita.') : r.motivo === 'servidor' ? tr('Las visitas abren muy pronto.') : ppAmAviso(r.motivo); return; }
+    espera.remove();
+    ppCasitaVisitaPinta(t, a, r.casa);
+  });
 }

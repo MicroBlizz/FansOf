@@ -30,7 +30,7 @@ const PP_CASITA_R = (() => {
       const v = g && g.puesto ? g.puesto[h] : undefined;
       if (v === '' || esEstilo(v)) puesto[h] = v;
     }
-    return { puesto, vistos: Array.isArray(g && g.vistos) ? g.vistos.filter(x => typeof x === 'string') : [] };
+    return { puesto, vistos: Array.isArray(g && g.vistos) ? g.vistos.filter(x => typeof x === 'string') : [], regalo: g && typeof g.regalo === 'string' ? g.regalo : '' };
   }
   // qué se ve en un hueco: lo elegido si lo tienes; sin elegir, el primero que ganaste
   function enHueco(estado, hueco, lista) {

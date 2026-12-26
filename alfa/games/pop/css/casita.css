@@ -59,3 +59,7 @@
 .pp-casa-premio > span > * { width: 23%; height: 76px; object-fit: contain; }
 #pp-ui #pp-tarjeta .pp-casa-premio button { width: 100%; font-size: 20px; flex: none; }
 .pp-casa-pista { margin: 0; font-size: 17px; text-align: center; }
+/* regalito y visitas (tarea 994): botón holgado y el aviso de lo recibido */
+.pp-casa-regalito { display: block; width: 100%; min-height: 54px; margin: 12px 0; padding: 10px 14px; line-height: 1.2; white-space: normal; }
+.pp-casa-dicho { margin: 12px 0; padding: 12px; border-radius: 16px; background: #e6f8e9; color: #7a3a10; font-weight: 700; text-align: center; }
+.pp-casa-visita .pp-casa { margin-top: 8px; }

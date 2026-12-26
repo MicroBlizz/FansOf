@@ -119,7 +119,7 @@ function ppExcRegalo(t, r) {
 // el globo del botón COMPAÑEROS cuando alguien ha vuelto (o hay muebles nuevos en la casita, tarea 959)
 function ppExcGlobo() {
   const b = $pp('#pp-companeros'); if (!b) return;
-  const g = b.querySelector('.pp-am-globo'), hay = PP_EXCURSION.hayRegalo() + (PP_CASITA.nuevos().length ? 1 : 0);
+  const g = b.querySelector('.pp-am-globo'), hay = PP_EXCURSION.hayRegalo() + (PP_CASITA.nuevos().length || ppCasitaHayRegalo() ? 1 : 0);
   if (g) g.remove();
   if (hay) b.insertAdjacentHTML('beforeend', `<em class="pp-am-globo">${hay}</em>`);
 }

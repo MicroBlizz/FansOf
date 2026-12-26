@@ -10,27 +10,29 @@ function ppCasitaVecino(id, i) {
   const b = ppPfEl('button', `pp-casa-amigo pp-casa-amigo${i}`);
   b.type = 'button';
   b.setAttribute('aria-label', tr(ppSlimeDe(id).nombre));
-  b.appendChild(ppTrajeViste(ppCompMini(id, 92), id));
+  b.appendChild(ppTrajeViste(ppCompMini(id, 92), id));   // en una visita, con mis gorros: los suyos no se guardan
   b.onclick = () => {
     play('select'); ppVibra(15);
     b.classList.remove('pp-casa-salta'); void b.offsetWidth; b.classList.add('pp-casa-salta');
   };
   return b;
 }
-function ppCasitaCuarto() {
+// `de`: qué habitación se pinta. La mía se toca (`elige`); la de una visita solo se mira (tarea 994)
+function ppCasitaCuarto(de = { puesto: PP_CASITA.puesto, vecinos: PP_CASITA.enCasa(), elige: ppCasitaElige }) {
   const cuarto = ppPfEl('div', 'pp-casa');
   cuarto.appendChild(ppPfEl('div', 'pp-casa-estante'));   // debajo de la planta, para que no flote
-  ppCasitaPinta(cuarto, 'pared', PP_CASITA.puesto('pared'));
-  ppCasitaPinta(cuarto, 'suelo', PP_CASITA.puesto('suelo'));
+  ppCasitaPinta(cuarto, 'pared', de.puesto('pared'));
+  ppCasitaPinta(cuarto, 'suelo', de.puesto('suelo'));
   for (const hueco of PP_CASITA_R.HUECOS.filter(h => h !== 'pared' && h !== 'suelo')) {
-    const estilo = PP_CASITA.puesto(hueco);
+    const estilo = de.puesto(hueco);
+    if (!estilo && !de.elige) continue;
     const m = ppPfEl('button', `pp-casa-mueble pp-casa-${hueco}${estilo ? '' : ' pp-casa-vacio'}`, estilo ? ppCasitaDibujo(hueco, estilo) : '+');
     m.type = 'button';
     m.setAttribute('aria-label', tr(PP_CASITA_HUECOS[hueco]));
-    m.onclick = () => ppCasitaElige(hueco);
+    if (de.elige) m.onclick = () => de.elige(hueco);
     cuarto.appendChild(m);
   }
-  PP_CASITA.enCasa().forEach((id, i) => cuarto.appendChild(ppCasitaVecino(id, i)));
+  de.vecinos.forEach((id, i) => cuarto.appendChild(ppCasitaVecino(id, i)));
   return cuarto;
 }
 function ppCasitaFalta(t) {
@@ -76,10 +78,12 @@ function ppCasitaEstilos(t, nuevos) {
 function ppCasitaLlena(t) {
   const nuevos = PP_CASITA.nuevos();
   t.appendChild(ppCasitaCuarto());
+  ppCasitaRegalo(t);
   ppCasitaFalta(t);
   ppCasitaHuecos(t);
   ppCasitaEstilos(t, nuevos);
   ppCasitaMundos(t);
   PP_CASITA.ve();
+  ppCasitaSube();
   ppTutorial('casita');
 }

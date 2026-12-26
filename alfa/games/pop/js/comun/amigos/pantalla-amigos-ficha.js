@@ -37,6 +37,7 @@ function ppAmFichaPinta(t, f, a) {
   t.append(ppAmFichaBarra(tr('Mundos'), Math.min(PP_MUNDOS.length, f.mundo + 1), PP_MUNDOS.length, planeta.firstElementChild, 'pp-amf-celeste'),
     ppAmFichaBarra(tr('Compañeros'), f.companeros, PP_SLIME_IDS.length, ppCompMini('bunny', 36), 'pp-amf-rosa'));
   if (a) t.appendChild(ppAmHojaBotones(a, true));
+  if (a && ppEsPruebas()) t.appendChild(ppBoton(tr('VER SU CASITA'), 'pp-btn2 pp-casa-pon pp-casa-regalito', () => ppCasitaVisita(a)));
 }
 // abre la tarjeta del amigo de ese código; mientras llega, un «un momento»; si falla, su frase amable
 function ppAmFichaAbre(a) {

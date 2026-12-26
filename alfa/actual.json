@@ -1,8 +1,8 @@
 {
- "build": 2096,
- "hash": "3d901bd",
- "fecha": "2026-12-26T04:21:22Z",
- "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
+ "build": 2097,
+ "hash": "7a2ecbb",
+ "fecha": "2026-12-26T05:13:05Z",
+ "mensaje": "Pop: casita, arregla un comentario que se comía el final de una línea (tarea 994)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

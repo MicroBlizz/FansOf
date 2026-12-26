@@ -2,7 +2,7 @@
 // dorada y su pack, la compra con perlas y el aviso de mueble nuevo al ganar. Aquí solo se pinta y se pregunta.
 'use strict';
 // mundos cuyos muebles ya tienen dibujo propio (img-liso/cs-<hueco>-m<mundo>.png); el resto usa uno de estrellas teñido
-const PP_CASITA_DIBUJADOS = Object.freeze([]);
+const PP_CASITA_DIBUJADOS = Object.freeze(['jardin', 'pasteleria', 'heladeria', 'playa', 'feria', 'nubes', 'bosque', 'mar', 'sakura', 'espacio']);
 const PP_CASITA_M = { mundo: 'jardin' };
 const PP_CASITA_ERRORES = Object.freeze({ no_existe: 'Aún no está a la venta.', no_se_vende: 'Aún no está a la venta.' });
 // el dibujo de un mueble; la pared y el suelo, que no son dibujos, salen como una muestra de sus dos colores

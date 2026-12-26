@@ -12,7 +12,7 @@ const PP_CORTINILLA = Object.freeze((() => {
   const tramo = (t, [a, b]) => Math.min(1, Math.max(0, (t - a) / (b - a)));
   const lerp = (a, b, k) => a + (b - a) * k;
   // La cortinilla es de los niveles con duelo (los jefes y los difíciles): en Pesadilla siguen la regla del «Lights Out», sin duelo, y no sale
-  const salePara = d => !!(d && d.nim);
+  const salePara = d => !!(d && d.nim && !d.practica);   // la práctica de una ayuda de duelo entra directa (tarea 1005)
   const tipoDe = d => (d.jefe ? 'jefe' : 'duelo');   // el rótulo: «¡NIVEL JEFE!» o «¡DUELO!»
   const rivalDe = d => d.nim.rival;   // 'ceo' o 'ceoespacial'
   // el panel del jefe en el VS con perfiles (tarea #41, ADR 130): no compra nada, lleva siempre lo mismo. Frase y título son suyos

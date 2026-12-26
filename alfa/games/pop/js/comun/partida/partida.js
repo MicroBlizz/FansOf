@@ -124,6 +124,7 @@ function ppTutorialesCamino(d, dif) {
 const ppComboExplica = d => !d.nim && (d.mundo > 0 || d.l > 3);
 // y según el nivel: primer duelo, jefe, equipo, monedas
 function ppTutorialesNivel(d) {
+  if (d.practica) return;   // una práctica guiada trae su propia Lola; estos salen al entrar en el nivel de verdad
   ppPulsarGrande(d);   // tarea 699
   const regla = d.nim && d.nim.regla;   // duelos nuevos (nim/duelo-cruz.js): su regla y la barra; el truco de las filas, solo en filas
   if (d.nim && d.nim.mania && d.nim.mania !== 'nada') ppTutorial('mania_' + d.nim.mania);   // la manía del jefe va primero (tarea 152)

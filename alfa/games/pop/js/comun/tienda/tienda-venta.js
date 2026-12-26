@@ -32,6 +32,13 @@ const ppEtiquetaAyuda = (A, otra = '') => (A.raid ? `<i class="pp-solo-raid">${t
 // el tope semanal de una ayuda en la raid (superbomba 5, tarea 470; +3 toques 20, bomba y martillo 15, tarea 495), tras su texto; nada si no es de la raid
 const ppMaximoRaid = k => { const o = PP_CFG.raid.objetos, n = (o.topes || {})[k] ?? (['toques3', 'bomba', 'martillo'].includes(k) ? o.tope : undefined); return n ? ' ' + tr('Máximo {n} por semana en la raid.', { n }) : ''; };
 // en filas de 3, cada ayuda en la suya: suelta, x3 y x10 (Pepins, 29-11-2026, tarea 461); la primera de cada ayuda empieza fila (css/tienda-venta.css)
+// el «?» de la tarjeta suelta: la ficha de lo que hace, sin comprar (tarea 1005, js/comun/tienda/ayuda-ficha.js). Va dentro del botón de comprar, así que su toque no sube
+function ppBotonFicha(tarjeta, k) {
+  const q = document.createElement('span'), abre = e => { e.stopPropagation(); e.preventDefault(); play('select'); PP_TIENDA_BAJADA = ppTiendaBajadaAhora(); ppVentanaFichaAyuda(k, () => ppTienda()); };
+  q.className = 'pp-que-hace'; q.textContent = '?'; q.tabIndex = 0; q.setAttribute('role', 'button'); q.setAttribute('aria-label', tr('Qué hace'));
+  q.onclick = abre; q.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') abre(e); };
+  tarjeta.appendChild(q);
+}
 function ppTiendaAyudas(tarjeta, caja) {
   if (caja) caja.classList.add('pp-packs-ayudas');
   for (const k in PP_CFG.ayudas) {
@@ -43,6 +50,7 @@ function ppTiendaAyudas(tarjeta, caja) {
     };
     const compra = (n, precio) => ppConfirmaPerlas(precio, ppMonton(ppIconoAyuda(k, 70), n, 70), () => compraYa(n, precio), () => ppTienda());   // tarea 438
     tarjeta(`${ppEtiquetaAyuda(A)}${ppIconoAyuda(k, 50)}<span>${tr(A.nombre)} · ${tr('tienes {n}', { n: ppTengo(k) })}</span><small>${tr(A.texto)}${ppMaximoRaid(k)}</small>${ppPerlasPrecioHtml(A.perlas, 24)}`, () => compra(1, A.perlas), 'pp-ayuda-fila');
+    if (caja) ppBotonFicha(caja.lastElementChild, k);
     for (const L of lotes) tarjeta(`${ppEtiquetaAyuda(A, `-${L.descuento} %`)}${ppMonton(ppIconoAyuda(k, 34), L.n, 34)}<span>${tr(A.nombre)} x${L.n}</span><small>${tr('Ahorras {n} perlas', { n: L.ahorro })}</small>${ppPerlasPrecioHtml(L.precio, 24)}`, () => compra(L.n, L.precio));
   }
 }

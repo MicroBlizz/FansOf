@@ -16,5 +16,5 @@ function ppConfirmaPerlas(precio, que, siSi, vuelta = null) {
 }
 // una ayuda con el botón de comprar a la vista: si ya tienes, se usa sin preguntar; si no, se pregunta antes de pagar con perlas
 function ppConfirmaAyuda(k, que, siSi, vuelta = null) {
-  if (ppTengo(k) > 0) siSi(); else ppConfirmaPerlas(PP_CFG.ayudas[k].perlas, que, siSi, vuelta);
+  if (ppTengo(k) > 0 || ppPrestada(k)) siSi(); else ppConfirmaPerlas(PP_CFG.ayudas[k].perlas, que, siSi, vuelta);
 }

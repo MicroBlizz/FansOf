@@ -9,9 +9,12 @@
 'use strict';
 const PP_AYUDA = { modo: null };   // 'martillo' | 'bomba' | 'mistico' mientras se elige la burbuja
 const ppTengo = k => (SAVE.ayudas && SAVE.ayudas[k]) || 0;
+// en la práctica guiada de una ayuda (js/comun/practicas/practicas-ayudas.js, tarea 1005) esa ayuda va prestada: ni se gasta ni se compra
+const ppPrestada = k => { const d = PP_P && PP_P.T && PP_P.T.d; return !!d && !!d.practica && d.ayuda === k; };
 function ppDaAyuda(k, n) { SAVE.ayudas = SAVE.ayudas || {}; SAVE.ayudas[k] = ppTengo(k) + n; ppGuarda(); }
 // gastar una: la tuya si tienes; si no, se compra con perlas; sin perlas, abre la tienda (y vuelve a donde estabas)
 function ppGastaAyuda(k, vuelta = null) {
+  if (ppPrestada(k)) return true;
   if (ppTengo(k) > 0) { SAVE.ayudas[k]--; ppGuarda(); ppRetosAyuda(); return true; }   // ppRetosAyuda: el reto «sin usar ayudas» (js/comun/retos/retos-juego.js)
   const precio = PP_CFG.ayudas[k].perlas;
   if (ppPerlas(-precio, 'ayuda')) { ppRetosAyuda(); return true; }
@@ -21,7 +24,8 @@ function ppGastaAyuda(k, vuelta = null) {
 /* ---------- la barra ---------- */
 // ¿este nivel tiene barra de ayudas? No en el tutorial del primer mundo, ni en una partida nueva antes del nivel 4 (tarea #140).
 // No mira la cortinilla: así «Tu equipo» sabe desde el principio si va debajo de las ayudas (js/comun/partida/marcador.js, tarea #269)
-const ppAyudasEnNivel = T => !(T.d && T.d.tutorial && T.d.mundo === 0) && ppPrimerosAyudas(T);
+const ppAyudasEnNivel = T => (T.d && T.d.practica ? !!T.d.ayuda : ppAyudasDelNivel(T));   // en una práctica guiada, solo si enseña una ayuda
+const ppAyudasDelNivel = T => !(T.d && T.d.tutorial && T.d.mundo === 0) && ppPrimerosAyudas(T);
 // ¿hay fila bajo el tablero (y «Tu equipo» va debajo de ella)? Con ayudas o en un duelo, donde ¡LISTO! va en esa fila (tarea 343)
 const ppFilaBajoTablero = T => !!T && (!!T.nim || ppAyudasEnNivel(T));
 function ppBarraAyudas() {
@@ -31,14 +35,15 @@ function ppBarraAyudas() {
   // con la cortinilla del duelo puesta no salen: taparían su tarjeta «Así se gana» (tarea #129); vuelven al pulsar ¡A JUGAR!
   const ver = PP_PANT.actual === 'sala' && T && !T.hecho && ppAyudasEnNivel(T) && !ppCortActiva();
   b.hidden = !ver; if (!ver) return;
-  const duelo = !!T.nim, lista = duelo ? ['deshacer', 'pista'] : ['martillo', 'bomba', 'toques3'];
+  const duelo = !!T.nim, lista = T.d.practica ? [T.d.ayuda] : duelo ? ['deshacer', 'pista'] : ['martillo', 'bomba', 'toques3'];
   const ico = 62;   // en los duelos, del mismo tamaño que en los niveles (tarea 343)
   b.classList.toggle('pp-duelo', duelo);
+  for (const k of ['deshacer', 'pista']) b.classList.toggle('pp-sola-' + k, !!T.d.practica && T.d.ayuda === k);   // en su práctica, sola y en su sitio de siempre: ¡LISTO! va en medio
   ppTutorial(duelo ? 'ayudasDuelo' : 'ayudas');
   b.innerHTML = '';
   for (const k of lista) {
-    const n = ppTengo(k), bt = document.createElement('button');
-    bt.type = 'button'; bt.className = 'pp-ayuda' + (PP_AYUDA.modo === k ? ' pp-activa' : '');
+    const n = ppPrestada(k) ? 1 : ppTengo(k), bt = document.createElement('button');
+    bt.type = 'button'; bt.className = 'pp-ayuda' + (PP_AYUDA.modo === k ? ' pp-activa' : '') + (PP_PRACTICA.senala(T, k) ? ' pp-senala' : '');
     const gratis = duelo && ppAyudaGratis(k, T.nim);   // la lupa de Lola o los compañeros de duelo
     const nombre = `<i>${tr(PP_CFG.ayudas[k].nombre)}</i>`;   // con su nombre debajo (tarea #269; en los duelos también, tarea 343)
     // en la partida, nunca un precio: su número, GRATIS o, a 0, un «+» que abre la ventanita de compra (tarea 437, js/comun/tienda/ayuda-boton.js)
@@ -79,16 +84,17 @@ function ppColocaEnEquipo(fila, T) {
 }
 function ppPulsaAyuda(k) {
   const T = PP_P && PP_P.T; if (!T || T.hecho || ppCortActiva()) return;   // con la cortinilla del jefe puesta, las ayudas esperan
+  if (PP_PRACTICA.bloqueaBoton(T, k)) return;   // en su práctica guiada, solo cuando la manita lo señala
   // en un nivel, a 0 se compra en la ventanita, nunca de un toque (tarea 437); parado sin toques no, que ya sale «¡Sin toques!».
   // En los duelos la ventanita sale donde antes se cobraba (ppPagaDeshacer y ppPagaPista), tras sus comprobaciones de siempre
-  if (!T.nim && PP_AYUDA_BOTON.alPulsar({ tengo: ppTengo(k) }) === 'comprar') { if (!T.parado) ppVentanaComprarAyuda(k); return; }
+  if (!T.nim && PP_AYUDA_BOTON.alPulsar({ gratis: ppPrestada(k), tengo: ppTengo(k) }) === 'comprar') { if (!T.parado) ppVentanaComprarAyuda(k); return; }
   if (k === 'martillo' || k === 'bomba') {
     if (T.parado) return;
     PP_AYUDA.modo = PP_AYUDA.modo === k ? null : k; T.habModo = null;   // se elige la burbuja con el siguiente toque (otra pulsación, cancela)
     if (PP_AYUDA.modo) ppFlota(k === 'martillo' ? tr('Toca la burbuja en la que quieras hacer pop') : tr('Toca dónde quieres la bomba'), null, 'medio', '#ff8a2a');
-    ppBarraAyudas(); return;
+    PP_PRACTICA.pulsado(T); ppBarraAyudas(); return;
   }
-  if (k === 'toques3') { ppConfirmaAyuda(k, ppIcono('i-toques3', 70, '#3a8ee6'), () => { if (ppGastaAyuda(k)) { T.limite += 3; T.parado = false; ppFlota(tr('+{n} toques', { n: 3 }), null, 'medio', '#3a8ee6'); play('ppPremio'); } ppBarraAyudas(); }, ppCierra); return; }   // tarea 438
+  if (k === 'toques3') { ppConfirmaAyuda(k, ppIcono('i-toques3', 70, '#3a8ee6'), () => { if (ppGastaAyuda(k)) { T.limite += 3; T.parado = false; PP_PRACTICA.pulsado(T); ppFlota(tr('+{n} toques', { n: 3 }), null, 'medio', '#3a8ee6'); play('ppPremio'); } ppBarraAyudas(); }, ppCierra); return; }   // tarea 438
   if (k === 'deshacer') { ppNimDeshacer(false); return; }
   if (k === 'pista') ppNimPista();
 }
@@ -117,11 +123,12 @@ function ppAplicaAyuda(i) {
   }
   const { pops, grietas } = ppGiganteGolpe(T.n, T.mask, T.esp, T.up, k === 'martillo' ? [i] : ppAlcanceBomba(T, i), k === 'martillo');   // (mundos/regiones/gigante.js)
   if (k === 'bomba') ppFxImpacto(T, i, true);
-  T.pops += pops.length; ppMarcaDentro(true);
+  T.pops += pops.length; ppMarcaDentro(!T.d.practica);
   T.hecho = ppResuelto(T);
   T.sol = new Set(T.hecho ? [] : T.lo ? (ppResuelveLO(T.n, T.mask, T.up, T.reg) || []) : ppOptimo(T.n, T.mask, Array.from(T.up), 80000, T.esp));
   const r = { pops, grietas, subes: [], hecho: T.hecho, golpes: pops.length + grietas.length };
   ppFxToque(T, i, r); play(k === 'bomba' ? 'ppSalto' : 'ppPremio');
+  PP_PRACTICA.pulsado(T);
   ppTrasToque(T, i, r);
   ppBarraAyudas();
 }
@@ -141,6 +148,7 @@ function ppNimDeshacer(trasPerder) {
   if (trasPerder) { ppCierra(); PP_TRAMOS_PARTIDA.sigue(T); ppSumaVida(1); ppFxCura(1); ppMarcaDentro(true); }
   ppFlota(tr('¡Deshecho!'), null, 'medio', '#4fc964'); play('ppCura');
   if (trasPerder) ppNimMarcaGanadora(T);
+  PP_PRACTICA.pulsado(T);
   ppNimBoton(); ppBarraAyudas();
 }
 // el duelo, como en la foto `destino`: tu turno, sin nada a medias
@@ -156,6 +164,7 @@ function ppNimVuelveA(T, destino) {
 }
 // pagar el deshacer: gratis una vez por duelo (dos a 5 estrellas) con Otra vez del equipo de Duelos (en tu turno, no tras perder: js/comun/nim/habilidades-duelo.js)
 function ppPagaDeshacer(T, trasPerder) {
+  if (ppPrestada('deshacer')) return true;
   if (!trasPerder && ppHabDDeshazGratis(T.nim)) { T.nim.deshacesGratis = (T.nim.deshacesGratis || 0) + 1; return true; }
   if (!trasPerder && !ppTengo('deshacer')) { ppVentanaComprarAyuda('deshacer'); return false; }   // en el duelo, a 0: la ventanita (tarea 437)
   return ppGastaAyuda('deshacer', trasPerder ? () => ppNimFin(T, false, true) : null);
@@ -190,7 +199,7 @@ function ppNimGanadora(filas) {
 const ppPistaGratis = N => PP_HAB.queda(Math.max(ppEnEquipo('lola') ? 1 : 0, ppHabDUsos('dPista')), N.pistasGratis);
 const ppAyudaGratis = (k, N) => (k === 'pista' ? ppPistaGratis(N) : k === 'deshacer' && ppHabDDeshazGratis(N));
 // N.pistaDe: quién luce con la pista que se acaba de pagar (ppHabDQuienPista); lo gasta ppNimPistaLuce
-function ppPagaPista(N) { if (ppPistaGratis(N)) { N.pistasGratis = (N.pistasGratis || 0) + 1; N.pistaDe = ppHabDQuienPista(true); return true; } if (!ppTengo('pista')) { ppVentanaComprarAyuda('pista'); return false; } const ok = ppGastaAyuda('pista'); if (ok) N.pistaDe = ppHabDQuienPista(false); return ok; }   // a 0: la ventanita (tarea 437)
+function ppPagaPista(N) { if (ppPrestada('pista')) return true; if (ppPistaGratis(N)) { N.pistasGratis = (N.pistasGratis || 0) + 1; N.pistaDe = ppHabDQuienPista(true); return true; } if (!ppTengo('pista')) { ppVentanaComprarAyuda('pista'); return false; } const ok = ppGastaAyuda('pista'); if (ok) N.pistaDe = ppHabDQuienPista(false); return ok; }   // a 0: la ventanita (tarea 437)
 // el brillo de la pista de un duelo: quien dejó dicho ppPagaPista, o Lola (tras perder, sin cobrar)
 function ppNimPistaLuce(N) {
   const id = N.pistaDe || 'lola'; N.pistaDe = null;
@@ -203,7 +212,7 @@ function ppNimPista() {
   const j = ppNimGanadora(ppFilasDuelo(T));
   if (!j) { ppFlota(tr('Lola: «Ahora no hay jugada segura… ¡a ver si se equivoca!»'), null, 'medio', '#ff8a2a'); return; }
   if (!ppPagaPista(N)) return;
-  ppNimMarcaGanadora(T);
+  ppNimMarcaGanadora(T); PP_PRACTICA.pulsado(T);
   ppBarraAyudas();
 }
 // la Pista a mitad de turno (ya has reventado en una fila): cuántas MÁS de esa fila, o pulsar ¡LISTO! ya, o que con esa fila ya no se gana

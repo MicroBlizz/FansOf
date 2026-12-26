@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 109 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 111 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
 // Fans of Pop · JEFES DISFRAZADOS DE CADA MUNDO (tarea 152, nodo A10; diseño en docs/pop/tarea-152/region-2-diseno.md): desde la región 2, cada mundo
 // tiene su jefe (un villano de Microblizz o de Phony disfrazado del mundo) en vez del CEO de siempre. Aquí está la lista y cómo se consulta;
 // los datos de cada región van en su archivo (js/comun/mundos/regiones/r02-jefes.js). Un jefe es un rival más: ppSlimeDe lo encuentra aquí
@@ -3469,7 +3469,7 @@ function ppConfirmaPerlas(precio, que, siSi, vuelta = null) {
 }
 // una ayuda con el botón de comprar a la vista: si ya tienes, se usa sin preguntar; si no, se pregunta antes de pagar con perlas
 function ppConfirmaAyuda(k, que, siSi, vuelta = null) {
-  if (ppTengo(k) > 0) siSi(); else ppConfirmaPerlas(PP_CFG.ayudas[k].perlas, que, siSi, vuelta);
+  if (ppTengo(k) > 0 || ppPrestada(k)) siSi(); else ppConfirmaPerlas(PP_CFG.ayudas[k].perlas, que, siSi, vuelta);
 }
 
 ;
@@ -3626,6 +3626,13 @@ const ppEtiquetaAyuda = (A, otra = '') => (A.raid ? `<i class="pp-solo-raid">${t
 // el tope semanal de una ayuda en la raid (superbomba 5, tarea 470; +3 toques 20, bomba y martillo 15, tarea 495), tras su texto; nada si no es de la raid
 const ppMaximoRaid = k => { const o = PP_CFG.raid.objetos, n = (o.topes || {})[k] ?? (['toques3', 'bomba', 'martillo'].includes(k) ? o.tope : undefined); return n ? ' ' + tr('Máximo {n} por semana en la raid.', { n }) : ''; };
 // en filas de 3, cada ayuda en la suya: suelta, x3 y x10 (Pepins, 29-11-2026, tarea 461); la primera de cada ayuda empieza fila (css/tienda-venta.css)
+// el «?» de la tarjeta suelta: la ficha de lo que hace, sin comprar (tarea 1005, js/comun/tienda/ayuda-ficha.js). Va dentro del botón de comprar, así que su toque no sube
+function ppBotonFicha(tarjeta, k) {
+  const q = document.createElement('span'), abre = e => { e.stopPropagation(); e.preventDefault(); play('select'); PP_TIENDA_BAJADA = ppTiendaBajadaAhora(); ppVentanaFichaAyuda(k, () => ppTienda()); };
+  q.className = 'pp-que-hace'; q.textContent = '?'; q.tabIndex = 0; q.setAttribute('role', 'button'); q.setAttribute('aria-label', tr('Qué hace'));
+  q.onclick = abre; q.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') abre(e); };
+  tarjeta.appendChild(q);
+}
 function ppTiendaAyudas(tarjeta, caja) {
   if (caja) caja.classList.add('pp-packs-ayudas');
   for (const k in PP_CFG.ayudas) {
@@ -3637,6 +3644,7 @@ function ppTiendaAyudas(tarjeta, caja) {
     };
     const compra = (n, precio) => ppConfirmaPerlas(precio, ppMonton(ppIconoAyuda(k, 70), n, 70), () => compraYa(n, precio), () => ppTienda());   // tarea 438
     tarjeta(`${ppEtiquetaAyuda(A)}${ppIconoAyuda(k, 50)}<span>${tr(A.nombre)} · ${tr('tienes {n}', { n: ppTengo(k) })}</span><small>${tr(A.texto)}${ppMaximoRaid(k)}</small>${ppPerlasPrecioHtml(A.perlas, 24)}`, () => compra(1, A.perlas), 'pp-ayuda-fila');
+    if (caja) ppBotonFicha(caja.lastElementChild, k);
     for (const L of lotes) tarjeta(`${ppEtiquetaAyuda(A, `-${L.descuento} %`)}${ppMonton(ppIconoAyuda(k, 34), L.n, 34)}<span>${tr(A.nombre)} x${L.n}</span><small>${tr('Ahorras {n} perlas', { n: L.ahorro })}</small>${ppPerlasPrecioHtml(L.precio, 24)}`, () => compra(L.n, L.precio));
   }
 }
@@ -3902,9 +3910,12 @@ if (typeof module !== 'undefined') module.exports = PP_DESHACER;
 'use strict';
 const PP_AYUDA = { modo: null };   // 'martillo' | 'bomba' | 'mistico' mientras se elige la burbuja
 const ppTengo = k => (SAVE.ayudas && SAVE.ayudas[k]) || 0;
+// en la práctica guiada de una ayuda (js/comun/practicas/practicas-ayudas.js, tarea 1005) esa ayuda va prestada: ni se gasta ni se compra
+const ppPrestada = k => { const d = PP_P && PP_P.T && PP_P.T.d; return !!d && !!d.practica && d.ayuda === k; };
 function ppDaAyuda(k, n) { SAVE.ayudas = SAVE.ayudas || {}; SAVE.ayudas[k] = ppTengo(k) + n; ppGuarda(); }
 // gastar una: la tuya si tienes; si no, se compra con perlas; sin perlas, abre la tienda (y vuelve a donde estabas)
 function ppGastaAyuda(k, vuelta = null) {
+  if (ppPrestada(k)) return true;
   if (ppTengo(k) > 0) { SAVE.ayudas[k]--; ppGuarda(); ppRetosAyuda(); return true; }   // ppRetosAyuda: el reto «sin usar ayudas» (js/comun/retos/retos-juego.js)
   const precio = PP_CFG.ayudas[k].perlas;
   if (ppPerlas(-precio, 'ayuda')) { ppRetosAyuda(); return true; }
@@ -3914,7 +3925,8 @@ function ppGastaAyuda(k, vuelta = null) {
 /* ---------- la barra ---------- */
 // ¿este nivel tiene barra de ayudas? No en el tutorial del primer mundo, ni en una partida nueva antes del nivel 4 (tarea #140).
 // No mira la cortinilla: así «Tu equipo» sabe desde el principio si va debajo de las ayudas (js/comun/partida/marcador.js, tarea #269)
-const ppAyudasEnNivel = T => !(T.d && T.d.tutorial && T.d.mundo === 0) && ppPrimerosAyudas(T);
+const ppAyudasEnNivel = T => (T.d && T.d.practica ? !!T.d.ayuda : ppAyudasDelNivel(T));   // en una práctica guiada, solo si enseña una ayuda
+const ppAyudasDelNivel = T => !(T.d && T.d.tutorial && T.d.mundo === 0) && ppPrimerosAyudas(T);
 // ¿hay fila bajo el tablero (y «Tu equipo» va debajo de ella)? Con ayudas o en un duelo, donde ¡LISTO! va en esa fila (tarea 343)
 const ppFilaBajoTablero = T => !!T && (!!T.nim || ppAyudasEnNivel(T));
 function ppBarraAyudas() {
@@ -3924,14 +3936,15 @@ function ppBarraAyudas() {
   // con la cortinilla del duelo puesta no salen: taparían su tarjeta «Así se gana» (tarea #129); vuelven al pulsar ¡A JUGAR!
   const ver = PP_PANT.actual === 'sala' && T && !T.hecho && ppAyudasEnNivel(T) && !ppCortActiva();
   b.hidden = !ver; if (!ver) return;
-  const duelo = !!T.nim, lista = duelo ? ['deshacer', 'pista'] : ['martillo', 'bomba', 'toques3'];
+  const duelo = !!T.nim, lista = T.d.practica ? [T.d.ayuda] : duelo ? ['deshacer', 'pista'] : ['martillo', 'bomba', 'toques3'];
   const ico = 62;   // en los duelos, del mismo tamaño que en los niveles (tarea 343)
   b.classList.toggle('pp-duelo', duelo);
+  for (const k of ['deshacer', 'pista']) b.classList.toggle('pp-sola-' + k, !!T.d.practica && T.d.ayuda === k);   // en su práctica, sola y en su sitio de siempre: ¡LISTO! va en medio
   ppTutorial(duelo ? 'ayudasDuelo' : 'ayudas');
   b.innerHTML = '';
   for (const k of lista) {
-    const n = ppTengo(k), bt = document.createElement('button');
-    bt.type = 'button'; bt.className = 'pp-ayuda' + (PP_AYUDA.modo === k ? ' pp-activa' : '');
+    const n = ppPrestada(k) ? 1 : ppTengo(k), bt = document.createElement('button');
+    bt.type = 'button'; bt.className = 'pp-ayuda' + (PP_AYUDA.modo === k ? ' pp-activa' : '') + (PP_PRACTICA.senala(T, k) ? ' pp-senala' : '');
     const gratis = duelo && ppAyudaGratis(k, T.nim);   // la lupa de Lola o los compañeros de duelo
     const nombre = `<i>${tr(PP_CFG.ayudas[k].nombre)}</i>`;   // con su nombre debajo (tarea #269; en los duelos también, tarea 343)
     // en la partida, nunca un precio: su número, GRATIS o, a 0, un «+» que abre la ventanita de compra (tarea 437, js/comun/tienda/ayuda-boton.js)
@@ -3972,16 +3985,17 @@ function ppColocaEnEquipo(fila, T) {
 }
 function ppPulsaAyuda(k) {
   const T = PP_P && PP_P.T; if (!T || T.hecho || ppCortActiva()) return;   // con la cortinilla del jefe puesta, las ayudas esperan
+  if (PP_PRACTICA.bloqueaBoton(T, k)) return;   // en su práctica guiada, solo cuando la manita lo señala
   // en un nivel, a 0 se compra en la ventanita, nunca de un toque (tarea 437); parado sin toques no, que ya sale «¡Sin toques!».
   // En los duelos la ventanita sale donde antes se cobraba (ppPagaDeshacer y ppPagaPista), tras sus comprobaciones de siempre
-  if (!T.nim && PP_AYUDA_BOTON.alPulsar({ tengo: ppTengo(k) }) === 'comprar') { if (!T.parado) ppVentanaComprarAyuda(k); return; }
+  if (!T.nim && PP_AYUDA_BOTON.alPulsar({ gratis: ppPrestada(k), tengo: ppTengo(k) }) === 'comprar') { if (!T.parado) ppVentanaComprarAyuda(k); return; }
   if (k === 'martillo' || k === 'bomba') {
     if (T.parado) return;
     PP_AYUDA.modo = PP_AYUDA.modo === k ? null : k; T.habModo = null;   // se elige la burbuja con el siguiente toque (otra pulsación, cancela)
     if (PP_AYUDA.modo) ppFlota(k === 'martillo' ? tr('Toca la burbuja en la que quieras hacer pop') : tr('Toca dónde quieres la bomba'), null, 'medio', '#ff8a2a');
-    ppBarraAyudas(); return;
+    PP_PRACTICA.pulsado(T); ppBarraAyudas(); return;
   }
-  if (k === 'toques3') { ppConfirmaAyuda(k, ppIcono('i-toques3', 70, '#3a8ee6'), () => { if (ppGastaAyuda(k)) { T.limite += 3; T.parado = false; ppFlota(tr('+{n} toques', { n: 3 }), null, 'medio', '#3a8ee6'); play('ppPremio'); } ppBarraAyudas(); }, ppCierra); return; }   // tarea 438
+  if (k === 'toques3') { ppConfirmaAyuda(k, ppIcono('i-toques3', 70, '#3a8ee6'), () => { if (ppGastaAyuda(k)) { T.limite += 3; T.parado = false; PP_PRACTICA.pulsado(T); ppFlota(tr('+{n} toques', { n: 3 }), null, 'medio', '#3a8ee6'); play('ppPremio'); } ppBarraAyudas(); }, ppCierra); return; }   // tarea 438
   if (k === 'deshacer') { ppNimDeshacer(false); return; }
   if (k === 'pista') ppNimPista();
 }
@@ -4010,11 +4024,12 @@ function ppAplicaAyuda(i) {
   }
   const { pops, grietas } = ppGiganteGolpe(T.n, T.mask, T.esp, T.up, k === 'martillo' ? [i] : ppAlcanceBomba(T, i), k === 'martillo');   // (mundos/regiones/gigante.js)
   if (k === 'bomba') ppFxImpacto(T, i, true);
-  T.pops += pops.length; ppMarcaDentro(true);
+  T.pops += pops.length; ppMarcaDentro(!T.d.practica);
   T.hecho = ppResuelto(T);
   T.sol = new Set(T.hecho ? [] : T.lo ? (ppResuelveLO(T.n, T.mask, T.up, T.reg) || []) : ppOptimo(T.n, T.mask, Array.from(T.up), 80000, T.esp));
   const r = { pops, grietas, subes: [], hecho: T.hecho, golpes: pops.length + grietas.length };
   ppFxToque(T, i, r); play(k === 'bomba' ? 'ppSalto' : 'ppPremio');
+  PP_PRACTICA.pulsado(T);
   ppTrasToque(T, i, r);
   ppBarraAyudas();
 }
@@ -4034,6 +4049,7 @@ function ppNimDeshacer(trasPerder) {
   if (trasPerder) { ppCierra(); PP_TRAMOS_PARTIDA.sigue(T); ppSumaVida(1); ppFxCura(1); ppMarcaDentro(true); }
   ppFlota(tr('¡Deshecho!'), null, 'medio', '#4fc964'); play('ppCura');
   if (trasPerder) ppNimMarcaGanadora(T);
+  PP_PRACTICA.pulsado(T);
   ppNimBoton(); ppBarraAyudas();
 }
 // el duelo, como en la foto `destino`: tu turno, sin nada a medias
@@ -4049,6 +4065,7 @@ function ppNimVuelveA(T, destino) {
 }
 // pagar el deshacer: gratis una vez por duelo (dos a 5 estrellas) con Otra vez del equipo de Duelos (en tu turno, no tras perder: js/comun/nim/habilidades-duelo.js)
 function ppPagaDeshacer(T, trasPerder) {
+  if (ppPrestada('deshacer')) return true;
   if (!trasPerder && ppHabDDeshazGratis(T.nim)) { T.nim.deshacesGratis = (T.nim.deshacesGratis || 0) + 1; return true; }
   if (!trasPerder && !ppTengo('deshacer')) { ppVentanaComprarAyuda('deshacer'); return false; }   // en el duelo, a 0: la ventanita (tarea 437)
   return ppGastaAyuda('deshacer', trasPerder ? () => ppNimFin(T, false, true) : null);
@@ -4083,7 +4100,7 @@ function ppNimGanadora(filas) {
 const ppPistaGratis = N => PP_HAB.queda(Math.max(ppEnEquipo('lola') ? 1 : 0, ppHabDUsos('dPista')), N.pistasGratis);
 const ppAyudaGratis = (k, N) => (k === 'pista' ? ppPistaGratis(N) : k === 'deshacer' && ppHabDDeshazGratis(N));
 // N.pistaDe: quién luce con la pista que se acaba de pagar (ppHabDQuienPista); lo gasta ppNimPistaLuce
-function ppPagaPista(N) { if (ppPistaGratis(N)) { N.pistasGratis = (N.pistasGratis || 0) + 1; N.pistaDe = ppHabDQuienPista(true); return true; } if (!ppTengo('pista')) { ppVentanaComprarAyuda('pista'); return false; } const ok = ppGastaAyuda('pista'); if (ok) N.pistaDe = ppHabDQuienPista(false); return ok; }   // a 0: la ventanita (tarea 437)
+function ppPagaPista(N) { if (ppPrestada('pista')) return true; if (ppPistaGratis(N)) { N.pistasGratis = (N.pistasGratis || 0) + 1; N.pistaDe = ppHabDQuienPista(true); return true; } if (!ppTengo('pista')) { ppVentanaComprarAyuda('pista'); return false; } const ok = ppGastaAyuda('pista'); if (ok) N.pistaDe = ppHabDQuienPista(false); return ok; }   // a 0: la ventanita (tarea 437)
 // el brillo de la pista de un duelo: quien dejó dicho ppPagaPista, o Lola (tras perder, sin cobrar)
 function ppNimPistaLuce(N) {
   const id = N.pistaDe || 'lola'; N.pistaDe = null;
@@ -4096,7 +4113,7 @@ function ppNimPista() {
   const j = ppNimGanadora(ppFilasDuelo(T));
   if (!j) { ppFlota(tr('Lola: «Ahora no hay jugada segura… ¡a ver si se equivoca!»'), null, 'medio', '#ff8a2a'); return; }
   if (!ppPagaPista(N)) return;
-  ppNimMarcaGanadora(T);
+  ppNimMarcaGanadora(T); PP_PRACTICA.pulsado(T);
   ppBarraAyudas();
 }
 // la Pista a mitad de turno (ya has reventado en una fila): cuántas MÁS de esa fila, o pulsar ¡LISTO! ya, o que con esa fila ya no se gana
@@ -4172,6 +4189,44 @@ const PP_AYUDAS_DIA = Object.freeze((() => {
 })());
 
 ;
+// Fans of Pop · LA FICHA DE UNA AYUDA (tarea 1005): una animación corta en bucle de lo que hace cada ayuda (martillo, bomba, +3 toques, deshacer, pista,
+// superbomba y red), para repasarla cuando quieras. Sale en la ventanita de comprar (js/comun/tienda/ayuda-compra.js) y, en la tienda, al tocar el «?» de su tarjeta
+// (js/comun/tienda/tienda-venta.js). PP_AYUDA_FICHA son las escenas (dominio puro); el dibujo es HTML y css/ayuda-ficha.css.
+'use strict';
+const PP_AYUDA_FICHA = (() => {
+  const f = Object.freeze, todas = n => Array.from({ length: n }, (_, i) => i);
+  // el círculo de la superbomba: las casillas a menos de `r` del centro
+  const disco = (lado, r) => todas(lado * lado).filter(i => Math.hypot(i % lado - (lado - 1) / 2, Math.floor(i / lado) - (lado - 1) / 2) <= r);
+  const escena = (lado, cambia, hace, golpe, op = {}) => f({ lado, cambia: f(cambia), hace, golpe, hay: f(op.hay || todas(lado * lado)), mas: op.mas || '' });
+  // hace: lo que les pasa a las casillas de `cambia` cuando cae el dibujo de la ayuda en `golpe`: 'cae' (hacen pop), 'sube' (vuelven a subir) o 'marca' (Lola las señala)
+  const ESCENAS = f({
+    martillo: escena(3, [4], 'cae', 4),
+    bomba: escena(5, [6, 7, 8, 11, 12, 13, 16, 17, 18], 'cae', 12),
+    toques3: escena(3, [], 'cae', 4, { mas: '+3' }),
+    deshacer: escena(3, [3, 4], 'sube', 4),
+    pista: escena(3, [0, 1], 'marca', 4, { hay: [0, 1, 3, 4, 5, 7] }),
+    superbomba: escena(7, disco(7, 3.2), 'cae', 24),
+    red: escena(1, [0], 'marca', 0),
+  });
+  const de = k => ESCENAS[k] || null;
+  // las casillas de la escena, en orden: { hay, hace } (hace: null si no le pasa nada)
+  const casillas = e => todas(e.lado * e.lado).map(i => f({ hay: e.hay.includes(i), hace: e.cambia.includes(i) ? e.hace : null }));
+  return f({ de, casillas });
+})();
+// el dibujo de la ficha de `k` (cadena vacía si no tiene escena)
+function ppAyudaFichaHtml(k) {
+  const e = PP_AYUDA_FICHA.de(k); if (!e) return '';
+  const pop = PP_AYUDA_FICHA.casillas(e).map(c => `<i class="${c.hay ? 'pp-f-hay' : ''}${c.hace ? ' pp-f-' + c.hace : ''}"></i>`).join('');
+  const x = ((e.golpe % e.lado) + 0.5) / e.lado * 100, y = (Math.floor(e.golpe / e.lado) + 0.5) / e.lado * 100;
+  return `<div class="pp-ficha-ayuda" aria-hidden="true" style="--lado:${e.lado}">${pop}<span class="pp-f-ico" style="left:${x}%;top:${y}%">${ppIconoAyuda(k, 56)}</span>${e.mas ? `<b class="pp-f-mas">${e.mas}</b>` : ''}</div>`;
+}
+// la ventana de la ficha, desde la tienda; al cerrarla, `vuelta`
+function ppVentanaFichaAyuda(k, vuelta) {
+  const A = PP_CFG.ayudas[k], t = ppAbre(`<h2>${tr(A.nombre)}</h2>${ppAyudaFichaHtml(k)}<p class="pp-sub">${tr(A.texto)}</p>`);
+  t.appendChild(ppBoton(tr('¡VALE!'), 'pp-btn', vuelta));
+}
+
+;
 // Fans of Pop · la ventanita de comprar una ayuda en plena partida (tarea 437, boceto de Pepins): se abre al tocar una ayuda a 0
 // (PP_AYUDA_BOTON, js/comun/tienda/ayuda-boton.js) y para la partida. Trae la ayuda, para qué sirve, tus perlas y un botón por cantidad (1, x3 y x10, tarea 461), con su
 // precio en perlas y euros (ppPerlasPrecioHtml: un menor ve solo perlas, tarea 254). Si faltan perlas, «Te faltan N perlas» de
@@ -4189,7 +4244,7 @@ function ppVentanaComprarAyuda(k, op = {}) {
   if (op.pausa !== false) PP_PANT.pausa = true;   // la partida espera; ppCierra la suelta
   const da = n => { ppDaAyuda(k, n); play('ppPremio'); ppCierra(); alComprar(n); };
   const sin = ppAyudaSinPerlas(k, !(op.arriba || []).length, da);
-  const t = ppAbre(`<h2>${op.titulo || tr(A.nombre)}</h2>${ppIcono(A.icono || 'i-' + k, 90, '#ffd1ec')}<p class="pp-sub">${tr(A.texto)}</p>`
+  const t = ppAbre(`<h2>${op.titulo || tr(A.nombre)}</h2>${ppAyudaFichaHtml(k)}<p class="pp-sub">${tr(A.texto)}</p>`
     + `<p class="pp-sub">${tr('Tienes:')} ${ppPerlasHtml(SAVE.perlas || 0, 24)}${sin.monedas ? ' ' + ppMonedasHtml(SAVE.monedas || 0, 24) : ''}</p>`);
   t.classList.add('pp-compra-ayuda');
   const compraYa = (n, precio) => {
@@ -6554,15 +6609,17 @@ const PP_PRACTICAS_R = (() => {
     const t = p.tablero;
     const lo = t.lo ? { dif: 2, lo: true, reg: t.reg || null } : {};   // pesadilla: el «Lights Out» del motor (ppTocaLO), con la regla de su mundo; su `opt` son los toques de la práctica
     return { g: 0, mundo: 0, l: 0, lado: t.lado, mask: Uint8Array.from(t.mask), need: [...t.need], esp: t.esp ? Uint8Array.from(t.esp) : null, opt: t.lo ? p.pasos.map(s => s.casilla) : [],
-      limite: t.limite, amigos: 0, tutorial: true, practica: true, ...(fondo ? { fondo } : {}), ...lo };
+      limite: t.limite, amigos: 0, tutorial: true, practica: true, ...(p.ayuda ? { ayuda: p.ayuda } : {}), ...(t.nim ? { nim: { rival: 'ceo', fallo: 0 } } : {}), ...(fondo ? { fondo } : {}), ...lo };
   }
-  // la casilla que marca la manita tras `hechos` toques (null: ya se han hecho todos)
-  const marca = (pasos, hechos) => (hechos < pasos.length ? pasos[hechos].casilla : null);
+  // la casilla que marca la manita tras `hechos` pasos (null: ya se han hecho todos, o toca pulsar un botón)
+  const marca = (pasos, hechos) => (hechos < pasos.length ? pasos[hechos].casilla ?? null : null);
+  // el botón que toca pulsar (las prácticas de las ayudas, practicas-ayudas.js), o null
+  const boton = (pasos, hechos) => (hechos < pasos.length ? pasos[hechos].boton ?? null : null);
   // solo vale tocar la casilla de la manita (así los pasos, el combo y lo que dice Lola no se descuadran); acabados los pasos, ya no vale ninguna
-  const bloquea = (pasos, hechos, i) => i !== marca(pasos, hechos);
+  const bloquea = (pasos, hechos, i) => marca(pasos, hechos) === null || i !== marca(pasos, hechos);
   // las monedas de un paso: solo las prácticas que lo dicen (`monedas`, la de combos) pagan algo
   const monedasDe = (p, combo) => (p.monedas ? p.monedas(combo) : 0);
-  return Object.freeze({ PREFIJO, entradaDe, sale, primerNivel, nivelDe, marca, bloquea, monedasDe });
+  return Object.freeze({ PREFIJO, entradaDe, sale, primerNivel, nivelDe, marca, boton, bloquea, monedasDe });
 })();
 
 ;
@@ -6791,6 +6848,69 @@ const PP_PRACTICAS_DATOS = (() => {
 })();
 
 ;
+// Fans of Pop · LAS PRÁCTICAS DE LAS AYUDAS (datos y reglas puras; tarea 1005): martillo, bomba, +3 toques, pista de Lola y deshacer. Son prácticas guiadas como las de
+// practicas-datos.js, pero enseñan un BOTÓN: la ayuda va prestada, un paso puede pedir pulsar su botón y al acabarla por primera vez Lola regala una.
+// Las abre js/comun/practicas/practica-juego.js. Sin reloj, azar, SAVE ni dibujo.
+// · ayuda: su clave en PP_CFG.ayudas. desde: { mundo, l } el primer nivel del camino en que sale; tipos: 'normal' o 'nim' (los duelos); difs: las dificultades.
+// · pasos: { casilla, frase } (la manita en una burbuja) o { boton, frase } (la manita en el botón: la clave de una ayuda, o 'listo' en un duelo).
+// · tablero: como en practicas-datos.js; con nim: true es un duelo por filas contra un rival que no falla.
+// Cuándo sale (toca): desde su nivel, una sola vez (hasta acabarla o saltarla) y solo una por nivel, para que a quien ya jugaba no le salgan las cinco seguidas.
+'use strict';
+const PP_PRACTICAS_AYUDAS = (() => {
+  const f = Object.freeze;
+  const LLENO = lado => f(Array(lado * lado).fill(1));
+  const con = (lado, casillas) => f(Array.from({ length: lado * lado }, (_, i) => (casillas.includes(i) ? 1 : 0)));
+  const toca = (casilla, frase) => f({ casilla, frase });
+  const pulsa = (boton, frase) => f({ boton, frase });
+  const ayuda = (id, titulo, l, tablero, pasos, final) => {
+    const nim = !!tablero.nim;
+    return f({ id, ayuda: id, titulo, pagina: nim ? 'ayudasDuelo' : 'ayudas', marcas: f([]), desde: f({ mundo: 0, l }), tipos: f([nim ? 'nim' : 'normal']), difs: f(nim ? [0, 1, 2] : [0, 1]),
+      tablero: f({ esp: null, limite: 12, ...tablero }), pasos: f(pasos), final });
+  };
+  const lista = f([
+    ayuda('martillo', 'Práctica: el martillo', 4, { lado: 3, mask: LLENO(3), need: con(3, [1, 3, 4, 5, 7, 8]) }, [
+      toca(4, 'Toca la manita: caen las de al lado.'),
+      pulsa('martillo', 'Queda una suelta. ¡Pulsa el martillo!'),
+      toca(8, 'Ahora toca la burbuja. ¡El martillo no gasta toque!'),
+    ], '¡Muy bien! Toma un martillo de regalo.'),
+    ayuda('bomba', 'Práctica: la bomba', 6, { lado: 4, mask: LLENO(4), need: con(4, [0, 1, 2, 4, 5, 6, 8, 9, 10, 15]) }, [
+      pulsa('bomba', '¡Cuántas juntas! Pulsa la bomba.'),
+      toca(5, 'Toca el centro: hace pop en todo el cuadrado.'),
+      toca(15, 'Y no ha gastado toque. Acaba con esta.'),
+    ], '¡Muy bien! Toma una bomba de regalo.'),
+    ayuda('toques3', 'Práctica: +3 toques', 7, { lado: 4, mask: LLENO(4), need: con(4, [0, 3, 15]), limite: 2 }, [
+      toca(0, 'Tienes 2 toques y hay 3 burbujas. Toca esta.'),
+      pulsa('toques3', 'Queda 1 toque y faltan 2. ¡Pulsa +3 toques!'),
+      toca(3, '¡Tres toques más! Sigue con esta.'),
+      toca(15, 'Y la última. ¡Te han sobrado toques!'),
+    ], '¡Muy bien! Toma +3 toques de regalo.'),
+    ayuda('pista', 'Práctica: la pista de Lola', 10, { lado: 3, mask: con(3, [0, 1, 3]), need: con(3, [0, 1, 3]), nim: true }, [
+      pulsa('pista', 'Pierde quien toca la última. ¡Pulsa la pista!'),
+      toca(0, 'Te marco la jugada buena: toca esta…'),
+      toca(1, '…y esta, de la misma fila.'),
+      pulsa('listo', 'Pulsa ¡LISTO!: al rival solo le queda la última.'),
+    ], '¡Muy bien! Toma una pista de regalo.'),
+    ayuda('deshacer', 'Práctica: deshacer', 10, { lado: 3, mask: con(3, [0, 1, 3, 4, 6]), need: con(3, [0, 1, 3, 4, 6]), nim: true }, [
+      toca(0, 'Vamos a fallar adrede. Toca esta.'),
+      pulsa('listo', 'Ahora pulsa ¡LISTO! y juega el rival.'),
+      pulsa('deshacer', '¡Uy, así pierdes! Pulsa Deshacer en tu turno.'),
+      toca(6, 'Has vuelto atrás. Esta es la jugada buena.'),
+    ], '¡Muy bien! Toma un Deshacer de regalo.'),
+  ]);
+  const porId = id => lista.find(p => p.id === id) || null;
+  const alcanza = (p, e) => e.mundo > p.desde.mundo || (e.mundo === p.desde.mundo && e.l >= p.desde.l);
+  // ¿qué práctica sale al entrar en `e` (PP_PRACTICAS_R.entradaDe)? ctx: { consejos, hechas: { id: true }, vistas: { id: n }, clave (la del nivel), ultima (la del nivel de la
+  // última que salió), pasado(desde) (¿ya ganaste su primer nivel?) }. Devuelve { p, saltar } o null; `saltar`: a quien ya jugaba, o desde la segunda vez
+  function tocaEn(e, ctx) {
+    if (!e || !ctx.consejos) return null;
+    const p = lista.find(x => !ctx.hechas[x.id] && x.tipos.includes(e.tipo) && x.difs.includes(e.dif) && alcanza(x, e));
+    if (!p || (ctx.ultima === ctx.clave && !ctx.vistas[p.id])) return null;
+    return f({ p, saltar: (ctx.vistas[p.id] || 0) >= 1 || ctx.pasado(p.desde) });
+  }
+  return f({ lista, porId, toca: tocaEn });
+})();
+
+;
 // Fans of Pop · LAS PRÁCTICAS GUIADAS EN EL JUEGO (aplicación; tarea 809, ADR 402; antes, solo la de combos, tarea 396: js/comun/combos/combo-guia.js).
 // Antes de entrar en un nivel (ppEntra, js/comun/partida/partida.js) pregunta a las reglas (practicas-reglas.js) si toca una práctica de la tabla
 // (practicas-datos.js): si toca, apunta la vista al empezar (SAVE.tuto.practicas[id], cuántas veces; la de combos sigue en SAVE.tuto.comboGuia, una sola
@@ -6801,12 +6921,14 @@ const PP_PRACTICAS_DATOS = (() => {
 // · antes(d, seguir): si toca práctica la abre y devuelve true; `seguir()` entra luego en el nivel.
 // · bloquea(T, i): ¿se ignora ese toque? · tras(T): tras cada toque bueno, la manita y Lola pasan al siguiente paso y, al acabar, al nivel.
 // · resuelto(T): si el tablero de la práctica se resuelve con el último toque: tampoco se gana, se pasa al nivel.
+// · Las de las AYUDAS (practicas-ayudas.js, tarea 1005) piden además pulsar un botón: bloqueaBoton(T, k) dice si se ignora, pulsado(T) pasa al siguiente paso y
+//   senala(T, k) si la manita va en él. Se apunta la acabada o saltada en SAVE.tuto.ayudasHechas y, al acabarla la primera vez, Lola regala una.
 // · abre(id): la abre a mano (panel DEV, js/dev/dev.js) y al acabar entra en su primer nivel enlazado.
 'use strict';
 const PP_PRACTICA = (() => {
-  const R = PP_PRACTICAS_R, ESPERA = 1400, REINTENTO = 400;   // ms tras el último paso (para ver el letrero) y entre miradas si hay pausa
+  const R = PP_PRACTICAS_R, A = PP_PRACTICAS_AYUDAS, ESPERA = 1400, REINTENTO = 400;   // ms tras el último paso (para ver el letrero) y entre miradas si hay pausa
   const DIF = Object.freeze([false, true, 2]);   // la dificultad de las reglas (0, 1, 2) como la pide ppNivel
-  let seguirCon = null, activa = null, boton = null;
+  let seguirCon = null, activa = null, boton = null, cuenta = false;   // cuenta: la de verdad (no la del panel DEV): se apunta y regala
   const vistasDe = p => (p.vistaClave ? (SAVE.tuto[p.vistaClave] ? 1 : 0) : ((SAVE.tuto.practicas || {})[p.id] || 0));
   const contexto = p => ({ mejor: SAVE.mejor || {}, vistas: vistasDe(p), consejos: !SAVE.sinConsejos, inicio: m => ppInicioMundo(m) });
   // la práctica que toca en el nivel `d` (la primera de la tabla) y si se puede saltar; null si ninguna
@@ -6816,10 +6938,21 @@ const PP_PRACTICA = (() => {
       const r = R.sale(p, e, contexto(p));
       if (r.sale) return { p, saltar: r.saltar };
     }
-    return null;
+    return A.toca(e, contextoAyudas(d));
+  }
+  const contextoAyudas = d => ({ consejos: !SAVE.sinConsejos, hechas: SAVE.tuto.ayudasHechas || {}, vistas: SAVE.tuto.practicas || {}, clave: ppClaveNivel(d), ultima: SAVE.tuto.ayudaEn,
+    pasado: n => (SAVE.mejor || {})[R.PREFIJO[0] + (ppInicioMundo(n.mundo) + n.l - 1)] > 0 });
+  // la práctica de una ayuda, acabada o saltada: no vuelve a salir
+  function cierraAyuda(p) { if (cuenta && p.ayuda) { SAVE.tuto.ayudasHechas = { ...(SAVE.tuto.ayudasHechas || {}), [p.id]: true }; ppGuarda(); } }
+  // el regalo de Lola al acabarla, ya en el nivel
+  function regala(p) {
+    if (!cuenta || !p.ayuda) return;
+    ppDaAyuda(p.ayuda, 1); ppBarraAyudas(); play('ppPremio');
+    ppFlota('+1 ' + tr(PP_CFG.ayudas[p.ayuda].nombre), null, 'medio', '#4fc964');
   }
   // la vista se apunta al empezar: si sales a medias, la de combos no vuelve y las demás cuentan una vez más (el botón «Saltar»)
-  function registra(p) {
+  function registra(p, d) {
+    if (p.ayuda) SAVE.tuto.ayudaEn = ppClaveNivel(d);
     for (const k of [p.pagina, ...p.marcas]) if (k) SAVE.tuto[k] = true;   // la página de la agenda queda sabida (si tiene), y Lola no repite lo de ese nivel
     if (p.vistaClave) SAVE.tuto[p.vistaClave] = true;
     else SAVE.tuto.practicas = { ...(SAVE.tuto.practicas || {}), [p.id]: vistasDe(p) + 1 };
@@ -6828,20 +6961,22 @@ const PP_PRACTICA = (() => {
   const fondoDe = d => (PP_MUNDOS[d.mundo] || PP_MUNDOS[0]).fondo;   // el fondo del mundo del nivel (sin el fondo propio de un nivel: la práctica es del mundo)
   const frase = (p, t) => (p.saltarLola ? { t, toque: true } : { t: tr(t), ya: true, toque: true });   // la de combos, como siempre; las demás sin el «Saltar» de Lola (que apagaría los consejos)
   // `fondo`: el del mundo del nivel al que lleva (tarea 902); si aún no ha bajado, se espera con el aviso de siempre y se vuelve a empezar.
-  // `apunta`: la vista se apunta solo cuando de verdad empieza (si sales con el aviso puesto o la carga falla, no cuenta)
+  // `apunta`: el nivel de verdad al que lleva (null desde el panel DEV); la vista se apunta solo cuando de verdad empieza (si sales con el aviso puesto o la carga falla, no cuenta)
   function inicia(p, seguir, saltar, fondo, apunta) {
     if (PP_CARGA.espera(PP_CARGA.deFondos([fondo]), () => inicia(p, seguir, saltar, fondo, apunta))) return;
-    if (apunta) registra(p);
+    if (apunta) registra(p, apunta);
+    cuenta = !!apunta;
     seguirCon = seguir; activa = p;
     // las frases van antes de entrar: así Lola está ocupada y los demás consejos del nivel esperan (no se pierden)
     PP_LOLA.cola.push(...p.pasos.map(s => frase(p, s.frase)));
     ppEntraEn(R.nivelDe(p, fondo), tr(p.titulo));
     const T = PP_P.T; T.mano = true; T.pista = R.marca(p.pasos, 0); T.hechos = 0; T.guia = p;
+    if (p.ayuda) pintaBotones();   // con la manita en su botón, si empieza por él
     muestraSaltar(saltar);
   }
   function antes(d, seguir) {
     const t = toca(d); if (!t) return false;
-    inicia(t.p, seguir, t.saltar, fondoDe(d), true);
+    inicia(t.p, seguir, t.saltar, fondoDe(d), d);
     return true;
   }
   // el botón «Saltar» (desde la segunda vez): entra directo en el nivel. Se esconde al salir de la sala
@@ -6855,18 +6990,19 @@ const PP_PRACTICA = (() => {
   }
   function saltar() {
     if (!seguirCon || !PP_P || !PP_P.T || PP_P.T.guia !== activa) return;
-    const seguir = seguirCon; seguirCon = null;
+    const seguir = seguirCon; seguirCon = null; cierraAyuda(activa);
     muestraSaltar(false); ppMarcaDentro(false); ppLolaCierra(); seguir();
   }
   const bloquea = (T, i) => !!T.d.practica && !!T.guia && R.bloquea(T.guia.pasos, T.hechos, i);
   // al nivel, cuando se vea el tablero (con la pausa o una ventana abierta, se espera a que se cierren)
   function pasaAlNivel(T, espera) {
+    muestraSaltar(false);   // ya acabada: saltarla ahora perdería el regalo
     setTimeout(() => {
       if (!PP_P || PP_P.T !== T || !seguirCon) return;   // saliste de la práctica
       if (PP_PANT.actual !== 'sala' || PP_PANT.pausa || !$pp('#pp-modal').hidden) { pasaAlNivel(T, REINTENTO); return; }
       const seguir = seguirCon; seguirCon = null;
-      muestraSaltar(false); ppMarcaDentro(false); ppLolaCierra(); PP_LOLA.cola.push({ t: T.guia.final });
-      seguir();
+      muestraSaltar(false); ppMarcaDentro(false); ppLolaCierra(); PP_LOLA.cola.push({ t: T.guia.final }); cierraAyuda(T.guia);
+      seguir(); regala(T.guia);
     }, espera);
   }
   function tras(T) {
@@ -6875,15 +7011,22 @@ const PP_PRACTICA = (() => {
     const m = R.monedasDe(T.guia, T.combo);   // lo que promete Lola (la de combos: «desde x3 ganas monedas»), de verdad y solo esta vez
     if (m) { SAVE.monedas += m; ppGuarda(); ppFlota('+' + m, null, 'monedas', '#ffb000'); }
     T.pista = R.marca(T.guia.pasos, T.hechos);
-    if (T.pista === null) { T.mano = false; pasaAlNivel(T, ESPERA); }
+    if (T.guia.ayuda) pintaBotones();
+    if (T.hechos >= T.guia.pasos.length) { T.mano = false; pasaAlNivel(T, ESPERA); }
   }
+  /* las de las ayudas: los botones */
+  const enAyuda = T => !!T && !!T.d.practica && !!T.guia;
+  const senala = (T, k) => enAyuda(T) && R.boton(T.guia.pasos, T.hechos) === k;
+  const bloqueaBoton = (T, k) => enAyuda(T) && !senala(T, k);
+  function pulsado(T) { if (enAyuda(T)) { ppLolaToque(); tras(T); } }   // Lola pasa a su frase siguiente, como al tocar una burbuja
+  function pintaBotones() { ppBarraAyudas(); ppNimBoton(); }
   function resuelto(T) { if (!T.d.practica) return false; pasaAlNivel(T, ESPERA); return true; }
   // la abre a mano (panel DEV): al acabar entra en su primer nivel enlazado
   function abre(id) {
-    const p = PP_PRACTICAS_DATOS.porId(id), n = R.primerNivel(p), g = ppInicioMundo(n.mundo) + n.l - 1, dif = DIF[n.dif], d = ppNivel(g, dif);
-    inicia(p, () => ppEntraEn(d, ppTituloNivel(d, g, dif)), false, fondoDe(d));
+    const p = PP_PRACTICAS_DATOS.porId(id) || A.porId(id), n = p.ayuda ? { ...p.desde, dif: 0 } : R.primerNivel(p), g = ppInicioMundo(n.mundo) + n.l - 1, dif = DIF[n.dif], d = ppNivel(g, dif);
+    inicia(p, () => ppEntraEn(d, ppTituloNivel(d, g, dif)), false, fondoDe(d), null);
   }
-  return Object.freeze({ antes, bloquea, tras, resuelto, abre });
+  return Object.freeze({ antes, bloquea, tras, resuelto, abre, senala, bloqueaBoton, pulsado });
 })();
 
 ;

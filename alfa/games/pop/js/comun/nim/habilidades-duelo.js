@@ -8,7 +8,7 @@
 // seguidos), Prohibido el paso (dCierra), Regalito (dRegalo) y Cañonazo (dCanon); las tres últimas solo en duelos por filas. Su lógica, pura, en js/comun/nim/duelo-mesa.js.
 'use strict';
 // el equipo de Duelos
-const ppHabDEquipo = () => ppEquipoDe('D');
+const ppHabDEquipo = () => (PP_P && PP_P.T && PP_P.T.d && PP_P.T.d.practica ? [] : ppEquipoDe('D'));   // en una práctica guiada el equipo no actúa (tarea 1005): descuadraría sus pasos
 const ppHabDQuien = k => PP_HAB.conHab(ppHabDEquipo(), ppFxDe, k)[0] || null;
 const ppHabDTiene = k => ppHabDQuien(k) !== null;
 const ppHabDSuma = k => PP_HAB.suma(ppHabDEquipo(), ppFxDe, k);

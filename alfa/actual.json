@@ -1,8 +1,8 @@
 {
- "build": 2111,
- "hash": "2df5850",
- "fecha": "2026-12-26T21:41:17Z",
- "mensaje": "Pruebas: la de la portada abre la biblioteca antes de tocar las tarjetas (tarea 1001)",
+ "build": 2112,
+ "hash": "161ce5f",
+ "fecha": "2026-12-26T22:10:01Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-1mlt1t",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

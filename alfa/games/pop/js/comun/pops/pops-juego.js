@@ -71,7 +71,7 @@ const PP_POPS_JUEGO = (() => {
   // `forzado`: el pop de ese tablero aunque no sea el puesto (el de la portada al azar, tarea 850)
   function estiloCon(estilo, mundo = -1, forzado = null) {
     if (!activo()) return estilo;
-    const id = forzado || puesta();
+    const id = forzado === false ? null : forzado || puesta();   // false: sin pop, aunque lleves uno (crea tu nivel)
     delTablero = null;
     if (!id) return estiloDelMundo(estilo, mundo);
     const clave = id + '|' + (estilo && estilo.burbuja);

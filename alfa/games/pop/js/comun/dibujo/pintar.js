@@ -10,7 +10,7 @@ const PP_LETRA = 0.74;   // Fredoka es más ancha que la letra pixelada de antes
 // en el móvil: con 470, una celda de 67 mide 44 px o más en una pantalla de 360 px de ancho (tarea #152, nodo A6)
 const ppLadoTablero = n => (n >= 7 ? 470 : 440);
 // los de 7x7 o más suben 24 para no pegarse a los botones de abajo (tarea 571)
-function ppGeomBase(n) { const lado = ppLadoTablero(n), x = (540 - lado) / 2, y = Math.round(PP_V.H / 2 - lado / 2 - 40 - (n >= 7 ? 24 : 0)); return { n, x, y, lado, celda: lado / n }; }
+function ppGeomBase(n, pantalla = typeof PP_PANT === 'undefined' ? '' : PP_PANT.actual) { if (pantalla === 'crea') return ppCreaGeom(n); const lado = ppLadoTablero(n), x = (540 - lado) / 2, y = Math.round(PP_V.H / 2 - lado / 2 - 40 - (n >= 7 ? 24 : 0)); return { n, x, y, lado, celda: lado / n }; }
 // con zoom (tableros de 7x7 o más, js/comun/zoom/zoom-tablero.js) las burbujas se mueven y crecen dentro de la ventana de ppGeomBase
 const ppGeom = n => PP_ZOOM.geom(ppGeomBase(n));
 function ppCentro(g, i) { const x = i % g.n, y = (i - x) / g.n; return [g.x + (x + 0.5) * g.celda, g.y + (y + 0.5) * g.celda]; }

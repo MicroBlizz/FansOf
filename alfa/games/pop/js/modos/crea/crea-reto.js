@@ -16,7 +16,7 @@ function ppCreaFinMio() {
 }
 // comparte el enlace con el menú del móvil; sin él, lo copia
 function ppCreaEnvia(toques, boton) {
-  const url = PP_CREA_R.enlace(ppCreaBase(), PP_CREA.dibujo, toques, PP_MI.nombreCuenta());
+  const url = PP_CREA_R.enlace(ppCreaBase(), PP_CREA.dibujo, toques, PP_MI.nombreCuenta(), { ...PP_CREA.deco, p: ppCreaSkin() || 'ninguno' });
   const texto = tr('He inventado un nivel en Fans of Pop y lo paso en {n} toques. ¿Lo igualas?', { n: toques });
   const copia = () => ppCreaCopia(texto + ' ' + url, boton);
   if (appPuedeCompartir()) { appCompartir(texto, url).then(abierto => { if (abierto) ppCreaGastaPase(); else copia(); }); return; }
@@ -43,8 +43,8 @@ function ppCreaFinReto() {
 // abre el reto de un enlace: la presentación y, al pulsar JUGAR, el tablero
 function ppCreaAbreReto(reto) {
   if (PP_CARGA.espera(PP_CARGA.deMundo(0), () => ppCreaAbreReto(reto))) return;
-  PP_CREA = { fase: 'juega', dibujo: reto.dibujo, herramienta: 'normal', T: ppCreaTablero(reto.dibujo), minimo: null, reto, pintando: false };
-  ppCierra(); ppIrA('crea'); ppCreaPanel();
+  PP_CREA = { fase: 'juega', paso: 'pinta', cat: 'f', dibujo: reto.dibujo, deco: PP_CREA_R.decoLee(reto.deco), herramienta: 'normal', T: null, minimo: null, reto, pintando: false };
+  ppCreaRehaz(); ppCierra(); ppIrA('crea'); ppCreaPanel();
   const t = ppAbre(`<h2 id="pp-crea-quien"></h2><p class="pp-sub">${tr('Ha inventado este nivel para ti.')}</p><p class="pp-sub">${tr('Pásalo en {n} toques o menos.', { n: reto.toques })}</p>`);
   $pp('#pp-crea-quien').textContent = tr('¡{nombre} te reta!', { nombre: reto.de || tr('Alguien') });   // el nombre viene del enlace: como texto, nunca como HTML
   t.appendChild(ppBoton(tr('JUGAR'), 'pp-btn', () => ppCreaJuega(reto)));

@@ -41,7 +41,7 @@ const PP_CREA_R = (() => {
     return d && vale(d) ? d : null;
   }
   /* ---------- lo guardado: huecos, XL comprado y el pase de un anuncio ---------- */
-  const hueco = h => ({ n: (h && h.n) || null, x: (h && h.x) || null, t: h && h.t === 'x' ? 'x' : 'n' });
+  const hueco = h => ({ n: (h && h.n) || null, x: (h && h.x) || null, t: h && h.t === 'x' ? 'x' : 'n', ...(h && h.a ? { a: h.a } : {}) });
   // lo guardado puesto en forma: { huecos, extra, act, xl, pase }; el dibujo único de antes pasa al primer hueco
   function estado(guardado) {
     const g = guardado || {}, extra = Math.min(HUECOS_TOPE - HUECOS_GRATIS, Math.max(0, Math.floor(g.extra) || 0));
@@ -70,11 +70,22 @@ const PP_CREA_R = (() => {
     for (let i = d.length - 1; i >= 0; i--) { d[i] = Number(n % 5n); n /= 5n; }
     return n === 0n ? d : null;
   }
+  /* ---------- la decoración (tarea 993): fondo, pop, figuras que flotan y música ---------- */
+  // viaja y se guarda como «fondo.pop.flota.musica»; vacío es «lo de siempre». Los nombres que no existan los descarta la pantalla
+  const DECO = Object.freeze(['f', 'p', 'l', 'm']);
+  const decoLee = codigo => {
+    const partes = String(codigo || '').split('.');
+    return Object.fromEntries(DECO.map((k, i) => [k, /^[a-z0-9-]{1,30}$/.test(partes[i] || '') ? partes[i] : '']));
+  };
+  const decoCodifica = deco => (DECO.some(k => deco && deco[k]) ? DECO.map(k => deco[k] || '').join('.') : '');
+  const decoDe = e => decoLee(e.huecos[e.act].a);
+  const guardaDeco = (e, deco) => conHueco(e, { a: decoCodifica(deco) });
   // el enlace de un reto: `base` sin query ni ancla
-  function enlace(base, dibujo, toques, de) {
+  function enlace(base, dibujo, toques, de, deco) {
+    const adorno = decoCodifica(deco);
     const limpia = String(base).split('#')[0].split('?')[0];
     const nombre = nombreLimpio(de);
-    return `${limpia}?nivel=${codifica(dibujo)}-${toques}${nombre ? '&de=' + encodeURIComponent(nombre) : ''}`;
+    return `${limpia}?nivel=${codifica(dibujo)}-${toques}${nombre ? '&de=' + encodeURIComponent(nombre) : ''}${adorno ? '&deco=' + adorno : ''}`;
   }
   // el reto que trae una cadena de búsqueda (location.search): { dibujo, toques, de }, null si no trae ninguno
   // y { roto: true } si lo trae mal (se dice, no se calla)
@@ -83,10 +94,11 @@ const PP_CREA_R = (() => {
     if (v === null) return null;
     const [codigo, t, ...resto] = v.split('-'), dibujo = descodifica(codigo), toques = Number(t);
     if (!dibujo || !toquesValen(toques) || resto.length) return { roto: true };
-    return { dibujo, toques, de: nombreLimpio(q.get('de')) };
+    const adorno = decoCodifica(decoLee(q.get('deco')));
+    return { dibujo, toques, de: nombreLimpio(q.get('de')), ...(adorno ? { deco: adorno } : {}) };
   }
   // cómo queda quien juega un reto frente a la marca
   const resultado = (mios, marca) => (mios < marca ? 'mejor' : mios === marca ? 'igual' : 'peor');
-  return Object.freeze({ LADO, LADO_XL, MINIMO, HUECOS_TOPE, PRECIO_HUECO, PRECIO_XL, estado, puedeXL, quedanHuecos, compraHueco, elige, guarda, cambiaLado, dibujoDe, ladoDe, PIEZAS, HERRAMIENTAS, vacio, pinta, cuantas, vale, tablero, codifica, descodifica, enlace, deUrl, resultado, nombreLimpio });
+  return Object.freeze({ LADO, LADO_XL, MINIMO, HUECOS_TOPE, PRECIO_HUECO, PRECIO_XL, estado, puedeXL, quedanHuecos, compraHueco, elige, guarda, cambiaLado, dibujoDe, ladoDe, PIEZAS, HERRAMIENTAS, vacio, pinta, cuantas, vale, tablero, codifica, descodifica, enlace, deUrl, resultado, nombreLimpio, decoLee, decoCodifica, decoDe, guardaDeco });
 })();
 if (typeof module !== 'undefined') module.exports = PP_CREA_R;

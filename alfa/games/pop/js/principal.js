@@ -12,8 +12,7 @@ function ppAjusta() {
   PP_V.H = LH; PP_V.sc = w / 540; PP_V.dpr = PP_AHORRO.densidad(Math.min(window.devicePixelRatio || 1, 3));   // con «Ahorro de batería», 1,5 como mucho (js/comun/partida/ahorro-juego.js)
   PP_CV.width = Math.round(w * PP_V.dpr); PP_CV.height = Math.round(h * PP_V.dpr);
   PP_UI.style.height = LH + 'px'; PP_UI.style.transform = `scale(${w / 540})`;
-  const g = ppGeom(3); PP_UI.style.setProperty('--pp-bajo-tablero', g.y + g.lado + 'px');   // el borde de abajo del tablero, para las ayudas (tareas #129 y #269)
-  PP_UI.style.setProperty('--pp-bajo-crea', ppGeom(7).y + ppGeom(7).lado + 30 + 'px');   // los botones de «Crea tu nivel»
+  const g = ppGeomBase(3, 'sala'); PP_UI.style.setProperty('--pp-bajo-tablero', g.y + g.lado + 'px');   // el borde de abajo del tablero, para las ayudas (tareas #129 y #269)
   PP_UI.classList.toggle('pp-crea-corto', LH < 1080);   // en pantallas cortas, más juntos
   PP_UI.style.setProperty('--pp-bajo-tarjeta', ppCortTarjetaY(LH) + PP_CORT_TARJETA_ALTO + 24 + 'px');   // ¡A JUGAR!, pegado bajo «Así se gana» (tarea #269)
 }
@@ -119,6 +118,7 @@ function ppMundoEnPantalla() {
 }
 // el fondo del nivel de mundo evento que se está jugando (trae su propia canción), o null
 function ppFondoEventoEnPantalla() {
+  if (PP_PANT.actual === 'crea' && PP_CREA) return ppCreaCancion();   // la elegida al decorar (js/modos/crea/crea-deco.js)
   const d = PP_PANT.actual === 'sala' && PP_P && PP_P.T ? PP_P.T.d : null;
   return d && d.evento ? d.fondo : null;
 }

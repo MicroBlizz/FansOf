@@ -16,6 +16,7 @@ function ppCancionDe(m) {
 // el bucle de js/principal.js con ppMundoEnPantalla). En el modo memoria no: allí hay que escuchar las notas del juego
 // `fondo`: el de un nivel de mundo evento, que trae su canción aunque preste el índice de otro mundo (el Mundo de Nieve, tarea 857)
 function ppMusicaDeAqui(quiere, pantalla, mundo, fondo = null) {
-  if (quiere !== 'menu' || (pantalla !== 'mapa' && pantalla !== 'sala')) return quiere;
+  const suya = pantalla === 'mapa' || pantalla === 'sala' || (pantalla === 'crea' && !!fondo);   // en «Crea tu nivel», solo la que se haya elegido
+  if (quiere !== 'menu' || !suya) return quiere;
   return ppCancionDeFondo(fondo) || ppCancionDe(mundo) || quiere;
 }

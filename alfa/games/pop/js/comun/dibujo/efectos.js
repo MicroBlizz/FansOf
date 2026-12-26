@@ -86,7 +86,7 @@ function ppFlota(s, x, y, col, grande = ppEnDuelo()) {
 // (`alto` también puede ser [nombre, píxeles de más], para apilar varios)
 function ppFlotaSitio(alto) {
   const A = ppFxVista(), [nombre, mas] = Array.isArray(alto) ? alto : [alto, 0];
-  return { x: A.x, y: (typeof nombre === 'number' ? nombre : A.y[nombre]) + mas };
+  return { x: (A.xDe && A.xDe[nombre]) || A.x, y: (typeof nombre === 'number' ? nombre : A.y[nombre]) + mas };
 }
 // el centro, el ancho y las alturas de la forma de ahora (sin lienzo, como en las pruebas, la vertical)
 const ppFxVista = () => PP_DISPOSICION.avisos(typeof PP_V === 'undefined' ? {} : PP_V);

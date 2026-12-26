@@ -3,8 +3,11 @@
 'use strict';
 
 function ppAjusta() {
-  const bw = document.body.clientWidth, bh = document.body.clientHeight, estrecho = bw < 600, pad = estrecho ? 0 : 24;
-  const { W: LW, H: LH } = PP_DISPOSICION.lienzo({ forma: PP_V.forma, estrecho, bw, bh });   // lo que mide el lienzo (js/comun/disposicion/disposicion-reglas.js)
+  const forma = PP_APAISADO.ahora(), bw = document.body.clientWidth, bh = document.body.clientHeight, estrecho = bw < 600;
+  const pad = estrecho || forma === 'apaisada' ? 0 : 24;   // apaisado llena la ventana: sin margen ni marco de móvil
+  const { W: LW, H: LH } = PP_DISPOSICION.lienzo({ forma, estrecho, bw, bh });   // lo que mide el lienzo (js/comun/disposicion/disposicion-reglas.js)
+  const cambia = forma !== PP_V.forma || (forma === 'apaisada' && (LW !== PP_V.W || LH !== PP_V.H));
+  PP_V.forma = forma;
   let w = bw - pad * 2, h = (w * LH) / LW;
   if (h > bh - pad * 2) { h = bh - pad * 2; w = (h * LW) / LH; }
   w = Math.max(200, Math.floor(w)); h = Math.floor((w * LH) / LW);
@@ -15,6 +18,8 @@ function ppAjusta() {
   PP_UI.style.setProperty('--pp-bajo-tablero', ppSitios(3).ayudas.y + 'px');   // el borde de abajo del tablero, para las ayudas (tareas #129 y #269)
   PP_UI.classList.toggle('pp-crea-corto', LH < 1080);   // en pantallas cortas, más juntos
   PP_UI.style.setProperty('--pp-bajo-tarjeta', ppCortTarjetaY(LH) + PP_CORT_TARJETA_ALTO + 24 + 'px');   // ¡A JUGAR!, pegado bajo «Así se gana» (tarea #269)
+  PP_APAISADO.viste();
+  if (cambia) PP_APAISADO.limpia();
 }
 /* ---------- los toques ---------- */
 PP_CV.addEventListener('pointerdown', e => {
@@ -127,7 +132,7 @@ function ppArranque() {
   const salio = ppRevisaDentro();   // si se cerró el juego a media partida (después de tocar), se pierde ese corazón
   const imagenes = PP_CARGA.arranca();   // la primera tanda de dibujos, que ya va en marcha desde js/comun/partida/carga-dibujos.js; la segunda sigue por detrás (tarea 153)
   ppAjusta();
-  window.addEventListener('resize', ppAjusta);
+  window.addEventListener('resize', PP_APAISADO.redimensiona);
   if (typeof hook === 'function') hook('ahorro', ppAjusta);   // «Ahorro de batería» en caliente: el lienzo se rehace con su densidad
   $pp('#pp-jugar').onclick = () => ppEmpieza(false);
   $pp('#pp-seguir').onclick = () => ppEmpieza(true);

@@ -28,7 +28,7 @@ function ppPintaFondo(c, k, t, noche = false, flota = null) {
   // el fondo de noche (difícil) o de Pesadilla pintado por Yoshi, si ya llegó (js/comun/dibujo/yoshi-nuevo.js: nocheDe): el mismo dibujo con cosas añadidas
   const nocheImg = noche ? PP_IMG[k + (noche === 2 ? '-pesadilla' : '-dificil')] : null;
   const im = PP_FONDO_ENCUADRE.de(k, nocheImg || PP_IMG[k]);   // algunos mundos, recolocados para que el camino no tape el dibujo (tarea 761)
-  if (im) { c.imageSmoothingEnabled = PP_LISO && !PP_YOSHI.esPixel(k); c.drawImage(im, 0, 0, PP_V.W, PP_V.H); }   // un mundo píxel, sin suavizado
+  if (im) ppPintaDibujoFondo(c, im, PP_LISO && !PP_YOSHI.esPixel(k));   // un mundo píxel, sin suavizado
   else {
     const gr = c.createLinearGradient(0, 0, 0, PP_V.H); gr.addColorStop(0, k === 'fondo-jefe' ? '#ffe3a8' : '#ffd1ec'); gr.addColorStop(1, k === 'fondo-jefe' ? '#ffb8d0' : '#c8f0ff');
     c.fillStyle = gr; c.fillRect(0, 0, PP_V.W, PP_V.H);
@@ -36,6 +36,12 @@ function ppPintaFondo(c, k, t, noche = false, flota = null) {
   if (!nocheImg) { if (noche === 2) ppRojo(c, t); else if (noche) ppNoche(c, t); }   // sin dibujo de Yoshi: difícil, de noche por código · pesadilla, en rojo
   if (!PP_AHORRO.flotantes()) return;   // «Ahorro de batería»: el fondo, solo con su dibujo (js/comun/partida/ahorro-juego.js)
   ppPintaFlotantes(c, k, t, PP_FONDO_AGUA.avanza(t), flota);
+}
+// el dibujo a lienzo entero o, apaisado, compuesto con sus costados difuminados (js/comun/dibujo/fondo-apaisado.js)
+function ppPintaDibujoFondo(c, im, liso) {
+  const r = PP_V.forma === 'apaisada' ? PP_DISPOSICION.fondo(PP_V, im.width, im.height) : null;
+  if (r) { PP_FONDO_APAISADO.pinta(c, im, r, liso); return; }
+  c.imageSmoothingEnabled = liso; c.drawImage(im, 0, 0, PP_V.W, PP_V.H);
 }
 // dónde está la figura `k2` a la hora `t` y su tamaño (`o`: lo que la mueve el agua); también lo usa el toque de js/comun/dibujo/tablero-vida.js
 function ppFlotantePos(k2, t, o) {

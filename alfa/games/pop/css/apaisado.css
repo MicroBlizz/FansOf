@@ -1,0 +1,29 @@
+/* Fans of Pop · EL NIVEL APAISADO de PC y tableta (tarea 939): todo cuelga de .pp-horizontal, que pone js/comun/dibujo/apaisado.js; las
+   medidas llegan en variables desde js/comun/disposicion/disposicion-apaisada-reglas.js. En vertical nada de esto se aplica. */
+#stage.pp-horizontal { box-shadow: none; border-radius: 0; }
+/* las ventanas y el vídeo, con su aspecto de pie: miden 960 de alto, se encogen al alto del lienzo y su velo lo cubre entero */
+#pp-ui.pp-horizontal > #pp-modal, #pp-ui.pp-horizontal > #pp-presenta, #pp-ui.pp-horizontal > #pp-espera, #pp-ui.pp-horizontal > .pp-video {
+  right: auto; bottom: auto; width: var(--pp-vent-w); height: 960px; transform: scale(var(--pp-vent)); transform-origin: 0 0; }
+/* la escena de un místico y su lluvia, a todo el ancho */
+#pp-ui.pp-horizontal #pp-mis-escena, #pp-ui.pp-horizontal #pp-mis-lluvia { width: var(--pp-ancho); }
+/* Lola, abajo a la izquierda sin llegar al tablero; explicando una ventana, arriba y centrada como ella. Con `zoom` (no `transform`) porque
+   su entrada y su salida ya usan transform */
+#pp-ui.pp-horizontal > #pp-lola { zoom: var(--pp-lola-z); left: 10px; right: auto; bottom: 10px; width: 400px; }
+#pp-ui.pp-horizontal.pp-con-ventana > #pp-lola.pp-encima { zoom: var(--pp-vent); left: calc(var(--pp-vent-w) / 2 - 256px); width: 512px; }
+/* las ayudas, en columna a la derecha del tablero */
+#pp-ui.pp-horizontal #pp-ayudas { left: var(--pp-ay-x); top: var(--pp-ay-y); flex-direction: column; align-items: center; transform: translate(-50%, -50%); }
+#pp-ui.pp-horizontal #pp-ayudas.pp-ayudas-muchas { gap: 26px; }
+#pp-ui.pp-horizontal #pp-ayudas.pp-ayudas-muchas .pp-ayuda { width: 76px; height: 76px; }
+#pp-ui.pp-horizontal #pp-ayudas.pp-ayudas-muchas .pp-ayuda .pp-ico { width: 56px; height: 56px; }
+/* la pausa, abajo en el panel de la izquierda */
+#pp-ui.pp-horizontal #pp-pausa { left: var(--pp-pa-x); top: var(--pp-pa-y); right: auto; margin: calc(var(--pp-toque) / -2) 0 0 calc(var(--pp-toque) / -2); }
+/* los botones de los compañeros encima de su hueco de «Tu equipo», del tamaño del hueco */
+#pp-ui.pp-horizontal #pp-ayudas-equipo .pp-ayuda { transform: scale(0.72); }
+#pp-ui.pp-horizontal #pp-ayudas-equipo .pp-ayuda.pp-activa { transform: scale(0.82); }
+#pp-ui.pp-horizontal #pp-ayudas-equipo .pp-mis-listo { animation-name: pp-mis-late-apaisado; }
+@keyframes pp-mis-late-apaisado { 50% { transform: scale(0.77); } }
+/* el bocadillo de un hueco del equipo, a su izquierda */
+#pp-ui.pp-horizontal #pp-explica { left: auto; right: calc(var(--pp-ancho) - var(--pp-eq-x) + 14px); width: 320px; animation: none; transform: translateY(calc(var(--pp-parte, 50) * -1%)); }
+#pp-ui.pp-horizontal #pp-explica::after { left: auto; right: -15px; bottom: auto; top: calc(var(--pp-parte, 50) * 1% + 14px); transform: rotate(-45deg); }
+/* el «Saltar» de las prácticas, sobre la columna de las ayudas */
+#pp-ui.pp-horizontal .pp-practica-saltar { right: auto; left: var(--pp-saltar-x); top: 14px; transform: translateX(-50%); }

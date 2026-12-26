@@ -125,7 +125,7 @@ function ppMiraAtasco(fallos) {
   ppDaPremio({ ayudas: o.regalo.ayudas });   // se da ya (ppDaPremio guarda), para que no se pierda si cierras el juego
   // Lola dice qué es y para qué sirve; al pulsar ¡VALE!, el «+1» con su dibujo sube en medio de la pantalla (js/comun/pantallas/primeros-pasos-juego.js)
   const dice = ppLolaDice(tr(o.regalo.texto)), ayuda = Object.keys(o.regalo.ayudas)[0];
-  ppPrimerosTrasVale(dice, () => { play('ppPremio'); ppPrimerosMasUno(ppPrimerosRect(270, PP_V.H / 2, 80), ayuda); });
+  ppPrimerosTrasVale(dice, () => { play('ppPremio'); ppPrimerosMasUno(ppPrimerosRect(PP_DISPOSICION.avisos(PP_V).x, PP_V.H / 2, 80), ayuda); });
 }
 // `vuelta`: la ventana de la que se viene (la tienda). Al comprar o decir «Ahora no» se vuelve a ella. Sin vuelta, se cierra.
 function ppVentanaAtasco(vuelta) {

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 69 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 70 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · MUNDO DE NIEVE, el catálogo de los exclusivos (tarea 857): dónde vive de verdad cada exclusivo del evento (js/comun/evento/evento.js). Lo apunta ppEventoEntregaExclusivo
 // (evento-entrega.js) en SAVE.evento.exclusivos y de ahí sale lo que se tiene:
 // · 'marco:acebo' es el marco `acebo` del perfil y 'avatar:duende', la pegatina `duende` (el avatar premiable más sencillo: el personaje del perfil es un amigo del álbum con sus cifras de
@@ -4229,8 +4229,10 @@ const PP_ATAQUE_FX = (() => {
   const caja = () => { const A = PP_DISPOSICION.avisos(PP_V); return { ancho: A.ancho, alto: A.alto }; };
   function punto(v) {
     const a = { x: v.x0, y: v.y0 }, b = { x: v.x1, y: v.y1 }, u = v.t / v.dur;
-    return v.luce ? PP_ATAQUE_DESTINO.ruta(v.ataque.vuelo, a, b, u, caja(), undefined, contexto(v)) : PP_ATAQUE.ruta(v.ataque.vuelo, a, b, u, contexto(v));
+    return v.luce ? PP_ATAQUE_DESTINO.ruta(v.ataque.vuelo, a, b, u, caja(), undefined, contexto(v)) : encaja(PP_ATAQUE.ruta(v.ataque.vuelo, a, b, u, contexto(v)));
   }
+  // en apaisado hay poco sitio por arriba: el arco del salto frena en el borde en vez de salirse
+  function encaja(p) { return typeof PP_V !== 'undefined' && PP_V.forma === 'apaisada' ? { ...p, y: PP_ATAQUE_DESTINO.suave(p.y, 0, PP_V.H, 24) } : p; }
   // el centro y el lado del tablero de un vuelo (los tipos de ataque nuevos, js/comun/ataques/ataques-modos.js, se mueven respecto al tablero)
   function contexto(v) {
     if (!v.ctx) { const g = ppGeom(v.n || (v.luce && v.luce.T && v.luce.T.n) || 5); v.ctx = { cx: g.x + g.lado / 2, cy: g.y + g.lado / 2, lado: g.lado }; }   // una vez por vuelo
@@ -4317,7 +4319,8 @@ const PP_ATAQUE_FX = (() => {
   }
   // adónde va y qué deja al llegar: el brillo del contador o la marca en las burbujas de la pista
   function destino(tipo, T, celda) {
-    const zona = pantalla() === 'sala' && T.nim ? 'nim' : pantalla(), c = PP_ATAQUE_DESTINO.cabecera(tipo, zona), m = tipo === 'pista' ? marcadas(T) : [];
+    const zona = pantalla() === 'sala' && T.nim ? 'nim' : pantalla(), suyos = PP_DISPOSICION.de(PP_V, T.n).marcador.contadores;
+    const c = (zona === 'sala' && suyos && suyos[tipo]) || PP_ATAQUE_DESTINO.cabecera(tipo, zona), m = tipo === 'pista' ? marcadas(T) : [];
     if (c) return { b: c, brillo: true, marca: null };
     if (m.length) return { b: deCelda(T, m[0]), brillo: false, marca: m.slice() };
     return { b: celda === undefined ? centroTablero(T) : deCelda(T, celda), brillo: false, marca: null };
@@ -4492,7 +4495,7 @@ function ppFlota(s, x, y, col, grande = ppEnDuelo()) {
 // (`alto` también puede ser [nombre, píxeles de más], para apilar varios)
 function ppFlotaSitio(alto) {
   const A = ppFxVista(), [nombre, mas] = Array.isArray(alto) ? alto : [alto, 0];
-  return { x: A.x, y: (typeof nombre === 'number' ? nombre : A.y[nombre]) + mas };
+  return { x: (A.xDe && A.xDe[nombre]) || A.x, y: (typeof nombre === 'number' ? nombre : A.y[nombre]) + mas };
 }
 // el centro, el ancho y las alturas de la forma de ahora (sin lienzo, como en las pruebas, la vertical)
 const ppFxVista = () => PP_DISPOSICION.avisos(typeof PP_V === 'undefined' ? {} : PP_V);
@@ -5544,6 +5547,8 @@ const PP_ZOOM = (() => {
     est.cam = est.T ? R.inicial(ppGeomBase(T.n)) : null;
     if (est.gestos) est.gestos.suelta();
   }
+  // el lienzo ha cambiado de forma o de tamaño: el tablero entero otra vez, en su sitio nuevo
+  const recoloca = () => { if (est.T) est.cam = R.inicial(ppGeomBase(est.T.n)); };
   const geom = base => (activo(base.n) ? R.geom(base, est.cam) : base);
   // al pintar el tablero con zoom, lo que se sale de su ventana no se ve
   function recorta(c, n) {
@@ -5584,7 +5589,7 @@ const PP_ZOOM = (() => {
     for (let i = 0; i < T.up.length; i++) if (T.up[i] && (!T.mask || T.mask[i])) c.fillRect(m.x + (i % b.n) * k + 1, m.y + Math.floor(i / b.n) * k + 1, k - 2, k - 2);
     c.strokeStyle = '#ffd400'; c.lineWidth = 3; c.strokeRect(f.x, f.y, f.w, f.h); c.restore();
   }
-  return Object.freeze({ activo, empieza, geom, recorta, abajo, mueve, arriba, cancela, rueda, pintaMini });
+  return Object.freeze({ activo, empieza, recoloca, geom, recorta, abajo, mueve, arriba, cancela, rueda, pintaMini });
 })();
 
 ;
@@ -5657,13 +5662,126 @@ function ppCaminoVertical(W, H) {
 }
 
 ;
-// Fans of Pop · LA DISPOSICIÓN (dominio puro, tarea 939): cuánto mide el lienzo y dónde va cada cosa de la sala de un nivel según la forma de la
-// pantalla. De momento solo la forma vertical (540 de ancho); otra forma se añade como una entrada más en FORMAS, sin ifs en quien dibuja.
+// Fans of Pop · LA DISPOSICIÓN APAISADA DEL NIVEL (dominio puro, tarea 939): PC y tableta tumbada. El lienzo mide 960 x 540 o algo más
+// (más ancho o más alto según la pantalla) y el nivel se reparte en columnas: a la izquierda los corazones, el título, los toques y la
+// pausa; en medio el tablero; a la derecha las ayudas y, en el borde, «Tu equipo». Se pide por PP_DISPOSICION (disposicion-reglas.js).
+'use strict';
+const PP_APAISADA_REGLAS = Object.freeze((() => {
+  const ANCHO = 960, ANCHO_MAX = 1170, ALTO = 540, ALTO_MAX = 768;
+  const LADO = 440, PANEL = 196, PANEL_ALTO = 420, EQUIPO = 94, BANDEJA = 34, PIE = 46;   // BANDEJA: lo que asoma alrededor del tablero; PIE: lo que sube el panel para dejar sitio a Lola
+  const entre = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  // con 16/9 o más manda el alto (540) y crece el ancho; si la pantalla es más cuadrada, manda el ancho (960) y crece el alto
+  function lienzo({ bw, bh }) {
+    const r = bw / Math.max(1, bh);
+    return r >= 16 / 9 ? { W: entre(Math.round(ALTO * r), ANCHO, ANCHO_MAX), H: ALTO } : { W: ANCHO, H: entre(Math.round(ANCHO / r), ALTO, ALTO_MAX) };
+  }
+
+  // las columnas: con más ancho, lo de los lados se separa del borde un tercio de lo que sobra y todo sigue centrado
+  function columnas(W, H) {
+    const margen = Math.round(10 + (W - ANCHO) / 3), cx = W / 2 + 4;
+    const tablero = { x: cx - LADO / 2, y: Math.round((H - LADO) / 2), lado: LADO };
+    const panel = { x: margen, y: Math.max(12, Math.round((H - PANEL_ALTO) / 2) - PIE), w: PANEL, h: PANEL_ALTO, cx: margen + PANEL / 2 };
+    const equipoX = W - margen - EQUIPO;
+    const ayudas = { x: Math.round((tablero.x + LADO + BANDEJA + equipoX) / 2), y: H / 2 };
+    return { cx, margen, tablero, panel, equipoX, ayudas };
+  }
+
+  // el panel de la izquierda: la barra de recursos en dos filas, el título con sus estrellas, el aviso y los toques
+  const marcador = ({ x, y, w, h, cx }) => ({
+    x, y, w, alto: h,
+    barra: { x: cx, y: y + 38, y2: y + 120, maximo: w - 12 },
+    titulo: { x: cx, y: y + 178, ancho: w - 20 },
+    estrellas: { x: cx - 30, paso: 30, y: y + 210 },
+    aviso: { x: cx, y: y + 236, ancho: w - 14 },
+    toques: { x: cx, dy: y + 228, centro: true },
+    contadores: { corazones: { x: cx, y: y + 38 }, monedas: { x: x + 52, y: y + 120 }, toques: { x: cx, y: y + 285 } },
+  });
+
+  // «Tu equipo» en columna: hasta 6 huecos, que se juntan y encogen para caber de alto
+  function equipo(x, H) {
+    const paso = nh => Math.min(96, Math.floor((H - 24) / nh));
+    const escala = nh => Math.min(0.75, (paso(nh) - 24) / 88);
+    const arriba = (nh, y0) => y0 - (paso(nh) * nh) / 2;
+    return {
+      x, w: EQUIPO, tituloX: null,
+      y: () => H / 2,
+      escala,
+      caja: (y0, conAyudas, nh) => ({ x, y: arriba(nh, y0) - 6, w: EQUIPO, h: paso(nh) * nh + 12 }),
+      hueco: (k, nh, y0) => [x + EQUIPO / 2, arriba(nh, y0) + k * paso(nh) + 44 * escala(nh) + 4],
+      pie: nh => ({ barra: Math.round(44 * escala(nh)) - 12, nombre: Math.round(44 * escala(nh)) + 10, tam: 17, cabe: EQUIPO - 8 }),
+      globo: top => Math.round((100 * top) / H),   // en qué parte de su alto se apoya el bocadillo de un hueco (así nunca se sale)
+    };
+  }
+
+  // el compañero que se asoma, más pequeño y en la esquina; lo que dice sale sobre él, dentro del panel, sin llegar al tablero
+  function asoma(panel) {
+    const bajo = panel.y + 330;   // por encima de la pausa
+    const globo = (a, ancho, alto, aire) => ({ x: panel.x - 2, y: Math.min(a.y + 20, bajo) - alto, w: Math.min(panel.w + 18, ancho + aire) });
+    return { alto: 150, linea: 150, nube: (a, ancho, alto) => globo(a, ancho, alto, 76), caja: (a, ancho, alto) => globo(a, ancho, alto, 32) };
+  }
+  const animador = (panel, H) => ({
+    sitio: () => ({ x: panel.x + 36, y: H - 34 }),
+    globo: (s, ancho) => ({ x: panel.x - 2, y: panel.y + 282, w: Math.min(panel.w + 18, ancho + 36), maximo: panel.w - 18 }),
+  });
+
+  function sitios(W, H) {
+    const C = columnas(W, H), { panel } = C;
+    return {
+      cx: C.cx, ancho: W,
+      lienzo: { w: W, h: H },
+      tablero: C.tablero,
+      marcador: marcador(panel),
+      equipo: equipo(C.equipoX, H),
+      ayudas: C.ayudas,
+      asoma: asoma(panel),
+      animador: animador(panel, H),
+      // dónde van los botones HTML (css/apaisado.css): las ayudas, la pausa, «Tu equipo» y el «Saltar» de las prácticas
+      css: {
+        '--pp-ay-x': C.ayudas.x + 'px', '--pp-ay-y': C.ayudas.y + 'px', '--pp-pa-x': panel.cx + 'px', '--pp-pa-y': panel.y + 372 + 'px',
+        '--pp-eq-x': C.equipoX + 'px', '--pp-saltar-x': C.ayudas.x + 'px',
+        '--pp-lola-z': String(Math.min(H / 960, (C.tablero.x - BANDEJA - 14) / 400)),
+      },
+    };
+  }
+
+  // los avisos que flotan: en el centro del tablero; el del corazón, junto a los corazones. Los vuelos hacen arcos más bajos y no se salen
+  function avisos(W, H) {
+    const { cx, panel } = columnas(W, H);
+    return {
+      x: cx, ancho: W, alto: H,
+      y: { corazones: panel.y + 96, medio: H / 2 - 30, abajo: H / 2 + 5, bajo: H / 2 + 30, monedas: H / 2 + 60 },
+      xDe: { corazones: panel.cx },
+      cura: { desde: panel.x + 20, hasta: panel.x + panel.w - 20, y: panel.y + 38 },
+      arco: 60, salto: 80,
+      techo: 60,   // lo más arriba que empieza el letrero del combo, para que su palabra COMBO no se corte
+    };
+  }
+
+  // el fondo de los mundos es vertical: nítido, centrado y a todo el alto (lo de los lados lo pone js/comun/dibujo/fondo-apaisado.js)
+  const fondo = (W, H, iw, ih) => ({ x: (W - (H * iw) / ih) / 2, y: 0, w: (H * iw) / ih, h: H });
+
+  return { lienzo, sitios, avisos, fondo };
+})());
+
+;
+// Fans of Pop · LA DISPOSICIÓN (dominio puro, tarea 939): qué forma toca, cuánto mide el lienzo y dónde va cada cosa de la sala de un nivel
+// según la forma de la pantalla: la vertical (540 de ancho) y la apaisada de PC y tableta (disposicion-apaisada-reglas.js). Otra forma se
+// añade como una entrada más en FORMAS, sin ifs en quien dibuja.
 'use strict';
 const PP_DISPOSICION = Object.freeze((() => {
   // el lado del tablero: el de siempre y, con 7x7 o más, algo más grande para que cada burbuja se toque cómoda en el móvil (tarea #152, nodo A6)
   const lado = n => (n >= 7 ? 470 : 440);
   const congela = o => { for (const v of Object.values(o)) if (v && typeof v === 'object') congela(v); return Object.freeze(o); };
+
+  /* ---------- qué forma toca ---------- */
+  const APAISADAS = Object.freeze(['sala']);   // las pantallas que ya saben ponerse apaisadas
+  const PROPORCION = 1.25, ALTO_MINIMO = 600;
+  // apaisada solo para probadores, fuera de la app, en una pantalla ancha y alta (un móvil tumbado no llega), y sin duelo por turnos
+  function forma({ ancho, alto, app, pantalla, nim, pruebas }) {
+    const quien = pruebas && !app, cabe = alto >= ALTO_MINIMO && ancho / alto >= PROPORCION;
+    return quien && cabe && APAISADAS.includes(pantalla) && !nim ? 'apaisada' : 'vertical';
+  }
 
   /* ---------- la forma vertical ---------- */
   const ANCHO = 540, ALTO = 960, ALTO_MAX = 1170, MARGEN = 20;
@@ -5691,8 +5809,22 @@ const PP_DISPOSICION = Object.freeze((() => {
       x: MARGEN, w: W - 2 * MARGEN, sube: 22, alto: 178, altoConAyudas: 160, tituloX: cx, tituloDy: -2,
       y: (tablero, conAyudas) => tablero.y + tablero.lado + (conAyudas ? 160 : 60),
       escala,
+      caja: (y0, conAyudas) => ({ x: MARGEN, y: y0 - 22, w: W - 2 * MARGEN, h: conAyudas ? 160 : 178 }),   // el panel de detrás
       hueco: (k, nh, y0) => [cx + (k - (nh - 1) / 2) * PASO * escala(nh), y0 + 62],
+      pie: nh => ({ barra: 32, nombre: 62, tam: 19, cabe: 100 * escala(nh) }),   // bajo el centro de cada hueco: su barra y su nombre
     };
+  };
+  // el compañero que se asoma por la esquina de abajo a la izquierda: su alto, el ancho de una línea y dónde sale lo que dice (con la nube
+  // de Yoshi o, sin ella, con un bocadillo)
+  const asomaVertical = W => ({
+    alto: 210, linea: 280,
+    nube: (a, ancho, alto) => { const x = a.x + a.w - 6; return { x, y: a.y + a.h * 0.55 - alto * 0.62, w: Math.min(470, ancho + 76, W - 4 - x) }; },
+    caja: (a, ancho, alto) => ({ x: a.x + a.w + 10, y: a.y + a.h * 0.62 - alto / 2, w: Math.min(400, ancho + 32) }),
+  });
+  // el compañero pequeño, encima de la esquina de arriba a la izquierda del tablero, con su bocadillo a la derecha
+  const ANIMADOR_VERTICAL = {
+    sitio: (tablero, lado) => ({ x: tablero.x + lado * 0.55, y: tablero.y - lado * 0.42 }),
+    globo: (s, ancho) => ({ x: s.x + 50, y: s.y - 24, w: Math.min(380, ancho + 36) }),
   };
   function vertical(W, H, n) {
     const L = lado(n), cx = W / 2;
@@ -5705,6 +5837,8 @@ const PP_DISPOSICION = Object.freeze((() => {
       marcador: marcadorVertical(cx, W),
       equipo: equipoVertical(cx, W),
       ayudas: { y: tablero.y + tablero.lado },   // el borde de abajo del tablero
+      asoma: asomaVertical(W),
+      animador: ANIMADOR_VERTICAL,
     };
   }
 
@@ -5716,8 +5850,16 @@ const PP_DISPOSICION = Object.freeze((() => {
   });
 
   /* ---------- por forma ---------- */
-  const VERTICAL = Object.freeze({ lienzo: lienzoVertical, sitios: vertical, avisos: avisosVertical, camino: (W, H) => ppCaminoVertical(W, H) });
-  const FORMAS = Object.freeze(Object.assign(Object.create(null), { vertical: VERTICAL }));   // sin prototipo: 'toString' no es una forma
+  const camino = (W, H) => ppCaminoVertical(W, H);
+  const VERTICAL = Object.freeze({ lienzo: lienzoVertical, sitios: vertical, avisos: avisosVertical, camino, fondo: () => null });   // fondo: ocupa el lienzo entero
+  const APAISADA = Object.freeze({
+    lienzo: o => PP_APAISADA_REGLAS.lienzo(o),
+    sitios: (W, H) => PP_APAISADA_REGLAS.sitios(W, H),
+    avisos: (W, H) => PP_APAISADA_REGLAS.avisos(W, H),
+    fondo: (W, H, iw, ih) => PP_APAISADA_REGLAS.fondo(W, H, iw, ih),
+    camino,   // el camino aún no se pone apaisado: esto solo lo usan su noche y sus brasas sobre el fondo de un nivel
+  });
+  const FORMAS = Object.freeze(Object.assign(Object.create(null), { vertical: VERTICAL, apaisada: APAISADA }));   // sin prototipo: 'toString' no es una forma
   function deForma(forma) {
     if (FORMAS[forma]) return FORMAS[forma];
     const e = new Error('PP_DISPOSICION: forma desconocida: ' + forma);
@@ -5743,7 +5885,9 @@ const PP_DISPOSICION = Object.freeze((() => {
       return visto.v;
     };
   }
-  return { lado, lienzo, sitios, de, avisos: porVista('avisos'), camino: porVista('camino') };
+  // dónde va nítido un fondo de `iw` x `ih` que no llena el lienzo, o null si lo llena
+  const fondo = ({ forma = 'vertical', W = ANCHO, H = ALTO }, iw, ih) => deForma(forma).fondo(W, H, iw, ih);
+  return { lado, forma, lienzo, sitios, de, fondo, avisos: porVista('avisos'), camino: porVista('camino') };
 })());
 
 ;
@@ -5920,9 +6064,10 @@ Object.assign(THROTTLE, { ppVoz: 30 });
 // (empieza, habla, toca) y pintar.js (pinta, encima del marcador).
 'use strict';
 const PP_ASOMA = (() => {
-  const FOTOS = 12, FPS = 10, ALTO = 210, ENTRA = 0.45, SALE = 0.3, QUEDA = 6, ASOMA = 0.65, LETRAS = 28, VIDA = 1.5, MAXLINEA = 280;   // ASOMA: qué parte de su ancho se ve · LETRAS por segundo del bocadillo · MAXLINEA: ancho de una línea del bocadillo · VIDA de una cosita
+  const FOTOS = 12, FPS = 10, ENTRA = 0.45, SALE = 0.3, QUEDA = 6, ASOMA = 0.65, LETRAS = 28, VIDA = 1.5;   // ASOMA: qué parte de su ancho se ve · LETRAS por segundo del bocadillo · VIDA de una cosita
   const COSITAS = ['f-arcoiris', 'f-corazon', 'f-estrellita'];   // las que suelta al salir (dibujos de Yoshi de los fondos); al fastidiarse, f-gota
   const est = { id: null, fase: 'fuera', t0: 0, txt: '', dichas: 0, cositas: [], puf: -Infinity };
+  const sitio = T => PP_DISPOSICION.de(PP_V, T ? T.n : 3).asoma;   // su alto y dónde sale lo que dice (js/comun/disposicion/)
   const hoja = anim => est.id && PP_IMG['an-' + est.id + '-' + anim];
   const listo = () => !!(hoja('saluda') && hoja('fastidio'));
   // al empezar un tablero con compañero: pide sus dos hojas (si no han llegado) y lo deja fuera
@@ -5965,13 +6110,13 @@ const PP_ASOMA = (() => {
   function pintaPuf(c, T, t) {
     const im = PP_IMG['as-puf'], k = (t - est.puf) / 0.6;
     if (!im || !(k >= 0 && k < 1)) return;
-    const lado = 120 * (0.7 + 0.5 * k), s = lado / im.width;
+    const lado = 120 * (0.7 + 0.5 * k), s = lado / im.width, ALTO = sitio(T).alto;
     c.save(); c.globalAlpha = 1 - k * k;
     c.drawImage(im, 8 - lado * 0.2, PP_V.H - ALTO * 0.75 - im.height * s / 2, lado, im.height * s); c.restore();
   }
   // la caja { x, y, w, h } del dibujo en el lienzo: la esquina de abajo a la izquierda, asomando ASOMA de su ancho
   function caja(T, t) {
-    const im = hoja(est.fase === 'fastidio' ? 'fastidio' : 'saluda');
+    const im = hoja(est.fase === 'fastidio' ? 'fastidio' : 'saluda'), ALTO = sitio(T).alto;
     const w = im.width / FOTOS * ALTO / im.height, pasa = t - est.t0;
     const suave = k => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3;
     const dentro = est.fase === 'entra' ? suave(pasa / ENTRA) : est.fase === 'sale' ? 1 - suave(pasa / SALE) : 1;
@@ -5987,7 +6132,7 @@ const PP_ASOMA = (() => {
     const fw = im.width / FOTOS, tiembla = anim === 'fastidio' ? Math.sin(t * 60) * 3 : 0;
     c.drawImage(im, k * fw, 0, fw, im.height, a.x + tiembla, a.y, a.w, a.h);
     pintaCositas(c, a, t);
-    if (est.fase === 'saluda' && est.txt) bocadillo(c, a, t);
+    if (est.fase === 'saluda' && est.txt) bocadillo(c, T, a, t);
   }
   // corta `txt` en líneas que no pasen de `max` píxeles (con la letra ya puesta en c); una palabra sola demasiado larga va entera
   function parte(c, txt, max) {
@@ -5999,12 +6144,12 @@ const PP_ASOMA = (() => {
     return lineas;
   }
   // el bocadillo blanco de borde rosa (como el de Lola) a la derecha de su cara, con la colita hacia él
-  function bocadillo(c, a, t) {
+  function bocadillo(c, T, a, t) {
     const n = Math.min(est.txt.length, Math.floor((t - est.t0) * LETRAS));
     for (; est.dichas < n; est.dichas++) play('ppVoz', ppVozTono(est.id), est.txt[est.dichas]);   // el «bli bli» de cada letra nueva
     c.save();
     c.font = `700 ${Math.round(22 * PP_LETRA)}px ${PP_FUENTE}`; c.textAlign = 'left'; c.textBaseline = 'middle';
-    const lineas = parte(c, est.txt, MAXLINEA), tw = Math.max(...lineas.map(l => c.measureText(l).width)), alto = 26 * PP_LETRA, nube = PP_IMG['as-bocadillo'];
+    const S = sitio(T), lineas = parte(c, est.txt, S.linea), tw = Math.max(...lineas.map(l => c.measureText(l).width)), alto = 26 * PP_LETRA, nube = PP_IMG['as-bocadillo'];
     // escribe las `n` primeras letras repartidas por las líneas, centradas en (cx, cy)
     const escribe = (cx, cy, izq) => {
       let quedan = n;
@@ -6012,11 +6157,11 @@ const PP_ASOMA = (() => {
     };
     const extra = (lineas.length - 1) * alto;
     if (nube) {   // la nube blandita de Yoshi (elegida por Pepins el 13-12), estirada al tamaño de la frase; su colita, abajo a la izquierda, mira al compañero
-      const x = a.x + a.w - 6, w = Math.min(470, tw + 76, PP_V.W - 4 - x), h = 84 + extra * 1.3, y = a.y + a.h * 0.55 - h * 0.62;
+      const h = 84 + extra * 1.3, { x, y, w } = S.nube(a, tw, h);
       c.drawImage(nube, x, y, w, h);
       c.fillStyle = '#5a2a4a'; escribe(x + w / 2, y + h * 0.49);   // el centro entre el borde rosa de arriba y el de abajo, sin la colita (medido sobre la captura de Pepins del 16-12; tarea 901)
     } else {
-      const w = Math.min(400, tw + 32), h = 46 + extra, x = a.x + a.w + 10, y = a.y + a.h * 0.62 - h / 2;
+      const h = 46 + extra, { x, y, w } = S.caja(a, tw, h);
       c.fillStyle = '#fff'; c.strokeStyle = '#ff7ac0'; c.lineWidth = 4; c.lineJoin = 'round';
       c.beginPath(); c.roundRect(x, y, w, h, 16); c.moveTo(x, y + h * 0.5 - 8); c.lineTo(x - 12, y + h * 0.5); c.lineTo(x, y + h * 0.5 + 8); c.fill(); c.stroke();
       c.fillStyle = '#5a2a4a'; escribe(0, y + h / 2 + 1, x + 16);
@@ -6073,7 +6218,7 @@ const PP_TABLERO_VIDA = (() => {
     }
   }
   // dónde se asoma el compañero: encima de la esquina de arriba a la izquierda del tablero (mira a la derecha, hacia las burbujas)
-  function compSitio(T) { const b = ppGeomBase(T.n); return { x: b.x + LADO * 0.55, y: b.y - LADO * 0.42 }; }
+  const compSitio = T => ppSitios(T.n).animador.sitio(ppGeomBase(T.n), LADO);
   // el bocadillo (como el de Lola): `txt` ya dicho en el idioma de la partida, y `pista`, la burbuja a la que apunta la manita (-1: ninguna)
   function habla(txt, pista) { est.bocadillo = { txt, pista, t0: ahora() }; est.salto = ahora(); play('ppPista'); }
   // al tocarlo: la pista de lo que falta (una por nivel y nunca en Difícil ni Pesadilla, Pepins 15-12); si no toca, una frase de ánimo
@@ -6108,10 +6253,10 @@ const PP_TABLERO_VIDA = (() => {
     if (!b || !R.vivo(b.t0, t)) { est.bocadillo = null; return; }
     c.save();
     c.font = `700 ${Math.round(24 * PP_LETRA)}px ${PP_FUENTE}`; c.textAlign = 'left'; c.textBaseline = 'middle';
-    const w = Math.min(380, c.measureText(b.txt).width + 36), h = 48, x = s.x + LADO * 0.5 + 12, y = s.y - h / 2;
+    const { x, y, w, maximo } = ppSitios(T.n).animador.globo(s, c.measureText(b.txt).width), h = 48;
     c.fillStyle = '#fff'; c.strokeStyle = '#ff7ac0'; c.lineWidth = 4; c.lineJoin = 'round';
     c.beginPath(); c.roundRect(x, y, w, h, 16); c.moveTo(x, y + h * 0.5 - 8); c.lineTo(x - 12, y + h * 0.5); c.lineTo(x, y + h * 0.5 + 8); c.fill(); c.stroke();
-    c.fillStyle = '#5a2a4a'; c.fillText(b.txt, x + 18, y + h / 2 + 1);
+    c.fillStyle = '#5a2a4a'; c.fillText(b.txt, x + 18, y + h / 2 + 1, maximo);
     c.restore();
     if (b.pista >= 0 && T.sol.has(b.pista)) { const [mx, my] = ppCentro(ppGeom(T.n), b.pista); ppMano(c, mx, my, t); }
   }
@@ -6283,7 +6428,7 @@ function ppPintaFondo(c, k, t, noche = false, flota = null) {
   // el fondo de noche (difícil) o de Pesadilla pintado por Yoshi, si ya llegó (js/comun/dibujo/yoshi-nuevo.js: nocheDe): el mismo dibujo con cosas añadidas
   const nocheImg = noche ? PP_IMG[k + (noche === 2 ? '-pesadilla' : '-dificil')] : null;
   const im = PP_FONDO_ENCUADRE.de(k, nocheImg || PP_IMG[k]);   // algunos mundos, recolocados para que el camino no tape el dibujo (tarea 761)
-  if (im) { c.imageSmoothingEnabled = PP_LISO && !PP_YOSHI.esPixel(k); c.drawImage(im, 0, 0, PP_V.W, PP_V.H); }   // un mundo píxel, sin suavizado
+  if (im) ppPintaDibujoFondo(c, im, PP_LISO && !PP_YOSHI.esPixel(k));   // un mundo píxel, sin suavizado
   else {
     const gr = c.createLinearGradient(0, 0, 0, PP_V.H); gr.addColorStop(0, k === 'fondo-jefe' ? '#ffe3a8' : '#ffd1ec'); gr.addColorStop(1, k === 'fondo-jefe' ? '#ffb8d0' : '#c8f0ff');
     c.fillStyle = gr; c.fillRect(0, 0, PP_V.W, PP_V.H);
@@ -6291,6 +6436,12 @@ function ppPintaFondo(c, k, t, noche = false, flota = null) {
   if (!nocheImg) { if (noche === 2) ppRojo(c, t); else if (noche) ppNoche(c, t); }   // sin dibujo de Yoshi: difícil, de noche por código · pesadilla, en rojo
   if (!PP_AHORRO.flotantes()) return;   // «Ahorro de batería»: el fondo, solo con su dibujo (js/comun/partida/ahorro-juego.js)
   ppPintaFlotantes(c, k, t, PP_FONDO_AGUA.avanza(t), flota);
+}
+// el dibujo a lienzo entero o, apaisado, compuesto con sus costados difuminados (js/comun/dibujo/fondo-apaisado.js)
+function ppPintaDibujoFondo(c, im, liso) {
+  const r = PP_V.forma === 'apaisada' ? PP_DISPOSICION.fondo(PP_V, im.width, im.height) : null;
+  if (r) { PP_FONDO_APAISADO.pinta(c, im, r, liso); return; }
+  c.imageSmoothingEnabled = liso; c.drawImage(im, 0, 0, PP_V.W, PP_V.H);
 }
 // dónde está la figura `k2` a la hora `t` y su tamaño (`o`: lo que la mueve el agua); también lo usa el toque de js/comun/dibujo/tablero-vida.js
 function ppFlotantePos(k2, t, o) {

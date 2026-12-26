@@ -21,6 +21,7 @@ const PP_VIDEO_GRABA = (() => {
     const formato = tipo(); if (!formato) throw new Error('este móvil no graba vídeo del juego');
     let video = null, destino = null;
     try {
+      PP_APAISADO.fijaVertical(true);   // el vídeo es siempre vertical, también en PC (tarea 939)
       encoge();
       video = PP_CV.captureStream(30); destino = sonido();
       if (destino) destino.stream.getAudioTracks().forEach(p => video.addTrack(p));
@@ -36,6 +37,7 @@ const PP_VIDEO_GRABA = (() => {
     } finally {
       if (destino) master.disconnect(destino);
       if (video) video.getVideoTracks().forEach(p => p.stop());
+      PP_APAISADO.fijaVertical(false);
       ppAjusta();
     }
   }

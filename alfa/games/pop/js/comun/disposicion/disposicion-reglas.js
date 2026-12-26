@@ -1,10 +1,20 @@
-// Fans of Pop · LA DISPOSICIÓN (dominio puro, tarea 939): cuánto mide el lienzo y dónde va cada cosa de la sala de un nivel según la forma de la
-// pantalla. De momento solo la forma vertical (540 de ancho); otra forma se añade como una entrada más en FORMAS, sin ifs en quien dibuja.
+// Fans of Pop · LA DISPOSICIÓN (dominio puro, tarea 939): qué forma toca, cuánto mide el lienzo y dónde va cada cosa de la sala de un nivel
+// según la forma de la pantalla: la vertical (540 de ancho) y la apaisada de PC y tableta (disposicion-apaisada-reglas.js). Otra forma se
+// añade como una entrada más en FORMAS, sin ifs en quien dibuja.
 'use strict';
 const PP_DISPOSICION = Object.freeze((() => {
   // el lado del tablero: el de siempre y, con 7x7 o más, algo más grande para que cada burbuja se toque cómoda en el móvil (tarea #152, nodo A6)
   const lado = n => (n >= 7 ? 470 : 440);
   const congela = o => { for (const v of Object.values(o)) if (v && typeof v === 'object') congela(v); return Object.freeze(o); };
+
+  /* ---------- qué forma toca ---------- */
+  const APAISADAS = Object.freeze(['sala']);   // las pantallas que ya saben ponerse apaisadas
+  const PROPORCION = 1.25, ALTO_MINIMO = 600;
+  // apaisada solo para probadores, fuera de la app, en una pantalla ancha y alta (un móvil tumbado no llega), y sin duelo por turnos
+  function forma({ ancho, alto, app, pantalla, nim, pruebas }) {
+    const quien = pruebas && !app, cabe = alto >= ALTO_MINIMO && ancho / alto >= PROPORCION;
+    return quien && cabe && APAISADAS.includes(pantalla) && !nim ? 'apaisada' : 'vertical';
+  }
 
   /* ---------- la forma vertical ---------- */
   const ANCHO = 540, ALTO = 960, ALTO_MAX = 1170, MARGEN = 20;
@@ -32,8 +42,22 @@ const PP_DISPOSICION = Object.freeze((() => {
       x: MARGEN, w: W - 2 * MARGEN, sube: 22, alto: 178, altoConAyudas: 160, tituloX: cx, tituloDy: -2,
       y: (tablero, conAyudas) => tablero.y + tablero.lado + (conAyudas ? 160 : 60),
       escala,
+      caja: (y0, conAyudas) => ({ x: MARGEN, y: y0 - 22, w: W - 2 * MARGEN, h: conAyudas ? 160 : 178 }),   // el panel de detrás
       hueco: (k, nh, y0) => [cx + (k - (nh - 1) / 2) * PASO * escala(nh), y0 + 62],
+      pie: nh => ({ barra: 32, nombre: 62, tam: 19, cabe: 100 * escala(nh) }),   // bajo el centro de cada hueco: su barra y su nombre
     };
+  };
+  // el compañero que se asoma por la esquina de abajo a la izquierda: su alto, el ancho de una línea y dónde sale lo que dice (con la nube
+  // de Yoshi o, sin ella, con un bocadillo)
+  const asomaVertical = W => ({
+    alto: 210, linea: 280,
+    nube: (a, ancho, alto) => { const x = a.x + a.w - 6; return { x, y: a.y + a.h * 0.55 - alto * 0.62, w: Math.min(470, ancho + 76, W - 4 - x) }; },
+    caja: (a, ancho, alto) => ({ x: a.x + a.w + 10, y: a.y + a.h * 0.62 - alto / 2, w: Math.min(400, ancho + 32) }),
+  });
+  // el compañero pequeño, encima de la esquina de arriba a la izquierda del tablero, con su bocadillo a la derecha
+  const ANIMADOR_VERTICAL = {
+    sitio: (tablero, lado) => ({ x: tablero.x + lado * 0.55, y: tablero.y - lado * 0.42 }),
+    globo: (s, ancho) => ({ x: s.x + 50, y: s.y - 24, w: Math.min(380, ancho + 36) }),
   };
   function vertical(W, H, n) {
     const L = lado(n), cx = W / 2;
@@ -46,6 +70,8 @@ const PP_DISPOSICION = Object.freeze((() => {
       marcador: marcadorVertical(cx, W),
       equipo: equipoVertical(cx, W),
       ayudas: { y: tablero.y + tablero.lado },   // el borde de abajo del tablero
+      asoma: asomaVertical(W),
+      animador: ANIMADOR_VERTICAL,
     };
   }
 
@@ -57,8 +83,16 @@ const PP_DISPOSICION = Object.freeze((() => {
   });
 
   /* ---------- por forma ---------- */
-  const VERTICAL = Object.freeze({ lienzo: lienzoVertical, sitios: vertical, avisos: avisosVertical, camino: (W, H) => ppCaminoVertical(W, H) });
-  const FORMAS = Object.freeze(Object.assign(Object.create(null), { vertical: VERTICAL }));   // sin prototipo: 'toString' no es una forma
+  const camino = (W, H) => ppCaminoVertical(W, H);
+  const VERTICAL = Object.freeze({ lienzo: lienzoVertical, sitios: vertical, avisos: avisosVertical, camino, fondo: () => null });   // fondo: ocupa el lienzo entero
+  const APAISADA = Object.freeze({
+    lienzo: o => PP_APAISADA_REGLAS.lienzo(o),
+    sitios: (W, H) => PP_APAISADA_REGLAS.sitios(W, H),
+    avisos: (W, H) => PP_APAISADA_REGLAS.avisos(W, H),
+    fondo: (W, H, iw, ih) => PP_APAISADA_REGLAS.fondo(W, H, iw, ih),
+    camino,   // el camino aún no se pone apaisado: esto solo lo usan su noche y sus brasas sobre el fondo de un nivel
+  });
+  const FORMAS = Object.freeze(Object.assign(Object.create(null), { vertical: VERTICAL, apaisada: APAISADA }));   // sin prototipo: 'toString' no es una forma
   function deForma(forma) {
     if (FORMAS[forma]) return FORMAS[forma];
     const e = new Error('PP_DISPOSICION: forma desconocida: ' + forma);
@@ -84,5 +118,7 @@ const PP_DISPOSICION = Object.freeze((() => {
       return visto.v;
     };
   }
-  return { lado, lienzo, sitios, de, avisos: porVista('avisos'), camino: porVista('camino') };
+  // dónde va nítido un fondo de `iw` x `ih` que no llena el lienzo, o null si lo llena
+  const fondo = ({ forma = 'vertical', W = ANCHO, H = ALTO }, iw, ih) => deForma(forma).fondo(W, H, iw, ih);
+  return { lado, forma, lienzo, sitios, de, fondo, avisos: porVista('avisos'), camino: porVista('camino') };
 })());

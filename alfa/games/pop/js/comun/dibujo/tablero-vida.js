@@ -34,7 +34,7 @@ const PP_TABLERO_VIDA = (() => {
     }
   }
   // dónde se asoma el compañero: encima de la esquina de arriba a la izquierda del tablero (mira a la derecha, hacia las burbujas)
-  function compSitio(T) { const b = ppGeomBase(T.n); return { x: b.x + LADO * 0.55, y: b.y - LADO * 0.42 }; }
+  const compSitio = T => ppSitios(T.n).animador.sitio(ppGeomBase(T.n), LADO);
   // el bocadillo (como el de Lola): `txt` ya dicho en el idioma de la partida, y `pista`, la burbuja a la que apunta la manita (-1: ninguna)
   function habla(txt, pista) { est.bocadillo = { txt, pista, t0: ahora() }; est.salto = ahora(); play('ppPista'); }
   // al tocarlo: la pista de lo que falta (una por nivel y nunca en Difícil ni Pesadilla, Pepins 15-12); si no toca, una frase de ánimo
@@ -69,10 +69,10 @@ const PP_TABLERO_VIDA = (() => {
     if (!b || !R.vivo(b.t0, t)) { est.bocadillo = null; return; }
     c.save();
     c.font = `700 ${Math.round(24 * PP_LETRA)}px ${PP_FUENTE}`; c.textAlign = 'left'; c.textBaseline = 'middle';
-    const w = Math.min(380, c.measureText(b.txt).width + 36), h = 48, x = s.x + LADO * 0.5 + 12, y = s.y - h / 2;
+    const { x, y, w, maximo } = ppSitios(T.n).animador.globo(s, c.measureText(b.txt).width), h = 48;
     c.fillStyle = '#fff'; c.strokeStyle = '#ff7ac0'; c.lineWidth = 4; c.lineJoin = 'round';
     c.beginPath(); c.roundRect(x, y, w, h, 16); c.moveTo(x, y + h * 0.5 - 8); c.lineTo(x - 12, y + h * 0.5); c.lineTo(x, y + h * 0.5 + 8); c.fill(); c.stroke();
-    c.fillStyle = '#5a2a4a'; c.fillText(b.txt, x + 18, y + h / 2 + 1);
+    c.fillStyle = '#5a2a4a'; c.fillText(b.txt, x + 18, y + h / 2 + 1, maximo);
     c.restore();
     if (b.pista >= 0 && T.sol.has(b.pista)) { const [mx, my] = ppCentro(ppGeom(T.n), b.pista); ppMano(c, mx, my, t); }
   }

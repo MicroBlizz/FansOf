@@ -1027,6 +1027,7 @@ function ppIrA(p) {
   const antes = PP_PANT.actual;
   fire('pp-ir-a', p);   // antes de cambiar: un modo abierto se cierra si te vas a otra pantalla (la raid, js/modos/raid/adaptadores/puerto.js)
   PP_PANT.actual = p; PP_PANT.pausa = false;   // cambiar de pantalla acaba con la pausa (reporte 28: si no, el nivel se quedaba congelado)
+  fire('pp-cambia-pantalla', p);   // antes de colocar nada: la forma del lienzo (apaisada o de pie) sigue a la pantalla (js/comun/dibujo/apaisado.js, tarea 939)
   if (p !== 'sala' && p !== 'duelo') ppCortCancela();   // salir del nivel durante la cortinilla de un jefe la apaga
   if (p === 'titulo') ppMusica('menu'); else ppMusicaRuta();
   $pp('#pp-titulo').hidden = p !== 'titulo';
@@ -2486,7 +2487,9 @@ function ppExplicaAbre(k) {
   const est = (ppCole().tiene[id] || { est: 1 }).est;
   const c = ppPulsarAyuda(id, T) || PP_EXPLICA.cuando(ppFxNivel(id), { lo: T.lo, usado: !!T.habP && !ppHabLeQueda(T, id), veces: PP_HAB.usosDe(ppFxDe(id), PP_HAB_USOS_LO), carga: PP_P.carga[id] });
   const b = document.createElement('div');
-  b.id = 'pp-explica'; b.style.top = Math.round(y - 50 * ppEscalaEquipo()) + 'px'; b.style.setProperty('--pp-flecha', Math.round(x) + 'px');
+  const top = Math.round(y - 50 * ppEscalaEquipo()), E = ppSitios(T.n).equipo;
+  b.id = 'pp-explica'; b.style.top = top + 'px'; b.style.setProperty('--pp-flecha', Math.round(x) + 'px');
+  if (E.globo) b.style.setProperty('--pp-parte', E.globo(top));   // en columna sale a la izquierda del hueco (css/apaisado.css)
   b.innerHTML = `<h3>${tr(d.pasiva)} <span class="pp-explica-modo">${tr(T.lo ? 'Pesadilla' : T.nim ? 'Duelos' : 'Niveles')}</span></h3>
     <p><b>${tr(d.nombre)}</b> <span class="pp-explica-est">${'★'.repeat(est)}<i>${'★'.repeat(5 - est)}</i></span></p>
     <p>${c.hace ? tr(c.hace.texto, c.hace.datos) : tr(d.texto)}</p>
@@ -3257,6 +3260,7 @@ const PP_VIDEO_GRABA = (() => {
     const formato = tipo(); if (!formato) throw new Error('este móvil no graba vídeo del juego');
     let video = null, destino = null;
     try {
+      PP_APAISADO.fijaVertical(true);   // el vídeo es siempre vertical, también en PC (tarea 939)
       encoge();
       video = PP_CV.captureStream(30); destino = sonido();
       if (destino) destino.stream.getAudioTracks().forEach(p => video.addTrack(p));
@@ -3272,6 +3276,7 @@ const PP_VIDEO_GRABA = (() => {
     } finally {
       if (destino) master.disconnect(destino);
       if (video) video.getVideoTracks().forEach(p => p.stop());
+      PP_APAISADO.fijaVertical(false);
       ppAjusta();
     }
   }

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-12.js (construir, ADR 276): 31 archivos; la tabla de líneas va en games/pop/paquetes/juego-12.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-12.js (construir, ADR 276): 33 archivos; la tabla de líneas va en games/pop/paquetes/juego-12.js.lineas.json
 // Fans of Pop · RAID, la VENTANA DEL PREMIO de la burbuja sorpresa (adaptador de pantalla, tarea 626; boceto elegido por Pepins el 05-12-2026):
 // marco arcoíris, la burbuja sorpresa arriba, una ruleta de ~1,3 s que pasa por los premios y para en el ganado, el premio en grande y «¡Bien!».
 // · premio(indice, x, y): la llama el cobro (sorpresa-cobro.js) cuando el premio ya está pagado. Si llegan varias seguidas van EN COLA, una
@@ -2349,6 +2349,107 @@ const PP_ESCENARIO = document.getElementById('stage'), PP_UI = document.getEleme
 function ppLogico(e) { const r = PP_CV.getBoundingClientRect(); return [(e.clientX - r.left) / PP_V.sc, (e.clientY - r.top) / PP_V.sc]; }
 
 ;
+// Fans of Pop · LO APAISADO EN EL JUEGO (adaptador, tarea 939): pregunta a la disposición qué forma toca en la pantalla de ahora, viste
+// #pp-ui cuando es apaisada (css/apaisado.css) y, al cambiar de forma, limpia lo que guardaba sitios del lienzo de antes. El tamaño del
+// lienzo lo sigue poniendo ppAjusta (js/principal.js).
+'use strict';
+const PP_APAISADO = (() => {
+  let vertical = false;   // mientras se graba el vídeo de la jugada, que es vertical (js/comun/victoria/video-graba.js)
+  let puestas = [];       // las variables CSS que hay puestas en #pp-ui
+  const ahora = () => (vertical ? 'vertical' : PP_DISPOSICION.forma({
+    ancho: document.body.clientWidth, alto: document.body.clientHeight, app: typeof NUCLEO !== 'undefined' && !!NUCLEO.nativa,
+    pantalla: PP_PANT.actual, nim: !!(PP_P && PP_P.T && PP_P.T.nim), pruebas: ppEsPruebas(),
+  }));
+  // al cambiar de pantalla (ppIrA): el lienzo solo se toca si cambia la forma
+  function mira() { if (ahora() !== PP_V.forma) ppAjusta(); }
+  // las variables de la forma apaisada. Las ventanas siguen midiendo 960 de alto y se encogen enteras al alto del lienzo
+  function variables() {
+    const k = PP_V.H / 960;
+    return { ...ppSitios(3).css, '--pp-vent': String(k), '--pp-vent-w': PP_V.W / k + 'px' };
+  }
+  // ppAjusta, tras medir el lienzo: viste o desviste #pp-ui (en vertical y sin nada puesto, no toca nada)
+  function viste() {
+    const si = PP_V.forma === 'apaisada';
+    if (!si && !puestas.length) return;
+    for (const v of puestas) PP_UI.style.removeProperty(v);
+    const nuevas = si ? variables() : {};
+    puestas = Object.keys(nuevas);
+    for (const v of puestas) PP_UI.style.setProperty(v, nuevas[v]);
+    PP_UI.classList.toggle('pp-horizontal', si);
+    PP_ESCENARIO.classList.toggle('pp-horizontal', si);
+  }
+  // lo que guardaba sitios del lienzo de antes: chispas, textos, vuelos y ondas fuera; el gesto a medias se suelta y el zoom se recoloca.
+  // El tablero, los toques y el estado del nivel no se tocan
+  function limpia() {
+    Object.assign(PP_FX, { parts: [], textos: [], saltos: [], vuelos: [], ondas: [], combo: null, comboCola: [] });
+    PP_ATAQUE_FX.limpia();
+    PP_VISTA.cancela(); PP_ZOOM.cancela(); PP_ZOOM.recoloca();
+    ppExplicaCierra();
+    const T = PP_P && PP_P.T;
+    if (T && T.nim && T.nim.arrastre) ppDcCancela(T);
+  }
+  // al cambiar el tamaño de la ventana; los botones de encima de «Tu equipo» van en píxeles del lienzo y hay que volver a colocarlos
+  function redimensiona() {
+    const antes = PP_V.forma;
+    ppAjusta();
+    if (antes === 'apaisada' || PP_V.forma === 'apaisada') ppBarraAyudas();
+  }
+  function fijaVertical(si) { vertical = si; mira(); }
+  hook('pp-cambia-pantalla', mira);
+  return Object.freeze({ ahora, mira, viste, limpia, redimensiona, fijaVertical });
+})();
+
+;
+// Fans of Pop · EL FONDO EN APAISADO, provisional (tarea 939): el dibujo vertical del mundo, nítido y centrado a todo el alto, sobre él
+// mismo ampliado hasta llenar y difuminado, con la unión suave. Se compone UNA vez por dibujo y tamaño en un lienzo aparte; en cada
+// fotograma solo se copia. Lo pide ppPintaFondo (js/comun/dibujo/fondo.js).
+'use strict';
+const PP_FONDO_APAISADO = (() => {
+  let hecho = null;   // { im, w, h, x, lienzo }
+  const lienzo = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+  // el nítido, con los dos costados fundidos en transparente
+  function nitido(im, w, h, funde, liso) {
+    const cv = lienzo(w, h), g = cv.getContext('2d'), parte = funde / w;
+    g.imageSmoothingEnabled = liso;
+    g.drawImage(im, 0, 0, w, h);
+    const velo = g.createLinearGradient(0, 0, w, 0);
+    for (const [p, a] of [[0, 0], [parte, 1], [1 - parte, 1], [1, 0]]) velo.addColorStop(p, `rgba(0,0,0,${a})`);
+    g.globalCompositeOperation = 'destination-in'; g.fillStyle = velo; g.fillRect(0, 0, w, h);
+    return cv;
+  }
+  // `im` difuminado sin `filter`, que Safari no tiene en el lienzo: se encoge a mitades hasta quedar en nada y se vuelve a ampliar a dobles
+  function borroso(im) {
+    const pasa = (de, w, h) => {
+      const cv = lienzo(Math.max(1, Math.round(w)), Math.max(1, Math.round(h))), g = cv.getContext('2d');
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+      g.drawImage(de, 0, 0, cv.width, cv.height);
+      return cv;
+    };
+    let cv = im;
+    while (cv.width > 40) cv = pasa(cv, cv.width / 2, cv.height / 2);
+    while (cv.width < 320) cv = pasa(cv, cv.width * 2, cv.height * 2);
+    return cv;
+  }
+  // w x h: los píxeles del lienzo de verdad; k: píxeles por unidad de diseño
+  function compone(im, r, liso, w, h, k) {
+    const cv = lienzo(w, h), g = cv.getContext('2d');
+    const amplia = Math.max(w / im.width, h / im.height) * 1.1;   // algo más: los costados no repiten el nítido a la misma escala
+    const aw = im.width * amplia, ah = im.height * amplia, nw = Math.round(r.w * k);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(borroso(im), (w - aw) / 2, (h - ah) / 2, aw, ah);
+    g.drawImage(nitido(im, nw, h, Math.min(48 * k, nw / 6), liso), Math.round(r.x * k), 0);
+    return cv;
+  }
+  function pinta(c, im, r, liso) {
+    const w = PP_CV.width, h = PP_CV.height;
+    if (!hecho || hecho.im !== im || hecho.w !== w || hecho.h !== h || hecho.x !== r.x) hecho = { im, w, h, x: r.x, lienzo: compone(im, r, liso, w, h, w / PP_V.W) };
+    c.imageSmoothingEnabled = true;
+    c.drawImage(hecho.lienzo, 0, 0, PP_V.W, PP_V.H);
+  }
+  return Object.freeze({ pinta });
+})();
+
+;
 // Fans of Pop · EMPEZAR: JUGAR y SEGUIR de la portada (y el enlace de corazones): limpia lo pintado, sigue el camino guardado o empieza uno
 // nuevo y va al camino; en una partida nueva entra directo en el nivel 1 (tarea #140).
 'use strict';
@@ -2366,8 +2467,11 @@ function ppEmpieza(seguir) {
 'use strict';
 
 function ppAjusta() {
-  const bw = document.body.clientWidth, bh = document.body.clientHeight, estrecho = bw < 600, pad = estrecho ? 0 : 24;
-  const { W: LW, H: LH } = PP_DISPOSICION.lienzo({ forma: PP_V.forma, estrecho, bw, bh });   // lo que mide el lienzo (js/comun/disposicion/disposicion-reglas.js)
+  const forma = PP_APAISADO.ahora(), bw = document.body.clientWidth, bh = document.body.clientHeight, estrecho = bw < 600;
+  const pad = estrecho || forma === 'apaisada' ? 0 : 24;   // apaisado llena la ventana: sin margen ni marco de móvil
+  const { W: LW, H: LH } = PP_DISPOSICION.lienzo({ forma, estrecho, bw, bh });   // lo que mide el lienzo (js/comun/disposicion/disposicion-reglas.js)
+  const cambia = forma !== PP_V.forma || (forma === 'apaisada' && (LW !== PP_V.W || LH !== PP_V.H));
+  PP_V.forma = forma;
   let w = bw - pad * 2, h = (w * LH) / LW;
   if (h > bh - pad * 2) { h = bh - pad * 2; w = (h * LW) / LH; }
   w = Math.max(200, Math.floor(w)); h = Math.floor((w * LH) / LW);
@@ -2378,6 +2482,8 @@ function ppAjusta() {
   PP_UI.style.setProperty('--pp-bajo-tablero', ppSitios(3).ayudas.y + 'px');   // el borde de abajo del tablero, para las ayudas (tareas #129 y #269)
   PP_UI.classList.toggle('pp-crea-corto', LH < 1080);   // en pantallas cortas, más juntos
   PP_UI.style.setProperty('--pp-bajo-tarjeta', ppCortTarjetaY(LH) + PP_CORT_TARJETA_ALTO + 24 + 'px');   // ¡A JUGAR!, pegado bajo «Así se gana» (tarea #269)
+  PP_APAISADO.viste();
+  if (cambia) PP_APAISADO.limpia();
 }
 /* ---------- los toques ---------- */
 PP_CV.addEventListener('pointerdown', e => {
@@ -2490,7 +2596,7 @@ function ppArranque() {
   const salio = ppRevisaDentro();   // si se cerró el juego a media partida (después de tocar), se pierde ese corazón
   const imagenes = PP_CARGA.arranca();   // la primera tanda de dibujos, que ya va en marcha desde js/comun/partida/carga-dibujos.js; la segunda sigue por detrás (tarea 153)
   ppAjusta();
-  window.addEventListener('resize', ppAjusta);
+  window.addEventListener('resize', PP_APAISADO.redimensiona);
   if (typeof hook === 'function') hook('ahorro', ppAjusta);   // «Ahorro de batería» en caliente: el lienzo se rehace con su densidad
   $pp('#pp-jugar').onclick = () => ppEmpieza(false);
   $pp('#pp-seguir').onclick = () => ppEmpieza(true);

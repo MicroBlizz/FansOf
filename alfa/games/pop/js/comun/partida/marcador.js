@@ -24,13 +24,13 @@ function ppToquesEnBurbujitas(limite, toques) {
 // Las burbujitas, alineadas a la derecha en xDer (el borde de la última), la primera fila en y0. Las gastadas, hundidas: más
 // pequeñas, oscuras y sin brillo; las que quedan, levantadas y con brillo. Cada una del color de una fila del tablero (PP_FILAS).
 const PP_BURBUJITA = Object.freeze({ r: 8, paso: 19, salto: 20 });
-function ppPintaToquesBurbujitas(c, filas, xDer, y0, borde) {
+function ppPintaToquesBurbujitas(c, filas, xDer, y0, borde, centro = false) {
   const { r, paso, salto } = PP_BURBUJITA;
   let k = 0;
-  filas.forEach((fila, f) => fila.forEach((estado, j) => {
-    const x = xDer - r - (fila.length - 1 - j) * paso, y = y0 + f * salto;
-    ppBurbujita(c, x, y, r, PP_FILAS[k++ % PP_FILAS.length], estado === 'queda', borde);
-  }));
+  filas.forEach((fila, f) => {
+    const der = centro ? xDer + ((fila.length - 1) * paso) / 2 + r : xDer;   // `centro`: xDer es el centro de cada fila
+    fila.forEach((estado, j) => ppBurbujita(c, der - r - (fila.length - 1 - j) * paso, y0 + f * salto, r, PP_FILAS[k++ % PP_FILAS.length], estado === 'queda', borde));
+  });
 }
 function ppBurbujita(c, x, y, r, [h, s, l], queda, borde) {
   c.save(); c.beginPath();
@@ -56,14 +56,14 @@ const ppTextoMasToque = quien => tr('+1 toque: {quien}', { quien: tr(quien) });
 // hunden al gastarse; con más de 20 (no caben), «Quedan» y la cifra grande. Sin el panel del mundo, el contorno es el de la tinta de siempre
 // `dy`: cuánto bajan (en un nivel normal van en la segunda fila, bajo la barra de corazones, monedas y perlas: tarea #373)
 function ppPintaToques(c, T, col, panel, tinta, dy = 0) {
-  const x = PP_DISPOSICION.de(PP_V, T.n).marcador.toques.x;
+  const { x, centro } = PP_DISPOSICION.de(PP_V, T.n).marcador.toques, alinea = centro ? 'center' : 'right';
   const reparto = ppToquesEnBurbujitas(T.limite, T.toques), burbujitas = reparto.modo === 'burbujitas';
   c.save(); ppLatidoToques(c, T, x, 50 + dy);   // con pocos, todo el contador late (tarea 443)
-  ppTexto(c, ppRotuloToques(T.limite, T.toques, burbujitas), x, 34 + dy, burbujitas ? 28 : 22, tinta.rotulo, 'right', tinta.borde);   // a la izquierda del botón de pausa
+  ppTexto(c, ppRotuloToques(T.limite, T.toques, burbujitas), x, 34 + dy, burbujitas ? 28 : 22, tinta.rotulo, alinea, tinta.borde);   // de pie, a la izquierda del botón de pausa
   // con el último toque (o ninguno) el contorno avisa en el color del número de siempre, como avisaba el número
   const aviso = T.limite - T.toques <= 1;
-  if (burbujitas) ppPintaToquesBurbujitas(c, reparto.filas, x, 60 + dy, aviso ? '#ff8a2a' : panel ? panel.borde : tinta.borde);
-  else ppTexto(c, String(ppToquesQuedan(T.limite, T.toques)), x, 70 + dy, 52, col, 'right', tinta.borde);
+  if (burbujitas) ppPintaToquesBurbujitas(c, reparto.filas, x, 60 + dy, aviso ? '#ff8a2a' : panel ? panel.borde : tinta.borde, centro);
+  else ppTexto(c, String(ppToquesQuedan(T.limite, T.toques)), x, 70 + dy, 52, col, alinea, tinta.borde);
   c.restore();
 }
 // el latido: crece y vuelve, dos veces por segundo, alrededor de su esquina derecha (sin animación si el móvil pide menos movimiento)
@@ -127,14 +127,14 @@ function ppPintaMarcador(c, t) {
   } else {
     // arriba, la barra de corazones, monedas y perlas (tarea #373, js/comun/pantallas/barra-recursos.js); debajo, el título con sus estrellas a la
     // izquierda y los toques a la derecha, junto a la pausa, que baja a esta fila (PP_BARRA_REGLAS.pausaBaja)
-    ppBarraRecursos(c, 'nivel', M.barra.x, M.barra.y, { dano });
+    ppBarraRecursos(c, 'nivel', M.barra.x, M.barra.y, { dano, y2: M.barra.y2, maximo: M.barra.maximo });
     if (P.T) ppCabeceraNivel(c, P.T, panel, tinta);
   }
   if (!ppHayPanelEquipo(P, duelo)) return;
   // el equipo, abajo: cada hueco con su slime, su pasiva y una barra de lo que le falta para actuar
-  const y0 = ppEquipoY(n);
-  ppPanelDelMundo(c, E.x, y0 - E.sube, E.w, ppFilaBajoTablero(P.T) ? E.altoConAyudas : E.alto, panel);   // bajo las ayudas, algo más bajito: cabe en un móvil corto
-  ppTexto(c, tr('Tu equipo'), E.tituloX, y0 + E.tituloDy, 24, tinta.rotulo, 'center', tinta.borde);
+  const y0 = ppEquipoY(n), caja = E.caja(y0, ppFilaBajoTablero(P.T), ppHuecosNivel());   // bajo las ayudas, algo más bajito: cabe en un móvil corto
+  ppPanelDelMundo(c, caja.x, caja.y, caja.w, caja.h, panel);
+  if (E.tituloX !== null) ppTexto(c, tr('Tu equipo'), E.tituloX, y0 + E.tituloDy, 24, tinta.rotulo, 'center', tinta.borde);   // en columna no cabe
   const eq = ppEquipoNivel(P.T && P.T.d);   // el equipo del modo del nivel
   for (let k = 0; k < ppHuecosNivel(); k++) ppPintaHuecoEquipo(c, P, eq[k], ppHuecoEquipo(k, n), t, panel);
 }
@@ -153,13 +153,14 @@ function ppPintaHuecoEquipo(c, P, id, [x, y], t, panel) {
 }
 // bajo la caja del hueco: su pasiva y su barra (o su rótulo si está listo o armado)
 function ppPintaPieHueco(c, P, id, x, y, esc) {
-  const nom = tr(ppSlimeDe(id).pasiva); c.font = `700 ${Math.round(19 * PP_LETRA)}px ${PP_FUENTE}`; const w = c.measureText(nom).width;
-  const cabe = 100 * esc; ppTexto(c, nom, x, y + 62, w > cabe ? Math.floor(19 * cabe / w) : 19, '#fff');   // los nombres largos encogen para no pisar al vecino
-  if (ppPulsarRotulo(c, id, x, y)) return;   // listo o armado: un rótulo en el lugar de la barra
+  const pie = PP_DISPOSICION.de(PP_V, 3).equipo.pie(ppHuecosNivel());
+  const nom = tr(ppSlimeDe(id).pasiva); c.font = `700 ${Math.round(pie.tam * PP_LETRA)}px ${PP_FUENTE}`; const w = c.measureText(nom).width;
+  ppTexto(c, nom, x, y + pie.nombre, w > pie.cabe ? Math.floor(pie.tam * pie.cabe / w) : pie.tam, '#fff');   // los nombres largos encogen para no pisar al vecino
+  if (ppPulsarRotulo(c, id, x, y + pie.barra - 32)) return;   // listo o armado: un rótulo en el lugar de la barra
   const fx = ppFxNivel(id), parte = ppPulsarParte(P, id, fx);
   if (parte === null) return;
-  c.fillStyle = '#1a1030'; c.beginPath(); c.roundRect(x - 36, y + 32, 72, 10, 5); c.fill();
-  c.fillStyle = fx.salta ? '#ff6ec7' : '#5be7ff'; c.beginPath(); c.roundRect(x - 36, y + 32, Math.max(10, 72 * parte), 10, 5); c.fill();
+  c.fillStyle = '#1a1030'; c.beginPath(); c.roundRect(x - 36, y + pie.barra, 72, 10, 5); c.fill();
+  c.fillStyle = fx.salta ? '#ff6ec7' : '#5be7ff'; c.beginPath(); c.roundRect(x - 36, y + pie.barra, Math.max(10, 72 * parte), 10, 5); c.fill();
 }
 // el sello de DESPEDIDO (el tampón rojo de Fans of Rouflage): torcido, con su marco doble, sobre el hueco del amigo
 function ppSelloDespedido(c, x, y, ancho) {

@@ -110,7 +110,7 @@ function ppPrimerosVuela(premio) {
   const cuenta = (PP_MAPA.cuentas || [])[1];
   if (!cuenta || PP_PANT.actual !== 'mapa') { ppPrimerosSuma(premio); return; }
   const desde = ppPrimerosRect(80, PP_V.H - 110, 56);   // de donde estaba Lola (abajo a la izquierda): al pulsar ¡VALE! ya se ha ido
-  const ayuda = Object.keys(premio.ayudas || {})[0], hasta = ayuda ? ppPrimerosRect(270, PP_V.H - 130, 60) : ppPrimerosRect(cuenta.x, cuenta.y, 34);
+  const ayuda = Object.keys(premio.ayudas || {})[0], hasta = ayuda ? ppPrimerosRect(PP_DISPOSICION.avisos(PP_V).x, PP_V.H - 130, 60) : ppPrimerosRect(cuenta.x, cuenta.y, 34);
   const n = ayuda ? 1 : 6;
   let llegadas = 0;
   const llega = () => { if (llegadas++ === 0) { ppPrimerosSuma(premio); if (ayuda) ppPrimerosMasUno(hasta, ayuda); } play('ppPop', llegadas); };

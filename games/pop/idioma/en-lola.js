@@ -174,4 +174,14 @@ IDIOMA.add({
   "El aspa de hielo solo se rompe si la tocas.": "The ice X-Pop only breaks if you tap it.",
   "El aspa larga llega hasta el final de sus diagonales.": "The long X-Pop reaches the end of its diagonals.",
   "El camaleón cambia: de aspa a cruz y vuelta.": "The chameleon changes: from X-Pop to cross and back.",
+  "¡Es muy grande: dale dos veces!": "It is huge: hit it twice!",
+  "Una burbuja vecina también la golpea.": "A neighbour bubble hits it too.",
+  "Cuando hace pop, salpica alrededor. ¡Úsalo!": "When it pops, it splashes around. Use it!",
+  "¡Ahora son dos gigantes!": "Now there are two giants!",
+  "Las conchas solo caen si las tocas.": "Shells only break if you tap them.",
+  "Mira bien dónde salpica la gigante.": "Watch where the giant splashes.",
+  "¡Todo mezclado! Piensa cada toque.": "Everything mixed! Think each tap.",
+  "Empieza por las gigantes.": "Start with the giants.",
+  "¡El CEO de las estaciones te espera al final!": "The CEO of the seasons waits at the end!",
+  "¡Tu compañero salta a la gigante!": "Your buddy jumps to the giant!"
 });

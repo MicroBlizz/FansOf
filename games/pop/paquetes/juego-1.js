@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-1.js (construir, ADR 276): 40 archivos; la tabla de líneas va en games/pop/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-1.js (construir, ADR 276): 41 archivos; la tabla de líneas va en games/pop/paquetes/juego-1.js.lineas.json
 // Fans Of · La serie: las canciones. Están escritas como partituras (no hay archivos de sonido): el motor de música las toca nota a nota.
 // Una por facción, la del menú, una por jefe y las dos del final de la partida. Un juego puede añadir las suyas con Object.assign(TRACKS, {…}).
 'use strict';
@@ -318,8 +318,10 @@ const PP_NUEVA = () => ({ v: 1, record: 0, victorias: 0, partidas: 0, vistos: {}
   ayudasDia: null,  // ayudas sin perlas de hoy en la ventanita de comprar (js/comun/tienda/ayudas-dia-reglas.js, tarea 648): { dia, anuncios, monedas: { ayuda: n } }
   duelo: { gan: 0, per: 0, fallo: 0.45, dia: '', hoy: 0 },                                    // el duelo contra el CEO (js/modos/duelo/duelo.js)
   memoria: { record: 0, partidas: 0, dia: '', hoy: 0, records: {}, mundo: 0, dif: 'normal' },   // records: Fácil y Difícil; mundo y dif: lo último elegido (tarea #141)
+  crea: null,        // «Crea tu nivel» (tarea 958): { dibujo }, el último tablero pintado
   diario: null,      // el tablero del día de hoy (tarea 963): { dia, g, toques, fin, estrellas, monedas }
-  excursion: null,   // las excursiones (tarea 960): { dia, hechas, viaje: null | { id, sitio, vuelve } }
+  excursion: null,   // las excursiones (tarea 960): { dia, hechas, viajes: [{ id, sitio, vuelve, antes }] } (dos a la vez con la tarjeta, tarea 978)
+  casita: null,      // la casita de tus compañeros (tarea 959): { puesto: { hueco: estilo }, vistos: [mueble] }
   traje: null,       // los gorros puestos a tus compañeros (tarea 965): { puesto: { compañero: gorro } }
   relax: { paisaje: 'lago', dia: '', hechos: 0, extra: 0 },   // el modo Relax: paisaje elegido y los tableros de hoy (tareas 964 y 970)
   reto: null,        // el reto del día de hoy (js/modos/memoria/reto-dia.js, tarea 367): { dia, jugados, mejor, subido, cobradas }; null = sin jugar nunca
@@ -388,7 +390,10 @@ const ppTarjetaAbierta = () => ppEsPruebas() || (typeof NUCLEO !== 'undefined' &
 // allí no se puede escribir una dirección, y a ?banco=1 solo se llega desde el botón del panel DEV, que en la app solo sale con el rol «alfa».
 // En la web de la release no hace nada.
 const ppBancoPuede = () => ppEsPruebas() || (typeof NUCLEO !== 'undefined' && !!NUCLEO.nativa);
-const ppCompraDePrueba = () => ppEsPruebas() && !!SAVE.devCompras;
+// La tarjeta de 30 días la cuenta el servidor: con cuenta de probador se compra allí (no cobra) aunque estén las compras de prueba, que
+// solo darían las perlas del primer día y ninguna tarjeta (tarea 971).
+const ppCompraDePrueba = producto => ppEsPruebas() && !!SAVE.devCompras
+  && !(producto && PP_CFG.tarjeta && producto === PP_CFG.tarjeta.id && typeof PROBADOR !== 'undefined' && !!PROBADOR.puede && PROBADOR.puede());
 const PP_AUTOMATICO = (() => {
   let enCurso = false;
   return Object.freeze({ pon: si => { enCurso = !!si; }, enCurso: () => enCurso });
@@ -654,6 +659,49 @@ const PP_COMP_R4 = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? (() =>
 })() : null;
 
 ;
+// Fans of Pop · COMPAÑEROS DE LA REGIÓN 5 «Pueblo de las Estaciones» (datos; tarea 951): 10 de rescate (nivel 7 de cada mundo 41 a 50), con sus habilidades y su
+// página del álbum. Dibujos de Yoshi (herramientas/comfyui/pop/preparar_region5.py). Nombres y habilidades: propuesta del hilo (Pepins dijo «todo en recomendado»);
+// se cambian aquí. Como la región, SOLO EN PRUEBAS. Mismo formato que companeros-region4.js; `prefiere` 16 es la burbuja gigante. Solo saltan a piezas que
+// salen en su región (41-43 gigante y hielo; conchas desde el 42; pétalos y burbujeantes del 48 al 50).
+'use strict';
+const PP_COMP_R5 = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? (() => {
+  const f = Object.freeze;
+  const HAB = f({
+    bolaNieveR: f({ modo: 'N', nombre: 'Bola de nieve', texto: 'Salta antes a la burbuja gigante.' }),
+    doblePepita: f({ modo: 'N', nombre: 'Doble pepita', texto: 'Salta dos veces a la burbuja gigante.' }),
+    enHora: f({ modo: 'N', nombre: 'En hora', texto: 'Salta antes a los hielos.' }),
+    vueltaEntera: f({ modo: 'N', nombre: 'Vuelta entera', texto: 'Salta antes a las conchas.' }),
+    sorbito: f({ modo: 'N', nombre: 'Sorbito', texto: 'Salta muy a menudo a la burbuja gigante.' }),
+    cosecha: f({ modo: 'N', nombre: 'Cosecha', texto: 'Salta dos veces a las conchas.' }),
+    hojarasca: f({ modo: 'N', nombre: 'Hojarasca', texto: 'Salta antes a la gigante y a los hielos.' }),
+    nana: f({ modo: 'N', nombre: 'Nana', texto: 'Salta antes a los pétalos y a las burbujeantes.' }),
+    remolino: f({ modo: 'N', nombre: 'Remolino', texto: 'Salta a cualquier pieza especial.' }),
+    cuatroEstaciones: f({ modo: 'N', nombre: 'Cuatro estaciones', texto: 'Cada muchos pops hace pop en cinco burbujas buenas.' }),
+  });
+  const a = (nombre, color, color2, pinta, fx) => f({ nombre, color, color2, pinta, fx: f(fx) });
+  const DIBUJOS = f({
+    bufandin: a('Bufandín', '#f4f6fa', '#d8303a', '', { salta: 14, golpes: 1, prefiere: 16 }),
+    cacaolin: a('Cacaolín', '#b07a50', '#f4e8d8', '', { salta: 16, golpes: 2, prefiere: 16 }),
+    tictaquin: a('Tictaquín', '#f8d860', '#c8902f', '', { salta: 12, golpes: 1, prefiere: 1 }),
+    tiovivin: a('Tiovivín', '#f8a8d0', '#f4f6fa', '', { salta: 13, golpes: 1, prefiere: 2 }),
+    tacita: a('Tacita', '#a8e8d8', '#3fa890', '', { salta: 11, golpes: 1, prefiere: 16 }),
+    espiguin: a('Espiguín', '#f8d878', '#d9a02f', '', { salta: 15, golpes: 2, prefiere: 2 }),
+    bellotin: a('Bellotín', '#f8a860', '#8a5a3a', '', { salta: 13, golpes: 1, prefiere: f([16, 1]) }),
+    lunita: a('Lunita', '#90c8f0', '#f8e060', '', { salta: 13, golpes: 1, prefiere: f([5, 4]) }),
+    cometina: a('Cometina', '#5aa8f0', '#f8a8b8', '', { salta: 13, golpes: 1, prefiere: 'especial' }),
+    brotin: a('Brotín', '#90e090', '#5f9f3f', '', { salta: 20, golpes: 5 }),
+  });
+  const i = (rar, hab) => f({ rar, pag: 'pueblo', hab, via: f({ t: 'rescate' }) });
+  const INFO = f({
+    bufandin: i('c', 'bolaNieveR'), cacaolin: i('r', 'doblePepita'), tictaquin: i('c', 'enHora'), tiovivin: i('c', 'vueltaEntera'), tacita: i('e', 'sorbito'), espiguin: i('r', 'cosecha'), bellotin: i('e', 'hojarasca'), lunita: i('r', 'nana'), cometina: i('e', 'remolino'), brotin: i('l', 'cuatroEstaciones'),
+  });
+  const PAGINA = f({ id: 'pueblo', nombre: 'Pueblo de las Estaciones', premio: f({ monedas: 300, perlas: 1 }) });
+  // los de rescate de los mundos 41 a 50, en orden (PP_RESCATES, js/comun/partida/tablero.js, puestos 40 a 49)
+  const RESCATES = f(['bufandin', 'cacaolin', 'tictaquin', 'tiovivin', 'tacita', 'espiguin', 'bellotin', 'lunita', 'cometina', 'brotin']);
+  return f({ HAB, DIBUJOS, INFO, PAGINA, DONDE: f({}), RESCATES });
+})() : null;
+
+;
 // Fans of Pop · LOS MÍSTICOS Y EL MÍTICO (datos; tarea 835 del tablero): compañeros dorados que se ganan por completar páginas del álbum. Cada página trae el suyo
 // (vía 'pagina', rareza m = Místico) y el mítico (vía 'album', rareza x) llega al cobrar todas las páginas. No suben de estrellas ni salen en cofres, rescates, tienda ni
 // escondidos. Cada uno es un botón de la barra del nivel que se recarga entre niveles (js/comun/misticos/misticos-reglas.js); su explosión, en misticos-explosion.js.
@@ -848,11 +896,13 @@ const PP_COMP = (() => {
   const R3 = typeof PP_COMP_R3 !== 'undefined' ? PP_COMP_R3 : null;
   // y la región 4 (companeros-region4.js: 10 de rescate y la página «Espacio Profundo», tarea 747), también solo en pruebas. `R4` lista sus ids
   const R4 = typeof PP_COMP_R4 !== 'undefined' ? PP_COMP_R4 : null;
+  // y la región 5 (companeros-region5.js, tarea 951), solo en pruebas. `R5` lista sus ids
+  const R5 = typeof PP_COMP_R5 !== 'undefined' ? PP_COMP_R5 : null;
   // y los místicos y el mítico (js/comun/misticos/companeros-misticos.js, tarea 835): también solo en pruebas. `MIS` lista sus ids; no traen página, solo compañeros y sus cifras (`MISTICOS`)
   const MIS = typeof PP_COMP_MIS !== 'undefined' ? PP_COMP_MIS : null;
   // y el muñeco de nieve del Mundo de Nieve (companeros-evento.js, tarea 857), también solo en pruebas: su vía es 'evento' y no cuenta para completar la página
   const EV = typeof PP_COMP_EV !== 'undefined' ? PP_COMP_EV : null;
-  const suma = (base, clave) => f(Object.assign({}, base, ...[R2, R3, R4, MIS, EV].filter(Boolean).map(R => R[clave])));
+  const suma = (base, clave) => f(Object.assign({}, base, ...[R2, R3, R4, R5, MIS, EV].filter(Boolean).map(R => R[clave])));
   const HAB_T = suma(HAB, 'HAB'), DIBUJOS_T = suma(DIBUJOS, 'DIBUJOS'), INFO_T = suma(INFO, 'INFO');
   const NUEVOS = f(Object.fromEntries(Object.entries(DIBUJOS_T).map(([id, d]) => [id, f({ ...d, pasiva: HAB_T[INFO_T[id].hab].nombre, texto: HAB_T[INFO_T[id].hab].texto })])));
   // el álbum: solo las páginas que ya han salido (la siguiente facción, otra tanda)
@@ -860,7 +910,7 @@ const PP_COMP = (() => {
     f({ id: 'siempre', nombre: 'Los de siempre', premio: f({ marco: 'gelatina', monedas: 300, perlas: 1 }) }),
     f({ id: 'animales', nombre: 'Animales', premio: f({ marco: 'huellas', monedas: 300, perlas: 1, companero: 'panda' }) }),
   ]);
-  const PAGINAS = f([...PAGINAS_BASE, ...[R2, R3, R4].filter(Boolean).map(R => R.PAGINA)]);   // los místicos no traen página: viven en las de siempre
+  const PAGINAS = f([...PAGINAS_BASE, ...[R2, R3, R4, R5].filter(Boolean).map(R => R.PAGINA)]);   // los místicos no traen página: viven en las de siempre
   // m (Místico) y x (Mítico): los dorados del premio de las páginas (js/comun/misticos/companeros-misticos.js); no salen en cofres, rescates, tienda ni escondidos
   const RAREZAS = f({ c: 'Común', r: 'Raro', e: 'Épico', l: 'Legendario', m: 'Místico', x: 'Mítico' });
   // Pepins, 19-11-2026: casillas de cada equipo (en monedas, mucho más caras desde el 21-11-2026: «con las monedas gratuitas es un
@@ -880,7 +930,7 @@ const PP_COMP = (() => {
     pase: f({ gratis: f({ 15: 'suricata' }), premium: f({ 15: 'luciernaga', 30: 'caballito' }) }),
     feria: f({ 4: 'mariquita', 9: 'mariposa' }),
   });
-  return f({ HAB: HAB_T, NUEVOS, INFO: INFO_T, PAGINAS, RAREZAS, PRECIOS, VIAS, IDS: f(Object.keys(INFO_T)), R2: f(R2 ? Object.keys(R2.DIBUJOS) : []), R3: f(R3 ? Object.keys(R3.DIBUJOS) : []), R4: f(R4 ? Object.keys(R4.DIBUJOS) : []), MIS: f(MIS ? Object.keys(MIS.DIBUJOS) : []), EV: f(EV ? Object.keys(EV.DIBUJOS) : []), MISTICOS: MIS ? MIS.AJUSTES : null });
+  return f({ HAB: HAB_T, NUEVOS, INFO: INFO_T, PAGINAS, RAREZAS, PRECIOS, VIAS, IDS: f(Object.keys(INFO_T)), R2: f(R2 ? Object.keys(R2.DIBUJOS) : []), R3: f(R3 ? Object.keys(R3.DIBUJOS) : []), R4: f(R4 ? Object.keys(R4.DIBUJOS) : []), R5: f(R5 ? Object.keys(R5.DIBUJOS) : []), MIS: f(MIS ? Object.keys(MIS.DIBUJOS) : []), EV: f(EV ? Object.keys(EV.DIBUJOS) : []), MISTICOS: MIS ? MIS.AJUSTES : null });
 })();
 
 ;
@@ -2573,8 +2623,8 @@ const PP_COMP_VISTA = (() => {
 // el aspa de hielo cuenta como hielo) y ppVecinasTunel (js/comun/mundos/regiones/tunel.js, el túnel del Mundo Píxel): se cargan más tarde que este archivo, pero solo se leen al llamar a las funciones, nunca al cargar.
 'use strict';
 const PP_CONSEJO = (() => {
-  // lo que ataca `prefiere` (PP_ESP): 1 hielo, 2 concha, 3 cohete, 4 burbujeante, 5 pétalo, 6 a 11 aspas y camaleones, 12 moneda (regiones 2 y 3), 13 planeta (región 4)
-  const TIPOS = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+  // lo que ataca `prefiere` (PP_ESP): 1 hielo, 2 concha, 3 cohete, 4 burbujeante, 5 pétalo, 6 a 11 aspas y camaleones, 12 moneda (regiones 2 y 3), 13 planeta (región 4), 16 gigante (región 5)
+  const TIPOS = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 16]);
   const AGUJERO = 'agujero';   // y las burbujas pegadas a un agujero gemelo (región 4, tarea 747): no es un tipo de casilla, se cuenta aparte
   const TUBO = 'tubo';   // y las que alcanzan otra por el túnel (región 3, Minerito; tarea 732): tampoco es un tipo de casilla; cada extremo suma 1, así que una línea de túnel ya cuenta 2 y en los mundos con túnel Minerito va primero (a propósito)
   const ORDEN = Object.freeze([...TIPOS, AGUJERO, TUBO]);
@@ -2695,7 +2745,7 @@ const PP_CONSEJO = (() => {
 ;
 // Fans of Pop · LIBRO DE PERLAS (dominio; tarea #41, ADR 130): las reglas para llevar las perlas al servidor, donde son las gemas del
 // monedero de 'pop'. Funciones puras: sin reloj, azar, SAVE, red ni dibujo.
-// · Lo que se gana jugando (jefe, regalo, pase; pagina, al completar una página del álbum, tarea #142; seguidos, las metas de días seguidos del Regalo diario, tarea #383; agenda, los regalos de la agenda de Lola, tarea 823) y lo que se gasta (ayuda, seguir, vidas, hueco, infinitas; mundo, al saltar un jefe, tarea #95) viaja como un movimiento
+// · Lo que se gana jugando (jefe, regalo, pase; pagina, al completar una página del álbum, tarea #142; seguidos, las metas de días seguidos del Regalo diario, tarea #383; agenda, los regalos de la agenda de Lola, tarea 823) y lo que se gasta (ayuda, seguir, vidas, hueco, infinitas; mundo, al saltar un jefe, tarea #95; crea, los tableros XL y los huecos de «Crea tu nivel», tareas 986 y 988) viaja como un movimiento
 //   { motivo, clave, gemas } para `anotar` (servidor/09): los motivos son los de la fila 'pop' de tablas_juego (herramientas/pop/pop_datos.js).
 // · Las perlas DE PRUEBA (panel DEV y compras de prueba, solo en la alfa y en desarrollo) no existen en el servidor: se llevan aparte y
 //   son las primeras que se gastan, así el servidor nunca recibe un gasto de perlas que no tiene.
@@ -2704,7 +2754,7 @@ const PP_CONSEJO = (() => {
 'use strict';
 const PP_LIBRO = Object.freeze((() => {
   const GANAR = Object.freeze(['jefe', 'regalo', 'pase', 'pagina', 'seguidos', 'agenda']);
-  const GASTAR = Object.freeze(['ayuda', 'seguir', 'vidas', 'hueco', 'infinitas', 'mundo', 'reto']);
+  const GASTAR = Object.freeze(['ayuda', 'seguir', 'vidas', 'hueco', 'infinitas', 'mundo', 'reto', 'crea']);
   const ok = v => Object.freeze({ ok: true, ...v });
   const error = e => Object.freeze({ ok: false, error: e });
   const entero = n => (Number.isInteger(n) && n > 0 ? n : 0);
@@ -2762,7 +2812,7 @@ PP_PERLAS.crea = ({ cuenta, save, guarda, cola, enLinea = () => true, pruebas = 
   const listo = () => conectado() && S().abierto && S().usuario === cuenta.usuario;
   // lo comprado que guarda el móvil: lo del perfil y, desde la tarea #142, los compañeros del álbum ('fijo:companero:<id>') y, desde la
   // tarea 415, el derecho 'sin-anuncios' (ADR 401; el servidor lo apunta en los reclamos de 'pop' como en Paperwork)
-  const esPerfil = c => typeof c === 'string' && (c.startsWith('fijo:perfil:') || c.startsWith('fijo:companero:') || c === 'sin-anuncios');
+  const esPerfil = c => typeof c === 'string' && (c.startsWith('fijo:perfil:') || c.startsWith('fijo:companero:') || c.startsWith('fijo:casa:') || c === 'sin-anuncios');
   const avisa = e => console.warn('Pop: el servidor de perlas no responde', e);
   // un fallo que no se arregla reintentando (lo rechaza el servidor); sin red o con el servidor caído se reintenta
   const definitivo = e => { const n = e && e.estado; return n >= 400 && n < 500 && n !== 401 && n !== 408 && n !== 429; };
@@ -2916,7 +2966,7 @@ if (typeof module !== 'undefined') module.exports = PP_PERLAS;
 // Fans of Pop · RESETEO DE UNA CUENTA DE PROBADOR (dominio; tarea #120, ADR 146): qué cambia en la partida de este móvil cuando la cuenta
 // se resetea en el servidor (servidor/162), para que al recargar no vuelva nada de lo de antes. Funciones puras: sin SAVE, red ni dibujo.
 // · recursos: lo que se tiene y lo comprado. Monedas, corazones (y el bote de amigos), huecos, ayudas, bandejas, hucha, corazones infinitos (y los de probador, que el servidor vuelve a decir al arrancar), los packs ya
-//   comprados y el pase premium. Las perlas, lo comprado del perfil y lo puesto los vacía PP_PERLAS.olvida (js/comun/tienda/perlas-servidor.js).
+//   comprados, el pase premium y «Crea tu nivel» (XL y huecos, con sus dibujos). Las perlas, lo comprado del perfil y lo puesto los vacía PP_PERLAS.olvida (js/comun/tienda/perlas-servidor.js).
 // · progreso: el camino a medias, los niveles y sus estrellas, los amigos rescatados, los tutoriales vistos, Memoria, la racha, el pase, los primeros pasos y los mundos presentados (tarea #272)
 //   (la partida vuelve a ser nueva: tarea #140).
 // · todo: las dos cosas.
@@ -2925,8 +2975,8 @@ if (typeof module !== 'undefined') module.exports = PP_PERLAS;
 'use strict';
 const PP_RESETEO = Object.freeze((() => {
   const QUE = Object.freeze(['recursos', 'progreso', 'todo']);
-  const RECURSOS = Object.freeze(['monedas', 'vidas', 'vidaT', 'huecos', 'ayudas', 'bandejas', 'bandeja', 'hucha', 'infinitas', 'infinitasProbador', 'infinitasResto', 'compras', 'bote']);
-  const PROGRESO = Object.freeze(['record', 'victorias', 'partidas', 'vistos', 'estrellas', 'tuto', 'run', 'mejor', 'cofres', 'dentro', 'memoria', 'fallos', 'racha', 'pase', 'primeros', 'estrenos', 'cole', 'mundos', 'excursion', 'traje']);
+  const RECURSOS = Object.freeze(['monedas', 'vidas', 'vidaT', 'huecos', 'ayudas', 'bandejas', 'bandeja', 'hucha', 'infinitas', 'infinitasProbador', 'infinitasResto', 'compras', 'bote', 'crea']);
+  const PROGRESO = Object.freeze(['record', 'victorias', 'partidas', 'vistos', 'estrellas', 'tuto', 'run', 'mejor', 'cofres', 'dentro', 'memoria', 'fallos', 'racha', 'pase', 'primeros', 'estrenos', 'cole', 'mundos', 'excursion', 'traje', 'casita']);
   const QUITA_PROGRESO = Object.freeze(['marcasSubidas', 'amigosFoto', 'agenda', 'agendaRegalos', 'invita']);   // las marcas del ranking ya subidas (el servidor las ha puesto a cero), la foto de por dónde iban tus amigos (tarea 384), las páginas nuevas de la agenda de Lola (tarea 588), sus regalos recogidos (tarea 823) y si entraste invitado (tarea 756: el servidor borra la invitación)
   // `nueva`: una partida recién creada (PP_NUEVA()); `partida`: la de ahora (solo se lee). Devuelve qué campos poner y cuáles quitar
   function cambios(que, nueva, partida) {
@@ -2987,6 +3037,8 @@ if (typeof module !== 'undefined') module.exports = PP_APOYO_R;
 // · lee(t): la tarjeta del servidor, limpia { dia, dias, alDia, pendientes, comprable }, o null si no hay o llega mal escrita.
 // · vieja(sabe, usuario, hoy): hay que volver a preguntar (nunca se preguntó, era de otra cuenta o de otro día).
 // · total(cfg): todas las perlas que da una tarjeta.
+// · tachados(t): hasta qué día del calendario está todo cobrado o perdido; sin tarjeta, ninguno.
+// · casilla(t, d): cómo sale el día d: 'cobrado' (tachado), 'perdido' (borde de rayitas) o ''.
 // · enTienda(e): 'comprar', 'activa' o null (no sale). Solo adultos y con la tarjeta abierta. `sabido` es que el servidor ha contestado
 //   (sin cuenta se puede comprar igual: al pulsar se pide la cuenta); con cuenta y sin respuesta no sale, para no vender dos veces.
 // · avisa(t, vista, hoy): la ventana diaria sale sola si hay perlas pendientes y hoy no ha salido aún.
@@ -2995,17 +3047,25 @@ const PP_TARJETA_R = Object.freeze((() => {
   const entero = (n, min) => Number.isInteger(n) && n >= min;
   function lee(t) {
     if (!t || typeof t !== 'object' || !entero(t.dia, 1) || !entero(t.dias, t.dia) || !entero(t.al_dia, 1) || !entero(t.pendientes, 0)) return null;
-    return Object.freeze({ dia: t.dia, dias: t.dias, alDia: t.al_dia, pendientes: t.pendientes, comprable: t.comprable === true });
+    const perdidos = Object.freeze(Array.isArray(t.perdidos) ? t.perdidos.filter(d => entero(d, 1)) : []);   // un servidor sin el 346 no los manda
+    return Object.freeze({ dia: t.dia, dias: t.dias, alDia: t.al_dia, pendientes: t.pendientes, comprable: t.comprable === true, perdidos });
   }
   const vieja = (sabe, usuario, hoy) => !!usuario && (!sabe || sabe.usuario !== usuario || sabe.hoy !== hoy);
   const total = cfg => cfg.perlas + cfg.alDia * cfg.dias;
+  // los días ya cobrados, que salen tachados en el calendario: los que han pasado menos los que quedan por recoger
+  const tachados = t => (t ? Math.max(0, t.dia - Math.ceil(t.pendientes / t.alDia)) : 0);
+  // cómo sale el día `d` del calendario: 'perdido' (ya no se cobra), 'cobrado' (tachado) o '' (por cobrar o por llegar)
+  function casilla(t, d) {
+    if (t && t.perdidos && t.perdidos.includes(d)) return 'perdido';
+    return d <= tachados(t) ? 'cobrado' : '';
+  }
   function enTienda({ abierta, menor, conCuenta, sabido, tarjeta }) {
     if (!abierta || menor || (conCuenta && !sabido)) return null;
     // acabada y con perlas por recoger: primero se recogen
     return tarjeta && (!tarjeta.comprable || tarjeta.pendientes > 0) ? 'activa' : 'comprar';
   }
   const avisa = (t, vista, hoy) => !!t && t.pendientes > 0 && vista !== hoy;
-  return { lee, vieja, total, enTienda, avisa };
+  return { lee, vieja, total, tachados, casilla, enTienda, avisa };
 })());
 if (typeof module !== 'undefined') module.exports = PP_TARJETA_R;
 

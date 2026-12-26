@@ -18,6 +18,16 @@ const PP_YOSHI = (() => {
     'cometa-nivel': [0.005, 0.02], 'cometa-vs': [-0.006, -0.012], 'asteroides-nivel': [-0.01, -0.003], 'asteroides-vs': [-0.007, 0.022],
     'agujero-nivel': [0, -0.001], 'agujero-vs': [-0.006, -0.016], 'galaxia-nivel': [-0.009, -0.015], 'galaxia-vs': [-0.008, -0.013],
     'jardin-estrellas-nivel': [-0.012, -0.013], 'jardin-estrellas-vs': [-0.04, -0.075], 'portal-nivel': [-0.018, -0.032], 'portal-vs': [0.003, 0.03],
+    'nevada-nivel': [0.014, 0.014], 'nevada-vs': [-0.003, 0.038],
+    'chocolate-nivel': [-0.005, -0.008], 'chocolate-vs': [-0.013, 0.05],
+    'relojes-nivel': [-0.009, -0.016], 'relojes-vs': [-0.002, 0.044],
+    'carrusel-nivel': [-0.028, -0.03], 'carrusel-vs': [-0.005, 0.018],
+    'te-nivel': [0.009, 0.01], 'te-vs': [-0.002, 0.031],
+    'granja-nivel': [-0.012, -0.017], 'granja-vs': [-0.001, 0.035],
+    'otono-nivel': [-0.021, 0.025], 'otono-vs': [-0.003, 0.035],
+    'luna-nivel': [-0.028, -0.03], 'luna-vs': [-0.017, 0.015],
+    'cometas-nivel': [-0.031, -0.033], 'cometas-vs': [0.001, 0.032],
+    'arbol-nivel': [-0.012, -0.002], 'arbol-vs': [-0.005, 0.033],
   });
   const ruta = src => (typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(src) : src);   // con su huella o su ?v= (ADR 276); en los tests, sin core, tal cual
   // lo pide la carga en tandas (PP_CARGA.una: no repite lo que ya llegó ni lo que ya baja); sin ella (los tests de esto solo), directo
@@ -55,13 +65,23 @@ const PP_YOSHI = (() => {
     agujero: ['gemelas', 'polvo', 'portal', 'remolino'], galaxia: ['cumulo', 'espiral', 'estrella', 'planeta'], 'jardin-estrellas': ['brote', 'florestrella', 'hoja', 'luciernaga'],
     portal: ['astronauta', 'luna', 'planetita', 'portal'],   // con el planeta de la Nebulosa y el astronauta de la Estación: sus estrellas no se distinguían del fondo (tarea 817)
   });
-  const mundos = Object.freeze([...nuevos, ...pixeles, ...profundos]);   // todos los que traen camino propio: regiones 2, 3 y 4
+  // LA REGIÓN 5 «PUEBLO DE LAS ESTACIONES» (tarea 950): fondo, camino, cositas y marco de los mundos 41 a 50 (herramientas/comfyui/pop/preparar_region5.py).
+  // Solo existe en pruebas hasta que se abra a todos (js/comun/mundos/regiones/r05-pueblo-estaciones.js)
+  const estaciones = Object.freeze(['nevada', 'chocolate', 'relojes', 'carrusel', 'te', 'granja', 'otono', 'luna', 'cometas', 'arbol']);   // mundos 41 a 50
+  const flotasEst = Object.freeze({
+    nevada: ['copo', 'guante', 'muneco', 'pino'], chocolate: ['cacao', 'galleta', 'malvavisco', 'taza'],
+    relojes: ['engranaje', 'muelle', 'pajaro', 'reloj'], carrusel: ['caballo', 'cinta', 'estrella', 'luz'],
+    te: ['hoja', 'taza', 'terron', 'tetera'], granja: ['espiga', 'gallina', 'granero', 'paja'],
+    otono: ['bellota', 'calabaza', 'farolillo', 'hoja'], luna: ['farol', 'luna', 'pastel', 'taza'],
+    cometas: ['cometa', 'concha', 'gaviota', 'viento'], arbol: ['columpio', 'hoja', 'linterna', 'nido'],
+  });
+  const mundos = Object.freeze([...nuevos, ...pixeles, ...profundos, ...estaciones]);   // todos los que traen camino propio: regiones 2 a 5
   const prueba = { w: null };
   const mundoDe = fondo => String(fondo).replace('fondo-', '');
   // las cositas que flotan de un fondo de la región 2 o 3 ('fondo-prado' → ['f-mariposa', ...]), o [] si no es de ellas
   const flotasDe = fondo => {
     const w = mundoDe(fondo);
-    return flotas[w] || flotasPixel[w] ? (flotas[w] || flotasPixel[w]).map(n => 'f-' + n) : (flotasProf[w] || []).map(n => 'f-' + w + '-' + n);
+    return flotas[w] || flotasPixel[w] ? (flotas[w] || flotasPixel[w]).map(n => 'f-' + n) : (flotasProf[w] || flotasEst[w] || []).map(n => 'f-' + w + '-' + n);
   };
   const piezasDe = w => ['fondo-' + w, ...['suelo', 'adorno-1', 'adorno-2', 'adorno-3', 'nivel', 'vs'].map(s => 'cm-' + w + '-' + s)];
   // los dibujos de un mundo de la región 1 que no están en la lista de siempre (tarea 687): su camino. Son los que SÍ hacen falta: entran en el
@@ -82,9 +102,9 @@ const PP_YOSHI = (() => {
   // teñido por código (fondo.js). La pesadilla del Jardín va en `opcionalesDe`. Opcionales como ellos (el juego va sin ellos)
   const conNoche = Object.freeze({
     dificil: Object.freeze(['jardin', 'pasteleria', 'heladeria', 'playa', 'feria', 'nubes', 'bosque', 'mar', 'sakura', 'espacio', 'prado', 'molinos', 'lago', 'huerto', 'girasoles', 'colmena',
-      'puente', 'mirador', 'lavanda', 'cascada', 'nebulosa', 'anillos', 'meteoritos', 'estacion', 'cometa', 'asteroides', 'agujero', 'galaxia', 'jardin-estrellas', 'portal', ...pixeles]),
+      'puente', 'mirador', 'lavanda', 'cascada', 'nebulosa', 'anillos', 'meteoritos', 'estacion', 'cometa', 'asteroides', 'agujero', 'galaxia', 'jardin-estrellas', 'portal', ...pixeles, ...estaciones]),
     pesadilla: Object.freeze(['pasteleria', 'heladeria', 'playa', 'feria', 'nubes', 'bosque', 'mar', 'sakura', 'espacio', 'prado', 'molinos', 'lago', 'huerto', 'girasoles', 'colmena',
-      'puente', 'mirador', 'lavanda', 'cascada', 'nebulosa', 'anillos', 'meteoritos', 'estacion', 'cometa', 'asteroides', 'agujero', 'galaxia', 'jardin-estrellas', 'portal', ...pixeles]),
+      'puente', 'mirador', 'lavanda', 'cascada', 'nebulosa', 'anillos', 'meteoritos', 'estacion', 'cometa', 'asteroides', 'agujero', 'galaxia', 'jardin-estrellas', 'portal', ...pixeles, ...estaciones]),
   });
   // el dibujo de noche que toca a un fondo según la dificultad (`noche`: 1 difícil, 2 pesadilla), o [] si el mundo no lo tiene o va aparte
   const nocheDe = (fondo, noche) => {
@@ -118,6 +138,7 @@ const PP_YOSHI = (() => {
     selva: '#573f1e', desierto: '#919750', volcan: '#834f37', aurora: '#798e8e', tesoro: '#603b21', juguetes: '#6f7056', biblioteca: '#6d211b', arcade: '#5f615e', castillo: '#696969',
     nebulosa: '#938c84', anillos: '#9c9874', meteoritos: '#977d6a', estacion: '#909191', cometa: '#869297', asteroides: '#866968', agujero: '#56867d',
     galaxia: '#988284', 'jardin-estrellas': '#547c67', portal: '#243e5f',
+    nevada: '#6395b5', chocolate: '#8c614b', relojes: '#ac903d', carrusel: '#a98c5f', te: '#a49258', granja: '#af883a', otono: '#a76e36', luna: '#aaa562', cometas: '#ae8655', arbol: '#d0903a',
   });
   // el camino de un mundo por su fondo ('fondo-feria' → 'feria'), o null si no tiene
   const camino = fondo => { const w = mundoDe(fondo); return caminos.includes(w) || mundos.includes(w) ? w : null; };
@@ -137,5 +158,5 @@ const PP_YOSHI = (() => {
     if (i % 5 !== 1 && i % 5 !== 3) return null;
     return { n: 1 + (Math.floor(i / 5) * 2 + (i % 5 === 3 ? 1 : 0)) % 3, aparte: 170 + (i % 3) * 12, lado: 78 + (i * 7) % 20, gira: i % 2 === 1 };
   };
-  return Object.freeze({ caminos, nuevos, profundos, mundos, bichos, cara, delMundo, opcionalesDe, nocheDe, pideNoche, pide, camino, filo, flotasDe, flotante, adorno, piezasDe, pixeles, probar, probando, fondoMapa, esPixel });
+  return Object.freeze({ caminos, nuevos, profundos, estaciones, mundos, bichos, cara, delMundo, opcionalesDe, nocheDe, pideNoche, pide, camino, filo, flotasDe, flotante, adorno, piezasDe, pixeles, probar, probando, fondoMapa, esPixel });
 })();

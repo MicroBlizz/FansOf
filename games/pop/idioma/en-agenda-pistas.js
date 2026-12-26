@@ -114,4 +114,15 @@ IDIOMA.add({
   "Llega al Lago de los Nenúfares.": "Reach Lily Pad Lake.",
   "Llega al Campo de Girasoles.": "Reach Sunflower Field.",
   "Llega a la Colmena Dorada.": "Reach the Golden Hive.",
+  "Llega al Valle Nevado.": "Reach the Snowy Valley.",
+  "Llega a la Fábrica de Chocolate.": "Reach the Chocolate Factory.",
+  "Llega a la Torre de los Relojes.": "Reach the Clock Tower.",
+  "Llega a la Plaza del Carrusel.": "Reach the Carousel Square.",
+  "Llega al Jardín del Té.": "Reach the Tea Garden.",
+  "Llega a la Granja Amapola.": "Reach the Poppy Farm.",
+  "Llega al Bosque de Otoño.": "Reach the Autumn Forest.",
+  "Llega a las Colinas de la Luna.": "Reach the Moon Hills.",
+  "Llega a la Playa de las Cometas.": "Reach the Kite Beach.",
+  "Llega al Gran Árbol de las Estaciones.": "Reach the Great Tree of the Seasons.",
+  "Rescata a Bufandín en el Valle Nevado.": "Rescue Scarfy in Snowy Valley."
 });

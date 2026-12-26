@@ -130,4 +130,16 @@ IDIOMA.add({
   "El aspa de hielo": "The ice X-Pop",
   "El aspa larga": "The long X-Pop",
   "El camaleón": "The chameleon",
+  "La burbuja gigante": "The giant bubble",
+  "Gigante de chocolate": "Chocolate giant",
+  "Salpica al romperse": "Splash",
+  "Dos gigantes": "Two giants",
+  "Té y tres golpes": "Three hits",
+  "La granja": "Farm shells",
+  "Otoño": "Autumn splash",
+  "Noche de luna": "All mixed",
+  "Las cometas": "Giants first",
+  "El CEO del árbol": "Tree CEO",
+  "Compañeros de la gigante": "Giant buddies",
+  "Pueblo de las Estaciones": "Seasons Village"
 });

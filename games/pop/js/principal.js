@@ -12,7 +12,8 @@ function ppAjusta() {
   PP_V.H = LH; PP_V.sc = w / 540; PP_V.dpr = PP_AHORRO.densidad(Math.min(window.devicePixelRatio || 1, 3));   // con «Ahorro de batería», 1,5 como mucho (js/comun/partida/ahorro-juego.js)
   PP_CV.width = Math.round(w * PP_V.dpr); PP_CV.height = Math.round(h * PP_V.dpr);
   PP_UI.style.height = LH + 'px'; PP_UI.style.transform = `scale(${w / 540})`;
-  const g = ppGeom(3); PP_UI.style.setProperty('--pp-bajo-tablero', g.y + g.lado + 'px');   // el borde de abajo del tablero, para las ayudas (tareas #129 y #269)
+  const g = ppGeomBase(3, 'sala'); PP_UI.style.setProperty('--pp-bajo-tablero', g.y + g.lado + 'px');   // el borde de abajo del tablero, para las ayudas (tareas #129 y #269)
+  PP_UI.classList.toggle('pp-crea-corto', LH < 1080);   // en pantallas cortas, más juntos
   PP_UI.style.setProperty('--pp-bajo-tarjeta', ppCortTarjetaY(LH) + PP_CORT_TARJETA_ALTO + 24 + 'px');   // ¡A JUGAR!, pegado bajo «Así se gana» (tarea #269)
 }
 /* ---------- los toques ---------- */
@@ -27,6 +28,8 @@ PP_CV.addEventListener('pointerdown', e => {
   if (PP_PANT.actual === 'duelo' && PP_DUELO) { ppDueloToque(ppCeldaEn(ppGeom(PP_DUELO.T.n), lx, ly)); return; }
   if (PP_PANT.actual === 'memoria' && PP_MEM) { ppMemToque(ppCeldaEn(ppGeom(PP_MEM.T.n), lx, ly)); return; }
   if (PP_PANT.actual === 'relax' && PP_RELAX) { ppRelaxToque(lx, ly); return; }
+  if (PP_PANT.actual === 'crea' && PP_CREA) { ppCreaAbajo(lx, ly, e.pointerId, e.timeStamp); return; }
+  if (PP_PANT.actual === 'pareja') { ppParejaToque(lx, ly); return; }
   if (PP_PANT.actual === 'diario' && PP_DIA) { ppDiarioToque(lx, ly); return; }
   if (!PP_P) return;
   if (PP_PANT.actual === 'sala' && PP_P.T) {
@@ -42,21 +45,25 @@ PP_CV.addEventListener('pointerdown', e => {
 const ppTramoT = () => (PP_PANT.actual === 'sala' && PP_P && PP_P.T && PP_P.T.nim && PP_P.T.nim.arrastre ? PP_P.T : null);
 PP_CV.addEventListener('pointermove', e => {
   const [lx, ly] = ppLogico(e), T = ppTramoT();
+  if (PP_PANT.actual === 'crea') { ppCreaMueve(lx, ly, e.pointerId); return; }
   if (PP_VISTA.mueve(e.pointerId, lx, ly) || PP_ZOOM.mueve(e.pointerId, lx, ly)) return;
   if (T) ppDcArrastra(T, ppCeldaEn(ppGeom(T.n), lx, ly)); else if (PP_PANT.actual === 'mapa') ppMapaMueve(lx, ly);
 });
 // si el navegador cancela el gesto (llamada, gesto del sistema), el tramo a medias se descarta sin reventar nada
-window.addEventListener('pointercancel', () => { PP_VISTA.cancela(); PP_ZOOM.cancela(); const T = ppTramoT(); if (T) ppDcCancela(T); });
+window.addEventListener('pointercancel', () => { PP_CREA_ZOOM.cancela(); ppCreaArriba(); PP_VISTA.cancela(); PP_ZOOM.cancela(); const T = ppTramoT(); if (T) ppDcCancela(T); });
 window.addEventListener('pointerup', e => {
+  if (PP_PANT.actual === 'crea') { ppCreaArriba(e.pointerId, e.timeStamp); return; }
   if (PP_VISTA.arriba(e.pointerId) || PP_ZOOM.arriba(e.pointerId, e.timeStamp)) return;
   const T = ppTramoT(); if (T) { ppDcSuelta(T); return; }
   if (PP_PANT.actual === 'mapa' && $pp('#pp-modal').hidden) ppMapaArriba(); else PP_MAPA.toque = null;
 });
-PP_CV.addEventListener('wheel', e => { const [lx, ly] = ppLogico(e); if (PP_ZOOM.rueda(lx, ly, e.deltaY)) e.preventDefault(); }, { passive: false });   // en el ordenador, la rueda acerca
+PP_CV.addEventListener('wheel', e => { const [lx, ly] = ppLogico(e); if (PP_PANT.actual === 'crea' ? PP_CREA_ZOOM.rueda(lx, ly, e.deltaY) : PP_ZOOM.rueda(lx, ly, e.deltaY)) e.preventDefault(); }, { passive: false });   // en el ordenador, la rueda acerca
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || PP_PANT.actual === 'titulo' || PP_PANT.actual === 'mapa' || PP_PANT.actual === 'raid') return;   // en el camino no hay pausa (tarea #272)
   if (PP_PANT.actual === 'relax') { ppSalRelax(); return; }
   if (PP_PANT.actual === 'diario') { ppSalDiario(); return; }
+  if (PP_PANT.actual === 'crea') { ppCreaSal(); return; }
+  if (PP_PANT.actual === 'pareja') { ppParejaSalPregunta(); return; }
   if (PP_PANT.pausa) ppQuitaPausa(); else ppPausa();   // Esc abre y cierra la pausa (las demás ventanas se cierran con sus botones)
 });
 /* ---------- el bucle ---------- */
@@ -74,6 +81,8 @@ function ppFotograma(ahora) {
   else if (PP_PANT.actual === 'duelo' && PP_DUELO) ppFotogramaDuelo(c, t, dt, real);
   else if (PP_PANT.actual === 'memoria' && PP_MEM) { if (!PP_PANT.pausa) { ppFxAvanza(dt); if (!PP_LOLA.actual) ppMemAvanza(dt); } ppPintaMemoria(c, t); }   // la melodía espera a que Lola acabe de explicar
   else if (PP_PANT.actual === 'relax' && PP_RELAX) { if (!PP_PANT.pausa) { ppFxAvanza(dt); ppRelaxAvanza(dt); } ppPintaRelax(c, t); }
+  else if (PP_PANT.actual === 'pareja' && PP_PAREJA) { ppFxAvanza(dt); ppPintaPareja(c, t); }
+  else if (PP_PANT.actual === 'crea' && PP_CREA) { if (!PP_PANT.pausa) ppFxAvanza(dt); ppPintaCrea(c, t); }
   else if (PP_PANT.actual === 'diario' && PP_DIA) { if (!PP_PANT.pausa) ppFxAvanza(dt); ppPintaDiario(c, t); }
   else if (PP_PANT.actual === 'raid') PP_RAID_PANTALLA.pinta(c, t, dt);   // la raid entre todos (js/modos/raid/adaptadores/pantalla.js, tarea 448)
   else ppPintaPortada(c, t, dt);
@@ -84,6 +93,7 @@ function ppFotogramaSala(c, t, dt, real) {
   if (!PP_PANT.pausa) { ppFxAvanza(dt); ppCortAvanza(real); ppVictoriaReloj(PP_P.T, dt); ppDcReloj(PP_P.T, dt); }   // la barra de estrellas del duelo (js/comun/nim/duelo-cruz.js)
   if (ppVictoriaTapa()) return true;
   ppPintaSala(c, t);
+  PP_VIDEO.pinta(c);   // el título del vídeo de la mejor jugada, mientras se repite para grabarla (tarea 962)
   if (PP_MEDIDOR.pinta('cortinilla')) ppPintaCortinilla(c, t);
   PP_MEDIDOR.marca('cortinilla');
   return false;
@@ -102,10 +112,13 @@ function ppMundoEnPantalla() {
   if (p === 'mapa') return PP_MAPA.m;
   if (p === 'relax' && PP_RELAX) return PP_RELAX.mundo;
   if (p === 'diario' && PP_DIA) return PP_DIA.mundo;
+  if (p === 'crea') return 0;
+  if (p === 'pareja' && ppParejaJugando()) return PP_PAREJA.T.d.mundo;
   return p === 'memoria' && PP_MEM ? PP_MEM.mundo : null;
 }
 // el fondo del nivel de mundo evento que se está jugando (trae su propia canción), o null
 function ppFondoEventoEnPantalla() {
+  if (PP_PANT.actual === 'crea' && PP_CREA) return ppCreaCancion();   // la elegida al decorar (js/modos/crea/crea-deco.js)
   const d = PP_PANT.actual === 'sala' && PP_P && PP_P.T ? PP_P.T.d : null;
   return d && d.evento ? d.fondo : null;
 }
@@ -139,6 +152,8 @@ function ppArranque() {
   if (typeof SALAS !== 'undefined' && SALAS.codigoUrl()) setTimeout(() => ppPvpEntraCodigo(SALAS.codigoUrl()), 1500);   // un enlace de reto de un amigo
   ppCorazonEnlaceArranca();   // un enlace de corazón de un amigo (?corazon=, js/comun/amigos/pantalla-corazones-enlace.js)
   ppAmigosEnlaceArranca();   // un enlace de amigo (?amigo=, js/comun/amigos/pantalla-amigos-regalos.js)
+  ppCreaEnlaceArranca();   // un reto de «Crea tu nivel» (?nivel=, js/modos/crea/crea-reto.js, tarea 958)
+  ppParejaEnlaceArranca();   // un enlace para jugar en pareja (?pareja=, js/modos/pareja/pareja.js, tarea 967)
   PP_RAID_CAMINO.enlaceArranca();   // un enlace de la raid (?raid=1, js/modos/raid/adaptadores/camino.js)
   ppIrA('titulo');
   // la portada sale cuando ha llegado la primera tanda de dibujos (portada, camino y el mundo del jugador), sin tope de tiempo: hasta entonces

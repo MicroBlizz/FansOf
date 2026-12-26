@@ -51,6 +51,17 @@ const PP_VIC_MARCOS = Object.freeze({
   'fondo-galaxia': pvMarco('#ff9fc8', '#e0608f', 'estrellas', ['f-galaxia-espiral', 'f-galaxia-estrella', 'f-galaxia-planeta']),
   'fondo-jardin-estrellas': pvMarco('#fff29a', '#d9b61f', 'estrellas', ['f-jardin-estrellas-brote', 'f-jardin-estrellas-florestrella', 'f-jardin-estrellas-luciernaga']),
   'fondo-portal': pvMarco('#ffe08a', '#c9962c', 'estrellas', ['f-portal-estrella', 'f-portal-luna', 'f-portal-portal']),
+  // región 5 «Pueblo de las Estaciones» (tarea 950)
+  'fondo-nevada': pvMarco('#cfe8ff', '#6aa8dd', 'nubes', ['f-nevada-copo', 'f-nevada-pino', 'f-nevada-muneco']),
+  'fondo-chocolate': pvMarco('#e8c39a', '#a56a3a', 'luces', ['f-chocolate-taza', 'f-chocolate-galleta', 'f-chocolate-malvavisco']),
+  'fondo-relojes': pvMarco('#ffd98a', '#c8902f', 'estrellas', ['f-relojes-engranaje', 'f-relojes-reloj', 'f-relojes-pajaro']),
+  'fondo-carrusel': pvMarco('#ffc4e1', '#e87fb4', 'luces', ['f-carrusel-caballo', 'f-carrusel-cinta', 'f-carrusel-estrella']),
+  'fondo-te': pvMarco('#c8efb8', '#6aa85a', 'nubes', ['f-te-tetera', 'f-te-taza', 'f-te-hoja']),
+  'fondo-granja': pvMarco('#ffb8a0', '#d9603f', 'estrellas', ['f-granja-gallina', 'f-granja-espiga', 'f-granja-granero']),
+  'fondo-otono': pvMarco('#ffd08a', '#d98a2f', 'estrellas', ['f-otono-hoja', 'f-otono-bellota', 'f-otono-calabaza']),
+  'fondo-luna': pvMarco('#c8d0ff', '#5f70c8', 'estrellas', ['f-luna-luna', 'f-luna-farol', 'f-luna-taza']),
+  'fondo-cometas': pvMarco('#bfe4ff', '#5a9fe0', 'nubes', ['f-cometas-cometa', 'f-cometas-gaviota', 'f-cometas-concha']),
+  'fondo-arbol': pvMarco('#b8e89a', '#5f9f3f', 'luces', ['f-arbol-hoja', 'f-arbol-nido', 'f-arbol-linterna']),
 });
 // el fondo del mundo del nivel `T` (PP_MUNDOS[m].fondo; null si no es un nivel de un mundo): con él se elige el fondo de la victoria
 function ppVicMundoFondo(T) {

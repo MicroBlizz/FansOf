@@ -26,7 +26,7 @@ function ppAlbSaldo() {
 }
 function ppAlbTabs() {
   const tabs = ppPfEl('div', 'pp-tabs pp-cm-tabs');
-  for (const [k, txt] of [['album', 'ÁLBUM'], ['equipo', 'MI EQUIPO'], ...(ppEsPruebas() ? [['excursion', 'EXCURSIÓN']] : [])]) {
+  for (const [k, txt] of [['album', 'ÁLBUM'], ['equipo', 'MI EQUIPO'], ...(ppEsPruebas() ? [['excursion', 'EXCURSIÓN'], ['casita', 'CASITA']] : [])]) {
     const b = ppPfEl('button', 'pp-tab' + (PP_ALB.tab === k ? ' pp-on' : ''), tr(txt)); b.type = 'button';
     b.onclick = () => { play('select'); ppVentanaCompaneros(k); }; tabs.appendChild(b);
   }
@@ -124,12 +124,13 @@ function ppAlbRecoge(pid) {
 /* ---------- la ventana ---------- */
 function ppVentanaCompaneros(tab) {
   if (tab) { PP_ALB.tab = tab; PP_ALB.aviso = ''; }
+  if (tab || !ppAlbAbierta()) PP_EXC_V.regalo = null;   // el «Te ha traído» de la excursión aguanta los repintados
   const antes = ppAlbAbierta() && !tab ? $pp('#pp-tarjeta').scrollTop : 0;
-  const t = ppAbre(`<h2>${tr({ album: 'Álbum', equipo: 'Mi equipo', excursion: 'Excursión' }[PP_ALB.tab])}</h2>`, true);
+  const t = ppAbre(`<h2>${tr({ album: 'Álbum', equipo: 'Mi equipo', excursion: 'Excursión', casita: 'Casita' }[PP_ALB.tab])}</h2>`, true);
   t.classList.add('pp-comp');
   t.append(ppAlbSaldo(), ppAlbTabs());
   if (PP_ALB.aviso) t.appendChild(ppPfEl('p', 'pp-pf-aviso', ppEsc(PP_ALB.aviso)));
-  ({ album: ppAlbumLlena, equipo: ppEquipoLlena, excursion: ppExcursionLlena })[PP_ALB.tab](t);
+  ({ album: ppAlbumLlena, equipo: ppEquipoLlena, excursion: ppExcursionLlena, casita: ppCasitaLlena })[PP_ALB.tab](t);
   ppAlbBrilloVisible(t);
   ppBotonVolver(t, () => { PP_ALB.aviso = ''; if (PP_ALB.vigia) PP_ALB.vigia.disconnect(); ppCierra(); ppExcGlobo(); }, { tema: 'companeros' });
   t.scrollTop = antes;

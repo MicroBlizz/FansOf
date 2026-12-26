@@ -35,13 +35,16 @@ const PP_ATRAS = (() => {
     portada: () => { ppGuardaCamino(); PP_P = null; ppIrA('titulo'); },
     raid: () => { PP_MODOS.pide('raid', 'atras'); },   // como la X de la raid (js/modos/raid/adaptadores/puerto.js)   // como INICIO en la barra del camino (js/comun/camino/camino-barra.js)
     relax: () => { PP_MODOS.pide('relax', 'salir'); },
+    crea: () => { PP_MODOS.pide('crea', 'salir'); },
     diario: () => { PP_MODOS.pide('diario', 'salir'); },
+    pareja: () => { PP_MODOS.pide('pareja', 'salir'); },
     pregunta,
     nada: () => {},
   };
   // con el aviso de espera puesto, atrás lo quita y cancela lo que se iba a abrir, antes que cualquier otra cosa
   function pulsa() {
     if (ppEsperaVisible()) { PP_CARGA.cancela(); return 'cancela'; }
+    if (typeof ppVideoAtras === 'function' && ppVideoAtras()) return 'cierra el vídeo';   // tarea 962
     const que = PP_ATRAS_REGLA.que(foto()); hace[que](); return que;
   }
   return Object.freeze({ foto, pulsa, CLASE });

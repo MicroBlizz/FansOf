@@ -52,6 +52,12 @@ PP_AMIGOS.crea = ({ cuenta, core, enLinea = () => true, reglas, fichaReglas = nu
     const n = fichaReglas.normaliza(r);
     return n.ok ? n : no('servidor');
   }
+  // la casita (tarea 994): la mía sube cuando cambia; la de un amigo se pide al visitarla
+  const guardaCasa = casa => llama('pop_casita_guarda', { p_casa: casa });
+  async function casa(codigo) {
+    const c = AMIGOS.limpiaCodigo(codigo);
+    return c.ok ? llama('pop_casita_ver', { p_codigo: c.codigo }) : no('codigo');
+  }
   // los códigos válidos y sin repetir, hasta el tope
   const limpios = codigos => [...new Set((Array.isArray(codigos) ? codigos : [])
     .map(c => AMIGOS.limpiaCodigo(c)).filter(c => c.ok).map(c => c.codigo))].slice(0, MAX_CODIGOS);
@@ -87,7 +93,7 @@ PP_AMIGOS.crea = ({ cuenta, core, enLinea = () => true, reglas, fichaReglas = nu
   const retos = latidoNormalizado => (latidoNormalizado && Array.isArray(latidoNormalizado.avisos) ? latidoNormalizado.avisos : [])
     .map(a => reglas.reto(a)).filter(r => r.ok);
   return Object.freeze({
-    latido, ultimo: ultimoLatido, guardaFicha, ficha, corazon, corazonATodos, gracias, miEnlace, retos,
+    latido, ultimo: ultimoLatido, guardaFicha, ficha, guardaCasa, casa, corazon, corazonATodos, gracias, miEnlace, retos,
     quien: c => core.quien(c), conocido: sala => core.conocido(sala),
     anadir: c => cambia(core.anadir(c)), quitar: c => cambia(core.quitar(c)),
     retar: (codigo, sala) => core.avisar(codigo, 'reto', { sala }),

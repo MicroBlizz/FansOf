@@ -1,13 +1,19 @@
 /* Fans of Pop · los gorros de los compañeros (tarea 965) */
 .pp-cm-dibujo.pp-tj-puesto { position: relative; }
+/* dorado con gorro: el aro no lo recorta, y su destello pasa a ir por el fondo para no salirse del círculo */
+.pp-cm-aro-oro.pp-tj-puesto { overflow: visible; }
+.pp-cm-aro-oro.pp-tj-puesto::after { inset: 0; border-radius: 50%; transform: none; background-size: 300% 100%; background-repeat: no-repeat; animation-name: pp-oro-destello-fondo; }
+@keyframes pp-oro-destello-fondo { 0%, 55% { background-position: 150% 0; } 85%, 100% { background-position: -50% 0; } }
 .pp-tj-gorro { position: absolute; pointer-events: none; line-height: 0; }
 #pp-ui .pp-tj-gorro img { display: block; width: 100%; height: 100%; margin: 0; filter: none; animation: none; }
 .pp-tj { width: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 6px; border: 4px solid #ffb0d0; border-radius: 18px; padding: 8px; }
 .pp-tj b { font-size: 21px; color: #c43a84; }
 .pp-tj small { font-size: 16px; }
-.pp-tj-fila { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-#pp-ui .pp-tj-op { font: inherit; width: 62px; height: 54px; padding: 2px; border: 4px solid #ffd9ea; border-radius: 14px; background: #fff; cursor: pointer; pointer-events: auto; }
+.pp-tj-fila { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding: 4px 0; }
+#pp-ui .pp-tj-op { font: inherit; width: 90px; height: 82px; padding: 6px; border: 4px solid #ffd9ea; border-radius: 22px; box-shadow: 0 4px 0 rgba(150, 40, 100, 0.15); background: #fff; cursor: pointer; pointer-events: auto; }
 #pp-ui .pp-tj-op.pp-on { border-color: #ffb400; background: #fff3c4; }
 .pp-tj-op img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .pp-tj-nada { font-style: normal; font-size: 30px; font-weight: 700; color: #c43a84; }
 .pp-cm-ficha .pp-cm-dibujo.pp-tj-puesto { margin-top: 26px; }
+/* en la carta del álbum y de Mi equipo, el dibujo con gorro baja un poco para que el gorro no pise las estrellas */
+.pp-cm-carta .pp-cm-dibujo.pp-tj-puesto { transform: translateY(9px) scale(0.84); }

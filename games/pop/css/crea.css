@@ -1,0 +1,52 @@
+/* Fans of Pop · CREA TU NIVEL (tarea 958): los botones bajo el tablero */
+#pp-ui #pp-crea { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; flex-direction: column; align-items: center; gap: 14px; pointer-events: none; }
+#pp-ui #pp-crea[hidden] { display: none; }
+#pp-crea > * { pointer-events: auto; }
+.pp-crea-caja { box-sizing: border-box; width: 524px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; background: #fff; border: 6px solid #ff9ac8; border-radius: 36px; box-shadow: 0 8px 0 rgba(168, 50, 108, 0.25); }
+.pp-crea-caja > .pp-btn, .pp-crea-caja > .pp-btn2 { width: 420px; margin: 0; }
+.pp-crea-caja > .pp-btn:disabled { opacity: 0.55; }
+/* los dos pasos y lo que se elige al decorar (tarea 993) */
+.pp-crea-pasos, .pp-crea-cats { display: flex; gap: 8px; width: 100%; }
+#pp-ui .pp-crea-pasos > button, #pp-ui .pp-crea-cats > button { flex: 1; min-width: 0; padding: 8px 2px; border: 0; border-radius: 24px; background: #ffeaf4; color: #a8326c; box-shadow: 0 4px 0 #ffc2de; font-family: inherit; font-size: 22px; font-weight: 700; cursor: pointer; }
+#pp-ui .pp-crea-pasos > button.pp-puesto, #pp-ui .pp-crea-cats > button.pp-puesto { background: #ff5fa8; color: #fff; box-shadow: 0 4px 0 #c2397a; }
+#pp-ui .pp-crea-pasos > button:disabled { opacity: 0.55; }
+.pp-crea-opciones { display: flex; gap: 10px; width: 100%; padding: 4px; box-sizing: border-box; overflow-x: auto; touch-action: pan-x; }
+#pp-ui .pp-crea-opcion { flex: 0 0 108px; min-height: 122px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: #fff4d8; border: 4px solid #ffd37a; border-radius: 26px; font-family: inherit; font-size: 16px; line-height: 1.1; font-weight: 700; color: #7a2a5a; cursor: pointer; }
+#pp-ui .pp-crea-opcion.pp-puesto { border-color: #22c2a0; background: #d9fff3; box-shadow: inset 0 0 0 3px #22c2a0; }
+.pp-crea-opcion img { width: 70px; height: 70px; object-fit: contain; }
+.pp-crea-opcion img.pp-crea-foto { width: 90px; height: 76px; object-fit: cover; border-radius: 18px; }
+#pp-ui .pp-crea-opcion.pp-cerrada { background: #ffeaf4; border: 4px dashed #ff9ac8; color: #a8326c; }
+.pp-crea-piezas { display: flex; gap: 6px; }
+#pp-ui .pp-crea-pieza { width: 90px; height: 104px; padding: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  background: #fff; border: 5px solid #ffd1e6; border-radius: 26px; font-family: inherit; font-size: 17px; font-weight: 700; color: #7a2a5a; cursor: pointer; }
+#pp-ui .pp-crea-pieza.pp-puesta { border-color: #ff4fa0; background: #fff0c9; }
+.pp-crea-pieza i { display: block; width: 46px; height: 46px; border-radius: 50%; box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.14); }
+.pp-crea-normal { background: #ff9ac8; }
+.pp-crea-vacia { background: #fff; border: 4px dashed #ff9ac8; }
+.pp-crea-texto { margin: 0; padding: 6px 20px; border-radius: 24px; background: #fff; color: #7a2a5a; font-size: 24px; font-weight: 700; }
+.pp-crea-copia { max-width: 100%; box-sizing: border-box; font-size: 18px; overflow-wrap: anywhere; user-select: text; }
+/* el tamaño (tarea 986) y los huecos (tarea 988) */
+.pp-crea-tamanos { display: flex; gap: 8px; margin: 6px 0 4px; }
+#pp-ui .pp-crea-tamanos > button { position: relative; width: 90px; height: 56px; margin: 0; padding: 0; background: #e6f4ff; border: 4px solid #9fd4ff; border-radius: 20px; color: #1c5f99; font-family: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; line-height: 1.05; cursor: pointer; }
+.pp-crea-tamanos b { font-size: 22px; }
+.pp-crea-tamanos small { font-size: 15px; }
+.pp-crea-tamanos svg { position: absolute; right: -5px; top: -9px; }
+#pp-ui .pp-crea-tamanos > button.pp-puesto { background: #3f9fe0; border-color: #2a7fbd; color: #fff; }
+#pp-ui #pp-crea-huecos { position: absolute; left: 0; right: 0; top: 130px; display: flex; justify-content: safe center; gap: 10px; padding: 0 14px; overflow-x: auto; scrollbar-width: none; pointer-events: auto; touch-action: pan-x; }
+#pp-ui #pp-crea-huecos[hidden] { display: none; }
+#pp-ui .pp-crea-hueco { flex: none; min-width: 56px; height: 46px; padding: 0 10px; display: flex; align-items: center; justify-content: center; gap: 6px; background: #fff; border: 4px solid #ffd1e6; border-radius: 23px;
+  font-family: inherit; font-size: 24px; font-weight: 700; color: #7a2a5a; cursor: pointer; }
+#pp-ui .pp-crea-hueco.pp-puesto { border-color: #ff4fa0; background: #fff0c9; }
+#pp-ui .pp-crea-hueco.pp-mas { background: #ffe27a; border-color: #e0a100; font-size: 22px; }
+/* en pantallas cortas, más juntos */
+#pp-ui.pp-crea-corto .pp-crea-caja { gap: 5px; padding: 6px; }
+#pp-ui.pp-crea-corto .pp-crea-opcion { min-height: 96px; flex-basis: 100px; }
+#pp-ui.pp-crea-corto .pp-crea-opcion img { width: 52px; height: 52px; }
+#pp-ui.pp-crea-corto .pp-crea-opcion img.pp-crea-foto { width: 78px; height: 56px; }
+#pp-ui.pp-crea-corto .pp-crea-pasos > button, #pp-ui.pp-crea-corto .pp-crea-cats > button { padding: 4px 2px; }
+#pp-ui.pp-crea-corto .pp-crea-pieza { height: 82px; }
+#pp-ui.pp-crea-corto .pp-crea-pieza .pp-ico, #pp-ui.pp-crea-corto .pp-crea-pieza i { width: 40px !important; height: 40px !important; }   /* el dibujo trae su tamaño puesto */
+#pp-ui.pp-crea-corto .pp-crea-tamanos { margin: 3px 0 2px; }
+#pp-ui.pp-crea-corto .pp-crea-tamanos > button { height: 46px; }
+#pp-ui.pp-crea-corto .pp-crea-texto { font-size: 20px; padding: 2px 16px; }
+#pp-ui.pp-crea-corto .pp-crea-caja > .pp-btn { padding-top: 8px; padding-bottom: 8px; }

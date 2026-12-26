@@ -5,8 +5,8 @@
 // el aspa de hielo cuenta como hielo) y ppVecinasTunel (js/comun/mundos/regiones/tunel.js, el túnel del Mundo Píxel): se cargan más tarde que este archivo, pero solo se leen al llamar a las funciones, nunca al cargar.
 'use strict';
 const PP_CONSEJO = (() => {
-  // lo que ataca `prefiere` (PP_ESP): 1 hielo, 2 concha, 3 cohete, 4 burbujeante, 5 pétalo, 6 a 11 aspas y camaleones, 12 moneda (regiones 2 y 3), 13 planeta (región 4)
-  const TIPOS = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+  // lo que ataca `prefiere` (PP_ESP): 1 hielo, 2 concha, 3 cohete, 4 burbujeante, 5 pétalo, 6 a 11 aspas y camaleones, 12 moneda (regiones 2 y 3), 13 planeta (región 4), 16 gigante (región 5)
+  const TIPOS = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 16]);
   const AGUJERO = 'agujero';   // y las burbujas pegadas a un agujero gemelo (región 4, tarea 747): no es un tipo de casilla, se cuenta aparte
   const TUBO = 'tubo';   // y las que alcanzan otra por el túnel (región 3, Minerito; tarea 732): tampoco es un tipo de casilla; cada extremo suma 1, así que una línea de túnel ya cuenta 2 y en los mundos con túnel Minerito va primero (a propósito)
   const ORDEN = Object.freeze([...TIPOS, AGUJERO, TUBO]);

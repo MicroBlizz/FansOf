@@ -1,0 +1,65 @@
+/* Fans of Pop · la pestaña Casita de la ventana de compañeros (tarea 959) */
+.pp-casa { position: relative; width: 100%; aspect-ratio: 1 / 0.92; flex: none; overflow: hidden; border-radius: 22px; box-shadow: inset 0 0 0 5px #c4603a;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 61%, #a85f30 61%, #a85f30 63%, rgba(0, 0, 0, 0) 63%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 63%, #d99152 63%, #e7a766),
+    repeating-linear-gradient(90deg, #ffdcb0 0 34px, #ffd29c 34px 68px); }
+#pp-ui .pp-casa button { position: absolute; border: 0; background: none; padding: 0; cursor: pointer; }
+.pp-casa-mueble img { width: 100%; height: 100%; object-fit: contain; display: block; }
+#pp-ui .pp-casa .pp-casa-vacio { display: flex; align-items: center; justify-content: center; border: 3px dashed rgba(168, 95, 48, 0.6); border-radius: 16px; color: #a85f30; font-size: 34px; }
+#pp-ui .pp-casa .pp-casa-cuadro { left: 34%; top: 7%; width: 30%; height: 30%; }
+#pp-ui .pp-casa .pp-casa-lampara { right: 2%; top: 12%; width: 24%; height: 56%; }
+#pp-ui .pp-casa .pp-casa-cama { left: 2%; top: 40%; width: 42%; height: 36%; }
+#pp-ui .pp-casa .pp-casa-alfombra { left: 22%; bottom: 0; width: 56%; height: 30%; }
+#pp-ui .pp-casa .pp-casa-planta { left: 3%; top: 3%; width: 22%; height: 29%; }
+.pp-casa-planta img { object-position: center bottom; }
+/* la balda de la pared donde apoya la planta, con sus dos escuadras */
+.pp-casa-estante { position: absolute; left: 1%; top: 31.5%; width: 27%; height: 3.6%; box-sizing: border-box; border: 3px solid #6e3414; border-radius: 7px;
+  background: linear-gradient(180deg, #f0ad62, #c4763a); box-shadow: 0 5px 0 rgba(110, 52, 20, 0.18); }
+.pp-casa-estante::before, .pp-casa-estante::after { content: ''; position: absolute; top: 100%; width: 9px; height: 17px; background: #8a4a20; border: solid #6e3414; border-width: 0 2px 2px; }
+.pp-casa-estante::before { left: 14%; border-radius: 0 0 2px 12px; }
+.pp-casa-estante::after { right: 14%; border-radius: 0 0 12px 2px; }
+#pp-ui .pp-casa .pp-casa-juguete { right: 3%; bottom: 3%; width: 24%; height: 24%; }
+#pp-ui .pp-casa .pp-casa-amigo { width: 92px; height: 92px; z-index: 1; animation: pp-casa-respira 2.2s ease-in-out infinite alternate; }
+.pp-casa-amigo0 { left: 23%; bottom: 9%; }
+.pp-casa-amigo1 { left: 50%; bottom: 7%; animation-delay: -0.7s !important; }
+.pp-casa-amigo2 { left: 52%; bottom: 34%; animation-delay: -1.4s !important; }
+@keyframes pp-casa-respira { from { transform: translateY(0); } to { transform: translateY(-6px); } }
+@keyframes pp-casa-salto { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-40px) rotate(-8deg); } }
+#pp-ui .pp-casa .pp-casa-salta { animation: pp-casa-salto 0.6s ease-out; }
+.pp-casa-salta::after { content: ''; position: absolute; right: 0; top: -8px; width: 18px; height: 18px; background: #ff4f7d; transform: rotate(-45deg); border-radius: 4px;
+  box-shadow: 0 -9px 0 0 #ff4f7d, 9px 0 0 0 #ff4f7d; }
+@media (prefers-reduced-motion: reduce) { #pp-ui .pp-casa .pp-casa-amigo { animation: none; } }
+.pp-casa-barra { width: 100%; height: 16px; flex: none; border-radius: 8px; background: #ffe2b0; overflow: hidden; }
+.pp-casa-barra i { display: block; height: 100%; background: linear-gradient(90deg, #ffd23a, #ff9d1f); }
+.pp-casa-huecos, .pp-casa-estilos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; flex: none; }
+#pp-ui .pp-casa-hueco { font: inherit; font-size: 18px; min-height: 48px; border: 4px solid #ffc46b; border-radius: 14px; background: #fff3d8; color: #8a3a12; cursor: pointer; }
+#pp-ui .pp-casa-hueco.pp-on { background: #ff9d1f; border-color: #e0700a; color: #fff; }
+#pp-ui .pp-casa-estilo { font: inherit; position: relative; min-width: 0; border: 4px solid #ffc46b; border-radius: 16px; background: #fff3d8; color: #8a3a12; padding: 6px 2px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.pp-casa-estilo img { width: 100%; height: 84px; object-fit: contain; }
+.pp-casa-estilo b { font-size: 16px; }
+#pp-ui .pp-casa-estilo.pp-on { border-color: #2fb985; box-shadow: 0 0 0 3px #2fb985; background: #e4fbe9; }
+.pp-casa-falta img { filter: brightness(0) invert(38%) sepia(60%) saturate(600%) hue-rotate(340deg); opacity: 0.3; }
+#pp-ui .pp-casa-falta { cursor: default; }
+.pp-casa-nuevo { position: absolute; top: -8px; right: -4px; padding: 2px 8px; border-radius: 10px; background: #ff4f7d; color: #fff; font-style: normal; font-size: 14px; }
+/* la casita por mundos (tarea 987) */
+.pp-casa-fondo-pared { position: absolute; left: 0; right: 0; top: 0; height: 61%; }
+.pp-casa-fondo-suelo { position: absolute; left: 0; right: 0; bottom: 0; height: 37%; }
+.pp-casa-huecos { grid-template-columns: repeat(4, 1fr); }
+.pp-casa-oro { filter: sepia(1) saturate(4) hue-rotate(-8deg) brightness(1.08) drop-shadow(0 0 8px #ffd23a); }
+.pp-casa-muestra { display: block; width: 100%; height: 100%; min-height: 56px; border-radius: 10px; }
+.pp-casa-estilo .pp-casa-muestra { height: 84px; }
+.pp-casa-titulo { margin: 8px 0 0; font-size: 23px; color: #8a3a12; flex: none; }
+.pp-casa-mundos { display: flex; gap: 6px; width: 100%; overflow-x: auto; flex: none; padding-bottom: 4px; }
+#pp-ui .pp-casa-mundo { font: inherit; font-size: 17px; flex: none; min-height: 46px; padding: 0 14px; border: 4px solid #ffc46b; border-radius: 14px; background: #fff3d8; color: #8a3a12; cursor: pointer; }
+#pp-ui .pp-casa-mundo.pp-casa-hecho { border-color: #2fb985; }
+#pp-ui .pp-casa-mundo.pp-on { background: #ff9d1f; border-color: #e0700a; color: #fff; }
+.pp-casa-premio { width: 100%; box-sizing: border-box; flex: none; border: 4px solid #ffc46b; border-radius: 18px; background: #fff8e6; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; color: #8a3a12; font-size: 19px; }
+.pp-casa-premio > span { display: flex; justify-content: center; gap: 8px; width: 100%; }
+.pp-casa-premio > span > * { width: 23%; height: 76px; object-fit: contain; }
+#pp-ui #pp-tarjeta .pp-casa-premio button { width: 100%; font-size: 20px; flex: none; }
+.pp-casa-pista { margin: 0; font-size: 17px; text-align: center; }
+/* regalito y visitas (tarea 994): botón holgado y el aviso de lo recibido */
+.pp-casa-regalito { display: block; width: 100%; min-height: 54px; margin: 12px 0; padding: 10px 14px; line-height: 1.2; white-space: normal; }
+.pp-casa-dicho { margin: 12px 0; padding: 12px; border-radius: 16px; background: #e6f8e9; color: #7a3a10; font-weight: 700; text-align: center; }
+.pp-casa-visita .pp-casa { margin-top: 8px; }

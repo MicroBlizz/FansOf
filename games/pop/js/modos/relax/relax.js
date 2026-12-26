@@ -29,7 +29,7 @@ function ppSalRelax() { PP_RELAX = null; ppCierra(); ppIrA('titulo'); }
 function ppRelaxSiguiente() { const R = PP_RELAX; R.T = ppRelaxTablero(R.mundo); ppFxEntraSala(R.T); play('ppSala'); }
 // gastados los de hoy: ver un anuncio y seguir, o salir
 function ppRelaxVentana() {
-  const t = ppAbre(`<h2>${tr('¡Qué a gusto!')}</h2><p class="pp-sub">${tr('Has hecho {n} tableros hoy.', { n: ppRelaxDia().hechos })}</p><p class="pp-sub">${tr('Mañana tienes otros {n}.', { n: PP_RELAX_R.GRATIS })}</p>`);
+  const t = ppAbre(`<h2>${tr('¡Qué a gusto!')}</h2><img class="pp-dibujo-ventana" src="${ppDibujoRuta('dib-lola-siesta')}" alt=""><p class="pp-sub">${tr('Has hecho {n} tableros hoy.', { n: ppRelaxDia().hechos })}</p><p class="pp-sub">${tr('Mañana tienes otros {n}.', { n: PP_RELAX_R.GRATIS })}</p>`);
   const n = PP_RELAX_R.POR_ANUNCIO;
   const ver = ppBoton(ppTextoAnuncio('VER ANUNCIO: +{n} TABLEROS', 'GRATIS: +{n} TABLEROS', { n }), 'pp-btn2 pp-anuncio', () => {
     ver.disabled = true;   // un doble toque no abre dos anuncios
@@ -76,22 +76,13 @@ function ppPintaRelax(c, t) {
   const R = PP_RELAX;
   ppPintaFondo(c, R.paisaje.fondo, t, R.paisaje.noche);
   ppPintaTablero(c, R.T, t);
-  ppRelaxPintaCabecera(c);
+  ppPintaFranja(c, tr('RELAX'), '#4aa8e8', '#1c5f99');
   ppRelaxPintaPie(c, R);
   ppPintaEfectos(c, t);
 }
-function ppRelaxPintaCabecera(c) {
-  c.save(); c.lineWidth = 5;
-  c.fillStyle = '#fff'; c.strokeStyle = '#7fd0ff'; c.beginPath(); c.roundRect(24, 32, 164, 60, 30); c.fill(); c.stroke();
-  ppTexto(c, tr('RELAX'), 106, 63, 30, '#2b5f8a', 'center', '#fff');
-  const { x, y, r } = PP_RELAX_X;
-  c.fillStyle = '#3f9fe0'; c.strokeStyle = '#fff'; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); c.stroke();
-  c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 11, y - 11); c.lineTo(x + 11, y + 11); c.moveTo(x + 11, y - 11); c.lineTo(x - 11, y + 11); c.stroke();
-  c.restore();
-}
 // la frase y los circulitos de los paisajes; el puesto, con el aro dorado
 function ppRelaxPintaPie(c, R) {
-  ppTexto(c, tr('Al terminar el tablero, cae otro'), 270, PP_V.H - 130, 24, '#fff', 'center', '#2b5f8a');
+  ppPintaPildora(c, tr('Al terminar el tablero, cae otro'), PP_V.H - 138, 22, '#2b5f8a', '#9fd4ff');
   PP_RELAX_R.PAISAJES.forEach((p, k) => {
     const { x, y, r } = ppRelaxCirculo(k), im = (p.noche && PP_IMG[p.fondo + '-dificil']) || PP_IMG[p.fondo];
     c.save(); c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = '#2b5f8a'; c.fill(); c.clip();

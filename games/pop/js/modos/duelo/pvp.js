@@ -31,6 +31,7 @@ function ppVentanaDuelos() {
   col.appendChild(ppBoton(tr('RIVAL AL AZAR'), 'pp-btn2 pp-rosa', ppPvpBuscar));
   col.appendChild(ppBoton(tr('RETAR A UN AMIGO'), 'pp-btn2 pp-social', ppPvpCrear));
   col.appendChild(ppBoton(tr('TENGO UN CÓDIGO'), 'pp-btn2 pp-azul', ppPvpPideCodigo));
+  if (typeof ppVentanaPareja === 'function' && ppEsPruebas()) col.appendChild(ppBoton(tr('EN PAREJA'), 'pp-btn2 pp-social', ppVentanaPareja));
   t.insertAdjacentHTML('beforeend', `<p class="pp-sub"><small>${tr('Victorias contra gente: {g} · Derrotas: {p}', { g: (SAVE.pvp || {}).gan || 0, p: (SAVE.pvp || {}).per || 0 })}</small></p>`);
   ppBotonVolver(t, ppCierra, { tema: 'duelos' });
 }

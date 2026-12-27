@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 116 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 117 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
 // Fans of Pop · JEFES DISFRAZADOS DE CADA MUNDO (tarea 152, nodo A10; diseño en docs/pop/tarea-152/region-2-diseno.md): desde la región 2, cada mundo
 // tiene su jefe (un villano de Microblizz o de Phony disfrazado del mundo) en vez del CEO de siempre. Aquí está la lista y cómo se consulta;
 // los datos de cada región van en su archivo (js/comun/mundos/regiones/r02-jefes.js). Un jefe es un rival más: ppSlimeDe lo encuentra aquí
@@ -7497,7 +7497,7 @@ const PP_EVENTO = Object.freeze((() => {
   const COPOS = Object.freeze({ nivel: 1, tresEstrellas: 2, jefe: 3 });
   // días locales inclusivos [año, mes, día]: abierto de las 00:00 del desde a las 23:59:59.999 del hasta
   const EVENTOS = Object.freeze([
-    Object.freeze({ id: 'nieve-2026', nombre: 'Mundo de Nieve', desde: Object.freeze([2026, 12, 14]), hasta: Object.freeze([2027, 1, 6]) })
+    Object.freeze({ id: 'nieve-2026', nombre: 'Mundo de Nieve', desde: Object.freeze([2026, 12, 14]), hasta: Object.freeze([2027, 1, 17]) })
   ]);
   const tr = (copos, premio) => Object.freeze({ copos, premio: Object.freeze(premio) });
   const exclusivo = (tipo, id) => Object.freeze({ tipo, id });
@@ -7613,17 +7613,85 @@ const PP_EVENTO_NIVELES = Object.freeze([
   { forma: ['..##..', '######', '.####.', '.####.', '##..##', '#....#'], dobles: [8, 9, 14, 15, 22, 25], limite: 12, pasa: 0.6 }   // el jefe: una estrella
 ]);
 const PP_EVENTO_JEFE = PP_EVENTO_NIVELES.length;   // el último nivel es el jefe
-// la ficha `d` del nivel l (1 a 12) con los campos que pide ppNuevoTablero; null si no existe
-function ppEventoFicha(l) {
-  const t = Number.isInteger(l) ? PP_EVENTO_NIVELES[l - 1] : null;
-  if (!t) return null;
+// los tableros del CEO Papá Noel (tarea 1018): las formas de los niveles 4, 8 y 12, uno detrás de otro
+const PP_EVENTO_FASES = Object.freeze([4, 8, 12]);
+// Difícil: una de cada cuatro burbujas pasa a doble y sobran como mucho 2 toques
+function ppEventoReventar(t, mask, need, modo) {
+  for (const i of t.dobles) need[i] = 2;
+  if (modo) [...mask.keys()].filter(i => mask[i]).forEach((i, k) => { if (k % 4 === 1) need[i] = 2; });
+  const n = t.forma.length, opt = ppOptimo(n, mask, need, 80000, null);
+  return { need, opt, limite: modo ? opt.length + 2 : t.limite, lo: false };
+}
+// Pesadilla: la regla de las luces (cada toque cambia también las de al lado); se desordena desde el tablero resuelto, así siempre tiene solución
+function ppEventoLuces(t, mask, l) {
+  const n = t.forma.length, up = new Array(n * n).fill(0), az = ppAzar(52000 + l * 97);
+  const celdas = shuffle([...mask.keys()].filter(i => mask[i]), az);
+  const opt = celdas.slice(0, Math.min(Math.floor(celdas.length / 2), 3 + Math.floor(l / 3)));
+  for (const c of opt) for (const j of ppAfectaLO(null, n, mask, c)) up[j] ^= 1;
+  if (!up.some(v => v)) { const c = celdas[opt.length]; opt.push(c); for (const j of ppAfectaLO(null, n, mask, c)) up[j] ^= 1; }
+  return { need: up, opt, limite: opt.length + 2, lo: true };
+}
+// la ficha `d` del nivel l (1 a 12) con los campos que pide ppNuevoTablero; null si no existe. `modo`: 0 normal, 1 difícil, 2 pesadilla.
+// `fases` > 1 (el CEO Papá Noel): `fase` dice qué tablero de los tres es
+function ppEventoFicha(l, modo = 0, fase = 0, fases = 1) {
+  if (!Number.isInteger(l) || !PP_EVENTO_NIVELES[l - 1]) return null;
+  const forma = fases > 1 ? PP_EVENTO_FASES[fase] : l, t = PP_EVENTO_NIVELES[forma - 1];
   const n = t.forma.length, mask = new Uint8Array(n * n), need = new Array(n * n).fill(0);
   t.forma.forEach((fila, y) => [...fila].forEach((c, x) => { if (c === '#') { mask[y * n + x] = 1; need[y * n + x] = 1; } }));
-  for (const i of t.dobles) need[i] = 2;
-  const opt = ppOptimo(n, mask, need, 80000, null);
-  return { evento: true, g: 'e' + l, l, mundo: PP_EVENTO_MUNDO, estilo: 'nieve', fondo: 'fondo-nieve', dif: false, lado: n, mask, need, esp: null, opt, minimo: opt.length, limite: t.limite, pasa: t.pasa,
-    jefe: l === PP_EVENTO_JEFE, dificil: false, tutorial: false, amigos: 0, equipo: null, lo: false, reg: null, nim: false };
+  const r = modo === 2 ? ppEventoLuces(t, mask, forma) : ppEventoReventar(t, mask, need, modo);
+  return { evento: true, g: 'e' + l, l, modo, fase, fases, mundo: PP_EVENTO_MUNDO, estilo: 'nieve', fondo: 'fondo-nieve', dif: modo, lado: n, mask, need: r.need, esp: null, opt: r.opt, minimo: r.opt.length, limite: r.limite, pasa: t.pasa,
+    jefe: l === PP_EVENTO_JEFE, dificil: false, tutorial: false, amigos: 0, equipo: null, lo: r.lo, reg: null, nim: false };
 }
+
+;
+// Fans of Pop · MUNDO DE NIEVE, los modos (tarea 1018): Normal, Difícil y Pesadilla sobre los mismos 12 niveles, y los tres regalos de Difícil y de Pesadilla.
+// Dominio puro: sin reloj, azar, SAVE ni DOM. Las estrellas se guardan por clave: 1..12 (normal), 'd1'..'d12' (difícil) y 'p1'..'p12' (pesadilla).
+// Los regalos cuentan niveles ganados de ese modo (con 4, 8 y 12); los recogidos se apuntan como 'modo:k'.
+'use strict';
+const PP_EVENTO_MODOS = Object.freeze((() => {
+  const NOMBRES = Object.freeze(['Normal', 'Difícil', 'Pesadilla']);
+  const PREFIJO = Object.freeze(['', 'd', 'p']);
+  const FASES_JEFE = 3;   // los tableros seguidos que aguanta el CEO Papá Noel
+  const regalo = (niveles, premio) => Object.freeze({ niveles, premio: Object.freeze(premio) });
+  const REGALOS = Object.freeze({
+    1: Object.freeze([regalo(4, { monedas: 60 }), regalo(8, { ayudas: Object.freeze({ martillo: 1, bomba: 1 }) }), regalo(12, { cofre: 'pequeno' })]),
+    2: Object.freeze([regalo(4, { monedas: 120 }), regalo(8, { ayudas: Object.freeze({ martillo: 2, toques3: 2 }) }),
+      regalo(12, { cofre: 'gordo', exclusivo: Object.freeze({ tipo: 'avatar', id: 'ceonavidad' }) })])
+  });
+  const clave = (modo, l) => (modo ? PREFIJO[modo] + l : l);
+  // las estrellas de un modo como { nivel: n }
+  function estrellas(todas, modo) {
+    const r = {};
+    for (let l = 1; l <= 12; l++) { const n = (todas || {})[clave(modo, l)]; if (n) r[l] = n; }
+    return r;
+  }
+  const ganados = (todas, modo) => Object.keys(estrellas(todas, modo)).length;
+  // cada regalo del modo con su estado: 'cogido', 'listo' o 'cerrado'
+  function regalos(todas, cogidos, modo) {
+    const n = ganados(todas, modo);
+    return (REGALOS[modo] || []).map((r, k) => Object.freeze({
+      k, niveles: r.niveles, premio: r.premio, exclusivo: r.premio.exclusivo || null,
+      estado: (cogidos || []).includes(modo + ':' + k) ? 'cogido' : n >= r.niveles ? 'listo' : 'cerrado'
+    }));
+  }
+  // recoger el regalo k: { ok, premio, cogidos } o { ok: false, error: 'no_existe' | 'no_alcanzado' | 'ya_cogido' }
+  function coge(todas, cogidos, modo, k) {
+    const r = regalos(todas, cogidos, modo)[k];
+    if (!r) return Object.freeze({ ok: false, error: 'no_existe' });
+    if (r.estado !== 'listo') return Object.freeze({ ok: false, error: r.estado === 'cogido' ? 'ya_cogido' : 'no_alcanzado' });
+    return Object.freeze({ ok: true, premio: r.premio, cogidos: Object.freeze([...(cogidos || []), modo + ':' + k]) });
+  }
+  // lo alcanzado y sin recoger de los dos modos (al cerrar el evento se entrega solo)
+  function liquida(todas, cogidos) {
+    let lista = [...(cogidos || [])];
+    const premios = [];
+    for (const modo of [1, 2]) {
+      for (const r of regalos(todas, lista, modo)) if (r.estado === 'listo') { premios.push(r.premio); lista.push(modo + ':' + r.k); }
+    }
+    return Object.freeze({ premios: Object.freeze(premios), cogidos: Object.freeze(lista) });
+  }
+  return Object.freeze({ NOMBRES, FASES_JEFE, REGALOS, clave, estrellas, ganados, regalos, coge, liquida });
+})());
 
 ;
 // Fans of Pop · MUNDOS EVENTO en el juego (tarea 857): SAVE.evento al día con la hora, copos y estrellas por victoria y la entrada a un nivel del Mundo de Nieve.
@@ -7636,12 +7704,15 @@ function ppEventoAlDia() {
   const v = PP_EVENTO.ventana(ppFeriaAhora(), PP_EVENTO_ID);
   const E = SAVE.evento || {};
   const r = PP_EVENTO.alDia(E.estado, v);
-  SAVE.evento = { ...E, estado: r.estado, estrellas: E.estrellas || {}, pendientes: [...(E.pendientes || []), ...r.entregar] };   // ...E: guarda también lo de la pantalla (exclusivos, entregados, bienvenida, estreno)
-  if (r.entregar.length) ppGuarda();
+  // con el evento cerrado, los regalos de Difícil y Pesadilla alcanzados y sin recoger también se entregan solos
+  const m = v.abierta ? { premios: [], cogidos: E.regalosModo || [] } : PP_EVENTO_MODOS.liquida(E.estrellas, E.regalosModo);
+  const entregar = [...r.entregar, ...m.premios];
+  SAVE.evento = { ...E, estado: r.estado, estrellas: E.estrellas || {}, regalosModo: [...m.cogidos], pendientes: [...(E.pendientes || []), ...entregar] };   // ...E: guarda también lo de la pantalla (exclusivos, entregados, bienvenida, estreno)
+  if (entregar.length) ppGuarda();
   return v;
 }
 // una victoria del nivel l: suma los copos si el evento está abierto y guarda sus estrellas. Devuelve { n, subio } o null (cerrado)
-function ppEventoGana(estrellas, jefe, l) {
+function ppEventoGana(estrellas, jefe, l, modo = 0) {
   const v = ppEventoAlDia();
   if (!v.abierta) return null;
   const n = PP_EVENTO.copos(estrellas, jefe), r = PP_EVENTO.suma(SAVE.evento.estado, n);
@@ -7649,23 +7720,43 @@ function ppEventoGana(estrellas, jefe, l) {
   const x = PP_EVENTO.daExtras(r.estado);   // pasados los 50 copos, un Muñeco de Nieve repetido cada 5
   SAVE.evento.estado = x.estado;
   for (let k = 0; k < x.n; k++) ppViaGana(PP_EVENTO.EXTRA.companero);
-  SAVE.evento.estrellas[l] = Math.max(SAVE.evento.estrellas[l] || 0, estrellas);
+  const k = PP_EVENTO_MODOS.clave(modo, l);
+  SAVE.evento.estrellas[k] = Math.max(SAVE.evento.estrellas[k] || 0, estrellas);
   ppGuarda();
   return { n, subio: r.subio, extras: x.n };
 }
 // el final de un nivel del evento (lo llama ppSalaHecha): solo copos, sin premio de camino, tickets ni pase
 function ppEventoHecha(T) {
+  const d = T.d;
+  if (d.fases > 1) {   // el CEO Papá Noel: tres tableros seguidos; cuentan las estrellas del peor
+    PP_P.evPeor = d.fase ? Math.min(PP_P.evPeor, T.estrellas) : T.estrellas;
+    if (d.fase + 1 < d.fases) { ppEventoSiguienteFase(T); return; }
+    T.estrellas = PP_P.evPeor;
+  }
   T.premio = { monedas: 0, cofre: 0 };
-  T.evento = ppEventoGana(T.estrellas, T.d.jefe, T.d.l);
+  T.evento = ppEventoGana(T.estrellas, d.jefe, d.l, d.modo);
   ppBarraAyudas();
   ppVentanaSalaHecha();
 }
-// entra en el nivel l del Mundo de Nieve; no hace nada fuera de la alfa o con el evento cerrado
-function ppEventoEntra(l) {
+// el CEO aguanta otro tablero: se avisa y entra el siguiente. Entre tablero y tablero no se pierde corazón por salir
+function ppEventoSiguienteFase(T) {
+  const d = T.d, quedan = d.fases - d.fase - 1;
+  ppMarcaDentro(false);
+  ppFlota(quedan === 1 ? tr('¡Un tablero más!') : tr('¡Quedan {n} tableros!', { n: quedan }), null, 'medio', '#ff4f5e');
+  setTimeout(() => {
+    if (!PP_P || PP_P.T !== T || PP_PANT.actual !== 'sala') return;
+    if (ppEventoAlDia().abierta) ppEventoEntra(d.l, d.modo, d.fase + 1); else ppIrA('mapa');   // cerrado entre dos tableros: al camino
+  }, 1100);
+}
+// entra en el nivel l del Mundo de Nieve en ese modo; no hace nada con el evento cerrado. Los modos y el CEO, de momento solo en pruebas
+function ppEventoEntra(l, modo = 0, fase = 0) {
   if (!ppEventoAlDia().abierta) return;
-  const d = ppEventoFicha(l);
+  const nuevo = ppEsPruebas(), fases = nuevo && l === PP_EVENTO_JEFE ? PP_EVENTO_MODOS.FASES_JEFE : 1;
+  const d = ppEventoFicha(l, nuevo ? modo : 0, fase, fases);
   if (!PP_P && !ppSigueCamino()) ppNuevaRuta();   // sin ruta en marcha (nadie ha pulsado JUGAR aún), la de siempre
-  if (d) ppEntraEn(d, tr('Mundo de Nieve') + ' · ' + l);
+  if (!d) return;
+  const nombre = fases > 1 ? tr('CEO Papá Noel') : tr('Mundo de Nieve') + ' · ' + l;
+  ppEntraEn(d, d.modo ? nombre + ' · ' + tr(PP_EVENTO_MODOS.NOMBRES[d.modo]) : nombre);
 }
 
 ;
@@ -7675,7 +7766,7 @@ function ppEventoEntra(l) {
 'use strict';
 const PP_EVENTO_VISTA = Object.freeze((() => {
   // nombre (en español, pasa por tr() al enseñarlo) de cada exclusivo: «tipo:id»; si falta, se dice el id. El catálogo real lo hará otro nodo (ppEventoEntregaExclusivo)
-  const NOMBRES = Object.freeze({ 'avatar:duende': 'Duende', 'skin:bola-navidad': 'Bola de Navidad', 'marco:acebo': 'Marco de acebo', 'companero:copito': 'Muñeco de Nieve' });
+  const NOMBRES = Object.freeze({ 'avatar:duende': 'Duende', 'skin:bola-navidad': 'Bola de Navidad', 'marco:acebo': 'Marco de acebo', 'companero:copito': 'Muñeco de Nieve', 'avatar:ceonavidad': 'CEO Papá Noel' });
   // cada tramo con su estado: 'cogido', 'listo' (alcanzado y sin recoger) o 'cerrado' (aún no se llega)
   function tramos(estado) {
     const alcanzados = PP_EVENTO.tramo(estado.copos);
@@ -7798,7 +7889,7 @@ const PP_EVENTO_DIBUJO = Object.freeze((() => {
       + '<path d="M28 42q4 3.4 8 0" fill="none" stroke="#1f6fb8" stroke-width="2" stroke-linecap="round"/><circle cx="21" cy="42" r="2.6" fill="#ff9ccf"/><circle cx="43" cy="42" r="2.6" fill="#ff9ccf"/><path d="M16 52q16 6 32 0" fill="none" stroke="#ff4a6a" stroke-width="5" stroke-linecap="round"/>')
   };
   const REGALO = svg('<rect x="10" y="26" width="44" height="30" rx="4" fill="#ff8fc8" stroke="#c43a84" stroke-width="2.5"/><rect x="29" y="26" width="6" height="30" fill="#ffd64a"/><path d="M32 26c-12-14-18 2 0 0zM32 26c12-14 18 2 0 0z" fill="none" stroke="#c27a00" stroke-width="3"/>');
-  const exclusivo = (tipo, id, px) => arte(`ev-${tipo}-${id}`, px, `<i class="pp-ev-excl-ico" style="width:${px}px;height:${px}px">${EXCLUSIVOS[tipo + ':' + id] || REGALO}</i>`);
+  const exclusivo = (tipo, id, px) => arte(id === 'ceonavidad' ? 'pg-ceonavidad' : `ev-${tipo}-${id}`, px, `<i class="pp-ev-excl-ico" style="width:${px}px;height:${px}px">${EXCLUSIVOS[tipo + ':' + id] || REGALO}</i>`);
   // el dibujo de un premio de tramo: su exclusivo o, si no, el cofre, la moneda, el infinito o la primera ayuda (los iconos de Pop)
   function premio(p, px) {
     if (p.exclusivo) return exclusivo(p.exclusivo.tipo, p.exclusivo.id, px + 6);

@@ -205,7 +205,7 @@ function ppSinToques() {
 // sin corazones: el camino no se pierde; se espera a que vuelvan o se llenan con monedas
 function ppSinCorazones() { play('ppDerrota'); ppVentanaSinCorazones(); }
 // repetir el nivel que se acaba de jugar
-function ppOtraVez() { const d = PP_P.T && PP_P.T.d; ppCierra(); if (d && d.evento) ppEventoEntra(d.l); else if (d) ppEntra(d.g, d.dif); else ppEntra(); }
+function ppOtraVez() { const d = PP_P.T && PP_P.T.d; ppCierra(); if (d && d.evento) ppEventoEntra(d.l, d.modo); else if (d) ppEntra(d.g, d.dif); else ppEntra(); }
 // salir de un nivel a medias (pausa): si ya habías tocado, cuesta un corazón
 function ppSalNivel() { const T = PP_P.T; if (T) { ppEscDueloSale(T); T.hecho = true; PP_TRAMOS_PARTIDA.sal(T); if (SAVE.dentro) { ppMarcaDentro(false); if (!ppPrimerosGratis()) ppPierdeVida(); } } }
 function ppTermina(victoria) {

@@ -110,7 +110,8 @@ function ppCabeceraNivel(c, T, panel, tinta) {
   ppPintaToques(c, T, col, panel, tinta, toques.dy);
   ppTextoCabe(c, T.titulo || '', titulo.x, titulo.y, 34, titulo.ancho, '#ffd64a', tinta.titulo);
   const est = ppEstrellas(T); for (let k = 0; k < 3; k++) ppEstrella(c, estrellas.x + k * estrellas.paso, estrellas.y, 28, k < est);
-  if (T.d && T.d.jefe) ppTextoCabe(c, tr('¡Pocos toques extra!'), aviso.x, aviso.y, 22, aviso.ancho, '#ff8a2a', '#fff');
+  if (T.d && T.d.fases > 1) ppEventoPintaVida(c, T, aviso);
+  else if (T.d && T.d.jefe) ppTextoCabe(c, tr('¡Pocos toques extra!'), aviso.x, aviso.y, 22, aviso.ancho, '#ff8a2a', '#fff');
   else if (T.d && T.d.dificil) ppTextoCabe(c, tr('¡Nivel difícil!'), aviso.x, aviso.y, 22, aviso.ancho, '#ff6ec7', '#fff');
 }
 function ppPintaMarcador(c, t) {

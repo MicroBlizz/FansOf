@@ -19,14 +19,32 @@ const PP_EVENTO_NIVELES = Object.freeze([
   { forma: ['..##..', '######', '.####.', '.####.', '##..##', '#....#'], dobles: [8, 9, 14, 15, 22, 25], limite: 12, pasa: 0.6 }   // el jefe: una estrella
 ]);
 const PP_EVENTO_JEFE = PP_EVENTO_NIVELES.length;   // el último nivel es el jefe
-// la ficha `d` del nivel l (1 a 12) con los campos que pide ppNuevoTablero; null si no existe
-function ppEventoFicha(l) {
-  const t = Number.isInteger(l) ? PP_EVENTO_NIVELES[l - 1] : null;
-  if (!t) return null;
+// los tableros del CEO Papá Noel (tarea 1018): las formas de los niveles 4, 8 y 12, uno detrás de otro
+const PP_EVENTO_FASES = Object.freeze([4, 8, 12]);
+// Difícil: una de cada cuatro burbujas pasa a doble y sobran como mucho 2 toques
+function ppEventoReventar(t, mask, need, modo) {
+  for (const i of t.dobles) need[i] = 2;
+  if (modo) [...mask.keys()].filter(i => mask[i]).forEach((i, k) => { if (k % 4 === 1) need[i] = 2; });
+  const n = t.forma.length, opt = ppOptimo(n, mask, need, 80000, null);
+  return { need, opt, limite: modo ? opt.length + 2 : t.limite, lo: false };
+}
+// Pesadilla: la regla de las luces (cada toque cambia también las de al lado); se desordena desde el tablero resuelto, así siempre tiene solución
+function ppEventoLuces(t, mask, l) {
+  const n = t.forma.length, up = new Array(n * n).fill(0), az = ppAzar(52000 + l * 97);
+  const celdas = shuffle([...mask.keys()].filter(i => mask[i]), az);
+  const opt = celdas.slice(0, Math.min(Math.floor(celdas.length / 2), 3 + Math.floor(l / 3)));
+  for (const c of opt) for (const j of ppAfectaLO(null, n, mask, c)) up[j] ^= 1;
+  if (!up.some(v => v)) { const c = celdas[opt.length]; opt.push(c); for (const j of ppAfectaLO(null, n, mask, c)) up[j] ^= 1; }
+  return { need: up, opt, limite: opt.length + 2, lo: true };
+}
+// la ficha `d` del nivel l (1 a 12) con los campos que pide ppNuevoTablero; null si no existe. `modo`: 0 normal, 1 difícil, 2 pesadilla.
+// `fases` > 1 (el CEO Papá Noel): `fase` dice qué tablero de los tres es
+function ppEventoFicha(l, modo = 0, fase = 0, fases = 1) {
+  if (!Number.isInteger(l) || !PP_EVENTO_NIVELES[l - 1]) return null;
+  const forma = fases > 1 ? PP_EVENTO_FASES[fase] : l, t = PP_EVENTO_NIVELES[forma - 1];
   const n = t.forma.length, mask = new Uint8Array(n * n), need = new Array(n * n).fill(0);
   t.forma.forEach((fila, y) => [...fila].forEach((c, x) => { if (c === '#') { mask[y * n + x] = 1; need[y * n + x] = 1; } }));
-  for (const i of t.dobles) need[i] = 2;
-  const opt = ppOptimo(n, mask, need, 80000, null);
-  return { evento: true, g: 'e' + l, l, mundo: PP_EVENTO_MUNDO, estilo: 'nieve', fondo: 'fondo-nieve', dif: false, lado: n, mask, need, esp: null, opt, minimo: opt.length, limite: t.limite, pasa: t.pasa,
-    jefe: l === PP_EVENTO_JEFE, dificil: false, tutorial: false, amigos: 0, equipo: null, lo: false, reg: null, nim: false };
+  const r = modo === 2 ? ppEventoLuces(t, mask, forma) : ppEventoReventar(t, mask, need, modo);
+  return { evento: true, g: 'e' + l, l, modo, fase, fases, mundo: PP_EVENTO_MUNDO, estilo: 'nieve', fondo: 'fondo-nieve', dif: modo, lado: n, mask, need: r.need, esp: null, opt: r.opt, minimo: r.opt.length, limite: r.limite, pasa: t.pasa,
+    jefe: l === PP_EVENTO_JEFE, dificil: false, tutorial: false, amigos: 0, equipo: null, lo: r.lo, reg: null, nim: false };
 }

@@ -1478,7 +1478,7 @@ const PP_MEC_DIBUJO = (() => {
     const x = ini[0] + (fin[0] - ini[0]) * f, y = ini[1] + (fin[1] - ini[1]) * f, grande = PP_MEC.grande(e), r = g.celda * (grande ? 1.35 : 0.8);
     c.save(); c.translate(x, y); if (f < 1) c.rotate(f * Math.PI * 2);
     disco(c, 0, r * 0.12, r, 'rgba(60,90,140,0.25)');
-    if (!dibujo(c, 'mec-bola', r * 1.15)) { disco(c, 0, 0, r, '#fff', '#8fc3ea'); disco(c, -r * 0.35, -r * 0.4, r * 0.2, '#e3f3ff'); carita(c, r); }
+    if (!dibujo(c, 'mec-bola', r * 1.25)) { disco(c, 0, 0, r, '#fff', '#8fc3ea'); disco(c, -r * 0.35, -r * 0.4, r * 0.2, '#e3f3ff'); carita(c, r); }
     c.restore();
   }
   function aro(c, T, g, t) {
@@ -1516,7 +1516,7 @@ const PP_MEC_DIBUJO = (() => {
     c.beginPath(); c.ellipse(0, r * 0.72, r * 1.05, r * 0.34, 0, 0, Math.PI * 2); c.fillStyle = '#fff'; c.fill(); c.lineWidth = r * 0.09; c.strokeStyle = BORDE; c.stroke();   // un platito debajo
     if (lista) disco(c, 0, 0, r * (1.2 + 0.08 * Math.sin(t * 6)), 'rgba(255,214,74,0.55)');
     c.save(); if (e.armada) c.rotate(-0.4); else if (lista) c.translate(0, -Math.abs(Math.sin(t * 4)) * g.celda * 0.12);
-    if (!dibujo(c, 'mec-tetera', r * 1.15)) {
+    if (!dibujo(c, 'mec-tetera', r * 1.5)) {
       c.strokeStyle = BORDE; c.lineWidth = r * 0.22; c.lineCap = 'round';
       c.beginPath(); c.arc(r * 0.75, 0, r * 0.38, -1.4, 1.4); c.stroke(); c.beginPath(); c.moveTo(-r * 0.6, r * 0.15); c.quadraticCurveTo(-r, 0, -r * 1.05, -r * 0.45); c.stroke();
       disco(c, 0, r * 0.05, r * 0.78, '#ffe39a', BORDE); disco(c, 0, -r * 0.75, r * 0.17, '#7cc7f0', BORDE); carita(c, r * 0.8);

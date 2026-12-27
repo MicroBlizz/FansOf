@@ -3070,6 +3070,7 @@ if (typeof module !== 'undefined') module.exports = PP_APOYO_R;
 // · lee(t): la tarjeta del servidor, limpia { dia, dias, alDia, pendientes, comprable }, o null si no hay o llega mal escrita.
 // · vieja(sabe, usuario, hoy): hay que volver a preguntar (nunca se preguntó, era de otra cuenta o de otro día).
 // · total(cfg): todas las perlas que da una tarjeta.
+// · quedan(t): los días de la tarjeta activa que faltan, contando hoy.
 // · tachados(t): hasta qué día del calendario está todo cobrado o perdido; sin tarjeta, ninguno.
 // · casilla(t, d): cómo sale el día d: 'cobrado' (tachado), 'perdido' (borde de rayitas) o ''.
 // · enTienda(e): 'comprar', 'activa' o null (no sale). Solo adultos y con la tarjeta abierta. `sabido` es que el servidor ha contestado
@@ -3084,6 +3085,8 @@ const PP_TARJETA_R = Object.freeze((() => {
     return Object.freeze({ dia: t.dia, dias: t.dias, alDia: t.al_dia, pendientes: t.pendientes, comprable: t.comprable === true, perdidos });
   }
   const vieja = (sabe, usuario, hoy) => !!usuario && (!sabe || sabe.usuario !== usuario || sabe.hoy !== hoy);
+  // días que faltan para poder comprar otra, contando hoy (el servidor no vende mientras dura); acabada o sin tarjeta, ninguno
+  const quedan = t => (t && !t.comprable ? t.dias - t.dia + 1 : 0);
   const total = cfg => cfg.perlas + cfg.alDia * cfg.dias;
   // los días ya cobrados, que salen tachados en el calendario: los que han pasado menos los que quedan por recoger
   const tachados = t => (t ? Math.max(0, t.dia - Math.ceil(t.pendientes / t.alDia)) : 0);
@@ -3098,7 +3101,7 @@ const PP_TARJETA_R = Object.freeze((() => {
     return tarjeta && (!tarjeta.comprable || tarjeta.pendientes > 0) ? 'activa' : 'comprar';
   }
   const avisa = (t, vista, hoy) => !!t && t.pendientes > 0 && vista !== hoy;
-  return { lee, vieja, total, tachados, casilla, enTienda, avisa };
+  return { lee, vieja, total, quedan, tachados, casilla, enTienda, avisa };
 })());
 if (typeof module !== 'undefined') module.exports = PP_TARJETA_R;
 

@@ -7,7 +7,7 @@
 // prueba, lo que ve. El flujo: pendiente → Visto (quien arregla cree que está) → Hecho (quien prueba lo confirma) o Reabrir con un
 // comentario (vuelve a pendiente). Hecho y Descartado se borran solos 3 días después (servidor/100), con su conversación y captura.
 // Datos (servidor/98, 99 y 100): gestion_reportes_prueba, gestion_reporte_prueba_captura, gestion_reporte_prueba_estado,
-// gestion_reporte_prueba_comentar. Usa lo de gestion/index.html: rpc(), leerToken(), esc(), fecha(), textoError() y $().
+// gestion_reporte_prueba_comentar. Los datos técnicos y la captura, que vienen de fuera, los limpia reportes-prueba-datos.js. Usa lo de gestion/index.html: rpc(), leerToken(), esc(), fecha(), textoError() y $().
 'use strict';
 (() => {
   let juegoActual = null, todos = false, filtro = '';
@@ -20,46 +20,9 @@
     const quedan = Math.max(0, DIAS_HASTA_BORRAR - (Date.now() - new Date(r.resuelto).getTime()) / 86400000);
     return `${texto}${r.resuelto_por ? ' por ' + r.resuelto_por : ''} · se borra en ${quedan < 1 ? 'menos de un día' : Math.ceil(quedan) + ' días'}`;
   }
-  const COLOR_FPS = fps => (fps >= 50 ? '#7ee04a' : fps >= 30 ? '#ffcb3d' : '#ff4b5c');
-  const numero = v => (typeof v === 'number' ? v : v == null ? '-' : String(v));
   const faltaSql = e => /does not exist|PGRST202|404/.test(String(e.message));
 
   // --- cómo se pinta un reporte
-  // el recorrido (x, z) con el color por fps; sin posiciones (juegos que solo apuntan fps), una tira de fps
-  function trazaSvg(traza) {
-    if (!Array.isArray(traza) || traza.length < 2) return '';
-    const ancho = 220, alto = 120;
-    let svg = `<svg viewBox="0 0 ${ancho} ${alto}" width="${ancho}" height="${alto}" style="background:#1a1426;border-radius:6px" aria-label="recorrido">`;
-    if (traza.every(p => p.x == null)) {
-      const paso = ancho / traza.length;
-      traza.forEach((p, i) => { const h = Math.min(alto, (p.fps || 0) * 1.5); svg += `<rect x="${(i * paso).toFixed(1)}" y="${alto - h}" width="${paso.toFixed(1)}" height="${h}" fill="${COLOR_FPS(p.fps)}"/>`; });
-      return svg + '</svg>';
-    }
-    const xs = traza.map(p => p.x), zs = traza.map(p => p.z), x0 = Math.min(...xs), z0 = Math.min(...zs);
-    const escala = Math.min((ancho - 10) / Math.max(1, Math.max(...xs) - x0), (alto - 10) / Math.max(1, Math.max(...zs) - z0));
-    const px = p => (5 + (p.x - x0) * escala).toFixed(1), pz = p => (5 + (p.z - z0) * escala).toFixed(1);
-    for (let i = 1; i < traza.length; i++) svg += `<line x1="${px(traza[i - 1])}" y1="${pz(traza[i - 1])}" x2="${px(traza[i])}" y2="${pz(traza[i])}" stroke="${COLOR_FPS(traza[i].fps)}" stroke-width="2"/>`;
-    const ultimo = traza[traza.length - 1];
-    return svg + `<circle cx="${px(ultimo)}" cy="${pz(ultimo)}" r="4" fill="#fff6ea"/></svg>`;
-  }
-  function datosHtml(d) {
-    if (!d || typeof d !== 'object') return '';
-    const lineas = [];
-    if (d.zona != null || d.x != null) lineas.push(`<b>Dónde:</b> ${esc(d.zona || '?')} (${numero(d.x)}, ${numero(d.z)}, alt ${numero(d.y)})`);
-    if (d.v != null) lineas.push(`<b>Coche:</b> ${numero(d.v)} m/s en ${esc(d.suelo || '?')}`);
-    if (d.fps != null) lineas.push(`<b>Va:</b> ${numero(d.fps)} fps · ${numero(d.dibujos)} dibujos · ${d.tris != null ? Math.round(d.tris / 1000) + 'k tri' : ''} · res ×${numero(d.res)} · ${numero(d.trozos)} trozos`);
-    if (d.evento || d.busqueda || d.pasajero) lineas.push(`<b>Partida:</b> ${d.evento ? 'evento ' + esc(d.evento) : 'libre'} · búsqueda ${numero(d.busqueda)}${d.pasajero ? ' · con pasajero' : ''}`);
-    if (d.aparato) {
-      const a = d.aparato;
-      lineas.push(`<b>Aparato:</b> ${numero(a.ancho)}×${numero(a.alto)} dpr ${numero(a.dpr)} · ${numero(a.nucleos)} núcleos${a.gpu ? ' · ' + esc(a.gpu) : ''} · ${esc(String(a.ua || '').slice(0, 90))}`);
-    }
-    const conocidos = ['zona', 'x', 'y', 'z', 'ang', 'v', 'suelo', 'fps', 'dibujos', 'tris', 'res', 'trozos', 'evento', 'busqueda', 'pasajero', 'aparato', 'traza'];
-    const otros = Object.keys(d).filter(k => !conocidos.includes(k));
-    if (otros.length) lineas.push(`<b>Más:</b> ${esc(JSON.stringify(Object.fromEntries(otros.map(k => [k, d[k]]))).slice(0, 400))}`);
-    const recorrido = d.traza ? `<details><summary>Últimos ${d.traza.length} s (verde ≥ 50 fps, amarillo ≥ 30, rojo menos)</summary>${trazaSvg(d.traza)}</details>` : '';
-    if (!lineas.length && !recorrido) return '';
-    return `<details class="rp-tecnico"><summary>Ver detalles técnicos</summary>${lineas.map(l => `<div class="meta">${l}</div>`).join('')}${recorrido}</details>`;
-  }
   function conversacionHtml(r) {
     const mensajes = (r.comentarios || []).map(c => `<div class="meta"><b>${esc(c.autor)}</b> · ${fecha(c.creado)}<br>${esc(c.texto)}</div>`).join('');
     return `<div class="rp-conversacion">${mensajes}
@@ -75,7 +38,7 @@
     return `<article class="cuenta ${r.estado === 'pendiente' ? '' : 'apagado'}" data-id="${r.id}">
       <div class="cab">${cabecera}</div>
       <div class="rp-cuerpo">${r.con_captura ? `<button type="button" class="rp-captura" data-ver="${r.id}" aria-label="Ampliar la captura">captura</button>` : ''}<b class="rp-texto">${esc(r.texto)}</b></div>
-      ${datosHtml(r.datos)}
+      ${GESTION_REPORTE_DATOS.html(r.datos, esc)}
       ${conversacionHtml(r)}
       <div class="cab">${botones}</div>
     </article>`;
@@ -123,7 +86,10 @@
     boton.disabled = true;
     try {
       const r = await rpc('gestion_reporte_prueba_captura', { p_token: leerToken(), p_id: Number(boton.dataset.ver) });
-      boton.innerHTML = r.captura ? `<img src="${r.captura}" alt="captura">` : 'sin captura';
+      const src = GESTION_REPORTE_DATOS.capturaValida(r.captura);
+      if (!src) { boton.textContent = r.captura ? 'captura no válida' : 'sin captura'; return; }
+      const img = document.createElement('img'); img.src = src; img.alt = 'captura';
+      boton.replaceChildren(img);
     } finally { boton.disabled = false; }
   }
   // «Pasar al tablero»: la tarea nace en Ideas con el texto del reporte, y el reporte lo dice en su conversación

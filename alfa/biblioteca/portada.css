@@ -24,6 +24,8 @@ section.hero a.play { text-decoration: none; font-family: var(--font-display); f
 .redes a.red svg { width: 20px; height: 20px; fill: currentColor; flex: none; margin-top: -3px; }
 .redes a.red:hover, .redes a.red:focus-visible { transform: translateY(-2px); box-shadow: 0 6px 0 var(--outline); outline: none; }
 .redes a.red:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--outline); }
+.redes a.red-tiktok { background: linear-gradient(to bottom, #2b2b2b, #000); }
+.redes a.red-instagram { background: linear-gradient(to bottom, #f77737, #e1306c); }
 .redes a.red-x { background: linear-gradient(to bottom, #2b2b2b, #000); }
 .redes a.red-discord { background: linear-gradient(to bottom, #6f7cf5, #4752c4); }
 section.hero a.play:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }

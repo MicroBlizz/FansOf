@@ -8,7 +8,7 @@ const PP_DISPOSICION = Object.freeze((() => {
   const congela = o => { for (const v of Object.values(o)) if (v && typeof v === 'object') congela(v); return Object.freeze(o); };
 
   /* ---------- qué forma toca ---------- */
-  const APAISADAS = Object.freeze(['sala', 'mapa']);   // las pantallas que ya saben ponerse apaisadas
+  const APAISADAS = Object.freeze(['titulo', 'sala', 'mapa']);   // las pantallas que ya saben ponerse apaisadas
   const PROPORCION = 1.25, ALTO_MINIMO = 600;
   // apaisada fuera de la app, en una pantalla ancha y alta (un móvil tumbado no llega)
   function forma({ ancho, alto, app, pantalla }) {
@@ -98,12 +98,13 @@ const PP_DISPOSICION = Object.freeze((() => {
 
   /* ---------- por forma ---------- */
   const camino = (W, H) => ppCaminoVertical(W, H);
-  const VERTICAL = Object.freeze({ lienzo: lienzoVertical, sitios: vertical, avisos: avisosVertical, camino, fondo: () => null });   // fondo: ocupa el lienzo entero
+  const VERTICAL = Object.freeze({ lienzo: lienzoVertical, sitios: vertical, avisos: avisosVertical, camino, portada: (W, H) => ppPortadaVertical(W, H), fondo: () => null });   // fondo: ocupa el lienzo entero
   const APAISADA = Object.freeze({
     lienzo: o => PP_APAISADA_REGLAS.lienzo(o),
     sitios: (W, H) => PP_APAISADA_REGLAS.sitios(W, H),
     avisos: (W, H) => PP_APAISADA_REGLAS.avisos(W, H),
     fondo: (...medidas) => PP_APAISADA_REGLAS.fondo(...medidas),
+    portada: (W, H) => ppPortadaApaisada(W, H),   // disposicion-portada-reglas.js
     camino: (W, H) => ppCaminoApaisado(W, H),   // disposicion-camino-apaisado-reglas.js; su noche y sus brasas valen también para un nivel
   });
   const FORMAS = Object.freeze(Object.assign(Object.create(null), { vertical: VERTICAL, apaisada: APAISADA }));   // sin prototipo: 'toString' no es una forma
@@ -134,5 +135,5 @@ const PP_DISPOSICION = Object.freeze((() => {
   }
   // dónde va nítido un fondo de `iw` x `ih` que no llena el lienzo (y sus lados pintados, si ya está su dibujo `ancho`), o null si lo llena
   const fondo = ({ forma = 'vertical', W = ANCHO, H = ALTO }, iw, ih, ancho = null) => deForma(forma).fondo(W, H, iw, ih, ancho);
-  return { lado, forma, lienzo, sitios, de, fondo, avisos: porVista('avisos'), camino: porVista('camino') };
+  return { lado, forma, lienzo, sitios, de, fondo, avisos: porVista('avisos'), camino: porVista('camino'), portada: porVista('portada') };
 })());

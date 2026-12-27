@@ -1004,20 +1004,17 @@ const PP_PORTADA_AZAR = (() => {
 /* ---------- la portada: un pop-it de muestra que se revienta solo ---------- */
 // Daniel (30-10-2026): además de reventarse solo, se puede tocar. Tu dedo hace pop (o vuelve a subir una reventada, como un
 // pop-it de verdad) y, mientras juegas con él, el automático descansa un poco. Va al 80 % (Pepins, tarea 868: «se ven muy pequeñitos»).
-const PP_PORTADA = { T: null, prox: 0, esc: 0.8, cy: 0 };
-const PP_PORTADA_ESC = 0.8, PP_PORTADA_CAMBIA = 14, PP_PORTADA_MEDIO = 260, PP_PORTADA_LOGO = 345;   // medio alto de la bandeja con su marco; el pie del logo
-// Regla (dominio): dónde va el pop-it de la portada (su centro `cy` en el lienzo) y a qué escala. Va en `defecto` a la escala `base`
-// si así no pisa la pastilla de debajo («Vas por el nivel X», que empieza en `tope`); si la pisaría (pantallas anchas, con el lienzo
-// más bajo), encoge y se centra en el hueco entre el logo (`arriba`) y la pastilla (tarea #185). `medio`: su medio alto sin escalar.
-function ppCajaPortada(base, defecto, medio, arriba, tope) {
-  if (!(tope > arriba) || defecto + base * medio <= tope) return { cy: defecto, esc: base };
-  const esc = Math.min(base, (tope - arriba) / (2 * medio));
-  return { cy: tope - esc * medio, esc };
-}
-// tope: la pastilla, el tablero del día o ¡Visítanos!, lo que esté más arriba, en el lienzo (0: nada)
-function ppTopePastilla() {
-  const tops = ['#pp-record', '#pp-diario', '#pp-redes'].map(k => $pp(k)).filter(e => e && e.offsetParent).map(e => e.getBoundingClientRect().top);
+const PP_PORTADA = { T: null, prox: 0, x: 270, esc: 0.8, cy: 0 };
+const PP_PORTADA_CAMBIA = 14;
+// tope: de los botones de `cuales` (de pie, la pastilla, el tablero del día y ¡Visítanos!), el que esté más arriba, en el lienzo (0: nada)
+function ppTopePastilla(cuales = ['record', 'diario', 'redes']) {
+  const tops = cuales.map(k => $pp('#pp-' + k)).filter(e => e && e.offsetParent).map(e => e.getBoundingClientRect().top);
   return tops.length ? (Math.min(...tops) - PP_CV.getBoundingClientRect().top) / PP_V.sc : 0;
+}
+// lo mismo, pero sin contar lo que se anima: JUGAR late y su borde sube y baja (el logo, en apaisada, se apoya en él)
+function ppTopeQuieto(cuales) {
+  const tops = cuales.map(k => $pp('#pp-' + k)).filter(e => e && e.offsetParent).map(e => e.offsetTop);
+  return tops.length ? Math.min(...tops) : 0;
 }
 // un pop-it de muestra, una demo del juego (Pepins, 14-12-2026, tarea 871): una forma sencilla al azar (cuadrados, cojín, flor), con el
 // pop normal, sin repetir la anterior
@@ -1032,9 +1029,14 @@ function ppTableroPortada() {
 // punto del lienzo a burbuja de la portada; -1 si no hay
 function ppPortadaCelda(lx, ly) {
   const T = PP_PORTADA.T; if (!T) return -1;
-  const e = PP_PORTADA.esc, bx = (lx - 270) / e + 270, by = (ly - PP_PORTADA.cy) / e + ppGeom(3).y + 220;
+  const e = PP_PORTADA.esc, bx = (lx - PP_PORTADA.x) / e + ppSitios(T.n).cx, by = (ly - PP_PORTADA.cy) / e + ppGeom(3).y + 220;
   const i = ppCeldaEn(ppGeom(T.n), bx, by);
   return i >= 0 && T.mask[i] ? i : -1;
+}
+// el centro de la burbuja `i` y su radio, en el lienzo (el realce del ratón, js/comun/entrada/raton-teclado.js)
+function ppPortadaCentro(i) {
+  const T = PP_PORTADA.T, g = ppGeom(T.n), e = PP_PORTADA.esc, [x, y] = ppCentro(g, i);
+  return { x: PP_PORTADA.x + (x - ppSitios(T.n).cx) * e, y: PP_PORTADA.cy + (y - ppGeom(3).y - 220) * e, r: g.celda * 0.48 * e };
 }
 function ppPortadaToque(lx, ly) {
   const T = PP_PORTADA.T, i = ppPortadaCelda(lx, ly); if (i < 0) return;
@@ -1053,9 +1055,15 @@ function ppPintaPortada(c, t, dt) {
   // con una ventana abierta no hace pop solo: parecía que el toque la atravesaba (Pepins, 04-12-2026)
   if (PP_PORTADA.prox <= 0 && $pp('#pp-modal').hidden) { const T = PP_PORTADA.T, i = Math.floor(Math.random() * T.up.length); const r = ppToca(T, i); if (r) ppFxToque(T, i, r); T.hecho = false; T.toques = 0; PP_PORTADA.prox = rand(0.6, 1.2); }
   ppFxAvanza(dt);
-  const { cy, esc } = ppCajaPortada(PP_PORTADA_ESC, PP_V.H * 0.46, PP_PORTADA_MEDIO, PP_PORTADA_LOGO, ppTopePastilla() - 8);
-  PP_PORTADA.cy = cy; PP_PORTADA.esc = esc;   // también para los toques (ppPortadaCelda)
-  c.save(); c.translate(270, cy); c.scale(esc, esc); c.translate(-270, -(ppGeom(3).y + 220)); ppPintaTablero(c, PP_PORTADA.T, t); ppPintaEfectos(c, t); c.restore();
+  const S = ppPortadaSitios(), P = S.popit(ppTopePastilla(S.mira.popit)), medio = ppSitios(3).cx;
+  PP_PORTADA.x = P.x; PP_PORTADA.cy = P.cy; PP_PORTADA.esc = P.esc;   // también para los toques (ppPortadaCelda)
+  c.save(); c.translate(P.x, P.cy); c.scale(P.esc, P.esc); c.translate(-medio, -(ppGeom(3).y + 220)); ppPintaTablero(c, PP_PORTADA.T, t); ppPintaEfectos(c, t); c.restore();
+  ppPintaLogo(c, t, S.logo(ppTopeQuieto(S.mira.logo)));
+}
+// el logo con su lema, dibujado como de pie (centrado en 270) y llevado a su sitio
+function ppPintaLogo(c, t, sitio) {
+  const { x, y } = PP_PORTADA_MEDIDAS.LOGO;
+  c.save(); c.translate(sitio.x, sitio.y); c.scale(sitio.esc, sitio.esc); c.translate(-x, -y);
   // «POP» es el logo de Yoshi con letras de pop-it (Daniel eligió la semilla 9, 30-10-2026); si aún no ha cargado, en letra
   const logo = PP_IMG['logo-pop'];
   if (logo) {
@@ -1069,6 +1077,7 @@ function ppPintaPortada(c, t, dt) {
     ppTitulo(c, 'POP', 270, 190, 110);
     ppTexto(c, tr('Haz pop, rescata, repite'), 270, 258, 28, '#fff', 'center', '#e0468f');
   }
+  c.restore();
 }
 
 ;

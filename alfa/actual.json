@@ -1,8 +1,8 @@
 {
- "build": 2130,
- "hash": "49dc744",
- "fecha": "2026-12-27T15:31:39Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-h06p1m",
+ "build": 2131,
+ "hash": "09f41b7",
+ "fecha": "2026-12-27T15:46:13Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-q0mtkz",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",
@@ -25,7 +25,7 @@
   "paperwork": "0.11.14",
   "pets": "0.2.27",
   "pinball": "0.2.17",
-  "pop": "0.6.20",
+  "pop": "0.6.21",
   "puertas": "0.1.0",
   "rally": "0.1.12",
   "ratkov": "0.2.57",

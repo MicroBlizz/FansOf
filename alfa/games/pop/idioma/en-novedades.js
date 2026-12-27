@@ -1,6 +1,9 @@
 // Fans Of · Inglés de las notas de novedades de pop (las carga la portada al abrir su ficha o Todas las novedades, ADR de la tarea 490).
 'use strict';
 IDIOMA.add({
+  // 0.6.21
+  "<b>LA PORTADA, TAMBIÉN A LO ANCHO</b>: en el ordenador y en la tableta tumbada, la portada ya llena la pantalla, con el menú a un lado y el pop-it grande para trastear.": "<b>THE TITLE SCREEN GOES WIDE TOO</b>: on a computer or a tablet held sideways, the title screen now fills the screen, with the menu on one side and a big pop-it to play with.",
+  "Microblizz ha estirado la portada y Phony ha pedido que le estiren también el fin de semana.": "Microblizz stretched the title screen, and Phony asked them to stretch the weekend too.",
   // 0.6.20
   "<b>POP EN PANTALLA GRANDE</b>: en el ordenador y en la tableta tumbada, el camino, los niveles, los duelos y los jefes llenan la pantalla. Con ratón y teclado: la rueda y las flechas recorren el camino y Escape pausa.": "<b>POP ON THE BIG SCREEN</b>: on a computer or a tablet held sideways, the path, the levels, the duels and the bosses fill the screen. With mouse and keyboard: the wheel and the arrow keys move along the path and Escape pauses.",
   "<b>LOLA TE ENSEÑA LAS AYUDAS</b>: una práctica corta con el martillo, la bomba, los toques extra, la pista y deshacer, y te regala una al acabar.": "<b>LOLA TEACHES YOU THE BOOSTERS</b>: a short practice with the hammer, the bomb, the extra taps, the hint and undo, and she gives you one when you finish.",

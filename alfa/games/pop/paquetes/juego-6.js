@@ -5,6 +5,7 @@
 'use strict';
 const PP_V = { W: 540, H: 960, forma: 'vertical', sc: 1, dpr: 1 };
 const ppSitios = n => PP_DISPOSICION.de(PP_V, n);   // los sitios de ahora (guardados mientras el lienzo no cambie)
+const ppPortadaSitios = () => PP_DISPOSICION.portada(PP_V);   // los de la portada (disposicion-portada-reglas.js)
 const ppCamino = () => PP_DISPOSICION.camino(PP_V);   // los del camino (disposicion-camino-reglas.js)
 const PP_FUENTE = "'Fredoka', 'Arial Rounded MT Bold', sans-serif";   // redondita y gordita (kawaii); Google Fonts
 const PP_LETRA = 0.74;   // Fredoka es más ancha que la letra pixelada de antes: todos los tamaños se multiplican por esto

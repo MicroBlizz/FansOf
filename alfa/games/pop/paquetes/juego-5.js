@@ -2970,7 +2970,8 @@ function ppNimFin(T, gano, soloVentana = false) {
 function ppNimVentanaDerrota(T, N) {
   const t = ppAbre(`<h2>${tr('¡{n} te ha ganado!', { n: tr(ppSlimeDe(N.rival).nombre) })}</h2><p class="pp-sub">${ppInfinitas() ? `${tr('Te ha tocado la última burbuja.')} ${PP_INFINITAS.frase()}` : `${tr('Te ha tocado la última burbuja.')} ${ppQuedanTexto()}`}</p>`);
   // como el +5 movimientos de Candy Crush: deshacer tu última jugada y recuperar el corazón
-  const n = ppTengo('deshacer'), b = ppBoton('', 'pp-btn', () => ppConfirmaAyuda('deshacer', ppEsc(tr('DESHACER Y SEGUIR')), () => ppNimDeshacer(true), () => { if (PP_P && PP_P.T === T && N.fin === 'pierde') ppNimVentanaDerrota(T, N); else ppCierra(); }));
+  const n = ppTengo('deshacer'), b = ppBoton('', 'pp-btn', () => ppConfirmaAyuda('deshacer', ppEsc(tr('DESHACER Y SEGUIR')), () => ppNimDeshacer(true), () => { if (PP_P && PP_P.T === T && N.fin === 'pierde') ppNimVentanaDerrota(T, N); else ppCierra(); },
+    { titulo: 'DESHACER Y SEGUIR', texto: 'Sigues el duelo desde el último turno en que podías ganar.' }));
   b.innerHTML = `${tr('DESHACER Y SEGUIR')} · ${n ? tr('tienes {n}', { n }) : ppPerlasPrecioHtml(PP_CFG.ayudas.deshacer.perlas, 26)}`;
   t.appendChild(b);
   t.appendChild(ppBoton(tr('¡OTRA VEZ!'), 'pp-btn2 pp-verde', ppOtraVez));

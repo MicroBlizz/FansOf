@@ -15,7 +15,7 @@ function ppVentanaComprarAyuda(k, op = {}) {
   if (op.pausa !== false) PP_PANT.pausa = true;   // la partida espera; ppCierra la suelta
   const da = n => { ppDaAyuda(k, n); play('ppPremio'); ppCierra(); alComprar(n); };
   const sin = ppAyudaSinPerlas(k, !(op.arriba || []).length, da);
-  const t = ppAbre(`<h2>${op.titulo || tr(A.nombre)}</h2>${ppAyudaFichaHtml(k)}<p class="pp-sub">${tr(A.texto)}</p>`
+  const t = ppAbre(`<h2>${op.titulo || tr(A.nombre)}</h2>${ppAyudaExplicaHtml(k)}`
     + `<p class="pp-sub">${tr('Tienes:')} ${ppPerlasHtml(SAVE.perlas || 0, 24)}${sin.monedas ? ' ' + ppMonedasHtml(SAVE.monedas || 0, 24) : ''}</p>`);
   t.classList.add('pp-compra-ayuda');
   const compraYa = (n, precio) => {

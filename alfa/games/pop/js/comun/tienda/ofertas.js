@@ -91,7 +91,7 @@ function ppVentanaPackReloj(k, titulo, sub, nombre, vuelta = null) {
   ppOfertaArranca(k);
   const o = PP_CFG.ofertas[k], premio = { perlas: o.perlas, ayudas: o.ayudas, infinitas: o.infinitas };
   const t = ppAbre(`<h2>${titulo}</h2><p class="pp-sub">${sub}</p><p class="pp-sub" id="pp-reloj-pack"></p>${ppPremioCandyHtml(premio, 40)}
-    ${ppValorHtml(o)}`, true);
+    ${ppPackExplicaHtml(o.ayudas)}${ppValorHtml(o)}`, true);
   const tic = ppOfertaTic(k, vuelta);
   const sale = () => { clearInterval(tic); ppCierra(); ppPintaLateral(); if (vuelta) vuelta(); };   // también tras una compra de verdad (la entrega el servidor)
   t.appendChild(ppBoton(tr('¡LO QUIERO!'), 'pp-btn', () => ppCompraEuros(nombre, ppPremioCandyHtml(premio, 30), o.id, () => {
@@ -132,7 +132,7 @@ function ppVentanaAtasco(vuelta) {
   const sigue = typeof vuelta === 'function' ? vuelta : ppCierra;
   const o = PP_CFG.ofertas.atasco, premio = { perlas: o.perlas, ayudas: o.ayudas };
   const t = ppAbre(`<h2>${tr('Pack para desatascarte')}</h2>${ppPremioCandyHtml(premio, 40)}
-    ${ppValorHtml(o)}`, true);
+    ${ppPackExplicaHtml(o.ayudas)}${ppValorHtml(o)}`, true);
   t.appendChild(ppBoton(tr('¡LO QUIERO!'), 'pp-btn', () => ppCompraEuros(tr('Pack para desatascarte'), ppPremioCandyHtml(premio, 30), o.id, () => {
     ppDaPremio(premio); ppGuarda(); ppCierra(); ppBarraAyudas(); ppPintaLateral(); sigue();
   }), sigue));

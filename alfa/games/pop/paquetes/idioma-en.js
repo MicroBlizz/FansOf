@@ -1856,6 +1856,14 @@ IDIOMA.add({
   "Te queda 1 hoy": "1 left today",
   "Te quedan {n} hoy": "{n} left today",
   "1 con monedas:": "1 with coins:",
+  // cómo se usa cada ayuda, en las ventanas de comprar (tarea 1005 del tablero)
+  "Púlsalo y toca la burbuja.": "Tap it, then tap the bubble.",
+  "Púlsala y toca el centro.": "Tap it, then tap the center.",
+  "Púlsalo antes de quedarte sin toques.": "Tap it before you run out of taps.",
+  "Sigues el duelo desde el último turno en que podías ganar.": "Continue the duel from the last turn you could still win.",
+  "Púlsalo en tu turno.": "Tap it on your turn.",
+  "Púlsala en tu turno.": "Tap it on your turn.",
+  "Púlsala cuando te salga uno repetido.": "Tap it when you find a repeat.",
   "TU MOCHILA": "YOUR BACKPACK",
   // los anuncios de más, debajo del botón de monedas (tarea 368 del tablero)
   "VER {a} ANUNCIOS: {m} MIN": "WATCH {a} ADS: {m} MIN",

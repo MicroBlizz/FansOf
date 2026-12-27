@@ -3661,20 +3661,24 @@ function ppVerAnuncios(n, sitio, premio, siNo) {
 // perlas se cobra de un toque: todas pasan por aquí. Si no llegan las perlas no se pregunta: va directo a «Te faltan N perlas»
 // (ppFaltanPerlas, js/comun/tienda/tienda-venta.js), que es lo que hace `siSi` al no poder cobrar.
 // ppConfirmaPerlas(precio, que, siSi, vuelta): `que` es lo que compras (HTML ya escapado, o un nodo como un canvas); `siSi` cobra y entrega;
-// `vuelta` reabre la ventana de la que vienes (sin ella, solo cierra).
-function ppConfirmaPerlas(precio, que, siSi, vuelta = null) {
-  if ((SAVE.perlas || 0) < precio) { siSi(); return; }
-  const t = ppAbre(`<h2>${tr('¿Gastar perlas?')}</h2><p class="pp-premio"></p>`);
-  t.querySelector('.pp-premio').append(typeof que === 'string' ? Object.assign(document.createElement('span'), { innerHTML: que }) : que);
+// `vuelta` reabre la ventana de la que vienes (sin ella, solo cierra). `op`: { titulo, explica } para lo que hay que explicar antes de comprarlo (las ayudas de
+// la tienda, tarea 1005): `titulo` es lo que compras y `explica`, su HTML en vez de `que`; sale aunque falten perlas, para que siempre se sepa qué es.
+function ppConfirmaPerlas(precio, que, siSi, vuelta = null, op = {}) {
+  const faltan = precio - (SAVE.perlas || 0);
+  if (!op.explica && faltan > 0) { siSi(); return; }
+  const pregunta = tr('¿Gastar perlas?');
+  const t = ppAbre(op.explica ? `<h2>${op.titulo}</h2>${op.explica}${faltan > 0 ? '' : `<p class="pp-sub">${pregunta}</p>`}` : `<h2>${pregunta}</h2><p class="pp-premio"></p>`);
+  if (!op.explica) t.querySelector('.pp-premio').append(typeof que === 'string' ? Object.assign(document.createElement('span'), { innerHTML: que }) : que);
   const col = document.createElement('div'); col.className = 'pp-columna'; t.appendChild(col);
   const si = ppBoton('', 'pp-btn2 pp-pago', () => { ppCierra(); siSi(); });
-  si.innerHTML = `${tr('SÍ')} · ${ppPerlasPrecioHtml(precio, 28)}`;
+  si.innerHTML = faltan > 0 ? tr('Te faltan {n} perlas', { n: faltan }) : `${tr('SÍ')} · ${ppPerlasPrecioHtml(precio, 28)}`;   // sin perlas, el botón lleva a conseguirlas
   col.appendChild(si);
-  col.appendChild(ppBoton(tr('NO'), 'pp-btn2 pp-volver', () => { if (vuelta) vuelta(); else ppCierra(); }));
+  col.appendChild(ppBoton(tr(faltan > 0 ? 'Ahora no' : 'NO'), 'pp-btn2 pp-volver', () => { if (vuelta) vuelta(); else ppCierra(); }));
 }
 // una ayuda con el botón de comprar a la vista: si ya tienes, se usa sin preguntar; si no, se pregunta antes de pagar con perlas
-function ppConfirmaAyuda(k, que, siSi, vuelta = null) {
-  if (ppTengo(k) > 0 || ppPrestada(k)) siSi(); else ppConfirmaPerlas(PP_CFG.ayudas[k].perlas, que, siSi, vuelta);
+// `op`: { titulo, texto }, si ahí la ayuda hace algo más de lo suyo (deshacer tras perder el duelo)
+function ppConfirmaAyuda(k, que, siSi, vuelta = null, op = {}) {
+  if (ppTengo(k) > 0 || ppPrestada(k)) siSi(); else ppConfirmaPerlas(PP_CFG.ayudas[k].perlas, que, siSi, vuelta, { titulo: tr(op.titulo || PP_CFG.ayudas[k].nombre), explica: ppAyudaExplicaHtml(k, { yaSeUsa: true, texto: op.texto }) });
 }
 
 ;
@@ -3751,7 +3755,7 @@ function ppTiendaPacks(tarjeta, caja) {
 // un lote con euros: lo da al momento en la compra de prueba; la de verdad la entrega el servidor (tareas #242 y #244)
 function ppCompraLote(L) {
   const trae = ppLoTrae(L);
-  ppCompraEuros(tr(L.nombre), ppPremioCandyHtml(trae, 30), L.id, () => { ppDaPremio(trae); ppGuarda(); ppTienda(); ppPintaLateral(); }, () => ppTienda());
+  ppCompraEuros(tr(L.nombre), ppPremioCandyHtml(trae, 30) + ppPackExplicaHtml(trae.ayudas), L.id, () => { ppDaPremio(trae); ppGuarda(); ppTienda(); ppPintaLateral(); }, () => ppTienda());
 }
 function ppTiendaLotes(tarjeta, caja, arriba) {
   const lotes = PP_CFG.lotes.filter(L => L.id !== arriba);
@@ -3847,7 +3851,7 @@ function ppTiendaAyudas(tarjeta, caja) {
       if (!ppPerlas(-precio, 'ayuda')) { ppFaltanPerlas(precio, () => compraYa(n, precio), () => ppTienda()); return; }
       ppDaAyuda(k, n); play('ppPremio'); ppTienda(); ppBarraAyudas();
     };
-    const compra = (n, precio) => ppConfirmaPerlas(precio, ppMonton(ppIconoAyuda(k, 70), n, 70), () => compraYa(n, precio), () => ppTienda());   // tarea 438
+    const compra = (n, precio) => ppConfirmaPerlas(precio, '', () => compraYa(n, precio), () => ppTienda(), { titulo: tr(A.nombre) + (n > 1 ? ` x${n}` : ''), explica: ppAyudaExplicaHtml(k) });   // tarea 438; antes de pagar, qué hace y cómo se usa (tarea 1005)
     tarjeta(`${ppEtiquetaAyuda(A)}${ppIconoAyuda(k, 50)}<span>${tr(A.nombre)} · ${tr('tienes {n}', { n: ppTengo(k) })}</span><small>${tr(A.texto)}${ppMaximoRaid(k)}</small>${ppPerlasPrecioHtml(A.perlas, 24)}`, () => compra(1, A.perlas), 'pp-ayuda-fila');
     if (caja) ppBotonFicha(caja.lastElementChild, k);
     for (const L of lotes) tarjeta(`${ppEtiquetaAyuda(A, `-${L.descuento} %`)}${ppMonton(ppIconoAyuda(k, 34), L.n, 34)}<span>${tr(A.nombre)} x${L.n}</span><small>${tr('Ahorras {n} perlas', { n: L.ahorro })}</small>${ppPerlasPrecioHtml(L.precio, 24)}`, () => compra(L.n, L.precio));
@@ -3894,7 +3898,7 @@ function ppBotonPackSinToques(t, T, sigue) {
   const o = PP_CFG.ofertas.sinToques;
   if (!o || T.packSinToques || ppVentaCerrada()) return;
   const v = PP_PRECIOS.valorOferta(o, PP_CFG), resto = Object.assign({}, o.ayudas); delete resto.toques3;
-  const b = ppBoton('', 'pp-btn2 pp-pago pp-pack-sin', () => ppCompraEuros(tr('Pack sin atascos'), ppPremioCandyHtml({ ayudas: o.ayudas }, 30), o.id, () => {
+  const b = ppBoton('', 'pp-btn2 pp-pago pp-pack-sin', () => ppCompraEuros(tr('Pack sin atascos'), ppPremioCandyHtml({ ayudas: o.ayudas }, 30) + ppPackExplicaHtml(o.ayudas), o.id, () => {
     T.packSinToques = true; ppDaPremio({ ayudas: resto }); ppBarraAyudas(); sigue(3);   // la ayuda «+3 toques», gastada ya
   }, () => { T.packSinToques = true; ppBarraAyudas(); ppOfreceSeguir(T); }));
   b.innerHTML = `${tr('PACK SIN ATASCOS')}<br>${o.precio}<span class="pp-pack-sin-trae">${ppIcono('i-martillo', 24, '#ffd1ec')}${ppIcono('i-bomba', 24, '#bfe9ff')}${ppIcono('i-toques3', 24, '#ffd1ec')}${v === null ? '' : `<small>${tr('Vale {e}', { e: PP_PRECIOS.formato(v) })}</small>`}</span>`;
@@ -4403,7 +4407,7 @@ const PP_AYUDA_FICHA = (() => {
   // el círculo de la superbomba: las casillas a menos de `r` del centro
   const disco = (lado, r) => todas(lado * lado).filter(i => Math.hypot(i % lado - (lado - 1) / 2, Math.floor(i / lado) - (lado - 1) / 2) <= r);
   const escena = (lado, cambia, hace, golpe, op = {}) => f({ lado, cambia: f(cambia), hace, golpe, hay: f(op.hay || todas(lado * lado)), mas: op.mas || '' });
-  // hace: lo que les pasa a las casillas de `cambia` cuando cae el dibujo de la ayuda en `golpe`: 'cae' (hacen pop), 'sube' (vuelven a subir) o 'marca' (Lola las señala)
+  // hace: lo que les pasa a las casillas de `cambia` cuando cae el dibujo de la ayuda en `golpe`: 'cae' (hacen pop), 'sube' (vuelven a subir) 'marca' (Lola las señala) o 'captura' (la burbuja arcoíris, con su aro)
   const ESCENAS = f({
     martillo: escena(3, [4], 'cae', 4),
     bomba: escena(5, [6, 7, 8, 11, 12, 13, 16, 17, 18], 'cae', 12),
@@ -4411,12 +4415,16 @@ const PP_AYUDA_FICHA = (() => {
     deshacer: escena(3, [3, 4], 'sube', 4),
     pista: escena(3, [0, 1], 'marca', 4, { hay: [0, 1, 3, 4, 5, 7] }),
     superbomba: escena(7, disco(7, 3.2), 'cae', 24),
-    red: escena(1, [0], 'marca', 0),
+    red: escena(1, [0], 'captura', 0),
   });
+  // cómo se usa, en una frase muy corta
+  const USOS = f({ martillo: 'Púlsalo y toca la burbuja.', bomba: 'Púlsala y toca el centro.', toques3: 'Púlsalo antes de quedarte sin toques.', deshacer: 'Púlsalo en tu turno.',
+    pista: 'Púlsala en tu turno.', superbomba: 'Púlsala y toca el centro.', red: 'Púlsala cuando te salga uno repetido.' });
+  const uso = k => USOS[k] || '';
   const de = k => ESCENAS[k] || null;
   // las casillas de la escena, en orden: { hay, hace } (hace: null si no le pasa nada)
   const casillas = e => todas(e.lado * e.lado).map(i => f({ hay: e.hay.includes(i), hace: e.cambia.includes(i) ? e.hace : null }));
-  return f({ de, casillas });
+  return f({ de, casillas, uso });
 })();
 // el dibujo de la ficha de `k` (cadena vacía si no tiene escena)
 function ppAyudaFichaHtml(k) {
@@ -4425,9 +4433,16 @@ function ppAyudaFichaHtml(k) {
   const x = ((e.golpe % e.lado) + 0.5) / e.lado * 100, y = (Math.floor(e.golpe / e.lado) + 0.5) / e.lado * 100;
   return `<div class="pp-ficha-ayuda" aria-hidden="true" style="--lado:${e.lado}">${pop}<span class="pp-f-ico" style="left:${x}%;top:${y}%">${ppIconoAyuda(k, 56)}</span>${e.mas ? `<b class="pp-f-mas">${e.mas}</b>` : ''}</div>`;
 }
+// lo que hace `k` y cómo se usa, muy corto: la animación, su frase y la de uso. Sale en la ficha y en las dos ventanas de comprar
+// `op`: { yaSeUsa: true } al pagar se usa en el momento (sin la frase de uso); { texto } otra frase de lo que hace ahí
+function ppAyudaExplicaHtml(k, op = {}) {
+  return `${ppAyudaFichaHtml(k)}<p class="pp-sub">${tr(op.texto || PP_CFG.ayudas[k].texto)}</p>${!op.yaSeUsa ? `<p class="pp-sub pp-ayuda-uso">${tr(PP_AYUDA_FICHA.uso(k))}</p>` : ''}`;
+}
+// lo que hace cada ayuda de un pack con euros (`ayudas`: { clave: cuántas }), una fila por ayuda
+const ppPackExplicaHtml = ayudas => `<div class="pp-pack-explica">${Object.keys(ayudas || {}).map(k => `<p>${ppIconoAyuda(k, 38)}<span><b>${tr(PP_CFG.ayudas[k].nombre)}</b> ${tr(PP_CFG.ayudas[k].texto)}</span></p>`).join('')}</div>`;
 // la ventana de la ficha, desde la tienda; al cerrarla, `vuelta`
 function ppVentanaFichaAyuda(k, vuelta) {
-  const A = PP_CFG.ayudas[k], t = ppAbre(`<h2>${tr(A.nombre)}</h2>${ppAyudaFichaHtml(k)}<p class="pp-sub">${tr(A.texto)}</p>`);
+  const t = ppAbre(`<h2>${tr(PP_CFG.ayudas[k].nombre)}</h2>${ppAyudaExplicaHtml(k)}`);
   t.appendChild(ppBoton(tr('¡VALE!'), 'pp-btn', vuelta));
 }
 
@@ -4449,7 +4464,7 @@ function ppVentanaComprarAyuda(k, op = {}) {
   if (op.pausa !== false) PP_PANT.pausa = true;   // la partida espera; ppCierra la suelta
   const da = n => { ppDaAyuda(k, n); play('ppPremio'); ppCierra(); alComprar(n); };
   const sin = ppAyudaSinPerlas(k, !(op.arriba || []).length, da);
-  const t = ppAbre(`<h2>${op.titulo || tr(A.nombre)}</h2>${ppAyudaFichaHtml(k)}<p class="pp-sub">${tr(A.texto)}</p>`
+  const t = ppAbre(`<h2>${op.titulo || tr(A.nombre)}</h2>${ppAyudaExplicaHtml(k)}`
     + `<p class="pp-sub">${tr('Tienes:')} ${ppPerlasHtml(SAVE.perlas || 0, 24)}${sin.monedas ? ' ' + ppMonedasHtml(SAVE.monedas || 0, 24) : ''}</p>`);
   t.classList.add('pp-compra-ayuda');
   const compraYa = (n, precio) => {
@@ -4631,7 +4646,7 @@ function ppVentanaPackReloj(k, titulo, sub, nombre, vuelta = null) {
   ppOfertaArranca(k);
   const o = PP_CFG.ofertas[k], premio = { perlas: o.perlas, ayudas: o.ayudas, infinitas: o.infinitas };
   const t = ppAbre(`<h2>${titulo}</h2><p class="pp-sub">${sub}</p><p class="pp-sub" id="pp-reloj-pack"></p>${ppPremioCandyHtml(premio, 40)}
-    ${ppValorHtml(o)}`, true);
+    ${ppPackExplicaHtml(o.ayudas)}${ppValorHtml(o)}`, true);
   const tic = ppOfertaTic(k, vuelta);
   const sale = () => { clearInterval(tic); ppCierra(); ppPintaLateral(); if (vuelta) vuelta(); };   // también tras una compra de verdad (la entrega el servidor)
   t.appendChild(ppBoton(tr('¡LO QUIERO!'), 'pp-btn', () => ppCompraEuros(nombre, ppPremioCandyHtml(premio, 30), o.id, () => {
@@ -4672,7 +4687,7 @@ function ppVentanaAtasco(vuelta) {
   const sigue = typeof vuelta === 'function' ? vuelta : ppCierra;
   const o = PP_CFG.ofertas.atasco, premio = { perlas: o.perlas, ayudas: o.ayudas };
   const t = ppAbre(`<h2>${tr('Pack para desatascarte')}</h2>${ppPremioCandyHtml(premio, 40)}
-    ${ppValorHtml(o)}`, true);
+    ${ppPackExplicaHtml(o.ayudas)}${ppValorHtml(o)}`, true);
   t.appendChild(ppBoton(tr('¡LO QUIERO!'), 'pp-btn', () => ppCompraEuros(tr('Pack para desatascarte'), ppPremioCandyHtml(premio, 30), o.id, () => {
     ppDaPremio(premio); ppGuarda(); ppCierra(); ppBarraAyudas(); ppPintaLateral(); sigue();
   }), sigue));

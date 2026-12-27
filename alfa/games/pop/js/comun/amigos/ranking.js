@@ -68,14 +68,23 @@ function ppVentanaRankingReto(dia, volver) {
   ppBotonVolver(t, volver, { tema: 'ranking' });
   ppRankLista(caja, 'hoy:' + dia, tr('rondas'), '');
 }
-// la lista `k` en `caja` (de lo ya pedido o del servidor): los 50 primeros, tu fila y los participantes en `unidad`, con `nota` debajo
+// el podio de los 3 primeros (tarea 1023): 2.º, 1.º y 3.º, cada escalón con su compañero encima, que cae y se queda botando; sin jugador, el escalón queda vacío
+const PP_RANK_PODIO = [[2, 'bunny'], [1, 'lola'], [3, 'copito']];
+function ppRankPodio(tres) {
+  return '<div class="pp-podio">' + PP_RANK_PODIO.map(([n, id]) => {
+    const f = tres[n - 1];
+    return `<div class="pp-escalon pp-e${n}${f && f.yo ? ' pp-yo' : ''}">${f ? ppViaDibujoHtml(id, n === 1 ? 84 : 68) : ''}<i>${n}</i>`
+      + `<span>${f ? ppEsc(f.nombre || '') : ''}</span><b>${f ? Number(f.puntos).toLocaleString() : ''}</b></div>`;
+  }).join('') + '</div>';
+}
+const ppRankFila = f => `<div class="pp-rfila pp-rk${f.yo ? ' pp-yo' : ''}"><i>${f.puesto}.</i><span>${ppEsc(f.nombre || '')}</span><b>${Number(f.puntos).toLocaleString()}</b></div>`;
+// la lista `k` en `caja` (de lo ya pedido o del servidor): el podio de los 3 primeros, las filas hasta el 50, tu fila y los participantes en `unidad`, con `nota` debajo
 function ppRankLista(caja, k, unidad, nota) {
   caja.dataset.k = k;   // si mientras carga se abre otra lista en esta caja, la respuesta vieja no se pinta
   const pinta = d => {
     if (!caja.isConnected || caja.dataset.k !== k) return;
     if (!d.lista.length) { caja.innerHTML = `<p class="pp-sub">${tr('Todavía no hay nadie: ¡abre tú el ranking!')}</p>`; return; }
-    const fila = f => `<div class="pp-rfila${f.yo ? ' pp-yo' : ''}"><i class="pp-p${Math.min(4, f.puesto)}">${f.puesto}</i><span>${ppEsc(f.nombre || '')}</span><b>${Number(f.puntos).toLocaleString()}</b></div>`;
-    caja.innerHTML = d.lista.map(fila).join('') + (d.yo && d.yo.puesto > 50 ? `<div class="pp-rpuntos">…</div>${fila(d.yo)}` : '')
+    caja.innerHTML = ppRankPodio(d.lista.slice(0, 3)) + d.lista.slice(3).map(ppRankFila).join('') + (d.yo && d.yo.puesto > 50 ? `<div class="pp-rpuntos">…</div>${ppRankFila(d.yo)}` : '')
       + (d.lista.length < 8 ? `<p class="pp-sub pp-hueco">${tr('¡Aún cabe gente!')}</p>` : '')   // la lista tiene alto fijo (tarea 462): el hueco no queda vacío
       + `<p class="pp-sub"><small>${d.yo ? '' : tr('Juega para salir aquí.') + ' '}${tr('{n} participantes · en {u}', { n: d.total, u: unidad })}${nota}</small></p>`;
   };

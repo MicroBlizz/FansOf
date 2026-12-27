@@ -23,6 +23,28 @@
 .pp-rfila i.pp-p1 { background: #ffb000; } .pp-rfila i.pp-p2 { background: #a8b4c8; } .pp-rfila i.pp-p3 { background: #e08a4a; }
 .pp-rfila span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; font-weight: 700; }
 .pp-rfila b { color: #c43a84; }
+/* las filas del ranking mundial, del 4.º en adelante, con su borde rosa (las de la raid siguen como arriba) */
+.pp-rfila.pp-rk { flex: none; gap: 6px; padding: 5px 10px; border: 2px solid #ffc2da; }
+.pp-rfila.pp-rk:not(.pp-yo) { background: #fff; }
+.pp-rfila.pp-rk.pp-yo { border-color: #ff8a2a; box-shadow: none; }
+.pp-rfila.pp-rk i { background: none; color: #c43a84; font-weight: 800; text-align: right; }
+/* el podio de los 3 primeros (tarea 1023): 2.º, 1.º y 3.º; los escalones suben, los compañeros caen encima y se quedan botando */
+.pp-podio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 8px; padding: 6px 4px 4px; flex: none; }
+.pp-escalon { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; }
+.pp-escalon > .pp-ico { margin-bottom: -6px; position: relative; z-index: 1; animation: pp-podio-cae .55s cubic-bezier(.3, 1.6, .5, 1) .35s both, pp-podio-bota 1.8s ease-in-out 1s infinite; }
+.pp-e1 > .pp-ico { animation-delay: .55s, 1.2s; }
+.pp-e3 > .pp-ico { animation-delay: .45s, 1.5s; }
+.pp-escalon i { width: 100%; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 32px; color: #fff; border: 3px solid #fff; border-radius: 16px 16px 4px 4px; text-shadow: 0 2px 0 rgba(0, 0, 0, .15); animation: pp-podio-sube .45s ease-out both; transform-origin: bottom; }
+.pp-e1 i { height: 92px; background: linear-gradient(#ffe073, #ffb22e); }
+.pp-e2 i { height: 62px; background: linear-gradient(#a5dcff, #5baeee); }
+.pp-e3 i { height: 46px; background: linear-gradient(#ffc29a, #f08a5a); }
+.pp-escalon span { width: 100%; min-height: 1.2em; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; font-size: 17px; color: #7a3a7a; }
+.pp-escalon b { font-size: 17px; color: #c43a84; }
+.pp-escalon.pp-yo span { background: #ffe36e; border-radius: 99px; box-shadow: 0 0 0 2px #ff8a2a; }
+@keyframes pp-podio-sube { from { transform: scaleY(0); } }
+@keyframes pp-podio-cae { from { transform: translateY(-40px); opacity: 0; } }
+@keyframes pp-podio-bota { 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .pp-podio i, .pp-podio .pp-ico { animation: none !important; } }
 .pp-rpuntos { text-align: center; color: #a05a9a; }
 /* la fila de pegatinas del duelo (tarea #41, js/modos/duelo/duelo-adornos.js): abajo, redondas y con borde de golosina */
 #pp-pegatinas { position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); display: flex; gap: 12px; z-index: 30; }

@@ -27,17 +27,25 @@
 .pp-pasa-reg { margin: 0; text-align: center; font-size: 19px; font-weight: 800; color: #b4532a; }
 .pp-pasa-sellos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 6px; }
 .pp-pasa-sellos .pp-sello:nth-child(10) { grid-column: 2; }
-.pp-sello { position: relative; aspect-ratio: 1; display: grid; place-items: center; grid-template: 100% / 100%; min-height: 0; }
-.pp-sello-aro { position: absolute; inset: 5%; border-radius: 50%; border: 4px dashed #e3c3a6; }
-.pp-sello-n { font-size: 26px; color: #d1a98a; }
-.pp-sello.pp-si { transform: rotate(var(--r)); }
-.pp-sello.pp-si .pp-sello-aro { border: 6px solid var(--c); box-shadow: inset 0 0 0 4px #fffaf2, inset 0 0 0 7px var(--c); background: color-mix(in srgb, var(--c) 14%, #fffaf2); }
-.pp-sello.pp-si img { position: relative; width: 64%; height: 64%; object-fit: contain; }
-.pp-sello.pp-si .pp-sello-n { position: absolute; right: 2px; bottom: -2px; padding: 0 10px; border-radius: 99px; background: var(--c); color: #fff; font-size: 20px; line-height: 1.4; }
+.pp-sello { position: relative; aspect-ratio: 1; display: grid; place-items: center; grid-template: 100% / 100%; min-height: 0; animation: pp-postal-sale .35s cubic-bezier(.3, 1.5, .5, 1) calc(var(--i) * 45ms) backwards; }
+.pp-sello > * { grid-area: 1 / 1; }
+.pp-sello-postal { box-sizing: border-box; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; border: 3px solid #ff9dc4; border-radius: 12px; min-height: 0; }
+.pp-sello.pp-lejos .pp-sello-postal { opacity: 0.38; }
+.pp-sello-aro { box-sizing: border-box; width: 78%; height: 78%; border-radius: 50%; border: 4px dashed #e3c3a6; position: relative; }
+.pp-sello-n { position: relative; font-size: 26px; color: #a8714c; text-shadow: 0 0 4px #fff, 0 0 4px #fff, 0 0 4px #fff; }
+.pp-sello-estrella { place-self: end; width: 36%; height: 36%; object-fit: contain; margin: 0 -4px -4px 0; position: relative; animation: pp-postal-late 1.8s ease-in-out infinite; }
+/* el sello ganado: un tampón de su color encima de la postal */
+.pp-sello-tinta { width: 78%; height: 78%; display: grid; place-items: center; grid-template: 100% / 100%; transform: rotate(var(--r)); position: relative; min-height: 0; }
+.pp-sello-tinta > * { grid-area: 1 / 1; }
+.pp-sello-tinta .pp-sello-aro { width: 100%; height: 100%; border: 6px solid var(--c); box-shadow: inset 0 0 0 3px #fffaf2; background: rgba(255, 250, 242, .82); }
+.pp-sello-tinta img { position: relative; width: 64%; height: 64%; object-fit: contain; min-height: 0; }
+.pp-sello.pp-si .pp-sello-n { position: absolute; left: 0; top: 0; padding: 0 9px; border-radius: 99px; background: var(--c); color: #fff; text-shadow: none; font-size: 19px; line-height: 1.4; }
 /* el sello recién ganado cae como un tampón */
-.pp-sello.pp-estampa { animation: pp-estampa 0.7s cubic-bezier(.3, 1.6, .5, 1) 0.3s both; }
+.pp-sello.pp-estampa .pp-sello-tinta { animation: pp-estampa 0.7s cubic-bezier(.3, 1.6, .5, 1) 0.5s both; }
 @keyframes pp-estampa { 0% { transform: scale(2.4) rotate(-20deg); opacity: 0; } 70% { transform: scale(0.92) rotate(var(--r)); opacity: 1; } 100% { transform: scale(1) rotate(var(--r)); } }
-@media (prefers-reduced-motion: reduce) { .pp-sello.pp-estampa { animation: none; } }
+@keyframes pp-postal-sale { from { transform: scale(.5); opacity: 0; } }
+@keyframes pp-postal-late { 50% { transform: scale(1.18) rotate(8deg); } }
+@media (prefers-reduced-motion: reduce) { .pp-sello, .pp-sello-estrella, .pp-sello.pp-estampa .pp-sello-tinta { animation: none; } }
 .pp-pasa-premio { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 16px; background: #fff3c4; color: #4a2b2f; font-size: 18px; font-weight: 700; text-align: left; }
 .pp-pasa-premio img { width: 84px; height: 84px; border-radius: 12px; object-fit: cover; object-position: 50% 62%; flex: none; }   /* el mismo encuadre que el fondo del perfil (ppPfFondo) */
 .pp-pasa-premio.pp-hecho { background: #e9fbf3; color: #1a8a63; }

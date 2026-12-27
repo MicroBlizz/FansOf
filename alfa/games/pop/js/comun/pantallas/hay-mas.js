@@ -93,6 +93,7 @@ const PP_HAY_MAS_VISTA = {
     new MutationObserver(pide).observe(m, { attributes: true, attributeFilter: ['hidden'] });
     if (typeof ResizeObserver === 'function') this.tamanos = new ResizeObserver(pide);
     m.addEventListener('scroll', pide, { capture: true, passive: true });   // el scroll no sube: se coge al bajar
+    m.addEventListener('animationend', pide);   // la ventana entra con animación: al acabar se vuelve a medir dónde va cada flechita
     addEventListener('resize', pide);
     this.pide();
   },

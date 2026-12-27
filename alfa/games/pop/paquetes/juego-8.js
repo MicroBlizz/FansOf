@@ -1271,10 +1271,14 @@ function ppVentanaRetos(m) {
 // la explicación de Lola de cada tipo de reto nuevo de una región (PP_TUTO, js/comun/pantallas/lola.js)
 const PP_RETOS_TUTO_NUEVO = Object.freeze({ tunel: 'retosTunel', agujero: 'retosAgujero' });
 /* ---------- el pasaporte ---------- */
+// cada hueco es la postal de su mundo (tarea 1023): apagada si aún no has llegado, a todo color si sí, con estrellita si ya lo pasaste; el sello ganado va encima
 function ppPasaporteSello(m, nuevo) {
-  const D = ppRetosDe(m), si = !!ppRetosSave().sellos[m];
-  if (!si) return `<div class="pp-sello"><span class="pp-sello-aro"></span><b class="pp-sello-n">${m + 1}</b></div>`;
-  return `<div class="pp-sello pp-si${m === nuevo ? ' pp-estampa' : ''}" style="--c:${D.color};--r:${(m % 4) * 3 - 5}deg"><span class="pp-sello-aro"></span><img src="${ppRetosImg(D.sello)}" alt=""><b class="pp-sello-n">${m + 1}</b></div>`;
+  const D = ppRetosDe(m), si = !!ppRetosSave().sellos[m], fondo = PP_MUNDOS[m].fondo;
+  const clase = 'pp-sello' + (ppMundoAlcanzado(m) ? '' : ' pp-lejos') + (si ? ' pp-si' : '') + (si && m === nuevo ? ' pp-estampa' : '');
+  const postal = fondo ? `<img class="pp-sello-postal" src="${ppRetosImg(fondo)}" alt="" loading="lazy">` : '';
+  const tinta = si ? `<span class="pp-sello-tinta"><span class="pp-sello-aro"></span><img src="${ppRetosImg(D.sello)}" alt=""></span>` : '<span class="pp-sello-aro"></span>';
+  const estrella = m < ppMundoAbierto() ? `<img class="pp-sello-estrella" src="${ppRetosImg('i-estrella')}" alt="">` : '';
+  return `<div class="${clase}"${si ? ` style="--c:${D.color};--r:${(m % 4) * 3 - 5}deg;--i:${m % 10}"` : ` style="--i:${m % 10}"`}>${postal}${tinta}<b class="pp-sello-n">${m + 1}</b>${estrella}</div>`;
 }
 function ppPasaportePestanas(t, n) {
   const fila = document.createElement('div'); fila.className = 'pp-pasa-tabs';

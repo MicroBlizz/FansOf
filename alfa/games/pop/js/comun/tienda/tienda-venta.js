@@ -98,7 +98,7 @@ function ppBotonPackSinToques(t, T, sigue) {
   const b = ppBoton('', 'pp-btn2 pp-pago pp-pack-sin', () => ppCompraEuros(tr('Pack sin atascos'), ppPremioCandyHtml({ ayudas: o.ayudas }, 30), o.id, () => {
     T.packSinToques = true; ppDaPremio({ ayudas: resto }); ppBarraAyudas(); sigue(3);   // la ayuda «+3 toques», gastada ya
   }, () => { T.packSinToques = true; ppBarraAyudas(); ppOfreceSeguir(T); }));
-  b.innerHTML = `${tr('PACK SIN ATASCOS')} · ${o.precio}<span class="pp-pack-sin-trae">${ppIcono('i-martillo', 24, '#ffd1ec')}${ppIcono('i-bomba', 24, '#bfe9ff')}${ppIcono('i-toques3', 24, '#ffd1ec')}${v === null ? '' : `<small>${tr('Vale {e}', { e: PP_PRECIOS.formato(v) })}</small>`}</span>`;
+  b.innerHTML = `${tr('PACK SIN ATASCOS')}<br>${o.precio}<span class="pp-pack-sin-trae">${ppIcono('i-martillo', 24, '#ffd1ec')}${ppIcono('i-bomba', 24, '#bfe9ff')}${ppIcono('i-toques3', 24, '#ffd1ec')}${v === null ? '' : `<small>${tr('Vale {e}', { e: PP_PRECIOS.formato(v) })}</small>`}</span>`;
   t.appendChild(b);
 }
 // un menor no puede comprar perlas: se le dice cuántas le faltan y cómo ganarlas jugando

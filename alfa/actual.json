@@ -1,8 +1,8 @@
 {
- "build": 2117,
- "hash": "563ede2",
- "fecha": "2026-12-27T03:16:40Z",
- "mensaje": "Pop: el pop-it de la portada no queda tapado por el tablero del día y la guirnalda no pisa el título del Mundo de Nieve (tarea 1008 del tablero)",
+ "build": 2118,
+ "hash": "010e34e",
+ "fecha": "2026-12-27T03:37:56Z",
+ "mensaje": "Pop: el precio del Pack sin atascos ya no queda con el euro suelto y la línea de la carrera se lee en la victoria (tarea 1008 del tablero)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

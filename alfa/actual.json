@@ -1,8 +1,8 @@
 {
- "build": 2121,
- "hash": "cbd615d",
- "fecha": "2026-12-27T05:36:35Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-q0mtkz",
+ "build": 2122,
+ "hash": "f0eec51",
+ "fecha": "2026-12-27T06:27:15Z",
+ "mensaje": "Docs: enlace al ADR 098 bien puesto (tarea 1010 del tablero)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

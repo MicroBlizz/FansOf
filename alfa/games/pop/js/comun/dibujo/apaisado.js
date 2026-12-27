@@ -7,7 +7,7 @@ const PP_APAISADO = (() => {
   let puestas = [];       // las variables CSS que hay puestas en #pp-ui
   const ahora = () => (vertical ? 'vertical' : PP_DISPOSICION.forma({
     ancho: document.body.clientWidth, alto: document.body.clientHeight, app: typeof NUCLEO !== 'undefined' && !!NUCLEO.nativa,
-    pantalla: PP_PANT.actual, pruebas: ppEsPruebas(),
+    pantalla: PP_PANT.actual,
   }));
   // al cambiar de pantalla (ppIrA): el lienzo solo se toca si cambia la forma
   function mira() { if (ahora() !== PP_V.forma) ppAjusta(); }

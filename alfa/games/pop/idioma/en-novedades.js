@@ -1,6 +1,11 @@
 // Fans Of · Inglés de las notas de novedades de pop (las carga la portada al abrir su ficha o Todas las novedades, ADR de la tarea 490).
 'use strict';
 IDIOMA.add({
+  // 0.6.20
+  "<b>POP EN PANTALLA GRANDE</b>: en el ordenador y en la tableta tumbada, el camino, los niveles, los duelos y los jefes llenan la pantalla. Con ratón y teclado: la rueda y las flechas recorren el camino y Escape pausa.": "<b>POP ON THE BIG SCREEN</b>: on a computer or a tablet held sideways, the path, the levels, the duels and the bosses fill the screen. With mouse and keyboard: the wheel and the arrow keys move along the path and Escape pauses.",
+  "<b>LOLA TE ENSEÑA LAS AYUDAS</b>: una práctica corta con el martillo, la bomba, los toques extra, la pista y deshacer, y te regala una al acabar.": "<b>LOLA TEACHES YOU THE BOOSTERS</b>: a short practice with the hammer, the bomb, the extra taps, the hint and undo, and she gives you one when you finish.",
+  "<b>FOTO DE VICTORIA</b>: al ganar un nivel, comparte tu foto con el marco del mundo.": "<b>VICTORY PHOTO</b>: when you win a level, share your photo with the world's frame.",
+  "Microblizz ha tumbado la pantalla para que quepa todo y Phony lleva la mañana trabajando de lado.": "Microblizz turned the screen on its side to fit everything in, and Phony has spent the morning working sideways.",
   // 0.6.19
   "<b>MUNDO DE NIEVE</b>: ha llegado la Navidad hasta el 6 de enero. Toca el copo del camino y juega 12 niveles nevados con sus villancicos al hacer pop.": "<b>SNOW WORLD</b>: Christmas is here until 6 January. Tap the snowflake on the path and play 12 snowy levels with carols as you pop.",
   "<b>PREMIOS DE NAVIDAD</b>: junta copos y gana el Muñeco de Nieve, el marco de acebo y la pegatina de duende.": "<b>CHRISTMAS PRIZES</b>: collect snowflakes and win the Snowman, the holly frame and the elf sticker.",

@@ -175,3 +175,12 @@
 
 /* con la barra llena: el aviso de los Muñecos de Nieve repetidos (ppEventoBarra) */
 .pp-ev-extra { margin: 0; text-align: center; font-weight: 700; font-size: 15px; color: #b3122f; background: #fff; border-radius: 999px; padding: 4px 10px; box-shadow: 0 0 0 2px #ffb3c1; }
+
+/* las pestañas Normal / Difícil / Pesadilla (tarea 1018): tres botones flocados, cada uno de su color */
+.pp-ev-modos { display: flex; justify-content: center; gap: 6px; margin: 6px 0; position: relative; z-index: 2; }
+.pp-ev-modo { flex: 1; font: inherit; font-weight: 800; color: #fff; border: 3px solid #fff; border-top-width: 7px; border-radius: 16px; padding: 8px 4px; }
+.pp-ev-modo0 { background: #2e9e5b; }
+.pp-ev-modo1 { background: #2f86d6; }
+.pp-ev-modo2 { background: #d8333f; }
+.pp-ev-modo.pp-ev-puesto { outline: 4px solid #ffd23f; }
+.pp-ev-premios.pp-ev-premios-modo { grid-template-columns: repeat(3, 1fr); }

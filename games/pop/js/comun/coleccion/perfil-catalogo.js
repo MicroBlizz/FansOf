@@ -81,6 +81,7 @@ const PP_PERFIL_CAT = Object.freeze({
     // el duende del Mundo de Nieve (tarea 857, tramo 10 del evento; su exclusivo 'avatar:duende'): una pegatina con el gorro de duende, de premio como las de arriba. `repuesto`:
     // dibujada por código (ppPfPegatina) hasta que Yoshi pinte su `img`. Es tuya cuando el evento te la entrega (yo.evento); `alfa`, como el evento
     { id: 'duende', nombre: 'Duende', img: 'pg-duende', repuesto: 'duende', evento: true, premio: true },
+    { id: 'ceonavidad', nombre: 'CEO Papá Noel', img: 'pg-ceonavidad', repuesto: 'duende', evento: true, premio: true },
     { id: 'churros', nombre: 'Churros', img: 'of-churros', premio: true, repuesto: 'churros', alfa: true },
   ],
   efecto: [

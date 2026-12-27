@@ -337,6 +337,8 @@ const PP_VIC_MARCOS = Object.freeze({
   'fondo-galaxia': pvMarco('#ff9fc8', '#e0608f', 'estrellas', ['f-galaxia-espiral', 'f-galaxia-estrella', 'f-galaxia-planeta']),
   'fondo-jardin-estrellas': pvMarco('#fff29a', '#d9b61f', 'estrellas', ['f-jardin-estrellas-brote', 'f-jardin-estrellas-florestrella', 'f-jardin-estrellas-luciernaga']),
   'fondo-portal': pvMarco('#ffe08a', '#c9962c', 'estrellas', ['f-portal-estrella', 'f-portal-luna', 'f-portal-portal']),
+  // el Mundo de Nieve (evento de Navidad, tarea 1018): el borde flocado rojo con nieve (preparar_marco_navidad.py)
+  'fondo-nieve': pvMarco('#e8434f', '#b52f3a', 'nubes', ['f-ev-baston', 'f-ev-regalito', 'f-ev-campana']),
   // región 5 «Pueblo de las Estaciones» (tarea 950)
   'fondo-nevada': pvMarco('#cfe8ff', '#6aa8dd', 'nubes', ['f-nevada-copo', 'f-nevada-pino', 'f-nevada-muneco']),
   'fondo-chocolate': pvMarco('#e8c39a', '#a56a3a', 'luces', ['f-chocolate-taza', 'f-chocolate-galleta', 'f-chocolate-malvavisco']),
@@ -349,20 +351,21 @@ const PP_VIC_MARCOS = Object.freeze({
   'fondo-cometas': pvMarco('#bfe4ff', '#5a9fe0', 'nubes', ['f-cometas-cometa', 'f-cometas-gaviota', 'f-cometas-concha']),
   'fondo-arbol': pvMarco('#b8e89a', '#5f9f3f', 'luces', ['f-arbol-hoja', 'f-arbol-nido', 'f-arbol-linterna']),
 });
-// el fondo del mundo del nivel `T` (PP_MUNDOS[m].fondo; null si no es un nivel de un mundo): con él se elige el fondo de la victoria
+// el fondo del mundo del nivel `T` (PP_MUNDOS[m].fondo; null si no es un nivel de un mundo): con él se elige el fondo de la victoria.
+// Un nivel del Mundo de Nieve lleva el de la nieve (tarea 1018, de momento en pruebas), no el de la Heladería que le presta las burbujas
 function ppVicMundoFondo(T) {
+  if (T && T.d && T.d.evento && typeof ppEsPruebas === 'function' && ppEsPruebas()) return 'fondo-nieve';
   const M = T && T.d && PP_MUNDOS[T.d.mundo];
   return M ? M.fondo : null;
 }
 // el marco del nivel `T` (null si no es un nivel de un mundo: entonces el panel lleva el borde blanco de siempre)
 function ppVicMarcoDe(T) {
-  const M = T && T.d && PP_MUNDOS[T.d.mundo];
-  return (M && PP_VIC_MARCOS[M.fondo]) || null;
+  return PP_VIC_MARCOS[ppVicMundoFondo(T)] || null;
 }
 // la imagen del marco pintado del nivel `T` (null si no es de un mundo): el del Jardín es img-liso/vm-jardin.png
 function ppVicMarcoImg(T) {
-  const M = T && T.d && PP_MUNDOS[T.d.mundo];
-  return M && PP_VIC_MARCOS[M.fondo] ? ppDibujoRuta(M.fondo.replace(/^fondo-/, 'vm-')) : null;
+  const f = ppVicMundoFondo(T);
+  return PP_VIC_MARCOS[f] ? ppDibujoRuta(f.replace(/^fondo-/, 'vm-')) : null;
 }
 // el nombre del marco ('sakura' de img-liso/vm-sakura.png): con él se eligen sus cortes (js/comun/victoria/victoria-marco-montaje.js)
 const ppVicMarcoNombre = src => (/vm-([a-z]+)\.png(\?|$)/.exec(src) || [])[1] || '';

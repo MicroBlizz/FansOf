@@ -48,7 +48,7 @@ function ppTiendaAyudas(tarjeta, caja) {
       if (!ppPerlas(-precio, 'ayuda')) { ppFaltanPerlas(precio, () => compraYa(n, precio), () => ppTienda()); return; }
       ppDaAyuda(k, n); play('ppPremio'); ppTienda(); ppBarraAyudas();
     };
-    const compra = (n, precio) => ppConfirmaPerlas(precio, ppMonton(ppIconoAyuda(k, 70), n, 70), () => compraYa(n, precio), () => ppTienda());   // tarea 438
+    const compra = (n, precio) => ppConfirmaPerlas(precio, '', () => compraYa(n, precio), () => ppTienda(), { titulo: tr(A.nombre) + (n > 1 ? ` x${n}` : ''), explica: ppAyudaExplicaHtml(k) });   // tarea 438; antes de pagar, qué hace y cómo se usa (tarea 1005)
     tarjeta(`${ppEtiquetaAyuda(A)}${ppIconoAyuda(k, 50)}<span>${tr(A.nombre)} · ${tr('tienes {n}', { n: ppTengo(k) })}</span><small>${tr(A.texto)}${ppMaximoRaid(k)}</small>${ppPerlasPrecioHtml(A.perlas, 24)}`, () => compra(1, A.perlas), 'pp-ayuda-fila');
     if (caja) ppBotonFicha(caja.lastElementChild, k);
     for (const L of lotes) tarjeta(`${ppEtiquetaAyuda(A, `-${L.descuento} %`)}${ppMonton(ppIconoAyuda(k, 34), L.n, 34)}<span>${tr(A.nombre)} x${L.n}</span><small>${tr('Ahorras {n} perlas', { n: L.ahorro })}</small>${ppPerlasPrecioHtml(L.precio, 24)}`, () => compra(L.n, L.precio));
@@ -95,7 +95,7 @@ function ppBotonPackSinToques(t, T, sigue) {
   const o = PP_CFG.ofertas.sinToques;
   if (!o || T.packSinToques || ppVentaCerrada()) return;
   const v = PP_PRECIOS.valorOferta(o, PP_CFG), resto = Object.assign({}, o.ayudas); delete resto.toques3;
-  const b = ppBoton('', 'pp-btn2 pp-pago pp-pack-sin', () => ppCompraEuros(tr('Pack sin atascos'), ppPremioCandyHtml({ ayudas: o.ayudas }, 30), o.id, () => {
+  const b = ppBoton('', 'pp-btn2 pp-pago pp-pack-sin', () => ppCompraEuros(tr('Pack sin atascos'), ppPremioCandyHtml({ ayudas: o.ayudas }, 30) + ppPackExplicaHtml(o.ayudas), o.id, () => {
     T.packSinToques = true; ppDaPremio({ ayudas: resto }); ppBarraAyudas(); sigue(3);   // la ayuda «+3 toques», gastada ya
   }, () => { T.packSinToques = true; ppBarraAyudas(); ppOfreceSeguir(T); }));
   b.innerHTML = `${tr('PACK SIN ATASCOS')}<br>${o.precio}<span class="pp-pack-sin-trae">${ppIcono('i-martillo', 24, '#ffd1ec')}${ppIcono('i-bomba', 24, '#bfe9ff')}${ppIcono('i-toques3', 24, '#ffd1ec')}${v === null ? '' : `<small>${tr('Vale {e}', { e: PP_PRECIOS.formato(v) })}</small>`}</span>`;

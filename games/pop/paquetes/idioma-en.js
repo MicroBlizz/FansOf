@@ -621,6 +621,11 @@ IDIOMA.add({
   "¡Nuevo! {n}": "New! {n}",
   "Te aparecerá cuando lleguen los pops nuevos.": "It will show up when the new pops arrive.",
   "Duende": "Elf",
+  "CEO Papá Noel": "CEO Santa",
+  "¡Un tablero más!": "One more board!",
+  "¡Quedan {n} tableros!": "{n} boards to go!",
+  "Regalos de Difícil": "Hard mode gifts",
+  "Regalos de Pesadilla": "Nightmare gifts",
   "Bola de Navidad": "Christmas bauble",
   "Marco de acebo": "Holly frame",
   "Muñeco de Nieve": "Snowman",
@@ -1851,6 +1856,14 @@ IDIOMA.add({
   "Te queda 1 hoy": "1 left today",
   "Te quedan {n} hoy": "{n} left today",
   "1 con monedas:": "1 with coins:",
+  // cómo se usa cada ayuda, en las ventanas de comprar (tarea 1005 del tablero)
+  "Púlsalo y toca la burbuja.": "Tap it, then tap the bubble.",
+  "Púlsala y toca el centro.": "Tap it, then tap the center.",
+  "Púlsalo antes de quedarte sin toques.": "Tap it before you run out of taps.",
+  "Sigues el duelo desde el último turno en que podías ganar.": "Continue the duel from the last turn you could still win.",
+  "Púlsalo en tu turno.": "Tap it on your turn.",
+  "Púlsala en tu turno.": "Tap it on your turn.",
+  "Púlsala cuando te salga uno repetido.": "Tap it when you find a repeat.",
   "TU MOCHILA": "YOUR BACKPACK",
   // los anuncios de más, debajo del botón de monedas (tarea 368 del tablero)
   "VER {a} ANUNCIOS: {m} MIN": "WATCH {a} ADS: {m} MIN",
@@ -2499,6 +2512,9 @@ IDIOMA.add({
 // Fans Of · Inglés de las notas de novedades de pop (las carga la portada al abrir su ficha o Todas las novedades, ADR de la tarea 490).
 'use strict';
 IDIOMA.add({
+  // 0.6.21
+  "<b>LA PORTADA, TAMBIÉN A LO ANCHO</b>: en el ordenador y en la tableta tumbada, la portada ya llena la pantalla, con el menú a un lado y el pop-it grande para trastear.": "<b>THE TITLE SCREEN GOES WIDE TOO</b>: on a computer or a tablet held sideways, the title screen now fills the screen, with the menu on one side and a big pop-it to play with.",
+  "Microblizz ha estirado la portada y Phony ha pedido que le estiren también el fin de semana.": "Microblizz stretched the title screen, and Phony asked them to stretch the weekend too.",
   // 0.6.20
   "<b>POP EN PANTALLA GRANDE</b>: en el ordenador y en la tableta tumbada, el camino, los niveles, los duelos y los jefes llenan la pantalla. Con ratón y teclado: la rueda y las flechas recorren el camino y Escape pausa.": "<b>POP ON THE BIG SCREEN</b>: on a computer or a tablet held sideways, the path, the levels, the duels and the bosses fill the screen. With mouse and keyboard: the wheel and the arrow keys move along the path and Escape pauses.",
   "<b>LOLA TE ENSEÑA LAS AYUDAS</b>: una práctica corta con el martillo, la bomba, los toques extra, la pista y deshacer, y te regala una al acabar.": "<b>LOLA TEACHES YOU THE BOOSTERS</b>: a short practice with the hammer, the bomb, the extra taps, the hint and undo, and she gives you one when you finish.",

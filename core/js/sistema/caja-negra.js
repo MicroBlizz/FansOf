@@ -1,5 +1,5 @@
 // Fans Of · CAJA NEGRA: la lista de lo que ha pasado justo antes (pantallas, toques, habilidades, errores), en TODOS los juegos.
-// Es una lista circular en memoria (los últimos 100 sucesos). Aquí no se envía nada: la leen el botón «!» de los admins (reporte-prueba.js)
+// Es una lista circular en memoria (los últimos 100 sucesos). Aquí no se envía nada: la leen el botón «!» de admins y alfas (reporte-prueba.js)
 // y, más adelante, el envío automático ante un error. Por eso nada de aquí puede ser personal: solo entra lo que cumple una lista de permitidos.
 // Siempre encendida en todas las copias (release, app, alfa y desarrollo): el flag «caja-negra» se quitó en la tarea 597 (5-12-2026).
 //

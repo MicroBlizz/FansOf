@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 71 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 73 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · MUNDO DE NIEVE, el catálogo de los exclusivos (tarea 857): dónde vive de verdad cada exclusivo del evento (js/comun/evento/evento.js). Lo apunta ppEventoEntregaExclusivo
 // (evento-entrega.js) en SAVE.evento.exclusivos y de ahí sale lo que se tiene:
 // · 'marco:acebo' es el marco `acebo` del perfil y 'avatar:duende', la pegatina `duende` (el avatar premiable más sencillo: el personaje del perfil es un amigo del álbum con sus cifras de
@@ -96,8 +96,9 @@ function ppEventoSiguiente() {
   const d = PP_P && PP_P.T && PP_P.T.d;
   const s = PP_EVENTO_VISTA.siguiente(d ? d.l : PP_EVENTO_JEFE, PP_EVENTO_JEFE);
   ppCierra();
-  if (s.tipo === 'nivel') { ppEventoEntra(s.l); return; }
-  ppIrA('mapa'); ppVentanaEvento();
+  const modo = (d && d.modo) || 0;
+  if (s.tipo === 'nivel') { ppEventoEntra(s.l, modo); return; }
+  ppIrA('mapa'); ppVentanaEvento(modo);
 }
 /* ---------- lo que se entrega solo al cerrar el evento ---------- */
 // da los premios que PP_EVENTO.alDia dejó en `pendientes` y los apunta en `entregados` (guardado) para contarlos al llegar al camino, aunque se cierre el juego antes
@@ -150,7 +151,8 @@ function ppEventoBotonLateral(L) {
   if (!ppPrimerosVe('feria')) return;
   const v = ppEventoAlDia();
   if (!v.abierta) return;
-  const E = SAVE.evento, aviso = PP_EVENTO.pendientes(E.estado).length > 0;
+  const E = SAVE.evento, aviso = PP_EVENTO.pendientes(E.estado).length > 0
+    || (ppEsPruebas() && [1, 2].some(m => PP_EVENTO_MODOS.regalos(E.estrellas, E.regalosModo, m).some(r => r.estado === 'listo')));
   const b = document.createElement('button'); b.type = 'button';
   b.className = 'pp-lado pp-lado-evento' + (aviso ? ' pp-aviso' : '') + (E.estreno === 1 ? ' pp-nuevo' : '');
   b.innerHTML = `${PP_EVENTO_DIBUJO.copo(54)}<b>${ppFeriaRelojCorto(v.cierraEn)}</b>`;
@@ -163,7 +165,9 @@ function ppEventoBotonLateral(L) {
 const ppEventoCopitosHtml = () => `<div class="pp-ev-cielo" aria-hidden="true">${PP_EVENTO_VISTA.copitos(PP_EVENTO_COPITOS, Math.random).map((c, i) => `<span class="pp-ev-k${i % 4}" style="left:${c.izq}%;width:${c.tam}px;height:${c.tam}px;`
   + `animation-duration:${c.dur}s;animation-delay:${c.retraso}s"></span>`).join('')}<div class="pp-ev-paisaje">${PP_EVENTO_DIBUJO.paisaje()}</div></div>`
   + `<div class="pp-ev-marco" aria-hidden="true">${PP_EVENTO_DIBUJO.guirnalda()}${['a1', 'a2', 'a3', 'a4'].map(c => `<i class="pp-ev-aceb ${c}">${PP_EVENTO_DIBUJO.acebo()}</i>`).join('')}</div>`;
-function ppVentanaEvento() {
+let PP_EVENTO_MODO = 0;   // la pestaña abierta: 0 normal, 1 difícil, 2 pesadilla
+function ppVentanaEvento(modo = PP_EVENTO_MODO) {
+  PP_EVENTO_MODO = ppEsPruebas() ? modo : 0;
   const v = ppEventoAlDia();
   if (!v.abierta) { ppCierra(); ppPintaLateral(); return; }
   const E = SAVE.evento;
@@ -171,8 +175,9 @@ function ppVentanaEvento() {
   const t = ppAbre(`${ppEventoCopitosHtml()}<h2><span class="pp-ev-tit">${tr('Mundo de Nieve')}<i class="pp-ev-gorro-tit">${PP_EVENTO_DIBUJO.gorro(38)}</i></span></h2><span class="pp-ev-reloj">${tr('Acaba en {t}', { t: ppFeriaRelojCorto(v.cierraEn) })}</span>`, true);
   t.classList.add('pp-ventana-evento');
   if (PP_EVENTO_ENTERO.every(ppTieneImg)) t.classList.add('pp-ev-entero');   // el mundo entero flocado de Yoshi (casillas, borde y barra; css/evento.css)
-  t.appendChild(ppEventoCamino(E));
-  t.appendChild(ppEventoBarra(E));
+  if (ppEsPruebas()) t.appendChild(ppEventoPestanas(PP_EVENTO_MODO));
+  t.appendChild(ppEventoCamino(E, PP_EVENTO_MODO));
+  t.appendChild(PP_EVENTO_MODO ? ppEventoRegalosModo(E, PP_EVENTO_MODO) : ppEventoBarra(E));
   ppBotonVolver(t, () => { ppCierra(); ppPintaLateral(); });
 }
 
@@ -182,15 +187,45 @@ function ppEventoGorroLola(cara) {
   cara.insertAdjacentHTML('beforeend', `<span class="pp-lola-gorro">${PP_EVENTO_DIBUJO.gorroSuelto()}</span>`);
 }
 
+/* ---------- las pestañas y los regalos de Difícil y Pesadilla (tarea 1018) ---------- */
+function ppEventoPestanas(modo) {
+  const caja = document.createElement('div'); caja.className = 'pp-ev-modos';
+  PP_EVENTO_MODOS.NOMBRES.forEach((n, m) => {
+    const b = ppBoton(tr(n), `pp-ev-modo pp-ev-modo${m}` + (m === modo ? ' pp-ev-puesto' : ''), () => ppVentanaEvento(m));
+    caja.appendChild(b);
+  });
+  return caja;
+}
+function ppEventoRegalosModo(E, modo) {
+  const caja = document.createElement('div'); caja.className = 'pp-ev-barra';
+  const n = PP_EVENTO_MODOS.ganados(E.estrellas, modo);
+  caja.innerHTML = `<p class="pp-ev-extra">${tr(modo === 1 ? 'Regalos de Difícil' : 'Regalos de Pesadilla')} · ${n} / ${PP_EVENTO_JEFE}</p>`;
+  const rejilla = document.createElement('div'); rejilla.className = 'pp-ev-premios pp-ev-premios-modo';
+  PP_EVENTO_MODOS.regalos(E.estrellas, E.regalosModo, modo).forEach(r => {
+    const p = ppEventoTramo({ ...r, copos: 0 }, `${r.niveles}/${PP_EVENTO_JEFE}`);
+    if (r.estado === 'listo') p.onclick = () => ppEventoRecogeModo(modo, r.k);
+    rejilla.appendChild(p);
+  });
+  caja.appendChild(rejilla);
+  return caja;
+}
+function ppEventoRecogeModo(modo, k) {
+  const r = PP_EVENTO_MODOS.coge(SAVE.evento.estrellas, SAVE.evento.regalosModo, modo, k);
+  if (!r.ok) return;
+  SAVE.evento.regalosModo = [...r.cogidos];
+  ppEventoEnsena(r.premio, ppEventoDa(r.premio));
+}
+
 /* ---------- el camino de 12 niveles ---------- */
-function ppEventoCamino(E) {
+function ppEventoCamino(E, modo) {
+  const estrellas = PP_EVENTO_MODOS.estrellas(E.estrellas, modo);
   const caja = document.createElement('div'); caja.className = 'pp-ev-camino';
   const d = PP_EVENTO_PUNTOS.map(([x, y], k) => `${k ? 'L' : 'M'}${x} ${y}`).join(' ');
   caja.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${d}" class="pp-ev-via"/><path d="${d}" class="pp-ev-cuerda"/>${[0, 1, 2, 3].map(k => `<path d="${d}" class="pp-ev-luz pp-ev-luz${k}"/>`).join('')}</svg>`;
   if (['ev-guirnalda2', 'ev-guirnalda3', 'ev-plato'].every(ppTieneImg)) ppEventoCaminoFlocado(caja);
-  PP_EVENTO_VISTA.nodos(E.estrellas, PP_EVENTO_JEFE).forEach(n => caja.appendChild(ppEventoNodo(n)));
+  PP_EVENTO_VISTA.nodos(estrellas, PP_EVENTO_JEFE).forEach(n => caja.appendChild(ppEventoNodo(n, modo)));
   // el jefe del evento, junto a su nivel (solo se ve con el arte entero); ganado el nivel 12, se enfada y echa humo (Pepins, 16-12-2026)
-  const enfadado = E.estrellas[PP_EVENTO_JEFE] > 0 ? ' pp-ev-enfadado' : '';
+  const enfadado = estrellas[PP_EVENTO_JEFE] > 0 ? ' pp-ev-enfadado' : '';
   caja.insertAdjacentHTML('beforeend', `<span class="pp-ev-pinguino${enfadado}"><img src="${ppDibujoRuta('ev-jefe-pinguino')}" alt=""></span>`);
   return caja;
 }
@@ -211,12 +246,12 @@ function ppEventoCaminoFlocado(caja) {
   PP_EVENTO_PUNTOS.forEach(([x, y]) => { html += img('pp-ev-cojin', 'ev-plato', `left:${x}%;top:${y}%`); });
   caja.insertAdjacentHTML('beforeend', html);
 }
-function ppEventoNodo(n) {
+function ppEventoNodo(n, modo) {
   const b = document.createElement('button'); b.type = 'button';
   b.className = `pp-ev-nodo pp-ev-${n.estado} pp-ev-c${(n.l - 1) % 4}` + (n.jefe ? ' pp-ev-jefe' : '');
   b.style.left = PP_EVENTO_PUNTOS[n.l - 1][0] + '%'; b.style.top = PP_EVENTO_PUNTOS[n.l - 1][1] + '%';
   b.innerHTML = `${n.jefe ? `<span class="pp-ev-corona">${PP_EVENTO_DIBUJO.gorro(40)}</span>` : ''}<b>${n.l}</b>${n.estado === 'ganado' ? PP_EVENTO_DIBUJO.estrellas(n.estrellas) : ''}`;
-  b.onclick = () => { play('select'); ppCierra(); ppEventoEntra(n.l); };
+  b.onclick = () => { play('select'); ppCierra(); ppEventoEntra(n.l, modo); };
   return b;
 }
 
@@ -232,13 +267,13 @@ function ppEventoBarra(E) {
   if (E.estado.copos >= alcanza) caja.insertAdjacentHTML('beforeend', `<p class="pp-ev-extra">${tr('Cada {n} copos más: un Muñeco de Nieve repetido', { n: PP_EVENTO.EXTRA.cada })}</p>`);
   return caja;
 }
-function ppEventoTramo(T) {
+function ppEventoTramo(T, pie = null) {
   const p = document.createElement('div');
   p.className = `pp-ev-tramo pp-ev-t-${T.estado}` + (T.exclusivo ? ' pp-ev-excl' : '');
   const regalo = PP_EVENTO_VISTA.regalo(T, ppTieneImg);   // su regalo flocado (o null: la cajita de código)
   p.innerHTML = `${T.exclusivo ? `<em>${tr('SOLO NAVIDAD')}</em>` : ''}<span class="pp-ev-bola pp-ev-r${T.k % 3}${regalo ? ' pp-ev-flocada' : ''}">${regalo ? `<img class="pp-ev-regalo" src="${ppDibujoRuta(regalo)}" alt="">` : ''}<i class="pp-ev-plato">${PP_EVENTO_DIBUJO.premio(T.premio, 34)}</i></span>`
-    + `<small>${PP_EVENTO_DIBUJO.copoMini(16)}${T.copos}</small>${T.estado === 'listo' ? `<b class="pp-ev-recoge">${tr('¡Recoge!')}</b>` : ''}`;
-  if (T.estado === 'listo') p.onclick = () => ppEventoRecoge(T.k);
+    + `<small>${pie || PP_EVENTO_DIBUJO.copoMini(16) + T.copos}</small>${T.estado === 'listo' ? `<b class="pp-ev-recoge">${tr('¡Recoge!')}</b>` : ''}`;
+  if (T.estado === 'listo' && !pie) p.onclick = () => ppEventoRecoge(T.k);
   return p;
 }
 // recoger el tramo k: el premio va a la cuenta al momento; un cofre o un exclusivo se enseñan en su ventana, lo demás repinta la ventana
@@ -246,9 +281,12 @@ function ppEventoRecoge(k) {
   const r = PP_EVENTO.coge(SAVE.evento.estado, k);
   if (!r.ok) return;
   SAVE.evento.estado = r.estado;
-  const dado = ppEventoDa(r.premio);
+  ppEventoEnsena(r.premio, ppEventoDa(r.premio));
+}
+// lo recién recogido: un cofre o un exclusivo, en su ventana; lo demás repinta la del evento
+function ppEventoEnsena(premio, dado) {
   play('ppPremio'); ppPintaLateral(); ppBarraAyudas();
-  if (r.premio.cofre || dado.exclusivo) ppVentanaEventoPremio(r.premio, dado); else ppVentanaEvento();
+  if (premio.cofre || dado.exclusivo) ppVentanaEventoPremio(premio, dado); else ppVentanaEvento();
 }
 // la sorpresa del 24 y el 25 (PP_EVENTO.sorpresa): se da al abrir la ventana del evento y se enseña antes que ella. true si la ha dado
 function ppEventoSorpresa(v, E) {
@@ -264,7 +302,33 @@ function ppVentanaEventoPremio(premio, dado, titulo = null) {
   const cofre = !!premio.cofre;
   play('ppVictoria'); ppVibra([20, 30, 20]);
   const t = ppAbre(`<h2>${titulo || (cofre ? tr('¡Cofre!') : tr('¡Premio de Navidad!'))}</h2>${cofre ? `<div class="pp-cofre">${ppIcono('i-cofre', 92, '#ff9ccf')}</div><p class="pp-sub">${tr('Ha salido:')}</p>` : ''}${ppEventoPremioHtml(dado)}`);
-  t.appendChild(ppBoton(tr('¡GENIAL!'), 'pp-btn', ppVentanaEvento));
+  t.appendChild(ppBoton(tr('¡GENIAL!'), 'pp-btn', () => ppVentanaEvento()));
+}
+
+;
+// Fans of Pop · MUNDO DE NIEVE, el CEO Papá Noel en su nivel (tarea 1018): su dibujo asomado sobre el tablero y su barra de vida en la cabecera,
+// que baja con cada burbuja. Solo pinta; los tres tableros los llevan evento-juego.js y evento-niveles.js.
+'use strict';
+// la vida que le queda, de 0 a 1: los tableros que faltan más lo que queda levantado de este
+function ppEventoVida(T) {
+  const total = T.d.need.reduce((a, b) => a + b, 0), quedan = T.up.reduce((a, b) => a + b, 0);
+  return (T.d.fases - T.d.fase - 1 + Math.min(1, quedan / total)) / T.d.fases;
+}
+function ppEventoPintaVida(c, T, aviso) {
+  const w = aviso.ancho, h = 20, x = aviso.x - w / 2, y = aviso.y - h / 2;
+  c.save();
+  c.fillStyle = '#fff'; c.beginPath(); c.roundRect(x, y, w, h, h / 2); c.fill();
+  const v = ppEventoVida(T);
+  if (v > 0) { c.fillStyle = '#e8434f'; c.beginPath(); c.roundRect(x + 3, y + 3, Math.max(h - 6, (w - 6) * v), h - 6, (h - 6) / 2); c.fill(); }
+  c.restore();
+}
+// asomado por encima del tablero, sin tapar burbujas; tiembla más cuando le queda poco
+function ppEventoPintaJefe(c, T, t) {
+  if (!T.d || !(T.d.fases > 1)) return;
+  const im = PP_IMG['ev-ceo-navidad']; if (!im) return;
+  const g = ppGeom(T.n), alto = 124, ancho = alto * im.width / im.height;
+  const tiembla = ppEventoVida(T) < 0.34 ? Math.sin(t * 40) * 2 : Math.sin(t * 2) * 2;
+  c.drawImage(im, g.x + (g.lado - ancho) / 2 + tiembla, g.y - alto + 8, ancho, alto);
 }
 
 ;
@@ -1623,7 +1687,7 @@ function ppSinToques() {
 // sin corazones: el camino no se pierde; se espera a que vuelvan o se llenan con monedas
 function ppSinCorazones() { play('ppDerrota'); ppVentanaSinCorazones(); }
 // repetir el nivel que se acaba de jugar
-function ppOtraVez() { const d = PP_P.T && PP_P.T.d; ppCierra(); if (d && d.evento) ppEventoEntra(d.l); else if (d) ppEntra(d.g, d.dif); else ppEntra(); }
+function ppOtraVez() { const d = PP_P.T && PP_P.T.d; ppCierra(); if (d && d.evento) ppEventoEntra(d.l, d.modo); else if (d) ppEntra(d.g, d.dif); else ppEntra(); }
 // salir de un nivel a medias (pausa): si ya habías tocado, cuesta un corazón
 function ppSalNivel() { const T = PP_P.T; if (T) { ppEscDueloSale(T); T.hecho = true; PP_TRAMOS_PARTIDA.sal(T); if (SAVE.dentro) { ppMarcaDentro(false); if (!ppPrimerosGratis()) ppPierdeVida(); } } }
 function ppTermina(victoria) {
@@ -2906,7 +2970,8 @@ function ppNimFin(T, gano, soloVentana = false) {
 function ppNimVentanaDerrota(T, N) {
   const t = ppAbre(`<h2>${tr('¡{n} te ha ganado!', { n: tr(ppSlimeDe(N.rival).nombre) })}</h2><p class="pp-sub">${ppInfinitas() ? `${tr('Te ha tocado la última burbuja.')} ${PP_INFINITAS.frase()}` : `${tr('Te ha tocado la última burbuja.')} ${ppQuedanTexto()}`}</p>`);
   // como el +5 movimientos de Candy Crush: deshacer tu última jugada y recuperar el corazón
-  const n = ppTengo('deshacer'), b = ppBoton('', 'pp-btn', () => ppConfirmaAyuda('deshacer', ppEsc(tr('DESHACER Y SEGUIR')), () => ppNimDeshacer(true), () => { if (PP_P && PP_P.T === T && N.fin === 'pierde') ppNimVentanaDerrota(T, N); else ppCierra(); }));
+  const n = ppTengo('deshacer'), b = ppBoton('', 'pp-btn', () => ppConfirmaAyuda('deshacer', ppEsc(tr('DESHACER Y SEGUIR')), () => ppNimDeshacer(true), () => { if (PP_P && PP_P.T === T && N.fin === 'pierde') ppNimVentanaDerrota(T, N); else ppCierra(); },
+    { titulo: 'DESHACER Y SEGUIR', texto: 'Sigues el duelo desde el último turno en que podías ganar.' }));
   b.innerHTML = `${tr('DESHACER Y SEGUIR')} · ${n ? tr('tienes {n}', { n }) : ppPerlasPrecioHtml(PP_CFG.ayudas.deshacer.perlas, 26)}`;
   t.appendChild(b);
   t.appendChild(ppBoton(tr('¡OTRA VEZ!'), 'pp-btn2 pp-verde', ppOtraVez));
@@ -5968,6 +6033,51 @@ const PP_APAISADA_REGLAS = Object.freeze((() => {
 })());
 
 ;
+// Fans of Pop · LA DISPOSICIÓN DE LA PORTADA (dominio puro, tarea 939): dónde van el logo y el pop-it de muestra en las dos formas. De pie,
+// uno debajo del otro; apaisada (PC y tableta tumbada), el menú en columna a la izquierda, el logo con sus botones en medio y el pop-it a la
+// derecha. Los botones son HTML (css/portada-apaisada.css). Se pide por PP_DISPOSICION (disposicion-reglas.js).
+'use strict';
+// `mira`: qué botones hay que medir para colocar el logo y el pop-it (el de más arriba de cada lista es su tope); los dos reciben ese tope
+const PP_PORTADA_MEDIDAS = Object.freeze({
+  LOGO: Object.freeze({ medio: 148, ancho: 350, y: 192, x: 270 }),   // el bloque del logo con su lema, como se dibuja de pie: medio alto, ancho y su centro
+  POPIT: 260,   // medio alto de la bandeja del pop-it con su marco
+  ESC: 0.8, PIE_LOGO: 345,
+});
+
+// Regla: dónde va el pop-it de la portada (su centro `cy` en el lienzo) y a qué escala. Va en `defecto` a la escala `base`
+// si así no pisa la pastilla de debajo («Vas por el nivel X», que empieza en `tope`); si la pisaría (pantallas anchas, con el lienzo
+// más bajo), encoge y se centra en el hueco entre el logo (`arriba`) y la pastilla (tarea #185). `medio`: su medio alto sin escalar.
+function ppCajaPortada(base, defecto, medio, arriba, tope) {
+  if (!(tope > arriba) || defecto + base * medio <= tope) return { cy: defecto, esc: base };
+  const esc = Math.min(base, (tope - arriba) / (2 * medio));
+  return { cy: tope - esc * medio, esc };
+}
+
+function ppPortadaVertical(W, H) {
+  const M = PP_PORTADA_MEDIDAS, x = W / 2;
+  return {
+    mira: { logo: [], popit: ['record', 'diario', 'redes'] },
+    logo: () => ({ x, y: M.LOGO.y, esc: 1 }),
+    popit: tope => ({ x, ...ppCajaPortada(M.ESC, H * 0.46, M.POPIT, M.PIE_LOGO, tope - 8) }),
+    css: null,
+  };
+}
+
+function ppPortadaApaisada(W, H) {
+  const M = PP_PORTADA_MEDIDAS, NAV = 112, AIRE = 12, ESC_MAX = 0.88;
+  const margen = Math.round(10 + (W - 960) / 3), ancho = 2 * M.POPIT * ESC_MAX;
+  const x = W - margen - ancho / 2, izq = margen + NAV + AIRE, der = x - ancho / 2 - AIRE, cx = (izq + der) / 2;
+  // lo que cabe entre el borde de arriba y `tope`, centrado y sin pasar de `maximo`
+  const centra = (tope, medio, maximo) => { const esc = Math.min(maximo, (tope - 2 * AIRE) / (2 * medio)); return { y: tope / 2, esc }; };
+  return {
+    mira: { logo: ['record', 'diario', 'seguir', 'jugar'], popit: ['redes'] },
+    logo: tope => ({ x: cx, ...centra(tope || H, M.LOGO.medio, Math.min(1.15, (der - izq) / M.LOGO.ancho)) }),
+    popit(tope) { const { y, esc } = centra(tope || H, M.POPIT, ESC_MAX); return { x, cy: y, esc }; },
+    css: { '--pp-por-nav-x': margen + 'px', '--pp-por-nav-w': NAV + 'px', '--pp-por-izq': izq + 'px', '--pp-por-der': W - der + 'px', '--pp-por-popit': x + 'px' },
+  };
+}
+
+;
 // Fans of Pop · LA DISPOSICIÓN (dominio puro, tarea 939): qué forma toca, cuánto mide el lienzo y dónde va cada cosa de la sala de un nivel
 // según la forma de la pantalla: la vertical (540 de ancho) y la apaisada de PC y tableta (disposicion-apaisada-reglas.js). Otra forma se
 // añade como una entrada más en FORMAS, sin ifs en quien dibuja.
@@ -5978,7 +6088,7 @@ const PP_DISPOSICION = Object.freeze((() => {
   const congela = o => { for (const v of Object.values(o)) if (v && typeof v === 'object') congela(v); return Object.freeze(o); };
 
   /* ---------- qué forma toca ---------- */
-  const APAISADAS = Object.freeze(['sala', 'mapa']);   // las pantallas que ya saben ponerse apaisadas
+  const APAISADAS = Object.freeze(['titulo', 'sala', 'mapa']);   // las pantallas que ya saben ponerse apaisadas
   const PROPORCION = 1.25, ALTO_MINIMO = 600;
   // apaisada fuera de la app, en una pantalla ancha y alta (un móvil tumbado no llega)
   function forma({ ancho, alto, app, pantalla }) {
@@ -6068,12 +6178,13 @@ const PP_DISPOSICION = Object.freeze((() => {
 
   /* ---------- por forma ---------- */
   const camino = (W, H) => ppCaminoVertical(W, H);
-  const VERTICAL = Object.freeze({ lienzo: lienzoVertical, sitios: vertical, avisos: avisosVertical, camino, fondo: () => null });   // fondo: ocupa el lienzo entero
+  const VERTICAL = Object.freeze({ lienzo: lienzoVertical, sitios: vertical, avisos: avisosVertical, camino, portada: (W, H) => ppPortadaVertical(W, H), fondo: () => null });   // fondo: ocupa el lienzo entero
   const APAISADA = Object.freeze({
     lienzo: o => PP_APAISADA_REGLAS.lienzo(o),
     sitios: (W, H) => PP_APAISADA_REGLAS.sitios(W, H),
     avisos: (W, H) => PP_APAISADA_REGLAS.avisos(W, H),
     fondo: (...medidas) => PP_APAISADA_REGLAS.fondo(...medidas),
+    portada: (W, H) => ppPortadaApaisada(W, H),   // disposicion-portada-reglas.js
     camino: (W, H) => ppCaminoApaisado(W, H),   // disposicion-camino-apaisado-reglas.js; su noche y sus brasas valen también para un nivel
   });
   const FORMAS = Object.freeze(Object.assign(Object.create(null), { vertical: VERTICAL, apaisada: APAISADA }));   // sin prototipo: 'toString' no es una forma
@@ -6104,7 +6215,7 @@ const PP_DISPOSICION = Object.freeze((() => {
   }
   // dónde va nítido un fondo de `iw` x `ih` que no llena el lienzo (y sus lados pintados, si ya está su dibujo `ancho`), o null si lo llena
   const fondo = ({ forma = 'vertical', W = ANCHO, H = ALTO }, iw, ih, ancho = null) => deForma(forma).fondo(W, H, iw, ih, ancho);
-  return { lado, forma, lienzo, sitios, de, fondo, avisos: porVista('avisos'), camino: porVista('camino') };
+  return { lado, forma, lienzo, sitios, de, fondo, avisos: porVista('avisos'), camino: porVista('camino'), portada: porVista('portada') };
 })());
 
 ;

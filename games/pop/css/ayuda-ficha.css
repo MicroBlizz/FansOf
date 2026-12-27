@@ -7,6 +7,11 @@
 .pp-ficha-ayuda > i.pp-f-cae { animation: pp-f-cae 3s linear infinite; }
 .pp-ficha-ayuda > i.pp-f-sube { animation: pp-f-cae 3s linear infinite reverse; }
 .pp-ficha-ayuda > i.pp-f-marca { animation: pp-f-marca 3s linear infinite; }
+/* la burbuja arcoíris de la red: su aro tornasolado gira, como en el nivel (js/comun/coleccion/escondidos-juego.js) */
+.pp-ficha-ayuda > i.pp-f-captura { position: relative; margin: 12px; }
+.pp-ficha-ayuda > i.pp-f-captura::before { content: ''; position: absolute; inset: -14px; border-radius: 50%; animation: pp-f-gira 3s linear infinite;
+  background: radial-gradient(circle closest-side, transparent 82%, #fff 83% 86%, transparent 87%), conic-gradient(#ff9fd0, #ffcb8a, #fff08a, #8eeab5, #86cfff, #ff9fd0); -webkit-mask: radial-gradient(circle closest-side, transparent 80%, #000 82%); mask: radial-gradient(circle closest-side, transparent 80%, #000 82%); }
+@keyframes pp-f-gira { to { transform: rotate(360deg); } }
 .pp-f-ico { position: absolute; margin: -28px 0 0 -28px; width: 56px; height: 56px; animation: pp-f-ico 3s ease-in infinite; }
 .pp-f-mas { position: absolute; left: 0; right: 0; top: 50%; margin-top: -34px; text-align: center; font-size: 54px; line-height: 68px; color: #fff; -webkit-text-stroke: 8px #3a8ee6; paint-order: stroke; animation: pp-f-mas 3s ease-out infinite; }
 @keyframes pp-f-cae { 0%, 34% { background: radial-gradient(circle at 35% 28%, #fff 0 12%, #ff9ccf 34%, #ff6eb5); box-shadow: 0 3px 0 #d9468f; transform: none; }
@@ -14,8 +19,15 @@
 @keyframes pp-f-marca { 0%, 34% { outline: 0 solid #ffd64a; } 40%, 100% { outline: 6px solid #ffd64a; } }
 @keyframes pp-f-ico { 0% { transform: translateY(-70px) scale(1.2); opacity: 0; } 12% { opacity: 1; } 34% { transform: none; opacity: 1; } 48%, 100% { transform: scale(1.3); opacity: 0; } }
 @keyframes pp-f-mas { 0%, 36% { transform: scale(0.3); opacity: 0; } 46%, 88% { transform: none; opacity: 1; } 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .pp-ficha-ayuda *, .pp-senala::before { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .pp-ficha-ayuda *, .pp-ficha-ayuda > i::before, .pp-senala::before { animation: none !important; }
   .pp-f-ico { opacity: 0.85; } .pp-ficha-ayuda > i.pp-f-cae { background: #c9568f; box-shadow: inset 0 5px 6px rgba(90, 10, 50, 0.5); } .pp-ficha-ayuda > i.pp-f-marca { outline: 6px solid #ffd64a; } }
+/* cómo se usa, debajo de lo que hace */
+#pp-ui .pp-ayuda-uso { color: #b8327e; font-weight: 700; }
+/* un pack con euros: qué hace cada ayuda que trae */
+.pp-pack-explica { margin: 6px 0; padding: 8px 14px; border-radius: 18px; background: #ffeaf6; }
+.pp-pack-explica p { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 18px; font-weight: 500; line-height: 1.2; text-align: left; color: #5a2a4a; }
+.pp-pack-explica b { display: block; font-weight: 700; color: #b8327e; }
+.pp-pack-explica p > :first-child { flex: none; }
 /* el «?» de la tarjeta suelta de cada ayuda en la tienda */
 .pp-pack .pp-que-hace { position: absolute; left: -6px; top: -10px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #22b8b0; color: #fff; font-weight: 700; font-size: 26px; box-shadow: 0 0 0 3px #fff, 0 5px 0 #14807a; z-index: 2; }
 .pp-packs-ayudas .pp-pack .pp-que-hace { font-size: 26px; }

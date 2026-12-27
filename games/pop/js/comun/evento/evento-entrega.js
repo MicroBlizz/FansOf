@@ -39,8 +39,9 @@ function ppEventoSiguiente() {
   const d = PP_P && PP_P.T && PP_P.T.d;
   const s = PP_EVENTO_VISTA.siguiente(d ? d.l : PP_EVENTO_JEFE, PP_EVENTO_JEFE);
   ppCierra();
-  if (s.tipo === 'nivel') { ppEventoEntra(s.l); return; }
-  ppIrA('mapa'); ppVentanaEvento();
+  const modo = (d && d.modo) || 0;
+  if (s.tipo === 'nivel') { ppEventoEntra(s.l, modo); return; }
+  ppIrA('mapa'); ppVentanaEvento(modo);
 }
 /* ---------- lo que se entrega solo al cerrar el evento ---------- */
 // da los premios que PP_EVENTO.alDia dejó en `pendientes` y los apunta en `entregados` (guardado) para contarlos al llegar al camino, aunque se cierre el juego antes

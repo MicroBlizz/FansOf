@@ -1,5 +1,5 @@
 // Fans Of · la ETIQUETA «PROTOTIPO» dentro de cada juego (ADR 106): pequeña, de serie en el borde izquierdo, encima de la pestaña de comentarios, y solo
-// fuera de partida. En la alfa y en local se arrastra a cualquier borde (FLOTANTES, ADR 217). No se cierra ni avisa de nada: dice lo que es y, al tocarla, abre la ficha del juego en la biblioteca, que es donde se vota.
+// fuera de partida. Se arrastra a cualquier borde (FLOTANTES, ADR 217). No se cierra ni avisa de nada: dice lo que es y, al tocarla, abre la ficha del juego en la biblioteca, que es donde se vota.
 // Es la misma en todos los juegos (core no sabe el tipo de cada uno ni lleva un `if` por juego). Tiene su propio estilo, como la pestaña de comentarios.
 // En la app de Android no sale (tarea 689, ADR 106): quien llega de Google Play no puede votar y «prototipo» le resta confianza.
 'use strict';
@@ -32,12 +32,11 @@ const ETIQUETA_PROTOTIPO = (() => {
   #fo-prototipo[data-borde=arriba] span, #fo-prototipo[data-borde=abajo] span { writing-mode: horizontal-tb; transform: none; }`;
   const a = document.createElement('a');
   a.id = 'fo-prototipo'; a.target = '_blank'; a.rel = 'noopener'; a.hidden = true; a.innerHTML = '<span></span>';
-  let sitio = null;   // lo que devuelve FLOTANTES.movible (null fuera de la alfa y de local: va como siempre)
+  let sitio = null;   // lo que devuelve FLOTANTES.movible, al iniciar
   const pinta = () => {
     a.hidden = !!(typeof enPartida === 'function' && enPartida());
     a.firstChild.textContent = tr('PROTOTIPO'); a.title = tr('Esto es un prototipo: toca para votarlo en su ficha'); a.setAttribute('aria-label', a.title);
-    if (sitio) { sitio.coloca(); return; }   // el marco del juego puede haberse movido
-    const st = document.getElementById('stage'); a.style.left = borde(st ? st.getBoundingClientRect().left : 0) + 'px';
+    sitio.coloca();   // el marco del juego puede haberse movido
   };
   const iniciar = () => {
     if (!sale(typeof NUCLEO !== 'undefined' && NUCLEO.nativa)) return;

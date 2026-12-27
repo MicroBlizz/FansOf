@@ -216,7 +216,7 @@ hook('cuenta', () => { ENERGIA.cargar(); });
 
 ;
 // Fans Of · la ETIQUETA «PROTOTIPO» dentro de cada juego (ADR 106): pequeña, de serie en el borde izquierdo, encima de la pestaña de comentarios, y solo
-// fuera de partida. En la alfa y en local se arrastra a cualquier borde (FLOTANTES, ADR 217). No se cierra ni avisa de nada: dice lo que es y, al tocarla, abre la ficha del juego en la biblioteca, que es donde se vota.
+// fuera de partida. Se arrastra a cualquier borde (FLOTANTES, ADR 217). No se cierra ni avisa de nada: dice lo que es y, al tocarla, abre la ficha del juego en la biblioteca, que es donde se vota.
 // Es la misma en todos los juegos (core no sabe el tipo de cada uno ni lleva un `if` por juego). Tiene su propio estilo, como la pestaña de comentarios.
 // En la app de Android no sale (tarea 689, ADR 106): quien llega de Google Play no puede votar y «prototipo» le resta confianza.
 'use strict';
@@ -249,12 +249,11 @@ const ETIQUETA_PROTOTIPO = (() => {
   #fo-prototipo[data-borde=arriba] span, #fo-prototipo[data-borde=abajo] span { writing-mode: horizontal-tb; transform: none; }`;
   const a = document.createElement('a');
   a.id = 'fo-prototipo'; a.target = '_blank'; a.rel = 'noopener'; a.hidden = true; a.innerHTML = '<span></span>';
-  let sitio = null;   // lo que devuelve FLOTANTES.movible (null fuera de la alfa y de local: va como siempre)
+  let sitio = null;   // lo que devuelve FLOTANTES.movible, al iniciar
   const pinta = () => {
     a.hidden = !!(typeof enPartida === 'function' && enPartida());
     a.firstChild.textContent = tr('PROTOTIPO'); a.title = tr('Esto es un prototipo: toca para votarlo en su ficha'); a.setAttribute('aria-label', a.title);
-    if (sitio) { sitio.coloca(); return; }   // el marco del juego puede haberse movido
-    const st = document.getElementById('stage'); a.style.left = borde(st ? st.getBoundingClientRect().left : 0) + 'px';
+    sitio.coloca();   // el marco del juego puede haberse movido
   };
   const iniciar = () => {
     if (!sale(typeof NUCLEO !== 'undefined' && NUCLEO.nativa)) return;
@@ -394,16 +393,15 @@ if (typeof module !== 'undefined') module.exports = FEEDBACK_REGLAS;
   const fondo = document.createElement('div');
   fondo.id = 'fb-fondo'; fondo.hidden = true;
   fondo.innerHTML = '<div id="fb-caja" role="dialog" aria-modal="true" aria-labelledby="fb-titulo"><button type="button" id="fb-x" aria-label="X">✕</button><div id="fb-cuerpo"></div></div>';
-  let verCabe = true, sitio = null;   // la versión va bajo la pestaña solo en los lados · lo que devuelve FLOTANTES.movible (null: como siempre)
+  let verCabe = true;   // la versión va bajo la pestaña solo en los lados
   const mostrar = () => { pestana.hidden = !!(typeof enPartida === 'function' && enPartida()); ver.hidden = pestana.hidden || !verCabe; };
   const ponerEtiqueta = () => { const t = tr('Enviar comentarios'); pestana.title = t + ' · ' + verLarga(); pestana.setAttribute('aria-label', t); };
-  const colocar = () => { if (sitio) { sitio.coloca(); return; } const st = document.getElementById('stage'); const x = ETIQUETA_PROTOTIPO.borde(st ? st.getBoundingClientRect().left : 0) + 'px'; pestana.style.left = ver.style.left = x; ver.style.bottom = 'calc(30% - ' + (verCorta.length * 6 + 6) + 'px)'; };
-  // en la alfa y en local la pestaña se arrastra a cualquier borde (FLOTANTES, ADR 217); de serie, donde siempre: borde izquierdo, su borde de abajo al 70 %
+  // la pestaña se arrastra a cualquier borde (FLOTANTES, ADR 217); de serie, donde siempre: borde izquierdo, su borde de abajo al 70 %
   const conVersion = (borde, r) => { verCabe = borde === 'izq' || borde === 'der'; Object.assign(ver.style, { left: r.x + 'px', top: (r.y + r.alto + 2) + 'px', bottom: 'auto' }); mostrar(); };
   function iniciar() {
     document.body.append(pestana, ver, fondo); ponerEtiqueta(); mostrar();
-    sitio = FLOTANTES.movible(pestana, { id: 'comentarios', borde: 'izq', a: 0.7, d: -23, hueco: 0, fuera: ETIQUETA_PROTOTIPO.fuera, junto: ver, alColocar: conVersion });
-    colocar(); window.addEventListener('resize', colocar); setInterval(() => { mostrar(); colocar(); }, 1500);
+    const sitio = FLOTANTES.movible(pestana, { id: 'comentarios', borde: 'izq', a: 0.7, d: -23, hueco: 0, fuera: ETIQUETA_PROTOTIPO.fuera, junto: ver, alColocar: conVersion });
+    window.addEventListener('resize', sitio.coloca); setInterval(() => { mostrar(); sitio.coloca(); }, 1500);   // el marco del juego puede haberse movido
   }
   const cerrar = () => { fondo.hidden = true; };
   fondo.addEventListener('click', e => { if (e.target === fondo || e.target.id === 'fb-x') cerrar(); });
@@ -549,7 +547,7 @@ const RENDIMIENTO = (() => {
   }
   function pinta() {
     if (!mostrar) { if (el) el.style.display = 'none'; return; }
-    if (!el) {   // no recibe toques; en la alfa y en local, FLOTANTES lo pone en su sitio y el panel DEV lo manda a otro borde (ADR 217)
+    if (!el) {   // no recibe toques; FLOTANTES lo pone en su sitio y el panel DEV lo manda a otro borde (ADR 217)
       el = document.createElement('div'); el.id = 'rend-fps'; el.style.cssText = 'position:fixed;left:50%;bottom:3px;transform:translateX(-50%);z-index:99999;font:800 12px "Baloo 2",monospace;padding:1px 7px;border-radius:8px;background:rgba(10,8,28,.7);pointer-events:none';
       document.body.appendChild(el); FLOTANTES.movible(el, { id: 'fps', borde: 'abajo', a: 0.5, hueco: 3, arrastre: false });
     }
@@ -1023,7 +1021,7 @@ if (typeof module !== 'undefined') module.exports = ACTUALIZAR_DEV;
 
 ;
 // Fans Of · CAJA NEGRA: la lista de lo que ha pasado justo antes (pantallas, toques, habilidades, errores), en TODOS los juegos.
-// Es una lista circular en memoria (los últimos 100 sucesos). Aquí no se envía nada: la leen el botón «!» de los admins (reporte-prueba.js)
+// Es una lista circular en memoria (los últimos 100 sucesos). Aquí no se envía nada: la leen el botón «!» de admins y alfas (reporte-prueba.js)
 // y, más adelante, el envío automático ante un error. Por eso nada de aquí puede ser personal: solo entra lo que cumple una lista de permitidos.
 // Siempre encendida en todas las copias (release, app, alfa y desarrollo): el flag «caja-negra» se quitó en la tarea 597 (5-12-2026).
 //
@@ -1098,6 +1096,10 @@ const CAPTURA_PANTALLA = (() => {
   // qué nodos entran en la foto: todos menos los de la lista de ids (el propio botón «!», la ventana del reporte)
   const entra = excluir => nodo => !(nodo && nodo.id && excluir.includes(nodo.id));
 
+  // qué propiedades de estilo se copian en cada nodo: todas menos las variables (--algo). Lo que pintan ya va resuelto en las demás, y copiarlas
+  // agota la memoria si un juego guarda en ellas sus texturas (Rouflage: 816 KB por nodo, y la pestaña se cerraba; tarea 1015)
+  const sinVariables = nombres => [...nombres].filter(n => !n.startsWith('--'));
+
   function libreria() {
     if (window.modernScreenshot) return Promise.resolve(window.modernScreenshot);
     if (!LIBRERIA) return Promise.reject(new Error('sin ruta a la librería de captura'));
@@ -1127,9 +1129,11 @@ const CAPTURA_PANTALLA = (() => {
   async function pagina(excluir, lado) {
     const ms = await libreria();
     const ancho = window.innerWidth, alto = window.innerHeight, fondo = getComputedStyle(document.body).backgroundColor;
+    const propiedades = sinVariables(getComputedStyle(document.documentElement));
     for (let l = lado; l >= 480; l = Math.round(l * 0.75)) {
       const foto = await ms.domToJpeg(document.documentElement, { width: ancho, height: alto, scale: escala(ancho, alto, l), quality: CALIDAD,
         backgroundColor: fondo, filter: entra(excluir), timeout: 8000,
+        includeStyleProperties: propiedades,
         features: { restoreScrollPosition: true } });   // cada ventana con su desplazamiento, no arriba del todo (tarea #347; viene apagado)
       if (foto && foto.length <= MAXIMO) return foto;
     }
@@ -1146,14 +1150,14 @@ const CAPTURA_PANTALLA = (() => {
     try { return lienzo(lado); } catch (e) { console.error('Captura del lienzo: ' + (e && e.message)); return null; }
   }
 
-  return { foto, escala, entra };
+  return { foto, escala, entra, sinVariables };
 })();
 
 ;
 // Fans Of · REPORTE DE PRUEBA: un botón «!» para mandarnos una situación mientras se juega, en CUALQUIER juego.
 //
-// Quién lo ve: solo las cuentas con el rol «admin» (tabla roles), en todos los juegos y en cualquier copia (release, alfa o desarrollo).
-// El servidor lo vuelve a comprobar al recibir el reporte (servidor/102-reportes-prueba-solo-admin.sql).
+// Quién lo ve: solo las cuentas con el rol «admin» o «alfa» (tabla roles), en todos los juegos y en cualquier copia (release, alfa o desarrollo).
+// El servidor lo vuelve a comprobar al recibir el reporte (servidor/353-reportes-prueba-tambien-alfa.sql).
 // Qué manda: la nota del probador, una captura pequeña, los últimos 60 s de recorrido (una muestra por segundo) y lo que el juego
 // quiera contar (dónde está, qué pasa…), más el aparato (pantalla, núcleos, gráfica). Va con su cuenta; no es telemetría, pero
 // igualmente solo sale si tiene encendido «Datos de partida anónimos» (DATOS.activo()).
@@ -1290,23 +1294,24 @@ const REPORTE = (() => {
 .rp-breve{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:99992;background:#7ee04a;color:#20102c;border:3px solid #20102c;border-radius:12px;padding:8px 16px;font:800 18px "Baloo 2",sans-serif;box-shadow:0 3px 0 #20102c}`;
     document.head.appendChild(s);
   }
-  // --- quién: se pregunta al servidor si la cuenta es admin al arrancar y cada vez que cambia la cuenta (entrar, salir)
-  let esAdmin = false, parado = false;
-  async function compruebaAdmin() {
-    let admin = false;
-    if (hayCuenta() && !CUENTA.invitado) { await CUENTA.roles.refrescar(['admin']); admin = CUENTA.roles.tiene('admin'); }   // sin red vale lo recordado; el servidor lo vuelve a comprobar al recibir
-    esAdmin = admin;
-    if (esAdmin) ponBoton(); else quitaBoton();
+  // --- quién: se pregunta al servidor si la cuenta es admin o alfa al arrancar y cada vez que cambia la cuenta (entrar, salir)
+  const ROLES = ['admin', 'alfa'];   // los mismos que acepta el servidor (353)
+  let puede = false, parado = false;
+  async function compruebaRol() {
+    let tiene = false;
+    if (hayCuenta() && !CUENTA.invitado) { await CUENTA.roles.refrescar(ROLES); tiene = ROLES.some(r => CUENTA.roles.tiene(r)); }   // sin red vale lo recordado; el servidor lo vuelve a comprobar al recibir
+    puede = tiene;
+    if (puede) ponBoton(); else quitaBoton();
   }
 
   function ponBoton() {
-    if (boton || !esAdmin || parado) return;
+    if (boton || !puede || parado) return;
     estilo();
     boton = document.createElement('button');
     Object.assign(boton, { id: 'rp-boton', type: 'button', textContent: '!', title: tr_('Reportar una situación'), onclick: abre });
     boton.setAttribute('aria-label', tr_('Reportar una situación'));
     document.body.appendChild(boton);
-    FLOTANTES.movible(boton, { id: 'reportar', borde: 'izq', a: 0.5 });   // en la alfa y en local se arrastra a cualquier borde, como DEV (tarea #362, ADR 217)
+    FLOTANTES.movible(boton, { id: 'reportar', borde: 'izq', a: 0.5 });   // se arrastra a cualquier borde, como DEV (tarea #362, ADR 217)
     midiendoFps();
   }
 
@@ -1316,9 +1321,9 @@ const REPORTE = (() => {
   function parar() { parado = true; quitaBoton(); }
   function traza(muestra) { guarda(trazaJuego, muestra); }
 
-  // sin que el juego haga nada, el botón sale solo (si la cuenta es admin) al terminar de cargar y al cambiar de cuenta
-  if (typeof hook === 'function') hook('cuenta', () => { compruebaAdmin(); });
-  if (typeof NUCLEO !== 'undefined') NUCLEO.alCargar(() => setTimeout(compruebaAdmin, 1500));
+  // sin que el juego haga nada, el botón sale solo (si la cuenta es admin o alfa) al terminar de cargar y al cambiar de cuenta
+  if (typeof hook === 'function') hook('cuenta', () => { compruebaRol(); });
+  if (typeof NUCLEO !== 'undefined') NUCLEO.alCargar(() => setTimeout(compruebaRol, 1500));
 
   return { activar, parar, traza, suceso: (tipo, datos) => { if (typeof CAJA !== 'undefined') CAJA.suceso(tipo, datos); } };
 })();

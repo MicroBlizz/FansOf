@@ -14,7 +14,7 @@ const PP_APAISADO = (() => {
   // las variables de la forma apaisada. Las ventanas siguen midiendo 960 de alto y se encogen enteras al alto del lienzo
   function variables() {
     const k = PP_V.H / 960;
-    return { ...ppSitios(3).css, ...(typeof ppCamino === 'function' ? ppCamino().css : null), '--pp-vent': String(k), '--pp-vent-w': PP_V.W / k + 'px' };
+    return { ...ppSitios(3).css, ...(typeof ppCamino === 'function' ? ppCamino().css : null), ...ppPortadaSitios().css, '--pp-vent': String(k), '--pp-vent-w': PP_V.W / k + 'px' };
   }
   // ppAjusta, tras medir el lienzo: viste o desviste #pp-ui (en vertical y sin nada puesto, no toca nada)
   function viste() {

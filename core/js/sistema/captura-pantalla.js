@@ -21,6 +21,10 @@ const CAPTURA_PANTALLA = (() => {
   // qué nodos entran en la foto: todos menos los de la lista de ids (el propio botón «!», la ventana del reporte)
   const entra = excluir => nodo => !(nodo && nodo.id && excluir.includes(nodo.id));
 
+  // qué propiedades de estilo se copian en cada nodo: todas menos las variables (--algo). Lo que pintan ya va resuelto en las demás, y copiarlas
+  // agota la memoria si un juego guarda en ellas sus texturas (Rouflage: 816 KB por nodo, y la pestaña se cerraba; tarea 1015)
+  const sinVariables = nombres => [...nombres].filter(n => !n.startsWith('--'));
+
   function libreria() {
     if (window.modernScreenshot) return Promise.resolve(window.modernScreenshot);
     if (!LIBRERIA) return Promise.reject(new Error('sin ruta a la librería de captura'));
@@ -50,9 +54,11 @@ const CAPTURA_PANTALLA = (() => {
   async function pagina(excluir, lado) {
     const ms = await libreria();
     const ancho = window.innerWidth, alto = window.innerHeight, fondo = getComputedStyle(document.body).backgroundColor;
+    const propiedades = sinVariables(getComputedStyle(document.documentElement));
     for (let l = lado; l >= 480; l = Math.round(l * 0.75)) {
       const foto = await ms.domToJpeg(document.documentElement, { width: ancho, height: alto, scale: escala(ancho, alto, l), quality: CALIDAD,
         backgroundColor: fondo, filter: entra(excluir), timeout: 8000,
+        includeStyleProperties: propiedades,
         features: { restoreScrollPosition: true } });   // cada ventana con su desplazamiento, no arriba del todo (tarea #347; viene apagado)
       if (foto && foto.length <= MAXIMO) return foto;
     }
@@ -69,5 +75,5 @@ const CAPTURA_PANTALLA = (() => {
     try { return lienzo(lado); } catch (e) { console.error('Captura del lienzo: ' + (e && e.message)); return null; }
   }
 
-  return { foto, escala, entra };
+  return { foto, escala, entra, sinVariables };
 })();

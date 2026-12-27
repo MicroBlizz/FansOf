@@ -1,0 +1,15 @@
+/* Fans of Pop · LA PORTADA APAISADA de PC y tableta (tarea 939): el menú en columna a la izquierda, JUGAR y los modos en medio, bajo el logo,
+   y ¡VISÍTANOS! a la derecha, bajo el pop-it de muestra. Todo cuelga de .pp-horizontal; las medidas llegan en variables desde
+   js/comun/disposicion/disposicion-portada-reglas.js. */
+#pp-ui.pp-horizontal #pp-titulo { gap: 10px; padding: 0 var(--pp-por-der) 18px var(--pp-por-izq); }
+#pp-ui.pp-horizontal #pp-titulo > .pp-barra { position: absolute; left: var(--pp-por-nav-x); top: 50%; width: var(--pp-por-nav-w); max-height: calc(100% - 20px); margin: 0; flex-direction: column; transform: translateY(-50%); }
+#pp-ui.pp-horizontal #pp-titulo .pp-barra-b { flex: 0 1 100px; min-height: 0; width: 100%; padding: 4px 2px 6px; gap: 2px; }
+#pp-ui.pp-horizontal #pp-titulo .pp-barra-ico { height: auto; flex: 0 1 50px; min-height: 0; }
+#pp-ui.pp-horizontal #pp-titulo > .pp-fila { flex-wrap: nowrap; gap: 10px; }
+#pp-ui.pp-horizontal #pp-titulo > .pp-fila > .pp-btn2 { min-width: 0; padding-left: 4px; padding-right: 4px; font-size: 25px; }
+#pp-ui.pp-horizontal #pp-titulo > .pp-fila.pp-fila-tres > .pp-btn2 { font-size: 20px; }
+#pp-ui.pp-horizontal #pp-titulo > #pp-redes { position: absolute; left: var(--pp-por-popit); bottom: 16px; margin: 0; transform: translateX(-50%); }
+#pp-ui.pp-horizontal #pp-titulo > .pp-diario { margin: 0; padding: 4px 18px; font-size: 25px; white-space: nowrap; }
+#pp-ui.pp-horizontal #pp-titulo .pp-diario-ico { width: 40px; height: 40px; }
+#pp-ui.pp-horizontal #pp-titulo > .pp-lema { margin: 0; padding: 6px 20px 7px; }
+#pp-ui.pp-horizontal #pp-titulo > .pp-enorme { min-width: 270px; padding-left: 40px; padding-right: 40px; }

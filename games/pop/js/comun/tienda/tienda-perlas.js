@@ -71,7 +71,7 @@ function ppTiendaPacks(tarjeta, caja) {
 // un lote con euros: lo da al momento en la compra de prueba; la de verdad la entrega el servidor (tareas #242 y #244)
 function ppCompraLote(L) {
   const trae = ppLoTrae(L);
-  ppCompraEuros(tr(L.nombre), ppPremioCandyHtml(trae, 30), L.id, () => { ppDaPremio(trae); ppGuarda(); ppTienda(); ppPintaLateral(); }, () => ppTienda());
+  ppCompraEuros(tr(L.nombre), ppPremioCandyHtml(trae, 30) + ppPackExplicaHtml(trae.ayudas), L.id, () => { ppDaPremio(trae); ppGuarda(); ppTienda(); ppPintaLateral(); }, () => ppTienda());
 }
 function ppTiendaLotes(tarjeta, caja, arriba) {
   const lotes = PP_CFG.lotes.filter(L => L.id !== arriba);

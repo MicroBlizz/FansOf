@@ -26,9 +26,12 @@ const PP_RATON = (() => {
     const [cx, cy] = ppCentro(g, i);
     return { x: cx, y: cy, r: g.celda * 0.48 };
   }
+  // en la portada, las burbujas del pop-it de muestra
+  function sobrePortada(x, y) { const i = ppPortadaCelda(x, y); return i >= 0 ? ppPortadaCentro(i) : null; }
   function sobre() {
     if (!raton || !activo() || ventana() || ppPresentaAbierta()) return null;
     if (PP_PANT.actual === 'sala') return sobreSala(...raton);
+    if (PP_PANT.actual === 'titulo') return sobrePortada(...raton);
     return enCamino() && !(PP_MAPA.toque && PP_MAPA.toque.movido) ? sobreMapa(...raton) : null;
   }
   function brillo(c, s) {

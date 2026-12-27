@@ -147,10 +147,11 @@
       const pintaB = () => { b.textContent = fpsVisibles() ? tr('Ocultar los fps') : tr('Mostrar los fps'); };
       pintaB(); c.append(el('div', { className: 'fila' }, b));
     } },
-    { titulo: 'Botones flotantes', tab: 'pantalla', soloDesarrollo: true, pinta(c) {   // donde FLOTANTES: la alfa, local y la app de un probador (ADR 217 y 316)
+    { titulo: 'Botones flotantes', tab: 'pantalla', pinta(c) {   // FLOTANTES (ADR 217)
       c.append(el('p', { textContent: tr('DEV, comentarios y PROTOTIPO se arrastran a cualquier borde. La versión de la alfa y los fps no reciben toques: se mueven desde aquí. Todo se recuerda en este navegador.') }));
       const BORDES = [['izq', 'izquierda'], ['der', 'derecha'], ['arriba', 'arriba'], ['abajo', 'abajo']];
-      for (const [id, nombre] of [['alfa', tr('Versión')], ['fps', 'fps']]) c.append(el('div', { className: 'fila' }, ...BORDES.map(([b, t]) => boton(nombre + ': ' + t, () => avisa(FLOTANTES.mueve(id, b), nombre + ' a ' + t)))));
+      const FIJOS = NUCLEO.alfa ? [['alfa', tr('Versión')], ['fps', 'fps']] : [['fps', 'fps']];   // la franja de la versión solo existe en la alfa
+      for (const [id, nombre] of FIJOS) c.append(el('div', { className: 'fila' }, ...BORDES.map(([b, t]) => boton(nombre + ': ' + t, () => avisa(FLOTANTES.mueve(id, b), nombre + ' a ' + t)))));
       c.append(el('div', { className: 'fila' }, boton(tr('Devolverlos a su sitio de serie'), () => avisa(FLOTANTES.reinicia(), tr('Todos a su sitio de serie')))));
       function avisa(r, txt) { aviso(txt + (r.guardado ? '' : tr(' (sin guardar: vale hasta recargar)'))); }   // sin almacenamiento, vale hasta recargar
     } },
@@ -230,7 +231,7 @@
   const abre = el('button', { id: 'dev-boton', textContent: 'DEV', title: 'Utilidades de desarrollo', onclick: () => { panel.hidden = !panel.hidden; if (!panel.hidden) { pintaFlags(); pintaProbador(); } } });
   abre.setAttribute('translate', 'no');
   document.head.append(estilo); document.body.append(abre, panel);
-  FLOTANTES.movible(abre, { id: 'dev', borde: 'abajo', a: 0 });   // en la alfa, en local y en la app de un probador se arrastra a cualquier borde; de serie, abajo a la izquierda como siempre (ADR 217)
+  FLOTANTES.movible(abre, { id: 'dev', borde: 'abajo', a: 0 });   // se arrastra a cualquier borde; de serie, abajo a la izquierda como siempre (ADR 217)
   pintaProbador();   // ya con su título puesto: sin cuenta de probador, el bloque no se ve
   if (new URLSearchParams(location.search).get('devabrir')) panel.hidden = false;
 })();

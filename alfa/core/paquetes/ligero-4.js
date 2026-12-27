@@ -216,7 +216,7 @@ hook('cuenta', () => { ENERGIA.cargar(); });
 
 ;
 // Fans Of · la ETIQUETA «PROTOTIPO» dentro de cada juego (ADR 106): pequeña, de serie en el borde izquierdo, encima de la pestaña de comentarios, y solo
-// fuera de partida. En la alfa y en local se arrastra a cualquier borde (FLOTANTES, ADR 217). No se cierra ni avisa de nada: dice lo que es y, al tocarla, abre la ficha del juego en la biblioteca, que es donde se vota.
+// fuera de partida. Se arrastra a cualquier borde (FLOTANTES, ADR 217). No se cierra ni avisa de nada: dice lo que es y, al tocarla, abre la ficha del juego en la biblioteca, que es donde se vota.
 // Es la misma en todos los juegos (core no sabe el tipo de cada uno ni lleva un `if` por juego). Tiene su propio estilo, como la pestaña de comentarios.
 // En la app de Android no sale (tarea 689, ADR 106): quien llega de Google Play no puede votar y «prototipo» le resta confianza.
 'use strict';
@@ -249,12 +249,11 @@ const ETIQUETA_PROTOTIPO = (() => {
   #fo-prototipo[data-borde=arriba] span, #fo-prototipo[data-borde=abajo] span { writing-mode: horizontal-tb; transform: none; }`;
   const a = document.createElement('a');
   a.id = 'fo-prototipo'; a.target = '_blank'; a.rel = 'noopener'; a.hidden = true; a.innerHTML = '<span></span>';
-  let sitio = null;   // lo que devuelve FLOTANTES.movible (null fuera de la alfa y de local: va como siempre)
+  let sitio = null;   // lo que devuelve FLOTANTES.movible, al iniciar
   const pinta = () => {
     a.hidden = !!(typeof enPartida === 'function' && enPartida());
     a.firstChild.textContent = tr('PROTOTIPO'); a.title = tr('Esto es un prototipo: toca para votarlo en su ficha'); a.setAttribute('aria-label', a.title);
-    if (sitio) { sitio.coloca(); return; }   // el marco del juego puede haberse movido
-    const st = document.getElementById('stage'); a.style.left = borde(st ? st.getBoundingClientRect().left : 0) + 'px';
+    sitio.coloca();   // el marco del juego puede haberse movido
   };
   const iniciar = () => {
     if (!sale(typeof NUCLEO !== 'undefined' && NUCLEO.nativa)) return;
@@ -394,16 +393,15 @@ if (typeof module !== 'undefined') module.exports = FEEDBACK_REGLAS;
   const fondo = document.createElement('div');
   fondo.id = 'fb-fondo'; fondo.hidden = true;
   fondo.innerHTML = '<div id="fb-caja" role="dialog" aria-modal="true" aria-labelledby="fb-titulo"><button type="button" id="fb-x" aria-label="X">✕</button><div id="fb-cuerpo"></div></div>';
-  let verCabe = true, sitio = null;   // la versión va bajo la pestaña solo en los lados · lo que devuelve FLOTANTES.movible (null: como siempre)
+  let verCabe = true;   // la versión va bajo la pestaña solo en los lados
   const mostrar = () => { pestana.hidden = !!(typeof enPartida === 'function' && enPartida()); ver.hidden = pestana.hidden || !verCabe; };
   const ponerEtiqueta = () => { const t = tr('Enviar comentarios'); pestana.title = t + ' · ' + verLarga(); pestana.setAttribute('aria-label', t); };
-  const colocar = () => { if (sitio) { sitio.coloca(); return; } const st = document.getElementById('stage'); const x = ETIQUETA_PROTOTIPO.borde(st ? st.getBoundingClientRect().left : 0) + 'px'; pestana.style.left = ver.style.left = x; ver.style.bottom = 'calc(30% - ' + (verCorta.length * 6 + 6) + 'px)'; };
-  // en la alfa y en local la pestaña se arrastra a cualquier borde (FLOTANTES, ADR 217); de serie, donde siempre: borde izquierdo, su borde de abajo al 70 %
+  // la pestaña se arrastra a cualquier borde (FLOTANTES, ADR 217); de serie, donde siempre: borde izquierdo, su borde de abajo al 70 %
   const conVersion = (borde, r) => { verCabe = borde === 'izq' || borde === 'der'; Object.assign(ver.style, { left: r.x + 'px', top: (r.y + r.alto + 2) + 'px', bottom: 'auto' }); mostrar(); };
   function iniciar() {
     document.body.append(pestana, ver, fondo); ponerEtiqueta(); mostrar();
-    sitio = FLOTANTES.movible(pestana, { id: 'comentarios', borde: 'izq', a: 0.7, d: -23, hueco: 0, fuera: ETIQUETA_PROTOTIPO.fuera, junto: ver, alColocar: conVersion });
-    colocar(); window.addEventListener('resize', colocar); setInterval(() => { mostrar(); colocar(); }, 1500);
+    const sitio = FLOTANTES.movible(pestana, { id: 'comentarios', borde: 'izq', a: 0.7, d: -23, hueco: 0, fuera: ETIQUETA_PROTOTIPO.fuera, junto: ver, alColocar: conVersion });
+    window.addEventListener('resize', sitio.coloca); setInterval(() => { mostrar(); sitio.coloca(); }, 1500);   // el marco del juego puede haberse movido
   }
   const cerrar = () => { fondo.hidden = true; };
   fondo.addEventListener('click', e => { if (e.target === fondo || e.target.id === 'fb-x') cerrar(); });
@@ -549,7 +547,7 @@ const RENDIMIENTO = (() => {
   }
   function pinta() {
     if (!mostrar) { if (el) el.style.display = 'none'; return; }
-    if (!el) {   // no recibe toques; en la alfa y en local, FLOTANTES lo pone en su sitio y el panel DEV lo manda a otro borde (ADR 217)
+    if (!el) {   // no recibe toques; FLOTANTES lo pone en su sitio y el panel DEV lo manda a otro borde (ADR 217)
       el = document.createElement('div'); el.id = 'rend-fps'; el.style.cssText = 'position:fixed;left:50%;bottom:3px;transform:translateX(-50%);z-index:99999;font:800 12px "Baloo 2",monospace;padding:1px 7px;border-radius:8px;background:rgba(10,8,28,.7);pointer-events:none';
       document.body.appendChild(el); FLOTANTES.movible(el, { id: 'fps', borde: 'abajo', a: 0.5, hueco: 3, arrastre: false });
     }
@@ -1306,7 +1304,7 @@ const REPORTE = (() => {
     Object.assign(boton, { id: 'rp-boton', type: 'button', textContent: '!', title: tr_('Reportar una situación'), onclick: abre });
     boton.setAttribute('aria-label', tr_('Reportar una situación'));
     document.body.appendChild(boton);
-    FLOTANTES.movible(boton, { id: 'reportar', borde: 'izq', a: 0.5 });   // en la alfa y en local se arrastra a cualquier borde, como DEV (tarea #362, ADR 217)
+    FLOTANTES.movible(boton, { id: 'reportar', borde: 'izq', a: 0.5 });   // se arrastra a cualquier borde, como DEV (tarea #362, ADR 217)
     midiendoFps();
   }
 

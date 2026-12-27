@@ -2,16 +2,13 @@
 // el ratón y, al soltarlos, se pegan al borde más cercano, a la altura (o anchura) donde se soltaron; las etiquetas que no reciben toques (la
 // versión de la alfa y los fps) se mandan a otro borde desde el panel DEV (FLOTANTES.mueve). Tarea #362, ADR 217. Las reglas son puras y están
 // en flotantes-reglas.js (FLOTANTES_REGLAS, también como FLOTANTES.reglas); aquí, el DOM, lo guardado y los toques.
-// DE MOMENTO SOLO EN LA ALFA, EN LOCAL (NUCLEO.alfa o NUCLEO.desarrollo) Y EN LA APP DE ANDROID CON EL PANEL DEV (rol «alfa», ADR 316): fuera,
-// movible() devuelve null y cada botón sigue como siempre, con su hoja y sin arrastre. Se abrirá para todos cuando Pepins lo dé por bueno (ADR 217).
+// Para todos y en todas partes: la alfa, la release, la app y local (tarea 1016).
 // Un toque sigue siendo un toque: solo se arrastra pasado UMBRAL px. Los gestos sobre un flotante no son del juego: sus pointerdown, move, up y
 // cancel no suben a la página (los clics, sí, como siempre). La posición se recuerda por id en el navegador (todos los juegos comparten
 // origen). Un juego cambia el sitio de serie de uno con FLOTANTES.deSerie(id, sitio).
 'use strict';
 const FLOTANTES = (() => {
   const R = FLOTANTES_REGLAS;
-  const enAppDePruebas = () => !!NUCLEO.nativa && typeof NUCLEO.panelDev === 'function' && NUCLEO.panelDev();   // la app con una cuenta de probador (ADR 316)
-  const activo = () => typeof NUCLEO !== 'undefined' && !!(NUCLEO.alfa || NUCLEO.desarrollo || enAppDePruebas());
   const CLAVE = 'fansof-flotantes', UMBRAL = 6;
   const todos = new Map();   // id → { el, id, serie, hueco, fuera, junto, alColocar, arrastrando }
   const deSerieJuego = {};   // los sitios de serie que cambia el juego (deSerie)
@@ -109,9 +106,8 @@ const FLOTANTES = (() => {
   // movible(el, { id, borde, a, d, hueco, fuera, junto, arrastre, alColocar }), con el ya en la página. borde, a y d: su sitio de serie ·
   // hueco: px al borde (6; 0 para una pestaña pegada) · fuera(borde): px de más hacia dentro · junto: otro elemento que va con él (cuenta para
   // no montarse) · arrastre: false para lo que no recibe toques (se mueve con mueve) · alColocar(borde, rect): para mover lo que va con él.
-  // Devuelve { coloca } para recolocarlo cuando cambia lo que mira `fuera`, o null fuera de la alfa y de local (el elemento sigue como siempre).
+  // Devuelve { coloca } para recolocarlo cuando cambia lo que mira `fuera`.
   function movible(el, { id, borde, a, d = 0, hueco = 6, fuera = null, junto = null, arrastre = true, alColocar = null }) {
-    if (!activo()) return null;
     if (!estilo.isConnected) document.head.append(estilo);
     const r = { el, id, serie: Object.freeze({ borde, a, d }), hueco, fuera, junto, alColocar, arrastrando: false };
     todos.set(id, r); el.dataset.flotante = id;
@@ -139,5 +135,5 @@ const FLOTANTES = (() => {
     return g;
   }
   window.addEventListener('resize', () => { seguro = null; todos.forEach(coloca); });
-  return Object.freeze({ reglas: R, activo, movible, mueve, deSerie, reinicia });
+  return Object.freeze({ reglas: R, movible, mueve, deSerie, reinicia });
 })();

@@ -5956,8 +5956,13 @@ const PP_APAISADA_REGLAS = Object.freeze((() => {
     };
   }
 
-  // el fondo de los mundos es vertical: nítido, centrado y a todo el alto (lo de los lados lo pone js/comun/dibujo/fondo-apaisado.js)
-  const fondo = (W, H, iw, ih) => ({ x: (W - (H * iw) / ih) / 2, y: 0, w: (H * iw) / ih, h: H });
+  // el fondo de los mundos (iw x ih) es vertical: nítido, centrado y a todo el alto. Con su dibujo ancho (aw x ah), que lleva los lados
+  // pintados, `lados` dice dónde va ese; si la pantalla es más ancha que él, los dos crecen a la vez hasta llenarla y siguen casando
+  function fondo(W, H, iw, ih, ancho = null) {
+    const crece = ancho ? Math.max(1, (W * ancho.height) / (H * ancho.width)) : 1, h = H * crece;
+    const centrado = (w0, h0) => ({ x: (W - (h * w0) / h0) / 2, y: (H - h) / 2, w: (h * w0) / h0, h });
+    return { ...centrado(iw, ih), lados: ancho ? centrado(ancho.width, ancho.height) : null };
+  }
 
   return { lienzo, sitios, avisos, fondo };
 })());
@@ -6068,7 +6073,7 @@ const PP_DISPOSICION = Object.freeze((() => {
     lienzo: o => PP_APAISADA_REGLAS.lienzo(o),
     sitios: (W, H) => PP_APAISADA_REGLAS.sitios(W, H),
     avisos: (W, H) => PP_APAISADA_REGLAS.avisos(W, H),
-    fondo: (W, H, iw, ih) => PP_APAISADA_REGLAS.fondo(W, H, iw, ih),
+    fondo: (...medidas) => PP_APAISADA_REGLAS.fondo(...medidas),
     camino: (W, H) => ppCaminoApaisado(W, H),   // disposicion-camino-apaisado-reglas.js; su noche y sus brasas valen también para un nivel
   });
   const FORMAS = Object.freeze(Object.assign(Object.create(null), { vertical: VERTICAL, apaisada: APAISADA }));   // sin prototipo: 'toString' no es una forma
@@ -6097,8 +6102,8 @@ const PP_DISPOSICION = Object.freeze((() => {
       return visto.v;
     };
   }
-  // dónde va nítido un fondo de `iw` x `ih` que no llena el lienzo, o null si lo llena
-  const fondo = ({ forma = 'vertical', W = ANCHO, H = ALTO }, iw, ih) => deForma(forma).fondo(W, H, iw, ih);
+  // dónde va nítido un fondo de `iw` x `ih` que no llena el lienzo (y sus lados pintados, si ya está su dibujo `ancho`), o null si lo llena
+  const fondo = ({ forma = 'vertical', W = ANCHO, H = ALTO }, iw, ih, ancho = null) => deForma(forma).fondo(W, H, iw, ih, ancho);
   return { lado, forma, lienzo, sitios, de, fondo, avisos: porVista('avisos'), camino: porVista('camino') };
 })());
 
@@ -6638,9 +6643,9 @@ function ppPintaFondo(c, k, t, noche = false, flota = null) {
   PP_YOSHI.pide(k);   // y, si es de la región 2, sus dibujos
   if (noche) PP_YOSHI.pideNoche(k, noche);   // el de noche o de pesadilla de Yoshi, solo si se juega en esa dificultad (tarea 851)
   // el fondo de noche (difícil) o de Pesadilla pintado por Yoshi, si ya llegó (js/comun/dibujo/yoshi-nuevo.js: nocheDe): el mismo dibujo con cosas añadidas
-  const nocheImg = noche ? PP_IMG[k + (noche === 2 ? '-pesadilla' : '-dificil')] : null;
+  const deNoche = k + (noche === 2 ? '-pesadilla' : '-dificil'), nocheImg = noche ? PP_IMG[deNoche] : null;
   const im = PP_FONDO_ENCUADRE.de(k, nocheImg || PP_IMG[k]);   // algunos mundos, recolocados para que el camino no tape el dibujo (tarea 761)
-  if (im) ppPintaDibujoFondo(c, im, PP_LISO && !PP_YOSHI.esPixel(k));   // un mundo píxel, sin suavizado
+  if (im) ppPintaDibujoFondo(c, im, k, nocheImg ? deNoche : k);
   else {
     const gr = c.createLinearGradient(0, 0, 0, PP_V.H); gr.addColorStop(0, k === 'fondo-jefe' ? '#ffe3a8' : '#ffd1ec'); gr.addColorStop(1, k === 'fondo-jefe' ? '#ffb8d0' : '#c8f0ff');
     c.fillStyle = gr; c.fillRect(0, 0, PP_V.W, PP_V.H);
@@ -6649,10 +6654,15 @@ function ppPintaFondo(c, k, t, noche = false, flota = null) {
   if (!PP_AHORRO.flotantes()) return;   // «Ahorro de batería»: el fondo, solo con su dibujo (js/comun/partida/ahorro-juego.js)
   ppPintaFlotantes(c, k, t, PP_FONDO_AGUA.avanza(t), flota);
 }
-// el dibujo a lienzo entero o, apaisado, compuesto con sus costados difuminados (js/comun/dibujo/fondo-apaisado.js)
-function ppPintaDibujoFondo(c, im, liso) {
-  const r = PP_V.forma === 'apaisada' ? PP_DISPOSICION.fondo(PP_V, im.width, im.height) : null;
-  if (r) { PP_FONDO_APAISADO.pinta(c, im, r, liso); return; }
+// el dibujo del mundo `k` a lienzo entero o, apaisado, compuesto con sus lados (js/comun/dibujo/fondo-apaisado.js): los pintados de
+// `dibujo` (el fondo que se ve: el de siempre o el de su dificultad) si ya llegaron y, mientras, él mismo difuminado
+function ppPintaDibujoFondo(c, im, k, dibujo) {
+  const liso = PP_LISO && !PP_YOSHI.esPixel(k);   // un mundo píxel, sin suavizado
+  if (PP_V.forma === 'apaisada') {
+    const ancho = PP_FONDO_ENCUADRE.de(k, PP_FONDO_ANCHO.de(dibujo));
+    PP_FONDO_APAISADO.pinta(c, { im, ancho, liso, ...PP_DISPOSICION.fondo(PP_V, im.width, im.height, ancho) });
+    return;
+  }
   c.imageSmoothingEnabled = liso; c.drawImage(im, 0, 0, PP_V.W, PP_V.H);
 }
 // dónde está la figura `k2` a la hora `t` y su tamaño (`o`: lo que la mueve el agua); también lo usa el toque de js/comun/dibujo/tablero-vida.js

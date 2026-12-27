@@ -103,7 +103,7 @@ const PP_DISPOSICION = Object.freeze((() => {
     lienzo: o => PP_APAISADA_REGLAS.lienzo(o),
     sitios: (W, H) => PP_APAISADA_REGLAS.sitios(W, H),
     avisos: (W, H) => PP_APAISADA_REGLAS.avisos(W, H),
-    fondo: (W, H, iw, ih) => PP_APAISADA_REGLAS.fondo(W, H, iw, ih),
+    fondo: (...medidas) => PP_APAISADA_REGLAS.fondo(...medidas),
     camino: (W, H) => ppCaminoApaisado(W, H),   // disposicion-camino-apaisado-reglas.js; su noche y sus brasas valen también para un nivel
   });
   const FORMAS = Object.freeze(Object.assign(Object.create(null), { vertical: VERTICAL, apaisada: APAISADA }));   // sin prototipo: 'toString' no es una forma
@@ -132,7 +132,7 @@ const PP_DISPOSICION = Object.freeze((() => {
       return visto.v;
     };
   }
-  // dónde va nítido un fondo de `iw` x `ih` que no llena el lienzo, o null si lo llena
-  const fondo = ({ forma = 'vertical', W = ANCHO, H = ALTO }, iw, ih) => deForma(forma).fondo(W, H, iw, ih);
+  // dónde va nítido un fondo de `iw` x `ih` que no llena el lienzo (y sus lados pintados, si ya está su dibujo `ancho`), o null si lo llena
+  const fondo = ({ forma = 'vertical', W = ANCHO, H = ALTO }, iw, ih, ancho = null) => deForma(forma).fondo(W, H, iw, ih, ancho);
   return { lado, forma, lienzo, sitios, de, fondo, avisos: porVista('avisos'), camino: porVista('camino') };
 })());

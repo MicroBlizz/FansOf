@@ -124,8 +124,13 @@ const PP_APAISADA_REGLAS = Object.freeze((() => {
     };
   }
 
-  // el fondo de los mundos es vertical: nítido, centrado y a todo el alto (lo de los lados lo pone js/comun/dibujo/fondo-apaisado.js)
-  const fondo = (W, H, iw, ih) => ({ x: (W - (H * iw) / ih) / 2, y: 0, w: (H * iw) / ih, h: H });
+  // el fondo de los mundos (iw x ih) es vertical: nítido, centrado y a todo el alto. Con su dibujo ancho (aw x ah), que lleva los lados
+  // pintados, `lados` dice dónde va ese; si la pantalla es más ancha que él, los dos crecen a la vez hasta llenarla y siguen casando
+  function fondo(W, H, iw, ih, ancho = null) {
+    const crece = ancho ? Math.max(1, (W * ancho.height) / (H * ancho.width)) : 1, h = H * crece;
+    const centrado = (w0, h0) => ({ x: (W - (h * w0) / h0) / 2, y: (H - h) / 2, w: (h * w0) / h0, h });
+    return { ...centrado(iw, ih), lados: ancho ? centrado(ancho.width, ancho.height) : null };
+  }
 
   return { lienzo, sitios, avisos, fondo };
 })());

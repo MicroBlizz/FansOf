@@ -1410,12 +1410,15 @@ function ppOpcWeb(pagina) {
 function ppOpcCuenta() {
   return OPCIONES.cuenta() || OPCIONES.interruptor(tr('Datos de partida anónimos'), '', () => DATOS.activo(), v => DATOS.poner(v));
 }
+// «Ayuda y más» es una lista blanca, no botones (tarea 1022): cada fila, un punto de su color y la flecha
+function ppOpcFila(texto, punto, f) { const b = ppBoton(texto, 'pp-op-fila', f); b.style.setProperty('--punto', punto); return b; }
+function ppOpcLista(cual, ...filas) { const d = document.createElement('div'); d.className = 'pp-op-lista ' + cual; d.append(...filas); return d; }
 // las páginas legales y los créditos; en la app, y solo donde la ley lo pide (Europa), también ANUNCIOS para cambiar la respuesta al mensaje de
 // consentimiento de Google (ANUNCIOS.privacidadRequerida de core, ADR 409). Se añade cuando Google responde, sin hacer esperar a la ventana.
 function ppOpcLegal() {
-  const fila = ppOpcBotones(ppOpcBoton(tr('PRIVACIDAD'), () => ppOpcWeb('privacidad')), ppOpcBoton(tr('CONDICIONES'), () => ppOpcWeb('condiciones')), ppOpcBoton(tr('CRÉDITOS'), ppOpcCreditos));
-  if (typeof ANUNCIOS !== 'undefined') ANUNCIOS.privacidadRequerida().then(si => { if (si) fila.append(ppOpcBoton(tr('ANUNCIOS'), () => ANUNCIOS.abrePrivacidad())); });
-  return fila;
+  const lista = ppOpcLista('pp-op-abajo', ppOpcFila(tr('Privacidad'), '#4fc25a', () => ppOpcWeb('privacidad')), ppOpcFila(tr('Condiciones'), '#22b8b0', () => ppOpcWeb('condiciones')), ppOpcFila(tr('Créditos'), '#ffb800', ppOpcCreditos));
+  if (typeof ANUNCIOS !== 'undefined') ANUNCIOS.privacidadRequerida().then(si => { if (si) lista.append(ppOpcFila(tr('Anuncios'), '#3f8ff0', () => ANUNCIOS.abrePrivacidad())); });
+  return lista;
 }
 const PP_OPC_FILAS = {
   sonido: () => ppBarrasSonido(),
@@ -1426,13 +1429,13 @@ const PP_OPC_FILAS = {
   consejos: () => OPCIONES.interruptor(tr('Consejos de Lola'), tr('Lola te explica lo nuevo cuando sale.'), () => !SAVE.sinConsejos, v => { SAVE.sinConsejos = !v; ppGuarda(); }),
   directo: () => (typeof DIRECTO !== 'undefined' ? DIRECTO.fila() : null),   // solo a quien ve cosas de pruebas (core/js/sistema/directo.js)
   cuenta: ppOpcCuenta,
-  codigo: () => ppOpcBotones(ppOpcBoton(tr('CÓDIGO REGALO'), ppCodigoAbre)),   // la ventana de js/comun/tienda/codigos-pantalla.js (tarea 118)
-  ayuda: () => ppOpcBotones(ppOpcComoSeJuega(), ppOpcBoton(tr('NOVEDADES'), ppOpcNovedades)),
+  codigo: () => ppOpcBotones(ppOpcBoton(tr('CÓDIGO REGALO'), ppCodigoAbre, 'pp-cobrar')),   // la ventana de js/comun/tienda/codigos-pantalla.js (tarea 118)
+  ayuda: () => ppOpcLista('pp-op-arriba', ppOpcComoSeJuega(), ppOpcFila(tr('Novedades'), '#ff8a2a', ppOpcNovedades)),
   legal: ppOpcLegal,
   empezar: () => ppOpcBotones(ppOpcBoton(tr('EMPEZAR DE NUEVO'), ppConfirmaDeNuevo, 'pp-op-azul')),
 };
 // la agenda de Lola (tarea 588, Pepins 05-12-2026) ocupa el sitio de «Cómo se juega» y al cerrarla se vuelve aquí
-const ppOpcComoSeJuega = () => ppOpcBoton(tr('AGENDA DE LOLA'), () => PP_AGENDA_VISTA.abre(null, ppOpciones));
+const ppOpcComoSeJuega = () => ppOpcFila(tr('Agenda de Lola'), '#ff5c8f', () => PP_AGENDA_VISTA.abre(null, ppOpciones));
 function ppOpciones() {
   const t = ppAbre(`<h2>${tr('Opciones')}</h2>`);
   const caja = document.createElement('div'); caja.className = 'pp-op'; t.appendChild(caja);

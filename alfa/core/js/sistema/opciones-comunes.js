@@ -31,7 +31,8 @@ const OPCIONES = (() => {
     return par;
   }
   function interruptor(titulo, texto, leer, guardar, etiquetas) {
-    const [si, no] = etiquetas || ['ENCENDIDO', 'APAGADO'], b = el('button', 'btn-ghost ol'), pinta = () => { b.textContent = t(leer() ? si : no); };
+    const [si, no] = etiquetas || ['ENCENDIDO', 'APAGADO'], b = el('button', 'btn-ghost ol'), pinta = () => { const on = !!leer(); b.textContent = t(on ? si : no); if (!etiquetas) b.setAttribute('aria-checked', String(on)); };
+    if (!etiquetas) { b.setAttribute('role', 'switch'); b.setAttribute('aria-label', titulo); }   // solo el de ENCENDIDO / APAGADO: un juego puede vestirlo de interruptor (ADR de Opciones de Pop)
     b.onclick = () => { guardar(!leer()); if (typeof play === 'function') play('select'); pinta(); }; pinta();
     return fila(titulo, texto, b);
   }

@@ -18,6 +18,7 @@ const DATOS = (() => {
       span.firstChild.textContent = tr('Datos de partida anónimos');
       span.lastChild.innerHTML = tr('Ayúdanos a mejorar los juegos con datos anónimos de tus partidas: sin nombre, sin email y sin cuenta. Puedes apagarlo cuando quieras.') + ' <a href="' + location.pathname.replace(/games\/[^/]*\/.*$/, '') + 'privacidad/?idioma=' + (typeof IDIOMA !== 'undefined' ? IDIOMA.actual : 'es') + '" target="_blank" rel="noopener">' + tr('Privacidad') + '</a>';
       boton.textContent = on ? tr('ENCENDIDO') : tr('APAGADO');
+      boton.setAttribute('role', 'switch'); boton.setAttribute('aria-label', tr('Datos de partida anónimos')); boton.setAttribute('aria-checked', String(on));
     };
     boton.onclick = () => { poner(!on); if (typeof play === 'function') play('select'); pinta(); };
     fila.append(span, boton);

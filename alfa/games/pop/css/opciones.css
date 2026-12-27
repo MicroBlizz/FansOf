@@ -16,12 +16,32 @@
   font-size: 17px; line-height: 1; min-height: 48px; padding: 10px 16px; border: 0; border-radius: 999px; white-space: normal;
   background: linear-gradient(180deg, var(--c1) 0%, var(--c2) 100%); box-shadow: inset 0 0 0 3px var(--borde), 0 4px 0 0 var(--borde); text-shadow: 0 2px 0 var(--borde); }
 #pp-ui .pp-op .btn-ghost.danger { --c1: #ffb4a0; --c2: #ff6a4a; --borde: #b8361c; }
+/* encendido y apagado: un interruptor (tarea 1022, para no apilar botones azules). El texto ENCENDIDO/APAGADO sigue dentro para el lector de pantalla */
+#pp-ui .pp-op .btn-ghost[role="switch"] { position: relative; width: 90px; height: 50px; min-height: 0; padding: 0; font-size: 0; text-shadow: none; --borde: #e9a6c8; background: #ffe6f2; box-shadow: inset 0 0 0 4px var(--borde); transform: none; }
+#pp-ui .pp-op .btn-ghost[role="switch"][aria-checked="true"] { --borde: #c43a84; background: linear-gradient(180deg, #ff9cc8, #ff4f9a); }
+#pp-ui .pp-op .btn-ghost[role="switch"]::before { content: ''; position: absolute; inset: -10px -4px; }   /* se toca más grande de lo que se ve */
+#pp-ui .pp-op .btn-ghost[role="switch"]::after { content: ''; position: absolute; top: 7px; left: 7px; width: 36px; height: 36px; border-radius: 50%; background: #fff; box-shadow: 0 3px 0 rgba(150, 40, 100, 0.35); transition: left 0.12s; }
+#pp-ui .pp-op .btn-ghost[role="switch"][aria-checked="true"]::after { left: 47px; }
+/* Cuenta: un solo botón fuerte (rosa), el del email celeste y «ya tengo cuenta» como enlace */
+#pp-ui .pp-op .btn-ghost[data-cuenta="google"], #pp-ui .pp-op .btn-ghost[data-cuenta="email"]:first-child { --c1: var(--pp-prin1); --c2: var(--pp-prin2); --borde: var(--pp-prin-b); }
+#pp-ui .pp-op .btn-ghost[data-cuenta="entrar"] { background: none; box-shadow: none; text-shadow: none; color: #c43a84; text-decoration: underline; min-height: 48px; }
 #pp-ui .pp-op .btn-ghost:active { transform: translateY(3px); box-shadow: inset 0 0 0 3px var(--borde), 0 1px 0 0 var(--borde); }
+#pp-ui .pp-op .btn-ghost[role="switch"]:active { transform: none; box-shadow: inset 0 0 0 4px var(--borde); }
+#pp-ui .pp-op .btn-ghost[data-cuenta="entrar"]:active { box-shadow: none; }
 #pp-ui .pp-op .idioma-fl button { background: #fff; border-color: #ffb8dc; box-shadow: none; }
 #pp-ui .pp-op .idioma-fl button[aria-pressed="true"] { box-shadow: 0 0 0 3px #ffb800; }
 /* filas de botones (Ayuda, Legal, Empezar de nuevo): cada botón cabe entero; si no caben juntos, bajan */
 .pp-op-botones { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
 #pp-ui .pp-op-botones .pp-btn2 { flex: 1 1 110px; min-width: 0; max-width: 100%; box-sizing: border-box; font-size: 18px; padding: 10px 8px 11px; min-height: 56px; white-space: normal; }
+/* «Ayuda y más»: una sola caja blanca con sus filas (las dos listas seguidas se pegan) */
+.pp-op-lista { width: 100%; box-sizing: border-box; border: 3px solid #ffb8dc; border-radius: 18px; background: #fff; overflow: hidden; }
+.pp-op-lista.pp-op-arriba { border-bottom: 2px solid #ffe0ef; border-radius: 18px 18px 0 0; }
+.pp-op-lista.pp-op-abajo { margin-top: -8px; border-top: 0; border-radius: 0 0 18px 18px; }
+#pp-ui .pp-op-fila { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; margin: 0; padding: 10px 16px; border: 0; background: none; font: inherit; font-size: 19px; font-weight: 700; color: #c43a84; text-align: left; cursor: pointer; }
+#pp-ui .pp-op-fila + .pp-op-fila { border-top: 2px solid #ffe0ef; }
+#pp-ui .pp-op-fila::before { content: ''; flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--punto); }
+#pp-ui .pp-op-fila::after { content: '›'; margin-left: auto; font-size: 30px; line-height: 1; }
+#pp-ui .pp-op-fila:active { background: #fff0f7; }
 #pp-ui .pp-op-botones .pp-btn2.pp-op-azul { --c1: var(--pp-vol1); --c2: var(--pp-vol2); --borde: var(--pp-vol-b); }
 #pp-ui .pp-op-ver { margin: 8px 0 0; font-size: 15px; color: #9a3d6e; opacity: 1; }
 /* Novedades y Créditos: texto que se lee, a la izquierda */

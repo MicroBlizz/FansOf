@@ -327,7 +327,7 @@ function ppPrimerosRect(x, y, lado) { const r = PP_CV.getBoundingClientRect(), s
 function ppPrimerosVuela(premio) {
   const cuenta = (PP_MAPA.cuentas || [])[1];
   if (!cuenta || PP_PANT.actual !== 'mapa') { ppPrimerosSuma(premio); return; }
-  const desde = ppPrimerosRect(80, PP_V.H - 110, 56);   // de donde estaba Lola (abajo a la izquierda): al pulsar ¡VALE! ya se ha ido
+  const desde = ppPrimerosRect(80, PP_V.H - 84 - (parseFloat(PP_UI.style.getPropertyValue('--pp-lola-suelo')) || 26), 56);   // de donde estaba Lola (abajo a la izquierda): al pulsar ¡VALE! ya se ha ido
   const ayuda = Object.keys(premio.ayudas || {})[0], hasta = ayuda ? ppPrimerosRect(ppCamino().premioAyuda.x, ppCamino().premioAyuda.y, 60) : ppPrimerosRect(cuenta.x, cuenta.y, 34);
   const n = ayuda ? 1 : 6;
   let llegadas = 0;

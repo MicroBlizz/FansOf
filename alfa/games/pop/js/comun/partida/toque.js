@@ -11,15 +11,18 @@ function ppToque(i) {
   if (ppEscAntesDeToque(T, i)) return;   // la burbuja arcoíris de un compañero nuevo: se abre la ventana de su duelo (js/comun/coleccion/escondidos-juego.js)
   if (ppHabAntesDeToque(T, i)) return;   // Volteo de Pesadilla y la foto para Marcha atrás (js/comun/mundos/habilidades-pesadilla.js)
   if (PP_AYUDA.modo) { ppAplicaAyuda(i); return; }   // martillo o bomba
+  if (T.mec) { i = ppMecToque(T, i); if (i === null) return; }   // la tetera, al tocarla, se inclina; después se toca su fila (mecanicas-partida.js)
   const video = typeof PP_VIDEO === 'undefined' ? null : PP_VIDEO, foto = video && video.antes(T), r = ppToca(T, i); if (!r) return;
   if (video) video.toque(T, foto, i, r);   // la mejor jugada del nivel, para su vídeo (js/comun/victoria/video-juego.js, tarea 962)
+  if (i < 0) i = T.mec.c;   // el chorro sale de la tetera: de ahí los efectos
+  if (r.recien) ppFlota(tr('¡Té listo! Toca la tetera'), null, 'abajo', '#c98a2e');
   ppMarcaDentro(!T.d.practica);   // desde el primer toque, salir a medias cuesta un corazón (en una práctica guiada, no)
   ppLolaToque();
   ppFxToque(T, i, r);
   if (PP_POPS_JUEGO.alReventar(r.pops.length)) ppFlota(tr('¡Estrella de maestría!'), null, 'medio', '#e0a800');   // el pop puesto (js/comun/pops/pops-juego.js)
   ppManitaSigue(T);
   PP_PRACTICA.tras(T);   // en una práctica guiada, la manita va al siguiente paso
-  if (r.libre) ppFlota(tr('¡Gratis!'), null, 'medio', '#3a8ee6');
+  if (r.libre && r.chorro === null) ppFlota(tr('¡Gratis!'), null, 'medio', '#3a8ee6');
   const bueno = r.golpes >= 3;   // un toque que revienta (o resquebraja) 3 o más
   if (T.combo >= 2 && bueno) { ppFxCombo(T.combo, i); ppTutoCombo(T); }
   PP_COMBO.toque(T, bueno);   // monedas, ranking de la semana, misiones y logros de combo (js/comun/combos/combos.js, tarea 396)
@@ -38,7 +41,7 @@ function ppMiraSinToques(T) {
   T.parado = true; setTimeout(() => { if (!PP_P || PP_P.T !== T || T.hecho) return; if (T.gratis > 0) T.parado = false; else ppSinToquesOSeguir(T); }, 800);
 }
 // la manita de los primeros niveles pasa a la siguiente de la solución
-function ppManitaSigue(T) { if (T.mano) { const s = [...T.sol]; T.pista = s.length ? s[0] : null; } }
+function ppManitaSigue(T) { if (T.mano && T.mec) { T.pista = ppMecPista(T); return; } if (T.mano) { const s = [...T.sol]; T.pista = s.length ? s[0] : null; } }
 // los combos: Horas extra (el siguiente toque gratis) y el Chivatazo de Lola (una de la solución); con la nueva dificultad, solo los dejan listos
 function ppCombosEquipo(T) {
   if (ppPulsarActivo(T.d)) { ppPulsarCombo(T); return; }

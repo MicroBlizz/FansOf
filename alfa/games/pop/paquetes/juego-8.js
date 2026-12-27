@@ -1366,6 +1366,8 @@ const PP_AGENDA_DATOS = (() => {
       p('w49n1', 'Las cometas', 'f-cometas-cometa'),
       p('w50n1', 'El CEO del árbol', 'f-arbol-columpio'),
       p('r5_gigante', 'Compañeros de la gigante', 'sl-bufandin'),
+      p('mec_bola', 'La bola de nieve', 'i-copo'), p('mec_carrusel', 'El carrusel', 'f-arbol-columpio'),
+      p('mec_tetera', 'La tetera', 'i-estrella'),
     ], 'pueblo'),
     cap('companeros', 'Compañeros', 'pg-gatito', '#8eeee4', [
       p('amigo', 'Tu amigo', 'sl-osito'), p('saltosGrande', 'Tableros grandes', 'sl-bunny'), p('arcoiris', 'La burbuja arcoíris', 'pg-arcoiris'), p('escondidos', 'Compañeros escondidos', 'sl-bunny'),
@@ -1477,6 +1479,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   w49n1: 'Llega a la Playa de las Cometas.',
   w50n1: 'Llega al Gran Árbol de las Estaciones.',
   r5_gigante: 'Rescata a Bufandín en el Valle Nevado.',
+  mec_bola: 'Entra en el Valle Nevado.', mec_carrusel: 'Entra en la Plaza del Carrusel.', mec_tetera: 'Entra en el Jardín del Té.',
   // los compañeros de rescate del espacio (tarea 747)
   r4_planeta: 'Rescata a Nebulín en la Nebulosa de Algodón.', r4_agujero: 'Rescata al Cadete en la Estación Orbital.',
   retosAgujero: 'Mira los retos de un mundo con agujeros.',

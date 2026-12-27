@@ -179,10 +179,11 @@ function ppArma(g, intento, dif = false, forzada = null) {   // `forzada`: una f
     // `pocas` (región 3, tarea 730): unas pocas piezas contadas, de c0 a c1 a lo largo del mundo y las mismas en difícil, para que un compañero sirva desde su mundo
     for (const [tipo, [c0, c1]] of Object.entries(M.pocas || {})) pon(tipo, Math.round(c0 + (c1 - c0) * (l / M.niveles)));
   }
-  ppAplicaTruco(ppTrucoDeMundo(m), { n, mk, need, esp, mr: ppMundoEnRegion(m), l, niveles: M.niveles, az, aspas: M.aspas, tunel: M.tunel, gemelos: M.gemelos });   // el truco de la región (js/comun/mundos/regiones/trucos.js; los sin programar no hacen nada)
+  const tablero = { n, mk, need, esp, mr: ppMundoEnRegion(m), l, niveles: M.niveles, az, aspas: M.aspas, tunel: M.tunel, gemelos: M.gemelos };
+  ppAplicaTruco(ppTrucoDeMundo(m), tablero);   // el truco de la región (js/comun/mundos/regiones/trucos.js; los sin programar no hacen nada)
   const hayEsp = esp.some(v => v);
   const espArg = hayEsp ? esp : null;
-  return { g, dif, m, l, n, mk, need, esp: espArg, az, entrada: !!entrada };
+  return { g, dif, m, l, n, mk, need, esp: espArg, mec: tablero.mec || null, az, entrada: !!entrada };
 }
 // los tipos de `pocas` del mundo M que están en el tablero (`esp`, o null): Lola los explica la primera vez (ppTutorialesPocas, mundos/habilidades-niveles.js)
 const ppPocasEn = (M, esp) => (esp ? Object.keys((M && M.pocas) || {}).filter(tipo => esp.includes(PP_ESP[tipo])) : []);

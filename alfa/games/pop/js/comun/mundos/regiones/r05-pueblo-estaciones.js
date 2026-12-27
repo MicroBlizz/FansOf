@@ -2,6 +2,7 @@
 // truco `gigante`: una por nivel en los mundos 41 a 43 y dos desde el 44. Los tres primeros llevan poco más (dobles, hielo); del 44 al 47, conchas y triples;
 // del 48 al 50, todo mezclado. Sin cohetes ni aspas camaleón: con la gigante el orden de los toques contaría (ADR 451). Tableros de 14x14 y 15x15; las formas
 // de cada mundo, en js/comun/dibujo/formas-region5.js (PP_FORMAS_MUNDO 40 a 49). El mundo 41 usa el fondo «nevada»: «fondo-nieve» ya es del Mundo de Nieve del evento.
+// Los mundos 41, 44 y 45 no llevan gigante: traen su mecánica (bola de nieve, carrusel y tetera; mundos/mecanicas/mecanicas.js, tarea 1012).
 // SOLO EN PRUEBAS (alfa y desarrollo: ppEsPruebas, partida/entorno.js) hasta que se abra a todos (tarea 952). Mismas claves que la región 4 (r04-espacio-profundo.js).
 'use strict';
 if (ppEsPruebas()) ppRegistraRegion(5, [

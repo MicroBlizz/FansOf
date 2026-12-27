@@ -30,6 +30,7 @@ function ppFxToque(T, i, r) {
   ppVibra(r.pops.length > 2 ? 18 : 10);
   PP_FX.temblor = Math.max(PP_FX.temblor, 0.25 + 0.08 * r.pops.length);
   ppFxVida(n, r.pops, estilo);
+  if (T.mec) PP_MEC_DIBUJO.toque(T, r);   // la bola que rueda, el carrusel que gira o el chorro de té (mecanicas-dibujo.js)
   PP_GIGANTE_DIBUJO.estalla(T, r.pops);   // región 5: el estallido de la gigante
   // gotitas de gelatina desde cada burbuja reventada
   const g = ppGeom(n);

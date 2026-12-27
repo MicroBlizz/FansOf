@@ -33,6 +33,7 @@ function ppNuevoTablero(d, fx) {
     const sitios = [...T.up.keys()].filter(i => T.up[i]), a = ppAtrapado(d, fx, libres);   // la lista fija (PP_RESCATES)
     if (a && sitios.length) { T.slimes[sitios[(d.g * 7) % sitios.length]] = a.id; T.rescateCopia = a.copia; }
   }
+  if (d.mec) ppMecNuevo(T, d);   // la bola de nieve, el carrusel o la tetera (js/comun/partida/mecanicas-partida.js)
   if (fx.pista) ppPista(T);
   return T;
 }
@@ -44,18 +45,20 @@ function ppResuelto(T) { for (let i = 0; i < T.up.length; i++) if (T.up[i]) retu
 // que va por tiempo (tarea 798; sin barra, el cálculo viejo por errores)
 function ppEstrellas(T) { if (T.nim && T.nim.barra) return PP_DUELO_ESTRELLAS.estrellas(T.nim.barra); if (T.nim) return 3 - Math.min(2, T.nim.errores); return PP_HAB.estrellas(T.toques, T.minimo, T.limite, T.iman || 0); }
 // con cohetes el orden importa (js/comun/dibujo/cohetes.js): la pista es el primer toque de la solución, el que no levanta nada; sin ellos, uno al azar
-const ppSolEnOrden = T => PP_COHETES.hay(T.esp) || PP_CAMALEON.hay(T.esp);   // (y con las aspas camaleón, que cambian de cara con cada toque: regiones/camaleon.js)
-function ppPista(T) { const s = [...T.sol]; T.pista = s.length ? s[ppSolEnOrden(T) ? 0 : Math.floor(Math.random() * s.length)] : null; }
+const ppSolEnOrden = T => !!T.mec || PP_COHETES.hay(T.esp) || PP_CAMALEON.hay(T.esp);   // (y con las aspas camaleón, que cambian de cara con cada toque: regiones/camaleon.js)
+function ppPista(T) { if (T.mec) { T.pista = ppMecPista(T); return; } const s = [...T.sol]; T.pista = s.length ? s[ppSolEnOrden(T) ? 0 : Math.floor(Math.random() * s.length)] : null; }
 // un toque. `slime` = lo da un amigo (no cuenta ni rompe el combo). Devuelve qué ha pasado para partida.js:
 // pops (las que han reventado), grietas (las dobles que pasan a normales), subes (las que levanta un cohete), si está resuelto y si se
 // han acabado los toques.
 function ppToca(T, i, slime = false) {
-  if (T.hecho || !T.mask[i]) return null;
+  if (T.hecho || (!T.mask[i] && !(T.mec && i < 0))) return null;   // (i < 0: el chorro de la tetera)
   if (T.lo) return ppTocaLO(T, i, slime);   // modo pesadilla
   // los toques gratis de un compañero (`slime`) apagan los cohetes: revientan sin levantar su fila (Hada, tarea 349; js/comun/dibujo/cohetes.js)
-  const { pops, grietas, subes } = PP_COHETES.aplica(T.n, T.mask, T.esp, T.up, ppVecinas(T, i), slime);
-  let libre = slime;
-  if (!slime) { PP_CAMALEON.tras(T.n, T.mask, T.esp, null, T.miel); if (T.gratis > 0) { T.gratis--; libre = true; } else T.toques++; }   // cada toque del jugador da la vuelta a las aspas camaleón
+  const hecho = T.mec ? ppMecJuega(T, i, slime) : PP_COHETES.aplica(T.n, T.mask, T.esp, T.up, ppVecinas(T, i), slime);   // con mecánica de mundo, sus reglas
+  if (!hecho) return null;
+  const { pops, grietas, subes } = hecho;
+  let libre = slime || hecho.gasta === false;   // el chorro de té no gasta toque
+  if (!libre) { PP_CAMALEON.tras(T.n, T.mask, T.esp, null, T.miel); if (T.gratis > 0) { T.gratis--; libre = true; } else T.toques++; }   // cada toque del jugador da la vuelta a las aspas camaleón
   T.pops += pops.length;
   const monedas = pops.filter(j => T.esp && T.esp[j] === PP_ESP.moneda).length;   // las monedas píxel que revientan del todo regalan un toque (regiones/moneda.js)
   T.limite += monedas;
@@ -63,10 +66,11 @@ function ppToca(T, i, slime = false) {
   if (!slime) T.combo = golpes >= 3 ? T.combo + 1 : 0;
   T.hecho = ppResuelto(T);
   // lo que falta, con el mínimo de toques: para la pista de Lola, la manita y los amigos que saltan
-  T.sol = new Set(T.hecho ? [] : ppOptimo(T.n, T.mask, Array.from(T.up), 80000, T.esp));
-  if (T.pista !== null && (!T.sol.has(T.pista) || (ppSolEnOrden(T) && T.pista !== [...T.sol][0]))) T.pista = null;
+  if (!T.mec) T.sol = new Set(T.hecho ? [] : ppOptimo(T.n, T.mask, Array.from(T.up), 80000, T.esp));
+  if (T.mec) { ppMecResuelve(T); if (T.pista !== null && T.pista !== ppMecPista(T)) T.pista = null; }
+  else if (T.pista !== null && (!T.sol.has(T.pista) || (ppSolEnOrden(T) && T.pista !== [...T.sol][0]))) T.pista = null;
   const sinToques = !T.hecho && T.toques >= T.limite && T.gratis === 0;
-  return { pops, grietas, subes, castigo: 0, hecho: T.hecho, libre, slime, golpes, sinToques, monedas };
+  return { pops, grietas, subes, castigo: 0, hecho: T.hecho, libre, slime, golpes, sinToques, monedas, camino: hecho.camino, desde: hecho.desde, chorro: hecho.chorro ?? null, gira: !!hecho.gira, recien: !!hecho.recien };
 }
 // MODO PESADILLA («Lights Out», el primer boceto): tocar le da la vuelta a la burbuja y a sus vecinas; las hundidas vuelven a subir.
 // La solución que queda se lleva al día como en el prototipo: tocar una de la solución la quita; tocar otra, la añade.

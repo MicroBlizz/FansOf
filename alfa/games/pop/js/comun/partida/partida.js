@@ -76,7 +76,7 @@ function ppEntraEn(d, titulo) {
   ppHabEntraNivel(T, d);   // lo que hacen al empezar los compañeros de Niveles y de Pesadilla (js/habilidades-*.js)
   if (ppPulsarActivo(d)) T.marcas = null;   // con la nueva dificultad, Lola no marca sola ni de más: marca al tocarla
   PP_AYUDA.modo = null;
-  const manita = !dif && !d.nim && d.mundo === 0 && d.l <= 2;   // en los dos primeros niveles la manita señala qué tocar
+  const manita = !dif && !d.nim && ((d.mundo === 0 && d.l <= 2) || (!!d.mec && d.l === 1));   // en los dos primeros niveles la manita señala qué tocar
   if (manita) { T.mano = true; T.pista = [...T.sol][0]; }
   ppCortinillaSi(T, d, dif, manita);   // antes de pintar la sala: así ni Lola ni las ayudas se adelantan a la cortinilla
   ppIrA('sala');
@@ -104,6 +104,7 @@ function ppEmpiezaNivel(T, d, dif, manita) {
   ppBarraAyudas();   // las ayudas esperaban a que se quitara la cortinilla
   ppAntesDeEmpezar(T);   // tras fallar este nivel, se ofrece +3 toques (js/comun/tienda/potenciadores.js)
   if (T.pista !== null && !manita) { ppFxHabilidad('lola'); PP_ATAQUE_FX.luce('lola'); }   // luce: su ataque, solo se ve (js/comun/ataques/ataques-fx.js)
+  if (d.mec) ppTutorialesMecanica(d);   // primero la bola, el carrusel o la tetera: es lo que hay que entender (mecanicas-partida.js)
   ppTutorialesCamino(d, dif);
   ppTutorialesNivel(d);
   if (T.nim && T.nim.turno === 'espera') ppHabNimPrevia(T);   // Pellizco y Saque de los compañeros de duelo (js/comun/nim/habilidades-duelo.js)

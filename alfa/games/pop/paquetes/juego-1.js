@@ -2162,7 +2162,7 @@ const PP_MIS_JUEGO = (() => {
   function cierra(T, id, tipo, i, pops, grietas) {
     T.pops += pops.length;
     T.hecho = ppResuelto(T);
-    T.sol = new Set(T.hecho ? [] : ppOptimo(T.n, T.mask, Array.from(T.up), 80000, T.esp));
+    if (T.mec) ppMecResuelve(T); else T.sol = new Set(T.hecho ? [] : ppOptimo(T.n, T.mask, Array.from(T.up), 80000, T.esp));
     if (T.pista !== null && !T.sol.has(T.pista)) T.pista = null;
     const r = { pops, grietas, subes: [], hecho: T.hecho, golpes: pops.length + grietas.length };
     ppFxImpacto(T, i, true); ppFxToque(T, i, r); play('ppSalto'); ESC.llega(T, id, i, tipo);

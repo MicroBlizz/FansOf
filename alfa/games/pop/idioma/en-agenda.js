@@ -141,5 +141,8 @@ IDIOMA.add({
   "Las cometas": "Giants first",
   "El CEO del árbol": "Tree CEO",
   "Compañeros de la gigante": "Giant buddies",
+  "La bola de nieve": "The snowball",
+  "El carrusel": "The carousel",
+  "La tetera": "The teapot",
   "Pueblo de las Estaciones": "Seasons Village"
 });

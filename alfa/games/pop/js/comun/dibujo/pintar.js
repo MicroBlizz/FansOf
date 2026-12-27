@@ -127,8 +127,9 @@ function ppPintaTablero(c, T, t) {
   }
   M.marca('bandeja');
   for (let i = 0; i < T.up.length && M.pinta('burbujas'); i++) {
-    const [cx, cy] = ppCentro(g, i);
-    if (T.mask && !T.mask[i]) continue;   // los huecos de la forma (corazón, flor…) no llevan burbuja
+    const [cx, cy] = PP_MEC_DIBUJO.centro(g, T, i, t);
+    if (T.mask && !T.mask[i]) continue;
+    if (T.mec && i === PP_MEC.objeto(T.mec)) continue;   // donde está la bola o la tetera no hay burbuja   // los huecos de la forma (corazón, flor…) no llevan burbuja
     if (T.esp && T.esp[i] === PP_ESP.gigante) continue;   // región 5: la pinta entera PP_GIGANTE_DIBUJO
     const up = ppDmUpVisto(T, i);   // la de nata del duelo del jefe, como la doble (js/comun/nim/duelo-manias-pinta.js)
     ppBurbuja(c, cx, cy, r, i, T.n, up, T.slimes[i] || null, T.pista === i, T.trampas.has(i), t, estilo, hueco);
@@ -137,6 +138,7 @@ function ppPintaTablero(c, T, t) {
     if (ppEspecialVista(T.up[i], T.esp ? T.esp[i] : 0)) ppEspecial(c, cx, cy, r, i, T, t);
   }
   PP_GIGANTE_DIBUJO.pinta(c, T, g, t);   // región 5: la burbuja gigante de 2x2 (js/comun/dibujo/gigante-dibujo.js)
+  PP_MEC_DIBUJO.pinta(c, T, g, t);   // la bola de nieve, el aro del carrusel o la tetera (js/comun/dibujo/mecanicas-dibujo.js)
   PP_ESPACIO_DIBUJO.agujeros(c, T, g, r, t);   // región 4: los agujeros gemelos en sus casillas sin burbuja (js/comun/dibujo/espacio-dibujo.js)
   M.marca('burbujas');
   if (M.pinta('arcoiris')) ppEscPinta(c, T, g, r, t);   // la burbuja brillante: sin T.esc (sin burbuja brillante) no pinta nada (js/comun/coleccion/escondidos-juego.js)

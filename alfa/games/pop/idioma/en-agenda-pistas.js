@@ -124,5 +124,8 @@ IDIOMA.add({
   "Llega a las Colinas de la Luna.": "Reach the Moon Hills.",
   "Llega a la Playa de las Cometas.": "Reach the Kite Beach.",
   "Llega al Gran Árbol de las Estaciones.": "Reach the Great Tree of the Seasons.",
-  "Rescata a Bufandín en el Valle Nevado.": "Rescue Scarfy in Snowy Valley."
+  "Rescata a Bufandín en el Valle Nevado.": "Rescue Scarfy in Snowy Valley.",
+  "Entra en el Valle Nevado.": "Visit Snowy Valley.",
+  "Entra en la Plaza del Carrusel.": "Visit Carousel Square.",
+  "Entra en el Jardín del Té.": "Visit the Tea Garden."
 });

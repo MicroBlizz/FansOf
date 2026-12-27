@@ -125,7 +125,7 @@ function ppAplicaAyuda(i) {
   if (k === 'bomba') ppFxImpacto(T, i, true);
   T.pops += pops.length; ppMarcaDentro(!T.d.practica);
   T.hecho = ppResuelto(T);
-  T.sol = new Set(T.hecho ? [] : T.lo ? (ppResuelveLO(T.n, T.mask, T.up, T.reg) || []) : ppOptimo(T.n, T.mask, Array.from(T.up), 80000, T.esp));
+  if (T.mec) ppMecResuelve(T); else T.sol = new Set(T.hecho ? [] : T.lo ? (ppResuelveLO(T.n, T.mask, T.up, T.reg) || []) : ppOptimo(T.n, T.mask, Array.from(T.up), 80000, T.esp));
   const r = { pops, grietas, subes: [], hecho: T.hecho, golpes: pops.length + grietas.length };
   ppFxToque(T, i, r); play(k === 'bomba' ? 'ppSalto' : 'ppPremio');
   PP_PRACTICA.pulsado(T);

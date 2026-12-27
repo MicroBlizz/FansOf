@@ -1,0 +1,50 @@
+// Fans of Pop · MEDIR Y RESOLVER una mecánica de mundo (tarea 1012; las reglas, en mecanicas.js). Aquí el orden de los toques cuenta, así que no vale
+// ppOptimo: `plan` es la jugadora que siempre elige lo que más revienta (para la pista y los compañeros) y `mide` pone el mínimo y el límite con las partidas de quien juega normal. Lógica pura: el azar llega de fuera.
+'use strict';
+const PP_MEC_MEDIR = (() => {
+  const TOPE = 200, TIRADAS = 30, DESPISTE = 0.25;
+  const golpes = falta => falta.reduce((a, v) => a + v, 0);
+  // las jugadas que hacen algo: casillas que revientan, las 4 pegadas a la bola y, con té, las filas
+  function jugadas(n, mask, esp, falta, e) {
+    const v = [];
+    for (let i = 0; i < n * n; i++) {
+      if (!mask[i] || i === PP_MEC.objeto(e)) continue;
+      const dir = PP_MEC.direccion(n, mask, e, i);
+      if ((dir ? PP_MEC.camino(n, mask, e, dir).celdas : ppEfecto(n, mask, esp, i)).some(j => falta[j] > 0)) v.push(i);
+    }
+    if (e.tipo === 'tetera' && e.te >= PP_MEC.TE_CHORRO) for (let y = 0; y < n; y++) if (PP_MEC.fila(n, mask, y).some(j => falta[j] > 0)) v.push(-1 - y);
+    return v;
+  }
+  function prueba(n, mask, p, i) {
+    const falta = p.falta.slice(), esp = p.esp && p.esp.slice(), e = PP_MEC.copia(p.e), r = PP_MEC.juega(n, mask, esp, falta, e, i);
+    return { falta, esp, e, pago: p.pago + (r.gasta ? 1 : 0), plan: p.plan.concat(i), queda: golpes(falta) };
+  }
+  const inicio = (falta, esp, e) => ({ falta: Array.from(falta), esp: esp ? Array.from(esp) : null, e: PP_MEC.copia(e), pago: 0, plan: [], queda: golpes(falta) });
+  // hasta vaciar el tablero eligiendo cada vez lo que más quita (un chorro de té es gratis: va delante en los empates); con `az`, a veces se despista
+  function plan(n, mask, esp, falta, e, az = null) {
+    let p = inicio(falta, esp, e);
+    while (p.queda > 0 && p.plan.length < TOPE) {
+      const hijos = jugadas(n, mask, p.esp, p.falta, p.e).map(i => prueba(n, mask, p, i));
+      if (!hijos.length) break;
+      const orden = h => h.queda + (h.pago > p.pago ? 0 : -1);
+      if (az && az() < DESPISTE) p = hijos[Math.floor(az() * hijos.length)];
+      else {
+        const mejor = Math.min(...hijos.map(orden)), v = hijos.filter(h => orden(h) === mejor);
+        p = v[az ? Math.floor(az() * v.length) : 0];
+      }
+    }
+    return { toques: p.plan, pago: p.pago };
+  }
+  // como ppMide (regiones/limite.js) para un tablero `t` con `t.mec`: { opt, minimo, limite, pasa }. El mínimo de las estrellas es la mejor partida de las
+  // probadas (una que se puede jugar de verdad) y el límite, el que deja pasar a quien juega normal según la curva del nivel
+  function mide(t) {
+    const { n, mk, need, esp, az, g, dif, l } = t, e = PP_MEC.nueva(n, mk, t.mec);
+    const partidas = Array.from({ length: TIRADAS }, () => plan(n, mk, esp, need, e, az));
+    const mejor = [plan(n, mk, esp, need, e), ...partidas].reduce((a, b) => (b.pago < a.pago ? b : a));
+    const tiradas = partidas.map(p => p.pago), pasaCon = lim => tiradas.filter(x => x <= lim).length / tiradas.length;
+    const sobra = l <= 2 && !dif ? 8 : l <= 5 && !dif ? 4 : dif ? 1 : 2;
+    const limite = Math.max(ppLimiteCercano(tiradas, ppObjetivo(g, dif), pasaCon), mejor.pago + sobra);
+    return { opt: mejor.toques, minimo: mejor.pago, limite, pasa: pasaCon(limite) };
+  }
+  return { jugadas, plan, mide };
+})();

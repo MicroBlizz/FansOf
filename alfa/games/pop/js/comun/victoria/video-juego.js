@@ -6,7 +6,7 @@ const PP_VIDEO = (() => {
   const R = PP_VIDEO_REGLAS;
   let enRepeticion = null;   // { jugada, desde } mientras se repite
   const activo = () => ppEsPruebas() && !appPuedeCompartir();   // en la app falta que su plugin sepa mandar vídeo
-  const copia = T => ({ ...T, jugada: null, mejorJugada: null, up: T.up.slice(), esp: PP_CAMALEON.copia(T.esp), slimes: { ...T.slimes }, sol: new Set(T.sol), miel: new Set(T.miel), trampas: new Set(T.trampas) });
+  const copia = T => ({ ...T, mec: ppMecCopia(T.mec), jugada: null, mejorJugada: null, up: T.up.slice(), esp: PP_CAMALEON.copia(T.esp), slimes: { ...T.slimes }, sol: new Set(T.sol), miel: new Set(T.miel), trampas: new Set(T.trampas) });
   const golpes = r => r.pops.length + r.grietas.length;
   // el tablero justo antes de un toque tuyo (null si no hay vídeo)
   const antes = T => (activo() ? copia(T) : null);

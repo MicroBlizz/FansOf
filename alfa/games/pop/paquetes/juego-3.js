@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-3.js (construir, ADR 276): 27 archivos; la tabla de líneas va en games/pop/paquetes/juego-3.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-3.js (construir, ADR 276): 29 archivos; la tabla de líneas va en games/pop/paquetes/juego-3.js.lineas.json
 // Fans of Pop · lo nuevo de Yoshi (Pepins, 28-11-2026; siempre activo, su flag se retiró el 01-12-2026): caminos y plataformas de 9 mundos (tarea 324; Pastelería y Playa, 05-12-2026),
 // la Pesadilla del Jardín pintada (425) y bichos sin cara (426).
 // Sus dibujos se piden la primera vez que se pintan (sin esperar en la splash) y cada pieza usa lo suyo en cuanto llega. Quien lo usa: js/comun/camino/mapa.js y js/comun/dibujo/pintar.js.
@@ -29,6 +29,8 @@ const PP_YOSHI = (() => {
     'luna-nivel': [-0.028, -0.03], 'luna-vs': [-0.017, 0.015],
     'cometas-nivel': [-0.031, -0.033], 'cometas-vs': [0.001, 0.032],
     'arbol-nivel': [-0.012, -0.002], 'arbol-vs': [-0.005, 0.033],
+    'colados-nivel': [-0.014, -0.02], 'colados-vs': [-0.009, 0.034],
+    'archivo-nivel': [0, 0.005], 'archivo-vs': [-0.007, 0.028],
   });
   const ruta = src => (typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(src) : src);   // con su huella o su ?v= (ADR 276); en los tests, sin core, tal cual
   // lo pide la carga en tandas (PP_CARGA.una: no repite lo que ya llegó ni lo que ya baja); sin ella (los tests de esto solo), directo
@@ -76,13 +78,17 @@ const PP_YOSHI = (() => {
     otono: ['bellota', 'calabaza', 'farolillo', 'hoja'], luna: ['farol', 'luna', 'pastel', 'taza'],
     cometas: ['cometa', 'concha', 'gaviota', 'viento'], arbol: ['columpio', 'hoja', 'linterna', 'nido'],
   });
-  const mundos = Object.freeze([...nuevos, ...pixeles, ...profundos, ...estaciones]);   // todos los que traen camino propio: regiones 2 a 5
+  // LA REGIÓN 6 «MUNDO FANS OF» (tarea 744): camino, cositas y marco de los mundos 51 y 52 (herramientas/comfyui/pop/preparar_region6.py); su fondo aún es
+  // prestado (PP_FONDOS_PRESTADOS, js/comun/dibujo/sprites.js). Solo existe en pruebas (js/comun/mundos/regiones/r06-mundo-fans-of.js)
+  const fans = Object.freeze(['colados', 'archivo']);
+  const flotasFans = Object.freeze({ colados: ['brocha', 'carta', 'galleta', 'linterna'], archivo: ['archivador', 'clip', 'hoja', 'sello'] });
+  const mundos = Object.freeze([...nuevos, ...pixeles, ...profundos, ...estaciones, ...fans]);   // todos los que traen camino propio: regiones 2 a 6
   const prueba = { w: null };
   const mundoDe = fondo => String(fondo).replace('fondo-', '');
   // las cositas que flotan de un fondo de la región 2 o 3 ('fondo-prado' → ['f-mariposa', ...]), o [] si no es de ellas
   const flotasDe = fondo => {
     const w = mundoDe(fondo);
-    return flotas[w] || flotasPixel[w] ? (flotas[w] || flotasPixel[w]).map(n => 'f-' + n) : (flotasProf[w] || flotasEst[w] || []).map(n => 'f-' + w + '-' + n);
+    return flotas[w] || flotasPixel[w] ? (flotas[w] || flotasPixel[w]).map(n => 'f-' + n) : (flotasProf[w] || flotasEst[w] || flotasFans[w] || []).map(n => 'f-' + w + '-' + n);
   };
   const piezasDe = w => ['fondo-' + w, ...['suelo', 'adorno-1', 'adorno-2', 'adorno-3', 'nivel', 'vs'].map(s => 'cm-' + w + '-' + s)];
   // los dibujos de un mundo de la región 1 que no están en la lista de siempre (tarea 687): su camino. Son los que SÍ hacen falta: entran en el
@@ -139,7 +145,7 @@ const PP_YOSHI = (() => {
     selva: '#573f1e', desierto: '#919750', volcan: '#834f37', aurora: '#798e8e', tesoro: '#603b21', juguetes: '#6f7056', biblioteca: '#6d211b', arcade: '#5f615e', castillo: '#696969',
     nebulosa: '#938c84', anillos: '#9c9874', meteoritos: '#977d6a', estacion: '#909191', cometa: '#869297', asteroides: '#866968', agujero: '#56867d',
     galaxia: '#988284', 'jardin-estrellas': '#547c67', portal: '#243e5f',
-    nevada: '#6395b5', chocolate: '#8c614b', relojes: '#ac903d', carrusel: '#a98c5f', te: '#a49258', granja: '#af883a', otono: '#a76e36', luna: '#aaa562', cometas: '#ae8655', arbol: '#d0903a',
+    nevada: '#6395b5', chocolate: '#8c614b', relojes: '#ac903d', carrusel: '#a98c5f', te: '#a49258', granja: '#af883a', otono: '#a76e36', luna: '#aaa562', cometas: '#ae8655', arbol: '#d0903a', colados: '#c98aa8', archivo: '#a89a86',
   });
   // el camino de un mundo por su fondo ('fondo-feria' → 'feria'), o null si no tiene
   const camino = fondo => { const w = mundoDe(fondo); return caminos.includes(w) || mundos.includes(w) ? w : null; };
@@ -159,7 +165,7 @@ const PP_YOSHI = (() => {
     if (i % 5 !== 1 && i % 5 !== 3) return null;
     return { n: 1 + (Math.floor(i / 5) * 2 + (i % 5 === 3 ? 1 : 0)) % 3, aparte: 170 + (i % 3) * 12, lado: 78 + (i * 7) % 20, gira: i % 2 === 1 };
   };
-  return Object.freeze({ caminos, nuevos, profundos, estaciones, mundos, bichos, cara, delMundo, opcionalesDe, nocheDe, pideNoche, pide, camino, filo, flotasDe, flotante, adorno, piezasDe, pixeles, probar, probando, fondoMapa, esPixel });
+  return Object.freeze({ caminos, nuevos, profundos, estaciones, fans, mundos, bichos, cara, delMundo, opcionalesDe, nocheDe, pideNoche, pide, camino, filo, flotasDe, flotante, adorno, piezasDe, pixeles, probar, probando, fondoMapa, esPixel });
 })();
 
 ;
@@ -793,6 +799,35 @@ function cancionSitio(clave, d) {
 })();
 
 ;
+// Fans Of · CANCIONES DE SITIOS (6; nacieron para los mundos 51 y 52 de Fans of Pop, región «Mundo Fans Of», tarea 744): una por sitio, hecha por
+// código con la caja de música (instrumentos.js, `cajita`). Quedan en TRACKS como 'mundo-<clave>' y cualquier juego las toca con musicSet.
+// Las notas, como en core/js/serie/canciones.js.
+'use strict';
+(() => {
+  const colchon = (vol = 0.18) => ({ wave: 'triangle', vol, lp: 900, att: 0.7 });
+  const bajo = seq => ({ wave: 'sine', vol: 0.4, seq });
+  const arpegio = seq => ({ wave: 'sine', vol: 0.05, lp: 2200, oct: 7, gate: 0.5, seq });
+  // 51 ESTACIÓN DE LOS COLADOS: menor y de puntillas, alguien que se cuela
+  cancionSitio('colados', { gana: 1.45, inst: 'cajita', bpm: 96, tonic: 53, scale: 'dor', prog: [0, 3, 0, 4], dv: 0.4, pad: colchon(),
+    bass: bajo('r . . . . . . . f . . . . . . .'), arp: arpegio('0 . 1 . 2 . 1 . 0 . 1 . 3 . 1 .'),
+    drums: { k: 'x.......x.......', t: '....x.......x.x.' },
+    lead: { vol: 0.21, oct: 14, seq: [
+      '0 . . 2 . . 4 . . 2 . . 0 . . .',
+      '3 . . 5 . . 7 . 5 - . . . . . .',
+      '4 . 2 . 4 . 6 . 7 - - . . . . .',
+      '6 . 4 . 2 . 1 . 0 - - - . . . .'] } });
+  // 52 ARCHIVO DEL PAPELEO: mayor y ordenada, uno, dos y tres sellos
+  cancionSitio('archivo', { gana: 1.45, inst: 'cajita', bpm: 112, tonic: 55, scale: 'maj', prog: [0, 5, 3, 4], dv: 0.4, pad: colchon(),
+    bass: bajo('r . . . . . . . f . . . . . . .'), arp: arpegio('0 1 2 3 0 1 2 3 0 1 2 3 0 1 2 3'),
+    drums: { k: 'x...x...x...x...', t: '..x...x...x...x.' },
+    lead: { vol: 0.21, oct: 14, seq: [
+      '0 . 1 . 2 - . . 2 . 3 . 4 - . .',
+      '5 . 4 . 3 - . . 2 . 1 . 0 - . .',
+      '3 . 4 . 5 - . . 5 . 6 . 7 - . .',
+      '4 . 3 . 2 . 1 . 0 - - - . . . .'] } });
+})();
+
+;
 // Fans Of · CANCIONES DE LOS MUNDOS EVENTO (ADR 299): como las de los sitios (canciones-1.js), una por mundo evento, hecha por código.
 // Quedan en TRACKS como 'mundo-<clave>', con la clave del fondo del mundo sin «fondo-». Melodías propias, sin copiar ningún villancico.
 'use strict';
@@ -1291,6 +1326,35 @@ const ppDibujaFormula = (f, n) => Array.from({ length: n }, (_, y) =>
     for (const n of LADOS) mundo[n] = nombres.map(nombre => encoger(DIBUJOS[nombre], n));
     PP_FORMAS_MUNDO[40 + i] = mundo;
   });
+})();
+
+;
+// Fans of Pop · FORMAS de la región 6 «Mundo Fans Of» (tarea 744): cuatro dibujos de 16x16 por mundo (51 y 52; el primero, el del jefe). Rellena
+// PP_FORMAS_MUNDO[50..51] y PP_FORMAS[16] al cargar (después de formas-region5.js; las sencillas, con las mismas fórmulas PP_SENCILLAS_FORMULAS). Solo datos.
+'use strict';
+(function () {
+  // '#' = burbuja, '.' = hueco
+  const DIBUJOS = {
+'linterna': ['.##############.', '..############..', '..############..', '...##########...', '....########....', '................', '....########....', '....########....', '.....######.....', '.....######.....', '.....##..##.....', '.....##..##.....', '.....######.....', '.....######.....', '.....######.....', '.....######.....'],
+    'estación': ['.......##.......', '......####......', '.....######.....', '...##########...', '..############..', '.##############.', '.##############.', '.##############.', '.##..######..##.', '.##..######..##.', '.##############.', '.#####....#####.', '.#####....#####.', '.#####....#####.', '.#####....#####.', '.#####....#####.'],
+    'sobre': ['................', '................', '..############..', '#..##########..#', '##..########..##', '###..######..###', '####..####..####', '#####..##..#####', '######....######', '################', '################', '################', '################', '################', '................', '................'],
+    'galleta': ['.....######.....', '...########.....', '..#########.....', '.###########....', '.###.########...', '################', '################', '################', '#########.######', '################', '####.###########', '.##############.', '.##########.###.', '..############..', '...##########...', '.....######.....'],
+    'archivador': ['..############..', '..############..', '..####....####..', '..############..', '..############..', '................', '..############..', '..####....####..', '..############..', '..############..', '................', '..############..', '..####....####..', '..############..', '..############..', '..############..'],
+    'sello': ['......####......', '.....######.....', '....########....', '....########....', '....########....', '.....######.....', '......####......', '......####......', '......####......', '.##############.', '.##############.', '.##############.', '.##############.', '................', '################', '################'],
+    'hoja': ['.#########......', '.#########.#....', '.#########.##...', '.#########.###..', '.#########.###..', '.#########......', '.##############.', '.##############.', '.###........###.', '.##############.', '.##############.', '.###........###.', '.##############.', '.###........###.', '.##############.', '.##############.'],
+    'carpeta': ['................', '................', '#######.........', '#######.........', '################', '################', '................', '################', '################', '################', '################', '################', '################', '################', '################', '................'],
+  };
+  const MUNDOS = [
+    ['linterna', 'estación', 'sobre', 'galleta'],   // 51
+    ['archivador', 'sello', 'hoja', 'carpeta'],   // 52
+  ];
+
+  MUNDOS.forEach((nombres, i) => {
+    if (PP_FORMAS_MUNDO[50 + i] !== undefined) throw new Error('formas-region6: PP_FORMAS_MUNDO[' + (50 + i) + '] ya tiene formas');
+    PP_FORMAS_MUNDO[50 + i] = { 16: nombres.map(nombre => DIBUJOS[nombre]) };
+  });
+  if (PP_FORMAS[16] !== undefined) throw new Error('formas-region6: PP_FORMAS[16] ya existe');
+  PP_FORMAS[16] = PP_SENCILLAS_FORMULAS.map(f => ppDibujaFormula(f, 16));
 })();
 
 ;
@@ -2296,7 +2360,7 @@ const PP_REGIONES = [
   { n: 3, nombre: 'Mundo Píxel', truco: 'tunel', jefazo: null, mundos: [] },   // tarea 614: ocupa el hueco de la Granja Feliz (setos), que queda como idea
   { n: 4, nombre: 'Espacio Profundo', truco: 'gemelos', jefazo: null, mundos: [] },
   { n: 5, nombre: 'Pueblo de las Estaciones', truco: 'gigante', jefazo: null, mundos: [] },
-  { n: 6, nombre: 'País del Invierno', truco: 'dormilonas', jefazo: null, mundos: [] },
+  { n: 6, nombre: 'Mundo Fans Of', truco: 'fans', jefazo: null, mundos: [] },
   { n: 7, nombre: 'Reino de los Cuentos', truco: 'espejo', jefazo: null, mundos: [] },
   { n: 8, nombre: 'Mercado del Mundo', truco: 'color', jefazo: null, mundos: [] },
   { n: 9, nombre: 'Parque de los Sueños', truco: 'saltarina', jefazo: null, mundos: [] },
@@ -2305,14 +2369,16 @@ const PP_REGIONES = [
 // El archivo de una región le da sus mundos: los 10 a la vez y en orden de región (la 2 después de la 1…), para que cada mundo tenga
 // siempre el mismo número (el nivel global y las partidas guardadas dependen de él) y el jefazo caiga en el mundo 10 de la región.
 // Un fallo aquí es de programación (región que no existe, repetida, fuera de orden, incompleta o tarde): lanza.
+// `aMedias`: la región que se está construyendo puede llevar menos de 10; detrás de ella no entra ninguna (sus niveles cambiarían de número).
 let ppRegionesCerradas = false;
-function ppRegistraRegion(n, mundos) {
+function ppRegistraRegion(n, mundos, { aMedias = false } = {}) {
   const r = PP_REGIONES[n - 1];
   if (ppRegionesCerradas) throw new Error('ppRegistraRegion: la región ' + n + ' llega tarde (PP_MUNDOS ya está hecho: cárgala antes de js/comun/mundos/niveles.js)');
   if (!r || r.n !== n) throw new Error('ppRegistraRegion: no existe la región ' + n);
   if (r.mundos.length) throw new Error('ppRegistraRegion: la región ' + n + ' ya tiene sus mundos');
-  if (n > 1 && !PP_REGIONES[n - 2].mundos.length) throw new Error('ppRegistraRegion: la región ' + n + ' va después de la ' + (n - 1));
-  if (!Array.isArray(mundos) || mundos.length !== PP_MUNDOS_POR_REGION) throw new Error('ppRegistraRegion: la región ' + n + ' lleva ' + PP_MUNDOS_POR_REGION + ' mundos justos');
+  if (n > 1 && PP_REGIONES[n - 2].mundos.length !== PP_MUNDOS_POR_REGION) throw new Error('ppRegistraRegion: la región ' + n + ' va después de la ' + (n - 1));
+  const cabe = Array.isArray(mundos) && (mundos.length === PP_MUNDOS_POR_REGION || (aMedias && mundos.length > 0 && mundos.length < PP_MUNDOS_POR_REGION));
+  if (!cabe) throw new Error('ppRegistraRegion: la región ' + n + ' lleva ' + PP_MUNDOS_POR_REGION + ' mundos justos');
   r.mundos.push(...mundos);
 }
 // Los mundos de las regiones que ya tienen datos, en orden (la lista plana que usa el juego)

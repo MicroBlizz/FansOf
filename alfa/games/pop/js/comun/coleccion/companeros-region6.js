@@ -1,0 +1,22 @@
+// Fans of Pop · COMPAÑEROS DE LA REGIÓN 6 «Mundo Fans Of» (datos; tarea 744): uno de rescate por mundo (nivel 7 del 51 y del 52), que ayuda con la
+// mecánica de SU mundo (`mecanica`: ppSaltaSlime, partida/toque.js). Fuera de su mundo saltan como uno normal. La página del álbum irá creciendo con
+// los mundos 53 a 60. Como la región, SOLO EN PRUEBAS. Mismo formato que companeros-region5.js.
+'use strict';
+const PP_COMP_R6 = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? (() => {
+  const f = Object.freeze;
+  const HAB = f({
+    linternaCamu: f({ modo: 'N', nombre: 'Linterna encendida', texto: 'Al saltar, destapa las escondidas.' }),
+    selloOk: f({ modo: 'N', nombre: 'Visto bueno', texto: 'Al saltar, abre la siguiente cerrada.' }),
+  });
+  const a = (nombre, color, color2, pinta, fx) => f({ nombre, color, color2, pinta, fx: f(fx) });
+  const DIBUJOS = f({
+    linternin: a('Linternín', '#f8c8c8', '#90e0d0', '', { salta: 40, golpes: 1, mecanica: 'camuflaje' }),
+    sellin: a('Sellín', '#fbe0b0', '#c8902f', '', { salta: 30, golpes: 1, mecanica: 'orden' }),
+  });
+  const i = (rar, hab) => f({ rar, pag: 'fans', hab, via: f({ t: 'rescate' }) });
+  const INFO = f({ linternin: i('r', 'linternaCamu'), sellin: i('e', 'selloOk') });
+  const PAGINA = f({ id: 'fans', nombre: 'Mundo Fans Of', premio: f({ monedas: 100, perlas: 0 }) });
+  // los de rescate de los mundos 51 y 52, en orden (PP_RESCATES, js/comun/partida/tablero.js, puestos 50 y 51)
+  const RESCATES = f(['linternin', 'sellin']);
+  return f({ HAB, DIBUJOS, INFO, PAGINA, DONDE: f({}), RESCATES });
+})() : null;

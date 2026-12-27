@@ -873,7 +873,7 @@ const PP_FLOTA_NUEVOS = [...new Set(Object.values(PP_FLOTA_MUNDO).flat())].filte
 // los Animales del álbum que ya tienen dibujo de Yoshi (tarea #142, Pepins 22-11-2026; herramientas/comfyui/pop/pedidos_animales.py).
 // La suricata, el pez globo, la mariposa y el caballito de mar (sin boca, 25-11-2026), con la versión repetida que se eligió: los 20.
 // Salen con los compañeros
-const PP_ANIMALES_CON_DIBUJO = Object.freeze(['ardilla', 'castor', 'capibara', 'pinguino', 'pato', 'cangrejo', 'osito', 'mariquita', 'zorro', 'suricata', 'mapache', 'pulpito', 'mariposa', 'luciernaga', 'erizo', 'huron', 'pezglobo', 'caballito', 'panda', 'mechavaca', ...(typeof PP_COMP === 'undefined' ? [] : [...PP_COMP.R2, ...PP_COMP.R3, ...PP_COMP.R4, ...PP_COMP.R5, ...PP_COMP.MIS])]);   // y los de las regiones 2 a 5 y los místicos (tarea 835), solo donde existen (PP_COMP.R3, R4 y R5 van vacías fuera de pruebas)
+const PP_ANIMALES_CON_DIBUJO = Object.freeze(['ardilla', 'castor', 'capibara', 'pinguino', 'pato', 'cangrejo', 'osito', 'mariquita', 'zorro', 'suricata', 'mapache', 'pulpito', 'mariposa', 'luciernaga', 'erizo', 'huron', 'pezglobo', 'caballito', 'panda', 'mechavaca', ...(typeof PP_COMP === 'undefined' ? [] : [...PP_COMP.R2, ...PP_COMP.R3, ...PP_COMP.R4, ...PP_COMP.R5, ...PP_COMP.R6, ...PP_COMP.MIS])]);   // y los de las regiones 2 a 5 y los místicos (tarea 835), solo donde existen (PP_COMP.R3, R4 y R5 van vacías fuera de pruebas)
 // el arte del perfil de jugador: adornos de los marcos, pegatinas y entradas (tarea #41, js/comun/coleccion/perfil-catalogo.js); va en la primera tanda (js/comun/partida/carga-dibujos.js)
 // las imágenes de las ofertas de apoyo que se encargaron a Yoshi (of-*, tarea 415) y las que ya ha entregado y están en img-liso/: mientras una no esté entregada no se pide
 // (la carga de dibujos fallaría por un archivo que no existe) y el juego pinta su repuesto por código (js/comun/dibujo/apoyo-dibujos.js). Al entregarlas, se apuntan en HECHAS
@@ -917,7 +917,9 @@ function ppRuta(src) {
 }
 // La dirección de UN dibujo de Pop (con su huella, como ppRuta): la única forma de pedirlo, para que cada dibujo tenga una sola URL y el
 // navegador no lo baje dos veces. Los dibujos están siempre en img-liso/ (PP_LISO es true; img/ solo guarda los iconos de la app). `ext` para los .webp/.svg.
-const ppDibujoRuta = (k, ext = '.png') => ppRuta('img-liso/' + k + ext);
+// Fondos PRESTADOS: un mundo cuyo fondo aún no está dibujado usa el de otro. Al llegar el suyo (con su ancho en img-ancho/), se borra aquí su línea.
+const PP_FONDOS_PRESTADOS = Object.freeze({ 'fondo-colados': 'fondo-feria', 'fondo-archivo': 'fondo-relojes' });
+const ppDibujoRuta = (k, ext = '.png') => ppRuta('img-liso/' + (PP_FONDOS_PRESTADOS[k] || k) + ext);
 function ppCargaUna(k, src, nueva, intento = 1) {
   return new Promise(ok => {
     const im = nueva();

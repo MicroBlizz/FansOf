@@ -65,7 +65,8 @@ function ppRegMundo(x) {
   b.style.setProperty('--burb', ppRegBurbujaDeMundo(x));
   b.innerHTML = `<b class="pp-reg-burb">${x.n}</b><span class="pp-reg-nom">${nombre}</span><span class="pp-reg-pie">${pie}</span>`;
   b.onclick = () => {
-    if (!abierto) { play('select'); PP_REG.aviso = x.estado === 'cerrado' ? tr('Aún no has llegado a este mundo.') : tr('Esta región llega en una próxima actualización.'); ppVentanaRegiones(true); return; }
+    if (!abierto) { play('select'); const aMedias = !!PP_REGIONES[PP_REG.vista - 1].mundos.length;
+      PP_REG.aviso = x.estado === 'cerrado' ? tr('Aún no has llegado a este mundo.') : tr(aMedias ? 'Este mundo llega en una próxima actualización.' : 'Esta región llega en una próxima actualización.'); ppVentanaRegiones(true); return; }
     play('select'); ppCierra();
     PP_CARGA.cuando(PP_CARGA.deMundo(x.m), () => ppMapaVer(x.m, false));   // con los dibujos de ese mundo (js/comun/partida/carga-dibujos.js)
   };

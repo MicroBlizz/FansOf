@@ -8,9 +8,9 @@ const PP_MEC_MEDIR = (() => {
   function jugadas(n, mask, esp, falta, e) {
     const v = [];
     for (let i = 0; i < n * n; i++) {
-      if (!mask[i] || i === PP_MEC.objeto(e)) continue;
+      if (!mask[i] || i === PP_MEC.objeto(e) || !PP_MEC.tocable(e, falta, i)) continue;
       const dir = PP_MEC.direccion(n, mask, e, i);
-      if ((dir ? PP_MEC.camino(n, mask, e, dir).celdas : ppEfecto(n, mask, esp, i)).some(j => falta[j] > 0)) v.push(i);
+      if ((dir ? PP_MEC.camino(n, mask, e, dir).celdas : PP_MEC.alcanza(e, falta, ppEfecto(n, mask, esp, i))).some(j => falta[j] > 0)) v.push(i);
     }
     if (e.tipo === 'tetera' && e.te >= PP_MEC.TE_CHORRO) for (let y = 0; y < n; y++) if (PP_MEC.fila(n, mask, y).some(j => falta[j] > 0)) v.push(-1 - y);
     return v;

@@ -350,6 +350,9 @@ const PP_VIC_MARCOS = Object.freeze({
   'fondo-luna': pvMarco('#c8d0ff', '#5f70c8', 'estrellas', ['f-luna-luna', 'f-luna-farol', 'f-luna-taza']),
   'fondo-cometas': pvMarco('#bfe4ff', '#5a9fe0', 'nubes', ['f-cometas-cometa', 'f-cometas-gaviota', 'f-cometas-concha']),
   'fondo-arbol': pvMarco('#b8e89a', '#5f9f3f', 'luces', ['f-arbol-hoja', 'f-arbol-nido', 'f-arbol-linterna']),
+  // región 6 «Mundo Fans Of» (tarea 744)
+  'fondo-colados': pvMarco('#ffd8a8', '#e8708a', 'luces', ['f-colados-linterna', 'f-colados-carta', 'f-colados-galleta']),
+  'fondo-archivo': pvMarco('#ffc4e1', '#c0608a', 'estrellas', ['f-archivo-sello', 'f-archivo-clip', 'f-archivo-hoja']),
 });
 // el fondo del mundo del nivel `T` (PP_MUNDOS[m].fondo; null si no es un nivel de un mundo): con él se elige el fondo de la victoria.
 // Un nivel del Mundo de Nieve lleva el de la nieve (tarea 1018, de momento en pruebas), no el de la Heladería que le presta las burbujas
@@ -1180,7 +1183,8 @@ function ppRegMundo(x) {
   b.style.setProperty('--burb', ppRegBurbujaDeMundo(x));
   b.innerHTML = `<b class="pp-reg-burb">${x.n}</b><span class="pp-reg-nom">${nombre}</span><span class="pp-reg-pie">${pie}</span>`;
   b.onclick = () => {
-    if (!abierto) { play('select'); PP_REG.aviso = x.estado === 'cerrado' ? tr('Aún no has llegado a este mundo.') : tr('Esta región llega en una próxima actualización.'); ppVentanaRegiones(true); return; }
+    if (!abierto) { play('select'); const aMedias = !!PP_REGIONES[PP_REG.vista - 1].mundos.length;
+      PP_REG.aviso = x.estado === 'cerrado' ? tr('Aún no has llegado a este mundo.') : tr(aMedias ? 'Este mundo llega en una próxima actualización.' : 'Esta región llega en una próxima actualización.'); ppVentanaRegiones(true); return; }
     play('select'); ppCierra();
     PP_CARGA.cuando(PP_CARGA.deMundo(x.m), () => ppMapaVer(x.m, false));   // con los dibujos de ese mundo (js/comun/partida/carga-dibujos.js)
   };
@@ -1438,6 +1442,10 @@ const PP_AGENDA_DATOS = (() => {
       p('mec_bola', 'La bola de nieve', 'i-copo'), p('mec_carrusel', 'El carrusel', 'f-arbol-columpio'),
       p('mec_tetera', 'La tetera', 'i-estrella'),
     ], 'pueblo'),
+    // Mundo Fans Of (región 6, tarea 744): solo en pruebas (ppEsPruebas)
+    cap('fans', 'Mundo Fans Of', 'f-colados-linterna', '#ffc4e1', [
+      p('mec_camuflaje', 'Los colados', 'f-colados-linterna'), p('mec_orden', 'El papeleo', 'f-archivo-sello'),
+    ], 'fans'),
     cap('companeros', 'Compañeros', 'pg-gatito', '#8eeee4', [
       p('amigo', 'Tu amigo', 'sl-osito'), p('saltosGrande', 'Tableros grandes', 'sl-bunny'), p('arcoiris', 'La burbuja arcoíris', 'pg-arcoiris'), p('escondidos', 'Compañeros escondidos', 'sl-bunny'),
       p('equipoToca', 'Tu equipo', 'bi-companeros'), p('equipoLleno', 'Equipo lleno', 'sl-panda'), p('companeroAnima', 'Tu compañero te da pistas', 'sl-becario'),
@@ -1549,6 +1557,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   w50n1: 'Llega al Gran Árbol de las Estaciones.',
   r5_gigante: 'Rescata a Bufandín en el Valle Nevado.',
   mec_bola: 'Entra en el Valle Nevado.', mec_carrusel: 'Entra en la Plaza del Carrusel.', mec_tetera: 'Entra en el Jardín del Té.',
+  mec_camuflaje: 'Entra en la Estación de los Colados.', mec_orden: 'Entra en el Archivo del Papeleo.',
   // los compañeros de rescate del espacio (tarea 747)
   r4_planeta: 'Rescata a Nebulín en la Nebulosa de Algodón.', r4_agujero: 'Rescata al Cadete en la Estación Orbital.',
   retosAgujero: 'Mira los retos de un mundo con agujeros.',
@@ -1714,7 +1723,7 @@ const PP_AGENDA = (() => {
   const R = PP_AGENDA_R;
   const estado = () => R.normaliza(SAVE.agenda);
   // los capítulos que van tras un interruptor (entorno.js): Amigos (bote e invitar) hasta que se abra la tarea 756, y el Espacio Profundo solo en pruebas hasta la tarea 755
-  const ABIERTO = Object.freeze({ bote: () => ppAmigosBote(), espacio: () => ppEsPruebas(), pueblo: () => ppEsPruebas(), pops: () => PP_POPS_JUEGO.activo() });
+  const ABIERTO = Object.freeze({ bote: () => ppAmigosBote(), espacio: () => ppEsPruebas(), pueblo: () => ppEsPruebas(), fans: () => ppEsPruebas(), pops: () => PP_POPS_JUEGO.activo() });
   // y las páginas sueltas de lo que aún es solo de pruebas: el modo Relax (tarea 964), el nivel dorado (966) el tablero del día (963) las excursiones (960) los gorros (965) y la casita (959)
   const PRUEBAS = Object.freeze(['relax', 'crea', 'creaCohete', 'pareja', 'dorado', 'diario', 'excursion', 'traje', 'casita', 'logros']);
   const sinPruebas = c => (ppEsPruebas() || !c.paginas.some(g => PRUEBAS.includes(g.k)) ? c : { ...c, paginas: c.paginas.filter(g => !PRUEBAS.includes(g.k)) });

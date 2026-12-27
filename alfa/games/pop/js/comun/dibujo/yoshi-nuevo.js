@@ -28,6 +28,8 @@ const PP_YOSHI = (() => {
     'luna-nivel': [-0.028, -0.03], 'luna-vs': [-0.017, 0.015],
     'cometas-nivel': [-0.031, -0.033], 'cometas-vs': [0.001, 0.032],
     'arbol-nivel': [-0.012, -0.002], 'arbol-vs': [-0.005, 0.033],
+    'colados-nivel': [-0.014, -0.02], 'colados-vs': [-0.009, 0.034],
+    'archivo-nivel': [0, 0.005], 'archivo-vs': [-0.007, 0.028],
   });
   const ruta = src => (typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(src) : src);   // con su huella o su ?v= (ADR 276); en los tests, sin core, tal cual
   // lo pide la carga en tandas (PP_CARGA.una: no repite lo que ya llegó ni lo que ya baja); sin ella (los tests de esto solo), directo
@@ -75,13 +77,17 @@ const PP_YOSHI = (() => {
     otono: ['bellota', 'calabaza', 'farolillo', 'hoja'], luna: ['farol', 'luna', 'pastel', 'taza'],
     cometas: ['cometa', 'concha', 'gaviota', 'viento'], arbol: ['columpio', 'hoja', 'linterna', 'nido'],
   });
-  const mundos = Object.freeze([...nuevos, ...pixeles, ...profundos, ...estaciones]);   // todos los que traen camino propio: regiones 2 a 5
+  // LA REGIÓN 6 «MUNDO FANS OF» (tarea 744): camino, cositas y marco de los mundos 51 y 52 (herramientas/comfyui/pop/preparar_region6.py); su fondo aún es
+  // prestado (PP_FONDOS_PRESTADOS, js/comun/dibujo/sprites.js). Solo existe en pruebas (js/comun/mundos/regiones/r06-mundo-fans-of.js)
+  const fans = Object.freeze(['colados', 'archivo']);
+  const flotasFans = Object.freeze({ colados: ['brocha', 'carta', 'galleta', 'linterna'], archivo: ['archivador', 'clip', 'hoja', 'sello'] });
+  const mundos = Object.freeze([...nuevos, ...pixeles, ...profundos, ...estaciones, ...fans]);   // todos los que traen camino propio: regiones 2 a 6
   const prueba = { w: null };
   const mundoDe = fondo => String(fondo).replace('fondo-', '');
   // las cositas que flotan de un fondo de la región 2 o 3 ('fondo-prado' → ['f-mariposa', ...]), o [] si no es de ellas
   const flotasDe = fondo => {
     const w = mundoDe(fondo);
-    return flotas[w] || flotasPixel[w] ? (flotas[w] || flotasPixel[w]).map(n => 'f-' + n) : (flotasProf[w] || flotasEst[w] || []).map(n => 'f-' + w + '-' + n);
+    return flotas[w] || flotasPixel[w] ? (flotas[w] || flotasPixel[w]).map(n => 'f-' + n) : (flotasProf[w] || flotasEst[w] || flotasFans[w] || []).map(n => 'f-' + w + '-' + n);
   };
   const piezasDe = w => ['fondo-' + w, ...['suelo', 'adorno-1', 'adorno-2', 'adorno-3', 'nivel', 'vs'].map(s => 'cm-' + w + '-' + s)];
   // los dibujos de un mundo de la región 1 que no están en la lista de siempre (tarea 687): su camino. Son los que SÍ hacen falta: entran en el
@@ -138,7 +144,7 @@ const PP_YOSHI = (() => {
     selva: '#573f1e', desierto: '#919750', volcan: '#834f37', aurora: '#798e8e', tesoro: '#603b21', juguetes: '#6f7056', biblioteca: '#6d211b', arcade: '#5f615e', castillo: '#696969',
     nebulosa: '#938c84', anillos: '#9c9874', meteoritos: '#977d6a', estacion: '#909191', cometa: '#869297', asteroides: '#866968', agujero: '#56867d',
     galaxia: '#988284', 'jardin-estrellas': '#547c67', portal: '#243e5f',
-    nevada: '#6395b5', chocolate: '#8c614b', relojes: '#ac903d', carrusel: '#a98c5f', te: '#a49258', granja: '#af883a', otono: '#a76e36', luna: '#aaa562', cometas: '#ae8655', arbol: '#d0903a',
+    nevada: '#6395b5', chocolate: '#8c614b', relojes: '#ac903d', carrusel: '#a98c5f', te: '#a49258', granja: '#af883a', otono: '#a76e36', luna: '#aaa562', cometas: '#ae8655', arbol: '#d0903a', colados: '#c98aa8', archivo: '#a89a86',
   });
   // el camino de un mundo por su fondo ('fondo-feria' → 'feria'), o null si no tiene
   const camino = fondo => { const w = mundoDe(fondo); return caminos.includes(w) || mundos.includes(w) ? w : null; };
@@ -158,5 +164,5 @@ const PP_YOSHI = (() => {
     if (i % 5 !== 1 && i % 5 !== 3) return null;
     return { n: 1 + (Math.floor(i / 5) * 2 + (i % 5 === 3 ? 1 : 0)) % 3, aparte: 170 + (i % 3) * 12, lado: 78 + (i * 7) % 20, gira: i % 2 === 1 };
   };
-  return Object.freeze({ caminos, nuevos, profundos, estaciones, mundos, bichos, cara, delMundo, opcionalesDe, nocheDe, pideNoche, pide, camino, filo, flotasDe, flotante, adorno, piezasDe, pixeles, probar, probando, fondoMapa, esPixel });
+  return Object.freeze({ caminos, nuevos, profundos, estaciones, fans, mundos, bichos, cara, delMundo, opcionalesDe, nocheDe, pideNoche, pide, camino, filo, flotasDe, flotante, adorno, piezasDe, pixeles, probar, probando, fondoMapa, esPixel });
 })();

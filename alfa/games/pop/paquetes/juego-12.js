@@ -2411,7 +2411,7 @@ const PP_FONDO_ANCHO = (() => {
   const clave = fondo => 'ancho-' + fondo;
   // el dibujo ancho de `fondo` ('fondo-jardin-dificil'), o null mientras no está; la primera vez lo pide
   function de(fondo) {
-    if (!pedidos.has(fondo)) { pedidos.add(fondo); ppCargaUna(clave(fondo), ppRuta(`img-ancho/${fondo}.webp`), () => new Image()); }
+    if (!pedidos.has(fondo)) { pedidos.add(fondo); ppCargaUna(clave(fondo), ppRuta(`img-ancho/${(typeof PP_FONDOS_PRESTADOS === 'object' && PP_FONDOS_PRESTADOS[fondo]) || fondo}.webp`), () => new Image()); }
     return PP_IMG[clave(fondo)] || null;
   }
   return Object.freeze({ de });

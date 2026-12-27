@@ -144,5 +144,8 @@ IDIOMA.add({
   "La bola de nieve": "The snowball",
   "El carrusel": "The carousel",
   "La tetera": "The teapot",
-  "Pueblo de las Estaciones": "Seasons Village"
+  "Pueblo de las Estaciones": "Seasons Village",
+  "Mundo Fans Of": "Fans Of World",
+  "Los colados": "The gatecrashers",
+  "El papeleo": "The paperwork"
 });

@@ -68,6 +68,10 @@ const PP_AGENDA_DATOS = (() => {
       p('mec_bola', 'La bola de nieve', 'i-copo'), p('mec_carrusel', 'El carrusel', 'f-arbol-columpio'),
       p('mec_tetera', 'La tetera', 'i-estrella'),
     ], 'pueblo'),
+    // Mundo Fans Of (región 6, tarea 744): solo en pruebas (ppEsPruebas)
+    cap('fans', 'Mundo Fans Of', 'f-colados-linterna', '#ffc4e1', [
+      p('mec_camuflaje', 'Los colados', 'f-colados-linterna'), p('mec_orden', 'El papeleo', 'f-archivo-sello'),
+    ], 'fans'),
     cap('companeros', 'Compañeros', 'pg-gatito', '#8eeee4', [
       p('amigo', 'Tu amigo', 'sl-osito'), p('saltosGrande', 'Tableros grandes', 'sl-bunny'), p('arcoiris', 'La burbuja arcoíris', 'pg-arcoiris'), p('escondidos', 'Compañeros escondidos', 'sl-bunny'),
       p('equipoToca', 'Tu equipo', 'bi-companeros'), p('equipoLleno', 'Equipo lleno', 'sl-panda'), p('companeroAnima', 'Tu compañero te da pistas', 'sl-becario'),

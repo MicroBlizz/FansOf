@@ -2293,6 +2293,8 @@ const PP_TUTO = {
   mec_carrusel: [{ t: '¡El carrusel gira con cada toque!' }],
   mec_tetera: [{ t: 'Haz pop cerca: la tetera se llena.' }],
   r5_gigante: [{ t: '¡Tu compañero salta a la gigante!' }],
+  mec_camuflaje: [{ t: '¡Se han colado! Haz pop al lado y salen.' }],   // tarea 744: las mecánicas de la región 6
+  mec_orden: [{ t: 'Primero la 1, luego la 2 y luego la 3.' }],
   // la regla de la Pesadilla del Valle Arcoíris (tarea 574, js/comun/mundos/pesadilla-lola.js): la primera vez de cada una; la manita señala una burbuja y brillan las que cambian
   pes_aspa: [{ t: '¡Aspa! Cambian las esquinas, no los lados.', toque: true }],
   pes_grande: [{ t: '¡Aspa grande! Llega a 2 casillas.', toque: true }],

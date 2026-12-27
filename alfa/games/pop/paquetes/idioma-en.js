@@ -890,7 +890,13 @@ IDIOMA.add({
   "Haz pop cerca: la tetera se llena.": "Pop nearby to fill the teapot.",
   "¡Té listo! Toca la tetera": "Tea is ready! Tap the teapot",
   "¡Aún le falta té!": "It needs more tea!",
-  "¡Toca una fila!": "Tap a row!"
+  "¡Toca una fila!": "Tap a row!",
+  "¡Se han colado! Haz pop al lado y salen.": "They sneaked in! Pop next to them.",
+  "Primero la 1, luego la 2 y luego la 3.": "First 1, then 2, then 3.",
+  "¡Cerrada! Primero la {n}.": "Locked! Pop {n} first.",
+  "¡Escondida! Haz pop al lado.": "Hidden! Pop next to it.",
+  "¡Linterna encendida!": "Flashlight on!",
+  "¡Sellada! Ya se puede tocar.": "Stamped! You can pop it now."
 });
 
 ;
@@ -1040,7 +1046,10 @@ IDIOMA.add({
   "La bola de nieve": "The snowball",
   "El carrusel": "The carousel",
   "La tetera": "The teapot",
-  "Pueblo de las Estaciones": "Seasons Village"
+  "Pueblo de las Estaciones": "Seasons Village",
+  "Mundo Fans Of": "Fans Of World",
+  "Los colados": "The gatecrashers",
+  "El papeleo": "The paperwork"
 });
 
 ;
@@ -1173,7 +1182,9 @@ IDIOMA.add({
   "Rescata a Bufandín en el Valle Nevado.": "Rescue Scarfy in Snowy Valley.",
   "Entra en el Valle Nevado.": "Visit Snowy Valley.",
   "Entra en la Plaza del Carrusel.": "Visit Carousel Square.",
-  "Entra en el Jardín del Té.": "Visit the Tea Garden."
+  "Entra en el Jardín del Té.": "Visit the Tea Garden.",
+  "Entra en la Estación de los Colados.": "Visit Gatecrasher Station.",
+  "Entra en el Archivo del Papeleo.": "Visit the Paperwork Archive."
 });
 
 ;
@@ -1526,7 +1537,13 @@ IDIOMA.add({
   "Salta dos veces a las conchas.": "Jumps twice to shells.",
   "Salta antes a la gigante y a los hielos.": "Jumps to the giant and the ice first.",
   "Salta antes a los pétalos y a las burbujeantes.": "Jumps to petals and bubbly ones first.",
-  "Hace pop en la burbuja gigante.": "Pops the giant bubble."
+  "Hace pop en la burbuja gigante.": "Pops the giant bubble.",
+  "Linterna encendida": "Flashlight on",
+  "Al saltar, destapa las escondidas.": "When it jumps, it reveals hidden bubbles.",
+  "Visto bueno": "Stamp of approval",
+  "Al saltar, abre la siguiente cerrada.": "When it jumps, it unlocks the next one.",
+  "Linternín": "Torchy",
+  "Sellín": "Stampy"
 });
 
 ;
@@ -2918,7 +2935,6 @@ IDIOMA.add({
   "Mundo Píxel": "Pixel World",
   "Espacio Profundo": "Deep Space",
   "Isla Tropical": "Tropical Island",
-  "País del Invierno": "Winter Land",
   "Reino de los Cuentos": "Storybook Kingdom",
   "Mercado del Mundo": "World Market",
   "Parque de los Sueños": "Dream Park",
@@ -2960,7 +2976,6 @@ IDIOMA.add({
   "Setos": "Hedges",
   "Gemelas": "Twins",
   "Gigante 2x2": "Giant 2x2",
-  "Dormilonas": "Sleepyheads",
   "Espejo": "Mirror",
   "Color del nivel": "Level color",
   "Saltarina": "Jumper",
@@ -3057,7 +3072,18 @@ IDIOMA.add({
   "Tendera del mercado": "Market seller",
   "Maquinista nocturno": "Night train driver",
   "Piloto de cometas": "Kite pilot",
-  "Rey del Gran Árbol": "King of the Great Tree"
+  "Rey del Gran Árbol": "King of the Great Tree",
+  "Mundo Fans Of": "Fans Of World",
+  "Estación de los Colados": "Gatecrasher Station",
+  "Archivo del Papeleo": "Paperwork Archive",
+  "Una regla por mundo": "One rule per world",
+  "Este mundo llega en una próxima actualización.": "This world is coming in a future update.",
+  "Polizón": "Stowaway",
+  "Yo no he pagado entrada.": "I never bought a ticket.",
+  "Revisor de la estación": "Station inspector",
+  "Formulario": "Paper Form",
+  "Falta una firma.": "A signature is missing.",
+  "Jefe del archivo": "Archive boss"
 });
 
 ;

@@ -127,5 +127,7 @@ IDIOMA.add({
   "Rescata a Bufandín en el Valle Nevado.": "Rescue Scarfy in Snowy Valley.",
   "Entra en el Valle Nevado.": "Visit Snowy Valley.",
   "Entra en la Plaza del Carrusel.": "Visit Carousel Square.",
-  "Entra en el Jardín del Té.": "Visit the Tea Garden."
+  "Entra en el Jardín del Té.": "Visit the Tea Garden.",
+  "Entra en la Estación de los Colados.": "Visit Gatecrasher Station.",
+  "Entra en el Archivo del Papeleo.": "Visit the Paperwork Archive."
 });

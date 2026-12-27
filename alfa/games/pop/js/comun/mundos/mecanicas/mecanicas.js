@@ -1,12 +1,15 @@
-// Fans of Pop · LAS MECÁNICAS DE MUNDO de la región 5 (tarea 1012): la BOLA DE NIEVE (mundo 41), el CARRUSEL (44) y la TETERA (45). Aquí solo las reglas:
-// qué estado llevan y qué hace cada toque sobre `falta` (los golpes que le quedan a cada casilla) y `esp`. Lógica pura: sin azar, reloj, guardado ni pantalla.
-// El nivel lleva `mec` = { tipo, c } (la casilla de la bola, la tetera o el centro del carrusel); la partida, el estado de `nueva(mec)`.
+// Fans of Pop · LAS MECÁNICAS DE MUNDO: la BOLA DE NIEVE (mundo 41), el CARRUSEL (44) y la TETERA (45) de la región 5 (tarea 1012), y el CAMUFLAJE (51) y
+// los EXPEDIENTES EN ORDEN (52) de la región 6. Aquí solo las reglas: qué estado llevan y qué hace cada toque sobre `falta` (los golpes que le quedan a
+// cada casilla) y `esp`. Lógica pura: sin azar, reloj, guardado ni pantalla.
+// El nivel lleva `mec` = { tipo, c } (la casilla de la bola, la tetera o el centro del carrusel; -1 si no hay), y además `ocultas` (camuflaje) o `nums`
+// (orden: las casillas 1, 2 y 3); la partida, el estado de `nueva(mec)`. Las listas del estado no se cambian en el sitio: se sustituyen (vale `copia`).
 // Una jugada es una casilla (>= 0) o, con la tetera llena, un chorro a la fila y (-1 - y), que no gasta toque.
 'use strict';
 const PP_MEC = (() => {
-  const POR_MUNDO = { 0: 'bola', 3: 'carrusel', 4: 'tetera' };   // número del mundo dentro de su región (0 a 9)
+  const POR_REGION = { 5: { 0: 'bola', 3: 'carrusel', 4: 'tetera' }, 6: { 0: 'camuflaje', 1: 'orden' } };   // región → número del mundo dentro de ella (0 a 9)
   const BOLA_GRANDE = 8, TE_MAX = 12, TE_CHORRO = 6, TE_ALCANCE = 2, RADIO = 2;
-  const deMundo = mr => POR_MUNDO[mr] || null;
+  const ESCONDIDAS = [0.08, 0.115, 0.15];   // camuflaje: mínimo, lo que se busca y máximo de casillas escondidas
+  const deMundo = (mr, region = 5) => (POR_REGION[region] || {})[mr] || null;
   // las casillas de la forma a RADIO del centro c (16 como mucho), en el sentido de las agujas del reloj
   function anillo(n, mask, c) {
     const x0 = c % n, y0 = (c - x0) / n, p = [];
@@ -23,17 +26,77 @@ const PP_MEC = (() => {
     const v = [...Array(n * n).keys()].filter(i => tipo === 'carrusel' || mask[i]);
     return v.length ? v.reduce((a, b) => (nota(b) < nota(a) ? b : a)) : -1;
   }
-  // pone la mecánica en un tablero recién armado: la bola y la tetera ocupan su casilla (ahí no hay burbuja). Deja `t.mec`
-  function pon(tipo, t) {
+  // --- camuflaje y orden: dónde salen (depende solo del tablero: mismo tablero, mismas casillas) ---
+  const casillas = mask => [...Array(mask.length).keys()].filter(i => mask[i]);
+  const lejania = (n, a, b) => Math.abs(a % n - b % n) + Math.abs(Math.floor(a / n) - Math.floor(b / n));
+  const vecinas = (n, mask, i) => ppCruz(n, mask, i).filter(j => j !== i);
+  // las casillas del tablero en un orden que sale de sus golpes y sus tipos
+  function baraja({ n, mk, need, esp }) {
+    const semilla = casillas(mk).reduce((h, i) => Math.imul(h ^ (i * 64 + need[i] * 16 + (esp ? esp[i] : 0)), 16777619), n);
+    const clave = i => { const h = Math.imul(semilla ^ (i + 1), 2654435761); return Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; };
+    return casillas(mk).sort((a, b) => clave(a) - clave(b));
+  }
+  // entre el 8 y el 15 % de las casillas, sin juntarse mientras se pueda; siempre queda alguna a la vista
+  function escondidas(t) {
+    const orden = baraja(t), total = orden.length, [min, ideal, max] = ESCONDIDAS.map(p => p * total);
+    const cuantas = Math.min(total - 1, Math.max(1, Math.min(Math.floor(max), Math.max(Math.ceil(min), Math.round(ideal))))), v = [];
+    for (const i of orden) if (v.length < cuantas && v.every(j => lejania(t.n, i, j) > 1)) v.push(i);
+    for (const i of orden) if (v.length < cuantas && !v.includes(i)) v.push(i);
+    return v.sort((a, b) => a - b);
+  }
+  // las tres numeradas: lo más separadas que se pueda (medio tablero; si no caben, se va bajando) y, si las hay, en burbujas sin tipo especial
+  function numeradas(t) {
+    const orden = baraja(t), llano = i => !(t.esp && t.esp[i]), pref = orden.filter(llano).concat(orden.filter(i => !llano(i)));
+    for (let d = Math.max(3, Math.floor(t.n / 2)); d > 0; d--) {
+      const v = [];
+      for (const i of pref) if (v.length < 3 && v.every(j => lejania(t.n, i, j) >= d)) v.push(i);
+      if (v.length === 3) return v;
+    }
+    throw new Error('PP_MEC.pon: el tablero no tiene sitio para orden');
+  }
+  // bola, tetera y carrusel, en su sitio; la bola y la tetera ocupan su casilla (ahí no hay burbuja)
+  function ponObjeto(tipo, t) {
     const c = sitio(tipo, t.n, t.mk);
     if (c < 0) throw new Error('PP_MEC.pon: el tablero no tiene sitio para ' + tipo);
     if (tipo !== 'carrusel') { t.need[c] = 0; t.esp[c] = 0; }
-    t.mec = { tipo, c };
+    return { tipo, c };
   }
-  const nueva = (n, mask, mec) => ({ tipo: mec.tipo, c: mec.c, comido: 0, te: 0, armada: false, aro: mec.tipo === 'carrusel' ? anillo(n, mask, mec.c) : null });
+  const PONE = { camuflaje: t => ({ tipo: 'camuflaje', c: -1, ocultas: escondidas(t) }), orden: t => ({ tipo: 'orden', c: -1, nums: numeradas(t) }) };
+  // pone la mecánica en un tablero recién armado. Deja `t.mec`
+  function pon(tipo, t) { t.mec = PONE[tipo] ? PONE[tipo](t) : ponObjeto(tipo, t); }
+  function nueva(n, mask, mec) {
+    const e = { tipo: mec.tipo, c: mec.c, comido: 0, te: 0, armada: false, aro: mec.tipo === 'carrusel' ? anillo(n, mask, mec.c) : null };
+    if (mec.ocultas) e.ocultas = mec.ocultas.slice();   // las que siguen escondidas
+    if (mec.nums) { e.nums = mec.nums.slice(); e.libres = []; }   // `libres`: las numeradas que ya no exigen orden (sellar)
+    return e;
+  }
   const copia = e => ({ ...e });
-  const objeto = e => (e.tipo === 'carrusel' ? -1 : e.c);
+  const objeto = e => (e.tipo === 'bola' || e.tipo === 'tetera' ? e.c : -1);
   const grande = e => e.comido >= BOLA_GRANDE;
+  // --- orden: cerrada = numerada cuya anterior aún no está a 0 (ni se toca ni recibe golpes) ---
+  const cerradas = (e, falta) => (e.nums ? e.nums.filter((c, k) => k > 0 && !e.libres.includes(c) && falta[e.nums[k - 1]] > 0) : []);
+  // deja de exigir orden la primera numerada cerrada (compañero). Devuelve su casilla o -1
+  function sellar(e, falta) {
+    const [c = -1] = cerradas(e, falta);
+    if (c >= 0) e.libres = e.libres.concat(c);
+    return c;
+  }
+  // --- camuflaje ---
+  // destapa las escondidas que toca: las reventadas, las golpeadas (`tocadas`) y las que tienen al lado una a 0. Si no quedara nada a la vista
+  // por hacer, sale una: nunca hay un tablero sin jugada. Devuelve las destapadas (vale también si `falta` la cambia algo de fuera)
+  function revela(n, mask, falta, e, tocadas = []) {
+    if (!e.ocultas) return [];
+    const sale = i => !falta[i] || tocadas.includes(i) || vecinas(n, mask, i).some(j => !falta[j]);
+    const fuera = e.ocultas.filter(sale), quedan = e.ocultas.filter(i => !fuera.includes(i));
+    if (quedan.length && !falta.some((v, i) => v > 0 && !quedan.includes(i))) fuera.push(quedan.shift());
+    e.ocultas = quedan;
+    return fuera;
+  }
+  function destaparTodas(e) { const v = e.ocultas || []; if (e.ocultas) e.ocultas = []; return v; }
+  // ¿se puede elegir i como toque? ni escondida ni cerrada
+  const tocable = (e, falta, i) => !(e.ocultas && e.ocultas.includes(i)) && !cerradas(e, falta).includes(i);
+  // de lo que alcanza un toque (`ef`), lo que de verdad recibe golpe
+  function alcanza(e, falta, ef) { const no = cerradas(e, falta); return no.length ? ef.filter(j => !no.includes(j)) : ef; }
   // hacia dónde rueda la bola si se toca i: solo las 4 casillas pegadas a ella
   function direccion(n, mask, e, i) {
     if (e.tipo !== 'bola' || i < 0 || !mask[i]) return null;
@@ -58,27 +121,35 @@ const PP_MEC = (() => {
   function gira(aro, listas) {
     for (const l of listas) { const antes = aro.map(i => l[i]); aro.forEach((i, k) => { l[aro[(k + 1) % aro.length]] = antes[k]; }); }
   }
-  // UNA JUGADA. Cambia `falta`, `esp` y el estado `e` en el sitio. `apaga`: el toque de un compañero o una ayuda, que ni empuja la bola ni mueve el carrusel.
-  // Devuelve { pops, grietas, subes, gasta, camino, desde, chorro, gira } o null si la jugada no vale (tocar la bola o la tetera, o un chorro sin té)
-  function juega(n, mask, esp, falta, e, i, apaga = false) {
-    const r = { pops: [], grietas: [], subes: [], gasta: true, camino: null, desde: e.c, chorro: null, gira: false };
-    if (i < 0) {
-      if (e.tipo !== 'tetera' || e.te < TE_CHORRO) return null;
-      r.chorro = -1 - i; r.pops = barre(falta, fila(n, mask, r.chorro)); r.gasta = false; e.te -= TE_CHORRO; e.armada = false;
-      return r;
-    }
-    if (i === objeto(e)) return null;
-    const dir = apaga ? null : direccion(n, mask, e, i);
-    if (dir) {
-      const { celdas, fin } = camino(n, mask, e, dir);
-      r.camino = celdas; r.pops = barre(falta, celdas); e.comido += r.pops.length; e.c = fin;
-      return r;
-    }
-    const hecho = PP_COHETES.aplica(n, mask, esp, falta, ppEfecto(n, mask, esp, i), apaga);
+  // el chorro de té a una fila: solo con la tetera llena; no gasta toque
+  function chorro(n, mask, falta, e, r, y) {
+    if (e.tipo !== 'tetera' || e.te < TE_CHORRO) return null;
+    r.chorro = y; r.pops = barre(falta, fila(n, mask, y)); r.gasta = false; e.te -= TE_CHORRO; e.armada = false;
+    return r;
+  }
+  function rueda(n, mask, falta, e, r, dir) {
+    const { celdas, fin } = camino(n, mask, e, dir);
+    r.camino = celdas; r.pops = barre(falta, celdas); e.comido += r.pops.length; e.c = fin;
+    return r;
+  }
+  // el toque normal de la burbuja i y lo que la mecánica hace después
+  function golpea(n, mask, esp, falta, e, r, i, apaga) {
+    const hecho = PP_COHETES.aplica(n, mask, esp, falta, alcanza(e, falta, ppEfecto(n, mask, esp, i)), apaga);
     r.pops = hecho.pops; r.grietas = hecho.grietas; r.subes = hecho.subes;
     if (e.tipo === 'tetera') e.te = Math.min(TE_MAX, e.te + r.pops.filter(j => cerca(n, j, e.c)).length);
     if (e.tipo === 'carrusel' && !apaga) { gira(e.aro, esp ? [falta, esp] : [falta]); r.gira = true; }
+    r.destapadas = revela(n, mask, falta, e, r.pops.concat(r.grietas));
     return r;
   }
-  return { deMundo, pon, sitio, anillo, nueva, copia, objeto, grande, direccion, camino, fila, gira, juega, BOLA_GRANDE, TE_MAX, TE_CHORRO };
+  // UNA JUGADA. Cambia `falta`, `esp` y el estado `e` en el sitio. `apaga`: el toque de un compañero o una ayuda, que ni empuja la bola ni mueve el carrusel.
+  // Devuelve { pops, grietas, subes, gasta, camino, desde, chorro, gira, destapadas } o null si la jugada no vale (tocar la bola, la tetera, una
+  // escondida o una cerrada, o un chorro sin té)
+  function juega(n, mask, esp, falta, e, i, apaga = false) {
+    const r = { pops: [], grietas: [], subes: [], gasta: true, camino: null, desde: e.c, chorro: null, gira: false, destapadas: [] };
+    if (i < 0) return chorro(n, mask, falta, e, r, -1 - i);
+    if (i === objeto(e) || !tocable(e, falta, i)) return null;
+    const dir = apaga ? null : direccion(n, mask, e, i);
+    return dir ? rueda(n, mask, falta, e, r, dir) : golpea(n, mask, esp, falta, e, r, i, apaga);
+  }
+  return { deMundo, pon, sitio, anillo, nueva, copia, objeto, grande, direccion, camino, fila, gira, juega, cerradas, sellar, revela, destaparTodas, tocable, alcanza, BOLA_GRANDE, TE_MAX, TE_CHORRO };
 })();

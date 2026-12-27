@@ -109,7 +109,7 @@ function ppAplicaAyuda(i) {
   const T = PP_P.T, k = PP_AYUDA.modo;
   if (i < 0 || !T.mask[i]) return;
   if (k === 'mistico') { PP_MIS_JUEGO.aplica(i); return; }   // el toque de un místico elegido (js/comun/misticos/misticos-juego.js)
-  if (k === 'martillo' && !T.up[i]) return;
+  if (k === 'martillo' && (!T.up[i] || (T.mec && ppMecAvisa(T, i)))) return;
   if (!ppGastaAyuda(k)) { PP_AYUDA.modo = null; ppBarraAyudas(); return; }
   PP_AYUDA.modo = null;
   // en PESADILLA hundir una sola burbuja podría dejar el tablero sin solución: el martillo es un toque gratis donde lo pongas y la
@@ -121,7 +121,9 @@ function ppAplicaAyuda(i) {
     for (const j of objetivos) { const r = ppToca(T, j, true); if (!r) break; ppFxToque(T, j, r); ppTrasToque(T, j, r); if (T.hecho) break; }
     ppBarraAyudas(); return;
   }
-  const { pops, grietas } = ppGiganteGolpe(T.n, T.mask, T.esp, T.up, k === 'martillo' ? [i] : ppAlcanceBomba(T, i), k === 'martillo');   // (mundos/regiones/gigante.js)
+  let golpeadas = k === 'martillo' ? [i] : ppAlcanceBomba(T, i);
+  if (T.mec) golpeadas = PP_MEC.alcanza(T.mec, T.up, golpeadas);   // las cerradas de la región 6 no reciben golpes
+  const { pops, grietas } = ppGiganteGolpe(T.n, T.mask, T.esp, T.up, golpeadas, k === 'martillo');   // (mundos/regiones/gigante.js)
   if (k === 'bomba') ppFxImpacto(T, i, true);
   T.pops += pops.length; ppMarcaDentro(!T.d.practica);
   T.hecho = ppResuelto(T);

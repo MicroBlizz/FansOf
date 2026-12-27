@@ -323,5 +323,11 @@ IDIOMA.add({
   "Salta dos veces a las conchas.": "Jumps twice to shells.",
   "Salta antes a la gigante y a los hielos.": "Jumps to the giant and the ice first.",
   "Salta antes a los pétalos y a las burbujeantes.": "Jumps to petals and bubbly ones first.",
-  "Hace pop en la burbuja gigante.": "Pops the giant bubble."
+  "Hace pop en la burbuja gigante.": "Pops the giant bubble.",
+  "Linterna encendida": "Flashlight on",
+  "Al saltar, destapa las escondidas.": "When it jumps, it reveals hidden bubbles.",
+  "Visto bueno": "Stamp of approval",
+  "Al saltar, abre la siguiente cerrada.": "When it jumps, it unlocks the next one.",
+  "Linternín": "Torchy",
+  "Sellín": "Stampy"
 });

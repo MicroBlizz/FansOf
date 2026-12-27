@@ -130,6 +130,7 @@ function ppPintaTablero(c, T, t) {
   for (let i = 0; i < T.up.length && M.pinta('burbujas'); i++) {
     const [cx, cy] = PP_MEC_DIBUJO.centro(g, T, i, t);
     if (T.mask && !T.mask[i]) continue;
+    if (PP_MEC_DIBUJO.tapa(c, T, g, i, cx, cy)) continue;   // región 6: escondida
     if (T.mec && i === PP_MEC.objeto(T.mec)) continue;   // donde está la bola o la tetera no hay burbuja   // los huecos de la forma (corazón, flor…) no llevan burbuja
     if (T.esp && T.esp[i] === PP_ESP.gigante) continue;   // región 5: la pinta entera PP_GIGANTE_DIBUJO
     const up = ppDmUpVisto(T, i);   // la de nata del duelo del jefe, como la doble (js/comun/nim/duelo-manias-pinta.js)

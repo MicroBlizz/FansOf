@@ -1,8 +1,8 @@
 {
- "build": 2116,
- "hash": "1a98cc1",
- "fecha": "2026-12-27T02:29:40Z",
- "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
+ "build": 2117,
+ "hash": "563ede2",
+ "fecha": "2026-12-27T03:16:40Z",
+ "mensaje": "Pop: el pop-it de la portada no queda tapado por el tablero del día y la guirnalda no pisa el título del Mundo de Nieve (tarea 1008 del tablero)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

@@ -1021,7 +1021,7 @@ if (typeof module !== 'undefined') module.exports = ACTUALIZAR_DEV;
 
 ;
 // Fans Of · CAJA NEGRA: la lista de lo que ha pasado justo antes (pantallas, toques, habilidades, errores), en TODOS los juegos.
-// Es una lista circular en memoria (los últimos 100 sucesos). Aquí no se envía nada: la leen el botón «!» de los admins (reporte-prueba.js)
+// Es una lista circular en memoria (los últimos 100 sucesos). Aquí no se envía nada: la leen el botón «!» de admins y alfas (reporte-prueba.js)
 // y, más adelante, el envío automático ante un error. Por eso nada de aquí puede ser personal: solo entra lo que cumple una lista de permitidos.
 // Siempre encendida en todas las copias (release, app, alfa y desarrollo): el flag «caja-negra» se quitó en la tarea 597 (5-12-2026).
 //
@@ -1150,8 +1150,8 @@ const CAPTURA_PANTALLA = (() => {
 ;
 // Fans Of · REPORTE DE PRUEBA: un botón «!» para mandarnos una situación mientras se juega, en CUALQUIER juego.
 //
-// Quién lo ve: solo las cuentas con el rol «admin» (tabla roles), en todos los juegos y en cualquier copia (release, alfa o desarrollo).
-// El servidor lo vuelve a comprobar al recibir el reporte (servidor/102-reportes-prueba-solo-admin.sql).
+// Quién lo ve: solo las cuentas con el rol «admin» o «alfa» (tabla roles), en todos los juegos y en cualquier copia (release, alfa o desarrollo).
+// El servidor lo vuelve a comprobar al recibir el reporte (servidor/353-reportes-prueba-tambien-alfa.sql).
 // Qué manda: la nota del probador, una captura pequeña, los últimos 60 s de recorrido (una muestra por segundo) y lo que el juego
 // quiera contar (dónde está, qué pasa…), más el aparato (pantalla, núcleos, gráfica). Va con su cuenta; no es telemetría, pero
 // igualmente solo sale si tiene encendido «Datos de partida anónimos» (DATOS.activo()).
@@ -1288,17 +1288,18 @@ const REPORTE = (() => {
 .rp-breve{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:99992;background:#7ee04a;color:#20102c;border:3px solid #20102c;border-radius:12px;padding:8px 16px;font:800 18px "Baloo 2",sans-serif;box-shadow:0 3px 0 #20102c}`;
     document.head.appendChild(s);
   }
-  // --- quién: se pregunta al servidor si la cuenta es admin al arrancar y cada vez que cambia la cuenta (entrar, salir)
-  let esAdmin = false, parado = false;
-  async function compruebaAdmin() {
-    let admin = false;
-    if (hayCuenta() && !CUENTA.invitado) { await CUENTA.roles.refrescar(['admin']); admin = CUENTA.roles.tiene('admin'); }   // sin red vale lo recordado; el servidor lo vuelve a comprobar al recibir
-    esAdmin = admin;
-    if (esAdmin) ponBoton(); else quitaBoton();
+  // --- quién: se pregunta al servidor si la cuenta es admin o alfa al arrancar y cada vez que cambia la cuenta (entrar, salir)
+  const ROLES = ['admin', 'alfa'];   // los mismos que acepta el servidor (353)
+  let puede = false, parado = false;
+  async function compruebaRol() {
+    let tiene = false;
+    if (hayCuenta() && !CUENTA.invitado) { await CUENTA.roles.refrescar(ROLES); tiene = ROLES.some(r => CUENTA.roles.tiene(r)); }   // sin red vale lo recordado; el servidor lo vuelve a comprobar al recibir
+    puede = tiene;
+    if (puede) ponBoton(); else quitaBoton();
   }
 
   function ponBoton() {
-    if (boton || !esAdmin || parado) return;
+    if (boton || !puede || parado) return;
     estilo();
     boton = document.createElement('button');
     Object.assign(boton, { id: 'rp-boton', type: 'button', textContent: '!', title: tr_('Reportar una situación'), onclick: abre });
@@ -1314,9 +1315,9 @@ const REPORTE = (() => {
   function parar() { parado = true; quitaBoton(); }
   function traza(muestra) { guarda(trazaJuego, muestra); }
 
-  // sin que el juego haga nada, el botón sale solo (si la cuenta es admin) al terminar de cargar y al cambiar de cuenta
-  if (typeof hook === 'function') hook('cuenta', () => { compruebaAdmin(); });
-  if (typeof NUCLEO !== 'undefined') NUCLEO.alCargar(() => setTimeout(compruebaAdmin, 1500));
+  // sin que el juego haga nada, el botón sale solo (si la cuenta es admin o alfa) al terminar de cargar y al cambiar de cuenta
+  if (typeof hook === 'function') hook('cuenta', () => { compruebaRol(); });
+  if (typeof NUCLEO !== 'undefined') NUCLEO.alCargar(() => setTimeout(compruebaRol, 1500));
 
   return { activar, parar, traza, suceso: (tipo, datos) => { if (typeof CAJA !== 'undefined') CAJA.suceso(tipo, datos); } };
 })();

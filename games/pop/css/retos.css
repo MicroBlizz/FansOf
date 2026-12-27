@@ -27,7 +27,7 @@
 .pp-pasa-reg { margin: 0; text-align: center; font-size: 19px; font-weight: 800; color: #b4532a; }
 .pp-pasa-sellos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 6px; }
 .pp-pasa-sellos .pp-sello:nth-child(10) { grid-column: 2; }
-.pp-sello { position: relative; aspect-ratio: 1; display: grid; place-items: center; }
+.pp-sello { position: relative; aspect-ratio: 1; display: grid; place-items: center; grid-template: 100% / 100%; min-height: 0; }
 .pp-sello-aro { position: absolute; inset: 5%; border-radius: 50%; border: 4px dashed #e3c3a6; }
 .pp-sello-n { font-size: 26px; color: #d1a98a; }
 .pp-sello.pp-si { transform: rotate(var(--r)); }

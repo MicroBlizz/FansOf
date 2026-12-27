@@ -112,13 +112,13 @@ function ppDcMarcaGanadora(T) {
 }
 function ppDcLolaMarca(N, celdas, frase) {
   N.pistaNim = celdas; ppNimPistaLuce(N); play('ppPista');
-  ppFlota(frase, 270, 240, '#3a8ee6');
+  ppFlota(frase, null, 'medio', '#3a8ee6');
 }
 // la Pista (cobra solo si dice algo útil): la jugada entera, lo que falta de ella, que ya está, o que así ya no se gana
 function ppDcPista(T) {
   const N = T.nim, celdas = ppDcPistaCeldas(T);
   if (!celdas) {
-    ppFlota(N.esta.length ? tr('Lola: «Con estas ya no se puede ganar. Prueba Deshacer.»') : tr('Lola: «Ahora no hay jugada segura… ¡a ver si se equivoca!»'), 270, 240, '#ff8a2a');
+    ppFlota(N.esta.length ? tr('Lola: «Con estas ya no se puede ganar. Prueba Deshacer.»') : tr('Lola: «Ahora no hay jugada segura… ¡a ver si se equivoca!»'), null, 'medio', '#ff8a2a');
     return;
   }
   if (!ppPagaPista(N)) return;

@@ -47,26 +47,27 @@ function ppNimToque(i) {
   if (N.regla === 'tramo') { ppDcArrastraEmpieza(T, i); return; }   // el jefe del mundo: se desliza (js/comun/nim/duelo-cruz.js)
   const fila = PP_HAB_D2.grupoDe(T, i);   // la fila, o el trozo de fila si el Cañonazo la ha partido
   const doble = PP_HAB_D3.filaVale(N, fila);   // con la Doble fila armada valen dos filas (null: sin ella, la regla de siempre)
-  if (doble !== null ? !doble : N.motor ? !ppDcPuede(T, i) : N.fila !== null && fila !== N.fila) { ppFlota(N.motor ? ppDcAvisoRegla(N) : tr('¡Solo en la misma fila!'), 270, 240, '#ff6ec7'); play('ppDano'); return; }
+  if (doble !== null ? !doble : N.motor ? !ppDcPuede(T, i) : N.fila !== null && fila !== N.fila) { ppFlota(N.motor ? ppDcAvisoRegla(N) : tr('¡Solo en la misma fila!'), null, 'medio', '#ff6ec7'); play('ppDano'); return; }
   if (!N.esta.length) { if (N.antes === null || N.antes === undefined) N.antes = ppNimGanaT(T); N.inicio = Array.from(T.up); }   // ¿empezabas tu turno ganando? (la de la PRIMERA jugada del turno: con Turbo no se recalcula) y el tablero de entonces
-  N.fila = fila; N.esta.push(i); ppMarcaDentro(true); ppLolaToque(); PP_HAB_D3.anota(N, fila);
+  N.fila = fila; N.esta.push(i); ppMarcaDentro(!T.d.practica); ppLolaToque(); PP_HAB_D3.anota(N, fila);
   T.up[i] = 0; T.pops++;
   ppFxToque(T, i, { pops: [i], grietas: [], subes: [], hecho: false });
   if (ppFilasDuelo(T).every(v => v === 0)) { if (PP_DM.activo(N)) PP_DM.juegaYo(T, N.esta); else ppNimFin(T, false); return; }   // has reventado la última (con manía, lo decide el motor: js/comun/nim/duelo-manias-juego.js)
   ppNimBoton();
 }
 function ppNimListo() {
-  const T = PP_P && PP_P.T, N = T && T.nim; if (!N || N.fin || N.turno !== 'yo' || !N.esta.length) return;
+  const T = PP_P && PP_P.T, N = T && T.nim; if (!N || N.fin || N.turno !== 'yo' || !N.esta.length || PP_PRACTICA.bloqueaBoton(T, 'listo')) return;
   if (PP_DM.activo(N)) { PP_DM.juegaYo(T, N.esta); return; }   // con manía, la jugada entera al motor (js/comun/nim/duelo-manias-juego.js)
   // un error: empezabas ganando y le dejas al rival una posición en la que gana él
   // (con el Turbo armado, vuelves a jugar y el error se mira al acabar la segunda; con una fila cerrada, solo cuentan las jugadas que el rival puede hacer; el error ya no quita estrellas: solo avisa; tarea 798)
   const turbo = PP_HAB_D2.turboArmado(N);
   // con el Lag armado, solo cuentan las jugadas de 2 o más del rival (js/comun/nim/habilidades-duelo-r3.js)
   const conLag = PP_HAB_D3.ganaRival(T, PP_HAB_D2.cierreRival(N)), ganaRival = conLag === null ? PP_HAB_D2.ganaRival(T) : conLag;
-  if (!turbo && N.antes && ganaRival) { N.errores++; ppDcError(N); if (N.errores === 1) ppFlota(tr('Hmm… eso le viene bien'), 270, 240, '#ff8a2a'); }
+  if (!turbo && N.antes && ganaRival) { N.errores++; ppDcError(N); if (N.errores === 1) ppFlota(tr('Hmm… eso le viene bien'), null, 'medio', '#ff8a2a'); }
   if (turbo) { PP_HAB_D3.nuevaJugada(N); PP_HAB_D2.turboJuega(T); return; }
   PP_HAB_D3.finTurno(N);   // el Lag pasa al turno del rival; la Pausa y la Doble fila se acaban
   N.turno = 'rival'; N.fila = null; N.esta = []; N.inicio = null; N.antes = null; N.pistaNim = null; ppNimBoton(); ppBarraAyudas();
+  PP_PRACTICA.pulsado(T);   // en la práctica de una ayuda de duelo, al siguiente paso
   setTimeout(() => ppNimRival(T), 700);
 }
 function ppNimRival(T) {
@@ -82,7 +83,7 @@ function ppNimRival(T) {
   // si abre él la partida (aún no ha reventado nada nadie), lo dice en grande y va más despacio: si no, al leer «Tu turno» ya
   // faltaban burbujas y parecía que las habías reventado tú (tarea #180)
   const abre = !T.pops, r = abre ? PP_CFG.rivalNim.abre : PP_CFG.rivalNim.normal;
-  if (abre) ppFlota(tr('¡Empieza {n}!', { n: tr(ppSlimeDe(N.rival).nombre) }), 270, 240, '#ff8a2a');
+  if (abre) ppFlota(tr('¡Empieza {n}!', { n: tr(ppSlimeDe(N.rival).nombre) }), null, 'medio', '#ff8a2a');
   sitios.slice(0, cuantas).forEach((i, k) => setTimeout(() => ppNimRivalPop(T, i, k === cuantas - 1), r.espera + r.paso * k));
 }
 // la jugada del rival de siempre (flag cerrado): unas cuantas de una fila, perfecta salvo cuando se despista (`fallo`)
@@ -111,6 +112,7 @@ function ppNimRivalPop(T, i, ultima) {
 }
 function ppNimFin(T, gano, soloVentana = false) {
   const N = T.nim;
+  if (T.d.practica) { N.fin = 'gana'; T.hecho = true; ppNimBoton(); PP_PRACTICA.resuelto(T); return; }   // la práctica de una ayuda: ni premio ni récord, al nivel
   if (T.d.esc) { ppEscDueloFin(T, gano); return; }   // el duelo por un compañero escondido acaba a su manera (js/comun/coleccion/escondidos-duelo.js)
   if (gano && !soloVentana && PP_DM.otroAsalto(T)) return;   // el jefazo: ganado el primer asalto, entra el segundo (js/comun/nim/duelo-manias-juego.js)
   if (!soloVentana) {
@@ -139,27 +141,44 @@ function ppNimBoton() {
   const T = PP_P && PP_P.T, N = T && T.nim, b = $pp('#pp-listo'); if (!b) return;
   b.classList.toggle('pp-en-fila', !!N);
   b.hidden = !(N && !N.fin && N.turno === 'yo' && N.esta.length && PP_PANT.actual === 'sala');
+  b.classList.toggle('pp-senala', PP_PRACTICA.senala(T, 'listo'));
 }
 /* ---------- dibujo ---------- */
 // arriba: los corazones y el monedero (los pinta el marcador), el rival con su nombre, el título, de quién es el turno
 // y la regla en dos líneas. Todo grande (tarea #129); lo que no cabe en su sitio encoge.
 function ppMarcadorNim(c, T, t) {
-  const N = T.nim, br = PP_FX.brilla.rival || 0, rival = tr(ppSlimeDe(N.rival).nombre);
-  ppSlimeRepuestoOImagen(c, N.rival, 400, 58 - br * 12, 36, t, 1);   // a la izquierda del botón de pausa
-  ppTextoCabe(c, rival, 400, 106, 24, 130, '#fff', '#3a3a6a');
-  if (!N.barra) for (let k = 0; k < 3; k++) ppEstrella(c, 262 + k * 34, 86, 30, k < ppEstrellas(T));   // sin barra, entre el monedero y el rival (con barra, al lado del tablero: ppPintaFilaNim)
-  ppTextoCabe(c, T.titulo || '', 145, 134, 34, 230, '#ffd64a', '#7a4a8a');
+  const N = T.nim, br = PP_FX.brilla.rival || 0, rival = tr(ppSlimeDe(N.rival).nombre), D = ppSitios(T.n).duelo, R = D.rival;
+  ppSlimeRepuestoOImagen(c, N.rival, R.x, R.y - br * 12, R.r, t, 1);
+  ppTextoCabe(c, rival, R.x, R.nombreY, 24, R.ancho, '#fff', '#3a3a6a');
+  if (!N.barra) for (let k = 0; k < 3; k++) ppEstrella(c, D.estrellas.x + k * D.estrellas.paso, D.estrellas.y, 30, k < ppEstrellas(T));   // sin barra, entre el monedero y el rival (con barra, al lado del tablero: ppPintaFilaNim)
+  ppTextoCabe(c, T.titulo || '', D.titulo.x, D.titulo.y, D.titulo.tam, D.titulo.ancho, '#ffd64a', '#7a4a8a');
   const txt = N.fin ? (N.fin === 'gana' ? tr('¡Ganas!') : tr('¡Gana {n}!', { n: rival })) : N.turno === 'yo' ? tr('Tu turno') : tr('Piensa {n}…', { n: rival });
-  ppTextoCabe(c, txt, 395, 136, 36, 220, N.turno === 'yo' ? '#ffd64a' : '#fff', '#c43a84');
-  ppReglaDuelo(c, 163, 30, '#7a4a8a', '#fff', N.regla, N);
-  ppDmCabecera(c, N, 163 + 52, 30);   // la manía del jefe, debajo (js/comun/nim/duelo-manias-pinta.js)
+  ppTextoCabe(c, txt, D.turno.x, D.turno.y, D.turno.tam, D.turno.ancho, N.turno === 'yo' ? '#ffd64a' : '#fff', '#c43a84');
+  if (D.regla.parte) { ppReglaEnColumna(c, D.regla, [...ppReglaFrases(N.regla, N, '#7a4a8a', '#fff'), ...ppDmFrases(N)]); return; }
+  ppReglaDuelo(c, D.regla, '#7a4a8a', '#fff', N.regla, N);
+  ppDmCabecera(c, N, D.regla, D.regla.y + 52);   // la manía del jefe, debajo (js/comun/nim/duelo-manias-pinta.js)
+}
+// las frases de la regla del duelo, cada una con su color y su borde (con manía en diagonal, la regla dice también la diagonal; con
+// «Al revés», lo de la última burbuja lo dice la manía)
+function ppReglaFrases(regla = 'filas', N = null, col, borde) {
+  const dm = N && N.dm, texto = dm && dm.diagonal ? PP_DC_REGLA_DIAG[regla] : PP_DC_REGLA[regla];
+  const frases = [[tr(texto || PP_DC_REGLA.filas), col, borde]];
+  if (!(dm && dm.mania === 'alreves')) frases.push([tr('¡Pierde quien haga pop en la última!'), col, borde]);
+  return frases;
 }
 // la regla del duelo en dos líneas (tarea #129): arriba en el camino, debajo del tablero en el duelo de la portada
-// (con manía en diagonal, la regla dice también la diagonal; con «Al revés», la segunda línea la dice la manía)
-function ppReglaDuelo(c, y, tam, col, borde, regla = 'filas', N = null) {
-  const dm = N && N.dm, texto = dm && dm.diagonal ? PP_DC_REGLA_DIAG[regla] : PP_DC_REGLA[regla];
-  ppTextoCabe(c, tr(texto || PP_DC_REGLA.filas), 270, y, tam, 480, col, borde);
-  if (!(dm && dm.mania === 'alreves')) ppTextoCabe(c, tr('¡Pierde quien haga pop en la última!'), 270, y + Math.round(tam * 0.86), tam, 480, col, borde);
+function ppReglaDuelo(c, R, col, borde, regla = 'filas', N = null) {
+  ppReglaFrases(regla, N, col, borde).forEach(([s], k) => ppTextoCabe(c, s, R.x, R.y + k * Math.round(R.tam * 0.86), R.tam, R.ancho, col, borde));
+}
+// la regla en poco ancho (el panel apaisado): cada frase en las líneas que pida, con la letra más chica si no caben de alto
+function ppReglaEnColumna(c, R, frases) {
+  let tam = R.tam + 1, lineas, paso;
+  do {
+    tam--; paso = Math.round(tam * 0.82);
+    c.font = `700 ${Math.round(tam * PP_LETRA)}px ${PP_FUENTE}`;
+    lineas = frases.flatMap(([s, col, borde]) => ppPartirLineas(s, R.ancho, x => c.measureText(x).width).map(l => [l, col, borde]));
+  } while (lineas.length * paso > R.alto && tam > 14);
+  lineas.forEach(([l, col, borde], k) => ppTextoCabe(c, l, R.x, R.y + k * paso, tam, R.ancho, col, borde));
 }
 // la burbuja de salida del Teletransporte (js/comun/nim/habilidades-duelo-r3.js), con un aro cian que late
 function ppPintaSalidaTele(c, T, g, t) {

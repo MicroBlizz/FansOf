@@ -65,6 +65,6 @@ function ppDcFranja(c, y, a) {
 // la tarjeta entera, con los pasos entrando uno a uno (f: el fotograma de js/comun/dibujo/cortinilla.js)
 function ppDcPintaTarjeta(c, y, f, t) {
   const v = PP_DC_VS[PP_CORT.regla] || PP_DC_VS.filas;
-  [118, 270, 422].forEach((cx, i) => ppDcPaso(c, v, i, cx, y + 66, f.pasos[i] * f.figuras, t));
+  [118, PP_CORT_CENTRO, 422].forEach((cx, i) => ppDcPaso(c, v, i, cx, y + 66, f.pasos[i] * f.figuras, t));
   ppDcFranja(c, y + 284, f.pasos[2] * f.figuras);
 }

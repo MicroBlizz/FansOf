@@ -44,7 +44,7 @@ function ppPedirMuestra(boton, url) {
   campo.value = url; campo.focus(); campo.select();
 }
 // `copiado`: cómo se avisa de que ya está copiado (el letrero del lienzo de siempre; la raid pasa el suyo, porque su pantalla tapa el lienzo)
-const ppPedirCopiado = () => ppFlota(tr('¡Enlace copiado!'), 270, 300, '#4fc964');
+const ppPedirCopiado = () => ppFlota(tr('¡Enlace copiado!'), null, 'bajo', '#4fc964');
 function ppPedirCopia(boton, url, texto = ppPedirTexto(), copiado = ppPedirCopiado) {
   if (!navigator.clipboard || !navigator.clipboard.writeText) { ppPedirMuestra(boton, url); return; }
   navigator.clipboard.writeText(texto + ' ' + url).then(copiado, () => ppPedirMuestra(boton, url));
@@ -63,7 +63,7 @@ function ppPideAAmigos(boton) {
   boton.disabled = true;
   ppPedirPrepara().then(r => {
     boton.disabled = false;
-    if (!r.ok) { ppFlota(ppCorazonAviso(r.motivo), 270, 300, '#ff8a2a'); return; }
+    if (!r.ok) { ppFlota(ppCorazonAviso(r.motivo), null, 'bajo', '#ff8a2a'); return; }
     boton.textContent = tr('COMPARTIR');
     ppPedirMuestra(boton, r.url);
   });

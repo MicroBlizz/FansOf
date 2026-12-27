@@ -17,22 +17,22 @@ const PP_CAMINO_VIDA = (() => {
   function cuadraditos(x, y, n) { est.saltos.push({ x, y, n, t0: est.t }); }
   function flota(s, x, y, col) { est.textos.push({ s, x, y, col, t0: est.t }); }
   function dice(s, x, y) { est.bocadillo = { s, x, y, t0: est.t }; }
-  // los botones de los lados de la pantalla (ayudas a la izquierda, raid y regalos a la derecha) tapan los bordes: lo de aquí va entre medias
-  const DENTRO = x => Math.max(95, Math.min(445, x));
+  // dónde va cada cosa, en js/comun/disposicion/disposicion-camino-reglas.js; `dentro` la aparta de los botones de los lados
+  const DENTRO = x => ppCamino().dentro(x);
   // 719: dónde asoma la moneda escondida del mundo m (detrás del adorno de su hueco, por fuera), o null si ya la tienes o no hay
   function sitioMoneda(m, N, t) {
     const i = R.sitioMoneda(m, N), a = i >= 0 && PP_YOSHI.adorno(i);
     if (!a || R.encontrada(SAVE.monedasEscondidas, m)) return null;
-    const [x, y] = ppNivelPos(i), ax = Math.max(60, Math.min(480, x > 270 ? x - a.aparte : x + a.aparte)), fuera = ax < 270 ? -1 : 1;
+    const K = ppCamino(), [ax, ay] = K.adorno(i, PP_MAPA.cam, PP_PASO, a.aparte), fuera = K.porFuera(ax);
     const asoma = l => ax + l * a.lado * 0.55, cx = DENTRO(asoma(fuera)) === asoma(fuera) ? asoma(fuera) : DENTRO(asoma(-fuera));   // por fuera; si no cabe, por dentro
-    return { x: cx, y: y - PP_PASO / 2 - a.lado * 0.2 - Math.abs(Math.sin(t * 1.5)) * 8, r: 36 };
+    return { x: cx, y: ay - a.lado * 0.2 - Math.abs(Math.sin(t * 1.5)) * 8, r: 36 };
   }
   // 720: dónde asoma el compañero de rescate del mundo m: al lado de su nivel, hacia el centro y un poco más abajo
   function sitioComp(m) {
     const M = PP_MUNDOS[m], id = (PP_RESCATES[m] || [])[0], l = M && M.amigos[0];
     if (!id || !l) return null;
-    const [x, y] = ppNivelPos(l - 1);
-    return { id, x: DENTRO(x + (x > 270 ? -105 : 105)), y: y + 40 };
+    const [x, y] = ppCamino().companero(ppNivelPos(l - 1));
+    return { id, x, y };
   }
   // antes que los adornos (mapa.js): la moneda escondida, para que el adorno la tape un poco
   // `adornos`: si el camino pinta sus adornos (con el suelo de Yoshi ya cargado); sin ellos la moneda no tiene detrás de qué esconderse
@@ -42,7 +42,7 @@ const PP_CAMINO_VIDA = (() => {
     if (R.esPixel(m)) lola('caminoPixel');   // lo primero que cuenta Lola en un camino píxel
     est.moneda = R.esPixel(m) && !dif && adornos ? sitioMoneda(m, N, t) : null;
     const mo = est.moneda;
-    if (!mo || mo.y < -40 || mo.y > PP_V.H + 40) return;
+    if (!mo || !ppCamino().seVe([mo.x, mo.y], 40)) return;
     PP_TUNEL_DIBUJO.moneda(c, mo.x, mo.y, 26, t); lola('caminoMoneda');
     if (Math.floor(t * 2) % 2) { c.fillStyle = '#ffffff'; c.fillRect(Math.round(mo.x + 14), Math.round(mo.y - 26), 8, 8); }   // un destello que llama la atención
   }
@@ -61,7 +61,7 @@ const PP_CAMINO_VIDA = (() => {
     if (!PP_AHORRO.flotantes()) return;
     c.save(); c.fillStyle = '#ffffff';
     for (let i = 0; i < va; i++) {
-      const [x, y] = ppNivelPos(i); if (y < -60 || y > PP_V.H + 60) continue;
+      const [x, y] = ppNivelPos(i); if (!ppCamino().seVe([x, y], 60)) continue;
       for (const l of R.luces(i, t)) c.fillRect(Math.round(DENTRO(x + l.dx) - l.lado / 2), Math.round(y + l.dy - l.lado / 2), l.lado, l.lado);
     }
     c.restore();
@@ -83,7 +83,7 @@ const PP_CAMINO_VIDA = (() => {
     const b = est.bocadillo; if (!b) return;
     if (t - b.t0 > DICE) { est.bocadillo = null; return; }
     c.save(); c.font = `700 ${Math.round(22 * PP_LETRA)}px ${PP_FUENTE}`;
-    const w = c.measureText(b.s).width + 28, x = Math.max(70, Math.min(470 - w, b.x - w / 2)), y = b.y - 70;
+    const w = c.measureText(b.s).width + 28, x = ppCamino().bocadillo(b.x, w), y = b.y - 70;
     c.fillStyle = '#fffaf2'; c.strokeStyle = '#c43a84'; c.lineWidth = 3;
     c.beginPath(); c.roundRect(x, y, w, 44, 14); c.fill(); c.stroke();
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#5a2a4a'; c.fillText(b.s, x + w / 2, y + 23);
@@ -95,7 +95,7 @@ const PP_CAMINO_VIDA = (() => {
     if (!R.esPixel(m)) { est.comp = null; return; }
     pintaLuces(c, va, t);
     est.comp = dif ? null : sitioComp(m);
-    if (est.comp && est.comp.y > -60 && est.comp.y < PP_V.H + 60) { pintaComp(c, est.comp, !!ppCole().tiene[est.comp.id], t); lola('caminoComp'); }
+    if (est.comp && ppCamino().seVe([est.comp.x, est.comp.y], 60)) { pintaComp(c, est.comp, !!ppCole().tiene[est.comp.id], t); lola('caminoComp'); }
     pintaSaltos(c, t);
   }
   // al final del camino (mapa.js), encima de las barras: el bocadillo y los «+monedas». `libre`: { arriba, abajo }, la franja sin barras (solo ahí valen los toques)
@@ -113,7 +113,7 @@ const PP_CAMINO_VIDA = (() => {
     cuadraditos(s.x, s.y, 10); flota(tr('+{m} monedas', { m: R.PAGA.moneda }), s.x, s.y - 30, '#e09a00');
     dice(tr('¡Moneda escondida {n} de 10!', { n: r.n }), s.x, s.y);
     play('ppPremio');
-    if (r.premio) { SAVE.monedas += R.PAGA.premio; flota(tr('+{m} monedas', { m: R.PAGA.premio }), 270, PP_V.H * 0.45, '#e09a00'); ppTutorial('monedasPixel'); }
+    if (r.premio) { SAVE.monedas += R.PAGA.premio; flota(tr('+{m} monedas', { m: R.PAGA.premio }), ppCamino().premio.x, ppCamino().premio.y, '#e09a00'); ppTutorial('monedasPixel'); }
     ppGuarda();
   }
   // 718: una cosita del fondo revienta: cuadraditos, pop y, a veces, una moneda (tope al día compartido con el tablero)

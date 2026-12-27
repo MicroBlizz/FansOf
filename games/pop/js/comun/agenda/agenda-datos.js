@@ -65,6 +65,8 @@ const PP_AGENDA_DATOS = (() => {
       p('w49n1', 'Las cometas', 'f-cometas-cometa'),
       p('w50n1', 'El CEO del árbol', 'f-arbol-columpio'),
       p('r5_gigante', 'Compañeros de la gigante', 'sl-bufandin'),
+      p('mec_bola', 'La bola de nieve', 'i-copo'), p('mec_carrusel', 'El carrusel', 'f-arbol-columpio'),
+      p('mec_tetera', 'La tetera', 'i-estrella'),
     ], 'pueblo'),
     cap('companeros', 'Compañeros', 'pg-gatito', '#8eeee4', [
       p('amigo', 'Tu amigo', 'sl-osito'), p('saltosGrande', 'Tableros grandes', 'sl-bunny'), p('arcoiris', 'La burbuja arcoíris', 'pg-arcoiris'), p('escondidos', 'Compañeros escondidos', 'sl-bunny'),

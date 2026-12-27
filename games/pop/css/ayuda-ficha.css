@@ -1,0 +1,25 @@
+/* Fans of Pop · LA FICHA DE UNA AYUDA (tarea 1005, js/comun/tienda/ayuda-ficha.js): una bandejita donde el dibujo de la ayuda cae y se ve lo que hace, en bucle de 3 s.
+   Con «reducir movimiento», quieta y ya con el resultado. Y la manita en el botón que pide una práctica guiada (.pp-senala, js/comun/practicas/practica-juego.js). */
+.pp-ficha-ayuda { position: relative; display: grid; grid-template-columns: repeat(var(--lado), 1fr); gap: 4%; width: 168px; height: 168px; margin: 4px auto 10px; padding: 12px; box-sizing: border-box;
+  border-radius: 24px; background: #ffd1ec; box-shadow: inset 0 0 0 4px #ff9ccf; }
+.pp-ficha-ayuda > i { border-radius: 50%; box-sizing: border-box; }
+.pp-ficha-ayuda > i.pp-f-hay { background: radial-gradient(circle at 35% 28%, #fff 0 12%, #ff9ccf 34%, #ff6eb5); box-shadow: 0 3px 0 #d9468f; }
+.pp-ficha-ayuda > i.pp-f-cae { animation: pp-f-cae 3s linear infinite; }
+.pp-ficha-ayuda > i.pp-f-sube { animation: pp-f-cae 3s linear infinite reverse; }
+.pp-ficha-ayuda > i.pp-f-marca { animation: pp-f-marca 3s linear infinite; }
+.pp-f-ico { position: absolute; margin: -28px 0 0 -28px; width: 56px; height: 56px; animation: pp-f-ico 3s ease-in infinite; }
+.pp-f-mas { position: absolute; left: 0; right: 0; top: 50%; margin-top: -34px; text-align: center; font-size: 54px; line-height: 68px; color: #fff; -webkit-text-stroke: 8px #3a8ee6; paint-order: stroke; animation: pp-f-mas 3s ease-out infinite; }
+@keyframes pp-f-cae { 0%, 34% { background: radial-gradient(circle at 35% 28%, #fff 0 12%, #ff9ccf 34%, #ff6eb5); box-shadow: 0 3px 0 #d9468f; transform: none; }
+  38%, 100% { background: #c9568f; box-shadow: inset 0 5px 6px rgba(90, 10, 50, 0.5); transform: scale(0.92); } }
+@keyframes pp-f-marca { 0%, 34% { outline: 0 solid #ffd64a; } 40%, 100% { outline: 6px solid #ffd64a; } }
+@keyframes pp-f-ico { 0% { transform: translateY(-70px) scale(1.2); opacity: 0; } 12% { opacity: 1; } 34% { transform: none; opacity: 1; } 48%, 100% { transform: scale(1.3); opacity: 0; } }
+@keyframes pp-f-mas { 0%, 36% { transform: scale(0.3); opacity: 0; } 46%, 88% { transform: none; opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pp-ficha-ayuda *, .pp-senala::before { animation: none !important; }
+  .pp-f-ico { opacity: 0.85; } .pp-ficha-ayuda > i.pp-f-cae { background: #c9568f; box-shadow: inset 0 5px 6px rgba(90, 10, 50, 0.5); } .pp-ficha-ayuda > i.pp-f-marca { outline: 6px solid #ffd64a; } }
+/* el «?» de la tarjeta suelta de cada ayuda en la tienda */
+.pp-pack .pp-que-hace { position: absolute; left: -6px; top: -10px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #22b8b0; color: #fff; font-weight: 700; font-size: 26px; box-shadow: 0 0 0 3px #fff, 0 5px 0 #14807a; z-index: 2; }
+.pp-packs-ayudas .pp-pack .pp-que-hace { font-size: 26px; }
+/* la manita, en el botón que toca pulsar */
+.pp-senala::before { content: ''; position: absolute; left: 50%; top: -52px; width: 48px; height: 58px; margin-left: -14px; background: var(--pp-img-i-mano, url(../img-liso/i-mano.png)) center / contain no-repeat;
+  animation: pp-bota 0.7s ease-in-out infinite; pointer-events: none; z-index: 2; }
+.pp-ayuda.pp-senala { box-shadow: 0 0 0 6px #ffd64a, 0 6px 0 #e07ab5; }

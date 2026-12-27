@@ -78,8 +78,10 @@ const PP_CORT_PASOS = [
   { texto: 'Pulsa ¡LISTO! y le toca a tu rival', color: '#4aa8f0', burbujas: ['b-cielo-arriba', 'b-cielo-arriba', 'b-cielo-arriba'] },
   { texto: 'Quien haga pop en la última, pierde', color: '#ff6eb5', burbujas: ['b-rosa-arriba'] },
 ];
-const PP_CORT_FLOTA = [{ k: 'f-estrellita', x: 52, y: 196, l: 52 }, { k: 'f-corazon', x: 488, y: 186, l: 48 }, { k: 'f-nube', x: 474, y: 436, l: 66 }];
+const PP_CORT_FLOTA = [{ k: 'f-estrellita', x: 52, y: 196, l: 52 }, { k: 'f-corazon', x: 488, y: 186, l: 48 }, { k: 'f-nube', x: 474, y: 436, l: 66 }];   // `x`, `y`: los de pie
 const PP_CORT_ROSA = '#c43a84';
+// el centro de la cinta y de «Así se gana» en sus medidas de pie: en otra forma se trasladan enteras (`dx`, de la disposición)
+const PP_CORT_CENTRO = 270;
 // una caja redondeada con relleno, borde y sombra de golosina (como las ventanas de Pop)
 function ppCortCaja(c, x, y, w, h, r, relleno, borde, sombra) {
   c.fillStyle = sombra; c.beginPath(); c.roundRect(x, y + 7, w, h, r); c.fill();
@@ -89,12 +91,12 @@ function ppCortBurbuja(c, k, x, y, lado) {
   if (ppDibujaEn(c, k, x, y, lado)) return;
   c.fillStyle = '#ffb3d9'; c.beginPath(); c.arc(x, y, lado / 2, 0, Math.PI * 2); c.fill();
 }
-function ppCortCinta(c, a) {
+function ppCortCinta(c, a, { dx, dy }) {
   if (a <= 0.01) return;
-  c.save(); c.globalAlpha = a; c.translate(0, -(1 - a) * 160);
+  c.save(); c.globalAlpha = a; c.translate(dx, dy - (1 - a) * 160);
   const g = c.createLinearGradient(0, 92, 0, 162); g.addColorStop(0, '#ffb3d9'); g.addColorStop(1, '#ff6eb5');
   ppCortCaja(c, 105, 92, 330, 70, 22, g, '#fff', PP_CORT_ROSA);
-  ppTexto(c, tr(PP_CORT.tipo === 'jefe' ? '¡NIVEL JEFE!' : '¡DUELO!'), 270, 128, 50, '#fff', 'center', PP_CORT_ROSA);
+  ppTexto(c, tr(PP_CORT.tipo === 'jefe' ? '¡NIVEL JEFE!' : '¡DUELO!'), PP_CORT_CENTRO, 128, 50, '#fff', 'center', PP_CORT_ROSA);
   c.restore();
 }
 // cada uno en su cojín, con su nombre debajo: entra deslizándose desde su lado y luego respira despacito
@@ -110,12 +112,13 @@ function ppCortFigura(c, id, nombre, x, lado, a, t) {
 }
 // cada panel entra desde su lado con la entrada de su perfil (PP_ADORNOS.entrada: normal, de un salto, girando o en una nube; nodo n8);
 // el de la derecha respira un poco desfasado
-const PP_CORT_PANEL = Object.freeze({ y: 172, w: 232, h: 290, x: Object.freeze([16, 292]) });
-function ppCortPanel(c, p, lado, a, t) {
+const PP_CORT_PANEL = Object.freeze({ w: 232, h: 290 });
+// `sitio`: su esquina; `escala`: en apaisado van algo más pequeños (los dos, de la disposición)
+function ppCortPanel(c, p, lado, a, t, sitio, escala) {
   if (a <= 0.01 || !p) return;
-  const { y, w, h } = PP_CORT_PANEL, x = PP_CORT_PANEL.x[lado < 0 ? 0 : 1], e = PP_ADORNOS.entrada(p.perfil.entrada, a);
+  const { w, h } = PP_CORT_PANEL, e = PP_ADORNOS.entrada(p.perfil.entrada, a);
   c.save(); c.globalAlpha = Math.min(1, a * 1.6);
-  c.translate(x + w / 2 + lado * e.dx, y + h / 2 + e.dy); c.rotate(lado * e.giro); c.scale(e.escala, e.escala);
+  c.translate(sitio.x + w * escala / 2 + lado * e.dx, sitio.y + h * escala / 2 + e.dy); c.scale(escala, escala); c.rotate(lado * e.giro); c.scale(e.escala, e.escala);
   if (p.perfil.entrada === 'nube') ppCortNube(c, w, h, a);
   if (p.perfil.entrada === 'giro') ppCortEntradaImg(c, 'en-estrellitas', 0, 0, w * 1.25, 1 - a);   // la estela mientras gira
   ppPerfilPanel(c, p.perfil, p.cat, p.nombre, -w / 2, -h / 2, w, h, t + (lado > 0 ? 1.3 : 0));
@@ -135,17 +138,17 @@ function ppCortNube(c, w, h, a) {
   for (const [x, r] of [[-0.32, 0.2], [0, 0.27], [0.32, 0.2]]) { c.beginPath(); c.arc(x * w, h / 2 + 4, r * w, 0, Math.PI * 2); c.fill(); c.stroke(); }
   c.restore();
 }
-function ppCortVs(c, escala, y = 262) {
+function ppCortVs(c, escala, x, y) {
   if (escala <= 0.01) return;
-  c.save(); c.translate(270, y); c.scale(escala, escala);
+  c.save(); c.translate(x, y); c.scale(escala, escala);
   ppCortBurbuja(c, 'b-rosa-arriba', 0, 0, 112);
   ppTexto(c, 'VS', 0, 2, 58, '#fff', 'center', PP_CORT_ROSA);
   c.restore();
 }
-function ppCortFlotantes(c, a, t) {
+function ppCortFlotantes(c, a, t, sitios) {
   if (a <= 0.01) return;
   c.save(); c.globalAlpha = a * 0.95;
-  PP_CORT_FLOTA.forEach((f, i) => ppCortBurbuja(c, f.k, f.x, f.y + Math.sin(t * 1.6 + i * 2) * 6, f.l));
+  PP_CORT_FLOTA.forEach((f, i) => { const s = sitios ? sitios[i] : f; ppCortBurbuja(c, f.k, s.x, s.y + Math.sin(t * 1.6 + i * 2) * 6, f.l); });
   c.restore();
 }
 function ppCortFila(c, p, num, y, a) {
@@ -163,28 +166,30 @@ function ppCortFila(c, p, num, y, a) {
 const PP_CORT_TARJETA_ALTO = 340;
 const ppCortTarjetaY = H => Math.max(470, Math.round(H * 0.49));
 // la tarjeta «Así se gana» con las tres filas, que van entrando una a una
-function ppCortTarjeta(c, y, f, t) {
+function ppCortTarjeta(c, dx, y, f, t) {
   if (f.figuras <= 0.01) return;
+  c.save(); c.translate(dx, 0);
   c.save(); c.globalAlpha = f.figuras; c.translate(0, (1 - f.figuras) * 80);
   ppCortCaja(c, 34, y, 472, PP_CORT_TARJETA_ALTO, 30, '#fff8fc', '#ff9ccf', 'rgba(196,58,132,0.3)');
-  ppTexto(c, tr('Así se gana'), 270, y + 48, 38, '#e0468f', 'center', '#fff');
+  ppTexto(c, tr('Así se gana'), PP_CORT_CENTRO, y + 48, 38, '#e0468f', 'center', '#fff');
   c.restore();
-  if (PP_CORT.regla) { ppDcPintaTarjeta(c, y, f, t); return; }   // los duelos nuevos: tres mini tableros y la barra (js/comun/nim/duelo-cruz-vs.js)
-  PP_CORT_PASOS.forEach((p, i) => ppCortFila(c, p, i + 1, y + 118 + i * 86, f.pasos[i] * f.figuras));
+  if (PP_CORT.regla) ppDcPintaTarjeta(c, y, f, t);   // los duelos nuevos: tres mini tableros y la barra (js/comun/nim/duelo-cruz-vs.js)
+  else PP_CORT_PASOS.forEach((p, i) => ppCortFila(c, p, i + 1, y + 118 + i * 86, f.pasos[i] * f.figuras));
+  c.restore();
 }
 function ppPintaCortinilla(c, t) {
   if (!PP_CORT.activa) return;
-  const f = PP_CORTINILLA.fotograma(PP_CORT.t, PP_CORT.salida), H = PP_V.H;
-  c.fillStyle = `rgba(255,232,243,${0.93 * f.panel})`; c.fillRect(0, 0, 540, H);   // el velo rosa: el fondo del mundo se intuye detrás
-  ppCortFlotantes(c, f.figuras, t);
-  ppCortCinta(c, f.etiqueta);
+  const f = PP_CORTINILLA.fotograma(PP_CORT.t, PP_CORT.salida), H = PP_V.H, D = ppSitios(3).duelo.cortina;
+  c.fillStyle = `rgba(255,232,243,${0.93 * f.panel})`; c.fillRect(0, 0, PP_V.W, H);   // el velo rosa: el fondo del mundo se intuye detrás
+  ppCortFlotantes(c, f.figuras, t, D.flota);
+  ppCortCinta(c, f.etiqueta, D.cinta);
   if (PP_CORT.yo) {   // el VS con perfiles (tarea #41): un panel por jugador y el VS entre los dos
-    ppCortPanel(c, PP_CORT.yo, -1, f.figuras, t); ppCortPanel(c, PP_CORT.otro, 1, f.figuras, t);
-    ppCortVs(c, f.vs, PP_CORT_PANEL.y + PP_CORT_PANEL.h / 2);
+    ppCortPanel(c, PP_CORT.yo, -1, f.figuras, t, D.yo, D.escala); ppCortPanel(c, PP_CORT.otro, 1, f.figuras, t, D.otro, D.escala);
+    ppCortVs(c, f.vs, D.vs.x, D.vs.y);
   } else {
     ppCortFigura(c, 'lola', tr('Tú'), 125, -1, f.figuras, t);
     ppCortFigura(c, PP_CORT.rival, tr(ppSlimeDe(PP_CORT.rival).nombre), 415, 1, f.figuras, t);
-    ppCortVs(c, f.vs);
+    ppCortVs(c, f.vs, D.vs.x, 262);
   }
-  ppCortTarjeta(c, ppCortTarjetaY(H), f, t);
+  ppCortTarjeta(c, D.tarjeta.dx, D.tarjeta.y === null ? ppCortTarjetaY(H) : D.tarjeta.y, f, t);
 }

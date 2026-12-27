@@ -49,7 +49,9 @@ function ppExplicaAbre(k) {
   const est = (ppCole().tiene[id] || { est: 1 }).est;
   const c = ppPulsarAyuda(id, T) || PP_EXPLICA.cuando(ppFxNivel(id), { lo: T.lo, usado: !!T.habP && !ppHabLeQueda(T, id), veces: PP_HAB.usosDe(ppFxDe(id), PP_HAB_USOS_LO), carga: PP_P.carga[id] });
   const b = document.createElement('div');
-  b.id = 'pp-explica'; b.style.top = Math.round(y - 50 * ppEscalaEquipo()) + 'px'; b.style.setProperty('--pp-flecha', Math.round(x) + 'px');
+  const top = Math.round(y - 50 * ppEscalaEquipo()), E = ppSitios(T.n).equipo;
+  b.id = 'pp-explica'; b.style.top = top + 'px'; b.style.setProperty('--pp-flecha', Math.round(x) + 'px');
+  if (E.globo) b.style.setProperty('--pp-parte', E.globo(top));   // en columna sale a la izquierda del hueco (css/apaisado.css)
   b.innerHTML = `<h3>${tr(d.pasiva)} <span class="pp-explica-modo">${tr(T.lo ? 'Pesadilla' : T.nim ? 'Duelos' : 'Niveles')}</span></h3>
     <p><b>${tr(d.nombre)}</b> <span class="pp-explica-est">${'★'.repeat(est)}<i>${'★'.repeat(5 - est)}</i></span></p>
     <p>${c.hace ? tr(c.hace.texto, c.hace.datos) : tr(d.texto)}</p>

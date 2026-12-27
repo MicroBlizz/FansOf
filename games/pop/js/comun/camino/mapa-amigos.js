@@ -4,17 +4,20 @@
 // · ppAmigosMapaPuestos(grupos, posDe, hasta): lo PURO (dónde va cada cara respecto al nivel y a qué lado); sin dibujo ni globales del juego.
 // · Cada personaje se dibuja una vez en un canvas pequeño (ppAmigosMapaCara) para no repintar el compañero entero cada fotograma. No reciben toques.
 'use strict';
-const PP_AMIGOS_MAPA = Object.freeze({ cara: 34, paso: 30, hueco: 68, mitad: 270, porNivel: 3, nombreMax: 14, anchoNombre: 120, fuera: 90 });   // el nombre entero (14 letras, como en amigos-reglas.js); si no cabe en anchoNombre, la letra encoge (reporte 105)
+const PP_AMIGOS_MAPA = Object.freeze({ cara: 34, paso: 30, hueco: 68, porNivel: 3, nombreMax: 14, anchoNombre: 120, fuera: 90 });   // el nombre entero (14 letras, como en amigos-reglas.js); si no cabe en anchoNombre, la letra encoge (reporte 105)
 const ppAmigosMapaCaches = new Map();   // personaje -> { cv, veces, hasta }
-// puestos de las caras: grupos = [{ nivel, codigos }] (PP_AMIGOS_REGLAS.carasMapa), posDe(nivel) = [x, y] del centro; hasta = alto de la pantalla.
-// Van al lado del centro del camino que tiene más sitio, apiladas en vertical; el nombre solo si hay una sola cara.
-function ppAmigosMapaPuestos(grupos, posDe, hasta) {
+// puestos de las caras: grupos = [{ nivel, codigos }] (PP_AMIGOS_REGLAS.carasMapa), posDe(nivel) = [x, y] del centro; hasta = alto de la pantalla;
+// mitad = el centro del camino; camino = su disposición (dónde va cada cara y si el nivel se ve). El nombre, solo si hay una sola cara.
+function ppAmigosMapaPuestos(grupos, posDe, hasta, mitad = PP_DISPOSICION.camino({}).cx, camino = PP_DISPOSICION.camino({})) {
   const K = PP_AMIGOS_MAPA, puestos = [];
   for (const g of grupos) {
-    const [x, y] = posDe(g.nivel);
-    if (!(y > -K.fuera && y < hasta + K.fuera)) continue;
-    const lado = x < K.mitad ? -1 : 1, n = g.codigos.length;
-    g.codigos.forEach((codigo, k) => puestos.push({ codigo, nivel: g.nivel, x: x + lado * K.hueco, y: y - 6 + (k - (n - 1) / 2) * K.paso, nombre: n === 1 }));
+    const pos = posDe(g.nivel);
+    if (!camino.amigoVisto(pos, K.fuera, hasta)) continue;
+    const n = g.codigos.length;
+    g.codigos.forEach((codigo, k) => {
+      const [x, y] = camino.amigo(pos, k, n, mitad, K.hueco, K.paso);
+      puestos.push({ codigo, nivel: g.nivel, x, y, nombre: n === 1 });
+    });
   }
   return puestos;
 }
@@ -45,7 +48,7 @@ function ppAmigosMapaPinta(c, puestos, porCodigo) {
     c.drawImage(ppAmigosMapaCara(ppAmigosMapaPersonaje(a)), p.x - lado / 2, p.y - lado / 2);
     const nombre = p.nombre && a ? ppAmigosMapaCorto(a.nombre) : '';
     const medio = PP_AMIGOS_MAPA.anchoNombre / 2;
-    if (nombre) ppTextoCabe(c, nombre, Math.max(medio, Math.min(540 - medio, p.x)), p.y + lado / 2 + 2, 16, PP_AMIGOS_MAPA.anchoNombre, '#fff', '#c43a84');
+    if (nombre) ppTextoCabe(c, nombre, ppCamino().nombreAmigo(p.x, medio), p.y + lado / 2 + 2, 16, PP_AMIGOS_MAPA.anchoNombre, '#fff', '#c43a84');
   }
 }
 function ppPintaAmigosMapa(c, m, dif, t) {
@@ -55,7 +58,7 @@ function ppPintaAmigosMapa(c, m, dif, t) {
   if (!l || !Array.isArray(l.amigos) || !l.amigos.length) return;
   const grupos = PP_AMIGOS_REGLAS.carasMapa(l.amigos, m, PP_AMIGOS_MAPA.porNivel);
   const N = PP_MUNDOS[m].niveles;
-  const puestos = ppAmigosMapaPuestos(grupos.filter(g => g.nivel < N), ppNivelPos, PP_V.H);
+  const puestos = ppAmigosMapaPuestos(grupos.filter(g => g.nivel < N), ppNivelPos, PP_V.H, ppCamino().cx, ppCamino());
   ppAmigosMapaPinta(c, puestos, new Map(l.amigos.map(a => [a.codigo, a])));
 }
 if (typeof module !== 'undefined') module.exports = { ppAmigosMapaPuestos, ppAmigosMapaCorto, ppAmigosMapaPersonaje };

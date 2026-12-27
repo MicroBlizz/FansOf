@@ -1,4 +1,4 @@
-// Fans Of · paquete paquetes/portada-4.js (construir, ADR 276): 26 archivos; la tabla de líneas va en paquetes/portada-4.js.lineas.json
+// Fans Of · paquete paquetes/portada-4.js (construir, ADR 276): 28 archivos; la tabla de líneas va en paquetes/portada-4.js.lineas.json
 // Fans Of · LA PORTADA · qué marcas lleva cada tarjeta tras los cambios de /gestion → Juegos (ADR 203). Regla pura: sin pantalla, almacenamiento ni red.
 // La usa biblioteca/portada-juegos.js. Cada tarjeta se describe con lo que dice el repo en su <section> de index.html:
 //   { id, tipo: 'Prototipo'|'Archivo', favorito, archivo: texto de data-archivo, alfa: lleva data-alfa }.
@@ -2085,4 +2085,78 @@ const JUGADOS = (() => {
   document.addEventListener('votos:cambio', () => { if (montado) repintarAcciones(); });
   document.addEventListener('portada:recolocada', () => { if (montado) { juegos = leerJuegos(); pintar(); } });
   aplicar();
+})();
+
+;
+// Fans Of · LA PORTADA CORTA · las reglas (tarea 1001): qué enlaces abren la biblioteca entera y qué novedades se enseñan. Sin pantalla ni red.
+'use strict';
+const PORTADA_PRINCIPAL_REGLA = (() => {
+  // los apartados que se ven siempre: un enlace a cualquier otro (#biblioteca, #catalogo, #g-pop…) abre la biblioteca
+  const A_LA_VISTA = ['', 'inicio', 'principales', 'novedades', 'lo-ultimo', 'quienes', 'cuenta', 'legal', 'comunidad'];
+  const PRINCIPALES = ['g-pop', 'g-rumble', 'g-rouflage', 'g-karts'];
+  const abre = hash => !A_LA_VISTA.includes(String(hash || '').replace(/^#/, ''));
+
+  // la primera frase de una nota, sin etiquetas: «MUNDO DE NIEVE: ha llegado la Navidad.»
+  const frase = nota => {
+    const limpia = String(nota).replace(/<[^>]*>/g, '');
+    const fin = limpia.search(/[.!?](\s|$)/);
+    return fin < 0 ? limpia : limpia.slice(0, fin + 1);
+  };
+
+  // el relleno que llevan todos los juegos a la vez no es una novedad de ninguno
+  const RELLENO = /MEJORAS POR DENTRO/;
+
+  // Las `cuantas` notas más recientes de los juegos principales: resumen y fechas son novedades/resumen.json y fechas.json; ingles, resumen-en.json o null
+  function novedades(resumen, fechas, ingles, cuantas = 3) {
+    const reciente = id => fechas[id.slice(2)] || '';
+    const juegos = PRINCIPALES.filter(id => !resumen.juegos[id]?.alfa).sort((a, b) => reciente(b).localeCompare(reciente(a)));
+    const notas = juegos.flatMap(id => (resumen.juegos[id]?.ultima?.real || []).filter(es => !RELLENO.test(es))
+      .map(es => ({ juego: id.slice(2), texto: frase(ingles?.[id]?.[es] || es) })));
+    return notas.slice(0, cuantas);
+  }
+  return { abre, frase, novedades };
+})();
+if (typeof module !== 'undefined') module.exports = PORTADA_PRINCIPAL_REGLA;
+
+;
+// Fans Of · LA PORTADA CORTA (tarea 1001): esconde el destacado y la biblioteca hasta que se piden (botón o enlace) y pinta las últimas novedades
+// de los juegos principales. Reglas, en portada-principal-regla.js; estilo, en portada-principal.css. Sin JavaScript se ve todo.
+'use strict';
+(() => {
+  const raiz = document.documentElement, boton = document.getElementById('pp-todos');
+  const abrir = () => {
+    if (!raiz.classList.contains('portada-corta')) return;
+    raiz.classList.remove('portada-corta');
+    boton.setAttribute('aria-expanded', 'true');
+    boton.hidden = true;
+    window.dispatchEvent(new Event('resize'));   // el carrusel y las filas se midieron escondidos
+  };
+  raiz.classList.add('portada-corta');
+  if (PORTADA_PRINCIPAL_REGLA.abre(location.hash)) abrir();
+  boton.addEventListener('click', () => { abrir(); document.getElementById('destacado').scrollIntoView(); });
+  // en captura: antes de que el propio enlace intente bajar hasta un apartado escondido
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#"]');
+    if (a && PORTADA_PRINCIPAL_REGLA.abre(a.getAttribute('href'))) abrir();
+  }, true);
+  document.addEventListener('portada:abrir', abrir);   // las guías de CrazyBunny señalan cosas de la biblioteca
+  window.addEventListener('hashchange', () => { if (PORTADA_PRINCIPAL_REGLA.abre(location.hash)) abrir(); });
+
+  const ingles = NUCLEO.idioma === 'en';
+  if (ingles) document.querySelectorAll('img[data-en-src]').forEach(i => { i.src = i.dataset.enSrc; });
+  const trae = ruta => fetch(ruta).then(r => { if (!r.ok) throw new Error(`${ruta}: ${r.status}`); return r.json(); });
+  Promise.all([trae('novedades/resumen.json'), trae('novedades/fechas.json'), ingles ? trae('novedades/resumen-en.json') : null])
+    .then(([resumen, fechas, en]) => {
+      const notas = PORTADA_PRINCIPAL_REGLA.novedades(resumen, fechas, en);
+      if (!notas.length) return;
+      document.getElementById('pp-novedades').replaceChildren(...notas.map(n => {
+        const p = document.createElement('p'), b = document.createElement('b');
+        b.textContent = `Fans of ${n.juego[0].toUpperCase()}${n.juego.slice(1)} · `;
+        p.translate = false;
+        p.append(b, n.texto);
+        return p;
+      }));
+      document.getElementById('lo-ultimo').hidden = false;
+    })
+    .catch(e => console.warn('portada: no se han podido pintar las novedades', e));
 })();

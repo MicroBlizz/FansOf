@@ -56,6 +56,7 @@ function ppEscEntra(T, d) {
   const i = comp ? ppEscSitio(T, az) : -1;
   ppEscFicha(pend, i < 0 ? null : comp, d, dev);
   if (i < 0) return;
+  if (ppEscHayTrans()) PP_TRANS.prepara();   // los dibujos de la transición, ya pedidos cuando se toque
   const lleno = !comp.nuevo && PP_ESC.progreso(ppCole().tiene[comp.id]).lleno;   // ya al máximo: otro repetido solo da monedas
   T.esc.brillo = { i, id: comp.id, nuevo: comp.nuevo, lleno, ganado: false, salto: null, ido: null, dato: pend.dato || null };
   if (!pend.dato && !dev) { pend.dato = PP_ESC_DATOS.nueva(comp, lleno, d, ppEscMomento(d)); T.esc.brillo.dato = pend.dato; ppGuarda(); }
@@ -79,12 +80,23 @@ function ppEscGasta(T) { T.esc.gastada = true; ppEscGuardado().pend = null; ppGu
 // antes de un toque tuyo (ppToque, js/comun/partida/toque.js; también el que coloca el martillo o la bomba): apunta dónde ha sido la primera
 // acción y, si es la burbuja de un compañero nuevo o de un repetido que aún sirve, abre su ventana y el toque no llega al tablero (true)
 function ppEscAntesDeToque(T, i) {
+  if (ppEscHayTrans() && PP_TRANS.activa()) return true;   // mientras pasa la transición no llega ningún toque al tablero (tarea 1010)
   const e = T.esc; if (!e || e.gastada) return false;
   e.toque = i;
   const que = PP_ESC.primera(e.brillo, i);
   if (que !== 'duelo' && que !== 'repetido') return false;
-  ppEscVentanaLucha(T, e.brillo);   // js/comun/coleccion/escondidos-duelo.js
+  ppEscAbreLucha(T, e.brillo);
   return true;
+}
+// ¿sale la transición? Solo en pruebas (y donde esté cargado el dibujo: los tests cargan las reglas sin él)
+const ppEscHayTrans = () => typeof PP_TRANS === 'object' && ppEsPruebas();
+// la ventana del duelo (ppEscVentanaLucha, js/comun/coleccion/escondidos-duelo.js). En pruebas entra tras la transición a combate de los
+// pops (tarea 1010), con sus cuatro formas por turnos (SAVE.brillo.forma); si mientras tanto se ha salido del nivel, no se abre
+function ppEscAbreLucha(T, b) {
+  if (!ppEscHayTrans()) { ppEscVentanaLucha(T, b); return; }
+  const g = ppEscGuardado(), n = g.forma || 0;
+  g.forma = (n + 1) % PP_TRANS_R.FORMAS.length; ppGuarda();
+  PP_TRANS.lanza(n, () => { if (PP_P && PP_P.T === T && PP_PANT.actual === 'sala') ppEscVentanaLucha(T, b); });
 }
 // tras la primera acción del nivel (ppTrasToque, js/comun/partida/toque.js): gasta la tirada; si era la burbuja (con uno ya al máximo), te lo da;
 // si era cualquier otra cosa, la burbuja se escapa. Lo que pase después ya no cuenta
@@ -98,7 +110,7 @@ function ppEscTrasToque(T, r) {
 // la burbuja se escapa: deja de brillar con un «puf» y se dice (la burbuja de debajo sigue ahí, normal)
 function ppEscSeVa(b) {
   b.ido = { t0: null };
-  ppFlota(tr('¡La burbuja arcoíris se ha escapado!'), 270, 240, '#ff6ec7'); play('ppEscapa');
+  ppFlota(tr('¡La burbuja arcoíris se ha escapado!'), null, 'medio', '#ff6ec7'); play('ppEscapa');
 }
 // el compañero sale de un salto con chispas pastel y se gana con su aviso («¡Nuevo compañero: X!» o «+1 X repetido»). También lo
 // captura así la red (js/comun/coleccion/escondidos-duelo.js)

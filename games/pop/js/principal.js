@@ -3,18 +3,23 @@
 'use strict';
 
 function ppAjusta() {
-  const bw = document.body.clientWidth, bh = document.body.clientHeight, estrecho = bw < 600, pad = estrecho ? 0 : 24;
-  const LH = estrecho ? clamp(Math.round((540 * bh) / Math.max(1, bw)), 960, 1170) : 960;
-  let w = bw - pad * 2, h = (w * LH) / 540;
-  if (h > bh - pad * 2) { h = bh - pad * 2; w = (h * 540) / LH; }
-  w = Math.max(200, Math.floor(w)); h = Math.floor((w * LH) / 540);
+  const forma = PP_APAISADO.ahora(), bw = document.body.clientWidth, bh = document.body.clientHeight, estrecho = bw < 600;
+  const pad = estrecho || forma === 'apaisada' ? 0 : 24;   // apaisado llena la ventana: sin margen ni marco de móvil
+  const { W: LW, H: LH } = PP_DISPOSICION.lienzo({ forma, estrecho, bw, bh });   // lo que mide el lienzo (js/comun/disposicion/disposicion-reglas.js)
+  const cambia = forma !== PP_V.forma || (forma === 'apaisada' && (LW !== PP_V.W || LH !== PP_V.H));
+  PP_V.forma = forma;
+  let w = bw - pad * 2, h = (w * LH) / LW;
+  if (h > bh - pad * 2) { h = bh - pad * 2; w = (h * LW) / LH; }
+  w = Math.max(200, Math.floor(w)); h = Math.floor((w * LH) / LW);
   PP_ESCENARIO.style.width = w + 'px'; PP_ESCENARIO.style.height = h + 'px';
-  PP_V.H = LH; PP_V.sc = w / 540; PP_V.dpr = PP_AHORRO.densidad(Math.min(window.devicePixelRatio || 1, 3));   // con «Ahorro de batería», 1,5 como mucho (js/comun/partida/ahorro-juego.js)
+  PP_V.W = LW; PP_V.H = LH; PP_V.sc = w / LW; PP_V.dpr = PP_AHORRO.densidad(Math.min(window.devicePixelRatio || 1, 3));   // con «Ahorro de batería», 1,5 como mucho (js/comun/partida/ahorro-juego.js)
   PP_CV.width = Math.round(w * PP_V.dpr); PP_CV.height = Math.round(h * PP_V.dpr);
-  PP_UI.style.height = LH + 'px'; PP_UI.style.transform = `scale(${w / 540})`;
-  const g = ppGeomBase(3, 'sala'); PP_UI.style.setProperty('--pp-bajo-tablero', g.y + g.lado + 'px');   // el borde de abajo del tablero, para las ayudas (tareas #129 y #269)
+  PP_UI.style.setProperty('--pp-ancho', LW + 'px'); PP_UI.style.height = LH + 'px'; PP_UI.style.transform = `scale(${w / LW})`;
+  PP_UI.style.setProperty('--pp-bajo-tablero', ppSitios(3).ayudas.y + 'px');   // el borde de abajo del tablero, para las ayudas (tareas #129 y #269)
   PP_UI.classList.toggle('pp-crea-corto', LH < 1080);   // en pantallas cortas, más juntos
   PP_UI.style.setProperty('--pp-bajo-tarjeta', ppCortTarjetaY(LH) + PP_CORT_TARJETA_ALTO + 24 + 'px');   // ¡A JUGAR!, pegado bajo «Así se gana» (tarea #269)
+  PP_APAISADO.viste();
+  if (cambia) PP_APAISADO.limpia();
 }
 /* ---------- los toques ---------- */
 PP_CV.addEventListener('pointerdown', e => {
@@ -58,8 +63,8 @@ window.addEventListener('pointerup', e => {
   if (PP_PANT.actual === 'mapa' && $pp('#pp-modal').hidden) ppMapaArriba(); else PP_MAPA.toque = null;
 });
 PP_CV.addEventListener('wheel', e => { const [lx, ly] = ppLogico(e); if (PP_PANT.actual === 'crea' ? PP_CREA_ZOOM.rueda(lx, ly, e.deltaY) : PP_ZOOM.rueda(lx, ly, e.deltaY)) e.preventDefault(); }, { passive: false });   // en el ordenador, la rueda acerca
-document.addEventListener('keydown', e => {
-  if (e.key !== 'Escape' || PP_PANT.actual === 'titulo' || PP_PANT.actual === 'mapa' || PP_PANT.actual === 'raid') return;   // en el camino no hay pausa (tarea #272)
+document.addEventListener('keydown', e => {   // apaisado y con ratón, el teclado es de js/comun/entrada/raton-teclado.js
+  if (e.key !== 'Escape' || PP_RATON.activo() || PP_PANT.actual === 'titulo' || PP_PANT.actual === 'mapa' || PP_PANT.actual === 'raid') return;   // en el camino no hay pausa (tarea #272)
   if (PP_PANT.actual === 'relax') { ppSalRelax(); return; }
   if (PP_PANT.actual === 'diario') { ppSalDiario(); return; }
   if (PP_PANT.actual === 'crea') { ppCreaSal(); return; }
@@ -86,6 +91,7 @@ function ppFotograma(ahora) {
   else if (PP_PANT.actual === 'diario' && PP_DIA) { if (!PP_PANT.pausa) ppFxAvanza(dt); ppPintaDiario(c, t); }
   else if (PP_PANT.actual === 'raid') PP_RAID_PANTALLA.pinta(c, t, dt);   // la raid entre todos (js/modos/raid/adaptadores/pantalla.js, tarea 448)
   else ppPintaPortada(c, t, dt);
+  PP_RATON.pinta(c);   // el realce y el cursor, encima de lo pintado (js/comun/entrada/raton-teclado.js)
 }
 // un fotograma de la sala de un nivel: avanza (si no hay pausa) y pinta; la cortinilla de jefe va encima (js/comun/dibujo/pintar-cortinilla.js) y el
 // medidor DEV cuenta su parte (js/comun/dibujo/medidor-partes.js). true si la tapa de la victoria se queda con el fotograma
@@ -127,7 +133,7 @@ function ppArranque() {
   const salio = ppRevisaDentro();   // si se cerró el juego a media partida (después de tocar), se pierde ese corazón
   const imagenes = PP_CARGA.arranca();   // la primera tanda de dibujos, que ya va en marcha desde js/comun/partida/carga-dibujos.js; la segunda sigue por detrás (tarea 153)
   ppAjusta();
-  window.addEventListener('resize', ppAjusta);
+  window.addEventListener('resize', PP_APAISADO.redimensiona);
   if (typeof hook === 'function') hook('ahorro', ppAjusta);   // «Ahorro de batería» en caliente: el lienzo se rehace con su densidad
   $pp('#pp-jugar').onclick = () => ppEmpieza(false);
   $pp('#pp-seguir').onclick = () => ppEmpieza(true);

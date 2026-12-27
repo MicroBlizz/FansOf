@@ -1,6 +1,8 @@
 // Fans of Pop · Inglés: el perfil de jugador (tarea #41): la pantalla «Mi perfil» y los nombres de su catálogo (js/comun/coleccion/perfil-catalogo.js).
 'use strict';
 IDIOMA.add({
+  "Las Estaciones": "The Seasons",
+  "Postal de las Estaciones": "Seasons Postcard",
   "PERFIL": "PROFILE",
   "Mi perfil": "My profile",
   "Tú": "You",

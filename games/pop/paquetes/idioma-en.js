@@ -482,6 +482,8 @@ IDIOMA.add({
 // Fans of Pop · Inglés: el perfil de jugador (tarea #41): la pantalla «Mi perfil» y los nombres de su catálogo (js/comun/coleccion/perfil-catalogo.js).
 'use strict';
 IDIOMA.add({
+  "Las Estaciones": "The Seasons",
+  "Postal de las Estaciones": "Seasons Postcard",
   "PERFIL": "PROFILE",
   "Mi perfil": "My profile",
   "Tú": "You",
@@ -801,7 +803,7 @@ IDIOMA.add({
   "¡El rey te espera al final!": "The king awaits at the end!",
   "¡Planeta! Tócalo, o su hueco: su anillo hace pop.": "Planet! Tap it, or its gap: its ring pops.",
   "Más planetas. Busca dónde pillan más burbujas.": "More planets. Find where they catch the most bubbles.",
-  "Ojo: algunas aguantan tres golpes.": "Careful: some take three hits.",
+  "¡La hora del té!": "Tea time!",
   "¡Agujeros gemelos! Entras por uno, sales por otro.": "Twin holes! In through one, out the other.",
   "Gominolas duras: tres golpes cada una.": "Tough gummies: three hits each.",
   "Solo agujeros. Piensa por dónde sale la cruz.": "Only black holes. Think where the cross comes out.",
@@ -866,16 +868,22 @@ IDIOMA.add({
   "El aspa de hielo solo se rompe si la tocas.": "The ice X-Pop only breaks if you tap it.",
   "El aspa larga llega hasta el final de sus diagonales.": "The long X-Pop reaches the end of its diagonals.",
   "El camaleón cambia: de aspa a cruz y vuelta.": "The chameleon changes: from X-Pop to cross and back.",
-  "¡Es muy grande: dale dos veces!": "It is huge: hit it twice!",
-  "Una burbuja vecina también la golpea.": "A neighbour bubble hits it too.",
+  "¡Cuánta nieve! Mira esa bola.": "So much snow! Look at that ball.",
+  "¡Una reina grande! Dale muchas veces.": "A big queen! Hit her many times.",
   "Cuando hace pop, salpica alrededor. ¡Úsalo!": "When it pops, it splashes around. Use it!",
-  "¡Ahora son dos gigantes!": "Now there are two giants!",
+  "¡Todos al carrusel!": "All aboard the carousel!",
   "Las conchas solo caen si las tocas.": "Shells only break if you tap them.",
   "Mira bien dónde salpica la gigante.": "Watch where the giant splashes.",
   "¡Todo mezclado! Piensa cada toque.": "Everything mixed! Think each tap.",
   "Empieza por las gigantes.": "Start with the giants.",
   "¡El CEO de las estaciones te espera al final!": "The CEO of the seasons waits at the end!",
-  "¡Tu compañero salta a la gigante!": "Your buddy jumps to the giant!"
+  "¡Tu compañero salta a la gigante!": "Your buddy jumps to the giant!",
+  "¡Empuja la bola! Toca una flecha.": "Push the snowball! Tap an arrow.",
+  "¡El carrusel gira con cada toque!": "The carousel turns with every tap!",
+  "Haz pop cerca: la tetera se llena.": "Pop nearby to fill the teapot.",
+  "¡Té listo! Toca la tetera": "Tea is ready! Tap the teapot",
+  "¡Aún le falta té!": "It needs more tea!",
+  "¡Toca una fila!": "Tap a row!"
 });
 
 ;
@@ -1022,6 +1030,9 @@ IDIOMA.add({
   "Las cometas": "Giants first",
   "El CEO del árbol": "Tree CEO",
   "Compañeros de la gigante": "Giant buddies",
+  "La bola de nieve": "The snowball",
+  "El carrusel": "The carousel",
+  "La tetera": "The teapot",
   "Pueblo de las Estaciones": "Seasons Village"
 });
 
@@ -1152,7 +1163,10 @@ IDIOMA.add({
   "Llega a las Colinas de la Luna.": "Reach the Moon Hills.",
   "Llega a la Playa de las Cometas.": "Reach the Kite Beach.",
   "Llega al Gran Árbol de las Estaciones.": "Reach the Great Tree of the Seasons.",
-  "Rescata a Bufandín en el Valle Nevado.": "Rescue Scarfy in Snowy Valley."
+  "Rescata a Bufandín en el Valle Nevado.": "Rescue Scarfy in Snowy Valley.",
+  "Entra en el Valle Nevado.": "Visit Snowy Valley.",
+  "Entra en la Plaza del Carrusel.": "Visit Carousel Square.",
+  "Entra en el Jardín del Té.": "Visit the Tea Garden."
 });
 
 ;
@@ -2371,6 +2385,35 @@ IDIOMA.add({
   "En una esquina caben menos vecinas: solo tres.": "A corner has fewer neighbours: just three.",
   "Y la otra esquina lo deja todo hundido.": "And the other corner leaves everything down.",
   "¡Muy bien! Ahora, a por la pesadilla en ocho.": "Well done! Now, go for the Nightmare X-Pop and cross.",
+  "Práctica: el martillo": "Practice: the hammer",
+  "Toca la manita: caen las de al lado.": "Tap the hand: the ones next to it pop.",
+  "Queda una suelta. ¡Pulsa el martillo!": "One is left alone. Press the hammer!",
+  "Ahora toca la burbuja. ¡El martillo no gasta toque!": "Now tap the bubble. The hammer uses no tap!",
+  "¡Muy bien! Toma un martillo de regalo.": "Well done! Have a hammer as a gift.",
+  "Práctica: la bomba": "Practice: the bomb",
+  "¡Cuántas juntas! Pulsa la bomba.": "So many together! Press the bomb.",
+  "Toca el centro: hace pop en todo el cuadrado.": "Tap the centre: the whole square pops.",
+  "Y no ha gastado toque. Acaba con esta.": "And it used no tap. Finish with this one.",
+  "¡Muy bien! Toma una bomba de regalo.": "Well done! Have a bomb as a gift.",
+  "Práctica: +3 toques": "Practice: +3 taps",
+  "Tienes 2 toques y hay 3 burbujas. Toca esta.": "You have 2 taps and there are 3 bubbles. Tap this one.",
+  "Queda 1 toque y faltan 2. ¡Pulsa +3 toques!": "1 tap left and 2 to go. Press +3 taps!",
+  "¡Tres toques más! Sigue con esta.": "Three more taps! Carry on with this one.",
+  "Y la última. ¡Te han sobrado toques!": "And the last one. You have taps to spare!",
+  "¡Muy bien! Toma +3 toques de regalo.": "Well done! Have +3 taps as a gift.",
+  "Práctica: la pista de Lola": "Practice: Lola's hint",
+  "Pierde quien toca la última. ¡Pulsa la pista!": "Whoever taps the last one loses. Press the hint!",
+  "Te marco la jugada buena: toca esta…": "I mark the good move: tap this one…",
+  "…y esta, de la misma fila.": "…and this one, in the same row.",
+  "Pulsa ¡LISTO!: al rival solo le queda la última.": "Press DONE!: your rival only has the last one.",
+  "¡Muy bien! Toma una pista de regalo.": "Well done! Have a hint as a gift.",
+  "Práctica: deshacer": "Practice: undo",
+  "Vamos a fallar adrede. Toca esta.": "Let's get it wrong on purpose. Tap this one.",
+  "Ahora pulsa ¡LISTO! y juega el rival.": "Now press DONE! and your rival plays.",
+  "¡Uy, así pierdes! Pulsa Deshacer en tu turno.": "Oops, you lose like this! Press Undo on your turn.",
+  "Has vuelto atrás. Esta es la jugada buena.": "You went back. This is the good move.",
+  "¡Muy bien! Toma un Deshacer de regalo.": "Well done! Have an Undo as a gift.",
+  "Qué hace": "What it does",
 });
 
 ;
@@ -3037,6 +3080,8 @@ IDIOMA.add({
 // Fans of Pop · Inglés: los retos del mundo y el pasaporte de sellos (tarea #152, nodo A12; js/comun/retos/), lo que dice Lola de ellos y sus premios del perfil.
 'use strict';
 IDIOMA.add({
+  "Haz pop en {n} burbujas gigantes": "Pop {n} giant bubbles",
+  "Gana al CEO del árbol sin perder un asalto": "Beat the CEO of the Tree without losing a round",
   "3 estrellas en {n} niveles": "3 stars in {n} levels",
   "{n} niveles seguidos sin perder corazón": "{n} levels in a row without losing a heart",
   "Pasa un nivel con {n} toques de sobra": "Clear a level with {n} taps to spare",

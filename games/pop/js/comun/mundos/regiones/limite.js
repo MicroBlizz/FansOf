@@ -68,11 +68,12 @@ function ppLimiteDe(t, q, { tiradas, porEquipo }, costo, optL) {
 function ppFicha(t, opt, limite, pasa, equipo) {
   const { g, dif, m, l } = t;
   return { g, dif, mundo: m, l, lado: t.n, mask: t.mk, need: t.need, esp: t.esp, opt, limite, pasa, amigos: !dif && PP_MUNDOS[m].amigos.includes(l) ? 1 : 0,
-    equipo, jefe: ppEsJefe(g), dificil: ppEsDificil(g), tutorial: !dif && ((m === 0 && l <= 2) || (m > 0 && l === 1)) };
+    equipo, mec: t.mec || null, jefe: ppEsJefe(g), dificil: ppEsDificil(g), tutorial: !dif && ((m === 0 && l <= 2) || (m > 0 && l === 1)) };
 }
 // mide el tablero armado `t` (ppArma): el óptimo (exacto desde la región 2), las tiradas y el límite
 function ppMide(t, conEquipo) {
   const { n, mk, need, esp } = t;
+  if (t.mec) { const r = PP_MEC_MEDIR.mide(t), d = ppFicha(t, r.opt, r.limite, r.pasa, ppQuienEs(t, conEquipo).equipo); d.minimo = r.minimo; return d; }   // con mecánica de mundo el orden cuenta (mecanicas/medir.js)
   const opt = ppOptimo(n, mk, need, 80000, esp, t.m >= PP_MUNDOS_POR_REGION);
   // con monedas (región 3) una tirada vale su presupuesto inicial, no su longitud (regiones/moneda.js); sin ellas, su longitud
   const monedas = ppContarMonedas(esp), costo = monedas ? x => ppPresupuesto(n, mk, need, esp, x) : x => x.length;
@@ -84,7 +85,8 @@ function ppMide(t, conEquipo) {
 // búsqueda exacta): solo sirve a la pista y la manita; el mínimo de las estrellas (`minimo`), el límite y `pasa` son los de la tabla
 function ppNivelMedido(g, dif, conEquipo, med) {
   const [m, l] = ppMundoDe(g), forma = med.forma ? ppFormasNuevo(m, ppLadoDe(PP_MUNDOS[m], l, dif))[med.k] : null;
-  const t = ppArma(g, med.k, dif, forma), d = ppFicha(t, ppOptimo(t.n, t.mk, t.need, 80000, t.esp), med.limite, med.pasa, ppQuienEs(t, conEquipo).equipo);
+  const t = ppArma(g, med.k, dif, forma), opt = t.mec ? PP_MEC_MEDIR.plan(t.n, t.mk, t.esp, t.need, PP_MEC.nueva(t.n, t.mk, t.mec)).toques : ppOptimo(t.n, t.mk, t.need, 80000, t.esp);
+  const d = ppFicha(t, opt, med.limite, med.pasa, ppQuienEs(t, conEquipo).equipo);
   d.minimo = med.minimo;
   return d;
 }

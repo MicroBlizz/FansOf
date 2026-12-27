@@ -37,7 +37,7 @@ function ppPremioCandyHtml(p, px = 30) {
 // `alVolver` (opcional): lo que se abre cuando acaba la compra de verdad, que entrega el servidor (p. ej. la ventana de perder)
 function ppCompraEuros(titulo, html, producto, alComprar, alVolver) {
   if (ppEdadDecide() !== 'vende') { ppAntesDeVender(() => ppCompraEuros(titulo, html, producto, alComprar, alVolver)); return; }   // tarea #254: menores, no
-  if (ppCompraDePrueba(producto)) { alComprar(); play('ppPremio'); ppFlota(tr('Compra de prueba'), 270, 300, '#4fc964'); return; }   // panel DEV (js/dev/dev.js): sin cobrar
+  if (ppCompraDePrueba(producto)) { alComprar(); play('ppPremio'); ppFlota(tr('Compra de prueba'), null, 'bajo', '#4fc964'); return; }   // panel DEV (js/dev/dev.js): sin cobrar
   if (typeof MONEDAS === 'undefined') return;
   MONEDAS.compraReal(titulo, html, r => {
     if (r && r.real) { ppRecogeCompras().then(() => { ppGuarda(); if (alVolver) alVolver(); }); return; }   // la de verdad la entrega el servidor: se recoge (js/comun/tienda/compras-juego.js)
@@ -125,7 +125,7 @@ function ppMiraAtasco(fallos) {
   ppDaPremio({ ayudas: o.regalo.ayudas });   // se da ya (ppDaPremio guarda), para que no se pierda si cierras el juego
   // Lola dice qué es y para qué sirve; al pulsar ¡VALE!, el «+1» con su dibujo sube en medio de la pantalla (js/comun/pantallas/primeros-pasos-juego.js)
   const dice = ppLolaDice(tr(o.regalo.texto)), ayuda = Object.keys(o.regalo.ayudas)[0];
-  ppPrimerosTrasVale(dice, () => { play('ppPremio'); ppPrimerosMasUno(ppPrimerosRect(270, PP_V.H / 2, 80), ayuda); });
+  ppPrimerosTrasVale(dice, () => { play('ppPremio'); ppPrimerosMasUno(ppPrimerosRect(PP_DISPOSICION.avisos(PP_V).x, PP_V.H / 2, 80), ayuda); });
 }
 // `vuelta`: la ventana de la que se viene (la tienda). Al comprar o decir «Ahora no» se vuelve a ella. Sin vuelta, se cierra.
 function ppVentanaAtasco(vuelta) {

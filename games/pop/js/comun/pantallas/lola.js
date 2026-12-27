@@ -104,16 +104,19 @@ const PP_TUTO = {
   r4_agujero: [{ t: '¡Tu compañero salta junto a un agujero!' }],
   w40n1: [{ t: '¡El CEO de esta dimensión te espera al final!' }],
   // el Pueblo de las Estaciones (región 5, tarea 951): la burbuja gigante y el resto, la primera vez de cada mundo
-  w41n1: [{ t: '¡Es muy grande: dale dos veces!' }],
-  w42n1: [{ t: 'Una burbuja vecina también la golpea.' }],
+  w41n1: [{ t: '¡Cuánta nieve! Mira esa bola.' }],
+  w42n1: [{ t: '¡Una reina grande! Dale muchas veces.' }],
   w43n1: [{ t: 'Cuando hace pop, salpica alrededor. ¡Úsalo!' }],
-  w44n1: [{ t: '¡Ahora son dos gigantes!' }],
-  w45n1: [{ t: 'Ojo: algunas aguantan tres golpes.' }],
+  w44n1: [{ t: '¡Todos al carrusel!' }],
+  w45n1: [{ t: '¡La hora del té!' }],
   w46n1: [{ t: 'Las conchas solo caen si las tocas.' }],
   w47n1: [{ t: 'Mira bien dónde salpica la gigante.' }],
   w48n1: [{ t: '¡Todo mezclado! Piensa cada toque.' }],
   w49n1: [{ t: 'Empieza por las gigantes.' }],
   w50n1: [{ t: '¡El CEO de las estaciones te espera al final!' }],
+  mec_bola: [{ t: '¡Empuja la bola! Toca una flecha.' }],   // tarea 1012: las mecánicas de la región 5
+  mec_carrusel: [{ t: '¡El carrusel gira con cada toque!' }],
+  mec_tetera: [{ t: 'Haz pop cerca: la tetera se llena.' }],
   r5_gigante: [{ t: '¡Tu compañero salta a la gigante!' }],
   // la regla de la Pesadilla del Valle Arcoíris (tarea 574, js/comun/mundos/pesadilla-lola.js): la primera vez de cada una; la manita señala una burbuja y brillan las que cambian
   pes_aspa: [{ t: '¡Aspa! Cambian las esquinas, no los lados.', toque: true }],

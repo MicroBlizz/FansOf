@@ -114,8 +114,12 @@ function ppDmPinta(c, T, t) {
   const g = ppGeom(T.n);
   ppDmPintaDorada(c, T, g, t); ppDmPintaCandado(c, T, g); ppDmPintaEspacio(c, T, g, t);
 }
-// la tercera línea de la cabecera: la manía del jefe (o nada)
-function ppDmCabecera(c, N, y, tam) {
-  const k = N.dm && PP_DM_TEXTO[N.dm.mania]; if (!k) return;
-  ppTextoCabe(c, tr(k), 270, y, Math.round(tam * 0.8), 480, '#ff8a2a', '#fff');
+// la manía del jefe en la cabecera, con su color (o nada)
+function ppDmFrases(N) {
+  const k = N.dm && PP_DM_TEXTO[N.dm.mania];
+  return k ? [[tr(k), '#ff8a2a', '#fff']] : [];
+}
+// la tercera línea de la cabecera
+function ppDmCabecera(c, N, R, y) {
+  for (const [s, col, borde] of ppDmFrases(N)) ppTextoCabe(c, s, R.x, y, Math.round(R.tam * 0.8), R.ancho, col, borde);
 }

@@ -80,7 +80,7 @@ function ppHabRescata(T) {
   if (!n) return false;
   T.rescateUsado = true; T.limite += n;
   const id = ppHabQuien(T.d, 'rescate'); if (id) { ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); }
-  ppFlota(tr('¡Al rescate! +{n} toques', { n }), 270, 240, '#3a8ee6'); play('ppPremio');
+  ppFlota(tr('¡Al rescate! +{n} toques', { n }), null, 'medio', '#3a8ee6'); play('ppPremio');
   return true;
 }
 // Racha a salvo: una vez al día (dos a las 5 estrellas; en hora local), perder un nivel no rompe la racha. true si la salva (y apunta
@@ -92,7 +92,7 @@ function ppHabSalvaRacha() {
   if (!r.salva) return false;
   SAVE.rachaSalva = r.usado;
   const id = ppHabQuien(T.d, 'racha'); if (id) { ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); }
-  ppFlota(tr('¡Victorias seguidas a salvo!'), 270, 275, '#ff8a2a');
+  ppFlota(tr('¡Victorias seguidas a salvo!'), null, 'abajo', '#ff8a2a');
   return true;
 }
 // el Feriante: tickets de la Feria de más al ganar con 3 estrellas

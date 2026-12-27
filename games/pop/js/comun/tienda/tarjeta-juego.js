@@ -21,7 +21,7 @@ function ppTarjetaPonAlDia(alSaber) {
 }
 function ppTarjetaRecoge() {
   return ppTarjetaPide(true).then(r => {
-    if (!r) { ppFlota(tr('Sin conexión'), 270, 300, '#e8432f'); return 0; }
+    if (!r) { ppFlota(tr('Sin conexión'), null, 'bajo', '#e8432f'); return 0; }
     if (r.cobradas > 0) play('ppPremio');
     return PP_SRV.arranca().then(() => r.cobradas);
   });

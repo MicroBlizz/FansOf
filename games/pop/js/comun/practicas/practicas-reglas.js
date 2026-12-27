@@ -38,13 +38,15 @@ const PP_PRACTICAS_R = (() => {
     const t = p.tablero;
     const lo = t.lo ? { dif: 2, lo: true, reg: t.reg || null } : {};   // pesadilla: el «Lights Out» del motor (ppTocaLO), con la regla de su mundo; su `opt` son los toques de la práctica
     return { g: 0, mundo: 0, l: 0, lado: t.lado, mask: Uint8Array.from(t.mask), need: [...t.need], esp: t.esp ? Uint8Array.from(t.esp) : null, opt: t.lo ? p.pasos.map(s => s.casilla) : [],
-      limite: t.limite, amigos: 0, tutorial: true, practica: true, ...(fondo ? { fondo } : {}), ...lo };
+      limite: t.limite, amigos: 0, tutorial: true, practica: true, ...(p.ayuda ? { ayuda: p.ayuda } : {}), ...(t.nim ? { nim: { rival: 'ceo', fallo: 0 } } : {}), ...(fondo ? { fondo } : {}), ...lo };
   }
-  // la casilla que marca la manita tras `hechos` toques (null: ya se han hecho todos)
-  const marca = (pasos, hechos) => (hechos < pasos.length ? pasos[hechos].casilla : null);
+  // la casilla que marca la manita tras `hechos` pasos (null: ya se han hecho todos, o toca pulsar un botón)
+  const marca = (pasos, hechos) => (hechos < pasos.length ? pasos[hechos].casilla ?? null : null);
+  // el botón que toca pulsar (las prácticas de las ayudas, practicas-ayudas.js), o null
+  const boton = (pasos, hechos) => (hechos < pasos.length ? pasos[hechos].boton ?? null : null);
   // solo vale tocar la casilla de la manita (así los pasos, el combo y lo que dice Lola no se descuadran); acabados los pasos, ya no vale ninguna
-  const bloquea = (pasos, hechos, i) => i !== marca(pasos, hechos);
+  const bloquea = (pasos, hechos, i) => marca(pasos, hechos) === null || i !== marca(pasos, hechos);
   // las monedas de un paso: solo las prácticas que lo dicen (`monedas`, la de combos) pagan algo
   const monedasDe = (p, combo) => (p.monedas ? p.monedas(combo) : 0);
-  return Object.freeze({ PREFIJO, entradaDe, sale, primerNivel, nivelDe, marca, bloquea, monedasDe });
+  return Object.freeze({ PREFIJO, entradaDe, sale, primerNivel, nivelDe, marca, boton, bloquea, monedasDe });
 })();

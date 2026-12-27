@@ -76,14 +76,14 @@ function ppEntraEn(d, titulo) {
   ppHabEntraNivel(T, d);   // lo que hacen al empezar los compañeros de Niveles y de Pesadilla (js/habilidades-*.js)
   if (ppPulsarActivo(d)) T.marcas = null;   // con la nueva dificultad, Lola no marca sola ni de más: marca al tocarla
   PP_AYUDA.modo = null;
-  const manita = !dif && !d.nim && d.mundo === 0 && d.l <= 2;   // en los dos primeros niveles la manita señala qué tocar
+  const manita = !dif && !d.nim && ((d.mundo === 0 && d.l <= 2) || (!!d.mec && d.l === 1));   // en los dos primeros niveles la manita señala qué tocar
   if (manita) { T.mano = true; T.pista = [...T.sol][0]; }
   ppCortinillaSi(T, d, dif, manita);   // antes de pintar la sala: así ni Lola ni las ayudas se adelantan a la cortinilla
   ppIrA('sala');
   ppFxEntraSala(T);
   ppBarraAyudas();
-  if (d.lo && !d.practica && ppHabDescansan()) ppFlota(tr('En Pesadilla tus amigos descansan'), 270, 240, '#ff8a8a');
-  if (T.extra) ppFlota(tr('+{n} toques extra', { n: T.extra }), 270, 240, '#ff8a2a');
+  if (d.lo && !d.practica && ppHabDescansan()) ppFlota(tr('En Pesadilla tus amigos descansan'), null, 'medio', '#ff8a8a');
+  if (T.extra) ppFlota(tr('+{n} toques extra', { n: T.extra }), null, 'medio', '#ff8a2a');
   if (!PP_CORTINILLA.salePara(d)) ppEmpiezaNivel(T, d, dif, manita);
 }
 const ppTituloNivel = (d, g, dif) => (d.jefe ? tr('¡Nivel jefe!') : tr('Nivel {n}', { n: g + 1 })) + (dif === 2 ? ' · ' + tr('Pesadilla') : dif ? ' · ' + tr('Difícil') : '');
@@ -104,6 +104,7 @@ function ppEmpiezaNivel(T, d, dif, manita) {
   ppBarraAyudas();   // las ayudas esperaban a que se quitara la cortinilla
   ppAntesDeEmpezar(T);   // tras fallar este nivel, se ofrece +3 toques (js/comun/tienda/potenciadores.js)
   if (T.pista !== null && !manita) { ppFxHabilidad('lola'); PP_ATAQUE_FX.luce('lola'); }   // luce: su ataque, solo se ve (js/comun/ataques/ataques-fx.js)
+  if (d.mec) ppTutorialesMecanica(d);   // primero la bola, el carrusel o la tetera: es lo que hay que entender (mecanicas-partida.js)
   ppTutorialesCamino(d, dif);
   ppTutorialesNivel(d);
   if (T.nim && T.nim.turno === 'espera') ppHabNimPrevia(T);   // Pellizco y Saque de los compañeros de duelo (js/comun/nim/habilidades-duelo.js)
@@ -124,6 +125,7 @@ function ppTutorialesCamino(d, dif) {
 const ppComboExplica = d => !d.nim && (d.mundo > 0 || d.l > 3);
 // y según el nivel: primer duelo, jefe, equipo, monedas
 function ppTutorialesNivel(d) {
+  if (d.practica) return;   // una práctica guiada trae su propia Lola; estos salen al entrar en el nivel de verdad
   ppPulsarGrande(d);   // tarea 699
   const regla = d.nim && d.nim.regla;   // duelos nuevos (nim/duelo-cruz.js): su regla y la barra; el truco de las filas, solo en filas
   if (d.nim && d.nim.mania && d.nim.mania !== 'nada') ppTutorial('mania_' + d.nim.mania);   // la manía del jefe va primero (tarea 152)

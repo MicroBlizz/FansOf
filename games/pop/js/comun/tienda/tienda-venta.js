@@ -32,6 +32,13 @@ const ppEtiquetaAyuda = (A, otra = '') => (A.raid ? `<i class="pp-solo-raid">${t
 // el tope semanal de una ayuda en la raid (superbomba 5, tarea 470; +3 toques 20, bomba y martillo 15, tarea 495), tras su texto; nada si no es de la raid
 const ppMaximoRaid = k => { const o = PP_CFG.raid.objetos, n = (o.topes || {})[k] ?? (['toques3', 'bomba', 'martillo'].includes(k) ? o.tope : undefined); return n ? ' ' + tr('Máximo {n} por semana en la raid.', { n }) : ''; };
 // en filas de 3, cada ayuda en la suya: suelta, x3 y x10 (Pepins, 29-11-2026, tarea 461); la primera de cada ayuda empieza fila (css/tienda-venta.css)
+// el «?» de la tarjeta suelta: la ficha de lo que hace, sin comprar (tarea 1005, js/comun/tienda/ayuda-ficha.js). Va dentro del botón de comprar, así que su toque no sube
+function ppBotonFicha(tarjeta, k) {
+  const q = document.createElement('span'), abre = e => { e.stopPropagation(); e.preventDefault(); play('select'); PP_TIENDA_BAJADA = ppTiendaBajadaAhora(); ppVentanaFichaAyuda(k, () => ppTienda()); };
+  q.className = 'pp-que-hace'; q.textContent = '?'; q.tabIndex = 0; q.setAttribute('role', 'button'); q.setAttribute('aria-label', tr('Qué hace'));
+  q.onclick = abre; q.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') abre(e); };
+  tarjeta.appendChild(q);
+}
 function ppTiendaAyudas(tarjeta, caja) {
   if (caja) caja.classList.add('pp-packs-ayudas');
   for (const k in PP_CFG.ayudas) {
@@ -43,6 +50,7 @@ function ppTiendaAyudas(tarjeta, caja) {
     };
     const compra = (n, precio) => ppConfirmaPerlas(precio, ppMonton(ppIconoAyuda(k, 70), n, 70), () => compraYa(n, precio), () => ppTienda());   // tarea 438
     tarjeta(`${ppEtiquetaAyuda(A)}${ppIconoAyuda(k, 50)}<span>${tr(A.nombre)} · ${tr('tienes {n}', { n: ppTengo(k) })}</span><small>${tr(A.texto)}${ppMaximoRaid(k)}</small>${ppPerlasPrecioHtml(A.perlas, 24)}`, () => compra(1, A.perlas), 'pp-ayuda-fila');
+    if (caja) ppBotonFicha(caja.lastElementChild, k);
     for (const L of lotes) tarjeta(`${ppEtiquetaAyuda(A, `-${L.descuento} %`)}${ppMonton(ppIconoAyuda(k, 34), L.n, 34)}<span>${tr(A.nombre)} x${L.n}</span><small>${tr('Ahorras {n} perlas', { n: L.ahorro })}</small>${ppPerlasPrecioHtml(L.precio, 24)}`, () => compra(L.n, L.precio));
   }
 }
@@ -58,7 +66,7 @@ function ppTarjetaBandeja(tarjeta, B) {
   if (ppEsBandejaLujo(B) && !tiene) { tarjeta(ppTarjetaBandejaLujoHtml(B), () => ppCompraBandejaLujo(B, () => ppTienda()), 'pp-pack-destaca'); return; }
   if (B.precio === null && !tiene) { tarjeta(`${ppBandejaMuestra(B.id, 56)}<span>${tr(B.nombre)}</span><small>${tr('Solo con el pase')}</small>`, () => ppVentanaPase(false, ppTiendaDeNuevo)); return; }
   tarjeta(`${ppBandejaMuestra(B.id, 56)}<span>${tr(B.nombre)}</span><b>${puesta ? tr('Puesta') : tiene ? tr('Ponerla') : ''}</b>${!tiene ? ppMonedasHtml(B.precio, 24) : ''}`, () => {
-    if (!tiene) { if (!ppCobra(B.precio)) { ppFlota(tr('Te faltan monedas'), 270, 300, '#ff6ec7'); return; } SAVE.bandejas = Object.assign(SAVE.bandejas || {}, { [B.id]: true }); play('ppPremio'); }
+    if (!tiene) { if (!ppCobra(B.precio)) { ppFlota(tr('Te faltan monedas'), null, 'bajo', '#ff6ec7'); return; } SAVE.bandejas = Object.assign(SAVE.bandejas || {}, { [B.id]: true }); play('ppPremio'); }
     SAVE.bandeja = B.id; ppGuarda(); ppTienda();
   }, puesta ? 'pp-puesta' : '');
 }
@@ -90,7 +98,7 @@ function ppBotonPackSinToques(t, T, sigue) {
   const b = ppBoton('', 'pp-btn2 pp-pago pp-pack-sin', () => ppCompraEuros(tr('Pack sin atascos'), ppPremioCandyHtml({ ayudas: o.ayudas }, 30), o.id, () => {
     T.packSinToques = true; ppDaPremio({ ayudas: resto }); ppBarraAyudas(); sigue(3);   // la ayuda «+3 toques», gastada ya
   }, () => { T.packSinToques = true; ppBarraAyudas(); ppOfreceSeguir(T); }));
-  b.innerHTML = `${tr('PACK SIN ATASCOS')} · ${o.precio}<span class="pp-pack-sin-trae">${ppIcono('i-martillo', 24, '#ffd1ec')}${ppIcono('i-bomba', 24, '#bfe9ff')}${ppIcono('i-toques3', 24, '#ffd1ec')}${v === null ? '' : `<small>${tr('Vale {e}', { e: PP_PRECIOS.formato(v) })}</small>`}</span>`;
+  b.innerHTML = `${tr('PACK SIN ATASCOS')}<br>${o.precio}<span class="pp-pack-sin-trae">${ppIcono('i-martillo', 24, '#ffd1ec')}${ppIcono('i-bomba', 24, '#bfe9ff')}${ppIcono('i-toques3', 24, '#ffd1ec')}${v === null ? '' : `<small>${tr('Vale {e}', { e: PP_PRECIOS.formato(v) })}</small>`}</span>`;
   t.appendChild(b);
 }
 // un menor no puede comprar perlas: se le dice cuántas le faltan y cómo ganarlas jugando

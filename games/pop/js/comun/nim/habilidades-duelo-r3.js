@@ -18,7 +18,7 @@ const PP_HAB_D3 = (() => {
   const libre = T => !!T && !!T.nim && T.nim.turno === 'yo' && !T.nim.fin && !T.nim.previa && !T.hecho && !ppCortActiva();
   const grupo = T => T.nim.grupo || PP_DUELO_MESA.base(T.n, T.mask);
   function luce(id, frase, i) {
-    ppFxHabilidad(id); PP_ATAQUE_FX.luce(id, i === undefined ? undefined : 'tablero', i); ppFlota(frase, 270, 240, '#ff8a2a'); play('ppSalto'); ppBarraAyudas();
+    ppFxHabilidad(id); PP_ATAQUE_FX.luce(id, i === undefined ? undefined : 'tablero', i); ppFlota(frase, null, 'medio', '#ff8a2a'); play('ppSalto'); ppBarraAyudas();
   }
   // ¿sale su botón? Le queda una vez y vale en este duelo
   const vale = (N, k) => leQueda(N, k) && (!FILAS[k] || porFilas(N)) && (k !== 'dPausa' || !!N.barra);
@@ -41,14 +41,14 @@ const PP_HAB_D3 = (() => {
   }
   // al empezar tu turno, sin nada reventado aún
   function alEmpezarTurno(T) {
-    if (T.nim.esta.length) { ppFlota(tr('Úsalo al empezar tu turno'), 270, 240, '#ff6ec7'); return false; }
+    if (T.nim.esta.length) { ppFlota(tr('Úsalo al empezar tu turno'), null, 'medio', '#ff6ec7'); return false; }
     return true;
   }
   // Teletransporte: el botón pone a elegir (otra pulsación, lo cancela)
   function elige() {
     const T = PP_P && PP_P.T; if (!libre(T) || !alEmpezarTurno(T)) return;
     const h = estado(T.nim); h.modo = h.modo === 'dTele' ? null : 'dTele'; h.desde = null; PP_AYUDA.modo = null; if (T.nim.habD) T.nim.habD.modo = null;   // y deja la elección de la región 2 que hubiera a medias
-    if (h.modo) ppFlota(tr('Toca la burbuja que quieras pasar a otra fila'), 270, 240, '#ff8a2a');
+    if (h.modo) ppFlota(tr('Toca la burbuja que quieras pasar a otra fila'), null, 'medio', '#ff8a2a');
     ppBarraAyudas();
   }
   // Lag y Doble fila: pulsarlo lo arma (otra vez, lo desarma); se gastan al usarse
@@ -58,13 +58,13 @@ const PP_HAB_D3 = (() => {
     if (clave === 'doble' && !alEmpezarTurno(T)) return;
     h[clave] = !h[clave]; h.modo = null;
     const frases = { lag: [tr('Lag: el rival tendrá que hacer pop en 2 o más'), tr('Lag desactivado')], doble: [tr('Doble fila: este turno puedes usar dos filas'), tr('Doble fila desactivada')] };
-    ppFlota(frases[clave][h[clave] ? 0 : 1], 270, 240, '#ff8a2a');
+    ppFlota(frases[clave][h[clave] ? 0 : 1], null, 'medio', '#ff8a2a');
     ppBarraAyudas();
   }
   function encoge(id) {
     const T = PP_P && PP_P.T; if (!libre(T) || !alEmpezarTurno(T)) return;
     const r = PP_DUELO_R3.encoge(T.mask, T.up, grupo(T));
-    if (!r.ok) { ppFlota(tr('Ninguna fila tiene 3 o más'), 270, 240, '#ff6ec7'); return; }
+    if (!r.ok) { ppFlota(tr('Ninguna fila tiene 3 o más'), null, 'medio', '#ff6ec7'); return; }
     T.up = r.up; for (const i of r.quitadas) PP_FX.celdas[i] = { t: 0, dir: 'pop', demora: 0 };
     gasta(T.nim, 'dEncoger'); luce(id, tr('¡Encogidas! Las filas largas pierden 1'));
     retrata(T);
@@ -78,11 +78,11 @@ const PP_HAB_D3 = (() => {
     const N = T.nim, h = N.habD3; if (!h || h.modo !== 'dTele') return false;
     if (!libre(T) || i < 0 || !T.mask[i]) return true;
     if (h.desde === null) {
-      if (!PP_DUELO_R3.salidaValida(T.mask, T.up, i)) { ppFlota(tr('Toca una burbuja que esté arriba'), 270, 240, '#ff6ec7'); return true; }
-      h.desde = i; ppFlota(tr('Ahora toca un hueco de otra fila'), 270, 240, '#ff8a2a'); return true;
+      if (!PP_DUELO_R3.salidaValida(T.mask, T.up, i)) { ppFlota(tr('Toca una burbuja que esté arriba'), null, 'medio', '#ff6ec7'); return true; }
+      h.desde = i; ppFlota(tr('Ahora toca un hueco de otra fila'), null, 'medio', '#ff8a2a'); return true;
     }
     const r = PP_DUELO_R3.teletransporta(T.mask, T.up, grupo(T), h.desde, i);
-    if (!r.ok) { ppFlota(r.error === 'misma_fila' ? tr('Tiene que ser otra fila') : tr('Toca un hueco donde ya hizo pop'), 270, 240, '#ff6ec7'); return true; }
+    if (!r.ok) { ppFlota(r.error === 'misma_fila' ? tr('Tiene que ser otra fila') : tr('Toca un hueco donde ya hizo pop'), null, 'medio', '#ff6ec7'); return true; }
     PP_FX.celdas[h.desde] = { t: 0, dir: 'pop', demora: 0 }; PP_FX.celdas[i] = { t: 0, dir: 'sube', demora: 0.15 };
     T.up = r.up; h.desde = null; gasta(N, 'dTele');
     luce(ppHabDQuien('dTele'), tr('¡Teletransporte!'), i);

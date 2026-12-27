@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<!-- La genera herramientas/paginas_juegos.py con herramientas/paginas_juegos/karts.json: no se edita a mano. -->
+<!-- La genera herramientas/paginas_juegos.py con herramientas/paginas_juegos/ (karts): no se edita a mano. -->
 <title>Cómo se juega a Fans of Karts · Pilotos, pistas y objetos</title><meta name="description" content="Guía de Fans of Karts: los seis pilotos, las 16 pistas, los objetos, los modos y consejos para la salida, el derrape y ganarle al CEO."><link rel="icon" href="../../core/img/fog-192.png">
 <link rel="stylesheet" href="../../core/fuentes/baloo-2.css">
 <link rel="stylesheet" href="../../core/fuentes/luckiest-guy.css">
@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="../../estilo/web.css">
 <link rel="stylesheet" href="../../estilo/pie.css">
 <link rel="stylesheet" href="../../estilo/texto.css">
-<link rel="stylesheet" href="../juego.css">
+<link rel="stylesheet" href="../../juegos/juego.css">
 <meta name="theme-color" content="#0b1730">
 <link rel="canonical" href="https://fansof.games/juegos/karts/">
 <meta name="robots" content="index,follow">
@@ -36,6 +36,9 @@
 <h1>Cómo se juega a Fans of Karts</h1>
 <p class="entrada">Fans of Karts es un juego de carreras en pixel art, como los de consola portátil. Ocho karts, tres vueltas y un CEO que sale siempre el primero porque para eso ha comprado la carrera.</p>
 <p class="botones"><a class="boton ol" href="../../games/karts/">JUGAR A KARTS</a></p>
+<nav class="indice">
+<a href="#preguntas-es">Preguntas</a>
+</nav>
 <div class="capturas h">
 <figure><img src="../../biblioteca/capturas/karts-1.jpg" alt="CrazyBunny en quinta posición, con un cono de Mantenimiento listo para usar" width="1280" height="720" loading="lazy"><figcaption>CrazyBunny en quinta posición, con un cono de Mantenimiento listo para usar</figcaption></figure>
 <figure><img src="../../biblioteca/capturas/karts-2.jpg" alt="El Cementerio de juegos, de noche y con regalos en la pista" width="1280" height="720" loading="lazy"><figcaption>El Cementerio de juegos, de noche y con regalos en la pista</figcaption></figure>
@@ -84,6 +87,14 @@
 <li><b>Guarda una defensa</b>: si vas primero, un Reembolso vale más que un turbo.</li>
 <li><b>No pises la hierba</b>: fuera del asfalto pierdes la mitad de la velocidad, salvo que lleves un turbo puesto.</li>
 </ul>
+<h2 id="preguntas-es">Preguntas frecuentes</h2>
+<ul>
+<li><b>¿Es gratis?</b> Sí, se juega gratis en el navegador.</li>
+<li><b>¿Necesito una cuenta?</b> Para correr contra la máquina, no. Para correr en línea contra otras personas, sí.</li>
+<li><b>¿Puedo jugar con mando?</b> Sí. También con teclado o con los botones del móvil.</li>
+<li><b>¿Cómo juego con amigos?</b> En el modo en línea, en una sala con código.</li>
+<li><b>¿Se gasta energía?</b> Las carreras contra la máquina no gastan. El juego en línea usa caos primordial, que se recupera con el tiempo.</li>
+</ul>
 <h2>Últimas novedades</h2>
 <h3>Versión 0.7.21</h3>
 <ul>
@@ -111,6 +122,9 @@
 <h1>How to play Fans of Karts</h1>
 <p class="entrada">Fans of Karts is a pixel art racing game in the style of handheld consoles. Eight karts, three laps and a CEO who always starts first, because that is what buying the race is for.</p>
 <p class="botones"><a class="boton ol" href="../../games/karts/">PLAY KARTS</a></p>
+<nav class="indice">
+<a href="#preguntas-en">FAQ</a>
+</nav>
 <div class="capturas h">
 <figure><img src="../../biblioteca/capturas/karts-1.jpg" alt="CrazyBunny in fifth place, with a Maintenance cone ready to use" width="1280" height="720" loading="lazy"><figcaption>CrazyBunny in fifth place, with a Maintenance cone ready to use</figcaption></figure>
 <figure><img src="../../biblioteca/capturas/karts-2.jpg" alt="The Game Graveyard at night, with presents on the track" width="1280" height="720" loading="lazy"><figcaption>The Game Graveyard at night, with presents on the track</figcaption></figure>
@@ -159,6 +173,14 @@
 <li><b>Keep a defence</b>: if you are leading, a Refund is worth more than a boost.</li>
 <li><b>Stay off the grass</b>: off the tarmac you lose half your speed, unless a boost is running.</li>
 </ul>
+<h2 id="preguntas-en">Frequently asked questions</h2>
+<ul>
+<li><b>Is it free?</b> Yes, you play for free in the browser.</li>
+<li><b>Do I need an account?</b> Not to race the computer. To race other people online, yes.</li>
+<li><b>Can I play with a controller?</b> Yes. Also with a keyboard or the buttons on your phone.</li>
+<li><b>How do I play with friends?</b> In online mode, in a room with a code.</li>
+<li><b>Does it use energy?</b> Races against the computer do not. Online play uses primordial chaos, which comes back over time.</li>
+</ul>
 <h2>Latest news</h2>
 <h3>Version 0.7.21</h3>
 <ul>
@@ -183,4 +205,7 @@
 <p>All the games are in the <a href="../../#biblioteca">library</a>. Who Microblizz are and why the fans are rebelling, in the <a href="../../lore/">Fans Of Lore</a>.</p>
 </div>
 </main><script src="../../idioma-pagina.js"></script><script src="../../pie.js" defer></script>
+<script>/* un enlace a la ficha de un compañero la trae abierta */
+function abreFicha(){const f=document.getElementById(location.hash.slice(1));if(f&&f.tagName==='DETAILS'){f.open=true;f.scrollIntoView();}}
+addEventListener('hashchange',abreFicha);abreFicha();</script>
 </body></html>

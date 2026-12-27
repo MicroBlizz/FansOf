@@ -40,7 +40,7 @@ const PP_PES_R3_APP = (() => {
   // antes de un toque normal (no martillo ni bomba; ya con la foto de Marcha atrás hecha): el Arranque lo hace gratis y el Caliente o frío mira dónde estabas
   function antes(T, i) {
     const E = T.habP.r3; if (!E || PP_AYUDA.modo || !T.mask[i]) return;
-    if (E.arranque.delete(i)) { T.gratis++; ppFxHabilidad(quien(T, 'pArranque')); ppFlota(tr('¡Toque gratis!'), 270, 275, '#3a8ee6'); }
+    if (E.arranque.delete(i)) { T.gratis++; ppFxHabilidad(quien(T, 'pArranque')); ppFlota(tr('¡Toque gratis!'), null, 'abajo', '#3a8ee6'); }
     E.antes = quien(T, 'pCalor') ? analisis(T).minimo : null;
   }
   // después de cada toque tuyo: la barrita del Caliente o frío
@@ -48,7 +48,7 @@ const PP_PES_R3_APP = (() => {
     const E = T.habP.r3; if (!E || E.antes === null || T.hecho) return;
     const r = PP_PES_R3.calor(E.calor, E.antes, analisis(T).minimo);
     E.calor = r.nivel; E.antes = null;
-    ppFlota(r.sube ? tr('¡Caliente!') : tr('Frío…'), 270, 275, r.sube ? '#ff6a3a' : '#3a8ee6');
+    ppFlota(r.sube ? tr('¡Caliente!') : tr('Frío…'), null, 'abajo', r.sube ? '#ff6a3a' : '#3a8ee6');
   }
   // lo que la foto de Marcha atrás guarda de estas (se mezcla con PP_HAB.foto): las casillas del Arranque y la barrita
   function foto(T) {
@@ -64,7 +64,7 @@ const PP_PES_R3_APP = (() => {
   function fotoSol(id) {
     const T = PP_P && PP_P.T; if (!ppHabLibre(T)) return;
     estado(T).fotoPide = true; T.habP.usados[id] = (T.habP.usados[id] || 0) + 1;
-    ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); ppFlota(tr('¡Mira bien! 2 segundos'), 270, 240, '#ff8a2a'); play('ppPista');
+    ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); ppFlota(tr('¡Mira bien! 2 segundos'), null, 'medio', '#ff8a2a'); play('ppPista');
     ppBarraAyudas();
   }
   // ¿se está viendo la Foto ahora? (la primera vez que se pinta tras pedirla, arranca su tiempo). Devuelve las casillas o null
@@ -79,7 +79,7 @@ const PP_PES_R3_APP = (() => {
     const E = estado(T);
     if (!E.guardada) {
       E.guardada = Object.freeze({ ...PP_HAB.foto(T), ...PP_PES_APP.foto(T), ...foto(T) });
-      ppFxHabilidad(id); ppFlota(tr('¡Partida guardada! Pulsa otra vez para volver'), 270, 240, '#4fc964'); play('ppPista');
+      ppFxHabilidad(id); ppFlota(tr('¡Partida guardada! Pulsa otra vez para volver'), null, 'medio', '#4fc964'); play('ppPista');
       ppBarraAyudas(); return;
     }
     vuelve(T, id);
@@ -91,7 +91,7 @@ const PP_PES_R3_APP = (() => {
     Object.assign(T, r.tablero, { habModo: null }); PP_PES_APP.deshace(T, f); deshace(T, f);
     E.guardada = null; T.habP.usados[id] = (T.habP.usados[id] || 0) + 1; T.habP.foto = null;
     PP_FX.celdas = {}; for (let i = 0; i < T.up.length; i++) if (T.mask[i]) PP_FX.celdas[i] = { t: 0, dir: T.up[i] ? 'sube' : 'pop', demora: 0 };
-    ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); ppFlota(tr('¡De vuelta a tu partida guardada!'), 270, 240, '#4fc964'); play('ppCura');
+    ppFxHabilidad(id); PP_ATAQUE_FX.luce(id); ppFlota(tr('¡De vuelta a tu partida guardada!'), null, 'medio', '#4fc964'); play('ppCura');
     ppBarraAyudas();
     return true;
   }

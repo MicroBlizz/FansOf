@@ -41,11 +41,11 @@ const PP_MIS_JUEGO = (() => {
     const T = PP_P && PP_P.T;
     if (ESC.activa() || !ppHabLibre(T) || !disponibles(T).includes(id)) return;
     const e = PP_MIS.estado();
-    if (!R.listo(e, id)) { ppFlota(tr('Se recarga con tus victorias: {n} de {t}', { n: R.cargaDe(e, id), t: R.recargaDe(id) }), 270, 240, '#ff8a2a'); return; }
+    if (!R.listo(e, id)) { ppFlota(tr('Se recarga con tus victorias: {n} de {t}', { n: R.cargaDe(e, id), t: R.recargaDe(id) }), null, 'medio', '#ff8a2a'); return; }
     if (sinPunto(id)) { confirma(id, () => usa(T, id, -1)); return; }
     PP_AYUDA.modo = PP_AYUDA.modo === 'mistico' && elegido.id === id ? null : 'mistico';   // otra pulsación, cancela
     elegido.id = id; T.habModo = null;
-    if (PP_AYUDA.modo) ppFlota(tr('Toca dónde quieres la explosión'), 270, 240, '#ff8a2a');
+    if (PP_AYUDA.modo) ppFlota(tr('Toca dónde quieres la explosión'), null, 'medio', '#ff8a2a');
     ppBarraAyudas();
   }
   // la confirmación sencilla de los que actúan al pulsar
@@ -60,7 +60,7 @@ const PP_MIS_JUEGO = (() => {
     const T = PP_P.T;
     if (ESC.activa()) return;
     if (!elegido.id) { PP_AYUDA.modo = null; return; }
-    if (!T.lo && !EXP.celdas(R.tipoDe(elegido.id), T.n, T.mask, T.up, i).celdas.length) { ppFlota(tr('Ahí no hay nada que hacer pop'), 270, 240, '#ff6ec7'); return; }
+    if (!T.lo && !EXP.celdas(R.tipoDe(elegido.id), T.n, T.mask, T.up, i).celdas.length) { ppFlota(tr('Ahí no hay nada que hacer pop'), null, 'medio', '#ff6ec7'); return; }
     usa(T, elegido.id, i);
   }
   // la entrada de estrella y, al llegar, gasta la carga y lanza la explosión en `i` (-1: sin sitio, al centro del tablero). Si ya no vale al llegar (te fuiste del nivel), no se gasta nada
@@ -106,7 +106,7 @@ const PP_MIS_JUEGO = (() => {
   function cierra(T, id, tipo, i, pops, grietas) {
     T.pops += pops.length;
     T.hecho = ppResuelto(T);
-    T.sol = new Set(T.hecho ? [] : ppOptimo(T.n, T.mask, Array.from(T.up), 80000, T.esp));
+    if (T.mec) ppMecResuelve(T); else T.sol = new Set(T.hecho ? [] : ppOptimo(T.n, T.mask, Array.from(T.up), 80000, T.esp));
     if (T.pista !== null && !T.sol.has(T.pista)) T.pista = null;
     const r = { pops, grietas, subes: [], hecho: T.hecho, golpes: pops.length + grietas.length };
     ppFxImpacto(T, i, true); ppFxToque(T, i, r); play('ppSalto'); ESC.llega(T, id, i, tipo);

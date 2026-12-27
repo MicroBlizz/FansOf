@@ -61,9 +61,18 @@ function ppBarraReloj(c, x, y, esc, tipo) {
 // La barra de `pantalla` ('camino', 'nivel', 'memoria') centrada en (cx, cy). opc: { dano, maximo }.
 // Devuelve dónde quedó cada cosa, en coordenadas del lienzo: { corazones: [{x, y, r}], monedas: {x, y}, perlas: {x, y}, mas: {x, y, r}, reloj: {x, y, w, h, tipo}, abajo }
 function ppBarraRecursos(c, pantalla, cx, cy, opc = {}) {
+  const grupos = PP_BARRA_REGLAS.grupos(pantalla);
+  if (opc.y2 === undefined) return ppBarraPastilla(c, grupos, cx, cy, opc);
+  // en dos filas (el panel del nivel apaisado): los corazones arriba y lo demás en `y2`; se pinta antes lo de abajo para que el reloj quede encima
+  const abajo = ppBarraPastilla(c, grupos.filter(g => g !== 'corazones'), cx, opc.y2, opc);
+  const arriba = ppBarraPastilla(c, grupos.filter(g => g === 'corazones'), cx, cy, opc);
+  return { ...abajo, ...arriba, abajo: Math.max(abajo.abajo, arriba.abajo) };
+}
+// una pastilla con esos grupos, centrada en (cx, cy)
+function ppBarraPastilla(c, grupos, cx, cy, opc) {
   const R = PP_BARRA_REGLAS, txt = { monedas: R.cifra(SAVE.monedas), perlas: R.cifra(SAVE.perlas || 0) };
   c.font = ppBarraFuente();
-  const L = R.medidas(R.grupos(pantalla), { monedas: c.measureText(txt.monedas).width, perlas: c.measureText(txt.perlas).width, vidas: PP_CFG.vida }, opc.maximo);
+  const L = R.medidas(grupos, { monedas: c.measureText(txt.monedas).width, perlas: c.measureText(txt.perlas).width, vidas: PP_CFG.vida }, opc.maximo);
   const x0 = cx - L.ancho * L.esc / 2, y0 = cy - L.alto * L.esc / 2, mid = L.alto / 2;
   c.save(); c.translate(x0, y0); c.scale(L.esc, L.esc);
   c.fillStyle = PP_BARRA_TINTA.sombra; c.beginPath(); c.roundRect(0, 6, L.ancho, L.alto, mid); c.fill();
@@ -117,7 +126,7 @@ function ppBarraNombreMundo(c, texto, y, borde, estrellas) {
   c.font = `700 ${Math.round(28 * PP_LETRA)}px ${PP_FUENTE}`;
   const tam = PP_BARRA_REGLAS.tamNombre(28, c.measureText(texto).width, anchoChip);   // un nombre largo encoge para no pisar los botones de los lados
   c.font = `700 ${Math.round(tam * PP_LETRA)}px ${PP_FUENTE}`;
-  const anchoNombre = c.measureText(texto).width, sitio = PP_BARRA_REGLAS.nombreConEstrella(anchoNombre, anchoChip, 270);
+  const anchoNombre = c.measureText(texto).width, sitio = PP_BARRA_REGLAS.nombreConEstrella(anchoNombre, anchoChip, ppCamino().cx);
   ppTexto(c, texto, sitio.xNombre, y, tam, '#fff', 'center', borde);
   c.beginPath(); c.roundRect(sitio.xChip, y - 14, anchoChip, 28, 14); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#f6d36a'; c.stroke();
   ppEstrella(c, sitio.xChip + 17, y, 26, true);

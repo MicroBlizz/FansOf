@@ -57,7 +57,7 @@ function ppParejaNueva() {
 }
 // el tablero de quien invita: el de su nivel (si es un duelo, el anterior)
 function ppParejaTableroMio() {
-  const g = PP_PAREJA_R.nivelPara(ppAvanceFuente() ? ppNivelPortada() - 1 : 0, PP_TOTAL_NIVELES, i => !!ppNivel(i, false).nim);
+  const g = PP_PAREJA_R.nivelPara(ppAvanceFuente() ? ppNivelPortada() - 1 : 0, PP_TOTAL_NIVELES, i => { const d = ppNivel(i, false); return !!(d.nim || d.mec); });   // ni duelos ni niveles con mecánica de mundo (su estado no viaja a la sala)
   return PP_PAREJA_R.tableroDe(Object.assign({ g }, ppNivel(g, false)));
 }
 // el enlace: en la app la página es local, así que apunta a la web

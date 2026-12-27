@@ -18,25 +18,19 @@ function ppFxEntraSala(T) {
   if (T.pista !== null) { PP_FX.pista = 0.6; play('ppPista'); }
 }
 function ppFxToque(T, i, r) {
-  const n = T.n;
+  const n = T.n, estilo = ppEstiloDeTablero(T);
   PP_TUNEL_DIBUJO.toque(T, i, r);   // región 3: el «+1» de la moneda y la flechita del pop que no se ve
   PP_ESPACIO_DIBUJO.toque(T, i, r);   // región 4: el aro del planeta y el destello de los agujeros (js/comun/dibujo/espacio-dibujo.js)
   for (const j of r.pops) { PP_FX.celdas[j] = { t: 0, dir: 'pop', demora: j === i ? 0 : 0.05 }; }
   for (const j of r.subes) { PP_FX.celdas[j] = { t: 0, dir: 'sube', demora: j === i ? 0 : 0.05 }; }
-  // las dobles que pierden la nata: rebotan (como al subir) y sueltan nata y virutas; en el Mundo de Nieve, un «puf» de nieve (más copos, blancos)
-  const gg = ppGeom(n), estilo = ppEstiloDeTablero(T), puf = !!estilo.nevada;
-  for (const j of r.grietas || []) {
-    PP_FX.celdas[j] = { t: 0, dir: 'sube', demora: j === i ? 0 : 0.05 };
-    const [cx, cy] = ppCentro(gg, j);
-    for (let k = 0; k < (puf ? 16 : 9); k++) { const a = rand(0, Math.PI * 2), v = rand(80, 220); PP_FX.parts.push({ x: cx, y: cy - 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 160, r: rand(3, 6), t: 0, vida: rand(0.4, 0.7), col: puf ? ['#ffffff', '#eaf6ff', '#d6eeff'][k % 3] : ['#ffffff', '#fff3d6', '#ff6ec7', '#5be7ff', '#ffd64a'][k % 5], ...(puf && k % 2 ? { forma: 'copo' } : {}) }); }
-    setTimeout(() => play('ppUnpop', j), 30);
-  }
+  ppFxGrietas(T, i, r);
   // sonidos: el pop de la tocada primero, las vecinas un pelín después
   r.pops.forEach((j, k) => setTimeout(() => play('ppPopTablero', j), j === i ? 0 : 45 + k * 20));
   r.subes.forEach((j, k) => setTimeout(() => play('ppUnpop', j), 60 + k * 20));
   ppVibra(r.pops.length > 2 ? 18 : 10);
   PP_FX.temblor = Math.max(PP_FX.temblor, 0.25 + 0.08 * r.pops.length);
   ppFxVida(n, r.pops, estilo);
+  if (T.mec) PP_MEC_DIBUJO.toque(T, r);   // la bola que rueda, el carrusel que gira o el chorro de té (mecanicas-dibujo.js)
   PP_GIGANTE_DIBUJO.estalla(T, r.pops);   // región 5: el estallido de la gigante
   // gotitas de gelatina desde cada burbuja reventada
   const g = ppGeom(n);
@@ -44,12 +38,24 @@ function ppFxToque(T, i, r) {
     const [cx, cy] = ppCentro(g, j), col = T.slimes[j] ? ppSlimeDe(T.slimes[j]).color : null;   // ppSlimeDe: también los Animales atrapados (tarea #142)
     for (let k = 0; k < 7; k++) { const a = rand(0, Math.PI * 2), v = rand(90, 260); PP_FX.parts.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, r: rand(3, 7), t: 0, vida: rand(0.35, 0.6), col: col || ppColorBurbuja(j, n, 0) }); }
   }
-  if (r.hecho) {
-    // los slimes salen de sus burbujas de un salto
-    for (const j in T.slimes) { const [cx, cy] = ppCentro(g, +j); PP_FX.saltos.push({ id: T.slimes[j], x: cx, y: cy, t: 0 }); }
-    for (let k = 0; k < 30; k++) { const a = rand(0, Math.PI * 2), v = rand(120, 380); PP_FX.parts.push({ x: 270, y: g.y + g.lado / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 200, r: rand(4, 9), t: 0, vida: rand(0.6, 1.1), col: ['#ff6ec7', '#5be7ff', '#ffd64a', '#9dff6e'][k % 4] }); }
-    ppVibra([20, 30, 20, 30, 40]);
+  if (r.hecho) ppFxTodosSaltan(T, g);
+}
+function ppFxGrietas(T, i, r) {
+  // las dobles que pierden la nata: rebotan (como al subir) y sueltan nata y virutas; en el Mundo de Nieve, un «puf» de nieve (más copos, blancos)
+  const gg = ppGeom(T.n), puf = !!ppEstiloDeTablero(T).nevada;
+  for (const j of r.grietas || []) {
+    PP_FX.celdas[j] = { t: 0, dir: 'sube', demora: j === i ? 0 : 0.05 };
+    const [cx, cy] = ppCentro(gg, j);
+    for (let k = 0; k < (puf ? 16 : 9); k++) { const a = rand(0, Math.PI * 2), v = rand(80, 220); PP_FX.parts.push({ x: cx, y: cy - 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 160, r: rand(3, 6), t: 0, vida: rand(0.4, 0.7), col: puf ? ['#ffffff', '#eaf6ff', '#d6eeff'][k % 3] : ['#ffffff', '#fff3d6', '#ff6ec7', '#5be7ff', '#ffd64a'][k % 5], ...(puf && k % 2 ? { forma: 'copo' } : {}) }); }
+    setTimeout(() => play('ppUnpop', j), 30);
   }
+}
+// nivel superado: los slimes salen de sus burbujas de un salto y salpica el centro del tablero
+function ppFxTodosSaltan(T, g) {
+  // los slimes salen de sus burbujas de un salto
+  for (const j in T.slimes) { const [cx, cy] = ppCentro(g, +j); PP_FX.saltos.push({ id: T.slimes[j], x: cx, y: cy, t: 0 }); }
+  for (let k = 0; k < 30; k++) { const a = rand(0, Math.PI * 2), v = rand(120, 380); PP_FX.parts.push({ x: ppSitios(T.n).cx, y: g.y + g.lado / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 200, r: rand(4, 9), t: 0, vida: rand(0.6, 1.1), col: ['#ff6ec7', '#5be7ff', '#ffd64a', '#9dff6e'][k % 4] }); }
+  ppVibra([20, 30, 20, 30, 40]);
 }
 // «vida al hacer pop» (tarea #110): chispas pastel en círculo desde cada burbuja que hace pop y el botecito de la bandeja
 // `estilo`: el del tablero; si trae `chispas` (el Mundo de Nieve), sus colores y sus formas mandan sobre los del pop puesto
@@ -65,17 +71,27 @@ function ppFxBote() { return PP_CHISPAS.bote(PP_FX.bote); }
 // lluvia de confeti al superar todas las burbujas del nivel (T es el tablero; hoy cae a lo ancho de la pantalla)
 function ppFxConfeti(T) {
   if (!T) return;
-  PP_FX.parts = PP_CHISPAS.recorta(PP_FX.parts.concat(PP_CHISPAS.confeti(540, Math.random)));
+  PP_FX.parts = PP_CHISPAS.recorta(PP_FX.parts.concat(PP_CHISPAS.confeti(ppFxVista().ancho, Math.random)));
 }
-function ppFxDano() { PP_FX.dano = 1; PP_FX.temblor = Math.max(PP_FX.temblor, 0.6); ppFlota(tr('-1 corazón'), 270, 205, '#ff5a5a', false); }
-function ppFxCura(n) { ppFlota('+' + n, 270, 205, '#7bff7b', false); for (let k = 0; k < 12; k++) PP_FX.parts.push({ x: rand(60, 200), y: 92, vx: rand(-30, 30), vy: rand(-120, -40), r: rand(3, 5), t: 0, vida: 0.8, col: '#7bff7b' }); }
+function ppFxDano() { PP_FX.dano = 1; PP_FX.temblor = Math.max(PP_FX.temblor, 0.6); ppFlota(tr('-1 corazón'), null, 'corazones', '#ff5a5a', false); }
+function ppFxCura(n) { const C = ppFxVista().cura; ppFlota('+' + n, null, 'corazones', '#7bff7b', false); for (let k = 0; k < 12; k++) PP_FX.parts.push({ x: rand(C.desde, C.hasta), y: C.y, vx: rand(-30, 30), vy: rand(-120, -40), r: rand(3, 5), t: 0, vida: 0.8, col: '#7bff7b' }); }
 // un texto que flota y se va; en los duelos, más grande y más rato (tarea #129, js/comun/dibujo/letras-duelo.js). `grande` false: el de siempre
 // (el -1 y el +1 de los corazones, que salen junto a la cabecera y no deben taparla)
 // en un duelo sale en bocadillo y uno nuevo quita el anterior (si no, se pisarían: duran de 3 a 7 s; tarea 805)
+// `x` null: en el centro de la forma de ahora, y `y` es el nombre de una altura de PP_DISPOSICION.avisos (o ya los píxeles; ver ppFlotaSitio)
 function ppFlota(s, x, y, col, grande = ppEnDuelo()) {
+  if (x === null) ({ x, y } = ppFlotaSitio(y));
   if (grande) PP_FX.textos = PP_FX.textos.filter(t => !t.grande);
   PP_FX.textos.push({ s, x, y, col, t: 0, ...ppFlotaEstilo(s, grande) });
 }
+// (`alto` también puede ser [nombre, píxeles de más], para apilar varios)
+function ppFlotaSitio(alto) {
+  const A = ppFxVista(), [nombre, mas] = Array.isArray(alto) ? alto : [alto, 0];
+  return { x: (A.xDe && A.xDe[nombre]) || A.x, y: (typeof nombre === 'number' ? nombre : A.y[nombre]) + mas };
+}
+// el centro, el ancho y las alturas de la forma de ahora (sin lienzo, como en las pruebas, la vertical). El camino apaisado trae los suyos
+const ppFxVista = () => (typeof PP_PANT !== 'undefined' && PP_PANT.actual === 'mapa' && typeof ppCamino === 'function' && ppCamino().avisos)
+  || PP_DISPOSICION.avisos(typeof PP_V === 'undefined' ? {} : PP_V);
 const ppEnDuelo = () => PP_PANT.actual === 'duelo' || !!(PP_PANT.actual === 'sala' && PP_P && PP_P.T && PP_P.T.nim);
 // un slime del equipo actúa: su hueco brilla y da un saltito
 function ppFxHabilidad(id) { PP_FX.brilla[id] = 1; fire('pp-companero', id); }   // un compañero actúa: brilla su hueco y lo cuenta el medidor de fps (js/comun/partida/rendimiento-partida.js)

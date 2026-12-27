@@ -95,5 +95,5 @@
 .pp-carrera-cesta-dentro .pp-precio { background: #fff; border-radius: 12px; padding: 2px 6px; box-shadow: 0 2px 0 rgba(122, 47, 107, 0.2); }
 
 /* la línea de la victoria */
-.pp-gana-carrera { margin-top: 4px; font-weight: 800; color: #d0408f; }
+.pp-gana-carrera { width: fit-content; max-width: 100%; margin: 4px auto 0; padding: 2px 12px; border-radius: 999px; background: #fff; font-weight: 800; color: #d0408f; }   /* con pastilla: sobre los fondos azules y verdes no se leía */
 @media (prefers-reduced-motion: reduce) { .pp-carrera-globo, .pp-carrera-globo.pp-sube, .pp-carrera-globo .pp-globo, .pp-carrera-globo.pp-salta, .pp-carrera-vuela { animation: none; transition: none; } }

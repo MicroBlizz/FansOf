@@ -103,5 +103,7 @@ function ppComboEn(c, n, t, x, y, s = 1) {
 function ppComboKawaii(c, combo, g) {
   const { n, t, i } = combo;
   const [cx, cy] = i >= 0 && i < g.n * g.n ? ppCentro(g, i) : [NaN, NaN];
-  ppComboJunto(c, n, t, cx, cy, { arriba: g.y - 22, abajo: g.y + g.lado - 90 });   // abajo: sin bajar hasta el equipo
+  // sin lienzo (pruebas), los de la regla. techo: solo en apaisado, donde el tablero llega casi al borde de arriba; abajo: sin bajar hasta el equipo
+  const { ancho, techo = -Infinity } = typeof PP_V === 'undefined' ? {} : PP_DISPOSICION.avisos(PP_V);
+  ppComboJunto(c, n, t, cx, cy, { arriba: Math.max(g.y - 22, techo), abajo: g.y + g.lado - 90, ancho });
 }

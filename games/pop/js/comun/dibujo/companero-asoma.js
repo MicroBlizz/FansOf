@@ -6,9 +6,10 @@
 // (empieza, habla, toca) y pintar.js (pinta, encima del marcador).
 'use strict';
 const PP_ASOMA = (() => {
-  const FOTOS = 12, FPS = 10, ALTO = 210, ENTRA = 0.45, SALE = 0.3, QUEDA = 6, ASOMA = 0.65, LETRAS = 28, VIDA = 1.5, MAXLINEA = 280, ANCHO = 540;   // ASOMA: qué parte de su ancho se ve · LETRAS por segundo del bocadillo · MAXLINEA: ancho de una línea del bocadillo · ANCHO del lienzo · VIDA de una cosita
+  const FOTOS = 12, FPS = 10, ENTRA = 0.45, SALE = 0.3, QUEDA = 6, ASOMA = 0.65, LETRAS = 28, VIDA = 1.5;   // ASOMA: qué parte de su ancho se ve · LETRAS por segundo del bocadillo · VIDA de una cosita
   const COSITAS = ['f-arcoiris', 'f-corazon', 'f-estrellita'];   // las que suelta al salir (dibujos de Yoshi de los fondos); al fastidiarse, f-gota
   const est = { id: null, fase: 'fuera', t0: 0, txt: '', dichas: 0, cositas: [], puf: -Infinity };
+  const sitio = T => PP_DISPOSICION.de(PP_V, T ? T.n : 3).asoma;   // su alto y dónde sale lo que dice (js/comun/disposicion/)
   const hoja = anim => est.id && PP_IMG['an-' + est.id + '-' + anim];
   const listo = () => !!(hoja('saluda') && hoja('fastidio'));
   // al empezar un tablero con compañero: pide sus dos hojas (si no han llegado) y lo deja fuera
@@ -51,13 +52,13 @@ const PP_ASOMA = (() => {
   function pintaPuf(c, T, t) {
     const im = PP_IMG['as-puf'], k = (t - est.puf) / 0.6;
     if (!im || !(k >= 0 && k < 1)) return;
-    const lado = 120 * (0.7 + 0.5 * k), s = lado / im.width;
+    const lado = 120 * (0.7 + 0.5 * k), s = lado / im.width, ALTO = sitio(T).alto;
     c.save(); c.globalAlpha = 1 - k * k;
     c.drawImage(im, 8 - lado * 0.2, PP_V.H - ALTO * 0.75 - im.height * s / 2, lado, im.height * s); c.restore();
   }
   // la caja { x, y, w, h } del dibujo en el lienzo: la esquina de abajo a la izquierda, asomando ASOMA de su ancho
   function caja(T, t) {
-    const im = hoja(est.fase === 'fastidio' ? 'fastidio' : 'saluda');
+    const im = hoja(est.fase === 'fastidio' ? 'fastidio' : 'saluda'), ALTO = sitio(T).alto;
     const w = im.width / FOTOS * ALTO / im.height, pasa = t - est.t0;
     const suave = k => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3;
     const dentro = est.fase === 'entra' ? suave(pasa / ENTRA) : est.fase === 'sale' ? 1 - suave(pasa / SALE) : 1;
@@ -73,7 +74,7 @@ const PP_ASOMA = (() => {
     const fw = im.width / FOTOS, tiembla = anim === 'fastidio' ? Math.sin(t * 60) * 3 : 0;
     c.drawImage(im, k * fw, 0, fw, im.height, a.x + tiembla, a.y, a.w, a.h);
     pintaCositas(c, a, t);
-    if (est.fase === 'saluda' && est.txt) bocadillo(c, a, t);
+    if (est.fase === 'saluda' && est.txt) bocadillo(c, T, a, t);
   }
   // corta `txt` en líneas que no pasen de `max` píxeles (con la letra ya puesta en c); una palabra sola demasiado larga va entera
   function parte(c, txt, max) {
@@ -85,12 +86,12 @@ const PP_ASOMA = (() => {
     return lineas;
   }
   // el bocadillo blanco de borde rosa (como el de Lola) a la derecha de su cara, con la colita hacia él
-  function bocadillo(c, a, t) {
+  function bocadillo(c, T, a, t) {
     const n = Math.min(est.txt.length, Math.floor((t - est.t0) * LETRAS));
     for (; est.dichas < n; est.dichas++) play('ppVoz', ppVozTono(est.id), est.txt[est.dichas]);   // el «bli bli» de cada letra nueva
     c.save();
     c.font = `700 ${Math.round(22 * PP_LETRA)}px ${PP_FUENTE}`; c.textAlign = 'left'; c.textBaseline = 'middle';
-    const lineas = parte(c, est.txt, MAXLINEA), tw = Math.max(...lineas.map(l => c.measureText(l).width)), alto = 26 * PP_LETRA, nube = PP_IMG['as-bocadillo'];
+    const S = sitio(T), lineas = parte(c, est.txt, S.linea), tw = Math.max(...lineas.map(l => c.measureText(l).width)), alto = 26 * PP_LETRA, nube = PP_IMG['as-bocadillo'];
     // escribe las `n` primeras letras repartidas por las líneas, centradas en (cx, cy)
     const escribe = (cx, cy, izq) => {
       let quedan = n;
@@ -98,11 +99,11 @@ const PP_ASOMA = (() => {
     };
     const extra = (lineas.length - 1) * alto;
     if (nube) {   // la nube blandita de Yoshi (elegida por Pepins el 13-12), estirada al tamaño de la frase; su colita, abajo a la izquierda, mira al compañero
-      const x = a.x + a.w - 6, w = Math.min(470, tw + 76, ANCHO - 4 - x), h = 84 + extra * 1.3, y = a.y + a.h * 0.55 - h * 0.62;
+      const h = 84 + extra * 1.3, { x, y, w } = S.nube(a, tw, h);
       c.drawImage(nube, x, y, w, h);
       c.fillStyle = '#5a2a4a'; escribe(x + w / 2, y + h * 0.49);   // el centro entre el borde rosa de arriba y el de abajo, sin la colita (medido sobre la captura de Pepins del 16-12; tarea 901)
     } else {
-      const w = Math.min(400, tw + 32), h = 46 + extra, x = a.x + a.w + 10, y = a.y + a.h * 0.62 - h / 2;
+      const h = 46 + extra, { x, y, w } = S.caja(a, tw, h);
       c.fillStyle = '#fff'; c.strokeStyle = '#ff7ac0'; c.lineWidth = 4; c.lineJoin = 'round';
       c.beginPath(); c.roundRect(x, y, w, h, 16); c.moveTo(x, y + h * 0.5 - 8); c.lineTo(x - 12, y + h * 0.5); c.lineTo(x, y + h * 0.5 + 8); c.fill(); c.stroke();
       c.fillStyle = '#5a2a4a'; escribe(0, y + h / 2 + 1, x + 16);

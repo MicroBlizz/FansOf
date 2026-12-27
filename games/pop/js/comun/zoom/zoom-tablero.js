@@ -16,6 +16,8 @@ const PP_ZOOM = (() => {
     est.cam = est.T ? R.inicial(ppGeomBase(T.n)) : null;
     if (est.gestos) est.gestos.suelta();
   }
+  // el lienzo ha cambiado de forma o de tamaño: el tablero entero otra vez, en su sitio nuevo
+  const recoloca = () => { if (est.T) est.cam = R.inicial(ppGeomBase(est.T.n)); };
   const geom = base => (activo(base.n) ? R.geom(base, est.cam) : base);
   // al pintar el tablero con zoom, lo que se sale de su ventana no se ve
   function recorta(c, n) {
@@ -56,5 +58,5 @@ const PP_ZOOM = (() => {
     for (let i = 0; i < T.up.length; i++) if (T.up[i] && (!T.mask || T.mask[i])) c.fillRect(m.x + (i % b.n) * k + 1, m.y + Math.floor(i / b.n) * k + 1, k - 2, k - 2);
     c.strokeStyle = '#ffd400'; c.lineWidth = 3; c.strokeRect(f.x, f.y, f.w, f.h); c.restore();
   }
-  return Object.freeze({ activo, empieza, geom, recorta, abajo, mueve, arriba, cancela, rueda, pintaMini });
+  return Object.freeze({ activo, empieza, recoloca, geom, recorta, abajo, mueve, arriba, cancela, rueda, pintaMini });
 })();

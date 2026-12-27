@@ -24,13 +24,13 @@ function ppToquesEnBurbujitas(limite, toques) {
 // Las burbujitas, alineadas a la derecha en xDer (el borde de la última), la primera fila en y0. Las gastadas, hundidas: más
 // pequeñas, oscuras y sin brillo; las que quedan, levantadas y con brillo. Cada una del color de una fila del tablero (PP_FILAS).
 const PP_BURBUJITA = Object.freeze({ r: 8, paso: 19, salto: 20 });
-function ppPintaToquesBurbujitas(c, filas, xDer, y0, borde) {
+function ppPintaToquesBurbujitas(c, filas, xDer, y0, borde, centro = false) {
   const { r, paso, salto } = PP_BURBUJITA;
   let k = 0;
-  filas.forEach((fila, f) => fila.forEach((estado, j) => {
-    const x = xDer - r - (fila.length - 1 - j) * paso, y = y0 + f * salto;
-    ppBurbujita(c, x, y, r, PP_FILAS[k++ % PP_FILAS.length], estado === 'queda', borde);
-  }));
+  filas.forEach((fila, f) => {
+    const der = centro ? xDer + ((fila.length - 1) * paso) / 2 + r : xDer;   // `centro`: xDer es el centro de cada fila
+    fila.forEach((estado, j) => ppBurbujita(c, der - r - (fila.length - 1 - j) * paso, y0 + f * salto, r, PP_FILAS[k++ % PP_FILAS.length], estado === 'queda', borde));
+  });
 }
 function ppBurbujita(c, x, y, r, [h, s, l], queda, borde) {
   c.save(); c.beginPath();
@@ -56,13 +56,14 @@ const ppTextoMasToque = quien => tr('+1 toque: {quien}', { quien: tr(quien) });
 // hunden al gastarse; con más de 20 (no caben), «Quedan» y la cifra grande. Sin el panel del mundo, el contorno es el de la tinta de siempre
 // `dy`: cuánto bajan (en un nivel normal van en la segunda fila, bajo la barra de corazones, monedas y perlas: tarea #373)
 function ppPintaToques(c, T, col, panel, tinta, dy = 0) {
+  const { x, centro } = PP_DISPOSICION.de(PP_V, T.n).marcador.toques, alinea = centro ? 'center' : 'right';
   const reparto = ppToquesEnBurbujitas(T.limite, T.toques), burbujitas = reparto.modo === 'burbujitas';
-  c.save(); ppLatidoToques(c, T, 432, 50 + dy);   // con pocos, todo el contador late (tarea 443)
-  ppTexto(c, ppRotuloToques(T.limite, T.toques, burbujitas), 432, 34 + dy, burbujitas ? 28 : 22, tinta.rotulo, 'right', tinta.borde);   // a la izquierda del botón de pausa
+  c.save(); ppLatidoToques(c, T, x, 50 + dy);   // con pocos, todo el contador late (tarea 443)
+  ppTexto(c, ppRotuloToques(T.limite, T.toques, burbujitas), x, 34 + dy, burbujitas ? 28 : 22, tinta.rotulo, alinea, tinta.borde);   // de pie, a la izquierda del botón de pausa
   // con el último toque (o ninguno) el contorno avisa en el color del número de siempre, como avisaba el número
   const aviso = T.limite - T.toques <= 1;
-  if (burbujitas) ppPintaToquesBurbujitas(c, reparto.filas, 432, 60 + dy, aviso ? '#ff8a2a' : panel ? panel.borde : tinta.borde);
-  else ppTexto(c, String(ppToquesQuedan(T.limite, T.toques)), 432, 70 + dy, 52, col, 'right', tinta.borde);
+  if (burbujitas) ppPintaToquesBurbujitas(c, reparto.filas, x, 60 + dy, aviso ? '#ff8a2a' : panel ? panel.borde : tinta.borde, centro);
+  else ppTexto(c, String(ppToquesQuedan(T.limite, T.toques)), x, 70 + dy, 52, col, alinea, tinta.borde);
   c.restore();
 }
 // el latido: crece y vuelve, dos veces por segundo, alrededor de su esquina derecha (sin animación si el móvil pide menos movimiento)
@@ -74,7 +75,7 @@ function ppLatidoToques(c, T, x, y) {
 // al gastar el toque que te deja en `PP_CFG.pocosToques`: el aviso grande y un sonido (lo llama ppTrasToque, js/comun/partida/toque.js)
 function ppAvisoPocosToques(T, r) {
   if (r.libre || r.slime || T.nim || !ppLlegaAPocos(T.limite, T.toques, PP_CFG.pocosToques)) return;
-  ppFlota(tr('¡Quedan {n} toques!', { n: PP_CFG.pocosToques }), 270, 300, '#ff8a2a', true);
+  ppFlota(tr('¡Quedan {n} toques!', { n: PP_CFG.pocosToques }), null, 'bajo', '#ff8a2a', true);
   play('ppPista'); ppVibra([25]);
 }
 
@@ -97,7 +98,6 @@ function ppBordeHueco(ocupado, panel) {
   return ocupado ? '#ff6ec7' : 'rgba(122,74,138,0.35)';
 }
 
-const PP_CABECERA_NIVEL = 180;   // la cabecera de un nivel normal: la barra arriba y el título y los toques debajo (con 960 de alto el tablero empieza en 220)
 // ¿sale el panel «Tu equipo»? En un nivel, al abrirse el equipo (tarea #140; antes, desde el primer amigo de la ruta); en un duelo del camino, si llevas equipo de Duelos
 function ppHayPanelEquipo(P, duelo) {
   if (duelo) return ppEquipoNivel(P.T.d).length > 0;
@@ -106,33 +106,35 @@ function ppHayPanelEquipo(P, duelo) {
 // bajo la barra de un nivel normal: los toques a la derecha y el título con sus estrellas (y si es jefe o difícil) a la izquierda
 function ppCabeceraNivel(c, T, panel, tinta) {
   const quedan = T.limite - T.toques, col = quedan < 0 ? '#ff5a5a' : quedan <= 1 ? '#ffd64a' : '#fff';
-  ppPintaToques(c, T, col, panel, tinta, 82);
-  ppTextoCabe(c, T.titulo || '', 135, 126, 34, 200, '#ffd64a', tinta.titulo);
-  const est = ppEstrellas(T); for (let k = 0; k < 3; k++) ppEstrella(c, 105 + k * 30, 160, 28, k < est);
-  if (T.d && T.d.jefe) ppTextoCabe(c, tr('¡Pocos toques extra!'), 135, 186, 22, 210, '#ff8a2a', '#fff');
-  else if (T.d && T.d.dificil) ppTextoCabe(c, tr('¡Nivel difícil!'), 135, 186, 22, 210, '#ff6ec7', '#fff');
+  const { toques, titulo, estrellas, aviso } = PP_DISPOSICION.de(PP_V, T.n).marcador;
+  ppPintaToques(c, T, col, panel, tinta, toques.dy);
+  ppTextoCabe(c, T.titulo || '', titulo.x, titulo.y, 34, titulo.ancho, '#ffd64a', tinta.titulo);
+  const est = ppEstrellas(T); for (let k = 0; k < 3; k++) ppEstrella(c, estrellas.x + k * estrellas.paso, estrellas.y, 28, k < est);
+  if (T.d && T.d.jefe) ppTextoCabe(c, tr('¡Pocos toques extra!'), aviso.x, aviso.y, 22, aviso.ancho, '#ff8a2a', '#fff');
+  else if (T.d && T.d.dificil) ppTextoCabe(c, tr('¡Nivel difícil!'), aviso.x, aviso.y, 22, aviso.ancho, '#ff6ec7', '#fff');
 }
 function ppPintaMarcador(c, t) {
   const P = PP_P, panel = ppEstiloDeTablero(P.T).panel, tinta = ppTintaPanel(panel), duelo = !!(P.T && P.T.nim);
-  ppPanelDelMundo(c, 20, 18, 500, duelo ? PP_CABECERA_DUELO : PP_CABECERA_NIVEL, panel);
+  const n = P.T ? P.T.n : 3, S = PP_DISPOSICION.de(PP_V, n), M = S.marcador, E = S.equipo, D = S.duelo;
+  ppPanelDelMundo(c, M.x, M.y, M.w, duelo ? D.alto : M.alto, panel);
   const dano = PP_FX.dano;
   if (duelo) {   // nivel duelo: los corazones y el monedero de antes, y el rival, el turno y la regla (js/comun/nim/nimnivel.js); el equipo, abajo
     const vidas = ppVidas();
     const rotos = ppCorazonesRotos(vidas, dano);
-    for (let i = 0; i < PP_CFG.vida; i++) { if (dano > 0 && PP_CORAZON_ROTO.rompe(rotos, i)) ppCorazonRoto(c, 44 + i * 40, 52, 34, 1 - dano); else ppCorazon(c, 44 + i * 40, 52, 34, i < vidas); }   // el perdido se rompe (tarea 882)
-    ppPintaMonedero(c, 28, 88);   // bajo los corazones (la pausa va arriba a la derecha: Daniel, 17-11-2026)
+    for (let i = 0; i < PP_CFG.vida; i++) { const x = D.vidas.x + i * D.vidas.paso; if (dano > 0 && PP_CORAZON_ROTO.rompe(rotos, i)) ppCorazonRoto(c, x, D.vidas.y, 34, 1 - dano); else ppCorazon(c, x, D.vidas.y, 34, i < vidas); }   // el perdido se rompe (tarea 882)
+    ppPintaMonedero(c, D.monedero.x, D.monedero.y);   // bajo los corazones (de pie, la pausa va arriba a la derecha: Daniel, 17-11-2026)
     ppMarcadorNim(c, P.T, t);
   } else {
     // arriba, la barra de corazones, monedas y perlas (tarea #373, js/comun/pantallas/barra-recursos.js); debajo, el título con sus estrellas a la
     // izquierda y los toques a la derecha, junto a la pausa, que baja a esta fila (PP_BARRA_REGLAS.pausaBaja)
-    ppBarraRecursos(c, 'nivel', 270, 56, { dano });
+    ppBarraRecursos(c, 'nivel', M.barra.x, M.barra.y, { dano, y2: M.barra.y2, maximo: M.barra.maximo });
     if (P.T) ppCabeceraNivel(c, P.T, panel, tinta);
   }
   if (!ppHayPanelEquipo(P, duelo)) return;
   // el equipo, abajo: cada hueco con su slime, su pasiva y una barra de lo que le falta para actuar
-  const n = P.T ? P.T.n : 3, y0 = ppEquipoY(n);
-  ppPanelDelMundo(c, 20, y0 - 22, 500, ppFilaBajoTablero(P.T) ? 160 : 178, panel);   // bajo las ayudas, algo más bajito: cabe en un móvil corto
-  ppTexto(c, tr('Tu equipo'), 270, y0 - 2, 24, tinta.rotulo, 'center', tinta.borde);
+  const y0 = ppEquipoY(n), caja = E.caja(y0, ppFilaBajoTablero(P.T), ppHuecosNivel());   // bajo las ayudas, algo más bajito: cabe en un móvil corto
+  ppPanelDelMundo(c, caja.x, caja.y, caja.w, caja.h, panel);
+  if (E.tituloX !== null) ppTexto(c, tr('Tu equipo'), E.tituloX, y0 + E.tituloDy, 24, tinta.rotulo, 'center', tinta.borde);   // en columna no cabe
   const eq = ppEquipoNivel(P.T && P.T.d);   // el equipo del modo del nivel
   for (let k = 0; k < ppHuecosNivel(); k++) ppPintaHuecoEquipo(c, P, eq[k], ppHuecoEquipo(k, n), t, panel);
 }
@@ -151,13 +153,14 @@ function ppPintaHuecoEquipo(c, P, id, [x, y], t, panel) {
 }
 // bajo la caja del hueco: su pasiva y su barra (o su rótulo si está listo o armado)
 function ppPintaPieHueco(c, P, id, x, y, esc) {
-  const nom = tr(ppSlimeDe(id).pasiva); c.font = `700 ${Math.round(19 * PP_LETRA)}px ${PP_FUENTE}`; const w = c.measureText(nom).width;
-  const cabe = 100 * esc; ppTexto(c, nom, x, y + 62, w > cabe ? Math.floor(19 * cabe / w) : 19, '#fff');   // los nombres largos encogen para no pisar al vecino
-  if (ppPulsarRotulo(c, id, x, y)) return;   // listo o armado: un rótulo en el lugar de la barra
+  const pie = PP_DISPOSICION.de(PP_V, 3).equipo.pie(ppHuecosNivel());
+  const nom = tr(ppSlimeDe(id).pasiva); c.font = `700 ${Math.round(pie.tam * PP_LETRA)}px ${PP_FUENTE}`; const w = c.measureText(nom).width;
+  ppTexto(c, nom, x, y + pie.nombre, w > pie.cabe ? Math.floor(pie.tam * pie.cabe / w) : pie.tam, '#fff');   // los nombres largos encogen para no pisar al vecino
+  if (ppPulsarRotulo(c, id, x, y + pie.barra - 32)) return;   // listo o armado: un rótulo en el lugar de la barra
   const fx = ppFxNivel(id), parte = ppPulsarParte(P, id, fx);
   if (parte === null) return;
-  c.fillStyle = '#1a1030'; c.beginPath(); c.roundRect(x - 36, y + 32, 72, 10, 5); c.fill();
-  c.fillStyle = fx.salta ? '#ff6ec7' : '#5be7ff'; c.beginPath(); c.roundRect(x - 36, y + 32, Math.max(10, 72 * parte), 10, 5); c.fill();
+  c.fillStyle = '#1a1030'; c.beginPath(); c.roundRect(x - 36, y + pie.barra, 72, 10, 5); c.fill();
+  c.fillStyle = fx.salta ? '#ff6ec7' : '#5be7ff'; c.beginPath(); c.roundRect(x - 36, y + pie.barra, Math.max(10, 72 * parte), 10, 5); c.fill();
 }
 // el sello de DESPEDIDO (el tampón rojo de Fans of Rouflage): torcido, con su marco doble, sobre el hueco del amigo
 function ppSelloDespedido(c, x, y, ancho) {
@@ -171,7 +174,7 @@ function ppSelloDespedido(c, x, y, ancho) {
 }
 // el centro del hueco k del equipo (para pintarlo y para que el slime salga volando desde ahí)
 // con huecos comprados (5 o 6) se juntan y encogen un poco para caber
-const ppEscalaEquipo = () => Math.min(1, 470 / ppHuecosNivel() / 110);
-function ppHuecoEquipo(k, n) { const y0 = ppEquipoY(n), nh = ppHuecosNivel(); return [270 + (k - (nh - 1) / 2) * 110 * ppEscalaEquipo(), y0 + 62]; }
+const ppEscalaEquipo = () => PP_DISPOSICION.de(PP_V, 3).equipo.escala(ppHuecosNivel());
+function ppHuecoEquipo(k, n) { return PP_DISPOSICION.de(PP_V, n).equipo.hueco(k, ppHuecosNivel(), ppEquipoY(n)); }
 // la altura del rótulo «Tu equipo»: bajo el tablero o, si el nivel tiene ayudas, bajo ellas (tarea #269, css/ayudas.css)
-function ppEquipoY(n) { const g = ppGeomBase(n); return g.y + g.lado + (ppFilaBajoTablero(PP_P && PP_P.T) ? 160 : 60); }
+function ppEquipoY(n) { return PP_DISPOSICION.de(PP_V, n).equipo.y(ppGeomBase(n), ppFilaBajoTablero(PP_P && PP_P.T)); }

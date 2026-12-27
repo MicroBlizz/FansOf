@@ -1,0 +1,19 @@
+/* Fans of Pop · EL CAMINO APAISADO de PC y tableta (tarea 939): el menú y las ayudas en columna a la izquierda, el lateral a la derecha y la
+   presentación de un mundo centrada. Todo cuelga de .pp-horizontal; las medidas llegan en variables desde
+   js/comun/disposicion/disposicion-camino-apaisado-reglas.js. */
+#pp-ui.pp-horizontal #pp-camino-barra { left: var(--pp-nav-x); right: auto; bottom: auto; top: 50%; width: var(--pp-nav-w); box-sizing: border-box; flex-direction: column; transform: translateY(-50%); }
+#pp-ui.pp-horizontal #pp-camino-barra .pp-barra-b { flex: none; width: 100%; }
+#pp-ui.pp-horizontal #pp-camino-ayudas { left: var(--pp-cam-ay-x); top: 50%; align-items: center; transform: translate(-50%, -50%); }
+#pp-ui.pp-horizontal #pp-lateral { right: var(--pp-lat-x); top: 14px; }
+#pp-ui.pp-horizontal #pp-lateral-globo { right: calc(var(--pp-lat-x) + 90px); }
+/* la presentación de un mundo ocupa la pantalla, con lo suyo en una columna de pie en el centro */
+/* su entrada, sin `transform`: se llevaría por delante la escala de las ventanas (css/apaisado.css) */
+#pp-ui.pp-horizontal > #pp-presenta.pp-entra { animation-name: pp-pre-aparece; }
+@keyframes pp-pre-aparece { from { opacity: 0; } to { opacity: 1; } }
+#pp-ui.pp-horizontal .pp-pre-cab, #pp-ui.pp-horizontal .pp-pre-lola, #pp-ui.pp-horizontal .pp-pre-tarjetas { left: calc(50% - 246px); right: calc(50% - 246px); }
+#pp-ui.pp-horizontal .pp-pre-toca { left: calc(50% - 200px); right: calc(50% - 200px); }
+/* con ratón: mano sobre lo que se pulsa y un realce suave (lo del lienzo lo pinta js/comun/entrada/raton-teclado.js) */
+@media (hover: hover) and (pointer: fine) {
+  #pp-ui.pp-horizontal button:not(:disabled), #pp-ui.pp-horizontal .pp-pre-toca { cursor: pointer; }
+  #pp-ui.pp-horizontal button:not(:disabled):hover { filter: brightness(1.08) saturate(1.06); }
+}

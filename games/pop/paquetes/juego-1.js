@@ -2012,7 +2012,7 @@ const PP_MIS_ESCENA = (() => {
     estado.reloj = setTimeout(() => {
       if (estado.capa !== capa) return;
       if (t.vuela) {
-        capa.style.setProperty('--pp-mis-dx', Math.round(destino[0] - 270) + 'px'); capa.style.setProperty('--pp-mis-dy', Math.round(destino[1] - PP_V.H * 0.4) + 'px');
+        capa.style.setProperty('--pp-mis-dx', Math.round(destino[0] - PP_DISPOSICION.avisos(PP_V).x) + 'px'); capa.style.setProperty('--pp-mis-dy', Math.round(destino[1] - PP_V.H * 0.4) + 'px');
         capa.classList.add('pp-mis-vuela');
       }
       estado.reloj = setTimeout(() => { if (estado.capa !== capa) return; cancela(); alLlegar(); }, t.vuela);
@@ -2034,9 +2034,10 @@ const PP_MIS_ESCENA = (() => {
   }
   // un destello dorado y `n` monedas y estrellas que caen por todo el ancho (una capa con CSS que se quita sola)
   function caeLluvia(n) {
+    const paso = (PP_DISPOSICION.avisos(PP_V).ancho - 20) / 100;
     if (estado.lluvia) estado.lluvia.remove();
     const capa = document.createElement('div');
-    capa.id = 'pp-mis-lluvia'; capa.innerHTML = '<i class="pp-mis-flash"></i>' + Array.from({ length: n }, (_, k) => `<img style="left:${Math.round(((k * 37) % 100) * 5.2)}px;animation-delay:${(k % 9) * 60}ms" src="${ppDibujoRuta('fx-' + (k % 3 ? 'moneda' : 'estrella'))}" alt="">`).join('');
+    capa.id = 'pp-mis-lluvia'; capa.innerHTML = '<i class="pp-mis-flash"></i>' + Array.from({ length: n }, (_, k) => `<img style="left:${Math.round(((k * 37) % 100) * paso)}px;animation-delay:${(k % 9) * 60}ms" src="${ppDibujoRuta('fx-' + (k % 3 ? 'moneda' : 'estrella'))}" alt="">`).join('');
     $pp('#pp-ui').appendChild(capa); estado.lluvia = capa;
     setTimeout(() => { capa.remove(); if (estado.lluvia === capa) estado.lluvia = null; }, 1800);
   }
@@ -2096,11 +2097,11 @@ const PP_MIS_JUEGO = (() => {
     const T = PP_P && PP_P.T;
     if (ESC.activa() || !ppHabLibre(T) || !disponibles(T).includes(id)) return;
     const e = PP_MIS.estado();
-    if (!R.listo(e, id)) { ppFlota(tr('Se recarga con tus victorias: {n} de {t}', { n: R.cargaDe(e, id), t: R.recargaDe(id) }), 270, 240, '#ff8a2a'); return; }
+    if (!R.listo(e, id)) { ppFlota(tr('Se recarga con tus victorias: {n} de {t}', { n: R.cargaDe(e, id), t: R.recargaDe(id) }), null, 'medio', '#ff8a2a'); return; }
     if (sinPunto(id)) { confirma(id, () => usa(T, id, -1)); return; }
     PP_AYUDA.modo = PP_AYUDA.modo === 'mistico' && elegido.id === id ? null : 'mistico';   // otra pulsación, cancela
     elegido.id = id; T.habModo = null;
-    if (PP_AYUDA.modo) ppFlota(tr('Toca dónde quieres la explosión'), 270, 240, '#ff8a2a');
+    if (PP_AYUDA.modo) ppFlota(tr('Toca dónde quieres la explosión'), null, 'medio', '#ff8a2a');
     ppBarraAyudas();
   }
   // la confirmación sencilla de los que actúan al pulsar
@@ -2115,7 +2116,7 @@ const PP_MIS_JUEGO = (() => {
     const T = PP_P.T;
     if (ESC.activa()) return;
     if (!elegido.id) { PP_AYUDA.modo = null; return; }
-    if (!T.lo && !EXP.celdas(R.tipoDe(elegido.id), T.n, T.mask, T.up, i).celdas.length) { ppFlota(tr('Ahí no hay nada que hacer pop'), 270, 240, '#ff6ec7'); return; }
+    if (!T.lo && !EXP.celdas(R.tipoDe(elegido.id), T.n, T.mask, T.up, i).celdas.length) { ppFlota(tr('Ahí no hay nada que hacer pop'), null, 'medio', '#ff6ec7'); return; }
     usa(T, elegido.id, i);
   }
   // la entrada de estrella y, al llegar, gasta la carga y lanza la explosión en `i` (-1: sin sitio, al centro del tablero). Si ya no vale al llegar (te fuiste del nivel), no se gasta nada
@@ -2161,7 +2162,7 @@ const PP_MIS_JUEGO = (() => {
   function cierra(T, id, tipo, i, pops, grietas) {
     T.pops += pops.length;
     T.hecho = ppResuelto(T);
-    T.sol = new Set(T.hecho ? [] : ppOptimo(T.n, T.mask, Array.from(T.up), 80000, T.esp));
+    if (T.mec) ppMecResuelve(T); else T.sol = new Set(T.hecho ? [] : ppOptimo(T.n, T.mask, Array.from(T.up), 80000, T.esp));
     if (T.pista !== null && !T.sol.has(T.pista)) T.pista = null;
     const r = { pops, grietas, subes: [], hecho: T.hecho, golpes: pops.length + grietas.length };
     ppFxImpacto(T, i, true); ppFxToque(T, i, r); play('ppSalto'); ESC.llega(T, id, i, tipo);
@@ -3098,6 +3099,7 @@ const PP_PERFIL_CAT = Object.freeze({
     { id: 'pixel', nombre: 'Mundo Píxel', colores: ['#7ec8ff', '#3fcf98', '#ffd166'], adorno: 'estrella', logro: 'pasaporte-r3', pasaporte: 3 },
     // el del Espacio Profundo (tarea 753; estrellas con los colores del espacio, elegido por Pepins): `alfa` hasta que la región se abra (755)
     { id: 'espacio-profundo', nombre: 'Espacio Profundo', colores: ['#7ec8ff', '#ff6fae', '#3fcf98'], adorno: 'estrella', logro: 'pasaporte-r4', pasaporte: 4, alfa: true },
+    { id: 'estaciones', nombre: 'Las Estaciones', colores: ['#ffb347', '#ff8fc8', '#7be0a0', '#7ec8ff'], adorno: 'estrella', logro: 'pasaporte-r5', pasaporte: 5, alfa: true },
     // el de la agenda de Lola (tarea 823): lo da el cofre de la agenda completa; en el borde, el sello del pasaporte de cada mundo como medalla
     // (`sellos`: lo pinta js/comun/coleccion/pintar-perfil.js; `agenda`: su etiqueta y su aviso en el perfil)
     { id: 'agenda', nombre: 'Agenda de Lola', colores: ['#ffd166', '#ff8cc6', '#7ec8ff', '#7be0a0'], sellos: true, logro: 'agenda', agenda: true },
@@ -3166,6 +3168,7 @@ const PP_PERFIL_CAT = Object.freeze({
     { id: 'postal-pixel', nombre: 'Postal del Mundo Píxel', img: 'fondo-castillo', logro: 'pasaporte-r3', pasaporte: 3 },   // el Castillo Píxel (tarea 717)
     // la postal B de Yoshi (tarea 753; herramientas/comfyui/pop/preparar_region4.py), que solo se carga en pruebas (js/comun/dibujo/sprites.js)
     { id: 'postal-espacio-profundo', nombre: 'Postal del Espacio Profundo', img: 'postal-espacio-profundo', logro: 'pasaporte-r4', pasaporte: 4, alfa: true },
+    { id: 'postal-estaciones', nombre: 'Postal de las Estaciones', img: 'postal-estaciones', logro: 'pasaporte-r5', pasaporte: 5, alfa: true },
   ],
   entrada: [
     { id: 'normal', nombre: 'Normal', serie: true },

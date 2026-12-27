@@ -34,7 +34,7 @@ function ppCodigoResultado(t, r, aviso, campo, caja) {
     if (r.error === 'ya_usado') ppProbadorRevisa();   // por si el canje de antes sí llegó al servidor y la respuesta se perdió
     aviso.textContent = tr(CODIGOS.textoError(r.error)); aviso.classList.add('malo'); return;
   }
-  play('ppPremio'); ppFlota(tr('¡Código canjeado!'), 270, 300, '#4fc964');
+  play('ppPremio'); ppFlota(tr('¡Código canjeado!'), null, 'bajo', '#4fc964');
   campo.value = ''; aviso.textContent = ''; aviso.classList.remove('malo');
   caja.innerHTML = ppCodigoDadoHtml(r);
   PP_SRV.arranca();   // el saldo de perlas (y lo del perfil) al día

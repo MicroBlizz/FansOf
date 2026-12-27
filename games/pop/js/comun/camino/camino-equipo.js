@@ -25,14 +25,14 @@ function ppCaminoCarta(c, k, id, x, y, t) {
 }
 // la franja entera; arriba: donde empieza (bajo la barra de corazones). Devuelve los toques (abren tu equipo)
 function ppPintaEquipoCamino(c, eq, huecos, arriba, t) {
-  const K = PP_CAMINO_EQUIPO, y = arriba + K.alto / 2;
-  c.fillStyle = 'rgba(194,122,0,0.35)'; c.beginPath(); c.roundRect(20, arriba + 4, 500, K.alto, 22); c.fill();
+  const K = PP_CAMINO_EQUIPO, y = arriba + K.alto / 2, { cx, franja: F } = ppCamino();
+  c.fillStyle = 'rgba(194,122,0,0.35)'; c.beginPath(); c.roundRect(F.x, arriba + 4, F.w, K.alto, 22); c.fill();
   const g = c.createLinearGradient(0, arriba, 0, arriba + K.alto); g.addColorStop(0, '#fff8dc'); g.addColorStop(1, '#ffe9a6');
-  c.fillStyle = g; c.beginPath(); c.roundRect(20, arriba, 500, K.alto, 22); c.fill();
-  c.lineWidth = 4; c.strokeStyle = '#ffc93a'; c.beginPath(); c.roundRect(22, arriba + 2, 496, K.alto - 4, 20); c.stroke();
+  c.fillStyle = g; c.beginPath(); c.roundRect(F.x, arriba, F.w, K.alto, 22); c.fill();
+  c.lineWidth = 4; c.strokeStyle = '#ffc93a'; c.beginPath(); c.roundRect(F.x + 2, arriba + 2, F.w - 4, K.alto - 4, 20); c.stroke();
   const toques = [];
   for (let k = 0; k < huecos; k++) {
-    const x = 270 + (k - (huecos - 1) / 2) * K.paso;
+    const x = cx + (k - (huecos - 1) / 2) * K.paso;
     ppCaminoCarta(c, k, eq[k], x, y, t);
     toques.push({ x, y, r: 30, f: () => { play('select'); ppVentanaCompaneros('equipo'); } });
   }

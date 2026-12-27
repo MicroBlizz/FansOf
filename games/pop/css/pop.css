@@ -7,7 +7,7 @@ body { background: #ffd1ec; display: flex; align-items: center; justify-content:
 #cv { display: block; width: 100%; height: 100%; touch-action: none; }
 @media (min-width: 600px) { #stage { box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5), 0 0 0 6px var(--pp-tinta), 0 0 0 12px var(--pp-rosa), 0 0 0 16px var(--pp-tinta); } }
 #carga { position: fixed; inset: 0; display: grid; place-items: center; color: #7a4a8a; font: 700 22px/1 'Fredoka', sans-serif; }
-#pp-ui { position: absolute; left: 0; top: 0; width: 540px; height: 960px; transform-origin: 0 0; pointer-events: none; font-family: 'Fredoka', 'Arial Rounded MT Bold', sans-serif; color: var(--pp-cafe); }
+#pp-ui { position: absolute; left: 0; top: 0; width: var(--pp-ancho, 540px); height: 960px; transform-origin: 0 0; pointer-events: none; font-family: 'Fredoka', 'Arial Rounded MT Bold', sans-serif; color: var(--pp-cafe); }
 #pp-ui button { pointer-events: auto; font-family: 'Fredoka', 'Arial Rounded MT Bold', sans-serif; font-weight: 700; color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 #pp-ui button:focus-visible { outline: 4px solid #ffd84a; outline-offset: 3px; }
 [hidden] { display: none !important; }

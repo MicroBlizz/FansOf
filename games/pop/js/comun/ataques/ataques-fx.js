@@ -23,11 +23,13 @@ const PP_ATAQUE_FX = (() => {
   function limpia() { estado.parts = []; estado.puntos = []; estado.golpes = []; estado.brillos = []; estado.marca = null; }
   // un vuelo nuevo (lo crea ppFxVuelo): lleva su ataque
   function prepara(v, n) { v.ataque = ataqueDe(v.id); v.acc = 0; v.n = n; }
-  const caja = () => ({ ancho: 540, alto: PP_V.H });
+  const caja = () => { const A = PP_DISPOSICION.avisos(PP_V); return { ancho: A.ancho, alto: A.alto }; };
   function punto(v) {
     const a = { x: v.x0, y: v.y0 }, b = { x: v.x1, y: v.y1 }, u = v.t / v.dur;
-    return v.luce ? PP_ATAQUE_DESTINO.ruta(v.ataque.vuelo, a, b, u, caja(), undefined, contexto(v)) : PP_ATAQUE.ruta(v.ataque.vuelo, a, b, u, contexto(v));
+    return v.luce ? PP_ATAQUE_DESTINO.ruta(v.ataque.vuelo, a, b, u, caja(), undefined, contexto(v)) : encaja(PP_ATAQUE.ruta(v.ataque.vuelo, a, b, u, contexto(v)));
   }
+  // en apaisado hay poco sitio por arriba: el arco del salto frena en el borde en vez de salirse
+  function encaja(p) { return typeof PP_V !== 'undefined' && PP_V.forma === 'apaisada' ? { ...p, y: PP_ATAQUE_DESTINO.suave(p.y, 0, PP_V.H, 24) } : p; }
   // el centro y el lado del tablero de un vuelo (los tipos de ataque nuevos, js/comun/ataques/ataques-modos.js, se mueven respecto al tablero)
   function contexto(v) {
     if (!v.ctx) { const g = ppGeom(v.n || (v.luce && v.luce.T && v.luce.T.n) || 5); v.ctx = { cx: g.x + g.lado / 2, cy: g.y + g.lado / 2, lado: g.lado }; }   // una vez por vuelo
@@ -108,13 +110,15 @@ const PP_ATAQUE_FX = (() => {
   function origen(id, T) {
     if (id === 'ceo' && pantalla() === 'duelo') return { x: 400, y: 100 };
     const k = !T.nim && pantalla() === 'sala' ? ppEquipoNivel(T.d).indexOf(id) : -1;
-    if (k < 0) return { x: 270, y: PP_V.H + 20 };
+    if (k < 0) return { x: PP_DISPOSICION.avisos(PP_V).x, y: PP_V.H + 20 };
     const [x, y] = ppHuecoEquipo(k, T.n);
     return { x, y };
   }
   // adónde va y qué deja al llegar: el brillo del contador o la marca en las burbujas de la pista
   function destino(tipo, T, celda) {
-    const zona = pantalla() === 'sala' && T.nim ? 'nim' : pantalla(), c = PP_ATAQUE_DESTINO.cabecera(tipo, zona), m = tipo === 'pista' ? marcadas(T) : [];
+    const zona = pantalla() === 'sala' && T.nim ? 'nim' : pantalla(), S = PP_DISPOSICION.de(PP_V, T.n);
+    const suyos = { sala: S.marcador.contadores, nim: S.duelo.contadores }[zona];   // los de la forma apaisada; de pie, los de siempre
+    const c = (suyos && suyos[tipo]) || PP_ATAQUE_DESTINO.cabecera(tipo, zona), m = tipo === 'pista' ? marcadas(T) : [];
     if (c) return { b: c, brillo: true, marca: null };
     if (m.length) return { b: deCelda(T, m[0]), brillo: false, marca: m.slice() };
     return { b: celda === undefined ? centroTablero(T) : deCelda(T, celda), brillo: false, marca: null };

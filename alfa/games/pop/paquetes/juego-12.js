@@ -2382,6 +2382,7 @@ const PP_APAISADO = (() => {
   // El tablero, los toques y el estado del nivel no se tocan
   function limpia() {
     Object.assign(PP_FX, { parts: [], textos: [], saltos: [], vuelos: [], ondas: [], combo: null, comboCola: [] });
+    if (PP_FX.bola) PP_FX.bola = null;   // la Bola de nieve apunta a sitios de antes del giro
     PP_ATAQUE_FX.limpia();
     PP_VISTA.cancela(); PP_ZOOM.cancela(); PP_ZOOM.recoloca();
     if (typeof PP_MAPA !== 'undefined') PP_MAPA.toque = null;   // el arrastre del camino a medias

@@ -183,4 +183,6 @@
 .pp-ev-modo1 { background: #2f86d6; }
 .pp-ev-modo2 { background: #d8333f; }
 .pp-ev-modo.pp-ev-puesto { outline: 4px solid #ffd23f; }
-.pp-ev-premios.pp-ev-premios-modo { grid-template-columns: repeat(3, 1fr); }
+.pp-ev-premios.pp-ev-premios-modo { grid-template-columns: repeat(3, 1fr); padding-inline: 12px; }
+.pp-ev-premios-modo small img { width: 32px !important; height: 32px !important; margin: -6px 0; }
+.pp-ev-premios-modo small { margin-top: 16px; }

@@ -3280,10 +3280,14 @@ const PP_VIDEO = (() => {
     T.mejorJugada = R.mejor(T.mejorJugada, T.jugada);
   }
   function limpiaFx() {
-    Object.assign(PP_FX, { celdas: {}, pulsada: -1, parts: [], temblor: 0, dano: 0, saltos: [], textos: [], vuelos: [], brilla: {}, combo: null, comboCola: [], ondas: [], pista: 0, bote: Infinity });
+    Object.assign(PP_FX, { celdas: {}, pulsada: -1, parts: [], temblor: 0, dano: 0, saltos: [], textos: [], vuelos: [], bola: null, brilla: {}, combo: null, comboCola: [], ondas: [], pista: 0, bote: Infinity });
   }
   function paso(T, p) {
     const e = p.evento, s = e.salto;
+    if (s && s.celdas) {   // una Bola de nieve: cae sobre sus casillas (js/comun/evento/bola-nieve.js)
+      if (p.tipo === 'vuelo') { PP_BOLA_NIEVE.lanza(s.id, s.hueco, s.celdas, T.n); return; }
+      ppFxToque(T, e.i, PP_BOLA_NIEVE.golpea(T, s.celdas)); PP_ATAQUE_FX.golpe(T, e.i, s.id); return;
+    }
     if (p.tipo === 'vuelo') { PP_FX.brilla[s.id] = 1; PP_ATAQUE_FX.suena(s.id); ppFxVuelo(s.id, s.hueco, e.i, T.n, s.dur); return; }
     const r = ppToca(T, e.i, !!s); if (!r) return;
     ppFxToque(T, e.i, r);

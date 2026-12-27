@@ -248,6 +248,7 @@ const PP_COLE = (() => {
   // pide el corazón de Premio doble; desde las 3 estrellas, con 4 en vez de 5 (sigue con su tope al día: poca ventaja, se ve antes)
   const ADELANTO = Object.freeze({
     premio: s => (s >= 3 ? { premioAntes: 1 } : null),
+    bola: s => ({ salta: s >= TOPE_EST ? 9 : 12, golpes: 4 }),   // Bola de nieve: siempre 4 burbujas; cada 12 pops y, a 5 estrellas, cada 9
   });
   // `fxBase`: lo que hace de serie si no es lo de PP_SLIMES o PP_COMP.NUEVOS (la nueva dificultad, js/comun/partida/dificultad.js)
   function fxDe(e, id, fxBase) {

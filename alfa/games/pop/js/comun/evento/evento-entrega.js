@@ -15,14 +15,16 @@ function ppEventoEntregaExclusivo(ex) {
 }
 // da un premio de un tramo (el cofre se abre aquí, con azar: solo se gana jugando, ADR 004). Devuelve { dado, exclusivo } con lo que se ha dado (o null en exclusivo)
 function ppEventoDa(premio) {
-  const { base: propio, exclusivo } = PP_EVENTO_VISTA.separa(premio);
+  const { base: todo, exclusivo } = PP_EVENTO_VISTA.separa(premio);
+  const { munecos = 0, ...propio } = todo;
   // la Bola de Navidad con los pops cerrados: cofre pequeño ahora y la bola guardada
   const base = exclusivo && ppEventoPopCerrado(exclusivo) ? { ...propio, cofre: 'pequeno' } : propio;
   const dado = base.cofre ? PP_FERIA.abreCofre(base.cofre, Math.random, ['red']).premio : base;
   if (Object.keys(dado).length) ppDaPremio(dado);
   const ex = exclusivo ? ppEventoEntregaExclusivo(exclusivo) : null;
+  for (let k = 0; k < munecos; k++) ppColeGana(PP_EVENTO.EXTRA.companero);   // sin un aviso por muñeco: salen juntos en la ventana del premio
   ppGuarda();
-  return { dado, exclusivo: ex };
+  return { dado, exclusivo: ex, munecos };
 }
 /* ---------- la victoria (js/comun/victoria/pantalla-victoria.js) ---------- */
 // la línea «+N copos del Mundo de Nieve» de la ventana de victoria; nada si el nivel no es del evento
@@ -59,12 +61,14 @@ function ppVentanaEventoEntregada() {
   const t = ppAbre(`<h2>${tr('Mundo de Nieve')}</h2><p class="pp-sub">${tr('Te quedaban premios sin recoger: ya están en tu cuenta.')}</p>${lista}`);
   t.appendChild(ppBoton(tr('¡GENIAL!'), 'pp-btn', () => { ppCierra(); ppPintaLateral(); }));
 }
+const ppEventoMunecoHtml = px => `<img src="${ppDibujoRuta('sl-muneco')}" alt="" style="width:${px}px;height:${px}px;object-fit:contain;flex:none;max-width:none;vertical-align:middle">`;
 // lo dado en HTML: lo de siempre con sus iconos y, si hay exclusivo, «¡Nuevo! <nombre>» con su dibujo
 function ppEventoPremioHtml(r) {
   const nuevo = r.exclusivo ? `<p class="pp-ev-nuevo">${PP_EVENTO_DIBUJO.exclusivo(r.exclusivo.tipo, r.exclusivo.id, 56)}<b>${tr('¡Nuevo! {n}', { n: tr(r.exclusivo.nombre) })}</b></p>` : '';
   const sueltas = Object.keys(r.dado).length ? ppPremioCandyHtml(r.dado, 30) : '';
   const luego = r.exclusivo && ppEventoPopCerrado(r.exclusivo) ? `<p class="pp-sub">${tr('Te aparecerá cuando lleguen los pops nuevos.')}</p>` : '';
-  return nuevo + luego + sueltas;
+  const munecos = r.munecos ? `<p class="pp-ev-nuevo">${ppEventoMunecoHtml(44)}<b>${tr('+{n} Muñeco de Nieve repetido', { n: r.munecos })}</b></p>` : '';
+  return nuevo + luego + munecos + sueltas;
 }
 // al llegar al camino (js/comun/pase/pase.js): lo entregado solo y, la primera vez, Lola enseñando el botón nuevo. true si ha salido algo
 function ppEventoAlLlegar() {

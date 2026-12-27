@@ -779,9 +779,12 @@ const PP_COMP_MIS = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? (() =
 'use strict';
 const PP_COMP_EV = (() => {
   const f = Object.freeze;
-  const HAB = f({});   // usa las de siempre (saltito)
-  const DIBUJOS = f({ muneco: f({ nombre: 'Muñeco de Nieve', color: '#ffffff', color2: '#bfe9ff', pinta: '', fx: f({ salta: 12, golpes: 1 }) }) });
-  const INFO = f({ muneco: f({ rar: 'e', pag: 'siempre', hab: 'saltito', via: f({ t: 'evento' }) }) });
+  // la Bola de nieve (tarea 1024, idea de Pepins: con Saltito se quedaba flojo): revienta `bola` burbujas juntas cada `salta` pops (con 5 estrellas,
+  // cada 9: ADELANTO de coleccion.js). De momento solo en pruebas; fuera, Saltito. `golpes` es lo que usan los consejos para comparar
+  const BOLA = typeof ppEsPruebas === 'function' && ppEsPruebas();
+  const HAB = f(BOLA ? { bolanieve: f({ modo: 'N', nombre: 'Bola de nieve', texto: 'Cada 12 pops lanza una bola que hace pop en 4 burbujas juntas. Con 5 estrellas, cada 9.' }) } : {});
+  const DIBUJOS = f({ muneco: f({ nombre: 'Muñeco de Nieve', color: '#ffffff', color2: '#bfe9ff', pinta: '', fx: f(BOLA ? { salta: 12, golpes: 4, bola: 1 } : { salta: 12, golpes: 1 }) }) });
+  const INFO = f({ muneco: f({ rar: 'e', pag: 'siempre', hab: BOLA ? 'bolanieve' : 'saltito', via: f({ t: 'evento' }) }) });
   return f({ HAB, DIBUJOS, INFO, DE_EXCLUSIVO: f({ copito: 'muneco' }) });
 })();
 
@@ -1749,6 +1752,7 @@ const PP_COLE = (() => {
   // pide el corazón de Premio doble; desde las 3 estrellas, con 4 en vez de 5 (sigue con su tope al día: poca ventaja, se ve antes)
   const ADELANTO = Object.freeze({
     premio: s => (s >= 3 ? { premioAntes: 1 } : null),
+    bola: s => ({ salta: s >= TOPE_EST ? 9 : 12, golpes: 4 }),   // Bola de nieve: siempre 4 burbujas; cada 12 pops y, a 5 estrellas, cada 9
   });
   // `fxBase`: lo que hace de serie si no es lo de PP_SLIMES o PP_COMP.NUEVOS (la nueva dificultad, js/comun/partida/dificultad.js)
   function fxDe(e, id, fxBase) {

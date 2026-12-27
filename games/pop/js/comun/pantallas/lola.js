@@ -52,6 +52,7 @@ const PP_TUTO = {
   // los retos del mundo y el pasaporte (tarea 152, A12; Pepins, 04-12-2026: «que Lola explique todo fácil siempre»; js/comun/retos/retos-vista.js)
   retosMapa: [{ t: '¡Mira arriba! Cada mundo tiene 3 retos.' }],
   retos: [{ t: 'Cada reto da monedas. ¡Con los 3, un sello!', encima: true }],
+  logros: [{ t: 'Cada medalla da monedas. ¡Cóbralas!', encima: true }],
   pasaporte: [{ t: 'Un sello por mundo. ¡Con los 10, un premio!', encima: true }],
   retosTunel: [{ t: '¡Reto nuevo! Cuenta los pops que cruzan el túnel.', encima: true }],   // Mundo Píxel (tarea 717)
   retosAgujero: [{ t: '¡Reto nuevo! Cuenta los pops que salen por un agujero.', encima: true }],   // Espacio Profundo (tarea 753)

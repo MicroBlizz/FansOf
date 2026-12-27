@@ -138,8 +138,8 @@ function ppVentanaPase(repinta = false, vuelta = null) {
   t.classList.add('pp-pase-ventana', 'pp-pase-nuevo');
   t.style.setProperty('--tema1', tema.color); t.style.setProperty('--tema2', tema.color2);
   ppVicBarra(SAVE.monedas);   // la barra de arriba de la victoria (js/comun/victoria/victoria-panel.js)
-  const cobrar = PP_PASE_CAJON.porCobrar([PP_PASE_MIS.lista('d'), PP_COMBO.logros()]);
-  const cajon = PP_PASE_CAJON.crea(t, repinta, [ppPaseMisiones(), ppComboLogros()], cobrar, ppPasePie());   // logros de combo: js/comun/combos/combos-vista.js
+  const cobrar = PP_PASE_CAJON.porCobrar([PP_PASE_MIS.lista('d'), PP_LOGROS.activo() ? [] : PP_COMBO.logros()]);
+  const cajon = PP_PASE_CAJON.crea(t, repinta, PP_LOGROS.activo() ? [ppPaseMisiones()] : [ppPaseMisiones(), ppComboLogros()], cobrar, ppPasePie());   // logros de combo: js/comun/combos/combos-vista.js
   t.append(ppPaseEscaparate(P, tema), ppPaseEje(e, pts), ppPaseCarril(P, e, pts), cajon);
   ppBotonVolver(t, () => { const v = PP_PASE_VUELTA; PP_PASE_VUELTA = null; ppCierra(); if (v) v(); }, { titulo: tr('Pase de Pop'), tema: 'pase' });
   if (!repinta) setTimeout(ppPaseCentraCarril, 0);

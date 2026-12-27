@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-8.js (construir, ADR 276): 37 archivos; la tabla de líneas va en games/pop/paquetes/juego-8.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-8.js (construir, ADR 276): 38 archivos; la tabla de líneas va en games/pop/paquetes/juego-8.js.lineas.json
 // Fans of Pop · EL VÍDEO DE LA MEJOR JUGADA (tarea 962, ADR 464), la pantalla: el botón de la victoria, la capa de «grabando» y la ventana
 // con el vídeo para compartirlo o guardarlo. Compartir pide un toque propio: el navegador no deja abrir su menú después de grabar.
 'use strict';
@@ -807,6 +807,8 @@ const ppPfAbierta = () => !$pp('#pp-modal').hidden && $pp('#pp-tarjeta').classLi
 function ppPerfilBoton() {
   const b = $pp('#pp-perfil'); if (!b) return;
   b.hidden = false; ppBarraBoton('#pp-perfil', 'perfil', tr('PERFIL'));   // en la barra de la portada (js/comun/pantallas/portada-barra.js)
+  const n = PP_LOGROS.porCobrar();   // medallas por cobrar (tarea #1013)
+  if (n) b.insertAdjacentHTML('beforeend', `<em class="pp-am-globo">${n}</em>`);
 }
 /* ---------- el panel de arriba, animado mientras la ventana está abierta ---------- */
 function ppPfPanel() {
@@ -836,6 +838,11 @@ function ppPfResumen() {
     <p class="pp-pf-linea"><b>${tr('Entrada')}</b> ${tr(d('entrada', P.entrada).nombre || '')}</p>`);
   if (PP_POPS_JUEGO.activo()) r.appendChild(PP_POPS_VISTA.botonPerfil(() => ppVentanaPerfil()));   // la biblioteca de pops (tarea 708)
   if (!PP_SRV.puedeComprar()) r.insertAdjacentHTML('beforeend', `<p class="pp-pf-nota">${tr('Para comprar hace falta conexión y tu cuenta')}</p>`);
+  if (PP_LOGROS.activo()) {   // MIS LOGROS (tarea #1013, js/comun/logros/logros-vista.js)
+    const n = PP_LOGROS.porCobrar(), l = ppBoton(tr('MIS LOGROS'), 'pp-btn2 pp-oro pp-pf-mas pp-pf-logros', () => ppVentanaLogros());
+    if (n) l.insertAdjacentHTML('beforeend', `<em class="pp-pf-logros-n">${n}</em>`);
+    r.appendChild(l);
+  }
   r.appendChild(ppBoton(tr('CAMBIAR NOMBRE'), 'pp-btn2 pp-pf-mas', ppVentanaNombre));   // js/comun/coleccion/pantalla-nombre.js (tarea 782)
   const b = ppBoton('', 'pp-btn2 pp-oro pp-pf-mas', () => ppTienda(() => ppVentanaPerfil(), 'perlas'));
   b.innerHTML = `${ppIcono('i-perlas', 26, '#ffd1ec')}${tr('MÁS PERLAS')}`;
@@ -868,7 +875,7 @@ function ppPerfilToca(tipo, id) {
   if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).evento) { PP_PF.aviso = tr('Es un premio del Mundo de Nieve: llega a su tramo de copos.'); ppVentanaPerfil(); return; }
   if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).agenda) { PP_PF.aviso = tr('Es el premio de la agenda de Lola: complétala entera.'); ppVentanaPerfil(); return; }
   if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).pasaporte) { PP_PF.aviso = tr('Es el premio del pasaporte: consigue los 10 sellos de su región.'); ppVentanaPerfil(); return; }
-  if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).logro) { PP_PF.aviso = tr('Se consigue con un logro de combo: míralos en el Pase.'); ppVentanaPerfil(); return; }
+  if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).logro) { PP_PF.aviso = PP_LOGROS.activo() ? tr('Se consigue con un logro: míralos en Mis logros.') : tr('Se consigue con un logro de combo: míralos en el Pase.'); ppVentanaPerfil(); return; }
   if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).pref) { PP_PF.aviso = tr('Es el premio de la raid: haz {n} pops en una semana y es tuyo.', { n: PP_BARRA_REGLAS.cifra((PP_CFG.raid.escalones.find(e => e.marco) || { desde: 0 }).desde) }); ppVentanaPerfil(); return; }
   if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).premio) { PP_PF.aviso = tr('Sale en las burbujas sorpresa de la raid. ¡Muy pocas veces!'); ppVentanaPerfil(); return; }   // tarea 626
   if (!PP_MI.loTengo(tipo, id)) { ppPerfilConfirma(tipo, id); return; }
@@ -1299,6 +1306,61 @@ function ppRetosFondoPremio(premio, n) {
 function ppLolaDiceSello() { if (!SAVE.tuto.pasaporte) ppTutorial('pasaporte'); else if (!SAVE.sinConsejos) ppLolaDice(tr('¡Sello nuevo! Te lo has ganado tú.')); }
 
 ;
+// Fans of Pop · LOS LOGROS, lo que se ve (tarea #1013; boceto aprobado por Pepins el 27-12-2026): la pantalla (se entra desde Perfil →
+// MIS LOGROS), y el aviso de medalla nueva al volver al camino. Estilos en css/logros.css.
+'use strict';
+const PP_LOGROS_VISTA = { tab: 'camino' };
+const PP_MEDALLA_AVISO = Object.freeze(['¡Medalla de bronce!', '¡Medalla de plata!', '¡Medalla de oro!']);
+const ppLogroMoneda = n => `${ppIcono('i-moneda', 20)}${n}`;
+const ppLogroDisco = (img, medallas, grande) => `<span class="pp-logro-disco pp-logro-m${medallas}${grande ? ' pp-grande' : ''}"><img src="${ppRetosImg(img)}" alt=""></span>`;
+function ppLogroFila(x) {
+  const d = document.createElement('div'), pct = x.hecho ? 100 : Math.round(100 * Math.min(1, x.v / x.meta));
+  d.className = 'pp-logro' + (x.listo ? ' pp-listo' : '');
+  d.innerHTML = `${ppLogroDisco(x.img, x.ganadas)}<div class="pp-logro-info"><b>${tr(x.nombre)}</b><small>${tr(x.texto, { n: x.meta })}</small>
+    <span class="pp-logro-barra"><i style="width:${pct}%"></i></span><span class="pp-logro-puntos">${[0, 1, 2].map(i => `<u class="${i < x.ganadas ? 'pp-si' : ''}"></u>`).join('')}</span></div>`;
+  if (x.listo) {
+    const b = ppBoton('', 'pp-logro-cobrar', () => { PP_LOGROS.cobra(x.id); play('ppPremio'); ppVentanaLogros(); });
+    b.innerHTML = `<span>${tr('COBRAR')}</span><span>${ppLogroMoneda(x.monedas)}</span>`;
+    d.appendChild(b);
+  } else d.insertAdjacentHTML('beforeend', `<span class="pp-logro-premio">${x.hecho ? tr('¡Hecho!') : ppLogroMoneda(x.premio)}</span>`);
+  return d;
+}
+function ppVentanaLogros(tab) {
+  if (tab) PP_LOGROS_VISTA.tab = tab;
+  const antes = !tab && $pp('.pp-logros') ? $pp('#pp-tarjeta').scrollTop : 0;
+  const todos = PP_LOGROS.lista(), n = PP_LOGROS.medallas(), pendientes = todos.filter(x => x.listo);
+  const t = ppAbre(`<h2>${tr('Mis logros')}</h2>`, true);
+  t.classList.add('pp-logros');
+  t.insertAdjacentHTML('beforeend', `<div class="pp-logro-total">${ppEsc(tr('{a} de {b} medallas', { a: n, b: PP_LOGROS_R.TOTAL }))}<span class="pp-logro-barra"><i style="width:${Math.round(100 * n / PP_LOGROS_R.TOTAL)}%"></i></span></div>`);
+  if (pendientes.length > 1) t.appendChild(ppBoton(tr('COBRAR TODO'), 'pp-btn2 pp-oro', () => { PP_LOGROS.cobra(); play('ppPremio'); ppVentanaLogros(); }));
+  const pestanas = ppPfEl('div', 'pp-logro-tabs');
+  for (const c of PP_LOGROS_R.CATEGORIAS) {
+    const hay = pendientes.some(x => x.cat === c.id), b = ppBoton(tr(c.nombre), c.id === PP_LOGROS_VISTA.tab ? 'pp-on' : '', () => ppVentanaLogros(c.id));
+    if (hay) b.insertAdjacentHTML('beforeend', '<i class="pp-logro-aviso"></i>');
+    pestanas.appendChild(b);
+  }
+  t.appendChild(pestanas);
+  for (const x of todos.filter(y => y.cat === PP_LOGROS_VISTA.tab).sort((a, b) => b.listo - a.listo || a.hecho - b.hecho)) t.appendChild(ppLogroFila(x));
+  ppBotonVolver(t, () => ppVentanaPerfil(), { tema: 'mundos' });
+  if (antes) queueMicrotask(() => { t.scrollTop = antes; }); else ppTutorial('logros');
+}
+// el aviso al volver al camino (js/comun/pase/pase.js): una medalla nueva, o cuántas hay (la primera vez, todo lo ya jugado)
+function ppLogrosAlLlegar() {
+  if (!PP_LOGROS.activo() || !ppPrimerosVe('feria')) return false;
+  const nuevas = PP_LOGROS.nuevas();
+  if (!nuevas.length) return false;
+  PP_LOGROS.vistas();
+  const m = nuevas[0], una = nuevas.length === 1;
+  const t = ppAbre(`<h2>${una ? tr(PP_MEDALLA_AVISO[m.medalla]) : tr('¡{n} medallas nuevas!', { n: nuevas.length })}</h2>`);
+  t.classList.add('pp-logro-nueva');
+  t.insertAdjacentHTML('beforeend', `${ppLogroDisco(m.img, m.medalla + 1, true)}<p><b>${tr(m.nombre)}</b></p>`);
+  t.appendChild(ppBoton(tr('VER MIS LOGROS'), 'pp-btn pp-oro', () => ppVentanaLogros(PP_LOGROS_R.LISTA.find(l => l.id === m.id).cat)));
+  t.appendChild(ppBoton(tr('SEGUIR'), 'pp-btn2', ppCierra));
+  play('ppPremio');
+  return true;
+}
+
+;
 // Fans of Pop · LA AGENDA DE LOLA, sus capítulos y páginas (solo datos; tarea 588, estilo «diario de tela» elegido por Pepins el 05-12-2026).
 // Cada página es un consejo de Lola: `k` es su clave en PP_TUTO (js/comun/pantallas/lola.js) y la frase que se lee es la de allí, así que
 // no se escribe dos veces. `tambien`: otras claves que cuentan como la misma página (la frase corta del combo y la larga, por ejemplo).
@@ -1397,7 +1459,7 @@ const PP_AGENDA_DATOS = (() => {
       p('carrera', 'La carrera de globos', 'fe-globo-rosa'),
     ]),
     cap('retos', 'Retos y pasaporte', 'i-estrella', '#b9f5a0', [
-      p('retosMapa', 'Retos del mundo', 'i-estrella'), p('retos', 'Premios de los retos', 'i-cofre'), p('pasaporte', 'El pasaporte', 'postal-dulce-hogar'),
+      p('retosMapa', 'Retos del mundo', 'i-estrella'), p('retos', 'Premios de los retos', 'i-cofre'), p('pasaporte', 'El pasaporte', 'postal-dulce-hogar'), p('logros', 'Mis logros', 'i-estrella'),
     ]),
     cap('amigos', 'Amigos', 'i-vida', '#ffd36e', [
       p('bote', 'El bote de corazones', 'i-vida'), p('invitar', 'Invitar amigos', 'i-regalo'),
@@ -1557,6 +1619,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   retosMapa: 'Mira arriba en el camino.',
   retos: 'Abre los retos de un mundo.',
   pasaporte: 'Cumple los 3 retos de un mundo.',
+  logros: 'Abre Mis logros en tu perfil.',
   // Tienda y regalos
   regaloSeguidos: 'Pasa el nivel 3 y abre tu regalo.',
   sinCorazones: 'Te lo cuento si te quedas sin corazones.',
@@ -1646,7 +1709,7 @@ const PP_AGENDA = (() => {
   // los capítulos que van tras un interruptor (entorno.js): Amigos (bote e invitar) hasta que se abra la tarea 756, y el Espacio Profundo solo en pruebas hasta la tarea 755
   const ABIERTO = Object.freeze({ bote: () => ppAmigosBote(), espacio: () => ppEsPruebas(), pueblo: () => ppEsPruebas(), pops: () => PP_POPS_JUEGO.activo() });
   // y las páginas sueltas de lo que aún es solo de pruebas: el modo Relax (tarea 964), el nivel dorado (966) el tablero del día (963) las excursiones (960) los gorros (965) y la casita (959)
-  const PRUEBAS = Object.freeze(['relax', 'crea', 'creaCohete', 'pareja', 'dorado', 'diario', 'excursion', 'traje', 'casita']);
+  const PRUEBAS = Object.freeze(['relax', 'crea', 'creaCohete', 'pareja', 'dorado', 'diario', 'excursion', 'traje', 'casita', 'logros']);
   const sinPruebas = c => (ppEsPruebas() || !c.paginas.some(g => PRUEBAS.includes(g.k)) ? c : { ...c, paginas: c.paginas.filter(g => !PRUEBAS.includes(g.k)) });
   const datos = () => PP_AGENDA_DATOS.filter(c => !c.solo || (ABIERTO[c.solo] ? ABIERTO[c.solo]() : false)).map(sinPruebas);
   const vista = () => R.vista(datos(), SAVE.tuto, estado());

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 55 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/idioma-en.js (construir, ADR 276): 56 archivos; la tabla de líneas va en games/pop/paquetes/idioma-en.js.lineas.json
 // Fans of Pop · Inglés: los textos de esta demo (los comunes de la serie están en core/idioma).
 'use strict';
 IDIOMA.add({
@@ -2499,6 +2499,11 @@ IDIOMA.add({
 // Fans Of · Inglés de las notas de novedades de pop (las carga la portada al abrir su ficha o Todas las novedades, ADR de la tarea 490).
 'use strict';
 IDIOMA.add({
+  // 0.6.20
+  "<b>POP EN PANTALLA GRANDE</b>: en el ordenador y en la tableta tumbada, el camino, los niveles, los duelos y los jefes llenan la pantalla. Con ratón y teclado: la rueda y las flechas recorren el camino y Escape pausa.": "<b>POP ON THE BIG SCREEN</b>: on a computer or a tablet held sideways, the path, the levels, the duels and the bosses fill the screen. With mouse and keyboard: the wheel and the arrow keys move along the path and Escape pauses.",
+  "<b>LOLA TE ENSEÑA LAS AYUDAS</b>: una práctica corta con el martillo, la bomba, los toques extra, la pista y deshacer, y te regala una al acabar.": "<b>LOLA TEACHES YOU THE BOOSTERS</b>: a short practice with the hammer, the bomb, the extra taps, the hint and undo, and she gives you one when you finish.",
+  "<b>FOTO DE VICTORIA</b>: al ganar un nivel, comparte tu foto con el marco del mundo.": "<b>VICTORY PHOTO</b>: when you win a level, share your photo with the world's frame.",
+  "Microblizz ha tumbado la pantalla para que quepa todo y Phony lleva la mañana trabajando de lado.": "Microblizz turned the screen on its side to fit everything in, and Phony has spent the morning working sideways.",
   // 0.6.19
   "<b>MUNDO DE NIEVE</b>: ha llegado la Navidad hasta el 6 de enero. Toca el copo del camino y juega 12 niveles nevados con sus villancicos al hacer pop.": "<b>SNOW WORLD</b>: Christmas is here until 6 January. Tap the snowflake on the path and play 12 snowy levels with carols as you pop.",
   "<b>PREMIOS DE NAVIDAD</b>: junta copos y gana el Muñeco de Nieve, el marco de acebo y la pegatina de duende.": "<b>CHRISTMAS PRIZES</b>: collect snowflakes and win the Snowman, the holly frame and the elf sticker.",
@@ -3146,6 +3151,66 @@ IDIOMA.add({
   "Postal del Espacio Profundo": "Deep Space postcard",
   "¡Reto nuevo! Cuenta los pops que salen por un agujero.": "New challenge! Pops out of a black hole count.",
   "Es el premio del pasaporte: consigue los 10 sellos de su región.": "It's the passport prize: get all 10 stamps in its region.",
+});
+
+;
+// Fans of Pop · Inglés: los logros (tarea #1013; js/comun/logros/) y sus premios del perfil.
+'use strict';
+IDIOMA.add({
+  "Abre Mis logros en tu perfil.": "Open My awards in your profile.",
+  "Camino": "Path",
+  "Retos": "Challenges",
+  "MIS LOGROS": "MY AWARDS",
+  "Mis logros": "My awards",
+  "{a} de {b} medallas": "{a} of {b} medals",
+  "¡Medalla de bronce!": "Bronze medal!",
+  "¡Medalla de plata!": "Silver medal!",
+  "¡Medalla de oro!": "Gold medal!",
+  "¡{n} medallas nuevas!": "{n} new medals!",
+  "VER MIS LOGROS": "SEE MY AWARDS",
+  "Cada medalla da monedas. ¡Cóbralas!": "Every medal gives coins. Claim them!",
+  "Se consigue con un logro: míralos en Mis logros.": "You get it with an award: check My awards.",
+  "Trotamundos": "Globetrotter",
+  "Llega al nivel {n}": "Reach level {n}",
+  "Consigue {n} estrellas": "Get {n} stars",
+  "Terror de jefes": "Boss buster",
+  "Gana a {n} jefes": "Beat {n} bosses",
+  "Sin miedo": "Fearless",
+  "Gana {n} niveles en difícil": "Win {n} hard levels",
+  "Dulces sueños": "Sweet dreams",
+  "Gana {n} niveles en pesadilla": "Win {n} nightmare levels",
+  "Ten {n} compañeros": "Own {n} buddies",
+  "Todo un equipo": "A real team",
+  "Sube {n} estrellas a tus compañeros": "Add {n} stars to your buddies",
+  "Álbum de fotos": "Photo album",
+  "Completa {n} páginas del álbum": "Complete {n} album pages",
+  "Hogar dulce hogar": "Home sweet home",
+  "Pon {n} muebles en la casita": "Place {n} pieces of furniture in the little house",
+  "Con estilo": "In style",
+  "Pon gorro a {n} compañeros": "Put hats on {n} buddies",
+  "Combo estrella": "Star combo",
+  "Haz un COMBO x{n}": "Make a x{n} COMBO",
+  "Sin parar": "Non-stop",
+  "Haz {n} combos": "Make {n} combos",
+  "Combo de miedo": "Scary combo",
+  "Haz un COMBO x{n} en pesadilla": "Make a x{n} COMBO in nightmare",
+  "Arcoíris de pops": "Rainbow of pops",
+  "Ten {n} pops distintos": "Own {n} different pops",
+  "Todo brilla": "All that shines",
+  "Haz brillar {n} pops": "Make {n} pops shine",
+  "Alma viajera": "Wandering soul",
+  "Consigue {n} sellos del pasaporte": "Get {n} passport stamps",
+  "Corona del duelo": "Duel crown",
+  "Gana {n} duelos": "Win {n} duels",
+  "Cada día un pop": "A pop a day",
+  "Juega {n} días seguidos": "Play {n} days in a row",
+  "Buena memoria": "Good memory",
+  "Llega a la ronda {n} en Memoria": "Reach round {n} in Memory",
+  "No me rindo": "Never give up",
+  "Gana {n} partidas": "Win {n} games",
+  "Cazaestrellas": "Star catcher",
+  "Imán de amigos": "Friend magnet",
+  "Todas las medallas": "All the medals",
 });
 
 ;

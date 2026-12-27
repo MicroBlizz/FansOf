@@ -2554,6 +2554,7 @@ function ppMapaSelector(c, m, dif) {
 function ppMapaPie(c, dif, t) {
   const EM = ppEquipoMapa(dif), conEquipo = ppPrimerosVe('equipo') && EM.eq.length > 0, A = ppCamino().abajo(conEquipo);
   PP_LATERAL.fijaTope(A.tope);   // hasta dónde bajan los botones del lateral derecho (js/comun/tienda/lateral-globo.js, tarea 739)
+  ppLolaSuelo(A.tope);
   // con el equipo abierto y amigos en el del modo (js/comun/coleccion/coleccion-juego.js), las cartitas bajo la barra (tarea 737, js/comun/camino/camino-equipo.js)
   if (conEquipo) PP_BOTONES_MAPA.push(...ppPintaEquipoCamino(c, EM.eq, EM.huecos, A.equipo, t));
   const vidas = ppVidas(), S = ppBarraRecursos(c, 'camino', ppCamino().cx, A.barra);
@@ -2563,6 +2564,13 @@ function ppMapaPie(c, dif, t) {
   PP_BOTONES_MAPA.push(...PP_INFINITAS.botones(S));   // con infinitos, los corazones y su etiqueta explican qué son (js/comun/mundos/infinitas.js, tarea 410)
   return A;
 }
+// en el camino Lola habla por encima de las barras de abajo (corazones, compañeros y menú), sin taparlas; fuera de él vuelve a su sitio
+// (ppIrA). Tumbado manda css/apaisado.css
+function ppLolaSuelo(tope) {
+  const v = (PP_V.H - tope + 8) + 'px';
+  if (PP_UI.style.getPropertyValue('--pp-lola-suelo') !== v) PP_UI.style.setProperty('--pp-lola-suelo', v);
+}
+hook('pp-pantalla', p => { if (p !== 'mapa') PP_UI.style.removeProperty('--pp-lola-suelo'); });
 function ppMapaAmigosPie(c, vidas, corazones, yBuzon) {
   ppPintaAvisoBuzon(c, corazones[0].x, yBuzon);   // regalos esperando en el buzón de corazones (js/comun/amigos/pantalla-buzon.js)
   ppBotonesPedirMapa(vidas, corazones[0].x, corazones[1].x - corazones[0].x, corazones[0].y);   // pedir a amigos tocando un corazón (js/comun/amigos/pantalla-corazones.js)

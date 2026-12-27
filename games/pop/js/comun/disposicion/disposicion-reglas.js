@@ -10,10 +10,10 @@ const PP_DISPOSICION = Object.freeze((() => {
   /* ---------- qué forma toca ---------- */
   const APAISADAS = Object.freeze(['sala', 'mapa']);   // las pantallas que ya saben ponerse apaisadas
   const PROPORCION = 1.25, ALTO_MINIMO = 600;
-  // apaisada solo para probadores, fuera de la app, en una pantalla ancha y alta (un móvil tumbado no llega)
-  function forma({ ancho, alto, app, pantalla, pruebas }) {
-    const quien = pruebas && !app, cabe = alto >= ALTO_MINIMO && ancho / alto >= PROPORCION;
-    return quien && cabe && APAISADAS.includes(pantalla) ? 'apaisada' : 'vertical';
+  // apaisada fuera de la app, en una pantalla ancha y alta (un móvil tumbado no llega)
+  function forma({ ancho, alto, app, pantalla }) {
+    const cabe = alto >= ALTO_MINIMO && ancho / alto >= PROPORCION;
+    return !app && cabe && APAISADAS.includes(pantalla) ? 'apaisada' : 'vertical';
   }
 
   /* ---------- la forma vertical ---------- */

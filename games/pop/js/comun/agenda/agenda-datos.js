@@ -96,7 +96,7 @@ const PP_AGENDA_DATOS = (() => {
       p('carrera', 'La carrera de globos', 'fe-globo-rosa'),
     ]),
     cap('retos', 'Retos y pasaporte', 'i-estrella', '#b9f5a0', [
-      p('retosMapa', 'Retos del mundo', 'i-estrella'), p('retos', 'Premios de los retos', 'i-cofre'), p('pasaporte', 'El pasaporte', 'postal-dulce-hogar'),
+      p('retosMapa', 'Retos del mundo', 'i-estrella'), p('retos', 'Premios de los retos', 'i-cofre'), p('pasaporte', 'El pasaporte', 'postal-dulce-hogar'), p('logros', 'Mis logros', 'i-estrella'),
     ]),
     cap('amigos', 'Amigos', 'i-vida', '#ffd36e', [
       p('bote', 'El bote de corazones', 'i-vida'), p('invitar', 'Invitar amigos', 'i-regalo'),

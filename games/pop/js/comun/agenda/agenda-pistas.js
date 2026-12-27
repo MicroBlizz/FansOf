@@ -140,6 +140,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   retosMapa: 'Mira arriba en el camino.',
   retos: 'Abre los retos de un mundo.',
   pasaporte: 'Cumple los 3 retos de un mundo.',
+  logros: 'Abre Mis logros en tu perfil.',
   // Tienda y regalos
   regaloSeguidos: 'Pasa el nivel 3 y abre tu regalo.',
   sinCorazones: 'Te lo cuento si te quedas sin corazones.',

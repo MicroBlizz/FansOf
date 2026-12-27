@@ -5,7 +5,7 @@
 const PP_OPC_BLOQUES = (() => {
   const BLOQUES = Object.freeze([
     { titulo: 'SONIDO', filas: ['sonido', 'vibracion'] },
-    { titulo: 'JUEGO', filas: ['idioma', 'ahorro', 'inclinar', 'consejos'] },
+    { titulo: 'JUEGO', filas: ['idioma', 'ahorro', 'inclinar', 'consejos', 'directo'] },
     { titulo: 'CUENTA', filas: ['cuenta', 'codigo'] },
     { titulo: 'AYUDA Y MÁS', filas: ['ayuda', 'legal', 'empezar'] },
   ]);

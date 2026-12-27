@@ -1300,7 +1300,7 @@ function ppQuitaPausa() { ppCierra(); }   // cerrar la ventana ya acaba con la p
 const PP_OPC_BLOQUES = (() => {
   const BLOQUES = Object.freeze([
     { titulo: 'SONIDO', filas: ['sonido', 'vibracion'] },
-    { titulo: 'JUEGO', filas: ['idioma', 'ahorro', 'inclinar', 'consejos'] },
+    { titulo: 'JUEGO', filas: ['idioma', 'ahorro', 'inclinar', 'consejos', 'directo'] },
     { titulo: 'CUENTA', filas: ['cuenta', 'codigo'] },
     { titulo: 'AYUDA Y MÁS', filas: ['ayuda', 'legal', 'empezar'] },
   ]);
@@ -1344,6 +1344,7 @@ const PP_OPC_FILAS = {
   ahorro: () => AHORRO.fila(),
   inclinar: () => (typeof INCLINACION !== 'undefined' ? INCLINACION.fila() : null),   // las cositas del fondo como en agua (tarea 655)
   consejos: () => OPCIONES.interruptor(tr('Consejos de Lola'), tr('Lola te explica lo nuevo cuando sale.'), () => !SAVE.sinConsejos, v => { SAVE.sinConsejos = !v; ppGuarda(); }),
+  directo: () => (typeof DIRECTO !== 'undefined' ? DIRECTO.fila() : null),   // solo a quien ve cosas de pruebas (core/js/sistema/directo.js)
   cuenta: ppOpcCuenta,
   codigo: () => ppOpcBotones(ppOpcBoton(tr('CÓDIGO REGALO'), ppCodigoAbre)),   // la ventana de js/comun/tienda/codigos-pantalla.js (tarea 118)
   ayuda: () => ppOpcBotones(ppOpcComoSeJuega(), ppOpcBoton(tr('NOVEDADES'), ppOpcNovedades)),

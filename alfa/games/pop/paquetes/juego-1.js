@@ -3103,6 +3103,8 @@ const PP_PERFIL_CAT = Object.freeze({
     // el de la agenda de Lola (tarea 823): lo da el cofre de la agenda completa; en el borde, el sello del pasaporte de cada mundo como medalla
     // (`sellos`: lo pinta js/comun/coleccion/pintar-perfil.js; `agenda`: su etiqueta y su aviso en el perfil)
     { id: 'agenda', nombre: 'Agenda de Lola', colores: ['#ffd166', '#ff8cc6', '#7ec8ff', '#7be0a0'], sellos: true, logro: 'agenda', agenda: true },
+    // el de las 60 medallas de los logros (tarea #1013)
+    { id: 'medallas', nombre: 'Todas las medallas', colores: ['#ffe07a', '#ffc93c', '#ff8fc8', '#7ec8ff'], adorno: 'estrella', logro: 'medalla-todas', alfa: true },
     // el del Mundo de Nieve (tarea 857, tramo 36 del evento): no se vende; es tuyo cuando el evento te lo entrega (SAVE.evento.exclusivos; yo.evento, ppEventoPerfil en
     // js/comun/evento/evento-catalogo.js; sin `logro`: el servidor aún no lo conoce). `evento`: su etiqueta y su aviso en el perfil. `alfa`: el evento solo sale en la alfa y en desarrollo
     { id: 'acebo', nombre: 'Marco de acebo', colores: ['#d83a4a', '#2fa24f', '#ffd166'], adorno: 'acebo', img: 'pf-acebo', evento: true, premio: true },
@@ -3127,6 +3129,11 @@ const PP_PERFIL_CAT = Object.freeze({
     // de logro (tarea 396): no se venden; son tuyos al conseguir su logro de combo (js/comun/combos/combos.js) y salen con candado hasta entonces
     { id: 'combo8', texto: 'Combo infinito', logro: 'x8' },
     { id: 'pesadilla5', texto: 'Pesadilla en cadena', logro: 'p5' },
+    // los de las medallas de oro (tarea #1013, js/comun/logros/logros-reglas.js): `alfa` mientras los logros no se abran a todos
+    { id: 'cazaestrellas', texto: 'Cazaestrellas', logro: 'medalla-estrellas', alfa: true },
+    { id: 'trotamundos', texto: 'Trotamundos', logro: 'medalla-nivel', alfa: true },
+    { id: 'iman', texto: 'Imán de amigos', logro: 'medalla-amigos', alfa: true },
+    { id: 'rompejefes', texto: 'Terror de jefes', logro: 'medalla-jefes', alfa: true },
   ],
   pegatina: [
     { id: 'corazon', img: 'pg-corazon', serie: true },
@@ -3321,7 +3328,7 @@ const PP_MI = (() => {
   // `coleccion`: no se venden en el perfil; se ponen solo si los tienes (están en SAVE.vistos) y así el VS sabe pintar el del rival
   const nuevos = typeof PP_COMP === 'undefined' ? [] : Object.keys(PP_COMP.NUEVOS).map(id => ({ id, coleccion: true }));
   const cat = Object.freeze({ ...PP_PERFIL_CAT, personaje: Object.freeze([{ id: 'lola', serie: true }, ...PP_SLIME_IDS.filter(id => id !== 'lola').map(id => ({ id })), ...nuevos]) });
-  const yo = () => ({ comprados: PP_SRV.comprados(), rescatados: SAVE.vistos || {}, perlas: PP_SRV.paraPerfil(), logros: { ...PP_COMBO.titulos(), ...ppRetosLogros(), ...PP_AGENDA_REGALOS.logros() }, fundador: PP_APOYO_R.insignia(PP_CFG.apoyo.fundador.bandeja, SAVE.bandejas), evento: typeof ppEventoPerfil === 'function' ? ppEventoPerfil() : {} });   // logros: los de combo (tarea 396), el pasaporte y la agenda (tarea 823)
+  const yo = () => ({ comprados: PP_SRV.comprados(), rescatados: SAVE.vistos || {}, perlas: PP_SRV.paraPerfil(), logros: { ...PP_COMBO.titulos(), ...ppRetosLogros(), ...PP_AGENDA_REGALOS.logros(), ...PP_LOGROS.perfil() }, fundador: PP_APOYO_R.insignia(PP_CFG.apoyo.fundador.bandeja, SAVE.bandejas), evento: typeof ppEventoPerfil === 'function' ? ppEventoPerfil() : {} });   // logros: los de combo (tarea 396), el pasaporte y la agenda (tarea 823)
   const perfil = () => PP_PERFIL.limpia(SAVE.perfil, cat, yo());
   const dato = (tipo, id) => PP_PERFIL.busca(cat, tipo, id);
   // lo puesto: en las cosas de premio (`pref`) vale cualquiera de las suyas (el marco de la raid de otra semana es el mismo marco)

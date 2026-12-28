@@ -95,16 +95,21 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   function alTocar(x, y, dedo) {
     if (fase === 'gracia') return 'golpe';
     const j = carril.juzga(pulso), m = camara.aMesa(x, y), cerca = alcanza(x, y, x, y, 0.85);
-    if (cerca.length && !j.n) { partePorElCamino(cerca.slice(0, 1), 0.05, 1, dedo); const g = golpeEn(m); clava(m.x, aPrueba ? g.punta : Math.min(m.y + 0.3, postura.P.y - 0.9), g.desde); return null; }
+    // a prueba: las tapas solo se parten deslizando; en la web, un toque fuera de compás sobre una también la parte
+    if (!aPrueba && cerca.length && !j.n) { partePorElCamino(cerca.slice(0, 1), 0.05, 1, dedo); clava(m.x, Math.min(m.y + 0.3, postura.P.y - 0.9)); return null; }
     if (practica && practica.estado.paso) return null;
     const r = roce(m), g = golpeEn(m);
     if (r.toca) esquiva(m, r, g.desde);
     clava(m.x, g.punta, g.desde); camara.golpe(); parteAdornos(x, y, x, y, 0, 1);
     if (!j.n) return j.error < 0 ? 'Pronto' : 'Tarde';
     j.bola.n = j.n;
-    if (jugando()) reparte(partida.acierta(j, pulso, r.toca ? r.cerca : 0));
-    else { practica.toca(); AL_PASAR.acierto(j); }
-    return null;
+    const toque = pulso, vale = () => {
+      if (jugando()) reparte(partida.acierta(j, toque, r.toca ? r.cerca : 0));
+      else if (practica) { practica.toca(); AL_PASAR.acierto(j); }
+    };
+    if (!aPrueba) { vale(); return null; }
+    // a prueba: para el ritmo solo vale el toque; si el dedo acaba deslizando, la bola vuelve al carril
+    return { vale, anula: () => carril.devuelve(j.bola) };
   }
   function alDeslizar(dedo, x, y) {
     if (fase === 'gracia') { rebana(dedo.x, dedo.y, x, y, x - dedo.x0, dedo.y0 - y, dedo); return; }
@@ -113,6 +118,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     parteAdornos(dedo.x, dedo.y, x, y, dx, dy, dedo);
   }
   function alResolver(que, dedo) {
+    if (que.vale) { if (activo()) que.vale(); return; }
     if (fase === 'gracia') golpeDeGracia(dedo); else if (activo()) falla(que);
   }
   function falla(texto) {
@@ -141,6 +147,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     rebana(x0, y0, x0, y0, 0.02, 1, dedo); clava(m.x, m.y + 0.35);
   }
   function empiezaGracia() {
+    toques.zanja();   // el último toque, aún pendiente, entra en la cuenta
     resultado = guardaResultado(); fase = 'gracia';
     carril.limpia(); postura.agotado(); tajos = 0; cierre = guion.gracia.hasta;
     if (aPrueba) rendicion.iza();

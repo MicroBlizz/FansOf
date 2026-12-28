@@ -1,8 +1,8 @@
 {
- "build": 2151,
- "hash": "2e75d2e",
- "fecha": "2026-12-28T06:20:11Z",
- "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
+ "build": 2152,
+ "hash": "ea5b5da",
+ "fecha": "2026-12-28T10:09:32Z",
+ "mensaje": "Tapas, a prueba: tocar no parte tapas y deslizar no cuenta para el ritmo (tarea 1038)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

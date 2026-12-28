@@ -240,6 +240,8 @@ FT.creaCarril = (R, dura = () => R.pulso) => {   // dura(pulso): segundos que du
       bolas = bolas.filter(a => a.t <= 0.3);
       return perdidas;
     },
+    // la bola que se había dado por cortada vuelve al carril: aquel toque no contaba
+    devuelve(bola) { bola.n = 0; bola.t = 0; },
     limpia() { bolas = []; },
   };
 };

@@ -28,7 +28,7 @@ FT.creaPantallas = (raiz, objetos, logos) => {
   function aviso(texto) { $('aviso').textContent = texto; $('aviso').hidden = false; }
   return {
     aviso,
-    engancha({ jugar, practicar, otra, cambiar, verResenas, volver, otroCuchillo, saltar, retrasa }) {
+    engancha({ jugar, practicar, otra, cambiar, verResenas, volver, otroCuchillo, saltar, seguir, retrasa }) {
       $('jugar').onclick = () => conEspera($('jugar'), jugar);
       $('como').onclick = () => conEspera($('como'), practicar);
       $('otra').onclick = () => conEspera($('otra'), otra);
@@ -37,6 +37,14 @@ FT.creaPantallas = (raiz, objetos, logos) => {
       $('ver').onclick = $('ver2').onclick = $('ver3').onclick = verResenas;
       $('cuchillo').onclick = otroCuchillo;
       $('saltar').onclick = saltar;
+      // el primer toque despierta el sonido; si no lo consigue, el siguiente recarga
+      let aviso2 = 0;
+      $('sigue').addEventListener('cambia', () => clearTimeout(aviso2));
+      $('sigue').onclick = async () => {
+        if ($('sigue').dataset.intentos++ > 0) return location.reload();
+        try { await seguir(); } catch (e) { console.warn('Tapas: el sonido no despierta', e); }
+        aviso2 = setTimeout(() => { $('sigue-texto').textContent = tr('No arranca el sonido. Toca para recargar.'); }, 1200);
+      };
       $('menos').onclick = () => { $('retraso').textContent = retrasa(-1); };
       $('mas').onclick = () => { $('retraso').textContent = retrasa(1); };
       $('retraso').textContent = retrasa(0);
@@ -53,6 +61,12 @@ FT.creaPantallas = (raiz, objetos, logos) => {
     },
     // el cuchillo puesto, y cuántos más hay ganados para cambiar
     cuchillo(nombre, cuantos) { $('cuchillo').textContent = tr(nombre) + (cuantos > 1 ? ' ▸' : ''); $('cuchillo').disabled = cuantos < 2; },
+    // el cartel de «el sonido se ha parado»
+    sigue(si) {
+      const b = $('sigue');
+      if (b.hidden !== si) return;
+      b.hidden = !si; b.dataset.intentos = 0; b.dispatchEvent(new Event('cambia')); $('sigue-texto').textContent = tr('Toca para seguir');
+    },
     celebra() { $('caja').animate([{ transform: 'scale(1.25)' }, { transform: 'none' }], 350); },
     // la cabecera de la cuenta lleva el logo y el nombre de tu bar
     titulo(bar) {

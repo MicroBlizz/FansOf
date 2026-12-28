@@ -2938,6 +2938,9 @@ FT.creaSonido = (ruta, segundosPulso) => {
   async function carga() { pistas = await abre(descarga); inicio = primeraNota(pistas[0]); }
   const volumen = v => { const g = ctx.createGain(); g.gain.value = v; g.connect(ctx.destination); return g; };
   function suena(pista, salida, cuando, desde = 0) { const s = ctx.createBufferSource(); s.buffer = pista; s.connect(salida); s.start(cuando, desde); return s; }
+  const vigia = FT.creaVigia();   // ¿corre el audio? Sin él no hay compás
+  // el navegador puede no contestar nunca si no deja sonar: no se espera más de un momento (el juego pedirá un toque)
+  const reanuda = () => Promise.race([ctx.resume(), new Promise(ok => setTimeout(ok, 1500))]).catch(e => console.warn('Tapas: el sonido no despierta', e));
   function para() { for (const f of fuentes) f.stop(); fuentes = []; }
   // Un trozo de la canción ({ de, desde, en, dura, eco } en pulsos, de guion.sonidos()) por la base y por las palmas a la vez. Al acabar se
   // apaga en `eco` pulsos, encima del siguiente, o en un suspiro si no tiene
@@ -2984,7 +2987,7 @@ FT.creaSonido = (ruta, segundosPulso) => {
     // hay que llamarla desde un toque: los navegadores no dejan sonar nada antes
     async despierta(conExtras) {
       if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
-      await ctx.resume();
+      await reanuda();
       if (!pistas) await carga();
       if (conExtras && !extras) extras = await abre(baja(['mas-base', 'mas-palmas']));
     },
@@ -2998,8 +3001,11 @@ FT.creaSonido = (ruta, segundosPulso) => {
     // en qué pulso vamos, contando lo que tarda en oírse (y el ajuste del jugador, en milisegundos)
     pulso(dt, retraso) {
       const real = ctx.currentTime - cero;
-      suave += dt;
-      suave = Math.abs(real - suave) > 0.08 ? real : suave + (real - suave) * 0.12;   // el reloj del audio va a saltitos: se alisa
+      vigia.paso(dt, ctx.state === 'running', ctx.currentTime);
+      if (!vigia.quieto) {   // con el audio parado el compás se queda donde está
+        suave += dt;
+        suave = Math.abs(real - suave) > 0.08 ? real : suave + (real - suave) * 0.12;   // el reloj del audio va a saltitos: se alisa
+      }
       return (suave - (ctx.outputLatency || ctx.baseLatency || 0) - retraso / 1000) / segundosPulso;
     },
     toca(nombre, fuerza = 1, enPulso = null) {
@@ -3007,6 +3013,12 @@ FT.creaSonido = (ruta, segundosPulso) => {
       EFECTOS[nombre](enPulso === null ? ctx.currentTime : Math.max(ctx.currentTime, cero + enPulso * segundosPulso), fuerza);
     },
     pausa(si) { if (ctx) (si ? ctx.suspend() : ctx.resume()); },
+    get parado() { return !!ctx && vigia.parado; },
+    // desde un toque: despertarlo. Si dice que está en marcha pero no avanza, se apaga y se vuelve a encender
+    async sigue() {
+      if (ctx.state === 'running') await ctx.suspend();
+      await reanuda();
+    },
   };
 };
 
@@ -3041,7 +3053,7 @@ FT.creaPantallas = (raiz, objetos, logos) => {
   function aviso(texto) { $('aviso').textContent = texto; $('aviso').hidden = false; }
   return {
     aviso,
-    engancha({ jugar, practicar, otra, cambiar, verResenas, volver, otroCuchillo, saltar, retrasa }) {
+    engancha({ jugar, practicar, otra, cambiar, verResenas, volver, otroCuchillo, saltar, seguir, retrasa }) {
       $('jugar').onclick = () => conEspera($('jugar'), jugar);
       $('como').onclick = () => conEspera($('como'), practicar);
       $('otra').onclick = () => conEspera($('otra'), otra);
@@ -3050,6 +3062,14 @@ FT.creaPantallas = (raiz, objetos, logos) => {
       $('ver').onclick = $('ver2').onclick = $('ver3').onclick = verResenas;
       $('cuchillo').onclick = otroCuchillo;
       $('saltar').onclick = saltar;
+      // el primer toque despierta el sonido; si no lo consigue, el siguiente recarga
+      let aviso2 = 0;
+      $('sigue').addEventListener('cambia', () => clearTimeout(aviso2));
+      $('sigue').onclick = async () => {
+        if ($('sigue').dataset.intentos++ > 0) return location.reload();
+        try { await seguir(); } catch (e) { console.warn('Tapas: el sonido no despierta', e); }
+        aviso2 = setTimeout(() => { $('sigue-texto').textContent = tr('No arranca el sonido. Toca para recargar.'); }, 1200);
+      };
       $('menos').onclick = () => { $('retraso').textContent = retrasa(-1); };
       $('mas').onclick = () => { $('retraso').textContent = retrasa(1); };
       $('retraso').textContent = retrasa(0);
@@ -3066,6 +3086,12 @@ FT.creaPantallas = (raiz, objetos, logos) => {
     },
     // el cuchillo puesto, y cuántos más hay ganados para cambiar
     cuchillo(nombre, cuantos) { $('cuchillo').textContent = tr(nombre) + (cuantos > 1 ? ' ▸' : ''); $('cuchillo').disabled = cuantos < 2; },
+    // el cartel de «el sonido se ha parado»
+    sigue(si) {
+      const b = $('sigue');
+      if (b.hidden !== si) return;
+      b.hidden = !si; b.dataset.intentos = 0; b.dispatchEvent(new Event('cambia')); $('sigue-texto').textContent = tr('Toca para seguir');
+    },
     celebra() { $('caja').animate([{ transform: 'scale(1.25)' }, { transform: 'none' }], 350); },
     // la cabecera de la cuenta lleva el logo y el nombre de tu bar
     titulo(bar) {
@@ -3435,7 +3461,8 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     abajo(tr(texto), '#23395b', 24, 0.7); sonido.toca('uy'); vacila(false);
     if (jugando()) { partida.falla(); pintaPuntos(); }
   }
-  const toques = FT.creaToques({ raiz, camara, reloj, activo, alTocar, alDeslizar, alResolver });
+  // sin sonido no hay compás: el juego espera y pide un toque, que es con lo que el navegador deja despertarlo
+  const toques = FT.creaToques({ raiz, camara, reloj, activo: () => activo() && !sonido.parado, alTocar, alDeslizar, alResolver });
 
   // ---- el toque de gracia: seis segundos para cortarlo a tu gusto, y al plato
   function rebana(...linea) {
@@ -3537,7 +3564,8 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   function pasaTiempo(dt) {
     if (fase === 'portada') { compas += dt / R.pulso; return; }
     compas = pulso = sonido.pulso(dt, almacen.datos.retraso);
-    if (!activo()) return;
+    pantallas.sigue(activo() && sonido.parado);
+    if (!activo() || sonido.parado) return;
     pierdeBolas(carril.pasa(pulso, dt));
     const b = Math.floor(pulso);
     if (b !== ultimoPulso) { ultimoPulso = b; pasaPulso(b); }
@@ -3601,6 +3629,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     volver: () => pantallas.portada(),
     otroCuchillo,
     saltar: empieza,
+    seguir: () => sonido.sigue(),
     retrasa(n) {
       const A = AJUSTES.retraso, retraso = cl(almacen.datos.retraso + n * A.paso, A.minimo, A.maximo);
       if (n) almacen.guarda({ retraso });

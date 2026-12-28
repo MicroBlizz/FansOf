@@ -106,7 +106,8 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     abajo(tr(texto), '#23395b', 24, 0.7); sonido.toca('uy'); vacila(false);
     if (jugando()) { partida.falla(); pintaPuntos(); }
   }
-  const toques = FT.creaToques({ raiz, camara, reloj, activo, alTocar, alDeslizar, alResolver });
+  // sin sonido no hay compás: el juego espera y pide un toque, que es con lo que el navegador deja despertarlo
+  const toques = FT.creaToques({ raiz, camara, reloj, activo: () => activo() && !sonido.parado, alTocar, alDeslizar, alResolver });
 
   // ---- el toque de gracia: seis segundos para cortarlo a tu gusto, y al plato
   function rebana(...linea) {
@@ -208,7 +209,8 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   function pasaTiempo(dt) {
     if (fase === 'portada') { compas += dt / R.pulso; return; }
     compas = pulso = sonido.pulso(dt, almacen.datos.retraso);
-    if (!activo()) return;
+    pantallas.sigue(activo() && sonido.parado);
+    if (!activo() || sonido.parado) return;
     pierdeBolas(carril.pasa(pulso, dt));
     const b = Math.floor(pulso);
     if (b !== ultimoPulso) { ultimoPulso = b; pasaPulso(b); }
@@ -272,6 +274,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     volver: () => pantallas.portada(),
     otroCuchillo,
     saltar: empieza,
+    seguir: () => sonido.sigue(),
     retrasa(n) {
       const A = AJUSTES.retraso, retraso = cl(almacen.datos.retraso + n * A.paso, A.minimo, A.maximo);
       if (n) almacen.guarda({ retraso });

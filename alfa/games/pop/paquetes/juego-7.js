@@ -1607,8 +1607,9 @@ const PP_CLASES_PANTALLA = {
     'pp-tienda': ['pp-m-tienda'],
     'pp-agenda': ['pp-m-agenda'],
     'pp-mem-pantalla': ['pp-m-memoria'],
+    'pp-rank-pantalla': ['pp-m-ranking'],
   },
-  VENTANA: ['pp-m-gana', 'pp-m-barra', 'pp-m-tienda', 'pp-m-agenda', 'pp-m-memoria'],
+  VENTANA: ['pp-m-gana', 'pp-m-barra', 'pp-m-tienda', 'pp-m-agenda', 'pp-m-memoria', 'pp-m-ranking'],
   // las de la pantalla entera (#pp-ui): hay una ventana abierta, está el cartel de «¡Toques extra!», Lola tapa todo hasta ¡VALE!
   UI: ['pp-con-ventana', 'pp-con-fiesta', 'pp-lola-tapa'],
   BARRA_LLENA: 6,     // botones a la vista con los que la barra de abajo encoge letras y dibujos

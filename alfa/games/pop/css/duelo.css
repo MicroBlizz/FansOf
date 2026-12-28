@@ -16,6 +16,18 @@
 #pp-ui .pp-rank-filtro .pp-tab { font-size: 15px; padding: 5px 2px; border-radius: 10px; }
 .pp-rank-filtro + .pp-ranking { height: calc(50vh - 46px); }
 .pp-hueco { opacity: 0.6; }
+/* el ranking mundial a pantalla completa (tarea 1023): la lista se queda con todo el alto que sobra y el podio crece un poco */
+#pp-modal.pp-m-ranking { padding: 0; }
+.pp-tarjeta.pp-rank-pantalla { max-width: none; height: 100%; max-height: none; overflow: hidden; border-radius: 0; box-shadow: none; overflow-y: auto; padding: 22px 18px 16px; --pp-rell-a: 22px; --pp-rell-l: 18px; }
+.pp-rank-pantalla > :not(.pp-cab) { max-width: 560px; }   /* en PC y tableta, la cabecera a lo ancho y lo demás centrado */
+.pp-rank-pantalla .pp-cab, .pp-rank-pantalla .pp-cab::before { border-radius: 0; }
+.pp-rank-pantalla .pp-cab::before { display: none; }
+.pp-rank-pantalla > * { flex-shrink: 0; }
+.pp-rank-pantalla > .pp-ranking { flex: 1 0 0; height: auto; min-height: 220px; }
+.pp-rank-pantalla .pp-podio { padding-top: 24px; }
+.pp-rank-pantalla .pp-e1 i { height: 120px; }
+.pp-rank-pantalla .pp-e2 i { height: 86px; }
+.pp-rank-pantalla .pp-e3 i { height: 66px; }
 .pp-rfila { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 14px; background: #fff; color: #7a3a7a; font-size: 19px; }
 .pp-rfila:nth-child(even) { background: #fff3fa; }
 .pp-rfila.pp-yo { background: #ffe36e; box-shadow: 0 0 0 3px #ff8a2a; }

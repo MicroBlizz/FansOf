@@ -48,6 +48,7 @@ function ppVentanaRanking(tab) {
   if (!ppRankTabs().some(([k]) => k === PP_RANK.tab)) PP_RANK.tab = 'estrellas';
   ppSubeMarcas();
   const t = ppAbre(`<h2>${tr('Ranking mundial')}</h2>`, true);
+  t.classList.add('pp-rank-pantalla');   // a pantalla completa (tarea 1023; Pepins, 27-12-2026), como la de Memoria
   const tabs = document.createElement('div'); tabs.className = 'pp-tabs';
   for (const [k, txt] of ppRankTabs()) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'pp-tab' + (PP_RANK.tab === k ? ' pp-on' : ''); b.textContent = tr(txt);

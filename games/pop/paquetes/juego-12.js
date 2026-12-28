@@ -2382,6 +2382,7 @@ const PP_APAISADO = (() => {
   // El tablero, los toques y el estado del nivel no se tocan
   function limpia() {
     Object.assign(PP_FX, { parts: [], textos: [], saltos: [], vuelos: [], ondas: [], combo: null, comboCola: [] });
+    if (PP_FX.bola) PP_FX.bola = null;   // la Bola de nieve apunta a sitios de antes del giro
     PP_ATAQUE_FX.limpia();
     PP_VISTA.cancela(); PP_ZOOM.cancela(); PP_ZOOM.recoloca();
     if (typeof PP_MAPA !== 'undefined') PP_MAPA.toque = null;   // el arrastre del camino a medias
@@ -2410,7 +2411,7 @@ const PP_FONDO_ANCHO = (() => {
   const clave = fondo => 'ancho-' + fondo;
   // el dibujo ancho de `fondo` ('fondo-jardin-dificil'), o null mientras no está; la primera vez lo pide
   function de(fondo) {
-    if (!pedidos.has(fondo)) { pedidos.add(fondo); ppCargaUna(clave(fondo), ppRuta(`img-ancho/${fondo}.webp`), () => new Image()); }
+    if (!pedidos.has(fondo)) { pedidos.add(fondo); ppCargaUna(clave(fondo), ppRuta(`img-ancho/${(typeof PP_FONDOS_PRESTADOS === 'object' && PP_FONDOS_PRESTADOS[fondo]) || fondo}.webp`), () => new Image()); }
     return PP_IMG[clave(fondo)] || null;
   }
   return Object.freeze({ de });

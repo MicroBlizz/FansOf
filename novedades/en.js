@@ -1,6 +1,9 @@
 // Fans Of · Inglés de la ventana NOVEDADES de la raíz (novedades/lista.js y sus botones).
 'use strict';
 IDIOMA.add({
+  "28 de diciembre de 2026": "28 December 2026",
+  "FANS OF TAPAS": "FANS OF TAPAS",
+  "Prototipo nuevo: corta al compás de un can-can en rock flamenco mientras el boquerón te esquiva, y sube tu bar a lo más alto del ranking.": "New prototype: slice to the beat of a flamenco rock can-can while the anchovy dodges you, and take your bar to the top of the ranking.",
   "18 de noviembre de 2026": "18 November 2026",
   "FANS OF KINGDOM": "FANS OF KINGDOM",
   "Prototipo recuperado: el primer Fans of Asalto vuelve con nombre propio. Compra a los Animales Locos, combina sus 7 clases y baja por la mazmorra de Microblizz en batallas automáticas.": "Recovered prototype: the first Fans of Asalto is back under its own name. Buy the Crazy Animals, combine their 7 classes and go down the Microblizz dungeon in automatic battles.",

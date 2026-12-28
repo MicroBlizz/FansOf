@@ -1,0 +1,149 @@
+/* Fans Of Tapas · estilos. Aire de bar español de toda la vida: letra de rótulo, papel de cuenta y azul de azulejo; botones rojos y
+   naranjas, nada de lila ni de gris. El escenario va siempre tumbado: con el móvil de pie lo gira camara.js. */
+@font-face { font-family: 'Oleo Script'; font-weight: 300 700; font-display: swap; src: url(../fuente/oleo-script.woff2) format('woff2'); }
+:root {
+  --ft-papel: #fffdf6; --ft-tinta: #23395b; --ft-azulejo: #2b6ca3; --ft-raya: #c9b48c;
+  --ft-rojo: #d3261c; --ft-rojo-o: #8f130c; --ft-naranja: #e07a12; --ft-naranja-o: #96500a; --ft-amarillo: #ffc62e;
+  --ft-letra: 'Oleo Script', sans-serif;
+}
+html, body { background: #7a3b14; overscroll-behavior: none; }
+#ft-escenario { container-type: size; position: fixed; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; font-family: var(--ft-letra); color: var(--ft-tinta); touch-action: none; user-select: none; -webkit-user-select: none; }
+#ft-escenario canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#ft-capa { pointer-events: none; }
+
+/* ---- la cuenta de papel, arriba a la izquierda */
+#ft-marca { position: absolute; left: max(16px, env(safe-area-inset-left)); top: 10px; pointer-events: none; }
+.ft-caja { position: relative; top: -14px; min-width: 122px; background: var(--ft-papel); padding: 16px 14px 15px; transform: rotate(-2.5deg); line-height: 1.12;
+  clip-path: polygon(0 0, 100% 0, 100% 93%, 93% 100%, 86% 93%, 79% 100%, 72% 93%, 65% 100%, 58% 93%, 51% 100%, 44% 93%, 37% 100%, 30% 93%, 23% 100%, 16% 93%, 9% 100%, 0 93%); }
+.ft-caja i { display: block; font-style: normal; font-size: 13px; color: var(--ft-azulejo); border-bottom: 1.5px dashed var(--ft-raya); margin-bottom: 3px; }
+.ft-caja b { font-size: 26px; display: block; font-variant-numeric: tabular-nums; }
+.ft-caja span { font-size: 15px; color: #b3261e; }
+
+/* ---- botones */
+#ft-escenario button { font: 700 24px var(--ft-letra); color: #fff; background: var(--ft-rojo); border: 0; border-bottom: 5px solid var(--ft-rojo-o); border-radius: 18px; padding: 12px 34px; min-height: 54px; cursor: pointer; }
+#ft-escenario button:active { transform: translateY(3px); border-bottom-width: 2px; }
+#ft-escenario button:disabled { background: #c98a2a; border-color: #8a5a12; }
+#ft-escenario button:focus-visible { outline: 4px solid var(--ft-amarillo); }
+
+/* ---- la portada: el título arriba a la izquierda y toda la pantalla es el botón de jugar */
+.ft-panel { position: absolute; inset: 0; display: grid; place-items: center; }
+#ft-menu { background: radial-gradient(ellipse at 42% 50%, transparent 45%, #320e0699); color: #fff; }
+#ft-menu > p { font-size: 22px; }
+#ft-menu h1 { position: absolute; left: 6.5%; top: 8%; margin: 0; font-size: 21cqh; line-height: .86; text-align: center; transform: rotate(-5deg); color: var(--ft-rojo); -webkit-text-stroke: 3.4cqh #fff; paint-order: stroke fill; filter: drop-shadow(0 1.6cqh 0 #7c120b); }
+#ft-menu h1 small { display: block; font-size: 10cqh; -webkit-text-stroke-width: 2.4cqh; color: #1f6fb0; }
+#ft-escenario #ft-jugar { position: absolute; inset: 0; border: 0; border-radius: 0; background: none; transform: none; display: grid; align-items: end; padding: 0 0 5cqh; }
+#ft-jugar b { font-size: 9cqh; line-height: 1; text-shadow: 0 3px 0 #7c120b, 0 0 14px #0008; }
+#ft-jugar:enabled b { animation: ft-late .8s ease-in-out infinite alternate; }
+@keyframes ft-late { to { transform: scale(1.07); } }
+@media (prefers-reduced-motion: reduce) { #ft-jugar:enabled b { animation: none; } }
+#ft-atajos { position: absolute; left: 5%; top: 50cqh; display: flex; gap: 10px; transform: rotate(-3deg); }
+#ft-escenario #ft-como, #ft-escenario #ft-ver3 { font-size: 17px; padding: 0 16px; min-height: 46px; border-radius: 12px; border-bottom-width: 3px; background: var(--ft-naranja); border-color: var(--ft-naranja-o); }
+#ft-escenario #ft-ver3 { background: var(--ft-azulejo); border-color: var(--ft-tinta); }
+.ft-ajuste { color: #fff; font-size: 15px; display: flex; gap: 8px; align-items: center; justify-content: center; }
+#ft-escenario .ft-ajuste button, #ft-escenario #ft-saltar { background: var(--ft-naranja); border-color: var(--ft-naranja-o); }
+#ft-escenario .ft-ajuste button { font-size: 20px; min-width: 44px; min-height: 44px; padding: 0; border-radius: 12px; border-bottom-width: 3px; }
+#ft-escenario #ft-saltar { position: absolute; right: 16px; bottom: 14px; font-size: 17px; padding: 6px 20px; min-height: 46px; }
+
+/* ---- las cuatro dificultades: cuatro cartas de papel; la cerrada, de madera oscura */
+.ft-panel[hidden] { display: none; }
+#ft-niveles { background: #40150aa6; }
+#ft-niveles > div { width: min(860px, 94%); text-align: center; }
+#ft-niveles h2 { margin: 0 0 min(12px, 2.5cqh); font-size: min(30px, 9cqh); line-height: 1; color: #fff; text-shadow: 0 3px 0 var(--ft-rojo-o); }
+#ft-cartas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; height: min(270px, 66cqh); }
+#ft-escenario .ft-carta { --c: #2f8a3e; display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-width: 0; padding: 8px 8px 10px; background: var(--ft-papel); color: var(--ft-tinta); border: 6px solid var(--c); border-radius: 10px; box-shadow: 0 6px 16px #0007; }
+#ft-escenario .ft-normal { --c: #1f7fb8; } #ft-escenario .ft-dificil { --c: #e07a12; } #ft-escenario .ft-pesadilla { --c: #a3160f; }
+.ft-carta b { font-size: min(26px, 8cqh); line-height: 1; color: var(--c); }
+.ft-carta i { font-style: normal; font-size: min(15px, 5cqh); line-height: 1.15; min-height: 2.3em; }
+.ft-dibujo { min-height: 0; height: 40%; object-fit: contain; }
+#ft-escenario .ft-carta:disabled { background: #3a120a; border-color: var(--c); }
+.ft-carta:disabled b, .ft-carta:disabled i { color: #fff3d6; }
+.ft-jamones { display: flex; justify-content: center; }
+.ft-carta .ft-jamones img { width: min(46px, 14cqh); margin: -6px 0; }
+.ft-jamones .ft-falta { opacity: 0.22; filter: sepia(1); }
+#ft-niveles .ft-pie { margin-top: min(12px, 2.5cqh); }
+#ft-escenario #ft-atras { font-size: 18px; padding: 4px 26px; min-height: 44px; background: var(--ft-naranja); border-color: var(--ft-naranja-o); }
+
+#ft-escenario #ft-cuchillo { font-size: 18px; padding: 4px 26px; min-height: 44px; }
+
+/* ---- la cuenta final */
+#ft-premio { margin: -4px 0 -2px; } #ft-premio img { width: 64px; margin: -8px 0; }
+.ft-pie { display: flex; gap: 10px; justify-content: center; }
+#ft-escenario .ft-pie > button { padding-inline: 24px; } #ft-escenario #ft-cambiar { background: var(--ft-naranja); border-color: var(--ft-naranja-o); }
+#ft-cuenta { background: var(--ft-papel); width: min(400px, 92%); max-height: 96%; padding: 14px 26px 16px; border-radius: 4px; box-shadow: 0 14px 40px #0007; transform: rotate(-1.2deg); text-align: center; border-block: 6px double var(--ft-azulejo); }
+#ft-cuenta h2 { margin: 0; font-size: 17px; color: var(--ft-azulejo); }
+#ft-apodo { font-size: 28px; font-weight: 700; line-height: 1.1; color: var(--ft-rojo); }
+#ft-nuevo { font-size: 18px; color: #c25a00; }
+#ft-lineas div { display: flex; justify-content: space-between; font-size: 16px; border-bottom: 1.5px dashed var(--ft-raya); padding: 2px 0; }
+#ft-suma { display: flex; justify-content: space-between; align-items: baseline; font-size: 20px; font-weight: 700; margin: 4px 0 8px; }
+#ft-total { font-size: 32px; }
+/* pantalla muy baja (se mide el escenario, que va siempre tumbado): las líneas en dos columnas, y «Otra ronda» siempre cabe */
+@container (max-height: 430px) {
+  #ft-cuenta { width: min(560px, 94%); padding: 8px 22px 10px; }
+  #ft-lineas { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; }
+  #ft-suma { margin: 2px 0 4px; }
+  #ft-apodo { font-size: 24px; }
+}
+@container (max-height: 330px) {
+  #ft-premio img { width: 44px; margin: -6px 0; } #ft-apodo { font-size: 20px; } #ft-total { font-size: 24px; } #ft-lineas div { font-size: 14px; }
+  #ft-escenario .ft-pie button { font-size: 19px; min-height: 44px; padding-block: 4px; }
+}
+#ft-aviso { position: absolute; inset: auto 0 0; background: #fffaf0; padding: 10px; text-align: center; font-size: 16px; }
+
+/* ---- las reseñas: dos pizarras de bar */
+#ft-resenas { background: #40150af2; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) auto; gap: 8px 14px; padding: 10px max(34px, env(safe-area-inset-right)) 8px max(34px, env(safe-area-inset-left)); box-sizing: border-box; }
+.ft-pizarra { width: 100%; max-width: 440px; height: 100%; min-height: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 6px 12px; background: #2c4a36; color: #fffdf0; border: 8px solid #8a5528; border-radius: 8px; text-align: center; }
+.ft-pizarra h2 { margin: 0; font-size: min(26px, 7cqh); line-height: 1.1; color: #ffe27a; }
+#ft-lista, #ft-mibar .ft-opiniones { flex: 1; min-height: 0; overflow-y: auto; touch-action: auto; }
+#ft-mibar { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px; }
+#ft-mibar p { margin: 0; font-size: 16px; }
+.ft-fila { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; border-top: 2px dashed #ffffff44; padding: 3px 0; box-sizing: border-box; line-height: 1.15; }
+.ft-yo { background: #ffffff1a; }
+.ft-sello { width: 44px; height: 44px; flex: none; }
+.ft-datos { flex: 1; min-width: 0; }
+.ft-cabeza { display: flex; justify-content: space-between; gap: 8px; font-size: 18px; }
+.ft-voto { display: flex; gap: 8px; align-items: baseline; }
+.ft-datos i { display: block; font-style: normal; font-size: 14px; color: #e8f0e0; }
+.ft-pizarra small { font-size: 13px; color: #ffe27a; }
+.ft-estrellas { font: 17px sans-serif; color: var(--ft-amarillo); letter-spacing: 2px; white-space: nowrap; }
+.ft-estrellas .ft-falta { color: #ffffff40; }
+.ft-mio { display: flex; gap: 16px; align-items: center; justify-content: center; }
+.ft-mio strong { display: block; font-size: min(46px, 12cqh); line-height: 1; color: var(--ft-amarillo); }
+.ft-grande { width: min(120px, 28cqh); height: min(120px, 28cqh); }
+#ft-mibar input { width: min(280px, 100%); box-sizing: border-box; font: 700 20px var(--ft-letra); text-align: center; color: var(--ft-tinta); background: var(--ft-papel); border: 3px solid var(--ft-amarillo); border-radius: 10px; padding: 5px 10px; user-select: text; -webkit-user-select: text; touch-action: auto; }
+.ft-sellos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; width: 100%; max-width: 340px; }
+#ft-escenario .ft-escoge { min-height: 0; min-width: 0; aspect-ratio: 1; padding: 0; background: none; border: 3px solid transparent; border-radius: 50%; }
+.ft-escoge img { width: 100%; display: block; }
+#ft-escenario .ft-escoge.ft-puesta { border-color: var(--ft-amarillo); transform: scale(1.1); }
+.ft-error { min-height: 1.1em; color: #ffc9b8; }
+#ft-dificultades { display: flex; gap: 4px; justify-content: center; }
+#ft-escenario #ft-dificultades button { font-size: 14px; min-height: 36px; padding: 0 10px; border-radius: 10px; border-bottom-width: 3px; background: var(--ft-naranja); border-color: var(--ft-naranja-o); }
+#ft-escenario #ft-dificultades button.ft-puesta { background: var(--ft-amarillo); border-color: #b07a00; color: var(--ft-tinta); }
+#ft-escenario #ft-mibar > button { font-size: 18px; min-height: 42px; padding: 2px 24px; }
+#ft-escenario #ft-mibar > .ft-cambia { background: var(--ft-naranja); border-color: var(--ft-naranja-o); }
+#ft-escenario #ft-cerrar { grid-column: 1 / -1; font-size: 18px; min-height: 42px; padding: 2px 30px; }
+#ft-escenario #ft-ver, #ft-escenario #ft-ver2 { background: var(--ft-azulejo); border-color: var(--ft-tinta); }
+#ft-escenario #ft-ver2 { font-size: 18px; padding: 4px 22px; min-height: 44px; }
+#ft-sello { width: 30px; height: 30px; vertical-align: middle; margin-right: 6px; }
+
+/* ---- las ventanas de core (elegir partida y avisos cortos), por encima del escenario */
+#scr-confirm { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: #40150acc; font-family: var(--ft-letra); }
+#scr-confirm[hidden] { display: none; }
+#scr-confirm .modal-card { width: min(440px, 92%); max-height: 92%; overflow: auto; background: var(--ft-papel); color: var(--ft-tinta); border-radius: 8px; border-block: 6px double var(--ft-azulejo); padding: 12px 20px; text-align: center; }
+#scr-confirm h3 { margin: 0 0 8px; }
+#scr-confirm button { font: 700 18px var(--ft-letra); color: #fff; background: var(--ft-rojo); border: 0; border-radius: 12px; min-height: 44px; padding: 6px 18px; margin: 4px; }
+#toast { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 60; background: var(--ft-papel); color: var(--ft-tinta); border-radius: 10px; padding: 8px 16px; font: 700 16px var(--ft-letra); pointer-events: none; opacity: 0; }
+#toast.show { opacity: 1; }
+
+/* ---- el podio de la pizarra: el primero, a lo grande y en oro; segundo y tercero, con su raya de plata y de bronce */
+#ft-lista .ft-puesto-1 { position: relative; flex: none; background: linear-gradient(105deg, #ffe27a, #ffc62e 45%, #fff3b8 55%, #f2ae12); background-size: 260% 100%; color: var(--ft-tinta); border: 3px solid #8a5200; border-radius: 12px; padding: 4px 8px; margin: 2px 0 4px; box-sizing: border-box; box-shadow: 0 0 14px #ffc62e99; animation: ft-oro 2.4s linear infinite; }
+@keyframes ft-oro { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { #ft-lista .ft-puesto-1 { animation: none; } }
+.ft-trono { position: relative; flex: none; padding-top: 14px; }
+.ft-trono .ft-sello { width: 60px; height: 60px; display: block; }
+.ft-corona { position: absolute; top: 0; left: 50%; width: 40px; transform: translateX(-50%) rotate(-6deg); }
+.ft-puesto-1 em { display: block; font-style: normal; font-size: 14px; color: #a3160f; }
+.ft-puesto-1 .ft-cabeza { font-size: 22px; }
+.ft-puesto-1 .ft-datos i { color: #5a2a10; }
+.ft-puesto-1 .ft-estrellas { color: #c22a10; } .ft-puesto-1 .ft-estrellas .ft-falta { color: #00000030; }
+.ft-puesto-1 small { color: #5a2a10; }
+.ft-puesto-2 { border-left: 5px solid #e4edf2; padding-left: 6px; } .ft-puesto-3 { border-left: 5px solid #e0914a; padding-left: 6px; }

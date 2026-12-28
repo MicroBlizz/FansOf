@@ -1,0 +1,287 @@
+// Fans Of Tapas · adaptador · JUEGO: el bucle y el reparto. Cada imagen pregunta al sonido en qué pulso va, hace pasar el guion de la
+// canción (o el de la práctica), junta los toques con las reglas y reparte lo que pasa entre el pez, el cuchillo, las tapas, los letreros
+// y el sonido. No sabe de reglas (dominio) ni de cómo se dibuja cada cosa.
+'use strict';
+FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particulas, vuelo, decorado, gracia, recortes, capa, platos, sonido, pantallas, almacen, ranking, resenas, raiz }) => {
+  const { cl } = FT, carril = FT.creaCarril(R), tam = camara.tam, aux = new THREE.Vector3();
+  let nivel = FT.NIVELES[0], guion = FT.creaGuion(R, nivel);
+  let fase = 'portada', partida = FT.creaPartida(R, carril, guion), practica = null, pulso = -1, ultimoPulso = -99, compas = 0, ultimaBurbuja = -9, antes = 0, resultado = null;
+  const jugando = () => fase === 'jugando', activo = () => ['jugando', 'practica', 'gracia'].includes(fase);
+  const vibra = n => { if (navigator.vibrate) navigator.vibrate(n); };
+  const abajo = (s, fondo, t, dura) => capa.letrero(s, tam.ancho / 2, tam.alto - 72, { fondo, t, dura, conBorde: true, canal: 'juicio' });
+  const pintaPuntos = () => { const s = partida.estado; pantallas.pintaPuntos(s.puntos, s.combo, partida.multiplo); sonido.animaPalmas(s.combo); };
+
+  function vacila(conTexto) {
+    const cual = postura.vacila();
+    if (!conTexto) return;
+    const [x, y] = camara.aPantalla(espina.at(0.05, 0.9, 0, aux));
+    capa.letrero(tr(FT.VACILES[cual]), x, y - 26, { fondo: '#23395b', t: 22, dura: 1.1 });
+  }
+
+  // ---- lo que pasa con cada evento de la partida
+  const AL_PASAR = {
+    acierto({ n }) {
+      vibra(n === 2 ? 16 : 8); sonido.toca('bien', n === 2 ? 1 : 0.5); capa.late();
+      if (n === 2) abajo(tr('¡Olé!'), '#d3261c', 28, 0.5); else abajo(tr('Bien'), '#c77400', 22, 0.5);
+    },
+    pirueta({ sube }) {
+      if (sube) { pantallas.celebra(); sonido.toca('premio', 0.5); }
+      postura.esquiva.pirueta(); sonido.toca('remate', 0.85); sonido.toca('ole', 1); recortes.confeti(18);
+    },
+    pillado({ puntos }) {
+      sonido.toca('premio', 1.3); vibra([40, 60, 120]); postura.pillado();
+      capa.letrero(tr('¡LO HAS PILLADO!'), tam.ancho / 2, tam.alto * 0.3, { fondo: '#d3261c', t: 54, dura: 2.6 });
+      capa.letrero('+' + puntos, tam.ancho / 2, tam.alto * 0.3 + 58, { tinta: '#23395b', fondo: '#ffc62e', dura: 2.6 });
+    },
+    tajo({ n, x, y }) { capa.letrero(tr('¡{n} de un tajo!', { n }), x, y - 60, { fondo: '#c77400', t: 24, conBorde: true, canal: 'tajo' }); },
+  };
+  const reparte = (eventos, donde) => { for (const e of eventos) AL_PASAR[e.tipo]({ ...e, ...donde }); pintaPuntos(); };
+
+  // ---- cortar al compás
+  // cuánto le ha rozado el toque (0 a 1) y hasta dónde puede llegar la punta del cuchillo
+  function roce(m) {
+    const P = postura.P, dePie = Math.abs(Math.sin(P.yaw)) > 0.85, s = (m.x - P.x) / (L * P.len) + 0.42;
+    if (dePie) return { toca: Math.abs(m.x - P.x) < 1.4, cerca: 1 - Math.abs(m.x - P.x) / 1.9, punta: m.y + 0.35, dePie, s };
+    return { toca: s > -0.12 && s < 1.15 && m.y > P.y - 1.3, cerca: cl(1 - Math.abs(m.y - P.y) / 1.7), punta: Math.min(m.y + 0.35, P.y + 0.7), dePie, s };
+  }
+  function esquiva(m, r) {
+    const E = postura.esquiva;
+    if (postura.haciendo === 'pirueta') return;
+    if (r.dePie) E.baila(m.x);
+    else if (r.s > 0.8) E.cola();
+    else if (r.s < 0.14) E.cabeza();
+    else if (Math.random() < 0.65) E.torero();
+    else E.salto();
+  }
+  function clava(x, punta) { cuchillo.clava(x, punta); particulas.marca(x, punta - 1.4); sonido.toca('corte'); }
+  function parteAdornos(x0, y0, x1, y1, dx, dy, dedo) {
+    const n = decorado.corta(x0, y0, x1, y1, dx, dy, dedo);
+    if (!n) return;
+    sonido.toca('tajo');
+    if (jugando()) { partida.cortaAdornos(n); pintaPuntos(); }
+  }
+  function partePorElCamino(tapas, dx, dy, dedo) {
+    if (!tapas.length) return;
+    for (const t of tapas) {
+      capa.salpica(...camara.aPantalla(t.m.position), t.t.color);
+      vuelo.corta(t, dx, dy); dedo.cortes++; vibra(10);
+      if (jugando()) reparte(partida.cortaTapa()); else practica.corta();
+    }
+    sonido.toca('tajo');
+    if (jugando()) reparte(partida.tajo(dedo.cortes), { x: dedo.x, y: dedo.y });
+  }
+  // las tapas a las que llega la línea del dedo
+  function alcanza(x0, y0, x1, y1, radio) {
+    const dx = x1 - x0, dy = y1 - y0, l = dx * dx + dy * dy;
+    return vuelo.enteras.filter(o => {
+      const [cx, cy] = camara.aPantalla(o.m.position), k = l ? cl(((cx - x0) * dx + (cy - y0) * dy) / l) : 0;
+      return Math.hypot(x0 + dx * k - cx, y0 + dy * k - cy) < tam.alto * 0.115 * radio * o.r;
+    });
+  }
+  // devuelve null si vale, o lo que hay que decirle si al final no era un deslizamiento
+  function alTocar(x, y, dedo) {
+    if (fase === 'gracia') return 'golpe';
+    const j = carril.juzga(pulso), m = camara.aMesa(x, y), cerca = alcanza(x, y, x, y, 0.85);
+    if (cerca.length && !j.n) { partePorElCamino(cerca.slice(0, 1), 0.05, 1, dedo); clava(m.x, Math.min(m.y + 0.3, postura.P.y - 0.9)); return null; }
+    if (practica && practica.estado.paso) return null;
+    const r = roce(m);
+    if (r.toca) esquiva(m, r);
+    clava(m.x, r.punta); camara.golpe(); parteAdornos(x, y, x, y, 0, 1);
+    if (!j.n) return j.error < 0 ? 'Pronto' : 'Tarde';
+    j.bola.n = j.n;
+    if (jugando()) reparte(partida.acierta(j, pulso, r.toca ? r.cerca : 0));
+    else { practica.toca(); AL_PASAR.acierto(j); }
+    return null;
+  }
+  function alDeslizar(dedo, x, y) {
+    if (fase === 'gracia') { rebana(dedo.x, dedo.y, x, y, x - dedo.x0, dedo.y0 - y, dedo); return; }
+    const dx = x - dedo.x, dy = dedo.y - y;
+    partePorElCamino(alcanza(dedo.x, dedo.y, x, y, 1), dx, dy, dedo);
+    parteAdornos(dedo.x, dedo.y, x, y, dx, dy, dedo);
+  }
+  function alResolver(que, dedo) {
+    if (fase === 'gracia') golpeDeGracia(dedo); else if (activo()) falla(que);
+  }
+  function falla(texto) {
+    abajo(tr(texto), '#23395b', 24, 0.7); sonido.toca('uy'); vacila(false);
+    if (jugando()) { partida.falla(); pintaPuntos(); }
+  }
+  const toques = FT.creaToques({ raiz, camara, reloj, activo, alTocar, alDeslizar, alResolver });
+
+  // ---- el toque de gracia: seis segundos para cortarlo a tu gusto, y al plato
+  function rebana(...linea) {
+    if (pulso < guion.gracia.desde) return;
+    const primero = !gracia.tieso, n = gracia.corta(postura.P, compas, reloj.t, pez, ...linea);
+    if (!n) return;
+    sonido.toca('tajo'); vibra(primero ? [30, 30, 80] : 12); camara.golpe();
+    if (!primero) return;
+    capa.limpia();
+    if (resultado.premio === 3) { gracia.lentamente(); sonido.toca('oleLargo', 1); recortes.confeti(60); }
+  }
+  function golpeDeGracia({ x0, y0, ...dedo }) {
+    if (pulso < guion.gracia.desde) return;
+    const m = camara.aMesa(x0, y0);
+    rebana(x0, y0, x0, y0, 0.02, 1, dedo); clava(m.x, m.y + 0.35);
+  }
+  function empiezaGracia() {
+    resultado = guardaResultado(); fase = 'gracia';
+    carril.limpia(); postura.agotado();
+    capa.letrero(tr('¡Al plato!'), tam.ancho / 2, tam.alto * 0.24, { fondo: '#d3261c', t: 54, dura: 1.8 });
+  }
+  function sirve() {
+    fase = 'fin'; sonido.toca('remate', 0.85); recortes.confeti(90);
+    if (gracia.tieso) gracia.alPlato(resultado.premio); else postura.escapa();
+    if (resultado.premio < 3) sonido.toca('oleLargo', 1);
+    setTimeout(() => pantallas.cuenta(...resultado.cuenta, almacen.datos.bar), gracia.tieso ? 4200 : 2600);
+  }
+
+  // ---- cada pulso nuevo
+  const EN_PRACTICA = {
+    palma: b => sonido.toca('palma', 0.2, b + 1),
+    fuerte: b => sonido.toca('palma', 0.8, b + 1),
+    lanza: () => vuelo.lanza(true),
+    conseguido: () => sonido.toca('premio', 0.6),
+    acaba: () => empieza(),
+  };
+  function pulsoDeCancion(b) {
+    const modo = guion.modo(b), bola = guion.bola(b);
+    if (modo !== postura.modo) postura.ponModo(modo);
+    if (bola !== null) carril.pon(bola);
+    if (guion.saltaTapa(b)) vuelo.lanza(false);
+    if (guion.cambiaSitio(b) && !postura.haciendo) { postura.casa.x = (Math.random() - 0.5) * 3; postura.casa.y = (Math.random() - 0.5) * 1.8; }
+    if (guion.confeti(b)) recortes.confeti(5, false);
+    if (partida.estado.combo >= R.pillar.combo && guion.reverencia(b) && !postura.haciendo) postura.reverencia();   // la pista de que casi lo tienes
+  }
+  function pasaPulso(b) {
+    if (jugando()) pulsoDeCancion(b);
+    else if (practica) for (const que of practica.pulso(b, vuelo.enteras.length > 0)) EN_PRACTICA[que](b);
+  }
+  function pierdeBolas(cuantas) {
+    if (!cuantas || !jugando()) return;
+    if (partida.pierdeBola()) pintaPuntos();
+    if (!postura.haciendo) vacila(false);
+  }
+
+  // ---- empezar y acabar
+  function limpia() {
+    gracia.limpia(); vuelo.limpia(); particulas.limpiaMarcas(); postura.descansa(); capa.limpia(); carril.limpia(); recortes.limpia();
+    pulso = -1; ultimoPulso = -99; practica = null;
+  }
+  function empieza() {
+    limpia(); almacen.guarda({ visto: true }); ponCuchillo();
+    partida = FT.creaPartida(R, carril, guion); fase = 'jugando';
+    pantallas.juega({ practica: false }); sonido.cancion(guion.sonidos()); pintaPuntos();
+  }
+  function ensena() {
+    limpia(); practica = FT.creaPractica(R, carril); fase = 'practica';
+    pantallas.juega({ practica: true }); sonido.soloCompas();
+  }
+  // guarda récord y jamones nada más acabar la canción; la cuenta sale después del toque de gracia
+  function guardaResultado() {
+    const s = partida.estado, { records, jamones } = almacen.datos, previo = records[nivel.id] || 0, premio = FT.jamonesDe(s, guion.bolas, R), esNuevo = s.puntos > previo;
+    const ganados = { ...jamones, [nivel.id]: Math.max(jamones[nivel.id] || 0, premio) }, tenia = FT.cuchillosGanados(jamones, R), nuevo = FT.cuchillosGanados(ganados, R).find(c => !tenia.includes(c));
+    almacen.guarda({ ...(nuevo && { cuchillo: nuevo.id }), records: { ...records, [nivel.id]: Math.max(previo, s.puntos) }, jamones: ganados });
+    ranking.apunta(nivel.id, s.puntos, premio);
+    return { premio, cuenta: [s, Math.max(previo, s.puntos), esNuevo, premio, nuevo] };
+  }
+
+  // ---- elegir dificultad
+  function ponNivel(id) { nivel = FT.NIVELES.find(n => n.id === id); guion = FT.creaGuion(R, nivel); }
+  async function preparaMusica() { await sonido.despierta(guion.sonidos().some(t => t.de)); }   // los trozos de más solo se bajan si hacen falta
+  const misCuchillos = () => (NUCLEO.desarrollo ? FT.CUCHILLOS : FT.cuchillosGanados(almacen.datos.jamones, R));
+  function ponCuchillo() {
+    const mios = misCuchillos(), c = mios.find(q => q.id === almacen.datos.cuchillo) || mios[0];
+    cuchillo.pon(c.id); pantallas.cuchillo(c.nombre, mios.length);
+  }
+  function otroCuchillo() {
+    const mios = misCuchillos(), i = mios.findIndex(q => q.id === almacen.datos.cuchillo);
+    almacen.guarda({ cuchillo: mios[(i + 1) % mios.length].id }); ponCuchillo();
+  }
+  function eligeNivel() {
+    const ganados = almacen.datos.jamones;
+    fase = 'portada'; gracia.limpia(); postura.descansa(); postura.ponModo('portada'); ponCuchillo();
+    pantallas.niveles(FT.NIVELES.map((n, i) => ({ ...n, jamones: ganados[n.id] || 0, abierto: NUCLEO.desarrollo || FT.nivelAbierto(i, ganados, R), pide: i ? FT.NIVELES[i - 1].nombre : '' })),
+      async id => { ponNivel(id); await preparaMusica(); empieza(); });
+  }
+
+  // ---- cada imagen
+  function pasaTiempo(dt) {
+    if (fase === 'portada') { compas += dt / R.pulso; return; }
+    compas = pulso = sonido.pulso(dt, almacen.datos.retraso);
+    if (!activo()) return;
+    pierdeBolas(carril.pasa(pulso, dt));
+    const b = Math.floor(pulso);
+    if (b !== ultimoPulso) { ultimoPulso = b; pasaPulso(b); }
+    toques.paso();
+    if (jugando() && pulso >= guion.final) empiezaGracia();
+    if (fase === 'gracia' && pulso >= guion.gracia.hasta) sirve();
+  }
+  function burbujea() {
+    const q = Math.floor(compas);
+    if (q === ultimaBurbuja) return;
+    ultimaBurbuja = q;
+    if (postura.modo === 'solo' || q % (jugando() ? 4 : 2) === (jugando() ? 2 : 0)) particulas.burbujea(espina.at(0, -0.1, 0.1, aux));
+  }
+  function mueveEscena(dt) {
+    postura.paso(dt, partida.estado.combo);
+    if (gracia.tieso) gracia.paso(dt); else { pez.paso(dt, postura.P, compas, reloj.t); burbujea(); }
+    const bola = carril.bolas.find(carril.viva);
+    if (fase === 'portada') cuchillo.posa(dt); else cuchillo.paso(dt, bola ? bola.b - pulso : Infinity); particulas.paso(dt, cuchillo.tajo);
+    if (gracia.servido) camara.miraPlato(FT.sm(cl(gracia.servido / 0.7)));
+    else if (gracia.tieso) camara.mueve(dt, gracia.foco, gracia.zoom); else camara.mueve(dt, espina.at(0.13, 0, 0, aux), postura.P.zoom, fase === 'portada');
+    decorado.paso(dt); vuelo.paso(fase === 'practica' ? dt * 0.6 : dt);
+    camara.pinta();
+  }
+  // cuántos recortes de papel asoman ya
+  function cuantosRecortes() { return { portada: 5, practica: 0, jugando: cl(Math.floor((pulso / guion.final) * (recortes.total + 1)), 0, recortes.total), gracia: recortes.total, fin: recortes.total }[fase]; }
+  function pintaPractica() {
+    const k = tam.alto / 520, tapa = vuelo.enteras[0], bola = carril.bolas.find(carril.viva);
+    capa.pintaPractica(practica);
+    if (practica.estado.fin) return;
+    if (practica.estado.paso) { if (tapa && !toques.hay) capa.ensenaCorte(...camara.aPantalla(tapa.m.position), reloj.t, k); return; }
+    if (bola && bola.b - pulso < 3) capa.ensenaToque(...camara.aPantalla(aux.set(postura.P.x + 0.3, postura.P.y, 0.6)), bola.b - pulso, k);
+  }
+  function pintaCapa(dt) {
+    const combo = partida.estado.combo;
+    capa.borra();
+    recortes.pinta(camara.hc, dt, cuantosRecortes(), compas, fase === 'gracia' || fase === 'fin' || (jugando() && guion.fiesta(pulso)) ? 1 : Math.min(1, combo / 30));
+    if (gracia.servido) platos.pinta(resultado.premio, gracia.servido);
+    toques.estelas().forEach(capa.pintaEstela); capa.pintaGotas(dt);
+    if (jugando() || (practica && !practica.estado.paso)) capa.pintaCarril(carril, pulso, !!practica, dt);
+    if (practica) pintaPractica();
+    if (fase === 'gracia' && !gracia.tieso && pulso > guion.gracia.desde + 3 && !toques.hay) capa.ensenaCorte(...camara.aPantalla(aux.set(postura.P.x, postura.P.y, 0.5)), reloj.t, tam.alto / 520);
+    capa.pintaLetreros(dt);
+    if (jugando() && combo >= 20) capa.pintaSudor(...camara.aPantalla(espina.at(0.1, 0.6, 0.3, aux)), reloj.t);
+  }
+  function imagen(ahora) {
+    requestAnimationFrame(imagen);
+    const ms = ahora - antes, dt = cl(ms / 1000, 0, 0.05);   // la primera imagen puede llevar una hora anterior a la de arrancar
+    antes = ahora;
+    if (document.hidden) return;
+    reloj.t += dt; camara.vigila(ms);
+    pasaTiempo(dt); mueveEscena(dt); pintaCapa(dt);
+  }
+
+  pantallas.engancha({
+    jugar: async () => { if (almacen.datos.visto) return eligeNivel(); await preparaMusica(); ensena(); },
+    practicar: async () => { ponNivel(FT.NIVELES[0].id); await preparaMusica(); ensena(); },
+    otra: async () => { await preparaMusica(); empieza(); },
+    cambiar: eligeNivel,
+    // las pizarras: se abren encima de la cuenta o de las dificultades y al volver se quedan como estaban
+    verResenas: () => resenas.abre(nivel.id, () => pantallas.titulo(almacen.datos.bar)),
+    volver: () => pantallas.portada(),
+    otroCuchillo,
+    saltar: empieza,
+    retrasa(n) {
+      const A = AJUSTES.retraso, retraso = cl(almacen.datos.retraso + n * A.paso, A.minimo, A.maximo);
+      if (n) almacen.guarda({ retraso });
+      return retraso;
+    },
+  });
+  document.addEventListener('visibilitychange', () => { if (activo()) sonido.pausa(document.hidden); });
+  return {
+    arranca() { postura.ponModo('portada'); antes = performance.now(); requestAnimationFrame(imagen); },
+    get enPartida() { return activo(); },
+    get estado() { return { fase, pulso, partida, practica, carril, postura, vuelo, cuchillo, gracia }; },   // para las pruebas en local
+  };
+};

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-1.js (construir, ADR 276): 41 archivos; la tabla de líneas va en games/pop/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-1.js (construir, ADR 276): 42 archivos; la tabla de líneas va en games/pop/paquetes/juego-1.js.lineas.json
 // Fans Of · La serie: las canciones. Están escritas como partituras (no hay archivos de sonido): el motor de música las toca nota a nota.
 // Una por facción, la del menú, una por jefe y las dos del final de la partida. Un juego puede añadir las suyas con Object.assign(TRACKS, {…}).
 'use strict';
@@ -702,6 +702,30 @@ const PP_COMP_R5 = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? (() =>
 })() : null;
 
 ;
+// Fans of Pop · COMPAÑEROS DE LA REGIÓN 6 «Mundo Fans Of» (datos; tarea 744): uno de rescate por mundo (nivel 7 del 51 y del 52), que ayuda con la
+// mecánica de SU mundo (`mecanica`: ppSaltaSlime, partida/toque.js). Fuera de su mundo saltan como uno normal. La página del álbum irá creciendo con
+// los mundos 53 a 60. Como la región, SOLO EN PRUEBAS. Mismo formato que companeros-region5.js.
+'use strict';
+const PP_COMP_R6 = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? (() => {
+  const f = Object.freeze;
+  const HAB = f({
+    linternaCamu: f({ modo: 'N', nombre: 'Linterna encendida', texto: 'Al saltar, destapa las escondidas.' }),
+    selloOk: f({ modo: 'N', nombre: 'Visto bueno', texto: 'Al saltar, abre la siguiente cerrada.' }),
+  });
+  const a = (nombre, color, color2, pinta, fx) => f({ nombre, color, color2, pinta, fx: f(fx) });
+  const DIBUJOS = f({
+    linternin: a('Linternín', '#f8c8c8', '#90e0d0', '', { salta: 40, golpes: 1, mecanica: 'camuflaje' }),
+    sellin: a('Sellín', '#fbe0b0', '#c8902f', '', { salta: 30, golpes: 1, mecanica: 'orden' }),
+  });
+  const i = (rar, hab) => f({ rar, pag: 'fans', hab, via: f({ t: 'rescate' }) });
+  const INFO = f({ linternin: i('r', 'linternaCamu'), sellin: i('e', 'selloOk') });
+  const PAGINA = f({ id: 'fans', nombre: 'Mundo Fans Of', premio: f({ monedas: 100, perlas: 0 }) });
+  // los de rescate de los mundos 51 y 52, en orden (PP_RESCATES, js/comun/partida/tablero.js, puestos 50 y 51)
+  const RESCATES = f(['linternin', 'sellin']);
+  return f({ HAB, DIBUJOS, INFO, PAGINA, DONDE: f({}), RESCATES });
+})() : null;
+
+;
 // Fans of Pop · LOS MÍSTICOS Y EL MÍTICO (datos; tarea 835 del tablero): compañeros dorados que se ganan por completar páginas del álbum. Cada página trae el suyo
 // (vía 'pagina', rareza m = Místico) y el mítico (vía 'album', rareza x) llega al cobrar todas las páginas. No suben de estrellas ni salen en cofres, rescates, tienda ni
 // escondidos. Cada uno es un botón de la barra del nivel que se recarga entre niveles (js/comun/misticos/misticos-reglas.js); su explosión, en misticos-explosion.js.
@@ -779,9 +803,12 @@ const PP_COMP_MIS = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? (() =
 'use strict';
 const PP_COMP_EV = (() => {
   const f = Object.freeze;
-  const HAB = f({});   // usa las de siempre (saltito)
-  const DIBUJOS = f({ muneco: f({ nombre: 'Muñeco de Nieve', color: '#ffffff', color2: '#bfe9ff', pinta: '', fx: f({ salta: 12, golpes: 1 }) }) });
-  const INFO = f({ muneco: f({ rar: 'e', pag: 'siempre', hab: 'saltito', via: f({ t: 'evento' }) }) });
+  // la Bola de nieve (tarea 1024, idea de Pepins: con Saltito se quedaba flojo): revienta `bola` burbujas juntas cada `salta` pops (con 5 estrellas,
+  // cada 9: ADELANTO de coleccion.js). De momento solo en pruebas; fuera, Saltito. `golpes` es lo que usan los consejos para comparar
+  const BOLA = typeof ppEsPruebas === 'function' && ppEsPruebas();
+  const HAB = f(BOLA ? { bolanieve: f({ modo: 'N', nombre: 'Bola de nieve', texto: 'Cada 12 pops lanza una bola que hace pop en 4 burbujas juntas. Con 5 estrellas, cada 9.' }) } : {});
+  const DIBUJOS = f({ muneco: f({ nombre: 'Muñeco de Nieve', color: '#ffffff', color2: '#bfe9ff', pinta: '', fx: f(BOLA ? { salta: 12, golpes: 4, bola: 1 } : { salta: 12, golpes: 1 }) }) });
+  const INFO = f({ muneco: f({ rar: 'e', pag: 'siempre', hab: BOLA ? 'bolanieve' : 'saltito', via: f({ t: 'evento' }) }) });
   return f({ HAB, DIBUJOS, INFO, DE_EXCLUSIVO: f({ copito: 'muneco' }) });
 })();
 
@@ -898,11 +925,13 @@ const PP_COMP = (() => {
   const R4 = typeof PP_COMP_R4 !== 'undefined' ? PP_COMP_R4 : null;
   // y la región 5 (companeros-region5.js, tarea 951), solo en pruebas. `R5` lista sus ids
   const R5 = typeof PP_COMP_R5 !== 'undefined' ? PP_COMP_R5 : null;
+  // y la región 6 (companeros-region6.js, tarea 744), solo en pruebas. `R6` lista sus ids
+  const R6 = typeof PP_COMP_R6 !== 'undefined' ? PP_COMP_R6 : null;
   // y los místicos y el mítico (js/comun/misticos/companeros-misticos.js, tarea 835): también solo en pruebas. `MIS` lista sus ids; no traen página, solo compañeros y sus cifras (`MISTICOS`)
   const MIS = typeof PP_COMP_MIS !== 'undefined' ? PP_COMP_MIS : null;
   // y el muñeco de nieve del Mundo de Nieve (companeros-evento.js, tarea 857), también solo en pruebas: su vía es 'evento' y no cuenta para completar la página
   const EV = typeof PP_COMP_EV !== 'undefined' ? PP_COMP_EV : null;
-  const suma = (base, clave) => f(Object.assign({}, base, ...[R2, R3, R4, R5, MIS, EV].filter(Boolean).map(R => R[clave])));
+  const suma = (base, clave) => f(Object.assign({}, base, ...[R2, R3, R4, R5, R6, MIS, EV].filter(Boolean).map(R => R[clave])));
   const HAB_T = suma(HAB, 'HAB'), DIBUJOS_T = suma(DIBUJOS, 'DIBUJOS'), INFO_T = suma(INFO, 'INFO');
   const NUEVOS = f(Object.fromEntries(Object.entries(DIBUJOS_T).map(([id, d]) => [id, f({ ...d, pasiva: HAB_T[INFO_T[id].hab].nombre, texto: HAB_T[INFO_T[id].hab].texto })])));
   // el álbum: solo las páginas que ya han salido (la siguiente facción, otra tanda)
@@ -910,7 +939,7 @@ const PP_COMP = (() => {
     f({ id: 'siempre', nombre: 'Los de siempre', premio: f({ marco: 'gelatina', monedas: 300, perlas: 1 }) }),
     f({ id: 'animales', nombre: 'Animales', premio: f({ marco: 'huellas', monedas: 300, perlas: 1, companero: 'panda' }) }),
   ]);
-  const PAGINAS = f([...PAGINAS_BASE, ...[R2, R3, R4, R5].filter(Boolean).map(R => R.PAGINA)]);   // los místicos no traen página: viven en las de siempre
+  const PAGINAS = f([...PAGINAS_BASE, ...[R2, R3, R4, R5, R6].filter(Boolean).map(R => R.PAGINA)]);   // los místicos no traen página: viven en las de siempre
   // m (Místico) y x (Mítico): los dorados del premio de las páginas (js/comun/misticos/companeros-misticos.js); no salen en cofres, rescates, tienda ni escondidos
   const RAREZAS = f({ c: 'Común', r: 'Raro', e: 'Épico', l: 'Legendario', m: 'Místico', x: 'Mítico' });
   // Pepins, 19-11-2026: casillas de cada equipo (en monedas, mucho más caras desde el 21-11-2026: «con las monedas gratuitas es un
@@ -930,7 +959,7 @@ const PP_COMP = (() => {
     pase: f({ gratis: f({ 15: 'suricata' }), premium: f({ 15: 'luciernaga', 30: 'caballito' }) }),
     feria: f({ 4: 'mariquita', 9: 'mariposa' }),
   });
-  return f({ HAB: HAB_T, NUEVOS, INFO: INFO_T, PAGINAS, RAREZAS, PRECIOS, VIAS, IDS: f(Object.keys(INFO_T)), R2: f(R2 ? Object.keys(R2.DIBUJOS) : []), R3: f(R3 ? Object.keys(R3.DIBUJOS) : []), R4: f(R4 ? Object.keys(R4.DIBUJOS) : []), R5: f(R5 ? Object.keys(R5.DIBUJOS) : []), MIS: f(MIS ? Object.keys(MIS.DIBUJOS) : []), EV: f(EV ? Object.keys(EV.DIBUJOS) : []), MISTICOS: MIS ? MIS.AJUSTES : null });
+  return f({ HAB: HAB_T, NUEVOS, INFO: INFO_T, PAGINAS, RAREZAS, PRECIOS, VIAS, IDS: f(Object.keys(INFO_T)), R2: f(R2 ? Object.keys(R2.DIBUJOS) : []), R3: f(R3 ? Object.keys(R3.DIBUJOS) : []), R4: f(R4 ? Object.keys(R4.DIBUJOS) : []), R5: f(R5 ? Object.keys(R5.DIBUJOS) : []), R6: f(R6 ? Object.keys(R6.DIBUJOS) : []), MIS: f(MIS ? Object.keys(MIS.DIBUJOS) : []), EV: f(EV ? Object.keys(EV.DIBUJOS) : []), MISTICOS: MIS ? MIS.AJUSTES : null });
 })();
 
 ;
@@ -1749,6 +1778,7 @@ const PP_COLE = (() => {
   // pide el corazón de Premio doble; desde las 3 estrellas, con 4 en vez de 5 (sigue con su tope al día: poca ventaja, se ve antes)
   const ADELANTO = Object.freeze({
     premio: s => (s >= 3 ? { premioAntes: 1 } : null),
+    bola: s => ({ salta: s >= TOPE_EST ? 9 : 12, golpes: 4 }),   // Bola de nieve: siempre 4 burbujas; cada 12 pops y, a 5 estrellas, cada 9
   });
   // `fxBase`: lo que hace de serie si no es lo de PP_SLIMES o PP_COMP.NUEVOS (la nueva dificultad, js/comun/partida/dificultad.js)
   function fxDe(e, id, fxBase) {
@@ -2131,7 +2161,7 @@ const PP_MIS_JUEGO = (() => {
   // el mítico enseña antes su cartel «¡VICTORIA MÍTICA!» y gasta y gana a la vez al acabarlo (si te vas antes, no se gasta nada)
   function explota(T, id, tipo, i, conCartel) {
     if (tipo === 'gana' && !conCartel) { ESC.cartel(PP_MIS_ESC_R.VICTORIA, () => explota(T, id, tipo, i, true)); return; }
-    const vale = PP_P && PP_P.T === T && ppHabLibre(T) && (T.lo || tipo === 'gana' || EXP.celdas(tipo, T.n, T.mask, T.up, i).celdas.length);
+    const vale = PP_P && PP_P.T === T && ppHabLibre(T) && (T.lo || tipo === 'gana' || golpeables(T, EXP.celdas(tipo, T.n, T.mask, T.up, i).celdas).length);
     if (!vale || !PP_MIS.gasta(id).ok) { ppBarraAyudas(); return; }   // sin nada que explotar (un ataque se adelantó): no se gasta
     ppMarcaDentro(true);
     if (T.lo) pesadilla(T, id, tipo, i); else if (tipo === 'gana') ganaNivel(T, id); else golpea(T, id, tipo, i);
@@ -2148,9 +2178,11 @@ const PP_MIS_JUEGO = (() => {
       if (T.hecho) break;
     }
   }
+  // las cerradas de la región 6 no reciben golpes
+  const golpeables = (T, celdas) => (T.mec ? PP_MEC.alcanza(T.mec, T.up, celdas) : celdas);
   function golpea(T, id, tipo, i) {
     const x = EXP.celdas(tipo, T.n, T.mask, T.up, i);
-    const { pops, grietas } = ppGiganteGolpe(T.n, T.mask, T.esp, T.up, x.celdas, x.todo);   // (mundos/regiones/gigante.js)
+    const { pops, grietas } = ppGiganteGolpe(T.n, T.mask, T.esp, T.up, golpeables(T, x.celdas), x.todo);   // (mundos/regiones/gigante.js)
     cierra(T, id, tipo, i >= 0 ? i : (x.celdas[0] || 0), pops, grietas);
   }
   function ganaNivel(T, id) {
@@ -3038,6 +3070,7 @@ if (typeof module !== 'undefined') module.exports = PP_APOYO_R;
 // · lee(t): la tarjeta del servidor, limpia { dia, dias, alDia, pendientes, comprable }, o null si no hay o llega mal escrita.
 // · vieja(sabe, usuario, hoy): hay que volver a preguntar (nunca se preguntó, era de otra cuenta o de otro día).
 // · total(cfg): todas las perlas que da una tarjeta.
+// · quedan(t): los días de la tarjeta activa que faltan, contando hoy.
 // · tachados(t): hasta qué día del calendario está todo cobrado o perdido; sin tarjeta, ninguno.
 // · casilla(t, d): cómo sale el día d: 'cobrado' (tachado), 'perdido' (borde de rayitas) o ''.
 // · enTienda(e): 'comprar', 'activa' o null (no sale). Solo adultos y con la tarjeta abierta. `sabido` es que el servidor ha contestado
@@ -3052,6 +3085,8 @@ const PP_TARJETA_R = Object.freeze((() => {
     return Object.freeze({ dia: t.dia, dias: t.dias, alDia: t.al_dia, pendientes: t.pendientes, comprable: t.comprable === true, perdidos });
   }
   const vieja = (sabe, usuario, hoy) => !!usuario && (!sabe || sabe.usuario !== usuario || sabe.hoy !== hoy);
+  // días que faltan para poder comprar otra, contando hoy (el servidor no vende mientras dura); acabada o sin tarjeta, ninguno
+  const quedan = t => (t && !t.comprable ? t.dias - t.dia + 1 : 0);
   const total = cfg => cfg.perlas + cfg.alDia * cfg.dias;
   // los días ya cobrados, que salen tachados en el calendario: los que han pasado menos los que quedan por recoger
   const tachados = t => (t ? Math.max(0, t.dia - Math.ceil(t.pendientes / t.alDia)) : 0);
@@ -3066,7 +3101,7 @@ const PP_TARJETA_R = Object.freeze((() => {
     return tarjeta && (!tarjeta.comprable || tarjeta.pendientes > 0) ? 'activa' : 'comprar';
   }
   const avisa = (t, vista, hoy) => !!t && t.pendientes > 0 && vista !== hoy;
-  return { lee, vieja, total, tachados, casilla, enTienda, avisa };
+  return { lee, vieja, total, quedan, tachados, casilla, enTienda, avisa };
 })());
 if (typeof module !== 'undefined') module.exports = PP_TARJETA_R;
 

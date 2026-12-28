@@ -1113,7 +1113,8 @@ const OPCIONES = (() => {
     return par;
   }
   function interruptor(titulo, texto, leer, guardar, etiquetas) {
-    const [si, no] = etiquetas || ['ENCENDIDO', 'APAGADO'], b = el('button', 'btn-ghost ol'), pinta = () => { b.textContent = t(leer() ? si : no); };
+    const [si, no] = etiquetas || ['ENCENDIDO', 'APAGADO'], b = el('button', 'btn-ghost ol'), pinta = () => { const on = !!leer(); b.textContent = t(on ? si : no); if (!etiquetas) b.setAttribute('aria-checked', String(on)); };
+    if (!etiquetas) { b.setAttribute('role', 'switch'); b.setAttribute('aria-label', titulo); }   // solo el de ENCENDIDO / APAGADO: un juego puede vestirlo de interruptor (ADR de Opciones de Pop)
     b.onclick = () => { guardar(!leer()); if (typeof play === 'function') play('select'); pinta(); }; pinta();
     return fila(titulo, texto, b);
   }
@@ -1149,6 +1150,7 @@ const OPCIONES = (() => {
   else window.filaCuenta = fila;   // un juego ligero (core/js/sistema/ligero.js) no tiene esa lista: pone esta fila donde quiera en sus Opciones
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const boton = (texto, fn, peligro) => { const b = document.createElement('button'); b.className = 'btn-ghost ol' + (peligro ? ' danger' : ''); b.textContent = texto; b.onclick = () => { play('select'); fn(); }; return b; };
+  const marcado = (accion, b) => { b.setAttribute('data-cuenta', accion); return b; };   // para que un juego pueda vestir cada uno (Pop)
   const fallo = e => toast(e && e.prueba ? e.message : tr('No ha salido bien: {m}', { m: (e && e.message) || '?' }));   // el invitado de prueba del panel DEV (ADR 227) lo dice tal cual
 
   // pide un email en la ventana de confirmación; ok recibe lo escrito
@@ -1166,11 +1168,11 @@ const OPCIONES = (() => {
   // los botones para guardar o entrar; los usan Opciones y la ventana «necesitas una cuenta» (con la misma lógica)
   function botonesInvitado() {
     return ponen(
-      google && boton(tr('CONTINUAR CON GOOGLE'), () => confirmBox(tr('ENTRAR CON GOOGLE'), tr('Entrarás con tu cuenta de Google: si es nueva se crea sola, y si ya la tenías recuperas tu progreso.') + '<small>' + edad() + '</small>', tr('CONTINUAR'), () => CUENTA.entrarConGoogle().catch(fallo))),
-      boton(tr('GUARDAR CON EMAIL'), () => pedirEmail(tr('GUARDAR TU PROGRESO'), tr('Te mandaremos un enlace, sin contraseña. Al abrirlo, tu progreso queda guardado en tu cuenta.') + '<small>' + edad() + '</small>',
-        e => CUENTA.guardarConEmail(e).then(() => { toast(tr('Mira tu correo y abre el enlace'), true); pintar(); }, fallo))),
-      boton(tr('YA TENGO CUENTA'), () => pedirEmail(tr('ENTRAR EN TU CUENTA'), tr('Te mandaremos un enlace para entrar. Si aquí también has jugado, después te preguntaremos con qué partida sigues.'),
-        e => CUENTA.entrarConEmail(e).then(() => toast(tr('Mira tu correo y abre el enlace'), true), err => (/signups? not allowed|not found/i.test(err.message) ? toast(tr('No hay ninguna cuenta con ese email')) : fallo(err))))));
+      google && marcado('google', boton(tr('CONTINUAR CON GOOGLE'), () => confirmBox(tr('ENTRAR CON GOOGLE'), tr('Entrarás con tu cuenta de Google: si es nueva se crea sola, y si ya la tenías recuperas tu progreso.') + '<small>' + edad() + '</small>', tr('CONTINUAR'), () => CUENTA.entrarConGoogle().catch(fallo)))),
+      marcado('email', boton(tr('GUARDAR CON EMAIL'), () => pedirEmail(tr('GUARDAR TU PROGRESO'), tr('Te mandaremos un enlace, sin contraseña. Al abrirlo, tu progreso queda guardado en tu cuenta.') + '<small>' + edad() + '</small>',
+        e => CUENTA.guardarConEmail(e).then(() => { toast(tr('Mira tu correo y abre el enlace'), true); pintar(); }, fallo)))),
+      marcado('entrar', boton(tr('YA TENGO CUENTA'), () => pedirEmail(tr('ENTRAR EN TU CUENTA'), tr('Te mandaremos un enlace para entrar. Si aquí también has jugado, después te preguntaremos con qué partida sigues.'),
+        e => CUENTA.entrarConEmail(e).then(() => toast(tr('Mira tu correo y abre el enlace'), true), err => (/signups? not allowed|not found/i.test(err.message) ? toast(tr('No hay ninguna cuenta con ese email')) : fallo(err)))))));
   }
   // Ventana «necesitas una cuenta» para lo que solo va con cuenta (p. ej. PvP). `destino` es el nombre con el que el juego,
   // al volver con la cuenta ya vinculada, retoma lo que iba a hacer (hook 'cuenta-vuelta'). Devuelve false si no hace falta.
@@ -1301,6 +1303,7 @@ const DATOS = (() => {
       span.firstChild.textContent = tr('Datos de partida anónimos');
       span.lastChild.innerHTML = tr('Ayúdanos a mejorar los juegos con datos anónimos de tus partidas: sin nombre, sin email y sin cuenta. Puedes apagarlo cuando quieras.') + ' <a href="' + location.pathname.replace(/games\/[^/]*\/.*$/, '') + 'privacidad/?idioma=' + (typeof IDIOMA !== 'undefined' ? IDIOMA.actual : 'es') + '" target="_blank" rel="noopener">' + tr('Privacidad') + '</a>';
       boton.textContent = on ? tr('ENCENDIDO') : tr('APAGADO');
+      boton.setAttribute('role', 'switch'); boton.setAttribute('aria-label', tr('Datos de partida anónimos')); boton.setAttribute('aria-checked', String(on));
     };
     boton.onclick = () => { poner(!on); if (typeof play === 'function') play('select'); pinta(); };
     fila.append(span, boton);

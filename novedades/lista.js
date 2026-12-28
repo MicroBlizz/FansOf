@@ -12,6 +12,14 @@
 'use strict';
 const NOVEDADES_WEB = [
   {
+    id: '2026-12-28-tapas',
+    fecha: '28 de diciembre de 2026',
+    nuevos: [
+      { nombre: 'FANS OF TAPAS', tarjeta: 'g-tapas', enlace: 'games/tapas/', texto: 'Prototipo nuevo: corta al compás de un can-can en rock flamenco mientras el boquerón te esquiva, y sube tu bar a lo más alto del ranking.' },
+    ],
+    otros: [],
+  },
+  {
     id: '2026-11-18-kingdom',
     fecha: '18 de noviembre de 2026',
     nuevos: [

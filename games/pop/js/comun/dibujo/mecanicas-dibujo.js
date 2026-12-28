@@ -1,17 +1,22 @@
-// Fans of Pop · el DIBUJO de las mecánicas de mundo (tarea 1012): la bola de nieve y sus flechas, el aro del carrusel y la tetera con su nivel de té.
+// Fans of Pop · el DIBUJO de las mecánicas de mundo (tarea 1012): la bola de nieve y sus flechas, el aro del carrusel y la tetera con su nivel de té;
+// de la región 6 (tarea 744), las escondidas, los números de los expedientes, las cerradas atenuadas y el destello al destaparse.
 // Con los dibujos de Yoshi (mec-bola, mec-tetera, mec-carrusel) si han llegado; si no, pintados aquí. Las reglas, en mundos/mecanicas/mecanicas.js.
 // Lo llaman ppPintaTablero (pintar.js: pinta y centro) y ppFxToque (efectos.js: toque).
 'use strict';
 const PP_MEC_DIBUJO = (() => {
   const RODAR = 0.4, GIRAR = 0.35, CHORRO = 0.7, TE = '#d9962f', BORDE = '#7a4a8a';
+  const DESTAPAR = 0.6, TINTA = '#4a2a6a';
   let anim = null;   // la última animación: { e, tipo, desde, celdas, t0 } (t0 se pone al pintarla)
+  let brillo = null;   // las casillas recién destapadas o abiertas: { e, celdas, t0 }
   const avance = (e, tipo, t, dura) => {
     if (!anim || anim.e !== e || anim.tipo !== tipo) return 1;
     if (anim.t0 === null) anim.t0 = t;
     return Math.min(1, (t - anim.t0) / dura);
   };
+  function destapa(T, celdas) { if (T.mec && celdas.length) brillo = { e: T.mec, celdas, t0: null }; }
   function toque(T, r) {
     const e = T.mec; if (!e) return;
+    if (r.destapadas) destapa(T, r.destapadas);
     if (r.camino) anim = { e, tipo: 'rueda', desde: r.desde, t0: null };
     else if (r.chorro !== null) anim = { e, tipo: 'chorro', fila: r.chorro, t0: null };
     else if (r.gira) anim = { e, tipo: 'gira', t0: null };
@@ -110,11 +115,47 @@ const PP_MEC_DIBUJO = (() => {
     for (let k = 0; k < 6; k++) disco(c, ax + (punta - ax) * (k + 0.5) / 6, ay - g.celda * (0.4 + f * 1.2 + (k % 2) * 0.3), g.celda * 0.16, 'rgba(255,255,255,0.7)');
     c.restore();
   }
-  function pinta(c, T, g, t) {
-    const e = T.mec; if (!e) return;
-    if (e.tipo === 'bola') bola(c, T, g, t);
-    else if (e.tipo === 'carrusel') aro(c, T, g, t);
-    else { tetera(c, T, g, t); chorro(c, T, g, t); }
+  // una escondida: en vez de burbuja, un hueco con el borde a trazos (true: no pintes la burbuja)
+  function tapa(c, T, g, i, x, y) {
+    if (!T.mec || !T.mec.ocultas || !T.mec.ocultas.includes(i)) return false;
+    const r = g.celda * 0.4;
+    c.save();
+    disco(c, x, y, r, 'rgba(70,40,100,0.22)');
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.setLineDash([r * 0.55, r * 0.35]); c.lineCap = 'round';
+    c.lineWidth = r * 0.3; c.strokeStyle = '#fff'; c.stroke(); c.lineWidth = r * 0.14; c.strokeStyle = TINTA; c.stroke();
+    c.restore();
+    return true;
   }
-  return Object.freeze({ pinta, centro, toque });
+  // los expedientes: cada numerada lleva su número bien grande; las cerradas van atenuadas
+  function numeros(c, T, g, t) {
+    const e = T.mec, cerradas = PP_MEC.cerradas(e, T.up);
+    e.nums.forEach((i, k) => {
+      if (!T.up[i]) return;
+      const [x, y] = ppCentro(g, i), cerrada = cerradas.includes(i), late = cerrada ? 1 : 1 + 0.08 * Math.sin(t * 5), r = g.celda * 0.66 * late;
+      c.save();
+      if (cerrada) disco(c, x, y, g.celda * 0.5, 'rgba(60,45,80,0.55)');
+      disco(c, x, y, r, cerrada ? '#cfc6da' : '#ffd64a', cerrada ? '#6a5a7a' : TINTA);
+      c.font = `700 ${Math.round(r * 1.55)}px ${PP_FUENTE}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = cerrada ? '#5a4a6a' : TINTA; c.fillText(String(k + 1), x, y + r * 0.08);
+      c.restore();
+    });
+  }
+  // al destapar (o abrir): un aro que crece y se apaga
+  function destello(c, T, g, t) {
+    if (!brillo || brillo.e !== T.mec) return;
+    if (brillo.t0 === null) brillo.t0 = t;
+    const f = (t - brillo.t0) / DESTAPAR; if (f >= 1) { brillo = null; return; }
+    c.save(); c.globalAlpha = 1 - f;
+    for (const i of brillo.celdas) {
+      const [x, y] = ppCentro(g, i), r = g.celda * (0.35 + f * 0.8);
+      c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.lineWidth = g.celda * 0.22; c.strokeStyle = '#fff'; c.stroke(); c.lineWidth = g.celda * 0.1; c.strokeStyle = '#ffd64a'; c.stroke();
+    }
+    c.restore();
+  }
+  const PINTA = {
+    bola, carrusel: aro, tetera: (c, T, g, t) => { tetera(c, T, g, t); chorro(c, T, g, t); },
+    camuflaje: destello, orden: (c, T, g, t) => { numeros(c, T, g, t); destello(c, T, g, t); },
+  };
+  function pinta(c, T, g, t) { if (T.mec) PINTA[T.mec.tipo](c, T, g, t); }
+  return Object.freeze({ pinta, centro, toque, tapa, destapa });
 })();

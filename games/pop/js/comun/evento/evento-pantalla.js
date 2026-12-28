@@ -64,7 +64,7 @@ function ppEventoRegalosModo(E, modo) {
   caja.innerHTML = `<p class="pp-ev-extra">${tr(modo === 1 ? 'Regalos de Difícil' : 'Regalos de Pesadilla')} · ${n} / ${PP_EVENTO_JEFE}</p>`;
   const rejilla = document.createElement('div'); rejilla.className = 'pp-ev-premios pp-ev-premios-modo';
   PP_EVENTO_MODOS.regalos(E.estrellas, E.regalosModo, modo).forEach(r => {
-    const p = ppEventoTramo({ ...r, copos: 0 }, `${r.niveles}/${PP_EVENTO_JEFE}`);
+    const p = ppEventoTramo({ ...r, copos: 0 }, `${r.niveles}/${PP_EVENTO_JEFE} · ${ppEventoMunecoHtml(22)}x${r.premio.munecos}`);
     if (r.estado === 'listo') p.onclick = () => ppEventoRecogeModo(modo, r.k);
     rejilla.appendChild(p);
   });
@@ -148,7 +148,7 @@ function ppEventoRecoge(k) {
 // lo recién recogido: un cofre o un exclusivo, en su ventana; lo demás repinta la del evento
 function ppEventoEnsena(premio, dado) {
   play('ppPremio'); ppPintaLateral(); ppBarraAyudas();
-  if (premio.cofre || dado.exclusivo) ppVentanaEventoPremio(premio, dado); else ppVentanaEvento();
+  if (premio.cofre || dado.exclusivo || dado.munecos) ppVentanaEventoPremio(premio, dado); else ppVentanaEvento();
 }
 // la sorpresa del 24 y el 25 (PP_EVENTO.sorpresa): se da al abrir la ventana del evento y se enseña antes que ella. true si la ha dado
 function ppEventoSorpresa(v, E) {

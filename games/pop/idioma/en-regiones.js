@@ -17,7 +17,6 @@ IDIOMA.add({
   "Mundo Píxel": "Pixel World",
   "Espacio Profundo": "Deep Space",
   "Isla Tropical": "Tropical Island",
-  "País del Invierno": "Winter Land",
   "Reino de los Cuentos": "Storybook Kingdom",
   "Mercado del Mundo": "World Market",
   "Parque de los Sueños": "Dream Park",
@@ -59,7 +58,6 @@ IDIOMA.add({
   "Setos": "Hedges",
   "Gemelas": "Twins",
   "Gigante 2x2": "Giant 2x2",
-  "Dormilonas": "Sleepyheads",
   "Espejo": "Mirror",
   "Color del nivel": "Level color",
   "Saltarina": "Jumper",
@@ -156,5 +154,16 @@ IDIOMA.add({
   "Tendera del mercado": "Market seller",
   "Maquinista nocturno": "Night train driver",
   "Piloto de cometas": "Kite pilot",
-  "Rey del Gran Árbol": "King of the Great Tree"
+  "Rey del Gran Árbol": "King of the Great Tree",
+  "Mundo Fans Of": "Fans Of World",
+  "Estación de los Colados": "Gatecrasher Station",
+  "Archivo del Papeleo": "Paperwork Archive",
+  "Una regla por mundo": "One rule per world",
+  "Este mundo llega en una próxima actualización.": "This world is coming in a future update.",
+  "Polizón": "Stowaway",
+  "Yo no he pagado entrada.": "I never bought a ticket.",
+  "Revisor de la estación": "Station inspector",
+  "Formulario": "Paper Form",
+  "Falta una firma.": "A signature is missing.",
+  "Jefe del archivo": "Archive boss"
 });

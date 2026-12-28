@@ -4,8 +4,8 @@
 // del nivel que se juega, sus huecos en el panel y si en Pesadilla los amigos descansan). 
 // cuentas están en js/comun/coleccion/habilidades.js; las 11 habilidades de siempre, en js/comun/partida/partida.js.
 'use strict';
-// el equipo del modo del nivel `d`
-const ppHabEquipo = d => ppEquipoDe(ppModoDeNivel(d));
+// el equipo que ayuda en el nivel `d`: el de su modo, y nadie en una práctica guiada (ppEquipoNivel, js/comun/partida/partida.js; tarea 1005)
+const ppHabEquipo = d => ppEquipoNivel(d);
 const ppHabSuma = (d, k) => PP_HAB.suma(ppHabEquipo(d), ppFxDe, k);
 // el primero del equipo del nivel con esa habilidad (para que brille al actuar)
 const ppHabQuien = (d, k) => PP_HAB.conHab(ppHabEquipo(d), ppFxDe, k)[0] || null;

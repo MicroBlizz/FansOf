@@ -30,5 +30,7 @@ IDIOMA.add({
   "Evento: +10 copos": "Event: +10 snowflakes",
   "Evento: borrar": "Event: reset",
   "Evento: cerrar hoy": "Event: close today",
+  "Bola de nieve": "Snowball",
+  "Cada 12 pops lanza una bola que hace pop en 4 burbujas juntas. Con 5 estrellas, cada 9.": "Every 12 pops it throws a snowball that pops 4 bubbles together. With 5 stars, every 9.",
   "copos": "snowflakes"
 });

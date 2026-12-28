@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 73 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 76 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · MUNDO DE NIEVE, el catálogo de los exclusivos (tarea 857): dónde vive de verdad cada exclusivo del evento (js/comun/evento/evento.js). Lo apunta ppEventoEntregaExclusivo
 // (evento-entrega.js) en SAVE.evento.exclusivos y de ahí sale lo que se tiene:
 // · 'marco:acebo' es el marco `acebo` del perfil y 'avatar:duende', la pegatina `duende` (el avatar premiable más sencillo: el personaje del perfil es un amigo del álbum con sus cifras de
@@ -72,14 +72,16 @@ function ppEventoEntregaExclusivo(ex) {
 }
 // da un premio de un tramo (el cofre se abre aquí, con azar: solo se gana jugando, ADR 004). Devuelve { dado, exclusivo } con lo que se ha dado (o null en exclusivo)
 function ppEventoDa(premio) {
-  const { base: propio, exclusivo } = PP_EVENTO_VISTA.separa(premio);
+  const { base: todo, exclusivo } = PP_EVENTO_VISTA.separa(premio);
+  const { munecos = 0, ...propio } = todo;
   // la Bola de Navidad con los pops cerrados: cofre pequeño ahora y la bola guardada
   const base = exclusivo && ppEventoPopCerrado(exclusivo) ? { ...propio, cofre: 'pequeno' } : propio;
   const dado = base.cofre ? PP_FERIA.abreCofre(base.cofre, Math.random, ['red']).premio : base;
   if (Object.keys(dado).length) ppDaPremio(dado);
   const ex = exclusivo ? ppEventoEntregaExclusivo(exclusivo) : null;
+  for (let k = 0; k < munecos; k++) ppColeGana(PP_EVENTO.EXTRA.companero);   // sin un aviso por muñeco: salen juntos en la ventana del premio
   ppGuarda();
-  return { dado, exclusivo: ex };
+  return { dado, exclusivo: ex, munecos };
 }
 /* ---------- la victoria (js/comun/victoria/pantalla-victoria.js) ---------- */
 // la línea «+N copos del Mundo de Nieve» de la ventana de victoria; nada si el nivel no es del evento
@@ -116,12 +118,14 @@ function ppVentanaEventoEntregada() {
   const t = ppAbre(`<h2>${tr('Mundo de Nieve')}</h2><p class="pp-sub">${tr('Te quedaban premios sin recoger: ya están en tu cuenta.')}</p>${lista}`);
   t.appendChild(ppBoton(tr('¡GENIAL!'), 'pp-btn', () => { ppCierra(); ppPintaLateral(); }));
 }
+const ppEventoMunecoHtml = px => `<img src="${ppDibujoRuta('sl-muneco')}" alt="" style="width:${px}px;height:${px}px;object-fit:contain;flex:none;max-width:none;vertical-align:middle">`;
 // lo dado en HTML: lo de siempre con sus iconos y, si hay exclusivo, «¡Nuevo! <nombre>» con su dibujo
 function ppEventoPremioHtml(r) {
   const nuevo = r.exclusivo ? `<p class="pp-ev-nuevo">${PP_EVENTO_DIBUJO.exclusivo(r.exclusivo.tipo, r.exclusivo.id, 56)}<b>${tr('¡Nuevo! {n}', { n: tr(r.exclusivo.nombre) })}</b></p>` : '';
   const sueltas = Object.keys(r.dado).length ? ppPremioCandyHtml(r.dado, 30) : '';
   const luego = r.exclusivo && ppEventoPopCerrado(r.exclusivo) ? `<p class="pp-sub">${tr('Te aparecerá cuando lleguen los pops nuevos.')}</p>` : '';
-  return nuevo + luego + sueltas;
+  const munecos = r.munecos ? `<p class="pp-ev-nuevo">${ppEventoMunecoHtml(44)}<b>${tr('+{n} Muñeco de Nieve repetido', { n: r.munecos })}</b></p>` : '';
+  return nuevo + luego + munecos + sueltas;
 }
 // al llegar al camino (js/comun/pase/pase.js): lo entregado solo y, la primera vez, Lola enseñando el botón nuevo. true si ha salido algo
 function ppEventoAlLlegar() {
@@ -202,7 +206,7 @@ function ppEventoRegalosModo(E, modo) {
   caja.innerHTML = `<p class="pp-ev-extra">${tr(modo === 1 ? 'Regalos de Difícil' : 'Regalos de Pesadilla')} · ${n} / ${PP_EVENTO_JEFE}</p>`;
   const rejilla = document.createElement('div'); rejilla.className = 'pp-ev-premios pp-ev-premios-modo';
   PP_EVENTO_MODOS.regalos(E.estrellas, E.regalosModo, modo).forEach(r => {
-    const p = ppEventoTramo({ ...r, copos: 0 }, `${r.niveles}/${PP_EVENTO_JEFE}`);
+    const p = ppEventoTramo({ ...r, copos: 0 }, `${r.niveles}/${PP_EVENTO_JEFE} · ${ppEventoMunecoHtml(22)}x${r.premio.munecos}`);
     if (r.estado === 'listo') p.onclick = () => ppEventoRecogeModo(modo, r.k);
     rejilla.appendChild(p);
   });
@@ -286,7 +290,7 @@ function ppEventoRecoge(k) {
 // lo recién recogido: un cofre o un exclusivo, en su ventana; lo demás repinta la del evento
 function ppEventoEnsena(premio, dado) {
   play('ppPremio'); ppPintaLateral(); ppBarraAyudas();
-  if (premio.cofre || dado.exclusivo) ppVentanaEventoPremio(premio, dado); else ppVentanaEvento();
+  if (premio.cofre || dado.exclusivo || dado.munecos) ppVentanaEventoPremio(premio, dado); else ppVentanaEvento();
 }
 // la sorpresa del 24 y el 25 (PP_EVENTO.sorpresa): se da al abrir la ventana del evento y se enseña antes que ella. true si la ha dado
 function ppEventoSorpresa(v, E) {
@@ -330,6 +334,269 @@ function ppEventoPintaJefe(c, T, t) {
   const tiembla = ppEventoVida(T) < 0.34 ? Math.sin(t * 40) * 2 : Math.sin(t * 2) * 2;
   c.drawImage(im, g.x + (g.lado - ancho) / 2 + tiembla, g.y - alto + 8, ancho, alto);
 }
+
+;
+// Fans of Pop · BOLA DE NIEVE del Muñeco de Nieve (dominio, tarea 1024; Pepins, 27-12-2026): qué burbujas revienta, lo que canta y los
+// momentos de su animación. Funciones puras: sin SAVE, reloj, azar ni dibujo (lo suena bola-nieve-canto.js y lo pinta bola-nieve.js).
+'use strict';
+const PP_BOLA_REGLAS = (() => {
+  const f = o => Object.freeze(o);
+  // las `k` burbujas de `sol` (las levantadas) más juntas (`centro(i)` da su [x, y])
+  function bloque(sol, k, centro) {
+    if (sol.length <= k) return sol.slice(0, k);
+    let mejor = null, menos = Infinity;
+    for (const a of sol) {
+      const [ax, ay] = centro(a);
+      const cerca = sol.map(i => { const [x, y] = centro(i); return { i, d: Math.hypot(x - ax, y - ay) }; }).sort((p, q) => p.d - q.d).slice(0, k);
+      const suma = cerca.reduce((s, p) => s + p.d, 0);
+      if (suma < menos - 0.001) { menos = suma; mejor = cerca.map(p => p.i); }
+    }
+    return mejor;
+  }
+  // el motivo de «Shchedryk» (Leontóvich, 1916; el de «Carol of the Bells», sin la letra ni el arreglo de 1936, que tienen derechos),
+  // pasado a MAYOR y más deprisa para que suene alegre (Pepins, 27-12-2026: en menor sonaba «un poco siniestra»): si, la, si, sol en 3/4.
+  // Cada nota: [Hz, en qué tiempo entra, cuántos tiempos dura, vocal]. Canta «la, la»
+  const SI = 493.88, LA = 440, SOL = 392, PULSO = 60 / 190, COMPASES = 6;
+  const OSTINATO = f([f([SI, 0, 1, 'a']), f([LA, 1, 0.5, 'a']), f([SI, 1.5, 0.5, 'a']), f([SOL, 2, 1, 'a'])]);
+  // la segunda voz, desde el tercer compás (sol, fa sostenido, mi, re), y el bajo saltarín de cada compás: abajo en el 1, acorde en el 2 y el 3
+  const BAJA = f([392, 369.99, 329.63, 293.66]);
+  const BAJOS = f([196, 146.83, 196, 146.83, 130.81, 146.83]);
+  const ACORDES = f([f([493.88, 587.33]), f([440, 587.33]), f([493.88, 587.33]), f([440, 587.33]), f([523.25, 659.25]), f([440, 587.33])]);
+  const ENTRA = 0.25;   // segundos antes de la primera nota
+  const enTiempo = t => ENTRA + t * PULSO;
+  const notas = f(Array.from({ length: COMPASES }, (_, c) => OSTINATO.map(([hz, t, d, vocal]) => f({ hz, t: enTiempo(c * 3 + t), dur: d * PULSO, vocal }))).flat());
+  const coro = f(BAJA.map((hz, c) => f({ hz, t: enTiempo((c + 2) * 3), dur: 3 * PULSO, vocal: 'o' })));
+  const FIN_CANTO = enTiempo(COMPASES * 3);
+  // una bola de nieve pequeña en cada tiempo de la canción: sale del muñeco, por un lado y por otro, y se estampa en un sitio del tablero
+  // (x, y de 0 a 1). Solo adorno: no revienta nada
+  const VUELA = 0.34;
+  const bolitas = f(Array.from({ length: COMPASES * 3 }, (_, k) => f({ t: enTiempo(k), lado: k % 2 ? 1 : -1,
+    x: k % 2 ? 0.55 + 0.4 * ((k * 0.618) % 1) : 0.05 + 0.4 * ((k * 0.618) % 1), y: 0.15 + 0.75 * ((k * 0.414) % 1) })));
+  // la animación (segundos): sube a escena, hace la bola, la lanza, cae (revienta), y al acabar de cantar vuelve a su hueco
+  const T = f({ sube: 0.45, lanza: 1.25, llega: 1.7, vuelve: FIN_CANTO, fin: FIN_CANTO + 0.45 });
+  // de 0 a 1 entre a y b
+  const tramo = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+  // el golpe de la nota que suena a los t segundos: 1 al entrar y baja (para el bote del muñeco y el vaivén de las campanas)
+  function pulso(t) {
+    let n = null, k = -1;
+    for (let j = 0; j < notas.length && notas[j].t <= t; j++) { n = notas[j]; k = j; }
+    return n ? f({ fuerza: Math.max(0, 1 - (t - n.t) / 0.25), lado: k % 2 ? 1 : -1 }) : f({ fuerza: 0, lado: 1 });
+  }
+  return f({ bloque, notas, coro, bolitas, VUELA, BAJOS, ACORDES, ENTRA, PULSO, FIN_CANTO, T, tramo, pulso });
+})();
+
+;
+// Fans of Pop · BOLA DE NIEVE, el CANTO (tarea 1024): el Muñeco de Nieve canta «Carol of the Bells» hecho por código, como los demás
+// sonidos de Pop, y alegre: voces que cantan «la, la» con un carillón encima, un bajo saltarín, cascabeles en cada medio tiempo y un «tachán».
+// Las notas salen de bola-nieve-reglas.js. Mientras canta, la música del nivel baja.
+'use strict';
+const PP_BOLA_CANTO = (() => {
+  // dónde resuena cada vocal (Hz): sus dos formantes
+  const VOCALES = Object.freeze({ i: [320, 2300], a: [800, 1250], o: [480, 920] });
+  let libre = 0;   // hasta cuándo está cantando: otra bola mientras tanto no lo empieza de nuevo
+  // la onda de una voz que canta `vocal` en la nota hz: armónicos que caen, más fuertes junto a los formantes
+  function onda(hz, vocal) {
+    const [f1, f2] = VOCALES[vocal], n = 24, re = new Float32Array(n), im = new Float32Array(n);
+    const res = (h, f, ancho) => 1 / (1 + ((h - f) / ancho) ** 2);
+    for (let k = 1; k < n; k++) { const h = hz * k; im[k] = (0.12 + res(h, f1, 130) + 0.6 * res(h, f2, 220)) / k ** 0.7; }
+    return AC.createPeriodicWave(re, im);
+  }
+  function voz(out, n, t0, vol, cents) {
+    const t = t0 + n.t, fin = t + n.dur, o = AC.createOscillator(), g = AC.createGain(), v = AC.createOscillator(), gv = AC.createGain();
+    o.setPeriodicWave(onda(n.hz, n.vocal)); o.frequency.value = n.hz; o.detune.value = cents;
+    v.frequency.value = 5.6; gv.gain.value = 14; v.connect(gv); gv.connect(o.detune);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.035);
+    g.gain.setValueAtTime(vol, Math.max(t + 0.04, fin - 0.06)); g.gain.exponentialRampToValueAtTime(0.0001, fin + 0.07);
+    o.connect(g); g.connect(out); o.start(t); v.start(t); o.stop(fin + 0.1); v.stop(fin + 0.1);
+  }
+  // un cascabel: tres pitiditos agudos muy cortos y flojos
+  function cascabel(cuando, vol) { [5274, 6272, 7040].forEach((hz, k) => ppCampana(hz, cuando + k * 0.008, vol, 0.09)); }
+  // agenda la canción desde dentro de `cuando` segundos, con las voces hacia `out`
+  function agenda(out, cuando = 0.02) {
+    const R = PP_BOLA_REGLAS, t0 = AC.currentTime + cuando;
+    for (const n of R.notas) {
+      const corta = { ...n, dur: n.dur * 0.72 };   // picadas: saltan
+      for (const c of [-5, 5]) voz(out, corta, t0, 0.075, c);
+      ppCampana(n.hz * 4, cuando + n.t, 0.035, 0.22);   // el carillón
+    }
+    for (const n of R.coro) voz(out, n, t0, 0.045, 0);
+    R.BAJOS.forEach((hz, c) => {
+      const t = cuando + R.ENTRA + c * 3 * R.PULSO;
+      ppCampana(hz, t, 0.12, 0.28);
+      for (const k of [1, 2]) for (const a of R.ACORDES[c]) ppCampana(a, t + k * R.PULSO, 0.035, 0.16);
+    });
+    for (let k = 0; k < R.bolitas.length * 2; k++) cascabel(cuando + R.ENTRA + k * R.PULSO / 2, k % 2 ? 0.008 : 0.016);
+    [783.99, 987.77, 1174.66, 1567.98].forEach((hz, k) => ppCampana(hz, cuando + R.FIN_CANTO + k * 0.07, 0.11, 0.9));
+    cascabel(cuando + R.FIN_CANTO + 0.28, 0.03);
+  }
+  function canta() {
+    if (!AC || sonidoApagado() || AC.currentTime < libre) return;
+    const t0 = AC.currentTime + 0.02;
+    libre = t0 + PP_BOLA_REGLAS.FIN_CANTO;
+    agenda(ppSalida(1));
+    if (M.bus) { M.bus.gain.setTargetAtTime(volMusica() * 0.15, t0, 0.1); M.bus.gain.setTargetAtTime(volMusica(), libre + 0.4, 0.35); }
+  }
+  return Object.freeze({ VOCALES, agenda, canta });
+})();
+
+;
+// Fans of Pop · BOLA DE NIEVE, la ANIMACIÓN (tarea 1024; Pepins, «una animación única espectacular navideña»): el Muñeco de Nieve salta
+// encima del tablero entre campanas, canta, hace rodar una bola enorme y la lanza; al caer revienta las burbujas que ha elegido entre copos
+// y estrellas. No para el juego: solo se pinta. Los momentos, en bola-nieve-reglas.js; el canto, en bola-nieve-canto.js.
+'use strict';
+const PP_BOLA_NIEVE = (() => {
+  const R = PP_BOLA_REGLAS, TAU = Math.PI * 2, suave = k => k * k * (3 - 2 * k);
+  // empieza: el muñeco `id` del hueco k lanza a las burbujas `objetivos` de un tablero de n. Da los segundos que tarda en caer
+  function lanza(id, k, objetivos, n) {
+    const g = ppGeom(n), cs = objetivos.map(i => ppCentro(g, i));
+    const x = cs.reduce((s, c) => s + c[0], 0) / cs.length, y = cs.reduce((s, c) => s + c[1], 0) / cs.length;
+    PP_FX.bola = { t: 0, id, k, n, x, y, cs, lado: g.celda, caida: false };
+    PP_BOLA_CANTO.canta();
+    return R.T.llega;
+  }
+  // el estallido: copos y estrellas, dos ondas y el temblor
+  function estalla(b) {
+    for (let j = 0; j < 70; j++) {
+      const a = rand(0, TAU), v = rand(120, 620);
+      PP_FX.parts.push({ x: b.x, y: b.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 220, r: rand(4, 10), t: 0, vida: rand(0.7, 1.3),
+        col: ['#ffffff', '#d6eeff', '#ffffff', '#ffd64a', '#ff5a6e', '#7fe08a'][j % 6], forma: j % 3 ? 'copo' : 'estrella' });
+    }
+    PP_FX.ondas.push({ x: b.x, y: b.y, t: 0, r: 260 }, { x: b.x, y: b.y, t: 0, r: 150 });
+    PP_FX.temblor = Math.max(PP_FX.temblor, 1.3);
+    ppVibra([40, 30, 80]);
+  }
+  function avanza(dt) {
+    const b = PP_FX.bola; if (!b) return;
+    b.t += dt;
+    if (!b.caida && b.t >= R.T.llega) { b.caida = true; estalla(b); }
+    if (b.t >= R.T.fin) PP_FX.bola = null;
+  }
+  // dónde está el muñeco: de su hueco a la escena (encima del tablero), y de vuelta
+  function sitio(b) {
+    const g = ppGeom(b.n), [x0, y0] = ppHuecoEquipo(b.k, b.n), x1 = PP_V.W / 2, y1 = g.y + 6;
+    const k = suave(R.tramo(b.t, 0, R.T.sube) - R.tramo(b.t, R.T.vuelve, R.T.fin));
+    return { x: x0 + (x1 - x0) * k, y: y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * 90, k };
+  }
+  function campana(c, x, y, r, giro) {
+    c.save(); c.translate(x, y - r); c.rotate(giro); c.translate(0, r);
+    c.lineWidth = 3; c.strokeStyle = '#a86a00'; c.fillStyle = '#ffcf3f';
+    c.beginPath(); c.moveTo(-r, r * 0.55); c.quadraticCurveTo(-r * 0.55, r * 0.4, -r * 0.55, -r * 0.2);
+    c.bezierCurveTo(-r * 0.55, -r, r * 0.55, -r, r * 0.55, -r * 0.2); c.quadraticCurveTo(r * 0.55, r * 0.4, r, r * 0.55); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.arc(0, r * 0.75, r * 0.2, 0, TAU); c.fill(); c.stroke();
+    c.fillStyle = '#ffffff'; c.globalAlpha *= 0.7; c.beginPath(); c.ellipse(-r * 0.22, -r * 0.3, r * 0.1, r * 0.28, 0.3, 0, TAU); c.fill(); c.globalAlpha /= 0.7;
+    c.fillStyle = '#e8364f';   // el lazo
+    for (const s of [-1, 1]) { c.beginPath(); c.moveTo(0, -r * 0.82); c.lineTo(s * r * 0.62, -r * 1.12); c.lineTo(s * r * 0.55, -r * 0.62); c.closePath(); c.fill(); }
+    c.beginPath(); c.arc(0, -r * 0.82, r * 0.16, 0, TAU); c.fill(); c.restore();
+  }
+  // las notas de música que suben del muñeco mientras canta
+  function notas(c, x, y, t) {
+    for (let j = 0; j < R.notas.length; j++) {
+      const e = t - R.notas[j].t; if (e < 0 || e > 1) continue;
+      const lado = j % 2 ? 1 : -1, nx = x + lado * (56 + e * 80) + Math.sin(e * 7) * 8, ny = y - 6 - e * 90;
+      c.save(); c.globalAlpha = 1 - e; c.translate(nx, ny); c.rotate(lado * 0.2);
+      c.fillStyle = c.strokeStyle = ['#ffffff', '#ffd64a', '#ff8fa3'][j % 3]; c.lineWidth = 3.5; c.lineCap = 'round';
+      c.beginPath(); c.ellipse(0, 0, 8, 6, -0.4, 0, TAU); c.fill();
+      c.beginPath(); c.moveTo(7, -1); c.lineTo(7, -26); c.quadraticCurveTo(17, -22, 16, -13); c.stroke(); c.restore();
+    }
+  }
+  function bolaDeNieve(c, x, y, r, giro) {
+    c.save(); c.translate(x, y); c.rotate(giro);
+    const g = c.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#b9defa');
+    c.fillStyle = g; c.strokeStyle = '#6fa9d8'; c.lineWidth = 3;
+    c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.stroke();
+    c.fillStyle = '#ffffff';
+    for (let j = 0; j < 5; j++) { const a = j * TAU / 5; c.beginPath(); c.arc(Math.cos(a) * r * 0.62, Math.sin(a) * r * 0.62, r * 0.13, 0, TAU); c.fill(); }
+    c.restore();
+  }
+  // las bolitas de cada tiempo: vuelan en arco desde el muñeco y se estampan en el tablero
+  function bolitas(c, b, s) {
+    const g = ppGeom(b.n);
+    for (const q of R.bolitas) {
+      const e = b.t - q.t; if (e < 0 || e > R.VUELA + 0.3) continue;
+      const x1 = g.x + q.x * g.lado, y1 = g.y + q.y * g.lado, k = Math.min(1, e / R.VUELA), x0 = s.x + q.lado * 40;
+      if (k < 1) { bolaDeNieve(c, x0 + (x1 - x0) * k, s.y + (y1 - s.y) * k - Math.sin(k * Math.PI) * 120, 23 + Math.sin(k * Math.PI) * 11, e * 14 * q.lado); continue; }
+      const p = (e - R.VUELA) / 0.3;   // el «plof»
+      c.fillStyle = `rgba(255, 255, 255, ${0.85 * (1 - p)})`; c.beginPath(); c.arc(x1, y1, 26 + p * 30, 0, TAU); c.fill();
+      c.strokeStyle = `rgba(111, 169, 216, ${1 - p})`; c.lineWidth = 6 * (1 - p); c.beginPath(); c.arc(x1, y1, 30 + p * 48, 0, TAU); c.stroke();
+      for (let j = 0; j < 9; j++) { const a = j * TAU / 9 + q.lado; c.beginPath(); c.arc(x1 + Math.cos(a) * (28 + p * 66), y1 + Math.sin(a) * (28 + p * 66) + p * p * 30, 10 * (1 - p), 0, TAU); c.fill(); }
+      PP_NAVIDAD_FX.forma(c, { x: x1, y: y1, t: e, forma: 'estrella', col: `rgba(255, 214, 74, ${1 - p})` }, 15);
+    }
+  }
+  function pinta(c, t) {
+    const b = PP_FX.bola; if (!b) return;
+    const s = sitio(b), p = R.pulso(b.t), T = R.T;
+    c.save();
+    // la noche de nieve: el tablero se oscurece un momento (hasta que cae la bola) y nieva fuerte mientras canta
+    const noche = R.tramo(b.t, 0, 0.3) - R.tramo(b.t, T.llega, T.llega + 0.35);
+    if (noche > 0) { c.fillStyle = `rgba(16, 36, 92, ${0.42 * noche})`; c.fillRect(0, 0, PP_V.W, PP_V.H); }
+    const nieve = R.tramo(b.t, 0, 0.4) - R.tramo(b.t, T.vuelve, T.fin);
+    c.fillStyle = `rgba(255, 255, 255, ${0.9 * nieve})`;
+    for (const q of PP_NAVIDAD_FX.copos(b.t * 3.5 + 9, PP_V.H, PP_V.W)) { c.beginPath(); c.arc(q.x, q.y, q.r * 1.3, 0, TAU); c.fill(); }
+    // la escarcha donde ha caído
+    const hielo = b.caida ? 1 - R.tramo(b.t, T.llega, T.llega + 1.4) : 0;
+    if (hielo > 0) for (const [x, y] of b.cs) {
+      c.fillStyle = `rgba(214, 240, 255, ${0.65 * hielo})`; c.beginPath(); c.arc(x, y, b.lado * 0.52, 0, TAU); c.fill();
+      PP_NAVIDAD_FX.forma(c, { x, y, t: b.t * 0.3, forma: 'copo', col: `rgba(255, 255, 255, ${hielo})` }, b.lado * 0.2);
+    }
+    // el muñeco: un foco detrás, las campanas a los lados y él, que bota con cada nota
+    if (s.k > 0.05) {
+      const luz = c.createRadialGradient(s.x, s.y, 10, s.x, s.y, 130);
+      luz.addColorStop(0, `rgba(255, 240, 170, ${0.55 * s.k})`); luz.addColorStop(1, 'rgba(255, 240, 170, 0)');
+      c.fillStyle = luz; c.beginPath(); c.arc(s.x, s.y, 130, 0, TAU); c.fill();
+      for (const lado of [-1, 1]) campana(c, s.x + lado * 112 * s.k, s.y - 4, 30 * s.k, lado * 0.15 + p.fuerza * p.lado * 0.55);
+    }
+    ppSlimeRepuestoOImagen(c, b.id, s.x, s.y - p.fuerza * 9 * s.k, 34 + 32 * s.k + p.fuerza * 3, t, 1);
+    notas(c, s.x, s.y, b.t);
+    bolitas(c, b, s);
+    // la bola: crece sobre su cabeza y vuela dando vueltas hasta las burbujas
+    if (b.t > T.sube && b.t < T.llega) {
+      const hace = R.tramo(b.t, T.sube, T.lanza), v = R.tramo(b.t, T.lanza, T.llega), x0 = s.x, y0 = s.y - 100;
+      for (let e = 5; e >= 0; e--) {
+        const k = Math.max(0, v - e * 0.07), x = x0 + (b.x - x0) * k, y = y0 + (b.y - y0) * k - Math.sin(k * Math.PI) * 130;
+        const r = 14 + 30 * suave(hace) + Math.sin(k * Math.PI) * 12;
+        if (!e) bolaDeNieve(c, x, y, r, b.t * 9);
+        else if (v > 0) { c.fillStyle = `rgba(255, 255, 255, ${0.55 - e * 0.09})`; c.beginPath(); c.arc(x, y, r * (1 - e * 0.13), 0, TAU); c.fill(); }
+      }
+    }
+    // el fogonazo al caer
+    const flash = b.caida ? 1 - R.tramo(b.t, T.llega, T.llega + 0.3) : 0;
+    if (flash > 0) { c.fillStyle = `rgba(255, 255, 255, ${0.6 * flash})`; c.beginPath(); c.arc(b.x, b.y, b.lado * (1.2 + (1 - flash) * 1.6), 0, TAU); c.fill(); }
+    c.restore();
+  }
+  // hace pop en las casillas donde cae, sin salpicar a sus vecinas; da lo mismo que un toque (lo usa también el vídeo de la jugada)
+  function golpea(T, celdas) {
+    const { pops, grietas } = ppGiganteGolpe(T.n, T.mask, T.esp, T.up, celdas);
+    T.pops += pops.length;
+    T.hecho = ppResuelto(T);
+    return { pops, grietas, subes: [], hecho: T.hecho, golpes: pops.length + grietas.length, slime: true };
+  }
+  // la habilidad: el muñeco `id` del hueco k revienta `cuantas` burbujas juntas (solo esas, sin salpicar a sus vecinas; como la bomba de
+  // las ayudas, pero más pequeña). Se apunta a las levantadas; si al caer ya no queda alguna, se vuelve a mirar cuáles son
+  function suelta(id, k, cuantas) {
+    const T = PP_P.T, elige = () => { const g = ppGeom(T.n); return R.bloque([...T.up.keys()].filter(i => T.mask[i] && T.up[i]), cuantas, i => ppCentro(g, i)); };
+    const apunta = elige(); if (!apunta.length) return;
+    ppFxHabilidad(id); PP_ATAQUE_FX.suena(id);
+    const cae = lanza(id, k, apunta, T.n);
+    T.bolas = (T.bolas || 0) + 1;
+    setTimeout(() => {
+      T.bolas--;
+      if (!PP_P || PP_P.T !== T || T.hecho) return;
+      const celdas = apunta.every(i => T.up[i]) ? apunta : elige(); if (!celdas.length) return ppMiraSinToques(T);
+      if (typeof PP_VIDEO !== 'undefined') PP_VIDEO.mira(T);
+      const r = golpea(T, celdas);
+      if (T.mec) ppMecResuelve(T); else T.sol = new Set(T.hecho ? [] : ppOptimo(T.n, T.mask, Array.from(T.up), 80000, T.esp));
+      const i = celdas[0];
+      if (typeof PP_VIDEO !== 'undefined') PP_VIDEO.salto(T, i, r, { id, hueco: k, dur: cae, celdas });
+      ppFxToque(T, i, r); PP_ATAQUE_FX.golpe(T, i, id);
+      ppManitaSigue(T);
+      ppComboAmigo(T, r, i);
+      ppTrasToque(T, i, r);
+      if (!T.hecho) ppMiraSinToques(T);   // si era el último toque, ahora se ofrece seguir
+    }, cae * 1000);
+  }
+  return Object.freeze({ lanza, golpea, suelta, avanza, pinta });
+})();
 
 ;
 // Fans of Pop · LA FIESTA DE LA VENTANA DE LA FERIA (tarea 485): dominio puro, sin pantalla, sin reloj y sin azar propio (entra por
@@ -1573,6 +1840,7 @@ const ppTituloNivel = (d, g, dif) => (d.jefe ? tr('¡Nivel jefe!') : tr('Nivel {
 // la racha, nunca por encima del tope de hoy (una partida vieja puede guardar 3 de cuando el tope era 3: tarea #353)
 const ppRachaToques = () => Math.min(SAVE.racha || 0, PP_CFG.racha.max);
 function ppMargenAlEmpezar(T, d) {
+  if (d.practica) return;   // una práctica guiada va con los toques justos de su guion: ni racha ni Nubecita (tarea 1005)
   const extra = ppRachaToques() + (ppEnEquipo('nubecita') && !ppPulsarActivo(d) ? ppFxDe('nubecita').extra : 0);   // con la nueva dificultad, Nubecita se toca
   if (extra && !d.tutorial && !d.lo) { T.limite += extra; T.extra = extra; }
 }
@@ -1740,7 +2008,10 @@ function ppToque(i) {
 // sin toques: ya no se puede tocar, pero se espera a los amigos que estén saltando (pueden acabarlo ellos); luego se ofrece
 // seguir (anuncio o perlas, js/comun/tienda/tienda.js) o rendirse y perder el corazón. Antes, Al rescate da sus toques (una vez por nivel)
 function ppMiraSinToques(T) {
-  if (T.toques < T.limite || T.gratis !== 0 || ppHabRescata(T) || ppPulsarSalva(T)) return;
+  if (T.bolaEspera) T.bolaEspera = T.parado = false;
+  if (T.toques < T.limite || T.gratis !== 0) return;
+  if (T.bolas) { T.bolaEspera = T.parado = true; return; }   // con una Bola de nieve en el aire, se decide cuando caiga (bola-nieve.js vuelve a mirar)
+  if (ppHabRescata(T) || ppPulsarSalva(T)) return;
   // si mientras tanto el salto de un amigo te da un toque gratis (Horas extra con un combo, tarea 396), se sigue jugando
   T.parado = true; setTimeout(() => { if (!PP_P || PP_P.T !== T || T.hecho) return; if (T.gratis > 0) T.parado = false; else ppSinToquesOSeguir(T); }, 800);
 }
@@ -1807,8 +2078,10 @@ function ppPegaMiel(T, id, k, i) {
 // un amigo salta desde su hueco del equipo y revienta gratis burbujas de la solución
 function ppSaltaSlime(id, k, golpes) {
   const T = PP_P.T, fx = ppFxDe(id);
+  if (fx.mecanica && ppMecAyuda(T, fx)) { T.jugada = null; ppFxHabilidad(id); PP_ATAQUE_FX.suena(id); PP_ATAQUE_FX.luce(id); return; }   // región 6 (mecanicas-partida.js); el vídeo no repite la ayuda: la jugada acaba ahí
+  if (fx.bola) return PP_BOLA_NIEVE.suelta(id, k, fx.golpes);   // el Muñeco de Nieve no salta: lanza su Bola de nieve (js/comun/evento/bola-nieve.js)
   // Copito, Medusita y los de la región 2 van antes a las piezas de su tipo que sigan arriba (ppSuyasDe, js/comun/mundos/regiones/aspas.js); los demás, a burbujas de la solución
-  const suyas = ppSuyasDe(T.esp, T.up, fx, T.miel, T.mask, T.n);
+  const suyas = ppSuyasDe(T.esp, T.up, fx, T.miel, T.mask, T.n).filter(j => !T.mec || PP_MEC.tocable(T.mec, T.up, j));
   if (fx.miel && suyas.length) return ppPegaMiel(T, id, k, suyas[Math.floor(Math.random() * suyas.length)]);
   // con cohetes, los de la solución en su orden (el primero no levanta nada; js/comun/dibujo/cohetes.js); si no, al azar
   const objetivos = suyas.length ? ppDestinosSalto(suyas.sort(() => Math.random() - 0.5), golpes, fx.mismo) : (ppSolEnOrden(T) ? [...T.sol] : [...T.sol].sort(() => Math.random() - 0.5)).slice(0, golpes);
@@ -1881,8 +2154,8 @@ function ppPartirLineas(s, ancho, mide) {
 // del nivel que se juega, sus huecos en el panel y si en Pesadilla los amigos descansan). 
 // cuentas están en js/comun/coleccion/habilidades.js; las 11 habilidades de siempre, en js/comun/partida/partida.js.
 'use strict';
-// el equipo del modo del nivel `d`
-const ppHabEquipo = d => ppEquipoDe(ppModoDeNivel(d));
+// el equipo que ayuda en el nivel `d`: el de su modo, y nadie en una práctica guiada (ppEquipoNivel, js/comun/partida/partida.js; tarea 1005)
+const ppHabEquipo = d => ppEquipoNivel(d);
 const ppHabSuma = (d, k) => PP_HAB.suma(ppHabEquipo(d), ppFxDe, k);
 // el primero del equipo del nivel con esa habilidad (para que brille al actuar)
 const ppHabQuien = (d, k) => PP_HAB.conHab(ppHabEquipo(d), ppFxDe, k)[0] || null;
@@ -4507,14 +4780,14 @@ const PP_ATAQUE_FX = (() => {
 // Con el estilo de mundos (js/comun/mundos/estilo-mundo.js) cada pop suelta además chispas pastel, la bandeja da un
 // botecito y al acabar el nivel llueve confeti: las cuentas están en js/comun/dibujo/chispas.js (PP_CHISPAS).
 'use strict';
-const PP_FX = { celdas: {}, pulsada: -1, parts: [], temblor: 0, dano: 0, saltos: [], textos: [], entrada: 0, pista: 0, vuelos: [], brilla: {}, combo: null, comboCola: [], ondas: [], bote: Infinity };
+const PP_FX = { celdas: {}, pulsada: -1, parts: [], temblor: 0, dano: 0, saltos: [], textos: [], entrada: 0, pista: 0, vuelos: [], bola: null, brilla: {}, combo: null, comboCola: [], ondas: [], bote: Infinity };
 // si el tablero `T` es de un mundo píxel (región 3): su fondo se pinta en píxeles (js/comun/dibujo/yoshi-nuevo.js)
 function ppFxEsPixel(T) {
   const M = T && T.d && PP_MUNDOS[T.d.mundo];
   return !!M && PP_YOSHI.esPixel(M.fondo);
 }
 function ppFxEntraSala(T) {
-  PP_FX.celdas = {}; PP_FX.parts = []; PP_FX.saltos = []; PP_FX.textos = []; PP_FX.vuelos = []; PP_FX.ondas = []; PP_FX.combo = null; PP_FX.comboCola = []; PP_FX.pulsada = -1; PP_FX.entrada = 1; PP_FX.temblor = 0; PP_FX.bote = Infinity;
+  PP_FX.celdas = {}; PP_FX.parts = []; PP_FX.saltos = []; PP_FX.textos = []; PP_FX.vuelos = []; PP_FX.bola = null; PP_FX.ondas = []; PP_FX.combo = null; PP_FX.comboCola = []; PP_FX.pulsada = -1; PP_FX.entrada = 1; PP_FX.temblor = 0; PP_FX.bote = Infinity;
   PP_FX.pixel = ppFxEsPixel(T);   // en un mundo píxel, las chispas, el confeti y las ondas van en cuadraditos (tarea 618)
   PP_ATAQUE_FX.limpia();   // la estela y los golpes de los ataques de los compañeros (js/comun/ataques/ataques-fx.js)
   for (let i = 0; i < T.up.length; i++) PP_FX.celdas[i] = { t: 9, dir: T.up[i] ? 'sube' : 'pop', demora: (i % T.n + Math.floor(i / T.n)) * 0.045 };
@@ -4640,6 +4913,7 @@ function ppFxAvanza(dt) {
   PP_FX.entrada = Math.max(0, PP_FX.entrada - dt * 1.4);
   PP_FX.pista = Math.max(0, PP_FX.pista - dt);
   ppFxAvanzaParts(dt);
+  if (PP_FX.bola) PP_BOLA_NIEVE.avanza(dt);
   for (const s of PP_FX.saltos) s.t += dt;
   for (const v of PP_FX.vuelos) v.t += dt;
   PP_ATAQUE_FX.avanza(dt, PP_FX.vuelos);

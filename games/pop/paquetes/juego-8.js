@@ -350,6 +350,9 @@ const PP_VIC_MARCOS = Object.freeze({
   'fondo-luna': pvMarco('#c8d0ff', '#5f70c8', 'estrellas', ['f-luna-luna', 'f-luna-farol', 'f-luna-taza']),
   'fondo-cometas': pvMarco('#bfe4ff', '#5a9fe0', 'nubes', ['f-cometas-cometa', 'f-cometas-gaviota', 'f-cometas-concha']),
   'fondo-arbol': pvMarco('#b8e89a', '#5f9f3f', 'luces', ['f-arbol-hoja', 'f-arbol-nido', 'f-arbol-linterna']),
+  // región 6 «Mundo Fans Of» (tarea 744)
+  'fondo-colados': pvMarco('#ffd8a8', '#e8708a', 'luces', ['f-colados-linterna', 'f-colados-carta', 'f-colados-galleta']),
+  'fondo-archivo': pvMarco('#ffc4e1', '#c0608a', 'estrellas', ['f-archivo-sello', 'f-archivo-clip', 'f-archivo-hoja']),
 });
 // el fondo del mundo del nivel `T` (PP_MUNDOS[m].fondo; null si no es un nivel de un mundo): con él se elige el fondo de la victoria.
 // Un nivel del Mundo de Nieve lleva el de la nieve (tarea 1018, de momento en pruebas), no el de la Heladería que le presta las burbujas
@@ -901,18 +904,19 @@ function ppPfFondosPide(tab) {
 function ppVentanaPerfil(tab) {
   if (PP_CARGA.espera(ppPfFondosPide(tab || PP_PF.tab), () => ppVentanaPerfil(tab))) return;   // sus fondos, no los de todos los mundos (js/comun/partida/carga-dibujos.js)
   if (tab) { PP_PF.tab = tab; PP_PF.aviso = ''; }
-  const antes = ppPfAbierta() && !tab && $pp('.pp-pf-lista') ? $pp('.pp-pf-lista').scrollTop : 0;
+  const antes = ppPfAbierta() && $pp('.pp-pf-fijo') ? $pp('#pp-tarjeta').scrollTop : 0;
   PP_PF.compra = null; PP_MI.pideNombre();
   const t = ppAbre(`<h2>${tr('Mi perfil')}</h2>`, true);
   t.classList.add('pp-perfil', 'pp-pf-grande');   // grande, con su marco (tarea 797): solo la lista; comprar y el nombre siguen pequeñas
   const arriba = ppPfEl('div', 'pp-pf-arriba'); arriba.append(ppPfPanel(), ppPfResumen()); t.appendChild(arriba);
-  if (PP_PF.aviso) t.appendChild(ppPfEl('p', 'pp-pf-aviso', ppEsc(PP_PF.aviso)));
+  const fijo = ppPfEl('div', 'pp-pf-fijo');   // lo que se queda arriba al deslizar: el aviso, si lo hay, y las pestañas
+  if (PP_PF.aviso) fijo.appendChild(ppPfEl('p', 'pp-pf-aviso', ppEsc(PP_PF.aviso)));
   const tabs = ppPfEl('div', 'pp-tabs pp-pf-tabs');
   for (const [k, txt] of PP_PF_TABS) {
     const b = ppPfEl('button', 'pp-tab' + (PP_PF.tab === k ? ' pp-on' : ''), tr(txt)); b.type = 'button';
     b.onclick = () => { play('select'); ppVentanaPerfil(k); }; tabs.appendChild(b);
   }
-  t.appendChild(tabs);
+  fijo.appendChild(tabs); t.appendChild(fijo);
   const lista = ppPfEl('div', 'pp-pf-lista' + (PP_PF.tab === 'frase' || PP_PF.tab === 'titulo' ? ' pp-pf-ancha' : ''));
   // los del álbum, solo si los tienes (tarea #142); los de logro de combo, siempre (tarea 396); los aún solo de la alfa, en la alfa o si ya los tienes (perfil.js visible)
   const sale = d => PP_PERFIL.visible(d, PP_MI.loTengo(PP_PF.tab, d.id), ppPfVeAlfa());
@@ -920,7 +924,17 @@ function ppVentanaPerfil(tab) {
   t.appendChild(lista);
   if (PP_PF.tab === 'pegatina') t.appendChild(ppPfEl('p', 'pp-sub', `<small>${tr('Llevas {n} de {t} pegatinas para lanzar en el duelo.', { n: PP_MI.perfil().pegatinas.length, t: PP_PERFIL.PEGATINAS })}</small>`));
   ppBotonVolver(t, ppCierra, { tema: 'perfil' });
-  lista.scrollTop = antes;
+  ppPfColoca(t, fijo, lista, antes, !!tab);
+}
+// toda la ventana se desliza: la tarjeta y los botones de arriba se esconden y `fijo` se queda debajo de la franja del título (Pepins,
+// 27-12-2026, reporte de prueba 127). Al cambiar de pestaña no se baja más allá de donde empieza la lista.
+function ppPfColoca(t, fijo, lista, antes, otraPestana) {
+  t.scrollTop = 0;   // `fijo` se mide en su sitio, no pegado arriba
+  const franja = t.querySelector(':scope > .pp-cab').offsetHeight;
+  fijo.style.top = franja - parseFloat(getComputedStyle(t).paddingTop) + 'px';   // el sticky se mide desde dentro del relleno
+  const empieza = fijo.offsetTop - franja;
+  lista.style.minHeight = t.clientHeight - franja - fijo.offsetHeight + 'px';   // una pestaña con pocas cosas también deja esconder lo de arriba
+  t.scrollTop = otraPestana ? Math.min(antes, empieza) : antes;
 }
 // lo llama el libro de perlas cuando cambia algo (el saldo que llega del servidor, una compra): repinta si la ventana está a la vista
 function ppPerfilRepinta() {
@@ -1180,7 +1194,8 @@ function ppRegMundo(x) {
   b.style.setProperty('--burb', ppRegBurbujaDeMundo(x));
   b.innerHTML = `<b class="pp-reg-burb">${x.n}</b><span class="pp-reg-nom">${nombre}</span><span class="pp-reg-pie">${pie}</span>`;
   b.onclick = () => {
-    if (!abierto) { play('select'); PP_REG.aviso = x.estado === 'cerrado' ? tr('Aún no has llegado a este mundo.') : tr('Esta región llega en una próxima actualización.'); ppVentanaRegiones(true); return; }
+    if (!abierto) { play('select'); const aMedias = !!PP_REGIONES[PP_REG.vista - 1].mundos.length;
+      PP_REG.aviso = x.estado === 'cerrado' ? tr('Aún no has llegado a este mundo.') : tr(aMedias ? 'Este mundo llega en una próxima actualización.' : 'Esta región llega en una próxima actualización.'); ppVentanaRegiones(true); return; }
     play('select'); ppCierra();
     PP_CARGA.cuando(PP_CARGA.deMundo(x.m), () => ppMapaVer(x.m, false));   // con los dibujos de ese mundo (js/comun/partida/carga-dibujos.js)
   };
@@ -1271,10 +1286,14 @@ function ppVentanaRetos(m) {
 // la explicación de Lola de cada tipo de reto nuevo de una región (PP_TUTO, js/comun/pantallas/lola.js)
 const PP_RETOS_TUTO_NUEVO = Object.freeze({ tunel: 'retosTunel', agujero: 'retosAgujero' });
 /* ---------- el pasaporte ---------- */
+// cada hueco es la postal de su mundo (tarea 1023): apagada si aún no has llegado, a todo color si sí, con estrellita si ya lo pasaste; el sello ganado va encima
 function ppPasaporteSello(m, nuevo) {
-  const D = ppRetosDe(m), si = !!ppRetosSave().sellos[m];
-  if (!si) return `<div class="pp-sello"><span class="pp-sello-aro"></span><b class="pp-sello-n">${m + 1}</b></div>`;
-  return `<div class="pp-sello pp-si${m === nuevo ? ' pp-estampa' : ''}" style="--c:${D.color};--r:${(m % 4) * 3 - 5}deg"><span class="pp-sello-aro"></span><img src="${ppRetosImg(D.sello)}" alt=""><b class="pp-sello-n">${m + 1}</b></div>`;
+  const D = ppRetosDe(m), si = !!ppRetosSave().sellos[m], fondo = PP_MUNDOS[m].fondo;
+  const clase = 'pp-sello' + (ppMundoAlcanzado(m) ? '' : ' pp-lejos') + (si ? ' pp-si' : '') + (si && m === nuevo ? ' pp-estampa' : '');
+  const postal = fondo ? `<img class="pp-sello-postal" src="${ppRetosImg(fondo)}" alt="" loading="lazy">` : '';
+  const tinta = si ? `<span class="pp-sello-tinta"><span class="pp-sello-aro"></span><img src="${ppRetosImg(D.sello)}" alt=""></span>` : '<span class="pp-sello-aro"></span>';
+  const estrella = m < ppMundoAbierto() ? `<img class="pp-sello-estrella" src="${ppRetosImg('i-estrella')}" alt="">` : '';
+  return `<div class="${clase}"${si ? ` style="--c:${D.color};--r:${(m % 4) * 3 - 5}deg;--i:${m % 10}"` : ` style="--i:${m % 10}"`}>${postal}${tinta}<b class="pp-sello-n">${m + 1}</b>${estrella}</div>`;
 }
 function ppPasaportePestanas(t, n) {
   const fila = document.createElement('div'); fila.className = 'pp-pasa-tabs';
@@ -1434,6 +1453,10 @@ const PP_AGENDA_DATOS = (() => {
       p('mec_bola', 'La bola de nieve', 'i-copo'), p('mec_carrusel', 'El carrusel', 'f-arbol-columpio'),
       p('mec_tetera', 'La tetera', 'i-estrella'),
     ], 'pueblo'),
+    // Mundo Fans Of (región 6, tarea 744): solo en pruebas (ppEsPruebas)
+    cap('fans', 'Mundo Fans Of', 'f-colados-linterna', '#ffc4e1', [
+      p('mec_camuflaje', 'Los colados', 'f-colados-linterna'), p('mec_orden', 'El papeleo', 'f-archivo-sello'),
+    ], 'fans'),
     cap('companeros', 'Compañeros', 'pg-gatito', '#8eeee4', [
       p('amigo', 'Tu amigo', 'sl-osito'), p('saltosGrande', 'Tableros grandes', 'sl-bunny'), p('arcoiris', 'La burbuja arcoíris', 'pg-arcoiris'), p('escondidos', 'Compañeros escondidos', 'sl-bunny'),
       p('equipoToca', 'Tu equipo', 'bi-companeros'), p('equipoLleno', 'Equipo lleno', 'sl-panda'), p('companeroAnima', 'Tu compañero te da pistas', 'sl-becario'),
@@ -1545,6 +1568,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   w50n1: 'Llega al Gran Árbol de las Estaciones.',
   r5_gigante: 'Rescata a Bufandín en el Valle Nevado.',
   mec_bola: 'Entra en el Valle Nevado.', mec_carrusel: 'Entra en la Plaza del Carrusel.', mec_tetera: 'Entra en el Jardín del Té.',
+  mec_camuflaje: 'Entra en la Estación de los Colados.', mec_orden: 'Entra en el Archivo del Papeleo.',
   // los compañeros de rescate del espacio (tarea 747)
   r4_planeta: 'Rescata a Nebulín en la Nebulosa de Algodón.', r4_agujero: 'Rescata al Cadete en la Estación Orbital.',
   retosAgujero: 'Mira los retos de un mundo con agujeros.',
@@ -1710,7 +1734,7 @@ const PP_AGENDA = (() => {
   const R = PP_AGENDA_R;
   const estado = () => R.normaliza(SAVE.agenda);
   // los capítulos que van tras un interruptor (entorno.js): Amigos (bote e invitar) hasta que se abra la tarea 756, y el Espacio Profundo solo en pruebas hasta la tarea 755
-  const ABIERTO = Object.freeze({ bote: () => ppAmigosBote(), espacio: () => ppEsPruebas(), pueblo: () => ppEsPruebas(), pops: () => PP_POPS_JUEGO.activo() });
+  const ABIERTO = Object.freeze({ bote: () => ppAmigosBote(), espacio: () => ppEsPruebas(), pueblo: () => ppEsPruebas(), fans: () => ppEsPruebas(), pops: () => PP_POPS_JUEGO.activo() });
   // y las páginas sueltas de lo que aún es solo de pruebas: el modo Relax (tarea 964), el nivel dorado (966) el tablero del día (963) las excursiones (960) los gorros (965) y la casita (959)
   const PRUEBAS = Object.freeze(['relax', 'crea', 'creaCohete', 'pareja', 'dorado', 'diario', 'excursion', 'traje', 'casita', 'logros']);
   const sinPruebas = c => (ppEsPruebas() || !c.paginas.some(g => PRUEBAS.includes(g.k)) ? c : { ...c, paginas: c.paginas.filter(g => !PRUEBAS.includes(g.k)) });

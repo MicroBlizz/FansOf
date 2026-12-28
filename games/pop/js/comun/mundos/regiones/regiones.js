@@ -12,7 +12,7 @@ const PP_REGIONES = [
   { n: 3, nombre: 'Mundo Píxel', truco: 'tunel', jefazo: null, mundos: [] },   // tarea 614: ocupa el hueco de la Granja Feliz (setos), que queda como idea
   { n: 4, nombre: 'Espacio Profundo', truco: 'gemelos', jefazo: null, mundos: [] },
   { n: 5, nombre: 'Pueblo de las Estaciones', truco: 'gigante', jefazo: null, mundos: [] },
-  { n: 6, nombre: 'País del Invierno', truco: 'dormilonas', jefazo: null, mundos: [] },
+  { n: 6, nombre: 'Mundo Fans Of', truco: 'fans', jefazo: null, mundos: [] },
   { n: 7, nombre: 'Reino de los Cuentos', truco: 'espejo', jefazo: null, mundos: [] },
   { n: 8, nombre: 'Mercado del Mundo', truco: 'color', jefazo: null, mundos: [] },
   { n: 9, nombre: 'Parque de los Sueños', truco: 'saltarina', jefazo: null, mundos: [] },
@@ -21,14 +21,16 @@ const PP_REGIONES = [
 // El archivo de una región le da sus mundos: los 10 a la vez y en orden de región (la 2 después de la 1…), para que cada mundo tenga
 // siempre el mismo número (el nivel global y las partidas guardadas dependen de él) y el jefazo caiga en el mundo 10 de la región.
 // Un fallo aquí es de programación (región que no existe, repetida, fuera de orden, incompleta o tarde): lanza.
+// `aMedias`: la región que se está construyendo puede llevar menos de 10; detrás de ella no entra ninguna (sus niveles cambiarían de número).
 let ppRegionesCerradas = false;
-function ppRegistraRegion(n, mundos) {
+function ppRegistraRegion(n, mundos, { aMedias = false } = {}) {
   const r = PP_REGIONES[n - 1];
   if (ppRegionesCerradas) throw new Error('ppRegistraRegion: la región ' + n + ' llega tarde (PP_MUNDOS ya está hecho: cárgala antes de js/comun/mundos/niveles.js)');
   if (!r || r.n !== n) throw new Error('ppRegistraRegion: no existe la región ' + n);
   if (r.mundos.length) throw new Error('ppRegistraRegion: la región ' + n + ' ya tiene sus mundos');
-  if (n > 1 && !PP_REGIONES[n - 2].mundos.length) throw new Error('ppRegistraRegion: la región ' + n + ' va después de la ' + (n - 1));
-  if (!Array.isArray(mundos) || mundos.length !== PP_MUNDOS_POR_REGION) throw new Error('ppRegistraRegion: la región ' + n + ' lleva ' + PP_MUNDOS_POR_REGION + ' mundos justos');
+  if (n > 1 && PP_REGIONES[n - 2].mundos.length !== PP_MUNDOS_POR_REGION) throw new Error('ppRegistraRegion: la región ' + n + ' va después de la ' + (n - 1));
+  const cabe = Array.isArray(mundos) && (mundos.length === PP_MUNDOS_POR_REGION || (aMedias && mundos.length > 0 && mundos.length < PP_MUNDOS_POR_REGION));
+  if (!cabe) throw new Error('ppRegistraRegion: la región ' + n + ' lleva ' + PP_MUNDOS_POR_REGION + ' mundos justos');
   r.mundos.push(...mundos);
 }
 // Los mundos de las regiones que ya tienen datos, en orden (la lista plana que usa el juego)

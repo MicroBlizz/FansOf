@@ -6,8 +6,11 @@
 'use strict';
 const PP_COMP_EV = (() => {
   const f = Object.freeze;
-  const HAB = f({});   // usa las de siempre (saltito)
-  const DIBUJOS = f({ muneco: f({ nombre: 'Muñeco de Nieve', color: '#ffffff', color2: '#bfe9ff', pinta: '', fx: f({ salta: 12, golpes: 1 }) }) });
-  const INFO = f({ muneco: f({ rar: 'e', pag: 'siempre', hab: 'saltito', via: f({ t: 'evento' }) }) });
+  // la Bola de nieve (tarea 1024, idea de Pepins: con Saltito se quedaba flojo): revienta `bola` burbujas juntas cada `salta` pops (con 5 estrellas,
+  // cada 9: ADELANTO de coleccion.js). De momento solo en pruebas; fuera, Saltito. `golpes` es lo que usan los consejos para comparar
+  const BOLA = typeof ppEsPruebas === 'function' && ppEsPruebas();
+  const HAB = f(BOLA ? { bolanieve: f({ modo: 'N', nombre: 'Bola de nieve', texto: 'Cada 12 pops lanza una bola que hace pop en 4 burbujas juntas. Con 5 estrellas, cada 9.' }) } : {});
+  const DIBUJOS = f({ muneco: f({ nombre: 'Muñeco de Nieve', color: '#ffffff', color2: '#bfe9ff', pinta: '', fx: f(BOLA ? { salta: 12, golpes: 4, bola: 1 } : { salta: 12, golpes: 1 }) }) });
+  const INFO = f({ muneco: f({ rar: 'e', pag: 'siempre', hab: BOLA ? 'bolanieve' : 'saltito', via: f({ t: 'evento' }) }) });
   return f({ HAB, DIBUJOS, INFO, DE_EXCLUSIVO: f({ copito: 'muneco' }) });
 })();

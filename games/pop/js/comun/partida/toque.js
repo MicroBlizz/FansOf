@@ -36,7 +36,10 @@ function ppToque(i) {
 // sin toques: ya no se puede tocar, pero se espera a los amigos que estén saltando (pueden acabarlo ellos); luego se ofrece
 // seguir (anuncio o perlas, js/comun/tienda/tienda.js) o rendirse y perder el corazón. Antes, Al rescate da sus toques (una vez por nivel)
 function ppMiraSinToques(T) {
-  if (T.toques < T.limite || T.gratis !== 0 || ppHabRescata(T) || ppPulsarSalva(T)) return;
+  if (T.bolaEspera) T.bolaEspera = T.parado = false;
+  if (T.toques < T.limite || T.gratis !== 0) return;
+  if (T.bolas) { T.bolaEspera = T.parado = true; return; }   // con una Bola de nieve en el aire, se decide cuando caiga (bola-nieve.js vuelve a mirar)
+  if (ppHabRescata(T) || ppPulsarSalva(T)) return;
   // si mientras tanto el salto de un amigo te da un toque gratis (Horas extra con un combo, tarea 396), se sigue jugando
   T.parado = true; setTimeout(() => { if (!PP_P || PP_P.T !== T || T.hecho) return; if (T.gratis > 0) T.parado = false; else ppSinToquesOSeguir(T); }, 800);
 }
@@ -103,8 +106,10 @@ function ppPegaMiel(T, id, k, i) {
 // un amigo salta desde su hueco del equipo y revienta gratis burbujas de la solución
 function ppSaltaSlime(id, k, golpes) {
   const T = PP_P.T, fx = ppFxDe(id);
+  if (fx.mecanica && ppMecAyuda(T, fx)) { T.jugada = null; ppFxHabilidad(id); PP_ATAQUE_FX.suena(id); PP_ATAQUE_FX.luce(id); return; }   // región 6 (mecanicas-partida.js); el vídeo no repite la ayuda: la jugada acaba ahí
+  if (fx.bola) return PP_BOLA_NIEVE.suelta(id, k, fx.golpes);   // el Muñeco de Nieve no salta: lanza su Bola de nieve (js/comun/evento/bola-nieve.js)
   // Copito, Medusita y los de la región 2 van antes a las piezas de su tipo que sigan arriba (ppSuyasDe, js/comun/mundos/regiones/aspas.js); los demás, a burbujas de la solución
-  const suyas = ppSuyasDe(T.esp, T.up, fx, T.miel, T.mask, T.n);
+  const suyas = ppSuyasDe(T.esp, T.up, fx, T.miel, T.mask, T.n).filter(j => !T.mec || PP_MEC.tocable(T.mec, T.up, j));
   if (fx.miel && suyas.length) return ppPegaMiel(T, id, k, suyas[Math.floor(Math.random() * suyas.length)]);
   // con cohetes, los de la solución en su orden (el primero no levanta nada; js/comun/dibujo/cohetes.js); si no, al azar
   const objetivos = suyas.length ? ppDestinosSalto(suyas.sort(() => Math.random() - 0.5), golpes, fx.mismo) : (ppSolEnOrden(T) ? [...T.sol] : [...T.sol].sort(() => Math.random() - 0.5)).slice(0, golpes);

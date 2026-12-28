@@ -30,7 +30,38 @@ function ppMecJuega(T, i, apaga) {
   return r;
 }
 // lo que queda por hacer tras una jugada
-const ppMecResuelve = T => ppMecSolucion(T, T.hecho ? [] : PP_MEC_MEDIR.plan(T.n, T.mask, T.esp, T.up, T.mec).toques);
+// (antes, lo que una ayuda o un místico haya dejado al descubierto: cambian `up` sin pasar por PP_MEC.juega)
+function ppMecResuelve(T) {
+  const fuera = PP_MEC.revela(T.n, T.mask, T.up, T.mec);
+  if (fuera.length) PP_MEC_DIBUJO.destapa(T, fuera);
+  ppMecSolucion(T, T.hecho ? [] : PP_MEC_MEDIR.plan(T.n, T.mask, T.esp, T.up, T.mec).toques);
+}
+// tocar una escondida o una cerrada no vale y no gasta nada: se avisa. true si no se puede tocar
+function ppMecAvisa(T, i) {
+  const e = T.mec;
+  if (!e || i < 0 || !T.mask[i] || !T.up[i] || PP_MEC.tocable(e, T.up, i)) return false;
+  const k = e.nums ? e.nums.indexOf(i) : -1;
+  ppFlota(k > 0 ? tr('¡Cerrada! Primero la {n}.', { n: k }) : tr('¡Escondida! Haz pop al lado.'), null, 'medio', '#8a5ac0');
+  play('ppUnpop', i);
+  return true;
+}
+// el compañero de una mecánica (`fx.mecanica`, companeros-region6.js): al saltar en un nivel de la suya, enciende la linterna o abre la cerrada.
+// false si aquí no tiene nada que hacer (salta como cualquiera)
+function ppMecAyuda(T, fx) {
+  const e = T.mec;
+  if (!e || fx.mecanica !== e.tipo) return false;
+  if (e.tipo === 'camuflaje') {
+    const fuera = PP_MEC.destaparTodas(e);
+    if (!fuera.length) return false;
+    PP_MEC_DIBUJO.destapa(T, fuera); ppFlota(tr('¡Linterna encendida!'), null, 'medio', '#e0a800');
+  } else {
+    const c = PP_MEC.sellar(e, T.up);
+    if (c < 0) return false;
+    PP_MEC_DIBUJO.destapa(T, [c]); ppFlota(tr('¡Sellada! Ya se puede tocar.'), null, 'medio', '#8a5ac0');
+  }
+  ppMecResuelve(T); T.pista = null; ppManitaSigue(T); play('ppPista');
+  return true;
+}
 // la casilla que se señala: la de la primera jugada; si es un chorro, la tetera y, ya inclinada, la mitad de su fila
 function ppMecPista(T) {
   const e = T.mec, s = e.sig;
@@ -42,6 +73,7 @@ function ppMecPista(T) {
 // un toque del jugador sobre la casilla i: devuelve la jugada que toca hacer, o null si el toque se queda en la tetera o la bola
 function ppMecToque(T, i) {
   const e = T.mec;
+  if (ppMecAvisa(T, i)) return null;
   if (i === PP_MEC.objeto(e)) {
     if (e.tipo !== 'tetera') return null;
     if (e.te < PP_MEC.TE_CHORRO) { ppFlota(tr('¡Aún le falta té!'), null, 'medio', '#c98a2e'); play('ppUnpop', i); return null; }

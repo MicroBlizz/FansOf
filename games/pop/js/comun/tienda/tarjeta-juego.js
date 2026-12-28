@@ -5,7 +5,7 @@
 // · ppTarjetaRecoge(): cobra lo pendiente.
 'use strict';
 let ppTarjetaSabe = null;   // { usuario, hoy, tarjeta }: la última respuesta, de esa cuenta y ese día
-const ppTarjetaUsuario = () => (typeof CUENTA !== 'undefined' && CUENTA.activa && CUENTA.usuario ? CUENTA.usuario.id : null);
+const ppTarjetaUsuario = () => (typeof CUENTA !== 'undefined' && CUENTA.activa && CUENTA.usuario ? CUENTA.usuario : null);   // CUENTA.usuario ya es el id
 const ppTarjetaEstado = () => (ppTarjetaSabe && ppTarjetaSabe.usuario === ppTarjetaUsuario() ? ppTarjetaSabe : null);
 function ppTarjetaPide(cobrar) {
   const usuario = ppTarjetaUsuario();
@@ -34,6 +34,12 @@ const PP_TARJETA_CLASE = Object.freeze({ cobrado: 'pp-si', perdido: 'pp-no', '':
 function ppTarjetaCalendario(t) {
   return `<span class="pp-tarjeta-dias">${Array.from({ length: PP_CFG.tarjeta.dias }, (_, i) => `<var class="${PP_TARJETA_CLASE[PP_TARJETA_R.casilla(t, i + 1)]}">${i + 1}</var>`).join('')}</span>`;
 }
+// lo que dice la tienda de la tarjeta que ya tienes; acabada y con perlas por recoger, el día en que se quedó
+function ppTarjetaTuya(t) {
+  const n = PP_TARJETA_R.quedan(t);
+  if (!n) return tr('Día {d} de {n}', { d: t.dia, n: t.dias });
+  return n === 1 ? tr('Ya la tienes, te queda 1 día') : tr('Ya la tienes, te quedan {n} días', { n });
+}
 // la tarjeta de la tienda; `tarjeta(html, alPulsar, clase)` la pone ppTienda
 function ppTiendaTarjeta(tarjeta) {
   ppTarjetaPonAlDia(() => { if ($pp('#pp-tarjeta.pp-tienda') && !$pp('#pp-modal').hidden) ppTienda(); });
@@ -42,7 +48,7 @@ function ppTiendaTarjeta(tarjeta) {
   const C = PP_CFG.tarjeta, t = modo === 'activa' ? ppTarjetaEstado().tarjeta : null;
   const perla = ppIcono('i-perla', 40, '#ffd1ec');
   const medio = t
-    ? `<span class="pp-tarjeta-da">${tr('Día {d} de {n}', { d: t.dia, n: t.dias })}</span>`
+    ? `<span class="pp-tarjeta-da">${ppTarjetaTuya(t)}</span>`
     : `<span class="pp-tarjeta-da"><span>${perla}${tr('{n} hoy', { n: C.perlas })}</span><em>+</em><span>${perla}${tr('{n} al día', { n: C.alDia })}</span></span>`;
   const pie = !t ? C.precio : t.pendientes > 0 ? tr('RECOGER {n}', { n: t.pendientes }) : tr('Mañana más');
   tarjeta(`<em class="pp-cinta">${tr('CADA DÍA, PERLAS')}</em><span>${tr('Tarjeta de 30 días')}</span>${medio}${ppTarjetaCalendario(t)}<b>${pie}</b>`,

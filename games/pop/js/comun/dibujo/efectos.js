@@ -4,14 +4,14 @@
 // Con el estilo de mundos (js/comun/mundos/estilo-mundo.js) cada pop suelta además chispas pastel, la bandeja da un
 // botecito y al acabar el nivel llueve confeti: las cuentas están en js/comun/dibujo/chispas.js (PP_CHISPAS).
 'use strict';
-const PP_FX = { celdas: {}, pulsada: -1, parts: [], temblor: 0, dano: 0, saltos: [], textos: [], entrada: 0, pista: 0, vuelos: [], brilla: {}, combo: null, comboCola: [], ondas: [], bote: Infinity };
+const PP_FX = { celdas: {}, pulsada: -1, parts: [], temblor: 0, dano: 0, saltos: [], textos: [], entrada: 0, pista: 0, vuelos: [], bola: null, brilla: {}, combo: null, comboCola: [], ondas: [], bote: Infinity };
 // si el tablero `T` es de un mundo píxel (región 3): su fondo se pinta en píxeles (js/comun/dibujo/yoshi-nuevo.js)
 function ppFxEsPixel(T) {
   const M = T && T.d && PP_MUNDOS[T.d.mundo];
   return !!M && PP_YOSHI.esPixel(M.fondo);
 }
 function ppFxEntraSala(T) {
-  PP_FX.celdas = {}; PP_FX.parts = []; PP_FX.saltos = []; PP_FX.textos = []; PP_FX.vuelos = []; PP_FX.ondas = []; PP_FX.combo = null; PP_FX.comboCola = []; PP_FX.pulsada = -1; PP_FX.entrada = 1; PP_FX.temblor = 0; PP_FX.bote = Infinity;
+  PP_FX.celdas = {}; PP_FX.parts = []; PP_FX.saltos = []; PP_FX.textos = []; PP_FX.vuelos = []; PP_FX.bola = null; PP_FX.ondas = []; PP_FX.combo = null; PP_FX.comboCola = []; PP_FX.pulsada = -1; PP_FX.entrada = 1; PP_FX.temblor = 0; PP_FX.bote = Infinity;
   PP_FX.pixel = ppFxEsPixel(T);   // en un mundo píxel, las chispas, el confeti y las ondas van en cuadraditos (tarea 618)
   PP_ATAQUE_FX.limpia();   // la estela y los golpes de los ataques de los compañeros (js/comun/ataques/ataques-fx.js)
   for (let i = 0; i < T.up.length; i++) PP_FX.celdas[i] = { t: 9, dir: T.up[i] ? 'sube' : 'pop', demora: (i % T.n + Math.floor(i / T.n)) * 0.045 };
@@ -137,6 +137,7 @@ function ppFxAvanza(dt) {
   PP_FX.entrada = Math.max(0, PP_FX.entrada - dt * 1.4);
   PP_FX.pista = Math.max(0, PP_FX.pista - dt);
   ppFxAvanzaParts(dt);
+  if (PP_FX.bola) PP_BOLA_NIEVE.avanza(dt);
   for (const s of PP_FX.saltos) s.t += dt;
   for (const v of PP_FX.vuelos) v.t += dt;
   PP_ATAQUE_FX.avanza(dt, PP_FX.vuelos);

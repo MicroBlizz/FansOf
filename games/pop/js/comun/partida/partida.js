@@ -91,6 +91,7 @@ const ppTituloNivel = (d, g, dif) => (d.jefe ? tr('¡Nivel jefe!') : tr('Nivel {
 // la racha, nunca por encima del tope de hoy (una partida vieja puede guardar 3 de cuando el tope era 3: tarea #353)
 const ppRachaToques = () => Math.min(SAVE.racha || 0, PP_CFG.racha.max);
 function ppMargenAlEmpezar(T, d) {
+  if (d.practica) return;   // una práctica guiada va con los toques justos de su guion: ni racha ni Nubecita (tarea 1005)
   const extra = ppRachaToques() + (ppEnEquipo('nubecita') && !ppPulsarActivo(d) ? ppFxDe('nubecita').extra : 0);   // con la nueva dificultad, Nubecita se toca
   if (extra && !d.tutorial && !d.lo) { T.limite += extra; T.extra = extra; }
 }

@@ -189,5 +189,11 @@ IDIOMA.add({
   "Haz pop cerca: la tetera se llena.": "Pop nearby to fill the teapot.",
   "¡Té listo! Toca la tetera": "Tea is ready! Tap the teapot",
   "¡Aún le falta té!": "It needs more tea!",
-  "¡Toca una fila!": "Tap a row!"
+  "¡Toca una fila!": "Tap a row!",
+  "¡Se han colado! Haz pop al lado y salen.": "They sneaked in! Pop next to them.",
+  "Primero la 1, luego la 2 y luego la 3.": "First 1, then 2, then 3.",
+  "¡Cerrada! Primero la {n}.": "Locked! Pop {n} first.",
+  "¡Escondida! Haz pop al lado.": "Hidden! Pop next to it.",
+  "¡Linterna encendida!": "Flashlight on!",
+  "¡Sellada! Ya se puede tocar.": "Stamped! You can pop it now."
 });

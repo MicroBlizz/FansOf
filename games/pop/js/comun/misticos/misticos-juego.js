@@ -75,7 +75,7 @@ const PP_MIS_JUEGO = (() => {
   // el mítico enseña antes su cartel «¡VICTORIA MÍTICA!» y gasta y gana a la vez al acabarlo (si te vas antes, no se gasta nada)
   function explota(T, id, tipo, i, conCartel) {
     if (tipo === 'gana' && !conCartel) { ESC.cartel(PP_MIS_ESC_R.VICTORIA, () => explota(T, id, tipo, i, true)); return; }
-    const vale = PP_P && PP_P.T === T && ppHabLibre(T) && (T.lo || tipo === 'gana' || EXP.celdas(tipo, T.n, T.mask, T.up, i).celdas.length);
+    const vale = PP_P && PP_P.T === T && ppHabLibre(T) && (T.lo || tipo === 'gana' || golpeables(T, EXP.celdas(tipo, T.n, T.mask, T.up, i).celdas).length);
     if (!vale || !PP_MIS.gasta(id).ok) { ppBarraAyudas(); return; }   // sin nada que explotar (un ataque se adelantó): no se gasta
     ppMarcaDentro(true);
     if (T.lo) pesadilla(T, id, tipo, i); else if (tipo === 'gana') ganaNivel(T, id); else golpea(T, id, tipo, i);
@@ -92,9 +92,11 @@ const PP_MIS_JUEGO = (() => {
       if (T.hecho) break;
     }
   }
+  // las cerradas de la región 6 no reciben golpes
+  const golpeables = (T, celdas) => (T.mec ? PP_MEC.alcanza(T.mec, T.up, celdas) : celdas);
   function golpea(T, id, tipo, i) {
     const x = EXP.celdas(tipo, T.n, T.mask, T.up, i);
-    const { pops, grietas } = ppGiganteGolpe(T.n, T.mask, T.esp, T.up, x.celdas, x.todo);   // (mundos/regiones/gigante.js)
+    const { pops, grietas } = ppGiganteGolpe(T.n, T.mask, T.esp, T.up, golpeables(T, x.celdas), x.todo);   // (mundos/regiones/gigante.js)
     cierra(T, id, tipo, i >= 0 ? i : (x.celdas[0] || 0), pops, grietas);
   }
   function ganaNivel(T, id) {

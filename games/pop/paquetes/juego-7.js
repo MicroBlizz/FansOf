@@ -1410,12 +1410,15 @@ function ppOpcWeb(pagina) {
 function ppOpcCuenta() {
   return OPCIONES.cuenta() || OPCIONES.interruptor(tr('Datos de partida anónimos'), '', () => DATOS.activo(), v => DATOS.poner(v));
 }
+// «Ayuda y más» es una lista blanca, no botones (tarea 1022): cada fila, un punto de su color y la flecha
+function ppOpcFila(texto, punto, f) { const b = ppBoton(texto, 'pp-op-fila', f); b.style.setProperty('--punto', punto); return b; }
+function ppOpcLista(cual, ...filas) { const d = document.createElement('div'); d.className = 'pp-op-lista ' + cual; d.append(...filas); return d; }
 // las páginas legales y los créditos; en la app, y solo donde la ley lo pide (Europa), también ANUNCIOS para cambiar la respuesta al mensaje de
 // consentimiento de Google (ANUNCIOS.privacidadRequerida de core, ADR 409). Se añade cuando Google responde, sin hacer esperar a la ventana.
 function ppOpcLegal() {
-  const fila = ppOpcBotones(ppOpcBoton(tr('PRIVACIDAD'), () => ppOpcWeb('privacidad')), ppOpcBoton(tr('CONDICIONES'), () => ppOpcWeb('condiciones')), ppOpcBoton(tr('CRÉDITOS'), ppOpcCreditos));
-  if (typeof ANUNCIOS !== 'undefined') ANUNCIOS.privacidadRequerida().then(si => { if (si) fila.append(ppOpcBoton(tr('ANUNCIOS'), () => ANUNCIOS.abrePrivacidad())); });
-  return fila;
+  const lista = ppOpcLista('pp-op-abajo', ppOpcFila(tr('Privacidad'), '#4fc25a', () => ppOpcWeb('privacidad')), ppOpcFila(tr('Condiciones'), '#22b8b0', () => ppOpcWeb('condiciones')), ppOpcFila(tr('Créditos'), '#ffb800', ppOpcCreditos));
+  if (typeof ANUNCIOS !== 'undefined') ANUNCIOS.privacidadRequerida().then(si => { if (si) lista.append(ppOpcFila(tr('Anuncios'), '#3f8ff0', () => ANUNCIOS.abrePrivacidad())); });
+  return lista;
 }
 const PP_OPC_FILAS = {
   sonido: () => ppBarrasSonido(),
@@ -1426,13 +1429,13 @@ const PP_OPC_FILAS = {
   consejos: () => OPCIONES.interruptor(tr('Consejos de Lola'), tr('Lola te explica lo nuevo cuando sale.'), () => !SAVE.sinConsejos, v => { SAVE.sinConsejos = !v; ppGuarda(); }),
   directo: () => (typeof DIRECTO !== 'undefined' ? DIRECTO.fila() : null),   // solo a quien ve cosas de pruebas (core/js/sistema/directo.js)
   cuenta: ppOpcCuenta,
-  codigo: () => ppOpcBotones(ppOpcBoton(tr('CÓDIGO REGALO'), ppCodigoAbre)),   // la ventana de js/comun/tienda/codigos-pantalla.js (tarea 118)
-  ayuda: () => ppOpcBotones(ppOpcComoSeJuega(), ppOpcBoton(tr('NOVEDADES'), ppOpcNovedades)),
+  codigo: () => ppOpcBotones(ppOpcBoton(tr('CÓDIGO REGALO'), ppCodigoAbre, 'pp-cobrar')),   // la ventana de js/comun/tienda/codigos-pantalla.js (tarea 118)
+  ayuda: () => ppOpcLista('pp-op-arriba', ppOpcComoSeJuega(), ppOpcFila(tr('Novedades'), '#ff8a2a', ppOpcNovedades)),
   legal: ppOpcLegal,
   empezar: () => ppOpcBotones(ppOpcBoton(tr('EMPEZAR DE NUEVO'), ppConfirmaDeNuevo, 'pp-op-azul')),
 };
 // la agenda de Lola (tarea 588, Pepins 05-12-2026) ocupa el sitio de «Cómo se juega» y al cerrarla se vuelve aquí
-const ppOpcComoSeJuega = () => ppOpcBoton(tr('AGENDA DE LOLA'), () => PP_AGENDA_VISTA.abre(null, ppOpciones));
+const ppOpcComoSeJuega = () => ppOpcFila(tr('Agenda de Lola'), '#ff5c8f', () => PP_AGENDA_VISTA.abre(null, ppOpciones));
 function ppOpciones() {
   const t = ppAbre(`<h2>${tr('Opciones')}</h2>`);
   const caja = document.createElement('div'); caja.className = 'pp-op'; t.appendChild(caja);
@@ -1581,6 +1584,7 @@ const PP_HAY_MAS_VISTA = {
     new MutationObserver(pide).observe(m, { attributes: true, attributeFilter: ['hidden'] });
     if (typeof ResizeObserver === 'function') this.tamanos = new ResizeObserver(pide);
     m.addEventListener('scroll', pide, { capture: true, passive: true });   // el scroll no sube: se coge al bajar
+    m.addEventListener('animationend', pide);   // la ventana entra con animación: al acabar se vuelve a medir dónde va cada flechita
     addEventListener('resize', pide);
     this.pide();
   },
@@ -1603,8 +1607,9 @@ const PP_CLASES_PANTALLA = {
     'pp-tienda': ['pp-m-tienda'],
     'pp-agenda': ['pp-m-agenda'],
     'pp-mem-pantalla': ['pp-m-memoria'],
+    'pp-rank-pantalla': ['pp-m-ranking'],
   },
-  VENTANA: ['pp-m-gana', 'pp-m-barra', 'pp-m-tienda', 'pp-m-agenda', 'pp-m-memoria'],
+  VENTANA: ['pp-m-gana', 'pp-m-barra', 'pp-m-tienda', 'pp-m-agenda', 'pp-m-memoria', 'pp-m-ranking'],
   // las de la pantalla entera (#pp-ui): hay una ventana abierta, está el cartel de «¡Toques extra!», Lola tapa todo hasta ¡VALE!
   UI: ['pp-con-ventana', 'pp-con-fiesta', 'pp-lola-tapa'],
   BARRA_LLENA: 6,     // botones a la vista con los que la barra de abajo encoge letras y dibujos
@@ -2289,6 +2294,8 @@ const PP_TUTO = {
   mec_carrusel: [{ t: '¡El carrusel gira con cada toque!' }],
   mec_tetera: [{ t: 'Haz pop cerca: la tetera se llena.' }],
   r5_gigante: [{ t: '¡Tu compañero salta a la gigante!' }],
+  mec_camuflaje: [{ t: '¡Se han colado! Haz pop al lado y salen.' }],   // tarea 744: las mecánicas de la región 6
+  mec_orden: [{ t: 'Primero la 1, luego la 2 y luego la 3.' }],
   // la regla de la Pesadilla del Valle Arcoíris (tarea 574, js/comun/mundos/pesadilla-lola.js): la primera vez de cada una; la manita señala una burbuja y brillan las que cambian
   pes_aspa: [{ t: '¡Aspa! Cambian las esquinas, no los lados.', toque: true }],
   pes_grande: [{ t: '¡Aspa grande! Llega a 2 casillas.', toque: true }],
@@ -3276,10 +3283,14 @@ const PP_VIDEO = (() => {
     T.mejorJugada = R.mejor(T.mejorJugada, T.jugada);
   }
   function limpiaFx() {
-    Object.assign(PP_FX, { celdas: {}, pulsada: -1, parts: [], temblor: 0, dano: 0, saltos: [], textos: [], vuelos: [], brilla: {}, combo: null, comboCola: [], ondas: [], pista: 0, bote: Infinity });
+    Object.assign(PP_FX, { celdas: {}, pulsada: -1, parts: [], temblor: 0, dano: 0, saltos: [], textos: [], vuelos: [], bola: null, brilla: {}, combo: null, comboCola: [], ondas: [], pista: 0, bote: Infinity });
   }
   function paso(T, p) {
     const e = p.evento, s = e.salto;
+    if (s && s.celdas) {   // una Bola de nieve: cae sobre sus casillas (js/comun/evento/bola-nieve.js)
+      if (p.tipo === 'vuelo') { PP_BOLA_NIEVE.lanza(s.id, s.hueco, s.celdas, T.n); return; }
+      ppFxToque(T, e.i, PP_BOLA_NIEVE.golpea(T, s.celdas)); PP_ATAQUE_FX.golpe(T, e.i, s.id); return;
+    }
     if (p.tipo === 'vuelo') { PP_FX.brilla[s.id] = 1; PP_ATAQUE_FX.suena(s.id); ppFxVuelo(s.id, s.hueco, e.i, T.n, s.dur); return; }
     const r = ppToca(T, e.i, !!s); if (!r) return;
     ppFxToque(T, e.i, r);

@@ -108,18 +108,19 @@ function ppPfFondosPide(tab) {
 function ppVentanaPerfil(tab) {
   if (PP_CARGA.espera(ppPfFondosPide(tab || PP_PF.tab), () => ppVentanaPerfil(tab))) return;   // sus fondos, no los de todos los mundos (js/comun/partida/carga-dibujos.js)
   if (tab) { PP_PF.tab = tab; PP_PF.aviso = ''; }
-  const antes = ppPfAbierta() && !tab && $pp('.pp-pf-lista') ? $pp('.pp-pf-lista').scrollTop : 0;
+  const antes = ppPfAbierta() && $pp('.pp-pf-fijo') ? $pp('#pp-tarjeta').scrollTop : 0;
   PP_PF.compra = null; PP_MI.pideNombre();
   const t = ppAbre(`<h2>${tr('Mi perfil')}</h2>`, true);
   t.classList.add('pp-perfil', 'pp-pf-grande');   // grande, con su marco (tarea 797): solo la lista; comprar y el nombre siguen pequeñas
   const arriba = ppPfEl('div', 'pp-pf-arriba'); arriba.append(ppPfPanel(), ppPfResumen()); t.appendChild(arriba);
-  if (PP_PF.aviso) t.appendChild(ppPfEl('p', 'pp-pf-aviso', ppEsc(PP_PF.aviso)));
+  const fijo = ppPfEl('div', 'pp-pf-fijo');   // lo que se queda arriba al deslizar: el aviso, si lo hay, y las pestañas
+  if (PP_PF.aviso) fijo.appendChild(ppPfEl('p', 'pp-pf-aviso', ppEsc(PP_PF.aviso)));
   const tabs = ppPfEl('div', 'pp-tabs pp-pf-tabs');
   for (const [k, txt] of PP_PF_TABS) {
     const b = ppPfEl('button', 'pp-tab' + (PP_PF.tab === k ? ' pp-on' : ''), tr(txt)); b.type = 'button';
     b.onclick = () => { play('select'); ppVentanaPerfil(k); }; tabs.appendChild(b);
   }
-  t.appendChild(tabs);
+  fijo.appendChild(tabs); t.appendChild(fijo);
   const lista = ppPfEl('div', 'pp-pf-lista' + (PP_PF.tab === 'frase' || PP_PF.tab === 'titulo' ? ' pp-pf-ancha' : ''));
   // los del álbum, solo si los tienes (tarea #142); los de logro de combo, siempre (tarea 396); los aún solo de la alfa, en la alfa o si ya los tienes (perfil.js visible)
   const sale = d => PP_PERFIL.visible(d, PP_MI.loTengo(PP_PF.tab, d.id), ppPfVeAlfa());
@@ -127,7 +128,17 @@ function ppVentanaPerfil(tab) {
   t.appendChild(lista);
   if (PP_PF.tab === 'pegatina') t.appendChild(ppPfEl('p', 'pp-sub', `<small>${tr('Llevas {n} de {t} pegatinas para lanzar en el duelo.', { n: PP_MI.perfil().pegatinas.length, t: PP_PERFIL.PEGATINAS })}</small>`));
   ppBotonVolver(t, ppCierra, { tema: 'perfil' });
-  lista.scrollTop = antes;
+  ppPfColoca(t, fijo, lista, antes, !!tab);
+}
+// toda la ventana se desliza: la tarjeta y los botones de arriba se esconden y `fijo` se queda debajo de la franja del título (Pepins,
+// 27-12-2026, reporte de prueba 127). Al cambiar de pestaña no se baja más allá de donde empieza la lista.
+function ppPfColoca(t, fijo, lista, antes, otraPestana) {
+  t.scrollTop = 0;   // `fijo` se mide en su sitio, no pegado arriba
+  const franja = t.querySelector(':scope > .pp-cab').offsetHeight;
+  fijo.style.top = franja - parseFloat(getComputedStyle(t).paddingTop) + 'px';   // el sticky se mide desde dentro del relleno
+  const empieza = fijo.offsetTop - franja;
+  lista.style.minHeight = t.clientHeight - franja - fijo.offsetHeight + 'px';   // una pestaña con pocas cosas también deja esconder lo de arriba
+  t.scrollTop = otraPestana ? Math.min(antes, empieza) : antes;
 }
 // lo llama el libro de perlas cuando cambia algo (el saldo que llega del servidor, una compra): repinta si la ventana está a la vista
 function ppPerfilRepinta() {

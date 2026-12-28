@@ -1,0 +1,102 @@
+// Fans Of Tapas · adaptador · CAPA DE ENCIMA: lo que se dibuja en 2D sobre la escena: el carril de bolas, los letreros, la estela del dedo,
+// las gotas de cada tapa, el sudor del pez y la manita de la práctica.
+'use strict';
+FT.creaCapa = (hc, tam, R) => {
+  const { PI, cl, sm } = FT, LETRA = '"Oleo Script", sans-serif';
+  let letreros = [], gotas = [], latido = 0;
+
+  const circulo = (x, y, r) => { hc.beginPath(); hc.arc(x, y, r, 0, 7); };
+  function prepara(x, y, t, alfa, k) { hc.save(); hc.globalAlpha = alfa; hc.translate(x, y); hc.scale(k, k); hc.font = `700 ${t}px ${LETRA}`; hc.textAlign = 'center'; hc.textBaseline = 'middle'; }
+  // un texto dentro de una píldora de color
+  function pildora(s, x, y, t, tinta, fondo, alfa, k = 1) {
+    prepara(x, y, t, alfa, k);
+    const w = hc.measureText(s).width + t * 1.1, r = t * 0.75;
+    hc.fillStyle = fondo; hc.beginPath(); hc.arc(r - w / 2, 0, r, PI / 2, PI * 1.5); hc.arc(w / 2 - r, 0, r, -PI / 2, PI / 2); hc.fill();
+    hc.fillStyle = tinta; hc.fillText(s, 0, t * 0.05); hc.restore();
+  }
+  // y uno suelto, con su borde
+  function suelto(s, x, y, t, tinta, borde, alfa, k = 1) {
+    prepara(x, y, t, alfa, k);
+    hc.lineJoin = 'round'; hc.lineWidth = t * 0.28; hc.strokeStyle = borde; hc.strokeText(s, 0, 0); hc.fillStyle = tinta; hc.fillText(s, 0, 0); hc.restore();
+  }
+  function bola(x, y, r, color, alfa) { hc.globalAlpha = alfa; hc.fillStyle = color; circulo(x, y, r); hc.fill(); hc.lineWidth = 2.5; hc.strokeStyle = '#5a1d0a'; hc.stroke(); hc.globalAlpha = 1; }
+
+  function pintaCarril(carril, pulso, practica, dt) {
+    const an = Math.min(500, tam.ancho * 0.58), h = 38, x0 = (tam.ancho - an) / 2, y = tam.alto - 27, meta = x0 + h * 0.62, paso = (an - h * 1.1) / R.vista;
+    latido = Math.max(0, latido - dt * 5);
+    hc.fillStyle = 'rgba(70,24,10,.82)'; hc.beginPath(); hc.arc(x0 + h / 2, y, h / 2, PI / 2, PI * 1.5); hc.arc(x0 + an - h / 2, y, h / 2, -PI / 2, PI / 2); hc.fill();
+    const ya = carril.bolas.some(a => carril.viva(a) && Math.abs(pulso - a.b) * R.pulso < R.clavado);
+    hc.fillStyle = ya ? '#ffc62e' : '#d3261c'; circulo(meta, y, 17 + 6 * latido); hc.fill(); hc.lineWidth = 4.5; hc.strokeStyle = '#fff'; hc.stroke();
+    for (const a of carril.bolas) {
+      const falta = a.b - pulso, fuerte = a.b % 4 === 0 || practica;
+      if (a.n) bola(meta, y - a.t * 150, 13 * (1 - a.t * 2), '#ffc62e', cl(1 - a.t * 3.3));
+      else if (falta <= R.vista) bola(meta + falta * paso, y, fuerte ? 13 : 10, fuerte ? '#ffc62e' : '#fff', a.pasada ? cl(0.5 - a.t * 2) : cl((R.vista - falta) * 3));
+    }
+  }
+  function trazoMano(color, borde) {
+    const raya = (ancho, ...p) => { hc.lineWidth = ancho + borde; hc.beginPath(); hc.moveTo(p[0], p[1]); hc.lineTo(p[2], p[3]); hc.stroke(); };
+    hc.lineCap = hc.lineJoin = 'round'; hc.strokeStyle = hc.fillStyle = color;
+    raya(20, 0, 10, 0, 58);
+    for (const [i, h] of [[1, 40], [2, 44], [3, 52]]) raya(17, i * 17, h, i * 17, 64);
+    raya(17, -22, 56, 2, 84);
+    hc.lineWidth = 36 + borde; hc.beginPath(); hc.moveTo(10, 74); hc.lineTo(40, 74); hc.lineTo(36, 92); hc.lineTo(16, 92); hc.closePath(); hc.stroke(); hc.fill();
+  }
+  function mano(x, y, k, alfa = 1) { hc.save(); hc.globalAlpha = alfa; hc.translate(x, y); hc.rotate(-0.35); hc.scale(k, k); trazoMano('#3a1a0a', 12); trazoMano('#ffe0bd', 0); hc.restore(); }
+
+  // la manita toca al pez justo cuando llega la bola (falta: pulsos que quedan)
+  function ensenaToque(x, y, falta, k) {
+    const q = Math.max(0, falta);
+    mano(x, y + 10 + Math.min(46, q * 30), k * (q < 0.2 ? 0.88 : 1));
+    if (q < 0.25) suelto(tr('¡Ya!'), x - 60, y - 34, 30, '#23395b', '#ffc62e', 1);
+  }
+  function ensenaCorte(x, y, t, k) {
+    const q = (t * 1.1) % 1, e = sm(cl(q * 1.6)), mx = x - 95 + 190 * e, my = y + 30 - 60 * e;
+    hc.strokeStyle = 'rgba(255,255,255,.85)'; hc.lineWidth = 7; hc.lineCap = 'round'; hc.beginPath(); hc.moveTo(x - 95, y + 30); hc.lineTo(mx, my); hc.stroke();
+    mano(mx, my, k, cl((1 - q) * 5));
+  }
+  function pintaLetrero(l) {
+    const k = l.n / l.d, entra = l.n < 0.1 ? 0.6 + 5 * l.n : l.n < 0.16 ? 1.1 - (0.1 * (l.n - 0.1)) / 0.06 : 1;
+    (l.suelto ? suelto : pildora)(l.s, l.x, l.y - 26 * k, l.t * Math.min(1, tam.alto / 420 + 0.15), l.tinta, l.fondo, cl((1 - k) * 4), entra);
+  }
+  function pintaGota(g, dt) { g.vy += 700 * dt; g.x += g.vx * dt; g.y += g.vy * dt; hc.globalAlpha = 1 - g.t / 0.6; hc.fillStyle = g.c; circulo(g.x, g.y, g.r); hc.fill(); }
+  const pasaTiempo = (lista, dt, campo, tope) => lista.filter(o => { o[campo] += dt; return o[campo] <= tope(o); });
+
+  return {
+    // canal: solo puede haber un letrero vivo de cada canal (el nuevo quita al viejo)
+    letrero(s, x, y, { tinta = '#fff', fondo = '#b3261e', t = 34, dura = 0.7, conBorde = false, canal = null } = {}) {
+      if (canal) letreros = letreros.filter(l => l.canal !== canal);
+      letreros.push({ s, x: cl(x, 70, tam.ancho - 70), y: cl(y, 40, tam.alto - 30), tinta, fondo, t, d: dura, n: 0, suelto: conBorde, canal });
+    },
+    salpica(x, y, color) {
+      for (let i = 0; i < 13; i++) { const a = Math.random() * 7, s = 60 + Math.random() * 230; gotas.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, r: 2 + Math.random() * 5, c: color, t: 0 }); }
+    },
+    late() { latido = 1; },
+    limpia() { letreros = []; },
+    borra() { hc.clearRect(0, 0, tam.ancho, tam.alto); },
+    pintaCarril,
+    // puntos: [x, y] de los últimos instantes del dedo
+    pintaEstela(puntos) {
+      hc.lineCap = 'round';
+      for (let i = 1; i < puntos.length; i++) {
+        const k = i / puntos.length;
+        hc.strokeStyle = `rgba(255,255,255,${0.25 + 0.7 * k})`; hc.lineWidth = 2 + 9 * k;
+        hc.beginPath(); hc.moveTo(puntos[i - 1][0], puntos[i - 1][1]); hc.lineTo(puntos[i][0], puntos[i][1]); hc.stroke();
+      }
+    },
+    pintaGotas(dt) { gotas = pasaTiempo(gotas, dt, 't', () => 0.6); gotas.forEach(g => pintaGota(g, dt)); hc.globalAlpha = 1; },
+    pintaLetreros(dt) { letreros = pasaTiempo(letreros, dt, 'n', l => l.d); letreros.forEach(pintaLetrero); },
+    pintaSudor(x, y, t) {
+      hc.fillStyle = '#8fdcff';
+      for (let i = 0; i < 3; i++) { const k = (t * 1.6 + i / 3) % 1; hc.globalAlpha = 1 - k; circulo(x + (i - 1) * 16 * (1 + k), y - 8 - 22 * k + 30 * k * k, 4.5); hc.fill(); }
+      hc.globalAlpha = 1;
+    },
+    // el texto de arriba de la práctica, con un punto por cada acierto que falta
+    pintaPractica(practica) {
+      const s = practica.estado, x = tam.ancho / 2, { hechos, total } = practica.faltan;
+      if (s.fin) return pildora(tr('¡Muy bien! Ahora con música'), x, 34, 24, '#fff', '#d3261c', 1);
+      pildora(s.paso ? tr('Desliza el dedo para partir la tapa') : tr('Toca al pez cuando la bola llegue al círculo rojo'), x, 34, 22, '#fff', '#d3261c', 1);
+      for (let i = 0; i < total; i++) { circulo(x + (i - (total - 1) / 2) * 26, 68, 8); hc.fillStyle = i < hechos ? '#ffc62e' : '#fffaf0'; hc.fill(); hc.lineWidth = 3; hc.strokeStyle = '#8f130c'; hc.stroke(); }
+    },
+    ensenaToque, ensenaCorte,
+  };
+};

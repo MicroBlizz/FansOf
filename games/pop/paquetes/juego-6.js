@@ -131,6 +131,7 @@ function ppPintaTablero(c, T, t) {
   for (let i = 0; i < T.up.length && M.pinta('burbujas'); i++) {
     const [cx, cy] = PP_MEC_DIBUJO.centro(g, T, i, t);
     if (T.mask && !T.mask[i]) continue;
+    if (PP_MEC_DIBUJO.tapa(c, T, g, i, cx, cy)) continue;   // región 6: escondida
     if (T.mec && i === PP_MEC.objeto(T.mec)) continue;   // donde está la bola o la tetera no hay burbuja   // los huecos de la forma (corazón, flor…) no llevan burbuja
     if (T.esp && T.esp[i] === PP_ESP.gigante) continue;   // región 5: la pinta entera PP_GIGANTE_DIBUJO
     const up = ppDmUpVisto(T, i);   // la de nata del duelo del jefe, como la doble (js/comun/nim/duelo-manias-pinta.js)
@@ -190,6 +191,7 @@ function ppPintaEfectos(c, t) {
   for (const s of PP_FX.saltos) { const k = Math.min(1, s.t / 0.8), y = s.y - Math.sin(k * Math.PI) * salto - k * 40; ppSlimeRepuestoOImagen(c, s.id, s.x, y, 34 + k * 16, t, 1); }
   for (const o of PP_FX.ondas) { const k = o.t / 0.45; if (pixel) { ppPintaAnillo(c, PP_CHISPAS.anillo(o.x, o.y, o.r * k, k)); continue; } c.beginPath(); c.arc(o.x, o.y, o.r * k, 0, Math.PI * 2); c.lineWidth = 10 * (1 - k); c.strokeStyle = `rgba(255,255,255,${1 - k})`; c.stroke(); }
   PP_ATAQUE_FX.pinta(c);   // estela, cositas y golpes de los ataques de los compañeros (flag 'ataques-companeros')
+  if (PP_FX.bola) PP_BOLA_NIEVE.pinta(c, t);   // la Bola de nieve del Muñeco de Nieve (js/comun/evento/bola-nieve.js)
   // el slime volando del equipo al tablero: en arco, girando y estirado en el aire
   for (const v of PP_FX.vuelos) {
     if (v.ataque) { PP_ATAQUE_FX.pintaVuelo(c, v, t); continue; }
@@ -488,7 +490,7 @@ function ppPintaHuecoEquipo(c, P, id, [x, y], t, panel) {
   c.beginPath(); c.roundRect(-44, -44, 88, 88, 18); c.fillStyle = br ? `rgba(255,214,74,${0.3 + br * 0.5})` : id ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.35)'; c.fill(); c.lineWidth = 3; c.strokeStyle = ppBordeHueco(!!id, panel); c.stroke();
   const fuera = id && P.T && P.T.lo && ppHabDescansan();   // en pesadilla los amigos no ayudan: en gris y con el sello de DESPEDIDO encima
   if (fuera) { c.globalAlpha = 0.5; c.filter = 'grayscale(1)'; }
-  if (id && !PP_FX.vuelos.some(v => v.id === id)) { ppSlimeRepuestoOImagen(c, id, 0, -4 - br * 14, 30, t, 1); ppTrajePinta(c, id, 0, -4 - br * 14, 30 * 2.1); }
+  if (id && !PP_FX.vuelos.some(v => v.id === id) && !(PP_FX.bola && PP_FX.bola.id === id)) { ppSlimeRepuestoOImagen(c, id, 0, -4 - br * 14, 30, t, 1); ppTrajePinta(c, id, 0, -4 - br * 14, 30 * 2.1); }
   c.globalAlpha = 1; c.filter = 'none';
   if (fuera) ppSelloDespedido(c, 0, 0, 92);
   c.restore();
@@ -1545,20 +1547,25 @@ const PP_GIGANTE_DIBUJO = (() => {
 })();
 
 ;
-// Fans of Pop · el DIBUJO de las mecánicas de mundo (tarea 1012): la bola de nieve y sus flechas, el aro del carrusel y la tetera con su nivel de té.
+// Fans of Pop · el DIBUJO de las mecánicas de mundo (tarea 1012): la bola de nieve y sus flechas, el aro del carrusel y la tetera con su nivel de té;
+// de la región 6 (tarea 744), las escondidas, los números de los expedientes, las cerradas atenuadas y el destello al destaparse.
 // Con los dibujos de Yoshi (mec-bola, mec-tetera, mec-carrusel) si han llegado; si no, pintados aquí. Las reglas, en mundos/mecanicas/mecanicas.js.
 // Lo llaman ppPintaTablero (pintar.js: pinta y centro) y ppFxToque (efectos.js: toque).
 'use strict';
 const PP_MEC_DIBUJO = (() => {
   const RODAR = 0.4, GIRAR = 0.35, CHORRO = 0.7, TE = '#d9962f', BORDE = '#7a4a8a';
+  const DESTAPAR = 0.6, TINTA = '#4a2a6a';
   let anim = null;   // la última animación: { e, tipo, desde, celdas, t0 } (t0 se pone al pintarla)
+  let brillo = null;   // las casillas recién destapadas o abiertas: { e, celdas, t0 }
   const avance = (e, tipo, t, dura) => {
     if (!anim || anim.e !== e || anim.tipo !== tipo) return 1;
     if (anim.t0 === null) anim.t0 = t;
     return Math.min(1, (t - anim.t0) / dura);
   };
+  function destapa(T, celdas) { if (T.mec && celdas.length) brillo = { e: T.mec, celdas, t0: null }; }
   function toque(T, r) {
     const e = T.mec; if (!e) return;
+    if (r.destapadas) destapa(T, r.destapadas);
     if (r.camino) anim = { e, tipo: 'rueda', desde: r.desde, t0: null };
     else if (r.chorro !== null) anim = { e, tipo: 'chorro', fila: r.chorro, t0: null };
     else if (r.gira) anim = { e, tipo: 'gira', t0: null };
@@ -1657,13 +1664,49 @@ const PP_MEC_DIBUJO = (() => {
     for (let k = 0; k < 6; k++) disco(c, ax + (punta - ax) * (k + 0.5) / 6, ay - g.celda * (0.4 + f * 1.2 + (k % 2) * 0.3), g.celda * 0.16, 'rgba(255,255,255,0.7)');
     c.restore();
   }
-  function pinta(c, T, g, t) {
-    const e = T.mec; if (!e) return;
-    if (e.tipo === 'bola') bola(c, T, g, t);
-    else if (e.tipo === 'carrusel') aro(c, T, g, t);
-    else { tetera(c, T, g, t); chorro(c, T, g, t); }
+  // una escondida: en vez de burbuja, un hueco con el borde a trazos (true: no pintes la burbuja)
+  function tapa(c, T, g, i, x, y) {
+    if (!T.mec || !T.mec.ocultas || !T.mec.ocultas.includes(i)) return false;
+    const r = g.celda * 0.4;
+    c.save();
+    disco(c, x, y, r, 'rgba(70,40,100,0.22)');
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.setLineDash([r * 0.55, r * 0.35]); c.lineCap = 'round';
+    c.lineWidth = r * 0.3; c.strokeStyle = '#fff'; c.stroke(); c.lineWidth = r * 0.14; c.strokeStyle = TINTA; c.stroke();
+    c.restore();
+    return true;
   }
-  return Object.freeze({ pinta, centro, toque });
+  // los expedientes: cada numerada lleva su número bien grande; las cerradas van atenuadas
+  function numeros(c, T, g, t) {
+    const e = T.mec, cerradas = PP_MEC.cerradas(e, T.up);
+    e.nums.forEach((i, k) => {
+      if (!T.up[i]) return;
+      const [x, y] = ppCentro(g, i), cerrada = cerradas.includes(i), late = cerrada ? 1 : 1 + 0.08 * Math.sin(t * 5), r = g.celda * 0.66 * late;
+      c.save();
+      if (cerrada) disco(c, x, y, g.celda * 0.5, 'rgba(60,45,80,0.55)');
+      disco(c, x, y, r, cerrada ? '#cfc6da' : '#ffd64a', cerrada ? '#6a5a7a' : TINTA);
+      c.font = `700 ${Math.round(r * 1.55)}px ${PP_FUENTE}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = cerrada ? '#5a4a6a' : TINTA; c.fillText(String(k + 1), x, y + r * 0.08);
+      c.restore();
+    });
+  }
+  // al destapar (o abrir): un aro que crece y se apaga
+  function destello(c, T, g, t) {
+    if (!brillo || brillo.e !== T.mec) return;
+    if (brillo.t0 === null) brillo.t0 = t;
+    const f = (t - brillo.t0) / DESTAPAR; if (f >= 1) { brillo = null; return; }
+    c.save(); c.globalAlpha = 1 - f;
+    for (const i of brillo.celdas) {
+      const [x, y] = ppCentro(g, i), r = g.celda * (0.35 + f * 0.8);
+      c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.lineWidth = g.celda * 0.22; c.strokeStyle = '#fff'; c.stroke(); c.lineWidth = g.celda * 0.1; c.strokeStyle = '#ffd64a'; c.stroke();
+    }
+    c.restore();
+  }
+  const PINTA = {
+    bola, carrusel: aro, tetera: (c, T, g, t) => { tetera(c, T, g, t); chorro(c, T, g, t); },
+    camuflaje: destello, orden: (c, T, g, t) => { numeros(c, T, g, t); destello(c, T, g, t); },
+  };
+  function pinta(c, T, g, t) { if (T.mec) PINTA[T.mec.tipo](c, T, g, t); }
+  return Object.freeze({ pinta, centro, toque, tapa, destapa });
 })();
 
 ;
@@ -3790,6 +3833,7 @@ function ppVentanaRanking(tab) {
   if (!ppRankTabs().some(([k]) => k === PP_RANK.tab)) PP_RANK.tab = 'estrellas';
   ppSubeMarcas();
   const t = ppAbre(`<h2>${tr('Ranking mundial')}</h2>`, true);
+  t.classList.add('pp-rank-pantalla');   // a pantalla completa (tarea 1023; Pepins, 27-12-2026), como la de Memoria
   const tabs = document.createElement('div'); tabs.className = 'pp-tabs';
   for (const [k, txt] of ppRankTabs()) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'pp-tab' + (PP_RANK.tab === k ? ' pp-on' : ''); b.textContent = tr(txt);
@@ -3810,14 +3854,23 @@ function ppVentanaRankingReto(dia, volver) {
   ppBotonVolver(t, volver, { tema: 'ranking' });
   ppRankLista(caja, 'hoy:' + dia, tr('rondas'), '');
 }
-// la lista `k` en `caja` (de lo ya pedido o del servidor): los 50 primeros, tu fila y los participantes en `unidad`, con `nota` debajo
+// el podio de los 3 primeros (tarea 1023): 2.º, 1.º y 3.º, cada escalón con su compañero encima, que cae y se queda botando; sin jugador, el escalón queda vacío
+const PP_RANK_PODIO = [[2, 'bunny'], [1, 'lola'], [3, 'copito']];
+function ppRankPodio(tres) {
+  return '<div class="pp-podio">' + PP_RANK_PODIO.map(([n, id]) => {
+    const f = tres[n - 1];
+    return `<div class="pp-escalon pp-e${n}${f && f.yo ? ' pp-yo' : ''}">${f ? ppViaDibujoHtml(id, n === 1 ? 84 : 68) : ''}<i>${n}</i>`
+      + `<span>${f ? ppEsc(f.nombre || '') : ''}</span><b>${f ? Number(f.puntos).toLocaleString() : ''}</b></div>`;
+  }).join('') + '</div>';
+}
+const ppRankFila = f => `<div class="pp-rfila pp-rk${f.yo ? ' pp-yo' : ''}"><i>${f.puesto}.</i><span>${ppEsc(f.nombre || '')}</span><b>${Number(f.puntos).toLocaleString()}</b></div>`;
+// la lista `k` en `caja` (de lo ya pedido o del servidor): el podio de los 3 primeros, las filas hasta el 50, tu fila y los participantes en `unidad`, con `nota` debajo
 function ppRankLista(caja, k, unidad, nota) {
   caja.dataset.k = k;   // si mientras carga se abre otra lista en esta caja, la respuesta vieja no se pinta
   const pinta = d => {
     if (!caja.isConnected || caja.dataset.k !== k) return;
     if (!d.lista.length) { caja.innerHTML = `<p class="pp-sub">${tr('Todavía no hay nadie: ¡abre tú el ranking!')}</p>`; return; }
-    const fila = f => `<div class="pp-rfila${f.yo ? ' pp-yo' : ''}"><i class="pp-p${Math.min(4, f.puesto)}">${f.puesto}</i><span>${ppEsc(f.nombre || '')}</span><b>${Number(f.puntos).toLocaleString()}</b></div>`;
-    caja.innerHTML = d.lista.map(fila).join('') + (d.yo && d.yo.puesto > 50 ? `<div class="pp-rpuntos">…</div>${fila(d.yo)}` : '')
+    caja.innerHTML = ppRankPodio(d.lista.slice(0, 3)) + d.lista.slice(3).map(ppRankFila).join('') + (d.yo && d.yo.puesto > 50 ? `<div class="pp-rpuntos">…</div>${ppRankFila(d.yo)}` : '')
       + (d.lista.length < 8 ? `<p class="pp-sub pp-hueco">${tr('¡Aún cabe gente!')}</p>` : '')   // la lista tiene alto fijo (tarea 462): el hueco no queda vacío
       + `<p class="pp-sub"><small>${d.yo ? '' : tr('Juega para salir aquí.') + ' '}${tr('{n} participantes · en {u}', { n: d.total, u: unidad })}${nota}</small></p>`;
   };

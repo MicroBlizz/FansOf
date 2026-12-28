@@ -2,9 +2,11 @@
    Salen de pop.css (tarea 716, ADR 285): se cargan justo detrás para que el orden de las reglas no cambie. */
 /* MI PERFIL (tarea #41; js/comun/coleccion/pantalla-perfil.js): el botón del menú, el panel de arriba, las pestañas en dos filas y la lista de cosas */
 /* grande, con su marco (Pepins, 10-12-2026, tarea 797: «es muy pequeña y no se ve nada, como la de memoria»): todo el alto, y la lista crece hasta abajo */
-.pp-tarjeta.pp-pf-grande { height: 100%; max-height: none; overflow: hidden; }
+.pp-tarjeta.pp-pf-grande { position: relative; height: 100%; max-height: none; }
 .pp-pf-grande > * { flex-shrink: 0; }
-.pp-pf-grande .pp-pf-lista { flex: 1 1 0; min-height: 0; max-height: none; grid-auto-rows: max-content; align-content: start; }
+.pp-pf-grande .pp-pf-lista { overflow: visible; max-height: none; grid-auto-rows: max-content; align-content: start; }
+/* las pestañas se quedan arriba al deslizar (su `top` lo pone ppPfColoca) y tapan lo que pasa por detrás */
+.pp-pf-fijo { position: sticky; z-index: 4; align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 6px 0; margin: -6px 0; background: var(--pp-crema); }
 .pp-pf-arriba { display: flex; gap: 12px; align-items: center; width: 100%; }
 .pp-pf-panel { flex: none; }
 .pp-pf-resumen { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; align-items: center; color: #7a3a7a; }

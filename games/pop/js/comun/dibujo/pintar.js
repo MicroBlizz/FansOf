@@ -130,6 +130,7 @@ function ppPintaTablero(c, T, t) {
   for (let i = 0; i < T.up.length && M.pinta('burbujas'); i++) {
     const [cx, cy] = PP_MEC_DIBUJO.centro(g, T, i, t);
     if (T.mask && !T.mask[i]) continue;
+    if (PP_MEC_DIBUJO.tapa(c, T, g, i, cx, cy)) continue;   // región 6: escondida
     if (T.mec && i === PP_MEC.objeto(T.mec)) continue;   // donde está la bola o la tetera no hay burbuja   // los huecos de la forma (corazón, flor…) no llevan burbuja
     if (T.esp && T.esp[i] === PP_ESP.gigante) continue;   // región 5: la pinta entera PP_GIGANTE_DIBUJO
     const up = ppDmUpVisto(T, i);   // la de nata del duelo del jefe, como la doble (js/comun/nim/duelo-manias-pinta.js)
@@ -189,6 +190,7 @@ function ppPintaEfectos(c, t) {
   for (const s of PP_FX.saltos) { const k = Math.min(1, s.t / 0.8), y = s.y - Math.sin(k * Math.PI) * salto - k * 40; ppSlimeRepuestoOImagen(c, s.id, s.x, y, 34 + k * 16, t, 1); }
   for (const o of PP_FX.ondas) { const k = o.t / 0.45; if (pixel) { ppPintaAnillo(c, PP_CHISPAS.anillo(o.x, o.y, o.r * k, k)); continue; } c.beginPath(); c.arc(o.x, o.y, o.r * k, 0, Math.PI * 2); c.lineWidth = 10 * (1 - k); c.strokeStyle = `rgba(255,255,255,${1 - k})`; c.stroke(); }
   PP_ATAQUE_FX.pinta(c);   // estela, cositas y golpes de los ataques de los compañeros (flag 'ataques-companeros')
+  if (PP_FX.bola) PP_BOLA_NIEVE.pinta(c, t);   // la Bola de nieve del Muñeco de Nieve (js/comun/evento/bola-nieve.js)
   // el slime volando del equipo al tablero: en arco, girando y estirado en el aire
   for (const v of PP_FX.vuelos) {
     if (v.ataque) { PP_ATAQUE_FX.pintaVuelo(c, v, t); continue; }

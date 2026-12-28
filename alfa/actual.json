@@ -1,8 +1,8 @@
 {
- "build": 2154,
- "hash": "0d71b54",
- "fecha": "2026-12-28T14:38:56Z",
- "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
+ "build": 2155,
+ "hash": "f29a41c",
+ "fecha": "2026-12-28T20:17:46Z",
+ "mensaje": "Tapas: el móvil solo gira al jugar o al escribir el bar, no en los menús (tarea 1040)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

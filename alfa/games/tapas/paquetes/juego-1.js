@@ -1,4 +1,4 @@
-// Fans Of · paquete games/tapas/paquetes/juego-1.js (construir, ADR 276): 10 archivos; la tabla de líneas va en games/tapas/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/tapas/paquetes/juego-1.js (construir, ADR 276): 11 archivos; la tabla de líneas va en games/tapas/paquetes/juego-1.js.lineas.json
 // Fans Of Tapas · datos · TEXTOS: los apodos de la cuenta final (desde cuántos puntos) y lo que dice el boquerón cuando vacila.
 'use strict';
 FT.APODOS = FT.congela([
@@ -63,6 +63,22 @@ FT.RESENAS = FT.congela([
   [5, 'Mi cuñado', 'No he encontrado ninguna pega. Estoy preocupado.'],
   [5, 'El boquerón', 'Aún estoy temblando. Volveré.'],
 ]);
+
+;
+// Fans Of Tapas · dominio · VIGÍA DEL SONIDO: la canción es el reloj de la partida, así que si el audio se para hay que saberlo. Puro: cada
+// imagen se le dice si el motor está en marcha y por qué segundo va.
+'use strict';
+FT.creaVigia = (quieta = 0.12, parada = 0.5) => {
+  let ultimo = null, quieto = 0;
+  return {
+    paso(dt, enMarcha, segundo) {
+      quieto = enMarcha && segundo !== ultimo ? 0 : quieto + dt;
+      ultimo = segundo;
+    },
+    get quieto() { return quieto > quieta; },   // no avanzar el compás: el audio no corre
+    get parado() { return quieto > parada; },   // lleva así un rato: hay que pedir un toque
+  };
+};
 
 ;
 // Fans Of Tapas · dominio · CARRIL: las bolas que dicen en qué pulso hay que cortar. Cada bola es { b, n, t, pasada }: su pulso, cómo se

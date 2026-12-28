@@ -1,8 +1,8 @@
 {
- "build": 2143,
- "hash": "36d29e3",
- "fecha": "2026-12-28T02:38:14Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-b3azy7",
+ "build": 2144,
+ "hash": "7380d37",
+ "fecha": "2026-12-28T03:14:05Z",
+ "mensaje": "Resumen de novedades al día (Tapas 0.1.1)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",
@@ -41,7 +41,7 @@
   "survivors": "0.1.99",
   "swipe": "0.2.12",
   "tacticas": "0.1.83",
-  "tapas": "0.1.0",
+  "tapas": "0.1.1",
   "taxi": "0.2.29",
   "td": "0.13.115",
   "tiny": "0.1.12",

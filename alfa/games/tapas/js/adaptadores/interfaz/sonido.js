@@ -21,6 +21,9 @@ FT.creaSonido = (ruta, segundosPulso) => {
   async function carga() { pistas = await abre(descarga); inicio = primeraNota(pistas[0]); }
   const volumen = v => { const g = ctx.createGain(); g.gain.value = v; g.connect(ctx.destination); return g; };
   function suena(pista, salida, cuando, desde = 0) { const s = ctx.createBufferSource(); s.buffer = pista; s.connect(salida); s.start(cuando, desde); return s; }
+  const vigia = FT.creaVigia();   // ¿corre el audio? Sin él no hay compás
+  // el navegador puede no contestar nunca si no deja sonar: no se espera más de un momento (el juego pedirá un toque)
+  const reanuda = () => Promise.race([ctx.resume(), new Promise(ok => setTimeout(ok, 1500))]).catch(e => console.warn('Tapas: el sonido no despierta', e));
   function para() { for (const f of fuentes) f.stop(); fuentes = []; }
   // Un trozo de la canción ({ de, desde, en, dura, eco } en pulsos, de guion.sonidos()) por la base y por las palmas a la vez. Al acabar se
   // apaga en `eco` pulsos, encima del siguiente, o en un suspiro si no tiene
@@ -67,7 +70,7 @@ FT.creaSonido = (ruta, segundosPulso) => {
     // hay que llamarla desde un toque: los navegadores no dejan sonar nada antes
     async despierta(conExtras) {
       if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
-      await ctx.resume();
+      await reanuda();
       if (!pistas) await carga();
       if (conExtras && !extras) extras = await abre(baja(['mas-base', 'mas-palmas']));
     },
@@ -81,8 +84,11 @@ FT.creaSonido = (ruta, segundosPulso) => {
     // en qué pulso vamos, contando lo que tarda en oírse (y el ajuste del jugador, en milisegundos)
     pulso(dt, retraso) {
       const real = ctx.currentTime - cero;
-      suave += dt;
-      suave = Math.abs(real - suave) > 0.08 ? real : suave + (real - suave) * 0.12;   // el reloj del audio va a saltitos: se alisa
+      vigia.paso(dt, ctx.state === 'running', ctx.currentTime);
+      if (!vigia.quieto) {   // con el audio parado el compás se queda donde está
+        suave += dt;
+        suave = Math.abs(real - suave) > 0.08 ? real : suave + (real - suave) * 0.12;   // el reloj del audio va a saltitos: se alisa
+      }
       return (suave - (ctx.outputLatency || ctx.baseLatency || 0) - retraso / 1000) / segundosPulso;
     },
     toca(nombre, fuerza = 1, enPulso = null) {
@@ -90,5 +96,11 @@ FT.creaSonido = (ruta, segundosPulso) => {
       EFECTOS[nombre](enPulso === null ? ctx.currentTime : Math.max(ctx.currentTime, cero + enPulso * segundosPulso), fuerza);
     },
     pausa(si) { if (ctx) (si ? ctx.suspend() : ctx.resume()); },
+    get parado() { return !!ctx && vigia.parado; },
+    // desde un toque: despertarlo. Si dice que está en marcha pero no avanza, se apaga y se vuelve a encender
+    async sigue() {
+      if (ctx.state === 'running') await ctx.suspend();
+      await reanuda();
+    },
   };
 };

@@ -1,8 +1,8 @@
 {
- "build": 2155,
- "hash": "f29a41c",
- "fecha": "2026-12-28T20:17:46Z",
- "mensaje": "Tapas: el móvil solo gira al jugar o al escribir el bar, no en los menús (tarea 1040)",
+ "build": 2156,
+ "hash": "bfbd3dc",
+ "fecha": "2026-12-28T22:05:52Z",
+ "mensaje": "Tapas: olés sin la voz grave (tarea 1041)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

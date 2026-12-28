@@ -1,8 +1,8 @@
 {
- "build": 2150,
- "hash": "6911853",
- "fecha": "2026-12-28T06:02:48Z",
- "mensaje": "Tapas 0.2.1: la Pesadilla dura, a la web con su clasificación (SQL 356, tarea 1033)",
+ "build": 2151,
+ "hash": "2e75d2e",
+ "fecha": "2026-12-28T06:20:11Z",
+ "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

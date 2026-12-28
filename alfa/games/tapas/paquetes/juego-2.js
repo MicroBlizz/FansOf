@@ -2846,7 +2846,7 @@ FT.creaRanking = (cuenta, almacen) => {
     async pizarra(nivel) {
       await alineaBar();
       await sube();
-      const datos = await cuenta.rpc('tapas_pizarra', { p_nivel: nivel });
+      const datos = await cuenta.rpc('tapas_pizarra', { p_nivel: FT.pizarraDe(nivel) });
       return datos || { lista: [], yo: null, total: 0 };
     },
   };
@@ -3542,8 +3542,8 @@ FT.creaToques = ({ raiz, camara, reloj, activo, alTocar, alDeslizar, alResolver 
 // canción (o el de la práctica), junta los toques con las reglas y reparte lo que pasa entre el pez, el cuchillo, las tapas, los letreros
 // y el sonido. No sabe de reglas (dominio) ni de cómo se dibuja cada cosa.
 'use strict';
-FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particulas, vuelo, decorado, gracia, recortes, capa, platos, sonido, pantallas, almacen, ranking, resenas, raiz, aPrueba }) => {
-  const { cl } = FT, niveles = FT.nivelesDe(aPrueba), tam = camara.tam, aux = new THREE.Vector3();
+FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particulas, vuelo, decorado, gracia, recortes, capa, platos, sonido, pantallas, almacen, ranking, resenas, raiz }) => {
+  const { cl } = FT, niveles = FT.NIVELES, tam = camara.tam, aux = new THREE.Vector3();
   let nivel = niveles[0], guion = FT.creaGuion(R, nivel), compasDe = FT.creaCompas(R.pulso);
   const carril = FT.creaCarril(R, p => compasDe.dura(p));
   let fase = 'portada', partida = FT.creaPartida(R, carril, guion), practica = null, pulso = -1, ultimoPulso = -99, compas = 0, ultimaBurbuja = -9, antes = 0, resultado = null;
@@ -3728,14 +3728,12 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     limpia(); compasDe = FT.creaCompas(R.pulso); practica = FT.creaPractica(R, carril); fase = 'practica';
     pantallas.juega({ practica: true }); sonido.soloCompas();
   }
-  // lo que está a prueba guarda su récord aparte: que no se cuele en el de la dificultad publicada
-  const claveDe = n => (n.acelera ? n.id + '-prueba' : n.id);
   // guarda récord y jamones nada más acabar la canción; la cuenta sale después del toque de gracia
   function guardaResultado() {
-    const s = partida.estado, { records, jamones } = almacen.datos, clave = claveDe(nivel), previo = records[clave] || 0, premio = FT.jamonesDe(s, guion.bolas, R), esNuevo = s.puntos > previo;
+    const s = partida.estado, { records, jamones } = almacen.datos, clave = FT.pizarraDe(nivel.id), previo = records[clave] || 0, premio = FT.jamonesDe(s, guion.bolas, R), esNuevo = s.puntos > previo;
     const ganados = { ...jamones, [clave]: Math.max(jamones[clave] || 0, premio) }, tenia = FT.cuchillosGanados(jamones, R), nuevo = FT.cuchillosGanados(ganados, R).find(c => !tenia.includes(c));
     almacen.guarda({ ...(nuevo && { cuchillo: nuevo.id }), records: { ...records, [clave]: Math.max(previo, s.puntos) }, jamones: ganados });
-    if (!nivel.acelera) ranking.apunta(nivel.id, s.puntos, premio);   // la Pesadilla a prueba no se mezcla en la pizarra de verdad
+    ranking.apunta(FT.pizarraDe(nivel.id), s.puntos, premio);
     return { premio, cuenta: [s, Math.max(previo, s.puntos), esNuevo, premio, nuevo] };
   }
 
@@ -3754,7 +3752,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   function eligeNivel() {
     const ganados = almacen.datos.jamones;
     fase = 'portada'; gracia.limpia(); postura.descansa(); postura.ponModo('portada'); ponCuchillo();
-    pantallas.niveles(niveles.map((n, i) => ({ ...n, jamones: ganados[claveDe(n)] || 0, abierto: NUCLEO.desarrollo || FT.nivelAbierto(i, ganados, R), pide: i ? niveles[i - 1].nombre : '' })),
+    pantallas.niveles(niveles.map((n, i) => ({ ...n, jamones: ganados[FT.pizarraDe(n.id)] || 0, abierto: NUCLEO.desarrollo || FT.nivelAbierto(i, ganados, R), pide: i ? niveles[i - 1].nombre : '' })),
       async id => { ponNivel(id); await preparaMusica(); empieza(); });
   }
 
@@ -3875,7 +3873,6 @@ FT.creaTodo = raiz => {
   const objetos = FT.creaObjetos(), almacen = FT.almacen;
   const ranking = FT.creaRanking(CUENTA, almacen), logos = FT.creaLogos(objetos);
   return FT.creaJuego({
-    aPrueba: !!(NUCLEO.alfa || NUCLEO.desarrollo),   // la Pesadilla dura, hasta que tenga su pizarra: solo alfa y desarrollo (tarea 1033)
     ranking, resenas: FT.creaResenas(raiz, { ranking, logos, almacen }),
     R, L: LARGO, reloj, camara, espina, cuchillo, particulas, raiz,
     postura: FT.creaPostura(reloj),

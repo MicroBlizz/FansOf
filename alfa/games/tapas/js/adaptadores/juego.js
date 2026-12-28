@@ -222,7 +222,8 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   function alTitulo() {
     sonido.calla(); limpia(); partida = FT.creaPartida(R, carril, guion); fase = 'portada'; postura.ponModo('portada'); ponCuchillo(); pantallas.portada();
   }
-  const pausa = nuevo ? FT.creaPausa(raiz, { sonido, estado: () => ({ fase, activo: activo() }), alTitulo }) : { pausado: false, boton() {} };
+  const pausa = nuevo ? FT.creaPausa(raiz, { sonido, estado: () => ({ fase, activo: activo() }), alTitulo }) : { pausado: false, boton() {}, pon() {} };
+  if (nuevo) FT.creaTumbar(raiz, { alSalir: () => { if (activo()) pausa.pon(true); } });
 
   // ---- cada imagen
   function pasaTiempo(dt) {

@@ -27,6 +27,7 @@ FT.creaPausa = (raiz, { sonido, estado, alTitulo }) => {
     return que;
   });
   return {
+    pon,
     get pausado() { return pausado; },
     boton(si) { $('pausar').hidden = !si; },
   };

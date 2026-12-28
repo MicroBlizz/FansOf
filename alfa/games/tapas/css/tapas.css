@@ -183,3 +183,9 @@ html, body { background: #7a3b14; overscroll-behavior: none; }
 #ft-escenario #ft-seguir { background: #2f7d32; border-color: #1b521f; }
 #ft-escenario #ft-salir { background: var(--ft-naranja); border-color: var(--ft-naranja-o); }
 #ft-escenario #ft-inicio { background: #2f7d32; border-color: #1b521f; } #ft-fin .ft-pie > button { padding-inline: 18px; white-space: nowrap; }
+
+/* escribiendo con el teclado del móvil tumbado: solo la casilla y su botón, arriba */
+#ft-resenas.ft-escribiendo { align-content: start; justify-content: center; }
+#ft-resenas.ft-escribiendo > :not(.ft-pizarra:has(#ft-mibar)) { display: none; }
+#ft-resenas.ft-escribiendo .ft-pizarra { height: auto; grid-column: 1 / -1; width: min(560px, 94vw); margin-top: 4px; }
+#ft-resenas.ft-escribiendo #ft-mititulo, #ft-resenas.ft-escribiendo .ft-sellos, #ft-resenas.ft-escribiendo .ft-error:empty { display: none; }

@@ -1840,6 +1840,7 @@ const ppTituloNivel = (d, g, dif) => (d.jefe ? tr('¡Nivel jefe!') : tr('Nivel {
 // la racha, nunca por encima del tope de hoy (una partida vieja puede guardar 3 de cuando el tope era 3: tarea #353)
 const ppRachaToques = () => Math.min(SAVE.racha || 0, PP_CFG.racha.max);
 function ppMargenAlEmpezar(T, d) {
+  if (d.practica) return;   // una práctica guiada va con los toques justos de su guion: ni racha ni Nubecita (tarea 1005)
   const extra = ppRachaToques() + (ppEnEquipo('nubecita') && !ppPulsarActivo(d) ? ppFxDe('nubecita').extra : 0);   // con la nueva dificultad, Nubecita se toca
   if (extra && !d.tutorial && !d.lo) { T.limite += extra; T.extra = extra; }
 }
@@ -2153,8 +2154,8 @@ function ppPartirLineas(s, ancho, mide) {
 // del nivel que se juega, sus huecos en el panel y si en Pesadilla los amigos descansan). 
 // cuentas están en js/comun/coleccion/habilidades.js; las 11 habilidades de siempre, en js/comun/partida/partida.js.
 'use strict';
-// el equipo del modo del nivel `d`
-const ppHabEquipo = d => ppEquipoDe(ppModoDeNivel(d));
+// el equipo que ayuda en el nivel `d`: el de su modo, y nadie en una práctica guiada (ppEquipoNivel, js/comun/partida/partida.js; tarea 1005)
+const ppHabEquipo = d => ppEquipoNivel(d);
 const ppHabSuma = (d, k) => PP_HAB.suma(ppHabEquipo(d), ppFxDe, k);
 // el primero del equipo del nivel con esa habilidad (para que brille al actuar)
 const ppHabQuien = (d, k) => PP_HAB.conHab(ppHabEquipo(d), ppFxDe, k)[0] || null;

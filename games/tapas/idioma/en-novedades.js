@@ -1,6 +1,9 @@
 // Fans Of · Inglés de las notas de novedades de Fans Of Tapas (las carga la portada al abrir su ficha o Todas las novedades, ADR 261).
 'use strict';
 IDIOMA.add({
+  // 0.2.1
+  "<b>Pesadilla más dura</b>: bolas más juntas, la canción se acelera y estrena clasificación desde cero.": "<b>Tougher Nightmare</b>: notes closer together, the song speeds up and it gets a brand new ranking.",
+  "La Pesadilla anterior era una siesta. El boquerón lo ha confesado.": "The old Nightmare was a siesta. The anchovy has confessed.",
   // 0.2.0
   "<b>Opciones</b>: volumen, vibración y la barra del ritmo donde quieras.": "<b>Options</b>: volume, vibration and the rhythm bar wherever you like.",
   "<b>Guindilla trampa</b>: si la cortas pierdes el combo.": "<b>Trap chilli</b>: slice it and you lose your combo.",

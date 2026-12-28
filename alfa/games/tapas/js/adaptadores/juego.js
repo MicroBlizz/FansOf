@@ -118,7 +118,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     if (jugando()) { partida.falla(texto === 'Tarde'); pintaPuntos(); }
   }
   // sin sonido no hay compás: el juego espera y pide un toque, que es con lo que el navegador deja despertarlo
-  const toques = FT.creaToques({ raiz, camara, reloj, activo: () => activo() && !sonido.parado, alTocar, alDeslizar, alResolver });
+  const toques = FT.creaToques({ raiz, camara, reloj, activo: () => activo() && !sonido.parado && !pausa.pausado, alTocar, alDeslizar, alResolver });
 
   // ---- el toque de gracia: seis segundos para cortarlo a tu gusto, y al plato
   function rebana(...linea) {
@@ -218,8 +218,15 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
       async id => { ponNivel(id); await preparaMusica(); empieza(); });
   }
 
+  // ---- salir al título desde la pausa o desde la cuenta
+  function alTitulo() {
+    sonido.calla(); limpia(); partida = FT.creaPartida(R, carril, guion); fase = 'portada'; postura.ponModo('portada'); ponCuchillo(); pantallas.portada();
+  }
+  const pausa = nuevo ? FT.creaPausa(raiz, { sonido, estado: () => ({ fase, activo: activo() }), alTitulo }) : { pausado: false, boton() {} };
+
   // ---- cada imagen
   function pasaTiempo(dt) {
+    pausa.boton(activo());
     if (fase === 'portada') { compas += dt / R.pulso; return; }
     compas = pulso = sonido.pulso(dt, almacen.datos.retraso);
     pantallas.sigue(activo() && sonido.parado);
@@ -274,6 +281,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     const ms = ahora - antes, dt = cl(ms / 1000, 0, 0.05);   // la primera imagen puede llevar una hora anterior a la de arrancar
     antes = ahora;
     if (document.hidden) return;
+    if (pausa.pausado) { camara.pinta(); return; }   // todo quieto, hasta las burbujas
     reloj.t += dt; camara.vigila(ms);
     pasaTiempo(dt); mueveEscena(dt); pintaCapa(dt);
   }
@@ -298,7 +306,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
       return retraso;
     },
   });
-  document.addEventListener('visibilitychange', () => { if (activo()) sonido.pausa(document.hidden); });
+  document.addEventListener('visibilitychange', () => { if (activo()) sonido.pausa(document.hidden || pausa.pausado); });
   return {
     arranca() { postura.ponModo('portada'); antes = performance.now(); requestAnimationFrame(imagen); },
     get enPartida() { return activo(); },

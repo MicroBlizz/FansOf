@@ -1,4 +1,4 @@
-// Fans Of · paquete games/tapas/paquetes/juego-2.js (construir, ADR 276): 40 archivos; la tabla de líneas va en games/tapas/paquetes/juego-2.js.lineas.json
+// Fans Of · paquete games/tapas/paquetes/juego-2.js (construir, ADR 276): 41 archivos; la tabla de líneas va en games/tapas/paquetes/juego-2.js.lineas.json
 // Fans Of Tapas · adaptador · TALLER: la base de la escena 3D: el pintor de three.js, la cámara, las luces y las ayudas para hacer texturas (cv), mallas (mesh) y
 // materiales (M). `rnd` es un azar con semilla fija, para que la mesa salga siempre igual.
 'use strict';
@@ -3060,6 +3060,7 @@ FT.creaSonido = (ruta, segundosPulso) => {
       if (!pistas) return;
       EFECTOS[nombre](enPulso === null ? ctx.currentTime : Math.max(ctx.currentTime, cero + compas.en(enPulso)), fuerza);
     },
+    calla() { if (!ctx) return; para(); ctx.resume(); },   // al dejar la partida: fuera la canción
     pausa(si) { if (ctx) (si ? ctx.suspend() : ctx.resume()); },
     get parado() { return !!ctx && vigia.parado; },
     // desde un toque: despertarlo. Si dice que está en marcha pero no avanza, se apaga y se vuelve a encender
@@ -3130,7 +3131,7 @@ FT.creaPantallas = (raiz, objetos, logos) => {
       $('puntos').textContent = numero(puntos);
       $('combo').textContent = combo > 1 ? tr('Combo {n}', { n: combo }) + ' · x' + multiplo : 'x' + multiplo;
     },
-    portada() { $('niveles').hidden = true; $('menu').hidden = false; },
+    portada() { for (const p of ['niveles', 'fin', 'marca', 'saltar']) $(p).hidden = true; $('menu').hidden = false; },
     niveles(cartas, alElegir) {
       $('cartas').replaceChildren(...cartas.map(c => carta(c, alElegir)));
       $('menu').hidden = $('fin').hidden = $('marca').hidden = true; $('niveles').hidden = false;
@@ -3209,6 +3210,41 @@ FT.creaOpciones = (raiz, { almacen, sonido }) => {
   }
   aplica();
   return { abre, cierra };
+};
+
+;
+// Fans Of Tapas · adaptador · PAUSA Y ATRÁS: el botón de pausa de la partida, su pizarra (seguir o salir al título) y el atrás del móvil,
+// que core pregunta con el gancho 'atras' (core/js/sistema/atras.js). Qué hacer lo decide FT.queHaceAtras; el juego pone las acciones.
+'use strict';
+FT.creaPausa = (raiz, { sonido, estado, alTitulo }) => {
+  const $ = id => raiz.querySelector('#ft-' + id);
+  let pausado = false;
+  function pon(si) { pausado = si; $('pausa').hidden = !si; sonido.pausa(si); }
+  function sal() { pon(false); alTitulo(); }
+  $('pausar').onclick = () => pon(true);
+  $('seguir').onclick = () => pon(false);
+  $('salir').onclick = sal;
+  $('inicio').hidden = false;
+  $('inicio').onclick = sal;
+  const HAZ = {
+    cerrarOpciones: () => $('opciones-cerrar').click(),
+    cerrarResenas: () => $('cerrar').click(),
+    seguir: () => pon(false),
+    pausar: () => pon(true),
+    titulo: sal,
+    salir: () => ATRAS.sal(),
+    nada: () => {},
+  };
+  hook('atras', () => {
+    const { fase, activo } = estado();
+    const que = FT.queHaceAtras({ parado: sonido.parado && !$('sigue').hidden, opciones: !$('opciones').hidden, resenas: !$('resenas').hidden, pausa: pausado, jugando: activo, fase, fin: !$('fin').hidden, niveles: !$('niveles').hidden });
+    HAZ[que]();
+    return que;
+  });
+  return {
+    get pausado() { return pausado; },
+    boton(si) { $('pausar').hidden = !si; },
+  };
 };
 
 ;
@@ -3597,7 +3633,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     if (jugando()) { partida.falla(texto === 'Tarde'); pintaPuntos(); }
   }
   // sin sonido no hay compás: el juego espera y pide un toque, que es con lo que el navegador deja despertarlo
-  const toques = FT.creaToques({ raiz, camara, reloj, activo: () => activo() && !sonido.parado, alTocar, alDeslizar, alResolver });
+  const toques = FT.creaToques({ raiz, camara, reloj, activo: () => activo() && !sonido.parado && !pausa.pausado, alTocar, alDeslizar, alResolver });
 
   // ---- el toque de gracia: seis segundos para cortarlo a tu gusto, y al plato
   function rebana(...linea) {
@@ -3697,8 +3733,15 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
       async id => { ponNivel(id); await preparaMusica(); empieza(); });
   }
 
+  // ---- salir al título desde la pausa o desde la cuenta
+  function alTitulo() {
+    sonido.calla(); limpia(); partida = FT.creaPartida(R, carril, guion); fase = 'portada'; postura.ponModo('portada'); ponCuchillo(); pantallas.portada();
+  }
+  const pausa = nuevo ? FT.creaPausa(raiz, { sonido, estado: () => ({ fase, activo: activo() }), alTitulo }) : { pausado: false, boton() {} };
+
   // ---- cada imagen
   function pasaTiempo(dt) {
+    pausa.boton(activo());
     if (fase === 'portada') { compas += dt / R.pulso; return; }
     compas = pulso = sonido.pulso(dt, almacen.datos.retraso);
     pantallas.sigue(activo() && sonido.parado);
@@ -3753,6 +3796,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     const ms = ahora - antes, dt = cl(ms / 1000, 0, 0.05);   // la primera imagen puede llevar una hora anterior a la de arrancar
     antes = ahora;
     if (document.hidden) return;
+    if (pausa.pausado) { camara.pinta(); return; }   // todo quieto, hasta las burbujas
     reloj.t += dt; camara.vigila(ms);
     pasaTiempo(dt); mueveEscena(dt); pintaCapa(dt);
   }
@@ -3777,7 +3821,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
       return retraso;
     },
   });
-  document.addEventListener('visibilitychange', () => { if (activo()) sonido.pausa(document.hidden); });
+  document.addEventListener('visibilitychange', () => { if (activo()) sonido.pausa(document.hidden || pausa.pausado); });
   return {
     arranca() { postura.ponModo('portada'); antes = performance.now(); requestAnimationFrame(imagen); },
     get enPartida() { return activo(); },

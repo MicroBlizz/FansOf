@@ -57,7 +57,7 @@ FT.creaPantallas = (raiz, objetos, logos) => {
       $('puntos').textContent = numero(puntos);
       $('combo').textContent = combo > 1 ? tr('Combo {n}', { n: combo }) + ' · x' + multiplo : 'x' + multiplo;
     },
-    portada() { $('niveles').hidden = true; $('menu').hidden = false; },
+    portada() { for (const p of ['niveles', 'fin', 'marca', 'saltar']) $(p).hidden = true; $('menu').hidden = false; },
     niveles(cartas, alElegir) {
       $('cartas').replaceChildren(...cartas.map(c => carta(c, alElegir)));
       $('menu').hidden = $('fin').hidden = $('marca').hidden = true; $('niveles').hidden = false;

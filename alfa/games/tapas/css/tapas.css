@@ -170,3 +170,16 @@ html, body { background: #7a3b14; overscroll-behavior: none; }
   #ft-escenario #ft-opciones .ft-pie button { min-height: 36px; font-size: 16px; }
   #ft-mandos, #ft-retraso-sitio, #ft-opciones .ft-pizarra { gap: 3px; }
 }
+
+/* ---- la pausa: botón arriba a la derecha (a la izquierda si la cuenta está a la derecha) y su pizarra */
+#ft-escenario #ft-pausar { position: absolute; right: max(16px, env(safe-area-inset-right)); top: 10px; display: flex; gap: 6px; align-items: center; justify-content: center; width: 48px; min-height: 48px; padding: 0; border-radius: 12px; border-bottom-width: 3px; background: var(--ft-naranja); border-color: var(--ft-naranja-o); }
+#ft-escenario #ft-pausar[hidden] { display: none; }
+#ft-pausar i { width: 6px; height: 20px; border-radius: 2px; background: #fff; pointer-events: none; }
+#ft-escenario.ft-barra-izquierda #ft-pausar { right: auto; left: max(16px, env(safe-area-inset-left)); }
+#ft-escenario.ft-barra-arriba #ft-pausar { top: auto; bottom: 70px; }
+#ft-escenario.ft-barra-derecha #ft-pausar { right: 96px; }
+#ft-pausa { background: #40150acc; z-index: 4; }
+#ft-pausa .ft-pizarra { display: flex; flex-direction: column; gap: 14px; align-items: stretch; width: min(360px, 80%); height: auto; padding: 16px; text-align: center; }
+#ft-escenario #ft-seguir { background: #2f7d32; border-color: #1b521f; }
+#ft-escenario #ft-salir { background: var(--ft-naranja); border-color: var(--ft-naranja-o); }
+#ft-escenario #ft-inicio { background: #2f7d32; border-color: #1b521f; } #ft-fin .ft-pie > button { padding-inline: 18px; white-space: nowrap; }

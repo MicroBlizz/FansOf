@@ -1,4 +1,4 @@
-// Fans Of · paquete games/tapas/paquetes/juego-1.js (construir, ADR 276): 13 archivos; la tabla de líneas va en games/tapas/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/tapas/paquetes/juego-1.js (construir, ADR 276): 14 archivos; la tabla de líneas va en games/tapas/paquetes/juego-1.js.lineas.json
 // Fans Of Tapas · datos · TEXTOS: los apodos de la cuenta final (desde cuántos puntos) y lo que dice el boquerón cuando vacila.
 'use strict';
 FT.APODOS = FT.congela([
@@ -409,4 +409,17 @@ FT.resenaDe = (nombre, nota, vez = 0, usadas = new Set()) => {
   const [, autor, texto] = suyas[i];
   usadas.add(texto);
   return { estrellas, autor, texto };
+};
+
+;
+// Fans Of Tapas · dominio · ATRÁS: qué toca hacer al pulsar el botón atrás del móvil según lo que haya delante. Puro: se le dice qué se ve.
+'use strict';
+FT.queHaceAtras = ({ parado, opciones, resenas, pausa, jugando, fase, fin, niveles }) => {
+  if (parado) return 'nada';            // el cartel de «toca para seguir» pide un toque de verdad
+  if (opciones) return 'cerrarOpciones';
+  if (resenas) return 'cerrarResenas';
+  if (pausa) return 'seguir';
+  if (jugando) return 'pausar';
+  if (fase === 'fin') return fin ? 'titulo' : 'nada';   // entre el plato y la cuenta no se corta
+  return niveles ? 'titulo' : 'salir';
 };

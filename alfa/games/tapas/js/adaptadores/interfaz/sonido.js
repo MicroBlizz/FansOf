@@ -108,6 +108,7 @@ FT.creaSonido = (ruta, segundosPulso) => {
       if (!pistas) return;
       EFECTOS[nombre](enPulso === null ? ctx.currentTime : Math.max(ctx.currentTime, cero + compas.en(enPulso)), fuerza);
     },
+    calla() { if (!ctx) return; para(); ctx.resume(); },   // al dejar la partida: fuera la canción
     pausa(si) { if (ctx) (si ? ctx.suspend() : ctx.resume()); },
     get parado() { return !!ctx && vigia.parado; },
     // desde un toque: despertarlo. Si dice que está en marcha pero no avanza, se apaga y se vuelve a encender

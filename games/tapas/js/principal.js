@@ -7,7 +7,8 @@ FT.almacen = FT.creaAlmacenLocal(AJUSTES.guardado, () => localStorage, (datos, n
   if (nuevo) CUENTA.cambio();
 });
 FT.creaTodo = raiz => {
-  const LARGO = 6.6, R = AJUSTES.reglas, reloj = { t: 0 };   // LARGO del pez; reloj: los segundos que lleva la página en marcha
+  const aPrueba = !!(NUCLEO.alfa || NUCLEO.desarrollo);   // cortar por toda la pantalla, levantar cola y cabeza y la rendición
+  const LARGO = 6.6, R = aPrueba ? FT.congela({ ...AJUSTES.reglas, gracia: FT.RENDICION.pulsos }) : AJUSTES.reglas, reloj = { t: 0 };   // LARGO del pez; reloj: los segundos que lleva la página en marcha
   const taller = FT.creaTaller(raiz.querySelector('#ft-lienzo')), { sc } = taller;
   const camara = FT.creaCamara(taller, { raiz, capa: raiz.querySelector('#ft-capa') });
   FT.creaMesa(taller);
@@ -18,6 +19,7 @@ FT.creaTodo = raiz => {
   const ranking = FT.creaRanking(CUENTA, almacen), logos = FT.creaLogos(objetos);
   return FT.creaJuego({
     ranking, resenas: FT.creaResenas(raiz, { ranking, logos, almacen }),
+    rendicion: FT.creaRendicion(taller, { espina, cuchillo }), aPrueba,
     R, L: LARGO, reloj, camara, espina, cuchillo, particulas, raiz,
     postura: FT.creaPostura(reloj),
     pez: FT.creaMovimientoPez({ pez: malla, espina, esquiva: FT.creaEsquiva(malla, cuchillo), L: LARGO }),

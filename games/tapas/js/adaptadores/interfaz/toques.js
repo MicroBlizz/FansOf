@@ -1,5 +1,6 @@
 // Fans Of Tapas · adaptador · DEDOS: distingue tocar (cortar al compás) de deslizar (partir lo que haya por el camino). Lo que alTocar deja
-// pendiente (un toque fuera de compás, un tajo del toque de gracia) no se resuelve hasta saber que no era el principio de un deslizamiento.
+// pendiente (un toque fuera de compás, un tajo del toque de gracia o un acierto) no se resuelve hasta saber que no era el principio de
+// un deslizamiento; si lo era, se llama a su `anula`, si lo tiene.
 'use strict';
 FT.creaToques = ({ raiz, camara, reloj, activo, alTocar, alDeslizar, alResolver }) => {
   const dedos = new Map(), ESPERA = 0.11, DESLIZA = 24;   // segundos y píxeles
@@ -11,7 +12,7 @@ FT.creaToques = ({ raiz, camara, reloj, activo, alTocar, alDeslizar, alResolver 
     d.pendiente = alTocar(x, y, d);   // null si ya está todo hecho
   }
   function sigue(d, x, y) {
-    if (Math.hypot(x - d.x0, y - d.y0) > DESLIZA) { d.desliza = true; d.pendiente = null; }
+    if (Math.hypot(x - d.x0, y - d.y0) > DESLIZA) { d.desliza = true; d.pendiente?.anula?.(); d.pendiente = null; }
     if (Math.hypot(x - d.x, y - d.y) < 3) return;
     if (d.desliza) alDeslizar(d, x, y);
     d.x = x; d.y = y; d.estela.push([x, y, reloj.t]);
@@ -31,6 +32,7 @@ FT.creaToques = ({ raiz, camara, reloj, activo, alTocar, alDeslizar, alResolver 
   return {
     get hay() { return dedos.size > 0; },
     paso() { for (const d of dedos.values()) if (reloj.t - d.t > ESPERA) resuelve(d); },
+    zanja() { for (const d of dedos.values()) resuelve(d); },
     estelas: () => [...dedos.values()].filter(d => d.desliza).map(d => d.estela.filter(q => reloj.t - q[2] < 0.16)),
   };
 };

@@ -2,7 +2,7 @@
 // canción (o el de la práctica), junta los toques con las reglas y reparte lo que pasa entre el pez, el cuchillo, las tapas, los letreros
 // y el sonido. No sabe de reglas (dominio) ni de cómo se dibuja cada cosa.
 'use strict';
-FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particulas, vuelo, decorado, gracia, recortes, capa, platos, sonido, pantallas, almacen, ranking, resenas, raiz }) => {
+FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particulas, vuelo, decorado, gracia, recortes, capa, platos, sonido, pantallas, almacen, ranking, resenas, raiz, rendicion, aPrueba }) => {
   const { cl } = FT, niveles = FT.NIVELES, tam = camara.tam, aux = new THREE.Vector3();
   let nivel = niveles[0], guion = FT.creaGuion(R, nivel), compasDe = FT.creaCompas(R.pulso);
   const carril = FT.creaCarril(R, p => compasDe.dura(p));
@@ -40,22 +40,25 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   const reparte = (eventos, donde) => { for (const e of eventos) AL_PASAR[e.tipo]({ ...e, ...donde }); pintaPuntos(); };
 
   // ---- cortar al compás
-  // cuánto le ha rozado el toque (0 a 1) y hasta dónde puede llegar la punta del cuchillo
+  // cuánto le ha rozado el toque (0 a 1) y en qué parte del cuerpo
   function roce(m) {
     const P = postura.P, dePie = Math.abs(Math.sin(P.yaw)) > 0.85, s = (m.x - P.x) / (L * P.len) + 0.42;
-    if (dePie) return { toca: Math.abs(m.x - P.x) < 1.4, cerca: 1 - Math.abs(m.x - P.x) / 1.9, punta: m.y + 0.35, dePie, s };
-    return { toca: s > -0.12 && s < 1.15 && m.y > P.y - 1.3, cerca: cl(1 - Math.abs(m.y - P.y) / 1.7), punta: Math.min(m.y + 0.35, P.y + 0.7), dePie, s };
+    if (dePie) return { toca: Math.abs(m.x - P.x) < 1.4, cerca: 1 - Math.abs(m.x - P.x) / 1.9, dePie, s };
+    return { toca: s > -0.12 && s < 1.15 && m.y > P.y - 1.3, cerca: cl(1 - Math.abs(m.y - P.y) / 1.7), dePie, s };
   }
-  function esquiva(m, r) {
+  function esquiva(m, r, desde) {
     const E = postura.esquiva;
     if (postura.haciendo === 'pirueta') return;
     if (r.dePie) E.baila(m.x);
+    else if (aPrueba && FT.zonaDe(r.s) === 'cola') E.alzaCola(desde);
+    else if (aPrueba && FT.zonaDe(r.s) === 'cabeza') E.alzaCabeza(desde);
     else if (r.s > 0.8) E.cola();
     else if (r.s < 0.14) E.cabeza();
     else if (Math.random() < 0.65) E.torero();
     else E.salto();
   }
-  function clava(x, punta) { cuchillo.clava(x, punta); particulas.marca(x, punta - 1.4); sonido.toca('corte'); }
+  function clava(x, punta, desde = 1) { cuchillo.clava(x, punta, desde); particulas.marca(x, punta - 1.4 * desde); sonido.toca('corte'); }
+  const golpeEn = m => FT.golpeDe(m.y, postura.P.y, Math.abs(Math.sin(postura.P.yaw)) > 0.85, aPrueba);
   function parteAdornos(x0, y0, x1, y1, dx, dy, dedo) {
     const n = decorado.corta(x0, y0, x1, y1, dx, dy, dedo);
     if (!n) return;
@@ -91,17 +94,19 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   // devuelve null si vale, o lo que hay que decirle si al final no era un deslizamiento
   function alTocar(x, y, dedo) {
     if (fase === 'gracia') return 'golpe';
-    const j = carril.juzga(pulso), m = camara.aMesa(x, y), cerca = alcanza(x, y, x, y, 0.85);
-    if (cerca.length && !j.n) { partePorElCamino(cerca.slice(0, 1), 0.05, 1, dedo); clava(m.x, Math.min(m.y + 0.3, postura.P.y - 0.9)); return null; }
+    const j = carril.juzga(pulso), m = camara.aMesa(x, y);
     if (practica && practica.estado.paso) return null;
-    const r = roce(m);
-    if (r.toca) esquiva(m, r);
-    clava(m.x, r.punta); camara.golpe(); parteAdornos(x, y, x, y, 0, 1);
+    const r = roce(m), g = golpeEn(m);
+    if (r.toca) esquiva(m, r, g.desde);
+    clava(m.x, g.punta, g.desde); camara.golpe(); parteAdornos(x, y, x, y, 0, 1);
     if (!j.n) return j.error < 0 ? 'Pronto' : 'Tarde';
     j.bola.n = j.n;
-    if (jugando()) reparte(partida.acierta(j, pulso, r.toca ? r.cerca : 0));
-    else { practica.toca(); AL_PASAR.acierto(j); }
-    return null;
+    const toque = pulso, vale = () => {
+      if (jugando()) reparte(partida.acierta(j, toque, r.toca ? r.cerca : 0));
+      else if (practica) { practica.toca(); AL_PASAR.acierto(j); }
+    };
+    // para el ritmo solo vale el toque; si el dedo acaba deslizando, la bola vuelve al carril
+    return { vale, anula: () => carril.devuelve(j.bola) };
   }
   function alDeslizar(dedo, x, y) {
     if (fase === 'gracia') { rebana(dedo.x, dedo.y, x, y, x - dedo.x0, dedo.y0 - y, dedo); return; }
@@ -110,6 +115,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     parteAdornos(dedo.x, dedo.y, x, y, dx, dy, dedo);
   }
   function alResolver(que, dedo) {
+    if (que.vale) { if (activo()) que.vale(); return; }
     if (fase === 'gracia') golpeDeGracia(dedo); else if (activo()) falla(que);
   }
   function falla(texto) {
@@ -120,12 +126,14 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   // sin sonido no hay compás: el juego espera y pide un toque, que es con lo que el navegador deja despertarlo
   const toques = FT.creaToques({ raiz, camara, reloj, activo: () => activo() && !sonido.parado && !pausa.pausado, alTocar, alDeslizar, alResolver });
 
-  // ---- el toque de gracia: seis segundos para cortarlo a tu gusto, y al plato
+  // ---- el toque de gracia: unos segundos para cortarlo a tu gusto, y al plato (a prueba: se rinde y puede salvarse)
+  let tajos = 0, cierre = 0;
   function rebana(...linea) {
     if (pulso < guion.gracia.desde) return;
     const primero = !gracia.tieso, n = gracia.corta(postura.P, compas, reloj.t, pez, ...linea);
     if (!n) return;
     sonido.toca('tajo'); vibra(primero ? [30, 30, 80] : 12); camara.golpe();
+    if (aPrueba) { rendicion.arria(); tajos++; cierre = FT.cierreDe(tajos, pulso, cierre); }
     if (!primero) return;
     capa.limpia();
     if (resultado.premio === 3) { gracia.lentamente(); sonido.toca('oleLargo', 1); recortes.confeti(60); }
@@ -136,16 +144,25 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     rebana(x0, y0, x0, y0, 0.02, 1, dedo); clava(m.x, m.y + 0.35);
   }
   function empiezaGracia() {
+    toques.zanja();   // el último toque, aún pendiente, entra en la cuenta
     resultado = guardaResultado(); fase = 'gracia';
-    carril.limpia(); postura.agotado();
-    capa.letrero(tr('¡Al plato!'), tam.ancho / 2, tam.alto * 0.24, { fondo: '#d3261c', t: 54, dura: 1.8 });
+    carril.limpia(); postura.agotado(); tajos = 0; cierre = guion.gracia.hasta;
+    if (aPrueba) rendicion.iza();
+    capa.letrero(tr(aPrueba ? '¡Se rinde!' : '¡Al plato!'), tam.ancho / 2, tam.alto * (aPrueba ? 0.84 : 0.24), { fondo: '#d3261c', t: 54, dura: 1.8 });
   }
   function sirve() {
     fase = 'fin'; sonido.toca('remate', 0.85); recortes.confeti(90);
-    if (gracia.tieso) gracia.alPlato(resultado.premio); else postura.escapa();
-    if (resultado.premio < 3) sonido.toca('oleLargo', 1);
-    setTimeout(() => pantallas.cuenta(...resultado.cuenta, almacen.datos.bar), gracia.tieso ? 4200 : 2600);
+    const salvado = aPrueba && !gracia.tieso;
+    if (gracia.tieso) gracia.alPlato(resultado.premio); else if (salvado) libera(); else postura.escapa();
+    if (resultado.premio < 3 && !salvado) sonido.toca('oleLargo', 1);
+    const espera = setTimeout(() => pantallas.cuenta(...resultado.cuenta, almacen.datos.bar), gracia.tieso || salvado ? 4200 : 2600);
+    cuenta = () => clearTimeout(espera);
   }
+  function libera() {
+    vuelo.limpia(); particulas.limpiaMarcas(); rendicion.suelta(); sonido.toca('oleLargo', 1);
+    capa.letrero(tr('¡Libre!'), tam.ancho / 2, tam.alto * 0.2, { fondo: '#1f6fb0', t: 54, dura: 3.6 });
+  }
+  let cuenta = () => {};   // cancela la cuenta que esté por salir
 
   // ---- cada pulso nuevo
   const EN_PRACTICA = {
@@ -176,7 +193,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
 
   // ---- empezar y acabar
   function limpia() {
-    gracia.limpia(); vuelo.limpia(); particulas.limpiaMarcas(); postura.descansa(); capa.limpia(); carril.limpia(); recortes.limpia();
+    cuenta(); rendicion.limpia(); gracia.limpia(); vuelo.limpia(); particulas.limpiaMarcas(); postura.descansa(); capa.limpia(); carril.limpia(); recortes.limpia();
     pulso = -1; ultimoPulso = -99; practica = null;
   }
   function empieza() {
@@ -211,7 +228,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   }
   function eligeNivel() {
     const ganados = almacen.datos.jamones;
-    fase = 'portada'; gracia.limpia(); postura.descansa(); postura.ponModo('portada'); ponCuchillo();
+    fase = 'portada'; rendicion.limpia(); gracia.limpia(); postura.descansa(); postura.ponModo('portada'); ponCuchillo();
     pantallas.niveles(niveles.map((n, i) => ({ ...n, jamones: ganados[FT.pizarraDe(n.id)] || 0, abierto: NUCLEO.desarrollo || FT.nivelAbierto(i, ganados, R), pide: i ? niveles[i - 1].nombre : '' })),
       async id => { ponNivel(id); await preparaMusica(); empieza(); });
   }
@@ -235,7 +252,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     if (b !== ultimoPulso) { ultimoPulso = b; pasaPulso(b); }
     toques.paso();
     if (jugando() && pulso >= guion.final) empiezaGracia();
-    if (fase === 'gracia' && pulso >= guion.gracia.hasta) sirve();
+    if (fase === 'gracia' && pulso >= cierre) sirve();
   }
   function burbujea() {
     const q = Math.floor(compas);
@@ -245,6 +262,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   }
   function mueveEscena(dt) {
     postura.paso(dt, partida.estado.combo);
+    rendicion.paso(dt, postura.P);
     if (gracia.tieso) gracia.paso(dt); else { pez.paso(dt, postura.P, compas, reloj.t); burbujea(); }
     const bola = carril.bolas.find(carril.viva);
     if (fase === 'portada') cuchillo.posa(dt); else cuchillo.paso(dt, bola ? bola.b - pulso : Infinity); particulas.paso(dt, cuchillo.tajo);
@@ -271,7 +289,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     if (jugando() || (practica && !practica.estado.paso)) capa.pintaCarril(carril, pulso, !!practica, dt, barra(), compasDe.dura(pulso));
     for (const o of vuelo.enteras) if (o.t.pica) capa.brasa(...camara.aPantalla(o.m.position), reloj.t);
     if (practica) pintaPractica();
-    if (fase === 'gracia' && !gracia.tieso && pulso > guion.gracia.desde + 3 && !toques.hay) capa.ensenaCorte(...camara.aPantalla(aux.set(postura.P.x, postura.P.y, 0.5)), reloj.t, tam.alto / 520);
+    if (fase === 'gracia' && !gracia.tieso && pulso > guion.gracia.desde + (aPrueba ? 1 : 3) && !toques.hay) capa.ensenaCorte(...camara.aPantalla(aux.set(postura.P.x, postura.P.y, 0.5)), reloj.t, tam.alto / 520);
     capa.pintaLetreros(dt);
     if (jugando() && combo >= 20) capa.pintaSudor(...camara.aPantalla(espina.at(0.1, 0.6, 0.3, aux)), reloj.t);
   }

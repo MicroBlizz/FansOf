@@ -283,6 +283,8 @@ IDIOMA.add({
   "Una batalla de Fans of Rumble": "A Fans of Rumble battle",
   "Una partida de Fans of Rouflage": "A Fans of Rouflage match",
   "Una carrera de Fans of Karts": "A Fans of Karts race",
+  "Una partida de Fans Of Tapas": "A Fans Of Tapas game",
+  "Corta al compás de un can-can flamenco antes de que el boquerón se te escape.": "Chop to a flamenco can-can before the anchovy gets away.",
   "CÓMO SE JUEGA": "HOW TO PLAY",
   "VER TODOS LOS JUEGOS Y PROTOTIPOS": "SEE ALL GAMES AND PROTOTYPES",
   "QUIÉNES SOMOS": "WHO WE ARE",

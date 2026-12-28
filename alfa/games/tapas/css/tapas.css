@@ -165,7 +165,7 @@ html, body { background: #7a3b14; overscroll-behavior: none; }
 #ft-mandos .ft-ajuste b { min-width: 58px; text-align: center; }
 #ft-escenario #ft-opciones .ft-ajuste button { font-size: 17px; padding-inline: 12px; background: #23395b; border-color: #0f1c33; color: #fff; }
 #ft-escenario #ft-opciones .ft-ajuste button.ft-puesto { background: var(--ft-naranja); border-color: var(--ft-naranja-o); }
-@media (max-height: 380px) {
+@media (max-height: 440px) {
   #ft-escenario #ft-opciones .ft-ajuste button { min-height: 34px; min-width: 38px; font-size: 15px; }
   #ft-escenario #ft-opciones .ft-pie button { min-height: 36px; font-size: 16px; }
   #ft-mandos, #ft-retraso-sitio, #ft-opciones .ft-pizarra { gap: 3px; }
@@ -189,3 +189,4 @@ html, body { background: #7a3b14; overscroll-behavior: none; }
 #ft-resenas.ft-escribiendo > :not(.ft-pizarra:has(#ft-mibar)) { display: none; }
 #ft-resenas.ft-escribiendo .ft-pizarra { height: auto; grid-column: 1 / -1; width: min(560px, 94vw); margin-top: 4px; }
 #ft-resenas.ft-escribiendo #ft-mititulo, #ft-resenas.ft-escribiendo .ft-sellos, #ft-resenas.ft-escribiendo .ft-error:empty { display: none; }
+#ft-escenario #ft-opciones .ft-ajuste button:disabled { opacity: .55; }

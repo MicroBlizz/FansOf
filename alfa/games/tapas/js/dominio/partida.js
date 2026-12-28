@@ -32,6 +32,7 @@ FT.creaPartida = (R, carril, guion) => {
     pierdeBola(cuantas = 1) { const tenia = s.combo > 0; s.combo = 0; s.escapadas += cuantas; return tenia; },
     quema() { s.guindillas++; s.combo = 0; },   // la guindilla trampa: se pierde el combo
     cortaTapa() { s.tapas++; return suma(R.puntos.tapa, []); },
+    golpeRedoble() { s.puntos += R.puntos.redoble; },   // zapateado: suma, sin tocar combo ni ritmo
     cortaAdornos(n) { s.puntos += R.puntos.adorno * n; },
     // varias tapas con el mismo dedo sin levantarlo
     tajo(n) { if (n < 2) return []; s.puntos += R.puntos.tajo * n; return [{ tipo: 'tajo', n }]; },

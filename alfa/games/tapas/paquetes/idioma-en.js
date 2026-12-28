@@ -33,6 +33,8 @@ IDIOMA.add({
   "Toca para seguir": "Tap to carry on", "No arranca el sonido. Toca para recargar.": "The sound won't start. Tap to reload.",
   // opciones, ritmo y guindilla
   "Opciones": "Options", "Música": "Music", "Efectos": "Effects", "Vibración": "Vibration", "Barra del ritmo": "Rhythm bar", "Abajo": "Bottom", "Arriba": "Top", "Izquierda": "Left", "Derecha": "Right", "Sí": "Yes", "No": "No", "Menos música": "Less music", "Más música": "More music", "Menos efectos": "Fewer effects", "Más efectos": "More effects", "Repetir la práctica": "Practice again", "Ritmo {n} %": "Rhythm {n}%", "A ritmo": "On beat", "¡Pica!": "Hot!",
+  // zapateado y barras
+  "¡Zapateado!": "Foot stomp!", "¡{n} golpes!": "{n} hits!", "Estilo": "Style", "Madera": "Wood", "Azulejo": "Tile", "Mantón": "Shawl", "supera {nivel}": "beat {nivel}",
   // la rendición
   "¡Se rinde!": "He gives up!", "¡Libre!": "Free!",
   // la pausa

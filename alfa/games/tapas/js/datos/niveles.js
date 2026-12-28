@@ -15,15 +15,15 @@ FT.TROZOS = (() => {
 // `patrones`: en qué pulsos de cada 8 hay que cortar, para fuerza 0, 1 y 2
 FT.NIVELES = FT.congela([
   { id: 'facil', nombre: 'Fácil', trozos: 'a1 b1 tablao b2 solo a2 tablao2 final'.split(' '),
-    patrones: [[0, 4], [0, 2, 4, 6], [0, 2, 4, 6, 7]] },
+    patrones: [[0, 4], [0, 2, 4, 6], [0, 2, 4, 6, 7]], rafagas: [{ en: 8, golpes: 2 }] },
   { id: 'normal', nombre: 'Normal', trozos: 'a1 b1 tablao b2 taconeo alegre falseta duelo solo a2 tablao2 final'.split(' '),
-    patrones: [[0, 4], [0, 2, 4, 6], [0, 2, 3, 4, 6, 7]] },
+    patrones: [[0, 4], [0, 2, 4, 6], [0, 2, 3, 4, 6, 7]], rafagas: [{ en: 4, golpes: 2 }, { en: 12, golpes: 2 }] },
   { id: 'dificil', nombre: 'Difícil', trozos: 'a1 b1 tablao b2 falseta duelo alegre solo lento b1 taconeo sube1 sube2 arpegios quieto a2 tablao2 final'.split(' '),
-    patrones: [[0, 2, 4, 6], [0, 2, 4, 6, 7], [0, 1, 2, 4, 5, 6]] },
+    patrones: [[0, 2, 4, 6], [0, 2, 4, 6, 7], [0, 1, 2, 4, 5, 6]], rafagas: [{ en: 4, golpes: 2 }, { en: 12, golpes: 3 }] },
   { id: 'pesadilla', nombre: 'Pesadilla',
     trozos: ('a1 b1 tablao b2 taconeo alegre falseta duelo solo a2 lento b2 arpegios sube1 sube2 quieto tablao b2 taconeo duelo solo lento arpegios sube1 sube2 a2 tablao2 final').split(' '),
     // la canción acaba un 15 % más rápida. `pizarra`: su clasificación en el servidor (la de antes se guarda como 'pesadilla')
-    patrones: [[0, 2, 3, 4, 6, 7], [0, 1, 2, 3, 4, 6, 7], [0, 1, 2, 3, 4, 5, 6, 7]], acelera: 1.15, pizarra: 'pesadilla2' },
+    patrones: [[0, 2, 3, 4, 6, 7], [0, 1, 2, 3, 4, 6, 7], [0, 1, 2, 3, 4, 5, 6, 7]], acelera: 1.15, pizarra: 'pesadilla2', rafagas: [{ en: 2, golpes: 3 }, { en: 8, golpes: 2 }, { en: 12, golpes: 3 }] },
 ]);
 // el nombre de un nivel en el ranking y en lo guardado
 FT.pizarraDe = id => (FT.NIVELES.find(n => n.id === id) || {}).pizarra || id;

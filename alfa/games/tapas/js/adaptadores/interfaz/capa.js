@@ -32,13 +32,15 @@ FT.creaCapa = (hc, tam, R) => {
     return { h, an, meta: [derecha ? tam.ancho - 36 : 36, (tam.alto + an) / 2 - h * 0.62], dir: [0, -1], salta: [derecha ? -1 : 1, 0] };
   }
   // segundos: lo que dura ahora un pulso (la canción puede ir más rápida)
-  function pintaCarril(carril, pulso, practica, dt, barra = 'abajo', segundos = R.pulso) {
+  // estilo y redoble: la barra nueva, a prueba (FT.pintaBarra); sin estilo, la de siempre
+  function pintaCarril(carril, pulso, practica, dt, barra = 'abajo', segundos = R.pulso, estilo = null, redoble = null) {
     const { h, an, meta, dir, salta } = sitioCarril(barra), paso = (an - h * 1.1) / R.vista;
     const en = (d, s = 0) => [meta[0] + dir[0] * d + salta[0] * s, meta[1] + dir[1] * d + salta[1] * s];
     latido = Math.max(0, latido - dt * 5);
+    const ya = carril.bolas.some(a => carril.viva(a) && Math.abs(pulso - a.b) * segundos < R.clavado);
+    if (estilo) return FT.pintaBarra(hc, estilo, { meta, dir, salta, an, h }, { carril, pulso, practica, latido, ya, redoble, vista: R.vista });
     hc.save(); hc.lineCap = 'round'; hc.lineWidth = h; hc.strokeStyle = 'rgba(70,24,10,.82)';
     hc.beginPath(); hc.moveTo(...en(-h * 0.12)); hc.lineTo(...en(an - h * 1.12)); hc.stroke(); hc.restore();
-    const ya = carril.bolas.some(a => carril.viva(a) && Math.abs(pulso - a.b) * segundos < R.clavado);
     hc.fillStyle = ya ? '#ffc62e' : '#d3261c'; circulo(meta[0], meta[1], 17 + 6 * latido); hc.fill(); hc.lineWidth = 4.5; hc.strokeStyle = '#fff'; hc.stroke();
     for (const a of carril.bolas) {
       const falta = a.b - pulso, fuerte = a.b % 4 === 0 || practica;

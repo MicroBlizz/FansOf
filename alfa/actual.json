@@ -1,8 +1,8 @@
 {
- "build": 2139,
- "hash": "a63641b",
- "fecha": "2026-12-28T00:31:32Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-2d0kfe",
+ "build": 2140,
+ "hash": "48620ea",
+ "fecha": "2026-12-28T00:59:03Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-b3azy7",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",
@@ -41,6 +41,7 @@
   "survivors": "0.1.99",
   "swipe": "0.2.12",
   "tacticas": "0.1.83",
+  "tapas": "0.1.0",
   "taxi": "0.2.29",
   "td": "0.13.115",
   "tiny": "0.1.12",

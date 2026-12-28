@@ -1,0 +1,13 @@
+{
+  "name": "Fans Of Tapas",
+  "short_name": "Tapas",
+  "description": "Corta al compás del rock flamenco mientras un boquerón muy chulo te esquiva (prototipo).",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#7a3b14",
+  "theme_color": "#7a3b14",
+  "icons": []
+}

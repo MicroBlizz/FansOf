@@ -340,6 +340,9 @@ IDIOMA.add({
   "Sátira": "Satire",
   "Eres el portero de la puerta giratoria. Abre a quien trae su papel verde, bloquea a los jetas o mándalos por los aires de una patada que tira a los de detrás como bolos. Banco, ayuntamiento, hospital, oficina de empleo y el congreso: en cada sitio se cuelan los de siempre, de todos los colores. Al final, comparte la foto de tu mejor patada.": "You are the doorman of the revolving door. Open for whoever brings their green slip, block the chancers or send them flying with a kick that knocks down the ones behind like bowling pins. Bank, town hall, hospital, job centre and parliament: everywhere the usual suspects try to sneak in, from every party colour. At the end, share the photo of your best kick.",
   "Rally": "Rally",
+  // Fans Of Tapas (tarjeta de index.html)
+  "Ritmo": "Rhythm",
+  "Tú eres el cuchillo y él, un boquerón muy flamenco que no quiere ser tapa. Corta al compás de un can-can en rock flamenco mientras te esquiva por un pelo y se burla de ti, y desliza el dedo para partir en el aire croquetas, gambas, churros y todo lo que haya en la barra. Encadena olés para llenar la mesa de farolillos y sevillanas.": "You are the knife, and he is a very flamenco anchovy who refuses to become a tapa. Chop to the beat of a flamenco rock can-can while he dodges by a whisker and mocks you, and swipe to slice croquettes, prawns, churros and everything else on the bar in mid-air. Chain olés to fill the table with paper lanterns and flamenco dancers.",
   // Fans of Pinball (tarjeta de index.html)
   "Pinball": "Pinball",
   "Criaturas": "Creatures",

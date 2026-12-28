@@ -1,0 +1,88 @@
+/* Fans Of Tapas · estilos. Aire de bar español de toda la vida: letra de rótulo, papel de cuenta y azul de azulejo; botones rojos y
+   naranjas, nada de lila ni de gris. El escenario va siempre tumbado: con el móvil de pie lo gira camara.js. */
+@font-face { font-family: 'Oleo Script'; font-weight: 300 700; font-display: swap; src: url(../fuente/oleo-script.woff2) format('woff2'); }
+:root {
+  --ft-papel: #fffdf6; --ft-tinta: #23395b; --ft-azulejo: #2b6ca3; --ft-raya: #c9b48c;
+  --ft-rojo: #d3261c; --ft-rojo-o: #8f130c; --ft-naranja: #e07a12; --ft-naranja-o: #96500a; --ft-amarillo: #ffc62e;
+  --ft-letra: 'Oleo Script', sans-serif;
+}
+html, body { background: #7a3b14; overscroll-behavior: none; }
+#ft-escenario { container-type: size; position: fixed; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; font-family: var(--ft-letra); color: var(--ft-tinta); touch-action: none; user-select: none; -webkit-user-select: none; }
+#ft-escenario canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#ft-capa { pointer-events: none; }
+
+/* ---- la cuenta de papel, arriba a la izquierda */
+#ft-marca { position: absolute; left: max(16px, env(safe-area-inset-left)); top: 10px; pointer-events: none; }
+.ft-caja { position: relative; top: -14px; min-width: 122px; background: var(--ft-papel); padding: 16px 14px 15px; transform: rotate(-2.5deg); line-height: 1.12;
+  clip-path: polygon(0 0, 100% 0, 100% 93%, 93% 100%, 86% 93%, 79% 100%, 72% 93%, 65% 100%, 58% 93%, 51% 100%, 44% 93%, 37% 100%, 30% 93%, 23% 100%, 16% 93%, 9% 100%, 0 93%); }
+.ft-caja i { display: block; font-style: normal; font-size: 13px; color: var(--ft-azulejo); border-bottom: 1.5px dashed var(--ft-raya); margin-bottom: 3px; }
+.ft-caja b { font-size: 26px; display: block; font-variant-numeric: tabular-nums; }
+.ft-caja span { font-size: 15px; color: #b3261e; }
+
+/* ---- botones */
+#ft-escenario button { font: 700 24px var(--ft-letra); color: #fff; background: var(--ft-rojo); border: 0; border-bottom: 5px solid var(--ft-rojo-o); border-radius: 18px; padding: 12px 34px; min-height: 54px; cursor: pointer; }
+#ft-escenario button:active { transform: translateY(3px); border-bottom-width: 2px; }
+#ft-escenario button:disabled { background: #c98a2a; border-color: #8a5a12; }
+#ft-escenario button:focus-visible { outline: 4px solid var(--ft-amarillo); }
+
+/* ---- la portada: el título arriba a la izquierda y toda la pantalla es el botón de jugar */
+.ft-panel { position: absolute; inset: 0; display: grid; place-items: center; }
+#ft-menu { background: radial-gradient(ellipse at 42% 50%, transparent 45%, #320e0699); color: #fff; }
+#ft-menu > p { font-size: 22px; }
+#ft-menu h1 { position: absolute; left: 6.5%; top: 8%; margin: 0; font-size: 21cqh; line-height: .86; text-align: center; transform: rotate(-5deg); color: var(--ft-rojo); -webkit-text-stroke: 3.4cqh #fff; paint-order: stroke fill; filter: drop-shadow(0 1.6cqh 0 #7c120b); }
+#ft-menu h1 small { display: block; font-size: 10cqh; -webkit-text-stroke-width: 2.4cqh; color: #1f6fb0; }
+#ft-escenario #ft-jugar { position: absolute; inset: 0; border: 0; border-radius: 0; background: none; transform: none; display: grid; align-items: end; padding: 0 0 5cqh; }
+#ft-jugar b { font-size: 9cqh; line-height: 1; text-shadow: 0 3px 0 #7c120b, 0 0 14px #0008; }
+#ft-jugar:enabled b { animation: ft-late .8s ease-in-out infinite alternate; }
+@keyframes ft-late { to { transform: scale(1.07); } }
+@media (prefers-reduced-motion: reduce) { #ft-jugar:enabled b { animation: none; } }
+#ft-escenario #ft-como { position: absolute; right: 14.5%; bottom: 5cqh; font-size: 16px; padding: 0 16px; min-height: 44px; border-radius: 12px; border-bottom-width: 3px; background: var(--ft-naranja); border-color: var(--ft-naranja-o); }
+.ft-ajuste { color: #fff; font-size: 15px; display: flex; gap: 8px; align-items: center; justify-content: center; }
+#ft-escenario .ft-ajuste button, #ft-escenario #ft-saltar { background: var(--ft-naranja); border-color: var(--ft-naranja-o); }
+#ft-escenario .ft-ajuste button { font-size: 20px; min-width: 44px; min-height: 44px; padding: 0; border-radius: 12px; border-bottom-width: 3px; }
+#ft-escenario #ft-saltar { position: absolute; right: 16px; bottom: 14px; font-size: 17px; padding: 6px 20px; min-height: 46px; }
+
+/* ---- las cuatro dificultades: cuatro cartas de papel; la cerrada, de madera oscura */
+.ft-panel[hidden] { display: none; }
+#ft-niveles { background: #40150aa6; }
+#ft-niveles > div { width: min(860px, 94%); text-align: center; }
+#ft-niveles h2 { margin: 0 0 min(12px, 2.5cqh); font-size: min(30px, 9cqh); line-height: 1; color: #fff; text-shadow: 0 3px 0 var(--ft-rojo-o); }
+#ft-cartas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; height: min(270px, 66cqh); }
+#ft-escenario .ft-carta { --c: #2f8a3e; display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-width: 0; padding: 8px 8px 10px; background: var(--ft-papel); color: var(--ft-tinta); border: 6px solid var(--c); border-radius: 10px; box-shadow: 0 6px 16px #0007; }
+#ft-escenario .ft-normal { --c: #1f7fb8; } #ft-escenario .ft-dificil { --c: #e07a12; } #ft-escenario .ft-pesadilla { --c: #a3160f; }
+.ft-carta b { font-size: min(26px, 8cqh); line-height: 1; color: var(--c); }
+.ft-carta i { font-style: normal; font-size: min(15px, 5cqh); line-height: 1.15; min-height: 2.3em; }
+.ft-dibujo { min-height: 0; height: 40%; object-fit: contain; }
+#ft-escenario .ft-carta:disabled { background: #3a120a; border-color: var(--c); }
+.ft-carta:disabled b, .ft-carta:disabled i { color: #fff3d6; }
+.ft-jamones { display: flex; justify-content: center; }
+.ft-carta .ft-jamones img { width: min(46px, 14cqh); margin: -6px 0; }
+.ft-jamones .ft-falta { opacity: 0.22; filter: sepia(1); }
+#ft-niveles .ft-pie { margin-top: min(12px, 2.5cqh); }
+#ft-escenario #ft-atras { font-size: 18px; padding: 4px 26px; min-height: 44px; background: var(--ft-naranja); border-color: var(--ft-naranja-o); }
+
+#ft-escenario #ft-cuchillo { font-size: 18px; padding: 4px 26px; min-height: 44px; }
+
+/* ---- la cuenta final */
+#ft-premio { margin: -4px 0 -2px; } #ft-premio img { width: 64px; margin: -8px 0; }
+.ft-pie { display: flex; gap: 10px; justify-content: center; }
+#ft-escenario .ft-pie > button { padding-inline: 24px; } #ft-escenario #ft-cambiar { background: var(--ft-naranja); border-color: var(--ft-naranja-o); }
+#ft-cuenta { background: var(--ft-papel); width: min(400px, 92%); max-height: 96%; padding: 14px 26px 16px; border-radius: 4px; box-shadow: 0 14px 40px #0007; transform: rotate(-1.2deg); text-align: center; border-block: 6px double var(--ft-azulejo); }
+#ft-cuenta h2 { margin: 0; font-size: 17px; color: var(--ft-azulejo); }
+#ft-apodo { font-size: 28px; font-weight: 700; line-height: 1.1; color: var(--ft-rojo); }
+#ft-nuevo { font-size: 18px; color: #c25a00; }
+#ft-lineas div { display: flex; justify-content: space-between; font-size: 16px; border-bottom: 1.5px dashed var(--ft-raya); padding: 2px 0; }
+#ft-suma { display: flex; justify-content: space-between; align-items: baseline; font-size: 20px; font-weight: 700; margin: 4px 0 8px; }
+#ft-total { font-size: 32px; }
+/* pantalla muy baja (se mide el escenario, que va siempre tumbado): las líneas en dos columnas, y «Otra ronda» siempre cabe */
+@container (max-height: 430px) {
+  #ft-cuenta { width: min(560px, 94%); padding: 8px 22px 10px; }
+  #ft-lineas { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; }
+  #ft-suma { margin: 2px 0 4px; }
+  #ft-apodo { font-size: 24px; }
+}
+@container (max-height: 330px) {
+  #ft-premio img { width: 44px; margin: -6px 0; } #ft-apodo { font-size: 20px; } #ft-total { font-size: 24px; } #ft-lineas div { font-size: 14px; }
+  #ft-escenario .ft-pie button { font-size: 19px; min-height: 44px; padding-block: 4px; }
+}
+#ft-aviso { position: absolute; inset: auto 0 0; background: #fffaf0; padding: 10px; text-align: center; font-size: 16px; }

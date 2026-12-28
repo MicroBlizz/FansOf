@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#7a3b14">
+<title>Fans Of Tapas</title>
+<meta name="description" content="Fans Of Tapas: corta al compás del rock flamenco mientras un boquerón muy chulo te esquiva y parte las tapas que saltan. Prototipo en desarrollo.">
+<meta name="robots" content="noindex">
+<script type="application/json" id="fansof-huellas">{"#paquetes":{"paquetes/juego-1.js":["js/datos/textos.js","js/datos/niveles.js","js/datos/cuchillos.js","js/dominio/carril.js","js/dominio/guion.js","js/dominio/partida.js","js/dominio/practica.js","js/dominio/premios.js"],"paquetes/juego-2.js":["js/adaptadores/escena/taller.js","js/adaptadores/escena/camara.js","js/adaptadores/escena/mesa.js","js/adaptadores/escena/decorado.js","js/adaptadores/escena/espina.js","js/adaptadores/escena/boqueron.js","js/adaptadores/escena/cuchillos.js","js/adaptadores/escena/cuchillo-forma.js","js/adaptadores/escena/particulas.js","js/adaptadores/movimiento/cuchillo.js","js/adaptadores/movimiento/esquiva.js","js/adaptadores/movimiento/postura.js","js/adaptadores/movimiento/pez.js","js/adaptadores/comida/corte.js","js/adaptadores/comida/pinturas.js","js/adaptadores/comida/clasicos.js","js/adaptadores/comida/especiales.js","js/adaptadores/comida/ingredientes.js","js/adaptadores/comida/vuelo.js","js/adaptadores/comida/trozos.js","js/adaptadores/comida/corte-decorado.js","js/adaptadores/comida/gracia.js","js/adaptadores/papel/recortar.js","js/adaptadores/papel/figuras.js","js/adaptadores/papel/objetos.js","js/adaptadores/papel/recortes.js","js/adaptadores/interfaz/almacen-local.js","js/adaptadores/interfaz/sonido.js","js/adaptadores/interfaz/pantallas.js","js/adaptadores/interfaz/capa.js","js/adaptadores/interfaz/toques.js","js/adaptadores/juego.js","js/principal.js"]},"audio/base.mp3":"91b66ab1","audio/mas-base.mp3":"70c4beff","audio/mas-palmas.mp3":"7a22cd37","audio/ole-1.mp3":"d10251de","audio/ole-2.mp3":"74854969","audio/ole-largo.mp3":"4ef9a3b8","audio/palmas.mp3":"2d604961","audio/remate.mp3":"9d70cecc","css/tapas.css":"d1ab00e6","fuente/LICENSE.txt":"7aa3e240","fuente/oleo-script.woff2":"7ccbe7b2","idioma/en-novedades.js":"b4955ef5","idioma/en.js":"650d63ae","js/adaptadores/comida/clasicos.js":"c193536f","js/adaptadores/comida/corte-decorado.js":"59ae568e","js/adaptadores/comida/corte.js":"ef9232d7","js/adaptadores/comida/especiales.js":"3c41651f","js/adaptadores/comida/gracia.js":"6a6cfa01","js/adaptadores/comida/ingredientes.js":"0d4709a5","js/adaptadores/comida/pinturas.js":"affb9fb0","js/adaptadores/comida/trozos.js":"768feadd","js/adaptadores/comida/vuelo.js":"433923ca","js/adaptadores/escena/boqueron.js":"58cc4f6b","js/adaptadores/escena/camara.js":"33bdda47","js/adaptadores/escena/cuchillo-forma.js":"3885daa2","js/adaptadores/escena/cuchillos.js":"cff43210","js/adaptadores/escena/decorado.js":"10b2afc6","js/adaptadores/escena/espina.js":"7ec1e54d","js/adaptadores/escena/mesa.js":"f8f8aecf","js/adaptadores/escena/particulas.js":"c5499748","js/adaptadores/escena/taller.js":"ccef60e3","js/adaptadores/interfaz/almacen-local.js":"8d325fef","js/adaptadores/interfaz/capa.js":"4b7b68be","js/adaptadores/interfaz/pantallas.js":"da6006a7","js/adaptadores/interfaz/sonido.js":"a6775110","js/adaptadores/interfaz/toques.js":"81b727a1","js/adaptadores/juego.js":"8dd519a8","js/adaptadores/movimiento/cuchillo.js":"37b25612","js/adaptadores/movimiento/esquiva.js":"59acb8b8","js/adaptadores/movimiento/pez.js":"7aedf40f","js/adaptadores/movimiento/postura.js":"2190820f","js/adaptadores/papel/figuras.js":"716fed17","js/adaptadores/papel/objetos.js":"2f1c6494","js/adaptadores/papel/recortar.js":"32257718","js/adaptadores/papel/recortes.js":"f92dc8bb","js/ajustes.js":"4c60fac5","js/datos/cuchillos.js":"c9755533","js/datos/niveles.js":"bfd9fb46","js/datos/textos.js":"6af01d22","js/dominio/carril.js":"f0336973","js/dominio/guion.js":"3a6d8095","js/dominio/partida.js":"39bff532","js/dominio/practica.js":"a81c1cb3","js/dominio/premios.js":"321949a0","js/ft.js":"12617049","js/novedades.js":"ca4d334b","js/principal.js":"124f6575","paquetes/juego-1.js":"21a4fda3","paquetes/juego-2.js":"7a5f5ff2"}</script>
+<script src="../../core/js/nucleo.js?v=0.1.0-a2140.48620ea"></script>
+<!-- ?v= es la versión del prototipo: súbela al cambiarlo -->
+<script>NUCLEO.estilos('../../core/css/base.css', 'css/tapas.css')</script>
+</head>
+<body>
+<div id="ft-escenario">
+  <canvas id="ft-lienzo" aria-hidden="true"></canvas>
+  <canvas id="ft-capa" aria-hidden="true"></canvas>
+  <div id="ft-marca" hidden><div class="ft-caja" id="ft-caja"><i data-tr>La cuenta</i><b id="ft-puntos">0</b><span id="ft-combo">x1</span></div></div>
+  <div id="ft-menu" class="ft-panel">
+    <h1><small>Fans Of</small> Tapas</h1>
+    <button type="button" id="ft-jugar" disabled><b data-tr>Toca para cortar</b></button>
+    <button type="button" id="ft-como" data-tr>Cómo se juega</button>
+  </div>
+  <div id="ft-niveles" class="ft-panel" hidden><div>
+    <h2 data-tr>Elige cómo de valiente eres</h2>
+    <div id="ft-cartas"></div>
+    <div class="ft-pie"><button type="button" id="ft-atras" data-tr>Volver</button><button type="button" id="ft-cuchillo"></button>
+    <div class="ft-ajuste">
+      <span data-tr>¿El sonido te llega tarde?</span>
+      <button type="button" id="ft-menos" aria-label="Menos retraso">−</button>
+      <b><span id="ft-retraso">0</span> ms</b>
+      <button type="button" id="ft-mas" aria-label="Más retraso">+</button>
+    </div></div>
+  </div></div>
+  <button type="button" id="ft-saltar" hidden data-tr>Saltar</button>
+  <div id="ft-fin" class="ft-panel" hidden><div id="ft-cuenta">
+    <h2 data-tr>Bar El Boquerón · La cuenta</h2>
+    <div id="ft-apodo"></div>
+    <div id="ft-premio" class="ft-jamones"></div>
+    <div id="ft-nuevo" hidden></div>
+    <div id="ft-lineas"></div>
+    <div id="ft-suma"><span data-tr>Total</span><span id="ft-total">0</span></div>
+    <div class="ft-pie"><button type="button" id="ft-otra" data-tr>Otra ronda</button><button type="button" id="ft-cambiar" data-tr>Dificultad</button></div>
+  </div></div>
+  <div id="ft-aviso" role="alert" hidden></div>
+</div>
+<script>
+NUCLEO.juego({
+  esperaListo: true,   // la splash de core espera a NUCLEO.listo(), que js/principal.js llama al tenerlo todo montado (ADR 091)
+  ligero: true,        // solo el idioma y lo mínimo de core: el juego lleva su récord y sus pantallas (prototipo solo para la alfa)
+  antes: ['js/ft.js', 'js/ajustes.js'],
+  idioma: { en: ['idioma/en.js'] },
+  despues: [
+    // por capas (docs/calidad/ARQUITECTURA.md): datos, dominio y adaptadores, y la composición. Contrato: docs/guia/juegos/tapas/README.md
+    'js/datos/textos.js', 'js/datos/niveles.js', 'js/datos/cuchillos.js',
+    'js/dominio/carril.js', 'js/dominio/guion.js', 'js/dominio/partida.js', 'js/dominio/practica.js', 'js/dominio/premios.js',
+    '../../core/js/vendor/three.min.js',
+    'js/adaptadores/escena/taller.js', 'js/adaptadores/escena/camara.js', 'js/adaptadores/escena/mesa.js', 'js/adaptadores/escena/decorado.js',
+    'js/adaptadores/escena/espina.js', 'js/adaptadores/escena/boqueron.js', 'js/adaptadores/escena/cuchillos.js', 'js/adaptadores/escena/cuchillo-forma.js', 'js/adaptadores/escena/particulas.js',
+    'js/adaptadores/movimiento/cuchillo.js', 'js/adaptadores/movimiento/esquiva.js', 'js/adaptadores/movimiento/postura.js', 'js/adaptadores/movimiento/pez.js',
+    'js/adaptadores/comida/corte.js', 'js/adaptadores/comida/pinturas.js', 'js/adaptadores/comida/clasicos.js', 'js/adaptadores/comida/especiales.js',
+    'js/adaptadores/comida/ingredientes.js', 'js/adaptadores/comida/vuelo.js', 'js/adaptadores/comida/trozos.js', 'js/adaptadores/comida/corte-decorado.js',
+    'js/adaptadores/comida/gracia.js',
+    'js/adaptadores/papel/recortar.js', 'js/adaptadores/papel/figuras.js', 'js/adaptadores/papel/objetos.js', 'js/adaptadores/papel/recortes.js',
+    'js/adaptadores/interfaz/almacen-local.js', 'js/adaptadores/interfaz/sonido.js', 'js/adaptadores/interfaz/pantallas.js',
+    'js/adaptadores/interfaz/capa.js', 'js/adaptadores/interfaz/toques.js', 'js/adaptadores/juego.js',
+    'js/principal.js'],
+});
+</script>
+</body>
+</html>

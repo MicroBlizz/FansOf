@@ -3542,16 +3542,16 @@ FT.creaToques = ({ raiz, camara, reloj, activo, alTocar, alDeslizar, alResolver 
 // canción (o el de la práctica), junta los toques con las reglas y reparte lo que pasa entre el pez, el cuchillo, las tapas, los letreros
 // y el sonido. No sabe de reglas (dominio) ni de cómo se dibuja cada cosa.
 'use strict';
-FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particulas, vuelo, decorado, gracia, recortes, capa, platos, sonido, pantallas, almacen, ranking, resenas, raiz, nuevo }) => {
-  const { cl } = FT, niveles = FT.nivelesDe(nuevo), tam = camara.tam, aux = new THREE.Vector3();
+FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particulas, vuelo, decorado, gracia, recortes, capa, platos, sonido, pantallas, almacen, ranking, resenas, raiz, aPrueba }) => {
+  const { cl } = FT, niveles = FT.nivelesDe(aPrueba), tam = camara.tam, aux = new THREE.Vector3();
   let nivel = niveles[0], guion = FT.creaGuion(R, nivel), compasDe = FT.creaCompas(R.pulso);
   const carril = FT.creaCarril(R, p => compasDe.dura(p));
   let fase = 'portada', partida = FT.creaPartida(R, carril, guion), practica = null, pulso = -1, ultimoPulso = -99, compas = 0, ultimaBurbuja = -9, antes = 0, resultado = null;
   const jugando = () => fase === 'jugando', activo = () => ['jugando', 'practica', 'gracia'].includes(fase);
-  const vibra = n => { if ((!nuevo || almacen.datos.vibra) && navigator.vibrate) navigator.vibrate(n); };
-  const barra = () => (nuevo ? almacen.datos.barra : 'abajo');
+  const vibra = n => { if (almacen.datos.vibra && navigator.vibrate) navigator.vibrate(n); };
+  const barra = () => almacen.datos.barra;
   const abajo = (s, fondo, t, dura) => capa.letrero(s, tam.ancho / 2, tam.alto - (barra() === 'abajo' ? 72 : 30), { fondo, t, dura, conBorde: true, canal: 'juicio' });
-  const pintaPuntos = () => { const s = partida.estado; pantallas.pintaPuntos(s.puntos, s.combo, partida.multiplo, nuevo ? FT.ritmoDe(s, R) : null); sonido.animaPalmas(s.combo); };
+  const pintaPuntos = () => { const s = partida.estado; pantallas.pintaPuntos(s.puntos, s.combo, partida.multiplo, FT.ritmoDe(s, R)); sonido.animaPalmas(s.combo); };
 
   function vacila(conTexto) {
     const cual = postura.vacila();
@@ -3699,7 +3699,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     const modo = guion.modo(b), bola = guion.bola(b);
     if (modo !== postura.modo) postura.ponModo(modo);
     if (bola !== null) carril.pon(bola);
-    if (guion.saltaTapa(b)) vuelo.lanza(false, nuevo ? FT.repartoDe(nivel.id, guion.turno(b), vuelo.tapas) : null);
+    if (guion.saltaTapa(b)) vuelo.lanza(false, FT.repartoDe(nivel.id, guion.turno(b), vuelo.tapas));
     if (guion.cambiaSitio(b) && !postura.haciendo) { postura.casa.x = (Math.random() - 0.5) * 3; postura.casa.y = (Math.random() - 0.5) * 1.8; }
     if (guion.confeti(b)) recortes.confeti(5, false);
     if (partida.estado.combo >= R.pillar.combo && guion.reverencia(b) && !postura.haciendo) postura.reverencia();   // la pista de que casi lo tienes
@@ -3762,8 +3762,8 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   function alTitulo() {
     sonido.calla(); limpia(); partida = FT.creaPartida(R, carril, guion); fase = 'portada'; postura.ponModo('portada'); ponCuchillo(); pantallas.portada();
   }
-  const pausa = nuevo ? FT.creaPausa(raiz, { sonido, estado: () => ({ fase, activo: activo() }), alTitulo }) : { pausado: false, boton() {}, pon() {} };
-  if (nuevo) FT.creaTumbar(raiz, { alSalir: () => { if (activo()) pausa.pon(true); } });
+  const pausa = FT.creaPausa(raiz, { sonido, estado: () => ({ fase, activo: activo() }), alTitulo });
+  FT.creaTumbar(raiz, { alSalir: () => { if (activo()) pausa.pon(true); } });
 
   // ---- cada imagen
   function pasaTiempo(dt) {
@@ -3828,7 +3828,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   }
 
   const practicar = async () => { ponNivel(niveles[0].id); await preparaMusica(); ensena(); };
-  if (nuevo) FT.creaOpciones(raiz, { almacen, sonido });
+  FT.creaOpciones(raiz, { almacen, sonido });
   pantallas.engancha({
     jugar: async () => { if (almacen.datos.visto) return eligeNivel(); await preparaMusica(); ensena(); },
     practicar,
@@ -3875,7 +3875,7 @@ FT.creaTodo = raiz => {
   const objetos = FT.creaObjetos(), almacen = FT.almacen;
   const ranking = FT.creaRanking(CUENTA, almacen), logos = FT.creaLogos(objetos);
   return FT.creaJuego({
-    nuevo: !!(NUCLEO.alfa || NUCLEO.desarrollo),   // lo que está a prueba: solo la alfa y el modo desarrollo (tarea 1033)
+    aPrueba: !!(NUCLEO.alfa || NUCLEO.desarrollo),   // la Pesadilla dura, hasta que tenga su pizarra: solo alfa y desarrollo (tarea 1033)
     ranking, resenas: FT.creaResenas(raiz, { ranking, logos, almacen }),
     R, L: LARGO, reloj, camara, espina, cuchillo, particulas, raiz,
     postura: FT.creaPostura(reloj),

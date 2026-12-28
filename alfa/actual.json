@@ -1,7 +1,7 @@
 {
- "build": 2148,
- "hash": "430e336",
- "fecha": "2026-12-28T04:54:42Z",
+ "build": 2149,
+ "hash": "150842d",
+ "fecha": "2026-12-28T05:19:15Z",
  "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
  "juegos": {
   "air": "0.3.0",
@@ -41,7 +41,7 @@
   "survivors": "0.1.99",
   "swipe": "0.2.12",
   "tacticas": "0.1.83",
-  "tapas": "0.1.1",
+  "tapas": "0.2.0",
   "taxi": "0.2.29",
   "td": "0.13.115",
   "tiny": "0.1.12",

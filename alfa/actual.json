@@ -1,8 +1,8 @@
 {
- "build": 2152,
- "hash": "ea5b5da",
- "fecha": "2026-12-28T10:09:32Z",
- "mensaje": "Tapas, a prueba: tocar no parte tapas y deslizar no cuenta para el ritmo (tarea 1038)",
+ "build": 2153,
+ "hash": "8799b18",
+ "fecha": "2026-12-28T14:23:14Z",
+ "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",
@@ -41,7 +41,7 @@
   "survivors": "0.1.99",
   "swipe": "0.2.12",
   "tacticas": "0.1.83",
-  "tapas": "0.2.1",
+  "tapas": "0.2.2",
   "taxi": "0.2.29",
   "td": "0.13.115",
   "tiny": "0.1.12",

@@ -1,6 +1,9 @@
 // Fans Of · Inglés de las notas de novedades de Fans Of Tapas (las carga la portada al abrir su ficha o Todas las novedades, ADR 261).
 'use strict';
 IDIOMA.add({
+  // 0.2.2
+  "<b>Ritmo sin trampas</b>: solo cuenta tocar; deslizar ya no puntúa como bola clavada, y las tapas se parten solo deslizando.": "<b>No more rhythm cheating</b>: only taps count; a swipe no longer scores as a hit, and tapas are sliced only by swiping.",
+  "El boquerón ha visto a alguien barrer la pantalla a compás. Lo ha apuntado en la pizarra de morosos.": "The anchovy saw someone sweeping the screen to the beat. Their name is now on the unpaid-tab board.",
   // 0.2.1
   "<b>Pesadilla más dura</b>: bolas más juntas, la canción se acelera y estrena clasificación desde cero.": "<b>Tougher Nightmare</b>: notes closer together, the song speeds up and it gets a brand new ranking.",
   "La Pesadilla anterior era una siesta. El boquerón lo ha confesado.": "The old Nightmare was a siesta. The anchovy has confessed.",

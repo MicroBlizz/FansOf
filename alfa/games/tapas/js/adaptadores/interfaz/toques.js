@@ -1,5 +1,5 @@
 // Fans Of Tapas · adaptador · DEDOS: distingue tocar (cortar al compás) de deslizar (partir lo que haya por el camino). Lo que alTocar deja
-// pendiente (un toque fuera de compás, un tajo del toque de gracia y, a prueba, un acierto) no se resuelve hasta saber que no era el principio de
+// pendiente (un toque fuera de compás, un tajo del toque de gracia o un acierto) no se resuelve hasta saber que no era el principio de
 // un deslizamiento; si lo era, se llama a su `anula`, si lo tiene.
 'use strict';
 FT.creaToques = ({ raiz, camara, reloj, activo, alTocar, alDeslizar, alResolver }) => {

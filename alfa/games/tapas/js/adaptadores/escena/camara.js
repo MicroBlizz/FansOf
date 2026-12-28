@@ -4,6 +4,7 @@
 'use strict';
 FT.creaCamara = ({ R, sc, cam, sol }, { raiz, capa }) => {
   const { PI, lerp } = FT, aux = new THREE.Vector3(), ray = new THREE.Raycaster(), mesa = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.5);
+  const PLATO = { y: 0.15, baja: 4.6, lejos: 10.4 };   // y al plato final
   const PORTADA = { x: -2.45, y: 0.15, lejos: 6.1 };   // adónde mira la cámara en la portada y desde qué altura
   const hc = capa.getContext('2d'), t = { ancho: 0, alto: 0, girado: false };
   let nitidez = Math.min(devicePixelRatio || 1, 1.75), retrato = 0, tiembla = 0, cuadros = 0, lentos = 0;
@@ -43,6 +44,9 @@ FT.creaCamara = ({ R, sc, cam, sol }, { raiz, capa }) => {
       const px = lerp(x, PORTADA.x, retrato), py = lerp(y, PORTADA.y, retrato);
       cam.position.set(px + salto(), py - lerp(lerp(2.65, 1, zoom), 1.95, retrato) + salto(), lerp(lerp(14.6, 5.6, zoom), PORTADA.lejos, retrato));
       cam.lookAt(px, py, lerp(0.2 * zoom, 0.3, retrato));
+    },
+    miraPlato(k) {   // de 0 a 1: se acerca al plato final
+      cam.position.set(0, lerp(-2.7, -PLATO.baja, k), lerp(14.6, PLATO.lejos, k)); cam.lookAt(0, lerp(-0.05, PLATO.y, k), 0.2 * k);
     },
     // cada 90 imágenes mira cuántas han tardado de más (en milisegundos)
     vigila(ms) {

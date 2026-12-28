@@ -1,8 +1,8 @@
 {
- "build": 2140,
- "hash": "48620ea",
- "fecha": "2026-12-28T00:59:03Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-b3azy7",
+ "build": 2141,
+ "hash": "e23bb56",
+ "fecha": "2026-12-28T01:04:05Z",
+ "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

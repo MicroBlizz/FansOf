@@ -1,8 +1,8 @@
 // Fans Of Tapas · adaptador · TOQUE DE GRACIA: al acabar la canción el boquerón se deja cortar a tu gusto. Con el primer tajo se queda tieso
 // (ojos en X y lengua fuera) y se cambia por una copia quieta de su malla, que se parte como los adornos (trozos.js). Al final los trozos,
-// tal como han quedado, se van al plato.
+// tal como han quedado, se van al plato, con su guarnición según los jamones.
 'use strict';
-FT.creaGracia = ({ sc, mesh, M, cv }, pez, trozos) => {
+FT.creaGracia = ({ sc, mesh, M, cv }, pez, trozos, guarnicion) => {
   const { cl, lerp, sm, PI } = FT, { defs, bodyM, jawM, piezas, pups, lids, lengua } = pez;
   const LENTO = 1.3, AL_PLATO = 0.7, TAMANO = 0.68;   // segundos a cámara lenta y volando al plato; a cuánto se quedan los trozos en él
   const negro = new THREE.MeshBasicMaterial({ color: '#16181c' });
@@ -25,7 +25,7 @@ FT.creaGracia = ({ sc, mesh, M, cv }, pez, trozos) => {
     return x;
   });
   const delPez = [...defs.map(([g]) => sc.children.find(m => m.geometry === g)), ...piezas, lengua], foco = new THREE.Vector3();
-  let escondidos = [], tieso = false, lento = 0, zoom = 0, vuelo = null;
+  let escondidos = [], tieso = false, lento = 0, zoom = 0, vuelo = null, mohosos = [];
 
   function ojosEnX(si) { equis.forEach((x, i) => { x.visible = si; pups[i][0].visible = !si; lids[i].forEach(q => { q.visible = !si; }); }); }
   function copiaMalla(m) {
@@ -49,11 +49,29 @@ FT.creaGracia = ({ sc, mesh, M, cv }, pez, trozos) => {
     tieso = true; foco.copy(p);
     return 1;
   }
+  // el del plato podrido: cada pintura, en verde (una copia, que las del pez son de todos)
+  function enmohece(ejes) {
+    const verdes = new Map(), verde = m => {
+      if (!verdes.has(m)) { const q = m.clone(); q.color.multiply(new THREE.Color('#8fae3e')); verdes.set(m, q); }
+      return verdes.get(m);
+    };
+    for (const e of ejes) e.traverse(m => { if (m.isMesh) m.material = Array.isArray(m.material) ? m.material.map(verde) : verde(m.material); });
+    mohosos = [...verdes.values()];
+  }
+  // adónde va cada trozo: con 3 jamones, bien colocado, tal como lo has cortado; si no, de cualquier manera
+  function sitio(e, medio, bien) {
+    const a = e.position.clone().sub(medio).multiplyScalar(TAMANO), giro = e.rotation.clone(), al = n => (Math.random() - 0.5) * n;
+    if (!bien) { a.multiplyScalar(0.8); a.x += al(0.7); a.y += al(1.3); giro.set(al(1), al(1.2), giro.z + al(2.4)); }
+    const r = Math.hypot(a.x, a.y);
+    if (r > 1.7) a.multiplyScalar(1.7 / r);
+    return { eje: e, de: e.position.clone(), a: a.setZ(bien ? 0.45 : 0.55 + Math.random() * 0.25), giraDe: e.rotation.clone(), giro };
+  }
   function vuelaAlPlato(dt) {
     vuelo.t += dt;
     const k = sm(cl(vuelo.t / AL_PLATO)), alto = Math.sin(k * PI) * 1.6;
     plato.scale.setScalar(Math.max(0.001, FT.atras(cl(vuelo.t / 0.35))));
-    for (const { eje, de, a } of vuelo.trozos) { eje.position.lerpVectors(de, a, k); eje.position.z += alto; eje.scale.setScalar(lerp(1, TAMANO, k)); }
+    guarnicion.paso(vuelo.t);
+    for (const { eje, de, a, giraDe, giro } of vuelo.trozos) { eje.rotation.set(lerp(giraDe.x, giro.x, k), lerp(giraDe.y, giro.y, k), lerp(giraDe.z, giro.z, k)); eje.position.lerpVectors(de, a, k); eje.position.z += alto; eje.scale.setScalar(lerp(1, TAMANO, k)); }
   }
   return {
     foco,
@@ -71,11 +89,12 @@ FT.creaGracia = ({ sc, mesh, M, cv }, pez, trozos) => {
     },
     // el primer tajo de una partida bordada: cámara lenta y de cerca
     lentamente() { lento = LENTO; },
-    alPlato() {
+    get servido() { return vuelo ? vuelo.t : 0; },   // segundos desde que se sirvió
+    alPlato(premio) {
       const ejes = trozos.ejes, medio = ejes.reduce((s, e) => s.add(e.position), new THREE.Vector3()).multiplyScalar(1 / ejes.length);
-      vuelo = { t: 0, trozos: ejes.map(eje => ({ eje, de: eje.position.clone(), a: eje.position.clone().sub(medio).multiplyScalar(TAMANO).setZ(0.38) })) };
-      vuelo.trozos.forEach(({ a }) => { const r = Math.hypot(a.x, a.y); if (r > 1.9) a.multiplyScalar(1.9 / r).setZ(0.38); });
-      plato.visible = true;
+      vuelo = { t: 0, trozos: ejes.map(e => sitio(e, medio, premio === 3)) };
+      if (premio === 1) enmohece(ejes);
+      guarnicion.pon(plato, premio); plato.visible = true;
     },
     paso(dt) {
       lento = Math.max(0, lento - dt);
@@ -85,7 +104,7 @@ FT.creaGracia = ({ sc, mesh, M, cv }, pez, trozos) => {
     limpia() {
       if (!tieso) return;
       trozos.limpia(); ojosEnX(false); escondidos.forEach(o => { o.visible = true; });
-      tieso = false; vuelo = null; lento = zoom = 0; plato.visible = false;
+      tieso = false; vuelo = null; lento = zoom = 0; plato.visible = false; guarnicion.quita(); mohosos.forEach(m => m.dispose()); mohosos = [];
     },
   };
 };

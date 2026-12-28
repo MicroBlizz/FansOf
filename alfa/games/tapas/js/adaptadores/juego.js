@@ -2,7 +2,7 @@
 // canción (o el de la práctica), junta los toques con las reglas y reparte lo que pasa entre el pez, el cuchillo, las tapas, los letreros
 // y el sonido. No sabe de reglas (dominio) ni de cómo se dibuja cada cosa.
 'use strict';
-FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particulas, vuelo, decorado, gracia, recortes, capa, sonido, pantallas, almacen, raiz }) => {
+FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particulas, vuelo, decorado, gracia, recortes, capa, platos, sonido, pantallas, almacen, raiz }) => {
   const { cl } = FT, carril = FT.creaCarril(R), tam = camara.tam, aux = new THREE.Vector3();
   let nivel = FT.NIVELES[0], guion = FT.creaGuion(R, nivel);
   let fase = 'portada', partida = FT.creaPartida(R, carril, guion), practica = null, pulso = -1, ultimoPulso = -99, compas = 0, ultimaBurbuja = -9, antes = 0, resultado = null;
@@ -130,9 +130,9 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   }
   function sirve() {
     fase = 'fin'; sonido.toca('remate', 0.85); recortes.confeti(90);
-    if (gracia.tieso) gracia.alPlato(); else postura.escapa();
+    if (gracia.tieso) gracia.alPlato(resultado.premio); else postura.escapa();
     if (resultado.premio < 3) sonido.toca('oleLargo', 1);
-    setTimeout(() => pantallas.cuenta(...resultado.cuenta), 2600);
+    setTimeout(() => pantallas.cuenta(...resultado.cuenta), gracia.tieso ? 4200 : 2600);
   }
 
   // ---- cada pulso nuevo
@@ -226,7 +226,8 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     if (gracia.tieso) gracia.paso(dt); else { pez.paso(dt, postura.P, compas, reloj.t); burbujea(); }
     const bola = carril.bolas.find(carril.viva);
     if (fase === 'portada') cuchillo.posa(dt); else cuchillo.paso(dt, bola ? bola.b - pulso : Infinity); particulas.paso(dt, cuchillo.tajo);
-    if (gracia.tieso) camara.mueve(dt, gracia.foco, gracia.zoom); else camara.mueve(dt, espina.at(0.13, 0, 0, aux), postura.P.zoom, fase === 'portada');
+    if (gracia.servido) camara.miraPlato(FT.sm(cl(gracia.servido / 0.7)));
+    else if (gracia.tieso) camara.mueve(dt, gracia.foco, gracia.zoom); else camara.mueve(dt, espina.at(0.13, 0, 0, aux), postura.P.zoom, fase === 'portada');
     decorado.paso(dt); vuelo.paso(fase === 'practica' ? dt * 0.6 : dt);
     camara.pinta();
   }
@@ -243,6 +244,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     const combo = partida.estado.combo;
     capa.borra();
     recortes.pinta(camara.hc, dt, cuantosRecortes(), compas, fase === 'gracia' || fase === 'fin' || (jugando() && guion.fiesta(pulso)) ? 1 : Math.min(1, combo / 30));
+    if (gracia.servido) platos.pinta(resultado.premio, gracia.servido);
     toques.estelas().forEach(capa.pintaEstela); capa.pintaGotas(dt);
     if (jugando() || (practica && !practica.estado.paso)) capa.pintaCarril(carril, pulso, !!practica, dt);
     if (practica) pintaPractica();

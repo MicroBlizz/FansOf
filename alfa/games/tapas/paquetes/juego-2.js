@@ -1,4 +1,4 @@
-// Fans Of · paquete games/tapas/paquetes/juego-2.js (construir, ADR 276): 33 archivos; la tabla de líneas va en games/tapas/paquetes/juego-2.js.lineas.json
+// Fans Of · paquete games/tapas/paquetes/juego-2.js (construir, ADR 276): 35 archivos; la tabla de líneas va en games/tapas/paquetes/juego-2.js.lineas.json
 // Fans Of Tapas · adaptador · TALLER: la base de la escena 3D: el pintor de three.js, la cámara, las luces y las ayudas para hacer texturas (cv), mallas (mesh) y
 // materiales (M). `rnd` es un azar con semilla fija, para que la mesa salga siempre igual.
 'use strict';
@@ -77,6 +77,7 @@ FT.creaTaller = lienzo => {
 'use strict';
 FT.creaCamara = ({ R, sc, cam, sol }, { raiz, capa }) => {
   const { PI, lerp } = FT, aux = new THREE.Vector3(), ray = new THREE.Raycaster(), mesa = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.5);
+  const PLATO = { y: 0.15, baja: 4.6, lejos: 10.4 };   // y al plato final
   const PORTADA = { x: -2.45, y: 0.15, lejos: 6.1 };   // adónde mira la cámara en la portada y desde qué altura
   const hc = capa.getContext('2d'), t = { ancho: 0, alto: 0, girado: false };
   let nitidez = Math.min(devicePixelRatio || 1, 1.75), retrato = 0, tiembla = 0, cuadros = 0, lentos = 0;
@@ -116,6 +117,9 @@ FT.creaCamara = ({ R, sc, cam, sol }, { raiz, capa }) => {
       const px = lerp(x, PORTADA.x, retrato), py = lerp(y, PORTADA.y, retrato);
       cam.position.set(px + salto(), py - lerp(lerp(2.65, 1, zoom), 1.95, retrato) + salto(), lerp(lerp(14.6, 5.6, zoom), PORTADA.lejos, retrato));
       cam.lookAt(px, py, lerp(0.2 * zoom, 0.3, retrato));
+    },
+    miraPlato(k) {   // de 0 a 1: se acerca al plato final
+      cam.position.set(0, lerp(-2.7, -PLATO.baja, k), lerp(14.6, PLATO.lejos, k)); cam.lookAt(0, lerp(-0.05, PLATO.y, k), 0.2 * k);
     },
     // cada 90 imágenes mira cuántas han tardado de más (en milisegundos)
     vigila(ms) {
@@ -2210,11 +2214,61 @@ FT.creaCorteDecorado = (deco, trozos, reloj) => {
 };
 
 ;
+// Fans Of Tapas · adaptador · GUARNICIÓN: lo que acompaña a los trozos en el plato final, según los jamones: moho y gusanos (1), un limón y
+// perejil (2) o corona de limones, tomates, aceitunas y perejil (3). Con 0 no hay nada: ese plato se tapa (platos-capa.js).
+'use strict';
+FT.creaGuarnicion = ({ mesh, M }) => {
+  const { PI } = FT, V = (x, y, z) => new THREE.Vector3(x, y, z), entre = (a, b) => a + (b - a) * Math.random();
+  const bola = (g, r, color, x, y, z, brillo = 0.2) => { const m = mesh(new THREE.SphereGeometry(r, 20, 14), M(color, brillo), g); m.position.set(x, y, z); return m; };
+  function limon(g, x, y, z = 0.4) {
+    const L = new THREE.Group();
+    mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.14, 36), M('#f4c81e', 0.4), L).rotation.x = PI / 2;
+    mesh(new THREE.CircleGeometry(0.43, 36), M('#fff6c4', 0.4), L, 0).position.z = 0.075;
+    for (let i = 0; i < 8; i++) mesh(new THREE.CircleGeometry(0.37, 8, (i * PI) / 4 + 0.06, PI / 4 - 0.12), M('#ffdf4d', 0.25), L, 0).position.z = 0.08;
+    L.position.set(x, y, z); L.rotation.set(0.3, 0.2, 0); g.add(L);
+  }
+  function perejil(g, x, y, giro) { const h = bola(g, 0.16, '#3f8f35', x, y, 0.32, 0.6); h.scale.set(1, 0.5, 0.25); h.rotation.z = giro; }
+  function gusano(g) {
+    const x = entre(-1.8, 1.8), y = entre(-1.5, 1.3), puntos = [0, 1, 2, 3].map(k => V(x + k * 0.16, y + 0.09 * (k % 2), 0.5 + 0.12 * (k % 2)));
+    return mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(puntos), 16, 0.06, 8), M('#f3e6bd', 0.4), g);
+  }
+  const MONTA = {
+    1(g) {
+      mesh(new THREE.CircleGeometry(1.9, 40), M('#7f9b2a', 0.15, 0, { transparent: true, opacity: 0.75 }), g, 0).position.z = 0.13;
+      for (let i = 0; i < 26; i++) bola(g, entre(0.08, 0.3), ['#5f8a2c', '#89a83a', '#3f6b34'][i % 3], entre(-1.7, 1.7), entre(-1.2, 1.2), entre(0.35, 1), 0.95).scale.z = 0.5;
+      return Array.from({ length: 7 }, () => gusano(g));
+    },
+    2(g) { limon(g, 1.7, 1.05); for (let i = 0; i < 5; i++) perejil(g, -1.8 + i * 0.2, 1.1 + 0.12 * (i % 2), i); return []; },
+    3(g) {
+      for (let i = 0; i < 9; i++) { const a = PI * (0.08 + 0.105 * i); limon(g, Math.cos(a) * 2, Math.sin(a) * 1.75 + 0.05, 0.42 + 0.02 * i); }
+      for (let i = 0; i < 8; i++) {
+        const a = -PI * (0.1 + 0.115 * i), x = Math.cos(a) * 2, y = Math.sin(a) * 1.75;
+        bola(g, 0.27, i % 2 ? '#d9281c' : '#7f9a2c', x, y, 0.45);
+        if (i % 2) perejil(g, x, y + 0.12, i); else bola(g, 0.1, '#e0301e', x + 0.05, y - 0.1, 0.68);
+      }
+      for (let i = 0; i < 24; i++) perejil(g, entre(-1.6, 1.6), entre(-1.25, 0.9), i);
+      return [];
+    },
+  };
+  let puesta = null, vivos = [];
+  function quita() {
+    if (!puesta) return;
+    puesta.parent.remove(puesta); puesta.traverse(m => { if (m.isMesh) { m.geometry.dispose(); m.material.dispose(); } });
+    puesta = null; vivos = [];
+  }
+  return {
+    pon(plato, premio) { quita(); puesta = new THREE.Group(); vivos = MONTA[premio] ? MONTA[premio](puesta) : []; plato.add(puesta); },
+    paso(t) { vivos.forEach((m, i) => { m.position.x = 0.12 * Math.sin(t * 5 + i * 2); }); },   // los gusanos se menean
+    quita,
+  };
+};
+
+;
 // Fans Of Tapas · adaptador · TOQUE DE GRACIA: al acabar la canción el boquerón se deja cortar a tu gusto. Con el primer tajo se queda tieso
 // (ojos en X y lengua fuera) y se cambia por una copia quieta de su malla, que se parte como los adornos (trozos.js). Al final los trozos,
-// tal como han quedado, se van al plato.
+// tal como han quedado, se van al plato, con su guarnición según los jamones.
 'use strict';
-FT.creaGracia = ({ sc, mesh, M, cv }, pez, trozos) => {
+FT.creaGracia = ({ sc, mesh, M, cv }, pez, trozos, guarnicion) => {
   const { cl, lerp, sm, PI } = FT, { defs, bodyM, jawM, piezas, pups, lids, lengua } = pez;
   const LENTO = 1.3, AL_PLATO = 0.7, TAMANO = 0.68;   // segundos a cámara lenta y volando al plato; a cuánto se quedan los trozos en él
   const negro = new THREE.MeshBasicMaterial({ color: '#16181c' });
@@ -2237,7 +2291,7 @@ FT.creaGracia = ({ sc, mesh, M, cv }, pez, trozos) => {
     return x;
   });
   const delPez = [...defs.map(([g]) => sc.children.find(m => m.geometry === g)), ...piezas, lengua], foco = new THREE.Vector3();
-  let escondidos = [], tieso = false, lento = 0, zoom = 0, vuelo = null;
+  let escondidos = [], tieso = false, lento = 0, zoom = 0, vuelo = null, mohosos = [];
 
   function ojosEnX(si) { equis.forEach((x, i) => { x.visible = si; pups[i][0].visible = !si; lids[i].forEach(q => { q.visible = !si; }); }); }
   function copiaMalla(m) {
@@ -2261,11 +2315,29 @@ FT.creaGracia = ({ sc, mesh, M, cv }, pez, trozos) => {
     tieso = true; foco.copy(p);
     return 1;
   }
+  // el del plato podrido: cada pintura, en verde (una copia, que las del pez son de todos)
+  function enmohece(ejes) {
+    const verdes = new Map(), verde = m => {
+      if (!verdes.has(m)) { const q = m.clone(); q.color.multiply(new THREE.Color('#8fae3e')); verdes.set(m, q); }
+      return verdes.get(m);
+    };
+    for (const e of ejes) e.traverse(m => { if (m.isMesh) m.material = Array.isArray(m.material) ? m.material.map(verde) : verde(m.material); });
+    mohosos = [...verdes.values()];
+  }
+  // adónde va cada trozo: con 3 jamones, bien colocado, tal como lo has cortado; si no, de cualquier manera
+  function sitio(e, medio, bien) {
+    const a = e.position.clone().sub(medio).multiplyScalar(TAMANO), giro = e.rotation.clone(), al = n => (Math.random() - 0.5) * n;
+    if (!bien) { a.multiplyScalar(0.8); a.x += al(0.7); a.y += al(1.3); giro.set(al(1), al(1.2), giro.z + al(2.4)); }
+    const r = Math.hypot(a.x, a.y);
+    if (r > 1.7) a.multiplyScalar(1.7 / r);
+    return { eje: e, de: e.position.clone(), a: a.setZ(bien ? 0.45 : 0.55 + Math.random() * 0.25), giraDe: e.rotation.clone(), giro };
+  }
   function vuelaAlPlato(dt) {
     vuelo.t += dt;
     const k = sm(cl(vuelo.t / AL_PLATO)), alto = Math.sin(k * PI) * 1.6;
     plato.scale.setScalar(Math.max(0.001, FT.atras(cl(vuelo.t / 0.35))));
-    for (const { eje, de, a } of vuelo.trozos) { eje.position.lerpVectors(de, a, k); eje.position.z += alto; eje.scale.setScalar(lerp(1, TAMANO, k)); }
+    guarnicion.paso(vuelo.t);
+    for (const { eje, de, a, giraDe, giro } of vuelo.trozos) { eje.rotation.set(lerp(giraDe.x, giro.x, k), lerp(giraDe.y, giro.y, k), lerp(giraDe.z, giro.z, k)); eje.position.lerpVectors(de, a, k); eje.position.z += alto; eje.scale.setScalar(lerp(1, TAMANO, k)); }
   }
   return {
     foco,
@@ -2283,11 +2355,12 @@ FT.creaGracia = ({ sc, mesh, M, cv }, pez, trozos) => {
     },
     // el primer tajo de una partida bordada: cámara lenta y de cerca
     lentamente() { lento = LENTO; },
-    alPlato() {
+    get servido() { return vuelo ? vuelo.t : 0; },   // segundos desde que se sirvió
+    alPlato(premio) {
       const ejes = trozos.ejes, medio = ejes.reduce((s, e) => s.add(e.position), new THREE.Vector3()).multiplyScalar(1 / ejes.length);
-      vuelo = { t: 0, trozos: ejes.map(eje => ({ eje, de: eje.position.clone(), a: eje.position.clone().sub(medio).multiplyScalar(TAMANO).setZ(0.38) })) };
-      vuelo.trozos.forEach(({ a }) => { const r = Math.hypot(a.x, a.y); if (r > 1.9) a.multiplyScalar(1.9 / r).setZ(0.38); });
-      plato.visible = true;
+      vuelo = { t: 0, trozos: ejes.map(e => sitio(e, medio, premio === 3)) };
+      if (premio === 1) enmohece(ejes);
+      guarnicion.pon(plato, premio); plato.visible = true;
     },
     paso(dt) {
       lento = Math.max(0, lento - dt);
@@ -2297,7 +2370,7 @@ FT.creaGracia = ({ sc, mesh, M, cv }, pez, trozos) => {
     limpia() {
       if (!tieso) return;
       trozos.limpia(); ojosEnX(false); escondidos.forEach(o => { o.visible = true; });
-      tieso = false; vuelo = null; lento = zoom = 0; plato.visible = false;
+      tieso = false; vuelo = null; lento = zoom = 0; plato.visible = false; guarnicion.quita(); mohosos.forEach(m => m.dispose()); mohosos = [];
     },
   };
 };
@@ -2862,6 +2935,103 @@ FT.creaCapa = (hc, tam, R) => {
 };
 
 ;
+// Fans Of Tapas · adaptador · LA CAPA DE LOS PLATOS: lo que se dibuja en 2D sobre el plato final, según los jamones: censurado (0, a cuadros y
+// precintado), podrido (1, tufo y moscas), normal (2, solo su letrero) y perfecto (3, rayos, bengalas y destellos).
+'use strict';
+FT.creaCapaPlatos = (hc, tam, lienzo) => {
+  const { PI } = FT, LETRA = '"Oleo Script"', CUADRO = 15;   // el tamaño de los cuadros del censurado
+  const BASE = 420;   // el alto de pantalla para el que están puestas las medidas
+  const entre = (a, b) => a + (b - a) * Math.random(), lista = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+  const moscas = lista(19, () => ({ x: entre(-0.46, 0.46), y: entre(-0.42, 0.34), k: entre(0.8, 1.9), f: entre(0, 7), v: entre(1.5, 3) }));
+  const brillos = lista(14, () => ({ x: entre(-0.4, 0.4), y: entre(-0.4, 0.36), r: entre(8, 18), f: entre(0, 7) }));
+  const mini = document.createElement('canvas');
+  let W = 0;   // el ancho de la pantalla en esas medidas; el centro es (0, 0)
+
+  // dibuja `f` con el origen en (x, y), girado y a escala, y lo deja todo como estaba
+  function en(x, y, giro, escala, f) { hc.save(); hc.translate(x, y); hc.rotate(giro); hc.scale(escala, escala); f(); hc.restore(); }
+  function letrero(s, x, y, alto, tinta, borde, giro, late) {
+    en(x, y, giro, late, () => {
+      hc.font = `700 ${alto}px ${LETRA}`; hc.textAlign = 'center'; hc.textBaseline = 'middle'; hc.lineJoin = 'round';
+      hc.lineWidth = alto * 0.24; hc.strokeStyle = borde; hc.strokeText(s, 0, 0); hc.fillStyle = tinta; hc.fillText(s, 0, 0);
+    });
+  }
+  function aCuadros() {
+    const w = Math.ceil(W / CUADRO), h = Math.ceil(BASE / CUADRO), g = mini.getContext('2d');
+    mini.width = w; mini.height = h; g.drawImage(lienzo, 0, 0, w, h);
+    hc.save(); hc.beginPath(); hc.ellipse(0, -12, 222, 172, 0, 0, 2 * PI); hc.clip();
+    hc.imageSmoothingEnabled = false; hc.drawImage(mini, -W / 2, -BASE / 2, W, BASE); hc.restore();
+  }
+  function precinto(y, giro, texto, k) {
+    en((1 - k) * W * Math.sign(giro), y, giro, 1, () => {
+      hc.fillStyle = '#ffc81e'; hc.fillRect(-W, -23, 2 * W, 46); hc.fillStyle = '#17130d';
+      for (let x = -W; x < W; x += 46) for (const l of [-23, 14]) { hc.beginPath(); hc.moveTo(x, l); hc.lineTo(x + 16, l); hc.lineTo(x + 6, l + 9); hc.lineTo(x - 10, l + 9); hc.fill(); }
+      hc.font = `700 25px ${LETRA}`; hc.textAlign = 'center'; hc.textBaseline = 'middle';
+      const paso = hc.measureText(texto).width + 34;
+      for (let i = -3; i <= 3; i++) hc.fillText(texto, i * paso, 1);
+    });
+  }
+  function sello(k) {
+    en(0, -4, -0.09, 2.2 - 1.2 * k, () => {
+      const texto = tr('CENSURADO'); hc.globalAlpha = k; hc.font = `700 72px ${LETRA}`; hc.textAlign = 'center'; hc.textBaseline = 'middle';
+      const w = hc.measureText(texto).width / 2 + 26;
+      hc.fillStyle = '#fff'; hc.fillRect(-w - 8, -52, 2 * w + 16, 104); hc.fillStyle = '#d3261c'; hc.fillRect(-w, -44, 2 * w, 88); hc.fillStyle = '#fff'; hc.fillText(texto, 0, 3);
+    });
+  }
+  function tufo(t) {
+    hc.lineCap = 'round';
+    for (let i = 0; i < 6; i++) for (const [ancho, color] of [[26, 'rgba(120,150,20,.35)'], [13, 'rgba(190,215,60,.75)']]) {
+      hc.lineWidth = ancho; hc.strokeStyle = color; hc.beginPath();
+      for (let k = 0; k < 40; k++) hc.lineTo(-200 + i * 80 + Math.sin(k * 0.33 + i * 1.7 + t * 4) * 16, 20 - k * 6.2);
+      hc.stroke();
+    }
+  }
+  function mosca({ x, y, k, f, v }, t) {
+    en(x * W + 26 * Math.sin(t * v + f), y * BASE + 18 * Math.cos(t * v * 1.4 + f), 0.6 * Math.sin(t * v + f), k, () => {
+      hc.fillStyle = 'rgba(225,240,250,.85)';
+      for (const l of [-1, 1]) { hc.beginPath(); hc.ellipse(l * 7, -5, 8, 1.5 + 3 * Math.abs(Math.sin(t * 60 + f)), l * -0.5, 0, 2 * PI); hc.fill(); }
+      hc.fillStyle = '#17181c'; hc.beginPath(); hc.ellipse(0, 1, 5, 7.5, 0, 0, 2 * PI); hc.fill();
+      hc.fillStyle = '#c62a1c'; for (const l of [-1, 1]) { hc.beginPath(); hc.arc(l * 2.6, -6, 2.4, 0, 2 * PI); hc.fill(); }
+    });
+  }
+  function rayos(t) {
+    const g = hc.createRadialGradient(0, 0, 150, 0, 0, 430);
+    g.addColorStop(0, 'rgba(255,226,110,0)'); g.addColorStop(0.25, 'rgba(255,214,70,.7)'); g.addColorStop(1, 'rgba(255,190,30,.15)');
+    hc.fillStyle = g;
+    en(0, -12, t * 0.25, 1, () => { for (let i = 0; i < 22; i++) { hc.rotate(PI / 11); hc.beginPath(); hc.moveTo(-12, 0); hc.lineTo(-45, 560); hc.lineTo(45, 560); hc.lineTo(12, 0); hc.fill(); } });
+  }
+  function bengala(lado) {
+    en(lado * Math.min(W / 2 - 80, 300), 190, lado * 0.28, 1, () => {
+      hc.strokeStyle = '#8a5a2a'; hc.lineWidth = 4; hc.beginPath(); hc.moveTo(0, 0); hc.lineTo(0, -210); hc.stroke(); hc.translate(0, -210); hc.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 46; i++) { const a = entre(0, 2 * PI), r = entre(14, 82); hc.strokeStyle = ['#ffe27a', '#fff', '#ffb02e'][i % 3]; hc.lineWidth = entre(1, 2.6); hc.beginPath(); hc.moveTo(Math.cos(a) * r * 0.25, Math.sin(a) * r * 0.25); hc.lineTo(Math.cos(a) * r, Math.sin(a) * r); hc.stroke(); }
+      hc.fillStyle = '#fff'; hc.beginPath(); hc.arc(0, 0, 9, 0, 2 * PI); hc.fill();
+    });
+  }
+  function brillo({ x, y, r, f }, t) {
+    const R = r * Math.max(0, Math.sin(t * 4 + f));
+    hc.fillStyle = '#fff'; hc.beginPath();
+    for (let k = 0; k < 8; k++) { const a = (k * PI) / 4, q = k % 2 ? R * 0.18 : R; hc.lineTo(x * W + Math.cos(a) * q, y * BASE + Math.sin(a) * q); }
+    hc.fill();
+  }
+  // t: segundos desde que se sirve; llega: de 0 a 1, lo que lleva asomando
+  const PINTA = [
+    (t, llega) => { aCuadros(); precinto(-135, -0.2, tr('NO MIRAR'), llega); precinto(135, 0.13, tr('ESCENA DEL CRIMEN'), llega); sello(FT.cl((t - 0.7) / 0.15)); },
+    (t, llega, late) => {
+      hc.globalAlpha = llega; hc.fillStyle = 'rgba(95,120,20,.32)'; hc.fillRect(-W / 2, -BASE / 2, W, BASE);
+      tufo(t); moscas.forEach(m => mosca(m, t)); letrero(tr('¡Puaj!'), Math.min(W / 2 - 110, 230), -140, 58, '#c5e03a', '#2c3a08', 0.16, late);
+    },
+    (t, llega, late) => { hc.globalAlpha = llega; letrero(tr('Se deja comer'), 0, -172, 42, '#1f6fb0', '#fff', -0.03, late); },
+    (t, llega, late) => { hc.globalAlpha = llega; rayos(t); bengala(-1); bengala(1); brillos.forEach(b => brillo(b, t)); letrero(tr('¡Obra maestra!'), 0, -172, 52, '#d3261c', '#fff', -0.03, late); },
+  ];
+  return {
+    // justo después de pintar la escena: los cuadros se sacan de ella
+    pinta(premio, t) {
+      const k = tam.alto / BASE; W = tam.ancho / k;
+      en(tam.ancho / 2, tam.alto / 2, 0, k, () => PINTA[premio](t, FT.cl((t - 0.5) / 0.35), 1 + 0.03 * Math.sin(t * 8)));
+    },
+  };
+};
+
+;
 // Fans Of Tapas · adaptador · DEDOS: distingue tocar (cortar al compás) de deslizar (partir lo que haya por el camino). Lo que alTocar deja
 // pendiente (un toque fuera de compás, un tajo del toque de gracia) no se resuelve hasta saber que no era el principio de un deslizamiento.
 'use strict';
@@ -2904,7 +3074,7 @@ FT.creaToques = ({ raiz, camara, reloj, activo, alTocar, alDeslizar, alResolver 
 // canción (o el de la práctica), junta los toques con las reglas y reparte lo que pasa entre el pez, el cuchillo, las tapas, los letreros
 // y el sonido. No sabe de reglas (dominio) ni de cómo se dibuja cada cosa.
 'use strict';
-FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particulas, vuelo, decorado, gracia, recortes, capa, sonido, pantallas, almacen, raiz }) => {
+FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particulas, vuelo, decorado, gracia, recortes, capa, platos, sonido, pantallas, almacen, raiz }) => {
   const { cl } = FT, carril = FT.creaCarril(R), tam = camara.tam, aux = new THREE.Vector3();
   let nivel = FT.NIVELES[0], guion = FT.creaGuion(R, nivel);
   let fase = 'portada', partida = FT.creaPartida(R, carril, guion), practica = null, pulso = -1, ultimoPulso = -99, compas = 0, ultimaBurbuja = -9, antes = 0, resultado = null;
@@ -3032,9 +3202,9 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   }
   function sirve() {
     fase = 'fin'; sonido.toca('remate', 0.85); recortes.confeti(90);
-    if (gracia.tieso) gracia.alPlato(); else postura.escapa();
+    if (gracia.tieso) gracia.alPlato(resultado.premio); else postura.escapa();
     if (resultado.premio < 3) sonido.toca('oleLargo', 1);
-    setTimeout(() => pantallas.cuenta(...resultado.cuenta), 2600);
+    setTimeout(() => pantallas.cuenta(...resultado.cuenta), gracia.tieso ? 4200 : 2600);
   }
 
   // ---- cada pulso nuevo
@@ -3128,7 +3298,8 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     if (gracia.tieso) gracia.paso(dt); else { pez.paso(dt, postura.P, compas, reloj.t); burbujea(); }
     const bola = carril.bolas.find(carril.viva);
     if (fase === 'portada') cuchillo.posa(dt); else cuchillo.paso(dt, bola ? bola.b - pulso : Infinity); particulas.paso(dt, cuchillo.tajo);
-    if (gracia.tieso) camara.mueve(dt, gracia.foco, gracia.zoom); else camara.mueve(dt, espina.at(0.13, 0, 0, aux), postura.P.zoom, fase === 'portada');
+    if (gracia.servido) camara.miraPlato(FT.sm(cl(gracia.servido / 0.7)));
+    else if (gracia.tieso) camara.mueve(dt, gracia.foco, gracia.zoom); else camara.mueve(dt, espina.at(0.13, 0, 0, aux), postura.P.zoom, fase === 'portada');
     decorado.paso(dt); vuelo.paso(fase === 'practica' ? dt * 0.6 : dt);
     camara.pinta();
   }
@@ -3145,6 +3316,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     const combo = partida.estado.combo;
     capa.borra();
     recortes.pinta(camara.hc, dt, cuantosRecortes(), compas, fase === 'gracia' || fase === 'fin' || (jugando() && guion.fiesta(pulso)) ? 1 : Math.min(1, combo / 30));
+    if (gracia.servido) platos.pinta(resultado.premio, gracia.servido);
     toques.estelas().forEach(capa.pintaEstela); capa.pintaGotas(dt);
     if (jugando() || (practica && !practica.estado.paso)) capa.pintaCarril(carril, pulso, !!practica, dt);
     if (practica) pintaPractica();
@@ -3201,7 +3373,8 @@ FT.creaTodo = raiz => {
     pez: FT.creaMovimientoPez({ pez: malla, espina, esquiva: FT.creaEsquiva(malla, cuchillo), L: LARGO }),
     vuelo: FT.creaVuelo(sc, ingredientes),
     decorado: FT.creaCorteDecorado(deco, trocea({ veces: 5, espera: 4.5, empuje: 1.5 }), reloj),
-    gracia: FT.creaGracia(taller, malla, trocea({ veces: 12, espera: Infinity, empuje: 0.75, tope: 70 })),
+    gracia: FT.creaGracia(taller, malla, trocea({ veces: 12, espera: Infinity, empuje: 0.75, tope: 70 }), FT.creaGuarnicion(taller)),
+    platos: FT.creaCapaPlatos(camara.hc, camara.tam, taller.R.domElement),
     recortes: FT.creaRecortes(FT.creaFiguras(), camara.tam),
     capa: FT.creaCapa(camara.hc, camara.tam, R),
     sonido: FT.creaSonido(n => NUCLEO.ruta(`./audio/${n}.mp3`), R.pulso),

@@ -7,10 +7,14 @@ FT.nombreDeBar = texto => {
   return n.length >= FT.BAR.minimo ? n : null;
 };
 FT.estrellasDe = jamones => 2 + jamones;
-// siempre la misma para el mismo bar y el mismo `vez`; `nota` es la media de estrellas
-FT.resenaDe = (nombre, nota, vez = 0) => {
+// siempre la misma para el mismo bar y el mismo `vez`; `nota` es la media de estrellas. Con `usadas` (las ya puestas en esa pizarra) salta
+// a la siguiente libre, para que no se repita ninguna
+FT.resenaDe = (nombre, nota, vez = 0, usadas = new Set()) => {
   const estrellas = FT.cl(Math.round(nota), 2, 5), suyas = FT.RESENAS.filter(r => r[0] === estrellas);
   const semilla = [...nombre].reduce((a, l) => a + l.codePointAt(0), vez);
-  const [, autor, texto] = suyas[semilla % suyas.length];
+  let i = semilla % suyas.length;
+  for (let k = 1; k < suyas.length && usadas.has(suyas[i][2]); k++) i = (i + 1) % suyas.length;
+  const [, autor, texto] = suyas[i];
+  usadas.add(texto);
   return { estrellas, autor, texto };
 };

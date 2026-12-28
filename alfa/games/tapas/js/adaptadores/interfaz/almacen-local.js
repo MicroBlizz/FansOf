@@ -3,7 +3,7 @@
 'use strict';
 FT.creaAlmacenLocal = (clave, almacenamiento, alCambiar = () => {}) => {
   const NUEVO = { records: {}, jamones: {}, cuchillo: 'negro', visto: false, bar: null };
-  const APARATO = { retraso: 0, porSubir: [] };   // lo de este móvil, en su propia clave: no sube a la cuenta ni lo pisa la de otro aparato
+  const APARATO = { retraso: 0, porSubir: [], musica: 100, efectos: 100, vibra: true, barra: 'abajo' };   // lo de este móvil, en su propia clave: no sube a la cuenta ni lo pisa la de otro aparato
   const lee = (k, base) => {
     try { return { ...base, ...JSON.parse(almacenamiento().getItem(k)) }; } catch (e) { console.warn('Tapas: no se puede leer lo guardado', e); return { ...base }; }
   };

@@ -7,7 +7,8 @@ FT.creaSonido = (ruta, segundosPulso) => {
   // se descargan ya, mientras se mira la portada; si falla, el error sale al pulsar jugar
   const baja = nombres => Promise.allSettled(nombres.map(async n => { const u = ruta(n), r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return r.arrayBuffer(); }));
   const descarga = baja(['base', 'palmas', 'remate', 'ole-1', 'ole-2', 'ole-largo']);
-  let ctx = null, pistas = null, extras = null, inicio = 0, base = null, palmas = null, fuentes = [], cero = 0, suave = 0, soplido = null, olesDados = 0;
+  const buses = {}, niveles = { musica: 1, efectos: 1 };
+  let compas = FT.creaCompas(segundosPulso), ctx = null, pistas = null, extras = null, inicio = 0, base = null, palmas = null, fuentes = [], cero = 0, suave = 0, soplido = null, olesDados = 0;
 
   function primeraNota(pista) {
     const x = pista.getChannelData(0), i = x.findIndex(a => Math.abs(a) >= 0.02);
@@ -19,7 +20,12 @@ FT.creaSonido = (ruta, segundosPulso) => {
     return Promise.all(partes.map(p => ctx.decodeAudioData(p.value.slice(0))));
   }
   async function carga() { pistas = await abre(descarga); inicio = primeraNota(pistas[0]); }
-  const volumen = v => { const g = ctx.createGain(); g.gain.value = v; g.connect(ctx.destination); return g; };
+  // música y efectos (cortes, palmas y voces) van por su propio mando, que se ajusta en Opciones
+  function mando(nombre) {
+    if (!buses[nombre]) { buses[nombre] = ctx.createGain(); buses[nombre].gain.value = niveles[nombre]; buses[nombre].connect(ctx.destination); }
+    return buses[nombre];
+  }
+  const volumen = (v, a = 'efectos') => { const g = ctx.createGain(); g.gain.value = v; g.connect(mando(a)); return g; };
   function suena(pista, salida, cuando, desde = 0) { const s = ctx.createBufferSource(); s.buffer = pista; s.connect(salida); s.start(cuando, desde); return s; }
   const vigia = FT.creaVigia();   // ¿corre el audio? Sin él no hay compás
   // el navegador puede no contestar nunca si no deja sonar: no se espera más de un momento (el juego pedirá un toque)
@@ -28,11 +34,13 @@ FT.creaSonido = (ruta, segundosPulso) => {
   // Un trozo de la canción ({ de, desde, en, dura, eco } en pulsos, de guion.sonidos()) por la base y por las palmas a la vez. Al acabar se
   // apaga en `eco` pulsos, encima del siguiente, o en un suspiro si no tiene
   function programa(t) {
-    const cuando = cero + t.en * segundosPulso, fin = cuando + t.dura * segundosPulso, cae = Math.max(0.012, t.eco * segundosPulso);
+    const cuando = cero + compas.en(t.en), fin = cero + compas.en(t.en + t.dura), cae = Math.max(0.012, t.eco * segundosPulso);
     return [[0, base], [1, palmas]].map(([i, salida]) => {
       const g = ctx.createGain(); g.connect(salida);
       g.gain.setValueAtTime(1, fin); g.gain.linearRampToValueAtTime(0, fin + cae);
       const f = suena((t.de ? extras : pistas)[i], g, cuando, inicio + t.desde * segundosPulso);
+      f.playbackRate.setValueAtTime(compas.velocidad(t.en), cuando);
+      for (const [p, v] of compas.cortes) if (p > t.en && p < t.en + t.dura) f.playbackRate.setValueAtTime(v, cero + compas.en(p));
       f.stop(fin + cae);
       return f;
     });
@@ -74,11 +82,16 @@ FT.creaSonido = (ruta, segundosPulso) => {
       if (!pistas) await carga();
       if (conExtras && !extras) extras = await abre(baja(['mas-base', 'mas-palmas']));
     },
-    cancion(trozos) {
-      para(); base = volumen(1); palmas = volumen(0.45); pontePulso(0.25);
+    // 0 a 100 cada uno
+    ajusta({ musica, efectos }) {
+      Object.assign(niveles, { musica: musica / 100, efectos: efectos / 100 });
+      for (const [nombre, g] of Object.entries(buses)) g.gain.value = niveles[nombre];
+    },
+    cancion(trozos, suCompas = FT.creaCompas(segundosPulso)) {
+      para(); compas = suCompas; base = volumen(1, 'musica'); palmas = volumen(0.45, 'musica'); pontePulso(0.25);
       fuentes = trozos.flatMap(programa);
     },
-    soloCompas() { para(); pontePulso(0.3); },   // para la práctica: sin música, solo palmas
+    soloCompas() { para(); compas = FT.creaCompas(segundosPulso); pontePulso(0.3); },   // para la práctica: sin música, solo palmas
     apaga(segundos) { for (const g of [base, palmas]) g.gain.setTargetAtTime(0, ctx.currentTime, segundos); },
     animaPalmas(combo) { if (palmas) palmas.gain.setTargetAtTime(Math.min(1.25, 0.45 + combo * 0.05), ctx.currentTime, 0.15); },
     // en qué pulso vamos, contando lo que tarda en oírse (y el ajuste del jugador, en milisegundos)
@@ -89,11 +102,11 @@ FT.creaSonido = (ruta, segundosPulso) => {
         suave += dt;
         suave = Math.abs(real - suave) > 0.08 ? real : suave + (real - suave) * 0.12;   // el reloj del audio va a saltitos: se alisa
       }
-      return (suave - (ctx.outputLatency || ctx.baseLatency || 0) - retraso / 1000) / segundosPulso;
+      return compas.pulso(suave - (ctx.outputLatency || ctx.baseLatency || 0) - retraso / 1000);
     },
     toca(nombre, fuerza = 1, enPulso = null) {
       if (!pistas) return;
-      EFECTOS[nombre](enPulso === null ? ctx.currentTime : Math.max(ctx.currentTime, cero + enPulso * segundosPulso), fuerza);
+      EFECTOS[nombre](enPulso === null ? ctx.currentTime : Math.max(ctx.currentTime, cero + compas.en(enPulso)), fuerza);
     },
     pausa(si) { if (ctx) (si ? ctx.suspend() : ctx.resume()); },
     get parado() { return !!ctx && vigia.parado; },

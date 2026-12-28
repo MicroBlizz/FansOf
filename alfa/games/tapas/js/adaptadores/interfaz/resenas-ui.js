@@ -9,13 +9,13 @@ FT.creaResenas = (raiz, { ranking, logos, almacen }) => {
   const logo = (n, nombre, clase) => Object.assign(crea('img', clase), { src: logos.de(n, nombre), alt: nombre });
   const decimal = n => Number(n).toLocaleString(idioma(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const estrellas = n => caja('ft-estrellas', crea('span', '', '★'.repeat(n)), crea('span', 'ft-falta', '★'.repeat(5 - n)));
-  const opinion = (nombre, nota, vez) => { const r = FT.resenaDe(nombre, nota, vez); return { ...r, autor: tr(r.autor), texto: '«' + tr(r.texto) + '»' }; };
+  const opinion = (nombre, nota, vez, usadas) => { const r = FT.resenaDe(nombre, nota, vez, usadas); return { ...r, autor: tr(r.autor), texto: '«' + tr(r.texto) + '»' }; };
   let nivel = 'facil', volver = () => {}, datos = null, turno = 0, borrador = null;
 
   // la corona del número uno, dibujada
   const corona = () => Object.assign(crea('img', 'ft-corona'), { alt: '', src: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 44"><path d="M6 36 2 8l17 13L32 2l13 19L62 8l-4 28Z" fill="#ffd23c" stroke="#8a5200" stroke-width="3" stroke-linejoin="round"/><path d="M7 37h50v6H7Z" fill="#e8a200" stroke="#8a5200" stroke-width="2"/><circle cx="32" cy="24" r="5" fill="#d3261c"/><circle cx="17" cy="28" r="3.5" fill="#2b6ca3"/><circle cx="47" cy="28" r="3.5" fill="#2b6ca3"/></svg>') });
-  function fila(f) {
-    const r = opinion(f.nombre, f.nota, f.puesto), primero = f.puesto === 1;
+  function fila(f, usadas) {
+    const r = opinion(f.nombre, f.nota, f.puesto, usadas), primero = f.puesto === 1;
     const sello = primero ? caja('ft-trono', corona(), logo(f.logo, '', 'ft-sello')) : logo(f.logo, '', 'ft-sello');
     return caja('ft-fila' + (f.yo ? ' ft-yo' : '') + (f.puesto <= 3 ? ` ft-puesto-${f.puesto}` : ''),
       sello,
@@ -27,8 +27,9 @@ FT.creaResenas = (raiz, { ranking, logos, almacen }) => {
   }
   function pintaLista(aviso) {
     $('dificultades').replaceChildren(...FT.NIVELES.map(n => boton(tr(n.nombre), () => abre(n.id, volver), n.id === nivel ? 'ft-puesta' : '')));
-    if (aviso) $('lista').replaceChildren(crea('p', '', aviso));
-    else $('lista').replaceChildren(...(datos.lista.length ? datos.lista.map(fila) : [crea('p', '', tr('Aún no hay ningún bar. Estrena tú la pizarra.'))]));
+    const usadas = new Set();   // en una pizarra no hay dos reseñas iguales
+    if (aviso) return $('lista').replaceChildren(crea('p', '', aviso));
+    return $('lista').replaceChildren(...(datos.lista.length ? datos.lista.map(f => fila(f, usadas)) : [crea('p', '', tr('Aún no hay ningún bar. Estrena tú la pizarra.'))]));
   }
 
   // ---- el nombre y el logo
@@ -68,7 +69,7 @@ FT.creaResenas = (raiz, { ranking, logos, almacen }) => {
     if (!yo) return $('mibar').replaceChildren(cabeza, crea('p', '', tr('Acaba una canción en esta dificultad y llegará tu primera reseña.')), cambiar);
     const r = FT.cl(Math.round(yo.nota), 2, 5);
     cabeza.append(caja('', crea('strong', '', decimal(yo.nota)), estrellas(r), crea('small', '', tr('{n} reseñas', { n: yo.resenas }))));
-    const dos = [0, 1].map(i => opinion(bar.nombre, yo.nota, i)).map(o => caja('ft-fila', caja('ft-datos', caja('ft-cabeza', crea('b', '', o.autor), estrellas(o.estrellas)), crea('i', '', o.texto))));
+    const mias = new Set(), dos = [0, 1].map(i => opinion(bar.nombre, yo.nota, i, mias)).map(o => caja('ft-fila', caja('ft-datos', caja('ft-cabeza', crea('b', '', o.autor), estrellas(o.estrellas)), crea('i', '', o.texto))));
     $('mibar').replaceChildren(cabeza, caja('ft-libre ft-opiniones', ...dos), cambiar);
   }
 

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/tapas/paquetes/juego-1.js (construir, ADR 276): 11 archivos; la tabla de líneas va en games/tapas/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/tapas/paquetes/juego-1.js (construir, ADR 276): 13 archivos; la tabla de líneas va en games/tapas/paquetes/juego-1.js.lineas.json
 // Fans Of Tapas · datos · TEXTOS: los apodos de la cuenta final (desde cuántos puntos) y lo que dice el boquerón cuando vacila.
 'use strict';
 FT.APODOS = FT.congela([
@@ -32,8 +32,12 @@ FT.NIVELES = FT.congela([
     patrones: [[0, 2, 4, 6], [0, 2, 4, 6, 7], [0, 1, 2, 4, 5, 6]] },
   { id: 'pesadilla', nombre: 'Pesadilla',
     trozos: ('a1 b1 tablao b2 taconeo alegre falseta duelo solo a2 lento b2 arpegios sube1 sube2 quieto tablao b2 taconeo duelo solo lento arpegios sube1 sube2 a2 tablao2 final').split(' '),
-    patrones: [[0, 2, 4, 6], [0, 2, 3, 4, 6, 7], [0, 1, 2, 3, 4, 6, 7]] },
+    patrones: [[0, 2, 4, 6], [0, 2, 3, 4, 6, 7], [0, 1, 2, 3, 4, 6, 7]],
+    // la de ahora, solo en la alfa: bolas más juntas y la canción acaba un 15 % más rápida
+    nuevo: { patrones: [[0, 2, 3, 4, 6, 7], [0, 1, 2, 3, 4, 6, 7], [0, 1, 2, 3, 4, 5, 6, 7]], acelera: 1.15 } },
 ]);
+// los niveles que toca enseñar: con lo que está a prueba (`nuevo`) o como están publicados
+FT.nivelesDe = nuevo => FT.NIVELES.map(n => (nuevo && n.nuevo ? { ...n, ...n.nuevo } : n));
 
 ;
 // Fans Of Tapas · datos · CUCHILLOS: los que hay, en orden, y qué dificultad hay que superar para ganar cada uno (el primero es de serie).
@@ -47,22 +51,146 @@ FT.CUCHILLOS = FT.congela([
 
 ;
 // Fans Of Tapas · datos · RESEÑAS: las que deja la clientela en la pizarra, todas buenas y escritas de antemano (los jugadores no escriben
-// ninguna). Cada una: las estrellas que lleva, quién firma y qué dice.
+// ninguna). Cada una: las estrellas que lleva, quién firma y qué dice. Hay más de veinte por nota para que una pizarra no repita ninguna.
+// Su inglés, en idioma/en-resenas.js.
 'use strict';
 FT.RESENAS = FT.congela([
   [2, 'Un guiri', 'No entendí nada, pero la aceituna muy rica.'],
   [2, 'Tito Paco', 'He visto cortar peor. Poco, pero he visto.'],
   [2, 'La del quinto', 'El pan, estupendo. El arte ya vendrá.'],
+  [2, 'Mi suegra', 'El sitio tiene encanto. Lo tenía antes de que llegaras.'],
+  [2, 'Mi cuñado', 'Yo lo cortaría mejor, pero hoy no he traído la muñeca.'],
+  [2, 'El cartero', 'He venido a traer una carta y me han tirado una croqueta.'],
+  [2, 'El gato del bar', 'Cae mucha comida al suelo. Cinco bigotes.'],
+  [2, 'El niño de la Loli', 'Mola. Mi madre corta peor y no le pongo nota.'],
+  [2, 'El fontanero', 'Vuelvo el lunes. O el jueves. O no, pero muy majos.'],
+  [2, 'Un guiri', 'I asked for a paella. They gave me a fan. Nice fan.'],
+  [2, 'El guardia', 'La tortilla estaba mal aparcada, pero buena.'],
+  [2, 'El cura', 'He rezado por el jamón. Sigue entero.'],
+  [2, 'Un vecino', 'Se oye la música desde casa. Ya me la sé.'],
+  [2, 'Un crítico', 'Una propuesta valiente. No diré más.'],
+  [2, 'La peña del dominó', 'Se nos ha enfriado el café, pero qué risas.'],
+  [2, 'Mi ex', 'Sigues sin llegar a tiempo, pero la tapa bien.'],
+  [2, 'Cliente fijo', 'Hoy no era tu día. La cerveza sí.'],
+  [2, 'Abuela Pura', 'Hijo, come algo, que así no se puede cortar.'],
+  [2, 'Mi jefe', 'Voluntad hay. Puntería, en pedido.'],
+  [2, 'El boquerón', 'Gracias por fallar. De corazón.'],
+  [2, 'Una despedida', 'La novia se ha dormido, pero con buena cara.'],
+  [2, 'Tito Paco', 'En mis tiempos se cortaba con la mirada.'],
+  [2, 'La del quinto', 'No me quejo. Bueno, sí, pero poquito.'],
+  [2, 'Mi cuñado', 'Te doy dos porque me has invitado.'],
   [3, 'Un vecino', 'Se come bien y el pez se lo pasa mejor.'],
   [3, 'Mi suegra', 'No está mal, y eso en mi boca es mucho.'],
   [3, 'El cartero', 'Volveré, aunque solo sea por la tortilla.'],
+  [3, 'Tito Paco', 'Corta con gracia. Poca, pero suya.'],
+  [3, 'El fontanero', 'Trabajo fino. Sin factura, como a mí me gusta.'],
+  [3, 'Un guiri', 'The chorizo was flying. Is this normal in Spain?'],
+  [3, 'El gato del bar', 'He cazado un calamar al vuelo. Repetiré.'],
+  [3, 'El niño de la Loli', 'De mayor quiero ser cuchillo.'],
+  [3, 'El cura', 'El ritmo, discutible. La empanadilla, un milagro.'],
+  [3, 'El guardia', 'Exceso de velocidad con el cuchillo. Se lo perdono.'],
+  [3, 'Un crítico', 'Hay técnica. Hay aceituna. Hay esperanza.'],
+  [3, 'La peña del dominó', 'Hemos apostado el café a tu favor. A ratos.'],
+  [3, 'Mi jefe', 'Para ser lunes, aceptable.'],
+  [3, 'Abuela Pura', 'Muy apañado. Le falta un hervor, como al arroz.'],
+  [3, 'La del quinto', 'He bajado en bata y no me arrepiento.'],
+  [3, 'Mi cuñado', 'Eso lo hago yo con los ojos cerrados. Algún día.'],
+  [3, 'Una despedida', 'Tres estrellas y el teléfono del camarero.'],
+  [3, 'Mi ex', 'Has mejorado. No te hagas ilusiones.'],
+  [3, 'Cliente fijo', 'Lo de siempre: bueno, bonito y con aplausos.'],
+  [3, 'El boquerón', 'Me he librado por poco. Emocionante.'],
+  [3, 'Un vecino', 'La siesta, perdida. La ración, ganada.'],
+  [3, 'El cartero', 'Aquí los perros no muerden. Las tapas vuelan.'],
+  [3, 'Tito Paco', 'Con dos vasitos más, pongo cuatro.'],
+  [3, 'Mi suegra', 'Se nota que alguien te ha enseñado. No sería mi hija.'],
   [4, 'Un guiri', 'Very olé. The fish was rude to me.'],
   [4, 'Cliente fijo', 'La tortilla, de diez. El pez se rió de mí.'],
   [4, 'Una despedida', 'Vinimos a por una ronda y cayeron nueve.'],
+  [4, 'Mi suegra', 'Casi perfecto. El casi soy yo, que soy así.'],
+  [4, 'Tito Paco', 'Ese corte lo enmarco y lo pongo en el comedor.'],
+  [4, 'La del quinto', 'He dejado el puchero al fuego por verlo. Huele raro.'],
+  [4, 'El cartero', 'He repartido la noticia por todo el barrio.'],
+  [4, 'El fontanero', 'Ni una fuga de ritmo. Profesional.'],
+  [4, 'El gato del bar', 'No ha caído casi nada. Muy bien tú, muy mal yo.'],
+  [4, 'El niño de la Loli', 'He aplaudido tanto que se me ha caído el chupete de reserva.'],
+  [4, 'El cura', 'Esto no puede ser natural. Lo consultaré.'],
+  [4, 'El guardia', 'Circulen. Yo me quedo.'],
+  [4, 'Un crítico', 'Vine a destrozarlo y he repetido postre.'],
+  [4, 'La peña del dominó', 'Hemos dejado la partida a medias. Histórico.'],
+  [4, 'Mi jefe', 'Vale por el aumento. No habrá aumento.'],
+  [4, 'Abuela Pura', 'Qué manos. Para pelar ajos te quiero yo.'],
+  [4, 'Mi cuñado', 'Se lo he enseñado yo. No preguntéis cuándo.'],
+  [4, 'Mi ex', 'Ahora sí que tienes ritmo. Qué casualidad.'],
+  [4, 'El boquerón', 'Me he visto en el plato. He reflexionado.'],
+  [4, 'Un vecino', 'He llamado para quejarme del ruido y he reservado.'],
+  [4, 'Una despedida', 'La novia quiere casarse aquí. El novio no sabe nada.'],
+  [4, 'Un guiri', 'My new dream: live under this table.'],
+  [4, 'Cliente fijo', 'Hasta las croquetas parecían contentas de caer.'],
+  [4, 'Tito Paco', 'Un poco más y te sacan a hombros.'],
   [5, 'Abuela Pura', 'Qué arte cortando. Le he dado mi nieto en adopción.'],
   [5, 'Mi cuñado', 'No he encontrado ninguna pega. Estoy preocupado.'],
   [5, 'El boquerón', 'Aún estoy temblando. Volveré.'],
+  [5, 'Mi suegra', 'Me ha gustado. Que no salga de aquí.'],
+  [5, 'Tito Paco', 'Con ese compás se te perdona hasta la herencia.'],
+  [5, 'Un guiri', 'I cancelled my flight. I live here now.'],
+  [5, 'Un crítico', 'Le daría seis, pero el jefe de redacción no me deja.'],
+  [5, 'La del quinto', 'He colgado el delantal. Ya no tiene sentido cocinar.'],
+  [5, 'El cartero', 'Han llegado cartas de pueblos pidiendo mesa.'],
+  [5, 'El fontanero', 'He llegado puntual. Así de bueno es el sitio.'],
+  [5, 'El gato del bar', 'He decidido ser su gato para siempre.'],
+  [5, 'El niño de la Loli', 'Le he cambiado mis cromos por una foto.'],
+  [5, 'El cura', 'El domingo la misa será aquí.'],
+  [5, 'El guardia', 'He puesto una multa por abuso de arte.'],
+  [5, 'La peña del dominó', 'Nos cambiamos de bar. A este. Para siempre.'],
+  [5, 'Mi jefe', 'No ha ido hoy a trabajar y lo entiendo.'],
+  [5, 'Mi ex', 'Vuelve conmigo. O al menos invítame.'],
+  [5, 'Una despedida', 'La boda se ha suspendido. Nos quedamos a vivir.'],
+  [5, 'Cliente fijo', 'Treinta años viniendo y hoy he llorado.'],
+  [5, 'Un vecino', 'El ayuntamiento quiere poner una placa. Yo pongo el clavo.'],
+  [5, 'El boquerón', 'Cortado así, da gusto.'],
+  [5, 'Abuela Pura', 'En mi pueblo ya te habrían puesto una calle.'],
+  [5, 'Mi suegra', 'Retiro todo lo que dije en la boda.'],
+  [5, 'Mi cuñado', 'Somos familia. Lo repito por si no quedó claro.'],
 ]);
+
+;
+// Fans Of Tapas · dominio · COMPÁS: cuántos segundos dura cada pulso. La canción puede ir acelerando: `cortes` es [[pulso, velocidad]…] y
+// desde cada corte se va a esa velocidad (1 es la de la grabación). Puro: solo pasa de pulsos a segundos y al revés.
+'use strict';
+FT.creaCompas = (dura, cortes = []) => {
+  const tramos = [{ p: 0, t: 0, v: 1 }];
+  for (const [p, v] of cortes) { const a = tramos[tramos.length - 1]; tramos.push({ p, t: a.t + ((p - a.p) * dura) / a.v, v }); }
+  const tramo = (campo, x) => tramos.reduce((u, t) => (x >= t[campo] ? t : u), tramos[0]);
+  return {
+    cortes,
+    en(pulso) { const t = tramo('p', pulso); return t.t + ((pulso - t.p) * dura) / t.v; },
+    pulso(segundos) { const t = tramo('t', segundos); return t.p + ((segundos - t.t) * t.v) / dura; },
+    velocidad: pulso => tramo('p', pulso).v,
+    dura: pulso => dura / tramo('p', pulso).v,
+  };
+};
+
+;
+// Fans Of Tapas · dominio · COMIDA: qué salta en cada turno, igual para todo el mundo. La suerte sale de una semilla (la dificultad y el
+// turno), no del azar del aparato: dos móviles con la misma canción ven la misma tapa, en el mismo sitio y con el mismo giro.
+'use strict';
+FT.dado = semilla => {   // como Math.random, pero repetible
+  let a = [...semilla].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let x = Math.imul(a ^ (a >>> 15), 1 | a);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+};
+// cada cuántas tapas cae la guindilla trampa, y en cuál del grupo
+FT.GUINDILLA = Object.freeze({ cada: 7, en: 4 });
+// { indice: qué tapa de `total`, guindilla, dado }. Salen en bolsa barajada: ninguna se repite en la misma vuelta (la guindilla ocupa el sitio de la que tocaba)
+FT.repartoDe = (nivel, turno, total) => {
+  const vuelta = Math.floor(turno / total), azar = FT.dado(`${nivel}:bolsa:${vuelta}`);
+  const bolsa = Array.from({ length: total }, (_, i) => [azar(), i]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
+  return { indice: bolsa[turno % total], guindilla: turno % FT.GUINDILLA.cada === FT.GUINDILLA.en, dado: FT.dado(`${nivel}:${turno}`) };
+};
 
 ;
 // Fans Of Tapas · dominio · VIGÍA DEL SONIDO: la canción es el reloj de la partida, así que si el audio se para hay que saberlo. Puro: cada
@@ -84,7 +212,7 @@ FT.creaVigia = (quieta = 0.12, parada = 0.5) => {
 // Fans Of Tapas · dominio · CARRIL: las bolas que dicen en qué pulso hay que cortar. Cada bola es { b, n, t, pasada }: su pulso, cómo se
 // acertó (0 aún no, 1 bien, 2 clavada), los segundos desde que se resolvió y si se perdió. Puro: el pulso actual siempre llega de fuera.
 'use strict';
-FT.creaCarril = R => {
+FT.creaCarril = (R, dura = () => R.pulso) => {   // dura(pulso): segundos que dura ahí un pulso
   let bolas = [];
   const viva = a => !a.n && !a.pasada;
   function cercana(pulso) {
@@ -100,7 +228,7 @@ FT.creaCarril = R => {
     juzga(pulso) {
       const bola = cercana(pulso);
       if (!bola) return { n: 0, bola: null, error: -Infinity };
-      const error = (pulso - bola.b) * R.pulso, lejos = Math.abs(error);
+      const error = (pulso - bola.b) * dura(pulso), lejos = Math.abs(error);
       return { n: lejos < R.clavado ? 2 : lejos < R.bien ? 1 : 0, bola, error };
     },
     // Avanza: quita las ya resueltas y devuelve cuántas se han escapado ahora
@@ -108,7 +236,7 @@ FT.creaCarril = R => {
       let perdidas = 0;
       for (const a of bolas) {
         if (!viva(a)) a.t += dt;
-        else if ((pulso - a.b) * R.pulso > R.perdida) { a.pasada = true; perdidas++; }
+        else if ((pulso - a.b) * dura(pulso) > R.perdida) { a.pasada = true; perdidas++; }
       }
       bolas = bolas.filter(a => a.t <= 0.3);
       return perdidas;
@@ -157,10 +285,15 @@ FT.creaGuion = (R, nivel) => {
     return lista;
   }
   const gracia = { desde: final + R.coleta, hasta: final + R.coleta + R.gracia };   // entre qué pulsos se puede cortar al boquerón a tu gusto
+  // la canción acelera frase a frase hasta `acelera`; en los acordes del final vuelve a su paso
+  const cortes = nivel.acelera ? trozos.map((t, i) => [R.entrada + i * R.frase, 1 + (nivel.acelera - 1) * (i / ultima)]).concat([[cierre, 1]]) : [];
+  const saltos = Array.from({ length: Math.ceil(final) }, (_, b) => b).filter(saltaTapa);
   let bolas = 0;
   for (let b = 0; b < final; b++) if (bola(b) !== null) bolas++;
   return {
-    final, gracia, bolas, parte, enFrase, modo, bola, saltaTapa, sonidos,
+    final, gracia, bolas, cortes,
+    turno: b => saltos.indexOf(b),   // la de este pulso, qué número de tapa de la canción es
+    parte, enFrase, modo, bola, saltaTapa, sonidos,
     cambiaSitio: b => modo(b) === 'normal' && b % 8 === 0,
     confeti: b => parte(b) >= ultima && b % 4 === 0,
     reverencia: b => enFrase(b) === 13 && modo(b) !== 'tablao',
@@ -173,7 +306,7 @@ FT.creaGuion = (R, nivel) => {
 // lo que ha pasado como eventos con nombre ({ tipo: 'acierto' | 'pirueta' | 'pillado' | 'tajo' }), y quien la usa los dibuja y los hace sonar.
 'use strict';
 FT.creaPartida = (R, carril, guion) => {
-  const s = { puntos: 0, combo: 0, mejor: 0, oles: 0, bien: 0, fallos: 0, tapas: 0, pillado: false };
+  const s = { puntos: 0, combo: 0, mejor: 0, oles: 0, bien: 0, fallos: 0, tapas: 0, escapadas: 0, repetidos: 0, guindillas: 0, pillado: false };
   const multiplo = () => Math.min(R.combo.maximo, 1 + Math.floor(s.combo / R.combo.paso));
 
   // suma con el multiplicador de ahora; cada 8 aciertos, pirueta
@@ -198,8 +331,10 @@ FT.creaPartida = (R, carril, guion) => {
       if (j.n === 2) s.oles++; else s.bien++;
       return suma((j.n === 2 ? R.puntos.clavado : R.puntos.bien) + Math.round(R.puntos.cerca * cerca), [{ tipo: 'acierto', n: j.n }]);
     },
-    falla() { s.fallos++; s.combo = 0; },
-    pierdeBola() { const tenia = s.combo > 0; s.combo = 0; return tenia; },
+    // repetido: el fallo de una bola que además va a contar como escapada
+    falla(repetido = false) { s.fallos++; s.combo = 0; if (repetido) s.repetidos++; },
+    pierdeBola(cuantas = 1) { const tenia = s.combo > 0; s.combo = 0; s.escapadas += cuantas; return tenia; },
+    quema() { s.guindillas++; s.combo = 0; },   // la guindilla trampa: se pierde el combo
     cortaTapa() { s.tapas++; return suma(R.puntos.tapa, []); },
     cortaAdornos(n) { s.puntos += R.puntos.adorno * n; },
     // varias tapas con el mismo dedo sin levantarlo
@@ -248,6 +383,12 @@ FT.superado = (id, ganados, R) => (ganados[id] || 0) >= R.premio.abre;
 FT.nivelAbierto = (i, ganados, R) => i === 0 || FT.superado(FT.NIVELES[i - 1].id, ganados, R);   // el primero, siempre
 FT.cuchillosGanados = (ganados, R) => FT.CUCHILLOS.filter(c => !c.supera || FT.superado(c.supera, ganados, R));
 
+// el % de ritmo: de todo lo que había que acertar o se ha intentado, cuánto ha ido a compás (un Bien cuenta lo que en los jamones)
+FT.ritmoDe = (s, R) => {
+  const total = s.oles + s.bien + s.fallos + s.escapadas - (s.repetidos || 0);
+  return total ? Math.round((100 * (s.oles + R.premio.bien * s.bien)) / total) : 100;
+};
+
 ;
 // Fans Of Tapas · dominio · BAR: el nombre del bar (las mismas letras y largos que acepta el servidor, servidor/354-tapas-ranking.sql; las
 // palabras feas solo las mira él), las estrellas de una partida y qué reseña le toca a un bar. Puro.
@@ -258,10 +399,14 @@ FT.nombreDeBar = texto => {
   return n.length >= FT.BAR.minimo ? n : null;
 };
 FT.estrellasDe = jamones => 2 + jamones;
-// siempre la misma para el mismo bar y el mismo `vez`; `nota` es la media de estrellas
-FT.resenaDe = (nombre, nota, vez = 0) => {
+// siempre la misma para el mismo bar y el mismo `vez`; `nota` es la media de estrellas. Con `usadas` (las ya puestas en esa pizarra) salta
+// a la siguiente libre, para que no se repita ninguna
+FT.resenaDe = (nombre, nota, vez = 0, usadas = new Set()) => {
   const estrellas = FT.cl(Math.round(nota), 2, 5), suyas = FT.RESENAS.filter(r => r[0] === estrellas);
   const semilla = [...nombre].reduce((a, l) => a + l.codePointAt(0), vez);
-  const [, autor, texto] = suyas[semilla % suyas.length];
+  let i = semilla % suyas.length;
+  for (let k = 1; k < suyas.length && usadas.has(suyas[i][2]); k++) i = (i + 1) % suyas.length;
+  const [, autor, texto] = suyas[i];
+  usadas.add(texto);
   return { estrellas, autor, texto };
 };

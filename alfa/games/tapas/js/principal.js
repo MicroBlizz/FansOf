@@ -17,6 +17,7 @@ FT.creaTodo = raiz => {
   const objetos = FT.creaObjetos(), almacen = FT.almacen;
   const ranking = FT.creaRanking(CUENTA, almacen), logos = FT.creaLogos(objetos);
   return FT.creaJuego({
+    nuevo: !!(NUCLEO.alfa || NUCLEO.desarrollo),   // lo que está a prueba: solo la alfa y el modo desarrollo (tarea 1033)
     ranking, resenas: FT.creaResenas(raiz, { ranking, logos, almacen }),
     R, L: LARGO, reloj, camara, espina, cuchillo, particulas, raiz,
     postura: FT.creaPostura(reloj),

@@ -2,7 +2,7 @@
 // lo que ha pasado como eventos con nombre ({ tipo: 'acierto' | 'pirueta' | 'pillado' | 'tajo' }), y quien la usa los dibuja y los hace sonar.
 'use strict';
 FT.creaPartida = (R, carril, guion) => {
-  const s = { puntos: 0, combo: 0, mejor: 0, oles: 0, bien: 0, fallos: 0, tapas: 0, pillado: false };
+  const s = { puntos: 0, combo: 0, mejor: 0, oles: 0, bien: 0, fallos: 0, tapas: 0, escapadas: 0, repetidos: 0, guindillas: 0, pillado: false };
   const multiplo = () => Math.min(R.combo.maximo, 1 + Math.floor(s.combo / R.combo.paso));
 
   // suma con el multiplicador de ahora; cada 8 aciertos, pirueta
@@ -27,8 +27,10 @@ FT.creaPartida = (R, carril, guion) => {
       if (j.n === 2) s.oles++; else s.bien++;
       return suma((j.n === 2 ? R.puntos.clavado : R.puntos.bien) + Math.round(R.puntos.cerca * cerca), [{ tipo: 'acierto', n: j.n }]);
     },
-    falla() { s.fallos++; s.combo = 0; },
-    pierdeBola() { const tenia = s.combo > 0; s.combo = 0; return tenia; },
+    // repetido: el fallo de una bola que además va a contar como escapada
+    falla(repetido = false) { s.fallos++; s.combo = 0; if (repetido) s.repetidos++; },
+    pierdeBola(cuantas = 1) { const tenia = s.combo > 0; s.combo = 0; s.escapadas += cuantas; return tenia; },
+    quema() { s.guindillas++; s.combo = 0; },   // la guindilla trampa: se pierde el combo
     cortaTapa() { s.tapas++; return suma(R.puntos.tapa, []); },
     cortaAdornos(n) { s.puntos += R.puntos.adorno * n; },
     // varias tapas con el mismo dedo sin levantarlo

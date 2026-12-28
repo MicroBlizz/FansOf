@@ -17,8 +17,10 @@ FT.creaIngredientes = taller => {
     m.castShadow = true; m.userData.propia = propia;   // propia: la forma es solo de este trozo y se tira con él
     return m;
   }
+  const g = FT.guindilla(pinturas);   // la trampa: no está en el menú, solo sale cuando la reparte FT.repartoDe
   return {
     menu,
+    guindilla: { nombre: 'guindilla', pica: true, color: g.c, r: g.r, partes: g.p.map(([forma, a, b]) => [suelta(forma), a, b || a]) },
     interior: nombre => clasicos.find(t => t[0] === nombre)[3],
     monta(t) { const G = new THREE.Group(); for (const [g, a, b] of t.partes) G.add(malla(g, a, b, false)); return G; },
     parte(t, n, d) {

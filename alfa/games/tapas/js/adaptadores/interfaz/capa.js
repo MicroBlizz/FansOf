@@ -21,16 +21,29 @@ FT.creaCapa = (hc, tam, R) => {
   }
   function bola(x, y, r, color, alfa) { hc.globalAlpha = alfa; hc.fillStyle = color; circulo(x, y, r); hc.fill(); hc.lineWidth = 2.5; hc.strokeStyle = '#5a1d0a'; hc.stroke(); hc.globalAlpha = 1; }
 
-  function pintaCarril(carril, pulso, practica, dt) {
-    const an = Math.min(500, tam.ancho * 0.58), h = 38, x0 = (tam.ancho - an) / 2, y = tam.alto - 27, meta = x0 + h * 0.62, paso = (an - h * 1.1) / R.vista;
+  // dónde va la barra del ritmo: el círculo (meta), hacia dónde vienen las bolas (dir) y hacia dónde salta la que se acierta (salta)
+  function sitioCarril(barra) {
+    const alto = barra === 'izquierda' || barra === 'derecha', h = 38, an = alto ? Math.min(460, tam.alto * 0.72) : Math.min(500, tam.ancho * 0.58);
+    if (!alto) {
+      const arriba = barra === 'arriba';
+      return { h, an, meta: [(tam.ancho - an) / 2 + h * 0.62, arriba ? 27 : tam.alto - 27], dir: [1, 0], salta: [0, arriba ? 1 : -1] };
+    }
+    const derecha = barra === 'derecha';
+    return { h, an, meta: [derecha ? tam.ancho - 36 : 36, (tam.alto + an) / 2 - h * 0.62], dir: [0, -1], salta: [derecha ? -1 : 1, 0] };
+  }
+  // segundos: lo que dura ahora un pulso (la canción puede ir más rápida)
+  function pintaCarril(carril, pulso, practica, dt, barra = 'abajo', segundos = R.pulso) {
+    const { h, an, meta, dir, salta } = sitioCarril(barra), paso = (an - h * 1.1) / R.vista;
+    const en = (d, s = 0) => [meta[0] + dir[0] * d + salta[0] * s, meta[1] + dir[1] * d + salta[1] * s];
     latido = Math.max(0, latido - dt * 5);
-    hc.fillStyle = 'rgba(70,24,10,.82)'; hc.beginPath(); hc.arc(x0 + h / 2, y, h / 2, PI / 2, PI * 1.5); hc.arc(x0 + an - h / 2, y, h / 2, -PI / 2, PI / 2); hc.fill();
-    const ya = carril.bolas.some(a => carril.viva(a) && Math.abs(pulso - a.b) * R.pulso < R.clavado);
-    hc.fillStyle = ya ? '#ffc62e' : '#d3261c'; circulo(meta, y, 17 + 6 * latido); hc.fill(); hc.lineWidth = 4.5; hc.strokeStyle = '#fff'; hc.stroke();
+    hc.save(); hc.lineCap = 'round'; hc.lineWidth = h; hc.strokeStyle = 'rgba(70,24,10,.82)';
+    hc.beginPath(); hc.moveTo(...en(-h * 0.12)); hc.lineTo(...en(an - h * 1.12)); hc.stroke(); hc.restore();
+    const ya = carril.bolas.some(a => carril.viva(a) && Math.abs(pulso - a.b) * segundos < R.clavado);
+    hc.fillStyle = ya ? '#ffc62e' : '#d3261c'; circulo(meta[0], meta[1], 17 + 6 * latido); hc.fill(); hc.lineWidth = 4.5; hc.strokeStyle = '#fff'; hc.stroke();
     for (const a of carril.bolas) {
       const falta = a.b - pulso, fuerte = a.b % 4 === 0 || practica;
-      if (a.n) bola(meta, y - a.t * 150, 13 * (1 - a.t * 2), '#ffc62e', cl(1 - a.t * 3.3));
-      else if (falta <= R.vista) bola(meta + falta * paso, y, fuerte ? 13 : 10, fuerte ? '#ffc62e' : '#fff', a.pasada ? cl(0.5 - a.t * 2) : cl((R.vista - falta) * 3));
+      if (a.n) bola(...en(0, a.t * 150), 13 * (1 - a.t * 2), '#ffc62e', cl(1 - a.t * 3.3));
+      else if (falta <= R.vista) bola(...en(falta * paso), fuerte ? 13 : 10, fuerte ? '#ffc62e' : '#fff', a.pasada ? cl(0.5 - a.t * 2) : cl((R.vista - falta) * 3));
     }
   }
   function trazoMano(color, borde) {
@@ -74,6 +87,19 @@ FT.creaCapa = (hc, tam, R) => {
     limpia() { letreros = []; },
     borra() { hc.clearRect(0, 0, tam.ancho, tam.alto); },
     pintaCarril,
+    // las llamas que avisan de que eso es la guindilla
+    brasa(x, y, t) {
+      for (let i = 0; i < 9; i++) {
+        const k = (t * 1.5 + i / 9) % 1, a = i * 2.4;
+        hc.globalAlpha = 0.85 * (1 - k); hc.fillStyle = k < 0.45 ? '#ffc62e' : '#ff5a12';
+        circulo(x + Math.cos(a) * (34 + 14 * k), y + Math.sin(a) * 18 - 34 * k, 7 * (1 - k) + 2); hc.fill();
+      }
+      hc.globalAlpha = 1;
+    },
+    // la bocanada del boquerón cuando te la comes
+    fuego(x, y) {
+      for (let i = 0; i < 46; i++) gotas.push({ x, y, vx: -120 - Math.random() * 300, vy: -40 - Math.random() * 190, r: 3 + Math.random() * 9, c: ['#ffc62e', '#ff8a12', '#e8240c'][i % 3], t: 0 });
+    },
     // puntos: [x, y] de los últimos instantes del dedo
     pintaEstela(puntos) {
       hc.lineCap = 'round';
@@ -91,11 +117,11 @@ FT.creaCapa = (hc, tam, R) => {
       hc.globalAlpha = 1;
     },
     // el texto de arriba de la práctica, con un punto por cada acierto que falta
-    pintaPractica(practica) {
+    pintaPractica(practica, baja = 0) {   // baja: sitio que hay que dejar arriba
       const s = practica.estado, x = tam.ancho / 2, { hechos, total } = practica.faltan;
-      if (s.fin) return pildora(tr('¡Muy bien! Ahora con música'), x, 34, 24, '#fff', '#d3261c', 1);
-      pildora(s.paso ? tr('Desliza el dedo para partir la tapa') : tr('Toca al pez cuando la bola llegue al círculo rojo'), x, 34, 22, '#fff', '#d3261c', 1);
-      for (let i = 0; i < total; i++) { circulo(x + (i - (total - 1) / 2) * 26, 68, 8); hc.fillStyle = i < hechos ? '#ffc62e' : '#fffaf0'; hc.fill(); hc.lineWidth = 3; hc.strokeStyle = '#8f130c'; hc.stroke(); }
+      if (s.fin) return pildora(tr('¡Muy bien! Ahora con música'), x, 34 + baja, 24, '#fff', '#d3261c', 1);
+      pildora(s.paso ? tr('Desliza el dedo para partir la tapa') : tr('Toca al pez cuando la bola llegue al círculo rojo'), x, 34 + baja, 22, '#fff', '#d3261c', 1);
+      for (let i = 0; i < total; i++) { circulo(x + (i - (total - 1) / 2) * 26, 68 + baja, 8); hc.fillStyle = i < hechos ? '#ffc62e' : '#fffaf0'; hc.fill(); hc.lineWidth = 3; hc.strokeStyle = '#8f130c'; hc.stroke(); }
     },
     ensenaToque, ensenaCorte,
   };

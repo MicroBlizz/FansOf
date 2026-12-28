@@ -22,5 +22,9 @@ FT.NIVELES = FT.congela([
     patrones: [[0, 2, 4, 6], [0, 2, 4, 6, 7], [0, 1, 2, 4, 5, 6]] },
   { id: 'pesadilla', nombre: 'Pesadilla',
     trozos: ('a1 b1 tablao b2 taconeo alegre falseta duelo solo a2 lento b2 arpegios sube1 sube2 quieto tablao b2 taconeo duelo solo lento arpegios sube1 sube2 a2 tablao2 final').split(' '),
-    patrones: [[0, 2, 4, 6], [0, 2, 3, 4, 6, 7], [0, 1, 2, 3, 4, 6, 7]] },
+    patrones: [[0, 2, 4, 6], [0, 2, 3, 4, 6, 7], [0, 1, 2, 3, 4, 6, 7]],
+    // la de ahora, solo en la alfa: bolas más juntas y la canción acaba un 15 % más rápida
+    nuevo: { patrones: [[0, 2, 3, 4, 6, 7], [0, 1, 2, 3, 4, 6, 7], [0, 1, 2, 3, 4, 5, 6, 7]], acelera: 1.15 } },
 ]);
+// los niveles que toca enseñar: con lo que está a prueba (`nuevo`) o como están publicados
+FT.nivelesDe = nuevo => FT.NIVELES.map(n => (nuevo && n.nuevo ? { ...n, ...n.nuevo } : n));

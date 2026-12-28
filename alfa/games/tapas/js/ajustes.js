@@ -2,7 +2,7 @@
 // nunca lee AJUSTES por su cuenta. Los tiempos van en pulsos de la canción (150 por minuto) salvo donde pone segundos.
 'use strict';
 const AJUSTES = {
-  id: '',                       // sin id a propósito (como Puertas): la cuenta de core queda apagada y el récord vive en este móvil
+  id: 'tapas',                  // para core: la partida y la cuenta (de invitado) en la nube, que hacen falta para el ranking
   nombre: 'Fans Of Tapas',
   guardado: 'for-tapas-v1',     // la clave de lo guardado en este navegador
   sinFeedback: true,            // la pestaña de comentarios de core necesita cuenta: en el prototipo no sale

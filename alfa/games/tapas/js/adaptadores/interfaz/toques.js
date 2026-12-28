@@ -27,7 +27,7 @@ FT.creaToques = ({ raiz, camara, reloj, activo, alTocar, alDeslizar, alResolver 
   raiz.addEventListener('pointerdown', baja);
   raiz.addEventListener('pointermove', mueve);
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, sube);
-  for (const n of ['contextmenu', 'touchmove', 'selectstart']) raiz.addEventListener(n, e => e.preventDefault(), { passive: false });
+  for (const n of ['contextmenu', 'touchmove', 'selectstart']) raiz.addEventListener(n, e => { if (!(e.target.closest && e.target.closest('.ft-libre'))) e.preventDefault(); }, { passive: false });   // .ft-libre: listas y cajas de texto, que sí se mueven y se seleccionan
   return {
     get hay() { return dedos.size > 0; },
     paso() { for (const d of dedos.values()) if (reloj.t - d.t > ESPERA) resuelve(d); },

@@ -8,13 +8,14 @@ FT.creaGracia = ({ sc, mesh, M, cv }, pez, trozos, guarnicion) => {
   const negro = new THREE.MeshBasicMaterial({ color: '#16181c' });
   const piel = bodyM.material.clone(); piel.vertexColors = false; piel.side = THREE.FrontSide;
   // la carne de un boquerón limpio: blanca, con sus vetas y la espina en medio
-  const carne = M('#fff', 0.55, 0, { map: cv(256, 256, (g, w) => {
-    g.fillStyle = '#f6ebe2'; g.fillRect(0, 0, w, w);
-    g.strokeStyle = 'rgba(214,170,156,.55)'; g.lineWidth = 3;
-    for (let r = 24; r < 130; r += 17) { g.beginPath(); g.arc(w / 2, w / 2, r, 0, 2 * PI); g.stroke(); }
-    g.fillStyle = '#d9a394'; g.beginPath(); g.arc(w / 2, w / 2, 11, 0, 2 * PI); g.fill();
-    g.fillStyle = '#fffaf2'; g.beginPath(); g.arc(w / 2, w / 2, 7, 0, 2 * PI); g.fill();
+  const carne = M('#fff', 0.6, 0, { map: cv(256, 256, (g, w) => {
+    g.fillStyle = '#fbd9cc'; g.fillRect(0, 0, w, w);
+    g.strokeStyle = '#ef9c88'; g.lineWidth = 7;   // las vetas en V de la carne
+    for (let x = -60; x < w; x += 30) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 52, w / 2); g.lineTo(x, w); g.stroke(); }
+    g.fillStyle = '#b8352a'; g.fillRect(0, w / 2 - 5, w, 10);
+    g.fillStyle = '#fff6ee'; for (let x = 6; x < w; x += 16) g.fillRect(x, w / 2 - 3, 8, 6);   // la espina
   }) });
+  carne.emissive.set('#6a4a40'); carne.emissiveMap = carne.map;   // la cara volcada recibe poca luz: que no se vea gris
   const perfil = [[0, 0], [1.75, 0], [2.15, 0.12], [2.75, 0.3], [2.8, 0.36], [2.7, 0.36], [2.1, 0.19], [1.7, 0.09], [0, 0.09]].map(p => new THREE.Vector2(...p));
   const plato = new THREE.Group(), loza = mesh(new THREE.LatheGeometry(perfil, 64), M('#fdfbf4', 0.18, 0, { side: 2 }), plato), filo = mesh(new THREE.TorusGeometry(2.45, 0.045, 8, 72), M('#1f6fb0', 0.25), plato, 0);
   loza.rotation.x = PI / 2; filo.position.z = 0.27; plato.visible = false; sc.add(plato);

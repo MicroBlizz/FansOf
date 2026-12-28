@@ -14,13 +14,13 @@ FT.TROZOS = (() => {
 })();
 // `patrones`: en qué pulsos de cada 8 hay que cortar, para fuerza 0, 1 y 2
 FT.NIVELES = FT.congela([
-  { id: 'facil', nombre: 'Fácil', lema: 'La canción corta, para cogerle el aire', trozos: 'a1 b1 tablao b2 solo a2 tablao2 final'.split(' '),
+  { id: 'facil', nombre: 'Fácil', trozos: 'a1 b1 tablao b2 solo a2 tablao2 final'.split(' '),
     patrones: [[0, 4], [0, 2, 4, 6], [0, 2, 4, 6, 7]] },
-  { id: 'normal', nombre: 'Normal', lema: 'Más larga y con más bolas', trozos: 'a1 b1 tablao b2 taconeo alegre falseta duelo solo a2 tablao2 final'.split(' '),
+  { id: 'normal', nombre: 'Normal', trozos: 'a1 b1 tablao b2 taconeo alegre falseta duelo solo a2 tablao2 final'.split(' '),
     patrones: [[0, 4], [0, 2, 4, 6], [0, 2, 3, 4, 6, 7]] },
-  { id: 'dificil', nombre: 'Difícil', lema: 'Bolas seguidas y mucho aguante', trozos: 'a1 b1 tablao b2 falseta duelo alegre solo lento b1 taconeo sube1 sube2 arpegios quieto a2 tablao2 final'.split(' '),
+  { id: 'dificil', nombre: 'Difícil', trozos: 'a1 b1 tablao b2 falseta duelo alegre solo lento b1 taconeo sube1 sube2 arpegios quieto a2 tablao2 final'.split(' '),
     patrones: [[0, 2, 4, 6], [0, 2, 4, 6, 7], [0, 1, 2, 4, 5, 6]] },
-  { id: 'pesadilla', nombre: 'Pesadilla', lema: 'Tres minutos sin respirar',
+  { id: 'pesadilla', nombre: 'Pesadilla',
     trozos: ('a1 b1 tablao b2 taconeo alegre falseta duelo solo a2 lento b2 arpegios sube1 sube2 quieto tablao b2 taconeo duelo solo lento arpegios sube1 sube2 a2 tablao2 final').split(' '),
     patrones: [[0, 2, 4, 6], [0, 2, 3, 4, 6, 7], [0, 1, 2, 3, 4, 6, 7]] },
 ]);

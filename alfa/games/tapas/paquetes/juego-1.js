@@ -1,4 +1,4 @@
-// Fans Of · paquete games/tapas/paquetes/juego-1.js (construir, ADR 276): 8 archivos; la tabla de líneas va en games/tapas/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/tapas/paquetes/juego-1.js (construir, ADR 276): 10 archivos; la tabla de líneas va en games/tapas/paquetes/juego-1.js.lineas.json
 // Fans Of Tapas · datos · TEXTOS: los apodos de la cuenta final (desde cuántos puntos) y lo que dice el boquerón cuando vacila.
 'use strict';
 FT.APODOS = FT.congela([
@@ -24,13 +24,13 @@ FT.TROZOS = (() => {
 })();
 // `patrones`: en qué pulsos de cada 8 hay que cortar, para fuerza 0, 1 y 2
 FT.NIVELES = FT.congela([
-  { id: 'facil', nombre: 'Fácil', lema: 'La canción corta, para cogerle el aire', trozos: 'a1 b1 tablao b2 solo a2 tablao2 final'.split(' '),
+  { id: 'facil', nombre: 'Fácil', trozos: 'a1 b1 tablao b2 solo a2 tablao2 final'.split(' '),
     patrones: [[0, 4], [0, 2, 4, 6], [0, 2, 4, 6, 7]] },
-  { id: 'normal', nombre: 'Normal', lema: 'Más larga y con más bolas', trozos: 'a1 b1 tablao b2 taconeo alegre falseta duelo solo a2 tablao2 final'.split(' '),
+  { id: 'normal', nombre: 'Normal', trozos: 'a1 b1 tablao b2 taconeo alegre falseta duelo solo a2 tablao2 final'.split(' '),
     patrones: [[0, 4], [0, 2, 4, 6], [0, 2, 3, 4, 6, 7]] },
-  { id: 'dificil', nombre: 'Difícil', lema: 'Bolas seguidas y mucho aguante', trozos: 'a1 b1 tablao b2 falseta duelo alegre solo lento b1 taconeo sube1 sube2 arpegios quieto a2 tablao2 final'.split(' '),
+  { id: 'dificil', nombre: 'Difícil', trozos: 'a1 b1 tablao b2 falseta duelo alegre solo lento b1 taconeo sube1 sube2 arpegios quieto a2 tablao2 final'.split(' '),
     patrones: [[0, 2, 4, 6], [0, 2, 4, 6, 7], [0, 1, 2, 4, 5, 6]] },
-  { id: 'pesadilla', nombre: 'Pesadilla', lema: 'Tres minutos sin respirar',
+  { id: 'pesadilla', nombre: 'Pesadilla',
     trozos: ('a1 b1 tablao b2 taconeo alegre falseta duelo solo a2 lento b2 arpegios sube1 sube2 quieto tablao b2 taconeo duelo solo lento arpegios sube1 sube2 a2 tablao2 final').split(' '),
     patrones: [[0, 2, 4, 6], [0, 2, 3, 4, 6, 7], [0, 1, 2, 3, 4, 6, 7]] },
 ]);
@@ -43,6 +43,25 @@ FT.CUCHILLOS = FT.congela([
   { id: 'negro', nombre: 'Forjado negro' },
   { id: 'macheta', nombre: 'Macheta de carnicero', supera: 'normal' },
   { id: 'navaja', nombre: 'Navaja de Albacete', supera: 'dificil' },
+]);
+
+;
+// Fans Of Tapas · datos · RESEÑAS: las que deja la clientela en la pizarra, todas buenas y escritas de antemano (los jugadores no escriben
+// ninguna). Cada una: las estrellas que lleva, quién firma y qué dice.
+'use strict';
+FT.RESENAS = FT.congela([
+  [2, 'Un guiri', 'No entendí nada, pero la aceituna muy rica.'],
+  [2, 'Tito Paco', 'He visto cortar peor. Poco, pero he visto.'],
+  [2, 'La del quinto', 'El pan, estupendo. El arte ya vendrá.'],
+  [3, 'Un vecino', 'Se come bien y el pez se lo pasa mejor.'],
+  [3, 'Mi suegra', 'No está mal, y eso en mi boca es mucho.'],
+  [3, 'El cartero', 'Volveré, aunque solo sea por la tortilla.'],
+  [4, 'Un guiri', 'Very olé. The fish was rude to me.'],
+  [4, 'Cliente fijo', 'La tortilla, de diez. El pez se rió de mí.'],
+  [4, 'Una despedida', 'Vinimos a por una ronda y cayeron nueve.'],
+  [5, 'Abuela Pura', 'Qué arte cortando. Le he dado mi nieto en adopción.'],
+  [5, 'Mi cuñado', 'No he encontrado ninguna pega. Estoy preocupado.'],
+  [5, 'El boquerón', 'Aún estoy temblando. Volveré.'],
 ]);
 
 ;
@@ -212,3 +231,21 @@ FT.jamonesDe = (s, bolas, R) => {
 FT.superado = (id, ganados, R) => (ganados[id] || 0) >= R.premio.abre;
 FT.nivelAbierto = (i, ganados, R) => i === 0 || FT.superado(FT.NIVELES[i - 1].id, ganados, R);   // el primero, siempre
 FT.cuchillosGanados = (ganados, R) => FT.CUCHILLOS.filter(c => !c.supera || FT.superado(c.supera, ganados, R));
+
+;
+// Fans Of Tapas · dominio · BAR: el nombre del bar (las mismas letras y largos que acepta el servidor, servidor/354-tapas-ranking.sql; las
+// palabras feas solo las mira él), las estrellas de una partida y qué reseña le toca a un bar. Puro.
+'use strict';
+FT.BAR = FT.congela({ minimo: 3, maximo: 18, logos: 10 });
+FT.nombreDeBar = texto => {
+  const n = String(texto || '').replace(/[^\p{L}\p{N} _.-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, FT.BAR.maximo).trim();
+  return n.length >= FT.BAR.minimo ? n : null;
+};
+FT.estrellasDe = jamones => 2 + jamones;
+// siempre la misma para el mismo bar y el mismo `vez`; `nota` es la media de estrellas
+FT.resenaDe = (nombre, nota, vez = 0) => {
+  const estrellas = FT.cl(Math.round(nota), 2, 5), suyas = FT.RESENAS.filter(r => r[0] === estrellas);
+  const semilla = [...nombre].reduce((a, l) => a + l.codePointAt(0), vez);
+  const [, autor, texto] = suyas[semilla % suyas.length];
+  return { estrellas, autor, texto };
+};

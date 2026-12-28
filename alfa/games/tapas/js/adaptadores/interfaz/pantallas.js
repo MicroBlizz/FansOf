@@ -2,7 +2,7 @@
 // pantalla de las cuatro dificultades, la
 // cuenta de papel con los puntos y el combo, el botón de saltar la práctica, la cuenta final del bar y el aviso de fallo.
 'use strict';
-FT.creaPantallas = (raiz, objetos) => {
+FT.creaPantallas = (raiz, objetos, logos) => {
   const $ = id => raiz.querySelector('#ft-' + id), numero = n => n.toLocaleString(IDIOMA.actual === 'es' ? 'es-ES' : 'en-US');
   const crea = (etiqueta, texto) => Object.assign(document.createElement(etiqueta), { textContent: texto });
   const linea = ([nombre, valor]) => { const d = document.createElement('div'); d.append(crea('span', nombre), crea('b', valor)); return d; };
@@ -15,33 +15,33 @@ FT.creaPantallas = (raiz, objetos) => {
   }
   const dibujo = (src, clase = '') => Object.assign(document.createElement('img'), { src, alt: '', className: clase });
   const jamones = n => [0, 1, 2].map(i => dibujo(objetos.jamon, i < n ? '' : 'ft-falta'));
-  // c: { id, nombre, lema, jamones, abierto, pide } ; `pide`, el nombre del nivel que la abre
+  // c: { id, nombre, jamones, abierto, pide } ; `pide`, el nombre del nivel que la abre
   function carta(c, alElegir) {
     const b = document.createElement('button'), premio = crea('span', '');
     b.type = 'button'; b.className = `ft-carta ft-${c.id}`; b.disabled = !c.abierto;
     premio.className = 'ft-jamones'; premio.append(...jamones(c.jamones));
     premio.setAttribute('role', 'img'); premio.setAttribute('aria-label', tr('{n} de 3 jamones', { n: c.jamones }));
-    b.append(crea('b', tr(c.nombre)), dibujo(objetos[c.abierto ? c.id : 'candado'], 'ft-dibujo'), crea('i', c.abierto ? tr(c.lema) : tr('Gana 2 jamones en {nivel}', { nivel: tr(c.pide) })));
-    if (c.abierto) b.append(premio);
+    b.append(crea('b', tr(c.nombre)), dibujo(objetos[c.abierto ? c.id : 'candado'], 'ft-dibujo'), ...(c.abierto ? [premio] : [crea('i', tr('Gana 2 jamones en {nivel}', { nivel: tr(c.pide) }))]));
     b.onclick = () => conEspera(b, () => alElegir(c.id));
     return b;
   }
   function aviso(texto) { $('aviso').textContent = texto; $('aviso').hidden = false; }
   return {
     aviso,
-    engancha({ jugar, practicar, otra, cambiar, volver, otroCuchillo, saltar, retrasa }) {
+    engancha({ jugar, practicar, otra, cambiar, verResenas, volver, otroCuchillo, saltar, retrasa }) {
       $('jugar').onclick = () => conEspera($('jugar'), jugar);
       $('como').onclick = () => conEspera($('como'), practicar);
       $('otra').onclick = () => conEspera($('otra'), otra);
       $('cambiar').onclick = cambiar;
       $('atras').onclick = volver;
+      $('ver').onclick = $('ver2').onclick = $('ver3').onclick = verResenas;
       $('cuchillo').onclick = otroCuchillo;
       $('saltar').onclick = saltar;
       $('menos').onclick = () => { $('retraso').textContent = retrasa(-1); };
       $('mas').onclick = () => { $('retraso').textContent = retrasa(1); };
       $('retraso').textContent = retrasa(0);
     },
-    juega({ practica }) { for (const p of ['menu', 'niveles', 'fin']) $(p).hidden = true; $('saltar').hidden = !practica; $('marca').hidden = practica; },
+    juega({ practica }) { for (const p of ['menu', 'niveles', 'fin', 'resenas']) $(p).hidden = true; $('saltar').hidden = !practica; $('marca').hidden = practica; },
     pintaPuntos(puntos, combo, multiplo) {
       $('puntos').textContent = numero(puntos);
       $('combo').textContent = combo > 1 ? tr('Combo {n}', { n: combo }) + ' · x' + multiplo : 'x' + multiplo;
@@ -54,7 +54,14 @@ FT.creaPantallas = (raiz, objetos) => {
     // el cuchillo puesto, y cuántos más hay ganados para cambiar
     cuchillo(nombre, cuantos) { $('cuchillo').textContent = tr(nombre) + (cuantos > 1 ? ' ▸' : ''); $('cuchillo').disabled = cuantos < 2; },
     celebra() { $('caja').animate([{ transform: 'scale(1.25)' }, { transform: 'none' }], 350); },
-    cuenta(s, record, esNuevo, premio, cuchilloNuevo) {
+    // la cabecera de la cuenta lleva el logo y el nombre de tu bar
+    titulo(bar) {
+      $('titulo').textContent = bar ? tr('{bar} · La cuenta', { bar: bar.nombre }) : tr('Bar El Boquerón · La cuenta');
+      $('sello').hidden = !bar;
+      if (bar) logos.listo.then(() => { $('sello').src = logos.de(bar.logo); });
+    },
+    cuenta(s, record, esNuevo, premio, cuchilloNuevo, bar) {
+      this.titulo(bar);
       $('nuevo').hidden = !cuchilloNuevo;
       if (cuchilloNuevo) $('nuevo').textContent = tr('¡Cuchillo nuevo: {nombre}!', { nombre: tr(cuchilloNuevo.nombre) });
       $('premio').replaceChildren(...jamones(premio));

@@ -1,7 +1,9 @@
 // Fans Of Tapas · adaptador · TROZOS: partir de verdad algo que está en la mesa (un adorno o el boquerón) por donde pasa el dedo, y sus trozos
 // otra vez, hasta `veces` cortes cada uno. Los trozos se separan, caen y se quedan quietos; a los `espera` segundos encogen y se van.
 'use strict';
-FT.creaTrozos = ({ sc, camara, ingredientes }, { veces: VECES, espera: ESPERA, empuje, tope = Infinity }) => {
+// `ensena`: cuántos radianes se vuelca cada mitad para que se le vea por dentro (0, se queda derecha)
+FT.creaTrozos = ({ sc, camara, ingredientes }, { veces: VECES, espera: ESPERA, empuje, tope = Infinity, ensena = 0 }) => {
+  const VUELCA = 0.22, ARRIBA = new THREE.Vector3(0, 0, 1), giro = new THREE.Quaternion();   // segundos que tarda en volcarse
   const SE_VA = 0.45, MIGA = 0.14, MUESTRAS = 7;   // segundos encogiendo; el radio del que ya no se corta; puntos de la línea del dedo que se miran
   let trozos = [];
   const mide = o => { const b = new THREE.Box3().setFromObject(o); return { caja: b, centro: b.getCenter(new THREE.Vector3()), radio: Math.max(b.max.x - b.min.x, b.max.y - b.min.y) / 2 }; };
@@ -29,9 +31,18 @@ FT.creaTrozos = ({ sc, camara, ingredientes }, { veces: VECES, espera: ESPERA, e
     grupos.forEach((g, l) => {
       const s = l ? -1 : 1, eje = new THREE.Group(), { centro } = mide(g), fuerza = empuje * (hechos ? 0.6 : 1);
       eje.position.copy(centro); g.position.copy(centro).negate(); eje.add(g); sc.add(eje);
-      trozos.push({ eje, suelo: centro.z, dato, hechos: hechos + 1, trazo: linea.trazo, vx: n.x * s * fuerza, vy: n.y * s * fuerza, vz: 1.7 * fuerza, w: s * (0.4 + Math.random() * 0.5) * fuerza, t: 0 });
+      trozos.push({ eje, ...vuelco(eje, n.clone().multiplyScalar(-s), centro.z), dato, hechos: hechos + 1, trazo: linea.trazo, vx: n.x * s * fuerza, vy: n.y * s * fuerza, vz: 1.7 * fuerza, w: s * (0.4 + Math.random() * 0.5) * fuerza, t: 0 });
     });
     return true;
+  }
+  // La cara del corte mira a la otra mitad (`cara`): se vuelca hasta enseñarla y sube lo que haga falta para no hundirse en la tabla
+  function vuelco(eje, cara, z) {
+    if (!ensena) return { suelo: z };
+    const eje3 = cara.cross(ARRIBA).normalize(), antes = mide(eje).caja.min.z, derecho = eje.quaternion.clone();
+    eje.quaternion.premultiply(giro.setFromAxisAngle(eje3, ensena));
+    const hundido = antes - mide(eje).caja.min.z;
+    eje.quaternion.copy(derecho);
+    return { suelo: z + Math.max(0, hundido), vuelca: eje3, quedan: ensena };
   }
   // salta, cae a la mesa y se queda quieto
   function resbala(q, dt) {
@@ -39,7 +50,12 @@ FT.creaTrozos = ({ sc, camara, ingredientes }, { veces: VECES, espera: ESPERA, e
     q.vx *= f; q.vy *= f; q.vz -= 12 * dt;
     p.x += q.vx * dt; p.y += q.vy * dt; p.z += q.vz * dt;
     if (p.z < q.suelo) { p.z = q.suelo; q.vz = Math.abs(q.vz) * 0.3; q.w *= 0.5; }
-    q.eje.rotation.z += q.w * dt;
+    q.eje.quaternion.premultiply(giro.setFromAxisAngle(ARRIBA, q.w * dt));
+    if (q.quedan > 0) {
+      const a = Math.min(q.quedan, (ensena * dt) / VUELCA);
+      q.eje.quaternion.premultiply(giro.setFromAxisAngle(q.vuelca, a));
+      q.quedan -= a;
+    }
   }
   function mueve(q, dt) {
     q.t += dt;

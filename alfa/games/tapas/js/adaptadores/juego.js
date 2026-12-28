@@ -2,7 +2,7 @@
 // canción (o el de la práctica), junta los toques con las reglas y reparte lo que pasa entre el pez, el cuchillo, las tapas, los letreros
 // y el sonido. No sabe de reglas (dominio) ni de cómo se dibuja cada cosa.
 'use strict';
-FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particulas, vuelo, decorado, gracia, recortes, capa, platos, sonido, pantallas, almacen, raiz }) => {
+FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particulas, vuelo, decorado, gracia, recortes, capa, platos, sonido, pantallas, almacen, ranking, resenas, raiz }) => {
   const { cl } = FT, carril = FT.creaCarril(R), tam = camara.tam, aux = new THREE.Vector3();
   let nivel = FT.NIVELES[0], guion = FT.creaGuion(R, nivel);
   let fase = 'portada', partida = FT.creaPartida(R, carril, guion), practica = null, pulso = -1, ultimoPulso = -99, compas = 0, ultimaBurbuja = -9, antes = 0, resultado = null;
@@ -132,7 +132,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     fase = 'fin'; sonido.toca('remate', 0.85); recortes.confeti(90);
     if (gracia.tieso) gracia.alPlato(resultado.premio); else postura.escapa();
     if (resultado.premio < 3) sonido.toca('oleLargo', 1);
-    setTimeout(() => pantallas.cuenta(...resultado.cuenta), gracia.tieso ? 4200 : 2600);
+    setTimeout(() => pantallas.cuenta(...resultado.cuenta, almacen.datos.bar), gracia.tieso ? 4200 : 2600);
   }
 
   // ---- cada pulso nuevo
@@ -181,6 +181,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     const s = partida.estado, { records, jamones } = almacen.datos, previo = records[nivel.id] || 0, premio = FT.jamonesDe(s, guion.bolas, R), esNuevo = s.puntos > previo;
     const ganados = { ...jamones, [nivel.id]: Math.max(jamones[nivel.id] || 0, premio) }, tenia = FT.cuchillosGanados(jamones, R), nuevo = FT.cuchillosGanados(ganados, R).find(c => !tenia.includes(c));
     almacen.guarda({ ...(nuevo && { cuchillo: nuevo.id }), records: { ...records, [nivel.id]: Math.max(previo, s.puntos) }, jamones: ganados });
+    ranking.apunta(nivel.id, s.puntos, premio);
     return { premio, cuenta: [s, Math.max(previo, s.puntos), esNuevo, premio, nuevo] };
   }
 
@@ -266,6 +267,8 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     practicar: async () => { ponNivel(FT.NIVELES[0].id); await preparaMusica(); ensena(); },
     otra: async () => { await preparaMusica(); empieza(); },
     cambiar: eligeNivel,
+    // las pizarras: se abren encima de la cuenta o de las dificultades y al volver se quedan como estaban
+    verResenas: () => resenas.abre(nivel.id, () => pantallas.titulo(almacen.datos.bar)),
     volver: () => pantallas.portada(),
     otroCuchillo,
     saltar: empieza,

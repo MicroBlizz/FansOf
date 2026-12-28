@@ -1,6 +1,12 @@
 // Fans Of · Inglés de las notas de novedades de Fans Of Tapas (las carga la portada al abrir su ficha o Todas las novedades, ADR 261).
 'use strict';
 IDIOMA.add({
+  // 0.2.0
+  "<b>Opciones</b>: volumen, vibración y la barra del ritmo donde quieras.": "<b>Options</b>: volume, vibration and the rhythm bar wherever you like.",
+  "<b>Guindilla trampa</b>: si la cortas pierdes el combo.": "<b>Trap chilli</b>: slice it and you lose your combo.",
+  "<b>Pausa</b>, botón para volver al título y, en Android, pantalla completa tumbada para escribir a gusto.": "<b>Pause</b>, a button back to the title and, on Android, landscape full screen so typing is comfy.",
+  "<b>Muchas más reseñas</b> para tu bar, % de ritmo y la misma comida para todos.": "<b>Lots more reviews</b> for your bar, a rhythm % and the same food for everyone.",
+  "La guindilla ha leído las reseñas y viene picada.": "The chilli has read the reviews and it's feeling hot about it.",
   // 0.1.1
   "<b>Arreglado</b>: a veces la canción no arrancaba y el boquerón temblaba. Ahora, si el sonido se para, el juego espera y con un toque sigue.": "<b>Fixed</b>: sometimes the song would not start and the anchovy shook. Now, if the sound stops, the game waits and one tap carries on.",
   "El boquerón no temblaba de miedo. Bueno, un poco sí.": "The anchovy wasn't shaking with fear. Well, maybe a little.",

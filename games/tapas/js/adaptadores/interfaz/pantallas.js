@@ -28,11 +28,12 @@ FT.creaPantallas = (raiz, objetos, logos) => {
   function aviso(texto) { $('aviso').textContent = texto; $('aviso').hidden = false; }
   return {
     aviso,
-    engancha({ jugar, practicar, otra, cambiar, verResenas, volver, otroCuchillo, saltar, seguir, retrasa }) {
+    engancha({ jugar, practicar, otra, cambiar, repetir, verResenas, volver, otroCuchillo, saltar, seguir, retrasa }) {
       $('jugar').onclick = () => conEspera($('jugar'), jugar);
       $('como').onclick = () => conEspera($('como'), practicar);
       $('otra').onclick = () => conEspera($('otra'), otra);
       $('cambiar').onclick = cambiar;
+      $('repetir').onclick = () => conEspera($('repetir'), repetir);
       $('atras').onclick = volver;
       $('ver').onclick = $('ver2').onclick = $('ver3').onclick = verResenas;
       $('cuchillo').onclick = otroCuchillo;
@@ -49,12 +50,14 @@ FT.creaPantallas = (raiz, objetos, logos) => {
       $('mas').onclick = () => { $('retraso').textContent = retrasa(1); };
       $('retraso').textContent = retrasa(0);
     },
-    juega({ practica }) { for (const p of ['menu', 'niveles', 'fin', 'resenas']) $(p).hidden = true; $('saltar').hidden = !practica; $('marca').hidden = practica; },
-    pintaPuntos(puntos, combo, multiplo) {
+    juega({ practica }) { for (const p of ['menu', 'niveles', 'fin', 'resenas', 'opciones']) $(p).hidden = true; $('saltar').hidden = !practica; $('marca').hidden = practica; },
+    pintaPuntos(puntos, combo, multiplo, ritmo) {   // ritmo: el % a compás, o null si no se enseña
+      $('ritmo').hidden = ritmo === null;
+      if (ritmo !== null) $('ritmo').textContent = tr('Ritmo {n} %', { n: ritmo });
       $('puntos').textContent = numero(puntos);
       $('combo').textContent = combo > 1 ? tr('Combo {n}', { n: combo }) + ' · x' + multiplo : 'x' + multiplo;
     },
-    portada() { $('niveles').hidden = true; $('menu').hidden = false; },
+    portada() { for (const p of ['niveles', 'fin', 'marca', 'saltar']) $(p).hidden = true; $('menu').hidden = false; },
     niveles(cartas, alElegir) {
       $('cartas').replaceChildren(...cartas.map(c => carta(c, alElegir)));
       $('menu').hidden = $('fin').hidden = $('marca').hidden = true; $('niveles').hidden = false;
@@ -81,7 +84,7 @@ FT.creaPantallas = (raiz, objetos, logos) => {
       $('premio').replaceChildren(...jamones(premio));
       $('apodo').textContent = tr(FT.apodoDe(s.puntos));
       $('total').textContent = numero(s.puntos);
-      $('lineas').replaceChildren(...[[tr('Tapas cortadas'), s.tapas], [tr('Olés clavados'), s.oles], [tr('Mejor combo'), s.mejor], [tr('Fallos'), s.fallos],
+      $('lineas').replaceChildren(...[[tr('Tapas cortadas'), s.tapas], [tr('Olés clavados'), s.oles], [tr('Mejor combo'), s.mejor], [tr('Fallos'), s.fallos], ...($('ritmo').hidden ? [] : [[tr('A ritmo'), FT.ritmoDe(s, AJUSTES.reglas) + ' %']]),
         [tr('Boquerón pillado'), s.pillado ? tr('¡Sí!') : tr('Hoy no')], [tr('Récord'), numero(record) + (esNuevo ? ' ' + tr('(nuevo)') : '')]].map(linea));
       $('fin').hidden = false; $('marca').hidden = true;
     },

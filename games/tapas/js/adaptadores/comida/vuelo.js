@@ -2,7 +2,7 @@
 // barajada: hasta que no han salido todas no se repite ninguna.
 'use strict';
 FT.creaVuelo = (sc, ingredientes) => {
-  const azar = () => Math.random() - 0.5;
+  const azar = () => Math.random() - 0.5;   // para lo que no hace falta que sea igual en todos (el corte)
   let enteras = [], trozos = [], bolsa = [];
   function tira(o) { sc.remove(o.m); for (const m of o.m.children) if (m.userData.propia) m.geometry.dispose(); }
   function cae(lista, dt) {
@@ -17,11 +17,15 @@ FT.creaVuelo = (sc, ingredientes) => {
   }
   return {
     get enteras() { return enteras; },
-    lanza(alCentro) {
-      if (!bolsa.length) bolsa = ingredientes.menu.map(t => [Math.random(), t]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
-      const t = bolsa.pop(), m = ingredientes.monta(t), x = alCentro ? 0 : azar() * 8, g = 2 * (5.4 + Math.random() * 1.4);   // sube esa altura en un segundo
-      m.position.set(x, -5.4, 2.3); m.rotation.set(azar() * 1.4, azar() * 1.2, Math.random() * 6); sc.add(m);
-      enteras.push({ m, t, vx: alCentro ? 0 : -x * 0.12 + azar(), vy: g, g, w: [azar() * 2.6, azar() * 2, azar() * 4], r: t.r });
+    tapas: ingredientes.menu.length,
+    // con `reparto` (FT.repartoDe) sale lo mismo en todos los móviles; sin él, al azar
+    lanza(alCentro, reparto = null) {
+      if (!reparto && !bolsa.length) bolsa = ingredientes.menu.map(t => [Math.random(), t]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
+      const dado = reparto ? reparto.dado : Math.random, suyo = () => dado() - 0.5;
+      const t = !reparto ? bolsa.pop() : reparto.guindilla ? ingredientes.guindilla : ingredientes.menu[reparto.indice];
+      const m = ingredientes.monta(t), x = alCentro ? 0 : suyo() * 8, g = 2 * (5.4 + dado() * 1.4);   // sube esa altura en un segundo
+      m.position.set(x, -5.4, 2.3); m.rotation.set(suyo() * 1.4, suyo() * 1.2, dado() * 6); sc.add(m);
+      enteras.push({ m, t, vx: alCentro ? 0 : -x * 0.12 + suyo(), vy: g, g, w: [suyo() * 2.6, suyo() * 2, suyo() * 4], r: t.r });
     },
     // la parte por la línea del dedo (dx, dy en la mesa)
     corta(o, dx, dy) {

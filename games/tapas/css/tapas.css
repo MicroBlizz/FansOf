@@ -37,8 +37,10 @@ html, body { background: #7a3b14; overscroll-behavior: none; }
 @keyframes ft-late { to { transform: scale(1.07); } }
 @media (prefers-reduced-motion: reduce) { #ft-jugar:enabled b { animation: none; } }
 #ft-atajos { position: absolute; left: 5%; top: 50cqh; display: flex; gap: 10px; transform: rotate(-3deg); }
-#ft-escenario #ft-como, #ft-escenario #ft-ver3 { font-size: 17px; padding: 0 16px; min-height: 46px; border-radius: 12px; border-bottom-width: 3px; background: var(--ft-naranja); border-color: var(--ft-naranja-o); }
+#ft-escenario #ft-como, #ft-escenario #ft-ver3, #ft-escenario #ft-abre-opciones { font-size: 17px; padding: 0 16px; min-height: 46px; border-radius: 12px; border-bottom-width: 3px; background: var(--ft-naranja); border-color: var(--ft-naranja-o); }
 #ft-escenario #ft-ver3 { background: var(--ft-azulejo); border-color: var(--ft-tinta); }
+#ft-escenario #ft-abre-opciones { background: #2f7d32; border-color: #1b521f; }
+#ft-escenario #ft-atajos button[hidden], #ft-escenario .ft-pie > button[hidden] { display: none; }
 .ft-ajuste { color: #fff; font-size: 15px; display: flex; gap: 8px; align-items: center; justify-content: center; }
 #ft-escenario .ft-ajuste button, #ft-escenario #ft-saltar { background: var(--ft-naranja); border-color: var(--ft-naranja-o); }
 #ft-escenario .ft-ajuste button { font-size: 20px; min-width: 44px; min-height: 44px; padding: 0; border-radius: 12px; border-bottom-width: 3px; }
@@ -68,7 +70,7 @@ html, body { background: #7a3b14; overscroll-behavior: none; }
 /* ---- la cuenta final */
 #ft-premio { margin: -4px 0 -2px; } #ft-premio img { width: 64px; margin: -8px 0; }
 .ft-pie { display: flex; gap: 10px; justify-content: center; }
-#ft-escenario .ft-pie > button { padding-inline: 24px; } #ft-escenario #ft-cambiar { background: var(--ft-naranja); border-color: var(--ft-naranja-o); }
+#ft-escenario .ft-pie > button { padding-inline: 24px; } #ft-escenario #ft-abre-opciones2 { background: #2f7d32; border-color: #1b521f; padding-inline: 16px; } #ft-escenario #ft-cambiar { background: var(--ft-naranja); border-color: var(--ft-naranja-o); }
 #ft-cuenta { background: var(--ft-papel); width: min(400px, 92%); max-height: 96%; padding: 14px 26px 16px; border-radius: 4px; box-shadow: 0 14px 40px #0007; transform: rotate(-1.2deg); text-align: center; border-block: 6px double var(--ft-azulejo); }
 #ft-cuenta h2 { margin: 0; font-size: 17px; color: var(--ft-azulejo); }
 #ft-apodo { font-size: 28px; font-weight: 700; line-height: 1.1; color: var(--ft-rojo); }
@@ -151,3 +153,39 @@ html, body { background: #7a3b14; overscroll-behavior: none; }
 #ft-escenario #ft-sigue { width: 100%; height: 100%; border: 0; border-radius: 0; transform: none; z-index: 5; background: #320e06cc; color: #fff; }
 #ft-escenario #ft-sigue[hidden] { display: none; }
 #ft-sigue b { font-size: 9cqh; line-height: 1.2; padding: 0 6%; text-shadow: 0 3px 0 #7c120b; }
+
+/* el % a ritmo, bajo el combo */
+.ft-caja small { display: block; font-size: 14px; color: var(--ft-azulejo); border-top: 1.5px dashed var(--ft-raya); margin-top: 3px; padding-top: 2px; font-variant-numeric: tabular-nums; }
+/* la barra del ritmo a un lado: la cuenta y el botón de saltar se apartan */
+#ft-escenario.ft-barra-izquierda #ft-marca { left: auto; right: max(16px, env(safe-area-inset-right)); }
+#ft-escenario.ft-barra-derecha #ft-saltar { right: auto; left: 16px; }
+/* Opciones */
+#ft-opciones .ft-pizarra { display: flex; flex-direction: column; gap: min(10px, 1.6cqh); align-items: stretch; max-height: 100%; overflow: auto; width: min(640px, 92%); }
+#ft-mandos, #ft-retraso-sitio { display: flex; flex-direction: column; gap: min(10px, 1.6cqh); }
+#ft-mandos .ft-ajuste b { min-width: 58px; text-align: center; }
+#ft-escenario #ft-opciones .ft-ajuste button { font-size: 17px; padding-inline: 12px; background: #23395b; border-color: #0f1c33; color: #fff; }
+#ft-escenario #ft-opciones .ft-ajuste button.ft-puesto { background: var(--ft-naranja); border-color: var(--ft-naranja-o); }
+@media (max-height: 380px) {
+  #ft-escenario #ft-opciones .ft-ajuste button { min-height: 34px; min-width: 38px; font-size: 15px; }
+  #ft-escenario #ft-opciones .ft-pie button { min-height: 36px; font-size: 16px; }
+  #ft-mandos, #ft-retraso-sitio, #ft-opciones .ft-pizarra { gap: 3px; }
+}
+
+/* ---- la pausa: botón arriba a la derecha (a la izquierda si la cuenta está a la derecha) y su pizarra */
+#ft-escenario #ft-pausar { position: absolute; right: max(16px, env(safe-area-inset-right)); top: 10px; display: flex; gap: 6px; align-items: center; justify-content: center; width: 48px; min-height: 48px; padding: 0; border-radius: 12px; border-bottom-width: 3px; background: var(--ft-naranja); border-color: var(--ft-naranja-o); }
+#ft-escenario #ft-pausar[hidden] { display: none; }
+#ft-pausar i { width: 6px; height: 20px; border-radius: 2px; background: #fff; pointer-events: none; }
+#ft-escenario.ft-barra-izquierda #ft-pausar { right: auto; left: max(16px, env(safe-area-inset-left)); }
+#ft-escenario.ft-barra-arriba #ft-pausar { top: auto; bottom: 70px; }
+#ft-escenario.ft-barra-derecha #ft-pausar { right: 96px; }
+#ft-pausa { background: #40150acc; z-index: 4; }
+#ft-pausa .ft-pizarra { display: flex; flex-direction: column; gap: 14px; align-items: stretch; width: min(360px, 80%); height: auto; padding: 16px; text-align: center; }
+#ft-escenario #ft-seguir { background: #2f7d32; border-color: #1b521f; }
+#ft-escenario #ft-salir { background: var(--ft-naranja); border-color: var(--ft-naranja-o); }
+#ft-escenario #ft-inicio { background: #2f7d32; border-color: #1b521f; } #ft-fin .ft-pie > button { padding-inline: 18px; white-space: nowrap; }
+
+/* escribiendo con el teclado del móvil tumbado: solo la casilla y su botón, arriba */
+#ft-resenas.ft-escribiendo { align-content: start; justify-content: center; }
+#ft-resenas.ft-escribiendo > :not(.ft-pizarra:has(#ft-mibar)) { display: none; }
+#ft-resenas.ft-escribiendo .ft-pizarra { height: auto; grid-column: 1 / -1; width: min(560px, 94vw); margin-top: 4px; }
+#ft-resenas.ft-escribiendo #ft-mititulo, #ft-resenas.ft-escribiendo .ft-sellos, #ft-resenas.ft-escribiendo .ft-error:empty { display: none; }

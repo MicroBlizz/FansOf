@@ -37,10 +37,15 @@ FT.creaGuion = (R, nivel) => {
     return lista;
   }
   const gracia = { desde: final + R.coleta, hasta: final + R.coleta + R.gracia };   // entre qué pulsos se puede cortar al boquerón a tu gusto
+  // la canción acelera frase a frase hasta `acelera`; en los acordes del final vuelve a su paso
+  const cortes = nivel.acelera ? trozos.map((t, i) => [R.entrada + i * R.frase, 1 + (nivel.acelera - 1) * (i / ultima)]).concat([[cierre, 1]]) : [];
+  const saltos = Array.from({ length: Math.ceil(final) }, (_, b) => b).filter(saltaTapa);
   let bolas = 0;
   for (let b = 0; b < final; b++) if (bola(b) !== null) bolas++;
   return {
-    final, gracia, bolas, parte, enFrase, modo, bola, saltaTapa, sonidos,
+    final, gracia, bolas, cortes,
+    turno: b => saltos.indexOf(b),   // la de este pulso, qué número de tapa de la canción es
+    parte, enFrase, modo, bola, saltaTapa, sonidos,
     cambiaSitio: b => modo(b) === 'normal' && b % 8 === 0,
     confeti: b => parte(b) >= ultima && b % 4 === 0,
     reverencia: b => enFrase(b) === 13 && modo(b) !== 'tablao',

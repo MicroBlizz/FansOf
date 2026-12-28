@@ -17,6 +17,7 @@ FT.creaTodo = raiz => {
   const objetos = FT.creaObjetos(), almacen = FT.almacen;
   const ranking = FT.creaRanking(CUENTA, almacen), logos = FT.creaLogos(objetos);
   return FT.creaJuego({
+    aPrueba: !!(NUCLEO.alfa || NUCLEO.desarrollo),   // la Pesadilla dura, hasta que tenga su pizarra: solo alfa y desarrollo (tarea 1033)
     ranking, resenas: FT.creaResenas(raiz, { ranking, logos, almacen }),
     R, L: LARGO, reloj, camara, espina, cuchillo, particulas, raiz,
     postura: FT.creaPostura(reloj),

@@ -8,3 +8,9 @@ FT.jamonesDe = (s, bolas, R) => {
 FT.superado = (id, ganados, R) => (ganados[id] || 0) >= R.premio.abre;
 FT.nivelAbierto = (i, ganados, R) => i === 0 || FT.superado(FT.NIVELES[i - 1].id, ganados, R);   // el primero, siempre
 FT.cuchillosGanados = (ganados, R) => FT.CUCHILLOS.filter(c => !c.supera || FT.superado(c.supera, ganados, R));
+
+// el % de ritmo: de todo lo que había que acertar o se ha intentado, cuánto ha ido a compás (un Bien cuenta lo que en los jamones)
+FT.ritmoDe = (s, R) => {
+  const total = s.oles + s.bien + s.fallos + s.escapadas - (s.repetidos || 0);
+  return total ? Math.round((100 * (s.oles + R.premio.bien * s.bien)) / total) : 100;
+};

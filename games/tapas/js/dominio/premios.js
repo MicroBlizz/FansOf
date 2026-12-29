@@ -7,6 +7,9 @@ FT.jamonesDe = (s, bolas, R) => {
 };
 FT.superado = (id, ganados, R) => (ganados[id] || 0) >= R.premio.abre;
 FT.nivelAbierto = (i, ganados, R) => i === 0 || FT.superado(FT.NIVELES[i - 1].id, ganados, R);   // el primero, siempre
+// las barras del ritmo: como los cuchillos, se ganan superando dificultades
+FT.ESTILOS_BARRA = Object.freeze([{ id: 'madera', nombre: 'Madera' }, { id: 'azulejo', nombre: 'Azulejo', supera: 'facil' }, { id: 'manton', nombre: 'Mantón', supera: 'normal' }]);
+FT.barrasGanadas = (ganados, R) => FT.ESTILOS_BARRA.filter(b => !b.supera || FT.superado(b.supera, ganados, R));
 FT.cuchillosGanados = (ganados, R) => FT.CUCHILLOS.filter(c => !c.supera || FT.superado(c.supera, ganados, R));
 
 // el % de ritmo: de todo lo que había que acertar o se ha intentado, cuánto ha ido a compás (un Bien cuenta lo que en los jamones)

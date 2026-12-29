@@ -12,7 +12,7 @@ IDIOMA.add({
   
   "Forjado negro": "Black forged", "Macheta de carnicero": "Butcher's cleaver", "Navaja de Albacete": "Albacete folding knife", "¡Cuchillo nuevo: {nombre}!": "New knife: {nombre}!",
   // práctica
-  "Toca al pez cuando la bola llegue al círculo rojo": "Tap the fish when the ball reaches the red circle", "Desliza el dedo para partir la tapa": "Swipe to slice the tapa",
+  "Toca al pez cuando la bola llegue al círculo": "Tap the fish when the ball reaches the circle", "Desliza el dedo para partir la tapa": "Swipe to slice the tapa",
   "¡Muy bien! Ahora con música": "Great! Now with music", "¡Ya!": "Now!",
   // letreros
   "¡Olé!": "Olé!", "Bien": "Good", "Pronto": "Early", "Tarde": "Late", "¡{n} de un tajo!": "{n} in one slice!", "¡LO HAS PILLADO!": "YOU GOT HIM!", "Toca para cortar": "Tap to slice", "NO MIRAR": "DO NOT LOOK", "ESCENA DEL CRIMEN": "CRIME SCENE", "CENSURADO": "CENSORED", "¡Puaj!": "Yuck!", "Se deja comer": "Edible enough", "¡Obra maestra!": "Masterpiece!", "¡Al plato!": "Serve him up!",
@@ -33,6 +33,8 @@ IDIOMA.add({
   "Toca para seguir": "Tap to carry on", "No arranca el sonido. Toca para recargar.": "The sound won't start. Tap to reload.",
   // opciones, ritmo y guindilla
   "Opciones": "Options", "Música": "Music", "Efectos": "Effects", "Vibración": "Vibration", "Barra del ritmo": "Rhythm bar", "Abajo": "Bottom", "Arriba": "Top", "Izquierda": "Left", "Derecha": "Right", "Sí": "Yes", "No": "No", "Menos música": "Less music", "Más música": "More music", "Menos efectos": "Fewer effects", "Más efectos": "More effects", "Repetir la práctica": "Practice again", "Ritmo {n} %": "Rhythm {n}%", "A ritmo": "On beat", "¡Pica!": "Hot!",
+  // zapateado y barras
+  "¡Zapateado!": "Foot stomp!", "¡{n} golpes!": "{n} hits!", "Estilo": "Style", "Madera": "Wood", "Azulejo": "Tile", "Mantón": "Shawl", "supera {nivel}": "beat {nivel}",
   // la rendición
   "¡Se rinde!": "He gives up!", "¡Libre!": "Free!",
   // la pausa

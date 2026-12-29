@@ -23,7 +23,9 @@ FT.creaPostura = reloj => {
     if (combo >= 20) Object.assign(b, { lid: 0.02, mouth: Math.max(b.mouth, 0.35), beat: 1, smile: 0 });   // empieza a sudar
     return b;
   }
+  const EN_EL_AIRE = new Set(['brinco', 'agotado', 'pillado']);   // lo único que interrumpe un brinco: lo demás lo bajaría sobre la hoja
   function mueve(claves, nombre) {
+    if (mov && mov.nombre === 'brinco' && !EN_EL_AIRE.has(nombre)) return;
     const de = { ...P, roll: vuelta(P.roll) }, cambia = new Set(claves.flatMap(k => Object.keys(k[2])));
     // lo que estaba moviendo el anterior y este no toca, vuelve a su sitio
     for (const c of mov ? mov.cambia : []) if (!cambia.has(c)) { cambia.add(c); claves = [[0, 0.15, { [c]: null }], ...claves]; }
@@ -42,9 +44,11 @@ FT.creaPostura = reloj => {
     torero: () => mueve([[0, 0.09, { arch: -0.9, wave: 0.2, lid: 0, look: 0.5, smile: 0.9 }], [0.36, 0.3, nul('arch', 'wave', 'lid', 'look', 'smile')]], 'torero'),
     cola: () => mueve([[0, 0.08, { ty: -2.6, look: 0.8, wave: 0.2 }], [0.34, 0.3, nul('ty', 'wave', 'look')]], 'cola'),
     cabeza: () => mueve([[0, 0.08, { x: P.x + 0.5, look: -1, lid: 0, wave: 0.2, mouth: 0.4 }], [0.36, 0.3, nul('x', 'look', 'lid', 'wave', 'mouth')]], 'cabeza'),
-    // como en el vídeo: levanta la parte a la que va el cuchillo (hacia el lado contrario de la hoja)
-    alzaCola: s => mueve([[0, 0.09, { ty: -2.6, tz: -1.9 * s, look: 0.8, wave: 0.15, lid: 0 }], [0.36, 0.3, nul('ty', 'tz', 'wave', 'look', 'lid')]], 'cola'),
-    alzaCabeza: s => mueve([[0, 0.09, { hy: 2.4, hz: 1.7 * s, x: P.x + 0.25, look: -1, lid: 0, wave: 0.15, mouth: 0.45 }], [0.36, 0.3, nul('hy', 'hz', 'x', 'look', 'lid', 'wave', 'mouth')]], 'cabeza'),
+    // como en el vídeo: levanta la parte a la que va el cuchillo
+    alzaCola: () => mueve([[0, 0.09, { ty: -2.6, tz: -1.9, look: 0.8, wave: 0.15, lid: 0 }], [0.36, 0.3, nul('ty', 'tz', 'wave', 'look', 'lid')]], 'cola'),
+    alzaCabeza: () => mueve([[0, 0.09, { hy: 2.4, hz: 1.7, x: P.x + 0.25, look: -1, lid: 0, wave: 0.15, mouth: 0.45 }], [0.36, 0.3, nul('hy', 'hz', 'x', 'look', 'lid', 'wave', 'mouth')]], 'cabeza'),
+    // salta en el sitio para que la hoja le pase por debajo
+    brinco: () => mueve([[0, 0.05, { z: 2.7, wave: 0.25, arch: -0.3, lid: 0, look: 0.6 }], [0.4, 0.18, nul('z', 'wave', 'arch', 'lid', 'look')]], 'brinco'),
     salto: () => mueve([[0, 0.09, { z: 1.1, wave: 0.3 }], [0.03, 0.4, { roll: -2 * PI }], [0.34, 0.16, nul('z', 'wave')], [0.46, 0.05, nul('roll')]], 'salto'),
     pirueta: () => mueve([[0.2, 0.12, { z: 2.4, wave: 0.2, smile: 1.4, cla: 1 }], [0.22, 0.52, { roll: -4 * PI }], [0.24, 0.5, { yaw: P.yaw - 2 * PI }], [0.66, 0.12, nul('z', 'wave')],
       [0.76, 0.04, nul('roll', 'yaw')], [0.9, 0.12, { wink: 1 }], [1.5, 0.25, nul('wink', 'smile', 'cla')]], 'pirueta'),
@@ -71,6 +75,7 @@ FT.creaPostura = reloj => {
     descansa() { this.ponModo('normal'); mov = null; },
     // hace uno al azar, sin repetir el último, y devuelve cuál (de pie no puede sacar el abanico)
     vacila() {
+      if (mov && mov.nombre === 'brinco') return null;   // en el aire no se vacila: bajaría encima de la hoja
       const puede = Object.keys(vaciles).filter(x => x !== ultimo && !(modo === 'tablao' && x === 'abanico'));
       ultimo = puede[Math.floor(Math.random() * puede.length)];
       vaciles[ultimo]();
@@ -79,7 +84,6 @@ FT.creaPostura = reloj => {
     reverencia: () => mueve([[0, 0.25, { hz: 1.1, arch: 0.5, lid: 0.5 }], [0.95, 0.25, nul('hz', 'arch', 'lid')]], 'reverencia'),
     // al acabar la canción: agotado en la tabla, jadeando; si nadie lo corta, guiña un ojo y se va
     agotado: () => mueve([[0, 0.5, { x: 0, y: 0, z: 0.42, yaw: 0, len: 1, hz: 0.25, arch: 0.12, wave: 0.25, lid: 0.5, sl: -0.25, mouth: 0.7, beat: 1, smile: 0, cla: 0, cas: 0, tong: 0.5 }], [60, 0, {}]], 'agotado'),
-    escapa: () => mueve([[0, 0.15, { wink: 1, smile: 1.4, mouth: 0, tong: 0, sl: 0.3, hz: 0 }], [0.55, 0.1, { wink: 0 }], [0.6, 0.5, { x: -13, wave: 2.6 }], [60, 0, {}]], 'escapa'),
     pillado: () => mueve([[0, 0.2, { zoom: 0.6, lid: 0, mouth: 1.2, low: 0, smile: 0, cla: 1 }], [1, 0.3, { mouth: 0, hz: 1.2, lid: 0.6, smile: 1.3 }], [1.7, 0.12, { wink: 1 }], [2.1, 0.12, { wink: 0 }],
       [2.5, 0.35, nul('zoom', 'lid', 'mouth', 'low', 'smile', 'cla', 'hz', 'wink')]], 'pillado'),
     paso(dt, combo) {

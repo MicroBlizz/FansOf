@@ -1,8 +1,9 @@
 // Fans Of Tapas · adaptador · OPCIONES: volumen de la música y de los efectos, la vibración, dónde va la barra del ritmo, el retraso del
-// sonido y repetir la práctica. Se guarda en este móvil. Solo se monta con lo que está a prueba (la alfa y el modo desarrollo).
+// sonido y repetir la práctica. Se guarda en este móvil.
 'use strict';
 FT.BARRAS = Object.freeze([['abajo', 'Abajo'], ['arriba', 'Arriba'], ['izquierda', 'Izquierda'], ['derecha', 'Derecha']]);
-FT.creaOpciones = (raiz, { almacen, sonido }) => {
+// estilos(): las barras del ritmo, con las que faltan por ganar; null si no toca elegirlas
+FT.creaOpciones = (raiz, { almacen, sonido, estilos = () => null }) => {
   const $ = id => raiz.querySelector('#ft-' + id), PASO = 25;
   const crea = (etiqueta, texto, clase = '') => Object.assign(document.createElement(etiqueta), { textContent: texto, className: clase });
   const boton = (texto, alPulsar, clase) => { const b = crea('button', texto, clase); b.type = 'button'; b.onclick = alPulsar; return b; };
@@ -22,6 +23,15 @@ FT.creaOpciones = (raiz, { almacen, sonido }) => {
     a.setAttribute('aria-label', menos); b.setAttribute('aria-label', mas);
     return fila(nombre, a, crea('b', v + ' %'), b);
   }
+  function filaEstilos() {
+    const lista = estilos(), puesto = almacen.datos.estilo;
+    if (!lista) return [];
+    return [fila(tr('Estilo'), ...lista.map(e => {
+      const b = boton(e.abierto ? tr(e.nombre) : tr(e.nombre) + ' · ' + tr('supera {nivel}', { nivel: tr(e.pide) }), () => pon({ estilo: e.id }), e.abierto && puesto === e.id ? 'ft-puesto' : '');
+      b.disabled = !e.abierto;
+      return b;
+    }))];
+  }
   function pinta() {
     const d = almacen.datos;
     $('mandos').replaceChildren(
@@ -29,6 +39,7 @@ FT.creaOpciones = (raiz, { almacen, sonido }) => {
       volumen('efectos', tr('Efectos'), tr('Menos efectos'), tr('Más efectos')),
       fila(tr('Vibración'), boton(d.vibra ? tr('Sí') : tr('No'), () => pon({ vibra: !d.vibra }), d.vibra ? 'ft-puesto' : '')),
       fila(tr('Barra del ritmo'), ...FT.BARRAS.map(([id, nombre]) => boton(tr(nombre), () => pon({ barra: id }), d.barra === id ? 'ft-puesto' : ''))),
+      ...filaEstilos(),
     );
   }
   const abre = aVolver => { volver = aVolver; pinta(); $('opciones').hidden = false; };

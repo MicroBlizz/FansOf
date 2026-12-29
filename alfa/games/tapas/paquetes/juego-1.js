@@ -1,4 +1,4 @@
-// Fans Of · paquete games/tapas/paquetes/juego-1.js (construir, ADR 276): 16 archivos; la tabla de líneas va en games/tapas/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/tapas/paquetes/juego-1.js (construir, ADR 276): 18 archivos; la tabla de líneas va en games/tapas/paquetes/juego-1.js.lineas.json
 // Fans Of Tapas · datos · TEXTOS: los apodos de la cuenta final (desde cuántos puntos) y lo que dice el boquerón cuando vacila.
 'use strict';
 FT.APODOS = FT.congela([
@@ -155,6 +155,27 @@ FT.RESENAS = FT.congela([
 ]);
 
 ;
+// Fans Of Tapas · datos · GUÍA: las páginas del «Cómo se juega» de la barra en espejo, una idea por página: título, texto y su foto
+// (img/guia/<foto>.webp, sacada del propio juego).
+'use strict';
+FT.GUIA = FT.congela([
+  { foto: 'ritmo', titulo: 'El ritmo', texto: 'Las marcas entran por los dos lados y se juntan en el centro. Actúa justo cuando se junten.' },
+  { foto: 'golpe', titulo: 'Marca grande: golpe', texto: 'Toca la pantalla y cae el cuchillo. Si lo clavas, ¡Olé!; si casi, Bien.' },
+  { foto: 'corte', titulo: 'Marca pequeña: corte', texto: 'Salta una comida: desliza el dedo por encima cuando el aro la toque.' },
+  { foto: 'dobles', titulo: 'Dobles y triples', texto: 'Si van unidas por una tira, son seguidas: un golpe o un corte por cada una.' },
+  { foto: 'zapateado', titulo: 'Zapateado', texto: 'Cuando la barra se ponga dorada, toca todo lo rápido que puedas. Cada golpe suma.' },
+  { foto: 'tajo', titulo: 'De un tajo', texto: 'Corta varias comidas sin levantar el dedo y te llevas puntos de más. Los adornos de la mesa también se cortan.' },
+  { foto: 'guindilla', titulo: 'La guindilla', texto: 'La que va en llamas es una trampa. No la cortes o adiós al combo.' },
+  { foto: 'boqueron', titulo: 'El boquerón', texto: 'Esquiva tus golpes y se burla. Cuanto más cerca le caiga el cuchillo, más puntos.' },
+  { foto: 'combo', titulo: 'El combo', texto: 'Cada 8 aciertos seguidos tus puntos se multiplican más, hasta x5. Un fallo lo rompe.' },
+  { foto: 'pillado', titulo: 'Pillar al boquerón', texto: 'Con 24 de combo, clávale un golpe encima al final de una frase, cuando hace la reverencia: 5.000 puntos.' },
+  { foto: 'bandera', titulo: 'Bandera blanca', texto: 'Al acabar la canción se rinde. Dos cortes y va al plato; si no le cortas, se escapa.' },
+  { foto: 'jamones', titulo: 'Los jamones', texto: 'Ganas de 0 a 3 según tu ritmo. Con 2 se abre la siguiente dificultad.' },
+  { foto: 'premios', titulo: 'Los premios', texto: 'Al superar dificultades ganas cuchillos y barras del ritmo nuevas. La barra se cambia en Opciones.' },
+  { foto: 'bar', titulo: 'Tu bar', texto: 'Ponle nombre y logo a tu bar en Ranking y compite con los demás.' },
+]);
+
+;
 // Fans Of Tapas · dominio · COMPÁS: cuántos segundos dura cada pulso. La canción puede ir acelerando: `cortes` es [[pulso, velocidad]…] y
 // desde cada corte se va a esa velocidad (1 es la de la grabación). Puro: solo pasa de pulsos a segundos y al revés.
 'use strict';
@@ -211,23 +232,24 @@ FT.creaVigia = (quieta = 0.12, parada = 0.5) => {
 
 ;
 // Fans Of Tapas · dominio · CARRIL: las bolas que dicen en qué pulso hay que cortar. Cada bola es { b, n, t, pasada }: su pulso, cómo se
-// acertó (0 aún no, 1 bien, 2 clavada), los segundos desde que se resolvió y si se perdió. Puro: el pulso actual siempre llega de fuera.
+// acertó (0 aún no, 1 bien, 2 clavada), los segundos desde que se resolvió y si se perdió. `corte`: se corta deslizando (barra en espejo). Puro: el pulso actual siempre llega de fuera.
 'use strict';
 FT.creaCarril = (R, dura = () => R.pulso) => {   // dura(pulso): segundos que dura ahí un pulso
   let bolas = [];
   const viva = a => !a.n && !a.pasada;
-  function cercana(pulso) {
+  function cercana(pulso, corte) {
     let mejor = null;
-    for (const a of bolas) if (!a.n && (!mejor || Math.abs(pulso - a.b) < Math.abs(pulso - mejor.b))) mejor = a;
+    for (const a of bolas) if (!a.n && (corte === null || a.corte === corte) && (!mejor || Math.abs(pulso - a.b) < Math.abs(pulso - mejor.b))) mejor = a;
     return mejor;
   }
   return {
     get bolas() { return bolas; },
     viva,
-    pon(b) { if (!bolas.some(a => a.b === b)) bolas.push({ b, n: 0, t: 0, pasada: false }); },
+    pon(b, corte = false) { if (!bolas.some(a => a.b === b)) bolas.push({ b, n: 0, t: 0, pasada: false, corte }); },
     // Juzga un toque contra su bola: n 2 clavado, 1 bien, 0 fuera; `error` en segundos (negativo, pronto)
-    juzga(pulso) {
-      const bola = cercana(pulso);
+    // corte: solo contra las de cortar (true) o las de golpe (false); null, contra todas
+    juzga(pulso, corte = null) {
+      const bola = cercana(pulso, corte);
       if (!bola) return { n: 0, bola: null, error: -Infinity };
       const error = (pulso - bola.b) * dura(pulso), lejos = Math.abs(error);
       return { n: lejos < R.clavado ? 2 : lejos < R.bien ? 1 : 0, bola, error };
@@ -249,11 +271,53 @@ FT.creaCarril = (R, dura = () => R.pulso) => {   // dura(pulso): segundos que du
 };
 
 ;
+// Fans Of Tapas · dominio · MARCAS de la barra en espejo: cuáles son de golpe (grandes: tocar, y cae el cuchillo) y cuáles de cortar
+// (pequeñas: deslizar por la comida que salta), dónde sale esa comida y qué pasa cuando un tajo la alcanza. Puro.
+'use strict';
+// en los trozos en que antes llovían tapas, hay una marca cada dos pulsos
+FT.patronEspejo = (patron, trozo) => (trozo.tapa === 2 ? [...new Set([...patron, 0, 2, 4, 6])] : patron);
+FT.creaMarcas = ({ espejo, todas, nivel, enFrase, trozo }) => {
+  const REMATE = 14;   // en el final de la frase, tras la reverencia, siempre golpe: es cuando se puede pillar al boquerón (R.pillar.desde)
+  // el doble o triple al que pertenece: cuántas van antes y cuántas son; si va sola, null
+  function grupo(q) {
+    const r = nivel.rafagas.find(g => enFrase(q) >= g.en && enFrase(q) <= g.en + (g.golpes - 1) / 2);
+    return r ? { i: (enFrase(q) - r.en) * 2, n: r.golpes } : null;
+  }
+  function esCorte(q) {
+    if (!espejo) return false;
+    const g = grupo(q);
+    if (g) return (q - g.i / 2) % 4 !== 0;   // un doble o triple va entero de lo mismo
+    if (enFrase(q) === REMATE) return false;
+    const t = trozo(q), tranquilo = t.tapa === 2 || nivel.patrones[t.fuerza].length <= 2;
+    return q % (tranquilo ? 8 : 4) !== 0;
+  }
+  const cortes = [...todas].filter(esCorte).sort((a, b) => a - b);
+  return { esCorte, grupo, cortes, turno: q => cortes.indexOf(q) };
+};
+// dónde está la comida en su pulso, en la mesa: una a cada lado; las de un doble o triple, en fila, para poder llevarse todas seguidas
+FT.sitioDeCorte = (turno, grupo, dado) => {
+  if (grupo && grupo.n > 1) {
+    const sentido = (turno - grupo.i) % 2 ? 1 : -1;
+    return { x: sentido * (grupo.i - (grupo.n - 1) / 2) * 1.8, alto: 0.5 + 0.35 * grupo.i };
+  }
+  return { x: (turno % 2 ? 1 : -1) * (0.8 + dado() * 1.9), alto: 0.1 + dado() * 1.2 };
+};
+// Un tajo pasa por la comida de una marca: 'corta', 'pronto' (rompe el combo y ese tajo ya no vale), 'tarde' (se parte sin puntos) o null
+// (no pasa nada). error: segundos respecto a su pulso; tajo: { muerto, cortes }; hayOtra: hay otra marca de cortar en su momento
+FT.juzgaTajo = (error, tajo, hayOtra, R) => {
+  if (error >= R.bien) return 'tarde';
+  if (tajo.muerto) return null;
+  if (error > -R.bien) return 'corta';
+  return error > -R.espejo.pronto && !tajo.cortes && !hayOtra ? 'pronto' : null;
+};
+
+;
 // Fans Of Tapas · dominio · GUION: qué pasa en cada pulso de la canción de un nivel (cómo está el boquerón, si entra una bola, si salta una
 // tapa…), cuánto dura y de qué trozos de grabación se compone. Puro: el mismo pulso da siempre lo mismo.
 'use strict';
 // Lleva dobles y triples a compás (`rafagas` del nivel) y dos zapateados sin bolas ni tapas.
-FT.creaGuion = (R, nivel) => {
+// `espejo`: las reglas de la barra en espejo, con marcas de golpe y marcas de cortar (dominio/marcas.js).
+FT.creaGuion = (R, nivel, espejo = false) => {
   const trozos = nivel.trozos.map(t => FT.TROZOS[t]), ultima = trozos.length - 1;
   const cierre = R.entrada + trozos.length * R.frase, final = cierre + R.cierre;   // el cierre son los acordes de después del último trozo
   const parte = b => Math.floor((b - R.entrada) / R.frase);
@@ -280,7 +344,8 @@ FT.creaGuion = (R, nivel) => {
   function bola(b) {
     const q = b + R.vista + 1;
     if (q < 8 || q > final - 2) return null;
-    return nivel.patrones[trozo(q).fuerza].includes(q % 8) ? q : null;
+    const t = trozo(q), patron = nivel.patrones[t.fuerza];
+    return (espejo ? FT.patronEspejo(patron, t) : patron).includes(q % 8) ? q : null;
   }
   function saltaTapa(b) {
     if (b < 13 || b >= final - 8 || enRedoble(b, 4, 0)) return false;
@@ -308,8 +373,9 @@ FT.creaGuion = (R, nivel) => {
   const todas = new Set();
   for (let b = 0; b < final; b++) for (const x of bolasDe(b)) todas.add(x);
   const bolas = todas.size;
+  const marcas = FT.creaMarcas({ espejo, todas, nivel, enFrase, trozo });
   return {
-    final, gracia, bolas, cortes, redobles, bolasDe,
+    final, gracia, bolas, marcas, cortes, redobles, bolasDe,
     turno: b => saltos.indexOf(b),   // la de este pulso, qué número de tapa de la canción es
     parte, enFrase, modo, bola, saltaTapa, sonidos,
     cambiaSitio: b => modo(b) === 'normal' && b % 8 === 0,
@@ -353,6 +419,12 @@ FT.creaPartida = (R, carril, guion) => {
     falla(repetido = false) { s.fallos++; s.combo = 0; if (repetido) s.repetidos++; },
     pierdeBola(cuantas = 1) { const tenia = s.combo > 0; s.combo = 0; s.escapadas += cuantas; return tenia; },
     quema() { s.guindillas++; s.combo = 0; },   // la guindilla trampa: se pierde el combo
+    // barra en espejo: la comida de una marca pequeña, cortada a compás. Vale lo del ritmo y lo de la tapa, y es un solo acierto
+    cortaMarca(j) {
+      s.tapas++;
+      if (j.n === 2) s.oles++; else s.bien++;
+      return suma((j.n === 2 ? R.puntos.clavado : R.puntos.bien) + R.puntos.tapa, [{ tipo: 'acierto', n: j.n }]);
+    },
     cortaTapa() { s.tapas++; return suma(R.puntos.tapa, []); },
     golpeRedoble() { s.puntos += R.puntos.redoble; },   // zapateado: suma, sin tocar combo ni ritmo
     cortaAdornos(n) { s.puntos += R.puntos.adorno * n; },
@@ -365,7 +437,8 @@ FT.creaPartida = (R, carril, guion) => {
 // Fans Of Tapas · dominio · PRÁCTICA: enseñar jugando. Paso 0, cortar tres veces con la bola; paso 1, partir dos tapas; y a jugar. Aquí no
 // se puede perder. pulso(b, hayTapa) devuelve lo que toca en ese pulso: 'palma', 'fuerte', 'lanza', 'conseguido' o 'acaba'.
 'use strict';
-FT.creaPractica = (R, carril) => {
+// En espejo, los dos cortes también van a compás: en vez de 'lanza', entra una marca de cortar.
+FT.creaPractica = (R, carril, espejo = false) => {
   const s = { paso: 0, toques: 0, cortes: 0, fin: 0, siguiente: 0 };
   function ensenaToque(b) {
     if (s.toques >= R.practica.toques) { s.paso = 1; carril.limpia(); s.siguiente = b + 2; }
@@ -374,6 +447,7 @@ FT.creaPractica = (R, carril) => {
   }
   function ensenaCorte(b, hayTapa) {
     if (s.cortes >= R.practica.cortes) { s.fin = b + 4; return ['conseguido']; }
+    if (espejo) { if (b >= s.siguiente && b % 4 === 0) carril.pon(b + R.vista + 1, true); return []; }
     if (b < s.siguiente || hayTapa) return [];
     s.siguiente = b + 3;
     return ['lanza'];
@@ -402,7 +476,9 @@ FT.superado = (id, ganados, R) => (ganados[id] || 0) >= R.premio.abre;
 FT.nivelAbierto = (i, ganados, R) => i === 0 || FT.superado(FT.NIVELES[i - 1].id, ganados, R);   // el primero, siempre
 // las barras del ritmo: como los cuchillos, se ganan superando dificultades
 FT.ESTILOS_BARRA = Object.freeze([{ id: 'madera', nombre: 'Madera' }, { id: 'azulejo', nombre: 'Azulejo', supera: 'facil' }, { id: 'manton', nombre: 'Mantón', supera: 'normal' }]);
-FT.barrasGanadas = (ganados, R) => FT.ESTILOS_BARRA.filter(b => !b.supera || FT.superado(b.supera, ganados, R));
+// las de la barra en espejo (a prueba en la alfa, tarea 1047)
+FT.ESTILOS_ESPEJO = Object.freeze([{ id: 'aceitunas', nombre: 'Aceitunas' }, { id: 'abanico', nombre: 'Abanico', supera: 'facil' }, { id: 'espejo', nombre: 'Espejo dorado', supera: 'normal' }, { id: 'castanuelas', nombre: 'Castañuelas', supera: 'dificil' }]);
+FT.barrasGanadas = (ganados, R, estilos = FT.ESTILOS_BARRA) => estilos.filter(b => !b.supera || FT.superado(b.supera, ganados, R));
 FT.cuchillosGanados = (ganados, R) => FT.CUCHILLOS.filter(c => !c.supera || FT.superado(c.supera, ganados, R));
 
 // el % de ritmo: de todo lo que había que acertar o se ha intentado, cuánto ha ido a compás (un Bien cuenta lo que en los jamones)
@@ -436,8 +512,9 @@ FT.resenaDe = (nombre, nota, vez = 0, usadas = new Set()) => {
 ;
 // Fans Of Tapas · dominio · ATRÁS: qué toca hacer al pulsar el botón atrás del móvil según lo que haya delante. Puro: se le dice qué se ve.
 'use strict';
-FT.queHaceAtras = ({ parado, opciones, resenas, pausa, jugando, fase, fin, niveles }) => {
+FT.queHaceAtras = ({ parado, guia, opciones, resenas, pausa, jugando, fase, fin, niveles }) => {
   if (parado) return 'nada';            // el cartel de «toca para seguir» pide un toque de verdad
+  if (guia) return 'cerrarGuia';
   if (opciones) return 'cerrarOpciones';
   if (resenas) return 'cerrarResenas';
   if (pausa) return 'seguir';

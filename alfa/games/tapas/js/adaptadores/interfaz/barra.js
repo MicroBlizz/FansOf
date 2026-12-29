@@ -15,7 +15,8 @@
   };
   const raya = (hc, x0, y0, x1, y1, color, ancho) => { hc.strokeStyle = color; hc.lineWidth = ancho; hc.beginPath(); hc.moveTo(x0, y0); hc.lineTo(x1, y1); hc.stroke(); };
 
-  const ESTILOS = {
+  FT.TRAZOS = { circulo, caja, raya };   // los usa también la barra en espejo
+  const ESTILOS = FT.ESTILOS_DIBUJO = {
     madera: {
       fondo(hc, x0, x1) {
         caja(hc, x0, -22, x1 - x0, 44, 12, '#8a4f22', '#3d1d08', 4);
@@ -65,13 +66,17 @@
   function zapateado(hc, { x1, golpes, queda, salta, giro }) {
     caja(hc, 34, -17, x1 - 42, 34, 17, '#ffc62e', '#fff', 4);
     if (queda > 0.02) caja(hc, 39, -12, (x1 - 52) * queda, 24, 12, '#d3261c');
-    hc.save(); hc.translate((x1 - 8) / 2, salta * 76); hc.rotate(-giro);
+    FT.pintaGolpes(hc, golpes, (x1 - 8) / 2, salta * 76, giro);
+  }
+  // el contador: una estrella con los golpes que llevas
+  FT.pintaGolpes = (hc, golpes, x, y, giro) => {
+    hc.save(); hc.translate(x, y); hc.rotate(-giro);
     hc.beginPath();
     for (let i = 0; i < 28; i++) { const a = (i / 28) * PI * 2, r = i % 2 ? 30 : 40; hc.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
     hc.closePath(); hc.fillStyle = '#d3261c'; hc.fill(); hc.lineWidth = 3; hc.strokeStyle = '#fff'; hc.stroke();
     hc.font = `700 34px ${LETRA}`; hc.textAlign = 'center'; hc.textBaseline = 'middle'; hc.fillStyle = '#fff'; hc.fillText(String(golpes), 0, 2);
     hc.restore();
-  }
+  };
 
   // sitio: { meta, dir, salta, an, h } (FT.creaCapa); redoble: { golpes, queda } o null
   FT.pintaBarra = (hc, estilo, sitio, { latido, ya, redoble, ...cosas }) => {

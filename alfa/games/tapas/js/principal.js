@@ -16,7 +16,9 @@ FT.creaTodo = raiz => {
   const trocea = medidas => FT.creaTrozos({ sc, camara, ingredientes }, medidas);
   const objetos = FT.creaObjetos(), almacen = FT.almacen, marca = raiz.querySelector('#ft-marca');
   const ranking = FT.creaRanking(CUENTA, almacen), logos = FT.creaLogos(objetos);
+  const espejo = !!(NUCLEO.alfa || NUCLEO.desarrollo);   // la barra en espejo, a prueba: solo la alfa y el modo desarrollo (tarea 1047)
   return FT.creaJuego({
+    espejo,
     ranking, resenas: FT.creaResenas(raiz, { ranking, logos, almacen }),
     rendicion: FT.creaRendicion(taller, { espina, cuchillo }),
     R, L: LARGO, reloj, camara, espina, cuchillo, particulas, raiz,
@@ -27,7 +29,7 @@ FT.creaTodo = raiz => {
     gracia: FT.creaGracia(taller, malla, trocea({ veces: 12, espera: Infinity, empuje: 1.3, tope: 70, ensena: 0.95 }), FT.creaGuarnicion(taller)),
     platos: FT.creaCapaPlatos(camara.hc, camara.tam, taller.R.domElement),
     recortes: FT.creaRecortes(FT.creaFiguras(), camara.tam),
-    capa: FT.creaCapa(camara.hc, camara.tam, R, () => marca.offsetLeft + marca.offsetWidth),
+    capa: FT.creaCapa(camara.hc, camara.tam, R, () => marca.offsetLeft + marca.offsetWidth, espejo),
     sonido: FT.creaSonido(n => NUCLEO.ruta(`./audio/${n}.mp3`), R.pulso),
     pantallas: FT.creaPantallas(raiz, objetos, logos), almacen,
   });

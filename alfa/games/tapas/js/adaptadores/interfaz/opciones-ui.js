@@ -3,7 +3,7 @@
 'use strict';
 FT.BARRAS = Object.freeze([['abajo', 'Abajo'], ['arriba', 'Arriba'], ['izquierda', 'Izquierda'], ['derecha', 'Derecha']]);
 // estilos(): las barras del ritmo, con las que faltan por ganar; null si no toca elegirlas
-FT.creaOpciones = (raiz, { almacen, sonido, estilos = () => null }) => {
+FT.creaOpciones = (raiz, { almacen, sonido, estilos = () => null, campo = 'estilo' }) => {
   const $ = id => raiz.querySelector('#ft-' + id), PASO = 25;
   const crea = (etiqueta, texto, clase = '') => Object.assign(document.createElement(etiqueta), { textContent: texto, className: clase });
   const boton = (texto, alPulsar, clase) => { const b = crea('button', texto, clase); b.type = 'button'; b.onclick = alPulsar; return b; };
@@ -24,10 +24,10 @@ FT.creaOpciones = (raiz, { almacen, sonido, estilos = () => null }) => {
     return fila(nombre, a, crea('b', v + ' %'), b);
   }
   function filaEstilos() {
-    const lista = estilos(), puesto = almacen.datos.estilo;
+    const lista = estilos(), puesto = almacen.datos[campo];
     if (!lista) return [];
     return [fila(tr('Estilo'), ...lista.map(e => {
-      const b = boton(e.abierto ? tr(e.nombre) : tr(e.nombre) + ' · ' + tr('supera {nivel}', { nivel: tr(e.pide) }), () => pon({ estilo: e.id }), e.abierto && puesto === e.id ? 'ft-puesto' : '');
+      const b = boton(e.abierto ? tr(e.nombre) : tr(e.nombre) + ' · ' + tr('supera {nivel}', { nivel: tr(e.pide) }), () => pon({ [campo]: e.id }), e.abierto && puesto === e.id ? 'ft-puesto' : '');
       b.disabled = !e.abierto;
       return b;
     }))];

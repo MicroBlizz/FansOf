@@ -1,8 +1,8 @@
 {
- "build": 2156,
- "hash": "bfbd3dc",
- "fecha": "2026-12-28T22:05:52Z",
- "mensaje": "Tapas: olés sin la voz grave (tarea 1041)",
+ "build": 2157,
+ "hash": "ce8e16b",
+ "fecha": "2026-12-29T10:11:13Z",
+ "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",
@@ -41,7 +41,7 @@
   "survivors": "0.1.99",
   "swipe": "0.2.12",
   "tacticas": "0.1.83",
-  "tapas": "0.2.2",
+  "tapas": "0.3.0",
   "taxi": "0.2.29",
   "td": "0.13.115",
   "tiny": "0.1.12",

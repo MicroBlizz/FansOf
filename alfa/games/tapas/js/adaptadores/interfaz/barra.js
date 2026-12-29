@@ -1,4 +1,4 @@
-// Fans Of Tapas · adaptador · BARRA DEL RITMO (a prueba): los tres estilos que se ganan jugando y cómo se ve el zapateado. Se dibuja
+// Fans Of Tapas · adaptador · BARRA DEL RITMO: los tres estilos que se ganan jugando y cómo se ve el zapateado. Se dibuja
 // siempre tumbada, con el círculo en el origen y las bolas llegando por la derecha; para ponerla en un lado se gira entera.
 'use strict';
 (() => {

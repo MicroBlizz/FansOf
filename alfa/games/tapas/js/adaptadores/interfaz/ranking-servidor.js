@@ -40,7 +40,7 @@ FT.creaRanking = (cuenta, almacen) => {
     async pizarra(nivel) {
       await alineaBar();
       await sube();
-      const datos = await cuenta.rpc('tapas_pizarra', { p_nivel: FT.pizarraDe(nivel) });
+      const datos = await cuenta.rpc('tapas_pizarra', { p_nivel: FT.tablaDe(nivel) });
       return datos || { lista: [], yo: null, total: 0 };
     },
   };

@@ -11,7 +11,7 @@ IDIOMA.add({
   
   "Forjado negro": "Black forged", "Macheta de carnicero": "Butcher's cleaver", "Navaja de Albacete": "Albacete folding knife", "¡Cuchillo nuevo: {nombre}!": "New knife: {nombre}!",
   // práctica
-  "Toca al pez cuando la bola llegue al círculo rojo": "Tap the fish when the ball reaches the red circle", "Desliza el dedo para partir la tapa": "Swipe to slice the tapa",
+  "Toca al pez cuando la bola llegue al círculo": "Tap the fish when the ball reaches the circle", "Desliza el dedo para partir la tapa": "Swipe to slice the tapa",
   "¡Muy bien! Ahora con música": "Great! Now with music", "¡Ya!": "Now!",
   // letreros
   "¡Olé!": "Olé!", "Bien": "Good", "Pronto": "Early", "Tarde": "Late", "¡{n} de un tajo!": "{n} in one slice!", "¡LO HAS PILLADO!": "YOU GOT HIM!", "Toca para cortar": "Tap to slice", "NO MIRAR": "DO NOT LOOK", "ESCENA DEL CRIMEN": "CRIME SCENE", "CENSURADO": "CENSORED", "¡Puaj!": "Yuck!", "Se deja comer": "Edible enough", "¡Obra maestra!": "Masterpiece!", "¡Al plato!": "Serve him up!",

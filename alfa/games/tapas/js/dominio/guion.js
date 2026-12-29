@@ -1,22 +1,22 @@
 // Fans Of Tapas · dominio · GUION: qué pasa en cada pulso de la canción de un nivel (cómo está el boquerón, si entra una bola, si salta una
 // tapa…), cuánto dura y de qué trozos de grabación se compone. Puro: el mismo pulso da siempre lo mismo.
 'use strict';
-// `extra` (a prueba): dobles y triples a compás (`rafagas` del nivel) y dos zapateados sin bolas ni tapas
-FT.creaGuion = (R, nivel, extra = false) => {
+// Lleva dobles y triples a compás (`rafagas` del nivel) y dos zapateados sin bolas ni tapas.
+FT.creaGuion = (R, nivel) => {
   const trozos = nivel.trozos.map(t => FT.TROZOS[t]), ultima = trozos.length - 1;
   const cierre = R.entrada + trozos.length * R.frase, final = cierre + R.cierre;   // el cierre son los acordes de después del último trozo
   const parte = b => Math.floor((b - R.entrada) / R.frase);
   const trozo = b => trozos[FT.cl(parte(b), 0, ultima)];
   const enFrase = b => (((b - R.entrada) % R.frase) + R.frase) % R.frase;   // en qué pulso de su frase cae, de 0 a 16
-  const redobles = extra ? [Math.floor(trozos.length * 0.4), trozos.length - 2].map(i => {
+  const redobles = [Math.floor(trozos.length * 0.4), trozos.length - 2].map(i => {
     const desde = R.entrada + i * R.frase + R.zapateado.en;
     return { desde, hasta: desde + R.zapateado.dura };
-  }) : [];
+  });
   const enRedoble = (b, antes, despues) => redobles.some(r => b >= r.desde - antes && b < r.hasta + despues);
-  // las bolas que entran ahora: la del patrón y, a prueba, el doble o triple que caiga en ese pulso de la frase
+  // las bolas que entran ahora: la del patrón y el doble o triple que caiga en ese pulso de la frase
   function bolasDe(b) {
     const q = b + R.vista + 1, sola = bola(b), lista = sola === null ? [] : [sola];
-    if (!extra || q < 8 || q > final - 2) return lista;
+    if (q < 8 || q > final - 2) return lista;
     const r = nivel.rafagas.find(g => g.en === enFrase(q));
     if (r) for (let i = 0; i < r.golpes; i++) if (!lista.includes(q + i / 2)) lista.push(q + i / 2);
     return lista.filter(x => !enRedoble(x, 1, 1) && x <= final - 2);

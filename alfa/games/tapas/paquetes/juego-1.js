@@ -24,19 +24,21 @@ FT.TROZOS = (() => {
 })();
 // `patrones`: en qué pulsos de cada 8 hay que cortar, para fuerza 0, 1 y 2
 FT.NIVELES = FT.congela([
-  { id: 'facil', nombre: 'Fácil', trozos: 'a1 b1 tablao b2 solo a2 tablao2 final'.split(' '),
+  { id: 'facil', nombre: 'Fácil', tabla: 'facil2', trozos: 'a1 b1 tablao b2 solo a2 tablao2 final'.split(' '),
     patrones: [[0, 4], [0, 2, 4, 6], [0, 2, 4, 6, 7]], rafagas: [{ en: 8, golpes: 2 }] },
-  { id: 'normal', nombre: 'Normal', trozos: 'a1 b1 tablao b2 taconeo alegre falseta duelo solo a2 tablao2 final'.split(' '),
+  { id: 'normal', nombre: 'Normal', tabla: 'normal2', trozos: 'a1 b1 tablao b2 taconeo alegre falseta duelo solo a2 tablao2 final'.split(' '),
     patrones: [[0, 4], [0, 2, 4, 6], [0, 2, 3, 4, 6, 7]], rafagas: [{ en: 4, golpes: 2 }, { en: 12, golpes: 2 }] },
-  { id: 'dificil', nombre: 'Difícil', trozos: 'a1 b1 tablao b2 falseta duelo alegre solo lento b1 taconeo sube1 sube2 arpegios quieto a2 tablao2 final'.split(' '),
+  { id: 'dificil', nombre: 'Difícil', tabla: 'dificil2', trozos: 'a1 b1 tablao b2 falseta duelo alegre solo lento b1 taconeo sube1 sube2 arpegios quieto a2 tablao2 final'.split(' '),
     patrones: [[0, 2, 4, 6], [0, 2, 4, 6, 7], [0, 1, 2, 4, 5, 6]], rafagas: [{ en: 4, golpes: 2 }, { en: 12, golpes: 3 }] },
-  { id: 'pesadilla', nombre: 'Pesadilla',
+  { id: 'pesadilla', nombre: 'Pesadilla', tabla: 'pesadilla3',
     trozos: ('a1 b1 tablao b2 taconeo alegre falseta duelo solo a2 lento b2 arpegios sube1 sube2 quieto tablao b2 taconeo duelo solo lento arpegios sube1 sube2 a2 tablao2 final').split(' '),
-    // la canción acaba un 15 % más rápida. `pizarra`: su clasificación en el servidor (la de antes se guarda como 'pesadilla')
+    // la canción acaba un 15 % más rápida. `pizarra`: con qué nombre se guardan en el móvil su récord y sus jamones; `tabla`: su clasificación en el servidor
     patrones: [[0, 2, 3, 4, 6, 7], [0, 1, 2, 3, 4, 6, 7], [0, 1, 2, 3, 4, 5, 6, 7]], acelera: 1.15, pizarra: 'pesadilla2', rafagas: [{ en: 2, golpes: 3 }, { en: 8, golpes: 2 }, { en: 12, golpes: 3 }] },
 ]);
-// el nombre de un nivel en el ranking y en lo guardado
+// el nombre de un nivel en lo guardado en el móvil, y el de su clasificación en el servidor: cambia cuando se puntúa de otra forma, sin
+// borrar los récords ni los jamones de nadie
 FT.pizarraDe = id => (FT.NIVELES.find(n => n.id === id) || {}).pizarra || id;
+FT.tablaDe = id => (FT.NIVELES.find(n => n.id === id) || {}).tabla || id;
 
 ;
 // Fans Of Tapas · datos · CUCHILLOS: los que hay, en orden, y qué dificultad hay que superar para ganar cada uno (el primero es de serie).
@@ -250,22 +252,22 @@ FT.creaCarril = (R, dura = () => R.pulso) => {   // dura(pulso): segundos que du
 // Fans Of Tapas · dominio · GUION: qué pasa en cada pulso de la canción de un nivel (cómo está el boquerón, si entra una bola, si salta una
 // tapa…), cuánto dura y de qué trozos de grabación se compone. Puro: el mismo pulso da siempre lo mismo.
 'use strict';
-// `extra` (a prueba): dobles y triples a compás (`rafagas` del nivel) y dos zapateados sin bolas ni tapas
-FT.creaGuion = (R, nivel, extra = false) => {
+// Lleva dobles y triples a compás (`rafagas` del nivel) y dos zapateados sin bolas ni tapas.
+FT.creaGuion = (R, nivel) => {
   const trozos = nivel.trozos.map(t => FT.TROZOS[t]), ultima = trozos.length - 1;
   const cierre = R.entrada + trozos.length * R.frase, final = cierre + R.cierre;   // el cierre son los acordes de después del último trozo
   const parte = b => Math.floor((b - R.entrada) / R.frase);
   const trozo = b => trozos[FT.cl(parte(b), 0, ultima)];
   const enFrase = b => (((b - R.entrada) % R.frase) + R.frase) % R.frase;   // en qué pulso de su frase cae, de 0 a 16
-  const redobles = extra ? [Math.floor(trozos.length * 0.4), trozos.length - 2].map(i => {
+  const redobles = [Math.floor(trozos.length * 0.4), trozos.length - 2].map(i => {
     const desde = R.entrada + i * R.frase + R.zapateado.en;
     return { desde, hasta: desde + R.zapateado.dura };
-  }) : [];
+  });
   const enRedoble = (b, antes, despues) => redobles.some(r => b >= r.desde - antes && b < r.hasta + despues);
-  // las bolas que entran ahora: la del patrón y, a prueba, el doble o triple que caiga en ese pulso de la frase
+  // las bolas que entran ahora: la del patrón y el doble o triple que caiga en ese pulso de la frase
   function bolasDe(b) {
     const q = b + R.vista + 1, sola = bola(b), lista = sola === null ? [] : [sola];
-    if (!extra || q < 8 || q > final - 2) return lista;
+    if (q < 8 || q > final - 2) return lista;
     const r = nivel.rafagas.find(g => g.en === enFrase(q));
     if (r) for (let i = 0; i < r.golpes; i++) if (!lista.includes(q + i / 2)) lista.push(q + i / 2);
     return lista.filter(x => !enRedoble(x, 1, 1) && x <= final - 2);
@@ -398,7 +400,7 @@ FT.jamonesDe = (s, bolas, R) => {
 };
 FT.superado = (id, ganados, R) => (ganados[id] || 0) >= R.premio.abre;
 FT.nivelAbierto = (i, ganados, R) => i === 0 || FT.superado(FT.NIVELES[i - 1].id, ganados, R);   // el primero, siempre
-// las barras del ritmo (a prueba): como los cuchillos, se ganan superando dificultades
+// las barras del ritmo: como los cuchillos, se ganan superando dificultades
 FT.ESTILOS_BARRA = Object.freeze([{ id: 'madera', nombre: 'Madera' }, { id: 'azulejo', nombre: 'Azulejo', supera: 'facil' }, { id: 'manton', nombre: 'Mantón', supera: 'normal' }]);
 FT.barrasGanadas = (ganados, R) => FT.ESTILOS_BARRA.filter(b => !b.supera || FT.superado(b.supera, ganados, R));
 FT.cuchillosGanados = (ganados, R) => FT.CUCHILLOS.filter(c => !c.supera || FT.superado(c.supera, ganados, R));
@@ -447,18 +449,13 @@ FT.queHaceAtras = ({ parado, opciones, resenas, pausa, jugando, fase, fin, nivel
 ;
 // Fans Of Tapas · dominio · DÓNDE CAE EL CUCHILLO: hasta dónde llega la punta según dónde se toca y desde qué lado entra. Puro.
 'use strict';
-// y: dónde se ha tocado; pez: la altura del boquerón. El cuchillo entra siempre desde abajo, con el mango hacia el jugador. Con `libre` se
-// corta por toda la pantalla: si el toque queda por encima del pez, el boquerón brinca y la hoja le pasa por debajo (`brinco`). Sin él, la
-// punta se queda a la altura del pez (como hasta la 0.2).
-FT.golpeDe = (y, pez, dePie, libre) => {
-  if (dePie) return { punta: y + 0.35, brinco: false };
-  if (libre) return { punta: y + 0.35, brinco: y > pez + 0.55 };
-  return { punta: Math.min(y + 0.35, pez + 0.7), brinco: false };
-};
+// y: dónde se ha tocado; pez: la altura del boquerón. El cuchillo entra siempre desde abajo, con el mango hacia el jugador, y corta por toda
+// la pantalla: si el toque queda por encima del pez, el boquerón brinca y la hoja le pasa por debajo (`brinco`).
+FT.golpeDe = (y, pez, dePie) => ({ punta: y + 0.35, brinco: !dePie && y > pez + 0.55 });
 // en qué parte del cuerpo cae un toque: s es 0 en el morro y 1 en la cola
 FT.zonaDe = s => (s > 0.72 ? 'cola' : s < 0.22 ? 'cabeza' : 'lomo');
 // el toque de gracia de quien se rinde: con dos tajos ya va al plato sin esperar; con ninguno, se salva
-FT.RENDICION = FT.congela({ pulsos: 9, tajos: 2, margen: 2 });
+FT.RENDICION = FT.congela({ tajos: 2, margen: 2 });
 FT.cierreDe = (tajos, pulso, hasta) => (tajos >= FT.RENDICION.tajos ? Math.min(hasta, pulso + FT.RENDICION.margen) : hasta);
 
 ;

@@ -13,7 +13,7 @@ AJUSTES.reglas = FT.congela({
   frase: 16,                    // pulsos de cada trozo de la canción
   cierre: 10,                   // pulsos de los acordes del final: al acabarlos termina la partida
   coleta: 3,                    // y los que se dejan sonar después
-  gracia: 15,                   // los del toque de gracia: 6 segundos para cortar al boquerón a tu gusto
+  gracia: 9,                    // los del toque de gracia: 3,6 segundos con la bandera blanca fuera
   vista: 5,                     // con cuántos pulsos de adelanto entra una bola en el carril
   clavado: 0.09,                // segundos de margen para un ¡Olé!
   bien: 0.17,                   // y para un Bien

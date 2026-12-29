@@ -1,6 +1,12 @@
 // Fans Of · Inglés de las notas de novedades de Fans Of Tapas (las carga la portada al abrir su ficha o Todas las novedades, ADR 261).
 'use strict';
 IDIOMA.add({
+  // 0.3.0
+  "<b>Dobles, triples y zapateado</b>: golpes seguidos y, dos veces por canción, unos segundos para tocar todo lo rápido que puedas.": "<b>Doubles, triples and zapateado</b>: back-to-back hits and, twice a song, a few seconds to tap as fast as you can.",
+  "<b>Corta por toda la pantalla</b>: el cuchillo sale siempre desde tu lado y el boquerón salta, levanta la cola o la cabeza.": "<b>Slice anywhere on the screen</b>: the knife always comes from your side and the anchovy jumps or lifts its tail or head.",
+  "<b>Bandera blanca</b> al final y <b>tres barras de ritmo</b> que se ganan jugando. Con la barra arriba ya no tapa la cuenta.": "<b>White flag</b> at the end and <b>three rhythm bars</b> to earn by playing. With the bar on top it no longer covers the bill.",
+  "<b>Clasificaciones nuevas</b> desde cero en las cuatro dificultades. Los olés suenan sin la voz grave, y el móvil solo gira al ponerte a jugar.": "<b>Brand new rankings</b> on all four difficulties. The olés no longer have the deep voice, and your phone only turns when you start playing.",
+  "El boquerón ha sacado la bandera blanca. La había cogido del mantel.": "The anchovy waved the white flag. It borrowed it from the tablecloth.",
   // 0.2.2
   "<b>Ritmo sin trampas</b>: solo cuenta tocar; deslizar ya no puntúa como bola clavada, y las tapas se parten solo deslizando.": "<b>No more rhythm cheating</b>: only taps count; a swipe no longer scores as a hit, and tapas are sliced only by swiping.",
   "El boquerón ha visto a alguien barrer la pantalla a compás. Lo ha apuntado en la pizarra de morosos.": "The anchovy saw someone sweeping the screen to the beat. Their name is now on the unpaid-tab board.",

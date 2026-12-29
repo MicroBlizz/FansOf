@@ -7,19 +7,18 @@ FT.almacen = FT.creaAlmacenLocal(AJUSTES.guardado, () => localStorage, (datos, n
   if (nuevo) CUENTA.cambio();
 });
 FT.creaTodo = raiz => {
-  const aPrueba = !!(NUCLEO.alfa || NUCLEO.desarrollo);   // cortar por toda la pantalla, levantar cola y cabeza y la rendición
-  const LARGO = 6.6, R = aPrueba ? FT.congela({ ...AJUSTES.reglas, gracia: FT.RENDICION.pulsos }) : AJUSTES.reglas, reloj = { t: 0 };   // LARGO del pez; reloj: los segundos que lleva la página en marcha
+  const LARGO = 6.6, R = AJUSTES.reglas, reloj = { t: 0 };   // LARGO del pez; reloj: los segundos que lleva la página en marcha
   const taller = FT.creaTaller(raiz.querySelector('#ft-lienzo')), { sc } = taller;
   const camara = FT.creaCamara(taller, { raiz, capa: raiz.querySelector('#ft-capa') });
   FT.creaMesa(taller);
   const deco = FT.creaDecorado(taller), espina = FT.creaEspina(LARGO), malla = FT.creaBoqueron(taller, espina, LARGO);
   const cuchillo = FT.creaCuchillo(FT.creaFormaCuchillo(taller), reloj), particulas = FT.creaParticulas(taller, reloj), ingredientes = FT.creaIngredientes(taller);
   const trocea = medidas => FT.creaTrozos({ sc, camara, ingredientes }, medidas);
-  const objetos = FT.creaObjetos(), almacen = FT.almacen;
+  const objetos = FT.creaObjetos(), almacen = FT.almacen, marca = raiz.querySelector('#ft-marca');
   const ranking = FT.creaRanking(CUENTA, almacen), logos = FT.creaLogos(objetos);
   return FT.creaJuego({
     ranking, resenas: FT.creaResenas(raiz, { ranking, logos, almacen }),
-    rendicion: FT.creaRendicion(taller, { espina, cuchillo }), aPrueba,
+    rendicion: FT.creaRendicion(taller, { espina, cuchillo }),
     R, L: LARGO, reloj, camara, espina, cuchillo, particulas, raiz,
     postura: FT.creaPostura(reloj),
     pez: FT.creaMovimientoPez({ pez: malla, espina, esquiva: FT.creaEsquiva(malla, cuchillo), L: LARGO }),
@@ -28,7 +27,7 @@ FT.creaTodo = raiz => {
     gracia: FT.creaGracia(taller, malla, trocea({ veces: 12, espera: Infinity, empuje: 1.3, tope: 70, ensena: 0.95 }), FT.creaGuarnicion(taller)),
     platos: FT.creaCapaPlatos(camara.hc, camara.tam, taller.R.domElement),
     recortes: FT.creaRecortes(FT.creaFiguras(), camara.tam),
-    capa: FT.creaCapa(camara.hc, camara.tam, R),
+    capa: FT.creaCapa(camara.hc, camara.tam, R, () => marca.offsetLeft + marca.offsetWidth),
     sonido: FT.creaSonido(n => NUCLEO.ruta(`./audio/${n}.mp3`), R.pulso),
     pantallas: FT.creaPantallas(raiz, objetos, logos), almacen,
   });

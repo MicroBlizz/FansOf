@@ -2,9 +2,9 @@
 // canción (o el de la práctica), junta los toques con las reglas y reparte lo que pasa entre el pez, el cuchillo, las tapas, los letreros
 // y el sonido. No sabe de reglas (dominio) ni de cómo se dibuja cada cosa.
 'use strict';
-FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particulas, vuelo, decorado, gracia, recortes, capa, platos, sonido, pantallas, almacen, ranking, resenas, raiz, rendicion, aPrueba }) => {
+FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particulas, vuelo, decorado, gracia, recortes, capa, platos, sonido, pantallas, almacen, ranking, resenas, raiz, rendicion }) => {
   const { cl } = FT, niveles = FT.NIVELES, tam = camara.tam, aux = new THREE.Vector3();
-  let nivel = niveles[0], guion = FT.creaGuion(R, nivel, aPrueba), redoble = FT.creaRedoble([], 0), compasDe = FT.creaCompas(R.pulso);
+  let nivel = niveles[0], guion = FT.creaGuion(R, nivel), redoble = FT.creaRedoble([], 0), compasDe = FT.creaCompas(R.pulso);
   const carril = FT.creaCarril(R, p => compasDe.dura(p));
   let fase = 'portada', partida = FT.creaPartida(R, carril, guion), practica = null, pulso = -1, ultimoPulso = -99, compas = 0, ultimaBurbuja = -9, antes = 0, resultado = null;
   const jugando = () => fase === 'jugando', activo = () => ['jugando', 'practica', 'gracia'].includes(fase);
@@ -51,15 +51,15 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     if (brinco) E.brinco();   // aunque esté de pirueta: si no, la hoja lo cruzaría
     else if (postura.haciendo === 'pirueta') return;
     else if (r.dePie) E.baila(m.x);
-    else if (aPrueba && FT.zonaDe(r.s) === 'cola') E.alzaCola();
-    else if (aPrueba && FT.zonaDe(r.s) === 'cabeza') E.alzaCabeza();
+    else if (FT.zonaDe(r.s) === 'cola') E.alzaCola();
+    else if (FT.zonaDe(r.s) === 'cabeza') E.alzaCabeza();
     else if (r.s > 0.8) E.cola();
     else if (r.s < 0.14) E.cabeza();
     else if (Math.random() < 0.65) E.torero();
     else E.salto();
   }
   function clava(x, punta, brinco) { cuchillo.clava(x, punta, brinco || postura.haciendo === 'brinco'); particulas.marca(x, punta - 1.4); sonido.toca('corte'); }
-  const golpeEn = m => FT.golpeDe(m.y, postura.P.y, Math.abs(Math.sin(postura.P.yaw)) > 0.85, aPrueba);
+  const golpeEn = m => FT.golpeDe(m.y, postura.P.y, Math.abs(Math.sin(postura.P.yaw)) > 0.85);
   function parteAdornos(x0, y0, x1, y1, dx, dy, dedo) {
     const n = decorado.corta(x0, y0, x1, y1, dx, dy, dedo);
     if (!n) return;
@@ -107,7 +107,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   }
   // la barra del ritmo nueva y las que ya se han ganado
   const barras = () => (NUCLEO.desarrollo ? FT.ESTILOS_BARRA : FT.barrasGanadas(almacen.datos.jamones, R));
-  const estiloBarra = () => (aPrueba ? (barras().find(b => b.id === almacen.datos.estilo) || FT.ESTILOS_BARRA[0]).id : null);
+  const estiloBarra = () => (barras().find(b => b.id === almacen.datos.estilo) || FT.ESTILOS_BARRA[0]).id;
   // devuelve null si vale, o lo que hay que decirle si al final no era un deslizamiento
   function alTocar(x, y, dedo) {
     if (fase === 'gracia') return 'golpe';
@@ -145,14 +145,14 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   // sin sonido no hay compás: el juego espera y pide un toque, que es con lo que el navegador deja despertarlo
   const toques = FT.creaToques({ raiz, camara, reloj, activo: () => activo() && !sonido.parado && !pausa.pausado, alTocar, alDeslizar, alResolver });
 
-  // ---- el toque de gracia: unos segundos para cortarlo a tu gusto, y al plato (a prueba: se rinde y puede salvarse)
+  // ---- el toque de gracia: unos segundos para cortarlo a tu gusto, y al plato (se rinde y puede salvarse)
   let tajos = 0, cierre = 0;
   function rebana(...linea) {
     if (pulso < guion.gracia.desde) return;
     const primero = !gracia.tieso, n = gracia.corta(postura.P, compas, reloj.t, pez, ...linea);
     if (!n) return;
     sonido.toca('tajo'); vibra(primero ? [30, 30, 80] : 12); camara.golpe();
-    if (aPrueba) { rendicion.arria(); tajos++; cierre = FT.cierreDe(tajos, pulso, cierre); }
+    rendicion.arria(); tajos++; cierre = FT.cierreDe(tajos, pulso, cierre);
     if (!primero) return;
     capa.limpia();
     if (resultado.premio === 3) { gracia.lentamente(); sonido.toca('oleLargo', 1); recortes.confeti(60); }
@@ -166,13 +166,13 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     toques.zanja();   // el último toque, aún pendiente, entra en la cuenta
     resultado = guardaResultado(); fase = 'gracia';
     carril.limpia(); postura.agotado(); tajos = 0; cierre = guion.gracia.hasta;
-    if (aPrueba) rendicion.iza();
-    capa.letrero(tr(aPrueba ? '¡Se rinde!' : '¡Al plato!'), tam.ancho / 2, tam.alto * (aPrueba ? 0.84 : 0.24), { fondo: '#d3261c', t: 54, dura: 1.8 });
+    rendicion.iza();
+    capa.letrero(tr('¡Se rinde!'), tam.ancho / 2, tam.alto * 0.84, { fondo: '#d3261c', t: 54, dura: 1.8 });
   }
   function sirve() {
     fase = 'fin'; sonido.toca('remate', 0.85); recortes.confeti(90);
-    const salvado = aPrueba && !gracia.tieso;
-    if (gracia.tieso) gracia.alPlato(resultado.premio); else if (salvado) libera(); else postura.escapa();
+    const salvado = !gracia.tieso;
+    if (gracia.tieso) gracia.alPlato(resultado.premio); else libera();
     if (resultado.premio < 3 && !salvado) sonido.toca('oleLargo', 1);
     const espera = setTimeout(() => pantallas.cuenta(...resultado.cuenta, almacen.datos.bar), gracia.tieso || salvado ? 4200 : 2600);
     cuenta = () => clearTimeout(espera);
@@ -228,14 +228,14 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   function guardaResultado() {
     const s = partida.estado, { records, jamones } = almacen.datos, clave = FT.pizarraDe(nivel.id), previo = records[clave] || 0, premio = FT.jamonesDe(s, guion.bolas, R), esNuevo = s.puntos > previo;
     const ganados = { ...jamones, [clave]: Math.max(jamones[clave] || 0, premio) }, tenia = FT.cuchillosGanados(jamones, R), nuevo = FT.cuchillosGanados(ganados, R).find(c => !tenia.includes(c));
-    const barra = aPrueba && FT.barrasGanadas(ganados, R).find(b => !FT.barrasGanadas(jamones, R).includes(b));   // la recién ganada se pone sola
+    const barra = FT.barrasGanadas(ganados, R).find(b => !FT.barrasGanadas(jamones, R).includes(b));   // la recién ganada se pone sola
     almacen.guarda({ ...(barra && { estilo: barra.id }), ...(nuevo && { cuchillo: nuevo.id }), records: { ...records, [clave]: Math.max(previo, s.puntos) }, jamones: ganados });
-    if (!aPrueba) ranking.apunta(FT.pizarraDe(nivel.id), s.puntos, premio);   // a prueba hay más golpes que sumar: no se mezcla con el ranking
+    ranking.apunta(FT.tablaDe(nivel.id), s.puntos, premio);
     return { premio, cuenta: [s, Math.max(previo, s.puntos), esNuevo, premio, nuevo] };
   }
 
   // ---- elegir dificultad
-  function ponNivel(id) { nivel = niveles.find(n => n.id === id); guion = FT.creaGuion(R, nivel, aPrueba); }
+  function ponNivel(id) { nivel = niveles.find(n => n.id === id); guion = FT.creaGuion(R, nivel); }
   async function preparaMusica() { await sonido.despierta(guion.sonidos().some(t => t.de)); }   // los trozos de más solo se bajan si hacen falta
   const misCuchillos = () => (NUCLEO.desarrollo ? FT.CUCHILLOS : FT.cuchillosGanados(almacen.datos.jamones, R));
   function ponCuchillo() {
@@ -310,7 +310,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     if (jugando() || (practica && !practica.estado.paso)) capa.pintaCarril(carril, pulso, !!practica, dt, barra(), compasDe.dura(pulso), estiloBarra(), redoble.estado.activo && { golpes: redoble.estado.golpes, queda: redoble.queda(pulso) });
     for (const o of vuelo.enteras) if (o.t.pica) capa.brasa(...camara.aPantalla(o.m.position), reloj.t);
     if (practica) pintaPractica();
-    if (fase === 'gracia' && !gracia.tieso && pulso > guion.gracia.desde + (aPrueba ? 1 : 3) && !toques.hay) capa.ensenaCorte(...camara.aPantalla(aux.set(postura.P.x, postura.P.y, 0.5)), reloj.t, tam.alto / 520);
+    if (fase === 'gracia' && !gracia.tieso && pulso > guion.gracia.desde + 1 && !toques.hay) capa.ensenaCorte(...camara.aPantalla(aux.set(postura.P.x, postura.P.y, 0.5)), reloj.t, tam.alto / 520);
     capa.pintaLetreros(dt);
     if (jugando() && combo >= 20) capa.pintaSudor(...camara.aPantalla(espina.at(0.1, 0.6, 0.3, aux)), reloj.t);
   }
@@ -325,7 +325,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   }
 
   const practicar = async () => { ponNivel(niveles[0].id); await preparaMusica(); ensena(); };
-  FT.creaOpciones(raiz, { almacen, sonido, estilos: () => aPrueba && FT.ESTILOS_BARRA.map(e => ({ ...e, abierto: barras().includes(e), pide: (niveles.find(n => n.id === e.supera) || {}).nombre })) });
+  FT.creaOpciones(raiz, { almacen, sonido, estilos: () => FT.ESTILOS_BARRA.map(e => ({ ...e, abierto: barras().includes(e), pide: (niveles.find(n => n.id === e.supera) || {}).nombre })) });
   pantallas.engancha({
     jugar: async () => { if (almacen.datos.visto) return eligeNivel(); await preparaMusica(); ensena(); },
     practicar,

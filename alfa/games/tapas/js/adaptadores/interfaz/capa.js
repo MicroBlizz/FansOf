@@ -1,7 +1,7 @@
 // Fans Of Tapas · adaptador · CAPA DE ENCIMA: lo que se dibuja en 2D sobre la escena: el carril de bolas, los letreros, la estela del dedo,
 // las gotas de cada tapa, el sudor del pez y la manita de la práctica.
 'use strict';
-FT.creaCapa = (hc, tam, R) => {
+FT.creaCapa = (hc, tam, R, finCuenta = () => 0) => {   // finCuenta: hasta dónde llega la cuenta (puntos y combo), arriba a la izquierda
   const { PI, cl, sm } = FT, LETRA = '"Oleo Script", sans-serif';
   let letreros = [], gotas = [], latido = 0;
 
@@ -19,34 +19,26 @@ FT.creaCapa = (hc, tam, R) => {
     prepara(x, y, t, alfa, k);
     hc.lineJoin = 'round'; hc.lineWidth = t * 0.28; hc.strokeStyle = borde; hc.strokeText(s, 0, 0); hc.fillStyle = tinta; hc.fillText(s, 0, 0); hc.restore();
   }
-  function bola(x, y, r, color, alfa) { hc.globalAlpha = alfa; hc.fillStyle = color; circulo(x, y, r); hc.fill(); hc.lineWidth = 2.5; hc.strokeStyle = '#5a1d0a'; hc.stroke(); hc.globalAlpha = 1; }
 
   // dónde va la barra del ritmo: el círculo (meta), hacia dónde vienen las bolas (dir) y hacia dónde salta la que se acierta (salta)
   function sitioCarril(barra) {
     const alto = barra === 'izquierda' || barra === 'derecha', h = 38, an = alto ? Math.min(460, tam.alto * 0.72) : Math.min(500, tam.ancho * 0.58);
     if (!alto) {
       const arriba = barra === 'arriba';
-      return { h, an, meta: [(tam.ancho - an) / 2 + h * 0.62, arriba ? 27 : tam.alto - 27], dir: [1, 0], salta: [0, arriba ? 1 : -1] };
+      // arriba, la barra se corre a la derecha (y se acorta si no cabe) para no tapar la cuenta
+      const x = arriba ? Math.max((tam.ancho - an) / 2, finCuenta() + 14) : (tam.ancho - an) / 2, largo = arriba ? Math.min(an, tam.ancho - x - 12) : an;
+      return { h, an: largo, meta: [x + h * 0.62, arriba ? 27 : tam.alto - 27], dir: [1, 0], salta: [0, arriba ? 1 : -1] };
     }
     const derecha = barra === 'derecha';
     return { h, an, meta: [derecha ? tam.ancho - 36 : 36, (tam.alto + an) / 2 - h * 0.62], dir: [0, -1], salta: [derecha ? -1 : 1, 0] };
   }
   // segundos: lo que dura ahora un pulso (la canción puede ir más rápida)
-  // estilo y redoble: la barra nueva, a prueba (FT.pintaBarra); sin estilo, la de siempre
-  function pintaCarril(carril, pulso, practica, dt, barra = 'abajo', segundos = R.pulso, estilo = null, redoble = null) {
-    const { h, an, meta, dir, salta } = sitioCarril(barra), paso = (an - h * 1.1) / R.vista;
-    const en = (d, s = 0) => [meta[0] + dir[0] * d + salta[0] * s, meta[1] + dir[1] * d + salta[1] * s];
+  // estilo: cuál de las barras ganadas (FT.pintaBarra); redoble: el zapateado en marcha, o null
+  function pintaCarril(carril, pulso, practica, dt, barra = 'abajo', segundos = R.pulso, estilo = 'madera', redoble = null) {
+    const { h, an, meta, dir, salta } = sitioCarril(barra);
     latido = Math.max(0, latido - dt * 5);
     const ya = carril.bolas.some(a => carril.viva(a) && Math.abs(pulso - a.b) * segundos < R.clavado);
-    if (estilo) return FT.pintaBarra(hc, estilo, { meta, dir, salta, an, h }, { carril, pulso, practica, latido, ya, redoble, vista: R.vista });
-    hc.save(); hc.lineCap = 'round'; hc.lineWidth = h; hc.strokeStyle = 'rgba(70,24,10,.82)';
-    hc.beginPath(); hc.moveTo(...en(-h * 0.12)); hc.lineTo(...en(an - h * 1.12)); hc.stroke(); hc.restore();
-    hc.fillStyle = ya ? '#ffc62e' : '#d3261c'; circulo(meta[0], meta[1], 17 + 6 * latido); hc.fill(); hc.lineWidth = 4.5; hc.strokeStyle = '#fff'; hc.stroke();
-    for (const a of carril.bolas) {
-      const falta = a.b - pulso, fuerte = a.b % 4 === 0 || practica;
-      if (a.n) bola(...en(0, a.t * 150), 13 * (1 - a.t * 2), '#ffc62e', cl(1 - a.t * 3.3));
-      else if (falta <= R.vista) bola(...en(falta * paso), fuerte ? 13 : 10, fuerte ? '#ffc62e' : '#fff', a.pasada ? cl(0.5 - a.t * 2) : cl((R.vista - falta) * 3));
-    }
+    FT.pintaBarra(hc, estilo, { meta, dir, salta, an, h }, { carril, pulso, practica, latido, ya, redoble, vista: R.vista });
   }
   function trazoMano(color, borde) {
     const raya = (ancho, ...p) => { hc.lineWidth = ancho + borde; hc.beginPath(); hc.moveTo(p[0], p[1]); hc.lineTo(p[2], p[3]); hc.stroke(); };
@@ -122,7 +114,7 @@ FT.creaCapa = (hc, tam, R) => {
     pintaPractica(practica, baja = 0) {   // baja: sitio que hay que dejar arriba
       const s = practica.estado, x = tam.ancho / 2, { hechos, total } = practica.faltan;
       if (s.fin) return pildora(tr('¡Muy bien! Ahora con música'), x, 34 + baja, 24, '#fff', '#d3261c', 1);
-      pildora(s.paso ? tr('Desliza el dedo para partir la tapa') : tr('Toca al pez cuando la bola llegue al círculo rojo'), x, 34 + baja, 22, '#fff', '#d3261c', 1);
+      pildora(s.paso ? tr('Desliza el dedo para partir la tapa') : tr('Toca al pez cuando la bola llegue al círculo'), x, 34 + baja, 22, '#fff', '#d3261c', 1);
       for (let i = 0; i < total; i++) { circulo(x + (i - (total - 1) / 2) * 26, 68 + baja, 8); hc.fillStyle = i < hechos ? '#ffc62e' : '#fffaf0'; hc.fill(); hc.lineWidth = 3; hc.strokeStyle = '#8f130c'; hc.stroke(); }
     },
     ensenaToque, ensenaCorte,

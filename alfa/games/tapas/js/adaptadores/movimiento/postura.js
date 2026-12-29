@@ -23,7 +23,7 @@ FT.creaPostura = reloj => {
     if (combo >= 20) Object.assign(b, { lid: 0.02, mouth: Math.max(b.mouth, 0.35), beat: 1, smile: 0 });   // empieza a sudar
     return b;
   }
-  const EN_EL_AIRE = new Set(['brinco', 'agotado', 'escapa', 'pillado']);   // lo único que interrumpe un brinco: lo demás lo bajaría sobre la hoja
+  const EN_EL_AIRE = new Set(['brinco', 'agotado', 'pillado']);   // lo único que interrumpe un brinco: lo demás lo bajaría sobre la hoja
   function mueve(claves, nombre) {
     if (mov && mov.nombre === 'brinco' && !EN_EL_AIRE.has(nombre)) return;
     const de = { ...P, roll: vuelta(P.roll) }, cambia = new Set(claves.flatMap(k => Object.keys(k[2])));
@@ -84,7 +84,6 @@ FT.creaPostura = reloj => {
     reverencia: () => mueve([[0, 0.25, { hz: 1.1, arch: 0.5, lid: 0.5 }], [0.95, 0.25, nul('hz', 'arch', 'lid')]], 'reverencia'),
     // al acabar la canción: agotado en la tabla, jadeando; si nadie lo corta, guiña un ojo y se va
     agotado: () => mueve([[0, 0.5, { x: 0, y: 0, z: 0.42, yaw: 0, len: 1, hz: 0.25, arch: 0.12, wave: 0.25, lid: 0.5, sl: -0.25, mouth: 0.7, beat: 1, smile: 0, cla: 0, cas: 0, tong: 0.5 }], [60, 0, {}]], 'agotado'),
-    escapa: () => mueve([[0, 0.15, { wink: 1, smile: 1.4, mouth: 0, tong: 0, sl: 0.3, hz: 0 }], [0.55, 0.1, { wink: 0 }], [0.6, 0.5, { x: -13, wave: 2.6 }], [60, 0, {}]], 'escapa'),
     pillado: () => mueve([[0, 0.2, { zoom: 0.6, lid: 0, mouth: 1.2, low: 0, smile: 0, cla: 1 }], [1, 0.3, { mouth: 0, hz: 1.2, lid: 0.6, smile: 1.3 }], [1.7, 0.12, { wink: 1 }], [2.1, 0.12, { wink: 0 }],
       [2.5, 0.35, nul('zoom', 'lid', 'mouth', 'low', 'smile', 'cla', 'hz', 'wink')]], 'pillado'),
     paso(dt, combo) {

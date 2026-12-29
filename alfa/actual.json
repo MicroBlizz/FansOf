@@ -1,8 +1,8 @@
 {
- "build": 2157,
- "hash": "ce8e16b",
- "fecha": "2026-12-29T10:11:13Z",
- "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
+ "build": 2158,
+ "hash": "0bb16e8",
+ "fecha": "2026-12-29T15:32:25Z",
+ "mensaje": "Gestión: el marcador de publicación no pide build.json en local (tarea 1042 del tablero)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

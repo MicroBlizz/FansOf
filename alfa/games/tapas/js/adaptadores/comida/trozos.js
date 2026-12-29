@@ -17,16 +17,19 @@ FT.creaTrozos = ({ sc, camara, ingredientes }, { veces: VECES, espera: ESPERA, e
   function parteMalla(m, n, d, grupos) {
     const g = enElMundo(m), [piel, dentro] = [].concat(m.material);
     const pon = (q, l, material) => { const x = new THREE.Mesh(q, material); x.userData.mandibula = m.userData.mandibula; x.castShadow = x.receiveShadow = true; grupos[l].add(x); };
-    const partes = FT.partir(g, n, d, piel.side === THREE.DoubleSide);
-    if (partes) { const interior = dentro || m.interior || (m.tapa ? ingredientes.interior(m.tapa) : piel); if (interior.anatomia) partes.forEach(q => interior.anatomia(q, m)); partes.forEach((q, l) => pon(q, l, [piel, interior])); return; }
     g.computeBoundingSphere();
-    pon(g, g.boundingSphere.center.dot(n) >= d ? 0 : 1, m.material);
+    const { center: centro, radius: radio } = g.boundingSphere, lejos = Math.abs(centro.dot(n) - d) > radio;   // ni la roza: se queda entera
+    const partes = !lejos && FT.partir(g, n, d, piel.side === THREE.DoubleSide);
+    if (partes) { const interior = dentro || m.interior || (m.tapa ? ingredientes.interior(m.tapa) : piel); if (interior.anatomia) partes.forEach(q => interior.anatomia(q, m)); partes.forEach((q, l) => pon(q, l, [piel, interior])); return; }
+    pon(g, centro.dot(n) >= d ? 0 : 1, m.material);
   }
   // Parte `o` por el plano de la línea del dedo (que pasa por p). Devuelve si de verdad ha quedado algo a los dos lados
   function parte(o, p, linea, dato, hechos) {
     const n = new THREE.Vector3(-linea.dy, linea.dx, 0).normalize(), d = n.dot(p), grupos = [new THREE.Group(), new THREE.Group()];
     o.updateMatrixWorld(true);
-    (function baja(m) { if (!m.visible) return; if (m.isMesh) parteMalla(m, n, d, grupos); m.children.forEach(baja); })(o);
+    let entero = o;
+    if (o.userData.sueltas) { entero = o.userData.sueltas(); o.matrixWorld.decompose(entero.position, entero.quaternion, entero.scale); entero.updateMatrixWorld(true); }   // los adornos nuevos, pieza a pieza
+    (function baja(m) { if (!m.visible) return; if (m.isMesh) parteMalla(m, n, d, grupos); m.children.forEach(baja); })(entero);
     if (grupos.some(g => !g.children.length)) { grupos.forEach(suelta); return false; }
     grupos.forEach((g, l) => {
       const s = l ? -1 : 1, eje = new THREE.Group(), { centro } = mide(g), fuerza = empuje * (hechos ? 0.6 : 1);

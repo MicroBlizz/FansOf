@@ -11,12 +11,13 @@ FT.creaTodo = raiz => {
   const taller = FT.creaTaller(raiz.querySelector('#ft-lienzo')), { sc } = taller;
   const camara = FT.creaCamara(taller, { raiz, capa: raiz.querySelector('#ft-capa') });
   FT.creaMesa(taller);
-  const deco = FT.creaDecorado(taller), espina = FT.creaEspina(LARGO), malla = FT.creaBoqueron(taller, espina, LARGO);
-  const cuchillo = FT.creaCuchillo(FT.creaFormaCuchillo(taller), reloj), particulas = FT.creaParticulas(taller, reloj), ingredientes = FT.creaIngredientes(taller);
+  const espejo = !!(NUCLEO.alfa || NUCLEO.desarrollo);   // la barra en espejo y los dibujos nuevos, a prueba: solo la alfa y el modo desarrollo (tareas 1047 y 1051)
+  const obrador = espejo ? FT.creaObrador(taller) : null;
+  const deco = obrador ? FT.creaDecoradoNuevo(taller, obrador) : FT.creaDecorado(taller), espina = FT.creaEspina(LARGO), malla = FT.creaBoqueron(taller, espina, LARGO, obrador ? FT.creaCastanuelaNueva(obrador) : undefined);
+  const cuchillo = FT.creaCuchillo(FT.creaFormaCuchillo(taller), reloj), particulas = FT.creaParticulas(taller, reloj, obrador && FT.creaPompas(taller)), ingredientes = FT.creaIngredientes(taller, obrador);
   const trocea = medidas => FT.creaTrozos({ sc, camara, ingredientes }, medidas);
   const objetos = FT.creaObjetos(), almacen = FT.almacen, marca = raiz.querySelector('#ft-marca');
   const ranking = FT.creaRanking(CUENTA, almacen), logos = FT.creaLogos(objetos);
-  const espejo = !!(NUCLEO.alfa || NUCLEO.desarrollo);   // la barra en espejo, a prueba: solo la alfa y el modo desarrollo (tarea 1047)
   return FT.creaJuego({
     espejo,
     ranking, resenas: FT.creaResenas(raiz, { ranking, logos, almacen }),
@@ -28,7 +29,7 @@ FT.creaTodo = raiz => {
     decorado: FT.creaCorteDecorado(deco, trocea({ veces: 5, espera: 4.5, empuje: 1.5 }), reloj),
     gracia: FT.creaGracia(taller, malla, trocea({ veces: 12, espera: Infinity, empuje: 1.3, tope: 70, ensena: 0.95 }), FT.creaGuarnicion(taller), espejo),
     platos: FT.creaCapaPlatos(camara.hc, camara.tam, taller.R.domElement),
-    recortes: FT.creaRecortes(FT.creaFiguras(), camara.tam),
+    recortes: FT.creaRecortes(obrador ? FT.creaBailaoras() : FT.creaFiguras(), camara.tam),
     capa: FT.creaCapa(camara.hc, camara.tam, R, () => marca.offsetLeft + marca.offsetWidth, espejo),
     sonido: FT.creaSonido(n => NUCLEO.ruta(`./audio/${n}.mp3`), R.pulso),
     pantallas: FT.creaPantallas(raiz, objetos, logos), almacen,

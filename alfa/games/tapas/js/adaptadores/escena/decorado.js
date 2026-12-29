@@ -26,6 +26,48 @@ FT.creaCastanuela = ({ mesh, M }) => {
     return G;
   };
 };
+// las tres lonchas de jamón: están en los dos decorados
+FT.creaJamon = ({ cv, mesh, M, rnd }) => {
+  const jam = cv(256, 160, (g, w, h) => {
+    g.fillStyle = '#a92a2c';
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 26; i++) {
+      g.strokeStyle = `rgba(255,214,200,${0.2 + rnd() * 0.5})`;
+      g.lineWidth = 1 + rnd() * 3;
+      const y = rnd() * h;
+      g.beginPath();
+      g.moveTo(rnd() * 80, y);
+      g.bezierCurveTo(90, y + 20, 150, y - 24, 170 + rnd() * 90, y + 8);
+      g.stroke();
+    }
+    g.fillStyle = '#f6dcc8';
+    g.beginPath();
+    g.moveTo(0, 0);
+    for (let x = 0; x <= w; x += 16) g.lineTo(x, 20 + Math.sin(x * 0.05) * 8);
+    g.lineTo(w, 0);
+    g.fill();
+  });
+  [
+    [4.35, 2.35, 0.25],
+    [5.0, 1.9, -0.35],
+    [4.9, 2.75, 0.7],
+  ].forEach(([x, y, a], i) => {
+    const g = new THREE.PlaneGeometry(1.7, 0.95, 30, 14),
+      p = g.attributes.position;
+    for (let k = 0; k < p.count; k++) {
+      const X = p.getX(k),
+        Y = p.getY(k);
+      p.setZ(k, 0.09 * Math.sin(X * 7 + i) + 0.06 * Math.sin(Y * 6 + X * 3));
+      p.setX(k, X * (1 - 0.18 * Y * Y));
+    }
+    g.computeVertexNormals();
+    const m = mesh(g, M('#fff', 0.35, 0, { map: jam, side: 2 }));
+    m.position.set(x, y, 0.18 + i * 0.08);
+    m.rotation.z = a;
+  });
+};
+// Todo el decorado se separa hacia los bordes de la tabla grande
+FT.separaDecorado = o => { o.position.x *= 1.24; o.position.y *= 1.14; };
 FT.creaDecorado = taller => {
   const { PI } = FT,
     { sc, cv, mesh, M, rnd } = taller,
@@ -73,43 +115,7 @@ FT.creaDecorado = taller => {
   oliva(-3.95, 2.45, 0.2);
   oliva(-4.4, 1.35, 0.2);
   oliva(4.75, 1.0, 0.2);
-  const jam = cv(256, 160, (g, w, h) => {
-    g.fillStyle = '#a92a2c';
-    g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 26; i++) {
-      g.strokeStyle = `rgba(255,214,200,${0.2 + rnd() * 0.5})`;
-      g.lineWidth = 1 + rnd() * 3;
-      const y = rnd() * h;
-      g.beginPath();
-      g.moveTo(rnd() * 80, y);
-      g.bezierCurveTo(90, y + 20, 150, y - 24, 170 + rnd() * 90, y + 8);
-      g.stroke();
-    }
-    g.fillStyle = '#f6dcc8';
-    g.beginPath();
-    g.moveTo(0, 0);
-    for (let x = 0; x <= w; x += 16) g.lineTo(x, 20 + Math.sin(x * 0.05) * 8);
-    g.lineTo(w, 0);
-    g.fill();
-  });
-  [
-    [4.35, 2.35, 0.25],
-    [5.0, 1.9, -0.35],
-    [4.9, 2.75, 0.7],
-  ].forEach(([x, y, a], i) => {
-    const g = new THREE.PlaneGeometry(1.7, 0.95, 30, 14),
-      p = g.attributes.position;
-    for (let k = 0; k < p.count; k++) {
-      const X = p.getX(k),
-        Y = p.getY(k);
-      p.setZ(k, 0.09 * Math.sin(X * 7 + i) + 0.06 * Math.sin(Y * 6 + X * 3));
-      p.setX(k, X * (1 - 0.18 * Y * Y));
-    }
-    g.computeVertexNormals();
-    const m = mesh(g, M('#fff', 0.35, 0, { map: jam, side: 2 }));
-    m.position.set(x, y, 0.18 + i * 0.08);
-    m.rotation.z = a;
-  });
+  FT.creaJamon(taller);
   [
     [-5.2, -2.5, 0.3],
     [-5.45, -1.95, 1.2],
@@ -248,11 +254,7 @@ FT.creaDecorado = taller => {
     b.position.set(-4.75, -0.75, 0.22);
     b.rotation.set(-0.2, 0.35, -1.1);
   }
-  // Todo el decorado se separa hacia los bordes de la tabla grande y se puede cortar
   const DECO = sc.children.slice(antesDeco);
-  DECO.forEach(o => {
-    o.position.x *= 1.24;
-    o.position.y *= 1.14;
-  });
+  DECO.forEach(FT.separaDecorado);
   return DECO;
 };

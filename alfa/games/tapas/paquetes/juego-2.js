@@ -1,4 +1,4 @@
-// Fans Of · paquete games/tapas/paquetes/juego-2.js (construir, ADR 276): 49 archivos; la tabla de líneas va en games/tapas/paquetes/juego-2.js.lineas.json
+// Fans Of · paquete games/tapas/paquetes/juego-2.js (construir, ADR 276): 63 archivos; la tabla de líneas va en games/tapas/paquetes/juego-2.js.lineas.json
 // Fans Of Tapas · adaptador · TALLER: la base de la escena 3D: el pintor de three.js, la cámara, las luces y las ayudas para hacer texturas (cv), mallas (mesh) y
 // materiales (M). `rnd` es un azar con semilla fija, para que la mesa salga siempre igual.
 'use strict';
@@ -282,6 +282,48 @@ FT.creaCastanuela = ({ mesh, M }) => {
     return G;
   };
 };
+// las tres lonchas de jamón: están en los dos decorados
+FT.creaJamon = ({ cv, mesh, M, rnd }) => {
+  const jam = cv(256, 160, (g, w, h) => {
+    g.fillStyle = '#a92a2c';
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 26; i++) {
+      g.strokeStyle = `rgba(255,214,200,${0.2 + rnd() * 0.5})`;
+      g.lineWidth = 1 + rnd() * 3;
+      const y = rnd() * h;
+      g.beginPath();
+      g.moveTo(rnd() * 80, y);
+      g.bezierCurveTo(90, y + 20, 150, y - 24, 170 + rnd() * 90, y + 8);
+      g.stroke();
+    }
+    g.fillStyle = '#f6dcc8';
+    g.beginPath();
+    g.moveTo(0, 0);
+    for (let x = 0; x <= w; x += 16) g.lineTo(x, 20 + Math.sin(x * 0.05) * 8);
+    g.lineTo(w, 0);
+    g.fill();
+  });
+  [
+    [4.35, 2.35, 0.25],
+    [5.0, 1.9, -0.35],
+    [4.9, 2.75, 0.7],
+  ].forEach(([x, y, a], i) => {
+    const g = new THREE.PlaneGeometry(1.7, 0.95, 30, 14),
+      p = g.attributes.position;
+    for (let k = 0; k < p.count; k++) {
+      const X = p.getX(k),
+        Y = p.getY(k);
+      p.setZ(k, 0.09 * Math.sin(X * 7 + i) + 0.06 * Math.sin(Y * 6 + X * 3));
+      p.setX(k, X * (1 - 0.18 * Y * Y));
+    }
+    g.computeVertexNormals();
+    const m = mesh(g, M('#fff', 0.35, 0, { map: jam, side: 2 }));
+    m.position.set(x, y, 0.18 + i * 0.08);
+    m.rotation.z = a;
+  });
+};
+// Todo el decorado se separa hacia los bordes de la tabla grande
+FT.separaDecorado = o => { o.position.x *= 1.24; o.position.y *= 1.14; };
 FT.creaDecorado = taller => {
   const { PI } = FT,
     { sc, cv, mesh, M, rnd } = taller,
@@ -329,43 +371,7 @@ FT.creaDecorado = taller => {
   oliva(-3.95, 2.45, 0.2);
   oliva(-4.4, 1.35, 0.2);
   oliva(4.75, 1.0, 0.2);
-  const jam = cv(256, 160, (g, w, h) => {
-    g.fillStyle = '#a92a2c';
-    g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 26; i++) {
-      g.strokeStyle = `rgba(255,214,200,${0.2 + rnd() * 0.5})`;
-      g.lineWidth = 1 + rnd() * 3;
-      const y = rnd() * h;
-      g.beginPath();
-      g.moveTo(rnd() * 80, y);
-      g.bezierCurveTo(90, y + 20, 150, y - 24, 170 + rnd() * 90, y + 8);
-      g.stroke();
-    }
-    g.fillStyle = '#f6dcc8';
-    g.beginPath();
-    g.moveTo(0, 0);
-    for (let x = 0; x <= w; x += 16) g.lineTo(x, 20 + Math.sin(x * 0.05) * 8);
-    g.lineTo(w, 0);
-    g.fill();
-  });
-  [
-    [4.35, 2.35, 0.25],
-    [5.0, 1.9, -0.35],
-    [4.9, 2.75, 0.7],
-  ].forEach(([x, y, a], i) => {
-    const g = new THREE.PlaneGeometry(1.7, 0.95, 30, 14),
-      p = g.attributes.position;
-    for (let k = 0; k < p.count; k++) {
-      const X = p.getX(k),
-        Y = p.getY(k);
-      p.setZ(k, 0.09 * Math.sin(X * 7 + i) + 0.06 * Math.sin(Y * 6 + X * 3));
-      p.setX(k, X * (1 - 0.18 * Y * Y));
-    }
-    g.computeVertexNormals();
-    const m = mesh(g, M('#fff', 0.35, 0, { map: jam, side: 2 }));
-    m.position.set(x, y, 0.18 + i * 0.08);
-    m.rotation.z = a;
-  });
+  FT.creaJamon(taller);
   [
     [-5.2, -2.5, 0.3],
     [-5.45, -1.95, 1.2],
@@ -504,13 +510,78 @@ FT.creaDecorado = taller => {
     b.position.set(-4.75, -0.75, 0.22);
     b.rotation.set(-0.2, 0.35, -1.1);
   }
-  // Todo el decorado se separa hacia los bordes de la tabla grande y se puede cortar
   const DECO = sc.children.slice(antesDeco);
-  DECO.forEach(o => {
-    o.position.x *= 1.24;
-    o.position.y *= 1.14;
-  });
+  DECO.forEach(FT.separaDecorado);
   return DECO;
+};
+
+;
+// Fans Of Tapas · adaptador · DECORADO NUEVO (a prueba): los adornos de la mesa que ha elegido Pepins (comida/dibujos/mesa.js), en los sitios de siempre.
+// Devuelve la lista de adornos, como FT.creaDecorado: todos se pueden cortar. El jamón es el de siempre.
+'use strict';
+FT.creaDecoradoNuevo = (taller, obrador) => {
+  const { PI } = FT, { sc } = taller, D = FT.dibujosMesa, antes = sc.children.length, TUMBADO = PI / 2;   // los dibujos están de pie: tumbados, miran a la cámara
+  // `mide`: su lado más largo; `giro`: cómo se apoya; `z`: cuánto gira sobre la mesa
+  function coloca(G, mide, giro, x, y, z = 0) {
+    const o = obrador.adorno(G, mide, giro);
+    o.rotation.z = z; o.position.set(x, y, 0);
+    o.position.z = 0.02 - new THREE.Box3().setFromObject(o).min.z;
+    sc.add(o);
+  }
+  obrador.siembra(11);
+  coloca(D.cuenco(obrador), 2.3, [TUMBADO - 0.3, 0, 0], -4.65, 2.5);
+  coloca(obrador.aceitunas.rellena(true), 0.56, [0, 0.4, 0], -3.55, 1.6, 0.5);
+  coloca(obrador.aceitunas.negra(true, true), 0.6, [0, 0.3, 0], -4.4, 1.35, 2.4);
+  coloca(obrador.aceitunas.rellena(true), 0.56, [0, 0.4, 0], 4.75, 1.0, -0.6);
+  FT.creaJamon(taller);
+  coloca(D.huevosRotos(obrador), 1.9, [TUMBADO - 0.35, 0, 0], -5.55, -1.45);
+  coloca(D.servilletero(obrador), 1.5, [0.75, 0.3, 0], -4.35, -2.45, 0.1);
+  coloca(D.tortilla(obrador), 2.8, [TUMBADO - 0.4, 0.35, 0], 5.3, -2.2);
+  const gilda = D.gilda(obrador);
+  coloca(gilda, 2.1, [0.35, 0, 0], -2.5, 2.62, 0.12);
+  coloca(gilda, 2.1, [0.35, 0, 0], -2.45, 2.12, 0.22);
+  const castanuela = D.creaCastanuela(obrador);
+  coloca(castanuela(true), 1.05, [0.1, 0.35, 0], -5.6, 0.35, 0.5);
+  coloca(castanuela(true), 1.05, [0.1, -0.45, 0], -5.05, -0.35, -0.9);
+  const deco = sc.children.slice(antes);
+  deco.forEach(FT.separaDecorado);
+  return deco;
+};
+// las castañuelas que toca el pez, con la madera de las de la mesa: van sin borlas y con el tamaño y el eje de las de siempre
+FT.creaCastanuelaNueva = obrador => {
+  const crea = FT.dibujosMesa.creaCastanuela(obrador);
+  return (padre, k = 1) => {
+    const G = new THREE.Group(), dentro = crea(false, 0);
+    dentro.scale.setScalar(0.36); dentro.position.y = -0.3; G.add(dentro); G.scale.setScalar(k); padre.add(G);
+    dentro.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.interior = o.userData.dentro; } });
+    G.v = dentro.v;
+    return G;
+  };
+};
+
+;
+// Fans Of Tapas · adaptador · POMPAS CON NOTAS (a prueba): las burbujas del boquerón, con una nota musical dentro que se escapa cuando revientan.
+// Devuelve [{ map, revienta }], una por color y tipo de nota.
+'use strict';
+FT.creaPompas = ({ cv }) => {
+  const { P, O } = FT.papel, { PI } = FT, LADO = 128, R = 46, COLORES = ['#d3261c', '#1f7fb8', '#e39a00', '#2f9a4a'];
+  function pompa(g) {
+    const q = g.createRadialGradient(0, 0, R * 0.31, 0, 0, R * 0.97); [[0, 'rgba(210,240,255,.12)'], [0.8, 'rgba(190,230,255,.4)'], [0.95, 'rgba(255,255,255,.95)'], [1, 'rgba(255,255,255,0)']].forEach(([a, c]) => q.addColorStop(a, c));
+    O(g, q, 0, 0, R); O(g, 'rgba(255,255,255,.95)', -R * 0.34, -R * 0.4, R * 0.2, R * 0.11, -0.7);
+  }
+  function nota(g, c, doble, tam) {
+    g.save(); g.scale(tam / 30, tam / 30); g.rotate(-0.12);
+    if (doble) { O(g, c, -9, 11, 6, 4.6, -0.4); O(g, c, 9, 7, 6, 4.6, -0.4); P(g, null, 'M-4 10 L-4 -11 M14 6 L14 -15', c, 3); P(g, c, 'M-5.5 -13 L15.5 -18 L15.5 -10 L-5.5 -5 Z'); } else { O(g, c, -3, 11, 6.6, 5, -0.4); P(g, null, 'M2.6 10 L2.6 -15', c, 3); P(g, c, 'M1.2 -17 C4 -9 14 -8 11 3 C10 -4 5 -5 1.2 -6 Z'); }
+    g.restore();
+  }
+  function chispas(g, c) {
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * 2 * PI, k = i % 2 ? 1.05 : 0.82, x = Math.cos(a) * R * k, y = Math.sin(a) * R * k;
+      P(g, null, `M${x * 0.8} ${y * 0.8} L${x * 1.05} ${y * 1.05}`, i % 2 ? c : '#ffffff', R * 0.07); O(g, i % 2 ? '#ffffff' : c, Math.cos(a + 0.25) * R * 1.2, Math.sin(a + 0.25) * R * 1.2, R * 0.05);
+    }
+  }
+  const pinta = f => cv(LADO * 2, LADO * 2, g => { g.scale(2, 2); g.translate(LADO / 2, LADO / 2); g.lineCap = g.lineJoin = 'round'; f(g); });
+  return COLORES.map((c, i) => ({ map: pinta(g => { pompa(g); nota(g, c, i % 2 === 0, R * 0.92); pompa(g); }), revienta: pinta(g => { chispas(g, c); nota(g, c, i % 2 === 0, R * 1.15); }) }));
 };
 
 ;
@@ -598,11 +669,10 @@ FT.creaEspina = L => {
 // Fans Of Tapas · adaptador · BOQUERÓN: la malla del pez (cuerpo, mandíbula, aletas), sus piezas pegadas (ojos, párpados, aletas del pecho, clavel, castañuelas y
 // abanico) y sus pinturas. Solo las formas: quien lo mueve es movimiento.js.
 'use strict';
-FT.creaBoqueron = (taller, espina, L) => {
+FT.creaBoqueron = (taller, espina, L, castanuela = FT.creaCastanuela(taller)) => {
   const { PI, cl, lerp } = FT,
     { sc, cv, mesh, M, rnd } = taller,
-    { hh, ww, SM } = espina,
-    castanuela = FT.creaCastanuela(taller);
+    { hh, ww, SM } = espina;
   const defs = [];
   const def = (geo, src, mat) => {
     const m = mesh(geo, mat);
@@ -1076,7 +1146,8 @@ FT.creaFormaCuchillo = ({ sc, cv, mesh, M, rnd }) => {
 // Fans Of Tapas · adaptador · PARTÍCULAS DE LA MESA: las virutas de madera de cada tajo, las burbujas que suelta el boquerón y las marcas
 // que el cuchillo va dejando en la tabla (las últimas 220).
 'use strict';
-FT.creaParticulas = ({ sc, cv, mesh, M, rnd }, reloj) => {
+// `pompas`: los dibujos de las burbujas nuevas (pompas.js); sin ellos, las de siempre
+FT.creaParticulas = ({ sc, cv, mesh, M, rnd }, reloj, pompas = null) => {
   const { cl, sm } = FT, VIRUTAS = 14, MARCAS = 220;
   const virutas = Array.from({ length: VIRUTAS }, () => mesh(new THREE.BoxGeometry(0.13, 0.035, 0.03), M('#e2b878', 0.7)));
   const pompa = cv(128, 128, g => {
@@ -1085,9 +1156,10 @@ FT.creaParticulas = ({ sc, cv, mesh, M, rnd }, reloj) => {
     g.fillStyle = q; g.fillRect(0, 0, 128, 128);
     g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.ellipse(42, 38, 13, 7, -0.7, 0, 7); g.fill();
   });
-  const burbujas = Array.from({ length: 14 }, () => {
-    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: pompa, transparent: true, depthWrite: false, toneMapped: false }));
-    m.visible = false; sc.add(m); return { m, t: 9 };
+  const dibujos = pompas || [{ map: pompa }], GRANDE = pompas ? 1.7 : 1;   // la nota tiene que verse
+  const burbujas = Array.from({ length: 14 }, (_, i) => {
+    const d = dibujos[i % dibujos.length], m = new THREE.Sprite(new THREE.SpriteMaterial({ map: d.map, transparent: true, depthWrite: false, toneMapped: false }));
+    m.visible = false; sc.add(m); return { m, d, t: 9 };
   });
   // una muesca fina: el labio de madera levantada, la madera clara de dentro y la rendija; se afila en las puntas
   const muesca = cv(96, 768, (g, w, h) => {
@@ -1118,7 +1190,8 @@ FT.creaParticulas = ({ sc, cv, mesh, M, rnd }, reloj) => {
     u.t += dt; u.m.visible = u.t < 1.3;
     if (!u.m.visible) return;
     u.m.position.set(u.x - u.t * u.a, u.y + u.t * u.b + 0.1 * Math.sin(u.t * 6), u.z + u.t);
-    u.m.scale.setScalar(u.s * sm(cl(u.t * 5)) * (u.t > 1.2 ? 1 + (u.t - 1.2) * 6 : 1));
+    u.m.scale.setScalar(GRANDE * u.s * sm(cl(u.t * 5)) * (u.t > 1.2 ? 1 + (u.t - 1.2) * 6 : 1));
+    u.m.material.map = (u.t > 1.2 && u.d.revienta) || u.d.map;
     u.m.material.opacity = u.t > 1.2 ? cl(1 - (u.t - 1.2) * 10) : 1;
   }
   return {
@@ -2109,17 +2182,557 @@ FT.guindilla = ({ liso, dentro, pon, lluvia }) => {
 };
 
 ;
+// Fans Of Tapas · adaptador · OBRADOR: las herramientas con las que se dibujan por código la comida y los adornos nuevos: pinturas de lienzo, formas,
+// el interior de cada pieza y cómo se despieza un dibujo para poder cortarlo.
+'use strict';
+FT.dibujos = {};   // cada archivo de esta carpeta añade los suyos: nombre -> (obrador) => { c: color de las gotas, G: grupo, mide: tamaño }
+FT.creaObrador = ({ cv, R }) => {
+  const { PI } = FT, V3 = THREE.Vector3, LADO = 512, FINO = 0.5;   // se pinta en un cuadro de 512 y se guarda a la mitad: en el móvil no se nota
+  let semilla = 7;
+  const r = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+  const lienzo = f => {
+    const t = cv(LADO * FINO, LADO * FINO, g => { g.scale(FINO, FINO); f(g); });
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    R.initTexture(t);   // ya a la gráfica: que no dé un tirón a mitad de la canción
+    return t;
+  };
+  const mat = (f, roughness = 0.6) => new THREE.MeshStandardMaterial({ map: lienzo(f), color: '#c4b8a4', roughness });
+  const plano = (c, roughness) => mat(g => { g.fillStyle = c; g.fillRect(0, 0, LADO, LADO); }, roughness);
+  function manchas(g, fondo, n, colores, a, z, alfa = 1) {
+    if (fondo) { g.fillStyle = fondo; g.fillRect(0, 0, LADO, LADO); }
+    g.globalAlpha = alfa;
+    for (let i = 0; i < n; i++) { g.fillStyle = colores[i % colores.length]; g.beginPath(); g.ellipse(r() * LADO, r() * LADO, a + r() * z, a * 0.7 + r() * z * 0.6, r() * 3, 0, 7); g.fill(); }
+    g.globalAlpha = 1;
+  }
+  const M = (g, m) => new THREE.Mesh(g, m), Gr = (...a) => { const G = new THREE.Group(); a.forEach(o => G.add(o)); return G; };
+  // malla con su interior: lo que se ve al cortarla (si no se dice, ella misma)
+  const con = (g, m, dentro = m) => { const o = M(g, m); o.userData.dentro = dentro; return o; };
+  const lamina = o => { o.userData.lamina = true; return o; };   // hueca o plana: al cortarla no se tapa
+  const pon = (o, x = 0, y = 0, z = 0, a = 0, b = 0, c = 0) => { o.position.set(x, y, z); o.rotation.set(a, b, c); return o; };
+  const curva = (...p) => new THREE.CatmullRomCurve3(p.map(a => new V3(...a)));
+  const torno = (perfil, m, dentro, lados = 64) => con(new THREE.LatheGeometry(perfil.map(p => new THREE.Vector2(...p)), lados), m, dentro);
+  // cambia de sitio cada punto de una forma: f(punto) lo mueve
+  function moldea(g, f) {
+    const p = g.attributes.position, o = new V3();
+    for (let i = 0; i < p.count; i++) { o.fromBufferAttribute(p, i); f(o); p.setXYZ(i, o.x, o.y, o.z); }
+    g.computeVertexNormals();
+    return g;
+  }
+  // barre un círculo o una estrella de 8 puntas por una curva; radio(t) la engorda o la afina, de t = 0 a 1
+  function barre(cur, R0, { de = 0, a = 1, tramos = 40, estrella = 0, radio = () => 1, gira = 0, veces = 3 } = {}) {
+    const LADOS = estrella ? 64 : 32, P = [], U = [], I = [], marcos = cur.computeFrenetFrames(200, false);
+    for (let i = 0; i <= tramos; i++) {
+      const t = de + ((a - de) * i) / tramos, c = cur.getPointAt(t), f = Math.min(200, Math.round(t * 200)), n = marcos.normals[f], b = marcos.binormals[f];
+      for (let k = 0; k <= LADOS; k++) {
+        const q = (k / LADOS) * 2 * PI, w = q + t * gira, rr = R0 * radio(t) * (1 + estrella * Math.cos(q * 8)), x = rr * Math.cos(w), y = rr * Math.sin(w);
+        P.push(c.x + x * n.x + y * b.x, c.y + x * n.y + y * b.y, c.z + x * n.z + y * b.z); U.push(k / LADOS, t * veces);
+      }
+    }
+    for (let i = 0; i < tramos; i++) for (let k = 0; k < LADOS; k++) { const q = i * (LADOS + 1) + k, w = q + LADOS + 1; I.push(q, q + 1, w, q + 1, w + 1, w); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
+    return g;
+  }
+  // redondea las dos puntas de un barrido; cuanto mayor `n`, más corta la punta
+  const puntas = n => t => Math.sqrt(Math.max(0.0004, 1 - Math.abs(t * 2 - 1) ** n));
+
+  // el dibujo, centrado y al tamaño que se pida, en piezas sueltas: [forma ya en su sitio, piel, interior, si es lámina]
+  function despieza(G, mide, giro = [0, 0, 0]) {
+    const fuera = Gr(G), capas = new Map(), piezas = [], caja = new THREE.Box3();
+    fuera.rotation.set(...giro); fuera.updateMatrixWorld(true);
+    // un corte de varias piezas metidas una en otra queda en el mismo plano: cada interior se pinta un poco por delante del anterior
+    const porDelante = (m, capa) => {
+      const clave = `${m.uuid} ${capa}`;
+      if (!capas.has(clave)) { const q = m.clone(); q.polygonOffset = true; q.polygonOffsetFactor = q.polygonOffsetUnits = -4 * capa; capas.set(clave, q); }
+      return capas.get(clave);
+    };
+    fuera.traverse(o => {
+      if (!o.isMesh) return;
+      const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld);
+      g.clearGroups(); g.addGroup(0, Infinity, 0);
+      g.computeBoundingBox(); caja.union(g.boundingBox);
+      piezas.push([g, o.material, porDelante(o.userData.dentro || o.material, Math.min(24, piezas.length + 1)), !!o.userData.lamina]);
+    });
+    const lado = caja.getSize(new V3()), centro = caja.getCenter(new V3()), k = mide / Math.max(lado.x, lado.y);
+    for (const [g] of piezas) g.translate(-centro.x, -centro.y, -centro.z).scale(k, k, k);
+    return piezas;
+  }
+  // las piezas de la misma pintura, en una sola malla: para enseñarlo entero sin gastar
+  function junta(piezas) {
+    const grupos = new Map();
+    for (const [g, m] of piezas) grupos.set(m, (grupos.get(m) || []).concat(g));
+    return [...grupos].map(([m, formas]) => {
+      const g = new THREE.BufferGeometry();
+      for (const [nombre, n] of [['position', 3], ['normal', 3], ['uv', 2]]) {
+        const todo = new Float32Array(formas.reduce((s, f) => s + f.attributes[nombre].array.length, 0));
+        formas.reduce((de, f) => { todo.set(f.attributes[nombre].array, de); return de + f.attributes[nombre].array.length; }, 0);
+        g.setAttribute(nombre, new THREE.BufferAttribute(todo, n));
+      }
+      g.addGroup(0, Infinity, 0);
+      return [g, m];
+    });
+  }
+  // un adorno de la mesa: se enseña con pocas mallas y guarda sus piezas sueltas para cuando lo corten (comida/trozos.js)
+  function adorno(G, mide, giro) {
+    const piezas = despieza(G, mide, giro), entero = new THREE.Group();
+    const malla = (g, m) => { const o = M(g, m); o.castShadow = o.receiveShadow = true; return o; };
+    entero.add(...junta(piezas).map(([g, m]) => malla(g, m)));
+    entero.userData.sueltas = () => Gr(...piezas.map(([g, m, dentro]) => malla(g, [m, dentro])));
+    return entero;
+  }
+  const taller = { PI, V3, r, siembra: n => { semilla = n; }, mat, plano, manchas, M, Gr, con, lamina, pon, curva, torno, moldea, barre, puntas, despieza, junta, adorno };
+  taller.aceitunas = FT.creaAceitunas(taller);   // salen en la carta, en el huevo relleno y en la mesa
+  return taller;
+};
+
+;
+// Fans Of Tapas · adaptador · DIBUJOS: chorizo y morcilla, enteros y atados con cuerda.
+'use strict';
+FT.dibujos.chorizo = ({ PI, V3, mat, manchas, plano, Gr, con, curva, pon }) => {
+  const piel = mat(g => manchas(g, '#a8261c', 260, ['#8c1a12', '#c4442c', '#e9b9a0'], 3, 8), 0.35), carne = mat(g => manchas(g, '#b8301f', 150, ['#f7e3d3', '#8c1a12', '#f1cdb8', '#d4502f'], 8, 26), 0.55), cuerda = plano('#b9975a', 0.9);
+  const eje = Array.from({ length: 9 }, (_, i) => { const a = -0.75 + i * 0.1875; return [Math.sin(a) * 1.55, Math.cos(a) * 1.55 - 1.45, 0]; });
+  // el cuerpo de una pieza, con las puntas redondas: así el corte no enseña costuras
+  const largo = curva(...eje), G = Gr(con(new THREE.TubeGeometry(largo, 40, 0.42, 28, false), piel, carne));
+  for (const [i, j] of [[0, 1], [8, 7]]) {
+    const punta = new V3(...eje[i]), v = punta.clone().sub(new V3(...eje[j])).normalize();
+    G.add(pon(con(new THREE.SphereGeometry(0.42, 28, 18), piel, carne), ...eje[i]));
+    const atado = Gr(pon(con(new THREE.TorusGeometry(0.17, 0.05, 8, 20), cuerda), 0, 0, 0, 0, PI / 2), pon(con(new THREE.ConeGeometry(0.16, 0.28, 14), piel), 0.17, 0, 0, 0, 0, -PI / 2), pon(con(new THREE.TorusGeometry(0.17, 0.028, 8, 20), cuerda), 0.42));
+    G.add(pon(atado, ...punta.addScaledVector(v, 0.42).toArray(), 0, 0, Math.atan2(v.y, v.x)));
+  }
+  return { c: '#c8391f', G, mide: 2.7 };
+};
+FT.dibujos.morcilla = ({ PI, r, mat, manchas, Gr, con, curva, pon, torno }) => {
+  const piel = mat(g => { manchas(g, '#2b1512', 90, ['#3d201a', '#1c0d0b'], 12, 34, 0.55); manchas(g, null, 60, ['#6b4438', '#8a6a58'], 3, 7, 0.35); }, 0.28);
+  const arroz = mat(g => {
+    manchas(g, '#3a1a16', 60, ['#4c241d', '#2a110e'], 12, 30, 0.6);
+    for (let i = 0; i < 95; i++) { g.fillStyle = ['#f3ead2', '#e6d8b6', '#fbf5e4'][i % 3]; g.strokeStyle = '#1c0d0b'; g.lineWidth = 2; g.beginPath(); g.ellipse(r() * 512, r() * 512, 15 + r() * 5, 6 + r() * 2, r() * 3.1, 0, 7); g.fill(); g.stroke(); }
+    manchas(g, null, 22, ['#7c3a26', '#b98a6a'], 6, 8, 0.8);
+  }, 0.45);
+  const cuerda = mat(g => { g.fillStyle = '#d8bd84'; g.fillRect(0, 0, 512, 512); g.strokeStyle = '#a5844a'; g.lineWidth = 14; for (let k = -512; k < 1024; k += 40) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + 150, 512); g.stroke(); } }, 0.9);
+  const aro = (x, R, grueso) => pon(con(new THREE.TorusGeometry(R, grueso, 10, 36), cuerda), x, 0, 0, 0, PI / 2);
+  const perfil = Array.from({ length: 41 }, (_, i) => { const t = -1 + i / 20; return [Math.max(0.0001, Math.sqrt(1 - Math.abs(t) ** 7) * 0.52 * (1 + 0.04 * Math.sin(t * 9))), t * 1.5]; });
+  const G = Gr(...[-0.75, 0, 0.75].map(x => aro(x, 0.535, 0.03)), pon(torno(perfil, piel, arroz, 48), 0, 0, 0, 0, 0, -PI / 2));   // las cuerdas antes: el arroz del corte va por delante
+  for (const l of [1, -1]) {
+    const cabo = curva(...[[1.55, 0.1, 0], [1.8, 0.3, 0.05], [2.02, 0.18, 0.1], [1.9, -0.02, 0.1]].map(([x, y, z]) => [x * l, y, z]));
+    G.add(pon(con(new THREE.ConeGeometry(0.19, 0.34, 18), piel), l * 1.62, 0, 0, 0, 0, (l * PI) / 2), aro(l * 1.53, 0.13, 0.05), con(new THREE.TubeGeometry(cabo, 24, 0.035, 8, false), cuerda));
+  }
+  return { c: '#7a3030', G, mide: 2.8 };
+};
+
+;
+// Fans Of Tapas · adaptador · DIBUJOS: pan de barra, croqueta rebozada, churro con chocolate y empanadilla trenzada.
+'use strict';
+FT.dibujos.pan = ({ mat, manchas, Gr, con, barre, puntas, curva, pon }) => {
+  const corteza = mat(g => manchas(g, '#c67a2c', 120, ['#a85f1c', '#d8933e', '#b56a22'], 10, 26), 0.75), miga = mat(g => manchas(g, '#f7e6bd', 170, ['#e6cc92', '#fbf0d2', '#dcc084'], 4, 13), 0.9);
+  const barra = con(barre(curva([-1.72, 0, 0], [0, 0.001, 0], [1.72, 0, 0]), 0.55, { tramos: 60, radio: puntas(5) }), corteza, miga);
+  const tajos = [-0.8, 0, 0.8].map(x => { const k = pon(con(new THREE.SphereGeometry(0.13, 20, 12), miga), x, 0, 0.49, 0, 0, -0.85); k.scale.set(1.2, 4, 0.8); return k; });
+  return { c: '#f0d9a8', G: Gr(barra, ...tajos), mide: 2.7 };
+};
+FT.dibujos.croqueta = ({ mat, manchas, Gr, con, moldea }) => {
+  const rebozo = mat(g => manchas(g, '#c9781f', 1500, ['#8f4f10', '#e8a63e', '#a9621a', '#f2c466'], 4, 7), 0.95), bechamel = mat(g => manchas(g, '#fbefd2', 90, ['#c4503c', '#d9705a', '#f3e0b4'], 8, 16), 0.7);
+  const cuerpo = moldea(new THREE.SphereGeometry(0.45, 56, 36), p => {
+    const k = 1 + 0.035 * Math.sin(p.x * 31 + p.y * 17) * Math.sin(p.z * 29 + p.y * 23), estira = Math.sign(p.x) * Math.min(Math.abs(p.x) * 3, 1) * 0.42;
+    p.multiplyScalar(k); p.x += estira;
+  });
+  return { c: '#f7e2b0', G: Gr(con(cuerpo, rebozo, bechamel)), mide: 2 };
+};
+FT.dibujos.churro = ({ PI, r, mat, manchas, Gr, con, barre, curva, pon }) => {
+  // la estrella de la masa, vista por dentro, y sus burbujas
+  const masa = (g, R, onda, burbujas, radio) => {
+    g.fillStyle = '#f4dda2'; g.beginPath();
+    for (let i = 0; i <= 80; i++) { const a = (i / 80) * 2 * PI, k = R + onda * Math.cos(a * 8); g.lineTo(256 + Math.cos(a) * k, 256 + Math.sin(a) * k); }
+    g.fill();
+    for (let i = 0; i < burbujas; i++) { const a = r() * 7, k = Math.sqrt(r()) * radio; g.fillStyle = i % 2 ? '#dcb868' : '#cfa653'; g.beginPath(); g.ellipse(256 + Math.cos(a) * k, 256 + Math.sin(a) * k, 5 + r() * 14, 4 + r() * 9, r() * 3, 0, 7); g.fill(); }
+  };
+  const frito = mat(g => {
+    manchas(g, '#c07a2a', 120, ['#d89a42', '#a5611c', '#b86f24'], 10, 26, 0.5);
+    for (let i = 0; i < 520; i++) { g.fillStyle = i % 4 ? 'rgba(255,252,244,.95)' : 'rgba(255,240,205,.8)'; const q = 2 + r() * 3.2; g.fillRect(r() * 512, r() * 512, q, q); }   // el azúcar
+  }, 0.6);
+  const porDentro = mat(g => { g.fillStyle = '#b8722a'; g.fillRect(0, 0, 512, 512); masa(g, 182, 28, 46, 150); }, 0.8);
+  const choco = mat(g => manchas(g, '#4a2412', 50, ['#5d3019', '#391a0c'], 16, 40, 0.5), 0.14);
+  const conChoco = mat(g => { g.fillStyle = '#4a2412'; g.fillRect(0, 0, 512, 512); g.fillStyle = '#b8722a'; g.beginPath(); g.arc(256, 256, 196, 0, 7); g.fill(); masa(g, 160, 22, 30, 130); }, 0.6);
+  const eje = curva([-1.6, -0.12, 0], [-0.8, 0.05, 0], [0, 0.12, 0], [0.8, 0.05, 0], [1.6, -0.12, 0]), chata = n => t => Math.sqrt(Math.max(0.0004, 1 - Math.abs(t * 2 - 1) ** n));
+  const G = Gr(con(barre(eje, 0.3, { estrella: 0.17, radio: chata(24), gira: 1.2, tramos: 80 }), frito, porDentro));
+  G.add(con(barre(eje, 0.335, { de: 0.5, estrella: 0.17, gira: 1.2, tramos: 60, radio: t => chata(30)(t) * (t < 0.53 ? 0.86 + (0.14 * (t - 0.5)) / 0.03 : 1) }), choco, conChoco));
+  for (const [x, h] of [[0.35, 0.2], [0.75, 0.32], [1.15, 0.22]]) { const gota = pon(con(new THREE.SphereGeometry(0.1, 20, 16), choco), x, -0.2 - h * 0.3, 0.06); gota.scale.set(0.8, 1.6 + h * 2, 0.8); G.add(gota); }
+  return { c: '#6b3a1c', G, mide: 2.8 };
+};
+FT.dibujos.empanadilla = ({ PI, r, mat, manchas, Gr, con, moldea, pon }) => {
+  const dorada = base => mat(g => {
+    manchas(g, base, 110, ['#e8b35c', '#c07a28', '#eec074'], 12, 34, 0.5);
+    for (let i = 0; i < 46; i++) { const x = r() * 512, y = r() * 512, q = 5 + r() * 11; g.fillStyle = 'rgba(150,84,22,.55)'; g.beginPath(); g.arc(x, y, q, 0, 7); g.fill(); g.fillStyle = 'rgba(246,206,132,.7)'; g.beginPath(); g.arc(x - 1.5, y - 2, q * 0.72, 0, 7); g.fill(); }
+  }, 0.4);
+  const masa = mat(g => manchas(g, '#dcae62', 60, ['#e9c583', '#cf9a48'], 8, 20, 0.5), 0.75), piel = dorada('#d99640'), borde = dorada('#cf8630');
+  const relleno = mat(g => {
+    manchas(g, '#b9371a', 120, ['#d2502a', '#9c2812', '#de6a3a'], 10, 24, 0.7);
+    for (let i = 0; i < 70; i++) { g.fillStyle = ['#e9c4a0', '#7fa03a', '#f3e3b8', '#d99a78'][i % 4]; g.beginPath(); g.ellipse(r() * 512, r() * 512, 8 + r() * 12, 5 + r() * 7, r() * 3, 0, 7); g.fill(); }
+    g.fillStyle = '#f0d59a'; g.beginPath(); g.rect(0, 0, 512, 512); g.ellipse(256, 262, 156, 196, 0, 0, 2 * PI, true); g.fill('evenodd');
+    g.strokeStyle = '#cf9242'; g.lineWidth = 9; g.beginPath(); g.ellipse(256, 262, 186, 228, 0, 0, 7); g.stroke();
+  }, 0.7);
+  const G = Gr(con(moldea(new THREE.SphereGeometry(1, 60, 40), p => p.set(p.x * 1.32, p.y > 0 ? p.y : p.y * 0.2, p.z * 0.46)), piel, relleno)), PLIEGUES = 25;
+  for (let i = 0; i <= PLIEGUES; i++) { const a = (PI * i) / PLIEGUES, o = pon(con(new THREE.SphereGeometry(0.15, 16, 12), borde, masa), Math.cos(a) * 1.38, Math.sin(a) * 1.05, 0, 0, 0, a - PI / 2 + 0.75); o.scale.set(0.62, 1.45, 0.72); G.add(o); }
+  return { c: '#d9694a', G, mide: 2.4 };
+};
+
+;
+// Fans Of Tapas · adaptador · DIBUJOS: la tortilla de patatas entera y la cuña de queso manchego.
+'use strict';
+FT.dibujos.tortilla = ({ r, mat, manchas, Gr, con, torno, pon }) => {
+  const tostada = mat(g => { manchas(g, '#e2a02c', 120, ['#b9661a', '#f0bd4a', '#a4560f', '#eeb03a'], 14, 34, 0.75); manchas(g, null, 60, ['#7d3d0c'], 6, 18, 0.55); }, 0.5);
+  const canto = mat(g => manchas(g, '#efc04a', 160, ['#d9992c', '#f6d679', '#c9801f'], 8, 20, 0.7), 0.55);
+  const patata = mat(g => {
+    g.fillStyle = '#e9b52f'; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 190; i++) { g.fillStyle = ['#f4d77c', '#efc850', '#f6df95'][i % 3]; g.strokeStyle = '#cf9620'; g.lineWidth = 3; g.beginPath(); g.ellipse(r() * 512, r() * 512, 24 + r() * 26, 9 + r() * 10, (r() - 0.5) * 0.7, 0, 7); g.fill(); g.stroke(); }
+  }, 0.6);
+  const A = 0.28, L = 1.1, perfil = [[0, -A], [L - 0.12, -A], [L - 0.03, -A + 0.05], [L, -A + 0.14], [L, A - 0.14], [L - 0.03, A - 0.05], [L - 0.12, A], [0, A]];
+  return { c: '#f4cf58', G: Gr(torno(perfil, canto, patata, 56), pon(con(new THREE.CylinderGeometry(0.99, 0.99, 0.012, 56), tostada), 0, A + 0.003, 0)), mide: 2, giro: [0.95, 0, 0] };
+};
+FT.dibujos.queso = ({ PI, mat, manchas, Gr, con, lamina, pon }) => {
+  const R = 1.8, ALTO = 0.6, ANCHO = 0.9, DESDE = PI / 2 - ANCHO / 2;
+  const pasta = mat(g => { manchas(g, '#f0d58c', 60, ['#e3bf66', '#f7e4ac'], 5, 14, 0.8); manchas(g, null, 26, ['#c99a45'], 3, 6, 0.8); }, 0.6);
+  // la corteza en zigzag del esparto y la flor de arriba
+  const zigzag = mat(g => {
+    g.fillStyle = '#4a2e18'; g.fillRect(0, 0, 512, 512); g.lineWidth = 9;
+    for (let k = 0; k < 9; k++) { g.strokeStyle = k % 2 ? '#8a5c30' : '#2c190c'; g.beginPath(); for (let x = 0; x <= 512; x += 32) g.lineTo(x, 28 + k * 56 + ((x / 32) % 2 ? 20 : -20)); g.stroke(); }
+  }, 0.55);
+  const tapa = mat(g => {
+    manchas(g, '#5a3a1e', 120, ['#6f4a28', '#472b14'], 10, 26, 0.6); g.strokeStyle = '#7d5630'; g.lineWidth = 6;
+    for (let k = -512; k < 1024; k += 44) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + 512, 512); g.moveTo(k + 512, 0); g.lineTo(k, 512); g.stroke(); }
+  }, 0.6);
+  zigzag.side = tapa.side = 2; zigzag.map.repeat.set(2, 1);
+  const cuna = new THREE.Shape(); cuna.moveTo(0, 0); cuna.absarc(0, 0, R, DESDE, DESDE + ANCHO, false); cuna.lineTo(0, 0);
+  const encaja = g => { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.55 + 0.5, uv.getY(i) * 0.55 + 0.5); return g.rotateX(-PI / 2); };
+  const G = Gr(pon(con(encaja(new THREE.ExtrudeGeometry(cuna, { depth: ALTO, bevelEnabled: false, curveSegments: 28 })), pasta), 0, -ALTO / 2, 0));
+  for (const l of [1, -1]) G.add(pon(lamina(con(encaja(new THREE.ShapeGeometry(cuna, 28)), tapa)), 0, l * (ALTO / 2 + 0.012), 0));
+  G.add(lamina(con(new THREE.CylinderGeometry(R + 0.014, R + 0.014, ALTO + 0.02, 40, 1, true, DESDE + PI / 2, ANCHO), zigzag)));
+  return { c: '#f7e4a6', G, mide: 1.8, giro: [0.62, 0.55, 0.05] };
+};
+
+;
+// Fans Of Tapas · adaptador · DIBUJOS: pimiento de Padrón, las dos aceitunas (verde rellena y negra con hueso) y el champiñón.
+'use strict';
+FT.dibujos.pimiento = ({ PI, r, mat, manchas, Gr, con, curva, moldea, pon }) => {
+  const piel = mat(g => {
+    const q = g.createLinearGradient(0, 0, 512, 0);
+    for (let i = 0; i <= 8; i++) q.addColorStop(i / 8, i % 2 ? '#3d8a24' : '#5aab30');
+    g.fillStyle = q; g.fillRect(0, 0, 512, 512); manchas(g, null, 50, ['#2a6a18'], 3, 8, 0.25);
+  }, 0.22);
+  const tallo = mat(g => manchas(g, '#4f7a2a', 60, ['#3e651f', '#6a9638'], 6, 16, 0.6), 0.6), disco = (g, c, R) => { g.fillStyle = c; g.beginPath(); g.arc(256, 256, R, 0, 7); g.fill(); };
+  const dentro = mat(g => {
+    g.fillStyle = '#4d9a2b'; g.fillRect(0, 0, 512, 512); disco(g, '#a9d27a', 181); disco(g, '#d9e8ae', 165); disco(g, '#bfdc8c', 60);
+    for (let i = 0; i < 34; i++) { const a = r() * 7, k = Math.sqrt(r()) * 100; g.fillStyle = i % 2 ? '#f6e7ae' : '#e2c878'; g.strokeStyle = '#a98a3c'; g.lineWidth = 2; g.beginPath(); g.ellipse(256 + Math.cos(a) * k, 256 + Math.sin(a) * k, 13, 9, r() * 3, 0, 7); g.fill(); g.stroke(); }
+  }, 0.55);
+  const cuerpo = moldea(new THREE.SphereGeometry(1, 60, 44), p => {
+    const { x } = p, t = (x + 1) / 2, a = Math.atan2(p.z, p.y), k = 0.52 * (1 - 0.42 * t * t) * (1 + 0.07 * Math.cos(a * 4 + x * 2.2) + 0.03 * Math.sin(x * 13 + a * 3)) * Math.hypot(p.y, p.z);
+    p.set(x * 1.35, Math.cos(a) * k - 0.12 * x * x, Math.sin(a) * k);
+  });
+  const capucha = pon(con(new THREE.SphereGeometry(0.34, 24, 10, 0, 2 * PI, 0, 1), tallo), -1.02, -0.1, 0, 0, 0, PI / 2 + 0.1); capucha.scale.set(1.05, 0.9, 1.05);
+  return { c: '#7cc04e', G: Gr(con(cuerpo, piel, dentro), capucha, con(new THREE.TubeGeometry(curva([-1.3, -0.13, 0], [-1.6, -0.05, 0], [-1.85, 0.2, 0]), 20, 0.08, 12, false), tallo)), mide: 2.6 };
+};
+// las aceitunas salen también en la mesa (escena/adornos): se pintan una vez
+FT.creaAceitunas = ({ PI, r, mat, manchas, Gr, con, pon }) => {
+  const verde = mat(g => { manchas(g, '#8a9a2e', 90, ['#9fb03c', '#76861f'], 10, 30, 0.35); manchas(g, null, 90, ['#5f6d18', '#c0cc62'], 2, 4, 0.6); }, 0.2);
+  const roja = mat(g => manchas(g, '#c92a14', 30, ['#e24a26', '#a81d0c'], 14, 30, 0.5), 0.35), madera = mat(g => manchas(g, '#b98a4a', 60, ['#a3763a', '#cfa264'], 6, 14, 0.5), 0.7);
+  const negra = mat(g => { manchas(g, '#2a1c26', 70, ['#3b2935', '#1a1018'], 14, 36, 0.5); manchas(g, null, 60, ['#6b5464'], 2, 3, 0.5); }, 0.18);
+  // cortada: la piel, la carne con sus fibras y en medio el pimiento o el hueso
+  const cortada = (piel, carne, centro, borde, R) => mat(g => {
+    const disco = (c, q) => { g.fillStyle = c; g.beginPath(); g.arc(256, 256, q, 0, 7); g.fill(); };
+    g.fillStyle = piel; g.fillRect(0, 0, 512, 512); disco(carne, 218); g.strokeStyle = 'rgba(255,255,230,.35)'; g.lineWidth = 3;
+    for (let i = 0; i < 70; i++) { const a = r() * 7, k = R + 10 + r() * (200 - R); g.beginPath(); g.moveTo(256 + Math.cos(a) * k, 256 + Math.sin(a) * k); g.lineTo(256 + Math.cos(a) * (k + 16), 256 + Math.sin(a) * (k + 16)); g.stroke(); }
+    disco(borde, R + 12); disco(centro, R);
+  }, 0.45);
+  const dentroVerde = cortada('#8a9a2e', '#c9cf74', '#cf3018', '#8f9a3a', 96), dentroNegra = cortada('#2a1c26', '#a98a78', '#6e4522', '#7d5a4c', 88);
+  const bola = (m, dentro, largo, [a, b]) => { const o = con(new THREE.SphereGeometry(0.62, a, b), m, dentro); o.scale.set(largo, 1, 1); return o; };
+  // `fina`: la que se ve de cerca
+  return {
+    verde, roja, madera, dentroVerde,
+    rellena(fina = false) {
+      const pimiento = pon(con(new THREE.SphereGeometry(0.2, 18, 12), roja), 0.79); pimiento.scale.x = 0.75;
+      return Gr(bola(verde, dentroVerde, 1.3, fina ? [44, 32] : [26, 18]), pon(con(new THREE.TorusGeometry(0.2, 0.045, 8, 24), verde), 0.765, 0, 0, 0, PI / 2), pimiento);
+    },
+    negra(rabo = false, fina = false) {
+      const G = Gr(bola(negra, dentroNegra, 1.35, fina ? [44, 32] : [26, 18]), pon(con(new THREE.TorusGeometry(0.1, 0.03, 8, 20), negra), 0.825, 0, 0, 0, PI / 2));
+      if (rabo) G.add(pon(con(new THREE.CylinderGeometry(0.035, 0.05, 0.34, 10), madera), 0.98, 0.04, 0, 0, 0, -PI / 2 - 0.3));
+      return G;
+    },
+  };
+};
+FT.dibujos.aceituna = o => ({ c: '#b9c65c', G: o.aceitunas.rellena(true), mide: 1.6 });
+FT.dibujos['aceituna negra'] = o => ({ c: '#a98a78', G: o.aceitunas.negra(true, true), mide: 1.75 });
+FT.dibujos.champinon = ({ PI, mat, manchas, Gr, con, pon, torno }) => {
+  const piel = mat(g => { manchas(g, '#b07d4c', 120, ['#c39464', '#946339', '#d3aa7c'], 12, 34, 0.45); manchas(g, null, 60, ['#7a4d28'], 4, 10, 0.3); }, 0.45), pie = mat(g => manchas(g, '#efe3cc', 80, ['#fbf4e4', '#d9c6a4'], 8, 26, 0.5), 0.6);
+  const laminas = mat(g => { g.fillStyle = '#8a5c3c'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 128; i++) { g.fillStyle = i % 2 ? '#6a4228' : '#a87652'; g.fillRect(i * 4, 0, 2.4, 512); } }, 0.8);
+  const carne = mat(g => {
+    g.fillStyle = '#b58455'; g.fillRect(0, 0, 512, 512); g.fillStyle = '#fbf5e6'; g.beginPath(); g.ellipse(256, 330, 222, 300, 0, 0, 7); g.fill();
+    for (const l of [-1, 1]) {   // las láminas de los dos lados
+      g.fillStyle = '#94674a'; g.beginPath(); g.moveTo(256 + l * 62, 420); g.quadraticCurveTo(256 + l * 120, 250, 256 + l * 205, 345); g.lineTo(256 + l * 190, 420); g.closePath(); g.fill();
+      g.strokeStyle = '#6a4228'; g.lineWidth = 3; for (let k = 0; k < 9; k++) { g.beginPath(); g.moveTo(256 + l * (76 + k * 14), 415); g.lineTo(256 + l * (86 + k * 13), 325); g.stroke(); }
+    }
+  }, 0.6), blanca = mat(g => manchas(g, '#fbf5e6', 50, ['#efe3c8'], 4, 20, 0.5), 0.7);
+  const perfil = Array.from({ length: 27 }, (_, i) => { const a = ((i / 26) * PI) / 2; return [Math.max(0.0001, Math.sin(a)), Math.cos(a) ** 0.85 * 0.82]; }).concat([[1, -0.12], [0.93, -0.21], [0.82, -0.2]]).reverse();
+  const R = 0.36, L = 0.85, lado = new THREE.SplineCurve([[R * 1.12, 0.02 - L], [R * 1.2, 0.16 - L], [R, -L * 0.45], [R * 0.95, -0.1]].map(p => new THREE.Vector2(...p))).getPoints(24).map(p => [p.x, p.y]);
+  return { c: '#fbf0d8', G: Gr(torno([[0, -L], ...lado, [0, -0.1]], pie, blanca, 48), torno(perfil, piel, carne), pon(con(new THREE.CylinderGeometry(R * 2.58, R * 2.58, 0.06, 64), laminas), 0, -0.16, 0)), mide: 1.9 };
+};
+
+;
+// Fans Of Tapas · adaptador · DIBUJOS: los tres huevos: cocido a medio pelar, frito y relleno.
+'use strict';
+FT.dibujos.huevo = ({ r, mat, Gr, con, moldea }) => {
+  const R = 0.75, forma = moldea(new THREE.SphereGeometry(R, 56, 40), p => { const y = p.y / R, k = y > 0 ? 1 - 0.2 * y * y : 1; p.set(p.x * k, y * R * (y > 0 ? 1.38 : 1.12), p.z * k); });
+  const cascara = mat(g => {
+    const borde = [250, 290, 235, 300, 262, 318, 240, 280, 228, 305, 255, 290, 250];
+    g.fillStyle = '#fbf6ea'; g.fillRect(0, 0, 512, 512); g.save(); g.beginPath(); g.moveTo(0, 512); borde.forEach((v, i) => g.lineTo((i * 512) / 12, v)); g.lineTo(512, 512); g.closePath(); g.fillStyle = '#8f5a30'; g.fill();
+    g.translate(0, 9); g.clip(); g.fillStyle = '#d39a66'; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 260; i++) { g.fillStyle = i % 3 ? 'rgba(140,84,44,.45)' : 'rgba(240,200,160,.5)'; g.beginPath(); g.arc(r() * 512, r() * 512, 1 + r() * 3, 0, 7); g.fill(); }
+    g.strokeStyle = '#8f5a30'; g.lineWidth = 2.5;
+    for (let k = 0; k < 7; k++) { let x = 40 + k * 70, y = 300 + r() * 20; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 4; j++) { x += (r() - 0.5) * 50; y += 22 + r() * 18; g.lineTo(x, y); } g.stroke(); }
+    g.restore();
+  }, 0.4);
+  const cocido = mat(g => {
+    const disco = (c, q) => { g.fillStyle = c; g.beginPath(); g.arc(256, 276, q, 0, 7); g.fill(); };
+    g.fillStyle = '#fdf9ee'; g.fillRect(0, 0, 512, 512); disco('#e0a21c', 118); disco('#f7bf32', 106); g.fillStyle = 'rgba(255,226,130,.55)';
+    for (let i = 0; i < 50; i++) { const a = r() * 7, k = r() * 90; g.beginPath(); g.arc(256 + Math.cos(a) * k, 276 + Math.sin(a) * k, 4 + r() * 7, 0, 7); g.fill(); }
+  }, 0.4);
+  return { c: '#f6a91c', G: Gr(con(forma, cascara, cocido)), mide: 1.9 };
+};
+// la clara y la yema, que también llevan los huevos rotos de la mesa
+FT.claraYYema = ({ mat, manchas }) => ({ clara: mat(g => manchas(g, '#fbf7ec', 50, ['#fffdf6', '#efe6cf'], 12, 30, 0.4), 0.3), yema: mat(g => manchas(g, '#f29a12', 24, ['#f8b32c', '#e98a08'], 20, 50, 0.4), 0.12) });
+FT.dibujos['huevo frito'] = o => {
+  const { r, mat, Gr, con, moldea, pon } = o, { clara, yema } = FT.claraYYema(o), onda = a => 1 + 0.09 * Math.sin(a * 3 + 1) + 0.06 * Math.sin(a * 5);
+  const forma = moldea(new THREE.SphereGeometry(1, 80, 20), p => { const a = Math.atan2(p.z, p.x), R = 1.35 * (onda(a) + 0.025 * Math.sin(a * 13)), lejos = Math.hypot(p.x, p.z); p.set(p.x * R, p.y * 0.12 + (lejos > 0.85 ? 0.05 * Math.sin(a * 9) : 0), p.z * R * 0.92); });
+  const uv = forma.attributes.uv, sitio = forma.attributes.position;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, sitio.getX(i) / 3 + 0.5, sitio.getZ(i) / 3 + 0.5);
+  // las puntillas: el borde tostado y sus burbujas
+  const puntilla = mat(g => {
+    g.fillStyle = '#fdfaf0'; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 900; i++) { const a = r() * 7, d = 230 * onda(a) * (1 - 0.13 * r() * r()); g.fillStyle = ['rgba(196,120,34,.55)', 'rgba(150,78,16,.5)', 'rgba(230,170,70,.5)'][i % 3]; g.beginPath(); g.arc(256 + Math.cos(a) * d, 256 - Math.sin(a) * d * 0.92, 3 + r() * 8, 0, 7); g.fill(); }
+    g.strokeStyle = 'rgba(220,205,170,.8)'; g.lineWidth = 3;
+    for (let i = 0; i < 26; i++) { const a = r() * 7, d = 110 + r() * 70; g.beginPath(); g.arc(256 + Math.cos(a) * d, 256 + Math.sin(a) * d, 5 + r() * 9, 0, 7); g.stroke(); }
+  }, 0.35);
+  const y = pon(con(new THREE.SphereGeometry(0.5, 36, 24), yema), 0.05, 0.1, 0); y.scale.y = 0.62;
+  return { c: '#f6a91c', G: Gr(con(forma, puntilla, clara), y), mide: 2.2, giro: [1.25, 0, 0] };
+};
+FT.dibujos['huevo relleno'] = o => {
+  const { PI, r, mat, manchas, Gr, con, lamina, pon, aceitunas } = o, { clara } = FT.claraYYema(o);
+  const crema = mat(g => { manchas(g, '#f0ae2e', 60, ['#f8c658', '#dc9418'], 10, 26, 0.5); g.fillStyle = 'rgba(176,40,16,.85)'; for (let i = 0; i < 120; i++) { g.beginPath(); g.arc(r() * 512, r() * 512, 1.5 + r() * 3, 0, 7); g.fill(); } }, 0.6);
+  const media = con(new THREE.SphereGeometry(0.8, 48, 24, 0, 2 * PI, PI / 2, PI / 2), clara); media.scale.set(1.35, 0.85, 1);
+  const cara = lamina(pon(con(new THREE.CircleGeometry(0.8, 48), clara), 0, 0, 0, -PI / 2)); cara.scale.set(1.35, 1, 1);
+  const G = Gr(media, cara);
+  for (const [R, y] of [[0.58, 0.06], [0.44, 0.21], [0.26, 0.36]]) { const c = pon(con(new THREE.SphereGeometry(R, 32, 16), crema), 0, y, 0); c.scale.set(1.25, 0.42, 1); G.add(c); }
+  G.add(pon(con(new THREE.SphereGeometry(0.2, 24, 16), aceitunas.verde), 0.12, 0.52, 0), pon(con(new THREE.SphereGeometry(0.09, 18, 14), aceitunas.roja), 0.12, 0.66, 0.09));
+  return { c: '#f0ae2e', G, mide: 2.1, giro: [0.75, 0.35, 0.05] };
+};
+
+;
+// Fans Of Tapas · adaptador · DIBUJOS: la gamba al ajillo, pelada, con su cola, ajo, guindilla y perejil.
+'use strict';
+FT.dibujos.gamba = ({ PI, r, mat, manchas, plano, Gr, con, curva, barre, pon }) => {
+  const piel = mat(g => {
+    const q = g.createLinearGradient(0, 0, 0, 512); [[0, '#ea6a3c'], [0.35, '#f5ab84'], [0.8, '#f7b897'], [1, '#e2562a']].forEach(([a, c]) => q.addColorStop(a, c));
+    g.fillStyle = q; g.fillRect(0, 0, 512, 512); manchas(g, null, 60, ['#ec7a4e'], 4, 12, 0.3);
+  }, 0.2);
+  const carne = mat(g => {
+    g.fillStyle = '#ee7a50'; g.fillRect(0, 0, 512, 512); const q = g.createRadialGradient(256, 256, 20, 256, 256, 232); [[0, '#fdf1e6'], [0.8, '#fbdcc8'], [1, '#f3a07c']].forEach(([a, c]) => q.addColorStop(a, c));
+    g.fillStyle = q; g.beginPath(); g.arc(256, 256, 222, 0, 7); g.fill(); g.strokeStyle = 'rgba(240,170,140,.6)'; g.lineWidth = 3;
+    for (let i = 0; i < 26; i++) { const a = (i / 26) * 2 * PI; g.beginPath(); g.moveTo(256 + Math.cos(a) * 60, 256 + Math.sin(a) * 60); g.lineTo(256 + Math.cos(a) * 200, 256 + Math.sin(a) * 200); g.stroke(); }
+    g.fillStyle = '#8a5a48'; g.beginPath(); g.arc(256, 90, 15, 0, 7); g.fill();
+  }, 0.4);
+  const cola = mat(g => { manchas(g, '#d63f1c', 80, ['#ee6a3c', '#b02a10'], 12, 34, 0.45); manchas(g, null, 70, ['#8f1f0a'], 2, 4, 0.5); }, 0.25);
+  const ajo = mat(g => manchas(g, '#f0dba0', 40, ['#dcb25c', '#fbeec6'], 10, 26, 0.6), 0.4), perejil = mat(g => manchas(g, '#3f8a26', 40, ['#5aa838', '#2c6a18'], 10, 24, 0.6), 0.6), guindilla = plano('#c9200e', 0.25);
+  const eje = curva([-0.72, -0.5, 0], [-0.9, 0.1, 0], [-0.45, 0.62, 0], [0.18, 0.7, 0], [0.74, 0.36, 0], [0.84, -0.22, 0], [0.5, -0.6, 0]);
+  const gorda = t => Math.sqrt(Math.max(0.0004, 1 - Math.abs(t * 2 - 1) ** 26)) * (1 - 0.52 * t) * (0.95 + 0.1 * Math.sin(((t * 6) % 1) * PI * 0.95)) * 1.05;   // seis anillos
+  const G = Gr(con(barre(eje, 0.36, { tramos: 140, veces: 6, radio: gorda }), piel, carne)), abanico = pon(Gr(), 0.52, -0.62, 0, 0, 0, -0.35);
+  for (const d of [-0.75, -0.27, 0.27, 0.75]) { const o = pon(con(new THREE.SphereGeometry(0.26, 20, 14), cola), Math.sin(d) * 0.3, -Math.cos(d) * 0.3, d * 0.08, 0, 0, d); o.scale.set(0.42, 1.25, 0.2); abanico.add(o); }
+  G.add(abanico);
+  for (const [x, y, z, a] of [[-0.62, 0.62, 0.36, 0.4], [0.3, 0.62, 0.36, -0.5], [0.78, 0.05, 0.3, 0.9]]) { const o = pon(con(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 20), ajo), x, y, z, 1.35, 0, a); o.scale.z = 0.65; G.add(o); }
+  for (const [x, y] of [[-0.15, 0.82], [0.62, 0.52], [-0.85, 0]]) G.add(pon(con(new THREE.TorusGeometry(0.085, 0.032, 8, 18), guindilla), x, y, 0.36, 0.1, 0.1));
+  for (let i = 0; i < 14; i++) { const c = eje.getPointAt(0.08 + i * 0.062), o = pon(con(new THREE.SphereGeometry(0.045, 8, 6), perejil), c.x + (r() - 0.5) * 0.3, c.y + (r() - 0.5) * 0.3, 0.3, 0, 0, r() * 3); o.scale.set(1.3, 0.6, 0.5); G.add(o); }
+  return { c: '#f29a78', G, mide: 2.1 };
+};
+
+;
+// Fans Of Tapas · adaptador · DIBUJOS DE LA MESA (1): el cuenco de aceitunas con palillos, la gilda y los huevos rotos con patatas. Cada uno recibe el
+// obrador y devuelve su grupo, de pie (la mesa abajo).
+'use strict';
+FT.dibujosMesa = {};
+FT.dibujosMesa.cuenco = ({ PI, V3, r, mat, manchas, Gr, con, pon, torno, aceitunas }) => {
+  // barro vidriado, con sus chorreones
+  const vidriado = mat(g => {
+    manchas(g, '#b5602f', 120, ['#c26d38', '#9c4d22'], 8, 26, 0.4); g.fillStyle = '#5f2a10'; g.fillRect(0, 250, 512, 262);
+    for (let i = 0; i < 16; i++) { const x = i * 32 + 16, h = 30 + r() * 70; g.beginPath(); g.moveTo(x - 16, 255); g.quadraticCurveTo(x - 6, 250 - h * 0.4, x - 5, 250 - h); g.arc(x, 250 - h, 5, PI, 0); g.quadraticCurveTo(x + 6, 250 - h * 0.4, x + 16, 255); g.fill(); }
+    g.fillStyle = 'rgba(255,200,150,.35)'; g.fillRect(0, 300, 512, 10);
+  }, 0.28);
+  const barro = mat(g => manchas(g, '#c4754a', 200, ['#d38a5e', '#a85d35'], 2, 7, 0.5), 0.85), alino = mat(g => manchas(g, '#7d7426', 60, ['#8f8632', '#665d1a'], 14, 40, 0.5), 0.15);
+  // macizo por dentro (barro y, encima, el aliño): así el corte se ve lleno y las aceitunas se pintan por delante
+  const G = Gr(torno([[0, -0.62], [0.72, -0.62], [1.05, -0.3], [1.2, 0.12], [1.24, 0.34], [1.2, 0.4], [1.13, 0.36], [1.09, 0.12], [0, 0.1]], vidriado, barro), torno([[0, -0.48], [0.64, -0.48], [0.94, -0.22], [1.08, 0.12], [0, 0.13]], alino, alino, 40));
+  const sitios = [], CABEN = 24, INTENTOS = 9000;
+  for (let i = 0; i < INTENTOS && sitios.length < CABEN; i++) {
+    const y = 0.02 + (i / INTENTOS) ** 0.8 * 0.7, R = (y < 0.35 ? 0.86 : 0.86 - (y - 0.35) * 1.5) * Math.sqrt(r()), a = r() * 7, p = new V3(Math.cos(a) * R, y, Math.sin(a) * R);
+    if (sitios.every(q => q.distanceTo(p) > 0.47)) sitios.push(p);
+  }
+  sitios.forEach((p, i) => { const o = i % 3 === 2 ? aceitunas.negra() : aceitunas.rellena(); o.scale.setScalar(0.37); G.add(pon(o, p.x, p.y, p.z, r() * 3, r() * 6, r() * 3)); });
+  for (const [x, z, a, b] of [[-0.3, 0.1, 0.25, 0.35], [0.45, -0.05, 0.2, -0.55]]) {
+    const palillo = con(new THREE.CylinderGeometry(0.026, 0.02, 1.35, 8), aceitunas.madera), bolita = pon(con(new THREE.SphereGeometry(0.075, 14, 10), aceitunas.roja), 0, 0.7);
+    G.add(pon(Gr(palillo, bolita), x, 0.95, z, a, 0, b));
+  }
+  return G;
+};
+FT.dibujosMesa.gilda = ({ PI, V3, r, mat, manchas, plano, Gr, con, pon, torno, moldea, aceitunas }) => {
+  const verde = mat(g => { manchas(g, '#a9b93a', 60, ['#bccb52', '#8fa22a'], 14, 40, 0.4); g.fillStyle = 'rgba(235,240,160,.35)'; for (let i = 0; i < 6; i++) g.fillRect(i * 86, 0, 14, 512); }, 0.22), rabillo = plano('#6e8424', 0.5);
+  const dentro = mat(g => {
+    g.fillStyle = '#a9b93a'; g.fillRect(0, 0, 512, 512); g.fillStyle = '#e2e9a4'; g.fillRect(40, 150, 432, 212); g.fillStyle = '#c5d07a'; g.fillRect(60, 190, 392, 132);
+    for (let i = 0; i < 22; i++) { g.fillStyle = '#f6efc8'; g.beginPath(); g.ellipse(80 + i * 17, 256 + (i % 2 ? 34 : -34) + r() * 10, 10, 7, r() * 3, 0, 7); g.fill(); }
+  }, 0.4);
+  const anchoa = mat(g => {
+    manchas(g, '#7c3a26', 90, ['#94503a', '#5f2819'], 8, 34, 0.45); g.strokeStyle = 'rgba(225,160,130,.3)'; g.lineWidth = 2;
+    for (let i = 0; i < 60; i++) { const y = r() * 512, x = r() * 400; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 110, y + r() * 10); g.stroke(); }
+  }, 0.16), carne = mat(g => manchas(g, '#a45a42', 50, ['#bb7259', '#8a4531'], 8, 30, 0.5), 0.4);
+  function piparra(L, R) {
+    const COMBA = 0.14, perfil = Array.from({ length: 19 }, (_, i) => { const t = i / 18; return [i % 18 ? R * Math.sin(PI * Math.min(1, t * 0.93 + 0.05)) ** 0.6 * (0.55 + 0.55 * t) : 0, (t - 0.5) * L]; });
+    const o = torno(perfil, verde, dentro, 20);
+    moldea(o.geometry, p => { p.z += COMBA * ((p.y / L) * 2) ** 2; });
+    return Gr(o, pon(con(new THREE.CylinderGeometry(0.022, 0.032, 0.2, 8), rabillo), 0, L / 2 + 0.05, COMBA * 1.15, 0.4));
+  }
+  // el filete doblado en eses, ensartado
+  const eses = [];
+  for (let i = 0; i <= 4; i++) { const x = -0.72 + i * 0.15; eses.push(new V3(x - 0.03, i % 2 ? -0.46 : 0.46, 0)); if (i < 4) eses.push(new V3(x + 0.075, 0, 0)); }
+  const filete = moldea(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(eses), 80, 0.062, 10), p => { p.z *= 3.3 + 0.5 * Math.sin(p.y * 9 + p.x * 5); });
+  const oliva = (x, giro) => { const o = aceitunas.rellena(); o.scale.setScalar(0.62); return pon(o, x, 0, 0, 0, giro); };
+  return Gr(pon(con(new THREE.CylinderGeometry(0.035, 0.028, 3.9, 10), aceitunas.madera), 0, 0, 0, 0, 0, PI / 2), pon(con(new THREE.SphereGeometry(0.11, 16, 12), aceitunas.roja), 1.95), oliva(-1.25, 0.5), con(filete, anchoa, carne),
+    pon(piparra(1.35, 0.13), 0.2, 0, 0.03, 0, 0, 0.12), pon(piparra(1.2, 0.12), 0.45, 0.02, -0.02, 0, 0.5, -0.1), pon(piparra(1.3, 0.12), 0.68, -0.03, 0.02, 0, -0.4, 0.08), oliva(1.3, 0.3));
+};
+FT.dibujosMesa.huevosRotos = o => {
+  const { r, mat, manchas, Gr, con, lamina, pon, torno, curva, moldea } = o, { clara, yema } = FT.claraYYema(o), PATATAS = 46;
+  const loza = mat(g => { g.fillStyle = '#a9502a'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 90; i++) { g.fillStyle = i % 2 ? 'rgba(140,60,28,.4)' : 'rgba(214,128,84,.35)'; g.fillRect(0, r() * 512, 512, 2 + r() * 7); } }, 0.35);
+  const frita = mat(g => manchas(g, '#eea91c', 70, ['#f9c53c', '#cf7f12', '#b96a0c'], 6, 26, 0.45), 0.5), patata = mat(g => manchas(g, '#f7d568', 50, ['#fce48c', '#e9bb45'], 6, 20, 0.5), 0.7);
+  const G = Gr(torno([[0, -0.42], [0.95, -0.42], [1.25, -0.2], [1.5, 0.06], [1.58, 0.08], [1.55, 0], [0, -0.1]], loza, loza));
+  for (let i = 0; i < PATATAS; i++) { const a = r() * 7, d = Math.sqrt(r()) * 1.15; G.add(pon(con(new THREE.BoxGeometry(0.2, 0.2, 0.8 + r() * 0.35), frita, patata), Math.cos(a) * d, 0.1 + (1.25 - d) * 0.38 * r(), Math.sin(a) * d, (r() - 0.5) * 0.55, r() * 6)); }
+  // cada clara es una sábana ondulada que cae por encima de las patatas
+  const sabana = (R, f) => moldea(new THREE.SphereGeometry(1, 48, 14), p => {
+    const a = Math.atan2(p.z, p.x), k = R * (1 + 0.1 * Math.sin(a * 3 + f) + 0.06 * Math.sin(a * 5) + 0.03 * Math.sin(a * 11)), d = Math.hypot(p.x, p.z);
+    p.set(p.x * k, p.y * 0.09 - 0.2 * d * d + (d > 0.8 ? 0.05 * Math.sin(a * 7 + f) : 0), p.z * k);
+  });
+  for (const [x, y, z, R, f, giro] of [[-0.42, 0.62, 0.12, 0.68, 0, 0.12], [0.5, 0.56, -0.2, 0.62, 2, -0.12]]) {
+    const bola = pon(con(new THREE.SphereGeometry(0.26, 24, 16), yema), x + 0.03, y + 0.08, z); bola.scale.y = 0.68;
+    G.add(pon(con(sabana(R, f), clara), x, y, z, giro, 0, -giro), bola);
+  }
+  G.add(con(new THREE.TubeGeometry(curva([-0.38, 0.7, 0.3], [-0.32, 0.56, 0.62], [-0.28, 0.36, 0.92], [-0.3, 0.2, 1.12]), 20, 0.085, 10), yema), pon(con(new THREE.SphereGeometry(0.13, 16, 12), yema), -0.3, 0.19, 1.13));
+  const jamon = mat(g => { manchas(g, '#a3222a', 40, ['#b8343a', '#821820'], 14, 40, 0.4); g.strokeStyle = 'rgba(255,214,196,.8)'; g.lineWidth = 5; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(0, i * 60); g.bezierCurveTo(170, i * 60 + 40, 340, i * 60 - 30, 512, i * 60 + 15); g.stroke(); } }, 0.3);
+  jamon.side = 2;
+  for (const [x, y, z, a] of [[0.15, 0.62, 0.62, 0.3], [-0.05, 0.72, -0.55, 1.4], [1, 0.3, 0.35, 2.2]]) G.add(pon(lamina(con(moldea(new THREE.PlaneGeometry(0.75, 0.36, 20, 6), p => { p.z = 0.09 * Math.sin(p.x * 11); }), jamon)), x, y, z, -1.15, 0, a));
+  return G;
+};
+
+;
+// Fans Of Tapas · adaptador · DIBUJOS DE LA MESA (2): el servilletero del bar, la tortilla en su plato y las castañuelas de madera con borlas.
+'use strict';
+FT.dibujosMesa.servilletero = ({ PI, mat, r, Gr, con, lamina, pon, moldea }) => {
+  const letras = (g, color, ...lineas) => { g.fillStyle = color; g.textAlign = 'center'; for (const [texto, y, tam, peso = 600] of lineas) { g.font = `${peso} ${tam}px "Oleo Script"`; g.fillText(tr(texto), 256, y, 430); } };
+  const papel = mat(g => {
+    g.fillStyle = '#fdfdfa'; g.fillRect(0, 0, 512, 512); g.strokeStyle = '#1f5fa8'; g.lineWidth = 5;
+    for (let i = 13; i < 512; i += 26) { g.beginPath(); g.arc(i, 16, 13, 0, PI); g.stroke(); g.beginPath(); g.arc(i, 496, 13, PI, 0); g.stroke(); }
+    letras(g, '#1f5fa8', ['Gracias', 215, 62], ['por su visita', 290, 62], ['Bar El Boquerón', 360, 34, 500]);
+  }, 0.8), hojas = mat(g => { g.fillStyle = '#fdfcf7'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 30; i++) { g.fillStyle = i % 2 ? '#cfd3d3' : '#ecece8'; g.fillRect(i * 17.2, 0, 5, 512); } }, 0.85);
+  const metal = mat(g => {
+    const q = g.createLinearGradient(0, 0, 512, 0); [['#8d979c', 0], ['#eef3f4', 0.16], ['#b4bec2', 0.34], ['#fbfdfd', 0.52], ['#a3adb2', 0.74], ['#dfe6e8', 0.9], ['#8c969b', 1]].forEach(([c, a]) => q.addColorStop(a, c));
+    g.fillStyle = q; g.fillRect(0, 0, 512, 512); g.fillStyle = 'rgba(255,255,255,.12)'; for (let i = 0; i < 260; i++) g.fillRect(0, r() * 512, 512, 1);
+  }, 0.22);
+  const placa = mat(g => {
+    const q = g.createLinearGradient(0, 0, 512, 512); q.addColorStop(0, '#c22a22'); q.addColorStop(1, '#a01c18'); g.fillStyle = q; g.fillRect(0, 0, 512, 512); g.strokeStyle = '#ffe2a0'; g.lineWidth = 12; g.strokeRect(20, 34, 472, 444);
+    letras(g, '#fff6df', ['Bar', 190, 104], ['El Boquerón', 300, 92], ['Gracias', 400, 58, 500]);
+  }, 0.35);
+  papel.side = placa.side = 2;
+  const caja = (w, h, p, m, ...sitio) => pon(con(new THREE.BoxGeometry(w, h, p), m), ...sitio), G = Gr(caja(1.7, 1.35, 0.62, hojas, 0, 0.02), caja(2.1, 0.12, 1, metal, 0, -0.8), caja(0.06, 0.7, 0.7, metal, 0.93, -0.42), caja(0.06, 0.7, 0.7, metal, -0.93, -0.42));
+  for (const l of [1, -1]) G.add(caja(1.9, 1.25, 0.06, metal, 0, -0.14, l * 0.36), pon(lamina(con(new THREE.PlaneGeometry(1.35, 0.92), placa)), 0, -0.14, l * 0.394, 0, l < 0 ? PI : 0));
+  // la que asoma, lista para tirar de ella
+  const suelta = moldea(new THREE.PlaneGeometry(1.45, 1.15, 18, 18), p => { p.z = 0.04 + 0.033 * Math.sin(p.x * 5 + p.y * 3 + 1) + 0.065 * Math.abs(p.x * p.y) ** 1.5 + 0.28 * (p.y + 0.575) ** 2; });
+  return G.add(pon(lamina(con(suelta, papel)), 0.03, 1, 0.02, 0, 0, -0.07));
+};
+FT.dibujosMesa.tortilla = ({ PI, r, mat, manchas, plano, Gr, con, lamina, pon, torno, moldea }) => {
+  const tostada = mat(g => { manchas(g, '#e2a02c', 120, ['#b9661a', '#f0bd4a', '#a4560f', '#eeb03a'], 14, 34, 0.75); manchas(g, null, 60, ['#7d3d0c'], 6, 18, 0.55); }, 0.45), canto = mat(g => manchas(g, '#efc04a', 160, ['#d9992c', '#f6d679', '#c9801f'], 8, 20, 0.7), 0.5);
+  const patata = mat(g => {
+    g.fillStyle = '#ecb42c'; g.fillRect(0, 0, 512, 512); g.strokeStyle = '#cf9620'; g.lineWidth = 4;
+    for (let i = 0; i < 120; i++) { g.fillStyle = ['#f8dc85', '#f1ca50', '#fbe8a6'][i % 3]; g.beginPath(); g.ellipse(r() * 512, r() * 512, 18 + r() * 16, (8 + r() * 5) * 4.76, (r() - 0.5) * 0.25, 0, 7); g.fill(); g.stroke(); }
+    g.fillStyle = '#b8691a'; g.fillRect(0, 0, 512, 34); g.fillRect(0, 478, 512, 34);
+  }, 0.6), lado = patata.clone(), loza = plano('#fbf7ec', 0.2), azul = plano('#1f5fa8', 0.3), palo = plano('#e8cf9c', 0.6);
+  const bandera = mat(g => { g.fillStyle = '#c4161c'; g.fillRect(0, 0, 512, 512); g.fillStyle = '#ffc400'; g.fillRect(0, 128, 512, 256); }, 0.6);
+  lado.side = canto.side = bandera.side = 2;
+  // un sector de tortilla: el cuerpo tostado, el canto y los dos lados cortados, con su patata
+  function sector(R, h, desde, ancho) {
+    const s = new THREE.Shape(); s.moveTo(0, 0); s.absarc(0, 0, R - 0.05, desde, desde + ancho, false); s.lineTo(0, 0);
+    const g = new THREE.ExtrudeGeometry(s, { depth: h - 0.1, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 3, curveSegments: 40 }).rotateX(-PI / 2).translate(0, -h / 2 + 0.05, 0), uv = g.attributes.uv, p = g.attributes.position;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / 2.4 + 0.5, p.getZ(i) / 2.4 + 0.5);
+    const G = Gr(con(g, tostada, patata), lamina(con(new THREE.CylinderGeometry(R + 0.004, R + 0.004, h - 0.12, 48, 1, true, desde + PI / 2, ancho), canto)));
+    [desde, desde + ancho].forEach((a, l) => { const cara = pon(lamina(con(new THREE.PlaneGeometry(R - 0.02, h - 0.03), lado)), (Math.cos(a) * R) / 2, 0, (-Math.sin(a) * R) / 2, 0, a); cara.translateZ(l ? -0.056 : 0.056); G.add(cara); });
+    return G;
+  }
+  const R = 1.7, aro = (k, grueso, y) => { const o = pon(con(new THREE.TorusGeometry(R * k, grueso, 6, 64), azul), 0, y, 0, PI / 2); o.scale.z = 0.5; return o; };
+  const plato = Gr(torno([[0, -0.1], [R * 0.62, -0.1], [R * 0.72, -0.06], [R, 0.06], [R + 0.02, 0.1], [R - 0.02, 0.1], [R * 0.7, 0], [0, -0.02]], loza, loza), aro(0.9, 0.028, 0.075), aro(0.76, 0.014, 0.03));
+  const tela = moldea(new THREE.PlaneGeometry(0.66, 0.42, 14, 1), p => { p.z = 0.05 * Math.sin(p.x * 9); }), palillo = Gr(pon(con(new THREE.CylinderGeometry(0.022, 0.022, 1.2, 8), palo), 0, 0.55), pon(lamina(con(tela, bandera)), 0.34, 0.92));
+  return Gr(plato, pon(sector(1.18, 0.62, -0.75, 2 * PI - 0.95), -0.12, 0.3, -0.1), pon(sector(1.1, 0.62, -1.62, 0.8), 0.16, 0.3, 0.52), pon(palillo, -0.5, 0.5, 0.1, -0.85, 0, 0.12));
+};
+// La castañuela: dos conchas unidas por el cordón. `borlas` cuelgan solo en las de la mesa; `v` son las dos conchas, para que el pez las toque (abren por arriba)
+FT.dibujosMesa.creaCastanuela = ({ PI, V3, r, mat, plano, Gr, con, lamina, pon, curva, moldea }) => {
+  const veta = mat(g => {
+    g.fillStyle = '#6e3517'; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 70; i++) { const x = i * 7.5; g.strokeStyle = i % 2 ? '#4a200c' : '#96542a'; g.globalAlpha = 0.25 + r() * 0.4; g.lineWidth = 2 + r() * 7; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 30 * r(), 170, x - 30 * r(), 340, x + 14, 512); g.stroke(); }
+  }, 0.28), anillos = mat(g => { g.fillStyle = '#a9663a'; g.fillRect(0, 0, 512, 512); g.strokeStyle = '#74401f'; for (let i = 1; i < 22; i++) { g.globalAlpha = 0.35 + r() * 0.45; g.lineWidth = 4 + r() * 7; g.beginPath(); g.ellipse(170, 600, i * 32, i * 30, 0, 0, 7); g.stroke(); } }, 0.6);
+  const hueco = mat(g => { const q = g.createRadialGradient(256, 256, 20, 256, 256, 256); [[0, '#2a1208'], [0.75, '#4a2310'], [0.93, '#7b4420'], [1, '#a9663a']].forEach(([a, c]) => q.addColorStop(a, c)); g.fillStyle = q; g.fillRect(0, 0, 512, 512); }, 0.4);
+  const cordon = mat(g => { g.fillStyle = '#c81e1e'; g.fillRect(0, 0, 512, 512); g.strokeStyle = '#e8584a'; g.lineWidth = 60; for (let i = -6; i < 10; i++) { g.beginPath(); g.moveTo(i * 128, 0); g.lineTo(i * 128 + 200, 512); g.stroke(); } }, 0.65), oro = plano('#e2ab2e', 0.25);
+  hueco.side = 2; cordon.map.repeat.set(16, 1);
+  // de perfil, media lenteja; vista de frente, redonda y con dos orejas arriba, por donde pasa el cordón
+  const perfil = new THREE.CatmullRomCurve3([[0, 0.5], [0.35, 0.47], [0.68, 0.37], [0.9, 0.2], [1, 0.03], [0.985, 0], [0.5, 0], [0, 0]].map(([x, y]) => new V3(x, y, 0)), false, 'catmullrom', 0.25).getPoints(36).map(p => new THREE.Vector2(Math.max(0, p.x), p.y)).reverse();
+  const forma = moldea(new THREE.LatheGeometry(perfil, 48).rotateX(PI / 2), p => { const a = Math.atan2(p.x, p.y), oreja = s => Math.exp(-(((a + s) / 0.2) ** 2)), k = 1 + (0.17 * (oreja(-0.42) + oreja(0.42)) - 0.03 * Math.exp(-((a / 0.16) ** 2))) * Math.hypot(p.x, p.y) ** 3; p.x *= k; p.y *= k; });
+  const uv = forma.attributes.uv, sitio = forma.attributes.position;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, sitio.getX(i) / 2.5 + 0.5, sitio.getY(i) / 2.5 + 0.5);
+  const concha = () => Gr(con(forma, veta, anillos), pon(lamina(con(new THREE.CircleGeometry(0.86, 40).rotateY(PI), hueco)), 0, 0, -0.012)), tubo = (R, ...puntos) => con(new THREE.TubeGeometry(curva(...puntos), 28, R, 8), cordon);
+  function borla(x, y, z) {
+    const G = Gr(con(new THREE.SphereGeometry(0.12, 14, 10), cordon), pon(con(new THREE.CylinderGeometry(0.08, 0.17, 0.46, 16), cordon), 0, -0.3), pon(con(new THREE.TorusGeometry(0.1, 0.025, 6, 16), oro), 0, -0.12, 0, PI / 2));
+    G.scale.setScalar(1.35);
+    return pon(G, x, y, z);
+  }
+  return (borlas, abierta = 0.32) => {
+    const G = Gr();
+    G.v = [1, -1].map(l => {
+      const h = Gr(pon(concha(), 0, -1.05, 0, 0, l < 0 ? PI : 0)); h.l = l;
+      G.add(pon(h, 0, 1.05, l * 0.03, -l * abierta));
+      return h;
+    });
+    for (const x of [-0.42, 0.42]) G.add(tubo(0.05, [x, 0.98, 0.36], [x, 1.12, 0.22], [x, 1.17, 0], [x, 1.12, -0.22], [x, 0.98, -0.36]));
+    G.add(tubo(0.05, [-0.42, 1.16, 0], [-0.36, 1.5, 0.02], [0, 1.68, 0], [0.36, 1.5, -0.02], [0.42, 1.16, 0]));
+    if (borlas) G.add(tubo(0.045, [0, 1.68, 0], [0.35, 1.82, 0.2], [0.75, 1.55, 0.35], [0.88, 1.1, 0.4]), tubo(0.045, [0, 1.68, 0], [-0.3, 1.9, 0.2], [-0.75, 1.75, 0.3], [-0.95, 1.4, 0.35]), borla(0.88, 1.05, 0.4), borla(-0.95, 1.35, 0.35));
+    return G;
+  };
+};
+
+;
+// Fans Of Tapas · adaptador · CARTA NUEVA (a prueba): los dibujos que ha elegido Pepins uno a uno (dibujos/), en el formato de los ingredientes; los que
+// ha dejado como estaban (calamar, brava, pincho, espeto) son los de siempre.
+'use strict';
+FT.creaCarta = (obrador, deSiempre) => {
+  const COMO_ESTABAN = ['calamar', 'brava', 'pincho', 'espeto'];
+  const nueva = ([nombre, dibuja]) => {
+    obrador.siembra(7);
+    const { c, G, mide, giro } = dibuja(obrador), partes = obrador.despieza(G, mide, giro);
+    return { nombre, color: c, r: 1, partes, entera: obrador.junta(partes) };
+  };
+  return Object.entries(FT.dibujos).map(nueva).concat(deSiempre.filter(t => COMO_ESTABAN.includes(t.nombre)));
+};
+
+;
 // Fans Of Tapas · adaptador · INGREDIENTES: todo lo que salta, en el mismo formato: { nombre, color, r, partes: [forma, piel, interior] }.
 // `monta` hace uno entero y `parte` lo corta por un plano (las piezas que el plano no toca se quedan en su lado).
 'use strict';
-FT.creaIngredientes = taller => {
+// `obrador`: con él, la carta es la de los dibujos nuevos (carta.js); una tapa puede llevar `entera`, la misma con menos mallas.
+FT.creaIngredientes = (taller, obrador = null) => {
   const pinturas = FT.creaPinturas(taller), especiales = FT.creaEspeciales(taller, pinturas), clasicos = FT.creaClasicos(pinturas);
   const suelta = g => { const q = g.index ? g.toNonIndexed() : g; q.clearGroups(); q.addGroup(0, Infinity, 0); return q; };
-  const menu = clasicos.map(([nombre, forma, piel, interior, color]) => ({ nombre, color, r: 1, partes: [[suelta(forma), piel, interior]] }))
+  const deSiempre = clasicos.map(([nombre, forma, piel, interior, color]) => ({ nombre, color, r: 1, partes: [[suelta(forma), piel, interior]] }))
     .concat(Object.entries(especiales).map(([nombre, hazlo]) => {
       const t = hazlo();
       return { nombre, color: t.c, r: t.r || 1, partes: t.p.map(([g, a, b]) => [suelta(g), a, b || a]) };
     }));
+  const menu = obrador ? FT.creaCarta(obrador, deSiempre) : deSiempre;
   // las texturas, ya a la gráfica: que la primera tapa no dé un tirón a mitad de la canción
   for (const t of menu) for (const [, a, b] of t.partes) for (const m of [a, b]) if (m.map) taller.R.initTexture(m.map);
 
@@ -2133,11 +2746,11 @@ FT.creaIngredientes = taller => {
     menu,
     guindilla: { nombre: 'guindilla', pica: true, color: g.c, r: g.r, partes: g.p.map(([forma, a, b]) => [suelta(forma), a, b || a]) },
     interior: nombre => clasicos.find(t => t[0] === nombre)[3],
-    monta(t) { const G = new THREE.Group(); for (const [g, a, b] of t.partes) G.add(malla(g, a, b, false)); return G; },
+    monta(t) { const G = new THREE.Group(); for (const [g, a, b = a] of t.entera || t.partes) G.add(malla(g, a, b, false)); return G; },
     parte(t, n, d) {
       const G = [new THREE.Group(), new THREE.Group()];
-      for (const [g, a, b] of t.partes) {
-        const mitades = FT.partir(g, n, d);
+      for (const [g, a, b, lamina] of t.partes) {
+        const mitades = FT.partir(g, n, d, lamina);
         if (mitades) { mitades.forEach((q, l) => G[l].add(malla(q, a, b, true))); continue; }
         if (!g.boundingSphere) g.computeBoundingSphere();
         G[g.boundingSphere.center.dot(n) >= d ? 0 : 1].add(malla(g, a, b, false));
@@ -2388,16 +3001,19 @@ FT.creaTrozos = ({ sc, camara, ingredientes }, { veces: VECES, espera: ESPERA, e
   function parteMalla(m, n, d, grupos) {
     const g = enElMundo(m), [piel, dentro] = [].concat(m.material);
     const pon = (q, l, material) => { const x = new THREE.Mesh(q, material); x.userData.mandibula = m.userData.mandibula; x.castShadow = x.receiveShadow = true; grupos[l].add(x); };
-    const partes = FT.partir(g, n, d, piel.side === THREE.DoubleSide);
-    if (partes) { const interior = dentro || m.interior || (m.tapa ? ingredientes.interior(m.tapa) : piel); if (interior.anatomia) partes.forEach(q => interior.anatomia(q, m)); partes.forEach((q, l) => pon(q, l, [piel, interior])); return; }
     g.computeBoundingSphere();
-    pon(g, g.boundingSphere.center.dot(n) >= d ? 0 : 1, m.material);
+    const { center: centro, radius: radio } = g.boundingSphere, lejos = Math.abs(centro.dot(n) - d) > radio;   // ni la roza: se queda entera
+    const partes = !lejos && FT.partir(g, n, d, piel.side === THREE.DoubleSide);
+    if (partes) { const interior = dentro || m.interior || (m.tapa ? ingredientes.interior(m.tapa) : piel); if (interior.anatomia) partes.forEach(q => interior.anatomia(q, m)); partes.forEach((q, l) => pon(q, l, [piel, interior])); return; }
+    pon(g, centro.dot(n) >= d ? 0 : 1, m.material);
   }
   // Parte `o` por el plano de la línea del dedo (que pasa por p). Devuelve si de verdad ha quedado algo a los dos lados
   function parte(o, p, linea, dato, hechos) {
     const n = new THREE.Vector3(-linea.dy, linea.dx, 0).normalize(), d = n.dot(p), grupos = [new THREE.Group(), new THREE.Group()];
     o.updateMatrixWorld(true);
-    (function baja(m) { if (!m.visible) return; if (m.isMesh) parteMalla(m, n, d, grupos); m.children.forEach(baja); })(o);
+    let entero = o;
+    if (o.userData.sueltas) { entero = o.userData.sueltas(); o.matrixWorld.decompose(entero.position, entero.quaternion, entero.scale); entero.updateMatrixWorld(true); }   // los adornos nuevos, pieza a pieza
+    (function baja(m) { if (!m.visible) return; if (m.isMesh) parteMalla(m, n, d, grupos); m.children.forEach(baja); })(entero);
     if (grupos.some(g => !g.children.length)) { grupos.forEach(suelta); return false; }
     grupos.forEach((g, l) => {
       const s = l ? -1 : 1, eje = new THREE.Group(), { centro } = mide(g), fuerza = empuje * (hechos ? 0.6 : 1);
@@ -2726,21 +3342,18 @@ FT.creaRendicion = ({ sc, M, mesh, cv }, { espina, cuchillo }) => {
 };
 
 ;
-// Fans Of Tapas · adaptador · RECORTAR: las herramientas de papel: `recorta` dibuja algo en un lienzo de 260x260 con el centro en 0,0 y le pone
+// Fans Of Tapas · adaptador · RECORTAR: las herramientas de papel: `recorta` dibuja algo en un lienzo de 260x260 con el centro en 0,0 (`K` veces más fino) y le pone
 // borde blanco y sombra; `P` pinta un trazo y `O` un óvalo.
 'use strict';
 FT.papel = (() => {
-  const T = 260,
-    lienzo = () => {
-      const c = document.createElement('canvas');
-      c.width = c.height = T;
-      return c;
-    };
+  const LADO = 260;
   // Dibuja la figura, le pone borde blanco de papel recortado y una sombra
-  function recorta(f) {
+  function recorta(f, K = 1) {
+    const T = LADO * K, lienzo = () => Object.assign(document.createElement('canvas'), { width: T, height: T });
     const a = lienzo(),
       g = a.getContext('2d');
     g.translate(T / 2, T / 2);
+    g.scale(K, K);
     g.lineJoin = g.lineCap = 'round';
     f(g);
     const s = lienzo(),
@@ -2755,12 +3368,12 @@ FT.papel = (() => {
       b = borde.getContext('2d');
     for (let i = 0; i < 28; i++) {
       const r = (i * Math.PI) / 14;
-      b.drawImage(s, Math.cos(r) * 8, Math.sin(r) * 8);
+      b.drawImage(s, Math.cos(r) * 8 * K, Math.sin(r) * 8 * K);
     }
     k.shadowColor = 'rgba(50,20,5,.45)';
-    k.shadowBlur = 7;
-    k.shadowOffsetX = 3;
-    k.shadowOffsetY = 5;
+    k.shadowBlur = 7 * K;
+    k.shadowOffsetX = 3 * K;
+    k.shadowOffsetY = 5 * K;
     k.drawImage(borde, 0, 0);
     k.shadowColor = 'transparent';
     k.drawImage(a, 0, 0);
@@ -2868,6 +3481,163 @@ FT.creaFiguras = () => {
 };
 
 ;
+// Fans Of Tapas · adaptador · FAROLILLOS NUEVOS (a prueba): el redondo de feria, el de acordeón con lunares y el farol andaluz, encendidos, en el orden en que
+// se cuelgan.
+'use strict';
+FT.creaFarolillos = () => {
+  const { recorta, P, O } = FT.papel, ORO = '#ffc62e', ORO_OSCURO = '#b9791a';
+  const hilo = (g, y) => P(g, null, `M0 -124 L0 ${y}`, '#7a4a1e', 4);
+  function luz(g, y, R) {
+    const q = g.createRadialGradient(0, y, 2, 0, y, R); [[0, 'rgba(255,250,200,.85)'], [0.45, 'rgba(255,214,90,.34)'], [1, 'rgba(255,180,40,0)']].forEach(([a, c]) => q.addColorStop(a, c));
+    g.globalCompositeOperation = 'source-atop'; g.fillStyle = q; g.fillRect(-R, y - R, 2 * R, 2 * R); g.globalCompositeOperation = 'source-over';
+  }
+  // la sombra de los lados, que lo redondea
+  function volumen(g, ancho, sombra) {
+    const q = g.createLinearGradient(-ancho, 0, ancho, 0); [[0, sombra], [0.35, 'rgba(255,255,255,.17)'], [0.6, 'rgba(255,255,255,0)'], [1, sombra]].forEach(([a, c]) => q.addColorStop(a, c));
+    g.fillStyle = q; g.fillRect(-ancho, -90, ancho * 2, 180);
+  }
+  const flecos = (g, y, w, l, c) => { for (let i = 0; i < 9; i++) P(g, null, `M${-w + (i * w) / 4} ${y} q${i % 2 ? 3 : -3} ${l / 2} 0 ${l - Math.abs(i - 4) * 2.5}`, i % 2 ? c : ORO, 4); };
+  const redondo = (c, claro) => g => {
+    hilo(g, -78);
+    const bola = P(g, c, 'M-16 -72 C-94 -58 -94 58 -16 72 L16 72 C94 58 94 -58 16 -72 Z');
+    g.save(); g.clip(bola);
+    for (let i = 0; i < 8; i++) O(g, i % 2 ? claro : c, 0, -63 + i * 18, 90, 11);
+    for (let i = 0; i <= 8; i++) P(g, 'rgba(80,10,0,.16)', `M-90 ${-74 + i * 18} Q0 ${-62 + i * 18} 90 ${-74 + i * 18} L90 ${-70 + i * 18} Q0 ${-58 + i * 18} -90 ${-70 + i * 18} Z`);
+    volumen(g, 80, 'rgba(90,15,0,.34)'); luz(g, 6, 96); g.restore();
+    P(g, ORO, 'M-22 -80 L22 -80 L26 -68 L-26 -68 Z M-26 68 L26 68 L22 80 L-22 80 Z'); P(g, null, 'M-25 -70 L25 -70 M-25 70 L25 70', ORO_OSCURO, 2.4); flecos(g, 82, 17, 28, c);
+  };
+  const acordeon = (c, claro) => g => {
+    hilo(g, -88);
+    const N = 7, H = 24, ancho = [30, 42, 48, 50, 48, 42, 30], y = i => -84 + i * H;
+    let d = 'M-20 -84 ';
+    for (let i = 0; i < N; i++) d += `Q${-ancho[i] - 9} ${y(i) + H / 2} ${i === N - 1 ? -18 : 7 - ancho[i + 1]} ${y(i + 1)} `;
+    d += 'L23 84 ';
+    for (let i = N - 1; i >= 0; i--) d += `Q${ancho[i] + 9} ${y(i) + H / 2} ${i ? ancho[i - 1] - 7 : 20} ${y(i)} `;
+    const cuerpo = P(g, c, `${d}Z`);
+    g.save(); g.clip(cuerpo);
+    for (let i = 0; i < N; i++) for (let k = -3; k <= 3; k++) O(g, claro, k * 17 + (i % 2) * 8.5 - 4, y(i) + 12, 5, 5.6);
+    for (let i = 0; i <= N; i++) P(g, null, `M-60 ${y(i)} Q0 ${y(i) + 8} 60 ${y(i)}`, 'rgba(0,30,60,.35)', 3);
+    volumen(g, 60, 'rgba(0,25,60,.37)'); luz(g, 0, 88); g.restore();
+    P(g, ORO, 'M-24 -92 L24 -92 L24 -80 L-24 -80 Z M-24 80 L24 80 L24 91 L-24 91 Z'); P(g, null, 'M-24 -81 L24 -81 M-24 81 L24 81', ORO_OSCURO, 2.4); flecos(g, 93, 16, 24, c);
+  };
+  const andaluz = g => {
+    const FORJA = '#1c1613'; hilo(g, -104);
+    P(g, null, 'M-9 -98 a9 9 0 1 1 18 0 a9 9 0 1 1 -18 0', FORJA, 5); P(g, FORJA, 'M0 -92 L12 -78 L40 -56 L58 -46 L-58 -46 L-40 -56 L-12 -78 Z'); P(g, null, 'M-30 -56 Q0 -66 30 -56', ORO, 2.6);
+    P(g, '#ffd95a', 'M-50 -46 L-22 -46 L-17 62 L-34 62 Z'); P(g, '#fff0a8', 'M-22 -46 L22 -46 L17 62 L-17 62 Z'); P(g, '#ffc53a', 'M22 -46 L50 -46 L34 62 L17 62 Z'); luz(g, 14, 70);
+    P(g, '#fff6dc', 'M-6 18 L6 18 L6 58 L-6 58 Z'); P(g, '#ff8a1f', 'M0 -10 C12 4 9 18 0 18 C-9 18 -12 4 0 -10 Z'); P(g, '#fff3b0', 'M0 0 C6 8 4 16 0 16 C-4 16 -6 8 0 0 Z');   // la vela
+    P(g, null, 'M-50 -46 L-34 62 M-22 -46 L-17 62 M22 -46 L17 62 M50 -46 L34 62', FORJA, 5); P(g, null, 'M-46 -8 Q-34 -20 -20 -8 Q0 -26 20 -8 Q34 -20 46 -8', FORJA, 3.6);
+    P(g, FORJA, 'M-60 -48 L60 -48 L56 -39 L-56 -39 Z M-40 60 L40 60 L32 74 L14 82 L0 96 L-14 82 L-32 74 Z'); P(g, null, 'M-34 64 L34 64', ORO, 2.6); O(g, ORO, 0, 98, 5);
+  };
+  return [redondo('#d3261c', '#fff3d6'), acordeon('#1f7fb8', '#ffffff'), andaluz, redondo('#2f9a4a', '#fff3d6'), acordeon('#d3261c', '#fff3d6')].map(f => recorta(g => { g.scale(0.94, 0.94); g.translate(0, -3); f(g); }, 2));
+};
+
+;
+// Fans Of Tapas · adaptador · BAILAORAS NUEVAS (a prueba): las tres sevillanas de papel que ha elegido Pepins (abanico, mantón al vuelo y bata de cola), con
+// dos posturas cada una.
+'use strict';
+FT.creaBailaoras = () => {
+  const { recorta, P, O } = FT.papel, { PI } = FT, PIEL = '#f0b88c', SOMBRA = '#d9925f', PELO = '#24120f';
+  function flor(g, x, y, R, c = '#e23b2e', centro = '#a81d16') {
+    for (let k = 0; k < 2; k++) for (let i = 0; i < 7 - k * 2; i++) { const a = (i / (7 - k * 2)) * 2 * PI + k * 0.4, d = R * (0.62 - k * 0.3); O(g, k ? '#f0564a' : c, x + Math.cos(a) * d, y + Math.sin(a) * d, R * (0.46 - k * 0.12)); }
+    O(g, centro, x, y, R * 0.22);
+  }
+  // un volante: por arriba, una curva; por abajo, ondas con su ribete y sus pliegues
+  function volante(g, color, sombra, ribete, [x0, y0, x1, y1], comba, alto, ondas) {
+    const punto = t => { const u = 1 - t; return [u * u * x0 + 2 * u * t * ((x0 + x1) / 2) + t * t * x1, u * u * y0 + 2 * u * t * ((y0 + y1) / 2 + comba * 2) + t * t * y1]; };
+    const arriba = () => { g.beginPath(); g.moveTo(x0, y0); for (let i = 1; i <= 20; i++) g.lineTo(...punto(i / 20)); };
+    const abajo = () => {
+      const fin = punto(1); g.lineTo(fin[0] * 1.02, fin[1] + alto * 0.8);
+      for (let i = ondas; i > 0; i--) { const b = punto((i - 1) / ondas), m = punto((i - 0.5) / ondas); g.quadraticCurveTo(m[0], m[1] + alto * 1.55, b[0] * 1.02, b[1] + alto * 0.8); }
+    };
+    arriba(); abajo(); g.closePath(); g.fillStyle = color; g.fill();
+    g.strokeStyle = sombra; g.lineWidth = 1.6;
+    for (let i = 1; i < ondas; i++) { const [x, y] = punto(i / ondas); g.beginPath(); g.moveTo(x, y + alto * 0.2); g.lineTo(x * 1.02, y + alto * 0.8); g.stroke(); }
+    g.beginPath(); abajo(); g.strokeStyle = ribete; g.lineWidth = 3; g.stroke();
+    arriba(); g.strokeStyle = sombra; g.lineWidth = 1.8; g.stroke();
+  }
+  function lunares(g, donde, c) {
+    g.save(); g.clip(donde);
+    for (let y = -12; y < 12; y++) for (let x = -12; x < 12; x++) O(g, c, x * 13 + ((y & 1) * 13) / 2, y * 11.18, 3);
+    g.restore();
+  }
+  const brazo = (g, d) => { P(g, null, d, SOMBRA, 11.5); P(g, null, d, PIEL, 9); };
+  function mano(g, x, y, a) {
+    g.save(); g.translate(x, y); g.rotate(a); O(g, PIEL, 0, -3, 5, 6.5);
+    for (const [q, l] of [[-0.75, 9], [-0.25, 12], [0.2, 12], [0.65, 9]]) P(g, null, `M0 -6 L${Math.sin(q) * l} ${-6 - Math.cos(q) * l * 0.75}`, PIEL, 3);
+    g.restore();
+  }
+  function ojos(g, cerrados) {
+    if (cerrados) return P(g, null, 'M-15 0 Q-12 3 -8 .5 M0 .5 Q5 3.5 9 0 M9 0 L11.5 -1.5 M-15 0 L-16.5 -1.5', PELO, 2.2);
+    O(g, '#fff', -11.5, 0, 3.3, 3.4); O(g, '#fff', 4.5, 0, 4.2, 3.6); O(g, '#3a1d12', -12, 0.2, 2.2, 3); O(g, '#3a1d12', 3.8, 0.2, 2.5, 3.1); O(g, '#fff', -12.6, -1, 0.8); O(g, '#fff', 3, -1, 0.9);
+    P(g, null, 'M-15 -1.5 Q-12 -4.6 -8 -2 M0 -2 Q4 -5 9 -1.5 L11.5 -3', PELO, 2);
+  }
+  // de tres cuartos; mira: -1 a la izquierda, 1 a la derecha
+  function cabeza(g, mira, giro, cerrados, peineta = '#ffc62e', clavel = '#e23b2e') {
+    g.save(); g.translate(0, -74); g.scale(-mira, 1); g.rotate(giro);
+    P(g, peineta, 'M4 -22 C2 -46 40 -46 32 -14 Z'); P(g, null, 'M11 -25 L10 -38 M18 -25 L20 -39 M25 -22 L29 -34', '#b9791a', 2);
+    O(g, PELO, 20, 4, 11, 12); P(g, null, 'M13 0 Q22 -2 27 6 M14 9 Q21 7 25 12', '#4a2a22', 1.8);
+    P(g, PELO, 'M-17 -6 C-20 -30 22 -34 21 -4 C22 10 16 16 10 16 L-8 6 Z');
+    P(g, PIEL, 'M-17 -6 C-18 -18 -4 -22 6 -18 C14 -14 15 -4 13 5 C11 15 2 21 -4 21 C-11 20 -17 10 -17 -6 Z');
+    P(g, PELO, 'M-18 -7 C-20 -28 12 -34 18 -10 C18 2 16 8 13 9 C15 -4 10 -14 -2 -16 C-10 -16 -15 -12 -18 -7 Z');
+    O(g, PIEL, 14.5, 5, 3, 4.5); O(g, '#ffc62e', 15, 14, 3.6, 5); O(g, '#d79a1c', 15, 14, 1.6, 2.6);
+    g.globalAlpha = 0.45; O(g, '#e2604a', -13, 7, 3.6, 2.6); O(g, '#e2604a', 5, 8, 4.4, 2.8); g.globalAlpha = 1;
+    P(g, null, 'M-15 -6.5 Q-12 -9.5 -8 -7.5 M0 -7.5 Q5 -10.5 9 -6.5', PELO, 2.1);
+    ojos(g, cerrados);
+    P(g, null, 'M-6 3 Q-8.5 7 -5 7.6', SOMBRA, 1.5); P(g, '#c8161c', 'M-11 12 Q-7 10 -5 11.4 Q-2 10 2 12 Q-4 18.5 -11 12 Z');
+    flor(g, 13, -21, 10.5, clavel); g.restore();
+  }
+  function torso(g, c) {
+    P(g, PIEL, 'M-6 -58 L7 -58 L8 -42 L22 -36 L-20 -36 L-7 -42 Z'); P(g, SOMBRA, 'M-5 -56 L7 -56 L4 -49 Q-2 -48 -5 -56 Z');
+    return P(g, c, 'M-22 -38 C-14 -36 -8 -28 0 -27 C8 -28 14 -36 22 -38 C20 -24 15 -12 14 -4 C18 6 24 16 25 30 L-25 30 C-24 16 -18 6 -14 -4 C-15 -12 -20 -24 -22 -38 Z');
+  }
+  // `vuelo`: hacia qué lado se le va la falda
+  function falda(g, c, sombra, ribete, claro, vuelo) {
+    P(g, c, `M-25 24 C-28 44 -42 70 ${vuelo - 74} 108 L${74 + vuelo} 108 C42 70 28 44 25 24 Z`);
+    [[104, 76, 11], [84, 60, 10], [64, 45, 8], [44, 32, 6]].forEach(([y, x, n], i) => { const k = vuelo * (1 - i * 0.24); volante(g, i % 2 ? c : claro, sombra, ribete, [k - x, y, k + x, y], 3, 12.5, n); });
+  }
+  function abanico(g, x, y, giro, R) {
+    const VARILLAS = 9, ABRE = 2.5, a = i => -ABRE / 2 + (ABRE * i) / VARILLAS;
+    g.save(); g.translate(x, y); g.rotate(giro);
+    for (let i = 0; i < VARILLAS; i++) { g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R, a(i) - PI / 2, a(i + 1) - PI / 2); g.closePath(); g.fillStyle = i % 2 ? '#ffb81f' : '#fff3d6'; g.fill(); P(g, null, `M0 0 L${Math.sin(a(i)) * R} ${-Math.cos(a(i)) * R}`, '#8a4a1e', 1.5); }
+    g.beginPath(); g.arc(0, 0, R * 0.42, a(0) - PI / 2, a(VARILLAS) - PI / 2); g.lineTo(0, 0); g.fillStyle = '#b8692c'; g.fill();
+    for (let i = 0; i <= VARILLAS; i++) P(g, null, `M0 0 L${Math.sin(a(i)) * R * 0.42} ${-Math.cos(a(i)) * R * 0.42}`, '#f0c27a', 1.4);
+    g.beginPath(); g.arc(0, 0, R * 0.93, a(0) - PI / 2, a(VARILLAS) - PI / 2); g.strokeStyle = '#ffc62e'; g.lineWidth = 3; g.stroke(); O(g, '#ffc62e', 0, 0, 2.6); g.restore();
+  }
+  const conAbanico = otra => g => {
+    const c = '#d3261c', sombra = '#94130d', crema = '#fff3d6';
+    if (otra) { abanico(g, -52, -84, -0.75, 40); brazo(g, 'M-19 -33 C-46 -28 -58 -50 -52 -80'); brazo(g, 'M19 -33 C40 -24 46 -4 24 8'); } else { abanico(g, -49, -24, -1.05, 42); brazo(g, 'M-19 -33 C-30 -14 -40 -10 -48 -22'); brazo(g, 'M19 -33 C48 -40 52 -72 30 -100'); mano(g, 29, -102, -0.5); }
+    falda(g, c, sombra, crema, '#e8483a', otra ? 12 : -10); lunares(g, torso(g, c), crema);
+    if (otra) { O(g, PIEL, 22, 8, 5.5, 5); mano(g, -52, -82, -0.4); } else O(g, PIEL, -48, -23, 5.5);
+    volante(g, crema, '#d8b98a', c, [-28, -40, 28, -40], 7, 10, 7); cabeza(g, -1, otra ? -0.1 : 0.08, !otra, '#ffc62e', '#ffc62e');
+  };
+  function manton(g, otra) {
+    const s = otra ? -1 : 1, bez = (t, [a, b, c, d]) => { const u = 1 - t; return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d; };
+    for (let i = 0; i <= 22; i++) { const t = i / 22; P(g, null, `M${s * bez(t, [-94, -46, 52, 88])} ${bez(t, [-46, 18, 14, -80]) - 4} q${s * 4} 10 ${s * 2.4} 20`, '#ffe2a0', 2.2); }   // los flecos
+    const tela = P(g, '#ffb81f', otra ? 'M-88 -84 C-58 -62 -30 -60 0 -56 C36 -56 72 -72 96 -46 C78 -20 46 4 18 0 L-16 0 C-52 -6 -84 -44 -88 -84 Z' : 'M-96 -46 C-70 -72 -36 -56 0 -56 C32 -60 60 -62 88 -84 C84 -44 52 -6 16 0 L-18 0 C-46 4 -78 -20 -96 -46 Z');
+    g.save(); g.clip(tela); [[-62, -38, 9], [-34, -22, 8], [58, -46, 9], [34, -22, 8], [0, -10, 7]].forEach(([x, y, R]) => flor(g, s * x, y, R, '#d3261c'));
+    for (let i = 0; i < 12; i++) O(g, '#2f9a4a', -80 + i * 15, -48 + ((i * 37) % 30), 4.5, 2, i);
+    g.restore();
+  }
+  const conManton = otra => g => {
+    const c = '#1f7fb8'; manton(g, otra); falda(g, c, '#0f4f7a', '#ffffff', '#3a9bd3', otra ? 14 : -14); lunares(g, torso(g, c), '#ffffff');
+    if (otra) { brazo(g, 'M-19 -33 C-46 -36 -66 -58 -84 -82'); brazo(g, 'M19 -33 C46 -32 70 -52 92 -48'); mano(g, -85, -84, -0.7); mano(g, 93, -48, 1.5); } else { brazo(g, 'M-19 -33 C-46 -32 -70 -52 -92 -48'); brazo(g, 'M19 -33 C46 -36 66 -58 84 -82'); mano(g, -93, -48, -1.5); mano(g, 85, -84, 0.7); }
+    volante(g, '#ffffff', '#b9cfdd', c, [-27, -39, 27, -39], 7, 9, 7); cabeza(g, otra ? 1 : -1, 0.06, otra, '#d3261c');
+  };
+  const conBataDeCola = otra => g => {
+    const w = otra ? 10 : 0;
+    P(g, '#26191b', `M-22 22 C-32 50 -40 80 -58 108 L40 110 C80 110 112 ${96 - w} 120 ${70 - w * 2} C96 ${78 - w} 62 62 24 22 Z`);
+    for (let i = 0; i < 4; i++) { const y = 50 + i * 15; volante(g, i % 2 ? '#26191b' : '#d3261c', '#7a0f0b', i % 2 ? '#e23b2e' : '#ffd9b0', [-34 - i * 8.5, y, 40 + i * 24, y + 4 - i * (5 + w * 0.7) + (3 - i) * 2], 9 + i * 1.5, 12, 6 + i * 2); }
+    if (otra) { brazo(g, 'M-18 -34 C-42 -52 -40 -86 -20 -108'); brazo(g, 'M18 -34 C44 -52 44 -84 24 -110'); mano(g, -19, -110, 0.6); mano(g, 23, -111, -0.6); } else { brazo(g, 'M-18 -34 C-52 -44 -60 -72 -46 -100'); brazo(g, 'M18 -34 C44 -22 46 0 24 10'); mano(g, -46, -102, 0.3); }
+    torso(g, '#181214'); if (!otra) O(g, PIEL, 23, 10, 5.5, 5);
+    P(g, '#d3261c', 'M-18 -2 C-8 4 8 4 18 -2 L20 8 C8 14 -8 14 -19 8 Z'); flor(g, -13, 6, 8, '#ffc62e', '#b9791a');
+    volante(g, '#d3261c', '#7a0f0b', '#ffd9b0', [-27, -39, 27, -39], 7, 10, 7); cabeza(g, -1, otra ? -0.12 : 0.05, otra, '#fff3d6');
+  };
+  // un pelín más pequeñas, para que quepan los brazos con su borde blanco
+  const posturas = f => [false, true].map(otra => recorta(g => { g.scale(0.94, 0.94); g.translate(0, -3); f(otra)(g); }, 2));
+  return { roja: posturas(conAbanico), amarilla: posturas(conManton), azul: posturas(conBataDeCola), faroles: FT.creaFarolillos() };
+};
+
+;
 // Fans Of Tapas · adaptador · OBJETOS DE PAPEL: los dibujos de los menús, como imágenes: el jamón de premio, el candado y uno por dificultad
 // (clavel, abanico, castañuelas y cuchillo).
 'use strict';
@@ -2939,6 +3709,9 @@ FT.creaRecortes = (figuras, tam) => {
   // en el orden en que salen
   const lista = [farol(0.24, 'farolRojo'), sevillana(0.055, 0.34, 'roja'), farol(0.76, 'farolVerde'), farol(0.5, 'farolRojo'), sevillana(0.945, 0.34, 'amarilla'), farol(0.37, 'farolVerde'),
     farol(0.63, 'farolRojo'), sevillana(0.145, 0.29, 'azul'), farol(0.89, 'farolRojo'), farol(0.305, 'farolRojo'), sevillana(0.855, 0.29, 'roja'), farol(0.695, 'farolVerde'), farol(0.435, 'farolVerde'), farol(0.565, 'farolVerde')];
+  // las figuras nuevas traen sus farolillos en orden (`faroles`) y dos posturas por bailaora, que cambian cada dos pulsos
+  if (figuras.faroles) lista.filter(s => s.farol).forEach((s, i) => { s.papel = figuras.faroles[i % figuras.faroles.length]; });
+  const postura = (dibujo, turno) => (Array.isArray(dibujo) ? dibujo[(turno >> 1) & 1] : dibujo);
   const azar = () => Math.random() - 0.5;
   let confeti = [], color = 0;
 
@@ -2951,7 +3724,7 @@ FT.creaRecortes = (figuras, tam) => {
     const h = tam.alto * s.alto;
     g.translate(tam.ancho * s.x, -h * 1.15 * (1 - s.sale) - 4);
     g.rotate(Math.sin((b * PI) / 2 + i * 1.3) * 0.13 * animo);
-    g.drawImage(figuras[s.dibujo], -h / 2, -h * 0.06, h, h);
+    g.drawImage(s.papel || figuras[s.dibujo], -h / 2, -h * 0.06, h, h);
   }
   // hacia dónde mira y cuánto se le ve: una vez cada 8 pulsos le dan la vuelta al palito
   function cara(turno, enPulso) {
@@ -2967,7 +3740,7 @@ FT.creaRecortes = (figuras, tam) => {
     g.fillStyle = '#d9a566'; g.fillRect(-2, -palo - h * 0.45, 3, palo + h * 0.6);
     g.translate(0, -palo - h * 0.36);
     g.scale(cara((((pulso + i * 2) % 16) + 16) % 16, enPulso), 1);
-    g.drawImage(figuras[s.dibujo], -h / 2, -h / 2, h, h);
+    g.drawImage(postura(figuras[s.dibujo], pulso + i), -h / 2, -h / 2, h, h);
   }
   function mueveConfeti(c, i, dt) {
     c.t += dt; c.vy = Math.min(150, c.vy + 620 * dt); c.vx *= 1 - 1.4 * dt;
@@ -4507,12 +5280,13 @@ FT.creaTodo = raiz => {
   const taller = FT.creaTaller(raiz.querySelector('#ft-lienzo')), { sc } = taller;
   const camara = FT.creaCamara(taller, { raiz, capa: raiz.querySelector('#ft-capa') });
   FT.creaMesa(taller);
-  const deco = FT.creaDecorado(taller), espina = FT.creaEspina(LARGO), malla = FT.creaBoqueron(taller, espina, LARGO);
-  const cuchillo = FT.creaCuchillo(FT.creaFormaCuchillo(taller), reloj), particulas = FT.creaParticulas(taller, reloj), ingredientes = FT.creaIngredientes(taller);
+  const espejo = !!(NUCLEO.alfa || NUCLEO.desarrollo);   // la barra en espejo y los dibujos nuevos, a prueba: solo la alfa y el modo desarrollo (tareas 1047 y 1051)
+  const obrador = espejo ? FT.creaObrador(taller) : null;
+  const deco = obrador ? FT.creaDecoradoNuevo(taller, obrador) : FT.creaDecorado(taller), espina = FT.creaEspina(LARGO), malla = FT.creaBoqueron(taller, espina, LARGO, obrador ? FT.creaCastanuelaNueva(obrador) : undefined);
+  const cuchillo = FT.creaCuchillo(FT.creaFormaCuchillo(taller), reloj), particulas = FT.creaParticulas(taller, reloj, obrador && FT.creaPompas(taller)), ingredientes = FT.creaIngredientes(taller, obrador);
   const trocea = medidas => FT.creaTrozos({ sc, camara, ingredientes }, medidas);
   const objetos = FT.creaObjetos(), almacen = FT.almacen, marca = raiz.querySelector('#ft-marca');
   const ranking = FT.creaRanking(CUENTA, almacen), logos = FT.creaLogos(objetos);
-  const espejo = !!(NUCLEO.alfa || NUCLEO.desarrollo);   // la barra en espejo, a prueba: solo la alfa y el modo desarrollo (tarea 1047)
   return FT.creaJuego({
     espejo,
     ranking, resenas: FT.creaResenas(raiz, { ranking, logos, almacen }),
@@ -4524,7 +5298,7 @@ FT.creaTodo = raiz => {
     decorado: FT.creaCorteDecorado(deco, trocea({ veces: 5, espera: 4.5, empuje: 1.5 }), reloj),
     gracia: FT.creaGracia(taller, malla, trocea({ veces: 12, espera: Infinity, empuje: 1.3, tope: 70, ensena: 0.95 }), FT.creaGuarnicion(taller), espejo),
     platos: FT.creaCapaPlatos(camara.hc, camara.tam, taller.R.domElement),
-    recortes: FT.creaRecortes(FT.creaFiguras(), camara.tam),
+    recortes: FT.creaRecortes(obrador ? FT.creaBailaoras() : FT.creaFiguras(), camara.tam),
     capa: FT.creaCapa(camara.hc, camara.tam, R, () => marca.offsetLeft + marca.offsetWidth, espejo),
     sonido: FT.creaSonido(n => NUCLEO.ruta(`./audio/${n}.mp3`), R.pulso),
     pantallas: FT.creaPantallas(raiz, objetos, logos), almacen,

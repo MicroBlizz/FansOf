@@ -1,7 +1,8 @@
 // Fans Of Tapas · adaptador · PARTÍCULAS DE LA MESA: las virutas de madera de cada tajo, las burbujas que suelta el boquerón y las marcas
 // que el cuchillo va dejando en la tabla (las últimas 220).
 'use strict';
-FT.creaParticulas = ({ sc, cv, mesh, M, rnd }, reloj) => {
+// `pompas`: los dibujos de las burbujas nuevas (pompas.js); sin ellos, las de siempre
+FT.creaParticulas = ({ sc, cv, mesh, M, rnd }, reloj, pompas = null) => {
   const { cl, sm } = FT, VIRUTAS = 14, MARCAS = 220;
   const virutas = Array.from({ length: VIRUTAS }, () => mesh(new THREE.BoxGeometry(0.13, 0.035, 0.03), M('#e2b878', 0.7)));
   const pompa = cv(128, 128, g => {
@@ -10,9 +11,10 @@ FT.creaParticulas = ({ sc, cv, mesh, M, rnd }, reloj) => {
     g.fillStyle = q; g.fillRect(0, 0, 128, 128);
     g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.ellipse(42, 38, 13, 7, -0.7, 0, 7); g.fill();
   });
-  const burbujas = Array.from({ length: 14 }, () => {
-    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: pompa, transparent: true, depthWrite: false, toneMapped: false }));
-    m.visible = false; sc.add(m); return { m, t: 9 };
+  const dibujos = pompas || [{ map: pompa }], GRANDE = pompas ? 1.7 : 1;   // la nota tiene que verse
+  const burbujas = Array.from({ length: 14 }, (_, i) => {
+    const d = dibujos[i % dibujos.length], m = new THREE.Sprite(new THREE.SpriteMaterial({ map: d.map, transparent: true, depthWrite: false, toneMapped: false }));
+    m.visible = false; sc.add(m); return { m, d, t: 9 };
   });
   // una muesca fina: el labio de madera levantada, la madera clara de dentro y la rendija; se afila en las puntas
   const muesca = cv(96, 768, (g, w, h) => {
@@ -43,7 +45,8 @@ FT.creaParticulas = ({ sc, cv, mesh, M, rnd }, reloj) => {
     u.t += dt; u.m.visible = u.t < 1.3;
     if (!u.m.visible) return;
     u.m.position.set(u.x - u.t * u.a, u.y + u.t * u.b + 0.1 * Math.sin(u.t * 6), u.z + u.t);
-    u.m.scale.setScalar(u.s * sm(cl(u.t * 5)) * (u.t > 1.2 ? 1 + (u.t - 1.2) * 6 : 1));
+    u.m.scale.setScalar(GRANDE * u.s * sm(cl(u.t * 5)) * (u.t > 1.2 ? 1 + (u.t - 1.2) * 6 : 1));
+    u.m.material.map = (u.t > 1.2 && u.d.revienta) || u.d.map;
     u.m.material.opacity = u.t > 1.2 ? cl(1 - (u.t - 1.2) * 10) : 1;
   }
   return {

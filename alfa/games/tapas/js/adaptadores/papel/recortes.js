@@ -7,6 +7,9 @@ FT.creaRecortes = (figuras, tam) => {
   // en el orden en que salen
   const lista = [farol(0.24, 'farolRojo'), sevillana(0.055, 0.34, 'roja'), farol(0.76, 'farolVerde'), farol(0.5, 'farolRojo'), sevillana(0.945, 0.34, 'amarilla'), farol(0.37, 'farolVerde'),
     farol(0.63, 'farolRojo'), sevillana(0.145, 0.29, 'azul'), farol(0.89, 'farolRojo'), farol(0.305, 'farolRojo'), sevillana(0.855, 0.29, 'roja'), farol(0.695, 'farolVerde'), farol(0.435, 'farolVerde'), farol(0.565, 'farolVerde')];
+  // las figuras nuevas traen sus farolillos en orden (`faroles`) y dos posturas por bailaora, que cambian cada dos pulsos
+  if (figuras.faroles) lista.filter(s => s.farol).forEach((s, i) => { s.papel = figuras.faroles[i % figuras.faroles.length]; });
+  const postura = (dibujo, turno) => (Array.isArray(dibujo) ? dibujo[(turno >> 1) & 1] : dibujo);
   const azar = () => Math.random() - 0.5;
   let confeti = [], color = 0;
 
@@ -19,7 +22,7 @@ FT.creaRecortes = (figuras, tam) => {
     const h = tam.alto * s.alto;
     g.translate(tam.ancho * s.x, -h * 1.15 * (1 - s.sale) - 4);
     g.rotate(Math.sin((b * PI) / 2 + i * 1.3) * 0.13 * animo);
-    g.drawImage(figuras[s.dibujo], -h / 2, -h * 0.06, h, h);
+    g.drawImage(s.papel || figuras[s.dibujo], -h / 2, -h * 0.06, h, h);
   }
   // hacia dónde mira y cuánto se le ve: una vez cada 8 pulsos le dan la vuelta al palito
   function cara(turno, enPulso) {
@@ -35,7 +38,7 @@ FT.creaRecortes = (figuras, tam) => {
     g.fillStyle = '#d9a566'; g.fillRect(-2, -palo - h * 0.45, 3, palo + h * 0.6);
     g.translate(0, -palo - h * 0.36);
     g.scale(cara((((pulso + i * 2) % 16) + 16) % 16, enPulso), 1);
-    g.drawImage(figuras[s.dibujo], -h / 2, -h / 2, h, h);
+    g.drawImage(postura(figuras[s.dibujo], pulso + i), -h / 2, -h / 2, h, h);
   }
   function mueveConfeti(c, i, dt) {
     c.t += dt; c.vy = Math.min(150, c.vy + 620 * dt); c.vx *= 1 - 1.4 * dt;

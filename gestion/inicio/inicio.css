@@ -26,3 +26,19 @@
 .in-fallos { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
 .in-fallo ul { margin: 4px 0 6px; padding-left: 18px; font-size: 13px; overflow-wrap: anywhere; }
 .in-captura { display: block; max-width: 100%; height: auto; border: 1px solid var(--linea); border-radius: 8px; }
+/* el marcador de la publicación diaria (tarea 1042): línea discreta bajo el saludo; si va mal, tarjeta roja arriba. El texto dice el estado: el punto solo acompaña */
+.in-publicacion { --k: #dc2626; }
+/* --g: el borde que gestion-base.css pone a todo botón sale de ahí; la línea no lleva */
+.in-pub { --g: transparent; --p: var(--suave); display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 4px; text-align: left; font: inherit; color: var(--texto);
+  background: none; border: 0; border-radius: 10px; }
+button.in-pub { cursor: pointer; }
+.in-pub-bien { --p: var(--ok); }
+.in-punto { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--p); }
+.in-pub .in-txt b { font-size: 14px; }
+.in-pub .in-txt small { font-weight: 400; }
+.in-datos { margin: 0; display: grid; gap: 2px; font-size: 14px; overflow-wrap: anywhere; }
+.in-datos dt { margin-top: 10px; color: var(--suave); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+.in-datos dt:first-child { margin-top: 0; }
+.in-datos dd { margin: 0; }
+.in-datos ul { margin: 0; padding-left: 18px; }
+.in-datos a { display: inline-block; color: var(--acento); }

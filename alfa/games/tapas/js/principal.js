@@ -29,7 +29,7 @@ FT.creaTodo = raiz => {
     decorado: FT.creaCorteDecorado(deco, trocea({ veces: 5, espera: 4.5, empuje: 1.5 }), reloj),
     gracia: FT.creaGracia(taller, malla, trocea({ veces: 12, espera: Infinity, empuje: 1.3, tope: 70, ensena: 0.95 }), FT.creaGuarnicion(taller), espejo),
     platos: FT.creaCapaPlatos(camara.hc, camara.tam, taller.R.domElement),
-    recortes: FT.creaRecortes(obrador ? FT.creaBailaoras() : FT.creaFiguras(), camara.tam),
+    recortes: obrador ? FT.creaRecortes(FT.creaBailaoras(), camara.tam, FT.creaBailaores()) : FT.creaRecortes(FT.creaFiguras(), camara.tam),
     capa: FT.creaCapa(camara.hc, camara.tam, R, () => marca.offsetLeft + marca.offsetWidth, espejo),
     sonido: FT.creaSonido(n => NUCLEO.ruta(`./audio/${n}.mp3`), R.pulso),
     pantallas: FT.creaPantallas(raiz, objetos, logos), almacen,

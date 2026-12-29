@@ -1,4 +1,4 @@
-// Fans Of · paquete games/tapas/paquetes/juego-1.js (construir, ADR 276): 19 archivos; la tabla de líneas va en games/tapas/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/tapas/paquetes/juego-1.js (construir, ADR 276): 20 archivos; la tabla de líneas va en games/tapas/paquetes/juego-1.js.lineas.json
 // Fans Of Tapas · datos · TEXTOS: los apodos de la cuenta final (desde cuántos puntos) y lo que dice el boquerón cuando vacila.
 'use strict';
 FT.APODOS = FT.congela([
@@ -432,6 +432,13 @@ FT.creaPartida = (R, carril, guion) => {
     tajo(n) { if (n < 2) return []; s.puntos += R.puntos.tajo * n; return [{ tipo: 'tajo', n }]; },
   };
 };
+
+;
+// Fans Of Tapas · dominio · BAILE: cuándo salen los bailaores de papel y cuándo bailan pegados a su sevillana, según lo bien que vayas.
+'use strict';
+FT.BAILE = Object.freeze({ salen: 8, pegados: 24 });   // aciertos seguidos
+// 0: aún no han salido; 1: cada uno por su lado; 2: pegados. Una vez fuera ya no se van: si rompes el combo, se sueltan
+FT.baileDe = (combo, mejor) => { if (combo >= FT.BAILE.pegados) return 2; return Math.max(combo, mejor) >= FT.BAILE.salen ? 1 : 0; };
 
 ;
 // Fans Of Tapas · dominio · PRÁCTICA: enseñar jugando. Paso 0, cortar tres veces con la bola; paso 1, partir dos tapas; y a jugar. Aquí no

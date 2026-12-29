@@ -26,7 +26,7 @@ FT.creaTodo = raiz => {
     pez: FT.creaMovimientoPez({ pez: malla, espina, esquiva: FT.creaEsquiva(malla, cuchillo), L: LARGO }),
     vuelo: FT.creaVuelo(sc, ingredientes),
     decorado: FT.creaCorteDecorado(deco, trocea({ veces: 5, espera: 4.5, empuje: 1.5 }), reloj),
-    gracia: FT.creaGracia(taller, malla, trocea({ veces: 12, espera: Infinity, empuje: 1.3, tope: 70, ensena: 0.95 }), FT.creaGuarnicion(taller)),
+    gracia: FT.creaGracia(taller, malla, trocea({ veces: 12, espera: Infinity, empuje: 1.3, tope: 70, ensena: 0.95 }), FT.creaGuarnicion(taller), espejo),
     platos: FT.creaCapaPlatos(camara.hc, camara.tam, taller.R.domElement),
     recortes: FT.creaRecortes(FT.creaFiguras(), camara.tam),
     capa: FT.creaCapa(camara.hc, camara.tam, R, () => marca.offsetLeft + marca.offsetWidth, espejo),

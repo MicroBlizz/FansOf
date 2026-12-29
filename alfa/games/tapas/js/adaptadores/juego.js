@@ -41,26 +41,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   const reparte = (eventos, donde) => { for (const e of eventos) AL_PASAR[e.tipo]({ ...e, ...donde }); pintaPuntos(); };
 
   // ---- cortar al compás
-  // cuánto le ha rozado el toque (0 a 1) y en qué parte del cuerpo
-  function roce(m) {
-    const P = postura.P, dePie = Math.abs(Math.sin(P.yaw)) > 0.85, s = (m.x - P.x) / (L * P.len) + 0.42;
-    if (dePie) return { toca: Math.abs(m.x - P.x) < 1.4, cerca: 1 - Math.abs(m.x - P.x) / 1.9, dePie, s };
-    return { toca: s > -0.12 && s < 1.15 && m.y > P.y - 1.3, cerca: cl(1 - Math.abs(m.y - P.y) / 1.7), dePie, s };
-  }
-  function esquiva(m, r, brinco) {
-    const E = postura.esquiva;
-    if (brinco) E.brinco();   // aunque esté de pirueta: si no, la hoja lo cruzaría
-    else if (postura.haciendo === 'pirueta') return;
-    else if (r.dePie) E.baila(m.x);
-    else if (FT.zonaDe(r.s) === 'cola') E.alzaCola();
-    else if (FT.zonaDe(r.s) === 'cabeza') E.alzaCabeza();
-    else if (r.s > 0.8) E.cola();
-    else if (r.s < 0.14) E.cabeza();
-    else if (Math.random() < 0.65) E.torero();
-    else E.salto();
-  }
-  function clava(x, punta, brinco) { cuchillo.clava(x, punta, brinco || postura.haciendo === 'brinco'); particulas.marca(x, punta - 1.4); sonido.toca('corte'); }
-  const golpeEn = m => FT.golpeDe(m.y, postura.P.y, Math.abs(Math.sin(postura.P.yaw)) > 0.85);
+  const golpe = FT.creaGolpe({ postura, cuchillo, particulas, sonido, L, doblado: espejo });
   function parteAdornos(x0, y0, x1, y1, dx, dy, dedo) {
     const n = decorado.corta(x0, y0, x1, y1, dx, dy, dedo);
     if (!n) return;
@@ -110,9 +91,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   }
   // en el zapateado cada golpe suma, y el boquerón esquiva como puede
   function zapatea(m) {
-    const g = golpeEn(m), r = roce(m);
-    if (r.toca || g.brinco) esquiva(m, r, g.brinco);
-    clava(m.x, g.punta, g.brinco);
+    golpe.da(m, true);
     if (!redoble.golpea(performance.now() / 1000)) return;   // el reloj del juego solo avanza con cada imagen
     partida.golpeRedoble(); pintaPuntos(); camara.golpe(); vibra(8);
   }
@@ -135,15 +114,13 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   const estiloBarra = () => (barras().find(b => b.id === almacen.datos[CAMPO]) || ESTILOS[0]).id;
   // devuelve null si vale, o lo que hay que decirle si al final no era un deslizamiento
   function alTocar(x, y, dedo) {
-    if (fase === 'gracia') return 'golpe';
+    if (fase === 'gracia') { if (!espejo) return 'golpe'; golpeDeGracia({ x0: x, y0: y }); return null; }
     const m = camara.aMesa(x, y);
     if (jugando() && redoble.estado.activo) { zapatea(m); return null; }
     const j = carril.juzga(pulso, espejo ? false : null);
     if (practica && practica.estado.paso) return null;
     if (espejo && !j.n && cortes.toca(pulso)) return '¡Desliza!';   // aquí empieza un tajo: el cuchillo no cae
-    const r = roce(m), g = golpeEn(m);
-    if (r.toca || g.brinco) esquiva(m, r, g.brinco);
-    clava(m.x, g.punta, g.brinco); camara.golpe(); parteAdornos(x, y, x, y, 0, 1);
+    const r = golpe.da(m); camara.golpe(); parteAdornos(x, y, x, y, 0, 1);
     if (!j.n) return redoble.recien(pulso) ? null : j.error < 0 ? 'Pronto' : 'Tarde';   // quien sigue zapateando no falla
     j.bola.n = j.n;
     const toque = pulso, vale = () => {
@@ -154,7 +131,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     return { vale, anula: () => carril.devuelve(j.bola) };
   }
   function alDeslizar(dedo, x, y) {
-    if (fase === 'gracia') { rebana(dedo.x, dedo.y, x, y, x - dedo.x0, dedo.y0 - y, dedo); return; }
+    if (fase === 'gracia') { if (!espejo) rebana(dedo.x, dedo.y, x, y, x - dedo.x0, dedo.y0 - y, dedo); return; }
     const dx = x - dedo.x, dy = dedo.y - y;
     const tapas = alcanza(dedo.x, dedo.y, x, y, 1);
     if (espejo) parteMarcas(tapas.filter(o => o.bola), dx, dy, dedo);
@@ -175,6 +152,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
 
   // ---- el toque de gracia: unos segundos para cortarlo a tu gusto, y al plato (se rinde y puede salvarse)
   let tajos = 0, cierre = 0;
+  // a prueba: solo cortan los golpes, de arriba abajo (`recto`)
   function rebana(...linea) {
     if (pulso < guion.gracia.desde) return;
     const primero = !gracia.tieso, n = gracia.corta(postura.P, compas, reloj.t, pez, ...linea);
@@ -185,10 +163,11 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     capa.limpia();
     if (resultado.premio === 3) { gracia.lentamente(); sonido.toca('oleLargo', 1); recortes.confeti(60); }
   }
+  const ensenaGracia = (x, y, k) => { if (espejo) capa.ensenaToque(x, y, 1 - ((reloj.t * 1.4) % 1), k); else capa.ensenaCorte(x, y, reloj.t, k); };
   function golpeDeGracia({ x0, y0, ...dedo }) {
     if (pulso < guion.gracia.desde) return;
     const m = camara.aMesa(x0, y0);
-    rebana(x0, y0, x0, y0, 0.02, 1, dedo); clava(m.x, m.y + 0.35);
+    rebana(x0, y0, x0, y0, 0.02, 1, espejo ? { recto: m.x } : dedo); golpe.clava(m.x, espejo ? Math.max(m.y + 0.35, postura.P.y + 1.1) : m.y + 0.35);
   }
   function empiezaGracia() {
     toques.zanja();   // el último toque, aún pendiente, entra en la cuenta
@@ -361,7 +340,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     if (jugando() || (practica && (espejo || !practica.estado.paso))) pintaBarra(dt);
     for (const o of vuelo.enteras) if (o.t.pica) capa.brasa(...camara.aPantalla(o.m.position), reloj.t);
     if (practica) pintaPractica();
-    if (fase === 'gracia' && !gracia.tieso && pulso > guion.gracia.desde + 1 && !toques.hay) capa.ensenaCorte(...camara.aPantalla(aux.set(postura.P.x, postura.P.y, 0.5)), reloj.t, tam.alto / 520);
+    if (fase === 'gracia' && !gracia.tieso && pulso > guion.gracia.desde + 1 && !toques.hay) ensenaGracia(...camara.aPantalla(aux.set(postura.P.x, postura.P.y, 0.5)), tam.alto / 520);
     capa.pintaLetreros(dt);
     if (jugando() && combo >= 20) capa.pintaSudor(...camara.aPantalla(espina.at(0.1, 0.6, 0.3, aux)), reloj.t);
   }

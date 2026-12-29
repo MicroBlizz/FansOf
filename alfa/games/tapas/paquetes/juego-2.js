@@ -1,4 +1,4 @@
-// Fans Of · paquete games/tapas/paquetes/juego-2.js (construir, ADR 276): 47 archivos; la tabla de líneas va en games/tapas/paquetes/juego-2.js.lineas.json
+// Fans Of · paquete games/tapas/paquetes/juego-2.js (construir, ADR 276): 49 archivos; la tabla de líneas va en games/tapas/paquetes/juego-2.js.lineas.json
 // Fans Of Tapas · adaptador · TALLER: la base de la escena 3D: el pintor de three.js, la cámara, las luces y las ayudas para hacer texturas (cv), mallas (mesh) y
 // materiales (M). `rnd` es un azar con semilla fija, para que la mesa salga siempre igual.
 'use strict';
@@ -547,11 +547,13 @@ FT.creaEspina = L => {
     Yx = new THREE.Vector3(0, 1, 0),
     Xx = new THREE.Vector3(1, 0, 0),
     tv = new THREE.Vector3();
+  // el doblez de una esquiva: un pliegue corto en `en` (la curva suma 1), hacia arriba de la tabla y hacia el lomo (la cabeza, más hacia el lomo: así se le ve la cara)
+  const PLIEGUE = 0.12, INCLINA = 0.6, INCLINA_CABEZA = 1.2, pliegue = (s, en) => (Math.abs(s - en) < PLIEGUE ? (1 + Math.cos((PI * (s - en)) / PLIEGUE)) / (2 * PLIEGUE) : 0);
   function spine(P) {
     const ds = SM / N,
       i0 = Math.round(0.42 / ds);
-    const kz = s => P.arch + P.wave * Math.sin(s * 7 - P.ph) * (0.35 + s) + P.tz * cl((s - 0.6) / 0.25) + P.hz * cl((0.38 - s) / 0.2),
-      ky = s => P.ty * cl((s - 0.6) / 0.22) * (s < 1.1 ? 1 : 0) + P.hy * cl((0.4 - s) / 0.2) + P.wy * Math.sin(s * 7 - P.ph) * s;
+    const kz = s => P.arch + P.wave * Math.sin(s * 7 - P.ph) * (0.35 + s) + P.tz * cl((s - 0.6) / 0.25) + P.hz * cl((0.38 - s) / 0.2) + Math.sin(INCLINA_CABEZA) * P.dh * pliegue(s, P.dhEn) + Math.sin(INCLINA) * P.dc * pliegue(s, P.dcEn),
+      ky = s => P.ty * cl((s - 0.6) / 0.22) * (s < 1.1 ? 1 : 0) + P.hy * cl((0.4 - s) / 0.2) + P.wy * Math.sin(s * 7 - P.ph) * s + Math.cos(INCLINA_CABEZA) * P.dh * pliegue(s, P.dhEn) - Math.cos(INCLINA) * P.dc * pliegue(s, P.dcEn);
     const go = dir => {
       qq.setFromAxisAngle(Zx, P.yaw);
       q1.setFromAxisAngle(Yx, P.pitch);
@@ -1250,6 +1252,35 @@ FT.creaEsquiva = ({ defs }, cuchillo) => {
 };
 
 ;
+// Fans Of Tapas · adaptador · EL GOLPE: cae el cuchillo donde has tocado y el boquerón lo esquiva a su manera, según qué parte del cuerpo iba
+// a pisar. Qué toca hacer lo decide FT.esquivaDe; aquí se mide el roce y se mueve todo. `doblado`: a prueba, dobla cola y cabeza.
+'use strict';
+FT.creaGolpe = ({ postura, cuchillo, particulas, sonido, L, doblado }) => {
+  const { cl } = FT, dePie = () => Math.abs(Math.sin(postura.P.yaw)) > 0.85;
+  // cuánto le ha rozado el toque (0 a 1) y en qué parte del cuerpo
+  function roce(m) {
+    const P = postura.P, s = (m.x - P.x) / (L * P.len) + 0.42;
+    if (dePie()) return { toca: Math.abs(m.x - P.x) < 1.4, cerca: 1 - Math.abs(m.x - P.x) / 1.9, dePie: true, s };
+    return { toca: s > -0.12 && s < 1.15 && m.y > P.y - 1.3, cerca: cl(1 - Math.abs(m.y - P.y) / 1.7), dePie: false, s };
+  }
+  function clava(x, punta, brinco) {
+    cuchillo.clava(x, punta, brinco || postura.haciendo === 'brinco'); particulas.marca(x, punta - 1.4); sonido.toca('corte');
+  }
+  return {
+    clava,
+    // m: dónde has tocado, en la mesa. Devuelve el roce
+    da(m, zapateado = false) {
+      const girando = postura.haciendo === 'pirueta', r = roce(m), g = FT.golpeDe(m.y, postura.P.y, r.dePie);
+      const { que, brinco, punta } = FT.esquivaDe({ ...r, ...g, pez: postura.P.y, doblado: doblado && !girando, zapateado, azar: Math.random() });
+      // en mitad de una pirueta solo lo cambia el brinco: si no, la hoja lo cruzaría
+      if (que && (brinco || !girando)) postura.esquiva[que](que === 'baila' ? m.x : r.s);
+      clava(m.x, punta, brinco);
+      return r;
+    },
+  };
+};
+
+;
 // Fans Of Tapas · adaptador · POSTURA: cómo está puesto el boquerón. Una postura es una lista de números (dónde está, cuánto se arquea, los
 // párpados, la boca…): la de base, según el momento de la canción, más un movimiento por encima (esquivas y vaciles), escrito en claves
 // [cuándo, cuánto dura, { número: valor }]; null es «vuelve a la base».
@@ -1257,7 +1288,8 @@ FT.creaEsquiva = ({ defs }, cuchillo) => {
 FT.creaPostura = reloj => {
   const { PI, cl, lerp, sm, atras } = FT;
   const QUIETO = { x: 0, y: 0, z: 0.5, yaw: 0, pitch: 0, arch: 0, wave: 1.1, wy: 0.5, tz: 0, hz: 0, ty: 0, hy: 0, roll: 0, twist: 0, len: 1, lid: 0.22, mouth: 0, look: 0, ly: 0,
-    fan: 0, ps: 0.35, wink: 0, sl: 0.25, low: 0.15, smile: 0.4, tong: 0, beat: 0, zoom: 0, sh: 0, cas: 0, cla: 0 };
+    fan: 0, ps: 0.35, wink: 0, sl: 0.25, low: 0.15, smile: 0.4, tong: 0, beat: 0, zoom: 0, sh: 0, cas: 0, cla: 0,
+    dc: 0, dcEn: 0.85, dh: 0, dhEn: 0.3 };   // cuánto dobla la cola y la cabeza hacia arriba (radianes) y por dónde
   const MODOS = {
     normal: {},
     tablao: { yaw: -PI / 2, len: 0.8, y: 0.55, wave: 2.4, wy: 0.2, ps: 1.2, cas: 1, cla: 1, smile: 1 },   // de pie, con castañuelas y clavel
@@ -1265,6 +1297,7 @@ FT.creaPostura = reloj => {
     solo: { mouth: 1.1, beat: 1, hz: -0.9, cla: 1, wave: 1.6, lid: 0.12, smile: 0.7 },   // cantando
   };
   const SUAVES = new Set(['lid', 'fan', 'roll', 'z', 'yaw', 'zoom', 'wink', 'mouth', 'low', 'cas', 'cla']);   // los demás se pasan un poco y vuelven
+  const DOBLEZ = 1.75;
   const casa = { x: 0, y: 0 };
   let modo = 'normal', base = { ...QUIETO }, P = { ...QUIETO }, mov = null;
   const vuelta = a => { a = (a + PI) % (2 * PI); return a < 0 ? a + PI : a - PI; };
@@ -1292,6 +1325,10 @@ FT.creaPostura = reloj => {
     }
     P[c] = lerp(desde, hasta, q >= 1 ? 1 : SUAVES.has(c) ? sm(q) : atras(q));
   }
+  function dobla(cuanto, donde, en, gesto) {
+    if (P[cuanto] < 0.1) P[donde] = en;   // el pliegue nace en su sitio, no viaja por el cuerpo
+    mueve([[0, 0.055, { [cuanto]: DOBLEZ, [donde]: en, wave: 0.12, arch: 0, ...gesto }], [0.4, 0.2, nul(cuanto, 'wave', 'arch', ...Object.keys(gesto))], [0.6, 0.01, nul(donde)]], cuanto === 'dc' ? 'cola' : 'cabeza');
+  }
   const esquiva = {
     torero: () => mueve([[0, 0.09, { arch: -0.9, wave: 0.2, lid: 0, look: 0.5, smile: 0.9 }], [0.36, 0.3, nul('arch', 'wave', 'lid', 'look', 'smile')]], 'torero'),
     cola: () => mueve([[0, 0.08, { ty: -2.6, look: 0.8, wave: 0.2 }], [0.34, 0.3, nul('ty', 'wave', 'look')]], 'cola'),
@@ -1299,6 +1336,9 @@ FT.creaPostura = reloj => {
     // como en el vídeo: levanta la parte a la que va el cuchillo
     alzaCola: () => mueve([[0, 0.09, { ty: -2.6, tz: -1.9, look: 0.8, wave: 0.15, lid: 0 }], [0.36, 0.3, nul('ty', 'tz', 'wave', 'look', 'lid')]], 'cola'),
     alzaCabeza: () => mueve([[0, 0.09, { hy: 2.4, hz: 1.7, x: P.x + 0.25, look: -1, lid: 0, wave: 0.15, mouth: 0.45 }], [0.36, 0.3, nul('hy', 'hz', 'x', 'look', 'lid', 'wave', 'mouth')]], 'cabeza'),
+    // dobla solo la parte a la que va el cuchillo, de golpe, y la hoja cae donde estaba; el resto del cuerpo ni se mueve. `s`: dónde cae
+    doblaCola: s => dobla('dc', 'dcEn', cl(s - 0.16, 0.6, 0.9), { look: 0.9, lid: 0 }),
+    doblaCabeza: s => dobla('dh', 'dhEn', cl(s + 0.2, 0.26, 0.38), { look: -0.6, lid: 0, mouth: 0.3 }),
     // salta en el sitio para que la hoja le pase por debajo
     brinco: () => mueve([[0, 0.05, { z: 2.7, wave: 0.25, arch: -0.3, lid: 0, look: 0.6 }], [0.4, 0.18, nul('z', 'wave', 'arch', 'lid', 'look')]], 'brinco'),
     salto: () => mueve([[0, 0.09, { z: 1.1, wave: 0.3 }], [0.03, 0.4, { roll: -2 * PI }], [0.34, 0.16, nul('z', 'wave')], [0.46, 0.05, nul('roll')]], 'salto'),
@@ -1506,7 +1546,7 @@ FT.partir = (() => {
               m = {};
             for (const c of 'xyzabcuv') m[c] = lerp(A[c], B[c], r);
             pol.push(m);
-            if (!l) corte.push(m);
+            if (!l) { m.viejo = D === viejas; corte.push(m); }
           }
         }
         for (let k = 1; k < pol.length - 1; k++)
@@ -1518,6 +1558,7 @@ FT.partir = (() => {
       }
     }
     if (corte.length < 3) return null;
+    const deLaPiel = corte.filter(m => !m.viejo).map(m => m.u).sort((a, b) => a - b);   // por dónde de la pintura de fuera pasa el corte
     if (hueca) corte.length = 1;
     const c = new THREE.Vector3();
     corte.forEach(m => c.add(m));
@@ -1557,6 +1598,8 @@ FT.partir = (() => {
       g.addGroup(0, nT, 0);
       g.addGroup(nT, pp.length / 3 - nT, 1);
       g.userData.tapa = nT;
+      g.userData.nuevos = hueca ? 0 : corte.length * 3;   // los puntos de la tapa de este corte, que van al final
+      g.userData.piel = deLaPiel[deLaPiel.length >> 1];
       return g;
     });
   }
@@ -2199,13 +2242,140 @@ FT.creaCortes = ({ R, carril, vuelo, dura }) => {
 };
 
 ;
+// Fans Of Tapas · adaptador · ANATOMÍA: el interior del boquerón, pintado por secciones (cráneo, agallas, tronco, vientre, cola y mandíbula) en
+// una sola imagen de 3x2. Al partir, cada tapa se ajusta a la sección que le toca (FT.seccionDe), siempre con el lomo arriba.
+'use strict';
+FT.creaAnatomia = ({ M, cv }) => {
+  const { PI } = FT, LADO = 512, COLUMNAS = 3, FILAS = 2, ORDEN = ['craneo', 'agallas', 'tronco', 'vientre', 'cola', 'mandibula'];
+  const MARGEN = 0.03;   // de la celda, para que no se cuele la de al lado
+  let semilla = 11;
+  const azar = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+  let g = null;   // se pinta con x a los lados (-1 a 1) e y hacia el lomo (-1 a 1)
+  const forma = (color, dibuja) => { g.beginPath(); dibuja(); g.fillStyle = color; g.fill(); };
+  const linea = (color, ancho, dibuja) => { g.beginPath(); dibuja(); g.strokeStyle = color; g.lineWidth = ancho; g.stroke(); };
+  const ovalo = (x, y, a, b, giro = 0) => () => g.ellipse(x, y, a, b, giro, 0, 2 * PI);
+  // el contorno del cuerpo, el mismo que el de la malla (boqueron.js)
+  const contorno = k => () => {
+    for (let i = 0; i <= 64; i++) { const a = (i / 64) * 2 * PI, c = Math.cos(a); g.lineTo(Math.sin(a) * (1 - 0.12 * c) * k, (c * (c < 0 ? 1.06 : 0.94) + 0.06) * k); }
+    g.closePath();
+  };
+  const aLosLados = f => { for (const l of [1, -1]) { g.save(); g.scale(l, 1); f(l); g.restore(); } };
+  function piel() {
+    const d = g.createLinearGradient(0, 1, 0, -1);
+    [[0, '#123f4c'], [0.22, '#2c7078'], [0.34, '#b7c6c8'], [1, '#eef1ee']].forEach(([a, c]) => d.addColorStop(a, c));
+    g.fillStyle = d; g.fillRect(-1.2, -1.2, 2.4, 2.4);
+  }
+  // la carne: arriba (epiaxial) y abajo (hipoaxial), en capas curvas, y el músculo rojo a los lados sobre la línea media
+  function carne(medio) {
+    forma('#efb9a4', contorno(0.955));
+    g.save(); g.beginPath(); contorno(0.955)(); g.clip();
+    for (let i = 0; i < 130; i++) forma(i % 2 ? 'rgba(255,226,212,.28)' : 'rgba(205,118,100,.16)', ovalo(azar() * 2 - 1, azar() * 2 - 1, 0.02 + azar() * 0.07, 0.01 + azar() * 0.03, azar() * 3));
+    aLosLados(() => {
+      for (const l of [1, -1]) {   // cada cuarto, con sus capas una dentro de otra
+        g.save(); g.beginPath(); g.rect(0, l > 0 ? medio : -2, 1.2, l > 0 ? 2 : medio + 2); g.clip();
+        for (let k = 1; k <= 5; k++) linea('rgba(255,244,236,.8)', 0.014, ovalo(0.34, medio + l * 0.4, 0.15 * k, 0.12 * k, 0));
+        g.restore();
+      }
+      forma('#93342c', () => { g.moveTo(1.02, medio + 0.25); g.quadraticCurveTo(0.8, medio + 0.05, 0.5, medio); g.quadraticCurveTo(0.8, medio - 0.05, 1.02, medio - 0.27); });
+      forma('rgba(190,84,70,.6)', () => { g.moveTo(0.98, medio + 0.12); g.quadraticCurveTo(0.8, medio + 0.03, 0.6, medio); g.quadraticCurveTo(0.8, medio - 0.03, 0.98, medio - 0.13); });
+      linea('rgba(255,246,238,.95)', 0.016, () => { g.moveTo(0.1, medio); g.lineTo(0.55, medio); });
+    });
+    linea('rgba(255,246,238,.95)', 0.018, () => { g.moveTo(0, medio); g.lineTo(0, 1); });
+    g.restore();
+  }
+  // la vértebra, con la médula encima; `abajo`: hasta dónde llega la espina de abajo (solo la hay en la cola)
+  function vertebra(y, arriba, abajo) {
+    linea('#fff8e8', 0.036, () => { g.moveTo(-0.07, y + 0.1); g.lineTo(0, y + 0.27); g.lineTo(0.07, y + 0.1); g.moveTo(0, y + 0.27); g.lineTo(0, arriba); });
+    forma('#f6d98e', ovalo(0, y + 0.155, 0.036, 0.04));
+    if (abajo !== undefined) {
+      linea('#fff8e8', 0.036, () => { g.moveTo(-0.07, y - 0.1); g.lineTo(0, y - 0.29); g.lineTo(0.07, y - 0.1); g.moveTo(0, y - 0.29); g.lineTo(0, abajo); });
+      forma('#a3161a', ovalo(0, y - 0.15, 0.036, 0.04));   // la arteria y la vena de la cola
+    }
+    forma('#d9bf93', ovalo(0, y, 0.135, 0.125)); forma('#fff8e8', ovalo(0, y, 0.115, 0.105)); forma('#e3c99b', ovalo(0, y, 0.05, 0.045));
+  }
+  // el hueco de la tripa, forrado, con el riñón pegado a la espina y las costillas alrededor
+  function cavidad(y, a, b, espina) {
+    aLosLados(() => linea('#fff8e8', 0.028, () => { g.moveTo(0.1, espina - 0.03); g.bezierCurveTo(a * 0.95, espina - 0.02, a * 1.3, y + b * 0.2, a * 0.78, y - b * 0.86); }));
+    forma('#8d9aa0', ovalo(0, y, a, b)); forma('#4a2521', ovalo(0, y, a * 0.94, b * 0.95));
+    forma('#6e1517', ovalo(0, y + b * 0.86, a * 0.42, b * 0.13));
+  }
+  const vejiga = (x, y, a, b) => { forma('#b9c4c8', ovalo(x, y, a, b)); forma('#eef3f3', ovalo(x, y, a * 0.9, b * 0.87)); forma('#ffffff', ovalo(x - a * 0.35, y + b * 0.35, a * 0.3, b * 0.18)); };
+  const tripa = (x, y, r) => { forma('#b8705c', ovalo(x, y, r, r)); forma('#e6a88f', ovalo(x, y, r * 0.84, r * 0.84)); forma('#7d5a35', ovalo(x, y, r * 0.42, r * 0.36)); };
+  const PINTA = {
+    craneo() {
+      forma('#e9b7a4', contorno(0.955));
+      forma('#d9bf93', ovalo(0, 0.36, 0.66, 0.5)); forma('#fff4dc', ovalo(0, 0.36, 0.6, 0.44)); forma('#5a2a26', ovalo(0, 0.38, 0.4, 0.29));
+      aLosLados(() => { forma('#f3d3c0', ovalo(0.17, 0.4, 0.185, 0.2)); linea('#cf9484', 0.02, () => { g.arc(0.17, 0.4, 0.1, 0.4, 3.4); }); });   // los dos lados del seso
+      aLosLados(() => { forma('#8a2f2a', ovalo(0.74, 0.02, 0.15, 0.3)); });   // los músculos de la cara
+      forma('#7c2024', ovalo(0, -0.52, 0.62, 0.34)); forma('#4a1013', ovalo(0, -0.54, 0.5, 0.24));   // la boca por dentro
+    },
+    agallas() {
+      carne(0.42); forma('#efb9a4', () => { g.rect(-0.5, 0.2, 1, 0.3); });
+      vertebra(0.36, 0.92);
+      aLosLados(() => {
+        forma('#3a0e10', ovalo(0.5, -0.2, 0.4, 0.55, 0.12));
+        for (let k = 0; k < 4; k++) {   // cuatro arcos por lado, con sus láminas rojas
+          const x = 0.22 + k * 0.17, alto = 0.47 - k * 0.05;
+          for (let i = -9; i <= 9; i++) { const y = -0.2 + (i / 9) * alto, q = 0.07 * Math.sqrt(1 - (i / 10) ** 2); linea(i % 2 ? '#e0343a' : '#b81a24', 0.034, () => { g.moveTo(x + q, y); g.lineTo(x + q + 0.12, y - 0.035); }); }
+          linea('#fff1dc', 0.03, () => { g.ellipse(x - 0.02, -0.2, 0.09, alto, 0, -PI / 2, PI / 2); });
+        }
+        linea('#dfe7e6', 0.045, () => { g.ellipse(0.42, -0.2, 0.5, 0.66, 0.1, -1.15, 1.2); });   // el opérculo
+      });
+      forma('#5c1a1c', ovalo(0, -0.12, 0.12, 0.3));   // la garganta
+      forma('#7a0f16', ovalo(0, -0.76, 0.2, 0.15)); forma('#c4252c', ovalo(-0.02, -0.74, 0.14, 0.1));   // el corazón
+    },
+    tronco() {
+      carne(0.3); cavidad(-0.36, 0.6, 0.5, 0.3); vertebra(0.3, 0.92);
+      vejiga(0, -0.12, 0.27, 0.14);
+      forma('#6d1f18', () => { g.moveTo(-0.52, -0.2); g.bezierCurveTo(-0.3, -0.2, -0.12, -0.36, -0.1, -0.62); g.bezierCurveTo(-0.2, -0.84, -0.44, -0.72, -0.52, -0.2); });   // el hígado
+      forma('#93352a', () => { g.moveTo(-0.46, -0.3); g.bezierCurveTo(-0.32, -0.3, -0.2, -0.42, -0.17, -0.6); g.bezierCurveTo(-0.28, -0.68, -0.42, -0.58, -0.46, -0.3); });
+      forma('#c98472', ovalo(0.2, -0.46, 0.25, 0.2, 0.3)); forma('#f0bfa9', ovalo(0.2, -0.46, 0.21, 0.165, 0.3)); forma('#8a5a3a', ovalo(0.2, -0.46, 0.09, 0.06, 0.3));   // el estómago
+      for (const [x, y] of [[0.02, -0.72], [0.13, -0.75], [0.24, -0.73]]) tripa(x, y, 0.062);   // los ciegos
+    },
+    vientre() {
+      carne(0.2); cavidad(-0.42, 0.5, 0.42, 0.2); vertebra(0.2, 0.92);
+      vejiga(0, -0.2, 0.17, 0.09);
+      aLosLados(() => {   // las huevas
+        forma('#c9772c', ovalo(0.25, -0.43, 0.18, 0.2, -0.3)); forma('#f0a64e', ovalo(0.25, -0.43, 0.16, 0.18, -0.3));
+        for (let i = 0; i < 46; i++) { const a = azar() * 7, r = Math.sqrt(azar()); forma(i % 2 ? '#ffd08a' : '#dd8a35', ovalo(0.25 + Math.cos(a) * r * 0.125, -0.43 + Math.sin(a) * r * 0.145, 0.014, 0.014)); }
+      });
+      tripa(0, -0.68, 0.1);
+    },
+    cola() { carne(0.02); vertebra(0.02, 0.93, -0.93); },
+    mandibula() {
+      forma('#e9b7a4', contorno(0.94)); forma('#7c2024', ovalo(0, 0.45, 0.6, 0.5)); forma('#d8686a', ovalo(0, 0.2, 0.34, 0.26));   // la lengua
+      aLosLados(() => { forma('#fff4dc', ovalo(0.66, 0.1, 0.09, 0.3, 0.25)); });
+    },
+  };
+  const mapa = cv(LADO * COLUMNAS, LADO * FILAS, lienzo => {
+    g = lienzo; g.lineCap = g.lineJoin = 'round';
+    ORDEN.forEach((nombre, i) => {
+      g.save(); g.beginPath(); g.rect((i % COLUMNAS) * LADO, Math.floor(i / COLUMNAS) * LADO, LADO, LADO); g.clip();
+      g.translate(((i % COLUMNAS) + 0.5) * LADO, (Math.floor(i / COLUMNAS) + 0.5) * LADO); g.scale(LADO * (0.5 - MARGEN), -LADO * (0.5 - MARGEN));
+      piel(); g.beginPath(); contorno(0.965)(); g.clip(); PINTA[nombre](); g.restore();
+    });
+  });
+  const material = M('#fff', 0.42, 0, { map: mapa });
+  // lleva la tapa recién cortada de `q` a su sección, estirada hasta tocar los cuatro bordes; `m` es la malla de la que sale
+  material.anatomia = (q, m) => {
+    const uv = q.attributes.uv, fin = uv.count, de = fin - q.userData.nuevos;
+    if (de >= fin) return;
+    const i = ORDEN.indexOf(FT.seccionDe(q.userData.piel === undefined ? 1 : q.userData.piel, m.userData.mandibula)), c = [Infinity, -Infinity, Infinity, -Infinity];
+    for (let k = de; k < fin; k++) { const u = uv.getX(k), v = uv.getY(k); c[0] = Math.min(c[0], u); c[1] = Math.max(c[1], u); c[2] = Math.min(c[2], v); c[3] = Math.max(c[3], v); }
+    const cabe = (x, a, b) => MARGEN + ((x - a) / Math.max(1e-6, b - a)) * (1 - 2 * MARGEN);
+    for (let k = de; k < fin; k++) uv.setXY(k, ((i % COLUMNAS) + cabe(uv.getX(k), c[0], c[1])) / COLUMNAS, (FILAS - 1 - Math.floor(i / COLUMNAS) + cabe(uv.getY(k), c[2], c[3])) / FILAS);
+  };
+  return material;
+};
+
+;
 // Fans Of Tapas · adaptador · TROZOS: partir de verdad algo que está en la mesa (un adorno o el boquerón) por donde pasa el dedo, y sus trozos
 // otra vez, hasta `veces` cortes cada uno. Los trozos se separan, caen y se quedan quietos; a los `espera` segundos encogen y se van.
 'use strict';
 // `ensena`: cuántos radianes se vuelca cada mitad para que se le vea por dentro (0, se queda derecha)
 FT.creaTrozos = ({ sc, camara, ingredientes }, { veces: VECES, espera: ESPERA, empuje, tope = Infinity, ensena = 0 }) => {
   const VUELCA = 0.22, ARRIBA = new THREE.Vector3(0, 0, 1), giro = new THREE.Quaternion();   // segundos que tarda en volcarse
-  const SE_VA = 0.45, MIGA = 0.14, MUESTRAS = 7;   // segundos encogiendo; el radio del que ya no se corta; puntos de la línea del dedo que se miran
+  const SE_VA = 0.45, MIGA = 0.14, MUESTRAS = 7, FILO = 0.03;   // segundos encogiendo; el radio del que ya no se corta; puntos de la línea del dedo que se miran
   let trozos = [];
   const mide = o => { const b = new THREE.Box3().setFromObject(o); return { caja: b, centro: b.getCenter(new THREE.Vector3()), radio: Math.max(b.max.x - b.min.x, b.max.y - b.min.y) / 2 }; };
   function suelta(o) { sc.remove(o); o.traverse(m => m.geometry && m.geometry.dispose()); }
@@ -2217,9 +2387,9 @@ FT.creaTrozos = ({ sc, camara, ingredientes }, { veces: VECES, espera: ESPERA, e
   }
   function parteMalla(m, n, d, grupos) {
     const g = enElMundo(m), [piel, dentro] = [].concat(m.material);
-    const pon = (q, l, material) => { const x = new THREE.Mesh(q, material); x.castShadow = x.receiveShadow = true; grupos[l].add(x); };
+    const pon = (q, l, material) => { const x = new THREE.Mesh(q, material); x.userData.mandibula = m.userData.mandibula; x.castShadow = x.receiveShadow = true; grupos[l].add(x); };
     const partes = FT.partir(g, n, d, piel.side === THREE.DoubleSide);
-    if (partes) { const interior = dentro || m.interior || (m.tapa ? ingredientes.interior(m.tapa) : piel); partes.forEach((q, l) => pon(q, l, [piel, interior])); return; }
+    if (partes) { const interior = dentro || m.interior || (m.tapa ? ingredientes.interior(m.tapa) : piel); if (interior.anatomia) partes.forEach(q => interior.anatomia(q, m)); partes.forEach((q, l) => pon(q, l, [piel, interior])); return; }
     g.computeBoundingSphere();
     pon(g, g.boundingSphere.center.dot(n) >= d ? 0 : 1, m.material);
   }
@@ -2276,13 +2446,15 @@ FT.creaTrozos = ({ sc, camara, ingredientes }, { veces: VECES, espera: ESPERA, e
       const puntos = Array.from({ length: MUESTRAS }, (_, i) => { const k = i / (MUESTRAS - 1), p = camara.aMesa(FT.lerp(x0, x1, k), FT.lerp(y0, y1, k)); p.z = 0.3; return p; });
       return { puntos, dx, dy, trazo };
     },
+    // el golpe de cuchillo: de arriba abajo por esa x, coja lo que coja
+    golpe: recto => ({ recto, dx: 0, dy: 1 }),
     // el primer punto de la línea que cae encima de lo medido; undefined si no lo toca
-    toca: ({ caja: { min, max } }, linea) => linea.puntos.find(p => p.x > min.x && p.x < max.x && p.y > min.y - 0.1 && p.y < max.y + 0.1),
+    toca: ({ caja: { min, max }, centro }, linea) => (linea.recto !== undefined ? (linea.recto > min.x + FILO && linea.recto < max.x - FILO ? centro.clone().setX(linea.recto) : undefined) : linea.puntos.find(p => p.x > min.x && p.x < max.x && p.y > min.y - 0.1 && p.y < max.y + 0.1)),
     // corta los trozos que pille; devuelve los `dato` de los cortados
     corta(linea) {
       const cortados = [];
       for (const q of trozos.slice()) {
-        if (q.trazo === linea.trazo || q.hechos >= VECES || q.t > ESPERA || trozos.length >= tope) continue;
+        if ((q.trazo && q.trazo === linea.trazo) || q.hechos >= VECES || q.t > ESPERA || trozos.length >= tope) continue;
         const m = mide(q.eje), p = m.radio > MIGA && this.toca(m, linea);
         if (p && parte(q.eje, p, linea, q.dato, q.hechos)) { trozos.splice(trozos.indexOf(q), 1); suelta(q.eje); cortados.push(q.dato); }
       }
@@ -2376,20 +2548,20 @@ FT.creaGuarnicion = ({ mesh, M }) => {
 // (ojos en X y lengua fuera) y se cambia por una copia quieta de su malla, que se parte como los adornos (trozos.js). Al final los trozos,
 // tal como han quedado, se van al plato, con su guarnición según los jamones.
 'use strict';
-FT.creaGracia = ({ sc, mesh, M, cv }, pez, trozos, guarnicion) => {
+FT.creaGracia = ({ sc, mesh, M, cv }, pez, trozos, guarnicion, anatomico) => {
   const { cl, lerp, sm, PI } = FT, { defs, bodyM, jawM, piezas, pups, lids, lengua } = pez;
   const LENTO = 1.3, AL_PLATO = 0.7, TAMANO = 0.68;   // segundos a cámara lenta y volando al plato; a cuánto se quedan los trozos en él
   const negro = new THREE.MeshBasicMaterial({ color: '#16181c' });
   const piel = bodyM.material.clone(); piel.vertexColors = false; piel.side = THREE.FrontSide;
   // la carne de un boquerón limpio: blanca, con sus vetas y la espina en medio
-  const carne = M('#fff', 0.6, 0, { map: cv(256, 256, (g, w) => {
+  const carne = anatomico ? FT.creaAnatomia({ M, cv }) : M('#fff', 0.6, 0, { map: cv(256, 256, (g, w) => {
     g.fillStyle = '#fbd9cc'; g.fillRect(0, 0, w, w);
     g.strokeStyle = '#ef9c88'; g.lineWidth = 7;   // las vetas en V de la carne
     for (let x = -60; x < w; x += 30) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 52, w / 2); g.lineTo(x, w); g.stroke(); }
     g.fillStyle = '#b8352a'; g.fillRect(0, w / 2 - 5, w, 10);
     g.fillStyle = '#fff6ee'; for (let x = 6; x < w; x += 16) g.fillRect(x, w / 2 - 3, 8, 6);   // la espina
   }) });
-  carne.emissive.set('#6a4a40'); carne.emissiveMap = carne.map;   // la cara volcada recibe poca luz: que no se vea gris
+  carne.emissive.set(anatomico ? '#4a3a34' : '#6a4a40'); carne.emissiveMap = carne.map;   // la cara volcada recibe poca luz: que no se vea gris
   const perfil = [[0, 0], [1.75, 0], [2.15, 0.12], [2.75, 0.3], [2.8, 0.36], [2.7, 0.36], [2.1, 0.19], [1.7, 0.09], [0, 0.09]].map(p => new THREE.Vector2(...p));
   const plato = new THREE.Group(), loza = mesh(new THREE.LatheGeometry(perfil, 64), M('#fdfbf4', 0.18, 0, { side: 2 }), plato), filo = mesh(new THREE.TorusGeometry(2.45, 0.045, 8, 72), M('#1f6fb0', 0.25), plato, 0);
   loza.rotation.x = PI / 2; filo.position.z = 0.27; plato.visible = false; sc.add(plato);
@@ -2405,7 +2577,7 @@ FT.creaGracia = ({ sc, mesh, M, cv }, pez, trozos, guarnicion) => {
   function ojosEnX(si) { equis.forEach((x, i) => { x.visible = si; pups[i][0].visible = !si; lids[i].forEach(q => { q.visible = !si; }); }); }
   function copiaMalla(m) {
     const cuerpo = m === bodyM || m === jawM, q = new THREE.Mesh(m.geometry.clone().applyMatrix4(m.matrixWorld), cuerpo ? piel : m.material);
-    if (cuerpo) q.interior = carne;
+    if (cuerpo) { q.interior = carne; q.userData.mandibula = m === jawM; }
     q.castShadow = q.receiveShadow = true;
     return q;
   }
@@ -2433,13 +2605,21 @@ FT.creaGracia = ({ sc, mesh, M, cv }, pez, trozos, guarnicion) => {
     for (const e of ejes) e.traverse(m => { if (m.isMesh) m.material = Array.isArray(m.material) ? m.material.map(verde) : verde(m.material); });
     mohosos = [...verdes.values()];
   }
+  // anatómico: bien colocado se inclina para que se le vea el corte (la cabeza, el de detrás; los demás, el de delante), sin clavarse en el plato
+  const caja = new THREE.Box3(), HUNDE = 0.5;
+  function ensenaElCorte(e, giro) {
+    caja.setFromObject(e);
+    const largo = ((caja.max.x - caja.min.x) / 2) * TAMANO, primero = !trozos.ejes.some(o => o.position.x < e.position.x);
+    giro.y += (primero ? -1 : 1) * Math.min(1, Math.asin(Math.min(1, HUNDE / largo)) * 1.25);
+  }
   // adónde va cada trozo: con 3 jamones, bien colocado, tal como lo has cortado; si no, de cualquier manera
   function sitio(e, medio, bien) {
     const a = e.position.clone().sub(medio).multiplyScalar(TAMANO), giro = e.rotation.clone(), al = n => (Math.random() - 0.5) * n;
     if (!bien) { a.multiplyScalar(0.8); a.x += al(0.7); a.y += al(1.3); giro.set(al(1), al(1.2), giro.z + al(2.4)); }
+    if (bien && anatomico) { ensenaElCorte(e, giro); a.x *= 1.12; }
     const r = Math.hypot(a.x, a.y);
     if (r > 1.7) a.multiplyScalar(1.7 / r);
-    return { eje: e, de: e.position.clone(), a: a.setZ(bien ? 0.45 : 0.55 + Math.random() * 0.25), giraDe: e.rotation.clone(), giro };
+    return { eje: e, de: e.position.clone(), a: a.setZ(bien ? (anatomico ? 0.8 : 0.45) : 0.55 + Math.random() * 0.25), giraDe: e.rotation.clone(), giro };
   }
   function vuelaAlPlato(dt) {
     vuelo.t += dt;
@@ -2455,7 +2635,7 @@ FT.creaGracia = ({ sc, mesh, M, cv }, pez, trozos, guarnicion) => {
     get cuantos() { return trozos.ejes.length; },
     // P, compas y t: cómo está el pez ahora. Devuelve cuántas cosas ha partido la línea del dedo
     corta(P, compas, t, mueve, ...dedo) {
-      const linea = trozos.linea(...dedo);
+      const final = dedo[dedo.length - 1], linea = final && final.recto !== undefined ? trozos.golpe(final.recto) : trozos.linea(...dedo);
       if (tieso) return trozos.corta(linea).length;
       bodyM.geometry.computeBoundingBox();   // la malla cambia en cada imagen y three guarda la caja de la primera vez
       if (!trozos.toca(trozos.mide(bodyM), linea)) return 0;
@@ -3971,26 +4151,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   const reparte = (eventos, donde) => { for (const e of eventos) AL_PASAR[e.tipo]({ ...e, ...donde }); pintaPuntos(); };
 
   // ---- cortar al compás
-  // cuánto le ha rozado el toque (0 a 1) y en qué parte del cuerpo
-  function roce(m) {
-    const P = postura.P, dePie = Math.abs(Math.sin(P.yaw)) > 0.85, s = (m.x - P.x) / (L * P.len) + 0.42;
-    if (dePie) return { toca: Math.abs(m.x - P.x) < 1.4, cerca: 1 - Math.abs(m.x - P.x) / 1.9, dePie, s };
-    return { toca: s > -0.12 && s < 1.15 && m.y > P.y - 1.3, cerca: cl(1 - Math.abs(m.y - P.y) / 1.7), dePie, s };
-  }
-  function esquiva(m, r, brinco) {
-    const E = postura.esquiva;
-    if (brinco) E.brinco();   // aunque esté de pirueta: si no, la hoja lo cruzaría
-    else if (postura.haciendo === 'pirueta') return;
-    else if (r.dePie) E.baila(m.x);
-    else if (FT.zonaDe(r.s) === 'cola') E.alzaCola();
-    else if (FT.zonaDe(r.s) === 'cabeza') E.alzaCabeza();
-    else if (r.s > 0.8) E.cola();
-    else if (r.s < 0.14) E.cabeza();
-    else if (Math.random() < 0.65) E.torero();
-    else E.salto();
-  }
-  function clava(x, punta, brinco) { cuchillo.clava(x, punta, brinco || postura.haciendo === 'brinco'); particulas.marca(x, punta - 1.4); sonido.toca('corte'); }
-  const golpeEn = m => FT.golpeDe(m.y, postura.P.y, Math.abs(Math.sin(postura.P.yaw)) > 0.85);
+  const golpe = FT.creaGolpe({ postura, cuchillo, particulas, sonido, L, doblado: espejo });
   function parteAdornos(x0, y0, x1, y1, dx, dy, dedo) {
     const n = decorado.corta(x0, y0, x1, y1, dx, dy, dedo);
     if (!n) return;
@@ -4040,9 +4201,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   }
   // en el zapateado cada golpe suma, y el boquerón esquiva como puede
   function zapatea(m) {
-    const g = golpeEn(m), r = roce(m);
-    if (r.toca || g.brinco) esquiva(m, r, g.brinco);
-    clava(m.x, g.punta, g.brinco);
+    golpe.da(m, true);
     if (!redoble.golpea(performance.now() / 1000)) return;   // el reloj del juego solo avanza con cada imagen
     partida.golpeRedoble(); pintaPuntos(); camara.golpe(); vibra(8);
   }
@@ -4065,15 +4224,13 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   const estiloBarra = () => (barras().find(b => b.id === almacen.datos[CAMPO]) || ESTILOS[0]).id;
   // devuelve null si vale, o lo que hay que decirle si al final no era un deslizamiento
   function alTocar(x, y, dedo) {
-    if (fase === 'gracia') return 'golpe';
+    if (fase === 'gracia') { if (!espejo) return 'golpe'; golpeDeGracia({ x0: x, y0: y }); return null; }
     const m = camara.aMesa(x, y);
     if (jugando() && redoble.estado.activo) { zapatea(m); return null; }
     const j = carril.juzga(pulso, espejo ? false : null);
     if (practica && practica.estado.paso) return null;
     if (espejo && !j.n && cortes.toca(pulso)) return '¡Desliza!';   // aquí empieza un tajo: el cuchillo no cae
-    const r = roce(m), g = golpeEn(m);
-    if (r.toca || g.brinco) esquiva(m, r, g.brinco);
-    clava(m.x, g.punta, g.brinco); camara.golpe(); parteAdornos(x, y, x, y, 0, 1);
+    const r = golpe.da(m); camara.golpe(); parteAdornos(x, y, x, y, 0, 1);
     if (!j.n) return redoble.recien(pulso) ? null : j.error < 0 ? 'Pronto' : 'Tarde';   // quien sigue zapateando no falla
     j.bola.n = j.n;
     const toque = pulso, vale = () => {
@@ -4084,7 +4241,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     return { vale, anula: () => carril.devuelve(j.bola) };
   }
   function alDeslizar(dedo, x, y) {
-    if (fase === 'gracia') { rebana(dedo.x, dedo.y, x, y, x - dedo.x0, dedo.y0 - y, dedo); return; }
+    if (fase === 'gracia') { if (!espejo) rebana(dedo.x, dedo.y, x, y, x - dedo.x0, dedo.y0 - y, dedo); return; }
     const dx = x - dedo.x, dy = dedo.y - y;
     const tapas = alcanza(dedo.x, dedo.y, x, y, 1);
     if (espejo) parteMarcas(tapas.filter(o => o.bola), dx, dy, dedo);
@@ -4105,6 +4262,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
 
   // ---- el toque de gracia: unos segundos para cortarlo a tu gusto, y al plato (se rinde y puede salvarse)
   let tajos = 0, cierre = 0;
+  // a prueba: solo cortan los golpes, de arriba abajo (`recto`)
   function rebana(...linea) {
     if (pulso < guion.gracia.desde) return;
     const primero = !gracia.tieso, n = gracia.corta(postura.P, compas, reloj.t, pez, ...linea);
@@ -4115,10 +4273,11 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     capa.limpia();
     if (resultado.premio === 3) { gracia.lentamente(); sonido.toca('oleLargo', 1); recortes.confeti(60); }
   }
+  const ensenaGracia = (x, y, k) => { if (espejo) capa.ensenaToque(x, y, 1 - ((reloj.t * 1.4) % 1), k); else capa.ensenaCorte(x, y, reloj.t, k); };
   function golpeDeGracia({ x0, y0, ...dedo }) {
     if (pulso < guion.gracia.desde) return;
     const m = camara.aMesa(x0, y0);
-    rebana(x0, y0, x0, y0, 0.02, 1, dedo); clava(m.x, m.y + 0.35);
+    rebana(x0, y0, x0, y0, 0.02, 1, espejo ? { recto: m.x } : dedo); golpe.clava(m.x, espejo ? Math.max(m.y + 0.35, postura.P.y + 1.1) : m.y + 0.35);
   }
   function empiezaGracia() {
     toques.zanja();   // el último toque, aún pendiente, entra en la cuenta
@@ -4291,7 +4450,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     if (jugando() || (practica && (espejo || !practica.estado.paso))) pintaBarra(dt);
     for (const o of vuelo.enteras) if (o.t.pica) capa.brasa(...camara.aPantalla(o.m.position), reloj.t);
     if (practica) pintaPractica();
-    if (fase === 'gracia' && !gracia.tieso && pulso > guion.gracia.desde + 1 && !toques.hay) capa.ensenaCorte(...camara.aPantalla(aux.set(postura.P.x, postura.P.y, 0.5)), reloj.t, tam.alto / 520);
+    if (fase === 'gracia' && !gracia.tieso && pulso > guion.gracia.desde + 1 && !toques.hay) ensenaGracia(...camara.aPantalla(aux.set(postura.P.x, postura.P.y, 0.5)), tam.alto / 520);
     capa.pintaLetreros(dt);
     if (jugando() && combo >= 20) capa.pintaSudor(...camara.aPantalla(espina.at(0.1, 0.6, 0.3, aux)), reloj.t);
   }
@@ -4363,7 +4522,7 @@ FT.creaTodo = raiz => {
     pez: FT.creaMovimientoPez({ pez: malla, espina, esquiva: FT.creaEsquiva(malla, cuchillo), L: LARGO }),
     vuelo: FT.creaVuelo(sc, ingredientes),
     decorado: FT.creaCorteDecorado(deco, trocea({ veces: 5, espera: 4.5, empuje: 1.5 }), reloj),
-    gracia: FT.creaGracia(taller, malla, trocea({ veces: 12, espera: Infinity, empuje: 1.3, tope: 70, ensena: 0.95 }), FT.creaGuarnicion(taller)),
+    gracia: FT.creaGracia(taller, malla, trocea({ veces: 12, espera: Infinity, empuje: 1.3, tope: 70, ensena: 0.95 }), FT.creaGuarnicion(taller), espejo),
     platos: FT.creaCapaPlatos(camara.hc, camara.tam, taller.R.domElement),
     recortes: FT.creaRecortes(FT.creaFiguras(), camara.tam),
     capa: FT.creaCapa(camara.hc, camara.tam, R, () => marca.offsetLeft + marca.offsetWidth, espejo),

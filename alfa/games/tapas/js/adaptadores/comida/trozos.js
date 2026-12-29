@@ -4,7 +4,7 @@
 // `ensena`: cuántos radianes se vuelca cada mitad para que se le vea por dentro (0, se queda derecha)
 FT.creaTrozos = ({ sc, camara, ingredientes }, { veces: VECES, espera: ESPERA, empuje, tope = Infinity, ensena = 0 }) => {
   const VUELCA = 0.22, ARRIBA = new THREE.Vector3(0, 0, 1), giro = new THREE.Quaternion();   // segundos que tarda en volcarse
-  const SE_VA = 0.45, MIGA = 0.14, MUESTRAS = 7;   // segundos encogiendo; el radio del que ya no se corta; puntos de la línea del dedo que se miran
+  const SE_VA = 0.45, MIGA = 0.14, MUESTRAS = 7, FILO = 0.03;   // segundos encogiendo; el radio del que ya no se corta; puntos de la línea del dedo que se miran
   let trozos = [];
   const mide = o => { const b = new THREE.Box3().setFromObject(o); return { caja: b, centro: b.getCenter(new THREE.Vector3()), radio: Math.max(b.max.x - b.min.x, b.max.y - b.min.y) / 2 }; };
   function suelta(o) { sc.remove(o); o.traverse(m => m.geometry && m.geometry.dispose()); }
@@ -16,9 +16,9 @@ FT.creaTrozos = ({ sc, camara, ingredientes }, { veces: VECES, espera: ESPERA, e
   }
   function parteMalla(m, n, d, grupos) {
     const g = enElMundo(m), [piel, dentro] = [].concat(m.material);
-    const pon = (q, l, material) => { const x = new THREE.Mesh(q, material); x.castShadow = x.receiveShadow = true; grupos[l].add(x); };
+    const pon = (q, l, material) => { const x = new THREE.Mesh(q, material); x.userData.mandibula = m.userData.mandibula; x.castShadow = x.receiveShadow = true; grupos[l].add(x); };
     const partes = FT.partir(g, n, d, piel.side === THREE.DoubleSide);
-    if (partes) { const interior = dentro || m.interior || (m.tapa ? ingredientes.interior(m.tapa) : piel); partes.forEach((q, l) => pon(q, l, [piel, interior])); return; }
+    if (partes) { const interior = dentro || m.interior || (m.tapa ? ingredientes.interior(m.tapa) : piel); if (interior.anatomia) partes.forEach(q => interior.anatomia(q, m)); partes.forEach((q, l) => pon(q, l, [piel, interior])); return; }
     g.computeBoundingSphere();
     pon(g, g.boundingSphere.center.dot(n) >= d ? 0 : 1, m.material);
   }
@@ -75,13 +75,15 @@ FT.creaTrozos = ({ sc, camara, ingredientes }, { veces: VECES, espera: ESPERA, e
       const puntos = Array.from({ length: MUESTRAS }, (_, i) => { const k = i / (MUESTRAS - 1), p = camara.aMesa(FT.lerp(x0, x1, k), FT.lerp(y0, y1, k)); p.z = 0.3; return p; });
       return { puntos, dx, dy, trazo };
     },
+    // el golpe de cuchillo: de arriba abajo por esa x, coja lo que coja
+    golpe: recto => ({ recto, dx: 0, dy: 1 }),
     // el primer punto de la línea que cae encima de lo medido; undefined si no lo toca
-    toca: ({ caja: { min, max } }, linea) => linea.puntos.find(p => p.x > min.x && p.x < max.x && p.y > min.y - 0.1 && p.y < max.y + 0.1),
+    toca: ({ caja: { min, max }, centro }, linea) => (linea.recto !== undefined ? (linea.recto > min.x + FILO && linea.recto < max.x - FILO ? centro.clone().setX(linea.recto) : undefined) : linea.puntos.find(p => p.x > min.x && p.x < max.x && p.y > min.y - 0.1 && p.y < max.y + 0.1)),
     // corta los trozos que pille; devuelve los `dato` de los cortados
     corta(linea) {
       const cortados = [];
       for (const q of trozos.slice()) {
-        if (q.trazo === linea.trazo || q.hechos >= VECES || q.t > ESPERA || trozos.length >= tope) continue;
+        if ((q.trazo && q.trazo === linea.trazo) || q.hechos >= VECES || q.t > ESPERA || trozos.length >= tope) continue;
         const m = mide(q.eje), p = m.radio > MIGA && this.toca(m, linea);
         if (p && parte(q.eje, p, linea, q.dato, q.hechos)) { trozos.splice(trozos.indexOf(q), 1); suelta(q.eje); cortados.push(q.dato); }
       }

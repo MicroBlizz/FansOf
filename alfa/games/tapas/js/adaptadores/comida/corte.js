@@ -47,7 +47,7 @@ FT.partir = (() => {
               m = {};
             for (const c of 'xyzabcuv') m[c] = lerp(A[c], B[c], r);
             pol.push(m);
-            if (!l) corte.push(m);
+            if (!l) { m.viejo = D === viejas; corte.push(m); }
           }
         }
         for (let k = 1; k < pol.length - 1; k++)
@@ -59,6 +59,7 @@ FT.partir = (() => {
       }
     }
     if (corte.length < 3) return null;
+    const deLaPiel = corte.filter(m => !m.viejo).map(m => m.u).sort((a, b) => a - b);   // por dónde de la pintura de fuera pasa el corte
     if (hueca) corte.length = 1;
     const c = new THREE.Vector3();
     corte.forEach(m => c.add(m));
@@ -98,6 +99,8 @@ FT.partir = (() => {
       g.addGroup(0, nT, 0);
       g.addGroup(nT, pp.length / 3 - nT, 1);
       g.userData.tapa = nT;
+      g.userData.nuevos = hueca ? 0 : corte.length * 3;   // los puntos de la tapa de este corte, que van al final
+      g.userData.piel = deLaPiel[deLaPiel.length >> 1];
       return g;
     });
   }

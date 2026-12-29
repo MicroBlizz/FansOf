@@ -31,11 +31,13 @@ FT.creaEspina = L => {
     Yx = new THREE.Vector3(0, 1, 0),
     Xx = new THREE.Vector3(1, 0, 0),
     tv = new THREE.Vector3();
+  // el doblez de una esquiva: un pliegue corto en `en` (la curva suma 1), hacia arriba de la tabla y hacia el lomo (la cabeza, más hacia el lomo: así se le ve la cara)
+  const PLIEGUE = 0.12, INCLINA = 0.6, INCLINA_CABEZA = 1.2, pliegue = (s, en) => (Math.abs(s - en) < PLIEGUE ? (1 + Math.cos((PI * (s - en)) / PLIEGUE)) / (2 * PLIEGUE) : 0);
   function spine(P) {
     const ds = SM / N,
       i0 = Math.round(0.42 / ds);
-    const kz = s => P.arch + P.wave * Math.sin(s * 7 - P.ph) * (0.35 + s) + P.tz * cl((s - 0.6) / 0.25) + P.hz * cl((0.38 - s) / 0.2),
-      ky = s => P.ty * cl((s - 0.6) / 0.22) * (s < 1.1 ? 1 : 0) + P.hy * cl((0.4 - s) / 0.2) + P.wy * Math.sin(s * 7 - P.ph) * s;
+    const kz = s => P.arch + P.wave * Math.sin(s * 7 - P.ph) * (0.35 + s) + P.tz * cl((s - 0.6) / 0.25) + P.hz * cl((0.38 - s) / 0.2) + Math.sin(INCLINA_CABEZA) * P.dh * pliegue(s, P.dhEn) + Math.sin(INCLINA) * P.dc * pliegue(s, P.dcEn),
+      ky = s => P.ty * cl((s - 0.6) / 0.22) * (s < 1.1 ? 1 : 0) + P.hy * cl((0.4 - s) / 0.2) + P.wy * Math.sin(s * 7 - P.ph) * s + Math.cos(INCLINA_CABEZA) * P.dh * pliegue(s, P.dhEn) - Math.cos(INCLINA) * P.dc * pliegue(s, P.dcEn);
     const go = dir => {
       qq.setFromAxisAngle(Zx, P.yaw);
       q1.setFromAxisAngle(Yx, P.pitch);

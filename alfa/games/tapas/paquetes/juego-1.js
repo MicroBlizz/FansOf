@@ -1,4 +1,4 @@
-// Fans Of · paquete games/tapas/paquetes/juego-1.js (construir, ADR 276): 18 archivos; la tabla de líneas va en games/tapas/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/tapas/paquetes/juego-1.js (construir, ADR 276): 19 archivos; la tabla de líneas va en games/tapas/paquetes/juego-1.js.lineas.json
 // Fans Of Tapas · datos · TEXTOS: los apodos de la cuenta final (desde cuántos puntos) y lo que dice el boquerón cuando vacila.
 'use strict';
 FT.APODOS = FT.congela([
@@ -534,6 +534,27 @@ FT.zonaDe = s => (s > 0.72 ? 'cola' : s < 0.22 ? 'cabeza' : 'lomo');
 // el toque de gracia de quien se rinde: con dos tajos ya va al plato sin esperar; con ninguno, se salva
 FT.RENDICION = FT.congela({ tajos: 2, margen: 2 });
 FT.cierreDe = (tajos, pulso, hasta) => (tajos >= FT.RENDICION.tajos ? Math.min(hasta, pulso + FT.RENDICION.margen) : hasta);
+// cómo esquiva un golpe y hasta dónde llega la hoja. `doblado`: dobla la cola o la cabeza y el cuchillo cae donde estaban; ahí, y en el
+// zapateado (que son muchos golpes seguidos), no brinca: se quedaría flotando.
+FT.LOMO_BAJO = 0.9;
+FT.esquivaDe = ({ s, toca, dePie, brinco, punta, pez, doblado, zapateado, azar }) => {
+  const zona = FT.zonaDe(s), dobla = doblado && !dePie && zona !== 'lomo' && s > -0.12 && s < 1.15;
+  if (dobla) return { que: toca || brinco ? (zona === 'cola' ? 'doblaCola' : 'doblaCabeza') : null, brinco: false, punta };
+  if (doblado && zapateado && brinco) return { que: 'torero', brinco: false, punta: Math.min(punta, pez + FT.LOMO_BAJO) };
+  if (brinco) return { que: 'brinco', brinco, punta };
+  if (!toca) return { que: null, brinco, punta };
+  if (dePie) return { que: 'baila', brinco, punta };
+  if (doblado && zapateado) return { que: 'torero', brinco, punta };
+  return { que: zona === 'cola' ? 'alzaCola' : zona === 'cabeza' ? 'alzaCabeza' : azar < 0.65 ? 'torero' : 'salto', brinco, punta };
+};
+
+;
+// Fans Of Tapas · dominio · QUÉ HAY DENTRO DEL BOQUERÓN según por dónde se corta (s: 0 el morro, 1 la cola). Puro.
+// cráneo: hueso, seso y boca · agallas: las branquias a los lados y el corazón abajo · tronco: hígado, estómago y vejiga natatoria ·
+// vientre: tripa y huevas · cola: solo carne y espina
+'use strict';
+FT.SECCIONES = FT.congela([['craneo', 0.13], ['agallas', 0.24], ['tronco', 0.42], ['vientre', 0.63], ['cola', Infinity]]);
+FT.seccionDe = (s, mandibula = false) => (mandibula ? 'mandibula' : FT.SECCIONES.find(([, hasta]) => s < hasta)[0]);
 
 ;
 // Fans Of Tapas · dominio · ZAPATEADO: los tramos en que se toca lo más rápido que se pueda. Cuenta los golpes, con un mínimo de tiempo

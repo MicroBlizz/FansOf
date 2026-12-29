@@ -5,7 +5,8 @@
 FT.creaPostura = reloj => {
   const { PI, cl, lerp, sm, atras } = FT;
   const QUIETO = { x: 0, y: 0, z: 0.5, yaw: 0, pitch: 0, arch: 0, wave: 1.1, wy: 0.5, tz: 0, hz: 0, ty: 0, hy: 0, roll: 0, twist: 0, len: 1, lid: 0.22, mouth: 0, look: 0, ly: 0,
-    fan: 0, ps: 0.35, wink: 0, sl: 0.25, low: 0.15, smile: 0.4, tong: 0, beat: 0, zoom: 0, sh: 0, cas: 0, cla: 0 };
+    fan: 0, ps: 0.35, wink: 0, sl: 0.25, low: 0.15, smile: 0.4, tong: 0, beat: 0, zoom: 0, sh: 0, cas: 0, cla: 0,
+    dc: 0, dcEn: 0.85, dh: 0, dhEn: 0.3 };   // cuánto dobla la cola y la cabeza hacia arriba (radianes) y por dónde
   const MODOS = {
     normal: {},
     tablao: { yaw: -PI / 2, len: 0.8, y: 0.55, wave: 2.4, wy: 0.2, ps: 1.2, cas: 1, cla: 1, smile: 1 },   // de pie, con castañuelas y clavel
@@ -13,6 +14,7 @@ FT.creaPostura = reloj => {
     solo: { mouth: 1.1, beat: 1, hz: -0.9, cla: 1, wave: 1.6, lid: 0.12, smile: 0.7 },   // cantando
   };
   const SUAVES = new Set(['lid', 'fan', 'roll', 'z', 'yaw', 'zoom', 'wink', 'mouth', 'low', 'cas', 'cla']);   // los demás se pasan un poco y vuelven
+  const DOBLEZ = 1.75;
   const casa = { x: 0, y: 0 };
   let modo = 'normal', base = { ...QUIETO }, P = { ...QUIETO }, mov = null;
   const vuelta = a => { a = (a + PI) % (2 * PI); return a < 0 ? a + PI : a - PI; };
@@ -40,6 +42,10 @@ FT.creaPostura = reloj => {
     }
     P[c] = lerp(desde, hasta, q >= 1 ? 1 : SUAVES.has(c) ? sm(q) : atras(q));
   }
+  function dobla(cuanto, donde, en, gesto) {
+    if (P[cuanto] < 0.1) P[donde] = en;   // el pliegue nace en su sitio, no viaja por el cuerpo
+    mueve([[0, 0.055, { [cuanto]: DOBLEZ, [donde]: en, wave: 0.12, arch: 0, ...gesto }], [0.4, 0.2, nul(cuanto, 'wave', 'arch', ...Object.keys(gesto))], [0.6, 0.01, nul(donde)]], cuanto === 'dc' ? 'cola' : 'cabeza');
+  }
   const esquiva = {
     torero: () => mueve([[0, 0.09, { arch: -0.9, wave: 0.2, lid: 0, look: 0.5, smile: 0.9 }], [0.36, 0.3, nul('arch', 'wave', 'lid', 'look', 'smile')]], 'torero'),
     cola: () => mueve([[0, 0.08, { ty: -2.6, look: 0.8, wave: 0.2 }], [0.34, 0.3, nul('ty', 'wave', 'look')]], 'cola'),
@@ -47,6 +53,9 @@ FT.creaPostura = reloj => {
     // como en el vídeo: levanta la parte a la que va el cuchillo
     alzaCola: () => mueve([[0, 0.09, { ty: -2.6, tz: -1.9, look: 0.8, wave: 0.15, lid: 0 }], [0.36, 0.3, nul('ty', 'tz', 'wave', 'look', 'lid')]], 'cola'),
     alzaCabeza: () => mueve([[0, 0.09, { hy: 2.4, hz: 1.7, x: P.x + 0.25, look: -1, lid: 0, wave: 0.15, mouth: 0.45 }], [0.36, 0.3, nul('hy', 'hz', 'x', 'look', 'lid', 'wave', 'mouth')]], 'cabeza'),
+    // dobla solo la parte a la que va el cuchillo, de golpe, y la hoja cae donde estaba; el resto del cuerpo ni se mueve. `s`: dónde cae
+    doblaCola: s => dobla('dc', 'dcEn', cl(s - 0.16, 0.6, 0.9), { look: 0.9, lid: 0 }),
+    doblaCabeza: s => dobla('dh', 'dhEn', cl(s + 0.2, 0.26, 0.38), { look: -0.6, lid: 0, mouth: 0.3 }),
     // salta en el sitio para que la hoja le pase por debajo
     brinco: () => mueve([[0, 0.05, { z: 2.7, wave: 0.25, arch: -0.3, lid: 0, look: 0.6 }], [0.4, 0.18, nul('z', 'wave', 'arch', 'lid', 'look')]], 'brinco'),
     salto: () => mueve([[0, 0.09, { z: 1.1, wave: 0.3 }], [0.03, 0.4, { roll: -2 * PI }], [0.34, 0.16, nul('z', 'wave')], [0.46, 0.05, nul('roll')]], 'salto'),
